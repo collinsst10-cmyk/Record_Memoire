@@ -217,14 +217,12 @@
   .site-header__inner { gap: var(--sp-4); }
   .site-nav__list { gap: var(--sp-4); }
   .logo__img { height: 50px; }
-  .site-header .site-header__cta { width: 40px; padding: 0; gap: 0; }
-  .site-header__cta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* 모바일·작은 태블릿: 가로 메뉴 대신 하단 탭바 (decor.css 의 .tabbar) */
 @media (max-width: 880px) {
-  .site-nav,
-  .site-header .site-header__cta { display: none; }
+  .site-nav { display: none; }
+  /* (헤더 기록하기 버튼은 2026-11-28 삭제) */
   .site-header__actions { margin-left: auto; }
   .logo__img { height: 48px; }
   .header-icon { width: 44px; height: 44px; }

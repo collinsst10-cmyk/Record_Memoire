@@ -18,12 +18,12 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tokens.css?v=20261128-cover">
   <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/layout.css?v=20261128-v11">
-  <link rel="stylesheet" href="assets/css/components.css?v=20261128-bigphoto">
+  <link rel="stylesheet" href="assets/css/layout.css?v=20261128-profile">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261128-profile">
   <link rel="stylesheet" href="assets/css/pages.css">
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-bigphoto2">
-  <link rel="stylesheet" href="assets/css/calm.css?v=20261128-global-header">
+  <link rel="stylesheet" href="assets/css/calm.css?v=20261128-profile">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -59,14 +59,28 @@
         <a class="header-icon" href="#/admin" data-nav="admin" aria-label="관리자">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </a>
-        <button class="user-chip" id="user-chip" type="button" hidden>
-          <span class="user-chip__avatar" aria-hidden="true"></span>
-          <span class="user-chip__label">로그아웃</span>
-        </button>
-        <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>기록하기</span>
-        </a>
+        <!-- 로그인한 사람: 작은 프로필(동그라미 + 이름 + ▾) → 누르면 계정 정보 · 로그아웃 (app.js, 로그인 후에만 보임) -->
+        <div class="profile" id="profile" hidden>
+          <button class="profile__btn" type="button" aria-expanded="false" aria-controls="profile-menu" aria-haspopup="true">
+            <span class="profile__avatar" aria-hidden="true"></span>
+            <span class="profile__name"></span>
+            <svg class="icon profile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <div class="profile__menu" id="profile-menu">
+            <div class="profile__info">
+              <span class="profile__avatar profile__avatar--lg" aria-hidden="true"></span>
+              <div class="profile__who">
+                <strong class="profile__menu-name"></strong>
+                <span class="profile__email"></span>
+                <span class="profile__status"><i aria-hidden="true"></i>로그인됨</span>
+              </div>
+            </div>
+            <button class="profile__logout" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg>
+              로그아웃
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -146,7 +160,7 @@
   <script src="assets/js/components.js?v=editorial-1"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/views/home.js?v=editorial-1"></script>
-  <script src="assets/js/views/memories.js?v=editorial-1"></script>
+  <script src="assets/js/views/memories.js?v=20261128-profile"></script>
   <script src="assets/js/views/memory-detail.js"></script>
   <script src="assets/js/views/timeline.js?v=editorial-1"></script>
   <script src="assets/js/views/albums.js?v=editorial-1"></script>
@@ -158,6 +172,6 @@
   <script src="assets/js/views/admin.js?v=20261128-global-header"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js?v=20261128-schedule"></script>
-  <script src="assets/js/app.js?v=20261128-global-header"></script>
+  <script src="assets/js/app.js?v=20261128-profile"></script>
 </body>
 </html>

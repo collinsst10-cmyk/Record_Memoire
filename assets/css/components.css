@@ -370,34 +370,89 @@
 .photo--natural img { position: static; height: auto; }
 .photo--natural:has(img.is-loaded) { min-height: 0; }
 
-/* 계정 버튼 */
-.user-chip {
+/* 계정: 작은 프로필(동그라미 + 이름 + ▾) → 드롭다운(계정 정보 · 로그아웃) */
+.profile { position: relative; }
+.profile[hidden] { display: none; }
+.profile__btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  min-height: 38px;
-  padding: 0 var(--sp-3) 0 4px;
-  border: 1px solid var(--c-line-strong);
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px 0 2px;
+  border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  font-size: var(--fs-xs);
-  color: var(--c-ink-soft);
-  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  color: var(--navy);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
 }
-.user-chip:hover { border-color: var(--c-ink); color: var(--c-ink); }
-.user-chip__avatar {
+.profile__btn:hover .profile__avatar, .profile.is-open .profile__btn .profile__avatar { background: var(--sunwashed); }
+.profile__btn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.profile__avatar {
   display: grid;
   place-items: center;
-  width: 30px; height: 30px;
+  flex: none;
+  width: 32px; height: 32px;
   border-radius: 50%;
-  background: var(--c-sand);
-  font-family: var(--font-serif);
+  background: var(--buttercup-sky);
+  box-shadow: inset 0 0 0 1px rgba(217, 164, 58, 0.45);
   font-size: var(--fs-sm);
-  color: var(--c-ink);
+  font-weight: var(--fw-4);
+  color: var(--navy);
+  transition: background-color var(--dur-fast) var(--ease);
 }
+.profile__avatar--lg { width: 42px; height: 42px; font-size: var(--fs-md); }
+.profile__name { max-width: 9em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.profile__chev { width: 14px; height: 14px; color: var(--c-muted); transition: transform var(--dur-fast) var(--ease); }
+.profile.is-open .profile__chev { transform: rotate(180deg); }
+/* 드롭다운: 크림 배경 · 얇은 테두리 · 은은한 그림자, 오른쪽 끝에 맞춰 화면 밖으로 나가지 않게 */
+.profile__menu {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(260px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 16px;
+  background: var(--c-surface);
+  box-shadow: 0 18px 36px -22px rgba(31, 58, 95, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), visibility 0s linear var(--dur-fast);
+}
+.profile.is-open .profile__menu { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.profile__info { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--c-line); }
+.profile__who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.profile__menu-name { font-weight: var(--fw-4); color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__email { font-size: var(--fs-xs); color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile__status { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 0.6875rem; color: var(--c-ink-soft); }
+.profile__status i { width: 6px; height: 6px; border-radius: 50%; background: #5E9C6B; }
+.profile__logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.profile__logout:hover { background: var(--buttercup-sky); }
+.profile__logout .icon { width: 17px; height: 17px; }
+/* 모바일: 동그라미 아이콘만 (이름 · 화살표 생략) */
 @media (max-width: 560px) {
-  .user-chip { padding: 0; border: 0; min-height: 44px; }
-  .user-chip__label { display: none; }
+  .profile__name, .profile__chev { display: none; }
+  .profile__btn { width: 44px; justify-content: center; padding: 0; }
 }
 
 /* 잠금(로그인 전): 메뉴·버튼 숨김, 로그인 덮개 표시 */

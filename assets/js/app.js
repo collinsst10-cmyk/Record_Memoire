@@ -51,16 +51,26 @@
     document.getElementById("main").focus();
   });
 
-  // 로그인 상태 표시 (클라우드 모드)
-  const chip = document.getElementById("user-chip");
+  // 로그인 상태: 작은 프로필 → 누르면 계정 정보 · 로그아웃 (클라우드 모드에서 로그인 후에만 보임)
+  const profile = document.getElementById("profile");
+  const pBtn = profile.querySelector(".profile__btn");
+  const setProfileOpen = (open) => { profile.classList.toggle("is-open", open); pBtn.setAttribute("aria-expanded", String(open)); };
   document.addEventListener("jj:auth", (e) => {
     const u = e.detail.user || {};
-    chip.hidden = false;
-    chip.title = `${u.email} — 로그아웃`;
-    chip.setAttribute("aria-label", `${u.name || u.email} 로그아웃`);
-    chip.querySelector(".user-chip__avatar").textContent = (u.name || u.email || "?").trim().charAt(0).toUpperCase();
+    const name = (u.name || (u.email || "").split("@")[0] || "").trim();   // 구글 계정의 실제 이름
+    const initial = (name || "?").charAt(0).toUpperCase();
+    profile.hidden = false;
+    profile.querySelectorAll(".profile__avatar").forEach((a) => { a.textContent = initial; });
+    profile.querySelector(".profile__name").textContent = name;
+    profile.querySelector(".profile__menu-name").textContent = name;
+    profile.querySelector(".profile__email").textContent = u.email || "";
+    pBtn.setAttribute("aria-label", `${name} 계정 메뉴`);
   });
-  chip.addEventListener("click", () => JJ.cloud.signOut());
+  pBtn.addEventListener("click", (e) => { e.stopPropagation(); setProfileOpen(!profile.classList.contains("is-open")); });
+  document.addEventListener("click", (e) => { if (!profile.contains(e.target)) setProfileOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && profile.classList.contains("is-open")) { setProfileOpen(false); pBtn.focus(); } });
+  document.addEventListener("jj:route", () => setProfileOpen(false));
+  profile.querySelector(".profile__logout").addEventListener("click", () => JJ.cloud.signOut());
 
   // 경과 일수: 자정이 지나거나 다른 탭에서 돌아오면 화면의 숫자를 다시 계산
   JJ.anniv.startAutoRefresh();

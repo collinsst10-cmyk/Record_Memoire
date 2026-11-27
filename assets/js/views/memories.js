@@ -32,6 +32,8 @@ JJ.views.memories = {
         title: "함께한 순간",
         desc: "잊고 싶지 않은 순간들을 기록해요.",
         ornament: "flower",
+        // 헤더의 기록하기 버튼 대신, 추억 추가는 이 화면에서
+        aside: `<a class="btn btn--primary" href="#/new">${JJ.icon("plus")} 추억 기록하기</a>`,
       })}
 
       <div class="container">

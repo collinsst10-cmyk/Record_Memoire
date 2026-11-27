@@ -81,7 +81,7 @@ scripts/build-artifact.sh  Claude 아티팩트 미리보기용 단일 파일 묶
 ## 7. 현재 상태 (2026-11-28 기준)
 
 완료: 디자인 시스템(Riviera) · Paperlogy · 추억/타임라인/앨범/이야기 · 기록하기(사진 드라이브 업로드) · 구글 로그인 · 관리자 › D-Day 관리 · 여행 계획
-- **헤더 (2026-11-28 v5)**: 왼쪽 **로고 그림** `assets/img/brand/logo-junho-joan.webp`(사용자 제공 필기체 Junho & Joan · OUR LITTLE ARCHIVE, 투명 배경 — 글자로 다시 만들지 말 것, assets/img/brand/README.md), 가운데 한 줄 메뉴(홈 · 일정 · **추억 ▾**(우리의 추억 · 타임라인 · 앨범 드롭다운, `app.js`) · 우리의 이야기 · 여행 계획), 오른쪽 관리자 톱니 · 기록하기. **JJ 스캘럽 배지(모노그램)는 사용자 요청으로 전부 삭제 — 다시 넣지 말 것.** 로그인 화면은 두 하트 선 그림(`JJ.decor.heartsMark()`).
+- **헤더 (2026-11-28 v5)**: 왼쪽 **로고 그림** `assets/img/brand/logo-junho-joan.webp`(사용자 제공 필기체 Junho & Joan · OUR LITTLE ARCHIVE, 투명 배경 — 글자로 다시 만들지 말 것, assets/img/brand/README.md), 가운데 한 줄 메뉴(홈 · 일정 · **추억 ▾**(우리의 추억 · 타임라인 · 앨범 드롭다운, `app.js`) · 우리의 이야기 · 여행 계획), 오른쪽 관리자 톱니 · **작은 프로필**(로그인 후에만: 동그라미 첫 글자 + 구글 계정 이름 + ▾ → 드롭다운에 이름 · 이메일 · 로그아웃, `index.html` 의 `#profile` · app.js · components.css). 헤더의 「기록하기」 버튼은 사용자 요청으로 삭제(2026-11-28) — 추억 추가는 「우리의 추억」 화면 머리의 「추억 기록하기」 버튼과 떠 있는 + 버튼. **JJ 스캘럽 배지(모노그램)는 사용자 요청으로 전부 삭제 — 다시 넣지 말 것.** 로그인 화면은 두 하트 선 그림(`JJ.decor.heartsMark()`).
 - **홈은 표지만**: 이름은 사용자가 준 레퍼런스(EMMA / and / JULIAN) 구성 — 왼쪽 정렬 큰 대문자 세리프 JUNHO / 가는 필기체 and(살짝 안쪽, 네이비) / JOAN → 짧은 가로선(40px) → 「APRIL 8, 2023 · D+」 작은 대문자. 모든 화면 크기에서 같은 구성.
   데스크톱/태블릿은 `hero3`(왼쪽 이름 · 소개 · 알약 버튼 + 둥근 + · 이번 주 일정 알림 | 오른쪽 대표 사진 영역, CSS 는 riviera.css 의 「홈 표지 v5」). 모바일(≤640)은 대표 사진 영역(화면 너비에 맞춤) → 이름 블록 → 소개 → 버튼 → 알림.
 - **대표 사진 영역 = 독립 컴포넌트 `JJ.ui.heroPhoto({ memory | src, href, label, focus, ratio, decor })`** (components.js, CSS 는 components.css 「대표 사진 영역」).
