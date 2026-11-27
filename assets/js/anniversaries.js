@@ -70,10 +70,55 @@ JJ.anniv = (function () {
   let list = load();
   ensurePrimary();
 
+  /* ---------- 드라이브 동기화 (클라우드 모드) ----------
+   * local       : 미리보기 모드 — 이 브라우저에만 저장
+   * drive       : 드라이브 memories.json 의 settings.anniversaries 와 동기화
+   * unsupported : 서버(Apps Script)가 아직 설정 저장을 지원하지 않음 → 이 브라우저에만 저장
+   * error       : 마지막 저장 실패
+   */
+  let sync = "local";
+  let api = null;
+  let pushing = Promise.resolve();
+
+  function setSync(s) {
+    sync = s;
+    document.dispatchEvent(new CustomEvent("jj:anniv-sync", { detail: { state: s } }));
+  }
+  async function attachCloud(apiFn) {
+    api = apiFn;
+    try {
+      const data = await api("settings");
+      const remote = data.settings && Array.isArray(data.settings.anniversaries) ? data.settings.anniversaries : null;
+      setSync("drive");
+      if (remote && remote.length) {
+        list = remote.filter((a) => a && a.id && isValidISO(a.date));
+        ensurePrimary();
+        try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+      } else {
+        push(); // 드라이브에 아직 없으면 지금 목록을 처음으로 올림
+      }
+    } catch (e) {
+      // 예전 서버는 "알 수 없는 요청" (bad_request) 으로 응답
+      setSync(e.code === "bad_request" ? "unsupported" : "error");
+    }
+  }
+  function push() {
+    if (!api || sync === "unsupported") return pushing;
+    const snapshot = list.map((a) => ({ ...a }));
+    pushing = pushing.then(() => api("saveSettings", { settings: { anniversaries: snapshot } }))
+      .then(() => setSync("drive"))
+      .catch((e) => {
+        setSync(e.code === "bad_request" ? "unsupported" : "error");
+        if (JJ.toast) JJ.toast("드라이브에 저장하지 못했어요. 이 기기에는 저장되어 있어요.");
+      });
+    return pushing;
+  }
+
   function persist() {
     ensurePrimary();
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
     document.dispatchEvent(new CustomEvent("jj:anniv"));
+    push();
   }
   function ensurePrimary() {
     if (list.length && !list.some((a) => a.primary)) list[0].primary = true;
@@ -154,6 +199,7 @@ JJ.anniv = (function () {
   return {
     all, primary, get, add, update, remove, setPrimary, validate,
     elapsed, milestones, isValidISO, todayISO, format, refresh, startAutoRefresh,
+    attachCloud, syncState: () => sync,
     MAX_NAME,
   };
 })();

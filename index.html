@@ -7,51 +7,70 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Record JJ — 우리의 시간을 기록하는 곳</title>
 
-  <!-- Typography: Pretendard (본문) + Cormorant Garamond · Gowun Batang (제목). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <!-- Typography: Paperlogy 1~9 (assets/css/fonts.css). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-3Light.woff2" as="font" type="font/woff2" crossorigin>
 
+  <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/pages.css">
   <link rel="stylesheet" href="assets/css/decor.css">
+  <link rel="stylesheet" href="assets/css/riviera.css">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
+  <!-- 헤더: 가운데 스캘럽 모노그램을 두고 메뉴를 양쪽으로 나눔 (모바일: 해 · 모노그램 · 관리) -->
   <header class="site-header" id="site-header">
-    <!-- 차양(awning) 스트라이프 띠 -->
-    <div class="site-header__awning" aria-hidden="true"></div>
     <div class="container site-header__inner">
+      <div class="site-header__left">
+        <span class="site-header__sun" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+        </span>
+        <nav class="site-nav" aria-label="주요 메뉴">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
+            <li><a class="site-nav__link" href="#/memories" data-nav="memories">우리의 추억</a></li>
+            <li><a class="site-nav__link" href="#/timeline" data-nav="timeline">타임라인</a></li>
+          </ul>
+        </nav>
+      </div>
+
       <a class="brand" href="#/" aria-label="Record JJ 홈">
-        <span class="brand__mark" aria-hidden="true">J<i>&amp;</i>J</span>
-        <span class="brand__name">Record JJ</span>
+        <svg class="monogram" viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="monogram__edge" cx="40" cy="40" r="32" pathLength="20"/>
+          <circle class="monogram__bump" cx="40" cy="40" r="32" pathLength="20"/>
+          <circle class="monogram__fill" cx="40" cy="40" r="32"/>
+          <circle class="monogram__ring" cx="40" cy="40" r="25.5"/>
+          <text class="monogram__text" x="40" y="40" dy="0.36em" text-anchor="middle">J<tspan class="monogram__bar" dx="3">|</tspan><tspan dx="3">J</tspan></text>
+        </svg>
+        <span class="visually-hidden">Record JJ</span>
       </a>
 
-      <!-- 데스크톱·태블릿 가로 메뉴 (모바일은 하단 탭바) -->
-      <nav class="site-nav" id="site-nav" aria-label="주요 메뉴">
-        <ul class="site-nav__list">
-          <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
-          <li><a class="site-nav__link" href="#/memories" data-nav="memories">우리의 추억</a></li>
-          <li><a class="site-nav__link" href="#/timeline" data-nav="timeline">타임라인</a></li>
-          <li><a class="site-nav__link" href="#/albums" data-nav="albums">앨범</a></li>
-          <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
-        </ul>
-      </nav>
-
-      <div class="site-header__actions">
-        <button class="user-chip" id="user-chip" type="button" hidden>
-          <span class="user-chip__avatar" aria-hidden="true"></span>
-          <span class="user-chip__label">로그아웃</span>
-        </button>
-        <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>기록하기</span>
-        </a>
+      <div class="site-header__right">
+        <nav class="site-nav" aria-label="주요 메뉴 (계속)">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="#/albums" data-nav="albums">앨범</a></li>
+            <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
+          </ul>
+        </nav>
+        <div class="site-header__actions">
+          <a class="header-icon" href="#/admin" data-nav="admin" aria-label="관리자">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            <span class="header-icon__label">관리</span>
+          </a>
+          <button class="user-chip" id="user-chip" type="button" hidden>
+            <span class="user-chip__avatar" aria-hidden="true"></span>
+            <span class="user-chip__label">로그아웃</span>
+          </button>
+          <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>기록하기</span>
+          </a>
+        </div>
       </div>
     </div>
   </header>
@@ -74,6 +93,7 @@
         <a href="#/timeline">타임라인</a>
         <a href="#/albums">앨범</a>
         <a href="#/story">우리의 이야기</a>
+        <a href="#/admin">관리자</a>
       </nav>
       <p class="site-footer__note" id="footer-note">지금 보이는 사진 영역과 기록은 화면 확인용 예시 데이터입니다.</p>
     </div>
@@ -118,6 +138,7 @@
   <script src="assets/js/anniversaries.js"></script>
   <script src="assets/js/cloud.js"></script>
   <script src="assets/js/components.js"></script>
+  <script src="assets/js/decor.js"></script>
   <script src="assets/js/views/home.js"></script>
   <script src="assets/js/views/memories.js"></script>
   <script src="assets/js/views/memory-detail.js"></script>
@@ -126,7 +147,7 @@
   <script src="assets/js/views/album-detail.js"></script>
   <script src="assets/js/views/story.js"></script>
   <script src="assets/js/views/record.js"></script>
-  <script src="assets/js/views/anniversaries.js"></script>
+  <script src="assets/js/views/admin.js"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js"></script>
   <script src="assets/js/app.js"></script>

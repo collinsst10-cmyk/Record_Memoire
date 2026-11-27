@@ -54,15 +54,16 @@
 }
 
 
-/* ---------- Header ---------- */
+/* ---------- Header ----------
+   데스크톱: [메뉴 3개]  (스캘럽 모노그램)  [메뉴 2개 · 관리 · 기록하기]
+   모바일:   [해]        (스캘럽 모노그램)  [관리 · 계정]   — 메뉴는 하단 탭바 */
 .site-header {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
   height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
-  border-bottom: 1px solid transparent;
-  transition: border-color var(--dur) var(--ease);
+  border-bottom: 1px solid var(--c-line-strong);
 }
 /* 블러는 가상 요소에 — header 자체에 backdrop-filter 를 주면 안쪽 position:fixed 요소가 header 기준으로 잘림 */
 .site-header::before {
@@ -70,59 +71,47 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(255, 247, 214, 0.9);
+  background: rgba(255, 253, 244, 0.94);
   -webkit-backdrop-filter: saturate(1.15) blur(12px);
   backdrop-filter: saturate(1.15) blur(12px);
 }
-.site-header.is-scrolled { border-bottom-color: var(--c-line-strong); }
-
-/* 맨 위 얇은 차양 스트라이프 */
-.site-header__awning {
-  position: absolute;
-  left: 0; right: 0;
-  top: env(safe-area-inset-top, 0px);
-  height: 6px;
-  background: var(--stripes);
-  border-bottom: 1px solid var(--navy);
-}
+.site-header.is-scrolled { box-shadow: 0 6px 18px -14px rgba(31, 58, 95, 0.45); }
 
 .site-header__inner {
   height: 100%;
-  padding-top: 6px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: var(--sp-5);
 }
+.site-header__left  { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); min-width: 0; }
+.site-header__right { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-width: 0; }
+.site-header__sun { display: none; width: 34px; height: 34px; color: var(--sunwashed); }
+.site-header__sun .icon { width: 100%; height: 100%; stroke: #E9B949; stroke-width: 1.5; }
 
-.brand { display: inline-flex; align-items: center; gap: var(--sp-3); color: var(--navy); }
-.brand__mark {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  white-space: nowrap;
-  width: 2.5rem; height: 2.5rem;
-  border: 1px solid var(--navy);
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 3px var(--c-bg), inset 0 0 0 4px var(--navy);
-  background: var(--buttercup-sky);
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+/* 가운데 스캘럽 모노그램: 헤더 아래로 살짝 걸침 */
+.brand {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 84px; height: 84px;
+  margin-bottom: -26px;
+  filter: drop-shadow(0 4px 6px rgba(31, 58, 95, 0.12));
+  transition: transform var(--dur) var(--ease);
 }
-.brand__mark i { font-style: italic; font-weight: 500; }
-.brand__name {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
+.brand:hover { transform: rotate(-6deg); }
+.monogram { width: 100%; height: 100%; overflow: visible; }
+.monogram__edge, .monogram__bump { fill: none; stroke-linecap: round; stroke-dasharray: 0 1; }
+.monogram__edge { stroke: var(--navy); stroke-width: 12.6; }
+.monogram__bump { stroke: var(--sunwashed); stroke-width: 10.6; }
+.monogram__fill { fill: var(--sunwashed); }
+.monogram__ring { fill: none; stroke: var(--navy); stroke-width: 0.9; }
+.monogram__text { font-family: var(--font-display); font-size: 21px; font-weight: var(--fw-3); fill: var(--navy); letter-spacing: 0.04em; }
+.monogram__bar { font-weight: var(--fw-1); }
 
 .site-nav__list {
   display: flex;
-  gap: clamp(1rem, 0.4rem + 1.6vw, 2.5rem);
+  gap: clamp(1rem, 0.3rem + 1.6vw, 2.25rem);
   list-style: none;
   margin: 0; padding: 0;
 }
@@ -131,9 +120,10 @@
   display: inline-block;
   padding-block: var(--sp-2);
   font-size: var(--fs-sm);
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: var(--fw-4);
+  letter-spacing: 0.08em;
   color: var(--c-ink-soft);
+  white-space: nowrap;
   transition: color var(--dur-fast) var(--ease);
 }
 .site-nav__link::after {
@@ -149,10 +139,24 @@
   transition: transform var(--dur) var(--ease);
 }
 .site-nav__link:hover { color: var(--navy); }
-.site-nav__link.is-active { color: var(--navy); font-weight: 600; }
+.site-nav__link.is-active { color: var(--navy); font-weight: var(--fw-5); }
 .site-nav__link.is-active::after { transform: scale(1); }
 
-.site-header__actions { display: flex; align-items: center; gap: var(--sp-3); }
+.site-header__actions { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+
+.header-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-sm);
+  color: var(--c-ink-soft);
+  transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+.header-icon .icon { width: 18px; height: 18px; }
+.header-icon:hover, .header-icon.is-active { color: var(--navy); background: var(--buttercup-sky); }
 
 /* ---------- Footer ---------- */
 .site-footer {
@@ -179,7 +183,7 @@
 }
 .site-footer__brand { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sp-4); align-items: center; }
 .site-footer__boat { grid-row: span 2; width: 52px; height: 40px; color: var(--navy); fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.site-footer__title { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; color: var(--navy); line-height: 1.1; }
+.site-footer__title { font-family: var(--font-display); font-size: 1.375rem; font-weight: var(--fw-4); color: var(--navy); line-height: 1.1; }
 .site-footer__desc { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--c-ink-soft); }
 .site-footer__nav a { text-decoration: none; }
 .site-footer__nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5); font-size: var(--fs-sm); color: var(--c-ink-soft); }
@@ -195,15 +199,19 @@
 /* ---------- Responsive ---------- */
 @media (max-width: 1024px) {
   .site-nav__list { gap: var(--sp-4); }
+  .header-icon__label { display: none; }
+  .header-icon { padding: 0 var(--sp-2); }
 }
 
 /* 모바일·작은 태블릿: 가로 메뉴 대신 하단 탭바 (decor.css 의 .tabbar) */
 @media (max-width: 880px) {
   .site-nav,
   .site-header .site-header__cta { display: none; }
-  .site-header__awning { height: 5px; }
-  .brand__mark { width: 2.125rem; height: 2.125rem; font-size: 0.72rem; }
-  .brand__name { font-size: 1.3125rem; }
+  .site-header__sun { display: block; }
+  .site-header__left { justify-content: flex-start; }
+  .brand { width: 62px; height: 62px; margin-bottom: -18px; }
+  .header-icon { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
+  .header-icon__label { display: none; }
   .site-footer__nav { display: none; } /* 탭바와 중복 */
 }
 

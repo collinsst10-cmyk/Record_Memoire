@@ -167,7 +167,7 @@ JJ.cloud = (function () {
     el.innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-label="로그인">
         <div class="gate__card">
-          <span class="brand__mark gate__mark" aria-hidden="true">J&amp;J</span>
+          <span class="gate__mark" aria-hidden="true">${JJ.decor.monogram()}</span>
           <span class="overline">Private Archive</span>
           <h1 class="gate__title">두 사람만의 기록집</h1>
           <p class="gate__desc">${loading ? "드라이브에서 기록을 불러오고 있어요…" : "허락된 구글 계정으로 로그인하면 들어올 수 있어요."}</p>
@@ -213,6 +213,7 @@ JJ.cloud = (function () {
         renderGate({ loading: true });
         const data = await api("list");
         JJ.data.memories = data.memories.map(normalize);
+        await JJ.anniv.attachCloud(api); // 기념일(관리자 설정)도 드라이브에서
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));

@@ -22,6 +22,7 @@
     fab.classList.toggle("is-hidden", recording);
     document.body.classList.toggle("is-recording", recording);
     JJ.cloud.hydrate(document.getElementById("main"));
+    JJ.decor.apply(document.getElementById("main"));
   });
 
   // 본문 건너뛰기: 해시를 바꾸지 않고 본문에 포커스

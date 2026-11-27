@@ -59,6 +59,8 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {} });
+      case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
     }
   } catch (err) {
@@ -221,6 +223,44 @@ function deleteMemory_(id) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------------------------------------------------------
+ * 관리자 설정 (memories.json 안의 settings)
+ *   anniversaries: [{ id, name, date, primary }]  — 기념일 · 경과 일수(D+)
+ * --------------------------------------------------------- */
+function saveSettings_(input, user) {
+  if (!input || typeof input !== 'object') throw codeError_('bad_request', '저장할 설정이 없어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const settings = doc.settings || {};
+    if (Array.isArray(input.anniversaries)) {
+      settings.anniversaries = cleanAnniversaries_(input.anniversaries);
+    }
+    settings.updatedAt = new Date().toISOString();
+    settings.updatedBy = user.email;
+    doc.settings = settings;
+    writeDoc_(doc);
+    return settings;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function cleanAnniversaries_(list) {
+  let primarySeen = false;
+  const out = list.slice(0, 30).map(function (a) {
+    const name = String((a && a.name) || '').trim().slice(0, 20);
+    const date = String((a && a.date) || '');
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const primary = !!a.primary && !primarySeen;
+    if (primary) primarySeen = true;
+    return { id: String(a.id || Utilities.getUuid().slice(0, 8)).slice(0, 40), name: name, date: date, primary: primary };
+  }).filter(Boolean);
+  if (out.length && !primarySeen) out[0].primary = true;
+  return out;
 }
 
 function newId_(date) {

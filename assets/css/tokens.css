@@ -53,13 +53,24 @@
   --tone-sea:    linear-gradient(170deg, #E7F0FA 0%, #A8C6E7 50%, #7FA8D6 100%);
   --tone-night:  linear-gradient(175deg, #8EA7C9 0%, #4F6E97 55%, #1F3A5F 100%);
 
-  /* ---- 글꼴 ----
-     제목: Cormorant Garamond(영문) + Gowun Batang(한글) — 클래식 세리프
-     본문: Pretendard — 가독성 좋은 산세리프 */
-  --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont,
-               "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-serif: "Cormorant Garamond", "Gowun Batang", "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
-  --font-display: "Cormorant Garamond", Georgia, serif; /* 숫자 · 영문 장식 */
+  /* ---- 글꼴: Paperlogy 하나로 통일 (fonts.css) ----
+     역할별 이름(sans / serif / display)은 남겨 두되 모두 같은 서체를 가리킴 */
+  --font-paperlogy: "Paperlogy", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+  --font-sans:    var(--font-paperlogy);
+  --font-serif:   var(--font-paperlogy);
+  --font-display: var(--font-paperlogy);
+
+  /* ---- 굵기: Paperlogy 1~9 — 서체 자체가 두꺼우므로 '볼드'를 덧씌우지 않고 굵기 단계로만 위계를 만듦 ----
+     글자에는 6까지만, 7~9는 아주 작은 장식 표시에만 사용 */
+  --fw-1: 100;  /* Thin       — 타임라인의 큰 연도 숫자 */
+  --fw-2: 200;  /* ExtraLight — D-day 대표 숫자 · 기념일 일수 */
+  --fw-3: 300;  /* Light      — 본문 · 히어로 제목 · 페이지 제목 · 소개 문장 */
+  --fw-4: 400;  /* Regular    — 섹션·카드 제목 · 버튼 · 라벨 · 강조(strong) · 입력값 */
+  --fw-5: 500;  /* Medium     — 현재 메뉴 · 현재 탭 등 아주 작은 활성 표시 */
+  --fw-6: 600;  /* SemiBold   — 작은 숫자(통계) · 영문 라벨 · 배지 */
+  --fw-7: 700;  /* Bold       — (예비) */
+  --fw-8: 800;  /* ExtraBold  — 로고 원 안의 작은 J&J 모노그램 */
+  --fw-9: 900;  /* Black      — (예비) */
 
   --fs-xs:   0.75rem;
   --fs-sm:   0.875rem;

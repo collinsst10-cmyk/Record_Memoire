@@ -19,6 +19,8 @@ body {
   color: var(--c-ink);
   font-family: var(--font-sans);
   font-size: var(--fs-base);
+  font-weight: var(--fw-3);   /* Paperlogy 3 Light — 본문 기본 */
+  font-synthesis: none;       /* 가짜 볼드·기울임 금지 */
   line-height: var(--lh-base);
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -36,12 +38,16 @@ ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
 
 h1, h2, h3, h4 {
   font-family: var(--font-serif);
-  font-weight: 500;
+  font-weight: var(--fw-4);
   line-height: var(--lh-tight);
   letter-spacing: var(--ls-tight);
   color: var(--navy);
   text-wrap: balance;
 }
+
+/* 서체 자체가 두꺼우므로 브라우저 기본 볼드 대신 굵기 단계로 강조 */
+strong, b { font-weight: var(--fw-4); color: var(--navy); }
+em, i { font-style: normal; }
 
 a { color: inherit; text-decoration: none; }
 a:not([class]) {
@@ -96,7 +102,7 @@ button { cursor: pointer; }
 .overline {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: var(--fw-6);
   letter-spacing: var(--ls-wide);
   text-transform: uppercase;
   color: var(--c-muted);

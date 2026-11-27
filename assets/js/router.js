@@ -17,7 +17,9 @@ JJ.router = (function () {
     { path: "/albums/:id",     view: "albumDetail" },
     { path: "/story",          view: "story" },
     { path: "/new",            view: "record" },
-    { path: "/anniversaries",  view: "anniversaries" },
+    { path: "/admin",          view: "admin" },
+    { path: "/admin/:section", view: "admin" },
+    { path: "/anniversaries",  view: "admin" },   // 예전 주소 → D-Day 관리
   ];
 
   function match(pathname) {

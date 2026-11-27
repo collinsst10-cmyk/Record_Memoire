@@ -1,6 +1,9 @@
 /**
- * 홈 — 두 사람의 공간이라는 정체성이 가장 잘 드러나는 첫 화면
- * 히어로(대표 사진 + 소개) → D-day(경과 일수) → 최근 추억 → 앨범 → 타임라인 미리보기
+ * 홈 — Riviera 분위기의 첫 화면
+ * 1. 히어로: 양옆 스트라이프 + 대표 사진 + 가운데 스캘럽 카드(이름 · 대표 D+) + 네이비 우표
+ * 2. 우리의 이야기: 스캘럽 액자 사진 + 첫 기록 글 + 작은 선 일러스트
+ * 3. 함께한 시간: 스트라이프 띠 위 3단 (함께한 날 · 남긴 기록 · 함께한 여행)
+ * 4. 최근 추억 · 5. 앨범 · 6. 타임라인 미리보기
  */
 JJ.views.home = {
   title: "",
@@ -9,82 +12,97 @@ JJ.views.home = {
     const { esc, icon, ui, store, date, config } = JJ;
     const A = JJ.anniv;
     const feat = store.featured();
+    const first = store.memories({ order: "asc" })[0];
     const recent = feat ? store.memories({ limit: 5 }).filter((m) => m.id !== feat.id).slice(0, 4) : [];
     const albums = store.albums();
     const stats = store.stats();
+    const trips = store.memories({ album: "travel" });
     const main = A.primary();
-    const others = A.all().filter((a) => !a.primary).slice(0, 3);
     const since = main ? main.date : config.togetherSince;
-
-    // 타임라인 미리보기: 최근 4개 연도의 첫 기록 (오래된 → 최근)
+    const days = A.format(A.elapsed(since));
     const peek = store.byYear("asc").slice(-4).map((g) => ({ year: g.year, m: g.items[0], count: g.items.length }));
+    const sinceDot = date.dot(since).replace(/\s/g, "");
 
-    const ms = main ? A.milestones(main.date) : null;
+    const storyText = first
+      ? (first.story && first.story.length ? first.story.slice(0, 2).join(" ") : first.excerpt)
+      : "처음 함께한 날의 이야기를 기록하면, 이곳에 가장 먼저 펼쳐집니다.";
 
     return `
       <!-- 1. 히어로 -->
-      <section class="hero container">
-        <div class="hero__text">
-          <span class="overline hero__overline">${icon("sun")} Private Archive · Since ${date.year(since)}</span>
-          <h1 class="hero__title">우리의 시간을 <br>천천히 기록하는 곳</h1>
-          <p class="hero__lead">
-            ${esc(config.people[0])}와 ${esc(config.people[1])}이 함께 걸어온 날들을 사진과 글로 모아 두었습니다.
-            시간이 지나 다시 펼쳤을 때, 그날의 햇살까지 떠오를 수 있도록.
-          </p>
-          ${main ? `
-          <a class="hero__dday" href="#/anniversaries" aria-label="${esc(main.name)} ${A.format(A.elapsed(main.date))}일째, 기념일 관리">
-            ${icon("sun")}<span class="hero__dday-name">${esc(main.name)}</span>
-            <strong>D+<span data-elapsed="${main.date}">${A.format(A.elapsed(main.date))}</span></strong>
-          </a>` : ""}
-          <div class="hero__actions">
-            <a class="btn btn--primary btn--lg" href="#/new">${icon("plus")} 새로운 추억 기록하기</a>
-            <a class="btn btn--secondary btn--lg" href="#/memories">추억 둘러보기</a>
+      <section class="rv-hero" aria-label="Record JJ">
+        <div class="rv-hero__stage">
+          <div class="rv-hero__photo">
+            ${feat ? ui.photo(feat, { ratio: "wide", size: "full" }) : ui.photo("sea", { ratio: "wide", alt: "대표 사진 자리" })}
+          </div>
+
+          <div class="rv-hero__cardwrap">
+          <div class="rv-hero__card" data-scallop="9">
+            <span class="deco rv-hero__sun" aria-hidden="true">${icon("sun")}</span>
+            <h1 class="rv-hero__title">Record <span class="rv-amp">&amp;</span> JJ</h1>
+            <p class="rv-hero__kicker">우리의 시간을 천천히 기록하는 곳</p>
+            <span class="rv-rule" aria-hidden="true"></span>
+            <p class="rv-hero__dday" aria-label="${esc(main ? main.name : "함께한 날")} ${days}일째">
+              <span class="rv-hero__dplus">D+</span><span data-elapsed="${since}">${days}</span>
+            </p>
+            <p class="rv-hero__since">${esc(main ? main.name : "우리가 함께한 날")} · ${date.long(since)}</p>
+            <a class="rv-hero__cta" href="#/new">${icon("plus")} 새로운 추억 기록하기</a>
+          </div>
+
+          <a class="stamp rv-stamp" href="#/admin/dday" aria-label="기념일 관리">
+            <span class="rv-stamp__label">SINCE</span>
+            <span class="rv-stamp__art" aria-hidden="true">${icon("sun")}</span>
+            <span class="rv-stamp__date">${sinceDot}</span>
+          </a>
           </div>
         </div>
-
-        <figure class="hero__visual">
-          <div class="awning hero__awning" aria-hidden="true"></div>
-          <a class="hero__photo hover-zoom" href="${feat ? `#/memories/${esc(feat.id)}` : "#/new"}" aria-label="${feat ? esc(feat.title) + " 기록 보기" : "첫 추억 기록하기"}">
-            ${feat ? ui.photo(feat, { ratio: "tall", size: "full" }) : ui.photo("sand", { ratio: "tall", alt: "첫 사진 자리" })}
-          </a>
-          <figcaption class="hero__caption">
-            ${feat
-              ? `<span class="hero__caption-title">${esc(feat.title)}</span><span class="hero__caption-date">${date.dot(feat.date)}${feat.place ? " · " + esc(feat.place) : ""}</span>`
-              : `<span class="hero__caption-title">첫 사진을 기다리는 중</span>`}
-          </figcaption>
-          <span class="deco hero__sun" aria-hidden="true">${icon("sun")}</span>
-        </figure>
       </section>
 
-      <!-- 2. D-day (경과 일수) -->
-      ${main ? `
-      <section class="container dday-section" aria-labelledby="dday-title">
-        <div class="dday stamp">
-          <div class="dday__main">
-            <span class="overline">Days Together</span>
-            <h2 class="dday__name" id="dday-title">${esc(main.name)}</h2>
-            <p class="dday__count" aria-label="${A.format(A.elapsed(main.date))}일째">
-              <span class="dplus">D+</span><span class="dday__num" data-elapsed="${main.date}">${A.format(A.elapsed(main.date))}</span><span class="unit">일째</span>
-            </p>
-            <p class="dday__since">${date.long(main.date)}부터 함께 걸어온 날들</p>
-          </div>
-          <div class="dday__side">
-            ${others.length ? `
-            <ul class="dday__others" role="list">
-              ${others.map((a) => `<li><span class="dday__other-name">${esc(a.name)}</span><span class="dday__other-num">D+<span data-elapsed="${a.date}">${A.format(A.elapsed(a.date))}</span></span></li>`).join("")}
-            </ul>` : `
-            <p class="dday__next">다음 기념일<br><strong>${A.format(ms.hundred.days)}일</strong> · ${date.dot(ms.hundred.date)}<br><strong>${ms.year.years}주년</strong> · ${date.dot(ms.year.date)}</p>`}
-            <dl class="dday__stats">
-              <div><dt>기록</dt><dd>${stats.memories}</dd></div>
-              <div><dt>사진</dt><dd>${JJ.num(stats.photos)}</dd></div>
-              <div><dt>여행</dt><dd>${stats.trips}</dd></div>
-            </dl>
-            <a class="link-arrow" href="#/anniversaries">기념일 관리 ${icon("arrow")}</a>
-          </div>
+      <!-- 2. 우리의 이야기 -->
+      <section class="rv-story container" aria-labelledby="rv-story-title">
+        <a class="rv-story__media" href="${first ? `#/memories/${esc(first.id)}` : "#/new"}" data-scallop="8" aria-label="${first ? esc(first.title) + " 기록 보기" : "첫 추억 기록하기"}">
+          ${first ? ui.photo(first, { ratio: "land", size: "full" }) : ui.photo("sand", { ratio: "land", alt: "첫 사진 자리" })}
+        </a>
+        <div class="rv-story__text">
+          <span class="overline">Our Story</span>
+          <h2 class="rv-story__title" id="rv-story-title">${first ? esc(first.title) : "우리의 첫 페이지"}</h2>
+          ${first ? `<p class="rv-story__meta">${date.long(first.date)}${first.place ? " · " + esc(first.place) : ""}</p>` : ""}
+          <p class="rv-story__body">${esc(storyText)}</p>
+          <div class="rv-icons" aria-hidden="true">${icon("flower")}${icon("boat")}${icon("sun")}</div>
+          <a class="link-arrow" href="#/story">우리의 이야기 ${icon("arrow")}</a>
         </div>
-      </section>` : ""}
+      </section>
 
-      <!-- 3. 최근 추억 -->
+      <!-- 3. 함께한 시간 -->
+      <section class="rv-details" aria-labelledby="rv-details-title">
+        <div class="container">
+          <h2 class="rv-details__title" id="rv-details-title">Our Days</h2>
+          <ul class="rv-details__cols" role="list">
+            <li class="rv-details__col">
+              <span class="rv-details__icon" aria-hidden="true">${icon("sun")}</span>
+              <h3 class="rv-details__head">함께한 날</h3>
+              <p class="rv-details__value">D+<span data-elapsed="${since}">${days}</span></p>
+              <p class="rv-details__sub">${date.dot(since)}부터</p>
+              <a class="rv-details__link" href="#/admin/dday">기념일 관리</a>
+            </li>
+            <li class="rv-details__col">
+              <span class="rv-details__icon" aria-hidden="true">${icon("image")}</span>
+              <h3 class="rv-details__head">남긴 기록</h3>
+              <p class="rv-details__value">${stats.memories}<small>개의 추억</small></p>
+              <p class="rv-details__sub">사진 ${JJ.num(stats.photos)}장</p>
+              <a class="rv-details__link" href="#/memories">추억 보기</a>
+            </li>
+            <li class="rv-details__col">
+              <span class="rv-details__icon" aria-hidden="true">${icon("boat")}</span>
+              <h3 class="rv-details__head">함께한 여행</h3>
+              <p class="rv-details__value">${trips.length}<small>번</small></p>
+              <p class="rv-details__sub">${trips[0] ? `최근 · ${esc(trips[0].place || trips[0].title)}` : "첫 여행을 기다리는 중"}</p>
+              <a class="rv-details__link" href="#/albums/travel">여행 앨범</a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 4. 최근 추억 -->
       ${recent.length ? `
       <section class="section container" aria-labelledby="recent-title">
         ${ui.sectionHead("최근의 우리", "Recent", { href: "#/memories", label: "모든 추억 보기" }, "recent-title")}
@@ -104,13 +122,13 @@ JJ.views.home = {
         </div>
       </section>` : ""}
 
-      <!-- 4. 앨범 -->
+      <!-- 5. 앨범 -->
       <section class="section container" aria-labelledby="albums-title">
         ${ui.sectionHead("앨범", "Albums", { href: "#/albums", label: "모든 앨범" }, "albums-title")}
         <div class="album-shelf">${albums.map((a) => ui.albumCard(a, { compact: true })).join("")}</div>
       </section>
 
-      <!-- 5. 타임라인 미리보기 -->
+      <!-- 6. 타임라인 미리보기 -->
       <section class="section container" aria-labelledby="peek-title">
         ${ui.sectionHead("시간을 따라", "Timeline", { href: "#/timeline", label: "타임라인 전체" }, "peek-title")}
         ${peek.length ? `

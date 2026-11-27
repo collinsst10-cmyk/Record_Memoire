@@ -64,7 +64,7 @@ JJ.views.story = {
                   <span class="anniv-mini__num">D+<span data-elapsed="${a.date}">${A.format(A.elapsed(a.date))}</span></span>
                 </li>`).join("")}
             </ul>
-            <p class="chapter__more"><a class="link-arrow" href="#/anniversaries">기념일 추가 · 수정 ${icon("arrow")}</a></p>
+            <p class="chapter__more"><a class="link-arrow" href="#/admin/dday">기념일 추가 · 수정 ${icon("arrow")}</a></p>
 
             ${annivMemories.length ? `<h3 class="chapter__sub">기념일의 기록</h3>` : `<p class="muted chapter__empty">「기념일」 앨범으로 기록하면 이곳에 모입니다.</p>`}
             <ol class="rows" role="list">
