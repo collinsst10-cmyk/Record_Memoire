@@ -174,7 +174,8 @@ JJ.views.trips = {
       ${ui.pageHead({
         overline: "Travel Plans",
         title: "여행 계획",
-        desc: "다음에 함께 떠날 곳을 미리 적어 둬요. 다녀온 뒤에는 그대로 추억으로 옮겨 기록할 수 있어요.",
+        desc: "함께 떠날 곳과 그날의 계획을 한곳에 적어 둬요.",
+        ornament: "boat",
         aside: `<button class="btn btn--primary" type="button" data-open-add>${icon("plus")} 새 여행 계획</button>`,
       })}
       <div class="container trips-page">

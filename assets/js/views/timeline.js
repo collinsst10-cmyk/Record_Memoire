@@ -41,8 +41,9 @@ JJ.views.timeline = {
     return `
       ${ui.pageHead({
         overline: "Timeline",
-        title: "타임라인",
-        desc: "처음 만난 날부터 가장 최근의 하루까지. 시간의 순서대로 우리의 기록을 따라가 보세요.",
+        title: "시간의 기록",
+        desc: "우리의 시간을 따라 추억을 돌아봐요.",
+        ornament: "star",
         aside: `<div class="segmented" role="group" aria-label="정렬">
             <a class="segmented__item${order === "asc" ? " is-active" : ""}" href="#/timeline">처음부터</a>
             <a class="segmented__item${order === "desc" ? " is-active" : ""}" href="#/timeline?order=desc">최근부터</a>

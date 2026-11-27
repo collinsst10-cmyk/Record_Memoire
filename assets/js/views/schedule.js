@@ -206,8 +206,9 @@ JJ.views.schedule = {
     return `
       ${ui.pageHead({
         overline: "Schedule",
-        title: "일정",
-        desc: "두 사람의 일정을 한곳에. 등록하면 서로의 화면에도 바로 보여요.",
+        title: "우리의 일정",
+        desc: "함께하는 날들을 하나씩 기록해요.",
+        ornament: "calendar",
         aside: `<button class="btn btn--primary" type="button" data-add="${view === "week" && !isNow ? w.start : today}">${icon("plus")} 일정 추가</button>`,
       })}
       <div class="container sched">

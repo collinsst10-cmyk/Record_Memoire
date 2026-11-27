@@ -126,18 +126,19 @@ JJ.ui = (function () {
       </div>`;
   }
 
-  function pageHead(o) {
+  function pageHead({ overline, title, desc, aside, ornament = "star", embedded = false }) {
+    const mark = ornament === "botanical"
+      ? '<img src="assets/img/decor/flora-bouquet.webp" alt="" width="17" height="23">'
+      : ornament === "star" ? "✦" : icon(ornament);
     return `
-      <header class="page-head container">
-        <div class="page-head__row">
-          <div>
-            ${o.overline ? `<span class="overline">${esc(o.overline)}</span>` : ""}
-            <h1 class="page-head__title">${esc(o.title)}</h1>
-            <span class="rule-stripe" aria-hidden="true"></span>
-            ${o.desc ? `<p class="page-head__desc">${esc(o.desc)}</p>` : ""}
-          </div>
-          ${o.aside || ""}
+      <header class="page-head editorial-head${embedded ? " editorial-head--embedded" : " container"}">
+        <div class="editorial-head__copy">
+          ${overline ? `<span class="editorial-head__eyebrow">${esc(overline)}</span>` : ""}
+          <h1 class="page-head__title">${esc(title)}</h1>
+          ${desc ? `<p class="page-head__desc">${esc(desc)}</p>` : ""}
         </div>
+        ${aside ? `<div class="editorial-head__actions">${aside}</div>` : ""}
+        <div class="editorial-head__rule" aria-hidden="true"><span></span><i>${mark}</i><span></span></div>
       </header>`;
   }
 

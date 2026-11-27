@@ -25,7 +25,8 @@ JJ.views.story = {
       ${ui.pageHead({
         overline: "Our Story",
         title: "우리의 이야기",
-        desc: "기록 하나하나가 모여 만든 두 사람의 이야기. 처음 만난 날부터 기억하고 싶은 작은 순간들까지.",
+        desc: "우리만의 특별한 순간을 모아요.",
+        ornament: "botanical",
       })}
 
       <div class="container story-layout">

@@ -446,3 +446,102 @@ button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align:
   .day-detail__close { width: 44px; height: 44px; }
   .day-detail__add { align-self: stretch; min-height: 44px; }
 }
+
+/* 공통 메뉴 페이지 헤더 */
+.page-head.editorial-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: clamp(16px, 4vw, 56px);
+  row-gap: clamp(14px, 2.25vw, 25px);
+  align-items: end;
+  padding-block: clamp(28px, 5vw, 62px) 0;
+  margin-block: 0 clamp(20px, 3.4vw, 42px);
+  background: transparent;
+  color: var(--navy);
+}
+.editorial-head__copy { min-width: 0; }
+.editorial-head__eyebrow {
+  display: block;
+  margin-block-end: 9px;
+  font: 600 clamp(.75rem, 1.4vw, .875rem)/1.25 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: .23em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+.editorial-head .page-head__title {
+  margin: 0;
+  color: var(--navy);
+  font-family: "Noto Serif KR", "Batang", "AppleMyungjo", var(--font-body), serif;
+  font-size: clamp(1.9rem, 1.2rem + 2.5vw, 3.45rem);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.editorial-head .page-head__desc {
+  margin: 10px 0 0;
+  max-width: 48ch;
+  color: var(--c-ink-soft);
+  font-size: clamp(.875rem, .82rem + .25vw, 1rem);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.editorial-head__actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.editorial-head__actions .btn:not(.segmented *), .btn.editorial-button {
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 1px solid var(--navy);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--navy);
+  box-shadow: none;
+  font-weight: var(--fw-4);
+  transform: none;
+}
+.editorial-head__actions .btn:hover:not(.segmented *), .btn.editorial-button:hover {
+  background: var(--buttercup-sky);
+  color: var(--navy);
+  transform: none;
+}
+.editorial-head__actions .btn .icon, .editorial-button .icon { width: 15px; height: 15px; }
+.btn.editorial-button--icon { width: 44px; padding: 0; }
+.editorial-head__rule {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 26px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  color: #926719;
+}
+.editorial-head__rule > span { height: 1px; background: rgb(31 58 95 / .28); }
+.editorial-head__rule i { display: grid; place-items: center; width: 17px; height: 17px; font-style: normal; }
+.editorial-head__rule .icon { width: 16px; height: 16px; }
+.editorial-head__rule img { width: 17px; height: 23px; object-fit: contain; }
+.hero3__inner--editorial { row-gap: clamp(14px, 2vw, 24px); }
+.hero3__inner--editorial > .editorial-head {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  width: 100%;
+  padding-block: 0;
+  margin: 0;
+}
+.hero3__inner--editorial .hero3__visual { grid-row: 1 / span 2; }
+.hero3__inner--editorial .hero3__text { grid-row: 2; align-self: start; }
+.hero3__names { font: 500 clamp(1.35rem, 3vw, 2rem)/1.15 "Cormorant Garamond", Georgia, serif; color: var(--navy); }
+.hero3__inner--editorial .hero3__actions { gap: 9px; }
+@media (max-width: 880px) {
+  .hero3__inner.hero3__inner--editorial { grid-template-columns: minmax(0, 1fr); }
+  .hero3__inner--editorial > .editorial-head,
+  .hero3__inner--editorial .hero3__visual,
+  .hero3__inner--editorial .hero3__text { grid-column: 1; grid-row: auto; }
+  .hero3__inner--editorial .hero3__text { padding-top: 0; }
+}
+@media (max-width: 560px) {
+  .page-head.editorial-head { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+  .editorial-head__eyebrow { margin-block-end: 6px; }
+  .editorial-head .page-head__desc { margin-block-start: 8px; }
+  .editorial-head__actions { justify-self: start; }
+}

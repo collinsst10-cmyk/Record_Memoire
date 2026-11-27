@@ -28,9 +28,10 @@ JJ.views.memories = {
 
     return `
       ${ui.pageHead({
-        overline: "Our Memories",
-        title: "우리의 추억",
-        desc: "함께 기록한 날들을 한곳에 모았습니다. 사진 한 장, 문장 하나로 그날을 다시 꺼내 보세요.",
+        overline: "Memories",
+        title: "함께한 순간",
+        desc: "잊고 싶지 않은 순간들을 기록해요.",
+        ornament: "flower",
       })}
 
       <div class="container">

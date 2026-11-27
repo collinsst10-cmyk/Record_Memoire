@@ -9,9 +9,10 @@ JJ.views.albums = {
     const albums = store.albums();
     return `
       ${ui.pageHead({
-        overline: "Albums",
-        title: "앨범",
-        desc: "여행, 데이트, 일상, 기념일. 비슷한 결의 기억들을 한 권씩 묶어 두었습니다.",
+        overline: "Gallery",
+        title: "우리의 앨범",
+        desc: "사진으로 간직하는 우리의 이야기",
+        ornament: "image",
       })}
       <div class="container">
         <div class="album-grid">${albums.map((a) => ui.albumCard(a)).join("")}</div>

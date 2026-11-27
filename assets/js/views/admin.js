@@ -32,12 +32,7 @@ JJ.views.admin = {
     ).join("");
 
     return `
-      <header class="admin-head container">
-        <span class="overline">${icon("edit")} Admin</span>
-        <h1 class="page-head__title">관리자</h1>
-        <span class="rule-stripe" aria-hidden="true"></span>
-        <p class="page-head__desc">Record JJ의 기본 데이터를 입력하고 고치는 곳이에요.</p>
-      </header>
+      ${JJ.ui.pageHead({ overline: "Admin", title: "관리자", desc: "함께 쓰는 기록 공간의 기본 정보를 관리해요.", ornament: "edit" })}
       <div class="container admin-layout">
         <nav class="admin-nav" aria-label="관리 메뉴">${side}</nav>
         <section class="admin-main" aria-labelledby="admin-section-title">

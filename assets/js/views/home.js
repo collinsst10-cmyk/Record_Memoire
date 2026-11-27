@@ -17,12 +17,10 @@ JJ.views.home = {
 
     const n0 = esc(config.peopleEn[0]), n1 = esc(config.peopleEn[1]);
 
-    /* 홈 표지 v5 (레퍼런스: 왼쪽 큰 제목 · 오른쪽 둥근 사진 + 꽃 · 테이프 · 색 점)
-       데스크톱/태블릿: 작은 안내(SINCE · D+) → 큰 제목 → 소개 → 버튼(알약 + 둥근 +) → 이번 주 일정 알림 | 사진
-       모바일(청첩장 구성 유지): 사진(꽉 차게) → 네이비 리본 → JUNHO / and / JOAN → ◇ → 날짜 → D+ → 소개 → 버튼 → 알림 */
     return `
       <section class="hero3" aria-label="${names}">
-        <div class="container hero3__inner">
+        <div class="container hero3__inner hero3__inner--editorial">
+          ${ui.pageHead({ overline: "Home", title: "우리의 공간", desc: "두 사람의 소중한 시간을 담는 곳", ornament: "sun", embedded: true })}
           <!-- 대표 사진 영역: 배경 아치 · 사진 · 꽃다발 그림 · 색 점 (JJ.ui.heroPhoto, components.js) -->
           <div class="hero3__visual">
             ${ui.heroPhoto({
@@ -33,19 +31,13 @@ JJ.views.home = {
           </div>
 
           <div class="hero3__text">
-            <!-- 이름: 큰 대문자 세리프 / 가는 필기체 and (살짝 안쪽) / 큰 대문자 → 짧은 가로선 (레퍼런스 구성, 색은 네이비) -->
-            <h1 class="hero3__title" aria-label="${names}">
-              <span class="hero3__line" aria-hidden="true">${n0}</span>
-              <span class="hero3__and" aria-hidden="true">and</span>
-              <span class="hero3__line" aria-hidden="true">${n1}</span>
-            </h1>
-            <span class="hero3__rule" aria-hidden="true"></span>
+            <p class="hero3__names">${n0} &amp; ${n1}</p>
             <p class="hero3__date"><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
 
             <p class="hero3__lead">함께 걸어온 날들을 사진과 글로 모아 두었어요. 웃음과 설렘, 평범했던 하루까지. 시간이 지나 다시 펼쳤을 때 그날의 공기까지 떠오를 수 있도록.</p>
             <div class="hero3__actions">
-              <a class="btn btn--primary hero3__cta" href="#/story">우리의 이야기 보기</a>
-              <a class="hero3__round" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
+              <a class="btn editorial-button" href="#/story">우리의 이야기 보기</a>
+              <a class="btn editorial-button editorial-button--icon" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
             </div>
             ${this.weekNote()}
           </div>
