@@ -213,7 +213,11 @@ JJ.cloud = (function () {
         renderGate({ loading: true });
         const data = await api("list");
         JJ.data.memories = data.memories.map(normalize);
-        await JJ.anniv.attachCloud(api); // 기념일(관리자 설정)도 드라이브에서
+        // 관리자 설정(기념일 · 여행 계획)도 드라이브에서 — 한 번만 불러와 나눠 줌
+        let pre;
+        try { const data = await api("settings"); pre = { ...data, settings: data.settings || {} }; } catch (e) { pre = { error: e }; }
+        await JJ.anniv.attachCloud(api, pre);
+        await JJ.trips.attachCloud(api, pre);
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));

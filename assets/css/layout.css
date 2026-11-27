@@ -201,6 +201,11 @@
   .site-nav__list { gap: var(--sp-4); }
   .header-icon__label { display: none; }
   .header-icon { padding: 0 var(--sp-2); }
+  .site-header__inner { gap: var(--sp-3); }
+  .site-nav__list { gap: var(--sp-3); }
+  .site-nav__link { letter-spacing: 0.02em; }
+  .site-header .site-header__cta { width: 40px; padding: 0; gap: 0; }
+  .site-header__cta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* 모바일·작은 태블릿: 가로 메뉴 대신 하단 탭바 (decor.css 의 .tabbar) */

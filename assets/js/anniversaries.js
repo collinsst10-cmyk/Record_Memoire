@@ -84,10 +84,12 @@ JJ.anniv = (function () {
     sync = s;
     document.dispatchEvent(new CustomEvent("jj:anniv-sync", { detail: { state: s } }));
   }
-  async function attachCloud(apiFn) {
+  // pre: cloud.boot 가 한 번 불러온 설정 { settings } 또는 { error } — 없으면 직접 불러옴
+  async function attachCloud(apiFn, pre) {
     api = apiFn;
     try {
-      const data = await api("settings");
+      if (pre && pre.error) throw pre.error;
+      const data = pre && pre.settings ? pre : await api("settings");
       const remote = data.settings && Array.isArray(data.settings.anniversaries) ? data.settings.anniversaries : null;
       setSync("drive");
       if (remote && remote.length) {

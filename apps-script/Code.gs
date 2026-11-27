@@ -59,7 +59,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {} });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1 });
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
     }
@@ -228,6 +228,7 @@ function deleteMemory_(id) {
 /* ---------------------------------------------------------
  * 관리자 설정 (memories.json 안의 settings)
  *   anniversaries: [{ id, name, date, primary }]  — 기념일 · 경과 일수(D+)
+ *   trips:         [{ id, title, destination, start, end, memo, checklist }] — 여행 계획
  * --------------------------------------------------------- */
 function saveSettings_(input, user) {
   if (!input || typeof input !== 'object') throw codeError_('bad_request', '저장할 설정이 없어요.');
@@ -238,6 +239,9 @@ function saveSettings_(input, user) {
     const settings = doc.settings || {};
     if (Array.isArray(input.anniversaries)) {
       settings.anniversaries = cleanAnniversaries_(input.anniversaries);
+    }
+    if (Array.isArray(input.trips)) {
+      settings.trips = cleanTrips_(input.trips);
     }
     settings.updatedAt = new Date().toISOString();
     settings.updatedBy = user.email;
@@ -261,6 +265,49 @@ function cleanAnniversaries_(list) {
   }).filter(Boolean);
   if (out.length && !primarySeen) out[0].primary = true;
   return out;
+}
+
+/*   trips: [{ id, title, destination, start, end, memo, checklist: [{ id, text, done }] }] — 여행 계획 */
+function cleanTrips_(list) {
+  const isDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')); };
+  const str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+  return list.slice(0, 50).map(function (t) {
+    if (!t) return null;
+    const title = str(t.title, 40);
+    if (!title || !isDate(t.start)) return null;
+    const end = isDate(t.end) && t.end >= t.start ? t.end : t.start;
+    const checklist = (Array.isArray(t.checklist) ? t.checklist : []).slice(0, 50).map(function (c) {
+      const text = str(c && c.text, 60);
+      return text ? { id: str(c.id || Utilities.getUuid().slice(0, 8), 40), text: text, done: !!c.done } : null;
+    }).filter(Boolean);
+    return {
+      id: str(t.id || Utilities.getUuid().slice(0, 8), 40),
+      title: title,
+      destination: str(t.destination, 40),
+      start: t.start,
+      end: end,
+      memo: str(t.memo, 1000),
+      checklist: checklist,
+      plan: cleanTripPlan_(t.plan),
+    };
+  }).filter(Boolean);
+}
+
+function cleanTripPlan_(plan) {
+  if (!plan || typeof plan !== 'object') return undefined;
+  const str = (value, max) => String(value == null ? '' : value).trim().slice(0, max);
+  const rows = (key) => (Array.isArray(plan[key]) ? plan[key] : []).slice(0, 150).filter(Boolean);
+  return {
+    routes: rows('routes')
+      .filter((r) => Number.isInteger(r.day) && r.day >= 1 && r.day <= 366 && str(r.route, 200))
+      .map((r) => ({ day: r.day, route: str(r.route, 200), note: str(r.note, 500) })),
+    budget: rows('budget')
+      .filter((r) => ['교통', '숙박', '티켓', '식비', '기타'].includes(r.category) && str(r.title, 80)
+        && Number.isSafeInteger(r.amount) && r.amount >= 0 && r.amount <= 999999999999)
+      .map((r) => ({ category: r.category, title: str(r.title, 80), amount: r.amount, note: str(r.note, 500) })),
+    packing: rows('packing').filter((r) => str(r.category, 40) && str(r.text, 60))
+      .map((r) => ({ category: str(r.category, 40), text: str(r.text, 60) })),
+  };
 }
 
 function newId_(date) {

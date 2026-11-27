@@ -361,3 +361,134 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
   .sparkle--4 { right: 4%; top: 30%; width: 20px; height: 20px; }
   .sprig { width: 90px; height: 150px; opacity: 0.25; }
 }
+
+/* ================= 여행 계획 ================= */
+.trips-page { display: flex; flex-direction: column; gap: var(--sp-7); }
+.trips-page .sync-note { margin-top: 0; }
+.textarea--sm { min-height: 96px; }
+.trip-form { display: flex; flex-direction: column; gap: var(--sp-4); }
+.trip-form .field__error:empty { display: none; }
+.trip-form__actions { display: flex; justify-content: flex-end; gap: var(--sp-2); }
+.trip-add { --r: 6px; padding: var(--sp-7) var(--sp-6); }
+.trip-add__title { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-5); font-size: var(--fs-lg); }
+.trip-add__title .icon { width: 24px; height: 24px; }
+
+/* 탑승권 카드: 왼쪽 날짜 끝장 + 점선 절취선 + 반원 홈 */
+.tickets { display: flex; flex-direction: column; gap: var(--sp-5); }
+.ticket {
+  position: relative;
+  overflow: hidden;
+  background: var(--c-surface);
+  border: 1px solid var(--navy);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.ticket__view { display: grid; grid-template-columns: 172px minmax(0, 1fr); }
+.ticket__stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--sp-5) var(--sp-3);
+  background: var(--buttercup-sky);
+  border-right: 2px dashed var(--navy);
+  text-align: center;
+}
+.ticket__stub::before,
+.ticket__stub::after {
+  content: "";
+  position: absolute;
+  right: -12px;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--c-bg);
+  border: 1px solid var(--navy);
+}
+.ticket__stub::before { top: -12px; }
+.ticket__stub::after  { bottom: -12px; }
+.ticket__status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--navy);
+  color: var(--cloud-puff);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.ticket--ongoing .ticket__status { background: #4F8A61; }
+.ticket__date {
+  margin-top: var(--sp-2);
+  font-family: var(--font-display);
+  font-weight: var(--fw-2);
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--navy);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ticket__weekday { font-size: var(--fs-xs); color: var(--c-muted); }
+.ticket__to { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.ticket__nights { margin-top: 2px; font-size: var(--fs-xs); letter-spacing: 0.06em; color: var(--c-accent); }
+
+.ticket__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); min-width: 0; padding: var(--sp-5) var(--sp-6); }
+.ticket__dest { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); letter-spacing: 0.12em; color: var(--c-accent); }
+.ticket__dest .icon { width: 14px; height: 14px; }
+.ticket__title { font-size: var(--fs-lg); font-weight: var(--fw-4); }
+.ticket__sample {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed var(--c-line-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.6875rem;
+  font-weight: var(--fw-3);
+  color: var(--c-muted);
+  vertical-align: 3px;
+}
+.ticket__range { font-size: var(--fs-sm); color: var(--c-muted); }
+.ticket__memo { font-size: var(--fs-sm); line-height: var(--lh-base); color: var(--c-ink-soft); white-space: pre-line; }
+.ticket__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: var(--sp-1) 0 0 calc(var(--sp-3) * -1); }
+.ticket__delete:hover, .ticket__delete.is-armed { color: var(--c-danger); }
+.ticket__edit { padding: var(--sp-5) var(--sp-6); }
+
+.tickets--past .ticket { box-shadow: none; border-color: var(--c-line-strong); }
+.tickets--past .ticket__stub { background: var(--cloud-puff); border-right-color: var(--c-line-strong); }
+.tickets--past .ticket__status { background: var(--c-muted); }
+
+/* 준비물 · 할 일 */
+.checklist { width: 100%; margin-top: var(--sp-2); padding: var(--sp-3) var(--sp-4); background: var(--buttercup-sky); border-radius: var(--radius-sm); }
+.checklist__head { display: flex; justify-content: space-between; font-size: var(--fs-xs); letter-spacing: 0.08em; color: var(--navy); }
+.checklist__bar { display: block; height: 4px; margin: 6px 0 8px; overflow: hidden; border-radius: var(--radius-pill); background: rgba(31, 58, 95, 0.12); }
+.checklist__bar span { display: block; height: 100%; background: var(--navy); transition: width var(--dur) var(--ease); }
+.checklist__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-4); }
+.checklist__item { display: flex; align-items: center; gap: var(--sp-2); min-height: 40px; font-size: var(--fs-sm); cursor: pointer; }
+.checklist__item input { flex: none; width: 18px; height: 18px; accent-color: var(--navy); }
+.checklist__item.is-done span { text-decoration: line-through; color: var(--c-muted); }
+
+/* 모바일: 끝장이 위로, 절취선은 가로로 */
+@media (max-width: 560px) {
+  .ticket__view { grid-template-columns: 1fr; }
+  .ticket__stub {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: var(--sp-4) var(--sp-5);
+    border-right: 0;
+    border-bottom: 2px dashed var(--navy);
+    text-align: left;
+  }
+  .tickets--past .ticket__stub { border-bottom-color: var(--c-line-strong); }
+  .ticket__stub::before { top: auto; right: auto; left: -12px; bottom: -12px; }
+  .ticket__stub::after  { right: -12px; bottom: -12px; }
+  .ticket__status { order: -1; }
+  .ticket__date { margin-top: 0; font-size: 2.25rem; }
+  .ticket__body, .ticket__edit { padding: var(--sp-5); }
+  .checklist__list { grid-template-columns: 1fr; }
+  .checklist__item { min-height: 44px; }
+  .trip-add { padding: var(--sp-6) var(--sp-5); }
+  .trip-form__actions .btn { flex: 1; }
+}
