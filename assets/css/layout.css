@@ -1,0 +1,225 @@
+/* =========================================================
+   Layout — container, header, nav, footer, sections
+   ========================================================= */
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.container--narrow { max-width: calc(var(--container-narrow) + var(--gutter) * 2); }
+
+.site-main {
+  flex: 1;
+  outline: none;
+  padding-top: var(--header-h);
+}
+
+.section { padding-block: var(--section-gap); }
+.section + .section { padding-top: 0; }
+.section--tight { padding-block: var(--sp-7); }
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  margin-bottom: var(--sp-6);
+  padding-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--c-line);
+}
+.section-head__title { font-size: var(--fs-xl); }
+.section-head__title .overline { display: block; margin-bottom: var(--sp-2); }
+
+/* Page header (서브 페이지 공통 상단) */
+.page-head {
+  padding-top: clamp(2.5rem, 2rem + 3vw, 5rem);
+  padding-bottom: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+}
+.page-head .overline { margin-bottom: var(--sp-3); display: block; }
+.page-head__title { font-size: var(--fs-2xl); }
+.page-head__desc {
+  margin-top: var(--sp-4);
+  max-width: 36rem;
+  font-size: var(--fs-md);
+  color: var(--c-ink-soft);
+  line-height: var(--lh-base);
+}
+.page-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-5);
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+/* 블러는 가상 요소에 적용 — header 자체에 backdrop-filter 를 주면
+   그 안의 position:fixed 모바일 메뉴가 header 기준으로 잘려 버림 */
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(246, 241, 233, 0.86);
+  -webkit-backdrop-filter: saturate(1.2) blur(12px);
+  backdrop-filter: saturate(1.2) blur(12px);
+}
+body.is-menu-open .site-header::before { background: var(--c-bg); }
+.site-header.is-scrolled { border-bottom-color: var(--c-line); }
+
+.site-header__inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+}
+
+.brand { display: inline-flex; align-items: center; gap: var(--sp-3); }
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 2.25rem; height: 2.25rem;
+  border: 1px solid var(--c-ink);
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+.brand__name {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.site-nav__list {
+  display: flex;
+  gap: clamp(1rem, 0.4rem + 1.6vw, 2.25rem);
+  list-style: none;
+  margin: 0; padding: 0;
+}
+.site-nav__link {
+  position: relative;
+  display: inline-block;
+  padding-block: var(--sp-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--c-ink-soft);
+  transition: color var(--dur-fast) var(--ease);
+}
+.site-nav__link::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur) var(--ease);
+}
+.site-nav__link:hover { color: var(--c-ink); }
+.site-nav__link.is-active { color: var(--c-ink); }
+.site-nav__link.is-active::after { transform: scaleX(1); }
+.site-nav .site-nav__mobile-cta { display: none; }
+
+.site-header__actions { display: flex; align-items: center; gap: var(--sp-3); }
+
+.menu-toggle {
+  display: none;
+  position: relative;
+  width: 44px; height: 44px;
+  margin-right: -10px;
+  background: none;
+  border: 0;
+}
+.menu-toggle span {
+  position: absolute;
+  left: 12px; right: 12px;
+  height: 1.5px;
+  background: var(--c-ink);
+  transition: transform var(--dur) var(--ease), top var(--dur) var(--ease);
+}
+.menu-toggle span:first-child { top: 17px; }
+.menu-toggle span:last-child  { top: 25px; }
+.menu-toggle[aria-expanded="true"] span:first-child { top: 21px; transform: rotate(45deg); }
+.menu-toggle[aria-expanded="true"] span:last-child  { top: 21px; transform: rotate(-45deg); }
+
+/* ---------- Footer ---------- */
+.site-footer {
+  margin-top: var(--section-gap);
+  border-top: 1px solid var(--c-line);
+  background: var(--c-surface-2);
+}
+.site-footer__inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-5) var(--sp-7);
+  padding-block: var(--sp-7);
+}
+.site-footer__title { font-family: var(--font-serif); font-size: var(--fs-md); }
+.site-footer__desc { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--c-muted); }
+.site-footer__nav a { text-decoration: none; }
+.site-footer__nav { display: flex; flex-wrap: wrap; gap: var(--sp-5); font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.site-footer__nav a:hover { color: var(--c-ink); }
+.site-footer__note {
+  grid-column: 1 / -1;
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-xs);
+  color: var(--c-muted);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 880px) {
+  .site-header .site-header__cta { display: none; }
+  .menu-toggle { display: block; }
+
+  .site-nav {
+    position: fixed;
+    inset: calc(var(--header-h) + env(safe-area-inset-top, 0px)) 0 0 0;
+    z-index: 49;
+    display: flex;
+    flex-direction: column;
+    padding: var(--sp-6) var(--gutter) calc(var(--sp-7) + env(safe-area-inset-bottom));
+    background: var(--c-bg);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), visibility 0s linear var(--dur);
+  }
+  .site-nav.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  .site-nav__list { flex-direction: column; gap: 0; }
+  .site-nav__list li { border-bottom: 1px solid var(--c-line); }
+  .site-nav__link {
+    display: block;
+    padding-block: var(--sp-4);
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: var(--c-ink);
+  }
+  .site-nav__link::after { display: none; }
+  .site-nav__link.is-active { color: var(--c-accent); }
+  .site-nav .site-nav__mobile-cta { display: inline-flex; margin-top: auto; justify-content: center; min-height: 52px; }
+}
+
+@media (max-width: 640px) {
+  .site-footer__inner { grid-template-columns: 1fr; }
+  .section-head { align-items: flex-start; flex-direction: column; gap: var(--sp-3); }
+}

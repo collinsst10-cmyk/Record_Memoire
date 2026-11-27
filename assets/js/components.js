@@ -1,0 +1,112 @@
+/**
+ * 재사용 UI 컴포넌트 (HTML 문자열을 반환하는 순수 함수)
+ */
+window.JJ = window.JJ || {};
+JJ.views = JJ.views || {}; // 화면(view) 등록소 — views/*.js 가 여기에 추가됩니다
+
+JJ.ui = (function () {
+  const esc = JJ.esc;
+  const icon = JJ.icon;
+
+  // 사진: 실제 사진이 있으면 <img>, 없으면 톤 플레이스홀더
+  // seed 로 해·지평선 위치를 조금씩 달리해 화면이 단조롭지 않게 함
+  function photo(memoryOrTone, opts) {
+    const o = opts || {};
+    const m = typeof memoryOrTone === "object" && memoryOrTone ? memoryOrTone : null;
+    const tone = m ? m.tone : memoryOrTone || "sand";
+    const src = o.src || (m && m.photos && m.photos[o.index || 0]);
+    const ratio = o.ratio ? ` photo--${o.ratio}` : "";
+    const cls = `photo${ratio}${o.className ? " " + o.className : ""}`;
+    const alt = o.alt || (m ? m.title : "");
+
+    if (src) {
+      return `<figure class="${cls}"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></figure>`;
+    }
+    const seed = hash((m ? m.id : tone) + (o.index || 0));
+    const style = `--sun-x:${30 + (seed % 50)}%;--sun-y:${18 + (seed % 30)}%;--horizon:${30 + (seed % 25)}%`;
+    return `<figure class="${cls}" data-tone="${esc(tone)}" style="${style}" role="img" aria-label="${esc(alt ? alt + " 사진 자리" : "사진 자리")}">${
+      o.label ? `<figcaption class="photo__label">${esc(o.label)}</figcaption>` : ""
+    }</figure>`;
+  }
+
+  function hash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return h;
+  }
+
+  function meta(m, opts) {
+    const o = opts || {};
+    const items = [`<span class="meta__item"><time datetime="${m.date}">${JJ.date.dot(m.date)}</time></span>`];
+    if (m.place && o.place !== false) items.push(`<span class="meta__item">${esc(m.place)}</span>`);
+    return `<div class="meta">${items.join("")}</div>`;
+  }
+
+  // 추억 카드
+  function memoryCard(m, opts) {
+    const o = opts || {};
+    return `
+      <article class="memory-card hover-zoom">
+        <a class="memory-card__link" href="#/memories/${esc(m.id)}" aria-label="${esc(m.title)} 자세히 보기">
+          ${photo(m, { ratio: o.ratio || "tall" })}
+          <div class="memory-card__body">
+            <div class="memory-card__top">
+              ${meta(m, { place: o.place !== false })}
+              ${o.tag !== false ? `<span class="tag">${esc(JJ.store.albumName(m.album))}</span>` : ""}
+            </div>
+            <h3 class="memory-card__title">${esc(m.title)}</h3>
+            ${o.excerpt === false ? "" : `<p class="memory-card__excerpt">${esc(m.excerpt)}</p>`}
+          </div>
+        </a>
+      </article>`;
+  }
+
+  // 앨범 카드
+  function albumCard(a) {
+    const coverPhoto = a.cover ? photo(a.cover, { ratio: "land", alt: a.name + " 앨범 표지" }) : photo(a.tone, { ratio: "land", alt: a.name + " 앨범 표지" });
+    return `
+      <a class="album-card hover-zoom" href="#/albums/${esc(a.id)}">
+        <div class="album-card__stack">${coverPhoto}</div>
+        <div>
+          <div class="album-card__row">
+            <h3 class="album-card__name">${esc(a.name)}</h3>
+            <span class="album-card__count">사진 ${JJ.num(a.photoCount)}장 · 기록 ${a.memoryCount}개</span>
+          </div>
+          <p class="album-card__desc">${esc(a.description)}</p>
+        </div>
+      </a>`;
+  }
+
+  function sectionHead(title, overline, link) {
+    return `
+      <div class="section-head">
+        <h2 class="section-head__title">${overline ? `<span class="overline">${esc(overline)}</span>` : ""}${esc(title)}</h2>
+        ${link ? `<a class="link-arrow" href="${link.href}">${esc(link.label)} ${icon("arrow")}</a>` : ""}
+      </div>`;
+  }
+
+  function pageHead(o) {
+    return `
+      <header class="page-head container">
+        <div class="page-head__row">
+          <div>
+            ${o.overline ? `<span class="overline">${esc(o.overline)}</span>` : ""}
+            <h1 class="page-head__title">${esc(o.title)}</h1>
+            ${o.desc ? `<p class="page-head__desc">${esc(o.desc)}</p>` : ""}
+          </div>
+          ${o.aside || ""}
+        </div>
+      </header>`;
+  }
+
+  function empty(title, desc, action) {
+    return `
+      <div class="empty">
+        <p class="empty__title">${esc(title)}</p>
+        <p>${esc(desc)}</p>
+        ${action ? `<p style="margin-top:var(--sp-5)"><a class="btn btn--secondary" href="${action.href}">${esc(action.label)}</a></p>` : ""}
+      </div>`;
+  }
+
+  return { photo, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
+})();

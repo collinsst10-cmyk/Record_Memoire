@@ -1,0 +1,126 @@
+/**
+ * 해시 기반 라우터
+ * - 빌드 도구·서버 없이 index.html 을 바로 열어도 페이지 이동이 동작합니다.
+ * - 각 화면(view)은 { title, nav, render(params) → HTML, mount?(root, params) } 형태입니다.
+ * - 나중에 서버/프레임워크로 옮길 때도 라우트 표만 옮기면 됩니다.
+ */
+window.JJ = window.JJ || {};
+JJ.views = JJ.views || {};
+
+JJ.router = (function () {
+  const routes = [
+    { path: "/",               view: "home" },
+    { path: "/memories",       view: "memories" },
+    { path: "/memories/:id",   view: "memoryDetail" },
+    { path: "/timeline",       view: "timeline" },
+    { path: "/albums",         view: "albums" },
+    { path: "/albums/:id",     view: "albumDetail" },
+    { path: "/story",          view: "story" },
+    { path: "/new",            view: "record" },
+  ];
+
+  function match(pathname) {
+    const parts = pathname.split("/").filter(Boolean);
+    for (const r of routes) {
+      const rp = r.path.split("/").filter(Boolean);
+      if (rp.length !== parts.length) continue;
+      const params = {};
+      const ok = rp.every((seg, i) => {
+        if (seg.startsWith(":")) { params[seg.slice(1)] = decodeURIComponent(parts[i]); return true; }
+        return seg === parts[i];
+      });
+      if (ok) return { view: r.view, params };
+    }
+    return { view: "notFound", params: {} };
+  }
+
+  function parseHash() {
+    const raw = location.hash.replace(/^#/, "");
+    // 예전 형식(#/memories?album=travel)도 그대로 읽음
+    if (raw.startsWith("/")) {
+      const [path, query] = raw.split("?");
+      const q = {};
+      new URLSearchParams(query || "").forEach((v, k) => (q[k] = v));
+      return { path: path || "/", query: q };
+    }
+    return fromPlain(raw);
+  }
+
+  /* 주소 표기
+   * 내부 경로(/memories/jeju-summer?album=travel) ↔ 해시(#memories--jeju-summer---album-travel)
+   * 슬래시·물음표 없이 영문·숫자·하이픈만 쓰는 형식이라 어떤 호스팅 환경에서도 주소가 유지됩니다.
+   *   경로 구분: "--"   쿼리 시작: "---"   키-값: "-"
+   */
+  function toPlain(internal) {
+    const [path, query] = internal.split("?");
+    const segs = path.split("/").filter(Boolean);
+    let out = segs.length ? segs.join("--") : "home";
+    new URLSearchParams(query || "").forEach((v, k) => { if (v) out += `---${k}-${v}`; });
+    return out;
+  }
+  function fromPlain(raw) {
+    if (!raw || raw === "home") return { path: "/", query: {} };
+    const [pathPart, ...pairs] = raw.split("---");
+    const q = {};
+    pairs.forEach((p) => { const i = p.indexOf("-"); if (i > 0) q[p.slice(0, i)] = p.slice(i + 1); });
+    return { path: "/" + pathPart.split("--").join("/"), query: q };
+  }
+
+  // 화면 코드는 href="#/..." 로 링크를 쓰고, 클릭 시 여기서 평범한 해시로 바꿔 이동
+  function interceptLinks() {
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest('a[href^="#/"]');
+      if (!a) return;
+      e.preventDefault();
+      go(a.getAttribute("href").slice(1));
+    });
+  }
+
+  let current = null;
+  let cleanup = null;
+
+  function render() {
+    const { path, query } = parseHash();
+    const m = match(path);
+    const view = JJ.views[m.view] || JJ.views.notFound;
+    const params = { ...m.params, query };
+    const root = document.getElementById("main");
+
+    if (typeof cleanup === "function") cleanup();
+    cleanup = null;
+
+    // 화면에서 데이터가 없을 경우 notFound 로 넘길 수 있도록 null 반환 허용
+    let html = view.render(params);
+    let active = view;
+    if (html == null) { active = JJ.views.notFound; html = active.render(params); }
+
+    root.innerHTML = `<div class="view">${html}</div>`;
+    const title = typeof active.title === "function" ? active.title(params) : active.title;
+    document.title = title ? `${title} — ${JJ.config.siteName}` : `${JJ.config.siteName} — ${JJ.config.tagline}`;
+
+    if (active.mount) cleanup = active.mount(root, params) || null;
+
+    const samePage = current && current.path === path;
+    if (!samePage) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      root.focus({ preventScroll: true });
+    }
+    current = { path, view: active };
+    document.dispatchEvent(new CustomEvent("jj:route", { detail: { view: m.view, nav: active.nav, path } }));
+  }
+
+  function go(path) {
+    const next = "#" + toPlain(path);
+    if (location.hash === next) render();
+    else location.hash = next;
+  }
+
+  function start() {
+    interceptLinks();
+    window.addEventListener("hashchange", render);
+    render();
+  }
+
+  return { start, go, render, toPlain };
+})();

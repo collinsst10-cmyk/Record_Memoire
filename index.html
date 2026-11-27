@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F6F1E9">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Record JJ — 우리의 시간을 기록하는 곳</title>
+
+  <!-- Typography: Pretendard (본문) + Noto Serif KR (제목). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/pages.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="#/" aria-label="Record JJ 홈">
+        <span class="brand__mark" aria-hidden="true">J&amp;J</span>
+        <span class="brand__name">Record JJ</span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="주요 메뉴">
+        <ul class="site-nav__list">
+          <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
+          <li><a class="site-nav__link" href="#/memories" data-nav="memories">우리의 추억</a></li>
+          <li><a class="site-nav__link" href="#/timeline" data-nav="timeline">타임라인</a></li>
+          <li><a class="site-nav__link" href="#/albums" data-nav="albums">앨범</a></li>
+          <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
+        </ul>
+        <a class="btn btn--primary btn--sm site-nav__mobile-cta" href="#/new">새로운 추억 기록하기</a>
+      </nav>
+
+      <div class="site-header__actions">
+        <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>기록하기</span>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-nav">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="site-main" tabindex="-1">
+    <noscript>
+      <div class="container section"><p>이 사이트는 JavaScript가 필요합니다.</p></div>
+    </noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__brand">
+        <p class="site-footer__title">Record JJ</p>
+        <p class="site-footer__desc">두 사람의 시간을 천천히 기록하는 프라이빗 아카이브</p>
+      </div>
+      <nav class="site-footer__nav" aria-label="하단 메뉴">
+        <a href="#/memories">우리의 추억</a>
+        <a href="#/timeline">타임라인</a>
+        <a href="#/albums">앨범</a>
+        <a href="#/story">우리의 이야기</a>
+      </nav>
+      <p class="site-footer__note">지금 보이는 사진 영역과 기록은 화면 확인용 예시 데이터입니다.</p>
+    </div>
+  </footer>
+
+  <!-- 모바일 전용: 어디서든 바로 기록할 수 있는 버튼 -->
+  <a class="fab" href="#/new" aria-label="새로운 추억 기록하기" data-fab>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </a>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 컴포넌트 → 화면 → 라우터 → 앱 -->
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="assets/js/views/home.js"></script>
+  <script src="assets/js/views/memories.js"></script>
+  <script src="assets/js/views/memory-detail.js"></script>
+  <script src="assets/js/views/timeline.js"></script>
+  <script src="assets/js/views/albums.js"></script>
+  <script src="assets/js/views/album-detail.js"></script>
+  <script src="assets/js/views/story.js"></script>
+  <script src="assets/js/views/record.js"></script>
+  <script src="assets/js/views/not-found.js"></script>
+  <script src="assets/js/router.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

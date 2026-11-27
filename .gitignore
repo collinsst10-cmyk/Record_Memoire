@@ -1,0 +1,9 @@
+# 아티팩트 배포용 묶음 파일 (scripts/build-artifact.sh 로 생성)
+dist/
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.claude/settings.local.json

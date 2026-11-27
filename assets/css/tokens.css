@@ -1,0 +1,94 @@
+/* =========================================================
+   Design Tokens — Record JJ
+   따뜻한 아이보리 · 부드러운 베이지 · 차콜, 포인트는 절제된 클레이 한 가지
+   ========================================================= */
+:root {
+  /* Color — surfaces */
+  --c-bg:           #F6F1E9;  /* warm ivory: 페이지 배경 */
+  --c-surface:      #FBF8F3;  /* 카드·입력 표면 */
+  --c-surface-2:    #EFE8DD;  /* 보조 패널 */
+  --c-sand:         #E6DCCD;  /* soft beige */
+  --c-beige:        #D6C7B2;
+
+  /* Color — ink */
+  --c-ink:          #2A2825;  /* charcoal: 본문·제목 */
+  --c-ink-soft:     #55504A;  /* 보조 텍스트 */
+  --c-muted:        #8A8177;  /* 메타 정보 (날짜, 장소) */
+  --c-line:         #E0D6C8;  /* 구분선 */
+  --c-line-strong:  #CDBFAC;
+
+  /* Color — accent (절제해서 사용) */
+  --c-accent:       #9A6A4F;  /* muted clay */
+  --c-accent-soft:  #EBDDD1;
+  --c-focus:        #9A6A4F;
+  --c-danger:       #A34A3C;
+
+  /* Photo placeholder tones (실제 사진이 들어오기 전 임시 톤) */
+  --tone-sand:   linear-gradient(160deg, #E9DCC8 0%, #D8C3A5 55%, #C4A784 100%);
+  --tone-clay:   linear-gradient(170deg, #E7CDBA 0%, #CFA287 50%, #A9785D 100%);
+  --tone-sage:   linear-gradient(165deg, #DDE0D0 0%, #B9C0A6 55%, #8F9A7D 100%);
+  --tone-dusk:   linear-gradient(175deg, #E3D3CC 0%, #C2A9A4 50%, #8E7B80 100%);
+  --tone-stone:  linear-gradient(160deg, #E4E0D8 0%, #C9C2B6 55%, #9F968A 100%);
+  --tone-sea:    linear-gradient(170deg, #DCE2E0 0%, #AEBFC0 50%, #7F9598 100%);
+  --tone-night:  linear-gradient(175deg, #A39A92 0%, #6F6761 55%, #45403C 100%);
+
+  /* Typography */
+  --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont,
+               "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;
+
+  --fs-xs:   0.75rem;    /* 12 — 라벨, 오버라인 */
+  --fs-sm:   0.875rem;   /* 14 — 메타 */
+  --fs-base: 1rem;       /* 16 — 본문 */
+  --fs-md:   1.125rem;   /* 18 — 리드 */
+  --fs-lg:   1.375rem;   /* 22 — 카드 제목 */
+  --fs-xl:   clamp(1.5rem, 1.2rem + 1.2vw, 2rem);         /* 섹션 제목 */
+  --fs-2xl:  clamp(1.875rem, 1.4rem + 2vw, 2.75rem);      /* 페이지 제목 */
+  --fs-3xl:  clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);     /* 홈 히어로 */
+
+  --lh-tight: 1.25;
+  --lh-snug:  1.45;
+  --lh-base:  1.7;
+  --lh-loose: 1.9;
+
+  --ls-tight: -0.02em;
+  --ls-wide:  0.14em;
+
+  /* Spacing (4px base) */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+  --sp-7: 3rem;
+  --sp-8: 4rem;
+  --sp-9: 6rem;
+  --sp-10: 8rem;
+
+  --section-gap: clamp(4rem, 3rem + 4vw, 7.5rem);
+
+  /* Layout */
+  --container: 1200px;
+  --container-narrow: 760px;
+  --gutter: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  --header-h: 72px;
+
+  /* Shape & depth — 에디토리얼 톤: 각을 거의 살리고 그림자는 아주 약하게 */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(42, 40, 37, 0.05);
+  --shadow-md: 0 10px 30px -12px rgba(42, 40, 37, 0.18);
+
+  /* Motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur: 280ms;
+  --dur-slow: 600ms;
+}
+
+@media (max-width: 720px) {
+  :root { --header-h: 60px; }
+}
