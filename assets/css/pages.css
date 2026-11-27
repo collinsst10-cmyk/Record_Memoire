@@ -2,94 +2,6 @@
    Pages — 화면별 레이아웃
    ========================================================= */
 
-/* ================= HOME ================= */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  align-items: end;
-  gap: var(--sp-7);
-  padding-top: clamp(3rem, 2rem + 6vw, 8rem);
-  padding-bottom: var(--sp-7);
-}
-.hero__text .overline { display: block; margin-bottom: var(--sp-5); }
-.hero__title { font-size: var(--fs-3xl); line-height: 1.18; font-weight: 400; }
-.hero__lead {
-  margin-top: var(--sp-5);
-  max-width: 32rem;
-  font-size: var(--fs-md);
-  line-height: var(--lh-loose);
-  color: var(--c-ink-soft);
-}
-.hero__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-6); }
-
-.together {
-  padding: var(--sp-6) 0 0;
-  border-top: 1px solid var(--c-ink);
-}
-.together__label { font-size: var(--fs-sm); color: var(--c-muted); }
-.together__days {
-  margin-top: var(--sp-1);
-  font-family: var(--font-serif);
-  font-size: var(--fs-lg);
-  color: var(--c-ink-soft);
-}
-.together__days span {
-  font-size: clamp(3rem, 2.4rem + 2.6vw, 4.5rem);
-  line-height: 1;
-  color: var(--c-ink);
-  letter-spacing: -0.03em;
-  margin-right: 0.15em;
-}
-.together__since { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--c-muted); }
-.together__stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin-top: var(--sp-6);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--c-line);
-}
-.together__stats dt { font-size: var(--fs-xs); color: var(--c-muted); }
-.together__stats dd { font-family: var(--font-serif); font-size: var(--fs-lg); }
-
-.featured-section { padding-top: var(--sp-6); }
-.featured {
-  display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 1rem + 3vw, 4rem);
-  align-items: center;
-}
-.featured__body { display: flex; flex-direction: column; gap: var(--sp-4); }
-.featured__title { font-size: var(--fs-2xl); line-height: 1.3; transition: color var(--dur-fast) var(--ease); }
-.featured:hover .featured__title { color: var(--c-accent); }
-.featured__desc { color: var(--c-ink-soft); line-height: var(--lh-loose); }
-.featured .link-arrow { margin-top: var(--sp-2); }
-
-.explore { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
-.explore__panel {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: var(--sp-6);
-  padding: var(--sp-6);
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
-}
-.explore__panel:hover { border-color: var(--c-line-strong); transform: translateY(-2px); }
-.explore__mosaic { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-2); }
-.explore__years { display: flex; flex-direction: column; justify-content: center; }
-.explore__years li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-block: var(--sp-2);
-  border-bottom: 1px solid var(--c-line);
-  font-size: var(--fs-sm);
-}
-.explore__years .serif { font-size: var(--fs-lg); }
-.explore__body { display: flex; flex-direction: column; gap: var(--sp-2); }
-.explore__title { font-size: var(--fs-xl); }
-.explore__desc { color: var(--c-ink-soft); font-size: var(--fs-sm); margin-bottom: var(--sp-3); }
 
 /* ================= MEMORIES ================= */
 .toolbar {
@@ -313,16 +225,11 @@
 .first-day__date { font-size: var(--fs-2xl); line-height: 1.2; }
 .first-day__text { margin: var(--sp-4) 0; line-height: var(--lh-loose); color: var(--c-ink-soft); }
 
-.upcoming { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-4); margin-bottom: var(--sp-6); }
-.upcoming__item {
   padding: var(--sp-5);
   background: var(--c-surface);
   border: 1px solid var(--c-line);
   border-radius: var(--radius-sm);
 }
-.upcoming__label { font-size: var(--fs-xl); margin-top: var(--sp-2); }
-.upcoming__item .muted { font-size: var(--fs-sm); }
-.upcoming__dday { margin-top: var(--sp-3); font-size: var(--fs-sm); font-weight: 600; color: var(--c-accent); letter-spacing: 0.04em; }
 
 .rows { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--c-line); }
 .row {
@@ -481,9 +388,6 @@
 
 /* ================= RESPONSIVE ================= */
 @media (max-width: 1024px) {
-  .hero { grid-template-columns: 1fr; align-items: start; }
-  .together { max-width: 420px; }
-  .featured { grid-template-columns: 1fr; }
   .story-layout { grid-template-columns: 1fr; gap: var(--sp-5); }
   .story-toc {
     position: sticky;
@@ -512,13 +416,12 @@
     z-index: 5;
     margin-inline: calc(var(--gutter) * -1);
     padding: var(--sp-3) var(--gutter) calc(var(--sp-3) + env(safe-area-inset-bottom));
-    background: rgba(246, 241, 233, 0.94);
+    background: rgba(255, 247, 214, 0.95);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     border-top: 1px solid var(--c-line);
   }
   .record__submit .btn { flex: 1; }
-  .explore { grid-template-columns: 1fr; }
   .timeline-layout { grid-template-columns: 1fr; gap: 0; }
   .year-nav {
     top: var(--header-h);
@@ -539,13 +442,10 @@
 }
 
 @media (max-width: 640px) {
-  .hero__title br { display: none; }
-  .hero__actions .btn { flex: 1 1 100%; }
-  .toolbar { position: static; flex-direction: column; align-items: stretch; }
+  .toolbar { position: static; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .toolbar .chip-group { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
   .toolbar .chip { flex-shrink: 0; }
   .toolbar__right { justify-content: space-between; }
-  .explore__panel { padding: var(--sp-5); }
   .gallery { columns: 2; column-gap: var(--sp-2); }
   .gallery .photo { margin-bottom: var(--sp-2); }
   .pager { grid-template-columns: 1fr; }
@@ -560,8 +460,6 @@
 
   .first-day { grid-template-columns: 1fr; gap: var(--sp-5); }
   .first-day__media { max-width: 320px; }
-  .upcoming { grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
-  .upcoming__item { padding: var(--sp-4); }
   .row { grid-template-columns: 1fr; gap: var(--sp-1); }
   .trips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .field-row { grid-template-columns: 1fr; }

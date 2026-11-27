@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 OUT="dist/record-jj.html"
 mkdir -p dist
 
-CSS_FILES=(tokens base layout components pages)
+CSS_FILES=(tokens base layout components pages decor)
 # index.html 에 적힌 순서 그대로 스크립트를 가져옴
 mapfile -t JS_FILES < <(grep -o 'src="assets/js/[^"]*"' index.html | sed 's/src="//; s/"$//')
 # 아티팩트에서는 구글 로그인 스크립트를 불러올 수 없으므로 클라우드 설정은 빼고 미리보기 모드로 묶음
@@ -17,10 +17,10 @@ mapfile -t JS_FILES < <(printf '%s\n' "${JS_FILES[@]}" | grep -v "cloud-config.j
 
 {
   echo '<title>Record JJ</title>'
-  echo '<meta name="theme-color" content="#F6F1E9">'
+  echo '<meta name="theme-color" content="#FFF7D6">'
   echo '<link rel="preconnect" href="https://fonts.googleapis.com">'
   echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-  echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;500;600&display=swap">'
+  echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&display=swap">'
   echo '<style>'
   echo ':root { color-scheme: light; }'
   for f in "${CSS_FILES[@]}"; do

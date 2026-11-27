@@ -1,60 +1,85 @@
 /* =========================================================
-   Design Tokens — Record JJ
-   따뜻한 아이보리 · 부드러운 베이지 · 차콜, 포인트는 절제된 클레이 한 가지
+   Design Tokens — Record JJ  (v2 · Riviera)
+   햇살 같은 버터 옐로 스트라이프 · 크림 바탕 · 네이비 가는 선
+   빈티지 우표·엽서·차양(awning)을 추억 아카이브에 맞게 재해석
    ========================================================= */
 :root {
-  /* Color — surfaces */
-  --c-bg:           #F6F1E9;  /* warm ivory: 페이지 배경 */
-  --c-surface:      #FBF8F3;  /* 카드·입력 표면 */
-  --c-surface-2:    #EFE8DD;  /* 보조 패널 */
-  --c-sand:         #E6DCCD;  /* soft beige */
-  --c-beige:        #D6C7B2;
+  /* ---- 공식 팔레트 (5색) ---- */
+  --buttercup-sky:  #FFF2B2;  /* 밝은 노란 포인트 */
+  --dewy-blue:      #A8C6E7;  /* 부드러운 파랑 */
+  --sunwashed:      #FFE08A;  /* 강조 · 스트라이프 */
+  --cloud-puff:     #FFF7D6;  /* 기본 배경 */
+  --morning-breeze: #7FA8D6;  /* 주요 강조 파랑 */
 
-  /* Color — ink */
-  --c-ink:          #2A2825;  /* charcoal: 본문·제목 */
-  --c-ink-soft:     #55504A;  /* 보조 텍스트 */
-  --c-muted:        #8A8177;  /* 메타 정보 (날짜, 장소) */
-  --c-line:         #E0D6C8;  /* 구분선 */
-  --c-line-strong:  #CDBFAC;
+  /* ---- 보조: 네이비 (글자 강조 · 테두리 · 아이콘) ---- */
+  --navy:           #1F3A5F;
+  --navy-2:         #2C4D78;  /* hover */
 
-  /* Color — accent (절제해서 사용) */
-  --c-accent:       #9A6A4F;  /* muted clay */
-  --c-accent-soft:  #EBDDD1;
-  --c-focus:        #9A6A4F;
-  --c-danger:       #A34A3C;
+  /* ---- 역할별 색 (화면 코드는 이 이름만 사용) ---- */
+  --c-bg:           var(--cloud-puff);
+  --c-surface:      #FFFDF4;              /* 카드 · 입력 (크림보다 한 톤 밝게) */
+  --c-surface-2:    var(--buttercup-sky); /* 보조 패널 · 태그 */
+  --c-sand:         var(--sunwashed);
+  --c-beige:        var(--dewy-blue);
+  --c-sky:          #E6EFF9;              /* 아주 옅은 하늘 (dewy 기반) */
 
-  /* Photo placeholder tones (실제 사진이 들어오기 전 임시 톤) */
-  --tone-sand:   linear-gradient(160deg, #E9DCC8 0%, #D8C3A5 55%, #C4A784 100%);
-  --tone-clay:   linear-gradient(170deg, #E7CDBA 0%, #CFA287 50%, #A9785D 100%);
-  --tone-sage:   linear-gradient(165deg, #DDE0D0 0%, #B9C0A6 55%, #8F9A7D 100%);
-  --tone-dusk:   linear-gradient(175deg, #E3D3CC 0%, #C2A9A4 50%, #8E7B80 100%);
-  --tone-stone:  linear-gradient(160deg, #E4E0D8 0%, #C9C2B6 55%, #9F968A 100%);
-  --tone-sea:    linear-gradient(170deg, #DCE2E0 0%, #AEBFC0 50%, #7F9598 100%);
-  --tone-night:  linear-gradient(175deg, #A39A92 0%, #6F6761 55%, #45403C 100%);
+  --c-ink:          #2A3A50;  /* 본문: 짙은 블루그레이 */
+  --c-ink-soft:     #4A5A6F;
+  --c-muted:        #6F7C8D;  /* 날짜 · 장소 (크림 위 대비 4.5:1 이상) */
+  --c-line:         #E9DFB9;  /* 크림 위 은은한 구분선 */
+  --c-line-strong:  #CFC39A;
+  --c-border:       var(--navy); /* 가는 네이비 테두리 */
 
-  /* Typography */
+  --c-accent:       #3A6699;  /* 글자용 강조 파랑 (Morning Breeze 를 진하게) */
+  --c-accent-soft:  #DCE8F5;
+  --c-focus:        #3A6699;
+  --c-danger:       #B4493B;
+
+  /* ---- 스트라이프 ---- */
+  --stripe-w: 16px;
+  --stripes: repeating-linear-gradient(90deg,
+              var(--sunwashed) 0 var(--stripe-w),
+              var(--cloud-puff) var(--stripe-w) calc(var(--stripe-w) * 2));
+  --stripes-soft: repeating-linear-gradient(90deg,
+              var(--buttercup-sky) 0 var(--stripe-w),
+              var(--cloud-puff) var(--stripe-w) calc(var(--stripe-w) * 2));
+
+  /* ---- 사진 자리 톤 (실제 사진이 들어오기 전) ---- */
+  --tone-sand:   linear-gradient(165deg, #FFF4C4 0%, #FFE08A 55%, #F2C766 100%);
+  --tone-clay:   linear-gradient(170deg, #FBE3C8 0%, #F3C79E 55%, #DDA27A 100%);
+  --tone-sage:   linear-gradient(165deg, #EEF2DC 0%, #CFDDB9 55%, #A9BE93 100%);
+  --tone-dusk:   linear-gradient(175deg, #EEE6F2 0%, #C9CFEA 50%, #93A6D2 100%);
+  --tone-stone:  linear-gradient(160deg, #F6F1DF 0%, #E2D9BC 55%, #C3B78F 100%);
+  --tone-sea:    linear-gradient(170deg, #E7F0FA 0%, #A8C6E7 50%, #7FA8D6 100%);
+  --tone-night:  linear-gradient(175deg, #8EA7C9 0%, #4F6E97 55%, #1F3A5F 100%);
+
+  /* ---- 글꼴 ----
+     제목: Cormorant Garamond(영문) + Gowun Batang(한글) — 클래식 세리프
+     본문: Pretendard — 가독성 좋은 산세리프 */
   --font-sans: "Pretendard Variable", Pretendard, "Noto Sans KR", -apple-system, BlinkMacSystemFont,
                "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;
+  --font-serif: "Cormorant Garamond", "Gowun Batang", "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+  --font-display: "Cormorant Garamond", Georgia, serif; /* 숫자 · 영문 장식 */
 
-  --fs-xs:   0.75rem;    /* 12 — 라벨, 오버라인 */
-  --fs-sm:   0.875rem;   /* 14 — 메타 */
-  --fs-base: 1rem;       /* 16 — 본문 */
-  --fs-md:   1.125rem;   /* 18 — 리드 */
-  --fs-lg:   1.375rem;   /* 22 — 카드 제목 */
-  --fs-xl:   clamp(1.5rem, 1.2rem + 1.2vw, 2rem);         /* 섹션 제목 */
-  --fs-2xl:  clamp(1.875rem, 1.4rem + 2vw, 2.75rem);      /* 페이지 제목 */
-  --fs-3xl:  clamp(2.25rem, 1.5rem + 3.4vw, 4.25rem);     /* 홈 히어로 */
+  --fs-xs:   0.75rem;
+  --fs-sm:   0.875rem;
+  --fs-base: 1rem;
+  --fs-md:   1.125rem;
+  --fs-lg:   1.3125rem;
+  --fs-xl:   clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+  --fs-2xl:  clamp(1.875rem, 1.4rem + 2vw, 2.75rem);
+  --fs-3xl:  clamp(2.125rem, 1.4rem + 3.4vw, 4rem);
+  --fs-num:  clamp(3.25rem, 2.4rem + 4vw, 5.75rem);  /* D-day 숫자 */
 
   --lh-tight: 1.25;
   --lh-snug:  1.45;
   --lh-base:  1.7;
   --lh-loose: 1.9;
 
-  --ls-tight: -0.02em;
-  --ls-wide:  0.14em;
+  --ls-tight: -0.01em;
+  --ls-wide:  0.16em;
 
-  /* Spacing (4px base) */
+  /* ---- 간격 ---- */
   --sp-1: 0.25rem;
   --sp-2: 0.5rem;
   --sp-3: 0.75rem;
@@ -66,29 +91,35 @@
   --sp-9: 6rem;
   --sp-10: 8rem;
 
-  --section-gap: clamp(4rem, 3rem + 4vw, 7.5rem);
+  --section-gap: clamp(3.5rem, 2.5rem + 4vw, 7rem);
 
-  /* Layout */
+  /* ---- 레이아웃 ---- */
   --container: 1200px;
   --container-narrow: 760px;
-  --gutter: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
-  --header-h: 72px;
+  --gutter: clamp(1.125rem, 0.7rem + 2vw, 2.5rem);
+  --header-h: 76px;
+  --tabbar-h: 0px;   /* 모바일에서 하단 탭바 높이 */
 
-  /* Shape & depth — 에디토리얼 톤: 각을 거의 살리고 그림자는 아주 약하게 */
+  /* ---- 모양 · 깊이 ---- */
   --radius-xs: 2px;
   --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-md: 10px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(42, 40, 37, 0.05);
-  --shadow-md: 0 10px 30px -12px rgba(42, 40, 37, 0.18);
+  --shadow-sm: 0 1px 2px rgba(31, 58, 95, 0.06);
+  --shadow-md: 0 14px 30px -14px rgba(31, 58, 95, 0.28);
+  --shadow-card: 0 1px 0 rgba(31, 58, 95, 0.06), 0 10px 24px -18px rgba(31, 58, 95, 0.35);
 
-  /* Motion */
+  /* ---- 움직임 ---- */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --dur-fast: 160ms;
   --dur: 280ms;
   --dur-slow: 600ms;
 }
 
-@media (max-width: 720px) {
-  :root { --header-h: 60px; }
+@media (max-width: 880px) {
+  :root {
+    --header-h: 60px;
+    --tabbar-h: 64px;
+    --stripe-w: 12px;
+  }
 }

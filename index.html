@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F6F1E9">
+  <meta name="theme-color" content="#FFF7D6">
   <meta name="robots" content="noindex, nofollow">
   <title>Record JJ — 우리의 시간을 기록하는 곳</title>
 
-  <!-- Typography: Pretendard (본문) + Noto Serif KR (제목). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
+  <!-- Typography: Pretendard (본문) + Cormorant Garamond · Gowun Batang (제목). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 
   <link rel="stylesheet" href="assets/css/tokens.css">
@@ -18,17 +18,21 @@
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/pages.css">
+  <link rel="stylesheet" href="assets/css/decor.css">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
   <header class="site-header" id="site-header">
+    <!-- 차양(awning) 스트라이프 띠 -->
+    <div class="site-header__awning" aria-hidden="true"></div>
     <div class="container site-header__inner">
       <a class="brand" href="#/" aria-label="Record JJ 홈">
-        <span class="brand__mark" aria-hidden="true">J&amp;J</span>
+        <span class="brand__mark" aria-hidden="true">J<i>&amp;</i>J</span>
         <span class="brand__name">Record JJ</span>
       </a>
 
+      <!-- 데스크톱·태블릿 가로 메뉴 (모바일은 하단 탭바) -->
       <nav class="site-nav" id="site-nav" aria-label="주요 메뉴">
         <ul class="site-nav__list">
           <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
@@ -37,7 +41,6 @@
           <li><a class="site-nav__link" href="#/albums" data-nav="albums">앨범</a></li>
           <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
         </ul>
-        <a class="btn btn--primary btn--sm site-nav__mobile-cta" href="#/new">새로운 추억 기록하기</a>
       </nav>
 
       <div class="site-header__actions">
@@ -49,9 +52,6 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>기록하기</span>
         </a>
-        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="site-nav">
-          <span></span><span></span>
-        </button>
       </div>
     </div>
   </header>
@@ -65,6 +65,7 @@
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
+        <svg class="deco deco--boat site-footer__boat" viewBox="0 0 64 48" aria-hidden="true"><path d="M30 6v28M30 8l16 22H30M30 12L18 30h12M8 36h48l-6 8H14z"/><path d="M4 46c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2"/></svg>
         <p class="site-footer__title">Record JJ</p>
         <p class="site-footer__desc">두 사람의 시간을 천천히 기록하는 프라이빗 아카이브</p>
       </div>
@@ -78,7 +79,31 @@
     </div>
   </footer>
 
-  <!-- 모바일 전용: 어디서든 바로 기록할 수 있는 버튼 -->
+  <!-- 모바일 전용: 하단 탭바 (5개 메뉴) -->
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <a class="tabbar__item" href="#/" data-nav="home">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+      <span>홈</span>
+    </a>
+    <a class="tabbar__item" href="#/memories" data-nav="memories">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5L7 19.5"/></svg>
+      <span>추억</span>
+    </a>
+    <a class="tabbar__item" href="#/timeline" data-nav="timeline">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16"/><circle cx="7" cy="7" r="2"/><circle cx="7" cy="17" r="2"/><path d="M12 7h8M12 17h8M12 12h5"/></svg>
+      <span>타임라인</span>
+    </a>
+    <a class="tabbar__item" href="#/albums" data-nav="albums">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M8 3.5v17M11 8h5M11 11h5"/></svg>
+      <span>앨범</span>
+    </a>
+    <a class="tabbar__item" href="#/story" data-nav="story">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10.5 7 10.5 4.5 12 3.5c1.5 1 1.5 3.5 0 6.3ZM12 14.2c1.5 2.8 1.5 5.3 0 6.3-1.5-1-1.5-3.5 0-6.3ZM9.8 12C7 13.5 4.5 13.5 3.5 12c1-1.5 3.5-1.5 6.3 0ZM14.2 12c2.8-1.5 5.3-1.5 6.3 0-1 1.5-3.5 1.5-6.3 0Z"/></svg>
+      <span>이야기</span>
+    </a>
+  </nav>
+
+  <!-- 모바일 전용: 어디서든 바로 기록할 수 있는 버튼 (탭바 위에 뜸) -->
   <a class="fab" href="#/new" aria-label="새로운 추억 기록하기" data-fab>
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   </a>
@@ -90,6 +115,7 @@
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/utils.js"></script>
+  <script src="assets/js/anniversaries.js"></script>
   <script src="assets/js/cloud.js"></script>
   <script src="assets/js/components.js"></script>
   <script src="assets/js/views/home.js"></script>
@@ -100,6 +126,7 @@
   <script src="assets/js/views/album-detail.js"></script>
   <script src="assets/js/views/story.js"></script>
   <script src="assets/js/views/record.js"></script>
+  <script src="assets/js/views/anniversaries.js"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js"></script>
   <script src="assets/js/app.js"></script>

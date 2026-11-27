@@ -66,26 +66,33 @@ JJ.ui = (function () {
       </article>`;
   }
 
-  // 앨범 카드
-  function albumCard(a) {
-    const coverPhoto = a.cover ? photo(a.cover, { ratio: "land", alt: a.name + " 앨범 표지" }) : photo(a.tone, { ratio: "land", alt: a.name + " 앨범 표지" });
+  // 앨범 카드 — 빈티지 앨범 표지 (스트라이프 책등 + 사진 창 + 제목 라벨)
+  function albumCard(a, opts) {
+    const o = opts || {};
+    const cover = a.cover
+      ? photo(a.cover, { ratio: "square", alt: a.name + " 앨범 표지" })
+      : photo(a.tone, { ratio: "square", alt: a.name + " 앨범 표지" });
     return `
-      <a class="album-card hover-zoom" href="#/albums/${esc(a.id)}">
-        <div class="album-card__stack">${coverPhoto}</div>
-        <div>
-          <div class="album-card__row">
-            <h3 class="album-card__name">${esc(a.name)}</h3>
-            <span class="album-card__count">사진 ${JJ.num(a.photoCount)}장 · 기록 ${a.memoryCount}개</span>
-          </div>
-          <p class="album-card__desc">${esc(a.description)}</p>
+      <a class="album-card hover-zoom${o.compact ? " album-card--compact" : ""}" href="#/albums/${esc(a.id)}">
+        <div class="album-cover" data-album="${esc(a.id)}">
+          <span class="album-cover__spine" aria-hidden="true"></span>
+          <div class="album-cover__window">${cover}</div>
+          <span class="album-cover__label">
+            <span class="album-cover__en">${esc(a.en || "")}</span>
+            <span class="album-cover__name">${esc(a.name)}</span>
+          </span>
+        </div>
+        <div class="album-card__meta">
+          <span class="album-card__count">사진 ${JJ.num(a.photoCount)}장 · 기록 ${a.memoryCount}개</span>
+          ${o.compact ? "" : `<p class="album-card__desc">${esc(a.description)}</p>`}
         </div>
       </a>`;
   }
 
-  function sectionHead(title, overline, link) {
+  function sectionHead(title, overline, link, id) {
     return `
       <div class="section-head">
-        <h2 class="section-head__title">${overline ? `<span class="overline">${esc(overline)}</span>` : ""}${esc(title)}</h2>
+        <h2 class="section-head__title"${id ? ` id="${esc(id)}"` : ""}>${overline ? `<span class="overline">${esc(overline)}</span>` : ""}${esc(title)}</h2>
         ${link ? `<a class="link-arrow" href="${link.href}">${esc(link.label)} ${icon("arrow")}</a>` : ""}
       </div>`;
   }
@@ -97,6 +104,7 @@ JJ.ui = (function () {
           <div>
             ${o.overline ? `<span class="overline">${esc(o.overline)}</span>` : ""}
             <h1 class="page-head__title">${esc(o.title)}</h1>
+            <span class="rule-stripe" aria-hidden="true"></span>
             ${o.desc ? `<p class="page-head__desc">${esc(o.desc)}</p>` : ""}
           </div>
           ${o.aside || ""}

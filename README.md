@@ -1,10 +1,38 @@
 # Record JJ
 
-두 사람의 시간을 기록하는 프라이빗 디지털 아카이브 — 1차 작업: UI/UX 기본 골격
+두 사람의 시간을 기록하는 프라이빗 디지털 아카이브
 
 ## 실행 방법
 
 빌드나 설치 없이 `index.html` 을 브라우저로 열면 됩니다. (HTML · CSS · 순수 JavaScript)
+
+- 로컬 서버로 열 때 주소 끝에 `?preview` 를 붙이면(예: `http://localhost:8765/?preview`) 로그인 없이 예시 데이터로 디자인을 확인할 수 있습니다. **localhost 에서만** 동작하고, 공개 사이트는 항상 로그인이 필요합니다.
+
+## 디자인 시스템 (v2 · Riviera)
+
+햇살 같은 버터 옐로 스트라이프, 크림 바탕, 가는 네이비 선. 빈티지 우표·엽서·차양을 추억 아카이브에 맞게 재해석했습니다.
+
+| 이름 | HEX | 쓰임 |
+| --- | --- | --- |
+| Cloud Puff | `#FFF7D6` | 기본 배경 |
+| Buttercup Sky | `#FFF2B2` | 보조 패널 · 태그 · 푸터 |
+| Sunwashed | `#FFE08A` | 스트라이프 · 강조 장식 · 활성 탭 |
+| Dewy Blue | `#A8C6E7` | 엽서 안쪽 선 · 여행 앨범 |
+| Morning Breeze | `#7FA8D6` | 시간선 · 입력 hover · 기념일 앨범 |
+| Navy | `#1F3A5F` | 제목 · 테두리 · 아이콘 · 주요 버튼 |
+| Ink | `#2A3A50` | 본문 (짙은 블루그레이) |
+
+- 글꼴: 제목 Cormorant Garamond(영문·숫자) + Gowun Batang(한글), 본문 Pretendard
+- 장식(`assets/css/decor.css`): `.awning`(스트라이프+스캘럽), `.stamp`(우표 천공), `.postcard`(이중 테두리), `.rule-stripe`, 해·꽃·배 선 일러스트 — 주요 영역에만 사용
+- 모바일(880px 이하): 가로 메뉴 대신 하단 탭바 5개 + 떠 있는 기록 버튼. 기록 화면에서는 둘 다 숨김
+- 반응형 확인 기준: 375 · 390 · 430 · 768 · 1280px (가로 스크롤 없음, 터치 영역 44px 이상)
+
+## 기념일 · 경과 일수 (D+)
+
+- `#anniversaries` 에서 여러 기념일을 추가·수정·삭제하고, 하나를 홈 화면 대표로 지정합니다.
+- 기준일 당일을 1일째로 셉니다(D+1). 남은 날 세기(D-)는 쓰지 않습니다.
+- 날짜는 UTC 자정끼리 계산해 시간대 오차가 없고, 자정이 지나면 화면 숫자가 저절로 바뀝니다.
+- 지금은 **이 브라우저(localStorage)** 에 저장됩니다. 기기 간 공유는 `assets/js/anniversaries.js` 의 load/save 를 드라이브로 바꾸면 됩니다.
 
 ## 배포
 
@@ -29,24 +57,26 @@ bash scripts/build-artifact.sh
 
 ```
 apps-script/Code.gs       구글 드라이브 저장 서버 (Apps Script에 붙여 넣어 사용)
-index.html                공통 레이아웃 (헤더 · 메뉴 · 푸터 · 모바일 기록 버튼)
+index.html                공통 레이아웃 (헤더 · 가로 메뉴 · 모바일 탭바 · 푸터 · 기록 버튼)
 assets/css/
-  tokens.css              디자인 토큰 — 색상 · 글꼴 · 간격 · 모서리 · 그림자
+  tokens.css              디자인 토큰 — 공식 5색 + 네이비 · 글꼴 · 간격 · 스트라이프
   base.css                리셋 · 타이포그래피 · 유틸리티
   layout.css              컨테이너 · 헤더 · 내비게이션 · 푸터
   components.css          버튼 · 칩 · 태그 · 사진 · 카드 · 폼 · 토스트
   pages.css               화면별 레이아웃 + 반응형
+  decor.css               빈티지 장식 · 탭바 · 홈/앨범/타임라인/이야기/기념일 v2 레이아웃
 assets/js/
   config.js               두 사람 호칭 · 시작일 등 사이트 설정  ← 먼저 수정할 곳
   cloud-config.js         구글 로그인 클라이언트 ID · Apps Script 주소 (비어 있으면 미리보기 모드)
   cloud.js                구글 로그인, 드라이브 저장·사진 불러오기
   data.js                 예시 데이터 (추억 · 앨범 · 기억하고 싶은 순간)
   utils.js                날짜 · 아이콘 · JJ.store(데이터 접근 계층) · 토스트
+  anniversaries.js        기념일 저장 · 경과 일수(D+) 계산 · 자정 자동 갱신
   components.js           재사용 UI 조각 (사진, 카드, 페이지 헤더 등)
   router.js               해시 라우터 (#/memories, #/albums/travel …)
-  app.js                  초기화 (메뉴 토글, 활성 메뉴 표시)
+  app.js                  초기화 (활성 메뉴 · 탭바 · 경과 일수 자동 갱신)
   views/                  화면별 파일 (home, memories, memory-detail, timeline,
-                          albums, album-detail, story, record, not-found)
+                          albums, album-detail, story, record, anniversaries, not-found)
 ```
 
 ## 화면 주소
@@ -60,6 +90,7 @@ assets/js/
 | 앨범 / 앨범 상세 | `#albums`, `#albums--:id` |
 | 우리의 이야기 | `#story` |
 | 추억 기록하기 | `#new`, `#new---album-travel` |
+| 기념일 관리 | `#anniversaries` |
 
 ## 확장 포인트
 
@@ -71,5 +102,5 @@ assets/js/
 
 ## 아직 구현하지 않은 것
 
-기록 수정 · 앨범 생성 · 「우리의 이야기」 문장 편집 · 사진 크게 보기 · 검색
+기록 수정 · 앨범 생성 · 「우리의 이야기」 문장 편집 · 사진 크게 보기 · 검색 · 기념일 드라이브 동기화
 (로그인 · 드라이브 저장 · 사진 업로드 · 기록 삭제는 클라우드 설정 후 동작)

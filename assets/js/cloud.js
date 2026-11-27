@@ -12,7 +12,9 @@ window.JJ = window.JJ || {};
 
 JJ.cloud = (function () {
   const cfg = window.JJ_CLOUD || {};
-  const enabled = !!(cfg.clientId && cfg.scriptUrl);
+  // 개발용: 이 PC(localhost)에서 주소 끝에 ?preview 를 붙이면 로그인 없이 예시 데이터로 디자인 확인
+  const localPreview = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("preview");
+  const enabled = !!(cfg.clientId && cfg.scriptUrl) && !localPreview;
   const TOKEN_KEY = "jj.idToken";
   const TONES = { travel: "sea", date: "clay", daily: "stone", anniversary: "dusk" };
 
