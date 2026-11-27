@@ -216,7 +216,8 @@ JJ.views.trips = {
     const onSync = (e) => { if (note) note.innerHTML = self.syncText(e.detail.state); };
     document.addEventListener("jj:trips-sync", onSync);
 
-    root.addEventListener("click", (event) => {
+    // root(#main)는 화면이 바뀌어도 그대로라 정리할 때 떼어야 함 (안 떼면 다시 그릴 때마다 쌓여 한 번에 여러 줄이 추가됨)
+    const onPlanClick = (event) => {
       const button = event.target.closest("[data-plan-add], [data-plan-remove]");
       if (!button) return;
       const group = button.closest("[data-plan-kind]");
@@ -232,7 +233,8 @@ JJ.views.trips = {
       }
       rows.insertAdjacentHTML("beforeend", self.planRow(group.dataset.planKind));
       rows.lastElementChild.querySelector("[data-key]").focus();
-    });
+    };
+    root.addEventListener("click", onPlanClick);
     const read = (form) => {
       const input = Object.fromEntries(new FormData(form));
       const plan = {};
@@ -334,6 +336,9 @@ JJ.views.trips = {
       }));
     });
 
-    return () => document.removeEventListener("jj:trips-sync", onSync);
+    return () => {
+      root.removeEventListener("click", onPlanClick);
+      document.removeEventListener("jj:trips-sync", onSync);
+    };
   },
 };

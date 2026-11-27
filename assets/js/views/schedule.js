@@ -1,6 +1,8 @@
 /**
  * 일정 — 두 사람이 함께 등록하고 보는 일정
- * 주소: #schedule  /  #schedule---view-month---at-2026-12-01  (view: week|month, at: 기준 날짜)
+ * 주소: #schedule  /  #schedule---view-week---at-2026-12-01  (view: month(기본)|week, at: 기준 날짜)
+ *       #schedule---view-month---at-2026-12-01---day-2026-12-03  (day: 월간에서 고른 날 → 아래에 세부 일정)
+ * 월간 달력에서 날짜를 누르면: 일정이 있으면 그날 세부 일정, 없으면 바로 등록 폼
  */
 JJ.views.schedule = {
   title: "일정",
@@ -16,7 +18,7 @@ JJ.views.schedule = {
     }
   },
 
-  link(view, at) { return `#/schedule?view=${view}&at=${at}`; },
+  link(view, at, day) { return `#/schedule?view=${view}&at=${at}${day ? `&day=${day}` : ""}`; },
 
   whoTag(e) {
     return `<span class="who who--${JJ.esc(e.who || "both")}">${JJ.esc(JJ.events.whoLabel(e.who))}</span>`;
@@ -131,7 +133,26 @@ JJ.views.schedule = {
       </ol>`;
   },
 
-  renderMonth(at) {
+  // 월간에서 고른 날의 세부 일정 (달력 아래)
+  renderDay(day) {
+    const { icon } = JJ;
+    const E = JJ.events;
+    const evs = E.onDay(day);
+    const [y, m, d] = day.split("-").map(Number);
+    const wd = ["월", "화", "수", "목", "금", "토", "일"][E.weekday(day)];
+    return `
+      <section class="day-detail" data-day-detail aria-labelledby="day-detail-title">
+        <div class="day-detail__head">
+          <h2 class="day-detail__title" id="day-detail-title">${m}월 ${d}일 <span>${wd}요일</span></h2>
+          <span class="day-detail__count">${evs.length ? `일정 ${evs.length}개` : "일정 없음"}</span>
+          <a class="icon-btn day-detail__close" href="${this.link("month", day.slice(0, 8) + "01")}" aria-label="세부 일정 닫기">${icon("close")}</a>
+        </div>
+        ${evs.length ? `<ul class="evs" role="list">${evs.map((e) => this.eventRow(e, day)).join("")}</ul>` : `<p class="day__empty">이 날은 일정이 없어요.</p>`}
+        <button class="btn btn--secondary btn--sm day-detail__add" type="button" data-add="${day}">${icon("plus")} ${m}월 ${d}일에 일정 추가</button>
+      </section>`;
+  },
+
+  renderMonth(at, day) {
     const E = JJ.events;
     const [y, m] = at.split("-").map(Number);
     const first = `${y}-${String(m).padStart(2, "0")}-01`;
@@ -147,26 +168,32 @@ JJ.views.schedule = {
             const [, mm, dd] = d.split("-").map(Number);
             const evs = E.onDay(d);
             const out = mm !== m;
-            return `
-            <a class="cell${out ? " is-out" : ""}${d === today ? " is-today" : ""}" href="${this.link("week", d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개">
+            const cls = `cell${out ? " is-out" : ""}${d === today ? " is-today" : ""}${d === day ? " is-selected" : ""}`;
+            const inner = `
               <span class="cell__num">${dd}</span>
               <span class="cell__evs">
                 ${evs.slice(0, 2).map((e) => `<span class="chip-ev chip-ev--${JJ.esc(e.who || "both")}">${JJ.esc(e.title)}</span>`).join("")}
                 ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}</span>` : ""}
               </span>
-              ${evs.length ? `<span class="cell__dots" aria-hidden="true">${evs.slice(0, 3).map((e) => `<i class="dot dot--${JJ.esc(e.who || "both")}"></i>`).join("")}</span>` : ""}
-            </a>`;
+              ${evs.length ? `<span class="cell__dots" aria-hidden="true">${evs.slice(0, 3).map((e) => `<i class="dot dot--${JJ.esc(e.who || "both")}"></i>`).join("")}</span>` : ""}`;
+            // 일정이 있는 날 → 그날 세부 일정(달력 아래), 없는 날 → 바로 등록 폼
+            return evs.length
+              ? `<a class="${cls}" href="${this.link("month", d, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개 보기"${d === day ? ` aria-current="date"` : ""}>${inner}</a>`
+              : `<button class="${cls}" type="button" data-add="${d}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 없음 — 일정 추가">${inner}</button>`;
           }).join("")}
         </div>
-      </div>`;
+      </div>
+      ${day ? this.renderDay(day) : ""}`;
   },
 
   render(params) {
     const { icon, ui } = JJ;
     const E = JJ.events;
     const q = params.query || {};
-    const view = q.view === "month" ? "month" : "week";
+    const view = q.view === "week" ? "week" : "month"; // 기본은 월간
     const at = JJ.anniv.isValidISO(q.at) ? q.at : JJ.anniv.todayISO();
+    // 고른 날은 보고 있는 달 안에서만
+    const day = view === "month" && JJ.anniv.isValidISO(q.day) && q.day.slice(0, 7) === at.slice(0, 7) ? q.day : "";
     const w = E.weekInfo(at);
     const [y, m] = at.split("-").map(Number);
     const prevAt = view === "week" ? E.addDays(at, -7) : `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}-01`;
@@ -190,8 +217,8 @@ JJ.views.schedule = {
         <div class="calm-card sched__panel">
           <div class="sched__bar">
             <div class="seg seg--tabs" role="tablist" aria-label="보기">
-              <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", at)}"><span>주간</span></a>
               <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", at)}"><span>월간</span></a>
+              <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day || at)}"><span>주간</span></a>
             </div>
             <div class="sched__nav">
               <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="이전">${icon("back")}</a>
@@ -200,15 +227,23 @@ JJ.views.schedule = {
             </div>
             ${isNow ? `<span class="sched__now">${view === "week" ? "이번 주" : "이번 달"}</span>` : `<a class="btn btn--ghost btn--sm" href="${this.link(view, today)}">오늘로</a>`}
           </div>
-          ${view === "week" ? this.renderWeek(at) : this.renderMonth(at)}
+          ${view === "week" ? this.renderWeek(at) : this.renderMonth(at, day)}
         </div>
       </div>
     `;
   },
 
-  mount(root) {
+  mount(root, params) {
     const E = JJ.events;
     const self = this;
+    const isWeek = ((params && params.query) || {}).view === "week";
+
+    // 날짜를 골라 들어왔으면 세부 일정이 보이도록 (모바일에서는 달력 아래라 화면 밖일 수 있음)
+    const detail = root.querySelector("[data-day-detail]");
+    if (detail) requestAnimationFrame(() => {
+      const r = detail.getBoundingClientRect();
+      if (r.top > window.innerHeight - 120) detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
     const form = root.querySelector("[data-form]");
     const title = root.querySelector("[data-form-title]");
     const times = root.querySelector("[data-times]");
@@ -246,7 +281,8 @@ JJ.views.schedule = {
     }
     function close() { form.hidden = true; editing = null; }
 
-    root.addEventListener("click", (ev) => {
+    // root(#main)는 화면이 바뀌어도 그대로라, 정리할 때 꼭 떼어야 함 (안 떼면 다시 그릴 때마다 쌓여 한 번 눌러도 여러 번 처리됨)
+    const onClick = (ev) => {
       const addBtn = ev.target.closest("[data-add]");
       if (addBtn) { open(null, addBtn.dataset.add); return; }
       if (ev.target.closest("[data-form-close]")) { close(); return; }
@@ -265,7 +301,8 @@ JJ.views.schedule = {
         E.remove(id);
         JJ.toast("일정을 삭제했어요.");
       }
-    });
+    };
+    root.addEventListener("click", onClick);
 
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
@@ -278,7 +315,10 @@ JJ.views.schedule = {
         if (editing) { E.update(editing, input); JJ.toast("일정을 수정했어요."); }
         else { const e = E.add(input); JJ.toast(`「${e.title}」 일정을 추가했어요.`); }
         close();
-        JJ.router.go(`/schedule?view=week&at=${input.date}`); // 저장한 날짜의 주로 이동 (같은 주면 그 자리에서 다시 그림)
+        // 저장한 날짜의 달로 이동해 그날 세부 일정을 펼침 (주간에서 저장했으면 그 주로)
+        JJ.router.go(isWeek
+          ? `/schedule?view=week&at=${input.date}`
+          : `/schedule?view=month&at=${input.date}&day=${input.date}`);
       } catch (err) {
         form.querySelector("[data-error]").textContent = err.message;
         const target = err.field && form[err.field];
@@ -287,6 +327,7 @@ JJ.views.schedule = {
     });
 
     return () => {
+      root.removeEventListener("click", onClick);
       document.removeEventListener("jj:events-sync", onSync);
       document.removeEventListener("jj:events", onChange);
     };

@@ -421,3 +421,28 @@
 
   .sched-form__actions .btn { flex: 1; }
 }
+
+/* ---------- 월간: 날짜 누르기 · 고른 날 세부 일정 ---------- */
+button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cell { cursor: pointer; }
+.cell:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.cell.is-selected { background: var(--calm-surface); box-shadow: inset 0 0 0 1.5px var(--navy); }
+.day-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-line);
+  scroll-margin-bottom: calc(var(--tabbar-h) + 24px);
+}
+.day-detail__head { display: flex; align-items: center; gap: var(--sp-3); }
+.day-detail__title { font-size: var(--fs-lg); font-weight: var(--fw-4); color: var(--navy); }
+.day-detail__title span { margin-left: 4px; font-size: var(--fs-sm); color: var(--c-muted); }
+.day-detail__count { font-size: var(--fs-xs); color: var(--c-muted); }
+.day-detail__close { margin-left: auto; }
+.day-detail__add { align-self: flex-start; }
+@media (max-width: 560px) {
+  .day-detail__close { width: 44px; height: 44px; }
+  .day-detail__add { align-self: stretch; min-height: 44px; }
+}
