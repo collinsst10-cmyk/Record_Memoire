@@ -492,3 +492,87 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
   .trip-add { padding: var(--sp-6) var(--sp-5); }
   .trip-form__actions .btn { flex: 1; }
 }
+
+/* ================= 홈 표지 v4 — 청첩장 구성 (레퍼런스 배치 · 색은 기존 팔레트) =================
+   이름: Cormorant Garamond 대문자 + Great Vibes 의 "and" (이름에만 쓰는 예외 서체)
+   모바일: 사진(꽉 차게) → 네이비 리본 → JUNHO / and / JOAN → ◇ 구분선 → 날짜 → D+ → 버튼 → 이번 주 알림 */
+.hero2__visual { grid-column: 2; grid-row: 1; }
+.hero2__text   { grid-column: 1; grid-row: 1; position: relative; }
+.hero2__ribbon, .flora { display: none; }
+.hero2__rule { display: none; }
+
+.hero2__title { font-family: var(--font-names); font-weight: 500; line-height: 0.92; color: var(--navy); }
+.hero2__line {
+  font-size: clamp(3.5rem, 1.6rem + 6vw, 7rem);
+  letter-spacing: 0.05em;
+  text-indent: 0.05em;
+  text-transform: uppercase;
+}
+.hero2__and {
+  margin: -0.02em 0 -0.08em;
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: clamp(2.125rem, 1.5rem + 2.2vw, 3.25rem);
+  letter-spacing: 0;
+  text-indent: 0;
+  text-transform: none;
+  color: #D9A43A;
+}
+.hero2__divider { display: flex; align-items: center; gap: 10px; width: min(240px, 70%); margin: var(--sp-5) auto var(--sp-3); }
+.hero2__divider span { flex: 1; height: 1px; background: var(--navy); opacity: 0.4; }
+.hero2__divider i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--navy); background: var(--cloud-puff); }
+.hero2__date { font-size: var(--fs-sm); letter-spacing: 0.3em; text-indent: 0.3em; text-transform: uppercase; color: var(--navy); }
+.hero2__dday { margin-top: var(--sp-3); }
+.hero2__tagline { margin-top: var(--sp-3); }
+
+/* 모바일 첫 화면 */
+@media (max-width: 640px) {
+  .hero2 { padding-top: 0; padding-bottom: var(--sp-7); }
+  .hero2__inner { grid-template-columns: 1fr; gap: 0; }
+  .hero2__visual, .hero2__text { grid-column: auto; grid-row: auto; }
+  .hero2__visual { justify-self: stretch; width: auto; margin: 0 calc(var(--gutter) * -1); }
+  .hero2__arch { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .hero2__arch:hover { transform: none; }
+  .hero2__arch .photo { aspect-ratio: 1 / 1.02; border-radius: 0; }
+  .hero2__ribbon {
+    display: block;
+    position: relative;
+    z-index: 1;
+    margin: -20px 22px 0;
+    padding: 10px 12px;
+    background: var(--navy);
+    color: var(--cloud-puff);
+    font-size: 0.6875rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    text-align: center;
+    box-shadow: 0 10px 20px -12px rgba(31, 58, 95, 0.6);
+  }
+  .hero2__badge, .hero2__caption, .hero2__kicker, .hero2__tagline { display: none; }
+
+  .hero2__text { padding-top: var(--sp-6); }
+  .hero2__line { font-size: clamp(3.25rem, 15vw, 4.25rem); letter-spacing: 0.04em; text-indent: 0.04em; }
+  .hero2__and { font-size: 2.25rem; }
+  .hero2__divider { width: 200px; margin: var(--sp-4) auto var(--sp-2); }
+  .hero2__date { font-size: var(--fs-xs); letter-spacing: 0.26em; text-indent: 0.26em; }
+  .hero2__dday { font-size: 1.75rem; margin-top: var(--sp-3); }
+  .hero2__since { font-size: var(--fs-xs); }
+  .hero2__actions { order: 10; margin-top: var(--sp-5); }
+  .week-note { order: 20; margin: var(--sp-6) 0 0; }
+
+  .flora {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    top: calc(var(--sp-6) + 120px);
+    width: 64px; height: 86px;
+    fill: none;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .flora--left  { left: -6px;  stroke: #D9A43A; }
+  .flora--right { right: -6px; stroke: var(--morning-breeze); }
+  .sparkle, .sprig { display: none; }
+}

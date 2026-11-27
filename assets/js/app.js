@@ -19,7 +19,8 @@
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     const recording = e.detail.view === "record";
-    fab.classList.toggle("is-hidden", recording);
+    // 기록 화면, 그리고 큰 기록 버튼이 이미 있는 홈에서는 떠 있는 버튼을 숨김
+    fab.classList.toggle("is-hidden", recording || e.detail.view === "home");
     document.body.classList.toggle("is-recording", recording);
     JJ.cloud.hydrate(document.getElementById("main"));
     JJ.decor.apply(document.getElementById("main"));

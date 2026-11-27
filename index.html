@@ -11,14 +11,19 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-3Light.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- 홈 표지의 두 사람 이름만: Cormorant Garamond(대문자) + Great Vibes(and) — 나머지는 모두 Paperlogy -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Great+Vibes&display=swap">
   <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261128-cover">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/layout.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/pages.css">
   <link rel="stylesheet" href="assets/css/decor.css">
-  <link rel="stylesheet" href="assets/css/riviera.css">
+  <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-cover">
+  <link rel="stylesheet" href="assets/css/calm.css?v=20261128-calm">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -33,6 +38,7 @@
         <nav class="site-nav" aria-label="주요 메뉴">
           <ul class="site-nav__list">
             <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
+            <li><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정</a></li>
             <li><a class="site-nav__link" href="#/memories" data-nav="memories">우리의 추억</a></li>
             <li><a class="site-nav__link" href="#/timeline" data-nav="timeline">타임라인</a></li>
           </ul>
@@ -94,6 +100,7 @@
         <a href="#/timeline">타임라인</a>
         <a href="#/albums">앨범</a>
         <a href="#/story">우리의 이야기</a>
+        <a href="#/schedule">일정</a>
         <a href="#/trips">여행 계획</a>
         <a href="#/admin">관리자</a>
       </nav>
@@ -106,6 +113,10 @@
     <a class="tabbar__item" href="#/" data-nav="home">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
       <span>홈</span>
+    </a>
+    <a class="tabbar__item" href="#/schedule" data-nav="schedule">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>
+      <span>일정</span>
     </a>
     <a class="tabbar__item" href="#/memories" data-nav="memories">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5L7 19.5"/></svg>
@@ -143,10 +154,11 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/anniversaries.js"></script>
   <script src="assets/js/trips.js"></script>
-  <script src="assets/js/cloud.js"></script>
+  <script src="assets/js/events.js?v=20261128-schedule"></script>
+  <script src="assets/js/cloud.js?v=20261128-schedule"></script>
   <script src="assets/js/components.js"></script>
   <script src="assets/js/decor.js"></script>
-  <script src="assets/js/views/home.js?v=20261128-names"></script>
+  <script src="assets/js/views/home.js?v=20261128-cover"></script>
   <script src="assets/js/views/memories.js"></script>
   <script src="assets/js/views/memory-detail.js"></script>
   <script src="assets/js/views/timeline.js"></script>
@@ -154,10 +166,11 @@
   <script src="assets/js/views/album-detail.js"></script>
   <script src="assets/js/views/story.js"></script>
   <script src="assets/js/views/record.js"></script>
+  <script src="assets/js/views/schedule.js?v=20261128-schedule"></script>
   <script src="assets/js/views/trips.js"></script>
   <script src="assets/js/views/admin.js"></script>
   <script src="assets/js/views/not-found.js"></script>
-  <script src="assets/js/router.js?v=20261128-names"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/router.js?v=20261128-schedule"></script>
+  <script src="assets/js/app.js?v=20261128-schedule"></script>
 </body>
 </html>

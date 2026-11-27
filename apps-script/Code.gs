@@ -59,8 +59,10 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1 });
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
+      case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
+      case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
     }
   } catch (err) {
@@ -308,6 +310,71 @@ function cleanTripPlan_(plan) {
     packing: rows('packing').filter((r) => str(r.category, 40) && str(r.text, 60))
       .map((r) => ({ category: str(r.category, 40), text: str(r.text, 60) })),
   };
+}
+
+/* 일정은 두 사람이 동시에 고칠 수 있으므로 목록 통째로가 아니라 「한 건씩」 저장 · 삭제 (잠금 안에서) */
+function saveEvent_(input, user) {
+  const clean = cleanEvents_([input || {}])[0];
+  if (!clean) throw codeError_('bad_request', '일정 제목과 날짜를 확인해 주세요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const settings = doc.settings || {};
+    const events = Array.isArray(settings.events) ? settings.events : [];
+    const i = events.findIndex(function (e) { return e.id === clean.id; });
+    if (i >= 0) { clean.createdBy = events[i].createdBy || clean.createdBy; events[i] = clean; }
+    else { clean.createdBy = clean.createdBy || user.email; events.push(clean); }
+    settings.events = events;
+    settings.updatedAt = new Date().toISOString();
+    settings.updatedBy = user.email;
+    doc.settings = settings;
+    writeDoc_(doc);
+    return events;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteEvent_(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const settings = doc.settings || {};
+    settings.events = (Array.isArray(settings.events) ? settings.events : []).filter(function (e) { return e.id !== id; });
+    doc.settings = settings;
+    writeDoc_(doc);
+    return settings.events;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/*   events: [{ id, title, date, end, time, endTime, who, place, memo, createdBy }] — 일정 (두 사람 공유) */
+function cleanEvents_(list) {
+  const isDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')); };
+  const isTime = function (t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || '')); };
+  const str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+  const WHO = ['both', 'p1', 'p2'];
+  return list.slice(0, 500).map(function (e) {
+    if (!e) return null;
+    const title = str(e.title, 40);
+    if (!title || !isDate(e.date)) return null;
+    const end = isDate(e.end) && e.end >= e.date ? e.end : e.date;
+    return {
+      id: str(e.id || Utilities.getUuid().slice(0, 8), 40),
+      title: title,
+      date: e.date,
+      end: end,
+      time: isTime(e.time) ? e.time : '',
+      endTime: isTime(e.endTime) ? e.endTime : '',
+      who: WHO.indexOf(e.who) >= 0 ? e.who : 'both',
+      place: str(e.place, 40),
+      memo: str(e.memo, 500),
+      createdBy: str(e.createdBy, 80),
+    };
+  }).filter(Boolean);
 }
 
 function newId_(date) {

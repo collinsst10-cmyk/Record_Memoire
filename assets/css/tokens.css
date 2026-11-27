@@ -59,6 +59,9 @@
   --font-sans:    var(--font-paperlogy);
   --font-serif:   var(--font-paperlogy);
   --font-display: var(--font-paperlogy);
+  /* 예외: 홈 표지의 두 사람 이름만 (사용자 요청 2026-11-28) */
+  --font-names:  "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
+  --font-script: "Great Vibes", "Cormorant Garamond", cursive;
 
   /* ---- 굵기: Paperlogy 1~9 — 서체 자체가 두꺼우므로 '볼드'를 덧씌우지 않고 굵기 단계로만 위계를 만듦 ----
      글자에는 6까지만, 7~9는 아주 작은 장식 표시에만 사용 */

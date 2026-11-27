@@ -218,6 +218,7 @@ JJ.cloud = (function () {
         try { const data = await api("settings"); pre = { ...data, settings: data.settings || {} }; } catch (e) { pre = { error: e }; }
         await JJ.anniv.attachCloud(api, pre);
         await JJ.trips.attachCloud(api, pre);
+        await JJ.events.attachCloud(api, pre);
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
