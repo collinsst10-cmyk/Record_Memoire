@@ -101,7 +101,8 @@ JJ.router = (function () {
 
     root.innerHTML = `<div class="view">${html}</div>`;
     const title = typeof active.title === "function" ? active.title(params) : active.title;
-    document.title = title ? `${title} — ${JJ.config.siteName}` : `${JJ.config.siteName} — ${JJ.config.tagline}`;
+    // fullTitle 이 있는 화면(홈)은 사이트 이름을 붙이지 않음
+    document.title = active.fullTitle ? title : title ? `${title} — ${JJ.config.siteName}` : `${JJ.config.siteName} — ${JJ.config.tagline}`;
 
     if (active.mount) cleanup = active.mount(root, params) || null;
 

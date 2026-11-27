@@ -1,6 +1,7 @@
 /** 홈 표지 */
 JJ.views.home = {
-  title: "",
+  fullTitle: true, // 탭 제목에 사이트 이름(Record JJ)을 붙이지 않음
+  title() { return `${JJ.config.peopleEn[0]} & ${JJ.config.peopleEn[1]} — 우리의 기록`; },
   nav: "home",
   render() {
     const { esc, icon, ui, store, date, config } = JJ;
@@ -11,14 +12,14 @@ JJ.views.home = {
     const days = A.format(A.elapsed(since));
 
     return `
-      <section class="hero2" aria-label="Record JJ">
+      <section class="hero2" aria-label="${esc(config.peopleEn[0])} and ${esc(config.peopleEn[1])}">
         <div class="container hero2__inner">
           <div class="hero2__text">
             <p class="hero2__kicker">Our Private Archive · Since ${date.year(since)}</p>
-            <h1 class="hero2__title">
-              <span class="hero2__line">Record</span>
-              <span class="hero2__and">of</span>
-              <span class="hero2__line">JJ</span>
+            <h1 class="hero2__title" aria-label="${esc(config.peopleEn[0])} and ${esc(config.peopleEn[1])}">
+              <span class="hero2__line">${esc(config.peopleEn[0])}</span>
+              <span class="hero2__and">and</span>
+              <span class="hero2__line">${esc(config.peopleEn[1])}</span>
             </h1>
             <span class="hero2__rule" aria-hidden="true"></span>
             <p class="hero2__tagline">우리의 시간을 천천히 기록하는 곳</p>
