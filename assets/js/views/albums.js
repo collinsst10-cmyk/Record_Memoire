@@ -15,7 +15,7 @@ JJ.views.albums = {
         ornament: "image",
       })}
       <div class="container">
-        <div class="album-grid">${albums.map((a) => ui.albumCard(a)).join("")}</div>
+        <a class="btn btn--secondary" href="#/maji/album">마지의 앨범</a><div class="album-grid">${albums.map((a) => ui.albumCard(a)).join("")}</div>
         <div class="notice" style="margin-top:var(--sp-8)">
           ${JJ.icon("info")}
           <p>새 앨범 만들기와 사진 개별 관리는 다음 단계에서 추가될 예정입니다. 지금은 기록할 때 고른 분류대로 자동으로 묶입니다.</p>
@@ -24,3 +24,4 @@ JJ.views.albums = {
     `;
   },
 };
+

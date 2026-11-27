@@ -50,6 +50,7 @@ JJ.views.admin = {
     return `
       <div class="calm-card storage-panel">
         <h2 id="admin-section-title">저장소 관리</h2>
+        <a href="#/maji">마지 기록과 저장 상태 확인</a>
         <p class="storage-panel__status">${status}</p>
         <p>기록과 사진은 구글 드라이브의 「Record JJ」 폴더에 저장됩니다.</p>
         ${JJ.cloud.enabled ? "" : "<p>지금 보이는 사진과 기록은 화면 확인용 예시 데이터입니다.</p>"}
@@ -210,3 +211,4 @@ JJ.views.admin = {
     return () => document.removeEventListener("jj:anniv-sync", onSync);
   },
 };
+

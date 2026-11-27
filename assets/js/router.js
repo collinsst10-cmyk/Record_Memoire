@@ -16,6 +16,8 @@ JJ.router = (function () {
     { path: "/albums",         view: "albums" },
     { path: "/albums/:id",     view: "albumDetail" },
     { path: "/story",          view: "story" },
+    { path: "/maji", view: "maji" },
+    { path: "/maji/:tab", view: "maji" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
     { path: "/new",            view: "record" },
@@ -130,3 +132,4 @@ JJ.router = (function () {
 
   return { start, go, render, toPlain };
 })();
+

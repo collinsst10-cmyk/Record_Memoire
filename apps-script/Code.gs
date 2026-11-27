@@ -52,6 +52,9 @@ function doPost(e) {
     const p = req.payload || {};
 
     switch (req.action) {
+      case 'majiList': return json_({ok:true, archive:majiSnapshot_(readDoc_())});
+      case 'majiWrite': return json_({ok:true, archive:majiWrite_(p,user)});
+      case 'majiUpload': return json_({ok:true, file:majiUpload_(p)});
       case 'me':     return json_({ ok: true, user: user });
       case 'list':   return json_({ ok: true, memories: readMemories_() });
       case 'save':   return json_({ ok: true, memory: saveMemory_(p.memory, user) });
@@ -220,7 +223,8 @@ function deleteMemory_(id) {
     // 사진은 휴지통으로 (30일 안에 드라이브에서 복구 가능)
     const ids = [];
     (target.photos || []).forEach(function (p) { ids.push(p.id); if (p.thumb) ids.push(p.thumb); });
-    trashFiles_(ids);
+    const protectedIds = new Set((doc.majiRecords || []).concat(doc.memories).reduce((out,r)=>out.concat((r.files || []).map(f=>f.id),(r.photos || []).map(f=>f.id)),[]));
+    trashFiles_(ids.filter(id=>!protectedIds.has(id)));
     return id;
   } finally {
     lock.releaseLock();
@@ -372,6 +376,7 @@ function cleanEvents_(list) {
       who: WHO.indexOf(e.who) >= 0 ? e.who : 'both',
       place: str(e.place, 40),
       memo: str(e.memo, 500),
+      petCategory: str(e.petCategory,20),
       createdBy: str(e.createdBy, 80),
     };
   }).filter(Boolean);
@@ -442,4 +447,61 @@ function codeError_(code, message) {
   const e = new Error(message);
   e.code = code;
   return e;
+}
+
+
+/* 기존 JSON 안에서 일상은 추억으로, 개인 건강·생활 정보는 별도 목록으로 관리한다. */
+function majiSnapshot_(doc) {
+  return {records: doc.majiRecords || [], stories: doc.memories.filter(m => m.kind === 'diary')};
+}
+
+function majiWrite_(p, user) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const r = p.record || {};
+    const kinds = ['profile','diary','weight','visit','vaccine','observation','product'];
+    if (!kinds.includes(r.kind) || !/^maji-[a-zA-Z0-9-]{1,64}$/.test(r.id) ||
+        (r.kind === 'profile') !== (r.id === 'maji-profile')) throw new Error('기록 정보를 확인해 주세요.');
+    const list = r.kind === 'diary' ? doc.memories : (doc.majiRecords || (doc.majiRecords = []));
+    const index = list.findIndex(x => x.id === r.id);
+    const old = list[index];
+    if (old && old.kind !== r.kind) throw new Error('기록 종류를 확인해 주세요.');
+    if (old && old.lastRequest === p.request) return majiSnapshot_(doc);
+    if ((old && old.updatedAt || '') !== (r.updatedAt || '')) throw new Error('다른 사용자가 변경했어요. 다시 열어 확인해 주세요.');
+    if (p.remove) {
+      if (old) list.splice(index,1);
+    } else {
+      if (r.kind !== 'profile' && !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) throw new Error('날짜를 확인해 주세요.');
+      if (r.kind === 'weight' && !(Number(r.weight)>0)) throw new Error('체중을 확인해 주세요.');
+      const clean = {id:r.id, kind:r.kind, createdAt:old ? old.createdAt : new Date().toISOString(),
+        createdBy:old ? old.createdBy : user.email, updatedBy:user.email, updatedAt:new Date().toISOString(), lastRequest:p.request};
+      const fields = 'name birth joined breed sex neutered personality likes notes date title category weight clinic reason treatment prescription cost next appetite water stool activity grooming symptoms price'.split(' ');
+      fields.forEach(k => { if(typeof r[k] === 'string') clean[k] = r[k].trim().slice(0,4000); });
+      clean.files = (r.files || []).slice(0,20).map(f => ({id:String(f.id).slice(0,100),type:String(f.type).slice(0,80),name:String(f.name).slice(0,150),caption:String(f.caption || '').slice(0,200)}));
+      if (r.kind === 'diary') {
+        clean.album='daily'; clean.story=[clean.notes || '']; clean.excerpt=(clean.notes || '').slice(0,120);
+        clean.photos=clean.files.filter(f=>f.type.indexOf('image/')===0).map(f=>({id:f.id,thumb:''}));
+        if (!clean.title) throw new Error('제목을 입력해 주세요.');
+      }
+      if(index<0) list.push(clean); else list[index]=clean;
+    }
+    writeDoc_(doc);
+    if (old && old.files && old.files.length) {
+      const retained = new Set();
+      (doc.majiRecords || []).concat(doc.memories).forEach(item => {
+        (item.files || []).concat(item.photos || []).forEach(f => { retained.add(f.id); retained.add(f.thumb); });
+      });
+      trashFiles_(old.files.map(f => f.id).filter(id => !retained.has(id)));
+    }
+    return majiSnapshot_(doc);
+  } finally { lock.releaseLock(); }
+}
+
+function majiUpload_(p) {
+  if (!/^(image\/(jpeg|png|webp|gif|heic|heif)|video\/(mp4|quicktime|webm)|application\/pdf)$/.test(p.type) ||
+      !p.data || p.data.length > 8*1024*1024) throw new Error('지원하는 파일 형식과 6MB 제한을 확인해 주세요.');
+  const file = getPhotosFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.data),p.type,String(p.name).slice(0,150)));
+  return {id:file.getId(),type:p.type,name:file.getName()};
 }

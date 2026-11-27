@@ -94,6 +94,7 @@ JJ.views.schedule = {
           <label class="field__label" for="ev-memo">메모</label>
           <textarea class="textarea textarea--sm" id="ev-memo" name="memo" maxlength="${L.memo}" placeholder="예약 정보, 준비할 것…"></textarea>
         </div>
+        <label data-maji-category hidden>마지 일정 분류<select name="petCategory"><option value="">선택</option>${["병원 방문","예방접종","건강검진","용품 교체","생일","기타"].map(v=>`<option>${v}</option>`).join("")}</select></label>
         <p class="field__error" data-error role="alert"></p>
         <div class="sched-form__actions">
           <button class="btn btn--secondary" type="button" data-form-close>취소</button>
@@ -235,6 +236,7 @@ JJ.views.schedule = {
     const note = root.querySelector("[data-sync-note]");
     const error = form.querySelector("[data-error]");
     const times = root.querySelector("[data-times]");
+    let fromMaji = params.query?.add === "maji";
     let editing = null;
     let detailId = null;
     let dirty = false;
@@ -265,6 +267,8 @@ JJ.views.schedule = {
       editing = event?.id || null;
       form.querySelector("[data-form-title]").textContent = event ? "일정 수정" : "새 일정";
       form.reset();
+      form.querySelector("[data-maji-category]").hidden = !(event ? event.id.startsWith("maji-") : fromMaji);
+      field("petCategory").value = event?.petCategory || "";
       error.textContent = "";
       form.querySelectorAll("[aria-invalid]").forEach((input) => input.removeAttribute("aria-invalid"));
       for (const key of ["title", "time", "endTime", "place", "memo"]) field(key).value = event?.[key] || "";
@@ -305,6 +309,7 @@ JJ.views.schedule = {
     };
 
     const rerenderAfterClose = () => {
+      if (!editor.open) fromMaji = false;
       if (dirty && editor.isConnected && !editor.open && !details.open) JJ.router.render();
     };
     editor.addEventListener("close", rerenderAfterClose);
@@ -348,6 +353,12 @@ JJ.views.schedule = {
       }
     };
     root.addEventListener("click", onClick);
+    if (params.query?.add === "maji") openEditor(null, params.query.day);
+    if (params.query?.event && E.get(params.query.event)) openDetails(E.get(params.query.event));
+    if (params.query?.add === "maji" || params.query?.event) {
+      const day = JJ.anniv.isValidISO(params.query.day) ? params.query.day : JJ.anniv.todayISO();
+      history.replaceState(null, "", "#" + JJ.router.toPlain("/schedule?day=" + day + "&at=" + day));
+    }
     if (this.focusDay) {
       root.querySelector(`a[data-day="${this.focusDay}"]`)?.focus({ preventScroll: true });
       this.focusDay = null;
@@ -358,6 +369,7 @@ JJ.views.schedule = {
       if (saving || !editor.open) return;
       saving = true;
       const input = Object.fromEntries(new FormData(form));
+      input.maji = fromMaji;
       input.allDay = field("allDay").checked;
       error.textContent = "";
       form.querySelectorAll("[aria-invalid]").forEach((item) => item.removeAttribute("aria-invalid"));
@@ -385,3 +397,4 @@ JJ.views.schedule = {
     };
   },
 };
+

@@ -40,6 +40,7 @@ JJ.views.home = {
               <a class="btn editorial-button editorial-button--icon" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
             </div>
             ${this.weekNote()}
+            ${JJ.views.maji.homeLink()}
           </div>
         </div>
       </section>
@@ -107,3 +108,4 @@ JJ.views.home = {
     };
   },
 };
+

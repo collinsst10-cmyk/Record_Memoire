@@ -132,6 +132,7 @@ JJ.events = (function () {
   function fromInput(input) {
     const allDay = !!input.allDay;
     return {
+      petCategory: String(input.petCategory || "").slice(0,20),
       title: String(input.title).trim().slice(0, LIMITS.title),
       date: input.date,
       end: input.end && input.end >= input.date ? input.end : input.date,
@@ -146,7 +147,7 @@ JJ.events = (function () {
     const err = validate(input);
     if (err) throw Object.assign(new Error(err.message), { field: err.field });
     const me = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
-    const e = { id: "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "" };
+    const e = { id: (input.maji ? "maji-" : "e") + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "" };
     list.push(e);
     saveLocal(); changed();
     send("eventSave", { event: e });
@@ -175,3 +176,4 @@ JJ.events = (function () {
     attachCloud, syncState: () => sync, LIMITS,
   };
 })();
+
