@@ -11,6 +11,7 @@ JJ.views.admin = {
     { id: "dday",    name: "D-Day 관리",   desc: "함께한 날을 세는 기준일", ready: true },
     { id: "profile", name: "기본 정보",     desc: "두 사람의 이름 · 소개 문구", ready: false },
     { id: "albums",  name: "앨범 분류",     desc: "앨범 이름 · 설명 · 순서", ready: false },
+    { id: "storage", name: "저장소 관리", desc: "Google Drive 저장 위치와 연결 상태", ready: true },
     { id: "data",    name: "데이터 · 백업", desc: "기록 내보내기 · 복원", ready: false },
   ],
   title(params) {
@@ -36,10 +37,23 @@ JJ.views.admin = {
       <div class="container admin-layout">
         <nav class="admin-nav" aria-label="관리 메뉴">${side}</nav>
         <section class="admin-main" aria-labelledby="admin-section-title">
-          ${sectionId === "dday" ? this.renderDday() : ""}
+          ${sectionId === "storage" ? this.renderStorage() : this.renderDday()}
         </section>
       </div>
     `;
+  },
+
+  renderStorage() {
+    const connected = Boolean(JJ.cloud.user());
+    const status = connected ? "Google Drive 연결됨"
+      : JJ.cloud.enabled ? "Google 계정 연결을 확인해 주세요." : "미리보기 모드";
+    return `
+      <div class="calm-card storage-panel">
+        <h2 id="admin-section-title">저장소 관리</h2>
+        <p class="storage-panel__status">${status}</p>
+        <p>기록과 사진은 구글 드라이브의 「Record JJ」 폴더에 저장됩니다.</p>
+        ${JJ.cloud.enabled ? "" : "<p>지금 보이는 사진과 기록은 화면 확인용 예시 데이터입니다.</p>"}
+      </div>`;
   },
 
   /* ---------------- D-Day 관리 ---------------- */

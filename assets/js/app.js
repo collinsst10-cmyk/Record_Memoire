@@ -53,14 +53,12 @@
 
   // 로그인 상태 표시 (클라우드 모드)
   const chip = document.getElementById("user-chip");
-  const note = document.getElementById("footer-note");
   document.addEventListener("jj:auth", (e) => {
     const u = e.detail.user || {};
     chip.hidden = false;
     chip.title = `${u.email} — 로그아웃`;
     chip.setAttribute("aria-label", `${u.name || u.email} 로그아웃`);
     chip.querySelector(".user-chip__avatar").textContent = (u.name || u.email || "?").trim().charAt(0).toUpperCase();
-    note.textContent = "기록과 사진은 구글 드라이브의 「Record JJ」 폴더에 저장됩니다.";
   });
   chip.addEventListener("click", () => JJ.cloud.signOut());
 

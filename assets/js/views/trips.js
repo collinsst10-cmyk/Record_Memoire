@@ -172,8 +172,8 @@ JJ.views.trips = {
 
     return `
       ${ui.pageHead({
-        overline: "Travel Plans",
-        title: "여행 계획",
+        overline: "Travel",
+        title: "함께 떠나는 여행",
         desc: "함께 떠날 곳과 그날의 계획을 한곳에 적어 둬요.",
         ornament: "boat",
         aside: `<button class="btn btn--primary" type="button" data-open-add>${icon("plus")} 새 여행 계획</button>`,

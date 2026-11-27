@@ -545,3 +545,42 @@ button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align:
   .editorial-head .page-head__desc { margin-block-start: 8px; }
   .editorial-head__actions { justify-self: start; }
 }
+
+/* 브랜드와 탐색을 위한 공통 헤더 */
+.site-header::before {
+  background: var(--cloud-puff);
+  border-bottom: 1px solid color-mix(in srgb, var(--navy) 16%, transparent);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.site-header::after { content: none; }
+.site-header.is-scrolled::before { box-shadow: none; }
+.site-header .logo__img { height: clamp(40px, 4.5vw, 52px); }
+.site-header__inner { gap: clamp(10px, 2vw, 24px); }
+.site-nav__list { gap: clamp(12px, 2vw, 30px); }
+.site-nav__link { min-height: 44px; color: var(--navy); }
+.site-nav__link:hover { color: color-mix(in srgb, var(--navy) 68%, var(--morning-breeze)); }
+.site-nav__link.is-active::after { background: var(--navy); }
+.nav-drop__menu a { min-height: 44px; }
+.site-header .header-icon, .site-header .user-chip { min-width: 44px; min-height: 44px; }
+.site-header .site-header__cta {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--navy);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--navy);
+  box-shadow: none;
+}
+.site-header .site-header__cta:hover { background: var(--buttercup-sky); box-shadow: none; }
+.site-footer__brand { display: block; }
+.storage-panel { padding: clamp(18px, 4vw, 32px); }
+.storage-panel h2 { color: var(--navy); margin-block-end: var(--sp-3); }
+.storage-panel p + p { margin-block-start: var(--sp-2); }
+.storage-panel__status { font-weight: var(--fw-5); color: var(--navy); }
+@media (max-width: 880px) {
+  .site-header .logo__img { height: 40px; }
+  .site-header__actions { gap: 4px; }
+  .tabbar__item { min-height: 44px; }
+}
