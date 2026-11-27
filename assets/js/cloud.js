@@ -50,14 +50,16 @@ JJ.cloud = (function () {
     let t = null;
     try { t = localStorage.getItem(TOKEN_KEY); } catch (e) {}
     if (t && isFresh(t)) { storeToken(t); return true; }
+    const expired = Boolean(t && decodeJwt(t)?.exp * 1000 <= Date.now());
     clearToken();
-    return false;
+    return expired ? "expired" : false;
   }
 
   /* ---------- 서버 호출 ---------- */
   async function api(action, payload) {
     if (!token || !isFresh(token)) {
-      await signIn("로그인 시간이 지났어요. 다시 로그인해 주세요.", true);
+      const expired = token && decodeJwt(token)?.exp * 1000 <= Date.now();
+      await signIn(expired ? "expired" : "reauth");
     }
     let res;
     try {
@@ -87,6 +89,7 @@ JJ.cloud = (function () {
   let gisPromise = null;
   let gisReady = false;
   let pendingResolve = null;
+  let signInRequest = null;
 
   function loadGis() {
     if (gisPromise) return gisPromise;
@@ -109,6 +112,8 @@ JJ.cloud = (function () {
       cancel_on_tap_outside: false,
       use_fedcm_for_prompt: true,
       callback: (resp) => {
+        if (!pendingResolve || !resp.credential) return;
+        if (booting) renderGate({ loading: "계정을 확인하고 있어요." });
         storeToken(resp.credential);
         if (pendingResolve) { const r = pendingResolve; pendingResolve = null; r(resp.credential); }
       },
@@ -118,25 +123,32 @@ JJ.cloud = (function () {
 
   // 로그인 화면(덮개)을 띄우고, 로그인되면 덮개를 닫고 resolve
   // 작성 중이던 화면은 덮개 아래에 그대로 남아 있어 내용이 사라지지 않습니다.
-  function signIn(message, silent) {
-    return new Promise(async (done) => {
-      const resolve = (t) => { if (!booting) hideGate(); done(t); };
-      pendingResolve = resolve;
-      renderGate({ message, error: !!message && !silent });
+  function signIn(notice) {
+    if (signInRequest) return signInRequest;
+    signInRequest = new Promise((resolve) => { pendingResolve = resolve; }).then((credential) => {
+      signInRequest = null;
+      if (!booting) hideGate();
+      return credential;
+    });
+
+    async function showButton() {
+      renderGate({ loading: "Google 로그인을 준비하고 있어요." });
       try {
         await loadGis();
         initGis();
-        const slot = document.getElementById("gsi-button");
-        if (slot) {
-          google.accounts.id.renderButton(slot, {
-            theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: 260,
-          });
-        }
+        renderGate({ notice });
+        google.accounts.id.renderButton(document.getElementById("gsi-button"), {
+          theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: 260,
+        });
         google.accounts.id.prompt();
       } catch (e) {
-        renderGate({ message: e.message, error: true });
+        renderGate({ notice: "google", retry: true });
+        document.querySelector("[data-retry]").addEventListener("click", showButton, { once: true });
       }
-    });
+    }
+
+    showButton();
+    return signInRequest;
   }
 
   function signOut() {
@@ -155,7 +167,17 @@ JJ.cloud = (function () {
     document.body.classList.remove("is-locked");
   }
 
-  function renderGate(o) {
+
+  const GATE_NOTICES = {
+    expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
+    reauth: "계정을 다시 확인해 주세요.",
+    forbidden: "이 계정은 이용할 수 없어요. 등록된 Google 계정으로 로그인해 주세요.",
+    google: "Google 로그인 버튼을 불러오지 못했어요. 다시 시도해 주세요.",
+    network: "연결이 원활하지 않아요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.",
+    unavailable: "기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+  };
+
+  function renderGate({ loading, notice, retry, switchAccount } = {}) {
     document.body.classList.add("is-locked");
     let el = document.getElementById("gate");
     if (!el) {
@@ -163,21 +185,28 @@ JJ.cloud = (function () {
       el.id = "gate";
       document.body.appendChild(el);
     }
-    const loading = o && o.loading;
+    const message = GATE_NOTICES[notice];
     el.innerHTML = `
-      <section class="gate" role="dialog" aria-modal="true" aria-label="로그인">
+      <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
         <div class="gate__card">
-          <span class="gate__mark" aria-hidden="true">${JJ.decor.heartsMark()}</span>
-          <span class="overline">Private Archive</span>
-          <h1 class="gate__title">두 사람만의 기록집</h1>
-          <p class="gate__desc">${loading ? "드라이브에서 기록을 불러오고 있어요…" : "허락된 구글 계정으로 로그인하면 들어올 수 있어요."}</p>
-          ${loading ? `<div class="gate__spinner" aria-hidden="true"></div>`
-            : o && (o.retry || o.switchAccount) ? "" : `<div id="gsi-button" class="gate__button"></div>`}
-          ${o && o.message ? `<p class="gate__msg${o.error ? " is-error" : ""}" role="alert">${JJ.esc(o.message)}</p>` : ""}
-          ${o && o.retry ? `<button class="btn btn--secondary" type="button" data-retry>다시 시도</button>` : ""}
-          ${o && o.switchAccount ? `<button class="btn btn--ghost btn--sm" type="button" data-switch>다른 계정으로 로그인</button>` : ""}
+          <img class="gate__brand" src="assets/img/brand/logo-junho-joan.webp" alt="Junho &amp; Joan — Our Little Archive" width="900" height="263">
+          <div class="gate__intro">
+            <p class="gate__eyebrow">A Private Place for Our Memories</p>
+            <h1 class="gate__title" id="gate-title" tabindex="-1">우리의 작은 아카이브</h1>
+            <p class="gate__desc" id="gate-description">함께한 순간과 소중한 시간을 기록하는 공간입니다.</p>
+          </div>
+          <div class="gate__auth">
+            ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
+              : retry ? '<button class="btn btn--secondary" type="button" data-retry>다시 시도</button>'
+              : switchAccount ? '<button class="btn btn--secondary" type="button" data-switch>다른 계정으로 로그인</button>'
+              : '<div id="gsi-button" class="gate__button"></div>'}
+            <p class="gate__access">등록된 Google 계정으로만 이용할 수 있습니다.</p>
+            ${message ? `<p class="gate__msg" role="${notice === "reauth" ? "status" : "alert"}">${JJ.esc(message)}</p>` : ""}
+          </div>
+          <span class="gate__ornament" aria-hidden="true">✦</span>
         </div>
       </section>`;
+    if (!loading) el.querySelector("#gate-title").focus({ preventScroll: true });
   }
 
   /* ---------- 데이터 ---------- */
@@ -207,10 +236,11 @@ JJ.cloud = (function () {
     // 예시 데이터는 로그인 전에도 절대 보이지 않도록 먼저 비움
     JJ.data.memories = [];
     JJ.data.moments = [];
-    if (!restoreToken()) await signIn();
+    const restored = restoreToken();
+    if (restored !== true) await signIn(restored || undefined);
     for (;;) {
       try {
-        renderGate({ loading: true });
+        renderGate({ loading: "드라이브에서 기록을 불러오고 있어요." });
         const data = await api("list");
         JJ.data.memories = data.memories.map(normalize);
         // 관리자 설정(기념일 · 여행 계획)도 드라이브에서 — 한 번만 불러와 나눠 줌
@@ -224,19 +254,19 @@ JJ.cloud = (function () {
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
         return;
       } catch (e) {
-        if (e.code === "auth") { await signIn(e.message); continue; }
+        if (e.code === "auth") { await signIn(e.message.includes("만료") ? "expired" : "reauth"); continue; }
         if (e.code === "forbidden") {
           clearToken();
           try { google.accounts.id.disableAutoSelect(); } catch (x) {}
           await new Promise((resolve) => {
-            renderGate({ message: e.message, error: true, switchAccount: true });
+            renderGate({ notice: "forbidden", switchAccount: true });
             document.querySelector("[data-switch]").addEventListener("click", resolve, { once: true });
           });
           await signIn();
           continue;
         }
         await new Promise((resolve) => {
-          renderGate({ message: e.message, error: true, retry: true });
+          renderGate({ notice: e.code === "network" ? "network" : "unavailable", retry: true });
           document.querySelector("[data-retry]").addEventListener("click", resolve, { once: true });
         });
       }

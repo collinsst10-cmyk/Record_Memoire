@@ -457,9 +457,7 @@
 
 /* 잠금(로그인 전): 메뉴·버튼 숨김, 로그인 덮개 표시 */
 body.is-locked { overflow: hidden; }
-body.is-locked .site-nav,
-body.is-locked .site-header__actions,
-body.is-locked .fab { display: none !important; }
+body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, .fab) { visibility: hidden; }
 
 #gate {
   position: fixed;
@@ -468,39 +466,74 @@ body.is-locked .fab { display: none !important; }
   overflow-y: auto;
   background: var(--c-bg);
 }
+
 .gate {
   min-height: 100%;
   display: grid;
   place-items: center;
-  padding: calc(var(--header-h) + var(--sp-6) + env(safe-area-inset-top, 0px)) var(--gutter) var(--sp-8);
+  padding: max(22px, env(safe-area-inset-top)) var(--gutter) max(22px, env(safe-area-inset-bottom));
 }
-.gate__card {
-  width: 100%;
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-8) var(--sp-6);
+#gate { background: var(--cloud-puff); }
+#gate .gate__card {
+  display: grid;
+  justify-items: center;
+  gap: clamp(20px, 4vw, 34px);
+  width: min(100%, 31rem);
+  padding: clamp(16px, 4vw, 38px) 0;
   text-align: center;
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
-  border-radius: var(--radius-md);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
-.gate__mark { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: var(--sp-2); border-radius: 50%; background: var(--buttercup-sky); color: var(--navy); }
-.gate__mark .logo__mark { width: 50px; height: 38px; }
-.gate__title { font-size: var(--fs-xl); }
-.gate__desc { font-size: var(--fs-sm); color: var(--c-ink-soft); max-width: 18rem; }
-.gate__button { min-height: 44px; display: flex; justify-content: center; margin-top: var(--sp-2); }
-.gate__msg { font-size: var(--fs-sm); color: var(--c-ink-soft); }
-.gate__msg.is-error { color: var(--c-danger); }
+.gate__brand { display: block; width: min(76%, 300px); height: auto; }
+.gate__intro, .gate__auth { width: 100%; }
+.gate__eyebrow {
+  color: var(--c-ink-soft);
+  font-size: clamp(.62rem, 2.15vw, .74rem);
+  font-weight: var(--fw-5);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.gate__title {
+  margin-top: 9px;
+  color: var(--navy);
+  font-family: "Noto Serif KR", Batang, AppleMyungjo, serif;
+  font-size: clamp(1.65rem, 5vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.25;
+  outline: none;
+}
+.gate__desc, .gate__access { margin-top: 10px; font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.gate__desc { word-break: keep-all; }
+.gate__access { font-size: var(--fs-xs); }
+.gate__button, .gate__loading { min-height: 44px; display: flex; justify-content: center; align-items: center; }
+.gate__auth .btn { min-height: 44px; }
+.gate__loading { gap: 10px; color: var(--navy); font-size: var(--fs-sm); }
+.gate__msg {
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--navy);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.gate__ornament { display: flex; align-items: center; gap: 9px; color: #926719; }
+.gate__ornament::before, .gate__ornament::after { content: ""; width: 28px; height: 1px; background: var(--c-line-strong); }
 .gate__spinner {
-  width: 28px; height: 28px;
-  margin-top: var(--sp-2);
+  width: 20px;
+  height: 20px;
+  flex: none;
   border: 2px solid var(--c-line-strong);
-  border-top-color: var(--c-ink);
+  border-top-color: var(--navy);
   border-radius: 50%;
-  animation: gate-spin 0.9s linear infinite;
+  animation: gate-spin .9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gate__spinner { animation: none; }
 }
 @keyframes gate-spin { to { transform: rotate(360deg); } }
 
