@@ -11,7 +11,7 @@ mkdir -p dist
 
 CSS_FILES=(fonts tokens base layout components pages decor riviera)
 # index.html 에 적힌 순서 그대로 스크립트를 가져옴
-mapfile -t JS_FILES < <(grep -o 'src="assets/js/[^"]*"' index.html | sed 's/src="//; s/"$//')
+mapfile -t JS_FILES < <(grep -o 'src="assets/js/[^"]*"' index.html | sed 's/src="//; s/"$//' | cut -d '?' -f 1)
 # 아티팩트에서는 구글 로그인 스크립트를 불러올 수 없으므로 클라우드 설정은 빼고 미리보기 모드로 묶음
 mapfile -t JS_FILES < <(printf '%s\n' "${JS_FILES[@]}" | grep -v "cloud-config.js")
 
