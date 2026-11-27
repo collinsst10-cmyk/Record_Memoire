@@ -358,3 +358,95 @@
   .card-grid--4 .memory-card__title { font-size: var(--fs-base); }
   .card-grid--4 .memory-card__excerpt { display: none; }
 }
+
+/* =========================================================
+   Cloud — 로그인 잠금 화면, 계정 버튼, 드라이브 사진
+   ========================================================= */
+[hidden] { display: none !important; }
+
+/* 드라이브 사진: 톤 위에서 불러온 뒤 부드럽게 나타남 */
+.photo__drive { opacity: 0; transition: opacity var(--dur-slow) var(--ease); }
+.photo__drive.is-loaded { opacity: 1; }
+
+/* 실제 사진 비율 그대로 (상세 화면 사진 모음) */
+.photo--natural { aspect-ratio: auto; min-height: 160px; }
+.photo--natural img { position: static; height: auto; }
+.photo--natural:has(img.is-loaded) { min-height: 0; }
+
+/* 계정 버튼 */
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 38px;
+  padding: 0 var(--sp-3) 0 4px;
+  border: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: var(--fs-xs);
+  color: var(--c-ink-soft);
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+.user-chip:hover { border-color: var(--c-ink); color: var(--c-ink); }
+.user-chip__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--c-sand);
+  font-family: var(--font-serif);
+  font-size: var(--fs-sm);
+  color: var(--c-ink);
+}
+@media (max-width: 560px) {
+  .user-chip { padding: 0; border: 0; min-height: 44px; }
+  .user-chip__label { display: none; }
+}
+
+/* 잠금(로그인 전): 메뉴·버튼 숨김, 로그인 덮개 표시 */
+body.is-locked { overflow: hidden; }
+body.is-locked .site-nav,
+body.is-locked .site-header__actions,
+body.is-locked .fab { display: none !important; }
+
+#gate {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow-y: auto;
+  background: var(--c-bg);
+}
+.gate {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--header-h) + var(--sp-6) + env(safe-area-inset-top, 0px)) var(--gutter) var(--sp-8);
+}
+.gate__card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-8) var(--sp-6);
+  text-align: center;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+}
+.gate__mark { width: 3.25rem; height: 3.25rem; font-size: 0.95rem; margin-bottom: var(--sp-2); }
+.gate__title { font-size: var(--fs-xl); }
+.gate__desc { font-size: var(--fs-sm); color: var(--c-ink-soft); max-width: 18rem; }
+.gate__button { min-height: 44px; display: flex; justify-content: center; margin-top: var(--sp-2); }
+.gate__msg { font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.gate__msg.is-error { color: var(--c-danger); }
+.gate__spinner {
+  width: 28px; height: 28px;
+  margin-top: var(--sp-2);
+  border: 2px solid var(--c-line-strong);
+  border-top-color: var(--c-ink);
+  border-radius: 50%;
+  animation: gate-spin 0.9s linear infinite;
+}
+@keyframes gate-spin { to { transform: rotate(360deg); } }

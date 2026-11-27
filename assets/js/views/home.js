@@ -10,7 +10,7 @@ JJ.views.home = {
     const days = date.daysTogether(config.togetherSince);
     const stats = store.stats();
     const feat = store.featured();
-    const recent = store.memories({ limit: 4 }).filter((m) => m.id !== feat.id).slice(0, 4);
+    const recent = feat ? store.memories({ limit: 5 }).filter((m) => m.id !== feat.id).slice(0, 4) : [];
     const albums = store.albums();
     const years = store.byYear("asc");
 
@@ -42,10 +42,22 @@ JJ.views.home = {
         </aside>
       </section>
 
+      ${!feat ? `
+      <!-- 아직 기록이 없을 때 -->
+      <section class="section featured-section container" aria-label="첫 기록">
+        <div class="first-memory">
+          <div class="first-memory__body">
+            <span class="overline">The first page</span>
+            <h2 class="featured__title">첫 번째 추억을 기록해 볼까요?</h2>
+            <p class="featured__desc">사진 몇 장과 짧은 문장이면 충분해요. 기록한 날들은 이곳과 타임라인, 앨범에 차곡차곡 쌓입니다.</p>
+            <a class="btn btn--primary btn--lg" href="#/new">${icon("plus")} 첫 추억 기록하기</a>
+          </div>
+        </div>
+      </section>` : `
       <!-- 대표 추억 -->
       <section class="section featured-section container" aria-labelledby="featured-title">
         <a class="featured hover-zoom" href="#/memories/${esc(feat.id)}">
-          <div class="featured__media">${ui.photo(feat, { ratio: "wide" })}</div>
+          <div class="featured__media">${ui.photo(feat, { ratio: "wide", size: "full" })}</div>
           <div class="featured__body">
             <span class="overline">대표 추억</span>
             <h2 class="featured__title" id="featured-title">${esc(feat.title)}</h2>
@@ -54,8 +66,9 @@ JJ.views.home = {
             <span class="link-arrow">이 날의 기록 읽기 ${icon("arrow")}</span>
           </div>
         </a>
-      </section>
+      </section>`}
 
+      ${recent.length ? `
       <!-- 최근 추억 -->
       <section class="section container" aria-labelledby="recent-title">
         <div class="section-head">
@@ -65,7 +78,7 @@ JJ.views.home = {
         <div class="card-grid card-grid--4">
           ${recent.map((m) => ui.memoryCard(m, { ratio: "tall" })).join("")}
         </div>
-      </section>
+      </section>` : ""}
 
       <!-- 앨범 · 타임라인 바로가기 -->
       <section class="section container" aria-label="더 둘러보기">
@@ -83,7 +96,9 @@ JJ.views.home = {
           </a>
           <a class="explore__panel" href="#/timeline">
             <ol class="explore__years" role="list">
-              ${years.map((g) => `<li><span class="serif">${g.year}</span><span class="muted">${g.items.length}개의 기록</span></li>`).join("")}
+              ${years.length
+                ? years.map((g) => `<li><span class="serif">${g.year}</span><span class="muted">${g.items.length}개의 기록</span></li>`).join("")
+                : `<li><span class="serif">${date.year(date.toISO(date.today()))}</span><span class="muted">첫 기록을 기다리는 중</span></li>`}
             </ol>
             <div class="explore__body">
               <span class="overline">Timeline</span>

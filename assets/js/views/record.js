@@ -1,9 +1,9 @@
 /**
  * 추억 기록하기 — 사진 중심 입력 화면
  * ---------------------------------------------------------
- * 동작하는 것: 사진 선택/촬영/드래그 미리보기, 대표 사진 지정, 삭제, 입력 검증, 글자 수, 결과 미리보기
- * 아직 아닌 것: 실제 저장(DB·클라우드). 제출 결과는 이 브라우저 화면에서만 미리 볼 수 있습니다.
- * 저장을 연결할 때는 submit() 안의 TODO 지점에서 JJ.store 저장 함수를 호출하면 됩니다.
+ * 공통: 사진 선택/촬영/드래그 미리보기, 대표 사진 지정, 삭제, 입력 검증, 글자 수
+ * 클라우드 모드: 사진을 줄여 구글 드라이브에 올리고 기록을 저장한 뒤 상세 화면으로 이동
+ * 미리보기 모드: 저장 없이 결과 미리보기만 표시
  */
 JJ.views.record = {
   title: "새로운 추억 기록하기",
@@ -84,14 +84,15 @@ JJ.views.record = {
               <textarea class="textarea" id="f-story" name="story" maxlength="2000" placeholder="그날의 날씨, 나눈 대화, 기억하고 싶은 작은 장면들을 적어 주세요."></textarea>
             </div>
 
-            <div class="notice">
-              ${icon("info")}
-              <p>현재는 화면 구성 단계라 <strong>기록이 실제로 저장되지 않습니다.</strong> 제출하면 이 화면에서 결과를 미리 볼 수 있고, 새로고침하면 사라집니다.</p>
-            </div>
+            ${JJ.cloud.enabled
+              ? `<div class="notice">${icon("info")}<p>저장하면 사진과 글이 구글 드라이브의 「Record JJ」 폴더에 보관돼요. 사진은 긴 변 1920px로 줄여서 올립니다.</p></div>`
+              : `<div class="notice">${icon("info")}<p>지금은 미리보기 모드라 <strong>기록이 실제로 저장되지 않습니다.</strong> 제출하면 이 화면에서 결과를 미리 볼 수 있고, 새로고침하면 사라집니다.</p></div>`}
+
+            <p class="field__error record__error" data-save-error role="alert"></p>
 
             <div class="record__submit">
               <a class="btn btn--secondary btn--lg" href="#/" data-cancel>취소</a>
-              <button class="btn btn--primary btn--lg" type="submit">${icon("check")} 기록 미리보기</button>
+              <button class="btn btn--primary btn--lg" type="submit" data-submit>${icon("check")} <span data-submit-label>${JJ.cloud.enabled ? "기록 저장하기" : "기록 미리보기"}</span></button>
             </div>
           </section>
         </form>
@@ -121,7 +122,7 @@ JJ.views.record = {
       if (!files.length) return;
       if (files.length > room) JJ.toast(`사진은 최대 ${self.MAX_PHOTOS}장까지 추가할 수 있어요.`);
       files.slice(0, Math.max(room, 0)).forEach((f) => {
-        photos.push({ id: Math.random().toString(36).slice(2), url: URL.createObjectURL(f), name: f.name });
+        photos.push({ id: Math.random().toString(36).slice(2), url: URL.createObjectURL(f), name: f.name, file: f });
       });
       dirty = true;
       renderThumbs();
@@ -204,10 +205,52 @@ JJ.views.record = {
       return !firstBad;
     }
 
-    /* ----- 제출 → 미리보기 ----- */
+    /* ----- 제출 ----- */
+    const submitBtn = form.querySelector("[data-submit]");
+    const submitLabel = form.querySelector("[data-submit-label]");
+    const saveError = form.querySelector("[data-save-error]");
+    let saving = false;
+
+    // 클라우드 모드: 사진 업로드 → 기록 저장 → 상세 화면으로 이동
+    async function saveToDrive(draft, paragraphs) {
+      saving = true;
+      submitBtn.disabled = true;
+      saveError.textContent = "";
+      const uploaded = [];
+      let saved = false;
+      try {
+        for (let i = 0; i < photos.length; i++) {
+          submitLabel.textContent = `사진 올리는 중 ${i + 1}/${photos.length}`;
+          uploaded.push(await JJ.cloud.uploadPhoto(photos[i].file));
+        }
+        submitLabel.textContent = "기록 저장 중…";
+        const memory = await JJ.cloud.saveMemory({
+          title: draft.title,
+          date: draft.date,
+          place: draft.place,
+          album: draft.album,
+          story: paragraphs,
+          excerpt: (paragraphs[0] || "").slice(0, 120),
+          photos: uploaded,
+        });
+        saved = true;
+        dirty = false;
+        JJ.toast("추억을 기록했어요.");
+        JJ.router.go("/memories/" + memory.id);
+      } catch (err) {
+        // 기록 저장에 실패하면 먼저 올라간 사진은 정리 (드라이브 휴지통으로)
+        if (!saved && uploaded.length) JJ.cloud.discard(uploaded);
+        saveError.textContent = `저장하지 못했어요. ${err.message}`;
+        submitLabel.textContent = "다시 저장하기";
+        submitBtn.disabled = false;
+      } finally {
+        saving = false;
+      }
+    }
+
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!validate()) return;
+      if (saving || !validate()) return;
 
       const draft = {
         title: form.title.value.trim(),
@@ -217,9 +260,11 @@ JJ.views.record = {
         story: form.story.value.trim(),
         photos: photos.map((p) => p.url),
       };
-      // TODO(저장 연동): 이 지점에서 draft 를 저장소에 보내고, 성공 시 상세 화면으로 이동합니다.
+      const paragraphs = draft.story ? draft.story.split(/\n{2,}|\n/).map((s) => s.trim()).filter(Boolean) : [];
 
-      const paragraphs = draft.story ? draft.story.split(/\n{2,}|\n/).filter(Boolean) : [];
+      if (JJ.cloud.enabled) { saveToDrive(draft, paragraphs); return; }
+
+      // 미리보기 모드: 저장 없이 결과만 보여줌
       result.innerHTML = `
         <div class="preview">
           <div class="preview__head">

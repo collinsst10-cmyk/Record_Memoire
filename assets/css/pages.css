@@ -567,3 +567,21 @@
   .field-row { grid-template-columns: 1fr; }
   .preview__body { padding: var(--sp-5); }
 }
+
+/* ================= CLOUD 추가 ================= */
+.detail__bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.detail__bar .detail__back { margin-bottom: 0; }
+.detail__delete { color: var(--c-muted); margin-right: calc(var(--sp-3) * -1); }
+.detail__delete:hover { color: var(--c-danger); background: transparent; }
+.detail__delete.is-armed { color: var(--c-danger); }
+
+.first-memory {
+  padding: clamp(2.5rem, 2rem + 4vw, 5rem) clamp(1.5rem, 1rem + 4vw, 5rem);
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--radius-md);
+}
+.first-memory__body { max-width: 34rem; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-4); }
+
+.chapter__empty { margin-bottom: var(--sp-4); font-size: var(--fs-sm); }
+.record__error:empty { display: none; }

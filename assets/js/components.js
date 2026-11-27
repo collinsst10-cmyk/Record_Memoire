@@ -14,16 +14,21 @@ JJ.ui = (function () {
     const o = opts || {};
     const m = typeof memoryOrTone === "object" && memoryOrTone ? memoryOrTone : null;
     const tone = m ? m.tone : memoryOrTone || "sand";
-    const src = o.src || (m && m.photos && m.photos[o.index || 0]);
+    const entry = o.src || (m && m.photos && m.photos[o.index || 0]);
     const ratio = o.ratio ? ` photo--${o.ratio}` : "";
     const cls = `photo${ratio}${o.className ? " " + o.className : ""}`;
     const alt = o.alt || (m ? m.title : "");
-
-    if (src) {
-      return `<figure class="${cls}"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></figure>`;
-    }
     const seed = hash((m ? m.id : tone) + (o.index || 0));
     const style = `--sun-x:${30 + (seed % 50)}%;--sun-y:${18 + (seed % 30)}%;--horizon:${30 + (seed % 25)}%`;
+
+    // 구글 드라이브 사진 { id, thumb } — 톤을 먼저 보여주고 JJ.cloud.hydrate 가 이미지를 채움
+    if (entry && typeof entry === "object") {
+      const id = o.size === "full" ? entry.id : entry.thumb || entry.id;
+      return `<figure class="${cls}" data-tone="${esc(tone)}" style="${style}"><img class="photo__drive" data-drive-id="${esc(id)}" alt="${esc(alt)}"></figure>`;
+    }
+    if (entry) {
+      return `<figure class="${cls}"><img src="${esc(entry)}" alt="${esc(alt)}" loading="lazy"></figure>`;
+    }
     return `<figure class="${cls}" data-tone="${esc(tone)}" style="${style}" role="img" aria-label="${esc(alt ? alt + " 사진 자리" : "사진 자리")}">${
       o.label ? `<figcaption class="photo__label">${esc(o.label)}</figcaption>` : ""
     }</figure>`;

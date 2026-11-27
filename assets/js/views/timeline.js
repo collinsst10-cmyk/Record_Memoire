@@ -48,10 +48,12 @@ JJ.views.timeline = {
             <a class="segmented__item${order === "desc" ? " is-active" : ""}" href="#/timeline?order=desc">최근부터</a>
           </div>`,
       })}
+      ${groups.length ? `
       <div class="container timeline-layout">
         <nav class="year-nav" aria-label="연도 바로가기">${yearNav}</nav>
         <div class="timeline">${body}</div>
-      </div>
+      </div>` : `
+      <div class="container">${ui.empty("타임라인이 아직 비어 있어요", "첫 추억을 기록하면 이곳에 날짜순으로 쌓입니다.", { href: "#/new", label: "기록하기" })}</div>`}
     `;
   },
   // 연도 바로가기: 해시 라우터와 충돌하지 않도록 직접 스크롤 + 현재 연도 표시

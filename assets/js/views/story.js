@@ -75,6 +75,7 @@ JJ.views.story = {
                   <p class="upcoming__dday">${dday(u.iso)}</p>
                 </div>`).join("")}
             </div>
+            ${anniversaries.length ? "" : `<p class="muted chapter__empty">「기념일」 앨범으로 기록하면 이곳에 모입니다.</p>`}
             <ol class="rows" role="list">
               ${anniversaries.map((m) => `
                 <li><a class="row" href="#/memories/${esc(m.id)}">
@@ -89,7 +90,7 @@ JJ.views.story = {
           <section class="chapter" id="chapter-3" aria-labelledby="ch3">
             <p class="chapter__no">03</p>
             <h2 class="chapter__title" id="ch3">함께한 여행</h2>
-            <p class="chapter__lead">지금까지 ${trips.length}번 함께 떠났습니다.</p>
+            <p class="chapter__lead">${trips.length ? `지금까지 ${trips.length}번 함께 떠났습니다.` : "「여행」 앨범으로 기록한 곳들이 이곳에 모입니다."}</p>
             <div class="trips">
               ${trips.map((m, i) => `
                 <a class="trip hover-zoom" href="#/memories/${esc(m.id)}">
@@ -107,6 +108,7 @@ JJ.views.story = {
           <section class="chapter" id="chapter-4" aria-labelledby="ch4">
             <p class="chapter__no">04</p>
             <h2 class="chapter__title" id="ch4">기억하고 싶은 순간</h2>
+            ${moments.length ? "" : `<p class="muted chapter__empty">아직 적어 둔 문장이 없어요.</p>`}
             <ul class="moments" role="list">
               ${moments.map((mo) => `
                 <li class="moment">

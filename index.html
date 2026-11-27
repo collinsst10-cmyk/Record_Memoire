@@ -41,6 +41,10 @@
       </nav>
 
       <div class="site-header__actions">
+        <button class="user-chip" id="user-chip" type="button" hidden>
+          <span class="user-chip__avatar" aria-hidden="true"></span>
+          <span class="user-chip__label">로그아웃</span>
+        </button>
         <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>기록하기</span>
@@ -70,7 +74,7 @@
         <a href="#/albums">앨범</a>
         <a href="#/story">우리의 이야기</a>
       </nav>
-      <p class="site-footer__note">지금 보이는 사진 영역과 기록은 화면 확인용 예시 데이터입니다.</p>
+      <p class="site-footer__note" id="footer-note">지금 보이는 사진 영역과 기록은 화면 확인용 예시 데이터입니다.</p>
     </div>
   </footer>
 
@@ -81,10 +85,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 컴포넌트 → 화면 → 라우터 → 앱 -->
+  <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/utils.js"></script>
+  <script src="assets/js/cloud.js"></script>
   <script src="assets/js/components.js"></script>
   <script src="assets/js/views/home.js"></script>
   <script src="assets/js/views/memories.js"></script>

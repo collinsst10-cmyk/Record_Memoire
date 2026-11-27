@@ -28,6 +28,7 @@ bash scripts/build-artifact.sh
 ## 구조
 
 ```
+apps-script/Code.gs       구글 드라이브 저장 서버 (Apps Script에 붙여 넣어 사용)
 index.html                공통 레이아웃 (헤더 · 메뉴 · 푸터 · 모바일 기록 버튼)
 assets/css/
   tokens.css              디자인 토큰 — 색상 · 글꼴 · 간격 · 모서리 · 그림자
@@ -37,6 +38,8 @@ assets/css/
   pages.css               화면별 레이아웃 + 반응형
 assets/js/
   config.js               두 사람 호칭 · 시작일 등 사이트 설정  ← 먼저 수정할 곳
+  cloud-config.js         구글 로그인 클라이언트 ID · Apps Script 주소 (비어 있으면 미리보기 모드)
+  cloud.js                구글 로그인, 드라이브 저장·사진 불러오기
   data.js                 예시 데이터 (추억 · 앨범 · 기억하고 싶은 순간)
   utils.js                날짜 · 아이콘 · JJ.store(데이터 접근 계층) · 토스트
   components.js           재사용 UI 조각 (사진, 카드, 페이지 헤더 등)
@@ -60,11 +63,13 @@ assets/js/
 
 ## 확장 포인트
 
-- **실제 저장소 연결**: 화면은 `JJ.store` 함수만 사용합니다. DB/API 연동 시 `utils.js` 의 `JJ.store` 를 교체하고,
-  `views/record.js` 의 `TODO(저장 연동)` 지점에서 저장 함수를 호출하면 됩니다.
-- **실제 사진**: `data.js` 의 각 기록 `photos` 배열에 이미지 URL을 넣으면 톤 플레이스홀더 대신 사진이 표시됩니다.
+- **구글 로그인 + 드라이브 저장**: `assets/js/cloud-config.js` 의 두 값이 채워지면 켜집니다.
+  설정 방법은 [구글드라이브_설정_안내.md](구글드라이브_설정_안내.md), 서버 코드는 `apps-script/Code.gs`.
+  비어 있으면 `data.js` 예시 데이터로 보여주는 미리보기 모드입니다.
+- **데이터 접근**: 화면은 `JJ.store` 함수만 사용하고, 클라우드 모드에서는 `JJ.cloud` 가 로그인 후 드라이브 데이터를 채웁니다.
 - **새 화면 추가**: `views/` 에 파일을 만들고 `router.js` 의 `routes` 에 한 줄 추가합니다.
 
 ## 아직 구현하지 않은 것
 
-로그인 · 실제 저장(DB/클라우드) · 사진 업로드 보관 · 기록 수정/삭제 · 앨범 생성 · 권한 관리 · 배포
+기록 수정 · 앨범 생성 · 「우리의 이야기」 문장 편집 · 사진 크게 보기 · 검색
+(로그인 · 드라이브 저장 · 사진 업로드 · 기록 삭제는 클라우드 설정 후 동작)
