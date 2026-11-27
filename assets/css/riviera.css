@@ -579,10 +579,10 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
 
 /* ================= 홈 표지 v5 — 왼쪽 큰 제목 · 오른쪽 둥근 사진 (색은 기존 팔레트) ================= */
 .hero3 { position: relative; overflow: hidden; padding: clamp(2.5rem, 1.5rem + 4vw, 5rem) 0 clamp(3rem, 2rem + 4vw, 5.5rem); }
-.hero3__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); align-items: center; gap: clamp(2rem, 1rem + 4vw, 5rem); }
+.hero3__inner { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); align-items: center; gap: clamp(2rem, 1rem + 4vw, 5rem); }
 
 /* 오른쪽: 대표 사진 영역 (모양은 components.css 의 .hero-photo) */
-.hero3__visual { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, 540px); margin: 0; }
+.hero3__visual { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, 720px, calc(100svh - var(--header-h) - 90px)); min-width: min(100%, 420px); margin: 0; }  /* 사진 비중을 크게 (사용자 요청) · 첫 화면 높이 안에 들어오게 */
 
 /* 왼쪽: 글자 — 이름은 레퍼런스(EMMA / and / JULIAN)처럼 왼쪽 정렬 큰 대문자 세리프 + 가는 필기체 and + 짧은 선 */
 .hero3__text { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
@@ -642,7 +642,7 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
 @media (max-width: 880px) {
   .hero3__inner { grid-template-columns: 1fr; gap: var(--sp-6); }
   .hero3__visual, .hero3__text { grid-column: auto; grid-row: auto; }
-  .hero3__visual { width: min(100%, 440px); }
+  .hero3__visual { width: min(100%, 600px); }
   /* 글자 묶음은 가운데에 두되, 안의 글자는 레퍼런스처럼 왼쪽 정렬 */
   .hero3__text { width: min(100%, 460px); justify-self: center; }
 }
@@ -651,7 +651,7 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
 @media (max-width: 640px) {
   .hero3 { padding-top: var(--sp-5); }
   .hero3__inner { gap: var(--sp-5); }
-  .hero3__visual { width: min(100%, 380px); }
+  .hero3__visual { width: 100%; }
   .hero3__title { font-size: clamp(3.5rem, 18vw, 5rem); }
   .hero3__rule { margin-top: var(--sp-4); }
   .hero3__lead { margin-top: var(--sp-4); font-size: var(--fs-sm); }

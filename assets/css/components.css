@@ -514,8 +514,8 @@ body.is-locked .fab { display: none !important; }
 /* 모바일: 사진을 조금 더 크게, 꽃은 사진 왼쪽 아래로 모아 화면 안에 둠 */
 @media (max-width: 640px) {
   .hero-photo {
-    --hp-pad: 5% 9% 9% 23%;
-    --hp-flora-w: 45%;
+    --hp-pad: 5% 7% 9% 20%;
+    --hp-flora-w: 42%;
     --hp-flora-left: -2%;
     --hp-flora-bottom: 0%;
     --hp-dot: 10px;
