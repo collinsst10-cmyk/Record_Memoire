@@ -55,15 +55,14 @@
 
 
 /* ---------- Header ----------
-   데스크톱: [메뉴 3개]  (스캘럽 모노그램)  [메뉴 2개 · 관리 · 기록하기]
-   모바일:   [해]        (스캘럽 모노그램)  [관리 · 계정]   — 메뉴는 하단 탭바 */
+   왼쪽: 로고(두 하트 선 그림 + Junho & Joan / OUR ARCHIVE)
+   오른쪽: 한 줄 메뉴(추억 ▾ 드롭다운 포함) · 관리 · 기록하기   — 모바일은 로고 · 관리, 메뉴는 하단 탭바 */
 .site-header {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
   height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
-  border-bottom: 1px solid var(--c-line-strong);
 }
 /* 블러는 가상 요소에 — header 자체에 backdrop-filter 를 주면 안쪽 position:fixed 요소가 header 기준으로 잘림 */
 .site-header::before {
@@ -71,91 +70,108 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(255, 253, 244, 0.94);
+  background: rgba(255, 253, 246, 0.88);
   -webkit-backdrop-filter: saturate(1.15) blur(12px);
   backdrop-filter: saturate(1.15) blur(12px);
 }
-.site-header.is-scrolled { box-shadow: 0 6px 18px -14px rgba(31, 58, 95, 0.45); }
+.site-header.is-scrolled::before { box-shadow: 0 8px 24px -18px rgba(31, 58, 95, 0.35); }
 
-.site-header__inner {
-  height: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--sp-5);
-}
-.site-header__left  { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); min-width: 0; }
-.site-header__right { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-width: 0; }
-.site-header__sun { display: none; width: 34px; height: 34px; color: var(--sunwashed); }
-.site-header__sun .icon { width: 100%; height: 100%; stroke: #E9B949; stroke-width: 1.5; }
+.site-header__inner { height: 100%; display: flex; align-items: center; gap: var(--sp-6); }
 
-/* 가운데 스캘럽 모노그램: 헤더 아래로 살짝 걸침 */
-.brand {
-  position: relative;
-  z-index: 2;
-  display: block;
-  width: 84px; height: 84px;
-  margin-bottom: -26px;
-  filter: drop-shadow(0 4px 6px rgba(31, 58, 95, 0.12));
-  transition: transform var(--dur) var(--ease);
-}
-.brand:hover { transform: rotate(-6deg); }
-.monogram { width: 100%; height: 100%; overflow: visible; }
-.monogram__edge, .monogram__bump { fill: none; stroke-linecap: round; stroke-dasharray: 0 1; }
-.monogram__edge { stroke: var(--navy); stroke-width: 12.6; }
-.monogram__bump { stroke: var(--sunwashed); stroke-width: 10.6; }
-.monogram__fill { fill: var(--sunwashed); }
-.monogram__ring { fill: none; stroke: var(--navy); stroke-width: 0.9; }
-.monogram__text { font-family: var(--font-display); font-size: 21px; font-weight: var(--fw-3); fill: var(--navy); letter-spacing: 0.04em; }
-.monogram__bar { font-weight: var(--fw-1); }
+/* 로고 */
+.logo { display: inline-flex; align-items: center; flex: none; color: var(--navy); }
+/* 로고 그림: 필기체 Junho & Joan + 별 구분선 + OUR LITTLE ARCHIVE (가로:세로 = 900:263) */
+.logo__img { display: block; height: 58px; width: auto; }
+/* 두 하트 선 그림 — 로그인 화면(JJ.decor.heartsMark)에서 사용 */
+.logo__mark { width: 44px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linejoin: round; }
+.logo__mark path:last-child { stroke: #D9A43A; }
 
-.site-nav__list {
-  display: flex;
-  gap: clamp(1rem, 0.3rem + 1.6vw, 2.25rem);
-  list-style: none;
-  margin: 0; padding: 0;
-}
+/* 메뉴 */
+.site-nav { margin-left: auto; }
+.site-nav__list { display: flex; align-items: center; gap: clamp(1rem, 0.2rem + 1.6vw, 2.25rem); list-style: none; margin: 0; padding: 0; }
 .site-nav__link {
   position: relative;
-  display: inline-block;
-  padding-block: var(--sp-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: var(--fs-sm);
   font-weight: var(--fw-4);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   color: var(--c-ink-soft);
   white-space: nowrap;
+  cursor: pointer;
   transition: color var(--dur-fast) var(--ease);
 }
 .site-nav__link::after {
   content: "";
   position: absolute;
-  left: 50%; bottom: -4px;
-  width: 6px; height: 6px;
-  margin-left: -3px;
-  border-radius: 50%;
-  background: var(--sunwashed);
-  border: 1px solid var(--navy);
-  transform: scale(0);
+  left: 0; right: 0; bottom: 4px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
   transition: transform var(--dur) var(--ease);
 }
 .site-nav__link:hover { color: var(--navy); }
 .site-nav__link.is-active { color: var(--navy); font-weight: var(--fw-5); }
-.site-nav__link.is-active::after { transform: scale(1); }
+.site-nav__link.is-active::after { transform: scaleX(1); }
 
-.site-header__actions { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; }
+/* 추억 ▾ 드롭다운 */
+.nav-drop { position: relative; }
+.nav-drop__chev { width: 16px; height: 16px; transition: transform var(--dur) var(--ease); }
+.nav-drop.is-open .nav-drop__chev { transform: rotate(180deg); }
+.nav-drop__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  min-width: 150px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--calm-surface, #FFFDF6);
+  border-radius: 16px;
+  box-shadow: 0 1px 1px rgba(31, 58, 95, 0.04), 0 18px 40px -16px rgba(31, 58, 95, 0.35);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -4px);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease), visibility 0s linear var(--dur-fast);
+}
+.nav-drop.is-open .nav-drop__menu {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.nav-drop__menu::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; } /* 버튼과 메뉴 사이 틈에서 닫히지 않게 */
+.nav-drop__menu a {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: var(--fs-sm);
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.nav-drop__menu a:hover { background: var(--buttercup-sky); color: var(--navy); }
+.nav-drop__menu a.is-active { background: var(--buttercup-sky); color: var(--navy); font-weight: var(--fw-5); }
+
+.site-header__actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 
 .header-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-sm);
+  display: inline-grid;
+  place-items: center;
+  width: 40px; height: 40px;
+  border-radius: 50%;
   color: var(--c-ink-soft);
   transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
 }
-.header-icon .icon { width: 18px; height: 18px; }
+.header-icon .icon { width: 19px; height: 19px; }
 .header-icon:hover, .header-icon.is-active { color: var(--navy); background: var(--buttercup-sky); }
 
 /* ---------- Footer ---------- */
@@ -197,13 +213,10 @@
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
+  .site-header__inner { gap: var(--sp-4); }
   .site-nav__list { gap: var(--sp-4); }
-  .header-icon__label { display: none; }
-  .header-icon { padding: 0 var(--sp-2); }
-  .site-header__inner { gap: var(--sp-3); }
-  .site-nav__list { gap: var(--sp-3); }
-  .site-nav__link { letter-spacing: 0.02em; }
+  .logo__img { height: 50px; }
   .site-header .site-header__cta { width: 40px; padding: 0; gap: 0; }
   .site-header__cta span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
@@ -212,11 +225,9 @@
 @media (max-width: 880px) {
   .site-nav,
   .site-header .site-header__cta { display: none; }
-  .site-header__sun { display: block; }
-  .site-header__left { justify-content: flex-start; }
-  .brand { width: 62px; height: 62px; margin-bottom: -18px; }
-  .header-icon { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; }
-  .header-icon__label { display: none; }
+  .site-header__actions { margin-left: auto; }
+  .logo__img { height: 48px; }
+  .header-icon { width: 44px; height: 44px; }
   .site-footer__nav { display: none; } /* 탭바와 중복 */
 }
 

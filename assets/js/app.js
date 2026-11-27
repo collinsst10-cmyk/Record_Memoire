@@ -26,6 +26,25 @@
     JJ.decor.apply(document.getElementById("main"));
   });
 
+  // 메뉴 「추억 ▾」 드롭다운: 클릭(터치)으로 열고, 바깥 클릭 · Esc · 화면 이동 시 닫힘
+  document.querySelectorAll(".nav-drop").forEach((drop) => {
+    const btn = drop.querySelector(".nav-drop__btn");
+    const setOpen = (open) => { drop.classList.toggle("is-open", open); btn.setAttribute("aria-expanded", String(open)); };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!drop.classList.contains("is-open")); });
+    // 마우스가 있는 기기에서는 올리기만 해도 열림
+    if (window.matchMedia("(hover: hover)").matches) {
+      drop.addEventListener("mouseenter", () => setOpen(true));
+      drop.addEventListener("mouseleave", () => setOpen(false));
+    }
+    document.addEventListener("click", (e) => { if (!drop.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drop.classList.contains("is-open")) { setOpen(false); btn.focus(); } });
+    document.addEventListener("jj:route", (e) => {
+      setOpen(false);
+      const inGroup = (drop.dataset.navGroup || "").split(" ").includes(e.detail.nav);
+      btn.classList.toggle("is-active", inGroup);
+    });
+  });
+
   // 본문 건너뛰기: 해시를 바꾸지 않고 본문에 포커스
   document.querySelector(".skip-link").addEventListener("click", (e) => {
     e.preventDefault();

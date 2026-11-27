@@ -34,6 +34,35 @@ JJ.ui = (function () {
     }</figure>`;
   }
 
+  /* 대표 사진 영역 (홈 표지) — 독립 컴포넌트
+     레이어(아래→위): ① 유기적 아치 배경 ② 대표 사진 ③ 꽃다발 + 마스킹테이프 그림 ④ 작은 색 점
+     사진과 꽃 그림은 합성하지 않고 각각 따로 둠 → 사진을 바꿔도 배경 · 꽃 배치는 그대로.
+     opts: memory(추억 객체) | src(사진 주소), href, label(접근성 이름),
+           focus("50% 30%" — 사진에서 보일 위치, 얼굴이 잘리지 않게 조정. 없으면 memory.coverFocus),
+           ratio("tall" 기본 3:4 | "square" | "land"), decor(false 면 꽃 · 점 없이) */
+  const FOCUS_RE = /^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/;
+  function heroPhoto(opts) {
+    const o = opts || {};
+    const m = o.memory || null;
+    const focusRaw = o.focus || (m && m.coverFocus) || "50% 30%";
+    const focus = FOCUS_RE.test(focusRaw) ? focusRaw : "50% 30%";
+    const ratio = ["tall", "square", "land"].includes(o.ratio) ? o.ratio : "tall";
+    const pic = o.src
+      ? photo(null, { src: o.src, ratio, alt: o.label || "" })
+      : m ? photo(m, { ratio, size: "full" }) : photo("sea", { ratio, alt: "대표 사진 자리" });
+    const inner = o.href
+      ? `<a class="hero-photo__photo" href="${esc(o.href)}" aria-label="${esc(o.label || "대표 사진")}">${pic}</a>`
+      : `<div class="hero-photo__photo">${pic}</div>`;
+    const decor = o.decor === false ? "" : `
+        <img class="hero-photo__flora" src="assets/img/decor/flora-bouquet.webp" alt="" width="1024" height="1536" decoding="async">
+        <span class="hero-photo__dots" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    return `
+      <div class="hero-photo hero-photo--${ratio}" style="--focus:${focus}">
+        <span class="hero-photo__frame" aria-hidden="true"></span>
+        ${inner}${decor}
+      </div>`;
+  }
+
   function hash(str) {
     let h = 0;
     for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
@@ -121,5 +150,5 @@ JJ.ui = (function () {
       </div>`;
   }
 
-  return { photo, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
+  return { photo, heroPhoto, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
 })();

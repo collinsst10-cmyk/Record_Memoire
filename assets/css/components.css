@@ -432,7 +432,8 @@ body.is-locked .fab { display: none !important; }
   border: 1px solid var(--c-line);
   border-radius: var(--radius-md);
 }
-.gate__mark { display: block; width: 88px; height: 88px; margin-bottom: var(--sp-2); }
+.gate__mark { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: var(--sp-2); border-radius: 50%; background: var(--buttercup-sky); color: var(--navy); }
+.gate__mark .logo__mark { width: 50px; height: 38px; }
 .gate__title { font-size: var(--fs-xl); }
 .gate__desc { font-size: var(--fs-sm); color: var(--c-ink-soft); max-width: 18rem; }
 .gate__button { min-height: 44px; display: flex; justify-content: center; margin-top: var(--sp-2); }
@@ -447,3 +448,77 @@ body.is-locked .fab { display: none !important; }
   animation: gate-spin 0.9s linear infinite;
 }
 @keyframes gate-spin { to { transform: rotate(360deg); } }
+
+/* ---------- 대표 사진 영역 (JJ.ui.heroPhoto) ----------
+   레이어: ① 유기적 아치 배경 → ② 사진 → ③ 꽃다발 + 테이프 그림 → ④ 작은 색 점
+   위치 · 크기는 모두 컴포넌트 너비에 대한 % 라서 화면 크기가 바뀌어도 같은 구성으로 줄어듦.
+   각 레이어는 아래 변수로 따로 조절할 수 있음 */
+.hero-photo {
+  --hp-pad: 6% 9% 8% 26%;        /* 사진 둘레 여백 (위 오른쪽 아래 왼쪽) — 왼쪽은 꽃 자리 */
+  --hp-frame: var(--sunwashed);  /* 배경 아치 색 (팔레트) */
+  --hp-flora-w: 48%;             /* 꽃 그림 너비 (그림 비율 2:3 유지) */
+  --hp-flora-left: -3%;
+  --hp-flora-bottom: 0%;
+  --hp-dot: 13px;
+  position: relative;
+  isolation: isolate;
+  padding: var(--hp-pad);
+}
+/* ① 배경: 사진 뒤 오른쪽 위로 비껴 나온 비대칭 아치 */
+.hero-photo__frame {
+  position: absolute;
+  z-index: 0;
+  top: 0; right: 5%; bottom: 15%; left: 36%;
+  border-radius: 58% 42% 26px 30px / 32% 26% 26px 30px;
+  background: var(--hp-frame);
+  opacity: 0.62;
+}
+/* ② 사진: 위가 둥근 아치 · 얕은 그림자 하나 */
+.hero-photo__photo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+  border-radius: 999px 999px 22px 22px;
+  box-shadow: 0 22px 40px -28px rgba(31, 58, 95, 0.45);
+}
+.hero-photo__photo .photo { border-radius: 0; }
+.hero-photo__photo img { object-position: var(--focus, 50% 30%); }  /* 얼굴이 보이도록 크롭 위치 */
+.hero-photo--square .hero-photo__photo { border-radius: 999px 999px 22px 22px / 70% 70% 22px 22px; }
+.hero-photo--land .hero-photo__photo { border-radius: 46% 46% 22px 22px / 60% 60% 22px 22px; }
+/* ③ 꽃다발 + 테이프 그림: 사진 왼쪽 경계를 감싸며 일부는 바깥으로 */
+.hero-photo__flora {
+  position: absolute;
+  z-index: 2;
+  left: var(--hp-flora-left);
+  bottom: var(--hp-flora-bottom);
+  width: var(--hp-flora-w);
+  height: auto;            /* 원래 비율 유지 */
+  pointer-events: none;
+}
+/* ④ 작은 색 점 3개 (오른쪽, 사진보다 눈에 띄지 않게) */
+.hero-photo__dots {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  top: 58%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--hp-dot) * 0.7);
+}
+.hero-photo__dots i { width: var(--hp-dot); height: var(--hp-dot); border-radius: 50%; }
+.hero-photo__dots i:nth-child(1) { background: var(--sunwashed); }
+.hero-photo__dots i:nth-child(2) { background: var(--dewy-blue); }
+.hero-photo__dots i:nth-child(3) { background: var(--morning-breeze); }
+
+/* 모바일: 사진을 조금 더 크게, 꽃은 사진 왼쪽 아래로 모아 화면 안에 둠 */
+@media (max-width: 640px) {
+  .hero-photo {
+    --hp-pad: 5% 9% 9% 23%;
+    --hp-flora-w: 45%;
+    --hp-flora-left: -2%;
+    --hp-flora-bottom: 0%;
+    --hp-dot: 10px;
+  }
+  .hero-photo__frame { left: 32%; bottom: 17%; right: 5%; }
+}

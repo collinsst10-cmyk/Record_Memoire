@@ -167,7 +167,7 @@ JJ.cloud = (function () {
     el.innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-label="로그인">
         <div class="gate__card">
-          <span class="gate__mark" aria-hidden="true">${JJ.decor.monogram()}</span>
+          <span class="gate__mark" aria-hidden="true">${JJ.decor.heartsMark()}</span>
           <span class="overline">Private Archive</span>
           <h1 class="gate__title">두 사람만의 기록집</h1>
           <p class="gate__desc">${loading ? "드라이브에서 기록을 불러오고 있어요…" : "허락된 구글 계정으로 로그인하면 들어올 수 있어요."}</p>

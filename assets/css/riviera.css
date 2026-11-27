@@ -576,3 +576,85 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
   .flora--right { right: -6px; stroke: var(--morning-breeze); }
   .sparkle, .sprig { display: none; }
 }
+
+/* ================= 홈 표지 v5 — 왼쪽 큰 제목 · 오른쪽 둥근 사진 (색은 기존 팔레트) ================= */
+.hero3 { position: relative; overflow: hidden; padding: clamp(2.5rem, 1.5rem + 4vw, 5rem) 0 clamp(3rem, 2rem + 4vw, 5.5rem); }
+.hero3__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); align-items: center; gap: clamp(2rem, 1rem + 4vw, 5rem); }
+
+/* 오른쪽: 대표 사진 영역 (모양은 components.css 의 .hero-photo) */
+.hero3__visual { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, 540px); margin: 0; }
+
+/* 왼쪽: 글자 — 이름은 레퍼런스(EMMA / and / JULIAN)처럼 왼쪽 정렬 큰 대문자 세리프 + 가는 필기체 and + 짧은 선 */
+.hero3__text { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.hero3__title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-size: clamp(3.5rem, 2rem + 5vw, 6.25rem);
+  color: var(--navy);
+}
+.hero3__line {
+  font-family: var(--font-names);
+  font-weight: 500;
+  font-size: 1em;
+  line-height: 0.9;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.hero3__and {
+  position: relative;
+  z-index: 1;
+  margin: -0.2em 0 -0.12em 0.58em;   /* 첫 글자보다 안쪽에서 시작 · 위아래 줄에 살짝 걸침 */
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: 0.44em;
+  line-height: 1.1;
+  color: var(--navy);
+}
+.hero3__rule { display: block; width: 40px; height: 1px; margin-top: var(--sp-5); background: var(--navy); opacity: 0.55; }
+.hero3__date {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--c-ink-soft);
+}
+.hero3__sep { width: 4px; height: 4px; border-radius: 50%; background: #D9A43A; }
+.hero3__lead { max-width: 27rem; margin-top: var(--sp-5); line-height: var(--lh-loose); color: var(--c-ink-soft); }
+.hero3__actions { display: flex; align-items: center; gap: var(--sp-4); margin-top: var(--sp-6); }
+.hero3__round {
+  display: grid;
+  place-items: center;
+  width: 52px; height: 52px;
+  border: 1px solid var(--navy);
+  border-radius: 50%;
+  color: var(--navy);
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.hero3__round:hover { background: var(--buttercup-sky); transform: scale(1.04); }
+.hero3__round .icon { width: 20px; height: 20px; }
+.hero3 .week-note { margin: var(--sp-6) 0 0; }
+
+/* 태블릿: 사진 위 · 글자 아래(가운데) */
+@media (max-width: 880px) {
+  .hero3__inner { grid-template-columns: 1fr; gap: var(--sp-6); }
+  .hero3__visual, .hero3__text { grid-column: auto; grid-row: auto; }
+  .hero3__visual { width: min(100%, 440px); }
+  /* 글자 묶음은 가운데에 두되, 안의 글자는 레퍼런스처럼 왼쪽 정렬 */
+  .hero3__text { width: min(100%, 460px); justify-self: center; }
+}
+
+/* 모바일: 사진 영역을 화면 너비에 맞게 다시 배치 (꽃은 사진 왼쪽 아래, 화면 안쪽에 머무름) */
+@media (max-width: 640px) {
+  .hero3 { padding-top: var(--sp-5); }
+  .hero3__inner { gap: var(--sp-5); }
+  .hero3__visual { width: min(100%, 380px); }
+  .hero3__title { font-size: clamp(3.5rem, 18vw, 5rem); }
+  .hero3__rule { margin-top: var(--sp-4); }
+  .hero3__lead { margin-top: var(--sp-4); font-size: var(--fs-sm); }
+  .hero3__actions { width: 100%; justify-content: center; }
+  .hero3__cta { flex: 1; }
+}

@@ -18,66 +18,55 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tokens.css?v=20261128-cover">
   <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/layout.css">
-  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/layout.css?v=20261128-v11">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261128-v10">
   <link rel="stylesheet" href="assets/css/pages.css">
   <link rel="stylesheet" href="assets/css/decor.css">
-  <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-cover">
+  <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-v9">
   <link rel="stylesheet" href="assets/css/calm.css?v=20261128-calm">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
-  <!-- 헤더: 가운데 스캘럽 모노그램을 두고 메뉴를 양쪽으로 나눔 (모바일: 해 · 모노그램 · 관리) -->
+  <!-- 헤더: 왼쪽 로고(두 하트 + 이름) · 오른쪽 한 줄 메뉴(추억 ▾ 드롭다운) · 관리 · 기록하기 -->
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <div class="site-header__left">
-        <span class="site-header__sun" aria-hidden="true">
-          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
-        </span>
-        <nav class="site-nav" aria-label="주요 메뉴">
-          <ul class="site-nav__list">
-            <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
-            <li><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정</a></li>
-            <li><a class="site-nav__link" href="#/memories" data-nav="memories">우리의 추억</a></li>
-            <li><a class="site-nav__link" href="#/timeline" data-nav="timeline">타임라인</a></li>
-          </ul>
-        </nav>
-      </div>
-
-      <a class="brand" href="#/" aria-label="Record JJ 홈">
-        <svg class="monogram" viewBox="0 0 80 80" aria-hidden="true">
-          <circle class="monogram__edge" cx="40" cy="40" r="32" pathLength="20"/>
-          <circle class="monogram__bump" cx="40" cy="40" r="32" pathLength="20"/>
-          <circle class="monogram__fill" cx="40" cy="40" r="32"/>
-          <circle class="monogram__ring" cx="40" cy="40" r="25.5"/>
-          <text class="monogram__text" x="40" y="40" dy="0.36em" text-anchor="middle">J<tspan class="monogram__bar" dx="3">|</tspan><tspan dx="3">J</tspan></text>
-        </svg>
-        <span class="visually-hidden">Record JJ</span>
+      <!-- 로고 그림 (사용자 제공, 투명 배경 · assets/img/brand/README.md) -->
+      <a class="logo" href="#/" aria-label="Junho & Joan — Our Little Archive 홈">
+        <img class="logo__img" src="assets/img/brand/logo-junho-joan.webp" alt="" width="900" height="263">
       </a>
 
-      <div class="site-header__right">
-        <nav class="site-nav" aria-label="주요 메뉴 (계속)">
-          <ul class="site-nav__list">
-            <li><a class="site-nav__link" href="#/albums" data-nav="albums">앨범</a></li>
-            <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
-            <li><a class="site-nav__link" href="#/trips" data-nav="trips">여행 계획</a></li>
-          </ul>
-        </nav>
-        <div class="site-header__actions">
-          <a class="header-icon" href="#/admin" data-nav="admin" aria-label="관리자">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-            <span class="header-icon__label">관리</span>
-          </a>
-          <button class="user-chip" id="user-chip" type="button" hidden>
-            <span class="user-chip__avatar" aria-hidden="true"></span>
-            <span class="user-chip__label">로그아웃</span>
-          </button>
-          <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>기록하기</span>
-          </a>
-        </div>
+      <nav class="site-nav" aria-label="주요 메뉴">
+        <ul class="site-nav__list">
+          <li><a class="site-nav__link" href="#/" data-nav="home">홈</a></li>
+          <li><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정</a></li>
+          <li class="nav-drop" data-nav-group="memories timeline albums">
+            <button class="site-nav__link nav-drop__btn" type="button" aria-expanded="false" aria-controls="nav-drop-memories">
+              추억 <svg class="icon nav-drop__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <ul class="nav-drop__menu" id="nav-drop-memories">
+              <li><a href="#/memories" data-nav="memories">우리의 추억</a></li>
+              <li><a href="#/timeline" data-nav="timeline">타임라인</a></li>
+              <li><a href="#/albums" data-nav="albums">앨범</a></li>
+            </ul>
+          </li>
+          <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
+          <li><a class="site-nav__link" href="#/trips" data-nav="trips">여행 계획</a></li>
+        </ul>
+      </nav>
+
+      <div class="site-header__actions">
+        <a class="header-icon" href="#/admin" data-nav="admin" aria-label="관리자">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </a>
+        <button class="user-chip" id="user-chip" type="button" hidden>
+          <span class="user-chip__avatar" aria-hidden="true"></span>
+          <span class="user-chip__label">로그아웃</span>
+        </button>
+        <a class="btn btn--primary btn--sm site-header__cta" href="#/new">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>기록하기</span>
+        </a>
       </div>
     </div>
   </header>
@@ -155,10 +144,10 @@
   <script src="assets/js/anniversaries.js"></script>
   <script src="assets/js/trips.js"></script>
   <script src="assets/js/events.js?v=20261128-schedule"></script>
-  <script src="assets/js/cloud.js?v=20261128-schedule"></script>
-  <script src="assets/js/components.js"></script>
-  <script src="assets/js/decor.js"></script>
-  <script src="assets/js/views/home.js?v=20261128-cover"></script>
+  <script src="assets/js/cloud.js?v=20261128-v5"></script>
+  <script src="assets/js/components.js?v=20261128-v8"></script>
+  <script src="assets/js/decor.js?v=20261128-v5"></script>
+  <script src="assets/js/views/home.js?v=20261128-v8"></script>
   <script src="assets/js/views/memories.js"></script>
   <script src="assets/js/views/memory-detail.js"></script>
   <script src="assets/js/views/timeline.js"></script>
@@ -171,6 +160,6 @@
   <script src="assets/js/views/admin.js"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js?v=20261128-schedule"></script>
-  <script src="assets/js/app.js?v=20261128-schedule"></script>
+  <script src="assets/js/app.js?v=20261128-v5"></script>
 </body>
 </html>

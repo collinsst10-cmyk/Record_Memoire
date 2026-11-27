@@ -51,16 +51,13 @@ JJ.decor = (function () {
     });
   }
 
-  // 헤더와 같은 스캘럽 모노그램 (로그인 화면 등에서 재사용)
-  function monogram() {
-    return `<svg class="monogram" viewBox="0 0 80 80" aria-hidden="true">
-      <circle class="monogram__edge" cx="40" cy="40" r="32" pathLength="20"/>
-      <circle class="monogram__bump" cx="40" cy="40" r="32" pathLength="20"/>
-      <circle class="monogram__fill" cx="40" cy="40" r="32"/>
-      <circle class="monogram__ring" cx="40" cy="40" r="25.5"/>
-      <text class="monogram__text" x="40" y="40" dy="0.36em" text-anchor="middle">J<tspan class="monogram__bar" dx="3">|</tspan><tspan dx="3">J</tspan></text>
+  // 헤더 로고와 같은 두 하트 선 그림 (로그인 화면 등에서 재사용)
+  function heartsMark() {
+    return `<svg class="logo__mark" viewBox="0 0 40 30" aria-hidden="true">
+      <path d="M14 26S3.5 19.6 2.2 12.8C1.3 8.3 4.2 4.5 8.4 4.5c2.6 0 4.4 1.4 5.6 3.4 1.2-2 3-3.4 5.6-3.4 4.2 0 7.1 3.8 6.2 8.3C24.5 19.6 14 26 14 26Z"/>
+      <path d="M26 28s-10.5-6.4-11.8-13.2c-.9-4.5 2-8.3 6.2-8.3 2.6 0 4.4 1.4 5.6 3.4 1.2-2 3-3.4 5.6-3.4 4.2 0 7.1 3.8 6.2 8.3C36.5 21.6 26 28 26 28Z"/>
     </svg>`;
   }
 
-  return { apply, draw, monogram };
+  return { apply, draw, heartsMark };
 })();
