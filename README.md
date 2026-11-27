@@ -8,13 +8,20 @@
 
 ## 배포
 
-배포본은 CSS·JS를 한 파일로 묶은 `dist/record-jj.html` 입니다. 소스를 고친 뒤에는 다시 묶어서 올립니다.
+### 공개 사이트 — GitHub Pages
+- 주소: https://collinsst10-cmyk.github.io/Record_Memoire/
+- 저장소: https://github.com/collinsst10-cmyk/Record_Memoire (main 브랜치 루트를 그대로 게시)
+- 업데이트: 변경 사항을 커밋하고 `git push` 하면 1~2분 뒤 자동 반영됩니다.
+- 주소를 아는 사람은 누구나 볼 수 있습니다. 검색엔진 비노출(noindex)은 설정돼 있지만 완전한 차단은 아닙니다.
+
+### 비공개 미리보기 — Claude 아티팩트
+CSS·JS를 한 파일로 묶은 `dist/record-jj.html` 을 올린 것입니다. 소스를 고친 뒤에는 다시 묶어서 올립니다.
 
 ```
 bash scripts/build-artifact.sh
 ```
 
-- 현재 배포 위치: Claude 아티팩트 (비공개, 소유자만 열람 가능 — 공유는 페이지의 Share 메뉴에서)
+- 위치: Claude 아티팩트 (비공개, 소유자만 열람 가능 — 공유는 페이지의 Share 메뉴에서)
 - 주소 형식: `#memories`, `#memories--jeju-summer`, `#memories---album-travel---order-asc`
   (호스팅 환경에서 `#/경로` 형식이 유지되지 않아 영문·숫자·하이픈만 쓰는 형식으로 바꿨습니다. 예전 `#/…` 주소도 계속 열립니다.)
 
