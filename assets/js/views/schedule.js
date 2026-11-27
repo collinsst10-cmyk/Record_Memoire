@@ -2,7 +2,7 @@
  * 일정 — 두 사람이 함께 등록하고 보는 일정
  * 주소: #schedule  /  #schedule---view-week---at-2026-12-01  (view: month(기본)|week, at: 기준 날짜)
  *       #schedule---view-month---at-2026-12-01---day-2026-12-03  (day: 월간에서 고른 날 → 아래에 세부 일정)
- * 월간 달력에서 날짜를 누르면: 일정이 있으면 그날 세부 일정, 없으면 바로 등록 폼
+ * 날짜를 선택하면 상세 패널을 갱신하고, 별도 버튼으로 일정을 등록한다.
  */
 JJ.views.schedule = {
   title: "일정",
@@ -24,23 +24,18 @@ JJ.views.schedule = {
     return `<span class="who who--${JJ.esc(e.who || "both")}">${JJ.esc(JJ.events.whoLabel(e.who))}</span>`;
   },
 
-  eventRow(e, d) {
-    const { esc, icon } = JJ;
-    const multi = e.end && e.end !== e.date;
-    const span = multi ? `<span class="ev__span">${JJ.date.monthDay(e.date)} – ${JJ.date.monthDay(e.end)}</span>` : "";
-    return `
-      <li class="ev" data-id="${esc(e.id)}">
-        <span class="ev__time">${esc(d && multi && d !== e.date ? "계속" : JJ.events.timeLabel(e))}</span>
-        <div class="ev__body">
-          <p class="ev__title">${esc(e.title)}${e.sample ? ` <span class="ticket__sample">예시</span>` : ""}</p>
-          <p class="ev__meta">${this.whoTag(e)}${e.place ? `<span class="ev__place">${icon("pin")}${esc(e.place)}</span>` : ""}${span}</p>
-          ${e.memo ? `<p class="ev__memo">${esc(e.memo)}</p>` : ""}
-        </div>
-        <div class="ev__actions">
-          <button class="icon-btn" type="button" data-act="edit" aria-label="${esc(e.title)} 수정">${icon("edit")}</button>
-          <button class="icon-btn ev__delete" type="button" data-act="delete" aria-label="${esc(e.title)} 삭제">${icon("close")}</button>
-        </div>
-      </li>`;
+
+  eventCard(e) {
+    const { esc } = JJ;
+    const range = e.end && e.end !== e.date ? JJ.date.monthDay(e.date) + " – " + JJ.date.monthDay(e.end) : "";
+    return `<li><button class="agenda-event" type="button" data-event="${esc(e.id)}">
+      <strong>${esc(e.title)}</strong>
+      <span class="agenda-event__meta">${this.whoTag(e)} <span>${esc(JJ.events.timeLabel(e))}</span></span>
+      ${range ? `<span>${esc(range)}</span>` : ""}
+      ${e.place ? `<span>${esc(e.place)}</span>` : ""}
+      ${e.memo ? `<span class="agenda-event__memo">${esc(e.memo)}</span>` : ""}
+      ${e.createdBy ? `<span>등록 · ${esc(e.createdBy)}</span>` : ""}
+    </button></li>`;
   },
 
   form() {
@@ -48,7 +43,8 @@ JJ.views.schedule = {
     const L = JJ.events.LIMITS;
     const p = JJ.config.people;
     return `
-      <form class="calm-card sched-form" data-form novalidate hidden aria-labelledby="sched-form-title">
+      <dialog class="agenda-dialog" data-editor aria-labelledby="sched-form-title">
+      <form class="sched-form" data-form novalidate aria-labelledby="sched-form-title">
         <div class="sched-form__head">
           <h2 class="sched-form__title" id="sched-form-title" data-form-title>새 일정</h2>
           <button class="icon-btn" type="button" data-form-close aria-label="닫기">${icon("close")}</button>
@@ -103,53 +99,46 @@ JJ.views.schedule = {
           <button class="btn btn--secondary" type="button" data-form-close>취소</button>
           <button class="btn btn--primary" type="submit">저장 ${icon("arrow")}</button>
         </div>
-      </form>`;
+      </form></dialog>`;
   },
 
-  renderWeek(at) {
-    const E = JJ.events;
-    const w = E.weekInfo(at);
-    const today = JJ.anniv.todayISO();
-    const days = Array.from({ length: 7 }, (_, i) => E.addDays(w.start, i));
-    const names = ["월", "화", "수", "목", "금", "토", "일"];
-    return `
-      <ol class="week" role="list">
-        ${days.map((d, i) => {
-          const evs = E.onDay(d);
-          const [, m, dd] = d.split("-").map(Number);
-          return `
-          <li class="day${d === today ? " is-today" : ""}${i >= 5 ? " is-weekend" : ""}">
-            <div class="day__head">
-              <span class="day__name">${names[i]}</span>
-              <span class="day__num">${dd}</span>
-              ${dd === 1 || i === 0 ? `<span class="day__month">${m}월</span>` : ""}
-            </div>
-            <div class="day__body">
-              ${evs.length ? `<ul class="evs" role="list">${evs.map((e) => this.eventRow(e, d)).join("")}</ul>` : `<p class="day__empty">일정 없음</p>`}
-            </div>
-            <button class="icon-btn day__add" type="button" data-add="${d}" aria-label="${m}월 ${dd}일에 일정 추가">${JJ.icon("plus")}</button>
-          </li>`;
-        }).join("")}
-      </ol>`;
+
+  renderWeek(at, day) {
+    const { events: E, esc, date } = JJ;
+    const start = E.weekStart(at);
+    return `<ol class="week agenda-week">${Array.from({ length: 7 }, (_, i) => {
+      const d = E.addDays(start, i);
+      const events = E.onDay(d);
+      const allDay = events.filter((e) => !e.time);
+      const timed = events.filter((e) => e.time).sort((a, b) => a.time.localeCompare(b.time));
+      const group = (items) => `<ul class="agenda-week__events">${items.map((e) =>
+        `<li>${e.time ? `<time>${esc(E.timeLabel(e))}</time>` : ""}${esc(e.title)}</li>`
+      ).join("")}</ul>`;
+      return `<li class="agenda-week__day${d === day ? " is-selected" : ""}${d === JJ.anniv.todayISO() ? " is-today" : ""}">
+        <a class="agenda-week__date" data-day="${d}" href="${this.link("week", at, d)}"${d === day ? ' aria-current="date"' : ""}>${date.monthDay(d)} <span>${["월","화","수","목","금","토","일"][i]}</span></a>
+        <div class="agenda-week__summary">
+          ${allDay.length ? `<div><span class="agenda-week__label">종일</span>${group(allDay)}</div>` : ""}
+          ${timed.length ? group(timed) : ""}
+          ${events.length ? "" : '<span class="day__empty">일정 없음</span>'}
+        </div>
+      </li>`;
+    }).join("")}</ol>`;
   },
 
-  // 월간에서 고른 날의 세부 일정 (달력 아래)
   renderDay(day) {
-    const { icon } = JJ;
-    const E = JJ.events;
+    const { events: E, icon } = JJ;
     const evs = E.onDay(day);
     const [y, m, d] = day.split("-").map(Number);
     const wd = ["월", "화", "수", "목", "금", "토", "일"][E.weekday(day)];
-    return `
-      <section class="day-detail" data-day-detail aria-labelledby="day-detail-title">
-        <div class="day-detail__head">
-          <h2 class="day-detail__title" id="day-detail-title">${m}월 ${d}일 <span>${wd}요일</span></h2>
-          <span class="day-detail__count">${evs.length ? `일정 ${evs.length}개` : "일정 없음"}</span>
-          <a class="icon-btn day-detail__close" href="${this.link("month", day.slice(0, 8) + "01")}" aria-label="세부 일정 닫기">${icon("close")}</a>
-        </div>
-        ${evs.length ? `<ul class="evs" role="list">${evs.map((e) => this.eventRow(e, day)).join("")}</ul>` : `<p class="day__empty">이 날은 일정이 없어요.</p>`}
-        <button class="btn btn--secondary btn--sm day-detail__add" type="button" data-add="${day}">${icon("plus")} ${m}월 ${d}일에 일정 추가</button>
-      </section>`;
+    return `<section class="day-detail agenda-panel" data-day-detail aria-labelledby="day-detail-title">
+      <div class="agenda-panel__heading">
+        <p class="overline">${y}년 ${m}월</p>
+        <h2 class="day-detail__title" id="day-detail-title">${m}월 ${d}일 <span>${wd}요일</span></h2>
+        <p class="day-detail__count">일정 ${evs.length}개</p>
+      </div>
+      ${evs.length ? `<ul class="agenda-list" aria-label="선택한 날짜의 일정">${evs.map((e) => this.eventCard(e)).join("")}</ul>` : '<p class="agenda-empty">아직 등록된 일정이 없어요.</p>'}
+      <button class="btn editorial-button" type="button" data-add="${day}">${icon("plus")} 이 날짜에 일정 추가</button>
+    </section>`;
   },
 
   renderMonth(at, day) {
@@ -173,17 +162,13 @@ JJ.views.schedule = {
               <span class="cell__num">${dd}</span>
               <span class="cell__evs">
                 ${evs.slice(0, 2).map((e) => `<span class="chip-ev chip-ev--${JJ.esc(e.who || "both")}">${JJ.esc(e.title)}</span>`).join("")}
-                ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}</span>` : ""}
+                ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}개</span>` : ""}
               </span>
               ${evs.length ? `<span class="cell__dots" aria-hidden="true">${evs.slice(0, 3).map((e) => `<i class="dot dot--${JJ.esc(e.who || "both")}"></i>`).join("")}</span>` : ""}`;
-            // 일정이 있는 날 → 그날 세부 일정(달력 아래), 없는 날 → 바로 등록 폼
-            return evs.length
-              ? `<a class="${cls}" href="${this.link("month", d, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개 보기"${d === day ? ` aria-current="date"` : ""}>${inner}</a>`
-              : `<button class="${cls}" type="button" data-add="${d}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 없음 — 일정 추가">${inner}</button>`;
+            return `<a class="${cls}" data-day="${d}" href="${this.link("month", out ? d : at, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개"${d === day ? ` aria-current="date"` : ""}>${inner}</a>`;
           }).join("")}
         </div>
-      </div>
-      ${day ? this.renderDay(day) : ""}`;
+      </div>`;;
   },
 
   render(params) {
@@ -192,16 +177,15 @@ JJ.views.schedule = {
     const q = params.query || {};
     const view = q.view === "week" ? "week" : "month"; // 기본은 월간
     const at = JJ.anniv.isValidISO(q.at) ? q.at : JJ.anniv.todayISO();
-    // 고른 날은 보고 있는 달 안에서만
-    const day = view === "month" && JJ.anniv.isValidISO(q.day) && q.day.slice(0, 7) === at.slice(0, 7) ? q.day : "";
     const w = E.weekInfo(at);
+    const today = JJ.anniv.todayISO();
+    const includes = (d) => view === "week" ? d >= w.start && d <= w.end : d.slice(0, 7) === at.slice(0, 7);
+    const day = JJ.anniv.isValidISO(q.day) && includes(q.day) ? q.day : includes(today) ? today : at;
     const [y, m] = at.split("-").map(Number);
     const prevAt = view === "week" ? E.addDays(at, -7) : `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, "0")}-01`;
     const nextAt = view === "week" ? E.addDays(at, 7) : `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
     const label = view === "week" ? w.label : `${y}년 ${m}월`;
     const sub = view === "week" ? `${JJ.date.monthDay(w.start)} – ${JJ.date.monthDay(w.end)}` : "";
-    const today = JJ.anniv.todayISO();
-    const isNow = view === "week" ? E.weekInfo(today).key === w.key : today.slice(0, 7) === at.slice(0, 7);
 
     return `
       ${ui.pageHead({
@@ -209,121 +193,188 @@ JJ.views.schedule = {
         title: "우리의 일정",
         desc: "함께하는 날들을 하나씩 기록해요.",
         ornament: "calendar",
-        aside: `<button class="btn btn--primary" type="button" data-add="${view === "week" && !isNow ? w.start : today}">${icon("plus")} 일정 추가</button>`,
       })}
       <div class="container sched">
         <div class="sync-note" data-sync-note>${this.syncText(E.syncState())}</div>
         ${this.form()}
+        <dialog class="agenda-dialog" data-details aria-labelledby="agenda-detail-title"></dialog>
 
-        <div class="calm-card sched__panel">
-          <div class="sched__bar">
+        <div class="sched__bar agenda-toolbar">
             <div class="seg seg--tabs" role="tablist" aria-label="보기">
-              <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", at)}"><span>월간</span></a>
-              <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day || at)}"><span>주간</span></a>
+              <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", day, day)}"><span>월간</span></a>
+              <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day, day)}"><span>주간</span></a>
             </div>
             <div class="sched__nav">
-              <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="이전">${icon("back")}</a>
+              <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="${view === "week" ? "이전 주" : "이전 달"}">${icon("back")}</a>
               <div class="sched__label"><strong>${label}</strong>${sub ? `<span>${sub}</span>` : ""}</div>
-              <a class="icon-btn" href="${this.link(view, nextAt)}" aria-label="다음">${icon("arrow")}</a>
+              <a class="icon-btn" href="${this.link(view, nextAt)}" aria-label="${view === "week" ? "다음 주" : "다음 달"}">${icon("arrow")}</a>
             </div>
-            ${isNow ? `<span class="sched__now">${view === "week" ? "이번 주" : "이번 달"}</span>` : `<a class="btn btn--ghost btn--sm" href="${this.link(view, today)}">오늘로</a>`}
+            <div class="agenda-toolbar__actions">
+              <a class="btn btn--ghost btn--sm" href="${this.link(view, today, today)}">오늘</a>
+              <button class="btn editorial-button" type="button" data-add="${day}">${icon("plus")} 일정 추가</button>
+            </div>
           </div>
-          ${view === "week" ? this.renderWeek(at) : this.renderMonth(at, day)}
+        <div class="agenda-layout">
+          <div class="calm-card sched__panel">
+            ${view === "week" ? this.renderWeek(at, day) : this.renderMonth(at, day)}
+          </div>
+          ${this.renderDay(day)}
         </div>
       </div>
     `;
   },
 
-  mount(root, params) {
-    const E = JJ.events;
-    const self = this;
-    const isWeek = ((params && params.query) || {}).view === "week";
 
-    // 날짜를 골라 들어왔으면 세부 일정이 보이도록 (모바일에서는 달력 아래라 화면 밖일 수 있음)
-    const detail = root.querySelector("[data-day-detail]");
-    if (detail) requestAnimationFrame(() => {
-      const r = detail.getBoundingClientRect();
-      if (r.top > window.innerHeight - 120) detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
+  mount(root, params) {
+    const { events: E, esc, icon } = JJ;
+    const view = params.query?.view === "week" ? "week" : "month";
     const form = root.querySelector("[data-form]");
-    const title = root.querySelector("[data-form-title]");
+    const field = (name) => form.elements.namedItem(name);
+    const editor = root.querySelector("[data-editor]");
+    const details = root.querySelector("[data-details]");
+    const note = root.querySelector("[data-sync-note]");
+    const error = form.querySelector("[data-error]");
     const times = root.querySelector("[data-times]");
     let editing = null;
+    let detailId = null;
+    let dirty = false;
+    let saving = false;
 
-    const note = root.querySelector("[data-sync-note]");
-    const onSync = (e) => { if (note) note.innerHTML = self.syncText(e.detail.state); };
-    // 다른 사람이 바꾼 일정이 들어오면, 입력 중이 아닐 때만 다시 그림
-    const onChange = () => { if (form.hidden) JJ.router.render(); };
+    const onSync = (e) => { note.innerHTML = this.syncText(e.detail.state); };
+    const onChange = () => {
+      if (editor.open || details.open) dirty = true;
+      else JJ.router.render();
+    };
     document.addEventListener("jj:events-sync", onSync);
     document.addEventListener("jj:events", onChange);
 
-    const syncAllDay = () => { times.hidden = form.allDay.checked; };
-    form.allDay.addEventListener("change", syncAllDay);
-    form.date.addEventListener("change", () => { form.end.min = form.date.value; if (form.end.value && form.end.value < form.date.value) form.end.value = ""; });
-
-    function open(e, date) {
-      editing = e ? e.id : null;
-      title.textContent = e ? "일정 수정" : "새 일정";
-      form.reset();
-      form.querySelector("[data-error]").textContent = "";
-      form.title.value = e ? e.title : "";
-      form.date.value = e ? e.date : date || JJ.anniv.todayISO();
-      form.end.value = e && e.end !== e.date ? e.end : "";
-      form.allDay.checked = e ? !e.time : false;
-      form.time.value = e ? e.time : "";
-      form.endTime.value = e ? e.endTime : "";
-      form.place.value = e ? e.place : "";
-      form.memo.value = e ? e.memo : "";
-      form.querySelector(`input[name=who][value=${e ? e.who || "both" : "both"}]`).checked = true;
-      syncAllDay();
-      form.hidden = false;
-      form.scrollIntoView({ behavior: "smooth", block: "start" });
-      setTimeout(() => form.title.focus({ preventScroll: true }), 300);
+    function syncAllDay() {
+      times.hidden = field("allDay").checked;
+      field("time").disabled = times.hidden;
+      field("endTime").disabled = times.hidden;
     }
-    function close() { form.hidden = true; editing = null; }
+    function syncEnd() {
+      field("end").min = field("date").value;
+      if (field("end").value && field("end").value < field("date").value) field("end").value = "";
+    }
+    field("allDay").addEventListener("change", syncAllDay);
+    field("date").addEventListener("change", syncEnd);
 
-    // root(#main)는 화면이 바뀌어도 그대로라, 정리할 때 꼭 떼어야 함 (안 떼면 다시 그릴 때마다 쌓여 한 번 눌러도 여러 번 처리됨)
+    function openEditor(event, day) {
+      if (editor.open) return;
+      editing = event?.id || null;
+      form.querySelector("[data-form-title]").textContent = event ? "일정 수정" : "새 일정";
+      form.reset();
+      error.textContent = "";
+      form.querySelectorAll("[aria-invalid]").forEach((input) => input.removeAttribute("aria-invalid"));
+      for (const key of ["title", "time", "endTime", "place", "memo"]) field(key).value = event?.[key] || "";
+      field("date").value = event?.date || day || JJ.anniv.todayISO();
+      field("end").value = event?.end && event.end !== event.date ? event.end : "";
+      field("allDay").checked = !!event && !event.time;
+      field("who").value = event?.who || "both";
+      syncEnd();
+      syncAllDay();
+      if (details.open) details.close();
+      editor.showModal();
+      field("title").focus();
+    }
+
+    const openDetails = (event) => {
+      detailId = event.id;
+      const range = JJ.date.long(event.date) + (event.end && event.end !== event.date ? " – " + JJ.date.long(event.end) : "");
+      details.innerHTML = `<div class="agenda-detail">
+        <div class="sched-form__head">
+          <h2 id="agenda-detail-title">${esc(event.title)}</h2>
+          <button class="icon-btn" type="button" aria-label="닫기" data-detail-close>${icon("close")}</button>
+        </div>
+        <p>${esc(range)} · ${esc(E.timeLabel(event))}</p>
+        <p>${this.whoTag(event)}${event.place ? " · " + esc(event.place) : ""}</p>
+        ${event.memo ? `<p class="agenda-detail__memo">${esc(event.memo)}</p>` : ""}
+        ${event.createdBy ? `<p>등록 · ${esc(event.createdBy)}</p>` : ""}
+        <div class="sched-form__actions">
+          <button class="btn btn--ghost" type="button" data-delete>삭제</button>
+          <button class="btn editorial-button" type="button" data-edit>${icon("edit")} 일정 수정</button>
+        </div>
+        <div class="agenda-confirm" data-confirm hidden>
+          <p>이 일정을 삭제할까요?</p>
+          <button class="btn btn--secondary" type="button" data-delete-cancel>취소</button>
+          <button class="btn btn--primary" type="button" data-delete-confirm>삭제 확인</button>
+        </div>
+      </div>`;
+      details.showModal();
+    };
+
+    const rerenderAfterClose = () => {
+      if (dirty && editor.isConnected && !editor.open && !details.open) JJ.router.render();
+    };
+    editor.addEventListener("close", rerenderAfterClose);
+    details.addEventListener("close", rerenderAfterClose);
+
     const onClick = (ev) => {
-      const addBtn = ev.target.closest("[data-add]");
-      if (addBtn) { open(null, addBtn.dataset.add); return; }
-      if (ev.target.closest("[data-form-close]")) { close(); return; }
-      const act = ev.target.closest("[data-act]");
-      if (!act) return;
-      const id = act.closest(".ev").dataset.id;
-      if (act.dataset.act === "edit") { open(E.get(id)); return; }
-      if (act.dataset.act === "delete") {
-        if (!act.classList.contains("is-armed")) {
-          act.classList.add("is-armed");
-          act.setAttribute("aria-label", "한 번 더 누르면 삭제");
-          JJ.toast("한 번 더 누르면 삭제돼요.");
-          setTimeout(() => act.classList.remove("is-armed"), 4000);
-          return;
+      const dateLink = ev.target.closest("a[data-day]");
+      if (dateLink && !ev.defaultPrevented && ev.button === 0 && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey) {
+        this.focusDay = dateLink.dataset.day;
+      }
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      if (btn.hasAttribute("data-add")) { openEditor(null, btn.dataset.add); return; }
+      if (btn.dataset.event) {
+        const event = E.get(btn.dataset.event);
+        if (event) openDetails(event);
+      }
+      if (btn.hasAttribute("data-form-close")) editor.close();
+      if (btn.hasAttribute("data-detail-close")) details.close();
+      if (btn.hasAttribute("data-edit")) {
+        const event = E.get(detailId);
+        if (event) openEditor(event);
+        else { details.close(); JJ.toast("이미 삭제된 일정이에요."); }
+      }
+      if (btn.hasAttribute("data-delete")) {
+        details.querySelector("[data-confirm]").hidden = false;
+        details.querySelector("[data-delete-cancel]").focus();
+      }
+      if (btn.hasAttribute("data-delete-cancel")) {
+        details.querySelector("[data-confirm]").hidden = true;
+        details.querySelector("[data-delete]").focus();
+      }
+      if (btn.hasAttribute("data-delete-confirm")) {
+        if (E.get(detailId)) {
+          E.remove(detailId);
+          JJ.toast("일정을 삭제했어요.");
         }
-        E.remove(id);
-        JJ.toast("일정을 삭제했어요.");
+        dirty = false;
+        details.close();
+        JJ.router.render();
       }
     };
     root.addEventListener("click", onClick);
+    if (this.focusDay) {
+      root.querySelector(`a[data-day="${this.focusDay}"]`)?.focus({ preventScroll: true });
+      this.focusDay = null;
+    }
 
     form.addEventListener("submit", (ev) => {
       ev.preventDefault();
-      const input = {
-        title: form.title.value, date: form.date.value, end: form.end.value,
-        allDay: form.allDay.checked, time: form.time.value, endTime: form.endTime.value,
-        who: form.who.value, place: form.place.value, memo: form.memo.value,
-      };
+      if (saving || !editor.open) return;
+      saving = true;
+      const input = Object.fromEntries(new FormData(form));
+      input.allDay = field("allDay").checked;
+      error.textContent = "";
+      form.querySelectorAll("[aria-invalid]").forEach((item) => item.removeAttribute("aria-invalid"));
       try {
         if (editing) { E.update(editing, input); JJ.toast("일정을 수정했어요."); }
-        else { const e = E.add(input); JJ.toast(`「${e.title}」 일정을 추가했어요.`); }
-        close();
-        // 저장한 날짜의 달로 이동해 그날 세부 일정을 펼침 (주간에서 저장했으면 그 주로)
-        JJ.router.go(isWeek
-          ? `/schedule?view=week&at=${input.date}`
-          : `/schedule?view=month&at=${input.date}&day=${input.date}`);
+        else { E.add(input); JJ.toast("일정을 추가했어요."); }
+        dirty = false;
+        editor.close();
+        JJ.router.go("/schedule?view=" + view + "&at=" + input.date + "&day=" + input.date);
       } catch (err) {
-        form.querySelector("[data-error]").textContent = err.message;
-        const target = err.field && form[err.field];
-        if (target && target.focus) target.focus();
+        error.textContent = err.message;
+        if (err.field) {
+          field(err.field).setAttribute("aria-invalid", "true");
+          field(err.field).focus();
+        }
+      } finally {
+        saving = false;
       }
     });
 
