@@ -165,19 +165,13 @@ JJ.views.trips = {
       </li>`;
   },
 
-  render() {
+  renderList() {
     const { esc, icon, ui, date } = JJ;
     const up = JJ.trips.upcoming();
     const past = JJ.trips.past();
 
     return `
-      ${ui.pageHead({
-        overline: "Travel",
-        title: "함께 떠나는 여행",
-        desc: "함께 떠날 곳과 그날의 계획을 한곳에 적어 둬요.",
-        ornament: "boat",
-        aside: `<button class="btn btn--primary" type="button" data-open-add>${icon("plus")} 새 여행 계획</button>`,
-      })}
+      <div class="container trip-list-bar"><button class="btn btn--primary btn--sm" type="button" data-open-add>${icon("plus")} 새 여행 계획</button></div>
       <div class="container trips-page">
         <div class="sync-note" data-sync-note>${this.syncText(JJ.trips.syncState())}</div>
 
@@ -208,7 +202,7 @@ JJ.views.trips = {
     `;
   },
 
-  mount(root) {
+  mountList(root) {
     const T = JJ.trips;
     const self = this;
     const rerender = () => JJ.router.render();
@@ -343,3 +337,23 @@ JJ.views.trips = {
     };
   },
 };
+
+/* 여행 계획 = 상단 탭(신혼여행 · 국내여행 · 해외여행)
+   주소: #trips (신혼여행) · #trips---tab-domestic · #trips---tab-abroad
+   신혼여행은 views/honeymoon.js, 국내 · 해외는 기존 여행 목록(탑승권 카드) — 국내/해외 구분과 세부 기능은 다음 단계 */
+(function () {
+  const v = JJ.views.trips;
+  const TABS = [["honeymoon", "신혼여행"], ["domestic", "국내여행"], ["abroad", "해외여행"]];
+  const tabOf = (params) => { const t = (params.query || {}).tab; return TABS.some(([k]) => k === t) ? t : "honeymoon"; };
+  v.tabs = function (tab) {
+    return `<nav class="trip-tabs" aria-label="여행 종류"><div class="trip-tabs__inner">${TABS.map(([k, label]) =>
+      `<a class="trip-tabs__item${k === tab ? " is-active" : ""}" href="#/trips${k === "honeymoon" ? "" : `?tab=${k}`}"${k === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div></nav>`;
+  };
+  v.render = function (params) {
+    const tab = tabOf(params);
+    return `<div class="travel" data-tab="${tab}">${tab === "honeymoon" ? JJ.honeymoon.render(params, this.tabs(tab)) : this.tabs(tab) + this.renderList()}</div>`;
+  };
+  v.mount = function (root, params) {
+    return tabOf(params) === "honeymoon" ? JJ.honeymoon.mount(root, params) : this.mountList(root);
+  };
+})();
