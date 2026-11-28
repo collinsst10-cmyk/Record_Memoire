@@ -16,6 +16,10 @@ JJ.honeymoon = (function () {
   const PAY = [["unknown", "미확인"], ["planned", "결제 예정"], ["paid", "결제 완료"]];
   const KINDS = [["flight", "항공"], ["train", "기차"], ["pass", "교통권"], ["local", "현지 교통"], ["route", "이동 방법"]];
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
+  // 일정 유형 (아이콘 없이 글자 + 은은한 배경)
+  const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "교통"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]];
+  const typeLabel = (k) => (TYPES.find(([t]) => t === k) || ["", ""])[1];
+  const MOVES = ["도보", "지하철 · 버스", "기차", "택시 · 우버", "항공", "기타"];
 
   /* ---------- 작은 도우미 ---------- */
   const dnum = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
@@ -54,12 +58,29 @@ JJ.honeymoon = (function () {
     const sel = (k, label, opts) => ({ k, label, type: "select", opts });
     const txt = (k, label, req) => ({ k, label, type: "text", req });
     switch (coll) {
+      // 일정: 일정명 · 날짜만 필수, 나머지는 선택 (기존 자료에 없는 값은 비워 둠)
       case "schedule": return [
-        { k: "date", label: "날짜", type: "date", req: true }, txt("title", "활동", true),
-        { k: "start", label: "시작", type: "time" }, { k: "end", label: "종료", type: "time" },
-        txt("place", "장소"), txt("duration", "예상 소요 시간"),
+        { k: "date", label: "날짜", type: "date", req: true }, txt("title", "일정명", true),
+        sel("type", "일정 유형", [["", "선택 안 함"], ...TYPES]),
+        sel("fixed", "고정 · 유동", [["", "유동 일정"], ["1", "고정 일정"]]),
+        { k: "tbd", label: "시간 미정", type: "check" },
+        { k: "start", label: "시작 시간", type: "time" }, { k: "end", label: "종료 시간", type: "time" },
+        { k: "endNextDay", label: "다음 날 종료", type: "check" },
+        { k: "stayMin", label: "예상 체류 시간(분)", type: "number" },
+        sel("placeId", "장소 메뉴에서 선택", [["", "직접 입력"], ...list("places").map((x) => [x.id, `${x.city ? x.city + " · " : ""}${x.name || x.title || ""}`])]),
+        txt("place", "장소 (직접 입력)"),
+        sel("bookingId", "관련 예약", [["", "없음"], ...list("bookings").map((x) => [x.id, x.title || x.name || x.id])]),
         sel("transportId", "관련 교통편", [["", "없음"], ...list("transport").filter((x) => x.kind === "flight" || x.kind === "train").map((x) => [x.id, `${md(x.date)} ${x.title} ${x.from} → ${x.to}`])]),
-        { k: "memo", label: "메모", type: "textarea" }];
+        { k: "cost", label: "예상 비용(원)", type: "number" },
+        sel("budgetId", "관련 경비 (금액은 경비에서 집계)", [["", "연결 안 함"], ...list("budget").map((x) => [x.id, `${x.category} · ${x.title}`])]),
+        sel("priority", "방문 우선순위", [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]]),
+        { k: "link", label: "참고 링크", type: "url" },
+        { k: "memo", label: "상세 메모", type: "textarea" }];
+      case "days": return [{ k: "memo", label: "당일 여행 메모", type: "textarea" }];
+      case "move": return [
+        sel("mode", "이동수단", [["", "미정"], ...MOVES.map((m) => [m, m])]),
+        { k: "minutes", label: "예상 이동시간(분)", type: "number" }, txt("route", "이동 경로"),
+        { k: "detail", label: "상세 이동 방법", type: "textarea" }, { k: "link", label: "참고 링크", type: "url" }];
       case "transport": return [
         sel("kind", "종류", KINDS), txt("title", "이름"), txt("from", "출발지"), txt("to", "목적지"),
         { k: "date", label: "출발 날짜", type: "date" }, { k: "depTime", label: "출발 시간", type: "time" },
@@ -81,12 +102,12 @@ JJ.honeymoon = (function () {
       default: return [];
     }
   }
-  const TITLES = { schedule: "일정", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
+  const TITLES = { schedule: "일정", days: "당일 메모", move: "이동 정보", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
   function formHtml(coll, item) {
     const v = item || {};
     const f = fieldsFor(coll).map((x) => {
       const id = `hmf-${x.k}`;
-      const val = v[x.k] == null ? "" : v[x.k];
+      const val = x.k === "fixed" ? (v.fixed ? "1" : "") : v[x.k] == null ? "" : v[x.k];
       const req = x.req ? ' required aria-required="true"' : "";
       if (x.type === "check") return `<label class="switch hm-form__check"><input type="checkbox" name="${x.k}" role="switch"${val ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>${x.label}</span></label>`;
       const label = `<label class="field__label" for="${id}">${x.label}${x.req ? '<span class="req" aria-hidden="true">*</span>' : ""}</label>`;
@@ -111,6 +132,24 @@ JJ.honeymoon = (function () {
     }
     if (coll === "budget" && out.estimate == null && out.foreignAmount != null && out.fxRate != null) out.estimate = Math.round(out.foreignAmount * out.fxRate);
     if (coll === "budget" && out.currency === "KRW") { out.foreignAmount = null; out.fxRate = null; }
+    if (coll === "schedule") {
+      out.fixed = out.fixed === "1" || out.fixed === true;
+      if (out.tbd) { out.start = ""; out.end = ""; }
+      // 시작 · 종료 · 체류 시간이 서로 맞도록: 둘이 있으면 나머지를 계산 (종료 시간이 기준)
+      const s = tmin(out.start), e0 = tmin(out.end);
+      const stay = out.stayMin != null && out.stayMin !== "" ? Number(out.stayMin) : null;
+      if (stay != null && stay < 0) throw Object.assign(new Error("체류 시간을 확인해 주세요."), { field: "stayMin" });
+      if (s != null && e0 != null) {
+        const e = e0 + (out.endNextDay ? 1440 : 0);
+        if (e < s) throw Object.assign(new Error("종료 시간이 시작 시간보다 빨라요. 다음 날 끝나면 「다음 날 종료」를 켜 주세요."), { field: "end" });
+        out.stayMin = e - s;
+      } else if (s != null && stay != null) {
+        out.end = hhmm(s + stay);
+        out.endNextDay = s + stay >= 1440;
+      } else if (e0 != null && stay != null) {
+        out.start = hhmm(e0 - stay);
+      }
+    }
     return out;
   }
 
@@ -172,30 +211,211 @@ JJ.honeymoon = (function () {
       <div class="hm-form__foot"><button class="btn btn--primary btn--sm" type="submit">저장</button></div>`;
   }
 
-  /* ---------- 화면: 일정 ---------- */
-  function schedule(params) {
-    const days = list("days");
-    const q = params.query || {};
+  /* ---------- 화면: 일정 ----------
+     - 날짜 띠: 도시별 체류 기간(info.cities: 도착일 ≤ 날짜 < 출발일)으로 묶음, 도시에 속하지 않는 날은 출국/귀국 여정
+     - 보기: 일별(타임라인 + 오른쪽 그날 정보) | 전체(날짜별 요약)
+     - 편집 모드에서만 수정 · 삭제 · 순서 변경(끌어서 놓기 / 위·아래) · 날짜 이동 · 복제 */
+  let editMode = false;
+  const LAST_DAY = "jj.hm.lastDay";
+  const tmin = (t) => { if (!/^\d{2}:\d{2}$/.test(t || "")) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const hhmm = (n) => `${String(Math.floor(((n % 1440) + 1440) % 1440 / 60)).padStart(2, "0")}:${String(((n % 60) + 60) % 60).padStart(2, "0")}`;
+  const dur = (n) => (n == null ? "" : n >= 60 ? `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ""}` : `${n}분`);
+
+  // 여행 기간의 날짜들 (info 기간 기준 → 기간 · 도시를 바꾸면 자동 반영). 시트에서 온 날짜별 원문은 days 에서
+  function tripDays() {
+    const i = info();
+    if (!i.start || !i.end || i.end < i.start) return list("days");
+    const src = new Map(list("days").map((d) => [d.date, d]));
+    const out = [];
+    for (let n = dnum(i.start), k = 1; n <= dnum(i.end); n++, k++) {
+      const date = new Date(n * 86400000).toISOString().slice(0, 10);
+      out.push({ ...(src.get(date) || { id: `d-${date.slice(5).replace("-", "")}`, date }), date, dayN: k });
+    }
+    return out;
+  }
+  // 날짜 → 도시 묶음 [{ key, label, tone, days: [...] }]
+  function cityGroups(days) {
+    const cities = (info().cities || []).filter((c) => c.start && c.end);
+    const first = cities.length ? cities.map((c) => c.start).sort()[0] : "";
+    const groups = [];
+    days.forEach((d) => {
+      const c = cities.find((x) => d.date >= x.start && d.date < x.end);
+      const key = c ? `c-${c.id}` : d.date < first ? "out" : "back";
+      const label = c ? c.name : key === "out" ? "출국 여정" : "귀국 여정";
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.days.push(d);
+      else groups.push({ key, label, days: [d], tone: c ? cities.indexOf(c) % 4 : "trip" });
+      d.cityLabel = label;
+    });
+    return groups;
+  }
+  function pickDay(days, q) {
     const t = today();
-    const cur = days.find((d) => d.date === q.day) || days.find((d) => d.date === t) || days[0];
-    if (!cur) return `<p class="hm-empty">여행 날짜가 없어요.</p>`;
-    const items = list("schedule").filter((x) => x.date === cur.date);
-    const tr = (id) => T().get(TRIP, "transport", id);
+    if (days.some((d) => d.date === q.day)) return q.day;
+    if (days.length && t >= days[0].date && t <= days[days.length - 1].date) return t; // 여행 중이면 오늘
+    try { const last = localStorage.getItem(LAST_DAY); if (days.some((d) => d.date === last)) return last; } catch (e) {}
+    return days.length ? days[0].date : "";
+  }
+
+  // 일정 한 건의 시작 · 종료(분, 다음 날이면 +1440). 교통편이 연결돼 있으면 교통편 시간
+  function span(x) {
+    const tr = x.transportId && T().get(TRIP, "transport", x.transportId);
+    let s = tmin(x.start), e = tmin(x.end), next = !!x.endNextDay;
+    if (tr && s == null) { s = tmin(tr.depTime); e = tmin(tr.arrTime); next = !!(tr.arrDate && tr.date && tr.arrDate > tr.date); }
+    if (s != null && e == null && Number(x.stayMin) > 0) e = s + Number(x.stayMin);
+    if (s != null && e != null && next && e <= s + 1440) e += 1440 * Math.max(1, tr && tr.arrDate ? dnum(tr.arrDate) - dnum(tr.date) : 1);
+    return { s, e, bad: s != null && e != null && e < s };
+  }
+  // 이웃한 두 일정 사이: 이동 정보 · 여유시간 · 경고
+  function gapInfo(prev, next) {
+    const a = span(prev), b = span(next);
+    const mv = next.moveBefore || {};
+    const mins = mv.minutes != null && mv.minutes !== "" ? Number(mv.minutes) : null;
+    const out = { mv, mins, warn: [], free: null, gap: null };
+    if (a.e != null && b.s != null) {
+      out.gap = b.s - a.e;
+      if (out.gap < 0) out.warn.push(prev.fixed && next.fixed ? "고정 일정끼리 시간이 겹쳐요" : "일정 시간이 겹쳐요");
+      else if (mins != null) { out.free = out.gap - mins; if (out.free < 0) out.warn.push(`이동시간이 ${-out.free}분 부족해요`); }
+    }
+    return out;
+  }
+  function dayWarnings(items) {
+    const w = [];
+    items.forEach((x, i) => {
+      if (span(x).bad) w.push(`「${x.title}」 종료 시간이 시작보다 빨라요`);
+      if (i) gapInfo(items[i - 1], x).warn.forEach((m) => w.push(`「${items[i - 1].title}」 → 「${x.title}」 ${m}`));
+    });
+    return w;
+  }
+
+  function dateStrip(days, cur) {
+    const groups = cityGroups(days);
+    return `<div class="hm-cities-strip" role="tablist" aria-label="날짜">${groups.map((g) => `
+      <div class="hm-cg hm-cg--${g.tone}">
+        <p class="hm-cg__name">${esc(g.label)} <span>${md(g.days[0].date)}${g.days.length > 1 ? `–${md(g.days[g.days.length - 1].date)}` : ""}</span></p>
+        <div class="hm-cg__days">${g.days.map((d) => `<a class="hm-day${d.date === cur ? " is-active" : ""}" href="${link("schedule", `&day=${d.date}`)}" role="tab" aria-selected="${d.date === cur}" aria-label="${md(d.date)} ${wday(d.date)}요일 ${esc(g.label)}"><b>${Number(d.date.slice(8))}</b><span>${wday(d.date)}</span></a>`).join("")}</div>
+      </div>`).join("")}</div>`;
+  }
+
+  function itemHtml(x, idx, items, days) {
+    const tr = x.transportId && T().get(TRIP, "transport", x.transportId);
+    const sp = span(x);
+    const type = x.type || (tr ? "transit" : "");
+    const book = x.bookingId && T().get(TRIP, "bookings", x.bookingId);
+    const place = (x.placeId && T().get(TRIP, "places", x.placeId)) || null;
+    const time = sp.s != null ? `<b>${hhmm(sp.s)}</b>${sp.e != null ? `<span>${hhmm(sp.e)}${sp.e >= 1440 ? " +1" : ""}</span>` : ""}` : `<span>시간 미정</span>`;
+    const meta = [
+      x.fixed ? "고정" : "",
+      x.stayMin ? `체류 ${dur(Number(x.stayMin))}` : x.duration ? `약 ${x.duration}` : "",
+      book ? `예약 ${(book.status && { planned: "예정", waiting: "대기", done: "완료", canceled: "취소" }[book.status]) || "미확인"}` : "",
+      x.priority ? `우선 ${({ high: "높음", mid: "보통", low: "낮음" })[x.priority]}` : "",
+    ].filter(Boolean).join(" · ");
+    const moveSel = editMode ? `<label class="hm-movesel"><span class="visually-hidden">다른 날짜로 이동</span><select data-move-date="${esc(x.id)}">${days.map((d) => `<option value="${d.date}"${d.date === x.date ? " selected" : ""}>${md(d.date)} ${esc(d.cityLabel || "")}</option>`).join("")}</select></label>` : "";
+    return `<li class="hm-ev${x.fixed ? " is-fixed" : ""}${editMode ? " is-editing" : ""}" data-ev="${esc(x.id)}"${editMode ? ' draggable="true"' : ""}>
+      <div class="hm-ev__time">${time}</div>
+      <div class="hm-ev__body">
+        <p class="hm-ev__title">${type ? `<span class="hm-type hm-type--${esc(type)}">${typeLabel(type)}</span>` : ""}${esc(x.title)}</p>
+        ${tr ? `<p class="hm-ev__route"><span>${esc(tr.from)}</span><i>${esc(tr.depTime || "")} → ${esc(tr.arrTime || "")}${tr.duration ? ` · ${esc(tr.duration)}` : ""}</i><span>${esc(tr.to)}</span></p>` : ""}
+        ${place || x.place ? `<p class="hm-meta">${esc(place ? place.name || place.title : x.place)}</p>` : ""}
+        ${meta ? `<p class="hm-meta">${esc(meta)}</p>` : ""}
+        ${x.memo ? (x.memo.length > 60 ? `<details class="hm-more"><summary>${esc(x.memo.slice(0, 40))}…</summary>${multiline(x.memo)}</details>` : multiline(x.memo)) : ""}
+        ${x.link ? `<a class="hm-link" href="${esc(x.link)}" target="_blank" rel="noopener">참고 링크</a>` : ""}
+        ${editMode ? `<div class="hm-ev__tools">
+          <span class="hm-drag" aria-hidden="true">끌어서 순서 변경</span>
+          <button class="hm-act" type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}"${idx ? "" : " disabled"}>위</button>
+          <button class="hm-act" type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}"${idx < items.length - 1 ? "" : " disabled"}>아래</button>
+          ${moveSel}
+          <button class="hm-act" type="button" data-dup="${esc(x.id)}">복제</button>
+          <button class="hm-act" type="button" data-edit="schedule" data-id="${esc(x.id)}">수정</button>
+          <button class="hm-act hm-act--del" type="button" data-del="schedule" data-id="${esc(x.id)}">삭제</button>
+        </div>` : ""}
+      </div>
+    </li>`;
+  }
+  function gapHtml(prev, next) {
+    const g = gapInfo(prev, next);
+    const mv = g.mv;
+    const bits = [mv.mode, g.mins != null ? `이동 ${dur(g.mins)}` : "", mv.route].filter(Boolean);
+    const timeBit = g.gap == null ? "" : g.gap < 0 ? "" : g.free != null ? (g.free < 0 ? "" : `여유 ${dur(g.free)}`) : `간격 ${dur(g.gap)}${bits.length ? "" : " · 이동시간 미입력"}`;
+    if (!bits.length && !timeBit && !g.warn.length && !editMode) return "";
+    return `<li class="hm-gap${g.warn.length ? " is-warn" : ""}">
+      <span class="hm-gap__line" aria-hidden="true"></span>
+      <div>
+        ${bits.length || timeBit ? `<p>${esc([...bits, timeBit].filter(Boolean).join(" · "))}</p>` : ""}
+        ${g.warn.map((w) => `<p class="hm-warn">${esc(w)}</p>`).join("")}
+        ${mv.detail ? `<details class="hm-more"><summary>이동 방법</summary>${multiline(mv.detail)}</details>` : ""}
+        ${mv.link ? `<a class="hm-link" href="${esc(mv.link)}" target="_blank" rel="noopener">경로 링크</a>` : ""}
+        ${editMode ? `<button class="hm-act" type="button" data-edit-move="${esc(next.id)}">이동 정보 ${bits.length ? "수정" : "추가"}</button>` : ""}
+      </div>
+    </li>`;
+  }
+  function dayAside(day, items) {
+    const w = dayWarnings(items);
+    const booked = items.filter((x) => x.bookingId || x.transportId || x.fixed);
+    const needCheck = items.filter((x) => {
+      const b = x.bookingId && T().get(TRIP, "bookings", x.bookingId);
+      return (b && (!b.status || b.status === "planned" || b.status === "waiting")) || (x.fixed && span(x).s == null);
+    });
+    const cost = items.reduce((s, x) => s + (Number(x.cost) || 0), 0);
+    const places = [...new Set(items.map((x) => { const p = x.placeId && T().get(TRIP, "places", x.placeId); return p ? p.name || p.title : x.place; }).filter(Boolean))];
+    const mapUrl = places.length >= 2 ? `https://www.google.com/maps/dir/${places.map((p) => encodeURIComponent(p)).join("/")}` : "";
+    const block = (title, html) => `<div class="hm-side__b"><h3 class="hm-h">${title}</h3>${html}</div>`;
     return `
-      <div class="hm-days" role="tablist" aria-label="날짜">${days.map((d) => `<a class="hm-day${d.date === cur.date ? " is-active" : ""}" href="${link("schedule", `&day=${d.date}`)}" role="tab" aria-selected="${d.date === cur.date}"><span>${md(d.date)} ${esc(d.weekday || wday(d.date))}</span><em>${esc(d.city)}</em></a>`).join("")}</div>
-      <div class="hm-bar-row"><p class="hm-dayhead">${cur.dayN}일째 · ${esc(cur.city)}</p><button class="btn btn--secondary btn--sm" type="button" data-add="schedule" data-date="${cur.date}">일정 추가</button></div>
-      ${items.length ? `<ol class="hm-tl" role="list">${items.map((x) => {
-        const t2 = x.transportId && tr(x.transportId);
-        return `<li class="hm-tl__item">
-          <span class="hm-tl__time">${x.start ? esc(x.start + (x.end ? `–${x.end}` : "")) : "시간 미정"}</span>
-          <div class="hm-tl__body">
-            <p class="hm-tl__title">${esc(x.title)}</p>
-            ${x.place || x.duration ? `<p class="hm-meta">${esc([x.place, x.duration && `약 ${x.duration}`].filter(Boolean).join(" · "))}</p>` : ""}
-            ${t2 ? `<a class="hm-link" href="${link("transport")}">${esc(t2.title)} ${esc(t2.depTime || "")} ${esc(t2.from)} → ${esc(t2.to)} ${esc(t2.arrTime || "")}</a>` : ""}
-            ${multiline(x.memo)}
-          </div>
-          ${actions("schedule", x.id, { move: true })}
-        </li>`; }).join("")}</ol>` : `<p class="hm-empty">이 날의 일정이 없어요.</p>`}`;
+      <p class="hm-side__count">일정 ${items.length}개${cost ? ` · 예상 비용 ${won(cost)}` : ""}</p>
+      ${w.length ? block("확인 필요", w.map((m) => `<p class="hm-warn">${esc(m)}</p>`).join("")) : ""}
+      ${booked.length ? block("예약 · 고정 일정", `<ul class="hm-mini" role="list">${booked.map((x) => { const sp = span(x); return `<li><span>${sp.s != null ? hhmm(sp.s) : "미정"}</span>${esc(x.title)}</li>`; }).join("")}</ul>`) : ""}
+      ${needCheck.length ? block("예약 확인", `<ul class="hm-mini" role="list">${needCheck.map((x) => `<li>${esc(x.title)}</li>`).join("")}</ul>`) : ""}
+      ${places.length ? block("방문 장소", `<p class="hm-pre">${esc(places.join(" → "))}</p>${mapUrl ? `<a class="hm-link" href="${esc(mapUrl)}" target="_blank" rel="noopener">구글 지도에서 경로 보기</a>` : ""}`) : ""}
+      ${block("당일 메모", `${day.memo ? multiline(day.memo) : ""}<button class="hm-act" type="button" data-edit-day="${esc(day.date)}">${day.memo ? "메모 수정" : "메모 추가"}</button>${day.source ? `<details class="hm-more"><summary>시트 원문</summary>${multiline(day.source)}</details>` : ""}`)}`;
+  }
+
+  // 그날 일정의 순서를 1, 2, 3… 으로 다시 매김 (ids 를 주면 그 순서대로). 바뀐 것만 저장, 시간은 건드리지 않음
+  function renumber(date, ids) {
+    const xs = list("schedule").filter((x) => x.date === date);
+    const ordered = ids ? ids.map((id) => xs.find((x) => x.id === id)).filter(Boolean) : xs;
+    ordered.forEach((x, i) => { if (x.order !== i + 1) T().put(TRIP, "schedule", { ...x, order: i + 1 }); });
+  }
+
+  function schedule(params) {
+    const q = params.query || {};
+    const view = q.view === "all" ? "all" : "day";
+    const days = tripDays();
+    if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 개요에서 여행 기간을 입력해 주세요.</p>`;
+    const cur = pickDay(days, q);
+    try { localStorage.setItem(LAST_DAY, cur); } catch (e) {}
+    cityGroups(days); // 각 날짜에 도시 이름 붙이기
+    const all = list("schedule");
+    const bar2 = `<div class="hm-bar-row hm-sched-bar">
+      <div class="hm-viewtabs" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "all" ? "is-active" : ""}" href="${link("schedule", `&view=all&day=${cur}`)}" role="tab" aria-selected="${view === "all"}">전체 일정</a></div>
+      <span class="hm-bar-row__end"><button class="hm-act hm-act--line" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button><button class="btn btn--secondary btn--sm" type="button" data-add="schedule" data-date="${cur}">일정 추가</button></span>
+    </div>`;
+
+    if (view === "all") {
+      return `${bar2}${cityGroups(days).map((g) => `
+        <section class="hm-all hm-cg--${g.tone}">
+          <h3 class="hm-all__city">${esc(g.label)}</h3>
+          ${g.days.map((d) => { const xs = all.filter((x) => x.date === d.date); const w = dayWarnings(xs); return `
+            <div class="hm-all__day">
+              <a class="hm-all__date" href="${link("schedule", `&day=${d.date}`)}"><b>${md(d.date)} ${wday(d.date)}</b><span>${d.dayN}일째</span></a>
+              <div class="hm-all__items">${xs.length ? `<ol role="list">${xs.map((x) => { const sp = span(x); return `<li${x.fixed ? ' class="is-fixed"' : ""}><span>${sp.s != null ? hhmm(sp.s) : ""}</span>${esc(x.title)}${editMode ? `<select data-move-date="${esc(x.id)}" aria-label="${esc(x.title)} 날짜 이동">${days.map((o) => `<option value="${o.date}"${o.date === x.date ? " selected" : ""}>${md(o.date)}</option>`).join("")}</select>` : ""}</li>`; }).join("")}</ol>` : `<p class="hm-empty">일정 없음</p>`}
+              ${w.length ? `<p class="hm-warn">확인 필요 ${w.length}건</p>` : ""}</div>
+            </div>`; }).join("")}
+        </section>`).join("")}`;
+    }
+
+    const day = days.find((d) => d.date === cur);
+    const items = all.filter((x) => x.date === cur);
+    const wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    return `
+      ${dateStrip(days, cur)}
+      ${bar2}
+      <div class="hm-dayview">
+        <div class="hm-dayview__main">
+          <p class="hm-dayhead">${md(cur)} ${wday(cur)}요일 <span>${day.dayN}일째 · ${esc(day.cityLabel)}</span></p>
+          ${items.length ? `<ol class="hm-flow" role="list" data-flow="${cur}">${items.map((x, i) => (i ? gapHtml(items[i - 1], x) : "") + itemHtml(x, i, items, days)).join("")}</ol>` : `<p class="hm-empty">이 날의 일정이 없어요.</p>`}
+        </div>
+        <details class="hm-side"${wide ? " open" : ""}><summary>이 날의 여행 정보</summary>${dayAside(day, items)}</details>
+      </div>`;
   }
 
   /* ---------- 화면: 교통 ---------- */
@@ -324,6 +544,17 @@ JJ.honeymoon = (function () {
       if ("editInfo" in d) return open(infoForm(), { info: true });
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });
       if (d.edit) { const item = T().get(TRIP, d.edit, d.id); if (item) open(formHtml(d.edit, item), { coll: d.edit, item }); return; }
+      if ("editToggle" in d) { editMode = !editMode; return JJ.router.render(); }
+      if (d.editMove) { const next = T().get(TRIP, "schedule", d.editMove); if (next) open(formHtml("move", next.moveBefore || {}), { coll: "move", item: next }); return; }
+      if (d.editDay) { const day = list("days").find((x) => x.date === d.editDay) || { date: d.editDay }; return open(formHtml("days", day), { coll: "days", item: day }); }
+      if (d.dup) {
+        const x = T().get(TRIP, "schedule", d.dup);
+        const copy = { ...x, id: undefined, order: (x.order || 0) + 0.5, title: x.title, source: "", createdBy: undefined, updatedAt: undefined, updatedBy: undefined };
+        delete copy.id;
+        T().put(TRIP, "schedule", copy);
+        renumber(x.date);
+        return JJ.toast("일정을 복제했어요.");
+      }
       if (d.move) {
         const item = T().get(TRIP, d.coll, d.id);
         return T().move(TRIP, d.coll, d.id, Number(d.move), (x) => x.date === item.date);
@@ -341,6 +572,21 @@ JJ.honeymoon = (function () {
       }
     };
     const onChange = (e) => {
+      // 편집 모드: 다른 날짜로 이동 (고정 일정은 한 번 더 확인, 시간은 그대로)
+      const mvSel = e.target.closest("[data-move-date]");
+      if (mvSel) {
+        const x = T().get(TRIP, "schedule", mvSel.dataset.moveDate);
+        if (!x || mvSel.value === x.date) return;
+        if (x.fixed && mvSel.dataset.armed !== mvSel.value) {
+          mvSel.dataset.armed = mvSel.value;
+          JJ.toast("고정 일정이에요. 같은 날짜를 한 번 더 고르면 이동해요.");
+          mvSel.value = x.date;
+          return;
+        }
+        const last = list("schedule").filter((y) => y.date === mvSel.value).reduce((m, y) => Math.max(m, y.order || 0), 0);
+        T().put(TRIP, "schedule", { ...x, date: mvSel.value, order: last + 1 });
+        return JJ.toast(`${md(mvSel.value)}로 옮겼어요. 시간은 그대로예요.`);
+      }
       const el = e.target.closest("[data-toggle]");
       if (!el) return;
       const item = T().get(TRIP, el.dataset.toggle, el.dataset.id);
@@ -366,8 +612,23 @@ JJ.honeymoon = (function () {
           }).filter(Boolean);
           if (i.start && i.end && i.end < i.start) throw new Error("종료일이 시작일보다 빨라요.");
           T().setInfo(TRIP, i);
+        } else if (editing && editing.coll === "move") {
+          // 이동 정보는 「다음 일정」의 moveBefore 에 저장
+          const next = T().get(TRIP, "schedule", editing.item.id);
+          const mv = readForm(form, "move", {});
+          T().put(TRIP, "schedule", { ...next, moveBefore: mv });
+        } else if (editing && editing.coll === "days") {
+          const base = list("days").find((d) => d.date === editing.item.date) || { id: `d-${editing.item.date.slice(5).replace("-", "")}`, date: editing.item.date };
+          T().put(TRIP, "days", readForm(form, "days", base));
         } else if (editing) {
-          T().put(TRIP, editing.coll, readForm(form, editing.coll, editing.item));
+          const next = readForm(form, editing.coll, editing.item);
+          // 고정 일정의 날짜 · 시간을 바꾸면 한 번 더 확인
+          const o = editing.item;
+          if (editing.coll === "schedule" && o.id && o.fixed && (o.date !== next.date || (o.start || "") !== next.start || (o.end || "") !== next.end) && !editing.confirmed) {
+            editing.confirmed = true;
+            throw new Error("고정 일정의 날짜나 시간이 바뀌어요. 맞으면 「저장」을 한 번 더 눌러 주세요.");
+          }
+          T().put(TRIP, editing.coll, next);
         }
         close();
         JJ.router.render(); // 저장 중에는 양식이 열려 있어 자동 갱신을 건너뛰었으므로 여기서 다시 그림
@@ -379,6 +640,27 @@ JJ.honeymoon = (function () {
     };
     const onData = () => { if (form.hidden) JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
+    // 편집 모드: 끌어서 놓아 순서 변경 (마우스). 터치 기기는 위 · 아래 버튼
+    let dragId = null;
+    const onDragStart = (e) => { const li = e.target.closest("[data-ev][draggable]"); if (!li) return; dragId = li.dataset.ev; li.classList.add("is-dragging"); e.dataTransfer.effectAllowed = "move"; };
+    const onDragOver = (e) => { if (dragId && e.target.closest(".hm-flow [data-ev]")) e.preventDefault(); };
+    const onDrop = (e) => {
+      const li = e.target.closest(".hm-flow [data-ev]");
+      if (!dragId || !li) return;
+      e.preventDefault();
+      const flow = li.closest(".hm-flow");
+      const ids = [...flow.querySelectorAll("[data-ev]")].map((x) => x.dataset.ev).filter((id) => id !== dragId);
+      const r = li.getBoundingClientRect();
+      const at = ids.indexOf(li.dataset.ev) + (e.clientY > r.top + r.height / 2 ? 1 : 0);
+      ids.splice(li.dataset.ev === dragId ? ids.length : at, 0, dragId);
+      dragId = null;
+      renumber(flow.dataset.flow, ids);
+    };
+    const onDragEnd = () => { dragId = null; root.querySelectorAll(".is-dragging").forEach((x) => x.classList.remove("is-dragging")); };
+    root.addEventListener("dragstart", onDragStart);
+    root.addEventListener("dragover", onDragOver);
+    root.addEventListener("drop", onDrop);
+    root.addEventListener("dragend", onDragEnd);
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
     form.addEventListener("submit", onSubmit);
@@ -387,6 +669,10 @@ JJ.honeymoon = (function () {
     return () => {
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
+      root.removeEventListener("dragstart", onDragStart);
+      root.removeEventListener("dragover", onDragOver);
+      root.removeEventListener("drop", onDrop);
+      root.removeEventListener("dragend", onDragEnd);
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
     };
