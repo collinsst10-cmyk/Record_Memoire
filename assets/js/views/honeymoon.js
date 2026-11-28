@@ -24,7 +24,7 @@ JJ.honeymoon = (function () {
   const KINDS = [["flight", "항공"], ["train", "기차"], ["pass", "교통권"], ["local", "현지 교통"], ["route", "이동 방법"]];
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
   // 일정 유형 (아이콘 없이 글자 + 은은한 배경)
-  const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "교통"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]];
+  const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "이동"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]];
   const typeLabel = (k) => (TYPES.find(([t]) => t === k) || ["", ""])[1];
   const MOVES = ["도보", "지하철 · 버스", "기차", "택시 · 우버", "항공", "기타"];
   const PLACE_CATS = ["관광지", "맛집", "카페", "쇼핑", "기타"];
@@ -101,24 +101,7 @@ JJ.honeymoon = (function () {
     const sel = (k, label, opts) => ({ k, label, type: "select", opts });
     const txt = (k, label, req) => ({ k, label, type: "text", req });
     switch (coll) {
-      // 일정: 일정명 · 날짜만 필수, 나머지는 선택 (기존 자료에 없는 값은 비워 둠)
-      case "schedule": return [
-        { k: "date", label: "날짜", type: "date", req: true }, txt("title", "일정명", true),
-        sel("type", "일정 유형", [["", "선택 안 함"], ...TYPES]),
-        sel("fixed", "고정 · 유동", [["", "유동 일정"], ["1", "고정 일정"]]),
-        { k: "tbd", label: "시간 미정", type: "check" },
-        { k: "start", label: "시작 시간", type: "time" }, { k: "end", label: "종료 시간", type: "time" },
-        { k: "endNextDay", label: "다음 날 종료", type: "check" },
-        { k: "stayMin", label: "예상 체류 시간(분)", type: "number" },
-        sel("placeId", "장소 메뉴에서 선택", [["", "직접 입력"], ...list("places").map((x) => [x.id, `${x.city ? x.city + " · " : ""}${x.name || x.title || ""}`])]),
-        txt("place", "장소 (직접 입력)"),
-        sel("bookingId", "관련 예약", [["", "없음"], ...list("bookings").map((x) => [x.id, x.title || x.name || x.id])]),
-        sel("transportId", "관련 교통편", [["", "없음"], ...list("transport").filter((x) => x.kind === "flight" || x.kind === "train").map((x) => [x.id, `${md(x.date)} ${x.title} ${x.from} → ${x.to}`])]),
-        { k: "cost", label: "예상 비용(원)", type: "number" },
-        sel("budgetId", "관련 경비 (금액은 경비에서 집계)", [["", "연결 안 함"], ...list("budget").map((x) => [x.id, `${x.category} · ${x.title}`])]),
-        sel("priority", "방문 우선순위", [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]]),
-        { k: "link", label: "참고 링크", type: "url" },
-        { k: "memo", label: "상세 메모", type: "textarea" }];
+      // 일정은 모달(sched-modal.js)에서
       case "days": return [{ k: "memo", label: "당일 여행 메모", type: "textarea" }];
       case "places": return [
         txt("name", "장소명", true),
@@ -164,7 +147,7 @@ JJ.honeymoon = (function () {
       default: return [];
     }
   }
-  const TITLES = { schedule: "일정", days: "당일 메모", move: "이동 정보", places: "장소", stay: "방문 기간", citymemo: "도시 메모", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
+  const TITLES = { days: "당일 메모", move: "이동 정보", places: "장소", stay: "방문 기간", citymemo: "도시 메모", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
   function formHtml(coll, item) {
     const v = item || {};
     const f = fieldsFor(coll).map((x) => {
@@ -195,24 +178,6 @@ JJ.honeymoon = (function () {
     }
     if (coll === "budget" && out.estimate == null && out.foreignAmount != null && out.fxRate != null) out.estimate = Math.round(out.foreignAmount * out.fxRate);
     if (coll === "budget" && out.currency === "KRW") { out.foreignAmount = null; out.fxRate = null; }
-    if (coll === "schedule") {
-      out.fixed = out.fixed === "1" || out.fixed === true;
-      if (out.tbd) { out.start = ""; out.end = ""; }
-      // 시작 · 종료 · 체류 시간이 서로 맞도록: 둘이 있으면 나머지를 계산 (종료 시간이 기준)
-      const s = tmin(out.start), e0 = tmin(out.end);
-      const stay = out.stayMin != null && out.stayMin !== "" ? Number(out.stayMin) : null;
-      if (stay != null && stay < 0) throw Object.assign(new Error("체류 시간을 확인해 주세요."), { field: "stayMin" });
-      if (s != null && e0 != null) {
-        const e = e0 + (out.endNextDay ? 1440 : 0);
-        if (e < s) throw Object.assign(new Error("종료 시간이 시작 시간보다 빨라요. 다음 날 끝나면 「다음 날 종료」를 켜 주세요."), { field: "end" });
-        out.stayMin = e - s;
-      } else if (s != null && stay != null) {
-        out.end = hhmm(s + stay);
-        out.endNextDay = s + stay >= 1440;
-      } else if (e0 != null && stay != null) {
-        out.start = hhmm(e0 - stay);
-      }
-    }
     return out;
   }
 
@@ -1034,6 +999,23 @@ JJ.honeymoon = (function () {
     const bctx = { ...budCtx(params), root, open, close: () => close(),
       put: (x) => T().put(TRIP, "budget", x), remove: (id) => T().remove(TRIP, "budget", id), setInfo: (i) => T().setInfo(TRIP, i), bulk: (ops) => T().bulk(TRIP, ops) };
     const budUnmount = secOf(params) === "budget" ? JJ.hmBudget.mount(root, bctx) : null;
+    // 일정 추가 · 수정 모달 (sched-modal.js). sel: 닫은 뒤 포커스를 돌려줄 버튼 (저장하면 화면이 다시 그려져서 다시 찾음)
+    function openSched(p, sel) {
+      const days = tripDays(), date = p.date || (days[0] || {}).date || "";
+      if (!date) return JJ.toast("여행장소에서 여행 기간을 먼저 정해 주세요.");
+      if (!form.hidden) close();
+      const n = days.findIndex((x) => x.date === date);
+      // 그날의 도시: 여행장소의 방문 구간 (이동일이면 「오사카 → 교토」)
+      const here = stayList().filter((s) => s.start && date >= s.start && date <= (s.end || s.start));
+      const ids = [...new Set(here.map((s) => s.cityId))];
+      const names = here.map((s) => shortKo(s.name)).filter((x, k, a) => x && x !== a[k - 1]);
+      JJ.schedModal.open({
+        trip: TRIP, list, md, types: TYPES, date, item: p.item, preset: p.preset, cityIds: ids,
+        cities: visitedCities().map((c) => ({ id: c.id, name: cityName(c), en: c.en || "" })),
+        label: [`${date.slice(0, 4)}. ${md(date)}(${wday(date)})`, n >= 0 ? `${days[n].dayN || n + 1}일차` : "", names.join(" → ")].filter(Boolean).join(" · "),
+        back: () => root.querySelector(sel),
+      });
+    }
     const onClick = (e) => {
       if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
@@ -1050,7 +1032,9 @@ JJ.honeymoon = (function () {
         close(); goTrip(rest[0].id);
         return JJ.toast("여행을 목록에서 지웠어요.");
       }
+      if (d.add === "schedule") return openSched({ date: d.date }, '[data-add="schedule"]');
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });
+      if (d.edit === "schedule") { const it = T().get(TRIP, "schedule", d.id); if (it) openSched({ item: it, date: it.date }, `[data-edit="schedule"][data-id="${CSS.escape(it.id)}"]`); return; }
       if (d.edit) { const item = T().get(TRIP, d.edit, d.id); if (item) open(formHtml(d.edit, item), { coll: d.edit, item }); return; }
       if ("editToggle" in d) { editMode = !editMode; return JJ.router.render(); }
       if (d.sheet === "on") { const n = applySheet(); JJ.router.render(); return JJ.toast(`시트 자료 ${n}건을 적용했어요.`); }
@@ -1195,7 +1179,7 @@ JJ.honeymoon = (function () {
         const p = T().get(TRIP, "places", d.placePlan);
         const st = stayList().find((s) => s.cityId === p.cityId);
         const date = (st && st.start) || info().start || "";
-        return open(formHtml("schedule", { date, title: p.name, placeId: p.id, type: p.category === "맛집" ? "meal" : p.category === "카페" ? "cafe" : p.category === "쇼핑" ? "shop" : p.category === "관광지" ? "sight" : "" }), { coll: "schedule", item: { placeId: p.id } });
+        return openSched({ date, preset: { date, title: p.name, placeId: p.id, type: p.category === "맛집" ? "meal" : p.category === "카페" ? "cafe" : p.category === "쇼핑" ? "shop" : p.category === "관광지" ? "sight" : "" } }, `[data-place-plan="${CSS.escape(p.id)}"]`);
       }
       if (d.editMove) { const next = T().get(TRIP, "schedule", d.editMove); if (next) open(formHtml("move", next.moveBefore || {}), { coll: "move", item: next }); return; }
       if (d.editDay) { const day = list("days").find((x) => x.date === d.editDay) || { date: d.editDay }; return open(formHtml("days", day), { coll: "days", item: day }); }
@@ -1294,12 +1278,6 @@ JJ.honeymoon = (function () {
           T().put(TRIP, "days", readForm(form, "days", base));
         } else if (editing) {
           const next = readForm(form, editing.coll, editing.item);
-          // 고정 일정의 날짜 · 시간을 바꾸면 한 번 더 확인
-          const o = editing.item;
-          if (editing.coll === "schedule" && o.id && o.fixed && (o.date !== next.date || (o.start || "") !== next.start || (o.end || "") !== next.end) && !editing.confirmed) {
-            editing.confirmed = true;
-            throw new Error("고정 일정의 날짜나 시간이 바뀌어요. 맞으면 「저장」을 한 번 더 눌러 주세요.");
-          }
           T().put(TRIP, editing.coll, next);
         }
         close();
