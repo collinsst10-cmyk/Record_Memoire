@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/packing — 여행 계획 › 준비물 탭: 왼쪽 준비율 · 분류별 현황, 오른쪽 분류 카드(접기 · 진행률 · 관리) · 세부항목(체크 · 수량 · 담당자 · 메모) · 카드 안 빠른 등록(Enter 연속) · 담당자 필터 · 미완료만 보기 · 끌어서 순서/분류 이동, 기존 packing · packCategories 그대로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing.md)
 - Claude · claude/budget-plan — 예산관리 2차: 하위 메뉴 개요 / 경비 계획 분리. 개요는 전체 예산 패널 · 도넛 · 분류별 예상 경비 표(막대그래프 제거), 경비 계획은 30% 분류 목록(추가 · 이름 · 색 · 끌어서 순서 · 삭제) | 70% 세부항목 표 직접 입력(Enter/Tab, 쉼표, 실시간 소계), 예상 · 실제 금액 분리, 부분 결제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-plan.md)
 - Claude · claude/trips-menu-order — 여행 계획 하위 메뉴를 개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방 · 준비물로(이름 변경 · 순서 변경, 주소는 그대로) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-menu-order.md)
 - Claude · claude/food-explore — 여행 계획 › 맛집탐방 신설: 도시 탭 · 검색 패널(Overpass) · Leaflet/OSM 지도 · 목록/지도/갤러리 · 두 사람 선호도 · 먹고 싶은 메뉴 · 예약/방문 기록 · 대체 맛집 · 일정/예산 연결(foodId), 서버 travelVersion 3 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-explore.md)
