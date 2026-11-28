@@ -61,6 +61,13 @@
     const initial = (name || "?").charAt(0).toUpperCase();
     profile.hidden = false;
     profile.querySelectorAll(".profile__avatar").forEach((a) => { a.textContent = initial; });
+    // 배지: 계정 이름에 config.people 의 이름이 들어 있으면 신랑(첫째) / 신부(둘째). 없으면 동그라미 그대로
+    const [p1, p2] = JJ.config.people;
+    const role = name.includes(p1) ? "groom" : name.includes(p2) ? "bride" : "";
+    const badgeEl = profile.querySelector(".profile__badge");
+    badgeEl.innerHTML = role ? JJ.ui.badge(role) : "";
+    badgeEl.hidden = !role;
+    profile.querySelector(".profile__avatar--btn").hidden = !!role;
     profile.querySelector(".profile__name").textContent = name;
     profile.querySelector(".profile__menu-name").textContent = name;
     profile.querySelector(".profile__email").textContent = u.email || "";

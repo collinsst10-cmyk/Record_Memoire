@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css?v=20261128-cover">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/layout.css?v=20261128-profile">
-  <link rel="stylesheet" href="assets/css/components.css?v=20261128-editorial-login">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261128-badge2">
   <link rel="stylesheet" href="assets/css/pages.css">
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-bigphoto2">
@@ -66,7 +66,8 @@
         <!-- 로그인한 사람: 작은 프로필(동그라미 + 이름 + ▾) → 누르면 계정 정보 · 로그아웃 (app.js, 로그인 후에만 보임) -->
         <div class="profile" id="profile" hidden>
           <button class="profile__btn" type="button" aria-expanded="false" aria-controls="profile-menu" aria-haspopup="true">
-            <span class="profile__avatar" aria-hidden="true"></span>
+            <span class="profile__badge" aria-hidden="true" hidden></span>
+            <span class="profile__avatar profile__avatar--btn" aria-hidden="true"></span>
             <span class="profile__name"></span>
             <svg class="icon profile__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
           </button>
@@ -163,7 +164,7 @@
   <script src="assets/js/events.js?v=agenda2"></script>
   <script src="assets/js/cover.js?v=1"></script>
   <script src="assets/js/cloud.js?v=cover1"></script>
-  <script src="assets/js/components.js?v=editorial-1"></script>
+  <script src="assets/js/components.js?v=20261128-badge2"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/views/home.js?v=cover1"></script>
   <script src="assets/js/views/memories.js?v=20261128-profile"></script>
@@ -179,7 +180,7 @@
   <script src="assets/js/views/admin.js?v=cover1"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js?v=maji-1"></script>
-  <script src="assets/js/app.js?v=20261128-profile"></script>
+  <script src="assets/js/app.js?v=20261128-badge"></script>
 </body>
 </html>
 

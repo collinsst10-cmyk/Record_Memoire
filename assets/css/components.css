@@ -610,3 +610,40 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   }
   .hero-photo__frame { left: 32%; bottom: 17%; right: 5%; }
 }
+
+/* ---------- 배지(Badge) — JJ.ui.badge(kind) ----------
+   2:1 가로형 장식 프레임 + 명조 텍스트. 크기는 --bd-w 하나로 비례 조절 */
+.role-badge {
+  --bd-w: 68px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--bd-w);
+  aspect-ratio: 2 / 1;
+  filter: drop-shadow(0 1px 1.5px rgba(31, 58, 95, 0.22));
+}
+.role-badge__frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.role-badge__text {
+  position: relative;
+  font-family: "Noto Serif KR", "Nanum Myeongjo", serif;   /* 배지 글자만 명조 (사용자 요청) */
+  font-weight: 400;
+  font-size: calc(var(--bd-w) * 0.2);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--bd-ink);
+  transform: translateY(0.02em);
+  white-space: nowrap;
+}
+.role-badge--groom { --bd-top: #284B7A; --bd-bottom: #182F4F; --bd-ink: #FBF3E1; }  /* 딥 네이비 · 아이보리 글자 */
+.role-badge--bride { --bd-top: #FBEAE4; --bd-bottom: #F0D3CA; --bd-ink: #9A4253; }  /* 블러시 핑크 · 로즈 와인 글자 (사용자 지정) */
+
+/* 헤더 프로필 안: 배지 → 이름 → ▾ (세로 가운데 정렬, 헤더 높이 그대로) */
+.profile__badge { display: inline-flex; }
+.profile__badge[hidden], .profile__avatar[hidden] { display: none; }
+.profile__btn { gap: 10px; }
+@media (max-width: 560px) {
+  .profile__badge .role-badge { --bd-w: 56px; }
+  .profile__btn:has(.profile__badge:not([hidden])) { width: auto; padding: 0 2px; }
+  .profile__btn:has(.profile__badge:not([hidden])) .profile__name { display: inline; max-width: 4.5em; }
+}

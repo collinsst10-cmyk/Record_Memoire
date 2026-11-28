@@ -151,5 +151,43 @@ JJ.ui = (function () {
       </div>`;
   }
 
-  return { photo, heroPhoto, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
+  /* 배지(Badge) — 사용자 정체성 표시 (관리자 권한과 무관)
+     가로로 긴 클래식 장식 프레임(SVG) + 실제 텍스트. 종류는 BADGES 에 한 줄 추가하면 늘릴 수 있음.
+     색은 CSS 변수(--bd-*)로만 다르고 모양 · 크기 · 장식은 모두 같음 (components.css 「배지」) */
+  const BADGES = { groom: "신랑", bride: "신부" };
+  let badgeSeq = 0;
+  function badge(kind, opts) {
+    const label = BADGES[kind];
+    if (!label) return "";
+    const o = opts || {};
+    const id = `bd${++badgeSeq}`; // 같은 화면에 여러 개여도 그라데이션 id 가 겹치지 않게
+    // 양옆이 오목-볼록하게 굽은 카르투슈 테두리 (viewBox 120×60 = 2:1)
+    const frame = "M22 7H98C103 7 105 11 109 12C116 13 119 19 116 24C114 27 114 33 116 36C119 41 116 47 109 48C105 49 103 53 98 53H22C17 53 15 49 11 48C4 47 1 41 4 36C6 33 6 27 4 24C1 19 4 13 11 12C15 11 17 7 22 7Z";
+    // 위 · 아래 가운데 금빛 장식(작은 꽃봉오리 + 좌우 넝쿨)
+    const orn = (y, s) => `<g transform="translate(60 ${y}) scale(1 ${s})">
+        <path d="M-17 0C-13 -3 -9 -3 -6 -1M17 0C13 -3 9 -3 6 -1" fill="none" stroke="url(#${id}g)" stroke-width="1.1" stroke-linecap="round"/>
+        <path d="M-6 -1C-7 1 -9 1 -10 0M6 -1C7 1 9 1 10 0" fill="none" stroke="url(#${id}g)" stroke-width=".9" stroke-linecap="round"/>
+        <path d="M0 -6C1.8 -4 2.4 -2 0 0C-2.4 -2 -1.8 -4 0 -6Z" fill="url(#${id}g)"/>
+        <path d="M0 0C2 -1 4 -1 4.6 .4C3 1 1.4 .8 0 0ZM0 0C-2 -1 -4 -1 -4.6 .4C-3 1 -1.4 .8 0 0Z" fill="url(#${id}g)"/>
+        <circle cy="1.6" r="1.1" fill="url(#${id}g)"/>
+      </g>`;
+    return `<span class="role-badge role-badge--${kind}${o.className ? " " + o.className : ""}">
+      <svg class="role-badge__frame" viewBox="0 0 120 60" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#F6E3A1"/><stop offset=".45" stop-color="#D4A64A"/><stop offset=".55" stop-color="#C08B2E"/><stop offset="1" stop-color="#E9C978"/>
+          </linearGradient>
+          <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--bd-top)"/><stop offset="1" stop-color="var(--bd-bottom)"/>
+          </linearGradient>
+        </defs>
+        <path d="${frame}" fill="url(#${id}f)" stroke="url(#${id}g)" stroke-width="2.6"/>
+        <path d="${frame}" fill="none" stroke="url(#${id}g)" stroke-width=".7" opacity=".85" transform="translate(60 30) scale(.86 .78) translate(-60 -30)"/>
+        ${orn(8.5, 1)}${orn(51.5, -1)}
+      </svg>
+      <span class="role-badge__text">${label}</span>
+    </span>`;
+  }
+
+  return { photo, heroPhoto, badge, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
 })();
