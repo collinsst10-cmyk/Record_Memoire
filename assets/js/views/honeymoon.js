@@ -84,8 +84,8 @@ JJ.honeymoon = (function () {
 
   /* ---------- 경비 계산 (원본은 budget 하나 — 예산관리 · 개요가 같은 계산을 씀: budget.js 의 calc) ---------- */
   function money() {
-    const c = JJ.hmBudget.calc(list, info);
-    return { expected: c.expected, paid: c.paid, unpaid: c.plan, limit: c.limit, left: c.free, used: c.limit ? pct(c.paid, c.limit) : null };
+    const c = JJ.hmBudget.calc({ list, info });
+    return { expected: c.estTotal, paid: c.paid, unpaid: c.remain, limit: c.limit, left: c.free, used: c.limit ? pct(c.paid, c.limit) : null };
   }
   function prep() {
     const t = list("tasks"), p = list("packing"), c = list("cart");
@@ -625,8 +625,8 @@ JJ.honeymoon = (function () {
   }
 
   /* ---------- 화면: 예산관리 (budget.js) ---------- */
-  const budCtx = () => ({ trip: TRIP, list, info });
-  function budget() { return JJ.hmBudget.render(budCtx()); }
+  const budCtx = (params) => ({ trip: TRIP, list, info, link, params: params || {} });
+  function budget(params) { return JJ.hmBudget.render(budCtx(params)); }
 
   /* ---------- 화면: 준비 ---------- */
   function prepSec(params) {
@@ -977,9 +977,9 @@ JJ.honeymoon = (function () {
     root.querySelectorAll(".hm-sec.is-active, .hm-day.is-active, .trip-tabs__item.is-active").forEach((a) => a.scrollIntoView({ block: "nearest", inline: "center" }));
 
     // 예산관리(budget.js)에 넘기는 도구
-    const bctx = { ...budCtx(), root, open, close: () => close(),
-      put: (x) => T().put(TRIP, "budget", x), remove: (id) => T().remove(TRIP, "budget", id), setInfo: (i) => T().setInfo(TRIP, i) };
-    const budUnmount = secOf(params) === "budget" ? JJ.hmBudget.mount(root) : null;
+    const bctx = { ...budCtx(params), root, open, close: () => close(),
+      put: (x) => T().put(TRIP, "budget", x), remove: (id) => T().remove(TRIP, "budget", id), setInfo: (i) => T().setInfo(TRIP, i), bulk: (ops) => T().bulk(TRIP, ops) };
+    const budUnmount = secOf(params) === "budget" ? JJ.hmBudget.mount(root, bctx) : null;
     const onClick = (e) => {
       if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
@@ -1227,7 +1227,8 @@ JJ.honeymoon = (function () {
       }
     };
     const isFood = secOf(params) === "food";
-    const onData = () => { if (form.hidden && !isFood) JJ.router.render(); }; // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림
+    // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
+    const onData = () => { if (!form.hidden || isFood) return; if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     // 편집 모드: 끌어서 놓아 순서 변경 (마우스). 터치 기기는 위 · 아래 버튼
     let dragId = null;
