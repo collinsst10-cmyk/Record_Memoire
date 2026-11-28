@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/places-period-text — 여행장소: 방문 기간을 글자로(박스 · 클릭 없음), 마지막 방문을 지우면 도시 선택도 삭제 · 「방문 기간이 없는 도시」 줄 삭제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md)
 - Claude · claude/places-sortable — 여행장소: 두 제목 강조, 여행지 줄 재배치(가운데 기간 박스 · 삭제 확인), 끄는 동안 자리를 비켜 주는 실시간 드래그 정렬(번호 · 기간 미리보기) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-sortable.md)
 - Claude · claude/budget-airline-stay — 경비 계획: 항공권에 「항공사」 칸(입력하면 로고와 함께 추천 · 86곳), 숙소에 「숙소 유형」(호텔 · 리조트 · 에어비앤비 · 기타 직접 입력) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-airline-stay.md)
 - Claude · claude/budget-overview-fit — 예산관리 개요 한 화면 공간 최적화: 위 예산 패널을 낮은 가로형(30:70, 막대 34px, 금액 한 줄), 도넛 최대 230px · 높이 비례, 표 행 39px · 넘치면 표 안 스크롤(머리 · 합계 고정), 빈 화면(작은 도넛 + 경비 계획 작성하기) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-overview-fit.md)
