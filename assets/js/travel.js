@@ -10,12 +10,15 @@
  *   - 클라우드 모드: 서버 travelPut / travelDelete 로 「한 건씩」 (두 사람이 동시에 써도 덮어쓰지 않음)
  *     여러 건을 한 번에 바꿀 때(시트 자료 적용 · 해제)는 travelBulk 하나로 (서버 travelVersion 2)
  *     보내지 못한 변경은 기기에 쌓아 두었다가 다시 보냄
+ *   - 맛집탐방(food · foodVotes)은 서버 travelVersion 3 부터 저장. 그 전 서버면 이 기기에만 보관했다가(localOps)
+ *     서버가 업데이트되면 그때 한 번에 보냄 (옛 서버에 보내면 「알 수 없는 항목」 오류로 대기열이 막히므로)
  */
 window.JJ = window.JJ || {};
 
 JJ.travel = (function () {
   const KEY = "jj.travel.v1";
-  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes"];
+  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes", "food", "foodVotes"];
+  const V3 = ["food", "foodVotes"]; // 서버 travelVersion 3 이 필요한 항목
 
   // 빈 신혼여행 (기간 · 도시 · 일정 없음)
   function emptyTrip() { return { id: "honeymoon", kind: "honeymoon", info: { title: "신혼여행" }, items: {} }; }
@@ -33,6 +36,10 @@ JJ.travel = (function () {
   let queueKey = KEY + ".pending";
   let syncing = false;
   let version = 0;
+  let localOps = []; // 서버가 아직 받지 못하는 항목(V3)의 변경 — 이 기기에만
+  let localKey = KEY + ".v3local";
+  const needs3 = (op) => { const p = op.payload || {}; return op.action === "travelBulk" ? (p.ops || []).some((o) => V3.includes(o.coll)) : op.action !== "travelSeed" && V3.includes(p.coll); };
+  const persistLocal = () => { try { localStorage.setItem(localKey, JSON.stringify(localOps)); } catch (e) {} };
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   const setSync = (s) => { sync = s; emit("jj:travel-sync", { state: s }); };
   const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) {} };
@@ -58,6 +65,7 @@ JJ.travel = (function () {
   function adopt(remote) {
     const next = JSON.parse(JSON.stringify(remote));
     pending.forEach((op) => apply(next, op));
+    localOps.forEach((op) => apply(next, op));
     if (JSON.stringify(next) === JSON.stringify(doc)) return;
     doc = next;
     saveLocal();
@@ -69,6 +77,9 @@ JJ.travel = (function () {
     queueKey = KEY + ".pending." + (JJ.cloud.user()?.email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
     version = pre?.travelVersion || 0;
+    localKey = KEY + ".v3local." + (JJ.cloud.user()?.email || "");
+    try { localOps = JSON.parse(localStorage.getItem(localKey) || "[]"); } catch (e) { localOps = []; }
+    if (version >= 3 && localOps.length) { pending.push(...localOps); localOps = []; persistQueue(); persistLocal(); } // 서버가 업데이트됨 → 모아 둔 맛집 변경 보내기
     if (version < 1) { setSync("unsupported"); return; } // 서버가 아직 옛 버전 → 이 기기에만
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -97,6 +108,7 @@ JJ.travel = (function () {
     saveLocal();
     emit("jj:travel");
     if (!api || sync === "unsupported") return;
+    if (version < 3 && needs3(op)) { localOps.push(op); persistLocal(); return; } // 옛 서버 → 이 기기에만
     pending.push(op);
     persistQueue();
     refresh();
@@ -138,5 +150,7 @@ JJ.travel = (function () {
     send("travelPut", { trip: id, coll, item: b });
   }
 
-  return { trip, trips, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS };
+  return { trip, trips, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS,
+    // 이 항목이 드라이브에 저장되는지 (맛집탐방은 서버 travelVersion 3 부터)
+    collSync: (coll) => (api && version >= 1 && version < 3 && V3.includes(coll) ? "unsupported" : sync) };
 })();

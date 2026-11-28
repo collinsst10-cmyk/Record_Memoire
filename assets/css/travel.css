@@ -79,7 +79,7 @@
 .hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 12px); } /* 패널 둥근 모서리 안쪽에서 탭 시작 */
 .hm-secs__inner {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 4px 0;
 }
 /* 신혼여행 선택 (예: 일본 5월 · 프랑스-스위스 8월) */
@@ -181,6 +181,7 @@
 .hm-bar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); margin: var(--sp-3) 0; }
 .hm-chip { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.6875rem; background: var(--c-line); color: var(--c-ink-soft); vertical-align: 1px; }
 .hm-chip--paid { background: var(--c-accent-soft); color: var(--c-accent); }
+.hm-chip--food { background: #D7E5F2; color: #203A59; text-decoration: none; }
 .hm-chip--planned { background: var(--buttercup-sky); color: #7A5A12; }
 .hm-act {
   min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;

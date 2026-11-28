@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/food-explore — 여행 계획 › 맛집탐방 신설: 도시 탭 · 검색 패널(Overpass) · Leaflet/OSM 지도 · 목록/지도/갤러리 · 두 사람 선호도 · 먹고 싶은 메뉴 · 예약/방문 기록 · 대체 맛집 · 일정/예산 연결(foodId), 서버 travelVersion 3 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-explore.md)
 - Claude · claude/schedule-calm-ui — 일정 달력 감성 다듬기: 연한 격자 · 버터 옐로 호버 + 원형 + 버튼 · 선택(버터 면)/오늘(네이비 원) 구분, 일정 대상별 파스텔 칩(김준호 · 김조안 · 함께), 우측 카드 위계(제목 · 장소 · 등록자 김준호/김조안), 추가 버튼 그림자 제거 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-calm-ui.md)
 - Claude · claude/honeymoon-multi — 신혼여행 여러 개(여행 선택 줄 · 여행 추가 · 이름 수정 · 두 번 눌러 삭제, 여행마다 자료 따로), 하위 메뉴에 개요 다시 추가(개요 · 장소설정 · 일정관리 · 예산관리 · 체크리스트) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_honeymoon-multi.md)
 

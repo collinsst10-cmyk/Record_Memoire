@@ -1,5 +1,5 @@
 /**
- * 여행 계획 › 신혼여행 — 개요 · 일정 · 장소 · 교통 · 예약 · 경비 · 준비 · 노트
+ * 여행 계획 › 신혼여행 — 개요 · 일정 · 장소 · 맛집탐방(views/food.js) · 교통 · 예약 · 경비 · 준비 · 노트
  * 신혼여행은 여러 개 가능 (예: 5월 일본 · 8월 프랑스-스위스). 여행마다 장소 · 일정 · 경비 · 준비를 따로 저장
  * 주소: #trips---sec-schedule---trip-honeymoon---day-2027-05-16 처럼 (sec: 기능 탭, trip: 여행 id, sub: 준비의 하위 탭, day: 일정의 날짜)
  * 데이터는 JJ.travel (travel.js), 최초 자료는 시트에서 옮긴 travel-seed.js
@@ -12,9 +12,10 @@ JJ.honeymoon = (function () {
   const LAST_TRIP = "jj.hm.trip";
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
+  const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["food", "맛집탐방"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
   // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
-  const MENU = [["overview", "개요"], ["places", "장소설정"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
+  // 맛집탐방(2026-11-29): 장소설정과 일정관리 사이 — 화면은 views/food.js
+  const MENU = [["overview", "개요"], ["places", "장소설정"], ["food", "맛집탐방"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
   const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
@@ -157,7 +158,7 @@ JJ.honeymoon = (function () {
       case "budget": return [
         sel("category", "분류", BUDGET_CATS.map((c) => [c, c])), txt("title", "항목", true),
         { k: "estimate", label: "예상 금액(원)", type: "number" }, { k: "actual", label: "실제 결제 금액(원)", type: "number" },
-        sel("currency", "외화", [["KRW", "원화만"], ["EUR", "유로(EUR)"], ["USD", "달러(USD)"]]),
+        sel("currency", "외화", [["KRW", "원화만"], ["EUR", "유로(EUR)"], ["USD", "달러(USD)"], ["JPY", "엔(JPY)"], ["CHF", "스위스 프랑(CHF)"], ["GBP", "파운드(GBP)"], ["CNY", "위안(CNY)"], ["TWD", "대만 달러(TWD)"], ["HKD", "홍콩 달러(HKD)"], ["THB", "바트(THB)"], ["VND", "동(VND)"], ["SGD", "싱가포르 달러(SGD)"], ["AUD", "호주 달러(AUD)"]]),
         { k: "foreignAmount", label: "외화 금액", type: "number", step: "0.01" }, { k: "fxRate", label: "적용 환율", type: "number", step: "0.01" },
         sel("payer", "결제자", OWNERS), sel("status", "결제 상태", PAY), { k: "paidAt", label: "결제일", type: "date" },
         { k: "detail", label: "세부 내용", type: "textarea" }, txt("note", "비고")];
@@ -483,6 +484,7 @@ JJ.honeymoon = (function () {
     const type = x.type || (tr ? "transit" : "");
     const book = x.bookingId && T().get(TRIP, "bookings", x.bookingId);
     const place = (x.placeId && T().get(TRIP, "places", x.placeId)) || null;
+    const fd = x.foodId && JJ.food ? JJ.food.brief(TRIP, x.foodId) : null; // 맛집탐방과 연결된 일정 — 매장 정보는 맛집 데이터 하나를 참조
     const time = sp.s != null ? `<b>${hhmm(sp.s)}</b>${sp.e != null ? `<span>${hhmm(sp.e)}${sp.e >= 1440 ? " +1" : ""}</span>` : ""}` : `<span>시간 미정</span>`;
     const meta = [
       x.fixed ? "고정" : "",
@@ -496,7 +498,8 @@ JJ.honeymoon = (function () {
       <div class="hm-ev__body">
         <p class="hm-ev__title">${type ? `<span class="hm-type hm-type--${esc(type)}">${typeLabel(type)}</span>` : ""}${esc(x.title)}</p>
         ${tr ? `<p class="hm-ev__route"><span>${esc(tr.from)}</span><i>${esc(tr.depTime || "")} → ${esc(tr.arrTime || "")}${tr.duration ? ` · ${esc(tr.duration)}` : ""}</i><span>${esc(tr.to)}</span></p>` : ""}
-        ${place || x.place ? `<p class="hm-meta">${esc(place ? place.name || place.title : x.place)}</p>` : ""}
+        ${fd ? `<p class="hm-meta hm-food">${esc([fd.address, fd.reserve, fd.menus ? `먹고 싶은 메뉴 ${fd.menus}` : "", fd.total ? `예상 ${fd.total}` : ""].filter(Boolean).join(" · "))} <a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> <a class="hm-link" href="${esc(fd.directions)}" target="_blank" rel="noopener">길찾기</a></p>`
+          : place || x.place ? `<p class="hm-meta">${esc(place ? place.name || place.title : x.place)}</p>` : ""}
         ${meta ? `<p class="hm-meta">${esc(meta)}</p>` : ""}
         ${x.memo ? (x.memo.length > 60 ? `<details class="hm-more"><summary>${esc(x.memo.slice(0, 40))}…</summary>${multiline(x.memo)}</details>` : multiline(x.memo)) : ""}
         ${x.link ? `<a class="hm-link" href="${esc(x.link)}" target="_blank" rel="noopener">참고 링크</a>` : ""}
@@ -648,7 +651,7 @@ JJ.honeymoon = (function () {
       ${byCat.map(([c, xs]) => `<h3 class="hm-h">${esc(c)}</h3><ul class="hm-rows" role="list">${xs.map((x) => `
         <li class="hm-row">
           <div>
-            <p class="hm-row__title">${esc(x.title)} <span class="hm-chip hm-chip--${esc(x.status || "unknown")}">${esc((PAY.find(([k]) => k === x.status) || PAY[0])[1])}</span></p>
+            <p class="hm-row__title">${esc(x.title)} ${x.foodId ? `<a class="hm-chip hm-chip--food" href="${link("food", `&item=${x.foodId}`)}">맛집탐방</a> ` : ""}<span class="hm-chip hm-chip--${esc(x.status || "unknown")}">${esc((PAY.find(([k]) => k === x.status) || PAY[0])[1])}</span></p>
             <p class="hm-meta">예상 ${won(x.estimate)}${x.actual != null ? ` · 실제 ${won(x.actual)}` : ""}${x.foreignAmount != null ? ` · ${esc(x.foreignAmount)} ${esc(x.currency)} × ${esc(x.fxRate)}` : ""}${x.payer ? ` · ${ownerLabel(x.payer)}` : ""}${x.paidAt ? ` · ${md(x.paidAt)} 결제` : ""}</p>
             ${x.detail ? `<details class="hm-more"><summary>세부 내용</summary>${multiline(x.detail)}</details>` : ""}${x.note ? `<p class="hm-meta">비고 · ${esc(x.note)}</p>` : ""}
           </div>${actions("budget", x.id)}
@@ -953,11 +956,24 @@ JJ.honeymoon = (function () {
 
   /* ---------- 공통 틀 ---------- */
   const SYNC = { drive: "드라이브에 저장됨", saving: "저장 중…", error: "저장하지 못함 · 이 기기에 보관 중", unsupported: "서버 업데이트 전 · 이 기기에만 저장", local: "미리보기 · 이 브라우저에만 저장" };
+  // 맛집탐방(food.js)에 넘기는 도우미 — 도시는 방문 순서대로(장소설정의 순서를 바꾸면 탭도 따라 바뀜)
+  function foodCtx(params) {
+    return {
+      trip: TRIP, params, link,
+      cities: () => {
+        const ids = [];
+        stayList().forEach((s) => { if (!ids.includes(s.cityId)) ids.push(s.cityId); });
+        (geoInfo().cityList || []).forEach((c) => { if (!ids.includes(c.id)) ids.push(c.id); });
+        return ids.map(cityOf).filter(Boolean).map((c) => ({ id: c.id, name: cityName(c), en: c.en || "", local: c.local || "", country: c.country || "" }));
+      },
+      places: () => list("places"), schedule: () => list("schedule"), budget: () => list("budget"), days: () => tripDays(),
+    };
+  }
   function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "overview"; }
   function render(params, tabsHtml) {
     pickTrip(params);
     const sec = secOf(params);
-    const body = { overview, schedule, places, transport, budget, prep: prepSec }[sec];
+    const body = { overview, schedule, places, food: () => JJ.food.render(foodCtx(params)), transport, budget, prep: prepSec }[sec];
     return `
       <div class="hm-nav">
         ${tabsHtml}
@@ -1233,7 +1249,8 @@ JJ.honeymoon = (function () {
         if (ex.field && form.elements[ex.field]) form.elements[ex.field].focus();
       }
     };
-    const onData = () => { if (form.hidden) JJ.router.render(); };
+    const isFood = secOf(params) === "food";
+    const onData = () => { if (form.hidden && !isFood) JJ.router.render(); }; // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     // 편집 모드: 끌어서 놓아 순서 변경 (마우스). 터치 기기는 위 · 아래 버튼
     let dragId = null;
@@ -1428,6 +1445,7 @@ JJ.honeymoon = (function () {
     (geoInfo().cityList || []).filter((c) => !c.image && !c.imageTried && (c.qid || c.country)).slice(0, 3).forEach((c) => autoImage(c.id));
     JJ.cloud.hydrate(root);
     form.addEventListener("submit", onSubmit);
+    const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
@@ -1443,6 +1461,7 @@ JJ.honeymoon = (function () {
       root.removeEventListener("dragend", onDragEnd);
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
+      if (foodCleanup) foodCleanup();
     };
   }
 

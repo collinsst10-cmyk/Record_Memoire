@@ -62,7 +62,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 2 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3 });
       case 'travelBulk':   return json_({ ok: true, travel: travelBulk_(p, user) });
       case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
       case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
@@ -541,7 +541,8 @@ function majiUpload_(p) {
  *   - 두 사람이 동시에 고쳐도 덮어쓰지 않도록 항목 「한 건씩」 저장 · 삭제 (잠금 안에서)
  *   - travelSeed 는 같은 여행이 이미 있으면 아무것도 하지 않음 (최초 이전 중복 · 사용자 수정 덮어쓰기 방지)
  * --------------------------------------------------------- */
-var TRAVEL_COLLS_ = ['days', 'schedule', 'transport', 'budget', 'tasks', 'packing', 'cart', 'places', 'bookings', 'notes'];
+// food · foodVotes: 맛집탐방 (travelVersion 3). foodVotes 는 사람마다 한 건(id = 맛집id--p0/p1)이라 두 사람이 동시에 골라도 덮어쓰지 않음
+var TRAVEL_COLLS_ = ['days', 'schedule', 'transport', 'budget', 'tasks', 'packing', 'cart', 'places', 'bookings', 'notes', 'food', 'foodVotes'];
 
 function getTravelFile_() {
   const id = props_().getProperty('TRAVEL_ID');
