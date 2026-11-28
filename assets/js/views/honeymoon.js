@@ -629,8 +629,10 @@ JJ.honeymoon = (function () {
   function budget(params) { return JJ.hmBudget.render(budCtx(params)); }
 
   /* ---------- 화면: 준비 ---------- */
+  // 준비물 메뉴의 기본 하위 탭은 「준비물」(2026-11-29) — 화면은 views/packing.js
+  const prepSub = (params) => (SUBS.some(([k]) => k === (params.query || {}).sub) ? params.query.sub : "packing");
   function prepSec(params) {
-    const sub = SUBS.some(([k]) => k === (params.query || {}).sub) ? params.query.sub : "tasks";
+    const sub = prepSub(params);
     const p = prep();
     const tabs = `<div class="hm-subtabs" role="tablist">${SUBS.map(([k, l]) => `<a class="hm-subtab${k === sub ? " is-active" : ""}" href="${link("prep", `&sub=${k}`)}" role="tab" aria-selected="${k === sub}">${l} <span>${p[k][0]}/${p[k][1]}</span></a>`).join("")}</div>`;
     const check = (coll, x, key) => `<label class="hm-checkwrap"><input class="hm-check" type="checkbox" data-toggle="${coll}" data-key="${key}" data-id="${esc(x.id)}"${x[key] ? " checked" : ""} aria-label="${esc(x.title || x.name)} ${key === "bought" ? "구매" : "완료"}"></label>`;
@@ -639,6 +641,7 @@ JJ.honeymoon = (function () {
       return `${tabs}<div class="hm-bar-row">${bar(pct(p.tasks[0], p.tasks[1]))}<button class="btn btn--secondary btn--sm" type="button" data-add="tasks">할 일 추가</button></div>
         ${xs.length ? `<ul class="hm-rows" role="list">${xs.map((x) => `<li class="hm-row hm-row--check${x.done ? " is-done" : ""}">${check("tasks", x, "done")}<div><p class="hm-row__title">${esc(x.title)}</p><p class="hm-meta">${esc([ownerLabel(x.owner), x.due && `${md(x.due)}까지`].filter(Boolean).join(" · "))}</p>${multiline(x.memo)}</div>${actions("tasks", x.id)}</li>`).join("")}</ul>` : `<p class="hm-empty">시트에 출국 준비 항목이 없어 비어 있어요.</p>`}`;
     }
+    if (sub === "packing" && JJ.hmPack) return `${tabs}${JJ.hmPack.render({ trip: TRIP, info })}`;
     if (sub === "packing") {
       const cats = info().packCategories || [];
       const xs = list("packing");
@@ -1227,8 +1230,9 @@ JJ.honeymoon = (function () {
       }
     };
     const isFood = secOf(params) === "food";
+    const isPack = secOf(params) === "prep" && prepSub(params) === "packing" && !!JJ.hmPack;
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
-    const onData = () => { if (!form.hidden || isFood) return; if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
+    const onData = () => { if (!form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     // 편집 모드: 끌어서 놓아 순서 변경 (마우스). 터치 기기는 위 · 아래 버튼
     let dragId = null;
@@ -1425,6 +1429,7 @@ JJ.honeymoon = (function () {
     JJ.cloud.hydrate(root);
     form.addEventListener("submit", onSubmit);
     const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
+    const packCleanup = isPack ? JJ.hmPack.mount(root, { trip: TRIP, info }) : null;
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
@@ -1442,6 +1447,7 @@ JJ.honeymoon = (function () {
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
       if (foodCleanup) foodCleanup();
+      if (packCleanup) packCleanup();
     };
   }
 
