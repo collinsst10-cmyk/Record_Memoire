@@ -62,43 +62,62 @@ JJ.events = (function () {
   const changed = () => document.dispatchEvent(new CustomEvent("jj:events"));
   function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }
 
+  let pending = [];
+  let queueKey;
+  let syncing = false;
+  function persistQueue() {
+    localStorage.setItem(queueKey, JSON.stringify(pending));
+  }
+  function overlay(remote) {
+    const byId = new Map(remote.map(event => [event.id, event]));
+    for (const { action, payload } of pending) {
+      if (action === "eventDelete") byId.delete(payload.id);
+      else byId.set(payload.event.id, payload.event);
+    }
+    const next = [...byId.values()];
+    if (JSON.stringify(next) === JSON.stringify(list)) return;
+    list = next;
+    saveLocal();
+    changed();
+  }
   async function attachCloud(apiFn, pre) {
     api = apiFn;
-    list = list.filter((e) => !e.sample); // 클라우드 모드에서는 예시를 쓰지 않음
-    try {
-      if (pre && pre.error) throw pre.error;
-      const data = pre && pre.settings ? pre : await api("settings");
-      if (data.eventsVersion !== 1) { setSync("unsupported"); saveLocal(); return; }
-      list = Array.isArray(data.settings && data.settings.events) ? data.settings.events : [];
-      saveLocal();
-      setSync("drive");
-      // 다른 사람이 추가한 일정을 보려고 탭으로 돌아올 때마다 새로 불러옴
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-    } catch (e) {
-      setSync(e && e.code === "bad_request" ? "unsupported" : "error");
-      saveLocal();
-    }
+    queueKey = KEY + ".pending." + (JJ.cloud.user()?.email || "");
+    try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) {}
+    list = [];
+    overlay(pre?.eventsVersion === 1 ? pre.settings?.events || [] : []);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    await refresh();
   }
   async function refresh() {
-    if (!api || sync !== "drive") return;
+    if (!api || syncing) return;
+    syncing = true;
     try {
-      const data = await api("settings");
-      if (Array.isArray(data.settings && data.settings.events)) {
-        list = data.settings.events;
-        saveLocal();
-        changed();
+      if (pending.length) setSync("saving");
+      const settings = await api("settings");
+      if (settings.eventsVersion !== 1) { setSync("unsupported"); return; }
+      let remote = settings.settings?.events || [];
+      while (pending.length) {
+        const { action, payload } = pending[0];
+        const res = await api(action, payload);
+        remote = res.events;
+        pending.shift();
+        persistQueue();
+        overlay(remote);
       }
-    } catch (e) {}
-  }
-  async function send(action, payload) {
-    if (!api || sync === "unsupported") return;
-    try {
-      const res = await api(action, payload);
-      if (Array.isArray(res.events)) { list = res.events; saveLocal(); setSync("drive"); changed(); }
+      overlay(remote);
+      setSync("drive");
     } catch (e) {
-      setSync(e.code === "bad_request" ? "unsupported" : "error");
-      if (JJ.toast) JJ.toast("드라이브에 저장하지 못했어요. 이 기기에는 저장되어 있어요.");
-    }
+      setSync("error");
+    } finally { syncing = false; }
+  }
+  function send(action, payload) {
+    if (!api) return;
+    pending.push({ action, payload: JSON.parse(JSON.stringify(payload)) });
+    try { persistQueue(); } catch (e) { JJ.toast("이 기기에 재시도 목록을 보관할 수 없어요."); }
+    refresh();
   }
 
   /* ---------- 조회 ---------- */

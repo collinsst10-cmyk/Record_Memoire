@@ -1,0 +1,29 @@
+
+.sched{padding-top:clamp(12px,2.2vw,32px)}
+.sched .agenda-toolbar{margin-top:0}
+.agenda-tools{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0 12px}
+.agenda-tools form{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.agenda-tools :is(input,select,button){min-height:44px;max-width:100%;padding:4px 8px;border:1px solid #1f3a5f38;border-radius:5px;background:#fffaf0;color:inherit}
+.agenda-jump{position:relative;min-height:44px;display:grid;place-items:center}
+.agenda-jump input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.agenda-jump input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.sched .sched__panel{padding:0;box-shadow:none;min-width:0}
+.sched .month__grid{gap:0;border-top:1px solid #1f3a5f38;border-left:1px solid #1f3a5f38}
+.sched .month__grid .cell{position:relative;display:block;min-width:0;border-radius:0;border:0;border-right:1px solid #1f3a5f38;border-bottom:1px solid #1f3a5f38;box-shadow:none;padding:0;background:#fffaf0;color:#1f3a5f}
+.sched .month__grid .cell.is-selected{background:#fff2b2;color:#1f3a5f}
+.sched .cell:nth-child(7n + 6) .cell__num{color:#385d90}
+.sched .cell:nth-child(7n) .cell__num{color:#9b4550}
+.sched .cell.is-today .cell__num{display:inline-grid;place-items:center;min-width:25px;height:25px;background:#1f3a5f;color:white;border-radius:50%}
+.agenda-date-target{display:block;min-height:44px;padding:5px}
+.agenda-date-target:after{content:"";position:absolute;inset:0}
+.agenda-cell-events{position:relative;display:grid;gap:2px;pointer-events:none;padding:0 3px 3px}
+.agenda-cell-events button{pointer-events:auto;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.agenda-cell-add{display:none;position:absolute;top:0;right:0;min-width:32px;min-height:32px;background:#fff7d6}
+@media(hover:hover){.cell:hover .agenda-cell-add,.cell:focus-within .agenda-cell-add{display:block}}
+.agenda-upcoming,.agenda-list-day{margin-top:16px;border-top:1px solid #1f3a5f38;padding:12px}
+.agenda-upcoming h2,.agenda-list-day h2{font-size:1rem;margin:0 0 8px}
+@media(max-width:600px){
+ .agenda-cell-events{display:none}
+ .agenda-tools form input[type=date]{width:130px}
+ .sched .agenda-dialog[data-details]{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:85dvh;padding-bottom:env(safe-area-inset-bottom);border-radius:16px 16px 0 0}
+}

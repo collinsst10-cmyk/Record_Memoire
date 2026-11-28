@@ -11,10 +11,11 @@ JJ.views.schedule = {
   syncText(state) {
     const i = JJ.icon("info");
     switch (state) {
-      case "drive":       return `<span class="sync-note__dot is-ok"></span>구글 드라이브에 저장돼요. 두 사람이 같은 일정을 함께 봅니다.`;
+      case "drive":       return `<span class="sync-note__dot is-ok"></span>Drive 동기화 완료`;
       case "unsupported": return `${i}<span>지금은 <strong>이 기기에만</strong> 저장돼요. 함께 보려면 드라이브 서버(Apps Script)를 새 버전으로 업데이트해야 해요.</span>`;
-      case "error":       return `${i}<span>드라이브에 저장하지 못했어요. 이 기기에는 저장되어 있어요.</span>`;
-      default:            return `${i}<span>미리보기 모드예요. 예시 일정이 보이고, 이 브라우저에만 저장돼요.</span>`;
+      case "saving": return `Drive에 저장 중…`;
+      case "error":       return `${i}<span>이 기기에 보관 중 · Drive 동기화 실패</span> <button type="button" data-retry>재시도</button>`;
+      default:            return `${i}<span>이 기기에 저장</span>`;
     }
   },
 
@@ -58,10 +59,6 @@ JJ.views.schedule = {
             <label class="field__label" for="ev-date"><span>날짜<span class="req" aria-hidden="true">*</span></span></label>
             <input class="input input--pill" id="ev-date" name="date" type="date">
           </div>
-          <div class="field">
-            <label class="field__label" for="ev-end">끝나는 날 <span class="field__hint">여러 날일 때</span></label>
-            <input class="input input--pill" id="ev-end" name="end" type="date">
-          </div>
         </div>
         <label class="switch">
           <input type="checkbox" name="allDay" role="switch">
@@ -86,6 +83,11 @@ JJ.views.schedule = {
             <label class="seg__item"><input type="radio" name="who" value="p2"><span>${JJ.esc(p[1])}</span></label>
           </div>
         </fieldset>
+        <details data-extra><summary>세부 정보</summary>
+          <div class="field">
+            <label class="field__label" for="ev-end">끝나는 날 <span class="field__hint">여러 날일 때</span></label>
+            <input class="input input--pill" id="ev-end" name="end" type="date">
+          </div>
         <div class="field">
           <label class="field__label" for="ev-place">장소</label>
           <div class="input-icon">${icon("pin")}<input class="input input--pill" id="ev-place" name="place" type="text" maxlength="${L.place}" placeholder="예) 성수동" autocomplete="off"></div>
@@ -95,6 +97,7 @@ JJ.views.schedule = {
           <textarea class="textarea textarea--sm" id="ev-memo" name="memo" maxlength="${L.memo}" placeholder="예약 정보, 준비할 것…"></textarea>
         </div>
         <label data-maji-category hidden>마지 일정 분류<select name="petCategory"><option value="">선택</option>${["병원 방문","예방접종","건강검진","용품 교체","생일","기타"].map(v=>`<option>${v}</option>`).join("")}</select></label>
+        </details>
         <p class="field__error" data-error role="alert"></p>
         <div class="sched-form__actions">
           <button class="btn btn--secondary" type="button" data-form-close>취소</button>
@@ -109,7 +112,7 @@ JJ.views.schedule = {
     const start = E.weekStart(at);
     return `<ol class="week agenda-week">${Array.from({ length: 7 }, (_, i) => {
       const d = E.addDays(start, i);
-      const events = E.onDay(d);
+      const events = this.matches(E.onDay(d));
       const allDay = events.filter((e) => !e.time);
       const timed = events.filter((e) => e.time).sort((a, b) => a.time.localeCompare(b.time));
       const group = (items) => `<ul class="agenda-week__events">${items.map((e) =>
@@ -128,7 +131,7 @@ JJ.views.schedule = {
 
   renderDay(day) {
     const { events: E, icon } = JJ;
-    const evs = E.onDay(day);
+    const evs = this.matches(JJ.events.onDay(day));
     const [y, m, d] = day.split("-").map(Number);
     const wd = ["월", "화", "수", "목", "금", "토", "일"][E.weekday(day)];
     return `<section class="day-detail agenda-panel" data-day-detail aria-labelledby="day-detail-title">
@@ -138,7 +141,7 @@ JJ.views.schedule = {
         <p class="day-detail__count">일정 ${evs.length}개</p>
       </div>
       ${evs.length ? `<ul class="agenda-list" aria-label="선택한 날짜의 일정">${evs.map((e) => this.eventCard(e)).join("")}</ul>` : '<p class="agenda-empty">아직 등록된 일정이 없어요.</p>'}
-      <button class="btn editorial-button" type="button" data-add="${day}">${icon("plus")} 이 날짜에 일정 추가</button>
+      <button class="btn btn--primary" type="button" data-add="${day}">${icon("plus")} 이 날짜에 일정 추가</button>
     </section>`;
   },
 
@@ -156,27 +159,48 @@ JJ.views.schedule = {
         <div class="month__grid">
           ${cells.slice(0, lastRow).map((d) => {
             const [, mm, dd] = d.split("-").map(Number);
-            const evs = E.onDay(d);
+            const evs = this.matches(JJ.events.onDay(d));
             const out = mm !== m;
             const cls = `cell${out ? " is-out" : ""}${d === today ? " is-today" : ""}${d === day ? " is-selected" : ""}`;
             const inner = `
               <span class="cell__num">${dd}</span>
               <span class="cell__evs">
-                ${evs.slice(0, 2).map((e) => `<span class="chip-ev chip-ev--${JJ.esc(e.who || "both")}">${JJ.esc(e.title)}</span>`).join("")}
-                ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}개</span>` : ""}
+                                ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}개</span>` : ""}
               </span>
               ${evs.length ? `<span class="cell__dots" aria-hidden="true">${evs.slice(0, 3).map((e) => `<i class="dot dot--${JJ.esc(e.who || "both")}"></i>`).join("")}</span>` : ""}`;
-            return `<a class="${cls}" data-day="${d}" href="${this.link("month", out ? d : at, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개"${d === day ? ` aria-current="date"` : ""}>${inner}</a>`;
+            return `<div class="${cls}"><a class="agenda-date-target" data-day="${d}" href="${this.link("month", out ? d : at, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개"${d === day ? ` aria-current="date"` : ""}>${inner}</a><div class="agenda-cell-events">${evs.slice(0,2).map(e=>`<button type="button" class="chip-ev chip-ev--${JJ.esc(e.who)}" data-event="${JJ.esc(e.id)}">${JJ.esc(e.title)}</button>`).join("")}</div><button type="button" class="agenda-cell-add" data-add="${d}" aria-label="${d} 일정 추가">＋</button></div>`;
           }).join("")}
         </div>
       </div>`;;
   },
 
+  filters: {},
+  matches(events) {
+    const { term, who, from, to } = this.filters;
+    return events.filter(e => (!who || e.who === who) && (!from || (e.end || e.date) >= from) &&
+      (!to || e.date <= to) && (!term || [e.title,e.place,e.memo].some(text => (text || "").toLocaleLowerCase().includes(term))));
+  },
+  upcoming(today) {
+    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => e.date >= today).slice(0,5))}</section>`;
+  },
+  eventList(events) {
+    return events.length ? `<ul class="agenda-list">${events.map(e=>this.eventCard(e)).join("")}</ul>` : '<p class="agenda-empty">표시할 일정이 없어요.</p>';
+  },
+  renderList(at) {
+    const groups = new Map();
+    const list = this.matches(JJ.events.all()).filter(e => this.filters.term || this.filters.from || this.filters.to || e.date.slice(0,7) === at.slice(0,7));
+    for (const event of list) {
+      if (!groups.has(event.date)) groups.set(event.date, []);
+      groups.get(event.date).push(event);
+    }
+    return groups.size ? Array.from(groups, ([day, events]) => `<section class="agenda-list-day"><h2>${JJ.date.monthDay(day,true)}</h2>${this.eventList(events)}</section>`).join("") : this.eventList([]);
+  },
+
   render(params) {
-    const { icon, ui } = JJ;
+    const { icon } = JJ;
     const E = JJ.events;
     const q = params.query || {};
-    const view = q.view === "week" ? "week" : "month"; // 기본은 월간
+    const view = ["week","list"].includes(q.view) ? q.view : "month"; // 기본은 월간
     const at = JJ.anniv.isValidISO(q.at) ? q.at : JJ.anniv.todayISO();
     const w = E.weekInfo(at);
     const today = JJ.anniv.todayISO();
@@ -189,14 +213,7 @@ JJ.views.schedule = {
     const sub = view === "week" ? `${JJ.date.monthDay(w.start)} – ${JJ.date.monthDay(w.end)}` : "";
 
     return `
-      ${ui.pageHead({
-        overline: "Schedule",
-        title: "우리의 일정",
-        desc: "함께하는 날들을 하나씩 기록해요.",
-        ornament: "calendar",
-      })}
       <div class="container sched">
-        <div class="sync-note" data-sync-note>${this.syncText(E.syncState())}</div>
         ${this.form()}
         <dialog class="agenda-dialog" data-details aria-labelledby="agenda-detail-title"></dialog>
 
@@ -204,10 +221,11 @@ JJ.views.schedule = {
             <div class="seg seg--tabs" role="tablist" aria-label="보기">
               <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", day, day)}"><span>월간</span></a>
               <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day, day)}"><span>주간</span></a>
+              <a class="seg__item${view === "list" ? " is-active" : ""}" href="${this.link("list", day, day)}">목록</a>
             </div>
             <div class="sched__nav">
               <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="${view === "week" ? "이전 주" : "이전 달"}">${icon("back")}</a>
-              <div class="sched__label"><strong>${label}</strong>${sub ? `<span>${sub}</span>` : ""}</div>
+              <div class="sched__label"><label class="agenda-jump"><strong>${label}</strong><input type="month" data-jump value="${at.slice(0,7)}" aria-label="연월 이동"></label>${sub ? `<span>${sub}</span>` : ""}</div>
               <a class="icon-btn" href="${this.link(view, nextAt)}" aria-label="${view === "week" ? "다음 주" : "다음 달"}">${icon("arrow")}</a>
             </div>
             <div class="agenda-toolbar__actions">
@@ -215,11 +233,18 @@ JJ.views.schedule = {
               <button class="btn editorial-button" type="button" data-add="${day}">${icon("plus")} 일정 추가</button>
             </div>
           </div>
+        <div class="agenda-tools">
+          <form data-filters><input type="search" name="term" placeholder="제목, 장소, 메모 검색" aria-label="일정 검색">
+          <select name="who" aria-label="일정 소유자"><option value="">모든 소유자</option>${["both","p1","p2"].map(w=>`<option value="${w}">${JJ.esc(E.whoLabel(w))}</option>`).join("")}</select>
+          <input type="date" name="from" aria-label="검색 시작일"><input type="date" name="to" aria-label="검색 종료일">
+          <button type="submit">검색</button><button type="reset">초기화</button></form>
+          <small data-sync-note role="status">${this.syncText(E.syncState())}</small>
+        </div>
         <div class="agenda-layout">
           <div class="calm-card sched__panel">
-            ${view === "week" ? this.renderWeek(at, day) : this.renderMonth(at, day)}
+            ${view === "week" ? this.renderWeek(at, day) : view === "list" ? this.renderList(at) : this.renderMonth(at, day)}
           </div>
-          ${this.renderDay(day)}
+          <aside>${this.renderDay(day)}${this.upcoming(today)}</aside>
         </div>
       </div>
     `;
@@ -228,7 +253,36 @@ JJ.views.schedule = {
 
   mount(root, params) {
     const { events: E, esc, icon } = JJ;
-    const view = params.query?.view === "week" ? "week" : "month";
+    const view = ["week","list"].includes(params.query?.view) ? params.query.view : "month";
+    const filters = root.querySelector("[data-filters]");
+    for (const [name,value] of Object.entries(this.filters)) filters.elements[name].value = value;
+    filters.onsubmit = event => {
+      event.preventDefault();
+      this.filters = Object.fromEntries(new FormData(filters));
+      this.filters.term = this.filters.term.trim().toLocaleLowerCase();
+      if (this.filters.term || this.filters.from || this.filters.to) {
+        const day = JJ.anniv.isValidISO(params.query?.at) ? params.query.at : JJ.anniv.todayISO();
+        JJ.router.go("/schedule?view=list&at=" + day);
+      } else JJ.router.render();
+    };
+    filters.onreset = () => { this.filters = {}; JJ.router.render(); };
+    root.querySelector("[data-jump]").onchange = event => {
+      if (event.target.value) JJ.router.go("/schedule?at=" + event.target.value + "-01&view=" + view);
+    };
+    const month = root.querySelector(".month");
+    if (month) {
+      let touch;
+      month.addEventListener("touchstart", e => { touch = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+      month.addEventListener("touchend", e => {
+        if (!touch) return;
+        const horizontal = e.changedTouches[0].clientX - touch.clientX;
+        const vertical = e.changedTouches[0].clientY - touch.clientY;
+        touch = null;
+        if (Math.abs(horizontal) < 60 || Math.abs(horizontal) < 2 * Math.abs(vertical)) return;
+        const links = root.querySelectorAll(".sched__nav a");
+        links[horizontal < 0 ? 1 : 0]?.click();
+      }, { passive: true });
+    }
     const form = root.querySelector("[data-form]");
     const field = (name) => form.elements.namedItem(name);
     const editor = root.querySelector("[data-editor]");
@@ -274,7 +328,8 @@ JJ.views.schedule = {
       for (const key of ["title", "time", "endTime", "place", "memo"]) field(key).value = event?.[key] || "";
       field("date").value = event?.date || day || JJ.anniv.todayISO();
       field("end").value = event?.end && event.end !== event.date ? event.end : "";
-      field("allDay").checked = !!event && !event.time;
+      field("allDay").checked = !event?.time;
+      form.querySelector("[data-extra]").open = Boolean(event?.place || event?.memo || field("end").value || fromMaji || event?.petCategory);
       field("who").value = event?.who || "both";
       syncEnd();
       syncAllDay();
@@ -322,6 +377,7 @@ JJ.views.schedule = {
       }
       const btn = ev.target.closest("button");
       if (!btn) return;
+      if (btn.hasAttribute("data-retry")) { E.refresh(); return; }
       if (btn.hasAttribute("data-add")) { openEditor(null, btn.dataset.add); return; }
       if (btn.dataset.event) {
         const event = E.get(btn.dataset.event);
