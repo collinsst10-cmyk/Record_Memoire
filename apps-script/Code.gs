@@ -62,7 +62,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1 });
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
       case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
@@ -248,6 +248,26 @@ function saveSettings_(input, user) {
     }
     if (Array.isArray(input.trips)) {
       settings.trips = cleanTrips_(input.trips);
+    }
+    if (input.cover) {
+      const current = settings.cover || {};
+      if ((current.revision || 0) !== input.cover.revision) throw codeError_('conflict', '다른 기기에서 변경했어요. 다시 불러와 주세요.');
+      const cover = input.cover;
+      const items = Array.isArray(cover.items) ? cover.items.slice(0, 40) : [];
+      const clamp = (n, min, max, fallback) => Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+      const date = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+      settings.cover = {
+        revision: (current.revision || 0) + 1,
+        auto: cover.auto !== false,
+        delay: [5,8,10,15,30].includes(cover.delay) ? cover.delay : 8,
+        random: cover.random === true,
+        items: items.filter(p => p && /^[\w-]{1,150}$/.test(p.id)).map(p => ({
+          id: p.id, thumb: /^[\w-]{1,150}$/.test(p.thumb) ? p.thumb : '',
+          title: String(p.title || '').slice(0,80), active: p.active !== false,
+          x: clamp(p.x,0,100,50), y: clamp(p.y,0,100,30), zoom: clamp(p.zoom,1,2,1),
+          start: date(p.start), end: date(p.end), annual: p.annual === true
+        }))
+      };
     }
     settings.updatedAt = new Date().toISOString();
     settings.updatedBy = user.email;

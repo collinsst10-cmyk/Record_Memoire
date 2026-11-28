@@ -11,6 +11,7 @@ JJ.views.admin = {
     { id: "dday",    name: "D-Day 관리",   desc: "함께한 날을 세는 기준일", ready: true },
     { id: "profile", name: "기본 정보",     desc: "두 사람의 이름 · 소개 문구", ready: false },
     { id: "albums",  name: "앨범 분류",     desc: "앨범 이름 · 설명 · 순서", ready: false },
+    { id: "cover", name: "대문 사진 관리", desc: "사진과 재생 설정", ready: true },
     { id: "storage", name: "저장소 관리", desc: "Google Drive 저장 위치와 연결 상태", ready: true },
     { id: "data",    name: "데이터 · 백업", desc: "기록 내보내기 · 복원", ready: false },
   ],
@@ -37,7 +38,7 @@ JJ.views.admin = {
       <div class="container admin-layout">
         <nav class="admin-nav" aria-label="관리 메뉴">${side}</nav>
         <section class="admin-main" aria-labelledby="admin-section-title">
-          ${sectionId === "storage" ? this.renderStorage() : this.renderDday()}
+          ${sectionId === "storage" ? this.renderStorage() : sectionId === "cover" ? JJ.cover.admin() : this.renderDday()}
         </section>
       </div>
     `;
@@ -135,6 +136,7 @@ JJ.views.admin = {
   },
 
   mount(root, params) {
+    if (params.section === "cover") return JJ.cover.edit(root);
     if ((params.section || "dday") !== "dday") return;
     const A = JJ.anniv;
     const self = this;
