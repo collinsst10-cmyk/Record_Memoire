@@ -1,0 +1,21 @@
+name: Check
+# PR 자동 검증 — 실패하면 병합 · 배포가 막히도록 main 브랜치 보호의 필수 검사로 지정
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/check.sh "origin/${{ github.base_ref }}"
