@@ -6,7 +6,8 @@
 - 작업 브랜치: claude/food-explore
 - 수정 파일
   - 새 파일: `assets/js/views/food.js`(맛집탐방 화면 전체), `assets/css/food.css`
-  - `assets/js/views/honeymoon.js`: 하위 메뉴에 「맛집탐방」(장소설정과 일정관리 사이), 본문 · mount 연결(`foodCtx`), 일정 항목에 연결된 맛집 정보 · 길찾기, 경비 항목에 「맛집탐방」 칩, 경비 외화 선택지에 JPY · CHF · GBP 등 추가
+  - `assets/js/views/honeymoon.js`: 하위 메뉴에 「맛집탐방」(장소설정과 일정관리 사이), 본문 · mount 연결(`foodCtx`), 일정 항목에 연결된 맛집 정보 · 길찾기
+  - `assets/js/views/budget.js`(PR #18 의 예산관리): 경비 목록에 「맛집탐방 연결」 표시
   - `assets/js/travel.js`: 항목 `food` · `foodVotes` 추가. 서버가 travelVersion 3 전이면 이 두 항목만 기기에 보관(`localOps`)했다가 서버가 업데이트되면 자동 전송
   - `apps-script/Code.gs`: `TRAVEL_COLLS_` 에 `food` · `foodVotes`, `settings` 응답 `travelVersion: 3`
   - `assets/js/config.js`: `peopleFull: ["김준호", "김조안"]` (등록자 · 선호도 표시)
@@ -42,7 +43,7 @@
   - 추억 · 앨범과는 「추억으로 기록하기」 링크만 (기존 기능 재설계 안 함)
   - 가격 필터는 통화가 섞여 있어 「입력됨 / 미입력」만
 - 주의사항
-  - 다른 세션에서 `Record_JJ-budget` 폴더로 예산 관련 작업이 진행 중인 것으로 보임 — honeymoon.js 의 예산 화면(경비 행 칩 한 곳, 외화 선택지)을 이 PR 도 고쳤으니 병합 시 충돌 확인
+  - 작업 중 main 에 PR #18(claude/budget-ui, 예산관리 1차 — 예산 화면이 `views/budget.js` 로 이동)이 병합되어 이 브랜치에 main 을 합쳤어요. honeymoon.js 의 옛 예산 화면은 PR #18 것을 그대로 쓰고, `budget.js` 목록에 「맛집탐방 연결」 표시 한 줄과 머리 주석만 고쳤어요(같은 Claude 작업). 맛집에서 만드는 경비는 status `planned` · phase `local` · 분류 `식비`
   - 서버 `travelVersion` 이 3 이 되기 전에 저장한 맛집 자료는 그 기기에만 있음 → 서버 배포 후 그 기기에서 사이트를 한 번 열면 드라이브로 올라감
 - 서버(Apps Script) 재배포 필요: **예** — Code.gs 변경(TRAVEL_COLLS_ · travelVersion 3). main 병합 시 deploy.yml 이 서버 → 사이트 순서로 자동 배포
 - 사용자 확인 필요 (로그인 후, 준호 담당): 맛집탐방에서 저장하면 「드라이브에 저장됨」, 두 계정에서 같은 맛집 · 서로의 선호도가 보이는지, 계정 이름으로 「나」가 자동 구분되는지(안 되면 「나는」 선택이 뜸), 사진 올리기(드라이브), 실제 Overpass 검색

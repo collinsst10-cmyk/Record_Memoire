@@ -82,14 +82,10 @@ JJ.honeymoon = (function () {
   const multiline = (s) => (s ? `<p class="hm-pre">${esc(s)}</p>` : "");
   const actions = (coll, id, opt) => `<span class="hm-acts">${opt && opt.move ? `<button class="hm-act" type="button" data-move="-1" data-coll="${coll}" data-id="${esc(id)}" aria-label="위로">위</button><button class="hm-act" type="button" data-move="1" data-coll="${coll}" data-id="${esc(id)}" aria-label="아래로">아래</button>` : ""}<button class="hm-act" type="button" data-edit="${coll}" data-id="${esc(id)}">수정</button><button class="hm-act hm-act--del" type="button" data-del="${coll}" data-id="${esc(id)}">삭제</button></span>`;
 
-  /* ---------- 경비 계산 (원본은 budget 하나) ---------- */
+  /* ---------- 경비 계산 (원본은 budget 하나 — 예산관리 · 개요가 같은 계산을 씀: budget.js 의 calc) ---------- */
   function money() {
-    const b = list("budget");
-    const expected = b.reduce((s, x) => s + (Number(x.estimate) || 0), 0);
-    const paid = b.filter((x) => x.status === "paid").reduce((s, x) => s + (Number(x.actual != null ? x.actual : x.estimate) || 0), 0);
-    const unpaid = b.filter((x) => x.status !== "paid").reduce((s, x) => s + (Number(x.estimate) || 0), 0);
-    const limit = Number(info().budgetLimit) || 0;
-    return { expected, paid, unpaid, limit, left: limit ? limit - expected : null, used: limit ? pct(paid, limit) : null };
+    const c = JJ.hmBudget.calc(list, info);
+    return { expected: c.expected, paid: c.paid, unpaid: c.plan, limit: c.limit, left: c.free, used: c.limit ? pct(c.paid, c.limit) : null };
   }
   function prep() {
     const t = list("tasks"), p = list("packing"), c = list("cart");
@@ -164,7 +160,7 @@ JJ.honeymoon = (function () {
         { k: "detail", label: "세부 내용", type: "textarea" }, txt("note", "비고")];
       case "tasks": return [txt("title", "할 일", true), sel("owner", "담당", OWNERS), { k: "due", label: "마감일", type: "date" }, { k: "done", label: "완료", type: "check" }, { k: "memo", label: "메모", type: "textarea" }];
       case "packing": return [sel("category", "분류", (info().packCategories || ["기타"]).map((c) => [c, c])), txt("name", "준비물", true), txt("qty", "수량"), sel("owner", "담당", OWNERS), { k: "packed", label: "준비 완료", type: "check" }, txt("memo", "메모")];
-      case "cart": return [txt("name", "상품명", true), { k: "estimate", label: "예상 가격(원)", type: "number" }, { k: "actual", label: "실제 구매 가격(원)", type: "number" }, { k: "link", label: "상품 · 구매 링크", type: "url" }, sel("owner", "구매 담당", OWNERS), { k: "bought", label: "구매 완료", type: "check" }, { k: "memo", label: "메모", type: "textarea" }, { k: "detail", label: "상세 상품 정보", type: "textarea" }];
+      case "cart": return [txt("name", "상품명", true), { k: "estimate", label: "예상 가격(원)", type: "number" }, { k: "actual", label: "실제 구매 가격(원)", type: "number" }, { k: "link", label: "상품 · 구매 링크", type: "url" }, sel("owner", "구매 담당", OWNERS), { k: "bought", label: "구매 완료", type: "check" }, { k: "inBudget", label: "여행 경비에 포함 (예산관리에 반영)", type: "check" }, { k: "memo", label: "메모", type: "textarea" }, { k: "detail", label: "상세 상품 정보", type: "textarea" }];
       default: return [];
     }
   }
@@ -628,35 +624,9 @@ JJ.honeymoon = (function () {
       <ul class="hm-rows" role="list">${routes.map((x) => `<li class="hm-row"><div><p class="hm-row__title">${esc(x.from)} → ${esc(x.to)}${x.duration ? ` <span class="hm-meta">${esc(x.duration)}</span>` : ""}</p>${multiline(x.detail) || `<p class="hm-empty">방법 미입력</p>`}${amount(x)}</div>${actions("transport", x.id)}</li>`).join("")}</ul>`;
   }
 
-  /* ---------- 화면: 경비 ---------- */
-  function budget() {
-    const b = list("budget");
-    const m = money();
-    const st = info().sheetTotals;
-    const byCat = BUDGET_CATS.map((c) => [c, b.filter((x) => x.category === c)]).filter(([, xs]) => xs.length);
-    const cart = list("cart");
-    const cartEst = cart.reduce((s, x) => s + (Number(x.estimate) || 0), 0), cartAct = cart.filter((x) => x.bought).reduce((s, x) => s + (Number(x.actual != null ? x.actual : x.estimate) || 0), 0);
-    return `
-      <dl class="hm-sum">
-        <div><dt>전체 예산</dt><dd>${m.limit ? won(m.limit) : `<button class="hm-act" type="button" data-edit-info>입력</button>`}</dd></div>
-        <div><dt>예상 경비</dt><dd>${won(m.expected)}</dd></div>
-        <div><dt>결제 완료</dt><dd>${won(m.paid)}</dd></div>
-        <div><dt>미결제 예정</dt><dd>${won(m.unpaid)}</dd></div>
-        <div><dt>남은 예산</dt><dd>${m.left == null ? "—" : won(m.left)}</dd></div>
-        <div><dt>예산 사용률</dt><dd>${m.used == null ? "—" : `${m.used}%`}</dd></div>
-      </dl>
-      ${st ? `<p class="hm-meta">${m.expected === st.total ? `시트 총계 ${won(st.total)}와 일치` : `시트 총계 ${won(st.total)}와 ${won(Math.abs(m.expected - st.total))} 차이`}</p>` : ""}
-      <ul class="hm-dist" role="list" aria-label="항목별 경비">${byCat.map(([c, xs]) => { const s = xs.reduce((a, x) => a + (Number(x.estimate) || 0), 0); return `<li><span>${esc(c)}</span>${bar(pct(s, m.expected))}<b>${won(s)}</b></li>`; }).join("")}</ul>
-      <div class="hm-bar-row"><span class="hm-meta">장바구니(경비와 별도 집계) 예상 ${won(cartEst)} · 구매 ${won(cartAct)}</span><button class="btn btn--secondary btn--sm" type="button" data-add="budget">항목 추가</button></div>
-      ${byCat.map(([c, xs]) => `<h3 class="hm-h">${esc(c)}</h3><ul class="hm-rows" role="list">${xs.map((x) => `
-        <li class="hm-row">
-          <div>
-            <p class="hm-row__title">${esc(x.title)} ${x.foodId ? `<a class="hm-chip hm-chip--food" href="${link("food", `&item=${x.foodId}`)}">맛집탐방</a> ` : ""}<span class="hm-chip hm-chip--${esc(x.status || "unknown")}">${esc((PAY.find(([k]) => k === x.status) || PAY[0])[1])}</span></p>
-            <p class="hm-meta">예상 ${won(x.estimate)}${x.actual != null ? ` · 실제 ${won(x.actual)}` : ""}${x.foreignAmount != null ? ` · ${esc(x.foreignAmount)} ${esc(x.currency)} × ${esc(x.fxRate)}` : ""}${x.payer ? ` · ${ownerLabel(x.payer)}` : ""}${x.paidAt ? ` · ${md(x.paidAt)} 결제` : ""}</p>
-            ${x.detail ? `<details class="hm-more"><summary>세부 내용</summary>${multiline(x.detail)}</details>` : ""}${x.note ? `<p class="hm-meta">비고 · ${esc(x.note)}</p>` : ""}
-          </div>${actions("budget", x.id)}
-        </li>`).join("")}</ul>`).join("")}`;
-  }
+  /* ---------- 화면: 예산관리 (budget.js) ---------- */
+  const budCtx = () => ({ trip: TRIP, list, info });
+  function budget() { return JJ.hmBudget.render(budCtx()); }
 
   /* ---------- 화면: 준비 ---------- */
   function prepSec(params) {
@@ -681,7 +651,7 @@ JJ.honeymoon = (function () {
     return `${tabs}<div class="hm-bar-row"><span class="hm-meta">예상 ${won(est)} · 구매 ${won(act)}</span><button class="btn btn--secondary btn--sm" type="button" data-add="cart">상품 추가</button></div>
       <ul class="hm-rows" role="list">${xs.map((x) => `<li class="hm-row hm-row--check${x.bought ? " is-done" : ""}">${check("cart", x, "bought")}<div>
         <p class="hm-row__title">${esc(x.name)} <span class="hm-meta">${x.estimate != null ? won(x.estimate) : "가격 미정"}${x.actual != null ? ` · 실제 ${won(x.actual)}` : ""}</span></p>
-        ${x.owner ? `<p class="hm-meta">${ownerLabel(x.owner)}</p>` : ""}${multiline(x.memo)}${x.detail ? `<details class="hm-more"><summary>상세 정보</summary>${multiline(x.detail)}</details>` : ""}
+        ${x.owner || x.inBudget ? `<p class="hm-meta">${[ownerLabel(x.owner), x.inBudget ? "여행 경비에 포함" : ""].filter(Boolean).join(" · ")}</p>` : ""}${multiline(x.memo)}${x.detail ? `<details class="hm-more"><summary>상세 정보</summary>${multiline(x.detail)}</details>` : ""}
         <p class="hm-meta">${x.link ? `<a class="hm-link" href="${esc(x.link)}" target="_blank" rel="noopener">상품 링크</a> ` : ""}${x.packingId ? "준비물에 있음" : `<button class="hm-act" type="button" data-to-packing="${esc(x.id)}">준비물에 추가</button>`}</p>
       </div>${actions("cart", x.id)}</li>`).join("")}</ul>`;
   }
@@ -1006,7 +976,12 @@ JJ.honeymoon = (function () {
     // 선택된 탭이 보이도록 (모바일 가로 스크롤)
     root.querySelectorAll(".hm-sec.is-active, .hm-day.is-active, .trip-tabs__item.is-active").forEach((a) => a.scrollIntoView({ block: "nearest", inline: "center" }));
 
+    // 예산관리(budget.js)에 넘기는 도구
+    const bctx = { ...budCtx(), root, open, close: () => close(),
+      put: (x) => T().put(TRIP, "budget", x), remove: (id) => T().remove(TRIP, "budget", id), setInfo: (i) => T().setInfo(TRIP, i) };
+    const budUnmount = secOf(params) === "budget" ? JJ.hmBudget.mount(root) : null;
     const onClick = (e) => {
+      if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
       if (!el || !root.contains(el)) return;
       const d = el.dataset;
@@ -1199,7 +1174,9 @@ JJ.honeymoon = (function () {
           close(); goTrip(id, "places");
           return JJ.toast(`「${title}」 여행을 만들었어요.`);
         }
-        if (editing && editing.info) {
+        if (editing && editing.bud) {
+          JJ.hmBudget.submit(form, editing, bctx);
+        } else if (editing && editing.info) {
           const i = geoInfo();
           i.title = form.elements.title.value.trim() || tripTitle(T().trip(TRIP));
           i.start = form.elements.start.value; i.end = form.elements.end.value;
@@ -1279,6 +1256,7 @@ JJ.honeymoon = (function () {
     let cityTimer = null, citySeq = 0;
     const sugg = (ul, html) => { ul.innerHTML = html; ul.hidden = !html; };
     const onInput = (e) => {
+      if (editing && editing.bud && JJ.hmBudget.input(e, root)) return;
       const cq = e.target.closest("[data-geo-country]");
       if (cq) {
         const ul = root.querySelector("[data-geo-country-list]");
@@ -1449,6 +1427,7 @@ JJ.honeymoon = (function () {
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
+      if (budUnmount) budUnmount();
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
       root.removeEventListener("input", onInput);

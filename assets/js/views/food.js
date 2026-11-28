@@ -567,7 +567,7 @@ JJ.food = (function () {
 
       <section class="fd-sec">
         <h4 class="fd-sec__h">예산</h4>
-        ${bud ? `<p class="fd-bud">경비 「${esc(bud.title)}」 · 예상 ${esc(fmt(bud.estimate, "KRW"))}${bud.foreignAmount != null ? ` (${esc(fmt(bud.foreignAmount, bud.currency))})` : ""}${bud.actual != null ? ` · 실제 ${esc(fmt(bud.actual, "KRW"))}` : ""} · ${bud.status === "paid" ? "결제 완료" : bud.status === "planned" ? "결제 예정" : "미확인"} <a class="fd-link" href="${esc(ctx.link("budget"))}">예산관리에서 보기</a></p>` : `<p class="fd-hint">저장만 한 곳은 여행 예산에 더하지 않아요. 아래에서 직접 반영해요.</p>`}
+        ${bud ? `<p class="fd-bud">경비 「${esc(bud.title)}」 · 예상 ${esc(fmt(bud.estimate, "KRW"))}${bud.foreignAmount != null ? ` (${esc(fmt(bud.foreignAmount, bud.currency))})` : ""}${bud.actual != null ? ` · 실제 ${esc(fmt(bud.actual, "KRW"))}` : ""} · ${bud.status === "paid" ? "결제 완료" : bud.status === "partial" ? "부분 결제" : "결제 예정"} <a class="fd-link" href="${esc(ctx.link("budget"))}">예산관리에서 보기</a></p>` : `<p class="fd-hint">저장만 한 곳은 여행 예산에 더하지 않아요. 아래에서 직접 반영해요.</p>`}
         <form class="fd-menuform" data-fd-budform="${esc(x.id)}">
           <select class="fd-input fd-input--sm" name="basis" aria-label="예상 금액 기준"><option value="menu"${total ? " selected" : ""}${total ? "" : " disabled"}>선택 메뉴 합계${total ? ` ${esc(fmt(total, x.currency))}` : ""}</option><option value="each"${!total ? " selected" : ""}${x.priceEach != null && x.priceEach !== "" ? "" : " disabled"}>1인 예상 × 인원${x.priceEach != null && x.priceEach !== "" ? ` (${esc(fmt(x.priceEach, x.currency))})` : ""}</option></select>
           <input class="fd-input fd-input--sm" name="people" type="number" min="1" step="1" value="${esc((bud && bud.people) || 2)}" aria-label="방문 인원">
@@ -1008,7 +1008,7 @@ JJ.food = (function () {
         if (foreign && !(fxr > 0)) return JJ.toast("환율을 넣어 주세요. (1 " + x.currency + " = ?원)");
         const cur = linkedBudget(x.id);
         const detail = basis === "menu" ? `맛집탐방 · 선택 메뉴 합계 기준` : `맛집탐방 · 1인 예상 × ${ppl}명 기준`;
-        T().put(ctx.trip, "budget", { ...(cur || { category: "식비", status: "unknown", payer: "" }), title: x.name, estimate: Math.round(foreign ? amt * fxr : amt), currency: x.currency || "KRW", foreignAmount: foreign ? Math.round(amt * 100) / 100 : null, fxRate: fxr, people: ppl, detail, foodId: x.id });
+        T().put(ctx.trip, "budget", { ...(cur || { category: "식비", status: "planned", phase: "local", payer: "" }), title: x.name, estimate: Math.round(foreign ? amt * fxr : amt), currency: x.currency || "KRW", foreignAmount: foreign ? Math.round(amt * 100) / 100 : null, fxRate: fxr, people: ppl, detail, foodId: x.id });
         return JJ.toast(cur ? "예산의 예상 금액을 다시 반영했어요." : "예산관리 › 식비에 넣었어요.");
       }
       if (d.fdVisitform) {
