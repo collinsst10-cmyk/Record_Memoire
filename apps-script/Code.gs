@@ -62,7 +62,11 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 1 });
+      case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
+      case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
+      case 'travelDelete': return json_({ ok: true, travel: travelDelete_(p, user) });
+      case 'travelSeed':   return json_({ ok: true, travel: travelSeed_(p, user) });
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
       case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
@@ -528,4 +532,138 @@ function majiUpload_(p) {
       !p.data || p.data.length > 8*1024*1024) throw new Error('지원하는 파일 형식과 6MB 제한을 확인해 주세요.');
   const file = getPhotosFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.data),p.type,String(p.name).slice(0,150)));
   return {id:file.getId(),type:p.type,name:file.getName()};
+}
+
+/* ---------------------------------------------------------
+ * 여행 관리 (신혼여행 등) — 드라이브 「Record JJ/travel.json」 에 따로 저장
+ *   { version: 1, trips: { <tripId>: { id, kind, info, items: { <coll>: [ {id, ...}, ... ] } } } }
+ *   - 두 사람이 동시에 고쳐도 덮어쓰지 않도록 항목 「한 건씩」 저장 · 삭제 (잠금 안에서)
+ *   - travelSeed 는 같은 여행이 이미 있으면 아무것도 하지 않음 (최초 이전 중복 · 사용자 수정 덮어쓰기 방지)
+ * --------------------------------------------------------- */
+var TRAVEL_COLLS_ = ['days', 'schedule', 'transport', 'budget', 'tasks', 'packing', 'cart', 'places', 'bookings', 'notes'];
+
+function getTravelFile_() {
+  const id = props_().getProperty('TRAVEL_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('travel.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('travel.json', JSON.stringify({ version: 1, trips: {} }, null, 2), 'application/json');
+  props_().setProperty('TRAVEL_ID', file.getId());
+  return file;
+}
+
+function readTravel_() {
+  try {
+    const doc = JSON.parse(getTravelFile_().getBlob().getDataAsString('UTF-8') || '{}');
+    if (!doc.trips || typeof doc.trips !== 'object') doc.trips = {};
+    return doc;
+  } catch (e) {
+    throw codeError_('server_error', 'travel.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+}
+
+function writeTravel_(doc) {
+  doc.version = 1;
+  doc.updatedAt = new Date().toISOString();
+  const text = JSON.stringify(doc);
+  if (text.length > 4000000) throw codeError_('bad_request', '여행 자료가 너무 커요.');
+  getTravelFile_().setContent(text);
+}
+
+// 받은 값을 안전한 JSON 으로 (글자 4000자 · 배열 200개 · 깊이 4단계까지, 키는 영문 · 숫자 · _ 만)
+function cleanTravelValue_(v, depth) {
+  if (v === null || typeof v === 'boolean') return v;
+  if (typeof v === 'number') return isFinite(v) ? v : null;
+  if (typeof v === 'string') return v.slice(0, 4000);
+  if (depth >= 4) return null;
+  if (Array.isArray(v)) return v.slice(0, 200).map(function (x) { return cleanTravelValue_(x, depth + 1); });
+  if (typeof v === 'object') {
+    const out = {};
+    Object.keys(v).slice(0, 60).forEach(function (k) {
+      if (/^[A-Za-z][A-Za-z0-9_]{0,29}$/.test(k)) out[k] = cleanTravelValue_(v[k], depth + 1);
+    });
+    return out;
+  }
+  return null;
+}
+
+function travelTripId_(id) {
+  const s = String(id || '');
+  if (!/^[a-z][a-z0-9-]{0,39}$/.test(s)) throw codeError_('bad_request', '여행 정보를 확인해 주세요.');
+  return s;
+}
+
+function withTravel_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readTravel_();
+    const changed = fn(doc);
+    if (changed !== false) writeTravel_(doc);
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureTrip_(doc, tripId) {
+  const trip = doc.trips[tripId] || (doc.trips[tripId] = { id: tripId, kind: tripId, info: {}, items: {} });
+  if (!trip.items || typeof trip.items !== 'object') trip.items = {};
+  return trip;
+}
+
+// p: { trip, coll, item }  — coll 이 'info' 면 여행 기본 정보 통째로
+function travelPut_(p, user) {
+  const tripId = travelTripId_(p.trip);
+  return withTravel_(function (doc) {
+    const trip = ensureTrip_(doc, tripId);
+    const now = new Date().toISOString();
+    if (p.coll === 'info') {
+      const info = cleanTravelValue_(p.item || {}, 0) || {};
+      info.updatedAt = now; info.updatedBy = user.email;
+      trip.info = info;
+      return;
+    }
+    if (TRAVEL_COLLS_.indexOf(p.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+    const item = cleanTravelValue_(p.item || {}, 0) || {};
+    if (!/^[\w-]{1,60}$/.test(String(item.id || ''))) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+    const list = Array.isArray(trip.items[p.coll]) ? trip.items[p.coll] : (trip.items[p.coll] = []);
+    const i = list.findIndex(function (x) { return x && x.id === item.id; });
+    item.updatedAt = now; item.updatedBy = user.email;
+    if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = item; }
+    else {
+      if (list.length >= 1000) throw codeError_('bad_request', '항목이 너무 많아요.');
+      item.createdBy = user.email; list.push(item);
+    }
+  });
+}
+
+// p: { trip, coll, id }
+function travelDelete_(p, user) {
+  const tripId = travelTripId_(p.trip);
+  return withTravel_(function (doc) {
+    const trip = doc.trips[tripId];
+    if (!trip || TRAVEL_COLLS_.indexOf(p.coll) < 0 || !Array.isArray(trip.items[p.coll])) return false;
+    trip.items[p.coll] = trip.items[p.coll].filter(function (x) { return x && x.id !== p.id; });
+  });
+}
+
+// p: { trip: { id, kind, info, items } } — 이미 있으면 그대로 둠
+function travelSeed_(p, user) {
+  const src = p.trip || {};
+  const tripId = travelTripId_(src.id);
+  return withTravel_(function (doc) {
+    if (doc.trips[tripId]) return false;
+    const trip = cleanTravelValue_({ id: tripId, kind: src.kind || tripId, info: src.info || {} }, 0);
+    trip.items = {};
+    TRAVEL_COLLS_.forEach(function (c) {
+      const list = (src.items && Array.isArray(src.items[c])) ? src.items[c].slice(0, 1000) : [];
+      trip.items[c] = list.map(function (x) { return cleanTravelValue_(x, 1); })
+        .filter(function (x) { return x && /^[\w-]{1,60}$/.test(String(x.id || '')); });
+    });
+    trip.seededAt = new Date().toISOString();
+    trip.seededBy = user.email;
+    doc.trips[tripId] = trip;
+  });
 }
