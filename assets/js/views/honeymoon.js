@@ -346,14 +346,24 @@ JJ.honeymoon = (function () {
     if (next) next.current = true;
     return { list: out, done: out.filter((s) => s.state === "done" || s.state === "na").length, next };
   }
+  // 여행 준비 단계: 기본은 한 줄 요약(원형 스탬프 1~7), 펼치면 전체 단계 이름 · 진행 상태. 펼침 상태는 다시 그려도 유지
+  let stepsOpen = false;
+  const STATE_TXT = { done: "완료", doing: "진행 중", todo: "준비 전", na: "해당 없음" };
   function stepper() {
     const s = steps();
-    return `<div class="hm-steps" aria-label="여행 계획 단계">
+    const stTxt = (x) => x.current ? "지금 할 단계" : STATE_TXT[x.state];
+    const stamp = (x) => `<li class="hm-step is-${x.state}${x.current ? " is-current" : ""}"><a href="${link(x.sec)}" title="${esc(x.n + ". " + x.label + " · " + stTxt(x))}" aria-label="${esc(x.n + "단계 " + x.label + ", " + stTxt(x))}"${x.current ? ' aria-current="step"' : ""}><b>${x.n}</b></a></li>`;
+    const row = (x) => `<li class="hm-stepx is-${x.state}${x.current ? " is-current" : ""}"><a href="${link(x.sec)}"><b>${x.n}</b><span>${esc(x.label)}</span><em>${stTxt(x)}</em></a></li>`;
+    return `<div class="hm-steps${stepsOpen ? " is-open" : ""}" aria-label="여행 준비 단계">
       <div class="hm-steps__inner">
-        <span class="hm-steps__sum">계획 ${s.done}/7</span>
-        <ol class="hm-steps__list" role="list">${s.list.map((x) => `<li class="hm-step is-${x.state}${x.current ? " is-current" : ""}"><a href="${link(x.sec)}" title="${esc(x.hint)}"><b>${x.n}</b><span>${x.label}</span></a></li>`).join("")}</ol>
-        ${s.next ? `<a class="hm-steps__next" href="${link(s.next.sec)}">다음 · ${s.next.label}</a>` : `<span class="hm-steps__next">계획 완료</span>`}
+        <p class="hm-steps__sum">우리의 여행 준비 <span>${s.done}/7</span></p>
+        <ol class="hm-steps__list" role="list">${s.list.map(stamp).join("")}</ol>
+        <div class="hm-steps__side">
+          ${s.next ? `<a class="hm-steps__next" href="${link(s.next.sec)}"><span>다음</span>${esc(s.next.label)}</a>` : `<span class="hm-steps__next">준비 완료</span>`}
+          <button class="hm-steps__toggle" type="button" data-steps-toggle aria-expanded="${stepsOpen}" aria-controls="hm-steps-all">${stepsOpen ? "접기" : "펼치기"}</button>
+        </div>
       </div>
+      <ol class="hm-steps__all" id="hm-steps-all" role="list"${stepsOpen ? "" : " hidden"}>${s.list.map(row).join("")}</ol>
     </div>`;
   }
 
@@ -928,8 +938,10 @@ JJ.honeymoon = (function () {
     return `
       <div class="hm-nav">
         ${tabsHtml}
-        <nav class="hm-secs" aria-label="신혼여행 메뉴"><div class="hm-secs__inner">${SECS.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</div></nav>
-        ${stepper()}
+        <div class="hm-panel">
+          <nav class="hm-secs" aria-label="신혼여행 메뉴"><div class="hm-secs__inner">${SECS.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}><span>${l}</span></a>`).join("")}</div></nav>
+          ${stepper()}
+        </div>
       </div>
       <div class="container hm" data-sec="${sec}">
         <p class="hm-sync" data-hm-sync>${SYNC[T().syncState()] || ""}</p>
@@ -957,6 +969,13 @@ JJ.honeymoon = (function () {
       const el = e.target.closest("button, [data-toggle]");
       if (!el || !root.contains(el)) return;
       const d = el.dataset;
+      if ("stepsToggle" in d) { // 다시 그리지 않고 바로 펼치기 / 접기
+        stepsOpen = !stepsOpen;
+        const box = el.closest(".hm-steps"), all = box.querySelector(".hm-steps__all");
+        box.classList.toggle("is-open", stepsOpen); all.hidden = !stepsOpen;
+        el.setAttribute("aria-expanded", String(stepsOpen)); el.textContent = stepsOpen ? "접기" : "펼치기";
+        return;
+      }
       if ("formClose" in d) return close();
       if ("editInfo" in d) return open(infoForm(), { info: true });
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });

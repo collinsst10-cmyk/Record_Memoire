@@ -3,43 +3,180 @@
    글자 · 간격 · 가는 선 중심, 카드는 꼭 필요한 곳(티켓 · 요약)만
    ========================================================= */
 
-/* ---------- 상단 고정 탭 (헤더 바로 아래) ---------- */
+/* ---------- 여행 메뉴 — 스크랩북 스타일 (2026-11-29, 사용자 지정 색 · 이 화면에서만 사용) ----------
+   상위: 다이어리 인덱스 탭(신혼 · 국내 · 해외) → 선택된 탭이 아래 아이보리 패널과 이어짐
+   패널: 하위 메뉴 8칸(선택 = 버터 마스킹테이프) + 금색 점선 + 여행 준비 1~7 스탬프 */
+.travel {
+  --tr-navy: #203C5C;
+  --tr-paper: #FFFCF4;
+  --tr-line: #D8C9A9;
+  --tr-gold: #D5BB87;
+  --tr-tape: #FFEBAB;
+  --tr-sage: #C3D2BE;
+  --tr-butter: #F9DEA2;
+}
 .hm-nav, .travel > .trip-tabs {
   position: sticky;
   top: var(--header-h);
   z-index: 25;
   background: var(--c-bg);
-  border-bottom: 1px solid var(--c-line);
+  padding-top: 8px;
 }
-.trip-tabs__inner, .hm-secs__inner {
-  display: flex;
-  gap: 4px;
+.hm-nav { padding-bottom: 8px; }
+.travel > .trip-tabs { border-bottom: 1px solid var(--tr-line); }
+.trip-tabs__inner, .hm-panel {
   max-width: var(--container);
   margin: 0 auto;
-  padding: 0 var(--gutter);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.trip-tabs__inner::-webkit-scrollbar, .hm-secs__inner::-webkit-scrollbar { display: none; }
-.trip-tabs__item, .hm-sec {
+.trip-tabs__inner {
+  display: flex;
+  gap: 10px;
+  padding: 0 var(--gutter);
+}
+/* 인덱스 탭 */
+.trip-tabs__item {
   position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 128px;
   min-height: 44px;
+  margin-bottom: -1px;               /* 아래 패널 테두리와 겹쳐 이어지게 */
   padding: 0 12px;
-  font-size: var(--fs-sm);
-  color: var(--c-muted);
+  border: 1px solid var(--tr-line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--tr-tab, var(--tr-paper));
+  font-size: 1rem;
+  font-weight: var(--fw-4);
+  color: var(--tr-navy);
   white-space: nowrap;
 }
-.trip-tabs__item { font-size: var(--fs-base); }
-.trip-tabs__item.is-active, .hm-sec.is-active { color: var(--navy); }
-.trip-tabs__item.is-active::after, .hm-sec.is-active::after {
-  content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--navy);
+.trip-tabs__item--honeymoon { --tr-tab: #EEDBCF; }
+.trip-tabs__item--domestic  { --tr-tab: #F3E5B8; }
+.trip-tabs__item--abroad    { --tr-tab: #DCE8F0; }
+.trip-tabs__item.is-active {
+  z-index: 1;
+  background: var(--tr-paper);
+  box-shadow: 0 1px 0 var(--tr-paper);  /* 패널 윗선을 덮어 탭과 패널이 한 면이 됨 */
 }
-.hm-nav .trip-tabs { border-bottom: 1px solid var(--c-line); }
-.hm-secs__inner { gap: 0; }
-.hm-sec { min-height: 40px; padding: 0 11px; }
+.trip-tabs__item:focus-visible, .hm-sec:focus-visible, .hm-step a:focus-visible, .hm-steps__toggle:focus-visible {
+  outline: 2px solid var(--tr-navy); outline-offset: -2px;
+}
+
+/* 아이보리 패널 (하위 메뉴 + 여행 준비) */
+.hm-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--gutter));
+  padding: 0 18px;
+  background: var(--tr-paper);
+  border: 1px solid var(--tr-line);
+  border-radius: 12px;
+}
+.hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 12px); } /* 패널 둥근 모서리 안쪽에서 탭 시작 */
+.hm-secs__inner {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  padding: 4px 0;
+}
+.hm-sec {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 1rem;
+  font-weight: var(--fw-3);
+  color: var(--tr-navy);
+  white-space: nowrap;
+}
+.hm-sec > span { position: relative; z-index: 0; padding: 9px 20px; }
+.hm-sec.is-active > span::before {   /* 마스킹테이프: 배경만 살짝 기울임, 글자는 수평 */
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--tr-tape);
+  border-radius: 3px;
+  transform: rotate(-2deg);
+}
+.hm-sec:hover > span { text-decoration: underline; text-decoration-color: var(--tr-gold); text-underline-offset: 5px; }
+.hm-sec.is-active:hover > span { text-decoration: none; }
+
+/* 여행 준비 진행 */
+.hm-steps { border-top: 1px dashed var(--tr-gold); }
+.hm-steps__inner { display: flex; align-items: center; gap: 16px; min-height: 48px; }
+.hm-steps__sum { flex: none; margin: 0; font-size: var(--fs-sm); color: var(--tr-navy); white-space: nowrap; }
+.hm-steps__sum span { margin-left: 4px; color: var(--c-ink-soft); }
+.hm-steps__list { display: flex; align-items: center; flex: 1; min-width: 0; margin: 0; padding: 0; }
+.hm-step { display: flex; align-items: center; flex: 1; }
+.hm-step:first-child { flex: none; }
+.hm-step + .hm-step::before { content: ""; flex: 1; min-width: 6px; border-top: 1px dashed var(--tr-gold); }
+.hm-step a { display: grid; place-items: center; min-width: 36px; min-height: 44px; }
+.hm-step b {
+  display: grid; place-items: center;
+  width: 27px; height: 27px; border-radius: 50%;
+  box-sizing: border-box;
+  border: 1px solid var(--tr-line);
+  background: var(--tr-paper);
+  font-size: 0.75rem; font-weight: var(--fw-4); color: var(--tr-navy);
+}
+.hm-step.is-done b { background: var(--tr-sage); border-color: var(--tr-sage); }
+.hm-step.is-na b { background: var(--tr-paper); border: 1px dashed var(--tr-sage); color: var(--c-muted); }
+.hm-step.is-doing b { border-color: var(--tr-gold); }
+.hm-step.is-current b { background: var(--tr-butter); border-color: var(--tr-gold); }
+.hm-steps__side { flex: none; display: flex; align-items: center; gap: 4px; }
+.hm-steps__next { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--tr-navy); white-space: nowrap; }
+.hm-steps__next span { margin-right: 6px; color: var(--c-ink-soft); }
+.hm-steps__toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 4px 0 8px;
+  background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); color: var(--tr-navy);
+}
+.hm-steps__toggle::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
+.hm-steps.is-open .hm-steps__toggle::after { margin-top: 3px; transform: rotate(-135deg); }
+/* 펼친 목록: 전체 단계 이름 · 상태 */
+.hm-steps__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; margin: 0; padding: 4px 0 8px; border-top: 1px dashed var(--tr-gold); }
+.hm-steps__all[hidden] { display: none; }
+.hm-stepx a { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-sm); color: var(--tr-navy); text-decoration: none; }
+.hm-stepx b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--tr-line); background: var(--tr-paper); font-size: 0.6875rem; font-weight: var(--fw-4); }
+.hm-stepx.is-done b { background: var(--tr-sage); border-color: var(--tr-sage); }
+.hm-stepx.is-na b { border: 1px dashed var(--tr-sage); color: var(--c-muted); }
+.hm-stepx.is-doing b { border-color: var(--tr-gold); }
+.hm-stepx.is-current b { background: var(--tr-butter); border-color: var(--tr-gold); }
+.hm-stepx span { flex: 1; min-width: 0; }
+.hm-stepx em { flex: none; font-style: normal; font-size: var(--fs-xs); color: var(--c-ink-soft); }
+
+/* 좁은 화면: 하위 메뉴는 가로 스크롤(줄바꿈 없음) */
+@media (max-width: 720px) {
+  .hm-panel { padding: 0 14px; }
+  .hm-secs__inner {
+    display: flex; gap: 2px;
+    margin: 0 -14px; padding: 4px 14px;
+    overflow-x: auto; scrollbar-width: none;
+    scroll-padding: 0 14px;
+  }
+  .hm-secs__inner::-webkit-scrollbar { display: none; }
+  .hm-sec { flex: none; }
+  .hm-sec > span { padding: 9px 16px; }
+}
+/* 모바일: 상위 탭 3개 한 줄(균등), 준비 단계는 요약 1줄 + 스탬프 1줄 */
+@media (max-width: 640px) {
+  .hm-nav, .travel > .trip-tabs { position: static; }  /* 메뉴가 화면을 덜 차지하도록 고정 해제 */
+  .hm-nav { padding-bottom: 4px; }
+  .trip-tabs__inner { gap: 8px; }
+  .hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 8px); }
+  .trip-tabs__item { flex: 1 1 0; width: auto; min-width: 0; padding: 0 6px; }
+  .hm-steps__inner { flex-wrap: wrap; gap: 0 8px; }
+  .hm-steps__sum { flex: 1; }
+  .hm-steps__side { min-width: 0; }
+  .hm-steps__next { display: block; min-width: 0; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; line-height: 44px; }
+  .hm-steps__list { order: 3; flex: 1 0 100%; padding-bottom: 2px; }
+  .hm-step a { min-width: 40px; }
+  .hm-steps__all { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .hm-steps__next span { display: none; }
+}
 
 /* ---------- 본문 공통 ---------- */
 .hm { padding-top: var(--sp-4); padding-bottom: var(--sp-8); }
@@ -167,7 +304,7 @@
 /* 체크 · 작은 버튼의 누르는 영역은 44px (모바일 규칙) */
 .hm-checkwrap { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -8px -10px -12px; cursor: pointer; }
 .hm-checkwrap .hm-check { margin: 0; }
-@media (max-width: 640px) { .hm-act { min-height: 44px; min-width: 44px; } .hm-sec { min-height: 44px; } }
+@media (max-width: 640px) { .hm-act { min-height: 44px; min-width: 44px; } }
 
 /* =========================================================
    일정 (2026-11-28 개편) — 도시별 날짜 띠 · 일별/전체 · 타임라인
@@ -304,29 +441,6 @@
 /* =========================================================
    계획 단계 · 여행지(국가 · 도시) · 개요 대시보드 (2026-11-28)
    ========================================================= */
-/* 상단 진행 단계 (고정 메뉴 안, 한 줄) */
-.hm-steps { border-top: 1px solid var(--c-line); }
-.hm-steps__inner { display: flex; align-items: center; gap: 12px; max-width: var(--container); margin: 0 auto; padding: 6px var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.hm-steps__inner::-webkit-scrollbar { display: none; }
-.hm-steps__sum { flex: none; font-size: var(--fs-xs); color: var(--navy); }
-.hm-steps__list { display: flex; align-items: center; flex: 1; min-width: max-content; }
-.hm-step { display: flex; align-items: center; }
-.hm-step + .hm-step::before { content: ""; width: 18px; height: 1px; margin: 0 4px; background: var(--c-line-strong); }
-.hm-step.is-done + .hm-step::before { background: var(--navy); }
-.hm-step a { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 6px; border-radius: 8px; font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; }
-.hm-step b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 0.6875rem; font-weight: var(--fw-4); box-shadow: inset 0 0 0 1px var(--c-line-strong); color: var(--c-muted); }
-.hm-step.is-done b, .hm-step.is-na b { background: var(--navy); color: var(--cloud-puff); box-shadow: none; }
-.hm-step.is-na b { background: var(--c-line-strong); }
-.hm-step.is-doing b { box-shadow: inset 0 0 0 1.5px var(--navy); color: var(--navy); }
-.hm-step.is-current a { background: var(--buttercup-sky); color: var(--navy); }
-.hm-step.is-done a, .hm-step.is-doing a { color: var(--c-ink-soft); }
-.hm-steps__next { flex: none; font-size: var(--fs-xs); color: var(--c-accent); white-space: nowrap; }
-@media (max-width: 640px) {
-  .hm-step span { display: none; }            /* 모바일: 번호만, 현재 단계는 이름도 */
-  .hm-step.is-current span { display: inline; }
-  .hm-step a { min-height: 40px; }
-}
-
 /* 국기 (국가 식별용 예외) */
 .geo-flag { display: inline-block; width: 20px; height: 15px; margin-right: 6px; border-radius: 2px; object-fit: cover; vertical-align: -2px; box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.12); }
 
@@ -408,10 +522,8 @@
   .geo-imgedit { grid-template-columns: 1fr; }
   .geo-chip .hm-act, .geo-city__acts .hm-act, .geo-stays .hm-act, .hm-step-row .hm-act { min-height: 44px; }
 }
-.hm-steps__next { display: inline-flex; align-items: center; min-height: 32px; }
 @media (max-width: 640px) {
-  .hm-steps__inner { padding-top: 2px; padding-bottom: 2px; }
-  .hm-steps__next, .hm-link, .geo-credit, .hm-ovb__head { display: inline-flex; align-items: center; min-height: 44px; }
+  .hm-link, .geo-credit, .hm-ovb__head { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 /* =========================================================
