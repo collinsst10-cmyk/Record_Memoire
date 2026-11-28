@@ -23,7 +23,7 @@
  *     - 외화인데 원화 금액이 없으면(환율 미정) 합계에서 빼고 따로 안내 — 임의 환율을 쓰지 않음
  * 다른 메뉴 연결 (같은 비용을 두 번 세지 않음)
  *   - 일정 · 교통의 budgetId, 맛집탐방의 foodId → 경비 한 건에서만 집계, 표에 「연결」 표시
- *   - 장바구니 「여행 경비에 포함」(inBudget) 상품만 「여행 준비물」 분류에 읽기 전용 줄로 (수정은 체크리스트에서)
+ *   - 장바구니 「여행 경비에 포함」(inBudget) 상품만 「여행 준비물」 분류에 읽기 전용 줄로 (수정은 준비물 메뉴에서)
  */
 JJ.hmBudget = (function () {
   const DEFAULT_CATS = ["항공권", "교통", "숙소", "식비", "관광 및 체험", "쇼핑", "여행 준비물", "기타"];
@@ -270,11 +270,11 @@ JJ.hmBudget = (function () {
       <td class="bp-c-act"><button class="bp-more" type="button" data-bud-edit="${esc(x.id || "")}"${x.id ? "" : " hidden"} aria-label="${esc(title)} 상세 · 통화 · 결제자 · 메모 · 분류 이동 · 삭제">상세</button></td>
     </tr>`;
   }
-  // 장바구니에서 「경비에 포함」한 상품 (읽기 전용 — 체크리스트에서 수정)
+  // 장바구니에서 「경비에 포함」한 상품 (읽기 전용 — 준비물 메뉴에서 수정)
   function cartRow(l) {
     const x = l.x;
     return `<tr class="bp-row bp-row--linked" data-row="${esc(l.id)}">
-      <td class="bp-c-name"><span class="bp-handle bp-handle--none" aria-hidden="true"></span><span class="bp-name"><span class="bp-text">${esc(x.name)}</span><span class="bp-meta">체크리스트 · 장바구니 연결</span></span></td>
+      <td class="bp-c-name"><span class="bp-handle bp-handle--none" aria-hidden="true"></span><span class="bp-name"><span class="bp-text">${esc(x.name)}</span><span class="bp-meta">준비물 · 장바구니 연결</span></span></td>
       <td class="num" data-label="예상"><span class="bp-text">${l.est != null ? fmt0(l.est) : "—"}</span></td>
       <td class="num" data-label="실제"><span class="bp-text">${l.act != null ? fmt0(l.act) : "—"}</span></td>
       <td class="bp-c-st"><span class="bp-chip bp-st--${l.st}">${payLabel(l.st)}</span></td>

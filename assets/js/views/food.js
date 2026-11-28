@@ -1,7 +1,7 @@
 /**
  * 여행 계획 › 맛집탐방 — 여행지 맛집 · 카페를 함께 조사하고, 갈 곳 · 먹고 싶은 메뉴를 정해 일정 · 예산과 연결
  * ---------------------------------------------------------
- * 화면: 위 도시 탭(장소설정의 도시, 방문 순서대로) · 왼쪽 「맛집 찾기」 검색 패널 · 오른쪽 지도 + 가고 싶은 곳(목록 / 지도 / 갤러리)
+ * 화면: 위 도시 탭(여행장소의 도시, 방문 순서대로) · 왼쪽 「맛집 찾기」 검색 패널 · 오른쪽 지도 + 가고 싶은 곳(목록 / 지도 / 갤러리)
  *       장소를 누르면 상세 패널(PC 오른쪽, 폰 아래에서 올라옴)
  * 데이터 (JJ.travel, 여행마다 따로)
  *   food      : 맛집 · 카페 한 곳 { id, cityId, name, category, cuisine, image, lat, lng, osmId, priceEach, currency, menus[], reserve{}, visit{}, altIds[], ... }
@@ -431,7 +431,7 @@ JJ.food = (function () {
       <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-near-go="${esc(a.key)}">주변 맛집 · 카페 찾기</button></div></div>`;
   }
 
-  // 관광지(장소설정의 관광지) · 숙소(일정의 숙소 유형) — 위치는 Nominatim 으로 찾아 이 기기에 캐시
+  // 관광지(여행장소의 관광지) · 숙소(일정의 숙소 유형) — 위치는 Nominatim 으로 찾아 이 기기에 캐시
   function anchors() {
     const s = st();
     const inCity = (cid) => s.city === "all" || !cid || cid === s.city;
@@ -1064,7 +1064,7 @@ JJ.food = (function () {
     ctx = c;
     const s = st();
     if (!cities().length && !foods().length) {
-      return `<div class="fd" data-fd data-view="list"><p class="fd-empty fd-empty--big">장소설정에서 여행할 도시를 먼저 등록해 주세요. 도시를 기준으로 맛집을 찾아요.</p><p><a class="fd-btn" href="${esc(ctx.link("places"))}">장소설정으로 가기</a> <button class="fd-btn" type="button" data-fd-manual>매장 직접 등록</button></p><div class="fd-sheet" data-fd-part="sheet" hidden></div></div>`;
+      return `<div class="fd" data-fd data-view="list"><p class="fd-empty fd-empty--big">여행장소에서 여행할 도시를 먼저 등록해 주세요. 도시를 기준으로 맛집을 찾아요.</p><p><a class="fd-btn" href="${esc(ctx.link("places"))}">여행장소으로 가기</a> <button class="fd-btn" type="button" data-fd-manual>매장 직접 등록</button></p><div class="fd-sheet" data-fd-part="sheet" hidden></div></div>`;
     }
     return `
       <div class="fd" data-fd data-view="${esc(s.view)}">
