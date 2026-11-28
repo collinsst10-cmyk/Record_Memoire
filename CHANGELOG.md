@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/budget-plan — 예산관리 2차: 하위 메뉴 개요 / 경비 계획 분리. 개요는 전체 예산 패널 · 도넛 · 분류별 예상 경비 표(막대그래프 제거), 경비 계획은 30% 분류 목록(추가 · 이름 · 색 · 끌어서 순서 · 삭제) | 70% 세부항목 표 직접 입력(Enter/Tab, 쉼표, 실시간 소계), 예상 · 실제 금액 분리, 부분 결제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-plan.md)
 - Claude · claude/trips-menu-order — 여행 계획 하위 메뉴를 개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방 · 준비물로(이름 변경 · 순서 변경, 주소는 그대로) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-menu-order.md)
 - Claude · claude/food-explore — 여행 계획 › 맛집탐방 신설: 도시 탭 · 검색 패널(Overpass) · Leaflet/OSM 지도 · 목록/지도/갤러리 · 두 사람 선호도 · 먹고 싶은 메뉴 · 예약/방문 기록 · 대체 맛집 · 일정/예산 연결(foodId), 서버 travelVersion 3 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-explore.md)
 - Claude · claude/budget-ui — 예산관리 1차: 전체 여행 예산 패널(예산 설정 · 결제 완료/예정/여유 막대 · 초과 표시) + 항목별 예산 도넛(분류 필터 연동) + 여행 경비 목록(결제 상태 · 사전/현지 필터, 줄을 눌러 수정), 경비 양식(통화 · 수동 환율 · 원화 환산 · 부분 결제 · 결제자 김준호/김조안/공동), 장바구니 「여행 경비에 포함」 연결 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-ui.md)
