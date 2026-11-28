@@ -60,6 +60,7 @@
   --font-serif:   var(--font-paperlogy);
   --font-display: var(--font-paperlogy);
   /* 예외: 홈 표지의 두 사람 이름만 (사용자 요청 2026-11-28) */
+  --font-date:   "Gowun Batang", "Noto Serif KR", Georgia, serif; /* 여행장소의 방문 기간에만 (사용자 요청 2026-11-29) */
   --font-names:  "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
   --font-script: "Great Vibes", "Cormorant Garamond", cursive;
 

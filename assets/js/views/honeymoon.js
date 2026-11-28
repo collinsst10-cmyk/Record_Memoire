@@ -856,9 +856,10 @@ JJ.honeymoon = (function () {
     </div>`;
   }
 
-  // 방문 기간 표시 「5.14. ~ 5.16.」 (PC 기간 글자)
-  const dot = (iso) => { const [, m, d] = iso.split("-").map(Number); return `${m}.${d}.`; };
+  // 방문 기간 표시 「5. 14.(금) ~ 5. 16.(일)」 (PC 기간 글자)
+  const dot = (iso) => `${md(iso)}(${wday(iso)})`;
   const stayWhen = (s) => (s.start ? `${dot(s.start)}${s.end && s.end !== s.start ? ` ~ ${dot(s.end)}` : ""}` : "기간 미정");
+  const termHtml = (s) => esc(stayWhen(s)).replace(/\([월화수목금토일]\)/g, "<i>$&</i>"); // 요일은 조금 작게
   // 방문 삭제 확인 (어느 방문을 묻는 중인지). 지우는 것은 그 방문 구간 하나뿐 — 도시 · 다른 방문 · 일정 · 예약 · 맛집 · 경비는 그대로
   let stayAsk = null;
   function stayImpact(s) {
@@ -897,8 +898,8 @@ JJ.honeymoon = (function () {
     const stLabel = (k) => (PLACE_STATUS.find(([s]) => s === k) || PLACE_STATUS[0])[1];
     const mapUrl = (x) => x.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, cityName(cityOf(x.cityId)) || x.city].filter(Boolean).join(" "))}`;
     const filterLink = (cityId, st) => link("places", `${cityId ? `&cityId=${encodeURIComponent(cityId)}` : ""}${st ? `&st=${st}` : ""}`);
-    // 기간 글자 크기: 가장 긴 도시명 · 날짜를 넣고 남는 너비에 맞춰 20~26px (travel.css .pl-city__term). 모든 줄이 같은 크기 · 너비
-    const termCh = Math.max(13, ...stays.map((s) => stayWhen(s).length));
+    // 기간 글자 크기: 가장 긴 도시명 · 날짜를 넣고 남는 너비에 맞춰 17~26px (travel.css .pl-city__term). 모든 줄이 같은 크기 · 너비
+    const termCh = Math.max(21, ...stays.map((s) => stayWhen(s).length));
     const nameW = Math.max(90, ...stays.map((s) => Math.max(shortKo(s.name).length * 31, String((cityOf(s.cityId) || {}).en || "").length * 11.5)));
     // 기간에는 날짜만 — 「날짜 확정」 · 거점은 영문 도시명 옆에 작게 (PC)
     const tag = (s) => [s.fixed ? "날짜 확정" : "", s.type === "day" && s.baseStayId ? `거점 ${shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""].filter(Boolean).join(" · ");
@@ -913,7 +914,7 @@ JJ.honeymoon = (function () {
           <span class="pl-city__main"><b class="pl-city__name">${esc(shortKo(s.name))}</b><span class="pl-city__when">${when}${s.fixed ? " · 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc(shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || ""))}` : ""}</span></span>
           ${c.en || tag(s) ? `<span class="pl-city__en">${esc(c.en || "")}${tag(s) ? `<span class="pl-city__tag">${esc(tag(s))}</span>` : ""}</span>` : ""}
         </button>
-        <span class="pl-city__term" data-term>${esc(stayWhen(s))}</span>
+        <span class="pl-city__term" data-term>${termHtml(s)}</span>
         ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
         <button class="pl-city__del" type="button" data-stay-ask="${esc(s.id)}" aria-expanded="${stayAsk === s.id}" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 방문 삭제">삭제</button>
         ${stayAsk === s.id ? stayAskHtml(s) : ""}
@@ -1465,7 +1466,7 @@ JJ.honeymoon = (function () {
       const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const top0 = ol.getBoundingClientRect().top;
       const box = rows.map((x) => { const r = x.getBoundingClientRect(); return { top: r.top - top0, h: r.height, mid: r.top - top0 + r.height / 2 }; }); // 목록 안의 원래 자리 (스크롤과 무관)
-      const texts = rows.map((x) => ({ no: x.querySelector("[data-no]"), term: x.querySelector("[data-term]"), when: x.querySelector(".pl-city__when") })).map((t) => ({ ...t, no0: t.no.textContent, term0: t.term.textContent, when0: t.when ? t.when.textContent : "" }));
+      const texts = rows.map((x) => ({ no: x.querySelector("[data-no]"), term: x.querySelector("[data-term]"), when: x.querySelector(".pl-city__when") })).map((t) => ({ ...t, no0: t.no.textContent, term0: t.term.innerHTML, when0: t.when ? t.when.textContent : "" }));
       const stays0 = geoInfo().stays || [], start0 = geoInfo().start;
       const y0 = e.clientY - top0;
       let order = rows.map((_, n) => n), at = from, lastY = e.clientY, raf = 0, done = false;
@@ -1486,7 +1487,7 @@ JJ.honeymoon = (function () {
           texts[n].no.textContent = String(i + 1).padStart(2, "0");
           const s = sim.get(rows[n].dataset.stay);
           if (!s || !s.start) return;
-          texts[n].term.textContent = stayWhen(s);
+          texts[n].term.innerHTML = termHtml(s);
           if (texts[n].when) texts[n].when.textContent = `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}${s.fixed ? " · 확정" : ""}`;
         });
       }
@@ -1529,7 +1530,7 @@ JJ.honeymoon = (function () {
         if (canceled) {
           at = from; order = rows.map((_, n) => n);
           preview();
-          texts.forEach((t) => { t.no.textContent = t.no0; t.term.textContent = t.term0; if (t.when) t.when.textContent = t.when0; });
+          texts.forEach((t) => { t.no.textContent = t.no0; t.term.innerHTML = t.term0; if (t.when) t.when.textContent = t.when0; });
         }
         // 새 자리로 부드럽게 정착 (그림자 · 배경도 함께 원래대로)
         li.classList.add("is-settling");

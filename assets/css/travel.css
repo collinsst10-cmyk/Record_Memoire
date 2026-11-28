@@ -738,7 +738,8 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
   .pl-cities > .pl-city { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
   .pl-city__when { display: none; }
   .pl-city__tag { display: inline; margin-left: 8px; font-size: var(--fs-xs); }
-  .pl-city__term { display: inline-flex; align-items: center; justify-content: center; justify-self: center; box-sizing: border-box; width: calc(var(--term-ch, 13) * 0.49em + 24px); height: 56px; font-size: clamp(1.25rem, calc((100cqi - 488px - var(--name-w, 160px)) / (var(--term-ch, 13) * 0.49)), 1.625rem); font-weight: var(--fw-4); line-height: 1; color: #203A59; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pl-city__term { display: block; text-align: center; justify-self: center; box-sizing: border-box; width: calc(var(--term-ch, 21) * 0.42em); height: 56px; font-family: var(--font-date); font-size: clamp(1.0625rem, calc((100cqi - 476px - var(--name-w, 160px)) / (var(--term-ch, 21) * 0.42)), 1.625rem); line-height: 56px; color: #203A59; white-space: pre; }
+  .pl-city__term i { font-style: normal; font-size: .68em; color: #526D87; }
   .pl-city > .pl-nights, .pl-city > .pl-city__n { justify-self: center; }
   .pl-city__del { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1px solid #DCD3B7; border-radius: 11px; background: #FFFDF4; font: inherit; font-size: 1rem; color: #526D87; white-space: nowrap; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
   .pl-city__del:hover, .pl-city__del[aria-expanded="true"] { background: #F3E4E0; border-color: #D9BDB6; color: #8A5A52; }

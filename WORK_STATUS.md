@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 | claude/places-period-text | 여행장소: 기간을 글자로(박스 · 클릭 없음), 마지막 방문 삭제 시 도시 선택도 삭제: `assets/js/views/honeymoon.js`, `assets/css/travel.css`, `index.html` | d85ef64 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md |
+| Claude | PR 대기 | claude/places-period-font | 여행장소 방문 기간 글꼴 · 날짜 양식: `assets/js/views/honeymoon.js`, `assets/css/travel.css` · `tokens.css`, `index.html` | 4a5b082 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-font.md |
+| Claude | 완료 (PR #26 병합 · 배포됨) | claude/places-period-text | 여행장소: 기간을 글자로(박스 · 클릭 없음), 마지막 방문 삭제 시 도시 선택도 삭제: `assets/js/views/honeymoon.js`, `assets/css/travel.css`, `index.html` | d85ef64 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md |
 | Claude | 완료 (PR #25 병합 · 배포됨) | claude/places-sortable | 여행장소: 제목 강조 · 여행지 줄 재배치(기간 박스 · 삭제) · 실시간 드래그 정렬(PC 디자인): `assets/js/views/honeymoon.js`(places · 드래그), `assets/css/travel.css`, `index.html` | 86797a9 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-sortable.md |
 | Claude | PR 대기 | claude/budget-airline-stay | 예산관리 › 경비 계획: 항공권 「항공사」(자동 추천 + 로고) · 숙소 「숙소 유형」(호텔 · 리조트 · 에어비앤비 · 기타 직접 입력): `assets/js/views/budget.js`, 새 `assets/js/airlines.js`, `assets/css/budget.css`, `index.html` | ae252be | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-airline-stay.md |
 | Claude | 완료 (PR #23, 배포됨) | claude/budget-overview-fit | 예산관리 › 개요 한 화면 공간 최적화(위 패널 낮게 · 도넛 크기 · 표 행 높이 · 빈 화면 · 높이별 반응형): `assets/js/views/budget.js`(개요 마크업 · 표 높이 계산), `assets/css/budget.css`, `index.html`(?v=) | 9904573 | 없음 (예산 파일을 쓰는 다른 작업 없음) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-overview-fit.md |
