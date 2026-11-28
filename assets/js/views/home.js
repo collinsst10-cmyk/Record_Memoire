@@ -87,6 +87,7 @@ JJ.views.home = {
   },
 
   mount(root) {
+    const stopCover = JJ.cover.play(root);
     const self = this;
     const close = root.querySelector("[data-week-note-close]");
     if (close) close.addEventListener("click", () => {
@@ -103,6 +104,7 @@ JJ.views.home = {
     const wasHidden = footer ? footer.hidden : false;
     if (footer) footer.hidden = true;
     return () => {
+      stopCover();
       document.removeEventListener("jj:events", onEvents);
       if (footer) footer.hidden = wasHidden;
     };
