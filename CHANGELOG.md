@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-28
 
+- Claude · claude/honeymoon-empty-places — 신혼여행 빈 상태로 시작 + 시트 자료 적용/해제 설정, 장소 탭(도시 · 체류 기간, 장소 목록 → 일정 연동), 날짜 달력 크게, 서버 travelBulk (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_honeymoon-empty-places.md)
+
 - Claude · claude/author-rules — 작업자 구분 규칙(AGENTS.md 「작업자 구분」): 브랜치 · 커밋 [Claude]/[ChatGPT] · PR 라벨 by:claude/by:chatgpt · 인수인계 파일명. 기존 PR 에 라벨 표시. 문서만 변경
 
 - Claude · claude/honeymoon-schedule — 신혼여행 일정: 도시별 날짜 띠, 일별/전체 보기, 65:35 타임라인 + 그날 정보, 일정 유형 · 고정/유동 · 이동/여유시간 · 충돌 경고, 편집 모드(끌어서 순서 · 날짜 이동 · 복제). 서버 변경 없음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_honeymoon-schedule.md)
