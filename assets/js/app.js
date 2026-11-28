@@ -18,6 +18,10 @@
       a.classList.toggle("is-active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    const activeTab = document.querySelector(".tabbar__item.is-active");
+    if (activeTab && activeTab.scrollIntoView) {
+      activeTab.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+    }
     const recording = e.detail.view === "record";
     // 기록 화면, 그리고 큰 기록 버튼이 이미 있는 홈에서는 떠 있는 버튼을 숨김
     fab.classList.toggle("is-hidden", recording || e.detail.view === "home");

@@ -62,10 +62,12 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, cafesVersion: 1 });
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
       case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
+      case 'cafeSave':     return json_({ ok: true, cafes: saveCafe_(p.cafe, user) });
+      case 'cafeDelete':   return json_({ ok: true, cafes: deleteCafe_(p.id) });
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
     }
   } catch (err) {
@@ -223,8 +225,8 @@ function deleteMemory_(id) {
     // 사진은 휴지통으로 (30일 안에 드라이브에서 복구 가능)
     const ids = [];
     (target.photos || []).forEach(function (p) { ids.push(p.id); if (p.thumb) ids.push(p.thumb); });
-    const protectedIds = new Set((doc.majiRecords || []).concat(doc.memories).reduce((out,r)=>out.concat((r.files || []).map(f=>f.id),(r.photos || []).map(f=>f.id)),[]));
-    trashFiles_(ids.filter(id=>!protectedIds.has(id)));
+    const protectedIds = collectProtectedPhotoIds_(doc);
+    trashFiles_(ids.filter(function (fid) { return !protectedIds.has(fid); }));
     return id;
   } finally {
     lock.releaseLock();
@@ -401,6 +403,144 @@ function cleanEvents_(list) {
       createdByName: str(e.createdByName, 40),
     };
   }).filter(Boolean);
+}
+
+/* ---------------------------------------------------------
+ * 카페 기록 (두 사람이 동시에 올려도 덮어쓰지 않도록 한 건씩 저장 · 삭제)
+ *   cafes: [{ id, name, visitDate, address, area, lat, lng, placeUrl,
+ *             rating, favoriteMenu, mood, notes, photos: [{ id, thumb }],
+ *             createdBy, createdByName, updatedAt }]
+ * --------------------------------------------------------- */
+function collectProtectedPhotoIds_(doc) {
+  const ids = new Set();
+  const addPhoto = function (p) {
+    if (!p) return;
+    if (p.id) ids.add(p.id);
+    if (p.thumb) ids.add(p.thumb);
+    if (p.originalId) ids.add(p.originalId);
+  };
+  (doc.memories || []).forEach(function (m) { (m.photos || []).forEach(addPhoto); });
+  (doc.majiRecords || []).forEach(function (r) { (r.files || []).forEach(addPhoto); (r.photos || []).forEach(addPhoto); });
+  const settings = doc.settings || {};
+  (settings.cover && settings.cover.items || []).forEach(addPhoto);
+  (settings.cafes || []).forEach(function (c) { (c.photos || []).forEach(addPhoto); });
+  return ids;
+}
+
+function cleanCafes_(list) {
+  const isDate = function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')); };
+  const str = function (v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+  const coord = function (v, min, max) {
+    if (v === '' || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 1000000) / 1000000 : null;
+  };
+  return list.slice(0, 500).map(function (c) {
+    if (!c) return null;
+    const name = str(c.name, 60);
+    if (!name || !isDate(c.visitDate)) return null;
+    const lat = coord(c.lat, -90, 90);
+    const lng = coord(c.lng, -180, 180);
+    const hasCoords = lat !== null && lng !== null;
+    const ratingNum = Number(c.rating);
+    const rating = Number.isInteger(ratingNum) && ratingNum >= 1 && ratingNum <= 5 ? ratingNum : 0;
+    const urlRaw = str(c.placeUrl, 240);
+    const placeUrl = /^https?:\/\//i.test(urlRaw) ? urlRaw : '';
+    const photos = (Array.isArray(c.photos) ? c.photos : []).slice(0, 10).map(function (p) {
+      const id = p && str(p.id, 100);
+      if (!id) return null;
+      return { id: id, thumb: str(p.thumb, 100) };
+    }).filter(Boolean);
+    return {
+      id: str(c.id || Utilities.getUuid().slice(0, 8), 40),
+      name: name,
+      visitDate: c.visitDate,
+      address: str(c.address, 120),
+      area: str(c.area, 30),
+      lat: hasCoords ? lat : null,
+      lng: hasCoords ? lng : null,
+      placeUrl: placeUrl,
+      rating: rating,
+      favoriteMenu: str(c.favoriteMenu, 80),
+      mood: str(c.mood, 60),
+      notes: str(c.notes, 2000),
+      photos: photos,
+      createdBy: str(c.createdBy, 80),
+      createdByName: str(c.createdByName, 40),
+      updatedAt: str(c.updatedAt, 40) || new Date().toISOString(),
+    };
+  }).filter(Boolean);
+}
+
+function saveCafe_(input, user) {
+  const clean = cleanCafes_([input || {}])[0];
+  if (!clean) throw codeError_('bad_request', '카페 이름과 방문 날짜를 확인해 주세요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const settings = doc.settings || {};
+    const cafes = Array.isArray(settings.cafes) ? settings.cafes : [];
+    const idx = cafes.findIndex(function (c) { return c.id === clean.id; });
+    const oldPhotos = idx >= 0 ? (cafes[idx].photos || []) : [];
+    if (idx >= 0) {
+      clean.createdBy = cafes[idx].createdBy || clean.createdBy || user.email;
+      clean.createdByName = cafes[idx].createdByName || clean.createdByName || String(user.name || '').slice(0, 40);
+      clean.updatedAt = new Date().toISOString();
+      cafes[idx] = clean;
+    } else {
+      clean.createdBy = clean.createdBy || user.email;
+      clean.createdByName = clean.createdByName || String(user.name || '').slice(0, 40);
+      clean.updatedAt = new Date().toISOString();
+      cafes.push(clean);
+    }
+    settings.cafes = cafes;
+    settings.updatedAt = new Date().toISOString();
+    settings.updatedBy = user.email;
+    doc.settings = settings;
+    writeDoc_(doc);
+
+    // 수정 중 뺀 사진이 다른 곳에서도 쓰이지 않으면 휴지통으로 정리
+    if (oldPhotos.length) {
+      const protectedIds = collectProtectedPhotoIds_(doc);
+      const removed = [];
+      oldPhotos.forEach(function (p) {
+        if (p && p.id && !protectedIds.has(p.id)) removed.push(p.id);
+        if (p && p.thumb && !protectedIds.has(p.thumb)) removed.push(p.thumb);
+      });
+      if (removed.length) trashFiles_(removed);
+    }
+    return cafes;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteCafe_(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDoc_();
+    const settings = doc.settings || {};
+    const cafes = Array.isArray(settings.cafes) ? settings.cafes : [];
+    const target = cafes.find(function (c) { return c.id === id; });
+    if (!target) return cafes;
+    settings.cafes = cafes.filter(function (c) { return c.id !== id; });
+    settings.updatedAt = new Date().toISOString();
+    doc.settings = settings;
+    writeDoc_(doc);
+
+    const protectedIds = collectProtectedPhotoIds_(doc);
+    const ids = [];
+    (target.photos || []).forEach(function (p) {
+      if (p && p.id && !protectedIds.has(p.id)) ids.push(p.id);
+      if (p && p.thumb && !protectedIds.has(p.thumb)) ids.push(p.thumb);
+    });
+    if (ids.length) trashFiles_(ids);
+    return settings.cafes;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function newId_(date) {

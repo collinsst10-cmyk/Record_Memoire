@@ -1,0 +1,34 @@
+# 카페 아카이브 메뉴 및 카카오맵 연동 (#cafes)
+
+- 작업 AI: Gemini
+- 작업 일시: 2026-11-28
+- 기준 커밋: 6042a5a (참고: origin/main 은 dee8bdc 로 2커밋 앞서 있음)
+- 작업 브랜치: main 워킹 트리 (샌드박스 환경에서 `.git/index.lock` 권한 제한으로 브랜치 생성·커밋은 미실행)
+- 수정 파일:
+  - `assets/js/cafes.js` (새로) — 카페 저장소(`JJ.cafes`), 지역명 자동 추출, 미리보기 예시 3곳, 한 건씩 드라이브 동기화(`cafeSave` / `cafeDelete`) 및 오프라인 재시도 큐
+  - `assets/js/views/cafes.js` (새로) — `#cafes` / `#cafes/:id` 화면(`JJ.views.cafes`), 카카오맵 SDK 동적 로더, 장소 검색(`Places.keywordSearch`) · 지도 클릭 핀 피커(`Geocoder.coord2Address`), 사진 다중 등록/라이트박스, 느낀 바 기록, 두 번 눌러 삭제
+  - `assets/css/cafes.css` (새로) — Calm UI 톤 스타일, 반응형 카드·다이얼로그, 880px 이하 9개 탭바 가로 스크롤 대응(`min-width: 52px`, `min-height: 44px`)
+  - `assets/js/cloud-config.js` — `kakaoMapKey` 설정 필드 추가
+  - `assets/js/utils.js` — `JJ.icon` 에 `coffee`, `external` SVG 추가
+  - `assets/js/cloud.js` — `boot()` 시 `JJ.cafes.attachCloud(api, pre)` 호출
+  - `assets/js/router.js` — `/cafes`, `/cafes/:id` 라우트 추가
+  - `assets/js/app.js` — 라우트 전환 시 활성 모바일 탭바 항목 자동 스크롤 보정
+  - `apps-script/Code.gs` — `settings` 응답 `cafesVersion: 1`, `cafeSave` / `cafeDelete` 엔드포인트 및 공용 사진 보호(`collectProtectedPhotoIds_`) 추가
+  - `index.html` — 헤더·푸터·모바일 탭바에 `카페` 메뉴 추가 및 스크립트·스타일 버전(`?v=`) 갱신
+  - `CHANGELOG.md`, `handoff/HANDOFF_FROM_GEMINI_20261128_cafes-map.md` (이 문서)
+- 주요 변경사항 및 목적:
+  - 두 사람이 다녀온 카페를 카카오맵 위에 핀으로 모아 보고, 사진 여러 장과 마신 메뉴·별점·분위기·느낀 바를 기록할 수 있는 `#cafes` 메뉴 추가.
+  - 두 사람이 동시에 등록/수정해도 서로 덮어쓰지 않도록 `events` 와 동일하게 `ScriptLock` 안에서 한 건씩(`cafeSave` / `cafeDelete`) 저장·삭제.
+  - `kakaoMapKey` 가 비어 있거나 오프라인일 때도 안내 카드 + 미리보기/등록/수정/삭제 + 카카오맵 외부 링크는 정상 동작하도록 구현.
+- 테스트 결과:
+  - `node --check` 로 수정·추가한 JS 파일 전체 구문 검사 통과.
+  - Node 검증 스크립트(`verify_cafes.mjs`)로 `index.html` 에셋 경로 무결성, `JJ.cafes` 검증/등록/수정/삭제/검색/지역추출, `JJ.views.cafes.render()`, `Code.gs` 의 `saveCafe_` / `deleteCafe_` / 공용 사진 보호 로직 통과.
+  - (미실행) 샌드박스 제약으로 실제 브라우저 렌더링(375~1280px) 및 실 카카오 JavaScript 키 연동 지도 테스트는 사용자 환경에서 확인 필요.
+- 미완료 작업:
+  - `origin/main` 최신 2커밋(`3cc919c`, `dee8bdc`)과 통합 후 브랜치/PR 머지 (`index.html`, `apps-script/Code.gs` 버전 쿼리 병합 주의)
+  - 실제 브라우저(`?preview#cafes` 및 로그인 후 클라우드 모드)에서 375~1280px 반응형 · 카카오맵 검색/핀/사진 업로드 확인 (`assets/js/cloud-config.js` 의 `kakaoMapKey` 는 입력 완료)
+- 주의사항:
+  - `index.html` 과 `apps-script/Code.gs` 는 `origin/main`(`3cc919c`)에서도 수정된 바 있으므로, 머지 시 `origin/main` 의 `?v=compact2` 와 `cafes` 추가분을 모두 유지하도록 병합해야 합니다.
+  - `apps-script/Code.gs` 가 변경되었으므로 `main` 반영 시 GitHub Actions 자동 배포 또는 `clasp` 재배포가 실행됩니다.
+- 서버(Apps Script) 재배포 필요: 예 (`cafeSave`, `cafeDelete`, `cafesVersion: 1` 추가)
+- 인수인계 상태: 진행 중 (키 입력 · origin/main 병합 · 실브라우저 확인 대기)

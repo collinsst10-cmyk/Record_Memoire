@@ -250,6 +250,7 @@ JJ.cloud = (function () {
         await JJ.anniv.attachCloud(api, pre);
         await JJ.trips.attachCloud(api, pre);
         await JJ.events.attachCloud(api, pre);
+        if (JJ.cafes) await JJ.cafes.attachCloud(api, pre);
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));

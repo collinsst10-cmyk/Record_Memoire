@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="assets/css/maji.css?v=1">
   <link rel="stylesheet" href="assets/css/schedule.css?v=agenda2">
   <link rel="stylesheet" href="assets/css/cover.css?v=1">
+  <link rel="stylesheet" href="assets/css/cafes.css?v=20261128-1">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -56,6 +57,7 @@
           <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
           <li><a class="site-nav__link" href="#/maji" data-nav="maji">마지</a></li>
           <li><a class="site-nav__link" href="#/trips" data-nav="trips">여행 계획</a></li>
+          <li><a class="site-nav__link" href="#/cafes" data-nav="cafes">카페</a></li>
         </ul>
       </nav>
 
@@ -109,6 +111,7 @@
         <a href="#/story">우리의 이야기</a>
         <a href="#/schedule">일정</a>
         <a href="#/trips">여행 계획</a>
+        <a href="#/cafes">카페</a>
         <a href="#/admin">관리자</a>
       </nav>
     </div>
@@ -140,6 +143,10 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
       <span>여행</span>
     </a>
+    <a class="tabbar__item" href="#/cafes" data-nav="cafes">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h11v4a5.5 5.5 0 0 1-11 0z"/><path d="M16 11h1.8a2.2 2.2 0 0 1 0 4.4H16"/><path d="M4 19.5h13"/><path d="M8.5 5.5c0-1 .8-1.5.8-2.5M12 5.5c0-1 .8-1.5.8-2.5"/></svg>
+      <span>카페</span>
+    </a>
     <a class="tabbar__item" href="#/maji" data-nav="maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5 4l5 4h4l5-4 1 8c0 5-3 8-8 8s-8-3-8-8Z"/></svg><span>마지</span></a>
     <a class="tabbar__item" href="#/story" data-nav="story">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10.5 7 10.5 4.5 12 3.5c1.5 1 1.5 3.5 0 6.3ZM12 14.2c1.5 2.8 1.5 5.3 0 6.3-1.5-1-1.5-3.5 0-6.3ZM9.8 12C7 13.5 4.5 13.5 3.5 12c1-1.5 3.5-1.5 6.3 0ZM14.2 12c2.8-1.5 5.3-1.5 6.3 0-1 1.5-3.5 1.5-6.3 0Z"/></svg>
@@ -156,14 +163,15 @@
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
   <script src="assets/js/config.js?v=20261128-names"></script>
-  <script src="assets/js/cloud-config.js"></script>
+  <script src="assets/js/cloud-config.js?v=20261128-kakao"></script>
   <script src="assets/js/data.js"></script>
-  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/utils.js?v=20261128-coffee"></script>
   <script src="assets/js/anniversaries.js"></script>
   <script src="assets/js/trips.js"></script>
   <script src="assets/js/events.js?v=20261128-creator"></script>
+  <script src="assets/js/cafes.js?v=20261128-1"></script>
   <script src="assets/js/cover.js?v=1"></script>
-  <script src="assets/js/cloud.js?v=cover1"></script>
+  <script src="assets/js/cloud.js?v=20261128-cafes"></script>
   <script src="assets/js/components.js?v=20261128-badge2"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/views/home.js?v=cover1"></script>
@@ -177,10 +185,11 @@
   <script src="assets/js/views/schedule.js?v=20261128-creator"></script>
   <script src="assets/js/views/maji.js?v=1"></script>
   <script src="assets/js/views/trips.js?v=20261128-global-header"></script>
+  <script src="assets/js/views/cafes.js?v=20261128-1"></script>
   <script src="assets/js/views/admin.js?v=cover1"></script>
   <script src="assets/js/views/not-found.js"></script>
-  <script src="assets/js/router.js?v=maji-1"></script>
-  <script src="assets/js/app.js?v=20261128-badge"></script>
+  <script src="assets/js/router.js?v=20261128-cafes"></script>
+  <script src="assets/js/app.js?v=20261128-cafes"></script>
 </body>
 </html>
 

@@ -14,4 +14,8 @@ window.JJ_CLOUD = {
 
   // Apps Script → 배포 → 웹 앱 URL (https://script.google.com/macros/s/…/exec)
   scriptUrl: "https://script.google.com/macros/s/AKfycbwGkVg-1v1Wt4n1c7-FLnh74YF_rk-swJL2K7XCX5WaPTOUESE6oPX3VFcDTyUyUgtd/exec",
+
+  // 카카오디벨로퍼스 → 내 애플리케이션 → 앱 키 → JavaScript 키
+  // (도메인 제한으로 공개돼도 안전하며, 비어 있으면 지도 대신 안내 화면을 보여줍니다)
+  kakaoMapKey: "90b09206215e218f024dcf387951c2c6",
 };

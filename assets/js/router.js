@@ -18,6 +18,8 @@ JJ.router = (function () {
     { path: "/story",          view: "story" },
     { path: "/maji", view: "maji" },
     { path: "/maji/:tab", view: "maji" },
+    { path: "/cafes",          view: "cafes" },
+    { path: "/cafes/:id",      view: "cafes" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
     { path: "/new",            view: "record" },
