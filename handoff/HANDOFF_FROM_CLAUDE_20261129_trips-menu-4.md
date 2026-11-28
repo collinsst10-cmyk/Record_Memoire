@@ -21,4 +21,4 @@
   - 다른 Claude 세션의 `claude/places-polish`(PR 대기)도 `honeymoon.js` · `travel.css` · CHANGELOG · WORK_STATUS 를 고쳐요. 나중에 병합되는 쪽에서 충돌을 확인해야 해요
   - 이 작업은 공유 폴더의 체크아웃을 건드리지 않으려고 별도 worktree 에서 했어요
 - 서버(Apps Script) 재배포 필요: 아니오
-- 인수인계 상태: PR 대기
+- 인수인계 상태: main 반영 완료

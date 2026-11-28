@@ -1,16 +1,20 @@
 /**
  * 여행 계획 › 신혼여행 — 개요 · 일정 · 장소 · 교통 · 예약 · 경비 · 준비 · 노트
- * 주소: #trips---sec-schedule---day-2027-05-16 처럼 (sec: 기능 탭, sub: 준비의 하위 탭, day: 일정의 날짜)
+ * 신혼여행은 여러 개 가능 (예: 5월 일본 · 8월 프랑스-스위스). 여행마다 장소 · 일정 · 경비 · 준비를 따로 저장
+ * 주소: #trips---sec-schedule---trip-honeymoon---day-2027-05-16 처럼 (sec: 기능 탭, trip: 여행 id, sub: 준비의 하위 탭, day: 일정의 날짜)
  * 데이터는 JJ.travel (travel.js), 최초 자료는 시트에서 옮긴 travel-seed.js
  * 1단계: 개요 · 일정 · 교통 · 경비 · 준비(출국 준비 · 준비물 · 장바구니). 장소 · 예약 · 노트는 2단계.
  */
 JJ.honeymoon = (function () {
-  const TRIP = "honeymoon";
+  // 지금 보고 있는 여행 id. 첫 여행은 "honeymoon"(기존 자료), 새로 만든 여행은 "honeymoon-xxxx"
+  // 정하는 순서: 주소의 trip= → 이 기기에서 마지막으로 본 여행 → 시작일이 가장 빠른 여행 (render · mount 에서 pickTrip)
+  let TRIP = "honeymoon";
+  const LAST_TRIP = "jj.hm.trip";
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
-  // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 우선 4개만, 장소설정이 첫 화면). 나머지 화면은 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
-  const MENU = [["places", "장소설정"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
+  // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
+  const MENU = [["overview", "개요"], ["places", "장소설정"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
   const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
@@ -31,11 +35,49 @@ JJ.honeymoon = (function () {
   const wday = (iso) => WD[new Date(dnum(iso) * 86400000).getUTCDay()];
   const won = (n) => (n == null || n === "" || !isFinite(n) ? "—" : `${Math.round(n).toLocaleString("ko-KR")}원`);
   const today = () => JJ.anniv.todayISO();
-  const link = (sec, extra) => `#/trips?sec=${sec}${extra || ""}`;
+  const link = (sec, extra) => `#/trips?sec=${sec}&trip=${TRIP}${extra || ""}`;
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const bar = (p) => `<span class="hm-bar" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`;
   const info = () => (T().trip(TRIP) || {}).info || {};
   const list = (coll) => T().items(TRIP, coll);
+
+  /* ---------- 신혼여행 여러 개 ---------- */
+  const isHmTrip = (t) => !!t && (t.id === "honeymoon" || /^honeymoon-[a-z0-9]+$/.test(t.id)) && !(t.info || {}).archived;
+  const tripTitle = (t) => ((t && t.info && t.info.title) || "신혼여행");
+  function hmTrips() {
+    const xs = T().trips().filter(isHmTrip);
+    if (!T().trip("honeymoon")) xs.push({ id: "honeymoon", info: { title: "신혼여행" } }); // 서버에 아직 첫 여행이 없을 때
+    const key = (t) => ((t.info || {}).start || "9999") + "|" + (t.id === "honeymoon" ? "0" : t.id);
+    return xs.sort((a, b) => (key(a) < key(b) ? -1 : 1));
+  }
+  function pickTrip(params) {
+    const xs = hmTrips(), ok = (id) => xs.some((t) => t.id === id);
+    let id = ((params && params.query) || {}).trip;
+    if (!ok(id)) { try { id = localStorage.getItem(LAST_TRIP); } catch (e) { id = null; } }
+    if (!ok(id)) id = xs.length ? xs[0].id : "honeymoon";
+    if (id !== TRIP) { cal = null; geoPick = { country: "" }; } // 다른 여행으로 바뀌면 열려 있던 달력 · 국가 선택 닫기
+    TRIP = id;
+    try { localStorage.setItem(LAST_TRIP, id); } catch (e) {}
+    return id;
+  }
+  function tripBar(sec) {
+    const period = (i) => (i.start ? `${md(i.start)}${i.end && i.end !== i.start ? ` – ${md(i.end)}` : ""}` : "기간 미정");
+    return `<div class="hm-trips" role="group" aria-label="신혼여행 선택"><div class="hm-trips__list">${hmTrips().map((t) => {
+      const on = t.id === TRIP;
+      return `<a class="hm-trip${on ? " is-active" : ""}" href="#/trips?sec=${sec}&trip=${t.id}"${on ? ' aria-current="true"' : ""}><strong>${esc(tripTitle(t))}</strong><span>${esc(period(t.info || {}))}</span></a>`;
+    }).join("")}<button class="hm-trip hm-trip--add" type="button" data-trip-add>+ 여행 추가</button></div></div>`;
+  }
+  function tripForm() {
+    return `<div class="hm-form__head"><strong>새 신혼여행</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
+      <div class="hm-form__grid">
+        <div class="field"><label class="field__label" for="hmt-title">여행 이름</label><input class="input" id="hmt-title" name="title" type="text" maxlength="30" placeholder="예: 프랑스 · 스위스" autocomplete="off"></div>
+        <div class="field"><label class="field__label" for="hmt-start">시작일</label><input class="input" id="hmt-start" name="start" type="date"></div>
+        <div class="field"><label class="field__label" for="hmt-end">종료일</label><input class="input" id="hmt-end" name="end" type="date"></div>
+      </div>
+      <p class="hm-meta">여행마다 장소 · 일정 · 예산 · 체크리스트를 따로 관리해요. 기간은 나중에 정해도 돼요.</p>
+      <p class="field__error" data-form-error role="alert"></p>
+      <div class="hm-form__foot"><button class="btn btn--primary btn--sm" type="submit">여행 만들기</button></div>`;
+  }
   const multiline = (s) => (s ? `<p class="hm-pre">${esc(s)}</p>` : "");
   const actions = (coll, id, opt) => `<span class="hm-acts">${opt && opt.move ? `<button class="hm-act" type="button" data-move="-1" data-coll="${coll}" data-id="${esc(id)}" aria-label="위로">위</button><button class="hm-act" type="button" data-move="1" data-coll="${coll}" data-id="${esc(id)}" aria-label="아래로">아래</button>` : ""}<button class="hm-act" type="button" data-edit="${coll}" data-id="${esc(id)}">수정</button><button class="hm-act hm-act--del" type="button" data-del="${coll}" data-id="${esc(id)}">삭제</button></span>`;
 
@@ -205,14 +247,13 @@ JJ.honeymoon = (function () {
         <div class="hm-ov__head">
           <p class="hm-ov__period">${i.start ? `${i.start.slice(0, 4)}. ${md(i.start)} – ${md(i.end)} <span>${nights}박 ${nights + 1}일</span>` : `<a class="hm-link" href="${link("places")}">여행 기간을 정해 주세요</a>`}</p>
           ${dday ? `<p class="hm-ov__dday">${esc(dday)}</p>` : ""}
-          <button class="hm-act" type="button" data-edit-info>여행 기간 수정</button>
+          <button class="hm-act" type="button" data-edit-info>여행 정보 수정</button>
         </div>
         ${(i.countries || []).length ? `<p class="hm-ov__countries">${i.countries.map((c) => { const g = JJ.geo.country(c.code); return `<span>${JJ.geo.flag(c.code)}${esc(g ? g.ko : c.code)}</span>`; }).join("")}</p>` : ""}
         ${stays.length ? `<ol class="hm-trail" role="list" aria-label="여행 경로">${stays.map((x) => `
           <li><a href="${link("places", `&cityId=${encodeURIComponent(x.cityId)}`)}">${cityImg(cityOf(x.cityId), "hm-trail__img")}
             <strong>${esc(x.name)}</strong><span>${md(x.start)}${x.end && x.end !== x.start ? ` – ${md(x.end)}` : ""} · ${x.type === "stay" ? `${nightsOf(x)}박` : stayLabel(x.type)}</span></a></li>`).join("")}</ol>` : ""}
         <div class="hm-ov__cols">
-          <section class="hm-ovb"><h3 class="hm-h">계획 진행 ${s.done}/7</h3>${bar(pct(s.done, 7))}<ol class="hm-step-rows" role="list">${s.list.map(stepRow).join("")}</ol></section>
           <section class="hm-ovb"><h3 class="hm-h">예약 · 결제 · 준비 현황</h3>
             <dl class="hm-kv">
               <div><dt>예상 경비</dt><dd>${m.expected ? won(m.expected) : "—"}</dd></div>
@@ -230,15 +271,16 @@ JJ.honeymoon = (function () {
   }
   function infoForm() {
     const i = geoInfo();
-    return `<div class="hm-form__head"><strong>여행 기간</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
+    return `<div class="hm-form__head"><strong>여행 정보</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
       <div class="hm-form__grid">
+        <div class="field"><label class="field__label" for="hmi-title">여행 이름</label><input class="input" id="hmi-title" name="title" type="text" maxlength="30" value="${esc(tripTitle(T().trip(TRIP)))}" autocomplete="off"></div>
         <div class="field"><label class="field__label" for="hmi-start">시작일</label><input class="input" id="hmi-start" name="start" type="date" value="${esc(i.start)}"></div>
         <div class="field"><label class="field__label" for="hmi-end">종료일</label><input class="input" id="hmi-end" name="end" type="date" value="${esc(i.end)}"></div>
         <div class="field"><label class="field__label" for="hmi-limit">전체 여행 예산(원)</label><input class="input" id="hmi-limit" name="budgetLimit" type="number" value="${esc(i.budgetLimit)}"></div>
       </div>
-      <p class="hm-meta">국가 · 도시 · 도시별 방문 기간은 「장소」에서 정해요.</p>
+      <p class="hm-meta">국가 · 도시 · 도시별 방문 기간은 「장소설정」에서 정해요.</p>
       <p class="field__error" data-form-error role="alert"></p>
-      <div class="hm-form__foot"><button class="btn btn--primary btn--sm" type="submit">저장</button></div>`;
+      <div class="hm-form__foot">${hmTrips().length > 1 ? `<button class="hm-act hm-act--del" type="button" data-trip-del>이 여행 삭제</button>` : ""}<button class="btn btn--primary btn--sm" type="submit">저장</button></div>`;
   }
 
   /* ---------- 여행지 구조: 국가 → 도시(정보) → 방문 구간(체류) ----------
@@ -391,7 +433,7 @@ JJ.honeymoon = (function () {
     const t = today();
     if (days.some((d) => d.date === q.day)) return q.day;
     if (days.length && t >= days[0].date && t <= days[days.length - 1].date) return t; // 여행 중이면 오늘
-    try { const last = localStorage.getItem(LAST_DAY); if (days.some((d) => d.date === last)) return last; } catch (e) {}
+    try { const last = localStorage.getItem(LAST_DAY + "." + TRIP); if (days.some((d) => d.date === last)) return last; } catch (e) {}
     return days.length ? days[0].date : "";
   }
 
@@ -520,7 +562,7 @@ JJ.honeymoon = (function () {
     const days = tripDays();
     if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 장소설정에서 여행 기간을 입력해 주세요.</p>`;
     const cur = pickDay(days, q);
-    try { localStorage.setItem(LAST_DAY, cur); } catch (e) {}
+    try { localStorage.setItem(LAST_DAY + "." + TRIP, cur); } catch (e) {}
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
     const all = list("schedule");
     const bar2 = `<div class="hm-bar-row hm-sched-bar">
@@ -911,14 +953,16 @@ JJ.honeymoon = (function () {
 
   /* ---------- 공통 틀 ---------- */
   const SYNC = { drive: "드라이브에 저장됨", saving: "저장 중…", error: "저장하지 못함 · 이 기기에 보관 중", unsupported: "서버 업데이트 전 · 이 기기에만 저장", local: "미리보기 · 이 브라우저에만 저장" };
-  function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "places"; }
+  function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "overview"; }
   function render(params, tabsHtml) {
+    pickTrip(params);
     const sec = secOf(params);
     const body = { overview, schedule, places, transport, budget, prep: prepSec }[sec];
     return `
       <div class="hm-nav">
         ${tabsHtml}
         <div class="hm-panel">
+          ${tripBar(sec)}
           <nav class="hm-secs" aria-label="신혼여행 메뉴"><div class="hm-secs__inner">${MENU.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}><span>${l}</span></a>`).join("")}</div></nav>
         </div>
       </div>
@@ -930,6 +974,8 @@ JJ.honeymoon = (function () {
   }
 
   function mount(root, params) {
+    pickTrip(params);
+    const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP, id); } catch (e) {} JJ.router.go(`/trips?sec=${sec || "overview"}&trip=${id}`); };
     const form = root.querySelector("[data-hm-form]");
     let editing = null; // { coll, item } | { info: true }
     const open = (html, state) => {
@@ -950,6 +996,15 @@ JJ.honeymoon = (function () {
       const d = el.dataset;
       if ("formClose" in d) return close();
       if ("editInfo" in d) return open(infoForm(), { info: true });
+      if ("tripAdd" in d) return open(tripForm(), { tripNew: true });
+      if ("tripDel" in d) { // 두 번 눌러 삭제 — 목록에서만 빼고(archived) 드라이브의 자료는 남김
+        if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더 누르면 삭제"; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "이 여행 삭제"; }, 4000); return; }
+        const rest = hmTrips().filter((t) => t.id !== TRIP);
+        if (!rest.length) return;
+        T().setInfo(TRIP, { ...info(), archived: true });
+        close(); goTrip(rest[0].id);
+        return JJ.toast("여행을 목록에서 지웠어요.");
+      }
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });
       if (d.edit) { const item = T().get(TRIP, d.edit, d.id); if (item) open(formHtml(d.edit, item), { coll: d.edit, item }); return; }
       if ("editToggle" in d) { editMode = !editMode; return JJ.router.render(); }
@@ -1119,8 +1174,18 @@ JJ.honeymoon = (function () {
       if (editing && editing.img) { const b = form.querySelector("[data-img-search]"); if (b) b.click(); return; } // 이미지 검색 칸에서 Enter
       const err = form.querySelector("[data-form-error]");
       try {
+        if (editing && editing.tripNew) {
+          const title = form.elements.title.value.trim(), start = form.elements.start.value, end = form.elements.end.value;
+          if (!title) { const e2 = new Error("여행 이름을 적어 주세요."); e2.field = "title"; throw e2; }
+          if (start && end && end < start) throw new Error("종료일이 시작일보다 빨라요.");
+          const id = "honeymoon-" + Date.now().toString(36);
+          T().setInfo(id, { title, start, end });
+          close(); goTrip(id, "places");
+          return JJ.toast(`「${title}」 여행을 만들었어요.`);
+        }
         if (editing && editing.info) {
           const i = geoInfo();
+          i.title = form.elements.title.value.trim() || tripTitle(T().trip(TRIP));
           i.start = form.elements.start.value; i.end = form.elements.end.value;
           i.budgetLimit = form.elements.budgetLimit.value === "" ? null : Number(form.elements.budgetLimit.value);
           if (i.start && i.end && i.end < i.start) throw new Error("종료일이 시작일보다 빨라요.");

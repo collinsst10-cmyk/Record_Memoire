@@ -105,6 +105,7 @@ JJ.travel = (function () {
   /* ---------- 조회 · 변경 ---------- */
   const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
   function trip(id) { return doc.trips[id] || null; }
+  function trips() { return Object.values(doc.trips || {}); } // 모든 여행 (신혼여행이 여러 개일 수 있음)
   function items(id, coll) { const t = trip(id); return ((t && t.items && t.items[coll]) || []).slice().sort(byOrder); }
   function get(id, coll, itemId) { return items(id, coll).find((x) => x.id === itemId) || null; }
   function newId(prefix) { return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; }
@@ -137,5 +138,5 @@ JJ.travel = (function () {
     send("travelPut", { trip: id, coll, item: b });
   }
 
-  return { trip, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS };
+  return { trip, trips, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS };
 })();
