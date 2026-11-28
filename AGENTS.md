@@ -114,3 +114,19 @@ scripts/build-artifact.sh  Claude 아티팩트 미리보기용 단일 파일 묶
 
 - 운영 사이트에서 실제 계정으로 로그인한 뒤의 기능 검증은 준호가 직접 담당한다. AI는 운영 계정으로 로그인하거나 인증된 세션을 사용해 기능을 검증하지 않는다.
 - AI는 빌드·배포 결과, 공개 응답, 로컬 미리보기와 모의 데이터 테스트를 확인한다. 로그인 후 검증은 준호 담당으로 표시한다.
+
+## 작업자 구분 (Claude / ChatGPT) — 2026-11-28 사용자 요청
+
+이 저장소는 **Claude** 와 **ChatGPT** 가 함께 작업합니다. 누가 한 작업인지 항상 구분되도록 아래를 지켜 주세요.
+
+| 구분 | Claude | ChatGPT |
+| --- | --- | --- |
+| 브랜치 | `claude/작업명` | `chatgpt/작업명` (기존 `codex/…` 도 ChatGPT) |
+| 커밋 메시지 첫 줄 | `[Claude] 내용` | `[ChatGPT] 내용` |
+| PR 제목 · 라벨 | `[Claude] 제목` + 라벨 `by:claude` | `[ChatGPT] 제목` + 라벨 `by:chatgpt` |
+| 인수인계 문서 | `handoff/HANDOFF_FROM_CLAUDE_YYYYMMDD_작업명.md` | `handoff/HANDOFF_FROM_CHATGPT_YYYYMMDD_작업명.md` |
+| CHANGELOG 한 줄 | `날짜 · Claude · 브랜치 — 요약` | `날짜 · ChatGPT · 브랜치 — 요약` |
+
+- 다른 AI 가 한 작업은 **임의로 되돌리거나 고치지 않습니다.** 고쳐야 할 문제가 보이면 사용자에게 먼저 알리고, 승인되면 자기 브랜치에서 고친 뒤 PR 에 「누구의 어떤 작업을 왜 고쳤는지」 적습니다.
+- 다른 AI 의 작업을 이어받을 때는 인수인계 문서에 「원래 작업: ChatGPT(또는 Claude) · 커밋/PR」을 적습니다.
+- 이 규칙 이전의 작업: Claude — PR #1 · #4 · #5 와 `claude/` 브랜치, 커밋의 `Co-Authored-By: Claude`. ChatGPT — PR #2 와 `codex/` · `chatgpt/` 브랜치. (PR #3 은 보관용 Gemini 초안)

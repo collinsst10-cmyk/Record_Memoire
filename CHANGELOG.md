@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-28
 
+- Claude · claude/author-rules — 작업자 구분 규칙(AGENTS.md 「작업자 구분」): 브랜치 · 커밋 [Claude]/[ChatGPT] · PR 라벨 by:claude/by:chatgpt · 인수인계 파일명. 기존 PR 에 라벨 표시. 문서만 변경
+
 - Claude · claude/honeymoon-schedule — 신혼여행 일정: 도시별 날짜 띠, 일별/전체 보기, 65:35 타임라인 + 그날 정보, 일정 유형 · 고정/유동 · 이동/여유시간 · 충돌 경고, 편집 모드(끌어서 순서 · 날짜 이동 · 복제). 서버 변경 없음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_honeymoon-schedule.md)
 
 - Claude · claude/honeymoon-phase1 — 여행 계획 상단 탭(신혼/국내/해외) + 신혼여행 8탭 1단계(개요 · 일정 · 교통 · 경비 · 준비), 시트 자료 이전(경비 합계 15,844,197원 일치), travel.json 한 건씩 저장 · 서버 재배포 필요 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_honeymoon-phase1.md)
