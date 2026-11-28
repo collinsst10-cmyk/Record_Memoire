@@ -67,7 +67,7 @@ JJ.hmBudget = (function () {
       const est = num(c.estimate), act = num(c.actual);
       const paid = c.bought ? (act != null ? act : est || 0) : 0;
       return { x: c, id: "cart:" + c.id, cartId: c.id, cat: "여행 준비물", title: c.name || "", phase: "pre", st: c.bought ? "paid" : "planned",
-        paid, remain: c.bought ? 0 : est || 0, total: paid + (c.bought ? 0 : est || 0), from: "체크리스트 · 장바구니", payerKey: c.owner };
+        paid, remain: c.bought ? 0 : est || 0, total: paid + (c.bought ? 0 : est || 0), from: "준비물 · 장바구니", payerKey: c.owner };
     });
   }
   function calc(list, info) {
