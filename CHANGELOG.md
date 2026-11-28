@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-11-29
+
+- Claude · claude/trips-scrapbook-nav — 여행 계획 메뉴 스크랩북 스타일: 인덱스 탭(신혼 · 국내 · 해외 색) · 아이보리 패널 하위 메뉴(마스킹테이프 선택) · 여행 준비 1~7 스탬프 + 펼치기, 모바일 가로 스크롤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-scrapbook-nav.md)
+
 ## 2026-11-28
 
 - Claude · claude/places-tweaks — 장소 다듬기: 달력 바깥 클릭으로 닫힘, 페이드 깜박임 제거, 방문 장소 영역 삭제, 도시 줄 · 사진 크게, 숙박 − / +, 도시별 다른 색 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_places-layout.md)
