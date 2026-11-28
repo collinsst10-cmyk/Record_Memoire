@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-28
 
+- Claude · claude/honeymoon-stepper-geo — 계획 7단계 진행 영역, 장소 탭(국가 → 도시 · 체류 → 방문 장소, Wikidata 도시 검색), 도시 대표 관광지 이미지 자동 등록(Wikimedia Commons, 저작자 · 라이선스 표시), 개요 대시보드 자동 구성 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_stepper-geo.md)
+
 - Claude · claude/honeymoon-empty-places — 신혼여행 빈 상태로 시작 + 시트 자료 적용/해제 설정, 장소 탭(도시 · 체류 기간, 장소 목록 → 일정 연동), 날짜 달력 크게, 서버 travelBulk (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_honeymoon-empty-places.md)
 
 - Claude · claude/author-rules — 작업자 구분 규칙(AGENTS.md 「작업자 구분」): 브랜치 · 커밋 [Claude]/[ChatGPT] · PR 라벨 by:claude/by:chatgpt · 인수인계 파일명. 기존 PR 에 라벨 표시. 문서만 변경
