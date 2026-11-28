@@ -166,7 +166,7 @@ JJ.events = (function () {
     const err = validate(input);
     if (err) throw Object.assign(new Error(err.message), { field: err.field });
     const me = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
-    const e = { id: (input.maji ? "maji-" : "e") + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "" };
+    const e = { id: (input.maji ? "maji-" : "e") + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "", createdByName: ((me && me.name) || "").trim().slice(0, 40) };
     list.push(e);
     saveLocal(); changed();
     send("eventSave", { event: e });
@@ -189,9 +189,24 @@ JJ.events = (function () {
     send("eventDelete", { id });
   }
 
+  /* 등록자 이름 — 이메일은 화면에 보이지 않게.
+     ① 저장된 이름 ② 내가 등록한 일정이면 내 구글 계정 이름
+     ③ 상대가 등록한 예전 일정이면 config.people 중 내가 아닌 사람 ④ 모르면 빈 값(표시 안 함) */
+  function creatorName(e) {
+    if (!e) return "";
+    if (e.createdByName) return e.createdByName;
+    if (!e.createdBy) return "";
+    const me = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
+    if (!me) return "";
+    if (me.email && me.email === e.createdBy) return (me.name || "").trim();
+    const p = JJ.config.people || [];
+    const mine = p.findIndex((n) => n && (me.name || "").includes(n));
+    return mine >= 0 && p.length === 2 ? p[1 - mine] : "";
+  }
+
   return {
     all, get, inRange, onDay, thisWeek, weekInfo, weekStart, addDays, weekday,
-    whoLabel, timeLabel, validate, add, update, remove, refresh,
+    whoLabel, timeLabel, creatorName, validate, add, update, remove, refresh,
     attachCloud, syncState: () => sync, LIMITS,
   };
 })();

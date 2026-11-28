@@ -35,7 +35,7 @@ JJ.views.schedule = {
       ${range ? `<span>${esc(range)}</span>` : ""}
       ${e.place ? `<span>${esc(e.place)}</span>` : ""}
       ${e.memo ? `<span class="agenda-event__memo">${esc(e.memo)}</span>` : ""}
-      ${e.createdBy ? `<span>등록 · ${esc(e.createdBy)}</span>` : ""}
+      ${JJ.events.creatorName(e) ? `<span>등록 · ${esc(JJ.events.creatorName(e))}</span>` : ""}
     </button></li>`;
   },
 
@@ -230,7 +230,6 @@ JJ.views.schedule = {
             </div>
             <div class="agenda-toolbar__actions">
               <a class="btn btn--ghost btn--sm" href="${this.link(view, today, today)}">오늘</a>
-              <button class="btn editorial-button" type="button" data-add="${day}">${icon("plus")} 일정 추가</button>
             </div>
           </div>
         <div class="agenda-tools">
@@ -349,7 +348,7 @@ JJ.views.schedule = {
         <p>${esc(range)} · ${esc(E.timeLabel(event))}</p>
         <p>${this.whoTag(event)}${event.place ? " · " + esc(event.place) : ""}</p>
         ${event.memo ? `<p class="agenda-detail__memo">${esc(event.memo)}</p>` : ""}
-        ${event.createdBy ? `<p>등록 · ${esc(event.createdBy)}</p>` : ""}
+        ${E.creatorName(event) ? `<p>등록 · ${esc(E.creatorName(event))}</p>` : ""}
         <div class="sched-form__actions">
           <button class="btn btn--ghost" type="button" data-delete>삭제</button>
           <button class="btn editorial-button" type="button" data-edit>${icon("edit")} 일정 수정</button>

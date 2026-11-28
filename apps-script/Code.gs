@@ -347,8 +347,8 @@ function saveEvent_(input, user) {
     const settings = doc.settings || {};
     const events = Array.isArray(settings.events) ? settings.events : [];
     const i = events.findIndex(function (e) { return e.id === clean.id; });
-    if (i >= 0) { clean.createdBy = events[i].createdBy || clean.createdBy; events[i] = clean; }
-    else { clean.createdBy = clean.createdBy || user.email; events.push(clean); }
+    if (i >= 0) { clean.createdBy = events[i].createdBy || clean.createdBy; clean.createdByName = events[i].createdByName || clean.createdByName; events[i] = clean; }
+    else { clean.createdBy = clean.createdBy || user.email; clean.createdByName = clean.createdByName || String(user.name || '').slice(0, 40); events.push(clean); }
     settings.events = events;
     settings.updatedAt = new Date().toISOString();
     settings.updatedBy = user.email;
@@ -398,6 +398,7 @@ function cleanEvents_(list) {
       memo: str(e.memo, 500),
       petCategory: str(e.petCategory,20),
       createdBy: str(e.createdBy, 80),
+      createdByName: str(e.createdByName, 40),
     };
   }).filter(Boolean);
 }
