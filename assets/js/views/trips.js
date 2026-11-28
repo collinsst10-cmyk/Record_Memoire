@@ -347,7 +347,7 @@ JJ.views.trips = {
   const tabOf = (params) => { const t = (params.query || {}).tab; return TABS.some(([k]) => k === t) ? t : "honeymoon"; };
   v.tabs = function (tab) {
     return `<nav class="trip-tabs" aria-label="여행 종류"><div class="trip-tabs__inner">${TABS.map(([k, label]) =>
-      `<a class="trip-tabs__item${k === tab ? " is-active" : ""}" href="#/trips${k === "honeymoon" ? "" : `?tab=${k}`}"${k === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div></nav>`;
+      `<a class="trip-tabs__item trip-tabs__item--${k}${k === tab ? " is-active" : ""}" href="#/trips${k === "honeymoon" ? "" : `?tab=${k}`}"${k === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div></nav>`;
   };
   v.render = function (params) {
     const tab = tabOf(params);
