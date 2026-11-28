@@ -75,8 +75,8 @@ jobs:
       - id: deploy
         env:
           CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
-          APPS_SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
-          APPS_SCRIPT_DEPLOYMENT_ID: ${{ vars.APPS_SCRIPT_DEPLOYMENT_ID }}
+          APPS_SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID || '1i6RcqhyVzXJZG_vLi5APoxeoZjsOO6gTq97huyGBDeZmhX8akXPYiOkZ' }}
+          APPS_SCRIPT_DEPLOYMENT_ID: ${{ vars.APPS_SCRIPT_DEPLOYMENT_ID || 'AKfycbwGkVg-1v1Wt4n1c7-FLnh74YF_rk-swJL2K7XCX5WaPTOUESE6oPX3VFcDTyUyUgtd' }}
           RELEASE_SHA: ${{ needs.prepare.outputs.release }}
           ROLLBACK_VERSION: ${{ inputs.rollback_version }}
         run: bash release/deploy-apps-script.sh release/Code.gs
@@ -107,8 +107,8 @@ jobs:
       - run: npm install --global @google/clasp@3.4.1
       - env:
           CLASP_CREDENTIALS: ${{ secrets.CLASP_CREDENTIALS }}
-          APPS_SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID }}
-          APPS_SCRIPT_DEPLOYMENT_ID: ${{ vars.APPS_SCRIPT_DEPLOYMENT_ID }}
+          APPS_SCRIPT_ID: ${{ vars.APPS_SCRIPT_ID || '1i6RcqhyVzXJZG_vLi5APoxeoZjsOO6gTq97huyGBDeZmhX8akXPYiOkZ' }}
+          APPS_SCRIPT_DEPLOYMENT_ID: ${{ vars.APPS_SCRIPT_DEPLOYMENT_ID || 'AKfycbwGkVg-1v1Wt4n1c7-FLnh74YF_rk-swJL2K7XCX5WaPTOUESE6oPX3VFcDTyUyUgtd' }}
           RELEASE_SHA: ${{ needs.prepare.outputs.release }}
           ROLLBACK_VERSION: ${{ needs.server.outputs.previous }}
           EXPECTED_VERSION: ${{ needs.server.outputs.version }}

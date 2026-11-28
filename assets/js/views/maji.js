@@ -67,7 +67,7 @@ JJ.views.maji = (() => {
   }
   const readFile=file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
   return {title:"Dear, Maji",nav:"maji",homeLink(){const s=stories()[0];return s?`<a href="#/maji/diary">마지의 최근 일상 · ${esc(s.title)}</a>`:"";},
-    render(params){const tab=Object.hasOwn(tabs,params.tab)?params.tab:"home";return `<article class="mj container"><nav aria-label="마지 메뉴">${Object.entries(tabs).map(([k,v])=>`<a href="#/maji/${k}" ${k===tab?'aria-current="page"':""}>${v}</a>`).join("")}</nav>${tab==="home"?"":`<header><small>Dear, Maji</small><h1>${tabs[tab]}</h1></header>`}<p class="mj-status" role="status"></p><div data-body></div><dialog class="mj-dialog" aria-label="마지 기록"><div data-dialog></div></dialog></article>`;},
+    render(params){const tab=Object.hasOwn(tabs,params.tab)?params.tab:"home";return `<article class="mj container"><nav aria-label="마지 메뉴">${Object.entries(tabs).map(([k,v])=>`<a href="#/maji/${k}" ${k===tab?'aria-current="page"':""}>${v}</a>`).join("")}</nav><p class="mj-status" role="status"></p><div data-body></div><dialog class="mj-dialog" aria-label="마지 기록"><div data-dialog></div></dialog></article>`;},
     mount(root,params){
       const tab=Object.hasOwn(tabs,params.tab)?params.tab:"home", area=root.querySelector(".mj"), body=area.querySelector("[data-body]"), dlg=area.querySelector("dialog"), box=dlg.firstElementChild, status=area.querySelector('[role=status]');
       let selectedDay="";

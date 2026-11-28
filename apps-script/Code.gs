@@ -224,6 +224,7 @@ function deleteMemory_(id) {
     const ids = [];
     (target.photos || []).forEach(function (p) { ids.push(p.id); if (p.thumb) ids.push(p.thumb); });
     const protectedIds = new Set((doc.majiRecords || []).concat(doc.memories).reduce((out,r)=>out.concat((r.files || []).map(f=>f.id),(r.photos || []).map(f=>f.id)),[]));
+    ((doc.settings || {}).cover?.items || []).forEach(p => { protectedIds.add(p.id); protectedIds.add(p.thumb); protectedIds.add(p.originalId); });
     trashFiles_(ids.filter(id=>!protectedIds.has(id)));
     return id;
   } finally {
@@ -263,6 +264,8 @@ function saveSettings_(input, user) {
         random: cover.random === true,
         items: items.filter(p => p && /^[\w-]{1,150}$/.test(p.id)).map(p => ({
           id: p.id, thumb: /^[\w-]{1,150}$/.test(p.thumb) ? p.thumb : '',
+          originalId: /^[\w-]{1,150}$/.test(p.originalId) ? p.originalId : '',
+          hash: /^[a-f0-9]{64}$/.test(p.hash) ? p.hash : '',
           title: String(p.title || '').slice(0,80), active: p.active !== false,
           x: clamp(p.x,0,100,50), y: clamp(p.y,0,100,30), zoom: clamp(p.zoom,1,2,1),
           start: date(p.start), end: date(p.end), annual: p.annual === true

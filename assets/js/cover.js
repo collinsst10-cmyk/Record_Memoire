@@ -193,7 +193,7 @@ JJ.cover = (() => {
       const item=draft.items[selected];
       const rows=draft.items.map((p,i)=>'<li draggable="true" data-row="'+i+'"><img data-drive-id="'+esc(p.thumb || p.id)+'" alt=""><button type="button" data-select="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(p.title || "사진 "+(i+1))+'</button><button type="button" data-up="'+i+'" aria-label="위로 이동" '+(i===0?"disabled":"")+'>↑</button><button type="button" data-down="'+i+'" aria-label="아래로 이동" '+(i===draft.items.length-1?"disabled":"")+'>↓</button></li>').join("");
       const fields=item ? '<fieldset data-item><legend>선택한 사진</legend><label>제목<input name="title" maxlength="80" value="'+esc(item.title)+'"></label><label><input type="checkbox" name="active" '+(item.active?"checked":"")+'>홈에 표시</label>'+label("가로 위치","x",item.x,0,100,1)+label("세로 위치","y",item.y,0,100,1)+label("확대","zoom",item.zoom,1,2,.05)+'<div class="cover-previews"><div><p>PC 미리보기</p>'+JJ.ui.heroPhoto({})+'</div><div><p>모바일 미리보기</p>'+JJ.ui.heroPhoto({})+'</div></div><label>특별 표시 시작일<input type="date" name="start" value="'+esc(item.start)+'"></label><label>특별 표시 종료일<input type="date" name="end" value="'+esc(item.end)+'"></label><label><input type="checkbox" name="annual" '+(item.annual?"checked":"")+'>매년 반복</label><button type="button" data-remove>사진 제거</button></fieldset>' : "";
-      editor.innerHTML='<label class="cover-drop">사진을 여기에 끌어 놓거나 파일 선택<input type="file" accept="image/*" multiple data-files></label><label>추억 앨범<select data-album><option value="">사진 선택</option>'+uniqueAlbum.map((p,i)=>'<option value="'+i+'">'+esc(p.title)+'</option>').join("")+'</select></label><ol>'+rows+'</ol>'+fields+'<fieldset><legend>재생 설정</legend><label><input type="checkbox" data-auto '+(draft.auto?"checked":"")+'>자동 전환</label><label>전환 간격<select data-delay>'+[5,8,10,15,30].map(n=>'<option value="'+n+'" '+(draft.delay===n?"selected":"")+'>'+n+'초</option>').join("")+'</select></label><label><input type="checkbox" data-random '+(draft.random?"checked":"")+'>무작위 재생</label></fieldset><button type="button" class="btn btn--primary" data-cover-save>저장</button> <button type="button" data-cover-reload>다시 불러오기</button>';
+      editor.innerHTML='<label class="cover-drop">사진을 여기에 끌어 놓거나 파일 선택<input type="file" accept="image/*" multiple data-files></label><label>추억 앨범<select data-album><option value="">사진 선택</option>'+uniqueAlbum.map((p,i)=>'<option value="'+i+'">'+esc(p.title)+'</option>').join("")+'</select></label><h3>등록된 사진 '+draft.items.length+'장</h3><ol>'+rows+'</ol>'+fields+'<fieldset><legend>재생 설정</legend><label><input type="checkbox" data-auto '+(draft.auto?"checked":"")+'>자동 전환</label><label>전환 간격<select data-delay>'+[5,8,10,15,30].map(n=>'<option value="'+n+'" '+(draft.delay===n?"selected":"")+'>'+n+'초</option>').join("")+'</select></label><label><input type="checkbox" data-random '+(draft.random?"checked":"")+'>무작위 재생</label></fieldset><button type="button" class="btn btn--primary" data-cover-save>저장</button> <button type="button" data-cover-reload>다시 불러오기</button>';
       if(item) {
         for(const preview of editor.querySelectorAll(".cover-previews .hero-photo__photo")) {
           const img=document.createElement("img");
@@ -220,9 +220,21 @@ JJ.cover = (() => {
           if(draft.items.length>=40){failures.push("최대 40장까지 등록할 수 있어요.");break;}
           say("업로드 중 "+(i+1)+"/"+picked.length);
           try {
-            const photo=await JJ.cloud.uploadPhoto(file);
-            add({...photo,title:file.name.slice(0,80)});
-          } catch { failures.push(file.name); }
+            const data = await file.arrayBuffer();
+            if (data.byteLength > 6 * 1024 * 1024) throw new Error("원본은 6MB까지 저장할 수 있어요.");
+            const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)),
+              byte => byte.toString(16).padStart(2,"0")).join("");
+            if (draft.items.some(item => item.hash === hash)) continue;
+            const photo = await JJ.cloud.uploadPhoto(file);
+            const original = await new Promise((resolve,reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result.split(",")[1]);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            const {file: stored} = await JJ.cloud.api("majiUpload", {name:file.name,type:file.type,data:original});
+            add({...photo, originalId:stored.id, hash, title:file.name.slice(0,80)});
+          } catch (error) { failures.push(file.name + " (" + (error.message || "저장 실패") + ")"); }
         }
         say(failures.length ? "업로드 실패 · "+failures.join(", ") : "업로드 완료. 저장하면 홈에 반영돼요.");
       } finally {busy=false;render();}
@@ -291,8 +303,38 @@ JJ.cover = (() => {
         finally{busy=false;editor.inert=false;}
       }
     };
-    if(!JJ.cloud.enabled || !supported){say("대문 사진을 관리하려면 로그인과 Drive 서버 업데이트가 필요해요.");}
-    else render();
+    async function connect() {
+      editor.innerHTML = "";
+      if (!JJ.cloud.enabled || !JJ.cloud.user()) {
+        say("대문 사진 관리를 이용하려면 로그인해 주세요.");
+        return;
+      }
+      say("Drive 설정을 확인하고 있어요.");
+      try {
+        const response = await JJ.cloud.api("settings");
+        if (!alive) return;
+        load(response);
+        if (!supported) throw Object.assign(new Error(), {code:"version"});
+        draft = structuredClone(config);
+        say("");
+        render();
+      } catch (error) {
+        if (!alive) return;
+        const messages = {
+          version:"운영 서버에 대문 사진 저장 기능이 배포되지 않았어요.",
+          forbidden:"이 계정에는 대문 사진을 관리할 권한이 없어요.",
+          auth:"로그인 세션이 만료됐어요. 다시 연결해 주세요."
+        };
+        say(messages[error.code] || "Drive 설정에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "btn btn--secondary";
+        retry.textContent = "다시 확인";
+        retry.addEventListener("click", connect);
+        editor.replaceChildren(retry);
+      }
+    }
+    connect();
     return ()=>{alive=false;};
   }
   return { load, play, admin, edit };
