@@ -27,3 +27,118 @@
  .agenda-tools form input[type=date]{width:130px}
  .sched .agenda-dialog[data-details]{position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:85dvh;padding-bottom:env(safe-area-inset-bottom);border-radius:16px 16px 0 0}
 }
+
+/* =====================================================================
+   일정관리 Calm 다듬기 (2026-11-29 · Claude)
+   - 감성 다이어리 톤: 연한 격자 · 버터 옐로 호버/선택 · 네이비 원 「오늘」
+   - 일정 구분(who: p1 김준호 · p2 김조안 · both 함께) 파스텔 색 — 등록자가 아니라 일정 대상 기준
+   - 레이아웃이 움직이지 않도록 호버/선택 표시는 ::before 면 · 절대 위치 + 버튼으로만
+   ===================================================================== */
+/* PC 전용 (881px 이상) — 모바일은 사용자 요청으로 당분간 그대로 둠 (2026-11-29) */
+@media (min-width: 881px) {
+.sched {
+  --ag-grid: rgba(31, 58, 95, 0.1);
+  --ag-hover: rgba(255, 242, 178, 0.5);   /* Buttercup Sky 를 옅게 */
+  --ag-selected: #FFF2B2;                 /* Buttercup Sky */
+  --ag-p1-bg: #E5EBF0; --ag-p1: #7896B3;  /* 김준호 */
+  --ag-p2-bg: #F0E2DF; --ag-p2: #C39191;  /* 김조안 */
+  --ag-both-bg: #F1E7C3; --ag-both: #BEA15D; /* 함께 */
+  --ag-dur: 200ms;
+}
+
+/* 격자선: 더 연하고 얇게 */
+.sched .month__grid { border-top-color: var(--ag-grid); border-left-color: var(--ag-grid); }
+.sched .month__grid .cell { border-right-color: var(--ag-grid); border-bottom-color: var(--ag-grid); isolation: isolate; transition: none; }
+.sched .month__grid .cell:hover { box-shadow: none; }
+
+/* 호버 · 선택 면 (칸 안쪽에 둥근 면을 깔아 크기 변화 없음) */
+.sched .month__grid .cell::before {
+  content: ""; position: absolute; inset: 3px; z-index: -1;
+  border-radius: 10px; background: transparent;
+  transition: background-color var(--ag-dur) var(--ease);
+}
+.sched .month__grid .cell.is-selected { background: #fffaf0; outline: 0; }
+.sched .month__grid .cell.is-selected::before { background: var(--ag-selected); }
+@media (hover: hover) {
+  .sched .month__grid .cell:hover::before { background: var(--ag-hover); }
+  .sched .month__grid .cell.is-selected:hover::before { background: var(--ag-selected); }
+}
+.sched .month__grid .cell:has(.agenda-date-target:focus-visible)::before { box-shadow: inset 0 0 0 2px var(--c-focus); }
+.sched .agenda-date-target:focus-visible { outline: 0; }
+
+/* 오늘 = 네이비 원 + 흰 숫자, 선택 = 버터 면 (숫자는 그대로) */
+.sched .agenda-layout .cell.is-selected .cell__num { background: none; color: inherit; }
+.sched .agenda-layout .cell.is-today .cell__num,
+.sched .agenda-layout .cell.is-today.is-selected .cell__num {
+  display: inline-grid; place-items: center; min-width: 25px; height: 25px;
+  border-radius: 50%; background: var(--navy); color: #fff; text-decoration: none;
+}
+
+/* 날짜 칸의 작은 원형 + 버튼 — 데스크톱은 호버 때, 터치 기기는 선택한 날에 */
+.sched .agenda-cell-add {
+  display: grid; place-items: center;
+  top: 6px; right: 6px; z-index: 1;
+  width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0;
+  border: 1px solid rgba(31, 58, 95, 0.18); border-radius: 50%;
+  background: var(--calm-surface, #FFFDF6); color: var(--navy);
+  font-size: 14px; line-height: 1; cursor: pointer;
+  opacity: 0; visibility: hidden;
+  transition: opacity var(--ag-dur) var(--ease), visibility var(--ag-dur), background-color var(--ag-dur) var(--ease);
+}
+.sched .agenda-cell-add::after { content: ""; position: absolute; inset: -10px; } /* 누르는 영역 44px */
+.sched .agenda-cell-add:hover { background: var(--navy); color: var(--cloud-puff); }
+@media (hover: hover) {
+  .sched .cell:hover .agenda-cell-add, .sched .cell:focus-within .agenda-cell-add { display: grid; opacity: 1; visibility: visible; }
+}
+
+/* 달력 안 일정 표시 */
+.sched .agenda-cell-events { gap: 3px; }
+.sched .agenda-cell-events .chip-ev {
+  display: block; width: 100%; margin: 0;
+  padding: 2px 6px 2px 5px;
+  border: 0; border-left: 3px solid var(--ag-both); border-radius: 5px;
+  background: var(--ag-both-bg); color: var(--navy);
+  font: inherit; font-size: 0.6875rem; font-weight: var(--fw-3); line-height: 1.45;
+  transition: filter var(--ag-dur) var(--ease);
+}
+.sched .agenda-cell-events .chip-ev:hover { filter: brightness(0.97); }
+.sched .agenda-cell-events .chip-ev--p1 { border-left-color: var(--ag-p1); background: var(--ag-p1-bg); }
+.sched .agenda-cell-events .chip-ev--p2 { border-left-color: var(--ag-p2); background: var(--ag-p2-bg); }
+.sched .dot--both { background: var(--ag-both); }
+.sched .dot--p1 { background: var(--ag-p1); }
+.sched .dot--p2 { background: var(--ag-p2); }
+
+/* 우측 패널: 선택 날짜 · 다가오는 일정 */
+.sched .agenda-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.sched .agenda-layout .agenda-panel { position: static; padding: var(--sp-5); border-color: var(--ag-grid); }
+.sched .agenda-side .agenda-upcoming { margin: 0; }
+.sched .agenda-upcoming h2 { margin: 0; padding-block-end: var(--sp-3); border-bottom: 1px solid var(--ag-grid); font-size: var(--fs-md, 1rem); font-weight: var(--fw-4); color: var(--navy); }
+.sched .agenda-panel__heading { border-bottom-color: var(--ag-grid); }
+.sched .day-detail { gap: 0; }
+.sched .day-detail .agenda-list, .sched .day-detail .agenda-empty { margin-block-end: var(--sp-4); }
+.sched .day-detail > .btn--primary { width: 100%; min-height: 46px; box-shadow: none; }
+
+/* 일정 카드 */
+.sched .agenda-list { gap: 10px; margin: 12px 0 0; }
+.sched .agenda-event {
+  display: grid; gap: 4px; padding: 14px 16px 14px 14px;
+  border: 0; border-left: 3px solid var(--ag-both); border-radius: 12px;
+  background: var(--ag-both-bg); color: var(--navy);
+  font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+  transition: filter var(--ag-dur) var(--ease);
+}
+.sched .agenda-event:hover { filter: brightness(0.98); }
+.sched .agenda-event--p1 { border-left-color: var(--ag-p1); background: var(--ag-p1-bg); }
+.sched .agenda-event--p2 { border-left-color: var(--ag-p2); background: var(--ag-p2-bg); }
+.sched .agenda-event:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.sched .agenda-event__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.sched .agenda-event__head > :first-child { min-width: 0; }
+.sched .agenda-event__when { font-size: 0.75rem; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.sched .agenda-event__title { font-size: 0.9375rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--navy); }
+.sched .agenda-event__place { font-size: 0.8125rem; line-height: 1.4; color: var(--c-ink-soft, #4A5A70); }
+.sched .agenda-event__by { flex: none; margin-left: auto; font-size: 0.6875rem; line-height: 1.6; color: #8C96A4; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sched .month__grid .cell::before, .sched .agenda-cell-add, .sched .chip-ev, .sched .agenda-event { transition: none; }
+}
+}

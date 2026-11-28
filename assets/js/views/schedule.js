@@ -26,16 +26,32 @@ JJ.views.schedule = {
   },
 
 
-  eventCard(e) {
+  /* 등록자 이름은 항상 성까지 붙인 이름(김준호 · 김조안)으로 — 구글 계정 이름 · 짧은 이름 · 영문 이름 모두 대응 */
+  FULL_NAMES: ["김준호", "김조안"],
+  fullName(name) {
+    const n = String(name || "").trim();
+    if (!n) return "";
+    const p = JJ.config.people || [];
+    const en = JJ.config.peopleEn || [];
+    for (let i = 0; i < this.FULL_NAMES.length; i++) {
+      if ((p[i] && n.includes(p[i])) || (en[i] && n.toLowerCase().includes(en[i].toLowerCase()))) return this.FULL_NAMES[i];
+    }
+    return n;
+  },
+  whoClass(e) { return ["p1", "p2"].includes(e.who) ? e.who : "both"; },
+
+  /* 일정 카드: 날짜(다가오는 일정만) · 시간(지정된 경우만) | 등록자 → 제목 → 장소 */
+  eventCard(e, { showDate = false } = {}) {
     const { esc } = JJ;
-    const range = e.end && e.end !== e.date ? JJ.date.monthDay(e.date) + " – " + JJ.date.monthDay(e.end) : "";
-    return `<li><button class="agenda-event" type="button" data-event="${esc(e.id)}">
-      <strong>${esc(e.title)}</strong>
-      <span class="agenda-event__meta">${this.whoTag(e)} <span>${esc(JJ.events.timeLabel(e))}</span></span>
-      ${range ? `<span>${esc(range)}</span>` : ""}
-      ${e.place ? `<span>${esc(e.place)}</span>` : ""}
-      ${e.memo ? `<span class="agenda-event__memo">${esc(e.memo)}</span>` : ""}
-      ${JJ.events.creatorName(e) ? `<span>등록 · ${esc(JJ.events.creatorName(e))}</span>` : ""}
+    const dates = showDate ? JJ.date.monthDay(e.date) + (e.end && e.end !== e.date ? " – " + JJ.date.monthDay(e.end) : "") : "";
+    const meta = [dates, e.time ? JJ.events.timeLabel(e) : ""].filter(Boolean).join(" · ");
+    const creator = this.fullName(JJ.events.creatorName(e));
+    const by = creator ? `<span class="agenda-event__by">${esc(creator)}</span>` : "";
+    const title = `<strong class="agenda-event__title">${esc(e.title)}</strong>`;
+    return `<li><button class="agenda-event agenda-event--${this.whoClass(e)}" type="button" data-event="${esc(e.id)}">
+      ${meta ? `<span class="agenda-event__head"><span class="agenda-event__when">${esc(meta)}</span>${by}</span>${title}`
+             : `<span class="agenda-event__head">${title}${by}</span>`}
+      ${e.place ? `<span class="agenda-event__place">${esc(e.place)}</span>` : ""}
     </button></li>`;
   },
 
@@ -168,7 +184,7 @@ JJ.views.schedule = {
                                 ${evs.length > 2 ? `<span class="cell__more">+${evs.length - 2}개</span>` : ""}
               </span>
               ${evs.length ? `<span class="cell__dots" aria-hidden="true">${evs.slice(0, 3).map((e) => `<i class="dot dot--${JJ.esc(e.who || "both")}"></i>`).join("")}</span>` : ""}`;
-            return `<div class="${cls}"><a class="agenda-date-target" data-day="${d}" href="${this.link("month", out ? d : at, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개"${d === day ? ` aria-current="date"` : ""}>${inner}</a><div class="agenda-cell-events">${evs.slice(0,2).map(e=>`<button type="button" class="chip-ev chip-ev--${JJ.esc(e.who)}" data-event="${JJ.esc(e.id)}">${JJ.esc(e.title)}</button>`).join("")}</div><button type="button" class="agenda-cell-add" data-add="${d}" aria-label="${d} 일정 추가">＋</button></div>`;
+            return `<div class="${cls}"><a class="agenda-date-target" data-day="${d}" href="${this.link("month", out ? d : at, d)}" role="gridcell" aria-label="${mm}월 ${dd}일, 일정 ${evs.length}개"${d === day ? ` aria-current="date"` : ""}>${inner}</a><div class="agenda-cell-events">${evs.slice(0,2).map(e=>`<button type="button" class="chip-ev chip-ev--${this.whoClass(e)}" data-event="${JJ.esc(e.id)}">${JJ.esc(e.title)}</button>`).join("")}</div><button type="button" class="agenda-cell-add" data-add="${d}" aria-label="${d} 일정 추가">＋</button></div>`;
           }).join("")}
         </div>
       </div>`;;
@@ -181,10 +197,10 @@ JJ.views.schedule = {
       (!to || e.date <= to) && (!term || [e.title,e.place,e.memo].some(text => (text || "").toLocaleLowerCase().includes(term))));
   },
   upcoming(today) {
-    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => e.date >= today).slice(0,5))}</section>`;
+    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => e.date >= today).slice(0,5), { showDate: true })}</section>`;
   },
-  eventList(events) {
-    return events.length ? `<ul class="agenda-list">${events.map(e=>this.eventCard(e)).join("")}</ul>` : '<p class="agenda-empty">표시할 일정이 없어요.</p>';
+  eventList(events, opts) {
+    return events.length ? `<ul class="agenda-list">${events.map(e=>this.eventCard(e, opts)).join("")}</ul>` : '<p class="agenda-empty">표시할 일정이 없어요.</p>';
   },
   renderList(at) {
     const groups = new Map();
@@ -243,7 +259,7 @@ JJ.views.schedule = {
           <div class="calm-card sched__panel">
             ${view === "week" ? this.renderWeek(at, day) : view === "list" ? this.renderList(at) : this.renderMonth(at, day)}
           </div>
-          <aside>${this.renderDay(day)}${this.upcoming(today)}</aside>
+          <aside class="agenda-side">${this.renderDay(day)}${this.upcoming(today)}</aside>
         </div>
       </div>
     `;
@@ -348,7 +364,7 @@ JJ.views.schedule = {
         <p>${esc(range)} · ${esc(E.timeLabel(event))}</p>
         <p>${this.whoTag(event)}${event.place ? " · " + esc(event.place) : ""}</p>
         ${event.memo ? `<p class="agenda-detail__memo">${esc(event.memo)}</p>` : ""}
-        ${E.creatorName(event) ? `<p>등록 · ${esc(E.creatorName(event))}</p>` : ""}
+        ${E.creatorName(event) ? `<p>등록 · ${esc(this.fullName(E.creatorName(event)))}</p>` : ""}
         <div class="sched-form__actions">
           <button class="btn btn--ghost" type="button" data-delete>삭제</button>
           <button class="btn editorial-button" type="button" data-edit>${icon("edit")} 일정 수정</button>
