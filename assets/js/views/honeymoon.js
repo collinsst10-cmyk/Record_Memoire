@@ -14,8 +14,8 @@ JJ.honeymoon = (function () {
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["food", "맛집탐방"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
   // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
-  // 맛집탐방(2026-11-29): 장소설정과 일정관리 사이 — 화면은 views/food.js
-  const MENU = [["overview", "개요"], ["places", "장소설정"], ["food", "맛집탐방"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
+  // 하위 메뉴 (사용자 요청 2026-11-29): 개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방(views/food.js) · 준비물. 주소의 sec 값은 그대로
+  const MENU = [["overview", "개요"], ["places", "여행장소"], ["schedule", "일정관리"], ["budget", "예산관리"], ["food", "맛집탐방"], ["prep", "준비물"]];
   const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
@@ -75,7 +75,7 @@ JJ.honeymoon = (function () {
         <div class="field"><label class="field__label" for="hmt-start">시작일</label><input class="input" id="hmt-start" name="start" type="date"></div>
         <div class="field"><label class="field__label" for="hmt-end">종료일</label><input class="input" id="hmt-end" name="end" type="date"></div>
       </div>
-      <p class="hm-meta">여행마다 장소 · 일정 · 예산 · 체크리스트를 따로 관리해요. 기간은 나중에 정해도 돼요.</p>
+      <p class="hm-meta">여행마다 장소 · 일정 · 예산 · 준비물을 따로 관리해요. 기간은 나중에 정해도 돼요.</p>
       <p class="field__error" data-form-error role="alert"></p>
       <div class="hm-form__foot"><button class="btn btn--primary btn--sm" type="submit">여행 만들기</button></div>`;
   }
@@ -275,7 +275,7 @@ JJ.honeymoon = (function () {
         <div class="field"><label class="field__label" for="hmi-end">종료일</label><input class="input" id="hmi-end" name="end" type="date" value="${esc(i.end)}"></div>
         <div class="field"><label class="field__label" for="hmi-limit">전체 여행 예산(원)</label><input class="input" id="hmi-limit" name="budgetLimit" type="number" value="${esc(i.budgetLimit)}"></div>
       </div>
-      <p class="hm-meta">국가 · 도시 · 도시별 방문 기간은 「장소설정」에서 정해요.</p>
+      <p class="hm-meta">국가 · 도시 · 도시별 방문 기간은 「여행장소」에서 정해요.</p>
       <p class="field__error" data-form-error role="alert"></p>
       <div class="hm-form__foot">${hmTrips().length > 1 ? `<button class="hm-act hm-act--del" type="button" data-trip-del>이 여행 삭제</button>` : ""}<button class="btn btn--primary btn--sm" type="submit">저장</button></div>`;
   }
@@ -559,7 +559,7 @@ JJ.honeymoon = (function () {
     const q = params.query || {};
     const view = q.view === "all" ? "all" : "day";
     const days = tripDays();
-    if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 장소설정에서 여행 기간을 입력해 주세요.</p>`;
+    if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 여행장소에서 여행 기간을 입력해 주세요.</p>`;
     const cur = pickDay(days, q);
     try { localStorage.setItem(LAST_DAY + "." + TRIP, cur); } catch (e) {}
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
@@ -926,7 +926,7 @@ JJ.honeymoon = (function () {
 
   /* ---------- 공통 틀 ---------- */
   const SYNC = { drive: "드라이브에 저장됨", saving: "저장 중…", error: "저장하지 못함 · 이 기기에 보관 중", unsupported: "서버 업데이트 전 · 이 기기에만 저장", local: "미리보기 · 이 브라우저에만 저장" };
-  // 맛집탐방(food.js)에 넘기는 도우미 — 도시는 방문 순서대로(장소설정의 순서를 바꾸면 탭도 따라 바뀜)
+  // 맛집탐방(food.js)에 넘기는 도우미 — 도시는 방문 순서대로(여행장소의 순서를 바꾸면 탭도 따라 바뀜)
   function foodCtx(params) {
     return {
       trip: TRIP, params, link,
