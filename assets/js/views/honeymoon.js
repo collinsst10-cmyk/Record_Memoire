@@ -752,7 +752,7 @@ JJ.honeymoon = (function () {
   let geoPick = { country: "" };      // 도시를 찾을 국가
   let cal = null;                      // 기간 설정 달력 { month: "YYYY-MM", a, b }
   // 도시마다 서로 다른 색 (하늘 · 노랑 · 세이지 · 라벤더 · 살구 · 청록 · 모래 · 슬레이트) — 네이비 글자가 잘 읽히는 밝기
-  const CITY_COLORS = ["#A8C8EA", "#F2D58C", "#B8DBB0", "#CDBDE8", "#F4C29C", "#9FD5CF", "#DCCB9C", "#B9C4D9"];
+  const CITY_COLORS = ["#D7E5F2", "#EDE2C2", "#DCE8DC", "#ECDDD9", "#E4DFED", "#D9EAE7", "#EFE5D6", "#E1E6EF"]; // 사용자 지정 5색 + 같은 채도 · 명도의 파스텔
   const addD = (d, n) => new Date((dnum(d) + n) * 86400000).toISOString().slice(0, 10);
   // 도시 색은 도시마다 한 번 정하면 순서가 바뀌어도 그대로 (colorIdx)
   const colorOf = (c) => CITY_COLORS[((c && c.colorIdx != null ? c.colorIdx : (geoInfo().cityList || []).findIndex((x) => x.id === (c && c.id))) % CITY_COLORS.length + CITY_COLORS.length) % CITY_COLORS.length];
@@ -793,25 +793,34 @@ JJ.honeymoon = (function () {
     const total = Math.max(nights, used) || 1;
     const others = stays.filter((s) => s.type !== "stay");
     const w = stayWarnings(i, stays);
+    // 입국 · 출국일: 항공편이 2개 이상이면 첫 항공편 도착일 / 마지막 항공편 출발일, 아니면 여행 기간의 시작 · 종료일(예정)
+    const flights = list("transport").filter((x) => x.kind === "flight" && x.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const inDate = flights.length >= 2 ? flights[0].arrDate || flights[0].date : i.start;
+    const outDate = flights.length >= 2 ? flights[flights.length - 1].date : i.end;
+    const fmt = (d, year) => `${year ? `${d.slice(0, 4)}. ` : ""}${md(d)}(${wday(d)})`;
     return `<section class="pl-period" aria-label="여행 기간">
       <div class="pl-period__head">
-        <p class="pl-period__dates">${i.start ? `<b>${i.start.slice(0, 4)}. ${md(i.start)}</b> 출발 <span>–</span> <b>${md(i.end)}</b> 귀국` : "여행 기간 미정"}</p>
-        ${i.start ? `<p class="pl-period__len">${nights}박 ${nights + 1}일 <span>· 현지 숙박 ${used}박${nights > used ? ` · 미배정 ${nights - used}박(기내 · 이동 포함)` : ""}</span></p>` : ""}
-        <button class="pl-btn" type="button" data-cal-toggle aria-expanded="${!!cal}">기간 설정</button>
+        <p class="pl-period__dates">${i.start ? `${fmt(i.start, true)} ~ ${fmt(i.end, i.end.slice(0, 4) !== i.start.slice(0, 4))}` : "여행 기간 미정"}</p>
+        <button class="pl-btn pl-btn--cream" type="button" data-cal-toggle aria-expanded="${!!cal}">기간 설정</button>
       </div>
       ${cal ? calHtml() : ""}
-      ${sleep.length ? `<div class="pl-bar" data-bar data-total="${total}">
+      ${sleep.length ? `<div class="pl-barwrap">
+        ${inDate ? `<div class="pl-end"><span>입국</span><b>${md(inDate)}</b></div>` : ""}
+        <div class="pl-bar" data-bar data-total="${total}">
         ${sleep.map((s, n) => `<div class="pl-seg" data-seg="${esc(s.id)}" style="flex-grow:${nightsOf(s)};background:${colorOf(cityOf(s.cityId))}">
-            <span class="pl-seg__in"><b>${esc(s.name)}</b> <em data-seg-n>${nightsOf(s)}박</em></span>
-            <span class="pl-seg__dates" data-seg-d>${md(s.start)}–${md(s.end)}</span>
-            ${n < sleep.length - 1 ? `<button class="pl-grip" type="button" data-grip="${esc(s.id)}|${esc(sleep[n + 1].id)}" aria-label="${esc(s.name)} · ${esc(sleep[n + 1].name)} 경계 (왼쪽 · 오른쪽 화살표로 1박씩)"></button>` : ""}
+            <span class="pl-seg__in"><b>${esc(shortKo(s.name))}</b> <em data-seg-n>${nightsOf(s)}박</em></span>
+            ${n < sleep.length - 1 ? `<button class="pl-grip" type="button" data-grip="${esc(s.id)}|${esc(sleep[n + 1].id)}" aria-label="${esc(s.name)} · ${esc(sleep[n + 1].name)} 경계 (왼쪽 · 오른쪽 화살표로 1박씩)"><i aria-hidden="true"></i></button>` : ""}
           </div>`).join("")}
-        ${nights > used ? `<div class="pl-seg pl-seg--empty" style="flex-grow:${nights - used}"><span class="pl-seg__in"><em>미배정 ${nights - used}박</em></span></div>` : ""}
+        ${nights > used ? `<div class="pl-seg pl-seg--empty" data-seg-empty style="flex-grow:${nights - used}"><span class="pl-seg__in"><em>미배정 ${nights - used}박</em></span></div>` : ""}
+        </div>
+        ${outDate ? `<div class="pl-end"><span>출국</span><b>${md(outDate)}</b></div>` : ""}
       </div>` : `<p class="hm-meta">도시를 추가하면 체류 기간이 막대로 보여요.</p>`}
-      ${others.length ? `<p class="pl-others">${others.map((s) => `<span style="background:${colorOf(cityOf(s.cityId))}">${esc(s.name)} · ${stayLabel(s.type)} ${md(s.start)}</span>`).join("")}</p>` : ""}
+      ${others.length ? `<p class="pl-others">${others.map((s) => `<span style="background:${colorOf(cityOf(s.cityId))}">${esc(shortKo(s.name))} · ${stayLabel(s.type)} ${md(s.start)}</span>`).join("")}</p>` : ""}
       ${w.map((m) => `<p class="hm-warn">${esc(m)}</p>`).join("")}
     </section>`;
   }
+  // 목록 · 막대용 간결한 도시명 (원본 데이터는 그대로): 「교토시」→「교토」, 영문은 현지어 없이
+  const shortKo = (s) => { const t = String(s || ""); return t.length >= 3 && /시$/.test(t) && !/도시$/.test(t) ? t.slice(0, -1) : t; };
   // 날짜 범위 달력 (시작일 → 종료일 순서로 누름, 고르면 자동으로 닫힘)
   function calHtml() {
     const [y, m] = cal.month.split("-").map(Number);
@@ -848,17 +857,17 @@ JJ.honeymoon = (function () {
     const filterLink = (cityId, st) => link("places", `${cityId ? `&cityId=${encodeURIComponent(cityId)}` : ""}${st ? `&st=${st}` : ""}`);
     const noStay = cities.filter((c) => !stays.some((s) => s.cityId === c.id));
     const row = (s, n) => { const c = cityOf(s.cityId) || {}; const g = JJ.geo.country(c.country);
+      const when = s.start ? `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}` : "기간 미정";
       return `<li class="pl-city" data-stay="${esc(s.id)}">
         <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (위 · 아래 화살표)"></button>
         <span class="pl-city__no">${String(n + 1).padStart(2, "0")}</span>
-        <span class="pl-city__img">${cityImg(c, "pl-city__pic")}</span>
-        <div class="pl-city__body">
-          <p class="pl-city__country">${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}</p>
-          <p class="pl-city__name">${esc(s.name)} <span>${esc([c.en, c.local && c.local !== c.en ? c.local : ""].filter(Boolean).join(" · "))}</span></p>
-          <p class="pl-city__when">${s.start ? `${md(s.start)}${s.end && s.end !== s.start ? ` – ${md(s.end)}` : ""}` : "기간 미정"}${s.fixed ? " · 날짜 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""}</p>
-        </div>
-        ${s.type === "stay" ? `<span class="pl-nights" style="--c:${colorOf(c)}"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
-        <button class="pl-btn" type="button" data-stay-edit="${esc(s.id)}">수정</button>
+        <button class="pl-city__img" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} 방문 수정">${cityImg(c, "pl-city__pic")}</button>
+        <button class="pl-city__body" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} ${when} 방문 수정 · 대표 이미지 · 메모 · 삭제">
+          <span class="pl-city__country">${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}</span>
+          <span class="pl-city__main"><b class="pl-city__name">${esc(shortKo(s.name))}</b><span class="pl-city__when">${when}${s.fixed ? " · 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc(shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || ""))}` : ""}</span></span>
+          ${c.en ? `<span class="pl-city__en">${esc(c.en)}</span>` : ""}
+        </button>
+        ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
       </li>`; };
     return `
       ${periodBlock(i, stays)}
@@ -1278,31 +1287,47 @@ JJ.honeymoon = (function () {
       if (cal && !e.target.closest(".pl-cal, [data-cal-toggle]")) { cal = null; JJ.router.render(); return; }
       const grip = e.target.closest("[data-grip]");
       if (grip) {
+        // 드래그 중에는 화면만 바꿈(저장 · 재렌더 없음): 막대는 포인터를 연속으로 따라가고, 박수 · 날짜는 가장 가까운 1박으로 미리보기
+        // 놓으면 가장 가까운 1박으로 180ms 동안 맞춘 뒤 저장. 취소(pointercancel)면 원래대로
         const bar = grip.closest("[data-bar]");
         const px = bar.clientWidth / Number(bar.dataset.total || 1);
         const base = gripChange(grip, 0);
         if (!base) return;
         e.preventDefault();
         grip.setPointerCapture(e.pointerId);
+        grip.classList.add("is-grabbing");
+        bar.classList.add("is-dragging");
         const x0 = e.clientX;
         const segL = bar.querySelector(`[data-seg="${CSS.escape(base.L.id)}"]`), segR = bar.querySelector(`[data-seg="${CSS.escape(base.R.id)}"]`);
-        let dd = 0;
-        const move = (ev) => {
-          dd = gripChange(grip, Math.round((ev.clientX - x0) / px)).dd;
-          segL.style.flexGrow = base.ln + dd; segR.style.flexGrow = base.rn - dd;
+        const lo = -(base.ln - 1), hi = base.rn - 1;
+        let f = 0, raf = 0, lastX = x0;
+        const paint = () => {
+          raf = 0;
+          f = Math.max(lo, Math.min(hi, (lastX - x0) / px)); // 연속 값
+          segL.style.flexGrow = base.ln + f; segR.style.flexGrow = base.rn - f;
+          const dd = Math.round(f);
           segL.querySelector("[data-seg-n]").textContent = `${base.ln + dd}박`;
           segR.querySelector("[data-seg-n]").textContent = `${base.rn - dd}박`;
-          if (base.L.start) {
-            const mid = addD(base.L.start, base.ln + dd);
-            segL.querySelector("[data-seg-d]").textContent = `${md(base.L.start)}–${md(mid)}`;
-            segR.querySelector("[data-seg-d]").textContent = `${md(mid)}–${md(addD(mid, base.rn - dd))}`;
-          }
         };
-        const up = () => {
-          grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", up); grip.removeEventListener("pointercancel", up);
-          if (dd) saveStays(base.stays.map((s) => (s.id === base.L.id ? { ...s, nights: base.ln + dd } : s.id === base.R.id ? { ...s, nights: base.rn - dd } : s)));
+        const move = (ev) => { lastX = ev.clientX; if (!raf) raf = requestAnimationFrame(paint); };
+        const end = (cancel) => () => {
+          cancelAnimationFrame(raf);
+          grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", onUp); grip.removeEventListener("pointercancel", onCancel);
+          grip.classList.remove("is-grabbing");
+          if (!cancel) f = Math.max(lo, Math.min(hi, (lastX - x0) / px)); // 마지막 프레임이 안 그려졌어도 놓은 위치 기준
+          const dd = cancel ? 0 : Math.round(f);
+          const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          bar.classList.remove("is-dragging");
+          if (!reduce) bar.classList.add("is-snapping");
+          segL.style.flexGrow = base.ln + dd; segR.style.flexGrow = base.rn - dd;
+          setTimeout(() => {
+            bar.classList.remove("is-snapping");
+            if (dd) saveStays(base.stays.map((s) => (s.id === base.L.id ? { ...s, nights: base.ln + dd } : s.id === base.R.id ? { ...s, nights: base.rn - dd } : s)));
+            else { segL.querySelector("[data-seg-n]").textContent = `${base.ln}박`; segR.querySelector("[data-seg-n]").textContent = `${base.rn}박`; }
+          }, reduce ? 0 : 190);
         };
-        grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
+        const onUp = end(false), onCancel = end(true);
+        grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", onUp); grip.addEventListener("pointercancel", onCancel);
         return;
       }
       const h = e.target.closest("[data-drag]");
