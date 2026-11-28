@@ -4,7 +4,7 @@
 - 작업 일시: 2026-11-29
 - 기준 커밋: b457ef5 (main, PR #13 병합 직후)
 - 작업 브랜치: claude/trips-menu-4
-- 수정 파일: `assets/js/views/honeymoon.js`, `assets/css/travel.css`, `index.html`(?v=20261129-menu4), WORK_STATUS.md, CHANGELOG.md
+- 수정 파일: `assets/js/views/honeymoon.js`, `assets/css/travel.css`, `index.html`(?v=20261129-menu4b), WORK_STATUS.md, CHANGELOG.md
 - 주요 변경사항 및 목적 (사용자 요청):
   - 하위 메뉴는 **장소설정 · 일정관리 · 예산관리 · 체크리스트** 4개만 둠(`MENU`). 기본 화면은 장소설정(`secOf` 기본값 `places`)
   - 개요 · 교통 · 예약 · 노트는 메뉴에서만 뺐어요. 코드와 주소(`#trips---sec-overview` 등)는 그대로 남아 있어요. 전체 구조가 정해지면 `MENU` 에 다시 추가하면 돼요
