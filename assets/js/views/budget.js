@@ -128,7 +128,8 @@ JJ.hmBudget = (function () {
 
   /* ----- 개요 ----- */
   function overview(ctx, m) {
-    return `${top(m)}<div class="bo-grid">${donut(m)}${table(ctx, m)}</div>`;
+    const empty = !m.cats.some((c) => c.n || c.plan);
+    return `${top(m)}<div class="bo-grid${empty ? " bo-grid--empty" : ""}">${donut(m)}${table(ctx, m)}</div>`;
   }
   function top(m) {
     const over = m.free != null && m.free < 0;
@@ -139,7 +140,7 @@ JJ.hmBudget = (function () {
     const bar = m.limit ? `<div class="bd-bar${over ? " is-over" : ""}" role="img" aria-label="결제 완료 ${won(m.paid)}, 결제 예정 ${won(m.remain)}, ${over ? `예산 초과 ${won(-m.free)}` : `예산 여유 ${won(m.free)}`}">
         <span class="bd-bar__track">${segs.map(([k, l, v]) => `<span class="bd-seg bd-seg--${k}" data-w="${pct(v).toFixed(3)}" style="width:${(from[k] != null ? from[k] : 0).toFixed(3)}%"><span class="bd-seg__in" data-fit>${l}</span></span>`).join("")}</span>
         ${over ? `<span class="bd-bar__over" style="left:${pct(m.limit).toFixed(3)}%"></span><span class="bd-bar__limit" style="left:${pct(m.limit).toFixed(3)}%"><em>예산</em></span>` : ""}
-      </div>` : `<div class="bd-bar bd-bar--empty"><span>예산을 설정하면 결제 완료 · 결제 예정 · 예산 여유가 막대로 보여요.</span></div>`;
+      </div>` : `<div class="bd-bar bd-bar--empty"><span>예산을 설정하면 사용 현황이 막대로 보여요</span></div>`;
     const stat = (k, label, v) => `<div class="bd-stat bd-stat--${k}"><dt><i aria-hidden="true"></i>${label}</dt><dd>${v}</dd></div>`;
     return `<section class="bd-top" aria-labelledby="bd-top-t">
       <div class="bd-top__l">
@@ -148,7 +149,7 @@ JJ.hmBudget = (function () {
       </div>
       <div class="bd-top__r">
         <div class="bd-top__head">
-          <p class="bd-spend">전체 예상 지출 <b>${won(m.spend)}</b>${m.limit ? `<span class="bd-spend__sep" aria-hidden="true"></span>예산의 <b class="${over ? "is-over" : ""}">${pctTxt(m.ratio)}</b>` : ""}</p>
+          <p class="bd-spend">전체 예상 지출 <b>${won(m.spend)}</b>${m.limit ? `<span class="bd-spend__sep" aria-hidden="true"></span>예산의 <b class="${over ? "is-over" : ""}">${pctTxt(m.ratio)}</b>` : ""}${m.noKrw ? `<span class="bd-spend__note">환율 미정 외화 ${m.noKrw}건 제외</span>` : ""}</p>
           <button class="bd-btn" type="button" data-bud-limit>예산 설정</button>
         </div>
         ${bar}
@@ -157,7 +158,6 @@ JJ.hmBudget = (function () {
           ${stat("plan", "결제 예정", won(m.remain))}
           ${m.limit ? (over ? stat("over", "예산 초과", won(-m.free)) : stat("free", "예산 여유", won(m.free))) : stat("free", "예산 여유", "—")}
         </dl>
-        ${m.noKrw ? `<p class="bd-note">환율이 정해지지 않은 외화 항목 ${m.noKrw}건은 원화 합계에 들어가지 않았어요.</p>` : ""}
       </div>
     </section>`;
   }
@@ -175,7 +175,6 @@ JJ.hmBudget = (function () {
         ${segs.map((s) => { const p = prev.donut[s.id]; return `<circle class="bd-donut__seg" cx="21" cy="21" r="15.9155" stroke="${s.color}" data-bcat="${esc(s.id)}" data-name="${esc(s.name)}" data-sum="${won(s.plan)}" data-pct="${pctTxt(s.pct)}" data-da="${s.len.toFixed(3)}" data-do="${s.off.toFixed(3)}" stroke-dasharray="${p ? p.len : 0} 100" stroke-dashoffset="${p ? p.off : s.off.toFixed(3)}"></circle>`; }).join("")}</svg>
         <div class="bd-donut__mid" data-donut-mid aria-live="polite"><span>전체 예상 경비</span><b>${won(total)}</b><em></em></div>
       </div>
-      ${total ? "" : `<p class="bd-empty">경비 계획에 금액을 적으면 비중이 보여요.</p>`}
     </aside>`;
   }
   function table(ctx, m) {
@@ -183,13 +182,13 @@ JJ.hmBudget = (function () {
     const href = (c) => ctx.link("budget", `&sub=plan&cat=${encodeURIComponent(c.id)}`);
     return `<section class="bo-sum" aria-labelledby="bo-sum-t">
       <h2 class="bd-h" id="bo-sum-t">분류별 예상 경비</h2>
-      ${rows.length ? `<table class="bo-table">
+      ${rows.length ? `<div class="bo-scroll" data-bo-scroll><table class="bo-table">
         <thead><tr><th scope="col">분류</th><th scope="col" class="num">예상 경비</th><th scope="col" class="num">비중</th></tr></thead>
         <tbody>${rows.map((c) => `<tr data-go="${esc(href(c))}" data-bcat="${esc(c.id)}" data-name="${esc(c.name)}" data-sum="${won(c.plan)}" data-pct="${m.estTotal ? pctTxt((c.plan / m.estTotal) * 100) : "0%"}">
           <th scope="row"><a href="${esc(href(c))}"><i style="background:${c.color}" aria-hidden="true"></i>${esc(c.name)}</a></th>
           <td class="num">${won(c.plan)}</td><td class="num">${m.estTotal ? pctTxt((c.plan / m.estTotal) * 100) : "0%"}</td></tr>`).join("")}</tbody>
         <tfoot><tr><th scope="row">합계</th><td class="num">${won(m.estTotal)}</td><td class="num">${m.estTotal ? "100%" : "0%"}</td></tr></tfoot>
-      </table>` : `<p class="bd-empty">아직 등록된 경비가 없어요. <a class="bd-link" href="${ctx.link("budget", "&sub=plan")}">경비 계획</a>에서 분류별로 적어 보세요.</p>`}
+      </table></div>` : `<div class="bo-empty"><p>아직 등록된 경비가 없어요.</p><a class="bd-btn bd-btn--blue" href="${ctx.link("budget", "&sub=plan")}">경비 계획 작성하기</a></div>`}
     </section>`;
   }
 
@@ -705,10 +704,22 @@ JJ.hmBudget = (function () {
     box.addEventListener("pointerdown", onDown);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onUp);
-    window.addEventListener("resize", fit);
+    // 개요 표: 넓은 화면에서는 브라우저 아래 끝까지만 — 분류가 많아 넘치면 표 안에서 스크롤(머리 · 합계는 고정). 너무 낮으면 페이지 스크롤
+    const scroller = box.querySelector("[data-bo-scroll]");
+    const fitTable = () => {
+      if (!scroller) return;
+      scroller.style.maxHeight = "";
+      if (window.innerWidth < 900) return;
+      const top = scroller.getBoundingClientRect().top + window.scrollY;
+      const room = window.innerHeight - top - 32; // 패널 아래 여백 · 바닥 여백
+      if (room >= 220 && scroller.scrollHeight > room) scroller.style.maxHeight = room + "px";
+    };
+    fitTable();
+    const onResize = () => { fit(); fitTable(); };
+    window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(t0);
-      window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
       if (C === ctx) C = null;
