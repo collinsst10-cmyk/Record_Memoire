@@ -49,7 +49,18 @@ else
   clasp_run pull
   test -f appsscript.json
   node "$helper" "$source_file" "$RELEASE_SHA"
+  # clasp 는 pull 직후 같은 초 안에 바뀐 파일을 「Script is already up to date」로 건너뛸 수 있음 → 수정 시각을 뒤로 밀고 올림
+  for f in Code.gs Code.js; do [[ -f "$f" ]] && touch -d "now + 5 seconds" "$f"; done
   clasp_run push --force
+  # 메시지가 아니라 실제 내용으로 확인: 새 폴더로 다시 받아 이번 커밋 SHA 가 들어 있는지 (아직 배포는 안 바꾼 상태라 실패해도 운영 영향 없음)
+  verify="$(mktemp -d)"
+  printf '{"scriptId":"%s"}\n' "$APPS_SCRIPT_ID" > "$verify/.clasp.json"
+  (cd "$verify" && clasp --auth "$work/.clasprc.json" pull >/dev/null)
+  if ! grep -q "$RELEASE_SHA" "$verify"/Code.*; then
+    echo "::error::Apps Script 업로드 확인 실패 — 올린 코드에 $RELEASE_SHA 가 없음 (clasp push 가 건너뛰었을 수 있음)"
+    exit 1
+  fi
+  rm -rf -- "$verify"
   version="$(clasp_run create-version "Record Memoire $RELEASE_SHA" --json | node -pe 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).versionNumber')"
   [[ "$version" =~ ^[1-9][0-9]*$ && "$(active_version)" == "$previous" ]]
 fi
