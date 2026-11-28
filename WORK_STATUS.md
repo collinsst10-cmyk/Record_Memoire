@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 | claude/budget-overview-fit | 예산관리 › 개요 한 화면 공간 최적화(위 패널 낮게 · 도넛 크기 · 표 행 높이 · 빈 화면 · 높이별 반응형): `assets/js/views/budget.js`(개요 마크업 · 표 높이 계산), `assets/css/budget.css`, `index.html`(?v=) | 9904573 | 없음 (예산 파일을 쓰는 다른 작업 없음) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-overview-fit.md |
+| Claude | PR 대기 | claude/budget-airline-stay | 예산관리 › 경비 계획: 항공권 「항공사」(자동 추천 + 로고) · 숙소 「숙소 유형」(호텔 · 리조트 · 에어비앤비 · 기타 직접 입력): `assets/js/views/budget.js`, 새 `assets/js/airlines.js`, `assets/css/budget.css`, `index.html` | ae252be | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-airline-stay.md |
+| Claude | 완료 (PR #23, 배포됨) | claude/budget-overview-fit | 예산관리 › 개요 한 화면 공간 최적화(위 패널 낮게 · 도넛 크기 · 표 행 높이 · 빈 화면 · 높이별 반응형): `assets/js/views/budget.js`(개요 마크업 · 표 높이 계산), `assets/css/budget.css`, `index.html`(?v=) | 9904573 | 없음 (예산 파일을 쓰는 다른 작업 없음) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-overview-fit.md |
 | Claude | PR 대기 | claude/packing | 여행 계획 › 준비물 탭(분류 카드 · 세부항목 · 준비율 · 담당자 필터): 새 `assets/js/views/packing.js` · `assets/css/packing.css`, `assets/js/views/honeymoon.js`(준비물 하위 탭 연결), `index.html` | 49aa873 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_packing.md |
 | Claude | 완료 (PR #21, 배포됨) | claude/budget-plan | 예산관리 2차 — 개요 / 경비 계획 하위 페이지 분리, 분류(대분류) 관리 · 세부항목 표 직접 입력: `assets/js/views/budget.js` · `assets/css/budget.css`, `assets/js/views/honeymoon.js`(예산 화면 연결 · money · onData), `index.html`(?v=) | 9d9ada4 | 없음 (열린 PR #2 · #3 과 파일 겹치지 않음, 맛집탐방은 병합됨) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-plan.md |
 | Claude | 완료 (PR #20 병합 · 배포됨) | claude/trips-menu-order | 여행 계획 하위 메뉴 순서 · 이름(개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방 · 준비물): `assets/js/views/honeymoon.js`, `food.js` · `budget.js`(문구), `index.html` | 9d9ada4 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_trips-menu-order.md |

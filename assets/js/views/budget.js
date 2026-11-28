@@ -216,6 +216,8 @@ JJ.hmBudget = (function () {
     const lines = cur.lines.filter((l) => !l.cart);
     const linked = cur.lines.filter((l) => l.cart);
     const uses = usesMap(ctx);
+    const kind = (S.kind = kindOf(cur)); // 항공권 → 항공사 칸, 숙소 → 숙소 유형 칸
+    const extraTh = kind ? `<th scope="col" class="bp-c-extra">${kind === "air" ? "항공사" : "숙소 유형"}</th>` : "";
     const swatches = S.colors ? `<div class="bp-colors" role="group" aria-label="${esc(cur.name)} 색상">${PALETTE.map((p) => `<button type="button" class="bp-swatch${p === cur.color ? " is-on" : ""}" style="background:${p}" data-bp-color="${p}" aria-label="색 ${p}" aria-pressed="${p === cur.color}"></button>`).join("")}</div>` : "";
     const main = `<section class="bp-main" aria-labelledby="bp-title" style="--cat:${cur.color}">
       <div class="bp-head">
@@ -229,10 +231,10 @@ JJ.hmBudget = (function () {
         <span class="bp-head__note">개요에 자동 반영</span>
       </div>
       ${swatches}
-      <table class="bp-table">
-        <thead><tr><th scope="col" class="bp-c-name">세부항목</th><th scope="col" class="num">예상 금액(원)</th><th scope="col" class="num">실제 금액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act"><span class="visually-hidden">상세</span></th></tr></thead>
-        <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses)).join("")}</tbody>
-        ${linked.length ? `<tbody class="bp-linked">${linked.map(cartRow).join("")}</tbody>` : ""}
+      <table class="bp-table${kind ? " bp-table--extra" : ""}">
+        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}<th scope="col" class="num">예상 금액(원)</th><th scope="col" class="num">실제 금액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act"><span class="visually-hidden">상세</span></th></tr></thead>
+        <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses, kind)).join("")}</tbody>
+        ${linked.length ? `<tbody class="bp-linked">${linked.map((l) => cartRow(l, kind)).join("")}</tbody>` : ""}
       </table>
       ${lines.length || linked.length ? "" : `<p class="bd-empty bp-empty">아직 세부항목이 없어요. 아래에서 바로 적어 보세요.</p>`}
       <button class="bd-btn bp-additem" type="button" data-bp-item-add>+ 세부항목 추가</button>
@@ -252,7 +254,24 @@ JJ.hmBudget = (function () {
     return u;
   }
   const statusSelect = (st, label) => `<select class="bp-st bp-st--${st}" data-f="status" aria-label="${esc(label)} 결제 상태">${PAY.map(([k, l]) => `<option value="${k}"${k === st ? " selected" : ""}>${l}</option>`).join("")}</select>`;
-  function rowHtml(l, uses) {
+  /* ----- 항공권 · 숙소 전용 칸 ----- */
+  const STAY = [["hotel", "호텔"], ["resort", "리조트"], ["airbnb", "에어비앤비"], ["other", "기타"]];
+  const kindOf = (c) => (!c ? "" : c.id === "cat:항공권" || c.name === "항공권" ? "air" : c.id === "cat:숙소" || c.name === "숙소" ? "stay" : "");
+  const stayLabel = (x) => (x.stayType === "other" ? x.stayTypeEtc || "기타" : (STAY.find(([k]) => k === x.stayType) || ["", ""])[1]);
+  // 항공사 로고 (못 불러오면 mount 에서 코드 글자로 바꿈)
+  const logoHtml = (code) => `<span class="bp-logo" data-logo>${code ? `<img src="${esc(JJ.airlines.logo(code))}" alt="" loading="lazy" data-code="${esc(code)}">` : ""}</span>`;
+  function extraCell(kind, x) {
+    if (kind === "air") {
+      const code = x.airlineCode || "";
+      return `<td class="bp-c-extra" data-label="항공사"><div class="bp-air">${logoHtml(code)}<input class="bp-in bp-in--air" type="text" data-f="airline" data-code="${esc(code)}" value="${esc(x.airline || "")}" maxlength="40" placeholder="항공사" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="${esc(x.title || "새 항목")} 항공사" autocomplete="off"><ul class="bp-sugg" role="listbox" hidden></ul></div></td>`;
+    }
+    if (kind === "stay") {
+      const t = x.stayType || "";
+      return `<td class="bp-c-extra" data-label="숙소 유형"><div class="bp-stay"><select class="bp-sel" data-f="stayType" aria-label="${esc(x.title || "새 항목")} 숙소 유형"><option value="">선택</option>${STAY.map(([k, l]) => `<option value="${k}"${k === t ? " selected" : ""}>${l}</option>`).join("")}</select><input class="bp-in bp-in--etc" type="text" data-f="stayTypeEtc" value="${esc(x.stayTypeEtc || "")}" maxlength="30" placeholder="직접 입력" aria-label="숙소 유형 직접 입력" autocomplete="off"${t === "other" ? "" : " hidden"}></div></td>`;
+    }
+    return "";
+  }
+  function rowHtml(l, uses, kind) {
     const x = l.x || {};
     const title = x.title || "";
     const meta = [
@@ -263,19 +282,21 @@ JJ.hmBudget = (function () {
     return `<tr class="bp-row" data-row="${esc(x.id || "")}"${x.id ? "" : " data-new"}>
       <td class="bp-c-name"><button class="bp-handle" type="button" data-bp-drag aria-label="${esc(title || "새 항목")} 순서 옮기기 (끌거나 위 · 아래 화살표)"${x.id ? "" : " hidden"}></button>
         <span class="bp-name"><input class="bp-in" type="text" data-f="title" value="${esc(title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
-      <td class="num" data-label="예상"><input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="estimate" value="${fmt0(l.est)}" placeholder="${l.noKrw ? "환율 미정" : "—"}" aria-label="${esc(title)} 예상 금액(원)" autocomplete="off"></td>
-      <td class="num" data-label="실제"><input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="actual" value="${fmt0(l.act)}" placeholder="—" aria-label="${esc(title)} 실제 결제 금액(원)" autocomplete="off"></td>
+      ${extraCell(kind, x)}
+      <td class="num bp-c-est" data-label="예상"><input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="estimate" value="${fmt0(l.est)}" placeholder="${l.noKrw ? "환율 미정" : "—"}" aria-label="${esc(title)} 예상 금액(원)" autocomplete="off"></td>
+      <td class="num bp-c-actual" data-label="실제"><input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="actual" value="${fmt0(l.act)}" placeholder="—" aria-label="${esc(title)} 실제 결제 금액(원)" autocomplete="off"></td>
       <td class="bp-c-st">${statusSelect(l.st || "planned", title)}</td>
       <td class="bp-c-act"><button class="bp-more" type="button" data-bud-edit="${esc(x.id || "")}"${x.id ? "" : " hidden"} aria-label="${esc(title)} 상세 · 통화 · 결제자 · 메모 · 분류 이동 · 삭제">상세</button></td>
     </tr>`;
   }
   // 장바구니에서 「경비에 포함」한 상품 (읽기 전용 — 준비물 메뉴에서 수정)
-  function cartRow(l) {
+  function cartRow(l, kind) {
     const x = l.x;
     return `<tr class="bp-row bp-row--linked" data-row="${esc(l.id)}">
       <td class="bp-c-name"><span class="bp-handle bp-handle--none" aria-hidden="true"></span><span class="bp-name"><span class="bp-text">${esc(x.name)}</span><span class="bp-meta">준비물 · 장바구니 연결</span></span></td>
-      <td class="num" data-label="예상"><span class="bp-text">${l.est != null ? fmt0(l.est) : "—"}</span></td>
-      <td class="num" data-label="실제"><span class="bp-text">${l.act != null ? fmt0(l.act) : "—"}</span></td>
+      ${kind ? `<td class="bp-c-extra"></td>` : ""}
+      <td class="num bp-c-est" data-label="예상"><span class="bp-text">${l.est != null ? fmt0(l.est) : "—"}</span></td>
+      <td class="num bp-c-actual" data-label="실제"><span class="bp-text">${l.act != null ? fmt0(l.act) : "—"}</span></td>
       <td class="bp-c-st"><span class="bp-chip bp-st--${l.st}">${payLabel(l.st)}</span></td>
       <td class="bp-c-act"><button class="bp-more" type="button" data-edit="cart" data-id="${esc(l.cartId)}" aria-label="${esc(x.name)} 장바구니 상품 수정">상세</button></td>
     </tr>`;
@@ -309,6 +330,9 @@ JJ.hmBudget = (function () {
       <div class="hm-form__grid bd-form">
         <div class="field"><label class="field__label" for="bdf-cat">분류</label><select class="input" id="bdf-cat" name="catId">${cats.map((c) => `<option value="${esc(c.id)}"${c.id === cat.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
         <div class="field"><label class="field__label" for="bdf-title">세부항목명<span class="req" aria-hidden="true">*</span></label><input class="input" id="bdf-title" name="title" type="text" maxlength="80" value="${esc(x.title)}" required aria-required="true" autocomplete="off"></div>
+        ${kindOf(cat) === "air" ? `<div class="field"><label class="field__label" for="bdf-air">항공사</label><input class="input" id="bdf-air" name="airline" type="text" maxlength="40" value="${esc(x.airline || "")}" list="bdf-air-list" autocomplete="off"><datalist id="bdf-air-list">${JJ.airlines.LIST.map((a) => `<option value="${esc(a.ko)}">${esc(a.en)} · ${a.code}</option>`).join("")}</datalist></div>` : ""}
+        ${kindOf(cat) === "stay" ? `<div class="field"><label class="field__label" for="bdf-stay">숙소 유형</label><select class="input" id="bdf-stay" name="stayType"><option value="">선택 안 함</option>${STAY.map(([k, l]) => `<option value="${k}"${k === x.stayType ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="field"><label class="field__label" for="bdf-stayetc">숙소 유형 직접 입력 (기타)</label><input class="input" id="bdf-stayetc" name="stayTypeEtc" type="text" maxlength="30" value="${esc(x.stayTypeEtc || "")}" autocomplete="off"></div>` : ""}
         <div class="field hm-form__wide"><span class="field__label">지출 성격</span>${radios("phase", PHASES, phase)}</div>
         <div class="field"><label class="field__label" for="bdf-amt">예상 금액</label><input class="input bd-num" id="bdf-amt" name="amount" type="text" inputmode="${cur === "KRW" ? "numeric" : "decimal"}" value="${esc(fmt(amt, cur === "KRW" ? 0 : 2))}" autocomplete="off" data-bud-money></div>
         <div class="field"><label class="field__label" for="bdf-cur">통화</label><select class="input" id="bdf-cur" name="currency" data-bud-cur>${currencyOptions(ctx.info, cur)}</select></div>
@@ -381,12 +405,23 @@ JJ.hmBudget = (function () {
     out.payer = v("payer");
     out.paidAt = v("paidAt");
     out.detail = v("detail").trim();
+    if (form.elements.airline) { out.airline = v("airline").trim(); const hit = JJ.airlines.find(out.airline); out.airlineCode = hit ? hit.code : ""; }
+    if (form.elements.stayType) { out.stayType = v("stayType"); out.stayTypeEtc = out.stayType === "other" ? v("stayTypeEtc").trim() : ""; }
     ctx.put(out);
     S.cat = cat.id;
   }
 
   /* ---------- 표 안에서 바로 입력 ---------- */
-  const cellVal = (el) => (el.dataset.f === "title" ? el.value.trim() : el.dataset.f === "status" ? el.value : num(el.value));
+  const TEXT_F = ["title", "airline", "stayTypeEtc"], PICK_F = ["status", "stayType"];
+  const cellVal = (el) => (TEXT_F.includes(el.dataset.f) ? el.value.trim() : PICK_F.includes(el.dataset.f) ? el.value : num(el.value));
+  // 항공사: 고른 추천(또는 이름이 목록과 같으면) 코드도 함께 — 직접 적은 이름은 코드 없이
+  function airlineCode(el) {
+    const name = el.value.trim();
+    const picked = el.dataset.code && JJ.airlines.byCode(el.dataset.code);
+    if (picked && picked.ko === name) return picked.code;
+    const hit = JJ.airlines.find(name);
+    return hit ? hit.code : "";
+  }
   function saveCell(ctx, el) {
     const tr = el.closest("tr[data-row]");
     if (!tr || tr.classList.contains("bp-row--linked")) return;
@@ -402,16 +437,21 @@ JJ.hmBudget = (function () {
       const get = (k) => { const e = tr.querySelector(`[data-f="${k}"]`); return e ? cellVal(e) : null; };
       const item = autoStatus({ catId: cat.id, category: cat.name, title: v, estimate: get("estimate"), actual: get("actual"), status: get("status") || "planned",
         currency: "KRW", phase: PRE.has(cat.name) ? "pre" : "local", payer: "", paidAt: "", detail: "" });
+      const air = tr.querySelector('[data-f="airline"]');
+      if (air && air.value.trim()) { item.airline = air.value.trim(); item.airlineCode = airlineCode(air); }
+      if (get("stayType")) { item.stayType = get("stayType"); item.stayTypeEtc = get("stayTypeEtc") || ""; }
       const saved = ctx.put(item);
       tr.dataset.row = saved.id; tr.removeAttribute("data-new");
-      tr.querySelectorAll("[hidden]").forEach((h) => { h.hidden = false; });
+      tr.querySelectorAll("[data-bp-drag][hidden], [data-bud-edit][hidden]").forEach((h) => { h.hidden = false; });
       const more = tr.querySelector("[data-bud-edit]"); if (more) more.dataset.budEdit = saved.id;
       syncStatus(tr, saved.status);
       return;
     }
     if (f === "title" && !v) { el.value = cur.title || ""; JJ.toast("세부항목명은 비워 둘 수 없어요."); return; }
-    if (cur[f] === v || (cur[f] == null && v == null)) return;
+    const code = f === "airline" ? airlineCode(el) : null;
+    if ((cur[f] === v || ((cur[f] == null || cur[f] === "") && (v == null || v === ""))) && (f !== "airline" || (cur.airlineCode || "") === code)) return;
     const next = { ...cur, [f]: v };
+    if (f === "airline") next.airlineCode = code;
     if (next.source === "sheet") next.source = "sheet-edited";
     if (f === "actual") autoStatus(next);
     delete S.over[id];
@@ -430,7 +470,7 @@ JJ.hmBudget = (function () {
     if (!tb) return;
     let tr = tb.querySelector("tr[data-new]");
     if (!tr) {
-      tb.insertAdjacentHTML("beforeend", rowHtml({ x: {}, est: null, act: null, st: "planned" }, null));
+      tb.insertAdjacentHTML("beforeend", rowHtml({ x: {}, est: null, act: null, st: "planned" }, null, S.kind));
       tr = tb.lastElementChild;
       const empty = root.querySelector(".bp-empty"); if (empty) empty.hidden = true;
     }
@@ -646,6 +686,7 @@ JJ.hmBudget = (function () {
     // 표 입력
     const onInput = (e) => {
       const t = e.target;
+      if (t.matches(".bp-in--air")) { suggest(t); return; }
       if (t.matches(".bp-in--num")) {
         money(t, false);
         const tr = t.closest("tr[data-row]");
@@ -655,12 +696,34 @@ JJ.hmBudget = (function () {
     const onChange = (e) => {
       const t = e.target;
       if (!t.matches(".bp-table [data-f]")) return;
-      if (t.matches("select")) syncStatus(t.closest("tr"), t.value);
+      if (t.dataset.f === "status") syncStatus(t.closest("tr"), t.value);
+      if (t.dataset.f === "stayType") { // 기타 → 직접 입력 칸
+        const etc = t.closest("td").querySelector('[data-f="stayTypeEtc"]');
+        if (etc) { etc.hidden = t.value !== "other"; if (t.value === "other") setTimeout(() => etc.focus(), 0); }
+      }
       S.saving = true;
       try { saveCell(ctx, t); } finally { setTimeout(() => { S.saving = false; if (S.pending) { S.pending = false; onData(root); } }, 0); }
     };
     const onKey = (e) => {
       const t = e.target;
+      // 항공사 추천 목록: ↑ ↓ 로 고르고 Enter 로 넣기, Esc 로 닫기
+      if (t.matches(".bp-in--air")) {
+        const ul = t.parentElement.querySelector(".bp-sugg");
+        const items = ul && !ul.hidden ? [...ul.children] : [];
+        if (items.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+          e.preventDefault();
+          const i = items.findIndex((li) => li.classList.contains("is-active"));
+          const n = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+          items.forEach((li, k) => { li.classList.toggle("is-active", k === n); li.setAttribute("aria-selected", k === n); });
+          t.setAttribute("aria-activedescendant", items[n].id);
+          return;
+        }
+        if (items.length && e.key === "Enter") {
+          const act = items.find((li) => li.classList.contains("is-active")) || items[0]; // 고른 게 없으면 맨 위 추천
+          if (act) { e.preventDefault(); pickAirline(t, act.dataset.code); return; }
+        }
+        if (items.length && e.key === "Escape") { e.preventDefault(); closeSugg(t); return; }
+      }
       if (t.matches("[data-bp-newcat]") && e.key === "Enter") { e.preventDefault(); addCat(ctx, t); return; }
       if (t.matches("[data-bp-newcat]") && e.key === "Escape") { S.adding = false; JJ.router.render(); return; }
       if (t.matches("[data-bp-rename]") && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); if (e.key === "Escape") t.value = ""; renameCat(ctx, t); return; }
@@ -696,6 +759,36 @@ JJ.hmBudget = (function () {
     box.addEventListener("pointerout", out);
     box.addEventListener("focusin", over);
     box.addEventListener("focusout", out);
+    // 항공사 자동 추천
+    const suggest = (t) => {
+      const ul = t.parentElement.querySelector(".bp-sugg");
+      const hits = JJ.airlines.search(t.value, 6);
+      const exact = JJ.airlines.find(t.value);
+      t.dataset.code = exact ? exact.code : "";
+      setLogo(t, t.dataset.code);
+      if (!hits.length) { closeSugg(t); return; }
+      ul.innerHTML = hits.map((a, i) => `<li role="option" id="bp-air-${a.code}" data-code="${esc(a.code)}" aria-selected="false"><span class="bp-logo">${logoImg(a.code)}</span><b>${esc(a.ko)}</b><span>${esc(a.en)} · ${esc(a.code)}</span></li>`).join("");
+      ul.hidden = false;
+      t.setAttribute("aria-expanded", "true");
+    };
+    const logoImg = (code) => `<img src="${esc(JJ.airlines.logo(code))}" alt="" loading="lazy" data-code="${esc(code)}">`;
+    const setLogo = (t, code) => { const box2 = t.parentElement.querySelector("[data-logo]"); if (box2) box2.innerHTML = code ? logoImg(code) : ""; };
+    const closeSugg = (t) => { const ul = t.parentElement.querySelector(".bp-sugg"); if (ul) { ul.hidden = true; ul.innerHTML = ""; } t.setAttribute("aria-expanded", "false"); t.removeAttribute("aria-activedescendant"); };
+    const pickAirline = (t, code) => {
+      const a = JJ.airlines.byCode(code);
+      if (!a) return;
+      t.value = a.ko; t.dataset.code = a.code;
+      setLogo(t, a.code); closeSugg(t);
+      S.saving = true;
+      try { saveCell(ctx, t); } finally { setTimeout(() => { S.saving = false; if (S.pending) { S.pending = false; onData(root); } }, 0); }
+    };
+    const onSuggDown = (e) => { const li = e.target.closest(".bp-sugg li"); if (!li) return; e.preventDefault(); pickAirline(li.closest(".bp-air").querySelector(".bp-in--air"), li.dataset.code); };
+    const onAirBlur = (e) => { if (e.target.matches(".bp-in--air")) setTimeout(() => closeSugg(e.target), 120); };
+    // 로고를 못 불러오면 코드 글자로
+    const onImgErr = (e) => { const img = e.target; if (img.tagName === "IMG" && img.closest(".bp-logo")) { const sp = img.closest(".bp-logo"); sp.textContent = img.dataset.code || ""; sp.classList.add("is-text"); } };
+    box.addEventListener("pointerdown", onSuggDown);
+    box.addEventListener("focusout", onAirBlur);
+    box.addEventListener("error", onImgErr, true);
     box.addEventListener("input", onInput);
     box.addEventListener("change", onChange);
     box.addEventListener("keydown", onKey);
