@@ -5,7 +5,7 @@
 
 /* ---------- 여행 메뉴 — 스크랩북 스타일 (2026-11-29, 사용자 지정 색 · 이 화면에서만 사용) ----------
    상위: 다이어리 인덱스 탭(신혼 · 국내 · 해외) → 선택된 탭이 아래 아이보리 패널과 이어짐
-   패널: 하위 메뉴 4칸(장소설정 · 일정관리 · 예산관리 · 체크리스트, 선택 = 버터 마스킹테이프)
+   패널: 신혼여행 선택(여러 여행) + 금색 점선 + 하위 메뉴 5칸(개요 · 장소설정 · 일정관리 · 예산관리 · 체크리스트, 선택 = 버터 마스킹테이프)
    여행 준비 단계 요약 줄은 사용자 요청으로 잠시 뺌(2026-11-29) */
 .travel {
   --tr-navy: #203C5C;
@@ -79,9 +79,27 @@
 .hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 12px); } /* 패널 둥근 모서리 안쪽에서 탭 시작 */
 .hm-secs__inner {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px 0;
 }
+/* 신혼여행 선택 (예: 일본 5월 · 프랑스-스위스 8월) */
+.hm-trips { border-bottom: 1px dashed var(--tr-gold); }
+.hm-trips__list { display: flex; gap: 8px; padding: 8px 0; overflow-x: auto; scrollbar-width: none; }
+.hm-trips__list::-webkit-scrollbar { display: none; }
+.hm-trip {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 38px; padding: 0 16px;
+  border: 1px solid var(--tr-line); border-radius: 999px; background: transparent;
+  font: inherit; font-size: var(--fs-sm); color: var(--tr-navy);
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+.hm-trip strong { font-weight: var(--fw-4); }
+.hm-trip span { font-size: var(--fs-xs); color: var(--c-ink-soft); }
+.hm-trip.is-active { background: var(--tr-butter); border-color: var(--tr-gold); }
+.hm-trip--add { border-style: dashed; color: var(--c-ink-soft); }
+.hm-trip:focus-visible { outline: 2px solid var(--tr-navy); outline-offset: 2px; }
+@media (hover: hover) { .hm-trip:not(.is-active):hover { border-color: var(--tr-navy); background: rgba(249, 222, 162, .35); } }
 .hm-sec {
   display: flex;
   align-items: center;
@@ -130,6 +148,12 @@
     scroll-padding: 0 14px;
   }
   .hm-secs__inner::-webkit-scrollbar { display: none; }
+  .hm-trips__list { margin: 0 -14px; padding: 8px 14px; }
+  .hm-trip { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .hm-trip { padding: 0 14px; }
+  .hm-trip span { display: none; }   /* 폰: 여행 이름만 (기간은 개요에서) */
   .hm-sec { flex: 1 0 auto; }   /* 자리가 있으면 균등하게 채우고, 모자라면 가로 스크롤 */
   .hm-sec > span { padding: 9px 16px; }
 }
@@ -181,6 +205,7 @@
 .hm-form[hidden] { display: none; }
 .hm-form__head, .hm-form__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .hm-form__foot { justify-content: flex-end; margin-top: var(--sp-3); }
+.hm-form__foot [data-trip-del] { margin-right: auto; }  /* 여행 삭제는 왼쪽, 저장은 오른쪽 */
 .hm-form__head strong { font-weight: var(--fw-4); color: var(--navy); }
 .hm-form__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); }
 .hm-form__wide { grid-column: 1 / -1; }
