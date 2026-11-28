@@ -336,7 +336,8 @@
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- Page transition ---------- */
-.view { animation: view-in var(--dur-slow) var(--ease) both; }
+/* 화면 전환 · 다시 그릴 때 깜박임(페이드)이 거슬린다는 사용자 요청으로 애니메이션 없음 (2026-11-28) */
+.view { animation: none; }
 @keyframes view-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }

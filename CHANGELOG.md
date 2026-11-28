@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-28
 
+- Claude · claude/places-tweaks — 장소 다듬기: 달력 바깥 클릭으로 닫힘, 페이드 깜박임 제거, 방문 장소 영역 삭제, 도시 줄 · 사진 크게, 숙박 − / +, 도시별 다른 색 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_places-layout.md)
+
 - Claude · claude/places-layout — 장소 탭: 상단 기간 · 날짜 범위 달력 · 도시별 체류 막대(경계 드래그 1박 단위), 왼쪽 여행지 찾기(블루) · 오른쪽 선택한 여행지(순서 드래그 · 수정에 기능 통합) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_places-layout.md)
 
 - Claude · claude/deploy-stabilize — 배포 오류 수정(clasp 업로드 건너뜀 → 업로드 후 재확인), 서버 변경 없으면 사이트만 배포, 배포 태그 기록, PR 자동 검증(Check), WORK_STATUS.md · 협업 규칙 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_deploy-stabilize.md)
