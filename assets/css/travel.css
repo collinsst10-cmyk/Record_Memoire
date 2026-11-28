@@ -524,3 +524,21 @@
 }
 /* 두 제목 높이 맞춤: 왼쪽 패널 안쪽 여백만큼 오른쪽 제목도 내림 */
 @media (min-width: 900px) { .pl-list > .pl-h { padding-top: 12px; } }
+
+/* 장소 다듬기 (2026-11-28): 도시 줄을 높게 · 사진 크게, 숙박 − / + */
+.pl-city { grid-template-columns: 24px 26px 168px minmax(0, 1fr) auto auto; padding: 14px 0; }
+.pl-city__pic { width: 168px; border-radius: 12px; }
+.pl-city__name { font-size: var(--fs-lg); }
+.pl-nights { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--c); }
+.pl-nights b { min-width: 3em; text-align: center; font-weight: var(--fw-4); font-size: var(--fs-sm); color: #203A59; }
+.pl-nights button { width: 32px; height: 32px; border: 1px solid rgba(32, 58, 89, 0.25); border-radius: 50%; background: rgba(255, 255, 255, 0.7); font: inherit; font-size: 1rem; line-height: 1; color: #203A59; cursor: pointer; }
+.pl-nights button:hover { background: #fff; }
+.pl-nights button[disabled] { opacity: 0.35; cursor: default; }
+@media (max-width: 640px) {
+  .pl-city { grid-template-columns: 24px 112px minmax(0, 1fr); grid-template-areas: "h img body" "h img n" "h img e"; padding: 12px 0; }
+  .pl-city__pic { width: 112px; }
+  .pl-city__name { font-size: var(--fs-md); }
+  .pl-city > .pl-nights { grid-area: n; justify-self: start; }
+  .pl-nights button { width: 40px; height: 40px; }
+  .pl-city > .pl-btn { justify-self: start; }
+}
