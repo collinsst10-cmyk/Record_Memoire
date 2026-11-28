@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/trips-menu-4 — 여행 계획 하위 메뉴를 장소설정 · 일정관리 · 예산관리 · 체크리스트 4개로(기본 장소설정), 여행 준비 단계 줄 · 구글 시트 적용 버튼 잠시 빼기, 메뉴 마우스 올림 효과 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-menu-4.md)
+
 - Claude · claude/trips-scrapbook-nav — 여행 계획 메뉴 스크랩북 스타일: 인덱스 탭(신혼 · 국내 · 해외 색) · 아이보리 패널 하위 메뉴(마스킹테이프 선택) · 여행 준비 1~7 스탬프 + 펼치기, 모바일 가로 스크롤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-scrapbook-nav.md)
 
 ## 2026-11-28

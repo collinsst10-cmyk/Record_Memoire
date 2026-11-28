@@ -5,7 +5,8 @@
 
 /* ---------- 여행 메뉴 — 스크랩북 스타일 (2026-11-29, 사용자 지정 색 · 이 화면에서만 사용) ----------
    상위: 다이어리 인덱스 탭(신혼 · 국내 · 해외) → 선택된 탭이 아래 아이보리 패널과 이어짐
-   패널: 하위 메뉴 8칸(선택 = 버터 마스킹테이프) + 금색 점선 + 여행 준비 1~7 스탬프 */
+   패널: 하위 메뉴 4칸(장소설정 · 일정관리 · 예산관리 · 체크리스트, 선택 = 버터 마스킹테이프)
+   여행 준비 단계 요약 줄은 사용자 요청으로 잠시 뺌(2026-11-29) */
 .travel {
   --tr-navy: #203C5C;
   --tr-paper: #FFFCF4;
@@ -61,11 +62,11 @@
   background: var(--tr-paper);
   box-shadow: 0 1px 0 var(--tr-paper);  /* 패널 윗선을 덮어 탭과 패널이 한 면이 됨 */
 }
-.trip-tabs__item:focus-visible, .hm-sec:focus-visible, .hm-step a:focus-visible, .hm-steps__toggle:focus-visible {
+.trip-tabs__item:focus-visible, .hm-sec:focus-visible {
   outline: 2px solid var(--tr-navy); outline-offset: -2px;
 }
 
-/* 아이보리 패널 (하위 메뉴 + 여행 준비) */
+/* 아이보리 패널 (하위 메뉴) */
 .hm-panel {
   position: relative;
   box-sizing: border-box;
@@ -78,7 +79,7 @@
 .hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 12px); } /* 패널 둥근 모서리 안쪽에서 탭 시작 */
 .hm-secs__inner {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 4px 0;
 }
 .hm-sec {
@@ -91,60 +92,33 @@
   color: var(--tr-navy);
   white-space: nowrap;
 }
-.hm-sec > span { position: relative; z-index: 0; padding: 9px 20px; }
-.hm-sec.is-active > span::before {   /* 마스킹테이프: 배경만 살짝 기울임, 글자는 수평 */
+.hm-sec > span { position: relative; z-index: 0; padding: 9px 20px; transition: transform .22s ease; }
+.hm-sec > span::before {   /* 마스킹테이프: 배경만 살짝 기울임, 글자는 수평 */
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: var(--tr-tape);
   border-radius: 3px;
-  transform: rotate(-2deg);
+  opacity: 0;
+  transform: rotate(-2deg) scaleX(.35);
+  transition: opacity .2s ease, transform .32s cubic-bezier(.34, 1.56, .64, 1);
 }
-.hm-sec:hover > span { text-decoration: underline; text-decoration-color: var(--tr-gold); text-underline-offset: 5px; }
-.hm-sec.is-active:hover > span { text-decoration: none; }
-
-/* 여행 준비 진행 */
-.hm-steps { border-top: 1px dashed var(--tr-gold); }
-.hm-steps__inner { display: flex; align-items: center; gap: 16px; min-height: 48px; }
-.hm-steps__sum { flex: none; margin: 0; font-size: var(--fs-sm); color: var(--tr-navy); white-space: nowrap; }
-.hm-steps__sum span { margin-left: 4px; color: var(--c-ink-soft); }
-.hm-steps__list { display: flex; align-items: center; flex: 1; min-width: 0; margin: 0; padding: 0; }
-.hm-step { display: flex; align-items: center; flex: 1; }
-.hm-step:first-child { flex: none; }
-.hm-step + .hm-step::before { content: ""; flex: 1; min-width: 6px; border-top: 1px dashed var(--tr-gold); }
-.hm-step a { display: grid; place-items: center; min-width: 36px; min-height: 44px; }
-.hm-step b {
-  display: grid; place-items: center;
-  width: 27px; height: 27px; border-radius: 50%;
-  box-sizing: border-box;
-  border: 1px solid var(--tr-line);
-  background: var(--tr-paper);
-  font-size: 0.75rem; font-weight: var(--fw-4); color: var(--tr-navy);
+.hm-sec > span::after {    /* 마우스 올림: 테이프 끝에 붙는 작은 금색 점 */
+  content: ""; position: absolute; top: 50%; right: 6px;
+  width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
+  background: var(--tr-gold);
+  opacity: 0; transform: scale(0);
+  transition: opacity .2s ease, transform .25s cubic-bezier(.34, 1.56, .64, 1);
 }
-.hm-step.is-done b { background: var(--tr-sage); border-color: var(--tr-sage); }
-.hm-step.is-na b { background: var(--tr-paper); border: 1px dashed var(--tr-sage); color: var(--c-muted); }
-.hm-step.is-doing b { border-color: var(--tr-gold); }
-.hm-step.is-current b { background: var(--tr-butter); border-color: var(--tr-gold); }
-.hm-steps__side { flex: none; display: flex; align-items: center; gap: 4px; }
-.hm-steps__next { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--tr-navy); white-space: nowrap; }
-.hm-steps__next span { margin-right: 6px; color: var(--c-ink-soft); }
-.hm-steps__toggle {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 44px; padding: 0 4px 0 8px;
-  background: none; border: 0; cursor: pointer;
-  font: inherit; font-size: var(--fs-sm); color: var(--tr-navy);
+.hm-sec.is-active > span::before { opacity: 1; transform: rotate(-2deg); }
+@media (hover: hover) {
+  .hm-sec:hover > span { transform: translateY(-2px); }
+  .hm-sec:hover > span::before { opacity: .55; transform: rotate(-3.5deg) scaleX(1); }
+  .hm-sec:hover > span::after { opacity: 1; transform: scale(1); }
+  .hm-sec.is-active:hover > span::before { opacity: 1; transform: rotate(-3.5deg) scale(1.05); }
+  .hm-sec.is-active:hover > span::after { opacity: 0; }
 }
-.hm-steps__toggle::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
-.hm-steps.is-open .hm-steps__toggle::after { margin-top: 3px; transform: rotate(-135deg); }
-/* 펼친 목록: 전체 단계 이름 · 상태 */
-.hm-steps__all { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; margin: 0; padding: 4px 0 8px; border-top: 1px dashed var(--tr-gold); }
-.hm-steps__all[hidden] { display: none; }
-.hm-stepx a { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-sm); color: var(--tr-navy); text-decoration: none; }
-.hm-stepx b { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--tr-line); background: var(--tr-paper); font-size: 0.6875rem; font-weight: var(--fw-4); }
-.hm-stepx.is-done b { background: var(--tr-sage); border-color: var(--tr-sage); }
-.hm-stepx.is-na b { border: 1px dashed var(--tr-sage); color: var(--c-muted); }
-.hm-stepx.is-doing b { border-color: var(--tr-gold); }
-.hm-stepx.is-current b { background: var(--tr-butter); border-color: var(--tr-gold); }
-.hm-stepx span { flex: 1; min-width: 0; }
-.hm-stepx em { flex: none; font-style: normal; font-size: var(--fs-xs); color: var(--c-ink-soft); }
+@media (prefers-reduced-motion: reduce) {
+  .hm-sec > span, .hm-sec > span::before, .hm-sec > span::after { transition: none; }
+}
 
 /* 좁은 화면: 하위 메뉴는 가로 스크롤(줄바꿈 없음) */
 @media (max-width: 720px) {
@@ -156,26 +130,16 @@
     scroll-padding: 0 14px;
   }
   .hm-secs__inner::-webkit-scrollbar { display: none; }
-  .hm-sec { flex: none; }
+  .hm-sec { flex: 1 0 auto; }   /* 자리가 있으면 균등하게 채우고, 모자라면 가로 스크롤 */
   .hm-sec > span { padding: 9px 16px; }
 }
-/* 모바일: 상위 탭 3개 한 줄(균등), 준비 단계는 요약 1줄 + 스탬프 1줄 */
+/* 모바일: 상위 탭 3개 한 줄(균등) */
 @media (max-width: 640px) {
   .hm-nav, .travel > .trip-tabs { position: static; }  /* 메뉴가 화면을 덜 차지하도록 고정 해제 */
   .hm-nav { padding-bottom: 4px; }
   .trip-tabs__inner { gap: 8px; }
   .hm-nav .trip-tabs__inner { padding: 0 calc(var(--gutter) + 8px); }
   .trip-tabs__item { flex: 1 1 0; width: auto; min-width: 0; padding: 0 6px; }
-  .hm-steps__inner { flex-wrap: wrap; gap: 0 8px; }
-  .hm-steps__sum { flex: 1; }
-  .hm-steps__side { min-width: 0; }
-  .hm-steps__next { display: block; min-width: 0; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; line-height: 44px; }
-  .hm-steps__list { order: 3; flex: 1 0 100%; padding-bottom: 2px; }
-  .hm-step a { min-width: 40px; }
-  .hm-steps__all { grid-template-columns: 1fr; }
-}
-@media (max-width: 380px) {
-  .hm-steps__next span { display: none; }
 }
 
 /* ---------- 본문 공통 ---------- */

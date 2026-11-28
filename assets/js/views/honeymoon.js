@@ -9,6 +9,8 @@ JJ.honeymoon = (function () {
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
+  // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 우선 4개만, 장소설정이 첫 화면). 나머지 화면은 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
+  const MENU = [["places", "장소설정"], ["schedule", "일정관리"], ["budget", "예산관리"], ["prep", "체크리스트"]];
   const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
@@ -209,7 +211,6 @@ JJ.honeymoon = (function () {
         ${stays.length ? `<ol class="hm-trail" role="list" aria-label="여행 경로">${stays.map((x) => `
           <li><a href="${link("places", `&cityId=${encodeURIComponent(x.cityId)}`)}">${cityImg(cityOf(x.cityId), "hm-trail__img")}
             <strong>${esc(x.name)}</strong><span>${md(x.start)}${x.end && x.end !== x.start ? ` – ${md(x.end)}` : ""} · ${x.type === "stay" ? `${nightsOf(x)}박` : stayLabel(x.type)}</span></a></li>`).join("")}</ol>` : ""}
-        ${sheetBlock()}
         <div class="hm-ov__cols">
           <section class="hm-ovb"><h3 class="hm-h">계획 진행 ${s.done}/7</h3>${bar(pct(s.done, 7))}<ol class="hm-step-rows" role="list">${s.list.map(stepRow).join("")}</ol></section>
           <section class="hm-ovb"><h3 class="hm-h">예약 · 결제 · 준비 현황</h3>
@@ -346,27 +347,6 @@ JJ.honeymoon = (function () {
     if (next) next.current = true;
     return { list: out, done: out.filter((s) => s.state === "done" || s.state === "na").length, next };
   }
-  // 여행 준비 단계: 기본은 한 줄 요약(원형 스탬프 1~7), 펼치면 전체 단계 이름 · 진행 상태. 펼침 상태는 다시 그려도 유지
-  let stepsOpen = false;
-  const STATE_TXT = { done: "완료", doing: "진행 중", todo: "준비 전", na: "해당 없음" };
-  function stepper() {
-    const s = steps();
-    const stTxt = (x) => x.current ? "지금 할 단계" : STATE_TXT[x.state];
-    const stamp = (x) => `<li class="hm-step is-${x.state}${x.current ? " is-current" : ""}"><a href="${link(x.sec)}" title="${esc(x.n + ". " + x.label + " · " + stTxt(x))}" aria-label="${esc(x.n + "단계 " + x.label + ", " + stTxt(x))}"${x.current ? ' aria-current="step"' : ""}><b>${x.n}</b></a></li>`;
-    const row = (x) => `<li class="hm-stepx is-${x.state}${x.current ? " is-current" : ""}"><a href="${link(x.sec)}"><b>${x.n}</b><span>${esc(x.label)}</span><em>${stTxt(x)}</em></a></li>`;
-    return `<div class="hm-steps${stepsOpen ? " is-open" : ""}" aria-label="여행 준비 단계">
-      <div class="hm-steps__inner">
-        <p class="hm-steps__sum">우리의 여행 준비 <span>${s.done}/7</span></p>
-        <ol class="hm-steps__list" role="list">${s.list.map(stamp).join("")}</ol>
-        <div class="hm-steps__side">
-          ${s.next ? `<a class="hm-steps__next" href="${link(s.next.sec)}"><span>다음</span>${esc(s.next.label)}</a>` : `<span class="hm-steps__next">준비 완료</span>`}
-          <button class="hm-steps__toggle" type="button" data-steps-toggle aria-expanded="${stepsOpen}" aria-controls="hm-steps-all">${stepsOpen ? "접기" : "펼치기"}</button>
-        </div>
-      </div>
-      <ol class="hm-steps__all" id="hm-steps-all" role="list"${stepsOpen ? "" : " hidden"}>${s.list.map(row).join("")}</ol>
-    </div>`;
-  }
-
   /* ---------- 화면: 일정 ----------
      - 날짜 띠: 도시별 체류 기간(info.cities: 도착일 ≤ 날짜 < 출발일)으로 묶음, 도시에 속하지 않는 날은 출국/귀국 여정
      - 보기: 일별(타임라인 + 오른쪽 그날 정보) | 전체(날짜별 요약)
@@ -538,7 +518,7 @@ JJ.honeymoon = (function () {
     const q = params.query || {};
     const view = q.view === "all" ? "all" : "day";
     const days = tripDays();
-    if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 개요에서 여행 기간을 입력해 주세요.</p>`;
+    if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 장소설정에서 여행 기간을 입력해 주세요.</p>`;
     const cur = pickDay(days, q);
     try { localStorage.setItem(LAST_DAY, cur); } catch (e) {}
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
@@ -922,7 +902,7 @@ JJ.honeymoon = (function () {
 
   /* ---------- 공통 틀 ---------- */
   const SYNC = { drive: "드라이브에 저장됨", saving: "저장 중…", error: "저장하지 못함 · 이 기기에 보관 중", unsupported: "서버 업데이트 전 · 이 기기에만 저장", local: "미리보기 · 이 브라우저에만 저장" };
-  function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "overview"; }
+  function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "places"; }
   function render(params, tabsHtml) {
     const sec = secOf(params);
     const body = { overview, schedule, places, transport, budget, prep: prepSec }[sec];
@@ -930,8 +910,7 @@ JJ.honeymoon = (function () {
       <div class="hm-nav">
         ${tabsHtml}
         <div class="hm-panel">
-          <nav class="hm-secs" aria-label="신혼여행 메뉴"><div class="hm-secs__inner">${SECS.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}><span>${l}</span></a>`).join("")}</div></nav>
-          ${stepper()}
+          <nav class="hm-secs" aria-label="신혼여행 메뉴"><div class="hm-secs__inner">${MENU.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}><span>${l}</span></a>`).join("")}</div></nav>
         </div>
       </div>
       <div class="container hm" data-sec="${sec}">
@@ -960,13 +939,6 @@ JJ.honeymoon = (function () {
       const el = e.target.closest("button, [data-toggle]");
       if (!el || !root.contains(el)) return;
       const d = el.dataset;
-      if ("stepsToggle" in d) { // 다시 그리지 않고 바로 펼치기 / 접기
-        stepsOpen = !stepsOpen;
-        const box = el.closest(".hm-steps"), all = box.querySelector(".hm-steps__all");
-        box.classList.toggle("is-open", stepsOpen); all.hidden = !stepsOpen;
-        el.setAttribute("aria-expanded", String(stepsOpen)); el.textContent = stepsOpen ? "접기" : "펼치기";
-        return;
-      }
       if ("formClose" in d) return close();
       if ("editInfo" in d) return open(infoForm(), { info: true });
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });
