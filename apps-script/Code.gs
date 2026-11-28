@@ -62,7 +62,8 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 2 });
+      case 'travelBulk':   return json_({ ok: true, travel: travelBulk_(p, user) });
       case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
       case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
       case 'travelDelete': return json_({ ok: true, travel: travelDelete_(p, user) });
@@ -665,5 +666,26 @@ function travelSeed_(p, user) {
     trip.seededAt = new Date().toISOString();
     trip.seededBy = user.email;
     doc.trips[tripId] = trip;
+  });
+}
+
+// p: { trip, ops: [{ coll, item } | { coll, id, del: true }] } — 여러 건을 잠금 한 번 · 파일 쓰기 한 번에 (시트 자료 적용 · 해제)
+function travelBulk_(p, user) {
+  const tripId = travelTripId_(p.trip);
+  const ops = Array.isArray(p.ops) ? p.ops.slice(0, 300) : [];
+  return withTravel_(function (doc) {
+    const trip = ensureTrip_(doc, tripId);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || TRAVEL_COLLS_.indexOf(o.coll) < 0) return;
+      const list = Array.isArray(trip.items[o.coll]) ? trip.items[o.coll] : (trip.items[o.coll] = []);
+      if (o.del) { trip.items[o.coll] = list.filter(function (x) { return x && x.id !== o.id; }); return; }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!/^[\w-]{1,60}$/.test(String(item.id || ''))) return;
+      const i = list.findIndex(function (x) { return x && x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = item; }
+      else if (list.length < 1000) { item.createdBy = user.email; list.push(item); }
+    });
   });
 }

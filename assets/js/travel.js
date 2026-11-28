@@ -5,9 +5,10 @@
  *   - 모든 항목은 고유 id 로 서로 연결 (예: schedule.transportId → transport.id, transport.budgetId → budget.id)
  *   - 금액의 원본은 「경비(budget)」 하나 → 교통 · 예약 · 장바구니는 budgetId 로만 가리켜 중복 집계하지 않음
  * 저장
- *   - 미리보기 모드: 이 브라우저(localStorage). 처음엔 시트에서 옮긴 신혼여행 자료(travel-seed.js)
+ *   - 처음에는 빈 여행. 구글 시트 자료(travel-seed.js)는 개요의 「시트 자료」에서 적용 · 해제 (사용자 선택)
+ *   - 미리보기 모드: 이 브라우저(localStorage)
  *   - 클라우드 모드: 서버 travelPut / travelDelete 로 「한 건씩」 (두 사람이 동시에 써도 덮어쓰지 않음)
- *     서버에 신혼여행이 없을 때만 travelSeed 로 최초 자료를 한 번 올림 (서버가 중복을 막음)
+ *     여러 건을 한 번에 바꿀 때(시트 자료 적용 · 해제)는 travelBulk 하나로 (서버 travelVersion 2)
  *     보내지 못한 변경은 기기에 쌓아 두었다가 다시 보냄
  */
 window.JJ = window.JJ || {};
@@ -16,7 +17,9 @@ JJ.travel = (function () {
   const KEY = "jj.travel.v1";
   const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes"];
 
-  function seedDoc() { return { version: 1, trips: { honeymoon: JJ.travelSeed.honeymoon() } }; }
+  // 빈 신혼여행 (기간 · 도시 · 일정 없음)
+  function emptyTrip() { return { id: "honeymoon", kind: "honeymoon", info: { title: "신혼여행" }, items: {} }; }
+  function seedDoc() { return { version: 1, trips: { honeymoon: emptyTrip() } }; }
   function load() {
     try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && v.trips) return v; } catch (e) {}
     return seedDoc();
@@ -29,6 +32,7 @@ JJ.travel = (function () {
   let pending = [];
   let queueKey = KEY + ".pending";
   let syncing = false;
+  let version = 0;
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   const setSync = (s) => { sync = s; emit("jj:travel-sync", { state: s }); };
   const saveLocal = () => { try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) {} };
@@ -45,6 +49,8 @@ JJ.travel = (function () {
       const list = trip.items[p.coll] || (trip.items[p.coll] = []);
       const i = list.findIndex((x) => x.id === p.item.id);
       if (i >= 0) list[i] = { ...list[i], ...p.item }; else list.push(p.item);
+    } else if (op.action === "travelBulk") {
+      p.ops.forEach((o) => apply(d, { action: o.del ? "travelDelete" : "travelPut", payload: { trip: p.trip, coll: o.coll, item: o.item, id: o.id } }));
     } else if (op.action === "travelDelete") {
       trip.items[p.coll] = (trip.items[p.coll] || []).filter((x) => x.id !== p.id);
     }
@@ -62,7 +68,8 @@ JJ.travel = (function () {
     api = apiFn;
     queueKey = KEY + ".pending." + (JJ.cloud.user()?.email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
-    if (pre?.travelVersion !== 1) { setSync("unsupported"); return; } // 서버가 아직 옛 버전 → 이 기기에만
+    version = pre?.travelVersion || 0;
+    if (version < 1) { setSync("unsupported"); return; } // 서버가 아직 옛 버전 → 이 기기에만
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     await refresh();
@@ -73,11 +80,6 @@ JJ.travel = (function () {
     try {
       if (pending.length) setSync("saving");
       let res = await api("travelGet");
-      // 서버에 신혼여행이 없으면 최초 자료를 한 번 올림 (이미 있으면 서버가 무시)
-      if (!res.travel?.trips?.honeymoon && !pending.some((o) => o.action === "travelSeed")) {
-        pending.unshift({ action: "travelSeed", payload: { trip: JJ.travelSeed.honeymoon() } });
-        persistQueue();
-      }
       while (pending.length) {
         res = await api(pending[0].action, pending[0].payload);
         pending.shift();
@@ -115,6 +117,12 @@ JJ.travel = (function () {
     return item;
   }
   function remove(id, coll, itemId) { send("travelDelete", { trip: id, coll, id: itemId }); }
+  // 여러 건 한 번에: ops = [{ coll, item } | { coll, id, del: true }]. 옛 서버(travelVersion 1)는 한 건씩
+  function bulk(id, ops) {
+    if (!ops.length) return;
+    if (api && version < 2) { ops.forEach((o) => (o.del ? remove(id, o.coll, o.id) : send("travelPut", { trip: id, coll: o.coll, item: o.item }))); return; }
+    for (let i = 0; i < ops.length; i += 300) send("travelBulk", { trip: id, ops: ops.slice(i, i + 300) });
+  }
   function setInfo(id, info) { send("travelPut", { trip: id, coll: "info", item: info }); }
   // 같은 목록 안에서 위/아래로 (order 를 서로 바꿔 두 건만 저장)
   function move(id, coll, itemId, dir, filter) {
@@ -129,5 +137,5 @@ JJ.travel = (function () {
     send("travelPut", { trip: id, coll, item: b });
   }
 
-  return { trip, items, get, put, remove, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS };
+  return { trip, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS };
 })();

@@ -275,3 +275,28 @@
   .hm-viewtabs a { min-height: 44px; }
   .hm-more summary, .hm-side > summary { min-height: 44px; }
 }
+
+/* ---------- 날짜 띠 크게 (2026-11-28 사용자 요청) — 도시 묶음이 날짜 수만큼 가로를 나눠 가짐 ---------- */
+.hm-cities-strip { gap: 10px; padding-bottom: 6px; }
+.hm-cg { flex: var(--n, 1) 0 auto; min-width: max-content; padding: 12px 12px 10px; border-radius: 18px; }
+.hm-cg__name { padding: 0 6px 10px; font-size: var(--fs-sm); }
+.hm-cg__days { gap: 4px; }
+.hm-cg .hm-day { flex: 1 0 64px; min-width: 64px; min-height: 76px; border-radius: 14px; gap: 2px; }
+.hm-cg .hm-day b { font-size: 1.75rem; font-weight: var(--fw-2); }
+.hm-cg .hm-day span { font-size: var(--fs-xs); }
+@media (max-width: 640px) {
+  .hm-cg { padding: 10px 8px 8px; }
+  .hm-cg .hm-day { flex-basis: 54px; min-width: 54px; min-height: 66px; }
+  .hm-cg .hm-day b { font-size: 1.5rem; }
+}
+
+/* 시트 자료 설정 · 장소 필터 */
+.hm-sheet { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: var(--sp-4) 0; padding: 10px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--c-line); font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.hm-sheet span { color: var(--c-muted); margin-right: 6px; }
+.hm-act--del.is-armed, .hm-act--line.is-armed { color: var(--c-danger); }
+.hm-h--flush { margin: 0; }
+.hm-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--sp-2) 0 var(--sp-3); }
+.hm-filters__gap { width: 12px; }
+.hm-filter { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; font-size: var(--fs-xs); color: var(--c-ink-soft); box-shadow: inset 0 0 0 1px var(--c-line); }
+.hm-filter.is-active { background: var(--navy); color: var(--cloud-puff); box-shadow: none; }
+@media (max-width: 640px) { .hm-filter { min-height: 44px; } }

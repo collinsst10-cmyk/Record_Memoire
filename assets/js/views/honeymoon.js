@@ -20,6 +20,8 @@ JJ.honeymoon = (function () {
   const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "교통"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]];
   const typeLabel = (k) => (TYPES.find(([t]) => t === k) || ["", ""])[1];
   const MOVES = ["도보", "지하철 · 버스", "기차", "택시 · 우버", "항공", "기타"];
+  const PLACE_CATS = ["관광지", "맛집", "카페", "쇼핑", "기타"];
+  const PLACE_STATUS = [["review", "검토 중"], ["confirmed", "방문 확정"], ["hold", "방문 보류"], ["visited", "방문 완료"]];
 
   /* ---------- 작은 도우미 ---------- */
   const dnum = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
@@ -77,6 +79,16 @@ JJ.honeymoon = (function () {
         { k: "link", label: "참고 링크", type: "url" },
         { k: "memo", label: "상세 메모", type: "textarea" }];
       case "days": return [{ k: "memo", label: "당일 여행 메모", type: "textarea" }];
+      case "places": return [
+        txt("name", "장소명", true),
+        sel("city", "도시", [["", "선택 안 함"], ...(info().cities || []).map((c) => [c.name, c.name])]),
+        sel("category", "분류", PLACE_CATS.map((c) => [c, c])),
+        sel("status", "방문 상태", PLACE_STATUS),
+        sel("priority", "방문 우선순위", [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]]),
+        txt("address", "주소"), { k: "link", label: "지도 · 참고 링크", type: "url" },
+        txt("hours", "운영시간"), txt("closed", "휴무일"), txt("fee", "입장료"),
+        { k: "reason", label: "추천 이유", type: "textarea" }, { k: "memo", label: "상세 메모 · 상대방 의견", type: "textarea" }];
+      case "city": return [txt("name", "도시", true), { k: "start", label: "도착일", type: "date", req: true }, { k: "end", label: "출발일", type: "date", req: true }];
       case "move": return [
         sel("mode", "이동수단", [["", "미정"], ...MOVES.map((m) => [m, m])]),
         { k: "minutes", label: "예상 이동시간(분)", type: "number" }, txt("route", "이동 경로"),
@@ -102,7 +114,7 @@ JJ.honeymoon = (function () {
       default: return [];
     }
   }
-  const TITLES = { schedule: "일정", days: "당일 메모", move: "이동 정보", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
+  const TITLES = { schedule: "일정", days: "당일 메모", move: "이동 정보", places: "장소", city: "도시 · 체류 기간", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
   function formHtml(coll, item) {
     const v = item || {};
     const f = fieldsFor(coll).map((x) => {
@@ -122,6 +134,7 @@ JJ.honeymoon = (function () {
   }
   function readForm(form, coll, base) {
     const out = { ...(base || {}) };
+    if (out.source === "sheet") out.source = "sheet-edited"; // 시트에서 온 항목을 사용자가 고치면 「시트 자료 해제」 때 지우지 않음
     for (const x of fieldsFor(coll)) {
       const el = form.elements[x.k];
       if (!el) continue;
@@ -171,6 +184,7 @@ JJ.honeymoon = (function () {
           <p class="hm-ov__dday">${esc(dday)}</p>
           <button class="hm-act" type="button" data-edit-info>여행 정보 수정</button>
         </div>
+        ${sheetBlock()}
         <ol class="hm-route" aria-label="여행 경로">${(i.route || []).map((r) => `<li>${esc(r)}</li>`).join("")}</ol>
         <ul class="hm-cities" role="list">${(i.cities || []).map((c) => `
           <li class="hm-city">
@@ -240,8 +254,8 @@ JJ.honeymoon = (function () {
     const groups = [];
     days.forEach((d) => {
       const c = cities.find((x) => d.date >= x.start && d.date < x.end);
-      const key = c ? `c-${c.id}` : d.date < first ? "out" : "back";
-      const label = c ? c.name : key === "out" ? "출국 여정" : "귀국 여정";
+      const key = c ? `c-${c.id}` : !cities.length ? "trip" : d.date < first ? "out" : "back";
+      const label = c ? c.name : key === "trip" ? "여행 일정" : key === "out" ? "출국 여정" : "귀국 여정";
       const last = groups[groups.length - 1];
       if (last && last.key === key) last.days.push(d);
       else groups.push({ key, label, days: [d], tone: c ? cities.indexOf(c) % 4 : "trip" });
@@ -291,7 +305,7 @@ JJ.honeymoon = (function () {
   function dateStrip(days, cur) {
     const groups = cityGroups(days);
     return `<div class="hm-cities-strip" role="tablist" aria-label="날짜">${groups.map((g) => `
-      <div class="hm-cg hm-cg--${g.tone}">
+      <div class="hm-cg hm-cg--${g.tone}" style="--n:${g.days.length}">
         <p class="hm-cg__name">${esc(g.label)} <span>${md(g.days[0].date)}${g.days.length > 1 ? `–${md(g.days[g.days.length - 1].date)}` : ""}</span></p>
         <div class="hm-cg__days">${g.days.map((d) => `<a class="hm-day${d.date === cur ? " is-active" : ""}" href="${link("schedule", `&day=${d.date}`)}" role="tab" aria-selected="${d.date === cur}" aria-label="${md(d.date)} ${wday(d.date)}요일 ${esc(g.label)}"><b>${Number(d.date.slice(8))}</b><span>${wday(d.date)}</span></a>`).join("")}</div>
       </div>`).join("")}</div>`;
@@ -503,12 +517,103 @@ JJ.honeymoon = (function () {
       </div>${actions("cart", x.id)}</li>`).join("")}</ul>`;
   }
 
+  /* ---------- 구글 시트 자료: 적용 · 해제 (처음에는 빈 여행) ----------
+     - 적용: 시트 자료 중 아직 없는 항목만 추가, 개요 정보는 비어 있는 칸만 채움 (사용자가 입력한 값은 그대로)
+     - 해제: 시트에서 온 뒤 고치지 않은 항목만 지움 (고친 항목 · 직접 추가한 항목 · 메모는 남김) */
+  const isSheet = (coll, x, seedIds) => x.source === "sheet" || (coll === "days" && seedIds.has(x.id) && !x.memo);
+  function sheetState() {
+    const seed = JJ.travelSeed.honeymoon();
+    const ids = new Set(seed.items.days.map((d) => d.id));
+    let n = 0;
+    T().COLLS.forEach((c) => { n += list(c).filter((x) => isSheet(c, x, ids)).length; });
+    return { applied: n > 0 || !!info().seedApplied, count: n };
+  }
+  function applySheet() {
+    const seed = JJ.travelSeed.honeymoon();
+    const ops = [];
+    Object.entries(seed.items).forEach(([coll, xs]) => {
+      const have = new Set(list(coll).map((x) => x.id));
+      xs.forEach((x) => { if (!have.has(x.id)) ops.push({ coll, item: x }); });
+    });
+    T().bulk(TRIP, ops);
+    const i = { ...info() }, s = seed.info;
+    ["start", "end", "destination"].forEach((k) => { if (!i[k]) i[k] = s[k]; });
+    if (!(i.route || []).length) i.route = s.route;
+    if (!(i.cities || []).length) i.cities = s.cities;
+    if (!(i.packCategories || []).length) i.packCategories = s.packCategories;
+    i.sheetTotals = s.sheetTotals;
+    i.seed = s.seed;
+    i.seedApplied = true;
+    T().setInfo(TRIP, i);
+    return ops.length;
+  }
+  function removeSheet() {
+    const seed = JJ.travelSeed.honeymoon();
+    const ids = new Set(seed.items.days.map((d) => d.id));
+    const ops = [];
+    T().COLLS.forEach((coll) => list(coll).forEach((x) => { if (isSheet(coll, x, ids)) ops.push({ coll, id: x.id, del: true }); }));
+    T().bulk(TRIP, ops);
+    const i = { ...info() }, s = seed.info;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    ["start", "end", "destination"].forEach((k) => { if (i[k] === s[k]) i[k] = ""; });
+    if (same(i.route, s.route)) i.route = [];
+    const seedCity = new Map(s.cities.map((c) => [c.id, c]));
+    i.cities = (i.cities || []).filter((c) => { const o = seedCity.get(c.id); return !(o && o.name === c.name && o.start === c.start && o.end === c.end); });
+    delete i.sheetTotals; delete i.seed;
+    i.seedApplied = false;
+    T().setInfo(TRIP, i);
+    return ops.length;
+  }
+  function sheetBlock() {
+    const st = sheetState();
+    return `<div class="hm-sheet">
+      <p><span>구글 시트 자료</span> ${st.applied ? `적용됨 · ${st.count}건` : "적용 안 함"}</p>
+      ${st.applied
+        ? `<button class="hm-act hm-act--line" type="button" data-sheet="off">적용 해제</button>`
+        : `<button class="hm-act hm-act--line" type="button" data-sheet="on">시트 자료 적용</button>`}
+    </div>`;
+  }
+
+  /* ---------- 화면: 장소 (도시 · 체류 기간 + 장소 목록) ----------
+     - 도시 · 체류 기간 → 일정의 날짜 띠 묶음 · 개요에 그대로 쓰임 (info.cities)
+     - 장소 → 일정 양식의 「장소 메뉴에서 선택」 (schedule.placeId) */
+  function places(params) {
+    const q = params.query || {};
+    const cities = (info().cities || []).slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+    const xs = list("places");
+    const fCity = q.city || "", fStat = q.st || "";
+    const shown = xs.filter((x) => (!fCity || x.city === fCity) && (!fStat || x.status === fStat));
+    const chip = (key, val, label) => {
+      const on = (key === "city" ? fCity : fStat) === val;
+      const nextCity = key === "city" ? (on ? "" : val) : fCity, nextSt = key === "st" ? (on ? "" : val) : fStat;
+      return `<a class="hm-filter${on ? " is-active" : ""}" href="${link("places", `${nextCity ? `&city=${encodeURIComponent(nextCity)}` : ""}${nextSt ? `&st=${nextSt}` : ""}`)}">${esc(label)}</a>`;
+    };
+    const stLabel = (k) => (PLACE_STATUS.find(([s]) => s === k) || PLACE_STATUS[0])[1];
+    const mapUrl = (x) => x.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, x.city].filter(Boolean).join(" "))}`;
+    return `
+      <div class="hm-bar-row"><h3 class="hm-h hm-h--flush">도시 · 체류 기간</h3><button class="btn btn--secondary btn--sm" type="button" data-city-add>도시 추가</button></div>
+      ${cities.length ? `<ul class="hm-rows" role="list">${cities.map((c) => `<li class="hm-row"><div><p class="hm-row__title">${esc(c.name)} <span class="hm-meta">${md(c.start)} 도착 – ${md(c.end)} 출발 · ${c.start && c.end ? dnum(c.end) - dnum(c.start) : 0}박</span></p></div>
+        <span class="hm-acts"><button class="hm-act" type="button" data-city-edit="${esc(c.id)}">수정</button><button class="hm-act hm-act--del" type="button" data-city-del="${esc(c.id)}">삭제</button></span></li>`).join("")}</ul>`
+        : `<p class="hm-empty">도시를 추가하면 일정의 날짜가 도시별로 묶여요.</p>`}
+      <div class="hm-bar-row"><h3 class="hm-h hm-h--flush">장소</h3><button class="btn btn--secondary btn--sm" type="button" data-add="places">장소 추가</button></div>
+      ${xs.length ? `<div class="hm-filters">${chip("city", "", "전체 도시").replace(/is-active/, fCity ? "" : "is-active")}${cities.map((c) => chip("city", c.name, c.name)).join("")}<span class="hm-filters__gap"></span>${PLACE_STATUS.map(([k, l]) => chip("st", k, l)).join("")}</div>` : ""}
+      ${shown.length ? `<ul class="hm-rows" role="list">${shown.map((x) => `
+        <li class="hm-row"><div>
+          <p class="hm-row__title">${esc(x.name)} <span class="hm-chip hm-chip--${x.status === "confirmed" ? "paid" : x.status === "hold" ? "planned" : "unknown"}">${stLabel(x.status)}</span></p>
+          <p class="hm-meta">${esc([x.category, x.city, x.priority && `우선 ${({ high: "높음", mid: "보통", low: "낮음" })[x.priority]}`].filter(Boolean).join(" · "))}</p>
+          ${x.address || x.hours || x.closed || x.fee ? `<p class="hm-meta">${esc([x.address, x.hours && `운영 ${x.hours}`, x.closed && `휴무 ${x.closed}`, x.fee && `입장료 ${x.fee}`].filter(Boolean).join(" · "))}</p>` : ""}
+          ${x.reason ? multiline(x.reason) : ""}${x.memo ? `<details class="hm-more"><summary>메모 · 의견</summary>${multiline(x.memo)}</details>` : ""}
+          <p class="hm-meta"><a class="hm-link" href="${esc(mapUrl(x))}" target="_blank" rel="noopener">지도</a>${x.status === "confirmed" ? ` <button class="hm-act" type="button" data-place-plan="${esc(x.id)}">일정에 추가</button>` : ""}</p>
+        </div>${actions("places", x.id)}</li>`).join("")}</ul>`
+        : `<p class="hm-empty">${xs.length ? "조건에 맞는 장소가 없어요." : "가고 싶은 장소를 추가해 보세요. 일정에서 불러올 수 있어요."}</p>`}`;
+  }
+
   /* ---------- 공통 틀 ---------- */
   const SYNC = { drive: "드라이브에 저장됨", saving: "저장 중…", error: "저장하지 못함 · 이 기기에 보관 중", unsupported: "서버 업데이트 전 · 이 기기에만 저장", local: "미리보기 · 이 브라우저에만 저장" };
   function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "overview"; }
   function render(params, tabsHtml) {
     const sec = secOf(params);
-    const body = { overview, schedule, transport, budget, prep: prepSec }[sec];
+    const body = { overview, schedule, places, transport, budget, prep: prepSec }[sec];
     return `
       <div class="hm-nav">
         ${tabsHtml}
@@ -545,6 +650,24 @@ JJ.honeymoon = (function () {
       if (d.add) return open(formHtml(d.add, d.date ? { date: d.date } : (d.add === "transport" ? { kind: "train" } : d.add === "budget" ? { category: "기타", currency: "KRW", status: "unknown" } : null)), { coll: d.add, item: d.date ? { date: d.date } : {} });
       if (d.edit) { const item = T().get(TRIP, d.edit, d.id); if (item) open(formHtml(d.edit, item), { coll: d.edit, item }); return; }
       if ("editToggle" in d) { editMode = !editMode; return JJ.router.render(); }
+      if (d.sheet === "on") { const n = applySheet(); JJ.router.render(); return JJ.toast(`시트 자료 ${n}건을 적용했어요.`); }
+      if (d.sheet === "off") {
+        if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더 누르면 해제"; JJ.toast("시트에서 온 뒤 고치지 않은 항목만 지워요."); setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "적용 해제"; }, 4000); return; }
+        const n = removeSheet(); JJ.router.render(); return JJ.toast(`시트 자료 ${n}건을 지웠어요.`);
+      }
+      if ("cityAdd" in d) return open(formHtml("city", {}), { coll: "city", item: {} });
+      if (d.cityEdit) { const c = (info().cities || []).find((x) => x.id === d.cityEdit); if (c) open(formHtml("city", c), { coll: "city", item: c }); return; }
+      if (d.cityDel) {
+        if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더"; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "삭제"; }, 4000); return; }
+        T().setInfo(TRIP, { ...info(), cities: (info().cities || []).filter((c) => c.id !== d.cityDel) });
+        return JJ.toast("도시를 지웠어요. 일정은 그대로예요.");
+      }
+      if (d.placePlan) {
+        const p = T().get(TRIP, "places", d.placePlan);
+        const c = (info().cities || []).find((x) => x.name === p.city);
+        const date = (c && c.start) || info().start || "";
+        return open(formHtml("schedule", { date, title: p.name, placeId: p.id, type: p.category === "맛집" ? "meal" : p.category === "카페" ? "cafe" : p.category === "쇼핑" ? "shop" : p.category === "관광지" ? "sight" : "" }), { coll: "schedule", item: { placeId: p.id } });
+      }
       if (d.editMove) { const next = T().get(TRIP, "schedule", d.editMove); if (next) open(formHtml("move", next.moveBefore || {}), { coll: "move", item: next }); return; }
       if (d.editDay) { const day = list("days").find((x) => x.date === d.editDay) || { date: d.editDay }; return open(formHtml("days", day), { coll: "days", item: day }); }
       if (d.dup) {
@@ -590,7 +713,7 @@ JJ.honeymoon = (function () {
       const el = e.target.closest("[data-toggle]");
       if (!el) return;
       const item = T().get(TRIP, el.dataset.toggle, el.dataset.id);
-      if (item) T().put(TRIP, el.dataset.toggle, { ...item, [el.dataset.key]: el.checked });
+      if (item) T().put(TRIP, el.dataset.toggle, { ...item, [el.dataset.key]: el.checked, ...(item.source === "sheet" ? { source: "sheet-edited" } : {}) });
     };
     const onSubmit = (e) => {
       e.preventDefault();
@@ -617,6 +740,13 @@ JJ.honeymoon = (function () {
           const next = T().get(TRIP, "schedule", editing.item.id);
           const mv = readForm(form, "move", {});
           T().put(TRIP, "schedule", { ...next, moveBefore: mv });
+        } else if (editing && editing.coll === "city") {
+          const c = readForm(form, "city", editing.item);
+          if (c.end < c.start) throw Object.assign(new Error("출발일이 도착일보다 빨라요."), { field: "end" });
+          c.id = c.id || T().newId("city");
+          c.nights = dnum(c.end) - dnum(c.start);
+          const rest = (info().cities || []).filter((x) => x.id !== c.id);
+          T().setInfo(TRIP, { ...info(), cities: [...rest, c].sort((a, b) => (a.start < b.start ? -1 : 1)) });
         } else if (editing && editing.coll === "days") {
           const base = list("days").find((d) => d.date === editing.item.date) || { id: `d-${editing.item.date.slice(5).replace("-", "")}`, date: editing.item.date };
           T().put(TRIP, "days", readForm(form, "days", base));
