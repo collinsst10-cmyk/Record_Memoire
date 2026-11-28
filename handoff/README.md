@@ -1,6 +1,6 @@
 # Record Mémoire 인수인계
 
-작업별로 `handoff/YYYY-MM-DD-<ai>-<작업명>.md`를 만들고 [양식](TEMPLATE.md)을 채운다. AI 표기는 `chatgpt`, `claude`, `gemini`를 사용한다. 같은 날 여러 건은 KST 시각과 브랜치로 식별한다.
+작업별로 `handoff/YYYY-MM-DD-<ai>-<작업명>.md`를 만들고 [양식](TEMPLATE.md)을 채운다. AI 표기는 `chatgpt`, `claude`, `gemini`를 사용한다. 기존 `handoff/HANDOFF_FROM_<AI>_YYYYMMDD_작업명.md`도 읽고 보존한다. 같은 날 여러 건은 KST 시각과 브랜치로 식별한다.
 
 ## 요청을 받으면
 

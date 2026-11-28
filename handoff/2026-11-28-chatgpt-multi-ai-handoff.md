@@ -3,13 +3,15 @@
 - 작업 AI — ChatGPT
 - 작업 일시 — 2026-11-28 18:31 KST
 - 작업의 기준 커밋 — `7a0a3c105aaee9b3928663a6aaf23078b24db89e`
+- 통합 기준 main — `6042a5aaf77d4d1a236cf8f8b47b7dbe05a81f15`
+- 통합 출처 — Claude의 `claude/collab-scaffold` 및 [기존 인계 기록](HANDOFF_FROM_CLAUDE_20261128_collab-scaffold.md)
 - 작업 브랜치 — `chatgpt/multi-ai-handoff`
 - 작업 출처 — 사용자 확정 요청 및 Drive의 기존 Gemini 인수인계 가이드
 - 인수인계 처리 상태 — PR 검토 대기
 
 ## 수정 파일
 
-`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CHANGELOG.md`, `handoff/README.md`, `handoff/TEMPLATE.md`, 이 인계 기록
+`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `CHANGELOG.md`, `handoff/README.md`, `handoff/TEMPLATE.md`, Claude 인계 상태, 이 인계 기록
 
 ## 구현 기능 및 변경 내용
 
