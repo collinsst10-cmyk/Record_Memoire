@@ -20,3 +20,11 @@
 .cover-previews .hero-photo__dots{display:none}
 @media(max-width:600px){.cover-controls{position:relative;justify-content:center}.cover-previews{gap:6px}}
 @media(prefers-reduced-motion:reduce){.cover-layer{transition:none}}
+
+.view--internal{padding-block-start:22px}
+.view--internal > :is(.sched,.mj,.admin-layout){padding-block-start:0;margin-block-start:0}
+.internal-page-actions{display:flex;justify-content:flex-end;gap:8px;margin-block-end:12px}
+.cover-admin ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.cover-admin li{grid-template-columns:1fr 44px 44px}
+.cover-admin li img{grid-column:1/-1;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+@media(max-width:640px){.view--internal{padding-block-start:14px}}

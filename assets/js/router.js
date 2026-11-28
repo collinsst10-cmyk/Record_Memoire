@@ -102,7 +102,7 @@ JJ.router = (function () {
     let active = view;
     if (html == null) { active = JJ.views.notFound; html = active.render(params); }
 
-    root.innerHTML = `<div class="view">${html}</div>`;
+    root.innerHTML = `<div class="view${m.view === "home" ? "" : " view--internal"}">${html}</div>`;
     const title = typeof active.title === "function" ? active.title(params) : active.title;
     // fullTitle 이 있는 화면(홈)은 사이트 이름을 붙이지 않음
     document.title = active.fullTitle ? title : title ? `${title} — ${JJ.config.siteName}` : `${JJ.config.siteName} — ${JJ.config.tagline}`;

@@ -127,6 +127,7 @@ JJ.ui = (function () {
   }
 
   function pageHead({ overline, title, desc, aside, ornament = "star", embedded = false }) {
+    if (!embedded) return aside ? `<div class="container internal-page-actions">${aside}</div>` : "";
     const mark = ornament === "botanical"
       ? '<img src="assets/img/decor/flora-bouquet.webp" alt="" width="17" height="23">'
       : ornament === "star" ? "✦" : icon(ornament);
