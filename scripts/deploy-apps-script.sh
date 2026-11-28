@@ -42,6 +42,23 @@ cd "$work"
 printf '{"scriptId":"%s"}\n' "$APPS_SCRIPT_ID" > .clasp.json
 previous="$(active_version)"
 [[ -z "${EXPECTED_VERSION:-}" || "$previous" == "$EXPECTED_VERSION" ]]
+url="https://script.google.com/macros/s/$APPS_SCRIPT_DEPLOYMENT_ID/exec"
+export SERVER_HASH="$(sha256sum "$source_file" | cut -d ' ' -f 1)"
+health_json() { curl --fail --silent --show-error --location --max-time 15 "$url?release_check=$RELEASE_SHA-$RANDOM"; }
+record_result() {
+  printf 'previous=%s\nversion=%s\nchanged=%s\n' "$previous" "$version" "$1" >> "$GITHUB_OUTPUT"
+  printf 'Release: %s\n\nApps Script deployment: %s · version %s → %s · changed: %s\n' "$RELEASE_SHA" "$APPS_SCRIPT_DEPLOYMENT_ID" "$previous" "$version" "$1" >> "$GITHUB_STEP_SUMMARY"
+}
+if [[ -z "${ROLLBACK_VERSION:-}" ]] && health_json | node -e '
+  try {
+    const data = JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+    if (data.ok !== true || data.serverHash !== process.env.SERVER_HASH) process.exit(1);
+  } catch { process.exit(1); }
+'; then
+  version="$previous"
+  record_result false
+  exit 0
+fi
 if [[ -n "${ROLLBACK_VERSION:-}" ]]; then
   [[ "$ROLLBACK_VERSION" =~ ^[1-9][0-9]*$ ]]
   version="$ROLLBACK_VERSION"
@@ -55,20 +72,20 @@ else
 fi
 attempted=true
 clasp_run update-deployment "$APPS_SCRIPT_DEPLOYMENT_ID" --versionNumber "$version" --description "Record Memoire $RELEASE_SHA" >/dev/null
-[[ "$(active_version)" == "$version" ]]
-url="https://script.google.com/macros/s/$APPS_SCRIPT_DEPLOYMENT_ID/exec"
 healthy=false
 for ((i=0;i<8;i++)); do
-  if curl --fail --silent --show-error --location --max-time 15 "$url" |
+  if [[ "$(active_version)" == "$version" ]] && health_json |
     node -e 'try {
       const response = JSON.parse(require("node:fs").readFileSync(0,"utf8"));
-      if (response.ok !== true || (!process.env.ROLLBACK_VERSION && response.release !== process.env.RELEASE_SHA)) process.exit(1);
+      if (response.ok !== true || (!process.env.ROLLBACK_VERSION && (response.release !== process.env.RELEASE_SHA || response.serverHash !== process.env.SERVER_HASH))) process.exit(1);
     } catch { process.exit(1); }'; then
     healthy=true
     break
   fi
   sleep 5
 done
-[[ "$healthy" == true ]]
-printf 'previous=%s\nversion=%s\n' "$previous" "$version" >> "$GITHUB_OUTPUT"
-printf 'Apps Script version %s → %s\n' "$previous" "$version" >> "$GITHUB_STEP_SUMMARY"
+if [[ "$healthy" != true ]]; then
+  echo "::error::Deployment $APPS_SCRIPT_DEPLOYMENT_ID did not serve expected version $version and release $RELEASE_SHA."
+  exit 1
+fi
+record_result true

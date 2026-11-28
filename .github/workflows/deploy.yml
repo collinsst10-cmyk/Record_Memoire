@@ -27,6 +27,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - run: node scripts/check-release.mjs
       - id: stage
         env:
           REQUESTED: ${{ inputs.ref }}
@@ -63,6 +64,7 @@ jobs:
     outputs:
       previous: ${{ steps.deploy.outputs.previous }}
       version: ${{ steps.deploy.outputs.version }}
+      changed: ${{ steps.deploy.outputs.changed }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -93,7 +95,7 @@ jobs:
       - id: publish
         uses: actions/deploy-pages@v4
   restore-server:
-    if: ${{ always() && needs.server.result == 'success' && needs.pages.result == 'failure' }}
+    if: ${{ always() && needs.server.result == 'success' && needs.server.outputs.changed == 'true' && needs.pages.result == 'failure' }}
     needs: [prepare, server, pages]
     runs-on: ubuntu-latest
     steps:

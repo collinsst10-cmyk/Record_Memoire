@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,7 +20,8 @@ if (matches(live).length !== 1 || matches(candidate).length !== 1 ||
 }
 const health = /(function doGet\(\)\s*\{\s*return json_\(\{\s*ok:\s*true,)/g;
 if ([...candidate.matchAll(health)].length !== 1) throw new Error('Missing release health endpoint');
-const staged = candidate.replace(health, '$1 release: ' + JSON.stringify(release) + ',')
+const serverHash = createHash('sha256').update(candidate).digest('hex');
+const staged = candidate.replace(health, '$1 release: ' + JSON.stringify(release) + ', serverHash: ' + JSON.stringify(serverHash) + ',')
   .replace(configBlock, () => liveConfig[0]);
 const checkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'record-check-'));
 try {
