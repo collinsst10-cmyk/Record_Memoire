@@ -15,7 +15,7 @@
  * 다른 메뉴 연결 (중복 집계 없음)
  *   - 일정 · 교통의 budgetId → 금액은 여기 경비 한 건에서만 집계, 목록에 「일정 연결」 표시
  *   - 장바구니: 「여행 경비에 포함」(inBudget)을 켠 상품만 「여행 준비물」로 합산 (cart:상품id, 장바구니 자체 집계는 그대로)
- *   - 맛집탐방(아직 없음): 같은 방식으로 「방문 확정 + 경비 포함」 항목만 연결하면 됨 — linked() 에 한 줄 추가
+ *   - 맛집탐방(views/food.js): 「예산에 반영」을 누른 곳만 경비 한 건(foodId)으로 만듦 → 여기서는 일반 경비처럼 집계, 목록에 「맛집탐방 연결」
  */
 JJ.hmBudget = (function () {
   const CATS = ["항공권", "숙소", "교통", "식비", "관광 및 체험", "쇼핑", "여행 준비물", "여행자보험", "기타"];
@@ -172,6 +172,7 @@ JJ.hmBudget = (function () {
         l.foreign && x.foreignAmount != null ? `${fmt(x.foreignAmount)} ${CUR[x.currency] || x.currency}${x.fxRate ? ` · 환율 ${fmt(x.fxRate)}` : ""}` : "",
         l.st === "partial" ? `결제 ${won(l.paid)} · 남은 ${won(l.remain)}` : "",
         uses[x.id] ? `${[...new Set(uses[x.id])].join(" · ")} 연결` : "",
+        x.foodId ? "맛집탐방 연결" : "", // 맛집탐방 「예산에 반영」으로 만든 경비 (금액은 이 한 건에서만 집계)
       ].filter(Boolean);
       const attr = l.cartId ? `data-edit="cart" data-id="${esc(l.cartId)}"` : `data-bud-edit="${esc(x.id)}"`;
       return `<li><button type="button" class="bd-row" ${attr} aria-label="${esc(l.title)} 상세 보기 · 수정">
