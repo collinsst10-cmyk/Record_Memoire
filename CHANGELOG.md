@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/schedule-modal — 여행 일정 추가 · 수정을 가운데 모달로(시간 직접 입력 · 장소 통합 검색 · 유형 버튼 · 접힌 추가 옵션, 바꾼 칸만 저장) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-modal.md)
 - Claude · claude/places-period-font — 여행장소 방문 기간: 「5. 14.(금) ~ 5. 16.(일)」 양식 · Gowun Batang 글꼴 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-font.md)
 - Claude · claude/places-period-text — 여행장소: 방문 기간을 글자로(박스 · 클릭 없음), 마지막 방문을 지우면 도시 선택도 삭제 · 「방문 기간이 없는 도시」 줄 삭제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md)
 - Claude · claude/places-sortable — 여행장소: 두 제목 강조, 여행지 줄 재배치(가운데 기간 박스 · 삭제 확인), 끄는 동안 자리를 비켜 주는 실시간 드래그 정렬(번호 · 기간 미리보기) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-sortable.md)
