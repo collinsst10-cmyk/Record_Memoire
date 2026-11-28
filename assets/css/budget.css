@@ -241,6 +241,26 @@
 .bp-subtotal__name { margin-right: auto; font-size: 1.0625rem; color: var(--bd-ink); font-weight: var(--fw-4); }
 .bp-subtotal b { margin-left: 4px; font-size: 1.25rem; color: var(--bd-ink); font-variant-numeric: tabular-nums; }
 
+/* 항공권 「항공사」 · 숙소 「숙소 유형」 칸 (2026-11-29) */
+.bp-table--extra .bp-c-name { width: 25%; }
+.bp-c-extra { width: 21%; }
+.bp-air { position: relative; display: flex; align-items: center; gap: 6px; }
+.bp-logo { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; overflow: hidden; border-radius: 7px; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(32, 58, 89, 0.12); font-size: 0.625rem; color: var(--bd-sub); }
+.bp-logo:empty { display: none; }
+.bp-logo img { width: 100%; height: 100%; object-fit: cover; }
+.bp-sugg { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: max(100%, 300px); margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: #FFFFFF; box-shadow: 0 16px 36px -18px rgba(32, 58, 89, 0.55), inset 0 0 0 1px var(--bd-line); }
+.bp-sugg[hidden] { display: none; }
+.bp-sugg li { display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; min-height: 44px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.bp-sugg li .bp-logo { grid-row: span 2; width: 30px; height: 30px; }
+.bp-sugg li b { font-size: 1rem; font-weight: var(--fw-4); color: var(--bd-ink); }
+.bp-sugg li > span:last-child { font-size: 0.8125rem; color: var(--bd-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-sugg li:hover, .bp-sugg li.is-active { background: var(--bd-sel); }
+.bp-stay { display: flex; align-items: center; gap: 6px; }
+.bp-sel { flex: none; min-height: 40px; padding: 0 6px; border: 1px solid transparent; border-radius: 8px; background: transparent; font: inherit; font-size: 1rem; color: var(--bd-ink); cursor: pointer; }
+.bp-sel:hover { background: rgba(255, 255, 255, 0.7); border-color: #E8E1CB; }
+.bp-sel:focus-visible { outline: none; background: #FFFFFF; border-color: #91ADC7; box-shadow: 0 0 0 3px rgba(145, 173, 199, 0.25); }
+.bp-in--etc { flex: 1; min-width: 0; font-size: 1rem; }
+
 /* 상세 양식 (지출 성격 · 결제 상태 고르기) */
 .bd-seg-in { display: flex; flex-wrap: wrap; gap: 6px; }
 .bd-seg-in label { position: relative; }
@@ -297,11 +317,16 @@
   /* 표 → 두 줄: 1줄 이름 · 상세, 2줄 예상 · 실제 · 상태 */
   .bp-table thead { display: none; }
   .bp-table, .bp-table tbody { display: block; }
-  .bp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "name name act" "est act2 st"; align-items: end; gap: 0 6px; padding: 6px 0 10px; border-bottom: 1px solid var(--bd-line); }
+  .bp-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "name name act" "extra extra extra" "est act2 st"; align-items: end; gap: 0 6px; padding: 6px 0 10px; border-bottom: 1px solid var(--bd-line); }
   .bp-table td { display: block; padding: 0; border: 0; width: auto; }
   .bp-row > .bp-c-name { grid-area: name; }
-  .bp-row > td:nth-child(2) { grid-area: est; }
-  .bp-row > td:nth-child(3) { grid-area: act2; }
+  .bp-row > .bp-c-est { grid-area: est; }
+  .bp-row > .bp-c-actual { grid-area: act2; }
+  .bp-row > .bp-c-extra { grid-area: extra; }
+  .bp-row > .bp-c-extra:empty { display: none; }
+  .bp-row > .bp-c-extra::before { content: attr(data-label); display: block; padding: 0 9px; font-size: 0.75rem; color: var(--bd-sub); }
+  .bp-table--extra .bp-c-extra, .bp-table--extra .bp-c-name { width: auto; }
+  .bp-sel { min-height: 44px; }
   .bp-row > .bp-c-st { grid-area: st; }
   .bp-row > .bp-c-act { grid-area: act; align-self: start; }
   .bp-row > td.num::before { content: attr(data-label); display: block; padding: 0 9px; font-size: 0.75rem; color: var(--bd-sub); text-align: left; }

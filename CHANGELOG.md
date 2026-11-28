@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/budget-airline-stay — 경비 계획: 항공권에 「항공사」 칸(입력하면 로고와 함께 추천 · 86곳), 숙소에 「숙소 유형」(호텔 · 리조트 · 에어비앤비 · 기타 직접 입력) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-airline-stay.md)
 - Claude · claude/budget-overview-fit — 예산관리 개요 한 화면 공간 최적화: 위 예산 패널을 낮은 가로형(30:70, 막대 34px, 금액 한 줄), 도넛 최대 230px · 높이 비례, 표 행 39px · 넘치면 표 안 스크롤(머리 · 합계 고정), 빈 화면(작은 도넛 + 경비 계획 작성하기) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-overview-fit.md)
 - Claude · claude/packing — 여행 계획 › 준비물 탭: 왼쪽 준비율 · 분류별 현황, 오른쪽 분류 카드(접기 · 진행률 · 관리) · 세부항목(체크 · 수량 · 담당자 · 메모) · 카드 안 빠른 등록(Enter 연속) · 담당자 필터 · 미완료만 보기 · 끌어서 순서/분류 이동, 기존 packing · packCategories 그대로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing.md)
 - Claude · claude/budget-plan — 예산관리 2차: 하위 메뉴 개요 / 경비 계획 분리. 개요는 전체 예산 패널 · 도넛 · 분류별 예상 경비 표(막대그래프 제거), 경비 계획은 30% 분류 목록(추가 · 이름 · 색 · 끌어서 순서 · 삭제) | 70% 세부항목 표 직접 입력(Enter/Tab, 쉼표, 실시간 소계), 예상 · 실제 금액 분리, 부분 결제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-plan.md)
