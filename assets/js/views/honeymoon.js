@@ -839,6 +839,32 @@ JJ.honeymoon = (function () {
     </div>`;
   }
 
+  // 방문 기간 표시 「5.14. ~ 5.16.」 (PC 기간 박스)
+  const dot = (iso) => { const [, m, d] = iso.split("-").map(Number); return `${m}.${d}.`; };
+  const stayWhen = (s) => (s.start ? `${dot(s.start)}${s.end && s.end !== s.start ? ` ~ ${dot(s.end)}` : ""}` : "기간 미정");
+  // 방문 삭제 확인 (어느 방문을 묻는 중인지). 지우는 것은 그 방문 구간 하나뿐 — 도시 · 다른 방문 · 일정 · 예약 · 맛집 · 경비는 그대로
+  let stayAsk = null;
+  function stayImpact(s) {
+    const inStay = (d) => !!(d && s.start && (d === s.start || (d > s.start && d < (s.end || s.start))));
+    const sched = list("schedule").filter((x) => inStay(x.date));
+    const trans = list("transport").filter((x) => inStay(x.date));
+    const bookIds = new Set(sched.map((x) => x.bookingId).filter(Boolean));
+    const foodIds = new Set(list("food").filter((x) => x.cityId === s.cityId).map((x) => x.id));
+    const budIds = new Set([...sched, ...trans].map((x) => x.budgetId).filter(Boolean));
+    const bud = list("budget").filter((x) => budIds.has(x.id) || (x.foodId && foodIds.has(x.foodId)));
+    const lodging = sched.filter((x) => x.type === "stay").length;
+    const spots = list("places").filter((x) => x.cityId === s.cityId).length;
+    return [["일정", sched.length - lodging], ["숙소", lodging], ["교통", trans.length], ["예약", bookIds.size], ["장소", spots], ["맛집", foodIds.size], ["경비", bud.length]]
+      .filter(([, n]) => n).map(([l, n]) => `${l} ${n}건`);
+  }
+  function stayAskHtml(s) {
+    const im = stayImpact(s);
+    return `<div class="pl-ask" role="group" aria-label="${esc(s.name)} 방문 삭제 확인">
+      <p><b>${esc(shortKo(s.name))} ${esc(stayWhen(s))} 방문을 지울까요?</b> ${im.length ? `이 기간 · 도시와 관련된 ${esc(im.join(" · "))}은 지워지지 않고 그대로 남아요. ` : ""}뒤 여행지의 날짜와 체류 기간은 다시 계산돼요.</p>
+      <span><button class="pl-btn" type="button" data-stay-ask-no>취소</button><button class="pl-btn pl-ask__yes" type="button" data-stay-ask-yes="${esc(s.id)}">이 방문 삭제</button></span>
+    </div>`;
+  }
+
   function places(params) {
     const q = params.query || {};
     const i = geoInfo();
@@ -854,18 +880,26 @@ JJ.honeymoon = (function () {
     const mapUrl = (x) => x.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, cityName(cityOf(x.cityId)) || x.city].filter(Boolean).join(" "))}`;
     const filterLink = (cityId, st) => link("places", `${cityId ? `&cityId=${encodeURIComponent(cityId)}` : ""}${st ? `&st=${st}` : ""}`);
     const noStay = cities.filter((c) => !stays.some((s) => s.cityId === c.id));
+    // 기간 글자 크기: 가장 긴 도시명 · 날짜를 넣고 남는 너비에 맞춰 20~26px (travel.css .pl-city__term). 모든 줄이 같은 크기 · 너비
+    const termCh = Math.max(13, ...stays.map((s) => stayWhen(s).length));
+    const nameW = Math.max(90, ...stays.map((s) => Math.max(shortKo(s.name).length * 31, String((cityOf(s.cityId) || {}).en || "").length * 11.5)));
+    // 기간 박스에는 날짜만 — 「날짜 확정」 · 거점은 영문 도시명 옆에 작게 (PC)
+    const tag = (s) => [s.fixed ? "날짜 확정" : "", s.type === "day" && s.baseStayId ? `거점 ${shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""].filter(Boolean).join(" · ");
     const row = (s, n) => { const c = cityOf(s.cityId) || {}; const g = JJ.geo.country(c.country);
       const when = s.start ? `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}` : "기간 미정";
       return `<li class="pl-city" data-stay="${esc(s.id)}">
         <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (위 · 아래 화살표)"></button>
-        <span class="pl-city__no">${String(n + 1).padStart(2, "0")}</span>
+        <span class="pl-city__no" data-no>${String(n + 1).padStart(2, "0")}</span>
         <button class="pl-city__img" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} 방문 수정">${cityImg(c, "pl-city__pic")}</button>
         <button class="pl-city__body" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} ${when} 방문 수정 · 대표 이미지 · 메모 · 삭제">
           <span class="pl-city__country">${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}</span>
           <span class="pl-city__main"><b class="pl-city__name">${esc(shortKo(s.name))}</b><span class="pl-city__when">${when}${s.fixed ? " · 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc(shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || ""))}` : ""}</span></span>
-          ${c.en ? `<span class="pl-city__en">${esc(c.en)}</span>` : ""}
+          ${c.en || tag(s) ? `<span class="pl-city__en">${esc(c.en || "")}${tag(s) ? `<span class="pl-city__tag">${esc(tag(s))}</span>` : ""}</span>` : ""}
         </button>
+        <button class="pl-city__term" type="button" data-stay-edit="${esc(s.id)}" data-term aria-label="${esc(s.name)} 방문 기간 ${esc(stayWhen(s))} 수정">${esc(stayWhen(s))}</button>
         ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
+        <button class="pl-city__del" type="button" data-stay-ask="${esc(s.id)}" aria-expanded="${stayAsk === s.id}" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 방문 삭제">삭제</button>
+        ${stayAsk === s.id ? stayAskHtml(s) : ""}
       </li>`; };
     return `
       ${periodBlock(i, stays)}
@@ -894,7 +928,7 @@ JJ.honeymoon = (function () {
 
         <section class="pl-list" aria-labelledby="pl-list-t">
           <h2 class="pl-h" id="pl-list-t">선택한 여행지 <span>${countries.length}개국 · ${cities.length}개 도시</span></h2>
-          ${stays.length ? `<ol class="pl-cities" role="list" data-order>${stays.map(row).join("")}</ol>` : `<p class="hm-empty">왼쪽에서 국가와 도시를 고르면 여기에 방문 순서대로 쌓여요.</p>`}
+          ${stays.length ? `<ol class="pl-cities" role="list" data-order style="--term-ch:${termCh};--name-w:${nameW}px">${stays.map(row).join("")}</ol>` : `<p class="hm-empty">왼쪽에서 국가와 도시를 고르면 여기에 방문 순서대로 쌓여요.</p>`}
           ${noStay.length ? `<p class="hm-meta">방문 기간이 없는 도시: ${noStay.map((c) => `<button class="hm-act" type="button" data-stay-add="${esc(c.id)}">${esc(cityName(c))} 방문 추가</button>`).join(" ")}</p>` : ""}
         </section>
       </div>`;
@@ -1067,6 +1101,30 @@ JJ.honeymoon = (function () {
       }
       if (d.stayAdd) return open(formHtml("stay", { cityId: d.stayAdd, type: "stay" }), { coll: "stay", item: { cityId: d.stayAdd } });
       if (d.stayEdit) { const s = (geoInfo().stays || []).find((x) => x.id === d.stayEdit); if (s) open(stayEditHtml(s), { coll: "stay", item: s }); return; }
+      if (d.stayAsk) { // 삭제 → 줄 아래에서 한 번 더 확인 (관련 자료 안내)
+        const id = d.stayAsk;
+        stayAsk = stayAsk === id ? null : id;
+        JJ.router.render();
+        const f = root.querySelector(stayAsk ? "[data-stay-ask-no]" : `[data-stay-ask="${CSS.escape(id)}"]`);
+        if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      if ("stayAskNo" in d) {
+        const id = stayAsk;
+        stayAsk = null;
+        JJ.router.render();
+        const f = root.querySelector(`[data-stay-ask="${CSS.escape(id || "")}"]`);
+        if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      if (d.stayAskYes) {
+        const id = d.stayAskYes;
+        stayAsk = null;
+        // 그 방문 구간만 지움. 숙박 일수는 다른 도시에 나눠 주지 않음(막대에 「미배정」). 이 방문을 거점으로 쓰던 당일 방문은 거점만 비움
+        saveStays((geoInfo().stays || []).filter((s) => s.id !== id).map((s) => (s.baseStayId === id ? { ...s, baseStayId: "" } : s)));
+        JJ.router.render();
+        return JJ.toast("방문을 지웠어요. 도시와 연결된 일정 · 예약 · 맛집 · 경비는 그대로예요.");
+      }
       if (d.stayDel) {
         if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더"; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "삭제"; }, 4000); return; }
         saveStays((geoInfo().stays || []).filter((s) => s.id !== d.stayDel));
@@ -1232,7 +1290,7 @@ JJ.honeymoon = (function () {
     const isFood = secOf(params) === "food";
     const isPack = secOf(params) === "prep" && prepSub(params) === "packing" && !!JJ.hmPack;
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
-    const onData = () => { if (!form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
+    const onData = () => { if (sorting) { sorting.stale = true; return; } if (!form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     // 편집 모드: 끌어서 놓아 순서 변경 (마우스). 터치 기기는 위 · 아래 버튼
     let dragId = null;
@@ -1307,6 +1365,8 @@ JJ.honeymoon = (function () {
     };
     const shrink = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, 640 / im.width); const c = document.createElement("canvas"); c.width = im.width * s; c.height = im.height * s; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.8)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); });
     /* 장소: 체류 막대 경계 드래그(1박 단위, 이웃 두 도시만 바뀌고 전체 기간 유지) · 도시 순서 드래그 (마우스 · 터치 공통, 핸들에서만 시작 → 일반 스크롤과 충돌 없음) */
+    let sorting = null; // 여행지 순서를 끌고 있는 중 (그동안 상대방 저장 · 동기화로 화면을 다시 그리지 않음)
+    const SORT_MS = 240; // travel.css 의 .is-sorting / .is-settling 과 같은 시간
     const reorder = (ids) => saveStays((geoInfo().stays || []).map((s) => ({ ...s, order: ids.indexOf(s.id) >= 0 ? ids.indexOf(s.id) + 1 : 999 })));
     const nightsNow = (s) => Number(s.nights) || nightsOf(s) || 1;
     function gripChange(grip, d) {
@@ -1368,39 +1428,114 @@ JJ.honeymoon = (function () {
         return;
       }
       const h = e.target.closest("[data-drag]");
-      if (!h) return;
-      const li = h.closest(".pl-city"), ol = li.parentElement;
+      if (!h || e.button || sorting) return;
       e.preventDefault();
-      h.setPointerCapture(e.pointerId);
-      const y0 = e.clientY;
-      const line = document.createElement("li");
-      line.className = "pl-insert"; line.setAttribute("aria-hidden", "true");
-      li.classList.add("is-lifted");
-      let target = null, timer = null;
-      const move = (ev) => {
-        li.style.transform = `translateY(${ev.clientY - y0}px)`;
-        const others = [...ol.querySelectorAll(".pl-city")].filter((x) => x !== li);
-        target = others.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; }) || null;
-        ol.insertBefore(line, target);
-        // 화면 가장자리에서 자동 스크롤
-        clearInterval(timer);
-        const edge = ev.clientY < 90 ? -12 : ev.clientY > window.innerHeight - 90 ? 12 : 0;
-        if (edge) timer = setInterval(() => window.scrollBy(0, edge), 16);
-      };
-      const up = () => {
-        clearInterval(timer);
-        h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
-        const ids = [...ol.querySelectorAll(".pl-city")].map((x) => x.dataset.stay).filter((id) => id !== li.dataset.stay);
-        const at = target ? ids.indexOf(target.dataset.stay) : ids.length;
-        ids.splice(at, 0, li.dataset.stay);
-        line.remove(); li.classList.remove("is-lifted"); li.style.transform = "";
-        const before = [...ol.querySelectorAll(".pl-city")].map((x) => x.dataset.stay).join();
-        if (ids.join() !== before) { reorder(ids); JJ.toast("방문 순서를 바꿨어요. 확정되지 않은 날짜는 다시 계산돼요."); }
-      };
-      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+      startSort(h, e);
     };
+    /* 여행지 순서 끌기 (Animated Sortable List)
+       - 잡은 줄은 포인터를 바로 따라감(transition 없음), 다른 줄은 transform 으로 자리를 비켜 줌 (포인터가 그 줄의 중앙을 지날 때)
+       - 끄는 동안 순서 번호 · 방문 기간을 미리 보여 주기만 하고 저장하지 않음. 놓으면 제자리로 정착한 뒤 한 번 저장
+       - Esc · 취소(pointercancel)면 원래 자리로 */
+    function startSort(h, e) {
+      const li = h.closest(".pl-city"), ol = li.parentElement;
+      const rows = [...ol.querySelectorAll(":scope > .pl-city")];
+      const from = rows.indexOf(li);
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top0 = ol.getBoundingClientRect().top;
+      const box = rows.map((x) => { const r = x.getBoundingClientRect(); return { top: r.top - top0, h: r.height, mid: r.top - top0 + r.height / 2 }; }); // 목록 안의 원래 자리 (스크롤과 무관)
+      const texts = rows.map((x) => ({ no: x.querySelector("[data-no]"), term: x.querySelector("[data-term]"), when: x.querySelector(".pl-city__when") })).map((t) => ({ ...t, no0: t.no.textContent, term0: t.term.textContent, when0: t.when ? t.when.textContent : "" }));
+      const stays0 = geoInfo().stays || [], start0 = geoInfo().start;
+      const y0 = e.clientY - top0;
+      let order = rows.map((_, n) => n), at = from, lastY = e.clientY, raf = 0, done = false;
+
+      h.setPointerCapture(e.pointerId);
+      ol.classList.add("is-sorting");
+      li.classList.add("is-lifted");
+      document.documentElement.classList.add("pl-grabbing");
+
+      // order 대로 쌓았을 때 각 줄의 위치 (줄 높이가 서로 달라도 겹치지 않게)
+      const slots = () => { const out = []; let y = box[0].top; order.forEach((n) => { out[n] = y; y += box[n].h; }); return out; };
+      function preview() {
+        const t = slots();
+        rows.forEach((x, n) => { if (n !== from) x.style.transform = `translateY(${t[n] - box[n].top}px)`; });
+        const ids = order.map((n) => rows[n].dataset.stay);
+        const sim = new Map(relayout(stays0.map((s) => ({ ...s, order: ids.indexOf(s.id) >= 0 ? ids.indexOf(s.id) + 1 : 999 })), start0).map((s) => [s.id, s]));
+        order.forEach((n, i) => {
+          texts[n].no.textContent = String(i + 1).padStart(2, "0");
+          const s = sim.get(rows[n].dataset.stay);
+          if (!s || !s.start) return;
+          texts[n].term.textContent = stayWhen(s);
+          if (texts[n].when) texts[n].when.textContent = `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}${s.fixed ? " · 확정" : ""}`;
+        });
+      }
+      function follow() {
+        const y = lastY - ol.getBoundingClientRect().top; // 목록 안에서의 포인터 위치 (자동 스크롤해도 그대로 따라감)
+        li.style.transform = `translateY(${y - y0}px)`;
+        let to = from; // 포인터가 중앙을 지난 줄만큼 뒤로 · 앞으로
+        while (to < rows.length - 1 && y > box[to + 1].mid) to++;
+        if (to === from) while (to > 0 && y < box[to - 1].mid) to--;
+        if (to === at) return;
+        at = to;
+        order = rows.map((_, n) => n).filter((n) => n !== from);
+        order.splice(at, 0, from);
+        preview();
+      }
+      // 화면 위(고정 메뉴 아래) · 아래 가장자리에서 자동 스크롤
+      const nav = root.querySelector(".hm-nav");
+      function autoscroll() {
+        raf = requestAnimationFrame(autoscroll);
+        const topEdge = (nav && getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().bottom : 60) + 30;
+        const dy = lastY < topEdge ? -10 : lastY > window.innerHeight - 70 ? 10 : 0;
+        if (!dy) return;
+        const before = window.scrollY;
+        window.scrollBy({ top: dy, behavior: "instant" });
+        if (window.scrollY !== before) follow();
+      }
+      const move = (ev) => { if (ev.pointerId !== e.pointerId) return; lastY = ev.clientY; follow(); };
+      const up = (ev) => { if (ev.pointerId !== e.pointerId) return; lastY = ev.clientY; follow(); finish(false); };
+      const cancel = (ev) => { if (ev.pointerId === e.pointerId) finish(true); };
+      function unbind() {
+        cancelAnimationFrame(raf);
+        h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", cancel);
+        document.documentElement.classList.remove("pl-grabbing");
+        try { h.releasePointerCapture(e.pointerId); } catch (ex) {}
+      }
+      function finish(canceled) {
+        if (done) return;
+        done = true;
+        unbind();
+        if (canceled) {
+          at = from; order = rows.map((_, n) => n);
+          preview();
+          texts.forEach((t) => { t.no.textContent = t.no0; t.term.textContent = t.term0; if (t.when) t.when.textContent = t.when0; });
+        }
+        // 새 자리로 부드럽게 정착 (그림자 · 배경도 함께 원래대로)
+        li.classList.add("is-settling");
+        li.classList.remove("is-lifted");
+        li.style.transform = `translateY(${slots()[from] - box[from].top}px)`;
+        sorting.timer = setTimeout(() => {
+          const stale = sorting.stale, moved = at !== from;
+          ol.classList.remove("is-sorting");
+          li.classList.remove("is-settling");
+          rows.forEach((x) => { x.style.transform = ""; });
+          if (moved) order.forEach((n) => ol.appendChild(rows[n]));
+          sorting = null;
+          if (moved) {
+            reorder(order.map((n) => rows[n].dataset.stay)); // 저장 → 날짜 · 체류 막대 · 개요 · 일정에 반영
+            JJ.toast("방문 순서를 바꿨어요. 확정되지 않은 날짜는 다시 계산돼요.");
+            const g = root.querySelector(`[data-drag="${CSS.escape(li.dataset.stay)}"]`);
+            if (g) g.focus({ preventScroll: true });
+          } else if (stale) onData();
+        }, reduce ? 0 : SORT_MS + 10);
+      }
+      sorting = { finish, stale: false, timer: 0, abort: () => { done = true; unbind(); clearTimeout(sorting && sorting.timer); sorting = null; } };
+      h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", cancel);
+      raf = requestAnimationFrame(autoscroll);
+    }
     // 키보드: 경계는 ← →, 순서 핸들은 ↑ ↓
     const onKey = (e) => {
+      if (sorting && e.key === "Escape") { e.preventDefault(); sorting.finish(true); return; }
+      if (stayAsk && e.key === "Escape" && e.target.closest(".pl-ask, [data-stay-ask]")) { const n = root.querySelector("[data-stay-ask-no]"); if (n) n.click(); return; }
       if (cal && e.key === "Escape") { cal = null; JJ.router.render(); const t = root.querySelector("[data-cal-toggle]"); if (t) t.focus(); return; }
       const grip = e.target.closest("[data-grip]");
       if (grip && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -1433,6 +1568,7 @@ JJ.honeymoon = (function () {
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
+      if (sorting) sorting.abort();
       if (budUnmount) budUnmount();
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
