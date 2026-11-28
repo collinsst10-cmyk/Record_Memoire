@@ -2,7 +2,7 @@ name: Deploy Record Mémoire
 on:
   push:
     branches: [main]
-    paths: ['assets/**', 'index.html', 'apps-script/**']
+    paths: ['assets/**', 'index.html', 'apps-script/**', 'scripts/deploy-apps-script.sh', 'scripts/prepare-apps-script.mjs', '.github/workflows/deploy.yml']
   workflow_dispatch:
     inputs:
       ref:

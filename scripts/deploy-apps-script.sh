@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${CLASP_CREDENTIALS:?Set the CLASP_CREDENTIALS repository secret}"
+APPS_SCRIPT_ID="$(printf '%s' "${APPS_SCRIPT_ID:-}" | tr -d '[:space:]')"
+APPS_SCRIPT_DEPLOYMENT_ID="$(printf '%s' "${APPS_SCRIPT_DEPLOYMENT_ID:-}" | tr -d '[:space:]')"
+export APPS_SCRIPT_ID APPS_SCRIPT_DEPLOYMENT_ID
 [[ "${APPS_SCRIPT_ID:-}" =~ ^[A-Za-z0-9_-]+$ ]]
 [[ "${APPS_SCRIPT_DEPLOYMENT_ID:-}" =~ ^[A-Za-z0-9_-]+$ ]]
 [[ "${RELEASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]]
