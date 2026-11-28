@@ -34,6 +34,8 @@
    - 일정 구분(who: p1 김준호 · p2 김조안 · both 함께) 파스텔 색 — 등록자가 아니라 일정 대상 기준
    - 레이아웃이 움직이지 않도록 호버/선택 표시는 ::before 면 · 절대 위치 + 버튼으로만
    ===================================================================== */
+/* PC 전용 (881px 이상) — 모바일은 사용자 요청으로 당분간 그대로 둠 (2026-11-29) */
+@media (min-width: 881px) {
 .sched {
   --ag-grid: rgba(31, 58, 95, 0.1);
   --ag-hover: rgba(255, 242, 178, 0.5);   /* Buttercup Sky 를 옅게 */
@@ -88,9 +90,6 @@
 @media (hover: hover) {
   .sched .cell:hover .agenda-cell-add, .sched .cell:focus-within .agenda-cell-add { display: grid; opacity: 1; visibility: visible; }
 }
-@media (hover: none) {
-  .sched .cell.is-selected .agenda-cell-add { display: grid; opacity: 1; visibility: visible; }
-}
 
 /* 달력 안 일정 표시 */
 .sched .agenda-cell-events { gap: 3px; }
@@ -142,8 +141,4 @@
 @media (prefers-reduced-motion: reduce) {
   .sched .month__grid .cell::before, .sched .agenda-cell-add, .sched .chip-ev, .sched .agenda-event { transition: none; }
 }
-/* 좁은 화면: 칸이 작아 + 버튼을 오른쪽 아래로 (날짜 숫자와 겹치지 않게) */
-@media (max-width: 600px) {
-  .sched .agenda-cell-add { top: auto; bottom: 4px; right: 4px; width: 20px; height: 20px; font-size: 12px; }
-  .sched .month__grid .cell::before { inset: 2px; border-radius: 8px; }
 }
