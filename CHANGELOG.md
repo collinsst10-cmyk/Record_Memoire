@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-11-29
+
+- Claude · claude/places-polish — 장소 다듬기: 기간 「2027. 5. 14.(금) ~ 5. 23.(일)」, 입국 · 출국 막대 끝, 도시 색, 목록 글자 크게 · 수정 버튼 대신 이름 누르기, 크림 − / +, 캡슐 손잡이 · 연속 드래그 + 180ms 스냅 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-polish.md)
+
 ## 2026-11-28
 
 - Claude · claude/places-tweaks — 장소 다듬기: 달력 바깥 클릭으로 닫힘, 페이드 깜박임 제거, 방문 장소 영역 삭제, 도시 줄 · 사진 크게, 숙박 − / +, 도시별 다른 색 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_places-layout.md)
