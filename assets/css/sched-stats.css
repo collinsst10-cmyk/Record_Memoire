@@ -1,0 +1,56 @@
+/* ==========================================================================
+   여행 계획 › 일정관리 › 여행 일정 통계 (views/sched-stats.js · PC)
+   ========================================================================== */
+.ts { margin: 26px 0 14px; border: 1px solid #DED4B8; border-radius: 17px; background: #FFFCF3; color: #1E3859; }
+.ts-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 22px 12px; border-bottom: 1px solid #EBE3CC; }
+.ts-head h3 { margin: 0; font-size: 1.25rem; font-weight: var(--fw-4); color: #1E3859; }
+.ts-head p { margin: 0; font-size: .9375rem; color: #8192A3; }
+.ts-none { margin: 0; padding: 26px 22px; font-size: 1rem; color: #8192A3; }
+.ts-body { display: grid; grid-template-columns: 30fr 30fr 40fr; align-items: stretch; padding: 14px 0; }
+.ts-body > * { min-width: 0; padding: 0 22px; }
+.ts-body > * + * { border-left: 1px solid #E9E1CA; }
+
+.ts-total { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ts-total__l { margin: 8px 0 2px; font-size: 1.0625rem; color: #8192A3; }
+.ts-total__n { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-total__n b { font-size: clamp(2.5rem, 3.2vw, 2.875rem); font-weight: var(--fw-4); line-height: 1.15; color: #1E3859; }
+.ts-total__n i { font-style: normal; font-size: 1.1875rem; color: #8192A3; }
+.ts-total__n i:first-of-type { margin-right: 4px; }
+.ts-line { display: block; margin-top: 4px; }
+
+.ts-chart { display: grid; place-items: center; }
+.ts-donut { position: relative; width: 196px; aspect-ratio: 1; }
+.ts-donut > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ts-donut path { stroke: #FFFCF3; stroke-width: 2; stroke-linejoin: round; transition: opacity var(--motion-date) var(--motion-ease); cursor: default; }
+.ts.is-hot .ts-donut path:not(.is-hit) { opacity: .45; }
+.ts-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; pointer-events: none; text-align: center; }
+.ts-mid span { font-size: .9375rem; color: #8192A3; }
+.ts-mid b { font-size: 1.75rem; font-weight: var(--fw-4); line-height: 1.2; color: #1E3859; font-variant-numeric: tabular-nums; }
+.ts-mid small { font-size: 1.0625rem; }
+
+.ts-list { display: flex; flex-direction: column; justify-content: center; }
+.ts-cols, .ts-row { display: grid; grid-template-columns: minmax(0, 1fr) 124px 78px; align-items: center; gap: 12px; padding: 0 10px 0 8px; }
+.ts-cols { margin-bottom: 6px; font-size: .875rem; color: #8192A3; }
+.ts-cols span:nth-child(2) { text-align: right; }
+.ts-cols span:nth-child(3) { text-align: center; }
+.ts-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.ts-row { min-height: 36px; border: 1px solid #EBE3CC; border-radius: 12px; transition: border-color var(--motion-date) var(--motion-ease), background-color var(--motion-date) var(--motion-ease); }
+.ts-row.is-hit { border-color: var(--c); background: #FFF9E8; }
+.ts-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ts-name svg { flex: none; }
+.ts-name strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.0625rem; font-weight: var(--fw-5); }
+.ts-time { display: flex; align-items: baseline; justify-content: flex-end; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-time b { min-width: 1.32em; text-align: right; font-size: 1.0625rem; font-weight: var(--fw-4); color: #1E3859; }
+.ts-time i:last-child { width: 1.9em; }
+.ts-time i { font-style: normal; font-size: .6875rem; color: #8192A3; }
+.ts-pct { justify-self: center; box-sizing: border-box; min-width: 62px; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 22%, #FFFCF3); font-size: .9688rem; line-height: 1.4; text-align: center; white-space: nowrap; color: #1E3859; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ts-donut path, .ts-row { transition: none; } }
+/* 좁은 PC 창: 목록 칸을 넓히고 나머지를 줄임 */
+@media (max-width: 1150px) {
+  .ts-body { grid-template-columns: 26fr 26fr 48fr; }
+  .ts-body > * { padding: 0 14px; }
+  .ts-donut { width: min(190px, 100%); }
+  .ts-total__n { gap: 3px; }
+  .ts-total__n b { font-size: 2.125rem; }
+  .ts-cols, .ts-row { grid-template-columns: minmax(0, 1fr) 108px 64px; gap: 8px; }
+}
