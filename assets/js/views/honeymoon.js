@@ -619,9 +619,8 @@ JJ.honeymoon = (function () {
     const duration = isPC() ? eventDuration(x, sp) : "";
     return `<li class="hm-tile" data-ev="${esc(x.id)}">
         <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
-          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${placeName || duration ? `<span class="hm-tile__info">
-            ${placeName ? `<span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>` : ""}
-            ${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}
+          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}${placeName ? `<span class="hm-tile__info">
+            <span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>
           </span>` : ""}
         </button>
         ${editMode && !isPC() ? `<div class="hm-tile__tools">
