@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 진행 중 | claude/budget-cat-manage | 예산관리 분류 관리(추가 모달 · 삭제 실행 취소 · 최근 삭제 복구 · 실시간 끌기 재구현) · 3단계 메뉴 세그먼트 탭 — 사용자 요청으로 ChatGPT PR #32 의 끌기 · 삭제를 고침: `assets/js/views/budget.js`, `assets/css/budget.css` · `travel.css`(준비물 하위 탭), `assets/js/views/honeymoon.js`(하위 탭 마크업), `index.html` | dc519b6 | 열린 PR #2 · #3 과 파일 겹치지 않음 | 진행 중 |
+| Claude | PR 대기 | claude/budget-cat-manage | 예산관리 분류 관리(추가 모달 · 삭제 실행 취소 · 최근 삭제 복구 · 실시간 끌기 재구현) · 3단계 메뉴 세그먼트 탭 — 사용자 요청으로 ChatGPT PR #32 의 끌기 · 삭제를 고침: `assets/js/views/budget.js`, `assets/css/budget.css` · `travel.css`(준비물 하위 탭), `assets/js/views/honeymoon.js`(하위 탭 마크업), `index.html` | dc519b6 | 열린 PR #2 · #3 과 파일 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-cat-manage.md |
 | ChatGPT | 검토 대기 | chatgpt/budget-categories | 분류 관리 및 PC 우선 지침 | 330fb44 | 열린 PR과 중복 없음 | 인수인계 문서 참조 |
 | Claude | PR 대기 | claude/schedule-cards | 일정관리 카드 타임라인 · 상세 팝업(PC, 사용자 요청): `assets/js/views/honeymoon.js`(일정), `assets/css/travel.css`, `index.html` — ChatGPT travel-timeline(PR #29 병합됨) 화면을 이어서 | 330fb44 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-cards.md |
 | ChatGPT | 검토 대기 | chatgpt/budget-table | 경비 계획 표 · 결제 입력 · 항공권 구분 | 3093965 | 열린 PR과 경로 중복 없음 | 기존 결제 내역 유지 |

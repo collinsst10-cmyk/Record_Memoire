@@ -118,7 +118,10 @@ JJ.travel = (function () {
   const byOrder = (a, b) => (a.order || 0) - (b.order || 0);
   function trip(id) { return doc.trips[id] || null; }
   function trips() { return Object.values(doc.trips || {}); } // 모든 여행 (신혼여행이 여러 개일 수 있음)
-  function items(id, coll) { const t = trip(id); return ((t && t.items && t.items[coll]) || []).slice().sort(byOrder); }
+  const rows = (id, coll) => { const t = trip(id); return ((t && t.items && t.items[coll]) || []).slice().sort(byOrder); };
+  // 삭제한 분류와 함께 보관 중인 경비(trash)는 어느 화면에서도 보이지 않음 — 복구할 때만 trashed() 로 읽음 (budget.js)
+  function items(id, coll) { const xs = rows(id, coll); return coll === "budget" ? xs.filter((x) => !x.trash) : xs; }
+  function trashed(id) { return rows(id, "budget").filter((x) => x.trash && x.trash.key); }
   function get(id, coll, itemId) { return items(id, coll).find((x) => x.id === itemId) || null; }
   function newId(prefix) { return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; }
   function put(id, coll, item) {
@@ -150,7 +153,7 @@ JJ.travel = (function () {
     send("travelPut", { trip: id, coll, item: b });
   }
 
-  return { trip, trips, items, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS,
+  return { trip, trips, items, trashed, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS,
     // 이 항목이 드라이브에 저장되는지 (맛집탐방은 서버 travelVersion 3 부터)
     collSync: (coll) => (api && version >= 1 && version < 3 && V3.includes(coll) ? "unsupported" : sync) };
 })();
