@@ -262,11 +262,6 @@
 .hm-dist b { font-weight: var(--fw-3); font-variant-numeric: tabular-nums; }
 
 /* ---------- 준비 ---------- */
-.hm-subtabs { display: flex; gap: 6px; overflow-x: auto; }
-.hm-subtab { flex: none; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 999px; font-size: var(--fs-sm); color: var(--c-ink-soft); box-shadow: inset 0 0 0 1px var(--c-line); }
-.hm-subtab span { font-size: 0.6875rem; color: var(--c-muted); }
-.hm-subtab.is-active { background: var(--navy); color: var(--cloud-puff); box-shadow: none; }
-.hm-subtab.is-active span { color: rgba(255, 247, 214, 0.75); }
 
 /* ---------- 모바일 ---------- */
 @media (max-width: 640px) {
@@ -812,7 +807,7 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 @media(min-width:881px) and (prefers-reduced-motion:reduce){.hm-tile__card{transition:none}.hm-tile__card:hover{transform:none}}
 
 /* ---------- 3단계 메뉴 공통: 독립형 세그먼트 탭 (2026-11-29 · PC) ----------
-   예산관리(개요 · 경비 계획) · 준비물(출국 준비 · 준비물 · 장바구니) · 일정관리(일별 · 전체). 새 3단계 메뉴도 class="l3" 만 붙이면 됨 */
+   예산관리(개요 · 경비 계획) · 일정관리(일별 · 전체). 새 3단계 메뉴도 class="l3" 만 붙이면 됨 */
 @media (min-width: 881px) {
   .l3.l3 { display: flex; width: fit-content; gap: 2px; margin: 0 0 16px; padding: 4px; border: 0; border-radius: 12px; background: #EDE5CA; box-shadow: none; overflow: visible; }
   .hm-sched-bar .l3.l3 { margin: 0; }

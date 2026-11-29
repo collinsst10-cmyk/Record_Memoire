@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/packing-simple — 준비물 메뉴 간소화: 출국 준비 · 장바구니 · 하위 탭 제거, 체크리스트 한 화면(저장 자료는 보존) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-simple.md)
+
 - Claude · claude/packing-cards — 여행 준비물 개편: 위 통계 + 2열 분류 카드 · 아이콘/색 · 장바구니 연동 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-cards.md)
 
 - Claude · claude/food-google-fix — 맛집탐방: 넓은 도시 검색 범위를 중심 약 25km 로 제한, 현지어 매장명 표시 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md)
