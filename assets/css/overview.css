@@ -1,0 +1,98 @@
+/* =========================================================
+   여행 계획 › 전체개요 (2026-11-29)
+   여행 기본 정보 → 여행 일정 → 여행 예산. 보여 주기만 하는 대시보드 (views/honeymoon.js 의 overview)
+   ========================================================= */
+.ov { --ov-line: #E6DDC2; --ov-card: #FFFDF4; --ov-sub: #66758A; display: grid; gap: 34px; }
+.ov-sec { min-width: 0; }
+.ov-sec__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.ov-sec__head h2 { font-size: 1.25rem; font-weight: var(--fw-4); color: var(--navy); }
+.ov-sec__head a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--c-accent); }
+.ov a:focus-visible, .ov-days:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+
+/* ---------- 1. 여행 기본 정보 ---------- */
+.ov-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
+.ov-head__main { min-width: 0; }
+.ov-eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; color: var(--ov-sub); }
+.ov-title { margin-top: 4px; font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem); font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+.ov-period { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 1rem; color: var(--c-ink-soft); }
+.ov-dday { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.ov-dday span { font-size: var(--fs-sm); color: var(--ov-sub); }
+.ov-dday strong { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); font-weight: var(--fw-3); line-height: 1.15; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.ov-cities { --g: 18px; display: flex; flex-wrap: wrap; gap: 20px var(--g); }
+.ov-cities > li { flex: 0 1 auto; width: calc((100% - var(--g) * (var(--cols) - 1)) / var(--cols)); max-width: 480px; min-width: 0; }
+.ov-city { display: block; border-radius: 16px; }
+.ov-city__img { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: var(--tone-sea); }
+.ov-city__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
+.ov-city__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 0 2px; }
+.ov-city__row strong { min-width: 0; font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); overflow-wrap: anywhere; }
+.ov-city__row > span { flex: none; font-size: 0.9375rem; color: var(--navy); }
+.ov-city__when { display: block; padding: 1px 2px 0; font-size: 0.8125rem; color: var(--ov-sub); }
+@media (hover: hover) { .ov-city:hover .ov-city__img img { transform: scale(1.025); } }
+
+/* 도시 카드를 눌러 여행장소로 왔을 때 그 도시 줄 표시 */
+.pl-city.is-found { box-shadow: 0 0 0 2px var(--dewy-blue); }
+
+/* ---------- 2. 여행 일정 ---------- */
+.ov-days { overflow-x: auto; margin: 0 -4px; padding: 3px 0 8px; scrollbar-width: thin; }
+.ov-track { min-width: calc(var(--n) * 82px); }
+.ov-bands { position: relative; height: 34px; margin-bottom: 8px; }
+.ov-band { position: absolute; top: 0; bottom: 0; box-sizing: border-box; padding: 0 4px; }
+.ov-band > span { display: block; height: 100%; padding: 0 8px; border-radius: 10px; font-size: 0.9375rem; line-height: 34px; text-align: center; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-band--gap > span { border: 1px dashed var(--c-line-strong); box-sizing: border-box; }
+.ov-daylist { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.ov-daylist > li { min-width: 0; padding: 0 4px; }
+.ov-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; height: 100%; padding: 12px 4px; border: 1px solid var(--ov-line); border-radius: 14px; background: var(--ov-card); text-align: center; color: var(--ov-sub); transition: background-color .2s ease, border-color .2s ease; }
+.ov-day__n { font-size: 0.75rem; letter-spacing: 0.06em; }
+.ov-day strong { font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-day__w { font-size: 0.875rem; }
+.ov-day__c { margin-top: 5px; font-size: 0.8125rem; color: var(--c-accent); white-space: nowrap; }
+.ov-day.is-empty { background: transparent; }
+.ov-day.is-empty strong { font-weight: var(--fw-3); color: var(--c-ink-soft); }
+.ov-day.is-empty .ov-day__c { color: var(--c-muted); }
+.ov-day.is-today { border-color: var(--morning-breeze); }
+@media (hover: hover) { .ov-day:hover { background: #FBF3D4; border-color: #C9B88A; } }
+
+/* ---------- 3. 여행 예산 ---------- */
+.ov-budget { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 36px; box-sizing: border-box; min-height: 140px; padding: 18px 32px; border: 1px solid var(--ov-line); border-radius: 20px; background: var(--ov-card); }
+.ov-donut { position: relative; width: 100px; height: 100px; }
+.ov-donut svg { display: block; width: 100%; height: 100%; }
+.ov-donut circle { fill: none; stroke-width: 10; }
+.ov-donut__bg { stroke: #E9E2CF; }   /* 사용자 지정 색: 미결제 */
+.ov-donut__on { stroke: #365D7B; }   /* 사용자 지정 색: 결제 완료 */
+.ov-donut > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ov-donut b { font-size: 1.375rem; font-weight: var(--fw-4); line-height: 1.15; color: var(--navy); }
+.ov-donut em { font-style: normal; font-size: 0.75rem; color: var(--ov-sub); }
+.ov-sums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.ov-sums > div { min-width: 0; padding: 6px 12px; border-left: 1px solid var(--ov-line); text-align: center; }
+.ov-sums dt { font-size: 0.875rem; color: var(--ov-sub); }
+.ov-sums dd { margin: 4px 0 0; font-size: clamp(1.125rem, .7rem + 1.2vw, 1.625rem); font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-note { margin-top: 8px; font-size: 0.8125rem; color: var(--ov-sub); }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 880px) {
+  .ov { gap: 28px; }
+  .ov-cities:not([data-n="1"]):not([data-n="3"]) { --cols: 2 !important; }
+  .ov-budget { padding: 16px 20px; gap: 12px 20px; }
+  .ov-sums > div { padding: 6px 8px; }
+}
+@media (max-width: 640px) {
+  .ov-head { gap: 14px; margin-bottom: 16px; align-items: flex-start; }
+  .ov-dday { padding-top: 2px; }
+  .ov-period { font-size: 0.9375rem; }
+  .ov-cities { --g: 12px; gap: 16px var(--g); }
+  .ov-cities[data-n="3"] { --cols: 2 !important; }
+  .ov-city__row strong { font-size: 1rem; }
+  .ov-track { min-width: calc(var(--n) * 80px); }
+  /* 예산: 왼쪽 도넛, 오른쪽에 금액 세 줄 */
+  .ov-budget { padding: 14px 16px; gap: 14px; }
+  .ov-donut { width: 92px; height: 92px; }
+  .ov-sums { grid-template-columns: 1fr; }
+  .ov-sums > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; padding: 7px 0; border-left: 0; text-align: left; }
+  .ov-sums > div + div { border-top: 1px solid var(--ov-line); }
+  .ov-sums dt { font-size: 0.8125rem; }
+  .ov-sums dd { margin: 0 0 0 auto; font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-city__img img, .ov-day { transition: none; }
+}

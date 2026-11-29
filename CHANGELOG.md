@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/trips-overview — 여행 계획 「개요」 → 「전체개요」: 여행 기본 정보(도시 카드 · D-day) · 여행 일정(도시 띠 · 날짜 카드) · 여행 예산(도넛 · 금액) 대시보드 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-overview.md)
 - Claude · claude/budget-cat-manage — 예산 분류 추가 모달 · 삭제 실행 취소 · 최근 삭제한 분류 복구 · 실시간 끌기 재구현(ChatGPT PR #32 대체, 사용자 요청), 왼쪽 패널 다듬기, 3단계 메뉴 세그먼트 탭 공통(.l3) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-cat-manage.md)
 - Claude · claude/schedule-cards — 일정관리 PC: 시간순 카드 타임라인(네이비 · 그린 카드, 골드 연결선), 카드 클릭 상세 팝업(일정 편집 · 삭제), 상단 일정 편집 · 당일 메모 버튼 제거 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-cards.md)
 - Claude · claude/schedule-modal — 여행 일정 추가 · 수정을 가운데 모달로(시간 직접 입력 · 장소 통합 검색 · 유형 버튼 · 접힌 추가 옵션, 바꾼 칸만 저장) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-modal.md)
