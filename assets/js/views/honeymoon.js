@@ -1112,6 +1112,44 @@ JJ.honeymoon = (function () {
     </div>`;
   }
 
+  /* ---------- 여행장소: 추천 관광지(spots.js) · 도시별 「가고 싶은 관광지」 ----------
+     등록한 관광지 = places 한 건 { id: sp-도시id-관광지id, spotId, cityId, name, category, image, intro, time, lat, lng, source: "spot" }
+     - id 가 도시 · 관광지로 정해져 두 사람이 동시에 눌러도 한 건. 방문 순서 · 숙박 일수와 무관하게 도시(cityId)에 붙음
+     - 일정에는 넣지 않음. 일정관리에서는 schedule.placeId 로 연결 */
+  const SPOT_PAGE = 6;
+  let spotSel = { stay: "", kind: "", n: SPOT_PAGE }; // 선택한 도시 줄 · 유형 · 보이는 개수
+  const spotItemId = (cityId, spotId) => `sp-${cityId}-${spotId}`.replace(/[^\w-]/g, "").slice(0, 60);
+  const wishes = (cityId) => list("places").filter((x) => x.spotId && x.cityId === cityId);
+  function wishHtml(s) {
+    const xs = wishes(s.cityId);
+    return `<div class="pl-wish">
+      <p class="pl-wish__h">가고 싶은 관광지${xs.length ? ` <span>· ${xs.length}곳</span>` : ""}</p>
+      ${xs.length ? `<ul class="pl-wish__list" role="list">${xs.map((x) => `<li class="pl-tag" data-wish="${esc(s.id)} ${esc(x.id)}"><span>${esc(x.name)}</span><button type="button" data-spot-del="${esc(x.id)}" aria-label="${esc(x.name)} 삭제">×</button></li>`).join("")}</ul>`
+        : `<p class="pl-wish__none">아직 추가한 관광지가 없어요.</p>`}
+    </div>`;
+  }
+  function spotsHtml(stays) {
+    const s = stays.find((x) => x.id === spotSel.stay);
+    const wrap = (title, body) => `<section class="pl-spots" id="pl-spots" aria-labelledby="pl-spots-t"><h2 class="pl-h" id="pl-spots-t">${title}</h2>${body}</section>`;
+    if (!s) return wrap("추천 관광지", `<p class="pl-spots__msg">선택한 여행지에서 도시를 누르면 추천 관광지를 볼 수 있어요.</p>`);
+    const name = esc(shortKo(s.name)), all = JJ.spots ? JJ.spots.of(cityOf(s.cityId)) : [];
+    if (!all.length) return wrap(`${name} 추천 관광지`, `<p class="pl-spots__msg">아직 ${name}의 추천 관광지 자료가 없어요.</p>`);
+    const xs = all.filter((x) => !spotSel.kind || x.kind === spotSel.kind);
+    const have = new Set(wishes(s.cityId).map((x) => x.spotId));
+    return wrap(`${name} 추천 관광지`, `
+      <div class="pl-kinds" role="group" aria-label="관광지 유형">${[["", "전체"], ...Object.entries(JJ.spots.KINDS)].map(([k, l]) => `<button type="button" class="pl-kind${k === spotSel.kind ? " is-on" : ""}" data-spot-kind="${k || "all"}" aria-pressed="${k === spotSel.kind}">${esc(l)}</button>`).join("")}</div>
+      ${xs.length ? `<ul class="pl-cards" role="list">${xs.slice(0, spotSel.n).map((x) => `<li class="pl-card" data-spot-card="${esc(x.id)}">
+        <div class="pl-card__pic"><img src="${esc(x.image.thumb)}" alt="${esc(x.name)}" loading="lazy" decoding="async" onerror="this.hidden=true"><a class="pl-card__credit" href="${esc(x.image.page)}" target="_blank" rel="noopener" title="사진 출처: Wikimedia Commons">${esc(x.image.author)} · ${esc(x.image.license)}</a></div>
+        <div class="pl-card__body">
+          <p class="pl-card__kind">${esc(x.kindName)}</p>
+          <h3 class="pl-card__name">${esc(x.name)}</h3>
+          <p class="pl-card__desc">${esc(x.desc)}</p>
+          <div class="pl-card__foot"><span>권장 관람 ${esc(x.time)}</span>
+            <button type="button" class="pl-add${have.has(x.id) ? " is-added" : ""}" data-spot-add="${esc(x.id)}"${have.has(x.id) ? ' aria-disabled="true"' : ""} aria-label="${esc(x.name)} ${have.has(x.id) ? "추가됨" : "추가"}">${have.has(x.id) ? "✓ 추가됨" : "+ 추가"}</button></div>
+        </div></li>`).join("")}</ul>` : `<p class="pl-spots__msg">이 유형의 추천 관광지가 없어요.</p>`}
+      ${xs.length > spotSel.n ? `<p class="pl-spots__more"><button type="button" class="pl-btn pl-btn--cream" data-spot-more>관광지 더 보기</button></p>` : ""}`);
+  }
+  let nightsArm = ""; // 「날짜 확정」을 풀지 한 번 더 묻는 중인 방문
   function places(params) {
     const q = params.query || {};
     const i = geoInfo();
@@ -1134,11 +1172,12 @@ JJ.honeymoon = (function () {
     const tag = (s) => [s.fixed ? "날짜 확정" : "", s.type === "day" && s.baseStayId ? `거점 ${shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""].filter(Boolean).join(" · ");
     const row = (s, n) => { const c = cityOf(s.cityId) || {}; const g = JJ.geo.country(c.country);
       const when = s.start ? `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}` : "기간 미정";
-      return `<li class="pl-city" data-stay="${esc(s.id)}">
+      const on = spotSel.stay === s.id;
+      return `<li class="pl-city${on ? " is-selected" : ""}" data-stay="${esc(s.id)}">
         <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (위 · 아래 화살표)"></button>
         <span class="pl-city__no" data-no>${String(n + 1).padStart(2, "0")}</span>
-        <button class="pl-city__img" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} 방문 수정">${cityImg(c, "pl-city__pic")}</button>
-        <button class="pl-city__body" type="button" data-stay-edit="${esc(s.id)}" aria-label="${esc(s.name)} ${when} 방문 수정 · 대표 이미지 · 메모 · 삭제">
+        <span class="pl-city__img">${cityImg(c, "pl-city__pic")}</span>
+        <button class="pl-city__body" type="button" data-spot-stay="${esc(s.id)}" aria-expanded="${on}" aria-controls="pl-spots" aria-label="${esc(s.name)} ${when} 추천 관광지 ${on ? "닫기" : "보기"}">
           <span class="pl-city__country">${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}</span>
           <span class="pl-city__main"><b class="pl-city__name">${esc(shortKo(s.name))}</b><span class="pl-city__when">${when}${s.fixed ? " · 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc(shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || ""))}` : ""}</span></span>
           ${c.en || tag(s) ? `<span class="pl-city__en">${esc(c.en || "")}${tag(s) ? `<span class="pl-city__tag">${esc(tag(s))}</span>` : ""}</span>` : ""}
@@ -1146,6 +1185,7 @@ JJ.honeymoon = (function () {
         <span class="pl-city__term" data-term>${termHtml(s)}</span>
         ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
         <button class="pl-city__del" type="button" data-stay-ask="${esc(s.id)}" aria-expanded="${stayAsk === s.id}" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 방문 삭제">삭제</button>
+        ${wishHtml(s)}
         ${stayAsk === s.id ? stayAskHtml(s) : ""}
       </li>`; };
     return `
@@ -1177,18 +1217,10 @@ JJ.honeymoon = (function () {
           <h2 class="pl-h" id="pl-list-t">선택한 여행지 <span>${nCountry}개국 · ${cities.length}개 도시</span></h2>
           ${stays.length ? `<ol class="pl-cities" role="list" data-order style="--term-ch:${termCh};--name-w:${nameW}px">${stays.map(row).join("")}</ol>` : `<p class="hm-empty">왼쪽에서 국가와 도시를 고르면 여기에 방문 순서대로 쌓여요.</p>`}
         </section>
-      </div>`;
+      </div>
+      ${stays.length ? spotsHtml(stays) : ""}`;
   }
-  // 「수정」: 방문 구간 + 도시 관련 기능(대표 이미지 · 메모 · 삭제)을 한곳에
-  function stayEditHtml(s) {
-    return formHtml("stay", s) + `<div class="pl-editacts">
-      <button class="hm-act hm-act--line" type="button" data-img-pick="${esc(s.cityId)}">대표 이미지</button>
-      <button class="hm-act hm-act--line" type="button" data-city-memo="${esc(s.cityId)}">도시 메모</button>
-      <button class="hm-act hm-act--line" type="button" data-stay-add="${esc(s.cityId)}">같은 도시 한 번 더 방문</button>
-      <button class="hm-act hm-act--del" type="button" data-stay-del="${esc(s.id)}">이 방문 삭제</button>
-      <button class="hm-act hm-act--del" type="button" data-city-del="${esc(s.cityId)}">도시 삭제</button>
-    </div>`;
-  }
+  // 「수정 · 방문 기간」 창은 사용자 요청으로 삭제(2026-11-29). 대표 이미지 · 도시 메모를 고치는 코드(imagePanel · citymemo)는 다른 곳에 둘 때 다시 씀
   // 대표 이미지 고르기 패널 (후보 최대 6 · 다른 이미지 검색 · 직접 올리기 · 위치 조정 · 자동으로 복원)
   function imagePanel(c, cands, note) {
     const im = c.image || {};
@@ -1315,11 +1347,45 @@ JJ.honeymoon = (function () {
       }, {once:true});
       detail.showModal();
     }
+    /* 추천 관광지: 도시 선택 · 추가 (선택 상태는 저장하지 않음) */
+    function spotRender(sel) {
+      JJ.router.render();
+      const f = sel && root.querySelector(sel);
+      if (f) f.focus({ preventScroll: true });
+    }
+    function pickSpotCity(id) {
+      if (sorting) return;
+      spotSel = { stay: spotSel.stay === id ? "" : id, kind: "", n: SPOT_PAGE };
+      spotRender(`[data-spot-stay="${CSS.escape(id)}"]`);
+    }
+    function addSpot(spotId) {
+      const s = (geoInfo().stays || []).find((x) => x.id === spotSel.stay), c = s && cityOf(s.cityId);
+      const x = c && JJ.spots.of(c).find((y) => y.id === spotId);
+      if (!x || wishes(c.id).some((w) => w.spotId === x.id)) return; // 이미 등록됨
+      T().put(TRIP, "places", { id: spotItemId(c.id, x.id), spotId: x.id, cityId: c.id, city: cityName(c), name: x.name, nameEn: x.en, category: x.kindName, kind: x.kind,
+        intro: x.desc, time: x.time, image: x.image, lat: x.lat, lng: x.lng, status: "review", memo: "", source: "spot" });
+      spotRender(`[data-spot-add="${CSS.escape(spotId)}"]`);
+    }
     const onClick = (e) => {
       if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
-      if (!el || !root.contains(el)) return;
+      if (!el || !root.contains(el)) { // 도시 줄: 버튼이 아닌 곳을 눌러도 선택
+        const li = e.target.closest(".pl-city");
+        if (li && root.contains(li) && !e.target.closest(".pl-ask, .pl-tag, a")) pickSpotCity(li.dataset.stay);
+        return;
+      }
       const d = el.dataset;
+      if (d.spotStay) return pickSpotCity(d.spotStay);
+      if (d.spotKind) { spotSel = { ...spotSel, kind: d.spotKind === "all" ? "" : d.spotKind, n: SPOT_PAGE }; return spotRender(`[data-spot-kind="${d.spotKind}"]`); }
+      if ("spotMore" in d) { const n = spotSel.n; spotSel = { ...spotSel, n: n + SPOT_PAGE }; return spotRender(`.pl-card:nth-child(${n + 1}) .pl-add`); }
+      if (d.spotAdd) return addSpot(d.spotAdd);
+      if (d.spotDel) {
+        const x = T().get(TRIP, "places", d.spotDel);
+        if (!x) return;
+        const stay = el.closest(".pl-city").dataset.stay;
+        T().remove(TRIP, "places", x.id); // 일정에 연결돼 있어도 일정은 그대로 (장소 글자는 일정에 있음)
+        return spotRender(`.pl-city[data-stay="${CSS.escape(stay)}"] .pl-city__body`);
+      }
       if ("travelClose" in d) return detail.close();
       if (d.eventDetail) {
         const item = T().get(TRIP,"schedule",d.eventDetail);
@@ -1389,9 +1455,10 @@ JJ.honeymoon = (function () {
         const all = geoInfo().stays || [];
         const s = all.find((x) => x.id === d.nights);
         if (!s) return;
-        if (s.fixed) return JJ.toast("날짜가 확정된 방문이에요. 「수정」에서 확정을 풀면 바꿀 수 있어요.");
+        if (s.fixed && nightsArm !== s.id) { nightsArm = s.id; setTimeout(() => { nightsArm = ""; }, 4000); return JJ.toast("날짜가 확정된 방문이에요. 한 번 더 누르면 확정을 풀고 바꿔요."); }
+        nightsArm = "";
         const n = Math.max(1, (Number(s.nights) || nightsOf(s) || 1) + Number(d.d));
-        return saveStays(all.map((x) => (x.id === s.id ? { ...x, nights: n } : x)));
+        return saveStays(all.map((x) => (x.id === s.id ? { ...x, nights: n, ...(s.fixed ? { fixed: false } : {}) } : x)));
       }
       if (d.countrySel) { geoPick.country = d.countrySel; return JJ.router.render(); }
       if ("calToggle" in d) { const gi = geoInfo(); cal = cal ? null : { month: (gi.start || today()).slice(0, 7), a: null, b: null }; return JJ.router.render(); }
@@ -1428,7 +1495,7 @@ JJ.honeymoon = (function () {
           JJ.router.render();
           return JJ.toast(`${cityName(dup)} 등록${from ? ` · ${from}에서 1박을 옮겼어요` : ""}`);
         }
-        if (dup) return JJ.toast("이미 등록된 도시예요. 같은 도시를 다시 방문하면 「방문 기간 추가」를 눌러 주세요.");
+        if (dup) return JJ.toast("이미 등록된 도시예요.");
         const city = { id: T().newId("city"), qid: r.id || "", country: r.country, ko: r.ko || r.en, en: r.en || "", local: r.local || "", admin: r.admin || "", tz: r.tz || "", image: null, imageTried: false, memo: "", colorIdx: (i.cityList || []).reduce((m, c) => Math.max(m, c.colorIdx != null ? c.colorIdx : -1), -1) + 1 };
         // 도시를 고르면 오른쪽 목록 맨 뒤에 1박으로 바로 추가 (여행 기간이 있으면 날짜 자동)
         saveGeo({ cityList: [...(i.cityList || []), city] });
@@ -1447,7 +1514,6 @@ JJ.honeymoon = (function () {
         return JJ.toast("도시를 지웠어요. 장소 · 일정은 그대로예요.");
       }
       if (d.stayAdd) return open(formHtml("stay", { cityId: d.stayAdd, type: "stay" }), { coll: "stay", item: { cityId: d.stayAdd } });
-      if (d.stayEdit) { const s = (geoInfo().stays || []).find((x) => x.id === d.stayEdit); if (s) open(stayEditHtml(s), { coll: "stay", item: s }); return; }
       if (d.stayAsk) { // 삭제 → 줄 아래에서 한 번 더 확인 (관련 자료 안내)
         const id = d.stayAsk;
         stayAsk = stayAsk === id ? null : id;
@@ -1785,7 +1851,7 @@ JJ.honeymoon = (function () {
       if (empty) cells.push({ el: empty, id: "", n: Number(bar.dataset.tail), min: Number(bar.dataset.tail) - Number(bar.dataset.room), fixed: false });
       const k = segs.indexOf(grip.closest("[data-seg]"));
       if (k < 0 || !cells[k + 1]) return null;
-      if (cells[k].fixed || cells[k + 1].fixed) { JJ.toast("날짜가 확정된 방문은 막대로 바꿀 수 없어요. 「수정」에서 확정을 풀어 주세요."); return null; }
+      if (cells[k].fixed || cells[k + 1].fixed) { JJ.toast("날짜가 확정된 방문은 막대로 바꿀 수 없어요. 숙박 − / + 를 두 번 눌러 확정을 풀어 주세요."); return null; }
       const shift = (d) => {
         const out = cells.map((c) => c.n);
         let left = Math.abs(d);
