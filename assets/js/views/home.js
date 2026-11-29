@@ -1,6 +1,6 @@
 /** 홈 표지 */
 JJ.views.home = {
-  title: "홈",
+  title: "HOME",
   nav: "home",
   render() {
     const { esc, icon, ui, store, date, config } = JJ;

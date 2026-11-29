@@ -5,7 +5,7 @@
  * 날짜를 선택하면 상세 패널을 갱신하고, 별도 버튼으로 일정을 등록한다.
  */
 JJ.views.schedule = {
-  title: "일정 관리",
+  title: "일정관리",
   nav: "schedule",
 
   syncText(state) {
