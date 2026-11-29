@@ -1219,6 +1219,7 @@ JJ.honeymoon = (function () {
         activeCities().forEach((c) => { if (!ids.includes(c.id)) ids.push(c.id); });
         return ids.map(cityOf).filter(Boolean).map((c) => ({ id: c.id, name: cityName(c), en: c.en || "", local: c.local || "", country: c.country || "" }));
       },
+      cityImg: (id, cls) => cityImg(cityOf(id), cls), // 여행장소에 등록된 대표 사진
       places: () => list("places"), schedule: () => list("schedule"), budget: () => list("budget"), days: () => tripDays(),
       cityOn: (date) => { const xs = date ? stayList().filter((v) => v.start && v.end && v.start <= date && date <= v.end) : []; const v = xs.find((y) => y.type !== "day" && date < y.end) || xs.find((y) => y.type !== "day") || xs[0]; return v ? v.cityId : ""; }, // 그날 머무는 도시
     };
