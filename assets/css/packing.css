@@ -252,6 +252,7 @@
 .pk-todo__name span { margin-left: 4px; font-size: .8125rem; color: #7C8D9E; }
 .pk-todo__cat { font-size: .75rem; color: #7C8D9E; }
 .pk-todo .pk-own { flex: none; font-size: .8125rem; }
+.pk-todo .pk-own--both { color: #7C8D9E; }
 .pk-todo__all { margin-top: auto; min-height: 40px; color: var(--pk-ink); text-decoration: none; }
 .pk-todo__all:hover { background: var(--pk-hover); }
 /* 국내 · 해외여행: 어느 여행의 준비물인지 */
