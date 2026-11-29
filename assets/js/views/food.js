@@ -2,13 +2,15 @@
  * 여행 계획 › 맛집탐방 — 여행 도시의 맛집 · 카페를 Google Maps 에서 찾아 가고 싶은 곳에 모으고 일정 · 예산과 연결
  * ---------------------------------------------------------
  * 탭(2026-11-29): 개요 | 맛집 검색 | 가고 싶은 맛집 | 가고 싶은 카페. 들어오면 항상 개요. 네 화면은 같은 food 자료를 걸러 보여 줄 뿐 따로 저장하지 않음
- *   스크롤(PC): 여행 메뉴 · 탭은 내리면 흘러가고 올리면 다시 나타남(mode free / up). 검색 줄이 지나가면 한 줄 도구(.fd-slim)만 고정 — 겹쳐 뜨는 층이라 본문 높이는 바뀌지 않음
+ *   맛집 검색(PC): 조금 내리면 자동 정렬(docked) — 메뉴를 지나 한 줄 도구 + 목록 60% · 지도 40%(최대 600px)가 화면에 맞고 목록만 스크롤, 위로 올리면 처음 화면으로. 값은 tune() 이 화면 높이에서 계산
+ *   스크롤(PC, 다른 탭): 여행 메뉴 · 탭은 내리면 흘러가고 올리면 다시 나타남(mode free / up). 검색 줄이 지나가면 한 줄 도구(.fd-slim)만 고정 — 겹쳐 뜨는 층이라 본문 높이는 바뀌지 않음
  *   개요      : 나라 · 도시 카드(여행장소의 사진) → 고른 도시의 「가고 싶은 맛집 | 가고 싶은 카페」. 저장된 자체 데이터만 — Google 을 전혀 부르지 않음
  *   가고 싶은 맛집 · 카페 : 저장 목록 관리(필터 · 정렬 · 상세 · 수정 · 삭제 · 방문 상태). 자체 데이터만
- *   맛집 검색 : 위 줄(도시 · 검색 55 | API 사용량 45) + 왼쪽 45% 목록 · 오른쪽 55% 지도. Google 요청은 검색을 실행할 때만(버튼 · Enter · 이 지역에서 검색)
+ *   맛집 검색 : 위 줄(도시 · 검색 55 | API 사용량 45) + 왼쪽 60% 목록 · 오른쪽 40% 지도. Google 요청은 검색을 실행할 때만(버튼 · Enter · 이 지역에서 검색)
  *               지도도 첫 검색 때 만들고 다시 씀. 결과 선택 · 저장 · 상세는 그 검색에서 받은 정보만. 새 Google 호출을 다른 곳에 넣지 말 것
  *   맛집/카페 구분은 category (cafe · dessert · bakery 가 카페, 나머지는 맛집). 저장할 때 Google 매장 유형으로 나누고 사용자가 바꿀 수 있음
  *   방문 예정은 저장하지 않고 일정(foodId)에서 계산. 검색 결과 · 매장 상세는 목록 위에 겹쳐 뜸, 수정은 <dialog>
+ *   그림  : 저장한 매장은 사진 대신 대표 메뉴 일러스트(menu-art.js). art 는 사용자가 고른 것, artAuto 는 저장할 때 정한 것. 사용자가 올린 사진(image)은 상세의 「내 사진」에만
  * 데이터 (JJ.travel, 여행마다 따로)
  *   food      : 맛집 · 카페 한 곳 { id, cityId, placeId, name, category, cuisine, image, lat, lng, geoAt, geoQ, addedAt, status, priceEach, currency, menus[], reserve{}, visit{}, altIds[], ... }
  *               placeId(Google Place ID)만 저장하고 별점 · 리뷰 수 · 소개 · 주소는 저장하지 않음(검색한 화면의 메모리에만)
@@ -155,15 +157,19 @@ JJ.food = (function () {
       ? `<img class="photo__drive ${cls || ""}" data-drive-id="${esc(im.driveId)}" alt="${esc(alt)}" loading="lazy">`
       : `<img class="${cls || ""}" src="${esc(im.src || "")}" alt="${esc(alt)}" loading="lazy">`;
   };
-  // 대표 사진: 직접 올린 사진, 없으면 종류 이름
-  const cover = (x, cls) => (x.image ? `<span class="${cls}">${imgTag(x.image, x.name)}</span>` : `<span class="${cls} fd-noimg fd-noimg--${isCafe(x.category) ? "cafe" : "food"}"><span>${esc(catLabel(x.category))}</span></span>`);
+  // 저장한 매장의 그림: 사진 대신 대표 메뉴 일러스트
+  const A = JJ.menuArt;
+  const art = (x, cls) => A.tile(A.of(x), cls);
+  // 대표 메뉴 고르기: 자동 추천이 맨 위, 매장의 쪽(맛집 · 카페)을 먼저
+  function artOpts(x) {
+    const gs = isCafe(x.category) ? [["cafe", "카페"], ["food", "맛집"]] : [["food", "맛집"], ["cafe", "카페"]];
+    return `<option value="">자동 추천: ${esc(A.label(A.auto(x)))}</option>${gs.map(([g, l]) => `<optgroup label="${l}">${A.list(g).map(([k, n]) => `<option value="${k}"${x.art === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</optgroup>`).join("")}`;
+  }
   const shrink = (file, max) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.8)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); });
   async function upload(file, max) {
     if (JJ.cloud.enabled) { const ph = await JJ.cloud.uploadPhoto(file); return { driveId: ph.thumb || ph.id, fullId: ph.id, source: "upload", title: file.name }; }
     return { src: await shrink(file, max), source: "upload", title: file.name }; // 미리보기: 이 브라우저에만
   }
-  // 목록 · 지도 카드: 보여 줄 사진이 없으면 사진 칸을 두지 않음 (갤러리 · 상세는 종류 이름)
-  const thumb = (x, cls) => (x.image ? cover(x, cls) : "");
   // ★ 4.7 (856) — 이번에 검색한 매장만 (저장 · 조회하지 않음)
   function rate(pid) {
     const g = live() && pid && P.info(pid);
@@ -248,7 +254,7 @@ JJ.food = (function () {
     const card = (x) => `
       <li class="fd-item${s.sheet === x.id ? " is-sel" : ""}" data-fd-item="${esc(x.id)}">
         <button class="fd-item__open" type="button" data-fd-open="${esc(x.id)}">
-          ${thumb(x, "fd-item__cover")}
+          ${art(x, "fd-item__cover")}
           <span class="fd-item__body">
             <span class="fd-item__name">${esc(x.name)}</span>
             <span class="fd-item__sub">${esc([kindText(x), where].join(" · "))}</span>
@@ -384,13 +390,13 @@ JJ.food = (function () {
     const area = (x) => (live() && (info(x) || {}).area) || x.address || "";
     if (vw() === "gallery") return `<ul class="fd-gal" role="list">${xs.map((x) => `
       <li class="fd-gal__item${sel(x)}" data-fd-item="${esc(x.id)}"><button class="fd-gal__btn" type="button" data-fd-open="${esc(x.id)}">
-        ${cover(x, "fd-gal__img")}
+        ${art(x, "fd-gal__img")}
         <span class="fd-gal__body"><b>${esc(x.name)}</b>${rate(x.placeId)}<span class="fd-gal__line">${esc(line(x))}</span>${stInner(statusOf(x))}</span>
       </button>${visitsHtml(x)}</li>`).join("")}</ul>${anyG}`;
     return `<ul class="fd-list" role="list">${xs.map((x) => `
       <li class="fd-item${sel(x)}" data-fd-item="${esc(x.id)}">
         <button class="fd-item__open" type="button" data-fd-open="${esc(x.id)}">
-          ${thumb(x, "fd-item__cover")}
+          ${art(x, "fd-item__cover")}
           <span class="fd-item__body">
             <span class="fd-item__name">${esc(x.name)}</span>
             ${rate(x.placeId)}
@@ -423,7 +429,7 @@ JJ.food = (function () {
     if (s.sel.type === "food") {
       const x = food(s.sel.id);
       if (!x) return "";
-      return `<div class="fd-peek__card${thumb(x, "") ? "" : " fd-peek__card--text"}">${x9}${thumb(x, "fd-peek__img")}<div><p class="fd-peek__name">${esc(x.name)}</p>${rate(x.placeId)}<p class="fd-peek__sub">${esc(kindText(x))} ${stInner(statusOf(x))}</p>
+      return `<div class="fd-peek__card">${x9}${art(x, "fd-peek__img")}<div><p class="fd-peek__name">${esc(x.name)}</p>${rate(x.placeId)}<p class="fd-peek__sub">${esc(kindText(x))} ${stInner(statusOf(x))}</p>
         <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-open="${esc(x.id)}">상세 보기</button><a class="fd-btn fd-btn--sm" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google Maps에서 열기</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a></div></div></div>`;
     }
     const a = anchors().find((y) => y.key === s.sel.id);
@@ -495,13 +501,14 @@ JJ.food = (function () {
       <div class="fd-pane__head"><h3>매장 상세</h3><span class="fd-sheet__acts"><button class="fd-mini" type="button" data-fd-edit="${esc(x.id)}">수정</button><button class="fd-mini" type="button" data-fd-del="${esc(x.id)}">삭제</button><button class="fd-btn fd-btn--sm" type="button" data-fd-close>닫기</button></span></div>
       <div class="fd-pane__body" data-fd-scroll>
       <div class="fd-sheet__top">
-        <div class="fd-sheet__cover">${cover(x, "fd-sheet__img")}<label class="fd-btn fd-btn--sm fd-sheet__up">${x.image ? "사진 바꾸기" : "사진 올리기"}<input type="file" accept="image/*" data-fd-upload="image" data-id="${esc(x.id)}" hidden></label></div>
+        ${art(x, "fd-sheet__img")}
         <div class="fd-sheet__id">
           <h3 class="fd-sheet__name">${esc(x.name)}</h3>
           ${names.length ? `<p class="fd-sheet__sub">${esc(names.join(" · "))}</p>` : ""}
           ${rate(x.placeId)}
           <p class="fd-sheet__meta">${esc([city ? city.name : "도시 미정", kindText(x)].filter(Boolean).join(" · "))}</p>
           <div class="fd-sheet__state">${stBtn(x)}${kindSeg(x)}</div>
+          <label class="fd-sheet__art"><span>대표 메뉴</span><select class="fd-input fd-input--sm" data-fd-art="${esc(x.id)}" aria-label="대표 메뉴">${artOpts(x)}</select></label>
         </div>
       </div>
       <div class="fd-sheet__links"><a class="fd-btn fd-btn--sm fd-btn--navy" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google Maps에서 열기</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a><button class="fd-btn fd-btn--sm" type="button" data-fd-goto="sched">일정에 추가</button>${x.placeId ? "" : `<button class="fd-btn fd-btn--sm" type="button" data-fd-link="${esc(x.id)}">Google 매장 연결</button>`}</div>
@@ -518,6 +525,11 @@ JJ.food = (function () {
         ${row("가까운 곳", near.map((a) => `${esc(a.name)} 약 ${a.d < 1 ? `${Math.round(a.d * 1000)}m` : `${a.d.toFixed(1)}km`}`).join(" · "))}
       </dl>
       ${g ? `<p class="fd-src">${GM}</p>` : ""}
+      <details class="fd-sec" data-fd-sec="photo"${open("photo")}><summary class="fd-sec__h">내 사진</summary>
+        ${x.image ? `<span class="fd-myphoto">${imgTag(x.image, x.name)}</span>` : ""}
+        <div class="fd-boards"><label class="fd-btn fd-btn--sm">${x.image ? "사진 바꾸기" : "사진 올리기"}<input type="file" accept="image/*" data-fd-upload="image" data-id="${esc(x.id)}" hidden></label></div>
+      </details>
+
       <details class="fd-sec" data-fd-sec="pref"${open("pref")}><summary class="fd-sec__h">두 사람의 선호도 <span class="fd-jt fd-jt--${jk}">${jl}</span></summary>
         ${[0, 1].map((p) => {
           const mine = who === p, vv = vs[p] || {};
@@ -633,8 +645,9 @@ JJ.food = (function () {
           ${sel("cityId", "도시 *", cityOpts, x.cityId)}
           ${sel("category", "분류", CATS, x.category || "food")}
           ${inp("cuisine", isCafe(x.category) ? "매장 종류" : "음식 종류", x.cuisine, "text", 'maxlength="40" list="fd-kinds"')}<datalist id="fd-kinds">${kinds.map((k) => `<option value="${esc(k)}"></option>`).join("")}</datalist>
+          <div class="fd-f fd-f--wide fd-edit__art">${art(x, "fd-edit__artimg")}<label class="fd-f"><span>대표 메뉴</span><select class="fd-input fd-input--sm" name="art">${artOpts(x)}</select></label></div>
           ${inp("address", "주소", x.address, "text", 'maxlength="200"')}
-          <div class="fd-f fd-f--wide"><span>사진</span><label class="fd-drop${pic ? " has-pic" : ""}" data-fd-drop>${pic || ""}<span>${pic ? "사진 바꾸기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><input type="file" accept="image/*" data-fd-pic hidden></label>${ed.preview || x.image ? `<button class="fd-link" type="button" data-fd-pic-del>사진 빼기</button>` : ""}</div>
+          <div class="fd-f fd-f--wide"><span>내 사진 (상세에서만 보여요)</span><label class="fd-drop${pic ? " has-pic" : ""}" data-fd-drop>${pic || ""}<span>${pic ? "사진 바꾸기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><input type="file" accept="image/*" data-fd-pic hidden></label>${ed.preview || x.image ? `<button class="fd-link" type="button" data-fd-pic-del>사진 빼기</button>` : ""}</div>
           ${area("links", "참고 링크", x.links)}
           ${area("memo", "메모", x.memo)}
         </div>
@@ -665,6 +678,7 @@ JJ.food = (function () {
   function mount(root, c) {
     ctx = c;
     const s = st();
+    let docked = false, typedAt = 0; // 맛집 검색의 자동 정렬 상태 · 마지막으로 검색어를 적은 때
     let alive = true, map = null, pins = [], pinJob = 0, token = 0;
     clearTimeout(s.leave);
     const part = (n) => root.querySelector(`[data-fd-part="${n}"]`);
@@ -807,8 +821,8 @@ JJ.food = (function () {
     }
     // 고른 매장이 보이도록: 목록은 페이지와 함께 스크롤되고, 지도 보기의 결과 창만 안에서 스크롤
     function scrollIn(el) {
-      const box = el.closest(".fd-pane__body"), a = el.getBoundingClientRect();
-      if (box && /auto|scroll/.test(getComputedStyle(box).overflowY)) {
+      const box = el.closest(live() ? ".fd-pane__body, .fd-saved" : ".fd-pane__body"), a = el.getBoundingClientRect();
+      if (box && /auto|scroll|hidden/.test(getComputedStyle(box).overflowY)) {
         const b = box.getBoundingClientRect();
         if (a.top < b.top) box.scrollTop -= b.top - a.top + 8; else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 8;
         return;
@@ -843,7 +857,7 @@ JJ.food = (function () {
         } catch (e) { if (alive && e.code !== "gone") showMapError(e.message || "지도를 불러오지 못했어요."); return; } finally { opening = null; }
         root.querySelectorAll("[data-fd-maperr], [data-fd-mapwait]").forEach((el) => { el.hidden = true; });
         map.resize();
-        map.wheel(s.full);
+        map.wheel(s.full || docked);
         map.onDrag(() => { const h = root.querySelector("[data-fd-here]"); if (h && searchCity() && s.q) h.hidden = false; }); // 사용자가 옮겼을 때만 (자동 검색하지 않음)
         centerCity();
         drawPins();
@@ -903,7 +917,7 @@ JJ.food = (function () {
       if (dup) { JJ.toast("이미 저장한 곳이에요."); return paint("results"); }
       const who = me();
       const cafe = isCafe(r.category), kw = KINDS[cafe ? "cafe" : "food"].find((k) => s.q.includes(k)) || ""; // 음식 종류: 내가 검색한 말에 있을 때만
-      T().put(ctx.trip, "food", { cityId, placeId: pid, name: r.name, category: r.category, cuisine: kw, lat: r.lat, lng: r.lng, geoAt: r.lat != null ? new Date().toISOString() : "", currency: curOf(cityId), status: "none", by: who == null ? "" : who, menus: [], addedAt: new Date().toISOString() });
+      T().put(ctx.trip, "food", { cityId, placeId: pid, name: r.name, category: r.category, cuisine: kw, artAuto: A.guess(r.category, s.q, r.ptype), lat: r.lat, lng: r.lng, geoAt: r.lat != null ? new Date().toISOString() : "", currency: curOf(cityId), status: "none", by: who == null ? "" : who, menus: [], addedAt: new Date().toISOString() });
       JJ.toast(cafe ? "가고 싶은 카페에 저장했어요." : "가고 싶은 맛집에 저장했어요.");
       paint("results", "peek");
     }
@@ -982,7 +996,7 @@ JJ.food = (function () {
       if (d.fdView) { s.view = d.fdView; keepUi(); if (s.view !== "list") { s.sheet = null; s.panel = false; s.results = []; } paint("head", "saved", "sheet", "results"); drawPins(); return fixMap(); }
       if (d.fdOpen) return openSheet(d.fdOpen);
       if ("fdClose" in d) return closeSheet();
-      if ("fdFull" in d) { s.full = !s.full; root.querySelector("[data-fd-mapwrap]").classList.toggle("is-full", s.full); el.textContent = s.full ? "지도 닫기" : "크게 보기"; document.documentElement.classList.toggle("fd-noscroll", s.full); if (map) map.wheel(s.full); return fixMap(); }
+      if ("fdFull" in d) { s.full = !s.full; root.querySelector("[data-fd-mapwrap]").classList.toggle("is-full", s.full); el.textContent = s.full ? "기본 보기" : "크게 보기"; document.documentElement.classList.toggle("fd-noscroll", s.full); if (map) map.wheel(s.full || docked); return fixMap(); }
       if (d.fdEdit) { const x = food(d.fdEdit); if (x) startEdit({ item: x, part: d.part || "" }); return; }
       if ("fdEditCancel" in d) return closeEdit();
       if ("fdGeoClear" in d) { const f = el.closest("form"); s.edit.item = { ...s.edit.item, ...readEdit(f, true), lat: null, lng: null, geoAt: "", geoQ: "" }; return paint("edit"); }
@@ -1023,6 +1037,8 @@ JJ.food = (function () {
       const t = e.target;
       if (!t.closest || !t.closest("[data-fd]")) return;
       const d = t.dataset;
+      if (d.fdArt) { const x = food(d.fdArt); if (x) upd(x.id, { art: t.value }); return; }
+      if (t.closest("[data-fd-editform]") && ["art", "category", "cuisine", "recMenu", "name"].includes(t.name)) artPreview(t.closest("form"), t.name !== "art");
       if ("fdMe" in d) { try { localStorage.setItem("jj.food.me", t.value); } catch (ex) {} paint("sheet"); return; }
       if (d.fdFilter) { s.filters[d.fdFilter] = t.value; paint("head", "saved", "slim"); return drawPins(); }
       if ("fdSort" in d) { s.sort = t.value; keepUi(); return paint("head", "saved", "slim"); }
@@ -1066,10 +1082,16 @@ JJ.food = (function () {
     const onDragLeave = (e) => { const f = zone(e); if (f && !f.contains(e.relatedTarget)) f.querySelector("[data-fd-drop]").classList.remove("is-over"); };
     const onDrop = (e) => { const f = zone(e); if (!f) return; e.preventDefault(); const z = f.querySelector("[data-fd-drop]"); if (z) z.classList.remove("is-over"); const file = e.dataTransfer && [...e.dataTransfer.files].find((y) => /^image\//.test(y.type)); if (file) setPic(file, f); else formMsg(f, "사진 파일을 끌어 놓아 주세요."); };
 
+    // 수정 창의 대표 메뉴 미리보기: 종류 · 분류를 바꾸면 자동 추천도 따라 바뀜
+    function artPreview(f, opts) {
+      const x = { ...s.edit.item, ...readEdit(f, true) }, sel = f.elements.art;
+      if (opts) { sel.innerHTML = artOpts(x); sel.value = x.art || ""; }
+      f.querySelector(".fd-edit__artimg").outerHTML = art(x, "fd-edit__artimg");
+    }
     // 양식 읽기 (등록 · 수정)
     function readEdit(f, loose) {
       const el = (n) => f.elements[n], out = {};
-      ["cityId", "name", "nameEn", "nameLocal", "category", "cuisine", "address", "currency", "recMenu", "slot", "priority", "status", "mapLink", "links", "memo", "hours", "closed", "breakTime", "waiting"].forEach((n) => { if (el(n)) out[n] = el(n).value.trim(); });
+      ["cityId", "name", "nameEn", "nameLocal", "category", "cuisine", "art", "address", "currency", "recMenu", "slot", "priority", "status", "mapLink", "links", "memo", "hours", "closed", "breakTime", "waiting"].forEach((n) => { if (el(n)) out[n] = el(n).value.trim(); });
       if (el("priceEach")) out.priceEach = el("priceEach").value.trim() === "" ? null : Number(el("priceEach").value);
       const rs = {};
       ["need", "avail", "status", "date", "time", "number", "link", "cancel", "notes"].forEach((n) => { if (el("r_" + n)) rs[n] = el("r_" + n).value.trim(); });
@@ -1081,7 +1103,7 @@ JJ.food = (function () {
       }
       return out;
     }
-    const onInput = (e) => { if (e.target.name === "q" && e.target.closest("[data-fd-search]")) { s.typed = e.target.value; root.querySelectorAll("[data-fd-search] [name=q]").forEach((i) => { if (i !== e.target) i.value = e.target.value; }); } if (e.target.closest && e.target.closest("[data-fd-editform]")) { s.edit.dirty = true; s.edit.warned = false; } };
+    const onInput = (e) => { if (e.target.name === "q" && e.target.closest("[data-fd-search]")) { typedAt = performance.now(); s.typed = e.target.value; root.querySelectorAll("[data-fd-search] [name=q]").forEach((i) => { if (i !== e.target) i.value = e.target.value; }); } if (e.target.closest && e.target.closest("[data-fd-editform]")) { s.edit.dirty = true; s.edit.warned = false; } };
     const onToggle = (e) => { const k = e.target.dataset && e.target.dataset.fdSec; if (k) s.openSecs[k] = e.target.open; };
 
     const onSubmit = (e) => {
@@ -1243,7 +1265,7 @@ JJ.food = (function () {
     // 한 줄 도구: 원래 줄이 메뉴 아래로 지나간 뒤에만. 입력 중이면 같은 자리에서 이어 쓰도록 초점을 옮김
     function showSlim() {
       const was = slim.classList.contains("is-on");
-      const on = wide.matches && s.tab !== "over" && !s.full && (listTab() ? part("head") : bar).getBoundingClientRect().bottom < edge() + slimBox.offsetHeight + (was ? 16 : 4); // 원래 검색 줄이 닿는 자리에서 바뀜
+      const on = wide.matches && s.tab !== "over" && !s.full && (docked || (listTab() ? part("head") : bar).getBoundingClientRect().bottom < edge() + slimBox.offsetHeight + (was ? 16 : 4)); // 원래 검색 줄이 닿는 자리에서 바뀜
       if (on === was) return;
       const from = document.activeElement, a = root.querySelector("#fd-q"), b = root.querySelector("#fd-q2");
       if (performance.now() < hold) { slimBox.style.transition = "none"; setTimeout(() => { slimBox.style.transition = ""; }, 60); } // 코드가 옮긴 스크롤: 잔상 없이 바로
@@ -1254,10 +1276,69 @@ JJ.food = (function () {
       if (to) { const p = [from.selectionStart, from.selectionEnd]; to.value = from.value; to.focus({ preventScroll: true }); to.setSelectionRange(p[0], p[1]); }
     }
     const busy = () => typing(bar) || typing(slim) || s.usePop || JJ.overlay.isOpen();
+    /* 맛집 검색: 자동 정렬 — 60px 남짓 내리면 목록 · 지도가 한 줄 도구 바로 아래에 오도록 한 번 옮기고(dock), 그 뒤로는 목록만 스크롤.
+       정렬된 자리보다 위로 올리거나 목록 맨 위에서 더 올리면 처음 화면으로(undock). 옮기는 동안의 휠은 무시해 되풀이하지 않음 */
+    const GO = 64, GAP = 12, FOOT = 20;
+    let moving = 0, lock = 0, far = false, listAcc = 0, listAt = 0;
+    const alignY = () => Math.round(grid.getBoundingClientRect().top + scrollY - headH() - slimBox.offsetHeight - GAP);
+    const held = () => performance.now() - typedAt < 1500 || s.usePop || s.edit || JJ.overlay.isOpen() || !!document.querySelector("dialog[open]");
+    function moveTo(y) {
+      const ms = JJ.motion.ms("popup"), from = scrollY, to = Math.max(0, y), t0 = performance.now(), id = ++moving;
+      const put = (v) => { scrollTo({ top: v, behavior: "instant" }); lastY = scrollY; };
+      lock = t0 + ms + 160;
+      if (!ms || document.hidden || Math.abs(to - from) < 2) { put(to); return showSlim(); }
+      const step = (now) => {
+        if (id !== moving || !alive) return;
+        const k = Math.min(1, Math.max(0, (now - t0) / ms));
+        put(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+      setTimeout(() => { if (id === moving && alive) { moving++; put(to); showSlim(); } }, ms + 60);
+    }
+    function setDock(on) {
+      docked = on; far = false; listAcc = 0;
+      fd.dataset.dock = on ? "1" : "";
+      sizes();
+      if (map) map.wheel(s.full || on); // 정렬된 뒤에는 지도 위 휠이 페이지를 움직이지 않음
+      showSlim();
+    }
+    function dock() { if (docked) return; setDock(true); moveTo(alignY()); }
+    function undock() { if (!docked) return; setDock(false); moveTo(0); }
+    function dockScroll(y, dy) {
+      if (performance.now() < lock) return;
+      const goal = alignY();
+      if (!docked) { if (dy > 0 && y >= GO && !held()) { if (y > goal + 40) { setDock(true); far = true; } else dock(); } else showSlim(); return; }
+      if (y > goal + 30) far = true;
+      else if (far && y < goal) { far = false; moveTo(goal); } // 아래(푸터)에서 올라올 때는 정렬된 자리에서 한 번 멈춤
+      else if (!far && y < goal - 24 && dy < 0 && !held()) undock();
+    }
+    function onWheel(e) {
+      if (!alive || !live() || !wide.matches || s.full || e.ctrlKey || !e.deltaY) return;
+      if (performance.now() < lock) { if (e.cancelable) e.preventDefault(); return; }
+      const box = docked && e.target.closest && e.target.closest(".fd-saved, [data-fd-part=\"results\"] .fd-pane__body");
+      if (!box) return;
+      const now = performance.now();
+      if (e.deltaY > 0 || box.scrollTop > 0) { listAcc = 0; listAt = box.scrollTop > 0 ? now : listAt; return; }
+      if (now - listAt < 260) { listAt = now; return; } // 위로 훑다가 맨 위에 막 닿은 것은 세지 않음
+      listAcc -= e.deltaY;
+      if (listAcc >= GO && !held()) undock();
+    }
+    // 화면 높이에서 목록 · 지도 높이를 정함 (지도 480~560, 정렬되면 남는 만큼 600 까지)
+    function sizes() {
+      if (!grid || !wide.matches) return;
+      const room = innerHeight - headH() - slimBox.offsetHeight - GAP - FOOT, list = Math.max(320, Math.round(room)), big = Math.min(600, list);
+      const first = innerHeight - (grid.getBoundingClientRect().top + scrollY) - FOOT;
+      fd.style.setProperty("--fd-lh", `${list}px`);
+      fd.style.setProperty("--fd-mh", `${docked ? big : Math.min(big, Math.max(480, Math.min(560, Math.round(first))))}px`);
+    }
+    let sized = "";
+    const onResize = () => { tune(); const k = `${innerWidth}|${innerHeight}`; if (k !== sized && docked && !far && live() && !s.full) moveTo(alignY()); sized = k; if (map) fixMap(); };
     function onScroll() {
       if (!alive || !wide.matches || s.full) return;
       const y = Math.max(0, scrollY), dy = y - lastY;
       lastY = y;
+      if (live()) return dockScroll(y, dy);
       if (mode === "free") navTop = nav.getBoundingClientRect().top + y;
       const start = navTop - headH();
       if (performance.now() < hold) acc = 0;
@@ -1275,12 +1356,13 @@ JJ.food = (function () {
     // 새 검색 · 도시 변경: 목록을 지나쳐 내려와 있을 때만 목록 머리로
     function alignTop() {
       if (!wide.matches || s.full) return;
+      if (live()) { root.querySelectorAll(".fd-saved, [data-fd-part=\"results\"] .fd-pane__body").forEach((b) => { b.scrollTop = 0; }); if (docked && far) { far = false; moveTo(alignY()); } return; }
       const y = grid.getBoundingClientRect().top + scrollY - headH() - 66;
       if (scrollY > y) { setMode("free", true); glide(y); }
     }
-    function home() { if (scrollY > 0) { setMode("free", true); glide(0); } } // 탭을 바꾸면 처음부터
-    function tune() { sticky(); showSlim(); }
-    const onWide = () => { mode = "free"; tune(); onScroll(); };
+    function home() { if (docked) { moving++; setDock(false); } setMode("free", true); if (scrollY > 0) glide(0); } // 탭을 바꾸면 처음부터
+    function tune() { sticky(); sizes(); showSlim(); }
+    const onWide = () => { mode = "free"; if (docked) setDock(false); tune(); onScroll(); };
     const onAway = (e) => { if (s.usePop && !e.target.closest('[data-fd-part="slimuse"]')) { s.usePop = false; paint("slimuse"); } };
     const ro = nav && fd && slim && new ResizeObserver(tune);
     if (ro) {
@@ -1289,6 +1371,9 @@ JJ.food = (function () {
       ro.observe(nav); ro.observe(fd); // 목록 길이가 바뀌면 다시 판단
       tune();
       addEventListener("scroll", onScroll, { passive: true });
+      addEventListener("wheel", onWheel, { passive: false });
+      addEventListener("resize", onResize);
+      sized = `${innerWidth}|${innerHeight}`;
       wide.addEventListener("change", onWide);
       document.addEventListener("pointerdown", onAway);
     }
@@ -1299,7 +1384,7 @@ JJ.food = (function () {
       alive = false;
       s.leave = setTimeout(() => { s.tab = "over"; }, 400); // 다른 메뉴로 나갔다 오면 개요부터 (같은 화면을 다시 그릴 때는 유지)
       clearTimeout(tick);
-      if (ro) { ro.disconnect(); removeEventListener("scroll", onScroll); wide.removeEventListener("change", onWide); document.removeEventListener("pointerdown", onAway); }
+      if (ro) { ro.disconnect(); removeEventListener("scroll", onScroll); removeEventListener("wheel", onWheel); removeEventListener("resize", onResize); moving++; wide.removeEventListener("change", onWide); document.removeEventListener("pointerdown", onAway); }
       anims.forEach((a) => a.cancel());
       delete docEl.dataset.fdNav;
       document.removeEventListener("jj:gmaps-usage", onUsage);
