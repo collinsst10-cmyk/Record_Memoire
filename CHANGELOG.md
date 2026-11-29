@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/food-scroll — 맛집탐방 스크롤 반응형 상단(한 줄 검색 도구) · 가고 싶은 맛집/카페 메뉴 복구 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-scroll.md)
 - 2026-11-29 · Claude · claude/day-cards — 일별 일정 카드(PC): 시간 캡슐 확대, 일정명·소요시간 가운데 정렬, 장소 2줄, 이동은 출발○┊도착 세로 경로, 장소 툴팁.
 - Claude · claude/food-overview — 맛집탐방 개요(도시 카드 · 맛집/카페) 신설, 검색 화면 고정 줄 개편, Google API 는 검색을 실행할 때만 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-overview.md)
 - Claude · claude/budget-total — 경비 계획 총액 열 · 왼쪽 22 : 오른쪽 78 배치 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-total.md)
