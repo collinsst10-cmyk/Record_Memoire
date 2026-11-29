@@ -13,7 +13,13 @@
 .ov-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
 .ov-head__main { min-width: 0; }
 .ov-eyebrow { font-size: 0.75rem; letter-spacing: 0.16em; color: var(--ov-sub); }
-.ov-title { margin-top: 4px; font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem); font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+/* 국가(국기)와 도시를 세로선으로 구분 */
+.ov-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 6px; font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.25rem); font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); word-break: keep-all; overflow-wrap: anywhere; }
+.ov-title__country { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: .78em; font-weight: var(--fw-3); color: var(--c-ink-soft); }
+.ov-title__country > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.ov-title__country .geo-flag { width: 1.2em; height: .9em; margin-right: .36em; border-radius: 3px; }
+.ov-title__country + .ov-title__city { padding-left: 18px; border-left: 1px solid var(--c-line-strong); }
+.ov-title__city { min-width: 0; line-height: 1.2; }
 .ov-period { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 1rem; color: var(--c-ink-soft); }
 .ov-dday { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 .ov-dday span { font-size: var(--fs-sm); color: var(--ov-sub); }
@@ -21,20 +27,16 @@
 
 .ov-cities { --g: 18px; display: flex; flex-wrap: wrap; gap: 20px var(--g); }
 .ov-cities > li { flex: 0 1 auto; width: calc((100% - var(--g) * (var(--cols) - 1)) / var(--cols)); max-width: 480px; min-width: 0; }
-.ov-city { display: block; border-radius: 16px; }
 .ov-city__img { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: var(--tone-sea); }
-.ov-city__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease; }
-.ov-city__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 0 2px; }
-.ov-city__row strong { min-width: 0; font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); overflow-wrap: anywhere; }
-.ov-city__row > span { flex: none; font-size: 0.9375rem; color: var(--navy); }
-.ov-city__when { display: block; padding: 1px 2px 0; font-size: 0.8125rem; color: var(--ov-sub); }
-@media (hover: hover) { .ov-city:hover .ov-city__img img { transform: scale(1.025); } }
-
-/* 도시 카드를 눌러 여행장소로 왔을 때 그 도시 줄 표시 */
-.pl-city.is-found { box-shadow: 0 0 0 2px var(--dewy-blue); }
+.ov-city__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ov-city__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 0 2px; }
+.ov-city__main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-width: 0; }
+.ov-city__main strong { min-width: 0; font-size: 1.5rem; font-weight: var(--fw-4); line-height: 1.35; color: var(--navy); overflow-wrap: anywhere; }
+.ov-city__when { font-size: 0.9375rem; color: var(--ov-sub); }
+.ov-city__n { flex: none; font-size: 1rem; color: var(--navy); }
 
 /* ---------- 2. 여행 일정 ---------- */
-.ov-days { overflow-x: auto; margin: 0 -4px; padding: 3px 0 8px; scrollbar-width: thin; }
+.ov-days { overflow-x: auto; margin: 0 -4px; padding: 3px 0 18px; scrollbar-width: thin; }
 .ov-track { min-width: calc(var(--n) * 82px); }
 .ov-bands { position: relative; height: 34px; margin-bottom: 8px; }
 .ov-band { position: absolute; top: 0; bottom: 0; box-sizing: border-box; padding: 0 4px; }
@@ -42,7 +44,7 @@
 .ov-band--gap > span { border: 1px dashed var(--c-line-strong); box-sizing: border-box; }
 .ov-daylist { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .ov-daylist > li { min-width: 0; padding: 0 4px; }
-.ov-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; height: 100%; padding: 12px 4px; border: 1px solid var(--ov-line); border-radius: 14px; background: var(--ov-card); text-align: center; color: var(--ov-sub); transition: background-color .2s ease, border-color .2s ease; }
+.ov-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: 100%; height: 100%; padding: 12px 4px; font: inherit; cursor: pointer; border: 1px solid var(--ov-line); border-radius: 14px; background: var(--ov-card); text-align: center; color: var(--ov-sub); transition: background-color .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
 .ov-day__n { font-size: 0.75rem; letter-spacing: 0.06em; }
 .ov-day strong { font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ov-day__w { font-size: 0.875rem; }
@@ -51,7 +53,28 @@
 .ov-day.is-empty strong { font-weight: var(--fw-3); color: var(--c-ink-soft); }
 .ov-day.is-empty .ov-day__c { color: var(--c-muted); }
 .ov-day.is-today { border-color: var(--morning-breeze); }
-@media (hover: hover) { .ov-day:hover { background: #FBF3D4; border-color: #C9B88A; } }
+.ov-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (hover: hover) {
+  .ov-day:hover { transform: translateY(-4px); background: var(--buttercup-sky); border-color: #C9B88A; box-shadow: 0 10px 16px -10px rgba(31, 58, 95, .38); }
+  .ov-day:hover :is(.ov-day__n, .ov-day__w, .ov-day__c) { color: var(--navy); }
+}
+.ov-day:active, .ov-day[aria-expanded="true"] { transform: none; box-shadow: none; background: var(--buttercup-sky); border-color: #C9B88A; }
+
+/* 날짜 카드를 누르면: 그날 일정 창 */
+.hm-event-dialog.ov-dialog { width: min(600px, calc(100vw - 24px)); }
+.ov-dd__memo { margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--cloud-puff); font-size: .9375rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.ov-dd__list { border-top: 1px solid #DED6BC; }
+.ov-dd__list > li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid #EFE8D2; }
+.ov-dd__list > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.ov-dd__time { padding-top: 3px; font-size: .9375rem; color: #526D87; font-variant-numeric: tabular-nums; }
+.ov-dd__body h3 { font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--navy); overflow-wrap: anywhere; }
+.ov-dd__body dl { margin: 4px 0 0; }
+.ov-dd__body dl > div { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; padding: 2px 0; font-size: .9375rem; line-height: 1.5; }
+.ov-dd__body dt { color: #526D87; }
+.ov-dd__body dd { margin: 0; color: var(--c-ink); overflow-wrap: anywhere; }
+.ov-dd__body dd small { display: block; font-size: .8125rem; color: #526D87; }
+.ov-dd__body .hm-link { font-size: .875rem; }
+.ov-dd .hm-act { min-height: 44px; flex: none; }
 
 /* ---------- 3. 여행 예산 ---------- */
 .ov-budget { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 36px; box-sizing: border-box; min-height: 140px; padding: 18px 32px; border: 1px solid var(--ov-line); border-radius: 20px; background: var(--ov-card); }
@@ -82,7 +105,11 @@
   .ov-period { font-size: 0.9375rem; }
   .ov-cities { --g: 12px; gap: 16px var(--g); }
   .ov-cities[data-n="3"] { --cols: 2 !important; }
-  .ov-city__row strong { font-size: 1rem; }
+  .ov-city__main strong { font-size: 1.25rem; }
+  .ov-city__when { font-size: .8125rem; }
+  .ov-title__country + .ov-title__city { padding-left: 0; border-left: 0; }
+  .ov-title { flex-direction: column; align-items: flex-start; }
+  .ov-dd__list > li { grid-template-columns: 1fr; }
   .ov-track { min-width: calc(var(--n) * 80px); }
   /* 예산: 왼쪽 도넛, 오른쪽에 금액 세 줄 */
   .ov-budget { padding: 14px 16px; gap: 14px; }
@@ -94,5 +121,6 @@
   .ov-sums dd { margin: 0 0 0 auto; font-size: 1.0625rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ov-city__img img, .ov-day { transition: none; }
+  .ov-day { transition: none; }
+  .ov-day:hover { transform: none; }
 }
