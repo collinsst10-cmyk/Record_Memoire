@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/food-overview | 맛집탐방 개요 신설 · 검색 화면 개편 · Google API 는 검색할 때만: `assets/js/views/food.js` · `gplaces.js` · `maps.js`(google create) · `maps-config.js`, `assets/css/food.css`, `views/honeymoon.js`(foodCtx 한 줄), `index.html`(?v=), `구글지도_설정_안내.md` · `AGENTS.md` — Claude PR #66 의 하위 메뉴 3개를 사용자 요청으로 대체 | b553ff8 | 열린 PR #2 · #3 · #64 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-overview.md |
 | Claude | PR 대기 | claude/budget-total | 경비 계획 총액 열 · 22:78 배치: `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | b553ff8 | 예산 파일은 없음 (열린 PR #64 는 index.html 만 겹침) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-total.md |
 | Claude | PR 대기 | claude/schedule-sleep-food | 일정 팝업 · 이동 연동 · 수면시간 · 통계 · 맛집탐방(장소 검색/맛집/카페): `assets/js/views/honeymoon.js`(일정) · `sched-modal.js` · `route-modal.js` · `sched-stats.js` · `food.js` · `assets/js/trip-icons.js`, `assets/css/sched-modal.css` · `sched-stats.css` · `food.css` · `travel.css`(일정), `index.html`(?v=) | 78d0c88 | 열린 PR #64(준비물)와 index.html 만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-sleep-food.md |
 | Claude | 완료 (PR #65, 배포됨) | claude/budget-qty | 경비 계획 세부항목 수량(단가 × 수량): `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | 78d0c88 | 예산 파일은 없음 (열린 PR #64 는 index.html 만 겹침) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-qty.md |
