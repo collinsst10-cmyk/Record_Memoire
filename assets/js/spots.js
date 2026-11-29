@@ -1,78 +1,69 @@
 /**
- * 도시별 추천 관광지 (여행장소 화면) — 정적 자료. 화면에서 외부 API 를 부르지 않음
+ * 도시별 추천 관광지 (여행장소 화면)
  * ---------------------------------------------------------
- *   도시: { q: 도시 Wikidata 번호, cc: 국가, ko, en, spots: [...] }  ← 도시를 늘릴 때는 같은 모양으로 한 묶음 추가
- *   관광지 한 줄: [고유 id(Wikidata 번호), 이름, 영문, 유형, 권장 시간, 소개, 사진(Commons 경로), 작자, 라이선스, 위도, 경도]
- *   유형: h 역사 · 문화 / n 자연 · 풍경 / s 거리 · 쇼핑 / v 전망 · 야경 / f 체험
- *   위치 · 사진은 Wikidata · Wikipedia · Wikimedia Commons(자유 라이선스)와 대조 (2026-11-29). 사진은 Commons 주소 그대로(브라우저 캐시)
+ *   일본: assets/data/spots/도시.json — 도시를 고를 때 한 번만 읽음. 도시를 늘릴 때는 파일 + JAPAN 한 줄
+ *     한 줄: [고유 id, 한글, 일본어, 영문, 유형 기호, 테마 기호, 권장 시간, 소개, 위도, 경도, 주소, 사진(Commons 경로), 저작자, 라이선스]
+ *     고유 id = Wikidata 번호(없으면 osm-번호). 위치 · 존재는 Wikidata · 일본어 위키백과 · OpenStreetMap, 사진은 Commons 자유 라이선스와 대조
+ *   다른 나라: 아래 CITIES (처음 자료 그대로). 나중에 같은 파일 구조로 옮길 수 있음
+ *   공개 데이터 추가 탐색 · 이름 검색은 사용자가 누를 때만(자료가 10곳보다 적은 일본 도시는 처음 한 번), 찾은 곳은 JJ.travel 의 spots 에 쌓아 다시 부르지 않음
+ * 키 · 결제가 필요한 서비스는 쓰지 않음
  */
 window.JJ = window.JJ || {};
 
 JJ.spots = (function () {
+  const JAPAN = [
+    { q: "Q35765", ko: "오사카", en: "Osaka", file: "osaka" }, // 68곳
+    { q: "Q34600", ko: "교토", en: "Kyoto", file: "kyoto" }, // 103곳
+    { q: "Q1490", ko: "도쿄", en: "Tokyo", file: "tokyo" }, // 74곳
+    { q: "Q38283", ko: "요코하마", en: "Yokohama", file: "yokohama" }, // 30곳
+    { q: "Q200267", ko: "가마쿠라", en: "Kamakura", file: "kamakura" }, // 26곳
+    { q: "Q671040", ko: "하코네", en: "Hakone", file: "hakone" }, // 21곳
+    { q: "Q235753", ko: "닛코", en: "Nikkō", file: "nikko" }, // 23곳
+    { q: "Q319740", ko: "가와고에", en: "Kawagoe", file: "kawagoe" }, // 14곳
+    { q: "Q11751", ko: "나고야", en: "Nagoya", file: "nagoya" }, // 42곳
+    { q: "Q622594", ko: "다카야마", en: "Takayama", file: "takayama" }, // 19곳
+    { q: "Q191130", ko: "가나자와", en: "Kanazawa", file: "kanazawa" }, // 24곳
+    { q: "Q174691", ko: "시즈오카", en: "Shizuoka", file: "shizuoka" }, // 21곳
+    { q: "Q213324", ko: "마쓰모토", en: "Matsumoto", file: "matsumoto" }, // 21곳
+    { q: "Q1004231", ko: "후지카와구치코", en: "Fujikawaguchiko", file: "fujikawaguchiko" }, // 21곳
+    { q: "Q48320", ko: "고베", en: "Kobe", file: "kobe" }, // 34곳
+    { q: "Q169134", ko: "나라", en: "Nara", file: "nara" }, // 31곳
+    { q: "Q326956", ko: "우지", en: "Uji", file: "uji" }, // 16곳
+    { q: "Q209801", ko: "히메지", en: "Himeji", file: "himeji" }, // 20곳
+    { q: "Q200747", ko: "와카야마", en: "Wakayama", file: "wakayama" }, // 22곳
+    { q: "Q26600", ko: "후쿠오카", en: "Fukuoka", file: "fukuoka" }, // 42곳
+    { q: "Q990455", ko: "유후인", en: "Yufu", file: "yufu" }, // 12곳
+    { q: "Q273880", ko: "벳푸", en: "Beppu", file: "beppu" }, // 21곳
+    { q: "Q38234", ko: "나가사키", en: "Nagasaki", file: "nagasaki" }, // 29곳
+    { q: "Q199889", ko: "구마모토", en: "Kumamoto", file: "kumamoto" }, // 24곳
+    { q: "Q15674", ko: "가고시마", en: "Kagoshima", file: "kagoshima" }, // 24곳
+    { q: "Q188806", ko: "기타큐슈", en: "Kitakyushu", file: "kitakyushu" }, // 26곳
+    { q: "Q204308", ko: "미야자키", en: "Miyazaki", file: "miyazaki" }, // 16곳
+    { q: "Q37951", ko: "삿포로", en: "Sapporo", file: "sapporo" }, // 42곳
+    { q: "Q242108", ko: "오타루", en: "Otaru", file: "otaru" }, // 17곳
+    { q: "Q26418", ko: "하코다테", en: "Hakodate", file: "hakodate" }, // 26곳
+    { q: "Q1355491", ko: "비에이", en: "Biei", file: "biei" }, // 17곳
+    { q: "Q654738", ko: "후라노", en: "Furano", file: "furano" }, // 12곳
+    { q: "Q200740", ko: "아사히카와", en: "Asahikawa", file: "asahikawa" }, // 20곳
+    { q: "Q428989", ko: "노보리베쓰", en: "Noboribetsu", file: "noboribetsu" }, // 18곳
+    { q: "Q34664", ko: "히로시마", en: "Hiroshima", file: "hiroshima" }, // 28곳
+    { q: "Q200078", ko: "오카야마", en: "Okayama", file: "okayama" }, // 22곳
+    { q: "Q467487", ko: "구라시키", en: "Kurashiki", file: "kurashiki" }, // 20곳
+    { q: "Q696694", ko: "오노미치", en: "Onomichi", file: "onomichi" }, // 19곳
+    { q: "Q200707", ko: "다카마쓰", en: "Takamatsu", file: "takamatsu" }, // 25곳
+    { q: "Q200022", ko: "마쓰야마", en: "Matsuyama", file: "matsuyama" }, // 23곳
+    { q: "Q46747", ko: "센다이", en: "Sendai", file: "sendai" }, // 35곳
+    { q: "Q146790", ko: "아오모리", en: "Aomori", file: "aomori" }, // 22곳
+    { q: "Q200077", ko: "모리오카", en: "Morioka", file: "morioka" }, // 23곳
+    { q: "Q205526", ko: "야마가타", en: "Yamagata", file: "yamagata" }, // 17곳
+    { q: "Q17139", ko: "아키타", en: "Akita", file: "akita" }, // 23곳
+    { q: "Q181966", ko: "나하", en: "Naha", file: "naha" }, // 25곳
+    { q: "Q1202976", ko: "온나", en: "Onna", file: "onna" }, // 17곳
+    { q: "Q117604", ko: "나고", en: "Nago", file: "nago" }, // 22곳
+    { q: "Q838366", ko: "이시가키", en: "Ishigaki", file: "ishigaki" }, // 20곳
+    { q: "Q714636", ko: "미야코지마", en: "Miyakojima", file: "miyakojima" }, // 22곳
+  ];
   const CITIES = [
-    { q: "Q35765", cc: "JP", ko: "오사카", en: "Osaka", spots: [
-      ["Q321242","오사카성","Osaka Castle","h","1시간 30분~2시간","도요토미 히데요시가 세운 성. 천수각 전시와 넓은 성 공원을 함께 둘러봐요.","thumb/e/e4/Osaka_Castle_02bs3200.jpg/960px-Osaka_Castle_02bs3200.jpg","663highland","CC BY 2.5",34.68722,135.52583],
-      ["Q964876","도톤보리","Dōtonbori","s","2~3시간","네온 간판과 먹거리가 이어지는 오사카 대표 번화가예요.","thumb/7/7e/%E5%8A%9B%E3%82%92%E5%90%88%E3%82%8F%E3%81%9B%E3%82%88%E3%81%86%E6%97%A5%E6%9C%AC_2014_%E5%A4%A7%E9%98%AA_%2812206068196%29.jpg/960px-%E5%8A%9B%E3%82%92%E5%90%88%E3%82%8F%E3%81%9B%E3%82%88%E3%81%86%E6%97%A5%E6%9C%AC_2014_%E5%A4%A7%E9%98%AA_%2812206068196%29.jpg","Kang-min Liu","CC BY 2.0",34.66871,135.50131],
-      ["Q1151808","우메다 스카이빌딩","Umeda Sky Building","v","1시간~1시간 30분","두 빌딩을 잇는 공중정원 전망대에서 도심을 360도로 내려다봐요.","thumb/f/f9/2018_Umeda_Sky_Building.jpg/960px-2018_Umeda_Sky_Building.jpg","Kakidai","CC BY-SA 4.0",34.70528,135.48972],
-      ["Q1375103","유니버설 스튜디오 재팬","Universal Studios Japan","f","하루","영화 테마 놀이기구와 공연을 즐기는 대형 테마파크예요.","thumb/e/e5/Harry_Potter_and_the_Forbidden_Journey_USJ.JPG/960px-Harry_Potter_and_the_Forbidden_Journey_USJ.JPG","Freddo","CC BY-SA 4.0",34.66472,135.43306],
-      ["Q1191885","가이유칸","Osaka Aquarium Kaiyukan","f","2~3시간","고래상어를 만날 수 있는 세계적인 규모의 수족관이에요.","thumb/4/4e/Osaka_Kaiyukan01s3872.jpg/960px-Osaka_Kaiyukan01s3872.jpg","663highland","CC BY 2.5",34.65447,135.42889],
-      ["Q1049109","신사이바시","Shinsaibashi","s","2~3시간","긴 아케이드 상점가를 따라 걷는 오사카 쇼핑 중심지예요.","thumb/c/c8/Shinsaibashi_Osaka_Japan01-r.jpg/960px-Shinsaibashi_Osaka_Japan01-r.jpg","Oilstreet","CC BY 2.5",34.6725,135.5],
-      ["Q1148463","쓰텐카쿠","Tsūtenkaku","v","1시간","신세카이의 상징인 전망탑. 주변에 쿠시카쓰 골목이 이어져요.","thumb/8/8d/New_Tsutenkaku_in_201409_003.JPG/960px-New_Tsutenkaku_in_201409_003.JPG","Mc681","CC BY-SA 4.0",34.65222,135.50611],
-      ["Q339859","시텐노지","Shitennō-ji","h","1시간","쇼토쿠 태자가 창건했다고 전하는, 일본에서 손꼽히게 오래된 절이에요.","thumb/c/c6/Shitennoji_%26_Abeno_Harukas.jpg/960px-Shitennoji_%26_Abeno_Harukas.jpg","名古屋太郎","CC BY-SA 3.0",34.6539,135.51645],
-      ["Q705949","스미요시타이샤","Sumiyoshi-taisha","h","1시간","붉은 아치형 다리로 유명한 스미요시 신사의 총본산이에요.","thumb/f/f2/Sumiyoshi-taisha%2C_keidai.jpg/960px-Sumiyoshi-taisha%2C_keidai.jpg","Saigen Jiro","CC0",34.6128,135.49294],
-      ["Q16318627","아베노 하루카스","Abeno Harukas","v","1시간~1시간 30분","높이 300m 초고층 빌딩의 전망대에서 오사카 평야를 바라봐요.","thumb/2/26/Abeno_Harukas_Osaka_Japan01-r.jpg/960px-Abeno_Harukas_Osaka_Japan01-r.jpg","Oilstreet","CC BY 2.5",34.646,135.51339],
-    ] },
-    { q: "Q34600", cc: "JP", ko: "교토", en: "Kyoto", spots: [
-      ["Q221716","기요미즈데라","Kiyomizu-dera","h","1시간 30분~2시간","절벽 위 나무 무대에서 교토 시내를 내려다보는 세계유산 사찰이에요.","thumb/a/ae/Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg/960px-Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg","Martin Falbisoner","CC BY-SA 4.0",34.995,135.785],
-      ["Q714828","후시미이나리 신사","Fushimi Inari-taisha","h","2~3시간","산길을 따라 붉은 도리이가 끝없이 이어지는 신사예요.","thumb/d/de/Fushimiinari-taisha%2C_naihaiden-1.jpg/960px-Fushimiinari-taisha%2C_naihaiden-1.jpg","Saigen Jiro","CC0",34.96722,135.77278],
-      ["Q270983","킨카쿠지","Kinkaku-ji","h","1시간","연못에 비치는 금빛 누각으로 잘 알려진 선종 사찰이에요.","thumb/d/de/Water_reflection_of_Kinkaku-ji_Temple_a_sunny_day%2C_Kyoto%2C_Japan.jpg/960px-Water_reflection_of_Kinkaku-ji_Temple_a_sunny_day%2C_Kyoto%2C_Japan.jpg","Basile Morin","CC BY-SA 4.0",35.0395,135.7285],
-      ["Q257473","긴카쿠지","Ginkaku-ji","h","1시간","은각과 모래 정원, 이끼 숲길이 차분한 분위기를 내는 절이에요.","thumb/f/fb/Silver_Pavilion_%28Ginkaku%29_20260921.jpg/960px-Silver_Pavilion_%28Ginkaku%29_20260921.jpg","掬茶","CC BY-SA 4.0",35.02667,135.79833],
-      ["Q23579173","아라시야마 대나무 숲","Bamboo Forest (Kyoto)","n","30분~1시간","하늘을 가리는 대나무 사이로 난 산책길이에요.","thumb/9/97/2021_Sagano_Bamboo_forest_in_Arashiyama%2C_Kyoto%2C_Japan.jpg/960px-2021_Sagano_Bamboo_forest_in_Arashiyama%2C_Kyoto%2C_Japan.jpg","Naokijp","CC BY-SA 4.0",35.00946,135.66677],
-      ["Q1013399","니조성","Nijō Castle","h","1시간 30분","도쿠가와 막부의 교토 거처. 걸으면 소리가 나는 마루가 유명해요.","thumb/4/4e/Nijo_Castle.jpg/960px-Nijo_Castle.jpg","Keith Pomakis","CC BY-SA 2.5",35.01417,135.7475],
-      ["Q926312","기온","Gion","s","1~2시간","전통 목조 가옥과 찻집이 늘어선 교토의 옛 거리예요.","thumb/8/85/Gion.jpg/960px-Gion.jpg","Andreas Tack","Public domain",35.0035,135.77505],
-      ["Q11650434","니시키 시장","Nishiki Market","s","1~2시간","교토 식재료와 간식 가게가 모인 좁고 긴 시장이에요.","thumb/c/c7/Nishiki_ichiba_kyoto.jpg/960px-Nishiki_ichiba_kyoto.jpg","Pitan","CC BY-SA 3.0",35.00503,135.76614],
-      ["Q1510488","철학의 길","Philosopher's Walk","n","1시간","수로를 따라 벚나무가 이어지는 약 2km 산책로예요.","thumb/9/92/Japan_Kyoto_philosophers_walk_DSC00297.jpg/960px-Japan_Kyoto_philosophers_walk_DSC00297.jpg","David Monniaux","CC BY-SA 3.0",35.02513,135.79617],
-      ["Q1201304","교토 타워","Kyoto Tower","v","1시간","교토역 앞에서 시내와 산 능선을 둘러보는 전망탑이에요.","thumb/8/89/Kyoto_Tower_2023-12_ac_%281%29.jpg/960px-Kyoto_Tower_2023-12_ac_%281%29.jpg","Asturio Cantabrio","CC BY-SA 4.0",34.9875,135.75917],
-    ] },
-    { q: "Q1490", cc: "JP", ko: "도쿄", en: "Tokyo", spots: [
-      ["Q615183","센소지","Sensō-ji","h","1시간~1시간 30분","아사쿠사의 큰 붉은 등과 상점가로 유명한 도쿄의 오래된 절이에요.","thumb/4/43/Sensoji_2023.jpg/960px-Sensoji_2023.jpg","Akonnchiroll","CC0",35.71472,139.79675],
-      ["Q287165","메이지 신궁","Meiji Shrine","h","1시간~1시간 30분","울창한 숲에 둘러싸인 신사. 도심 속 산책하기 좋아요.","thumb/e/ed/Courtyard_of_Meiji_Shrine_20190717.jpg/960px-Courtyard_of_Meiji_Shrine_20190717.jpg","Tokuzo in Edomura","CC BY-SA 4.0",35.67611,139.69917],
-      ["Q57965","도쿄 스카이트리","Tokyo Skytree","v","1시간 30분~2시간","높이 634m 전파탑의 전망대에서 도쿄를 내려다봐요.","thumb/6/64/Tokyo_Skytree_2023.jpg/960px-Tokyo_Skytree_2023.jpg","Akonnchiroll","CC0",35.7101,139.8107],
-      ["Q183536","도쿄 타워","Tokyo Tower","v","1시간","주황빛 조명으로 빛나는 도쿄의 상징적인 탑이에요.","thumb/5/58/Tokyo_Tower_2023.jpg/960px-Tokyo_Tower_2023.jpg","Akonnchiroll","CC BY-SA 4.0",35.65861,139.74556],
-      ["Q21083961","시부야 스크램블 교차로","Shibuya Crossing","s","30분~1시간","사방에서 사람들이 한꺼번에 건너는 세계적으로 유명한 교차로예요.","thumb/d/d1/Shibuya_scramble_crossing_during_Halloween_2023%2C_actually_less_crowded_than_usual%2C_high_police_presence_2.jpg/960px-Shibuya_scramble_crossing_during_Halloween_2023%2C_actually_less_crowded_than_usual%2C_high_police_presence_2.jpg","Syced","CC0",35.6595,139.70056],
-      ["Q746216","우에노 공원","Ueno Park","n","2시간","박물관과 동물원, 연못이 모여 있는 벚꽃 명소예요.","9/9b/UenoPark_Hanami.jpg","The original uploader was Sdalu at English Wikipedia.","CC BY-SA 3.0",35.71222,139.77111],
-      ["Q776863","신주쿠 교엔","Shinjuku Gyo-en","n","1시간 30분~2시간","일본·영국·프랑스식 정원이 어우러진 넓은 도심 정원이에요.","thumb/9/9d/Shinjuku_Gyoen_National_Garden_-_sakura_3.JPG/960px-Shinjuku_Gyoen_National_Garden_-_sakura_3.JPG","Kakidai","CC BY-SA 3.0",35.685,139.71],
-      ["Q418096","아키하바라","Akihabara","s","2시간","전자제품과 애니메이션 상점이 모인 거리예요.","thumb/e/ef/Akiba_denkigai.jpg/960px-Akiba_denkigai.jpg","Jmho","CC0",35.69833,139.77306],
-      ["Q746052","긴자","Ginza","s","2시간","백화점과 명품 매장, 갤러리가 이어지는 쇼핑 거리예요.","thumb/b/b7/170312_Ginza_Tokyo_Japan01s3.jpg/960px-170312_Ginza_Tokyo_Japan01s3.jpg","663highland","CC BY-SA 4.0",35.67122,139.76501],
-      ["Q843997","도쿄 디즈니랜드","Tokyo Disneyland","f","하루","도쿄 근교 지바에 있는 디즈니 테마파크예요.","thumb/4/4b/Tokyo_Disneyland_Cinderella_Castle_2023-07-02.jpg/960px-Tokyo_Disneyland_Cinderella_Castle_2023-07-02.jpg","LMP 2001","CC BY-SA 4.0",35.63278,139.88056],
-    ] },
-    { q: "Q26600", cc: "JP", ko: "후쿠오카", en: "Fukuoka", spots: [
-      ["Q846710","오호리 공원","Ōhori Park","n","1시간~1시간 30분","큰 호수를 한 바퀴 도는 산책로가 있는 시민 공원이에요.","thumb/3/3a/%E5%A4%A7%E6%BF%A0%E5%85%AC%E5%9C%92_%283359545709%29.jpg/960px-%E5%A4%A7%E6%BF%A0%E5%85%AC%E5%9C%92_%283359545709%29.jpg","Tzuhsun Hsu from Taipei, Taiwan","CC BY-SA 2.0",33.58586,130.37625],
-      ["Q847033","후쿠오카 타워","Fukuoka Tower","v","1시간","바닷가에 선 234m 탑에서 하카타만과 시내를 바라봐요.","thumb/4/43/Fukuoka_Tower_October_2011_01.jpg/960px-Fukuoka_Tower_October_2011_01.jpg","STA3816","CC BY-SA 3.0",33.59325,130.35147],
-      ["Q1050353","캐널시티 하카타","Canal City Hakata","s","2시간","운하와 분수 쇼를 즐길 수 있는 복합 쇼핑몰이에요.","thumb/9/9f/Canal_City_Hakata_2011.jpg/960px-Canal_City_Hakata_2011.jpg","ぱちょぴ（pacyopi）","CC BY-SA 3.0",33.59111,130.41056],
-      ["Q865839","구시다 신사","Kushida Shrine","h","30분~1시간","하카타 기온 야마카사 축제로 알려진 신사예요.","thumb/4/4b/Kushidajinjafukuoka01.jpg/960px-Kushidajinjafukuoka01.jpg","Pontafon","CC BY-SA 3.0",33.59297,130.41047],
-      ["Q1143944","후쿠오카 성터","Fukuoka Castle","h","1시간","돌담과 망루가 남은 성터. 봄이면 벚꽃으로 유명해요.","thumb/0/03/Fukuoka_castle_2006_01.jpg/960px-Fukuoka_castle_2006_01.jpg","Pontafon","CC BY-SA 3.0",33.585,130.38306],
-      ["Q710786","다자이후 텐만구","Dazaifu Tenmangū","h","1시간 30분~2시간","학문의 신을 모신 신사. 후쿠오카 근교 나들이로 인기예요.","thumb/8/8b/20100719_Dazaifu_Tenmangu_Shrine_3328.jpg/960px-20100719_Dazaifu_Tenmangu_Shrine_3328.jpg","Jakub Hałun","CC BY-SA 4.0",33.52139,130.535],
-      ["Q6764266","마린월드 우미노나카미치","Marine World Uminonakamichi","f","2~3시간","규슈 바다 생물과 돌고래 공연을 볼 수 있는 수족관이에요.","thumb/3/3a/Grampus_griseus_by_OpenCage.jpg/960px-Grampus_griseus_by_OpenCage.jpg","작자 미상","CC BY-SA 2.5",33.66083,130.36333],
-    ] },
-    { q: "Q37951", cc: "JP", ko: "삿포로", en: "Sapporo", spots: [
-      ["Q3107971","오도리 공원","Odori Park","n","1시간","도심을 가로지르는 긴 공원. 겨울 눈 축제가 열려요.","thumb/6/6e/Odori_Park_%2815982613668%29.jpg/960px-Odori_Park_%2815982613668%29.jpg","redlegsfan21","CC BY-SA 2.0",43.05972,141.34639],
-      ["Q1140619","삿포로 시계탑","Sapporo Clock Tower","h","30분","1878년에 지은 삿포로의 상징적인 목조 건물이에요.","thumb/0/0a/20200119_Sapporo_Clock_Tower.jpg/960px-20200119_Sapporo_Clock_Tower.jpg","Balon Greyjoy","CC0",43.0626,141.35368],
-      ["Q861554","홋카이도 구 본청사","Former Hokkaidō Government Office","h","30분~1시간","붉은 벽돌의 네오바로크 건물과 정원이 아름다운 곳이에요.","thumb/6/65/Hokkaido_Prefectural_Office02s5s4272.jpg/960px-Hokkaido_Prefectural_Office02s5s4272.jpg","663highland","CC BY 2.5",43.06389,141.34806],
-      ["Q1063319","삿포로 TV 타워","Sapporo TV Tower","v","1시간","오도리 공원을 한눈에 내려다보는 전망탑이에요.","thumb/6/6b/Sapporo_television_tower_01.jpg/960px-Sapporo_television_tower_01.jpg","欅 (Keyaki)","CC BY-SA 3.0",43.06111,141.35639],
-      ["Q11625132","모이와산","Mount Moiwa","v","1시간 30분~2시간","로프웨이를 타고 올라 삿포로 야경을 보는 산이에요.","thumb/f/fb/Nakajima_Park_Sapporo01n3200.jpg/960px-Nakajima_Park_Sapporo01n3200.jpg","663highland","CC BY 2.5",43.0225,141.32222],
-      ["Q710826","홋카이도 신궁","Hokkaidō Shrine","h","1시간","마루야마 공원 옆 숲에 자리한 홋카이도 대표 신사예요.","thumb/a/a9/Hokkaido_Jingu.JPG/960px-Hokkaido_Jingu.JPG","Daigaku2051","CC BY-SA 3.0",43.05424,141.30771],
-      ["Q1055944","삿포로 맥주 박물관","Sapporo Beer Museum","f","1시간~1시간 30분","붉은 벽돌 공장에서 일본 맥주의 역사를 보고 시음해요.","thumb/a/a7/Sapporo_Beer_Museum.JPG/960px-Sapporo_Beer_Museum.JPG","The original uploader was K. Takeda at Japanese Wikipedia.","CC BY-SA 3.0",43.07152,141.36889],
-    ] },
-    { q: "Q169134", cc: "JP", ko: "나라", en: "Nara (city)", spots: [
-      ["Q460367","도다이지","Tōdai-ji","h","1시간~1시간 30분","거대한 청동 대불을 모신 세계유산 사찰이에요.","thumb/c/cd/Daibutsu-den_in_Todaiji_Nara02bs3200.jpg/960px-Daibutsu-den_in_Todaiji_Nara02bs3200.jpg","663highland","CC BY 2.5",34.68917,135.83972],
-      ["Q1186358","나라 공원","Nara Park","n","1~2시간","사슴이 자유롭게 돌아다니는 넓은 공원이에요.","thumb/6/69/Five-storied_Pagoda%2C_Kofuku-ji_-_Nara%2C_Japan_-_DSC07497.jpg/960px-Five-storied_Pagoda%2C_Kofuku-ji_-_Nara%2C_Japan_-_DSC07497.jpg","Daderot","CC0",34.685,135.85],
-      ["Q714559","가스가타이샤","Kasuga-taisha","h","1시간","수많은 석등과 청동 등롱이 이어지는 신사예요.","thumb/b/b7/Kasuga-taisha%2C_chumon-3.jpg/960px-Kasuga-taisha%2C_chumon-3.jpg","Saigen Jiro","CC0",34.68139,135.84833],
-      ["Q1070863","고후쿠지","Kōfuku-ji","h","1시간","오층탑과 국보 불상으로 알려진 옛 사찰이에요.","thumb/7/77/Kofukuji12st5s3200.jpg/960px-Kofukuji12st5s3200.jpg","663highland","CC BY-SA 4.0",34.68325,135.83117],
-      ["Q261932","호류지","Hōryū-ji","h","1시간 30분","세계에서 가장 오래된 목조 건축물이 남은 나라 근교 사찰이에요.","thumb/e/e4/Horyu-ji45s2s4500.jpg/960px-Horyu-ji45s2s4500.jpg","663highland","CC BY 2.5",34.6144,135.7342],
-      ["Q147312","나라 국립박물관","Nara National Museum","h","1~2시간","불교 미술을 중심으로 전시하는 국립박물관이에요.","thumb/0/0b/140927_Nara_National_Museum_Nara_Japan03bs5.jpg/960px-140927_Nara_National_Museum_Nara_Japan03bs5.jpg","663highland","CC BY 2.5",34.6837,135.8364],
-      ["Q2428328","와카쿠사산","Mount Wakakusa","v","1~2시간","잔디로 덮인 산에 올라 나라 시내와 석양을 바라봐요.","5/55/MtWakakusa_Nara_Japan.jpg","The original uploader was OhMyDeer at English Wikipedia.","CC BY-SA 2.1 jp",34.69103,135.85419],
-    ] },
     { q: "Q90", cc: "FR", ko: "파리", en: "Paris", spots: [
       ["Q243","에펠탑","Eiffel Tower","v","2~3시간","파리의 상징. 전망대에 오르거나 밤 조명을 감상해요.","thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/960px-Tour_Eiffel_Wikimedia_Commons.jpg","Benh LIEU SONG","Public domain",48.85822,2.2945],
       ["Q19675","루브르 박물관","Louvre","h","3~4시간","모나리자와 밀로의 비너스를 만나는 세계 최대급 미술관이에요.","thumb/2/28/Cour_Napol%C3%A9on_at_night_-_Louvre.jpg/960px-Cour_Napol%C3%A9on_at_night_-_Louvre.jpg","Benh LIEU SONG","CC BY 2.5",48.8611,2.3358],
@@ -304,20 +295,256 @@ JJ.spots = (function () {
       ["Q495266","양동마을","Yangdong Folk Village","h","1시간 30분","조선 시대 모습이 남은 세계유산 마을이에요.","a/aa/%EC%96%91%EB%8F%99%EB%A7%88%EC%9D%84_1.jpg","멍한오리","CC BY-SA 3.0",36.00194,129.25333],
     ] },
   ];
-  const KINDS = { h: "역사 · 문화", n: "자연 · 풍경", s: "거리 · 쇼핑", v: "전망 · 야경", f: "체험" };
+  // 유형 — 한 곳에 여러 개. h n s v f 는 처음 자료(다른 나라)와 같은 기호
+  const KINDS = { b: "대표 명소", h: "역사 · 문화", t: "사찰 · 신사", n: "자연 · 풍경", s: "거리 · 쇼핑", v: "전망 · 야경", m: "미술관 · 박물관", f: "체험 · 즐길 거리", o: "온천 · 휴양", p: "감성 · 사진 명소", x: "숨은 명소" };
+  // 커플 여행 테마. 자료의 기호(w 걷기 u 노을 r 쉬기 l 현지 i 실내 S A U W 계절) + 유형에서 바로 알 수 있는 것(대표 명소 · 사진 명소 · 숨은 명소 · 미술관은 실내)
+  const THEMES = { first: (c) => `${c}에 처음 간다면`, walk: () => "우리 둘이 걷기 좋은 곳", photo: () => "사진 남기기 좋은 곳", sunset: () => "노을이 아름다운 곳", rest: () => "여유롭게 쉬기 좋은 곳", local: () => "현지 분위기를 느끼기 좋은 곳", rain: () => "비 오는 날 가기 좋은 곳", quiet: () => "관광객이 비교적 적은 곳", season: () => "계절별로 방문하기 좋은 곳" };
+  const SEASONS = { S: "봄", U: "여름", A: "가을", W: "겨울" };
+  // 테마별 추천 묶음 [테마, 문구]
+  const BUNDLES = [["first", (c) => `${c}에 처음 간다면`], ["walk", () => "우리 둘이 걷기 좋은 곳"], ["photo", () => "사진으로 남기고 싶은 곳"], ["quiet", (c) => `잘 알려지지 않은 ${c}`]];
   const BASE = "https://upload.wikimedia.org/wikipedia/commons/";
-  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").replace(/s+/g, "").replace(/(특별|광역)?시$/, "").toLowerCase();
+  const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").replace(/[\s·・()（）'’.,-]+/g, "").toLowerCase();
+  const cnorm = (s) => norm(s).replace(/(특별|광역)?시$/, "").replace(/^(도쿄)도$/, "$1").replace(/(.{2,})(정|초|촌|손)$/, "$1");
+  const sameCity = (x, c) => [c.ko, c.en].some((n) => n && [x.ko, x.en].some((m) => cnorm(m) === cnorm(n)));
   // 선택한 도시(여행장소의 city) → 자료의 도시. Wikidata 번호가 먼저, 없으면 같은 국가의 이름
-  const cityOf = (c) => (c && (CITIES.find((x) => c.qid && x.q === c.qid) || CITIES.find((x) => x.cc === c.country && [c.ko, c.en].some((n) => n && [x.ko, x.en].some((m) => norm(m) === norm(n)))))) || null;
-  const memo = {};
-  // 그 도시의 추천 관광지 [{ id, name, en, kind, kindName, time, desc, image: { thumb, page, author, license }, lat, lng }] — 자료가 없으면 빈 목록(만들어 내지 않음)
-  function of(city) {
-    const x = cityOf(city);
-    if (!x) return [];
-    return memo[x.q] || (memo[x.q] = x.spots.map(([id, name, en, kind, time, desc, img, author, license, lat, lng]) => {
-      const p = img.split("/"), file = p[0] === "thumb" ? p[3] : p[2];
-      return { id, name, en, kind, kindName: KINDS[kind], time, desc, image: { thumb: BASE + img, page: "https://commons.wikimedia.org/wiki/File:" + file, author, license }, lat, lng };
-    }));
+  const find = (xs, cc, c) => xs.find((x) => c.qid && x.q === c.qid) || xs.find((x) => cc(x) === c.country && sameCity(x, c));
+  const jpOf = (c) => (c && find(JAPAN, () => "JP", c)) || null;
+  const oldOf = (c) => (c && find(CITIES, (x) => x.cc, c)) || null;
+  const keyOf = (c) => { const x = jpOf(c) || oldOf(c); return x ? x.q : (c && c.qid) || ""; };
+
+  function image(img, author, license) {
+    if (!img) return null;
+    const p = img.split("/"), file = p[0] === "thumb" ? p[3] : p[2];
+    return { thumb: BASE + img, page: "https://commons.wikimedia.org/wiki/File:" + file, author, license };
   }
-  return { of, KINDS, cities: () => CITIES.map((x) => x.ko) };
+  function themesOf(kinds, codes) {
+    const t = [];
+    if (kinds.includes("b")) t.push("first");
+    if (codes.includes("w")) t.push("walk");
+    if (kinds.includes("p")) t.push("photo");
+    if (codes.includes("u")) t.push("sunset");
+    if (codes.includes("r")) t.push("rest");
+    if (codes.includes("l")) t.push("local");
+    if (codes.includes("i") || kinds.includes("m")) t.push("rain");
+    if (kinds.includes("x")) t.push("quiet");
+    if (/[SUAW]/.test(codes)) t.push("season");
+    return t;
+  }
+  // 화면에서 쓰는 모양으로
+  function make(x) {
+    const kinds = x.kinds.split("").filter((k) => KINDS[k]);
+    const codes = x.codes || "";
+    return { ...x, kinds, themes: themesOf(x.kinds, codes), seasons: codes.split("").filter((k) => SEASONS[k]).map((k) => SEASONS[k]),
+      kindName: kinds.slice(0, 2).map((k) => KINDS[k]).join(" · ") || "관광지", key: [x.name, x.ja, x.en].map(norm) };
+  }
+
+  /* ---------- 자체 자료 (assets/data/spots/*.json — 도시를 고를 때 한 번만 읽음) ---------- */
+  const VER = "20261130";
+  const loaded = {}; // 도시 q → { state, spots, at }
+  const ROOT = "assets/data/spots/";
+  function load(city) {
+    const x = jpOf(city);
+    if (!x) return Promise.resolve();
+    const now = loaded[x.q];
+    if (now && now.state !== "error") return now.promise;
+    const it = loaded[x.q] = { state: "loading", spots: [] };
+    it.promise = fetch(`${ROOT}${x.file}.json?v=${VER}`).then((r) => { if (!r.ok) throw new Error("자료 없음"); return r.json(); }).then((j) => {
+      it.at = j.at;
+      it.spots = j.spots.map(([id, name, ja, en, kinds, codes, time, desc, lat, lng, address, img, author, license]) => make({ id, name, ja, en, kinds, codes, time, desc, lat, lng, address, image: image(img, author, license), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + id, checked: j.checked }));
+      it.state = "ready";
+    }).catch(() => { it.state = "error"; });
+    return it.promise;
+  }
+  const state = (city) => { const x = jpOf(city); return !x ? "ready" : loaded[x.q] ? loaded[x.q].state : "idle"; };
+  const memo = {};
+  function base(city) {
+    const j = jpOf(city);
+    if (j) return (loaded[j.q] && loaded[j.q].spots) || [];
+    const x = oldOf(city);
+    if (!x) return [];
+    return memo[x.q] || (memo[x.q] = x.spots.map(([id, name, en, kind, time, desc, img, author, license, lat, lng]) =>
+      make({ id, name, ja: "", en, kinds: kind, codes: "", time, desc, lat, lng, address: "", image: image(img, author, license), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + id, checked: "2026-11-29" })));
+  }
+
+  /* ---------- 공개 데이터에서 찾아 쌓아 둔 곳 (JJ.travel 의 spots — 여행이 달라도 같은 도시면 함께 씀) ---------- */
+  const rows = () => JJ.travel.trips().flatMap((t) => JJ.travel.items(t.id, "spots"));
+  function found(city) {
+    const k = keyOf(city), seen = new Set();
+    if (!k) return [];
+    return rows().filter((r) => r.cityQ === k && r.spotId && !seen.has(r.spotId) && seen.add(r.spotId))
+      .map((r) => make({ id: r.spotId, name: r.name, ja: r.ja || "", en: r.en || "", kinds: r.kinds || "", codes: "", time: r.time || "", desc: r.desc || "", lat: r.lat, lng: r.lng, address: r.address || "", image: r.image || null, source: r.source || "", sourceUrl: r.sourceUrl || "", checked: r.checked || "", found: true }));
+  }
+  const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  // 같은 곳인지: 고유 번호 → 이름이 같고 600m 안
+  const same = (a, b) => a.id === b.id || (a.key.some((k) => k && b.key.includes(k)) && (a.lat == null || b.lat == null || dist(a, b) < 0.6));
+  function of(city) {
+    const out = base(city).slice();
+    found(city).forEach((f) => { if (!out.some((x) => same(x, f))) out.push(f); });
+    return out;
+  }
+  // 저장된 자료 안에서 검색 (한글 · 일본어 · 영문 · 소개)
+  function filter(xs, text) {
+    const k = norm(text);
+    return k ? xs.filter((x) => x.key.some((y) => y.includes(k)) || norm(x.desc).includes(k) || norm(x.address).includes(k)) : xs;
+  }
+
+  /* ---------- 공개 데이터 (누를 때만 · 한 번에 한 요청 · 실패해도 자체 자료는 그대로) ----------
+     Wikivoyage(CC BY-SA, 어떤 곳이 실려 있는지만) → Wikidata(CC0, 이름 · 위치 · 분류) → Commons(사진 · 라이선스)
+     이름 검색에서 Wikidata 에 없으면 OpenStreetMap Nominatim(ODbL) 한 번 */
+  const TYPES = { Q5393308: "t", Q845945: "t", Q22698: "n", Q22746: "n", Q108804646: "n", Q1107656: "n", Q15835: "n", Q167346: "n", Q34038: "n", Q40080: "n", Q23397: "n", Q35509: "n", Q185113: "n", Q8502: "n", Q92026: "h", Q23413: "h", Q1141225: "h", Q839954: "h", Q33506: "m", Q207694: "m", Q16735822: "m", Q588140: "m", Q1865249: "m", Q756102: "m", Q655311: "o", Q177380: "o", Q43501: "f", Q2281788: "f", Q194195: "f", Q2416723: "f", Q1440300: "v", Q177305: "v", Q202570: "v", Q96288394: "s", Q330284: "s", Q21000333: "s", Q570116: "b" };
+  let last = 0, chain = Promise.resolve();
+  const once = new Map(); // 같은 주소는 이 화면에서 한 번만
+  function ask(url) {
+    if (once.has(url)) return once.get(url);
+    const p = chain = chain.catch(() => {}).then(async () => {
+      const wait = last + 1100 - Date.now(); // 제공처마다 초당 1회 이하
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      last = Date.now();
+      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+      try {
+        const r = await fetch(url, { signal: ctl.signal, headers: { Accept: "application/json" } });
+        if (!r.ok) throw new Error(r.status === 429 ? "요청이 많아 잠시 뒤에 다시 시도해 주세요." : "공개 데이터에 연결하지 못했어요.");
+        return await r.json();
+      } catch (e) { throw new Error(/[가-힣]/.test(e.message) ? e.message : "공개 데이터에 연결하지 못했어요."); } finally { clearTimeout(tm); }
+    });
+    once.set(url, p);
+    p.catch(() => once.delete(url));
+    return p;
+  }
+  const wiki = (host, p) => ask(`https://${host}/w/api.php?` + new URLSearchParams({ format: "json", formatversion: "2", origin: "*", ...p }));
+  const claim = (e, p) => ((e.claims && e.claims[p]) || []).map((c) => c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter((v) => v != null);
+  const label = (e, l) => ((e.labels && e.labels[l]) || {}).value || "";
+  const isoDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
+  async function entities(ids) {
+    const j = await wiki("www.wikidata.org", { action: "wbgetentities", ids: ids.slice(0, 50).join("|"), props: "labels|claims", languages: "ko|ja|en" });
+    return Object.values(j.entities || {});
+  }
+  // 도시 중심 좌표
+  async function center(city) {
+    const j = jpOf(city);
+    if (j && loaded[j.q] && loaded[j.q].at) return { lat: loaded[j.q].at[0], lng: loaded[j.q].at[1] };
+    const q = keyOf(city);
+    if (!q) return null;
+    const p = claim((await entities([q]))[0] || {}, "P625")[0];
+    return p ? { lat: p.latitude, lng: p.longitude } : null;
+  }
+  // Wikidata 항목 → 관광지 (일본 · 좌표 · 없어지지 않은 곳 · 사람/도시/역 같은 것 제외)
+  function parse(e, at, maxKm) {
+    const p = claim(e, "P625")[0], cty = claim(e, "P17").map((v) => v.id), types = claim(e, "P31").map((v) => v.id);
+    const name = label(e, "ko") || label(e, "ja") || label(e, "en");
+    if (!p || !name || (cty.length && !cty.includes("Q17")) || claim(e, "P576").length || claim(e, "P1082").length || claim(e, "P585").length) return null;
+    const pos = { lat: p.latitude, lng: p.longitude };
+    if (dist(pos, at) > maxKm) return null;
+    const kinds = [...new Set(types.map((t) => TYPES[t]).filter(Boolean))].sort((a) => (a === "b" ? 1 : 0)).filter((k) => k !== "b").join("");
+    const tour = types.includes("Q570116");
+    if (!kinds && !tour && maxKm < 20) return null;
+    return { id: e.id, name, ja: label(e, "ja"), en: label(e, "en"), kinds, lat: +pos.lat.toFixed(5), lng: +pos.lng.toFixed(5), address: "", file: (claim(e, "P18")[0] || "").replace(/ /g, "_"), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + e.id, checked: isoDay(), time: "",
+      desc: `공개 데이터에서 찾은 곳이에요${label(e, "ja") && label(e, "ja") !== name ? ` (${label(e, "ja")})` : ""}. 자세한 소개는 아직 없어요.` };
+  }
+  async function photos(xs) {
+    const fs = [...new Set(xs.map((x) => x.file).filter((f) => f && !/\.(svg|png|gif|pdf|tiff?)$/i.test(f)))];
+    const got = {};
+    if (fs.length) {
+      try {
+        const j = await wiki("commons.wikimedia.org", { action: "query", prop: "imageinfo", iiprop: "url|extmetadata", iiurlwidth: "960", iiextmetadatafilter: "Artist|LicenseShortName", titles: fs.slice(0, 50).map((f) => "File:" + f).join("|") });
+        ((j.query || {}).pages || []).forEach((pg) => {
+          const ii = pg.imageinfo && pg.imageinfo[0], m = (ii && ii.extmetadata) || {}, lic = (m.LicenseShortName || {}).value;
+          if (ii && lic) got[pg.title.replace(/^File:/, "").replace(/ /g, "_")] = { thumb: String(ii.thumburl).split("?")[0], page: ii.descriptionurl, author: String((m.Artist || {}).value || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 50) || "작자 미상", license: lic };
+        });
+      } catch (e) { /* 사진을 못 받으면 사진 없이 */ }
+    }
+    return xs.map(({ file, ...x }) => ({ ...x, image: got[file] || null }));
+  }
+  const pools = {}; // 도시 q → 아직 보지 않은 항목 번호 (이 화면에서만)
+  async function pool(city) {
+    const q = keyOf(city);
+    if (pools[q]) return pools[q];
+    const ids = [], add = (id) => { if (/^Q\d+$/.test(id) && !ids.includes(id)) ids.push(id); };
+    let fail = 0;
+    const en = (jpOf(city) || {}).en || city.en || "";
+    if (en) {
+      try {
+        const j = await wiki("en.wikivoyage.org", { action: "parse", page: en, prop: "wikitext", redirects: "1" });
+        const txt = (j.parse && j.parse.wikitext) || "";
+        (txt.match(/\{\{\s*(see|do)\s*\|[\s\S]*?\n?\}\}/gi) || []).forEach((l) => { const m = l.match(/wikidata\s*=\s*(Q\d+)/i); if (m) add(m[1]); });
+      } catch (e) { fail++; }
+    }
+    try {
+      const j = await ask("https://query.wikidata.org/sparql?format=json&query=" + encodeURIComponent(`SELECT DISTINCT ?s ?n WHERE { wd:${q} wdt:P625 ?c. SERVICE wikibase:around { ?s wdt:P625 ?co. bd:serviceParam wikibase:center ?c. bd:serviceParam wikibase:radius "25". } VALUES ?t { ${Object.keys(TYPES).map((t) => "wd:" + t).join(" ")} } ?s wdt:P31 ?t; wdt:P131* wd:${q}; wikibase:sitelinks ?n; wdt:P18 ?im. FILTER(?n > 1) } ORDER BY DESC(?n) LIMIT 300`));
+      j.results.bindings.forEach((b) => add(b.s.value.split("/").pop()));
+    } catch (e) { fail++; if (fail > 1 || !ids.length) throw e; }
+    const p = { ids, whole: fail === 0 };
+    if (p.whole) pools[q] = p; // 한 곳이라도 연결하지 못했으면 다음에 다시 부름
+    return p;
+  }
+  const DAY = 86400000;
+  const metaOf = (city) => rows().find((r) => r.meta && r.cityQ === keyOf(city)) || null;
+  // 더 찾아볼 수 있는지: 30일 안에 끝까지 찾아봤으면 다시 부르지 않음
+  const exhausted = (city) => { const m = metaOf(city); return !!(m && m.done && Date.now() - Date.parse(m.at) < 30 * DAY); };
+  const canExplore = (city) => !!city && city.country === "JP" && /^Q\d+$/.test(keyOf(city));
+  let busy = null;
+  // 추가 탐색: 새로 찾은 곳 수를 돌려줌 (저장은 trip 의 spots — 같은 id 라 두 사람이 함께 눌러도 한 건)
+  function explore(trip, city) {
+    if (busy) return busy;
+    const q = keyOf(city);
+    busy = (async () => {
+      await load(city);
+      const p = await pool(city), at = await center(city);
+      if (!at) throw new Error("이 도시의 위치를 확인하지 못했어요.");
+      const got = [];
+      for (let turn = 0; turn < 4 && got.length < 12 && p.ids.length; turn++) {
+        const have = of(city).concat(got.map(make)), ids = [];
+        while (ids.length < 40 && p.ids.length) { const id = p.ids.shift(); if (!have.some((x) => x.id === id)) ids.push(id); }
+        if (!ids.length) break;
+        let es;
+        try { es = await entities(ids); } catch (e) { p.ids.unshift(...ids); if (got.length) break; throw e; }
+        const order = new Map(ids.map((id, n) => [id, n]));
+        es.sort((a, b) => order.get(a.id) - order.get(b.id)).map((e) => parse(e, at, 30)).filter(Boolean).filter((x) => x.kinds).forEach((x) => { const m = make({ ...x, codes: "" }); if (!have.some((y) => same(y, m)) && !got.some((y) => same(make({ ...y, codes: "" }), m))) got.push(x); });
+      }
+      const list = await photos(got);
+      const ops = list.map((x) => ({ coll: "spots", item: row(q, x) }));
+      ops.push({ coll: "spots", item: { id: `fx-${q}`, cityQ: q, meta: true, at: new Date().toISOString(), done: !p.ids.length && p.whole } });
+      JJ.travel.bulk(trip, ops);
+      return list.length;
+    })().finally(() => { busy = null; });
+    return busy;
+  }
+  function row(q, x) {
+    const { id, ...rest } = x;
+    return { id: `fs-${q}-${String(id).replace(/[^\w-]/g, "")}`.slice(0, 60), cityQ: q, spotId: id, ...rest };
+  }
+  // 이름으로 찾기 (한글 · 일본어 · 영문) — 저장하지 않고 결과만. 사용자가 추가할 때 keep()
+  async function lookup(city, text) {
+    const t = String(text || "").trim();
+    if (!t) return [];
+    await load(city);
+    const at = await center(city);
+    if (!at) throw new Error("이 도시의 위치를 확인하지 못했어요.");
+    const lang = /[가-힣]/.test(t) ? "ko" : /[぀-ヿ㐀-鿿]/.test(t) ? "ja" : "en";
+    const have = of(city);
+    let out = [], err = null;
+    try {
+      const j = await wiki("www.wikidata.org", { action: "wbsearchentities", search: t, language: lang, uselang: lang, limit: "15", type: "item" });
+      const ids = (j.search || []).map((x) => x.id);
+      if (ids.length) out = await photos((await entities(ids)).map((e) => parse(e, at, 40)).filter(Boolean));
+    } catch (e) { err = e; }
+    if (!out.length) {
+      try {
+        const d = 0.4, j = await ask("https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ format: "jsonv2", q: t, limit: "6", countrycodes: "jp", bounded: "1", namedetails: "1", "accept-language": "ko,ja,en", viewbox: `${at.lng - d},${at.lat + d},${at.lng + d},${at.lat - d}` }));
+        out = j.filter((x) => x.name && !["boundary", "place", "highway", "shop", "office"].includes(x.category) && !["restaurant", "cafe", "fast_food", "bar", "pub"].includes(x.type)).map((x) => { const n = x.namedetails || {}; return { id: `osm-${x.osm_type[0]}${x.osm_id}`, name: n["name:ko"] || x.name, ja: n["name:ja"] || n.name || "", en: n["name:en"] || "", kinds: "", lat: +(+x.lat).toFixed(5), lng: +(+x.lon).toFixed(5), address: x.display_name || "", image: null, source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`, checked: isoDay(), time: "", desc: "OpenStreetMap 지도에서 찾은 곳이에요. 자세한 소개는 아직 없어요." }; });
+      } catch (e) { err = err || e; }
+    }
+    const res = [];
+    out.map((x) => make({ ...x, codes: "" })).forEach((m) => { const old = have.find((y) => same(y, m)); const z = old || m; if (!res.some((y) => same(y, z))) res.push(z); });
+    if (!res.length && err) throw err;
+    return res;
+  }
+  // 검색 결과를 자료에 쌓음
+  function keep(trip, city, x) {
+    const q = keyOf(city);
+    if (!q || of(city).some((y) => y.id === x.id)) return;
+    const { key, kindName, themes, seasons, codes, found: f, kinds, ...rest } = x;
+    JJ.travel.put(trip, "spots", row(q, { ...rest, kinds: kinds.join("") }));
+  }
+  return { of, load, state, filter, explore, canExplore, exhausted, explored: (c) => !!metaOf(c), lookup, keep, KINDS, THEMES, BUNDLES, SEASONS, busy: () => !!busy, cities: () => JAPAN.concat(CITIES).map((x) => x.ko) };
 })();
