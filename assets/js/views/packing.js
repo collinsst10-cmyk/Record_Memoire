@@ -107,6 +107,35 @@ JJ.hmPack = (function () {
   const nameQty = (x) => `<div class="pk-name-field"><label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="pk-suggestions" aria-expanded="false" value="${esc(x.name)}"><ul id="pk-suggestions" class="pk-suggestions" role="listbox" aria-label="추천 준비물" hidden></ul></div>
       <label class="visually-hidden" for="pk-qty">수량 (선택)</label><input class="pk-in pk-in--qty" id="pk-qty" name="qty" maxlength="20" placeholder="수량(선택)" autocomplete="off" value="${esc(x.qty)}">`;
   const artwork = JJ.packingIllustrations;
+  const recommendedByType = {
+    "여권·서류": ["passport","airplane-ticket","travel-insurance","reservation-doc","id-card"],
+    "결제·보안": ["wallet","credit-card","cash","money-belt","lock"],
+    "전자기기·충전": ["smartphone","charger","charging-cable","power-bank","adapter","earphones"],
+    "의류·신발": ["t-shirt","pants","underwear","socks","pajamas","sneakers"],
+    "세면·화장": ["toothbrush","toothpaste","sunscreen","cleansing-foam","shampoo","cosmetic-pouch"],
+    "상비약·건강": ["medicine-pouch","prescription","painkiller","digestive-medicine","bandage","face-mask"],
+    "기내·이동": ["neck-pillow","eye-mask","earplugs","earphones","tissue","transit-pass"],
+    "가방·정리": ["suitcase","backpack","luggage-tag","clothes-pouch","laundry-bag","ziplock"],
+    "간식·음료": ["water-bottle","snacks","protein-bar","nuts","tumbler"],
+    "날씨·야외": ["folding-umbrella","sunglasses","sunscreen","cap","raincoat","windbreaker"],
+    "기타": ["wet-tissue","towel","camera","travel-pouch"]
+  };
+  const legacyTypes = new Map([
+    ["필수품", "여권·서류"], ["전자기기", "전자기기·충전"], ["의류", "의류·신발"],
+    ["화장용품", "세면·화장"], ["의약품", "상비약·건강"], ["기내용", "기내·이동"], ["식용품", "간식·음료"]
+  ]);
+  const itemByKey = new Map(artwork.entries.map((entry) => [entry.key, entry]));
+  function recommendations(category) {
+    const type = legacyTypes.get(category) || category;
+    const keys = Object.hasOwn(recommendedByType, type) ? recommendedByType[type] : [];
+    const added = new Set(inCat(category).map((item) => artwork.match(item.name, category)?.key));
+    return keys.filter((key) => !added.has(key)).map((key) => itemByKey.get(key)).filter(Boolean);
+  }
+  function recommendedItems(category) {
+    const choices = recommendations(category);
+    if (!choices.length) return "";
+    return `<div class="pk-recommended"><span>자주 챙기는 준비물</span><div>${choices.map((entry) => `<button type="button" data-pk-recommend="${esc(entry.key)}">${esc(entry.label)}</button>`).join("")}</div></div>`;
+  }
   const illustration = (x, category, preview = false) => {
     const entry = artwork.match(x.name, category);
     const image = artwork.imageFor(entry);
@@ -151,7 +180,7 @@ JJ.hmPack = (function () {
     const look = isForm("color", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 색상">${colorBtns(sty.color, "data-pk-color")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>`
       : isForm("icon", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 아이콘">${iconBtns(sty.icon, "data-pk-icon")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>` : "";
     const body = !open ? "" : `${rows.length ? `<ul class="pk-items" role="list">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty">${all.length ? "조건에 맞는 항목이 없어요." : "아직 세부항목이 없어요."}</p>`}
-      <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${illustration({}, c, true)}${nameQty({})}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
+      <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${illustration({}, c, true)}${nameQty({})}${recommendedItems(c)}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
         : `<button class="pk-addrow" type="button" data-pk-add="${esc(c)}">+ 세부항목 추가</button>`}</div>`;
     return `<section class="pk-card" data-pk-card="${esc(c)}" style="--pc:${sty.color};order:${at}">
       <header class="pk-card__head" draggable="${!naming}">${head}</header>${bar(pct(done, all.length), "pk-bar--card")}${look}${body}
@@ -175,10 +204,12 @@ JJ.hmPack = (function () {
   /* ---------- 분류 추가 · 삭제 창 ---------- */
   function newCatDialog(done) {
     const trip = ctx.trip, used = cats().map((c) => styleOf(c).color);
+    const usedTypes = new Set(cats().map((category) => legacyTypes.get(category) || category));
     const cur = { color: (COLORS.find(([v]) => !used.includes(v)) || COLORS[6])[0], icon: "box" };
     const dlg = JJ.overlay.dialog("bc pk-dlg", "pk-dlg-t", `<div class="bc-head"><h2 id="pk-dlg-t">분류 추가</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
       <form data-f><div class="pk-dlg__name"><span class="pk-ic" data-prev></span><label class="visually-hidden" for="pk-cnew">분류 이름</label><input class="pk-in" id="pk-cnew" maxlength="30" placeholder="분류 이름" autocomplete="off"></div>
       <p class="bc-err" role="alert" data-err></p>
+      <div class="pk-recommended"><span>추천 여행 준비물 유형</span><div>${Object.keys(recommendedByType).filter((type) => !usedTypes.has(type)).map((type) => `<button type="button" data-pk-preset="${esc(type)}">${esc(type)}</button>`).join("")}</div></div>
       <p class="bc-lab">아이콘</p><div class="pk-look__list" role="group" aria-label="아이콘" data-icons></div>
       <p class="bc-lab">색상</p><div class="pk-look__list" role="group" aria-label="색상" data-colors></div>
       <div class="bc-foot"><button class="bd-btn" type="button" data-close>취소</button><button class="bd-btn bc-go" type="submit">추가</button></div></form>`);
@@ -186,6 +217,12 @@ JJ.hmPack = (function () {
     const draw = () => { const p = $("[data-prev]"); p.style.setProperty("--pc", cur.color); p.innerHTML = icon(cur.icon); $("[data-icons]").innerHTML = iconBtns(cur.icon, "data-i"); $("[data-colors]").innerHTML = colorBtns(cur.color, "data-c"); };
     draw();
     dlg.addEventListener("click", (e) => {
+      const preset = e.target.closest("[data-pk-preset]");
+      if (preset) {
+        $("#pk-cnew").value = preset.dataset.pkPreset;
+        $("#pk-cnew").focus();
+        return;
+      }
       const b = e.target.closest("[data-i], [data-c]");
       if (!b) return;
       const sel = b.dataset.i ? `[data-i="${b.dataset.i}"]` : `[data-c="${b.dataset.c}"]`;
@@ -263,6 +300,17 @@ JJ.hmPack = (function () {
       const el = e.target.closest("button");
       if (!el || !wrap() || !wrap().contains(el)) return;
       const d = el.dataset;
+      if (d.pkRecommend) {
+        const form = el.closest("form");
+        const entry = itemByKey.get(d.pkRecommend);
+        if (!entry || !form) return;
+        const input = form.elements.name;
+        input.value = entry.label;
+        closeSuggestions(input);
+        updatePreview(form);
+        input.focus();
+        return;
+      }
       if ("pkCatNew" in d) return newCatDialog((name, v) => {
         s.owner = ""; s.undone = false; s.form = { type: "add", key: name };
         saveCats([...cats(), name], withStyle(name, v));
