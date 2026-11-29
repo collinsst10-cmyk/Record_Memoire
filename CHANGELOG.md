@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/schedule-cards — 일정관리 PC: 시간순 카드 타임라인(네이비 · 그린 카드, 골드 연결선), 카드 클릭 상세 팝업(일정 편집 · 삭제), 상단 일정 편집 · 당일 메모 버튼 제거 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-cards.md)
 - Claude · claude/schedule-modal — 여행 일정 추가 · 수정을 가운데 모달로(시간 직접 입력 · 장소 통합 검색 · 유형 버튼 · 접힌 추가 옵션, 바꾼 칸만 저장) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-modal.md)
 - Claude · claude/places-period-font — 여행장소 방문 기간: 「5. 14.(금) ~ 5. 16.(일)」 양식 · Gowun Batang 글꼴 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-font.md)
 - Claude · claude/places-period-text — 여행장소: 방문 기간을 글자로(박스 · 클릭 없음), 마지막 방문을 지우면 도시 선택도 삭제 · 「방문 기간이 없는 도시」 줄 삭제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md)
