@@ -22,6 +22,7 @@ JJ.router = (function () {
     { path: "/cafes/:tab",     view: "cafes" },
     { path: "/knit",           view: "knit" },
     { path: "/knit/:tab",      view: "knit" },
+    { path: "/knit/pattern/:id", view: "knitPattern" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
     { path: "/new",            view: "record" },

@@ -1,0 +1,612 @@
+/**
+ * 조안코안 › 도안 보기 (2026-11-29, PC 기준)
+ * ---------------------------------------------------------
+ *   JJ.knitPatterns        목록(views/knit.js 의 「도안 보기」 탭 안) + 도안 추가 · 수정 양식
+ *   JJ.views.knitPattern   열람 화면(#/knit/pattern/아이디): 왼쪽 원본 뷰어 | 경계선 | 오른쪽 정리본 · 메모 · 완성 작품
+ * 원본 파일 · 쪽 그리기 · 정리본 자료 · AI 는 JJ.knitDoc (knit-doc.js), 저장은 JJ.knit (knit.js)
+ * AI 를 쓸 수 없어도 원본 열람 · 정리본 직접 작성 · 메모 · 단수는 그대로 동작
+ */
+(function () {
+  const D = () => JJ.knit, K = () => JJ.knitDoc, UI = () => JJ.knitUI;
+  const esc = (v) => JJ.esc(v == null ? "" : String(v));
+  const todayISO = () => JJ.date.toISO(JJ.date.today());
+  const pagesOf = (files) => files.reduce((s, f) => s + (f.pages || 1), 0);
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+
+  /* ========== 도안 추가 · 수정 양식 ========== */
+  // o: { openDlg, openCats?, pattern?, files? }
+  function openForm(o) {
+    const x = o.pattern || {}, isNew = !o.pattern, memo0 = isNew ? "" : (D().memo(x.id) || {}).text || "";
+    let saving = false, saved = false, checking = 0, changed = false, cat = x.catId || "", apart = null, named = !isNew;
+    const items = (x.files || []).map((f) => ({ key: f.id, f }));
+    const started = items.map((i) => i.key).join();
+    const up = []; // 올린 파일 id (저장하지 않으면 정리)
+    const chips = () => `<div class="sm-types" role="group" aria-label="작품 종류">${D().cats().map((c) => `<button class="sm-type" type="button" data-cat="${esc(c.id)}" aria-pressed="${cat === c.id}">${UI().dot(c)}${esc(c.name)}</button>`).join("")}</div>`;
+    const d = o.openDlg(`<form class="sm-box" novalidate>${UI().head(isNew ? "도안 추가" : "도안 수정")}
+      <div class="sm-body kn-form kp-form">
+        <div><span class="sm-lab">도안 파일 <em class="kn-req">필수</em></span>
+          <ol class="kp-files" data-files></ol>
+          <label class="kp-drop" data-drop><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="도안 파일 추가"><span>파일 선택 또는 끌어 놓기</span><small>PDF · JPG · PNG · WEBP, 파일마다 15MB 까지</small></label>
+          <p class="sm-note" data-fnote role="status"></p>
+          <div class="sm-f" data-apart hidden></div>
+        </div>
+        <div>
+          <div class="sm-f" data-namebox><label class="sm-lab" for="kp-name">도안명 <em class="kn-req">필수</em></label><input class="sm-in" id="kp-name" name="name" maxlength="100" value="${esc(x.name)}" autocomplete="off"></div>
+          <div class="sm-f"><div class="sm-row"><span class="sm-lab">작품 종류 <em class="kn-req">필수</em></span>${o.openCats ? '<button class="kn-link" type="button" data-cats>종류 관리</button>' : ""}</div><div data-chips>${chips()}</div></div>
+          <div class="kn-two"><div class="sm-f"><label class="sm-lab" for="kp-src">출처</label><input class="sm-in" id="kp-src" name="source" maxlength="300" value="${esc(x.source)}" placeholder="책 이름 · 작가 · 링크" autocomplete="off"></div>
+            <div class="sm-f"><label class="sm-lab" for="kp-date">등록일</label><input class="sm-in" id="kp-date" name="date" type="date" max="${todayISO()}" value="${esc(x.date || todayISO())}"></div></div>
+          <div class="sm-f kn-gap"><label class="sm-lab" for="kp-memo">메모</label><textarea class="sm-in kn-text" id="kp-memo" name="memo" maxlength="4000">${esc(memo0)}</textarea></div>
+        </div>
+      </div>
+      <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
+        <div class="sm-acts" data-acts><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">저장</button></div>
+        <div class="sm-acts" data-ask="leave" hidden><button class="sm-btn" type="button" data-keep>계속 작성</button><button class="sm-btn sm-btn--leave" type="button" data-leave>저장하지 않고 닫기</button></div></div></form>`, {
+      cls: "kn-dlg--wide",
+      dirty: () => changed || snap() !== first,
+      saving: () => saving,
+      onClose: () => { if (!saved && up.length) K().discard(up); },
+      onData: () => { if (cat && !D().cats().some((c) => c.id === cat)) cat = ""; form.querySelector("[data-chips]").innerHTML = chips(); },
+    });
+    const form = d.dlg.querySelector("form"), f = form.elements, $ = (s) => form.querySelector(s), err = $("[data-err]"), box = $("[data-files]"), note = $("[data-fnote]");
+    const snap = () => [f.name.value, cat, f.source.value, f.date.value, f.memo.value].join("\n");
+    const first = snap();
+
+    const splitOn = () => isNew && items.length > 1 && (apart == null ? items.some((i) => i.n && i.n.type === "application/pdf") : apart);
+    function paint() {
+      JJ.motion.swap(box, () => {
+        box.innerHTML = items.map((i, at) => { const m = i.f || i.n; return `<li data-key="${esc(i.key)}" draggable="true"><span class="kp-files__no">${at + 1}</span><span class="kp-files__name">${esc(m.name)}</span><small>${m.pages || 1}쪽</small>
+          ${items.length > 1 ? `<button type="button" data-mv="-1" aria-label="앞으로"${at ? "" : " disabled"}>앞</button><button type="button" data-mv="1" aria-label="뒤로"${at < items.length - 1 ? "" : " disabled"}>뒤</button>` : ""}<button type="button" data-rm aria-label="${esc(m.name)} 빼기">빼기</button></li>`; }).join("");
+      });
+      const ap = $("[data-apart]"), on = splitOn();
+      ap.hidden = !(isNew && items.length > 1);
+      ap.innerHTML = ap.hidden ? "" : `<span class="sm-lab">파일 ${items.length}개</span><div class="sm-types"><button class="sm-type" type="button" data-ap="0" aria-pressed="${!on}">하나의 도안으로</button><button class="sm-type" type="button" data-ap="1" aria-pressed="${on}">파일마다 따로</button></div>`;
+      $("[data-namebox]").hidden = on;
+      if (!named && items.length) f.name.value = K().baseName((items[0].f || items[0].n).name);
+      const total = pagesOf(items.map((i) => i.f || i.n));
+      note.textContent = checking ? "파일을 확인하고 있어요." : items.length ? `모두 ${total}쪽${!isNew && D().note(x.id) && items.map((i) => i.key).join() !== started ? " · 쪽 순서가 바뀌면 정리본의 쪽 연결이 어긋날 수 있어요." : ""}` : "";
+    }
+    async function add(files) {
+      err.textContent = "";
+      const bad = [];
+      for (const file of [...files]) {
+        if (items.length + checking >= K().MAX_FILES) { bad.push(`파일은 ${K().MAX_FILES}개까지 올릴 수 있어요.`); break; }
+        checking++; changed = true; paint();
+        try { const n = await K().prepare(file); items.push({ key: D().newId("new"), n }); } catch (e) { bad.push(e.message); }
+        checking--;
+        if (!d.dlg.isConnected) return;
+        paint();
+      }
+      if (bad.length) err.textContent = bad.slice(0, 2).join(" ");
+    }
+    form.addEventListener("change", (e) => { if (e.target.type === "file") { const fs = [...e.target.files]; e.target.value = ""; add(fs); } });
+    f.name.addEventListener("input", () => { named = true; });
+    form.addEventListener("input", () => { err.textContent = ""; });
+    form.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const s = b.dataset;
+      if (s.cat) { cat = s.cat; form.querySelectorAll("[data-cat]").forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.cat === cat))); err.textContent = ""; }
+      else if ("cats" in s) o.openCats();
+      else if (s.ap) { apart = s.ap === "1"; paint(); }
+      else if (s.mv || "rm" in s) {
+        const key = b.closest("[data-key]").dataset.key, i = items.findIndex((y) => y.key === key);
+        if (s.mv) items.splice(i + Number(s.mv), 0, items.splice(i, 1)[0]); else items.splice(i, 1);
+        changed = true; paint();
+        const li = box.querySelector(`[data-key="${CSS.escape(key)}"]`), n = li && (li.querySelector(`[data-mv="${s.mv}"]:not(:disabled)`) || li.querySelector("button:not(:disabled)"));
+        if (n) n.focus();
+      }
+    });
+    /* 파일 끌어 놓기 · 순서 끌기 */
+    let drag = null;
+    form.addEventListener("dragstart", (e) => { const li = e.target.closest("[data-key]"); if (!li) return; drag = li; li.classList.add("is-drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
+    form.addEventListener("dragover", (e) => {
+      if (!drag) { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); $("[data-drop]").classList.add("is-over"); } return; }
+      e.preventDefault();
+      const li = e.target.closest("[data-key]");
+      if (!li || li === drag) return;
+      const all = [...box.children], r = li.getBoundingClientRect(), down = all.indexOf(drag) < all.indexOf(li);
+      if (down ? e.clientY < r.top + r.height / 3 : e.clientY > r.bottom - r.height / 3) return;
+      JJ.motion.swap(box, () => box.insertBefore(drag, down ? li.nextSibling : li));
+    });
+    form.addEventListener("dragleave", (e) => { if (!form.contains(e.relatedTarget)) $("[data-drop]").classList.remove("is-over"); });
+    form.addEventListener("drop", (e) => { e.preventDefault(); $("[data-drop]").classList.remove("is-over"); if (!drag && e.dataTransfer.files.length) add([...e.dataTransfer.files]); });
+    form.addEventListener("dragend", () => {
+      if (!drag) return;
+      drag = null;
+      const order = [...box.children].map((l) => l.dataset.key);
+      if (order.join() !== items.map((i) => i.key).join()) changed = true;
+      items.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+      paint();
+    });
+    paint();
+    if (o.files) add(o.files); else if (isNew) f.name.focus();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (saving) return;
+      d.ask();
+      const bad = (t, el) => { err.textContent = t; if (el) el.focus(); };
+      if (checking) return bad("파일 확인이 끝난 뒤 저장해 주세요.");
+      if (!items.length) return bad("도안 파일을 추가해 주세요.", $("input[type=file]"));
+      if (!splitOn() && !f.name.value.trim()) return bad("도안명을 입력해 주세요.", f.name);
+      if (!cat) return bad("작품 종류를 골라 주세요.", $("[data-cat]"));
+      if (f.date.value > todayISO() || !/^\d{4}-\d{2}-\d{2}$/.test(f.date.value)) return bad("등록일을 확인해 주세요.", f.date);
+      saving = true;
+      const btn = $(".sm-btn--save");
+      btn.disabled = true;
+      try {
+        const fresh = items.filter((i) => i.n && !i.f).length;
+        let n = 0;
+        for (const i of items) {
+          if (i.f) continue;
+          btn.textContent = `올리는 중 ${++n}/${fresh}`;
+          i.f = await K().upload(i.n);
+          up.push(i.f.id);
+        }
+        btn.textContent = "저장하는 중";
+        const base = { catId: cat, source: f.source.value.trim(), date: f.date.value }, memo = f.memo.value.trim(), ops = [];
+        const groups = splitOn() ? items.map((i) => [i]) : [items];
+        let last = "";
+        for (const g of groups) {
+          const files = g.map((i) => i.f), id = isNew ? D().newId("pt") : x.id;
+          let thumb = x.thumb;
+          if (isNew || !thumb || files[0].id !== (x.files[0] || {}).id) { thumb = await K().uploadThumb(g[0].n ? g[0].n.thumb : await K().thumbOf(files[0])); up.push(thumb.id); }
+          const item = { id, name: groups.length > 1 ? K().baseName(files[0].name) || "도안" : f.name.value.trim(), ...base, files, pages: pagesOf(files), thumb };
+          if (isNew) item.createdAt = new Date().toISOString();
+          if (!isNew && !D().pattern(id)) throw new Error("이미 삭제된 도안이에요.");
+          ops.push({ coll: "patterns", item, edit: !isNew });
+          if (memo !== memo0) ops.push({ coll: "memos", item: { id, patternId: id, text: memo } });
+          last = id;
+        }
+        D().send(ops);
+        saved = true;
+        if (!isNew) { const now = new Set(items.map((i) => i.f.id)); const gone = x.files.filter((y) => !now.has(y.id)); K().forget(gone); }
+        d.close(true);
+        JJ.toast(isNew ? (groups.length > 1 ? `도안 ${groups.length}개를 추가했어요.` : "도안을 추가했어요.") : "도안을 저장했어요.");
+        if (o.onSaved) o.onSaved(last);
+      } catch (z) { bad(z.message || "저장하지 못했어요."); } finally { saving = false; btn.disabled = false; btn.textContent = "저장"; }
+    });
+  }
+
+  /* ========== 목록 ========== */
+  const filter = { q: "", cat: "" };
+  const dd = (text, on) => `<button class="kn-dd${on ? " is-set" : ""}" type="button" data-pcat aria-haspopup="listbox" aria-expanded="false" aria-label="작품 종류"><span>${esc(text)}</span></button>`;
+  const catKey = (p) => D().cat(p.catId).id || "none";
+  function catOptions() {
+    const used = new Set(D().patterns().map(catKey));
+    return [...D().cats().map((c) => [c.id, c]), ...(used.has("none") ? [["none", D().cat("")]] : [])];
+  }
+  const catText = () => { const c = catOptions().find(([k]) => k === filter.cat); if (!c) filter.cat = ""; return c ? c[1].name : "전체 종류"; };
+  function card(p) {
+    return `<li class="kn-item" data-flip="${esc(p.id)}"><a class="kn-card kp-card" href="#/knit/pattern/${esc(p.id)}">
+      <span class="kn-pic">${UI().img(p.thumb, p.name)}</span>
+      <span class="kn-card__name">${esc(p.name)}</span>
+      <span class="kn-card__meta">${UI().catHtml(D().cat(p.catId))}<span>${p.pages || 1}쪽</span></span></a></li>`;
+  }
+  function list() {
+    const q = filter.q.toLowerCase().replace(/\s+/g, ""), all = D().patterns();
+    if (!all.length) return `<div class="kp-none"><p>아직 등록한 도안이 없어요.</p><small>PDF 나 사진을 이 화면 어디에나 끌어 놓으면 바로 추가할 수 있어요.</small></div>`;
+    const xs = all.filter((p) => (!filter.cat || catKey(p) === filter.cat) && (!q || `${p.name}${p.source || ""}`.toLowerCase().replace(/\s+/g, "").includes(q)));
+    return xs.length ? `<ul class="kn-grid" role="list">${xs.map(card).join("")}</ul>` : `<div class="kn-none"><p>찾는 도안이 없어요.</p><button class="kn-link" type="button" data-preset>조건 지우기</button></div>`;
+  }
+  JJ.knitPatterns = {
+    html: () => `<h1 class="kn-sr">도안 보기</h1>
+      <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div>
+        <div class="kn-bar__r"><span class="kp-hint">파일을 끌어 놓아 추가</span><button class="kn-btn kn-btn--navy" type="button" data-padd>+ 도안 추가</button></div></div>
+      <div data-plist>${list()}</div>`,
+    mount({ body, openDlg, openCats, redraw }) {
+      const $ = (s) => body.querySelector(s);
+      const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); redraw($("[data-plist]"), list()); };
+      const form = (files) => openForm({ openDlg, openCats, files });
+      const onClick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if ("padd" in b.dataset) form();
+        else if ("preset" in b.dataset) { filter.q = filter.cat = ""; $("[data-pq]").value = ""; draw(); }
+        else if ("pcat" in b.dataset) JJ.overlay.menu(b, { items: [["", { name: "전체 종류" }], ...catOptions()].map(([k, c]) => ({ value: k, on: k === filter.cat, html: `${k ? UI().dot(c) : ""}<span>${esc(c.name)}</span><em></em>` })), onPick: (v) => { filter.cat = v; draw(); } });
+      };
+      const onInput = (e) => { if (e.target.matches("[data-pq]")) { filter.q = e.target.value; redraw($("[data-plist]"), list()); } };
+      // 화면 어디에나 끌어 놓기 (팝업이 열려 있으면 팝업이 받음)
+      const isFiles = (e) => [...e.dataTransfer.types].includes("Files") && !document.querySelector("dialog[open]");
+      const veil = document.createElement("div");
+      veil.className = "kp-veil"; veil.innerHTML = "<p>여기에 놓으면 도안으로 추가해요</p>"; veil.hidden = true;
+      document.body.append(veil);
+      const over = (e) => { if (!isFiles(e)) return; e.preventDefault(); veil.hidden = false; };
+      const leave = (e) => { if (!e.relatedTarget) veil.hidden = true; };
+      const drop = (e) => { if (!isFiles(e)) return; e.preventDefault(); veil.hidden = true; if (e.dataTransfer.files.length) form([...e.dataTransfer.files]); };
+      body.addEventListener("click", onClick);
+      body.addEventListener("input", onInput);
+      document.addEventListener("dragover", over); document.addEventListener("dragleave", leave); document.addEventListener("drop", drop);
+      return { draw, free() { veil.remove(); document.removeEventListener("dragover", over); document.removeEventListener("dragleave", leave); document.removeEventListener("drop", drop); } };
+    },
+  };
+
+  /* ========== 열람 화면 ========== */
+  const SPLIT = "jj.knit.split";
+  const readSplit = () => { try { return { l: 58, fold: false, rail: false, ...JSON.parse(localStorage.getItem(SPLIT) || "{}") }; } catch (e) { return { l: 58, fold: false, rail: false }; } };
+  const me = () => { const u = JJ.cloud.user && JJ.cloud.user(), i = u && u.name ? JJ.config.people.findIndex((p) => p && u.name.includes(p)) : -1; return i >= 0 ? `p${i}` : "me"; };
+  const editKey = (id) => `jj.knit.edit.${id}`;
+
+  const pageBtns = (x) => `${x.p.length ? `<span class="kp-ps">${x.p.map((n) => `<button type="button" data-go="${n}" aria-label="원본 ${n}쪽 보기">p.${n}</button>`).join("")}</span>` : ""}${x.q ? `<span class="kp-q"${x.why ? ` title="${esc(x.why)}"` : ""}>원본 확인 필요</span>` : ""}`;
+  const text = (t) => `<span class="kn-pre">${esc(t)}</span>`;
+  function secHtml(s, xs) {
+    if (s.kind === "kv") return `<dl class="kp-kv">${xs.map((x) => `<div><dt>${esc(x.k)}</dt><dd>${text(x.v)}${pageBtns(x)}</dd></div>`).join("")}</dl>`;
+    if (s.kind === "abbr") return `<table class="kp-tb"><thead><tr><th>원본</th><th>명칭</th><th>뜨는 방법</th></tr></thead><tbody>${xs.map((x) => `<tr><td class="kp-sym">${text(x.sym)}</td><td>${text(x.ko)}</td><td>${x.how ? text(x.how) : ""}${pageBtns(x)}</td></tr>`).join("")}</tbody></table>`;
+    if (s.kind === "rows") {
+      let part = null;
+      return `<table class="kp-tb kp-tb--rows"><thead><tr><th>단수</th><th>뜨개 방법</th><th>코 수</th></tr></thead><tbody>${xs.map((x) => `${x.part !== part && (part = x.part) ? `<tr class="kp-part"><th colspan="3">${esc(x.part)}</th></tr>` : ""}
+        <tr><td>${text(x.row)}</td><td>${text(x.how)}${x.rep ? `<span class="kp-sub">반복 ${esc(x.rep)}</span>` : ""}${x.shape ? `<span class="kp-sub">늘림 · 줄임 ${esc(x.shape)}</span>` : ""}${x.raw ? `<span class="kp-raw">${esc(x.raw)}</span>` : ""}${pageBtns(x)}</td><td>${text(x.sts)}</td></tr>`).join("")}</tbody></table>`;
+    }
+    const li = xs.map((x) => `<li>${x.title ? `<b>${esc(x.title)}</b>` : ""}${x.text ? text(x.text) : ""}${pageBtns(x)}</li>`).join("");
+    return s.k === "steps" ? `<ol class="kp-list kp-list--no">${li}</ol>` : `<ul class="kp-list">${li}</ul>${s.k === "charts" ? '<p class="kp-mini">차트는 글로 옮기지 않았어요. 쪽 번호를 눌러 원본 차트를 보세요.</p>' : ""}`;
+  }
+  function bodyHtml(b, memo) {
+    let no = 0;
+    const out = K().SECS.map((s) => { const xs = (b[s.k] || []).filter((x) => K().filled(s, x)); return xs.length ? `<section class="kp-sec"><h3>${++no}. ${s.t}</h3>${secHtml(s, xs)}</section>` : ""; }).join("");
+    return out + (memo ? `<section class="kp-sec"><h3>${++no}. 사용자 메모</h3><p class="kn-pre kp-memotext">${esc(memo)}</p></section>` : "");
+  }
+  function editHtml(b) {
+    return K().SECS.map((s) => `<section class="kp-sec kp-esec" data-sec="${s.k}"><h3>${s.t}</h3><div data-list>${(b[s.k] || []).map((x) => editRow(s, x)).join("")}</div><button class="kn-link" type="button" data-more="${s.k}">+ 추가</button></section>`).join("");
+  }
+  const editRow = (s, x) => `<div class="kp-er kp-er--${s.kind}" data-why="${esc(x.why || "")}">${s.f.map(([k, l]) => `<label><span>${l}</span><textarea rows="1" data-f="${k}" maxlength="4000">${esc(x[k])}</textarea></label>`).join("")}
+    <div class="kp-er__end"><label class="kp-er__p"><span>원본 쪽</span><input data-f="p" value="${(x.p || []).join(", ")}" maxlength="60" placeholder="1, 2" autocomplete="off"></label><label class="kp-er__q"><input type="checkbox" data-f="q"${x.q ? " checked" : ""}>원본 확인 필요</label><button type="button" class="kn-link" data-cut>빼기</button></div></div>`;
+  function readEdit(root, total) {
+    const b = {};
+    K().SECS.forEach((s) => {
+      b[s.k] = [...root.querySelectorAll(`[data-sec="${s.k}"] .kp-er`)].map((r) => {
+        const x = {};
+        r.querySelectorAll("[data-f]").forEach((i) => { x[i.dataset.f] = i.type === "checkbox" ? i.checked : i.value; });
+        x.p = String(x.p || "").split(/[^\d]+/).filter(Boolean).map(Number);
+        if (x.q && r.dataset.why) x.why = r.dataset.why;
+        return x;
+      });
+    });
+    return K().tidy(b, total);
+  }
+
+  function render(params) {
+    const p = D().pattern(params.id);
+    if (!p) return `<div class="container kn kp-gone"><p>도안을 찾을 수 없어요.</p><a class="kn-link" href="#/knit/patterns">도안 보기로 돌아가기</a></div>`;
+    const sp = readSplit(), m = D().mark(p.id);
+    return `<div class="kp${sp.fold ? " is-fold" : ""}" data-kp style="--l:${sp.l}%">
+      <header class="kp-top">
+        <a class="kp-back" href="#/knit/patterns">도안 보기</a>
+        <div class="kp-title"><h1 data-name>${esc(p.name)}</h1><p data-sub></p></div>
+        <div class="kp-count" role="group" aria-label="단수 카운터"><span>단수</span><button type="button" data-cnt="-1" aria-label="한 단 빼기">−</button><input data-n inputmode="numeric" maxlength="5" value="${m && m.n ? Number(m.n) : 0}" aria-label="현재 단수"><button type="button" data-cnt="1" aria-label="한 단 더하기">+</button><button type="button" class="kp-count__zero" data-zero>초기화</button></div>
+        <div class="kp-acts"><button type="button" data-down>원본 내려받기</button><button type="button" data-edit>도안 수정</button><button type="button" data-del>삭제</button><button type="button" data-fold aria-expanded="${!sp.fold}">${sp.fold ? "정리본 펼치기" : "정리본 접기"}</button></div>
+      </header>
+      <div class="kp-split" data-split>
+        <section class="kp-view" data-view aria-label="원본 도안">
+          <div class="kp-bar" role="toolbar" aria-label="원본 보기 도구">
+            <button type="button" data-railbtn aria-pressed="${sp.rail}">쪽 목록</button><i></i>
+            <button type="button" data-step="-1">이전</button><label class="kp-no"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"> / <span data-total>${p.pages || 1}</span></label><button type="button" data-step="1">다음</button><i></i>
+            <button type="button" data-zoom="-1" aria-label="축소">−</button><span class="kp-pct" data-pct>100%</span><button type="button" data-zoom="1" aria-label="확대">+</button><button type="button" data-fit>너비 맞춤</button><button type="button" data-full>전체화면</button>
+          </div>
+          <div class="kp-body"><nav class="kp-rail" data-rail aria-label="쪽 목록"${sp.rail ? "" : " hidden"}></nav><div class="kp-stage" data-stage tabindex="0"><div class="kp-paper" data-paper></div></div></div>
+        </section>
+        <div class="kp-grip" data-grip role="separator" aria-orientation="vertical" aria-label="좌우 너비 조절" aria-valuenow="${sp.l}" aria-valuemin="30" aria-valuemax="80" tabindex="0"></div>
+        <section class="kp-note" data-note aria-label="도안 정리본"><div class="kp-tabs" role="tablist"><button type="button" role="tab" data-tab="sum" aria-selected="true">정리본</button><button type="button" role="tab" data-tab="memo" aria-selected="false">메모</button><button type="button" role="tab" data-tab="works" aria-selected="false">완성 작품</button></div><div class="kp-pane" data-pane></div></section>
+      </div></div>`;
+  }
+
+  function mount(root, params) {
+    const area = root.querySelector("[data-kp]");
+    if (!area) return null;
+    const id = params.id, $ = (s) => area.querySelector(s), pat = () => D().pattern(id);
+    const { openDlg, shutAll } = UI().dialogKit(root, () => alive);
+    let alive = true, doc = K().open(pat()), fileKey = pat().files.map((f) => f.id).join();
+    const split = readSplit(), saveSplit = () => { try { localStorage.setItem(SPLIT, JSON.stringify(split)); } catch (e) {} };
+    const footer = document.querySelector(".site-footer"), footerWas = footer && footer.hidden;
+    if (footer) footer.hidden = true;
+
+    /* ---------- 제목 줄 ---------- */
+    function drawHead() {
+      const p = pat(), src = p.source ? (safeUrl(p.source) ? `<a class="kn-link" href="${esc(p.source)}" target="_blank" rel="noopener">출처</a>` : esc(p.source)) : "";
+      $("[data-name]").textContent = p.name;
+      $("[data-sub]").innerHTML = [UI().catHtml(D().cat(p.catId)), `${p.pages || 1}쪽`, p.date ? JJ.date.dot(p.date) : "", src].filter(Boolean).join('<i class="kp-mid">·</i>');
+    }
+    drawHead();
+
+    /* ---------- 원본 뷰어 ---------- */
+    const stage = $("[data-stage]"), paper = $("[data-paper]"), pageIn = $("[data-page]"), rail = $("[data-rail]");
+    const markId = `${id}--${me()}`;
+    let page = Math.min(Math.max(1, Number((D().mark(markId) || {}).page) || 1), doc.pages), zoom = 1, turn = 0, stopDraw = null, savedPage = page, pageT = 0;
+    const flushPage = () => { clearTimeout(pageT); if (page !== savedPage && pat()) { savedPage = page; try { D().send([{ coll: "marks", item: { id: markId, patternId: id, page } }]); } catch (e) {} } };
+    async function drawPage() {
+      const my = ++turn;
+      if (stopDraw) { try { stopDraw(); } catch (e) {} stopDraw = null; }
+      pageIn.value = page;
+      $("[data-total]").textContent = doc.pages;
+      $('[data-step="-1"]').disabled = page <= 1; $('[data-step="1"]').disabled = page >= doc.pages;
+      $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
+      rail.querySelectorAll("[data-thumb]").forEach((b) => { if (Number(b.dataset.thumb) === page) { b.setAttribute("aria-current", "page"); if (!rail.hidden) b.scrollIntoView({ block: "nearest" }); } else b.removeAttribute("aria-current"); });
+      const css = Math.max(120, (stage.clientWidth - 32) * zoom);
+      if (!paper.firstChild) paper.innerHTML = '<p class="kp-wait" role="status">원본을 불러오고 있어요.</p>';
+      paper.setAttribute("aria-busy", "true");
+      try {
+        const c = await doc.draw(page, css * Math.min(2, window.devicePixelRatio || 1), (stop) => { stopDraw = stop; });
+        if (my !== turn || !alive) return;
+        c.style.width = `${css}px`;
+        c.setAttribute("role", "img"); c.setAttribute("aria-label", `원본 ${page}쪽`);
+        paper.replaceChildren(c);
+      } catch (e) {
+        if (my !== turn || !alive || (e && e.name === "RenderingCancelledException")) return;
+        paper.innerHTML = `<div class="kp-wait" role="alert"><p>${esc(e.message || "원본을 그리지 못했어요.")}</p><button class="kn-btn" type="button" data-retry>다시 시도</button></div>`;
+      } finally { if (my === turn) paper.removeAttribute("aria-busy"); }
+    }
+    function go(n, keepScroll) {
+      n = Math.min(Math.max(1, Math.round(n) || 1), doc.pages);
+      if (n === page) { pageIn.value = page; return; }
+      page = n;
+      if (!keepScroll) stage.scrollTop = 0;
+      drawPage();
+      clearTimeout(pageT);
+      pageT = setTimeout(flushPage, 1500);
+    }
+    function setZoom(z) {
+      z = Math.min(4, Math.max(0.4, Math.round(z * 100) / 100));
+      if (z === zoom) return;
+      const k = z / zoom, x = (stage.scrollLeft + stage.clientWidth / 2) * k - stage.clientWidth / 2, y = (stage.scrollTop + stage.clientHeight / 2) * k - stage.clientHeight / 2;
+      zoom = z;
+      const c = paper.querySelector("canvas"); // 선명한 그림이 준비되기 전에도 바로 커지고 작아지게
+      if (c) { c.style.width = `${(stage.clientWidth - 32) * zoom}px`; stage.scrollLeft = x; stage.scrollTop = y; }
+      drawPage();
+    }
+    // 쪽 목록: 보이는 것만 그림
+    let seen = null;
+    function drawRail() {
+      rail.hidden = !split.rail;
+      $("[data-railbtn]").setAttribute("aria-pressed", String(split.rail));
+      if (!split.rail || rail.childElementCount) return;
+      rail.innerHTML = Array.from({ length: doc.pages }, (_, i) => `<button type="button" data-thumb="${i + 1}"><span></span><small>${i + 1}</small></button>`).join("");
+      const mine = doc;
+      seen = new IntersectionObserver((es) => es.forEach((e) => {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        mine.draw(Number(e.target.dataset.thumb), 168).then((c) => e.target.isConnected && e.target.firstElementChild.replaceChildren(c)).catch(() => {});
+      }), { root: rail, rootMargin: "200px" });
+      rail.querySelectorAll("button").forEach((b) => seen.observe(b));
+    }
+    drawRail();
+    const ro = new ResizeObserver(() => { clearTimeout(ro.t); ro.t = setTimeout(() => alive && drawPage(), 140); });
+    ro.observe(stage);
+    stage.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
+    // 확대했을 때 끌어서 옮기기
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.button || e.target.closest("button") || (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight)) return;
+      if (e.offsetX > stage.clientWidth || e.offsetY > stage.clientHeight) return; // 스크롤 막대
+      const x = e.clientX, y = e.clientY, l = stage.scrollLeft, t = stage.scrollTop;
+      const move = (v) => { stage.classList.add("is-pan"); stage.scrollLeft = l - (v.clientX - x); stage.scrollTop = t - (v.clientY - y); };
+      const end = () => { stage.classList.remove("is-pan"); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+    });
+
+    /* ---------- 좌우 너비 · 접기 ---------- */
+    const grip = $("[data-grip]");
+    function setL(l) { split.l = Math.min(80, Math.max(30, Math.round(l * 10) / 10)); area.style.setProperty("--l", `${split.l}%`); grip.setAttribute("aria-valuenow", Math.round(split.l)); }
+    grip.addEventListener("pointerdown", (e) => {
+      if (e.button) return;
+      e.preventDefault();
+      grip.setPointerCapture(e.pointerId);
+      const r = $("[data-split]").getBoundingClientRect();
+      area.classList.add("is-drag");
+      const move = (v) => setL(((v.clientX - r.left) / r.width) * 100);
+      const end = () => { area.classList.remove("is-drag"); grip.removeEventListener("pointermove", move); saveSplit(); };
+      grip.addEventListener("pointermove", move);
+      grip.addEventListener("lostpointercapture", end, { once: true });
+    });
+    grip.addEventListener("keydown", (e) => { const s = { ArrowLeft: -2, ArrowRight: 2 }[e.key]; if (!s) return; e.preventDefault(); e.stopPropagation(); setL(split.l + s); saveSplit(); });
+    function fold(on) { split.fold = on; saveSplit(); area.classList.toggle("is-fold", on); const b = $("[data-fold]"); b.textContent = on ? "정리본 펼치기" : "정리본 접기"; b.setAttribute("aria-expanded", String(!on)); }
+
+    /* ---------- 단수 카운터 ---------- */
+    const nIn = $("[data-n]");
+    let n = Number((D().mark(id) || {}).n) || 0, savedN = n, nT = 0;
+    const flushN = () => { clearTimeout(nT); if (n !== savedN && pat()) { savedN = n; try { D().send([{ coll: "marks", item: { id, patternId: id, n } }]); } catch (e) {} } };
+    function setN(v) { n = Math.min(99999, Math.max(0, Math.floor(v) || 0)); nIn.value = n; clearTimeout(nT); nT = setTimeout(flushN, 600); }
+    nIn.addEventListener("input", () => { const v = nIn.value.replace(/\D/g, ""); if (v !== nIn.value) nIn.value = v; n = Math.min(99999, Number(v) || 0); clearTimeout(nT); nT = setTimeout(flushN, 600); });
+    nIn.addEventListener("blur", () => { setN(n); flushN(); });
+    nIn.addEventListener("focus", () => nIn.select());
+
+    /* ---------- 오른쪽: 정리본 · 메모 · 완성 작품 ---------- */
+    const pane = $("[data-pane]");
+    let tab = "sum", editing = false, editFirst = "", showDraft = false, askAi = null, run = null, memoT = 0;
+    const note = () => D().note(id);
+    const memoText = () => (D().memo(id) || {}).text || "";
+    const when = (t) => (t ? JJ.date.dot(JJ.date.toISO(new Date(t))) : "");
+    function status(nt) {
+      const bits = [nt.model ? `AI 정리 (${esc(nt.model)})` : "직접 작성", when(nt.at), nt.edited && nt.model ? "직접 고침" : ""].filter(Boolean).join(" · ");
+      const img = (nt.imgPages || []).length ? `<p class="kp-mini">그림에서만 읽은 쪽: ${nt.imgPages.map((x) => `<button type="button" class="kn-link" data-go="${x}">p.${x}</button>`).join(" ")} — 숫자를 원본과 대조해 주세요.</p>` : "";
+      return `<p class="kp-mini">${bits}</p>${img}${nt.partial ? `<p class="kp-mini kp-mini--warn">${esc(nt.partial)}</p>` : ""}`;
+    }
+    const aiBox = () => {
+      if (run) return `<div class="kp-ai" role="status"><p data-say>${esc(run.text || "분석을 준비하고 있어요.")}</p><div class="kp-ai__acts"><button class="kn-btn" type="button" data-aistop>중단</button></div></div>`;
+      if (!askAi) return "";
+      if (askAi.wait) return `<div class="kp-ai" role="status"><p>AI 연결을 확인하고 있어요.</p></div>`;
+      if (!askAi.ready) return `<div class="kp-ai"><p>${esc(askAi.why)}</p><p class="kp-mini">원본 열람과 정리본 직접 작성은 그대로 쓸 수 있어요.</p><div class="kp-ai__acts"><button class="kn-btn" type="button" data-aino>닫기</button></div></div>`;
+      const end = Math.min(doc.pages, K().MAX_PAGES);
+      return `<div class="kp-ai"><p>고른 쪽의 그림과 글자를 <b>Google Gemini</b>(${esc(askAi.model)} 무료 등급)로 보내 정리해요.</p>
+        <p class="kp-mini">무료 등급에서는 Google 이 보낸 내용을 제품 개선에 쓸 수 있고 사람이 검토할 수도 있어요. 외부에 보내면 안 되는 도안이나 개인정보가 있으면 쓰지 마세요. 결과는 틀릴 수 있어 원본 확인이 필요해요.</p>
+        <div class="kp-ai__acts"><label>분석할 쪽 <input data-from inputmode="numeric" value="1" maxlength="4" aria-label="처음 쪽"> ~ <input data-to inputmode="numeric" value="${end}" maxlength="4" aria-label="마지막 쪽"></label><span></span><button class="kn-btn" type="button" data-aino>취소</button><button class="kn-btn kn-btn--navy" type="button" data-airun>동의하고 만들기</button></div>
+        <p class="kp-mini">오늘 ${askAi.used}/${askAi.daily}회 사용 · 4쪽마다 1회 · 한 번에 ${K().MAX_PAGES}쪽까지</p></div>`;
+    };
+    function sumHtml() {
+      const nt = note(), p = pat();
+      if (editing) return "";
+      if (!nt) return `${aiBox()}<div class="kp-blank"${askAi || run ? " hidden" : ""}><p>아직 정리본이 없어요.</p><div><button class="kn-btn kn-btn--navy" type="button" data-ai>AI 정리본 만들기</button><button class="kn-btn" type="button" data-write>직접 작성</button></div></div>${memoText() && !askAi && !run ? bodyHtml({}, memoText()) : ""}`;
+      const draft = nt.draft && showDraft;
+      const b = draft ? nt.draft.body : nt.body;
+      return `<div class="kp-tools"><button type="button" data-write>수정</button><button type="button" data-copy>복사</button><button type="button" data-ai>다시 생성</button>${nt.prev ? '<button type="button" data-undo>이전 정리본으로</button>' : ""}</div>
+        ${aiBox()}
+        ${nt.draft ? `<div class="kp-ai"><p>새로 생성한 정리본이 있어요. 지금 정리본은 바꾸지 않았어요.</p><div class="kp-ai__acts"><button class="kn-btn" type="button" data-draft>${showDraft ? "지금 정리본 보기" : "새 정리본 보기"}</button><button class="kn-btn" type="button" data-dropdraft>버리기</button><button class="kn-btn kn-btn--navy" type="button" data-usedraft>새 정리본으로 바꾸기</button></div></div>` : ""}
+        ${status(draft ? nt.draft : nt)}
+        <article class="kp-sum">${bodyHtml(b, memoText()) || '<p class="kp-mini">내용이 없어요. 「수정」으로 채워 보세요.</p>'}</article>`;
+    }
+    const worksHtml = () => { const ws = D().worksOf(id); return ws.length ? `<ul class="kp-works" role="list">${ws.map((w) => { const c = (w.photos || []).find((x) => x.id === w.cover) || (w.photos || [])[0]; return `<li><button type="button" data-openwork="${esc(w.id)}"><span class="kn-pic">${UI().img(c, w.name)}</span><b>${esc(w.name)}</b><small>${JJ.date.dot(w.date)}</small></button></li>`; }).join("")}</ul>` : '<div class="kp-blank"><p>이 도안으로 완성한 작품이 아직 없어요.</p><small>작품 기록에서 작품을 추가하거나 수정할 때 이 도안을 연결할 수 있어요.</small></div>'; };
+    function drawPane(quiet) {
+      if (!alive) return;
+      area.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+      const paint = () => {
+        if (tab === "memo") pane.innerHTML = `<textarea class="kp-memo" data-memo maxlength="4000" aria-label="도안별 메모" placeholder="수정한 코 수, 주의 사항, 나만의 제작 방법을 적어 두세요.">${esc(memoText())}</textarea><p class="kp-mini" data-memosay role="status">적으면 저절로 저장돼요.</p>`;
+        else if (tab === "works") pane.innerHTML = worksHtml();
+        else if (editing) drawEdit();
+        else pane.innerHTML = sumHtml();
+      };
+      if (quiet) paint(); else JJ.motion.swap(pane, paint);
+      JJ.cloud.hydrate(pane);
+    }
+    /* 정리본 편집 */
+    let editBody = null;
+    function drawEdit() {
+      pane.innerHTML = `<form class="kp-edit" data-editform novalidate><div class="kp-tools kp-tools--sticky"><button type="submit" class="is-main">저장</button><button type="button" data-editno>취소</button><span class="kp-mini" data-editsay role="status"></span></div>${editHtml(editBody)}</form>`;
+    }
+    function startEdit() {
+      const nt = note();
+      let kept = null;
+      try { kept = JSON.parse(localStorage.getItem(editKey(id)) || "null"); } catch (e) {}
+      editBody = kept || (nt ? JSON.parse(JSON.stringify(nt.body)) : K().blank());
+      editing = true; showDraft = false; askAi = null; tab = "sum";
+      drawPane();
+      editFirst = kept ? "" : JSON.stringify(readEdit(pane, doc.pages));
+      if (kept) pane.querySelector("[data-editsay]").textContent = "저장하지 않은 내용을 불러왔어요.";
+      pane.scrollTop = 0;
+    }
+    const editDirty = () => editing && tab === "sum" && JSON.stringify(readEdit(pane, doc.pages)) !== editFirst;
+    const stash = () => { if (editDirty()) { try { localStorage.setItem(editKey(id), JSON.stringify(readEdit(pane, doc.pages))); } catch (e) {} } };
+    const unstash = () => { try { localStorage.removeItem(editKey(id)); } catch (e) {} };
+    function keepEdit() { if (editing && tab === "sum" && pane.querySelector("[data-editform]")) editBody = readEdit(pane, doc.pages); } // 다른 탭에 다녀와도 쓰던 내용 유지
+    const put = (item) => D().send([{ coll: "notes", item: { id, patternId: id, ...item } }]);
+    pane.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const body = readEdit(pane, doc.pages), nt = note() || {};
+      try { put({ body, edited: true, at: new Date().toISOString(), model: nt.model || "", imgPages: nt.imgPages || [], partial: nt.partial || "" }); } catch (z) { pane.querySelector("[data-editsay]").textContent = z.message; return; }
+      editing = false; unstash(); drawPane(); JJ.toast("정리본을 저장했어요.");
+    });
+    /* 메모: 저절로 저장 */
+    const flushMemo = () => { clearTimeout(memoT); const t = pane.querySelector("[data-memo]"); if (!t || !pat() || t.value.trim() === memoText()) return; try { D().send([{ coll: "memos", item: { id, patternId: id, text: t.value.trim() } }]); const s = pane.querySelector("[data-memosay]"); if (s) s.textContent = "저장했어요."; } catch (e) { JJ.toast(e.message); } };
+    pane.addEventListener("input", (e) => { if (e.target.matches("[data-memo]")) { clearTimeout(memoT); pane.querySelector("[data-memosay]").textContent = ""; memoT = setTimeout(flushMemo, 800); } });
+    /* AI */
+    async function startAi() {
+      askAi = { wait: true }; drawPane();
+      const info = await K().aiInfo();
+      if (!alive || !askAi) return;
+      askAi = info; drawPane();
+    }
+    async function runAi() {
+      const a = Number(pane.querySelector("[data-from]").value), b = Number(pane.querySelector("[data-to]").value);
+      if (!(a >= 1 && b >= a && b <= doc.pages && b - a < K().MAX_PAGES)) { JJ.toast(`분석할 쪽을 1 ~ ${doc.pages} 안에서 ${K().MAX_PAGES}쪽까지 골라 주세요.`); return; }
+      const st = (run = { stop: false, text: "", say(t) { st.text = t; const el = pane.querySelector("[data-say]"); if (el && alive) el.textContent = t; } });
+      askAi = null; drawPane();
+      try {
+        const r = await K().analyze(pat().name, doc, a, b, st);
+        if (!alive || !pat()) return;
+        if (K().isEmpty(r.body)) throw new Error("정리할 내용을 찾지 못했어요. 원본을 보며 직접 작성해 주세요.");
+        const res = { body: r.body, model: r.model, imgPages: r.imgPages, partial: r.partial, at: new Date().toISOString() };
+        run = null;
+        if (note()) { put({ draft: res }); showDraft = true; } else put({ ...res, edited: false, draft: null, prev: null }); // 이미 있으면 덮어쓰지 않고 따로 둠
+        JJ.toast(r.flagged ? `정리본을 만들었어요. 원본 확인이 필요한 곳 ${r.flagged}개를 표시했어요.` : "정리본을 만들었어요.");
+      } catch (e) {
+        run = null;
+        if (alive && e.code !== "stopped") askAi = { ready: false, why: e.message || "AI 분석에 실패했어요." };
+      }
+      drawPane();
+    }
+
+    /* ---------- 누르기 ---------- */
+    function arm(b, textOn, act) {
+      if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.was; act(); return; }
+      b.dataset.was = b.textContent; b.dataset.armed = "1"; b.textContent = textOn;
+      setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.was; } }, 3500);
+    }
+    async function onClick(e) {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const s = b.dataset, nt = note();
+      if (s.step) go(page + Number(s.step));
+      else if (s.go) go(Number(s.go));
+      else if (s.thumb) go(Number(s.thumb));
+      else if (s.zoom) setZoom(zoom * (s.zoom === "1" ? 1.2 : 1 / 1.2));
+      else if ("fit" in s) { setZoom(1); stage.scrollLeft = 0; }
+      else if ("full" in s) { if (document.fullscreenElement) document.exitFullscreen(); else $("[data-view]").requestFullscreen().catch(() => JJ.toast("이 브라우저에서는 전체화면을 쓸 수 없어요.")); }
+      else if ("railbtn" in s) { split.rail = !split.rail; saveSplit(); drawRail(); drawPage(); }
+      else if ("retry" in s) { paper.replaceChildren(); drawPage(); }
+      else if ("fold" in s) fold(!split.fold);
+      else if (s.cnt) { setN(n + Number(s.cnt)); }
+      else if ("zero" in s) arm(b, "한 번 더", () => { setN(0); flushN(); });
+      else if ("down" in s) {
+        b.disabled = true;
+        try { for (const f of pat().files) { await K().download(f); await new Promise((r) => setTimeout(r, 300)); } } catch (z) { JJ.toast(z.message); } finally { b.disabled = false; }
+      } else if ("edit" in s && b.closest(".kp-top")) openForm({ openDlg, pattern: pat() });
+      else if ("del" in s) arm(b, "한 번 더 눌러 삭제", () => { const files = pat().files; D().send([{ coll: "patterns", id, del: true }]); K().forget(files); unstash(); JJ.toast("도안을 삭제했어요. 연결된 작품은 그대로예요."); JJ.router.go("/knit/patterns"); });
+      else if (s.tab) { if (s.tab === tab) return; flushMemo(); keepEdit(); tab = s.tab; drawPane(); pane.scrollTop = 0; }
+      else if ("write" in s) startEdit();
+      else if ("editno" in s) { const out = () => { editing = false; unstash(); drawPane(); }; if (editDirty()) arm(b, "저장하지 않고 닫기", out); else out(); }
+      else if (s.more) { const sec = K().SECS.find((x) => x.k === s.more), li = b.previousElementSibling; JJ.motion.resize(b.parentElement, () => li.insertAdjacentHTML("beforeend", editRow(sec, {}))); li.lastElementChild.querySelector("textarea").focus(); }
+      else if ("cut" in s) { const r = b.closest(".kp-er"); JJ.motion.resize(r.parentElement, () => r.remove()); }
+      else if ("copy" in s) { const body = nt.draft && showDraft ? nt.draft.body : nt.body; try { await navigator.clipboard.writeText(K().plain(pat().name, body, memoText())); JJ.toast("정리본을 복사했어요."); } catch (z) { JJ.toast("복사하지 못했어요."); } }
+      else if ("ai" in s) startAi();
+      else if ("aino" in s) { askAi = null; drawPane(); }
+      else if ("airun" in s) runAi();
+      else if ("aistop" in s) { if (run) { run.stop = true; run.say("중단하고 있어요."); } }
+      else if ("draft" in s) { showDraft = !showDraft; drawPane(); }
+      else if ("dropdraft" in s) arm(b, "한 번 더 눌러 버리기", () => { showDraft = false; put({ draft: null }); drawPane(); });
+      else if ("usedraft" in s) { const keep = { body: nt.body, edited: !!nt.edited, model: nt.model || "", imgPages: nt.imgPages || [], partial: nt.partial || "", at: nt.at }; showDraft = false; put({ ...nt.draft, edited: false, draft: null, prev: keep }); drawPane(); JJ.toast("새 정리본으로 바꿨어요. 이전 정리본으로 되돌릴 수 있어요."); }
+      else if ("undo" in s) { const now = { body: nt.body, edited: !!nt.edited, model: nt.model || "", imgPages: nt.imgPages || [], partial: nt.partial || "", at: nt.at }; put({ ...nt.prev, prev: now }); drawPane(); JJ.toast("이전 정리본으로 바꿨어요."); }
+      else if (s.openwork) UI().openWorkLater(s.openwork);
+    }
+    area.addEventListener("click", onClick);
+    pageIn.addEventListener("change", () => go(Number(pageIn.value.replace(/\D/g, ""))));
+    pageIn.addEventListener("focus", () => pageIn.select());
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || e.target.closest("input,textarea,select,[role=separator]")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") { if (e.key === "PageDown" && e.target.closest("[data-pane]")) return; e.preventDefault(); go(page + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { if (e.key === "PageUp" && e.target.closest("[data-pane]")) return; e.preventDefault(); go(page - 1); }
+    };
+    const onFull = () => { const b = $("[data-full]"); if (b) b.textContent = document.fullscreenElement ? "전체화면 끝내기" : "전체화면"; };
+    // 저장소가 바뀌면(내 저장 · 상대방의 변경) 바뀐 부분만
+    let sig = "";
+    const signature = () => JSON.stringify([note(), memoText(), D().worksOf(id).map((w) => [w.id, w.name, w.date, w.cover])]);
+    sig = signature();
+    function onData() {
+      const p = pat();
+      if (!p) { if (alive) JJ.router.go("/knit/patterns"); return; }
+      drawHead();
+      const m = Number((D().mark(id) || {}).n) || 0;
+      if (m !== savedN && n === savedN && document.activeElement !== nIn) { n = savedN = m; nIn.value = n; }
+      const key = p.files.map((f) => f.id).join();
+      if (key !== fileKey) { fileKey = key; doc.close(); doc = K().open(p); rail.replaceChildren(); if (seen) seen.disconnect(); page = Math.min(page, doc.pages); paper.replaceChildren(); drawRail(); drawPage(); }
+      const now = signature();
+      if (now === sig) return;
+      sig = now;
+      const typing = pane.querySelector("[data-memo]");
+      if (editing && tab === "sum") return;
+      if (typing && document.activeElement === typing) return;
+      drawPane(tab === "memo");
+    }
+    const onHide = () => { stash(); flushPage(); flushN(); flushMemo(); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onFull);
+    document.addEventListener("jj:knit", onData);
+    window.addEventListener("pagehide", onHide);
+    drawPane(true);
+    drawPage();
+
+    return () => {
+      onHide();
+      alive = false;
+      if (run) run.stop = true;
+      shutAll();
+      ro.disconnect();
+      if (seen) seen.disconnect();
+      if (stopDraw) { try { stopDraw(); } catch (e) {} }
+      doc.close();
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      if (footer) footer.hidden = footerWas;
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onFull);
+      document.removeEventListener("jj:knit", onData);
+      window.removeEventListener("pagehide", onHide);
+    };
+  }
+
+  JJ.views.knitPattern = { title: (params) => { const p = D().pattern(params.id); return p ? p.name : "도안 보기"; }, nav: "knit-patterns", render, mount };
+})();

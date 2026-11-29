@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/knit-patterns — 조안코안 「도안 보기」(등록 · 원본 뷰어 · 정리본 · Gemini 무료 등급 AI 정리 · 단수 카운터 · 작품 연결) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-patterns.md)
 - Claude · claude/knit — 조안코안 신규 메뉴(전체개요 · 작품 기록 · 작품 종류 관리), 서버 knit.json 저장 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit.md)
 - Claude · claude/route-modal-tidy — 이동경로 모달: 연결 목록 제목만 · 소요시간 강조 · 이동수단 4칸(지하철 · 기타 직접 입력) · 참고 링크 칸 삭제, PR #41 에서 잘린 모달 CSS 복구 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_route-modal-tidy.md)
 - Claude · claude/naver-map — 카페탐방 지도를 네이버 지도로 교체, 국내/해외 지도 공통 연동(maps.js) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_naver-map.md)

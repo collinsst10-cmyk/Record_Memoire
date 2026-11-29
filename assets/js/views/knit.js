@@ -1,5 +1,5 @@
 /**
- * 조안코안 — 전체개요 · 작품 기록 (2026-11-29, PC 기준)
+ * 조안코안 — 전체개요 · 작품 기록 · 도안 보기(목록은 knit-patterns.js) (2026-11-29, PC 기준)
  * ---------------------------------------------------------
  * 데이터는 JJ.knit (작품 · 작품 종류). 집계 · 통계는 저장하지 않고 등록된 작품에서 매번 계산
  * 팝업(dialog.sm): 작품 상세 · 작품 추가/수정 · 작품 종류 관리(양식 위에 겹쳐 열 수 있음), 사진 확대는 JJ.overlay.dialog
@@ -9,7 +9,7 @@
 JJ.views.knit = (function () {
   const D = () => JJ.knit;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const TABS = [["overview", "전체개요"], ["works", "작품 기록"]];
+  const TABS = [["overview", "전체개요"], ["works", "작품 기록"], ["patterns", "도안 보기"]];
   const METHODS = [["crochet", "코바늘"], ["needle", "대바늘"], ["etc", "기타"]];
   const SORTS = [["new", "최신순"], ["old", "오래된순"]];
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 이 기기에만 보관돼요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
@@ -27,6 +27,7 @@ JJ.views.knit = (function () {
 
   let tab = "overview";
   let chartYear = null;
+  let openLater = ""; // 도안 화면에서 고른 작품: 작품 기록이 열리면 상세를 띄움
   const filter = { year: "", cat: "", sort: "new", q: "" };
 
   /* ---------- 조각 ---------- */
@@ -129,44 +130,9 @@ JJ.views.knit = (function () {
       <div data-list>${list()}</div>`;
   }
 
-  function render(params) {
-    tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
-    checkFilter();
-    return `
-      <div class="container kn" data-kn>
-        <nav class="kn-tabs" aria-label="조안코안 메뉴">${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
-        <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : works()}</div>
-      </div>`;
-  }
-
-  function mount(root) {
-    const area = root.querySelector("[data-kn]"), body = area.querySelector("[data-body]");
-    let alive = true;
-    const myTab = tab;
-
-    const line = area.querySelector(".kn-tabs__line");
-    const setLine = () => { const a = area.querySelector(".kn-tab.is-active"); line.style.left = a.offsetLeft + "px"; line.style.width = a.offsetWidth + "px"; };
-    setLine();
-    if (document.fonts) document.fonts.ready.then(() => alive && setLine());
-    window.addEventListener("resize", setLine);
-
-    function redraw(el, html) {
-      JJ.motion.swap(el, () => { el.innerHTML = html; });
-      JJ.cloud.hydrate(el);
-    }
-    function drawList() {
-      body.querySelector("[data-filters]").innerHTML = filters();
-      body.querySelector("[data-sort]").innerHTML = dd("sort", "정렬", label(SORTS, filter.sort));
-      redraw(body.querySelector("[data-list]"), list());
-    }
-    function draw() {
-      if (!alive) return;
-      checkFilter();
-      if (myTab === "works") drawList(); else redraw(body, overview());
-    }
-
-    /* ---------- 팝업 껍데기 (겹쳐 열 수 있음) ---------- */
+  /* ---------- 팝업 껍데기 (겹쳐 열 수 있음, 도안 화면도 같이 씀) ---------- */
+  const head = (title, sub) => `<div class="sm-head"><div><h2 class="sm-title">${title}</h2>${sub ? `<p class="sm-date">${sub}</p>` : ""}</div><button class="sm-x" type="button" data-close>닫기</button></div>`;
+  function dialogKit(root, isAlive) {
     const dialogs = [];
     const shutAll = () => [...dialogs].reverse().forEach((d) => d.close(true));
     // o: { cls, dirty(), saving(), onClose(), onData() }
@@ -202,7 +168,7 @@ JJ.views.knit = (function () {
         if (!dialogs.length) { rootEl.classList.remove("sm-lock"); rootEl.style.removeProperty("--sm-gap"); }
         if (o.onClose) o.onClose();
         const b = back && back.isConnected ? back : backSel ? root.querySelector(backSel) : null;
-        if (b && alive) b.focus({ preventScroll: true });
+        if (b && isAlive()) b.focus({ preventScroll: true });
       }
       const onData = () => { if (o.onData) o.onData(); };
       const me = { dlg, close, ask };
@@ -228,7 +194,47 @@ JJ.views.knit = (function () {
       JJ.cloud.hydrate(dlg);
       return me;
     }
-    const head = (title, sub) => `<div class="sm-head"><div><h2 class="sm-title">${title}</h2>${sub ? `<p class="sm-date">${sub}</p>` : ""}</div><button class="sm-x" type="button" data-close>닫기</button></div>`;
+    return { openDlg, shutAll };
+  }
+
+  function render(params) {
+    tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
+    checkFilter();
+    return `
+      <div class="container kn" data-kn>
+        <nav class="kn-tabs" aria-label="조안코안 메뉴">${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
+        <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : JJ.knitPatterns.html()}</div>
+      </div>`;
+  }
+
+  function mount(root) {
+    const area = root.querySelector("[data-kn]"), body = area.querySelector("[data-body]");
+    let alive = true, sub = null;
+    const myTab = tab;
+
+    const line = area.querySelector(".kn-tabs__line");
+    const setLine = () => { const a = area.querySelector(".kn-tab.is-active"); line.style.left = a.offsetLeft + "px"; line.style.width = a.offsetWidth + "px"; };
+    setLine();
+    if (document.fonts) document.fonts.ready.then(() => alive && setLine());
+    window.addEventListener("resize", setLine);
+
+    function redraw(el, html) {
+      JJ.motion.swap(el, () => { el.innerHTML = html; });
+      JJ.cloud.hydrate(el);
+    }
+    function drawList() {
+      body.querySelector("[data-filters]").innerHTML = filters();
+      body.querySelector("[data-sort]").innerHTML = dd("sort", "정렬", label(SORTS, filter.sort));
+      redraw(body.querySelector("[data-list]"), list());
+    }
+    function draw() {
+      if (!alive) return;
+      checkFilter();
+      if (myTab === "patterns") sub.draw(); else if (myTab === "works") drawList(); else redraw(body, overview());
+    }
+
+    const { openDlg, shutAll } = dialogKit(root, () => alive);
 
     /* ---------- 작품 상세 ---------- */
     function openWork(id) {
@@ -253,6 +259,7 @@ JJ.views.knit = (function () {
                 ${row("뜨개 방식", esc(label(METHODS, w.method)))}
                 ${row("사용한 실", esc(w.yarn))}
                 ${row("사용한 바늘", esc(w.tool))}
+                ${row("연결한 도안", w.patternId && D().pattern(w.patternId) ? `<a class="kn-link" href="#/knit/pattern/${esc(w.patternId)}">${esc(D().pattern(w.patternId).name)}</a>` : "")}
                 ${row("도안 및 참고 링크", ref)}
               </dl>
               ${w.note ? `<section class="kn-note"><h3>제작 소감 및 메모</h3><p class="kn-pre">${esc(w.note)}</p></section>` : ""}
@@ -427,7 +434,8 @@ JJ.views.knit = (function () {
             <p class="sm-note" data-period></p>
             <div class="kn-two"><div class="sm-f"><span class="sm-lab">제작자</span>${chips("maker", people().map((p, i) => [i, esc(p)]), "제작자")}</div><div class="sm-f"><span class="sm-lab">뜨개 방식</span>${chips("method", METHODS, "뜨개 방식")}</div></div>
             <div class="kn-two">${field("yarn", "사용한 실", 'maxlength="200"')}${field("tool", "사용한 바늘", 'maxlength="200"')}</div>
-            <div class="kn-two">${field("pattern", "도안", 'maxlength="300"')}${field("link", "참고 링크", 'type="url" maxlength="500" placeholder="https://"')}</div>
+            ${D().patterns().length ? `<div class="sm-f kn-gap"><label class="sm-lab" for="kn-patternId">연결할 도안</label><select class="sm-in" id="kn-patternId" name="patternId"><option value="">선택 안 함</option>${D().patterns().map((p) => `<option value="${esc(p.id)}"${p.id === x.patternId ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div>` : ""}
+            <div class="kn-two">${field("pattern", "도안 이름 · 설명", 'maxlength="300"')}${field("link", "참고 링크", 'type="url" maxlength="500" placeholder="https://"')}</div>
           </div>
         </div>
         <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
@@ -480,6 +488,7 @@ JJ.views.knit = (function () {
           if (w && !D().work(w.id)) throw new Error("이미 삭제된 작품이에요.");
           const item = { id: w ? w.id : D().newId("kn"), name: f.name.value.trim(), catId: pick.cat, date, start, photos: up.photos, cover: up.cover, maker: pick.maker === "" ? null : Number(pick.maker), method: pick.method, note: f.note.value.trim(), link };
           ["yarn", "tool", "pattern"].forEach((k) => { item[k] = f[k].value.trim(); });
+          if (f.patternId) item.patternId = f.patternId.value;
           if (isNew) item.createdAt = new Date().toISOString();
           D().send([{ coll: "works", item, edit: !isNew }]);
           saved = true;
@@ -496,8 +505,8 @@ JJ.views.knit = (function () {
       const swatches = (id, now) => `<div class="kn-sws" role="group" aria-label="색상">${COLORS.map(([c, n]) => `<button type="button" class="kn-sw" style="background:${c}" data-color="${c}" data-for="${esc(id)}" aria-label="${n}" title="${n}" aria-pressed="${hex(now).toLowerCase() === c.toLowerCase()}"></button>`).join("")}</div>`;
       const fresh = { color: COLORS[0][0] };
       function delHtml(c) {
-        const n = D().inCat(c.id).length, others = D().cats().filter((y) => y.id !== c.id);
-        return `<div class="kn-catmv">${n ? `<label>작품 ${n}점을 옮길 종류<select class="sm-in" data-to>${others.map((y) => `<option value="${esc(y.id)}"${y.id === "etc" ? " selected" : ""}>${esc(y.name)}</option>`).join("")}</select></label>` : "<span>이 종류를 삭제할까요?</span>"}
+        const w = D().inCat(c.id).length, p = D().patternsInCat(c.id).length, n = w + p, others = D().cats().filter((y) => y.id !== c.id);
+        return `<div class="kn-catmv">${n ? `<label>${[w && `작품 ${w}점`, p && `도안 ${p}개`].filter(Boolean).join(" · ")}${p ? "를" : "을"} 옮길 종류<select class="sm-in" data-to>${others.map((y) => `<option value="${esc(y.id)}"${y.id === "etc" ? " selected" : ""}>${esc(y.name)}</option>`).join("")}</select></label>` : "<span>이 종류를 삭제할까요?</span>"}
           <button class="sm-btn" type="button" data-cat-no>취소</button><button class="sm-btn sm-btn--leave" type="button" data-cat-ok="${esc(c.id)}">${n ? "옮기고 삭제" : "삭제"}</button></div>`;
       }
       const rows = () => { const xs = D().cats(); return xs.map((c) => `<li data-cat="${esc(c.id)}"><div class="kn-catrow">
@@ -593,12 +602,16 @@ JJ.views.knit = (function () {
     }
     const onInput = (e) => { if (!e.target.matches("[data-q]")) return; filter.q = e.target.value; redraw(body.querySelector("[data-list]"), list()); };
     const onSync = (e) => { const el = area.querySelector("[data-sync]"); if (el) el.textContent = SYNC[e.detail.state] || ""; };
+    if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw });
+    if (openLater && myTab === "works") { const id = openLater; setTimeout(() => alive && openWork(id)); }
+    openLater = "";
     area.addEventListener("click", onClick);
     area.addEventListener("input", onInput);
     document.addEventListener("jj:knit", draw);
     document.addEventListener("jj:knit-sync", onSync);
     return () => {
       alive = false;
+      if (sub) sub.free();
       shutAll();
       JJ.overlay.closeMenu();
       window.removeEventListener("resize", setLine);
@@ -606,6 +619,8 @@ JJ.views.knit = (function () {
       document.removeEventListener("jj:knit-sync", onSync);
     };
   }
+
+  JJ.knitUI = { dialogKit, head, dot, catHtml, img, dd, hex, openWorkLater(id) { openLater = id; JJ.router.go("/knit/works"); } };
 
   return {
     title: () => (tab === "overview" ? "조안코안" : label(TABS, tab)),
