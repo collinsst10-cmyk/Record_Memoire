@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/knit | 조안코안 신규 메뉴(전체개요 · 작품 기록): 새 `assets/js/knit.js` · `assets/js/views/knit.js` · `assets/css/knit.css`, `index.html`(메뉴 · 로드), `router.js`(routes 두 줄) · `cloud.js`(연결 한 줄 · 작은 사진 크기 선택), `apps-script/Code.gs`(knit.json 저장) | 9409815 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit.md |
 | Claude | PR 대기 | claude/route-modal-tidy | 이동경로 모달 다듬기: `assets/js/views/route-modal.js`, `assets/css/sched-modal.css`, `index.html` | c5fe475 | PR #46(카페 지도)과 `index.html` 만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261129_route-modal-tidy.md |
 | Claude | PR 대기 | claude/naver-map | 카페탐방 네이버 지도 교체 · 지도 공통 연동: 새 `assets/js/maps.js` · `maps-config.js` · `네이버지도_설정_안내.md`, `assets/js/views/cafes.js` · `assets/css/cafes.css`, `assets/js/motion.js`(비교 제외 요소 추가), `index.html` | b983603 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_naver-map.md |
 | Claude | PR 대기 | claude/budget-remove-detail | 경비 계획 「세부항목 상세」 화면 삭제: `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | b983603 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-remove-detail.md |

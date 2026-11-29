@@ -11,6 +11,7 @@
  *      Record JJ/
  *        memories.json     추억 기록 목록
  *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
+ *        knit.json         조안코안 (뜨개 작품 · 작품 종류)
  *        photos/           사진 원본(최대 1920px)과 작은 사진(480px)
  *
  * ⚠️ 아래 두 값은 이 Apps Script 편집기 안에서만 채우세요. (GitHub 저장소에는 올리지 않습니다)
@@ -63,9 +64,11 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3, cafeVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3, cafeVersion: 1, knitVersion: 1 });
       case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
       case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
+      case 'knitGet':      return json_({ ok: true, knit: readKnit_() });
+      case 'knitBulk':     return json_({ ok: true, knit: knitBulk_(p, user) });
       case 'travelBulk':   return json_({ ok: true, travel: travelBulk_(p, user) });
       case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
       case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
@@ -777,6 +780,98 @@ function cafeBulk_(p, user) {
     getCafeFile_().setContent(text);
     // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
     const after = cafeFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* ---------------------------------------------------------
+ * 조안코안(뜨개 작품) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 1)
+ *   { version: 1, items: { works: [], cats: [] } }
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - cats 는 기본 분류(사이트 knit.js)에서 바꾼 것만. 지운 분류는 removed 로 남기고, 연결된 작품은 to 분류로 옮김
+ *   - 더 이상 쓰지 않는 작품 사진은 휴지통으로
+ * --------------------------------------------------------- */
+var KNIT_COLLS_ = ['works', 'cats'];
+
+function getKnitFile_() {
+  const id = props_().getProperty('KNIT_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('knit.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('knit.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('KNIT_ID', file.getId());
+  return file;
+}
+
+function readKnit_() {
+  let doc;
+  try {
+    doc = JSON.parse(getKnitFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'knit.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  KNIT_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function knitFileIds_(doc) {
+  const ids = new Set();
+  doc.items.works.forEach(function (w) {
+    (Array.isArray(w.photos) ? w.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
+  return ids;
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll: 'works', id, del: true } | { coll: 'cats', id, del: true, to }] }
+function knitBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const idOk = function (v) { return /^[\w-]{1,60}$/.test(String(v || '')); };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readKnit_();
+    const before = knitFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || KNIT_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del && o.coll === 'works') { doc.items.works = list.filter(function (x) { return x.id !== o.id; }); return; }
+      const item = o.del ? { id: String(o.id || ''), removed: true } : (cleanTravelValue_(o.item || {}, 0) || {});
+      if (!idOk(item.id)) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      if (o.del) {
+        if (o.to && (!idOk(o.to) || o.to === o.id)) throw codeError_('bad_request', '옮길 분류를 확인해 주세요.');
+        doc.items.works.forEach(function (w) { if (w.catId === o.id) { w.catId = o.to || ''; w.updatedAt = now; w.updatedBy = user.email; } });
+      } else if (!String(item.name || '').trim()) throw codeError_('bad_request', o.coll === 'works' ? '작품명을 입력해 주세요.' : '분류 이름을 입력해 주세요.');
+      if (o.coll === 'works') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ''))) throw codeError_('bad_request', '완성일을 확인해 주세요.');
+        if (!Array.isArray(item.photos) || !item.photos.length) throw codeError_('bad_request', '작품 사진을 등록해 주세요.');
+      }
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 작품은 되살리지 않음
+        if (list.length >= 3000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 4000000) throw codeError_('bad_request', '작품 자료가 너무 커요.');
+    getKnitFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = knitFileIds_(doc);
     const gone = Array.from(before).filter(function (id) { return !after.has(id); });
     if (gone.length) {
       const main = getDataFile_().getBlob().getDataAsString('UTF-8');
