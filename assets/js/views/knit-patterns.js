@@ -414,7 +414,7 @@
     const memoText = () => (D().memo(id) || {}).text || "";
     const when = (t) => (t ? JJ.date.dot(JJ.date.toISO(new Date(t))) : "");
     function status(nt) {
-      const bits = [nt.model ? `AI 정리 (${esc(nt.model)})` : "직접 작성", when(nt.at), nt.edited && nt.model ? "직접 고침" : ""].filter(Boolean).join(" · ");
+      const bits = [nt.model ? `AI 정리 · ${esc(nt.model)}` : "직접 작성", when(nt.at), nt.edited && nt.model ? "직접 고침" : ""].filter(Boolean).join(" · ");
       const img = (nt.imgPages || []).length ? `<p class="kp-mini">그림에서만 읽은 쪽: ${nt.imgPages.map((x) => `<button type="button" class="kn-link" data-go="${x}">p.${x}</button>`).join(" ")} — 숫자를 원본과 대조해 주세요.</p>` : "";
       return `<p class="kp-mini">${bits}</p>${img}${nt.partial ? `<p class="kp-mini kp-mini--warn">${esc(nt.partial)}</p>` : ""}`;
     }
@@ -422,17 +422,23 @@
       if (run) return `<div class="kp-ai" role="status"><p data-say>${esc(run.text || "분석을 준비하고 있어요.")}</p><div class="kp-ai__acts"><button class="kn-btn" type="button" data-aistop>중단</button></div></div>`;
       if (!askAi) return "";
       if (askAi.wait) return `<div class="kp-ai" role="status"><p>AI 연결을 확인하고 있어요.</p></div>`;
-      if (!askAi.ready) return `<div class="kp-ai"><p>${esc(askAi.why)}</p><p class="kp-mini">원본 열람과 정리본 직접 작성은 그대로 쓸 수 있어요.</p><div class="kp-ai__acts"><button class="kn-btn" type="button" data-aino>닫기</button></div></div>`;
+      if (askAi.paste) return `<div class="kp-ai"><p>ChatGPT · Gemini 같은 AI 로 직접 만들어 넣기</p>
+        <ol class="kp-how"><li><button class="kn-link" type="button" data-cprompt>지시문 복사</button> <button class="kn-link" type="button" data-down>원본 내려받기</button></li><li>AI 대화창에 원본 파일을 첨부하고 지시문을 붙여 넣어 보내기</li><li>AI 가 만든 결과를 모두 복사해 아래에 붙여 넣기 <label class="kn-link kp-load">파일로 넣기<input type="file" accept=".json,.txt" data-pfile></label></li></ol>
+        <textarea class="kp-paste" data-paste aria-label="AI 결과" placeholder="{ 로 시작하는 결과를 붙여 넣으세요." spellcheck="false"></textarea>
+        <p class="kp-mini kp-mini--warn" data-perr role="alert"></p>
+        <p class="kp-mini">도안을 어느 AI 로 보낼지는 직접 고르는 거예요. 외부에 보내도 되는 도안인지 확인해 주세요.</p>
+        <div class="kp-ai__acts"><span></span><button class="kn-btn" type="button" data-aino>취소</button><button class="kn-btn kn-btn--navy" type="button" data-adopt>정리본으로 넣기</button></div></div>`;
+      if (!askAi.ready) return `<div class="kp-ai"><p>${esc(askAi.why)}</p>${askAi.nokey ? `<details class="kp-key"><summary>무료 키 등록하는 방법 (한 번만)</summary><ol class="kp-how"><li><a class="kn-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 에서 「새 프로젝트」로 API 키 만들기 — 결제 계정은 연결하지 않기</li><li><a class="kn-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> › Record JJ 서버 › 프로젝트 설정(톱니) › 스크립트 속성 추가</li><li>속성 이름 <code>GEMINI_API_KEY</code>, 값에 만든 키를 넣고 저장 — 새 배포는 필요 없어요</li></ol></details>` : ""}<p class="kp-mini">키 없이도 다른 AI 로 만든 결과를 붙여 넣거나 직접 쓸 수 있어요.</p><div class="kp-ai__acts"><button class="kn-btn kn-btn--navy" type="button" data-pastego>다른 AI 로 만들기</button><button class="kn-btn" type="button" data-aino>닫기</button></div></div>`;
       const end = Math.min(doc.pages, K().MAX_PAGES);
       return `<div class="kp-ai"><p>고른 쪽의 그림과 글자를 <b>Google Gemini</b>(${esc(askAi.model)} 무료 등급)로 보내 정리해요.</p>
         <p class="kp-mini">무료 등급에서는 Google 이 보낸 내용을 제품 개선에 쓸 수 있고 사람이 검토할 수도 있어요. 외부에 보내면 안 되는 도안이나 개인정보가 있으면 쓰지 마세요. 결과는 틀릴 수 있어 원본 확인이 필요해요.</p>
         <div class="kp-ai__acts"><label>분석할 쪽 <input data-from inputmode="numeric" value="1" maxlength="4" aria-label="처음 쪽"> ~ <input data-to inputmode="numeric" value="${end}" maxlength="4" aria-label="마지막 쪽"></label><span></span><button class="kn-btn" type="button" data-aino>취소</button><button class="kn-btn kn-btn--navy" type="button" data-airun>동의하고 만들기</button></div>
-        <p class="kp-mini">오늘 ${askAi.used}/${askAi.daily}회 사용 · 4쪽마다 1회 · 한 번에 ${K().MAX_PAGES}쪽까지</p></div>`;
+        <p class="kp-mini"><button class="kn-link" type="button" data-pastego>다른 AI 로 만든 결과 넣기</button> · 오늘 ${askAi.used}/${askAi.daily}회 사용 · 4쪽마다 1회 · 한 번에 ${K().MAX_PAGES}쪽까지</p></div>`;
     };
     function sumHtml() {
       const nt = note(), p = pat();
       if (editing) return "";
-      if (!nt) return `${aiBox()}<div class="kp-blank"${askAi || run ? " hidden" : ""}><p>아직 정리본이 없어요.</p><div><button class="kn-btn kn-btn--navy" type="button" data-ai>AI 정리본 만들기</button><button class="kn-btn" type="button" data-write>직접 작성</button></div></div>${memoText() && !askAi && !run ? bodyHtml({}, memoText()) : ""}`;
+      if (!nt) return `${aiBox()}<div class="kp-blank"${askAi || run ? " hidden" : ""}><p>아직 정리본이 없어요.</p><div><button class="kn-btn kn-btn--navy" type="button" data-ai>AI 정리본 만들기</button><button class="kn-btn" type="button" data-pastego>AI 결과 붙여넣기</button><button class="kn-btn" type="button" data-write>직접 작성</button></div></div>${memoText() && !askAi && !run ? bodyHtml({}, memoText()) : ""}`;
       const draft = nt.draft && showDraft;
       const b = draft ? nt.draft.body : nt.body;
       return `<div class="kp-tools"><button type="button" data-write>수정</button><button type="button" data-copy>복사</button><button type="button" data-ai>다시 생성</button>${nt.prev ? '<button type="button" data-undo>이전 정리본으로</button>' : ""}</div>
@@ -500,16 +506,33 @@
         const r = await K().analyze(pat().name, doc, a, b, st);
         if (!alive || !pat()) return;
         if (K().isEmpty(r.body)) throw new Error("정리할 내용을 찾지 못했어요. 원본을 보며 직접 작성해 주세요.");
-        const res = { body: r.body, model: r.model, imgPages: r.imgPages, partial: r.partial, at: new Date().toISOString() };
         run = null;
-        if (note()) { put({ draft: res }); showDraft = true; } else put({ ...res, edited: false, draft: null, prev: null }); // 이미 있으면 덮어쓰지 않고 따로 둠
-        JJ.toast(r.flagged ? `정리본을 만들었어요. 원본 확인이 필요한 곳 ${r.flagged}개를 표시했어요.` : "정리본을 만들었어요.");
+        putResult(r);
       } catch (e) {
         run = null;
         if (alive && e.code !== "stopped") askAi = { ready: false, why: e.message || "AI 분석에 실패했어요." };
       }
       drawPane();
     }
+
+    const putResult = (r) => {
+      const res = { body: r.body, model: r.model, imgPages: r.imgPages, partial: r.partial, at: new Date().toISOString() };
+      if (note()) { put({ draft: res }); showDraft = true; } else put({ ...res, edited: false, draft: null, prev: null }); // 이미 있으면 덮어쓰지 않고 따로 둠
+      JJ.toast(r.flagged ? `정리본을 만들었어요. 원본 확인이 필요한 곳 ${r.flagged}개를 표시했어요.` : "정리본을 만들었어요.");
+    };
+    async function adoptPaste(b) {
+      const t = pane.querySelector("[data-paste]").value, err = pane.querySelector("[data-perr]");
+      if (!t.trim()) { err.textContent = "AI 결과를 붙여 넣어 주세요."; return; }
+      b.disabled = true; b.textContent = "확인하는 중";
+      try {
+        const r = await K().adopt(t, doc);
+        if (!alive || !pat()) return;
+        askAi = null;
+        putResult(r);
+        drawPane();
+      } catch (e) { if (!alive) return; err.textContent = e.message; b.disabled = false; b.textContent = "정리본으로 넣기"; }
+    }
+    pane.addEventListener("change", async (e) => { if (!e.target.matches("[data-pfile]") || !e.target.files[0]) return; pane.querySelector("[data-paste]").value = await e.target.files[0].text(); });
 
     /* ---------- 누르기 ---------- */
     function arm(b, textOn, act) {
@@ -546,6 +569,9 @@
       else if ("ai" in s) startAi();
       else if ("aino" in s) { askAi = null; drawPane(); }
       else if ("airun" in s) runAi();
+      else if ("pastego" in s) { askAi = { paste: true }; drawPane(); }
+      else if ("cprompt" in s) { try { await navigator.clipboard.writeText(K().prompt(pat().name, doc.pages)); JJ.toast("지시문을 복사했어요."); } catch (z) { JJ.toast("복사하지 못했어요."); } }
+      else if ("adopt" in s) adoptPaste(b);
       else if ("aistop" in s) { if (run) { run.stop = true; run.say("중단하고 있어요."); } }
       else if ("draft" in s) { showDraft = !showDraft; drawPane(); }
       else if ("dropdraft" in s) arm(b, "한 번 더 눌러 버리기", () => { showDraft = false; put({ draft: null }); drawPane(); });
@@ -577,6 +603,8 @@
       const now = signature();
       if (now === sig) return;
       sig = now;
+      const pasting = pane.querySelector("[data-paste]");
+      if (pasting && pasting.value) return; // 붙여 넣던 내용 유지
       const typing = pane.querySelector("[data-memo]");
       if (editing && tab === "sum") return;
       if (typing && document.activeElement === typing) return;
