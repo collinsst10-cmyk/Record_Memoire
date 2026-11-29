@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/budget-item-manage — 경비 계획 세부항목 조회/편집 · 관리 열 · 결제 상태 메뉴 · 부분 결제 모달 · 숙소 유형 아이콘, 사이트 공통 모달/드롭다운 닫기(overlay.js) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-item-manage.md)
 - Claude · claude/morph-motion — 사이트 공통 모핑 전환(메뉴 · 날짜 선택 배경 이동, 콘텐츠 교차, 카드 재배치, 높이 · 푸터, 버튼 너비, 팝업 · 접기), AGENTS.md 「모션 규칙」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_morph-motion.md)
 - Claude · claude/cafe-explore — 카페탐방 신규 메뉴(전체개요 · 가보고 싶은 카페 · 방문 기록 · 카페 지도), 서버 cafes.json 저장 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_cafe-explore.md)
 - Claude · claude/travel-routes — 일정관리: 「전체 일정」 대신 「이동경로 및 방법」(카드 · 모달 · 상세 · 이동 일정 연동), 더 보기 · 추가 옵션 제거 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_travel-routes.md)
