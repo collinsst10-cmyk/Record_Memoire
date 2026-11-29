@@ -1124,35 +1124,22 @@ JJ.honeymoon = (function () {
       </div>`;
   }
 
-  // 3단계 메뉴(.l3 세그먼트 탭, travel.css): 화면을 다시 그려도 고른 칸이 부드럽게 바뀌어 보이도록
-  let lastL3 = null;
-  function fadeL3(root, sec) {
-    const tabs = [...root.querySelectorAll(".l3 > a")];
-    const at = tabs.findIndex((a) => a.matches('[aria-current="page"], [aria-selected="true"]'));
-    const was = lastL3 && lastL3.sec === sec ? lastL3.at : at;
-    lastL3 = { sec, at };
-    if (at < 0 || was === at || !tabs[was] || window.matchMedia("(max-width: 880px), (prefers-reduced-motion: reduce)").matches) return;
-    const look = (el) => { const c = getComputedStyle(el); return { backgroundColor: c.backgroundColor, borderColor: c.borderTopColor, color: c.color }; };
-    const on = look(tabs[at]), off = look(tabs[was]);
-    tabs[at].animate([off, on], { duration: 180, easing: "ease" });
-    tabs[was].animate([on, off], { duration: 180, easing: "ease" });
-  }
-
   function mount(root, params) {
-    fadeL3(root, secOf(params));
     pickTrip(params);
     const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP, id); } catch (e) {} JJ.router.go(`/trips?sec=${sec || "overview"}&trip=${id}`); };
     const form = root.querySelector("[data-hm-form]");
     let editing = null; // { coll, item } | { info: true }
     const open = (html, state) => {
       editing = state;
-      form.innerHTML = html;
-      form.hidden = false;
-      form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      JJ.motion.resize(form.parentElement, () => {
+        form.innerHTML = html;
+        form.hidden = false;
+        form.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
       const first = form.querySelector("input, select, textarea");
       if (first) setTimeout(() => first.focus({ preventScroll: true }), 200);
     };
-    const close = () => { form.hidden = true; form.innerHTML = ""; editing = null; };
+    const close = () => { JJ.motion.resize(form.parentElement, () => { form.hidden = true; form.innerHTML = ""; }); editing = null; };
     // 선택된 탭이 보이도록 (모바일 가로 스크롤)
     root.querySelectorAll(".hm-sec.is-active, .hm-day.is-active, .trip-tabs__item.is-active").forEach((a) => a.scrollIntoView({ block: "nearest", inline: "center" }));
 

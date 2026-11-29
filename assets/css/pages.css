@@ -35,7 +35,7 @@
   border-radius: var(--radius-pill);
   font-size: var(--fs-sm);
   color: var(--c-muted);
-  transition: all var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .segmented__item:hover { color: var(--c-ink); }
 .segmented__item.is-active { background: var(--c-surface); color: var(--c-ink); box-shadow: var(--shadow-sm); }
@@ -109,7 +109,7 @@
   color: var(--c-muted);
   padding-left: var(--sp-4);
   border-left: 1px solid var(--c-line);
-  transition: all var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .year-nav__item:hover { color: var(--c-ink); }
 .year-nav__item.is-active { color: var(--c-ink); border-left-color: var(--c-ink); }

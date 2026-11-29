@@ -176,10 +176,10 @@ JJ.views.admin = {
           rerender();
           break;
         case "edit":
-          view.hidden = true; form.hidden = false; form.name.focus();
+          JJ.motion.resize(form.parentElement, () => { view.hidden = true; form.hidden = false; }); form.name.focus();
           break;
         case "cancel":
-          form.hidden = true; view.hidden = false;
+          JJ.motion.resize(form.parentElement, () => { form.hidden = true; view.hidden = false; });
           break;
         case "delete":
           if (armed !== id) {

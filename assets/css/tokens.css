@@ -125,8 +125,19 @@
   --shadow-md: 0 14px 30px -14px rgba(31, 58, 95, 0.28);
   --shadow-card: 0 1px 0 rgba(31, 58, 95, 0.06), 0 10px 24px -18px rgba(31, 58, 95, 0.35);
 
-  /* ---- 움직임 ---- */
-  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* ---- 움직임 ---- (화면 전환은 --motion-*, 마우스 올림 같은 작은 반응은 --dur-*) */
+  --motion-ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --motion-page: 300ms;     /* 메인 메뉴: 화면 교체 */
+  --motion-menu: 280ms;     /* 메뉴 · 탭의 선택 배경 */
+  --motion-date: 250ms;     /* 날짜 선택 배경 */
+  --motion-content: 250ms;  /* 새 콘텐츠가 나타남 */
+  --motion-exit: 160ms;     /* 이전 콘텐츠가 사라짐 (새 콘텐츠를 가리지 않게 짧게) */
+  --motion-height: 450ms;   /* 높이 · 푸터 */
+  --motion-move: 350ms;     /* 카드 재배치 */
+  --motion-button: 280ms;   /* 버튼 너비 */
+  --motion-popup: 220ms;    /* 팝업 */
+  --motion-shift: 6px;      /* 나타날 때 움직이는 거리 */
+  --ease: var(--motion-ease);
   --dur-fast: 160ms;
   --dur: 280ms;
   --dur-slow: 600ms;

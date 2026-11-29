@@ -594,7 +594,7 @@ JJ.hmBudget = (function () {
     document.body.append(dlg);
     const leave = () => dlg.close();
     window.addEventListener("hashchange", leave);
-    const end = () => { window.removeEventListener("hashchange", leave); dlg.remove(); if (modal === dlg) modal = null; };
+    const end = () => { window.removeEventListener("hashchange", leave); setTimeout(() => dlg.remove(), JJ.motion.ms("popup")); if (modal === dlg) modal = null; }; // 흐려지는 동안만 남겨 둠
     dlg.addEventListener("close", end);
     dlg.close = () => { HTMLDialogElement.prototype.close.call(dlg); end(); }; // close 이벤트는 늦게 오므로 바로 치움
     dlg.addEventListener("click", (e) => { if (e.target.closest("[data-bc-close]")) dlg.close(); });
@@ -693,7 +693,7 @@ JJ.hmBudget = (function () {
       else if ("custom" in d) {
         st.custom = !st.custom;
         b.setAttribute("aria-pressed", st.custom); b.setAttribute("aria-expanded", st.custom);
-        $("[data-custom-box]").hidden = !st.custom;
+        JJ.motion.resize($("[data-custom-box]").parentElement, () => { $("[data-custom-box]").hidden = !st.custom; });
         if (st.custom) name.focus();
         sync();
       }

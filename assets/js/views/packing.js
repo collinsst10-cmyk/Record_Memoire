@@ -127,7 +127,7 @@ JJ.hmPack = (function () {
       if (!b) return;
       const ae = document.activeElement;
       const keep = focusSel || (ae && b.contains(ae) && ae.id ? "#" + ae.id : null);
-      b.innerHTML = side() + main();
+      JJ.motion.swap(b, () => { b.innerHTML = side() + main(); });
       const tab = root.querySelector(".hm-subtab.is-active span"); // 위 하위 탭의 「준비물 완료/전체」 숫자도 함께
       if (tab) { const xs = items(); tab.textContent = `${xs.filter((x) => x.packed).length}/${xs.length}`; }
       if (keep) { const el = b.querySelector(keep); if (el) el.focus({ preventScroll: true }); }

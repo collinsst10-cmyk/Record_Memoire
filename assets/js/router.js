@@ -90,10 +90,15 @@ JJ.router = (function () {
   function render() {
     const { path, query } = parseHash();
     const m = match(path);
-    const view = JJ.views[m.view] || JJ.views.notFound;
     const params = { ...m.params, query };
     const root = document.getElementById("main");
 
+    // 이전 화면 → 새 화면을 부드럽게 잇는다(motion.js). 메뉴가 바뀌면 통째로, 같은 메뉴 안에서는 바뀐 요소만
+    JJ.motion.swap(root, () => draw(m, params, path, root), { skip: !current, full: !!current && current.name !== m.view });
+  }
+
+  function draw(m, params, path, root) {
+    const view = JJ.views[m.view] || JJ.views.notFound;
     if (typeof cleanup === "function") cleanup();
     cleanup = null;
 
@@ -114,7 +119,7 @@ JJ.router = (function () {
       window.scrollTo({ top: 0, behavior: "instant" });
       root.focus({ preventScroll: true });
     }
-    current = { path, view: active };
+    current = { path, view: active, name: m.view };
     document.dispatchEvent(new CustomEvent("jj:route", { detail: { view: m.view, nav: active.nav, path } }));
   }
 

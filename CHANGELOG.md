@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/morph-motion — 사이트 공통 모핑 전환(메뉴 · 날짜 선택 배경 이동, 콘텐츠 교차, 카드 재배치, 높이 · 푸터, 버튼 너비, 팝업 · 접기), AGENTS.md 「모션 규칙」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_morph-motion.md)
 - Claude · claude/travel-routes — 일정관리: 「전체 일정」 대신 「이동경로 및 방법」(카드 · 모달 · 상세 · 이동 일정 연동), 더 보기 · 추가 옵션 제거 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_travel-routes.md)
 - Claude · claude/nights-bar — 여행장소 체류 막대: 미배정 구간에도 조절 손잡이, 1박 도시를 지나 여러 칸까지 조절, 도시 추가 시 여행 기간 안에 맞춤, 막대 색 겹침 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_nights-bar.md)
 - Claude · claude/favicon-title — 공식 파비콘(추억 기록장) 적용, 탭 제목을 「메뉴 — Record Mémoire」로 통일 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_favicon-title.md)

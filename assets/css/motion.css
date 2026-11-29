@@ -1,0 +1,46 @@
+/* ==========================================================================
+   공통 모션 — 화면 · 메뉴 · 콘텐츠가 바뀔 때의 전환 (assets/js/motion.js 와 한 쌍)
+   시간 · 곡선 · 거리는 tokens.css 의 --motion-* 에서만 고칩니다. 규칙은 AGENTS.md 「모션 규칙」
+   ========================================================================== */
+
+/* 사라지는 이전 콘텐츠 (motion.js 가 잠깐 띄움 — 조작 · 읽기 대상 아님) */
+.motion-ghosts { position: fixed; inset: 0; z-index: 40; overflow: clip; pointer-events: none; }
+.motion-ghosts--top { z-index: 1800; }
+.motion-ghosts .motion-ghosts__wrap { display: contents !important; }
+.motion-ghosts *, .motion-ghosts *::before, .motion-ghosts *::after { animation: none; transition: none !important; pointer-events: none !important; }
+.motion-dim { position: fixed; inset: 0; }
+
+/* 선택 배경이 미끄러질 때의 배경 조각 */
+.motion-pill { position: absolute; left: 0; top: 0; z-index: -1; margin: 0; padding: 0; min-width: 0; min-height: 0; box-sizing: border-box; pointer-events: none; list-style: none; }
+
+/* 팝업: 모든 <dialog> 공통 (열기 · 닫기). .sm 은 화면 가운데 기준 위치를 쓰므로 sched-modal.css 에서 같은 시간으로 */
+dialog:where(:not(.sm)) {
+  opacity: 0; scale: .985;
+  transition: opacity var(--motion-popup) var(--motion-ease), scale var(--motion-popup) var(--motion-ease),
+    display var(--motion-popup) allow-discrete, overlay var(--motion-popup) allow-discrete;
+}
+dialog:where(:not(.sm))[open] { opacity: 1; scale: 1; }
+dialog:where(:not(.sm))::backdrop {
+  opacity: 0;
+  transition: opacity var(--motion-popup) var(--motion-ease), display var(--motion-popup) allow-discrete, overlay var(--motion-popup) allow-discrete;
+}
+dialog:where(:not(.sm))[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog:where(:not(.sm))[open] { opacity: 0; scale: .985; }
+  dialog:where(:not(.sm))[open]::backdrop { opacity: 0; }
+}
+
+/* 접기 · 펼치기: 모든 <details> 공통 (지원하지 않는 브라우저에서는 바로 열림). 겹쳐 뜨는 작은 메뉴(.pk-menu)는 제외 */
+@supports (interpolate-size: allow-keywords) {
+  details:not(.pk-menu) { interpolate-size: allow-keywords; }
+  details:not(.pk-menu)::details-content {
+    block-size: 0; opacity: 0; overflow: clip;
+    transition: block-size var(--motion-height) var(--motion-ease), opacity var(--motion-content) var(--motion-ease),
+      content-visibility var(--motion-height) allow-discrete, overflow var(--motion-height) allow-discrete;
+  }
+  details:not(.pk-menu)[open]::details-content { block-size: auto; opacity: 1; overflow: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog:where(:not(.sm)), dialog:where(:not(.sm))::backdrop, details:not(.pk-menu)::details-content { transition: none; }
+}
