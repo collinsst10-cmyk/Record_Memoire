@@ -527,6 +527,24 @@ JJ.honeymoon = (function () {
     return [`${date.slice(0, 4)}. ${md(date)}(${wday(date)})`, day && day.dayN ? `${day.dayN}일차` : "", names.join(" → ")].filter(Boolean).join(" · ");
   }
   // 일정 상세 팝업: 등록된 정보만 줄로. 아래에 「일정 편집」 「일정 삭제」
+  // 일정 한 건의 소요시간(분) — 통계용. eventDuration 과 같은 순서: 소요시간 → 적어 둔 문구 → 시작 · 종료 시간
+  function eventMinutes(x) {
+    const m = Number(x.stayMin);
+    if (Number.isFinite(m) && m > 0) return m;
+    const hit = String(x.duration || "").match(/(?:(\d+(?:\.\d+)?)\s*시간)?\s*(?:(\d+)\s*분)?/);
+    const said = hit ? Math.round((Number(hit[1]) || 0) * 60 + (Number(hit[2]) || 0)) : 0;
+    if (said > 0) return said;
+    const { s, e } = span(x);
+    return s != null && e != null && e > s ? e - s : 0;
+  }
+  // 여행 전체 일정 통계 (이동경로는 일정과 같은 시간이라 더하지 않음). 유형이 없으면 교통편이 있을 때 이동, 아니면 기타
+  function statsHtml() {
+    const rows = list("schedule").map((x) => {
+      const type = x.type || (x.transportId ? "transit" : "etc");
+      return { type, label: typeLabel(type) || type, min: eventMinutes(x) };
+    });
+    return JJ.schedStats.render({ trip: TRIP, title: tripTitle(T().trip(TRIP)), rows });
+  }
   function eventDuration(x, time) {
     const minutes = Number(x.stayMin);
     if (Number.isFinite(minutes) && minutes > 0) return dur(minutes);
@@ -705,6 +723,7 @@ JJ.honeymoon = (function () {
     };
     return `${dateStrip(days,cur,view)}${bar2}
       ${days.filter(day=>day.date===cur).map(renderDay).join("")}
+      ${pc ? statsHtml() : ""}
       <dialog class="hm-event-dialog" data-travel-detail data-dismiss-backdrop aria-labelledby="hm-detail-title"></dialog>`;
   }
 
@@ -1839,6 +1858,7 @@ JJ.honeymoon = (function () {
     const mq = secOf(params) === "schedule" && window.matchMedia ? window.matchMedia("(min-width: 881px)") : null;
     const onWidth = () => { if (form.hidden && !detail?.open) JJ.router.render(); };
     if (mq) mq.addEventListener("change", onWidth);
+    const statsCleanup = JJ.schedStats ? JJ.schedStats.mount(root) : null;
     const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
     const packCleanup = isPack ? JJ.hmPack.mount(root, { trip: TRIP, info }) : null;
     document.addEventListener("jj:travel", onData);
@@ -1856,6 +1876,7 @@ JJ.honeymoon = (function () {
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
       if (mq) mq.removeEventListener("change", onWidth);
+      if (statsCleanup) statsCleanup();
       if (foodCleanup) foodCleanup();
       if (packCleanup) packCleanup();
     };

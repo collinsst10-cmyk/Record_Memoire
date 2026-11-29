@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 진행 중 | claude/schedule-stats | 일정관리 일별 일정 아래 여행 일정 통계(PC): 새 `assets/js/trip-icons.js` · `assets/js/views/sched-stats.js` · `assets/css/sched-stats.css`, `assets/js/views/honeymoon.js`(일정), `index.html` | 69fd3d2 | 열린 PR 과 겹치지 않음 | 진행 중 |
+| Claude | PR 대기 | claude/schedule-stats | 일정관리 일별 일정 아래 여행 일정 통계(PC): 새 `assets/js/trip-icons.js` · `assets/js/views/sched-stats.js` · `assets/css/sched-stats.css`, `assets/js/views/honeymoon.js`(일정), `index.html` | 69fd3d2 | 열린 PR 과 겹치지 않음 | PR 대기 |
 | Claude | 완료 (PR #56 병합 · 배포됨) | claude/route-tickets | 이동경로 카드 · 상세 티켓형(PC): `assets/js/views/honeymoon.js`(이동경로), `assets/css/travel.css`(.rt-*), `index.html` | 1f12f07 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_route-tickets.md |
 | Claude | PR 대기 | claude/knit-finish | 조안코안 완성 작품 등록 팝업: `assets/js/views/knit.js`(finishWork · photoPicker), `assets/css/knit.css`, `index.html`(?v=) | 631988e | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-finish.md |
 | Claude | PR 대기 | claude/knit-start-form | 조안코안 작품 시작 양식(도안 연계 · 제작 목적 · 바늘 검색) · 도안 대표 사진 · 작성 중 닫기 확인: 새 `assets/js/knit-needles.js` · `assets/js/views/knit-parts.js`, `assets/js/knit.js` · `knit-doc.js` · `views/knit.js` · `views/knit-patterns.js`, `assets/css/knit.css`, `router.js`(이동 확인), `index.html`, `apps-script/Code.gs`(대표 사진 파일 정리) | aaa8922 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-start-form.md |
