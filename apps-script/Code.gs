@@ -10,6 +10,7 @@
  *  - 기록과 사진은 이 스크립트를 만든 계정의 구글 드라이브 「Record JJ」 폴더에 저장됩니다.
  *      Record JJ/
  *        memories.json     추억 기록 목록
+ *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
  *        photos/           사진 원본(최대 1920px)과 작은 사진(480px)
  *
  * ⚠️ 아래 두 값은 이 Apps Script 편집기 안에서만 채우세요. (GitHub 저장소에는 올리지 않습니다)
@@ -62,7 +63,9 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3, cafeVersion: 1 });
+      case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
+      case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
       case 'travelBulk':   return json_({ ok: true, travel: travelBulk_(p, user) });
       case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
       case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
@@ -689,4 +692,98 @@ function travelBulk_(p, user) {
       else if (list.length < 1000) { item.createdBy = user.email; list.push(item); }
     });
   });
+}
+
+
+/* ---------------------------------------------------------
+ * 카페탐방 — 드라이브 「Record JJ/cafes.json」 에 따로 저장 (cafeVersion 1)
+ *   { version: 1, items: { cafes: [], visits: [], reviews: [] } }
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - reviews 는 방문 · 사람마다 한 건 (id = 방문id--p0/p1)
+ *   - 카페를 지우면 그 방문 · 평가까지, 방문을 지우면 그 평가까지. 더 이상 쓰지 않는 사진은 휴지통으로
+ * --------------------------------------------------------- */
+var CAFE_COLLS_ = ['cafes', 'visits', 'reviews'];
+
+function getCafeFile_() {
+  const id = props_().getProperty('CAFES_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('cafes.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('cafes.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('CAFES_ID', file.getId());
+  return file;
+}
+
+function readCafes_() {
+  let doc;
+  try {
+    doc = JSON.parse(getCafeFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'cafes.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  CAFE_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+// 카페 대표 사진 · 방문 사진/영상의 파일 id
+function cafeFileIds_(doc) {
+  const ids = new Set();
+  const add = function (f) { if (f && typeof f === 'object') { if (f.id) ids.add(String(f.id)); if (f.thumb) ids.add(String(f.thumb)); } };
+  doc.items.cafes.forEach(function (c) { add(c.image); });
+  doc.items.visits.forEach(function (v) { (Array.isArray(v.media) ? v.media : []).forEach(add); });
+  return ids;
+}
+
+// p: { ops: [{ coll, item } | { coll, id, del: true }] }
+function cafeBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops.slice(0, 50) : [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readCafes_();
+    const before = cafeFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || CAFE_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) {
+        doc.items[o.coll] = list.filter(function (x) { return x.id !== o.id; });
+        if (o.coll === 'cafes') doc.items.visits = doc.items.visits.filter(function (v) { return v.cafeId !== o.id; });
+        if (o.coll !== 'reviews') {
+          const live = new Set(doc.items.visits.map(function (v) { return v.id; }));
+          doc.items.reviews = doc.items.reviews.filter(function (r) { return live.has(r.visitId); });
+        }
+        return;
+      }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!/^[\w-]{1,60}$/.test(String(item.id || ''))) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      if (o.coll === 'cafes' && !String(item.name || '').trim()) throw codeError_('bad_request', '카페명을 입력해 주세요.');
+      if (o.coll === 'visits' && !/^\d{4}-\d{2}-\d{2}$/.test(String(item.date || ''))) throw codeError_('bad_request', '방문일을 확인해 주세요.');
+      if (o.coll === 'reviews' && ((item.person !== 0 && item.person !== 1) || item.id !== item.visitId + '--p' + item.person)) throw codeError_('bad_request', '평가 정보를 확인해 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else {
+        if (list.length >= 3000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 4000000) throw codeError_('bad_request', '카페 자료가 너무 커요.');
+    getCafeFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = cafeFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
 }
