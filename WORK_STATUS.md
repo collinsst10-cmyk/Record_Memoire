@@ -5,9 +5,10 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/schedule-cards | 일정관리 카드 타임라인 · 상세 팝업(PC, 사용자 요청): `assets/js/views/honeymoon.js`(일정), `assets/css/travel.css`, `index.html` — ChatGPT travel-timeline(PR #29 병합됨) 화면을 이어서 | 330fb44 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-cards.md |
 | ChatGPT | 검토 대기 | chatgpt/budget-table | 경비 계획 표 · 결제 입력 · 항공권 구분 | 3093965 | 열린 PR과 경로 중복 없음 | 기존 결제 내역 유지 |
 | ChatGPT | PR 검토 대기 | chatgpt/travel-timeline | 여행 일정 및 공통 임시 선택 · 저장 안내 | cbd5f04 | 일정 모달 선행 변경은 main에 반영됨 | 가로 카드와 상세 보기 구현 |
-| Claude | PR 대기 | claude/schedule-modal | 일정관리 일정 추가 · 수정 모달: 새 `assets/js/views/sched-modal.js` · `assets/css/sched-modal.css`, `assets/js/views/honeymoon.js`(옛 일정 양식 대체), `index.html` | 2236a64 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-modal.md |
+| Claude | 완료 (PR #28 병합 · 배포됨) | claude/schedule-modal | 일정관리 일정 추가 · 수정 모달: 새 `assets/js/views/sched-modal.js` · `assets/css/sched-modal.css`, `assets/js/views/honeymoon.js`(옛 일정 양식 대체), `index.html` | 2236a64 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-modal.md |
 | Claude | 완료 (PR #27 병합 · 배포됨) | claude/places-period-font | 여행장소 방문 기간 글꼴 · 날짜 양식: `assets/js/views/honeymoon.js`, `assets/css/travel.css` · `tokens.css`, `index.html` | 4a5b082 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-font.md |
 | Claude | 완료 (PR #26 병합 · 배포됨) | claude/places-period-text | 여행장소: 기간을 글자로(박스 · 클릭 없음), 마지막 방문 삭제 시 도시 선택도 삭제: `assets/js/views/honeymoon.js`, `assets/css/travel.css`, `index.html` | d85ef64 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-period-text.md |
 | Claude | 완료 (PR #25 병합 · 배포됨) | claude/places-sortable | 여행장소: 제목 강조 · 여행지 줄 재배치(기간 박스 · 삭제) · 실시간 드래그 정렬(PC 디자인): `assets/js/views/honeymoon.js`(places · 드래그), `assets/css/travel.css`, `index.html` | 86797a9 | 없음 (열린 PR #2 · #3 과 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_places-sortable.md |
