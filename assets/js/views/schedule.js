@@ -11,7 +11,7 @@ JJ.views.schedule = {
   syncText(state) {
     const i = JJ.icon("info");
     switch (state) {
-      case "drive":       return `<span class="sync-note__dot is-ok"></span>Drive 동기화 완료`;
+      case "drive":       return "";
       case "unsupported": return `${i}<span>지금은 <strong>이 기기에만</strong> 저장돼요. 함께 보려면 드라이브 서버(Apps Script)를 새 버전으로 업데이트해야 해요.</span>`;
       case "saving": return `Drive에 저장 중…`;
       case "error":       return `${i}<span>이 기기에 보관 중 · Drive 동기화 실패</span> <button type="button" data-retry>재시도</button>`;
@@ -231,7 +231,7 @@ JJ.views.schedule = {
     return `
       <div class="container sched">
         ${this.form()}
-        <dialog class="agenda-dialog" data-details aria-labelledby="agenda-detail-title"></dialog>
+        <dialog class="agenda-dialog" data-dismiss-backdrop data-details aria-labelledby="agenda-detail-title"></dialog>
 
         <div class="sched__bar agenda-toolbar">
             <div class="seg seg--tabs" role="tablist" aria-label="보기">

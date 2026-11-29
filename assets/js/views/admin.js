@@ -128,7 +128,7 @@ JJ.views.admin = {
   syncText(state) {
     const icon = JJ.icon("info");
     switch (state) {
-      case "drive":       return `<span class="sync-note__dot is-ok"></span>구글 드라이브에 저장돼요. 두 사람 모두 같은 기념일을 봅니다.`;
+      case "drive":       return "";
       case "unsupported": return `${icon}<span>지금은 <strong>이 기기에만</strong> 저장돼요. 두 사람이 함께 쓰려면 드라이브 서버(Apps Script)를 새 버전으로 업데이트해야 해요.</span>`;
       case "error":       return `${icon}<span>드라이브에 저장하지 못했어요. 이 기기에는 저장되어 있고, 다음에 수정할 때 다시 시도합니다.</span>`;
       default:            return `${icon}<span>미리보기 모드라 이 브라우저에만 저장돼요.</span>`;

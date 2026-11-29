@@ -126,6 +126,22 @@ JJ.router = (function () {
 
   function start() {
     interceptLinks();
+    // 상세 창의 배경에서 누르고 뗀 경우에만 닫는다. 입력 창은 각 양식의 변경 확인을 사용한다.
+    let backdrop;
+    document.addEventListener("pointerdown", event => {
+      backdrop = event.target instanceof HTMLDialogElement &&
+        event.target.matches("dialog[data-dismiss-backdrop][open]") ? event.target : null;
+    });
+    document.addEventListener("pointercancel", () => { backdrop = null; });
+    document.addEventListener("click", event => {
+      const dialog = backdrop;
+      backdrop = null;
+      if (dialog && event.target === dialog && dialog.matches(":modal")) {
+        const rect = dialog.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+      }
+    });
     window.addEventListener("hashchange", render);
     render();
   }
