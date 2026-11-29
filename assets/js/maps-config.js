@@ -7,5 +7,5 @@
  * 비어 있으면 지도 없이 목록으로 보이고, 나머지 기능은 그대로 동작합니다.
  */
 window.JJ_MAPS = {
-  naverKeyId: "",
+  naverKeyId: "vxfw8rlhjv",
 };

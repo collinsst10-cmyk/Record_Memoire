@@ -261,16 +261,7 @@
 .bp-sel:focus-visible { outline: none; background: #FFFFFF; border-color: #91ADC7; box-shadow: 0 0 0 3px rgba(145, 173, 199, 0.25); }
 .bp-in--etc { flex: 1; min-width: 0; font-size: 1rem; }
 
-/* 상세 양식 (지출 성격 · 결제 상태 고르기) */
-.bd-seg-in { display: flex; flex-wrap: wrap; gap: 6px; }
-.bd-seg-in label { position: relative; }
-.bd-seg-in input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.bd-seg-in span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--bd-line, #DED6BC); border-radius: 10px; background: #FFFDF4; font-size: 0.9375rem; color: #203A59; cursor: pointer; }
-.bd-seg-in input:checked + span { border-color: #203A59; background: #D7E5F2; }
-.bd-seg-in input:focus-visible + span { outline: 2px solid #203A59; outline-offset: 2px; }
 .bd-num { font-variant-numeric: tabular-nums; }
-.bd-form__foot { justify-content: space-between; }
-.bd-form__foot:has(> :only-child) { justify-content: flex-end; }
 
 @media (prefers-reduced-motion: reduce) {
   .bd-seg, .bd-donut__seg { transition: none; }
@@ -337,7 +328,6 @@
   .bp-handle { height: 44px; }
   .bp-subtotal { padding: 12px 14px; }
   .bp-subtotal__name { width: 100%; }
-  .bd-seg-in span { min-height: 44px; }
 }
 
 /* 경비 계획 표 */
@@ -370,8 +360,6 @@
 .bp-table .bp-st--paid{background:#D7E5F2}
 .bp-table .bp-st--partial{background:#E4DFED}
 .bp-linked-name{font:inherit;color:inherit;text-align:center;overflow-wrap:anywhere}
-.bp-row[data-bud-row]{cursor:pointer}
-.bp-row[data-bud-row]:focus-visible{outline:2px solid #526D87;outline-offset:-2px}
 @media(max-width:640px){
   .bp-head .bp-tool{min-height:44px}
   .bp-row{grid-template-columns:minmax(0,1fr) 64px 94px;grid-template-areas:"name name name" "extra extra extra" "amount flight st";align-items:center}

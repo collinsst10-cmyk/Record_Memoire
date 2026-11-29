@@ -32,13 +32,7 @@ JJ.hmBudget = (function () {
   // 새 분류 · 색 바꾸기에 쓰는 저채도 파스텔
   const PALETTE = ["#91ADC7", "#E1C88D", "#A7C1AD", "#D2AFA8", "#B9AFCD", "#BFC5C9", "#CDBB9A", "#A3BEC4", "#D5CDBF", "#C4B5C9", "#B8C7B0", "#D9C2A7", "#AFB9CC", "#C9D3DC"];
   const PRE = new Set(["항공권", "숙소", "교통", "여행자보험", "여행 준비물"]); // 지출 성격 기본값 (사용자가 바꿀 수 있음)
-  const PHASES = [["pre", "사전 경비"], ["local", "현지 경비"]];
   const PAY = [["planned", "결제 예정"], ["partial", "부분 결제"], ["paid", "결제 완료"]];
-  const CUR = { KRW: "원", JPY: "엔", EUR: "유로", USD: "달러", CHF: "스위스 프랑", GBP: "영국 파운드", CNY: "위안", TWD: "대만 달러", HKD: "홍콩 달러", MOP: "마카오 파타카", THB: "태국 바트", VND: "베트남 동", SGD: "싱가포르 달러", MYR: "말레이시아 링깃", IDR: "인도네시아 루피아", PHP: "필리핀 페소", AUD: "호주 달러", NZD: "뉴질랜드 달러", CAD: "캐나다 달러", CZK: "체코 코루나", HUF: "헝가리 포린트", PLN: "폴란드 즐로티", DKK: "덴마크 크로네", NOK: "노르웨이 크로네", SEK: "스웨덴 크로나", ISK: "아이슬란드 크로나", TRY: "튀르키예 리라", AED: "아랍에미리트 디르함", MXN: "멕시코 페소" };
-  const EURO = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK MC SM VA AD ME".split(" ");
-  const CC = { JP: "JPY", US: "USD", GU: "USD", MP: "USD", PR: "USD", CH: "CHF", LI: "CHF", GB: "GBP", CN: "CNY", TW: "TWD", HK: "HKD", MO: "MOP", TH: "THB", VN: "VND", SG: "SGD", MY: "MYR", ID: "IDR", PH: "PHP", AU: "AUD", NZ: "NZD", CA: "CAD", CZ: "CZK", HU: "HUF", PL: "PLN", DK: "DKK", NO: "NOK", SE: "SEK", IS: "ISK", TR: "TRY", AE: "AED", MX: "MXN", KR: "KRW" };
-  EURO.forEach((c) => { CC[c] = "EUR"; });
-
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const num = (v) => { if (v == null || v === "") return null; const n = Number(String(v).replace(/,/g, "")); return isFinite(n) ? n : null; };
   const won = (n) => `${Math.round(n || 0).toLocaleString("ko-KR")}원`;
@@ -47,8 +41,6 @@ JJ.hmBudget = (function () {
   const pctTxt = (p) => (p > 0 && p < 10 ? p.toFixed(1) : (Math.round(p * 10) / 10).toFixed(1).replace(/\.0$/, "")) + "%";
   const aliasName = (n) => ALIAS[n] || n || "기타";
   const payLabel = (k) => (PAY.find(([s]) => s === k) || PAY[0])[1];
-  const fullNames = () => (JJ.config.peopleFull || ["김준호", "김조안"]);
-  const payers = () => [["", "미정"], ["groom", fullNames()[0]], ["bride", fullNames()[1]], ["both", "공동"]];
 
   // 화면 상태 (이 기기에서만): 선택한 분류 · 분류 편집 상태 · 입력 중인 금액(합계 미리 반영)
   const S = { trip: "", cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, edits: {}, drafts: {}, down: false, later: false, saving: false, pending: false };
@@ -267,10 +259,6 @@ JJ.hmBudget = (function () {
      (화면을 다시 그리거나 다른 분류에 다녀와도 입력 중인 값은 남음) */
   const FLIGHT_TYPES = [["", "미선택"], ["round", "왕복"], ["oneway", "편도"], ["multi", "다구간"]];
   const flightLabel = (k) => (FLIGHT_TYPES.find(([t]) => t === (k || "")) || FLIGHT_TYPES[0])[1];
-  // 상세 양식용 (표에서는 선택 메뉴)
-  function flightSelect(item, attr) {
-    return `<select class="bp-sel bp-flight" ${attr} aria-label="항공권 여정 구분">${FLIGHT_TYPES.map(([key, name]) => `<option value="${key}"${key === (item.flightType || "") ? " selected" : ""}>${name}</option>`).join("")}</select>`;
-  }
   const shownAmt = (l) => (l.st === "paid" ? (l.act != null ? l.act : l.est) : l.est);
   const valsOf = (x) => ({ title: x.title || "", amount: fmt0(shownAmt(line(x))), airline: x.airline || "", airlineCode: x.airlineCode || "", flightType: x.flightType || "", stayType: x.stayType || "", stayTypeEtc: x.stayTypeEtc || "" });
   const newVals = () => ({ title: "", amount: "", airline: "", airlineCode: "", flightType: "", stayType: "", stayTypeEtc: "", status: "planned", actual: null });
@@ -309,7 +297,7 @@ JJ.hmBudget = (function () {
     ].filter(Boolean).join(" · ");
     const label = title || "새 항목";
     const amt = shownAmt(l);
-    return `<tr class="bp-row${v ? " is-edit" : ""}" data-row="${esc(draft ? "" : x.id)}" data-key="${esc(draft ? "new" : x.id)}"${v ? "" : ` data-bud-row tabindex="0" aria-label="${esc(title)} 상세 보기"`}>
+    return `<tr class="bp-row${v ? " is-edit" : ""}" data-row="${esc(draft ? "" : x.id)}" data-key="${esc(draft ? "new" : x.id)}">
       <td class="bp-c-name"><button class="bp-handle" type="button" data-bp-drag aria-label="${esc(label)} 순서 옮기기 (끌거나 위 · 아래 화살표)"${draft ? " hidden" : ""}></button>
         <span class="bp-name">${v ? `<input class="bp-in" type="text" data-f="title" value="${esc(v.title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">` : `<span class="bp-val bp-val--t">${esc(title)}</span>`}${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
       ${extraCell(kind, x, v)}
@@ -332,55 +320,7 @@ JJ.hmBudget = (function () {
     </tr>`;
   }
 
-  /* ---------- 상세 양식 (통화 · 결제자 · 메모 · 분류 이동 · 삭제) ---------- */
-  function tripCurrencies(info) {
-    const i = info();
-    const codes = [...(i.countries || []).map((c) => c.code), ...(i.cityList || []).map((c) => c.country)].filter(Boolean);
-    return [...new Set(codes.map((c) => CC[c]).filter((c) => c && c !== "KRW"))];
-  }
-  function currencyOptions(info, cur) {
-    const trip = tripCurrencies(info);
-    const main = ["KRW", ...trip, ...["JPY", "EUR", "USD"].filter((c) => !trip.includes(c))];
-    const rest = Object.keys(CUR).filter((c) => !main.includes(c));
-    if (cur && !CUR[cur] && !main.includes(cur)) main.push(cur);
-    const opt = (c) => `<option value="${esc(c)}"${c === cur ? " selected" : ""}>${esc(c)} · ${esc(CUR[c] || c)}</option>`;
-    return `${main.map(opt).join("")}<optgroup label="기타 통화">${rest.map(opt).join("")}</optgroup>`;
-  }
-  function formHtml(ctx, item, requestedStatus) {
-    const x = item || {};
-    const cats = catList(ctx);
-    const cat = resolve(cats, x);
-    const cur = x.currency || "KRW";
-    const l = line(x);
-    const phase = x.phase === "pre" || x.phase === "local" ? x.phase : PRE.has(cat.name) ? "pre" : "local";
-    const amt = cur === "KRW" ? l.est : num(x.foreignAmount);
-    const radios = (name, opts, val) => `<div class="bd-seg-in" role="radiogroup">${opts.map(([k, lb]) => `<label><input type="radio" name="${name}" value="${k}"${k === val ? " checked" : ""}><span>${lb}</span></label>`).join("")}</div>`;
-    const uses = [...ctx.list("schedule").filter((s) => x.id && s.budgetId === x.id).map((s) => `일정 · ${s.title}`), ...ctx.list("transport").filter((t) => x.id && t.budgetId === x.id).map((t) => `교통 · ${t.title || ""}`), ...(x.foodId ? ["맛집탐방"] : [])];
-    return `<div class="hm-form__head"><strong>${x.id ? "세부항목 상세" : "세부항목 추가"}</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
-      <div class="hm-form__grid bd-form">
-        <div class="field"><label class="field__label" for="bdf-cat">분류</label><select class="input" id="bdf-cat" name="catId">${cats.map((c) => `<option value="${esc(c.id)}"${c.id === cat.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-        <div class="field"><label class="field__label" for="bdf-title">세부항목명<span class="req" aria-hidden="true">*</span></label><input class="input" id="bdf-title" name="title" type="text" maxlength="80" value="${esc(x.title)}" required aria-required="true" autocomplete="off"></div>
-        ${kindOf(cat) === "air" ? `<div class="field"><label class="field__label" for="bdf-air">항공사</label><input class="input" id="bdf-air" name="airline" type="text" maxlength="40" value="${esc(x.airline || "")}" list="bdf-air-list" autocomplete="off"><datalist id="bdf-air-list">${JJ.airlines.LIST.map((a) => `<option value="${esc(a.ko)}">${esc(a.en)} · ${a.code}</option>`).join("")}</datalist></div>` : ""}
-        ${kindOf(cat) === "stay" ? `<div class="field"><label class="field__label" for="bdf-stay">숙소 유형</label><select class="input" id="bdf-stay" name="stayType"><option value="">선택 안 함</option>${STAY.map(([k, l]) => `<option value="${k}"${k === x.stayType ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="field"><label class="field__label" for="bdf-stayetc">숙소 유형 직접 입력 (기타)</label><input class="input" id="bdf-stayetc" name="stayTypeEtc" type="text" maxlength="30" value="${esc(x.stayTypeEtc || "")}" autocomplete="off"></div>` : ""}
-        <div class="field hm-form__wide"><span class="field__label">지출 성격</span>${radios("phase", PHASES, phase)}</div>
-        ${kindOf(cat)==="air" ? `<div class="field"><label class="field__label">여정 구분</label>${flightSelect(x,'name="flightType"')}</div>` : ""}
-        <div class="field"><label class="field__label" for="bdf-amt">예상 금액</label><input class="input bd-num" id="bdf-amt" name="amount" type="text" inputmode="${cur === "KRW" ? "numeric" : "decimal"}" value="${esc(fmt(amt, cur === "KRW" ? 0 : 2))}" autocomplete="off" data-bud-money></div>
-        <div class="field"><label class="field__label" for="bdf-cur">통화</label><select class="input" id="bdf-cur" name="currency" data-bud-cur>${currencyOptions(ctx.info, cur)}</select></div>
-        <div class="field" data-bud-fx${cur === "KRW" ? " hidden" : ""}><label class="field__label" for="bdf-fx">적용 환율 (1 <span data-bud-code>${esc(cur)}</span> = ? 원)</label><input class="input bd-num" id="bdf-fx" name="fxRate" type="text" inputmode="decimal" value="${esc(fmt(x.fxRate, 4))}" autocomplete="off" data-bud-money></div>
-        <div class="field" data-bud-fx${cur === "KRW" ? " hidden" : ""}><label class="field__label" for="bdf-krw">원화 환산 예상 금액(원)</label><input class="input bd-num" id="bdf-krw" name="krw" type="text" inputmode="numeric" value="${cur === "KRW" ? "" : esc(fmt0(l.est))}" autocomplete="off" data-bud-money></div>
-        <p class="hm-meta hm-form__wide" data-bud-fx${cur === "KRW" ? " hidden" : ""}>환율은 직접 적어요. 확인하지 못했으면 비워 두세요 — 원화 금액이 「환율 미정」으로 남고 합계에서 빠져요. 이미 저장된 환율은 자동으로 바뀌지 않아요.</p>
-        <div class="field hm-form__wide"><span class="field__label">결제 상태</span>${radios("status", PAY, requestedStatus || l.st)}</div>
-        <div class="field"><label class="field__label" for="bdf-act">실제 결제 금액(원)</label><input class="input bd-num" id="bdf-act" name="actual" type="text" inputmode="numeric" value="${esc(fmt0(l.act))}" autocomplete="off" data-bud-money></div>
-        <div class="field"><label class="field__label" for="bdf-payer">결제자</label><select class="input" id="bdf-payer" name="payer">${payers().map(([k, lb]) => `<option value="${k}"${(x.payer || "") === k ? " selected" : ""}>${esc(lb)}</option>`).join("")}</select></div>
-        <div class="field"><label class="field__label" for="bdf-date">결제일 · 결제 예정일</label><input class="input" id="bdf-date" name="paidAt" type="date" value="${esc(x.paidAt)}"></div>
-        <div class="field hm-form__wide"><label class="field__label" for="bdf-memo">메모</label><textarea class="textarea textarea--sm" id="bdf-memo" name="detail" maxlength="4000">${esc(x.detail)}</textarea></div>
-        ${x.note ? `<p class="hm-meta hm-form__wide">비고 · ${esc(x.note)}</p>` : ""}
-        ${uses.length ? `<p class="hm-meta hm-form__wide">연결된 곳 · ${uses.map(esc).join(", ")} (금액은 이 항목에서 한 번만 집계)</p>` : ""}
-      </div>
-      <p class="field__error" data-form-error role="alert"></p>
-      <div class="hm-form__foot bd-form__foot">${x.id ? `<button class="hm-act hm-act--del" type="button" data-bud-del="${esc(x.id)}">삭제</button>` : ""}<button class="btn btn--primary btn--sm" type="submit">저장</button></div>`;
-  }
+  /* ---------- 예산 설정 양식 ---------- */
   function limitHtml(info) {
     const v = num(info().budgetLimit);
     return `<div class="hm-form__head"><strong>예산 설정</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
@@ -391,50 +331,11 @@ JJ.hmBudget = (function () {
   }
 
   const err = (msg, field) => Object.assign(new Error(msg), { field });
-  // 상세 양식 저장 (honeymoon 의 onSubmit 에서 부름 — 오류는 throw 하면 그쪽에서 표시)
+  // 예산 설정 저장 (honeymoon 의 onSubmit 에서 부름 — 오류는 throw 하면 그쪽에서 표시)
   function submit(form, editing, ctx) {
-    const v = (k) => (form.elements[k] ? form.elements[k].value : "");
-    if (editing.budLimit) {
-      const n = num(v("limit"));
-      if (v("limit").trim() && (n == null || n < 0)) throw err("예산 금액을 숫자로 적어 주세요.", "limit");
-      ctx.setInfo({ ...ctx.info(), budgetLimit: n || null });
-      return;
-    }
-    const base = editing.item || {};
-    const out = { ...base };
-    if (out.source === "sheet") out.source = "sheet-edited";
-    out.title = v("title").trim();
-    if (!out.title) throw err("세부항목명을 적어 주세요.", "title");
-    const cats = catList(ctx);
-    const cat = cats.find((c) => c.id === v("catId")) || resolve(cats, base);
-    out.catId = cat.id; out.category = cat.name;
-    out.phase = (form.querySelector('[name="phase"]:checked') || {}).value || (PRE.has(cat.name) ? "pre" : "local");
-    const amt = num(v("amount"));
-    if (v("amount").trim() && (amt == null || amt < 0)) throw err("예상 금액을 숫자로 적어 주세요.", "amount");
-    out.currency = v("currency") || "KRW";
-    if (out.currency === "KRW") { out.estimate = amt == null ? null : Math.round(amt); out.foreignAmount = null; out.fxRate = null; }
-    else {
-      out.foreignAmount = amt;
-      out.fxRate = num(v("fxRate"));
-      if (out.fxRate != null && out.fxRate <= 0) throw err("환율을 확인해 주세요.", "fxRate");
-      let krw = num(v("krw"));
-      if (krw == null && out.fxRate != null && amt != null) krw = amt * out.fxRate;
-      out.estimate = krw == null ? null : Math.round(krw);
-    }
-    const act = num(v("actual"));
-    if (v("actual").trim() && (act == null || act < 0)) throw err("실제 결제 금액을 숫자로 적어 주세요.", "actual");
-    out.actual = act == null ? null : Math.round(act);
-    out.status = (form.querySelector('[name="status"]:checked') || {}).value || "planned";
-    if (out.status === "paid" && out.actual == null && base.status !== "paid") throw err("결제 완료로 바꾸려면 실제 결제 금액을 확인해 주세요.", "actual");
-    if (out.status === "partial" && out.actual == null) throw err("부분 결제는 실제 결제한 금액을 적어 주세요.", "actual");
-    out.payer = v("payer");
-    out.paidAt = v("paidAt");
-    out.detail = v("detail").trim();
-    if (form.elements.airline) { out.airline = v("airline").trim(); const hit = JJ.airlines.find(out.airline); out.airlineCode = hit ? hit.code : ""; }
-    if (form.elements.flightType) out.flightType = v("flightType");
-    if (form.elements.stayType) { out.stayType = v("stayType"); out.stayTypeEtc = out.stayType === "other" ? v("stayTypeEtc").trim() : ""; }
-    ctx.put(out);
-    S.cat = cat.id;
+    const raw = form.elements.limit.value, n = num(raw);
+    if (raw.trim() && (n == null || n < 0)) throw err("예산 금액을 숫자로 적어 주세요.", "limit");
+    ctx.setInfo({ ...ctx.info(), budgetLimit: n || null });
   }
 
   /* ---------- 세부항목 저장 · 수정 · 삭제 ---------- */
@@ -931,13 +832,7 @@ JJ.hmBudget = (function () {
   /* ---------- 상호작용 (honeymoon 의 mount 에서 위임 + 이 화면 전용 이벤트) ---------- */
   // 처리했으면 true
   function click(e, ctx) {
-    const row = e.target.closest("[data-bud-row]");
-    if (row && ctx.root.contains(row) && !e.target.closest("input, select, button, a, [role=option]")) {
-      const item = ctx.list("budget").find(x => x.id===row.dataset.row);
-      if (item) ctx.open(formHtml(ctx,item), {bud:true,item});
-      return true;
-    }
-    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bud-limit], [data-bud-del], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
+    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
     if (d.go) { if (!e.target.closest("a")) JJ.router.go(d.go.replace(/^#/, "")); return !e.target.closest("a"); }
@@ -948,34 +843,14 @@ JJ.hmBudget = (function () {
     if ("bpSt" in d) { statusMenu(ctx, el); return true; }
     if (d.bpDd) { fieldMenu(ctx, el); return true; }
     if ("budLimit" in d) { ctx.open(limitHtml(ctx.info), { bud: true, budLimit: true }); return true; }
-    if (d.budDel) { deleteItem(ctx.trip, d.budDel); ctx.close(); return true; }
     if ("bpItemAdd" in d) { S.drafts[S.cat] = S.drafts[S.cat] || newVals(); redraw(ctx.root, "new", '[data-f="title"]'); return true; }
     catAction(ctx, d, el);
     return true;
   }
-  // 상세 양식 입력 중: 천 단위 쉼표 · 통화에 따라 칸 보이기 · 원화 환산 (처리했으면 true)
+  // 예산 설정 입력 중: 천 단위 쉼표 (처리했으면 true)
   function input(e) {
-    const t = e.target;
-    const form = t.form;
-    if (!form || !form.querySelector(".bd-form, [name='limit']")) return false;
-    if (t.matches("[data-bud-money]")) money(t, t.inputMode === "decimal");
-    if (t.name === "krw") t.dataset.manual = t.value ? "1" : "";
-    if (t.name === "currency") {
-      const foreign = t.value !== "KRW";
-      form.querySelectorAll("[data-bud-fx]").forEach((x) => { x.hidden = !foreign; });
-      const code = form.querySelector("[data-bud-code]"); if (code) code.textContent = t.value;
-      if (form.elements.amount) form.elements.amount.inputMode = foreign ? "decimal" : "numeric";
-    }
-    if (t.name === "catId") {
-      const name = (t.selectedOptions[0] || {}).textContent || "";
-      const ph = form.querySelector(`[name="phase"][value="${PRE.has(name) ? "pre" : "local"}"]`);
-      if (ph && !form.dataset.phaseTouched) ph.checked = true;
-    }
-    if (t.name === "phase") form.dataset.phaseTouched = "1";
-    if ((t.name === "amount" || t.name === "fxRate" || t.name === "currency") && form.elements.krw && !form.elements.krw.dataset.manual) {
-      const a = num(form.elements.amount.value), r = num(form.elements.fxRate.value);
-      form.elements.krw.value = form.elements.currency.value !== "KRW" && a != null && r != null ? Math.round(a * r).toLocaleString("ko-KR") : "";
-    }
+    if (!e.target.matches("[data-bud-money]")) return false;
+    money(e.target, false);
     return true;
   }
   // 숫자 칸: 천 단위 쉼표 (커서가 끝에 있으면 끝에 유지)
@@ -1051,7 +926,6 @@ JJ.hmBudget = (function () {
     };
     const onKey = (e) => {
       const t = e.target;
-      if (t.matches("[data-bud-row]") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); click(e,ctx); return; }
       // 항공사 추천 목록: ↑ ↓ 로 고르고 Enter 로 넣기, Esc 로 닫기
       if (t.matches(".bp-in--air")) {
         const ul = t.parentElement.querySelector(".bp-sugg");
@@ -1176,5 +1050,5 @@ JJ.hmBudget = (function () {
     };
   }
 
-  return { render, mount, click, input, submit, calc, onData, busy, formHtml };
+  return { render, mount, click, input, submit, calc, onData, busy };
 })();

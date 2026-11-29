@@ -6,6 +6,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 ## 2026-11-29
 
 - Claude · claude/naver-map — 카페탐방 지도를 네이버 지도로 교체, 국내/해외 지도 공통 연동(maps.js) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_naver-map.md)
+- Claude · claude/budget-remove-detail — 경비 계획 「세부항목 상세」 화면과 여는 동작 삭제(데이터는 유지) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-remove-detail.md)
 - Claude · claude/budget-item-manage — 경비 계획 세부항목 조회/편집 · 관리 열 · 결제 상태 메뉴 · 부분 결제 모달 · 숙소 유형 아이콘, 사이트 공통 모달/드롭다운 닫기(overlay.js) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-item-manage.md)
 - Claude · claude/morph-motion — 사이트 공통 모핑 전환(메뉴 · 날짜 선택 배경 이동, 콘텐츠 교차, 카드 재배치, 높이 · 푸터, 버튼 너비, 팝업 · 접기), AGENTS.md 「모션 규칙」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_morph-motion.md)
 - Claude · claude/cafe-explore — 카페탐방 신규 메뉴(전체개요 · 가보고 싶은 카페 · 방문 기록 · 카페 지도), 서버 cafes.json 저장 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_cafe-explore.md)
