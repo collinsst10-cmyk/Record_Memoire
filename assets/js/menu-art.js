@@ -9,9 +9,9 @@
 window.JJ = window.JJ || {};
 
 JJ.menuArt = (function () {
-  const READY = "ramen sushi udon soba tempura tonkatsu yakiniku izakaya okonomiyaki takoyaki curry brunch dessert food coffee matcha cake bakery tea dessertcafe cafe".split(" ");
+  const READY = "ramen sushi udon soba tempura tonkatsu yakiniku izakaya okonomiyaki takoyaki curry brunch dessert food coffee matcha cake bakery tea dessertcafe brunchcafe cafe".split(" ");
   const DIR = "assets/img/menu/";
-  const VER = "1"; // 그림을 바꾸면 올림 (캐시)
+  const VER = "2"; // 그림을 바꾸면 올림 (캐시)
   // [키, 이름, food | cafe, 찾을 말] — 위에서부터 먼저 맞는 것. 영어는 Google 매장 유형에도 맞춤
   const LIST = [
     ["takoyaki", "타코야키", "food", /타코야키|다코야키|takoyaki/],
@@ -29,6 +29,7 @@ JJ.menuArt = (function () {
     ["matcha", "말차", "cafe", /말차|맛차|녹차|matcha/],
     ["cake", "케이크", "cafe", /케이크|케익|타르트|(^|[^n])cake/],
     ["bakery", "베이커리", "cafe", /베이커리|제과|크루아상|빵집|빵|bakery|bagel|boulangerie/],
+    ["brunchcafe", "브런치 카페", "cafe", /브런치|샌드위치|토스트|팬케이크|brunch|breakfast|sandwich/],
     ["tea", "차", "cafe", /홍차|티룸|티하우스|찻집|전통차|애프터눈\s?티|밀크티|버블티|tea_house|tea_shop|tea_store|bubble_tea|tea\s?room/],
     ["dessertcafe", "디저트 카페", "cafe", /디저트|젤라토|아이스크림|빙수|파르페|크레페|dessert|ice_cream|gelato|confectionery|donut|chocolate/],
     ["coffee", "커피", "cafe", /커피|카페|로스터|에스프레소|coffee|^cafe$|espresso/],
@@ -43,7 +44,7 @@ JJ.menuArt = (function () {
   // 말에서 찾기. 매장의 쪽(맛집 · 카페)에 속한 그림만 — 카페로 나눈 곳에 라멘 그림이 나오지 않게
   function match(text, g) {
     const t = String(text || "").toLowerCase();
-    const hit = t && LIST.find((x) => x[2] === g && x[3] && x[3].test(t));
+    const hit = t && (LIST.find((x) => x[2] === g && x[1] === t) || LIST.find((x) => x[2] === g && x[3] && x[3].test(t))); // 이름 그대로면 먼저
     return hit ? hit[0] : "";
   }
   const CAT = { bakery: "bakery", dessert: "dessertcafe", bar: "izakaya" };
@@ -60,7 +61,7 @@ JJ.menuArt = (function () {
   // 그림 칸: 그림이 없는 키는 이름만
   function tile(k, cls) {
     const ok = READY.includes(k);
-    return `<span class="fd-art ${cls || ""}${ok ? "" : " fd-art--text"}" data-art="${esc(k)}">${ok ? `<img src="${DIR}${esc(k)}.png?v=${VER}" alt="" width="148" height="148" loading="lazy" decoding="async">` : `<span>${esc(label(k))}</span>`}</span>`;
+    return `<span class="fd-art ${cls || ""}${ok ? "" : " fd-art--text"}" data-art="${esc(k)}">${ok ? `<img src="${DIR}${esc(k)}.png?v=${VER}" alt="" width="232" height="232" loading="lazy" decoding="async">` : `<span>${esc(label(k))}</span>`}</span>`;
   }
   return { of, auto, guess, label, list, tile, READY };
 })();

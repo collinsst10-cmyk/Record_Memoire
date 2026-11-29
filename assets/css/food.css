@@ -171,7 +171,7 @@
 
 /* 대표 메뉴 일러스트: 투명 배경이라 카드에 그대로 얹음 (그림이 없는 키는 메뉴 이름 칸) */
 .fd-art { display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: var(--fd-ink2); }
-.fd-art img { display: block; width: 100%; height: 100%; max-width: 148px; max-height: 148px; object-fit: contain; }
+.fd-art img { display: block; width: 100%; height: 100%; max-width: 232px; max-height: 232px; object-fit: contain; }
 .fd-art--text, .fd-sheet__img, .fd-gal__img { background: #FBF5E1; }
 .fd-art--text span { padding: 2px; font-size: .6875rem; line-height: 1.3; text-align: center; word-break: keep-all; }
 
@@ -275,7 +275,7 @@ html.fd-noscroll, html.fd-noscroll body { overflow: hidden; }
 
 /* ---------- 상세 ---------- */
 .fd-sheet__acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.fd-sheet__top { display: grid; grid-template-columns: minmax(0, 168px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fd-sheet__top { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .fd-sheet__img { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; }
 .fd-sheet__img.fd-art--text span, .fd-gal__img.fd-art--text span { font-size: var(--fs-sm); }
 .fd-sheet__art { display: flex; align-items: center; gap: 8px; width: 100%; font-size: .8125rem; color: var(--fd-ink2); white-space: nowrap; }
