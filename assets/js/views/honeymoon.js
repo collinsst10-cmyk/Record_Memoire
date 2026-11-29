@@ -3,7 +3,7 @@
  * 신혼여행은 여러 개 가능 (예: 5월 일본 · 8월 프랑스-스위스). 여행마다 장소 · 일정 · 경비 · 준비를 따로 저장
  * 주소: #trips---sec-schedule---trip-honeymoon---day-2027-05-16 처럼 (sec: 기능 탭, trip: 여행 id, sub: 준비의 하위 탭, day: 일정의 날짜)
  * 데이터는 JJ.travel (travel.js), 최초 자료는 시트에서 옮긴 travel-seed.js
- * 1단계: 개요 · 일정 · 교통 · 경비 · 준비(출국 준비 · 준비물 · 장바구니). 장소 · 예약 · 노트는 2단계.
+ * 1단계: 개요 · 일정 · 교통 · 경비 · 준비물(체크리스트만 — 출국 준비 · 장바구니 화면은 사용자 요청으로 뺌 2026-11-29, 저장 데이터는 보존). 장소 · 예약 · 노트는 2단계.
  */
 JJ.honeymoon = (function () {
   // 지금 보고 있는 여행 id. 첫 여행은 "honeymoon"(기존 자료), 새로 만든 여행은 "honeymoon-xxxx"
@@ -16,7 +16,6 @@ JJ.honeymoon = (function () {
   // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
   // 하위 메뉴 (사용자 요청 2026-11-29): 전체개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방(views/food.js) · 준비물. 주소의 sec 값은 그대로
   const MENU = [["overview", "전체개요"], ["places", "여행장소"], ["schedule", "일정관리"], ["budget", "예산관리"], ["food", "맛집탐방"], ["prep", "준비물"]];
-  const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
   const BUDGET_CATS = ["항공권", "교통", "숙소", "관광 및 티켓", "식비", "쇼핑", "준비물", "예비비", "기타"];
@@ -89,14 +88,6 @@ JJ.honeymoon = (function () {
     const total = c.lines.reduce((s, l) => s + (l.st === "paid" ? l.paid : Math.max(l.plan || 0, l.paid)), 0);
     return { total, paid: c.paid, unpaid: Math.max(0, total - c.paid), noKrw: c.noKrw };
   }
-  function prep() {
-    const t = list("tasks"), p = list("packing"), c = list("cart");
-    return {
-      tasks: [t.filter((x) => x.done).length, t.length],
-      packing: [p.filter((x) => x.packed).length, p.length],
-      cart: [c.filter((x) => x.bought).length, c.length],
-    };
-  }
 
   /* ---------- 입력 양식 (항목 종류별 필드 목록으로 한 번에) ---------- */
   function fieldsFor(coll) {
@@ -143,13 +134,12 @@ JJ.honeymoon = (function () {
         { k: "foreignAmount", label: "외화 금액", type: "number", step: "0.01" }, { k: "fxRate", label: "적용 환율", type: "number", step: "0.01" },
         sel("payer", "결제자", OWNERS), sel("status", "결제 상태", PAY), { k: "paidAt", label: "결제일", type: "date" },
         { k: "detail", label: "세부 내용", type: "textarea" }, txt("note", "비고")];
-      case "tasks": return [txt("title", "할 일", true), sel("owner", "담당", OWNERS), { k: "due", label: "마감일", type: "date" }, { k: "done", label: "완료", type: "check" }, { k: "memo", label: "메모", type: "textarea" }];
-      case "packing": return [sel("category", "분류", (info().packCategories || ["기타"]).map((c) => [c, c])), txt("name", "준비물", true), txt("qty", "수량"), sel("owner", "담당", OWNERS), { k: "packed", label: "준비 완료", type: "check" }, txt("memo", "메모")];
+      // 장바구니 화면은 뺐지만 예산관리에 포함된 상품(inBudget)은 거기서 이 양식으로 고침
       case "cart": return [txt("name", "상품명", true), { k: "estimate", label: "예상 가격(원)", type: "number" }, { k: "actual", label: "실제 구매 가격(원)", type: "number" }, { k: "link", label: "상품 · 구매 링크", type: "url" }, sel("owner", "구매 담당", OWNERS), { k: "bought", label: "구매 완료", type: "check" }, { k: "inBudget", label: "여행 경비에 포함 (예산관리에 반영)", type: "check" }, { k: "memo", label: "메모", type: "textarea" }, { k: "detail", label: "상세 상품 정보", type: "textarea" }];
       default: return [];
     }
   }
-  const TITLES = { days: "당일 메모", move: "이동 정보", places: "장소", stay: "방문 기간", citymemo: "도시 메모", transport: "교통", budget: "경비 항목", tasks: "할 일", packing: "준비물", cart: "장바구니 상품" };
+  const TITLES = { days: "당일 메모", move: "이동 정보", places: "장소", stay: "방문 기간", citymemo: "도시 메모", transport: "교통", budget: "경비 항목", cart: "장바구니 상품" };
   function formHtml(coll, item) {
     const v = item || {};
     const f = fieldsFor(coll).map((x) => {
@@ -759,35 +749,8 @@ JJ.honeymoon = (function () {
   function budget(params) { return JJ.hmBudget.render(budCtx(params)); }
 
   /* ---------- 화면: 준비 ---------- */
-  // 준비물 메뉴의 기본 하위 탭은 「준비물」(2026-11-29) — 화면은 views/packing.js
-  const prepSub = (params) => (SUBS.some(([k]) => k === (params.query || {}).sub) ? params.query.sub : "packing");
-  function prepSec(params) {
-    const sub = prepSub(params);
-    const p = prep();
-    const tabs = `<div class="hm-subtabs l3" role="tablist">${SUBS.map(([k, l]) => `<a class="hm-subtab${k === sub ? " is-active" : ""}" href="${link("prep", `&sub=${k}`)}" role="tab" aria-selected="${k === sub}">${l} <span>${p[k][0]}/${p[k][1]}</span></a>`).join("")}</div>`;
-    const check = (coll, x, key) => `<label class="hm-checkwrap"><input class="hm-check" type="checkbox" data-toggle="${coll}" data-key="${key}" data-id="${esc(x.id)}"${x[key] ? " checked" : ""} aria-label="${esc(x.title || x.name)} ${key === "bought" ? "구매" : "완료"}"></label>`;
-    if (sub === "tasks") {
-      const xs = list("tasks");
-      return `${tabs}<div class="hm-bar-row">${bar(pct(p.tasks[0], p.tasks[1]))}<button class="btn btn--secondary btn--sm" type="button" data-add="tasks">할 일 추가</button></div>
-        ${xs.length ? `<ul class="hm-rows" role="list">${xs.map((x) => `<li class="hm-row hm-row--check${x.done ? " is-done" : ""}">${check("tasks", x, "done")}<div><p class="hm-row__title">${esc(x.title)}</p><p class="hm-meta">${esc([ownerLabel(x.owner), x.due && `${md(x.due)}까지`].filter(Boolean).join(" · "))}</p>${multiline(x.memo)}</div>${actions("tasks", x.id)}</li>`).join("")}</ul>` : `<p class="hm-empty">시트에 출국 준비 항목이 없어 비어 있어요.</p>`}`;
-    }
-    if (sub === "packing" && JJ.hmPack) return JJ.hmPack.render({ trip: TRIP, info, tabs, cartLink: link("prep", "&sub=cart") }); // 하위 탭 오른쪽에 「+ 분류 추가」
-    if (sub === "packing") {
-      const cats = info().packCategories || [];
-      const xs = list("packing");
-      return `${tabs}<div class="hm-bar-row">${bar(pct(p.packing[0], p.packing[1]))}<button class="btn btn--secondary btn--sm" type="button" data-add="packing">준비물 추가</button></div>
-        ${cats.map((c) => { const g = xs.filter((x) => x.category === c); return `<h3 class="hm-h">${esc(c)} <span class="hm-meta">${g.filter((x) => x.packed).length}/${g.length}</span></h3>
-          <ul class="hm-rows hm-rows--tight" role="list">${g.map((x) => `<li class="hm-row hm-row--check${x.packed ? " is-done" : ""}">${check("packing", x, "packed")}<div><p class="hm-row__title">${esc(x.name)}${x.qty ? ` <span class="hm-meta">${esc(x.qty)}</span>` : ""}</p>${x.owner || x.memo ? `<p class="hm-meta">${esc([ownerLabel(x.owner), x.memo].filter(Boolean).join(" · "))}</p>` : ""}</div>${actions("packing", x.id)}</li>`).join("")}</ul>`; }).join("")}`;
-    }
-    const xs = list("cart");
-    const est = xs.reduce((s, x) => s + (Number(x.estimate) || 0), 0), act = xs.filter((x) => x.bought).reduce((s, x) => s + (Number(x.actual != null ? x.actual : x.estimate) || 0), 0);
-    return `${tabs}<div class="hm-bar-row"><span class="hm-meta">예상 ${won(est)} · 구매 ${won(act)}</span><button class="btn btn--secondary btn--sm" type="button" data-add="cart">상품 추가</button></div>
-      <ul class="hm-rows" role="list">${xs.map((x) => `<li class="hm-row hm-row--check${x.bought ? " is-done" : ""}">${check("cart", x, "bought")}<div>
-        <p class="hm-row__title">${esc(x.name)} <span class="hm-meta">${x.estimate != null ? won(x.estimate) : "가격 미정"}${x.actual != null ? ` · 실제 ${won(x.actual)}` : ""}</span></p>
-        ${x.owner || x.inBudget ? `<p class="hm-meta">${[ownerLabel(x.owner), x.inBudget ? "여행 경비에 포함" : ""].filter(Boolean).join(" · ")}</p>` : ""}${multiline(x.memo)}${x.detail ? `<details class="hm-more"><summary>상세 정보</summary>${multiline(x.detail)}</details>` : ""}
-        <p class="hm-meta">${x.link ? `<a class="hm-link" href="${esc(x.link)}" target="_blank" rel="noopener">상품 링크</a> ` : ""}${x.packingId ? "준비물에 있음" : `<button class="hm-act" type="button" data-to-packing="${esc(x.id)}">준비물에 추가</button>`}</p>
-      </div>${actions("cart", x.id)}</li>`).join("")}</ul>`;
-  }
+  // 준비물 체크리스트(views/packing.js) 한 화면. 예전 주소의 sub=tasks · sub=cart 도 여기로
+  const prepSec = () => JJ.hmPack.render({ trip: TRIP, info });
 
   /* ---------- 구글 시트 자료: 적용 · 해제 (처음에는 빈 여행) ----------
      - 적용: 시트 자료 중 아직 없는 항목만 추가. 국가 · 도시 · 방문 구간도 없는 것만 (프랑스 파리, 스페인 바르셀로나 · 세비야, 5.28 바르셀로나 경유)
@@ -1451,12 +1414,6 @@ JJ.honeymoon = (function () {
         T().remove(TRIP, d.del, d.id);
         return JJ.toast("삭제했어요.");
       }
-      if (d.toPacking) {
-        const c = T().get(TRIP, "cart", d.toPacking);
-        const pk = T().put(TRIP, "packing", { category: (info().packCategories || ["기타"]).includes("기타") ? "기타" : (info().packCategories || ["기타"])[0], name: c.name, qty: "", owner: c.owner || "", packed: false, memo: "장바구니에서 추가", cartId: c.id });
-        T().put(TRIP, "cart", { ...c, packingId: pk.id });
-        return JJ.toast("준비물에 추가했어요. 짐에 챙긴 여부는 준비물에서 따로 체크해요.");
-      }
     };
     const onChange = (e) => {
       // 편집 모드: 다른 날짜로 이동 (고정 일정은 한 번 더 확인, 시간은 그대로)
@@ -1541,7 +1498,7 @@ JJ.honeymoon = (function () {
       }
     };
     const isFood = secOf(params) === "food";
-    const isPack = secOf(params) === "prep" && prepSub(params) === "packing" && !!JJ.hmPack;
+    const isPack = secOf(params) === "prep";
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
     const onData = () => { if (sorting) { sorting.stale = true; return; } if (detail?.open) { detailStale = true; return; } if (cancelEventSort || !form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
