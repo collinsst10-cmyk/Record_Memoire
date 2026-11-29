@@ -122,7 +122,7 @@ JJ.maps = (function () {
 
   /* ---------- Google Maps (Maps JavaScript API) ---------- */
   const GMSG = {
-    nokey: "Google Maps 키가 아직 등록되지 않았어요. 저장 목록과 직접 등록은 그대로 쓸 수 있어요.",
+    nokey: "Google Maps 키가 아직 등록되지 않았어요. 저장 목록은 그대로 쓸 수 있어요.",
     auth: "Google Maps 인증에 실패했어요. 키 · 웹사이트 제한 · 사용 설정한 API 를 확인해 주세요.",
     network: MSG.network,
   };
@@ -156,21 +156,23 @@ JJ.maps = (function () {
       return st.promise;
     },
     async create(el, o) {
-      const G = await this.load();
-      if (!el || !el.isConnected) throw fail("gone", "");
+      let G = null;
       const LL = (p) => new G.LatLng(p[0], p[1]);
       if (!pool) {
         if (!poolJob) {
           poolJob = (async () => {
-            await JJ.gplaces.reserve("load"); // 서버에서 한도 확인 · 집계 (안 되면 지도를 만들지 않음)
+            if (!JJ.gplaces.hasKey()) throw fail("nokey", GMSG.nokey);
+            await JJ.gplaces.reserve("load"); // 서버에서 한도 확인 · 집계가 먼저 (안 되면 Google 스크립트도 불러오지 않음)
+            G = await this.load();
             const box = document.createElement("div");
             box.style.cssText = "position:absolute;inset:0";
             pool = { el: box, map: new G.Map(box, { center: LL(o.center), zoom: o.zoom, gestureHandling: "cooperative", clickableIcons: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, zoomControl: true }) };
           })().finally(() => { poolJob = null; });
         }
         await poolJob;
-        if (!el.isConnected) throw fail("gone", "");
       }
+      G = await this.load();
+      if (!el || !el.isConnected) throw fail("gone", "");
       el.appendChild(pool.el);
       pool.map.setCenter(LL(o.center));
       pool.map.setZoom(o.zoom);

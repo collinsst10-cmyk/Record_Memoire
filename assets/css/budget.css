@@ -160,7 +160,7 @@
 .bp-grid { display: grid; grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); gap: var(--sp-5); align-items: start; }
 .bp-side { position: sticky; top: var(--bp-top, calc(var(--header-h) + 140px)); }
 .bp-side__in { padding: 20px 16px 16px; border-radius: 16px; background: var(--bd-ana); }
-@media (min-width: 1100px) { .bp-side__in { max-height: calc(100vh - var(--bp-top, 240px) - 16px); overflow-y: auto; overscroll-behavior: contain; } }
+@media (min-width: 1200px) { .bp-side__in { max-height: calc(100vh - var(--bp-top, 240px) - 16px); overflow-y: auto; overscroll-behavior: contain; } }
 .bp-side__label { margin: 0 4px; font-size: 1.0625rem; font-weight: var(--fw-4); }
 .bp-side__total { margin: 6px 4px 0; font-size: 2.125rem; line-height: 1.15; font-weight: var(--fw-4); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .bp-side__meta { margin: 6px 4px 0; font-size: 0.875rem; color: var(--bd-sub); }
@@ -271,6 +271,8 @@
 @media (max-width: 1099px) {
   .bd-top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .bd-top__l { padding: 0 0 14px; border-right: 0; border-bottom: 1px solid var(--bd-line); }
+}
+@media (max-width: 1199px) {
   .bp-grid { grid-template-columns: minmax(0, 1fr); }
   .bp-side { position: static; }
   /* 경비 계획: 분류 목록은 접어 두고 고른 분류만 보임 */
@@ -462,13 +464,15 @@ html.bp-dragging, html.bp-dragging * { cursor: grabbing !important; user-select:
    열: 손잡이 · 세부항목 / (항공사 · 구분 | 숙소 유형) / 금액 / 상태 / 관리 — 제목과 내용의 가운데를 맞춤 */
 @media (min-width: 641px) {
   .bp-table.bp-table th.bp-c-name { width: auto; }
-  .bp-table.bp-table th.bp-c-amount { width: 17%; }
-  .bp-table.bp-table th.bp-c-st { width: 112px; }
-  .bp-table.bp-table th.bp-c-act { width: 124px; text-align: center; }
-  .bp-table--stay.bp-table th.bp-c-extra { width: 20%; }
-  .bp-table--air.bp-table th.bp-c-extra { width: 21%; }
-  .bp-table--air.bp-table th.bp-c-flight { width: 84px; }
-  .bp-table--air.bp-table th.bp-c-amount { width: 15%; }
+  .bp-table.bp-table th.bp-c-amount { width: 14%; }
+  .bp-table.bp-table th.bp-c-qty { width: 64px; }
+  .bp-table.bp-table th.bp-c-total { width: 15%; }
+  .bp-table.bp-table th.bp-c-st { width: 106px; }
+  .bp-table.bp-table th.bp-c-act { width: 116px; text-align: center; }
+  .bp-table--stay.bp-table th.bp-c-extra, .bp-table--air.bp-table th.bp-c-extra { width: 17%; }
+  .bp-table--air.bp-table th.bp-c-flight { width: 64px; }
+  .bp-table--stay.bp-table th.bp-c-amount, .bp-table--air.bp-table th.bp-c-amount { width: 12%; }
+  .bp-table--stay.bp-table th.bp-c-total, .bp-table--air.bp-table th.bp-c-total { width: 13%; }
 }
 .bp-table td.bp-c-st { text-align: center; }
 .bp-table td { padding-top: 6px; padding-bottom: 6px; }
@@ -525,3 +529,35 @@ html.bp-dragging, html.bp-dragging * { cursor: grabbing !important; user-select:
 .bc-after b { font-size: 1.125rem; color: #203C58; font-variant-numeric: tabular-nums; }
 .bc--del p { margin-top: 0; }
 @media (max-width: 640px) { .bp-row > .bp-c-act { grid-column: 1 / -1; } }
+
+/* 수량 · 총액 (2026-11-29): 총액 = 금액 × 수량 (보기 전용), 금액보다 조금 또렷하게 */
+.bp-row.is-edit .bp-c-amount .bp-in { padding: 0 2px; }
+.bp-c-amount .bp-val, .bp-c-qty .bp-val, .bp-tot { white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.bp-tot { font-weight: var(--fw-4); color: #203A59; }
+.bp-table td.bp-c-total { padding-left: 2px; padding-right: 2px; }
+.bp-row .bp-air { justify-content: center; }
+.bp-row .bp-air .bp-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-table td.bp-c-flight .bp-dd { padding: 0 4px; gap: 4px; font-size: 0.9375rem; }
+.bp-qty { position: relative; display: inline-block; width: 60px; max-width: 100%; vertical-align: middle; }
+.bp-row.is-edit .bp-in--qty { width: 100%; padding: 0 15px; border-radius: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.bp-qty button { position: absolute; right: 1px; width: 15px; height: 18px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.bp-qty button:nth-of-type(1) { top: 1px; }
+.bp-qty button:nth-of-type(2) { bottom: 1px; }
+.bp-qty button::before { content: ""; position: absolute; left: 4px; top: 8px; width: 5px; height: 5px; border: solid #526D87; border-width: 1.4px 0 0 1.4px; transform: rotate(45deg); }
+.bp-qty button:nth-of-type(2)::before { top: 4px; transform: rotate(225deg); }
+.bp-qty button:hover::before { border-color: #203A59; }
+
+/* 경비 계획 배치 (PC · 2026-11-29): 왼쪽 22% | 오른쪽 78%, 좌우 여백을 줄여 표를 넓게 (하위 메뉴 · 저장 상태는 위 메뉴 줄에 맞춤) */
+@media (min-width: 1200px) {
+  .hm[data-sec="budget"]:has(> .bd[data-sub="plan"]) { --bp-wide: 1360px; max-width: min(calc(var(--bp-wide) + 48px), 100%); padding-left: 24px; padding-right: 24px; }
+  .bd[data-sub="plan"] .bd-subnav { margin-left: max(0px, (100% - var(--container)) / 2); }
+  .hm[data-sec="budget"]:has(> .bd[data-sub="plan"]) > .hm-sync { right: max(24px, (100% - var(--container)) / 2); }
+  .bp-grid { grid-template-columns: minmax(0, 22fr) minmax(0, 78fr); gap: 16px; }
+  .bp-main { padding: 20px 18px; }
+  .bp-side__in { padding: 18px 10px 14px; }
+  .bp-side__label, .bp-side__total, .bp-side__meta, .bp-side .bd-note { margin-left: 8px; margin-right: 8px; }
+  .bp-side__total { font-size: clamp(1.45rem, 2vw, 1.75rem); white-space: nowrap; overflow-wrap: normal; }
+  .bp-cat .bp-handle { width: 18px; padding-left: 3px; padding-right: 3px; }
+  .bp-cat__btn { gap: 7px; padding-left: 3px; padding-right: 8px; font-size: 1rem; }
+  .bp-cat__btn b { font-size: 0.9375rem; white-space: nowrap; }
+}

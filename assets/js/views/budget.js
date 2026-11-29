@@ -13,6 +13,8 @@
  *   세부항목: budget 항목 { catId, category(분류 이름 — 다른 메뉴 · 옛 자료 호환), title, estimate(예상 · 원), actual(실제 결제 · 원),
  *              status("planned"|"partial"|"paid", 옛 "unknown" = 예정), currency, foreignAmount, fxRate, payer, paidAt, phase, detail, order,
  *              foodId(맛집탐방) … }
+ *     - 수량 qty(없으면 1) · 단가 unit: estimate · actual 은 언제나 「단가 × 수량」을 곱한 줄 전체 금액 (다른 메뉴도 이 값을 그대로 씀).
+ *       다른 메뉴가 전체 금액만 바꿔 단가 × 수량과 맞지 않으면 전체 금액을 기준으로 단가를 다시 구함 (unitOf)
  *     - 분류 찾기: catId → 분류 이름(옛 이름 맞춤) → "cat:이름" → 기타
  *     - 예상 금액과 실제 결제 금액은 따로 — 실제 금액을 적어도 예상 금액은 그대로
  *     - 예상 금액이 비어 있음(null, 「—」)과 0원을 구분
@@ -188,7 +190,7 @@ JJ.hmBudget = (function () {
     const cats = m.cats;
     if (!cats.some((c) => c.id === S.cat)) S.cat = cats[0].id;
     const cur = cats.find((c) => c.id === S.cat);
-    const wide = !window.matchMedia || !window.matchMedia("(max-width: 1099px)").matches;
+    const wide = !window.matchMedia || !window.matchMedia("(max-width: 1199px)").matches;
     const side = `<aside class="bp-side" aria-labelledby="bp-side-t"><div class="bp-side__in">
       <p class="bp-side__label" id="bp-side-t">전체 예상 경비</p>
       <p class="bp-side__total" data-live="est">${won(m.estTotal)}</p>
@@ -220,7 +222,7 @@ JJ.hmBudget = (function () {
       </div>
       ${swatches}
       <table class="bp-table bp-table--${kind || "basic"}${kind ? " bp-table--extra" : ""}">
-        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act">관리</th></tr></thead>
+        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-qty">수량</th><th scope="col" class="bp-c-total">총액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act">관리</th></tr></thead>
         <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses, kind)).join("")}${S.drafts[cur.id] ? rowHtml(draftLine(S.drafts[cur.id]), null, kind, S.drafts[cur.id]) : ""}</tbody>
         ${linked.length ? `<tbody class="bp-linked">${linked.map((l) => cartRow(l, kind)).join("")}</tbody>` : ""}
       </table>
@@ -260,11 +262,21 @@ JJ.hmBudget = (function () {
   const FLIGHT_TYPES = [["", "미선택"], ["round", "왕복"], ["oneway", "편도"], ["multi", "다구간"]];
   const flightLabel = (k) => (FLIGHT_TYPES.find(([t]) => t === (k || "")) || FLIGHT_TYPES[0])[1];
   const shownAmt = (l) => (l.st === "paid" ? (l.act != null ? l.act : l.est) : l.est);
-  const valsOf = (x) => ({ title: x.title || "", amount: fmt0(shownAmt(line(x))), airline: x.airline || "", airlineCode: x.airlineCode || "", flightType: x.flightType || "", stayType: x.stayType || "", stayTypeEtc: x.stayTypeEtc || "" });
-  const newVals = () => ({ title: "", amount: "", airline: "", airlineCode: "", flightType: "", stayType: "", stayTypeEtc: "", status: "planned", actual: null });
+  // 수량과 단가. 전체 금액(total)이 기준 — 나누어떨어지지 않으면 수량 1 로 보여 금액이 달라지지 않게
+  const QTY_MAX = 9999;
+  function unitOf(x, total) {
+    const q = Number.isInteger(x.qty) && x.qty >= 1 ? x.qty : 1;
+    if (total == null) return { qty: q, unit: null };
+    if (num(x.unit) != null && x.unit * q === total) return { qty: q, unit: x.unit };
+    return total % q === 0 ? { qty: q, unit: total / q } : { qty: 1, unit: total };
+  }
+  const qtyOf = (text) => (/^[1-9]\d{0,3}$/.test(String(text).trim()) ? Number(text) : null);
+  const rowTotal = (v) => { const a = num(v.amount), q = qtyOf(v.qty); return a == null || q == null ? null : Math.round(a) * q; };
+  const valsOf = (x) => { const u = unitOf(x, shownAmt(line(x))); return { title: x.title || "", amount: fmt0(u.unit), qty: String(u.qty), airline: x.airline || "", airlineCode: x.airlineCode || "", flightType: x.flightType || "", stayType: x.stayType || "", stayTypeEtc: x.stayTypeEtc || "" }; };
+  const newVals = () => ({ title: "", amount: "", qty: "1", airline: "", airlineCode: "", flightType: "", stayType: "", stayTypeEtc: "", status: "planned", actual: null });
   // 줄의 키: 저장된 항목은 id, 새 줄은 "new"
   const valsFor = (key) => (key === "new" ? S.drafts[S.cat] : S.edits[key]);
-  const draftLine = (v) => line({ status: v.status, estimate: num(v.amount), actual: v.status === "paid" ? num(v.amount) : v.actual });
+  const draftLine = (v) => line({ status: v.status, estimate: rowTotal(v), actual: v.status === "paid" ? rowTotal(v) : v.actual });
 
   function ddButton(field, label, html, cls) {
     return `<button type="button" class="bp-dd ${cls || ""}" data-bp-dd="${field}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}">${html}<i class="bp-caret" aria-hidden="true"></i></button>`;
@@ -288,6 +300,8 @@ JJ.hmBudget = (function () {
     return `<td class="bp-c-st" data-label="상태"><button type="button" class="bp-st bp-st--${l.st}" data-bp-st aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)} 결제 상태 ${payLabel(l.st)}">${payLabel(l.st)}<i class="bp-caret" aria-hidden="true"></i></button>${l.st === "partial" ? `<small class="bp-paid">${won(l.paid)} 결제</small>` : ""}</td>`;
   }
   const acts = (first, label) => `<td class="bp-c-act"><span class="bp-acts">${first}<button type="button" class="bp-act bp-act--del" data-bp-row-del aria-label="${esc(label)} 삭제">삭제</button></span></td>`;
+  // 총액 = 금액 × 수량 (보기 전용)
+  const totText = (unit, qty) => (unit != null && qty != null ? fmt0(Math.round(unit) * qty) : "—");
   function rowHtml(l, uses, kind, draft) {
     const x = l.x || {}, v = draft || S.edits[x.id] || null, title = x.title || "";
     const meta = draft ? "" : [
@@ -296,13 +310,15 @@ JJ.hmBudget = (function () {
       x.foodId ? "맛집탐방 연결" : "",
     ].filter(Boolean).join(" · ");
     const label = title || "새 항목";
-    const amt = shownAmt(l);
+    const u = unitOf(x, shownAmt(l));
     return `<tr class="bp-row${v ? " is-edit" : ""}" data-row="${esc(draft ? "" : x.id)}" data-key="${esc(draft ? "new" : x.id)}">
       <td class="bp-c-name"><button class="bp-handle" type="button" data-bp-drag aria-label="${esc(label)} 순서 옮기기 (끌거나 위 · 아래 화살표)"${draft ? " hidden" : ""}></button>
         <span class="bp-name">${v ? `<input class="bp-in" type="text" data-f="title" value="${esc(v.title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">` : `<span class="bp-val bp-val--t">${esc(title)}</span>`}${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
       ${extraCell(kind, x, v)}
       ${kind === "air" ? `<td class="bp-c-flight" data-label="구분">${v ? ddButton("flightType", "항공권 여정 구분", `<span>${flightLabel(v.flightType)}</span>`) : `<span class="bp-val">${x.flightType ? flightLabel(x.flightType) : "—"}</span>`}</td>` : ""}
-      <td class="bp-c-amount" data-label="금액(원)">${v ? `<input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="amount" value="${esc(v.amount)}" placeholder="금액" aria-label="금액(원)" autocomplete="off">` : `<span class="bp-val">${l.noKrw ? "환율 미정" : fmt0(amt) || "—"}</span>`}</td>
+      <td class="bp-c-amount" data-label="금액(원)">${v ? `<input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="amount" value="${esc(v.amount)}" placeholder="금액" aria-label="수량 1개당 금액(원)" autocomplete="off">` : `<span class="bp-val">${l.noKrw ? "환율 미정" : fmt0(u.unit) || "—"}</span>`}</td>
+      <td class="bp-c-qty" data-label="수량">${v ? `<span class="bp-qty"><input class="bp-in bp-in--qty" type="text" inputmode="numeric" maxlength="4" data-f="qty" value="${esc(v.qty)}" role="spinbutton" aria-valuemin="1" aria-valuemax="${QTY_MAX}" aria-valuenow="${esc(v.qty)}" aria-label="수량" autocomplete="off"><button type="button" tabindex="-1" data-bp-qty="1" aria-label="수량 늘리기"></button><button type="button" tabindex="-1" data-bp-qty="-1" aria-label="수량 줄이기"></button></span>` : `<span class="bp-val">${u.qty.toLocaleString("ko-KR")}</span>`}</td>
+      <td class="bp-c-total" data-label="총액(원)"><span class="bp-val bp-tot" data-tot>${totText(v ? num(v.amount) : u.unit, v ? qtyOf(v.qty) : u.qty)}</span></td>
       ${statusCell(l, label)}
       ${acts(v ? `<button type="button" class="bp-act bp-act--save" data-bp-row-save aria-label="${esc(label)} 저장">저장</button>` : `<button type="button" class="bp-act" data-bp-row-edit aria-label="${esc(label)} 수정">수정</button>`, label)}
     </tr>`;
@@ -315,6 +331,8 @@ JJ.hmBudget = (function () {
       ${kind ? `<td class="bp-c-extra"></td>` : ""}
       ${kind === "air" ? '<td class="bp-c-flight"></td>' : ""}
       <td class="bp-c-amount" data-label="금액(원)"><span class="bp-val">${fmt0(l.st === "paid" ? (l.act ?? l.est) : l.est) || "—"}</span></td>
+      <td class="bp-c-qty" data-label="수량"><span class="bp-val">1</span></td>
+      <td class="bp-c-total" data-label="총액(원)"><span class="bp-val bp-tot">${fmt0(l.st === "paid" ? (l.act ?? l.est) : l.est) || "—"}</span></td>
       <td class="bp-c-st" data-label="상태"><span class="bp-st bp-st--${l.st} bp-st--fix">${payLabel(l.st)}</span></td>
       ${acts(`<button type="button" class="bp-act" data-edit="cart" data-id="${esc(l.cartId)}" aria-label="${esc(x.name)} 수정">수정</button>`, x.name)}
     </tr>`;
@@ -357,7 +375,8 @@ JJ.hmBudget = (function () {
     const e = cellOf(ctx.root, key, `[data-f="${field}"]`);
     if (e) { e.setAttribute("aria-invalid", "true"); e.focus(); }
   }
-  function saveRow(ctx, key) {
+  // fit: 「결제 금액이 총금액보다 큼」을 확인하고 결제 금액을 총금액에 맞추기로 한 경우
+  function saveRow(ctx, key, fit) {
     const v = valsFor(key);
     if (!v) return;
     const isNew = key === "new", base = isNew ? {} : itemOf(ctx, key);
@@ -365,20 +384,30 @@ JJ.hmBudget = (function () {
     const title = v.title.trim(), amt = num(v.amount);
     if (!title) return bad(ctx, key, "title", "세부항목 이름을 적어 주세요.");
     if (v.amount.trim() && (amt == null || amt < 0)) return bad(ctx, key, "amount", "금액을 숫자로 적어 주세요.");
+    const qty = qtyOf(v.qty);
+    if (qty == null) return bad(ctx, key, "qty", `수량은 1 ~ ${QTY_MAX.toLocaleString("ko-KR")} 사이의 정수로 적어 주세요.`);
     const cats = catList(ctx), cat = cats.find((c) => c.id === S.cat) || cats[0], kind = kindOf(cat);
     const next = isNew ? { catId: cat.id, category: cat.name, currency: "KRW", phase: PRE.has(cat.name) ? "pre" : "local", payer: "", paidAt: "", detail: "", status: "planned", actual: null } : { ...base };
     next.title = title;
     if (kind === "air") { next.airline = v.airline.trim(); next.airlineCode = v.airlineCode || ""; next.flightType = v.flightType; }
     if (kind === "stay") { next.stayType = v.stayType; next.stayTypeEtc = v.stayType === "other" ? v.stayTypeEtc.trim() : ""; }
-    const st = isNew ? v.status : line(base).st, paid = isNew ? v.actual || 0 : line(base).paid;
-    if (st === "paid") { // 결제 완료: 적은 금액이 곧 결제 금액 (따로 적어 둔 예상 금액은 그대로)
-      if (amt == null) return bad(ctx, key, "amount", "결제 완료 항목은 금액을 적어 주세요.");
-      next.status = "paid"; next.actual = Math.round(amt);
-      if (isNew || num(base.estimate) == null) next.estimate = Math.round(amt);
-    } else if (st === "partial") {
-      if (amt == null || amt < paid) return bad(ctx, key, "amount", `이미 결제한 ${won(paid)}보다 작게 적을 수 없어요.`);
-      next.estimate = Math.round(amt); next.actual = paid; next.status = Math.round(amt) === paid ? "paid" : "partial";
-    } else { next.status = "planned"; next.estimate = amt == null ? null : Math.round(amt); }
+    const was = isNew ? draftLine(v) : line(base), total = rowTotal(v);
+    const paid = isNew && was.st === "paid" ? total || 0 : was.paid;
+    let note = "저장했어요.";
+    if (was.st !== "planned" && amt == null) return bad(ctx, key, "amount", "결제한 항목은 금액을 적어 주세요.");
+    next.qty = qty; next.unit = amt == null ? null : Math.round(amt);
+    if (isNew || total !== shownAmt(was)) { // 총금액이 바뀌었을 때만 예상 금액 · 결제 상태를 다시 정함 (결제한 금액 기록은 그대로)
+      next.estimate = total;
+      if (was.st !== "planned") {
+        if (paid > total && !fit) return overDialog(ctx, key, total, paid);
+        next.actual = Math.min(paid, total);
+        next.status = total > 0 && next.actual >= total ? "paid" : next.actual > 0 ? "partial" : "planned";
+        if (next.status === "planned") next.actual = null;
+        if (paid > total) note = `결제 금액을 총금액 ${won(total)}에 맞췄어요.`;
+        else if (was.st === "paid" && next.status === "partial") note = `총금액이 늘어 「부분 결제」로 바꿨어요. 결제한 ${won(paid)}은 그대로예요.`;
+        else if (was.st === "partial" && next.status === "paid") note = "결제한 금액과 같아져 「결제 완료」로 바꿨어요.";
+      }
+    }
     if (next.source === "sheet") next.source = "sheet-edited";
     let id = key;
     commit(ctx, () => {
@@ -388,7 +417,15 @@ JJ.hmBudget = (function () {
     }, id, null);
     const b = isNew ? ctx.root.querySelector("[data-bp-item-add]") : cellOf(ctx.root, id, "[data-bp-row-edit]");
     if (b) b.focus({ preventScroll: true });
-    JJ.toast("저장했어요.");
+    JJ.toast(note);
+  }
+  // 이미 결제한 금액이 바뀐 총금액보다 클 때: 결제 기록을 멋대로 바꾸지 않고 확인
+  function overDialog(ctx, key, total, paid) {
+    const dlg = JJ.overlay.dialog("bc bc--pay", "bc-over-t", `<div class="bc-head"><div><h2 id="bc-over-t">결제 금액 확인</h2><p>이미 결제한 금액이 바뀐 총금액보다 커요.</p></div><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
+      <dl class="bc-info"><div><dt>바뀐 총금액</dt><dd>${won(total)}</dd></div><div><dt>결제한 금액</dt><dd>${won(paid)}</dd></div><div><dt>초과 금액</dt><dd>${won(paid - total)}</dd></div></dl>
+      <p class="bc-sub">맞추면 결제한 금액이 ${won(total)}으로 바뀌고 「${total > 0 ? "결제 완료" : "결제 예정"}」${total > 0 ? "가" : "이"} 됩니다. 취소하면 아무것도 바뀌지 않습니다.</p>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close autofocus>취소</button><button class="bd-btn bc-go" type="button" data-go>결제 금액 맞추기</button></div>`);
+    dlg.querySelector("[data-go]").addEventListener("click", () => { dlg.close(); saveRow(ctx, key, true); });
   }
   function cancelRow(ctx, key) {
     if (key === "new") { delete S.drafts[S.cat]; redraw(ctx.root); return; }
@@ -832,7 +869,7 @@ JJ.hmBudget = (function () {
   /* ---------- 상호작용 (honeymoon 의 mount 에서 위임 + 이 화면 전용 이벤트) ---------- */
   // 처리했으면 true
   function click(e, ctx) {
-    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
+    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bp-qty], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
     if (d.go) { if (!e.target.closest("a")) JJ.router.go(d.go.replace(/^#/, "")); return !e.target.closest("a"); }
@@ -842,6 +879,7 @@ JJ.hmBudget = (function () {
     if ("bpRowDel" in d) { if (key === "new") cancelRow(ctx, key); else deleteItem(ctx.trip, key); return true; }
     if ("bpSt" in d) { statusMenu(ctx, el); return true; }
     if (d.bpDd) { fieldMenu(ctx, el); return true; }
+    if (d.bpQty) { stepQty(el.parentElement.querySelector("input"), Number(d.bpQty)); return true; }
     if ("budLimit" in d) { ctx.open(limitHtml(ctx.info), { bud: true, budLimit: true }); return true; }
     if ("bpItemAdd" in d) { S.drafts[S.cat] = S.drafts[S.cat] || newVals(); redraw(ctx.root, "new", '[data-f="title"]'); return true; }
     catAction(ctx, d, el);
@@ -852,6 +890,12 @@ JJ.hmBudget = (function () {
     if (!e.target.matches("[data-bud-money]")) return false;
     money(e.target, false);
     return true;
+  }
+  // 수량 ▲ ▼ (버튼 · 위아래 화살표)
+  function stepQty(t, d) {
+    t.value = Math.max(1, Math.min(QTY_MAX, (parseInt(t.value, 10) || (d > 0 ? 0 : 2)) + d));
+    t.focus({ preventScroll: true });
+    t.dispatchEvent(new Event("input", { bubbles: true }));
   }
   // 숫자 칸: 천 단위 쉼표 (커서가 끝에 있으면 끝에 유지)
   function money(t, dec) {
@@ -922,10 +966,20 @@ JJ.hmBudget = (function () {
       if (t.matches(".bp-in--num")) money(t, false);
       t.removeAttribute("aria-invalid");
       v[t.dataset.f] = t.value;
+      if (t.dataset.f === "qty") t.setAttribute("aria-valuenow", qtyOf(t.value) || "");
+      if (t.dataset.f === "qty" || t.dataset.f === "amount") tr.querySelector("[data-tot]").textContent = totText(num(v.amount), qtyOf(v.qty)); // 이 줄의 총액만 미리 보기 (합계는 저장한 뒤)
       if (t.matches(".bp-in--air")) { suggest(t); v.airlineCode = t.dataset.code; }
     };
+    // 수량에는 숫자만 (음수 · 소수점 · 글자 · 그런 값의 붙여넣기를 막음)
+    const onBeforeInput = (e) => {
+      if (!e.target.matches(".bp-in--qty")) return;
+      const text = e.data != null ? e.data : e.dataTransfer ? e.dataTransfer.getData("text/plain").trim() : "";
+      if (/\D/.test(text)) e.preventDefault();
+    };
+    box.addEventListener("beforeinput", onBeforeInput);
     const onKey = (e) => {
       const t = e.target;
+      if (t.matches(".bp-in--qty") && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); stepQty(t, e.key === "ArrowUp" ? 1 : -1); return; }
       // 항공사 추천 목록: ↑ ↓ 로 고르고 Enter 로 넣기, Esc 로 닫기
       if (t.matches(".bp-in--air")) {
         const ul = t.parentElement.querySelector(".bp-sugg");
