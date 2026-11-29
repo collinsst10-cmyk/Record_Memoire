@@ -797,6 +797,17 @@ JJ.honeymoon = (function () {
   const addD = (d, n) => new Date((dnum(d) + n) * 86400000).toISOString().slice(0, 10);
   // 도시 색은 도시마다 한 번 정하면 순서가 바뀌어도 그대로 (colorIdx)
   const colorOf = (c) => CITY_COLORS[((c && c.colorIdx != null ? c.colorIdx : (geoInfo().cityList || []).findIndex((x) => x.id === (c && c.id))) % CITY_COLORS.length + CITY_COLORS.length) % CITY_COLORS.length];
+  // 막대에서 도시끼리 색이 겹치지 않게 (예전에 만든 도시는 저장된 색 번호가 같을 수 있음) — 도시 id → 색
+  function distinctColors(ids) {
+    const out = {}, used = new Set();
+    ids.forEach((id) => {
+      if (out[id]) return;
+      const own = colorOf(cityOf(id));
+      out[id] = used.has(own) ? CITY_COLORS.find((c) => !used.has(c)) || own : own;
+      used.add(out[id]);
+    });
+    return out;
+  }
   // 방문 순서대로 미확정 숙박 구간의 날짜를 다시 계산: 여행 시작일부터 숙박 일수만큼 이어 붙임 (당일 방문은 그대로, 경유는 그 시점 하루)
   function relayout(stays, start) {
     if (!start) return stays;
@@ -815,6 +826,19 @@ JJ.honeymoon = (function () {
     const st = relayout(stays.map((s, n) => ({ ...s, order: s.order != null ? s.order : n + 1 })), (extra && extra.start) || i.start);
     saveGeo({ ...(extra || {}), stays: st });
   }
+  // 도시를 맨 뒤에 1박으로 추가. 남은 박이 없으면 뒤쪽 도시(2박 이상 · 미확정)에서 1박을 옮겨 여행 기간 안에 맞춤 → 옮겨 온 도시 이름
+  function addStay(cityId) {
+    const i = geoInfo(), sleep = stayList().filter((s) => s.type === "stay");
+    const nights = i.start && i.end ? dnum(i.end) - dnum(i.start) : 0;
+    let from = null;
+    if (nights && sleep.reduce((a, s) => a + barNights(s), 0) === nights) {
+      for (let n = sleep.length - 1; n >= 0 && !sleep[n].fixed && !from; n--) if (barNights(sleep[n]) > 1) from = sleep[n];
+    }
+    const stays = (i.stays || []).map((s) => (from && s.id === from.id ? { ...s, nights: barNights(s) - 1 } : s));
+    const order = stays.reduce((m, s) => Math.max(m, s.order || 0), 0) + 1;
+    saveStays([...stays, { id: T().newId("st"), cityId, type: "stay", start: "", end: "", nights: 1, arrTime: "", depTime: "", baseStayId: "", order, memo: "" }]);
+    return from ? shortKo(from.name) : "";
+  }
   // 경고: 전체 기간 초과 · 확정 구간끼리 겹침
   function stayWarnings(i, stays) {
     const w = [];
@@ -827,11 +851,20 @@ JJ.honeymoon = (function () {
     return w;
   }
 
+  const barNights = (s) => nightsOf(s) || Number(s.nights) || 1; // 여행 기간이 아직 없으면 정해 둔 숙박 일수
+  const tailLabel = (n) => (n > 0 ? `미배정 ${n}박` : "");
   function periodBlock(i, stays) {
     const nights = i.start && i.end ? dnum(i.end) - dnum(i.start) : 0;
     const sleep = stays.filter((s) => s.type === "stay");
-    const used = sleep.reduce((a, s) => a + nightsOf(s), 0);
+    const used = sleep.reduce((a, s) => a + barNights(s), 0);
     const total = Math.max(nights, used) || 1;
+    // 맨 뒤 칸: 미배정(rest > 0)이면 남은 박 수, 초과(rest < 0)면 0 — 마지막 도시의 뒤쪽 손잡이로 채우거나 줄임
+    // room = 마지막 도시가 여행 종료일을 넘지 않고 더 가져갈 수 있는 박 수 (앞쪽에 날짜 확정 도시 때문에 빈 날이 있을 수 있음)
+    const rest = nights - used;
+    const tail = nights > 0 && rest !== 0;
+    const lastEnd = sleep.length ? sleep[sleep.length - 1].end : "";
+    const room = Math.max(0, Math.min(rest, lastEnd && i.end ? dnum(i.end) - dnum(lastEnd) : rest));
+    const colors = distinctColors(sleep.map((s) => s.cityId));
     const others = stays.filter((s) => s.type !== "stay");
     const w = stayWarnings(i, stays);
     // 입국 · 출국일: 항공편이 2개 이상이면 첫 항공편 도착일 / 마지막 항공편 출발일, 아니면 여행 기간의 시작 · 종료일(예정)
@@ -847,12 +880,12 @@ JJ.honeymoon = (function () {
       ${cal ? calHtml() : ""}
       ${sleep.length ? `<div class="pl-barwrap">
         ${inDate ? `<div class="pl-end"><span>입국</span><b>${md(inDate)}</b></div>` : ""}
-        <div class="pl-bar" data-bar data-total="${total}">
-        ${sleep.map((s, n) => `<div class="pl-seg" data-seg="${esc(s.id)}" style="flex-grow:${nightsOf(s)};background:${colorOf(cityOf(s.cityId))}">
-            <span class="pl-seg__in"><b>${esc(shortKo(s.name))}</b> <em data-seg-n>${nightsOf(s)}박</em></span>
-            ${n < sleep.length - 1 ? `<button class="pl-grip" type="button" data-grip="${esc(s.id)}|${esc(sleep[n + 1].id)}" aria-label="${esc(s.name)} · ${esc(sleep[n + 1].name)} 경계 (왼쪽 · 오른쪽 화살표로 1박씩)"><i aria-hidden="true"></i></button>` : ""}
+        <div class="pl-bar" data-bar data-total="${total}" data-tail="${Math.max(0, rest)}" data-room="${room}" data-over="${Math.max(0, -rest)}">
+        ${sleep.map((s, n) => `<div class="pl-seg" data-seg="${esc(s.id)}" style="flex-grow:${barNights(s)};background:${colors[s.cityId]}">
+            <span class="pl-seg__in"><b>${esc(shortKo(s.name))}</b> <em data-seg-n>${barNights(s)}박</em></span>
+            ${n < sleep.length - 1 || tail ? `<button class="pl-grip" type="button" data-grip="${esc(s.id)}" aria-label="${esc(s.name)} · ${esc(n < sleep.length - 1 ? sleep[n + 1].name : "미배정")} 경계 (왼쪽 · 오른쪽 화살표로 1박씩)"><i aria-hidden="true"></i></button>` : ""}
           </div>`).join("")}
-        ${nights > used ? `<div class="pl-seg pl-seg--empty" data-seg-empty style="flex-grow:${nights - used}"><span class="pl-seg__in"><em>미배정 ${nights - used}박</em></span></div>` : ""}
+        ${tail ? `<div class="pl-seg pl-seg--empty" data-seg-empty style="flex-grow:${Math.max(0, rest)}"><span class="pl-seg__in"><em data-seg-n>${tailLabel(rest)}</em></span></div>` : ""}
         </div>
         ${outDate ? `<div class="pl-end"><span>출국</span><b>${md(outDate)}</b></div>` : ""}
       </div>` : `<p class="hm-meta">도시를 추가하면 체류 기간이 막대로 보여요.</p>`}
@@ -1199,20 +1232,18 @@ JJ.honeymoon = (function () {
         const i = geoInfo();
         const dup = (i.cityList || []).find((c) => (r.id && c.qid === r.id) || (!r.id && c.ko === r.ko && c.country === r.country));
         if (dup && !visited(dup.id)) { // 예전에 지운 도시(보관 중) → 그 도시로 다시 선택
-          const end = (i.stays || []).reduce((m, s) => Math.max(m, s.order || 0), 0);
-          saveStays([...(i.stays || []), { id: T().newId("st"), cityId: dup.id, type: "stay", start: "", end: "", nights: 1, arrTime: "", depTime: "", baseStayId: "", order: end + 1, memo: "" }]);
+          const from = addStay(dup.id);
           JJ.router.render();
-          return JJ.toast(`${cityName(dup)} 등록`);
+          return JJ.toast(`${cityName(dup)} 등록${from ? ` · ${from}에서 1박을 옮겼어요` : ""}`);
         }
         if (dup) return JJ.toast("이미 등록된 도시예요. 같은 도시를 다시 방문하면 「방문 기간 추가」를 눌러 주세요.");
         const city = { id: T().newId("city"), qid: r.id || "", country: r.country, ko: r.ko || r.en, en: r.en || "", local: r.local || "", admin: r.admin || "", tz: r.tz || "", image: null, imageTried: false, memo: "", colorIdx: (i.cityList || []).reduce((m, c) => Math.max(m, c.colorIdx != null ? c.colorIdx : -1), -1) + 1 };
         // 도시를 고르면 오른쪽 목록 맨 뒤에 1박으로 바로 추가 (여행 기간이 있으면 날짜 자동)
         saveGeo({ cityList: [...(i.cityList || []), city] });
-        const last = (geoInfo().stays || []).reduce((m, s) => Math.max(m, s.order || 0), 0);
-        saveStays([...(geoInfo().stays || []), { id: T().newId("st"), cityId: city.id, type: "stay", start: "", end: "", nights: 1, arrTime: "", depTime: "", baseStayId: "", order: last + 1, memo: "" }]);
+        const from = addStay(city.id);
         JJ.router.render();
         autoImage(city.id); // 대표 관광지 이미지 — 실패해도 등록은 그대로
-        return JJ.toast(`${city.ko} 등록 · 대표 이미지를 찾는 중이에요`);
+        return JJ.toast(from ? `${city.ko} 등록 · ${from}에서 1박을 옮겼어요` : `${city.ko} 등록 · 대표 이미지를 찾는 중이에요`);
       }
       if (d.cityDel) {
         const linked = stayList().filter((s) => s.cityId === d.cityDel).length + list("places").filter((p) => p.cityId === d.cityDel).length;
@@ -1513,16 +1544,37 @@ JJ.honeymoon = (function () {
     let sorting = null; // 여행지 순서를 끌고 있는 중 (그동안 상대방 저장 · 동기화로 화면을 다시 그리지 않음)
     const SORT_MS = 240; // travel.css 의 .is-sorting / .is-settling 과 같은 시간
     const reorder = (ids) => saveStays((geoInfo().stays || []).map((s) => ({ ...s, order: ids.indexOf(s.id) >= 0 ? ids.indexOf(s.id) + 1 : 999 })));
-    const nightsNow = (s) => Number(s.nights) || nightsOf(s) || 1;
-    function gripChange(grip, d) {
-      const [lid, rid] = grip.dataset.grip.split("|");
-      const stays = geoInfo().stays || [];
-      const L = stays.find((s) => s.id === lid), R = stays.find((s) => s.id === rid);
-      if (!L || !R) return false;
-      if (L.fixed || R.fixed) { JJ.toast("날짜가 확정된 방문은 막대로 바꿀 수 없어요. 「수정」에서 확정을 풀어 주세요."); return false; }
-      const ln = nightsNow(L), rn = nightsNow(R);
-      const dd = Math.max(-(ln - 1), Math.min(rn - 1, d));
-      return { L, R, ln, rn, dd, stays };
+    // 체류 막대의 경계 하나: shift(d) = d 박만큼 옮겼을 때 각 칸의 박 수 (마지막 칸은 미배정)
+    // 늘어나는 쪽은 손잡이 바로 옆 칸, 줄어드는 쪽은 가까운 칸부터 1박만 남기고 차례로 (미배정은 0까지). 날짜 확정 도시는 건드리지 않음
+    function gripModel(grip) {
+      const bar = grip.closest("[data-bar]");
+      const segs = [...bar.querySelectorAll("[data-seg]")];
+      const empty = bar.querySelector("[data-seg-empty]");
+      const raw = new Map((geoInfo().stays || []).map((s) => [s.id, s]));
+      const cells = segs.map((el) => { const s = raw.get(el.dataset.seg); return s && { el, id: s.id, n: barNights(s), min: 1, fixed: !!s.fixed }; });
+      if (cells.includes(undefined)) return null;
+      if (empty) cells.push({ el: empty, id: "", n: Number(bar.dataset.tail), min: Number(bar.dataset.tail) - Number(bar.dataset.room), fixed: false });
+      const k = segs.indexOf(grip.closest("[data-seg]"));
+      if (k < 0 || !cells[k + 1]) return null;
+      if (cells[k].fixed || cells[k + 1].fixed) { JJ.toast("날짜가 확정된 방문은 막대로 바꿀 수 없어요. 「수정」에서 확정을 풀어 주세요."); return null; }
+      const shift = (d) => {
+        const out = cells.map((c) => c.n);
+        let left = Math.abs(d);
+        const step = d > 0 ? 1 : -1;
+        for (let j = d > 0 ? k + 1 : k; j >= 0 && j < cells.length && left > 0 && !cells[j].fixed; j += step) {
+          const t = Math.min(left, Math.max(0, cells[j].n - cells[j].min));
+          out[j] -= t; left -= t;
+        }
+        out[d > 0 ? k : k + 1] += Math.abs(d) - left;
+        return out;
+      };
+      const paint = (v, label) => cells.forEach((c, j) => { c.el.style.flexGrow = v[j]; c.el.querySelector("[data-seg-n]").textContent = c.id ? `${label[j]}박` : tailLabel(label[j] - over); });
+      const over = Math.max(0, Number(bar.dataset.over)); // 초과한 박 수: 그만큼 줄인 뒤부터 미배정으로 셈
+      const save = (v) => {
+        const n = new Map(cells.map((c, j) => [c.id, v[j]]));
+        if (cells.some((c, j) => c.n !== v[j])) saveStays((geoInfo().stays || []).map((s) => (n.has(s.id) && !s.fixed ? { ...s, nights: n.get(s.id) } : s)));
+      };
+      return { bar, shift, paint, save };
     }
     const onPointerDown = (e) => {
       const eventHandle=e.target.closest("[data-sort-event]");
@@ -1533,41 +1585,34 @@ JJ.honeymoon = (function () {
       if (grip) {
         // 드래그 중에는 화면만 바꿈(저장 · 재렌더 없음): 막대는 포인터를 연속으로 따라가고, 박수 · 날짜는 가장 가까운 1박으로 미리보기
         // 놓으면 가장 가까운 1박으로 180ms 동안 맞춘 뒤 저장. 취소(pointercancel)면 원래대로
-        const bar = grip.closest("[data-bar]");
-        const px = bar.clientWidth / Number(bar.dataset.total || 1);
-        const base = gripChange(grip, 0);
-        if (!base) return;
+        const m = gripModel(grip);
+        if (!m) return;
+        const bar = m.bar, px = bar.clientWidth / Number(bar.dataset.total || 1);
         e.preventDefault();
         grip.setPointerCapture(e.pointerId);
         grip.classList.add("is-grabbing");
         bar.classList.add("is-dragging");
         const x0 = e.clientX;
-        const segL = bar.querySelector(`[data-seg="${CSS.escape(base.L.id)}"]`), segR = bar.querySelector(`[data-seg="${CSS.escape(base.R.id)}"]`);
-        const lo = -(base.ln - 1), hi = base.rn - 1;
         let f = 0, raf = 0, lastX = x0;
         const paint = () => {
           raf = 0;
-          f = Math.max(lo, Math.min(hi, (lastX - x0) / px)); // 연속 값
-          segL.style.flexGrow = base.ln + f; segR.style.flexGrow = base.rn - f;
-          const dd = Math.round(f);
-          segL.querySelector("[data-seg-n]").textContent = `${base.ln + dd}박`;
-          segR.querySelector("[data-seg-n]").textContent = `${base.rn - dd}박`;
+          f = (lastX - x0) / px; // 연속 값 (한계는 shift 가 맞춤)
+          m.paint(m.shift(f), m.shift(Math.round(f)));
         };
         const move = (ev) => { lastX = ev.clientX; if (!raf) raf = requestAnimationFrame(paint); };
         const end = (cancel) => () => {
           cancelAnimationFrame(raf);
           grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", onUp); grip.removeEventListener("pointercancel", onCancel);
           grip.classList.remove("is-grabbing");
-          if (!cancel) f = Math.max(lo, Math.min(hi, (lastX - x0) / px)); // 마지막 프레임이 안 그려졌어도 놓은 위치 기준
-          const dd = cancel ? 0 : Math.round(f);
+          if (!cancel) f = (lastX - x0) / px; // 마지막 프레임이 안 그려졌어도 놓은 위치 기준
+          const v = m.shift(cancel ? 0 : Math.round(f));
           const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
           bar.classList.remove("is-dragging");
           if (!reduce) bar.classList.add("is-snapping");
-          segL.style.flexGrow = base.ln + dd; segR.style.flexGrow = base.rn - dd;
+          m.paint(v, v);
           setTimeout(() => {
             bar.classList.remove("is-snapping");
-            if (dd) saveStays(base.stays.map((s) => (s.id === base.L.id ? { ...s, nights: base.ln + dd } : s.id === base.R.id ? { ...s, nights: base.rn - dd } : s)));
-            else { segL.querySelector("[data-seg-n]").textContent = `${base.ln}박`; segR.querySelector("[data-seg-n]").textContent = `${base.rn}박`; }
+            m.save(v);
           }, reduce ? 0 : 190);
         };
         const onUp = end(false), onCancel = end(true);
@@ -1688,8 +1733,8 @@ JJ.honeymoon = (function () {
       const grip = e.target.closest("[data-grip]");
       if (grip && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
-        const c = gripChange(grip, e.key === "ArrowRight" ? 1 : -1);
-        if (c && c.dd) { saveStays(c.stays.map((s) => (s.id === c.L.id ? { ...s, nights: c.ln + c.dd } : s.id === c.R.id ? { ...s, nights: c.rn - c.dd } : s))); requestAnimationFrame(() => { const g = root.querySelector(`[data-grip="${CSS.escape(grip.dataset.grip)}"]`); if (g) g.focus(); }); }
+        const m = gripModel(grip);
+        if (m) { m.save(m.shift(e.key === "ArrowRight" ? 1 : -1)); requestAnimationFrame(() => { const g = root.querySelector(`[data-grip="${CSS.escape(grip.dataset.grip)}"]`); if (g) g.focus(); }); }
         return;
       }
       const h = e.target.closest("[data-drag]");
