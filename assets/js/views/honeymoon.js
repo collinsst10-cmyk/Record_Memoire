@@ -750,23 +750,38 @@ JJ.honeymoon = (function () {
       </footer>
     </div>`;
   }
+  // 카드 아래 장소 (PC): 일반 일정은 핀 + 장소(2줄까지), 이동은 출발 ○ ┊ 도착 핀 두 줄. 출발 · 도착 중 하나라도 없으면 저장된 장소를 보여 줌
+  // 장소가 없어도 칸은 두어 구분선 위치를 맞춤. data-tip: 마우스를 올리면 전체 이름
+  function tilePlace(x, name) {
+    const n = endsOf(x), tip = (t) => ` data-tip="${esc(t)}"`;
+    if (x.type === "transit" && n.from && n.to) return `<span class="hm-tile__info"><span class="hm-tile__route"><span class="hm-tile__stop"${tip(n.from)}><i class="hm-ring" aria-hidden="true"></i><span class="hm-tile__name">${esc(n.from)}</span></span><span class="visually-hidden"> → </span><span class="hm-tile__stop"${tip(n.to)}>${PIN}<span class="hm-tile__name">${esc(n.to)}</span></span></span></span>`;
+    return `<span class="hm-tile__info">${name ? `<span class="hm-tile__place"${tip(name)}>${PIN}<span class="hm-tile__name">${esc(name)}</span></span>` : ""}</span>`;
+  }
   // 목록의 카드 한 장 (상세는 eventDetail 팝업)
   function itemHtml(x, idx, items) {
     const tr = x.transportId && T().get(TRIP, "transport", x.transportId);
     const sp = span(x);
     const place = (x.placeId && T().get(TRIP, "places", x.placeId)) || null;
     const fd = x.foodId && JJ.food ? JJ.food.brief(TRIP, x.foodId) : null; // 맛집탐방과 연결된 일정 — 매장 정보는 맛집 데이터 하나를 참조
-    const placeName = endsText(x) || place?.name || place?.title || fd?.name || x.place || "";
+    const own = place?.name || place?.title || fd?.name || x.place || "", pc = isPC();
+    const placeName = endsText(x) || own;
     const end = tmin(x.end) !== null || tr?.arrTime ? sp.e : null;
     const label = sp.s === null ? "시간 미정" : hhmm(sp.s) + (end === null ? "" : " ~ " + hhmm(end) + (end >= 1440 ? " (+1일)" : ""));
-    const duration = isPC() ? eventDuration(x, sp) : "";
+    const duration = pc ? eventDuration(x, sp) : "";
+    if (pc) return `<li class="hm-tile" data-ev="${esc(x.id)}">
+        <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
+          <span class="hm-tile__time">${esc(label).replace(" (+1일)", " <small>(+1일)</small>")}</span>
+          <span class="hm-tile__main"><strong>${esc(x.title)}</strong>${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}</span>
+          ${tilePlace(x, own || placeName)}
+        </button>
+      </li>`;
     return `<li class="hm-tile" data-ev="${esc(x.id)}">
         <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
-          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}${placeName ? `<span class="hm-tile__info">
+          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${placeName ? `<span class="hm-tile__info">
             <span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>
           </span>` : ""}
         </button>
-        ${editMode && !isPC() ? `<div class="hm-tile__tools">
+        ${editMode ? `<div class="hm-tile__tools">
           <button type="button" data-sort-event aria-label="일정 끌어서 정렬">끌기</button>
           <button type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}"${idx ? "" : " disabled"}>왼쪽</button>
           <button type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}"${idx < items.length-1 ? "" : " disabled"}>오른쪽</button>
@@ -1629,6 +1644,30 @@ JJ.honeymoon = (function () {
         if (ex.field && form.elements[ex.field]) form.elements[ex.field].focus();
       }
     };
+    // 장소 이름 툴팁 (PC · 마우스): 카드 밖으로 나가도 잘리지 않게 body 에 하나
+    let tipEl = null, tipFor = null;
+    const hideTip = () => { tipFor = null; if (tipEl) { const t = tipEl; tipEl = null; t.classList.remove("is-in"); setTimeout(() => t.remove(), JJ.motion.ms("exit")); } };
+    const onTip = (e) => {
+      const n = e.pointerType !== "touch" && e.target.closest ? e.target.closest("[data-tip]") : null;
+      if (n === tipFor) return;
+      hideTip();
+      if (!n || !root.contains(n) || document.querySelector("dialog[open]")) return;
+      tipFor = n;
+      tipEl = document.createElement("div");
+      tipEl.className = "hm-tip";
+      tipEl.setAttribute("aria-hidden", "true"); // 전체 이름은 카드 글자에 이미 있음
+      tipEl.textContent = n.dataset.tip;
+      document.body.appendChild(tipEl);
+      const a = n.getBoundingClientRect(), b = tipEl.getBoundingClientRect();
+      tipEl.style.left = `${Math.max(8, Math.min(a.left, document.documentElement.clientWidth - b.width - 8))}px`;
+      tipEl.style.top = `${a.bottom + 8 + b.height > window.innerHeight ? a.top - b.height - 8 : a.bottom + 8}px`;
+      void tipEl.offsetWidth;
+      tipEl.classList.add("is-in");
+    };
+    document.addEventListener("pointerover", onTip);
+    document.addEventListener("pointerdown", hideTip);
+    document.documentElement.addEventListener("pointerleave", hideTip);
+    window.addEventListener("scroll", hideTip, { passive: true });
     const isFood = secOf(params) === "food";
     const isPack = secOf(params) === "prep";
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
@@ -1966,6 +2005,11 @@ JJ.honeymoon = (function () {
       root.removeEventListener("focusout", onSleepOut);
       root.removeEventListener("change", onGeoChange);
       cancelEventSort?.();
+      hideTip();
+      document.removeEventListener("pointerover", onTip);
+      document.removeEventListener("pointerdown", hideTip);
+      document.documentElement.removeEventListener("pointerleave", hideTip);
+      window.removeEventListener("scroll", hideTip);
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
       if (mq) mq.removeEventListener("change", onWidth);
