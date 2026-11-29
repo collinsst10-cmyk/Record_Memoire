@@ -1,6 +1,6 @@
 /* ==========================================================================
    여행 계획 › 맛집탐방 (views/food.js)
-   개요: 나라 · 도시 카드 + 맛집 | 카페 50:50 / 저장 목록(맛집 · 카페) / 맛집 검색: 위 줄(도시 · 검색 55 | API 사용량 45) + 왼쪽 45% 목록 · 오른쪽 55% 지도 (PC 기준)
+   개요: 나라 · 도시 카드 + 맛집 | 카페 50:50 / 저장 목록(맛집 · 카페) / 맛집 검색: 위 줄(도시 · 검색 55 | API 사용량 45) + 왼쪽 60% 목록 · 오른쪽 40% 지도 (PC 기준)
    색은 사용자가 지정한 맛집탐방 팔레트(2026-11-29)만 사용. 아이콘 · 이모지 없음 (지도 핀 · 국기만 예외)
    ========================================================================== */
 .fd {
@@ -117,8 +117,8 @@
 .fd-find .fd-input { min-height: 46px; padding: 0 16px; font-size: .9375rem; }
 .fd-find .fd-search .fd-btn { min-height: 46px; padding: 0 26px; }
 
-/* ---------- 좌 45% · 우 55% ---------- */
-.fd-grid { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 18px; }
+/* ---------- 목록 60% · 지도 40% ---------- */
+.fd-grid { display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); gap: 24px; align-items: start; }
 .fd-left { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: var(--fd-h); }
 .fd-mapcol { min-width: 0; height: var(--fd-h); }
 .fd:is([data-view="map"], [data-view="gallery"]) .fd-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -490,7 +490,19 @@ html.fd-noscroll, html.fd-noscroll body { overflow: hidden; }
   .fd-slim__use .fd-meter__n small { margin-left: 0; }
   .fd-usepop { position: absolute; top: calc(100% + 10px); right: 0; width: 400px; padding: 12px 16px; border: 1px solid var(--fd-line); border-radius: 12px; background: var(--fd-card); box-shadow: 0 14px 30px -16px rgba(32, 58, 89, .45); }
   .fd-usepop[hidden] { display: none; }
-  .fd-mapcol { position: sticky; top: calc(var(--fd-edge, var(--header-h)) + var(--fd-slimh) + 12px); align-self: start; }
+  /* 맛집 검색: 높이는 tune() 이 화면에서 계산. 정렬(dock)되면 목록만 스크롤, 지도는 제자리 */
+  .fd[data-tab="search"] { --fd-h: var(--fd-lh, 560px); }
+  .fd[data-tab="search"] .fd-grid { min-height: var(--fd-lh, 560px); }
+  .fd[data-tab="search"]:not([data-view="map"]) .fd-left { height: var(--fd-lh, 560px); min-height: 0; }
+  .fd[data-tab="search"] .fd-mapcol { height: var(--fd-mh, 520px); transition: height var(--motion-popup) var(--motion-ease); }
+  .fd[data-tab="search"] .fd-saved { overflow: hidden; }
+  .fd[data-tab="search"]:not([data-view="map"]) [data-fd-part="results"] { flex: 1 1 auto; min-height: 0; }
+  .fd[data-tab="search"]:not([data-view="map"]) [data-fd-part="results"] .fd-pane__body { overflow: hidden; }
+  .fd[data-tab="search"][data-dock="1"] .fd-saved, .fd[data-tab="search"][data-dock="1"]:not([data-view="map"]) [data-fd-part="results"] .fd-pane__body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .fd[data-tab="search"]:not([data-view="map"]) [data-fd-part="results"] > .fd-pane__head { position: static; }
+  .fd[data-tab="search"] .fd-dock > .fd-pane { position: relative; top: 0; height: 100%; }
+  .fd[data-tab="search"] :is(.fd-bar, .fd-tabsbar) { transition: opacity var(--motion-popup) var(--motion-ease); }
+  .fd[data-tab="search"][data-dock="1"] :is(.fd-bar, .fd-tabsbar) { opacity: 0; }
   .fd-dock > .fd-pane { position: sticky; top: calc(var(--fd-edge, var(--header-h)) + var(--fd-slimh) + 12px); }
   .fd-over .fd-dock > .fd-pane { top: calc(var(--fd-edge, var(--header-h)) + 12px); }
   .fd:not([data-view="map"]) [data-fd-part="results"] > .fd-pane__head { position: sticky; top: calc(var(--fd-edge, var(--header-h)) + var(--fd-slimh)); z-index: 2; border-radius: 13px 13px 0 0; background: var(--fd-card); }
