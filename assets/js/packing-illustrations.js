@@ -235,10 +235,86 @@ JJ.packingIllustrations = (() => {
     "adapter", "camera", "folding-umbrella", "socks",
     "toothpaste", "water-bottle", "headphones", "t-shirt"
   ];
+  const artworkByKey = new Map();
+  const atlases = [
+    ["packing-stickers.png", atlasKeys],
+    ["packing-stickers-02.png", [
+      "eye-mask", "charging-cable", "charger", "tablet",
+      "laptop", "phone-stand", "book", "pen",
+      "memo-pad", "tissue", "wet-tissue", "hand-sanitizer",
+      "cabin-slippers", "earplugs", "blanket", "passport-holder"
+    ]],
+    ["packing-stickers-03.png", [
+      "airplane-ticket", "wallet", "credit-card", "cash",
+      "id-card", "travel-insurance", "reservation-doc", "hotel-voucher",
+      "sim-card", "wifi-router", "lock", "luggage-tag",
+      "backpack", "cross-bag", "folding-bag", "itinerary"
+    ]],
+    ["packing-stickers-04.png", [
+      "emergency-contact", "smartphone", "driver-license", "international-license",
+      "passport-copy", "visa", "transit-pass", "train-ticket",
+      "admission-ticket", "money-belt", "power-strip", "floss",
+      "mouthwash", "shampoo", "conditioner", "body-wash"
+    ]],
+    ["packing-stickers-05.png", [
+      "soap", "cleansing-foam", "cleansing-oil", "toner",
+      "lotion", "face-cream", "lip-balm", "perfume",
+      "deodorant", "razor", "shaving-foam", "comb",
+      "hair-dryer", "hair-tie", "cotton-pad", "cotton-swab"
+    ]],
+    ["packing-stickers-06.png", [
+      "foundation", "lipstick", "mirror", "cosmetic-pouch",
+      "contact-lens", "lens-solution", "medicine-pouch", "painkiller",
+      "cold-medicine", "digestive-medicine", "anti-diarrheal", "motion-sickness",
+      "allergy-medicine", "prescription", "vitamin", "bandage"
+    ]],
+    ["packing-stickers-07.png", [
+      "disinfectant", "ointment", "thermometer", "face-mask",
+      "nasal-spray", "eye-drops", "mosquito-repellent", "itch-cream",
+      "compression-patch", "gauze", "long-sleeve", "shirt",
+      "blouse", "knitwear", "hoodie", "jacket"
+    ]],
+    ["packing-stickers-08.png", [
+      "coat", "windbreaker", "cardigan", "pants",
+      "shorts", "skirt", "onepiece", "pajamas",
+      "underwear", "bra", "compression-socks", "scarf",
+      "hat", "cap", "beanie", "swimsuit"
+    ]],
+    ["packing-stickers-09.png", [
+      "rashguard", "beach-robe", "sneakers", "sandals",
+      "outdoor-slippers", "dress-shoes", "room-socks", "laundry-bag",
+      "clothes-pouch", "raincoat", "gloves", "thermal-innerwear",
+      "belt", "hairband", "jewelry-pouch", "instant-rice"
+    ]],
+    ["packing-stickers-10.png", [
+      "ramen-cup", "snacks", "candy", "jelly",
+      "chocolate", "nuts", "protein-bar", "coffee-mix",
+      "tea-bag", "tumbler", "fork-spoon-set", "portable-cup",
+      "instant-soup", "kimchi-pack", "gochujang", "seaweed"
+    ]],
+    ["packing-stickers-11.png", [
+      "chopsticks", "supplements", "tripod", "selfie-stick",
+      "memory-card", "battery-extra", "umbrella", "travel-pouch",
+      "ziplock", "laundry-detergent", "towel", "beach-towel",
+      "sewing-kit", "mini-fan", "flashlight", "notebook-travel"
+    ]],
+    ["packing-stickers-12.png", [
+      "guidebook", "map", "eco-bag", "gift-pouch",
+      "nail-clipper", "hair-straightener", "lint-remover", "travel-hanger",
+      "compression-bag", "luggage-scale", "suitcase-cover", "camera-bag",
+      "camera-film", "film-camera", "instant-camera", "bluetooth-speaker"
+    ]],
+    ["packing-stickers-13.png", [
+      "smartwatch", "glasses", "glasses-case", "waterproof-phone-case",
+      "raincoat-pouch", "handkerchief", "ring", "necklace"
+    ]]
+  ];
+  for (const [file, keys] of atlases) {
+    keys.forEach((key, position) => artworkByKey.set(key, { file, column: position % 4, row: Math.floor(position / 4) }));
+  }
+
   function imageFor(entry) {
-    const position = atlasKeys.indexOf(entry?.key);
-    if (position < 0) return null;
-    return { file: "packing-stickers.png", column: position % 4, row: Math.floor(position / 4) };
+    return artworkByKey.get(entry?.key) || null;
   }
   function exactName(name, category) {
     const input = normalize(name);

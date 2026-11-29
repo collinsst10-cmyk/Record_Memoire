@@ -110,7 +110,7 @@ JJ.hmPack = (function () {
   const illustration = (x, category, preview = false) => {
     const entry = artwork.match(x.name, category);
     const image = artwork.imageFor(entry);
-    const img = image ? `<img class="pk-sticker-sheet" src="assets/travel-items/${esc(image.file)}" alt="" width="176" height="176" loading="lazy" decoding="async" draggable="false" style="--sticker-x:${image.column};--sticker-y:${image.row}">` : "";
+    const img = image ? `<img class="pk-sticker-sheet" src="assets/travel-items/${esc(image.file)}" alt="" width="176" height="176" loading="${preview ? "eager" : "lazy"}" decoding="async" draggable="false" style="--sticker-x:${image.column};--sticker-y:${image.row}">` : "";
     return `<span class="pk-illustration"${preview ? ' data-pk-preview' : ""} title="${esc(entry?.label || "기본 일러스트")}">${icon("bag", 24)}${img}</span>`;
   };
   function row(x, c) {
