@@ -337,7 +337,7 @@ JJ.hmPack = (function () {
       if (e.target.name === "name" || e.target.name === "category") {
         const form = e.target.closest("[data-pk-form]");
         if (form) updatePreview(form);
-        if (e.target.id === "pk-n" && !e.isComposing) drawSuggestions(e.target);
+        if (e.target.id === "pk-n") drawSuggestions(e.target);
       }
     };
     const onChange = (e) => {
