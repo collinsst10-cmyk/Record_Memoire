@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 | claude/food-google | 맛집탐방 개편 · Google Maps 연동: 새 `assets/js/gplaces.js` · `구글지도_설정_안내.md`, `assets/js/views/food.js` · `assets/css/food.css` · `assets/js/maps.js` · `maps-config.js`, `views/honeymoon.js`(한 줄), `index.html` | 690bc53 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md |
+| Claude | PR 대기 | claude/food-google-fix | 맛집탐방 검색 범위 · 현지어 매장명: `assets/js/views/food.js`, `index.html`(?v=) | 8a189d9 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md |
+| Claude | 완료 (PR #58 병합 · 배포됨) | claude/food-google | 맛집탐방 개편 · Google Maps 연동: 새 `assets/js/gplaces.js` · `구글지도_설정_안내.md`, `assets/js/views/food.js` · `assets/css/food.css` · `assets/js/maps.js` · `maps-config.js`, `views/honeymoon.js`(한 줄), `index.html` | 690bc53 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md |
 | Claude | PR 대기 | claude/schedule-stats | 일정관리 일별 일정 아래 여행 일정 통계(PC): 새 `assets/js/trip-icons.js` · `assets/js/views/sched-stats.js` · `assets/css/sched-stats.css`, `assets/js/views/honeymoon.js`(일정), `index.html` | 69fd3d2 | 열린 PR 과 겹치지 않음 | PR 대기 |
 | Claude | 완료 (PR #56 병합 · 배포됨) | claude/route-tickets | 이동경로 카드 · 상세 티켓형(PC): `assets/js/views/honeymoon.js`(이동경로), `assets/css/travel.css`(.rt-*), `index.html` | 1f12f07 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_route-tickets.md |
 | Claude | PR 대기 | claude/knit-finish | 조안코안 완성 작품 등록 팝업: `assets/js/views/knit.js`(finishWork · photoPicker), `assets/css/knit.css`, `index.html`(?v=) | 631988e | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-finish.md |

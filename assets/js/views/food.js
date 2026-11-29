@@ -674,7 +674,7 @@ JJ.food = (function () {
       if (x.placeId && P.hasKey()) (async () => {
         await load(x.placeId, true);
         const cc = (cityOf(x.cityId) || {}).country;
-        if (alive && s.sheet === id && info(x) && info(x).lang === "ko" && !P.localHit(x.placeId) && (await P.localName(x.placeId, LANG[cc])) && alive && s.sheet === id && !typing(part("sheet"))) paint("sheet");
+        if (alive && s.sheet === id && info(x) && /[가-힣]/.test(info(x).name) && !P.localHit(x.placeId) && (await P.localName(x.placeId, LANG[cc])) && alive && s.sheet === id && !typing(part("sheet"))) paint("sheet");
       })();
     };
     const closeSheet = () => { s.sheet = null; paint("sheet"); };
@@ -733,7 +733,10 @@ JJ.food = (function () {
     async function cityBounds(c) {
       if (!c) return null;
       const v = await P.geocode(cityKey(c), c.country);
-      return v;
+      if (!v || !v.bounds) return v;
+      // 도쿄처럼 행정구역이 주변 현까지 넓게 오는 도시는 중심에서 약 25km 안으로 좁힘 (작은 도시는 그대로)
+      const y = 25 / 111, x = y / Math.max(0.2, Math.cos((v.at[0] * Math.PI) / 180)), b = v.bounds;
+      return { ...v, bounds: { s: Math.max(b.s, v.at[0] - y), w: Math.max(b.w, v.at[1] - x), n: Math.min(b.n, v.at[0] + y), e: Math.min(b.e, v.at[1] + x) } };
     }
     async function centerCity() {
       if (!map) return;
