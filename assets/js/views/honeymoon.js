@@ -193,9 +193,11 @@ JJ.honeymoon = (function () {
     const main = stays.filter((s) => s.type !== "transit");
     const src = main.length ? main : stays;
     const codes = [...new Set(src.map((s) => s.country).filter(Boolean))];
-    const ko = (codes.length ? codes : (i.countries || []).map((c) => c.code)).map((c) => (JJ.geo.country(c) || { ko: c }).ko);
+    const all = codes.length ? codes : (i.countries || []).map((c) => c.code);
     const names = [...new Set(src.map((s) => shortKo(s.name)).filter(Boolean))];
-    return [ko.join("·"), joinKo(names)].filter(Boolean).join(", ") || tripTitle(T().trip(TRIP));
+    const country = all.map((c) => `<span>${JJ.geo.flag(c)}${esc((JJ.geo.country(c) || { ko: c }).ko)}</span>`).join("");
+    const city = joinKo(names) || (all.length ? "" : tripTitle(T().trip(TRIP)));
+    return `<h1 class="ov-title">${country ? `<span class="ov-title__country">${country}</span>` : ""}${city ? `<span class="ov-title__city">${esc(city)}</span>` : ""}</h1>`;
   }
   // 도시별 카드: 같은 도시를 여러 번 방문하면 한 장에 (숙박 일수 합계 · 기간 나열)
   function ovCities(stays) {
@@ -206,9 +208,8 @@ JJ.honeymoon = (function () {
       const xs = stays.filter((s) => s.cityId === id), c = cityOf(id);
       const n = xs.reduce((a, s) => a + (s.type === "stay" ? nightsOf(s) : 0), 0);
       const when = xs.filter((s) => s.start).map((s) => `${md(s.start)}${s.end && s.end !== s.start ? ` – ${md(s.end)}` : ""}`).join(", ") || "기간 미정";
-      return `<li><a class="ov-city" href="${link("places", `&cityId=${encodeURIComponent(id)}`)}">${cityImg(c, "ov-city__img")}
-        <span class="ov-city__row"><strong>${esc(shortKo(cityName(c)))}</strong><span>${n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type)}</span></span>
-        <span class="ov-city__when">${when}</span></a></li>`;
+      return `<li class="ov-city">${cityImg(c, "ov-city__img")}
+        <p class="ov-city__row"><span class="ov-city__main"><strong>${esc(shortKo(cityName(c)))}</strong><span class="ov-city__when">${when}</span></span><span class="ov-city__n">${n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type)}</span></p></li>`;
     }).join("")}</ul>`;
   }
   // 도시 띠: 날짜 칸을 1로 한 위치(0~날짜 수). 이동일은 두 도시가 한 칸을 나눠 가짐(도착 · 출발 시간이 있으면 그 시각, 없으면 가운데)
@@ -233,6 +234,13 @@ JJ.honeymoon = (function () {
       }
       k = Math.max(e, k + 1);
     }
+    const color = {}, used = new Set();
+    xs.forEach(({ s }) => {
+      if (color[s.cityId]) return;
+      const own = colorOf(cityOf(s.cityId));
+      color[s.cityId] = used.has(own) ? CITY_COLORS.find((c) => !used.has(c)) || own : own;
+      used.add(color[s.cityId]);
+    });
     const out = [];
     let cur = 0;
     const gap = (to) => { if (to - cur > 0.01) out.push({ x0: cur, x1: to, gap: true }); };
@@ -240,12 +248,12 @@ JJ.honeymoon = (function () {
       const x0 = Math.max(cur, x.x0);
       if (x.x1 - x0 < 0.01) return;
       gap(x0);
-      out.push({ x0, x1: x.x1, city: cityOf(x.s.cityId), name: shortKo(x.s.name) });
+      out.push({ x0, x1: x.x1, color: color[x.s.cityId], name: shortKo(x.s.name) });
       cur = x.x1;
     });
     gap(N);
     const pc = (v) => `${+((v / N) * 100).toFixed(3)}%`;
-    return `<div class="ov-bands">${out.map((b) => `<span class="ov-band${b.gap ? " ov-band--gap" : ""}" style="left:${pc(b.x0)};width:${pc(b.x1 - b.x0)}"><span${b.gap ? "" : ` style="background:${colorOf(b.city)}" title="${esc(b.name)}"`}>${b.gap ? "" : esc(b.name)}</span></span>`).join("")}</div>`;
+    return `<div class="ov-bands">${out.map((b) => `<span class="ov-band${b.gap ? " ov-band--gap" : ""}" style="left:${pc(b.x0)};width:${pc(b.x1 - b.x0)}"><span${b.gap ? "" : ` style="background:${b.color}" title="${esc(b.name)}"`}>${b.gap ? "" : esc(b.name)}</span></span>`).join("")}</div>`;
   }
   function ovSchedule(i, stays) {
     const days = i.start && i.end && i.end >= i.start ? tripDays() : [];
@@ -254,8 +262,8 @@ JJ.honeymoon = (function () {
     const t = today();
     const body = days.length ? `<div class="ov-days" tabindex="0" role="region" aria-label="날짜별 일정 (좌우로 넘겨 보기)"><div class="ov-track" style="--n:${days.length}">
         ${ovBands(days, stays)}
-        <ol class="ov-daylist" role="list">${days.map((d) => { const n = cnt[d.date] || 0; return `<li><a class="ov-day${n ? "" : " is-empty"}${d.date === t ? " is-today" : ""}" href="${link("schedule", `&day=${d.date}`)}"${d.date === t ? ' aria-current="date"' : ""}>
-          <span class="ov-day__n">DAY ${d.dayN}</span><strong>${md(d.date)}</strong><span class="ov-day__w">${wday(d.date)}</span><span class="ov-day__c">${n ? `일정 ${n}개` : "일정 없음"}</span></a></li>`; }).join("")}</ol>
+        <ol class="ov-daylist" role="list">${days.map((d) => { const n = cnt[d.date] || 0; return `<li><button type="button" class="ov-day${n ? "" : " is-empty"}${d.date === t ? " is-today" : ""}" data-ov-day="${d.date}" aria-haspopup="dialog"${d.date === t ? ' aria-current="date"' : ""}>
+          <span class="ov-day__n">DAY ${d.dayN}</span><strong>${md(d.date)}</strong><span class="ov-day__w">${wday(d.date)}</span><span class="ov-day__c">${n ? `일정 ${n}개` : "일정 없음"}</span></button></li>`; }).join("")}</ol>
       </div></div>` : `<p class="hm-empty">여행장소에서 여행 기간을 정하면 날짜별 일정이 보여요.</p>`;
     return `<section class="ov-sec" aria-labelledby="ov-sched-t"><div class="ov-sec__head"><h2 id="ov-sched-t">여행 일정</h2><a href="${link("schedule")}">전체 일정 보기</a></div>${body}</section>`;
   }
@@ -288,7 +296,7 @@ JJ.honeymoon = (function () {
         <div class="ov-head">
           <div class="ov-head__main">
             <p class="ov-eyebrow">OUR NEXT JOURNEY</p>
-            <h1 class="ov-title">${esc(ovTitle(i, stays))}</h1>
+            ${ovTitle(i, stays)}
             <p class="ov-period">${ok ? `<span>${year(i.start)}${mdw(i.start)} – ${i.end.slice(0, 4) !== i.start.slice(0, 4) ? year(i.end) : ""}${mdw(i.end)}</span><span>${nights ? `${nights}박 ${nights + 1}일` : "당일"}</span>` : `<a class="hm-link" href="${link("places")}">여행장소에서 여행 기간을 정해 주세요</a>`}</p>
           </div>
           ${dday ? `<p class="ov-dday"><span>${dday[0]}</span><strong>${dday[1]}</strong></p>` : ""}
@@ -297,6 +305,19 @@ JJ.honeymoon = (function () {
       </section>
       ${ovSchedule(i, stays)}
       ${ovBudget()}
+      <dialog class="hm-event-dialog ov-dialog" data-travel-detail data-dismiss-backdrop aria-labelledby="hm-detail-title"></dialog>
+    </div>`;
+  }
+  // 날짜 카드의 창: 그날 일정의 세부 내용 (보기만 — 고치기는 일정관리에서)
+  function ovDayDetail(date) {
+    const day = tripDays().find((d) => d.date === date) || {}, xs = dayItems(date);
+    const names = staysOn(date).map((s) => shortKo(s.name)).filter((x, k, a) => x && x !== a[k - 1]);
+    return `<div class="hm-evd ov-dd">
+      <header class="hm-evd__head"><div><p class="hm-evd__date">${[day.dayN ? `DAY ${day.dayN}` : "", esc(names.join(" → "))].filter(Boolean).join(" · ")}</p><h2 id="hm-detail-title">${mdw(date)}</h2></div><button class="hm-act" type="button" data-travel-close>닫기</button></header>
+      ${day.memo ? `<p class="ov-dd__memo">${esc(day.memo)}</p>` : ""}
+      ${xs.length ? `<ol class="ov-dd__list" role="list">${xs.map((x) => { const sp = span(x); return `<li>
+        <p class="ov-dd__time">${sp.s == null ? "시간 미정" : `${hhmm(sp.s)}${sp.e != null ? ` ~ ${hhmm(sp.e)}${sp.e >= 1440 ? " (다음 날)" : ""}` : ""}`}</p>
+        <div class="ov-dd__body"><h3>${esc(x.title)}</h3>${`<dl>${eventRows(x, true).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`}</div></li>`; }).join("")}</ol>` : '<p class="hm-empty">이 날은 등록된 일정이 없어요.</p>'}
     </div>`;
   }
   // 전체개요에서 「여행 정보 수정」 버튼을 뺌(사용자 요청 2026-11-29) — 여행 이름 바꾸기 · 여행 삭제를 다른 곳에 둘 때 다시 씀
@@ -540,16 +561,17 @@ JJ.honeymoon = (function () {
     return time.s != null && time.e > time.s ? dur(time.e - time.s) : "";
   }
 
-  function eventDetail(x) {
+  // 일정 한 건의 등록된 정보 줄 [이름, HTML]. brief: 전체개요의 창 — 시간 줄 · 다른 메뉴로 가는 링크 없이
+  function eventRows(x, brief) {
     const get = (coll, id) => (id && T().get(TRIP, coll, id)) || null;
     const tr = get("transport", x.transportId), book = get("bookings", x.bookingId), place = get("places", x.placeId), bud = get("budget", x.budgetId);
     const fd = x.foodId && JJ.food ? JJ.food.brief(TRIP, x.foodId) : null;
-    const sp = span(x), items = dayItems(x.date), prev = items[items.findIndex((y) => y.id === x.id) - 1], g = prev ? gapInfo(prev, x) : null, mv = x.moveBefore || {};
+    const sp = span(x), mv = x.moveBefore || {};
     const ext = (url, t) => (/^https?:\/\//i.test(url || "") ? `<a class="hm-link" href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : "");
     const name = (fd && fd.name) || (place && (place.name || place.title)) || x.place || "";
-    const rows = [
-      ["시간", sp.s == null ? "시간 미정" : `${hhmm(sp.s)}${sp.e != null ? ` ~ ${hhmm(sp.e)}${sp.e >= 1440 ? " (다음 날)" : ""}` : ""}`],
-      ["장소", name ? `${esc(name)}${(fd && fd.address) || (place && place.address) ? `<small>${esc((fd && fd.address) || place.address)}</small>` : ""}${fd ? `<a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> ${ext(fd.directions, "길찾기")}` : ext(place && place.link, "지도")}` : ""],
+    return [
+      ["시간", brief ? "" : sp.s == null ? "시간 미정" : `${hhmm(sp.s)}${sp.e != null ? ` ~ ${hhmm(sp.e)}${sp.e >= 1440 ? " (다음 날)" : ""}` : ""}`],
+      ["장소", name ? `${esc(name)}${(fd && fd.address) || (place && place.address) ? `<small>${esc((fd && fd.address) || place.address)}</small>` : ""}${fd ? `${brief ? "" : `<a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> `}${ext(fd.directions, "길찾기")}` : ext(place && place.link, "지도")}` : ""],
       ["유형", esc([typeLabel(x.type || (tr ? "transit" : "")), x.fixed ? "고정 일정" : ""].filter(Boolean).join(" · "))],
       ["소요시간", esc(eventDuration(x, sp))],
       ["메뉴", fd ? esc([fd.menus, fd.total ? `예상 ${fd.total}` : ""].filter(Boolean).join(" · ")) : ""],
@@ -562,6 +584,11 @@ JJ.honeymoon = (function () {
       ["메모", x.memo ? `<span class="hm-evd__memo">${esc(x.memo)}</span>` : ""],
       ["링크", ext(x.link, "참고 링크")],
     ].filter(([, v]) => v);
+  }
+  // 일정 상세 팝업: 등록된 정보만 줄로. 아래에 「일정 편집」 「일정 삭제」
+  function eventDetail(x) {
+    const rows = eventRows(x);
+    const sp = span(x), items = dayItems(x.date), prev = items[items.findIndex((y) => y.id === x.id) - 1], g = prev ? gapInfo(prev, x) : null, mv = x.moveBefore || {};
     const days = tripDays();
     cityGroups(days);
     return `<div class="hm-evd">
@@ -1040,7 +1067,6 @@ JJ.honeymoon = (function () {
       </div>`;
   }
 
-  let cityShown = "";
   // 3단계 메뉴(.l3 세그먼트 탭, travel.css): 화면을 다시 그려도 고른 칸이 부드럽게 바뀌어 보이도록
   let lastL3 = null;
   function fadeL3(root, sec) {
@@ -1093,7 +1119,7 @@ JJ.honeymoon = (function () {
     const detail = root.querySelector("[data-travel-detail]");
     let detailStale = false; // 상세가 열려 있는 동안 바뀐 자료 → 닫을 때 다시 그림
     function showDetail(button, title, content) {
-      const evId = button.dataset.eventDetail;
+      const evId = button.dataset.eventDetail, ovDay = button.dataset.ovDay;
       detail.innerHTML = title ? `<div class="hm-detail-wrap"><h2 id="hm-detail-title">${esc(title)}</h2>${content}<button class="hm-act" type="button" data-travel-close>닫기</button></div>` : content;
       detailStale = false;
       button.setAttribute("aria-expanded","true");
@@ -1103,7 +1129,7 @@ JJ.honeymoon = (function () {
           detailStale = false;
           if (!form.hidden) return;
           JJ.router.render();
-          const card = evId && root.querySelector(`[data-event-detail="${CSS.escape(evId)}"]`);
+          const card = evId ? root.querySelector(`[data-event-detail="${CSS.escape(evId)}"]`) : ovDay ? root.querySelector(`[data-ov-day="${ovDay}"]`) : null;
           if (card && !document.querySelector("dialog[open]")) card.focus({ preventScroll: true });
           return;
         }
@@ -1122,6 +1148,7 @@ JJ.honeymoon = (function () {
         if (!item) return;
         return showDetail(el, "", eventDetail(item));
       }
+      if (d.ovDay) return showDetail(el, "", ovDayDetail(d.ovDay));
       if (d.dayDetail) {
         const day=tripDays().find(x=>x.date===d.dayDetail);
         if(day) return showDetail(el,"당일 메모",`${day.memo ? multiline(day.memo) : ""}<button class="hm-act" type="button" data-edit-day="${day.date}">${day.memo?"메모 수정":"메모 추가"}</button>`);
@@ -1711,14 +1738,6 @@ JJ.honeymoon = (function () {
     // 대표 이미지가 없는 도시는 한 번씩 자동 조회 (결과는 도시 데이터에 저장되어 다시 부르지 않음)
     visitedCities().filter((c) => !c.image && !c.imageTried && (c.qid || c.country)).slice(0, 3).forEach((c) => autoImage(c.id));
     JJ.cloud.hydrate(root);
-    // 전체개요의 도시 카드 → 여행장소의 그 도시 줄로 (같은 주소에서 다시 그릴 때는 또 스크롤하지 않음)
-    const toCity = secOf(params) === "places" ? (params.query || {}).cityId || "" : "";
-    if (toCity) {
-      const st = stayList().find((x) => x.cityId === toCity);
-      const li = st && [...root.querySelectorAll("[data-stay]")].find((x) => x.dataset.stay === st.id);
-      if (li) { li.classList.add("is-found"); if (cityShown !== toCity) setTimeout(() => li.scrollIntoView({ block: "center" }), 60); }
-    }
-    cityShown = toCity;
     form.addEventListener("submit", onSubmit);
     const mq = secOf(params) === "schedule" && window.matchMedia ? window.matchMedia("(min-width: 881px)") : null;
     const onWidth = () => { if (form.hidden && !detail?.open) JJ.router.render(); };
