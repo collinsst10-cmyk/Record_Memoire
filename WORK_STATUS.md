@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/knit-finish | 조안코안 완성 작품 등록 팝업: `assets/js/views/knit.js`(finishWork · photoPicker), `assets/css/knit.css`, `index.html`(?v=) | 631988e | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-finish.md |
 | Claude | PR 대기 | claude/knit-start-form | 조안코안 작품 시작 양식(도안 연계 · 제작 목적 · 바늘 검색) · 도안 대표 사진 · 작성 중 닫기 확인: 새 `assets/js/knit-needles.js` · `assets/js/views/knit-parts.js`, `assets/js/knit.js` · `knit-doc.js` · `views/knit.js` · `views/knit-patterns.js`, `assets/css/knit.css`, `router.js`(이동 확인), `index.html`, `apps-script/Code.gs`(대표 사진 파일 정리) | aaa8922 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-start-form.md |
 | Claude | 완료 (PR #53 병합 · 배포됨) | claude/knit-progress | 조안코안 작품 시작 → 완성 등록 구조 · 전체개요 개선: `assets/js/knit.js` · `views/knit.js` · `assets/css/knit.css`, `router.js`(한 줄), `index.html`(?v=), `apps-script/Code.gs`(knitVersion 3) | afd4a23 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-progress.md |
 | Claude | 완료 (PR #52 병합 · 배포됨) | claude/knit-ai-paste | 도안 정리본 다른 AI 결과 붙여넣기: `assets/js/knit-doc.js` · `views/knit-patterns.js`, `assets/css/knit-patterns.css`, `index.html`, `도안AI_설정_안내.md` | ee1f9cd | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-ai-paste.md |
