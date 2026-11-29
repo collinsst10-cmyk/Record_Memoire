@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/budget-qty — 경비 계획 세부항목 수량(단가 × 수량, 결제 상태 재산정 · 초과 확인) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-qty.md)
 - Claude · claude/food-usage — 맛집탐방 Google API 사용량을 서버에서 예약 · 제한(일/월), 검색 · 사용량 상단 고정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-usage.md)
 - Claude · claude/packing-simple — 준비물 메뉴 간소화: 출국 준비 · 장바구니 · 하위 탭 제거, 체크리스트 한 화면(저장 자료는 보존) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-simple.md)
 

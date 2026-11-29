@@ -462,13 +462,16 @@ html.bp-dragging, html.bp-dragging * { cursor: grabbing !important; user-select:
    열: 손잡이 · 세부항목 / (항공사 · 구분 | 숙소 유형) / 금액 / 상태 / 관리 — 제목과 내용의 가운데를 맞춤 */
 @media (min-width: 641px) {
   .bp-table.bp-table th.bp-c-name { width: auto; }
-  .bp-table.bp-table th.bp-c-amount { width: 17%; }
+  .bp-table.bp-table th.bp-c-amount { width: 16%; }
+  .bp-table.bp-table th.bp-c-qty { width: 70px; }
   .bp-table.bp-table th.bp-c-st { width: 112px; }
   .bp-table.bp-table th.bp-c-act { width: 124px; text-align: center; }
-  .bp-table--stay.bp-table th.bp-c-extra { width: 20%; }
-  .bp-table--air.bp-table th.bp-c-extra { width: 21%; }
-  .bp-table--air.bp-table th.bp-c-flight { width: 84px; }
-  .bp-table--air.bp-table th.bp-c-amount { width: 15%; }
+  .bp-table--stay.bp-table th.bp-c-extra { width: 19.5%; }
+  .bp-table--air.bp-table th.bp-c-extra { width: 19%; }
+  .bp-table--air.bp-table th.bp-c-flight { width: 80px; }
+  .bp-table--air.bp-table th.bp-c-amount { width: 14%; }
+  .bp-table--air.bp-table th.bp-c-st { width: 104px; }
+  .bp-table--air.bp-table th.bp-c-act { width: 116px; }
 }
 .bp-table td.bp-c-st { text-align: center; }
 .bp-table td { padding-top: 6px; padding-bottom: 6px; }
@@ -525,3 +528,16 @@ html.bp-dragging, html.bp-dragging * { cursor: grabbing !important; user-select:
 .bc-after b { font-size: 1.125rem; color: #203C58; font-variant-numeric: tabular-nums; }
 .bc--del p { margin-top: 0; }
 @media (max-width: 640px) { .bp-row > .bp-c-act { grid-column: 1 / -1; } }
+
+/* 수량 (2026-11-29): 단가 × 수량 = 줄 전체 금액. 금액 아래 작은 글씨로 총금액 */
+.bp-row.is-edit .bp-c-amount .bp-in { padding: 0 4px; }
+.bp-tot { display: block; font-size: 0.75rem; line-height: 1.25; color: #73869A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bp-tot:empty { display: none; }
+.bp-qty { position: relative; display: inline-block; width: 60px; max-width: 100%; vertical-align: middle; }
+.bp-row.is-edit .bp-in--qty { width: 100%; padding: 0 15px; border-radius: 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.bp-qty button { position: absolute; right: 1px; width: 15px; height: 18px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.bp-qty button:nth-of-type(1) { top: 1px; }
+.bp-qty button:nth-of-type(2) { bottom: 1px; }
+.bp-qty button::before { content: ""; position: absolute; left: 4px; top: 8px; width: 5px; height: 5px; border: solid #526D87; border-width: 1.4px 0 0 1.4px; transform: rotate(45deg); }
+.bp-qty button:nth-of-type(2)::before { top: 4px; transform: rotate(225deg); }
+.bp-qty button:hover::before { border-color: #203A59; }
