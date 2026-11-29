@@ -1,0 +1,27 @@
+/* ==========================================================================
+   모달 · 선택 메뉴 공통 (assets/js/overlay.js 와 한 쌍, 2026-11-29)
+   열고 닫는 전환은 motion.css 의 dialog 공통 전환(--motion-popup)
+   ========================================================================== */
+
+/* 선택 메뉴 (사용자 지정 드롭다운) */
+.dd { position: fixed; z-index: 2000; display: flex; flex-direction: column; gap: 2px; padding: 5px; border: 1px solid #DED6BC; border-radius: 11px; background: #FFFDF6; color: #203C58; box-shadow: 0 14px 30px -16px rgba(32, 58, 89, 0.45); }
+.dd__item { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 1rem; color: inherit; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease; }
+.dd__item:hover, .dd__item:focus-visible { outline: none; background: #F3EEDD; }
+.dd__item--st { padding: 4px 6px; }
+/* 지금 고른 것: 오른쪽 체크 */
+.dd__item em { position: relative; flex: none; width: 14px; height: 14px; margin-left: auto; }
+.dd__item[aria-selected="true"] em::after { content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px; border: solid #203C58; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+
+/* 모달 오른쪽 위 닫기는 모두 X (PC). 글자 「닫기」는 화면 읽기 프로그램용으로 남김 */
+@media (min-width: 881px) {
+  .sm-x.sm-x, .hm-evd__head [data-travel-close], .hm-detail-wrap > [data-travel-close], .mj-dialog .mj-close {
+    position: relative; flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; box-shadow: none; font-size: 0; cursor: pointer; transition: background-color 160ms ease;
+  }
+  .hm-detail-wrap { position: relative; padding-top: 4px; }
+  .hm-detail-wrap > h2 { padding-right: 44px; }
+  .hm-detail-wrap > [data-travel-close] { position: absolute; top: 0; right: 0; }
+  :is(.sm-x, .hm-evd__head [data-travel-close], .hm-detail-wrap > [data-travel-close], .mj-dialog .mj-close):is(*)::before,
+  :is(.sm-x, .hm-evd__head [data-travel-close], .hm-detail-wrap > [data-travel-close], .mj-dialog .mj-close):is(*)::after { content: ""; position: absolute; left: 10px; right: 10px; top: 17px; height: 1.5px; border-radius: 1px; background: #203C58; transform: rotate(45deg); }
+  :is(.sm-x, .hm-evd__head [data-travel-close], .hm-detail-wrap > [data-travel-close], .mj-dialog .mj-close):is(*)::after { transform: rotate(-45deg); }
+  :is(.sm-x, .hm-evd__head [data-travel-close], .hm-detail-wrap > [data-travel-close], .mj-dialog .mj-close):hover { background: #F3EBD3; }
+}

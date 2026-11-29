@@ -51,7 +51,7 @@ JJ.hmBudget = (function () {
   const payers = () => [["", "미정"], ["groom", fullNames()[0]], ["bride", fullNames()[1]], ["both", "공동"]];
 
   // 화면 상태 (이 기기에서만): 선택한 분류 · 분류 편집 상태 · 입력 중인 금액(합계 미리 반영)
-  const S = { trip: "", cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, over: {}, down: false, later: false, saving: false, pending: false };
+  const S = { trip: "", cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, edits: {}, drafts: {}, down: false, later: false, saving: false, pending: false };
   let prev = { bar: null, donut: {} };
   let C = null; // 지금 그려진 화면의 도구 (honeymoon.js 가 넘김)
 
@@ -86,25 +86,24 @@ JJ.hmBudget = (function () {
   function saveCats(ctx, cats) { ctx.setInfo({ ...ctx.info(), budgetCats: cats.map(strip) }); }
 
   /* ---------- 계산 (개요 · 경비 계획 · 여행 개요 공통) ---------- */
-  function line(x, ov) {
-    const o = ov && ov[x.id] ? { ...x, ...ov[x.id] } : x;
+  function line(o) {
     const est = num(o.estimate), act = num(o.actual);
     const st = o.status === "paid" ? "paid" : o.status === "partial" ? "partial" : "planned";
     const paid = st === "paid" ? (act != null ? act : est || 0) : st === "partial" ? act || 0 : 0;
-    const remain = st === "paid" ? 0 : Math.max(0, (est || 0) - paid);
+    const plan = st === "paid" ? paid : Math.max(est != null ? est : act || 0, paid);
     const foreign = !!o.currency && o.currency !== "KRW";
-    return { x: o, id: o.id, est, act, st, paid, remain, plan: st === "paid" && act != null ? act : est != null ? est : act || 0, foreign, noKrw: foreign && est == null && act == null };
+    return { x: o, id: o.id, est, act, st, paid, plan, remain: plan - paid, foreign, noKrw: foreign && est == null && act == null };
   }
   function cartLine(c) {
     const est = num(c.estimate), act = c.bought ? num(c.actual) : null;
     const st = c.bought ? "paid" : "planned";
     const paid = c.bought ? (act != null ? act : est || 0) : 0;
-    return { x: c, id: "cart:" + c.id, cartId: c.id, cart: true, est, act, st, paid, remain: c.bought ? 0 : est || 0, plan: est != null ? est : act || 0, foreign: false, noKrw: false };
+    return { x: c, id: "cart:" + c.id, cartId: c.id, cart: true, est, act, st, paid, remain: c.bought ? 0 : est || 0, plan: c.bought ? paid : est || 0, foreign: false, noKrw: false };
   }
-  function calc(ctx, ov) {
+  function calc(ctx) {
     const cats = catList(ctx);
     const prepCat = cats.find((c) => c.id === "cat:여행 준비물") || cats.find((c) => c.name === "여행 준비물") || resolve(cats, { category: "기타" });
-    const lines = ctx.list("budget").map((x) => ({ ...line(x, ov), cat: resolve(cats, x).id }))
+    const lines = ctx.list("budget").map((x) => ({ ...line(x), cat: resolve(cats, x).id }))
       .concat(ctx.list("cart").filter((c) => c.inBudget).map((c) => ({ ...cartLine(c), cat: prepCat.id })));
     const sum = (xs, k) => xs.reduce((s, l) => s + (l[k] || 0), 0);
     const per = cats.map((c) => { const xs = lines.filter((l) => l.cat === c.id); return { ...c, lines: xs, n: xs.length, plan: sum(xs, "plan"), paid: sum(xs, "paid"), remain: sum(xs, "remain") }; });
@@ -119,9 +118,9 @@ JJ.hmBudget = (function () {
   function render(ctx) {
     const q = ctx.params.query || {};
     const sub = q.sub === "plan" ? "plan" : "overview";
-    if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, over: {} }); prev = { bar: null, donut: {} }; }
+    if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, edits: {}, drafts: {} }); prev = { bar: null, donut: {} }; }
     if (q.cat && q.cat !== S.qcat) { S.cat = q.cat; S.qcat = q.cat; } // 개요 표에서 고른 분류
-    const m = calc(ctx, null);
+    const m = calc(ctx);
     const tabs = `<nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"]].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
     return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? plan(ctx, m) : overview(ctx, m)}</div>`;
   }
@@ -229,11 +228,11 @@ JJ.hmBudget = (function () {
       </div>
       ${swatches}
       <table class="bp-table bp-table--${kind || "basic"}${kind ? " bp-table--extra" : ""}">
-        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-st">상태</th></tr></thead>
-        <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses, kind)).join("")}</tbody>
+        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act">관리</th></tr></thead>
+        <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses, kind)).join("")}${S.drafts[cur.id] ? rowHtml(draftLine(S.drafts[cur.id]), null, kind, S.drafts[cur.id]) : ""}</tbody>
         ${linked.length ? `<tbody class="bp-linked">${linked.map((l) => cartRow(l, kind)).join("")}</tbody>` : ""}
       </table>
-      ${lines.length || linked.length ? "" : `<p class="bd-empty bp-empty">아직 세부항목이 없어요. 아래에서 바로 적어 보세요.</p>`}
+      ${lines.length || linked.length || S.drafts[cur.id] ? "" : `<p class="bd-empty bp-empty">아직 세부항목이 없어요. 아래에서 바로 적어 보세요.</p>`}
       <button class="bd-btn bp-additem" type="button" data-bp-item-add>+ 세부항목 추가</button>
       <div class="bp-subtotal">
         <span class="bp-subtotal__name">${esc(cur.name)} 소계</span>
@@ -250,54 +249,86 @@ JJ.hmBudget = (function () {
     ctx.list("transport").forEach((t) => { if (t.budgetId) (u[t.budgetId] = u[t.budgetId] || new Set()).add("교통"); });
     return u;
   }
-  const statusSelect = (st, label) => `<select class="bp-st bp-st--${st}" data-f="status" aria-label="${esc(label)} 결제 상태">${PAY.map(([k, l]) => `<option value="${k}"${k === st ? " selected" : ""}>${l}</option>`).join("")}</select>`;
   /* ----- 항공권 · 숙소 전용 칸 ----- */
   const STAY = [["hotel", "호텔"], ["resort", "리조트"], ["airbnb", "에어비앤비"], ["other", "기타"]];
+  // 유형 아이콘: 호텔 · 리조트는 검은 외곽선 + 노란 포인트, 에어비앤비는 공식 Bélo 심벌(airbnb.com · 코럴 #FF5A5F)
+  const svg = (body) => `<svg class="stay-i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#1B1B1B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const STAY_ICON = {
+    hotel: svg('<path d="M3 5v14M3 16h18M21 19v-5.2a2.3 2.3 0 0 0-2.3-2.3H3"/><rect x="5.4" y="7.6" width="6.4" height="3.9" rx="1.5" fill="#F9CC46"/>'),
+    resort: svg('<path d="M3.2 12.2a8.8 8.8 0 0 1 17.6 0z" fill="#FFFFFF"/><path d="M8.6 12.2c0-4 1.4-8.8 3.4-8.8s3.4 4.8 3.4 8.8z" fill="#F9CC46"/><path d="M12 12.2V20M7.5 20.5h9"/>'),
+    airbnb: '<svg class="stay-i" viewBox="0 0 24 24" aria-hidden="true" fill="#FF5A5F"><path d="M12.001 18.275c-1.353-1.697-2.148-3.184-2.413-4.457-.263-1.027-.16-1.848.291-2.465.477-.71 1.188-1.056 2.121-1.056s1.643.345 2.12 1.063c.446.61.558 1.432.286 2.465-.291 1.298-1.085 2.785-2.412 4.458zm9.601 1.14c-.185 1.246-1.034 2.28-2.2 2.783-2.253.98-4.483-.583-6.392-2.704 3.157-3.951 3.74-7.028 2.385-9.018-.795-1.14-1.933-1.695-3.394-1.695-2.944 0-4.563 2.49-3.927 5.382.37 1.565 1.352 3.343 2.917 5.332-.98 1.085-1.91 1.856-2.732 2.333-.636.344-1.245.558-1.828.609-2.679.399-4.778-2.2-3.825-4.88.132-.345.395-.98.845-1.961l.025-.053c1.464-3.178 3.242-6.79 5.285-10.795l.053-.132.58-1.116c.45-.822.635-1.19 1.351-1.643.346-.21.77-.315 1.246-.315.954 0 1.698.558 2.016 1.007.158.239.345.557.582.953l.558 1.089.08.159c2.041 4.004 3.821 7.608 5.279 10.794l.026.025.533 1.22.318.764c.243.613.294 1.222.213 1.858zm1.22-2.39c-.186-.583-.505-1.271-.9-2.094v-.03c-1.889-4.006-3.642-7.608-5.307-10.844l-.111-.163C15.317 1.461 14.468 0 12.001 0c-2.44 0-3.476 1.695-4.535 3.898l-.081.16c-1.669 3.236-3.421 6.843-5.303 10.847v.053l-.559 1.22c-.21.504-.317.768-.345.847C-.172 20.74 2.611 24 5.98 24c.027 0 .132 0 .265-.027h.372c1.75-.213 3.554-1.325 5.384-3.317 1.829 1.989 3.635 3.104 5.382 3.317h.372c.133.027.239.027.265.027 3.37.003 6.152-3.261 4.802-6.975z"/></svg>',
+  };
   const kindOf = (c) => (!c ? "" : c.id === "cat:항공권" ? "air" : c.id === "cat:숙소" || c.name === "숙소" ? "stay" : "");
   const stayLabel = (x) => (x.stayType === "other" ? x.stayTypeEtc || "기타" : (STAY.find(([k]) => k === x.stayType) || ["", ""])[1]);
   // 항공사 로고 (못 불러오면 mount 에서 코드 글자로 바꿈)
   const logoHtml = (code) => `<span class="bp-logo" data-logo>${code ? `<img src="${esc(JJ.airlines.logo(code))}" alt="" loading="lazy" data-code="${esc(code)}">` : ""}</span>`;
-  function extraCell(kind, x) {
+  /* ----- 세부항목 한 줄 (조회 ↔ 편집) -----
+     조회 상태가 기본. 「수정」을 누른 줄만 S.edits[id], 새 줄은 S.drafts[분류 id] 에 입력 중인 값을 담아 두고 「저장」을 눌러야 저장 · 집계.
+     (화면을 다시 그리거나 다른 분류에 다녀와도 입력 중인 값은 남음) */
+  const FLIGHT_TYPES = [["", "미선택"], ["round", "왕복"], ["oneway", "편도"], ["multi", "다구간"]];
+  const flightLabel = (k) => (FLIGHT_TYPES.find(([t]) => t === (k || "")) || FLIGHT_TYPES[0])[1];
+  // 상세 양식용 (표에서는 선택 메뉴)
+  function flightSelect(item, attr) {
+    return `<select class="bp-sel bp-flight" ${attr} aria-label="항공권 여정 구분">${FLIGHT_TYPES.map(([key, name]) => `<option value="${key}"${key === (item.flightType || "") ? " selected" : ""}>${name}</option>`).join("")}</select>`;
+  }
+  const shownAmt = (l) => (l.st === "paid" ? (l.act != null ? l.act : l.est) : l.est);
+  const valsOf = (x) => ({ title: x.title || "", amount: fmt0(shownAmt(line(x))), airline: x.airline || "", airlineCode: x.airlineCode || "", flightType: x.flightType || "", stayType: x.stayType || "", stayTypeEtc: x.stayTypeEtc || "" });
+  const newVals = () => ({ title: "", amount: "", airline: "", airlineCode: "", flightType: "", stayType: "", stayTypeEtc: "", status: "planned", actual: null });
+  // 줄의 키: 저장된 항목은 id, 새 줄은 "new"
+  const valsFor = (key) => (key === "new" ? S.drafts[S.cat] : S.edits[key]);
+  const draftLine = (v) => line({ status: v.status, estimate: num(v.amount), actual: v.status === "paid" ? num(v.amount) : v.actual });
+
+  function ddButton(field, label, html, cls) {
+    return `<button type="button" class="bp-dd ${cls || ""}" data-bp-dd="${field}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}">${html}<i class="bp-caret" aria-hidden="true"></i></button>`;
+  }
+  const stayHtml = (k, text) => `${STAY_ICON[k] || ""}<span>${esc(text)}</span>`;
+  function extraCell(kind, x, v) {
     if (kind === "air") {
-      const code = x.airlineCode || "";
-      return `<td class="bp-c-extra" data-label="항공사"><div class="bp-air">${logoHtml(code)}<input class="bp-in bp-in--air" type="text" data-f="airline" data-code="${esc(code)}" value="${esc(x.airline || "")}" maxlength="40" placeholder="항공사" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="${esc(x.title || "새 항목")} 항공사" autocomplete="off"><ul class="bp-sugg" role="listbox" hidden></ul></div></td>`;
+      const code = v ? v.airlineCode : x.airlineCode || "";
+      return `<td class="bp-c-extra" data-label="항공사"><div class="bp-air">${logoHtml(code)}${v
+        ? `<input class="bp-in bp-in--air" type="text" data-f="airline" data-code="${esc(code)}" value="${esc(v.airline)}" maxlength="40" placeholder="항공사" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-label="항공사" autocomplete="off"><ul class="bp-sugg" role="listbox" hidden></ul>`
+        : `<span class="bp-val">${esc(x.airline) || "—"}</span>`}</div></td>`;
     }
     if (kind === "stay") {
-      const t = x.stayType || "";
-      return `<td class="bp-c-extra" data-label="숙소 유형"><div class="bp-stay"><select class="bp-sel" data-f="stayType" aria-label="${esc(x.title || "새 항목")} 숙소 유형"><option value="">선택</option>${STAY.map(([k, l]) => `<option value="${k}"${k === t ? " selected" : ""}>${l}</option>`).join("")}</select><input class="bp-in bp-in--etc" type="text" data-f="stayTypeEtc" value="${esc(x.stayTypeEtc || "")}" maxlength="30" placeholder="직접 입력" aria-label="숙소 유형 직접 입력" autocomplete="off"${t === "other" ? "" : " hidden"}></div></td>`;
+      if (!v) return `<td class="bp-c-extra" data-label="숙소 유형"><span class="bp-stayv">${x.stayType ? stayHtml(x.stayType, stayLabel(x)) : "—"}</span></td>`;
+      return `<td class="bp-c-extra" data-label="숙소 유형"><div class="bp-stay">${ddButton("stayType", "숙소 유형", v.stayType ? stayHtml(v.stayType, stayLabel({ stayType: v.stayType })) : "<span>선택</span>")}${v.stayType === "other" ? `<input class="bp-in bp-in--etc" type="text" data-f="stayTypeEtc" value="${esc(v.stayTypeEtc)}" maxlength="30" placeholder="직접 입력" aria-label="숙소 유형 직접 입력" autocomplete="off">` : ""}</div></td>`;
     }
     return "";
   }
-  const FLIGHT_TYPES = [["", "미선택"], ["round", "왕복"], ["oneway", "편도"], ["multi", "다구간"]];
-  function flightSelect(item, attr) {
-    return `<select class="bp-sel bp-flight" ${attr} aria-label="항공권 여정 구분">${FLIGHT_TYPES.map(([key,name])=>`<option value="${key}"${key===item.flightType?" selected":""}>${name}</option>`).join("")}</select>`;
+  // 결제 상태: 저장된 줄에서도 바로 바꿈. 부분 결제면 아래에 누적 결제 금액
+  function statusCell(l, label) {
+    return `<td class="bp-c-st" data-label="상태"><button type="button" class="bp-st bp-st--${l.st}" data-bp-st aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)} 결제 상태 ${payLabel(l.st)}">${payLabel(l.st)}<i class="bp-caret" aria-hidden="true"></i></button>${l.st === "partial" ? `<small class="bp-paid">${won(l.paid)} 결제</small>` : ""}</td>`;
   }
-  function rowHtml(l, uses, kind) {
-    const x = l.x || {};
-    const title = x.title || "";
-    const meta = [
+  const acts = (first, label) => `<td class="bp-c-act"><span class="bp-acts">${first}<button type="button" class="bp-act bp-act--del" data-bp-row-del aria-label="${esc(label)} 삭제">삭제</button></span></td>`;
+  function rowHtml(l, uses, kind, draft) {
+    const x = l.x || {}, v = draft || S.edits[x.id] || null, title = x.title || "";
+    const meta = draft ? "" : [
       l.foreign && x.foreignAmount != null ? `${fmt(x.foreignAmount)} ${x.currency}${x.fxRate ? ` · 환율 ${fmt(x.fxRate)}` : " · 환율 미정"}` : "",
       uses && uses[x.id] ? `${[...uses[x.id]].join(" · ")} 연결` : "",
       x.foodId ? "맛집탐방 연결" : "",
     ].filter(Boolean).join(" · ");
-    return `<tr class="bp-row" data-row="${esc(x.id || "")}"${x.id ? ` data-bud-row tabindex="0" aria-label="${esc(title)} 항목 편집"` : " data-new"}>
-      <td class="bp-c-name"><button class="bp-handle" type="button" data-bp-drag aria-label="${esc(title || "새 항목")} 순서 옮기기 (끌거나 위 · 아래 화살표)"${x.id ? "" : " hidden"}></button>
-        <span class="bp-name"><input class="bp-in" type="text" data-f="title" value="${esc(title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
-      ${extraCell(kind, x)}
-      ${kind === "air" ? `<td class="bp-c-flight" data-label="구분">${flightSelect(x,'data-f="flightType"')}</td>` : ""}
-      <td class="bp-c-amount" data-label="금액(원)"><input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="${l.st==="paid"?"actual":"estimate"}" value="${fmt0(l.st==="paid"?l.act:l.est)}" placeholder="${l.noKrw?"환율 미정":"—"}" aria-label="${esc(title)} 금액(원)" autocomplete="off"></td>
-      <td class="bp-c-st">${statusSelect(l.st || "planned", title)}</td>
+    const label = title || "새 항목";
+    const amt = shownAmt(l);
+    return `<tr class="bp-row${v ? " is-edit" : ""}" data-row="${esc(draft ? "" : x.id)}" data-key="${esc(draft ? "new" : x.id)}"${v ? "" : ` data-bud-row tabindex="0" aria-label="${esc(title)} 상세 보기"`}>
+      <td class="bp-c-name"><button class="bp-handle" type="button" data-bp-drag aria-label="${esc(label)} 순서 옮기기 (끌거나 위 · 아래 화살표)"${draft ? " hidden" : ""}></button>
+        <span class="bp-name">${v ? `<input class="bp-in" type="text" data-f="title" value="${esc(v.title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">` : `<span class="bp-val bp-val--t">${esc(title)}</span>`}${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
+      ${extraCell(kind, x, v)}
+      ${kind === "air" ? `<td class="bp-c-flight" data-label="구분">${v ? ddButton("flightType", "항공권 여정 구분", `<span>${flightLabel(v.flightType)}</span>`) : `<span class="bp-val">${x.flightType ? flightLabel(x.flightType) : "—"}</span>`}</td>` : ""}
+      <td class="bp-c-amount" data-label="금액(원)">${v ? `<input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="amount" value="${esc(v.amount)}" placeholder="금액" aria-label="금액(원)" autocomplete="off">` : `<span class="bp-val">${l.noKrw ? "환율 미정" : fmt0(amt) || "—"}</span>`}</td>
+      ${statusCell(l, label)}
+      ${acts(v ? `<button type="button" class="bp-act bp-act--save" data-bp-row-save aria-label="${esc(label)} 저장">저장</button>` : `<button type="button" class="bp-act" data-bp-row-edit aria-label="${esc(label)} 수정">수정</button>`, label)}
     </tr>`;
   }
-  // 장바구니에서 「경비에 포함」한 상품 (읽기 전용 — 준비물 메뉴에서 수정)
+  // 장바구니에서 「경비에 포함」한 상품 (내용 · 결제 여부는 준비물 메뉴에서 고침. 삭제는 경비에서만 빼고 원본은 남김)
   function cartRow(l, kind) {
     const x = l.x;
-    return `<tr class="bp-row bp-row--linked" data-row="${esc(l.id)}">
-      <td class="bp-c-name"><span class="bp-handle bp-handle--none" aria-hidden="true"></span><span class="bp-name"><button class="bp-linked-name" type="button" data-edit="cart" data-id="${esc(l.cartId)}">${esc(x.name)}</button><span class="bp-meta">준비물 · 장바구니 연결</span></span></td>
+    return `<tr class="bp-row bp-row--linked" data-row="${esc(l.id)}" data-key="${esc(l.id)}">
+      <td class="bp-c-name"><span class="bp-name"><button class="bp-linked-name" type="button" data-edit="cart" data-id="${esc(l.cartId)}">${esc(x.name)}</button><span class="bp-meta">준비물 · 장바구니 연결</span></span></td>
       ${kind ? `<td class="bp-c-extra"></td>` : ""}
-      ${kind==="air"?'<td class="bp-c-flight"></td>':""}
-      <td class="bp-c-amount" data-label="금액(원)">${fmt0(l.st==="paid"?(l.act ?? l.est):l.est) || "—"}</td>
-      <td class="bp-c-st"><span class="bp-chip bp-st--${l.st}">${payLabel(l.st)}</span></td>
+      ${kind === "air" ? '<td class="bp-c-flight"></td>' : ""}
+      <td class="bp-c-amount" data-label="금액(원)"><span class="bp-val">${fmt0(l.st === "paid" ? (l.act ?? l.est) : l.est) || "—"}</span></td>
+      <td class="bp-c-st" data-label="상태"><span class="bp-st bp-st--${l.st} bp-st--fix">${payLabel(l.st)}</span></td>
+      ${acts(`<button type="button" class="bp-act" data-edit="cart" data-id="${esc(l.cartId)}" aria-label="${esc(x.name)} 수정">수정</button>`, x.name)}
     </tr>`;
   }
 
@@ -360,12 +391,6 @@ JJ.hmBudget = (function () {
   }
 
   const err = (msg, field) => Object.assign(new Error(msg), { field });
-  // 실제 금액을 적으면 상태를 맞춰 줌 (예정 → 부분/완료). 사용자가 고른 상태는 그 뒤로 그대로
-  function autoStatus(item) {
-    const est = num(item.estimate), act = num(item.actual);
-    if ((item.status || "planned") !== "paid" && item.status !== "partial" && act != null && act > 0) item.status = est != null && act < est ? "partial" : "paid";
-    return item;
-  }
   // 상세 양식 저장 (honeymoon 의 onSubmit 에서 부름 — 오류는 throw 하면 그쪽에서 표시)
   function submit(form, editing, ctx) {
     const v = (k) => (form.elements[k] ? form.elements[k].value : "");
@@ -412,89 +437,176 @@ JJ.hmBudget = (function () {
     S.cat = cat.id;
   }
 
-  /* ---------- 표 안에서 바로 입력 ---------- */
-  const TEXT_F = ["title", "airline", "stayTypeEtc"], PICK_F = ["status", "stayType", "flightType"];
-  const cellVal = (el) => (TEXT_F.includes(el.dataset.f) ? el.value.trim() : PICK_F.includes(el.dataset.f) ? el.value : num(el.value));
-  // 항공사: 고른 추천(또는 이름이 목록과 같으면) 코드도 함께 — 직접 적은 이름은 코드 없이
-  function airlineCode(el) {
-    const name = el.value.trim();
-    const picked = el.dataset.code && JJ.airlines.byCode(el.dataset.code);
-    if (picked && picked.ko === name) return picked.code;
-    const hit = JJ.airlines.find(name);
-    return hit ? hit.code : "";
+  /* ---------- 세부항목 저장 · 수정 · 삭제 ---------- */
+  const itemOf = (ctx, id) => ctx.list("budget").find((x) => x.id === id) || null;
+  const cellOf = (root, key, sel) => root.querySelector(`tr[data-key="${CSS.escape(key)}"] ${sel}`);
+  function redraw(root, key, sel) {
+    JJ.router.render();
+    const e = sel && cellOf(root, key, sel);
+    if (e) { e.focus({ preventScroll: true }); if (e.select) e.select(); }
   }
-  function saveCell(ctx, el) {
-    const tr = el.closest("tr[data-row]");
-    if (!tr || tr.classList.contains("bp-row--linked")) return;
-    const f = el.dataset.f, v = cellVal(el);
-    if ((f === "estimate" || f === "actual") && v != null && v < 0) { JJ.toast("금액을 확인해 주세요."); el.value = el.defaultValue; return; }
-    const id = tr.dataset.row;
-    const cur = id ? ctx.list("budget").find((x) => x.id === id) : null;
-    if (!cur) {
-      // 새 줄: 이름이 생기면 그 줄의 값으로 한 건 저장
-      if (f === "status") { syncStatus(tr, "planned"); JJ.toast("세부항목 이름을 먼저 저장해 주세요."); return; }
-      if (f !== "title" || !v) return;
-      const cats = catList(ctx);
-      const cat = cats.find((c) => c.id === S.cat) || cats[0];
-      const get = (k) => { const e = tr.querySelector(`[data-f="${k}"]`); return e ? cellVal(e) : null; };
-      const item = autoStatus({ catId: cat.id, category: cat.name, title: v, estimate: get("estimate"), actual: get("actual"), status: get("status") || "planned",
-        currency: "KRW", phase: PRE.has(cat.name) ? "pre" : "local", payer: "", paidAt: "", detail: "" });
-      const air = tr.querySelector('[data-f="airline"]');
-      if (air && air.value.trim()) { item.airline = air.value.trim(); item.airlineCode = airlineCode(air); }
-      if (get("flightType")) item.flightType = get("flightType");
-      if (get("stayType")) { item.stayType = get("stayType"); item.stayTypeEtc = get("stayTypeEtc") || ""; }
-      const saved = ctx.put(item);
-      tr.dataset.row = saved.id; tr.removeAttribute("data-new");
-      tr.setAttribute("data-bud-row", ""); tr.tabIndex = 0; tr.setAttribute("aria-label", v + " 항목 편집");
-      tr.querySelectorAll("[data-bp-drag][hidden], [data-bud-edit][hidden]").forEach((h) => { h.hidden = false; });
-      const more = tr.querySelector("[data-bud-edit]"); if (more) more.dataset.budEdit = saved.id;
-      syncStatus(tr, saved.status);
-      return;
-    }
-    if (f === "status" && (v === "paid" || v === "partial") && v !== cur.status) {
-      syncStatus(tr, line(cur).st);
-      ctx.open(formHtml(ctx,cur,v), {bud:true,item:cur});
-      return;
-    }
-    if (f === "actual" && cur.status === "paid" && v == null) {
-      el.value = fmt0(cur.actual);
-      JJ.toast("결제 완료 금액을 입력해 주세요.");
-      return;
-    }
-    if (f === "title" && !v) { el.value = cur.title || ""; JJ.toast("세부항목명은 비워 둘 수 없어요."); return; }
-    const code = f === "airline" ? airlineCode(el) : null;
-    if ((cur[f] === v || ((cur[f] == null || cur[f] === "") && (v == null || v === ""))) && (f !== "airline" || (cur.airlineCode || "") === code)) return;
-    const next = { ...cur, [f]: v };
-    if (f === "airline") next.airlineCode = code;
+  // 저장하는 동안 동기화가 화면을 두 번 그리지 않게 묶고, 끝나면 한 번만
+  function commit(ctx, fn, key, sel) {
+    S.saving = true;
+    try { fn(); } finally { S.saving = false; S.pending = false; }
+    redraw(ctx.root, key, sel);
+  }
+  function bad(ctx, key, field, msg) {
+    JJ.toast(msg);
+    const e = cellOf(ctx.root, key, `[data-f="${field}"]`);
+    if (e) { e.setAttribute("aria-invalid", "true"); e.focus(); }
+  }
+  function saveRow(ctx, key) {
+    const v = valsFor(key);
+    if (!v) return;
+    const isNew = key === "new", base = isNew ? {} : itemOf(ctx, key);
+    if (!base) { delete S.edits[key]; JJ.toast("이미 삭제된 항목이에요."); JJ.router.render(); return; }
+    const title = v.title.trim(), amt = num(v.amount);
+    if (!title) return bad(ctx, key, "title", "세부항목 이름을 적어 주세요.");
+    if (v.amount.trim() && (amt == null || amt < 0)) return bad(ctx, key, "amount", "금액을 숫자로 적어 주세요.");
+    const cats = catList(ctx), cat = cats.find((c) => c.id === S.cat) || cats[0], kind = kindOf(cat);
+    const next = isNew ? { catId: cat.id, category: cat.name, currency: "KRW", phase: PRE.has(cat.name) ? "pre" : "local", payer: "", paidAt: "", detail: "", status: "planned", actual: null } : { ...base };
+    next.title = title;
+    if (kind === "air") { next.airline = v.airline.trim(); next.airlineCode = v.airlineCode || ""; next.flightType = v.flightType; }
+    if (kind === "stay") { next.stayType = v.stayType; next.stayTypeEtc = v.stayType === "other" ? v.stayTypeEtc.trim() : ""; }
+    const st = isNew ? v.status : line(base).st, paid = isNew ? v.actual || 0 : line(base).paid;
+    if (st === "paid") { // 결제 완료: 적은 금액이 곧 결제 금액 (따로 적어 둔 예상 금액은 그대로)
+      if (amt == null) return bad(ctx, key, "amount", "결제 완료 항목은 금액을 적어 주세요.");
+      next.status = "paid"; next.actual = Math.round(amt);
+      if (isNew || num(base.estimate) == null) next.estimate = Math.round(amt);
+    } else if (st === "partial") {
+      if (amt == null || amt < paid) return bad(ctx, key, "amount", `이미 결제한 ${won(paid)}보다 작게 적을 수 없어요.`);
+      next.estimate = Math.round(amt); next.actual = paid; next.status = Math.round(amt) === paid ? "paid" : "partial";
+    } else { next.status = "planned"; next.estimate = amt == null ? null : Math.round(amt); }
     if (next.source === "sheet") next.source = "sheet-edited";
-    if (f === "actual") autoStatus(next);
-    delete S.over[id];
-    ctx.put(next);
-    syncStatus(tr, next.status);
-    el.defaultValue = el.value;
+    let id = key;
+    commit(ctx, () => {
+      const saved = ctx.put(next);
+      id = saved.id;
+      if (isNew) delete S.drafts[S.cat]; else delete S.edits[key];
+    }, id, null);
+    const b = isNew ? ctx.root.querySelector("[data-bp-item-add]") : cellOf(ctx.root, id, "[data-bp-row-edit]");
+    if (b) b.focus({ preventScroll: true });
+    JJ.toast("저장했어요.");
   }
-  function syncStatus(tr, st) {
-    const s = tr.querySelector("select[data-f=status]");
-    if (!s) return;
-    s.value = st || "planned";
-    s.className = `bp-st bp-st--${s.value}`;
+  function cancelRow(ctx, key) {
+    if (key === "new") { delete S.drafts[S.cat]; redraw(ctx.root); return; }
+    delete S.edits[key];
+    redraw(ctx.root, key, "[data-bp-row-edit]");
   }
-  function addRow(root, focusField) {
-    const tb = root.querySelector("[data-bp-list=items]");
-    if (!tb) return;
-    let tr = tb.querySelector("tr[data-new]");
-    if (!tr) {
-      tb.insertAdjacentHTML("beforeend", rowHtml({ x: {}, est: null, act: null, st: "planned" }, null, S.kind));
-      tr = tb.lastElementChild;
-      const empty = root.querySelector(".bp-empty"); if (empty) empty.hidden = true;
+  // 저장된 항목: 확인 후 삭제 + 실행 취소 (분류 삭제처럼 지우지 않고 trash 표시로 숨김)
+  function deleteItem(trip, id) {
+    const ctx = tripCtx(trip), cart = id.startsWith("cart:");
+    const find = () => (cart ? ctx.list("cart").find((c) => "cart:" + c.id === id) : itemOf(ctx, id));
+    const x = find();
+    if (!x) return;
+    const name = x.title || x.name || "이름 없는 항목";
+    const dlg = JJ.overlay.dialog("bc bc--del", "bc-item-t", `<div class="bc-head"><h2 id="bc-item-t">세부항목 삭제</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
+      <p><b>‘${esc(name)}’</b> 항목을 ${cart ? "여행 경비에서 뺄까요?" : "삭제할까요?"}</p>${cart ? `<p class="bc-sub">준비물의 장바구니에는 그대로 남습니다.</p>` : ""}
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>삭제</button></div>`);
+    dlg.querySelector("[data-go]").addEventListener("click", () => {
+      dlg.close();
+      const now = find();
+      if (!now) return;
+      delete S.edits[id];
+      const put = (gone) => ctx.bulk([cart ? { coll: "cart", item: { ...(find() || now), inBudget: !gone } } : { coll: "budget", item: { ...now, trash: gone ? { item: true, at: new Date().toISOString() } : null } }]);
+      put(true);
+      JJ.router.render();
+      undoToast(`‘${name}’ 항목이 삭제되었습니다.`, () => { put(false); JJ.router.render(); JJ.toast(`「${name}」 항목을 되돌렸어요.`); });
+    });
+  }
+
+  /* ---------- 결제 상태 ---------- */
+  // 항목 전체 금액 (결제 완료였다면 예상 금액, 없으면 결제한 금액)
+  const totalOf = (l) => (l.est != null ? l.est : l.act);
+  function statusMenu(ctx, btn) {
+    const key = btn.closest("tr").dataset.key;
+    const l = key === "new" ? draftLine(valsFor("new")) : line(itemOf(ctx, key));
+    JJ.overlay.menu(btn, {
+      items: PAY.map(([k, name]) => ({ value: k, on: k === l.st, cls: "dd__item--st", html: `<span class="bp-st bp-st--${k} bp-st--fix">${name}</span><em aria-hidden="true"></em>` })),
+      onPick: (k) => setStatus(ctx, key, k),
+    });
+  }
+  function setStatus(ctx, key, k) {
+    const isNew = key === "new", v = isNew ? valsFor("new") : null, x = isNew ? null : itemOf(ctx, key);
+    if (isNew ? !v : !x) return;
+    const l = isNew ? draftLine(v) : line(x), total = totalOf(l);
+    if (k === l.st && k !== "partial") return;
+    if (k === "planned") return applyPay(ctx, key, { status: "planned", estimate: total, actual: null });
+    if (total == null || total <= 0) return JJ.toast("금액을 먼저 저장해 주세요.");
+    if (k === "paid") return applyPay(ctx, key, { status: "paid", estimate: total, actual: total });
+    payDialog(ctx, key);
+  }
+  function applyPay(ctx, key, p) {
+    if (key === "new") {
+      const v = valsFor("new");
+      if (!v) return;
+      Object.assign(v, { status: p.status, actual: p.actual });
+      return redraw(ctx.root, key, "[data-bp-st]");
     }
-    const inp = tr.querySelector(`[data-f="${focusField || "title"}"]`);
-    if (inp) inp.focus();
+    const x = itemOf(ctx, key);
+    if (!x) return;
+    const next = { ...x, ...p };
+    if (next.source === "sheet") next.source = "sheet-edited";
+    commit(ctx, () => ctx.put(next), key, "[data-bp-st]");
   }
-  // 저장하지 않고 합계만 미리 바꿈 (입력 중)
+  // 부분 결제: 이번에 결제한 금액을 더함. 다 채우면 결제 완료
+  function payDialog(ctx, key) {
+    const read = () => {
+      const v = key === "new" ? valsFor("new") : null, x = key === "new" ? null : itemOf(ctx, key);
+      if (!v && !x) return null;
+      const l = v ? draftLine(v) : line(x), total = totalOf(l) || 0, paid = l.st === "partial" ? l.paid : 0;
+      return { name: (v ? v.title.trim() : x.title) || "새 항목", total, paid, left: total - paid };
+    };
+    let m = read();
+    if (!m) return;
+    if (m.left <= 0) return JJ.toast("남은 결제 금액이 없어요. 「결제 완료」를 선택해 주세요.");
+    const info = () => `<div><dt>총 금액</dt><dd>${won(m.total)}</dd></div><div><dt>기존 결제 금액</dt><dd>${won(m.paid)}</dd></div><div><dt>남은 결제 금액</dt><dd>${won(m.left)}</dd></div>`;
+    const dlg = JJ.overlay.dialog("bc bc--pay", "bc-pay-t", `<div class="bc-head"><div><h2 id="bc-pay-t">부분 결제</h2><p>${esc(m.name)}</p></div><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
+      <dl class="bc-info" data-info>${info()}</dl>
+      <label class="bc-lab" for="bc-pay">이번에 결제한 금액</label>
+      <div class="bc-won"><input id="bc-pay" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="bc-pay-e"><span aria-hidden="true">원</span></div>
+      <p class="bc-err" id="bc-pay-e" role="alert" data-err></p>
+      <p class="bc-after"><span>결제 후 남은 금액</span><b data-after>${won(m.left)}</b></p>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close>취소</button><button class="bd-btn bc-go" type="button" data-go disabled>저장</button></div>`);
+    const $ = (s) => dlg.querySelector(s), inp = $("#bc-pay");
+    const check = () => {
+      const n = num(inp.value) || 0, over = n > m.left;
+      $("[data-after]").textContent = over ? "—" : won(m.left - n);
+      $("[data-err]").textContent = over ? `남은 결제 금액 ${won(m.left)}을 넘을 수 없어요.` : inp.value && n <= 0 ? "0원보다 큰 금액을 적어 주세요." : "";
+      $("[data-go]").disabled = over || n <= 0;
+      return over || n <= 0 ? 0 : n;
+    };
+    const save = () => {
+      const now = read();
+      if (!now) { dlg.close(); JJ.toast("이미 삭제된 항목이에요."); return; }
+      if (now.total !== m.total || now.paid !== m.paid) { m = now; $("[data-info]").innerHTML = info(); check(); JJ.toast("금액이 바뀌었어요. 다시 확인해 주세요."); return; }
+      const n = check();
+      if (!n) return;
+      dlg.close();
+      const paid = m.paid + n;
+      applyPay(ctx, key, { status: paid === m.total ? "paid" : "partial", estimate: m.total, actual: paid });
+      JJ.toast(paid === m.total ? "전액을 결제해 「결제 완료」로 바꿨어요." : `${won(n)} 결제를 저장했어요.`);
+    };
+    inp.addEventListener("input", () => { money(inp, false); check(); });
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); save(); } });
+    $("[data-go]").addEventListener("click", save);
+    inp.focus();
+  }
+  // 편집 중인 줄의 선택 메뉴 (숙소 유형 · 여정 구분)
+  function fieldMenu(ctx, btn) {
+    const key = btn.closest("tr").dataset.key, f = btn.dataset.bpDd, v = valsFor(key);
+    if (!v) return;
+    const list = f === "stayType" ? STAY.map(([k, n]) => [k, stayHtml(k, n)]) : FLIGHT_TYPES.map(([k, n]) => [k, `<span>${n}</span>`]);
+    JJ.overlay.menu(btn, {
+      items: list.map(([k, html]) => ({ value: k, on: v[f] === k, html: `${html}<em aria-hidden="true"></em>` })),
+      onPick: (k) => { v[f] = k; redraw(ctx.root, key, k === "other" ? '[data-f="stayTypeEtc"]' : `[data-bp-dd="${f}"]`); },
+    });
+  }
+  // 저장된 값으로 합계만 갱신 (입력 중인 값은 저장 전이라 넣지 않음)
   function patch(root) {
     if (!C) return;
-    const m = calc(C, S.over);
+    const m = calc(C);
     const set = (k, t) => root.querySelectorAll(`[data-live="${CSS.escape(k)}"]`).forEach((e) => { e.textContent = t; });
     set("est", won(m.estTotal));
     set("count", `${m.cats.length}개 분류 · ${m.nItems}개 항목`);
@@ -566,12 +678,12 @@ JJ.hmBudget = (function () {
   }
   // 삭제 직후 알림 + 실행 취소 (마우스를 올리거나 포커스가 있으면 사라지지 않음)
   let undoBar = null;
-  function undoToast(trip, t) {
+  function undoToast(text, undo) {
     if (undoBar) undoBar.remove();
     const bar = (undoBar = document.createElement("div"));
     bar.className = "bp-undo";
     bar.setAttribute("role", "status");
-    bar.innerHTML = `<span>‘${esc(t.name)}’ 분류가 삭제되었습니다.</span><button type="button">실행 취소</button>`;
+    bar.innerHTML = `<span>${esc(text)}</span><button type="button">실행 취소</button>`;
     document.body.append(bar);
     let timer;
     const gone = () => { clearTimeout(timer); bar.remove(); if (undoBar === bar) undoBar = null; };
@@ -580,27 +692,10 @@ JJ.hmBudget = (function () {
     bar.addEventListener("pointerleave", wait);
     bar.addEventListener("focusin", () => clearTimeout(timer));
     bar.addEventListener("focusout", wait);
-    bar.querySelector("button").addEventListener("click", () => { gone(); restoreCat(trip, t.key); });
+    bar.querySelector("button").addEventListener("click", () => { gone(); undo(); });
     wait();
   }
-  // 화면(root) 밖 body 에 여는 모달 — 동기화로 화면을 다시 그려도 닫히지 않고, 다른 화면으로 가면 닫힘
-  let modal = null;
-  function openModal(cls, labelId, html) {
-    if (modal) modal.close();
-    const dlg = (modal = document.createElement("dialog"));
-    dlg.className = `bc ${cls}`;
-    dlg.setAttribute("aria-labelledby", labelId);
-    dlg.innerHTML = html;
-    document.body.append(dlg);
-    const leave = () => dlg.close();
-    window.addEventListener("hashchange", leave);
-    const end = () => { window.removeEventListener("hashchange", leave); setTimeout(() => dlg.remove(), JJ.motion.ms("popup")); if (modal === dlg) modal = null; }; // 흐려지는 동안만 남겨 둠
-    dlg.addEventListener("close", end);
-    dlg.close = () => { HTMLDialogElement.prototype.close.call(dlg); end(); }; // close 이벤트는 늦게 오므로 바로 치움
-    dlg.addEventListener("click", (e) => { if (e.target.closest("[data-bc-close]")) dlg.close(); });
-    dlg.showModal();
-    return dlg;
-  }
+  const openModal = (cls, labelId, html) => JJ.overlay.dialog(`bc ${cls}`, labelId, html);
   function deleteDialog(trip, id) {
     const find = () => calc(tripCtx(trip)).cats.find((c) => c.id === id);
     const body = (c) => {
@@ -610,8 +705,8 @@ JJ.hmBudget = (function () {
     const first = find();
     if (!first) return;
     let seen = body(first);
-    const dlg = openModal("bc--del", "bc-del-t", `<div class="bc-head"><h2 id="bc-del-t">‘${esc(first.name)}’ 분류를 삭제할까요?</h2></div><div data-body>${seen}</div>
-      <div class="bc-foot"><button class="bd-btn" type="button" data-bc-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>분류 삭제</button></div>`);
+    const dlg = openModal("bc--del", "bc-del-t", `<div class="bc-head"><h2 id="bc-del-t">‘${esc(first.name)}’ 분류를 삭제할까요?</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div><div data-body>${seen}</div>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>분류 삭제</button></div>`);
     dlg.querySelector("[data-go]").addEventListener("click", () => {
       const now = find();
       if (!now) { dlg.close(); return; }
@@ -619,7 +714,7 @@ JJ.hmBudget = (function () {
       if (body(now) !== seen) { seen = body(now); dlg.querySelector("[data-body]").innerHTML = seen; JJ.toast("분류 내용이 바뀌었어요. 다시 확인해 주세요."); return; }
       dlg.close();
       const t = trashCat(trip, id);
-      if (t) undoToast(trip, t);
+      if (t) undoToast(`‘${t.name}’ 분류가 삭제되었습니다.`, () => restoreCat(trip, t.key));
     });
   }
   function addDialog(trip) {
@@ -627,7 +722,7 @@ JJ.hmBudget = (function () {
     const picked = new Set();
     const st = { custom: false, color: PALETTE[9] };
     const dlg = openModal("bc--add", "bc-add-t", `
-      <div class="bc-head"><div><h2 id="bc-add-t">분류 추가</h2><p>추가할 경비 분류를 선택해 주세요.</p></div><button class="bc-x" type="button" data-bc-close aria-label="닫기"></button></div>
+      <div class="bc-head"><div><h2 id="bc-add-t">분류 추가</h2><p>추가할 경비 분류를 선택해 주세요.</p></div><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
       <div class="bc-scroll">
         <div class="bc-grid" role="group" aria-label="기본 분류" data-grid></div>
         <button class="bc-opt bc-opt--custom" type="button" aria-pressed="false" aria-expanded="false" data-custom><span>직접 입력 (사용자 지정 분류)</span><em aria-hidden="true"></em></button>
@@ -639,7 +734,7 @@ JJ.hmBudget = (function () {
         </div>
         <section class="bc-trash" data-trash hidden></section>
       </div>
-      <div class="bc-foot"><span data-count aria-live="polite"></span><button class="bd-btn" type="button" data-bc-close>취소</button><button class="bd-btn bc-go" type="button" data-go>분류 추가</button></div>`);
+      <div class="bc-foot"><span data-count aria-live="polite"></span><button class="bd-btn" type="button" data-close>취소</button><button class="bd-btn bc-go" type="button" data-go>분류 추가</button></div>`);
     const $ = (s) => dlg.querySelector(s), name = $("#bc-name");
     // 이름을 바꿔 쓰는 기본 분류(id 가 같음)도 「추가됨」
     const used = (n, cats) => cats.some((c) => c.id === "cat:" + n || same(c.name, n));
@@ -683,11 +778,7 @@ JJ.hmBudget = (function () {
     };
     dlg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
-      if (!b) { // 어두운 바깥을 누르면 닫기 (고른 것이 있으면 실수로 잃지 않도록 그대로)
-        const q = dlg.getBoundingClientRect();
-        if (e.target === dlg && (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) && !picked.size && !st.custom) dlg.close();
-        return;
-      }
+      if (!b) return;
       const d = b.dataset;
       if (d.def) { if (picked.has(d.def)) picked.delete(d.def); else picked.add(d.def); b.setAttribute("aria-pressed", picked.has(d.def)); sync(); }
       else if ("custom" in d) {
@@ -846,18 +937,19 @@ JJ.hmBudget = (function () {
       if (item) ctx.open(formHtml(ctx,item), {bud:true,item});
       return true;
     }
-    const el = e.target.closest("[data-bud-edit], [data-bud-limit], [data-bud-del], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
+    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bud-limit], [data-bud-del], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
     if (d.go) { if (!e.target.closest("a")) JJ.router.go(d.go.replace(/^#/, "")); return !e.target.closest("a"); }
-    if (d.budEdit) { const item = ctx.list("budget").find((x) => x.id === d.budEdit); if (item) ctx.open(formHtml(ctx, item), { bud: true, item }); return true; }
+    const key = (el.closest("tr[data-key]") || { dataset: {} }).dataset.key;
+    if ("bpRowEdit" in d) { const x = itemOf(ctx, key); if (x) { S.edits[key] = valsOf(x); redraw(ctx.root, key, '[data-f="title"]'); } return true; }
+    if ("bpRowSave" in d) { saveRow(ctx, key); return true; }
+    if ("bpRowDel" in d) { if (key === "new") cancelRow(ctx, key); else deleteItem(ctx.trip, key); return true; }
+    if ("bpSt" in d) { statusMenu(ctx, el); return true; }
+    if (d.bpDd) { fieldMenu(ctx, el); return true; }
     if ("budLimit" in d) { ctx.open(limitHtml(ctx.info), { bud: true, budLimit: true }); return true; }
-    if (d.budDel) {
-      if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더 누르면 삭제"; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "삭제"; }, 4000); return true; }
-      ctx.remove(d.budDel); ctx.close(); JJ.router.render(); JJ.toast("세부항목을 삭제했어요.");
-      return true;
-    }
-    if ("bpItemAdd" in d) { addRow(ctx.root); return true; }
+    if (d.budDel) { deleteItem(ctx.trip, d.budDel); ctx.close(); return true; }
+    if ("bpItemAdd" in d) { S.drafts[S.cat] = S.drafts[S.cat] || newVals(); redraw(ctx.root, "new", '[data-f="title"]'); return true; }
     catAction(ctx, d, el);
     return true;
   }
@@ -902,7 +994,7 @@ JJ.hmBudget = (function () {
   function onData(root) {
     if (S.saving) { S.pending = true; return; } // 칸을 옮기는 중(Tab · Enter) — 포커스가 옮겨 간 뒤에 판단
     if (busy(root)) { patch(root); return; }
-    if (S.down || sort) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
+    if (S.down || sort || JJ.overlay.isOpen()) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
     JJ.router.render();
   }
 
@@ -950,24 +1042,12 @@ JJ.hmBudget = (function () {
 
     // 표 입력
     const onInput = (e) => {
-      const t = e.target;
-      if (t.matches(".bp-in--air")) { suggest(t); return; }
-      if (t.matches(".bp-in--num")) {
-        money(t, false);
-        const tr = t.closest("tr[data-row]");
-        if (tr && tr.dataset.row) { S.over[tr.dataset.row] = { ...(S.over[tr.dataset.row] || {}), [t.dataset.f]: num(t.value) }; patch(root); }
-      }
-    };
-    const onChange = (e) => {
-      const t = e.target;
-      if (!t.matches(".bp-table [data-f]")) return;
-      if (t.dataset.f === "status") syncStatus(t.closest("tr"), t.value);
-      if (t.dataset.f === "stayType") { // 기타 → 직접 입력 칸
-        const etc = t.closest("td").querySelector('[data-f="stayTypeEtc"]');
-        if (etc) { etc.hidden = t.value !== "other"; if (t.value === "other") setTimeout(() => etc.focus(), 0); }
-      }
-      S.saving = true;
-      try { saveCell(ctx, t); } finally { setTimeout(() => { S.saving = false; if (S.pending) { S.pending = false; onData(root); } }, 0); }
+      const t = e.target, tr = t.closest("tr[data-key]"), v = tr && t.dataset.f ? valsFor(tr.dataset.key) : null;
+      if (!v) return;
+      if (t.matches(".bp-in--num")) money(t, false);
+      t.removeAttribute("aria-invalid");
+      v[t.dataset.f] = t.value;
+      if (t.matches(".bp-in--air")) { suggest(t); v.airlineCode = t.dataset.code; }
     };
     const onKey = (e) => {
       const t = e.target;
@@ -1003,20 +1083,21 @@ JJ.hmBudget = (function () {
         setTimeout(() => { const r = root.querySelector(`[data-row="${CSS.escape(id)}"] [data-bp-drag]`); if (r) r.focus(); }, 50);
         return;
       }
-      if (!t.matches(".bp-in")) return;
-      if (e.key === "Escape") { t.value = t.defaultValue; const tr = t.closest("tr"); if (tr && tr.dataset.row) { delete S.over[tr.dataset.row]; patch(root); } t.blur(); return; }
-      if (e.key !== "Enter") return;
-      // Enter: 아래 줄 같은 칸으로 (마지막 줄이면 새 줄)
-      e.preventDefault();
-      const tr = t.closest("tr");
-      const next = tr.nextElementSibling;
-      if (next && next.querySelector(`[data-f="${t.dataset.f}"]`)) { const n = next.querySelector(`[data-f="${t.dataset.f}"]`); n.focus(); if (n.select) n.select(); return; }
-      if (tr.hasAttribute("data-new") && !tr.querySelector('[data-f="title"]').value.trim()) { tr.querySelector('[data-f="title"]').focus(); return; }
-      t.blur(); // 지금 칸 저장
-      addRow(root, "title");
+      // 편집 중인 줄: Enter 저장 · Esc 수정 취소
+      const row = t.closest("tr.is-edit");
+      if (!row) return;
+      if (e.key === "Enter" && t.matches(".bp-in") && !e.isComposing) { e.preventDefault(); saveRow(ctx, row.dataset.key); }
+      else if (e.key === "Escape" && row.dataset.key !== "new") { e.preventDefault(); e.stopPropagation(); cancelRow(ctx, row.dataset.key); }
     };
+    // 포커스가 표 밖에 있어도 Esc 로 수정 취소 (모달 · 메뉴가 닫히는 Esc 는 제외)
+    const onEscape = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog:modal")) return;
+      if (S.colors) { S.colors = false; JJ.router.render(); return; }
+      const keys = Object.keys(S.edits).filter((k) => cellOf(root, k, ""));
+      if (keys.length && !e.target.matches("input, textarea, select")) cancelRow(ctx, keys[keys.length - 1]);
+    };
+    document.addEventListener("keydown", onEscape);
     const onFocusOut = (e) => { if (e.target.matches("[data-bp-rename]") && S.renaming) renameCat(ctx, e.target); };
-    const onFocusIn = (e) => { if (e.target.matches(".bp-in")) { e.target.defaultValue = e.target.value; } };
     const onDown = (e) => { S.down = true; const h = e.target.closest("[data-bp-drag]"); if (h && e.button === 0) dragStart(ctx, e, h); };
     const onUp = () => { S.down = false; if (sort) return; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
     // 왼쪽 패널 안 스크롤 위치는 다시 그려도 그대로
@@ -1054,8 +1135,8 @@ JJ.hmBudget = (function () {
       if (!a) return;
       t.value = a.ko; t.dataset.code = a.code;
       setLogo(t, a.code); closeSugg(t);
-      S.saving = true;
-      try { saveCell(ctx, t); } finally { setTimeout(() => { S.saving = false; if (S.pending) { S.pending = false; onData(root); } }, 0); }
+      const v = valsFor(t.closest("tr[data-key]").dataset.key);
+      if (v) { v.airline = a.ko; v.airlineCode = a.code; }
     };
     const onSuggDown = (e) => { const li = e.target.closest(".bp-sugg li"); if (!li) return; e.preventDefault(); pickAirline(li.closest(".bp-air").querySelector(".bp-in--air"), li.dataset.code); };
     const onAirBlur = (e) => { if (e.target.matches(".bp-in--air")) setTimeout(() => closeSugg(e.target), 120); };
@@ -1065,10 +1146,8 @@ JJ.hmBudget = (function () {
     box.addEventListener("focusout", onAirBlur);
     box.addEventListener("error", onImgErr, true);
     box.addEventListener("input", onInput);
-    box.addEventListener("change", onChange);
     box.addEventListener("keydown", onKey);
     box.addEventListener("focusout", onFocusOut);
-    box.addEventListener("focusin", onFocusIn);
     box.addEventListener("pointerdown", onDown);
     document.addEventListener("pointerup", onUp);
     document.addEventListener("pointercancel", onUp);
@@ -1090,6 +1169,7 @@ JJ.hmBudget = (function () {
       if (sort) sort.abort();
       window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerdown", closeColors);
+      document.removeEventListener("keydown", onEscape);
       document.removeEventListener("pointerup", onUp);
       document.removeEventListener("pointercancel", onUp);
       if (C === ctx) C = null;

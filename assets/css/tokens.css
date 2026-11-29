@@ -135,7 +135,7 @@
   --motion-height: 450ms;   /* 높이 · 푸터 */
   --motion-move: 350ms;     /* 카드 재배치 */
   --motion-button: 280ms;   /* 버튼 너비 */
-  --motion-popup: 220ms;    /* 팝업 */
+  --motion-popup: 200ms;    /* 팝업 */
   --motion-shift: 6px;      /* 나타날 때 움직이는 거리 */
   --ease: var(--motion-ease);
   --dur-fast: 160ms;
