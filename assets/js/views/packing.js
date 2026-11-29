@@ -1,14 +1,16 @@
 /**
- * 여행 계획 › 준비물 (2026-11-29)
- * 왼쪽 30%: 전체 준비율 · 수(전체 · 완료 · 미완료) · 얇은 진행 막대 · 분류별 현황(누르면 오른쪽 그 분류로)
- * 오른쪽 70%: 「준비물 목록」 + 「+ 분류 추가」, 담당자 필터(전체 · 김준호 · 김조안 · 공동) · 미완료만 보기, 분류 카드
+ * 여행 계획 › 준비물 (2026-11-29, 같은 날 개편: 위 통계 + 2열 분류 카드)
+ * 위에서부터: 하위 탭 + 「+ 분류 추가」 → 전체 준비 현황(40:20:20:20) → 담당자 필터 · 미완료만 보기 → 분류 카드 2열
  *
  * 데이터 (기존 구조 그대로 — 서버 변경 없음)
  *   분류: 여행 정보 info.packCategories (이름 배열, 순서 = 화면 순서)
- *   세부항목: travel 의 packing { id, category, name, qty, owner("groom"|"bride"|"both", 옛 "" = 공동), packed, memo, order }
+ *         info.packStyles [{ name, color, icon }] — 사용자가 고른 색 · 아이콘만 (없으면 아래 기본값). 서버가 한글 키를 받지 않아 배열로 둠
+ *   세부항목: travel 의 packing { id, category, name, qty, owner("groom"|"bride"|"both", 옛 "" = 공동), packed, memo, order, cartId? }
  *   - 세부항목은 한 건씩 저장(travelPut) → 두 사람이 동시에 체크해도 덮어쓰지 않음
  *   - 분류 이름을 바꾸면 그 분류의 세부항목 category 도 함께(travelBulk)
  *   - 분류 목록에 없지만 세부항목에 있는 분류(예: 장바구니에서 「준비물에 추가」한 「기타」)도 카드로 보여 줌
+ *   장바구니(cart): cart.packingId ↔ packing.cartId 로만 연결. 구매 완료(bought)와 준비 완료(packed)는 따로
+ *   - 담을 때 이미 연결됐거나 같은 이름의 상품이 있으면 새로 만들지 않고 그 상품에 연결. 새 상품 id 는 「ca-준비물id」라 둘이 동시에 담아도 한 건
  * 준비율 = 완료 수 / 전체 수 (없으면 0%). 담당자 필터 · 미완료만 보기는 목록에만 적용, 현황은 여행 전체 기준
  */
 window.JJ = window.JJ || {};
@@ -17,291 +19,419 @@ JJ.hmPack = (function () {
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const names = () => JJ.config.peopleFull || JJ.config.people;
-  const OWNERS = () => [["both", "공동"], ["groom", names()[0]], ["bride", names()[1]]];
+  const OWNERS = () => [["groom", names()[0]], ["bride", names()[1]], ["both", "공동"]];
   const ownerOf = (x) => (x.owner === "groom" || x.owner === "bride" ? x.owner : "both");
   const ownerLabel = (k) => (OWNERS().find(([v]) => v === k) || ["", "공동"])[1];
-  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+  const pct = (a, b) => (!b ? 0 : a >= b ? 100 : Math.min(99, Math.round((a / b) * 100))); // 다 끝나기 전에는 100% 로 올리지 않음
+  const norm = (v) => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
 
-  let ctx = null; // { trip, info() }
+  /* ---------- 분류 아이콘(선) · 색 ---------- */
+  const ICONS = {
+    plane: ["비행기", `<path d="M10.5 13.5 3 10.8l1.4-1.4 7.2.6 4.3-4.3c1-1 2.7-1.5 3.4-.8s.2 2.4-.8 3.4l-4.3 4.3.6 7.2-1.4 1.4-2.7-7.5-3.2 3.2.3 2.5-1.1 1.1-1.6-3.4-3.4-1.6 1.1-1.1 2.5.3z"/>`],
+    bag: ["가방", `<path d="M5 8h14l1 11.5H4z"/><path d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/>`],
+    sparkle: ["반짝임", `<path d="M11 4c.8 4.7 2.3 6.2 7 7-4.7.8-6.2 2.3-7 7-.8-4.7-2.3-6.2-7-7 4.7-.8 6.2-2.3 7-7z"/><path d="M18.5 16v5M16 18.5h5"/>`],
+    pill: ["캡슐", `<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9.2 9.2 5.6 5.6"/>`],
+    shirt: ["옷", `<path d="M8.5 4 3 7.2l1.8 4L7 10.4V20h10v-9.6l2.2.8 1.8-4L15.5 4a3.5 3.5 0 0 1-7 0z"/>`],
+    fork: ["식기", `<path d="M7.5 3.5v17M4.5 3.5v4.2a3 3 0 0 0 6 0V3.5"/><path d="M17 20.5v-17c-2.2 1-3.3 3.6-3.3 6.6 0 2.3 1.2 3.6 3.3 3.9"/>`],
+    box: ["상자", `<path d="m12 3.5 8 4.2v8.6l-8 4.2-8-4.2V7.7z"/><path d="m4 7.7 8 4.3 8-4.3M12 12v8.5"/>`],
+    doc: ["서류", `<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/>`],
+    plug: ["전자기기", `<path d="M9 3.5v5M15 3.5v5M6.5 8.5h11V11a5.5 5.5 0 0 1-11 0zM12 16.5v4"/>`],
+    camera: ["카메라", `<path d="M3.5 8h4L9 5.5h6L16.5 8h4v11h-17z"/><circle cx="12" cy="13" r="3.4"/>`],
+    drop: ["세면", `<path d="M12 3.5c3.6 4 5.5 7.1 5.5 10a5.5 5.5 0 0 1-11 0c0-2.9 1.9-6 5.5-10z"/>`],
+    umbrella: ["우산", `<path d="M3.5 12.5a8.5 8.5 0 0 1 17 0zM12 4V2.5M12 12.5v6a2 2 0 0 0 4 0"/>`],
+    book: ["책", `<path d="M12 6.5c-2-1.5-4.7-2-8-2v13c3.3 0 6 .5 8 2 2-1.5 4.7-2 8-2v-13c-3.3 0-6 .5-8 2zM12 6.5v13"/>`],
+    gift: ["선물", `<path d="M4 9h16v3.5H4zM5.5 12.5h13v8h-13zM12 9v11.5"/><path d="M12 9C9 9 7.5 7.8 7.5 6.2c0-2.7 3.7-2.6 4.5 2.8.8-5.4 4.5-5.5 4.5-2.8C16.5 7.8 15 9 12 9z"/>`],
+  };
+  const COLORS = [["#6485A4", "뮤트 블루"], ["#A68B53", "머스터드"], ["#AF818C", "더스티 핑크"], ["#76947C", "세이지 그린"], ["#9586AD", "뮤트 라벤더"], ["#BE8D63", "소프트 오렌지"], ["#7E8791", "블루 그레이"], ["#6A9697", "뮤트 틸"], ["#8F9364", "올리브"], ["#A27C6C", "로즈 브라운"]];
+  const DEFAULTS = { "기내용": ["#6485A4", "plane"], "필수품": ["#A68B53", "bag"], "화장용품": ["#AF818C", "sparkle"], "의약품": ["#76947C", "pill"], "의류": ["#9586AD", "shirt"], "식용품": ["#BE8D63", "fork"], "기타": ["#7E8791", "box"] };
+  const svg = (inner, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const icon = (k, n) => svg((ICONS[k] || ICONS.box)[1], n || 18);
+  const UI = {
+    cart: svg(`<path d="M3 4.5h2.5l2.2 11h9.8l2-7.5H6.3"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>`, 16),
+    edit: svg(`<path d="m4 20 .9-3.8L16 5l3 3L7.8 19.1z"/>`, 16),
+    del: svg(`<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5V16M13.5 10.5V16"/>`, 16),
+    dots: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg>`,
+  };
+
+  let ctx = {}; // { trip, info(), tabs, cartLink }
   const S = {};
   function st() {
     if (S[ctx.trip]) return S[ctx.trip];
     let fold = [];
     try { fold = JSON.parse(localStorage.getItem("jj.pack.fold." + ctx.trip) || "[]"); } catch (e) {}
-    return (S[ctx.trip] = { owner: "", undone: false, fold: new Set(fold), quick: null, edit: null, catEdit: null, catNew: false });
+    // form: 열려 있는 양식 하나 { type: "add" | "edit" | "name" | "color" | "icon", key: 분류 이름 또는 세부항목 id }
+    return (S[ctx.trip] = { owner: "", undone: false, fold: new Set(fold), form: null });
   }
   const keepFold = () => { try { localStorage.setItem("jj.pack.fold." + ctx.trip, JSON.stringify([...st().fold])); } catch (e) {} };
+  const isForm = (type, key) => { const f = st().form; return !!f && f.type === type && f.key === key; };
 
-  const items = () => T().items(ctx.trip, "packing");
+  const list = (coll) => T().items(ctx.trip, coll);
+  const items = () => list("packing");
   const saved = () => (ctx.info().packCategories || []).filter((c) => typeof c === "string" && c);
   // 화면에 보일 분류: 저장된 순서 + 세부항목에만 있는 분류(뒤에)
   function cats() {
-    const out = saved().slice();
+    const out = [...new Set(saved())];
     items().forEach((x) => { const c = x.category || "기타"; if (!out.includes(c)) out.push(c); });
     return out;
   }
   const inCat = (c) => items().filter((x) => (x.category || "기타") === c);
-  function setCats(list) { T().setInfo(ctx.trip, { ...ctx.info(), packCategories: list }); }
   const shown = (x) => { const s = st(); return (!s.owner || ownerOf(x) === s.owner) && (!s.undone || !x.packed); };
+  const styles = () => (Array.isArray(ctx.info().packStyles) ? ctx.info().packStyles.filter((x) => x && x.name) : []);
+  function styleOf(c) {
+    const own = styles().find((x) => x.name === c) || {}, d = DEFAULTS[c] || ["#7E8791", "box"];
+    return { color: /^#[0-9a-f]{6}$/i.test(own.color || "") ? own.color : d[0], icon: ICONS[own.icon] ? own.icon : d[1] };
+  }
+  const withStyle = (c, v) => styles().filter((x) => x.name !== c).concat({ name: c, ...styleOf(c), ...v });
+  // 분류 목록 · 색/아이콘을 한 번에 저장 (지운 분류의 색 · 아이콘은 정리)
+  function saveCats(next, sty) { T().setInfo(ctx.trip, { ...ctx.info(), packCategories: next, packStyles: (sty || styles()).filter((x) => next.includes(x.name)) }); }
+  const maxOrder = (coll) => list(coll || "packing").reduce((m, x) => Math.max(m, x.order || 0), 0);
+
+  /* ---------- 장바구니 연동 ---------- */
+  const cartOf = (x) => list("cart").find((c) => c.id === x.cartId || c.packingId === x.id) || null;
+  function toCart(x) {
+    if (cartOf(x)) return JJ.toast("이미 장바구니에 있어요.");
+    const same = list("cart").find((c) => norm(c.name) === norm(x.name));
+    if (same) {
+      const ops = [{ coll: "packing", item: { ...x, cartId: same.id } }];
+      if (!same.packingId || !T().get(ctx.trip, "packing", same.packingId)) ops.push({ coll: "cart", item: { ...same, packingId: x.id } });
+      T().bulk(ctx.trip, ops);
+      return JJ.toast("장바구니에 같은 이름의 상품이 있어 그 상품과 연결했어요.");
+    }
+    const id = ("ca-" + x.id).slice(0, 60);
+    T().bulk(ctx.trip, [
+      { coll: "cart", item: { id, name: x.name, estimate: null, actual: null, link: "", owner: ownerOf(x), bought: false, inBudget: false, memo: x.qty ? `수량 ${x.qty}` : "", detail: "", photo: null, packingId: x.id, budgetId: "", order: maxOrder("cart") + 1 } },
+      { coll: "packing", item: { ...x, cartId: id } },
+    ]);
+    JJ.toast("장바구니에 담았어요. 구매 완료는 장바구니에서 따로 체크해요.");
+  }
+  // 준비물을 지우면 장바구니 상품은 남기고 연결만 풂
+  const removeOps = (xs) => {
+    const ids = new Set(xs.map((x) => x.id));
+    return xs.map((x) => ({ coll: "packing", id: x.id, del: true })).concat(list("cart").filter((c) => ids.has(c.packingId)).map((c) => ({ coll: "cart", item: { ...c, packingId: "" } })));
+  };
 
   /* ---------- 화면 ---------- */
   const bar = (p, cls) => `<span class="pk-bar${cls ? " " + cls : ""}" aria-hidden="true"><i style="width:${p}%"></i></span>`;
-  function side() {
+  function stats() {
     const xs = items(), done = xs.filter((x) => x.packed).length, all = xs.length, p = pct(done, all);
-    return `<aside class="pk-side" aria-label="준비 현황">
-      <div class="pk-total"><p class="pk-total__label">전체 준비율</p><p class="pk-total__pct"><b>${p}</b>%</p></div>
-      ${bar(p, "pk-bar--main")}
-      <dl class="pk-nums"><div><dt>전체</dt><dd>${all}</dd></div><div><dt>완료</dt><dd>${done}</dd></div><div><dt>미완료</dt><dd>${all - done}</dd></div></dl>
-      ${cats().length ? `<ul class="pk-catnav" role="list">${cats().map((c) => { const g = inCat(c), d = g.filter((x) => x.packed).length; return `<li><button type="button" class="pk-catnav__btn" data-pk-jump="${esc(c)}"><span class="pk-catnav__name">${esc(c)}</span><span class="pk-catnav__n">${d}/${g.length}</span>${bar(pct(d, g.length))}</button></li>`; }).join("")}</ul>` : ""}
-    </aside>`;
+    return `<section class="pk-stats" aria-label="전체 준비 현황">
+      <div class="pk-stat pk-stat--main"><p class="pk-stat__label">전체 준비율</p><p class="pk-stat__pct">${p}<small>%</small></p>${bar(p, "pk-bar--main")}</div>
+      <div class="pk-stat"><p class="pk-stat__label">전체 항목</p><p class="pk-stat__num">${all}</p></div>
+      <div class="pk-stat pk-stat--done"><p class="pk-stat__label">완료 항목</p><p class="pk-stat__num">${done}</p></div>
+      <div class="pk-stat"><p class="pk-stat__label">미완료 항목</p><p class="pk-stat__num">${all - done}</p></div>
+    </section>`;
   }
-  function row(x, c) {
+  function tools() {
     const s = st();
-    if (s.edit === x.id) {
-      return `<li class="pk-item is-editing"><form class="pk-edit" data-pk-editform="${esc(x.id)}">
-        <label class="pk-f pk-f--name"><span>준비물 이름</span><input class="pk-in" name="name" maxlength="80" value="${esc(x.name)}" required></label>
-        <label class="pk-f"><span>수량</span><input class="pk-in" name="qty" maxlength="20" value="${esc(x.qty || "")}"></label>
-        <label class="pk-f"><span>담당자</span><select class="pk-in" name="owner">${OWNERS().map(([k, l]) => `<option value="${k}"${ownerOf(x) === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-        <label class="pk-f"><span>분류</span><select class="pk-in" name="category">${cats().map((k) => `<option${k === c ? " selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
-        <label class="pk-f pk-f--wide"><span>메모</span><input class="pk-in" name="memo" maxlength="300" value="${esc(x.memo || "")}"></label>
-        <div class="pk-edit__foot"><button class="pk-btn pk-btn--ghost" type="button" data-pk-move="-1" data-id="${esc(x.id)}">위로</button><button class="pk-btn pk-btn--ghost" type="button" data-pk-move="1" data-id="${esc(x.id)}">아래로</button><span class="pk-sp"></span><button class="pk-btn pk-btn--ghost" type="button" data-pk-edit-cancel>취소</button><button class="pk-btn pk-btn--navy" type="submit">저장</button></div>
+    return `<div class="pk-tools">
+      <div class="pk-seg" role="group" aria-label="담당자">${[["", "전체"], ...OWNERS()].map(([k, l]) => `<button type="button" class="pk-seg__btn${s.owner === k ? " is-on" : ""}" data-pk-owner="${k}" aria-pressed="${s.owner === k}">${esc(l)}</button>`).join("")}</div>
+      <label class="switch pk-undone"><input type="checkbox" role="switch" data-pk-undone${s.undone ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>미완료만 보기</span></label>
+    </div>`;
+  }
+  const ownerPick = (v) => `<fieldset class="pk-pick"><legend class="visually-hidden">담당자</legend>${OWNERS().map(([k, l]) => `<label><input type="radio" name="owner" value="${k}"${v === k ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</fieldset>`;
+  const formFoot = `<button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>취소</button><button class="pk-btn pk-btn--navy" type="submit">저장</button>`;
+  const nameQty = (x) => `<label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" value="${esc(x.name)}">
+      <label class="visually-hidden" for="pk-qty">수량 (선택)</label><input class="pk-in pk-in--qty" id="pk-qty" name="qty" maxlength="20" placeholder="수량(선택)" autocomplete="off" value="${esc(x.qty)}">`;
+  function row(x, c) {
+    if (isForm("edit", x.id)) {
+      return `<li class="pk-item is-editing"><form class="pk-form" data-pk-form="edit" data-key="${esc(x.id)}">
+        ${nameQty(x)}
+        <label class="visually-hidden" for="pk-memo">메모</label><input class="pk-in pk-in--name" id="pk-memo" name="memo" maxlength="300" placeholder="메모(선택)" autocomplete="off" value="${esc(x.memo)}">
+        <label class="visually-hidden" for="pk-cat">분류</label><select class="pk-in pk-in--qty" id="pk-cat" name="category">${cats().map((k) => `<option${k === c ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>
+        <div class="pk-form__foot">${ownerPick(ownerOf(x))}<span class="pk-form__btns"><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="-1" data-id="${esc(x.id)}">위로</button><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="1" data-id="${esc(x.id)}">아래로</button>${formFoot}</span></div>
       </form></li>`;
     }
+    const ct = cartOf(x);
+    const cartState = ct ? `장바구니 · ${ct.bought ? "구매 완료" : "구매 전"}` : "";
     return `<li class="pk-item${x.packed ? " is-done" : ""}" data-pk-item="${esc(x.id)}" draggable="true">
       <label class="pk-check"><input type="checkbox" data-pk-check="${esc(x.id)}"${x.packed ? " checked" : ""}><span class="visually-hidden">${esc(x.name)} 준비 완료</span></label>
       <div class="pk-item__body"><span class="pk-item__name">${esc(x.name)}</span>${x.memo ? `<span class="pk-item__memo">${esc(x.memo)}</span>` : ""}</div>
-      <span class="pk-item__meta">${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
-      <span class="pk-item__acts"><button class="pk-act" type="button" data-pk-edit="${esc(x.id)}">수정</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}">삭제</button></span>
+      <span class="pk-item__meta">${ct ? `<span class="pk-incart${ct.bought ? " is-bought" : ""}" title="${cartState}">${UI.cart}<span class="visually-hidden">${cartState}</span></span>` : ""}${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
+      <span class="pk-item__acts">${ct ? `<a class="pk-act" href="${ctx.cartLink || "#"}" title="${cartState} — 장바구니에서 보기" aria-label="${esc(x.name)} 장바구니에서 보기">${UI.cart}</a>` : `<button class="pk-act" type="button" data-pk-cart="${esc(x.id)}" title="장바구니에 담기" aria-label="${esc(x.name)} 장바구니에 담기">${UI.cart}</button>`}<button class="pk-act" type="button" data-pk-edit="${esc(x.id)}" title="수정" aria-label="${esc(x.name)} 수정">${UI.edit}</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}" title="삭제" aria-label="${esc(x.name)} 삭제">${UI.del}</button></span>
     </li>`;
   }
-  function card(c, i, n) {
+  const colorBtns = (cur, attr) => COLORS.map(([v, l]) => `<button type="button" class="pk-sw" style="--pc:${v}" ${attr}="${v}" aria-pressed="${v.toLowerCase() === cur.toLowerCase()}" aria-label="${l}" title="${l}"></button>`).join("");
+  const iconBtns = (cur, attr) => Object.keys(ICONS).map((k) => `<button type="button" class="pk-icb" ${attr}="${k}" aria-pressed="${k === cur}" aria-label="${ICONS[k][0]}" title="${ICONS[k][0]}">${icon(k, 20)}</button>`).join("");
+  function card(c, i, n, at) {
     const s = st(), all = inCat(c), done = all.filter((x) => x.packed).length;
     const rows = all.filter(shown);
-    const open = !s.fold.has(c);
-    const filtering = s.owner || s.undone;
-    const head = s.catEdit === c
-      ? `<form class="pk-catform" data-pk-catform="${esc(c)}"><label class="visually-hidden" for="pk-cn">분류 이름</label><input class="pk-in" id="pk-cn" name="name" maxlength="30" value="${esc(c)}" required><button class="pk-btn pk-btn--navy" type="submit">저장</button><button class="pk-btn pk-btn--ghost" type="button" data-pk-cat-cancel>취소</button></form>`
-      : `<button class="pk-fold${open ? " is-open" : ""}" type="button" data-pk-fold="${esc(c)}" aria-expanded="${open}" aria-label="${esc(c)} ${open ? "접기" : "펼치기"}"></button>
-        <h3 class="pk-card__name">${esc(c)}</h3>
-        <span class="pk-card__n">${done}/${all.length}</span>${bar(pct(done, all.length), "pk-bar--mini")}
-        <details class="pk-menu"><summary class="pk-act">관리</summary><div class="pk-menu__pop">
-          <button type="button" data-pk-cat-edit="${esc(c)}">이름 수정</button>
-          <button type="button" data-pk-cat-move="-1" data-cat="${esc(c)}"${i ? "" : " disabled"}>위로</button>
-          <button type="button" data-pk-cat-move="1" data-cat="${esc(c)}"${i < n - 1 ? "" : " disabled"}>아래로</button>
+    const open = !s.fold.has(c), naming = isForm("name", c), sty = styleOf(c);
+    const head = naming
+      ? `<form class="pk-catform" data-pk-form="name" data-key="${esc(c)}"><span class="pk-ic">${icon(sty.icon)}</span><label class="visually-hidden" for="pk-cn">분류 이름</label><input class="pk-in" id="pk-cn" name="name" maxlength="30" value="${esc(c)}" autocomplete="off">${formFoot}</form>`
+      : `<span class="pk-ic">${icon(sty.icon)}</span><h3 class="pk-card__name">${esc(c)}</h3><span class="pk-card__n">${done}/${all.length}</span>
+        <details class="pk-menu"><summary class="pk-act" aria-label="${esc(c)} 분류 관리" title="분류 관리">${UI.dots}</summary><div class="pk-menu__pop">
+          <button type="button" data-pk-cat-form="name" data-cat="${esc(c)}">이름 변경</button>
+          <button type="button" data-pk-cat-form="color" data-cat="${esc(c)}">색상 변경</button>
+          <button type="button" data-pk-cat-form="icon" data-cat="${esc(c)}">아이콘 변경</button>
+          <button type="button" data-pk-fold="${esc(c)}">${open ? "카드 접기" : "카드 펼치기"}</button>
+          <button type="button" class="pk-touch" data-pk-cat-move="-1" data-cat="${esc(c)}"${i ? "" : " disabled"}>위로</button>
+          <button type="button" class="pk-touch" data-pk-cat-move="1" data-cat="${esc(c)}"${i < n - 1 ? "" : " disabled"}>아래로</button>
           <button type="button" class="pk-menu__del" data-pk-cat-del="${esc(c)}">분류 삭제</button>
         </div></details>`;
-    return `<section class="pk-card" data-pk-card="${esc(c)}" draggable="${s.catEdit === c ? "false" : "true"}">
-      <header class="pk-card__head">${head}</header>
-      ${open ? `${rows.length ? `<ul class="pk-items" role="list" data-pk-list="${esc(c)}">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty" data-pk-list="${esc(c)}">${all.length && filtering ? "조건에 맞는 항목이 없어요." : "아직 세부항목이 없어요."}</p>`}
-        ${s.quick === c ? `<form class="pk-quick" data-pk-quick="${esc(c)}">
-          <label class="visually-hidden" for="pk-q">준비물 이름</label><input class="pk-in" id="pk-q" name="name" maxlength="80" placeholder="준비물 이름 입력 후 Enter" autocomplete="off" enterkeyhint="done">
-          <label class="visually-hidden" for="pk-qo">담당자</label><select class="pk-in pk-in--owner" id="pk-qo" name="owner">${OWNERS().map(([k, l]) => `<option value="${k}"${(s.quickOwner || "both") === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
-          <button class="pk-btn pk-btn--navy" type="submit">추가</button><button class="pk-btn pk-btn--ghost" type="button" data-pk-quick-close>닫기</button>
-        </form>` : `<button class="pk-addrow" type="button" data-pk-quick-open="${esc(c)}">+ 세부항목 추가</button>`}` : ""}
+    const look = isForm("color", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 색상">${colorBtns(sty.color, "data-pk-color")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>`
+      : isForm("icon", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 아이콘">${iconBtns(sty.icon, "data-pk-icon")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>` : "";
+    const body = !open ? "" : `${rows.length ? `<ul class="pk-items" role="list">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty">${all.length ? "조건에 맞는 항목이 없어요." : "아직 세부항목이 없어요."}</p>`}
+      <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${nameQty({})}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
+        : `<button class="pk-addrow" type="button" data-pk-add="${esc(c)}">+ 세부항목 추가</button>`}</div>`;
+    return `<section class="pk-card" data-pk-card="${esc(c)}" style="--pc:${sty.color};order:${at}">
+      <header class="pk-card__head" draggable="${!naming}">${head}</header>${bar(pct(done, all.length), "pk-bar--card")}${look}${body}
     </section>`;
   }
-  function main() {
-    const s = st(), cs = cats();
-    const visibleCats = s.owner || s.undone ? cs.filter((c) => inCat(c).some(shown)) : cs;
-    return `<section class="pk-main" aria-labelledby="pk-title">
-      <div class="pk-head"><h2 class="pk-h" id="pk-title">준비물 목록</h2><button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button></div>
-      <div class="pk-tools">
-        <div class="pk-seg" role="group" aria-label="담당자">${[["", "전체"], ...OWNERS().slice(1), ["both", "공동"]].map(([k, l]) => `<button type="button" class="pk-seg__btn${s.owner === k ? " is-on" : ""}" data-pk-owner="${k}" aria-pressed="${s.owner === k}">${esc(l)}</button>`).join("")}</div>
-        <label class="switch pk-undone"><input type="checkbox" role="switch" data-pk-undone${s.undone ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>미완료만 보기</span></label>
-      </div>
-      ${s.catNew ? `<form class="pk-catform pk-catform--new" data-pk-catform=""><label class="visually-hidden" for="pk-cnew">새 분류 이름</label><input class="pk-in" id="pk-cnew" name="name" maxlength="30" placeholder="예: 필수 서류" required><button class="pk-btn pk-btn--navy" type="submit">추가</button><button class="pk-btn pk-btn--ghost" type="button" data-pk-cat-cancel>취소</button></form>` : ""}
-      ${cs.length ? (visibleCats.length ? visibleCats.map((c) => card(c, cs.indexOf(c), cs.length)).join("") : `<p class="pk-empty">조건에 맞는 준비물이 없어요.</p>`)
-        : `<p class="pk-empty pk-empty--big">아직 분류가 없어요. 「+ 분류 추가」로 필수 서류 · 전자기기 · 의류 같은 분류를 만들어 주세요.</p>`}
-    </section>`;
+  function grid() {
+    const s = st(), cs = cats(), f = s.form;
+    if (!cs.length) return `<p class="pk-empty pk-empty--big">아직 분류가 없어요. 「+ 분류 추가」로 첫 분류를 만들어 주세요.</p>`;
+    const vis = s.owner || s.undone ? cs.filter((c) => inCat(c).some(shown) || (f && f.key === c)) : cs;
+    if (!vis.length) return `<p class="pk-empty pk-empty--big">조건에 맞는 준비물이 없어요.</p>`;
+    // 왼쪽 · 오른쪽 번갈아 놓아 순서를 지키면서, 카드 높이가 달라도 빈자리가 생기지 않게 두 줄기로 쌓음
+    const col = (k) => `<div class="pk-col">${vis.map((c, at) => (at % 2 === k ? card(c, cs.indexOf(c), cs.length, at) : "")).join("")}</div>`;
+    return `<div class="pk-grid">${col(0)}${col(1)}</div>`;
   }
-  function render(c) { ctx = c; return `<div class="pk" data-pk>${side()}${main()}</div>`; }
+  const html = () => stats() + tools() + grid();
+  function render(c) {
+    ctx = c;
+    return `<div class="pk-wrap"><div class="pk-top">${c.tabs || ""}<button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button></div><div class="pk" data-pk>${html()}</div></div>`;
+  }
+
+  /* ---------- 분류 추가 · 삭제 창 ---------- */
+  function newCatDialog(done) {
+    const trip = ctx.trip, used = cats().map((c) => styleOf(c).color);
+    const cur = { color: (COLORS.find(([v]) => !used.includes(v)) || COLORS[6])[0], icon: "box" };
+    const dlg = JJ.overlay.dialog("bc pk-dlg", "pk-dlg-t", `<div class="bc-head"><h2 id="pk-dlg-t">분류 추가</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div>
+      <form data-f><div class="pk-dlg__name"><span class="pk-ic" data-prev></span><label class="visually-hidden" for="pk-cnew">분류 이름</label><input class="pk-in" id="pk-cnew" maxlength="30" placeholder="분류 이름" autocomplete="off"></div>
+      <p class="bc-err" role="alert" data-err></p>
+      <p class="bc-lab">아이콘</p><div class="pk-look__list" role="group" aria-label="아이콘" data-icons></div>
+      <p class="bc-lab">색상</p><div class="pk-look__list" role="group" aria-label="색상" data-colors></div>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close>취소</button><button class="bd-btn bc-go" type="submit">추가</button></div></form>`);
+    const $ = (q) => dlg.querySelector(q);
+    const draw = () => { const p = $("[data-prev]"); p.style.setProperty("--pc", cur.color); p.innerHTML = icon(cur.icon); $("[data-icons]").innerHTML = iconBtns(cur.icon, "data-i"); $("[data-colors]").innerHTML = colorBtns(cur.color, "data-c"); };
+    draw();
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-i], [data-c]");
+      if (!b) return;
+      const sel = b.dataset.i ? `[data-i="${b.dataset.i}"]` : `[data-c="${b.dataset.c}"]`;
+      if (b.dataset.i) cur.icon = b.dataset.i; else cur.color = b.dataset.c;
+      draw();
+      $(sel).focus();
+    });
+    $("[data-f]").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("#pk-cnew").value.trim().slice(0, 30);
+      const err = !name ? "분류 이름을 적어 주세요." : cats().includes(name) ? "같은 이름의 분류가 있어요." : "";
+      $("[data-err]").textContent = err;
+      if (err) return $("#pk-cnew").focus();
+      dlg.close();
+      if (ctx.trip === trip) done(name, cur);
+    });
+    $("#pk-cnew").focus();
+  }
+  function delCatDialog(c, done) {
+    const body = () => { const n = inCat(c).length; return n ? `<p>포함된 세부항목 <b>${n}개</b>도 함께 삭제되고 되돌릴 수 없어요.</p><p class="bc-sub">장바구니에 담은 상품은 그대로 남아요.</p>` : "<p>포함된 세부항목이 없어요.</p>"; };
+    let seen = body();
+    const dlg = JJ.overlay.dialog("bc bc--del", "pk-del-t", `<div class="bc-head"><h2 id="pk-del-t">‘${esc(c)}’ 분류를 삭제할까요?</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div><div data-body>${seen}</div>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>분류 삭제</button></div>`);
+    dlg.querySelector("[data-go]").addEventListener("click", () => {
+      // 확인하는 사이 항목이 바뀌었으면 다시 확인
+      if (body() !== seen) { seen = body(); dlg.querySelector("[data-body]").innerHTML = seen; JJ.toast("분류 내용이 바뀌었어요. 다시 확인해 주세요."); return; }
+      dlg.close();
+      done();
+    });
+  }
 
   /* ---------- 동작 ---------- */
   function mount(root, c) {
-    ctx = c;
+    ctx = { ...ctx, ...c };
     const s = st();
+    let drag = null, stale = false;
+    const wrap = () => root.querySelector(".pk-wrap");
     const box = () => root.querySelector("[data-pk]");
-    // 다시 그리기 (입력 중이던 칸 · 커서 위치 유지)
+    const fkey = (f) => f.dataset.pkForm + ":" + f.dataset.key;
+    const typing = () => { const ae = document.activeElement, b = box(); return !!(ae && b && b.contains(ae) && ae.matches('input[name]:not([type="radio"]), select')); };
+    // 다시 그리기 (입력 중이던 값 · 커서 위치 유지)
     function paint(focusSel) {
       const b = box();
       if (!b) return;
+      stale = false;
       const ae = document.activeElement;
-      const keep = focusSel || (ae && b.contains(ae) && ae.id ? "#" + ae.id : null);
-      JJ.motion.swap(b, () => { b.innerHTML = side() + main(); });
-      const tab = root.querySelector(".hm-subtab.is-active span"); // 위 하위 탭의 「준비물 완료/전체」 숫자도 함께
-      if (tab) { const xs = items(); tab.textContent = `${xs.filter((x) => x.packed).length}/${xs.length}`; }
-      if (keep) { const el = b.querySelector(keep); if (el) el.focus({ preventScroll: true }); }
+      let keep = focusSel, pos = null;
+      if (!keep && ae && b.contains(ae)) {
+        if (ae.id) { keep = "#" + ae.id; pos = ae.selectionStart; }
+        else if (ae.dataset.pkCheck) keep = `[data-pk-check="${CSS.escape(ae.dataset.pkCheck)}"]`;
+        else if ("pkUndone" in ae.dataset) keep = "[data-pk-undone]";
+        else if (ae.dataset.pkOwner != null) keep = `[data-pk-owner="${ae.dataset.pkOwner}"]`;
+        else if (ae.dataset.pkColor) keep = `[data-pk-color="${ae.dataset.pkColor}"]`;
+        else if (ae.dataset.pkIcon) keep = `[data-pk-icon="${ae.dataset.pkIcon}"]`;
+      }
+      const draft = {};
+      b.querySelectorAll("[data-pk-form]").forEach((f) => { if (!f.closest(".motion-ghosts")) draft[fkey(f)] = new FormData(f); }); // 닫히는 중인 양식의 잔상은 제외
+      JJ.motion.swap(b, () => {
+        b.innerHTML = html();
+        b.querySelectorAll("[data-pk-form]").forEach((f) => {
+          const d = draft[fkey(f)];
+          if (d) for (const [k, v] of d) f.elements[k].value = v;
+        });
+      });
+      // 위 하위 탭의 「완료/전체」 숫자도 함께 (준비물 · 장바구니)
+      const nums = wrap().querySelectorAll(".hm-subtab span"), n = (xs, k) => `${xs.filter((x) => x[k]).length}/${xs.length}`;
+      if (nums.length === 3) { nums[1].textContent = n(items(), "packed"); nums[2].textContent = n(list("cart"), "bought"); }
+      const el = keep && b.querySelector(keep);
+      if (el) { el.focus({ preventScroll: true }); if (pos != null) el.setSelectionRange(pos, pos); }
     }
-    const busy = () => { const ae = document.activeElement, b = box(); return !!(ae && b && b.contains(ae) && ae.matches("input[type=text], input:not([type]), select") && ae.closest("[data-pk-editform], [data-pk-catform]")); };
-    const arm = (el, txt, back, ms) => { if (el.classList.contains("is-armed")) return true; el.classList.add("is-armed"); const t0 = el.textContent; el.textContent = txt; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = back || t0; }, ms || 4000); return false; };
-    const maxOrder = () => items().reduce((m, x) => Math.max(m, x.order || 0), 0);
+    const openForm = (type, key, sel) => { s.form = { type, key }; paint(sel); };
+    const closeForm = () => { const f = s.form; s.form = null; paint(f && f.type === "add" ? `[data-pk-add="${CSS.escape(f.key)}"]` : null); };
+    const arm = (el, txt) => { if (el.classList.contains("is-armed")) return true; const back = el.innerHTML; el.classList.add("is-armed"); el.textContent = txt; setTimeout(() => { el.classList.remove("is-armed"); el.innerHTML = back; }, 4000); return false; };
+    const reveal = (cat) => { const el = root.querySelector(`[data-pk-card="${CSS.escape(cat)}"] .pk-card__foot`); if (el) el.scrollIntoView({ block: "nearest" }); };
 
     const onClick = (e) => {
       const el = e.target.closest("button");
-      if (!el || !box() || !box().contains(el)) return;
+      if (!el || !wrap() || !wrap().contains(el)) return;
       const d = el.dataset;
-      if (d.pkJump != null) {
-        if (s.fold.has(d.pkJump)) { s.fold.delete(d.pkJump); keepFold(); }
-        if ((s.owner || s.undone) && !inCat(d.pkJump).some(shown)) { s.owner = ""; s.undone = false; }
-        paint();
-        const cardEl = root.querySelector(`[data-pk-card="${CSS.escape(d.pkJump)}"]`);
-        if (cardEl) { cardEl.scrollIntoView({ behavior: "smooth", block: "start" }); cardEl.classList.add("is-flash"); setTimeout(() => cardEl.classList.remove("is-flash"), 1200); }
+      if ("pkCatNew" in d) return newCatDialog((name, v) => {
+        s.owner = ""; s.undone = false; s.form = { type: "add", key: name };
+        saveCats([...cats(), name], withStyle(name, v));
+        paint("#pk-n"); reveal(name);
+        JJ.toast(`「${name}」 분류를 만들었어요.`);
+      });
+      if (d.pkOwner != null) { s.owner = d.pkOwner; return paint(); }
+      if ("pkCancel" in d) return closeForm();
+      if (d.pkCatForm) {
+        openForm(d.pkCatForm, d.cat, { name: "#pk-cn", color: '[data-pk-color][aria-pressed="true"]', icon: '[data-pk-icon][aria-pressed="true"]' }[d.pkCatForm]);
+        if (d.pkCatForm === "name") { const i = root.querySelector("#pk-cn"); if (i) i.select(); }
         return;
       }
-      if (d.pkOwner != null) { s.owner = d.pkOwner; return paint(); }
-      if ("pkCatNew" in d) { s.catNew = true; s.catEdit = null; return paint("#pk-cnew"); }
-      if ("pkCatCancel" in d) { s.catNew = false; s.catEdit = null; return paint(); }
-      if (d.pkCatEdit) { s.catEdit = d.pkCatEdit; s.catNew = false; el.closest("details").open = false; paint("#pk-cn"); const i = root.querySelector("#pk-cn"); if (i) i.select(); return; }
+      if (d.pkColor || d.pkIcon) {
+        const cat = el.closest("[data-pk-card]").dataset.pkCard;
+        return saveCats(cats(), withStyle(cat, d.pkColor ? { color: d.pkColor } : { icon: d.pkIcon }));
+      }
       if (d.pkCatMove) {
-        const list = cats(), i = list.indexOf(d.cat), j = i + Number(d.pkCatMove);
-        if (i < 0 || j < 0 || j >= list.length) return;
-        [list[i], list[j]] = [list[j], list[i]];
-        setCats(list); return;
+        const cs = cats(), i = cs.indexOf(d.cat), j = i + Number(d.pkCatMove);
+        if (i < 0 || j < 0 || j >= cs.length) return;
+        [cs[i], cs[j]] = [cs[j], cs[i]];
+        return saveCats(cs);
       }
-      if (d.pkCatDel) {
-        const n = inCat(d.pkCatDel).length;
-        if (!arm(el, n ? `세부항목 ${n}개도 삭제 · 한 번 더` : "한 번 더 누르면 삭제", "분류 삭제", 5000)) { if (n) JJ.toast(`「${d.pkCatDel}」 안의 세부항목 ${n}개도 함께 지워져요. 한 번 더 누르면 삭제해요.`); return; }
-        const ids = inCat(d.pkCatDel).map((x) => x.id);
-        setCats(cats().filter((k) => k !== d.pkCatDel));
-        if (ids.length) T().bulk(ctx.trip, ids.map((id) => ({ coll: "packing", id, del: true })));
-        s.fold.delete(d.pkCatDel); keepFold();
-        return JJ.toast("분류를 삭제했어요.");
-      }
+      if (d.pkCatDel) return delCatDialog(d.pkCatDel, () => {
+        const cat = d.pkCatDel, xs = inCat(cat);
+        s.form = null;
+        saveCats(cats().filter((k) => k !== cat));
+        T().bulk(ctx.trip, removeOps(xs));
+        s.fold.delete(cat); keepFold();
+        JJ.toast("분류를 삭제했어요.");
+      });
       if (d.pkFold) { if (s.fold.has(d.pkFold)) s.fold.delete(d.pkFold); else s.fold.add(d.pkFold); keepFold(); return paint(); }
-      if (d.pkQuickOpen) { s.quick = d.pkQuickOpen; s.edit = null; return paint("#pk-q"); }
-      if ("pkQuickClose" in d) { s.quick = null; return paint(); }
-      if (d.pkEdit) { s.edit = d.pkEdit; s.quick = null; paint(); const i = root.querySelector(`[data-pk-editform="${CSS.escape(d.pkEdit)}"] [name=name]`); if (i) i.focus(); return; }
-      if ("pkEditCancel" in d) { s.edit = null; return paint(); }
-      if (d.pkDel) { if (!arm(el, "한 번 더", "삭제")) return; T().remove(ctx.trip, "packing", d.pkDel); return; }
-      if (d.pkMove) { const x = T().get(ctx.trip, "packing", d.id); if (!x) return; T().move(ctx.trip, "packing", x.id, Number(d.pkMove), (y) => (y.category || "기타") === (x.category || "기타")); return; }
+      if (d.pkAdd) { openForm("add", d.pkAdd, "#pk-n"); return reveal(d.pkAdd); }
+      if (d.pkEdit) return openForm("edit", d.pkEdit, "#pk-n");
+      if (d.pkCart) { const x = T().get(ctx.trip, "packing", d.pkCart); if (x) toCart(x); return; }
+      if (d.pkDel) { if (!arm(el, "한 번 더")) return; const x = T().get(ctx.trip, "packing", d.pkDel); if (x) T().bulk(ctx.trip, removeOps([x])); return; }
+      if (d.pkMove) { const x = T().get(ctx.trip, "packing", d.id); if (x) T().move(ctx.trip, "packing", x.id, Number(d.pkMove), (y) => (y.category || "기타") === (x.category || "기타")); }
     };
     const onChange = (e) => {
       const t = e.target;
       if (!box() || !box().contains(t)) return;
       if (t.dataset.pkCheck) { const x = T().get(ctx.trip, "packing", t.dataset.pkCheck); if (x) T().put(ctx.trip, "packing", { ...x, packed: t.checked }); return; }
-      if ("pkUndone" in t.dataset) { s.undone = t.checked; return paint(); }
-      if (t.name === "owner" && t.closest("[data-pk-quick]")) s.quickOwner = t.value;
+      if ("pkUndone" in t.dataset) { s.undone = t.checked; paint(); }
     };
     const onSubmit = (e) => {
       const f = e.target;
-      if (!box() || !box().contains(f)) return;
+      if (!box() || !box().contains(f) || !f.dataset.pkForm) return;
       e.preventDefault();
-      const d = f.dataset;
-      if (d.pkQuick != null) {
-        const name = f.elements.name.value.trim();
-        if (!name) return JJ.toast("준비물 이름을 적어 주세요.");
-        s.quickOwner = f.elements.owner.value;
-        T().put(ctx.trip, "packing", { category: d.pkQuick, name, qty: "", owner: s.quickOwner || "both", packed: false, memo: "", order: maxOrder() + 1 });
-        if (!saved().includes(d.pkQuick)) setCats([...saved(), d.pkQuick]); // 세부항목에만 있던 분류는 목록에도 등록
-        paint("#pk-q"); // Enter 로 계속 등록
+      const type = f.dataset.pkForm, key = f.dataset.key, g = (n) => f.elements[n].value.trim();
+      const name = g("name");
+      if (!name) { JJ.toast(type === "name" ? "분류 이름을 적어 주세요." : "준비물명을 적어 주세요."); f.elements.name.focus(); return; }
+      if (type === "add") {
+        const qty = g("qty");
+        s.lastOwner = g("owner") || "both";
+        s.form = null;
+        T().put(ctx.trip, "packing", { category: key, name, qty, owner: s.lastOwner, packed: false, memo: "", order: maxOrder() + 1 });
+        if (!saved().includes(key)) saveCats(cats()); // 세부항목에만 있던 분류는 목록에도 등록
+        paint(`[data-pk-add="${CSS.escape(key)}"]`); // 버튼에 커서를 두어 Enter 로 이어서 추가
+        if (s.owner && s.owner !== s.lastOwner) JJ.toast("저장했어요. 지금 담당자 필터에서는 보이지 않아요.");
         return;
       }
-      if (d.pkEditform) {
-        const x = T().get(ctx.trip, "packing", d.pkEditform);
-        const g = (n) => f.elements[n].value.trim();
-        if (!g("name")) { JJ.toast("준비물 이름을 적어 주세요."); f.elements.name.focus(); return; }
-        const moved = g("category") !== (x.category || "기타");
-        s.edit = null;
-        T().put(ctx.trip, "packing", { ...x, name: g("name"), qty: g("qty"), owner: g("owner"), memo: g("memo"), category: g("category"), ...(moved ? { order: maxOrder() + 1 } : {}) });
-        paint(); // 입력 칸에 커서가 있어 자동 다시 그리기를 건너뛰었으므로
-        if (moved) JJ.toast(`「${g("category")}」(으)로 옮겼어요.`);
-        return;
-      }
-      if (d.pkCatform != null) {
-        const name = f.elements.name.value.trim().slice(0, 30);
-        const old = d.pkCatform;
-        if (!name) return JJ.toast("분류 이름을 적어 주세요.");
-        if (name !== old && cats().includes(name)) return JJ.toast("같은 이름의 분류가 있어요.");
-        if (!old) { s.catNew = false; setCats([...cats(), name]); s.quick = name; paint("#pk-q"); return JJ.toast(`「${name}」 분류를 만들었어요.`); }
-        s.catEdit = null;
-        if (name === old) return paint();
-        const ids = inCat(old);
-        setCats(cats().map((k) => (k === old ? name : k)));
-        if (ids.length) T().bulk(ctx.trip, ids.map((x) => ({ coll: "packing", item: { ...x, category: name } })));
-        if (s.fold.has(old)) { s.fold.delete(old); s.fold.add(name); keepFold(); }
-        if (s.quick === old) s.quick = name;
+      if (type === "edit") {
+        const x = T().get(ctx.trip, "packing", key);
+        s.form = null;
+        if (!x) { paint(); JJ.toast("이미 삭제된 항목이에요."); return; }
+        const cat = g("category"), moved = cat !== (x.category || "기타");
+        T().put(ctx.trip, "packing", { ...x, name, qty: g("qty"), owner: g("owner"), memo: g("memo"), category: cat, ...(moved ? { order: maxOrder() + 1 } : {}) });
         paint();
+        if (moved) JJ.toast(`「${cat}」(으)로 옮겼어요.`);
         return;
       }
+      // 분류 이름 변경
+      if (name !== key && cats().includes(name)) { JJ.toast("같은 이름의 분류가 있어요."); return; }
+      s.form = null;
+      if (name !== key && cats().includes(key)) {
+        const xs = inCat(key), sty = withStyle(name, styleOf(key)); // 색 · 아이콘은 그대로 이어감
+        if (s.fold.has(key)) { s.fold.delete(key); s.fold.add(name); keepFold(); }
+        saveCats(cats().map((k) => (k === key ? name : k)), sty);
+        T().bulk(ctx.trip, xs.map((x) => ({ coll: "packing", item: { ...x, category: name } })));
+      }
+      paint();
     };
-    const onKey = (e) => {
-      if (e.key !== "Escape" || !box() || !box().contains(e.target)) return;
-      if (s.edit || s.quick || s.catEdit || s.catNew) { s.edit = null; s.quick = null; s.catEdit = null; s.catNew = false; paint(); }
-    };
+    const onKey = (e) => { if (e.key === "Escape" && !e.isComposing && s.form && box() && box().contains(e.target)) closeForm(); };
 
-    // 끌어서 놓기 (마우스): 분류 카드 순서 · 세부항목 순서 · 다른 분류로 옮기기. 터치는 「관리」 · 「수정」의 위로 · 아래로 · 분류 선택
-    let drag = null;
+    // 끌어서 놓기 (마우스): 카드 머리 = 분류 순서, 세부항목 = 순서 · 다른 분류로. 터치는 「분류 관리」 · 수정의 위로 · 아래로
     const onDragStart = (e) => {
-      if (!box() || !box().contains(e.target) || e.target.closest("input, select, button, form, details")) return;
-      const it = e.target.closest("[data-pk-item]");
-      const cd = !it && e.target.closest("[data-pk-card]");
-      if (!it && !cd) return;
-      drag = it ? { type: "item", id: it.dataset.pkItem } : { type: "cat", cat: cd.dataset.pkCard };
-      (it || cd).classList.add("is-dragging");
+      const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+      if (!t || !box() || !box().contains(t)) return;
+      const it = t.closest("[data-pk-item]");
+      const hd = !it && t.closest('.pk-card__head[draggable="true"]');
+      if (!it && !hd) return;
+      const el = it || hd.parentElement;
+      drag = it ? { type: "item", id: it.dataset.pkItem } : { type: "cat", cat: el.dataset.pkCard };
       e.dataTransfer.effectAllowed = "move";
-      try { e.dataTransfer.setData("text/plain", drag.id || drag.cat); } catch (ex) {}
+      try { e.dataTransfer.setData("text/plain", drag.id || drag.cat); if (hd) { const r = el.getBoundingClientRect(); e.dataTransfer.setDragImage(el, e.clientX - r.left, e.clientY - r.top); } } catch (ex) {}
+      setTimeout(() => el.classList.add("is-dragging"));
     };
-    const clearMarks = () => root.querySelectorAll(".pk-drop-before, .pk-drop-in").forEach((x) => x.classList.remove("pk-drop-before", "pk-drop-in"));
+    const clearMarks = () => root.querySelectorAll(".pk-drop-before, .pk-drop-after, .pk-drop-in").forEach((x) => x.classList.remove("pk-drop-before", "pk-drop-after", "pk-drop-in"));
+    const isAfter = (el, e) => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
     const onDragOver = (e) => {
-      if (!drag) return;
-      const cd = e.target.closest("[data-pk-card]");
+      const cd = drag && e.target.closest("[data-pk-card]");
       if (!cd) return;
       e.preventDefault();
       clearMarks();
-      if (drag.type === "cat") { if (cd.dataset.pkCard !== drag.cat) cd.classList.add("pk-drop-before"); return; }
+      const mark = (el) => el.classList.add(isAfter(el, e) ? "pk-drop-after" : "pk-drop-before");
+      if (drag.type === "cat") { if (cd.dataset.pkCard !== drag.cat) mark(cd); return; }
       const it = e.target.closest("[data-pk-item]");
-      if (it && it.dataset.pkItem !== drag.id) it.classList.add("pk-drop-before"); else if (!it) cd.classList.add("pk-drop-in");
+      if (it) { if (it.dataset.pkItem !== drag.id) mark(it); } else cd.classList.add("pk-drop-in");
     };
     const onDrop = (e) => {
-      if (!drag) return;
-      const cd = e.target.closest("[data-pk-card]");
+      const cd = drag && e.target.closest("[data-pk-card]");
       if (!cd) return;
       e.preventDefault();
       clearMarks();
       const d0 = drag; drag = null;
       if (d0.type === "cat") {
-        const list = cats().filter((k) => k !== d0.cat), at = list.indexOf(cd.dataset.pkCard);
-        if (at < 0) return;
-        list.splice(at, 0, d0.cat);
-        setCats(list); return;
+        if (cd.dataset.pkCard === d0.cat) return;
+        const cs = cats().filter((k) => k !== d0.cat);
+        cs.splice(cs.indexOf(cd.dataset.pkCard) + (isAfter(cd, e) ? 1 : 0), 0, d0.cat);
+        return saveCats(cs);
       }
-      const x = T().get(ctx.trip, "packing", d0.id);
-      if (!x) return;
-      const cat = cd.dataset.pkCard;
+      const x = T().get(ctx.trip, "packing", d0.id), cat = cd.dataset.pkCard;
       const it = e.target.closest("[data-pk-item]");
+      if (!x || (it && it.dataset.pkItem === x.id)) return;
       const g = inCat(cat).filter((y) => y.id !== x.id);
-      let order;
-      if (it && it.dataset.pkItem !== x.id) {
-        const i = g.findIndex((y) => y.id === it.dataset.pkItem);
-        const prev = g[i - 1], target = g[i];
-        order = prev ? ((prev.order || 0) + (target.order || 0)) / 2 : (target.order || 0) - 1;
-      } else order = (g.length ? Math.max(...g.map((y) => y.order || 0)) : maxOrder()) + 1;
-      T().put(ctx.trip, "packing", { ...x, category: cat, order });
+      const at = it ? g.findIndex((y) => y.id === it.dataset.pkItem) + (isAfter(it, e) ? 1 : 0) : g.length;
+      const lo = at ? g[at - 1].order || 0 : null, hi = at < g.length ? g[at].order || 0 : null;
+      const order = lo == null && hi == null ? maxOrder() + 1 : lo == null ? hi - 1 : hi == null ? lo + 1 : (lo + hi) / 2;
+      const next = { ...x, category: cat, order };
+      if (lo != null && hi != null && !(order > lo && order < hi)) { // 순서 값이 겹쳐 사이에 넣을 수 없으면 그 분류만 다시 번호 매김
+        g.splice(at, 0, next);
+        T().bulk(ctx.trip, g.map((y, i) => ({ coll: "packing", item: { ...y, order: i + 1 } })));
+      } else T().put(ctx.trip, "packing", next);
       if (cat !== (x.category || "기타")) JJ.toast(`「${cat}」(으)로 옮겼어요.`);
     };
-    const onDragEnd = () => { drag = null; clearMarks(); root.querySelectorAll(".pk .is-dragging").forEach((x) => x.classList.remove("is-dragging")); };
+    const onDragEnd = () => { drag = null; clearMarks(); root.querySelectorAll(".pk .is-dragging").forEach((x) => x.classList.remove("is-dragging")); if (stale) paint(); };
 
-    // 데이터가 바뀌면 (내 저장 · 상대방 저장 · 동기화) 이 영역만 다시 그림 — 이름 · 분류를 고치는 중이면 다음에
-    const onData = () => { if (!busy()) paint(); };
+    // 데이터가 바뀌면 (내 저장 · 상대방 저장 · 동기화) 이 영역만 다시 그림. 글자를 입력 중(한글 조합)이거나 끄는 중이면 끝난 뒤에
+    const onData = () => { if (drag || typing()) { stale = true; return; } paint(); };
+    const onBlur = () => setTimeout(() => { if (stale && !drag && !typing()) paint(); }, 400);
 
-    root.addEventListener("click", onClick);
-    root.addEventListener("change", onChange);
-    root.addEventListener("submit", onSubmit);
-    root.addEventListener("keydown", onKey);
-    root.addEventListener("dragstart", onDragStart);
-    root.addEventListener("dragover", onDragOver);
-    root.addEventListener("drop", onDrop);
-    root.addEventListener("dragend", onDragEnd);
+    const on = [["click", onClick], ["change", onChange], ["submit", onSubmit], ["keydown", onKey], ["focusout", onBlur], ["dragstart", onDragStart], ["dragover", onDragOver], ["drop", onDrop], ["dragend", onDragEnd]];
+    on.forEach(([k, f]) => root.addEventListener(k, f));
     document.addEventListener("jj:travel", onData);
     return () => {
-      root.removeEventListener("click", onClick);
-      root.removeEventListener("change", onChange);
-      root.removeEventListener("submit", onSubmit);
-      root.removeEventListener("keydown", onKey);
-      root.removeEventListener("dragstart", onDragStart);
-      root.removeEventListener("dragover", onDragOver);
-      root.removeEventListener("drop", onDrop);
-      root.removeEventListener("dragend", onDragEnd);
+      s.form = null;
+      on.forEach(([k, f]) => root.removeEventListener(k, f));
       document.removeEventListener("jj:travel", onData);
     };
   }
