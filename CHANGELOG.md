@@ -7,6 +7,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 - Claude · claude/packing-cards — 여행 준비물 개편: 위 통계 + 2열 분류 카드 · 아이콘/색 · 장바구니 연동 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-cards.md)
 
+- Claude · claude/food-google-fix — 맛집탐방: 넓은 도시 검색 범위를 중심 약 25km 로 제한, 현지어 매장명 표시 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md)
 - Claude · claude/food-google — 맛집탐방 개편: Google Maps · Places 검색 · 별점, 45/55 배치, 방문 상태 네 가지 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md)
 - 2026-11-29 · Claude · claude/schedule-stats — 여행 일정 통계: 일별 일정 아래에 여행 전체의 유형별 소요시간(합계 · 도넛 · 표)을 PC 화면에 추가.
 
