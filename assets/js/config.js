@@ -6,10 +6,10 @@
 window.JJ = window.JJ || {};
 
 JJ.config = {
-  siteName: "Record JJ",
+  siteName: "Record Mémoire",
   tagline: "두 사람의 시간을 천천히 기록하는 곳",
 
-  // 두 사람의 이름 — 홈 표지의 큰 제목과 탭 제목에 영문 이름이 들어갑니다.
+  // 두 사람의 이름 — 홈 표지의 큰 제목에 영문 이름이 들어갑니다.
   people: ["준호", "조안"],
   peopleEn: ["Junho", "Joan"],
   // 전체 이름 — 맛집탐방의 등록자 · 선호도 표시 (사용자 요청 2026-11-29)

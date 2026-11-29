@@ -1,7 +1,6 @@
 /** 홈 표지 */
 JJ.views.home = {
-  fullTitle: true, // 탭 제목에 사이트 이름(Record JJ)을 붙이지 않음
-  title() { return `${JJ.config.peopleEn[0]} & ${JJ.config.peopleEn[1]} — 우리의 기록`; },
+  title: "홈",
   nav: "home",
   render() {
     const { esc, icon, ui, store, date, config } = JJ;

@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/favicon-title | 파비콘 · 브라우저 탭 제목(Record Mémoire): 새 `assets/img/favicon/`, `index.html`(head · ?v=), `assets/js/config.js`(siteName) · `router.js`(제목 한 줄) · `views/` home · schedule · record · maji · admin(title 만), `scripts/build-artifact.sh`(제목) | a38a644 | 없음 (열린 PR #2 · #3 과 기능 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_favicon-title.md |
 | Claude | PR 대기 | claude/card-duration | 일정 카드 소요시간 위치(PC): `assets/js/views/honeymoon.js`(itemHtml), `assets/css/travel.css`, `index.html` | 4f5fbdd | PR #37(전체개요)과 같은 파일, 다른 부분 — `?v=` 줄은 나중에 병합하는 쪽이 맞춤 | handoff/HANDOFF_FROM_CLAUDE_20261129_card-duration.md |
 | Claude | PR 대기 | claude/overview-polish | 전체개요: 사진 호버 · D-day 글꼴 · 도시 기간 양식 · 숙박 배지: `assets/js/views/honeymoon.js`(ovCities), `assets/css/overview.css` · `tokens.css`, `index.html`, `AGENTS.md`(글꼴 예외 한 줄) | 4f5fbdd | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_overview-polish.md |
 | ChatGPT | PR 준비 | codex/travel-itinerary-card-grid | 여행 일정관리 PC 상단·카드·소요시간 | dc519b6 | 열린 PR과 범위 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261129_itinerary-pc.md |
