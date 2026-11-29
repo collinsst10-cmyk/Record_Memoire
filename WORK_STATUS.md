@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 진행 중 | claude/packing-cards | 여행 계획 › 준비물 개편(PC: 위 통계 · 2열 분류 카드 · 아이콘/색 · 장바구니 연동): `assets/js/views/packing.js` · `assets/css/packing.css`, `assets/js/views/honeymoon.js`(prepSec 한 줄), `index.html`(?v=) | 690bc53 | PR #58(맛집탐방)과 `honeymoon.js` · `index.html` 이 겹침 — 다른 부분, 나중에 병합하는 쪽이 맞춤 | 진행 중 |
+| Claude | PR 대기 | claude/packing-cards | 여행 계획 › 준비물 개편(PC: 위 통계 · 2열 분류 카드 · 아이콘/색 · 장바구니 연동): `assets/js/views/packing.js` · `assets/css/packing.css`, `assets/js/views/honeymoon.js`(prepSec 한 줄), `index.html`(?v=) | 690bc53 | PR #58(맛집탐방)과 `honeymoon.js` · `index.html` 이 겹침 — 다른 부분, 나중에 병합하는 쪽이 맞춤 | handoff/HANDOFF_FROM_CLAUDE_20261129_packing-cards.md |
 | Claude | PR 대기 | claude/schedule-stats | 일정관리 일별 일정 아래 여행 일정 통계(PC): 새 `assets/js/trip-icons.js` · `assets/js/views/sched-stats.js` · `assets/css/sched-stats.css`, `assets/js/views/honeymoon.js`(일정), `index.html` | 69fd3d2 | 열린 PR 과 겹치지 않음 | PR 대기 |
 | Claude | 완료 (PR #56 병합 · 배포됨) | claude/route-tickets | 이동경로 카드 · 상세 티켓형(PC): `assets/js/views/honeymoon.js`(이동경로), `assets/css/travel.css`(.rt-*), `index.html` | 1f12f07 | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_route-tickets.md |
 | Claude | PR 대기 | claude/knit-finish | 조안코안 완성 작품 등록 팝업: `assets/js/views/knit.js`(finishWork · photoPicker), `assets/css/knit.css`, `index.html`(?v=) | 631988e | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_knit-finish.md |

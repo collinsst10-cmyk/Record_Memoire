@@ -771,7 +771,7 @@ JJ.honeymoon = (function () {
       return `${tabs}<div class="hm-bar-row">${bar(pct(p.tasks[0], p.tasks[1]))}<button class="btn btn--secondary btn--sm" type="button" data-add="tasks">할 일 추가</button></div>
         ${xs.length ? `<ul class="hm-rows" role="list">${xs.map((x) => `<li class="hm-row hm-row--check${x.done ? " is-done" : ""}">${check("tasks", x, "done")}<div><p class="hm-row__title">${esc(x.title)}</p><p class="hm-meta">${esc([ownerLabel(x.owner), x.due && `${md(x.due)}까지`].filter(Boolean).join(" · "))}</p>${multiline(x.memo)}</div>${actions("tasks", x.id)}</li>`).join("")}</ul>` : `<p class="hm-empty">시트에 출국 준비 항목이 없어 비어 있어요.</p>`}`;
     }
-    if (sub === "packing" && JJ.hmPack) return `${tabs}${JJ.hmPack.render({ trip: TRIP, info })}`;
+    if (sub === "packing" && JJ.hmPack) return JJ.hmPack.render({ trip: TRIP, info, tabs, cartLink: link("prep", "&sub=cart") }); // 하위 탭 오른쪽에 「+ 분류 추가」
     if (sub === "packing") {
       const cats = info().packCategories || [];
       const xs = list("packing");
