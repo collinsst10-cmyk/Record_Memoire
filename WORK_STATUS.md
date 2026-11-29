@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 진행 중 | claude/travel-routes | 일정관리 「이동경로 및 방법」(전체 일정 대체) · 일정 연동 · 더 보기/추가 옵션 제거: 새 `assets/js/views/route-modal.js`, `sched-modal.js`(공용 껍데기 분리), `honeymoon.js`(일정), `assets/css/travel.css` · `sched-modal.css`, `index.html` | 1b0ba3e | 열린 PR 과 겹치지 않음 | 진행 중 |
+| Claude | PR 대기 | claude/travel-routes | 일정관리 「이동경로 및 방법」(전체 일정 대체) · 일정 연동 · 더 보기/추가 옵션 제거: 새 `assets/js/views/route-modal.js`, `sched-modal.js`(공용 껍데기 분리), `honeymoon.js`(일정), `assets/css/travel.css` · `sched-modal.css`, `index.html` | 1b0ba3e | 열린 PR 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_travel-routes.md |
 | Claude | PR 대기 | claude/nights-bar | 여행장소 체류 막대 손잡이(미배정 · 여러 도시): `assets/js/views/honeymoon.js`(periodBlock · 막대 끌기 · 도시 추가), `index.html` | bdc583a | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_nights-bar.md |
 | Claude | PR 대기 | claude/favicon-title | 파비콘 · 브라우저 탭 제목(Record Mémoire): 새 `assets/img/favicon/`, `index.html`(head · ?v=), `assets/js/config.js`(siteName) · `router.js`(제목 한 줄) · `views/` home · schedule · record · maji · admin(title 만), `scripts/build-artifact.sh`(제목) | a38a644 | 없음 (열린 PR #2 · #3 과 기능 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261129_favicon-title.md |
 | Claude | 완료 (PR #38 병합 · 배포됨) | claude/card-duration | 일정 카드 소요시간 위치(PC): `assets/js/views/honeymoon.js`(itemHtml), `assets/css/travel.css`, `index.html` | 4f5fbdd | PR #37(전체개요)과 같은 파일, 다른 부분 — `?v=` 줄은 나중에 병합하는 쪽이 맞춤 | handoff/HANDOFF_FROM_CLAUDE_20261129_card-duration.md |
