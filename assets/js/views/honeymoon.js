@@ -207,9 +207,10 @@ JJ.honeymoon = (function () {
     return `<ul class="ov-cities" role="list" style="--cols:${cols}" data-n="${ids.length}">${ids.map((id) => {
       const xs = stays.filter((s) => s.cityId === id), c = cityOf(id);
       const n = xs.reduce((a, s) => a + (s.type === "stay" ? nightsOf(s) : 0), 0);
-      const when = xs.filter((s) => s.start).map((s) => `${md(s.start)}${s.end && s.end !== s.start ? ` – ${md(s.end)}` : ""}`).join(", ") || "기간 미정";
+      const when = xs.filter((s) => s.start).map((s) => `${mdw(s.start)}${s.end && s.end !== s.start ? ` ~ ${mdw(s.end)}` : ""}`).join(", ") || "기간 미정";
+      const badge = n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type);
       return `<li class="ov-city">${cityImg(c, "ov-city__img")}
-        <p class="ov-city__row"><span class="ov-city__main"><strong>${esc(shortKo(cityName(c)))}</strong><span class="ov-city__when">${when}</span></span><span class="ov-city__n">${n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type)}</span></p></li>`;
+        <p class="ov-city__row"><span class="ov-city__main"><strong>${esc(shortKo(cityName(c)))}</strong><span class="ov-city__when">${when}</span></span>${badge ? `<span class="ov-city__n">${badge}</span>` : ""}</p></li>`;
     }).join("")}</ul>`;
   }
   // 도시 띠: 날짜 칸을 1로 한 위치(0~날짜 수). 이동일은 두 도시가 한 칸을 나눠 가짐(도착 · 출발 시간이 있으면 그 시각, 없으면 가운데)

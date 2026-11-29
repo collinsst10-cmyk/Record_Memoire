@@ -22,18 +22,25 @@
 .ov-title__city { min-width: 0; line-height: 1.2; }
 .ov-period { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 1rem; color: var(--c-ink-soft); }
 .ov-dday { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
-.ov-dday span { font-size: var(--fs-sm); color: var(--ov-sub); }
-.ov-dday strong { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); font-weight: var(--fw-3); line-height: 1.15; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-dday span { font-family: var(--font-date); font-size: 1rem; color: var(--ov-sub); }
+.ov-dday strong { font-family: var(--font-dday); font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem); font-weight: var(--fw-5); line-height: 1.05; letter-spacing: .02em; color: var(--navy); white-space: nowrap; font-variant-numeric: lining-nums; }
 
 .ov-cities { --g: 18px; display: flex; flex-wrap: wrap; gap: 20px var(--g); }
 .ov-cities > li { flex: 0 1 auto; width: calc((100% - var(--g) * (var(--cols) - 1)) / var(--cols)); max-width: 480px; min-width: 0; }
-.ov-city__img { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: var(--tone-sea); }
-.ov-city__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ov-city__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 0 2px; }
+.ov-city__img { display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 16px; background: var(--tone-sea); transition: transform .35s ease, box-shadow .35s ease; }
+.ov-city__img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.ov-city__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 0 2px; }
 .ov-city__main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; min-width: 0; }
 .ov-city__main strong { min-width: 0; font-size: 1.5rem; font-weight: var(--fw-4); line-height: 1.35; color: var(--navy); overflow-wrap: anywhere; }
 .ov-city__when { font-size: 0.9375rem; color: var(--ov-sub); }
-.ov-city__n { flex: none; font-size: 1rem; color: var(--navy); }
+/* 숙박 일수: 버터색 알약 */
+.ov-city__n { flex: none; min-width: 34px; padding: 4px 15px; border: 1px solid #EBC965; border-radius: 999px; background: var(--sunwashed); font-size: 1rem; font-weight: var(--fw-5); line-height: 1.4; text-align: center; color: var(--navy); transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+/* 사진에 마우스를 올리면 (누르는 기능은 없음) */
+@media (hover: hover) {
+  .ov-city:hover .ov-city__img { transform: translateY(-4px); box-shadow: 0 16px 24px -14px rgba(31, 58, 95, .45); }
+  .ov-city:hover .ov-city__img img { transform: scale(1.05); }
+  .ov-city:hover .ov-city__n { background: var(--navy); border-color: var(--navy); color: var(--cloud-puff); }
+}
 
 /* ---------- 2. 여행 일정 ---------- */
 .ov-days { overflow-x: auto; margin: 0 -4px; padding: 3px 0 18px; scrollbar-width: thin; }
@@ -107,6 +114,8 @@
   .ov-cities[data-n="3"] { --cols: 2 !important; }
   .ov-city__main strong { font-size: 1.25rem; }
   .ov-city__when { font-size: .8125rem; }
+  .ov-city__row { align-items: flex-start; }
+  .ov-city__n { padding: 2px 11px; font-size: .9375rem; }
   .ov-title__country + .ov-title__city { padding-left: 0; border-left: 0; }
   .ov-title { flex-direction: column; align-items: flex-start; }
   .ov-dd__list > li { grid-template-columns: 1fr; }
@@ -121,6 +130,7 @@
   .ov-sums dd { margin: 0 0 0 auto; font-size: 1.0625rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ov-day { transition: none; }
+  .ov-day, .ov-city__img, .ov-city__img img, .ov-city__n { transition: none; }
+  .ov-city:hover .ov-city__img, .ov-city:hover .ov-city__img img { transform: none; }
   .ov-day:hover { transform: none; }
 }
