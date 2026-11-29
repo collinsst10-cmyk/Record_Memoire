@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/food-google — 맛집탐방 개편: Google Maps · Places 검색 · 별점, 45/55 배치, 방문 상태 네 가지 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-google.md)
 - 2026-11-29 · Claude · claude/schedule-stats — 여행 일정 통계: 일별 일정 아래에 여행 전체의 유형별 소요시간(합계 · 도넛 · 표)을 PC 화면에 추가.
 
 - Claude · claude/route-tickets — 이동경로 카드 · 상세 팝업을 티켓형으로(한 줄 3장 · 이동수단 아이콘 · 네이비 요약) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_route-tickets.md)

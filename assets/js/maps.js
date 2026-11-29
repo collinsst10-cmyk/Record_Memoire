@@ -11,7 +11,8 @@
  *   JJ.maps.links(provider, { name, address, lat, lng, link }) → { place, route }  (API 호출 없이 지도 사이트로 보내는 주소)
  * 불러오기: 지도가 필요한 화면을 열 때 한 번만. 실패(키 없음 · 인증 실패 · 네트워크)는 { code, message } 오류로 알리고
  *   이미 그린 뒤에 인증이 실패하면 document 에 "jj:maps-fail" 이벤트
- * google 은 자리만 마련 (여행계획에 지도를 붙일 때 load · create · geocode 를 채우면 됨. 지금은 링크만)
+ *   google 어댑터에는 map.bounds() · map.onDrag(fn) · map.wheel(켜기) 가 더 있음 (여행 계획 › 맛집탐방)
+ *     지도는 페이지를 여는 동안 하나만 만들어 다시 씀 (지도 열기 1회 = Dynamic Maps 1건) · 장소 검색은 gplaces.js
  */
 window.JJ = window.JJ || {};
 
@@ -22,7 +23,6 @@ JJ.maps = (function () {
     nokey: "네이버 지도 인증키가 아직 등록되지 않았어요.",
     auth: "네이버 지도 인증에 실패했어요. 콘솔의 Client ID · Web 서비스 URL · 사용 한도를 확인해 주세요.",
     network: "지도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.",
-    later: "이 지도는 아직 연결되지 않았어요.",
   };
   const state = {}; // provider → { promise, failed }
 
@@ -120,10 +120,111 @@ JJ.maps = (function () {
     },
   };
 
-  /* ---------- Google Maps (해외 여행계획용 자리 — 아직 API 를 불러오지 않음) ---------- */
-  const later = () => Promise.reject(fail("later", MSG.later));
+  /* ---------- Google Maps (Maps JavaScript API) ---------- */
+  const GMSG = {
+    nokey: "Google Maps 키가 아직 등록되지 않았어요. 저장 목록과 직접 등록은 그대로 쓸 수 있어요.",
+    auth: "Google Maps 인증에 실패했어요. 키 · 웹사이트 제한 · 사용 설정한 API 를 확인해 주세요.",
+    network: MSG.network,
+    limit: "이번 달 Google Maps 무료 사용 한도에 도달해 지도를 열지 않았어요.",
+  };
+  let pool = null; // { el, map } — 하나를 만들어 화면을 오갈 때 다시 씀
   const google = {
-    load: later, create: later, geocode: later,
+    load() {
+      const key = cfg().googleKey;
+      if (!/^[\w-]{20,80}$/.test(key || "")) return Promise.reject(fail("nokey", GMSG.nokey));
+      const st = state.google || (state.google = {});
+      if (st.failed) return Promise.reject(st.failed);
+      if (st.promise) return st.promise;
+      st.promise = new Promise((ok, no) => {
+        const sc = document.createElement("script");
+        const timer = setTimeout(() => bad("network"), 15000);
+        function bad(code) { clearTimeout(timer); st.promise = null; sc.remove(); no(fail(code, GMSG[code])); }
+        window.gm_authFailure = () => {
+          clearTimeout(timer);
+          st.failed = fail("auth", GMSG.auth);
+          no(st.failed);
+          document.dispatchEvent(new CustomEvent("jj:maps-fail", { detail: { provider: "google", error: st.failed } }));
+        };
+        window.jjGoogleMapsReady = async () => {
+          try { await window.google.maps.importLibrary("maps"); clearTimeout(timer); if (st.failed) no(st.failed); else ok(window.google.maps); } catch (e) { bad("network"); }
+        };
+        sc.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&loading=async&language=ko&callback=jjGoogleMapsReady`;
+        sc.async = true;
+        sc.onerror = () => bad("network");
+        document.head.appendChild(sc);
+      });
+      return st.promise;
+    },
+    async create(el, o) {
+      const meter = JJ.gplaces;
+      if (!pool && meter && meter.left("load") <= 0) throw fail("limit", GMSG.limit);
+      const G = await this.load();
+      if (!el || !el.isConnected) throw fail("gone", "");
+      const LL = (p) => new G.LatLng(p[0], p[1]);
+      if (!pool) {
+        const box = document.createElement("div");
+        box.style.cssText = "position:absolute;inset:0";
+        el.appendChild(box);
+        if (meter) meter.count("load");
+        pool = { el: box, map: new G.Map(box, { center: LL(o.center), zoom: o.zoom, gestureHandling: "cooperative", clickableIcons: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, zoomControl: true }) };
+      } else {
+        el.appendChild(pool.el);
+        pool.map.setCenter(LL(o.center));
+        pool.map.setZoom(o.zoom);
+        pool.map.setOptions({ gestureHandling: "cooperative" });
+      }
+      const map = pool.map, box = pool.el, offs = [], pins = new Set();
+      const on = (ev, fn) => offs.push(map.addListener(ev, fn));
+      // HTML 표식 (지도 ID 없이 쓸 수 있는 OverlayView)
+      class Pin extends G.OverlayView {
+        constructor(m) { super(); this.m = m; this.at = m.at; }
+        onAdd() {
+          const b = (this.node = document.createElement("button"));
+          b.type = "button";
+          b.title = this.m.title || "";
+          b.setAttribute("aria-label", this.m.title || "");
+          b.style.cssText = `position:absolute;padding:0;border:0;background:none;cursor:pointer;width:${this.m.size[0]}px;height:${this.m.size[1]}px;z-index:${this.m.z || 0}`;
+          b.innerHTML = this.m.html;
+          b.addEventListener("click", (e) => { e.stopPropagation(); if (this.m.onClick) this.m.onClick(this); });
+          G.OverlayView.preventMapHitsAndGesturesFrom(b);
+          this.getPanes().overlayMouseTarget.appendChild(b);
+        }
+        draw() {
+          const pr = this.node && this.getProjection();
+          const p = pr && pr.fromLatLngToDivPixel(LL(this.at));
+          if (p) { this.node.style.left = `${p.x - this.m.size[0] / 2}px`; this.node.style.top = `${p.y - this.m.size[1]}px`; }
+        }
+        onRemove() { if (this.node) this.node.remove(); this.node = null; }
+      }
+      return {
+        provider: "google",
+        marker(m) {
+          const pin = new Pin(m);
+          pin.setMap(map);
+          pins.add(pin);
+          return { move: (p) => { pin.at = p; pin.draw(); }, remove: () => { pin.setMap(null); pins.delete(pin); } };
+        },
+        view(p, zoom, smooth) { if (smooth) map.panTo(LL(p)); else map.setCenter(LL(p)); if (zoom && map.getZoom() !== zoom) map.setZoom(zoom); },
+        zoom: () => map.getZoom(),
+        center() { const c = map.getCenter(); return c ? [c.lat(), c.lng()] : null; },
+        fit(points, f) {
+          const max = (f && f.max) || 16, b = new G.LatLngBounds();
+          points.forEach((p) => b.extend(LL(p)));
+          if (points.length < 2) { map.setCenter(LL(points[0])); map.setZoom(max); return; }
+          map.fitBounds(b, (f && f.pad) || 48);
+          G.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > max) map.setZoom(max); });
+        },
+        fitBounds(b) { map.fitBounds({ south: b.s, west: b.w, north: b.n, east: b.e }, 0); },
+        bounds() { const b = map.getBounds(); if (!b) return null; const s = b.getSouthWest(), n = b.getNorthEast(); return { s: s.lat(), w: s.lng(), n: n.lat(), e: n.lng() }; },
+        has(p) { const b = map.getBounds(); return !!b && b.contains(LL(p)); },
+        onDrag(fn) { on("dragend", fn); },
+        wheel(free) { map.setOptions({ gestureHandling: free ? "greedy" : "cooperative" }); },
+        closePopup() {},
+        resize() { G.event.trigger(map, "resize"); },
+        destroy() { offs.forEach((x) => x.remove()); pins.forEach((p) => p.setMap(null)); pins.clear(); if (box.parentElement === el) box.remove(); },
+      };
+    },
+    async geocode(q) { const v = await JJ.gplaces.geocode(q); return v ? [{ lat: v.at[0], lng: v.at[1], address: q }] : []; },
     links(c) {
       const enc = encodeURIComponent, has = c.lat != null && c.lng != null, text = enc([c.name, c.address].filter(Boolean).join(" "));
       return { place: c.link || `https://www.google.com/maps/search/?api=1&query=${text}`, route: `https://www.google.com/maps/dir/?api=1&destination=${has ? `${c.lat},${c.lng}` : text}` };
@@ -150,5 +251,5 @@ JJ.maps = (function () {
     return { url: u.href, at: lat > 32 && lat < 40 && lng > 123 && lng < 133 ? [lat, lng] : null };
   }
 
-  return { providerFor, create: (el, o) => providers[o.provider].create(el, o), geocode, links: (name, c) => providers[name].links(c), parseNaverLink };
+  return { providerFor, load: (name) => providers[name].load(), create: (el, o) => providers[o.provider].create(el, o), geocode, links: (name, c) => providers[name].links(c), parseNaverLink };
 })();
