@@ -207,53 +207,27 @@ JJ.honeymoon = (function () {
     return `<ul class="ov-cities" role="list" style="--cols:${cols}" data-n="${ids.length}">${ids.map((id) => {
       const xs = stays.filter((s) => s.cityId === id), c = cityOf(id);
       const n = xs.reduce((a, s) => a + (s.type === "stay" ? nightsOf(s) : 0), 0);
-      const when = xs.filter((s) => s.start).map((s) => `${md(s.start)}${s.end && s.end !== s.start ? ` – ${md(s.end)}` : ""}`).join(", ") || "기간 미정";
+      const when = xs.filter((s) => s.start).map((s) => `${mdw(s.start)}${s.end && s.end !== s.start ? ` ~ ${mdw(s.end)}` : ""}`).join(", ") || "기간 미정";
+      const badge = n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type);
       return `<li class="ov-city">${cityImg(c, "ov-city__img")}
-        <p class="ov-city__row"><span class="ov-city__main"><strong>${esc(shortKo(cityName(c)))}</strong><span class="ov-city__when">${when}</span></span><span class="ov-city__n">${n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type)}</span></p></li>`;
+        <p class="ov-city__row"><span class="ov-city__main"><strong>${esc(shortKo(cityName(c)))}</strong><span class="ov-city__when">${when}</span></span>${badge ? `<span class="ov-city__n">${badge}</span>` : ""}</p></li>`;
     }).join("")}</ul>`;
   }
-  // 도시 띠: 날짜 칸을 1로 한 위치(0~날짜 수). 이동일은 두 도시가 한 칸을 나눠 가짐(도착 · 출발 시간이 있으면 그 시각, 없으면 가운데)
+  // 도시 띠: 일정관리와 같은 기준(도착일 ≤ 날짜 < 출발일, 마지막 도시는 종료일까지)으로 하루 단위 — 4박이면 카드 4장 길이
   function ovBands(days, stays) {
-    const N = days.length, d0 = dnum(days[0].date);
-    const hour = (t) => { const m = tmin(t); return m == null ? null : Math.min(0.75, Math.max(0.25, m / 1440)); };
-    const xs = stays.filter((s) => s.type !== "day" && s.start && s.end && s.end >= s.start)
-      .map((s) => ({ s, a: dnum(s.start) - d0, b: dnum(s.end) - d0 })).filter((x) => x.b >= 0 && x.a < N).sort((p, q) => p.a - q.a || p.b - q.b);
-    if (!xs.length) return "";
-    xs.forEach((x, k) => { x.x0 = Math.max(0, x.a); x.x1 = Math.min(N, x.b + (k === xs.length - 1 || x.b === x.a ? 1 : 0.5)); });
-    // 이어지는 두 구간의 경계 (같은 날 경유까지 겹치면 그 칸을 똑같이 나눔)
-    for (let k = 0; k < xs.length - 1;) {
-      const day = xs[k].b;
-      let e = k;
-      while (e < xs.length - 1 && xs[e].b === day && xs[e + 1].a === day) e++;
-      const cnt = e - k;
-      for (let j = 0; j < cnt; j++) {
-        const t = cnt === 1 ? hour(xs[k + 1].s.arrTime) ?? hour(xs[k].s.depTime) ?? 0.5 : (j + 1) / (cnt + 1);
-        const at = Math.min(N, Math.max(0, day + t));
-        xs[k + j].x1 = at;
-        xs[k + j + 1].x0 = at;
-      }
-      k = Math.max(e, k + 1);
-    }
+    const groups = cityGroups(days);
+    if (groups.every((g) => g.key === "trip")) return "";
+    // 색: 여행장소의 도시 색을 쓰되 서로 겹치면 아직 안 쓴 색으로
     const color = {}, used = new Set();
-    xs.forEach(({ s }) => {
-      if (color[s.cityId]) return;
-      const own = colorOf(cityOf(s.cityId));
-      color[s.cityId] = used.has(own) ? CITY_COLORS.find((c) => !used.has(c)) || own : own;
-      used.add(color[s.cityId]);
+    const cityIdOf = (g) => (stays.find((s) => `c-${s.id}` === g.key) || {}).cityId;
+    groups.forEach((g) => {
+      const id = cityIdOf(g);
+      if (!id || color[id]) return;
+      const own = colorOf(cityOf(id));
+      color[id] = used.has(own) ? CITY_COLORS.find((c) => !used.has(c)) || own : own;
+      used.add(color[id]);
     });
-    const out = [];
-    let cur = 0;
-    const gap = (to) => { if (to - cur > 0.01) out.push({ x0: cur, x1: to, gap: true }); };
-    xs.forEach((x) => {
-      const x0 = Math.max(cur, x.x0);
-      if (x.x1 - x0 < 0.01) return;
-      gap(x0);
-      out.push({ x0, x1: x.x1, color: color[x.s.cityId], name: shortKo(x.s.name) });
-      cur = x.x1;
-    });
-    gap(N);
-    const pc = (v) => `${+((v / N) * 100).toFixed(3)}%`;
-    return `<div class="ov-bands">${out.map((b) => `<span class="ov-band${b.gap ? " ov-band--gap" : ""}" style="left:${pc(b.x0)};width:${pc(b.x1 - b.x0)}"><span${b.gap ? "" : ` style="background:${b.color}" title="${esc(b.name)}"`}>${b.gap ? "" : esc(b.name)}</span></span>`).join("")}</div>`;
+    return `<div class="ov-bands">${groups.map((g) => { const id = cityIdOf(g); return `<span class="ov-band${id ? "" : " ov-band--gap"}" style="grid-column:span ${g.days.length}"><span${id ? ` style="background:${color[id]}" title="${esc(g.label)}"` : ""}>${id ? esc(g.label) : ""}</span></span>`; }).join("")}</div>`;
   }
   function ovSchedule(i, stays) {
     const days = i.start && i.end && i.end >= i.start ? tripDays() : [];
@@ -295,7 +269,6 @@ JJ.honeymoon = (function () {
       <section class="ov-sec ov-intro" aria-label="여행 기본 정보">
         <div class="ov-head">
           <div class="ov-head__main">
-            <p class="ov-eyebrow">OUR NEXT JOURNEY</p>
             ${ovTitle(i, stays)}
             <p class="ov-period">${ok ? `<span>${year(i.start)}${mdw(i.start)} – ${i.end.slice(0, 4) !== i.start.slice(0, 4) ? year(i.end) : ""}${mdw(i.end)}</span><span>${nights ? `${nights}박 ${nights + 1}일` : "당일"}</span>` : `<a class="hm-link" href="${link("places")}">여행장소에서 여행 기간을 정해 주세요</a>`}</p>
           </div>

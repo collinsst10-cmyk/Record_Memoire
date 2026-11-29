@@ -6,6 +6,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 ## 2026-11-29
 
 - Claude · claude/card-duration — 일정 카드(PC): 소요시간을 장소 아래에서 일정명 아래로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_card-duration.md)
+- Claude · claude/overview-polish — 전체개요: 사진 호버 효과, D-day 글꼴(Cormorant Garamond), 도시 기간 「5. 14.(금) ~ 5. 16.(일)」, 숙박 일수 버터색 배지, OUR NEXT JOURNEY 삭제 · 도시 띠를 하루 단위로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_overview-polish.md)
 - Claude · claude/overview-day-dialog — 전체개요: 국가(국기)와 도시 구분, 도시 이름 크게 · 기간을 옆으로 · 사진 링크 삭제, 날짜 카드 호버 효과 · 누르면 그날 일정 창, 도시 띠 색 겹침 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_overview-day-dialog.md)
 - Claude · claude/trips-overview — 여행 계획 「개요」 → 「전체개요」: 여행 기본 정보(도시 카드 · D-day) · 여행 일정(도시 띠 · 날짜 카드) · 여행 예산(도넛 · 금액) 대시보드 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_trips-overview.md)
 - Claude · claude/budget-cat-manage — 예산 분류 추가 모달 · 삭제 실행 취소 · 최근 삭제한 분류 복구 · 실시간 끌기 재구현(ChatGPT PR #32 대체, 사용자 요청), 왼쪽 패널 다듬기, 3단계 메뉴 세그먼트 탭 공통(.l3) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-cat-manage.md)
