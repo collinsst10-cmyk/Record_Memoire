@@ -1,7 +1,8 @@
 /**
  * Google 장소 (Places API New · Geocoding) — 여행 계획 › 맛집탐방
  * ---------------------------------------------------------
- * 무료 운영 원칙: 사용자가 누르거나 화면에 보일 때만 요청, 같은 페이지 안에서는 다시 묻지 않음(메모리), 달마다 기기별 상한
+ * 무료 운영 원칙: 사용자가 누르거나 화면에 보일 때만 요청, 같은 페이지 안에서는 다시 묻지 않음(메모리)
+ *   모든 요청은 먼저 서버(gmapsUse)에서 자리를 예약 — 하루(한국 시간) · 한 달(태평양 시간) 한도, 두 사람 합산. 새 Google 호출을 추가하면 반드시 reserve 를 거칠 것
  *   search  텍스트 검색 (Text Search Enterprise + Atmosphere · 월 1,000건 무료) — 검색 한 번 = 1건, 최대 12곳
  *   detail  저장한 매장의 별점 등 (Place Details Enterprise · 월 1,000건 무료) / 소개(Enterprise + Atmosphere · 월 1,000건)
  *   photo   (maps-config 의 googlePhotos 가 켜졌을 때만) 사진 한 장 (Place Details Photos · 월 1,000건 무료) / geo 주소 → 좌표 (Geocoding · 월 10,000건) / load 지도 열기 (Dynamic Maps · 월 10,000건)
@@ -17,29 +18,77 @@ JJ.gplaces = (function () {
   const DAY30 = 30 * 86400000;
   const MAX = 12;
 
-  /* ---------- 사용량 (이 기기 · 태평양 시간 기준 달: Google 무료 사용량이 초기화되는 기준) ---------- */
-  const USE_KEY = "jj.gmaps.usage";
-  const LIMITS = { load: 2000, search: 200, detail: 300, photo: 300, geo: 1000 };
-  const NAME = { load: "지도", search: "매장 검색", detail: "매장 정보", photo: "매장 사진", geo: "위치 찾기" };
-  const month = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).slice(0, 7);
-  let mem = null; // 저장소를 못 쓰는 브라우저에서도 이 페이지 동안은 셈
-  function usage() {
-    let u = mem;
-    try { u = JSON.parse(localStorage.getItem(USE_KEY) || "null") || mem; } catch (e) {}
-    if (!u || u.month !== month()) u = { month: month() };
-    return (mem = u);
+  /* ---------- 사용량 (서버 집계 — 두 사람 · 모든 여행 합산) ----------
+     실제 요청을 보내기 전에 reserve 로 서버에서 자리를 받고, 받지 못하면(한도 · 확인 실패) 보내지 않음. 기기 저장소의 숫자는 쓰지 않음 */
+  const NAME = { load: "지도 로딩", search: "맛집 검색", detail: "매장 상세 정보 조회", photo: "매장 사진 조회", geo: "위치 찾기" };
+  const UNKNOWN = "API 사용량을 확인하지 못해 요청을 멈췄어요. 저장한 목록과 직접 등록은 그대로 쓸 수 있어요.";
+  const ymd = (tz) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  let api = null, U = null, uErr = "", attached;
+  const ready = new Promise((ok) => { attached = ok; });
+  const blocked = {}; // Google 이 한도 · 권한 오류를 돌려준 종류 → 이 페이지에서는 다시 부르지 않음
+  const emit = () => document.dispatchEvent(new CustomEvent("jj:gmaps-usage"));
+  const setU = (u) => { U = u; uErr = ""; emit(); };
+  try { localStorage.removeItem("jj.gmaps.usage"); } catch (e) {} // 예전 기기별 집계는 쓰지 않음
+  function attachCloud(fn, pre) {
+    if (pre && pre.gmapsVersion >= 1) api = fn; else uErr = UNKNOWN; // 서버가 아직 옛 버전이거나 설정을 못 받음 → 막음
+    attached();
+    if (!api) emit();
   }
-  function count(k) { const u = usage(); u[k] = (u[k] || 0) + 1; try { localStorage.setItem(USE_KEY, JSON.stringify(u)); } catch (e) {} }
-  const limit = (k) => { const v = (cfg().googleLimits || {})[k]; return v == null ? LIMITS[k] : v; };
-  const blocked = {}; // 서버가 한도 · 권한 오류를 돌려준 종류 → 이 페이지에서는 다시 부르지 않음
-  const left = (k) => (blocked[k] ? 0 : Math.max(0, limit(k) - (usage()[k] || 0)));
+  const waitReady = () => (JJ.cloud && JJ.cloud.enabled ? ready : Promise.resolve());
+  let refreshJob = null;
+  function refresh() {
+    if (!refreshJob) refreshJob = (async () => {
+      await waitReady();
+      if (!api) { uErr = UNKNOWN; emit(); return; }
+      try { setU((await api("gmapsUsage")).usage); } catch (e) { U = null; uErr = UNKNOWN; emit(); }
+    })().finally(() => { refreshJob = null; });
+    return refreshJob;
+  }
+  // 날짜 · 달이 바뀌었으면 0 부터 (최종 판단은 서버)
+  function usage(k) {
+    const x = U && U.items[k];
+    if (!x) return null;
+    return { ...x, day: U.day === ymd("Asia/Seoul") ? x.day : 0, month: U.month === ymd("America/Los_Angeles").slice(0, 7) ? x.month : 0 };
+  }
+  function reached(k) { const x = usage(k); return !x ? "" : x.month >= x.monthLimit ? "month" : x.day >= x.dayLimit ? "day" : ""; }
+  // 남은 횟수. 아직 확인 전이면 1(요청할 때 서버에서 확인), 확인에 실패했으면 0
+  function left(k) { if (blocked[k] || uErr) return 0; const x = usage(k); return x ? Math.max(0, Math.min(x.dayLimit - x.day, x.monthLimit - x.month)) : 1; }
   const hasKey = () => /^[\w-]{20,80}$/.test(cfg().googleKey || "");
-  const limitMsg = (k) => `${NAME[k]} 무료 사용 한도에 도달했어요. 저장한 목록과 직접 등록은 그대로 쓸 수 있어요.`;
-  function spend(k) { if (blocked[k]) throw blocked[k]; if (left(k) <= 0) throw fail("limit", limitMsg(k)); count(k); }
+  const limitErr = (k) => fail("limit", reached(k) === "month"
+    ? `이번 달 ${NAME[k]} 한도에 도달해 사용을 멈췄어요. 저장한 목록과 직접 등록은 그대로 쓸 수 있어요.`
+    : `오늘의 ${NAME[k]} 한도에 도달했어요. 내일 오전 0시부터 다시 이용할 수 있어요.`);
+  const queue = {};
+  async function reserve(k) {
+    await waitReady();
+    if (blocked[k]) throw blocked[k];
+    if (!api) throw fail("usage", UNKNOWN);
+    if (reached(k)) throw limitErr(k);
+    return new Promise((ok, no) => {
+      const q = queue[k] || (queue[k] = []);
+      q.push({ ok, no });
+      if (q.length === 1) setTimeout(flush, k === "detail" || k === "photo" ? 80 : 0, k); // 목록의 여러 건은 한 번에 예약
+    });
+  }
+  async function flush(k) {
+    const q = queue[k].splice(0, 40);
+    if (queue[k].length) setTimeout(flush, 0, k);
+    try {
+      const r = await api("gmapsUse", { kind: k, n: q.length });
+      if (!(r.granted >= 0) || !r.usage) throw new Error("usage");
+      setU(r.usage);
+      q.forEach((x, i) => (i < r.granted ? x.ok() : x.no(limitErr(k))));
+    } catch (e) {
+      uErr = UNKNOWN; U = null;
+      emit();
+      q.forEach((x) => x.no(fail("usage", UNKNOWN)));
+    }
+  }
+  // 경고 팝업을 이 사람에게 처음 보이는지 (서버가 기억)
+  const warn = async (kind, period) => !!(await api("gmapsWarn", { kind, period })).first;
   function wrap(k, e) {
-    if (e && ["nokey", "auth", "network", "limit", "denied"].includes(e.code)) return e;
+    if (e && ["nokey", "auth", "network", "limit", "denied", "usage"].includes(e.code)) return e;
     const t = `${(e && e.code) || ""} ${(e && e.message) || e}`;
-    if (/RESOURCE_EXHAUSTED|OVER_QUERY_LIMIT|OVER_DAILY_LIMIT|quota|429/i.test(t)) return (blocked[k] = fail("limit", limitMsg(k)));
+    if (/RESOURCE_EXHAUSTED|OVER_QUERY_LIMIT|OVER_DAILY_LIMIT|quota|429/i.test(t)) return (blocked[k] = fail("limit", `Google 쪽 ${NAME[k]} 한도에 도달했어요. 저장한 목록과 직접 등록은 그대로 쓸 수 있어요.`));
     if (/PERMISSION_DENIED|REQUEST_DENIED|API_KEY|not been used|403/i.test(t)) return (blocked[k] = fail("denied", `${NAME[k]}에 필요한 Google API 가 허용되지 않았어요. 키의 API 제한 · 웹사이트 제한을 확인해 주세요.`));
     return fail("server", "Google 에서 정보를 받지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
@@ -85,7 +134,7 @@ JJ.gplaces = (function () {
     if (!hasKey()) throw fail("nokey", "Google Maps 키가 아직 등록되지 않아 검색할 수 없어요. 「맛집 추가」로 직접 등록해 주세요.");
     try {
       const { Place } = await lib("places");
-      spend("search");
+      await reserve("search");
       const req = { textQuery: o.q, fields: FULL, language: "ko", maxResultCount: MAX };
       if (o.region) req.region = o.region.toLowerCase();
       if (o.bounds) req.locationRestriction = { south: o.bounds.s, west: o.bounds.w, north: o.bounds.n, east: o.bounds.e };
@@ -105,7 +154,7 @@ JJ.gplaces = (function () {
       try {
         if (!hasKey()) throw fail("nokey", "");
         const { Place } = await lib("places");
-        spend("detail");
+        await reserve("detail");
         const p = raw.get(id) || new Place({ id, requestedLanguage: "ko" });
         await p.fetchFields({ fields: hit ? ["editorialSummary"] : full ? FULL : BASE });
         return keep(p, full);
@@ -121,7 +170,7 @@ JJ.gplaces = (function () {
     if (!v || !lang || lang === "ko" || v.lang === lang) return "";
     try {
       const { Place } = await lib("places");
-      spend("detail");
+      await reserve("detail");
       const p = new Place({ id, requestedLanguage: lang });
       await p.fetchFields({ fields: ["displayName"] });
       const n = p.displayName && p.displayName !== v.name ? p.displayName : "";
@@ -131,20 +180,17 @@ JJ.gplaces = (function () {
   }
   // 사진 한 장: { src, link, by: [{ name, uri }] }. 크기를 하나로 통일해 같은 사진을 두 번 요청하지 않음
   const photos = new Map();
-  function photo(id) {
+  async function photo(id) {
     if (photos.has(id)) return photos.get(id);
     const p = raw.get(id), ph = p && p.photos && p.photos[0];
-    if (!photosOn() || !ph || left("photo") <= 0) return null;
-    let v = null;
+    if (!photosOn() || !ph) return null;
+    photos.set(id, null); // 같은 사진을 두 번 예약하지 않음
     try {
+      await reserve("photo");
       const src = ph.getURI({ maxWidth: 640, maxHeight: 640 });
-      if (src) {
-        count("photo");
-        v = { src, link: ph.googleMapsURI || cache.get(id).uri || "", by: (ph.authorAttributions || []).map((a) => ({ name: a.displayName || "", uri: a.uri || "" })).filter((a) => a.name) };
-      }
+      if (src) photos.set(id, { src, link: ph.googleMapsURI || cache.get(id).uri || "", by: (ph.authorAttributions || []).map((a) => ({ name: a.displayName || "", uri: a.uri || "" })).filter((a) => a.name) });
     } catch (e) {}
-    photos.set(id, v);
-    return v;
+    return photos.get(id);
   }
   const photoNow = (id) => photos.get(id) || null; // 이미 불러온 사진만
   const photoFail = (id) => photos.set(id, null); // 불러오지 못한 사진은 다시 요청하지 않음
@@ -162,14 +208,20 @@ JJ.gplaces = (function () {
   const geoKey = (q, cc) => `${q}|${cc || ""}`;
   // undefined = 아직 안 찾음, null = 찾지 못함
   function geoHit(q, cc) { const h = geoAll()[geoKey(q, cc)]; return h && Date.now() - h.t <= DAY30 ? h.v : undefined; }
-  async function geocode(q, cc) {
+  const geoDoing = new Map();
+  function geocode(q, cc) {
+    const k = geoKey(q, cc);
+    if (!geoDoing.has(k)) geoDoing.set(k, geocodeNow(q, cc).finally(() => geoDoing.delete(k)));
+    return geoDoing.get(k);
+  }
+  async function geocodeNow(q, cc) {
     const hit = geoHit(q, cc);
     if (hit !== undefined) return hit;
     if (!hasKey()) throw fail("nokey", "Google Maps 키가 아직 등록되지 않아 위치를 찾을 수 없어요.");
     let v = null;
     try {
       const { Geocoder } = await lib("geocoding");
-      spend("geo");
+      await reserve("geo");
       const req = { address: q, language: "ko" };
       if (cc) req.componentRestrictions = { country: cc };
       const r = ((await new Geocoder().geocode(req)).results || [])[0];
@@ -184,5 +236,5 @@ JJ.gplaces = (function () {
     return v;
   }
 
-  return { hasKey, photosOn, left, count, usage, search, detail, localName, localHit: (id) => local.get(id) || "", info: (id) => cache.get(id) || null, photo, photoNow, photoFail, geoHit, geocode, DAY30 };
+  return { NAME, hasKey, photosOn, left, usage, reached, reserve, refresh, warn, attachCloud, usageError: () => uErr, usageKnown: () => !!U, search, detail, localName, localHit: (id) => local.get(id) || "", info: (id) => cache.get(id) || null, photo, photoNow, photoFail, geoHit, geocode, DAY30 };
 })();

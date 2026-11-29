@@ -169,7 +169,7 @@ JJ.food = (function () {
   // ★ 4.7 (856) — 없으면 없다고 표시
   function rateInner(pid) {
     const g = P.info(pid);
-    if (!g) return P.hasKey() ? `<small>별점 ${P.left("detail") > 0 ? "확인 중" : "조회 한도"}</small>` : `<small>별점 미연결</small>`;
+    if (!g) return P.hasKey() ? `<small>별점 ${P.left("detail") > 0 ? "확인 중" : P.reached("detail") ? "조회 한도" : "확인 불가"}</small>` : `<small>별점 미연결</small>`;
     if (g.rating == null) return `<small>별점 없음</small>`;
     return `<i aria-hidden="true">★</i><b>${g.rating.toFixed(1)}</b>${g.count != null ? `<small>(${g.count.toLocaleString("ko-KR")})</small>` : ""}${g.closed ? `<em>${g.closed}</em>` : ""}`;
   }
@@ -225,10 +225,23 @@ JJ.food = (function () {
     return `
       <form class="fd-search" data-fd-search role="search">
         <label class="visually-hidden" for="fd-q">매장명 · 음식 검색</label>
-        <input class="fd-input" id="fd-q" name="q" type="search" value="${esc(s.q)}" maxlength="80" placeholder="${c ? `${esc(c.name)}에서 매장명 · 음식 검색` : "도시를 고르고 매장명 · 음식 검색"}" autocomplete="off" enterkeyhint="search">
+        <input class="fd-input" id="fd-q" name="q" type="search" value="${esc(s.typed != null ? s.typed : s.q)}" maxlength="80" placeholder="${c ? `${esc(c.name)}에서 매장명 · 음식 검색` : "도시를 고르고 매장명 · 음식 검색"}" autocomplete="off" enterkeyhint="search">
         <button class="fd-btn fd-btn--navy" type="submit">검색</button>
       </form>
       <div class="fd-kw" role="group" aria-label="음식 종류 빠른 검색">${quick().map((k) => `<button class="fd-chip${s.q === k ? " is-on" : ""}" type="button" data-fd-kw="${esc(k)}" aria-pressed="${s.q === k}">${esc(k)}</button>`).join("")}</div>`;
+  }
+
+  // API 사용량 (오른쪽 25%): 평소에는 맛집 검색만, 펼치면 항목별
+  const pctOf = (n, max) => (max ? Math.min(100, (n / max) * 100) : 0);
+  const lvl = (n, max) => { const p = pctOf(n, max); return p >= 100 ? " is-full" : p >= 90 ? " is-90" : p >= 80 ? " is-80" : ""; };
+  const meter = (lab, n, max) => `<div class="fd-meter${lvl(n, max)}"><span class="fd-meter__lab">${lab}</span><span class="fd-meter__n"><b>${n.toLocaleString("ko-KR")}</b><small>/ ${max.toLocaleString("ko-KR")}</small></span><span class="fd-meter__bar" role="progressbar" aria-label="${lab} 사용량" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${n}"><i style="width:${pctOf(n, max)}%"></i></span></div>`;
+  function usageHtml() {
+    const s = st(), x = P.usage("search"), bad = P.usageError();
+    const head = `<div class="fd-usage__head"><span class="fd-usage__t">API 사용량</span>${P.reached("search") === "month" ? '<em class="fd-usage__stop">사용 중단</em>' : ""}<button class="fd-usage__more" type="button" data-fd-usage aria-expanded="${!!s.usageOpen}" aria-label="세부 사용량"${x ? "" : " disabled"}></button></div>`;
+    if (!x) return `${head}<p class="fd-usage__msg">${bad ? '확인하지 못해 요청을 멈췄어요. <button class="fd-link" type="button" data-fd-usage-retry>다시 확인</button>' : "확인 중…"}</p>`;
+    const row = (k) => { const u = P.usage(k), off = k === "photo" && !P.photosOn(); return `<li class="fd-urow"><p class="fd-urow__t">${P.NAME[k]}${off ? "<small>꺼 둠</small>" : P.reached(k) === "month" ? '<em class="fd-usage__stop">사용 중단</em>' : ""}</p>${meter("오늘", u.day, u.dayLimit)}${meter("이번 달", u.month, u.monthLimit)}</li>`; };
+    return `${head}${meter("오늘", x.day, x.dayLimit)}${meter("이번 달", x.month, x.monthLimit)}
+      <div class="fd-usage__pop"${s.usageOpen ? "" : " hidden"}><ul role="list">${["load", "search", "detail", "photo", "geo"].map(row).join("")}</ul><p class="fd-usage__foot">두 사람의 요청을 합친 앱 자체 집계예요. Google Cloud 공식 집계와 다를 수 있어요. 월간 제한은 무료 한도의 95%입니다.</p></div>`;
   }
 
   // 검색 결과 (왼쪽 열 위에 겹쳐 뜸)
@@ -580,6 +593,7 @@ JJ.food = (function () {
     ctx = c;
     const s = st();
     let alive = true, map = null, pins = [], pinJob = 0, token = 0;
+    const limited = new Set(); // 한도 때문에 조회하지 못한 매장 (한도가 풀리면 다시)
     const tried = new Set(); // 이번에 조회에 실패한 매장 (다시 열 때까지 되풀이하지 않음)
     const part = (n) => root.querySelector(`[data-fd-part="${n}"]`);
     const panes = { sheet: sheetHtml, results: resultsHtml };
@@ -597,13 +611,14 @@ JJ.food = (function () {
         } else if (n === "edit") {
           const h = s.edit ? editHtml(s.edit) : "";
           if (h) { el.innerHTML = h; if (!el.open) el.showModal(); } else if (el.open) el.close();
-        } else JJ.motion.swap(el, () => { el.innerHTML = { top: topHtml, find: findHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
+        } else JJ.motion.swap(el, () => { el.innerHTML = { top: topHtml, find: findHtml, usage: usageHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
         JJ.cloud.hydrate(el);
       });
       root.querySelector("[data-fd]").dataset.view = s.view;
+      applyLimits();
       watch();
     };
-    const all = () => { paint("top", "find", "head", "saved", "results", "peek", "sheet"); drawPins(); };
+    const all = () => { paint("top", "find", "usage", "head", "saved", "results", "peek", "sheet"); drawPins(); };
 
     /* Google 정보: 화면에 보이는 매장만 조회 */
     const io = new IntersectionObserver((es) => es.forEach((e) => {
@@ -617,7 +632,7 @@ JJ.food = (function () {
       if (!P.hasKey()) return;
       root.querySelectorAll("[data-fd-need], [data-fd-photo]").forEach((el) => {
         const d = el.dataset;
-        if ((d.fdNeed && !P.info(d.fdNeed) && !tried.has(d.fdNeed)) || (d.fdPhoto && P.photosOn() && P.info(d.fdPhoto) && !P.photoNow(d.fdPhoto))) io.observe(el);
+        if ((d.fdNeed && !P.info(d.fdNeed) && !tried.has(d.fdNeed) && !limited.has(d.fdNeed)) || (d.fdPhoto && P.photosOn() && P.info(d.fdPhoto) && !P.photoNow(d.fdPhoto))) io.observe(el);
       });
     }
     async function load(pid, full) {
@@ -626,8 +641,8 @@ JJ.food = (function () {
         if (!alive) return;
         patch(pid);
       } catch (e) {
-        tried.add(pid);
-        if (alive && (e.code === "limit" || e.code === "denied") && s.note !== e.message) { s.note = e.message; paint("head"); }
+        (e.code === "limit" ? limited : tried).add(pid);
+        if (alive && (e.code === "limit" || e.code === "denied") && s.note !== e.message) { s.note = e.message; s.noteLimit = e.code === "limit"; paint("head"); }
         if (alive) patch(pid);
       }
     }
@@ -646,9 +661,9 @@ JJ.food = (function () {
       if (s.sheet && xs.some((x) => x.id === s.sheet)) { const sh = part("sheet"); if (!typing(sh)) paint("sheet"); }
       watch();
     }
-    function showPhoto(pid) {
-      const ph = P.photo(pid);
-      if (!ph) return;
+    async function showPhoto(pid) {
+      const ph = await P.photo(pid);
+      if (!ph || !alive) return;
       root.querySelectorAll(`[data-fd-photo="${CSS.escape(pid)}"]`).forEach((el) => {
         if (el.querySelector("img")) return;
         el.insertAdjacentHTML("beforeend", gImg(pid, el.dataset.alt || ""));
@@ -659,9 +674,65 @@ JJ.food = (function () {
     // 별점 · 리뷰순은 보이는 곳 전체의 별점이 필요 (한 번에 최대 40곳)
     function loadForSort() {
       if (!["rating", "count"].includes(s.sort) || !P.hasKey()) return;
-      visible().filter((x) => x.placeId && !info(x) && !tried.has(x.placeId)).slice(0, 40).forEach((x) => load(x.placeId));
+      visible().filter((x) => x.placeId && !info(x) && !tried.has(x.placeId) && !limited.has(x.placeId)).slice(0, 40).forEach((x) => load(x.placeId));
     }
     const typing = (box) => { const ae = document.activeElement; return !!(ae && box && box.contains(ae) && ae.matches("input:not([type=checkbox]), textarea, select")); };
+
+    /* API 사용량: 한도에 닿은 기능의 버튼 잠그기 · 경고 팝업 · 자동 복구 */
+    function applyLimits() {
+      const off = (sel, k) => { const no = P.left(k) <= 0, why = P.reached(k) === "month" ? "이번 달 사용 한도에 도달했어요" : P.reached(k) === "day" ? "오늘 사용 한도에 도달했어요" : "API 사용량을 확인하지 못했어요"; root.querySelectorAll(sel).forEach((b) => { if (no) { b.disabled = true; b.title = why; b.dataset.fdLimited = ""; } else if ("fdLimited" in b.dataset) { b.disabled = false; b.removeAttribute("title"); delete b.dataset.fdLimited; } }); };
+      off("[data-fd-search] [type=submit], [data-fd-kw], [data-fd-here], [data-fd-link]", "search");
+      off("[data-fd-geo-addr]", "geo");
+    }
+    const asked = new Set();
+    let warnOpen = null;
+    async function checkWarn() {
+      for (const k of ["search", "detail", "load", "geo", ...(P.photosOn() ? ["photo"] : [])]) {
+        const period = P.reached(k), x = P.usage(k);
+        if (!period) continue;
+        const key = [k, period, new Date().toDateString()].join("|");
+        if (asked.has(key)) continue;
+        asked.add(key);
+        let first = false;
+        try { first = await P.warn(k, period); } catch (e) { asked.delete(key); continue; }
+        if (!first) continue;
+        while (warnOpen) await warnOpen;
+        if (!alive) return;
+        showWarn(k, period, x);
+      }
+    }
+    function showWarn(k, period, x) {
+      const n = (v) => v.toLocaleString("ko-KR");
+      const body = period === "month"
+        ? `<h2 id="fd-warn-t">이번 달 사용 한도에 도달했어요.</h2><p>추가 비용 발생을 방지하기 위해 해당 Google Maps API 기능을 중단합니다. 다음 월간 사용량 초기화 이후 다시 이용할 수 있어요.</p><ul role="list"><li>${P.NAME[k]}: ${n(x.month)} / ${n(x.monthLimit)}회</li></ul>`
+        : `<h2 id="fd-warn-t">일일 사용 한도에 도달했어요.</h2><p>무료 운영을 위해 오늘의 추가 API 사용이 제한됩니다.</p><ul role="list"><li>${P.NAME[k]}</li><li>오늘 사용량: ${n(x.day)} / ${n(x.dayLimit)}회</li><li>이번 달 사용량: ${n(x.month)} / ${n(x.monthLimit)}회</li></ul><p>내일 오전 0시부터 다시 이용할 수 있어요.</p>`;
+      const d = JJ.overlay.dialog("fd-warn", "fd-warn-t", `${body}<div><button class="fd-btn fd-btn--navy" type="button" data-close autofocus>확인</button></div>`);
+      warnOpen = new Promise((ok) => d.addEventListener("close", () => { warnOpen = null; ok(); }, { once: true }));
+    }
+    const onUsage = () => {
+      if (!alive) return;
+      if (limited.size && P.left("detail") > 0) limited.clear();
+      if (s.noteLimit && P.left("detail") > 0) { s.note = ""; s.noteLimit = false; paint("head"); }
+      paint("usage");
+      checkWarn();
+    };
+    // 한국 시간 자정 · 30분마다(월간 초기화 · 상대방 사용량) · 탭으로 돌아올 때 다시 확인
+    let tick = 0, lastCheck = 0;
+    function schedule() {
+      clearTimeout(tick);
+      const kst = new Date(Date.now() + 9 * 3600000), toMidnight = 86400000 - (kst.getTime() % 86400000);
+      tick = setTimeout(async () => { await recheck(); if (alive) schedule(); }, Math.min(toMidnight + 1500, 1800000));
+    }
+    async function recheck() {
+      lastCheck = Date.now();
+      const off = P.left("load") <= 0;
+      await P.refresh();
+      if (!alive) return;
+      if (!map && off && P.left("load") > 0) openMap(); // 한도가 풀리면 지도도 다시
+      loadForSort();
+    }
+    const onVisible = () => { if (!document.hidden && Date.now() - lastCheck > 60000) recheck(); };
+    const onOutside = (e) => { if (s.usageOpen && !e.target.closest(".fd-usage")) { s.usageOpen = false; paint("usage"); } };
 
     const openSheet = (id) => {
       const x = food(id);
@@ -771,16 +842,21 @@ JJ.food = (function () {
     function showMapError(msg) { if (mapEl) { const e = root.querySelector("[data-fd-maperr]"); if (e) { e.hidden = false; e.textContent = msg; } } }
     const onMapFail = (e) => { if (e.detail.provider === "google") showMapError(e.detail.error.message); };
     document.addEventListener("jj:maps-fail", onMapFail);
-    (async () => {
-      if (!mapEl) return;
-      try { map = await JJ.maps.create(mapEl, { provider: "google", center: [35.68, 139.76], zoom: 5 }); } catch (e) { if (alive && e.code !== "gone") showMapError(e.message || "지도를 불러오지 못했어요."); return; }
+    let opening = false;
+    async function openMap() {
+      if (!mapEl || map || opening) return;
+      opening = true;
+      try { map = await JJ.maps.create(mapEl, { provider: "google", center: [35.68, 139.76], zoom: 5 }); } catch (e) { if (alive && e.code !== "gone") showMapError(e.message || "지도를 불러오지 못했어요."); return; } finally { opening = false; }
       if (!alive) { map.destroy(); map = null; return; }
+      const me0 = root.querySelector("[data-fd-maperr]");
+      if (me0) me0.hidden = true;
       map.resize();
       map.onDrag(() => { const h = root.querySelector("[data-fd-here]"); if (h && searchCity() && s.q) h.hidden = false; }); // 사용자가 옮겼을 때만 (자동 검색하지 않음)
       drawPins();
       if (s.sel) select(s.sel, true); else centerCity();
       locate();
-    })();
+    }
+    openMap();
     const fixMap = () => { if (map) setTimeout(() => map && map.resize(), 60); };
 
     /* 검색 — 버튼 · Enter · 빠른 검색을 눌렀을 때만 */
@@ -789,6 +865,7 @@ JJ.food = (function () {
       const c2 = o.cityId ? cityOf(o.cityId) : searchCity();
       if (!c2) { JJ.toast(cities().length ? "먼저 위에서 도시를 골라 주세요." : "여행장소에서 도시를 먼저 등록해 주세요."); return; }
       const text = (s.q || "").trim();
+      s.typed = null;
       if (!text) return JJ.toast("매장명이나 음식 종류를 적어 주세요.");
       const t = ++token;
       s.panel = true; s.sheet = null; s.resCity = c2.id; s.resState = "busy"; s.results = [];
@@ -851,13 +928,15 @@ JJ.food = (function () {
       if (!el || !root.contains(el) || !el.closest("[data-fd]")) return;
       const d = el.dataset;
       if (d.fdCityTab != null) return setCity(d.fdCityTab);
-      if (d.fdKw) { s.q = d.fdKw; s.linkFor = ""; paint("find"); return search(); }
+      if (d.fdKw) { s.q = d.fdKw; s.typed = null; s.linkFor = ""; paint("find"); return search(); }
+      if ("fdUsage" in d) { s.usageOpen = !s.usageOpen; return paint("usage"); }
+      if ("fdUsageRetry" in d) { el.disabled = true; return recheck(); }
       if ("fdHere" in d) return search({ here: true });
       if ("fdPanelClose" in d) return closePanel();
       if (d.fdPickRes) return select({ type: "res", id: d.fdPickRes }, true);
       if (d.fdSaveRes) return saveRes(d.fdSaveRes);
       if (d.fdLinkRes) return linkRes(d.fdLinkRes);
-      if (d.fdLink) { const x = food(d.fdLink); if (!x) return; s.q = x.nameLocal || x.name; s.linkFor = x.id; paint("find"); if (!cityOf(x.cityId) && !searchCity()) { s.linkFor = ""; return JJ.toast("도시를 먼저 정해 주세요. (수정)"); } return search({ cityId: x.cityId }); }
+      if (d.fdLink) { const x = food(d.fdLink); if (!x) return; s.q = x.nameLocal || x.name; s.typed = null; s.linkFor = x.id; paint("find"); if (!cityOf(x.cityId) && !searchCity()) { s.linkFor = ""; return JJ.toast("도시를 먼저 정해 주세요. (수정)"); } return search({ cityId: x.cityId }); }
       if (d.fdGoto) { const b = part("sheet").querySelector(`[data-fd-sec="${d.fdGoto}"]`); if (b) { b.open = true; s.openSecs[d.fdGoto] = true; const box = part("sheet").querySelector("[data-fd-scroll]"); requestAnimationFrame(() => { box.scrollTop += b.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; }); } return; }
       if (d.fdStmenu) { const x = food(d.fdStmenu); if (!x) return; const cur = statusOf(x); return JJ.overlay.menu(el, { items: STATUS.map(([k]) => ({ value: k, html: `${stInner(k)}<em></em>`, cls: "dd__item--st", on: k === cur })), onPick: (v) => setStatus(x.id, v) }); }
       if ("fdPeekClose" in d) { s.sel = null; paint("peek"); root.querySelectorAll(".is-sel").forEach((x) => x.classList.remove("is-sel")); return drawPins(); }
@@ -974,7 +1053,7 @@ JJ.food = (function () {
       }
       return out;
     }
-    const onInput = (e) => { if (e.target.closest && e.target.closest("[data-fd-editform]")) { s.edit.dirty = true; s.edit.warned = false; } };
+    const onInput = (e) => { if (e.target.id === "fd-q") s.typed = e.target.value; if (e.target.closest && e.target.closest("[data-fd-editform]")) { s.edit.dirty = true; s.edit.warned = false; } };
     const onToggle = (e) => { const k = e.target.dataset && e.target.dataset.fdSec; if (k) s.openSecs[k] = e.target.open; };
 
     const onSubmit = (e) => {
@@ -982,7 +1061,7 @@ JJ.food = (function () {
       if (!f.closest || !f.closest("[data-fd]")) return;
       e.preventDefault();
       const d = f.dataset;
-      if ("fdSearch" in d) { s.q = f.elements.q.value.trim(); s.linkFor = ""; root.querySelectorAll("[data-fd-kw]").forEach((b) => { b.classList.toggle("is-on", b.dataset.fdKw === s.q); b.setAttribute("aria-pressed", b.dataset.fdKw === s.q); }); return search(); }
+      if ("fdSearch" in d) { s.q = f.elements.q.value.trim(); s.linkFor = ""; if (P.left("search") <= 0) return; root.querySelectorAll("[data-fd-kw]").forEach((b) => { b.classList.toggle("is-on", b.dataset.fdKw === s.q); b.setAttribute("aria-pressed", b.dataset.fdKw === s.q); }); return search(); }
       if ("fdEditform" in d) {
         const err = f.querySelector("[data-fd-error]");
         try {
@@ -1068,6 +1147,7 @@ JJ.food = (function () {
     };
     const onKey = (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || s.edit || JJ.overlay.isOpen()) return;
+      if (s.usageOpen) { s.usageOpen = false; return paint("usage"); }
       if (s.full) { const b = root.querySelector("[data-fd-full]"); if (b) b.click(); return; }
       if (s.sheet) closeSheet(); else if (s.panel) closePanel();
     };
@@ -1096,11 +1176,28 @@ JJ.food = (function () {
     document.addEventListener("keydown", onKey);
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
+    document.addEventListener("jj:gmaps-usage", onUsage);
+    document.addEventListener("visibilitychange", onVisible);
+    document.addEventListener("pointerdown", onOutside);
+    // 검색 · 사용량 줄을 여행계획 고정 메뉴 바로 아래에 (메뉴의 실제 높이를 따라감)
+    const nav = document.querySelector(".hm-nav"), bar = root.querySelector(".fd-bar");
+    const fitBar = () => { if (nav && bar) bar.style.setProperty("--fd-top", `${getComputedStyle(nav).position === "sticky" ? (parseFloat(getComputedStyle(nav).top) || 0) + nav.offsetHeight : 0}px`); };
+    const barRo = nav && bar && new ResizeObserver(fitBar);
+    if (barRo) barRo.observe(nav);
+    fitBar();
+    recheck();
+    schedule();
     loadForSort();
     return () => {
       alive = false;
       io.disconnect();
       clearTimeout(sortTimer);
+      clearTimeout(tick);
+      if (barRo) barRo.disconnect();
+      s.usageOpen = false;
+      document.removeEventListener("jj:gmaps-usage", onUsage);
+      document.removeEventListener("visibilitychange", onVisible);
+      document.removeEventListener("pointerdown", onOutside);
       cancelAnimationFrame(pinJob);
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
@@ -1129,7 +1226,10 @@ JJ.food = (function () {
     return `
       <div class="fd" data-fd data-view="${esc(s.view)}">
         <div class="fd-top" data-fd-part="top"></div>
-        <div class="fd-find" data-fd-part="find"></div>
+        <div class="fd-bar">
+          <div class="fd-find" data-fd-part="find"></div>
+          <aside class="fd-usage" data-fd-part="usage" aria-label="API 사용량"></aside>
+        </div>
         <div class="fd-grid">
           <section class="fd-left" aria-label="가고 싶은 곳">
             <div class="fd-main__head" data-fd-part="head"></div>

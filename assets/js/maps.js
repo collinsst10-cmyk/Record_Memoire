@@ -125,8 +125,8 @@ JJ.maps = (function () {
     nokey: "Google Maps 키가 아직 등록되지 않았어요. 저장 목록과 직접 등록은 그대로 쓸 수 있어요.",
     auth: "Google Maps 인증에 실패했어요. 키 · 웹사이트 제한 · 사용 설정한 API 를 확인해 주세요.",
     network: MSG.network,
-    limit: "이번 달 Google Maps 무료 사용 한도에 도달해 지도를 열지 않았어요.",
   };
+  let poolJob = null; // 만드는 중 (동시에 열어도 한 번만)
   let pool = null; // { el, map } — 하나를 만들어 화면을 오갈 때 다시 씀
   const google = {
     load() {
@@ -156,23 +156,25 @@ JJ.maps = (function () {
       return st.promise;
     },
     async create(el, o) {
-      const meter = JJ.gplaces;
-      if (!pool && meter && meter.left("load") <= 0) throw fail("limit", GMSG.limit);
       const G = await this.load();
       if (!el || !el.isConnected) throw fail("gone", "");
       const LL = (p) => new G.LatLng(p[0], p[1]);
       if (!pool) {
-        const box = document.createElement("div");
-        box.style.cssText = "position:absolute;inset:0";
-        el.appendChild(box);
-        if (meter) meter.count("load");
-        pool = { el: box, map: new G.Map(box, { center: LL(o.center), zoom: o.zoom, gestureHandling: "cooperative", clickableIcons: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, zoomControl: true }) };
-      } else {
-        el.appendChild(pool.el);
-        pool.map.setCenter(LL(o.center));
-        pool.map.setZoom(o.zoom);
-        pool.map.setOptions({ gestureHandling: "cooperative" });
+        if (!poolJob) {
+          poolJob = (async () => {
+            await JJ.gplaces.reserve("load"); // 서버에서 한도 확인 · 집계 (안 되면 지도를 만들지 않음)
+            const box = document.createElement("div");
+            box.style.cssText = "position:absolute;inset:0";
+            pool = { el: box, map: new G.Map(box, { center: LL(o.center), zoom: o.zoom, gestureHandling: "cooperative", clickableIcons: false, mapTypeControl: false, streetViewControl: false, fullscreenControl: false, zoomControl: true }) };
+          })().finally(() => { poolJob = null; });
+        }
+        await poolJob;
+        if (!el.isConnected) throw fail("gone", "");
       }
+      el.appendChild(pool.el);
+      pool.map.setCenter(LL(o.center));
+      pool.map.setZoom(o.zoom);
+      pool.map.setOptions({ gestureHandling: "cooperative" });
       const map = pool.map, box = pool.el, offs = [], pins = new Set();
       const on = (ev, fn) => offs.push(map.addListener(ev, fn));
       // HTML 표식 (지도 ID 없이 쓸 수 있는 OverlayView)
