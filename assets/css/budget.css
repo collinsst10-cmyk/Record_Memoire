@@ -409,10 +409,8 @@ html.bp-dragging, html.bp-dragging * { cursor: grabbing !important; user-select:
 
 /* 모달 (분류 추가 · 삭제 확인) — body 에 열림 */
 .bc { --bd-line: #DED6BC; --bd-btn: #FFFDF4; --bd-ink: #203C58; width: min(560px, calc(100vw - 48px)); max-height: min(760px, calc(100dvh - 48px)); margin: auto; padding: 24px 26px 20px; border: 1px solid #DED6BC; border-radius: 18px; background: #FFFCF1; color: #203C58; box-shadow: 0 24px 60px -24px rgba(32, 58, 89, 0.45); }
-.bc[open] { display: flex; flex-direction: column; animation: bc-in 180ms ease; }
-.bc::backdrop { background: rgba(32, 58, 89, 0.32); animation: bc-dim 180ms ease; }
-@keyframes bc-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes bc-dim { from { opacity: 0; } }
+.bc[open] { display: flex; flex-direction: column; }
+.bc::backdrop { background: rgba(32, 58, 89, 0.32); }
 .bc--del { width: min(420px, calc(100vw - 48px)); }
 .bc b { font-weight: var(--fw-5); }
 .bc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }

@@ -10,9 +10,14 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
+  let marks = [];
+  const spot = (a) => (a.matches(".tabbar__item") && a.querySelector(".icon")) || a; // 탭바는 아이콘 배경이 선택 표시
   // 라우트 변경 시: 활성 메뉴 표시, 기록 화면에서는 탭바·기록 버튼 숨김(입력에 집중)
   document.addEventListener("jj:route", (e) => {
     const navKey = e.detail.nav;
+    // 헤더 · 탭바의 선택 표시가 옛 메뉴에서 새 메뉴로 미끄러지도록 바뀌기 전 자리를 기억
+    const bars = [".site-nav__link", ".tabbar__item"].map((s) => [s, [...document.querySelectorAll(s + ".is-active")].find((a) => a.getClientRects().length)]);
+    marks = bars.map(([s, a]) => [s, a, a && JJ.motion.box(spot(a))]);
     document.querySelectorAll("[data-nav]").forEach((a) => {
       const on = a.dataset.nav === navKey;
       a.classList.toggle("is-active", on);
@@ -42,6 +47,14 @@
       setOpen(false);
       const inGroup = (drop.dataset.navGroup || "").split(" ").includes(e.detail.nav);
       btn.classList.toggle("is-active", inGroup);
+    });
+  });
+
+  // 위의 메뉴 표시가 모두 바뀐 뒤(드롭다운 「추억」 포함) 선택 표시를 옛 자리에서 새 자리로
+  document.addEventListener("jj:route", () => {
+    marks.forEach(([s, a, from]) => {
+      const now = [...document.querySelectorAll(s + ".is-active")].find((x) => x.getClientRects().length);
+      if (a && now && a !== now) JJ.motion.slide(spot(a), spot(now), from);
     });
   });
 

@@ -73,7 +73,7 @@ JJ.views.maji = (() => {
       let selectedDay="";
       let alive=true,busy=false,ready=false,loading=false,reading=0;
       const cloud=JJ.cloud.enabled;
-      function draw(){body.innerHTML=content(tab,selectedDay);const picker=body.querySelector("[data-schedule-day]");if(picker)picker.onchange=()=>{selectedDay=picker.value;draw();};JJ.cloud.hydrate(body);}
+      function draw(){JJ.motion.swap(body,()=>{body.innerHTML=content(tab,selectedDay);});const picker=body.querySelector("[data-schedule-day]");if(picker)picker.onchange=()=>{selectedDay=picker.value;draw();};JJ.cloud.hydrate(body);}
       async function refresh(){
         if(loading||dlg.open)return;
         loading=true;

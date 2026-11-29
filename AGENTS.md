@@ -23,6 +23,7 @@ assets/css/
   fonts.css              Paperlogy 1~9 (@font-face, jsDelivr)
   tokens.css             색 · 글꼴 · 굵기(--fw-1~9) · 간격 토큰  ← 디자인 값은 여기서만
   base / layout / components / pages / decor / riviera.css
+  motion.css             공통 모션(팝업 · 접기 · 전환 잔상) — motion.js 와 한 쌍, 맨 마지막에 로드
   calm.css               차분한 UI 층(마지막에 로드): 부드러운 카드 · 알약 버튼/입력 · 스위치 · 탭 · 진행 막대
 assets/js/
   config.js              이름(people, peopleEn) · 기준일 등
@@ -33,6 +34,7 @@ assets/js/
   events.js              일정 저장소 · 주차 계산(월요일 시작, 목요일이 속한 달의 N주) · 드라이브 동기화
   utils.js               날짜 · 아이콘 · JJ.store(추억 데이터 접근)
   components.js / decor.js  공통 UI 조각 · 스캘럽 테두리 SVG
+  motion.js              공통 전환 엔진 JJ.motion (swap · resize · slide)
   router.js / app.js     해시 라우터 · 초기화
   views/*.js             화면 (home, memories, memory-detail, timeline, albums,
                          album-detail, story, schedule, trips, record, admin, not-found)
@@ -69,6 +71,17 @@ scripts/build-artifact.sh  Claude 아티팩트 미리보기용 단일 파일 묶
 
 - **장식 그림은 사용자가 만든 이미지를 씀**: 꽃 · 테이프 같은 그림 장식을 SVG 로 직접 그리지 말 것 (사용자 평가: 「형편없다」).
   `assets/img/decor/` 의 그림을 쓰고, 새 그림이 필요하면 사용자에게 요청(사용자가 ChatGPT 로 만들어 옴). 현재: `flora-bouquet.webp`(홈 사진 옆 꽃다발 + 테이프).
+
+## 5-1. 모션 규칙 (모든 화면 · 새 메뉴 공통, 사용자 요청 2026-11-29)
+
+- 목표: 애니메이션이 눈에 띄는 사이트가 아니라 **화면의 변화가 이어지는** 사이트. 바뀌지 않은 요소는 움직이지 않고, 조작은 바로 되며(전환을 기다리게 하지 않음), 마지막에 고른 화면이 항상 이긴다.
+- 시간 · 곡선 · 거리는 tokens.css 의 `--motion-*` 만 사용 (JS 는 `JJ.motion.ms("popup")`). 화면 파일에 숫자를 새로 적지 않음.
+- **라우터로 다시 그리는 화면은 할 일이 없음** — `JJ.router.render()` 가 `JJ.motion.swap` 을 거쳐 이전 · 새 화면을 비교하고 바뀐 것만 움직임(FLIP · 등장/퇴장 · 선택 배경 · 버튼 너비 · 높이와 푸터).
+- 화면 안의 일부를 직접 다시 그리면 `JJ.motion.swap(요소, () => { 요소.innerHTML = … })`, `hidden` 으로 열고 닫으면 `JJ.motion.resize(부모, () => { … })` 로 감쌈.
+- 선택된 항목은 `is-active` / `is-on` / `is-selected` 또는 `aria-current` · `aria-selected` · `aria-pressed="true"` 로 표시하면 배경이 저절로 미끄러짐. 선택 배경을 가상 요소로 그리면 motion.js 의 `MARKS` 에 한 줄 추가.
+- 카드 · 줄에는 `data-…="아이디"` 를 붙여 같은 항목임을 알 수 있게 함 (재배치 · 추가 · 삭제가 자연스러워짐).
+- 팝업은 `<dialog>`, 접기는 `<details>` 를 쓰면 공통 전환이 적용됨. 화면별 팝업 애니메이션 · `.view` 페이드를 따로 만들지 않음.
+- 금지: `transition: all`, 바운스 · 회전 · 큰 확대/축소, 전환 때문에 스크롤을 옮기는 것. `prefers-reduced-motion` 이면 전환 없음(엔진이 처리).
 
 ## 6. 배포
 

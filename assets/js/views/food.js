@@ -673,7 +673,7 @@ JJ.food = (function () {
           if (el.dataset.for !== String(s.edit ? "edit" : s.sheet)) el.scrollTop = 0;
           el.dataset.for = String(s.edit ? "edit" : s.sheet);
           el.innerHTML = h ? `<div class="fd-sheet__in">${h}</div>` : "";
-        } else el.innerHTML = { top: topHtml, find: findHtml, results: resultsHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n]();
+        } else JJ.motion.swap(el, () => { el.innerHTML = { top: topHtml, find: findHtml, results: resultsHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
         JJ.cloud.hydrate(el);
       });
       root.querySelector("[data-fd]").dataset.view = s.view;

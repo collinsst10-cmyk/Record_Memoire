@@ -51,7 +51,6 @@ JJ.schedModal = (function () {
   function shell(dlg, o) {
     const $ = (s) => dlg.querySelector(s);
     const err = $("[data-sm-err]"), root = document.documentElement, vv = window.visualViewport;
-    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let asking = false, saving = false, closing = false;
     function say(msg, time) { err.textContent = msg; if (time) err.dataset.time = "1"; else delete err.dataset.time; }
     // 모바일 키보드가 올라와도 보이는 영역 한가운데에 (그 높이를 넘으면 모달 안에서만 스크롤)
@@ -72,7 +71,7 @@ JJ.schedModal = (function () {
       if (closing) return;
       closing = true;
       dlg.classList.remove("is-in");
-      setTimeout(() => { if (dlg.open) dlg.close(); done(); }, reduce ? 0 : 170);
+      setTimeout(() => { if (dlg.open) dlg.close(); done(); }, JJ.motion.ms("popup"));
     }
     function done() {
       if (cur !== api) return;

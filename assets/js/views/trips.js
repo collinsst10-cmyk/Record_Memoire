@@ -261,11 +261,13 @@ JJ.views.trips = {
     const panel = root.querySelector("[data-add-panel]");
     const addForm = root.querySelector("[data-add-form]");
     root.querySelector("[data-open-add]").addEventListener("click", () => {
-      panel.hidden = false;
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      JJ.motion.resize(panel.parentElement, () => {
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
       setTimeout(() => addForm.title.focus({ preventScroll: true }), 300);
     });
-    root.querySelector("[data-close-add]").addEventListener("click", () => { panel.hidden = true; });
+    root.querySelector("[data-close-add]").addEventListener("click", () => JJ.motion.resize(panel.parentElement, () => { panel.hidden = true; }));
     // 출발일을 고르면 돌아오는 날의 최소값을 맞춰 줌
     root.querySelectorAll("input[name=start]").forEach((s) => s.addEventListener("change", () => {
       const end = s.form.end;
@@ -305,8 +307,8 @@ JJ.views.trips = {
         const view = li.querySelector(".ticket__view");
         const form = li.querySelector("[data-edit-form]");
         switch (btn.dataset.act) {
-          case "edit": view.hidden = true; form.hidden = false; form.title.focus(); break;
-          case "cancel": form.hidden = true; view.hidden = false; break;
+          case "edit": JJ.motion.resize(li, () => { view.hidden = true; form.hidden = false; }); form.title.focus(); break;
+          case "cancel": JJ.motion.resize(li, () => { form.hidden = true; view.hidden = false; }); break;
           case "delete":
             if (armed !== id) {
               armed = id;

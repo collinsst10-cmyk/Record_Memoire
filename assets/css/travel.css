@@ -117,14 +117,14 @@
   border-radius: 3px;
   opacity: 0;
   transform: rotate(-2deg) scaleX(.35);
-  transition: opacity .2s ease, transform .32s cubic-bezier(.34, 1.56, .64, 1);
+  transition: opacity .2s ease, transform var(--motion-menu) var(--motion-ease);
 }
 .hm-sec > span::after {    /* 마우스 올림: 테이프 끝에 붙는 작은 금색 점 */
   content: ""; position: absolute; top: 50%; right: 6px;
   width: 4px; height: 4px; margin-top: -2px; border-radius: 50%;
   background: var(--tr-gold);
   opacity: 0; transform: scale(0);
-  transition: opacity .2s ease, transform .25s cubic-bezier(.34, 1.56, .64, 1);
+  transition: opacity .2s ease, transform var(--motion-menu) var(--motion-ease);
 }
 .hm-sec.is-active > span::before { opacity: 1; transform: rotate(-2deg); }
 @media (hover: hover) {
@@ -760,8 +760,6 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 
 /* ---------- 일정 상세 팝업 (카드를 누르면) ---------- */
 .hm-evd{display:flex;flex-direction:column;max-height:inherit;padding:24px 26px 22px;box-sizing:border-box}
-.hm-event-dialog[open]{animation:hm-evd-in .17s ease}
-@keyframes hm-evd-in{from{opacity:0;transform:translateY(6px)}}
 .hm-evd__head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 .hm-evd__head h2{margin:2px 0 0;font-size:1.625rem;font-weight:var(--fw-4);line-height:1.3;overflow-wrap:anywhere}
 .hm-evd__date{font-size:1rem;color:#526D87}
@@ -786,7 +784,6 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .hm-evd__btn--del:hover{background:#ECDDD9}
 .hm-evd__btn:focus-visible{outline:2px solid #203A59;outline-offset:2px}
 .hm-pin{display:none}
-@media(prefers-reduced-motion:reduce){.hm-event-dialog[open]{animation:none}}
 
 /* ---------- 일정 카드 타임라인 (PC · 사용자 지정 색 2026-11-29) ---------- */
 @media(min-width:881px){

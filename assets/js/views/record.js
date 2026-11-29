@@ -292,15 +292,13 @@ JJ.views.record = {
             <a class="btn btn--primary btn--lg" href="#/memories">우리의 추억으로</a>
           </div>
         </div>`;
-      form.hidden = true;
-      result.hidden = false;
+      JJ.motion.resize(form.parentElement, () => { form.hidden = true; result.hidden = false; });
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     result.addEventListener("click", (e) => {
       if (!e.target.closest("[data-edit]")) return;
-      result.hidden = true;
-      form.hidden = false;
+      JJ.motion.resize(form.parentElement, () => { result.hidden = true; form.hidden = false; });
       form.title.focus();
     });
 
