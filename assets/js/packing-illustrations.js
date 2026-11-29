@@ -234,6 +234,23 @@ JJ.packingIllustrations = (() => {
     if (entry && availableImages.has(entry.image)) return entry.image;
     return availableImages.has("default-item.webp") ? "default-item.webp" : null;
   };
-  return { entries, match, imageFor };
+  function exactName(name, category) {
+    const input = normalize(name);
+    return index.find((item) => item.label === input)?.entry
+      || index.find((item) => item.entry.category === category && item.words.includes(input))?.entry
+      || index.find((item) => item.words.includes(input))?.entry || null;
+  }
+
+  function suggest(name, category) {
+    const input = normalize(name);
+    if (!input) return [];
+    return index.map((item) => {
+      const rank = item.label === input ? 5 : item.words.includes(input) ? 4
+        : item.label.startsWith(input) ? 3 : item.words.some((word) => word.startsWith(input)) ? 2
+        : item.words.some((word) => word.includes(input)) ? 1 : 0;
+      return { entry: item.entry, score: rank ? rank * 2 + Number(item.entry.category === category) : 0 };
+    }).filter((item) => item.score).sort((a, b) => b.score - a.score).slice(0, 6).map((item) => item.entry);
+  }
+  return { entries, match, imageFor, exactName, suggest };
 })();
 

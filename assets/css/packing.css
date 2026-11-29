@@ -199,3 +199,10 @@
   .pk-form:has([data-pk-preview]) { grid-template-columns: 44px minmax(0, 1fr) 112px; align-items: center; }
   .pk-form select[name="category"] { grid-column: 3; }
 }
+
+.pk-name-field { position: relative; min-width: 0; }
+.pk-name-field input { width: 100%; }
+.pk-suggestions { position: absolute; z-index: 5; inset: 100% 0 auto; max-height: 240px; overflow: auto; margin: 4px 0 0; padding: 4px; list-style: none; background: #FFFDF4; border: 1px solid #DED6BC; border-radius: 9px; box-shadow: 0 8px 16px #203a591a; }
+.pk-suggestions > li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 7px 9px; border-radius: 6px; cursor: pointer; }
+.pk-suggestions > li:is(:hover, [aria-selected="true"]) { background: #D7E5F2; }
+.pk-suggestions small { color: #526D87; white-space: nowrap; }
