@@ -5,8 +5,9 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/budget-total | 경비 계획 총액 열 · 22:78 배치: `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | b553ff8 | 예산 파일은 없음 (열린 PR #64 는 index.html 만 겹침) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-total.md |
 | Claude | PR 대기 | claude/schedule-sleep-food | 일정 팝업 · 이동 연동 · 수면시간 · 통계 · 맛집탐방(장소 검색/맛집/카페): `assets/js/views/honeymoon.js`(일정) · `sched-modal.js` · `route-modal.js` · `sched-stats.js` · `food.js` · `assets/js/trip-icons.js`, `assets/css/sched-modal.css` · `sched-stats.css` · `food.css` · `travel.css`(일정), `index.html`(?v=) | 78d0c88 | 열린 PR #64(준비물)와 index.html 만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261129_schedule-sleep-food.md |
-| Claude | PR 대기 | claude/budget-qty | 경비 계획 세부항목 수량(단가 × 수량): `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | 78d0c88 | 예산 파일은 없음 (열린 PR #64 는 index.html 만 겹침) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-qty.md |
+| Claude | 완료 (PR #65, 배포됨) | claude/budget-qty | 경비 계획 세부항목 수량(단가 × 수량): `assets/js/views/budget.js`, `assets/css/budget.css`, `index.html`(?v=) | 78d0c88 | 예산 파일은 없음 (열린 PR #64 는 index.html 만 겹침) | handoff/HANDOFF_FROM_CLAUDE_20261129_budget-qty.md |
 | ChatGPT | 진행 중 | codex/packing-illustrations | 준비물 일러스트 정적 목록·매칭·PC 행 및 미리보기 | 8303e1d | 준비물 후속 UI와 index.html 충돌 확인 필요 | 이미지 파일 제작·선택·관리자 및 사진 저장 연동 필요 |
 | Claude | PR 대기 | claude/food-usage | 맛집탐방 API 사용량 제한 · 상단 고정: `apps-script/Code.gs`(gmaps*), `assets/js/gplaces.js` · `maps.js` · `maps-config.js` · `cloud.js`(한 줄) · `views/food.js`, `assets/css/food.css`, `index.html` | feeb7a7 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-usage.md |
 | Claude | PR 대기 | claude/packing-simple | 준비물 메뉴 간소화(출국 준비 · 장바구니 · 하위 탭 제거): `assets/js/views/packing.js` · `assets/css/packing.css`, `views/honeymoon.js`(prepSec), `travel.css`(.hm-subtab), `index.html`(?v=) | feeb7a7 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_packing-simple.md |

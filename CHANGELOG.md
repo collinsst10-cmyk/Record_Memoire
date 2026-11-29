@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/budget-total — 경비 계획 총액 열 · 왼쪽 22 : 오른쪽 78 배치 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-total.md)
 - 2026-11-29 · Claude · claude/schedule-sleep-food — 일정 팝업 간소화 · 이동 일정과 이동경로 자동 연동 · 수면시간 설정(기본값 · 날짜별) · 통계에 수면 포함 · 맛집탐방 하위 메뉴(장소 검색 · 맛집 · 카페)와 일정 연동.
 
 - Claude · claude/budget-qty — 경비 계획 세부항목 수량(단가 × 수량, 결제 상태 재산정 · 초과 확인) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_budget-qty.md)
