@@ -23,7 +23,7 @@ JJ.honeymoon = (function () {
   const KINDS = [["flight", "항공"], ["train", "기차"], ["pass", "교통권"], ["local", "현지 교통"], ["route", "이동 방법"]];
   const WD = ["일", "월", "화", "수", "목", "금", "토"];
   // 일정 유형 (아이콘 없이 글자 + 은은한 배경)
-  const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "이동"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]];
+  const TYPES = [["sight", "관광"], ["meal", "식사"], ["cafe", "카페"], ["transit", "이동"], ["stay", "숙소"], ["shop", "쇼핑"], ["rest", "휴식"], ["etc", "기타"]]; // 숙소 · 쇼핑은 예전 일정에만 (고르는 유형은 sched-modal.js 의 MAIN_TYPES)
   const typeLabel = (k) => (TYPES.find(([t]) => t === k) || ["", ""])[1];
   const MOVES = ["도보", "지하철 · 버스", "기차", "택시 · 우버", "항공", "기타"];
   const PLACE_CATS = ["관광지", "맛집", "카페", "쇼핑", "기타"];
@@ -511,21 +511,22 @@ JJ.honeymoon = (function () {
   }
   // 「2027. 5. 14.(금) · 1일차 · 오사카」 — 도시는 여행장소의 방문 구간 (이동일이면 「오사카 → 교토」)
   const staysOn = (date) => stayList().filter((s) => s.start && date >= s.start && date <= (s.end || s.start));
+  // 날짜 제목의 도시 (이동일이면 「오사카 → 교토」)
+  const dayCities = (day) => staysOn(day.date).map((s) => shortKo(s.name)).filter((x, k, a) => x && x !== a[k - 1]).join(" → ") || day.cityLabel || "";
   function dayLabel(date) {
     const day = tripDays().find((x) => x.date === date);
     const names = staysOn(date).map((s) => shortKo(s.name)).filter((x, k, a) => x && x !== a[k - 1]);
     return [`${date.slice(0, 4)}. ${md(date)}(${wday(date)})`, day && day.dayN ? `${day.dayN}일차` : "", names.join(" → ")].filter(Boolean).join(" · ");
   }
   // 일정 상세 팝업: 등록된 정보만 줄로. 아래에 「일정 편집」 「일정 삭제」
-  // 일정 한 건의 소요시간(분) — 통계용. eventDuration 과 같은 순서: 소요시간 → 적어 둔 문구 → 시작 · 종료 시간
+  // 일정 한 건의 소요시간(분) — 시작 · 종료 시간이 기준. 없으면 예전에 적어 둔 소요시간(분) → 문구
   function eventMinutes(x) {
+    const t = span(x);
+    if (t.s != null && t.e != null && t.e > t.s) return t.e - t.s;
     const m = Number(x.stayMin);
     if (Number.isFinite(m) && m > 0) return m;
     const hit = String(x.duration || "").match(/(?:(\d+(?:\.\d+)?)\s*시간)?\s*(?:(\d+)\s*분)?/);
-    const said = hit ? Math.round((Number(hit[1]) || 0) * 60 + (Number(hit[2]) || 0)) : 0;
-    if (said > 0) return said;
-    const { s, e } = span(x);
-    return s != null && e != null && e > s ? e - s : 0;
+    return hit ? Math.round((Number(hit[1]) || 0) * 60 + (Number(hit[2]) || 0)) : 0;
   }
   // 여행 전체 일정 통계 (이동경로는 일정과 같은 시간이라 더하지 않음). 유형이 없으면 교통편이 있을 때 이동, 아니면 기타
   function statsHtml() {
@@ -533,13 +534,97 @@ JJ.honeymoon = (function () {
       const type = x.type || (x.transportId ? "transit" : "etc");
       return { type, label: typeLabel(type) || type, min: eventMinutes(x) };
     });
-    return JJ.schedStats.render({ trip: TRIP, title: tripTitle(T().trip(TRIP)), rows });
+    nights().forEach((n) => rows.push({ type: "sleep", label: "수면", min: n.min }));
+    return JJ.schedStats.render({ trip: TRIP, sleep: true, title: tripTitle(T().trip(TRIP)), rows });
+  }
+  /* ---------- 수면시간 ----------
+     기본값은 여행 정보(info.sleep { wake, bed }), 날짜별로 바꾼 값만 days 항목(wake · bed)에. 바꾸지 않은 쪽은 늘 지금의 기본값을 따름 */
+  const sleepBase = () => info().sleep || {};
+  const dayRow = (date) => list("days").find((d) => d.date === date) || null;
+  function sleepOn(date) {
+    const own = dayRow(date) || {}, base = sleepBase();
+    return { wake: own.wake || base.wake || "", bed: own.bed || base.bed || "", ownWake: !!own.wake, ownBed: !!own.bed };
+  }
+  const LATE = 720; // 낮 12시 전의 취침 시각은 그 여행일의 밤이 이어진 다음 날로 봄
+  const sleepLen = (bed, wake) => { const b = tmin(bed), w = tmin(wake); return b == null || w == null ? null : w + 1440 - (b < LATE ? b + 1440 : b); };
+  // 여행 안의 밤(그날 취침 → 다음 날 기상)마다 { date, s, e, min, hits }. s · e 는 여행 첫날 0시부터의 분
+  // 다른 일정과 겹친 시간은 그 일정에만 세고 수면에서는 뺌
+  function nights() {
+    const days = tripDays();
+    if (!days.length || !days[0].date) return [];
+    const d0 = dnum(days[0].date);
+    const evs = list("schedule").map((x) => { const t = span(x), at = x.date ? (dnum(x.date) - d0) * 1440 : NaN; return { x, s: at + t.s, e: at + t.e, ok: x.date && t.s != null && t.e != null && t.e > t.s }; }).filter((v) => v.ok);
+    const out = [];
+    for (let i = 0; i + 1 < days.length; i++) {
+      if (dnum(days[i + 1].date) - dnum(days[i].date) !== 1) continue;
+      const a = sleepOn(days[i].date), b = sleepOn(days[i + 1].date), len = sleepLen(a.bed, b.wake);
+      if (len == null || len <= 0) { if (len != null) out.push({ date: days[i].date, next: days[i + 1].date, min: 0, bad: true, hits: [] }); continue; }
+      const bed = tmin(a.bed), s = (dnum(days[i].date) - d0) * 1440 + (bed < LATE ? bed + 1440 : bed), e = s + len;
+      const hits = evs.filter((v) => v.s < e && v.e > s).sort((p, q) => p.s - q.s);
+      let busy = 0, upto = s;
+      hits.forEach((v) => { const from = Math.max(v.s, upto), to = Math.min(v.e, e); if (to > from) { busy += to - from; upto = to; } });
+      out.push({ date: days[i].date, next: days[i + 1].date, min: len - busy, hits: hits.map((v) => v.x) });
+    }
+    return out;
+  }
+  const hm = (n) => (n == null || n <= 0 ? '<b>—</b>' : `<b>${Math.floor(n / 60)}</b><i>h</i><b>${String(n % 60).padStart(2, "0")}</b><i>min</i>`);
+  // 일별 일정 날짜 줄의 오른쪽: 기상 │ 취침
+  function sleepBar(date) {
+    const v = sleepOn(date);
+    const one = (k, name, icon, val, own) => `<span class="sl-one">${JJ.tripIcon(icon, 24)}<label><span>${name}</span><input class="sl-in" data-sleep="${k}" data-date="${date}" value="${esc(val)}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${name} 시간 (24시간제)"></label>${k === "bed" && val && tmin(val) < LATE ? "<sup>+1일</sup>" : ""}${own ? `<button class="sl-back" type="button" data-sleep-reset="${k}" data-date="${date}" aria-label="${name} 시간 기본값 복원">기본값 복원</button>` : ""}</span>`;
+    return `<div class="sl-bar" role="group" aria-label="기상 · 취침 시간">${one("wake", "기상", "wake", v.wake, v.ownWake)}<i class="sl-sep" aria-hidden="true"></i>${one("bed", "취침", "bed", v.bed, v.ownBed)}</div>`;
+  }
+  // 이 날의 밤 · 아침과 겹치는 일정 경고
+  function sleepWarn(date) {
+    const ns = nights().filter((n) => n.date === date || n.next === date);
+    const names = [...new Map(ns.flatMap((n) => n.hits).map((x) => [x.id, x])).values()];
+    return (ns.some((n) => n.bad) ? '<p class="hm-warn sl-warn">기상 시간이 취침 시간보다 빨라요.</p>' : "")
+      + (names.length ? `<p class="hm-warn sl-warn">수면시간과 겹치는 일정이 있어요 · ${names.map((x) => { const t = span(x); return `${esc(x.title)} (${hhmm(t.s)} ~ ${hhmm(t.e)})`; }).join(", ")}</p>` : "");
+  }
+  // 하위 메뉴 「수면시간 설정」
+  function sleepView() {
+    const b = sleepBase();
+    const side = (icon, name, val) => `<div class="sl-cell">${JJ.tripIcon(icon, 56)}<p class="sl-cell__l">${name}</p><p class="sl-cell__t${val ? "" : " is-none"}">${val ? esc(val) : "미설정"}</p></div>`;
+    return `<section class="sl-card" data-sleep-card="1" aria-label="기본 수면시간">
+      <div class="sl-cells">${side("wake", "기본 기상 시간", b.wake)}
+        <div class="sl-cell"><p class="sl-cell__l">기본 수면시간</p><p class="sl-cell__n">${hm(sleepLen(b.bed, b.wake))}</p></div>
+        ${side("bed", "기본 취침 시간", b.bed)}</div>
+      <footer class="sl-foot"><button class="hm-schedule-action" type="button" data-sleep-edit>기본값 변경</button></footer>
+    </section>`;
+  }
+  // 기본값 창 (일정 모달과 같은 껍데기)
+  function openSleep(back) {
+    const kit = JJ.schedModal.kit;
+    if (kit.busy()) return;
+    const b = sleepBase(), dlg = document.createElement("dialog");
+    dlg.className = "sm sm--sleep";
+    dlg.setAttribute("aria-labelledby", "sl-t");
+    const fld = (k, l) => `<label class="sm-f"><span class="sm-lab">${l}</span><input class="sm-in sl-time" name="${k}" value="${esc(b[k])}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off"></label>`;
+    dlg.innerHTML = `<form class="sm-box" novalidate><header class="sm-head"><div><h2 class="sm-title" id="sl-t">기본 수면시간</h2><p class="sm-date">${esc(tripTitle(T().trip(TRIP)))}</p></div><button class="sm-x" type="button" data-sm-close>닫기</button></header>
+      <div class="sm-body"><div class="rm-two">${fld("wake", "기본 기상 시간")}${fld("bed", "기본 취침 시간")}</div></div>${kit.foot}</form>`;
+    document.body.appendChild(dlg);
+    const form = dlg.querySelector("form"), el = form.elements, trip = TRIP;
+    const sh = kit.shell(dlg, { dirty: () => el.wake.value !== (b.wake || "") || el.bed.value !== (b.bed || ""), back, focus: () => el.wake });
+    const tidy = { wake: kit.bindTime(el.wake, "기상", sh, () => {}), bed: kit.bindTime(el.bed, "취침", sh, () => {}) };
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!sh.canSave()) return;
+      const wake = tidy.wake(), bed = tidy.bed();
+      if (wake === null) return el.wake.focus();
+      if (bed === null) return el.bed.focus();
+      if (wake && bed && sleepLen(bed, wake) <= 0) return sh.say("기상 시간이 취침 시간보다 빨라요.", true);
+      T().setInfo(trip, { ...((T().trip(trip) || {}).info || {}), sleep: { wake, bed } });
+      JJ.toast("기본 수면시간을 저장했어요.");
+      sh.shut();
+    });
+    sh.show();
+    el.wake.focus();
   }
   function eventDuration(x, time) {
+    if (time.s != null && time.e > time.s) return dur(time.e - time.s);
     const minutes = Number(x.stayMin);
     if (Number.isFinite(minutes) && minutes > 0) return dur(minutes);
-    if (x.duration) return String(x.duration);
-    return time.s != null && time.e > time.s ? dur(time.e - time.s) : "";
+    return x.duration ? String(x.duration) : "";
   }
 
   // 일정 한 건의 등록된 정보 줄 [이름, HTML]. brief: 전체개요의 창 — 시간 줄 · 다른 메뉴로 가는 링크 없이
@@ -549,10 +634,10 @@ JJ.honeymoon = (function () {
     const fd = x.foodId && JJ.food ? JJ.food.brief(TRIP, x.foodId) : null;
     const sp = span(x), mv = x.moveBefore || {};
     const ext = (url, t) => (/^https?:\/\//i.test(url || "") ? `<a class="hm-link" href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : "");
-    const name = (fd && fd.name) || (place && (place.name || place.title)) || x.place || "";
+    const name = (fd && fd.name) || (place && (place.name || place.title)) || x.place || "", ends = endsText(x);
     return [
       ["시간", brief ? "" : sp.s == null ? "시간 미정" : `${hhmm(sp.s)}${sp.e != null ? ` ~ ${hhmm(sp.e)}${sp.e >= 1440 ? " (다음 날)" : ""}` : ""}`],
-      ["장소", name ? `${esc(name)}${(fd && fd.address) || (place && place.address) ? `<small>${esc((fd && fd.address) || place.address)}</small>` : ""}${fd ? `${brief ? "" : `<a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> `}${ext(fd.directions, "길찾기")}` : ext(place && place.link, "지도")}` : ""],
+      ["장소", ends ? esc(ends) : name ? `${esc(name)}${(fd && fd.address) || (place && place.address) ? `<small>${esc((fd && fd.address) || place.address)}</small>` : ""}${fd ? `${brief ? "" : `<a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> `}${ext(fd.directions, "길찾기")}` : ext(place && place.link, "지도")}` : ""],
       ["유형", esc([typeLabel(x.type || (tr ? "transit" : "")), x.fixed ? "고정 일정" : ""].filter(Boolean).join(" · "))],
       ["소요시간", esc(eventDuration(x, sp))],
       ["메뉴", fd ? esc([fd.menus, fd.total ? `예상 ${fd.total}` : ""].filter(Boolean).join(" · ")) : ""],
@@ -571,13 +656,29 @@ JJ.honeymoon = (function () {
   /* ---------- 이동경로 (transport 의 kind "move") — 연결된 일정이 있으면 날짜 · 시간 · 장소는 그 일정을 읽음 ---------- */
   const routesOf = (schedId) => list("transport").filter((t) => t.kind === "move" && t.scheduleId && t.scheduleId === schedId);
   const schedPlace = (x) => { const p = x.placeId && T().get(TRIP, "places", x.placeId), f = x.foodId && T().get(TRIP, "food", x.foodId); return (p && (p.name || p.title)) || (f && f.name) || x.place || ""; };
+  // 이동 일정의 출발지 · 도착지: 일정에 저장된 값(from · to), 없으면 연결된 이동경로(예전 자료) → 교통편
+  const ownEnds = (ev) => !!ev && ev.type === "transit" && (ev.from != null || ev.to != null);
+  function endsOf(x) {
+    if (x.type !== "transit") return { from: x.from || "", to: x.to || "" };
+    if (ownEnds(x)) return { from: x.from || "", to: x.to || "" };
+    const r = routesOf(x.id)[0];
+    if (r) { const v = routeView(r); return { from: v.from, to: v.to }; }
+    const tr = (x.transportId && T().get(TRIP, "transport", x.transportId)) || {};
+    return { from: tr.from || "", to: tr.to || "" };
+  }
+  const endsText = (x) => { const n = endsOf(x); return x.type === "transit" && (n.from || n.to) ? `${n.from || "출발지 미정"} → ${n.to || "도착지 미정"}` : ""; };
+  // 일정에서 떼어 낸 이동경로: 일정에서 읽던 날짜 · 시간 · 장소를 옮겨 적음
+  function looseRoute(r) {
+    const v = routeView(r);
+    return { ...r, scheduleId: "", placeAt: "", date: v.date, from: v.from, to: v.to, depTime: v.s == null ? "" : hhmm(v.s), arrTime: v.e == null ? "" : hhmm(v.e) };
+  }
   function routeView(r) {
     const ev = (r.scheduleId && T().get(TRIP, "schedule", r.scheduleId)) || null;
     let s, e;
     if (ev) ({ s, e } = span(ev));
     else { s = tmin(r.depTime); e = tmin(r.arrTime); if (s != null && e != null && e < s) e += 1440; }
-    const place = ev ? schedPlace(ev) : "";
-    return { ev, s, e, date: ev ? ev.date : r.date, from: ev && r.placeAt === "from" ? place : r.from || "", to: ev && r.placeAt === "to" ? place : r.to || "",
+    const place = ev ? schedPlace(ev) : "", own = ownEnds(ev);
+    return { ev, s, e, date: ev ? ev.date : r.date, from: own ? ev.from || "" : ev && r.placeAt === "from" ? place : r.from || "", to: own ? ev.to || "" : ev && r.placeAt === "to" ? place : r.to || "",
       mode: JJ.routeModal.modeLabel(r), dur: s != null && e != null && e > s ? dur(e - s) : ev ? eventDuration(ev, { s, e }) : "" };
   }
   // 출발 시간 순, 시간 미정은 뒤에
@@ -607,7 +708,7 @@ JJ.honeymoon = (function () {
   const rtCost = (r) => (r.cost != null && r.cost !== "" ? won(r.cost) : "");
   function routeHtml({ r, v }, n) {
     return `<li data-rt="${esc(r.id)}"><button type="button" class="rt-card" data-route-detail="${esc(r.id)}" aria-haspopup="dialog">
-      <span class="rt-top"><span>이동 ${String(n + 1).padStart(2, "0")}</span>${v.mode ? `<span class="rt-mode">${esc(v.mode)}</span>` : ""}</span>
+      <span class="rt-top"><span class="rt-no">이동 ${String(n + 1).padStart(2, "0")}${v.ev && v.ev.title ? ` · ${esc(v.ev.title)}` : ""}</span><span class="rt-mode${v.mode ? "" : " is-none"}">${esc(v.mode || "수단 미정")}</span></span>
       ${routeTrip(r, v, false)}
       <span class="rt-foot"><span>${rtCost(r) ? `이동 비용 <b>${rtCost(r)}</b>` : ""}</span><span>상세 정보 <span aria-hidden="true">›</span></span></span>
     </button></li>`;
@@ -617,13 +718,15 @@ JJ.honeymoon = (function () {
     const v = routeView(r);
     const rows = [
       ["이동 비용", rtCost(r)],
+      ["일정명", v.ev ? esc(v.ev.title) : ""],
       ["이동 방법", r.detail ? `<span class="rt-box">${esc(r.detail)}</span>` : ""],
+      ["노선 및 환승 정보", esc(r.line)],
       ["참고 링크", /^https?:\/\//i.test(r.link || "") ? `<a class="hm-link" href="${esc(r.link)}" target="_blank" rel="noopener">링크 열기</a>` : ""],
       ["메모", r.memo ? `<span class="hm-evd__memo">${esc(r.memo)}</span>` : ""],
     ].filter(([, t]) => t);
     return `<div class="hm-evd rt-evd">
       <header class="hm-evd__head"><div><p class="hm-evd__date">${esc(v.date ? dayLabel(v.date) : "")}</p><h2 class="visually-hidden" id="hm-detail-title">${esc(v.from || "출발지 미정")}에서 ${esc(v.to || "도착지 미정")} 이동경로</h2></div><button class="hm-act" type="button" data-travel-close>닫기</button></header>
-      <div class="rt-hero">${v.mode ? `<span class="rt-mode">${esc(v.mode)}</span>` : ""}${routeTrip(r, v, true)}</div>
+      <div class="rt-hero"><span class="rt-mode${v.mode ? "" : " is-none"}">${esc(v.mode || "수단 미정")}</span>${routeTrip(r, v, true)}</div>
       ${rows.length ? `<dl class="rt-rows">${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join("")}</dl>` : ""}
       <footer class="hm-evd__foot">
         <p class="hm-evd__ask" data-ev-ask hidden>이 이동경로를 삭제할까요?${v.ev ? " 연결된 일정은 그대로 남아요." : ""}</p>
@@ -653,7 +756,7 @@ JJ.honeymoon = (function () {
     const sp = span(x);
     const place = (x.placeId && T().get(TRIP, "places", x.placeId)) || null;
     const fd = x.foodId && JJ.food ? JJ.food.brief(TRIP, x.foodId) : null; // 맛집탐방과 연결된 일정 — 매장 정보는 맛집 데이터 하나를 참조
-    const placeName = place?.name || place?.title || fd?.name || x.place || "";
+    const placeName = endsText(x) || place?.name || place?.title || fd?.name || x.place || "";
     const end = tmin(x.end) !== null || tr?.arrTime ? sp.e : null;
     const label = sp.s === null ? "시간 미정" : hhmm(sp.s) + (end === null ? "" : " ~ " + hhmm(end) + (end >= 1440 ? " (+1일)" : ""));
     const duration = isPC() ? eventDuration(x, sp) : "";
@@ -682,7 +785,7 @@ JJ.honeymoon = (function () {
 
   function schedule(params) {
     const q = params.query || {};
-    const view = q.view === "route" ? "route" : "day"; // 일별 일정 | 이동경로 및 방법 (옛 「전체 일정」 주소는 일별 일정으로)
+    const view = q.view === "route" || q.view === "sleep" ? q.view : "day"; // 일별 일정 | 이동경로 및 방법 | 수면시간 설정 (옛 「전체 일정」 주소는 일별 일정으로)
     const days = tripDays();
     if (!days.length) return `<p class="hm-empty">여행 날짜가 없어요. 여행장소에서 여행 기간을 입력해 주세요.</p>`;
     const cur = pickDay(days, q);
@@ -690,10 +793,11 @@ JJ.honeymoon = (function () {
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
     const pc = isPC(); // PC: 시간순 카드 · 편집은 카드를 눌러 상세 팝업에서 (모바일은 당분간 기존 「일정 편집」 방식)
     const bar2 = `<div class="hm-bar-row hm-sched-bar">
-      <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "route" ? "is-active" : ""}" href="${link("schedule", `&view=route&day=${cur}`)}" role="tab" aria-selected="${view === "route"}">이동경로 및 방법</a></div>
-      <span class="hm-bar-row__end">${view === "route" ? `<button class="hm-schedule-action" type="button" data-rt-add="${cur}">+ 이동경로 추가</button>` : `${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">${pc ? "+ 일정 추가" : "일정 추가"}</button>`}</span>
+      <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "route" ? "is-active" : ""}" href="${link("schedule", `&view=route&day=${cur}`)}" role="tab" aria-selected="${view === "route"}">이동경로 및 방법</a><a class="${view === "sleep" ? "is-active" : ""}" href="${link("schedule", `&view=sleep&day=${cur}`)}" role="tab" aria-selected="${view === "sleep"}">수면시간 설정</a></div>
+      <span class="hm-bar-row__end">${view === "sleep" ? "" : view === "route" ? `<button class="hm-schedule-action" type="button" data-rt-add="${cur}">+ 이동경로 추가</button>` : `${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">${pc ? "+ 일정 추가" : "일정 추가"}</button>`}</span>
     </div>`;
 
+    if (view === "sleep") return `${bar2}${sleepView()}`;
     if (view === "route") {
       const day = days.find((d) => d.date === cur), rs = dayRoutes(cur);
       return `${dateStrip(days, cur, view)}${bar2}
@@ -706,14 +810,15 @@ JJ.honeymoon = (function () {
     const renderDay = day => {
       const items = dayItems(day.date);
       return `<section class="hm-timeline-day">
-        <div class="hm-timeline-head"><h3 class="hm-dayhead">${md(day.date)} ${wday(day.date)}요일 <span>${day.dayN}일째 · ${esc(day.cityLabel)}</span></h3>
-          ${pc ? "" : `<button class="hm-act" type="button" data-day-detail="${day.date}">당일 메모</button>`}</div>
+        <div class="hm-timeline-head"><h3 class="hm-dayhead">${md(day.date)} ${wday(day.date)}요일 <span>${day.dayN}일째 · ${esc(dayCities(day))}</span></h3>
+          ${sleepBar(day.date)}${pc ? "" : `<button class="hm-act" type="button" data-day-detail="${day.date}">당일 메모</button>`}</div>
+        ${sleepWarn(day.date)}
         ${items.length ? `<ol class="hm-flow hm-horizontal" data-flow="${day.date}">${items.map((item,i)=>itemHtml(item,i,items)).join("")}</ol>` : '<p class="hm-empty">이 날의 일정이 없어요.</p>'}
       </section>`;
     };
     return `${dateStrip(days,cur,view)}${bar2}
       ${days.filter(day=>day.date===cur).map(renderDay).join("")}
-      ${pc ? statsHtml() : ""}
+      ${statsHtml()}
       <dialog class="hm-event-dialog" data-travel-detail data-dismiss-backdrop aria-labelledby="hm-detail-title"></dialog>`;
   }
 
@@ -755,7 +860,7 @@ JJ.honeymoon = (function () {
   /* ---------- 구글 시트 자료: 적용 · 해제 (처음에는 빈 여행) ----------
      - 적용: 시트 자료 중 아직 없는 항목만 추가. 국가 · 도시 · 방문 구간도 없는 것만 (프랑스 파리, 스페인 바르셀로나 · 세비야, 5.28 바르셀로나 경유)
      - 해제: 시트에서 온 뒤 고치지 않은 항목만 지움 (고친 항목 · 직접 추가한 항목 · 메모는 남김) */
-  const isSheet = (coll, x, seedIds) => x.source === "sheet" || (coll === "days" && seedIds.has(x.id) && !x.memo);
+  const isSheet = (coll, x, seedIds) => !(coll === "days" && (x.wake || x.bed)) && (x.source === "sheet" || (coll === "days" && seedIds.has(x.id) && !x.memo));
   function seedGeo() {
     const g = migrated(JJ.travelSeed.honeymoon().info);
     g.stays.push({ id: "st-barcelona-back", cityId: "barcelona", type: "transit", start: "2027-05-28", end: "2027-05-28", arrTime: "", depTime: "", baseStayId: "", order: 9, memo: "귀국 여정 (시트: 세비야 → 바르셀로나, 바르셀로나 공항)" });
@@ -1128,6 +1233,7 @@ JJ.honeymoon = (function () {
     const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP, id); } catch (e) {} JJ.router.go(`/trips?sec=${sec || "overview"}&trip=${id}`); };
     const form = root.querySelector("[data-hm-form]");
     let editing = null; // { coll, item } | { info: true }
+    let sleepBusy = false, sleepStale = false; // 기상 · 취침 칸에 적는 동안에는 다시 그리지 않음
     const open = (html, state) => {
       editing = state;
       JJ.motion.resize(form.parentElement, () => {
@@ -1155,7 +1261,8 @@ JJ.honeymoon = (function () {
       JJ.schedModal.open({
         trip: TRIP, list, md, types: TYPES, date, item: p.item, preset: p.preset, cityIds: ids,
         cities: visitedCities().map((c) => ({ id: c.id, name: cityName(c), en: c.en || "" })),
-        label: dayLabel(date),
+        label: dayLabel(date), ends: endsOf, routes: routesOf, loose: looseRoute,
+        cityIdsOn: (dt) => [...new Set(staysOn(dt).map((s) => s.cityId))],
         days: [...days.map((d) => [d.date, mdw(d.date)]), ...(days.some((d) => d.date === date) ? [] : [[date, mdw(date)]])],
         back: () => root.querySelector(sel),
       });
@@ -1167,7 +1274,7 @@ JJ.honeymoon = (function () {
       const used = new Set(list("transport").filter((t) => t.kind === "move" && t.scheduleId && (!item || t.id !== item.id)).map((t) => t.scheduleId));
       const evs = dayItems(date).filter((x) => (x.type === "transit" || x.transportId || (item && x.id === item.scheduleId)) && !used.has(x.id)).map((x) => {
         const sp = span(x), tr = (x.transportId && T().get(TRIP, "transport", x.transportId)) || {};
-        return { id: x.id, title: x.title, s: sp.s, e: sp.e, place: schedPlace(x), from: tr.from || "", to: tr.to || "", fixed: !!x.fixed };
+        return { id: x.id, title: x.title, s: sp.s, e: sp.e, place: schedPlace(x), from: ownEnds(x) ? x.from || "" : tr.from || "", to: ownEnds(x) ? x.to || "" : tr.to || "", own: ownEnds(x), fixed: !!x.fixed };
       });
       JJ.routeModal.open({ trip: TRIP, item, date, label: dayLabel(date), evs, back: () => root.querySelector(sel) });
     }
@@ -1204,9 +1311,16 @@ JJ.honeymoon = (function () {
         return showDetail(el, "", eventDetail(item));
       }
       if (d.routeDetail) { const rt = T().get(TRIP, "transport", d.routeDetail); return rt && showDetail(el, "", routeDetail(rt)); }
+      if ("sleepEdit" in d) return openSleep(() => root.querySelector("[data-sleep-edit]"));
+      if (d.sleepReset) { saveSleep(d.date, d.sleepReset, ""); return JJ.toast("기본값으로 되돌렸어요."); }
       if (d.rtAdd) return openRoute(null, d.rtAdd, "[data-rt-add]");
       if (d.rtEdit) { const rt = T().get(TRIP, "transport", d.rtEdit); detail.close(); if (rt) openRoute(rt, pickDay(tripDays(), params.query || {}), `[data-route-detail="${CSS.escape(rt.id)}"]`); return; }
-      if (d.rtDelYes) { detail.close(); T().remove(TRIP, "transport", d.rtDelYes); return JJ.toast("이동경로를 삭제했어요."); }
+      if (d.rtDelYes) {
+        detail.close();
+        const rt = T().get(TRIP, "transport", d.rtDelYes), ev = rt && rt.scheduleId && T().get(TRIP, "schedule", rt.scheduleId);
+        // 이동경로만 지우면 출발지 · 도착지는 일정에 남기고, 그 일정을 다시 저장해도 되살리지 않음
+        if (ev) { const v = routeView(rt); T().bulk(TRIP, [{ coll: "transport", id: rt.id, del: true }, { coll: "schedule", item: { ...ev, routeOff: true, ...(ev.type === "transit" && !ownEnds(ev) ? { from: v.from, to: v.to } : {}) } }]); } else T().remove(TRIP, "transport", d.rtDelYes); return JJ.toast("이동경로를 삭제했어요.");
+      }
       if (d.ovDay) return showDetail(el, "", ovDayDetail(d.ovDay));
       if (d.dayDetail) {
         const day=tripDays().find(x=>x.date===d.dayDetail);
@@ -1225,8 +1339,7 @@ JJ.honeymoon = (function () {
         if (rts.length) { // 이동경로를 남기면 일정에서 읽던 날짜 · 시간 · 장소를 이동경로로 옮겨 적음
           T().bulk(TRIP, [...rts.map((r) => {
             if (d.withRoute) return { coll: "transport", id: r.id, del: true };
-            const v = routeView(r);
-            return { coll: "transport", item: { ...r, scheduleId: "", placeAt: "", date: v.date, from: v.from, to: v.to, depTime: v.s == null ? "" : hhmm(v.s), arrTime: v.e == null ? "" : hhmm(v.e) } };
+            return { coll: "transport", item: looseRoute(r) };
           }), { coll: "schedule", id: d.evDelYes, del: true }]);
           return JJ.toast(d.withRoute ? "일정과 이동경로를 삭제했어요." : "일정을 삭제했어요. 이동경로는 남겨 두었어요.");
         }
@@ -1390,7 +1503,7 @@ JJ.honeymoon = (function () {
         const p = T().get(TRIP, "places", d.placePlan);
         const st = stayList().find((s) => s.cityId === p.cityId);
         const date = (st && st.start) || info().start || "";
-        return openSched({ date, preset: { date, title: p.name, placeId: p.id, type: p.category === "맛집" ? "meal" : p.category === "카페" ? "cafe" : p.category === "쇼핑" ? "shop" : p.category === "관광지" ? "sight" : "" } }, `[data-place-plan="${CSS.escape(p.id)}"]`);
+        return openSched({ date, preset: { date, title: p.name, placeId: p.id, type: p.category === "맛집" ? "meal" : p.category === "카페" ? "cafe" : p.category === "쇼핑" ? "etc" : p.category === "관광지" ? "sight" : "" } }, `[data-place-plan="${CSS.escape(p.id)}"]`);
       }
       if (d.editMove) { const next = T().get(TRIP, "schedule", d.editMove); if (next) open(formHtml("move", next.moveBefore || {}), { coll: "move", item: next }); return; }
       if (d.editDay) { const day = list("days").find((x) => x.date === d.editDay) || { date: d.editDay }; return open(formHtml("days", day), { coll: "days", item: day }); }
@@ -1415,7 +1528,25 @@ JJ.honeymoon = (function () {
         return JJ.toast("삭제했어요.");
       }
     };
+    function saveSleep(date, k, v) {
+      const base = dayRow(date) || { id: `d-${date.slice(5).replace("-", "")}`, date };
+      T().put(TRIP, "days", { ...base, [k]: v });
+    }
     const onChange = (e) => {
+      const sl = e.target.closest("[data-sleep]");
+      if (sl) { // 날짜별 기상 · 취침 — 비우면 기본값으로
+        const k = sl.dataset.sleep, date = sl.dataset.date, v = JJ.schedModal.parseTime(sl.value);
+        const own = (dayRow(date) || {})[k] || "", base = sleepBase()[k] || "";
+        if (v === null) { JJ.toast("시간을 00:00 ~ 23:59 사이로 적어 주세요."); sl.value = sleepOn(date)[k]; return; }
+        sl.value = v || base;
+        sleepBusy = true; // 저장이 부르는 다시 그리기는 아래에서 한 번만
+        if (v !== own && !(v === base && !own)) saveSleep(date, k, v);
+        sleepBusy = false;
+        const go = document.activeElement === sl ? null : document.activeElement;
+        JJ.router.render();
+        if (go && go.dataset && go.dataset.sleep) { const n = root.querySelector(`[data-sleep="${go.dataset.sleep}"]`); if (n) n.focus({ preventScroll: true }); }
+        return;
+      }
       // 편집 모드: 다른 날짜로 이동 (고정 일정은 한 번 더 확인, 시간은 그대로)
       const mvSel = e.target.closest("[data-move-date]");
       if (mvSel) {
@@ -1500,7 +1631,8 @@ JJ.honeymoon = (function () {
     const isFood = secOf(params) === "food";
     const isPack = secOf(params) === "prep";
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
-    const onData = () => { if (sorting) { sorting.stale = true; return; } if (detail?.open) { detailStale = true; return; } if (cancelEventSort || !form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
+    const onSleepOut = (e) => { if (!(e.target.matches && e.target.matches("[data-sleep]")) || !sleepStale) return; sleepStale = false; setTimeout(() => { if (root.contains(e.target)) onData(); }, 0); };
+    const onData = () => { if (sleepBusy) return; if (document.activeElement && document.activeElement.matches("[data-sleep]")) { sleepStale = true; return; } if (sorting) { sorting.stale = true; return; } if (detail?.open) { detailStale = true; return; } if (cancelEventSort || !form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     let cancelEventSort;
     function startEventSort(handle,event) {
@@ -1807,6 +1939,7 @@ JJ.honeymoon = (function () {
     };
     root.addEventListener("pointerdown", onPointerDown);
     root.addEventListener("keydown", onKey);
+    root.addEventListener("focusout", onSleepOut);
     root.addEventListener("input", onInput);
     root.addEventListener("change", onGeoChange);
     // 대표 이미지가 없는 도시는 한 번씩 자동 조회 (결과는 도시 데이터에 저장되어 다시 부르지 않음)
@@ -1829,6 +1962,7 @@ JJ.honeymoon = (function () {
       root.removeEventListener("input", onInput);
       root.removeEventListener("pointerdown", onPointerDown);
       root.removeEventListener("keydown", onKey);
+      root.removeEventListener("focusout", onSleepOut);
       root.removeEventListener("change", onGeoChange);
       cancelEventSort?.();
       document.removeEventListener("jj:travel", onData);

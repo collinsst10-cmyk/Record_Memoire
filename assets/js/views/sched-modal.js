@@ -1,11 +1,15 @@
 /**
  * 여행 계획 › 일정관리 — 일정 추가 · 수정 모달 (2026-11-29)
- * JJ.schedModal.open({ trip, item, preset, date, label, days, cityIds, list, types, md, back })
+ * JJ.schedModal.open({ trip, item, preset, date, label, days, cityIds, cityIdsOn(날짜), list, types, md, ends(일정), routes(일정 id), routeView(이동경로), back })
  *   item   : 고칠 일정 (없으면 새 일정)          preset : 새 일정의 처음 값 (예: 장소에서 「일정 추가」)
  *   date   : 저장할 날짜 (모달에서는 고르지 않음)  label  : 「2027. 5. 14.(금) · 1일차 · 오사카」
  *   back   : 닫은 뒤 포커스를 돌려줄 요소를 찾는 함수 (저장하면 화면이 다시 그려지므로 함수로 받음)
  *
- * 접힌 칸 없이 모두 보임: 일정명 · 시간 · 장소 · 유형 · 메모 · (수정일 때 날짜) · 소요시간 · 비용 · 우선순위 · 고정 · 링크. 예약 · 교통편 · 경비는 고를 것이 있을 때만
+ * 순서: 일정명 · 시간 · 유형 · 장소(이동이면 출발지 → 도착지) · 메모 · (수정일 때 날짜, 고를 것이 있을 때 관련 예약 · 교통편)
+ *   소요시간은 시작 · 종료 시간으로 계산. 예전 칸(비용 · 우선순위 · 고정 · 경비 · 링크)은 보이지 않을 뿐 저장된 값은 그대로 (사용자 요청 2026-11-29)
+ * 이동: 저장하면 이동경로(transport kind "move", id 는 tr-ev-일정id 로 하나)가 함께 생김. 출발지 · 도착지는 일정(from · to)에만 저장
+ *   이동이 아닌 유형으로 바꾸면 연결된 이동경로를 남길지 지울지 물음
+ * 식사 · 카페: 그날 도시의 「가고 싶은 맛집 · 카페」 목록에서 고름 (저장된 목록만, 외부 API 없음)
  * 데이터 보호: 수정할 때는 사용자가 실제로 바꾼 칸만 최신 일정 위에 덮어씀 → 모달에 없는 값(foodId · moveBefore · order …)과
  *   그 사이 상대방이 고친 다른 칸이 그대로 남음
  * 장소: 여행장소(places) · 맛집탐방(food) 을 고르면 placeId / foodId 로 연결(좌표 · 지도 링크는 원래 자료를 참조), 글자를 고치면 직접 입력
@@ -17,8 +21,9 @@ JJ.schedModal = (function () {
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s·・.,'"()-]/g, "");
-  const MAIN_TYPES = ["transit", "sight", "meal", "cafe", "stay", "etc"];
-  const OPTS = ["fixed", "endNextDay", "stayMin", "bookingId", "transportId", "cost", "budgetId", "priority", "link"];
+  const MAIN_TYPES = ["transit", "sight", "meal", "cafe", "rest", "etc"];
+  const OPTS = ["endNextDay", "bookingId", "transportId"];
+  const isCafe = (k) => ["cafe", "dessert", "bakery"].includes(k);
 
   /* ---------- 시간 (24시간제 직접 입력) ---------- */
   // "0930" · "930" · "9" · "9:30" → "09:30". 빈 칸은 "", 잘못된 시간은 null
@@ -177,12 +182,21 @@ JJ.schedModal = (function () {
     let link0 = p0 ? { kind: "place", id: p0.id, name: place0 } : f0 ? { kind: "food", id: f0.id, name: place0 } : null;
     let pick = link0; // 지금 연결된 장소 (입력 칸의 글자가 이름과 같을 때만 유효)
 
+    // 식사 · 카페: 그날 도시의 저장한 매장을 도시별로 (이동일이면 출발 도시 → 도착 도시). 도시를 모르는 날이면 이 여행의 전부
+    function shops(q) {
+      const ids = o.cityIdsOn && el.date ? o.cityIdsOn(el.date.value) : o.cityIds;
+      const mine = list("food").filter((f) => f.name && isCafe(f.category) === (type === "cafe") && (!q || [f.name, f.nameLocal, f.nameEn, f.cuisine].some((n) => norm(n).includes(q))));
+      const all = (o.cities || []).map((c) => c.id);
+      const order = ids.length ? ids : [...all, ""];
+      return order.flatMap((cid) => mine.filter((f) => (ids.length ? f.cityId === cid : cid ? f.cityId === cid : !all.includes(f.cityId || ""))).map((f) => ({ kind: "food", id: f.id, name: f.name, tag: f.cuisine || "", sub: f.address || "", group: ((o.cities || []).find((c) => c.id === cid) || {}).name || "도시 미정" })));
+    }
+
     /* ---------- 화면 ---------- */
     const types = MAIN_TYPES.map((k) => [k, (o.types.find(([t]) => t === k) || [k, k])[1]]);
     if (x.type && !MAIN_TYPES.includes(x.type)) { const t = o.types.find(([k]) => k === x.type); if (t) types.splice(types.length - 1, 0, t); } // 예전 유형(쇼핑 · 휴식)은 그 일정에서만
+    const ends0 = (o.item && o.ends && o.ends(o.item)) || { from: x.from || "", to: x.to || "" };
     const opt = (v, l, val) => `<option value="${esc(v)}"${String(val == null ? "" : val) === String(v) ? " selected" : ""}>${esc(l)}</option>`;
-    const sel = (name, label, opts) => `<label class="sm-opt"><span>${label}</span><select class="sm-in" name="${name}">${opts.map(([v, l]) => opt(v, l, name === "fixed" ? (x.fixed ? "1" : "") : x[name])).join("")}</select></label>`;
-    const inp = (name, label, attrs) => `<label class="sm-opt"><span>${label}</span><input class="sm-in" name="${name}" value="${esc(x[name])}" autocomplete="off" ${attrs}></label>`;
+    const sel = (name, label, opts) => `<label class="sm-opt"><span>${label}</span><select class="sm-in" name="${name}">${opts.map(([v, l]) => opt(v, l, x[name])).join("")}</select></label>`;
     const isRide = (t) => t.kind === "flight" || t.kind === "train";
     const has = (coll, k, f) => !!x[k] || list(coll).some(f || (() => true)); // 고를 것이 있거나 이미 연결된 때만 보임
     const tbd0 = (!!x.tbd && !x.start && !x.end) || (isEdit && !x.start && !x.end && !x.transportId);
@@ -202,19 +216,16 @@ JJ.schedModal = (function () {
             <div class="sm-row"><span class="sm-lab" id="sm-time-l">시간</span><span class="sm-tbds"><label class="sm-tbd"><input type="checkbox" name="endNextDay"${x.endNextDay ? " checked" : ""}><span>다음 날 종료</span></label><label class="sm-tbd"><input type="checkbox" name="tbd"${tbd0 ? " checked" : ""}><span>시간 미정</span></label></span></div>
             <div class="sm-times"><input class="sm-in" name="start" value="${esc(x.start)}" inputmode="numeric" maxlength="5" placeholder="09:00" aria-label="시작 시간 (24시간제)" autocomplete="off"><span aria-hidden="true">~</span><input class="sm-in" name="end" value="${esc(x.end)}" inputmode="numeric" maxlength="5" placeholder="11:30" aria-label="종료 시간 (24시간제, 선택)" autocomplete="off"></div>
           </div>
-          <div class="sm-f sm-place"><label class="sm-lab" for="sm-place">장소</label><input class="sm-in" id="sm-place" name="place" maxlength="120" value="${esc(place0)}" placeholder="장소 검색 또는 직접 입력" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-sugg" autocomplete="off"><ul class="sm-sugg" id="sm-sugg" role="listbox" aria-label="장소 검색 결과" hidden></ul><p class="sm-note" data-sm-linked hidden></p></div>
           <div class="sm-f"><span class="sm-lab" id="sm-type-l">일정 유형</span><div class="sm-types" role="group" aria-labelledby="sm-type-l">${types.map(([k, l]) => `<button type="button" class="sm-type" data-sm-type="${k}" aria-pressed="${x.type === k}">${esc(l)}</button>`).join("")}</div></div>
+          <div class="sm-f" data-sm-where>
+            <div class="sm-place" data-sm-place><label class="sm-lab" for="sm-place">장소</label><input class="sm-in" id="sm-place" name="place" maxlength="120" value="${esc(place0)}" placeholder="장소 검색 또는 직접 입력" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-sugg" autocomplete="off"><ul class="sm-sugg" id="sm-sugg" role="listbox" aria-label="장소 검색 결과" hidden></ul><p class="sm-note" data-sm-linked hidden></p></div>
+            <div class="sm-ends" data-sm-ends hidden><label><span class="sm-lab">출발지</span><input class="sm-in" name="from" maxlength="120" value="${esc(ends0.from)}" autocomplete="off"></label><span class="sm-ends__a" aria-hidden="true"></span><label><span class="sm-lab">도착지</span><input class="sm-in" name="to" maxlength="120" value="${esc(ends0.to)}" autocomplete="off"></label></div>
+          </div>
           <div class="sm-f"><label class="sm-lab" for="sm-memo">메모</label><textarea class="sm-in sm-memo" id="sm-memo" name="memo" maxlength="4000" rows="2" placeholder="기억해 둘 내용이 있다면 적어주세요.">${esc(x.memo)}</textarea></div>
           <div class="sm-opts">
             ${isEdit && o.days ? `<label class="sm-opt"><span>날짜</span><select class="sm-in" name="date">${o.days.map(([v, l]) => opt(v, l, x.date)).join("")}</select></label>` : ""}
-            ${inp("stayMin", "소요시간(분)", 'type="number" min="0" inputmode="numeric"')}
-            ${inp("cost", "예상 비용(원)", 'type="number" min="0" inputmode="numeric"')}
-            ${sel("priority", "방문 우선순위", [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]])}
-            ${sel("fixed", "고정 · 유동", [["", "유동 일정"], ["1", "고정 일정"]])}
             ${has("bookings", "bookingId") ? sel("bookingId", "관련 예약", [["", "없음"], ...list("bookings").map((b) => [b.id, b.title || b.name || b.id])]) : ""}
             ${has("transport", "transportId", isRide) ? sel("transportId", "관련 교통편", [["", "없음"], ...list("transport").filter(isRide).map((t) => [t.id, `${o.md(t.date)} ${t.title || ""} ${t.from || ""} → ${t.to || ""}`])]) : ""}
-            ${has("budget", "budgetId") ? sel("budgetId", "관련 경비", [["", "연결 안 함"], ...list("budget").map((b) => [b.id, `${b.category || ""} · ${b.title || ""}`])]) : ""}
-            ${inp("link", "참고 링크", 'type="url" inputmode="url"')}
           </div>
         </div>
         ${foot}
@@ -227,7 +238,7 @@ JJ.schedModal = (function () {
 
     // 지금 입력된 값 (바뀐 칸을 가려내는 기준)
     const read = () => {
-      const v = { title: el.title.value.trim(), tbd: el.tbd.checked, start: el.start.value.trim(), end: el.end.value.trim(), place: el.place.value.trim(), link_: linked() ? `${pick.kind}:${pick.id}` : "", type, memo: el.memo.value.trim() };
+      const v = { title: el.title.value.trim(), tbd: el.tbd.checked, start: el.start.value.trim(), end: el.end.value.trim(), place: el.place.value.trim(), from: el.from.value.trim(), to: el.to.value.trim(), link_: linked() ? `${pick.kind}:${pick.id}` : "", type, memo: el.memo.value.trim() };
       OPTS.forEach((k) => { v[k] = k === "endNextDay" ? el.endNextDay.checked : el[k] ? el[k].value.trim() : ""; });
       v.date = el.date ? el.date.value : "";
       return v;
@@ -235,7 +246,7 @@ JJ.schedModal = (function () {
     const linked = () => !!(pick && pick.id && norm(el.place.value) && norm(el.place.value) === norm(pick.name));
     const first = read();
     const dirty = () => { const v = read(); return Object.keys(v).some((k) => v[k] !== first[k]); };
-    const sh = shell(dlg, { dirty, back: o.back, focus: () => el.title, esc: () => { if (sugg.hidden) return false; closeSugg(); return true; } });
+    const sh = shell(dlg, { dirty, back: o.back, focus: () => el.title, esc: () => { if (!askRoute.hidden) { showAsk(false); return true; } if (sugg.hidden) return false; closeSugg(); return true; } });
     const say = sh.say;
 
     /* ---------- 시간 칸 ---------- */
@@ -246,22 +257,26 @@ JJ.schedModal = (function () {
     const tidyStart = bindTime(el.start, "시작", sh, paintTime), tidyEnd = bindTime(el.end, "종료", sh, paintTime);
 
     /* ---------- 장소 자동완성 ---------- */
-    let hits = [], hi = -1;
+    let hits = [], hi = -1, autoLink = "";
     function closeSugg() { sugg.hidden = true; hi = -1; el.place.setAttribute("aria-expanded", "false"); el.place.removeAttribute("aria-activedescendant"); }
     function paintLinked() {
       const n = $("[data-sm-linked]");
       n.hidden = !linked();
-      if (linked()) n.textContent = pick.kind === "food" ? "맛집탐방에 등록된 곳과 연결돼요" : "등록된 여행장소와 연결돼요";
+      if (linked()) n.textContent = pick.kind === "food" ? "저장한 매장과 연결돼요" : "등록된 여행장소와 연결돼요";
     }
-    function suggest() {
+    function suggest(openAll) {
       const q = norm(el.place.value);
       paintLinked();
-      if (!q || linked()) return closeSugg();
-      hits = pool().filter((p) => norm(p.name).includes(q) || norm(p.alt).includes(q))
+      const eat = type === "meal" || type === "cafe";
+      if ((!q && !eat) || (linked() && !openAll)) return closeSugg();
+      const key = linked() ? "" : q; // 이미 고른 매장이면 전체 목록을 보여 줌
+      const etc = !key ? [] : pool().filter((p) => !(eat && p.kind === "food")).filter((p) => norm(p.name).includes(q) || norm(p.alt).includes(q))
         .sort((a, b) => a.near - b.near || (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1)).slice(0, 7);
+      hits = eat ? [...shops(key), ...etc] : etc;
       if (!hits.length) return closeSugg();
       hi = -1;
-      sugg.innerHTML = hits.map((p, i) => `<li role="option" id="sm-o${i}" aria-selected="false" data-sm-hit="${i}"><b>${esc(p.name)}</b><span>${esc([p.tag, p.sub].filter(Boolean).join(" · "))}</span></li>`).join("");
+      let grp = null;
+      sugg.innerHTML = hits.map((p, i) => { const h = p.group && p.group !== grp ? `<li class="sm-sugg__g" role="presentation">${esc(p.group)}</li>` : !p.group && grp ? '<li class="sm-sugg__g" role="presentation">다른 장소</li>' : ""; grp = p.group || ""; return `${h}<li role="option" id="sm-o${i}" aria-selected="false" data-sm-hit="${i}"><b>${esc(p.name)}</b><span>${esc([p.tag, p.sub].filter(Boolean).join(" · "))}</span></li>`; }).join("");
       sugg.hidden = false;
       el.place.setAttribute("aria-expanded", "true");
       const r = sugg.getBoundingClientRect(), b = box.getBoundingClientRect();
@@ -270,19 +285,21 @@ JJ.schedModal = (function () {
     function choose(p) {
       el.place.value = p.name;
       pick = p.kind === "text" ? (p.placeId ? { kind: "place", id: p.placeId, name: p.name } : { kind: "text", name: p.name, link: p.link }) : { kind: p.kind, id: p.id, name: p.name };
-      if (p.link && !el.link.value.trim()) el.link.value = p.link; // 같은 숙소의 지도 · 참고 링크
+      if (p.link && !x.link) autoLink = p.link; // 같은 숙소의 지도 · 참고 링크
       closeSugg(); paintLinked();
     }
     el.place.addEventListener("input", () => { if (link0 && norm(el.place.value) === norm(link0.name) && !linked()) pick = link0; suggest(); });
-    el.place.addEventListener("focus", suggest);
+    el.place.addEventListener("focus", () => suggest(true));
+    el.place.addEventListener("click", () => { if (sugg.hidden) suggest(true); });
     el.place.addEventListener("blur", () => setTimeout(closeSugg, 150));
     el.place.addEventListener("keydown", (e) => {
       if (sugg.hidden || e.isComposing) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % hits.length;
-        [...sugg.children].forEach((li, i) => li.setAttribute("aria-selected", i === hi));
-        sugg.children[hi].scrollIntoView({ block: "nearest" });
+        const lis = [...sugg.querySelectorAll("[data-sm-hit]")];
+        lis.forEach((li, i) => li.setAttribute("aria-selected", i === hi));
+        lis[hi].scrollIntoView({ block: "nearest" });
         el.place.setAttribute("aria-activedescendant", "sm-o" + hi);
       } else if (e.key === "Enter" && hi >= 0) { e.preventDefault(); choose(hits[hi]); }
     });
@@ -299,7 +316,25 @@ JJ.schedModal = (function () {
       if (!b) return;
       type = type === b.dataset.smType ? "" : b.dataset.smType; // 다시 누르면 해제
       dlg.querySelectorAll("[data-sm-type]").forEach((n) => n.setAttribute("aria-pressed", n.dataset.smType === type));
+      JJ.motion.resize(box, paintWhere);
     });
+    // 이동이면 장소 칸 대신 출발지 → 도착지
+    function paintWhere() {
+      const move = type === "transit";
+      $("[data-sm-place]").hidden = move;
+      $("[data-sm-ends]").hidden = !move;
+      el.place.placeholder = type === "meal" ? "맛집 선택 또는 직접 입력" : type === "cafe" ? "카페 선택 또는 직접 입력" : "장소 검색 또는 직접 입력";
+      closeSugg();
+    }
+    // 이동 → 다른 유형: 연결된 이동경로를 어떻게 할지 (저장할 때 한 번)
+    let routeDo = "";
+    const askRoute = document.createElement("div");
+    askRoute.className = "sm-acts";
+    askRoute.hidden = true;
+    askRoute.innerHTML = '<button class="sm-btn" type="button" data-sm-rt="">취소</button><button class="sm-btn" type="button" data-sm-rt="keep">이동경로는 남기기</button><button class="sm-btn sm-btn--leave" type="button" data-sm-rt="del">이동경로도 삭제</button>';
+    $(".sm-foot").appendChild(askRoute);
+    const showAsk = (on) => { askRoute.hidden = !on; $("[data-sm-acts]").hidden = on; say(on ? "이 일정과 연결된 이동경로를 어떻게 할까요?" : ""); };
+    askRoute.addEventListener("click", (e) => { const b = e.target.closest("[data-sm-rt]"); if (!b) return; showAsk(false); routeDo = b.dataset.smRt; if (routeDo) form.requestSubmit(); });
     form.addEventListener("change", (e) => {
       if (e.target === el.tbd) { if (el.tbd.checked) { timeEls.forEach((t) => t.setAttribute("aria-invalid", "false")); if (sh.timeErr()) say(""); } else el.start.disabled = false; }
       paintTime();
@@ -325,12 +360,13 @@ JJ.schedModal = (function () {
       const timeCh = ch("start") || ch("end") || ch("tbd") || ch("endNextDay");
       if (timeCh && en && !s) return fail("시작 시간도 적어 주세요.", el.start, true);
       if (timeCh && s && en && mins(en) < mins(s) && !v.endNextDay) return fail("종료 시간이 시작 시간보다 빨라요. 다음 날 끝나면 「다음 날 종료」를 켜 주세요.", el.endNextDay, true);
-      if (ch("stayMin") && v.stayMin !== "" && !(Number(v.stayMin) >= 0)) return fail("소요시간을 확인해 주세요.", el.stayMin);
-      if (ch("cost") && v.cost !== "" && !(Number(v.cost) >= 0)) return fail("예상 비용을 확인해 주세요.", el.cost);
-      if (ch("link") && v.link && !/^https?:\/\//i.test(v.link)) return fail("참고 링크는 http 로 시작하는 주소로 적어 주세요.", el.link);
       if (isEdit && o.item.fixed && (ch("start") || ch("end") || ch("tbd") || ch("date")) && !warnedFixed) { warnedFixed = true; return fail("고정 일정의 날짜나 시간이 바뀌어요. 맞으면 「저장」을 한 번 더 눌러 주세요."); }
       const now = isEdit ? T().get(o.trip, "schedule", o.item.id) : null;
       if (isEdit && !now && !warnedGone) { warnedGone = true; return fail("다른 기기에서 지워진 일정이에요. 「저장」을 한 번 더 누르면 다시 만들어요."); }
+
+      const isMove = v.type === "transit";
+      const rts = isEdit && o.routes ? o.routes(o.item.id) : [];
+      if (first.type === "transit" && !isMove && rts.length && !routeDo) { showAsk(true); askRoute.querySelector("button").focus(); return; }
 
       // 바뀐 칸만
       const patch = {};
@@ -343,15 +379,11 @@ JJ.schedModal = (function () {
       }
       OPTS.forEach((k) => {
         if (!el[k] || (isEdit && !ch(k))) return;
-        patch[k] = k === "fixed" ? v.fixed === "1" : k === "stayMin" || k === "cost" ? (v[k] === "" ? null : Number(v[k])) : v[k];
+        patch[k] = v[k];
       });
-      // 시작 · 종료 · 체류 시간을 서로 맞춤 (종료 시간이 기준)
-      if (s && en && (!isEdit || timeCh || ch("stayMin"))) patch.stayMin = mins(en) + (v.endNextDay ? 1440 : 0) - mins(s);
-      else if (s && !en && Number(v.stayMin) > 0 && (!isEdit || ch("stayMin"))) {
-        const t = mins(s) + Number(v.stayMin);
-        patch.end = `${String(Math.floor((t % 1440) / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
-        patch.endNextDay = t >= 1440;
-      } else if (isEdit && ch("end") && !en && !v.tbd && !ch("stayMin")) patch.stayMin = null; // 종료 시간을 지움 → 거기서 계산한 체류 시간도
+      // 소요시간은 시작 · 종료 시간에서 계산
+      if (s && en && (!isEdit || timeCh)) patch.stayMin = mins(en) + (v.endNextDay ? 1440 : 0) - mins(s);
+      else if (isEdit && ch("end") && !en && !v.tbd) patch.stayMin = null; // 종료 시간을 지움 → 거기서 계산한 체류 시간도
       if (!en && endNext0 && isEdit && ch("end") && !v.tbd) patch.endNextDay = false;
       // 장소: 고른 곳은 id 로 연결, 글자를 고치면 직접 입력
       if (!isEdit || ch("place") || ch("link_")) {
@@ -359,6 +391,13 @@ JJ.schedModal = (function () {
         patch.placeId = linked() && pick.kind === "place" ? pick.id : "";
         patch.foodId = linked() && pick.kind === "food" ? pick.id : "";
         if (!isEdit && !patch.foodId) delete patch.foodId;
+        if (autoLink && linked()) patch.link = autoLink;
+      }
+      if (isMove) {
+        if (!isEdit || ch("from") || ch("to") || ch("type")) { patch.from = v.from; patch.to = v.to; }
+        if (ch("type") || !isEdit) patch.routeOff = false;
+        if ((now || x).foodId || patch.foodId) patch.foodId = ""; // 이동 일정은 매장 방문이 아님 (장소 글자는 남김)
+        if (!isEdit) { patch.place = ""; patch.placeId = ""; }
       }
       const base = now || (o.item ? { ...o.item } : { ...(o.preset || {}) });
       const next = { ...base, ...patch, date: base.date && isEdit ? base.date : o.date };
@@ -368,20 +407,34 @@ JJ.schedModal = (function () {
       }
       if (next.source === "sheet") next.source = "sheet-edited"; // 시트에서 온 일정을 고치면 「시트 자료 해제」 때 지우지 않음
 
+      // 이동 일정 ↔ 이동경로 (일정 하나에 하나, id 가 정해져 있어 두 번 생기지 않음)
+      const ops = [];
+      if (isMove && !rts.length && !next.routeOff) {
+        if (!next.id) next.id = T().newId("sc");
+        if (next.order == null) next.order = T().items(o.trip, "schedule").reduce((n, y) => Math.max(n, y.order || 0), 0) + 1;
+        if (next.from == null) { next.from = v.from; next.to = v.to; }
+        // 전에 남겨 둔 이동경로가 있으면 그것을 다시 연결 (이동수단 · 비용 · 메모 유지). 다른 일정에 연결됐으면 새로 만듦
+        const ex = T().get(o.trip, "transport", `tr-ev-${next.id}`), link = { kind: "move", scheduleId: next.id, placeAt: "", date: next.date, from: "", to: "", depTime: "", arrTime: "" };
+        ops.push({ coll: "transport", item: ex && !ex.scheduleId ? { ...ex, ...link } : { id: ex ? T().newId("tr") : `tr-ev-${next.id}`, ...link, mode: "", order: T().items(o.trip, "transport").reduce((n, t) => Math.max(n, t.order || 0), 0) + 1 } });
+      } else if (!isMove && first.type === "transit" && rts.length) rts.forEach((r) => {
+        ops.push(routeDo === "del" ? { coll: "transport", id: r.id, del: true } : { coll: "transport", item: o.loose(r) });
+      });
+
       sh.saving(true);
       try {
-        T().put(o.trip, "schedule", next);
+        if (ops.length) T().bulk(o.trip, [...ops, { coll: "schedule", item: next }]);
+        else T().put(o.trip, "schedule", next);
       } catch (ex) { // 저장하지 못하면 모달과 입력 내용을 그대로
         sh.saving(false);
         return fail(ex.message || "저장하지 못했어요. 다시 눌러 주세요.");
       }
-      JJ.toast(isEdit ? "일정을 고쳤어요." : "일정을 추가했어요.");
+      JJ.toast(isEdit ? "일정을 고쳤어요." : isMove && ops.length ? "일정과 이동경로를 추가했어요." : "일정을 추가했어요.");
       sh.shut();
     });
 
     // 처음 화면
     sh.show();
-    paintTime(); paintLinked(); grow();
+    paintTime(); paintWhere(); paintLinked(); grow();
     el.title.focus({ preventScroll: true });
     el.title.setSelectionRange(el.title.value.length, el.title.value.length);
   }

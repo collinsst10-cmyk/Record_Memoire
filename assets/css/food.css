@@ -383,3 +383,37 @@ html.fd-noscroll, html.fd-noscroll body { overflow: hidden; }
   .fd-menu__price { grid-column: 2 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
   .fd-edit__grid, .fd-menuform, .fd-visit { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- 하위 메뉴: 장소 검색 · 가고 싶은 맛집 · 가고 싶은 카페 (2026-11-29) ---------- */
+.fd-tabs { display: flex; gap: 2px; margin-bottom: 12px; padding: 4px; border-radius: 12px; background: #EDE5CA; width: fit-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.fd-tab { flex: none; min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: none; font-size: .9375rem; color: var(--fd-ink2); white-space: nowrap; cursor: pointer; }
+.fd-tab.is-active { background: var(--fd-ink); color: var(--fd-card); }
+.fd-tab:focus-visible { outline: 2px solid var(--fd-ink); outline-offset: 2px; }
+.fd:not([data-tab="search"]) :is(.fd-bar, .fd-mapcol) { display: none; }
+.fd:not([data-tab="search"]) .fd-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.fd:not([data-tab="search"]) .fd-left { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; height: auto; min-height: 0; }
+.fd:not([data-tab="search"]) .fd-saved { overflow: visible; scrollbar-gutter: auto; }
+.fd:not([data-tab="search"]) .fd-pane { position: static; width: auto; box-shadow: none; }
+.fd-visits { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.fd-visit-d { display: inline-flex; align-items: center; min-height: 26px; padding: 0 9px; border-radius: 7px; background: var(--fd-sel); font-size: .75rem; color: var(--fd-ink); text-decoration: none; white-space: nowrap; }
+.fd-visit-d:hover { background: var(--fd-panel-h); }
+.fd-item .fd-visits { flex: 0 1 auto; justify-content: flex-end; max-width: 46%; }
+.fd-gal .fd-visits { padding: 0 10px 10px; }
+.fd-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 10px; border: 1px dashed #C9BE98; border-radius: 10px; background: #FFFCF3; color: var(--fd-ink2); text-align: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.fd-drop:hover, .fd-drop.is-over { border-color: var(--fd-ink); background: var(--fd-panel-in); }
+.fd-drop img { max-width: 100%; max-height: 160px; border-radius: 8px; object-fit: contain; }
+@media (min-width: 881px) {
+  .fd:not([data-tab="search"]) .fd-list { display: grid; align-content: start; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fd:not([data-tab="search"])[data-sheet="1"] .fd-left { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); column-gap: 18px; }
+  .fd:not([data-tab="search"])[data-sheet="1"] .fd-list { grid-template-columns: minmax(0, 1fr); }
+  .fd:not([data-tab="search"])[data-sheet="1"] .fd-main__head { grid-column: 1; }
+  .fd:not([data-tab="search"])[data-sheet="1"] .fd-saved { grid-column: 1; }
+  .fd:not([data-tab="search"]) [data-fd-part="sheet"] { grid-column: 2; grid-row: 1 / span 2; height: clamp(520px, calc(100svh - 300px), 780px); }
+  .fd:not([data-tab="search"]):not([data-sheet="1"]) [data-fd-part="sheet"] { grid-column: 1; }
+}
+@media (max-width: 880px) {
+  .fd-tab { min-height: 44px; padding: 0 12px; }
+  .fd-visit-d { min-height: 34px; }
+  .fd:not([data-tab="search"]) [data-fd-part="sheet"]:not([hidden]) { position: fixed; z-index: 60; inset: 12px; height: auto; min-height: 0; }
+}
+@media (max-width: 560px) { .fd-item .fd-visits { flex: 1 1 100%; max-width: none; justify-content: flex-start; } }
