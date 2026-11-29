@@ -1,0 +1,163 @@
+/* =========================================================
+   가족일기 (views/family.js) · 결혼준비 (views/wedding.js) — PC 기준 (2026-11-29)
+   사진과 이야기가 먼저 보이는 화면. 색은 공식 팔레트만. 팝업 입력 칸 · 버튼은 sched-modal.css 의 .sm-* 를 같이 씀
+   ========================================================= */
+.fam { padding-top: 12px; padding-bottom: 72px; }
+.fam-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.fam-sync { margin: 0; font-size: var(--fs-xs); color: var(--c-muted); }
+.fam-sync:not(:empty) { margin-bottom: 10px; }
+.fam :is(button, a):focus-visible, .fam-dlg button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.fam-link { padding: 0; border: 0; background: none; font: inherit; font-size: .875rem; color: var(--c-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.fam-link:hover { color: var(--navy); }
+
+/* ---------- 하위 메뉴 ---------- */
+.fam-tabs { position: relative; display: flex; gap: 34px; margin-bottom: 28px; border-bottom: 1px solid var(--c-line); }
+.fam-tab { display: inline-flex; align-items: center; min-height: 46px; font-size: 1rem; color: var(--c-muted); white-space: nowrap; transition: color .2s ease; }
+.fam-tab:hover, .fam-tab.is-active { color: var(--navy); }
+.fam-tab.is-active { font-weight: var(--fw-4); }
+.fam-tabs__line { position: absolute; left: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--navy); transform-origin: 0 50%; }
+
+/* ---------- 버튼 · 입력 ---------- */
+.fam-btn, .fam-dd { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 16px; border: 1px solid var(--c-line); border-radius: 11px; background: var(--c-surface); font: inherit; font-size: .9375rem; color: var(--navy); white-space: nowrap; cursor: pointer; transition: background-color .18s ease; }
+.fam-btn:hover, .fam-dd:hover { background: var(--buttercup-sky); }
+.fam-btn--navy { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
+.fam-btn--navy:hover { background: var(--navy-2); }
+.fam-dd { position: relative; padding: 0 34px 0 14px; color: var(--c-ink-soft); }
+.fam-dd > span { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.fam-dd::after { content: ""; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border: solid currentColor; border-width: 0 1.4px 1.4px 0; transform: rotate(45deg); }
+.fam-dd.is-set { border-color: var(--dewy-blue); background: var(--c-sky); color: var(--navy); }
+.fam-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
+.fam-bar__side { display: flex; align-items: center; gap: 8px; }
+.fam-search { width: 200px; height: 42px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 11px; background: var(--c-surface); box-shadow: none; font: inherit; font-size: .9375rem; color: var(--c-ink); }
+.fam-search::placeholder { color: #8C97A5; }
+.fam-search:focus { outline: 2px solid var(--dewy-blue); outline-offset: 0; border-color: var(--dewy-blue); }
+.fam-more { display: flex; justify-content: center; margin-top: 40px; }
+.fam-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 360px; margin: 0; border-radius: 18px; background: var(--c-surface); font-size: 1.125rem; color: var(--c-ink-soft); }
+.fam-empty p { margin: 0; }
+
+/* ---------- 사진 · 글 조각 ---------- */
+.fam-pic { position: relative; display: block; overflow: hidden; border-radius: 14px; background: var(--buttercup-sky); }
+.fam-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-slow) var(--ease), transform .6s var(--motion-ease); }
+.fam-paper { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 12%; background: linear-gradient(160deg, var(--c-surface), var(--buttercup-sky)); }
+.fam-paper > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font-size: 1.0625rem; line-height: 1.8; text-align: center; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.fam-meta { display: flex; flex-wrap: wrap; margin: 0; font-size: .875rem; color: var(--c-muted); }
+.fam-meta span:not(:first-child)::before { content: "·"; margin: 0 7px; }
+.fam-card__who { display: block; font-size: .875rem; color: var(--c-accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- 전체개요 ---------- */
+.fam-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; margin-bottom: 22px; }
+.fam-head h1, .wed h1 { font-size: 2.25rem; font-weight: var(--fw-3); line-height: 1.25; letter-spacing: -.01em; color: var(--navy); }
+.fam-lead { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border-radius: 20px; background: var(--c-surface); color: var(--c-ink); }
+.fam-lead .fam-pic { height: clamp(400px, 40vw, 540px); border-radius: 0; }
+.fam-lead__text { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; padding: 32px 40px; }
+.fam-lead__text strong { font-size: 1.75rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--navy); overflow-wrap: anywhere; }
+.fam-lead__body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; font-size: 1rem; line-height: 1.85; color: var(--c-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.fam-sec { margin-top: 56px; }
+.fam-sec__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 12px; }
+.fam-sec__head h2 { font-size: 1.375rem; font-weight: var(--fw-4); color: var(--navy); }
+.fam-sec__head a { font-size: var(--fs-sm); color: var(--c-accent); }
+.fam-sec__head a:hover { color: var(--navy); }
+
+/* ---------- 이야기 카드 ---------- */
+.fam-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 28px; margin: 0; padding: 0; list-style: none; }
+.fam-grid--wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fam-item { min-width: 0; }
+.fam-card { display: block; color: var(--c-ink); }
+.fam-card .fam-pic { aspect-ratio: 5 / 4; margin-bottom: 14px; }
+.fam-card--wide .fam-pic { aspect-ratio: 3 / 2; }
+.fam-card__title { display: block; margin-top: 4px; font-size: 1.1875rem; font-weight: var(--fw-4); line-height: 1.45; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam-card__text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 4px; font-size: .9375rem; line-height: 1.7; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.fam-card__title + .fam-card__who, .fam-card__text + .fam-card__who { margin-top: 6px; }
+@media (hover: hover) { :is(.fam-card, .fam-lead, .fam-just button):hover img { transform: scale(1.015); } }
+
+/* ---------- 사진 줄 맞춤 (원래 비율) ---------- */
+.fam-just { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fam-just li { flex: calc(var(--r) * 100) 1 calc(var(--r) * 250px); max-width: calc(var(--r) * 350px); min-width: 0; }
+.fam-just button { position: relative; display: block; width: 100%; aspect-ratio: var(--r); padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: var(--buttercup-sky); cursor: zoom-in; }
+.fam-just img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-slow) var(--ease), transform .6s var(--motion-ease); }
+.fam-year + .fam-year { margin-top: 44px; }
+.fam-year h2 { margin-bottom: 14px; font-size: 1.375rem; font-weight: var(--fw-3); color: var(--navy); }
+
+/* ---------- 이야기 한 편 ---------- */
+.fam-story { display: flex; flex-direction: column; align-items: center; gap: 36px; }
+.fam-story__head { width: min(100%, 760px); padding-top: 12px; text-align: center; }
+.fam-story__head .fam-meta { justify-content: center; font-size: .9375rem; }
+.fam-story__head h1 { margin-top: 10px; font-size: 2.25rem; font-weight: var(--fw-3); line-height: 1.4; color: var(--navy); overflow-wrap: anywhere; }
+.fam-story__who { margin: 10px 0 0; font-size: 1rem; color: var(--c-accent); }
+.fam-story__lead { position: relative; width: min(100%, calc(var(--r) * 680px)); aspect-ratio: var(--r); padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: var(--buttercup-sky); cursor: zoom-in; }
+.fam-story__lead img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fam-story__body { width: min(100%, 720px); margin: 0; font-size: 1.125rem; line-height: 2; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-ink); }
+.fam-story .fam-just { justify-content: center; width: 100%; }
+.fam-story__acts { display: flex; gap: 20px; }
+.fam-near { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; width: 100%; padding-top: 22px; border-top: 1px solid var(--c-line); }
+.fam-near a { display: block; min-width: 0; color: var(--navy); }
+.fam-near small { display: block; font-size: .8125rem; color: var(--c-muted); }
+.fam-near a span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam-near a:hover span { color: var(--c-accent); }
+.fam-near__r { text-align: right; }
+
+/* ---------- 사진 확대 ---------- */
+.fam-zoom { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(18, 30, 48, .95); color: var(--cloud-puff); }
+.fam-zoom::backdrop { background: transparent; }
+.fam-zoom__pic { position: absolute; inset: 28px 28px 104px; }
+.fam-zoom__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.fam-zoom__bar { position: absolute; left: 32px; right: 32px; bottom: 20px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 24px; min-height: 60px; }
+.fam-zoom__info h2 { margin: 0; font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.5; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fam-zoom__info p { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--dewy-blue); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.fam-zoom__acts { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.fam-zoom__acts--end { justify-content: flex-end; }
+.fam-zoom__acts span { min-width: 72px; text-align: center; }
+.fam-zoom__acts :is(button, a) { display: inline-flex; align-items: center; min-height: 42px; padding: 0 18px; border: 0; border-radius: 11px; background: rgba(255, 247, 214, .12); font: inherit; color: inherit; white-space: nowrap; cursor: pointer; transition: background-color .18s ease; }
+.fam-zoom__acts :is(button, a):hover { background: rgba(255, 247, 214, .24); }
+.fam-zoom :is(button, a):focus-visible { outline: 2px solid var(--cloud-puff); outline-offset: 2px; }
+
+/* ---------- 이야기 쓰기 ---------- */
+.fam-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 32px; align-items: start; }
+.fam-req { margin-left: 4px; font-size: .75rem; font-style: normal; color: var(--c-accent); }
+.fam-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.fam-two .sm-f + .sm-f { margin-top: 0; }
+.fam-form .sm-type { flex: 0 1 auto; min-width: 0; min-height: 40px; padding: 0 14px; font-size: .9375rem; }
+.fam-form .sm-types:not(:empty) + .fam-add { margin-top: 8px; }
+.fam-add, .fam-catrow { display: flex; align-items: center; gap: 8px; }
+.fam-add .sm-in, .fam-catrow .sm-in { flex: 1; min-width: 0; height: 42px; font-size: 1rem; }
+.fam-add .sm-btn, .fam-catrow .sm-btn, .fam-catmv .sm-btn { flex: none; min-height: 42px; padding: 0 16px; font-size: .9375rem; }
+.fam-form .sm-row { margin-bottom: 6px; }
+.fam-form .sm-row .sm-lab { margin-bottom: 0; }
+.fam-text.sm-in { height: 220px; padding: 12px 14px; line-height: 1.75; resize: none; }
+.fam-star { margin-top: 12px; color: var(--navy); }
+.fam-ups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fam-up { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 1; border-radius: 11px; background: var(--buttercup-sky); font-size: .875rem; color: var(--c-ink-soft); cursor: grab; }
+.fam-up img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.fam-up.is-cover { box-shadow: 0 0 0 2px var(--navy); }
+.fam-up.is-drag { opacity: .45; }
+.fam-up__top, .fam-up__move { position: absolute; left: 0; right: 0; display: flex; gap: 1px; }
+.fam-up__top { top: 0; }
+.fam-up__move { bottom: 0; opacity: 0; transition: opacity .16s ease; }
+.fam-up:is(:hover, :focus-within) .fam-up__move { opacity: 1; }
+.fam-up button { flex: 1; min-height: 28px; padding: 0 4px; border: 0; background: rgba(255, 253, 244, .92); font: inherit; font-size: .75rem; color: var(--navy); white-space: nowrap; cursor: pointer; }
+.fam-up button:hover:not(:disabled) { background: var(--c-surface); color: var(--c-accent); }
+.fam-up button:disabled { color: #A3A9B0; cursor: default; }
+.fam-up button[aria-pressed="true"] { background: var(--navy); color: var(--cloud-puff); }
+.fam-up--add { border: 1px dashed var(--c-line-strong); background: transparent; cursor: pointer; transition: background-color .18s ease; }
+.fam-up--add:hover { background: var(--buttercup-sky); color: var(--navy); }
+.fam-up--add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fam-up--add:focus-within { outline: 2px solid var(--dewy-blue); }
+
+/* ---------- 분류 관리 ---------- */
+.fam-dlg--cats.sm { width: min(440px, calc(100vw - 32px)); }
+.fam-cats { margin: 0; padding: 0; list-style: none; }
+.fam-cats li { padding: 4px 0; }
+.fam-cats .fam-catrow .sm-in:not(:focus) { border-color: transparent; background: transparent; }
+.fam-cats .fam-catrow .sm-in:hover:not(:focus) { background: var(--buttercup-sky); }
+.fam-cats .fam-catrow .sm-btn { border-color: transparent; background: none; }
+.fam-catmv { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; padding: 6px 0 8px; font-size: .9375rem; color: var(--sm-sub); }
+.fam-catmv label { flex: 1; min-width: 0; }
+.fam-catmv label .sm-in { height: 42px; margin-top: 4px; font-size: 1rem; }
+.fam-catmv > span { margin-right: auto; align-self: center; }
+.fam-catadd { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--c-line); }
+
+/* ---------- 결혼준비 (기본 화면) ---------- */
+.wed { min-height: 52vh; padding-top: 56px; padding-bottom: 72px; }
+.wed p { margin: 10px 0 0; font-size: 1.0625rem; color: var(--c-ink-soft); }
+
+@media (prefers-reduced-motion: reduce) { .fam-pic img, .fam-just img, .fam-up__move { transition: none; } }

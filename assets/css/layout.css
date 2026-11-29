@@ -233,3 +233,17 @@
   .site-footer__inner { grid-template-columns: 1fr; padding-block: var(--sp-6); }
   .section-head { align-items: flex-start; flex-direction: column; gap: var(--sp-3); }
 }
+
+/* ---------- PC 헤더: 메뉴 10개 (2026-11-29) ----------
+   관리자는 글자 메뉴로, 톱니바퀴는 좁은 화면 전용. 폭이 좁아지면 메뉴를 아래 줄로 내림 */
+@media (min-width: 881px) {
+  .site-header .header-icon { display: none; }
+  .site-header .site-nav__list { gap: clamp(10px, 1.55vw, 24px); }
+}
+@media (min-width: 881px) and (max-width: 1180px) {
+  :root { --header-h: 116px; }
+  .site-header__inner { flex-wrap: wrap; align-content: center; row-gap: 0; }
+  .site-header__actions { margin-left: auto; }
+  .site-header .site-nav { order: 3; width: 100%; margin: 0; }
+  .site-header .site-nav__list { justify-content: space-between; gap: 8px; }
+}
