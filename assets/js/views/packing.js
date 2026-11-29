@@ -104,7 +104,7 @@ JJ.hmPack = (function () {
   }
   const ownerPick = (v) => `<fieldset class="pk-pick"><legend class="visually-hidden">담당자</legend>${OWNERS().map(([k, l]) => `<label><input type="radio" name="owner" value="${k}"${v === k ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</fieldset>`;
   const formFoot = `<button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>취소</button><button class="pk-btn pk-btn--navy" type="submit">저장</button>`;
-  const nameQty = (x) => `<label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" value="${esc(x.name)}">
+  const nameQty = (x) => `<div class="pk-name-field"><label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="pk-suggestions" aria-expanded="false" value="${esc(x.name)}"><ul id="pk-suggestions" class="pk-suggestions" role="listbox" aria-label="추천 준비물" hidden></ul></div>
       <label class="visually-hidden" for="pk-qty">수량 (선택)</label><input class="pk-in pk-in--qty" id="pk-qty" name="qty" maxlength="20" placeholder="수량(선택)" autocomplete="off" value="${esc(x.qty)}">`;
   const artwork = JJ.packingIllustrations;
   const illustration = (x, category, preview = false) => {
@@ -306,10 +306,38 @@ JJ.hmPack = (function () {
       const category = form.elements.category?.value || form.dataset.key;
       preview.outerHTML = illustration({ name: form.elements.name.value }, category, true);
     };
+    const closeSuggestions = (input) => {
+      input.form.querySelector(".pk-suggestions").hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+    };
+    const drawSuggestions = (input) => {
+      const form = input.form;
+      const category = form.elements.category?.value || form.dataset.key;
+      const choices = artwork.suggest(input.value, category);
+      const list = form.querySelector(".pk-suggestions");
+      list.innerHTML = choices.map((item, i) => `<li id="pk-suggestion-${i}" role="option" aria-selected="false" data-pk-suggestion="${esc(item.label)}">${esc(item.label)}<small>${esc(item.category)}</small></li>`).join("");
+      list.hidden = !choices.length;
+      input.setAttribute("aria-expanded", String(!!choices.length));
+      input.removeAttribute("aria-activedescendant");
+    };
+    const chooseSuggestion = (input, option) => {
+      input.value = option.dataset.pkSuggestion;
+      closeSuggestions(input);
+      updatePreview(input.form);
+    };
+    const onSuggestion = (e) => {
+      const option = e.target.closest("[data-pk-suggestion]");
+      if (option && box()?.contains(option)) chooseSuggestion(option.closest("form").elements.name, option);
+    };
+    const onSuggestionDown = (e) => {
+      if (e.target.closest("[data-pk-suggestion]")) e.preventDefault();
+    };
     const onInput = (e) => {
       if (e.target.name === "name" || e.target.name === "category") {
         const form = e.target.closest("[data-pk-form]");
         if (form) updatePreview(form);
+        if (e.target.id === "pk-n" && !e.isComposing) drawSuggestions(e.target);
       }
     };
     const onChange = (e) => {
@@ -323,7 +351,11 @@ JJ.hmPack = (function () {
       if (!box() || !box().contains(f) || !f.dataset.pkForm) return;
       e.preventDefault();
       const type = f.dataset.pkForm, key = f.dataset.key, g = (n) => f.elements[n].value.trim();
-      const name = g("name");
+      const typedName = g("name");
+      const category = f.elements.category?.value || key;
+      const previousName = type === "edit" ? T().get(ctx.trip, "packing", key)?.name : null;
+      const name = type === "name" || typedName === previousName ? typedName
+        : artwork.exactName(typedName, category)?.label || typedName;
       if (!name) { JJ.toast(type === "name" ? "분류 이름을 적어 주세요." : "준비물명을 적어 주세요."); f.elements.name.focus(); return; }
       if (type === "add") {
         const qty = g("qty");
@@ -356,7 +388,34 @@ JJ.hmPack = (function () {
       }
       paint();
     };
-    const onKey = (e) => { if (e.key === "Escape" && !e.isComposing && s.form && box() && box().contains(e.target)) closeForm(); };
+    const onKey = (e) => {
+      if (e.isComposing || e.keyCode === 229) return;
+      const input = e.target;
+      if (input.id === "pk-n" && input.getAttribute("aria-expanded") === "true") {
+        const options = [...input.form.querySelectorAll("[data-pk-suggestion]")];
+        const active = options.findIndex((option) => option.id === input.getAttribute("aria-activedescendant"));
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          closeSuggestions(input);
+          return;
+        }
+        if (e.key === "Enter" && active >= 0) {
+          e.preventDefault();
+          chooseSuggestion(input, options[active]);
+          return;
+        }
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          e.preventDefault();
+          const next = e.key === "ArrowDown" ? (active + 1) % options.length : (active <= 0 ? options.length - 1 : active - 1);
+          options.forEach((option, i) => option.setAttribute("aria-selected", String(i === next)));
+          input.setAttribute("aria-activedescendant", options[next].id);
+          options[next].scrollIntoView({ block: "nearest" });
+          return;
+        }
+      }
+      if (e.key === "Escape" && s.form && box()?.contains(input)) closeForm();
+    };
 
     // 끌어서 놓기 (마우스): 카드 머리 = 분류 순서, 세부항목 = 순서 · 다른 분류로. 터치는 「분류 관리」 · 수정의 위로 · 아래로
     const onDragStart = (e) => {
@@ -413,9 +472,12 @@ JJ.hmPack = (function () {
 
     // 데이터가 바뀌면 (내 저장 · 상대방 저장 · 동기화) 이 영역만 다시 그림. 글자를 입력 중(한글 조합)이거나 끄는 중이면 끝난 뒤에
     const onData = () => { if (drag || typing()) { stale = true; return; } paint(); };
-    const onBlur = () => setTimeout(() => { if (stale && !drag && !typing()) paint(); }, 400);
+    const onBlur = (e) => {
+      if (e.target.id === "pk-n") closeSuggestions(e.target);
+      setTimeout(() => { if (stale && !drag && !typing()) paint(); }, 400);
+    };
 
-    const on = [["click", onClick], ["change", onChange], ["input", onInput], ["submit", onSubmit], ["keydown", onKey], ["focusout", onBlur], ["dragstart", onDragStart], ["dragover", onDragOver], ["drop", onDrop], ["dragend", onDragEnd]];
+    const on = [["click", onClick], ["click", onSuggestion], ["mousedown", onSuggestionDown], ["change", onChange], ["input", onInput], ["compositionend", onInput], ["submit", onSubmit], ["keydown", onKey], ["focusout", onBlur], ["dragstart", onDragStart], ["dragover", onDragOver], ["drop", onDrop], ["dragend", onDragEnd]];
     on.forEach(([k, f]) => root.addEventListener(k, f));
     const onImageError = ({ target }) => {
       if (!target.matches?.(".pk-illustration img")) return;
