@@ -40,6 +40,7 @@
   <link rel="stylesheet" href="assets/css/maji.css?v=1">
   <link rel="stylesheet" href="assets/css/schedule.css?v=20261129-calm-pc">
   <link rel="stylesheet" href="assets/css/cover.css?v=compact2">
+  <link rel="stylesheet" href="assets/css/cafes.css?v=20261129-cafe">
   <link rel="stylesheet" href="assets/css/motion.css?v=20261129-motion">
 </head>
 <body>
@@ -69,6 +70,15 @@
           </li>
           <li><a class="site-nav__link" href="#/story" data-nav="story">우리의 이야기</a></li>
           <li><a class="site-nav__link" href="#/maji" data-nav="maji">마지</a></li>
+          <li class="nav-drop" data-nav-group="cafes-overview cafes-wish cafes-visits cafes-map">
+            <a class="site-nav__link nav-drop__btn" href="#cafes" aria-expanded="false" aria-controls="nav-drop-cafes">카페탐방</a>
+            <ul class="nav-drop__menu" id="nav-drop-cafes">
+              <li><a href="#/cafes" data-nav="cafes-overview">전체개요</a></li>
+              <li><a href="#/cafes/wish" data-nav="cafes-wish">가보고 싶은 카페</a></li>
+              <li><a href="#/cafes/visits" data-nav="cafes-visits">방문 기록</a></li>
+              <li><a href="#/cafes/map" data-nav="cafes-map">카페 지도</a></li>
+            </ul>
+          </li>
           <li><a class="site-nav__link" href="#/trips" data-nav="trips">여행 계획</a></li>
         </ul>
       </nav>
@@ -180,8 +190,9 @@
   <script src="assets/js/travel-geo.js?v=20261128-geo3"></script>
   <script src="assets/js/travel-seed.js?v=20261128-honeymoon"></script>
   <script src="assets/js/travel.js?v=20261129-cat-manage"></script>
+  <script src="assets/js/cafes.js?v=20261129-cafe"></script>
   <script src="assets/js/cover.js?v=compact2"></script>
-  <script src="assets/js/cloud.js?v=20261128-honeymoon"></script>
+  <script src="assets/js/cloud.js?v=20261129-cafe"></script>
   <script src="assets/js/components.js?v=compact2"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/views/home.js?v=20261129-favicon"></script>
@@ -202,6 +213,7 @@
   <script src="assets/js/views/route-modal.js?v=20261129-routes"></script>
   <script src="assets/js/views/honeymoon.js?v=20261129-motion"></script>
   <script src="assets/js/views/trips.js?v=20261129-motion"></script>
+  <script src="assets/js/views/cafes.js?v=20261129-cafe"></script>
   <script src="assets/js/views/admin.js?v=20261129-motion"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/router.js?v=20261129-motion"></script>
