@@ -768,7 +768,7 @@ JJ.honeymoon = (function () {
     const end = tmin(x.end) !== null || tr?.arrTime ? sp.e : null;
     const label = sp.s === null ? "시간 미정" : hhmm(sp.s) + (end === null ? "" : " ~ " + hhmm(end) + (end >= 1440 ? " (+1일)" : ""));
     const duration = pc ? eventDuration(x, sp) : "";
-    if (pc) return `<li class="hm-tile" data-ev="${esc(x.id)}">
+    if (pc) return `<li class="hm-tile" data-ev="${esc(x.id)}" data-kind="${esc(x.type || (tr ? "transit" : "etc"))}">
         <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
           <span class="hm-tile__time">${esc(label).replace(" (+1일)", " <small>(+1일)</small>")}</span>
           <span class="hm-tile__main"><strong>${esc(x.title)}</strong>${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}</span>
