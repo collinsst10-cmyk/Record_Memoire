@@ -1137,6 +1137,7 @@ JJ.honeymoon = (function () {
         return ids.map(cityOf).filter(Boolean).map((c) => ({ id: c.id, name: cityName(c), en: c.en || "", local: c.local || "", country: c.country || "" }));
       },
       places: () => list("places"), schedule: () => list("schedule"), budget: () => list("budget"), days: () => tripDays(),
+      cityOn: (date) => { const xs = date ? stayList().filter((v) => v.start && v.end && v.start <= date && date <= v.end) : []; const v = xs.find((y) => y.type !== "day" && date < y.end) || xs.find((y) => y.type !== "day") || xs[0]; return v ? v.cityId : ""; }, // 그날 머무는 도시
     };
   }
   function secOf(params) { const s = (params.query || {}).sec; return SECS.some(([k]) => k === s) ? s : "overview"; }
