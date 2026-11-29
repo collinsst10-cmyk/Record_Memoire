@@ -26,7 +26,7 @@
       <div class="sm-body kn-form kp-form">
         <div><span class="sm-lab">도안 파일 <em class="kn-req">필수</em></span>
           <ol class="kp-files" data-files></ol>
-          <label class="kp-drop" data-drop><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="도안 파일 추가"><span>파일 선택 또는 끌어 놓기</span><small>PDF · JPG · PNG · WEBP, 파일마다 15MB 까지</small></label>
+          <label class="kp-drop" data-drop><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="도안 파일 추가"><span>파일 선택 또는 끌어 놓기</span><small>PDF · JPG · PNG · WEBP, 파일마다 100MB 까지</small></label>
           <p class="sm-note" data-fnote role="status"></p>
           <div class="sm-f" data-apart hidden></div>
         </div>
@@ -140,8 +140,8 @@
         for (const i of items) {
           if (i.f) continue;
           btn.textContent = `올리는 중 ${++n}/${fresh}`;
-          i.f = await K().upload(i.n);
-          up.push(i.f.id);
+          const at = `올리는 중 ${n}/${fresh}`;
+          i.f = await K().upload(i.n, (pct) => { btn.textContent = `${at} · ${pct}%`; }, (made) => up.push(made));
         }
         btn.textContent = "저장하는 중";
         const base = { catId: cat, source: f.source.value.trim(), date: f.date.value }, memo = f.memo.value.trim(), ops = [];
@@ -582,6 +582,8 @@
       if (typing && document.activeElement === typing) return;
       drawPane(tab === "memo");
     }
+    const onLoad = (e) => { const w = paper.querySelector(".kp-wait[role=status]"); if (w && pat() && pat().files.some((f) => f.id === e.detail.id)) w.textContent = `원본을 불러오고 있어요. ${e.detail.pct}%`; };
+    document.addEventListener("jj:knit-load", onLoad);
     const onHide = () => { stash(); flushPage(); flushN(); flushMemo(); };
     document.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFull);
@@ -604,6 +606,7 @@
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("fullscreenchange", onFull);
       document.removeEventListener("jj:knit", onData);
+      document.removeEventListener("jj:knit-load", onLoad);
       window.removeEventListener("pagehide", onHide);
     };
   }

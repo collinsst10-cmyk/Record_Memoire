@@ -1,7 +1,7 @@
 /**
  * 조안코안 도안 — 원본 파일 · 쪽 그리기 · 정리본 자료 · AI 분석 (화면은 views/knit-patterns.js)
  * ---------------------------------------------------------
- * 원본 파일: 그대로 드라이브에 저장(서버 knitFile, 15MB 이하) · 불러온 파일은 이 브라우저(IndexedDB)에 잠시 보관해 다시 열 때 빠르게
+ * 원본 파일: 그대로 드라이브에 저장(서버 knitFile). 15MB 를 넘으면 8MB 조각(parts)으로 나눠 올리고, 열거나 내려받을 때 이어서 원본과 같은 파일로 되돌림 · 불러온 파일은 이 브라우저(IndexedDB)에 잠시 보관해 다시 열 때 빠르게
  *           미리보기 모드에서는 IndexedDB 에만 저장
  * PDF: PDF.js 4.10.38 (cdnjs, 무료 · 도안을 열 때만 불러옴). 여러 파일로 된 도안은 쪽 번호를 이어서 셈
  * AI : 생성 버튼을 눌렀을 때만 서버(knitAi)로 쪽 그림 + 추출한 글자를 보냄. 서버가 Google Gemini 무료 등급을 대신 부름
@@ -13,7 +13,7 @@ JJ.knitDoc = (function () {
   const PDF = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/";
   const PKG = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
   const TYPES = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-  const MAX_FILE = 15 * 1024 * 1024, MAX_FILES = 40, MAX_CACHE = 300 * 1024 * 1024;
+  const MB = 1024 * 1024, MAX_FILE = 100 * MB, WHOLE = 15 * MB, PART = 8 * MB, MAX_FILES = 40, MAX_CACHE = 300 * 1024 * 1024;
   const fail = (code, m) => Object.assign(new Error(m), { code });
 
   /* ---------- 이 브라우저의 파일 보관함 (IndexedDB) ---------- */
@@ -42,14 +42,37 @@ JJ.knitDoc = (function () {
     const old = all.filter((x) => (sum += x.size) > MAX_CACHE && x.id !== id);
     if (old.length) await tx("readwrite", (s) => old.forEach((x) => s.delete(x.id)));
   }
+  async function again(run) { // 조각 하나가 실패하면 두 번까지 다시
+    for (let i = 0; ; i++) {
+      try { return await run(); }
+      catch (e) { if (i >= 2 || !["network", "server_error", "no_file"].includes(e.code)) throw e; await new Promise((ok) => setTimeout(ok, 1500 * (i + 1))); }
+    }
+  }
+  async function fromDrive(f) {
+    const get = (id) => again(async () => {
+      const url = ((await JJ.cloud.api("photos", { ids: [id] })).photos || {})[id];
+      if (!url) throw fail("no_file", "원본 파일을 불러오지 못했어요.");
+      return (await fetch(url)).blob();
+    });
+    if (!f.parts) return get(f.id);
+    const out = [];
+    let n = 0;
+    const left = f.parts.map((id, i) => [id, i]);
+    const say = () => document.dispatchEvent(new CustomEvent("jj:knit-load", { detail: { id: f.id, pct: Math.round((n / f.parts.length) * 100) } }));
+    say();
+    await Promise.all([0, 1].map(async () => { for (let x; (x = left.shift()); ) { out[x[1]] = await get(x[0]); n++; say(); } })); // 두 개씩
+    const blob = new Blob(out, { type: f.type });
+    if (blob.size !== f.size) throw fail("no_file", "원본 파일의 일부를 불러오지 못했어요.");
+    return blob;
+  }
   const memory = new Map(); // id → Blob (이번 접속 동안)
   async function blobOf(f) {
     if (memory.has(f.id)) return memory.get(f.id);
     let blob = null;
     try { const hit = await tx("readonly", (s) => s.get(f.id)); blob = hit && hit.blob; } catch (e) {}
     if (!blob && JJ.cloud.enabled) {
-      const url = ((await JJ.cloud.api("photos", { ids: [f.id] })).photos || {})[f.id];
-      if (url) { blob = await (await fetch(url)).blob(); keep(f.id, blob).catch(() => {}); }
+      blob = await fromDrive(f);
+      keep(f.id, blob).catch(() => {});
     }
     if (!blob) throw fail("no_file", "원본 파일을 불러오지 못했어요.");
     memory.set(f.id, blob);
@@ -62,7 +85,7 @@ JJ.knitDoc = (function () {
   const baseName = (n) => String(n || "").replace(/\.[^.]{1,5}$/, "").trim();
   function check(file) {
     if (!typeOf(file)) return `${file.name}: PDF · JPG · PNG · WEBP 파일만 올릴 수 있어요.`;
-    if (file.size > MAX_FILE) return `${file.name}: 파일 하나는 15MB 까지 올릴 수 있어요.`;
+    if (file.size > MAX_FILE) return `${file.name}: 파일 하나는 100MB 까지 올릴 수 있어요.`;
     if (!file.size) return `${file.name}: 빈 파일이에요.`;
     return "";
   }
@@ -87,11 +110,11 @@ JJ.knitDoc = (function () {
       const pdf = await openPdf(blob);
       return {
         pages: pdf.numPages,
-        async draw(i, width, hold) {
+        async draw(i, width, hold, back) {
           const page = await pdf.getPage(i), one = page.getViewport({ scale: 1 });
           const vp = page.getViewport({ scale: width / one.width }), c = document.createElement("canvas");
           c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-          const task = page.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff" });
+          const task = page.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff", intent: back ? "print" : "display" }); // back: 다른 탭을 보는 동안에도 멈추지 않게
           if (hold) hold(() => task.cancel());
           await task.promise;
           return c;
@@ -136,7 +159,7 @@ JJ.knitDoc = (function () {
       pages: n,
       async draw(p, width, hold) { const s = await src(p), i = map[p].i; return s.draw(i, await cap(s, i, width), hold); },
       async text(p) { return (await src(p)).text(map[p].i); },
-      async image(p, longSide) { const s = await src(p), i = map[p].i, r = await s.ratio(i); return (await s.draw(i, r > 1 ? longSide / r : longSide)).toDataURL("image/jpeg", 0.82); },
+      async image(p, longSide) { const s = await src(p), i = map[p].i, r = await s.ratio(i); return (await s.draw(i, r > 1 ? longSide / r : longSide, null, true)).toDataURL("image/jpeg", 0.82); },
       close() { opened.forEach((job) => job.then((s) => s.close()).catch(() => {})); opened.clear(); },
     };
   }
@@ -147,15 +170,28 @@ JJ.knitDoc = (function () {
     const bad = check(file);
     if (bad) throw fail("bad_file", bad);
     const type = typeOf(file), s = await openFile(file, type);
-    try { return { file, type, name: file.name.slice(0, 150), size: file.size, pages: s.pages, thumb: (await s.draw(1, 720)).toDataURL("image/jpeg", 0.82) }; }
+    try { return { file, type, name: file.name.slice(0, 150), size: file.size, pages: s.pages, thumb: (await s.draw(1, 720, null, true)).toDataURL("image/jpeg", 0.82) }; }
     finally { s.close(); }
   }
   const base64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(fail("read", "파일을 읽지 못했어요.")); r.readAsDataURL(blob); });
-  async function upload(x) {
-    const id = JJ.cloud.enabled ? (await JJ.cloud.api("knitFile", { name: x.name, type: x.type, data: await base64(x.file) })).file.id : JJ.knit.newId("local");
+  // say(퍼센트), made(드라이브에 만든 파일 id): 저장하지 않고 닫으면 정리하도록 바로 알려 줌
+  async function upload(x, say, made) {
+    const send = (name, type, blob) => again(async () => (await JJ.cloud.api("knitFile", { name, type, data: await base64(blob) })).file.id).then((i) => { made(i); return i; });
+    let id, parts;
+    if (!JJ.cloud.enabled) { id = JJ.knit.newId("local"); made(id); }
+    else if (x.size <= WHOLE) id = await send(x.name, x.type, x.file);
+    else {
+      id = JJ.knit.newId("big");
+      parts = [];
+      const total = Math.ceil(x.size / PART);
+      for (let i = 0; i < total; i++) {
+        say(Math.round((i / total) * 100));
+        parts.push(await send(`${x.name}.${String(i + 1).padStart(2, "0")}of${total}`, "application/octet-stream", x.file.slice(i * PART, (i + 1) * PART)));
+      }
+    }
     try { await keep(id, x.file); } catch (e) { if (!JJ.cloud.enabled) throw fail("quota", "이 브라우저의 저장 공간이 부족해요."); }
     memory.set(id, x.file);
-    return { id, name: x.name, type: x.type, size: x.size, pages: x.pages };
+    return { id, name: x.name, type: x.type, size: x.size, pages: x.pages, ...(parts ? { parts } : {}) };
   }
   async function uploadThumb(dataUrl) {
     if (JJ.cloud.enabled) return { id: (await JJ.cloud.api("upload", { data: dataUrl.split(",")[1] })).photo.id };
@@ -164,7 +200,7 @@ JJ.knitDoc = (function () {
     c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
     return { id: JJ.knit.newId("local"), src: c.toDataURL("image/jpeg", 0.75) };
   }
-  async function thumbOf(f) { const s = await openFile(await blobOf(f), f.type); try { return (await s.draw(1, 720)).toDataURL("image/jpeg", 0.82); } finally { s.close(); } }
+  async function thumbOf(f) { const s = await openFile(await blobOf(f), f.type); try { return (await s.draw(1, 720, null, true)).toDataURL("image/jpeg", 0.82); } finally { s.close(); } }
   const discard = (ids) => { if (JJ.cloud.enabled && ids.length) JJ.cloud.discard(ids.map((id) => ({ id }))); else forget(ids.map((id) => ({ id }))); };
   async function download(f) {
     const url = URL.createObjectURL(await blobOf(f)), a = document.createElement("a");
@@ -280,7 +316,7 @@ JJ.knitDoc = (function () {
       st.say(`${part[0]}${part.length > 1 ? `–${part[part.length - 1]}` : ""}쪽을 분석하고 있어요. (${read}/${list.length}쪽 완료)`);
       try {
         const pages = [];
-        for (const n of part) { texts[n] = texts[n] == null ? await doc.text(n) : texts[n]; pages.push({ n, text: texts[n], image: (await doc.image(n, 1600)).split(",")[1] }); }
+        for (const n of part) { texts[n] = texts[n] == null ? await doc.text(n) : texts[n]; pages.push({ n, text: texts[n], image: (await doc.image(n, texts[n].length < 40 ? 2800 : 1600)).split(",")[1] }); }
         if (calls++) await wait(4000, st); // 무료 등급의 분당 호출 수를 넘지 않게
         if (st.stop) break;
         const { ai } = await JJ.cloud.api("knitAi", { name, total: doc.pages, pages });

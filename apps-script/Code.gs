@@ -835,7 +835,10 @@ function knitFileIds_(doc) {
     (Array.isArray(w.photos) ? w.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
   });
   doc.items.patterns.forEach(function (p) {
-    (Array.isArray(p.files) ? p.files : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); });
+    (Array.isArray(p.files) ? p.files : []).forEach(function (f) {
+      if (!f) return;
+      if (Array.isArray(f.parts)) f.parts.forEach(function (x) { ids.add(String(x)); }); else if (f.id) ids.add(String(f.id));
+    });
     if (p.thumb && p.thumb.id) ids.add(String(p.thumb.id));
   });
   return ids;
@@ -917,10 +920,10 @@ function knitClean_(v, depth) {
   return null;
 }
 
-// 도안 원본 파일 (그대로 저장, 15MB 이하)
+// 도안 원본 파일 (그대로 저장). 15MB 를 넘는 파일은 사이트가 조각(application/octet-stream)으로 나눠 올리고 열 때 다시 이음
 function knitFile_(p) {
-  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(String(p.type)) || !p.data || p.data.length > 21000000) {
-    throw codeError_('bad_request', 'PDF · JPG · PNG · WEBP 파일을 15MB 이하로 올려 주세요.');
+  if (!/^(application\/(pdf|octet-stream)|image\/(jpeg|png|webp))$/.test(String(p.type)) || !p.data || p.data.length > 21000000) {
+    throw codeError_('bad_request', 'PDF · JPG · PNG · WEBP 파일만 올릴 수 있어요.');
   }
   const folder = getPhotosFolder_();
   const stamp = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd-HHmmss') + '-' + Utilities.getUuid().slice(0, 6);
@@ -963,6 +966,7 @@ function knitAiPrompt_(p, pages) {
     '- 외국어 도안은 한국어로 옮기되 약어와 기호는 원본 글자를 sym 에 그대로 둔다. 상세 설명에는 원문 표기를 raw 에 함께 남긴다.',
     '- 글자가 흐리거나 뜻이 여러 가지면 q 를 true 로 하고, 읽은 만큼만 쓴다. 자신이 없으면 반드시 q 를 true 로 한다.',
     '- 기호도 · 차트는 확실히 읽히는 것(범례, 단 번호, 반복 표시)만 쓴다. 칸마다의 기호를 글로 풀어 쓰지 말고 charts 에 무엇을 나타내는 차트인지와 쪽을 적는다.',
+    '- 사이즈나 부위(앞판 · 뒤판 · 소매 등)마다 쪽이 다르면 part 와 title 에 사이즈와 부위를 함께 적고 서로 섞지 않는다. QR 코드의 내용은 짐작하지 않는다.',
     '- 모든 항목의 p 에는 근거가 되는 쪽 번호 배열을 넣는다.',
     '- 광고 · 저작권 문구 · 목차는 제외한다. 해당 내용이 없는 배열은 [] 로 둔다.',
     '출력은 아래 모양의 JSON 하나뿐이다.',
