@@ -252,6 +252,7 @@ JJ.cloud = (function () {
         await JJ.events.attachCloud(api, pre);
         JJ.travel.attachCloud(api, pre); // 여행 관리(신혼여행) — 기다리지 않고 뒤에서 불러옴
         JJ.cafes.attachCloud(api, pre);  // 카페탐방 — 기다리지 않고 뒤에서 불러옴
+        JJ.knit.attachCloud(api, pre);   // 조안코안 — 기다리지 않고 뒤에서 불러옴
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
@@ -310,11 +311,11 @@ JJ.cloud = (function () {
     ctx.drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL("image/jpeg", quality);
   }
-  // 원본은 긴 변 1920px, 작은 사진은 480px 로 줄여 올림 (드라이브 용량·속도 절약)
-  async function uploadPhoto(file) {
+  // 원본은 긴 변 1920px, 작은 사진은 480px(또는 thumbSide) 로 줄여 올림 (드라이브 용량·속도 절약)
+  async function uploadPhoto(file, thumbSide) {
     const img = await decodeImage(file);
     const full = toJpeg(img, 1920, 0.85);
-    const thumb = toJpeg(img, 480, 0.8);
+    const thumb = toJpeg(img, thumbSide || 480, 0.8);
     if (img.close) img.close();
     const data = await api("upload", { data: full.split(",")[1], thumb: thumb.split(",")[1] });
     cache.set(data.photo.id, full);
