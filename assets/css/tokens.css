@@ -62,6 +62,7 @@
   /* 예외: 홈 표지의 두 사람 이름만 (사용자 요청 2026-11-28) */
   --font-date:   "Gowun Batang", "Noto Serif KR", Georgia, serif; /* 여행장소의 방문 기간 · 전체개요 D-day 의 작은 글자에만 (사용자 요청 2026-11-29) */
   --font-dday:   "Cormorant Garamond", "Noto Serif KR", Georgia, serif; /* 전체개요의 D-day 숫자에만 (사용자 요청 2026-11-29) */
+  --font-time:   "Gowun Batang", "Noto Serif KR", Georgia, serif; /* 일별 일정 카드의 시간에만 (사용자 요청 2026-11-29 · 굵기 700, index.html 에서 쓰는 글자만 받음) */
   --font-names:  "Cormorant Garamond", "Noto Serif KR", Georgia, serif;
   --font-script: "Great Vibes", "Cormorant Garamond", cursive;
 
