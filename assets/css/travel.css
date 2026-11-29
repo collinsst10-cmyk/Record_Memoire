@@ -792,13 +792,20 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .hm-tile::before,.hm-tile:last-child::before{top:50%;left:calc(-1 * var(--g));right:auto;width:var(--g);border-top:1px solid #C9AA5E}
 .hm-tile::after{top:calc(50% - 3.5px);left:calc(var(--g) / -2 - 4px);width:8px;height:8px;background:#C9AA5E;box-shadow:0 0 0 2px var(--c-bg)}
 .hm-tile:first-child::before,.hm-tile:first-child::after{content:none}
-.hm-tile__card,.hm-tile__card[aria-expanded=true]{--tile:#102F40;--tile-h:#173D52;gap:0;flex:0 0 194px;height:194px;min-height:0;box-sizing:border-box;padding:13px 16px;border:0;border-radius:20px;background:var(--tile);color:#EFE6CF;cursor:pointer;box-shadow:0 6px 14px -10px rgba(16,47,64,.5);transition:transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
-.hm-tile:nth-child(even) .hm-tile__card{--tile:#123D3B;--tile-h:#194C49}
+.hm-tile__card,.hm-tile__card[aria-expanded=true]{--tile:#3F4A59;--tile-h:#475363;gap:0;flex:0 0 194px;height:194px;min-height:0;box-sizing:border-box;padding:13px 16px;border:0;border-radius:20px;background:var(--tile);color:#EFE6CF;cursor:pointer;box-shadow:0 6px 14px -10px rgba(16,47,64,.5);transition:transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
+/* 유형별 색: 통계의 유형 색과 같은 계열을 어둡게 (일정명 대비 7:1 이상 · 호버에서도 소요시간 4.5:1 이상). 모르는 유형은 기타 색 */
+.hm-tile[data-kind="transit"] .hm-tile__card{--tile:#0F4A4B;--tile-h:#165A5B}
+.hm-tile[data-kind="sight"] .hm-tile__card{--tile:#17375E;--tile-h:#20446F}
+.hm-tile[data-kind="meal"] .hm-tile__card{--tile:#644513;--tile-h:#6F4E18}
+.hm-tile[data-kind="cafe"] .hm-tile__card{--tile:#533A30;--tile-h:#62473B}
+.hm-tile[data-kind="rest"] .hm-tile__card{--tile:#3F5335;--tile-h:#435838}
+.hm-tile[data-kind="stay"] .hm-tile__card{--tile:#6A3F32;--tile-h:#734537}
+.hm-tile[data-kind="shop"] .hm-tile__card{--tile:#4C3D5E;--tile-h:#59496D}
 .hm-tile__card:hover{transform:translateY(-3px);background:var(--tile-h);box-shadow:0 12px 22px -12px rgba(16,47,64,.6)}
 .hm-tile__card:focus-visible{outline:2px solid #F8DA85;outline-offset:-5px}
-.hm-tile__card span.hm-tile__time{align-self:center;flex:none;max-width:100%;box-sizing:border-box;padding:4px 18px;border-radius:999px;background:#F8DA85;color:#102F40;font-size:1.25rem;font-weight:var(--fw-6);line-height:1.2;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm-tile__card span.hm-tile__time{align-self:center;flex:none;max-width:100%;box-sizing:border-box;padding:4px 18px;border-radius:999px;background:#F8DA85;color:#102F40;font-family:var(--font-time);font-size:1.25rem;font-weight:var(--fw-7);line-height:1.2;text-align:center;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
 .hm-tile__time:has(small){padding-inline:12px!important}
-.hm-tile__time small{font-size:.75rem;font-weight:var(--fw-4)}
+.hm-tile__time small{font-size:.75rem}
 .hm-tile__card span.hm-tile__main{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:0;text-align:center}
 .hm-tile__card strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none;max-width:100%;color:#FFFBEF;font-size:1.25rem;font-weight:var(--fw-5);line-height:1.2;text-align:center}
 /* 아래 장소 칸은 두 줄 높이로 고정 → 모든 카드의 구분선 위치가 같음 */
