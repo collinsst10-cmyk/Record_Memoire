@@ -339,3 +339,45 @@
   .bp-subtotal__name { width: 100%; }
   .bd-seg-in span { min-height: 44px; }
 }
+
+/* 경비 계획 표 */
+.bp-head .bp-title{font-size:clamp(1.6rem,3vw,2rem);font-weight:var(--fw-5);color:#203A59}
+.bp-head .bp-tools{gap:7px;align-items:center}
+.bp-head .bp-tool{min-height:27px;padding-inline:8px;font-size:.8125rem;border:1px solid #DED6BC;border-radius:7px;background:#FFFDF4;color:#526D87}
+.bp-head .bp-tool:hover{background:#D7E5F2}
+.bp-cat-manage{margin-block-start:8px;font-size:.8125rem;color:#526D87}
+.bp-table{table-layout:fixed}
+.bp-table thead th,.bp-table td,.bp-table .bp-in{text-align:center}
+.bp-table .bp-in{font-size:clamp(1rem,1.6vw,1.1875rem);font-weight:var(--fw-4);min-width:0}
+.bp-table thead th:first-child{padding-inline:8px}
+.bp-table td.bp-c-name{position:relative;padding-inline:23px}
+.bp-table td.bp-c-name .bp-handle{position:absolute;inset-inline-start:2px;top:50%;transform:translateY(-50%)}
+.bp-table .bp-name{width:100%;max-width:100%;min-width:0}
+.bp-table .bp-air{justify-content:center}
+.bp-table .bp-air .bp-in{flex:1}
+.bp-table--air th.bp-c-name{width:30%}
+.bp-table--air th.bp-c-extra{width:27%}
+.bp-table--air th.bp-c-flight{width:66px}
+.bp-table--air th.bp-c-amount{width:20%}
+.bp-table th.bp-c-st{width:99px}
+.bp-table--basic th.bp-c-name{width:54%}
+.bp-table--stay th.bp-c-name{width:36%}
+.bp-table--stay th.bp-c-extra{width:28%}
+.bp-table th.bp-c-flight,.bp-table td.bp-c-flight{padding-inline:2px}
+.bp-table .bp-flight{width:100%;min-width:0;padding-inline:2px;text-align:center;font-size:.9375rem}
+.bp-table .bp-st,.bp-table .bp-chip{box-sizing:border-box;display:inline-grid;place-items:center;width:94px;max-width:100%;min-height:34px;padding-inline:4px;white-space:nowrap;color:#203A59;font-size:.9375rem}
+.bp-table .bp-st--planned{background:#EDE2C2}
+.bp-table .bp-st--paid{background:#D7E5F2}
+.bp-table .bp-st--partial{background:#E4DFED}
+.bp-linked-name{font:inherit;color:inherit;text-align:center;overflow-wrap:anywhere}
+.bp-row[data-bud-row]{cursor:pointer}
+.bp-row[data-bud-row]:focus-visible{outline:2px solid #526D87;outline-offset:-2px}
+@media(max-width:640px){
+  .bp-head .bp-tool{min-height:44px}
+  .bp-row{grid-template-columns:minmax(0,1fr) 64px 94px;grid-template-areas:"name name name" "extra extra extra" "amount flight st";align-items:center}
+  .bp-table--air .bp-row{grid-template-areas:"name name name" "extra flight flight" "amount st st"}
+  .bp-row>.bp-c-amount{grid-area:amount}
+  .bp-row>.bp-c-flight{grid-area:flight}
+  .bp-table .bp-st,.bp-table .bp-chip,.bp-table .bp-flight{min-height:44px}
+  .bp-row>.bp-c-amount::before,.bp-row>.bp-c-flight:not(:empty)::before{content:attr(data-label);display:block;font-size:.75rem;color:#526D87}
+}

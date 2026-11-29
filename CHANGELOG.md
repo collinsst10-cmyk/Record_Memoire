@@ -45,3 +45,5 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 - Claude · claude/collab-scaffold — 협업 기본 파일 추가: CLAUDE.md(@AGENTS.md), handoff/ 양식, CHANGELOG.md (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261128_collab-scaffold.md)
 
 - 2026-11-29 · ChatGPT · chatgpt/travel-timeline — 가로형 여행 일정과 상세 창, 정상 동기화 표시 축소.
+
+- 2026-11-29 · ChatGPT · chatgpt/budget-table — 경비 계획 금액 열 통합, 항공권 여정 구분, 결제 상태 확인 및 표 정렬 개선.
