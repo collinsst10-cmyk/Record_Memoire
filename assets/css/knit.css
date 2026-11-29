@@ -230,9 +230,9 @@
 .kn-patsel span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kn-patsel button { flex: none; }
 .kn-mid { margin: 0 7px; font-style: normal; color: #C9BEA2; }
-.kn-span { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; background: #F3F2E6; }
+.kn-span { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; background: #F5EEDD; }
 .kn-span > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 20px 14px; }
-.kn-span > div + div { border-left: 1px solid #E0E3D3; }
+.kn-span > div + div { border-left: 1px solid #E6DCC4; }
 .kn-span :is(span, label) { font-size: .8125rem; color: var(--sm-sub); }
 .kn-span b { font-size: 1.25rem; font-weight: var(--fw-3); line-height: 40px; color: var(--navy); font-variant-numeric: tabular-nums; }
 .kn-span .sm-in { height: 40px; }
@@ -326,3 +326,27 @@
 .kn-ask .kn-btn { min-width: 104px; }
 .kn-ask .kn-btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .kn-purp button, .kn-ref__drop { transition: none; } }
+
+/* ---------- 완성 작품 등록 (2026-11-29) ---------- */
+.kn-dlg--fin.sm { width: min(820px, calc(100vw - 64px)); }
+.kn-dlg--fin .kn-span { margin: 14px 0 16px; }
+.kn-dlg--fin .kn-span > div { padding: 8px 18px 10px; gap: 2px; }
+.kn-dlg--fin .kn-span .sm-in { background: #FFFDF6; font-size: 1rem; }
+.kn-fin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-bottom: 14px; }
+.kn-fin__col { display: flex; flex-direction: column; min-width: 0; }
+.kn-fin__pics { flex: 1; display: flex; flex-direction: column; min-height: 300px; }
+.kn-fin__pics .kn-ref__drop { background: #FBF6E8; }
+.kn-fin__pics.is-over .kn-ref__drop { border-color: #8FA58A; background: #F3F2E6; }
+.kn-fin__main { flex: 1; position: relative; min-height: 210px; overflow: hidden; border-radius: 12px; background: var(--kn-mat); transition: box-shadow .18s ease; }
+.kn-fin__main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.kn-fin__pics.is-over .kn-fin__main { box-shadow: 0 0 0 2px #8FA58A; }
+.kn-ups--fin { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 188px; margin: 5px -3px 0; padding: 3px; overflow-y: auto; scrollbar-width: thin; }
+.kn-ups--fin .kn-up { aspect-ratio: auto; height: 88px; }
+.kn-ups--fin .kn-up button { flex: 1 1 auto; padding: 0 2px; }
+.kn-dl--fin > div { grid-template-columns: 92px minmax(0, 1fr); padding: 9px 0; }
+.kn-dl--fin > div:last-child { border-bottom: 0; }
+.kn-dl--fin dd { text-align: right; }
+.kn-fin__none { margin: 2px 0 0; font-size: .9375rem; color: var(--sm-sub); }
+.kn-text--grow.sm-in { height: auto; min-height: 94px; max-height: 260px; resize: vertical; field-sizing: content; }
+.kn-nowip { margin: 4px 0 8px; font-size: 1rem; line-height: 1.7; }
+@media (prefers-reduced-motion: reduce) { .kn-fin__main { transition: none; } }

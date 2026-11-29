@@ -33,6 +33,7 @@ JJ.views.knit = (function () {
   let tab = "overview";
   let part = "wip"; // 작품 기록 안: 제작 중인 작품(wip) | 완성 작품(done)
   let chartYear = null;
+  let startLater = false; // 완성 등록할 작품이 없을 때: 작품 기록으로 옮겨 시작 양식을 띄움
   let openLater = ""; // 도안 화면에서 고른 작품: 작품 기록이 열리면 상세를 띄움
   const filter = { year: "", cat: "", sort: "new", q: "" };
 
@@ -146,7 +147,7 @@ JJ.views.knit = (function () {
         <div class="kn-bar__r">
           <input class="kn-search" type="search" data-q value="${esc(filter.q)}" placeholder="작품명 검색" aria-label="작품명 검색" maxlength="60" autocomplete="off">
           <span data-sort>${dd("sort", "정렬", label(SORTS, filter.sort))}</span>
-          <button class="kn-btn" type="button" data-cats>종류 관리</button><button class="kn-btn kn-btn--navy" type="button" data-add>+ 완성 작품 추가</button>
+          <button class="kn-btn" type="button" data-cats>종류 관리</button><button class="kn-btn kn-btn--navy" type="button" data-add>+ 완성 등록</button>
         </div>
       </div>
       <div data-list>${doneList()}</div>`;
@@ -349,7 +350,8 @@ JJ.views.knit = (function () {
       im.onerror = () => { URL.revokeObjectURL(url); no(new Error(`${file.name} 파일을 읽을 수 없어요.`)); };
       im.src = url;
     });
-    function photoPicker(box, w, onChange) {
+    // o.big: 빈 자리는 큰 끌어 놓기 영역, 사진이 있으면 대표 사진을 크게 보여 줌 · o.say: 안내 글을 보일 곳(없으면 토스트)
+    function photoPicker(box, w, onChange, o = {}) {
       const items = (w.photos || []).map((p) => ({ key: p.id, p }));
       const done = new Map(); // key → 올린 결과 (저장이 중간에 실패하면 다시 올리지 않음)
       let top = w.cover || "", changed = false, dragging = null;
@@ -364,20 +366,24 @@ JJ.views.knit = (function () {
       }
       function paint() {
         if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
+        const big = o.big && items.find((x) => x.key === top);
         JJ.motion.swap(box, () => {
-          box.innerHTML = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="image/*" multiple aria-label="작품 사진 추가"><span>사진 추가<small>끌어 놓기</small></span></label>` : "");
+          if (o.big && !items.length) { box.innerHTML = '<label class="kn-ref__drop"><input type="file" accept="image/*" multiple aria-label="완성 작품 사진 추가"><span>사진을 끌어 놓거나 눌러서 고르기</span><small>완성한 작품을 찍은 사진</small></label>'; return; }
+          const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="image/*" multiple aria-label="작품 사진 추가"><span>사진 추가<small>끌어 놓기</small></span></label>` : "");
+          box.innerHTML = big ? `<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : tiles;
         });
         JJ.cloud.hydrate(box);
       }
       function add(files) {
-        let bad = "";
+        let bad = "", n = items.length;
         [...files].forEach((file) => {
           if (!file.type.startsWith("image/")) { bad = "사진 파일만 등록할 수 있어요."; return; }
           if (items.length >= MAX_PHOTOS) { bad = `사진은 최대 ${MAX_PHOTOS}장까지 등록할 수 있어요.`; return; }
           items.push({ key: D().newId("new"), file, url: URL.createObjectURL(file) });
         });
-        if (bad) JJ.toast(bad);
-        touch(); paint();
+        if (items.length > n) touch();
+        paint();
+        if (bad) (o.say || JJ.toast)(bad);
       }
       box.addEventListener("change", (e) => { if (e.target.files) add(e.target.files); });
       box.addEventListener("click", (e) => {
@@ -400,15 +406,16 @@ JJ.views.knit = (function () {
       // 끌어서 순서 바꾸기 (끄는 동안 자리만 옮기고, 놓으면 확정)
       box.addEventListener("dragstart", (e) => { const t = e.target.closest("[data-key]"); if (!t) return; dragging = t; t.classList.add("is-drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
       box.addEventListener("dragover", (e) => {
-        if (!dragging) { if ([...e.dataTransfer.types].includes("Files")) e.preventDefault(); return; }
+        if (!dragging) { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("is-over"); } return; }
         e.preventDefault();
         const t = e.target.closest("[data-key]");
         if (!t || t === dragging) return;
         const all = [...box.querySelectorAll("[data-key]")], r = t.getBoundingClientRect(), fwd = all.indexOf(dragging) < all.indexOf(t);
         if (fwd ? e.clientX < r.left + r.width / 3 : e.clientX > r.right - r.width / 3) return;
-        JJ.motion.swap(box, () => box.insertBefore(dragging, fwd ? t.nextSibling : t));
+        JJ.motion.swap(box, () => t.parentNode.insertBefore(dragging, fwd ? t.nextSibling : t));
       });
-      box.addEventListener("drop", (e) => { e.preventDefault(); if (!dragging && e.dataTransfer.files.length) add(e.dataTransfer.files); });
+      box.addEventListener("dragleave", (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("is-over"); });
+      box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("is-over"); if (!dragging && e.dataTransfer.files.length) add(e.dataTransfer.files); });
       box.addEventListener("dragend", () => {
         if (!dragging) return;
         dragging = null;
@@ -552,10 +559,10 @@ JJ.views.knit = (function () {
       });
     }
 
-    /* ---------- 완성 작품 추가 · 수정 ---------- */
+    /* ---------- 완성 작품 수정 (새 완성 작품은 finishWork 로만) ---------- */
     function editWork(w, kind) {
       if (kind === "wip") { editWip(w); return; }
-      const isNew = !w, x = w || {}, today = todayISO();
+      const x = w, today = todayISO();
       let saving = false, saved = false;
       const pick = { cat: x.catId || "", maker: x.maker === 0 || x.maker === 1 ? String(x.maker) : "", method: x.method || "", purpose: x.purpose || "" };
       const chips = (key, xs, aria) => `<div class="sm-types" role="group" aria-label="${aria}">${xs.map(([k, l]) => `<button class="sm-type" type="button" data-pick="${key}" data-v="${esc(k)}" aria-pressed="${pick[key] === String(k)}">${l}</button>`).join("")}</div>`;
@@ -564,7 +571,7 @@ JJ.views.knit = (function () {
       const day = (name, text) => field(name, text, `type="date" max="${today}"`);
       const req = ' <em class="kn-req">필수</em>';
       const snapshot = () => JSON.stringify([...new FormData(form)].filter(([, v]) => typeof v === "string")) + JSON.stringify(pick) + pat.value() + needle.value();
-      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? "완성 작품 추가" : "작품 수정")}
+      const d = openDlg(`<form class="sm-box" novalidate>${head("작품 수정")}
         <div class="sm-body kn-form">
           <div>
             <div class="sm-f"><span class="sm-lab">작품 사진${req}</span><div class="kn-ups" data-pics></div></div>
@@ -587,18 +594,16 @@ JJ.views.knit = (function () {
         dirty: () => snapshot() !== first || pics.changed(),
         saving: () => saving,
         onClose: () => { pics.free(); if (!saved) pics.cancel(); },
-        onData: () => { if (pick.cat && !D().cats().some((c) => c.id === pick.cat)) { const now = w && D().work(w.id); pick.cat = (now && D().cat(now.catId).id) || ""; } form.querySelector("[data-catchips]").innerHTML = catChips(); },
+        onData: () => { if (pick.cat && !D().cats().some((c) => c.id === pick.cat)) { const now = D().work(w.id); pick.cat = (now && D().cat(now.catId).id) || ""; } form.querySelector("[data-catchips]").innerHTML = catChips(); },
       });
       const form = d.dlg.querySelector("form"), err = form.querySelector("[data-err]"), f = form.elements, btn = form.querySelector(".sm-btn--save"), saveText = btn.textContent;
       const clear = () => { err.textContent = ""; };
       const pics = photoPicker(form.querySelector("[data-pics]"), x, clear);
       const pat = patternPicker(form.querySelector("[data-pat]"), x.patternId, clear);
       const needle = P().needles(form.querySelector("[data-needle]"), x.tool, clear);
-      if (isNew) f.date.value = today;
       const period = () => { const a = f.start.value, b = f.date.value, n = D().span(a, b), el = form.querySelector("[data-period]"); el.textContent = !a ? "시작일을 모르면 비워 두세요. (평균 제작 기간에서 빠져요)" : n == null ? "" : `제작 기간 ${spanText(n)}`; };
       period();
       const first = snapshot();
-      if (isNew) f.name.focus();
       form.addEventListener("input", () => { clear(); period(); });
       form.addEventListener("click", (e) => {
         const b = e.target.closest("button");
@@ -631,75 +636,115 @@ JJ.views.knit = (function () {
         btn.disabled = true;
         try {
           const up = await pics.upload((t) => { btn.textContent = t; });
-          if (w && !D().work(w.id)) throw new Error("이미 삭제된 작품이에요.");
-          const item = { id: w ? w.id : D().newId("kn"), name: f.name.value.trim(), catId: pick.cat, start, date, link, photos: up.photos, cover: up.cover, maker: pick.maker === "" ? null : Number(pick.maker), method: pick.method, purpose: pick.purpose, tool: needle.value(), patternId: pat.value() };
+          if (!D().work(w.id)) throw new Error("이미 삭제된 작품이에요.");
+          const item = { id: w.id, name: f.name.value.trim(), catId: pick.cat, start, date, link, photos: up.photos, cover: up.cover, maker: pick.maker === "" ? null : Number(pick.maker), method: pick.method, purpose: pick.purpose, tool: needle.value(), patternId: pat.value() };
           ["yarn", "note", "extra", "startNote", "pattern"].forEach((k) => { if (f[k]) item[k] = f[k].value.trim(); });
-          if (isNew) Object.assign(item, { status: "done", createdAt: new Date().toISOString() });
-          D().send([{ coll: "works", item, edit: !isNew }]);
+          D().send([{ coll: "works", item, edit: true }]);
           saved = true;
           pics.used(up.photos);
           d.close(true);
-          JJ.toast(isNew ? "완성 작품을 추가했어요." : "작품을 저장했어요.");
+          JJ.toast("작품을 저장했어요.");
         } catch (z) { fail(z.message || "저장하지 못했어요."); } finally { saving = false; btn.disabled = false; btn.textContent = saveText; }
       });
     }
 
-    /* ---------- 완성 등록: 같은 기록을 완성 상태로 (사진 · 저장이 모두 끝난 뒤에만) ---------- */
+    /* ---------- 완성 등록: 제작 중인 작품을 골라 사진 · 완성일 · 소감만 더함 (같은 기록 · 같은 id, 저장이 끝난 뒤에만 완성으로) ---------- */
+    function noWip() {
+      const d = openDlg(`<div class="sm-box">${head("완성 작품 등록")}<div class="sm-body"><p class="kn-nowip">제작 중인 작품이 없어요.<br>작품을 먼저 시작 등록해 주세요.</p></div>
+        <div class="sm-foot"><div class="sm-acts"><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="button" data-go>작품 시작</button></div></div></div>`, { cls: "kn-dlg--cats" });
+      d.dlg.querySelector("[data-go]").addEventListener("click", () => { d.close(true); startLater = true; JJ.router.go("/knit/works"); });
+    }
     function finishWork(id) {
-      const w = D().work(id), today = todayISO();
-      if (!w || !D().isWip(w)) return;
-      let saving = false, saved = false, tried = false;
-      const p = w.patternId && D().pattern(w.patternId);
-      const d = openDlg(`<form class="sm-box" novalidate>${head("완성 등록", `${esc(w.name)}<i class="kn-mid">·</i>${catHtml(D().cat(w.catId))}${p ? `<i class="kn-mid">·</i>${esc(p.name)}` : ""}`)}
+      if (!D().wips().length) { noWip(); return; }
+      const today = todayISO(), req = ' <em class="kn-req">필수</em>';
+      const wip = (k) => { const w = k && D().work(k); return w && D().isWip(w) ? w : null; };
+      let chosen = wip(id) ? id : "", saving = false, saved = false, tried = "";
+      let filled = ""; // 작품에서 불러온 소감 (고치지 않았으면 작품을 바꿀 때 같이 바뀜)
+      const opts = () => `<option value="">완성한 작품 고르기</option>${D().wips().map((w) => `<option value="${esc(w.id)}"${w.id === chosen ? " selected" : ""}>${esc(w.name)}</option>`).join("")}`;
+      function info() {
+        const w = wip(chosen), p = w && w.patternId && D().pattern(w.patternId), row = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : "");
+        if (!w) return '<p class="kn-fin__none">작품을 고르면 시작할 때 등록한 정보가 보여요.</p>';
+        return `<dl class="kn-dl kn-dl--fin" data-info="${esc(w.id)}">${row("작품 종류", catHtml(D().cat(w.catId)))}${row("제작 목적", esc(P().purposeName(w.purpose)))}${row("뜨개 방식", esc(label(METHODS, w.method)))}${row("사용한 바늘", esc(w.tool))}${row("사용한 실", w.yarn ? `<span class="kn-pre">${esc(w.yarn)}</span>` : "")}${row("연결된 도안", p ? esc(p.name) : "")}</dl>`;
+      }
+      const d = openDlg(`<form class="sm-box" novalidate>${head("완성 작품 등록")}
         <div class="sm-body">
-          <div class="kn-span"><div><span>시작일</span><b>${JJ.date.dot(w.start)}</b></div><div><label for="kn-date">완성일 <em class="kn-req">필수</em></label><input class="sm-in" id="kn-date" name="date" type="date" min="${esc(w.start)}" max="${today}" value="${today}"></div><div><span>제작 기간</span><b data-days aria-live="polite"></b></div></div>
-          <div class="kn-form kn-gap">
-            <div><div class="sm-f"><span class="sm-lab">완성 작품 사진 <em class="kn-req">필수</em></span><div class="kn-ups" data-pics></div></div></div>
-            <div><div class="sm-f"><label class="sm-lab" for="kn-tool">사용한 바늘</label><div data-needle></div></div>${yarnField("사용한 실", w.yarn)}<div class="kn-gap">${memoField("note", "완성 소감", w.note)}${memoField("extra", "추가 메모", w.extra)}</div></div>
+          <div class="sm-f"><label class="sm-lab" for="kn-which">완성한 작품${req}</label><select class="sm-in" id="kn-which" name="which">${opts()}</select></div>
+          <div class="kn-span"><div><span>시작일</span><b data-from></b></div><div><label for="kn-date">완성일${req}</label><input class="sm-in" id="kn-date" name="date" type="date" max="${today}" value="${today}"></div><div><span>제작 기간</span><b data-days aria-live="polite"></b></div></div>
+          <div class="kn-fin">
+            <div class="kn-fin__col"><span class="sm-lab">완성 작품 사진${req}</span><div class="kn-fin__pics" data-pics></div></div>
+            <div class="kn-fin__col"><span class="sm-lab">작품 정보</span><div data-infobox></div></div>
           </div>
+          <div class="sm-f"><label class="sm-lab" for="kn-note">완성 소감</label><textarea class="sm-in kn-text kn-text--grow" id="kn-note" name="note" rows="3" maxlength="4000"></textarea></div>
         </div>${FOOT("완성 등록")}</form>`, {
-        cls: "kn-dlg--wide",
+        cls: "kn-dlg--fin",
         dirty: () => snapshot() !== first || pics.changed(),
         saving: () => saving,
         onClose: () => { pics.free(); if (!saved && !tried) pics.cancel(); }, // 저장을 시도했다면 서버에 남았을 수 있어 사진을 지우지 않음
-        onData: () => { const now = D().work(id); if (!saving && (!now || !D().isWip(now))) d.close(true); },
+        onData: () => { if (!saving) sync(); },
       });
-      const form = d.dlg.querySelector("form"), err = form.querySelector("[data-err]"), f = form.elements, btn = form.querySelector(".sm-btn--save");
-      const snapshot = () => JSON.stringify([...new FormData(form)].filter(([, v]) => typeof v === "string")) + needle.value();
-      const pics = photoPicker(form.querySelector("[data-pics]"), { photos: [] }, () => { err.textContent = ""; });
-      const needle = P().needles(form.querySelector("[data-needle]"), w.tool, () => { err.textContent = ""; });
-      const days = () => { form.querySelector("[data-days]").textContent = spanText(D().span(w.start, f.date.value)) || "—"; };
-      days();
+      const form = d.dlg.querySelector("form"), err = form.querySelector("[data-err]"), f = form.elements, btn = form.querySelector(".sm-btn--save"), bodyEl = form.querySelector(".sm-body");
+      const snapshot = () => JSON.stringify([chosen, f.date.value, f.note.value]);
+      const pics = photoPicker(form.querySelector("[data-pics]"), { photos: [] }, () => { err.textContent = ""; }, { big: true, say: (t) => { err.textContent = t; } });
+      function days() {
+        const w = wip(chosen);
+        form.querySelector("[data-from]").textContent = w && w.start ? JJ.date.dot(w.start) : "—";
+        form.querySelector("[data-days]").textContent = (w && spanText(D().span(w.start, f.date.value))) || "—";
+        f.date.min = (w && w.start) || "";
+      }
+      function show() { // 고른 작품의 정보로 바꿈 (사진 · 완성일 · 쓴 소감은 그대로)
+        const w = wip(chosen), box = form.querySelector("[data-infobox]");
+        if (f.note.value === filled) { f.note.value = (w && w.note) || ""; filled = f.note.value; }
+        JJ.motion.swap(box, () => { box.innerHTML = info(); });
+        days();
+      }
+      // 다른 기기에서 바뀐 것: 목록 · 정보를 새로 맞춤. 고른 작품이 없어졌으면 고르기부터 다시
+      function sync() {
+        const now = chosen && D().work(chosen);
+        if (chosen && !wip(chosen)) {
+          if (now && tried === chosen) { saved = true; d.close(true); JJ.toast("완성 작품으로 옮겼어요."); return; } // 응답만 못 받았고 저장은 된 경우
+          chosen = "";
+          err.textContent = now ? "고른 작품이 이미 완성 등록되었어요. 다른 작품을 골라 주세요." : "고른 작품이 삭제되었어요. 다른 작품을 골라 주세요.";
+        }
+        f.which.innerHTML = opts();
+        show();
+      }
+      show();
       const first = snapshot();
+      if (!chosen) f.which.focus();
+      f.which.addEventListener("change", () => { chosen = f.which.value; show(); });
       form.addEventListener("input", () => { err.textContent = ""; days(); });
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         if (saving) return;
         d.ask();
         const fail = (t, el) => { err.textContent = t; if (el) el.focus(); };
-        const date = f.date.value;
+        const key = chosen, w = wip(key), date = f.date.value, note = f.note.value.trim();
+        if (!w) return fail("완성한 작품을 골라 주세요.", f.which);
         if (!D().isDay(date)) return fail("완성일을 확인해 주세요.", f.date);
         if (date > today) return fail("완성일은 오늘까지 고를 수 있어요.", f.date);
         if (date < w.start) return fail("완성일은 시작일보다 빠를 수 없어요.", f.date);
         if (!pics.count()) return fail("완성 작품 사진을 한 장 이상 추가해 주세요.", form.querySelector("[data-pics] input"));
         saving = true;
-        btn.disabled = true;
+        btn.disabled = bodyEl.inert = true; // 저장하는 동안 중복 클릭 · 입력을 막음
         try {
           const up = await pics.upload((t) => { btn.textContent = t; });
-          const now = D().work(id);
+          const now = D().work(key);
           if (!now) throw new Error("이미 삭제된 작품이에요.");
           if (!D().isWip(now)) throw new Error("이미 완성 등록된 작품이에요.");
           btn.textContent = "저장하는 중";
-          tried = true;
-          await D().commit([{ coll: "works", edit: true, item: { id, status: "done", date, photos: up.photos, cover: up.cover, yarn: f.yarn.value.trim(), tool: needle.value(), note: f.note.value.trim(), extra: f.extra.value.trim() } }]);
-          const then = D().work(id);
+          tried = key;
+          await D().commit([{ coll: "works", edit: true, item: { id: key, status: "done", date, photos: up.photos, cover: up.cover, note } }]);
+          const then = D().work(key);
           if (!then || D().isWip(then)) throw new Error("완성으로 바꾸지 못했어요. 작품이 지워졌는지 확인해 주세요.");
           saved = true;
           pics.used(up.photos);
           d.close(true);
           JJ.toast("완성 작품으로 옮겼어요.");
+          Object.assign(filter, { year: "", cat: "", q: "" }); // 걸러 보기에 가려지지 않게
+          const q = alive && body.querySelector("[data-q]");
+          if (q) { q.value = ""; drawList(); }
           JJ.router.go("/knit/works/done");
-        } catch (z) { fail(z.message || "저장하지 못했어요."); } finally { saving = false; btn.disabled = false; btn.textContent = "완성 등록"; }
+        } catch (z) { if (!wip(key)) sync(); fail(z.message || "저장하지 못했어요."); } finally { saving = false; btn.disabled = bodyEl.inert = false; btn.textContent = "완성 등록"; }
       });
     }
 
@@ -807,7 +852,7 @@ JJ.views.knit = (function () {
         b.dataset.armed = "1"; b.textContent = "한 번 더 눌러 삭제";
         setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "삭제"; } }, 3500);
       }
-      else if ("add" in s) editWork(null);
+      else if ("add" in s) finishWork();
       else if ("cats" in s) openCats();
       else if (s.dd) JJ.overlay.menu(b, MENUS[s.dd]());
       else if (s.catGo) { Object.assign(filter, { year: "", cat: s.catGo, q: "" }); JJ.router.go("/knit/works/done"); }
@@ -818,6 +863,8 @@ JJ.views.knit = (function () {
     if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw });
     if (openLater && myTab === "works" && myPart === "done") { const id = openLater; setTimeout(() => alive && openWork(id)); }
     openLater = "";
+    if (startLater && myTab === "works") setTimeout(() => alive && editWip(null));
+    startLater = false;
     area.addEventListener("click", onClick);
     area.addEventListener("input", onInput);
     document.addEventListener("jj:knit", draw);
