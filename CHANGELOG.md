@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-11-30
+
+- Claude · claude/japan-spots — 여행장소: 일본 50개 도시 관광지 1,339곳, 검색 · 유형 · 테마 · 추가 탐색 · 직접 등록 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_japan-spots.md)
+
 ## 2026-11-29
 
 - Claude · claude/food-search-dock — 맛집 검색: 조금 내리면 자동 정렬, 목록 60 · 지도 40(최대 600px), 목록 독립 스크롤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-search-dock.md)

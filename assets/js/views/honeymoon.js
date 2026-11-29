@@ -1117,8 +1117,9 @@ JJ.honeymoon = (function () {
      등록한 관광지 = places 한 건 { id: sp-도시id-관광지id, spotId, cityId, name, category, image, intro, time, lat, lng, source: "spot" }
      - id 가 도시 · 관광지로 정해져 두 사람이 동시에 눌러도 한 건. 방문 순서 · 숙박 일수와 무관하게 도시(cityId)에 붙음
      - 일정에는 넣지 않음. 일정관리에서는 schedule.placeId 로 연결 */
-  const SPOT_PAGE = 6;
-  let spotSel = { stay: "", kind: "", n: SPOT_PAGE }; // 선택한 도시 줄 · 유형 · 보이는 개수
+  const SPOT_PAGE = 12;
+  const spotNone = () => ({ stay: "", kind: "", theme: "", q: "", n: SPOT_PAGE, res: null, msg: "", busy: "" });
+  let spotSel = spotNone(); // 선택한 도시 줄 · 유형 · 테마 · 검색어 · 보이는 개수 · 공개 데이터 검색 결과
   const spotItemId = (cityId, spotId) => `sp-${cityId}-${spotId}`.replace(/[^\w-]/g, "").slice(0, 60);
   const wishes = (cityId) => list("places").filter((x) => x.spotId && x.cityId === cityId);
   function wishHtml(s) {
@@ -1129,26 +1130,56 @@ JJ.honeymoon = (function () {
         : `<p class="pl-wish__none">아직 추가한 관광지가 없어요.</p>`}
     </div>`;
   }
-  function spotsHtml(stays) {
-    const s = stays.find((x) => x.id === spotSel.stay);
-    const wrap = (title, body) => `<section class="pl-spots" id="pl-spots" aria-labelledby="pl-spots-t"><h2 class="pl-h" id="pl-spots-t">${title}</h2>${body}</section>`;
-    if (!s) return wrap("추천 관광지", `<p class="pl-spots__msg">선택한 여행지에서 도시를 누르면 추천 관광지를 볼 수 있어요.</p>`);
-    const name = esc(shortKo(s.name)), all = JJ.spots ? JJ.spots.of(cityOf(s.cityId)) : [];
-    if (!all.length) return wrap(`${name} 추천 관광지`, `<p class="pl-spots__msg">아직 ${name}의 추천 관광지 자료가 없어요.</p>`);
-    const xs = all.filter((x) => !spotSel.kind || x.kind === spotSel.kind);
-    const have = new Set(wishes(s.cityId).map((x) => x.spotId));
-    return wrap(`${name} 추천 관광지`, `
-      <div class="pl-kinds" role="group" aria-label="관광지 유형">${[["", "전체"], ...Object.entries(JJ.spots.KINDS)].map(([k, l]) => `<button type="button" class="pl-kind${k === spotSel.kind ? " is-on" : ""}" data-spot-kind="${k || "all"}" aria-pressed="${k === spotSel.kind}">${esc(l)}</button>`).join("")}</div>
-      ${xs.length ? `<ul class="pl-cards" role="list">${xs.slice(0, spotSel.n).map((x) => `<li class="pl-card" data-spot-card="${esc(x.id)}">
-        <div class="pl-card__pic"><img src="${esc(x.image.thumb)}" alt="${esc(x.name)}" loading="lazy" decoding="async" onerror="this.hidden=true"><a class="pl-card__credit" href="${esc(x.image.page)}" target="_blank" rel="noopener" title="사진 출처: Wikimedia Commons">${esc(x.image.author)} · ${esc(x.image.license)}</a></div>
+  const spotCity = (stays) => { const s = stays.find((x) => x.id === spotSel.stay); return s ? cityOf(s.cityId) : null; };
+  function spotCard(x, have) {
+    const on = have.has(x.id), im = x.image;
+    return `<li class="pl-card" data-spot-card="${esc(x.id)}">
+        <div class="pl-card__pic${im ? "" : " is-none"}">${im ? `<img src="${esc(im.thumb)}" srcset="${esc(im.thumb.includes("/960px-") ? `${im.thumb.replace("/960px-", "/500px-")} 500w, ${im.thumb} 960w` : im.thumb)}" sizes="400px" alt="${esc(x.name)}" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('is-none')"><a class="pl-card__credit" href="${esc(im.page)}" target="_blank" rel="noopener" title="사진 출처: Wikimedia Commons">${esc(im.author)} · ${esc(im.license)}</a>` : ""}<span class="pl-card__none" aria-hidden="true">${esc(x.name)}<em>사진이 아직 없어요</em></span></div>
         <div class="pl-card__body">
-          <p class="pl-card__kind">${esc(x.kindName)}</p>
+          <p class="pl-card__kind">${esc(x.kindName)}${spotSel.theme === "season" && x.seasons.length ? ` · ${esc(x.seasons.join(" "))}` : ""}</p>
           <h3 class="pl-card__name">${esc(x.name)}</h3>
           <p class="pl-card__desc">${esc(x.desc)}</p>
-          <div class="pl-card__foot"><span>권장 관람 ${esc(x.time)}</span>
-            <button type="button" class="pl-add${have.has(x.id) ? " is-added" : ""}" data-spot-add="${esc(x.id)}"${have.has(x.id) ? ' aria-disabled="true"' : ""} aria-label="${esc(x.name)} ${have.has(x.id) ? "추가됨" : "추가"}">${have.has(x.id) ? "✓ 추가됨" : "+ 추가"}</button></div>
-        </div></li>`).join("")}</ul>` : `<p class="pl-spots__msg">이 유형의 추천 관광지가 없어요.</p>`}
-      ${xs.length > spotSel.n ? `<p class="pl-spots__more"><button type="button" class="pl-btn pl-btn--cream" data-spot-more>관광지 더 보기</button></p>` : ""}`);
+          <div class="pl-card__foot">${x.time ? `<span>권장 관람 ${esc(x.time)}</span>` : `<a href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">${esc(x.source)}에서 보기</a>`}
+            <button type="button" class="pl-add${on ? " is-added" : ""}" data-spot-add="${esc(x.id)}"${on ? ' aria-disabled="true"' : ""} aria-label="${esc(x.name)} ${on ? "추가됨" : "추가"}">${on ? "✓ 추가됨" : "+ 추가"}</button></div>
+        </div></li>`;
+  }
+  // 검색창 아래 (글자를 칠 때는 이 부분만 다시 그림)
+  function spotBody(c, name) {
+    const S = JJ.spots, all = S.of(c), st = S.state(c), q = spotSel.q.trim();
+    const have = new Set(wishes(c.id).map((x) => x.spotId));
+    const msg = (t, btn) => `<p class="pl-spots__msg">${t}${btn || ""}</p>`;
+    if (!all.length && (st === "loading" || st === "idle")) return msg("추천 관광지를 불러오고 있어요.");
+    const hit = S.filter(all, q);
+    const inKind = (x) => !spotSel.kind || x.kinds.includes(spotSel.kind), inTheme = (x) => !spotSel.theme || x.themes.includes(spotSel.theme);
+    const xs = hit.filter((x) => inKind(x) && inTheme(x));
+    const kinds = Object.entries(S.KINDS).map(([k, l]) => [k, l, hit.filter((x) => inTheme(x) && x.kinds.includes(k)).length]).filter(([k, , n]) => n || k === spotSel.kind);
+    const themes = Object.entries(S.THEMES).map(([k, f]) => [k, f(name), hit.filter((x) => inKind(x) && x.themes.includes(k)).length]).filter(([k, , n]) => n || k === spotSel.theme);
+    const chip = (attr, k, l, n, on) => `<button type="button" class="pl-kind${on ? " is-on" : ""}" data-${attr}="${k || "all"}" aria-pressed="${on}">${esc(l)} <span>${n}</span></button>`;
+    const bundles = S.BUNDLES.map(([k, f]) => [k, f(name), all.filter((x) => x.themes.includes(k))]).filter(([, , v]) => v.length);
+    const left = xs.length - spotSel.n, canX = S.canExplore(c), pub = spotSel.res;
+    const err = st === "error" ? msg("추천 관광지 자료를 불러오지 못했어요. ", '<button type="button" class="pl-btn pl-btn--cream" data-spot-reload>다시 불러오기</button>') : "";
+    return `${err}
+      ${all.length && !q && bundles.length > 1 ? `<ul class="pl-bundles" role="list">${bundles.map(([k, l, v]) => `<li><button type="button" class="pl-bundle${spotSel.theme === k ? " is-on" : ""}" data-spot-theme="${k}" aria-pressed="${spotSel.theme === k}"><b>${esc(l)}</b><span>${v.length}곳</span></button></li>`).join("")}</ul>` : ""}
+      ${all.length ? `<div class="pl-kinds" role="group" aria-label="관광지 유형">${chip("spot-kind", "", "전체", hit.filter(inTheme).length, !spotSel.kind)}${kinds.map(([k, l, n]) => chip("spot-kind", k, l, n, k === spotSel.kind)).join("")}</div>
+      ${themes.length ? `<div class="pl-kinds pl-kinds--theme" role="group" aria-label="여행 테마">${themes.map(([k, l, n]) => chip("spot-theme", k, l, n, k === spotSel.theme)).join("")}</div>` : ""}` : ""}
+      ${xs.length ? `<ul class="pl-cards" role="list">${xs.slice(0, spotSel.n).map((x) => spotCard(x, have)).join("")}</ul>` : all.length ? msg(q ? `저장된 추천 관광지에 「${esc(q)}」 검색 결과가 없어요.` : "이 조건에 맞는 추천 관광지가 없어요.") : st === "error" ? "" : msg(`아직 ${esc(name)}의 추천 관광지 자료가 없어요.`)}
+      ${left > 0 ? `<p class="pl-spots__more"><button type="button" class="pl-btn pl-btn--cream" data-spot-more>관광지 더 보기 · 남은 ${left}곳</button></p>` : ""}
+      ${q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">「${esc(q)}」 공개 데이터에서 찾기</h3>
+        ${pub && pub.q === q ? (pub.err ? msg(esc(pub.err), ' <button type="button" class="pl-btn pl-btn--cream" data-spot-find>다시 찾기</button>') : pub.xs.length ? `<ul class="pl-cards" role="list">${pub.xs.map((x) => spotCard(x, have)).join("")}</ul>` : msg("공개 데이터에서도 찾지 못했어요. 이름으로 바로 등록할 수 있어요. ", `<button type="button" class="pl-btn pl-btn--cream" data-spot-own>「${esc(q)}」 직접 등록</button>`))
+          : `<p class="pl-spots__msg">저장된 목록에 없는 곳은 한글 · 일본어 · 영문 이름으로 찾을 수 있어요. <button type="button" class="pl-btn pl-btn--cream" data-spot-find${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "find" ? "찾는 중이에요" : "찾기"}</button></p>`}</div>` : ""}
+      ${!q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">새로운 장소를 발견해 보세요.</h3>
+        <p class="pl-spots__msg">${spotSel.msg ? esc(spotSel.msg) : S.exhausted(c) ? "공개 데이터에서 찾을 수 있는 곳을 모두 살펴봤어요." : `${esc(name)}의 다른 관광지를 공개 데이터(Wikivoyage · Wikidata)에서 찾아 목록에 더해요.`}${S.exhausted(c) ? "" : ` <button type="button" class="pl-btn pl-btn--cream" data-spot-explore${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "explore" ? "찾는 중이에요" : "추가 탐색"}</button>`}</p></div>` : ""}
+      ${all.length ? '<p class="pl-src">장소 정보 Wikidata · Wikivoyage · © OpenStreetMap 기여자 / 사진 Wikimedia Commons (사진마다 저작자 · 라이선스 표시). 운영 시간 · 휴관일은 방문 전에 확인해 주세요.</p>' : ""}`;
+  }
+  const spotCount = (c) => { const n = JJ.spots.of(c).length; return n ? ` <span>· ${n}곳</span>` : ""; };
+  function spotsHtml(stays) {
+    const c = JJ.spots && spotCity(stays);
+    const wrap = (title, body) => `<section class="pl-spots" id="pl-spots" aria-labelledby="pl-spots-t"><h2 class="pl-h" id="pl-spots-t">${title}</h2>${body}</section>`;
+    if (!c) return wrap("추천 관광지", `<p class="pl-spots__msg">선택한 여행지에서 도시를 누르면 추천 관광지를 볼 수 있어요.</p>`);
+    const name = shortKo(cityName(c)), any = JJ.spots.of(c).length || JJ.spots.canExplore(c) || JJ.spots.state(c) !== "ready";
+    return wrap(`${esc(name)} 추천 관광지${spotCount(c)}`, `
+      ${any ? `<div class="pl-search"><label class="visually-hidden" for="pl-spot-q">관광지 검색</label><input class="pl-input" id="pl-spot-q" type="search" autocomplete="off" placeholder="가고 싶은 관광지를 검색해 보세요." value="${esc(spotSel.q)}" data-spot-q></div>` : ""}
+      <div data-spot-body>${spotBody(c, name)}</div>`);
   }
   let nightsArm = ""; // 「날짜 확정」을 풀지 한 번 더 묻는 중인 방문
   function places(params) {
@@ -1354,16 +1385,64 @@ JJ.honeymoon = (function () {
       const f = sel && root.querySelector(sel);
       if (f) f.focus({ preventScroll: true });
     }
+    function spotFocus(sel) {
+      redrawSpots();
+      const f = root.querySelector(sel);
+      if (f) f.focus({ preventScroll: true });
+    }
+    const selCity = () => spotCity(stayList());
+    // 자체 자료를 읽은 뒤 다시 그림. 자료가 적은 일본 도시는 한 번만 공개 데이터에서 채움
+    function loadSpots() {
+      const c = selCity();
+      if (!c || !JJ.spots) return;
+      const key = spotSel.stay, wait = JJ.spots.state(c) !== "ready";
+      JJ.spots.load(c).then(() => {
+        if (spotSel.stay !== key || !root.querySelector("[data-spot-body]")) return;
+        if (wait) redrawSpots();
+        if (JJ.spots.state(c) === "ready" && JJ.spots.canExplore(c) && JJ.spots.of(c).length < 10 && !JJ.spots.explored(c) && !spotSel.msg) exploreSpots();
+      });
+    }
+    // 추천 관광지 영역만 다시 그림 (검색창의 글자 · 커서 유지)
+    function redrawSpots() {
+      const c = selCity(), box = root.querySelector("[data-spot-body]"), h = root.querySelector("#pl-spots-t");
+      if (!c || !box) return;
+      const name = shortKo(cityName(c));
+      JJ.motion.swap(root.querySelector("#pl-spots"), () => { h.innerHTML = `${esc(name)} 추천 관광지${spotCount(c)}`; box.innerHTML = spotBody(c, name); });
+    }
+    function exploreSpots() {
+      const c = selCity(), key = spotSel.stay;
+      if (!c || spotSel.busy) return;
+      spotSel.busy = "explore"; spotSel.msg = "";
+      redrawSpots();
+      JJ.spots.explore(TRIP, c).then((n) => (n ? `${n}곳을 새로 찾았어요.` : "새로 찾은 곳이 없어요."), (e) => `${e.message} 저장된 추천 관광지는 그대로 볼 수 있어요.`).then((m) => {
+        if (spotSel.stay !== key) return;
+        spotSel.busy = ""; spotSel.msg = m;
+        redrawSpots();
+      });
+    }
+    function findSpots() {
+      const c = selCity(), key = spotSel.stay, q = spotSel.q.trim();
+      if (!c || !q || spotSel.busy || !JJ.spots.canExplore(c)) return;
+      if (spotSel.res && spotSel.res.q === q && !spotSel.res.err) return;
+      spotSel.busy = "find"; spotSel.res = null;
+      redrawSpots();
+      JJ.spots.lookup(c, q).then((xs) => ({ q, xs }), (e) => ({ q, xs: [], err: e.message })).then((r) => {
+        if (spotSel.stay !== key) return;
+        spotSel.busy = ""; spotSel.res = r;
+        redrawSpots();
+      });
+    }
     function pickSpotCity(id) {
       if (sorting) return;
-      spotSel = { stay: spotSel.stay === id ? "" : id, kind: "", n: SPOT_PAGE };
+      spotSel = { ...spotNone(), stay: spotSel.stay === id ? "" : id };
       spotRender(`[data-spot-stay="${CSS.escape(id)}"]`);
     }
     function addSpot(spotId) {
       const s = (geoInfo().stays || []).find((x) => x.id === spotSel.stay), c = s && cityOf(s.cityId);
-      const x = c && JJ.spots.of(c).find((y) => y.id === spotId);
+      const x = c && (JJ.spots.of(c).find((y) => y.id === spotId) || (spotSel.res && spotSel.res.xs.find((y) => y.id === spotId)));
       if (!x || wishes(c.id).some((w) => w.spotId === x.id)) return; // 이미 등록됨
-      T().put(TRIP, "places", { id: spotItemId(c.id, x.id), spotId: x.id, cityId: c.id, city: cityName(c), name: x.name, nameEn: x.en, category: x.kindName, kind: x.kind,
+      JJ.spots.keep(TRIP, c, x); // 검색으로 찾은 곳은 자료에도 쌓음
+      T().put(TRIP, "places", { id: spotItemId(c.id, x.id), spotId: x.id, cityId: c.id, city: cityName(c), name: x.name, nameJa: x.ja, nameEn: x.en, category: x.kindName, kinds: x.kinds, themes: x.themes, address: x.address, infoSource: x.source, checked: x.checked,
         intro: x.desc, time: x.time, image: x.image, lat: x.lat, lng: x.lng, status: "review", memo: "", source: "spot" });
       spotRender(`[data-spot-add="${CSS.escape(spotId)}"]`);
     }
@@ -1377,8 +1456,22 @@ JJ.honeymoon = (function () {
       }
       const d = el.dataset;
       if (d.spotStay) return pickSpotCity(d.spotStay);
-      if (d.spotKind) { spotSel = { ...spotSel, kind: d.spotKind === "all" ? "" : d.spotKind, n: SPOT_PAGE }; return spotRender(`[data-spot-kind="${d.spotKind}"]`); }
-      if ("spotMore" in d) { const n = spotSel.n; spotSel = { ...spotSel, n: n + SPOT_PAGE }; return spotRender(`.pl-card:nth-child(${n + 1}) .pl-add`); }
+      if (d.spotKind) { spotSel = { ...spotSel, kind: d.spotKind === "all" ? "" : d.spotKind, n: SPOT_PAGE }; return spotFocus(`[data-spot-kind="${d.spotKind}"]`); }
+      if ("spotMore" in d) { const n = spotSel.n; spotSel = { ...spotSel, n: n + SPOT_PAGE }; return spotFocus(`.pl-card:nth-child(${n + 1}) .pl-add`); }
+      if (d.spotTheme) { spotSel = { ...spotSel, theme: spotSel.theme === d.spotTheme ? "" : d.spotTheme, n: SPOT_PAGE }; return spotFocus(`.${el.classList[0]}[data-spot-theme="${d.spotTheme}"]`); }
+      if ("spotExplore" in d) return exploreSpots();
+      if ("spotFind" in d) return findSpots();
+      if ("spotReload" in d) return loadSpots();
+      if ("spotOwn" in d) {
+        const c = selCity(), name = spotSel.q.trim();
+        if (!c || !name) return;
+        if (wishes(c.id).some((w) => w.name === name)) return JJ.toast("이미 등록된 관광지예요.");
+        const id = `own-${Date.now().toString(36)}`;
+        spotSel = { ...spotSel, q: "", res: null };
+        T().put(TRIP, "places", { id: spotItemId(c.id, id), spotId: id, cityId: c.id, city: cityName(c), name, nameJa: "", nameEn: "", category: "직접 등록", kinds: [], themes: [], intro: "", time: "", image: null, address: "", lat: null, lng: null, infoSource: "직접 등록", status: "review", memo: "", source: "spot" });
+        spotRender("[data-spot-q]");
+        return JJ.toast(`${name} 등록`);
+      }
       if (d.spotAdd) return addSpot(d.spotAdd);
       if (d.spotDel) {
         const x = T().get(TRIP, "places", d.spotDel);
@@ -1739,7 +1832,22 @@ JJ.honeymoon = (function () {
     const isPack = secOf(params) === "prep";
     // 맛집탐방은 지도를 유지하려고 food.js 가 직접 부분만 다시 그림. 예산관리는 표에 입력 중이면 합계만 고침(budget.js)
     const onSleepOut = (e) => { if (!(e.target.matches && e.target.matches("[data-sleep]")) || !sleepStale) return; sleepStale = false; setTimeout(() => { if (root.contains(e.target)) onData(); }, 0); };
-    const onData = () => { if (sleepBusy) return; if (document.activeElement && document.activeElement.matches("[data-sleep]")) { sleepStale = true; return; } if (sorting) { sorting.stale = true; return; } if (detail?.open) { detailStale = true; return; } if (cancelEventSort || !form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root); JJ.router.render(); };
+    const onData = () => { if (sleepBusy) return; if (document.activeElement && document.activeElement.matches("[data-sleep]")) { sleepStale = true; return; } if (sorting) { sorting.stale = true; return; } if (detail?.open) { detailStale = true; return; } if (cancelEventSort || !form.hidden || isFood || isPack) return; /* 맛집탐방 · 준비물은 각자 필요한 부분만 다시 그림 */ if (secOf(params) === "budget") return JJ.hmBudget.onData(root);
+      // 관광지를 검색하는 중이면 다시 그린 뒤 커서를 돌려놓음 (한글 조합 중이면 조합이 끝난 뒤)
+      const sq = document.activeElement && document.activeElement.matches("[data-spot-q]") ? document.activeElement : null;
+      if (sq && spotIme) { spotStale = true; return; }
+      const at = sq && [sq.selectionStart, sq.selectionEnd];
+      JJ.router.render();
+      const nq = at && root.querySelector("[data-spot-q]");
+      if (nq) { nq.focus({ preventScroll: true }); nq.setSelectionRange(at[0], at[1]); } };
+    let spotIme = false, spotStale = false;
+    const onIme = (e) => {
+      if (!e.target.matches("[data-spot-q]")) return;
+      spotIme = e.type === "compositionstart";
+      if (!spotIme && spotStale) { spotStale = false; onData(); }
+    };
+    root.addEventListener("compositionstart", onIme);
+    root.addEventListener("compositionend", onIme);
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = SYNC[e.detail.state] || ""; };
     let cancelEventSort;
     function startEventSort(handle,event) {
@@ -1791,6 +1899,7 @@ JJ.honeymoon = (function () {
     let cityTimer = null, citySeq = 0;
     const sugg = (ul, html) => { ul.innerHTML = html; ul.hidden = !html; };
     const onInput = (e) => {
+      if (e.target.matches("[data-spot-q]")) { spotSel = { ...spotSel, q: e.target.value, n: SPOT_PAGE }; return redrawSpots(); }
       if (editing && editing.bud && JJ.hmBudget.input(e, root)) return;
       const cq = e.target.closest("[data-geo-country]");
       if (cq) {
@@ -2022,6 +2131,7 @@ JJ.honeymoon = (function () {
     }
     // 키보드: 경계는 ← →, 순서 핸들은 ↑ ↓
     const onKey = (e) => {
+      if (e.key === "Enter" && !e.isComposing && e.target.matches("[data-spot-q]")) { e.preventDefault(); return findSpots(); }
       if (e.key === "Escape" && cancelEventSort) { e.preventDefault(); cancelEventSort(); return; }
       if (sorting && e.key === "Escape") { e.preventDefault(); sorting.finish(true); return; }
       if (stayAsk && e.key === "Escape" && e.target.closest(".pl-ask, [data-stay-ask]")) { const n = root.querySelector("[data-stay-ask-no]"); if (n) n.click(); return; }
@@ -2060,6 +2170,7 @@ JJ.honeymoon = (function () {
     const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
     const packCleanup = isPack ? JJ.hmPack.mount(root, packCtx(params)) : null;
     document.addEventListener("jj:travel", onData);
+    if (secOf(params) === "places") loadSpots(); // 고른 도시의 자료를 읽음 (이미 읽었으면 그대로)
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
       if (sorting) sorting.abort();
@@ -2077,6 +2188,8 @@ JJ.honeymoon = (function () {
       document.removeEventListener("pointerdown", hideTip);
       document.documentElement.removeEventListener("pointerleave", hideTip);
       window.removeEventListener("scroll", hideTip);
+      root.removeEventListener("compositionstart", onIme);
+      root.removeEventListener("compositionend", onIme);
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
       if (mq) mq.removeEventListener("change", onWidth);

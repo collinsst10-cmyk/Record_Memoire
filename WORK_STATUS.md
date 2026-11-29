@@ -5,6 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/japan-spots | 여행장소 일본 관광지 자료 · 탐색: `assets/js/spots.js`, `assets/data/spots/`, `views/honeymoon.js`(추천 관광지), `travel.js` · `apps-script/Code.gs`(spots 항목, travelVersion 4), `travel.css`, `index.html` | 2b246ae | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_japan-spots.md |
+| Claude | 완료 (PR #77 병합 · 배포됨) | claude/place-spots | 여행장소 추천 관광지 · 가고 싶은 관광지(PC): 새 `assets/js/spots.js`, `assets/js/views/honeymoon.js`(places), `assets/css/travel.css`, `index.html`, `AGENTS.md`(한 줄) | da3c589 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261129_place-spots.md |
 | Claude | PR 대기 | claude/food-search-dock | 맛집 검색 자동 정렬 · 60:40 · 지도 높이: `assets/js/views/food.js` · `assets/css/food.css`, `index.html`(?v= 두 줄) | 961108a | 열린 PR #2 · #3 · #74 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-search-dock.md |
 | Claude | 완료 (PR #80 병합 · 배포됨) | claude/food-menu-art-hd | 대표 메뉴 그림 선명한 원본으로 교체 · 브런치 카페 추가: `assets/img/menu/`, `assets/js/menu-art.js`, `assets/css/food.css`(크기), `index.html` | 2cee412 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-menu-art.md |
 | Claude | 완료 (PR #79 병합 · 배포됨) | claude/food-menu-art | 맛집탐방 저장 카드 대표 메뉴 일러스트: 새 `assets/js/menu-art.js` · `assets/img/menu/`, `assets/js/views/food.js` · `gplaces.js`(유형 코드 한 칸) · `assets/css/food.css`, `index.html` | 2b246ae | 열린 PR #2 · #3 · #74 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-menu-art.md |

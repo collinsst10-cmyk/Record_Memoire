@@ -17,8 +17,8 @@ window.JJ = window.JJ || {};
 
 JJ.travel = (function () {
   const KEY = "jj.travel.v1";
-  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes", "food", "foodVotes"];
-  const V3 = ["food", "foodVotes"]; // 서버 travelVersion 3 이 필요한 항목
+  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes", "food", "foodVotes", "spots"];
+  const NEED = { food: 3, foodVotes: 3, spots: 4 }; // 이 항목을 받는 서버 travelVersion (없으면 처음부터)
 
   // 빈 신혼여행 (기간 · 도시 · 일정 없음)
   function emptyTrip() { return { id: "honeymoon", kind: "honeymoon", info: { title: "신혼여행" }, items: {} }; }
@@ -36,9 +36,9 @@ JJ.travel = (function () {
   let queueKey = KEY + ".pending";
   let syncing = false;
   let version = 0;
-  let localOps = []; // 서버가 아직 받지 못하는 항목(V3)의 변경 — 이 기기에만
+  let localOps = []; // 서버가 아직 받지 못하는 항목(NEED)의 변경 — 이 기기에만
   let localKey = KEY + ".v3local";
-  const needs3 = (op) => { const p = op.payload || {}; return op.action === "travelBulk" ? (p.ops || []).some((o) => V3.includes(o.coll)) : op.action !== "travelSeed" && V3.includes(p.coll); };
+  const needOf = (op) => { const p = op.payload || {}; return op.action === "travelBulk" ? Math.max(0, ...(p.ops || []).map((o) => NEED[o.coll] || 0)) : op.action === "travelSeed" ? 0 : NEED[p.coll] || 0; };
   const persistLocal = () => { try { localStorage.setItem(localKey, JSON.stringify(localOps)); } catch (e) {} };
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   const setSync = (s) => { sync = s; emit("jj:travel-sync", { state: s }); };
@@ -79,7 +79,7 @@ JJ.travel = (function () {
     version = pre?.travelVersion || 0;
     localKey = KEY + ".v3local." + (JJ.cloud.user()?.email || "");
     try { localOps = JSON.parse(localStorage.getItem(localKey) || "[]"); } catch (e) { localOps = []; }
-    if (version >= 3 && localOps.length) { pending.push(...localOps); localOps = []; persistQueue(); persistLocal(); } // 서버가 업데이트됨 → 모아 둔 맛집 변경 보내기
+    if (localOps.some((o) => needOf(o) <= version)) { pending.push(...localOps.filter((o) => needOf(o) <= version)); localOps = localOps.filter((o) => needOf(o) > version); persistQueue(); persistLocal(); } // 서버가 업데이트됨 → 모아 둔 맛집 변경 보내기
     if (version < 1) { setSync("unsupported"); return; } // 서버가 아직 옛 버전 → 이 기기에만
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -108,7 +108,7 @@ JJ.travel = (function () {
     saveLocal();
     emit("jj:travel");
     if (!api || sync === "unsupported") return;
-    if (version < 3 && needs3(op)) { localOps.push(op); persistLocal(); return; } // 옛 서버 → 이 기기에만
+    if (needOf(op) > version) { localOps.push(op); persistLocal(); return; } // 옛 서버 → 이 기기에만
     pending.push(op);
     persistQueue();
     refresh();
@@ -155,5 +155,5 @@ JJ.travel = (function () {
 
   return { trip, trips, items, trashed, get, put, remove, bulk, setInfo, move, newId, attachCloud, syncState: () => sync, COLLS,
     // 이 항목이 드라이브에 저장되는지 (맛집탐방은 서버 travelVersion 3 부터)
-    collSync: (coll) => (api && version >= 1 && version < 3 && V3.includes(coll) ? "unsupported" : sync) };
+    collSync: (coll) => (api && version >= 1 && version < (NEED[coll] || 0) ? "unsupported" : sync) };
 })();
