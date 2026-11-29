@@ -94,7 +94,7 @@ JJ.schedModal = (function () {
           <div class="sm-f"><label class="sm-lab" for="sm-memo">메모</label><textarea class="sm-in sm-memo" id="sm-memo" name="memo" maxlength="4000" rows="2" placeholder="기억해 둘 내용이 있다면 적어주세요.">${esc(x.memo)}</textarea></div>
           <details class="sm-more"><summary>추가 옵션</summary><div class="sm-opts">
             ${sel("fixed", "고정 · 유동", [["", "유동 일정"], ["1", "고정 일정"]])}
-            ${inp("stayMin", "예상 체류(분)", 'type="number" min="0" inputmode="numeric"')}
+            ${inp("stayMin", "소요시간(분)", 'type="number" min="0" inputmode="numeric"')}
             <label class="sm-opt sm-opt--check"><input type="checkbox" name="endNextDay"${x.endNextDay ? " checked" : ""}><span>다음 날 종료</span></label>
             ${sel("priority", "방문 우선순위", [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]])}
             ${sel("bookingId", "관련 예약", [["", "없음"], ...list("bookings").map((b) => [b.id, b.title || b.name || b.id])])}
@@ -294,7 +294,7 @@ JJ.schedModal = (function () {
       const timeCh = ch("start") || ch("end") || ch("tbd") || ch("endNextDay");
       if (timeCh && en && !s) return fail("시작 시간도 적어 주세요.", el.start, true);
       if (timeCh && s && en && mins(en) < mins(s) && !v.endNextDay) return fail("종료 시간이 시작 시간보다 빨라요. 다음 날 끝나면 추가 옵션의 「다음 날 종료」를 켜 주세요.", el.endNextDay, true);
-      if (ch("stayMin") && v.stayMin !== "" && !(Number(v.stayMin) >= 0)) return fail("예상 체류 시간을 확인해 주세요.", el.stayMin);
+      if (ch("stayMin") && v.stayMin !== "" && !(Number(v.stayMin) >= 0)) return fail("소요시간을 확인해 주세요.", el.stayMin);
       if (ch("cost") && v.cost !== "" && !(Number(v.cost) >= 0)) return fail("예상 비용을 확인해 주세요.", el.cost);
       if (ch("link") && v.link && !/^https?:\/\//i.test(v.link)) return fail("참고 링크는 http 로 시작하는 주소로 적어 주세요.", el.link);
       if (isEdit && o.item.fixed && (ch("start") || ch("end") || ch("tbd")) && !warnedFixed) { warnedFixed = true; return fail("고정 일정의 시간이 바뀌어요. 맞으면 「저장」을 한 번 더 눌러 주세요."); }

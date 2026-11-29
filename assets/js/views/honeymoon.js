@@ -553,6 +553,14 @@ JJ.honeymoon = (function () {
     const names = staysOn(date).map((s) => shortKo(s.name)).filter((x, k, a) => x && x !== a[k - 1]);
     return [`${date.slice(0, 4)}. ${md(date)}(${wday(date)})`, day && day.dayN ? `${day.dayN}일차` : "", names.join(" → ")].filter(Boolean).join(" · ");
   }
+  // 일정 상세 팝업: 등록된 정보만 줄로. 아래에 「일정 편집」 「일정 삭제」
+  function eventDuration(x, time) {
+    const minutes = Number(x.stayMin);
+    if (Number.isFinite(minutes) && minutes > 0) return dur(minutes);
+    if (x.duration) return String(x.duration);
+    return time.s != null && time.e > time.s ? dur(time.e - time.s) : "";
+  }
+
   // 일정 한 건의 등록된 정보 줄 [이름, HTML]. brief: 전체개요의 창 — 시간 줄 · 다른 메뉴로 가는 링크 없이
   function eventRows(x, brief) {
     const get = (coll, id) => (id && T().get(TRIP, coll, id)) || null;
@@ -565,7 +573,7 @@ JJ.honeymoon = (function () {
       ["시간", brief ? "" : sp.s == null ? "시간 미정" : `${hhmm(sp.s)}${sp.e != null ? ` ~ ${hhmm(sp.e)}${sp.e >= 1440 ? " (다음 날)" : ""}` : ""}`],
       ["장소", name ? `${esc(name)}${(fd && fd.address) || (place && place.address) ? `<small>${esc((fd && fd.address) || place.address)}</small>` : ""}${fd ? `${brief ? "" : `<a class="hm-link" href="${link("food", `&item=${x.foodId}`)}">맛집 정보</a> `}${ext(fd.directions, "길찾기")}` : ext(place && place.link, "지도")}` : ""],
       ["유형", esc([typeLabel(x.type || (tr ? "transit" : "")), x.fixed ? "고정 일정" : ""].filter(Boolean).join(" · "))],
-      ["체류", x.stayMin ? dur(Number(x.stayMin)) : esc(x.duration || "")],
+      ["소요시간", esc(eventDuration(x, sp))],
       ["메뉴", fd ? esc([fd.menus, fd.total ? `예상 ${fd.total}` : ""].filter(Boolean).join(" · ")) : ""],
       ["교통", tr ? esc([tr.title, [tr.from, tr.to].filter(Boolean).join(" → "), [tr.depTime, tr.arrTime].filter(Boolean).join(" ~ "), tr.duration].filter(Boolean).join(" · ")) : ""],
       ["예약", esc([book ? [book.title || book.name, { planned: "예정", waiting: "대기", done: "완료", canceled: "취소" }[book.status] || "미확인"].filter(Boolean).join(" · ") : "", fd && fd.reserve].filter(Boolean).join(" · "))],
@@ -608,9 +616,13 @@ JJ.honeymoon = (function () {
     const placeName = place?.name || place?.title || fd?.name || x.place || "";
     const end = tmin(x.end) !== null || tr?.arrTime ? sp.e : null;
     const label = sp.s === null ? "시간 미정" : hhmm(sp.s) + (end === null ? "" : " ~ " + hhmm(end) + (end >= 1440 ? " (+1일)" : ""));
+    const duration = isPC() ? eventDuration(x, sp) : "";
     return `<li class="hm-tile" data-ev="${esc(x.id)}">
         <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
-          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${placeName ? `<span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>` : ""}
+          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${placeName || duration ? `<span class="hm-tile__info">
+            ${placeName ? `<span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>` : ""}
+            ${duration ? `<span class="hm-tile__duration">소요시간 ${esc(duration)}</span>` : ""}
+          </span>` : ""}
         </button>
         ${editMode && !isPC() ? `<div class="hm-tile__tools">
           <button type="button" data-sort-event aria-label="일정 끌어서 정렬">끌기</button>
@@ -640,7 +652,7 @@ JJ.honeymoon = (function () {
     const pc = isPC(); // PC: 시간순 카드 · 편집은 카드를 눌러 상세 팝업에서 (모바일은 당분간 기존 「일정 편집」 방식)
     const bar2 = `<div class="hm-bar-row hm-sched-bar">
       <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "all" ? "is-active" : ""}" href="${link("schedule", `&view=all&day=${cur}`)}" role="tab" aria-selected="${view === "all"}">전체 일정</a></div>
-      <span class="hm-bar-row__end">${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">일정 추가</button></span>
+      <span class="hm-bar-row__end">${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">${pc ? "+ 일정 추가" : "일정 추가"}</button></span>
     </div>`;
 
     const renderDay = day => {

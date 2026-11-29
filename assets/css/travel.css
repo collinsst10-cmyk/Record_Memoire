@@ -795,22 +795,25 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 
 /* ---------- 일정 카드 타임라인 (PC · 사용자 지정 색 2026-11-29) ---------- */
 @media(min-width:881px){
-.hm-sched-bar{justify-content:flex-start;gap:12px}
-.hm-sched-bar .hm-bar-row__end{margin-inline-start:0}
+.hm-sched-bar{width:100%;justify-content:space-between;gap:20px}
+.hm-sched-bar [data-add="schedule"]{background:#203A59;color:#FFFDF4;border-color:#203A59;cursor:pointer}
+.hm-sched-bar [data-add="schedule"]:hover{background:#2C4B70}
 .hm-timeline-head{justify-content:flex-start}
-.hm-horizontal{--g:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr));gap:22px var(--g);overflow:visible;overflow-x:clip;padding:4px 0 14px;scroll-snap-type:none;align-items:stretch}
+.hm-horizontal{--g:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr));gap:22px var(--g);overflow:clip;max-width:1660px;padding:8px 0 14px;scroll-snap-type:none;align-items:stretch}
 .hm-tile{flex:none;width:100%;padding-top:0;transition:none}
 /* 카드 사이 연결선 · 점: 카드 왼쪽 간격에 그림 → 각 행의 첫 카드 것은 목록 밖이라 잘려 보이지 않음 */
 .hm-tile::before,.hm-tile:last-child::before{top:50%;left:calc(-1 * var(--g));right:auto;width:var(--g);border-top:1px solid #C9AA5E}
 .hm-tile::after{top:calc(50% - 3.5px);left:calc(var(--g) / -2 - 4px);width:8px;height:8px;background:#C9AA5E;box-shadow:0 0 0 2px var(--c-bg)}
 .hm-tile:first-child::before,.hm-tile:first-child::after{content:none}
-.hm-tile__card,.hm-tile__card[aria-expanded=true]{--tile:#102F40;--tile-h:#173D52;gap:0;flex:0 0 190px;height:190px;min-height:0;box-sizing:border-box;padding:18px 20px;border:0;border-radius:20px;background:var(--tile);color:#EFE6CF;cursor:pointer;box-shadow:0 6px 14px -10px rgba(16,47,64,.5);transition:transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
+.hm-tile__card,.hm-tile__card[aria-expanded=true]{--tile:#102F40;--tile-h:#173D52;gap:0;flex:0 0 194px;height:194px;min-height:0;box-sizing:border-box;padding:18px 20px;border:0;border-radius:20px;background:var(--tile);color:#EFE6CF;cursor:pointer;box-shadow:0 6px 14px -10px rgba(16,47,64,.5);transition:transform 180ms ease,background-color 180ms ease,box-shadow 180ms ease}
 .hm-tile:nth-child(even) .hm-tile__card{--tile:#123D3B;--tile-h:#194C49}
 .hm-tile__card:hover{transform:translateY(-3px);background:var(--tile-h);box-shadow:0 12px 22px -12px rgba(16,47,64,.6)}
 .hm-tile__card:focus-visible{outline:2px solid #F8DA85;outline-offset:-5px}
 .hm-tile__card span.hm-tile__time{align-self:center;flex:none;padding:4px 14px;border-radius:999px;background:#F8DA85;color:#102F40;font-size:.9375rem;line-height:1.4;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .hm-tile__card strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none;margin-top:16px;color:#FFFBEF;font-size:1.3125rem;font-weight:var(--fw-5);line-height:1.32;text-align:left}
-.hm-tile__place{display:flex;align-items:center;gap:6px;min-width:0;margin-top:auto;padding-top:11px;border-top:1px solid rgba(239,230,207,.2);color:#E3DAC3;font-size:.9063rem;line-height:1.35}
+.hm-tile__info{display:grid;gap:3px;min-width:0;margin-top:auto;padding-top:8px;border-top:1px solid rgba(239,230,207,.2)}
+.hm-tile__place{display:flex;align-items:center;gap:6px;min-width:0;color:#E3DAC3;font-size:.9063rem;line-height:1.35}
+.hm-tile__duration{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#D0C8B4;font-size:.84375rem;line-height:1.35}
 .hm-tile__place>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm-pin{display:block;flex:none;color:#C9B994}
 }
