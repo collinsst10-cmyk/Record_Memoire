@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/food-menu-art — 맛집탐방 저장 카드를 사진 대신 대표 메뉴 일러스트 칸으로, 대표 메뉴 자동 매핑 · 선택 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-menu-art.md)
 - Claude · claude/place-spots — 여행장소: 도시 줄 선택, 도시별 추천 관광지(27개 도시 239곳) · 가고 싶은 관광지, 수정 창 삭제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_place-spots.md)
 - Claude · claude/packing-overview — 준비물 하위 메뉴(개요 · 준비물 설정) · 일러스트 선택 팝업 · 국내/해외여행 준비물 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-overview.md)
 

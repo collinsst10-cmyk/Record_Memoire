@@ -113,7 +113,7 @@ JJ.gplaces = (function () {
     const loc = p.location;
     const v = {
       placeId: p.id, name: p.displayName || "", address: p.formattedAddress || "", area: p.shortFormattedAddress || p.formattedAddress || "",
-      lat: loc ? loc.lat() : null, lng: loc ? loc.lng() : null, category: category(p.primaryType, p.types), type: p.primaryTypeDisplayName || "", uri: p.googleMapsURI || "",
+      lat: loc ? loc.lat() : null, lng: loc ? loc.lng() : null, category: category(p.primaryType, p.types), ptype: p.primaryType || "", type: p.primaryTypeDisplayName || "", uri: p.googleMapsURI || "",
       rating: typeof p.rating === "number" ? p.rating : null, count: typeof p.userRatingCount === "number" ? p.userRatingCount : null,
       price: PRICE[p.priceLevel] || "",
       closed: p.businessStatus === "CLOSED_PERMANENTLY" ? "폐업" : p.businessStatus === "CLOSED_TEMPORARILY" ? "임시 휴업" : "",
