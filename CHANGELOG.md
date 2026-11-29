@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/nights-bar — 여행장소 체류 막대: 미배정 구간에도 조절 손잡이, 1박 도시를 지나 여러 칸까지 조절, 도시 추가 시 여행 기간 안에 맞춤, 막대 색 겹침 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_nights-bar.md)
 - Claude · claude/favicon-title — 공식 파비콘(추억 기록장) 적용, 탭 제목을 「메뉴 — Record Mémoire」로 통일 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_favicon-title.md)
 - Claude · claude/card-duration — 일정 카드(PC): 소요시간을 장소 아래에서 일정명 아래로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_card-duration.md)
 - Claude · claude/overview-polish — 전체개요: 사진 호버 효과, D-day 글꼴(Cormorant Garamond), 도시 기간 「5. 14.(금) ~ 5. 16.(일)」, 숙박 일수 버터색 배지, OUR NEXT JOURNEY 삭제 · 도시 띠를 하루 단위로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_overview-polish.md)
