@@ -186,3 +186,16 @@
   .pk-form { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .pk-bar i, .pk-btn, .pk-act, .pk-check input, .pk-item__acts { transition: none; } }
+
+/* 준비물 일러스트: 데스크톱에서 고정된 크기로 배치한다. */
+.pk-illustration { display: none; }
+@media (min-width: 881px) {
+  .pk-item { grid-template-columns: 26px 44px minmax(0, 1fr) auto; min-height: 54px; }
+  .pk-illustration { display: grid; place-items: center; width: 44px; height: 44px; color: #6485A4; }
+  .pk-illustration img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
+  .pk-illustration svg { grid-area: 1 / 1; }
+  .pk-illustration:has(img) svg { visibility: hidden; }
+  .pk-item.is-done .pk-illustration { opacity: .54; filter: saturate(.45); }
+  .pk-form:has([data-pk-preview]) { grid-template-columns: 44px minmax(0, 1fr) 112px; align-items: center; }
+  .pk-form select[name="category"] { grid-column: 3; }
+}

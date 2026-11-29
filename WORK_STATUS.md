@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| ChatGPT | 진행 중 | codex/packing-illustrations | 준비물 일러스트 정적 목록·매칭·PC 행 및 미리보기 | 8303e1d | 준비물 후속 UI와 index.html 충돌 확인 필요 | 이미지 파일 제작·선택·관리자 및 사진 저장 연동 필요 |
 | Claude | PR 대기 | claude/food-usage | 맛집탐방 API 사용량 제한 · 상단 고정: `apps-script/Code.gs`(gmaps*), `assets/js/gplaces.js` · `maps.js` · `maps-config.js` · `cloud.js`(한 줄) · `views/food.js`, `assets/css/food.css`, `index.html` | feeb7a7 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_food-usage.md |
 | Claude | PR 대기 | claude/packing-simple | 준비물 메뉴 간소화(출국 준비 · 장바구니 · 하위 탭 제거): `assets/js/views/packing.js` · `assets/css/packing.css`, `views/honeymoon.js`(prepSec), `travel.css`(.hm-subtab), `index.html`(?v=) | feeb7a7 | 열린 PR #2 · #3 과 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261129_packing-simple.md |
 | Claude | 완료 (PR #60 병합 · 배포됨) | claude/packing-cards | 여행 계획 › 준비물 개편(PC: 위 통계 · 2열 분류 카드 · 아이콘/색 · 장바구니 연동): `assets/js/views/packing.js` · `assets/css/packing.css`, `assets/js/views/honeymoon.js`(prepSec 한 줄), `index.html`(?v=) | 690bc53 | PR #58(맛집탐방)과 `honeymoon.js` · `index.html` 이 겹침 — 다른 부분, 나중에 병합하는 쪽이 맞춤 | handoff/HANDOFF_FROM_CLAUDE_20261129_packing-cards.md |
