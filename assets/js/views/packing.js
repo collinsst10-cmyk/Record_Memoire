@@ -106,10 +106,17 @@ JJ.hmPack = (function () {
   const formFoot = `<button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>취소</button><button class="pk-btn pk-btn--navy" type="submit">저장</button>`;
   const nameQty = (x) => `<label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" value="${esc(x.name)}">
       <label class="visually-hidden" for="pk-qty">수량 (선택)</label><input class="pk-in pk-in--qty" id="pk-qty" name="qty" maxlength="20" placeholder="수량(선택)" autocomplete="off" value="${esc(x.qty)}">`;
+  const artwork = JJ.packingIllustrations;
+  const illustration = (x, category, preview = false) => {
+    const entry = artwork.match(x.name, category);
+    const file = artwork.imageFor(entry);
+    const img = file ? `<img src="assets/travel-items/${esc(file)}" alt="" width="44" height="44" loading="lazy" decoding="async" draggable="false">` : "";
+    return `<span class="pk-illustration"${preview ? ' data-pk-preview' : ""} title="${esc(entry?.label || "기본 일러스트")}">${icon("bag", 24)}${img}</span>`;
+  };
   function row(x, c) {
     if (isForm("edit", x.id)) {
       return `<li class="pk-item is-editing"><form class="pk-form" data-pk-form="edit" data-key="${esc(x.id)}">
-        ${nameQty(x)}
+        ${illustration(x, c, true)}${nameQty(x)}
         <label class="visually-hidden" for="pk-memo">메모</label><input class="pk-in pk-in--name" id="pk-memo" name="memo" maxlength="300" placeholder="메모(선택)" autocomplete="off" value="${esc(x.memo)}">
         <label class="visually-hidden" for="pk-cat">분류</label><select class="pk-in pk-in--qty" id="pk-cat" name="category">${cats().map((k) => `<option${k === c ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>
         <div class="pk-form__foot">${ownerPick(ownerOf(x))}<span class="pk-form__btns"><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="-1" data-id="${esc(x.id)}">위로</button><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="1" data-id="${esc(x.id)}">아래로</button>${formFoot}</span></div>
@@ -117,6 +124,7 @@ JJ.hmPack = (function () {
     }
     return `<li class="pk-item${x.packed ? " is-done" : ""}" data-pk-item="${esc(x.id)}" draggable="true">
       <label class="pk-check"><input type="checkbox" data-pk-check="${esc(x.id)}"${x.packed ? " checked" : ""}><span class="visually-hidden">${esc(x.name)} 준비 완료</span></label>
+      ${illustration(x, c)}
       <div class="pk-item__body"><span class="pk-item__name">${esc(x.name)}</span>${x.memo ? `<span class="pk-item__memo">${esc(x.memo)}</span>` : ""}</div>
       <span class="pk-item__meta">${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
       <span class="pk-item__acts"><button class="pk-act" type="button" data-pk-edit="${esc(x.id)}" title="수정" aria-label="${esc(x.name)} 수정">${UI.edit}</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}" title="삭제" aria-label="${esc(x.name)} 삭제">${UI.del}</button></span>
@@ -143,7 +151,7 @@ JJ.hmPack = (function () {
     const look = isForm("color", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 색상">${colorBtns(sty.color, "data-pk-color")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>`
       : isForm("icon", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 아이콘">${iconBtns(sty.icon, "data-pk-icon")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>` : "";
     const body = !open ? "" : `${rows.length ? `<ul class="pk-items" role="list">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty">${all.length ? "조건에 맞는 항목이 없어요." : "아직 세부항목이 없어요."}</p>`}
-      <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${nameQty({})}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
+      <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${illustration({}, c, true)}${nameQty({})}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
         : `<button class="pk-addrow" type="button" data-pk-add="${esc(c)}">+ 세부항목 추가</button>`}</div>`;
     return `<section class="pk-card" data-pk-card="${esc(c)}" style="--pc:${sty.color};order:${at}">
       <header class="pk-card__head" draggable="${!naming}">${head}</header>${bar(pct(done, all.length), "pk-bar--card")}${look}${body}
@@ -240,6 +248,7 @@ JJ.hmPack = (function () {
         b.querySelectorAll("[data-pk-form]").forEach((f) => {
           const d = draft[fkey(f)];
           if (d) for (const [k, v] of d) f.elements[k].value = v;
+          updatePreview(f);
         });
       });
       const el = keep && b.querySelector(keep);
@@ -290,6 +299,18 @@ JJ.hmPack = (function () {
       if (d.pkEdit) return openForm("edit", d.pkEdit, "#pk-n");
       if (d.pkDel) { if (!arm(el, "한 번 더")) return; const x = T().get(ctx.trip, "packing", d.pkDel); if (x) T().bulk(ctx.trip, removeOps([x])); return; }
       if (d.pkMove) { const x = T().get(ctx.trip, "packing", d.id); if (x) T().move(ctx.trip, "packing", x.id, Number(d.pkMove), (y) => (y.category || "기타") === (x.category || "기타")); }
+    };
+    const updatePreview = (form) => {
+      const preview = form.querySelector("[data-pk-preview]");
+      if (!preview) return;
+      const category = form.elements.category?.value || form.dataset.key;
+      preview.outerHTML = illustration({ name: form.elements.name.value }, category, true);
+    };
+    const onInput = (e) => {
+      if (e.target.name === "name" || e.target.name === "category") {
+        const form = e.target.closest("[data-pk-form]");
+        if (form) updatePreview(form);
+      }
     };
     const onChange = (e) => {
       const t = e.target;
@@ -394,12 +415,21 @@ JJ.hmPack = (function () {
     const onData = () => { if (drag || typing()) { stale = true; return; } paint(); };
     const onBlur = () => setTimeout(() => { if (stale && !drag && !typing()) paint(); }, 400);
 
-    const on = [["click", onClick], ["change", onChange], ["submit", onSubmit], ["keydown", onKey], ["focusout", onBlur], ["dragstart", onDragStart], ["dragover", onDragOver], ["drop", onDrop], ["dragend", onDragEnd]];
+    const on = [["click", onClick], ["change", onChange], ["input", onInput], ["submit", onSubmit], ["keydown", onKey], ["focusout", onBlur], ["dragstart", onDragStart], ["dragover", onDragOver], ["drop", onDrop], ["dragend", onDragEnd]];
     on.forEach(([k, f]) => root.addEventListener(k, f));
+    const onImageError = ({ target }) => {
+      if (!target.matches?.(".pk-illustration img")) return;
+      const fallback = artwork.imageFor(null);
+      if (fallback && !target.getAttribute("src").endsWith("/" + fallback)) {
+        target.src = "assets/travel-items/" + fallback;
+      } else target.remove();
+    };
+    root.addEventListener("error", onImageError, true);
     document.addEventListener("jj:travel", onData);
     return () => {
       s.form = null;
       on.forEach(([k, f]) => root.removeEventListener(k, f));
+      root.removeEventListener("error", onImageError, true);
       document.removeEventListener("jj:travel", onData);
     };
   }
