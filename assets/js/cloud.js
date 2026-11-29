@@ -251,6 +251,7 @@ JJ.cloud = (function () {
         await JJ.trips.attachCloud(api, pre);
         await JJ.events.attachCloud(api, pre);
         JJ.travel.attachCloud(api, pre); // 여행 관리(신혼여행) — 기다리지 않고 뒤에서 불러옴
+        JJ.cafes.attachCloud(api, pre);  // 카페탐방 — 기다리지 않고 뒤에서 불러옴
         booting = false;
         hideGate();
         document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
