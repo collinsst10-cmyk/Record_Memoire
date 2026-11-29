@@ -1,23 +1,25 @@
 /**
- * 여행 계획 › 맛집탐방 — 여행지 맛집 · 카페를 함께 조사하고, 갈 곳 · 먹고 싶은 메뉴를 정해 일정 · 예산과 연결
+ * 여행 계획 › 맛집탐방 — 여행 도시의 맛집 · 카페를 Google Maps 에서 찾아 가고 싶은 곳에 모으고 일정 · 예산과 연결
  * ---------------------------------------------------------
- * 화면: 위 도시 탭(여행장소의 도시, 방문 순서대로) · 왼쪽 「맛집 찾기」 검색 패널 · 오른쪽 지도 + 가고 싶은 곳(목록 / 지도 / 갤러리)
- *       장소를 누르면 상세 패널(PC 오른쪽, 폰 아래에서 올라옴)
+ * 화면: 도시 탭 + 「맛집 추가」 · 검색 한 줄(음식 종류 빠른 검색) · 왼쪽 45% 가고 싶은 곳(목록 / 지도 / 갤러리) · 오른쪽 55% Google Maps
+ *       검색 결과와 매장 상세는 왼쪽 열 위에 겹쳐 떠서 오른쪽 지도를 가리지 않음. 등록 · 수정은 <dialog>
  * 데이터 (JJ.travel, 여행마다 따로)
- *   food      : 맛집 · 카페 한 곳 { id, cityId, name, category, cuisine, image, lat, lng, osmId, priceEach, currency, menus[], reserve{}, visit{}, altIds[], ... }
+ *   food      : 맛집 · 카페 한 곳 { id, cityId, placeId, name, category, cuisine, image, lat, lng, geoAt, geoQ, addedAt, status, priceEach, currency, menus[], reserve{}, visit{}, altIds[], ... }
+ *               placeId(Google Place ID)만 저장하고 별점 · 리뷰 수 · 사진 · 소개 · 주소 · 영업시간은 gplaces.js 가 그때그때 조회(저장하지 않음)
+ *               name 은 일정 · 경비에서 쓰는 이름표(사용자가 고칠 수 있음). Google 에서 온 좌표는 geoAt 부터 30일까지만
+ *               status: none 방문 미정 · planned 방문 예정 · reserved 예약 완료 · visited 방문 완료 (예전 값 candidate · review · hold · confirmed 는 statusOf 가 옮겨 읽음)
  *   foodVotes : 사람마다 한 건 { id: 맛집id--p0|p1, foodId, person, pref, memo } — 두 사람이 동시에 골라도 덮어쓰지 않음
  *   일정(schedule) · 경비(budget) 에는 foodId 로만 연결 → 매장 정보를 두 번 적지 않고, 같은 비용을 두 번 세지 않음
- * 외부 서비스 (모두 무료 · 키 없음, 누를 때만 호출 · 결과는 캐시)
- *   지도: Leaflet 1.9.4(cdnjs) + OpenStreetMap 타일 · 검색: Overpass API(OSM 공개 POI) · 위치 찾기: Nominatim(1초에 1번 이하)
- *   평점 · 리뷰 · 사진은 OSM 에 없으므로 만들지 않음. 사진은 사용자가 직접 올림
+ * 관광지 · 숙소 표식: 여행장소 · 일정 · 경비에 이미 있는 이름으로 위치만 찾아 보여 줌 (따로 입력하지 않음)
  */
 window.JJ = window.JJ || {};
 
 JJ.food = (function () {
   const T = () => JJ.travel;
+  const P = JJ.gplaces;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const CATS = [["food", "맛집"], ["cafe", "카페"], ["dessert", "디저트"], ["bakery", "베이커리"], ["bar", "주점"], ["etc", "기타"]];
-  const STATUS = [["candidate", "방문 후보"], ["review", "검토 중"], ["confirmed", "방문 확정"], ["hold", "방문 보류"], ["visited", "방문 완료"]];
+  const STATUS = [["none", "방문 미정"], ["planned", "방문 예정"], ["reserved", "예약 완료"], ["visited", "방문 완료"]];
   const SLOTS = [["", "미정"], ["breakfast", "아침"], ["brunch", "브런치"], ["lunch", "점심"], ["dinner", "저녁"], ["snack", "간식"]];
   const PREFS = [["must", "꼭 가고 싶어"], ["want", "가고 싶어"], ["meh", "보통"], ["pass", "패스"]];
   const PRIOR = [["", "없음"], ["high", "높음"], ["mid", "보통"], ["low", "낮음"]];
@@ -35,22 +37,35 @@ JJ.food = (function () {
   const people = () => JJ.config.peopleFull || JJ.config.people;
   const payerLabel = (k) => (k === "groom" ? people()[0] : k === "bride" ? people()[1] : label(PAYER, k));
 
-  /* ---------- 음식 종류 · 검색어 ---------- */
-  // 한글 검색어 → OSM 이름 · cuisine 값까지 함께 찾는 정규식 (현지어 포함). cat 이 있으면 분류로 검색
-  const KW = {
-    라멘: { re: "ramen|ラーメン|らーめん|拉麺|라멘" }, 스시: { re: "sushi|寿司|鮨|すし|스시|초밥" }, 초밥: { re: "sushi|寿司|鮨|すし|스시|초밥" },
-    야키니쿠: { re: "yakiniku|焼肉|barbecue|bbq|야키니쿠" }, 브런치: { re: "brunch|breakfast|브런치" }, 말차: { re: "matcha|抹茶|green_tea|tea|말차" },
-    디저트: { re: "dessert|ice_cream|cake|pastry|patisserie|pâtisserie|crepe|甘味|スイーツ|디저트" }, 카페: { cat: "cafe" }, 커피: { cat: "cafe" },
-    빵: { cat: "bakery" }, 베이커리: { cat: "bakery" }, 주점: { cat: "bar" }, 이자카야: { re: "izakaya|居酒屋|이자카야" },
-    우동: { re: "udon|うどん|우동" }, 소바: { re: "soba|そば|蕎麦|소바" }, 돈카츠: { re: "tonkatsu|とんかつ|豚カツ|katsu|돈카츠" },
-    오코노미야키: { re: "okonomiyaki|お好み焼|오코노미야키" }, 타코야키: { re: "takoyaki|たこ焼|타코야키" }, 텐동: { re: "tempura|天ぷら|天丼|텐동|덴푸라" },
-    장어: { re: "unagi|うなぎ|鰻|eel|장어" }, 규동: { re: "gyudon|牛丼|규동" }, 피자: { re: "pizza|피자" }, 파스타: { re: "pasta|italian|파스타" },
-    크레페: { re: "crepe|crêpe|크레페" }, 와인: { re: "wine|vin|ワイン|와인" }, 맥주: { re: "beer|biergarten|ビール|맥주" }, 퐁뒤: { re: "fondue|퐁뒤" },
-    쌀국수: { re: "pho|vietnamese|쌀국수" }, 딤섬: { re: "dim_sum|dimsum|點心|点心|딤섬" }, 해산물: { re: "seafood|海鮮|해산물" }, 스테이크: { re: "steak|스테이크" },
+  // 예전 방문 상태(후보 · 검토 중 · 보류 · 확정)를 새 네 가지로 읽음. 저장된 값은 사용자가 바꿀 때만 바뀜
+  function statusOf(x) {
+    const k = x.status || "";
+    if (STATUS.some(([s]) => s === k)) return k;
+    if ((x.reserve || {}).status === "done") return "reserved";
+    return k === "confirmed" ? "planned" : "none";
+  }
+
+  /* ---------- 빠른 검색 (나라 · 도시에 맞게) ---------- */
+  const QUICK_BASE = ["라멘", "스시", "야키니쿠", "브런치", "카페", "디저트"];
+  const QUICK_OF = {
+    JP: ["라멘", "스시", "야키니쿠", "이자카야", "브런치", "카페", "디저트"], KR: ["한식", "고기구이", "해산물", "국수", "브런치", "카페", "디저트"],
+    FR: ["비스트로", "프렌치", "크레페", "베이커리", "브런치", "카페", "디저트"], IT: ["파스타", "피자", "해산물", "젤라토", "브런치", "카페", "디저트"],
+    CH: ["퐁뒤", "뢰스티", "스위스 요리", "브런치", "베이커리", "카페", "디저트"], ES: ["타파스", "파에야", "해산물", "추로스", "브런치", "카페", "디저트"],
+    PT: ["해산물", "바칼라우", "나타", "브런치", "카페", "디저트"], DE: ["독일 요리", "학세", "맥주", "브런치", "카페", "디저트"], AT: ["슈니첼", "오스트리아 요리", "브런치", "카페", "디저트"],
+    GB: ["피시 앤 칩스", "펍", "애프터눈 티", "브런치", "카페", "디저트"], US: ["스테이크", "버거", "피자", "해산물", "브런치", "카페", "디저트"], CZ: ["체코 요리", "맥주", "브런치", "카페", "디저트"],
+    CN: ["훠궈", "딤섬", "베이징덕", "면 요리", "카페", "디저트"], TW: ["우육면", "딤섬", "훠궈", "버블티", "브런치", "카페", "디저트"], HK: ["딤섬", "완탕면", "차찬텡", "브런치", "카페", "디저트"],
+    TH: ["팟타이", "쏨땀", "해산물", "브런치", "카페", "디저트"], VN: ["쌀국수", "반미", "분짜", "해산물", "카페", "디저트"], SG: ["칠리 크랩", "치킨라이스", "호커센터", "브런치", "카페", "디저트"],
+    AU: ["스테이크", "해산물", "브런치", "카페", "디저트"], GR: ["그리스 요리", "해산물", "기로스", "브런치", "카페", "디저트"], NL: ["팬케이크", "더치 요리", "브런치", "카페", "디저트"],
   };
-  const QUICK = ["라멘", "스시", "야키니쿠", "브런치", "말차", "디저트", "카페"];
-  const CUISINE_KO = { ramen: "라멘", sushi: "스시", japanese: "일식", italian: "이탈리안", french: "프렌치", chinese: "중식", korean: "한식", coffee_shop: "커피", udon: "우동", soba: "소바", yakiniku: "야키니쿠", burger: "버거", pizza: "피자", noodle: "면 요리", curry: "카레", tempura: "덴푸라", tonkatsu: "돈카츠", okonomiyaki: "오코노미야키", takoyaki: "타코야키", cake: "케이크", ice_cream: "아이스크림", dessert: "디저트", seafood: "해산물", steak_house: "스테이크", barbecue: "바비큐", crepe: "크레페", tea: "차", regional: "향토 요리", international: "다국적", vegetarian: "채식", vegan: "비건", thai: "태국", vietnamese: "베트남", indian: "인도", spanish: "스페인", tapas: "타파스", swiss: "스위스", fondue: "퐁뒤", german: "독일", sandwich: "샌드위치", breakfast: "아침 식사", brunch: "브런치", donut: "도넛", chicken: "치킨", kebab: "케밥", mexican: "멕시칸", american: "미국식", bagel: "베이글", pancake: "팬케이크", waffle: "와플", gyudon: "규동", unagi: "장어", izakaya: "이자카야", fish: "생선", fish_and_chips: "피시 앤 칩스", crepes: "크레페", bistro: "비스트로", wine: "와인", beer: "맥주", matcha: "말차", japanese_sweets: "화과자", chocolate: "초콜릿", pastry: "페이스트리" };
-  const cuisineKo = (v) => String(v || "").split(";").map((x) => x.trim()).filter(Boolean).map((x) => CUISINE_KO[x] || x.replace(/_/g, " ")).slice(0, 3).join(" · ");
+  const QUICK_CITY = { 오사카: ["오코노미야키", "타코야키"], 교토: ["말차", "가이세키"], 후쿠오카: ["모츠나베"], 삿포로: ["수프카레", "징기스칸"], 나고야: ["장어덮밥"], 히로시마: ["오코노미야키"], 오키나와: ["오키나와 소바"], 도쿄: ["몬자야키"], 나폴리: ["나폴리 피자"], 피렌체: ["티본스테이크"], 베네치아: ["치케티"] };
+  function quick() {
+    const c = searchCity(), ccs = [...new Set(cities().map((x) => x.country).filter(Boolean))];
+    const base = (c && QUICK_OF[c.country]) || (c && c.country ? ["레스토랑", "현지 음식", "해산물", "브런치", "카페", "디저트"] : (ccs.length === 1 && QUICK_OF[ccs[0]]) || QUICK_BASE);
+    const extra = (c && (Object.entries(QUICK_CITY).find(([k]) => c.name.includes(k)) || [])[1]) || [];
+    return [...new Set([...base.slice(0, 4), ...extra, ...base.slice(4)])].slice(0, 9);
+  }
+  // 매장명의 현지어 확인에 쓰는 언어
+  const LANG = { JP: "ja", CN: "zh-CN", TW: "zh-TW", HK: "zh-HK", FR: "fr", DE: "de", AT: "de", IT: "it", ES: "es", PT: "pt", TH: "th", VN: "vi", NL: "nl", CZ: "cs", GR: "el", TR: "tr", GB: "en", US: "en", AU: "en", SG: "en" };
 
   /* ---------- 금액 ---------- */
   const fmt = (n, cur) => {
@@ -62,21 +77,19 @@ JJ.food = (function () {
   const menuMissing = (f) => (f.menus || []).filter((m) => m.want && (m.price == null || m.price === "")).length;
 
   /* ---------- 상태 (여행마다, 이 기기) ---------- */
-  let ctx = null; // honeymoon.js 가 넘겨 줌 { trip, cities(), places(), schedule(), budget(), days(), link(sec, extra) }
+  let ctx = null; // honeymoon.js 가 넘겨 줌 { trip, cities(), places(), schedule(), budget(), days(), cityOn(날짜), link(sec, extra) }
   const S = {};
   const UI_KEY = "jj.food.ui.";
+  const SORTS = [["recent", "최근 추가순"], ["rating", "별점 높은 순"], ["count", "리뷰 많은 순"], ["name", "매장명순"]];
   function st() {
     if (S[ctx.trip]) return S[ctx.trip];
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(UI_KEY + ctx.trip) || "{}"); } catch (e) {}
     S[ctx.trip] = {
-      city: saved.city || "all", view: saved.view || "list", cat: "all", q: "", near: "",
-      results: [], resState: "idle", resMsg: "", sel: null, sheet: null, edit: null,
-      filters: { cat: "", cuisine: "", by: "", status: "", slot: "", price: "" }, sort: saved.sort || "order", filterOpen: false,
-      layers: { food: true, cafe: true, sight: true, stay: true, confirmed: true },
-      center: null, zoom: null, full: false, lastItem: null,
-      // 폰에서 이미 저장한 곳이 있으면 검색 패널은 접어 두고 지도 · 목록부터 (여행 중 빠르게 확인)
-      findOpen: !(window.matchMedia && window.matchMedia("(max-width: 880px)").matches && T().items(ctx.trip, "food").length),
+      city: saved.city || "all", view: ["list", "map", "gallery"].includes(saved.view) ? saved.view : "list", q: "",
+      results: [], resCity: "", resState: "idle", resMsg: "", panel: false, linkFor: "", sel: null, sheet: null, edit: null,
+      filters: { status: "", cuisine: "" }, sort: SORTS.some(([k]) => k === saved.sort) ? saved.sort : "recent",
+      layers: { food: true, cafe: true, sight: true, stay: true }, openSecs: {}, full: false, lastItem: null, note: "",
     };
     return S[ctx.trip];
   }
@@ -109,32 +122,30 @@ JJ.food = (function () {
   const linkedSched = (fid) => ctx.schedule().filter((x) => x.foodId === fid).sort((a, b) => ((a.date || "") + (a.start || "") < (b.date || "") + (b.start || "") ? -1 : 1));
   const linkedBudget = (fid) => ctx.budget().find((x) => x.foodId === fid) || null;
   const norm = (s) => String(s || "").toLowerCase().replace(/[\s·・.,'"()-]/g, "");
+  // 이미 저장한 곳인지: 같은 Place ID, 또는 같은 도시의 같은 이름(서로 다른 Place ID 면 다른 지점)
   function dupOf(x) {
-    return foods().find((f) => (x.osmId && f.osmId === x.osmId) || (norm(f.name) && norm(f.name) === norm(x.name) && (f.cityId || "") === (x.cityId || ""))) || null;
+    return foods().find((f) => (x.placeId && f.placeId === x.placeId) || (norm(f.name) && norm(f.name) === norm(x.name) && (f.cityId || "") === (x.cityId || "") && !(x.placeId && f.placeId))) || null;
   }
+  const info = (x) => (x && x.placeId ? P.info(x.placeId) : null);
+  const fresh = (x) => !x.geoAt || Date.now() - Date.parse(x.geoAt) < P.DAY30; // Google 에서 온 좌표는 30일까지만
+  function posOf(x) {
+    const g = info(x);
+    if (g && g.lat != null) return [g.lat, g.lng];
+    return x.lat != null && fresh(x) ? [x.lat, x.lng] : null;
+  }
+  const kindText = (x) => x.cuisine || (info(x) || {}).type || catLabel(x.category);
+  const searchCity = () => { const s = st(), cs = cities(); return cityOf(s.city) || (cs.length === 1 ? cs[0] : null); };
 
-  // 필터 · 정렬 (없는 값은 임의로 채우지 않고 맨 뒤로)
+  // 필터 · 정렬 (별점이 없는 곳은 임의로 채우지 않고 맨 뒤로)
   function visible() {
     const s = st(), f = s.filters;
     let xs = foods().filter((x) => s.city === "all" || x.cityId === s.city);
-    if (f.cat) xs = xs.filter((x) => (x.category || "etc") === f.cat);
-    if (f.cuisine) xs = xs.filter((x) => norm(x.cuisine).includes(norm(f.cuisine)));
-    if (f.by !== "") xs = xs.filter((x) => String(x.by) === f.by);
-    if (f.status) xs = xs.filter((x) => (x.status || "candidate") === f.status);
-    if (f.slot) xs = xs.filter((x) => x.slot === f.slot);
-    if (f.price === "has") xs = xs.filter((x) => x.priceEach != null && x.priceEach !== "");
-    if (f.price === "none") xs = xs.filter((x) => x.priceEach == null || x.priceEach === "");
-    const last = (v) => (v == null ? Infinity : v);
-    const P = { high: 0, mid: 1, low: 2 };
-    const firstDate = (x) => { const l = linkedSched(x.id)[0]; return l && l.date ? l.date : null; };
-    const by = {
-      order: (a, b) => (a.order || 0) - (b.order || 0),
-      priority: (a, b) => last(P[a.priority]) - last(P[b.priority]),
-      joint: (a, b) => { const x = jointScore(a.id), y = jointScore(b.id); return x == null && y == null ? 0 : x == null ? 1 : y == null ? -1 : y - x; },
-      price: (a, b) => last(a.priceEach === "" ? null : a.priceEach) - last(b.priceEach === "" ? null : b.priceEach),
-      date: (a, b) => { const x = firstDate(a), y = firstDate(b); return x === y ? 0 : x == null ? 1 : y == null ? -1 : x < y ? -1 : 1; },
-    }[s.sort] || ((a, b) => (a.order || 0) - (b.order || 0));
-    return xs.slice().sort((a, b) => { const r = by(a, b); return isNaN(r) || r === 0 ? (a.order || 0) - (b.order || 0) : r; });
+    if (f.status) xs = xs.filter((x) => statusOf(x) === f.status);
+    if (f.cuisine) xs = xs.filter((x) => kindText(x) === f.cuisine);
+    const recent = (a, b) => (b.order || 0) - (a.order || 0);
+    const num = (k) => (a, b) => { const x = (info(a) || {})[k], y = (info(b) || {})[k]; return x == null && y == null ? 0 : x == null ? 1 : y == null ? -1 : y - x; };
+    const by = { rating: num("rating"), count: num("count"), name: (a, b) => String(a.name).localeCompare(String(b.name), "ko") }[s.sort] || recent;
+    return xs.slice().sort((a, b) => by(a, b) || recent(a, b));
   }
 
   /* ---------- 이미지 ---------- */
@@ -144,99 +155,38 @@ JJ.food = (function () {
       ? `<img class="photo__drive ${cls || ""}" data-drive-id="${esc(im.driveId)}" alt="${esc(alt)}" loading="lazy">`
       : `<img class="${cls || ""}" src="${esc(im.src || "")}" alt="${esc(alt)}" loading="lazy">`;
   };
-  const cover = (x, cls) => (x.image ? `<span class="${cls}">${imgTag(x.image, x.name)}</span>` : `<span class="${cls} fd-noimg fd-noimg--${esc(isCafe(x.category) ? "cafe" : "food")}"><span>${esc(catLabel(x.category))}</span></span>`);
+  const gImg = (pid, alt) => { const ph = P.photoNow(pid); return ph ? `<img src="${esc(ph.src)}" alt="${esc(alt)}" referrerpolicy="strict-origin-when-cross-origin" data-fd-gimg="${esc(pid)}">` : ""; };
+  // 대표 사진: 직접 올린 사진 → Google 사진(화면에 보일 때 불러옴) → 종류 이름
+  const gCover = (pid, alt, cat, cls) => `<span class="${cls} fd-noimg fd-noimg--${isCafe(cat) ? "cafe" : "food"}" data-fd-photo="${esc(pid)}" data-alt="${esc(alt)}"><span>${esc(catLabel(cat))}</span>${gImg(pid, alt)}</span>`;
+  const cover = (x, cls) => (x.image ? `<span class="${cls}">${imgTag(x.image, x.name)}</span>` : x.placeId ? gCover(x.placeId, x.name, x.category, cls) : `<span class="${cls} fd-noimg fd-noimg--${isCafe(x.category) ? "cafe" : "food"}"><span>${esc(catLabel(x.category))}</span></span>`);
   const shrink = (file, max) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.8)); }; im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); });
   async function upload(file, max) {
     if (JJ.cloud.enabled) { const ph = await JJ.cloud.uploadPhoto(file); return { driveId: ph.thumb || ph.id, fullId: ph.id, source: "upload", title: file.name }; }
     return { src: await shrink(file, max), source: "upload", title: file.name }; // 미리보기: 이 브라우저에만
   }
-
-  /* ---------- 외부 서비스: Nominatim (위치 찾기) · Overpass (맛집 검색) ---------- */
-  const GEO_KEY = "jj.food.geo";
-  let geoCache = null;
-  const geoGet = (k) => { if (!geoCache) { try { geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || "{}"); } catch (e) { geoCache = {}; } } return geoCache[k]; };
-  const geoSet = (k, v) => { geoGet(k); geoCache[k] = v; try { localStorage.setItem(GEO_KEY, JSON.stringify(geoCache)); } catch (e) {} };
-  let nomiLast = 0;
-  async function geocode(q, cc) {
-    const key = `${q}|${cc || ""}`;
-    const hit = geoGet(key);
-    if (hit !== undefined) return hit; // 못 찾은 것(0)도 캐시 → 같은 요청을 반복하지 않음
-    const wait = nomiLast + 1100 - Date.now(); // Nominatim 이용 정책: 1초에 1번 이하
-    nomiLast = Date.now() + Math.max(0, wait);
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ko&q=" + encodeURIComponent(q) + (cc ? "&countrycodes=" + cc.toLowerCase() : "");
-    const res = await fetch(url, { headers: { Accept: "application/json" } });
-    if (!res.ok) throw new Error("위치 검색 서버에 연결하지 못했어요.");
-    const r = (await res.json())[0];
-    const v = r ? [Number(r.lat), Number(r.lon)] : 0;
-    geoSet(key, v);
-    return v;
+  // ★ 4.7 (856) — 없으면 없다고 표시
+  function rateInner(pid) {
+    const g = P.info(pid);
+    if (!g) return P.hasKey() ? `<small>별점 ${P.left("detail") > 0 ? "확인 중" : "조회 한도"}</small>` : `<small>별점 미연결</small>`;
+    if (g.rating == null) return `<small>별점 없음</small>`;
+    return `<i aria-hidden="true">★</i><b>${g.rating.toFixed(1)}</b>${g.count != null ? `<small>(${g.count.toLocaleString("ko-KR")})</small>` : ""}${g.closed ? `<em>${g.closed}</em>` : ""}`;
   }
-  const cityKey = (c) => [c.en || c.name, c.country].filter(Boolean).join(", ");
-  // 「전체」에서 저장할 때: 위치를 아는 도시 중 가장 가까운 곳 (모르면 첫 도시)
-  function nearestCity(lat, lng) {
-    const cs = cities().map((c) => ({ c, p: geoGet(`${cityKey(c)}|${c.country || ""}`) })).filter((x) => x.p);
-    if (lat != null && cs.length) return cs.sort((a, b) => km([lat, lng], a.p) - km([lat, lng], b.p))[0].c.id;
-    return (cities()[0] || {}).id || "";
-  }
+  const rate = (pid) => (pid ? `<span class="fd-rate" data-fd-rate="${esc(pid)}">${rateInner(pid)}</span>` : "");
+  const GM = `<span class="fd-gm" translate="no">Google Maps</span>`; // 출처 표시 (번역 · 변경하지 않음)
 
-  const SELS = {
-    food: ['["amenity"~"^(restaurant|fast_food|food_court)$"]'],
-    cafe: ['["amenity"="cafe"]', '["shop"~"^(coffee|tea)$"]'],
-    dessert: ['["amenity"="ice_cream"]', '["shop"~"^(confectionery|pastry|chocolate)$"]', '["amenity"~"^(cafe|restaurant)$"]["cuisine"~"dessert|cake|ice_cream|crepe|pancake|waffle"]'],
-    bakery: ['["shop"="bakery"]'],
-    bar: ['["amenity"~"^(bar|pub|biergarten)$"]'],
+  /* ---------- 지도 링크 (API 호출 없음) ---------- */
+  const gmaps = (x) => {
+    const g = info(x) || (x.placeId ? x : null);
+    if (g && g.uri) return g.uri;
+    const u = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.nameLocal || x.name, x.placeId ? "" : x.address, x.placeId ? "" : (cityOf(x.cityId) || {}).name].filter(Boolean).join(" "))}`;
+    return x.placeId ? `${u}&query_place_id=${encodeURIComponent(x.placeId)}` : x.mapLink || u;
   };
-  const ALL_SELS = [...SELS.food, ...SELS.cafe, '["amenity"="ice_cream"]', '["shop"~"^(confectionery|pastry|chocolate|bakery)$"]', ...SELS.bar];
-  function classify(t) {
-    const a = t.amenity || "", sh = t.shop || "", cu = t.cuisine || "";
-    if (sh === "bakery") return "bakery";
-    if (a === "ice_cream" || /^(confectionery|pastry|chocolate)$/.test(sh) || /dessert|cake|ice_cream|crepe/.test(cu)) return "dessert";
-    if (a === "cafe" || /^(coffee|tea)$/.test(sh)) return "cafe";
-    if (/^(bar|pub|biergarten)$/.test(a)) return "bar";
-    if (/^(restaurant|fast_food|food_court)$/.test(a)) return "food";
-    return "etc";
-  }
-  const addrOf = (t) => t["addr:full"] || [t["addr:province"], t["addr:city"], t["addr:suburb"] || t["addr:quarter"], t["addr:neighbourhood"], t["addr:street"], t["addr:block_number"], t["addr:housenumber"]].filter(Boolean).join(" ");
-  const resCache = new Map();
-  let lastQuery = 0, inflight = false;
-  // OSM 위키에 공개된 Overpass 인스턴스 (무료 · 키 없음). 앞 서버가 붐비면 다음 서버
-  const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
-  async function overpass(b, cat, text) {
-    const kw = KW[text.trim()] || null;
-    const c2 = kw && kw.cat ? kw.cat : cat;
-    const clean = text.replace(/[.*+?^${}()|[\]\\"~]/g, " ").trim();
-    const re = kw ? kw.re || "" : clean;
-    const bb = `(${b.s.toFixed(4)},${b.w.toFixed(4)},${b.n.toFixed(4)},${b.e.toFixed(4)})`;
-    const key = `${bb}|${c2}|${re}`;
-    if (resCache.has(key)) return resCache.get(key);
-    const tf = re ? `[~"^(name|name:ko|name:en|name:ja|name:zh|name:fr|cuisine|brand)$"~"${re}",i]` : "";
-    const sels = c2 === "all" || c2 === "etc" || !SELS[c2] ? ALL_SELS : SELS[c2];
-    const q = `[out:json][timeout:25];(${sels.map((s) => `nwr${s}["name"]${tf}${bb};`).join("")});out center tags 80;`;
-    // 공개 Overpass 서버는 붐빌 때가 많아 같은 자료의 공개 미러를 차례로 (각 15초 제한, 한 번 검색에 최대 3곳)
-    let res = null, busy = false;
-    for (const ep of OVERPASS) {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 15000);
-      try {
-        res = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q), signal: ac.signal });
-        if (res.ok) break;
-        busy = busy || [429, 502, 503, 504].includes(res.status);
-        res = null;
-      } catch (e) { res = null; } finally { clearTimeout(timer); }
-    }
-    if (!res) throw new Error(busy ? "검색 서버가 지금 붐벼요. 잠시 후 다시 시도하거나 직접 등록해 주세요." : "검색 서버에 연결하지 못했어요. 잠시 후 다시 시도하거나 직접 등록해 주세요.");
-    const els = (await res.json()).elements || [];
-    const out = els.map((e) => {
-      const t = e.tags || {};
-      const lat = e.lat != null ? e.lat : e.center && e.center.lat, lng = e.lon != null ? e.lon : e.center && e.center.lon;
-      return { osmId: `${e.type}/${e.id}`, name: t["name:ko"] || t.name, nameLocal: t.name || "", nameEn: t["name:en"] || "", category: classify(t), cuisine: cuisineKo(t.cuisine), address: addrOf(t), hours: t.opening_hours || "", site: t.website || t["contact:website"] || "", lat, lng };
-    }).filter((x) => x.name && x.lat != null);
-    resCache.set(key, out);
-    return out;
-  }
-  const gmaps = (x) => (x.lat != null ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.nameLocal || x.name}`)}%20${x.lat},${x.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.nameLocal || x.name, x.address, (cityOf(x.cityId) || {}).name].filter(Boolean).join(" "))}`);
-  const directions = (x) => (x.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}` : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([x.nameLocal || x.name, x.address].filter(Boolean).join(" "))}`);
+  const directions = (x) => {
+    const p = x.placeId ? null : posOf(x);
+    const u = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p ? p.join(",") : [x.nameLocal || x.name, x.address].filter(Boolean).join(" "))}`;
+    return x.placeId ? `${u}&destination_place_id=${encodeURIComponent(x.placeId)}` : u;
+  };
+  const cityKey = (c) => [c.en || c.name, c.country].filter(Boolean).join(", ");
   const km = (a, b) => { const R = 6371, r = (d) => (d * Math.PI) / 180; const dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 
   // 붙여넣은 링크에서 알 수 있는 것만 (외부 페이지는 열어 보지 않음 — 접근 제한 · 저작권 우회 금지)
@@ -260,206 +210,182 @@ JJ.food = (function () {
 
   /* ---------- 화면 조각 ---------- */
   function topHtml() {
-    const s = st(), all = foods(), cs = cities();
-    const n = (fn) => all.filter(fn).length;
-    const tab = (id, name, flag) => { const on = s.city === id; return `<button class="fd-city${on ? " is-active" : ""}" type="button" data-fd-city-tab="${esc(id)}" aria-pressed="${on}">${flag || ""}<span>${esc(name)}</span><b>${n((x) => id === "all" || x.cityId === id)}</b></button>`; };
+    const s = st(), all = foods();
+    const tab = (id, name, flag) => { const on = s.city === id; return `<button class="fd-city${on ? " is-active" : ""}" type="button" data-fd-city-tab="${esc(id)}" aria-pressed="${on}">${flag || ""}<span>${esc(name)}</span><b>${all.filter((x) => id === "all" || x.cityId === id).length}</b></button>`; };
     const unsupported = T().collSync && T().collSync("food") === "unsupported";
-    const who = me();
-    const cloudName = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
-    const pickMe = !cloudName || who == null
-      ? `<label class="fd-me"><span>나는</span><select data-fd-me aria-label="나는 누구"><option value="">선택</option>${people().map((p, i) => `<option value="${i}"${who === i ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label>` : "";
     return `
-      <div class="fd-cities" role="group" aria-label="도시 선택">${tab("all", "전체")}${cs.map((c) => tab(c.id, c.name, c.country && JJ.geo ? JJ.geo.flag(c.country) : "")).join("")}</div>
-      <div class="fd-top__end"><span class="fd-count">맛집 ${n((x) => !isCafe(x.category))} · 카페 ${n((x) => isCafe(x.category))}</span>${pickMe}</div>
+      <div class="fd-cities" role="group" aria-label="도시 선택">${tab("all", "전체")}${cities().map((c) => tab(c.id, c.name, c.country && JJ.geo ? JJ.geo.flag(c.country) : "")).join("")}</div>
+      <button class="fd-btn fd-btn--navy fd-add" type="button" data-fd-manual>+ 맛집 추가</button>
       ${unsupported ? `<p class="fd-note">서버 업데이트 전이라 맛집 자료는 이 기기에만 저장돼요. 업데이트되면 자동으로 드라이브에 올라가요.</p>` : ""}`;
   }
-
-  function nearOpts() {
-    const s = st();
-    const opts = anchors().map((a) => `<option value="${esc(a.key)}"${s.near === a.key ? " selected" : ""}${a.pos ? "" : " disabled"}>${esc(a.kind === "stay" ? "숙소" : "관광지")} · ${esc(a.name)}${a.pos ? "" : " (위치 미확인)"}</option>`).join("");
-    return `<option value="">지금 보는 지도 영역</option>${opts}`;
-  }
   function findHtml() {
-    const s = st(), cs = cities();
-    const unknown = anchors().filter((a) => a.pos === undefined).length;
+    const s = st(), c = searchCity();
     return `
-      <button class="fd-find__toggle" type="button" data-fd-find-toggle aria-expanded="${s.findOpen}">${s.findOpen ? "검색 패널 접기" : "맛집 찾기 펼치기"}</button>
-      <div class="fd-find__inner"${s.findOpen ? "" : " hidden"}>
-        <section class="fd-box">
-          <h3 class="fd-box__h">맛집 찾기</h3>
-          <div class="fd-box__body">
-            <label class="fd-lab" for="fd-city">도시</label>
-            <select class="fd-input" id="fd-city" data-fd-city-sel><option value="all"${s.city === "all" ? " selected" : ""}>${cs.length ? "전체 도시" : "등록된 도시 없음"}</option>${cs.map((c) => `<option value="${esc(c.id)}"${s.city === c.id ? " selected" : ""}>${esc(c.name)}${c.country && JJ.geo && JJ.geo.country(c.country) ? ` · ${esc(JJ.geo.country(c.country).ko)}` : ""}</option>`).join("")}</select>
-            <form class="fd-search" data-fd-search role="search">
-              <label class="visually-hidden" for="fd-q">매장명 · 음식 검색</label>
-              <input class="fd-input" id="fd-q" name="q" type="search" value="${esc(s.q)}" placeholder="매장명 · 음식 (한글 · 영문 · 현지어)" autocomplete="off" enterkeyhint="search">
-              <button class="fd-btn fd-btn--navy" type="submit">검색</button>
-            </form>
-            <div class="fd-kw" role="group" aria-label="음식 종류로 찾기">${QUICK.map((k) => `<button class="fd-chip${s.q === k ? " is-on" : ""}" type="button" data-fd-kw="${esc(k)}">${esc(k)}</button>`).join("")}</div>
-            <div class="fd-cats" role="group" aria-label="카테고리">${[["all", "전체"], ...CATS].map(([k, l]) => `<button class="fd-cat${s.cat === k ? " is-on" : ""}" type="button" data-fd-cat="${k}" aria-pressed="${s.cat === k}">${l}</button>`).join("")}</div>
-            <label class="fd-lab" for="fd-near">검색 기준</label>
-            <select class="fd-input" id="fd-near" data-fd-near>${nearOpts()}</select>
-            ${unknown ? `<button class="fd-link" type="button" data-fd-geo-anchors>관광지 · 숙소 ${unknown}곳 위치 찾기</button>` : ""}
-          </div>
-        </section>
-        <section class="fd-box">
-          <h3 class="fd-box__h">검색 결과${s.results.length ? ` <b>${s.results.length}</b>` : ""}</h3>
-          <div class="fd-box__body fd-box__body--list" data-fd-part="results">${resultsHtml()}</div>
-        </section>
-        <section class="fd-box">
-          <h3 class="fd-box__h">직접 등록</h3>
-          <div class="fd-box__body">
-            <form class="fd-search" data-fd-linkform>
-              <label class="visually-hidden" for="fd-url">링크로 등록</label>
-              <input class="fd-input" id="fd-url" name="url" type="url" placeholder="지도 · 인스타그램 · 유튜브 · 블로그 링크" autocomplete="off">
-              <button class="fd-btn" type="submit">링크 등록</button>
-            </form>
-            <button class="fd-btn fd-btn--wide" type="button" data-fd-manual>매장 직접 등록</button>
-            <p class="fd-hint">매장명과 도시만 있어도 저장돼요. 나머지는 나중에 채워요.</p>
-          </div>
-        </section>
-        <p class="fd-src">지도 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자 · 검색 Overpass API · 위치 Nominatim. 공개 지도 자료에는 평점 · 리뷰 · 사진이 없어 표시하지 않아요.</p>
-      </div>`;
+      <form class="fd-search" data-fd-search role="search">
+        <label class="visually-hidden" for="fd-q">매장명 · 음식 검색</label>
+        <input class="fd-input" id="fd-q" name="q" type="search" value="${esc(s.q)}" maxlength="80" placeholder="${c ? `${esc(c.name)}에서 매장명 · 음식 검색` : "도시를 고르고 매장명 · 음식 검색"}" autocomplete="off" enterkeyhint="search">
+        <button class="fd-btn fd-btn--navy" type="submit">검색</button>
+      </form>
+      <div class="fd-kw" role="group" aria-label="음식 종류 빠른 검색">${quick().map((k) => `<button class="fd-chip${s.q === k ? " is-on" : ""}" type="button" data-fd-kw="${esc(k)}" aria-pressed="${s.q === k}">${esc(k)}</button>`).join("")}</div>`;
   }
 
+  // 검색 결과 (왼쪽 열 위에 겹쳐 뜸)
   function resultsHtml() {
     const s = st();
-    if (s.resState === "busy") return `<p class="fd-empty">지도 영역에서 찾는 중…</p>`;
-    if (s.resState === "error") return `<p class="fd-empty fd-empty--warn">${esc(s.resMsg)}</p>`;
-    if (!s.results.length) return `<p class="fd-empty">${esc(s.resMsg || "검색어를 넣거나 음식 종류를 골라 주세요. 지금 보이는 지도 영역 안에서 찾아요.")}</p>`;
-    return `<ul class="fd-res" role="list">${s.results.map((r, i) => {
-      const saved = dupOf({ ...r, cityId: s.city === "all" ? "" : s.city });
-      const on = s.sel && s.sel.type === "res" && s.sel.id === i;
-      return `<li class="fd-res__item${on ? " is-sel" : ""}" data-fd-res-row="${i}">
-        <button class="fd-res__main" type="button" data-fd-pick-res="${i}">
-          <b>${esc(r.name)}</b>
-          <span class="fd-res__meta"><i class="fd-dot fd-dot--${isCafe(r.category) ? "cafe" : "food"}" aria-hidden="true"></i>${esc(catLabel(r.category))}${r.cuisine ? ` · ${esc(r.cuisine)}` : ""}</span>
-          ${r.address ? `<span class="fd-res__sub">${esc(r.address)}</span>` : ""}
-          ${r.hours ? `<span class="fd-res__sub">영업 ${esc(r.hours)}</span>` : ""}
-        </button>
-        ${saved ? `<button class="fd-btn fd-btn--sm is-done" type="button" data-fd-open="${esc(saved.id)}">저장됨</button>` : `<button class="fd-btn fd-btn--sm" type="button" data-fd-save-res="${i}">저장</button>`}
+    if (!s.panel) return "";
+    const c = cityOf(s.resCity), target = s.linkFor && food(s.linkFor);
+    const head = `<div class="fd-pane__head"><h3>${target ? `「${esc(target.name)}」 연결할 매장` : `${c ? `${esc(c.name)} · ` : ""}${esc(s.q)}`}${s.resState === "done" && s.results.length ? ` <b>${s.results.length}</b>` : ""}</h3><button class="fd-btn fd-btn--sm" type="button" data-fd-panel-close>닫기</button></div>`;
+    const msg = (t, warn) => `${head}<div class="fd-pane__body"><p class="fd-empty${warn ? " fd-empty--warn" : ""}">${esc(t)}</p></div>`;
+    if (s.resState === "busy") return msg("Google Maps에서 찾는 중…");
+    if (s.resState === "error") return msg(s.resMsg, true);
+    if (!s.results.length) return msg("찾은 매장이 없어요. 다른 검색어로 찾거나 「맛집 추가」로 직접 등록해 주세요.");
+    return `${head}<div class="fd-pane__body"><ul class="fd-res" role="list">${s.results.map((pid, i) => {
+      const r = P.info(pid);
+      if (!r) return "";
+      const saved = dupOf({ ...r, cityId: s.resCity });
+      const on = s.sel && s.sel.type === "res" && s.sel.id === pid;
+      const act = target ? `<button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-link-res="${esc(pid)}">이 매장으로 연결</button>`
+        : saved ? `<button class="fd-btn fd-btn--sm is-done" type="button" disabled>저장 완료</button>` : `<button class="fd-btn fd-btn--sm fd-btn--butter" type="button" data-fd-save-res="${esc(pid)}">+ 가고 싶은 곳</button>`;
+      return `<li class="fd-card${on ? " is-sel" : ""}" data-fd-res-row="${esc(pid)}">
+        <button class="fd-card__img" type="button" data-fd-pick-res="${esc(pid)}" aria-label="${esc(r.name)} 지도에서 보기">${gCover(pid, r.name, r.category, "fd-card__pic")}<i class="fd-card__no">${i + 1}</i></button>
+        <div class="fd-card__body">
+          <button class="fd-card__name" type="button" data-fd-pick-res="${esc(pid)}">${esc(r.name)}</button>
+          ${P.localHit(pid) ? `<p class="fd-card__sub">${esc(P.localHit(pid))}</p>` : ""}
+          <p class="fd-card__line">${rate(pid)}<span>${esc(r.type || catLabel(r.category))}</span></p>
+          ${r.intro ? `<p class="fd-card__intro">${esc(r.intro)}</p>` : ""}
+          ${r.area ? `<p class="fd-card__sub">${esc(r.area)}</p>` : ""}
+          <div class="fd-card__acts">${act}<a class="fd-btn fd-btn--sm" href="${esc(gmaps(r))}" target="_blank" rel="noopener">Google Maps에서 열기</a><span class="fd-by" data-fd-by="${esc(pid)}">${byHtml(pid)}</span></div>
+        </div>
       </li>`;
-    }).join("")}</ul>`;
+    }).join("")}</ul><p class="fd-src">${GM}</p></div>`;
+  }
+  // 사진 저작자
+  function byHtml(pid) {
+    const ph = P.photoNow(pid);
+    if (!ph || !ph.by.length) return "";
+    return `사진 ${ph.by.map((a) => (a.uri ? `<a href="${esc(a.uri.replace(/^\/\//, "https://"))}" target="_blank" rel="noopener">${esc(a.name)}</a>` : esc(a.name))).join(", ")}`;
   }
 
   function headHtml() {
     const s = st(), f = s.filters;
-    const nOn = Object.values(f).filter(Boolean).length;
-    const views = [["list", "목록 보기"], ["map", "지도 보기"], ["gallery", "갤러리 보기"]];
-    const cuisines = [...new Set(foods().map((x) => (x.cuisine || "").split(/[·,]/)[0].trim()).filter(Boolean))].sort();
-    const sel = (k, lab, opts) => `<label class="fd-flt"><span>${lab}</span><select class="fd-input fd-input--sm" data-fd-filter="${k}"><option value="">전체</option>${opts.map(([v, l]) => `<option value="${esc(v)}"${String(f[k]) === String(v) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>`;
+    const views = [["list", "목록"], ["map", "지도"], ["gallery", "갤러리"]];
+    const kinds = [...new Set(foods().filter((x) => s.city === "all" || x.cityId === s.city).map(kindText).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    if (f.cuisine && !kinds.includes(f.cuisine)) kinds.push(f.cuisine);
+    const opts = (xs, v) => xs.map(([k, l]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(l)}</option>`).join("");
     return `
       <div class="fd-head">
         <h3 class="fd-head__h">가고 싶은 곳 <b>${visible().length}</b></h3>
         <div class="fd-views" role="tablist" aria-label="보기 방식">${views.map(([k, l]) => `<button class="fd-view${s.view === k ? " is-on" : ""}" type="button" role="tab" aria-selected="${s.view === k}" data-fd-view="${k}">${l}</button>`).join("")}</div>
-        <button class="fd-btn fd-btn--sm" type="button" data-fd-filter-toggle aria-expanded="${s.filterOpen}">필터 · 정렬${nOn ? ` ${nOn}` : ""}</button>
       </div>
-      <div class="fd-filters"${s.filterOpen ? "" : " hidden"}>
-        ${sel("cat", "카테고리", CATS)}
-        ${sel("cuisine", "음식 종류", cuisines.map((c) => [c, c]))}
-        ${sel("by", "등록자", people().map((p, i) => [String(i), p]))}
-        ${sel("status", "방문 상태", STATUS)}
-        ${sel("slot", "방문 시간대", SLOTS.slice(1))}
-        ${sel("price", "1인 예상 비용", [["has", "입력됨"], ["none", "미입력"]])}
-        <label class="fd-flt"><span>정렬</span><select class="fd-input fd-input--sm" data-fd-sort>${[["order", "등록순"], ["priority", "방문 우선순위"], ["joint", "공동 선호도"], ["price", "예상 가격순"], ["date", "방문 예정일순"]].map(([k, l]) => `<option value="${k}"${s.sort === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-        ${nOn ? `<button class="fd-link" type="button" data-fd-filter-reset>필터 초기화</button>` : ""}
-      </div>`;
+      <div class="fd-filters">
+        <select class="fd-input fd-input--sm" data-fd-sort aria-label="정렬">${opts(SORTS, s.sort)}</select>
+        <select class="fd-input fd-input--sm" data-fd-filter="status" aria-label="방문 상태">${opts([["", "방문 상태 전체"], ...STATUS], f.status)}</select>
+        <select class="fd-input fd-input--sm" data-fd-filter="cuisine" aria-label="음식 종류">${opts([["", "음식 종류 전체"], ...kinds.map((k) => [k, k])], f.cuisine)}</select>
+      </div>
+      ${s.note ? `<p class="fd-note">${esc(s.note)}</p>` : ""}`;
   }
 
-  const statusChip = (x) => `<span class="fd-st fd-st--${esc(x.status || "candidate")}">${esc(label(STATUS, x.status || "candidate"))}</span>`;
-  const jointChip = (x) => { const [k, l] = joint(x.id); return `<span class="fd-jt fd-jt--${k}">${l}</span>`; };
+  const stInner = (k) => `<span class="fd-st fd-st--${esc(k)}">${esc(label(STATUS, k))}</span>`;
+  const jointChip = (x) => { const [k, l] = joint(x.id); return k === "none" ? "" : `<span class="fd-jt fd-jt--${k}">${l}</span>`; };
+  const stBtn = (x) => `<button class="fd-stbtn" type="button" data-fd-stmenu="${esc(x.id)}" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(x.name)} 방문 상태">${stInner(statusOf(x))}</button>`;
   function savedHtml() {
     const s = st(), xs = visible();
-    if (!foods().length) return `<p class="fd-empty fd-empty--big">아직 저장한 곳이 없어요. 왼쪽에서 검색하거나 링크 · 직접 등록으로 추가해 주세요.</p>`;
-    if (!xs.length) return `<p class="fd-empty">조건에 맞는 곳이 없어요.</p>`;
+    if (!foods().length) return `<p class="fd-empty fd-empty--big">아직 저장한 곳이 없어요.</p>`;
+    if (!xs.length) return `<p class="fd-empty fd-empty--big">${s.filters.status || s.filters.cuisine ? "조건에 맞는 곳이 없어요." : "이 도시에 저장한 곳이 없어요."}</p>`;
     const sel = (x) => (s.sel && s.sel.type === "food" && s.sel.id === x.id ? " is-sel" : "");
+    const need = (x) => (x.placeId ? ` data-fd-need="${esc(x.placeId)}"` : "");
+    const anyG = xs.some((x) => info(x)) ? `<p class="fd-src">${GM}</p>` : "";
+    const line = (x) => [kindText(x), s.city === "all" ? (cityOf(x.cityId) || {}).name || "도시 미정" : ""].filter(Boolean).join(" · ");
+    const area = (x) => (info(x) || {}).area || x.address || "";
     if (s.view === "gallery") return `<ul class="fd-gal" role="list">${xs.map((x) => `
-      <li class="fd-gal__item${sel(x)}"><button class="fd-gal__btn" type="button" data-fd-open="${esc(x.id)}">
+      <li class="fd-gal__item${sel(x)}" data-fd-item="${esc(x.id)}"${need(x)}><button class="fd-gal__btn" type="button" data-fd-open="${esc(x.id)}">
         ${cover(x, "fd-gal__img")}
-        <span class="fd-gal__body"><b>${esc(x.name)}</b><span>${esc([(cityOf(x.cityId) || {}).name, catLabel(x.category)].filter(Boolean).join(" · "))}</span>${statusChip(x)}</span>
-      </button></li>`).join("")}</ul>`;
-    return `<ul class="fd-list" role="list">${xs.map((x) => {
-      const sc = linkedSched(x.id)[0];
-      const memo = (x.memo || "").split("\n")[0];
-      return `<li class="fd-item${sel(x)}" data-fd-item="${esc(x.id)}">
-        <button class="fd-item__img" type="button" data-fd-open="${esc(x.id)}" tabindex="-1" aria-hidden="true">${cover(x, "fd-item__cover")}</button>
-        <div class="fd-item__body">
-          <p class="fd-item__meta">${esc([(cityOf(x.cityId) || {}).name || "도시 미정", catLabel(x.category)].join(" · "))}</p>
-          <button class="fd-item__name" type="button" data-fd-open="${esc(x.id)}">${esc(x.name)}</button>
-          <p class="fd-item__sub">${esc([x.cuisine, x.priceEach != null && x.priceEach !== "" ? `1인 ${fmt(x.priceEach, x.currency)}` : ""].filter(Boolean).join(" · "))}</p>
-          <p class="fd-item__chips">${statusChip(x)}${jointChip(x)}${sc ? `<span class="fd-sc">${esc(md(sc.date))} 일정</span>` : ""}</p>
-          ${memo ? `<p class="fd-item__memo">${esc(memo.slice(0, 60))}</p>` : ""}
-        </div>
-        <button class="fd-btn fd-btn--sm fd-item__map" type="button" data-fd-locate="${esc(x.id)}"${x.lat != null ? "" : " disabled"}>지도</button>
-      </li>`;
-    }).join("")}</ul>`;
+        <span class="fd-gal__body"><b>${esc(x.name)}</b>${rate(x.placeId)}<span class="fd-gal__line">${esc(line(x))}</span>${stInner(statusOf(x))}</span>
+      </button></li>`).join("")}</ul>${anyG}`;
+    return `<ul class="fd-list" role="list">${xs.map((x) => `
+      <li class="fd-item${sel(x)}" data-fd-item="${esc(x.id)}"${need(x)}>
+        <button class="fd-item__open" type="button" data-fd-open="${esc(x.id)}">
+          ${cover(x, "fd-item__cover")}
+          <span class="fd-item__body">
+            <span class="fd-item__name">${esc(x.name)}</span>
+            ${x.placeId ? rate(x.placeId) : `<span class="fd-rate"><small>별점 정보 없음</small></span>`}
+            <span class="fd-item__sub" data-fd-line="${esc(x.id)}">${esc([line(x), area(x)].filter(Boolean).join(" · "))}</span>
+          </span>
+        </button>
+        <div class="fd-item__side">${stBtn(x)}<span class="fd-item__acts"><button class="fd-mini" type="button" data-fd-edit="${esc(x.id)}">수정</button><button class="fd-mini" type="button" data-fd-del="${esc(x.id)}">삭제</button></span></div>
+      </li>`).join("")}</ul>${anyG}`;
   }
   const md = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${m}. ${d}.`; };
 
   function layersHtml() {
     const s = st();
-    const L = [["food", "맛집"], ["cafe", "카페"], ["sight", "관광지"], ["stay", "숙소"], ["confirmed", "방문 확정"]];
-    return L.map(([k, l]) => `<label class="fd-layer"><input type="checkbox" data-fd-layer="${k}"${s.layers[k] ? " checked" : ""}><i class="fd-dot fd-dot--${k}" aria-hidden="true"></i>${l}</label>`).join("");
+    return [["food", "맛집"], ["cafe", "카페"], ["sight", "관광지"], ["stay", "숙소"]].map(([k, l]) => `<label class="fd-layer"><input type="checkbox" data-fd-layer="${k}"${s.layers[k] ? " checked" : ""}><i class="fd-dot fd-dot--${k}" aria-hidden="true"></i>${l}</label>`).join("");
   }
 
-  // 지도에서 고른 곳의 짧은 정보 (지도 아래 · 폰은 지도 위 카드)
+  // 지도에서 고른 곳의 짧은 정보 (지도 왼쪽 아래)
   function peekHtml() {
     const s = st();
     if (!s.sel) return "";
+    const x9 = `<button class="fd-peek__x" type="button" data-fd-peek-close aria-label="닫기"></button>`;
     if (s.sel.type === "res") {
-      const r = s.results[s.sel.id];
-      if (!r) return "";
-      const saved = dupOf({ ...r, cityId: s.city === "all" ? "" : s.city });
-      return `<div class="fd-peek__card"><button class="fd-peek__x" type="button" data-fd-peek-close aria-label="닫기">닫기</button>
-        <p class="fd-peek__meta">${esc(catLabel(r.category))}${r.cuisine ? ` · ${esc(r.cuisine)}` : ""}</p><p class="fd-peek__name">${esc(r.name)}</p>
-        ${r.nameLocal && r.nameLocal !== r.name ? `<p class="fd-peek__sub">${esc(r.nameLocal)}</p>` : ""}
-        ${r.address ? `<p class="fd-peek__sub">${esc(r.address)}</p>` : ""}${r.hours ? `<p class="fd-peek__sub">영업 ${esc(r.hours)}</p>` : ""}
-        <div class="fd-peek__acts">${saved ? `<button class="fd-btn fd-btn--sm" type="button" data-fd-open="${esc(saved.id)}">저장한 곳 보기</button>` : `<button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-save-res="${s.sel.id}">가고 싶은 곳에 저장</button>`}
-        <a class="fd-btn fd-btn--sm" href="${esc(gmaps(r))}" target="_blank" rel="noopener">Google 지도</a>${r.site ? `<a class="fd-btn fd-btn--sm" href="${esc(r.site)}" target="_blank" rel="noopener">웹사이트</a>` : ""}</div></div>`;
+      const r = P.info(s.sel.id);
+      if (!r || !s.results.includes(s.sel.id)) return "";
+      const saved = dupOf({ ...r, cityId: s.resCity });
+      return `<div class="fd-peek__card">${x9}${gCover(r.placeId, r.name, r.category, "fd-peek__img")}<div><p class="fd-peek__name">${esc(r.name)}</p>${rate(r.placeId)}<p class="fd-peek__sub">${esc(r.type)}</p>
+        <div class="fd-peek__acts">${s.linkFor ? `<button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-link-res="${esc(r.placeId)}">이 매장으로 연결</button>` : saved ? `<button class="fd-btn fd-btn--sm" type="button" data-fd-open="${esc(saved.id)}">저장 완료 · 상세</button>` : `<button class="fd-btn fd-btn--sm fd-btn--butter" type="button" data-fd-save-res="${esc(r.placeId)}">+ 가고 싶은 곳</button>`}<a class="fd-btn fd-btn--sm" href="${esc(gmaps(r))}" target="_blank" rel="noopener">Google Maps에서 열기</a></div></div></div>`;
     }
     if (s.sel.type === "food") {
       const x = food(s.sel.id);
       if (!x) return "";
-      return `<div class="fd-peek__card fd-peek__card--img"><button class="fd-peek__x" type="button" data-fd-peek-close aria-label="닫기">닫기</button>${cover(x, "fd-peek__img")}
-        <div><p class="fd-peek__meta">${esc([(cityOf(x.cityId) || {}).name, catLabel(x.category), x.cuisine].filter(Boolean).join(" · "))}</p><p class="fd-peek__name">${esc(x.name)}</p>
-        <p class="fd-item__chips">${statusChip(x)}${jointChip(x)}</p>
-        <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-open="${esc(x.id)}">상세 보기</button><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a></div></div></div>`;
+      return `<div class="fd-peek__card"${x.placeId ? ` data-fd-need="${esc(x.placeId)}"` : ""}>${x9}${cover(x, "fd-peek__img")}<div><p class="fd-peek__name">${esc(x.name)}</p>${rate(x.placeId)}<p class="fd-peek__sub">${esc(kindText(x))} ${stInner(statusOf(x))}</p>
+        <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-open="${esc(x.id)}">상세 보기</button><a class="fd-btn fd-btn--sm" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google Maps에서 열기</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a></div></div></div>`;
     }
     const a = anchors().find((y) => y.key === s.sel.id);
     if (!a) return "";
-    return `<div class="fd-peek__card"><button class="fd-peek__x" type="button" data-fd-peek-close aria-label="닫기">닫기</button><p class="fd-peek__meta">${a.kind === "stay" ? "숙소" : "관광지"}</p><p class="fd-peek__name">${esc(a.name)}</p>
-      <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-near-go="${esc(a.key)}">주변 맛집 · 카페 찾기</button></div></div>`;
+    return `<div class="fd-peek__card fd-peek__card--text">${x9}<div><p class="fd-peek__sub">${a.kind === "stay" ? "숙소" : "관광지"}</p><p class="fd-peek__name">${esc(a.name)}</p><div class="fd-peek__acts"><a class="fd-btn fd-btn--sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.q)}" target="_blank" rel="noopener">Google Maps에서 열기</a></div></div></div>`;
   }
 
-  // 관광지(여행장소의 관광지) · 숙소(일정의 숙소 유형) — 위치는 Nominatim 으로 찾아 이 기기에 캐시
+  // 관광지(여행장소) · 숙소(일정의 숙소 유형, 경비의 숙소) — 이름으로 위치만 찾음(30일 보관). 도시를 모르는 것은 섞이지 않게 「전체」에서만
+  let oldGeo = null; // 예전에 찾아 둔 위치 (이 기기, 읽기만)
+  function anchorPos(q, cc) {
+    const h = P.geoHit(q, cc);
+    if (h !== undefined) return h ? h.at : null;
+    if (!oldGeo) { try { oldGeo = JSON.parse(localStorage.getItem("jj.food.geo") || "{}") || {}; } catch (e) { oldGeo = {}; } }
+    const o = oldGeo[`${q}|${cc || ""}`];
+    return o && o.length === 2 ? o : undefined;
+  }
   function anchors() {
-    const s = st();
-    const inCity = (cid) => s.city === "all" || !cid || cid === s.city;
-    const c = cityOf(s.city);
-    const out = [];
-    ctx.places().filter((p) => p.category === "관광지" && inCity(p.cityId)).forEach((p) => {
-      const q = [p.name, p.address, (cityOf(p.cityId) || c || {}).name].filter(Boolean).join(" ");
-      out.push({ key: "pl:" + p.id, kind: "sight", name: p.name, q, cc: (cityOf(p.cityId) || c || {}).country, pos: geoGet(`${q}|${(cityOf(p.cityId) || c || {}).country || ""}`) });
+    const s = st(), cs = cities(), out = [], seen = new Set();
+    const add = (key, kind, name, extra, cid) => {
+      const c = cityOf(cid) || (cs.length === 1 ? cs[0] : null);
+      if (!name || !c || (s.city !== "all" && c.id !== s.city)) return;
+      const dk = kind + norm(name) + c.id;
+      if (seen.has(dk)) return;
+      seen.add(dk);
+      const q = [name, extra, c.name].filter(Boolean).join(" ");
+      out.push({ key, kind, name, q, cc: c.country, pos: anchorPos(q, c.country) });
+    };
+    const byName = (n) => (cs.find((c) => n && c.name === n) || {}).id;
+    ctx.places().filter((p) => p.category === "관광지").forEach((p) => add("pl:" + p.id, "sight", p.name || p.title, p.address, p.cityId || byName(p.city)));
+    ctx.schedule().filter((x) => x.type === "stay").forEach((x) => add("st:" + x.id, "stay", x.place || x.title, "", ctx.cityOn(x.date)));
+    ctx.budget().filter((x) => x.category === "숙소" || x.catId === "cat:숙소").forEach((x) => {
+      const sc = ctx.schedule().find((y) => y.budgetId === x.id);
+      if (!/^(숙소|호텔|숙박)(비|료)?$/.test(String(x.title || "").trim())) add("bd:" + x.id, "stay", x.title, "", x.cityId || (sc && ctx.cityOn(sc.date)));
     });
-    const seen = new Set();
-    ctx.schedule().filter((x) => x.type === "stay").forEach((x) => {
-      const nm = x.place || x.title;
-      if (!nm || seen.has(nm)) return;
-      seen.add(nm);
-      const q = [nm, c && c.name].filter(Boolean).join(" ");
-      out.push({ key: "st:" + x.id, kind: "stay", name: nm, q, cc: c && c.country, pos: geoGet(`${q}|${(c && c.country) || ""}`) });
-    });
-    return out.slice(0, 40);
+    return out.slice(0, 60);
   }
 
-  /* ---------- 상세 패널 ---------- */
+  /* ---------- 상세 (왼쪽 열 위에 겹쳐 뜸) ---------- */
+  function pickMe() {
+    const who = me(), u = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
+    return u && who != null ? "" : `<label class="fd-me"><span>나는</span><select data-fd-me aria-label="나는 누구"><option value="">선택</option>${people().map((p, i) => `<option value="${i}"${who === i ? " selected" : ""}>${esc(p)}</option>`).join("")}</select></label>`;
+  }
   const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "");
   function sheetHtml() {
     const s = st();
-    if (s.edit) return editHtml(s.edit);
     const x = s.sheet && food(s.sheet);
     if (!x) return "";
-    const city = cityOf(x.cityId);
+    const city = cityOf(x.cityId), g = info(x);
     const r = x.reserve || {}, v = x.visit || {};
     const who = me();
     const vs = votes(x.id);
@@ -469,38 +395,46 @@ JJ.food = (function () {
     const links = String(x.links || "").split(/\s+/).filter((u) => /^https?:\/\//.test(u));
     const alts = (x.altIds || []).map(food).filter(Boolean);
     const altCands = foods().filter((y) => y.id !== x.id && (y.cityId || "") === (x.cityId || "") && !(x.altIds || []).includes(y.id));
-    const near = x.lat != null ? anchors().filter((a) => a.pos).map((a) => ({ ...a, d: km([x.lat, x.lng], a.pos) })).sort((a, b) => a.d - b.d).slice(0, 3) : [];
+    const pos = posOf(x);
+    const near = pos ? anchors().filter((a) => a.pos).map((a) => ({ ...a, d: km(pos, a.pos) })).sort((a, b) => a.d - b.d).slice(0, 3) : [];
     const days = ctx.days();
-    const defDate = (sch[0] && sch[0].date) || (days[0] && days[0].date) || "";
+    const defDate = (sch[0] && sch[0].date) || (days.find((d) => d.date && ctx.cityOn(d.date) === x.cityId) || days[0] || {}).date || "";
     const fx = (bud && bud.fxRate) || (ctx.budget().find((b) => b.currency === x.currency && b.fxRate) || {}).fxRate || "";
+    const open = (k) => (s.openSecs[k] ? " open" : "");
+    const names = [...new Set([x.placeId ? P.localHit(x.placeId) : "", x.nameLocal, x.nameEn].filter((n) => n && n !== x.name))];
+    const price = [g && g.price, x.priceEach != null && x.priceEach !== "" ? `1인 예상 ${fmt(x.priceEach, x.currency)}` : ""].filter(Boolean).join(" · ");
+    const hours = x.hours ? esc(x.hours) : g && g.hours.length ? g.hours.map(esc).join("<br>") : "";
+    const site = g && /^https?:\/\//.test(g.site) ? g.site : "";
+    const linkHtml = [...links.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(parseLink(u).kind)}</a>`), ...(site && !links.includes(site) ? [`<a href="${esc(site)}" target="_blank" rel="noopener">공식 사이트</a>`] : []), ...(x.mapLink ? [`<a href="${esc(x.mapLink)}" target="_blank" rel="noopener">저장한 지도 링크</a>`] : [])].join(" · ");
     return `
-      <div class="fd-sheet__head">
-        <button class="fd-btn fd-btn--sm" type="button" data-fd-close>닫기</button>
-        <span class="fd-sheet__acts"><button class="fd-btn fd-btn--sm" type="button" data-fd-edit="${esc(x.id)}">정보 수정</button><button class="fd-btn fd-btn--sm fd-btn--del" type="button" data-fd-del="${esc(x.id)}">삭제</button></span>
+      <div class="fd-pane__head"><h3>매장 상세</h3><span class="fd-sheet__acts"><button class="fd-mini" type="button" data-fd-edit="${esc(x.id)}">수정</button><button class="fd-mini" type="button" data-fd-del="${esc(x.id)}">삭제</button><button class="fd-btn fd-btn--sm" type="button" data-fd-close>닫기</button></span></div>
+      <div class="fd-pane__body" data-fd-scroll>
+      <div class="fd-sheet__top">
+        <div class="fd-sheet__cover">${cover(x, "fd-sheet__img")}<label class="fd-btn fd-btn--sm fd-sheet__up">${x.image ? "사진 바꾸기" : "사진 올리기"}<input type="file" accept="image/*" data-fd-upload="image" data-id="${esc(x.id)}" hidden></label></div>
+        <div class="fd-sheet__id">
+          <h3 class="fd-sheet__name">${esc(x.name)}</h3>
+          ${names.length ? `<p class="fd-sheet__sub">${esc(names.join(" · "))}</p>` : ""}
+          ${x.placeId ? rate(x.placeId) : `<span class="fd-rate"><small>별점 정보 없음</small></span>`}
+          <p class="fd-sheet__meta">${esc([city ? city.name : "도시 미정", kindText(x)].filter(Boolean).join(" · "))}</p>
+          <div>${stBtn(x)}</div>
+          ${!x.image && x.placeId ? `<p class="fd-by" data-fd-by="${esc(x.placeId)}">${byHtml(x.placeId)}</p>` : ""}
+        </div>
       </div>
-      <div class="fd-sheet__cover">${cover(x, "fd-sheet__img")}<label class="fd-btn fd-btn--sm fd-sheet__up">${x.image ? "사진 바꾸기" : "사진 올리기"}<input type="file" accept="image/*" data-fd-upload="image" data-id="${esc(x.id)}" hidden></label></div>
-      <p class="fd-sheet__meta">${esc([city ? city.name : "도시 미정", catLabel(x.category), x.cuisine].filter(Boolean).join(" · "))}</p>
-      <h3 class="fd-sheet__name">${esc(x.name)}</h3>
-      ${x.nameLocal || x.nameEn ? `<p class="fd-sheet__sub">${esc([x.nameLocal, x.nameEn].filter((n) => n && n !== x.name).join(" · "))}</p>` : ""}
-      <div class="fd-sheet__status">
-        <label class="fd-flt"><span>방문 상태</span><select class="fd-input fd-input--sm" data-fd-status="${esc(x.id)}">${STATUS.map(([k, l]) => `<option value="${k}"${(x.status || "candidate") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
-        <span class="fd-sheet__links">${x.lat != null ? `<button class="fd-btn fd-btn--sm" type="button" data-fd-locate="${esc(x.id)}">지도에서 보기</button>` : ""}<a class="fd-btn fd-btn--sm" href="${esc(x.mapLink || gmaps(x))}" target="_blank" rel="noopener">Google 지도</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a></span>
-      </div>
+      <div class="fd-sheet__links"><a class="fd-btn fd-btn--sm fd-btn--navy" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google Maps에서 열기</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a><button class="fd-btn fd-btn--sm" type="button" data-fd-goto="sched">일정에 추가</button>${x.placeId ? "" : `<button class="fd-btn fd-btn--sm" type="button" data-fd-link="${esc(x.id)}">Google 매장 연결</button>`}</div>
+      ${g && g.intro ? `<p class="fd-pre">${esc(g.intro)}</p>` : ""}
       <dl class="fd-dl">
-        ${row("주소", esc(x.address))}
-        ${row("1인 예상", x.priceEach != null && x.priceEach !== "" ? esc(fmt(x.priceEach, x.currency)) : "")}
-        ${row("추천 메뉴", esc(x.recMenu))}
-        ${row("추천 시간대", esc(label(SLOTS, x.slot)))}
-        ${row("영업시간", esc(x.hours))}${row("휴무일", esc(x.closed))}${row("브레이크타임", esc(x.breakTime))}
-        ${row("우선순위", esc(label(PRIOR, x.priority)))}
+        ${row("주소", esc(x.address || (g && g.address)))}
+        ${row("영업시간", hours)}${row("휴무일", esc(x.closed))}${row("브레이크타임", esc(x.breakTime))}
+        ${row("가격대", esc(price))}
+        ${row("음식 종류", esc(kindText(x)))}
+        ${row("추천 메뉴", esc(x.recMenu))}${row("추천 시간대", x.slot ? esc(label(SLOTS, x.slot)) : "")}${row("우선순위", x.priority ? esc(label(PRIOR, x.priority)) : "")}
         ${row("등록자", esc(x.by != null && x.by !== "" ? people()[x.by] : ""))}
-        ${row("참고 링크", links.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(parseLink(u).kind)}</a>`).join(" · "))}
+        ${row("참고 링크", linkHtml)}
+        ${row("개인 메모", x.memo ? `<span class="fd-pre">${esc(x.memo)}</span>` : "")}
+        ${row("가까운 곳", near.map((a) => `${esc(a.name)} 약 ${a.d < 1 ? `${Math.round(a.d * 1000)}m` : `${a.d.toFixed(1)}km`}`).join(" · "))}
       </dl>
-      ${x.memo ? `<p class="fd-pre">${esc(x.memo)}</p>` : ""}
-      ${near.length ? `<p class="fd-hint">가까운 곳 (직선 거리): ${near.map((a) => `${esc(a.name)} 약 ${a.d < 1 ? `${Math.round(a.d * 1000)}m` : `${a.d.toFixed(1)}km`}`).join(" · ")}</p>` : ""}
-
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">두 사람의 선호도 <span class="fd-jt fd-jt--${jk}">${jl}</span></h4>
+      ${g ? `<p class="fd-src">${GM}</p>` : ""}
+      <details class="fd-sec" data-fd-sec="pref"${open("pref")}><summary class="fd-sec__h">두 사람의 선호도 <span class="fd-jt fd-jt--${jk}">${jl}</span></summary>
         ${[0, 1].map((p) => {
           const mine = who === p, vv = vs[p] || {};
           return `<div class="fd-vote${mine ? " is-me" : ""}">
@@ -512,12 +446,11 @@ JJ.food = (function () {
               : vv.memo ? `<p class="fd-vote__said">${esc(vv.memo)}</p>` : ""}
           </div>`;
         }).join("")}
-        ${who == null ? `<p class="fd-hint">위의 「나는」에서 이름을 고르면 선호도를 남길 수 있어요.</p>` : ""}
+        ${pickMe()}
         <p class="fd-hint">공동 선호도는 참고용이에요. 방문 확정과 일정 등록은 직접 정해요.</p>
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">먹고 싶은 메뉴</h4>
+      <details class="fd-sec" data-fd-sec="menu"${open("menu")}><summary class="fd-sec__h">먹고 싶은 메뉴</summary>
         ${(x.menus || []).length ? `<ul class="fd-menus" role="list">${x.menus.map((m) => `
           <li class="fd-menu${m.want ? " is-want" : ""}">
             <label class="fd-menu__check"><input type="checkbox" data-fd-menu-want="${esc(m.id)}" data-id="${esc(x.id)}"${m.want ? " checked" : ""}><span class="visually-hidden">주문 희망</span></label>
@@ -538,10 +471,9 @@ JJ.food = (function () {
         </form>
         <div class="fd-boards">${(x.menuBoards || []).map((b, i) => `<span class="fd-board">${imgTag(b, "메뉴판 사진")}<button class="fd-link" type="button" data-fd-board-del="${i}" data-id="${esc(x.id)}">삭제</button></span>`).join("")}
           <label class="fd-btn fd-btn--sm">메뉴판 사진 올리기<input type="file" accept="image/*" data-fd-upload="board" data-id="${esc(x.id)}" hidden></label></div>
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">예약 · 방문 정보</h4>
+      <details class="fd-sec" data-fd-sec="reserve"${open("reserve")}><summary class="fd-sec__h">예약 · 방문 정보</summary>
         <dl class="fd-dl">
           ${row("예약 필요", esc(label(NEED, r.need || "unknown")))}${row("예약 가능", esc(label(AVAIL, r.avail || "unknown")))}
           ${row("예약 상태", esc(label(RSTAT, r.status)))}${row("예약 일시", esc([md(r.date), r.time].filter(Boolean).join(" ")))}
@@ -550,11 +482,10 @@ JJ.food = (function () {
         </dl>
         ${r.status === "done" && r.date && !sch.some((y) => y.date === r.date) ? `<button class="fd-btn fd-btn--sm" type="button" data-fd-res-sched="${esc(x.id)}">예약 일시로 일정 등록</button>` : ""}
         <button class="fd-link" type="button" data-fd-edit="${esc(x.id)}" data-part="reserve">예약 정보 수정</button>
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">일정</h4>
-        ${sch.length ? `<ul class="fd-links" role="list">${sch.map((y) => `<li><a href="${esc(ctx.link("schedule", `&day=${y.date}`))}">${esc(md(y.date))} ${esc(y.start || "시간 미정")} · ${esc(y.title)}</a>${alts.length ? `<select class="fd-input fd-input--sm" data-fd-swap="${esc(y.id)}" aria-label="대체 맛집으로 바꾸기"><option value="">대체 맛집으로 바꾸기</option>${alts.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>` : ""}</li>`).join("")}</ul>` : `<p class="fd-empty">아직 일정에 없어요.${(x.status || "") === "confirmed" ? " 방문 확정 상태예요." : ""}</p>`}
+      <details class="fd-sec" data-fd-sec="sched"${open("sched")}><summary class="fd-sec__h">일정</summary>
+        ${sch.length ? `<ul class="fd-links" role="list">${sch.map((y) => `<li><a href="${esc(ctx.link("schedule", `&day=${y.date}`))}">${esc(md(y.date))} ${esc(y.start || "시간 미정")} · ${esc(y.title)}</a>${alts.length ? `<select class="fd-input fd-input--sm" data-fd-swap="${esc(y.id)}" aria-label="대체 맛집으로 바꾸기"><option value="">대체 맛집으로 바꾸기</option>${alts.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join("")}</select>` : ""}</li>`).join("")}</ul>` : `<p class="fd-empty">아직 일정에 없어요.${statusOf(x) === "planned" ? " 방문 예정 상태예요." : ""}</p>`}
         <form class="fd-menuform" data-fd-schedform="${esc(x.id)}">
           ${days.length ? `<select class="fd-input fd-input--sm" name="date" aria-label="방문 날짜">${days.map((d) => `<option value="${d.date}"${d.date === defDate ? " selected" : ""}>${esc(md(d.date))}${d.dayN ? ` · ${d.dayN}일째` : ""}</option>`).join("")}</select>` : `<input class="fd-input fd-input--sm" name="date" type="date" aria-label="방문 날짜" required>`}
           <input class="fd-input fd-input--sm" name="start" type="time" aria-label="방문 시간">
@@ -563,10 +494,9 @@ JJ.food = (function () {
           <input class="fd-input fd-input--sm fd-menuform__wide" name="memo" maxlength="300" placeholder="방문 메모" aria-label="방문 메모">
           <button class="fd-btn fd-btn--sm" type="submit">일정에 추가</button>
         </form>
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">예산</h4>
+      <details class="fd-sec" data-fd-sec="budget"${open("budget")}><summary class="fd-sec__h">예산</summary>
         ${bud ? `<p class="fd-bud">경비 「${esc(bud.title)}」 · 예상 ${esc(fmt(bud.estimate, "KRW"))}${bud.foreignAmount != null ? ` (${esc(fmt(bud.foreignAmount, bud.currency))})` : ""}${bud.actual != null ? ` · 실제 ${esc(fmt(bud.actual, "KRW"))}` : ""} · ${bud.status === "paid" ? "결제 완료" : bud.status === "partial" ? "부분 결제" : "결제 예정"} <a class="fd-link" href="${esc(ctx.link("budget"))}">예산관리에서 보기</a></p>` : `<p class="fd-hint">저장만 한 곳은 여행 예산에 더하지 않아요. 아래에서 직접 반영해요.</p>`}
         <form class="fd-menuform" data-fd-budform="${esc(x.id)}">
           <select class="fd-input fd-input--sm" name="basis" aria-label="예상 금액 기준"><option value="menu"${total ? " selected" : ""}${total ? "" : " disabled"}>선택 메뉴 합계${total ? ` ${esc(fmt(total, x.currency))}` : ""}</option><option value="each"${!total ? " selected" : ""}${x.priceEach != null && x.priceEach !== "" ? "" : " disabled"}>1인 예상 × 인원${x.priceEach != null && x.priceEach !== "" ? ` (${esc(fmt(x.priceEach, x.currency))})` : ""}</option></select>
@@ -574,18 +504,16 @@ JJ.food = (function () {
           ${x.currency && x.currency !== "KRW" ? `<input class="fd-input fd-input--sm" name="fxRate" type="number" min="0" step="0.0001" value="${esc(fx)}" placeholder="환율 (1 ${esc(x.currency)} = ?원)" aria-label="환율" required>` : ""}
           <button class="fd-btn fd-btn--sm" type="submit">${bud ? "예상 금액 다시 반영" : "예산에 반영"}</button>
         </form>
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">대체 맛집</h4>
+      <details class="fd-sec" data-fd-sec="alt"${open("alt")}><summary class="fd-sec__h">대체 맛집</summary>
         ${alts.length ? `<ul class="fd-links" role="list">${alts.map((a) => `<li><button class="fd-link" type="button" data-fd-open="${esc(a.id)}">${esc(a.name)}</button> <span class="fd-hint">${esc([catLabel(a.category), label(SLOTS, a.slot)].filter(Boolean).join(" · "))}</span> <button class="fd-link" type="button" data-fd-alt-del="${esc(a.id)}" data-id="${esc(x.id)}">빼기</button></li>`).join("")}</ul>` : `<p class="fd-empty">휴무 · 웨이팅에 대비해 같은 도시의 다른 곳을 골라 둘 수 있어요.</p>`}
         ${altCands.length ? `<select class="fd-input fd-input--sm" data-fd-alt-add="${esc(x.id)}" aria-label="대체 맛집 추가"><option value="">대체 맛집 추가</option>${altCands.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}${a.slot && a.slot === x.slot ? " · 같은 시간대" : ""}</option>`).join("")}</select>` : ""}
-      </section>
+      </details>
 
-      <section class="fd-sec">
-        <h4 class="fd-sec__h">방문 기록</h4>
+      <details class="fd-sec" data-fd-sec="visit"${open("visit")}><summary class="fd-sec__h">방문 기록</summary>
         <form class="fd-visit" data-fd-visitform="${esc(x.id)}">
-          <label class="switch"><input type="checkbox" name="done" role="switch"${v.done || x.status === "visited" ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>방문 완료</span></label>
+          <label class="switch"><input type="checkbox" name="done" role="switch"${v.done || statusOf(x) === "visited" ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>방문 완료</span></label>
           <input class="fd-input fd-input--sm" name="ordered" maxlength="300" value="${esc(v.ordered || "")}" placeholder="실제 주문 메뉴" aria-label="실제 주문 메뉴">
           <input class="fd-input fd-input--sm" name="spent" type="number" min="0" step="0.01" value="${esc(v.spent != null ? v.spent : "")}" placeholder="실제 지출${x.currency ? ` (${esc(x.currency)})` : ""}" aria-label="실제 지출">
           <select class="fd-input fd-input--sm" name="payer" aria-label="결제자">${PAYER.map(([k]) => `<option value="${k}"${(v.payer || "") === k ? " selected" : ""}>${k ? esc(payerLabel(k)) : "결제자"}</option>`).join("")}</select>
@@ -597,7 +525,8 @@ JJ.food = (function () {
         <div class="fd-boards">${(v.photos || []).map((b, i) => `<span class="fd-board">${imgTag(b, "방문 사진")}<button class="fd-link" type="button" data-fd-vphoto-del="${i}" data-id="${esc(x.id)}">삭제</button></span>`).join("")}
           <label class="fd-btn fd-btn--sm">방문 사진 올리기<input type="file" accept="image/*" data-fd-upload="visit" data-id="${esc(x.id)}" hidden></label>
           ${v.done ? `<a class="fd-btn fd-btn--sm" href="#/record">추억으로 기록하기</a>` : ""}</div>
-      </section>`;
+      </details>
+      </div>`;
   }
 
   // 등록 · 수정 양식 (매장명 · 도시만 필수)
@@ -611,7 +540,9 @@ JJ.food = (function () {
     const open = (k) => (ed.part === k ? " open" : "");
     return `
       <form class="fd-edit" data-fd-editform novalidate>
-        <div class="fd-sheet__head"><strong>${x.id ? "정보 수정" : "가고 싶은 곳 등록"}${ed.linkKind ? ` · ${esc(ed.linkKind)}` : ""}</strong><button class="fd-btn fd-btn--sm" type="button" data-fd-edit-cancel>취소</button></div>
+        <div class="fd-dlg__head"><h3>${x.id ? "맛집 수정" : "맛집 추가"}</h3><button class="fd-btn fd-btn--sm" type="button" data-fd-edit-cancel>취소</button></div>
+        ${x.id ? "" : `<div class="fd-search fd-dlg__link"><label class="visually-hidden" for="fd-url">링크로 채우기</label><input class="fd-input fd-input--sm" id="fd-url" name="link0" type="url" placeholder="지도 · 인스타그램 · 유튜브 · 블로그 링크로 채우기" autocomplete="off"><button class="fd-btn fd-btn--sm" type="button" data-fd-linkapply>적용</button></div>`}
+        ${x.placeId ? `<p class="fd-hint">별점 · 사진 · 소개 · 주소 · 영업시간은 Google Maps에서 가져와 보여 줘요. 주소 · 영업시간을 적으면 적은 내용이 먼저 보여요.</p>` : ""}
         ${ed.linkKind && ed.linkKind !== "지도 링크" ? `<p class="fd-hint">링크는 그대로 보관해요. 외부 페이지 내용은 자동으로 가져오지 않으니 매장 정보를 적어 주세요.</p>` : ""}
         <div class="fd-edit__grid">
           ${sel("cityId", "도시 *", cs.length ? cs.map((c) => [c.id, c.name]) : [["", "도시 없음"]], x.cityId)}
@@ -619,11 +550,11 @@ JJ.food = (function () {
           ${inp("nameEn", "영문 매장명", x.nameEn)}${inp("nameLocal", "현지어 매장명", x.nameLocal)}
           ${sel("category", "카테고리", CATS, x.category || "food")}${inp("cuisine", "음식 종류", x.cuisine, "text", 'placeholder="예: 라멘, 말차 디저트"')}
           ${inp("address", "주소", x.address)}
-          <div class="fd-f fd-f--wide fd-edit__loc"><span>위치</span><span class="fd-hint">${x.lat != null ? `좌표 ${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)}` : "위치 없음 · 지도에 표시되지 않아요"}</span><button class="fd-btn fd-btn--sm" type="button" data-fd-geo-addr>주소 · 이름으로 위치 찾기</button>${x.lat != null ? `<button class="fd-link" type="button" data-fd-geo-clear>위치 지우기</button>` : ""}</div>
+          ${x.placeId ? "" : `<div class="fd-f fd-f--wide fd-edit__loc"><span>위치</span><span class="fd-hint">${x.lat != null ? `좌표 ${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)}` : "위치 없음 · 지도에 표시되지 않아요"}</span><button class="fd-btn fd-btn--sm" type="button" data-fd-geo-addr>주소 · 이름으로 위치 찾기</button>${x.lat != null ? `<button class="fd-link" type="button" data-fd-geo-clear>위치 지우기</button>` : ""}</div>`}
           ${inp("priceEach", "1인 예상 비용", x.priceEach, "number", 'min="0" step="0.01"')}
           ${sel("currency", "현지 통화", [["", "선택"], ...CURS.map((c) => [c, c])], x.currency || curOf(x.cityId))}
           ${inp("recMenu", "추천 메뉴", x.recMenu)}${sel("slot", "추천 방문 시간대", SLOTS, x.slot)}
-          ${sel("priority", "방문 우선순위", PRIOR, x.priority)}${sel("status", "방문 상태", STATUS, x.status || "candidate")}
+          ${sel("priority", "방문 우선순위", PRIOR, x.priority)}${sel("status", "방문 상태", STATUS, statusOf(x))}
           ${inp("mapLink", "지도 링크", x.mapLink, "url")}
           ${area("links", "참고 링크 (인스타그램 · 유튜브 · 블로그 · 공식 사이트, 줄마다 하나)", x.links)}
           ${area("memo", "상세 메모", x.memo)}
@@ -638,220 +569,332 @@ JJ.food = (function () {
           ${area("r_notes", "방문 시 주의사항", r.notes)}
         </div></details>
         <p class="field__error" data-fd-error role="alert"></p>
-        <div class="fd-edit__foot"><button class="fd-btn fd-btn--navy" type="submit">저장</button></div>
+        <div class="fd-edit__foot"><button class="fd-btn" type="button" data-fd-edit-cancel>취소</button><button class="fd-btn fd-btn--navy" type="submit">저장</button></div>
       </form>`;
-  }
-
-  /* ---------- 지도 (Leaflet) ---------- */
-  const LEAF = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/";
-  let leafP = null;
-  function loadLeaflet() {
-    if (window.L && window.L.map) return Promise.resolve(window.L);
-    if (leafP) return leafP;
-    leafP = new Promise((ok, no) => {
-      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAF + "leaflet.css"; document.head.appendChild(css);
-      const sc = document.createElement("script"); sc.src = LEAF + "leaflet.js"; sc.onload = () => ok(window.L); sc.onerror = () => { leafP = null; no(new Error("지도를 불러오지 못했어요.")); };
-      document.head.appendChild(sc);
-    });
-    return leafP;
   }
 
   /* ---------- mount ---------- */
   function mount(root, c) {
     ctx = c;
     const s = st();
-    let alive = true, map = null, L = null, pins = null, prog = false;
+    let alive = true, map = null, pins = [], pinJob = 0, token = 0;
+    const tried = new Set(); // 이번에 조회에 실패한 매장 (다시 열 때까지 되풀이하지 않음)
     const part = (n) => root.querySelector(`[data-fd-part="${n}"]`);
+    const panes = { sheet: sheetHtml, results: resultsHtml };
     const paint = (...names) => {
       names.forEach((n) => {
         const el = part(n);
         if (!el) return;
-        if (n === "sheet") {
-          const h = sheetHtml();
-          el.hidden = !h;
-          root.querySelector("[data-fd]").classList.toggle("has-sheet", !!h);
-          if (el.dataset.for !== String(s.edit ? "edit" : s.sheet)) el.scrollTop = 0;
-          el.dataset.for = String(s.edit ? "edit" : s.sheet);
-          el.innerHTML = h ? `<div class="fd-sheet__in">${h}</div>` : "";
-        } else JJ.motion.swap(el, () => { el.innerHTML = { top: topHtml, find: findHtml, results: resultsHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
+        if (panes[n]) {
+          const h = panes[n]();
+          const sc = el.querySelector("[data-fd-scroll], .fd-pane__body"), top = sc && el.dataset.for === String(n === "sheet" ? s.sheet : s.q) ? sc.scrollTop : 0;
+          JJ.motion.swap(el.parentElement, () => { el.hidden = !h; el.innerHTML = h; });
+          el.dataset.for = String(n === "sheet" ? s.sheet : s.q);
+          const sc2 = el.querySelector("[data-fd-scroll], .fd-pane__body");
+          if (sc2) sc2.scrollTop = top;
+        } else if (n === "edit") {
+          const h = s.edit ? editHtml(s.edit) : "";
+          if (h) { el.innerHTML = h; if (!el.open) el.showModal(); } else if (el.open) el.close();
+        } else JJ.motion.swap(el, () => { el.innerHTML = { top: topHtml, find: findHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
         JJ.cloud.hydrate(el);
       });
       root.querySelector("[data-fd]").dataset.view = s.view;
+      watch();
     };
-    const all = () => { paint("top", "find", "head", "saved", "peek", "sheet"); drawPins(); };
-    const openSheet = (id) => { s.sheet = id; s.edit = null; s.sel = { type: "food", id }; paint("sheet", "saved", "peek"); drawPins(); const sh = part("sheet"); if (sh) setTimeout(() => { const b = sh.querySelector("[data-fd-close], [data-fd-edit-cancel]"); if (b) b.focus({ preventScroll: true }); }, 50); };
-    const closeSheet = () => { s.sheet = null; s.edit = null; paint("sheet"); };
-    const startEdit = (ed) => { s.edit = ed; paint("sheet"); const f = part("sheet").querySelector("input[name=name]"); if (f && !ed.item.name) setTimeout(() => f.focus(), 50); };
+    const all = () => { paint("top", "find", "head", "saved", "results", "peek", "sheet"); drawPins(); };
+
+    /* Google 정보: 화면에 보이는 매장만 조회 */
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const d = e.target.dataset;
+      if (d.fdNeed) load(d.fdNeed);
+      if (d.fdPhoto) showPhoto(d.fdPhoto);
+    }), { rootMargin: "40px" });
+    function watch() {
+      if (!P.hasKey()) return;
+      root.querySelectorAll("[data-fd-need], [data-fd-photo]").forEach((el) => {
+        const d = el.dataset;
+        if ((d.fdNeed && !P.info(d.fdNeed) && !tried.has(d.fdNeed)) || (d.fdPhoto && P.info(d.fdPhoto) && !P.photoNow(d.fdPhoto))) io.observe(el);
+      });
+    }
+    async function load(pid, full) {
+      try {
+        await P.detail(pid, full);
+        if (!alive) return;
+        patch(pid);
+      } catch (e) {
+        tried.add(pid);
+        if (alive && (e.code === "limit" || e.code === "denied") && s.note !== e.message) { s.note = e.message; paint("head"); }
+        if (alive) patch(pid);
+      }
+    }
+    let sortTimer = 0;
+    function patch(pid) {
+      const id = CSS.escape(pid), g = P.info(pid);
+      root.querySelectorAll(`[data-fd-rate="${id}"]`).forEach((el) => { el.innerHTML = g || !tried.has(pid) ? rateInner(pid) : "<small>별점을 불러오지 못했어요</small>"; });
+      if (!g) return;
+      const xs = foods().filter((x) => x.placeId === pid);
+      xs.forEach((x) => {
+        // 좌표는 30일까지만 보관 → 없거나 오래됐으면 새로 받은 값으로 (그 밖의 Google 정보는 저장하지 않음)
+        if (g.lat != null && (x.lat == null || !fresh(x))) { T().put(ctx.trip, "food", { ...x, lat: g.lat, lng: g.lng, geoAt: new Date().toISOString() }); }
+      });
+      clearTimeout(sortTimer);
+      sortTimer = setTimeout(() => { if (!alive) return; if (typing(part("head"))) paint("saved"); else paint("head", "saved"); drawPins(); }, 250);
+      if (s.sheet && xs.some((x) => x.id === s.sheet)) { const sh = part("sheet"); if (!typing(sh)) paint("sheet"); }
+      watch();
+    }
+    function showPhoto(pid) {
+      const ph = P.photo(pid);
+      if (!ph) return;
+      root.querySelectorAll(`[data-fd-photo="${CSS.escape(pid)}"]`).forEach((el) => {
+        if (el.querySelector("img")) return;
+        el.insertAdjacentHTML("beforeend", gImg(pid, el.dataset.alt || ""));
+      });
+      root.querySelectorAll(`[data-fd-by="${CSS.escape(pid)}"]`).forEach((el) => { el.innerHTML = byHtml(pid); });
+    }
+    const onImgError = (e) => { const t = e.target; if (t.dataset && t.dataset.fdGimg) { const pid = t.dataset.fdGimg; P.photoFail(pid); root.querySelectorAll(`[data-fd-gimg="${CSS.escape(pid)}"]`).forEach((im) => im.remove()); root.querySelectorAll(`[data-fd-by="${CSS.escape(pid)}"]`).forEach((el) => { el.innerHTML = ""; }); } };
+    // 별점 · 리뷰순은 보이는 곳 전체의 별점이 필요 (한 번에 최대 40곳)
+    function loadForSort() {
+      if (!["rating", "count"].includes(s.sort) || !P.hasKey()) return;
+      visible().filter((x) => x.placeId && !info(x) && !tried.has(x.placeId)).slice(0, 40).forEach((x) => load(x.placeId));
+    }
+    const typing = (box) => { const ae = document.activeElement; return !!(ae && box && box.contains(ae) && ae.matches("input:not([type=checkbox]), textarea, select")); };
+
+    const openSheet = (id) => {
+      const x = food(id);
+      if (!x) return;
+      s.sheet = id;
+      select({ type: "food", id }, true);
+      paint("sheet", "saved");
+      const b = part("sheet").querySelector("[data-fd-close]");
+      if (b) b.focus({ preventScroll: true });
+      if (x.placeId && P.hasKey()) (async () => {
+        await load(x.placeId, true);
+        const cc = (cityOf(x.cityId) || {}).country;
+        if (alive && s.sheet === id && info(x) && info(x).lang === "ko" && !P.localHit(x.placeId) && (await P.localName(x.placeId, LANG[cc])) && alive && s.sheet === id && !typing(part("sheet"))) paint("sheet");
+      })();
+    };
+    const closeSheet = () => { s.sheet = null; paint("sheet"); };
+    const closePanel = () => { s.panel = false; s.results = []; s.resState = "idle"; s.linkFor = ""; token++; if (s.sel && s.sel.type === "res") s.sel = null; paint("results", "find", "peek"); drawPins(); };
+    const startEdit = (ed) => { s.edit = ed; paint("edit"); const f = part("edit").querySelector("input[name=name]"); if (f && !ed.item.name) f.focus(); };
+    const closeEdit = () => { s.edit = null; paint("edit"); };
+    const formMsg = (f, t) => { const e = f && f.querySelector("[data-fd-error]"); if (e) e.textContent = t; else JJ.toast(t); };
 
     // 일정에서 「맛집 정보」로 들어온 경우 (#trips---sec-food---item-…)
     const q = (ctx.params && ctx.params.query) || {};
-    if (q.item && q.item !== s.lastItem) { s.lastItem = q.item; const it = food(q.item); if (it) { s.sheet = it.id; s.sel = { type: "food", id: it.id }; if (it.cityId && s.city !== "all" && s.city !== it.cityId) s.city = it.cityId; } }
+    let arrive = "";
+    if (q.item && q.item !== s.lastItem) { s.lastItem = q.item; const it = food(q.item); if (it) { arrive = it.id; s.panel = false; if (it.cityId && s.city !== "all" && s.city !== it.cityId) s.city = it.cityId; } }
     if (s.city !== "all" && !cityOf(s.city)) s.city = "all";
+    s.edit = null;
+    s.full = false;
+    // Google 에서 온 지 30일이 지난 좌표는 지움 (다음에 매장을 볼 때 다시 받음)
+    const old = foods().filter((x) => x.geoAt && x.lat != null && !fresh(x));
+    if (old.length) T().bulk(ctx.trip, old.map((x) => ({ coll: "food", item: { ...x, lat: null, lng: null, geoAt: "" } })));
     all();
+    if (arrive) openSheet(arrive);
 
     /* 지도 */
     const mapEl = root.querySelector("[data-fd-map]");
-    const icon = (kind, on) => L.divIcon({ className: "fd-pinwrap", html: `<span class="fd-pin fd-pin--${kind}${on ? " is-sel" : ""}"></span>`, iconSize: [26, 30], iconAnchor: [13, 30] });
-    function drawPins() {
-      if (!map || !L) return;
-      pins.clearLayers();
+    const pin = (kind, on, no) => `<span class="fd-pin fd-pin--${kind}${on ? " is-sel" : ""}">${no ? `<b>${no}</b>` : ""}</span>`;
+
+    function drawPins() { cancelAnimationFrame(pinJob); pinJob = requestAnimationFrame(drawNow); }
+    function drawNow() {
+      if (!map || !alive) return;
+      pins.forEach((p) => p.remove());
+      pins = [];
       const sel = s.sel || {};
-      const add = (lat, lng, kind, title, on, fn) => { if (lat == null || lng == null) return; L.marker([lat, lng], { icon: icon(kind, on), title, keyboard: true, zIndexOffset: on ? 1000 : kind === "res" ? 0 : 200 }).on("click", fn).addTo(pins); };
-      anchors().forEach((a) => { if (a.pos && s.layers[a.kind]) add(a.pos[0], a.pos[1], a.kind, a.name, sel.type === "anchor" && sel.id === a.key, () => select({ type: "anchor", id: a.key })); });
-      s.results.forEach((r, i) => { if (!dupOf({ ...r, cityId: s.city === "all" ? "" : s.city })) add(r.lat, r.lng, "res", r.name, sel.type === "res" && sel.id === i, () => select({ type: "res", id: i })); });
-      visible().forEach((x) => {
-        const ok = x.status === "confirmed" || x.status === "visited";
-        const kind = ok && s.layers.confirmed ? "confirmed" : isCafe(x.category) ? "cafe" : "food";
-        if (!s.layers[kind] && !(ok && s.layers.confirmed)) return;
-        add(x.lat, x.lng, kind, x.name, sel.type === "food" && sel.id === x.id, () => select({ type: "food", id: x.id }));
-      });
+      const add = (at, kind, title, on, fn, no) => { if (at) pins.push(map.marker({ at, html: pin(kind, on, no), size: [28, 34], title, z: on ? 1000 : kind === "res" ? 300 : kind === "food" || kind === "cafe" ? 200 : 100, onClick: fn })); };
+      anchors().forEach((a) => { if (s.layers[a.kind]) add(a.pos, a.kind, a.name, sel.type === "anchor" && sel.id === a.key, () => select({ type: "anchor", id: a.key })); });
+      visible().forEach((x) => { const k = isCafe(x.category) ? "cafe" : "food"; if (s.layers[k]) add(posOf(x), k, x.name, sel.type === "food" && sel.id === x.id, () => select({ type: "food", id: x.id })); });
+      if (s.panel) s.results.forEach((pid, i) => { const r = P.info(pid); if (r && r.lat != null && !dupOf({ ...r, cityId: s.resCity })) add([r.lat, r.lng], "res", r.name, sel.type === "res" && sel.id === pid, () => select({ type: "res", id: pid }), i + 1); });
     }
     function select(sel, pan) {
       s.sel = sel;
       paint("peek");
       // 목록 쪽 강조 (다시 그리지 않고 클래스만)
-      root.querySelectorAll(".fd-res__item.is-sel, .fd-item.is-sel, .fd-gal__item.is-sel").forEach((e) => e.classList.remove("is-sel"));
-      const rowEl = sel.type === "res" ? root.querySelector(`[data-fd-res-row="${sel.id}"]`) : sel.type === "food" ? root.querySelector(`[data-fd-item="${CSS.escape(sel.id)}"]`) : null;
-      if (rowEl) { rowEl.classList.add("is-sel"); rowEl.scrollIntoView({ block: "nearest" }); }
+      root.querySelectorAll(".fd-card.is-sel, .fd-item.is-sel, .fd-gal__item.is-sel").forEach((e) => e.classList.remove("is-sel"));
+      const el = sel.type === "res" ? root.querySelector(`[data-fd-res-row="${CSS.escape(sel.id)}"]`) : sel.type === "food" ? root.querySelector(`[data-fd-item="${CSS.escape(sel.id)}"]`) : null;
+      if (el) { el.classList.add("is-sel"); scrollIn(el); }
       drawPins();
-      const pos = sel.type === "res" ? s.results[sel.id] : sel.type === "food" ? food(sel.id) : null;
-      const p = pos && pos.lat != null ? [pos.lat, pos.lng] : sel.type === "anchor" ? (anchors().find((a) => a.key === sel.id) || {}).pos : null;
-      if (map && p && (pan || !map.getBounds().pad(-0.1).contains(p))) { prog = true; map.setView(p, Math.max(map.getZoom(), 15)); }
+      const r = sel.type === "res" ? P.info(sel.id) : null, x = sel.type === "food" ? food(sel.id) : null;
+      const p = r && r.lat != null ? [r.lat, r.lng] : x ? posOf(x) : sel.type === "anchor" ? (anchors().find((a) => a.key === sel.id) || {}).pos : null;
+      if (map && p && (pan || !map.has(p))) map.view(p, Math.max(map.zoom() || 0, pan ? 15 : 13), true);
+    }
+    // 목록 안에서만 스크롤 (화면 전체를 옮기지 않음)
+    function scrollIn(el) {
+      const box = el.closest(".fd-saved, .fd-pane__body");
+      if (!box) return;
+      const a = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (a.top < b.top) box.scrollTop -= b.top - a.top + 8; else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 8;
+    }
+    async function cityBounds(c) {
+      if (!c) return null;
+      const v = await P.geocode(cityKey(c), c.country);
+      return v;
     }
     async function centerCity() {
       if (!map) return;
-      const xs = visible().filter((x) => x.lat != null);
-      const cc = cityOf(s.city) || (s.city === "all" && !xs.length ? cities()[0] : null);
-      if (!cc && xs.length) { prog = true; map.fitBounds(xs.map((x) => [x.lat, x.lng]), { padding: [30, 30], maxZoom: 15 }); return; }
-      if (!cc) return;
+      const c = cityOf(s.city), cs = cities();
+      const pts = visible().map(posOf).filter(Boolean);
+      if (!c && pts.length) return map.fit(pts, { max: 15 });
+      const t = ++token;
       try {
-        const p = await geocode(cityKey(cc), cc.country);
-        if (!alive || !map) return;
-        if (p) { prog = true; map.setView(p, 14); } else JJ.toast("도시 위치를 찾지 못했어요. 지도를 직접 옮겨 주세요.");
-      } catch (e) { JJ.toast("위치 검색 서버에 연결하지 못했어요."); }
+        const v = await cityBounds(c || cs[0]);
+        if (!alive || t !== token || !map || !v) return;
+        if (v.bounds) map.fitBounds(v.bounds); else map.view(v.at, 13);
+      } catch (e) { if (pts.length) map.fit(pts, { max: 15 }); if (e.code !== "nokey" && s.note !== e.message) { s.note = e.message; paint("head"); } }
     }
+    // 관광지 · 숙소 위치: 지금 고른 도시에서 아직 모르는 곳만, 켜 둔 종류만, 차례로
+    let locating = false;
+    async function locate() {
+      if (locating || !P.hasKey()) return;
+      locating = true;
+      const todo = anchors().filter((a) => a.pos === undefined && s.layers[a.kind]).slice(0, 15).map((a) => [a.q, a.cc]);
+      foods().filter((x) => x.geoQ && x.lat == null && !x.placeId && (s.city === "all" || x.cityId === s.city)).slice(0, 5).forEach((x) => todo.push([x.geoQ, (cityOf(x.cityId) || {}).country, x.id]));
+      for (const [aq, cc, fid] of todo) {
+        try {
+          const v = await P.geocode(aq, cc);
+          if (!alive) return;
+          const x = fid && food(fid);
+          if (x && v) T().put(ctx.trip, "food", { ...x, lat: v.at[0], lng: v.at[1], geoAt: new Date().toISOString() });
+        } catch (e) { break; }
+        drawPins();
+      }
+      locating = false;
+    }
+    function showMapError(msg) { if (mapEl) { const e = root.querySelector("[data-fd-maperr]"); if (e) { e.hidden = false; e.textContent = msg; } } }
+    const onMapFail = (e) => { if (e.detail.provider === "google") showMapError(e.detail.error.message); };
+    document.addEventListener("jj:maps-fail", onMapFail);
     (async () => {
       if (!mapEl) return;
-      try { L = await loadLeaflet(); } catch (e) { mapEl.innerHTML = `<p class="fd-empty fd-empty--warn">지도를 불러오지 못했어요. 목록 · 검색 · 직접 등록은 그대로 쓸 수 있어요.</p>`; return; }
-      if (!alive) return;
-      const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-      map = L.map(mapEl, { scrollWheelZoom: false, dragging: !touch || s.full, tap: false, zoomControl: true });
-      map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 기여자' }).addTo(map);
-      pins = L.layerGroup().addTo(map);
-      map.on("click", () => map.scrollWheelZoom.enable()); // 눌러야 휠 확대 (화면 스크롤과 충돌 방지)
-      mapEl.addEventListener("mouseleave", () => map && map.scrollWheelZoom.disable());
-      map.on("moveend", () => {
-        const ce = map.getCenter();
-        s.center = [ce.lat, ce.lng]; s.zoom = map.getZoom();
-        const here = root.querySelector("[data-fd-here]");
-        if (prog) { prog = false; return; }
-        if (here) here.hidden = false; // 사용자가 옮겼을 때만 「이 지역에서 검색」 (자동 검색하지 않음)
-      });
-      prog = true;
-      if (s.center) map.setView(s.center, s.zoom || 14); else { map.setView([20, 0], 2); centerCity(); }
+      try { map = await JJ.maps.create(mapEl, { provider: "google", center: [35.68, 139.76], zoom: 5 }); } catch (e) { if (alive && e.code !== "gone") showMapError(e.message || "지도를 불러오지 못했어요."); return; }
+      if (!alive) { map.destroy(); map = null; return; }
+      map.resize();
+      map.onDrag(() => { const h = root.querySelector("[data-fd-here]"); if (h && searchCity() && s.q) h.hidden = false; }); // 사용자가 옮겼을 때만 (자동 검색하지 않음)
       drawPins();
-      if (s.sel) select(s.sel, true);
+      if (s.sel) select(s.sel, true); else centerCity();
+      locate();
     })();
-    const fixMap = () => { if (map) setTimeout(() => map.invalidateSize(), 60); };
+    const fixMap = () => { if (map) setTimeout(() => map && map.resize(), 60); };
 
-    /* 검색 */
+    /* 검색 — 버튼 · Enter · 빠른 검색을 눌렀을 때만 */
     async function search(opts) {
       const o = opts || {};
-      if (!map) return JJ.toast("지도를 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");
-      if (inflight) return;
-      if (Date.now() - lastQuery < 1500) return JJ.toast("잠시 후 다시 눌러 주세요.");
-      if (map.getZoom() < 12) { s.resState = "idle"; s.results = []; s.resMsg = "지도가 너무 넓어요. 도시를 고르거나 더 확대한 뒤 검색해 주세요."; paint("results"); return; }
-      const b = map.getBounds();
-      s.resState = "busy"; s.sel = null; paint("results", "peek");
-      inflight = true; lastQuery = Date.now();
+      const c2 = o.cityId ? cityOf(o.cityId) : searchCity();
+      if (!c2) { JJ.toast(cities().length ? "먼저 위에서 도시를 골라 주세요." : "여행장소에서 도시를 먼저 등록해 주세요."); return; }
+      const text = (s.q || "").trim();
+      if (!text) return JJ.toast("매장명이나 음식 종류를 적어 주세요.");
+      const t = ++token;
+      s.panel = true; s.sheet = null; s.resCity = c2.id; s.resState = "busy"; s.results = [];
+      if (s.sel && s.sel.type === "res") s.sel = null;
+      if (s.view === "gallery") { s.view = "list"; keepUi(); paint("head", "saved"); fixMap(); }
+      paint("sheet", "results", "peek");
+      const h = root.querySelector("[data-fd-here]");
       try {
-        const out = await overpass({ s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() }, s.cat, s.q || "");
-        if (!alive) return;
-        const ce = map.getCenter();
-        s.results = out.map((r) => ({ ...r, d: km([ce.lat, ce.lng], [r.lat, r.lng]) })).sort((a, b2) => a.d - b2.d).slice(0, 60);
+        if (!P.hasKey()) throw new Error("Google Maps 키가 아직 등록되지 않아 검색할 수 없어요. 「맛집 추가」로 직접 등록해 주세요.");
+        let b = o.here && map ? map.bounds() : null, v = null;
+        if (!b) {
+          try { v = await cityBounds(c2); } catch (e) {} // 도시 범위를 못 찾으면 도시 이름을 붙여 검색
+          if (v && v.bounds) { const y = (v.bounds.n - v.bounds.s) * 0.1, x = (v.bounds.e - v.bounds.w) * 0.1; b = { s: v.bounds.s - y, w: v.bounds.w - x, n: v.bounds.n + y, e: v.bounds.e + x }; }
+          if (!alive || t !== token) return;
+        }
+        const out = await P.search({ q: b ? text : `${text} ${cityKey(c2)}`, bounds: b, region: c2.country });
+        if (!alive || t !== token) return;
+        s.results = out.map((r) => r.placeId);
         s.resState = "done";
-        s.resMsg = s.results.length ? "" : "이 지역에서는 찾지 못했어요. 지도를 옮기거나 검색어를 바꿔 보고, 없으면 직접 등록해 주세요.";
-        const here = root.querySelector("[data-fd-here]"); if (here) here.hidden = true;
+        if (h) h.hidden = true;
+        const pts = out.filter((r) => r.lat != null).map((r) => [r.lat, r.lng]);
+        if (map && pts.length && !o.here) map.fit(pts, { max: 16 });
       } catch (e) {
-        s.results = []; s.resState = "error"; s.resMsg = e.message || "검색하지 못했어요. 직접 등록은 그대로 쓸 수 있어요.";
-      } finally { inflight = false; }
-      if (!alive) return;
-      const box = part("find");
-      if (box) { const h = box.querySelectorAll(".fd-box__h")[1]; if (h) h.innerHTML = `검색 결과${s.results.length ? ` <b>${s.results.length}</b>` : ""}`; }
-      paint("results"); drawPins();
-      if (o.fromKw && window.matchMedia("(max-width: 880px)").matches) { const r = part("results"); if (r) r.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+        if (!alive || t !== token) return;
+        s.resState = "error"; s.resMsg = e.message || "검색하지 못했어요.";
+      }
+      paint("results");
+      drawPins();
     }
-
-    function saveRes(i) {
-      const r = s.results[i];
+    function saveRes(pid) {
+      const r = P.info(pid);
       if (!r) return;
-      const cityId = s.city !== "all" ? s.city : nearestCity(r.lat, r.lng);
+      const cityId = s.resCity || s.city;
       const dup = dupOf({ ...r, cityId });
-      if (dup) { JJ.toast("이미 저장한 곳이에요."); return openSheet(dup.id); }
+      if (dup) { JJ.toast("이미 저장한 곳이에요."); return paint("results"); }
       const who = me();
-      const item = T().put(ctx.trip, "food", { cityId, name: r.name, nameLocal: r.nameLocal !== r.name ? r.nameLocal : "", nameEn: r.nameEn, category: r.category, cuisine: r.cuisine, address: r.address, hours: r.hours, lat: r.lat, lng: r.lng, osmId: r.osmId, links: r.site || "", currency: curOf(cityId), status: "candidate", by: who == null ? "" : who, menus: [] });
+      const kw = r.category === "food" && quick().includes(s.q) && !["카페", "디저트", "브런치", "레스토랑", "현지 음식"].includes(s.q) ? s.q : "";
+      T().put(ctx.trip, "food", { cityId, placeId: pid, name: r.name, category: r.category, cuisine: kw, lat: r.lat, lng: r.lng, geoAt: r.lat != null ? new Date().toISOString() : "", currency: curOf(cityId), status: "none", by: who == null ? "" : who, menus: [], addedAt: new Date().toISOString() });
       JJ.toast("가고 싶은 곳에 저장했어요.");
-      paint("top", "head", "saved", "results");
-      openSheet(item.id);
+      paint("results", "peek");
+    }
+    function linkRes(pid) {
+      const x = food(s.linkFor), r = P.info(pid);
+      if (!x || !r) return;
+      const dup = foods().find((f) => f.placeId === pid && f.id !== x.id);
+      if (dup) return JJ.toast(`이미 「${dup.name}」에 연결된 매장이에요.`);
+      upd(x.id, { placeId: pid, lat: r.lat, lng: r.lng, geoAt: new Date().toISOString() });
+      closePanel();
+      openSheet(x.id);
+      JJ.toast("Google 매장과 연결했어요.");
     }
     const upd = (id, patch) => { const x = food(id); if (!x) return null; return T().put(ctx.trip, "food", { ...x, ...patch }); };
     const updMenu = (id, mid, fn) => { const x = food(id); if (!x) return; upd(id, { menus: (x.menus || []).map((m) => (m.id === mid ? fn({ ...m }) : m)).filter(Boolean) }); };
     const arm = (el, txt, back) => { if (el.classList.contains("is-armed")) return true; el.classList.add("is-armed"); el.textContent = txt; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = back; }, 4000); return false; };
+    function setStatus(id, v) { upd(id, { status: v }); if (v === "planned" && !linkedSched(id).length) JJ.toast("방문 예정으로 바꿨어요. 날짜는 상세의 「일정에 추가」에서 정해요."); }
+    function setCity(id) { s.city = id; s.results = []; s.resState = "idle"; s.panel = false; s.linkFor = ""; s.sel = null; s.sheet = null; token++; const h = root.querySelector("[data-fd-here]"); if (h) h.hidden = true; keepUi(); all(); centerCity(); locate(); loadForSort(); }
 
     const onClick = (e) => {
       const el = e.target.closest("button, a[data-fd-x]");
       if (!el || !root.contains(el) || !el.closest("[data-fd]")) return;
       const d = el.dataset;
-      if (d.fdCityTab != null) { s.city = d.fdCityTab; s.results = []; s.resState = "idle"; s.resMsg = ""; s.sel = null; s.near = ""; keepUi(); all(); return centerCity(); }
-      if (d.fdKw) { s.q = d.fdKw; const inp = root.querySelector("#fd-q"); if (inp) inp.value = d.fdKw; root.querySelectorAll("[data-fd-kw]").forEach((b) => b.classList.toggle("is-on", b.dataset.fdKw === d.fdKw)); return search({ fromKw: true }); }
-      if (d.fdCat) { s.cat = d.fdCat; root.querySelectorAll("[data-fd-cat]").forEach((b) => { b.classList.toggle("is-on", b.dataset.fdCat === s.cat); b.setAttribute("aria-pressed", b.dataset.fdCat === s.cat); }); if (s.q || s.results.length) search(); return; }
-      if ("fdHere" in d) return search();
-      if ("fdFindToggle" in d) { s.findOpen = !s.findOpen; paint("find"); return; }
-      if (d.fdPickRes != null) return select({ type: "res", id: Number(d.fdPickRes) }, true);
-      if (d.fdSaveRes != null) return saveRes(Number(d.fdSaveRes));
+      if (d.fdCityTab != null) return setCity(d.fdCityTab);
+      if (d.fdKw) { s.q = d.fdKw; s.linkFor = ""; paint("find"); return search(); }
+      if ("fdHere" in d) return search({ here: true });
+      if ("fdPanelClose" in d) return closePanel();
+      if (d.fdPickRes) return select({ type: "res", id: d.fdPickRes }, true);
+      if (d.fdSaveRes) return saveRes(d.fdSaveRes);
+      if (d.fdLinkRes) return linkRes(d.fdLinkRes);
+      if (d.fdLink) { const x = food(d.fdLink); if (!x) return; s.q = x.nameLocal || x.name; s.linkFor = x.id; paint("find"); if (!cityOf(x.cityId) && !searchCity()) { s.linkFor = ""; return JJ.toast("도시를 먼저 정해 주세요. (수정)"); } return search({ cityId: x.cityId }); }
+      if (d.fdGoto) { const b = part("sheet").querySelector(`[data-fd-sec="${d.fdGoto}"]`); if (b) { b.open = true; s.openSecs[d.fdGoto] = true; const box = part("sheet").querySelector("[data-fd-scroll]"); requestAnimationFrame(() => { box.scrollTop += b.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; }); } return; }
+      if (d.fdStmenu) { const x = food(d.fdStmenu); if (!x) return; const cur = statusOf(x); return JJ.overlay.menu(el, { items: STATUS.map(([k]) => ({ value: k, html: `${stInner(k)}<em></em>`, cls: "dd__item--st", on: k === cur })), onPick: (v) => setStatus(x.id, v) }); }
       if ("fdPeekClose" in d) { s.sel = null; paint("peek"); root.querySelectorAll(".is-sel").forEach((x) => x.classList.remove("is-sel")); return drawPins(); }
-      if (d.fdNearGo) { s.near = d.fdNearGo; const a = anchors().find((y) => y.key === d.fdNearGo); if (a && a.pos && map) { prog = true; map.setView(a.pos, 16); setTimeout(search, 300); } return; }
-      if ("fdGeoAnchors" in d) {
-        const todo = anchors().filter((a) => a.pos === undefined).slice(0, 8);
-        el.disabled = true; el.textContent = "위치 찾는 중…";
-        (async () => { for (const a of todo) { try { await geocode(a.q, a.cc); } catch (ex) { break; } if (!alive) return; } if (!alive) return; paint("find"); drawPins(); JJ.toast("찾은 위치를 지도에 표시했어요."); })();
-        return;
-      }
-      if (d.fdView) { s.view = d.fdView; keepUi(); paint("head", "saved"); fixMap(); return; }
-      if ("fdFilterToggle" in d) { s.filterOpen = !s.filterOpen; return paint("head"); }
-      if ("fdFilterReset" in d) { Object.keys(s.filters).forEach((k) => (s.filters[k] = "")); paint("head", "saved"); return drawPins(); }
+      if (d.fdView) { s.view = d.fdView; keepUi(); if (s.view !== "list") { s.sheet = null; s.panel = false; s.results = []; } paint("head", "saved", "sheet", "results"); drawPins(); return fixMap(); }
       if (d.fdOpen) return openSheet(d.fdOpen);
-      if (d.fdLocate) { const x = food(d.fdLocate); if (!x) return; if (s.view === "gallery") { s.view = "list"; paint("head", "saved"); fixMap(); } if (window.matchMedia("(max-width: 880px)").matches) { s.sheet = null; paint("sheet"); } select({ type: "food", id: x.id }, true); const w = root.querySelector("[data-fd-mapwrap]"); if (w) w.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
       if ("fdClose" in d) return closeSheet();
-      if ("fdFull" in d) { s.full = !s.full; root.querySelector("[data-fd-mapwrap]").classList.toggle("is-full", s.full); el.textContent = s.full ? "지도 닫기" : "크게 보기"; document.documentElement.classList.toggle("fd-noscroll", s.full); if (map) { if (s.full) map.dragging.enable(); else if (window.matchMedia("(pointer: coarse)").matches) map.dragging.disable(); } return fixMap(); }
-      if ("fdManual" in d) { const cid = s.city !== "all" ? s.city : (cities()[0] || {}).id || ""; return startEdit({ item: { cityId: cid, currency: curOf(cid), category: s.cat !== "all" ? s.cat : "food", status: "candidate" } }); }
+      if ("fdFull" in d) { s.full = !s.full; root.querySelector("[data-fd-mapwrap]").classList.toggle("is-full", s.full); el.textContent = s.full ? "지도 닫기" : "크게 보기"; document.documentElement.classList.toggle("fd-noscroll", s.full); if (map) map.wheel(s.full); return fixMap(); }
+      if ("fdManual" in d) { const cid = s.city !== "all" ? s.city : (cities()[0] || {}).id || ""; return startEdit({ item: { cityId: cid, currency: curOf(cid), category: "food", status: "none" } }); }
       if (d.fdEdit) { const x = food(d.fdEdit); if (x) startEdit({ item: x, part: d.part || "" }); return; }
-      if ("fdEditCancel" in d) { s.edit = null; return paint("sheet"); }
+      if ("fdEditCancel" in d) return closeEdit();
+      if ("fdLinkapply" in d) {
+        const f = el.closest("form"), u = f.elements.link0.value.trim();
+        if (!/^https?:\/\//.test(u)) return formMsg(f, "http 로 시작하는 링크를 붙여 넣어 주세요.");
+        const p = parseLink(u), cur = { ...s.edit.item, ...readEdit(f, true) };
+        s.edit = { ...s.edit, linkKind: p.kind, item: { ...cur, name: cur.name || p.name || "", ...(p.lat != null ? { lat: p.lat, lng: p.lng, geoAt: "", geoQ: "" } : {}), ...(p.kind === "지도 링크" ? { mapLink: u } : { links: [cur.links, u].filter(Boolean).join("\n") }) } };
+        return paint("edit");
+      }
       if ("fdGeoAddr" in d) {
         const f = el.closest("form");
         const cc = cityOf(f.elements.cityId.value);
-        const qq = [f.elements.nameLocal.value || f.elements.name.value, f.elements.address.value].filter(Boolean).join(" ");
-        if (!qq.trim()) return JJ.toast("매장명이나 주소를 먼저 적어 주세요.");
-        el.disabled = true; el.textContent = "찾는 중…";
+        const name = f.elements.nameLocal.value || f.elements.name.value, addr = f.elements.address.value;
+        if (!`${name}${addr}`.trim()) return formMsg(f, "매장명이나 주소를 먼저 적어 주세요.");
+        el.disabled = true;
         (async () => {
-          let p = 0;
-          try { p = await geocode([qq, cc && cc.name].filter(Boolean).join(" "), cc && cc.country); if (!p && f.elements.address.value) p = await geocode(f.elements.address.value, cc && cc.country); } catch (ex) { JJ.toast("위치 검색 서버에 연결하지 못했어요."); }
+          let v = null, used = "";
+          try { for (const qq of [...new Set([addr, [name, addr, cc && cc.name].filter(Boolean).join(" ")])].filter(Boolean)) { v = await P.geocode(qq, cc && cc.country); used = qq; if (v) break; } } catch (ex) { el.disabled = false; return formMsg(f, ex.message); }
           if (!alive || !s.edit) return;
-          if (!p) { el.disabled = false; el.textContent = "주소 · 이름으로 위치 찾기"; return JJ.toast("위치를 찾지 못했어요. 지도 링크를 넣거나 나중에 다시 시도해 주세요."); }
-          s.edit.item = { ...s.edit.item, ...readEdit(f, true), lat: p[0], lng: p[1] };
-          paint("sheet"); JJ.toast("위치를 찾았어요. 저장하면 지도에 표시돼요.");
+          if (!v) { el.disabled = false; return formMsg(f, "위치를 찾지 못했어요. 지도 링크를 넣거나 나중에 다시 시도해 주세요."); }
+          s.edit.item = { ...s.edit.item, ...readEdit(f, true), lat: v.at[0], lng: v.at[1], geoAt: new Date().toISOString(), geoQ: used };
+          paint("edit");
         })();
         return;
       }
-      if ("fdGeoClear" in d) { const f = el.closest("form"); s.edit.item = { ...s.edit.item, ...readEdit(f, true), lat: null, lng: null }; return paint("sheet"); }
+      if ("fdGeoClear" in d) { const f = el.closest("form"); s.edit.item = { ...s.edit.item, ...readEdit(f, true), lat: null, lng: null, geoAt: "", geoQ: "" }; return paint("edit"); }
       if (d.fdDel) {
-        if (!arm(el, "한 번 더 누르면 삭제", "삭제")) { const n = linkedSched(d.fdDel).length + (linkedBudget(d.fdDel) ? 1 : 0); if (n) JJ.toast(`연결된 일정 · 경비 ${n}건은 지우지 않고 남겨 둬요.`); return; }
+        if (!arm(el, "한 번 더", "삭제")) { const n = linkedSched(d.fdDel).length + (linkedBudget(d.fdDel) ? 1 : 0); if (n) JJ.toast(`연결된 일정 · 경비 ${n}건은 지우지 않고 남겨 둬요.`); return; }
         const id = d.fdDel;
         T().items(ctx.trip, "foodVotes").filter((v) => v.foodId === id).forEach((v) => T().remove(ctx.trip, "foodVotes", v.id));
         foods().filter((y) => (y.altIds || []).includes(id)).forEach((y) => upd(y.id, { altIds: y.altIds.filter((a) => a !== id) }));
         T().remove(ctx.trip, "food", id);
-        s.sheet = null; s.sel = null;
+        if (s.sheet === id) s.sheet = null;
+        if (s.sel && s.sel.id === id) s.sel = null;
         all();
         return JJ.toast("삭제했어요. 연결된 일정 · 경비는 그대로예요.");
       }
@@ -870,7 +913,7 @@ JJ.food = (function () {
       if (d.fdAltDel) { const x = food(d.id); return upd(d.id, { altIds: (x.altIds || []).filter((a) => a !== d.fdAltDel) }); }
       if (d.fdResSched) {
         const x = food(d.fdResSched), r = x.reserve || {};
-        T().put(ctx.trip, "schedule", { date: r.date, start: r.time || "", title: x.name, type: isCafe(x.category) ? "cafe" : "meal", place: x.name, foodId: x.id, memo: r.number ? `예약번호 ${r.number}` : "" });
+        T().put(ctx.trip, "schedule", { date: r.date, start: r.time || "", title: x.name, type: isCafe(x.category) ? "cafe" : "meal", place: x.name, foodId: x.id, link: gmaps(x), memo: r.number ? `예약번호 ${r.number}` : "" });
         return JJ.toast("예약 일시로 일정에 넣었어요.");
       }
     };
@@ -879,19 +922,16 @@ JJ.food = (function () {
       const t = e.target;
       if (!t.closest || !t.closest("[data-fd]")) return;
       const d = t.dataset;
-      if ("fdCitySel" in d) { s.city = t.value; s.results = []; s.resState = "idle"; s.resMsg = ""; s.sel = null; s.near = ""; keepUi(); all(); return centerCity(); }
-      if ("fdNear" in d) { s.near = t.value; if (!t.value) return; const a = anchors().find((y) => y.key === t.value); if (a && a.pos && map) { prog = true; map.setView(a.pos, 16); setTimeout(search, 300); } return; }
-      if ("fdMe" in d) { try { localStorage.setItem("jj.food.me", t.value); } catch (ex) {} paint("top", "sheet"); return; }
+      if ("fdMe" in d) { try { localStorage.setItem("jj.food.me", t.value); } catch (ex) {} paint("sheet"); return; }
       if (d.fdFilter) { s.filters[d.fdFilter] = t.value; paint("head", "saved"); return drawPins(); }
-      if ("fdSort" in d) { s.sort = t.value; keepUi(); return paint("saved"); }
-      if (d.fdLayer) { s.layers[d.fdLayer] = t.checked; return drawPins(); }
-      if (d.fdStatus) { upd(d.fdStatus, { status: t.value }); if (t.value === "confirmed" && !linkedSched(d.fdStatus).length) JJ.toast("방문 확정했어요. 일정 등록은 아래 「일정」에서 따로 해요."); return; }
+      if ("fdSort" in d) { s.sort = t.value; keepUi(); paint("saved"); return loadForSort(); }
+      if (d.fdLayer) { s.layers[d.fdLayer] = t.checked; drawPins(); return locate(); }
       if (d.fdMenuWant) return updMenu(d.id, d.fdMenuWant, (m) => ({ ...m, want: t.checked }));
       if (d.fdAltAdd) { if (!t.value) return; const x = food(d.fdAltAdd); return upd(x.id, { altIds: [...(x.altIds || []), t.value] }); }
       if (d.fdSwap) {
         const alt = food(t.value), y = T().get(ctx.trip, "schedule", d.fdSwap);
         if (!alt || !y) return;
-        T().put(ctx.trip, "schedule", { ...y, foodId: alt.id, title: alt.name, place: alt.name, type: isCafe(alt.category) ? "cafe" : "meal" }); // 날짜 · 시간은 그대로
+        T().put(ctx.trip, "schedule", { ...y, foodId: alt.id, title: alt.name, place: alt.name, link: gmaps(alt), type: isCafe(alt.category) ? "cafe" : "meal" }); // 날짜 · 시간은 그대로
         return JJ.toast(`${md(y.date)} 일정을 「${alt.name}」(으)로 바꿨어요. 날짜 · 시간은 그대로예요.`);
       }
       if (d.fdUpload && t.files && t.files[0]) {
@@ -929,38 +969,35 @@ JJ.food = (function () {
       }
       return out;
     }
+    const onInput = (e) => { if (e.target.closest && e.target.closest("[data-fd-editform]")) { s.edit.dirty = true; s.edit.warned = false; } };
+    const onToggle = (e) => { const k = e.target.dataset && e.target.dataset.fdSec; if (k) s.openSecs[k] = e.target.open; };
 
     const onSubmit = (e) => {
       const f = e.target;
       if (!f.closest || !f.closest("[data-fd]")) return;
       e.preventDefault();
       const d = f.dataset;
-      if ("fdSearch" in d) { s.q = f.elements.q.value.trim(); root.querySelectorAll("[data-fd-kw]").forEach((b) => b.classList.toggle("is-on", b.dataset.fdKw === s.q)); if (!s.q && s.cat === "all") return JJ.toast("검색어를 넣거나 카테고리를 골라 주세요."); return search(); }
-      if ("fdLinkform" in d) {
-        const u = f.elements.url.value.trim();
-        if (!/^https?:\/\//.test(u)) return JJ.toast("http 로 시작하는 링크를 붙여 넣어 주세요.");
-        const p = parseLink(u);
-        const cid = s.city !== "all" ? s.city : (cities()[0] || {}).id || "";
-        f.reset();
-        return startEdit({ linkKind: p.kind, item: { cityId: cid, currency: curOf(cid), category: "food", status: "candidate", name: p.name || "", lat: p.lat != null ? p.lat : null, lng: p.lng != null ? p.lng : null, mapLink: p.kind === "지도 링크" ? u : "", links: p.kind === "지도 링크" ? "" : u } });
-      }
+      if ("fdSearch" in d) { s.q = f.elements.q.value.trim(); s.linkFor = ""; root.querySelectorAll("[data-fd-kw]").forEach((b) => { b.classList.toggle("is-on", b.dataset.fdKw === s.q); b.setAttribute("aria-pressed", b.dataset.fdKw === s.q); }); return search(); }
       if ("fdEditform" in d) {
         const err = f.querySelector("[data-fd-error]");
         try {
           const base = s.edit.item || {};
-          const next = { ...base, ...readEdit(f) };
+          const cur = base.id ? food(base.id) || base : base;
+          const next = { ...cur, ...readEdit(f), ...(cur.placeId ? {} : { lat: base.lat == null ? null : base.lat, lng: base.lng == null ? null : base.lng, geoAt: base.geoAt || "", geoQ: base.geoQ || "" }) };
+          next.reserve = { ...(cur.reserve || {}), ...next.reserve };
           if (!next.id) {
             const dup = dupOf(next);
-            if (dup) { s.edit = null; JJ.toast("이미 저장한 곳이에요."); return openSheet(dup.id); }
+            if (dup) { closeEdit(); JJ.toast("이미 저장한 곳이에요."); return openSheet(dup.id); }
             const who = me();
             next.by = who == null ? "" : who;
             next.menus = [];
+            next.addedAt = new Date().toISOString();
           }
-          const old = base.id ? food(base.id) : null;
+          const old2 = base.id ? food(base.id) : null;
           const saved = T().put(ctx.trip, "food", next);
           // 매장 이름이 바뀌면 연결된 일정의 제목도 따라감 (날짜 · 시간은 건드리지 않음)
-          if (old && old.name !== saved.name) linkedSched(saved.id).filter((y) => y.title === old.name).forEach((y) => T().put(ctx.trip, "schedule", { ...y, title: saved.name, place: saved.name }));
-          s.edit = null;
+          if (old2 && old2.name !== saved.name) linkedSched(saved.id).filter((y) => y.title === old2.name).forEach((y) => T().put(ctx.trip, "schedule", { ...y, title: saved.name, place: saved.name }));
+          closeEdit();
           JJ.toast("저장했어요.");
           paint("top", "head", "saved");
           return openSheet(saved.id);
@@ -995,7 +1032,7 @@ JJ.food = (function () {
         if (/^\d{2}:\d{2}$/.test(g("start")) && stay) { const [h, mi] = g("start").split(":").map(Number); const t2 = h * 60 + mi + stay; end = `${String(Math.floor((t2 % 1440) / 60)).padStart(2, "0")}:${String(t2 % 60).padStart(2, "0")}`; }
         const total = menuTotal(x);
         const memo = [g("memo"), total ? `예상 주문 ${fmt(total, x.currency)}` : ""].filter(Boolean).join(" · ");
-        T().put(ctx.trip, "schedule", { date: g("date"), start: g("start"), end, endNextDay: false, stayMin: stay, title: x.name, type: g("type"), place: x.name, foodId: x.id, memo });
+        T().put(ctx.trip, "schedule", { date: g("date"), start: g("start"), end, endNextDay: false, stayMin: stay, title: x.name, type: g("type"), place: x.name, foodId: x.id, link: gmaps(x), memo });
         return JJ.toast(`${md(g("date"))} 일정에 넣었어요. 방문 상태는 그대로예요.`);
       }
       if (d.fdBudform) {
@@ -1015,7 +1052,7 @@ JJ.food = (function () {
         const x = food(d.fdVisitform);
         const g = (n) => f.elements[n].value.trim();
         const v = { ...(x.visit || {}), done: f.elements.done.checked, ordered: g("ordered"), spent: g("spent") === "" ? null : Number(g("spent")), payer: g("payer"), again: g("again"), review: g("review") };
-        upd(x.id, { visit: v, status: v.done ? "visited" : x.status === "visited" ? "confirmed" : x.status });
+        upd(x.id, { visit: v, status: v.done ? "visited" : x.status === "visited" ? "planned" : x.status || "none" });
         const bud = linkedBudget(x.id);
         if (bud && v.spent != null) {
           const foreign = x.currency && x.currency !== "KRW";
@@ -1025,37 +1062,55 @@ JJ.food = (function () {
       }
     };
     const onKey = (e) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented || s.edit || JJ.overlay.isOpen()) return;
       if (s.full) { const b = root.querySelector("[data-fd-full]"); if (b) b.click(); return; }
-      if (s.sheet || s.edit) closeSheet();
+      if (s.sheet) closeSheet(); else if (s.panel) closePanel();
     };
+    // 등록 · 수정 창: 적던 내용이 있으면 한 번 되묻고 닫음
+    const dlg = part("edit");
+    const onCancel = (e) => {
+      if (s.edit && s.edit.dirty && !s.edit.warned) { e.preventDefault(); s.edit.warned = true; return formMsg(dlg.querySelector("form"), "저장하지 않은 내용이 있어요. 한 번 더 누르면 닫혀요."); }
+    };
+    const onDlgClose = () => { s.edit = null; };
+    if (dlg) { dlg.addEventListener("cancel", onCancel); dlg.addEventListener("close", onDlgClose); }
     // 데이터가 바뀌면 (내 저장 · 상대방 저장 · 동기화) 지도는 그대로 두고 목록 · 상세만 다시 그림
     const onData = () => {
-      if (s.edit) { paint("top", "head", "saved"); drawPins(); return; } // 입력 중인 양식은 건드리지 않음
-      const sh = part("sheet"), y = sh ? sh.scrollTop : 0;
-      const ae = document.activeElement, keep = ae && sh && sh.contains(ae) && ae.matches("input:not([type=checkbox]), textarea, select") ? ae.name : null;
-      if (keep) { paint("top", "head", "saved"); drawPins(); return; } // 상세 패널에서 입력 중이면 그 부분은 다음에
-      paint("top", "head", "saved", "sheet", "peek"); drawPins();
-      const sh2 = part("sheet"); if (sh2) sh2.scrollTop = y;
+      if (s.sheet && !food(s.sheet)) s.sheet = null;
+      paint("top", "head", "saved", "peek");
+      if (!typing(part("sheet"))) paint("sheet"); // 상세에서 입력 중이면 그 부분은 다음에
+      if (s.panel && s.resState === "done") paint("results");
+      drawPins();
     };
     const onSync = () => paint("top");
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
+    root.addEventListener("input", onInput);
     root.addEventListener("submit", onSubmit);
+    root.addEventListener("toggle", onToggle, true);
+    root.addEventListener("error", onImgError, true);
     document.addEventListener("keydown", onKey);
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
+    loadForSort();
     return () => {
       alive = false;
+      io.disconnect();
+      clearTimeout(sortTimer);
+      cancelAnimationFrame(pinJob);
       root.removeEventListener("click", onClick);
       root.removeEventListener("change", onChange);
+      root.removeEventListener("input", onInput);
       root.removeEventListener("submit", onSubmit);
+      root.removeEventListener("toggle", onToggle, true);
+      root.removeEventListener("error", onImgError, true);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
+      document.removeEventListener("jj:maps-fail", onMapFail);
       document.documentElement.classList.remove("fd-noscroll");
       s.full = false;
-      if (map) { map.remove(); map = null; }
+      s.edit = null;
+      if (map) { map.destroy(); map = null; }
     };
   }
 
@@ -1064,26 +1119,30 @@ JJ.food = (function () {
     ctx = c;
     const s = st();
     if (!cities().length && !foods().length) {
-      return `<div class="fd" data-fd data-view="list"><p class="fd-empty fd-empty--big">여행장소에서 여행할 도시를 먼저 등록해 주세요. 도시를 기준으로 맛집을 찾아요.</p><p><a class="fd-btn" href="${esc(ctx.link("places"))}">여행장소으로 가기</a> <button class="fd-btn" type="button" data-fd-manual>매장 직접 등록</button></p><div class="fd-sheet" data-fd-part="sheet" hidden></div></div>`;
+      return `<div class="fd" data-fd data-view="list"><p class="fd-empty fd-empty--big">여행장소에서 여행할 도시를 먼저 등록해 주세요. 도시를 기준으로 맛집을 찾아요.</p><p><a class="fd-btn" href="${esc(ctx.link("places"))}">여행장소로 가기</a> <button class="fd-btn" type="button" data-fd-manual>매장 직접 등록</button></p><dialog class="fd-dlg" data-fd-part="edit" aria-label="맛집 등록"></dialog></div>`;
     }
     return `
       <div class="fd" data-fd data-view="${esc(s.view)}">
         <div class="fd-top" data-fd-part="top"></div>
+        <div class="fd-find" data-fd-part="find"></div>
         <div class="fd-grid">
-          <aside class="fd-find" data-fd-part="find" aria-label="맛집 찾기"></aside>
-          <section class="fd-main" aria-label="지도와 가고 싶은 곳">
+          <section class="fd-left" aria-label="가고 싶은 곳">
             <div class="fd-main__head" data-fd-part="head"></div>
+            <div class="fd-saved" data-fd-part="saved"></div>
+            <section class="fd-pane" data-fd-part="results" aria-label="검색 결과" hidden></section>
+            <section class="fd-pane" data-fd-part="sheet" aria-label="매장 상세" hidden></section>
+          </section>
+          <section class="fd-mapcol" aria-label="지도">
             <div class="fd-mapwrap" data-fd-mapwrap>
-              <div class="fd-map" data-fd-map role="region" aria-label="맛집 지도"></div>
+              <div class="fd-mapbar"><div class="fd-layers" data-fd-part="layers">${layersHtml()}</div><button class="fd-btn fd-btn--sm" type="button" data-fd-full>크게 보기</button></div>
+              <div class="fd-map jj-map" data-fd-map role="region" aria-label="맛집 지도"></div>
+              <p class="fd-maperr" data-fd-maperr hidden></p>
               <button class="fd-btn fd-btn--sm fd-btn--navy fd-here" type="button" data-fd-here hidden>이 지역에서 검색</button>
-              <button class="fd-btn fd-btn--sm fd-fullbtn" type="button" data-fd-full>크게 보기</button>
-              <div class="fd-layers" data-fd-part="layers">${layersHtml()}</div>
               <div class="fd-peek" data-fd-part="peek" aria-live="polite"></div>
             </div>
-            <div class="fd-saved" data-fd-part="saved"></div>
           </section>
         </div>
-        <div class="fd-sheet" data-fd-part="sheet" hidden role="dialog" aria-label="장소 상세"></div>
+        <dialog class="fd-dlg" data-fd-part="edit" aria-label="맛집 등록 · 수정"></dialog>
       </div>`;
   }
 
@@ -1094,7 +1153,7 @@ JJ.food = (function () {
     const r = x.reserve || {};
     const total = menuTotal(x);
     return {
-      name: x.name, address: x.address, image: x.image,
+      name: x.name, address: x.address || (info(x) || {}).address || "", image: x.image,
       reserve: r.status === "done" ? ["예약 완료", r.time, r.number ? `번호 ${r.number}` : ""].filter(Boolean).join(" ") : r.need === "yes" ? "예약 필요" : "",
       menus: (x.menus || []).filter((m) => m.want).map((m) => m.name).slice(0, 4).join(", "),
       total: total ? fmt(total, x.currency) : "",
