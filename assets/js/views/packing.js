@@ -109,8 +109,8 @@ JJ.hmPack = (function () {
   const artwork = JJ.packingIllustrations;
   const illustration = (x, category, preview = false) => {
     const entry = artwork.match(x.name, category);
-    const file = artwork.imageFor(entry);
-    const img = file ? `<img src="assets/travel-items/${esc(file)}" alt="" width="44" height="44" loading="lazy" decoding="async" draggable="false">` : "";
+    const image = artwork.imageFor(entry);
+    const img = image ? `<img class="pk-sticker-sheet" src="assets/travel-items/${esc(image.file)}" alt="" width="176" height="176" loading="lazy" decoding="async" draggable="false" style="--sticker-x:${image.column};--sticker-y:${image.row}">` : "";
     return `<span class="pk-illustration"${preview ? ' data-pk-preview' : ""} title="${esc(entry?.label || "기본 일러스트")}">${icon("bag", 24)}${img}</span>`;
   };
   function row(x, c) {
@@ -481,10 +481,7 @@ JJ.hmPack = (function () {
     on.forEach(([k, f]) => root.addEventListener(k, f));
     const onImageError = ({ target }) => {
       if (!target.matches?.(".pk-illustration img")) return;
-      const fallback = artwork.imageFor(null);
-      if (fallback && !target.getAttribute("src").endsWith("/" + fallback)) {
-        target.src = "assets/travel-items/" + fallback;
-      } else target.remove();
+      target.remove();
     };
     root.addEventListener("error", onImageError, true);
     document.addEventListener("jj:travel", onData);

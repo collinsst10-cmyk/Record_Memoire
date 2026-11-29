@@ -228,12 +228,18 @@ JJ.packingIllustrations = (() => {
     }
     return best;
   }
-  // 실제 최적화 파일이 저장소에 추가된 항목만 여기에 등록한다.
-  const availableImages = new Set([]);
-  const imageFor = (entry) => {
-    if (entry && availableImages.has(entry.image)) return entry.image;
-    return availableImages.has("default-item.webp") ? "default-item.webp" : null;
-  };
+  // 아틀라스의 각 칸과 준비물 식별자를 연결한다. 배열 순서는 왼쪽에서 오른쪽, 위에서 아래다.
+  const atlasKeys = [
+    "passport", "neck-pillow", "power-bank", "sunscreen",
+    "toothbrush", "sunglasses", "suitcase", "earphones",
+    "adapter", "camera", "folding-umbrella", "socks",
+    "toothpaste", "water-bottle", "headphones", "t-shirt"
+  ];
+  function imageFor(entry) {
+    const position = atlasKeys.indexOf(entry?.key);
+    if (position < 0) return null;
+    return { file: "packing-stickers.png", column: position % 4, row: Math.floor(position / 4) };
+  }
   function exactName(name, category) {
     const input = normalize(name);
     return index.find((item) => item.label === input)?.entry

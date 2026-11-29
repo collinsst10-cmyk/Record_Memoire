@@ -191,8 +191,16 @@
 .pk-illustration { display: none; }
 @media (min-width: 881px) {
   .pk-item { grid-template-columns: 26px 44px minmax(0, 1fr) auto; min-height: 54px; }
-  .pk-illustration { display: grid; place-items: center; width: 44px; height: 44px; color: #6485A4; }
-  .pk-illustration img { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
+  .pk-illustration { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: #6485A4; overflow: hidden; }
+  .pk-illustration .pk-sticker-sheet {
+    position: absolute;
+    left: calc(-100% * var(--sticker-x));
+    top: calc(-100% * var(--sticker-y));
+    width: 400%;
+    height: 400%;
+    max-width: none;
+    pointer-events: none;
+  }
   .pk-illustration svg { grid-area: 1 / 1; }
   .pk-illustration:has(img) svg { visibility: hidden; }
   .pk-item.is-done .pk-illustration { opacity: .54; filter: saturate(.45); }
