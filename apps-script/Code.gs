@@ -65,7 +65,10 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3, cafeVersion: 1, knitVersion: 3, familyVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 3, cafeVersion: 1, knitVersion: 3, familyVersion: 1, gmapsVersion: 1 });
+      case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
+      case 'gmapsUse':     return json_(gmapsUse_(p));
+      case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
       case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
       case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
       case 'knitGet':      return json_({ ok: true, knit: readKnit_() });
@@ -1145,4 +1148,88 @@ function knitAi_(p) {
     return { result: result, model: models[i], tokens: { input: u.promptTokenCount || 0, output: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } };
   }
   throw last;
+}
+
+/* ---------------------------------------------------------
+ * Google Maps API 사용량 (gmapsVersion 1) — 두 사람 · 모든 여행의 요청을 한곳에서 셈
+ *   요청을 보내기 전에 gmapsUse 로 예약하고, 허용된(granted) 만큼만 보냄. 잠금 안에서 읽고 · 확인하고 · 저장하므로 동시에 눌러도 넘지 않음
+ *   하루는 한국 시간, 한 달은 태평양 시간(Google 과금 집계) 기준. 저장된 값을 읽지 못하면 0 으로 되돌리지 않고 막음
+ *   month 는 무료 한도(free)의 95% — 여기서 멈춤
+ * --------------------------------------------------------- */
+var GMAPS_LIMITS_ = {
+  load:   { day: 300, month: 9500, free: 10000 }, // Dynamic Maps
+  search: { day: 30,  month: 950,  free: 1000 },  // Text Search Enterprise + Atmosphere
+  detail: { day: 30,  month: 950,  free: 1000 },  // Place Details (Pro · Enterprise · Enterprise + Atmosphere 를 합쳐 셈 — 실제보다 엄격)
+  photo:  { day: 30,  month: 950,  free: 1000 },  // Place Details Photos
+  geo:    { day: 100, month: 9500, free: 10000 }  // Geocoding
+};
+
+function gmapsState_() {
+  const now = new Date();
+  const day = Utilities.formatDate(now, 'Asia/Seoul', 'yyyy-MM-dd');
+  const month = Utilities.formatDate(now, 'America/Los_Angeles', 'yyyy-MM');
+  const text = props_().getProperty('GMAPS_USAGE');
+  let st = { day: day, month: month, d: {}, m: {}, warn: {} };
+  if (text) {
+    try { st = JSON.parse(text); } catch (e) { throw codeError_('usage', '사용량 기록을 읽을 수 없어 요청을 막았어요.'); }
+    if (!st || typeof st.d !== 'object' || typeof st.m !== 'object' || !st.d || !st.m) throw codeError_('usage', '사용량 기록을 읽을 수 없어 요청을 막았어요.');
+    if (st.day !== day) { st.day = day; st.d = {}; }
+    if (st.month !== month) { st.month = month; st.m = {}; }
+    if (!st.warn) st.warn = {};
+  }
+  return st;
+}
+
+function gmapsView_(st) {
+  const items = {};
+  Object.keys(GMAPS_LIMITS_).forEach(function (k) {
+    const l = GMAPS_LIMITS_[k];
+    items[k] = { day: st.d[k] || 0, dayLimit: l.day, month: st.m[k] || 0, monthLimit: l.month, free: l.free };
+  });
+  return { day: st.day, month: st.month, items: items };
+}
+
+function withGmaps_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw codeError_('busy', '사용량을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.');
+  try {
+    const st = gmapsState_();
+    const out = fn(st);
+    props_().setProperty('GMAPS_USAGE', JSON.stringify(st));
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// p: { kind, n } — n 건을 예약. 남은 만큼만 허용(granted)
+function gmapsUse_(p) {
+  const kind = String(p.kind || '');
+  if (!Object.prototype.hasOwnProperty.call(GMAPS_LIMITS_, kind)) throw codeError_('bad_request', '알 수 없는 사용량 항목입니다.');
+  const n = Math.floor(Number(p.n));
+  if (!(n >= 1 && n <= 40)) throw codeError_('bad_request', '요청 수를 확인해 주세요.');
+  const l = GMAPS_LIMITS_[kind];
+  return withGmaps_(function (st) {
+    const day = Number(st.d[kind]) || 0, month = Number(st.m[kind]) || 0;
+    const granted = Math.max(0, Math.min(n, l.day - day, l.month - month));
+    st.d[kind] = day + granted;
+    st.m[kind] = month + granted;
+    return { ok: true, granted: granted, usage: gmapsView_(st) };
+  });
+}
+
+// 경고 팝업을 이 사람에게 처음 보이는지 (같은 날 · 같은 달의 같은 제한은 한 번만). p: { kind, period: 'day' | 'month' }
+function gmapsWarn_(p, user) {
+  const kind = String(p.kind || ''), period = p.period === 'month' ? 'month' : 'day';
+  if (!Object.prototype.hasOwnProperty.call(GMAPS_LIMITS_, kind)) throw codeError_('bad_request', '알 수 없는 사용량 항목입니다.');
+  const l = GMAPS_LIMITS_[kind];
+  return withGmaps_(function (st) {
+    if ((period === 'day' ? st.d : st.m)[kind] >= l[period]) {
+      const key = user.email + '|' + kind + '|' + period, now = period === 'day' ? st.day : st.month;
+      if (st.warn[key] === now) return false;
+      st.warn[key] = now;
+      return true;
+    }
+    return false;
+  });
 }

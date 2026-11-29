@@ -13,6 +13,5 @@ window.JJ_MAPS = {
   googleKey: "AIzaSyDVE0wNDNZvUR9ybbzRvTkeItJG7ika0eE",
   // Google 매장 사진 (Place Photos · 월 1,000장 무료). 사용자 요청(2026-11-29)으로 끔 — 직접 올린 사진만 보여 줌
   googlePhotos: false,
-  // 이 기기에서 한 달에 쓰는 최대 횟수 (Google 무료 사용량보다 훨씬 작게. 콘솔의 할당량 제한과 함께 이중 안전장치)
-  googleLimits: { load: 2000, search: 200, detail: 300, photo: 300, geo: 1000 },
+  // 사용 한도는 서버(apps-script/Code.gs 의 GMAPS_LIMITS_)에서 두 사람을 합쳐 관리
 };
