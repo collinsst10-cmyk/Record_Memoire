@@ -61,6 +61,7 @@ scripts/build-artifact.sh  Claude 아티팩트 미리보기용 단일 파일 묶
 - **글꼴**: 사이트 전체 **Paperlogy 하나**. 굵기는 `var(--fw-1)`~`var(--fw-9)` 토큰만 사용.
   - **유일한 예외**: 홈 표지의 두 사람 이름 — `--font-names`(Cormorant Garamond 500, 대문자) + `--font-script`(Great Vibes, 「and」). 사용자 요청(청첩장 느낌). 다른 곳에 쓰지 말 것.
   - 추가 예외(사용자 요청 2026-11-29): 여행장소의 방문 기간 날짜 — `--font-date`(Gowun Batang). 다른 곳에 쓰지 말 것.
+  - 추가 예외(사용자 요청 2026-11-29): 전체개요의 D-day — 숫자 `--font-dday`(Cormorant Garamond), 「여행까지」 글자 `--font-date`. 다른 곳에 쓰지 말 것.
   - **볼드를 덧씌우지 않음** (서체 자체가 두꺼움). 글자에는 최대 `--fw-6`, 보통 3(본문)·4(제목·버튼)·2(큰 숫자).
   - 기울임(italic) 금지 — Paperlogy 에 기울임꼴이 없음. `font-synthesis: none` 유지.
 - **분위기**: 크림 배경 + 가는 네이비 + 차분한 「Calm」 UI (calm.css) — 딱딱한 테두리 대신 아이보리 면 · 큰 둥근 모서리(22px) · 흐린 그림자, 알약형 버튼/입력, 채워지는 탭, 토글 스위치. 새 컴포넌트는 `.calm-card`, `.icon-btn`, `.seg`, `.switch`, `.input--pill` 을 재사용. 스트라이프 · 스캘럽 · 반짝이 · 선 일러스트는 **주요 영역에만 절제해서**.
