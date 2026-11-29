@@ -570,37 +570,53 @@ JJ.honeymoon = (function () {
     else { s = tmin(r.depTime); e = tmin(r.arrTime); if (s != null && e != null && e < s) e += 1440; }
     const place = ev ? schedPlace(ev) : "";
     return { ev, s, e, date: ev ? ev.date : r.date, from: ev && r.placeAt === "from" ? place : r.from || "", to: ev && r.placeAt === "to" ? place : r.to || "",
-      mode: JJ.routeModal.modeLabel(r), dur: s != null && e != null && e > s ? dur(e - s) : ev ? eventDuration(ev, { s, e }) : "",
-      time: s == null ? "시간 미정" : `${hhmm(s)}${e != null && e !== s ? ` ~ ${hhmm(e)}${e >= 1440 ? " (+1일)" : ""}` : ""}` };
+      mode: JJ.routeModal.modeLabel(r), dur: s != null && e != null && e > s ? dur(e - s) : ev ? eventDuration(ev, { s, e }) : "" };
   }
   // 출발 시간 순, 시간 미정은 뒤에
   function dayRoutes(date) {
     const xs = list("transport").filter((t) => t.kind === "move").map((r, i) => ({ r, i, v: routeView(r) })).filter((x) => x.v.date === date);
     return xs.sort((a, b) => (a.v.s == null ? 1e6 : a.v.s) - (b.v.s == null ? 1e6 : b.v.s) || a.i - b.i);
   }
+  // 이동수단 선 아이콘 (24×24 · 굵기 1.5 로 통일)
+  const RT_ICON = {
+    walk: '<circle cx="13" cy="4.5" r="1.7"/><path d="M9 21l2.2-6.2L9 12.5l1-5 3.2 1 2 2.6 2.6.9M11.2 14.8L14.5 17l1 4M10 7.5L7 9.3 6.2 12"/>',
+    car: '<path d="M4 15.5v-3l2-5h12l2 5v3zM4 12.5h16M6 15.5V18M18 15.5V18M7.500 14h.01M16.500 14h.01"/>',
+    taxi: '<path d="M4 16v-3l2-4.500h12l2 4.500v3zM4 13h16M6 16v2.500M18 16v2.500M10 8.500v-3h4v3M7.500 14.500h.01M16.500 14.500h.01"/>',
+    bus: '<rect x="5" y="4" width="14" height="14" rx="2"/><path d="M5 11h14M12 4v7M7.500 18v2M16.500 18v2M8 14.800h.01M16 14.800h.01"/>',
+    metro: '<rect x="6" y="3.500" width="12" height="13" rx="3.500"/><path d="M6 10.500h12M9 16.500L6.500 20.500M15 16.500l2.500 4M9.300 13.500h.01M14.700 13.500h.01"/>',
+    train: '<path d="M7 4h7c3.300 0 5 5.500 5 9v1.500a2 2 0 0 1-2 2H5M5 4h2M5 10.500h13.400M12 4v6.500M4 20h16"/>',
+    flight: '<path transform="rotate(90 12 12)" d="M12 3c.9 0 1.400 1 1.400 2.400V10l7.100 4.200v1.800l-7.100-2v4l2.100 1.600V21L12 20l-3.500 1v-1.400l2.100-1.600v-4l-7.100 2v-1.800L10.600 10V5.400C10.600 4 11.100 3 12 3z"/>',
+    ship: '<path d="M4 13.500l8-2.500 8 2.500-2 5H6zM7 12.500v-5h10v5M12 7.500v-3M3.500 21c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 2.500 1"/>',
+    etc: '<circle cx="6" cy="12" r="2.200"/><circle cx="18" cy="12" r="2.200"/><path d="M8.200 12h7.600"/>',
+  };
+  const rtIcon = (m) => (RT_ICON[m] ? `<svg class="rt-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RT_ICON[m]}</svg>` : "");
+  // 티켓 가운데: 출발 | 아이콘 · 화살표 · 소요시간 | 도착 (카드와 상세가 같은 배치)
+  function routeTrip(r, v, full) {
+    const end = (t, place, name, next) => `<span class="rt-end"><b class="rt-time${t == null ? " is-none" : ""}">${t == null ? "미정" : hhmm(t)}${next ? '<sup>+1일</sup>' : ""}</b><span class="rt-place">${esc(place || `${name}지 미정`)}</span><span class="${full ? "rt-cap" : "visually-hidden"}">${name}</span></span>`;
+    const arr = v.e != null && v.e !== v.s ? v.e : null;
+    return `<span class="rt-mid">${end(v.s, v.from, "출발", false)}<span class="rt-way">${rtIcon(r.mode)}<i class="rt-arrow" aria-hidden="true"></i><span class="rt-dur">${esc(v.dur)}</span></span>${end(arr, v.to, "도착", arr != null && arr >= 1440)}</span>`;
+  }
+  const rtCost = (r) => (r.cost != null && r.cost !== "" ? won(r.cost) : "");
   function routeHtml({ r, v }, n) {
-    const how = r.detail || r.memo || "";
-    return `<li><button type="button" class="rt-card" data-route-detail="${esc(r.id)}" aria-haspopup="dialog">
-      <span class="rt-top"><span>이동 ${String(n + 1).padStart(2, "0")}</span><span>${esc(v.time)}</span></span>
-      <span class="rt-mid"><strong><span class="visually-hidden">출발 </span>${esc(v.from || "출발지 미정")}</strong>
-        <span class="rt-way">${v.mode ? `<span class="rt-mode">${esc(v.mode)}</span>` : ""}<i class="rt-arrow" aria-hidden="true"></i>${v.dur ? `<span class="rt-dur">${esc(v.dur)}</span>` : ""}</span>
-        <strong><span class="visually-hidden">도착 </span>${esc(v.to || "도착지 미정")}</strong></span>
-      ${how ? `<span class="rt-how">${esc(how)}</span>` : ""}
+    return `<li data-rt="${esc(r.id)}"><button type="button" class="rt-card" data-route-detail="${esc(r.id)}" aria-haspopup="dialog">
+      <span class="rt-top"><span>이동 ${String(n + 1).padStart(2, "0")}</span>${v.mode ? `<span class="rt-mode">${esc(v.mode)}</span>` : ""}</span>
+      ${routeTrip(r, v, false)}
+      <span class="rt-foot"><span>${rtCost(r) ? `이동 비용 <b>${rtCost(r)}</b>` : ""}</span><span>상세 정보 <span aria-hidden="true">›</span></span></span>
     </button></li>`;
   }
+  // 상세 팝업: 네이비 티켓(요약) + 등록된 상세 정보만
   function routeDetail(r) {
     const v = routeView(r);
     const rows = [
-      ["시간", esc(v.time)], ["소요시간", esc(v.dur)], ["이동수단", esc(v.mode)],
-      ["이동 방법", r.detail ? `<span class="hm-evd__memo">${esc(r.detail)}</span>` : ""],
-      ["비용", r.cost != null && r.cost !== "" ? won(r.cost) : ""],
-      ["연결 일정", v.ev ? `<a class="hm-link" href="${link("schedule", `&day=${v.ev.date}`)}">${esc(v.ev.title)}</a>` : ""],
-      ["링크", /^https?:\/\//i.test(r.link || "") ? `<a class="hm-link" href="${esc(r.link)}" target="_blank" rel="noopener">참고 링크</a>` : ""],
+      ["이동 비용", rtCost(r)],
+      ["이동 방법", r.detail ? `<span class="rt-box">${esc(r.detail)}</span>` : ""],
+      ["참고 링크", /^https?:\/\//i.test(r.link || "") ? `<a class="hm-link" href="${esc(r.link)}" target="_blank" rel="noopener">링크 열기</a>` : ""],
       ["메모", r.memo ? `<span class="hm-evd__memo">${esc(r.memo)}</span>` : ""],
     ].filter(([, t]) => t);
-    return `<div class="hm-evd">
-      <header class="hm-evd__head"><div><p class="hm-evd__date">${esc(v.date ? dayLabel(v.date) : "")}</p><h2 id="hm-detail-title">${esc(v.from || "출발지 미정")} → ${esc(v.to || "도착지 미정")}</h2></div><button class="hm-act" type="button" data-travel-close>닫기</button></header>
-      <dl class="hm-evd__rows">${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join("")}</dl>
+    return `<div class="hm-evd rt-evd">
+      <header class="hm-evd__head"><div><p class="hm-evd__date">${esc(v.date ? dayLabel(v.date) : "")}</p><h2 class="visually-hidden" id="hm-detail-title">${esc(v.from || "출발지 미정")}에서 ${esc(v.to || "도착지 미정")} 이동경로</h2></div><button class="hm-act" type="button" data-travel-close>닫기</button></header>
+      <div class="rt-hero">${v.mode ? `<span class="rt-mode">${esc(v.mode)}</span>` : ""}${routeTrip(r, v, true)}</div>
+      ${rows.length ? `<dl class="rt-rows">${rows.map(([k, t]) => `<div><dt>${k}</dt><dd>${t}</dd></div>`).join("")}</dl>` : ""}
       <footer class="hm-evd__foot">
         <p class="hm-evd__ask" data-ev-ask hidden>이 이동경로를 삭제할까요?${v.ev ? " 연결된 일정은 그대로 남아요." : ""}</p>
         <span data-ev-acts><button class="hm-evd__btn hm-evd__btn--main" type="button" data-rt-edit="${esc(r.id)}">이동경로 편집</button><button class="hm-evd__btn" type="button" data-ev-del>이동경로 삭제</button></span>
