@@ -12,10 +12,10 @@ JJ.honeymoon = (function () {
   const LAST_TRIP = "jj.hm.trip";
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const SECS = [["overview", "개요"], ["schedule", "일정"], ["places", "장소"], ["food", "맛집탐방"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
+  const SECS = [["overview", "전체개요"], ["schedule", "일정"], ["places", "장소"], ["food", "맛집탐방"], ["transport", "교통"], ["bookings", "예약"], ["budget", "경비"], ["prep", "준비"], ["notes", "노트"]];
   // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
-  // 하위 메뉴 (사용자 요청 2026-11-29): 개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방(views/food.js) · 준비물. 주소의 sec 값은 그대로
-  const MENU = [["overview", "개요"], ["places", "여행장소"], ["schedule", "일정관리"], ["budget", "예산관리"], ["food", "맛집탐방"], ["prep", "준비물"]];
+  // 하위 메뉴 (사용자 요청 2026-11-29): 전체개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방(views/food.js) · 준비물. 주소의 sec 값은 그대로
+  const MENU = [["overview", "전체개요"], ["places", "여행장소"], ["schedule", "일정관리"], ["budget", "예산관리"], ["food", "맛집탐방"], ["prep", "준비물"]];
   const SUBS = [["tasks", "출국 준비"], ["packing", "준비물"], ["cart", "장바구니"]];
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
@@ -83,9 +83,11 @@ JJ.honeymoon = (function () {
   const actions = (coll, id, opt) => `<span class="hm-acts">${opt && opt.move ? `<button class="hm-act" type="button" data-move="-1" data-coll="${coll}" data-id="${esc(id)}" aria-label="위로">위</button><button class="hm-act" type="button" data-move="1" data-coll="${coll}" data-id="${esc(id)}" aria-label="아래로">아래</button>` : ""}<button class="hm-act" type="button" data-edit="${coll}" data-id="${esc(id)}">수정</button><button class="hm-act hm-act--del" type="button" data-del="${coll}" data-id="${esc(id)}">삭제</button></span>`;
 
   /* ---------- 경비 계산 (원본은 budget 하나 — 예산관리 · 개요가 같은 계산을 씀: budget.js 의 calc) ---------- */
+  // 전체 경비 = 결제 완료 + 미결제 가 항상 맞도록: 결제가 끝난 항목은 실제 결제액, 나머지는 예상 금액(이미 낸 돈이 더 많으면 낸 돈)
   function money() {
     const c = JJ.hmBudget.calc({ list, info });
-    return { expected: c.estTotal, paid: c.paid, unpaid: c.remain, limit: c.limit, left: c.free, used: c.limit ? pct(c.paid, c.limit) : null };
+    const total = c.lines.reduce((s, l) => s + (l.st === "paid" ? l.paid : Math.max(l.plan || 0, l.paid)), 0);
+    return { total, paid: c.paid, unpaid: Math.max(0, total - c.paid), noKrw: c.noKrw };
   }
   function prep() {
     const t = list("tasks"), p = list("packing"), c = list("cart");
@@ -181,56 +183,123 @@ JJ.honeymoon = (function () {
     return out;
   }
 
-  /* ---------- 화면: 개요 — 각 단계에서 입력한 내용을 모아 보여 주는 대시보드 (따로 입력하지 않음) ----------
-     계획 진행률(단계)과 실제 예약 · 결제 · 준비 현황은 따로 표시. 비어 있는 영역은 그리지 않음 */
-  function overview() {
-    const i = geoInfo();
-    const t = today();
-    const s = steps();
-    const nights = i.start && i.end ? dnum(i.end) - dnum(i.start) : 0;
-    const until = i.start ? dnum(i.start) - dnum(t) : null;
-    const dday = until == null ? "" : until > 0 ? `D-${until}` : i.end && dnum(t) <= dnum(i.end) ? `여행 ${1 - until}일째` : "다녀온 여행";
-    const stays = stayList();
-    const m = money();
-    const p = prep();
-    const tickets = list("transport").filter((x) => x.kind === "flight" || x.kind === "train").sort((a, b) => ((a.date || "") + (a.depTime || "") < (b.date || "") + (b.depTime || "") ? -1 : 1));
-    const spots = list("places").filter((x) => x.status === "confirmed" || x.priority === "high").slice(0, 8);
-    const days = tripDays(), sched = list("schedule");
-    const left = list("tasks").filter((x) => !x.done).sort((a, b) => ((a.due || "9") < (b.due || "9") ? -1 : 1)).slice(0, 4);
-    const block = (title, sec, html) => `<section class="hm-ovb"><a class="hm-ovb__head" href="${link(sec)}"><h3 class="hm-h">${title}</h3><span>열기</span></a>${html}</section>`;
-    const stepRow = (x) => `<li class="hm-step-row is-${x.state}${x.current ? " is-current" : ""}">
-      <a href="${link(x.sec)}"><b>${x.n}</b><span>${x.label}</span><em>${x.state === "done" ? "완료" : x.state === "na" ? "해당 없음" : x.state === "doing" ? "진행 중" : "시작 전"}</em></a>
-      <span class="hm-step-row__acts">${x.manual
-        ? `<button class="hm-act" type="button" data-step="${x.key}" data-step-set="">되돌리기</button>`
-        : x.auto !== "done" ? `<button class="hm-act" type="button" data-step="${x.key}" data-step-set="done">검토 완료</button><button class="hm-act" type="button" data-step="${x.key}" data-step-set="na">해당 없음</button>` : ""}</span>
-    </li>`;
-    return `
-      <section class="hm-ov">
-        <div class="hm-ov__head">
-          <p class="hm-ov__period">${i.start ? `${i.start.slice(0, 4)}. ${md(i.start)} – ${md(i.end)} <span>${nights}박 ${nights + 1}일</span>` : `<a class="hm-link" href="${link("places")}">여행 기간을 정해 주세요</a>`}</p>
-          ${dday ? `<p class="hm-ov__dday">${esc(dday)}</p>` : ""}
-          <button class="hm-act" type="button" data-edit-info>여행 정보 수정</button>
-        </div>
-        ${(i.countries || []).length ? `<p class="hm-ov__countries">${i.countries.map((c) => { const g = JJ.geo.country(c.code); return `<span>${JJ.geo.flag(c.code)}${esc(g ? g.ko : c.code)}</span>`; }).join("")}</p>` : ""}
-        ${stays.length ? `<ol class="hm-trail" role="list" aria-label="여행 경로">${stays.map((x) => `
-          <li><a href="${link("places", `&cityId=${encodeURIComponent(x.cityId)}`)}">${cityImg(cityOf(x.cityId), "hm-trail__img")}
-            <strong>${esc(x.name)}</strong><span>${md(x.start)}${x.end && x.end !== x.start ? ` – ${md(x.end)}` : ""} · ${x.type === "stay" ? `${nightsOf(x)}박` : stayLabel(x.type)}</span></a></li>`).join("")}</ol>` : ""}
-        <div class="hm-ov__cols">
-          <section class="hm-ovb"><h3 class="hm-h">예약 · 결제 · 준비 현황</h3>
-            <dl class="hm-kv">
-              <div><dt>예상 경비</dt><dd>${m.expected ? won(m.expected) : "—"}</dd></div>
-              <div><dt>결제 완료</dt><dd>${m.paid ? won(m.paid) : "—"}</dd></div>
-              <div><dt>예약</dt><dd>${list("bookings").length ? `${list("bookings").filter((b) => b.status === "done").length}/${list("bookings").length}건 완료` : "—"}</dd></div>
-              <div><dt>출국 준비</dt><dd>${p.tasks[1] + p.packing[1] ? `${pct(p.tasks[0] + p.packing[0], p.tasks[1] + p.packing[1])}%` : "—"}</dd></div>
-            </dl>
-            ${left.length ? `<ul class="hm-mini" role="list">${left.map((x) => `<li><span>${x.due ? md(x.due) : "마감 없음"}</span>${esc(x.title)}</li>`).join("")}</ul>` : ""}
-          </section>
-        </div>
-        ${tickets.length ? block("교통편", "transport", `<ul class="hm-mini" role="list">${tickets.slice(0, 4).map((x) => `<li><span>${md(x.date)} ${esc(x.depTime || "")}</span>${esc(x.title)} · ${esc(x.from)} → ${esc(x.to)}</li>`).join("")}</ul>`) : ""}
-        ${spots.length ? block("주요 방문 장소", "places", `<p class="hm-pre">${spots.map((x) => esc(x.name)).join(" · ")}</p>`) : ""}
-        ${sched.length ? block("날짜별 일정", "schedule", `<ul class="hm-daysum" role="list">${days.map((d) => { const n = sched.filter((x) => x.date === d.date).length; return `<li${n ? "" : ' class="is-empty"'}><a href="${link("schedule", `&day=${d.date}`)}"><b>${md(d.date)}</b><span>${n ? `${n}개` : d.free ? "자유" : "—"}</span></a></li>`; }).join("")}</ul>`) : ""}
-      </section>`;
+  /* ---------- 화면: 전체개요 — 여행장소 · 일정관리 · 예산관리의 정보를 모아 보여 주는 대시보드 (여기서 입력 · 수정하지 않음) ----------
+     여행 기본 정보(제목 · 기간 · D-day · 도시 카드) → 여행 일정(도시 띠 + 날짜 카드) → 여행 예산(도넛 + 금액). 모양은 overview.css */
+  // 받침에 따라 「와/과」 (한글이 아니면 「와」)
+  const andKo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? "과" : "와"; };
+  const joinKo = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("·")}${andKo(xs[xs.length - 2])} ${xs[xs.length - 1]}`);
+  const mdw = (iso) => `${md(iso)}(${wday(iso)})`;
+  function ovTitle(i, stays) {
+    const main = stays.filter((s) => s.type !== "transit");
+    const src = main.length ? main : stays;
+    const codes = [...new Set(src.map((s) => s.country).filter(Boolean))];
+    const ko = (codes.length ? codes : (i.countries || []).map((c) => c.code)).map((c) => (JJ.geo.country(c) || { ko: c }).ko);
+    const names = [...new Set(src.map((s) => shortKo(s.name)).filter(Boolean))];
+    return [ko.join("·"), joinKo(names)].filter(Boolean).join(", ") || tripTitle(T().trip(TRIP));
   }
+  // 도시별 카드: 같은 도시를 여러 번 방문하면 한 장에 (숙박 일수 합계 · 기간 나열)
+  function ovCities(stays) {
+    const ids = [...new Set(stays.map((s) => s.cityId))].filter((id) => cityOf(id));
+    if (!ids.length) return "";
+    const cols = ids.length <= 4 ? ids.length : ids.length === 5 || ids.length % 3 === 0 ? 3 : 4;
+    return `<ul class="ov-cities" role="list" style="--cols:${cols}" data-n="${ids.length}">${ids.map((id) => {
+      const xs = stays.filter((s) => s.cityId === id), c = cityOf(id);
+      const n = xs.reduce((a, s) => a + (s.type === "stay" ? nightsOf(s) : 0), 0);
+      const when = xs.filter((s) => s.start).map((s) => `${md(s.start)}${s.end && s.end !== s.start ? ` – ${md(s.end)}` : ""}`).join(", ") || "기간 미정";
+      return `<li><a class="ov-city" href="${link("places", `&cityId=${encodeURIComponent(id)}`)}">${cityImg(c, "ov-city__img")}
+        <span class="ov-city__row"><strong>${esc(shortKo(cityName(c)))}</strong><span>${n ? `${n}박` : xs.some((s) => s.type === "stay") ? "" : stayLabel(xs[0].type)}</span></span>
+        <span class="ov-city__when">${when}</span></a></li>`;
+    }).join("")}</ul>`;
+  }
+  // 도시 띠: 날짜 칸을 1로 한 위치(0~날짜 수). 이동일은 두 도시가 한 칸을 나눠 가짐(도착 · 출발 시간이 있으면 그 시각, 없으면 가운데)
+  function ovBands(days, stays) {
+    const N = days.length, d0 = dnum(days[0].date);
+    const hour = (t) => { const m = tmin(t); return m == null ? null : Math.min(0.75, Math.max(0.25, m / 1440)); };
+    const xs = stays.filter((s) => s.type !== "day" && s.start && s.end && s.end >= s.start)
+      .map((s) => ({ s, a: dnum(s.start) - d0, b: dnum(s.end) - d0 })).filter((x) => x.b >= 0 && x.a < N).sort((p, q) => p.a - q.a || p.b - q.b);
+    if (!xs.length) return "";
+    xs.forEach((x, k) => { x.x0 = Math.max(0, x.a); x.x1 = Math.min(N, x.b + (k === xs.length - 1 || x.b === x.a ? 1 : 0.5)); });
+    // 이어지는 두 구간의 경계 (같은 날 경유까지 겹치면 그 칸을 똑같이 나눔)
+    for (let k = 0; k < xs.length - 1;) {
+      const day = xs[k].b;
+      let e = k;
+      while (e < xs.length - 1 && xs[e].b === day && xs[e + 1].a === day) e++;
+      const cnt = e - k;
+      for (let j = 0; j < cnt; j++) {
+        const t = cnt === 1 ? hour(xs[k + 1].s.arrTime) ?? hour(xs[k].s.depTime) ?? 0.5 : (j + 1) / (cnt + 1);
+        const at = Math.min(N, Math.max(0, day + t));
+        xs[k + j].x1 = at;
+        xs[k + j + 1].x0 = at;
+      }
+      k = Math.max(e, k + 1);
+    }
+    const out = [];
+    let cur = 0;
+    const gap = (to) => { if (to - cur > 0.01) out.push({ x0: cur, x1: to, gap: true }); };
+    xs.forEach((x) => {
+      const x0 = Math.max(cur, x.x0);
+      if (x.x1 - x0 < 0.01) return;
+      gap(x0);
+      out.push({ x0, x1: x.x1, city: cityOf(x.s.cityId), name: shortKo(x.s.name) });
+      cur = x.x1;
+    });
+    gap(N);
+    const pc = (v) => `${+((v / N) * 100).toFixed(3)}%`;
+    return `<div class="ov-bands">${out.map((b) => `<span class="ov-band${b.gap ? " ov-band--gap" : ""}" style="left:${pc(b.x0)};width:${pc(b.x1 - b.x0)}"><span${b.gap ? "" : ` style="background:${colorOf(b.city)}" title="${esc(b.name)}"`}>${b.gap ? "" : esc(b.name)}</span></span>`).join("")}</div>`;
+  }
+  function ovSchedule(i, stays) {
+    const days = i.start && i.end && i.end >= i.start ? tripDays() : [];
+    const cnt = {};
+    list("schedule").forEach((x) => { cnt[x.date] = (cnt[x.date] || 0) + 1; });
+    const t = today();
+    const body = days.length ? `<div class="ov-days" tabindex="0" role="region" aria-label="날짜별 일정 (좌우로 넘겨 보기)"><div class="ov-track" style="--n:${days.length}">
+        ${ovBands(days, stays)}
+        <ol class="ov-daylist" role="list">${days.map((d) => { const n = cnt[d.date] || 0; return `<li><a class="ov-day${n ? "" : " is-empty"}${d.date === t ? " is-today" : ""}" href="${link("schedule", `&day=${d.date}`)}"${d.date === t ? ' aria-current="date"' : ""}>
+          <span class="ov-day__n">DAY ${d.dayN}</span><strong>${md(d.date)}</strong><span class="ov-day__w">${wday(d.date)}</span><span class="ov-day__c">${n ? `일정 ${n}개` : "일정 없음"}</span></a></li>`; }).join("")}</ol>
+      </div></div>` : `<p class="hm-empty">여행장소에서 여행 기간을 정하면 날짜별 일정이 보여요.</p>`;
+    return `<section class="ov-sec" aria-labelledby="ov-sched-t"><div class="ov-sec__head"><h2 id="ov-sched-t">여행 일정</h2><a href="${link("schedule")}">전체 일정 보기</a></div>${body}</section>`;
+  }
+  function ovBudget() {
+    const m = money();
+    let p = m.total ? Math.min(100, Math.round((m.paid / m.total) * 100)) : 0;
+    if (p === 100 && m.unpaid > 0) p = 99; // 조금이라도 남으면 100% 로 올려 쓰지 않음
+    const len = 2 * Math.PI * 45, on = m.total ? Math.min(1, m.paid / m.total) * len : 0;
+    const sum = (l, v) => `<div><dt>${l}</dt><dd>${won(v)}</dd></div>`;
+    return `<section class="ov-sec" aria-labelledby="ov-bud-t"><div class="ov-sec__head"><h2 id="ov-bud-t">여행 예산</h2><a href="${link("budget")}">예산관리 보기</a></div>
+      <div class="ov-budget">
+        <div class="ov-donut" role="img" aria-label="결제 완료 ${p}%">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ov-donut__bg" cx="50" cy="50" r="45"/>${on > 0 ? `<circle class="ov-donut__on" cx="50" cy="50" r="45" stroke-dasharray="${on.toFixed(2)} ${len.toFixed(2)}" transform="rotate(-90 50 50)"/>` : ""}</svg>
+          <span><b>${p}%</b><em>결제 완료</em></span>
+        </div>
+        <dl class="ov-sums">${sum("전체 경비", m.total)}${sum("결제 완료", m.paid)}${sum("미결제 금액", m.unpaid)}</dl>
+      </div>
+      ${m.noKrw ? `<p class="ov-note">환율이 정해지지 않은 외화 경비 ${m.noKrw}건은 합계에서 빠져 있어요.</p>` : ""}
+    </section>`;
+  }
+  function overview() {
+    const i = geoInfo(), t = today(), stays = stayList();
+    const ok = i.start && i.end && i.end >= i.start;
+    const nights = ok ? dnum(i.end) - dnum(i.start) : 0;
+    const until = i.start ? dnum(i.start) - dnum(t) : null;
+    const dday = until == null ? null : until > 0 ? ["여행까지", `D-${until}`] : until === 0 ? ["여행까지", "D-DAY"] : ok && t <= i.end ? ["여행 중", `DAY ${1 - until}`] : ["여행 종료", `D+${dnum(t) - dnum(ok ? i.end : i.start)}`];
+    const year = (d) => `${d.slice(0, 4)}. `;
+    return `<div class="ov">
+      <section class="ov-sec ov-intro" aria-label="여행 기본 정보">
+        <div class="ov-head">
+          <div class="ov-head__main">
+            <p class="ov-eyebrow">OUR NEXT JOURNEY</p>
+            <h1 class="ov-title">${esc(ovTitle(i, stays))}</h1>
+            <p class="ov-period">${ok ? `<span>${year(i.start)}${mdw(i.start)} – ${i.end.slice(0, 4) !== i.start.slice(0, 4) ? year(i.end) : ""}${mdw(i.end)}</span><span>${nights ? `${nights}박 ${nights + 1}일` : "당일"}</span>` : `<a class="hm-link" href="${link("places")}">여행장소에서 여행 기간을 정해 주세요</a>`}</p>
+          </div>
+          ${dday ? `<p class="ov-dday"><span>${dday[0]}</span><strong>${dday[1]}</strong></p>` : ""}
+        </div>
+        ${ovCities(stays) || `<p class="hm-empty">여행장소에서 도시를 추가하면 도시별 사진이 보여요.</p>`}
+      </section>
+      ${ovSchedule(i, stays)}
+      ${ovBudget()}
+    </div>`;
+  }
+  // 전체개요에서 「여행 정보 수정」 버튼을 뺌(사용자 요청 2026-11-29) — 여행 이름 바꾸기 · 여행 삭제를 다른 곳에 둘 때 다시 씀
   function infoForm() {
     const i = geoInfo();
     return `<div class="hm-form__head"><strong>여행 정보</strong><button class="hm-act" type="button" data-form-close>닫기</button></div>
@@ -960,6 +1029,7 @@ JJ.honeymoon = (function () {
       </div>`;
   }
 
+  let cityShown = "";
   function mount(root, params) {
     pickTrip(params);
     const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP, id); } catch (e) {} JJ.router.go(`/trips?sec=${sec || "overview"}&trip=${id}`); };
@@ -1615,6 +1685,14 @@ JJ.honeymoon = (function () {
     // 대표 이미지가 없는 도시는 한 번씩 자동 조회 (결과는 도시 데이터에 저장되어 다시 부르지 않음)
     visitedCities().filter((c) => !c.image && !c.imageTried && (c.qid || c.country)).slice(0, 3).forEach((c) => autoImage(c.id));
     JJ.cloud.hydrate(root);
+    // 전체개요의 도시 카드 → 여행장소의 그 도시 줄로 (같은 주소에서 다시 그릴 때는 또 스크롤하지 않음)
+    const toCity = secOf(params) === "places" ? (params.query || {}).cityId || "" : "";
+    if (toCity) {
+      const st = stayList().find((x) => x.cityId === toCity);
+      const li = st && [...root.querySelectorAll("[data-stay]")].find((x) => x.dataset.stay === st.id);
+      if (li) { li.classList.add("is-found"); if (cityShown !== toCity) setTimeout(() => li.scrollIntoView({ block: "center" }), 60); }
+    }
+    cityShown = toCity;
     form.addEventListener("submit", onSubmit);
     const mq = secOf(params) === "schedule" && window.matchMedia ? window.matchMedia("(min-width: 881px)") : null;
     const onWidth = () => { if (form.hidden && !detail?.open) JJ.router.render(); };
