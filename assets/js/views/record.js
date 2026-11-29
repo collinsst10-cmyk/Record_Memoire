@@ -6,7 +6,7 @@
  * 미리보기 모드: 저장 없이 결과 미리보기만 표시
  */
 JJ.views.record = {
-  title: "새로운 추억 기록하기",
+  title: "추억 기록",
   nav: "",
   MAX_PHOTOS: 20,
 

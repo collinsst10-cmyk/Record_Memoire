@@ -16,7 +16,7 @@ mapfile -t JS_FILES < <(grep -o 'src="assets/js/[^"]*"' index.html | sed 's/src=
 mapfile -t JS_FILES < <(printf '%s\n' "${JS_FILES[@]}" | grep -v "cloud-config.js")
 
 {
-  echo '<title>Record JJ</title>'
+  echo '<title>Record Mémoire</title>'
   echo '<meta name="theme-color" content="#FFF7D6">'
   echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Great+Vibes&display=swap">'
   echo '<style>'

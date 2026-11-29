@@ -15,10 +15,7 @@ JJ.views.admin = {
     { id: "storage", name: "저장소 관리", desc: "Google Drive 저장 위치와 연결 상태", ready: true },
     { id: "data",    name: "데이터 · 백업", desc: "기록 내보내기 · 복원", ready: false },
   ],
-  title(params) {
-    const s = this.SECTIONS.find((x) => x.id === (params.section || "dday"));
-    return s ? `${s.name} · 관리자` : "관리자";
-  },
+  title: "관리자",
 
   render(params) {
     const { esc, icon } = JJ;
