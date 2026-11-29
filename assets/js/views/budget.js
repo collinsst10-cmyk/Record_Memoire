@@ -71,7 +71,7 @@ JJ.hmBudget = (function () {
       const n = aliasName(x.category);
       out.push({ id: "cat:" + n, name: n, order: 1000 + out.length });
     });
-    if (!out.some((c) => c.name === "기타")) out.push({ id: "cat:기타", name: "기타", order: 2000, auto: true });
+    if (!saved.length && !out.some((c) => c.name === "기타")) out.push({ id: "cat:기타", name: "기타", order: 2000, auto: true });
     // 색: 저장된 색 → 기본 색 → 아직 안 쓴 파스텔 (순서 · 금액이 바뀌어도 그대로)
     const used = new Set(out.map((c) => c.color).filter(Boolean));
     out.forEach((c, i) => {
@@ -210,8 +210,8 @@ JJ.hmBudget = (function () {
           <button class="bp-cat__btn" type="button" data-bp-cat="${esc(c.id)}" aria-pressed="${c.id === cur.id}"><i style="background:${c.color}" aria-hidden="true"></i><span>${esc(c.name)}</span><b data-live="cat:${esc(c.id)}">${won(c.plan)}</b></button>
         </li>`).join("")}</ol>
         ${S.adding ? `<div class="bp-newcat"><label class="visually-hidden" for="bp-newcat">새 분류 이름</label><input class="bp-newcat__in" id="bp-newcat" type="text" maxlength="20" placeholder="새 분류 이름" autocomplete="off" data-bp-newcat><button class="bd-btn bd-btn--sm" type="button" data-bp-newcat-save>추가</button><button class="bd-btn bd-btn--sm bd-btn--ghost" type="button" data-bp-newcat-cancel>취소</button></div>`
-          : `<button class="bd-btn bp-addcat" type="button" data-bp-cat-add>+ 분류 추가</button>`}
-        <details class="bp-cat-manage"><summary>분류 관리</summary><button class="bp-tool bp-tool--del" type="button" data-bp-cat-del>분류 삭제</button></details>
+          : `<div class="bp-cat-actions"><button class="bd-btn bp-addcat" type="button" data-bp-cat-add>+ 분류 추가</button><button class="bd-btn bp-delcat" type="button" data-bp-cat-del${cur && cats.length > 1 ? "" : " disabled"}>− 분류 삭제</button></div>`}
+        <dialog class="bp-cat-dialog" data-bp-delete-dialog aria-labelledby="bp-delete-title"></dialog>
       </details>
     </div></aside>`;
     const lines = cur.lines.filter((l) => !l.cart);
@@ -517,23 +517,35 @@ JJ.hmBudget = (function () {
     if ("bpCatColor" in d) { S.colors = !S.colors; JJ.router.render(); return; }
     if (d.bpColor) { saveCats(ctx, cats.map((c) => (c.id === cur.id ? { ...c, color: d.bpColor } : c))); S.colors = false; return; }
     if ("bpCatDel" in d) {
-      const items = ctx.list("budget").filter((x) => resolve(cats, x).id === cur.id);
-      if (cats.length <= 1) return JJ.toast("분류가 하나는 있어야 해요.");
-      if (cur.name === "기타") return JJ.toast("「기타」는 기본 분류라 지울 수 없어요.");
-      if (!el.classList.contains("is-armed")) {
-        el.classList.add("is-armed");
-        el.textContent = items.length ? `세부항목 ${items.length}건은 「기타」로 옮기고 삭제 — 한 번 더` : "한 번 더 누르면 삭제";
-        setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "분류 삭제"; }, 5000);
-        return;
-      }
-      // 세부항목 · 연결(일정 · 맛집)은 지우지 않고 「기타」로 옮김
-      const etc = cats.find((c) => c.name === "기타" && c.id !== cur.id) || { id: "cat:기타", name: "기타" };
-      if (items.length) ctx.bulk(items.map((x) => ({ coll: "budget", item: { ...x, catId: etc.id, category: etc.name } })));
-      const rest = cats.filter((c) => c.id !== cur.id);
-      if (!rest.some((c) => c.id === etc.id)) rest.push({ ...etc, color: COLOR["기타"] });
-      saveCats(ctx, rest);
-      S.cat = rest[0].id;
-      JJ.toast(items.length ? `「${cur.name}」을 지우고 세부항목은 「기타」로 옮겼어요.` : `「${cur.name}」 분류를 지웠어요.`);
+      if (cats.length <= 1 || !cur) return;
+      const current = calc(ctx).cats.find(c => c.id === cur.id);
+      const items = current.lines.filter(line => !line.cart);
+      const linked = current.lines.filter(line => line.cart);
+      const dialog = ctx.root.querySelector("[data-bp-delete-dialog]");
+      dialog.innerHTML = `<h3 id="bp-delete-title">「${esc(cur.name)}」 분류를 삭제할까요?</h3>
+        <p>${items.length ? `세부항목 ${items.length}개도 함께 삭제됩니다.` : "함께 삭제할 세부항목은 없습니다."}</p>
+        ${linked.length ? `<p>준비물 ${linked.length}개는 경비에서만 제외되고 원본은 남습니다.</p>` : ""}
+        <form method="dialog"><button class="bd-btn" value="cancel" autofocus>취소</button><button class="bd-btn" value="delete">삭제</button></form>`;
+      dialog.returnValue = "";
+      dialog.addEventListener("close", () => {
+        if (dialog.returnValue !== "delete" || !dialog.isConnected) return;
+        const refreshed = calc(ctx).cats;
+        const index = refreshed.findIndex(c => c.id === cur.id);
+        const target = refreshed[index];
+        if (!target || refreshed.length <= 1) return;
+        const ids = x => x.lines.map(line=>line.id).sort().join("|");
+        if (ids(target) !== ids(current) || target.name !== current.name) {
+          JJ.toast("분류 내용이 바뀌었어요. 삭제 대상을 다시 확인해 주세요.");
+          JJ.router.render();
+          return;
+        }
+        const rest = refreshed.filter(c=>c.id!==cur.id);
+        S.cat = rest[Math.min(index,rest.length-1)].id;
+        ctx.bulk(target.lines.map(line => line.cart ? {coll:"cart",item:{...line.x,inBudget:false}} : {coll:"budget",del:true,id:line.id}));
+        saveCats(ctx,rest);
+        JJ.router.render();
+      }, {once:true});
+      dialog.showModal();
     }
   }
   function focusLater(root, sel, select) { setTimeout(() => { const e = root.querySelector(sel); if (e) { e.focus(); if (select) e.select(); } }, 30); }
@@ -574,9 +586,74 @@ JJ.hmBudget = (function () {
     const ops = ids.map((id, i) => { const x = items.find((y) => y.id === id); return x && x.order !== i + 1 ? { coll: "budget", item: { ...x, order: i + 1 } } : null; }).filter(Boolean);
     if (ops.length) ctx.bulk(ops);
   }
+  let categorySettling = false;
+  function dragCategory(ctx, event, handle, row, list) {
+    const rows = [...list.children];
+    const from = rows.indexOf(row);
+    if (rows.length < 2 || categorySettling) return;
+    categorySettling = true;
+    event.preventDefault();
+    const top = rows.map(el=>el.offsetTop);
+    const anchor = event.clientY;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let target=from;
+    handle.setPointerCapture(event.pointerId);
+    list.classList.add("is-sorting");
+    row.classList.add("is-lifted");
+    function placements() {
+      const ordered=rows.slice();
+      ordered.splice(target,0,...ordered.splice(from,1));
+      return ordered;
+    }
+    function paint(ordered, floating) {
+      ordered.forEach((el,index)=>{
+        if (el===row && floating) return;
+        el.style.transform=`translateY(${top[index]-top[rows.indexOf(el)]}px)`;
+      });
+    }
+    function move(e) {
+      const delta=e.clientY-anchor;
+      const center=top[from]+row.offsetHeight/2+delta;
+      target=rows.reduce((nearest,el,i)=>Math.abs(top[i]+el.offsetHeight/2-center)<Math.abs(top[nearest]+rows[nearest].offsetHeight/2-center)?i:nearest,from);
+      row.style.transform=`translateY(${delta}px)`;
+      paint(placements(),true);
+      rows.forEach((el,i)=>el.classList.toggle("is-insertion",i===target && i!==from));
+    }
+    function finish(save) {
+      handle.removeEventListener("pointermove",move);
+      handle.removeEventListener("pointerup",up);
+      handle.removeEventListener("pointercancel",cancel);
+      handle.removeEventListener("lostpointercapture",cancel);
+      document.removeEventListener("keydown",escape);
+      const order=save?placements():rows;
+      S.down=true;
+      row.classList.remove("is-lifted");
+      paint(order,false);
+      setTimeout(()=>{
+        categorySettling=false;
+        if(!list.isConnected){S.down=false;return;}
+        if(save && target!==from) order.forEach(el=>list.append(el));
+        rows.forEach(el=>{el.style.transform="";el.classList.remove("is-insertion");});
+        list.classList.remove("is-sorting");
+        S.down=false;
+        const refresh=S.later;
+        S.later=false;
+        if(save && target!==from) saveOrder(ctx,list);
+        else if(refresh) JJ.router.render();
+      },reduce?0:210);
+    }
+    const up=()=>finish(true),cancel=()=>finish(false);
+    const escape=e=>{if(e.key==="Escape"){e.preventDefault();cancel();}};
+    handle.addEventListener("pointermove",move);
+    handle.addEventListener("pointerup",up);
+    handle.addEventListener("pointercancel",cancel);
+    handle.addEventListener("lostpointercapture",cancel);
+    document.addEventListener("keydown",escape);
+  }
   function dragStart(ctx, e, handle) {
     const row = handle.closest("[data-row]"), list = handle.closest("[data-bp-list]");
     if (!row || !list || !row.dataset.row) return;
+    if (list.dataset.bpList === "cats") return dragCategory(ctx,e,handle,row,list);
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     row.classList.add("is-drag");
@@ -659,7 +736,7 @@ JJ.hmBudget = (function () {
   function onData(root) {
     if (S.saving) { S.pending = true; return; } // 칸을 옮기는 중(Tab · Enter) — 포커스가 옮겨 간 뒤에 판단
     if (busy(root)) { patch(root); return; }
-    if (S.down) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
+    if (S.down || categorySettling || root.querySelector("[data-bp-delete-dialog][open]")) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
     JJ.router.render();
   }
 
@@ -777,7 +854,7 @@ JJ.hmBudget = (function () {
     const onFocusOut = (e) => { if (e.target.matches("[data-bp-rename]") && S.renaming) renameCat(ctx, e.target); };
     const onFocusIn = (e) => { if (e.target.matches(".bp-in")) { e.target.defaultValue = e.target.value; } };
     const onDown = (e) => { S.down = true; const h = e.target.closest("[data-bp-drag]"); if (h && e.button === 0) dragStart(ctx, e, h); };
-    const onUp = () => { S.down = false; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
+    const onUp = () => { if (categorySettling) return; S.down = false; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
     const closeColors = event => {
       if (S.colors && !event.target.closest?.(".bp-colors,[data-bp-cat-color]")) {
         S.colors=false;

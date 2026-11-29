@@ -11,3 +11,4 @@
 - 작업 전 `WORK_STATUS.md` 에 범위 등록, PR 은 「Check」 통과 후 병합, 배포는 deploy.yml 하나로만 (AGENTS.md 「멀티 AI 협업 · 배포 안정화 규칙」).
 - 작업 후 `handoff/HANDOFF_FROM_CLAUDE_YYYYMMDD_작업명.md` 작성 (양식: `handoff/README.md`) + `CHANGELOG.md` 에 한 줄 기록.
 - 실제 구글 로그인 확인은 사용자가 직접 함. 로컬 `?preview` 로만 확인.
+- 앱 전체 PC 버전 완성까지 데스크톱을 기준으로 개발·검증한다. 모바일 설계·최적화·테스트는 이후 별도 단계에서 진행하고 기존 모바일 대응 코드는 유지한다.

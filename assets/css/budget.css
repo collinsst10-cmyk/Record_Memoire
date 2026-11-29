@@ -381,3 +381,19 @@
   .bp-table .bp-st,.bp-table .bp-chip,.bp-table .bp-flight{min-height:44px}
   .bp-row>.bp-c-amount::before,.bp-row>.bp-c-flight:not(:empty)::before{content:attr(data-label);display:block;font-size:.75rem;color:#526D87}
 }
+
+/* 경비 분류 관리 */
+.bp-cat-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-block-start:10px}
+.bp-cat-actions .bd-btn{width:100%;margin:0;min-height:40px;padding-inline:4px;white-space:nowrap}
+.bp-cat-actions .bp-delcat{background:transparent;border:1px solid #DED6BC;color:#526D87}
+.bp-cat-actions .bp-delcat:disabled{opacity:.45;cursor:default}
+.bp-cat-dialog{max-width:min(420px,calc(100vw - 32px));padding:22px;border:1px solid #DED6BC;border-radius:14px;background:#FFFDF4;color:#203A59}
+.bp-cat-dialog::backdrop{background:#203a5955}
+.bp-cat-dialog h3,.bp-cat-dialog p{margin:0 0 10px}
+.bp-cat-dialog form{display:flex;justify-content:flex-end;gap:8px;margin-block-start:16px}
+.bp-cats.is-sorting .bp-cat{position:relative;transition:transform 210ms ease,background-color 160ms ease}
+.bp-cats.is-sorting .bp-cat.is-lifted{z-index:2;transition:none;background:#FFFDF4;box-shadow:0 5px 14px #203a5926}
+.bp-cats .bp-cat.is-insertion{outline:1px solid #9eb5cc;outline-offset:-1px;border-radius:8px}
+.bp-cat .bp-handle:hover{cursor:grab;opacity:1}
+.bp-cat.is-lifted .bp-handle{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.bp-cats.is-sorting .bp-cat{transition:none}}
