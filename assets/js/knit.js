@@ -2,9 +2,9 @@
  * 조안코안 저장소 (2026-11-29) — 완성한 뜨개 작품 · 도안
  * ---------------------------------------------------------
  *   works : 작품 { id, status: wip(제작 중)|done(완성, 없으면 완성), name, catId, start(시작일), date(완성일 — 제작 중이면 ""), photos: [{ id, thumb, name }], cover(대표 사진 id),
- *                  maker: 0|1|null, method: crochet|needle|etc, yarn, tool, pattern, link, startNote(제작 메모), refs(참고 사진), note(완성 소감), extra(추가 메모), patternId(연결한 도안), createdAt }
+ *                  maker: 0|1|null, method: crochet|needle|etc, yarn, tool, pattern, link, startNote(제작 메모), refs(직접 올린 참고 사진), refMode: pattern|upload(어느 쪽을 보여 줄지), purpose: gift|me|junho, note(완성 소감), extra(추가 메모), patternId(연결한 도안), createdAt }
  *   cats  : 작품 종류 { id, name, color, order, removed }  — 기본 분류(BASE)와 합쳐서 씀. 바꾼 것 · 더한 것 · 지운 것만 저장
- *   patterns : 도안 { id, name, catId, source, files: [{ id, name, type, size, pages }], pages(전체 쪽), thumb: { id | src }, createdAt(등록일) }
+ *   patterns : 도안 { id, name, catId, source, files: [{ id, name, type, size, pages }], pages(전체 쪽), thumb: { id | src }(첫 쪽), cover: { id, thumb, kind: photo|page, page }(따로 정한 대표 사진, 없으면 첫 쪽), createdAt(등록일) }
  *   notes    : 정리본 { id: 도안 id, patternId, body, edited(사용자가 고침), model, at, draft(다시 생성한 정리본), draftAt, prev(바꾸기 전) }
  *   memos    : 사용자 메모 { id: 도안 id, patternId, text }  — 정리본과 따로 저장
  *   marks    : 단수 { id: 도안 id, patternId, n } · 마지막 쪽 { id: 도안id--p0|p1|me, patternId, page } (사람마다 한 건)

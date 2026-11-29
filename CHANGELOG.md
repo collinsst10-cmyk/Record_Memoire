@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/knit-start-form — 조안코안 작품 시작 양식(도안 연계 참고 사진 · 제작 목적 · 바늘 검색), 도안 대표 사진, 작성 중 닫기 확인 팝업 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-start-form.md)
 - Claude · claude/knit-progress — 조안코안 작품 시작 → 완성 등록 구조(제작 중 | 완성), 전체개요 보기 전용 · 평균 제작 기간 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-progress.md)
 - Claude · claude/knit-ai-paste — 도안 정리본: 키 없이 다른 AI 결과 붙여넣기, 키 등록 안내 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-ai-paste.md)
 - Claude · claude/family-diary — 상단 메뉴 개편(10개 · 글자 관리자), 가족일기(전체개요 · 가족 이야기 · 사진첩) 신설, 결혼준비 기본 화면, 서버 family.json 저장 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_family-diary.md)

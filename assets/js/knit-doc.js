@@ -67,6 +67,7 @@ JJ.knitDoc = (function () {
   }
   const memory = new Map(); // id → Blob (이번 접속 동안)
   async function blobOf(f) {
+    if (f.blob) return f.blob; // 아직 올리지 않은 파일(양식에서 쪽 고르기)
     if (memory.has(f.id)) return memory.get(f.id);
     let blob = null;
     try { const hit = await tx("readonly", (s) => s.get(f.id)); blob = hit && hit.blob; } catch (e) {}
