@@ -98,8 +98,6 @@ html.sm-lock body { padding-right: var(--sm-gap, 0px); } /* 스크롤 막대가 
 .rm-two + .sm-f { margin-top: 16px; }
 .rm-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .rm-modes .sm-type { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 46px; padding: 0 6px; white-space: nowrap; }
-.rm-ic { flex: none; color: var(--sm-sub); }
-.rm-modes [aria-pressed="true"] .rm-ic { color: var(--sm-ink); }
 .rm-etc { grid-column: span 3; }
 .rm-dur { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #F4EFDF; font-size: 1rem; text-align: center; color: var(--sm-ink); font-variant-numeric: tabular-nums; }
 .rm-dur[hidden] { display: none; }

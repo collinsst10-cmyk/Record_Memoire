@@ -16,19 +16,6 @@ JJ.routeModal = (function () {
   const T = () => JJ.travel;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const MODES = [["walk", "도보"], ["car", "자동차"], ["taxi", "택시"], ["bus", "버스"], ["metro", "지하철"], ["train", "기차"], ["flight", "항공편"], ["ship", "선박"], ["etc", "기타"]];
-  // 이동수단 버튼의 작은 선 아이콘 (24×24)
-  const ICON = {
-    walk: '<circle cx="13" cy="4.5" r="1.7"/><path d="M9 21l2.2-6.2L9 12.5l1-5 3.2 1 2 2.6 2.6.9M11.2 14.8L14.5 17l1 4M10 7.5L7 9.3 6.2 12"/>',
-    car: '<path d="M4 15.5v-3l2-5h12l2 5v3zM4 12.5h16M6 15.5V18M18 15.5V18"/><path d="M7.5 14h.01M16.5 14h.01"/>',
-    taxi: '<path d="M4 16v-3l2-4.5h12l2 4.5v3zM4 13h16M6 16v2.5M18 16v2.5M10 8.5V5.5h4v3"/><path d="M7.5 14.5h.01M16.5 14.5h.01"/>',
-    bus: '<rect x="5" y="4" width="14" height="14" rx="2"/><path d="M5 11h14M12 4v7M7.5 18v2M16.5 18v2M8 14.8h.01M16 14.8h.01"/>',
-    metro: '<rect x="6" y="3.5" width="12" height="13" rx="3.5"/><path d="M6 10.5h12M9 16.5L6.5 20.5M15 16.5l2.5 4M9.3 13.5h.01M14.7 13.5h.01"/>',
-    train: '<path d="M7 4h7c3.3 0 5 5.5 5 9v1.5a2 2 0 0 1-2 2H5M5 4h2M5 10.5h13.4M12 4v6.5M4 20h16"/>',
-    flight: '<path d="M12 3c.9 0 1.4 1 1.4 2.4V10l7.1 4.2v1.8l-7.1-2v4l2.1 1.6V21L12 20l-3.5 1v-1.4l2.1-1.6v-4l-7.1 2v-1.8L10.600 10V5.400C10.600 4 11.100 3 12 3z"/>',
-    ship: '<path d="M4 13.500l8-2.500 8 2.500-2 5H6zM7 12.500V7.500h10v5M12 7.500V4.500M3.500 21c1.500 0 1.500-1 3-1s1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 2.500 1"/>',
-    etc: '<path d="M5 19l.8-3.600L15.500 5.700l2.800 2.800-9.700 9.700zM13.500 7.700l2.800 2.800"/>',
-  };
-  const icon = (k) => `<svg class="rm-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const modeLabel = (r) => (r.mode === "etc" ? r.modeText || "기타" : (MODES.find(([k]) => k === r.mode) || ["", ""])[1]);
   const hhmm = (n) => (n == null ? "" : `${String(Math.floor((n % 1440) / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`);
   const dur = (n) => (n >= 60 ? `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ""}` : `${n}분`);
@@ -61,7 +48,7 @@ JJ.routeModal = (function () {
             <div class="sm-times"><input class="sm-in" name="dep" value="${esc(val0.dep)}" inputmode="numeric" maxlength="5" placeholder="09:00" aria-label="출발 시간 (24시간제)" autocomplete="off"><span aria-hidden="true">~</span><input class="sm-in" name="arr" value="${esc(val0.arr)}" inputmode="numeric" maxlength="5" placeholder="10:00" aria-label="도착 시간 (24시간제)" autocomplete="off"></div>
             <p class="rm-dur" data-rm-dur aria-live="polite" hidden></p>
           </div>
-          <div class="sm-f"><span class="sm-lab" id="rm-mode-l">이동수단</span><div class="sm-types rm-modes" role="group" aria-labelledby="rm-mode-l">${MODES.map(([k, l]) => `<button type="button" class="sm-type" data-rm-mode="${k}" aria-pressed="${x.mode === k}">${icon(k)}<span>${l}</span></button>`).join("")}<input class="sm-in rm-etc" name="modeText" maxlength="30" value="${esc(x.modeText)}" placeholder="이동수단 직접 입력" aria-label="이동수단 직접 입력" autocomplete="off"${x.mode === "etc" ? "" : " hidden"}></div></div>
+          <div class="sm-f"><span class="sm-lab" id="rm-mode-l">이동수단</span><div class="sm-types rm-modes" role="group" aria-labelledby="rm-mode-l">${MODES.map(([k, l]) => `<button type="button" class="sm-type" data-rm-mode="${k}" aria-pressed="${x.mode === k}">${l}</button>`).join("")}<input class="sm-in rm-etc" name="modeText" maxlength="30" value="${esc(x.modeText)}" placeholder="이동수단 직접 입력" aria-label="이동수단 직접 입력" autocomplete="off"${x.mode === "etc" ? "" : " hidden"}></div></div>
           <div class="sm-f"><label class="sm-lab" for="rm-detail">이동 방법</label><textarea class="sm-in sm-memo" id="rm-detail" name="detail" maxlength="3000" rows="2" placeholder="노선, 탑승 위치, 환승 방법">${esc(x.detail)}</textarea></div>
           ${fld("cost", "이동 비용(원)", x.cost, 'type="number" min="0" inputmode="numeric"')}
           <div class="sm-f"><label class="sm-lab" for="rm-memo">메모</label><textarea class="sm-in sm-memo" id="rm-memo" name="memo" maxlength="3000" rows="2">${esc(x.memo)}</textarea></div>
