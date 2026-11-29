@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-29
 
+- Claude · claude/route-tickets — 이동경로 카드 · 상세 팝업을 티켓형으로(한 줄 3장 · 이동수단 아이콘 · 네이비 요약) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_route-tickets.md)
 - Claude · claude/knit-finish — 조안코안 완성 작품 등록 개선(제작 중인 작품을 골라 사진 · 완성일 · 소감만 추가) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-finish.md)
 - Claude · claude/knit-start-form — 조안코안 작품 시작 양식(도안 연계 참고 사진 · 제작 목적 · 바늘 검색), 도안 대표 사진, 작성 중 닫기 확인 팝업 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-start-form.md)
 - Claude · claude/knit-progress — 조안코안 작품 시작 → 완성 등록 구조(제작 중 | 완성), 전체개요 보기 전용 · 평균 제작 기간 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_knit-progress.md)
