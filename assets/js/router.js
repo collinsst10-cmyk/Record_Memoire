@@ -97,7 +97,19 @@ JJ.router = (function () {
   let current = null;
   let cleanup = null;
 
+  let shown = ""; // 지금 보이는 주소
+  // 작성 중인 양식이 있으면 JJ.router.hold = { dirty(), saving(), ask() → Promise, drop() } — 다른 메뉴 · 뒤로 가기 전에 확인
+  function onHash() {
+    const h = api.hold;
+    if (!h || location.hash === shown || !(h.saving() || h.dirty())) { render(); return; }
+    const want = location.hash;
+    history.pushState(history.state, "", location.pathname + location.search + (shown || "#home")); // 주소를 되돌려 두고 물어봄
+    if (h.saving()) { JJ.toast("저장하는 중이에요. 잠시만 기다려 주세요."); return; }
+    h.ask().then((ok) => { if (!ok) return; h.drop(); location.hash = want; });
+  }
+
   function render() {
+    shown = location.hash;
     const { path, query } = parseHash();
     const m = match(path);
     const params = { ...m.params, query };
@@ -142,10 +154,12 @@ JJ.router = (function () {
   function start() {
     interceptLinks();
     // 모달 바깥 클릭 · Esc 는 overlay.js 가 사이트 전체에 공통 적용
-    window.addEventListener("hashchange", render);
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("beforeunload", (e) => { if (api.hold && (api.hold.saving() || api.hold.dirty())) { e.preventDefault(); e.returnValue = ""; } });
     render();
   }
 
-  return { start, go, render, toPlain };
+  const api = { start, go, render, toPlain, hold: null };
+  return api;
 })();
 

@@ -938,6 +938,7 @@ function knitFileIds_(doc) {
       if (Array.isArray(f.parts)) f.parts.forEach(function (x) { ids.add(String(x)); }); else if (f.id) ids.add(String(f.id));
     });
     if (p.thumb && p.thumb.id) ids.add(String(p.thumb.id));
+    if (p.cover && p.cover.id) { ids.add(String(p.cover.id)); if (p.cover.thumb) ids.add(String(p.cover.thumb)); } // 따로 정한 대표 사진
   });
   return ids;
 }

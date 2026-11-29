@@ -1,0 +1,212 @@
+/**
+ * 조안코안 양식 조각 (2026-11-29, PC 기준) — views/knit.js · knit-patterns.js 가 같이 씀
+ * ---------------------------------------------------------
+ *   JJ.knitParts.confirmLeave()       작성 중 닫기 확인 팝업(화면 가운데) → Promise(true 면 닫기)
+ *   JJ.knitParts.needles(box, 글자)    바늘 검색 · 여러 개 선택(태그) · 직접 입력
+ *   JJ.knitParts.refs(box, 작품)       참고 사진: 「도안 연계」(도안의 대표 사진을 그대로 보여 줌 — 사진을 복사하지 않음) | 「직접 등록」
+ *   JJ.knitParts.PURPOSES · purpose    제작 목적 (한 가지만, 저장 값은 gift · me · junho)
+ */
+window.JJ = window.JJ || {};
+
+JJ.knitParts = (function () {
+  const D = () => JJ.knit, UI = () => JJ.knitUI;
+  const esc = (v) => JJ.esc(v == null ? "" : String(v));
+  const PURPOSES = [["gift", "선물용"], ["me", "나를 위해"], ["junho", "준호를 위해"]];
+  const purposeName = (k) => (PURPOSES.find(([v]) => v === k) || ["", ""])[1];
+  const patternCover = (p) => (p && (p.cover || p.thumb)) || null;
+  // 지금 보여 줄 참고 사진: 직접 등록한 것이 있고 「직접 등록」이면 그것, 아니면 연결한 도안의 대표 사진
+  function refPics(w) {
+    const p = w.patternId && D().pattern(w.patternId), mine = w.refs || [], c = patternCover(p);
+    if (mine.length && (w.refMode !== "pattern" || !c)) return mine;
+    return c ? [c] : [];
+  }
+
+  /* ---------- 작성 중 닫기 확인 ---------- */
+  let asking = null;
+  function confirmLeave() {
+    if (asking) return asking; // 겹쳐 뜨지 않게
+    asking = new Promise((done) => {
+      const dlg = document.createElement("dialog"), back = document.activeElement;
+      dlg.className = "kn-ask";
+      dlg.setAttribute("role", "alertdialog");
+      dlg.setAttribute("aria-labelledby", "kn-ask-t");
+      dlg.setAttribute("aria-describedby", "kn-ask-d");
+      dlg.innerHTML = `<h2 id="kn-ask-t">작성 중인 내용이 있어요.</h2><p id="kn-ask-d">저장하지 않은 내용은 사라집니다. 그래도 닫을까요?</p><div><button class="kn-btn kn-btn--navy" type="button" data-stay>계속 작성</button><button class="kn-btn" type="button" data-go>닫기</button></div>`;
+      document.body.append(dlg);
+      let ended = false, down = false;
+      const end = (ok) => {
+        if (ended) return;
+        ended = true; asking = null;
+        if (dlg.open) dlg.close();
+        setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
+        if (!ok && back && back.isConnected) back.focus({ preventScroll: true });
+        done(ok);
+      };
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); end(false); });
+      dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); } });
+      dlg.addEventListener("close", () => end(false));
+      dlg.addEventListener("pointerdown", (e) => { down = e.target === dlg && outside(dlg, e); });
+      dlg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) end("go" in b.dataset); else if (down && e.target === dlg && outside(dlg, e)) end(false); });
+      dlg.showModal();
+      dlg.querySelector("[data-stay]").focus();
+    });
+    return asking;
+  }
+  const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+
+  /* ---------- 검색 추천 목록 (방향키 · Enter · Esc) ---------- */
+  // find(글자) → [{ html, pick() , keep? }]   keep: 골라도 목록을 닫지 않음(분류 고르기)
+  function combo(input, ul, find) {
+    let items = [], at = -1;
+    const mark = (n) => { at = n; [...ul.children].forEach((li, i) => { li.setAttribute("aria-selected", String(i === at)); if (i === at) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); } }); if (at < 0) input.removeAttribute("aria-activedescendant"); };
+    function open() {
+      items = find(input.value.trim());
+      ul.innerHTML = items.map((x, i) => `<li role="option" id="${ul.id}-${i}" data-i="${i}" aria-selected="false">${x.html}</li>`).join("");
+      ul.hidden = !items.length;
+      ul.scrollTop = 0;
+      input.setAttribute("aria-expanded", String(!!items.length));
+      mark(items.length && input.value.trim() ? 0 : -1);
+    }
+    function shut() { ul.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
+    function choose(i) { const x = items[i]; if (!x) return; if (!x.keep) shut(); x.pick(); if (x.keep) open(); }
+    input.addEventListener("focus", open);
+    input.addEventListener("click", () => { if (ul.hidden) open(); });
+    input.addEventListener("input", open);
+    input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) shut(); }, 120));
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Escape" && !ul.hidden) { e.preventDefault(); e.stopPropagation(); shut(); }
+      else if ((e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); if (ul.hidden) open(); else if (items.length) mark((at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + items.length) % items.length); }
+      else if (e.key === "Enter") { e.preventDefault(); if (!ul.hidden && at >= 0) choose(at); }
+    });
+    ul.addEventListener("pointerdown", (e) => { e.preventDefault(); const li = e.target.closest("[data-i]"); if (li) choose(Number(li.dataset.i)); });
+    return { open, shut };
+  }
+  const attrs = (id) => `role="combobox" aria-expanded="false" aria-controls="${id}" aria-autocomplete="list" autocomplete="off"`;
+
+  /* ---------- 바늘 ---------- */
+  function needles(box, text, onChange) {
+    const N = JJ.knitNeedles, tags = N.split(text);
+    box.className = "kn-needle";
+    box.innerHTML = `<div class="kn-needle__in"><span data-tags></span><input id="kn-tool" maxlength="80" ${attrs("kn-tool-list")} placeholder="바늘 종류 · 호수 · mm 로 찾기"></div><ul class="sm-sugg kn-sugg" id="kn-tool-list" role="listbox" hidden></ul>`;
+    const input = box.querySelector("input"), wrap = box.querySelector("[data-tags]");
+    function paint() { JJ.motion.swap(wrap, () => { wrap.innerHTML = tags.map((t) => `<span class="kn-tag" data-tag="${esc(t)}">${esc(t)}<button type="button" data-untag="${esc(t)}" aria-label="${esc(t)} 빼기"></button></span>`).join(""); }); input.placeholder = tags.length ? "바늘 더하기" : "바늘 종류 · 호수 · mm 로 찾기"; }
+    function add(t) { const v = t.replace(/,/g, " ").replace(/\s+/g, " ").trim(); if (v && !tags.includes(v)) tags.push(v); input.value = ""; paint(); onChange(); input.focus(); }
+    const list = combo(input, box.querySelector("ul"), (q) => {
+      if (!q) return N.CATS.map((c) => ({ html: `<b>${esc(c)}</b><span>규격 보기</span>`, keep: true, pick() { input.value = `${c === "기타 바늘" ? "기타" : c.replace(/\(.*\)/, "")} `; } }));
+      const found = N.search(q).filter((x) => !tags.includes(x.label)).map((x) => ({ html: `<b>${esc(x.label)}</b><span>${esc(x.note || x.cat)}</span>`, pick: () => add(x.label) }));
+      const exact = tags.includes(q) || found.some((x) => x.html.includes(`<b>${esc(q)}</b>`));
+      return exact ? found : [...found, { html: `<b>「${esc(q)}」 직접 추가</b><span>목록에 없는 바늘</span>`, pick: () => add(q) }];
+    });
+    box.addEventListener("click", (e) => { const b = e.target.closest("[data-untag]"); if (b) { tags.splice(tags.indexOf(b.dataset.untag), 1); paint(); onChange(); input.focus(); list.shut(); } else if (e.target.closest(".kn-needle__in") && e.target !== input) input.focus(); });
+    input.addEventListener("keydown", (e) => { if (e.key === "Backspace" && !input.value && tags.length && !e.isComposing) { tags.pop(); paint(); onChange(); list.open(); } });
+    paint();
+    // 고르지 않고 적어만 둔 글자도 잃지 않게 함께 저장
+    return { value: () => N.join([...new Set([...tags, input.value.replace(/,/g, " ").trim()].filter(Boolean))]) };
+  }
+
+  /* ---------- 참고 사진: 도안 연계 | 직접 등록 ---------- */
+  const shrink = (file) => new Promise((yes, no) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); yes(c.toDataURL("image/jpeg", 0.8)); };
+    im.onerror = () => { URL.revokeObjectURL(url); no(new Error(`${file.name} 파일을 읽을 수 없어요.`)); };
+    im.src = url;
+  });
+  const MAX = 10;
+  function refs(box, w, onChange) {
+    let pid = w.patternId && D().pattern(w.patternId) ? w.patternId : "", find = !pid;
+    let mode = w.refMode || ((w.refs || []).length ? "upload" : "pattern");
+    const items = (w.refs || []).map((p) => ({ key: p.id, p })), done = new Map();
+    let at = 0, swapAt = -1;
+    const first = () => JSON.stringify([mode, pid, items.map((x) => x.key)]), start = first();
+    const pic = (x) => (x.p ? UI().img(x.p, "", true) : `<img src="${esc(x.url)}" alt="">`);
+    function patternHtml() {
+      const p = pid && D().pattern(pid), c = patternCover(p);
+      if (p && !find) return `<div class="kn-ref__pat"><b>${esc(p.name)}</b><span><a class="kn-link" href="#${JJ.router.toPlain(`/knit/pattern/${p.id}`)}" target="_blank" rel="noopener">도안 열기</a><button class="kn-link" type="button" data-change>변경</button><button class="kn-link" type="button" data-off>해제</button></span></div>
+        <div class="kn-ref__pic">${c ? UI().img(c, `${p.name} 대표 사진`, true) : ""}</div>`;
+      const any = D().patterns().length;
+      return `<div class="kn-ref__find"><input class="sm-in" id="kn-pat" maxlength="60" ${attrs("kn-pat-list")} aria-label="도안 찾기" placeholder="${any ? "도안 이름으로 찾기" : "등록된 도안이 없어요"}"${any ? "" : " disabled"}><ul class="sm-sugg kn-sugg kn-sugg--pat" id="kn-pat-list" role="listbox" hidden></ul></div>
+        <div class="kn-ref__pic kn-ref__pic--none"><p>${any ? "도안을 고르면 대표 사진이 여기에 보여요." : "도안 보기에서 도안을 등록하면 연결할 수 있어요."}</p></div>`;
+    }
+    function uploadHtml() {
+      const input = (label, cls) => `<label class="${cls}"><input type="file" accept="image/*" multiple aria-label="참고 사진 ${label}" data-file><span>${label}</span></label>`;
+      if (!items.length) return `<label class="kn-ref__drop"><input type="file" accept="image/*" multiple aria-label="참고 사진 추가" data-file><span>사진을 끌어 놓거나 눌러서 고르기</span><small>선택 입력</small></label>`;
+      at = Math.min(at, items.length - 1);
+      return `<div class="kn-ref__pic">${pic(items[at])}</div>
+        <div class="kn-ref__row"><div class="kn-thumbs">${items.length > 1 ? items.map((x, i) => `<button type="button" data-at="${i}" aria-label="참고 사진 ${i + 1}" aria-pressed="${i === at}">${x.p ? UI().img(x.p, "") : `<img src="${esc(x.url)}" alt="">`}</button>`).join("") : ""}</div>
+        <div class="kn-ref__acts">${items.length < MAX ? input("추가", "kn-link kn-file") : ""}<label class="kn-link kn-file"><input type="file" accept="image/*" aria-label="이 사진 변경" data-swap><span>변경</span></label><button class="kn-link" type="button" data-rm>삭제</button></div></div>`;
+    }
+    function paint() {
+      JJ.motion.swap(box, () => {
+        box.innerHTML = `<div class="kn-seg kn-seg--sm" role="tablist" aria-label="참고 사진">${[["pattern", "도안 연계"], ["upload", "직접 등록"]].map(([k, l]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${mode === k}"${mode === k ? ' class="is-active"' : ""}>${l}</button>`).join("")}</div>${mode === "pattern" ? patternHtml() : uploadHtml()}${mode === "upload" && pid && D().pattern(pid) ? `<p class="sm-note">연결한 도안 · ${esc(D().pattern(pid).name)}</p>` : ""}`;
+      });
+      JJ.cloud.hydrate(box);
+      const input = box.querySelector("#kn-pat");
+      if (!input) return;
+      combo(input, box.querySelector("ul"), (q) => {
+        const k = q.toLowerCase().replace(/\s+/g, "");
+        const xs = D().patterns().filter((p) => `${p.name}${p.source || ""}`.toLowerCase().replace(/\s+/g, "").includes(k)).slice(0, 30);
+        setTimeout(() => JJ.cloud.hydrate(box));
+        return xs.length ? xs.map((p) => ({ html: `<i class="kn-sugg__pic">${UI().img(patternCover(p), "")}</i><b>${esc(p.name)}</b><span>${esc(D().cat(p.catId).name)}</span>`, pick() { pid = p.id; find = false; paint(); onChange(); } })) : [{ html: "<span>찾는 도안이 없어요.</span>", keep: true, pick() {} }];
+      });
+      // 변경하려다 그만두면 원래 도안으로
+      input.addEventListener("keydown", (e) => { if (e.key === "Escape" && pid && find) { e.preventDefault(); e.stopPropagation(); find = false; paint(); } });
+      input.addEventListener("blur", () => setTimeout(() => { if (pid && find && box.contains(input) && document.activeElement !== input) { find = false; paint(); } }, 200));
+    }
+    function add(files) {
+      let bad = "";
+      [...files].forEach((file) => {
+        if (!file.type.startsWith("image/")) { bad = "사진 파일만 등록할 수 있어요."; return; }
+        if (swapAt < 0 && items.length >= MAX) { bad = `참고 사진은 ${MAX}장까지 등록할 수 있어요.`; return; }
+        const x = { key: D().newId("new"), file, url: URL.createObjectURL(file) };
+        if (swapAt >= 0) { if (items[swapAt].url) URL.revokeObjectURL(items[swapAt].url); items[swapAt] = x; swapAt = -1; } else { items.push(x); at = items.length - 1; }
+      });
+      swapAt = -1;
+      if (bad) JJ.toast(bad);
+      mode = "upload"; paint(); onChange();
+    }
+    box.addEventListener("change", (e) => { if (!e.target.files) return; if ("swap" in e.target.dataset) swapAt = at; const fs = [...e.target.files]; if (fs.length) add(fs); });
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const s = b.dataset;
+      if (s.mode) { if (s.mode === mode) return; mode = s.mode; paint(); onChange(); box.querySelector(`[data-mode="${mode}"]`).focus(); }
+      else if ("change" in s) { find = true; paint(); box.querySelector("#kn-pat").focus(); }
+      else if ("off" in s) { pid = ""; find = true; paint(); onChange(); const i = box.querySelector("#kn-pat"); if (!i.disabled) i.focus(); }
+      else if (s.at) { at = Number(s.at); paint(); box.querySelector(`[data-at="${at}"]`).focus(); }
+      else if ("rm" in s) { const x = items.splice(at, 1)[0]; if (x.url) URL.revokeObjectURL(x.url); at = Math.max(0, at - 1); paint(); onChange(); const n = box.querySelector("[data-rm], [data-file]"); if (n) n.focus(); }
+    });
+    box.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("is-over"); } });
+    box.addEventListener("dragleave", (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("is-over"); });
+    box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("is-over"); if (e.dataTransfer.files.length) add(e.dataTransfer.files); });
+    paint();
+    return {
+      changed: () => first() !== start,
+      patternId: () => pid,
+      mode: () => mode,
+      refresh: () => { if (pid && !D().pattern(pid)) { pid = ""; find = true; } if (mode === "pattern" && !find) paint(); }, // 도안 대표 사진이 바뀌면
+      async upload(say) {
+        const out = [], fresh = items.filter((x) => x.file).length;
+        let n = 0;
+        for (const x of items) {
+          let p = x.p || done.get(x.key);
+          if (x.file) say(`사진 올리는 중 ${++n}/${fresh}`);
+          if (!p) {
+            if (!JJ.cloud.enabled) p = { id: D().newId("local"), src: await shrink(x.file) };
+            else { const ph = await JJ.cloud.uploadPhoto(x.file, 720); p = { id: ph.id, thumb: ph.thumb || "" }; }
+            p.name = x.file.name.slice(0, 100);
+            done.set(x.key, p);
+          }
+          out.push(p);
+        }
+        return out;
+      },
+      cancel() { if (JJ.cloud.enabled && done.size) JJ.cloud.discard([...done.values()]); },
+      used(list) { const ids = new Set(list.map((p) => p.id)), left = [...done.values()].filter((p) => !ids.has(p.id)); if (JJ.cloud.enabled && left.length) JJ.cloud.discard(left); done.clear(); },
+      free() { items.forEach((x) => x.url && URL.revokeObjectURL(x.url)); },
+    };
+  }
+
+  const purposeHtml = (now) => `<div class="kn-purp" role="group" aria-label="제작 목적">${PURPOSES.map(([k, l]) => `<button type="button" data-pick="purpose" data-v="${k}" aria-pressed="${now === k}">${l}</button>`).join("")}</div>`;
+  return { PURPOSES, purposeName, purposeHtml, patternCover, refPics, confirmLeave, needles, refs };
+})();

@@ -29,6 +29,7 @@
           <label class="kp-drop" data-drop><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="도안 파일 추가"><span>파일 선택 또는 끌어 놓기</span><small>PDF · JPG · PNG · WEBP, 파일마다 100MB 까지</small></label>
           <p class="sm-note" data-fnote role="status"></p>
           <div class="sm-f" data-apart hidden></div>
+          <div class="sm-f kp-cov" data-cov hidden></div>
         </div>
         <div>
           <div class="sm-f" data-namebox><label class="sm-lab" for="kp-name">도안명 <em class="kn-req">필수</em></label><input class="sm-in" id="kp-name" name="name" maxlength="100" value="${esc(x.name)}" autocomplete="off"></div>
@@ -39,18 +40,57 @@
         </div>
       </div>
       <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
-        <div class="sm-acts" data-acts><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">저장</button></div>
-        <div class="sm-acts" data-ask="leave" hidden><button class="sm-btn" type="button" data-keep>계속 작성</button><button class="sm-btn sm-btn--leave" type="button" data-leave>저장하지 않고 닫기</button></div></div></form>`, {
+        <div class="sm-acts" data-acts><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">저장</button></div></div></form>`, {
       cls: "kn-dlg--wide",
       dirty: () => changed || snap() !== first,
       saving: () => saving,
-      onClose: () => { if (!saved && up.length) K().discard(up); },
+      onClose: () => { freeCov(); resetDoc(); pageTurn++; if (!saved && up.length) K().discard(up); },
       onData: () => { if (cat && !D().cats().some((c) => c.id === cat)) cat = ""; form.querySelector("[data-chips]").innerHTML = chips(); },
     });
     const form = d.dlg.querySelector("form"), f = form.elements, $ = (s) => form.querySelector(s), err = $("[data-err]"), box = $("[data-files]"), note = $("[data-fnote]");
     const snap = () => [f.name.value, cat, f.source.value, f.date.value, f.memo.value].join("\n");
     const first = snap();
 
+    /* 대표 사진: 첫 쪽(기본) · 직접 등록 · 특정 쪽 */
+    let cov = { kind: x.cover ? "keep" : "none" }, pageOpen = false, pageDoc = null, pageTurn = 0;
+    const freeCov = () => { if (cov.kind === "photo") URL.revokeObjectURL(cov.url); };
+    function paintCov() {
+      const el = $("[data-cov]"), one = items[0];
+      el.hidden = !one || splitOn();
+      if (el.hidden) { el.innerHTML = ""; return; }
+      const src = cov.kind === "keep" ? UI().img(x.cover, "대표 사진") : cov.url ? `<img src="${esc(cov.url)}" alt="대표 사진">` : one.n ? `<img src="${esc(one.n.thumb)}" alt="첫 쪽">` : x.thumb && x.files[0] && one.key === x.files[0].id ? UI().img(x.thumb, "첫 쪽") : "";
+      const name = cov.kind === "none" ? "첫 쪽 (기본)" : cov.kind === "page" ? `${cov.page}쪽` : cov.kind === "keep" ? (x.cover.kind === "page" ? `${x.cover.page}쪽` : "등록한 사진") : "등록한 사진";
+      el.innerHTML = `<span class="sm-lab">대표 사진</span><div class="kp-cov__in"><span class="kp-cov__pic">${src}</span><div><p>${name}</p>
+        <div class="kp-cov__acts"><label class="kn-link kn-file"><input type="file" accept="image/*" data-covfile aria-label="대표 사진 등록"><span>사진 등록</span></label><button class="kn-link" type="button" data-covpage aria-expanded="${pageOpen}">쪽 고르기</button>${cov.kind === "none" ? "" : '<button class="kn-link" type="button" data-covoff>첫 쪽으로</button>'}</div>
+        ${pageOpen ? `<div class="kp-cov__page"><button class="sm-btn" type="button" data-covstep="-1" aria-label="이전 쪽">이전</button><input class="sm-in" data-covno inputmode="numeric" value="${cov.page || 1}" aria-label="쪽 번호"> / ${pagesOf(items.map((i) => i.f || i.n))}<button class="sm-btn" type="button" data-covstep="1" aria-label="다음 쪽">다음</button></div>` : ""}</div></div>`;
+      JJ.cloud.hydrate(el);
+    }
+    async function pickPage(n) {
+      const total = pagesOf(items.map((i) => i.f || i.n)), my = ++pageTurn;
+      n = Math.min(Math.max(1, n || 1), total);
+      const pic = $(".kp-cov__pic");
+      if (pic) pic.setAttribute("aria-busy", "true");
+      try {
+        if (!pageDoc) pageDoc = K().open({ files: items.map((i) => i.f || { id: i.key, type: i.n.type, pages: i.n.pages, size: i.n.size, blob: i.n.file }) });
+        const url = await pageDoc.image(n, 1100);
+        if (my !== pageTurn || !d.dlg.isConnected) return;
+        freeCov();
+        cov = { kind: "page", page: n, url };
+        changed = true;
+        const had = document.activeElement && document.activeElement.dataset.covstep;
+        paintCov();
+        if (had) $(`[data-covstep="${had}"]`).focus();
+      } catch (e) { if (my === pageTurn && d.dlg.isConnected) err.textContent = e.message; }
+    }
+    const resetDoc = () => { if (pageDoc) { pageDoc.close(); pageDoc = null; } }; // 파일 구성이 바뀌면 다시 엶
+    async function saveCover() {
+      if (cov.kind === "keep") return x.cover;
+      if (cov.kind === "none") return null;
+      if (cov.kind === "page") { const t = await K().uploadThumb(cov.url); up.push(t.id); return { ...t, kind: "page", page: cov.page }; }
+      if (JJ.cloud.enabled) { const ph = await JJ.cloud.uploadPhoto(cov.file, 720); up.push(ph.id); if (ph.thumb) up.push(ph.thumb); return { id: ph.id, thumb: ph.thumb || "", kind: "photo" }; }
+      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error("사진을 읽지 못했어요.")); r.readAsDataURL(cov.file); });
+      return { ...(await K().uploadThumb(data)), kind: "photo" };
+    }
     const splitOn = () => isNew && items.length > 1 && (apart == null ? items.some((i) => i.n && i.n.type === "application/pdf") : apart);
     function paint() {
       JJ.motion.swap(box, () => {
@@ -62,6 +102,8 @@
       ap.innerHTML = ap.hidden ? "" : `<span class="sm-lab">파일 ${items.length}개</span><div class="sm-types"><button class="sm-type" type="button" data-ap="0" aria-pressed="${!on}">하나의 도안으로</button><button class="sm-type" type="button" data-ap="1" aria-pressed="${on}">파일마다 따로</button></div>`;
       $("[data-namebox]").hidden = on;
       if (!named && items.length) f.name.value = K().baseName((items[0].f || items[0].n).name);
+      resetDoc();
+      paintCov();
       const total = pagesOf(items.map((i) => i.f || i.n));
       note.textContent = checking ? "파일을 확인하고 있어요." : items.length ? `모두 ${total}쪽${!isNew && D().note(x.id) && items.map((i) => i.key).join() !== started ? " · 쪽 순서가 바뀌면 정리본의 쪽 연결이 어긋날 수 있어요." : ""}` : "";
     }
@@ -78,7 +120,10 @@
       }
       if (bad.length) err.textContent = bad.slice(0, 2).join(" ");
     }
-    form.addEventListener("change", (e) => { if (e.target.type === "file") { const fs = [...e.target.files]; e.target.value = ""; add(fs); } });
+    form.addEventListener("change", (e) => {
+      if ("covfile" in e.target.dataset) { const file = e.target.files[0]; if (!file) return; if (!file.type.startsWith("image/")) { err.textContent = "사진 파일만 등록할 수 있어요."; return; } freeCov(); pageTurn++; cov = { kind: "photo", file, url: URL.createObjectURL(file) }; pageOpen = false; changed = true; paintCov(); return; }
+      if ("covno" in e.target.dataset) { pickPage(Number(e.target.value.replace(/\D/g, ""))); return; }
+      if (e.target.type === "file") { const fs = [...e.target.files]; e.target.value = ""; add(fs); } });
     f.name.addEventListener("input", () => { named = true; });
     form.addEventListener("input", () => { err.textContent = ""; });
     form.addEventListener("click", (e) => {
@@ -87,6 +132,9 @@
       const s = b.dataset;
       if (s.cat) { cat = s.cat; form.querySelectorAll("[data-cat]").forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.cat === cat))); err.textContent = ""; }
       else if ("cats" in s) o.openCats();
+      else if ("covpage" in s) { pageOpen = !pageOpen; paintCov(); if (pageOpen) pickPage(cov.page || (x.cover && x.cover.page) || 1); }
+      else if (s.covstep) pickPage((cov.page || 1) + Number(s.covstep));
+      else if ("covoff" in s) { freeCov(); pageTurn++; cov = { kind: "none" }; pageOpen = false; changed = true; paintCov(); }
       else if (s.ap) { apart = s.ap === "1"; paint(); }
       else if (s.mv || "rm" in s) {
         const key = b.closest("[data-key]").dataset.key, i = items.findIndex((y) => y.key === key);
@@ -152,6 +200,7 @@
           let thumb = x.thumb;
           if (isNew || !thumb || files[0].id !== (x.files[0] || {}).id) { thumb = await K().uploadThumb(g[0].n ? g[0].n.thumb : await K().thumbOf(files[0])); up.push(thumb.id); }
           const item = { id, name: groups.length > 1 ? K().baseName(files[0].name) || "도안" : f.name.value.trim(), ...base, files, pages: pagesOf(files), thumb };
+          if (groups.length === 1) item.cover = await saveCover();
           if (isNew) item.createdAt = new Date().toISOString();
           if (!isNew && !D().pattern(id)) throw new Error("이미 삭제된 도안이에요.");
           ops.push({ coll: "patterns", item, edit: !isNew });
@@ -179,7 +228,7 @@
   const catText = () => { const c = catOptions().find(([k]) => k === filter.cat); if (!c) filter.cat = ""; return c ? c[1].name : "전체 종류"; };
   function card(p) {
     return `<li class="kn-item" data-flip="${esc(p.id)}"><a class="kn-card kp-card" href="#/knit/pattern/${esc(p.id)}">
-      <span class="kn-pic">${UI().img(p.thumb, p.name)}</span>
+      <span class="kn-pic">${UI().img(JJ.knitParts.patternCover(p), p.name)}</span>
       <span class="kn-card__name">${esc(p.name)}</span>
       <span class="kn-card__meta">${UI().catHtml(D().cat(p.catId))}<span>${p.pages || 1}쪽</span></span></a></li>`;
   }
