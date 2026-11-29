@@ -78,7 +78,7 @@ JJ.views.maji = (() => {
         if(loading||dlg.open)return;
         loading=true;
         try{if(cloud){status.textContent="Drive에서 불러오는 중…";const res=await JJ.cloud.api("majiList");if(!alive)return;accept(res.archive);}
-          ready=true;status.textContent=cloud?"Google Drive와 동기화됨":"미리보기 · 이 창에서만 기록이 유지돼요.";draw();
+          ready=true;status.textContent=cloud?"":"미리보기 · 이 창에서만 기록이 유지돼요.";draw();
         }catch(e){if(alive){ready=false;status.innerHTML='마지 기록을 불러올 수 없어요. 서버 연결과 배포 버전을 확인해 주세요. <button data-retry>다시 시도</button>';}}finally{loading=false;}
       }
       function modal(html){box.classList.remove("mj-zoom");box.innerHTML='<button class="mj-close" data-close aria-label="닫기">닫기</button>'+html;if(!dlg.open)dlg.showModal();JJ.cloud.hydrate(box);}

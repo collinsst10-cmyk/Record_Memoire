@@ -18,7 +18,7 @@ JJ.views.trips = {
   syncText(state) {
     const i = JJ.icon("info");
     switch (state) {
-      case "drive":       return `<span class="sync-note__dot is-ok"></span>구글 드라이브에 저장돼요. 두 사람이 같은 계획을 함께 봅니다.`;
+      case "drive":       return "";
       case "unsupported": return `${i}<span>지금은 <strong>이 기기에만</strong> 저장돼요. 함께 보려면 드라이브 서버(Apps Script)를 새 버전으로 업데이트해야 해요.</span>`;
       case "error":       return `${i}<span>드라이브에 저장하지 못했어요. 이 기기에는 저장되어 있어요.</span>`;
       default:            return `${i}<span>미리보기 모드예요. 예시 여행이 보이고, 이 브라우저에만 저장돼요.</span>`;
