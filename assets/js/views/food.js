@@ -222,32 +222,44 @@ JJ.food = (function () {
     const groups = [], now = cur();
     cities().forEach((c) => { const g = groups.find((y) => y.cc === c.country); if (g) g.list.push(c); else groups.push({ cc: c.country, list: [c] }); });
     if (strays().length) groups.push({ cc: "", list: [{ id: "none", name: "도시 미정" }] });
-    return groups.map((g) => `
-      <section class="fd-ctry" style="--n:${g.list.length}">
-        <h3 class="fd-ctry__h">${flag(g.cc)}<span>${esc(g.cc ? countryName(g.cc) : g.list[0].id === "none" ? "기타" : "국가 미정")}</span></h3>
-        <ul class="fd-ccs" role="list">${g.list.map((c) => {
-          const n = split(c.id), on = c.id === now;
-          return `<li><button class="fd-cc${on ? " is-active" : ""}" type="button" data-fd-city-tab="${esc(c.id)}" aria-pressed="${on}">${c.id === "none" ? '<span class="fd-cc__img geo-noimg" aria-hidden="true"></span>' : ctx.cityImg(c.id, "fd-cc__img")}<span class="fd-cc__row"><b>${esc(c.name)}</b><span class="fd-cc__n"><span>맛집 ${n.food.length}</span><span>카페 ${n.cafe.length}</span></span></span></button></li>`;
-        }).join("")}</ul>
-      </section>`).join("");
+    return `
+      <div class="fd-box__h"><h3>여행 도시</h3><span>${cities().length}개 도시</span></div>
+      <div class="fd-ctrys">${groups.map((g) => `
+        <section class="fd-ctry${g.list.length > 1 ? " fd-ctry--wide" : ""}">
+          <h4 class="fd-ctry__h">${flag(g.cc)}<span>${esc(g.cc ? countryName(g.cc) : g.list[0].id === "none" ? "기타" : "국가 미정")}</span></h4>
+          <ul class="fd-ccs" role="list">${g.list.map((c) => {
+            const n = split(c.id), on = c.id === now;
+            return `<li><button class="fd-cc${on ? " is-active" : ""}" type="button" data-fd-city-tab="${esc(c.id)}" aria-pressed="${on}">${c.id === "none" ? '<span class="fd-cc__img geo-noimg" aria-hidden="true"></span>' : ctx.cityImg(c.id, "fd-cc__img")}<span class="fd-cc__row"><span class="fd-cc__txt"><b>${esc(c.name)}</b><span class="fd-cc__n">맛집 ${n.food.length} · 카페 ${n.cafe.length}</span></span><i class="fd-cc__on" aria-hidden="true"></i></span></button></li>`;
+          }).join("")}</ul>
+        </section>`).join("")}</div>`;
   }
+  // 고른 도시의 제목 + 저장한 장소 수 (맛집 + 카페)
+  function overheadHtml() {
+    const id = cur(), c = cityOf(id);
+    return `<div class="fd-over__h"><div><h3>${c ? flag(c.country) : ""}<span>${esc(c ? c.name : "도시 미정")}</span></h3><p>가고 싶은 장소</p></div><p class="fd-over__n"><span>저장한 장소</span><b>${inCity(id).length}</b></p></div>`;
+  }
+  // 빈 목록 표시 (식기 · 커피잔)
+  const NONE_ICON = {
+    food: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v5a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 21v-7M17 14c-1.7 0-2.5-1.6-2.5-5s1-6 2.5-6z"/></svg>',
+    cafe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3v2.5M12.5 3v2.5"/></svg>',
+  };
   function overHtml() {
-    const s = st(), n = split(cur());
+    const s = st(), id = cur(), n = split(id), where = (cityOf(id) || { name: "도시 미정" }).name;
     const card = (x) => `
       <li class="fd-item${s.sheet === x.id ? " is-sel" : ""}" data-fd-item="${esc(x.id)}">
         <button class="fd-item__open" type="button" data-fd-open="${esc(x.id)}">
           ${thumb(x, "fd-item__cover")}
           <span class="fd-item__body">
             <span class="fd-item__name">${esc(x.name)}</span>
-            <span class="fd-item__sub">${esc(kindText(x))}</span>
-            ${x.memo ? `<span class="fd-item__sub fd-item__memo">${esc(x.memo)}</span>` : ""}
+            <span class="fd-item__sub">${esc([kindText(x), where].join(" · "))}</span>
           </span>
         </button>
-        <div class="fd-item__side">${visitsHtml(x)}<span class="fd-item__acts">${stBtn(x)}<a class="fd-mini" href="${esc(gmaps(x))}" target="_blank" rel="noopener" aria-label="${esc(x.name)} Google Maps에서 열기">Google Maps</a></span></div>
+        <div class="fd-item__side">${visitsHtml(x)}${stBtn(x)}<button class="fd-mini" type="button" data-fd-open="${esc(x.id)}" aria-label="${esc(x.name)} 상세보기">상세보기</button></div>
       </li>`;
     const col = (k, title) => {
       const xs = n[k].slice().sort((a, b) => (b.order || 0) - (a.order || 0));
-      return `<section class="fd-col fd-col--${k}" aria-label="${title}"><h3 class="fd-col__h"><span>${title}</span><b>${xs.length}</b></h3>${xs.length ? `<ul class="fd-list" role="list">${xs.map(card).join("")}</ul>` : `<p class="fd-empty">저장한 ${k === "cafe" ? "카페가" : "맛집이"} 없어요. 맛집 검색에서 찾아 저장해 보세요.</p>`}</section>`;
+      const body = xs.length ? `<ul class="fd-list" role="list">${xs.map(card).join("")}</ul>` : `<div class="fd-col__none">${NONE_ICON[k]}<p>아직 저장한 ${k === "cafe" ? "카페가" : "맛집이"} 없어요.<br>맛집 검색에서 장소를 찾아보세요.</p></div>`;
+      return `<section class="fd-col fd-col--${k}" aria-label="${title}"><h4 class="fd-col__h"><span>${title}</span><b>${xs.length}</b></h4><div class="fd-col__b">${body}</div></section>`;
     };
     return col("food", "가고 싶은 맛집") + col("cafe", "가고 싶은 카페");
   }
@@ -679,14 +691,14 @@ JJ.food = (function () {
         } else if (n === "slim" || n === "slimuse") {
           if (n === "slim" && typing(el)) return; // 입력 중에는 다시 그리지 않음
           el.innerHTML = n === "slim" ? slimHtml() : live() ? slimUseHtml() : "";
-        } else JJ.motion.swap(el, () => { el.innerHTML = { tabs: tabsHtml, top: topHtml, cities: citiesHtml, over: overHtml, pick: pickHtml, find: findHtml, usage: usageHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
+        } else JJ.motion.swap(el, () => { el.innerHTML = { tabs: tabsHtml, top: topHtml, cities: citiesHtml, overhead: overheadHtml, over: overHtml, pick: pickHtml, find: findHtml, usage: usageHtml, head: headHtml, saved: savedHtml, peek: peekHtml, layers: layersHtml }[n](); });
         JJ.cloud.hydrate(el);
       });
       const fd0 = root.querySelector("[data-fd]");
       fd0.dataset.view = s.tab === "over" ? "list" : vw(); fd0.dataset.tab = s.tab; fd0.dataset.sheet = s.sheet ? "1" : ""; fd0.dataset.panel = live() && s.panel ? "1" : "";
       applyLimits();
     };
-    const lists = () => (s.tab === "over" ? ["cities", "over"] : ["pick", "head", "saved", "slim"]); // 보이는 화면만
+    const lists = () => (s.tab === "over" ? ["cities", "overhead", "over"] : ["pick", "head", "saved", "slim"]); // 보이는 화면만
     const all = () => { paint("tabs", "top", ...lists(), "slimuse", ...(live() ? ["find", "usage", "layers"] : []), "results", "peek", "sheet"); drawPins(); };
 
     const typing = (box) => { const ae = document.activeElement; return !!(ae && box && box.contains(ae) && ae.matches("input:not([type=checkbox]), textarea, select")); };
@@ -927,7 +939,10 @@ JJ.food = (function () {
       Object.assign(s, { city: id, results: [], resState: "idle", panel: false, linkFor: "", sel: null, sheet: null });
       token++;
       hideHere();
-      if (s.tab === "over") return paint("cities", "over", "sheet");
+      if (s.tab === "over") { // 도시 카드는 선택 표시만 바꾸고 아래 영역만 다시 그림
+        root.querySelectorAll(".fd-cc").forEach((b) => { const on = b.dataset.fdCityTab === id; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
+        return paint("overhead", "over", "sheet");
+      }
       alignTop();
       paint("pick", "head", "saved", "slim", ...(live() ? ["find", "layers"] : []), "results", "peek", "sheet");
       drawPins();
@@ -1321,8 +1336,8 @@ JJ.food = (function () {
         <div class="fd-tabsbar"><div class="fd-tabs l3" role="tablist" aria-label="맛집탐방 메뉴" data-fd-part="tabs"></div></div>
         <div class="fd-slim"><div class="fd-slim__box"><div class="fd-slim__main" data-fd-part="slim"></div><div class="fd-slim__side" data-fd-part="slimuse"></div></div></div>
         <div class="fd-top" data-fd-part="top"></div>
-        <div class="fd-ctrys" data-fd-part="cities"></div>
-        <div class="fd-over"><div class="fd-cols" data-fd-part="over"></div></div>
+        <section class="fd-box" aria-label="여행 도시" data-fd-part="cities"></section>
+        <section class="fd-box" aria-label="저장한 장소"><div data-fd-part="overhead"></div><div class="fd-over"><div class="fd-cols" data-fd-part="over"></div></div></section>
         <div class="fd-bar">
           <div class="fd-find"><div class="fd-cities" role="group" aria-label="도시 선택" data-fd-part="pick"></div><div data-fd-part="find"></div></div>
           <aside class="fd-usage" data-fd-part="usage" aria-label="Google Maps API 사용량"></aside>
