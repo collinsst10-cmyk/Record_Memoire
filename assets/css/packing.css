@@ -308,3 +308,10 @@
   .pk-conf li > :is(.pk-pick, .pk-step) { grid-column: 2 / -1; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { .pk-chip, .pk-pickcard { transition: none; } }
+
+.pk-recommended { grid-column: 1 / -1; display: grid; gap: 5px; font-size: .8rem; color: #526D87; }
+.pk-recommended > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.pk-recommended > div:empty { display: none; }
+.pk-recommended:has(> div:empty) { display: none; }
+.pk-recommended button { padding: 4px 9px; border: 1px solid #DED6BC; border-radius: 6px; background: #FFFDF4; color: #203A59; font: inherit; cursor: pointer; }
+.pk-recommended button:hover, .pk-recommended button:focus-visible { background: #D7E5F2; }
