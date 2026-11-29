@@ -3,6 +3,7 @@
    팝업의 입력 칸 · 버튼은 sched-modal.css 의 .sm-* 를 같이 씀
    ========================================================= */
 .cf { --cf-sub: #66758A; --cf-line: #E6DDC2; --cf-card: #FFFDF4; --cf-seen: #1F3A5F; --cf-wish: #D9A43A; padding-top: 12px; padding-bottom: 64px; }
+.cf:has([data-map]) { padding-bottom: 20px; }
 .cf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cf-dot { margin: 0 6px; font-style: normal; color: var(--c-line-strong); }
 .cf-sync { margin: 0; font-size: var(--fs-xs); color: var(--c-muted); }
@@ -74,24 +75,37 @@
 .cf-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 .cf-key--seen { background: #1F3A5F; }
 .cf-key--wish { background: #D9A43A; }
-.cf-map { position: relative; z-index: 0; height: max(440px, calc(100svh - var(--header-h) - 230px)); border-radius: 16px; overflow: hidden; background: #EFE9D6; }
+.cf-map { position: relative; z-index: 0; height: calc(100svh - var(--header-h) - 190px); min-height: 360px; border-radius: 16px; overflow: hidden; background: #EFE9D6; }
 .cf-noloc { margin: 10px 2px 0; font-size: .8125rem; color: var(--c-muted); }
 .cf-noloc button { padding: 0 4px; border: 0; background: none; font: inherit; color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.cf-pinwrap { border: 0; background: none; }
 .cf-pin { position: absolute; left: 2px; top: 2px; box-sizing: border-box; width: 22px; height: 22px; border: 2px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 1px 5px rgba(31, 58, 95, .4); transition: scale .2s ease; transform-origin: 0 100%; }
 .cf-pin--seen { background: #1F3A5F; }
 .cf-pin--wish { background: #D9A43A; }
-.cf-pinwrap:hover .cf-pin { scale: 1.15; }
-.cf-map .leaflet-container, .cf-map.leaflet-container, .cf-minimap.leaflet-container { font-family: inherit; }
-.cf-map .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 14px; background: #FFFDF4; color: var(--c-ink); box-shadow: 0 14px 34px -14px rgba(31, 58, 95, .5); }
-.cf-map .leaflet-popup-content { margin: 0; font-size: .875rem; line-height: 1.5; }
-.cf-map .leaflet-popup-tip { background: #FFFDF4; }
-.cf-pop { padding-bottom: 14px; }
-.cf-pop > :not(.cf-pic) { margin: 0 16px; }
-.cf-pop .cf-pic { border-radius: 0; aspect-ratio: 16 / 10; }
-.cf-pop > .cf-pop__state { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-size: .75rem; color: var(--c-muted); }
-.cf-pop__name { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); }
-.cf-pop > .cf-pop__meta { margin-bottom: 6px; font-size: .8125rem; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.cf-pin:hover { scale: 1.15; }
+.cf-map, .cf-minimap { font-family: var(--font-sans); }
+.cf-pop { width: 284px; overflow: hidden; border-radius: 14px; background: #FFFDF4; color: var(--c-ink); font-family: var(--font-sans); font-size: .875rem; line-height: 1.5; cursor: default; box-shadow: 0 14px 34px -14px rgba(31, 58, 95, .5); }
+.cf-pop p { margin: 0; }
+.cf-pop .cf-pic { border-radius: 0; aspect-ratio: 16 / 9; }
+.cf-pop__in { padding: 12px 16px 14px; }
+.cf-pop__state, .cf-pop__state > span { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--c-muted); }
+.cf-pop__state > button { margin: -4px -6px -4px auto; padding: 4px 6px; border: 0; background: none; font: inherit; color: var(--c-muted); cursor: pointer; }
+.cf-pop__state > button:hover { color: var(--navy); }
+.cf-pop__name { font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); overflow-wrap: anywhere; }
+.cf-pop__meta { font-size: .8125rem; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.cf-pop .cf-pop__rate { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; font-size: .8125rem; color: var(--c-ink-soft); }
+.cf-pop__rate .cf-star { font-size: .8125rem; }
+.cf-pop .cf-pop__acts { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; }
+.cf-pop__acts .cf-link { font-size: .8125rem; }
+.cf-links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
+.cf-pos { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cf-map.is-off { overflow-y: auto; }
+.cf-off { padding: 28px 30px; font-size: .9375rem; color: var(--navy); }
+.cf-off > p { margin: 0; }
+.cf-off ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 26px; margin: 20px 0 0; padding: 0; list-style: none; }
+.cf-off li { display: flex; align-items: center; gap: 10px; min-height: 38px; }
+.cf-off li button { min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.cf-off li button:hover { color: var(--c-accent); }
+.cf-off li span { flex: none; font-size: .8125rem; color: var(--c-muted); }
 
 /* ---------- 팝업 ---------- */
 .cf-dlg.sm { width: min(920px, calc(100vw - 64px)); }

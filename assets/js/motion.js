@@ -18,8 +18,8 @@ JJ.motion = (function () {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const main = () => document.getElementById("main");
   const STATE = '.is-active,.is-on,.is-selected,[aria-current]:not([aria-current="false"]),[aria-selected="true"],[aria-pressed="true"]';
-  const OPAQUE = "svg,canvas,video,iframe,picture,.leaflet-container"; // 안을 비교하지 않는 요소
-  const NOSIZE = "svg,img,picture,canvas,video,iframe,input,textarea,select,table,thead,tbody,tfoot,tr,td,th,dialog,summary,.leaflet-container";
+  const OPAQUE = "svg,canvas,video,iframe,picture,.leaflet-container,.jj-map"; // 안을 비교하지 않는 요소
+  const NOSIZE = "svg,img,picture,canvas,video,iframe,input,textarea,select,table,thead,tbody,tfoot,tr,td,th,dialog,summary,.leaflet-container,.jj-map";
   const NOMOVE = /^(TR|TD|TH|THEAD|TBODY|TFOOT|OPTION|OPTGROUP|COL|COLGROUP|DIALOG|BR)$/;
   const FIXED = ".fd-sheet:not([hidden]),.is-full"; // position:fixed 를 품은 요소는 translate 하지 않음
   // 선택 배경을 ::before / ::after 로 그리는 메뉴 → 그 가상 요소를 미끄러뜨림
@@ -105,7 +105,7 @@ JJ.motion = (function () {
       if (img && (a.name === "src" || a.name === "class" || a.name === "style")) continue;
       s += ` ${a.name}=${a.name === "src" ? a.value.slice(0, 200) : a.value}`;
     }
-    if (!el.matches(".leaflet-container,canvas,video,iframe")) {
+    if (!el.matches(".leaflet-container,.jj-map,canvas,video,iframe")) {
       for (const n of el.childNodes) {
         if (n.nodeType === 1) s += sig(n, memo);
         else if (n.nodeType === 3 && n.nodeValue.trim()) s += "|" + n.nodeValue.trim();
