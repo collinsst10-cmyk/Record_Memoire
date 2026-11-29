@@ -853,3 +853,15 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .hm-pin{display:block;flex:none;color:#C9B994}
 }
 @media(min-width:881px) and (prefers-reduced-motion:reduce){.hm-tile__card{transition:none}.hm-tile__card:hover{transform:none}}
+
+/* ---------- 3단계 메뉴 공통: 독립형 세그먼트 탭 (2026-11-29 · PC) ----------
+   예산관리(개요 · 경비 계획) · 준비물(출국 준비 · 준비물 · 장바구니) · 일정관리(일별 · 전체). 새 3단계 메뉴도 class="l3" 만 붙이면 됨 */
+@media (min-width: 881px) {
+  .l3.l3 { display: flex; width: fit-content; gap: 2px; margin: 0 0 16px; padding: 4px; border: 0; border-radius: 12px; background: #EDE5CA; box-shadow: none; overflow: visible; }
+  .hm-sched-bar .l3.l3 { margin: 0; }
+  .l3.l3 > a { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; min-height: 36px; padding: 0 20px; border: 1px solid transparent; border-radius: 9px; background: transparent; box-shadow: none; font-size: 0.9375rem; font-weight: var(--fw-4); color: #73869A; text-decoration: none; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease; }
+  .l3.l3 > a span { font-size: 0.75rem; color: inherit; }
+  .l3.l3 > a:hover { background: rgba(255, 252, 241, 0.5); color: #203C58; }
+  .l3.l3 > a:is([aria-current="page"], [aria-selected="true"]) { border-color: #DDD3B4; background: #FFFCF1; color: #203C58; }
+  .l3.l3 > a:focus-visible { outline: 2px solid #203C58; outline-offset: 2px; }
+}

@@ -51,7 +51,7 @@ JJ.hmBudget = (function () {
   const payers = () => [["", "미정"], ["groom", fullNames()[0]], ["bride", fullNames()[1]], ["both", "공동"]];
 
   // 화면 상태 (이 기기에서만): 선택한 분류 · 분류 편집 상태 · 입력 중인 금액(합계 미리 반영)
-  const S = { trip: "", cat: "", qcat: "", adding: false, renaming: false, colors: false, over: {}, down: false, later: false, saving: false, pending: false };
+  const S = { trip: "", cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, over: {}, down: false, later: false, saving: false, pending: false };
   let prev = { bar: null, donut: {} };
   let C = null; // 지금 그려진 화면의 도구 (honeymoon.js 가 넘김)
 
@@ -119,10 +119,10 @@ JJ.hmBudget = (function () {
   function render(ctx) {
     const q = ctx.params.query || {};
     const sub = q.sub === "plan" ? "plan" : "overview";
-    if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", adding: false, renaming: false, colors: false, over: {} }); prev = { bar: null, donut: {} }; }
+    if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, over: {} }); prev = { bar: null, donut: {} }; }
     if (q.cat && q.cat !== S.qcat) { S.cat = q.cat; S.qcat = q.cat; } // 개요 표에서 고른 분류
     const m = calc(ctx, null);
-    const tabs = `<nav class="bd-subnav" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"]].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
+    const tabs = `<nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"]].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
     return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? plan(ctx, m) : overview(ctx, m)}</div>`;
   }
 
@@ -203,15 +203,13 @@ JJ.hmBudget = (function () {
       <p class="bp-side__total" data-live="est">${won(m.estTotal)}</p>
       <p class="bp-side__meta" data-live="count">${cats.length}개 분류 · ${m.nItems}개 항목</p>
       ${m.noKrw ? `<p class="bd-note">환율 미정 외화 ${m.noKrw}건은 합계에서 빠져 있어요.</p>` : ""}
-      <details class="bp-catwrap"${wide || S.adding ? " open" : ""}>
+      <details class="bp-catwrap"${wide ? " open" : ""}>
         <summary class="bp-catsum"><span>분류</span><b><i style="background:${cur.color}" aria-hidden="true"></i>${esc(cur.name)}</b></summary>
         <ol class="bp-cats" role="list" data-bp-list="cats">${cats.map((c) => `<li class="bp-cat${c.id === cur.id ? " is-on" : ""}" data-row="${esc(c.id)}">
           <button class="bp-handle" type="button" data-bp-drag aria-label="${esc(c.name)} 순서 옮기기 (끌거나 위 · 아래 화살표)"></button>
           <button class="bp-cat__btn" type="button" data-bp-cat="${esc(c.id)}" aria-pressed="${c.id === cur.id}"><i style="background:${c.color}" aria-hidden="true"></i><span>${esc(c.name)}</span><b data-live="cat:${esc(c.id)}">${won(c.plan)}</b></button>
         </li>`).join("")}</ol>
-        ${S.adding ? `<div class="bp-newcat"><label class="visually-hidden" for="bp-newcat">새 분류 이름</label><input class="bp-newcat__in" id="bp-newcat" type="text" maxlength="20" placeholder="새 분류 이름" autocomplete="off" data-bp-newcat><button class="bd-btn bd-btn--sm" type="button" data-bp-newcat-save>추가</button><button class="bd-btn bd-btn--sm bd-btn--ghost" type="button" data-bp-newcat-cancel>취소</button></div>`
-          : `<div class="bp-cat-actions"><button class="bd-btn bp-addcat" type="button" data-bp-cat-add>+ 분류 추가</button><button class="bd-btn bp-delcat" type="button" data-bp-cat-del${cur && cats.length > 1 ? "" : " disabled"}>− 분류 삭제</button></div>`}
-        <dialog class="bp-cat-dialog" data-bp-delete-dialog aria-labelledby="bp-delete-title"></dialog>
+        <div class="bp-cat-actions"><button class="bd-btn bp-addcat" type="button" data-bp-cat-add>+ 분류 추가</button><button class="bd-btn bp-delcat" type="button" data-bp-cat-del${cats.length > 1 ? "" : " disabled"}>− 분류 삭제</button></div>
       </details>
     </div></aside>`;
     const lines = cur.lines.filter((l) => !l.cart);
@@ -510,55 +508,204 @@ JJ.hmBudget = (function () {
     const cats = catList(ctx);
     const cur = cats.find((c) => c.id === S.cat) || cats[0];
     if (d.bpCat) { S.cat = d.bpCat; S.renaming = S.colors = false; JJ.router.render(); return; }
-    if ("bpCatAdd" in d) { S.adding = true; JJ.router.render(); focusLater(ctx.root, "[data-bp-newcat]"); return; }
-    if ("bpNewcatCancel" in d) { S.adding = false; JJ.router.render(); return; }
-    if ("bpNewcatSave" in d) { addCat(ctx, ctx.root.querySelector("[data-bp-newcat]")); return; }
+    if ("bpCatAdd" in d) return addDialog(ctx.trip);
     if ("bpCatRename" in d) { S.renaming = true; JJ.router.render(); focusLater(ctx.root, "[data-bp-rename]", true); return; }
     if ("bpCatColor" in d) { S.colors = !S.colors; JJ.router.render(); return; }
     if (d.bpColor) { saveCats(ctx, cats.map((c) => (c.id === cur.id ? { ...c, color: d.bpColor } : c))); S.colors = false; return; }
-    if ("bpCatDel" in d) {
-      if (cats.length <= 1 || !cur) return;
-      const current = calc(ctx).cats.find(c => c.id === cur.id);
-      const items = current.lines.filter(line => !line.cart);
-      const linked = current.lines.filter(line => line.cart);
-      const dialog = ctx.root.querySelector("[data-bp-delete-dialog]");
-      dialog.innerHTML = `<h3 id="bp-delete-title">「${esc(cur.name)}」 분류를 삭제할까요?</h3>
-        <p>${items.length ? `세부항목 ${items.length}개도 함께 삭제됩니다.` : "함께 삭제할 세부항목은 없습니다."}</p>
-        ${linked.length ? `<p>준비물 ${linked.length}개는 경비에서만 제외되고 원본은 남습니다.</p>` : ""}
-        <form method="dialog"><button class="bd-btn" value="cancel" autofocus>취소</button><button class="bd-btn" value="delete">삭제</button></form>`;
-      dialog.returnValue = "";
-      dialog.addEventListener("close", () => {
-        if (dialog.returnValue !== "delete" || !dialog.isConnected) return;
-        const refreshed = calc(ctx).cats;
-        const index = refreshed.findIndex(c => c.id === cur.id);
-        const target = refreshed[index];
-        if (!target || refreshed.length <= 1) return;
-        const ids = x => x.lines.map(line=>line.id).sort().join("|");
-        if (ids(target) !== ids(current) || target.name !== current.name) {
-          JJ.toast("분류 내용이 바뀌었어요. 삭제 대상을 다시 확인해 주세요.");
-          JJ.router.render();
-          return;
-        }
-        const rest = refreshed.filter(c=>c.id!==cur.id);
-        S.cat = rest[Math.min(index,rest.length-1)].id;
-        ctx.bulk(target.lines.map(line => line.cart ? {coll:"cart",item:{...line.x,inBudget:false}} : {coll:"budget",del:true,id:line.id}));
-        saveCats(ctx,rest);
-        JJ.router.render();
-      }, {once:true});
-      dialog.showModal();
-    }
+    if ("bpCatDel" in d && cats.length > 1) return deleteDialog(ctx.trip, cur.id);
   }
   function focusLater(root, sel, select) { setTimeout(() => { const e = root.querySelector(sel); if (e) { e.focus(); if (select) e.select(); } }, 30); }
-  function addCat(ctx, inp) {
-    const name = inp ? inp.value.trim() : "";
-    if (!name) { JJ.toast("분류 이름을 적어 주세요."); return; }
-    const cats = catList(ctx);
-    if (cats.some((c) => c.name === name)) { JJ.toast("같은 이름의 분류가 있어요."); return; }
-    const used = new Set(cats.map((c) => c.color));
-    const c = { id: JJ.travel.newId("bc"), name, color: PALETTE.find((p) => !used.has(p)) || PALETTE[cats.length % PALETTE.length] };
-    S.adding = false; S.cat = c.id;
-    saveCats(ctx, [...cats, c]);
-    JJ.router.render();
+  /* ---------- 분류 추가(모달) · 삭제 · 실행 취소 · 복구 ----------
+     지운 분류: 분류 정보는 여행 info.budgetTrash = [{ key, id, name, color, order, at, cart:[상품 id] }],
+     세부항목은 budget 에 그대로 두고 trash:{ key, catId, name, color, order, at } 표시만 (travel.js 의 items 가 숨김).
+     → 금액 · 상태 · 일정/맛집 연결(id)이 그대로라 새로고침 · 재접속 뒤에도 완전히 되돌릴 수 있음.
+     (서버가 info 를 4단계 깊이까지만 저장해서 세부항목을 info 안에 넣으면 사라짐. 로컬 저장은 필드를 합치므로 되돌릴 때 trash 는 null 로) */
+  const DEFAULT_COLOR = { "항공권": "#91AEC5", "교통": "#A4BDA9", "숙소": "#DFC78E", "식비": "#CEAAA2", "관광 및 체험": "#B5A8C6", "쇼핑": "#BBC2C6", "여행 준비물": "#C9B794", "기타": "#D3CCBD" };
+  const flat = (s) => String(s || "").replace(/\s+/g, "").toLowerCase();
+  const same = (a, b) => flat(a) === flat(b);
+  // 모달 · 알림은 화면이 다시 그려져도 남으므로 여행 id 로만 읽고 씀
+  const tripCtx = (trip) => ({ trip, info: () => (JJ.travel.trip(trip) || {}).info || {}, list: (c) => JJ.travel.items(trip, c), setInfo: (i) => JJ.travel.setInfo(trip, i), bulk: (o) => JJ.travel.bulk(trip, o) });
+  function trashList(trip) {
+    const kept = JJ.travel.trashed(trip);
+    const out = (tripCtx(trip).info().budgetTrash || []).filter((t) => t && t.key).map((t) => ({ ...t }));
+    // 두 사람이 동시에 저장해 분류 기록만 빠져도 세부항목의 표시로 되살림
+    kept.forEach(({ trash: t }) => { if (!out.some((x) => x.key === t.key)) out.push({ key: t.key, id: t.catId, name: t.name, color: t.color, order: t.order, at: t.at, cart: [] }); });
+    return out.map((t) => ({ ...t, items: kept.filter((x) => x.trash.key === t.key) })).sort((a, b) => (String(a.at) < String(b.at) ? 1 : -1));
+  }
+  const taken = (cats, t) => cats.some((c) => c.id === t.id || same(c.name, t.name));
+  function trashCat(trip, id) {
+    const ctx = tripCtx(trip), cats = calc(ctx).cats;
+    const order = cats.findIndex((c) => c.id === id), target = cats[order];
+    if (!target || cats.length <= 1) return null;
+    const rest = cats.filter((c) => c.id !== id);
+    const t = { key: JJ.travel.newId("bt"), id, name: target.name, color: target.color, order, at: new Date().toISOString() };
+    S.cat = rest[Math.min(order, rest.length - 1)].id;
+    S.renaming = S.colors = false;
+    ctx.setInfo({ ...ctx.info(), budgetCats: rest.map(strip), budgetTrash: [{ ...t, cart: target.lines.filter((l) => l.cart).map((l) => l.cartId) }, ...(ctx.info().budgetTrash || [])].slice(0, 100) });
+    ctx.bulk(target.lines.map((l) => (l.cart ? { coll: "cart", item: { ...l.x, inBudget: false } }
+      : { coll: "budget", item: { ...l.x, trash: { key: t.key, catId: id, name: t.name, color: t.color, order, at: t.at } } })));
+    return t;
+  }
+  function restoreCat(trip, key) {
+    const ctx = tripCtx(trip), cats = catList(ctx);
+    const t = trashList(trip).find((x) => x.key === key);
+    if (!t) return false;
+    if (taken(cats, t)) { JJ.toast(`「${t.name}」 분류가 이미 있어 복구하지 않았어요.`); return false; }
+    // 지운 사이 같은 맛집을 다시 예산에 반영했다면 그 항목은 보관함에 남김 (같은 비용을 두 번 세지 않게)
+    const live = new Set(ctx.list("budget").map((x) => x.foodId).filter(Boolean));
+    const back = t.items.filter((x) => !x.foodId || !live.has(x.foodId));
+    const held = t.items.length - back.length;
+    const next = cats.slice();
+    next.splice(Math.min(Number(t.order) || 0, next.length), 0, { id: t.id, name: t.name, color: t.color });
+    S.cat = t.id;
+    ctx.setInfo({ ...ctx.info(), budgetCats: next.map(strip), budgetTrash: (ctx.info().budgetTrash || []).filter((x) => x && (x.key !== key || held)) });
+    ctx.bulk([...back.map((x) => ({ coll: "budget", item: { ...x, trash: null, catId: t.id } })),
+      ...ctx.list("cart").filter((c) => (t.cart || []).includes(c.id) && !c.inBudget).map((c) => ({ coll: "cart", item: { ...c, inBudget: true } }))]);
+    JJ.toast(held ? `「${t.name}」 분류를 복구했어요. 다시 반영된 맛집 ${held}건은 겹쳐서 빼 두었어요.` : `「${t.name}」 분류를 복구했어요.`);
+    return true;
+  }
+  // 삭제 직후 알림 + 실행 취소 (마우스를 올리거나 포커스가 있으면 사라지지 않음)
+  let undoBar = null;
+  function undoToast(trip, t) {
+    if (undoBar) undoBar.remove();
+    const bar = (undoBar = document.createElement("div"));
+    bar.className = "bp-undo";
+    bar.setAttribute("role", "status");
+    bar.innerHTML = `<span>‘${esc(t.name)}’ 분류가 삭제되었습니다.</span><button type="button">실행 취소</button>`;
+    document.body.append(bar);
+    let timer;
+    const gone = () => { clearTimeout(timer); bar.remove(); if (undoBar === bar) undoBar = null; };
+    const wait = () => { clearTimeout(timer); timer = setTimeout(gone, 8000); };
+    bar.addEventListener("pointerenter", () => clearTimeout(timer));
+    bar.addEventListener("pointerleave", wait);
+    bar.addEventListener("focusin", () => clearTimeout(timer));
+    bar.addEventListener("focusout", wait);
+    bar.querySelector("button").addEventListener("click", () => { gone(); restoreCat(trip, t.key); });
+    wait();
+  }
+  // 화면(root) 밖 body 에 여는 모달 — 동기화로 화면을 다시 그려도 닫히지 않고, 다른 화면으로 가면 닫힘
+  let modal = null;
+  function openModal(cls, labelId, html) {
+    if (modal) modal.close();
+    const dlg = (modal = document.createElement("dialog"));
+    dlg.className = `bc ${cls}`;
+    dlg.setAttribute("aria-labelledby", labelId);
+    dlg.innerHTML = html;
+    document.body.append(dlg);
+    const leave = () => dlg.close();
+    window.addEventListener("hashchange", leave);
+    const end = () => { window.removeEventListener("hashchange", leave); dlg.remove(); if (modal === dlg) modal = null; };
+    dlg.addEventListener("close", end);
+    dlg.close = () => { HTMLDialogElement.prototype.close.call(dlg); end(); }; // close 이벤트는 늦게 오므로 바로 치움
+    dlg.addEventListener("click", (e) => { if (e.target.closest("[data-bc-close]")) dlg.close(); });
+    dlg.showModal();
+    return dlg;
+  }
+  function deleteDialog(trip, id) {
+    const find = () => calc(tripCtx(trip)).cats.find((c) => c.id === id);
+    const body = (c) => {
+      const items = c.lines.filter((l) => !l.cart).length, linked = c.lines.length - items;
+      return `<p>${items ? `세부항목 <b>${items}개</b>가 함께 삭제됩니다.` : "함께 삭제할 세부항목은 없습니다."}</p>${linked ? `<p>준비물 ${linked}개는 경비에서만 제외되고 원본은 남습니다.</p>` : ""}<p class="bc-sub">삭제 후에도 「분류 추가」의 최근 삭제한 분류에서 복구할 수 있습니다.</p>`;
+    };
+    const first = find();
+    if (!first) return;
+    let seen = body(first);
+    const dlg = openModal("bc--del", "bc-del-t", `<div class="bc-head"><h2 id="bc-del-t">‘${esc(first.name)}’ 분류를 삭제할까요?</h2></div><div data-body>${seen}</div>
+      <div class="bc-foot"><button class="bd-btn" type="button" data-bc-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>분류 삭제</button></div>`);
+    dlg.querySelector("[data-go]").addEventListener("click", () => {
+      const now = find();
+      if (!now) { dlg.close(); return; }
+      // 확인하는 사이 상대방이 항목을 바꿨으면 다시 확인
+      if (body(now) !== seen) { seen = body(now); dlg.querySelector("[data-body]").innerHTML = seen; JJ.toast("분류 내용이 바뀌었어요. 다시 확인해 주세요."); return; }
+      dlg.close();
+      const t = trashCat(trip, id);
+      if (t) undoToast(trip, t);
+    });
+  }
+  function addDialog(trip) {
+    const ctx = tripCtx(trip);
+    const picked = new Set();
+    const st = { custom: false, color: PALETTE[9] };
+    const dlg = openModal("bc--add", "bc-add-t", `
+      <div class="bc-head"><div><h2 id="bc-add-t">분류 추가</h2><p>추가할 경비 분류를 선택해 주세요.</p></div><button class="bc-x" type="button" data-bc-close aria-label="닫기"></button></div>
+      <div class="bc-scroll">
+        <div class="bc-grid" role="group" aria-label="기본 분류" data-grid></div>
+        <button class="bc-opt bc-opt--custom" type="button" aria-pressed="false" aria-expanded="false" data-custom><span>직접 입력 (사용자 지정 분류)</span><em aria-hidden="true"></em></button>
+        <div class="bc-custom" data-custom-box hidden>
+          <label for="bc-name">분류명</label><input id="bc-name" type="text" maxlength="20" autocomplete="off" placeholder="예: 환전 수수료">
+          <span class="bc-lab" id="bc-col">색상</span>
+          <div class="bc-swatches" role="group" aria-labelledby="bc-col">${PALETTE.map((p) => `<button type="button" style="background:${p}" data-color="${p}" aria-label="색 ${p}" aria-pressed="${p === st.color}"></button>`).join("")}</div>
+          <p class="bc-err" role="alert" data-err></p>
+        </div>
+        <section class="bc-trash" data-trash hidden></section>
+      </div>
+      <div class="bc-foot"><span data-count aria-live="polite"></span><button class="bd-btn" type="button" data-bc-close>취소</button><button class="bd-btn bc-go" type="button" data-go>분류 추가</button></div>`);
+    const $ = (s) => dlg.querySelector(s), name = $("#bc-name");
+    // 이름을 바꿔 쓰는 기본 분류(id 가 같음)도 「추가됨」
+    const used = (n, cats) => cats.some((c) => c.id === "cat:" + n || same(c.name, n));
+    const nameErr = () => {
+      const v = name.value.trim();
+      if (!v) return " "; // 아직 안 적음 — 문구 없이 추가만 막음
+      if (DEFAULT_CATS.some((n) => same(n, v))) return "기본 분류에 있는 이름이에요. 위에서 선택해 주세요.";
+      return catList(ctx).some((c) => same(c.name, v)) ? "이미 등록된 분류명이에요." : "";
+    };
+    const sync = () => {
+      const bad = st.custom ? nameErr() : "";
+      const n = picked.size + (st.custom && !bad ? 1 : 0);
+      $("[data-err]").textContent = bad.trim();
+      $("[data-count]").textContent = `${n}개 선택`;
+      $("[data-go]").disabled = !n || !!bad;
+    };
+    const draw = () => {
+      const cats = catList(ctx);
+      DEFAULT_CATS.forEach((n) => { if (used(n, cats)) picked.delete(n); });
+      $("[data-grid]").innerHTML = DEFAULT_CATS.map((n) => {
+        const off = used(n, cats);
+        return `<button class="bc-opt" type="button" data-def="${esc(n)}" aria-pressed="${picked.has(n)}"${off ? " disabled" : ""}><i style="background:${DEFAULT_COLOR[n]}"></i><span>${esc(n)}</span>${off ? "<small>추가됨</small>" : `<em aria-hidden="true"></em>`}</button>`;
+      }).join("");
+      const bin = trashList(trip);
+      $("[data-trash]").hidden = !bin.length;
+      $("[data-trash]").innerHTML = `<h3>최근 삭제한 분류</h3><p class="bc-sub">복구하면 예전 세부항목과 금액이 함께 돌아옵니다. 위에서 새로 추가하면 빈 분류가 만들어집니다.</p><ul>${bin.map((t) => {
+        const dup = taken(cats, t);
+        return `<li><i style="background:${esc(t.color || "#D3CCBD")}"></i><span>${esc(t.name)}</span><small>${dup ? "같은 분류가 있어 복구할 수 없음" : `세부항목 ${t.items.length}개${(t.cart || []).length ? ` · 준비물 ${t.cart.length}개` : ""}`}</small><button class="bd-btn bd-btn--sm" type="button" data-restore="${esc(t.key)}"${dup ? " disabled" : ""} aria-label="${esc(t.name)} 복구">복구</button></li>`;
+      }).join("")}</ul>`;
+      sync();
+    };
+    const commit = () => {
+      draw();
+      if ($("[data-go]").disabled) return;
+      const add = DEFAULT_CATS.filter((n) => picked.has(n)).map((n) => ({ id: "cat:" + n, name: n, color: DEFAULT_COLOR[n] }));
+      if (st.custom) add.push({ id: JJ.travel.newId("bc"), name: name.value.trim(), color: st.color });
+      S.cat = add[0].id;
+      dlg.close();
+      saveCats(ctx, [...catList(ctx), ...add]);
+      JJ.toast(add.length === 1 ? `「${add[0].name}」 분류를 추가했어요.` : `분류 ${add.length}개를 추가했어요.`);
+    };
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) { // 어두운 바깥을 누르면 닫기 (고른 것이 있으면 실수로 잃지 않도록 그대로)
+        const q = dlg.getBoundingClientRect();
+        if (e.target === dlg && (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom) && !picked.size && !st.custom) dlg.close();
+        return;
+      }
+      const d = b.dataset;
+      if (d.def) { if (picked.has(d.def)) picked.delete(d.def); else picked.add(d.def); b.setAttribute("aria-pressed", picked.has(d.def)); sync(); }
+      else if ("custom" in d) {
+        st.custom = !st.custom;
+        b.setAttribute("aria-pressed", st.custom); b.setAttribute("aria-expanded", st.custom);
+        $("[data-custom-box]").hidden = !st.custom;
+        if (st.custom) name.focus();
+        sync();
+      }
+      else if (d.color) { st.color = d.color; dlg.querySelectorAll("[data-color]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }
+      else if (d.restore) restoreCat(trip, d.restore);
+      else if ("go" in d) commit();
+    });
+    name.addEventListener("input", sync);
+    name.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); commit(); } });
+    document.addEventListener("jj:travel", draw);
+    dlg.addEventListener("close", () => document.removeEventListener("jj:travel", draw));
+    draw();
   }
   function renameCat(ctx, inp) {
     const cats = catList(ctx);
@@ -578,82 +725,101 @@ JJ.hmBudget = (function () {
   function saveOrder(ctx, list) {
     const ids = [...list.children].map((r) => r.dataset.row).filter(Boolean);
     if (list.dataset.bpList === "cats") {
-      const cats = catList(ctx);
-      saveCats(ctx, ids.map((id) => cats.find((c) => c.id === id)).filter(Boolean));
+      saveCatOrder(ctx, ids);
       return;
     }
     const items = ctx.list("budget");
     const ops = ids.map((id, i) => { const x = items.find((y) => y.id === id); return x && x.order !== i + 1 ? { coll: "budget", item: { ...x, order: i + 1 } } : null; }).filter(Boolean);
     if (ops.length) ctx.bulk(ops);
   }
-  let categorySettling = false;
-  function dragCategory(ctx, event, handle, row, list) {
+  // 끄는 사이 상대방이 추가한 분류는 잃지 않고 뒤에
+  function saveCatOrder(ctx, ids) {
+    const cats = catList(ctx);
+    saveCats(ctx, [...ids.map((id) => cats.find((c) => c.id === id)).filter(Boolean), ...cats.filter((c) => !ids.includes(c.id))]);
+  }
+  /* 분류 실시간 정렬: 잡은 줄은 포인터를 바로 따라가고, 다른 줄의 중간을 지나는 순간 그 줄이 200ms 동안 비켜 주며 빈자리를 만듦.
+     놓으면 그 자리에 안착 + 바로 저장, Esc · 창 벗어남은 원래 자리로. 위치는 목록 기준이라 왼쪽 패널 · 페이지가 스크롤돼도 어긋나지 않음 */
+  const SORT_MS = 200; // budget.css 의 .is-sorting 과 같은 시간
+  let sort = null; // 끌고 있거나 안착하는 중
+  function sortCategory(ctx, e0, handle, row, list) {
+    if (sort) sort.flush(); // 앞 이동이 안착하는 중이면 바로 마무리하고 이어서
     const rows = [...list.children];
+    if (rows.length < 2) return;
+    e0.preventDefault();
+    handle.focus({ preventScroll: true });
     const from = rows.indexOf(row);
-    if (rows.length < 2 || categorySettling) return;
-    categorySettling = true;
-    event.preventDefault();
-    const top = rows.map(el=>el.offsetTop);
-    const anchor = event.clientY;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let target=from;
-    handle.setPointerCapture(event.pointerId);
+    const tops = rows.map((el) => el.offsetTop), hs = rows.map((el) => el.offsetHeight);
+    const last = tops[tops.length - 1] + hs[hs.length - 1] - hs[from];
+    const grab = e0.clientY - row.getBoundingClientRect().top;
+    const panel = list.closest(".bp-side__in");
+    let at = from, y = e0.clientY, timer = 0, scroller = 0;
+    const ordered = () => { const o = rows.slice(); o.splice(from, 1); o.splice(at, 0, row); return o; };
+    // 지금 순서대로 놓았을 때 각 줄의 위치
+    const slots = () => { let top = tops[0]; return new Map(ordered().map((el) => { const t = top; top += hs[rows.indexOf(el)]; return [el, t]; })); };
+    const spread = () => { const s = slots(); rows.forEach((el, i) => { if (el !== row) el.style.transform = `translateY(${s.get(el) - tops[i]}px)`; }); };
+    const follow = () => {
+      const t = Math.max(tops[0] - 6, Math.min(last + 6, y - grab - list.getBoundingClientRect().top));
+      row.style.transform = `translateY(${t - tops[from]}px) scale(1.015)`;
+      let n = from;
+      rows.forEach((el, i) => { const mid = tops[i] + hs[i] / 2; if (i < from && t < mid) n--; else if (i > from && t + hs[from] > mid) n++; });
+      if (n !== at) { at = n; spread(); }
+    };
+    // 왼쪽 패널이 안에서 스크롤될 만큼 길면 가장자리에서 자동 스크롤
+    const edge = () => {
+      if (!panel || panel.scrollHeight <= panel.clientHeight) return 0;
+      const b = panel.getBoundingClientRect();
+      return y < b.top + 36 ? -8 : y > b.bottom - 36 ? 8 : 0;
+    };
+    const move = (e) => {
+      if (e.pointerId !== e0.pointerId) return;
+      y = e.clientY;
+      follow();
+      if (edge() && !scroller) scroller = setInterval(() => { const v = edge(); if (!v) { clearInterval(scroller); scroller = 0; return; } panel.scrollTop += v; follow(); }, 16);
+    };
+    const unbind = () => {
+      clearInterval(scroller);
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel); window.removeEventListener("scroll", follow, true); document.removeEventListener("keydown", onEsc, true);
+      document.documentElement.classList.remove("bp-dragging");
+    };
+    const clear = () => {
+      clearTimeout(timer);
+      list.classList.remove("is-sorting");
+      row.classList.remove("is-lifted", "is-settling");
+      rows.forEach((el) => { el.style.transform = ""; });
+      sort = null;
+    };
+    const land = () => { const o = ordered(); clear(); if (list.isConnected) o.forEach((el) => list.append(el)); };
+    const drop = (save) => {
+      unbind();
+      if (!save) at = from;
+      spread();
+      row.classList.remove("is-lifted");
+      row.classList.add("is-settling");
+      row.style.transform = `translateY(${slots().get(row) - tops[from]}px)`;
+      timer = setTimeout(() => {
+        land();
+        if (handle.isConnected) handle.focus({ preventScroll: true });
+        if (S.later && !S.down) { S.later = false; JJ.router.render(); }
+      }, SORT_MS + 20);
+      if (save && at !== from) saveCatOrder(ctx, ordered().map((el) => el.dataset.row)); // 안착을 기다리지 않고 바로 저장 (화면 갱신은 안착 뒤)
+    };
+    const up = (e) => { if (e.pointerId === e0.pointerId) { y = e.clientY; follow(); drop(true); } };
+    const cancel = () => drop(false);
+    const onEsc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); drop(false); } };
+    sort = { flush: () => { unbind(); land(); }, abort: () => { unbind(); clear(); } };
+    try { handle.setPointerCapture(e0.pointerId); } catch (x) { /* 합성 이벤트 */ }
     list.classList.add("is-sorting");
     row.classList.add("is-lifted");
-    function placements() {
-      const ordered=rows.slice();
-      ordered.splice(target,0,...ordered.splice(from,1));
-      return ordered;
-    }
-    function paint(ordered, floating) {
-      ordered.forEach((el,index)=>{
-        if (el===row && floating) return;
-        el.style.transform=`translateY(${top[index]-top[rows.indexOf(el)]}px)`;
-      });
-    }
-    function move(e) {
-      const delta=e.clientY-anchor;
-      const center=top[from]+row.offsetHeight/2+delta;
-      target=rows.reduce((nearest,el,i)=>Math.abs(top[i]+el.offsetHeight/2-center)<Math.abs(top[nearest]+rows[nearest].offsetHeight/2-center)?i:nearest,from);
-      row.style.transform=`translateY(${delta}px)`;
-      paint(placements(),true);
-      rows.forEach((el,i)=>el.classList.toggle("is-insertion",i===target && i!==from));
-    }
-    function finish(save) {
-      handle.removeEventListener("pointermove",move);
-      handle.removeEventListener("pointerup",up);
-      handle.removeEventListener("pointercancel",cancel);
-      handle.removeEventListener("lostpointercapture",cancel);
-      document.removeEventListener("keydown",escape);
-      const order=save?placements():rows;
-      S.down=true;
-      row.classList.remove("is-lifted");
-      paint(order,false);
-      setTimeout(()=>{
-        categorySettling=false;
-        if(!list.isConnected){S.down=false;return;}
-        if(save && target!==from) order.forEach(el=>list.append(el));
-        rows.forEach(el=>{el.style.transform="";el.classList.remove("is-insertion");});
-        list.classList.remove("is-sorting");
-        S.down=false;
-        const refresh=S.later;
-        S.later=false;
-        if(save && target!==from) saveOrder(ctx,list);
-        else if(refresh) JJ.router.render();
-      },reduce?0:210);
-    }
-    const up=()=>finish(true),cancel=()=>finish(false);
-    const escape=e=>{if(e.key==="Escape"){e.preventDefault();cancel();}};
-    handle.addEventListener("pointermove",move);
-    handle.addEventListener("pointerup",up);
-    handle.addEventListener("pointercancel",cancel);
-    handle.addEventListener("lostpointercapture",cancel);
-    document.addEventListener("keydown",escape);
+    document.documentElement.classList.add("bp-dragging");
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel); window.addEventListener("scroll", follow, true); document.addEventListener("keydown", onEsc, true);
+    follow();
   }
   function dragStart(ctx, e, handle) {
     const row = handle.closest("[data-row]"), list = handle.closest("[data-bp-list]");
     if (!row || !list || !row.dataset.row) return;
-    if (list.dataset.bpList === "cats") return dragCategory(ctx,e,handle,row,list);
+    if (list.dataset.bpList === "cats") return sortCategory(ctx, e, handle, row, list);
     e.preventDefault();
     handle.setPointerCapture(e.pointerId);
     row.classList.add("is-drag");
@@ -680,7 +846,7 @@ JJ.hmBudget = (function () {
       if (item) ctx.open(formHtml(ctx,item), {bud:true,item});
       return true;
     }
-    const el = e.target.closest("[data-bud-edit], [data-bud-limit], [data-bud-del], [data-bp-cat], [data-bp-cat-add], [data-bp-newcat-save], [data-bp-newcat-cancel], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
+    const el = e.target.closest("[data-bud-edit], [data-bud-limit], [data-bud-del], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
     if (d.go) { if (!e.target.closest("a")) JJ.router.go(d.go.replace(/^#/, "")); return !e.target.closest("a"); }
@@ -736,7 +902,7 @@ JJ.hmBudget = (function () {
   function onData(root) {
     if (S.saving) { S.pending = true; return; } // 칸을 옮기는 중(Tab · Enter) — 포커스가 옮겨 간 뒤에 판단
     if (busy(root)) { patch(root); return; }
-    if (S.down || categorySettling || root.querySelector("[data-bp-delete-dialog][open]")) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
+    if (S.down || sort) { S.later = true; return; } // 누르는 중(다른 분류 클릭 등)이면 클릭이 끝난 뒤에 다시 그림
     JJ.router.render();
   }
 
@@ -824,8 +990,6 @@ JJ.hmBudget = (function () {
         }
         if (items.length && e.key === "Escape") { e.preventDefault(); closeSugg(t); return; }
       }
-      if (t.matches("[data-bp-newcat]") && e.key === "Enter") { e.preventDefault(); addCat(ctx, t); return; }
-      if (t.matches("[data-bp-newcat]") && e.key === "Escape") { S.adding = false; JJ.router.render(); return; }
       if (t.matches("[data-bp-rename]") && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); if (e.key === "Escape") t.value = ""; renameCat(ctx, t); return; }
       const h = t.closest("[data-bp-drag]");
       if (h && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
@@ -854,7 +1018,10 @@ JJ.hmBudget = (function () {
     const onFocusOut = (e) => { if (e.target.matches("[data-bp-rename]") && S.renaming) renameCat(ctx, e.target); };
     const onFocusIn = (e) => { if (e.target.matches(".bp-in")) { e.target.defaultValue = e.target.value; } };
     const onDown = (e) => { S.down = true; const h = e.target.closest("[data-bp-drag]"); if (h && e.button === 0) dragStart(ctx, e, h); };
-    const onUp = () => { if (categorySettling) return; S.down = false; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
+    const onUp = () => { S.down = false; if (sort) return; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
+    // 왼쪽 패널 안 스크롤 위치는 다시 그려도 그대로
+    const side = box.querySelector(".bp-side__in");
+    if (side) { side.scrollTop = S.sideTop; side.addEventListener("scroll", () => { S.sideTop = side.scrollTop; }); }
     const closeColors = event => {
       if (S.colors && !event.target.closest?.(".bp-colors,[data-bp-cat-color]")) {
         S.colors=false;
@@ -920,6 +1087,7 @@ JJ.hmBudget = (function () {
     window.addEventListener("resize", onResize);
     return () => {
       clearTimeout(t0);
+      if (sort) sort.abort();
       window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerdown", closeColors);
       document.removeEventListener("pointerup", onUp);
