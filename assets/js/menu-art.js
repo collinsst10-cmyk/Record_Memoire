@@ -1,7 +1,7 @@
 /**
  * 대표 메뉴 일러스트 (여행 계획 › 맛집탐방, 사용자 요청 2026-11-29)
  * ---------------------------------------------------------
- * 그림: assets/img/menu/<키>.webp — 사용자가 준비한 수채화(투명 배경). 코드로 그리지 않음. 목록 · 제작 안내는 그 폴더의 README.md
+ * 그림: assets/img/menu/<키>.png — 사용자가 준비한 수채화(투명 배경). 코드로 그리지 않음. 목록 · 제작 안내는 그 폴더의 README.md
  *   READY 에 적힌 키만 그림을 불러오고, 아직 없는 키는 메뉴 이름 칸으로 보임 → 그림을 넣으면 READY 에 키를 추가
  * 고르는 순서 (JJ.menuArt.of): ① 사용자가 고른 art ② 저장한 종류 cuisine ③ 저장할 때 정한 artAuto ④ 추천 메뉴 · 매장명 ⑤ 분류(category) ⑥ 기타
  *   저장된 값만 봄 — Google · 외부 요청 없음. 새 종류는 LIST 한 줄 + 그림 한 장
@@ -9,7 +9,7 @@
 window.JJ = window.JJ || {};
 
 JJ.menuArt = (function () {
-  const READY = [];
+  const READY = "ramen sushi udon soba tempura tonkatsu yakiniku izakaya okonomiyaki takoyaki curry brunch dessert food coffee matcha cake bakery tea dessertcafe cafe".split(" ");
   const DIR = "assets/img/menu/";
   const VER = "1"; // 그림을 바꾸면 올림 (캐시)
   // [키, 이름, food | cafe, 찾을 말] — 위에서부터 먼저 맞는 것. 영어는 Google 매장 유형에도 맞춤
@@ -60,7 +60,7 @@ JJ.menuArt = (function () {
   // 그림 칸: 그림이 없는 키는 이름만
   function tile(k, cls) {
     const ok = READY.includes(k);
-    return `<span class="fd-art ${cls || ""}${ok ? "" : " fd-art--text"}" data-art="${esc(k)}">${ok ? `<img src="${DIR}${esc(k)}.webp?v=${VER}" alt="" width="320" height="320" loading="lazy" decoding="async">` : `<span>${esc(label(k))}</span>`}</span>`;
+    return `<span class="fd-art ${cls || ""}${ok ? "" : " fd-art--text"}" data-art="${esc(k)}">${ok ? `<img src="${DIR}${esc(k)}.png?v=${VER}" alt="" width="148" height="148" loading="lazy" decoding="async">` : `<span>${esc(label(k))}</span>`}</span>`;
   }
   return { of, auto, guess, label, list, tile, READY };
 })();
