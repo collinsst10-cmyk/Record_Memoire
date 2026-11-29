@@ -613,7 +613,7 @@ JJ.honeymoon = (function () {
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
     const pc = isPC(); // PC: 시간순 카드 · 편집은 카드를 눌러 상세 팝업에서 (모바일은 당분간 기존 「일정 편집」 방식)
     const bar2 = `<div class="hm-bar-row hm-sched-bar">
-      <div class="hm-viewtabs" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "all" ? "is-active" : ""}" href="${link("schedule", `&view=all&day=${cur}`)}" role="tab" aria-selected="${view === "all"}">전체 일정</a></div>
+      <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "all" ? "is-active" : ""}" href="${link("schedule", `&view=all&day=${cur}`)}" role="tab" aria-selected="${view === "all"}">전체 일정</a></div>
       <span class="hm-bar-row__end">${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">일정 추가</button></span>
     </div>`;
 
@@ -667,7 +667,7 @@ JJ.honeymoon = (function () {
   function prepSec(params) {
     const sub = prepSub(params);
     const p = prep();
-    const tabs = `<div class="hm-subtabs" role="tablist">${SUBS.map(([k, l]) => `<a class="hm-subtab${k === sub ? " is-active" : ""}" href="${link("prep", `&sub=${k}`)}" role="tab" aria-selected="${k === sub}">${l} <span>${p[k][0]}/${p[k][1]}</span></a>`).join("")}</div>`;
+    const tabs = `<div class="hm-subtabs l3" role="tablist">${SUBS.map(([k, l]) => `<a class="hm-subtab${k === sub ? " is-active" : ""}" href="${link("prep", `&sub=${k}`)}" role="tab" aria-selected="${k === sub}">${l} <span>${p[k][0]}/${p[k][1]}</span></a>`).join("")}</div>`;
     const check = (coll, x, key) => `<label class="hm-checkwrap"><input class="hm-check" type="checkbox" data-toggle="${coll}" data-key="${key}" data-id="${esc(x.id)}"${x[key] ? " checked" : ""} aria-label="${esc(x.title || x.name)} ${key === "bought" ? "구매" : "완료"}"></label>`;
     if (sub === "tasks") {
       const xs = list("tasks");
@@ -1030,7 +1030,22 @@ JJ.honeymoon = (function () {
   }
 
   let cityShown = "";
+  // 3단계 메뉴(.l3 세그먼트 탭, travel.css): 화면을 다시 그려도 고른 칸이 부드럽게 바뀌어 보이도록
+  let lastL3 = null;
+  function fadeL3(root, sec) {
+    const tabs = [...root.querySelectorAll(".l3 > a")];
+    const at = tabs.findIndex((a) => a.matches('[aria-current="page"], [aria-selected="true"]'));
+    const was = lastL3 && lastL3.sec === sec ? lastL3.at : at;
+    lastL3 = { sec, at };
+    if (at < 0 || was === at || !tabs[was] || window.matchMedia("(max-width: 880px), (prefers-reduced-motion: reduce)").matches) return;
+    const look = (el) => { const c = getComputedStyle(el); return { backgroundColor: c.backgroundColor, borderColor: c.borderTopColor, color: c.color }; };
+    const on = look(tabs[at]), off = look(tabs[was]);
+    tabs[at].animate([off, on], { duration: 180, easing: "ease" });
+    tabs[was].animate([on, off], { duration: 180, easing: "ease" });
+  }
+
   function mount(root, params) {
+    fadeL3(root, secOf(params));
     pickTrip(params);
     const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP, id); } catch (e) {} JJ.router.go(`/trips?sec=${sec || "overview"}&trip=${id}`); };
     const form = root.querySelector("[data-hm-form]");
