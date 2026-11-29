@@ -149,6 +149,7 @@ JJ.views.trips = {
               </ul>
             </div>` : ""}
             <div class="ticket__actions">
+              <a class="btn btn--secondary btn--sm" href="#/trips?tab=${this.tab || "domestic"}&pack=${esc(t.id)}">준비물</a>
               <button class="btn btn--ghost btn--sm" type="button" data-act="edit">${icon("edit")} 수정</button>
               <button class="btn btn--ghost btn--sm ticket__delete" type="button" data-act="delete">삭제</button>
               ${s.state !== "upcoming" ? `<a class="btn btn--secondary btn--sm" href="#/new?album=travel">${icon("plus")} 추억으로 기록하기</a>` : ""}
@@ -351,11 +352,31 @@ JJ.views.trips = {
     return `<nav class="trip-tabs" aria-label="여행 종류"><div class="trip-tabs__inner">${TABS.map(([k, label]) =>
       `<a class="trip-tabs__item trip-tabs__item--${k}${k === tab ? " is-active" : ""}" href="#/trips${k === "honeymoon" ? "" : `?tab=${k}`}"${k === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div></nav>`;
   };
+  // 국내 · 해외여행의 준비물 (pack=여행 id): 신혼여행과 같은 화면(packing.js). 자료는 JJ.travel 의 「trip-여행id」에 여행마다 따로
+  const packOf = (params) => {
+    const id = (params.query || {}).pack, t = id && tabOf(params) !== "honeymoon" ? JJ.trips.get(id) : null;
+    return t && /^[a-z0-9-]{1,30}$/.test(t.id) ? t : null;
+  };
+  function packCtx(params, t) {
+    const trip = "trip-" + t.id;
+    return { trip, info: () => (JJ.travel.trip(trip) || {}).info || {}, sub: params.query.sub === "set" ? "set" : "overview",
+      link: (sub) => `#/trips?tab=${tabOf(params)}&pack=${t.id}${sub === "set" ? "&sub=set" : ""}` };
+  }
   v.render = function (params) {
-    const tab = tabOf(params);
-    return `<div class="travel" data-tab="${tab}">${tab === "honeymoon" ? JJ.honeymoon.render(params, this.tabs(tab)) : this.tabs(tab) + this.renderList()}</div>`;
+    const tab = tabOf(params), t = packOf(params);
+    this.tab = tab;
+    const body = tab === "honeymoon" ? JJ.honeymoon.render(params, this.tabs(tab))
+      : t ? `${this.tabs(tab)}<div class="container hm" data-sec="prep"><p class="hm-sync" data-hm-sync>${JJ.honeymoon.syncText()}</p><p class="pk-trip"><a href="#/trips?tab=${tab}">여행 목록</a><span aria-hidden="true">›</span>${JJ.esc(t.title)}</p>${JJ.hmPack.render(packCtx(params, t))}</div>`
+        : this.tabs(tab) + this.renderList();
+    return `<div class="travel" data-tab="${tab}">${body}</div>`;
   };
   v.mount = function (root, params) {
-    return tabOf(params) === "honeymoon" ? JJ.honeymoon.mount(root, params) : this.mountList(root);
+    if (tabOf(params) === "honeymoon") return JJ.honeymoon.mount(root, params);
+    const t = packOf(params);
+    if (!t) return this.mountList(root);
+    const off = JJ.hmPack.mount(root, packCtx(params, t));
+    const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = JJ.honeymoon.syncText(e.detail.state); };
+    document.addEventListener("jj:travel-sync", onSync);
+    return () => { off(); document.removeEventListener("jj:travel-sync", onSync); };
   };
 })();

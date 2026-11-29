@@ -869,8 +869,9 @@ JJ.honeymoon = (function () {
   function budget(params) { return JJ.hmBudget.render(budCtx(params)); }
 
   /* ---------- 화면: 준비 ---------- */
-  // 준비물 체크리스트(views/packing.js) 한 화면. 예전 주소의 sub=tasks · sub=cart 도 여기로
-  const prepSec = () => JJ.hmPack.render({ trip: TRIP, info });
+  // 준비물(views/packing.js): 개요(기본) · 준비물 설정(sub=set). 예전 주소의 sub=tasks · sub=cart 는 개요로
+  const packCtx = (params) => ({ trip: TRIP, info, sub: (params.query || {}).sub === "set" ? "set" : "overview", link: (sub) => link("prep", sub === "set" ? "&sub=set" : "") });
+  const prepSec = (params) => JJ.hmPack.render(packCtx(params));
 
   /* ---------- 구글 시트 자료: 적용 · 해제 (처음에는 빈 여행) ----------
      - 적용: 시트 자료 중 아직 없는 항목만 추가. 국가 · 도시 · 방문 구간도 없는 것만 (프랑스 파리, 스페인 바르셀로나 · 세비야, 5.28 바르셀로나 경유)
@@ -1991,7 +1992,7 @@ JJ.honeymoon = (function () {
     if (mq) mq.addEventListener("change", onWidth);
     const statsCleanup = JJ.schedStats ? JJ.schedStats.mount(root) : null;
     const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
-    const packCleanup = isPack ? JJ.hmPack.mount(root, { trip: TRIP, info }) : null;
+    const packCleanup = isPack ? JJ.hmPack.mount(root, packCtx(params)) : null;
     document.addEventListener("jj:travel", onData);
     document.addEventListener("jj:travel-sync", onSync);
     return () => {
@@ -2019,5 +2020,5 @@ JJ.honeymoon = (function () {
     };
   }
 
-  return { render, mount };
+  return { render, mount, syncText: (state) => SYNC[state || T().syncState()] || "" };
 })();
