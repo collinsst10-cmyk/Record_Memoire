@@ -1,6 +1,8 @@
 /**
  * 여행 계획 › 준비물 (2026-11-29, 같은 날 개편: 위 통계 + 2열 분류 카드)
- * 위에서부터: 제목 + 「+ 분류 추가」 → 전체 준비 현황(40:20:20:20) → 담당자 필터 · 미완료만 보기 → 분류 카드 2열
+ * 하위 메뉴 두 개 (주소의 sub): 개요(기본 · 보기 전용) — 전체 현황 → 담당자별 3장 → 분류별 현황 | 미완료 준비물
+ *   준비물 설정(sub=set) — 담당자 필터 · 미완료만 보기 → 분류 카드 2열. 준비물 선택 팝업은 packing-picker.js
+ * 신혼여행(honeymoon.js)과 국내 · 해외여행(trips.js, 여행 id 「trip-여행id」)이 같은 화면을 씀 — 자료는 여행마다 따로
  *
  * 데이터 (기존 구조 그대로 — 서버 변경 없음)
  *   분류: 여행 정보 info.packCategories (이름 배열, 순서 = 화면 순서)
@@ -50,7 +52,7 @@ JJ.hmPack = (function () {
     dots: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg>`,
   };
 
-  let ctx = {}; // { trip, info() }
+  let ctx = {}; // { trip, info(), sub: "overview" | "set", link(sub) }
   const S = {};
   function st() {
     if (S[ctx.trip]) return S[ctx.trip];
@@ -85,6 +87,7 @@ JJ.hmPack = (function () {
   const removeOps = (xs) => xs.map((x) => ({ coll: "packing", id: x.id, del: true }));
 
   /* ---------- 화면 ---------- */
+  const qtyLabel = (q) => (/^\d+$/.test(q || "") ? q + "개" : q || ""); // 숫자만 저장된 수량은 「n개」로
   const bar = (p, cls) => `<span class="pk-bar${cls ? " " + cls : ""}" aria-hidden="true"><i style="width:${p}%"></i></span>`;
   function stats() {
     const xs = items(), done = xs.filter((x) => x.packed).length, all = xs.length, p = pct(done, all);
@@ -102,11 +105,13 @@ JJ.hmPack = (function () {
       <label class="switch pk-undone"><input type="checkbox" role="switch" data-pk-undone${s.undone ? " checked" : ""}><span class="switch__track" aria-hidden="true"></span><span>미완료만 보기</span></label>
     </div>`;
   }
-  const ownerPick = (v) => `<fieldset class="pk-pick"><legend class="visually-hidden">담당자</legend>${OWNERS().map(([k, l]) => `<label><input type="radio" name="owner" value="${k}"${v === k ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</fieldset>`;
+  const ownerPick = (v, name = "owner") => `<fieldset class="pk-pick"><legend class="visually-hidden">담당자</legend>${OWNERS().map(([k, l]) => `<label><input type="radio" name="${name}" value="${k}"${v === k ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</fieldset>`;
   const formFoot = `<button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>취소</button><button class="pk-btn pk-btn--navy" type="submit">저장</button>`;
   const nameQty = (x) => `<div class="pk-name-field"><label class="visually-hidden" for="pk-n">준비물명</label><input class="pk-in pk-in--name" id="pk-n" name="name" maxlength="80" placeholder="준비물명" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="pk-suggestions" aria-expanded="false" value="${esc(x.name)}"><ul id="pk-suggestions" class="pk-suggestions" role="listbox" aria-label="추천 준비물" hidden></ul></div>
       <label class="visually-hidden" for="pk-qty">수량 (선택)</label><input class="pk-in pk-in--qty" id="pk-qty" name="qty" maxlength="20" placeholder="수량(선택)" autocomplete="off" value="${esc(x.qty)}">`;
   const artwork = JJ.packingIllustrations;
+  // 같은 준비물인지 볼 때 쓰는 이름: 일러스트 목록의 대표 이름(유사어 포함), 없으면 띄어쓰기 · 대소문자만 맞춘 이름
+  const catalogName = (name, category) => String(artwork.exactName(name, category)?.label || name).normalize("NFKC").toLowerCase().replace(/\s+/g, "");
   const illustration = (x, category, preview = false) => {
     const entry = artwork.match(x.name, category);
     const image = artwork.imageFor(entry);
@@ -126,7 +131,7 @@ JJ.hmPack = (function () {
       <label class="pk-check"><input type="checkbox" data-pk-check="${esc(x.id)}"${x.packed ? " checked" : ""}><span class="visually-hidden">${esc(x.name)} 준비 완료</span></label>
       ${illustration(x, c)}
       <div class="pk-item__body"><span class="pk-item__name">${esc(x.name)}</span>${x.memo ? `<span class="pk-item__memo">${esc(x.memo)}</span>` : ""}</div>
-      <span class="pk-item__meta">${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
+      <span class="pk-item__meta">${x.qty ? `<span class="pk-item__qty">${esc(qtyLabel(x.qty))}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
       <span class="pk-item__acts"><button class="pk-act" type="button" data-pk-edit="${esc(x.id)}" title="수정" aria-label="${esc(x.name)} 수정">${UI.edit}</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}" title="삭제" aria-label="${esc(x.name)} 삭제">${UI.del}</button></span>
     </li>`;
   }
@@ -150,9 +155,9 @@ JJ.hmPack = (function () {
         </div></details>`;
     const look = isForm("color", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 색상">${colorBtns(sty.color, "data-pk-color")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>`
       : isForm("icon", c) ? `<div class="pk-look"><div class="pk-look__list" role="group" aria-label="분류 아이콘">${iconBtns(sty.icon, "data-pk-icon")}</div><button class="pk-btn pk-btn--ghost" type="button" data-pk-cancel>닫기</button></div>` : "";
-    const body = !open ? "" : `${rows.length ? `<ul class="pk-items" role="list">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty">${all.length ? "조건에 맞는 항목이 없어요." : "아직 세부항목이 없어요."}</p>`}
+    const body = !open ? "" : `${rows.length ? `<ul class="pk-items" role="list">${rows.map((x) => row(x, c)).join("")}</ul>` : `<p class="pk-empty">${all.length ? "조건에 맞는 항목이 없어요." : "아직 준비물이 없어요."}</p>`}
       <div class="pk-card__foot">${isForm("add", c) ? `<form class="pk-form" data-pk-form="add" data-key="${esc(c)}">${illustration({}, c, true)}${nameQty({})}<div class="pk-form__foot">${ownerPick(s.owner || s.lastOwner || "both")}<span class="pk-form__btns">${formFoot}</span></div></form>`
-        : `<button class="pk-addrow" type="button" data-pk-add="${esc(c)}">+ 세부항목 추가</button>`}</div>`;
+        : `<div class="pk-addline"><button class="pk-addrow" type="button" data-pk-pick="${esc(c)}">+ 준비물 추가</button><button class="pk-act" type="button" data-pk-add="${esc(c)}">직접 입력</button></div>`}</div>`;
     return `<section class="pk-card" data-pk-card="${esc(c)}" style="--pc:${sty.color};order:${at}">
       <header class="pk-card__head" draggable="${!naming}">${head}</header>${bar(pct(done, all.length), "pk-bar--card")}${look}${body}
     </section>`;
@@ -166,10 +171,37 @@ JJ.hmPack = (function () {
     const col = (k) => `<div class="pk-col">${vis.map((c, at) => (at % 2 === k ? card(c, cs.indexOf(c), cs.length, at) : "")).join("")}</div>`;
     return `<div class="pk-grid">${col(0)}${col(1)}</div>`;
   }
-  const html = () => stats() + tools() + grid();
+
+  /* ---------- 개요 (보기 전용 — 준비물 자료에서 바로 계산, 따로 저장하지 않음) ---------- */
+  const count = (xs) => { const done = xs.filter((x) => x.packed).length; return { done, all: xs.length, p: pct(done, xs.length) }; };
+  const OWNER_COLOR = { groom: "#6485A4", bride: "#B58C91", both: "#A68B53" };
+  function owners() {
+    return `<section class="pk-owners" aria-label="담당자별 준비 현황">${OWNERS().map(([k, l]) => {
+      const n = count(items().filter((x) => ownerOf(x) === k));
+      return `<div class="pk-owner" data-owner="${k}" style="--pc:${OWNER_COLOR[k]}"><p class="pk-owner__name">${esc(l)}</p><p class="pk-owner__n">${n.done}/${n.all}</p><p class="pk-owner__pct">${n.p}<small>%</small></p>${bar(n.p)}</div>`;
+    }).join("")}</section>`;
+  }
+  function byCat() {
+    const cs = cats();
+    return `<section class="pk-panel" aria-labelledby="pk-bycat"><header class="pk-panel__head"><h3 id="pk-bycat">분류별 준비 현황</h3></header>
+      ${cs.length ? `<ul class="pk-bycat" role="list">${cs.map((c) => { const n = count(inCat(c)), sty = styleOf(c); return `<li data-cat="${esc(c)}" style="--pc:${sty.color}"><span class="pk-ic">${icon(sty.icon)}</span><span class="pk-bycat__name">${esc(c)}</span><span class="pk-bycat__n">${n.done}/${n.all}</span><span class="pk-bycat__pct">${n.p}%</span>${bar(n.p)}</li>`; }).join("")}</ul>` : `<p class="pk-empty">아직 분류가 없어요.</p>`}
+    </section>`;
+  }
+  function todo() {
+    const xs = cats().flatMap((c) => inCat(c).filter((x) => !x.packed).map((x) => [x, c]));
+    return `<section class="pk-panel" aria-labelledby="pk-todo"><header class="pk-panel__head"><h3 id="pk-todo">미완료 준비물</h3><span class="pk-panel__n">${xs.length}개</span></header>
+      ${xs.length ? `<ul class="pk-todo" role="list">${xs.slice(0, 6).map(([x, c]) => `<li data-todo="${esc(x.id)}">${illustration(x, c)}<div class="pk-todo__body"><p class="pk-todo__name">${esc(x.name)}${x.qty ? ` <span>${esc(qtyLabel(x.qty))}</span>` : ""}</p><p class="pk-todo__cat">${esc(c)}</p></div><span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></li>`).join("")}</ul>
+      <a class="pk-btn pk-todo__all" href="${ctx.link("set")}" data-pk-todo-all>미완료 준비물 전체 보기</a>`
+        : `<p class="pk-empty pk-empty--big">${items().length ? "모든 준비를 마쳤어요." : "아직 등록한 준비물이 없어요."}</p>`}
+    </section>`;
+  }
+  const overview = () => stats() + owners() + `<div class="pk-half">${byCat()}${todo()}</div>`;
+  const isSet = () => ctx.sub === "set";
+  const html = () => (isSet() ? tools() + grid() : overview());
   function render(c) {
     ctx = c;
-    return `<div class="pk-wrap"><div class="pk-top"><h2 class="pk-title">준비물</h2><button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button></div><div class="pk" data-pk>${html()}</div></div>`;
+    const tabs = [["overview", "개요"], ["set", "준비물 설정"]].map(([k, l]) => `<a class="${k === ctx.sub ? "is-active" : ""}" href="${ctx.link(k)}"${k === ctx.sub ? ' aria-current="page"' : ""}>${l}</a>`).join("");
+    return `<div class="pk-wrap"><div class="pk-top"><nav class="hm-viewtabs l3" aria-label="준비물 메뉴">${tabs}</nav>${isSet() ? `<button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button>` : ""}</div><div class="pk" data-pk data-sub="${ctx.sub}">${html()}</div></div>`;
   }
 
   /* ---------- 분류 추가 · 삭제 창 ---------- */
@@ -260,6 +292,8 @@ JJ.hmPack = (function () {
     const reveal = (cat) => { const el = root.querySelector(`[data-pk-card="${CSS.escape(cat)}"] .pk-card__foot`); if (el) el.scrollIntoView({ block: "nearest" }); };
 
     const onClick = (e) => {
+      const all = e.target.closest("[data-pk-todo-all]");
+      if (all && box() && box().contains(all)) { s.owner = ""; s.undone = true; s.form = null; return; } // 이동은 링크(라우터)가 — 설정 화면의 「미완료만 보기」를 켜 둠
       const el = e.target.closest("button");
       if (!el || !wrap() || !wrap().contains(el)) return;
       const d = el.dataset;
@@ -295,6 +329,16 @@ JJ.hmPack = (function () {
         JJ.toast("분류를 삭제했어요.");
       });
       if (d.pkFold) { if (s.fold.has(d.pkFold)) s.fold.delete(d.pkFold); else s.fold.add(d.pkFold); keepFold(); return paint(); }
+      if (d.pkPick) return JJ.hmPackPicker.open({
+        cat: d.pkPick, ownerOf, ownerPick, illustration, qtyLabel, sameName: catalogName,
+        items: () => inCat(d.pkPick),
+        save: (xs) => { // 담당자 · 수량까지 정한 준비물을 한 번에 저장 (id 가 있으면 합산한 기존 항목)
+          let o = maxOrder();
+          T().bulk(ctx.trip, xs.map((x, i) => ({ coll: "packing", item: x.id ? x : { id: T().newId("pa") + i.toString(36), category: d.pkPick, packed: false, memo: "", ...x, order: (o += 1) } })));
+          if (!saved().includes(d.pkPick)) saveCats(cats());
+          JJ.toast(`준비물 ${xs.length}개를 저장했어요.${xs.some((x) => !shown(x)) ? " 지금 필터에서는 일부가 보이지 않아요." : ""}`);
+        },
+      });
       if (d.pkAdd) { openForm("add", d.pkAdd, "#pk-n"); return reveal(d.pkAdd); }
       if (d.pkEdit) return openForm("edit", d.pkEdit, "#pk-n");
       if (d.pkDel) { if (!arm(el, "한 번 더")) return; const x = T().get(ctx.trip, "packing", d.pkDel); if (x) T().bulk(ctx.trip, removeOps([x])); return; }

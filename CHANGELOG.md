@@ -6,6 +6,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 ## 2026-11-29
 
 - Claude · claude/place-spots — 여행장소: 도시 줄 선택, 도시별 추천 관광지(27개 도시 239곳) · 가고 싶은 관광지, 수정 창 삭제 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_place-spots.md)
+- Claude · claude/packing-overview — 준비물 하위 메뉴(개요 · 준비물 설정) · 일러스트 선택 팝업 · 국내/해외여행 준비물 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_packing-overview.md)
+
 - Claude · claude/food-overview-layout — 맛집탐방 개요를 도시 선택 / 저장 현황 두 상자로 재구성 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-overview-layout.md)
 - Claude · claude/food-scroll — 맛집탐방 스크롤 반응형 상단(한 줄 검색 도구) · 가고 싶은 맛집/카페 메뉴 복구 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261129_food-scroll.md)
 - 2026-11-29 · Claude · claude/card-colors — 일별 일정 카드(PC): 시간 글꼴 Gowun Batang, 카드 색을 일정 유형별로.
