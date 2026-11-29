@@ -859,3 +859,7 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .rt-evd .hm-evd__btn--main:hover{background:#2C4B70}
 .rt-evd .hm-evd__btn--del{border-color:#D9BDB6;background:#F3E4E0;color:#8A4B3D}
 @media(prefers-reduced-motion:reduce){.rt-card{transition:none}.rt-card:hover{transform:none}}
+.rt-no{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-mode{flex:none}
+.rt-mode.is-none{background:#EFE8D2;color:#8192A3}
+@media(max-width:880px){.rt-list{grid-template-columns:minmax(0,1fr)}.rt-list>li{max-width:none}.rt-card{height:auto;min-height:204px}}

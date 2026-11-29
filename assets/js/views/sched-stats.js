@@ -1,7 +1,8 @@
 /**
- * 여행 계획 › 일정관리 › 일별 일정 아래 「여행 일정 통계」 (PC, 2026-11-29)
+ * 여행 계획 › 일정관리 › 일별 일정 아래 「여행 일정 통계」 (2026-11-29)
  *   JJ.schedStats.render({ trip, title, rows })   rows: [{ type, label, min }] 일정 한 건씩 (소요시간 없는 것은 min 0)
  *   JJ.schedStats.mount(root) → 정리 함수
+ *   수면(type "sleep")은 「수면시간 포함」을 끄면 빼고 다시 계산 (이 화면에서만 기억, 처음은 포함)
  * 저장하지 않고 일정에서 바로 계산 (이동경로는 더하지 않음). 색 · 아이콘은 trip-icons.js
  * 비율은 정수로, 합이 100 이 되게 큰 나머지부터 1씩 올림 (0 이 되는 유형은 「1% 미만」)
  * 화면을 다시 그릴 때 값이 그대로면 아무것도 움직이지 않고, 바뀌었으면 도넛 · 시간 숫자만 이전 값에서 이어짐
@@ -30,7 +31,7 @@ JJ.schedStats = (function () {
       xs.forEach((x) => { x.raw = (x.min / total) * 100; x.pct = Math.floor(x.raw); });
       let left = 100 - xs.reduce((s, x) => s + x.pct, 0);
       xs.slice().sort((a, b) => b.raw - b.pct - (a.raw - a.pct)).forEach((x) => { if (left > 0) { x.pct++; left--; } });
-      xs.forEach((x) => { x.text = x.pct ? `${x.pct}%` : "1% 미만"; });
+      xs.forEach((x) => { x.text = x.pct ? `${x.pct}%` : "1% 미만"; x.html = x.pct ? `${x.pct}<small>%</small>` : "<small>1% 미만</small>"; });
     }
     return { xs, total };
   }
@@ -51,12 +52,14 @@ JJ.schedStats = (function () {
     return xs.map((x) => { const d = arc(f, f + x.min / total); f += x.min / total; return `<path data-ts="${esc(x.type)}" fill="${JJ.tripColor(x.type)}" d="${d}"/>`; }).join("");
   }
 
+  const noSleep = new Set(); // 수면시간을 뺀 여행
   let cur = null;   // 지금 그린 값 { trip, xs, total }
   let shown = null; // 화면에 보이는 값 (전환 중이면 중간 값) { trip, min: Map, total }
   function render(o) {
-    const { xs, total } = calc(o.rows);
+    const off = noSleep.has(o.trip);
+    const { xs, total } = calc(off ? o.rows.filter((x) => x.type !== "sleep") : o.rows);
     cur = { trip: o.trip, xs, total };
-    const head = `<header class="ts-head"><h3 id="ts-t">여행 일정 통계</h3><p>${esc(o.title)} · 전체 일정 기준</p></header>`;
+    const head = `<header class="ts-head"><h3 id="ts-t">여행 일정 통계</h3><div class="ts-head__r"><p>${esc(o.title)} · 전체 일정 기준</p><label class="ts-sleep"><input type="checkbox" data-ts-sleep="${esc(o.trip)}"${off ? "" : " checked"}><span>수면시간 포함</span></label></div></header>`;
     if (!total) return `<section class="ts" data-sched-stats="1" aria-labelledby="ts-t">${head}<p class="ts-none">소요시간이 등록된 일정이 없어요.</p></section>`;
     return `<section class="ts" data-sched-stats="1" aria-labelledby="ts-t">${head}
       <div class="ts-body">
@@ -68,11 +71,13 @@ JJ.schedStats = (function () {
   }
   function listHtml(xs) {
     return `<div class="ts-list"><div class="ts-cols" aria-hidden="true"><span>일정 유형</span><span>소요시간</span><span>비율</span></div>
-      <ul role="list">${xs.map((x) => `<li class="ts-row" data-ts="${esc(x.type)}" style="--c:${JJ.tripColor(x.type)}"><span class="ts-name">${JJ.tripIcon(x.type, 30)}<strong>${esc(x.label)}</strong></span><span class="ts-time" aria-label="${said(x.min)}">${time(x.min)}</span><span class="ts-pct">${x.text}</span></li>`).join("")}</ul></div>`;
+      <ul role="list">${xs.map((x) => `<li class="ts-row" data-ts="${esc(x.type)}" style="--c:${JJ.tripColor(x.type)}"><span class="ts-name">${JJ.tripIcon(x.type, 30)}<strong>${esc(x.label)}</strong></span><span class="ts-time" aria-label="${said(x.min)}">${time(x.min)}</span><span class="ts-pct">${x.html}</span></li>`).join("")}</ul></div>`;
   }
 
   function mount(root) {
     const box = root.querySelector("[data-sched-stats]");
+    const onSleep = (e) => { const t = e.target.closest("[data-ts-sleep]"); if (!t) return; if (t.checked) noSleep.delete(t.dataset.tsSleep); else noSleep.add(t.dataset.tsSleep); JJ.router.render(); const n = root.querySelector("[data-ts-sleep]"); if (n) n.focus({ preventScroll: true }); };
+    if (box) box.addEventListener("change", onSleep);
     if (!box || !cur) return null;
     let raf = 0;
     const now = { trip: cur.trip, min: new Map(cur.xs.map((x) => [x.type, x.min])), total: cur.total };
@@ -123,6 +128,7 @@ JJ.schedStats = (function () {
     box.addEventListener("pointerleave", out);
     return () => {
       cancelAnimationFrame(raf);
+      box.removeEventListener("change", onSleep);
       box.removeEventListener("pointerover", over);
       box.removeEventListener("pointerleave", out);
     };

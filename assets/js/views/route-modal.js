@@ -2,12 +2,12 @@
  * 여행 계획 › 일정관리 › 이동경로 및 방법 — 이동경로 추가 · 수정 모달 (2026-11-29)
  * JJ.routeModal.open({ trip, item, date, label, evs, back })
  *   item : 고칠 이동경로 (없으면 새로)   date : 화면에서 고른 날짜   label : 「2027. 5. 18.(화) · 5일차 · 교토」
- *   evs  : 연결할 수 있는 그날의 이동 일정 [{ id, title, s, e(분, 다음 날이면 +1440), place, from, to, fixed }]
+ *   evs  : 연결할 수 있는 그날의 이동 일정 [{ id, title, s, e(분, 다음 날이면 +1440), place, from, to, own(출발 · 도착지를 일정이 갖고 있음), fixed }]
  *
  * 데이터 (기존 transport 항목에 kind "move" — 서버 변경 없음)
  *   { kind: "move", date, scheduleId, placeAt("from"|"to"|""), from, to, depTime, arrTime, mode, modeText, detail, cost, link, memo }
- *   - scheduleId 로 일정과 연결하면 시간 · 날짜 · 장소(placeAt 쪽)는 일정에만 저장 → 두 화면이 같은 값을 읽고, 여기서 고치면 일정이 바뀜
- *   - 이동수단 · 방법 · 비용 · 메모는 이동경로에만. link 는 입력 칸을 없앴고(사용자 요청 2026-11-29) 이미 저장된 값은 그대로 두고 상세에만 보임
+ *   - scheduleId 로 일정과 연결하면 시간 · 날짜 · 출발지 · 도착지는 일정에만 저장 (예전 자료는 placeAt 쪽만) → 두 화면이 같은 값을 읽고, 여기서 고치면 일정이 바뀜
+ *   - 이동수단 · 방법 · 노선/환승(line) · 비용 · 링크 · 메모는 이동경로에만
  *   - 수정은 바꾼 칸만 최신 자료 위에 덮어씀
  */
 window.JJ = window.JJ || {};
@@ -26,8 +26,8 @@ JJ.routeModal = (function () {
     const x = o.item || {}, isEdit = !!x.id;
     const evOf = (id) => o.evs.find((e) => e.id === id) || null;
     let ev = x.scheduleId ? evOf(x.scheduleId) : null;
-    let at = ev && ev.place ? x.placeAt || "" : ""; // 일정의 장소가 출발지인지 도착지인지
-    const val0 = { from: at === "from" ? ev.place : x.from || "", to: at === "to" ? ev.place : x.to || "", dep: ev ? hhmm(ev.s) : x.depTime || "", arr: ev ? hhmm(ev.e) : x.arrTime || "" };
+    let at = ev && ev.place && !ev.own ? x.placeAt || "" : ""; // 일정의 장소가 출발지인지 도착지인지
+    const val0 = { from: ev && ev.own ? ev.from : at === "from" ? ev.place : x.from || "", to: ev && ev.own ? ev.to : at === "to" ? ev.place : x.to || "", dep: ev ? hhmm(ev.s) : x.depTime || "", arr: ev ? hhmm(ev.e) : x.arrTime || "" };
 
     const dlg = document.createElement("dialog");
     dlg.className = "sm";
@@ -49,8 +49,10 @@ JJ.routeModal = (function () {
             <p class="rm-dur" data-rm-dur aria-live="polite" hidden></p>
           </div>
           <div class="sm-f"><span class="sm-lab" id="rm-mode-l">이동수단</span><div class="sm-types rm-modes" role="group" aria-labelledby="rm-mode-l">${MODES.map(([k, l]) => `<button type="button" class="sm-type" data-rm-mode="${k}" aria-pressed="${x.mode === k}">${l}</button>`).join("")}<input class="sm-in rm-etc" name="modeText" maxlength="30" value="${esc(x.modeText)}" placeholder="이동수단 직접 입력" aria-label="이동수단 직접 입력" autocomplete="off"${x.mode === "etc" ? "" : " hidden"}></div></div>
-          <div class="sm-f"><label class="sm-lab" for="rm-detail">이동 방법</label><textarea class="sm-in sm-memo" id="rm-detail" name="detail" maxlength="3000" rows="2" placeholder="노선, 탑승 위치, 환승 방법">${esc(x.detail)}</textarea></div>
+          <div class="sm-f"><label class="sm-lab" for="rm-detail">이동 방법</label><textarea class="sm-in sm-memo" id="rm-detail" name="detail" maxlength="3000" rows="2" placeholder="탑승 위치, 이동 순서">${esc(x.detail)}</textarea></div>
+          ${fld("line", "노선 및 환승 정보", x.line, 'maxlength="300"')}
           ${fld("cost", "이동 비용(원)", x.cost, 'type="number" min="0" inputmode="numeric"')}
+          ${fld("link", "참고 링크", x.link, 'type="url" inputmode="url" maxlength="600"')}
           <div class="sm-f"><label class="sm-lab" for="rm-memo">메모</label><textarea class="sm-in sm-memo" id="rm-memo" name="memo" maxlength="3000" rows="2">${esc(x.memo)}</textarea></div>
         </div>
         ${kit.foot}
@@ -59,7 +61,7 @@ JJ.routeModal = (function () {
     const $ = (s) => dlg.querySelector(s);
     const form = $("form"), el = form.elements;
     let mode = x.mode || "";
-    const read = () => ({ scheduleId: ev ? ev.id : "", at, from: el.from.value.trim(), to: el.to.value.trim(), dep: el.dep.value.trim(), arr: el.arr.value.trim(), mode, modeText: mode === "etc" ? el.modeText.value.trim() : "", detail: el.detail.value.trim(), cost: el.cost.value.trim(), memo: el.memo.value.trim() });
+    const read = () => ({ scheduleId: ev ? ev.id : "", at, from: el.from.value.trim(), to: el.to.value.trim(), dep: el.dep.value.trim(), arr: el.arr.value.trim(), mode, modeText: mode === "etc" ? el.modeText.value.trim() : "", detail: el.detail.value.trim(), line: el.line.value.trim(), link: el.link.value.trim(), cost: el.cost.value.trim(), memo: el.memo.value.trim() });
     const first = read();
     const sh = kit.shell(dlg, { dirty: () => { const v = read(); return Object.keys(v).some((k) => v[k] !== first[k]); }, back: o.back, focus: () => el.from });
 
@@ -77,13 +79,13 @@ JJ.routeModal = (function () {
     function paintAt() {
       const box = $("[data-rm-at]");
       if (!box) return;
-      box.hidden = !(ev && ev.place);
+      box.hidden = !(ev && ev.place && !ev.own);
       if (box.hidden) return;
       $("[data-rm-at-t]").textContent = `일정 장소 「${ev.place}」`;
       box.querySelectorAll("[data-rm-at-set]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.rmAtSet === at));
     }
     function setAt(k) {
-      if (!ev || !ev.place) return;
+      if (!ev || !ev.place || ev.own) return;
       if (at && at !== k && el[at].value.trim() === ev.place) el[at].value = ""; // 다른 쪽으로 옮길 때 앞의 자동 입력은 비움
       at = k;
       if (k) el[k].value = ev.place;
@@ -98,7 +100,7 @@ JJ.routeModal = (function () {
         el.dep.value = hhmm(ev.s); el.arr.value = hhmm(ev.e);
         if (ev.from && !el.from.value.trim()) el.from.value = ev.from; // 연결된 교통편의 출발 · 도착지
         if (ev.to && !el.to.value.trim()) el.to.value = ev.to;
-        if (ev.place) setAt(!el.to.value.trim() ? "to" : !el.from.value.trim() ? "from" : el.to.value.trim() === ev.place ? "to" : el.from.value.trim() === ev.place ? "from" : "");
+        if (ev.own) { el.from.value = ev.from; el.to.value = ev.to; } else if (ev.place) setAt(!el.to.value.trim() ? "to" : !el.from.value.trim() ? "from" : el.to.value.trim() === ev.place ? "to" : el.from.value.trim() === ev.place ? "from" : "");
       }
       paintAt(); paintDur();
     });
@@ -133,6 +135,7 @@ JJ.routeModal = (function () {
       v.dep = s; v.arr = a;
       if (v.cost !== "" && !(Number(v.cost) >= 0)) return fail("이동 비용을 확인해 주세요.", el.cost);
       const ch = (k) => v[k] !== first[k];
+      if (ch("link") && v.link && !/^https?:\/\//i.test(v.link)) return fail("참고 링크는 http 로 시작하는 주소로 적어 주세요.", el.link);
       const now = isEdit ? T().get(o.trip, "transport", x.id) : null;
       if (isEdit && !now && !warnedGone) { warnedGone = true; return fail("다른 기기에서 지워진 이동경로예요. 「저장」을 한 번 더 누르면 다시 만들어요."); }
 
@@ -147,16 +150,21 @@ JJ.routeModal = (function () {
           Object.assign(p, { start: s, end: a, tbd: !s && !a, endNextDay: over, stayMin: s && a ? mins(a) - mins(s) + (over ? 1440 : 0) : null });
           if (row.fixed && !warnedFixed) { warnedFixed = true; return fail("연결된 일정이 고정 일정이에요. 시간이 바뀌어도 맞으면 「저장」을 한 번 더 눌러 주세요."); }
         }
-        if (at && v[at] !== ev.place) Object.assign(p, { place: v[at], placeId: "", foodId: "" });
+        if (row.type === "transit") { // 이동 일정: 출발지 · 도착지를 일정에 저장
+          if (row.from !== v.from) p.from = v.from;
+          if (row.to !== v.to) p.to = v.to;
+          if (row.routeOff) p.routeOff = false;
+        } else if (at && v[at] !== ev.place) Object.assign(p, { place: v[at], placeId: "", foodId: "" });
         if (Object.keys(p).length) ops.push({ coll: "schedule", item: { ...row, ...p, ...(row.source === "sheet" ? { source: "sheet-edited" } : {}) } });
       }
       const next = { ...(now || x), kind: "move" };
       if (!isEdit || ch("scheduleId")) next.scheduleId = v.scheduleId;
-      next.placeAt = row ? at : "";
+      const own = !!row && row.type === "transit";
+      next.placeAt = row && !own ? at : "";
       next.date = row ? row.date : isEdit ? (now || x).date || o.date : o.date;
-      ["from", "to"].forEach((k) => { if (row && at === k) next[k] = ""; else if (!isEdit || ch(k) || ch("at") || ch("scheduleId")) next[k] = v[k]; });
+      ["from", "to"].forEach((k) => { if (own || (row && at === k)) next[k] = ""; else if (!isEdit || ch(k) || ch("at") || ch("scheduleId")) next[k] = v[k]; });
       if (row) { next.depTime = ""; next.arrTime = ""; } else if (!isEdit || ch("dep") || ch("arr") || ch("scheduleId")) { next.depTime = s; next.arrTime = a; }
-      ["mode", "modeText", "detail", "memo"].forEach((k) => { if (!isEdit || ch(k)) next[k] = v[k]; });
+      ["mode", "modeText", "detail", "line", "link", "memo"].forEach((k) => { if (!isEdit || ch(k)) next[k] = v[k]; });
       if (!isEdit || ch("cost")) next.cost = v.cost === "" ? null : Number(v.cost);
       if (next.source === "sheet") next.source = "sheet-edited";
 
