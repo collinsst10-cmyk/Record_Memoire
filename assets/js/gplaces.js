@@ -4,7 +4,7 @@
  * 무료 운영 원칙: 사용자가 누르거나 화면에 보일 때만 요청, 같은 페이지 안에서는 다시 묻지 않음(메모리), 달마다 기기별 상한
  *   search  텍스트 검색 (Text Search Enterprise + Atmosphere · 월 1,000건 무료) — 검색 한 번 = 1건, 최대 12곳
  *   detail  저장한 매장의 별점 등 (Place Details Enterprise · 월 1,000건 무료) / 소개(Enterprise + Atmosphere · 월 1,000건)
- *   photo   사진 한 장 (Place Details Photos · 월 1,000건 무료) / geo 주소 → 좌표 (Geocoding · 월 10,000건) / load 지도 열기 (Dynamic Maps · 월 10,000건)
+ *   photo   (maps-config 의 googlePhotos 가 켜졌을 때만) 사진 한 장 (Place Details Photos · 월 1,000건 무료) / geo 주소 → 좌표 (Geocoding · 월 10,000건) / load 지도 열기 (Dynamic Maps · 월 10,000건)
  * 저장 정책: Google 의 별점 · 리뷰 수 · 사진 · 소개 · 주소 · 영업시간은 저장하지 않음(이 페이지가 열려 있는 동안만 메모리).
  *   Place ID 는 계속 저장 가능, 좌표는 30일까지만 → 화면(food.js)이 geoAt 으로 관리
  * 값이 없으면 비워 둠 (별점 · 소개를 만들어 내지 않음)
@@ -46,7 +46,8 @@ JJ.gplaces = (function () {
   const lib = async (name) => { const G = await JJ.maps.load("google"); return G.importLibrary(name); };
 
   /* ---------- 장소 ---------- */
-  const BASE = ["id", "displayName", "formattedAddress", "shortFormattedAddress", "location", "photos", "primaryType", "primaryTypeDisplayName", "googleMapsURI", "businessStatus", "rating", "userRatingCount", "priceLevel", "regularOpeningHours", "websiteURI"];
+  const photosOn = () => !!cfg().googlePhotos;
+  const BASE = ["id", "displayName", "formattedAddress", "shortFormattedAddress", "location", ...(photosOn() ? ["photos"] : []), "primaryType", "primaryTypeDisplayName", "googleMapsURI", "businessStatus", "rating", "userRatingCount", "priceLevel", "regularOpeningHours", "websiteURI"];
   const FULL = [...BASE, "editorialSummary"];
   const PRICE = { FREE: "무료", INEXPENSIVE: "저렴한 편", MODERATE: "보통", EXPENSIVE: "비싼 편", VERY_EXPENSIVE: "매우 비싼 편" };
   const cache = new Map(); // placeId → 정보 (메모리에만)
@@ -133,7 +134,7 @@ JJ.gplaces = (function () {
   function photo(id) {
     if (photos.has(id)) return photos.get(id);
     const p = raw.get(id), ph = p && p.photos && p.photos[0];
-    if (!ph || left("photo") <= 0) return null;
+    if (!photosOn() || !ph || left("photo") <= 0) return null;
     let v = null;
     try {
       const src = ph.getURI({ maxWidth: 640, maxHeight: 640 });
@@ -183,5 +184,5 @@ JJ.gplaces = (function () {
     return v;
   }
 
-  return { hasKey, left, count, usage, search, detail, localName, localHit: (id) => local.get(id) || "", info: (id) => cache.get(id) || null, photo, photoNow, photoFail, geoHit, geocode, DAY30 };
+  return { hasKey, photosOn, left, count, usage, search, detail, localName, localHit: (id) => local.get(id) || "", info: (id) => cache.get(id) || null, photo, photoNow, photoFail, geoHit, geocode, DAY30 };
 })();

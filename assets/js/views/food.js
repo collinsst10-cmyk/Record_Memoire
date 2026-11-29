@@ -164,6 +164,8 @@ JJ.food = (function () {
     if (JJ.cloud.enabled) { const ph = await JJ.cloud.uploadPhoto(file); return { driveId: ph.thumb || ph.id, fullId: ph.id, source: "upload", title: file.name }; }
     return { src: await shrink(file, max), source: "upload", title: file.name }; // 미리보기: 이 브라우저에만
   }
+  // 목록 · 지도 카드: 보여 줄 사진이 없으면 사진 칸을 두지 않음 (갤러리 · 상세는 종류 이름)
+  const thumb = (x, cls) => (x.image || (x.placeId && P.photosOn()) ? cover(x, cls) : "");
   // ★ 4.7 (856) — 없으면 없다고 표시
   function rateInner(pid) {
     const g = P.info(pid);
@@ -246,8 +248,8 @@ JJ.food = (function () {
       const on = s.sel && s.sel.type === "res" && s.sel.id === pid;
       const act = target ? `<button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-link-res="${esc(pid)}">이 매장으로 연결</button>`
         : saved ? `<button class="fd-btn fd-btn--sm is-done" type="button" disabled>저장 완료</button>` : `<button class="fd-btn fd-btn--sm fd-btn--butter" type="button" data-fd-save-res="${esc(pid)}">+ 가고 싶은 곳</button>`;
-      return `<li class="fd-card${on ? " is-sel" : ""}" data-fd-res-row="${esc(pid)}">
-        <button class="fd-card__img" type="button" data-fd-pick-res="${esc(pid)}" aria-label="${esc(r.name)} 지도에서 보기">${gCover(pid, r.name, r.category, "fd-card__pic")}<i class="fd-card__no">${i + 1}</i></button>
+      return `<li class="fd-card${P.photosOn() ? "" : " fd-card--text"}${on ? " is-sel" : ""}" data-fd-res-row="${esc(pid)}">
+        <button class="fd-card__img" type="button" data-fd-pick-res="${esc(pid)}" aria-label="${esc(r.name)} 지도에서 보기">${P.photosOn() ? gCover(pid, r.name, r.category, "fd-card__pic") : ""}<i class="fd-card__no">${i + 1}</i></button>
         <div class="fd-card__body">
           <button class="fd-card__name" type="button" data-fd-pick-res="${esc(pid)}">${esc(r.name)}</button>
           ${P.localHit(pid) ? `<p class="fd-card__sub">${esc(P.localHit(pid))}</p>` : ""}
@@ -305,7 +307,7 @@ JJ.food = (function () {
     return `<ul class="fd-list" role="list">${xs.map((x) => `
       <li class="fd-item${sel(x)}" data-fd-item="${esc(x.id)}"${need(x)}>
         <button class="fd-item__open" type="button" data-fd-open="${esc(x.id)}">
-          ${cover(x, "fd-item__cover")}
+          ${thumb(x, "fd-item__cover")}
           <span class="fd-item__body">
             <span class="fd-item__name">${esc(x.name)}</span>
             ${x.placeId ? rate(x.placeId) : `<span class="fd-rate"><small>별점 정보 없음</small></span>`}
@@ -331,13 +333,13 @@ JJ.food = (function () {
       const r = P.info(s.sel.id);
       if (!r || !s.results.includes(s.sel.id)) return "";
       const saved = dupOf({ ...r, cityId: s.resCity });
-      return `<div class="fd-peek__card">${x9}${gCover(r.placeId, r.name, r.category, "fd-peek__img")}<div><p class="fd-peek__name">${esc(r.name)}</p>${rate(r.placeId)}<p class="fd-peek__sub">${esc(r.type)}</p>
+      return `<div class="fd-peek__card${P.photosOn() ? "" : " fd-peek__card--text"}">${x9}${P.photosOn() ? gCover(r.placeId, r.name, r.category, "fd-peek__img") : ""}<div><p class="fd-peek__name">${esc(r.name)}</p>${rate(r.placeId)}<p class="fd-peek__sub">${esc(r.type)}</p>
         <div class="fd-peek__acts">${s.linkFor ? `<button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-link-res="${esc(r.placeId)}">이 매장으로 연결</button>` : saved ? `<button class="fd-btn fd-btn--sm" type="button" data-fd-open="${esc(saved.id)}">저장 완료 · 상세</button>` : `<button class="fd-btn fd-btn--sm fd-btn--butter" type="button" data-fd-save-res="${esc(r.placeId)}">+ 가고 싶은 곳</button>`}<a class="fd-btn fd-btn--sm" href="${esc(gmaps(r))}" target="_blank" rel="noopener">Google Maps에서 열기</a></div></div></div>`;
     }
     if (s.sel.type === "food") {
       const x = food(s.sel.id);
       if (!x) return "";
-      return `<div class="fd-peek__card"${x.placeId ? ` data-fd-need="${esc(x.placeId)}"` : ""}>${x9}${cover(x, "fd-peek__img")}<div><p class="fd-peek__name">${esc(x.name)}</p>${rate(x.placeId)}<p class="fd-peek__sub">${esc(kindText(x))} ${stInner(statusOf(x))}</p>
+      return `<div class="fd-peek__card${thumb(x, "") ? "" : " fd-peek__card--text"}"${x.placeId ? ` data-fd-need="${esc(x.placeId)}"` : ""}>${x9}${thumb(x, "fd-peek__img")}<div><p class="fd-peek__name">${esc(x.name)}</p>${rate(x.placeId)}<p class="fd-peek__sub">${esc(kindText(x))} ${stInner(statusOf(x))}</p>
         <div class="fd-peek__acts"><button class="fd-btn fd-btn--sm fd-btn--navy" type="button" data-fd-open="${esc(x.id)}">상세 보기</button><a class="fd-btn fd-btn--sm" href="${esc(gmaps(x))}" target="_blank" rel="noopener">Google Maps에서 열기</a><a class="fd-btn fd-btn--sm" href="${esc(directions(x))}" target="_blank" rel="noopener">길찾기</a></div></div></div>`;
     }
     const a = anchors().find((y) => y.key === s.sel.id);
@@ -542,7 +544,7 @@ JJ.food = (function () {
       <form class="fd-edit" data-fd-editform novalidate>
         <div class="fd-dlg__head"><h3>${x.id ? "맛집 수정" : "맛집 추가"}</h3><button class="fd-btn fd-btn--sm" type="button" data-fd-edit-cancel>취소</button></div>
         ${x.id ? "" : `<div class="fd-search fd-dlg__link"><label class="visually-hidden" for="fd-url">링크로 채우기</label><input class="fd-input fd-input--sm" id="fd-url" name="link0" type="url" placeholder="지도 · 인스타그램 · 유튜브 · 블로그 링크로 채우기" autocomplete="off"><button class="fd-btn fd-btn--sm" type="button" data-fd-linkapply>적용</button></div>`}
-        ${x.placeId ? `<p class="fd-hint">별점 · 사진 · 소개 · 주소 · 영업시간은 Google Maps에서 가져와 보여 줘요. 주소 · 영업시간을 적으면 적은 내용이 먼저 보여요.</p>` : ""}
+        ${x.placeId ? `<p class="fd-hint">별점 · 소개 · 주소 · 영업시간은 Google Maps에서 가져와 보여 줘요. 주소 · 영업시간을 적으면 적은 내용이 먼저 보여요.</p>` : ""}
         ${ed.linkKind && ed.linkKind !== "지도 링크" ? `<p class="fd-hint">링크는 그대로 보관해요. 외부 페이지 내용은 자동으로 가져오지 않으니 매장 정보를 적어 주세요.</p>` : ""}
         <div class="fd-edit__grid">
           ${sel("cityId", "도시 *", cs.length ? cs.map((c) => [c.id, c.name]) : [["", "도시 없음"]], x.cityId)}
@@ -615,7 +617,7 @@ JJ.food = (function () {
       if (!P.hasKey()) return;
       root.querySelectorAll("[data-fd-need], [data-fd-photo]").forEach((el) => {
         const d = el.dataset;
-        if ((d.fdNeed && !P.info(d.fdNeed) && !tried.has(d.fdNeed)) || (d.fdPhoto && P.info(d.fdPhoto) && !P.photoNow(d.fdPhoto))) io.observe(el);
+        if ((d.fdNeed && !P.info(d.fdNeed) && !tried.has(d.fdNeed)) || (d.fdPhoto && P.photosOn() && P.info(d.fdPhoto) && !P.photoNow(d.fdPhoto))) io.observe(el);
       });
     }
     async function load(pid, full) {

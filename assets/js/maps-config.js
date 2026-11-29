@@ -11,6 +11,8 @@ window.JJ_MAPS = {
   // Google Maps 브라우저 키 (여행 계획 › 맛집탐방). 설정 방법 · 요금: 구글지도_설정_안내.md
   // 「웹사이트 제한」과 「API 제한」을 반드시 건 키만 넣기. 비어 있으면 지도 · 검색 없이 목록과 직접 등록만 동작
   googleKey: "",
+  // Google 매장 사진 (Place Photos · 월 1,000장 무료). 사용자 요청(2026-11-29)으로 끔 — 직접 올린 사진만 보여 줌
+  googlePhotos: false,
   // 이 기기에서 한 달에 쓰는 최대 횟수 (Google 무료 사용량보다 훨씬 작게. 콘솔의 할당량 제한과 함께 이중 안전장치)
   googleLimits: { load: 2000, search: 200, detail: 300, photo: 300, geo: 1000 },
 };

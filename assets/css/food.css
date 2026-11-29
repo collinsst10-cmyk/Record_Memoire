@@ -175,6 +175,8 @@
 .fd-pane__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 20px; }
 .fd-res { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .fd-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 10px; border: 1px solid var(--fd-line); border-radius: 12px; background: #fff; background: var(--fd-card); }
+.fd-card--text { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
+.fd-card--text .fd-card__no { position: static; display: block; width: 20px; padding: 0; }
 .fd-card.is-sel { background: #FFF6D2; border-color: #E3C877; }
 .fd-card__img { position: relative; align-self: start; padding: 0; border: 0; background: none; cursor: pointer; }
 .fd-card__pic { position: relative; width: 104px; aspect-ratio: 1; border-radius: 9px; overflow: hidden; }
