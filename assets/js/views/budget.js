@@ -190,7 +190,7 @@ JJ.hmBudget = (function () {
     const cats = m.cats;
     if (!cats.some((c) => c.id === S.cat)) S.cat = cats[0].id;
     const cur = cats.find((c) => c.id === S.cat);
-    const wide = !window.matchMedia || !window.matchMedia("(max-width: 1099px)").matches;
+    const wide = !window.matchMedia || !window.matchMedia("(max-width: 1199px)").matches;
     const side = `<aside class="bp-side" aria-labelledby="bp-side-t"><div class="bp-side__in">
       <p class="bp-side__label" id="bp-side-t">전체 예상 경비</p>
       <p class="bp-side__total" data-live="est">${won(m.estTotal)}</p>
@@ -222,7 +222,7 @@ JJ.hmBudget = (function () {
       </div>
       ${swatches}
       <table class="bp-table bp-table--${kind || "basic"}${kind ? " bp-table--extra" : ""}">
-        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-qty">수량</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act">관리</th></tr></thead>
+        <thead><tr><th scope="col" class="bp-c-name">세부항목</th>${extraTh}${kind === "air" ? '<th scope="col" class="bp-c-flight">구분</th>' : ""}<th scope="col" class="bp-c-amount">금액(원)</th><th scope="col" class="bp-c-qty">수량</th><th scope="col" class="bp-c-total">총액(원)</th><th scope="col" class="bp-c-st">상태</th><th scope="col" class="bp-c-act">관리</th></tr></thead>
         <tbody data-bp-list="items">${lines.map((l) => rowHtml(l, uses, kind)).join("")}${S.drafts[cur.id] ? rowHtml(draftLine(S.drafts[cur.id]), null, kind, S.drafts[cur.id]) : ""}</tbody>
         ${linked.length ? `<tbody class="bp-linked">${linked.map((l) => cartRow(l, kind)).join("")}</tbody>` : ""}
       </table>
@@ -300,7 +300,8 @@ JJ.hmBudget = (function () {
     return `<td class="bp-c-st" data-label="상태"><button type="button" class="bp-st bp-st--${l.st}" data-bp-st aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)} 결제 상태 ${payLabel(l.st)}">${payLabel(l.st)}<i class="bp-caret" aria-hidden="true"></i></button>${l.st === "partial" ? `<small class="bp-paid">${won(l.paid)} 결제</small>` : ""}</td>`;
   }
   const acts = (first, label) => `<td class="bp-c-act"><span class="bp-acts">${first}<button type="button" class="bp-act bp-act--del" data-bp-row-del aria-label="${esc(label)} 삭제">삭제</button></span></td>`;
-  const totText = (unit, qty) => (unit != null && qty > 1 ? `총 ${won(unit * qty)}` : "");
+  // 총액 = 금액 × 수량 (보기 전용)
+  const totText = (unit, qty) => (unit != null && qty != null ? fmt0(Math.round(unit) * qty) : "—");
   function rowHtml(l, uses, kind, draft) {
     const x = l.x || {}, v = draft || S.edits[x.id] || null, title = x.title || "";
     const meta = draft ? "" : [
@@ -315,8 +316,9 @@ JJ.hmBudget = (function () {
         <span class="bp-name">${v ? `<input class="bp-in" type="text" data-f="title" value="${esc(v.title)}" maxlength="80" placeholder="세부항목 이름" aria-label="세부항목명" autocomplete="off">` : `<span class="bp-val bp-val--t">${esc(title)}</span>`}${meta ? `<span class="bp-meta">${esc(meta)}</span>` : ""}</span></td>
       ${extraCell(kind, x, v)}
       ${kind === "air" ? `<td class="bp-c-flight" data-label="구분">${v ? ddButton("flightType", "항공권 여정 구분", `<span>${flightLabel(v.flightType)}</span>`) : `<span class="bp-val">${x.flightType ? flightLabel(x.flightType) : "—"}</span>`}</td>` : ""}
-      <td class="bp-c-amount" data-label="금액(원)">${v ? `<input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="amount" value="${esc(v.amount)}" placeholder="금액" aria-label="수량 1개당 금액(원)" autocomplete="off">` : `<span class="bp-val">${l.noKrw ? "환율 미정" : fmt0(u.unit) || "—"}</span>`}<small class="bp-tot" data-tot>${totText(v ? num(v.amount) : u.unit, v ? qtyOf(v.qty) : u.qty)}</small></td>
+      <td class="bp-c-amount" data-label="금액(원)">${v ? `<input class="bp-in bp-in--num" type="text" inputmode="numeric" data-f="amount" value="${esc(v.amount)}" placeholder="금액" aria-label="수량 1개당 금액(원)" autocomplete="off">` : `<span class="bp-val">${l.noKrw ? "환율 미정" : fmt0(u.unit) || "—"}</span>`}</td>
       <td class="bp-c-qty" data-label="수량">${v ? `<span class="bp-qty"><input class="bp-in bp-in--qty" type="text" inputmode="numeric" maxlength="4" data-f="qty" value="${esc(v.qty)}" role="spinbutton" aria-valuemin="1" aria-valuemax="${QTY_MAX}" aria-valuenow="${esc(v.qty)}" aria-label="수량" autocomplete="off"><button type="button" tabindex="-1" data-bp-qty="1" aria-label="수량 늘리기"></button><button type="button" tabindex="-1" data-bp-qty="-1" aria-label="수량 줄이기"></button></span>` : `<span class="bp-val">${u.qty.toLocaleString("ko-KR")}</span>`}</td>
+      <td class="bp-c-total" data-label="총액(원)"><span class="bp-val bp-tot" data-tot>${totText(v ? num(v.amount) : u.unit, v ? qtyOf(v.qty) : u.qty)}</span></td>
       ${statusCell(l, label)}
       ${acts(v ? `<button type="button" class="bp-act bp-act--save" data-bp-row-save aria-label="${esc(label)} 저장">저장</button>` : `<button type="button" class="bp-act" data-bp-row-edit aria-label="${esc(label)} 수정">수정</button>`, label)}
     </tr>`;
@@ -330,6 +332,7 @@ JJ.hmBudget = (function () {
       ${kind === "air" ? '<td class="bp-c-flight"></td>' : ""}
       <td class="bp-c-amount" data-label="금액(원)"><span class="bp-val">${fmt0(l.st === "paid" ? (l.act ?? l.est) : l.est) || "—"}</span></td>
       <td class="bp-c-qty" data-label="수량"><span class="bp-val">1</span></td>
+      <td class="bp-c-total" data-label="총액(원)"><span class="bp-val bp-tot">${fmt0(l.st === "paid" ? (l.act ?? l.est) : l.est) || "—"}</span></td>
       <td class="bp-c-st" data-label="상태"><span class="bp-st bp-st--${l.st} bp-st--fix">${payLabel(l.st)}</span></td>
       ${acts(`<button type="button" class="bp-act" data-edit="cart" data-id="${esc(l.cartId)}" aria-label="${esc(x.name)} 수정">수정</button>`, x.name)}
     </tr>`;
@@ -964,7 +967,7 @@ JJ.hmBudget = (function () {
       t.removeAttribute("aria-invalid");
       v[t.dataset.f] = t.value;
       if (t.dataset.f === "qty") t.setAttribute("aria-valuenow", qtyOf(t.value) || "");
-      if (t.dataset.f === "qty" || t.dataset.f === "amount") tr.querySelector("[data-tot]").textContent = totText(num(v.amount), qtyOf(v.qty)); // 이 줄의 총금액만 미리 보기 (합계는 저장한 뒤)
+      if (t.dataset.f === "qty" || t.dataset.f === "amount") tr.querySelector("[data-tot]").textContent = totText(num(v.amount), qtyOf(v.qty)); // 이 줄의 총액만 미리 보기 (합계는 저장한 뒤)
       if (t.matches(".bp-in--air")) { suggest(t); v.airlineCode = t.dataset.code; }
     };
     // 수량에는 숫자만 (음수 · 소수점 · 글자 · 그런 값의 붙여넣기를 막음)
