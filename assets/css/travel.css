@@ -774,11 +774,6 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .hm-evd__rows dd>.hm-link:not(:first-child){margin-left:8px}
 .hm-evd__memo{white-space:pre-wrap;line-height:1.55}
 .hm-evd .hm-warn{margin-top:8px}
-.hm-evd__more{margin-top:8px}
-.hm-evd__more>summary{display:inline-flex;align-items:center;min-height:40px;font-size:.9375rem;color:#526D87;cursor:pointer;list-style:none}
-.hm-evd__more>summary::-webkit-details-marker{display:none}
-.hm-evd__more>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:6px}
-.hm-evd__more .hm-movesel{display:inline-flex;align-items:center;gap:8px;font-size:.9375rem;color:#526D87}
 .hm-evd__foot{margin-top:14px}
 .hm-evd__foot>span{display:flex;justify-content:flex-end;gap:8px}
 .hm-evd__foot [hidden]{display:none}
@@ -796,8 +791,8 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 /* ---------- 일정 카드 타임라인 (PC · 사용자 지정 색 2026-11-29) ---------- */
 @media(min-width:881px){
 .hm-sched-bar{width:100%;justify-content:space-between;gap:20px}
-.hm-sched-bar [data-add="schedule"]{background:#203A59;color:#FFFDF4;border-color:#203A59;cursor:pointer}
-.hm-sched-bar [data-add="schedule"]:hover{background:#2C4B70}
+.hm-sched-bar :is([data-add="schedule"],[data-rt-add]){background:#203A59;color:#FFFDF4;border-color:#203A59;cursor:pointer}
+.hm-sched-bar :is([data-add="schedule"],[data-rt-add]):hover{background:#2C4B70}
 .hm-timeline-head{justify-content:flex-start}
 .hm-horizontal{--g:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(218px,100%),1fr));gap:22px var(--g);overflow:clip;max-width:1660px;padding:8px 0 14px;scroll-snap-type:none;align-items:stretch}
 .hm-tile{flex:none;width:100%;padding-top:0;transition:none}
@@ -830,3 +825,22 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
   .l3.l3 > a:is([aria-current="page"], [aria-selected="true"]) { border-color: #DDD3B4; background: #FFFCF1; color: #203C58; }
   .l3.l3 > a:focus-visible { outline: 2px solid #203C58; outline-offset: 2px; }
 }
+
+/* ---------- 일정관리 › 이동경로 및 방법 ---------- */
+.rt-list{display:grid;gap:14px;margin:0;padding:4px 0 14px;list-style:none}
+.rt-card{display:flex;flex-direction:column;width:100%;padding:18px 20px;border:1px solid #DFD6BD;border-radius:16px;background:#FFFCF3;color:#1E3859;font:inherit;text-align:left;cursor:pointer;transition:background-color 180ms ease,border-color 180ms ease}
+.rt-card:hover,.rt-card[aria-expanded=true]{background:#FFF8E3;border-color:#CDBE93}
+.rt-card:focus-visible{outline:2px solid #1E3859;outline-offset:2px}
+.rt-top{display:flex;justify-content:space-between;gap:12px;font-size:.9375rem;color:#718497;font-variant-numeric:tabular-nums}
+.rt-mid{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,380px) minmax(0,1fr);align-items:center;gap:28px;padding:10px 0 4px}
+.rt-mid>strong{font-size:1.3125rem;font-weight:var(--fw-4);line-height:1.35;overflow-wrap:anywhere}
+.rt-mid>strong:last-child{text-align:right}
+.rt-way{display:flex;flex-direction:column;align-items:center;gap:8px}
+.rt-mode{max-width:100%;padding:3px 14px;border-radius:999px;background:#F8DA85;font-size:.9375rem;line-height:1.4;overflow-wrap:anywhere}
+.rt-arrow{position:relative;width:100%;height:9px}
+.rt-arrow::before{content:"";position:absolute;left:0;right:1px;top:4px;border-top:1px solid #C9AA5E}
+.rt-arrow::after{content:"";position:absolute;right:1px;top:1px;width:7px;height:7px;border-top:1px solid #C9AA5E;border-right:1px solid #C9AA5E;transform:rotate(45deg);box-sizing:border-box}
+.rt-dur{font-size:.9375rem;color:#718497}
+.rt-how{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:10px;padding-top:10px;border-top:1px solid #E9E1CB;font-size:.9375rem;line-height:1.5;color:#718497;white-space:pre-line;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.rt-card{transition:none}}
+@media(max-width:640px){.rt-mid{grid-template-columns:minmax(0,1fr);gap:8px}}
