@@ -15,14 +15,19 @@
   color: var(--pk-ink);
   font-size: var(--fs-sm);
 }
-.pk-wrap { margin-top: 2px; }
+.pk-wrap { margin-top: 0; }
 :where(.pk-wrap, .pk-dlg) button { font: inherit; color: inherit; }
 .pk-wrap :is(p, h3) { margin: 0; }
 .pk-touch { display: none; } /* 순서 위로 · 아래로: 끌어 놓기가 없는 좁은 화면에서만 */
 
-/* 맨 위: 하위 탭 + 분류 추가 */
+/* 맨 위: 제목 + 분류 추가 */
 .pk-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.pk-top .l3.l3 { margin: 0; }
+.pk-wrap .pk-title { margin: 0; font-size: 1.375rem; font-weight: var(--fw-4); line-height: 1.3; color: var(--pk-ink); }
+/* 저장 상태 글자는 제목 줄의 버튼 왼쪽에 (위에 빈 줄을 만들지 않음) */
+@media (min-width: 881px) {
+  .hm[data-sec="prep"] { position: relative; }
+  .hm[data-sec="prep"] > .hm-sync { position: absolute; top: var(--sp-4); right: calc(var(--gutter) + 136px); margin: 0; line-height: 40px; }
+}
 
 /* 버튼 · 입력 */
 .pk-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 14px; border: 1px solid var(--pk-line); border-radius: 9px; background: var(--pk-card); font-size: .875rem; font-weight: var(--fw-4); white-space: nowrap; cursor: pointer; transition: background-color var(--motion-exit) ease, border-color var(--motion-exit) ease; }
@@ -103,7 +108,7 @@
 .pk-icb:hover { background: var(--pk-hover); }
 .pk-icb[aria-pressed="true"] { border-color: #DDD3B4; background: var(--pk-sand); color: var(--pk-ink); }
 
-/* 세부항목: 체크 — 이름 — 수량 — 담당자. 장바구니 · 수정 · 삭제는 마우스를 올린 줄에만 (담당자 자리 위에) */
+/* 세부항목: 체크 — 이름 — 수량 — 담당자. 수정 · 삭제는 마우스를 올린 줄에만 (담당자 자리 위에) */
 .pk .pk-items { list-style: none; margin: 0; padding: 6px 18px; }
 .pk-item { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 6px; min-height: 32px; border-radius: 8px; }
 .pk-item.pk-drop-before { box-shadow: 0 -2px 0 var(--pk-sage); }
@@ -121,8 +126,6 @@
 .pk-own { min-width: 40px; text-align: right; }
 .pk-own--groom { color: #5C7F9F; }
 .pk-own--bride { color: #9A7B8B; }
-.pk-incart { display: inline-flex; color: #A9A48F; }
-.pk-incart.is-bought { color: var(--pk-sage-ink); }
 .pk-item__acts { position: absolute; right: -6px; top: 50%; display: inline-flex; padding-left: 14px; border-radius: 8px; background: linear-gradient(90deg, transparent, var(--pk-hover) 14px); transform: translateY(-50%); opacity: 0; pointer-events: none; transition: opacity var(--motion-exit) ease; }
 .pk-item:is(:hover, :focus-within, :has(.is-armed)) { background: var(--pk-hover); box-shadow: -6px 0 0 var(--pk-hover), 6px 0 0 var(--pk-hover); }
 .pk-item.is-editing, .pk-item.is-editing:is(:hover, :focus-within) { display: block; padding: 8px 0; background: transparent; box-shadow: none; }

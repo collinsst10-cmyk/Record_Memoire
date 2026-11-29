@@ -1,16 +1,15 @@
 /**
  * 여행 계획 › 준비물 (2026-11-29, 같은 날 개편: 위 통계 + 2열 분류 카드)
- * 위에서부터: 하위 탭 + 「+ 분류 추가」 → 전체 준비 현황(40:20:20:20) → 담당자 필터 · 미완료만 보기 → 분류 카드 2열
+ * 위에서부터: 제목 + 「+ 분류 추가」 → 전체 준비 현황(40:20:20:20) → 담당자 필터 · 미완료만 보기 → 분류 카드 2열
  *
  * 데이터 (기존 구조 그대로 — 서버 변경 없음)
  *   분류: 여행 정보 info.packCategories (이름 배열, 순서 = 화면 순서)
  *         info.packStyles [{ name, color, icon }] — 사용자가 고른 색 · 아이콘만 (없으면 아래 기본값). 서버가 한글 키를 받지 않아 배열로 둠
- *   세부항목: travel 의 packing { id, category, name, qty, owner("groom"|"bride"|"both", 옛 "" = 공동), packed, memo, order, cartId? }
+ *   세부항목: travel 의 packing { id, category, name, qty, owner("groom"|"bride"|"both", 옛 "" = 공동), packed, memo, order }
  *   - 세부항목은 한 건씩 저장(travelPut) → 두 사람이 동시에 체크해도 덮어쓰지 않음
  *   - 분류 이름을 바꾸면 그 분류의 세부항목 category 도 함께(travelBulk)
  *   - 분류 목록에 없지만 세부항목에 있는 분류(예: 장바구니에서 「준비물에 추가」한 「기타」)도 카드로 보여 줌
- *   장바구니(cart): cart.packingId ↔ packing.cartId 로만 연결. 구매 완료(bought)와 준비 완료(packed)는 따로
- *   - 담을 때 이미 연결됐거나 같은 이름의 상품이 있으면 새로 만들지 않고 그 상품에 연결. 새 상품 id 는 「ca-준비물id」라 둘이 동시에 담아도 한 건
+ *   장바구니 연동 · 출국 준비 · 하위 탭은 사용자 요청으로 뺌(2026-11-29). 예전 자료(tasks · cart · packing.cartId)는 지우지 않고 그대로 둠
  * 준비율 = 완료 수 / 전체 수 (없으면 0%). 담당자 필터 · 미완료만 보기는 목록에만 적용, 현황은 여행 전체 기준
  */
 window.JJ = window.JJ || {};
@@ -23,7 +22,6 @@ JJ.hmPack = (function () {
   const ownerOf = (x) => (x.owner === "groom" || x.owner === "bride" ? x.owner : "both");
   const ownerLabel = (k) => (OWNERS().find(([v]) => v === k) || ["", "공동"])[1];
   const pct = (a, b) => (!b ? 0 : a >= b ? 100 : Math.min(99, Math.round((a / b) * 100))); // 다 끝나기 전에는 100% 로 올리지 않음
-  const norm = (v) => String(v || "").replace(/\s+/g, " ").trim().toLowerCase();
 
   /* ---------- 분류 아이콘(선) · 색 ---------- */
   const ICONS = {
@@ -47,13 +45,12 @@ JJ.hmPack = (function () {
   const svg = (inner, n) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   const icon = (k, n) => svg((ICONS[k] || ICONS.box)[1], n || 18);
   const UI = {
-    cart: svg(`<path d="M3 4.5h2.5l2.2 11h9.8l2-7.5H6.3"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>`, 16),
     edit: svg(`<path d="m4 20 .9-3.8L16 5l3 3L7.8 19.1z"/>`, 16),
     del: svg(`<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5V16M13.5 10.5V16"/>`, 16),
     dots: `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></svg>`,
   };
 
-  let ctx = {}; // { trip, info(), tabs, cartLink }
+  let ctx = {}; // { trip, info() }
   const S = {};
   function st() {
     if (S[ctx.trip]) return S[ctx.trip];
@@ -65,8 +62,7 @@ JJ.hmPack = (function () {
   const keepFold = () => { try { localStorage.setItem("jj.pack.fold." + ctx.trip, JSON.stringify([...st().fold])); } catch (e) {} };
   const isForm = (type, key) => { const f = st().form; return !!f && f.type === type && f.key === key; };
 
-  const list = (coll) => T().items(ctx.trip, coll);
-  const items = () => list("packing");
+  const items = () => T().items(ctx.trip, "packing");
   const saved = () => (ctx.info().packCategories || []).filter((c) => typeof c === "string" && c);
   // 화면에 보일 분류: 저장된 순서 + 세부항목에만 있는 분류(뒤에)
   function cats() {
@@ -84,31 +80,9 @@ JJ.hmPack = (function () {
   const withStyle = (c, v) => styles().filter((x) => x.name !== c).concat({ name: c, ...styleOf(c), ...v });
   // 분류 목록 · 색/아이콘을 한 번에 저장 (지운 분류의 색 · 아이콘은 정리)
   function saveCats(next, sty) { T().setInfo(ctx.trip, { ...ctx.info(), packCategories: next, packStyles: (sty || styles()).filter((x) => next.includes(x.name)) }); }
-  const maxOrder = (coll) => list(coll || "packing").reduce((m, x) => Math.max(m, x.order || 0), 0);
+  const maxOrder = () => items().reduce((m, x) => Math.max(m, x.order || 0), 0);
 
-  /* ---------- 장바구니 연동 ---------- */
-  const cartOf = (x) => list("cart").find((c) => c.id === x.cartId || c.packingId === x.id) || null;
-  function toCart(x) {
-    if (cartOf(x)) return JJ.toast("이미 장바구니에 있어요.");
-    const same = list("cart").find((c) => norm(c.name) === norm(x.name));
-    if (same) {
-      const ops = [{ coll: "packing", item: { ...x, cartId: same.id } }];
-      if (!same.packingId || !T().get(ctx.trip, "packing", same.packingId)) ops.push({ coll: "cart", item: { ...same, packingId: x.id } });
-      T().bulk(ctx.trip, ops);
-      return JJ.toast("장바구니에 같은 이름의 상품이 있어 그 상품과 연결했어요.");
-    }
-    const id = ("ca-" + x.id).slice(0, 60);
-    T().bulk(ctx.trip, [
-      { coll: "cart", item: { id, name: x.name, estimate: null, actual: null, link: "", owner: ownerOf(x), bought: false, inBudget: false, memo: x.qty ? `수량 ${x.qty}` : "", detail: "", photo: null, packingId: x.id, budgetId: "", order: maxOrder("cart") + 1 } },
-      { coll: "packing", item: { ...x, cartId: id } },
-    ]);
-    JJ.toast("장바구니에 담았어요. 구매 완료는 장바구니에서 따로 체크해요.");
-  }
-  // 준비물을 지우면 장바구니 상품은 남기고 연결만 풂
-  const removeOps = (xs) => {
-    const ids = new Set(xs.map((x) => x.id));
-    return xs.map((x) => ({ coll: "packing", id: x.id, del: true })).concat(list("cart").filter((c) => ids.has(c.packingId)).map((c) => ({ coll: "cart", item: { ...c, packingId: "" } })));
-  };
+  const removeOps = (xs) => xs.map((x) => ({ coll: "packing", id: x.id, del: true }));
 
   /* ---------- 화면 ---------- */
   const bar = (p, cls) => `<span class="pk-bar${cls ? " " + cls : ""}" aria-hidden="true"><i style="width:${p}%"></i></span>`;
@@ -141,13 +115,11 @@ JJ.hmPack = (function () {
         <div class="pk-form__foot">${ownerPick(ownerOf(x))}<span class="pk-form__btns"><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="-1" data-id="${esc(x.id)}">위로</button><button class="pk-btn pk-btn--ghost pk-touch" type="button" data-pk-move="1" data-id="${esc(x.id)}">아래로</button>${formFoot}</span></div>
       </form></li>`;
     }
-    const ct = cartOf(x);
-    const cartState = ct ? `장바구니 · ${ct.bought ? "구매 완료" : "구매 전"}` : "";
     return `<li class="pk-item${x.packed ? " is-done" : ""}" data-pk-item="${esc(x.id)}" draggable="true">
       <label class="pk-check"><input type="checkbox" data-pk-check="${esc(x.id)}"${x.packed ? " checked" : ""}><span class="visually-hidden">${esc(x.name)} 준비 완료</span></label>
       <div class="pk-item__body"><span class="pk-item__name">${esc(x.name)}</span>${x.memo ? `<span class="pk-item__memo">${esc(x.memo)}</span>` : ""}</div>
-      <span class="pk-item__meta">${ct ? `<span class="pk-incart${ct.bought ? " is-bought" : ""}" title="${cartState}">${UI.cart}<span class="visually-hidden">${cartState}</span></span>` : ""}${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
-      <span class="pk-item__acts">${ct ? `<a class="pk-act" href="${ctx.cartLink || "#"}" title="${cartState} — 장바구니에서 보기" aria-label="${esc(x.name)} 장바구니에서 보기">${UI.cart}</a>` : `<button class="pk-act" type="button" data-pk-cart="${esc(x.id)}" title="장바구니에 담기" aria-label="${esc(x.name)} 장바구니에 담기">${UI.cart}</button>`}<button class="pk-act" type="button" data-pk-edit="${esc(x.id)}" title="수정" aria-label="${esc(x.name)} 수정">${UI.edit}</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}" title="삭제" aria-label="${esc(x.name)} 삭제">${UI.del}</button></span>
+      <span class="pk-item__meta">${x.qty ? `<span class="pk-item__qty">${esc(x.qty)}</span>` : ""}<span class="pk-own pk-own--${ownerOf(x)}">${esc(ownerLabel(ownerOf(x)))}</span></span>
+      <span class="pk-item__acts"><button class="pk-act" type="button" data-pk-edit="${esc(x.id)}" title="수정" aria-label="${esc(x.name)} 수정">${UI.edit}</button><button class="pk-act pk-act--del" type="button" data-pk-del="${esc(x.id)}" title="삭제" aria-label="${esc(x.name)} 삭제">${UI.del}</button></span>
     </li>`;
   }
   const colorBtns = (cur, attr) => COLORS.map(([v, l]) => `<button type="button" class="pk-sw" style="--pc:${v}" ${attr}="${v}" aria-pressed="${v.toLowerCase() === cur.toLowerCase()}" aria-label="${l}" title="${l}"></button>`).join("");
@@ -189,7 +161,7 @@ JJ.hmPack = (function () {
   const html = () => stats() + tools() + grid();
   function render(c) {
     ctx = c;
-    return `<div class="pk-wrap"><div class="pk-top">${c.tabs || ""}<button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button></div><div class="pk" data-pk>${html()}</div></div>`;
+    return `<div class="pk-wrap"><div class="pk-top"><h2 class="pk-title">준비물</h2><button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button></div><div class="pk" data-pk>${html()}</div></div>`;
   }
 
   /* ---------- 분류 추가 · 삭제 창 ---------- */
@@ -225,7 +197,7 @@ JJ.hmPack = (function () {
     $("#pk-cnew").focus();
   }
   function delCatDialog(c, done) {
-    const body = () => { const n = inCat(c).length; return n ? `<p>포함된 세부항목 <b>${n}개</b>도 함께 삭제되고 되돌릴 수 없어요.</p><p class="bc-sub">장바구니에 담은 상품은 그대로 남아요.</p>` : "<p>포함된 세부항목이 없어요.</p>"; };
+    const body = () => { const n = inCat(c).length; return n ? `<p>포함된 세부항목 <b>${n}개</b>도 함께 삭제되고 되돌릴 수 없어요.</p>` : "<p>포함된 세부항목이 없어요.</p>"; };
     let seen = body();
     const dlg = JJ.overlay.dialog("bc bc--del", "pk-del-t", `<div class="bc-head"><h2 id="pk-del-t">‘${esc(c)}’ 분류를 삭제할까요?</h2><button class="bc-x" type="button" data-close aria-label="닫기"></button></div><div data-body>${seen}</div>
       <div class="bc-foot"><button class="bd-btn" type="button" data-close autofocus>취소</button><button class="bd-btn bc-danger" type="button" data-go>분류 삭제</button></div>`);
@@ -270,9 +242,6 @@ JJ.hmPack = (function () {
           if (d) for (const [k, v] of d) f.elements[k].value = v;
         });
       });
-      // 위 하위 탭의 「완료/전체」 숫자도 함께 (준비물 · 장바구니)
-      const nums = wrap().querySelectorAll(".hm-subtab span"), n = (xs, k) => `${xs.filter((x) => x[k]).length}/${xs.length}`;
-      if (nums.length === 3) { nums[1].textContent = n(items(), "packed"); nums[2].textContent = n(list("cart"), "bought"); }
       const el = keep && b.querySelector(keep);
       if (el) { el.focus({ preventScroll: true }); if (pos != null) el.setSelectionRange(pos, pos); }
     }
@@ -319,7 +288,6 @@ JJ.hmPack = (function () {
       if (d.pkFold) { if (s.fold.has(d.pkFold)) s.fold.delete(d.pkFold); else s.fold.add(d.pkFold); keepFold(); return paint(); }
       if (d.pkAdd) { openForm("add", d.pkAdd, "#pk-n"); return reveal(d.pkAdd); }
       if (d.pkEdit) return openForm("edit", d.pkEdit, "#pk-n");
-      if (d.pkCart) { const x = T().get(ctx.trip, "packing", d.pkCart); if (x) toCart(x); return; }
       if (d.pkDel) { if (!arm(el, "한 번 더")) return; const x = T().get(ctx.trip, "packing", d.pkDel); if (x) T().bulk(ctx.trip, removeOps([x])); return; }
       if (d.pkMove) { const x = T().get(ctx.trip, "packing", d.id); if (x) T().move(ctx.trip, "packing", x.id, Number(d.pkMove), (y) => (y.category || "기타") === (x.category || "기타")); }
     };
