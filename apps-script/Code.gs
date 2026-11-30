@@ -983,9 +983,12 @@ function cafeBulk_(p, user) {
  *   스크립트 속성 NAVER_SEARCH_ID · NAVER_SEARCH_SECRET 이 있을 때만 동작 (없으면 settings 의 cafeSearch: false → 화면은 무료 대안으로)
  *   네이버 지역 검색은 한 번에 5건까지라 정렬을 바꿔 두 번 물어 합침 (최대 10건)
  *   하루 CAFE_SEARCH_DAY_ 번(API 호출 수, 한국 날짜)에서 멈춤 — 네이버 무료 한도(하루 25,000회)보다 훨씬 아래
+ *   한 달 CAFE_SEARCH_MONTH_ 번에서도 멈춤. 이 숫자는 사이트가 센 호출 수 — 네이버가 집계하는 사용량은 개발자센터에서 확인
+ *   오류 구분: nokey(키 없음) · auth(인증 실패) · usage(한도) · search(그 밖). 결과가 없으면 빈 목록
  *   검색 결과는 저장하지 않음 (사용자가 등록을 확정한 카페만 cafes.json 에)
  * --------------------------------------------------------- */
 var CAFE_SEARCH_DAY_ = 1000;
+var CAFE_SEARCH_MONTH_ = 20000;
 
 function cafeSearchReady_() {
   const pr = props_();
@@ -997,17 +1000,19 @@ function cafeSearch_(p) {
   if (q.length < 2) throw codeError_('bad_request', '검색어를 두 글자 이상 적어 주세요.');
   if (!cafeSearchReady_()) throw codeError_('nokey', '네이버 검색 키가 아직 등록되지 않았어요.');
   const pr = props_();
-  const day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd'), month = day.slice(0, 7);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw codeError_('busy', '잠시 후 다시 시도해 주세요.');
-  let used;
+  let used, monthUsed;
   try {
     let st = {};
     try { st = JSON.parse(pr.getProperty('CAFE_SEARCH_USAGE') || '{}') || {}; } catch (e) { st = {}; }
     used = st.day === day ? Number(st.n) || 0 : 0;
+    monthUsed = st.month === month ? Number(st.m) || 0 : 0;
     if (used + 2 > CAFE_SEARCH_DAY_) throw codeError_('usage', '오늘 검색 한도를 모두 썼어요. 내일 다시 검색하거나 직접 등록해 주세요.');
-    used += 2;
-    pr.setProperty('CAFE_SEARCH_USAGE', JSON.stringify({ day: day, n: used }));
+    if (monthUsed + 2 > CAFE_SEARCH_MONTH_) throw codeError_('usage', '이번 달 검색 한도를 모두 썼어요. 다음 달에 다시 검색하거나 직접 등록해 주세요.');
+    used += 2; monthUsed += 2;
+    pr.setProperty('CAFE_SEARCH_USAGE', JSON.stringify({ day: day, n: used, month: month, m: monthUsed }));
   } finally {
     lock.releaseLock();
   }
@@ -1017,7 +1022,7 @@ function cafeSearch_(p) {
     const res = UrlFetchApp.fetch('https://openapi.naver.com/v1/search/local.json?display=5&start=1&sort=' + sort + '&query=' + encodeURIComponent(q), { headers: headers, muteHttpExceptions: true });
     const code = res.getResponseCode();
     if (code === 429) throw codeError_('usage', '네이버 검색 사용량 한도에 닿았어요. 잠시 후 다시 시도해 주세요.');
-    if (code === 401 || code === 403) throw codeError_('nokey', '네이버 검색 키를 확인해 주세요.');
+    if (code === 401 || code === 403) throw codeError_('auth', '네이버 검색 API 인증에 실패했어요. 등록한 키(Client ID · Secret)와 검색 API 사용 설정을 확인해 주세요.');
     if (code !== 200) throw codeError_('search', '네이버 검색에서 응답을 받지 못했어요.');
     let list = [];
     try { list = JSON.parse(res.getContentText()).items || []; } catch (e) { list = []; }
@@ -1029,10 +1034,11 @@ function cafeSearch_(p) {
       seen[key] = true;
       const lng = Number(x.mapx) / 1e7, lat = Number(x.mapy) / 1e7; // WGS84 × 10^7
       const ok = lat > 32 && lat < 40 && lng > 123 && lng < 133;
-      items.push({ name: name.slice(0, 60), address: address.slice(0, 200), category: String(x.category || '').slice(0, 80), lat: ok ? lat : null, lng: ok ? lng : null });
+      const link = /^https?:\/\//i.test(String(x.link || '')) ? String(x.link).slice(0, 300) : '';
+      items.push({ name: name.slice(0, 60), address: address.slice(0, 200), jibun: String(x.address || '').trim().slice(0, 200), link: link, category: String(x.category || '').slice(0, 80), lat: ok ? lat : null, lng: ok ? lng : null });
     });
   });
-  return { ok: true, items: items, usage: { used: used, limit: CAFE_SEARCH_DAY_ } };
+  return { ok: true, items: items, usage: { used: used, limit: CAFE_SEARCH_DAY_, month: monthUsed, monthLimit: CAFE_SEARCH_MONTH_ } };
 }
 
 

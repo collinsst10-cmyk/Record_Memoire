@@ -27,14 +27,42 @@
 .cq-chips button[aria-pressed="true"], .cq-mapbar button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
 
 /* ---------- 카페 찾기: 60 | 40 ---------- */
-.cq-find { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; min-height: 440px; }
-.cq-pane { display: flex; flex-direction: column; min-height: 0; padding: 20px 22px 18px; border-radius: 22px; background: var(--cf-card); box-shadow: var(--shadow-card); }
+.cq-find { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 28px; min-height: 440px; }
+.cq-pane { display: flex; flex-direction: column; min-height: 0; max-height: 100%; box-sizing: border-box; padding: 20px 22px 18px; border-radius: 22px; background: var(--cf-card); box-shadow: var(--shadow-card); }
 .cq-pane--picked { background: #FFF8DC; box-shadow: inset 0 0 0 1px #F1E3A8; }
-.cq-search { display: grid; grid-template-columns: 104px 150px minmax(0, 1fr) auto; gap: 8px; }
+.cq-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.cq-search .cq-in { height: 46px; padding: 0 18px; font-size: 1rem; }
+.cq-search .cf-btn { min-height: 46px; padding: 0 24px; border-radius: 999px; }
+/* 지역: 작은 알약 버튼 (선택 = 네이비) + 다른 지역 · 시 · 군 · 구 고르기 */
+.cq-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.cq-scope button[data-sido], .cq-scope__more { min-height: 32px; padding: 0 13px; border: 1px solid var(--cf-line); border-radius: 999px; background: var(--cloud-puff); font: inherit; font-size: .8125rem; color: var(--navy); white-space: nowrap; cursor: pointer; transition: background-color var(--motion-menu) var(--motion-ease), color var(--motion-menu) var(--motion-ease), border-color var(--motion-menu) var(--motion-ease); }
+.cq-scope button[data-sido]:hover, .cq-scope__more:hover { background: var(--buttercup-sky); }
+.cq-scope button[aria-pressed="true"], .cq-scope__more.is-on { border-color: var(--navy); background: var(--navy); color: #fff; }
+.cq-scope__more { padding-right: 8px; }
+.cq-scope__more option { background: #fff; color: var(--c-ink); }
+.cq-scope__reset { margin-left: auto; font-size: .8125rem; }
+.cq-scope--sub { margin-top: 8px; }
+.cq-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; font-size: .8125rem; color: var(--c-muted); }
+.cq-recent__item { display: inline-flex; align-items: center; border-radius: 999px; background: #F3ECD6; }
+.cq-recent__item button { min-height: 28px; padding: 0 4px 0 11px; border: 0; background: none; font: inherit; color: var(--c-ink-soft); cursor: pointer; }
+.cq-recent__item button + button { padding: 0 9px 0 4px; color: var(--cf-sub); }
+.cq-recent__item button:hover { color: var(--navy); }
+.cq-recent .cf-link { margin-left: 4px; font-size: inherit; }
 .cq-keys { margin-top: 10px; }
-.cq-note { min-height: 1.4em; margin: 12px 0 4px; font-size: .8125rem; line-height: 1.5; color: var(--c-muted); }
-.cq-list { flex: 1; min-height: 0; margin: 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; }
-.cq-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--cf-line); }
+.cq-note.is-bad { color: #8A4B3D; }
+.cq-note { min-height: 1.4em; margin: 12px 0 6px; font-size: .8125rem; line-height: 1.5; color: var(--c-muted); }
+.cq-list { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; }
+.cq-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 10px 12px 10px 14px; border: 1px solid var(--cf-line); border-radius: 14px; background: #fff; }
+.cq-pane--picked .cq-row { border-color: #EBDD9F; }
+.cq-row__sub { display: flex; gap: 10px; }
+.cq-row__sub .cf-link { font-size: inherit; }
+.cq-row--load { border-style: dashed; background: none; }
+.cq-row--load i { display: block; height: 10px; margin: 4px 0; border-radius: 999px; background: #EFE7CC; animation: cq-pulse 1.2s var(--motion-ease) infinite alternate; }
+.cq-row--load i:first-child { width: 38%; height: 12px; }
+.cq-row--load i:nth-child(2) { width: 64%; }
+.cq-row--load i:last-child { width: 30%; }
+@keyframes cq-pulse { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cq-row--load i { animation: none; } }
 .cq-row__text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .cq-row__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cq-row__text strong { font-size: 1rem; font-weight: var(--fw-4); color: var(--navy); }
@@ -122,6 +150,17 @@
 .cq-keysbar button[aria-pressed="false"] { opacity: .45; }
 .cq-keysbar svg { width: 20px; height: 20px; }
 .cq-zoomout { position: absolute; z-index: 2; right: 14px; top: 14px; padding: 0 14px; }
+.cq-modes { position: absolute; z-index: 3; left: 14px; bottom: 14px; background: rgba(255, 253, 244, .94); }
+.cq-naver { position: absolute; inset: 0; z-index: 1; background: #EDF3F9; }
+.cq-naver[hidden] { display: none; }
+.cq-naver > .jj-map { width: 100%; height: 100%; }
+.cq-naver__off { display: grid; place-content: center; height: 100%; margin: 0; padding: 0 40px; font-size: .9375rem; line-height: 1.7; text-align: center; color: var(--c-ink-soft); }
+.cq-naver svg.cq-pin { display: block; }
+/* 네이버 지도 보기의 표식 색 (사용자 지정): 가보고 싶은 카페 머스터드 옐로 · 방문한 카페 네이비 */
+.cq-mapbox.is-naver .cq-keysbar .cq-pin--wish > circle { fill: #D9A43A; }
+.cq-mapbox.is-naver .cq-keysbar .cq-pin--seen > circle { fill: var(--navy); }
+.cq-mapbox.is-naver .cq-keysbar .cq-pin--seen > .cq-pin__ring { stroke: var(--navy); }
+.cq-mapbox.is-naver .cq-credit { display: none; }
 .cq-zoomout[hidden] { display: none; }
 .cq-tip { position: absolute; z-index: 3; display: grid; padding: 6px 10px; border-radius: 10px; background: var(--navy); font-size: .75rem; line-height: 1.45; color: var(--cloud-puff); white-space: nowrap; pointer-events: none; transform: translate(-50%, -100%); }
 .cq-tip[hidden] { display: none; }
@@ -243,7 +282,6 @@
   .cq-find, .cq-maprow, .cq-hero { grid-template-columns: minmax(0, 1fr); height: auto !important; }
   .cq-list { max-height: 360px; }
   .cq-mapbox { height: 420px; }
-  .cq-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cq-filters { flex-wrap: wrap; }
   .cq-quests { grid-template-columns: minmax(0, 1fr); }
   .cq-regions li { grid-template-columns: 96px minmax(0, 1fr) auto; }

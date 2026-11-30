@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/cafe-search | 카페 찾기 자유 검색 · 네이버 지도 보기: `assets/js/cafe-search.js` · `views/cafe-find.js` · `views/cafe-map.js`, `assets/css/cafe-quest.css`, `apps-script/Code.gs`(cafeSearch_ 응답 · 오류 구분 · 한 달 사용량), `index.html`(?v=), `카페검색_설정_안내.md` | f403b10 | Code.gs · index.html 이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-search.md |
 | Claude | PR 대기 | claude/knit-overview | 조안코안 전체개요 · 반복 제작: 새 `views/knit-home.js` · `knit-home.css` · `assets/img/knit/deco/`, `knit.js` · `views/knit.js` · `views/knit-challenges.js`, `index.html`, `AGENTS.md` | 48aab17 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261201_knit-overview.md |
 | Claude | 완료 (PR #104 병합) | claude/cafe-quest | 카페탐방 전면 개선(카페 찾기 · 수집 카드 · 전국 지도 · 탐험 성취): `assets/js/cafes.js` · `views/cafes.js`, 새 `cafe-quest.js` · `cafe-search.js` · `kr-map-data.js` · `views/cafe-find.js` · `cafe-map.js` · `cafe-home.js`, 새 `assets/css/cafe-quest.css` · `assets/data/cafes/`, `apps-script/Code.gs`(cafeVersion 2 · cafeSearch), `index.html` | 331a733 | Code.gs · index.html 이 겹칠 수 있음 (열린 PR #2 · #3 · #74 와 기능은 겹치지 않음) | handoff/HANDOFF_FROM_CLAUDE_20261130_cafe-quest.md |
 | Claude | PR 대기 | claude/stop-panel | 여행장소 왼쪽 도시 정보 패널(PC): `views/honeymoon.js`(도시 줄 · 일정 바 손잡이), `places.css` · `travel.css` · `tokens.css`, `index.html`, `AGENTS.md` | 331a733 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261201_stop-panel.md |
