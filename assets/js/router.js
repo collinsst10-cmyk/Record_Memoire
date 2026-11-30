@@ -151,7 +151,18 @@ JJ.router = (function () {
     else location.hash = next;
   }
 
+  // 새로고침 · 재접속은 항상 HOME 에서 시작 (사용자 요청 2026-11-30). 보던 화면은 이어서 열지 않음
+  // 예외: 사이트 안의 링크를 새 탭으로 연 것(예: 「도안 열기」)과 로컬 ?preview 에 주소를 적어 연 것 — 이것도 새로고침하면 HOME
+  function startHome() {
+    const nav = performance.getEntriesByType("navigation")[0];
+    let inside = !JJ.cloud.enabled;
+    try { inside = inside || new URL(document.referrer).href.split(/[?#]/)[0] === location.href.split(/[?#]/)[0]; } catch (e) {}
+    if (nav && nav.type === "navigate" && inside) return;
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+
   function start() {
+    startHome();
     interceptLinks();
     // 모달 바깥 클릭 · Esc 는 overlay.js 가 사이트 전체에 공통 적용
     window.addEventListener("hashchange", onHash);
