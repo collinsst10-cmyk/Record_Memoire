@@ -24,7 +24,7 @@
     const chips = () => `<div class="sm-types" role="group" aria-label="작품 종류">${D().cats().map((c) => `<button class="sm-type" type="button" data-cat="${esc(c.id)}" aria-pressed="${cat === c.id}">${UI().dot(c)}${esc(c.name)}</button>`).join("")}</div>`;
     const d = o.openDlg(`<form class="sm-box" novalidate>${UI().head(isNew ? "도안 추가" : "도안 수정")}
       <div class="sm-body kn-form kp-form">
-        <div><span class="sm-lab">도안 파일 <em class="kn-req">필수</em></span>
+        <div><span class="sm-lab kn-h">도안 파일 <em class="kn-req">필수</em></span>
           <ol class="kp-files" data-files></ol>
           <label class="kp-drop" data-drop><input type="file" multiple accept="${JJ.knitM.ios ? "application/pdf,image/*" : ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"}" aria-label="도안 파일 추가"><span>${JJ.knitM.touch() ? "눌러서 파일 · 사진 고르기" : "파일 선택 또는 끌어 놓기"}</span><small>PDF · JPG · PNG · WEBP, 파일마다 100MB 까지</small></label>
           <p class="sm-note" data-fnote role="status"></p>
@@ -32,11 +32,11 @@
           <div class="sm-f kp-cov" data-cov hidden></div>
         </div>
         <div>
-          <div class="sm-f" data-namebox><label class="sm-lab" for="kp-name">도안명 <em class="kn-req">필수</em></label><input class="sm-in" id="kp-name" name="name" maxlength="100" value="${esc(x.name)}" autocomplete="off"></div>
-          <div class="sm-f"><div class="sm-row"><span class="sm-lab">작품 종류 <em class="kn-req">필수</em></span>${o.openCats ? '<button class="kn-link" type="button" data-cats>종류 관리</button>' : ""}</div><div data-chips>${chips()}</div></div>
+          <div class="sm-f" data-namebox><label class="sm-lab kn-lab" for="kp-name">도안명 <em class="kn-req">필수</em></label><input class="sm-in" id="kp-name" name="name" maxlength="100" value="${esc(x.name)}" autocomplete="off"></div>
+          <div class="sm-f"><div class="sm-row"><span class="sm-lab kn-lab">작품 종류 <em class="kn-req">필수</em></span>${o.openCats ? '<button class="kn-link" type="button" data-cats>종류 관리</button>' : ""}</div><div data-chips>${chips()}</div></div>
           <div class="kn-two"><div class="sm-f"><label class="sm-lab" for="kp-src">출처</label><input class="sm-in" id="kp-src" name="source" maxlength="300" value="${esc(x.source)}" placeholder="책 이름 · 작가 · 링크" autocomplete="off"></div>
             <div class="sm-f"><label class="sm-lab" for="kp-date">등록일</label><input class="sm-in" id="kp-date" name="date" type="date" max="${todayISO()}" value="${esc(x.date || todayISO())}"></div></div>
-          <div class="sm-f kn-gap"><label class="sm-lab" for="kp-memo">메모</label><textarea class="sm-in kn-text" id="kp-memo" name="memo" maxlength="4000">${esc(memo0)}</textarea></div>
+          <div class="sm-f kn-gap"><label class="sm-lab kn-h" for="kp-memo">메모</label><textarea class="sm-in kn-text" id="kp-memo" name="memo" maxlength="4000">${esc(memo0)}</textarea></div>
         </div>
       </div>
       <div class="sm-foot">
@@ -60,7 +60,7 @@
       if (el.hidden) { el.innerHTML = ""; return; }
       const src = cov.kind === "keep" ? UI().img(x.cover, "대표 사진") : cov.url ? `<img src="${esc(cov.url)}" alt="대표 사진">` : one.n ? `<img src="${esc(one.n.thumb)}" alt="첫 쪽">` : x.thumb && x.files[0] && one.key === x.files[0].id ? UI().img(x.thumb, "첫 쪽") : "";
       const name = cov.kind === "none" ? "첫 쪽 (기본)" : cov.kind === "page" ? `${cov.page}쪽` : cov.kind === "keep" ? (x.cover.kind === "page" ? `${x.cover.page}쪽` : "등록한 사진") : "등록한 사진";
-      el.innerHTML = `<span class="sm-lab">대표 사진</span><div class="kp-cov__in"><span class="kp-cov__pic">${src}</span><div><p>${name}</p>
+      el.innerHTML = `<span class="sm-lab kn-lab">대표 사진</span><div class="kp-cov__in"><span class="kp-cov__pic">${src}</span><div><p>${name}</p>
         <div class="kp-cov__acts"><label class="kn-link kn-file"><input type="file" accept="${JJ.knitM.accept}" data-covfile aria-label="대표 사진 등록"><span>사진 등록</span></label><button class="kn-link" type="button" data-covpage aria-expanded="${pageOpen}">쪽 고르기</button>${cov.kind === "none" ? "" : '<button class="kn-link" type="button" data-covoff>첫 쪽으로</button>'}</div>
         ${pageOpen ? `<div class="kp-cov__page"><button class="sm-btn" type="button" data-covstep="-1" aria-label="이전 쪽">이전</button><input class="sm-in" data-covno inputmode="numeric" value="${cov.page || 1}" aria-label="쪽 번호"> / ${pagesOf(items.map((i) => i.f || i.n))}<button class="sm-btn" type="button" data-covstep="1" aria-label="다음 쪽">다음</button></div>` : ""}</div></div>`;
       JJ.cloud.hydrate(el);

@@ -166,9 +166,10 @@ JJ.views.knit = (function () {
       dlg.innerHTML = html;
       dlg.setAttribute("aria-labelledby", "kn-dlg-t" + dialogs.length);
       dlg.querySelector(".sm-title").id = "kn-dlg-t" + dialogs.length;
+      JJ.knitM.dates(dlg);
       document.body.appendChild(dlg);
       const backSel = back && back.dataset && back.dataset.work ? `[data-work="${CSS.escape(back.dataset.work)}"]` : "";
-      if (!dialogs.length) { rootEl.style.setProperty("--sm-gap", `${innerWidth - rootEl.clientWidth}px`); rootEl.classList.add("sm-lock"); }
+      if (!dialogs.length) { rootEl.style.setProperty("--sm-gap", `${innerWidth - rootEl.clientWidth}px`); rootEl.classList.add("sm-lock"); JJ.knitM.lock.on(); }
       dlg.showModal();
       void dlg.offsetWidth;
       dlg.classList.add("is-in");
@@ -190,7 +191,7 @@ JJ.views.knit = (function () {
         unfit();
         document.removeEventListener("jj:knit", onData);
         dlg.close(); dlg.remove();
-        if (!dialogs.length) { rootEl.classList.remove("sm-lock"); rootEl.style.removeProperty("--sm-gap"); if (JJ.router.hold === hold) JJ.router.hold = null; }
+        if (!dialogs.length) { rootEl.classList.remove("sm-lock"); JJ.knitM.lock.off(); rootEl.style.removeProperty("--sm-gap"); if (JJ.router.hold === hold) JJ.router.hold = null; }
         if (o.onClose) o.onClose();
         const b = back && back.isConnected ? back : backSel ? root.querySelector(backSel) : null;
         if (b && isAlive()) b.focus({ preventScroll: true });
@@ -277,7 +278,7 @@ JJ.views.knit = (function () {
       function html() {
         const w = D().work(id), ps = w.photos, p = ps[(at = Math.min(at, ps.length - 1))], link = safeUrl(w.link);
         const refs = P().refPics(w);
-        const memo = (t, v) => (v ? `<section class="kn-note"><h3>${t}</h3><p class="kn-pre">${esc(v)}</p></section>` : "");
+        const memo = (t, v) => (v ? `<section class="kn-note"><h3 class="kn-h">${t}</h3><p class="kn-pre">${esc(v)}</p></section>` : "");
         const ref = [w.pattern ? `<span class="kn-pre">${esc(w.pattern)}</span>` : "", link ? `<a class="kn-link" href="${esc(link)}" target="_blank" rel="noopener">참고 링크 열기</a>` : ""].filter(Boolean).join("<br>");
         return `<div class="sm-box">${head(esc(w.name), `${catHtml(D().cat(w.catId))}`)}
           <div class="sm-body kn-detail">
@@ -286,6 +287,7 @@ JJ.views.knit = (function () {
               ${ps.length > 1 ? `<div class="kn-thumbs">${ps.map((x, i) => `<button type="button" data-at="${i}" aria-label="${i + 1}번째 사진" aria-pressed="${i === at}">${img(x, "")}</button>`).join("")}</div>` : ""}
             </div>
             <div class="kn-detail__info">
+              <h3 class="kn-h">작품 정보</h3>
               <dl class="kn-dl">
                 ${row("시작일", w.start ? JJ.date.long(w.start) : "날짜 미상")}
                 ${row("완성일", JJ.date.long(w.date))}
@@ -299,7 +301,7 @@ JJ.views.knit = (function () {
                 ${row("도안 및 참고 링크", ref)}
               </dl>
               ${memo(w.status ? "완성 소감" : "제작 소감 및 메모", w.note)}${memo("추가 메모", w.extra)}${memo("제작 메모", w.startNote)}
-              ${refs.length ? `<section class="kn-note"><h3>참고 사진</h3><div class="kn-thumbs">${refs.map((x, i) => `<button type="button" data-refat="${i}" aria-label="참고 사진 ${i + 1} 크게 보기">${img(x, "")}</button>`).join("")}</div></section>` : ""}
+              ${refs.length ? `<section class="kn-note"><h3 class="kn-h">참고 사진</h3><div class="kn-thumbs">${refs.map((x, i) => `<button type="button" data-refat="${i}" aria-label="참고 사진 ${i + 1} 크게 보기">${img(x, "")}</button>`).join("")}</div></section>` : ""}
             </div>
           </div>
           ${viewOnly ? '<div class="kn-detail__end"></div></div>' : `<div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
@@ -494,7 +496,7 @@ JJ.views.knit = (function () {
     }
     const FOOT = (save) => `<div class="sm-foot">
           <div class="sm-acts" data-acts><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">${save}</button></div></div>`;
-    const memoField = (name, text, value) => `<div class="sm-f"><label class="sm-lab" for="kn-${name}">${text}</label><textarea class="sm-in kn-text" id="kn-${name}" name="${name}" maxlength="4000">${esc(value)}</textarea></div>`;
+    const memoField = (name, text, value) => `<div class="sm-f"><label class="sm-lab${name === "extra" ? "" : " kn-h"}" for="kn-${name}">${text}</label><textarea class="sm-in kn-text" id="kn-${name}" name="${name}" maxlength="4000">${esc(value)}</textarea></div>`;
 
     const yarnField = (text, value) => `<div class="sm-f"><label class="sm-lab" for="kn-yarn">${text}</label><textarea class="sm-in kn-yarn" id="kn-yarn" name="yarn" maxlength="1000" placeholder="실 이름 · 제조사 · 색상">${esc(value)}</textarea></div>`;
 
@@ -508,9 +510,10 @@ JJ.views.knit = (function () {
         <div class="sm-body kn-start">
           <div class="kn-ref" data-refs></div>
           <div class="kn-start__info">
-            <div class="sm-f"><label class="sm-lab" for="kn-name">작품명${req}</label><input class="sm-in" id="kn-name" name="name" maxlength="60" value="${esc(x.name)}" autocomplete="off"></div>
-            <div class="kn-two"><div class="sm-f"><div class="sm-row"><label class="sm-lab" for="kn-cat">작품 종류${req}</label><button class="kn-link" type="button" data-cats>종류 관리</button></div><select class="sm-in" id="kn-cat" name="cat">${catOpts(x.catId)}</select></div>
-              <div class="sm-f"><label class="sm-lab" for="kn-start">시작일${req}</label><input class="sm-in" id="kn-start" name="start" type="date" max="${today}" value="${esc(x.start || today)}"></div></div>
+            <div class="sm-f"><label class="sm-lab kn-lab" for="kn-name">작품명${req}</label><input class="sm-in" id="kn-name" name="name" maxlength="60" value="${esc(x.name)}" autocomplete="off"></div>
+            <div class="kn-two"><div class="sm-f"><div class="sm-row"><label class="sm-lab kn-lab" for="kn-cat">작품 종류${req}</label><button class="kn-link" type="button" data-cats>종류 관리</button></div><select class="sm-in" id="kn-cat" name="cat">${catOpts(x.catId)}</select></div>
+              <div class="sm-f"><label class="sm-lab kn-lab" for="kn-start">시작일${req}</label><input class="sm-in" id="kn-start" name="start" type="date" max="${today}" value="${esc(x.start || today)}"></div></div>
+            <span class="sm-lab kn-h">제작 정보</span>
             ${P().purposeRow(purpose)}
             <div class="sm-f"><label class="sm-lab" for="kn-tool">사용할 바늘</label><div data-needle></div></div>
             ${yarnField("사용할 실", x.yarn)}
@@ -579,21 +582,22 @@ JJ.views.knit = (function () {
       const pick = { cat: x.catId || "", maker: x.maker === 0 || x.maker === 1 ? String(x.maker) : "", method: x.method || "", purpose: x.purpose || "" };
       const chips = (key, xs, aria) => `<div class="sm-types" role="group" aria-label="${aria}">${xs.map(([k, l]) => `<button class="sm-type" type="button" data-pick="${key}" data-v="${esc(k)}" aria-pressed="${pick[key] === String(k)}">${l}</button>`).join("")}</div>`;
       const catChips = () => chips("cat", D().cats().map((c) => [c.id, `${dot(c)}${esc(c.name)}`]), "작품 종류");
-      const field = (name, text, attrs) => `<div class="sm-f"><label class="sm-lab" for="kn-${name}">${text}</label><input class="sm-in" id="kn-${name}" name="${name}" value="${esc(x[name])}" autocomplete="off" ${attrs || ""}></div>`;
+      const field = (name, text, attrs) => `<div class="sm-f"><label class="sm-lab${["name", "start", "date"].includes(name) ? " kn-lab" : ""}" for="kn-${name}">${text}</label><input class="sm-in" id="kn-${name}" name="${name}" value="${esc(x[name])}" autocomplete="off" ${attrs || ""}></div>`;
       const day = (name, text) => field(name, text, `type="date" max="${today}"`);
       const req = ' <em class="kn-req">필수</em>';
       const snapshot = () => JSON.stringify([...new FormData(form)].filter(([, v]) => typeof v === "string")) + JSON.stringify(pick) + pat.value() + needle.value();
       const d = openDlg(`<form class="sm-box" novalidate>${head("작품 수정")}
         <div class="sm-body kn-form">
           <div>
-            <div class="sm-f"><span class="sm-lab">작품 사진${req}</span><div class="kn-ups" data-pics></div></div>
+            <div class="sm-f"><span class="sm-lab kn-h">완성 작품 사진${req}</span><div class="kn-ups" data-pics></div></div>
             ${memoField("note", "완성 소감", x.note)}${memoField("extra", "추가 메모", x.extra)}${x.startNote ? memoField("startNote", "제작 메모", x.startNote) : ""}
           </div>
           <div>
             ${field("name", `작품명${req}`, 'maxlength="60"')}
-            <div class="sm-f"><div class="sm-row"><span class="sm-lab">작품 종류${req}</span><button class="kn-link" type="button" data-cats>종류 관리</button></div><div data-catchips>${catChips()}</div></div>
+            <div class="sm-f"><div class="sm-row"><span class="sm-lab kn-lab">작품 종류${req}</span><button class="kn-link" type="button" data-cats>종류 관리</button></div><div data-catchips>${catChips()}</div></div>
             <div class="kn-two">${day("start", "시작일")}${day("date", `완성일${req}`)}</div>
             <p class="sm-note" data-period></p>
+            <span class="sm-lab kn-h">제작 정보</span>
             ${P().purposeRow(pick.purpose)}
             <div class="kn-two"><div class="sm-f"><span class="sm-lab">제작자</span>${chips("maker", people().map((p, i) => [i, esc(p)]), "제작자")}</div><div class="sm-f"><span class="sm-lab">뜨개 방식</span>${chips("method", METHODS, "뜨개 방식")}</div></div>
             <div class="sm-f kn-gap"><label class="sm-lab" for="kn-tool">사용한 바늘</label><div data-needle></div></div>
@@ -671,7 +675,7 @@ JJ.views.knit = (function () {
       const cur = () => (mode === "link" ? wip(chosen) : null);
       const opts = () => `<option value="">완성한 작품 고르기</option>${D().wips().map((w) => `<option value="${esc(w.id)}"${w.id === chosen ? " selected" : ""}>${esc(w.name)}</option>`).join("")}`;
       const catOpts = (now) => `<option value="">고르기</option>${D().cats().map((c) => `<option value="${esc(c.id)}"${c.id === now ? " selected" : ""}>${esc(c.name)}</option>`).join("")}`;
-      const row = (text, html, o = {}) => `<div class="kn-row">${o.for ? `<label class="sm-lab" for="${o.for}">${text}</label>` : `<span class="sm-lab">${text}</span>`}<div class="kn-row__v">${html}</div></div>`;
+      const row = (text, html, o = {}) => `<div class="kn-row">${o.for ? `<label class="sm-lab${o.main ? " kn-lab" : ""}" for="${o.for}">${text}</label>` : `<span class="sm-lab">${text}</span>`}<div class="kn-row__v">${html}</div></div>`;
       function info() {
         const w = wip(chosen), p = w && w.patternId && D().pattern(w.patternId), line = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : "");
         if (!w) return `<p class="kn-fin__none">${D().wips().length ? "작품을 고르면 시작할 때 등록한 정보가 보여요." : "제작 중인 작품이 없어요. 「완성 작품 직접 등록」으로 등록할 수 있어요."}</p>`;
@@ -680,10 +684,10 @@ JJ.views.knit = (function () {
       const d = openDlg(`<form class="sm-box" novalidate>${head("완성 작품 등록")}
         <div class="sm-body">
           ${P().choiceHtml("mode", [["link", "제작 중인 작품 연계"], ["direct", "완성 작품 직접 등록"]], mode, "등록 방식", "kn-purp--mode")}
-          <div data-for="link">${row(`완성한 작품${req}`, `<select class="sm-in" id="kn-which" name="which">${opts()}</select>`, { for: "kn-which" })}</div>
+          <div data-for="link">${row(`완성한 작품${req}`, `<select class="sm-in" id="kn-which" name="which">${opts()}</select>`, { for: "kn-which", main: true })}</div>
           <div class="kn-fin__top" data-for="direct">
-            ${row(`작품명${req}`, '<input class="sm-in" id="kn-name" name="name" maxlength="60" autocomplete="off">', { for: "kn-name" })}
-            ${row(`작품 종류${req}`, `<div class="kn-catpick"><select class="sm-in" id="kn-cat" name="cat">${catOpts("")}</select><button class="kn-link" type="button" data-cats>종류 관리</button></div>`, { for: "kn-cat" })}
+            ${row(`작품명${req}`, '<input class="sm-in" id="kn-name" name="name" maxlength="60" autocomplete="off">', { for: "kn-name", main: true })}
+            ${row(`작품 종류${req}`, `<div class="kn-catpick"><select class="sm-in" id="kn-cat" name="cat">${catOpts("")}</select><button class="kn-link" type="button" data-cats>종류 관리</button></div>`, { for: "kn-cat", main: true })}
           </div>
           <div class="kn-span">
             <div><span>시작일</span><b data-from data-for="link"></b><div class="kn-from" data-for="direct">${P().choiceHtml("known", [["day", "날짜 지정"], ["none", "날짜 미상"]], known, "시작일")}<input class="sm-in" name="start" type="date" max="${today}" aria-label="시작일"></div></div>
@@ -691,8 +695,8 @@ JJ.views.knit = (function () {
             <div><span>제작 기간</span><b data-days aria-live="polite"></b></div>
           </div>
           <div class="kn-fin">
-            <div class="kn-fin__col"><span class="sm-lab">완성 작품 사진${req}</span><div class="kn-fin__pics" data-pics></div></div>
-            <div class="kn-fin__col"><span class="sm-lab">작품 정보</span><div data-infobox data-for="link"></div>
+            <div class="kn-fin__col"><span class="sm-lab kn-h">완성 작품 사진${req}</span><div class="kn-fin__pics" data-pics></div></div>
+            <div class="kn-fin__col"><span class="sm-lab kn-h">작품 정보</span><div data-infobox data-for="link"></div>
               <div class="kn-rows" data-for="direct">
                 ${row("제작 목적", P().purposeHtml(""))}
                 ${row("사용한 바늘", "<div data-needle></div>", { for: "kn-tool" })}
@@ -700,7 +704,7 @@ JJ.views.knit = (function () {
                 ${row("연결할 도안", `${P().choiceHtml("linked", [["pattern", "도안 연계"], ["none", "없음"]], linked, "연결할 도안")}<div class="kn-patbox" data-pat hidden></div>`)}
               </div></div>
           </div>
-          <div class="sm-f"><label class="sm-lab" for="kn-note">완성 소감</label><textarea class="sm-in kn-text kn-text--grow" id="kn-note" name="note" rows="3" maxlength="4000"></textarea></div>
+          <div class="sm-f"><label class="sm-lab kn-h" for="kn-note">완성 소감</label><textarea class="sm-in kn-text kn-text--grow" id="kn-note" name="note" rows="3" maxlength="4000"></textarea></div>
         </div>${FOOT("완성 등록")}</form>`, {
         cls: "kn-dlg--fin",
         dirty: () => snapshot() !== first || pics.changed(),
@@ -716,7 +720,7 @@ JJ.views.knit = (function () {
       const startOf = () => { const w = cur(); return mode === "link" ? (w && w.start) || "" : known === "day" ? f.start.value : ""; };
       function days() {
         const a = startOf(), b = f.date.value;
-        $("[data-from]").textContent = a ? JJ.date.dot(a) : "—";
+        $("[data-from]").textContent = a ? JJ.knitM.dayDot(a) : "—";
         $("[data-days]").textContent = spanText(D().span(a, b)) || "—";
         f.date.min = D().isDay(a) ? a : "";
         f.start.max = D().isDay(b) && b < today ? b : today;
