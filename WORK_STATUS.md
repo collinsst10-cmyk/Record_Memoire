@@ -5,10 +5,11 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/trips-label | 상위 메뉴 이름 「여행계획」: `index.html` | f569c1e | index.html만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_trips-label.md |
 | Claude | PR 대기 | claude/knit-fin-mobile | 완성 작품 등록 모바일 배치: `assets/css/knit-mobile.css`, `assets/js/views/knit.js`(글 한 줄), `index.html`(?v=) | a790fc8 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-fin-mobile.md |
 | Claude | 완료 (PR #91 병합 · 배포됨) | claude/knit-finish-direct | 조안코안 완성 작품 직접 등록 · 오류 알림 팝업: `assets/js/views/knit.js` · `knit-parts.js` · `knit-patterns.js`, `assets/js/knit.js` · `knit-mobile.js`, `assets/css/knit.css` · `knit-mobile.css`, `index.html`(?v=) | df83d8e | 열린 PR #2 · #3 · #74 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-finish-direct.md |
 | Claude | 완료 (PR #89 병합 · 배포됨) | claude/knit-mobile | 조안코안 전용 모바일(아이폰) 최적화: 새 `assets/js/knit-mobile.js` · `assets/css/knit-mobile.css`, `assets/js/knit-doc.js` · `views/knit*.js`, `cloud.js`(uploadPhoto 크기 인자), `index.html`(모바일 머리 「조안코안」 링크 · 로드) | a3668ea | 다른 메뉴 파일은 건드리지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-mobile.md |
-| Claude | PR 대기 | claude/mobile-menu | 모바일 하단 메뉴 구성: `index.html`(탭바 · ?v=), `assets/js/app.js`(선택 표시), `assets/css/calm.css`(탭바 칸) | df83d8e | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_mobile-menu.md |
+| Claude | 완료 (PR #90 병합 · 배포됨) | claude/mobile-menu | 모바일 하단 메뉴 구성: `index.html`(탭바 · ?v=), `assets/js/app.js`(선택 표시), `assets/css/calm.css`(탭바 칸) | df83d8e | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_mobile-menu.md |
 | Claude | 완료 (PR #88 병합 · 배포됨) | claude/start-home | 새로고침 · 재접속 시 HOME: `assets/js/router.js`(startHome), `index.html`(?v=) | a3668ea | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_start-home.md |
 | Claude | PR 대기 | claude/fr-ch-spots | 여행장소 프랑스 · 스위스 관광지 자료: `assets/js/spots.js`, 새 `assets/data/spots/fr-*` · `ch-*`, `views/honeymoon.js`(문구), `index.html` | a5948a3 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_fr-ch-spots.md |
 | Claude | PR 대기 | claude/kr-spots-photos | 국내 추천 관광지 사진 추가: `assets/data/spots/kr-jeonbuk.json`, `assets/js/spots.js`(VER), `index.html`(?v=) | e72d449 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md |

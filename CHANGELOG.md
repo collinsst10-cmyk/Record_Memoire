@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/trips-label — 상위 메뉴 이름 「여행 계획」 → 「여행계획」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_trips-label.md)
 - Claude · claude/knit-fin-mobile — 완성 작품 등록 모바일 배치를 사용자 시안대로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-fin-mobile.md)
 - Claude · claude/knit-finish-direct — 조안코안 완성 작품 직접 등록(날짜 미상 · 도안 없음) · 오류 알림을 화면 가운데 팝업으로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-finish-direct.md)
 - Claude · claude/mobile-menu — 모바일 하단 메뉴를 현재 메뉴 구성으로(가족 · 카페 · 결혼 · 조안코안 추가) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_mobile-menu.md)
