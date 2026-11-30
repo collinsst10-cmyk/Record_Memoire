@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 | claude/knit-photos | 사진저장 → 조안코안 하위 「사진등록」: `assets/js/views/photos.js` · `knit.js` · `photo-box.js` 등, `assets/css/photo-box.css`, `router.js`, `index.html` | 2a1941b | index.html 이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-photos.md |
+| Claude | PR 대기 | claude/knit-photos-loading | 사진등록 로딩 화면 · 속도: `apps-script/Code.gs`(box*), `assets/js/photo-box.js` · `views/photo-pick.js` · `views/photos.js`, `assets/css/photo-box.css`, `index.html`(?v=) | 54ac20f | Code.gs · index.html 이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-photos-loading.md |
+| Claude | 완료 (PR #100 병합 · 배포됨) | claude/knit-photos | 사진저장 → 조안코안 하위 「사진등록」: `assets/js/views/photos.js` · `knit.js` · `photo-box.js` 등, `assets/css/photo-box.css`, `router.js`, `index.html` | 2a1941b | index.html 이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-photos.md |
 | Claude | 완료 (PR #99 병합 · 배포됨) | claude/photo-box | 사진저장 메뉴 · 공용 사진 보관함: `apps-script/Code.gs`, 새 `assets/js/photo-box.js` · `views/photos.js` · `views/photo-pick.js` · `assets/css/photo-box.css`, `cloud.js` · `router.js`(한 줄씩), `views/knit*.js`, `index.html` | 9c0c9f0 | Code.gs · index.html 이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_photo-box.md |
 | Claude | PR 대기 | claude/knit-finish-mobile | 조안코안 모바일: 완성 작품 등록 화면 배치(아이폰): `assets/css/knit-mobile.css`, `index.html`(?v=) | c1d6c4e | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-finish-mobile.md |
 | Claude | PR 대기 | claude/knit-needle-sheet | 조안코안 모바일 선택 화면(바늘 · 도안): 새 `assets/js/views/knit-pick.js`, `assets/js/knit-needles.js` · `views/knit-parts.js` · `views/knit.js`, `assets/css/knit-mobile.css`, `index.html` | ac73d2a | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-needle-sheet.md |

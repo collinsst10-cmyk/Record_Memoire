@@ -7,7 +7,7 @@
  *   - 쓰임은 저장하지 않음: 메뉴마다 addSource 로 등록한 실제 기록에서 매번 찾음
  *       JJ.photoBox.addSource({ ready() → 자료를 다 불러왔는지, list() → [{ ids: [파일 id], menu, what, title, go() }] })
  * 업로드
- *   - 한 장씩 준비(해시 · 촬영 시각 · 줄이기)해서 두 장까지 함께 보냄. 서버가 저장을 확인해 준 것만 「완료」
+ *   - 한 장씩 준비(해시 · 촬영 시각 · 줄이기)해서 세 장까지 함께 보냄. 서버가 저장을 확인해 준 것만 「완료」
  *   - JPG · PNG · WEBP · GIF 는 15MB 까지 원본 그대로, 더 크거나 HEIC 는 긴 변 4096px JPG 로
  *   - 같은 사진(해시)은 다시 올리지 않음. 연결이 끊기면 두 번까지 저절로, 그래도 안 되면 실패한 것만 다시
  *   - 아직 저장하지 못한 사진은 이 기기(IndexedDB)에 잠시 두었다가 다음에 이어서 저장할 수 있음 (저장되면 지움)
@@ -50,8 +50,15 @@ JJ.photoBox = (function () {
   function refresh() {
     if (!api || version < 1) return Promise.resolve();
     if (loading) return loading;
-    loading = api("boxGet").then((r) => { drive = r.drive || null; set(r.photos); setSync("drive"); }, () => setSync("error")).finally(() => { loading = null; });
+    loading = api("boxGet").then((r) => { drive = r.drive || null; set(r.photos); setSync("drive"); if (r.due) clean(); }, () => setSync("error")).finally(() => { loading = null; });
     return loading;
+  }
+  // 지운 사진의 파일 정리는 기다리지 않고 뒤에서 (서버 boxClean)
+  let cleaning = false;
+  async function clean() {
+    if (cleaning) return;
+    cleaning = true;
+    try { for (let i = 0; i < 20; i++) { const r = await api("boxClean"); if (r.back) refresh(); if (!r.due) break; } } catch (e) {} finally { cleaning = false; }
   }
 
   /* ---------- 조회 · 쓰임 ---------- */
@@ -200,7 +207,7 @@ JJ.photoBox = (function () {
   }
   let told = 0;
   function pump() {
-    while (running < 2) {
+    while (running < 3) {
       const x = queue.find((q) => q.state === "wait");
       if (!x) break;
       running++;
@@ -237,6 +244,7 @@ JJ.photoBox = (function () {
     }
     const r = await api("boxDelete", { ids });
     set(r.photos);
+    setTimeout(clean, 130000);
     return r;
   }
   // 원본 → Blob (필요할 때만 받고 남겨 두지 않음)

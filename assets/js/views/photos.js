@@ -83,7 +83,23 @@ JJ.knitPhotos = (function () {
       see.look();
     }
     let upT = "";
-    const drawUp = () => { const h = upHtml(); if (!alive || h === upT) return; upT = h; $("[data-up]").innerHTML = h; };
+    const drawUp = () => { if (!alive) return; const h = upHtml(); if (h !== upT) { upT = h; $("[data-up]").innerHTML = h; } wait(); };
+    /* 저장하는 동안의 로딩 화면 (「다른 작업 하기」를 누르면 이번 묶음은 화면 위 진행 표시만) */
+    let load = null, hidden = false;
+    function wait() {
+      const s = B().stat();
+      if (s.busy) {
+        const x = { title: "사진을 저장하고 있어요", text: `${s.total}장 중 ${s.done}장 저장 완료${s.failed ? ` · 실패 ${s.failed}장` : ""}`, done: s.done + s.failed, total: s.total };
+        if (!load && !hidden) load = K().loading({ ...x, hide() { load = null; hidden = true; } });
+        else if (load) load.set(x);
+        return;
+      }
+      hidden = false;
+      if (!load) return;
+      const l = load;
+      load = null;
+      if (s.failed) l.close(); else l.finish(s.same === s.total ? "이미 저장된 사진이에요" : `사진 ${s.done}장 저장 완료`);
+    }
     const onSync = () => { $("[data-sync]").textContent = SYNC[B().syncState()] || ""; draw(); };
     let offline = false;
     const onErr = (e) => { if (e.detail.state === "error" && !offline) { offline = true; P().notice("사진을 불러오지 못했어요.", "연결 상태를 확인해 주세요. 저장한 사진은 그대로예요."); } else if (e.detail.state === "drive") offline = false; };
@@ -97,19 +113,21 @@ JJ.knitPhotos = (function () {
       if (!free.length) { const x = u.get(used[0])[0]; P().notice("사용 중인 사진이에요.", `${used.length > 1 ? `고른 사진 ${used.length}장은 모두` : "이 사진은"} ${x.menu}의 ${x.what}${used.length > 1 ? " 등" : ""}에서 사용 중이므로 삭제할 수 없어요.`); return; }
       const ok = await P().confirmLeave({ title: free.length > 1 ? `사진 ${free.length}장을 삭제할까요?` : "이 사진을 삭제할까요?", text: `${used.length ? `사용 중인 ${used.length}장은 남겨 둬요. ` : ""}삭제한 사진은 30일 동안 드라이브 휴지통에서 되살릴 수 있어요.`, stay: "취소", go: "삭제" });
       if (!ok) return;
+      const l = K().loading({ title: free.length > 1 ? `사진 ${free.length}장을 삭제하고 있어요` : "사진을 삭제하고 있어요", text: "사용 중인 사진인지 확인하고 삭제해요." });
       try {
         const r = await B().remove(free);
+        if (r.blocked.length || !r.deleted.length) l.close(); else l.finish(r.deleted.length > 1 ? `사진 ${r.deleted.length}장 삭제 완료` : "삭제 완료");
         r.deleted.forEach((id) => picked.delete(id));
         draw();
         if (r.blocked.length) P().notice("사용 중인 사진이에요.", `${r.blocked.length > 1 ? `사진 ${r.blocked.length}장은` : "이 사진은"} ${r.blocked[0].where}에서 사용 중이므로 삭제할 수 없어요.${r.deleted.length ? ` 나머지 ${r.deleted.length}장은 삭제했어요.` : ""}`);
-        else JJ.toast(r.deleted.length > 1 ? `사진 ${r.deleted.length}장을 삭제했어요.` : "사진을 삭제했어요.");
         return r.deleted;
-      } catch (e) { P().notice("삭제하지 못했어요.", e.message || "연결 상태를 확인한 후 다시 시도해 주세요."); }
+      } catch (e) { l.close(); P().notice("삭제하지 못했어요.", e.message || "연결 상태를 확인한 후 다시 시도해 주세요."); }
     }
     async function down(ids) {
       let n = 0;
-      for (const id of ids) { const p = B().get(id); if (!p) continue; try { await B().download(p); n++; await new Promise((ok) => setTimeout(ok, 350)); } catch (e) { P().notice("내려받지 못했어요.", `${p.name}: ${e.message || "연결을 확인해 주세요."}`); return; } }
-      if (n > 1) JJ.toast(`사진 ${n}장을 내려받았어요.`);
+      const l = K().loading({ title: "원본을 내려받고 있어요", text: ids.length > 1 ? `${ids.length}장 중 0장 완료` : "드라이브에서 원본을 가져오고 있어요.", done: 0, total: ids.length });
+      for (const id of ids) { const p = B().get(id); if (!p) continue; try { await B().download(p); n++; l.set({ text: ids.length > 1 ? `${ids.length}장 중 ${n}장 완료` : null, done: n, total: ids.length }); await new Promise((ok) => setTimeout(ok, 350)); } catch (e) { l.close(); P().notice("내려받지 못했어요.", `${p.name}: ${e.message || "연결을 확인해 주세요."}`); return; } }
+      l.finish(n > 1 ? `사진 ${n}장 내려받기 완료` : "내려받기 완료");
     }
 
     /* 크게 보기: 화면용 그림을 먼저, 이어서 원본 (원본은 보는 동안만) */
@@ -186,8 +204,10 @@ JJ.knitPhotos = (function () {
     document.addEventListener("jj:box-up", drawUp);
     document.addEventListener("jj:box-sync", onSync);
     document.addEventListener("jj:box-sync", onErr);
+    wait(); // 저장하는 중에 들어왔으면 이어서 보여 줌
     return { draw, free() {
       alive = false;
+      if (load) load.close();
       see.stop();
       if (JJ.router.hold === hold) JJ.router.hold = null;
       document.removeEventListener("dragover", onOver);

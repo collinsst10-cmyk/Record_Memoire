@@ -192,3 +192,19 @@
 .kp-smp { margin-bottom: 20px; }
 .kp-smp h3 { margin: 0 0 8px; font-size: 1rem; font-weight: var(--fw-5); color: var(--navy); }
 .kp-smp .kn-thumbs { margin: 0; }
+
+/* 로딩 화면: 저장 · 삭제 · 내려받기가 끝날 때까지 */
+.pb-load { position: fixed; inset: auto; left: 50%; top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) / 2); translate: -50% -50%; width: min(360px, calc(100vw - 40px)); margin: 0; padding: 30px 28px 26px; box-sizing: border-box; border: 1px solid #E4DBC6; border-radius: 22px; background: #FFF9E8; color: var(--navy); text-align: center; box-shadow: 0 24px 60px -24px rgba(32, 58, 89, .5); }
+.pb-load::backdrop { background: rgba(32, 58, 89, .42); }
+.pb-load [hidden] { display: none; }
+.pb-load__spin { position: relative; display: block; width: 46px; height: 46px; margin: 0 auto 16px; box-sizing: border-box; border: 4px solid #EADFBF; border-top-color: var(--navy); border-radius: 50%; animation: pb-spin 1s linear infinite; }
+.pb-load h2 { margin: 0; font-size: 1.1875rem; font-weight: var(--fw-5); line-height: 1.4; color: #1D3656; word-break: keep-all; }
+.pb-load p { margin: 6px 0 0; font-size: .9375rem; line-height: 1.5; color: #526D87; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.pb-load p:empty { display: none; }
+.pb-load .pb-bar { margin-top: 16px; }
+.pb-load__slow { color: #8C6A2F !important; }
+.pb-load .pb-btn { min-height: 44px; margin-top: 18px; font: inherit; font-size: .9375rem; }
+.pb-load.is-done .pb-load__spin { border-color: var(--navy); background: var(--navy); animation: none; }
+.pb-load.is-done .pb-load__spin::after { content: ""; position: absolute; left: 13px; top: 6px; width: 10px; height: 18px; box-sizing: border-box; border: solid var(--cloud-puff); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+@keyframes pb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .pb-load__spin { animation-duration: 3s; } }

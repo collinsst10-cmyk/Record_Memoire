@@ -5,6 +5,7 @@
  *   JJ.photoPick.open({ max, skip: [파일 id], one })  → Promise([ref …])  고르지 않으면 빈 배열. ref 는 기록에 그대로 저장할 { id, thumb, name, box }
  *                                           고르는 것만으로는 아무것도 저장되지 않음 (기록을 저장할 때 연결이 정해짐)
  *   JJ.photoPick.zoom(사진들, 순서)           크게 보기 (보관함 사진 · 기록의 사진 모두)
+ *   JJ.photoPick.loading({ title, text, hide })  끝날 때까지 떠 있는 로딩 화면 → { set({ title, text, done, total }), finish(글), close() }  hide: 「다른 작업 하기」를 눌렀을 때
  *   JJ.photoPick.days(사진들)                등록일(한국 날짜)별로 묶기
  */
 window.JJ = window.JJ || {};
@@ -118,5 +119,48 @@ JJ.photoPick = (function () {
     show(Math.max(0, at));
   }
 
-  return { bar, open, zoom, days, dayOf, shell };
+  /* ---------- 로딩 화면 ---------- */
+  function loading(o) {
+    const dlg = document.createElement("dialog"), $ = (s) => dlg.querySelector(s);
+    dlg.className = "pb-load";
+    dlg.setAttribute("aria-labelledby", "pb-load-t");
+    dlg.innerHTML = `<i class="pb-load__spin" aria-hidden="true"></i><h2 id="pb-load-t"></h2><p data-text role="status"></p><div class="pb-bar" data-bar hidden><i></i></div><p class="pb-load__slow" data-slow hidden>조금 오래 걸리고 있어요. 창을 닫지 말고 기다려 주세요.</p>${o.hide ? '<button class="pb-btn" type="button" data-hide>다른 작업 하기</button>' : ""}`;
+    let ended = false;
+    const off = JJ.knitM.fitViewport(dlg), slow = setTimeout(() => { if (!ended) $("[data-slow]").hidden = false; }, 12000);
+    function set(x) {
+      if (ended) return;
+      if (x.title != null) $("h2").textContent = x.title;
+      if (x.text != null) $("[data-text]").textContent = x.text;
+      if (x.total > 1) { $("[data-bar]").hidden = false; $("[data-bar] i").style.width = `${Math.round((x.done / x.total) * 100)}%`; }
+    }
+    function close() {
+      if (dlg.dataset.done) return;
+      ended = true;
+      dlg.dataset.done = "1";
+      clearTimeout(slow);
+      off();
+      if (dlg.open) dlg.close();
+      setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
+    }
+    // 끝났다는 표시를 잠깐 보여 주고 닫음
+    function finish(text) {
+      if (ended) return;
+      set({ title: text, text: "", done: 1, total: $("[data-bar]").hidden ? 0 : 1.0001 });
+      ended = true;
+      clearTimeout(slow);
+      dlg.classList.add("is-done");
+      [$("[data-slow]"), $("[data-hide]")].forEach((x) => { if (x) x.hidden = true; });
+      setTimeout(close, 900);
+    }
+    dlg.addEventListener("cancel", (e) => e.preventDefault());
+    dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); e.stopPropagation(); });
+    dlg.addEventListener("click", (e) => { if (e.target.closest("[data-hide]")) { close(); o.hide(); } });
+    dlg.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+    document.body.append(dlg);
+    set(o);
+    dlg.showModal();
+    return { set, finish, close };
+  }
+
+  return { bar, open, zoom, days, dayOf, shell, loading };
 })();
