@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-12-01
+
+- Claude · claude/stop-panel — 여행장소 왼쪽 도시 정보 패널: 순서 이동 바, 날짜 표기, 숙박 일수 삭제(일정 바에서만) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_stop-panel.md)
+
 ## 2026-11-30
 
 - Claude · claude/places-redesign — 여행장소 전면 개편: 여행지 찾기 · 일정 바 · 도시 정보 + 관광지 앨범(쪽 넘기기 · 전체 보기), 위아래 이동, 삭제 확인 팝업 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_places-redesign.md)

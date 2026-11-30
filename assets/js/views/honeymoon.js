@@ -1079,10 +1079,10 @@ JJ.honeymoon = (function () {
     const sleep = stays.filter((s) => s.type === "stay");
     const used = sleep.reduce((a, s) => a + barNights(s), 0);
     const total = Math.max(nights, used) || 1;
-    // 맨 뒤 칸: 미배정(rest > 0)이면 남은 박 수, 초과(rest < 0)면 0 — 마지막 도시의 뒤쪽 손잡이로 채우거나 줄임
+    // 맨 뒤 칸: 미배정(rest > 0)이면 남은 박 수, 꽉 찼거나 초과(rest <= 0)면 0 — 마지막 도시의 뒤쪽 손잡이로 채우거나 줄임
     // room = 마지막 도시가 여행 종료일을 넘지 않고 더 가져갈 수 있는 박 수 (앞쪽에 날짜 확정 도시 때문에 빈 날이 있을 수 있음)
     const rest = nights - used;
-    const tail = nights > 0 && rest !== 0;
+    const tail = nights > 0; // 숙박 일수는 이 막대에서만 정하므로 꽉 찼을 때도 마지막 도시 뒤 손잡이를 둠
     const lastEnd = sleep.length ? sleep[sleep.length - 1].end : "";
     const room = Math.max(0, Math.min(rest, lastEnd && i.end ? dnum(i.end) - dnum(lastEnd) : rest));
     const colors = distinctColors(sleep.map((s) => s.cityId));
@@ -1140,7 +1140,8 @@ JJ.honeymoon = (function () {
   // 방문 기간 표시 「5. 14.(금) ~ 5. 16.(일)」 (PC 기간 글자)
   const dot = (iso) => `${md(iso)}(${wday(iso)})`;
   const stayWhen = (s) => (s.start ? `${dot(s.start)}${s.end && s.end !== s.start ? ` ~ ${dot(s.end)}` : ""}` : "기간 미정");
-  const termHtml = (s) => esc(stayWhen(s)).replace(/\([월화수목금토일]\)/g, "<i>$&</i>"); // 요일은 조금 작게
+  const termDay = (iso) => `<b>${md(iso).replace(/\s+/g, "")}</b><i>(${wday(iso)})</i>`;
+  const termHtml = (s) => (s.start ? `${termDay(s.start)}${s.end && s.end !== s.start ? `<em>–</em>${termDay(s.end)}` : ""}` : "<b>기간 미정</b>");
   // 도시 삭제의 영향 범위 — 일정 · 예약 · 맛집 · 경비는 지우지 않고 알려 주기만 함
   function stayImpact(s) {
     const inStay = (d) => !!(d && s.start && (d === s.start || (d > s.start && d < (s.end || s.start))));
@@ -1178,8 +1179,9 @@ JJ.honeymoon = (function () {
   const wishes = (cityId) => list("places").filter((x) => x.spotId && x.cityId === cityId);
   const albumCols = () => (window.innerWidth >= 1180 ? 5 : window.innerWidth >= 881 ? 4 : 3); // places.css 의 --al-n 과 같은 기준
   const albumPer = () => albumCols() * 2;
+  let fixArm = ""; // 「날짜 확정」을 풀지 한 번 더 묻는 중인 방문
   let albumPage = {}; // 방문 id → 앨범 쪽 (저장하지 않음)
-  const ICON = { up: "M4 10l4-4 4 4", down: "M4 6l4 4 4-4", prev: "M10 4L6 8l4 4", next: "M6 4l4 4-4 4" };
+  const ICON = { up: "M8 13V3.5M4 7.2l4-3.9 4 3.9", down: "M8 3v9.5M4 8.8l4 3.9 4-3.9", prev: "M10 4L6 8l4 4", next: "M6 4l4 4-4 4" };
   const icon = (k) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
   function wishCard(x, key, extra) {
     const im = x.image && x.image.thumb;
@@ -1262,7 +1264,6 @@ JJ.honeymoon = (function () {
       ${any ? `<div class="pl-search"><label class="visually-hidden" for="pl-spot-q">관광지 검색</label><input class="pl-input" id="pl-spot-q" type="search" autocomplete="off" placeholder="가고 싶은 관광지를 검색해 보세요." value="${esc(spotSel.q)}" data-spot-q></div>` : ""}
       <div data-spot-body>${spotBody(c, name)}</div>`);
   }
-  let nightsArm = ""; // 「날짜 확정」을 풀지 한 번 더 묻는 중인 방문
   function places(params) {
     const q = params.query || {};
     const i = geoInfo();
@@ -1281,24 +1282,22 @@ JJ.honeymoon = (function () {
     // 기간에는 날짜만 — 「날짜 확정」 · 거점은 영문 도시명 옆에 작게 (PC)
     const tag = (s) => [s.fixed ? "날짜 확정" : "", s.type === "day" && s.baseStayId ? `거점 ${shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""].filter(Boolean).join(" · ");
     const row = (s, n) => { const c = cityOf(s.cityId) || {}; const g = JJ.geo.country(c.country);
-      const on = spotSel.stay === s.id, nm = shortKo(s.name), sub = [c.en || c.local || "", tag(s)].filter(Boolean).join(" · ");
+      const on = spotSel.stay === s.id, nm = shortKo(s.name), sub = [c.en || c.local || "", s.type === "stay" ? "" : stayLabel(s.type), tag(s)].filter(Boolean).join(" · ");
       return `<li class="pl-stop${on ? " is-selected" : ""}" data-stay="${esc(s.id)}">
         <div class="pl-stop__info" data-stay-info="${esc(s.id)}">
-          <div class="pl-stop__head">
-            <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (끌기 또는 위 · 아래 화살표)"></button>
+          <div class="pl-stop__bar" data-drag-bar title="끌어서 순서 이동">
+            <button class="pl-mv" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 이동 (끌기 또는 위 · 아래 화살표)"><i aria-hidden="true"></i>순서 이동</button>
             <span class="pl-stop__no" data-no>${String(n + 1).padStart(2, "0")}</span>
-            <span class="pl-stop__country">${isKR() ? esc(c.admin || "지역 미정") : `${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}`}</span>
-            <span class="pl-stop__moves"><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 위로"${n ? "" : " disabled"}>${icon("up")}</button><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 아래로"${n < stays.length - 1 ? "" : " disabled"}>${icon("down")}</button></span>
+            <span class="pl-stop__moves"><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 위로 이동"${n ? "" : " disabled"}>${icon("up")}</button><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 아래로 이동"${n < stays.length - 1 ? "" : " disabled"}>${icon("down")}</button></span>
           </div>
           <div class="pl-stop__main">${cityImg(c, "pl-stop__pic")}
-            <button class="pl-stop__pick${nm.length > 6 ? " is-long" : ""}" type="button" data-spot-stay="${esc(s.id)}" aria-expanded="${on}" aria-controls="pl-spots" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 추천 관광지 ${on ? "닫기" : "보기"}"><b>${esc(nm)}</b>${sub ? `<span title="${esc(sub)}">${esc(sub)}</span>` : ""}</button>
+            <button class="pl-stop__pick${nm.length > 8 ? " is-xlong" : nm.length > 5 ? " is-long" : ""}" type="button" data-spot-stay="${esc(s.id)}" aria-expanded="${on}" aria-controls="pl-spots" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 추천 관광지 ${on ? "닫기" : "보기"}">
+              <span class="pl-stop__country">${isKR() ? esc(c.admin || "지역 미정") : `${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}`}</span>
+              <b>${esc(nm)}</b>${sub ? `<span class="pl-stop__sub" title="${esc(sub)}">${esc(sub)}</span>` : ""}</button>
           </div>
           <div class="pl-stop__foot">
             <p class="pl-stop__term" data-term>${termHtml(s)}</p>
-            <div class="pl-stop__acts">
-              ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${barNights(s) <= 1 ? " disabled" : ""}>−</button><b>${barNights(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-stop__kind" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
-              <button class="pl-stop__del" type="button" data-stay-ask="${esc(s.id)}" aria-haspopup="dialog" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 삭제">삭제</button>
-            </div>
+            <button class="pl-stop__del" type="button" data-stay-ask="${esc(s.id)}" aria-haspopup="dialog" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 삭제">삭제</button>
           </div>
         </div>
         ${albumHtml(s)}
@@ -1686,7 +1685,7 @@ JJ.honeymoon = (function () {
       if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
       if (!el || !root.contains(el)) { // 도시 정보 칸: 버튼이 아닌 곳을 눌러도 선택
-        const box = e.target.closest("[data-stay-info]");
+        const box = e.target.closest("[data-drag-bar]") ? null : e.target.closest("[data-stay-info]"); // 순서 이동 바는 선택과 분리
         if (box && root.contains(box)) pickSpotCity(box.dataset.stayInfo);
         return;
       }
@@ -1796,16 +1795,6 @@ JJ.honeymoon = (function () {
       if (d.sheet === "off") {
         if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더 누르면 해제"; JJ.toast("시트에서 온 뒤 고치지 않은 항목만 지워요."); setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "적용 해제"; }, 4000); return; }
         const n = removeSheet(); JJ.router.render(); return JJ.toast(`시트 자료 ${n}건을 지웠어요.`);
-      }
-      // 숙박 일수 − / + (뒤 도시들은 순서대로 밀리고, 전체 기간을 넘으면 경고)
-      if (d.nights) {
-        const all = geoInfo().stays || [];
-        const s = all.find((x) => x.id === d.nights);
-        if (!s) return;
-        if (s.fixed && nightsArm !== s.id) { nightsArm = s.id; setTimeout(() => { nightsArm = ""; }, 4000); return JJ.toast("날짜가 확정된 방문이에요. 한 번 더 누르면 확정을 풀고 바꿔요."); }
-        nightsArm = "";
-        const n = Math.max(1, (Number(s.nights) || nightsOf(s) || 1) + Number(d.d));
-        return saveStays(all.map((x) => (x.id === s.id ? { ...x, nights: n, ...(s.fixed ? { fixed: false } : {}) } : x)));
       }
       if (d.regionSel) { geoPick.region = geoPick.region === d.regionSel ? "" : d.regionSel; return JJ.router.render(); }
       if (d.countrySel) { geoPick.country = d.countrySel; return JJ.router.render(); }
@@ -2188,6 +2177,7 @@ JJ.honeymoon = (function () {
     const reorder = (ids) => saveStays((geoInfo().stays || []).map((s) => ({ ...s, order: ids.indexOf(s.id) >= 0 ? ids.indexOf(s.id) + 1 : 999 })));
     // 체류 막대의 경계 하나: shift(d) = d 박만큼 옮겼을 때 각 칸의 박 수 (마지막 칸은 미배정)
     // 늘어나는 쪽은 손잡이 바로 옆 칸, 줄어드는 쪽은 가까운 칸부터 1박만 남기고 차례로 (미배정은 0까지). 날짜 확정 도시는 건드리지 않음
+    let fixTimer = 0;
     function gripModel(grip) {
       const bar = grip.closest("[data-bar]");
       const segs = [...bar.querySelectorAll("[data-seg]")];
@@ -2198,7 +2188,16 @@ JJ.honeymoon = (function () {
       if (empty) cells.push({ el: empty, id: "", n: Number(bar.dataset.tail), min: Number(bar.dataset.tail) - Number(bar.dataset.room), fixed: false });
       const k = segs.indexOf(grip.closest("[data-seg]"));
       if (k < 0 || !cells[k + 1]) return null;
-      if (cells[k].fixed || cells[k + 1].fixed) { JJ.toast("날짜가 확정된 방문은 막대로 바꿀 수 없어요. 숙박 − / + 를 두 번 눌러 확정을 풀어 주세요."); return null; }
+      const lock = [cells[k], cells[k + 1]].filter((c) => c.fixed).map((c) => c.id);
+      if (lock.length) { // 날짜 확정: 한 번 더 잡으면 확정을 풀고, 그다음부터 조절
+        const key = lock.join(), again = fixArm === key;
+        clearTimeout(fixTimer);
+        fixArm = again ? "" : key;
+        if (!again) { fixTimer = setTimeout(() => { fixArm = ""; }, 4000); JJ.toast("날짜가 확정된 방문이에요. 한 번 더 누르면 확정을 풀어요."); return null; }
+        saveStays((geoInfo().stays || []).map((s) => (lock.includes(s.id) ? { ...s, fixed: false } : s)));
+        JJ.toast("날짜 확정을 풀었어요. 이제 막대로 조절할 수 있어요.");
+        return null;
+      }
       const shift = (d) => {
         const out = cells.map((c) => c.n);
         let left = Math.abs(d);
@@ -2261,7 +2260,8 @@ JJ.honeymoon = (function () {
         grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", onUp); grip.addEventListener("pointercancel", onCancel);
         return;
       }
-      const h = e.target.closest("[data-drag]");
+      const grab = e.target.closest("[data-move-stay]") ? null : e.target.closest("[data-drag-bar]");
+      const h = grab && grab.querySelector("[data-drag]");
       if (!h || e.button || sorting) return;
       e.preventDefault();
       startSort(h, e);
