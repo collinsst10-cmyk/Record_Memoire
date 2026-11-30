@@ -45,6 +45,7 @@
   <link rel="stylesheet" href="assets/css/schedule.css?v=20261129-calm-pc">
   <link rel="stylesheet" href="assets/css/cover.css?v=compact2">
   <link rel="stylesheet" href="assets/css/cafes.css?v=20261129-naver">
+  <link rel="stylesheet" href="assets/css/cafe-quest.css?v=20261130-quest">
   <link rel="stylesheet" href="assets/css/knit.css?v=20261130-chal">
   <link rel="stylesheet" href="assets/css/knit-patterns.css?v=20261129-paste">
   <link rel="stylesheet" href="assets/css/knit-challenge.css?v=20261130-chal">
@@ -78,10 +79,11 @@
             </ul>
           </li>
           <li><a class="site-nav__link" href="#/maji" data-nav="maji">마지</a></li>
-          <li class="nav-drop" data-nav-group="cafes-overview cafes-wish cafes-visits cafes-map">
+          <li class="nav-drop" data-nav-group="cafes-overview cafes-find cafes-wish cafes-visits cafes-map">
             <a class="site-nav__link nav-drop__btn" href="#cafes" aria-expanded="false" aria-controls="nav-drop-cafes">카페탐방</a>
             <ul class="nav-drop__menu" id="nav-drop-cafes">
               <li><a href="#/cafes" data-nav="cafes-overview">전체개요</a></li>
+              <li><a href="#/cafes/find" data-nav="cafes-find">카페 찾기</a></li>
               <li><a href="#/cafes/wish" data-nav="cafes-wish">가보고 싶은 카페</a></li>
               <li><a href="#/cafes/visits" data-nav="cafes-visits">방문 기록</a></li>
               <li><a href="#/cafes/map" data-nav="cafes-map">카페 지도</a></li>
@@ -179,7 +181,7 @@
       <span>가족</span>
     </a>
     <a class="tabbar__item" href="#/maji" data-nav="maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5 4l5 4h4l5-4 1 8c0 5-3 8-8 8s-8-3-8-8Z"/></svg><span>마지</span></a>
-    <a class="tabbar__item" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-wish cafes-visits cafes-map">
+    <a class="tabbar__item" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-find cafes-wish cafes-visits cafes-map">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h11.5V14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16.5 11H18a2.3 2.3 0 0 1 0 4.6h-1.8M8.5 3.5v3M13 3.5v3"/></svg>
       <span>카페</span>
     </a>
@@ -221,7 +223,10 @@
   <script src="assets/js/maps-config.js?v=20261129-over"></script>
   <script src="assets/js/maps.js?v=20261129-over"></script>
   <script src="assets/js/gplaces.js?v=20261129-art"></script>
-  <script src="assets/js/cafes.js?v=20261129-cafe"></script>
+  <script src="assets/js/cafe-quest.js?v=20261130-quest"></script>
+  <script src="assets/js/cafes.js?v=20261130-quest"></script>
+  <script src="assets/js/cafe-search.js?v=20261130-quest"></script>
+  <script src="assets/js/kr-map-data.js?v=20261130-quest"></script>
   <script src="assets/js/knit.js?v=20261130-chal"></script>
   <script src="assets/js/knit-mobile.js?v=20261130-ios"></script>
   <script src="assets/js/knit-needles.js?v=20261130-pick"></script>
@@ -257,7 +262,10 @@
   <script src="assets/js/views/trip-nav.js?v=20261130-slim-nav"></script>
   <script src="assets/js/views/honeymoon.js?v=20261201-panel"></script>
   <script src="assets/js/views/trips.js?v=20261130-kinds"></script>
-  <script src="assets/js/views/cafes.js?v=20261129-naver"></script>
+  <script src="assets/js/views/cafe-find.js?v=20261130-quest"></script>
+  <script src="assets/js/views/cafe-map.js?v=20261130-quest"></script>
+  <script src="assets/js/views/cafe-home.js?v=20261130-quest"></script>
+  <script src="assets/js/views/cafes.js?v=20261130-quest"></script>
   <script src="assets/js/views/photo-pick.js?v=20261130-progress"></script>
   <script src="assets/js/views/knit-parts.js?v=20261130-kphoto"></script>
   <script src="assets/js/views/knit-pick.js?v=20261130-pick"></script>
