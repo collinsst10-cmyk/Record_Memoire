@@ -5,7 +5,7 @@
 - 기준 커밋: 331a733 (main)
 - 작업 브랜치: claude/cafe-quest
 - 원래 작업: Claude · PR #42(카페탐방) · PR #46(네이버 지도) 을 이어서
-- 인수인계 상태: PR 대기
+- 인수인계 상태: main 반영 완료 (PR #104 · 서버 검색어 공백 정리 오타는 PR 로 바로 고침)
 - 서버(Apps Script) 재배포 필요: **예** (deploy.yml 이 자동으로 함 — cafeVersion 2 · cafeSearch)
 
 ## 수정 파일
