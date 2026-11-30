@@ -85,7 +85,7 @@ JJ.cafeParts.find = (function () {
     : "네이버 검색 키가 등록되지 않아 무료 검색(OpenStreetMap)으로 찾아요. 지도에 올라온 카페만 이름으로 찾을 수 있고, 분위기 · 특징 검색은 되지 않아요.");
   const ERR = {
     nokey: "네이버 검색 키가 아직 등록되지 않았어요.",
-    auth: "네이버 검색 API 인증에 실패했어요. 등록한 키(Client ID · Secret)를 확인해 주세요.",
+    auth: "네이버 검색 API 인증에 실패했어요. NAVER API HUB 의 인증 정보(Client ID · Secret)를 확인해 주세요.",
     network: "연결하지 못했어요. 인터넷 연결을 확인하고 다시 검색해 주세요.",
   };
 

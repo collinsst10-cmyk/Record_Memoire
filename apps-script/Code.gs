@@ -979,7 +979,10 @@ function cafeBulk_(p, user) {
 }
 
 /* ---------------------------------------------------------
- * 카페 찾기 — 네이버 검색 API(지역) 를 서버에서 부름 (키를 화면에 두지 않기 위해)
+ * 카페 찾기 — 네이버 지역 검색 API 를 서버에서 부름 (키를 화면에 두지 않기 위해)
+ *   NAVER API HUB(네이버 클라우드 플랫폼)의 지역 검색: GET https://naverapihub.apigw.ntruss.com/search/v1/local
+ *     헤더 X-NCP-APIGW-API-KEY-ID · X-NCP-APIGW-API-KEY = HUB 에 등록한 Application 의 Client ID · Client Secret
+ *     (개발자센터 openapi.naver.com 의 검색 API 는 2026-07-31 신규 발급 종료 — 그 키는 HUB 에서 쓸 수 없음)
  *   스크립트 속성 NAVER_SEARCH_ID · NAVER_SEARCH_SECRET 이 있을 때만 동작 (없으면 settings 의 cafeSearch: false → 화면은 무료 대안으로)
  *   네이버 지역 검색은 한 번에 5건까지라 정렬을 바꿔 두 번 물어 합침 (최대 10건)
  *   하루 CAFE_SEARCH_DAY_ 번(API 호출 수, 한국 날짜)에서 멈춤 — 네이버 무료 한도(하루 25,000회)보다 훨씬 아래
@@ -1016,13 +1019,13 @@ function cafeSearch_(p) {
   } finally {
     lock.releaseLock();
   }
-  const headers = { 'X-Naver-Client-Id': pr.getProperty('NAVER_SEARCH_ID'), 'X-Naver-Client-Secret': pr.getProperty('NAVER_SEARCH_SECRET') };
+  const headers = { 'X-NCP-APIGW-API-KEY-ID': pr.getProperty('NAVER_SEARCH_ID'), 'X-NCP-APIGW-API-KEY': pr.getProperty('NAVER_SEARCH_SECRET') };
   const seen = {}, items = [];
   ['random', 'comment'].forEach(function (sort) {
-    const res = UrlFetchApp.fetch('https://openapi.naver.com/v1/search/local.json?display=5&start=1&sort=' + sort + '&query=' + encodeURIComponent(q), { headers: headers, muteHttpExceptions: true });
+    const res = UrlFetchApp.fetch('https://naverapihub.apigw.ntruss.com/search/v1/local?format=json&display=5&start=1&sort=' + sort + '&query=' + encodeURIComponent(q), { headers: headers, muteHttpExceptions: true });
     const code = res.getResponseCode();
     if (code === 429) throw codeError_('usage', '네이버 검색 사용량 한도에 닿았어요. 잠시 후 다시 시도해 주세요.');
-    if (code === 401 || code === 403) throw codeError_('auth', '네이버 검색 API 인증에 실패했어요. 등록한 키(Client ID · Secret)와 검색 API 사용 설정을 확인해 주세요.');
+    if (code === 401 || code === 403) throw codeError_('auth', '네이버 검색 API 인증에 실패했어요. NAVER API HUB 의 Application 인증 정보(Client ID · Secret)와 지역 검색 이용 신청을 확인해 주세요.');
     if (code !== 200) throw codeError_('search', '네이버 검색에서 응답을 받지 못했어요.');
     let list = [];
     try { list = JSON.parse(res.getContentText()).items || []; } catch (e) { list = []; }
@@ -1032,7 +1035,9 @@ function cafeSearch_(p) {
       const key = name + '|' + address;
       if (!name || seen[key]) return;
       seen[key] = true;
-      const lng = Number(x.mapx) / 1e7, lat = Number(x.mapy) / 1e7; // WGS84 × 10^7
+      // 좌표는 WGS84 (mapx 경도 · mapy 위도). 문서에 자릿수가 적혀 있지 않아 도(°)와 10^7 을 곱한 정수 둘 다 받음
+      const deg = function (v) { const n = Number(v); return Math.abs(n) > 1000 ? n / 1e7 : n; };
+      const lng = deg(x.mapx), lat = deg(x.mapy);
       const ok = lat > 32 && lat < 40 && lng > 123 && lng < 133;
       const link = /^https?:\/\//i.test(String(x.link || '')) ? String(x.link).slice(0, 300) : '';
       items.push({ name: name.slice(0, 60), address: address.slice(0, 200), jibun: String(x.address || '').trim().slice(0, 200), link: link, category: String(x.category || '').slice(0, 80), lat: ok ? lat : null, lng: ok ? lng : null });

@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-01
 
+- Claude · claude/cafe-search-hub — 카페 검색 서버를 NAVER API HUB(지역 검색)로 변경 · 설정 안내 다시 씀 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-search-hub.md)
 - Claude · claude/cafe-search — 카페 찾기 자유 검색(지역 선택 사항 · 지역 버튼 · 추천/최근 검색어 · 오류 구분) · 카페 지도에 네이버 지도 보기 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-search.md)
 - Claude · claude/knit-overview — 조안코안 전체개요를 뜨개질 다이어리로 개편 · 반복 제작(×n) 묶음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_knit-overview.md)
 - Claude · claude/stop-panel — 여행장소 왼쪽 도시 정보 패널: 순서 이동 바, 날짜 표기, 숙박 일수 삭제(일정 바에서만) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_stop-panel.md)
