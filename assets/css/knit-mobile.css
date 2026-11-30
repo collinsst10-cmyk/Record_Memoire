@@ -195,6 +195,8 @@
   .kn-dlg--fin .kn-span > div:nth-child(3) { position: relative; border-left: 0; padding-left: 14px; padding-right: 6px; }
   .kn-dlg--fin .kn-span > div:nth-child(3)::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: #E0D5B9; }
   .kn-dlg--fin .kn-span b[data-days] { font-size: 1.25rem; line-height: 46px; white-space: nowrap; }
+  .kn-dlg--fin .kn-span b.is-wait { min-height: 46px; font-size: .8125rem; line-height: 1.35; white-space: normal; }
+  .kn-dlg--fin .kn-span b[data-from].is-wait { min-height: 0; }
   .kn-dlg--fin .kn-span b[data-from] { font-size: 1.0625rem; line-height: 1.4; }
   .kn-dlg--fin .kn-span .kn-date { background: #FFFDF6; }
   .kn-from .kn-purp button { min-height: 44px; border-radius: 12px; }
