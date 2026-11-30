@@ -1216,7 +1216,7 @@ JJ.honeymoon = (function () {
       ${left > 0 ? `<p class="pl-spots__more"><button type="button" class="pl-btn pl-btn--cream" data-spot-more>관광지 더 보기 · 남은 ${left}곳</button></p>` : ""}
       ${q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">「${esc(q)}」 공개 데이터에서 찾기</h3>
         ${pub && pub.q === q ? (pub.err ? msg(esc(pub.err), ' <button type="button" class="pl-btn pl-btn--cream" data-spot-find>다시 찾기</button>') : pub.xs.length ? `<ul class="pl-cards" role="list">${pub.xs.map((x) => spotCard(x, have)).join("")}</ul>` : msg("공개 데이터에서도 찾지 못했어요. 이름으로 바로 등록할 수 있어요. ", `<button type="button" class="pl-btn pl-btn--cream" data-spot-own>「${esc(q)}」 직접 등록</button>`))
-          : `<p class="pl-spots__msg">저장된 목록에 없는 곳은 ${c.country === "KR" ? "이름" : "한글 · 일본어 · 영문 이름"}으로 찾을 수 있어요. <button type="button" class="pl-btn pl-btn--cream" data-spot-find${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "find" ? "찾는 중이에요" : "찾기"}</button></p>`}</div>` : ""}
+          : `<p class="pl-spots__msg">저장된 목록에 없는 곳은 ${c.country === "KR" ? "이름" : `한글 · ${c.country === "JP" ? "일본어" : "현지어"} · 영문 이름`}으로 찾을 수 있어요. <button type="button" class="pl-btn pl-btn--cream" data-spot-find${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "find" ? "찾는 중이에요" : "찾기"}</button></p>`}</div>` : ""}
       ${!q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">새로운 장소를 발견해 보세요.</h3>
         <p class="pl-spots__msg">${spotSel.msg ? esc(spotSel.msg) : S.exhausted(c) ? "공개 데이터에서 찾을 수 있는 곳을 모두 살펴봤어요." : `${esc(name)}의 다른 관광지를 공개 데이터(${c.country === "KR" ? "위키백과" : "Wikivoyage"} · Wikidata)에서 찾아 목록에 더해요.`}${S.exhausted(c) ? "" : ` <button type="button" class="pl-btn pl-btn--cream" data-spot-explore${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "explore" ? "찾는 중이에요" : "추가 탐색"}</button>`}</p></div>` : ""}
       ${all.length ? `<p class="pl-src">장소 정보 Wikidata · ${c.country === "KR" ? "위키백과" : "Wikivoyage"} · © OpenStreetMap 기여자 / 사진 Wikimedia Commons (사진마다 저작자 · 라이선스 표시). 운영 시간 · 휴관일은 방문 전에 확인해 주세요.</p>` : ""}`;
@@ -1499,7 +1499,7 @@ JJ.honeymoon = (function () {
       if (f) f.focus({ preventScroll: true });
     }
     const selCity = () => spotCity(stayList());
-    // 자체 자료를 읽은 뒤 다시 그림. 자료가 적은 일본 도시는 한 번만 공개 데이터에서 채움
+    // 자체 자료를 읽은 뒤 다시 그림. 자료가 적은 도시(국내 · 일본 · 프랑스 · 스위스)는 한 번만 공개 데이터에서 채움
     function loadSpots() {
       const c = selCity();
       if (!c || !JJ.spots) return;
