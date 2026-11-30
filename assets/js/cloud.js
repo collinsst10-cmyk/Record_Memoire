@@ -56,7 +56,8 @@ JJ.cloud = (function () {
   }
 
   /* ---------- 서버 호출 ---------- */
-  async function api(action, payload) {
+  // onBytes(받은 바이트): 큰 응답을 받는 동안의 진행 (조안코안 사진등록의 원본 받기)
+  async function api(action, payload, onBytes) {
     if (!token || !isFresh(token)) {
       const expired = token && decodeJwt(token)?.exp * 1000 <= Date.now();
       await signIn(expired ? "expired" : "reauth");
@@ -70,7 +71,7 @@ JJ.cloud = (function () {
     }
     if (!res.ok) throw codedError("network", `서버 응답 오류 (${res.status})`);
     let data;
-    try { data = await res.json(); } catch (e) {
+    try { data = onBytes && res.body ? await readJson(res, onBytes) : await res.json(); } catch (e) {
       throw codedError("server_error", "서버 응답을 읽을 수 없어요. Apps Script 배포 설정(액세스: 모든 사용자)을 확인해 주세요.");
     }
     if (!data.ok) {
@@ -78,6 +79,16 @@ JJ.cloud = (function () {
       throw codedError(data.code, data.error || "요청을 처리하지 못했어요.");
     }
     return data;
+  }
+  async function readJson(res, onBytes) {
+    const r = res.body.getReader(), parts = [];
+    for (let n = 0; ;) {
+      const { done, value } = await r.read();
+      if (done) break;
+      parts.push(value);
+      onBytes((n += value.length));
+    }
+    return JSON.parse(await new Blob(parts).text());
   }
   function codedError(code, message) {
     const e = new Error(message);
