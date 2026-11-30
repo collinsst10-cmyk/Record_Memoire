@@ -5,6 +5,7 @@
  *   JJ.photoPick.open({ max, skip: [파일 id], one })  → Promise([ref …])  고르지 않으면 빈 배열. ref 는 기록에 그대로 저장할 { id, thumb, name, box }
  *                                           고르는 것만으로는 아무것도 저장되지 않음 (기록을 저장할 때 연결이 정해짐)
  *   JJ.photoPick.zoom(사진들, 순서)           크게 보기 (보관함 사진 · 기록의 사진 모두)
+ *   JJ.photoPick.loading({ title, text, hide, tick })  끝날 때까지 떠 있는 로딩 화면 → { set({ title, text, pct: 0~1, cells }), finish(글), close() }. cells: [{ id, thumb(그림 주소) | html, p: 0~1, state: wait|work|done|gone|fail }], tick(): 0.1초마다 set 할 내용  hide: 「다른 작업 하기」를 눌렀을 때
  *   JJ.photoPick.days(사진들)                등록일(한국 날짜)별로 묶기
  */
 window.JJ = window.JJ || {};
@@ -118,5 +119,77 @@ JJ.photoPick = (function () {
     show(Math.max(0, at));
   }
 
-  return { bar, open, zoom, days, dayOf, shell };
+  /* ---------- 로딩 화면 ---------- */
+  function loading(o) {
+    const dlg = document.createElement("dialog"), $ = (s) => dlg.querySelector(s);
+    dlg.className = `pb-load${o.gone ? " is-del" : ""}`;
+    dlg.setAttribute("aria-labelledby", "pb-load-t");
+    dlg.innerHTML = `<div class="pb-load__ring" data-ring role="progressbar" aria-valuemin="0" aria-valuemax="100"><b data-pct></b></div><h2 id="pb-load-t"></h2><p data-text role="status"></p><ul class="pb-load__cells" data-cells hidden></ul><p class="pb-load__slow" data-slow hidden>조금 오래 걸리고 있어요. 창을 닫지 말고 기다려 주세요.</p>${o.hide ? '<button class="pb-btn" type="button" data-hide>다른 작업 하기</button>' : ""}`;
+    let ended = false, top = 0, kids = new Map();
+    const off = JJ.knitM.fitViewport(dlg), slow = setTimeout(() => { if (!ended) $("[data-slow]").hidden = false; }, 12000);
+    function set(x) {
+      if (ended) return;
+      if (x.title != null) $("h2").textContent = x.title;
+      if (x.text != null) $("[data-text]").textContent = x.text;
+      if (x.pct != null) { // 되돌아가지 않고, 끝났다고 확인하기 전에는 99% 까지
+        top = Math.max(top, Math.min(0.99, x.pct));
+        const n = Math.floor(top * 100), r = $("[data-ring]");
+        r.style.setProperty("--p", top.toFixed(4));
+        r.classList.add("is-num");
+        r.setAttribute("aria-valuenow", n);
+        $("[data-pct]").textContent = `${n}%`;
+      }
+      if (x.cells && x.cells.length) paint(x.cells);
+    }
+    function paint(list) {
+      const ul = $("[data-cells]");
+      ul.hidden = false;
+      let fresh = false;
+      list.forEach((c) => {
+        let li = kids.get(c.id);
+        if (!li) { li = document.createElement("li"); li.innerHTML = `${c.html || ""}<i></i>`; li.querySelectorAll("img[data-lazy-id]").forEach((el) => { el.dataset.driveId = el.dataset.lazyId; }); kids.set(c.id, li); ul.append(li); fresh = true; }
+        if (c.thumb && !li.querySelector("img")) { const im = new Image(); im.src = c.thumb; im.alt = ""; li.prepend(im); }
+        if (li.dataset.s !== c.state) { li.dataset.s = c.state; if (c.state === "work" || c.state === "done" || c.state === "gone") ul.scrollTop = Math.max(0, li.offsetTop - ul.clientHeight / 2 + li.offsetHeight / 2); }
+        li.style.setProperty("--p", c.state === "done" || c.state === "gone" ? 1 : c.p.toFixed(3));
+      });
+      ul.classList.toggle("is-one", list.length === 1);
+      if (fresh) JJ.cloud.hydrate(ul);
+    }
+    function close() {
+      if (dlg.dataset.done) return;
+      ended = true;
+      dlg.dataset.done = "1";
+      clearInterval(timer);
+      clearTimeout(slow);
+      off();
+      if (dlg.open) dlg.close();
+      setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
+    }
+    // 끝났다는 표시를 잠깐 보여 주고 닫음
+    function finish(text) {
+      if (ended) return;
+      set({ title: text, text: "" });
+      ended = true;
+      clearInterval(timer);
+      $("[data-ring]").style.setProperty("--p", 1);
+      $("[data-pct]").textContent = "";
+      kids.forEach((li) => { if (li.dataset.s === "work" || li.dataset.s === "wait") { li.dataset.s = o.gone ? "gone" : "done"; li.style.setProperty("--p", 1); } });
+      clearTimeout(slow);
+      dlg.classList.add("is-done");
+      [$("[data-slow]"), $("[data-hide]")].forEach((x) => { if (x) x.hidden = true; });
+      setTimeout(close, 1100);
+    }
+    dlg.addEventListener("cancel", (e) => e.preventDefault());
+    dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") e.preventDefault(); e.stopPropagation(); });
+    dlg.addEventListener("click", (e) => { if (e.target.closest("[data-hide]")) { close(); o.hide(); } });
+    dlg.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+    document.body.append(dlg);
+    set(o);
+    const tick = () => { if (!ended && o.tick) set(o.tick()); }, timer = setInterval(tick, 100);
+    tick();
+    dlg.showModal();
+    return { set, finish, close };
+  }
+
+  return { bar, open, zoom, days, dayOf, shell, loading };
 })();

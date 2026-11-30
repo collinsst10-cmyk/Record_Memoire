@@ -79,9 +79,10 @@ function doPost(e) {
       case 'knitAi':       return json_({ ok: true, ai: knitAi_(p) });
       case 'familyGet':    return json_({ ok: true, family: readFamily_() });
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
-      case 'boxGet':       return json_({ ok: true, photos: readBox_().photos, drive: boxDrive_() });
+      case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
       case 'boxUpload':    return json_(boxUpload_(p, user));
       case 'boxDelete':    return json_(boxDelete_(p));
+      case 'boxClean':     return json_(boxClean_());
       case 'travelBulk':   return json_({ ok: true, travel: travelBulk_(p, user) });
       case 'travelGet':    return json_({ ok: true, travel: readTravel_() });
       case 'travelPut':    return json_({ ok: true, travel: travelPut_(p, user) });
@@ -494,7 +495,8 @@ function trashFiles_(ids, force) {
  *   photos: [{ id, orig(원본 파일), view(화면용 2048px), thumb(목록용 480px), name, type, size, viewSize, thumbSize, w, h, takenAt?, at, by, byName, hash }]
  *   - 다른 기록은 view · thumb 파일을 그대로 가리킴(복사하지 않음). 무엇에 쓰였는지는 저장하지 않고 실제 기록에서 찾음
  *   - id · hash 가 같으면 새로 만들지 않음 → 응답을 못 받아 다시 보내도 두 번 저장되지 않음
- *   - 지우기: 어느 메뉴에서든 쓰고 있으면 거절 (잠금 안에서 모든 기록을 확인). 지운 파일은 휴지통으로
+ *   - 지우기: 어느 메뉴에서든 쓰고 있으면 거절 (잠금 안에서 모든 기록을 확인). 목록에서 먼저 빼고(trash) 파일은 뒤에 boxClean 이 휴지통으로 — 기다리는 시간을 줄임
+ *     그사이 어떤 기록이 그 사진을 쓰게 되었으면 휴지통에 넣지 않고 목록으로 되돌림
  * --------------------------------------------------------- */
 function getBoxFile_(make) {
   const id = props_().getProperty('PHOTOBOX_ID');
@@ -513,20 +515,30 @@ function readBox_(make) {
     throw codeError_('server_error', 'photobox.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
   }
   if (!Array.isArray(doc.photos)) throw codeError_('server_error', 'photobox.json 파일의 내용을 확인해 주세요.');
+  if (!Array.isArray(doc.trash)) doc.trash = [];
   return doc;
 }
 
+var BOX_WAIT_ = 2 * 60 * 1000; // 지운 뒤 이만큼 지나야 파일을 정리
+function boxDue_(doc) { const now = Date.now(); return (doc.trash || []).filter(function (x) { return now - Date.parse(x.goneAt) >= BOX_WAIT_; }); }
+function boxView_() { const doc = readBox_(); return { photos: doc.photos, due: boxDue_(doc).length }; }
+
 function boxFileIds_() {
-  const ids = new Set();
-  readBox_().photos.forEach(function (x) { [x.orig, x.view, x.thumb].forEach(function (id) { if (id) ids.add(String(id)); }); });
+  const ids = new Set(), doc = readBox_();
+  doc.photos.concat(doc.trash || []).forEach(function (x) { [x.orig, x.view, x.thumb].forEach(function (id) { if (id) ids.add(String(id)); }); });
   return ids;
 }
 
 // 드라이브가 알려 주는 실제 사용량 (모르면 null — 어림잡지 않음)
-function boxDrive_() {
+// quick: 10분 안에 확인한 값이 있으면 그대로 (사진을 올릴 때마다 묻지 않게)
+function boxDrive_(quick) {
+  let cache = null;
+  try { cache = CacheService.getScriptCache(); const hit = quick && cache.get('box_drive'); if (hit) return JSON.parse(hit); } catch (e) {}
   try {
     const used = Number(DriveApp.getStorageUsed()), limit = Number(DriveApp.getStorageLimit());
-    return { used: isFinite(used) ? used : null, limit: isFinite(limit) && limit > 0 ? limit : null };
+    const out = { used: isFinite(used) ? used : null, limit: isFinite(limit) && limit > 0 ? limit : null };
+    try { cache.put('box_drive', JSON.stringify(out), 600); } catch (e) {}
+    return out;
   } catch (e) { return null; }
 }
 
@@ -546,7 +558,7 @@ function boxUpload_(p, user) {
   if (already) return { ok: true, photo: already, dup: already.id !== p.id };
   const bytes = [p.data, p.view, p.thumb].map(function (b) { return Utilities.base64Decode(b); });
   const need = bytes.reduce(function (n, b) { return n + b.length; }, 0);
-  const drive = boxDrive_();
+  const drive = boxDrive_(true);
   if (drive && drive.limit && drive.used != null && drive.limit - drive.used < need + 20 * 1024 * 1024) throw codeError_('quota', '드라이브 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.');
   const folder = getPhotosFolder_(), made = [];
   let doc;
@@ -616,11 +628,30 @@ function boxDelete_(p) {
     if (gone.length) {
       const out = new Set(gone.map(function (x) { return x.id; }));
       doc.photos = doc.photos.filter(function (x) { return !out.has(x.id); });
+      const goneAt = new Date().toISOString();
+      doc.trash = (doc.trash || []).concat(gone.map(function (x) { return Object.assign({}, x, { goneAt: goneAt }); }));
       doc.updatedAt = new Date().toISOString();
       getBoxFile_(true).setContent(JSON.stringify(doc));
-      trashFiles_(gone.reduce(function (a, x) { return a.concat([x.orig, x.view, x.thumb]); }, []), true);
     }
     return { ok: true, photos: doc.photos, deleted: gone.map(function (x) { return x.id; }), blocked: blocked };
+  } finally { lock.releaseLock(); }
+}
+
+// 지운 사진의 파일 정리 (한 번에 20장까지)
+function boxClean_() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let files = [];
+  try {
+    const doc = readBox_(), due = boxDue_(doc).slice(0, 20);
+    if (!due.length) return { ok: true, cleaned: 0, back: 0, due: 0 };
+    const used = boxUses_(), ids = new Set(due.map(function (x) { return x.id; })), back = [];
+    due.forEach(function (x) { if (used([x.orig, x.view, x.thumb])) back.push(x); else files = files.concat([x.orig, x.view, x.thumb]); });
+    doc.trash = doc.trash.filter(function (x) { return !ids.has(x.id); });
+    back.forEach(function (x) { if (!doc.photos.some(function (y) { return y.id === x.id; })) { const y = Object.assign({}, x); delete y.goneAt; doc.photos.push(y); } });
+    getBoxFile_(true).setContent(JSON.stringify(doc));
+    trashFiles_(files, true);
+    return { ok: true, cleaned: due.length - back.length, back: back.length, due: boxDue_(doc).length };
   } finally { lock.releaseLock(); }
 }
 

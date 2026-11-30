@@ -7,7 +7,7 @@
  *   - 쓰임은 저장하지 않음: 메뉴마다 addSource 로 등록한 실제 기록에서 매번 찾음
  *       JJ.photoBox.addSource({ ready() → 자료를 다 불러왔는지, list() → [{ ids: [파일 id], menu, what, title, go() }] })
  * 업로드
- *   - 한 장씩 준비(해시 · 촬영 시각 · 줄이기)해서 두 장까지 함께 보냄. 서버가 저장을 확인해 준 것만 「완료」
+ *   - 한 장씩 준비(해시 · 촬영 시각 · 줄이기)해서 세 장까지 함께 보냄. 서버가 저장을 확인해 준 것만 「완료」
  *   - JPG · PNG · WEBP · GIF 는 15MB 까지 원본 그대로, 더 크거나 HEIC 는 긴 변 4096px JPG 로
  *   - 같은 사진(해시)은 다시 올리지 않음. 연결이 끊기면 두 번까지 저절로, 그래도 안 되면 실패한 것만 다시
  *   - 아직 저장하지 못한 사진은 이 기기(IndexedDB)에 잠시 두었다가 다음에 이어서 저장할 수 있음 (저장되면 지움)
@@ -50,8 +50,15 @@ JJ.photoBox = (function () {
   function refresh() {
     if (!api || version < 1) return Promise.resolve();
     if (loading) return loading;
-    loading = api("boxGet").then((r) => { drive = r.drive || null; set(r.photos); setSync("drive"); }, () => setSync("error")).finally(() => { loading = null; });
+    loading = api("boxGet").then((r) => { drive = r.drive || null; set(r.photos); setSync("drive"); if (r.due) clean(); }, () => setSync("error")).finally(() => { loading = null; });
     return loading;
+  }
+  // 지운 사진의 파일 정리는 기다리지 않고 뒤에서 (서버 boxClean)
+  let cleaning = false;
+  async function clean() {
+    if (cleaning) return;
+    cleaning = true;
+    try { for (let i = 0; i < 20; i++) { const r = await api("boxClean"); if (r.back) refresh(); if (!r.due) break; } } catch (e) {} finally { cleaning = false; }
   }
 
   /* ---------- 조회 · 쓰임 ---------- */
@@ -153,6 +160,20 @@ JJ.photoBox = (function () {
   let running = 0, batch = 0;
   const open = (x) => x.state === "wait" || x.state === "work";
   const busy = () => queue.some(open);
+  // 사진 한 장의 진행(0~1). 보내는 동안은 브라우저가 전송량을 알려 주지 않아(구글 서버 제약) 지난번 걸린 시간으로 어림하고, 저장을 확인하기 전에는 다 차지 않음
+  const num = (k, d) => { try { return Number(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const learn = (k, v, d) => { try { localStorage.setItem(k, String(Math.round(num(k, d) * 0.6 + v * 0.4))); } catch (e) {} };
+  const creep = (ms, est) => 1 - Math.exp((-2.2 * ms) / est);
+  const SEC = "jj.box.msPerMB", DEL = "jj.box.msPerDelete";
+  function part(x) {
+    if (x.state === "done" || x.state === "same" || x.state === "fail") return 1;
+    if (x.state !== "work") return 0;
+    const t = Date.now();
+    if (!x.sent) return 0.12 * creep(t - x.began, 1500);
+    return 0.12 + 0.83 * creep(t - x.sent, 3000 + num(SEC, 2500) * x.mb);
+  }
+  const cells = () => queue.map((x) => ({ id: x.id, thumb: x.thumb || "", p: part(x), state: x.state === "same" ? "done" : x.state }));
+  const pct = () => (queue.length ? queue.reduce((n, x) => n + part(x), 0) / queue.length : 0);
   const stat = () => ({ total: queue.length, done: queue.filter((x) => x.state === "done" || x.state === "same").length, same: queue.filter((x) => x.state === "same").length, failed: queue.filter((x) => x.state === "fail").length, waiting: queue.filter(open).length, left: left.length, busy: busy(), errors: queue.filter((x) => x.state === "fail").map((x) => x.error) });
   const changed = () => emit("jj:box-up");
   function accepts(f) { return f.type.startsWith("image/") ? f.type !== "image/svg+xml" : isHeic(f) || (!f.type && /\.(jpe?g|png|webp|gif)$/i.test(f.name)); }
@@ -181,18 +202,25 @@ JJ.photoBox = (function () {
   }
   async function one(x) {
     x.state = "work";
+    x.began = Date.now();
+    x.sent = 0;
     changed();
     try {
       const hash = await sha(x.file).catch(() => { throw fail("bad_file", `${x.file.name}: 사진을 읽지 못했어요. 다시 선택해 주세요.`); });
       if (photos.some((p) => p.hash === hash) || queue.some((q) => q !== x && q.hash === hash && (open(q) || q.state === "done"))) { x.hash = ""; x.state = "same"; unstash(x.id); return; }
       x.hash = hash;
       const data = await prepare(x.file, hash);
+      x.thumb = data.thumb;
+      x.mb = (data.data.length + data.view.length + data.thumb.length) / MB;
+      x.sent = Date.now();
+      changed();
       let photo, dup = false;
       if (JJ.cloud.enabled) { const r = await send(x, data); photo = r.photo; dup = r.dup; local.set(photo.id, data.thumb); }
       else { photo = await JJ.photoBox._mock(x, data); }
       if (!photo || !photo.id || !photo.view) throw fail("server_error", "저장됐는지 확인하지 못했어요.");
       if (!get(photo.id)) set([photo, ...photos]);
       if (!JJ.cloud.enabled) saveLocal();
+      if (!dup) learn(SEC, Math.min(20000, Math.max(300, (Date.now() - x.sent - 3000) / x.mb)), 2500);
       x.state = dup ? "same" : "done";
       x.file = null;
       unstash(x.id);
@@ -200,7 +228,7 @@ JJ.photoBox = (function () {
   }
   let told = 0;
   function pump() {
-    while (running < 2) {
+    while (running < 3) {
       const x = queue.find((q) => q.state === "wait");
       if (!x) break;
       running++;
@@ -228,27 +256,40 @@ JJ.photoBox = (function () {
   }
 
   /* ---------- 지우기 · 원본 ---------- */
-  async function remove(ids) { // → { deleted: [id], blocked: [{ id, where }] }
+  // 다섯 장씩 나눠 지움 → { deleted: [id], blocked: [{ id, where }] }. onStep(끝난 id 들) · 중간에 실패하면 error.deleted 에 이미 지운 것
+  async function remove(ids, onStep) {
+    const out = { deleted: [], blocked: [] };
     if (!JJ.cloud.enabled) {
-      const u = uses(), blocked = ids.filter((id) => u.has(id)).map((id) => ({ id, where: u.get(id)[0].menu + "의 " + u.get(id)[0].what })), gone = ids.filter((id) => !u.has(id));
-      set(photos.filter((p) => !gone.includes(p.id)));
+      const u = uses();
+      out.blocked = ids.filter((id) => u.has(id)).map((id) => ({ id, where: u.get(id)[0].menu + "의 " + u.get(id)[0].what }));
+      out.deleted = ids.filter((id) => !u.has(id));
+      set(photos.filter((p) => !out.deleted.includes(p.id)));
       saveLocal();
-      return { deleted: gone, blocked };
+      return out;
     }
-    const r = await api("boxDelete", { ids });
-    set(r.photos);
-    return r;
+    try {
+      for (let i = 0; i < ids.length; i += 5) {
+        const some = ids.slice(i, i + 5), t = Date.now(), r = await api("boxDelete", { ids: some });
+        learn(DEL, Date.now() - t, 4000);
+        out.deleted.push(...r.deleted);
+        out.blocked.push(...r.blocked);
+        set(r.photos);
+        if (onStep) onStep(some);
+      }
+    } catch (e) { e.deleted = out.deleted; throw e; } finally { setTimeout(clean, 130000); }
+    return out;
   }
-  // 원본 → Blob (필요할 때만 받고 남겨 두지 않음)
-  async function original(p) {
+  const deleteMs = () => num(DEL, 4000);
+  // 원본 → Blob (필요할 때만 받고 남겨 두지 않음). onPart(0~1)
+  async function original(p, onPart) {
     if (p.src) return (await fetch(p.src)).blob();
-    const r = await api("photos", { ids: [p.orig] });
+    const r = await api("photos", { ids: [p.orig] }, onPart && p.size ? (n) => onPart(Math.min(1, n / (p.size * 1.34))) : null);
     const url = (r.photos || {})[p.orig];
     if (!url) throw fail("no_file", "원본 사진을 불러오지 못했어요.");
     return (await fetch(url)).blob();
   }
-  async function download(p) {
-    const url = URL.createObjectURL(await original(p)), a = document.createElement("a");
+  async function download(p, onPart) {
+    const url = URL.createObjectURL(await original(p, onPart)), a = document.createElement("a");
     const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }[p.type] || "jpg";
     a.href = url; a.download = `${(p.name || "사진").replace(/\.[^.]+$/, "")}.${ext}`;
     document.body.append(a); a.click(); a.remove();
@@ -265,5 +306,5 @@ JJ.photoBox = (function () {
     return { look() { root.querySelectorAll("img[data-lazy-id]:not([data-drive-id])").forEach((el) => io.observe(el)); }, stop: () => io.disconnect() };
   }
 
-  return { attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, busy, remove, original, download, thumb, lazy, _mock };
+  return { attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, cells, pct, creep, deleteMs, busy, remove, original, download, thumb, lazy, _mock };
 })();
