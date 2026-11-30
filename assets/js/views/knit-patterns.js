@@ -26,7 +26,7 @@
       <div class="sm-body kn-form kp-form">
         <div><span class="sm-lab">도안 파일 <em class="kn-req">필수</em></span>
           <ol class="kp-files" data-files></ol>
-          <label class="kp-drop" data-drop><input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="도안 파일 추가"><span>파일 선택 또는 끌어 놓기</span><small>PDF · JPG · PNG · WEBP, 파일마다 100MB 까지</small></label>
+          <label class="kp-drop" data-drop><input type="file" multiple accept="${JJ.knitM.ios ? "application/pdf,image/*" : ".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"}" aria-label="도안 파일 추가"><span>${JJ.knitM.touch() ? "눌러서 파일 · 사진 고르기" : "파일 선택 또는 끌어 놓기"}</span><small>PDF · JPG · PNG · WEBP, 파일마다 100MB 까지</small></label>
           <p class="sm-note" data-fnote role="status"></p>
           <div class="sm-f" data-apart hidden></div>
           <div class="sm-f kp-cov" data-cov hidden></div>
@@ -61,7 +61,7 @@
       const src = cov.kind === "keep" ? UI().img(x.cover, "대표 사진") : cov.url ? `<img src="${esc(cov.url)}" alt="대표 사진">` : one.n ? `<img src="${esc(one.n.thumb)}" alt="첫 쪽">` : x.thumb && x.files[0] && one.key === x.files[0].id ? UI().img(x.thumb, "첫 쪽") : "";
       const name = cov.kind === "none" ? "첫 쪽 (기본)" : cov.kind === "page" ? `${cov.page}쪽` : cov.kind === "keep" ? (x.cover.kind === "page" ? `${x.cover.page}쪽` : "등록한 사진") : "등록한 사진";
       el.innerHTML = `<span class="sm-lab">대표 사진</span><div class="kp-cov__in"><span class="kp-cov__pic">${src}</span><div><p>${name}</p>
-        <div class="kp-cov__acts"><label class="kn-link kn-file"><input type="file" accept="image/*" data-covfile aria-label="대표 사진 등록"><span>사진 등록</span></label><button class="kn-link" type="button" data-covpage aria-expanded="${pageOpen}">쪽 고르기</button>${cov.kind === "none" ? "" : '<button class="kn-link" type="button" data-covoff>첫 쪽으로</button>'}</div>
+        <div class="kp-cov__acts"><label class="kn-link kn-file"><input type="file" accept="${JJ.knitM.accept}" data-covfile aria-label="대표 사진 등록"><span>사진 등록</span></label><button class="kn-link" type="button" data-covpage aria-expanded="${pageOpen}">쪽 고르기</button>${cov.kind === "none" ? "" : '<button class="kn-link" type="button" data-covoff>첫 쪽으로</button>'}</div>
         ${pageOpen ? `<div class="kp-cov__page"><button class="sm-btn" type="button" data-covstep="-1" aria-label="이전 쪽">이전</button><input class="sm-in" data-covno inputmode="numeric" value="${cov.page || 1}" aria-label="쪽 번호"> / ${pagesOf(items.map((i) => i.f || i.n))}<button class="sm-btn" type="button" data-covstep="1" aria-label="다음 쪽">다음</button></div>` : ""}</div></div>`;
       JJ.cloud.hydrate(el);
     }
@@ -120,8 +120,8 @@
       }
       if (bad.length) err.textContent = bad.slice(0, 2).join(" ");
     }
-    form.addEventListener("change", (e) => {
-      if ("covfile" in e.target.dataset) { const file = e.target.files[0]; if (!file) return; if (!file.type.startsWith("image/")) { err.textContent = "사진 파일만 등록할 수 있어요."; return; } freeCov(); pageTurn++; cov = { kind: "photo", file, url: URL.createObjectURL(file) }; pageOpen = false; changed = true; paintCov(); return; }
+    form.addEventListener("change", async (e) => {
+      if ("covfile" in e.target.dataset) { if (!e.target.files[0]) return; const got = await JJ.knitM.normalize([e.target.files[0]]), file = got.ok[0]; if (!d.dlg.isConnected) return; if (!file) { err.textContent = got.bad; return; } freeCov(); pageTurn++; cov = { kind: "photo", file, url: URL.createObjectURL(file) }; pageOpen = false; changed = true; paintCov(); return; }
       if ("covno" in e.target.dataset) { pickPage(Number(e.target.value.replace(/\D/g, ""))); return; }
       if (e.target.type === "file") { const fs = [...e.target.files]; e.target.value = ""; add(fs); } });
     f.name.addEventListener("input", () => { named = true; });
@@ -167,7 +167,7 @@
       paint();
     });
     paint();
-    if (o.files) add(o.files); else if (isNew) f.name.focus();
+    if (o.files) add(o.files); else if (isNew && !JJ.knitM.touch()) f.name.focus();
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -234,7 +234,7 @@
   }
   function list() {
     const q = filter.q.toLowerCase().replace(/\s+/g, ""), all = D().patterns();
-    if (!all.length) return `<div class="kp-none"><p>아직 등록한 도안이 없어요.</p><small>PDF 나 사진을 이 화면 어디에나 끌어 놓으면 바로 추가할 수 있어요.</small></div>`;
+    if (!all.length) return `<div class="kp-none"><p>아직 등록한 도안이 없어요.</p><small>${JJ.knitM.touch() ? "「도안 추가」를 눌러 PDF 나 사진을 올려 보세요." : "PDF 나 사진을 이 화면 어디에나 끌어 놓으면 바로 추가할 수 있어요."}</small></div>`;
     const xs = all.filter((p) => (!filter.cat || catKey(p) === filter.cat) && (!q || `${p.name}${p.source || ""}`.toLowerCase().replace(/\s+/g, "").includes(q)));
     return xs.length ? `<ul class="kn-grid" role="list">${xs.map(card).join("")}</ul>` : `<div class="kn-none"><p>찾는 도안이 없어요.</p><button class="kn-link" type="button" data-preset>조건 지우기</button></div>`;
   }
@@ -321,9 +321,11 @@
       <header class="kp-top">
         <a class="kp-back" href="#/knit/patterns">도안 보기</a>
         <div class="kp-title"><h1 data-name>${esc(p.name)}</h1><p data-sub></p></div>
-        <div class="kp-count" role="group" aria-label="단수 카운터"><span>단수</span><button type="button" data-cnt="-1" aria-label="한 단 빼기">−</button><input data-n inputmode="numeric" maxlength="5" value="${m && m.n ? Number(m.n) : 0}" aria-label="현재 단수"><button type="button" data-cnt="1" aria-label="한 단 더하기">+</button><button type="button" class="kp-count__zero" data-zero>초기화</button></div>
-        <div class="kp-acts"><button type="button" data-down>원본 내려받기</button><button type="button" data-edit>도안 수정</button><button type="button" data-del>삭제</button><button type="button" data-fold aria-expanded="${!sp.fold}">${sp.fold ? "정리본 펼치기" : "정리본 접기"}</button></div>
+        <div class="kp-count" role="group" aria-label="단수 카운터"><span>단수</span><button type="button" data-cnt="-1" aria-label="한 단 빼기">−</button><input data-n inputmode="numeric" maxlength="5" value="${m && m.n ? Number(m.n) : 0}" aria-label="현재 단수"><button type="button" data-cnt="1" aria-label="한 단 더하기">+</button><button type="button" class="kp-count__zero" data-zero>초기화</button><button type="button" class="kp-m" data-cfold aria-expanded="true">접기</button></div>
+        <button type="button" class="kp-m kp-more" data-acts aria-expanded="false">더보기</button>
+        <div class="kp-acts"><button type="button" class="kp-m" data-wake aria-pressed="false" hidden>화면 켜짐 유지</button><button type="button" data-down>원본 내려받기</button><button type="button" data-edit>도안 수정</button><button type="button" data-del>삭제</button><button type="button" data-fold aria-expanded="${!sp.fold}">${sp.fold ? "정리본 펼치기" : "정리본 접기"}</button></div>
       </header>
+      <div class="kp-m kn-seg kn-seg--sm kp-switch" role="tablist" aria-label="보기"><button type="button" role="tab" data-show="src" aria-selected="true" class="is-active">원본 도안</button><button type="button" role="tab" data-show="note" aria-selected="false">정리본</button></div>
       <div class="kp-split" data-split>
         <section class="kp-view" data-view aria-label="원본 도안">
           <div class="kp-bar" role="toolbar" aria-label="원본 보기 도구">
@@ -359,8 +361,15 @@
     /* ---------- 원본 뷰어 ---------- */
     const stage = $("[data-stage]"), paper = $("[data-paper]"), pageIn = $("[data-page]"), rail = $("[data-rail]");
     const markId = `${id}--${me()}`;
-    let page = Math.min(Math.max(1, Number((D().mark(markId) || {}).page) || 1), doc.pages), zoom = 1, turn = 0, stopDraw = null, savedPage = page, pageT = 0;
+    let page = Math.min(Math.max(1, Number((D().mark(markId) || {}).page) || 1), doc.pages), zoom = 1, turn = 0, stopDraw = null, pinch = null, savedPage = page, pageT = 0;
     const flushPage = () => { clearTimeout(pageT); if (page !== savedPage && pat()) { savedPage = page; try { D().send([{ coll: "marks", item: { id: markId, patternId: id, page } }]); } catch (e) {} } };
+    const M = JJ.knitM, pad = () => (M.small() ? 12 : 32);
+    /* 모바일: 확대 · 보던 자리를 이 기기에 기억 */
+    const VIEW = `jj.knit.view.${id}`;
+    let viewT = 0, back0 = null;
+    if (M.small()) { try { back0 = JSON.parse(localStorage.getItem(VIEW) || "null"); if (back0 && back0.page === page && back0.z >= 0.4 && back0.z <= 5) zoom = back0.z; else back0 = null; } catch (e) {} }
+    const keepView = () => { if (!M.small()) return; clearTimeout(viewT); viewT = setTimeout(() => { if (alive) { try { localStorage.setItem(VIEW, JSON.stringify({ page, z: zoom, x: stage.scrollLeft / Math.max(1, stage.scrollWidth), y: stage.scrollTop / Math.max(1, stage.scrollHeight) })); } catch (e) {} } }, 400); };
+    stage.addEventListener("scroll", keepView, { passive: true });
     async function drawPage() {
       const my = ++turn;
       if (stopDraw) { try { stopDraw(); } catch (e) {} stopDraw = null; }
@@ -369,7 +378,7 @@
       $('[data-step="-1"]').disabled = page <= 1; $('[data-step="1"]').disabled = page >= doc.pages;
       $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
       rail.querySelectorAll("[data-thumb]").forEach((b) => { if (Number(b.dataset.thumb) === page) { b.setAttribute("aria-current", "page"); if (!rail.hidden) b.scrollIntoView({ block: "nearest" }); } else b.removeAttribute("aria-current"); });
-      const css = Math.max(120, (stage.clientWidth - 32) * zoom);
+      const css = Math.max(120, (stage.clientWidth - pad()) * zoom);
       if (!paper.firstChild) paper.innerHTML = '<p class="kp-wait" role="status">원본을 불러오고 있어요.</p>';
       paper.setAttribute("aria-busy", "true");
       try {
@@ -377,7 +386,11 @@
         if (my !== turn || !alive) return;
         c.style.width = `${css}px`;
         c.setAttribute("role", "img"); c.setAttribute("aria-label", `원본 ${page}쪽`);
+        const old = paper.querySelector("canvas");
         paper.replaceChildren(c);
+        if (old) old.width = old.height = 0; // 아이폰에서 메모리를 바로 돌려줌
+        if (back0) { stage.scrollLeft = back0.x * stage.scrollWidth; stage.scrollTop = back0.y * stage.scrollHeight; back0 = null; }
+        keepView();
       } catch (e) {
         if (my !== turn || !alive || (e && e.name === "RenderingCancelledException")) return;
         paper.innerHTML = `<div class="kp-wait" role="alert"><p>${esc(e.message || "원본을 그리지 못했어요.")}</p><button class="kn-btn" type="button" data-retry>다시 시도</button></div>`;
@@ -392,14 +405,17 @@
       clearTimeout(pageT);
       pageT = setTimeout(flushPage, 1500);
     }
-    function setZoom(z) {
-      z = Math.min(4, Math.max(0.4, Math.round(z * 100) / 100));
+    // cx · cy: 확대의 중심(화면 안 위치, 없으면 가운데)
+    function setZoom(z, cx, cy, quick) {
+      z = Math.min(M.small() ? 5 : 4, Math.max(0.4, Math.round(z * 100) / 100));
       if (z === zoom) return;
-      const k = z / zoom, x = (stage.scrollLeft + stage.clientWidth / 2) * k - stage.clientWidth / 2, y = (stage.scrollTop + stage.clientHeight / 2) * k - stage.clientHeight / 2;
+      if (cx == null) { cx = stage.clientWidth / 2; cy = stage.clientHeight / 2; }
+      const k = z / zoom, x = (stage.scrollLeft + cx) * k - cx, y = (stage.scrollTop + cy) * k - cy;
       zoom = z;
       const c = paper.querySelector("canvas"); // 선명한 그림이 준비되기 전에도 바로 커지고 작아지게
-      if (c) { c.style.width = `${(stage.clientWidth - 32) * zoom}px`; stage.scrollLeft = x; stage.scrollTop = y; }
-      drawPage();
+      if (c) { c.style.width = `${(stage.clientWidth - pad()) * zoom}px`; stage.scrollLeft = x; stage.scrollTop = y; }
+      $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
+      if (!quick) drawPage();
     }
     // 쪽 목록: 보이는 것만 그림
     let seen = null;
@@ -420,9 +436,24 @@
     const ro = new ResizeObserver(() => { clearTimeout(ro.t); ro.t = setTimeout(() => alive && drawPage(), 140); });
     ro.observe(stage);
     stage.addEventListener("wheel", (e) => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, { passive: false });
-    // 확대했을 때 끌어서 옮기기
+    // 두 손가락 확대 (한 손가락은 브라우저의 스크롤)
+    const two = (t) => { const r = stage.getBoundingClientRect(); return { d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), x: (t[0].clientX + t[1].clientX) / 2 - r.left, y: (t[0].clientY + t[1].clientY) / 2 - r.top }; };
+    stage.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinch = { ...two(e.touches), z: zoom }; }, { passive: true });
+    stage.addEventListener("touchmove", (e) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const t = two(e.touches);
+      setZoom((pinch.z * t.d) / Math.max(1, pinch.d), t.x, t.y, true);
+      stage.scrollLeft += pinch.x - t.x; stage.scrollTop += pinch.y - t.y; // 손가락을 따라 옮김
+      pinch.x = t.x; pinch.y = t.y;
+    }, { passive: false });
+    const endPinch = (e) => { if (pinch && e.touches.length < 2) { pinch = null; drawPage(); } };
+    stage.addEventListener("touchend", endPinch);
+    stage.addEventListener("touchcancel", endPinch);
+    ["gesturestart", "gesturechange"].forEach((n) => stage.addEventListener(n, (e) => e.preventDefault())); // 사파리의 화면 전체 확대 막기
+    // 확대했을 때 끌어서 옮기기 (마우스)
     stage.addEventListener("pointerdown", (e) => {
-      if (e.button || e.target.closest("button") || (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight)) return;
+      if (e.pointerType === "touch" || e.button || e.target.closest("button") || (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight)) return;
       if (e.offsetX > stage.clientWidth || e.offsetY > stage.clientHeight) return; // 스크롤 막대
       const x = e.clientX, y = e.clientY, l = stage.scrollLeft, t = stage.scrollTop;
       const move = (v) => { stage.classList.add("is-pan"); stage.scrollLeft = l - (v.clientX - x); stage.scrollTop = t - (v.clientY - y); };
@@ -583,6 +614,31 @@
     }
     pane.addEventListener("change", async (e) => { if (!e.target.matches("[data-pfile]") || !e.target.files[0]) return; pane.querySelector("[data-paste]").value = await e.target.files[0].text(); });
 
+    /* ---------- 모바일 ---------- */
+    function showSide(k) {
+      area.classList.toggle("is-note", k === "note");
+      area.querySelectorAll("[data-show]").forEach((x) => { const on = x.dataset.show === k; x.setAttribute("aria-selected", String(on)); x.classList.toggle("is-active", on); });
+    }
+    function setActs(on) { area.classList.toggle("is-acts", on); $("[data-acts].kp-more").setAttribute("aria-expanded", String(on)); }
+    function foldCount(on) { area.classList.toggle("is-cfold", on); const x = $("[data-cfold]"); x.textContent = on ? "펼치기" : "접기"; x.setAttribute("aria-expanded", String(!on)); try { localStorage.setItem("jj.knit.cfold", on ? "1" : ""); } catch (e) {} }
+    try { if (localStorage.getItem("jj.knit.cfold")) foldCount(true); } catch (e) {}
+    if (M.small()) $("[data-full]").textContent = "집중";
+    const wakeBtn = $("[data-wake]");
+    wakeBtn.hidden = !M.wake.ok;
+    const paintWake = () => { wakeBtn.setAttribute("aria-pressed", String(M.wake.want)); wakeBtn.textContent = M.wake.want ? "화면 켜짐 유지 끄기" : "화면 켜짐 유지"; };
+    async function toggleWake() {
+      const want = !M.wake.want;
+      try { localStorage.setItem("jj.knit.wake", want ? "1" : ""); } catch (e) {}
+      if (want) { const ok = await M.wake.on(); if (!ok) M.wake.off(); JJ.toast(ok ? "이 도안을 보는 동안 화면이 꺼지지 않아요." : "지금은 화면 켜짐을 쓸 수 없어요. (저전력 모드일 수 있어요)"); } else M.wake.off();
+      paintWake();
+    }
+    try { if (M.small() && M.wake.ok && localStorage.getItem("jj.knit.wake")) M.wake.on().then(() => alive && paintWake()); } catch (e) {}
+    paintWake();
+    const offActs = (e) => { if (area.classList.contains("is-acts") && !e.target.closest(".kp-acts, .kp-more")) setActs(false); };
+    document.addEventListener("pointerdown", offActs);
+    if (M.small()) split.rail = false; // 좁은 화면에서는 필요할 때만 폄
+    drawRail();
+
     /* ---------- 누르기 ---------- */
     function arm(b, textOn, act) {
       if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.was; act(); return; }
@@ -594,10 +650,15 @@
       if (!b) return;
       const s = b.dataset, nt = note();
       if (s.step) go(page + Number(s.step));
-      else if (s.go) go(Number(s.go));
-      else if (s.thumb) go(Number(s.thumb));
+      else if (s.go) { go(Number(s.go)); if (M.small()) showSide("src"); }
+      else if (s.thumb) { go(Number(s.thumb)); if (M.small()) { split.rail = false; saveSplit(); drawRail(); } }
+      else if (s.show) showSide(s.show);
+      else if ("acts" in s) setActs(!area.classList.contains("is-acts"));
+      else if ("cfold" in s) foldCount(!area.classList.contains("is-cfold"));
+      else if ("wake" in s) toggleWake();
       else if (s.zoom) setZoom(zoom * (s.zoom === "1" ? 1.2 : 1 / 1.2));
       else if ("fit" in s) { setZoom(1); stage.scrollLeft = 0; }
+      else if ("full" in s && M.small()) { const on = area.classList.toggle("is-focus"); b.textContent = on ? "끝내기" : "집중"; setActs(false); }
       else if ("full" in s) { if (document.fullscreenElement) document.exitFullscreen(); else $("[data-view]").requestFullscreen().catch(() => JJ.toast("이 브라우저에서는 전체화면을 쓸 수 없어요.")); }
       else if ("railbtn" in s) { split.rail = !split.rail; saveSplit(); drawRail(); drawPage(); }
       else if ("retry" in s) { paper.replaceChildren(); drawPage(); }
@@ -665,7 +726,9 @@
     document.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFull);
     document.addEventListener("jj:knit", onData);
+    const onAway = () => { if (document.hidden) onHide(); }; // 아이폰은 앱을 바꿀 때 pagehide 가 오지 않음
     window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onAway);
     drawPane(true);
     drawPage();
 
@@ -685,6 +748,9 @@
       document.removeEventListener("jj:knit", onData);
       document.removeEventListener("jj:knit-load", onLoad);
       window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onAway);
+      document.removeEventListener("pointerdown", offActs);
+      M.wake.off();
     };
   }
 
