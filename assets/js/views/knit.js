@@ -235,6 +235,123 @@ JJ.views.knit = (function () {
     return { openDlg, shutAll };
   }
 
+  /* ---------- 양식 조각: 사진 (추가 · 대표 · 순서 · 빼기) ---------- */
+  // o.big: 빈 자리는 큰 끌어 놓기 영역, 사진이 있으면 대표 사진을 크게 보여 줌 · o.plain: 대표 사진을 정하지 않음
+  function photoPicker(box, w, onChange, o = {}) {
+    let items = (w.photos || []).map((p) => ({ key: p.id, p }));
+    const done = new Map(); // key → 올린 결과 (저장이 중간에 실패하면 다시 올리지 않음)
+    let top = w.cover || "", changed = false, dragging = null;
+    const touch = () => { changed = true; onChange(); };
+    function tile(x, i) {
+      const is = x.key === top;
+      return `<div class="kn-up${is && !o.plain ? " is-cover" : ""}" data-key="${esc(x.key)}" draggable="true">
+        ${x.p ? img(x.p, "") : `<img src="${esc(x.url)}" alt="">`}
+        <div class="kn-up__top">${o.plain ? "" : `<button type="button" data-top="${esc(x.key)}" aria-pressed="${is}">${is ? "대표 사진" : "대표로"}</button>`}<button type="button" data-drop="${esc(x.key)}" aria-label="${i + 1}번째 사진 삭제">삭제</button></div>
+        ${items.length > 1 ? `<div class="kn-up__move"><button type="button" data-move="-1" aria-label="${i + 1}번째 사진을 앞으로"${i ? "" : " disabled"}>앞으로</button><button type="button" data-move="1" aria-label="${i + 1}번째 사진을 뒤로"${i < items.length - 1 ? "" : " disabled"}>뒤로</button></div>` : ""}
+      </div>`;
+    }
+    function paint() {
+      if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
+      const big = o.big && items.find((x) => x.key === top);
+      JJ.motion.swap(box, () => {
+        const bar = items.length < MAX_PHOTOS ? JJ.photoPick.bar({ label: "작품 사진" }) : "";
+        if (o.big && !items.length) { box.innerHTML = `${bar}<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "사진을 눌러 선택하거나 촬영하기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
+        const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="작품 사진 추가"><span>사진 추가${JJ.knitM.touch() ? "" : "<small>끌어 놓기</small>"}</span></label>` : "");
+        box.innerHTML = big ? `${bar}<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : bar + tiles;
+      });
+      JJ.cloud.hydrate(box);
+    }
+    async function add(files) {
+      const got = await JJ.knitM.normalize(files);
+      if (!box.isConnected) return;
+      let { bad } = got;
+      const n = items.length;
+      got.ok.forEach((file) => {
+        if (items.length >= MAX_PHOTOS) { bad = `사진은 최대 ${MAX_PHOTOS}장까지 등록할 수 있어요.`; return; }
+        items.push({ key: D().newId("new"), file, url: URL.createObjectURL(file) });
+      });
+      if (items.length > n) touch();
+      paint();
+      if (bad) P().badFile(bad);
+    }
+    box.addEventListener("change", (e) => { if (e.target.files) add(e.target.files); });
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if ("boxpick" in b.dataset) {
+        JJ.photoPick.open({ max: MAX_PHOTOS - items.length, skip: items.map((x) => x.key) }).then((xs) => { if (!xs.length || !box.isConnected) return; xs.forEach((p) => items.push({ key: p.id, p })); touch(); paint(); box.dispatchEvent(new Event("change", { bubbles: true })); });
+        return;
+      }
+      const key = b.closest("[data-key]").dataset.key, i = items.findIndex((x) => x.key === key);
+      if (b.dataset.top) top = key;
+      if (b.dataset.drop) { if (items[i].url) URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
+      if (b.dataset.move) {
+        items.splice(i + Number(b.dataset.move), 0, items.splice(i, 1)[0]);
+        touch(); paint();
+        const n = box.querySelector(`[data-key="${CSS.escape(key)}"]`), same = n.querySelector(`[data-move="${b.dataset.move}"]`);
+        (same.disabled ? n.querySelector("[data-move]:not(:disabled)") : same).focus();
+        return;
+      }
+      touch(); paint();
+      const n = box.querySelector(b.dataset.top ? `[data-top="${CSS.escape(key)}"]` : "input, button");
+      if (n) n.focus();
+    });
+    // 끌어서 순서 바꾸기 (끄는 동안 자리만 옮기고, 놓으면 확정)
+    box.addEventListener("dragstart", (e) => { const t = e.target.closest("[data-key]"); if (!t) return; dragging = t; t.classList.add("is-drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
+    box.addEventListener("dragover", (e) => {
+      if (!dragging) { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("is-over"); } return; }
+      e.preventDefault();
+      const t = e.target.closest("[data-key]");
+      if (!t || t === dragging) return;
+      const all = [...box.querySelectorAll("[data-key]")], r = t.getBoundingClientRect(), fwd = all.indexOf(dragging) < all.indexOf(t);
+      if (fwd ? e.clientX < r.left + r.width / 3 : e.clientX > r.right - r.width / 3) return;
+      JJ.motion.swap(box, () => t.parentNode.insertBefore(dragging, fwd ? t.nextSibling : t));
+    });
+    box.addEventListener("dragleave", (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("is-over"); });
+    box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("is-over"); if (!dragging && e.dataTransfer.files.length) add(e.dataTransfer.files); });
+    box.addEventListener("dragend", () => {
+      if (!dragging) return;
+      dragging = null;
+      const order = [...box.querySelectorAll("[data-key]")].map((t) => t.dataset.key);
+      const moved = order.join() !== items.map((x) => x.key).join();
+      items.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+      if (moved) touch();
+      paint();
+    });
+    paint();
+    return {
+      // 작성 중 임시 저장 · 복원
+      state: () => ({ top, photos: items.map((x) => (x.p ? { p: x.p } : { key: x.key, file: x.file })) }),
+      restore(s) {
+        items.forEach((x) => x.url && URL.revokeObjectURL(x.url));
+        items = (s.photos || []).map((x) => (x.p ? { key: x.p.id, p: x.p } : { key: x.key, file: x.file, url: URL.createObjectURL(x.file) }));
+        top = s.top || ""; changed = true; paint();
+      },
+      changed: () => changed,
+      count: () => items.length,
+      async upload(say) {
+        const out = [], fresh = items.filter((x) => x.file).length;
+        let coverId = "", n = 0;
+        for (const x of items) {
+          let p = x.p || done.get(x.key);
+            if (x.p && !JJ.photoBox.alive(x.p)) throw new Error(`저장된 사진 「${x.p.name || "사진"}」이 보관함에서 삭제되었어요. 그 사진을 빼고 다시 저장해 주세요.`);
+          if (x.file) say(`사진 올리는 중 ${++n}/${fresh}`);
+          if (!p) {
+            try { p = await JJ.knitM.send(x.file); } catch (e) { throw JJ.knitM.sendFail(n, e); }
+            done.set(x.key, p);
+          }
+          if (x.key === top) coverId = p.id;
+          out.push(p);
+        }
+        return { photos: out, cover: coverId };
+      },
+      // 저장하지 않고 닫음 → 올려 둔 파일 정리
+      cancel() { if (JJ.cloud.enabled && done.size) JJ.cloud.discard([...done.values()]); },
+      used(photos) { const ids = new Set(photos.map((p) => p.id)), left = [...done.values()].filter((p) => !ids.has(p.id)); if (JJ.cloud.enabled && left.length) JJ.cloud.discard(left); done.clear(); },
+      free() { items.forEach((x) => x.url && URL.revokeObjectURL(x.url)); },
+    };
+  }
+
   function render(params) {
     tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
     part = params.part || "";
@@ -410,117 +527,6 @@ JJ.views.knit = (function () {
       });
       dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); dlg.close(); return; } if (many && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); show(at + (e.key === "ArrowLeft" ? -1 : 1)); } });
       show(at);
-    }
-
-    /* ---------- 양식 조각: 사진 (추가 · 대표 · 순서 · 빼기) ---------- */
-    // o.big: 빈 자리는 큰 끌어 놓기 영역, 사진이 있으면 대표 사진을 크게 보여 줌 · o.plain: 대표 사진을 정하지 않음
-    function photoPicker(box, w, onChange, o = {}) {
-      let items = (w.photos || []).map((p) => ({ key: p.id, p }));
-      const done = new Map(); // key → 올린 결과 (저장이 중간에 실패하면 다시 올리지 않음)
-      let top = w.cover || "", changed = false, dragging = null;
-      const touch = () => { changed = true; onChange(); };
-      function tile(x, i) {
-        const is = x.key === top;
-        return `<div class="kn-up${is && !o.plain ? " is-cover" : ""}" data-key="${esc(x.key)}" draggable="true">
-          ${x.p ? img(x.p, "") : `<img src="${esc(x.url)}" alt="">`}
-          <div class="kn-up__top">${o.plain ? "" : `<button type="button" data-top="${esc(x.key)}" aria-pressed="${is}">${is ? "대표 사진" : "대표로"}</button>`}<button type="button" data-drop="${esc(x.key)}" aria-label="${i + 1}번째 사진 삭제">삭제</button></div>
-          ${items.length > 1 ? `<div class="kn-up__move"><button type="button" data-move="-1" aria-label="${i + 1}번째 사진을 앞으로"${i ? "" : " disabled"}>앞으로</button><button type="button" data-move="1" aria-label="${i + 1}번째 사진을 뒤로"${i < items.length - 1 ? "" : " disabled"}>뒤로</button></div>` : ""}
-        </div>`;
-      }
-      function paint() {
-        if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
-        const big = o.big && items.find((x) => x.key === top);
-        JJ.motion.swap(box, () => {
-          if (o.big && !items.length) { box.innerHTML = `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "사진을 눌러 선택하거나 촬영하기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
-          const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="작품 사진 추가"><span>사진 추가${JJ.knitM.touch() ? "" : "<small>끌어 놓기</small>"}</span></label>` : "");
-          box.innerHTML = big ? `<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : tiles;
-        });
-        JJ.cloud.hydrate(box);
-      }
-      async function add(files) {
-        const got = await JJ.knitM.normalize(files);
-        if (!box.isConnected) return;
-        let { bad } = got;
-        const n = items.length;
-        got.ok.forEach((file) => {
-          if (items.length >= MAX_PHOTOS) { bad = `사진은 최대 ${MAX_PHOTOS}장까지 등록할 수 있어요.`; return; }
-          items.push({ key: D().newId("new"), file, url: URL.createObjectURL(file) });
-        });
-        if (items.length > n) touch();
-        paint();
-        if (bad) P().badFile(bad);
-      }
-      box.addEventListener("change", (e) => { if (e.target.files) add(e.target.files); });
-      box.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        const key = b.closest("[data-key]").dataset.key, i = items.findIndex((x) => x.key === key);
-        if (b.dataset.top) top = key;
-        if (b.dataset.drop) { if (items[i].url) URL.revokeObjectURL(items[i].url); items.splice(i, 1); }
-        if (b.dataset.move) {
-          items.splice(i + Number(b.dataset.move), 0, items.splice(i, 1)[0]);
-          touch(); paint();
-          const n = box.querySelector(`[data-key="${CSS.escape(key)}"]`), same = n.querySelector(`[data-move="${b.dataset.move}"]`);
-          (same.disabled ? n.querySelector("[data-move]:not(:disabled)") : same).focus();
-          return;
-        }
-        touch(); paint();
-        const n = box.querySelector(b.dataset.top ? `[data-top="${CSS.escape(key)}"]` : "input, button");
-        if (n) n.focus();
-      });
-      // 끌어서 순서 바꾸기 (끄는 동안 자리만 옮기고, 놓으면 확정)
-      box.addEventListener("dragstart", (e) => { const t = e.target.closest("[data-key]"); if (!t) return; dragging = t; t.classList.add("is-drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", ""); });
-      box.addEventListener("dragover", (e) => {
-        if (!dragging) { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); box.classList.add("is-over"); } return; }
-        e.preventDefault();
-        const t = e.target.closest("[data-key]");
-        if (!t || t === dragging) return;
-        const all = [...box.querySelectorAll("[data-key]")], r = t.getBoundingClientRect(), fwd = all.indexOf(dragging) < all.indexOf(t);
-        if (fwd ? e.clientX < r.left + r.width / 3 : e.clientX > r.right - r.width / 3) return;
-        JJ.motion.swap(box, () => t.parentNode.insertBefore(dragging, fwd ? t.nextSibling : t));
-      });
-      box.addEventListener("dragleave", (e) => { if (!box.contains(e.relatedTarget)) box.classList.remove("is-over"); });
-      box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("is-over"); if (!dragging && e.dataTransfer.files.length) add(e.dataTransfer.files); });
-      box.addEventListener("dragend", () => {
-        if (!dragging) return;
-        dragging = null;
-        const order = [...box.querySelectorAll("[data-key]")].map((t) => t.dataset.key);
-        const moved = order.join() !== items.map((x) => x.key).join();
-        items.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
-        if (moved) touch();
-        paint();
-      });
-      paint();
-      return {
-        // 작성 중 임시 저장 · 복원
-        state: () => ({ top, photos: items.map((x) => (x.p ? { p: x.p } : { key: x.key, file: x.file })) }),
-        restore(s) {
-          items.forEach((x) => x.url && URL.revokeObjectURL(x.url));
-          items = (s.photos || []).map((x) => (x.p ? { key: x.p.id, p: x.p } : { key: x.key, file: x.file, url: URL.createObjectURL(x.file) }));
-          top = s.top || ""; changed = true; paint();
-        },
-        changed: () => changed,
-        count: () => items.length,
-        async upload(say) {
-          const out = [], fresh = items.filter((x) => x.file).length;
-          let coverId = "", n = 0;
-          for (const x of items) {
-            let p = x.p || done.get(x.key);
-            if (x.file) say(`사진 올리는 중 ${++n}/${fresh}`);
-            if (!p) {
-              try { p = await JJ.knitM.send(x.file); } catch (e) { throw JJ.knitM.sendFail(n, e); }
-              done.set(x.key, p);
-            }
-            if (x.key === top) coverId = p.id;
-            out.push(p);
-          }
-          return { photos: out, cover: coverId };
-        },
-        // 저장하지 않고 닫음 → 올려 둔 파일 정리
-        cancel() { if (JJ.cloud.enabled && done.size) JJ.cloud.discard([...done.values()]); },
-        used(photos) { const ids = new Set(photos.map((p) => p.id)), left = [...done.values()].filter((p) => !ids.has(p.id)); if (JJ.cloud.enabled && left.length) JJ.cloud.discard(left); done.clear(); },
-        free() { items.forEach((x) => x.url && URL.revokeObjectURL(x.url)); },
-      };
     }
 
     /* ---------- 양식 조각: 도안 검색 · 선택 ---------- */
@@ -1046,7 +1052,24 @@ JJ.views.knit = (function () {
     };
   }
 
-  JJ.knitUI = { dialogKit, head, cover, dot, catHtml, img, dd, hex, openWorkLater(id) { openLater = id; JJ.router.go("/knit/works/done"); } };
+  // 사진저장에서 「어디에 쓰였는지」를 찾을 때 보는 기록 (views/photos.js)
+  let known = false;
+  JJ.photoBox.addSource({
+    ready: () => { const s = D().syncState(); if (!JJ.cloud.enabled || s === "drive" || s === "error" || s === "unsupported") known = true; return known; },
+    list() {
+      const ids = (xs) => (xs || []).map((p) => p && p.id).filter(Boolean), out = [], add = (list, what, title, go) => { if (list.length) out.push({ ids: list, menu: "조안코안", what, title, go }); };
+      [...D().wips(), ...D().works()].forEach((w) => {
+        const wip = D().isWip(w), go = () => (wip ? JJ.router.go("/knit/works") : JJ.knitUI.openWorkLater(w.id));
+        add([...ids(w.photos), ...ids(w.refs)], wip ? "제작 중인 작품" : "완성 작품", w.name, go);
+        D().journals(w.id).forEach((j) => add(ids(j.photos), "제작 일지", w.name, go));
+      });
+      D().patterns().forEach((p) => add([...ids([p.cover]), ...ids(p.samples)], "도안", p.name, () => JJ.router.go(`/knit/pattern/${p.id}`)));
+      D().challenges().forEach((c) => D().recordsOf(c.id).filter((r) => !r.workId).forEach((r) => add(ids(r.photos), "뜨개 챌린지", c.name, () => JJ.router.go(`/knit/challenges/${c.id}`))));
+      return out;
+    },
+  });
+
+  JJ.knitUI = { photoPicker, dialogKit, head, cover, dot, catHtml, img, dd, hex, openWorkLater(id) { openLater = id; JJ.router.go("/knit/works/done"); } };
 
   return {
     title: () => (tab === "overview" ? "조안코안" : label(TABS, tab)),

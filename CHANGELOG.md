@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/photo-box — 사진저장 메뉴(공용 사진 보관함) · 조안코안 사진 등록에 「저장된 사진」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_photo-box.md)
 - Claude · claude/knit-finish-mobile — 조안코안 모바일: 완성 작품 등록 화면 배치(필수 항목 먼저 · 날짜 두 칸 · 항목명 옆 배치) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-finish-mobile.md)
 - Claude · claude/knit-needle-sheet — 조안코안 모바일: 바늘 · 도안을 글자판 없이 고르는 선택 화면 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-needle-sheet.md)
 - Claude · claude/knit-challenge — 조안코안 작품기록(작업실 · 전시실 · 작품 소개서 · 제작 일지) 개선 · 뜨개 챌린지 신설 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-challenge.md)

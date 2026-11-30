@@ -254,6 +254,7 @@ JJ.cloud = (function () {
         JJ.cafes.attachCloud(api, pre);  // 카페탐방 — 기다리지 않고 뒤에서 불러옴
         JJ.gplaces.attachCloud(api, pre); // Google Maps 사용량(서버 집계)
         JJ.family.attachCloud(api, pre); // 가족일기 — 기다리지 않고 뒤에서 불러옴
+        JJ.photoBox.attachCloud(api, pre); // 사진저장 — 기다리지 않고 뒤에서 불러옴
         JJ.knit.attachCloud(api, pre);   // 조안코안 — 기다리지 않고 뒤에서 불러옴
         booting = false;
         hideGate();
