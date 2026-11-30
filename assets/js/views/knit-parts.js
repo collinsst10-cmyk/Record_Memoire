@@ -25,7 +25,8 @@ JJ.knitParts = (function () {
 
   /* ---------- 작성 중 닫기 확인 ---------- */
   let asking = null;
-  function confirmLeave() {
+  // o: { title, text, stay, go } 로 다른 확인에도 씀 (사진저장의 삭제 · 이동 확인)
+  function confirmLeave(o = {}) {
     if (asking) return asking; // 겹쳐 뜨지 않게
     asking = new Promise((done) => {
       const dlg = document.createElement("dialog"), back = document.activeElement;
@@ -33,7 +34,7 @@ JJ.knitParts = (function () {
       dlg.setAttribute("role", "alertdialog");
       dlg.setAttribute("aria-labelledby", "kn-ask-t");
       dlg.setAttribute("aria-describedby", "kn-ask-d");
-      dlg.innerHTML = `<h2 id="kn-ask-t">작성 중인 내용이 있어요.</h2><p id="kn-ask-d">저장하지 않은 내용은 사라집니다. 그래도 닫을까요?</p><div><button class="kn-btn kn-btn--navy" type="button" data-stay>계속 작성</button><button class="kn-btn" type="button" data-go>닫기</button></div>`;
+      dlg.innerHTML = `<h2 id="kn-ask-t">${esc(o.title || "작성 중인 내용이 있어요.")}</h2><p id="kn-ask-d">${esc(o.text || "저장하지 않은 내용은 사라집니다. 그래도 닫을까요?")}</p><div><button class="kn-btn kn-btn--navy" type="button" data-stay>${esc(o.stay || "계속 작성")}</button><button class="kn-btn" type="button" data-go>${esc(o.go || "닫기")}</button></div>`;
       document.body.append(dlg);
       let ended = false, down = false, unfit = () => {};
       const end = (ok) => {
@@ -203,9 +204,10 @@ JJ.knitParts = (function () {
     const choosePat = () => JJ.knitPick.pattern({ now: pid, onPick(v) { pid = v; find = false; paint(); onChange(); box.dispatchEvent(new Event("change", { bubbles: true })); } });
     function uploadHtml() {
       const input = (label, cls) => `<label class="${cls}"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="참고 사진 ${label}" data-file><span>${label}</span></label>`;
-      if (!items.length) return `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="참고 사진 추가" data-file><span>${JJ.knitM.touch() ? "눌러서 사진 고르기 · 촬영" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>선택 입력</small></label>`;
+      const bar = JJ.photoPick.bar({ label: "참고 사진", attrs: " data-file" });
+      if (!items.length) return `${bar}<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="참고 사진 추가" data-file><span>${JJ.knitM.touch() ? "눌러서 사진 고르기 · 촬영" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>선택 입력</small></label>`;
       at = Math.min(at, items.length - 1);
-      return `<div class="kn-ref__pic">${pic(items[at])}</div>
+      return `${items.length < MAX ? bar : ""}<div class="kn-ref__pic">${pic(items[at])}</div>
         <div class="kn-ref__row"><div class="kn-thumbs">${items.length > 1 ? items.map((x, i) => `<button type="button" data-at="${i}" aria-label="참고 사진 ${i + 1}" aria-pressed="${i === at}">${x.p ? UI().img(x.p, "") : `<img src="${esc(x.url)}" alt="">`}</button>`).join("") : ""}</div>
         <div class="kn-ref__acts">${items.length < MAX ? input("추가", "kn-link kn-file") : ""}<label class="kn-link kn-file"><input type="file" accept="${JJ.knitM.accept}" aria-label="이 사진 변경" data-swap><span>변경</span></label><button class="kn-link" type="button" data-rm>삭제</button></div></div>`;
     }
@@ -248,7 +250,9 @@ JJ.knitParts = (function () {
       const b = e.target.closest("button");
       if (!b) return;
       const s = b.dataset;
-      if (s.mode) { if (s.mode === mode) return; mode = s.mode; paint(); onChange(); box.querySelector(`[data-mode="${mode}"]`).focus(); }
+      if ("boxpick" in s) {
+        JJ.photoPick.open({ max: MAX - items.length, skip: items.map((x) => x.key) }).then((xs) => { if (!xs.length || !box.isConnected) return; xs.forEach((p) => items.push({ key: p.id, p })); at = items.length - 1; paint(); onChange(); box.dispatchEvent(new Event("change", { bubbles: true })); });
+      } else if (s.mode) { if (s.mode === mode) return; mode = s.mode; paint(); onChange(); box.querySelector(`[data-mode="${mode}"]`).focus(); }
       else if ("change" in s && JJ.knitM.small()) choosePat();
       else if ("change" in s) { find = true; paint(); box.querySelector("#kn-pat").focus(); }
       else if ("off" in s) { pid = ""; find = true; paint(); onChange(); const i = box.querySelector("#kn-pat"); if (!i.disabled) i.focus(); }
@@ -276,6 +280,7 @@ JJ.knitParts = (function () {
         let n = 0;
         for (const x of items) {
           let p = x.p || done.get(x.key);
+          if (x.p && !JJ.photoBox.alive(x.p)) throw new Error(`저장된 사진 「${x.p.name || "사진"}」이 보관함에서 삭제되었어요. 그 사진을 빼고 다시 저장해 주세요.`);
           if (x.file) say(`사진 올리는 중 ${++n}/${fresh}`);
           if (!p) {
             try { p = await JJ.knitM.send(x.file); } catch (e) { throw JJ.knitM.sendFail(n, e); }
