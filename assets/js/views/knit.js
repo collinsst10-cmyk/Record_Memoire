@@ -19,7 +19,7 @@ JJ.views.knit = (function () {
   const COLORS = [["#8FA58A", "세이지"], ["#A9B08A", "올리브"], ["#7F9C98", "유칼립투스"], ["#8FA6BD", "안개 하늘"], ["#7D8CA6", "회청"], ["#A79BB0", "라일락"],
     ["#C9A6A0", "로즈 베이지"], ["#BC8F7F", "테라코타"], ["#B99B78", "캐러멜"], ["#D3BC84", "밀짚"], ["#C9BCA4", "리넨"], ["#B5AE9E", "스톤"]];
   const C = () => JJ.knitChallenges, A = () => JJ.knitArt;
-  const MAX_PHOTOS = 20, RECENT = 4;
+  const MAX_PHOTOS = 20, H = () => JJ.knitHome;
   const people = () => JJ.config.peopleFull || JJ.config.people;
   const label = (xs, k) => (xs.find(([v]) => v === k) || ["", ""])[1];
   const P = () => JJ.knitParts;
@@ -35,7 +35,6 @@ JJ.views.knit = (function () {
   let tab = "overview";
   let part = ""; // 작품기록: done 이면 완성 작품 자리로 · 뜨개 챌린지: done | all | 챌린지 아이디
   let reached = []; // 방금 달성한 챌린지 (화면이 다시 열리면 축하)
-  let chartYear = null;
   let openLater = ""; // 도안 화면에서 고른 작품: 작품 기록이 열리면 상세를 띄움
   const filter = { year: "", cat: "", purpose: "", sort: "new", q: "" };
 
@@ -60,58 +59,38 @@ JJ.views.knit = (function () {
   const dot = (c) => `<i class="kn-dot" style="background:${hex(c.color)}" aria-hidden="true"></i>`;
   const catHtml = (c) => `<span class="kn-cat">${dot(c)}${esc(c.name)}</span>`;
   function card(w) {
+    const g = D().groups().find((x) => x.last.id === w.id); // 묶음에서 가장 최근 것에만 횟수
     return `<li class="kn-item" data-flip="${esc(w.id)}"><button class="kn-card" type="button" data-work="${esc(w.id)}">
       <span class="kn-pic">${face(w)}</span>
-      <span class="kn-card__name">${esc(w.name)}</span>
+      <span class="kn-card__name">${esc(w.name)}${g && g.n > 1 ? H().times(w) : ""}</span>
       <span class="kn-card__meta">${[JJ.date.dot(w.date), P().purposeName(w.purpose), spanText(D().period(w)), many(w)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</span>
     </button></li>`;
   }
   const grid = (xs) => `<ul class="kn-grid" role="list">${xs.map(card).join("")}</ul>`;
   const dd = (key, name, text, strong) => `<button class="kn-dd${strong ? " is-set" : ""}" type="button" data-dd="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}"><span>${esc(text)}</span></button>`;
 
-  /* ---------- 통계 ---------- */
   const years = () => [...new Set(D().works().map(yearOf))].sort().reverse();
-  function chartYears() { const y = todayISO().slice(0, 4), ys = years(); return ys.includes(y) ? ys : [y, ...ys].sort().reverse(); }
-  function pickedYear() {
-    const ys = chartYears(), y = todayISO().slice(0, 4);
-    if (chartYear && ys.includes(chartYear)) return chartYear;
-    return years().includes(y) ? y : years()[0] || y;
+
+  /* ---------- 같은 작품 (반복 제작) ---------- */
+  // 고르는 칸: 다른 작품과 묶거나 떼기. x: 지금 작품(없으면 새 작품), now: 처음 골라 둘 묶음
+  function groupField(x, now) {
+    const mine = x && x.id ? D().groupKey(x) : "", all = new Map();
+    [...D().wips(), ...D().works()].forEach((w) => { const k = D().groupKey(w); if (!(x && w.id === x.id)) (all.get(k) || all.set(k, []).get(k)).push(w); });
+    if (!all.size) return "";
+    const sel = now || (all.has(mine) ? mine : "");
+    const rows = [...all].map(([k, ws]) => { const done = ws.filter((w) => !D().isWip(w)); return [k, `${(done[0] || ws[0]).name}${done.length ? ` (${done.length}번 완성)` : " (제작 중)"}`]; }).sort((a, b) => a[1].localeCompare(b[1], "ko"));
+    return `<select class="sm-in" id="kn-group" name="group"><option value="">따로 만든 작품</option>${rows.map(([k, t]) => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
   }
-  function monthChart() {
-    const y = pickedYear(), by = Array.from({ length: 12 }, () => []);
-    D().works().forEach((w) => { if (yearOf(w) === y) by[Number(w.date.slice(5, 7)) - 1].push(w); });
-    const nums = by.map((xs) => D().pieces(xs)), max = Math.max(1, ...nums), sum = nums.reduce((s, x) => s + x, 0);
-    return `<section class="kn-panel" aria-label="월별 완성 작품 현황">
-      <div class="kn-panel__head"><h2>월별 완성 작품 현황</h2>${dd("chart", "통계 연도", `${y}년`)}</div>
-      <ol class="kn-months" role="list" aria-label="${y}년 ${sum}점">${by.map((xs, i) => `<li class="kn-month" data-month="${i}"${xs.length ? ' tabindex="0"' : ""} aria-label="${i + 1}월 ${nums[i]}점">
-        <span class="kn-month__plot">${xs.length ? `<b>${nums[i]}</b><i style="height:${Math.round((nums[i] / max) * 78)}%"></i>` : ""}</span><small>${i + 1}월</small>
-        ${xs.length ? `<span class="kn-tip" aria-hidden="true"><em>${i + 1}월 · ${nums[i]}점</em>${xs.slice(0, 4).map((w) => `<span>${esc(w.name)}</span>`).join("")}${xs.length > 4 ? `<span>외 ${xs.length - 4}점</span>` : ""}</span>` : ""}
-      </li>`).join("")}</ol>
-    </section>`;
-  }
-  function catChart() {
-    const n = new Map(), map = new Map();
-    D().works().forEach((w) => { const c = D().cat(w.catId); map.set(c.id, c); n.set(c.id, (n.get(c.id) || 0) + D().qtyOf(w)); });
-    const rows = [...map.values()].sort((a, b) => n.get(b.id) - n.get(a.id) || a.order - b.order), max = Math.max(1, ...n.values());
-    return `<section class="kn-panel" aria-label="종류별 완성 작품 현황">
-      <div class="kn-panel__head"><h2>종류별 완성 작품 현황</h2></div>
-      <ul class="kn-bars" role="list">${rows.map((c) => `<li><button type="button" data-cat-go="${esc(c.id || "none")}" aria-label="${esc(c.name)} ${n.get(c.id)}점, 작품 보기"><span class="kn-bars__name">${esc(c.name)}</span><span class="kn-bars__track"><i style="width:${(n.get(c.id) / max) * 100}%;background:${hex(c.color)}"></i></span><b>${n.get(c.id)}</b></button></li>`).join("")}</ul>
-    </section>`;
+  // 저장할 groupId. 바꾸지 않았으면 {} (예전 기록은 그대로)
+  function groupValue(f, x) {
+    if (!f.group) return {};
+    const v = f.group.value, mine = x && x.id ? D().groupKey(x) : "";
+    if (v) return v === mine ? {} : { groupId: v };
+    return x && x.id && D().runs(mine).length > 1 ? { groupId: D().newId("g") } : {}; // 묶음에서 뗌
   }
 
-  /* ---------- 전체개요 (보기 전용) ---------- */
-  function overview() {
-    const xs = D().works(), t = todayISO(), avg = D().average(), ch = C().counts(), sum = (f) => JJ.num(D().pieces(xs.filter(f)));
-    const stat = (text, n, unit) => `<div class="kn-stat"><dt>${text}</dt><dd>${n}${unit ? `<small>${unit}</small>` : ""}</dd></div>`;
-    return `
-      <header class="kn-head">
-        <div><h1>조안코안</h1><p>한 코씩 쌓아가는 이야기</p></div>
-        <dl class="kn-stats" aria-label="제작 현황">${stat("제작 중", JJ.num(D().wips().length), "점")}${stat("누적 완성", sum(() => true), "점")}${stat("올해 완성", sum((w) => yearOf(w) === t.slice(0, 4)), "점")}${stat("이번 달", sum((w) => w.date.slice(0, 7) === t.slice(0, 7)), "점")}${stat("평균 제작", avg, avg === "—" ? "" : "일")}${stat("진행 중 챌린지", JJ.num(ch.active), "개")}${stat("달성 챌린지", JJ.num(ch.done), "개")}</dl>
-      </header>
-      <section class="kn-sec"><div class="kn-sec__head"><h2>최근 완성 작품</h2><a href="${DONE}">전체 보기</a></div>${xs.length ? grid(xs.slice(0, RECENT)) : '<p class="kn-empty">아직 완성된 작품이 없어요.</p>'}</section>
-      ${C().overview()}
-      ${xs.length ? `<div class="kn-panels">${monthChart()}${catChart()}</div>` : ""}`;
-  }
+  /* ---------- 전체개요 (보기 전용, knit-home.js) ---------- */
+  const overview = () => H().html({ face, dayText, hex, img, pics: picsOf, DONE });
 
   /* ---------- 작품 기록 ---------- */
   const catKey = (w) => D().cat(w.catId).id || "none";
@@ -394,6 +373,7 @@ JJ.views.knit = (function () {
       if (!alive) return;
       checkFilter();
       if (sub) sub.draw(); else if (myTab === "works") drawWorks(); else { redraw(body, overview()); C().settle(body); }
+      H().bloom(body);
     }
 
     const { openDlg, shutAll } = dialogKit(root, () => alive);
@@ -407,7 +387,7 @@ JJ.views.knit = (function () {
       function html() {
         const w = D().work(id), wip = D().isWip(w), ps = picsOf(w), p = ps[(at = Math.max(0, Math.min(at, ps.length - 1)))], link = safeUrl(w.link);
         const g = (w.purpose === "gift" && w.gift) || {}, chs = D().challengesOf(id), js = D().journals(id), pat = w.patternId && D().pattern(w.patternId);
-        const period = D().period(w);
+        const period = D().period(w), rs = D().runs(D().groupKey(w)), dones = rs.filter((r) => !D().isWip(r)), doneN = (r) => dones.length - dones.indexOf(r), num = (n) => JJ.num(n);
         const refs = wip && !js.some((j) => (j.photos || []).length) ? [] : P().refPics(w);
         const memo = (t, v) => (v ? `<section class="kn-note"><h3 class="kn-h">${t}</h3><p class="kn-pre">${esc(v)}</p></section>` : "");
         const ref = [w.pattern ? `<span class="kn-pre">${esc(w.pattern)}</span>` : "", link ? `<a class="kn-link" href="${esc(link)}" target="_blank" rel="noopener">참고 링크 열기</a>` : ""].filter(Boolean).join("<br>");
@@ -436,11 +416,12 @@ JJ.views.knit = (function () {
               ${memo("추가 메모", w.extra)}${memo("제작 메모", wip ? "" : w.startNote)}
               ${refs.length && !(wip && ps === refs) ? `<section class="kn-note"><h3 class="kn-h">참고 사진</h3><div class="kn-thumbs">${refs.map((x, i) => `<button type="button" data-refat="${i}" aria-label="참고 사진 ${i + 1} 크게 보기">${img(x, "")}</button>`).join("")}</div></section>` : ""}
             </div></div>
+            ${rs.length > 1 ? `<section class="kn-runs"><div class="kn-runs__head"><h3 class="kn-h">제작 기록</h3>${H().times(w)}</div><ol role="list">${rs.map((r, i) => `<li><button type="button" data-run="${esc(r.id)}"${r.id === id ? ' aria-current="true"' : ""}><span class="kn-runs__pic">${face(r)}</span><span><b>${D().isWip(r) ? "제작 중" : `${num(doneN(r))}번째`}</b><small>${[D().isWip(r) ? (r.start ? `${JJ.date.dot(r.start)} 시작` : "") : JJ.date.dot(r.date), P().purposeName(r.purpose), many(r)].filter(Boolean).map(esc).join(" · ")}</small></span></button></li>`).join("")}</ol></section>` : ""}
             ${js.length || (wip && !viewOnly) ? `<section class="kn-jour"><div class="kn-jour__head"><h3 class="kn-h">제작 일지</h3>${wip && !viewOnly ? '<button class="kn-btn" type="button" data-jadd>일지 쓰기</button>' : ""}</div>
               ${js.length ? `<ol role="list">${js.map((j) => `<li data-flip="${esc(j.id)}"><p class="kn-jour__day">${JJ.date.long(j.date)}</p><div>${j.text ? `<p class="kn-pre">${esc(j.text)}</p>` : ""}${(j.photos || []).length ? `<div class="kn-jour__pics">${j.photos.map((x, i) => `<button type="button" data-jpic="${i}" data-of="${esc(j.id)}" aria-label="일지 사진 크게 보기">${img(x, "")}</button>`).join("")}</div>` : ""}</div>${viewOnly ? "" : `<span class="kn-jour__acts"><button type="button" data-jedit="${esc(j.id)}">수정</button><button type="button" data-jdel="${esc(j.id)}">삭제</button></span>`}</li>`).join("")}</ol>` : '<p class="kn-empty">아직 일지가 없어요.</p>'}</section>` : ""}
           </div>
           ${viewOnly ? '<div class="kn-detail__end"></div></div>' : `<div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
-            <div class="sm-acts kn-acts" data-acts><button class="sm-btn kn-del" type="button" data-del>삭제</button><button class="sm-btn" type="button" data-again>같은 작품 다시 만들기</button>${wip ? '<button class="sm-btn" type="button" data-edit>수정</button><button class="sm-btn sm-btn--save" type="button" data-fin>완성 등록</button>' : '<button class="sm-btn sm-btn--save" type="button" data-edit>수정</button>'}</div>
+            <div class="sm-acts kn-acts" data-acts><button class="sm-btn kn-del" type="button" data-del>삭제</button><button class="sm-btn" type="button" data-again>같은 작품 만들기</button>${wip ? '<button class="sm-btn" type="button" data-edit>수정</button><button class="sm-btn sm-btn--save" type="button" data-fin>완성 등록</button>' : '<button class="sm-btn sm-btn--save" type="button" data-edit>수정</button>'}</div>
             <div class="sm-acts" data-ask="del" hidden><button class="sm-btn" type="button" data-keep>취소</button><button class="sm-btn sm-btn--leave" type="button" data-del-ok>작품 삭제</button></div></div></div>`}`;
       }
       function paint() {
@@ -468,6 +449,7 @@ JJ.views.knit = (function () {
           b.dataset.armed = "1"; b.textContent = "한 번 더 눌러 삭제";
           setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "삭제"; } }, 3500);
         }
+        else if (b.dataset.run) { if (b.dataset.run !== id) { const to = b.dataset.run; d.close(true); openWork(to, viewOnly); } }
         else if ("again" in b.dataset) { d.close(true); editWip(null, w); }
         else if ("fin" in b.dataset) { d.close(true); finishWork(id); }
         else if (b.dataset.refat) zoom(w.name, P().refPics(w), Number(b.dataset.refat));
@@ -580,8 +562,9 @@ JJ.views.knit = (function () {
       const isNew = !w, today = todayISO(), keep = (y) => Object.fromEntries(["name", "catId", "tool", "yarn", "patternId", "refs", "refMode"].map((k) => [k, y[k]]));
       const x = w || (from ? keep(from) : {}), req = ' <em class="kn-req">필수</em>';
       let saving = false, saved = false, purpose = x.purpose || "";
+      const grp = groupField(w, from ? D().groupKey(from) : ""), grpOf = () => (f.group ? f.group.value : "");
       const catOpts = (now) => `<option value="">고르기</option>${D().cats().map((c) => `<option value="${esc(c.id)}"${c.id === now ? " selected" : ""}>${esc(c.name)}</option>`).join("")}`;
-      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? (from ? "같은 작품 다시 만들기" : "작품 시작") : "작품 수정")}
+      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? (from ? "같은 작품 만들기" : "작품 시작") : "작품 수정")}
         <div class="sm-body kn-start">
           <div class="kn-ref" data-refs></div>
           <div class="kn-start__info">
@@ -590,6 +573,7 @@ JJ.views.knit = (function () {
               <div class="sm-f"><label class="sm-lab kn-lab" for="kn-start">시작일${req}</label><input class="sm-in" id="kn-start" name="start" type="date" max="${today}" value="${esc(x.start || today)}"></div></div>
             <span class="sm-lab kn-h">제작 정보</span>
             ${P().purposeRow(purpose)}${P().giftHtml(x.gift, purpose === "gift")}
+            ${grp ? `<div class="sm-f"><label class="sm-lab" for="kn-group">같은 작품</label>${grp}</div>` : ""}
             <div class="sm-f"><label class="sm-lab" for="kn-tool">사용할 바늘</label><div data-needle></div></div>
             ${yarnField("사용할 실", x.yarn)}
             ${memoField("startNote", "제작 메모", x.startNote)}
@@ -605,14 +589,14 @@ JJ.views.knit = (function () {
       const clear = () => {};
       const refs = P().refs(form.querySelector("[data-refs]"), x, clear);
       const needle = P().needles(form.querySelector("[data-needle]"), x.tool, clear);
-      const snapshot = () => JSON.stringify([f.name.value, f.cat.value, f.start.value, f.yarn.value, f.startNote.value, purpose, needle.value(), f.giftTo.value, f.giftDate.value, f.giftNote.value]);
+      const snapshot = () => JSON.stringify([f.name.value, f.cat.value, f.start.value, f.yarn.value, f.startNote.value, purpose, needle.value(), f.giftTo.value, f.giftDate.value, f.giftNote.value, grpOf()]);
       const first = snapshot();
       const setPurpose = (v) => { purpose = v; P().pick(form, "purpose", v); P().giftShow(form, v); };
       const draft = JJ.knitM.drafts.attach(d.dlg, {
         key: `start-${isNew ? (from ? `again-${from.id}` : "new") : w.id}`,
         dirty: () => !saving && (snapshot() !== first || refs.changed()),
-        get: () => ({ name: f.name.value, cat: f.cat.value, start: f.start.value, yarn: f.yarn.value, startNote: f.startNote.value, purpose, tool: needle.value(), giftTo: f.giftTo.value, giftDate: f.giftDate.value, giftNote: f.giftNote.value, ...refs.state() }),
-        put(s) { ["name", "start", "yarn", "startNote", "giftTo", "giftDate", "giftNote"].forEach((k) => { f[k].value = s[k] || ""; }); f.cat.value = s.cat || ""; setPurpose(s.purpose || ""); needle.set(s.tool); refs.restore(s); },
+        get: () => ({ name: f.name.value, cat: f.cat.value, start: f.start.value, yarn: f.yarn.value, startNote: f.startNote.value, purpose, tool: needle.value(), giftTo: f.giftTo.value, giftDate: f.giftDate.value, giftNote: f.giftNote.value, group: grpOf(), ...refs.state() }),
+        put(s) { if (f.group && [...f.group.options].some((o) => o.value === s.group)) f.group.value = s.group; ["name", "start", "yarn", "startNote", "giftTo", "giftDate", "giftNote"].forEach((k) => { f[k].value = s[k] || ""; }); f.cat.value = s.cat || ""; setPurpose(s.purpose || ""); needle.set(s.tool); refs.restore(s); },
         restart() { d.close(true); editWip(w, from); },
       });
       if (isNew && !JJ.knitM.touch()) f.name.focus();
@@ -638,8 +622,8 @@ JJ.views.knit = (function () {
           const now = w && D().work(w.id);
           if (w && !now) throw new Error("이미 삭제된 작품이에요.");
           if (w && !D().isWip(now)) throw new Error("이미 완성 등록된 작품이에요. 완성 작품에서 수정해 주세요.");
-          const item = { id: w ? w.id : D().newId("kn"), name: f.name.value.trim(), catId: f.cat.value, start, purpose, tool: needle.value(), yarn: f.yarn.value.trim(), startNote: f.startNote.value.trim(), patternId: refs.patternId(), refMode: refs.mode(), refs: pics, gift: P().giftRead(f, purpose) };
-          if (isNew && from) Object.assign(item, { again: from.id, maker: from.maker == null ? null : from.maker, method: from.method || "", pattern: from.pattern || "", link: from.link || "" });
+          const item = { id: w ? w.id : D().newId("kn"), name: f.name.value.trim(), catId: f.cat.value, start, purpose, tool: needle.value(), yarn: f.yarn.value.trim(), startNote: f.startNote.value.trim(), patternId: refs.patternId(), refMode: refs.mode(), refs: pics, gift: P().giftRead(f, purpose), ...groupValue(f, w) };
+          if (isNew && from) Object.assign(item, { ...(grpOf() === D().groupKey(from) ? { again: from.id } : {}), maker: from.maker == null ? null : from.maker, method: from.method || "", pattern: from.pattern || "", link: from.link || "" });
           if (isNew) Object.assign(item, { status: "wip", date: "", photos: [], cover: "", createdAt: new Date().toISOString() });
           D().send([{ coll: "works", item, edit: !isNew }]);
           saved = true;
@@ -673,6 +657,7 @@ JJ.views.knit = (function () {
             <div class="kn-two">${day("start", "시작일")}${day("date", `완성일${req}`)}</div>
             <p class="sm-note" data-period></p>
             <div class="kn-row"><label class="sm-lab" for="kn-qty">완성 수량</label>${P().stepper("kn-qty", D().qtyOf(x))}</div>
+            ${((g) => (g ? `<div class="kn-row"><label class="sm-lab" for="kn-group">같은 작품</label>${g}</div>` : ""))(groupField(x))}
             <span class="sm-lab kn-h">제작 정보</span>
             ${P().purposeRow(pick.purpose)}${P().giftHtml(x.gift, pick.purpose === "gift")}
             <div class="kn-two"><div class="sm-f"><span class="sm-lab">제작자</span>${chips("maker", people().map((p, i) => [i, esc(p)]), "제작자")}</div><div class="sm-f"><span class="sm-lab">뜨개 방식</span>${chips("method", METHODS, "뜨개 방식")}</div></div>
@@ -733,7 +718,7 @@ JJ.views.knit = (function () {
         try {
           const up = await pics.upload((t) => { btn.textContent = t; });
           if (!D().work(w.id)) throw new Error("이미 삭제된 작품이에요.");
-          const item = { id: w.id, name: f.name.value.trim(), catId: pick.cat, start, date, link, photos: up.photos, cover: up.cover, maker: pick.maker === "" ? null : Number(pick.maker), method: pick.method, purpose: pick.purpose, tool: needle.value(), patternId: pat.value(), qty, gift: P().giftRead(f, pick.purpose) };
+          const item = { id: w.id, name: f.name.value.trim(), catId: pick.cat, start, date, link, photos: up.photos, cover: up.cover, maker: pick.maker === "" ? null : Number(pick.maker), method: pick.method, purpose: pick.purpose, tool: needle.value(), patternId: pat.value(), qty, gift: P().giftRead(f, pick.purpose), ...groupValue(f, D().work(w.id)) };
           ["yarn", "note", "extra", "startNote", "pattern"].forEach((k) => { if (f[k]) item[k] = f[k].value.trim(); });
           const got = C().watch();
           D().send([{ coll: "works", item, edit: true }, ...links.ops(w.id)]);
@@ -784,6 +769,7 @@ JJ.views.knit = (function () {
             <div class="kn-fin__col"><span class="sm-lab kn-h">작품 정보</span><div data-infobox data-for="link"></div>
               <div class="kn-rows" data-for="direct">
                 ${row("제작 목적", P().purposeHtml("") + P().giftHtml(null, false))}
+                ${((g) => (g ? row("같은 작품", g, { for: "kn-group" }) : ""))(groupField(null))}
                 ${row("사용한 바늘", "<div data-needle></div>", { for: "kn-tool" })}
                 ${row("사용한 실", '<textarea class="sm-in kn-yarn" id="kn-yarn" name="yarn" maxlength="1000"></textarea>', { for: "kn-yarn" })}
                 ${row("연결할 도안", `${P().choiceHtml("linked", [["pattern", "도안 연계"], ["none", "없음"]], linked, "연결할 도안")}<div class="kn-patbox" data-pat hidden></div>`)}
@@ -804,7 +790,7 @@ JJ.views.knit = (function () {
       const pat = patternPicker($("[data-pat]"), "", () => {});
       const links = C().links($("[data-links]"), "");
       P().stepperOn(form);
-      const snapshot = () => JSON.stringify([chosen, f.date.value, f.note.value, f.name.value, f.cat.value, f.start.value, known, purpose, needle.value(), f.yarn.value, linked, pat.value(), f.qty.value, links.state(), f.giftTo.value, f.giftDate.value, f.giftNote.value]);
+      const snapshot = () => JSON.stringify([chosen, f.date.value, f.note.value, f.name.value, f.cat.value, f.start.value, known, purpose, needle.value(), f.yarn.value, linked, pat.value(), f.qty.value, links.state(), f.giftTo.value, f.giftDate.value, f.giftNote.value, f.group ? f.group.value : ""]);
       const startOf = () => { const w = cur(); return mode === "link" ? (w && w.start) || "" : known === "day" ? f.start.value : ""; };
       function days() {
         const a = startOf(), b = f.date.value;
@@ -850,8 +836,9 @@ JJ.views.knit = (function () {
       const draft = JJ.knitM.drafts.attach(d.dlg, {
         key: id ? `finish-${id}` : "finish",
         dirty: () => !saving && (snapshot() !== first || pics.changed()),
-        get: () => ({ mode, chosen, date: f.date.value, note: f.note.value, name: f.name.value, cat: f.cat.value, start: f.start.value, known, purpose, tool: needle.value(), yarn: f.yarn.value, linked, pid: pat.value(), qty: f.qty.value, links: links.state(), giftTo: f.giftTo.value, giftDate: f.giftDate.value, giftNote: f.giftNote.value, ...pics.state() }),
+        get: () => ({ mode, chosen, date: f.date.value, note: f.note.value, name: f.name.value, cat: f.cat.value, start: f.start.value, known, purpose, tool: needle.value(), yarn: f.yarn.value, linked, pid: pat.value(), qty: f.qty.value, links: links.state(), giftTo: f.giftTo.value, giftDate: f.giftDate.value, giftNote: f.giftNote.value, group: f.group ? f.group.value : "", ...pics.state() }),
         put(s) {
+          if (f.group && [...f.group.options].some((o) => o.value === s.group)) f.group.value = s.group;
           if (wip(s.chosen)) chosen = s.chosen;
           if (s.mode) mode = s.mode;
           f.which.innerHTML = opts();
@@ -898,7 +885,7 @@ JJ.views.knit = (function () {
         if (wrong()) return;
         const direct = mode === "direct", key = direct ? newId : chosen;
         const base = { id: key, status: "done", date: f.date.value, note: f.note.value.trim(), qty: Math.floor(Number(f.qty.value)) };
-        if (direct) Object.assign(base, { name: f.name.value.trim(), catId: f.cat.value, start: startOf(), purpose, tool: needle.value(), yarn: f.yarn.value.trim(), patternId: linked === "pattern" ? pat.value() : "", gift: P().giftRead(f, purpose), createdAt: new Date().toISOString() });
+        if (direct) Object.assign(base, { name: f.name.value.trim(), catId: f.cat.value, start: startOf(), purpose, tool: needle.value(), yarn: f.yarn.value.trim(), patternId: linked === "pattern" ? pat.value() : "", gift: P().giftRead(f, purpose), ...groupValue(f, null), createdAt: new Date().toISOString() });
         const got = C().watch();
         saving = true;
         btn.disabled = bodyEl.inert = true; // 저장하는 동안 중복 클릭 · 입력을 막음
@@ -1008,7 +995,6 @@ JJ.views.knit = (function () {
     /* ---------- 이벤트 ---------- */
     const item = (value, text, on, c) => ({ value, on, html: `${c ? dot(c) : ""}<span>${esc(text)}</span><em></em>` });
     const MENUS = {
-      chart: () => ({ items: chartYears().map((y) => item(y, `${y}년`, y === pickedYear())), onPick: (v) => { chartYear = v; draw(); } }),
       year: () => ({ items: [item("", "전체 연도", !filter.year), ...years().map((y) => item(y, `${y}년`, y === filter.year))], onPick: (v) => { filter.year = v; drawList(); } }),
       cat: () => ({ items: [item("", "전체 종류", !filter.cat), ...catOptions().map(([k, c]) => item(k, c.name, k === filter.cat, c))], onPick: (v) => { filter.cat = v; drawList(); } }),
       purpose: () => ({ items: [item("", "전체 목적", !filter.purpose), ...P().PURPOSES.map(([k, l]) => item(k, l, k === filter.purpose))], onPick: (v) => { filter.purpose = v; drawList(); } }),
@@ -1033,6 +1019,7 @@ JJ.views.knit = (function () {
     if (myTab === "photos") sub = JJ.knitPhotos.mount({ body });
     if (myTab === "challenges") sub = C().mount({ body, openDlg, redraw, photoPicker, zoom, finishWork, openWork });
     if (myTab === "overview") C().settle(body);
+    H().bloom(body);
     if (myTab === "works" && myPart === "done" && D().wips().length) setTimeout(() => { const g = alive && body.querySelector("[data-gallery]"); if (g) window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - 120, behavior: "instant" }); });
     if (reached.length) { const xs = reached; reached = []; setTimeout(() => alive && C().celebrate(openDlg, xs), 500); }
     if (openLater && myTab === "works") { const id = openLater; setTimeout(() => alive && openWork(id)); }
