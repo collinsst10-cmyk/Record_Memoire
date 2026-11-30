@@ -313,7 +313,7 @@ JJ.spots = (function () {
   }
 
   /* ---------- 자체 자료 (assets/data/spots/*.json — 도시를 고를 때 한 번만 읽음) ---------- */
-  const VER = "20261130-kr";
+  const VER = "20261130-kr2";
   const osmSrc = (id) => ({ source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[id[4]]}/${id.slice(5)}` });
   const loaded = {}; // 도시 q → { state, spots, at }
   const ROOT = "assets/data/spots/";
