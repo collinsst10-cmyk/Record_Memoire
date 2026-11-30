@@ -1235,9 +1235,9 @@ JJ.food = (function () {
     const wide = matchMedia("(min-width: 881px)"), docEl = document.documentElement, header = document.querySelector(".site-header");
     const nav = document.querySelector(".hm-nav"), fd = root.querySelector("[data-fd]"), tabsBar = root.querySelector(".fd-tabsbar"), bar = root.querySelector(".fd-bar"), slim = root.querySelector(".fd-slim"), slimBox = slim && slim.firstElementChild, grid = root.querySelector(".fd-grid");
     const UP = 28, DOWN = 20; // 이만큼 이어서 움직여야 바뀜 (작은 흔들림 무시)
-    let mode = "free", lastY = scrollY, acc = 0, hold = 0, navTop = 0, anims = [];
+    let mode = JJ.tripNav.on() && !live() ? "up" : "free", lastY = scrollY, acc = 0, hold = 0, anims = [];
     const headH = () => (header ? header.offsetHeight : 0);
-    const menuH = () => nav.offsetHeight + tabsBar.offsetHeight;
+    const menuH = () => JJ.tripNav.H + 8 + tabsBar.offsetHeight; // 한 줄 메뉴(trip-nav.js) + 맛집 탭
     const edge = () => headH() + (mode === "up" ? menuH() : 0); // 고정된 메뉴의 아래끝
     function setMode(m, still) {
       if (mode === m) return;
@@ -1259,7 +1259,8 @@ JJ.food = (function () {
     function sticky() {
       const on = wide.matches;
       if (on) docEl.dataset.fdNav = mode; else delete docEl.dataset.fdNav;
-      fd.style.setProperty("--fd-navh", `${nav.offsetHeight}px`);
+      fd.style.setProperty("--fd-navh", `${JJ.tripNav.H}px`);
+      JJ.tripNav.set(on && mode === "up");
       fd.style.setProperty("--fd-edge", `${edge()}px`);
     }
     // 한 줄 도구: 원래 줄이 메뉴 아래로 지나간 뒤에만. 입력 중이면 같은 자리에서 이어 쓰도록 초점을 옮김
@@ -1339,8 +1340,7 @@ JJ.food = (function () {
       const y = Math.max(0, scrollY), dy = y - lastY;
       lastY = y;
       if (live()) return dockScroll(y, dy);
-      if (mode === "free") navTop = nav.getBoundingClientRect().top + y;
-      const start = navTop - headH();
+      const start = Math.ceil(nav.getBoundingClientRect().bottom + y - headH() - JJ.tripNav.H) - 1; // 세 줄 메뉴가 다 지나가는 자리
       if (performance.now() < hold) acc = 0;
       else {
         if (dy * acc < 0) acc = 0;
@@ -1348,7 +1348,7 @@ JJ.food = (function () {
         if (mode === "free" && acc <= -UP && y > start + 4) { setMode("up"); acc = 0; }
         else if (mode === "up" && acc >= DOWN && !busy()) { setMode("free"); acc = 0; }
       }
-      if (mode === "up" && y <= start) setMode("free", true); // 맨 위: 원래 자리와 같음
+      if (mode === "up" && y < start) setMode("free", true); // 맨 위: 원래 자리와 같음
       showSlim();
     }
     // 코드가 옮긴 스크롤은 방향으로 보지 않음

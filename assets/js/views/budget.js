@@ -923,8 +923,6 @@ JJ.hmBudget = (function () {
     C = ctx;
     const box = root.querySelector(".bd");
     if (!box) return () => {};
-    const nav = document.querySelector(".hm-nav");
-    if (nav) box.style.setProperty("--bp-top", `calc(var(--header-h) + ${nav.offsetHeight + 16}px)`);
     const segs = [...box.querySelectorAll(".bd-seg")];
     const circles = [...box.querySelectorAll(".bd-donut__seg")];
     // 막대 안 글자는 자리가 있을 때만 (애니메이션이 끝난 뒤의 너비 기준)

@@ -21,7 +21,7 @@ JJ.motion = (function () {
   const OPAQUE = "svg,canvas,video,iframe,picture,.leaflet-container,.jj-map"; // 안을 비교하지 않는 요소
   const NOSIZE = "svg,img,picture,canvas,video,iframe,input,textarea,select,table,thead,tbody,tfoot,tr,td,th,dialog,summary,.leaflet-container,.jj-map";
   const NOMOVE = /^(TR|TD|TH|THEAD|TBODY|TFOOT|OPTION|OPTGROUP|COL|COLGROUP|DIALOG|BR)$/;
-  const FIXED = ".fd-sheet:not([hidden]),.is-full"; // position:fixed 를 품은 요소는 translate 하지 않음
+  const FIXED = ".fd-sheet:not([hidden]),.is-full,.hm-slim.is-on"; // position:fixed 를 품은 요소는 translate 하지 않음
   // 선택 배경을 ::before / ::after 로 그리는 메뉴 → 그 가상 요소를 미끄러뜨림
   const MARKS = [
     [".site-nav__link", "", "::after"],
@@ -166,6 +166,9 @@ JJ.motion = (function () {
 
   /* ---------- 재생 ---------- */
   function animate(root, st, opt) {
+    // 화면에 고정된 요소(data-fixed): 다시 그리며 스크롤이 바뀌어도 제자리이므로 옛 자리도 함께 옮김
+    const jump = window.scrollY - st.scroll;
+    if (jump) st.rects.forEach((r, el) => { if (el.closest("[data-fixed]")) r.y += jump; });
     const ctx = { memo: new Map(), on: [], off: [], enters: [], exits: [], texts: [], fades: [] };
     const run = begin(root);
     const tops = [];
