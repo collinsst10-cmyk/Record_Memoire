@@ -7,7 +7,7 @@
  * AI 를 쓸 수 없어도 원본 열람 · 정리본 직접 작성 · 메모 · 단수는 그대로 동작
  */
 (function () {
-  const D = () => JJ.knit, K = () => JJ.knitDoc, UI = () => JJ.knitUI;
+  const D = () => JJ.knit, K = () => JJ.knitDoc, UI = () => JJ.knitUI, P = () => JJ.knitParts;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const todayISO = () => JJ.date.toISO(JJ.date.today());
   const pagesOf = (files) => files.reduce((s, f) => s + (f.pages || 1), 0);
@@ -39,7 +39,7 @@
           <div class="sm-f kn-gap"><label class="sm-lab" for="kp-memo">메모</label><textarea class="sm-in kn-text" id="kp-memo" name="memo" maxlength="4000">${esc(memo0)}</textarea></div>
         </div>
       </div>
-      <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
+      <div class="sm-foot">
         <div class="sm-acts" data-acts><button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">저장</button></div></div></form>`, {
       cls: "kn-dlg--wide",
       dirty: () => changed || snap() !== first,
@@ -47,7 +47,7 @@
       onClose: () => { freeCov(); resetDoc(); pageTurn++; if (!saved && up.length) K().discard(up); },
       onData: () => { if (cat && !D().cats().some((c) => c.id === cat)) cat = ""; form.querySelector("[data-chips]").innerHTML = chips(); },
     });
-    const form = d.dlg.querySelector("form"), f = form.elements, $ = (s) => form.querySelector(s), err = $("[data-err]"), box = $("[data-files]"), note = $("[data-fnote]");
+    const form = d.dlg.querySelector("form"), f = form.elements, $ = (s) => form.querySelector(s), box = $("[data-files]"), note = $("[data-fnote]");
     const snap = () => [f.name.value, cat, f.source.value, f.date.value, f.memo.value].join("\n");
     const first = snap();
 
@@ -80,7 +80,7 @@
         const had = document.activeElement && document.activeElement.dataset.covstep;
         paintCov();
         if (had) $(`[data-covstep="${had}"]`).focus();
-      } catch (e) { if (my === pageTurn && d.dlg.isConnected) err.textContent = e.message; }
+      } catch (e) { if (my === pageTurn && d.dlg.isConnected) P().notice("쪽을 불러오지 못했어요.", e.message); }
     }
     const resetDoc = () => { if (pageDoc) { pageDoc.close(); pageDoc = null; } }; // 파일 구성이 바뀌면 다시 엶
     async function saveCover() {
@@ -108,7 +108,6 @@
       note.textContent = checking ? "파일을 확인하고 있어요." : items.length ? `모두 ${total}쪽${!isNew && D().note(x.id) && items.map((i) => i.key).join() !== started ? " · 쪽 순서가 바뀌면 정리본의 쪽 연결이 어긋날 수 있어요." : ""}` : "";
     }
     async function add(files) {
-      err.textContent = "";
       const bad = [];
       for (const file of [...files]) {
         if (items.length + checking >= K().MAX_FILES) { bad.push(`파일은 ${K().MAX_FILES}개까지 올릴 수 있어요.`); break; }
@@ -118,19 +117,18 @@
         if (!d.dlg.isConnected) return;
         paint();
       }
-      if (bad.length) err.textContent = bad.slice(0, 2).join(" ");
+      if (bad.length) P().badFile(bad.slice(0, 2).join(" "));
     }
     form.addEventListener("change", async (e) => {
-      if ("covfile" in e.target.dataset) { if (!e.target.files[0]) return; const got = await JJ.knitM.normalize([e.target.files[0]]), file = got.ok[0]; if (!d.dlg.isConnected) return; if (!file) { err.textContent = got.bad; return; } freeCov(); pageTurn++; cov = { kind: "photo", file, url: URL.createObjectURL(file) }; pageOpen = false; changed = true; paintCov(); return; }
+      if ("covfile" in e.target.dataset) { if (!e.target.files[0]) return; const got = await JJ.knitM.normalize([e.target.files[0]]), file = got.ok[0]; if (!d.dlg.isConnected) return; if (!file) { P().badFile(got.bad); return; } freeCov(); pageTurn++; cov = { kind: "photo", file, url: URL.createObjectURL(file) }; pageOpen = false; changed = true; paintCov(); return; }
       if ("covno" in e.target.dataset) { pickPage(Number(e.target.value.replace(/\D/g, ""))); return; }
       if (e.target.type === "file") { const fs = [...e.target.files]; e.target.value = ""; add(fs); } });
     f.name.addEventListener("input", () => { named = true; });
-    form.addEventListener("input", () => { err.textContent = ""; });
     form.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const s = b.dataset;
-      if (s.cat) { cat = s.cat; form.querySelectorAll("[data-cat]").forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.cat === cat))); err.textContent = ""; }
+      if (s.cat) { cat = s.cat; form.querySelectorAll("[data-cat]").forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.cat === cat))); }
       else if ("cats" in s) o.openCats();
       else if ("covpage" in s) { pageOpen = !pageOpen; paintCov(); if (pageOpen) pickPage(cov.page || (x.cover && x.cover.page) || 1); }
       else if (s.covstep) pickPage((cov.page || 1) + Number(s.covstep));
@@ -173,12 +171,12 @@
       e.preventDefault();
       if (saving) return;
       d.ask();
-      const bad = (t, el) => { err.textContent = t; if (el) el.focus(); };
-      if (checking) return bad("파일 확인이 끝난 뒤 저장해 주세요.");
-      if (!items.length) return bad("도안 파일을 추가해 주세요.", $("input[type=file]"));
-      if (!splitOn() && !f.name.value.trim()) return bad("도안명을 입력해 주세요.", f.name);
-      if (!cat) return bad("작품 종류를 골라 주세요.", $("[data-cat]"));
-      if (f.date.value > todayISO() || !/^\d{4}-\d{2}-\d{2}$/.test(f.date.value)) return bad("등록일을 확인해 주세요.", f.date);
+      if (checking) return P().notice("파일을 확인하고 있어요.", "파일 확인이 끝난 뒤 저장해 주세요.");
+      if (!items.length) return P().notice("도안 파일이 필요해요.", "도안 파일을 한 개 이상 등록해 주세요.", $("input[type=file]"));
+      if (!splitOn() && !f.name.value.trim()) return P().notice("도안명이 필요해요.", "도안명을 입력해 주세요.", f.name);
+      if (!cat) return P().notice("작품 종류를 골라 주세요.", "도안에 맞는 종류를 선택해 주세요.", $("[data-cat]"));
+      if (f.date.value > todayISO() || !/^\d{4}-\d{2}-\d{2}$/.test(f.date.value)) return P().notice("날짜를 확인해 주세요.", "등록일은 오늘까지 고를 수 있어요.", f.date);
+      let uploading = true;
       saving = true;
       const btn = $(".sm-btn--save");
       btn.disabled = true;
@@ -191,6 +189,7 @@
           const at = `올리는 중 ${n}/${fresh}`;
           i.f = await K().upload(i.n, (pct) => { btn.textContent = `${at} · ${pct}%`; }, (made) => up.push(made));
         }
+        uploading = false;
         btn.textContent = "저장하는 중";
         const base = { catId: cat, source: f.source.value.trim(), date: f.date.value }, memo = f.memo.value.trim(), ops = [];
         const groups = splitOn() ? items.map((i) => [i]) : [items];
@@ -213,7 +212,7 @@
         d.close(true);
         JJ.toast(isNew ? (groups.length > 1 ? `도안 ${groups.length}개를 추가했어요.` : "도안을 추가했어요.") : "도안을 저장했어요.");
         if (o.onSaved) o.onSaved(last);
-      } catch (z) { bad(z.message || "저장하지 못했어요."); } finally { saving = false; btn.disabled = false; btn.textContent = "저장"; }
+      } catch (z) { P().failed(z, uploading ? "file" : ""); } finally { saving = false; btn.disabled = false; btn.textContent = "저장"; }
     });
   }
 
@@ -505,7 +504,6 @@
       if (askAi.paste) return `<div class="kp-ai"><p>ChatGPT · Gemini 같은 AI 로 직접 만들어 넣기</p>
         <ol class="kp-how"><li><button class="kn-link" type="button" data-cprompt>지시문 복사</button> <button class="kn-link" type="button" data-down>원본 내려받기</button></li><li>AI 대화창에 원본 파일을 첨부하고 지시문을 붙여 넣어 보내기</li><li>AI 가 만든 결과를 모두 복사해 아래에 붙여 넣기 <label class="kn-link kp-load">파일로 넣기<input type="file" accept=".json,.txt" data-pfile></label></li></ol>
         <textarea class="kp-paste" data-paste aria-label="AI 결과" placeholder="{ 로 시작하는 결과를 붙여 넣으세요." spellcheck="false"></textarea>
-        <p class="kp-mini kp-mini--warn" data-perr role="alert"></p>
         <p class="kp-mini">도안을 어느 AI 로 보낼지는 직접 고르는 거예요. 외부에 보내도 되는 도안인지 확인해 주세요.</p>
         <div class="kp-ai__acts"><span></span><button class="kn-btn" type="button" data-aino>취소</button><button class="kn-btn kn-btn--navy" type="button" data-adopt>정리본으로 넣기</button></div></div>`;
       if (!askAi.ready) return `<div class="kp-ai"><p>${esc(askAi.why)}</p>${askAi.nokey ? `<details class="kp-key"><summary>무료 키 등록하는 방법 (한 번만)</summary><ol class="kp-how"><li><a class="kn-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 에서 「새 프로젝트」로 API 키 만들기 — 결제 계정은 연결하지 않기</li><li><a class="kn-link" href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> › Record JJ 서버 › 프로젝트 설정(톱니) › 스크립트 속성 추가</li><li>속성 이름 <code>GEMINI_API_KEY</code>, 값에 만든 키를 넣고 저장 — 새 배포는 필요 없어요</li></ol></details>` : ""}<p class="kp-mini">키 없이도 다른 AI 로 만든 결과를 붙여 넣거나 직접 쓸 수 있어요.</p><div class="kp-ai__acts"><button class="kn-btn kn-btn--navy" type="button" data-pastego>다른 AI 로 만들기</button><button class="kn-btn" type="button" data-aino>닫기</button></div></div>`;
@@ -564,11 +562,11 @@
     pane.addEventListener("submit", (e) => {
       e.preventDefault();
       const body = readEdit(pane, doc.pages), nt = note() || {};
-      try { put({ body, edited: true, at: new Date().toISOString(), model: nt.model || "", imgPages: nt.imgPages || [], partial: nt.partial || "" }); } catch (z) { pane.querySelector("[data-editsay]").textContent = z.message; return; }
+      try { put({ body, edited: true, at: new Date().toISOString(), model: nt.model || "", imgPages: nt.imgPages || [], partial: nt.partial || "" }); } catch (z) { P().failed(z); return; }
       editing = false; unstash(); drawPane(); JJ.toast("정리본을 저장했어요.");
     });
     /* 메모: 저절로 저장 */
-    const flushMemo = () => { clearTimeout(memoT); const t = pane.querySelector("[data-memo]"); if (!t || !pat() || t.value.trim() === memoText()) return; try { D().send([{ coll: "memos", item: { id, patternId: id, text: t.value.trim() } }]); const s = pane.querySelector("[data-memosay]"); if (s) s.textContent = "저장했어요."; } catch (e) { JJ.toast(e.message); } };
+    const flushMemo = () => { clearTimeout(memoT); const t = pane.querySelector("[data-memo]"); if (!t || !pat() || t.value.trim() === memoText()) return; try { D().send([{ coll: "memos", item: { id, patternId: id, text: t.value.trim() } }]); const s = pane.querySelector("[data-memosay]"); if (s) s.textContent = "저장했어요."; } catch (e) { P().failed(e); } };
     pane.addEventListener("input", (e) => { if (e.target.matches("[data-memo]")) { clearTimeout(memoT); pane.querySelector("[data-memosay]").textContent = ""; memoT = setTimeout(flushMemo, 800); } });
     /* AI */
     async function startAi() {
@@ -579,7 +577,7 @@
     }
     async function runAi() {
       const a = Number(pane.querySelector("[data-from]").value), b = Number(pane.querySelector("[data-to]").value);
-      if (!(a >= 1 && b >= a && b <= doc.pages && b - a < K().MAX_PAGES)) { JJ.toast(`분석할 쪽을 1 ~ ${doc.pages} 안에서 ${K().MAX_PAGES}쪽까지 골라 주세요.`); return; }
+      if (!(a >= 1 && b >= a && b <= doc.pages && b - a < K().MAX_PAGES)) { P().notice("분석할 쪽을 확인해 주세요.", `1 ~ ${doc.pages}쪽 안에서 한 번에 ${K().MAX_PAGES}쪽까지 고를 수 있어요.`, pane.querySelector("[data-from]")); return; }
       const st = (run = { stop: false, text: "", say(t) { st.text = t; const el = pane.querySelector("[data-say]"); if (el && alive) el.textContent = t; } });
       askAi = null; drawPane();
       try {
@@ -590,7 +588,7 @@
         putResult(r);
       } catch (e) {
         run = null;
-        if (alive && e.code !== "stopped") askAi = { ready: false, why: e.message || "AI 분석에 실패했어요." };
+        if (alive && e.code !== "stopped") { askAi = { ready: false, why: "정리본을 만들지 못했어요." }; P().notice("정리본을 만들지 못했어요.", e.message || "잠시 후 다시 시도해 주세요."); }
       }
       drawPane();
     }
@@ -601,8 +599,8 @@
       JJ.toast(r.flagged ? `정리본을 만들었어요. 원본 확인이 필요한 곳 ${r.flagged}개를 표시했어요.` : "정리본을 만들었어요.");
     };
     async function adoptPaste(b) {
-      const t = pane.querySelector("[data-paste]").value, err = pane.querySelector("[data-perr]");
-      if (!t.trim()) { err.textContent = "AI 결과를 붙여 넣어 주세요."; return; }
+      const el = pane.querySelector("[data-paste]"), t = el.value;
+      if (!t.trim()) { P().notice("붙여 넣은 내용이 없어요.", "AI 결과를 붙여 넣어 주세요.", el); return; }
       b.disabled = true; b.textContent = "확인하는 중";
       try {
         const r = await K().adopt(t, doc);
@@ -610,7 +608,7 @@
         askAi = null;
         putResult(r);
         drawPane();
-      } catch (e) { if (!alive) return; err.textContent = e.message; b.disabled = false; b.textContent = "정리본으로 넣기"; }
+      } catch (e) { if (!alive) return; P().notice("정리본을 넣지 못했어요.", e.message, el); b.disabled = false; b.textContent = "정리본으로 넣기"; }
     }
     pane.addEventListener("change", async (e) => { if (!e.target.matches("[data-pfile]") || !e.target.files[0]) return; pane.querySelector("[data-paste]").value = await e.target.files[0].text(); });
 
@@ -667,7 +665,7 @@
       else if ("zero" in s) arm(b, "한 번 더", () => { setN(0); flushN(); });
       else if ("down" in s) {
         b.disabled = true;
-        try { for (const f of pat().files) { await K().download(f); await new Promise((r) => setTimeout(r, 300)); } } catch (z) { JJ.toast(z.message); } finally { b.disabled = false; }
+        try { for (const f of pat().files) { await K().download(f); await new Promise((r) => setTimeout(r, 300)); } } catch (z) { P().notice("원본을 내려받지 못했어요.", z.message); } finally { b.disabled = false; }
       } else if ("edit" in s && b.closest(".kp-top")) openForm({ openDlg, pattern: pat() });
       else if ("del" in s) arm(b, "한 번 더 눌러 삭제", () => { const files = pat().files; D().send([{ coll: "patterns", id, del: true }]); K().forget(files); unstash(); JJ.toast("도안을 삭제했어요. 연결된 작품은 그대로예요."); JJ.router.go("/knit/patterns"); });
       else if (s.tab) { if (s.tab === tab) return; flushMemo(); keepEdit(); tab = s.tab; drawPane(); pane.scrollTop = 0; }
@@ -675,12 +673,12 @@
       else if ("editno" in s) { const out = () => { editing = false; unstash(); drawPane(); }; if (editDirty()) arm(b, "저장하지 않고 닫기", out); else out(); }
       else if (s.more) { const sec = K().SECS.find((x) => x.k === s.more), li = b.previousElementSibling; JJ.motion.resize(b.parentElement, () => li.insertAdjacentHTML("beforeend", editRow(sec, {}))); li.lastElementChild.querySelector("textarea").focus(); }
       else if ("cut" in s) { const r = b.closest(".kp-er"); JJ.motion.resize(r.parentElement, () => r.remove()); }
-      else if ("copy" in s) { const body = nt.draft && showDraft ? nt.draft.body : nt.body; try { await navigator.clipboard.writeText(K().plain(pat().name, body, memoText())); JJ.toast("정리본을 복사했어요."); } catch (z) { JJ.toast("복사하지 못했어요."); } }
+      else if ("copy" in s) { const body = nt.draft && showDraft ? nt.draft.body : nt.body; try { await navigator.clipboard.writeText(K().plain(pat().name, body, memoText())); JJ.toast("정리본을 복사했어요."); } catch (z) { P().notice("복사하지 못했어요.", "브라우저에서 복사를 허용했는지 확인해 주세요."); } }
       else if ("ai" in s) startAi();
       else if ("aino" in s) { askAi = null; drawPane(); }
       else if ("airun" in s) runAi();
       else if ("pastego" in s) { askAi = { paste: true }; drawPane(); }
-      else if ("cprompt" in s) { try { await navigator.clipboard.writeText(K().prompt(pat().name, doc.pages)); JJ.toast("지시문을 복사했어요."); } catch (z) { JJ.toast("복사하지 못했어요."); } }
+      else if ("cprompt" in s) { try { await navigator.clipboard.writeText(K().prompt(pat().name, doc.pages)); JJ.toast("지시문을 복사했어요."); } catch (z) { P().notice("복사하지 못했어요.", "브라우저에서 복사를 허용했는지 확인해 주세요."); } }
       else if ("adopt" in s) adoptPaste(b);
       else if ("aistop" in s) { if (run) { run.stop = true; run.say("중단하고 있어요."); } }
       else if ("draft" in s) { showDraft = !showDraft; drawPane(); }
