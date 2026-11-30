@@ -8,6 +8,12 @@
  *   notes    : 정리본 { id: 도안 id, patternId, body, edited(사용자가 고침), model, at, draft(다시 생성한 정리본), draftAt, prev(바꾸기 전) }
  *   memos    : 사용자 메모 { id: 도안 id, patternId, text }  — 정리본과 따로 저장
  *   marks    : 단수 { id: 도안 id, patternId, n } · 마지막 쪽 { id: 도안id--p0|p1|me, patternId, page } (사람마다 한 건)
+ *   journals : 제작 일지 { id, workId, date, photos, text, createdAt }
+ *   challenges : 챌린지 { id, name, type: count|period|habit|piece|collection|total, catId, art(그림 키), goal, start, end, unit: day|week|month, per(주기마다 횟수), items: [{ id, name }], workId(작품 완성형), note, again(다시 도전한 원본), createdAt }
+ *   records  : 챌린지 기록 { id, challengeId, date, qty, photos, note, itemId(컬렉션 항목), createdAt }
+ *              workId 가 있으면 작품과의 「연결」 — 날짜 · 수량 · 사진 · 메모는 작품이 원본이라 여기에 복사하지 않음(중복 집계 없음). id 는 lk-챌린지-작품 이라 두 번 연결되지 않음
+ *              달성 현황(progress)은 저장하지 않고 기록에서 매번 계산
+ *   works 추가 칸: qty(묶음 수량, 없으면 1), gift: { to, date, note }, quick(챌린지에서 사진 없이 등록), again(다시 만든 원본)
  * 저장
  *   - 미리보기 모드: 이 브라우저(localStorage)
  *   - 클라우드 모드: 서버 knitBulk 로 바뀐 항목만 (드라이브 「Record JJ/knit.json」). 보내지 못한 변경은 기기에 두었다가 다시 보냄
@@ -18,10 +24,11 @@ window.JJ = window.JJ || {};
 
 JJ.knit = (function () {
   const KEY = "jj.knit.v1";
-  const COLLS = ["works", "cats", "patterns", "notes", "memos", "marks"];
+  const COLLS = ["works", "cats", "patterns", "notes", "memos", "marks", "journals", "challenges", "records"];
   const OF_PATTERN = ["notes", "memos", "marks"];
   const NEW = new Set(["patterns", ...OF_PATTERN]); // 서버 knitVersion 2 부터
-  const needs = (ops) => Math.max(1, ...ops.map((o) => (o.item && o.item.status === "wip" ? 3 : NEW.has(o.coll) ? 2 : 1))); // 제작 중 작품은 knitVersion 3 부터
+  const NEW4 = new Set(["journals", "challenges", "records"]); // 서버 knitVersion 4 부터
+  const needs = (ops) => Math.max(1, ...ops.map((o) => (NEW4.has(o.coll) || (o.item && o.item.quick) ? 4 : o.item && o.item.status === "wip" ? 3 : NEW.has(o.coll) ? 2 : 1))); // 제작 중 작품은 knitVersion 3 부터
   const BASE = [
     ["bag", "가방", "#B99B78"], ["clothes", "의류", "#8FA58A"], ["scarf", "목도리", "#C9A6A0"], ["hat", "모자", "#8FA6BD"],
     ["doll", "인형", "#D3BC84"], ["goods", "소품", "#A79BB0"], ["etc", "기타", "#B5AE9E"],
@@ -50,7 +57,18 @@ JJ.knit = (function () {
     ops.forEach((o) => {
       const list = d.items[o.coll];
       if (!list) return;
-      if (o.del && o.coll === "works") { d.items.works = list.filter((x) => x.id !== o.id); return; }
+      if (o.del && o.coll === "works") { // 일지 · 챌린지 연결도 함께
+        d.items.works = list.filter((x) => x.id !== o.id);
+        ["journals", "records"].forEach((c) => { d.items[c] = d.items[c].filter((x) => x.workId !== o.id); });
+        d.items.challenges.forEach((c) => { if (c.workId === o.id) c.workId = ""; });
+        return;
+      }
+      if (o.del && o.coll === "challenges") { // 작품은 남기고 기록 · 연결만
+        d.items.challenges = list.filter((x) => x.id !== o.id);
+        d.items.records = d.items.records.filter((x) => x.challengeId !== o.id);
+        return;
+      }
+      if (o.del && (o.coll === "journals" || o.coll === "records")) { d.items[o.coll] = list.filter((x) => x.id !== o.id); return; }
       if (o.del && o.coll === "patterns") {
         d.items.patterns = list.filter((x) => x.id !== o.id);
         OF_PATTERN.forEach((c) => { d.items[c] = d.items[c].filter((x) => x.patternId !== o.id); });
@@ -59,6 +77,10 @@ JJ.knit = (function () {
       }
       const item = o.del ? { id: o.id, removed: true } : o.item;
       if (!o.del && OF_PATTERN.includes(o.coll) && !d.items.patterns.some((x) => x.id === item.patternId)) return;
+      if (!o.del && (o.coll === "journals" || o.coll === "records")) {
+        const full = { ...list.find((x) => x.id === item.id), ...item }, has = (c, id) => d.items[c].some((x) => x.id === id);
+        if (o.coll === "journals" ? !has("works", full.workId) : !has("challenges", full.challengeId) || (full.workId && !has("works", full.workId))) return;
+      }
       if (o.del) [...d.items.works, ...d.items.patterns].forEach((w) => { if (w.catId === o.id) w.catId = o.to || ""; });
       const i = list.findIndex((x) => x.id === item.id);
       if (i >= 0) list[i] = { ...list[i], ...item };
@@ -79,7 +101,7 @@ JJ.knit = (function () {
     queueKey = KEY + ".pending." + ((JJ.cloud.user() || {}).email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
     version = (pre && pre.knitVersion) || 0;
-    if (pre && pre.error) version = 3; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
+    if (pre && pre.error) version = 4; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
     if (version < 1) { setSync("unsupported"); return; }
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -175,6 +197,62 @@ JJ.knit = (function () {
   const note = one("notes"), memo = one("memos"), mark = one("marks");
   const worksOf = (patternId) => works().filter((w) => w.patternId === patternId);
 
+  /* ---------- 제작 일지 · 챌린지 ---------- */
+  const qtyOf = (w) => Math.max(1, Math.floor(Number(w.qty)) || 1);
+  const pieces = (xs) => xs.reduce((s, w) => s + qtyOf(w), 0); // 묶음까지 센 실제 수량
+  const byDate = (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.createdAt || "") < (b.createdAt || "") ? -1 : 1);
+  const journals = (workId) => doc.items.journals.filter((x) => x.workId === workId).sort(byDate);
+  const challenge = one("challenges");
+  const challenges = () => doc.items.challenges.slice().sort((a, b) => ((a.createdAt || "") < (b.createdAt || "") ? 1 : -1));
+  const linkId = (chId, workId) => `lk-${chId}-${workId}`;
+  const linksOf = (workId) => doc.items.records.filter((r) => r.workId === workId);
+  // 작품과 이어진 챌린지 (작품 완성형 포함)
+  const challengesOf = (workId) => challenges().filter((c) => c.workId === workId || doc.items.records.some((r) => r.challengeId === c.id && r.workId === workId));
+  // 기록을 화면에서 쓸 모양으로: 연결된 기록은 작품 값
+  function resolve(r) {
+    if (!r.workId) return { ...r, qty: qtyOf(r), photos: r.photos || [] };
+    const w = work(r.workId);
+    if (!w || isWip(w)) return null;
+    return { ...r, date: w.date, qty: qtyOf(w), photos: w.photos || [], cover: w.cover, note: w.note || "", work: w, createdAt: r.createdAt || w.createdAt };
+  }
+  const recordsOf = (chId) => doc.items.records.filter((r) => r.challengeId === chId).map(resolve).filter(Boolean).sort(byDate);
+  const record = (id) => { const r = doc.items.records.find((x) => x.id === id); return r ? resolve(r) : null; };
+  const pad = (n) => String(n).padStart(2, "0");
+  const isoOf = (n) => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+  // 날짜가 속한 주기 (주는 월요일 시작)
+  const unitKey = (iso, unit) => (unit === "month" ? iso.slice(0, 7) : unit === "day" ? iso : isoOf(dayNo(iso) - ((dayNo(iso) + 3) % 7)));
+  // 달성 현황 { value, goal(없으면 null), rate(없으면 null), left, done, doneAt, ended, status: active|done|ended, records(전체), counted(집계된 기록), steps: [{ date, value }], filled(컬렉션 항목 · 주기), now(이번 주기 횟수), extra(기간 밖 수량) }
+  function progress(c) {
+    const t = today(), all = recordsOf(c.id), ended = isDay(c.end) && t > c.end;
+    const inside = (r) => (!isDay(c.start) || r.date >= c.start) && (!isDay(c.end) || r.date <= c.end);
+    const counted = c.type === "period" || c.type === "habit" ? all.filter(inside) : all;
+    let goal = Number(c.goal) > 0 ? Number(c.goal) : null, value = 0, filled = null, now = 0, done = false, doneAt = "";
+    const steps = [];
+    const push = (date) => { const last = steps[steps.length - 1]; if (last && last.date === date) last.value = value; else steps.push({ date, value }); if (goal && value >= goal && !doneAt) doneAt = date; };
+    if (c.type === "piece") {
+      const w = c.workId && work(c.workId);
+      goal = 1;
+      if (w && !isWip(w)) { value = 1; push(w.date); }
+    } else if (c.type === "collection") {
+      const items = c.items || [];
+      goal = items.length || null; filled = new Map();
+      counted.forEach((r) => { if (!items.some((x) => x.id === r.itemId)) return; if (!filled.has(r.itemId)) { filled.set(r.itemId, r); value++; } push(r.date); });
+    } else if (c.type === "habit") {
+      const per = Math.max(1, Number(c.per) || 1), n = new Map();
+      filled = [];
+      counted.forEach((r) => { const k = unitKey(r.date, c.unit); n.set(k, (n.get(k) || 0) + 1); if (n.get(k) === per) { filled.push(k); value++; } push(r.date); });
+      now = n.get(unitKey(t, c.unit)) || 0;
+    } else {
+      if (c.type === "total") goal = null;
+      counted.forEach((r) => { value += r.qty; push(r.date); });
+    }
+    if (goal) done = value >= goal;
+    else if (c.type === "period" && ended && value > 0) { done = true; doneAt = c.end; }
+    const sum = (xs) => xs.reduce((s, r) => s + r.qty, 0);
+    return { value, goal, rate: goal ? Math.min(100, Math.floor((value / goal) * 100)) : null, left: goal ? Math.max(0, goal - value) : null, done, doneAt: done ? doneAt : "", ended, status: done ? "done" : ended ? "ended" : "active",
+      records: all, counted, steps, filled, now, extra: c.type === "period" ? sum(all) - sum(counted) : 0 };
+  }
+
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
+  return { qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
 })();
