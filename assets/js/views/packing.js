@@ -132,7 +132,8 @@ JJ.hmPack = (function () {
     const type = legacyTypes.get(category) || category;
     const keys = Object.hasOwn(recommendedByType, type) ? recommendedByType[type] : [];
     const added = new Set(inCat(category).map((item) => artwork.match(item.name, category)?.key));
-    return keys.filter((key) => !added.has(key)).map((key) => itemByKey.get(key)).filter(Boolean);
+    const skip = ctx.info().tripKind === "domestic" ? ["passport", "adapter", "money-belt"] : []; // 국내여행에는 필요 없는 것
+    return keys.filter((key) => !added.has(key) && !skip.includes(key)).map((key) => itemByKey.get(key)).filter(Boolean);
   }
   function recommendedItems(category) {
     const choices = recommendations(category);

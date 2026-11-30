@@ -343,11 +343,13 @@ JJ.views.trips = {
 
 /* 여행 계획 = 상단 탭(신혼여행 · 국내여행 · 해외여행)
    주소: #trips (신혼여행) · #trips---tab-domestic · #trips---tab-abroad
-   신혼여행은 views/honeymoon.js, 국내 · 해외는 기존 여행 목록(탑승권 카드) — 국내/해외 구분과 세부 기능은 다음 단계 */
+   세 탭 모두 views/honeymoon.js 한 화면(전체개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방 · 준비물)을 씀 — 국내는 honeymoon.js 의 isKR() 로 변형
+   예전 여행 목록(탑승권 카드)은 list=old 로 볼 수 있고, 각 탭의 전체개요에서 「가져오기」 로 새 화면에 복사 */
 (function () {
   const v = JJ.views.trips;
   const TABS = [["honeymoon", "신혼여행"], ["domestic", "국내여행"], ["abroad", "해외여행"]];
-  const tabOf = (params) => { const t = (params.query || {}).tab; return TABS.some(([k]) => k === t) ? t : "honeymoon"; };
+  const tabOf = (params) => { const q = params.query || {}; return TABS.some(([k]) => k === q.tab) ? q.tab : JJ.honeymoon.kindOf(q.trip) || "honeymoon"; };
+  const oldList = (params) => tabOf(params) !== "honeymoon" && (params.query || {}).list === "old";
   v.tabs = function (tab) {
     return `<nav class="trip-tabs" aria-label="여행 종류"><div class="trip-tabs__inner">${TABS.map(([k, label]) =>
       `<a class="trip-tabs__item trip-tabs__item--${k}${k === tab ? " is-active" : ""}" href="#/trips${k === "honeymoon" ? "" : `?tab=${k}`}"${k === tab ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</div></nav>`;
@@ -365,14 +367,14 @@ JJ.views.trips = {
   v.render = function (params) {
     const tab = tabOf(params), t = packOf(params);
     this.tab = tab;
-    const body = tab === "honeymoon" ? JJ.honeymoon.render(params, this.tabs(tab))
-      : t ? `${this.tabs(tab)}<div class="container hm" data-sec="prep"><p class="hm-sync" data-hm-sync>${JJ.honeymoon.syncText()}</p><p class="pk-trip"><a href="#/trips?tab=${tab}">여행 목록</a><span aria-hidden="true">›</span>${JJ.esc(t.title)}</p>${JJ.hmPack.render(packCtx(params, t))}</div>`
-        : this.tabs(tab) + this.renderList();
+    const body = t ? `${this.tabs(tab)}<div class="container hm" data-sec="prep"><p class="hm-sync" data-hm-sync>${JJ.honeymoon.syncText()}</p><p class="pk-trip"><a href="#/trips?tab=${tab}&list=old">예전 여행 목록</a><span aria-hidden="true">›</span>${JJ.esc(t.title)}</p>${JJ.hmPack.render(packCtx(params, t))}</div>`
+      : oldList(params) ? `${this.tabs(tab)}<div class="container"><p class="pk-trip"><a href="#/trips?tab=${tab}">${TABS.find(([k]) => k === tab)[1]}</a><span aria-hidden="true">›</span>예전 여행 목록</p></div>${this.renderList()}`
+        : JJ.honeymoon.render(params, this.tabs(tab), tab);
     return `<div class="travel" data-tab="${tab}">${body}</div>`;
   };
   v.mount = function (root, params) {
-    if (tabOf(params) === "honeymoon") return JJ.honeymoon.mount(root, params);
     const t = packOf(params);
+    if (!t && !oldList(params)) return JJ.honeymoon.mount(root, params, tabOf(params));
     if (!t) return this.mountList(root);
     const off = JJ.hmPack.mount(root, packCtx(params, t));
     const onSync = (e) => { const s = root.querySelector("[data-hm-sync]"); if (s) s.textContent = JJ.honeymoon.syncText(e.detail.state); };

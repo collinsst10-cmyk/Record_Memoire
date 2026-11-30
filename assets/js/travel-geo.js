@@ -66,6 +66,21 @@ JJ.geo = (function () {
     return [...seen.values()].sort((a, b) => exact(a) - exact(b)).slice(0, 8);
   }
 
+  // 국내 시 · 군 · 구 → Wikidata 번호 (대표 이미지용). 이름이 같은 곳(고성군 · 중구)은 시 · 도로 구분, 확실하지 않으면 ""
+  async function findKR(ko, region) {
+    const rows = await sparql(`SELECT DISTINCT ?item ?num ?name ?up WHERE {
+      SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "EntitySearch"; mwapi:search "${esc(ko)}"; mwapi:language "ko"; mwapi:limit "30". ?item wikibase:apiOutputItem mwapi:item. ?num wikibase:apiOrdinal true. }
+      ?item wdt:P17 wd:Q884. ?item wdt:P31/wdt:P279* wd:Q56061. ?item rdfs:label ?name FILTER(lang(?name) = "ko")
+      OPTIONAL { ?item wdt:P131+ ?a. ?a rdfs:label ?up FILTER(lang(?up) = "ko") }
+    } ORDER BY ?num LIMIT 200`);
+    const hit = rows.find((b) => {
+      const name = v(b, "name"), up = v(b, "up");
+      if (ko === region) return /^(대한민국|)$/.test(up) && name.startsWith(ko); // 시 · 도 전체 (부산광역시)
+      return name === ko && (!region || up.startsWith(region));
+    });
+    return hit ? qid(v(hit, "item")) : "";
+  }
+
   // 도시 대표 이미지 후보 (최대 6개): 도시 안 관광지(언어판 수 순) → 도시 자체 이미지
   const BAD = /map|karte|flag|flagge|coat[_ ]of[_ ]arms|wappen|blason|escudo|logo|seal|locator|location/i;
   async function imageCandidates(cityQid) {
@@ -113,5 +128,5 @@ JJ.geo = (function () {
     return out;
   }
 
-  return { countries, country, searchCountries, flag, searchCities, imageCandidates };
+  return { countries, country, searchCountries, flag, searchCities, findKR, imageCandidates };
 })();

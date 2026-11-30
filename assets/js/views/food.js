@@ -189,7 +189,7 @@ JJ.food = (function () {
     const u = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(p ? p.join(",") : [x.nameLocal || x.name, x.address].filter(Boolean).join(" "))}`;
     return x.placeId ? `${u}&destination_place_id=${encodeURIComponent(x.placeId)}` : u;
   };
-  const cityKey = (c) => [c.en || c.name, c.country].filter(Boolean).join(", ");
+  const cityKey = (c) => [c.region && c.region !== c.name ? `${c.region} ${c.name}` : c.en || c.name, c.country].filter(Boolean).join(", ");
   const km = (a, b) => { const R = 6371, r = (d) => (d * Math.PI) / 180; const dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 
   // 붙여넣은 링크에서 알 수 있는 것만 (외부 페이지는 열어 보지 않음 — 접근 제한 · 저작권 우회 금지)
@@ -226,13 +226,13 @@ JJ.food = (function () {
   const split = (id) => { const xs = inCity(id); return { food: xs.filter((x) => !isCafe(x.category)), cafe: xs.filter((x) => isCafe(x.category)) }; };
   function citiesHtml() {
     const groups = [], now = cur();
-    cities().forEach((c) => { const g = groups.find((y) => y.cc === c.country); if (g) g.list.push(c); else groups.push({ cc: c.country, list: [c] }); });
+    cities().forEach((c) => { const g = groups.find((y) => y.cc === c.country && y.region === (c.region || "")); if (g) g.list.push(c); else groups.push({ cc: c.country, region: c.region || "", list: [c] }); });
     if (strays().length) groups.push({ cc: "", list: [{ id: "none", name: "도시 미정" }] });
     return `
       <div class="fd-box__h"><h3>여행 도시</h3><span>${cities().length}개 도시</span></div>
       <div class="fd-ctrys">${groups.map((g) => `
         <section class="fd-ctry${g.list.length > 1 ? " fd-ctry--wide" : ""}">
-          <h4 class="fd-ctry__h">${flag(g.cc)}<span>${esc(g.cc ? countryName(g.cc) : g.list[0].id === "none" ? "기타" : "국가 미정")}</span></h4>
+          <h4 class="fd-ctry__h">${g.region ? "" : flag(g.cc)}<span>${esc(g.region ? g.region : g.cc ? countryName(g.cc) : g.list[0].id === "none" ? "기타" : "국가 미정")}</span></h4>
           <ul class="fd-ccs" role="list">${g.list.map((c) => {
             const n = split(c.id), on = c.id === now;
             return `<li><button class="fd-cc${on ? " is-active" : ""}" type="button" data-fd-city-tab="${esc(c.id)}" aria-pressed="${on}">${c.id === "none" ? '<span class="fd-cc__img geo-noimg" aria-hidden="true"></span>' : ctx.cityImg(c.id, "fd-cc__img")}<span class="fd-cc__row"><span class="fd-cc__txt"><b>${esc(c.name)}</b><span class="fd-cc__n">맛집 ${n.food.length} · 카페 ${n.cafe.length}</span></span><i class="fd-cc__on" aria-hidden="true"></i></span></button></li>`;
@@ -242,7 +242,7 @@ JJ.food = (function () {
   // 고른 도시의 제목 + 저장한 장소 수 (맛집 + 카페)
   function overheadHtml() {
     const id = cur(), c = cityOf(id);
-    return `<div class="fd-over__h"><div><h3>${c ? flag(c.country) : ""}<span>${esc(c ? c.name : "도시 미정")}</span></h3><p>가고 싶은 장소</p></div><p class="fd-over__n"><span>저장한 장소</span><b>${inCity(id).length}</b></p></div>`;
+    return `<div class="fd-over__h"><div><h3>${c && !c.region ? flag(c.country) : ""}<span>${esc(c ? c.name : "도시 미정")}</span></h3><p>가고 싶은 장소</p></div><p class="fd-over__n"><span>저장한 장소</span><b>${inCity(id).length}</b></p></div>`;
   }
   // 빈 목록 표시 (식기 · 커피잔)
   const NONE_ICON = {
