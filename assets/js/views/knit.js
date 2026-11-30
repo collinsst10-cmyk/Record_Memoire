@@ -365,7 +365,7 @@ JJ.views.knit = (function () {
         if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
         const big = o.big && items.find((x) => x.key === top);
         JJ.motion.swap(box, () => {
-          if (o.big && !items.length) { box.innerHTML = `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "눌러서 사진 고르기 · 촬영" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
+          if (o.big && !items.length) { box.innerHTML = `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "사진을 눌러 선택하거나 촬영하기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
           const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="작품 사진 추가"><span>사진 추가${JJ.knitM.touch() ? "" : "<small>끌어 놓기</small>"}</span></label>` : "");
           box.innerHTML = big ? `<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : tiles;
         });
