@@ -8,7 +8,9 @@
  *   표식을 누르면 오른쪽 패널에 정보 · 다음 행동(추가 · 방문 기록)
  * 표식 자리는 카페의 실제 좌표를 지도와 같은 식으로 투영 (좌표가 없는 카페는 패널 아래 목록으로)
  * 유명 카페: assets/data/cafes/famous-<시도>.json — 보는 지역의 파일만 읽음 (README 참고)
- * 상세 위치는 「네이버 지도에서 보기」(JJ.maps.links) 로
+ * 네이버 지도 보기(2026-12-01): 같은 카페를 실제 네이버 지도(JJ.maps, Maps JavaScript API) 위에 표시 — 확대 · 이동, 표식을 누르면 오른쪽 패널 · 상세 기록으로
+ *   표식 색은 사용자 지정: 가보고 싶은 카페 머스터드 옐로 · 방문한 카페 네이비 (cafes.css 의 .cf-pin). 지도를 못 불러와도 탐험 지도 · 목록은 그대로
+ *   지도는 「네이버 지도」를 눌렀을 때만 불러옴 (지도 API 사용량을 쓰지 않게)
  */
 window.JJ = window.JJ || {};
 JJ.cafeParts = JJ.cafeParts || {};
@@ -19,7 +21,7 @@ JJ.cafeParts.map = (function () {
   const SLUG = { 서울: "seoul", 부산: "busan", 대구: "daegu", 인천: "incheon", 광주: "gwangju", 대전: "daejeon", 울산: "ulsan", 세종: "sejong", 경기: "gyeonggi", 강원: "gangwon", 충북: "chungbuk", 충남: "chungnam", 전북: "jeonbuk", 전남: "jeonnam", 경북: "gyeongbuk", 경남: "gyeongnam", 제주: "jeju" };
   const FAMOUS_READY = ["서울", "경기", "제주"]; // 자료 파일이 있는 시 · 도
   const KINDS = [["wish", "가보고 싶은 카페"], ["famous", "유명 카페"], ["seen", "방문 완료"]];
-  const st = { sel: [], show: { wish: true, famous: true, seen: true }, pick: "", zoom: null }; // zoom: 묶음을 눌러 더 들어간 범위
+  const st = { sel: [], show: { wish: true, famous: true, seen: true }, pick: "", zoom: null, mode: "kr" }; // mode: kr 탐험 지도 · naver 네이버 지도, // zoom: 묶음을 눌러 더 들어간 범위
   const famous = new Map(); // 시 · 도 → [유명 카페] (읽은 것만)
 
   const xy = (lat, lng) => [(lng - M().lng0) * M().cos * M().k, (M().lat0 - lat) * M().k];
@@ -49,9 +51,9 @@ JJ.cafeParts.map = (function () {
       const kind = D().isVisited(c) ? "seen" : c.wish ? "wish" : "";
       if (!kind || !st.show[kind] || c.lat == null || c.lng == null || !inSel(Q().sidoOf(c))) return;
       const [x, y] = xy(c.lat, c.lng);
-      out.push({ id: c.id, kind, name: c.name, x, y });
+      out.push({ id: c.id, kind, name: c.name, x, y, lat: c.lat, lng: c.lng });
     });
-    if (st.show.famous) famousList().forEach((f) => { if (mine(f)) return; const [x, y] = xy(f.lat, f.lng); out.push({ id: f.id, kind: "famous", name: f.name, x, y }); });
+    if (st.show.famous) famousList().forEach((f) => { if (mine(f)) return; const [x, y] = xy(f.lat, f.lng); out.push({ id: f.id, kind: "famous", name: f.name, x, y, lat: f.lat, lng: f.lng }); });
     return out;
   }
   // 화면에서 22px 안에 모인 표식을 묶음
@@ -91,7 +93,9 @@ JJ.cafeParts.map = (function () {
       <div class="cq-maprow" data-maprow>
         <div class="cq-mapbox" data-mapbox>
           <div class="cq-keysbar" role="group" aria-label="지도에 표시할 카페">${KINDS.map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${st.show[k]}"><svg class="cq-pin cq-pin--${k}" viewBox="-15 -15 30 30" aria-hidden="true">${SHAPE[k]}</svg>${l}</button>`).join("")}</div>
+          <div class="cf-seg cq-modes" role="group" aria-label="지도 종류"><button type="button" data-mode="kr" aria-pressed="${st.mode === "kr"}">탐험 지도</button><button type="button" data-mode="naver" aria-pressed="${st.mode === "naver"}">네이버 지도</button></div>
           <button class="cq-zoomout" type="button" data-zoomout hidden>전체 보기</button>
+          <div class="cq-naver" data-naver hidden><div class="jj-map" data-naver-map></div></div>
           <svg class="cq-kr" data-kr viewBox="${target().join(" ")}" role="group" aria-label="대한민국 카페 지도">
             <g class="cq-kr__land">${m.regions.map((r) => `<path d="${r.d}" data-region="${r.name}"><title>${r.full}</title></path>`).join("")}</g>
             <g class="cq-kr__names" aria-hidden="true">${m.regions.map((r) => `<text data-name="${r.name}" style="transform:translate(${r.at[0]}px,${r.at[1]}px) scale(var(--s,1))">${r.name}</text>`).join("")}</g>
@@ -186,14 +190,57 @@ JJ.cafeParts.map = (function () {
       return '<p class="cq-info__hint">지도의 표식을 누르면 카페 정보가 여기에 보여요.</p>';
     }
 
+    /* ---------- 네이버 지도 보기 ---------- */
+    let nmap = null, nmarks = [], nfail = "", nloading = false;
+    const nbox = body.querySelector("[data-naver]");
+    const HOME = { center: [35.95, 127.75], zoom: 7 }; // 전국
+    const ll = (x, y) => [M().lat0 - y / M().k, M().lng0 + x / (M().cos * M().k)]; // 지도 좌표 → 위도 · 경도
+    const star = `<svg class="cq-pin cq-pin--famous" viewBox="-15 -15 30 30" width="26" height="26">${SHAPE.famous}</svg>`;
+    function drawNaver(fit) {
+      if (st.mode !== "naver") return;
+      if (nfail) { if (nmap) { try { nmap.destroy(); } catch (e) {} nmap = null; } nmarks = []; nbox.innerHTML = `<p class="cq-naver__off">${esc(nfail)}<br>탐험 지도와 카페 목록 · 기록은 그대로 쓸 수 있어요.</p>`; return; }
+      if (!nmap) return;
+      nmap.closePopup();
+      nmarks.forEach((m) => m.remove());
+      const list = pins();
+      nmarks = list.map((p) => nmap.marker({ at: [p.lat, p.lng], html: p.kind === "famous" ? star : `<span class="cf-pin cf-pin--${p.kind}"></span>`, size: p.kind === "famous" ? [26, 26] : [26, 32], title: p.name, onClick: () => { st.pick = st.pick === p.id ? "" : p.id; drawSide(); } }));
+      if (!fit) return;
+      const one = st.pick && list.find((p) => p.id === st.pick);
+      if (one) nmap.view([one.lat, one.lng], 15);
+      else if (list.length) nmap.fit(list.map((p) => [p.lat, p.lng]), { pad: 70, max: 15 });
+      else if (st.sel.length) { const b = boxOf(st.sel); nmap.view(ll(b[0] + b[2] / 2, b[1] + b[3] / 2), 9); }
+      else nmap.view(HOME.center, HOME.zoom);
+    }
+    async function showMode() {
+      const on = st.mode === "naver";
+      wrap.classList.toggle("is-naver", on);
+      nbox.hidden = !on;
+      body.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === st.mode)));
+      if (!on) { setView(goal); drawPins(); drawLand(); return; }
+      body.querySelector("[data-zoomout]").hidden = true;
+      if (!nmap && !nfail && !nloading) {
+        nloading = true;
+        try {
+          const m = await JJ.maps.create(nbox.querySelector("[data-naver-map]"), { provider: "naver", ...HOME, wheel: true }); // 지도가 상자의 position 을 바꾸므로 안쪽 상자에
+          if (!alive) { m.destroy(); return; }
+          nmap = m;
+        } catch (e) { if (e.code !== "gone") nfail = e.message || "네이버 지도를 불러오지 못했어요."; }
+        finally { nloading = false; }
+      }
+      if (nmap) nmap.resize();
+      drawNaver(true);
+    }
+    const onMapFail = (e) => { if (e.detail.provider === "naver" && alive) { nfail = e.detail.error.message; drawNaver(); } };
+    document.addEventListener("jj:maps-fail", onMapFail);
+
     function draw() {
       if (st.pick && !D().cafe(st.pick) && ![...famous.values()].flat().some((x) => x.id === st.pick && !mine(x))) {
         const f = [...famous.values()].flat().find((x) => x.id === st.pick), c = f && mine(f);
         st.pick = c ? c.id : ""; // 유명 카페를 추가했으면 내 카페로 이어서 보여 줌
       }
-      drawLand(); drawPins(); drawSide();
+      drawLand(); drawPins(); drawSide(); drawNaver();
     }
-    function refocus() { st.zoom = null; draw(); moveTo(target()); loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); }); }
+    function refocus() { st.zoom = null; draw(); moveTo(target()); drawNaver(true); loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); }); }
 
     function take(id) {
       const f = [...famous.values()].flat().find((x) => x.id === id);
@@ -220,7 +267,8 @@ JJ.cafeParts.map = (function () {
         const s = b.dataset.sido;
         if (!s) st.sel = []; else st.sel = st.sel.includes(s) ? st.sel.filter((x) => x !== s) : st.sel.concat(s);
         refocus();
-      } else if (b && b.dataset.kind) { st.show[b.dataset.kind] = !st.show[b.dataset.kind]; b.setAttribute("aria-pressed", String(st.show[b.dataset.kind])); drawPins(); }
+      } else if (b && b.dataset.kind) { st.show[b.dataset.kind] = !st.show[b.dataset.kind]; b.setAttribute("aria-pressed", String(st.show[b.dataset.kind])); drawPins(); drawNaver(); }
+      else if (b && b.dataset.mode) { st.mode = b.dataset.mode; showMode(); }
       else if (b && "zoomout" in b.dataset) refocus();
       else if (b && b.dataset.take) take(b.dataset.take);
       else if (b && b.dataset.newVisit) ctx.editVisit(null, b.dataset.newVisit);
@@ -239,7 +287,7 @@ JJ.cafeParts.map = (function () {
       tip.style.left = `${a.left + a.width / 2 - w.left}px`;
       tip.style.top = `${a.top - w.top - 8}px`;
     };
-    const onResize = () => { cancelAnimationFrame(raf); setView(goal); drawPins(); };
+    const onResize = () => { cancelAnimationFrame(raf); setView(goal); drawPins(); if (nmap) nmap.resize(); };
     row.addEventListener("click", onClick);
     bar.addEventListener("click", onClick);
     svg.addEventListener("keydown", onKey);
@@ -249,8 +297,9 @@ JJ.cafeParts.map = (function () {
     window.addEventListener("resize", onResize);
     setView(view);
     draw();
+    if (st.mode === "naver") showMode();
     loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); });
-    return { update: draw, resize: onResize, free() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); } };
+    return { update: draw, resize: onResize, free() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); document.removeEventListener("jj:maps-fail", onMapFail); if (nmap) { nmap.destroy(); nmap = null; } } };
   }
 
   // 다른 화면에서: 이 지역을 고른 채로 · 이 카페를 가리킨 채로 지도를 열기
