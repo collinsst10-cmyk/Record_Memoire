@@ -4,6 +4,7 @@
  *   일본: assets/data/spots/도시.json — 도시를 고를 때 한 번만 읽음. 도시를 늘릴 때는 파일 + JAPAN 한 줄
  *     한 줄: [고유 id, 한글, 일본어, 영문, 유형 기호, 테마 기호, 권장 시간, 소개, 위도, 경도, 주소, 사진(Commons 경로), 저작자, 라이선스]
  *     고유 id = Wikidata 번호(없으면 osm-번호). 위치 · 존재는 Wikidata · 일본어 위키백과 · OpenStreetMap, 사진은 Commons 자유 라이선스와 대조
+ *   국내: assets/data/spots/kr-시도.json — 시 · 도마다 한 파일, 한 줄 끝에 시 · 군 · 구 번호(cities 의 순서). 국내는 시 · 도 + 시 · 군 · 구 이름으로 찾음(Wikidata 번호 없이도)
  *   다른 나라: 아래 CITIES (처음 자료 그대로). 나중에 같은 파일 구조로 옮길 수 있음
  *   공개 데이터 추가 탐색 · 이름 검색은 사용자가 누를 때만(자료가 10곳보다 적은 일본 도시는 처음 한 번), 찾은 곳은 JJ.travel 의 spots 에 쌓아 다시 부르지 않음
  * 키 · 결제가 필요한 서비스는 쓰지 않음
@@ -63,6 +64,8 @@ JJ.spots = (function () {
     { q: "Q838366", ko: "이시가키", en: "Ishigaki", file: "ishigaki" }, // 20곳
     { q: "Q714636", ko: "미야코지마", en: "Miyakojima", file: "miyakojima" }, // 22곳
   ];
+  // 국내 시 · 도 → 파일 이름 (assets/data/spots/kr-….json)
+  const KOREA = { 서울: "seoul", 부산: "busan", 대구: "daegu", 인천: "incheon", 광주: "gwangju", 대전: "daejeon", 울산: "ulsan", 세종: "sejong", 경기: "gyeonggi", 강원: "gangwon", 충북: "chungbuk", 충남: "chungnam", 전북: "jeonbuk", 전남: "jeonnam", 경북: "gyeongbuk", 경남: "gyeongnam", 제주: "jeju" };
   const CITIES = [
     { q: "Q90", cc: "FR", ko: "파리", en: "Paris", spots: [
       ["Q243","에펠탑","Eiffel Tower","v","2~3시간","파리의 상징. 전망대에 오르거나 밤 조명을 감상해요.","thumb/a/a8/Tour_Eiffel_Wikimedia_Commons.jpg/960px-Tour_Eiffel_Wikimedia_Commons.jpg","Benh LIEU SONG","Public domain",48.85822,2.2945],
@@ -252,48 +255,6 @@ JJ.spots = (function () {
       ["Q826520","비숍 박물관","Bishop Museum","h","2시간","하와이와 폴리네시아 문화를 소개하는 박물관이에요.","1/1c/Bishop_Museum_front-600px.jpg","User:Stan Shebs","CC BY-SA 3.0",21.33333,-157.87061],
       ["Q1431609","알라모아나 센터","Ala Moana Center","s","2시간","하와이 최대급 야외 쇼핑몰이에요.","7/75/Ala_Moana.JPG","Jmcstrav at English Wikipedia","Public domain",21.29111,-157.84361],
     ] },
-    { q: "Q8684", cc: "KR", ko: "서울", en: "Seoul", spots: [
-      ["Q482485","경복궁","Gyeongbokgung","h","2시간","조선의 법궁. 근정전과 경회루가 아름다워요.","thumb/6/63/%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg/960px-%EA%B4%91%ED%99%94%EB%AC%B8_%EC%9B%94%EB%8C%80.jpg","서울관광 아카이브","KOGL Type 1",37.57988,126.9768],
-      ["Q477157","창덕궁","Changdeokgung","h","2시간","후원이 아름다운 세계유산 궁궐이에요.","thumb/d/d4/%EC%B0%BD%EB%8D%95%EA%B6%81_%EC%A0%84%EA%B2%BD_%282012%29.jpg/960px-%EC%B0%BD%EB%8D%95%EA%B6%81_%EC%A0%84%EA%B2%BD_%282012%29.jpg","문화재청","KOGL Type 1",37.57944,126.99278],
-      ["Q490981","북촌한옥마을","Bukchon Hanok Village","s","1시간 30분","한옥이 언덕길을 따라 이어지는 동네예요.","thumb/4/4e/Bukchon_Village_Seoul.jpg/960px-Bukchon_Village_Seoul.jpg","kallerna","CC BY-SA 4.0",37.58306,126.98361],
-      ["Q69134","남산서울타워","Namsan Seoul Tower","v","1시간 30분","남산 꼭대기에서 서울 야경을 바라봐요.","thumb/b/b5/N-Seoul-Tower_and_Namsan_Park_%2826876783888%29.jpg/960px-N-Seoul-Tower_and_Namsan_Park_%2826876783888%29.jpg","FLASHPACKER TRAVELGUIDE","CC BY-SA 2.0",37.55122,126.98828],
-      ["Q484407","명동","Myeong-dong","s","2시간","화장품과 길거리 음식으로 유명한 쇼핑 거리예요.","thumb/a/a0/Myeongdong2.JPG/960px-Myeongdong2.JPG","Own work","CC BY-SA 3.0",37.5637,126.984],
-      ["Q495437","청계천","Cheonggyecheon","n","1시간","도심을 따라 흐르는 물길 산책로예요.","thumb/6/67/Cheonggyecheon_evening_2.jpg/960px-Cheonggyecheon_evening_2.jpg","kallerna This photo was taken with Fujifilm X-T30","CC BY-SA 4.0",37.57,127.00639],
-      ["Q5295847","동대문디자인플라자","Dongdaemun Design Plaza","h","1시간 30분","자하 하디드가 설계한 곡선형 문화 공간이에요.","thumb/8/8f/Dongdaemun_Design_Plaza_at_night%2C_Seoul%2C_Korea.jpg/960px-Dongdaemun_Design_Plaza_at_night%2C_Seoul%2C_Korea.jpg","Eugene Lim","CC BY 2.0",37.5669,127.0094],
-      ["Q494895","롯데월드타워","Lotte World Tower","v","1시간 30분","높이 555m 초고층 빌딩의 전망대예요.","thumb/5/57/Lotte_World_morning_view_8.jpg/960px-Lotte_World_morning_view_8.jpg","kallerna","CC BY-SA 4.0",37.5125,127.10278],
-      ["Q494407","국립중앙박물관","National Museum of Korea","h","2~3시간","반가사유상을 비롯한 한국 대표 유물을 전시해요.","thumb/3/32/Front_view_of_national_museum_of_korea.jpg/960px-Front_view_of_national_museum_of_korea.jpg","Jinah78","CC BY-SA 3.0",37.5239,126.9803],
-      ["Q494668","롯데월드","Lotte World","f","하루","실내외 놀이기구를 갖춘 테마파크예요.","thumb/9/9a/Lotte_World.jpg/960px-Lotte_World.jpg","SJ Yang","CC BY-SA 2.0",37.51,127.1],
-    ] },
-    { q: "Q16520", cc: "KR", ko: "부산", en: "Busan", spots: [
-      ["Q491203","해운대 해수욕장","Haeundae Beach","n","2시간","고층 건물과 백사장이 어우러진 부산 대표 해변이에요.","thumb/a/a2/Haeundae_Beach_in_Busan.jpg/960px-Haeundae_Beach_in_Busan.jpg","StephNurnberg","CC BY 2.0",35.15855,129.16053],
-      ["Q485443","광안대교","Gwangan Bridge","v","1시간","광안리 바다 위를 가로지르는 야경 명소예요.","thumb/5/5d/Gwangan_Bridge1.jpg/960px-Gwangan_Bridge1.jpg","Glabb","Public domain",35.14633,129.12864],
-      ["Q18641306","감천문화마을","Gamcheon Culture Village","s","2시간","산비탈에 알록달록한 집이 모인 마을이에요.","thumb/c/c8/Gamcheon_Culture_Village_1.jpg/960px-Gamcheon_Culture_Village_1.jpg","Christophe95","CC BY-SA 4.0",35.097,129.009],
-      ["Q2494268","해동용궁사","Haedong Yonggungsa","h","1시간","바닷가 바위 위에 자리한 절이에요.","thumb/d/d4/Haedong_Yonggungsa_Temple_view_on_sea.JPG/960px-Haedong_Yonggungsa_Temple_view_on_sea.JPG","Londenp","CC BY-SA 3.0",35.18833,129.22333],
-      ["Q490572","태종대","Taejongdae","n","2시간","기암절벽과 등대가 있는 해안 공원이에요.","thumb/4/47/Korea-Busan-Taejongdae-03.jpg/960px-Korea-Busan-Taejongdae-03.jpg","*intacto","CC BY 2.0",35.05,129.08306],
-      ["Q490809","자갈치시장","Jagalchi Market","s","1시간 30분","싱싱한 해산물을 맛보는 부산 대표 시장이에요.","thumb/0/04/Jagalchi_Fish_Market_at_Morning.jpg/960px-Jagalchi_Fish_Market_at_Morning.jpg","Doo Ho Kim","CC BY-SA 2.0",35.09667,129.03],
-      ["Q490777","부산타워","Busan Tower","v","1시간","용두산 공원에서 항구를 내려다보는 전망탑이에요.","thumb/2/22/Korea-Busan-Yongdusan.park.tower.jpg/960px-Korea-Busan-Yongdusan.park.tower.jpg","by sparklig","CC BY-SA 2.0",35.10122,129.03229],
-      ["Q487662","범어사","Beomeosa","h","1시간 30분","금정산 자락의 천년 고찰이에요.","1/14/Korea-Busan-Beomeosa-01.jpg","by Paul_Canning","CC BY 2.0",35.28389,129.06806],
-    ] },
-    { q: "Q42142", cc: "KR", ko: "제주", en: "Jeju City", spots: [
-      ["Q122225","성산일출봉","Seongsan Ilchulbong","n","1시간 30분","바다 위로 솟은 분화구. 일출 명소로 유명해요.","thumb/6/61/Seongsan_Ilchulbong_from_the_air.jpg/960px-Seongsan_Ilchulbong_from_the_air.jpg","Korea.net / Korean Culture and Information Service","CC BY-SA 2.0",33.4585,126.942],
-      ["Q494645","한라산","Hallasan","n","하루","백록담이 있는 남한에서 가장 높은 산이에요.","thumb/1/1a/Hallasan_2.jpg/960px-Hallasan_2.jpg","작자 미상","Public domain",33.36167,126.52917],
-      ["Q6750353","만장굴","Manjanggul","n","1시간","용암이 흘러 만들어진 세계유산 동굴이에요.","thumb/7/7a/Manjanggul_Lava_tube.jpg/960px-Manjanggul_Lava_tube.jpg","Gary Cycles","CC BY 2.0",33.5282,126.7701],
-      ["Q626162","천지연폭포","Cheonjiyeon Waterfall","n","1시간","숲길 끝에서 만나는 서귀포의 폭포예요.","thumb/1/1b/Cheonjiyeon_Waterfall_20160616_092608.jpg/960px-Cheonjiyeon_Waterfall_20160616_092608.jpg","Yhnn0065 This photo was taken with Sony ILCE-6000","CC BY-SA 3.0",33.24694,126.55442],
-      ["Q625993","정방폭포","Jeongbang Waterfall","n","30분~1시간","바다로 바로 떨어지는 폭포예요.","thumb/c/ca/Jeongbang_Falls.jpg/960px-Jeongbang_Falls.jpg","Badara25.ba This photo was taken with iPhone 6S Plus","CC BY-SA 3.0",33.24465,126.57166],
-      ["Q496912","우도","Udo (Jeju Province)","n","반나절","에메랄드빛 바다를 따라 도는 작은 섬이에요.","4/49/Udo_by_jeon.jpg","Libjbr","CC BY-SA 3.0",33.50528,126.95583],
-      ["Q2157711","주상절리대","Daepo Jusangjeolli Cliff","n","30분","육각형 돌기둥이 늘어선 해안 절벽이에요.","thumb/d/d8/Daepo_Jusangjeolli_Cliff_20160616_083106.jpg/960px-Daepo_Jusangjeolli_Cliff_20160616_083106.jpg","Yhnn0065 This photo was taken with Sony ILCE-6000","CC BY-SA 3.0",33.23669,126.42533],
-      ["Q55734281","제주돌문화공원","Jeju Stone Park","h","2시간","제주의 돌과 민속 이야기를 담은 공원이에요.","thumb/9/9d/Jeju_Stone_Museum_01.jpg/960px-Jeju_Stone_Museum_01.jpg","Bernard Gagnon","CC0",33.448,126.658],
-    ] },
-    { q: "Q42097", cc: "KR", ko: "경주", en: "Gyeongju", spots: [
-      ["Q408318","불국사","Bulguksa","h","1시간 30분","다보탑과 석가탑이 있는 세계유산 사찰이에요.","thumb/5/51/Geungnakjeon%2C_Bulguksa_01.jpg/960px-Geungnakjeon%2C_Bulguksa_01.jpg","Bernard Gagnon","CC0",35.79,129.33222],
-      ["Q489820","석굴암","Seokguram","h","1시간","본존불을 모신 신라의 석굴 사원이에요.","thumb/0/0b/Korea-Gyeongju-Seokguram-13.jpg/960px-Korea-Gyeongju-Seokguram-13.jpg","by eimoberg","CC BY 2.0",35.795,129.34917],
-      ["Q562765","첨성대","Cheomseongdae","h","30분","신라 때 하늘을 관측하던 돌탑이에요.","thumb/8/8d/Korea-Gyeongju-Cheomseongdae-04.jpg/960px-Korea-Gyeongju-Cheomseongdae-04.jpg","by Junho Jung at Flickr from South Korea","CC BY-SA 3.0",35.83472,129.219],
-      ["Q496454","동궁과 월지","Donggung Palace and Wolji Pond","v","1시간","연못에 비친 누각 야경이 아름다운 신라 궁궐터예요.","thumb/3/3f/%EB%8F%99%EA%B6%81%EA%B3%BC_%EC%9B%94%EC%A7%80.jpg/960px-%EB%8F%99%EA%B6%81%EA%B3%BC_%EC%9B%94%EC%A7%80.jpg","Korea Heritage Service","CC BY-SA 4.0",35.83462,129.22711],
-      ["Q17278215","대릉원","Daereungwon","h","1시간","신라 고분이 모인 공원. 천마총 내부를 볼 수 있어요.","thumb/e/ef/%EB%8C%80%EB%A6%89%EC%9B%90.jpg/960px-%EB%8C%80%EB%A6%89%EC%9B%90.jpg","손묵광","CC BY-SA 4.0",35.838,129.212],
-      ["Q390124","국립경주박물관","Gyeongju National Museum","h","1시간 30분","성덕대왕신종과 신라 유물을 전시해요.","thumb/b/b7/Korea-Gyeongju.National.Museum-04.jpg/960px-Korea-Gyeongju.National.Museum-04.jpg","by martinroell","CC BY-SA 2.0",35.82898,129.22836],
-      ["Q56826922","교촌마을","Gyochon Traditional Village","s","1시간","한옥과 월정교를 함께 둘러보는 마을이에요.","thumb/5/51/House_of_the_Gyeongju_Choe_Clan.jpg/960px-House_of_the_Gyeongju_Choe_Clan.jpg","Christophe95","CC BY-SA 4.0",35.83083,129.21611],
-      ["Q495266","양동마을","Yangdong Folk Village","h","1시간 30분","조선 시대 모습이 남은 세계유산 마을이에요.","a/aa/%EC%96%91%EB%8F%99%EB%A7%88%EC%9D%84_1.jpg","멍한오리","CC BY-SA 3.0",36.00194,129.25333],
-    ] },
   ];
   // 유형 — 한 곳에 여러 개. h n s v f 는 처음 자료(다른 나라)와 같은 기호
   const KINDS = { b: "대표 명소", h: "역사 · 문화", t: "사찰 · 신사", n: "자연 · 풍경", s: "거리 · 쇼핑", v: "전망 · 야경", m: "미술관 · 박물관", f: "체험 · 즐길 거리", o: "온천 · 휴양", p: "감성 · 사진 명소", x: "숨은 명소" };
@@ -302,13 +263,26 @@ JJ.spots = (function () {
   const SEASONS = { S: "봄", U: "여름", A: "가을", W: "겨울" };
   // 테마별 추천 묶음 [테마, 문구]
   const BUNDLES = [["first", (c) => `${c}에 처음 간다면`], ["walk", () => "우리 둘이 걷기 좋은 곳"], ["photo", () => "사진으로 남기고 싶은 곳"], ["quiet", (c) => `잘 알려지지 않은 ${c}`]];
+  const kindName = (k, cc) => (k === "t" && cc === "KR" ? "사찰" : KINDS[k]);
   const BASE = "https://upload.wikimedia.org/wikipedia/commons/";
   const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").replace(/[\s·・()（）'’.,-]+/g, "").toLowerCase();
   const cnorm = (s) => norm(s).replace(/(특별|광역)?시$/, "").replace(/^(도쿄)도$/, "$1").replace(/(.{2,})(정|초|촌|손)$/, "$1");
   const sameCity = (x, c) => [c.ko, c.en].some((n) => n && [x.ko, x.en].some((m) => cnorm(m) === cnorm(n)));
   // 선택한 도시(여행장소의 city) → 자료의 도시. Wikidata 번호가 먼저, 없으면 같은 국가의 이름
   const find = (xs, cc, c) => xs.find((x) => c.qid && x.q === c.qid) || xs.find((x) => cc(x) === c.country && sameCity(x, c));
-  const jpOf = (c) => (c && find(JAPAN, () => "JP", c)) || null;
+  // 국내: 「강원 · 강릉시」 처럼 시 · 도와 이름으로. 시 · 도가 없으면(해외여행 방식으로 등록한 도시) 이름이 하나뿐일 때만. 특별시 · 광역시 전체는 그 안의 모든 구
+  const krNorm = (x) => String(x || "").replace(/\s+/g, "").replace(/(특별자치시|특별시|광역시|특별자치도)$/, "");
+  function krOf(c) {
+    if (!c || c.country !== "KR" || !JJ.krRegions) return null;
+    const ko = krNorm(c.ko), L = JJ.krRegions.list, ad = krNorm(c.admin);
+    const regs = L.filter((r) => ad && (ad === r.name || ad.startsWith(JJ.krRegions.full(r.name)) || ad.startsWith(r.name)));
+    const hits = (regs.length ? regs : L).flatMap((r) => r.cities.map((x, n) => ({ r, x, n })).filter((y) => y.x === ko || y.x === ko + "시" || y.x === ko + "군" || y.x === ko + "구"));
+    const h = hits.find((y) => y.x === y.r.name) || (hits.length === 1 || regs.length ? hits[0] : null);
+    if (!h || !KOREA[h.r.name]) return null;
+    const file = "kr-" + KOREA[h.r.name];
+    return { q: file + "-" + h.n, cc: "KR", ko: h.x, en: "", file, key: file, n: h.n, whole: h.x === h.r.name };
+  }
+  const jpOf = (c) => (c && (c.country === "KR" ? krOf(c) : find(JAPAN, () => "JP", c))) || null; // 파일로 된 자료(일본 · 국내)
   const oldOf = (c) => (c && find(CITIES, (x) => x.cc, c)) || null;
   const keyOf = (c) => { const x = jpOf(c) || oldOf(c); return x ? x.q : (c && c.qid) || ""; };
 
@@ -335,31 +309,42 @@ JJ.spots = (function () {
     const kinds = x.kinds.split("").filter((k) => KINDS[k]);
     const codes = x.codes || "";
     return { ...x, kinds, themes: themesOf(x.kinds, codes), seasons: codes.split("").filter((k) => SEASONS[k]).map((k) => SEASONS[k]),
-      kindName: kinds.slice(0, 2).map((k) => KINDS[k]).join(" · ") || "관광지", key: [x.name, x.ja, x.en].map(norm) };
+      kindName: kinds.slice(0, 2).map((k) => kindName(k, x.cc)).join(" · ") || "관광지", key: [x.name, x.ja, x.en].map(norm) };
   }
 
   /* ---------- 자체 자료 (assets/data/spots/*.json — 도시를 고를 때 한 번만 읽음) ---------- */
-  const VER = "20261130";
+  const VER = "20261130-kr";
+  const osmSrc = (id) => ({ source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${{ n: "node", w: "way", r: "relation" }[id[4]]}/${id.slice(5)}` });
   const loaded = {}; // 도시 q → { state, spots, at }
   const ROOT = "assets/data/spots/";
   function load(city) {
     const x = jpOf(city);
     if (!x) return Promise.resolve();
-    const now = loaded[x.q];
+    const k = x.key || x.q, now = loaded[k];
     if (now && now.state !== "error") return now.promise;
-    const it = loaded[x.q] = { state: "loading", spots: [] };
+    const it = loaded[k] = { state: "loading", spots: [] };
     it.promise = fetch(`${ROOT}${x.file}.json?v=${VER}`).then((r) => { if (!r.ok) throw new Error("자료 없음"); return r.json(); }).then((j) => {
-      it.at = j.at;
-      it.spots = j.spots.map(([id, name, ja, en, kinds, codes, time, desc, lat, lng, address, img, author, license]) => make({ id, name, ja, en, kinds, codes, time, desc, lat, lng, address, image: image(img, author, license), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + id, checked: j.checked }));
+      it.at = j.at; it.cities = j.cities || null;
+      it.spots = j.spots.map(([id, name, ja, en, kinds, codes, time, desc, lat, lng, address, img, author, license, n]) => make({ cc: j.cc, n, id, name, ja, en, kinds, codes, time, desc, lat, lng, address, image: image(img, author, license), ...(/^osm-/.test(id) && j.cc === "KR" ? osmSrc(id) : { source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + id }), checked: j.checked }));
       it.state = "ready";
     }).catch(() => { it.state = "error"; });
     return it.promise;
   }
-  const state = (city) => { const x = jpOf(city); return !x ? "ready" : loaded[x.q] ? loaded[x.q].state : "idle"; };
+  const state = (city) => { const x = jpOf(city); const it = x && loaded[x.key || x.q]; return !x ? "ready" : it ? it.state : "idle"; };
   const memo = {};
+  // 국내: 고른 시 · 군 · 구의 관광지. 자료가 적은 구(8곳 미만)는 같은 시의 8km 안쪽을 「가까운 중구」처럼 밝혀서 뒤에 이어 붙임
+  function krBase(j) {
+    const it = loaded[j.key] || {}, xs = it.spots || [];
+    if (j.whole) return xs;
+    const own = xs.filter((x) => x.n === j.n), at = it.cities && it.cities[j.n];
+    if (own.length >= 8 || !at || !/구$/.test(j.ko)) return own;
+    if (memo[j.q]) return memo[j.q];
+    const pos = { lat: at[0], lng: at[1] }, names = JJ.krRegions.list.find((r) => KOREA[r.name] === j.file.slice(3)).cities;
+    return (memo[j.q] = own.concat(xs.filter((x) => x.n !== j.n).map((x) => ({ x, d: dist(pos, x) })).filter((y) => y.d < 8).sort((a, b) => a.d - b.d).slice(0, 12).map(({ x }) => ({ ...x, kindName: `가까운 ${names[x.n]} · ${x.kindName}` }))));
+  }
   function base(city) {
     const j = jpOf(city);
-    if (j) return (loaded[j.q] && loaded[j.q].spots) || [];
+    if (j) { return j.cc === "KR" ? krBase(j) : (loaded[j.q] || {}).spots || []; }
     const x = oldOf(city);
     if (!x) return [];
     return memo[x.q] || (memo[x.q] = x.spots.map(([id, name, en, kind, time, desc, img, author, license, lat, lng]) =>
@@ -372,7 +357,7 @@ JJ.spots = (function () {
     const k = keyOf(city), seen = new Set();
     if (!k) return [];
     return rows().filter((r) => r.cityQ === k && r.spotId && !seen.has(r.spotId) && seen.add(r.spotId))
-      .map((r) => make({ id: r.spotId, name: r.name, ja: r.ja || "", en: r.en || "", kinds: r.kinds || "", codes: "", time: r.time || "", desc: r.desc || "", lat: r.lat, lng: r.lng, address: r.address || "", image: r.image || null, source: r.source || "", sourceUrl: r.sourceUrl || "", checked: r.checked || "", found: true }));
+      .map((r) => make({ cc: city.country, id: r.spotId, name: r.name, ja: r.ja || "", en: r.en || "", kinds: r.kinds || "", codes: "", time: r.time || "", desc: r.desc || "", lat: r.lat, lng: r.lng, address: r.address || "", image: r.image || null, source: r.source || "", sourceUrl: r.sourceUrl || "", checked: r.checked || "", found: true }));
   }
   const dist = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
   // 같은 곳인지: 고유 번호 → 이름이 같고 600m 안
@@ -422,24 +407,26 @@ JJ.spots = (function () {
   // 도시 중심 좌표
   async function center(city) {
     const j = jpOf(city);
-    if (j && loaded[j.q] && loaded[j.q].at) return { lat: loaded[j.q].at[0], lng: loaded[j.q].at[1] };
+    const it = j && loaded[j.key || j.q], pos = it && (j.cc === "KR" ? it.cities && it.cities[j.n] : it.at);
+    if (pos) return { lat: pos[0], lng: pos[1] };
+    if (j && j.cc === "KR") return null;
     const q = keyOf(city);
     if (!q) return null;
     const p = claim((await entities([q]))[0] || {}, "P625")[0];
     return p ? { lat: p.latitude, lng: p.longitude } : null;
   }
   // Wikidata 항목 → 관광지 (일본 · 좌표 · 없어지지 않은 곳 · 사람/도시/역 같은 것 제외)
-  function parse(e, at, maxKm) {
+  function parse(e, at, maxKm, kr) {
     const p = claim(e, "P625")[0], cty = claim(e, "P17").map((v) => v.id), types = claim(e, "P31").map((v) => v.id);
     const name = label(e, "ko") || label(e, "ja") || label(e, "en");
-    if (!p || !name || (cty.length && !cty.includes("Q17")) || claim(e, "P576").length || claim(e, "P1082").length || claim(e, "P585").length) return null;
+    if (!p || !name || (cty.length && !cty.includes(kr ? "Q884" : "Q17")) || (kr && !label(e, "ko")) || claim(e, "P576").length || claim(e, "P1082").length || claim(e, "P585").length) return null;
     const pos = { lat: p.latitude, lng: p.longitude };
     if (dist(pos, at) > maxKm) return null;
     const kinds = [...new Set(types.map((t) => TYPES[t]).filter(Boolean))].sort((a) => (a === "b" ? 1 : 0)).filter((k) => k !== "b").join("");
     const tour = types.includes("Q570116");
     if (!kinds && !tour && maxKm < 20) return null;
-    return { id: e.id, name, ja: label(e, "ja"), en: label(e, "en"), kinds, lat: +pos.lat.toFixed(5), lng: +pos.lng.toFixed(5), address: "", file: (claim(e, "P18")[0] || "").replace(/ /g, "_"), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + e.id, checked: isoDay(), time: "",
-      desc: `공개 데이터에서 찾은 곳이에요${label(e, "ja") && label(e, "ja") !== name ? ` (${label(e, "ja")})` : ""}. 자세한 소개는 아직 없어요.` };
+    return { id: e.id, name, ja: kr ? "" : label(e, "ja"), en: label(e, "en"), kinds, lat: +pos.lat.toFixed(5), lng: +pos.lng.toFixed(5), address: "", file: (claim(e, "P18")[0] || "").replace(/ /g, "_"), source: "Wikidata", sourceUrl: "https://www.wikidata.org/wiki/" + e.id, checked: isoDay(), time: "",
+      desc: `공개 데이터에서 찾은 곳이에요${!kr && label(e, "ja") && label(e, "ja") !== name ? ` (${label(e, "ja")})` : ""}. 자세한 소개는 아직 없어요.` };
   }
   async function photos(xs) {
     const fs = [...new Set(xs.map((x) => x.file).filter((f) => f && !/\.(svg|png|gif|pdf|tiff?)$/i.test(f)))];
@@ -461,6 +448,13 @@ JJ.spots = (function () {
     if (pools[q]) return pools[q];
     const ids = [], add = (id) => { if (/^Q\d+$/.test(id) && !ids.includes(id)) ids.push(id); };
     let fail = 0;
+    if (city.country === "KR") { // 국내: 한국어 위키백과에 실린 가까운 곳 (목록만)
+      const at = await center(city), names = {};
+      if (!at) return { ids, whole: false };
+      const j = await wiki("ko.wikipedia.org", { action: "query", generator: "geosearch", ggscoord: `${at.lat}|${at.lng}`, ggsradius: "10000", ggslimit: "200", prop: "pageprops", ppprop: "wikibase_item" });
+      ((j.query || {}).pages || []).filter((p) => !/(역|동|읍|면|리|학교|병원|시청|군청|구청|아파트)$/.test(p.title.replace(/\s*\(.*/, ""))).sort((a, b) => a.index - b.index).forEach((p) => add((p.pageprops || {}).wikibase_item || ""));
+      return (pools[q] = { ids, whole: true });
+    }
     const en = (jpOf(city) || {}).en || city.en || "";
     if (en) {
       try {
@@ -481,7 +475,7 @@ JJ.spots = (function () {
   const metaOf = (city) => rows().find((r) => r.meta && r.cityQ === keyOf(city)) || null;
   // 더 찾아볼 수 있는지: 30일 안에 끝까지 찾아봤으면 다시 부르지 않음
   const exhausted = (city) => { const m = metaOf(city); return !!(m && m.done && Date.now() - Date.parse(m.at) < 30 * DAY); };
-  const canExplore = (city) => !!city && city.country === "JP" && /^Q\d+$/.test(keyOf(city));
+  const canExplore = (city) => !!city && ((city.country === "JP" && /^Q\d+$/.test(keyOf(city))) || !!krOf(city));
   let busy = null;
   // 추가 탐색: 새로 찾은 곳 수를 돌려줌 (저장은 trip 의 spots — 같은 id 라 두 사람이 함께 눌러도 한 건)
   function explore(trip, city) {
@@ -499,7 +493,7 @@ JJ.spots = (function () {
         let es;
         try { es = await entities(ids); } catch (e) { p.ids.unshift(...ids); if (got.length) break; throw e; }
         const order = new Map(ids.map((id, n) => [id, n]));
-        es.sort((a, b) => order.get(a.id) - order.get(b.id)).map((e) => parse(e, at, 30)).filter(Boolean).filter((x) => x.kinds).forEach((x) => { const m = make({ ...x, codes: "" }); if (!have.some((y) => same(y, m)) && !got.some((y) => same(make({ ...y, codes: "" }), m))) got.push(x); });
+        es.sort((a, b) => order.get(a.id) - order.get(b.id)).map((e) => parse(e, at, 30, city.country === "KR")).filter(Boolean).filter((x) => x.kinds).forEach((x) => { const m = make({ ...x, codes: "" }); if (!have.some((y) => same(y, m)) && !got.some((y) => same(make({ ...y, codes: "" }), m))) got.push(x); });
       }
       const list = await photos(got);
       const ops = list.map((x) => ({ coll: "spots", item: row(q, x) }));
@@ -526,16 +520,16 @@ JJ.spots = (function () {
     try {
       const j = await wiki("www.wikidata.org", { action: "wbsearchentities", search: t, language: lang, uselang: lang, limit: "15", type: "item" });
       const ids = (j.search || []).map((x) => x.id);
-      if (ids.length) out = await photos((await entities(ids)).map((e) => parse(e, at, 40)).filter(Boolean));
+      if (ids.length) out = await photos((await entities(ids)).map((e) => parse(e, at, 40, city.country === "KR")).filter(Boolean));
     } catch (e) { err = e; }
     if (!out.length) {
       try {
-        const d = 0.4, j = await ask("https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ format: "jsonv2", q: t, limit: "6", countrycodes: "jp", bounded: "1", namedetails: "1", "accept-language": "ko,ja,en", viewbox: `${at.lng - d},${at.lat + d},${at.lng + d},${at.lat - d}` }));
+        const d = 0.4, j = await ask("https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ format: "jsonv2", q: t, limit: "6", countrycodes: city.country === "KR" ? "kr" : "jp", bounded: "1", namedetails: "1", "accept-language": "ko,ja,en", viewbox: `${at.lng - d},${at.lat + d},${at.lng + d},${at.lat - d}` }));
         out = j.filter((x) => x.name && !["boundary", "place", "highway", "shop", "office"].includes(x.category) && !["restaurant", "cafe", "fast_food", "bar", "pub"].includes(x.type)).map((x) => { const n = x.namedetails || {}; return { id: `osm-${x.osm_type[0]}${x.osm_id}`, name: n["name:ko"] || x.name, ja: n["name:ja"] || n.name || "", en: n["name:en"] || "", kinds: "", lat: +(+x.lat).toFixed(5), lng: +(+x.lon).toFixed(5), address: x.display_name || "", image: null, source: "OpenStreetMap", sourceUrl: `https://www.openstreetmap.org/${x.osm_type}/${x.osm_id}`, checked: isoDay(), time: "", desc: "OpenStreetMap 지도에서 찾은 곳이에요. 자세한 소개는 아직 없어요." }; });
       } catch (e) { err = err || e; }
     }
     const res = [];
-    out.map((x) => make({ ...x, codes: "" })).forEach((m) => { const old = have.find((y) => same(y, m)); const z = old || m; if (!res.some((y) => same(y, z))) res.push(z); });
+    out.map((x) => make({ ...x, cc: city.country, codes: "" })).forEach((m) => { const old = have.find((y) => same(y, m)); const z = old || m; if (!res.some((y) => same(y, z))) res.push(z); });
     if (!res.length && err) throw err;
     return res;
   }
@@ -546,5 +540,5 @@ JJ.spots = (function () {
     const { key, kindName, themes, seasons, codes, found: f, kinds, ...rest } = x;
     JJ.travel.put(trip, "spots", row(q, { ...rest, kinds: kinds.join("") }));
   }
-  return { of, load, state, filter, explore, canExplore, exhausted, explored: (c) => !!metaOf(c), lookup, keep, KINDS, THEMES, BUNDLES, SEASONS, busy: () => !!busy, cities: () => JAPAN.concat(CITIES).map((x) => x.ko) };
+  return { of, load, state, filter, explore, canExplore, exhausted, explored: (c) => !!metaOf(c), lookup, keep, kindName, KINDS, THEMES, BUNDLES, SEASONS, busy: () => !!busy, cities: () => JAPAN.concat(CITIES).map((x) => x.ko) };
 })();

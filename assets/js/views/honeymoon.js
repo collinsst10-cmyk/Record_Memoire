@@ -1191,7 +1191,7 @@ JJ.honeymoon = (function () {
     const hit = S.filter(all, q);
     const inKind = (x) => !spotSel.kind || x.kinds.includes(spotSel.kind), inTheme = (x) => !spotSel.theme || x.themes.includes(spotSel.theme);
     const xs = hit.filter((x) => inKind(x) && inTheme(x));
-    const kinds = Object.entries(S.KINDS).map(([k, l]) => [k, l, hit.filter((x) => inTheme(x) && x.kinds.includes(k)).length]).filter(([k, , n]) => n || k === spotSel.kind);
+    const kinds = Object.entries(S.KINDS).map(([k]) => [k, S.kindName(k, c.country), hit.filter((x) => inTheme(x) && x.kinds.includes(k)).length]).filter(([k, , n]) => n || k === spotSel.kind);
     const themes = Object.entries(S.THEMES).map(([k, f]) => [k, f(name), hit.filter((x) => inKind(x) && x.themes.includes(k)).length]).filter(([k, , n]) => n || k === spotSel.theme);
     const chip = (attr, k, l, n, on) => `<button type="button" class="pl-kind${on ? " is-on" : ""}" data-${attr}="${k || "all"}" aria-pressed="${on}">${esc(l)} <span>${n}</span></button>`;
     const bundles = S.BUNDLES.map(([k, f]) => [k, f(name), all.filter((x) => x.themes.includes(k))]).filter(([, , v]) => v.length);
@@ -1205,10 +1205,10 @@ JJ.honeymoon = (function () {
       ${left > 0 ? `<p class="pl-spots__more"><button type="button" class="pl-btn pl-btn--cream" data-spot-more>관광지 더 보기 · 남은 ${left}곳</button></p>` : ""}
       ${q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">「${esc(q)}」 공개 데이터에서 찾기</h3>
         ${pub && pub.q === q ? (pub.err ? msg(esc(pub.err), ' <button type="button" class="pl-btn pl-btn--cream" data-spot-find>다시 찾기</button>') : pub.xs.length ? `<ul class="pl-cards" role="list">${pub.xs.map((x) => spotCard(x, have)).join("")}</ul>` : msg("공개 데이터에서도 찾지 못했어요. 이름으로 바로 등록할 수 있어요. ", `<button type="button" class="pl-btn pl-btn--cream" data-spot-own>「${esc(q)}」 직접 등록</button>`))
-          : `<p class="pl-spots__msg">저장된 목록에 없는 곳은 한글 · 일본어 · 영문 이름으로 찾을 수 있어요. <button type="button" class="pl-btn pl-btn--cream" data-spot-find${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "find" ? "찾는 중이에요" : "찾기"}</button></p>`}</div>` : ""}
+          : `<p class="pl-spots__msg">저장된 목록에 없는 곳은 ${c.country === "KR" ? "이름" : "한글 · 일본어 · 영문 이름"}으로 찾을 수 있어요. <button type="button" class="pl-btn pl-btn--cream" data-spot-find${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "find" ? "찾는 중이에요" : "찾기"}</button></p>`}</div>` : ""}
       ${!q && canX ? `<div class="pl-pub"><h3 class="pl-pub__h">새로운 장소를 발견해 보세요.</h3>
-        <p class="pl-spots__msg">${spotSel.msg ? esc(spotSel.msg) : S.exhausted(c) ? "공개 데이터에서 찾을 수 있는 곳을 모두 살펴봤어요." : `${esc(name)}의 다른 관광지를 공개 데이터(Wikivoyage · Wikidata)에서 찾아 목록에 더해요.`}${S.exhausted(c) ? "" : ` <button type="button" class="pl-btn pl-btn--cream" data-spot-explore${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "explore" ? "찾는 중이에요" : "추가 탐색"}</button>`}</p></div>` : ""}
-      ${all.length ? '<p class="pl-src">장소 정보 Wikidata · Wikivoyage · © OpenStreetMap 기여자 / 사진 Wikimedia Commons (사진마다 저작자 · 라이선스 표시). 운영 시간 · 휴관일은 방문 전에 확인해 주세요.</p>' : ""}`;
+        <p class="pl-spots__msg">${spotSel.msg ? esc(spotSel.msg) : S.exhausted(c) ? "공개 데이터에서 찾을 수 있는 곳을 모두 살펴봤어요." : `${esc(name)}의 다른 관광지를 공개 데이터(${c.country === "KR" ? "위키백과" : "Wikivoyage"} · Wikidata)에서 찾아 목록에 더해요.`}${S.exhausted(c) ? "" : ` <button type="button" class="pl-btn pl-btn--cream" data-spot-explore${spotSel.busy ? " disabled" : ""}>${spotSel.busy === "explore" ? "찾는 중이에요" : "추가 탐색"}</button>`}</p></div>` : ""}
+      ${all.length ? `<p class="pl-src">장소 정보 Wikidata · ${c.country === "KR" ? "위키백과" : "Wikivoyage"} · © OpenStreetMap 기여자 / 사진 Wikimedia Commons (사진마다 저작자 · 라이선스 표시). 운영 시간 · 휴관일은 방문 전에 확인해 주세요.</p>` : ""}`;
   }
   const spotCount = (c) => { const n = JJ.spots.of(c).length; return n ? ` <span>· ${n}곳</span>` : ""; };
   function spotsHtml(stays) {
@@ -1487,7 +1487,7 @@ JJ.honeymoon = (function () {
       JJ.spots.load(c).then(() => {
         if (spotSel.stay !== key || !root.querySelector("[data-spot-body]")) return;
         if (wait) redrawSpots();
-        if (JJ.spots.state(c) === "ready" && JJ.spots.canExplore(c) && JJ.spots.of(c).length < 10 && !JJ.spots.explored(c) && !spotSel.msg) exploreSpots();
+        if (JJ.spots.state(c) === "ready" && JJ.spots.canExplore(c) && JJ.spots.of(c).length < (c.country === "KR" ? 3 : 10) && !JJ.spots.explored(c) && !spotSel.msg) exploreSpots();
       });
     }
     // 추천 관광지 영역만 다시 그림 (검색창의 글자 · 커서 유지)
