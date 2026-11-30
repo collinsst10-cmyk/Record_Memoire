@@ -28,7 +28,7 @@ JJ.views.knit = (function () {
   const todayISO = () => D().today();
   const DONE = "#/knit/works/done";
   const spanText = (n) => (n == null ? "" : n === 0 ? "당일 완성" : `${JJ.num(n)}일`);
-  const dates = (w) => (w.start ? `${JJ.date.dot(w.start)} ~ ${JJ.date.dot(w.date)}` : JJ.date.dot(w.date));
+  const dates = (w) => (w.start ? `<span><span class="kn-nb">${JJ.date.dot(w.start)} ~</span> <span class="kn-nb">${JJ.date.dot(w.date)}</span></span>` : JJ.date.dot(w.date));
 
   let tab = "overview";
   let part = "wip"; // 작품 기록 안: 제작 중인 작품(wip) | 완성 작품(done)
@@ -187,6 +187,7 @@ JJ.views.knit = (function () {
         if (!force && o.saving && o.saving()) return;
         if (!force && me.dirty()) { P().confirmLeave().then((ok) => { if (ok) close(true); }); return; }
         dialogs.splice(dialogs.indexOf(me), 1);
+        unfit();
         document.removeEventListener("jj:knit", onData);
         dlg.close(); dlg.remove();
         if (!dialogs.length) { rootEl.classList.remove("sm-lock"); rootEl.style.removeProperty("--sm-gap"); if (JJ.router.hold === hold) JJ.router.hold = null; }
@@ -194,6 +195,7 @@ JJ.views.knit = (function () {
         const b = back && back.isConnected ? back : backSel ? root.querySelector(backSel) : null;
         if (b && isAlive()) b.focus({ preventScroll: true });
       }
+      let unfit = () => {};
       const onData = () => { if (o.onData) o.onData(); };
       const me = { dlg, close, ask, dirty: () => !!(o.dirty && o.dirty()), saving: () => !!(o.saving && o.saving()) };
       JJ.router.hold = hold;
@@ -217,6 +219,7 @@ JJ.views.knit = (function () {
         else if ("keep" in b.dataset) ask();
       });
       dialogs.push(me);
+      unfit = JJ.knitM.fitViewport(dlg);
       JJ.cloud.hydrate(dlg);
       return me;
     }
@@ -344,15 +347,9 @@ JJ.views.knit = (function () {
     }
 
     /* ---------- 양식 조각: 사진 (추가 · 대표 · 순서 · 빼기) ---------- */
-    const shrink = (file) => new Promise((yes, no) => {
-      const url = URL.createObjectURL(file), im = new Image();
-      im.onload = () => { const k = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); yes(cv.toDataURL("image/jpeg", 0.8)); };
-      im.onerror = () => { URL.revokeObjectURL(url); no(new Error(`${file.name} 파일을 읽을 수 없어요.`)); };
-      im.src = url;
-    });
     // o.big: 빈 자리는 큰 끌어 놓기 영역, 사진이 있으면 대표 사진을 크게 보여 줌 · o.say: 안내 글을 보일 곳(없으면 토스트)
     function photoPicker(box, w, onChange, o = {}) {
-      const items = (w.photos || []).map((p) => ({ key: p.id, p }));
+      let items = (w.photos || []).map((p) => ({ key: p.id, p }));
       const done = new Map(); // key → 올린 결과 (저장이 중간에 실패하면 다시 올리지 않음)
       let top = w.cover || "", changed = false, dragging = null;
       const touch = () => { changed = true; onChange(); };
@@ -368,16 +365,18 @@ JJ.views.knit = (function () {
         if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
         const big = o.big && items.find((x) => x.key === top);
         JJ.motion.swap(box, () => {
-          if (o.big && !items.length) { box.innerHTML = '<label class="kn-ref__drop"><input type="file" accept="image/*" multiple aria-label="완성 작품 사진 추가"><span>사진을 끌어 놓거나 눌러서 고르기</span><small>완성한 작품을 찍은 사진</small></label>'; return; }
-          const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="image/*" multiple aria-label="작품 사진 추가"><span>사진 추가<small>끌어 놓기</small></span></label>` : "");
+          if (o.big && !items.length) { box.innerHTML = `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "눌러서 사진 고르기 · 촬영" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
+          const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="작품 사진 추가"><span>사진 추가${JJ.knitM.touch() ? "" : "<small>끌어 놓기</small>"}</span></label>` : "");
           box.innerHTML = big ? `<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : tiles;
         });
         JJ.cloud.hydrate(box);
       }
-      function add(files) {
-        let bad = "", n = items.length;
-        [...files].forEach((file) => {
-          if (!file.type.startsWith("image/")) { bad = "사진 파일만 등록할 수 있어요."; return; }
+      async function add(files) {
+        const got = await JJ.knitM.normalize(files);
+        if (!box.isConnected) return;
+        let { bad } = got;
+        const n = items.length;
+        got.ok.forEach((file) => {
           if (items.length >= MAX_PHOTOS) { bad = `사진은 최대 ${MAX_PHOTOS}장까지 등록할 수 있어요.`; return; }
           items.push({ key: D().newId("new"), file, url: URL.createObjectURL(file) });
         });
@@ -427,6 +426,13 @@ JJ.views.knit = (function () {
       });
       paint();
       return {
+        // 작성 중 임시 저장 · 복원
+        state: () => ({ top, photos: items.map((x) => (x.p ? { p: x.p } : { key: x.key, file: x.file })) }),
+        restore(s) {
+          items.forEach((x) => x.url && URL.revokeObjectURL(x.url));
+          items = (s.photos || []).map((x) => (x.p ? { key: x.p.id, p: x.p } : { key: x.key, file: x.file, url: URL.createObjectURL(x.file) }));
+          top = s.top || ""; changed = true; paint();
+        },
         changed: () => changed,
         count: () => items.length,
         async upload(say) {
@@ -436,9 +442,7 @@ JJ.views.knit = (function () {
             let p = x.p || done.get(x.key);
             if (x.file) say(`사진 올리는 중 ${++n}/${fresh}`);
             if (!p) {
-              if (!JJ.cloud.enabled) p = { id: D().newId("local"), src: await shrink(x.file) }; // 미리보기: 이 브라우저에만
-              else { const ph = await JJ.cloud.uploadPhoto(x.file, 720); p = { id: ph.id, thumb: ph.thumb || "" }; }
-              p.name = x.file.name.slice(0, 100);
+              try { p = await JJ.knitM.send(x.file); } catch (e) { throw JJ.knitM.sendFail(n, e); }
               done.set(x.key, p);
             }
             if (x.key === top) coverId = p.id;
@@ -472,7 +476,7 @@ JJ.views.knit = (function () {
         const choose = (v) => { id = v; onChange(); paint(); box.querySelector("button").focus(); };
         input.onfocus = list;
         input.oninput = list;
-        input.onblur = () => setTimeout(shut, 120);
+        input.onblur = () => setTimeout(shut, JJ.knitM.touch() ? 300 : 120);
         input.onkeydown = (e) => {
           if (e.isComposing) return;
           const li = [...ul.querySelectorAll("[data-pat]")], i = li.findIndex((x) => x.getAttribute("aria-selected") === "true");
@@ -480,7 +484,9 @@ JJ.views.knit = (function () {
           else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && li.length) { e.preventDefault(); if (ul.hidden) list(); li.forEach((x) => x.removeAttribute("aria-selected")); const n = li[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + li.length) % li.length]; n.setAttribute("aria-selected", "true"); n.scrollIntoView({ block: "nearest" }); }
           else if (e.key === "Enter") { e.preventDefault(); if (i >= 0) choose(li[i].dataset.pat); }
         };
-        ul.onpointerdown = (e) => { const li = e.target.closest("[data-pat]"); if (li) { e.preventDefault(); choose(li.dataset.pat); } };
+        let finger = false; // 손가락은 떼었을 때 고름(목록을 밀어 볼 수 있게)
+        ul.onpointerdown = (e) => { finger = e.pointerType === "touch"; const li = !finger && e.target.closest("[data-pat]"); if (li) { e.preventDefault(); choose(li.dataset.pat); } };
+        ul.onclick = (e) => { const li = finger && e.target.closest("[data-pat]"); if (li) choose(li.dataset.pat); };
         if (focus) input.focus();
       }
       paint();
@@ -514,7 +520,7 @@ JJ.views.knit = (function () {
         cls: "kn-dlg--start",
         dirty: () => snapshot() !== first || refs.changed(),
         saving: () => saving,
-        onClose: () => { refs.free(); if (!saved) refs.cancel(); },
+        onClose: () => { draft.stop(); refs.free(); if (!saved) refs.cancel(); },
         onData: () => { const now = f.cat.value; f.cat.innerHTML = catOpts(now); refs.refresh(); },
       });
       const form = d.dlg.querySelector("form"), err = form.querySelector("[data-err]"), f = form.elements, btn = form.querySelector(".sm-btn--save"), saveText = btn.textContent;
@@ -523,13 +529,21 @@ JJ.views.knit = (function () {
       const needle = P().needles(form.querySelector("[data-needle]"), x.tool, clear);
       const snapshot = () => JSON.stringify([f.name.value, f.cat.value, f.start.value, f.yarn.value, f.startNote.value, purpose, needle.value()]);
       const first = snapshot();
-      if (isNew) f.name.focus();
+      const setPurpose = (v) => { purpose = v; form.querySelectorAll('[data-pick="purpose"]').forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.v === purpose))); };
+      const draft = JJ.knitM.drafts.attach(d.dlg, {
+        key: `start-${isNew ? "new" : w.id}`,
+        dirty: () => !saving && (snapshot() !== first || refs.changed()),
+        get: () => ({ name: f.name.value, cat: f.cat.value, start: f.start.value, yarn: f.yarn.value, startNote: f.startNote.value, purpose, tool: needle.value(), ...refs.state() }),
+        put(s) { ["name", "start", "yarn", "startNote"].forEach((k) => { f[k].value = s[k] || ""; }); f.cat.value = s.cat || ""; setPurpose(s.purpose || ""); needle.set(s.tool); refs.restore(s); },
+        restart() { d.close(true); editWip(w); },
+      });
+      if (isNew && !JJ.knitM.touch()) f.name.focus();
       form.addEventListener("input", clear);
       form.addEventListener("click", (e) => {
         const b = e.target.closest("button");
         if (!b) return;
         if ("cats" in b.dataset) openCats();
-        else if (b.dataset.pick === "purpose") { purpose = purpose === b.dataset.v ? "" : b.dataset.v; form.querySelectorAll('[data-pick="purpose"]').forEach((y) => y.setAttribute("aria-pressed", String(y.dataset.v === purpose))); clear(); }
+        else if (b.dataset.pick === "purpose") { setPurpose(purpose === b.dataset.v ? "" : b.dataset.v); clear(); }
       });
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -679,7 +693,7 @@ JJ.views.knit = (function () {
         cls: "kn-dlg--fin",
         dirty: () => snapshot() !== first || pics.changed(),
         saving: () => saving,
-        onClose: () => { pics.free(); if (!saved && !tried) pics.cancel(); }, // 저장을 시도했다면 서버에 남았을 수 있어 사진을 지우지 않음
+        onClose: () => { draft.stop(); pics.free(); if (!saved && !tried) pics.cancel(); }, // 저장을 시도했다면 서버에 남았을 수 있어 사진을 지우지 않음
         onData: () => { if (!saving) sync(); },
       });
       const form = d.dlg.querySelector("form"), err = form.querySelector("[data-err]"), f = form.elements, btn = form.querySelector(".sm-btn--save"), bodyEl = form.querySelector(".sm-body");
@@ -710,7 +724,14 @@ JJ.views.knit = (function () {
       }
       show();
       const first = snapshot();
-      if (!chosen) f.which.focus();
+      const draft = JJ.knitM.drafts.attach(d.dlg, {
+        key: "finish",
+        dirty: () => !saving && (snapshot() !== first || pics.changed()),
+        get: () => ({ chosen, date: f.date.value, note: f.note.value, ...pics.state() }),
+        put(s) { if (id && s.chosen !== id) return; if (wip(s.chosen)) chosen = s.chosen; f.which.innerHTML = opts(); show(); f.date.value = s.date || f.date.value; f.note.value = s.note || ""; pics.restore(s); days(); },
+        restart() { d.close(true); finishWork(id); },
+      });
+      if (!chosen && !JJ.knitM.touch()) f.which.focus();
       f.which.addEventListener("change", () => { chosen = f.which.value; show(); });
       form.addEventListener("input", () => { err.textContent = ""; days(); });
       form.addEventListener("submit", async (e) => {

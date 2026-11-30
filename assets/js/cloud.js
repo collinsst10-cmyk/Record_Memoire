@@ -313,10 +313,10 @@ JJ.cloud = (function () {
     ctx.drawImage(img, 0, 0, c.width, c.height);
     return c.toDataURL("image/jpeg", quality);
   }
-  // 원본은 긴 변 1920px, 작은 사진은 480px(또는 thumbSide) 로 줄여 올림 (드라이브 용량·속도 절약)
-  async function uploadPhoto(file, thumbSide) {
+  // 원본은 긴 변 1920px, 작은 사진은 480px(또는 thumbSide) 로 줄여 (큰 사진 크기는 maxSide 로 바꿀 수 있음) 올림 (드라이브 용량·속도 절약)
+  async function uploadPhoto(file, thumbSide, maxSide) {
     const img = await decodeImage(file);
-    const full = toJpeg(img, 1920, 0.85);
+    const full = toJpeg(img, maxSide || 1920, maxSide ? 0.88 : 0.85);
     const thumb = toJpeg(img, thumbSide || 480, 0.8);
     if (img.close) img.close();
     const data = await api("upload", { data: full.split(",")[1], thumb: thumb.split(",")[1] });

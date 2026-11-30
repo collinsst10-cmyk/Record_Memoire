@@ -79,6 +79,10 @@ JJ.knitDoc = (function () {
     memory.set(f.id, blob);
     return blob;
   }
+  // 작성 중 임시 사진 (knit-mobile.js)
+  const stash = (id, blob) => tx("readwrite", (s) => s.put({ id, blob, size: blob.size, at: Date.now() }));
+  const stashed = async (id) => { const x = await tx("readonly", (s) => s.get(id)); return x && x.blob; };
+  const unstash = (id) => tx("readwrite", (s) => s.delete(id)).catch(() => {});
   const forget = (files) => { (files || []).forEach((f) => { memory.delete(f.id); tx("readwrite", (s) => s.delete(f.id)).catch(() => {}); }); };
 
   /* ---------- 파일 종류 ---------- */
@@ -94,7 +98,9 @@ JJ.knitDoc = (function () {
   /* ---------- 문서 열기 ---------- */
   let libP = null;
   function pdfLib() {
-    return (libP = libP || import(PDF + "pdf.min.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = PDF + "pdf.worker.min.mjs"; return m; })
+    // 아이폰 · 오래된 브라우저는 같은 버전의 호환판(legacy)
+    const base = JJ.knitM.ios || typeof Promise.withResolvers !== "function" ? PKG + "legacy/build/" : PDF;
+    return (libP = libP || import(base + "pdf.min.mjs").then((m) => { m.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs"; return m; })
       .catch(() => { libP = null; throw fail("pdf_lib", "PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }));
   }
   async function openPdf(blob) {
@@ -168,6 +174,7 @@ JJ.knitDoc = (function () {
   /* ---------- 올리기 ---------- */
   // 고른 파일 검사: 열어 보고 쪽 수와 첫 쪽 그림을 얻음
   async function prepare(file) {
+    if (JJ.knitM.isHeic(file)) file = await JJ.knitM.fromHeic(file); // 다른 기기에서도 열리게 JPG 로
     const bad = check(file);
     if (bad) throw fail("bad_file", bad);
     const type = typeOf(file), s = await openFile(file, type);
@@ -386,5 +393,5 @@ JJ.knitDoc = (function () {
     return { body, flagged, model: "다른 AI 결과", imgPages: [...used].filter((n) => (texts[n] || "").length < 40).sort((x, y) => x - y), partial: "" };
   }
 
-  return { TYPES, MAX_FILES, MAX_PAGES, SECS, check, baseName, prepare, upload, uploadThumb, thumbOf, discard, forget, download, open, blank, tidy, filled, isEmpty, merge, verify, plain, aiInfo, analyze, prompt, adopt };
+  return { TYPES, MAX_FILES, MAX_PAGES, SECS, check, baseName, prepare, upload, uploadThumb, thumbOf, discard, forget, stash, stashed, unstash, download, open, blank, tidy, filled, isEmpty, merge, verify, plain, aiInfo, analyze, prompt, adopt };
 })();
