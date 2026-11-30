@@ -187,18 +187,39 @@
   .kn-dlg--fin .kn-fin__top { gap: 16px; }
   .kn-dlg--fin :is(.sm-in, .kn-needle__in) { border-radius: 12px; }
   .kn-dlg--fin .kn-catpick { gap: 8px; }
-  /* 시작일 / 완성일 | 제작 기간 */
-  .kn-dlg--fin .kn-span { grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); margin: 20px 0 22px; border-radius: 14px; }
-  .kn-dlg--fin .kn-span > div { padding: 12px 14px 14px; gap: 7px; }
-  .kn-dlg--fin .kn-span > div:first-child { grid-column: 1 / -1; border-bottom: 1px solid #E9DFC8; }
-  .kn-dlg--fin .kn-span > div:nth-child(2) { border-left: 0; padding-right: 12px; }
-  .kn-dlg--fin .kn-span > div:nth-child(3) { position: relative; border-left: 0; padding-left: 14px; padding-right: 6px; }
-  .kn-dlg--fin .kn-span > div:nth-child(3)::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: #E0D5B9; }
-  .kn-dlg--fin .kn-span b[data-days] { font-size: 1.25rem; line-height: 46px; white-space: nowrap; }
+  /* 꼭 필요한 것부터 한 화면에: 등록 방식 → 작품 → 사진 → 날짜 · 수량 → 작품 정보 → 제작 이야기 → 챌린지 (순서만 바꿈 · 마크업은 PC 와 같음) */
+  .kn-dlg--fin .sm-body { display: flex; flex-direction: column; }
+  .kn-dlg--fin .sm-body > * { flex: none; }
+  .kn-dlg--fin .sm-body > .kn-fin { display: contents; }
+  .kn-dlg--fin .kn-fin__col:first-child { order: 1; margin-top: 20px; }
+  .kn-dlg--fin .kn-span { order: 2; }
+  .kn-dlg--fin .kn-fin__col:last-child { order: 3; margin-top: 24px; }
+  .kn-dlg--fin .sm-body > .sm-f { order: 4; margin-top: 24px; }
+  .kn-dlg--fin .kc-linkbox { order: 5; margin-top: 24px; }
+  /* 날짜 · 수량: 두 칸씩 — 연계: 시작일 | 완성일 / 제작 기간 | 완성 수량   직접: 시작일(날짜 · 지정/미상) | 완성일 · 제작 기간 / 완성 수량 */
+  .kn-dlg--fin .kn-span { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin: 20px 0 0; border-radius: 14px; }
+  .kn-dlg--fin .kn-span > div { padding: 12px 14px 14px; gap: 7px; border-left: 0; }
+  .kn-dlg--fin .kn-span > div:nth-child(odd) { padding-right: 6px; }
+  .kn-dlg--fin .kn-span > div:nth-child(even) { padding-left: 6px; }
+  .kn-dlg--fin .kn-span > div:nth-child(n+3) { border-top: 1px solid #E9DFC8; }
+  .kn-dlg--fin .kn-span b { font-size: 1.125rem; line-height: 46px; white-space: nowrap; }
   .kn-dlg--fin .kn-span b.is-wait { min-height: 46px; font-size: .8125rem; line-height: 1.35; white-space: normal; }
-  .kn-dlg--fin .kn-span b[data-from].is-wait { min-height: 0; }
-  .kn-dlg--fin .kn-span b[data-from] { font-size: 1.0625rem; line-height: 1.4; }
   .kn-dlg--fin .kn-span .kn-date { background: #FFFDF6; }
+  .kn-dlg--fin .kn-span .kc-step .sm-in { height: 44px; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:first-child { grid-area: 1 / 1 / span 2 / auto; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(2) { grid-area: 1 / 2; padding-bottom: 0; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(3) { grid-area: 2 / 2; gap: 2px; padding: 8px 14px 14px 6px; border-top: 0; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(3) b { line-height: 24px; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(3) b.is-wait { min-height: 24px; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(4) { grid-area: 3 / 1 / auto / -1; flex-direction: row; align-items: center; justify-content: space-between; padding: 10px 14px; }
+  .kn-dlg--fin .kn-span:has(.kn-from:not([hidden])) > div:nth-child(4) .kc-step { width: calc(50% - 6px); }
+  .kn-from > :is(.kn-date, input) { order: -1; }
+  /* 날짜 미상: 날짜 칸 자리는 그대로 두어 아래 버튼이 움직이지 않게 */
+  .kn-dlg--fin .kn-from .kn-date:has(> input[hidden]) { display: flex; align-items: center; justify-content: center; border-style: dashed; background: none; }
+  .kn-dlg--fin .kn-from .kn-date:has(> input[hidden]) .kn-date__text { display: none; }
+  .kn-dlg--fin .kn-from .kn-date:has(> input[hidden])::after { content: "날짜 미상"; font-size: .9375rem; color: #6E8197; }
+  .kn-from .kn-purp { gap: 6px; }
+  .kn-dlg--fin .kn-from .kn-purp button { padding: 0; font-size: .875rem; }
   .kn-from .kn-purp button { min-height: 44px; border-radius: 12px; }
   /* 사진 · 작품 정보(항목명 왼쪽, 좁으면 위) */
   .kn-dlg--fin .kn-fin { gap: 22px; margin-bottom: 22px; }
@@ -332,12 +353,13 @@
 
 @media (prefers-reduced-motion: reduce) { .kn-card:active .kn-pic, .kn-wip:active { transform: none; } }
 
-/* 폭이 넉넉하면 항목명 왼쪽 · 입력 오른쪽 */
-@media (min-width: 380px) and (max-width: 880px), (max-width: 960px) and (max-height: 500px) {
-  .kn-dlg .kn-rows .kn-row, .kn-dlg .kn-row:has(> .kn-purp) { grid-template-columns: 78px minmax(0, 1fr); gap: 0 8px; }
-  .kn-dlg .kn-rows .kn-row > .sm-lab, .kn-dlg .kn-row:has(> .kn-purp) > .sm-lab { min-height: 46px; margin: 0; }
+/* 항목명 왼쪽 · 입력 오른쪽 (아주 좁은 화면만 위아래) */
+@media (min-width: 360px) and (max-width: 880px), (max-width: 960px) and (max-height: 500px) {
+  .kn-dlg .kn-rows .kn-row, .kn-dlg .kn-row:has(> .kn-purp), .kn-dlg--fin .kn-fin__top .kn-row { grid-template-columns: 78px minmax(0, 1fr); gap: 0 8px; }
+  .kn-dlg .kn-rows .kn-row > .sm-lab, .kn-dlg .kn-row:has(> .kn-purp) > .sm-lab, .kn-dlg--fin .kn-fin__top .kn-row > .sm-lab { min-height: 46px; margin: 0; }
   .kn-dlg .kn-rows .kn-row > .sm-lab[for="kn-yarn"] { min-height: 60px; }
   .kn-dlg .kn-row .kn-purp button { font-size: .875rem; }
+  .kn-dlg--fin .kn-fin__top { gap: 12px; }
 }
 
 /* dvh 를 모르는 오래된 아이폰 */
