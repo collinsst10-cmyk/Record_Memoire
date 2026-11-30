@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/fr-ch-spots — 여행장소: 프랑스 26개 · 스위스 18개 도시 관광지 919곳, 추가 탐색 · 검색을 두 나라에도 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_fr-ch-spots.md)
 - Claude · claude/kr-spots-photos — 국내 추천 관광지 전북 사진 10장 추가 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md)
 - Claude · claude/trips-slim-nav — 여행 계획 세 줄 메뉴 고정 해제, 스크롤을 올리면 한 줄 메뉴(48px)만 표시(PC) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_trips-slim-nav.md)
 - Claude · claude/kr-spots — 국내 추천 관광지 17개 시·도 1,791곳(사진 838곳), 추가 탐색 · 검색 국내 지원 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md)
