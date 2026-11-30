@@ -65,8 +65,31 @@ else
   [[ "$version" =~ ^[1-9][0-9]*$ && "$(active_version)" == "$previous" ]]
 fi
 attempted=true
-clasp_run update-deployment "$APPS_SCRIPT_DEPLOYMENT_ID" --versionNumber "$version" --description "Record Memoire $RELEASE_SHA" >/dev/null
-[[ "$(active_version)" == "$version" ]]
+# 새 버전을 기존 배포에 적용. 실패 이유가 로그에 남도록 출력을 버리지 않고, 일시적인 실패(방금 만든 버전이 아직 안 보임 등)는 몇 초 뒤 다시 시도
+applied=false
+for ((i=0;i<4;i++)); do
+  if out="$(clasp_run update-deployment "$APPS_SCRIPT_DEPLOYMENT_ID" --versionNumber "$version" --description "Record Memoire $RELEASE_SHA" 2>&1)"; then
+    applied=true
+    break
+  fi
+  echo "::warning::update-deployment 실패 ($((i+1))/4): $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-400)"
+  sleep 5
+done
+if [[ "$applied" != true ]]; then
+  echo "::error::새 버전 $version 을 배포에 적용하지 못함"
+  exit 1
+fi
+# 적용 확인: 목록에 바로 반영되지 않을 수 있어 잠시 간격을 두고 다시 확인
+now=""
+for ((i=0;i<6;i++)); do
+  now="$(active_version || true)"
+  [[ "$now" == "$version" ]] && break
+  sleep 5
+done
+if [[ "$now" != "$version" ]]; then
+  echo "::error::배포의 버전이 $version 이 아님 (지금 ${now:-알 수 없음})"
+  exit 1
+fi
 url="https://script.google.com/macros/s/$APPS_SCRIPT_DEPLOYMENT_ID/exec"
 healthy=false
 for ((i=0;i<8;i++)); do
@@ -80,6 +103,9 @@ for ((i=0;i<8;i++)); do
   fi
   sleep 5
 done
-[[ "$healthy" == true ]]
+if [[ "$healthy" != true ]]; then
+  echo "::error::운영 서버 응답 확인 실패 — 응답이 ok 가 아니거나 release 가 $RELEASE_SHA 가 아님"
+  exit 1
+fi
 printf 'previous=%s\nversion=%s\n' "$previous" "$version" >> "$GITHUB_OUTPUT"
 printf 'Apps Script version %s → %s\n' "$previous" "$version" >> "$GITHUB_STEP_SUMMARY"
