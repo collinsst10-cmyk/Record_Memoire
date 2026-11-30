@@ -6,6 +6,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 ## 2026-11-30
 
 - Claude · claude/kr-spots-photos — 국내 추천 관광지 전북 사진 10장 추가 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md)
+- Claude · claude/trips-slim-nav — 여행 계획 세 줄 메뉴 고정 해제, 스크롤을 올리면 한 줄 메뉴(48px)만 표시(PC) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_trips-slim-nav.md)
 - Claude · claude/kr-spots — 국내 추천 관광지 17개 시·도 1,791곳(사진 838곳), 추가 탐색 · 검색 국내 지원 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md)
 - Claude · claude/travel-types — 해외여행 · 국내여행에 신혼여행 화면 적용(국내는 시·도 → 시·군·구, 당일 여행, 국내 분류), 예전 여행 가져오기 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_travel-types.md)
 - Claude · claude/japan-spots — 여행장소: 일본 50개 도시 관광지 1,339곳, 검색 · 유형 · 테마 · 추가 탐색 · 직접 등록 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_japan-spots.md)
