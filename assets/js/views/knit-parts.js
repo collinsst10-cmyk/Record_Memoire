@@ -35,10 +35,10 @@ JJ.knitParts = (function () {
       dlg.setAttribute("aria-describedby", "kn-ask-d");
       dlg.innerHTML = `<h2 id="kn-ask-t">작성 중인 내용이 있어요.</h2><p id="kn-ask-d">저장하지 않은 내용은 사라집니다. 그래도 닫을까요?</p><div><button class="kn-btn kn-btn--navy" type="button" data-stay>계속 작성</button><button class="kn-btn" type="button" data-go>닫기</button></div>`;
       document.body.append(dlg);
-      let ended = false, down = false;
+      let ended = false, down = false, unfit = () => {};
       const end = (ok) => {
         if (ended) return;
-        ended = true; asking = null;
+        ended = true; asking = null; unfit();
         if (dlg.open) dlg.close();
         setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
         if (!ok && back && back.isConnected) back.focus({ preventScroll: true });
@@ -50,6 +50,7 @@ JJ.knitParts = (function () {
       dlg.addEventListener("pointerdown", (e) => { down = e.target === dlg && outside(dlg, e); });
       dlg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) end("go" in b.dataset); else if (down && e.target === dlg && outside(dlg, e)) end(false); });
       dlg.showModal();
+      unfit = still(dlg);
       dlg.querySelector("[data-stay]").focus();
     });
     return asking;
@@ -70,10 +71,12 @@ JJ.knitParts = (function () {
     document.body.append(dlg);
     noting = { dlg, el: null };
     fill();
+    let unfit = () => {};
     const end = () => {
       if (!noting || noting.dlg !== dlg) return;
       const to = noting.el && noting.el.isConnected ? noting.el : null, b = back && back.isConnected ? back : null;
       noting = null;
+      unfit();
       window.removeEventListener("hashchange", end);
       if (dlg.open) dlg.close();
       setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
@@ -85,6 +88,7 @@ JJ.knitParts = (function () {
     dlg.querySelector("button").addEventListener("click", end);
     window.addEventListener("hashchange", end);
     dlg.showModal();
+    unfit = still(dlg);
     dlg.querySelector("button").focus();
   }
   // 저장 · 업로드 실패. kind: photo | file
@@ -107,6 +111,12 @@ JJ.knitParts = (function () {
   document.addEventListener("jj:knit-sync", (e) => { if (e.detail.state === "drive") told = false; else if (e.detail.state === "error") checkSync(); });
   document.addEventListener("jj:knit-reject", (e) => { const t = e.detail.message || "저장할 수 없는 내용이 있어요."; if (document.querySelector(".kn, .kp")) notice("저장하지 못했어요.", t); else JJ.toast(t); });
 
+  // 확인 · 알림: 보이는 화면 가운데에 두고, 떠 있는 동안 뒤가 밀리지 않게
+  function still(dlg) {
+    const off = JJ.knitM.fitViewport(dlg), stop = (e) => { if (dlg.scrollHeight <= dlg.clientHeight + 1 || e.target === dlg) e.preventDefault(); };
+    dlg.addEventListener("touchmove", stop, { passive: false });
+    return () => { off(); dlg.removeEventListener("touchmove", stop); };
+  }
   const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
 
   /* ---------- 검색 추천 목록 (방향키 · Enter · Esc) ---------- */
@@ -191,7 +201,7 @@ JJ.knitParts = (function () {
     }
     function paint() {
       JJ.motion.swap(box, () => {
-        box.innerHTML = `<div class="kn-seg kn-seg--sm" role="tablist" aria-label="참고 사진">${[["pattern", "도안 연계"], ["upload", "직접 등록"]].map(([k, l]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${mode === k}"${mode === k ? ' class="is-active"' : ""}>${l}</button>`).join("")}</div>${mode === "pattern" ? patternHtml() : uploadHtml()}${mode === "upload" && pid && D().pattern(pid) ? `<p class="sm-note">연결한 도안 · ${esc(D().pattern(pid).name)}</p>` : ""}`;
+        box.innerHTML = `<span class="sm-lab kn-h">참고 사진</span><div class="kn-seg kn-seg--sm" role="tablist" aria-label="참고 사진">${[["pattern", "도안 연계"], ["upload", "직접 등록"]].map(([k, l]) => `<button type="button" role="tab" data-mode="${k}" aria-selected="${mode === k}"${mode === k ? ' class="is-active"' : ""}>${l}</button>`).join("")}</div>${mode === "pattern" ? patternHtml() : uploadHtml()}${mode === "upload" && pid && D().pattern(pid) ? `<p class="sm-note">연결한 도안 · ${esc(D().pattern(pid).name)}</p>` : ""}`;
       });
       JJ.cloud.hydrate(box);
       const input = box.querySelector("#kn-pat");

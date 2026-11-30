@@ -7,6 +7,7 @@
  *   JJ.knitM.normalize(파일들)    사진인지 확인 + 이 브라우저가 못 읽는 HEIC · HEIF 는 JPG 로 바꿈 → { ok: [File], bad: "안내 글" }
  *   JJ.knitM.send(파일)          사진 한 장 올리기 (긴 변 2560px · 목록용 720px, 연결이 끊기면 두 번까지 다시)
  *   JJ.knitM.drafts             작성 중인 양식의 임시 저장 (이 기기에만: 글 localStorage · 사진 IndexedDB)
+ *   JJ.knitM.dates(팝업)         날짜 칸을 아이폰에서도 보이게 · JJ.knitM.lock 뒤 화면 스크롤 잠금 · JJ.knitM.fitViewport 화면 높이와 키보드
  *   JJ.knitM.wake               화면 켜짐 유지 (지원하는 브라우저에서만)
  */
 window.JJ = window.JJ || {};
@@ -148,25 +149,68 @@ JJ.knitM = (function () {
   };
   document.addEventListener("visibilitychange", () => { if (!document.hidden && wake.want) wake.on(); }); // 다른 앱에 다녀오면 풀리므로 다시
 
-  /* ---------- 키보드: 보이는 화면 높이 ---------- */
-  // 조안코안 팝업이 열려 있는 동안만 --vvh · --vvt 를 맞추고, 입력 중인 칸이 가려지지 않게 함
+  /* ---------- 화면 높이 · 키보드 ---------- */
+  // 조안코안 팝업(확인 · 오류 알림 포함)이 열려 있는 동안 주소창 · 키보드를 뺀 실제로 보이는 높이(--vvh)와 위치(--vvt)를 맞추고, 입력 중인 칸이 가려지지 않게 함
   function fitViewport(dlg) {
     const vv = window.visualViewport;
-    if (!vv) return () => {};
-    let h = vv.height;
+    let h = vv ? vv.height : window.innerHeight;
+    const reveal = (wait) => setTimeout(() => { const a = document.activeElement; if (a && dlg.contains(a) && a.matches("input:not([type=file]):not([type=date]),textarea") && !a.matches("[role=combobox]")) a.scrollIntoView({ block: "center" }); }, wait);
     const fit = () => {
-      dlg.style.setProperty("--vvh", `${Math.round(vv.height)}px`);
-      dlg.style.setProperty("--vvt", `${Math.round(vv.offsetTop)}px`);
-      dlg.classList.toggle("is-kb", small() && window.innerHeight - vv.height > 120);
-      if (small() && vv.height < h - 60) setTimeout(() => { const a = document.activeElement; if (a && dlg.contains(a) && a.matches("input,textarea,select") && !a.matches("[role=combobox]")) a.scrollIntoView({ block: "center" }); }, 60);
-      h = vv.height;
+      const now = vv ? vv.height : window.innerHeight;
+      dlg.style.setProperty("--vvh", `${Math.round(now)}px`);
+      dlg.style.setProperty("--vvt", `${Math.round(vv ? vv.offsetTop : 0)}px`);
+      const kb = small() && !!vv && window.innerHeight - now > 120;
+      dlg.classList.toggle("is-kb", kb);
+      dlg.classList.toggle("is-low", kb && now < 300); // 눕힌 화면 + 키보드: 아래 버튼을 잠시 감춤
+      if (small() && now < h - 60) reveal(60);
+      h = now;
     };
-    const on = () => { if (small()) fit(); };
+    const on = () => {
+      if (small()) fit();
+      else if (dlg.style.getPropertyValue("--vvh")) { dlg.style.removeProperty("--vvh"); dlg.style.removeProperty("--vvt"); dlg.classList.remove("is-kb", "is-low"); }
+    };
+    const onFocus = () => { if (dlg.classList.contains("is-kb")) reveal(120); }; // 키보드가 올라온 채 다음 칸으로
     on();
-    vv.addEventListener("resize", on);
-    vv.addEventListener("scroll", on);
-    return () => { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); };
+    if (vv) { vv.addEventListener("resize", on); vv.addEventListener("scroll", on); }
+    window.addEventListener("resize", on);
+    dlg.addEventListener("focusin", onFocus);
+    return () => {
+      if (vv) { vv.removeEventListener("resize", on); vv.removeEventListener("scroll", on); }
+      window.removeEventListener("resize", on);
+      dlg.removeEventListener("focusin", onFocus);
+    };
   }
 
-  return { SMALL, small, touch, ios, accept: ios ? "image/*" : "image/*,.heic,.heif", isHeic, normalize, fromHeic, send, sendFail, drafts, wake, fitViewport };
+  /* ---------- 뒤 화면 스크롤 잠금 (아이폰은 overflow: hidden 만으로는 뒤가 밀림) ---------- */
+  let lockY = null;
+  const lock = {
+    on() { if (lockY != null || !small()) return; lockY = window.scrollY; document.body.style.top = `${-lockY}px`; document.documentElement.classList.add("kn-lock"); },
+    off() { if (lockY == null) return; const y = lockY; lockY = null; document.documentElement.classList.remove("kn-lock"); document.body.style.top = ""; window.scrollTo({ top: y, behavior: "instant" }); },
+  };
+
+  /* ---------- 날짜 칸 ---------- */
+  // 아이폰의 날짜 칸은 비어 있으면 아무것도 보이지 않고 글자가 위로 붙음 → 보이는 글자 · 달력 그림은 따로 그리고,
+  // 진짜 날짜 칸(투명)을 그 위 전체에 덮어 어디를 눌러도 기본 날짜 선택기가 열리게 함. PC 폭에서는 원래 칸 그대로
+  const ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2v4M13 2v4"/></svg>';
+  const dayDot = (v) => String(v || "").replace(/-/g, ".");
+  function dates(root) {
+    const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    root.querySelectorAll('input[type="date"]').forEach((el) => {
+      if (el.closest(".kn-date")) return;
+      const box = document.createElement("span"), text = document.createElement("span");
+      box.className = "kn-date";
+      el.replaceWith(box);
+      text.className = "kn-date__text";
+      text.setAttribute("aria-hidden", "true");
+      box.append(el, text);
+      const paint = () => { const v = value.get.call(el); text.innerHTML = `<b>${v ? dayDot(v) : "날짜 선택"}</b>${ICON}`; box.classList.toggle("is-empty", !v); };
+      Object.defineProperty(el, "value", { configurable: true, get: () => value.get.call(el), set(v) { value.set.call(el, v); paint(); } }); // 스크립트로 바꿔도 보이는 글자가 따라감
+      ["input", "change", "blur"].forEach((n) => el.addEventListener(n, paint));
+      // 다른 휴대폰 · PC 의 좁은 화면: 칸 전체에서 선택기 열기. 아이폰은 칸을 누르면 저절로 열림
+      el.addEventListener("click", () => { if (small() && !ios && el.showPicker) { try { el.showPicker(); } catch (e) {} } });
+      paint();
+    });
+  }
+
+  return { SMALL, small, touch, ios, accept: ios ? "image/*" : "image/*,.heic,.heif", isHeic, normalize, fromHeic, send, sendFail, drafts, wake, fitViewport, lock, dates, dayDot };
 })();

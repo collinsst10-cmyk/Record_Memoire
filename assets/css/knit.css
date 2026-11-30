@@ -94,9 +94,9 @@
 .kn-none p { margin: 0; }
 
 /* ---------- 팝업 ---------- */
-.kn-dlg.sm { --kn-line: #E4DBC6; --kn-mat: #F3ECDD; --kn-sage-ink: #566A52; }
+.kn-dlg.sm { --kn-line: #E4DBC6; --kn-mat: #F3ECDD; --kn-sage-ink: #566A52; --kn-ink: #1D3656; }
 .kn-dlg--wide.sm { width: min(980px, calc(100vw - 64px)); }
-.kn-dlg .sm-title { font-size: 1.5rem; overflow-wrap: anywhere; }
+.kn-dlg .sm-title { font-size: 1.5rem; font-weight: var(--fw-6); color: var(--kn-ink); overflow-wrap: anywhere; }
 .kn-dlg .sm-date { font-size: .9375rem; }
 .kn-dlg .kn-del { color: #8A4B3D; }
 .kn-dlg .sm-btn--leave { color: #8A4B3D; }
@@ -118,7 +118,6 @@
 .kn-dl dd { margin: 0; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .kn-dl dd small { margin-left: 4px; font-size: .875rem; color: var(--c-muted); }
 .kn-note { margin-top: 20px; }
-.kn-note h3 { margin-bottom: 4px; font-size: .875rem; font-weight: var(--fw-3); color: var(--c-muted); }
 .kn-note p { margin: 0; font-size: 1rem; line-height: 1.75; }
 
 /* ---------- 사진 확대 ---------- */
@@ -362,7 +361,6 @@
 .kn-purp--mode:has(button:last-child[aria-pressed="true"])::before { translate: 100% 0; }
 .kn-purp--mode button, .kn-purp--mode button[aria-pressed="true"], .kn-purp--mode button:hover { border-color: transparent; background: none; }
 .kn-purp--mode button { min-height: 46px; font-size: 1rem; }
-.kn-dlg--fin .kn-row > .sm-lab:has(.kn-req) { font-size: .9375rem; }
 .kn-dlg--fin [data-for="link"] > .kn-row { grid-template-columns: 124px minmax(0, 1fr); }
 .kn-fin__top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .kn-fin__top .kn-row { grid-template-columns: 104px minmax(0, 1fr); gap: 0 8px; }
@@ -383,3 +381,21 @@
 .kn-notice.kn-ask .kn-btn { min-width: 132px; }
 .kn-from .kn-purp button[aria-pressed="false"] { background: #FCF7E9; }
 @media (min-width: 881px) { .kn-fin__pics, .kn-fin__pics .kn-ref__drop { min-height: 250px; } }
+
+/* ---------- 팝업 글자 위계 (사용자 요청 2026-11-30): 팝업 제목 24 · 영역 제목 18 · 주요 항목명 16 (600) / 일반 항목명 15 (500) / 입력 16 (400) / 보조 12 (400) ---------- */
+.kn-dlg .sm-lab { font-size: .9375rem; font-weight: var(--fw-5); color: var(--kn-ink); }
+.kn-dlg .kn-lab, .kn-dlg .kn-span > div > :is(span, label):first-child { font-size: 1rem; font-weight: var(--fw-6); color: var(--kn-ink); }
+.kn-dlg .kn-h { position: relative; display: block; margin: 0 0 10px; padding-left: 11px; font-size: 1.125rem; line-height: 1.3; font-weight: var(--fw-6); color: var(--kn-ink); }
+.kn-dlg .kn-h::before { content: ""; position: absolute; left: 0; top: calc(50% - 9px); width: 3px; height: 18px; border-radius: 2px; background: var(--kn-ink); }
+.kn-dlg :is(.sm-in, .kn-needle__in input) { font-weight: var(--fw-4); }
+.kn-dlg .kn-req, .kn-dlg .sm-note, .kn-dlg .kn-ref__drop small, .kn-dlg .kp-drop small { font-size: .75rem; font-weight: var(--fw-4); }
+.kn-dlg .kn-dl dt { font-size: .9375rem; font-weight: var(--fw-5); color: var(--kn-ink); }
+.kn-dlg .kn-dl dd { font-weight: var(--fw-4); }
+.kn-dlg .kn-span b { font-size: 1.1875rem; font-weight: var(--fw-5); }
+.kn-start__info > .kn-h, .kn-form > div > .kn-h { margin-top: 22px; }
+.kn-form > div > .kn-h:first-child { margin-top: 0; }
+.kn-dlg .kn-h + .kn-row { margin-top: 0; }
+.kn-start__info > .sm-f:has(> .kn-h) { margin-top: 20px; }
+.kn-date { display: block; }
+.kn-date__text { display: none; }
+.kn-dlg .kn-form .sm-types { display: flex; flex-wrap: wrap; } /* 여행 일정 팝업의 6칸 격자가 걸리지 않게 */
