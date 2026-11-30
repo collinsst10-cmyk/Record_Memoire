@@ -1,6 +1,6 @@
 /* 여행장소 (2026-11-30 전면 개편, PC): 여행지 찾기 → 일정 바 → 선택한 여행지(도시 정보 | 관광지 앨범) → 추천 관광지
    travel.css 다음에 로드. 도시 한 칸의 높이는 관광지 개수와 상관없이 --stop-h 로 고정 */
-.hm[data-sec="places"] { --stop-h: 244px; --al-w: 140px; --al-n: 5; --st-beige: #F3ECD9; }
+.hm[data-sec="places"] { --stop-h: 244px; --al-w: 140px; --al-n: 5; }
 
 /* ---------- 여행지 찾기 (최상단 · 보조 영역) ---------- */
 .pl-find { margin-bottom: 16px; }
@@ -34,40 +34,51 @@
 .pl-slot { position: absolute; left: 0; right: 0; border: 2px dashed #A8C6E7; border-radius: 16px; background: rgba(168, 198, 231, 0.14); pointer-events: none; }
 .pl-cities.is-sorting { user-select: none; -webkit-user-select: none; }
 .pl-cities.is-sorting .pl-stop { transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1); }
-.pl-cities .pl-stop.is-lifted { z-index: 5; transition: none; box-shadow: inset 0 0 0 1px #E5DDC4, 0 12px 26px -16px rgba(32, 58, 89, 0.5); }
+.pl-cities .pl-stop.is-lifted { z-index: 5; transition: none; box-shadow: inset 0 0 0 2px #A8C6E7, 0 16px 30px -18px rgba(32, 58, 89, 0.55); }
 .pl-cities .pl-stop.is-settling { z-index: 5; transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1); }
 @media (prefers-reduced-motion: reduce) { .pl-cities.is-sorting .pl-stop, .pl-cities .pl-stop.is-settling { transition: none; } }
 
-/* 왼쪽: 도시 정보 · 관리 */
-.pl-stop__info { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px 12px; border-radius: 12px; background: var(--st-beige); color: #203A59; cursor: pointer; transition: background-color var(--dur-fast, 160ms) ease; }
-.pl-stop__info:hover { background: #F0E7CE; }
-.pl-stop.is-selected .pl-stop__info { background: #FFF2B2; }
-.pl-stop__head { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-sm); line-height: 24px; color: #526D87; }
-.pl-stop__head .pl-handle { flex: none; height: 24px; padding: 0; background-position: 4px 2px, 12px 2px; }
-.pl-stop__no { font-variant-numeric: tabular-nums; }
-.pl-stop__country { display: flex; align-items: center; gap: 6px; overflow: hidden; min-width: 0; white-space: nowrap; color: #203A59; }
-.pl-stop__moves { display: flex; flex: none; gap: 2px; margin-left: auto; }
+/* 왼쪽: 도시 정보 — 순서 이동 바 / 사진 + 도시 / 날짜 + 삭제 */
+.pl-stop__info { display: flex; flex-direction: column; min-width: 0; overflow: hidden; container-type: inline-size; border-radius: 12px; background: #F7F1E1; box-shadow: inset 0 0 0 1px #E6DDC3; color: #203A59; cursor: pointer; transition: background-color var(--dur-fast, 160ms) ease, box-shadow var(--dur-fast, 160ms) ease; }
+.pl-stop__info:hover { background: #F4ECD6; box-shadow: inset 0 0 0 1px #D9CDA9; }
+.pl-stop.is-selected .pl-stop__info { background: #FFF6CC; box-shadow: inset 0 0 0 1.5px #E5C45F; }
+.pl-stop__bar { display: flex; flex: none; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 4px; background: #E9DFC4; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transition: background-color var(--dur-fast, 160ms) ease; }
+.pl-stop__bar:hover { background: #E2D6B5; }
+.pl-stop.is-selected .pl-stop__bar { background: #FFE08A; }
+.pl-stop.is-selected .pl-stop__bar:hover { background: #FBD873; }
+.pl-stop__bar:active { cursor: grabbing; }
+.pl-mv { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 0.8125rem; color: #3B5474; cursor: inherit; touch-action: none; }
+.pl-mv i { flex: none; width: 10px; height: 16px; background: radial-gradient(circle, #203A59 1.5px, transparent 1.8px) 0 0 / 5px 5.33px; }
+.pl-mv:focus-visible { outline: 2px solid #203A59; outline-offset: -1px; }
+.pl-stop__no { font-size: 0.9375rem; font-weight: var(--fw-4); color: #203A59; font-variant-numeric: tabular-nums; }
+.pl-stop__moves { display: flex; flex: none; gap: 4px; margin-left: auto; cursor: default; }
 .pl-ic { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: none; color: #203A59; cursor: pointer; transition: background-color var(--dur-fast, 160ms) ease; }
 .pl-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pl-ic:hover:not([disabled]) { background: rgba(31, 58, 95, 0.09); }
 .pl-ic[disabled] { opacity: .28; cursor: default; }
+.pl-stop__moves .pl-ic { width: 26px; height: 24px; border: 1px solid #CDBF97; border-radius: 7px; background: #FFFDF4; }
+.pl-stop__moves .pl-ic svg { width: 14px; height: 14px; }
+.pl-stop__moves .pl-ic:hover:not([disabled]) { background: #FFF2B2; }
+.pl-stop__moves .pl-ic[disabled] { opacity: 1; border-color: #DDD4BC; background: rgba(255, 253, 244, 0.45); color: #B5B3A6; }
 .pl-ic:focus-visible, .pl-stop__pick:focus-visible, .pl-stop__del:focus-visible, .pl-al__btn:focus-visible, .pl-ph__x:focus-visible { outline: 2px solid #203A59; outline-offset: 1px; }
-.pl-stop__main { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.pl-stop__pic { flex: none; display: block; width: 116px; height: 78px; overflow: hidden; border-radius: 12px; background: #E3EAF3; }
+.pl-stop__main { display: flex; flex: 1; align-items: center; gap: 16px; min-width: 0; min-height: 0; padding: 12px 14px; }
+.pl-stop__pic { flex: none; display: block; width: 132px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #E3EAF3; }
 .pl-stop__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pl-stop__pick { min-width: 0; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
-.pl-stop__pick b { display: block; overflow: hidden; font-size: 1.625rem; font-weight: var(--fw-4); line-height: 1.2; text-overflow: ellipsis; word-break: keep-all; }
-.pl-stop__pick.is-long b { font-size: 1.25rem; }
-.pl-stop__pick span { display: block; overflow: hidden; font-size: var(--fs-sm); line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; color: #526D87; }
-.pl-stop__foot { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(31, 58, 95, 0.14); }
-.pl-stop__term { overflow: hidden; height: 24px; font-family: var(--font-date); font-size: 1.0625rem; line-height: 24px; text-align: center; white-space: nowrap; }
-.pl-stop__term i { font-style: normal; font-size: .78em; color: #526D87; }
-.pl-stop__acts { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pl-stop .pl-nights { padding: 2px; }
-.pl-stop .pl-nights button { width: 28px; height: 28px; }
-.pl-stop__kind { padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); }
-.pl-stop__del { height: 32px; padding: 0 14px; border: 1px solid #D9BDB6; border-radius: 10px; background: #FFFDF4; font: inherit; font-size: var(--fs-sm); color: #8A5A52; cursor: pointer; transition: background-color var(--dur-fast, 160ms) ease; }
-.pl-stop__del:hover { background: #F3E4E0; }
+.pl-stop__pick { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.pl-stop__country { display: flex; align-items: center; gap: 6px; overflow: hidden; font-size: var(--fs-sm); line-height: 1.4; white-space: nowrap; color: #526D87; }
+.pl-stop__pick b { display: -webkit-box; overflow: hidden; margin: 2px 0; font-size: 1.75rem; font-weight: var(--fw-4); line-height: 1.18; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.pl-stop__pick.is-long b { font-size: 1.375rem; }
+.pl-stop__pick.is-xlong b { font-size: 1.1875rem; }
+.pl-stop__sub { display: block; overflow: hidden; font-size: var(--fs-sm); line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; color: #526D87; }
+.pl-stop__foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; height: 48px; margin: 0 14px; border-top: 1px solid rgba(31, 58, 95, 0.13); }
+.pl-stop__term { display: flex; flex: none; align-items: baseline; font-size: clamp(0.875rem, 5.9cqi, 1.3125rem); line-height: 1; white-space: nowrap; color: #203A59; font-variant-numeric: tabular-nums; }
+.pl-stop__term b { font-weight: var(--fw-3); letter-spacing: 0.01em; }
+.pl-stop__term i { margin-left: 1px; font-style: normal; font-size: max(0.6875rem, .6em); color: #71869C; }
+.pl-stop__term em { margin: 0 .42em; font-style: normal; font-weight: var(--fw-2); color: #71869C; }
+.pl-stop__del { flex: none; height: 28px; padding: 0 12px; border: 1px solid #DCC7BF; border-radius: 8px; background: #FFFDF4; font: inherit; font-size: 0.8125rem; color: #8A5A52; cursor: pointer; transition: background-color var(--dur-fast, 160ms) ease; }
+.pl-stop__del:hover { background: #F3E4E0; border-color: #CFAFA6; }
+
+@container (max-width: 310px) { .pl-stop__main { gap: 12px; } .pl-stop__pic { width: 104px; } .pl-stop__pick b { font-size: 1.375rem; } .pl-stop__pick.is-long b, .pl-stop__pick.is-xlong b { font-size: 1.0625rem; } }
 
 /* 오른쪽: 관광지 앨범 */
 .pl-album { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -153,4 +164,4 @@
   .pl-dlg .pl-al__grid { justify-content: normal; }
 }
 @media (min-width: 881px) and (max-width: 1179px) { .hm[data-sec="places"] { --al-n: 4; } }
-@media (max-width: 880px) { .hm[data-sec="places"] { --al-n: 3; } .pl-days { display: none; } .pl-days + .pl-barwrap { margin-top: 14px; } .pl-stop__del { height: 44px; } .pl-ic { width: 44px; height: 40px; } .pl-stop .pl-nights button { width: 40px; height: 40px; } .pl-al__head { flex-wrap: wrap; } }
+@media (max-width: 880px) { .hm[data-sec="places"] { --al-n: 3; } .pl-days { display: none; } .pl-days + .pl-barwrap { margin-top: 14px; } .pl-stop__bar, .pl-stop__foot { height: 52px; } .pl-stop__del { height: 44px; } .pl-ic, .pl-stop__moves .pl-ic { width: 44px; height: 40px; } .pl-al__head { flex-wrap: wrap; } }
