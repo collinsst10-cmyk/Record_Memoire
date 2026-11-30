@@ -1,27 +1,31 @@
 /**
- * 카페탐방 — 전체개요 · 가보고 싶은 카페 · 방문 기록 · 카페 지도 (2026-11-29, PC 기준)
+ * 카페탐방 — 전체개요 · 카페 찾기 · 가보고 싶은 카페 · 방문 기록 · 카페 지도 (2026-11-30 전면 개선, PC 기준)
  * ---------------------------------------------------------
- * 데이터는 JJ.cafes (카페 · 방문 · 평가를 나눠 저장). 카페 정보는 한 번만 두고 방문 기록은 cafeId 로 연결
+ * 흐름: 카페 찾기(임시 선택 → 등록 확정) → 가보고 싶은 카페(카드 수집) → 방문 기록 → 지도 · 전체개요(성취) 갱신
+ * 데이터는 JJ.cafes 하나 (카페 · 방문 · 평가 · 달성 기록). 카페 정보는 한 번만 두고 방문 기록은 cafeId 로 연결
+ *   가보고 싶은 카페 = wish 인 카페(목표 카페). 방문해도 목록에 남고 「방문 완료」로 바뀜. 재방문은 방문 횟수만 늘어남
+ *   목록에서 삭제: 방문 기록이 있으면 wish 만 끔(기록 · 사진은 남김), 없으면 카페를 지움
+ * 화면 조각: views/cafe-find.js(카페 찾기) · cafe-map.js(카페 지도) · cafe-home.js(전체개요 · 축하) — 이 파일은 컬렉션 · 방문 기록 · 팝업
  * 팝업 하나(dialog)를 같이 씀: 카페 상세 · 방문 기록 상세 · 카페 등록/수정 · 방문 기록 등록/수정
  * 사진: JJ.cloud.uploadPhoto (드라이브) · 영상: 서버 majiUpload (6MB 이하). 저장을 눌렀을 때만 올림
- * 지도: 네이버 지도 — 공통 연동 JJ.maps(maps.js)로만 부름. 지도가 안 되어도(키 없음 · 인증 실패 · 오프라인) 등록 · 기록은 그대로 동작
+ * 네이버 지도(JJ.maps)는 등록 양식의 위치 지정과 「네이버 지도에서 보기」 링크에만 씀 — 지도가 안 되어도 등록 · 기록은 그대로 동작
  */
 JJ.views.cafes = (function () {
-  const D = () => JJ.cafes;
+  const D = () => JJ.cafes, Q = () => JJ.cafeQuest, P = () => JJ.cafeParts;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const TABS = [["overview", "전체개요"], ["wish", "가보고 싶은 카페"], ["visits", "방문 기록"], ["map", "카페 지도"]];
+  const TABS = [["overview", "전체개요"], ["find", "카페 찾기"], ["wish", "가보고 싶은 카페"], ["visits", "방문 기록"], ["map", "카페 지도"]];
   const AGAIN = [["yes", "다시 갈래요"], ["maybe", "글쎄요"], ["no", "한 번이면 충분해요"]];
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 이 기기에만 보관돼요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
+  const SORTS = [["new", "최근 등록순"], ["old", "오래된 등록순"], ["name", "이름순"], ["region", "지역순"], ["visits", "방문 횟수순"]];
   const MAX_MEDIA = 20, MAX_VIDEO = 6 * 1024 * 1024;
   const people = () => JJ.config.peopleFull || JJ.config.people;
   const label = (xs, k) => (xs.find(([v]) => v === k) || ["", ""])[1];
-  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const won = (n) => `${JJ.num(n)}원`;
   const href = (k) => (k === "overview" ? "#/cafes" : `#/cafes/${k}`);
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 
   let tab = "overview";
-  let mapFilter = "all";
+  const wishSt = { region: "", status: "all", sort: "new" }; // 가보고 싶은 카페의 필터 · 정렬 (페이지를 여는 동안 유지)
 
   // 로그인한 사람이 두 사람 중 누구인지 (0 김준호 · 1 김조안 · 모르면 null)
   function me() {
@@ -41,82 +45,84 @@ JJ.views.cafes = (function () {
   const photosOf = (v) => (v.media || []).filter((m) => !isVideo(m));
   const visitCover = (v) => photosOf(v).find((m) => m.id === v.cover) || photosOf(v)[0] || null;
   const cafeCover = (c) => c.image || D().visits(c.id).map(visitCover).find(Boolean) || null;
+  const artImg = (c) => `<img src="${Q().artSrc(Q().artOf(c))}" alt="" loading="lazy">`;
 
   /* ---------- 글 조각 ---------- */
-  // 지역: 주소의 앞 두 마디 (서울특별시 성동구 … → 서울 성동구)
-  function region(a) {
-    const t = String(a || "").trim().split(/\s+/);
-    if (!t[0]) return "";
-    t[0] = t[0].replace(/(특별자치시|특별자치도|특별시|광역시)$/, "").replace(/^경상남도$/, "경남").replace(/^경상북도$/, "경북").replace(/^전라남도$/, "전남").replace(/^전라북도$/, "전북").replace(/^충청남도$/, "충남").replace(/^충청북도$/, "충북").replace(/^(경기|강원)도$/, "$1");
-    return t.slice(0, 2).join(" ");
-  }
+  // 지역: 시 · 도 + 시 · 군 · 구 (서울 성동구). 주소에서 알 수 없으면 주소의 앞 두 마디
+  const region = (c) => Q().regionText(c) || String(c.address || "").trim().split(/\s+/).slice(0, 2).join(" ");
   const stars = (n) => (n == null ? "" : `<span class="cf-star"><span aria-hidden="true">★</span><span class="cf-sr">평점</span> ${Number(n).toFixed(1)}</span>`);
   const starRow = (n) => `<span class="cf-stars" role="img" aria-label="별점 ${n}점">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? "is-on" : ""}">★</i>`).join("")}</span>`;
   const dots = (xs) => xs.filter(Boolean).join('<i class="cf-dot" aria-hidden="true">·</i>');
   const frame = (m, name) => (m ? `<span class="cf-pic">${img(m, name)}</span>` : `<span class="cf-pic cf-pic--none"><span>${esc(name)}</span></span>`);
+  // 사진이 없으면 유형 그림 (실제 카페 사진을 따로 불러오지 않음)
+  const picture = (c, m, full) => (m ? `<span class="cf-pic">${img(m, c.name, full)}</span>` : `<span class="cf-pic cq-artpic">${artImg(c)}</span>`);
 
   /* ---------- 카드 ---------- */
-  function cafeCard(c) {
-    return `<li class="cf-item" data-flip="${esc(c.id)}"><button class="cf-card" type="button" data-cafe="${esc(c.id)}">
-      ${frame(cafeCover(c), c.name)}
-      <span class="cf-card__name">${esc(c.name)}</span>
-      <span class="cf-card__meta">${dots([esc(region(c.address)), esc(whoName(c)), c.createdAt ? `${JJ.date.dot(JJ.date.toISO(new Date(c.createdAt)))} 등록` : ""])}</span>
-      ${c.reason ? `<span class="cf-card__note">${esc(c.reason)}</span>` : ""}
-    </button></li>`;
+  // 가보고 싶은 카페: 수집 카드 (그림 · 이름 · 지역 · 유형 · 메모 | 방문 상태 · 지도 · 더보기)
+  function wishCard(c) {
+    const vs = D().visits(c.id), n = vs.length, tier = Q().visitTier(n), id = esc(c.id);
+    const types = Q().typesOf(c).map(Q().typeLabel);
+    return `<li class="cq-card${n ? " is-seen" : ""} cq-card--v${tier}" data-flip="${id}" data-card="${id}">
+      <button class="cq-card__main" type="button" data-cafe="${id}">
+        <span class="cq-card__art">${artImg(c)}${n ? '<i class="cq-stamp">방문 완료</i>' : ""}</span>
+        <span class="cq-card__name">${esc(c.name)}</span>
+        <span class="cq-card__meta">${esc(region(c) || "지역 미상")}</span>
+        <span class="cq-card__addr">${esc(c.address || "")}</span>
+        ${types.length ? `<span class="cq-card__types">${types.map((t) => `<i>${esc(t)}</i>`).join("")}</span>` : ""}
+        ${c.reason ? `<span class="cq-card__note">${esc(c.reason)}</span>` : ""}
+      </button>
+      <div class="cq-card__foot">
+        <span class="cq-card__state">${n ? `<b class="cq-times cq-times--${tier}">${n}회 방문</b><span>${esc(vs[0].date.slice(2).replace(/-/g, "."))}</span>` : "미방문"}</span>
+        <button class="cq-card__map" type="button" data-map-cafe="${id}"${c.lat == null ? ' disabled title="위치 정보가 없어요"' : ""}>지도</button>
+        <details class="cq-more"><summary aria-label="${esc(c.name)} 더보기">⋯</summary><div class="cq-more__menu">
+          <button type="button" data-act="visit" data-id="${id}">방문 기록 추가</button>
+          <button type="button" data-act="edit" data-id="${id}">메모 · 유형 · 그림 수정</button>
+          <button type="button" data-act="drop" data-id="${id}">목록에서 삭제</button>
+        </div></details>
+      </div></li>`;
   }
   function visitCard(v) {
     const c = D().cafe(v.cafeId), all = D().visits(c.id), nth = all.length - all.findIndex((x) => x.id === v.id);
     return `<li class="cf-item" data-flip="${esc(v.id)}"><button class="cf-card" type="button" data-visit="${esc(v.id)}">
-      ${frame(visitCover(v) || c.image, c.name)}
+      ${picture(c, visitCover(v) || c.image)}
       <span class="cf-card__row"><span class="cf-card__name">${esc(c.name)}</span>${stars(D().visitStars(v.id))}</span>
-      <span class="cf-card__meta">${dots([esc(region(c.address)), JJ.date.dot(v.date), all.length > 1 ? `${nth}번째 방문` : ""])}</span>
+      <span class="cf-card__meta">${dots([esc(region(c)), JJ.date.dot(v.date), all.length > 1 ? `${nth}번째 방문` : ""])}</span>
     </button></li>`;
   }
-  const grid = (cards) => `<ul class="cf-grid" role="list">${cards.join("")}</ul>`;
   const empty = (text) => `<p class="cf-empty">${text}</p>`;
-  const addWish = `<button class="cf-btn cf-btn--navy" type="button" data-add-wish>+ 카페 추가</button>`;
-  const addVisit = `<button class="cf-btn cf-btn--navy" type="button" data-add-visit>+ 방문 기록 추가</button>`;
 
-  /* ---------- 화면 4개 ---------- */
+  /* ---------- 화면 ---------- */
+  const seg = (name, items, cur) => `<div class="cf-seg" role="group">${items.map(([k, l]) => `<button type="button" data-${name}="${esc(k)}" aria-pressed="${k === cur}">${l}</button>`).join("")}</div>`;
   const bodies = {
-    overview() {
-      const seen = D().visited(), wish = D().wishes(), again = seen.filter((c) => D().again(c.id));
-      const stat = (n, text, k) => `<a class="cf-stat" href="${href(k)}"><span>${text}</span><strong>${JJ.num(n)}</strong></a>`;
-      const sec = (title, k, html) => `<section class="cf-sec"><div class="cf-sec__head"><h2>${title}</h2><a href="${href(k)}">전체 보기</a></div>${html}</section>`;
-      return `
-        <header class="cf-head">
-          <div>
-            <p class="cf-head__en">OUR COFFEE JOURNEY</p>
-            <h1>우리의 카페 이야기</h1>
-            <p class="cf-head__desc">커피 한 잔과 함께 쌓아가는 우리의 순간들.</p>
-          </div>
-          <div class="cf-statbar" aria-label="카페탐방 현황">${stat(seen.length, "방문한 카페", "visits")}${stat(wish.length, "가보고 싶은 카페", "wish")}${stat(again.length, "다시 가고 싶은 카페", "visits")}</div>
-        </header>
-        ${sec("최근 방문한 카페", "visits", seen.length ? grid(seen.slice(0, 3).map((c) => visitCard(D().visits(c.id)[0]))) : empty("아직 방문 기록이 없어요."))}
-        ${sec("가보고 싶은 카페", "wish", wish.length ? grid(wish.slice(0, 3).map(cafeCard)) : empty("가보고 싶은 카페를 등록해 보세요."))}`;
-    },
+    overview: () => P().home.html({ visitCard }),
+    find: () => P().find.html(),
     wish() {
-      const xs = D().wishes();
-      return `<div class="cf-bar"><h1>가보고 싶은 카페 <small>${xs.length}</small></h1>${addWish}</div>${xs.length ? grid(xs.map(cafeCard)) : empty("아직 등록한 카페가 없어요. 함께 가보고 싶은 카페를 추가해 보세요.")}`;
+      const all = D().cafes().filter((c) => c.wish), seen = (c) => D().isVisited(c);
+      const by = new Map();
+      all.forEach((c) => { const k = Q().sidoOf(c) || "기타"; by.set(k, (by.get(k) || 0) + 1); });
+      if (wishSt.region && !by.has(wishSt.region)) wishSt.region = "";
+      const regions = [["", `전체 ${all.length}`]].concat([...by.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, `${k} ${n}`]));
+      const n = (c) => D().visits(c.id).length, at = (c) => c.createdAt || "";
+      const sort = { new: (a, b) => (at(a) < at(b) ? 1 : -1), old: (a, b) => (at(a) > at(b) ? 1 : -1), name: (a, b) => a.name.localeCompare(b.name, "ko"), region: (a, b) => region(a).localeCompare(region(b), "ko") || a.name.localeCompare(b.name, "ko"), visits: (a, b) => n(b) - n(a) || (at(a) < at(b) ? 1 : -1) }[wishSt.sort];
+      const xs = all.filter((c) => (!wishSt.region || (Q().sidoOf(c) || "기타") === wishSt.region) && (wishSt.status === "all" || (wishSt.status === "done") === seen(c))).sort(sort);
+      return `<div class="cf-bar"><h1>가보고 싶은 카페 <small>${all.length}</small></h1><a class="cf-btn cf-btn--navy" href="#/cafes/find">카페 찾기</a></div>
+        ${all.length ? `<div class="cq-filters">
+          <div class="cq-chips" role="group" aria-label="지역">${regions.map(([k, l]) => `<button type="button" data-wf-region="${esc(k)}" aria-pressed="${k === wishSt.region}">${esc(l)}</button>`).join("")}</div>
+          ${seg("wf-status", [["all", "전체"], ["todo", "미방문"], ["done", "방문 완료"]], wishSt.status)}
+          <select class="cq-in cq-in--sort" data-wf-sort aria-label="정렬">${SORTS.map(([k, l]) => `<option value="${k}"${k === wishSt.sort ? " selected" : ""}>${l}</option>`).join("")}</select>
+        </div>` : ""}
+        ${xs.length ? `<ul class="cq-cards" role="list">${xs.map(wishCard).join("")}</ul>` : empty(all.length ? "조건에 맞는 카페가 없어요." : '아직 등록한 카페가 없어요. <a class="cf-link" href="#/cafes/find">카페 찾기</a>에서 함께 가보고 싶은 카페를 모아 보세요.')}`;
     },
     visits() {
       const xs = D().visits();
-      return `<div class="cf-bar"><h1>방문 기록 <small>${xs.length}</small></h1>${addVisit}</div>${xs.length ? grid(xs.map(visitCard)) : empty("아직 방문 기록이 없어요. 함께 다녀온 카페를 남겨 보세요.")}`;
+      return `<div class="cf-bar"><h1>방문 기록 <small>${xs.length}</small></h1><button class="cf-btn cf-btn--navy" type="button" data-add-visit>+ 방문 기록 추가</button></div>${xs.length ? `<ul class="cf-grid cf-grid--4" role="list">${xs.map(visitCard).join("")}</ul>` : empty("아직 방문 기록이 없어요. 함께 다녀온 카페를 남겨 보세요.")}`;
     },
-    map() {
-      return `<div class="cf-bar"><h1>카페 지도</h1><div class="cf-seg" role="group" aria-label="지도에 표시할 카페">${[["all", "전체"], ["seen", "방문한 카페"], ["wish", "가보고 싶은 카페"]].map(([k, l]) => `<button type="button" data-map-filter="${k}" aria-pressed="${mapFilter === k}">${k === "all" ? "" : `<i class="cf-key cf-key--${k}" aria-hidden="true"></i>`}${l}</button>`).join("")}</div></div>
-        <div class="cf-map jj-map" data-map role="region" aria-label="카페 지도"></div>
-        <p class="cf-noloc" data-noloc></p>`;
-    },
-  };
-  const noloc = () => {
-    const xs = D().cafes().filter((c) => c.lat == null);
-    return xs.length ? `위치가 없는 카페 ${xs.length}곳 · ${xs.map((c) => `<button type="button" data-cafe="${esc(c.id)}">${esc(c.name)}</button>`).join(" ")}` : "";
+    map: () => P().map.html(),
   };
 
-  /* ---------- 지도 (JJ.maps) ---------- */
+  /* ---------- 네이버 지도 (등록 양식의 위치 · 링크) ---------- */
   const PROVIDER = JJ.maps.providerFor({ scope: "cafe" });
-  const HOME = { center: [35.2, 128.86], zoom: 10 }; // 등록한 카페가 없을 때: 창원 · 부산을 포함한 경남권
+  const HOME = { center: [35.2, 128.86], zoom: 10 }; // 위치를 아직 모를 때: 창원 · 부산을 포함한 경남권
   const pinHtml = (kind) => `<span class="cf-pin cf-pin--${kind}"></span>`;
   const PIN = [26, 32];
   const links = (c) => JJ.maps.links(PROVIDER, { name: c.name, address: c.address, lat: c.lat, lng: c.lng, link: (JJ.maps.parseNaverLink(c.naverLink) || {}).url });
@@ -125,43 +131,10 @@ JJ.views.cafes = (function () {
   const plainAddr = (q) => q.replace(/\([^)]*\)/g, " ").replace(/\s(지하\s*)?[A-Za-z]?\d+\s*(층|호)(?=\s|,|$)/g, " ").replace(/\s+/g, " ").trim();
   const findPlaces = (q) => JJ.maps.geocode(PROVIDER, plainAddr(q));
 
-  /* ---------- 모핑: 하위 메뉴를 옮기거나 목록이 바뀌어도 같은 카드 · 밑줄이 제자리에서 이어져 움직임 ---------- */
-  // 공통 모션 엔진(JJ.motion)이 있으면 라우터가 이어 주므로 여기서는 하지 않음
-  let last = null; // { rects, line }
-  function snap(root) {
-    const rects = new Map(), y = window.scrollY;
-    root.querySelectorAll("[data-flip]").forEach((el) => { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) rects.set(el.dataset.flip, { x: r.left, y: r.top + y, w: r.width, h: r.height }); });
-    const l = root.querySelector(".cf-tab.is-active"), b = l && l.getBoundingClientRect();
-    return { rects, line: b && { x: b.left, w: b.width }, at: Date.now() };
-  }
-  function morph(root, from) {
-    if (!from || JJ.motion || reduce() || matchMedia("(max-width: 880px)").matches) return;
-    const opt = { duration: 420, easing: "cubic-bezier(.22,.75,.25,1)" };
-    const line = root.querySelector(".cf-tabs__line");
-    const cur = root.querySelector(".cf-tab.is-active");
-    if (line && from.line && cur) {
-      const b = cur.getBoundingClientRect();
-      if (Math.abs(b.left - from.line.x) > 1) line.animate([{ transform: `translateX(${from.line.x - b.left}px)`, width: `${from.line.w}px` }, { transform: "none", width: `${b.width}px` }], opt);
-    }
-    if (!from.rects.size) return;
-    requestAnimationFrame(() => { // 화면 맨 위로 옮긴 다음의 자리를 기준으로
-      const y = window.scrollY;
-      root.querySelectorAll("[data-flip]").forEach((el) => {
-        const a = from.rects.get(el.dataset.flip), r = el.getBoundingClientRect();
-        if (!r.width) return;
-        if (!a) { el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { ...opt, duration: 300 }); return; }
-        const dx = a.x - r.left, dy = a.y - (r.top + y);
-        if (Math.abs(dx) + Math.abs(dy) + Math.abs(a.w - r.width) < 1) return;
-        el.style.transformOrigin = "0 0";
-        el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${a.w / r.width})` }, { transform: "none" }], opt);
-      });
-    });
-  }
-
   function render(params) {
     tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
     return `
-      <div class="container cf" data-cf>
+      <div class="container cf cf--${tab}" data-cf>
         <nav class="cf-tabs" aria-label="카페탐방 메뉴">${TABS.map(([k, l]) => `<a class="cf-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="cf-tabs__line" aria-hidden="true"></i></nav>
         <p class="cf-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
         <div data-body>${bodies[tab]()}</div>
@@ -170,7 +143,7 @@ JJ.views.cafes = (function () {
 
   function mount(root) {
     const area = root.querySelector("[data-cf]"), body = area.querySelector("[data-body]");
-    let alive = true, map = null, closeDlg = null;
+    let alive = true, closeDlg = null;
 
     /* 밑줄 위치 */
     const line = area.querySelector(".cf-tabs__line");
@@ -178,104 +151,55 @@ JJ.views.cafes = (function () {
     setLine();
     document.fonts && document.fonts.ready.then(() => alive && setLine());
     window.addEventListener("resize", setLine);
-    morph(area, last && Date.now() - last.at < 1000 ? last : null);
-    last = null;
+
+    /* 저장: 변경 전후의 성취를 견줘 새로 이룬 것(레벨 · 배지 · 지역 정복)을 축하 */
+    function commit(ops) {
+      const before = P().home.snapshot();
+      D().send(ops);
+      P().home.cheer(before, P().home.snapshot());
+    }
+    const ctx = { me, commit, editVisit: (v, id) => editVisit(v, id) };
+
+    /* 화면 조각 (카페 찾기 · 지도 · 전체개요) */
+    const myTab = tab; // 정리할 때는 이미 다음 화면일 수 있음
+    const full = myTab === "find" || myTab === "map"; // 한 화면에 들어오게 높이를 맞추는 화면
+    const footer = document.querySelector(".site-footer"), footerWas = footer && footer.hidden;
+    let part = null;
+    function fit() {
+      const el = body.querySelector("[data-find], [data-maprow]");
+      if (!el) return;
+      const room = document.documentElement.clientHeight - (el.getBoundingClientRect().top + window.scrollY) - 24;
+      el.style.height = Math.max(440, Math.floor(room)) + "px";
+      if (part && part.resize) part.resize();
+    }
+    if (full) {
+      if (footer) footer.hidden = true; // 불필요한 세로 스크롤이 생기지 않게
+      fit();
+      window.addEventListener("resize", fit);
+    }
+    if (myTab === "find") part = P().find.mount(body, ctx);
+    else if (myTab === "map") part = P().map.mount(body, ctx);
+    else if (myTab === "overview") part = P().home.mount(body);
+    if (full) document.fonts && document.fonts.ready.then(() => alive && fit());
 
     function draw() {
       if (!alive) return;
-      if (tab === "map") { drawPins(); return; }
-      const from = snap(area), paint = () => { body.innerHTML = bodies[tab](); };
+      if (part && part.update) { part.update(); return; }
+      const paint = () => { body.innerHTML = bodies[tab](); };
       if (JJ.motion && JJ.motion.swap) JJ.motion.swap(body, paint); else paint();
       JJ.cloud.hydrate(body);
-      morph(area, from);
     }
-
-    /* ---------- 지도 화면 ---------- */
-    let fitted = false, mapError = null, shown = null; // shown: 팝업이 열린 카페 id
-    let pins = []; // [{ id, mk }]
-    const myTab = tab; // 정리할 때는 이미 다음 화면일 수 있음
-    const footer = document.querySelector(".site-footer"), footerWas = footer && footer.hidden;
-    const kindOf = (c) => (D().isVisited(c) ? "seen" : "wish");
-    const onMap = () => D().cafes().filter((c) => mapFilter === "all" || mapFilter === kindOf(c));
-    // PC: 화면에 남는 높이만큼 (아래 줄까지 한 화면에)
-    function sizeMap() {
-      const el = body.querySelector("[data-map]"), note = body.querySelector("[data-noloc]");
-      if (!el) return;
-      const room = document.documentElement.clientHeight - (el.getBoundingClientRect().top + window.scrollY) - (note ? note.offsetHeight : 0) - 34;
-      el.style.height = Math.max(360, Math.floor(room)) + "px";
-      if (map) map.resize();
+    function goMap(id) {
+      const c = D().cafe(id);
+      P().map.open({ cafe: id, sido: c ? Q().sidoOf(c) : "" });
+      JJ.router.go("/cafes/map");
     }
-    function drawPins() {
-      const note = body.querySelector("[data-noloc]");
-      if (note) note.innerHTML = noloc();
-      sizeMap();
-      if (mapError) { drawFallback(); return; }
-      if (!map) return;
-      const list = onMap().filter((c) => c.lat != null && c.lng != null);
-      map.closePopup();
-      pins.forEach((p) => p.mk.remove());
-      pins = list.map((c) => ({ id: c.id, mk: map.marker({ at: [c.lat, c.lng], html: pinHtml(kindOf(c)), size: PIN, title: c.name, onClick: () => (shown === c.id ? closePop() : openPop(c.id)) }) })); // 카페마다 표식 하나
-      const again = shown; shown = null;
-      if (again && list.some((c) => c.id === again)) openPop(again);
-      if (!fitted) { fitted = true; if (list.length) map.fit(list.map((c) => [c.lat, c.lng]), { pad: 70, max: 15 }); else map.view(HOME.center, HOME.zoom); }
-    }
-    function closePop() { shown = null; if (map) map.closePopup(); }
-    function openPop(id) {
-      const p = pins.find((x) => x.id === id);
-      if (!p || !D().cafe(id)) return;
-      shown = id;
-      map.popup(p.mk, popup(id), -2);
-    }
-    function popup(id) {
-      const c = D().cafe(id), el = document.createElement("div"), vs = D().visits(id), l = links(c);
-      const rate = [0, 1].map((p) => { const xs = vs.map((v) => D().reviews(v.id)[p]).filter((x) => x && x.stars).map((x) => x.stars); return xs.length ? `<span>${esc(people()[p])} ${stars(xs.reduce((a, b) => a + b, 0) / xs.length)}</span>` : ""; }).join("");
-      el.className = "cf-pop";
-      el.innerHTML = `${cafeCover(c) ? frame(cafeCover(c), c.name) : ""}
-        <div class="cf-pop__in">
-          <p class="cf-pop__state"><span><i class="cf-key cf-key--${kindOf(c)}" aria-hidden="true"></i>${vs.length ? `방문한 카페${vs.length > 1 ? ` · ${vs.length}번 방문` : ""}` : "가보고 싶은 카페"}</span><button type="button" data-pop-close>닫기</button></p>
-          <p class="cf-pop__name">${esc(c.name)}</p>
-          ${c.address ? `<p class="cf-pop__meta">${esc(c.address)}</p>` : ""}
-          ${vs.length ? `<p class="cf-pop__meta">최근 방문 ${JJ.date.dot(vs[0].date)}</p>` : ""}
-          ${rate ? `<p class="cf-pop__rate">${rate}</p>` : ""}
-          <p class="cf-pop__acts"><button class="cf-link" type="button" data-cafe="${esc(c.id)}">상세 기록 보기</button><a class="cf-link" href="${esc(l.place)}" target="_blank" rel="noopener">네이버 지도에서 보기</a>${l.route ? `<a class="cf-link" href="${esc(l.route)}" target="_blank" rel="noopener">길찾기</a>` : ""}</p>
-        </div>`;
-      // 지도 안에서는 이벤트가 화면까지 올라오지 않을 수 있어 여기서 바로 처리
-      el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); if ("popClose" in b.dataset) closePop(); else openCafe(b.dataset.cafe); });
-      setTimeout(() => JJ.cloud.hydrate(el));
-      return el;
-    }
-    // 지도를 쓸 수 없을 때: 안내 + 카페 목록 (상세 · 네이버 지도 링크는 그대로)
-    function drawFallback() {
-      const old = body.querySelector("[data-map]"), el = old.cloneNode(false), xs = onMap();
-      el.style.cssText = `height:${old.style.height}`; // 지도 회사가 남긴 배경 · 이벤트를 지우기 위해 새 상자로
-      old.replaceWith(el);
-      el.classList.add("is-off");
-      el.innerHTML = `<div class="cf-off"><p>${esc(mapError.message)}</p><p class="cf-small">카페 등록과 방문 기록은 그대로 쓸 수 있어요.</p>
-        ${xs.length ? `<ul role="list">${xs.map((c) => `<li><i class="cf-key cf-key--${kindOf(c)}" aria-hidden="true"></i><button type="button" data-cafe="${esc(c.id)}">${esc(c.name)}</button><span>${esc(region(c.address))}</span></li>`).join("")}</ul>` : ""}</div>`;
-    }
-    function failMap(e) {
-      if (!alive || tab !== "map" || mapError) return;
-      mapError = e;
-      if (map) { try { map.destroy(); } catch (x) {} map = null; }
-      pins = [];
-      drawPins();
-    }
-    const onMapFail = (e) => { if (e.detail.provider === PROVIDER) failMap(e.detail.error); };
-    if (tab === "map") {
-      if (footer) footer.hidden = true; // 불필요한 세로 스크롤이 생기지 않게
-      window.addEventListener("resize", sizeMap);
-      document.addEventListener("jj:maps-fail", onMapFail);
-      drawPins();
-      (async () => {
-        const el = body.querySelector("[data-map]");
-        try {
-          const m = await JJ.maps.create(el, { provider: PROVIDER, ...HOME, wheel: true });
-          if (!alive || mapError) { m.destroy(); return; }
-          map = m;
-          map.onClick(closePop);
-          drawPins();
-        } catch (e) { failMap(e); }
-      })();
+    // 목록에서 삭제: 방문 기록 · 사진은 지우지 않음
+    function dropCafe(id) {
+      const c = D().cafe(id);
+      if (!c) return;
+      if (D().visits(id).length) { commit([{ coll: "cafes", item: { id, name: c.name, wish: false } }]); JJ.toast("목록에서 뺐어요. 방문 기록은 그대로 남아 있어요."); }
+      else { commit([{ coll: "cafes", id, del: true }]); JJ.toast("카페를 삭제했어요."); }
     }
 
     /* ---------- 팝업 껍데기 ---------- */
@@ -341,8 +265,9 @@ JJ.views.cafes = (function () {
     // 두 번 눌러 삭제
     function armDelete(btn, text, run) {
       let armed = false;
+      const base = btn.textContent;
       btn.addEventListener("click", () => {
-        if (!armed) { armed = true; btn.textContent = text; btn.classList.add("is-armed"); setTimeout(() => { armed = false; btn.textContent = "삭제"; btn.classList.remove("is-armed"); }, 4000); return; }
+        if (!armed) { armed = true; btn.textContent = text; btn.classList.add("is-armed"); setTimeout(() => { armed = false; btn.textContent = base; btn.classList.remove("is-armed"); }, 4000); return; }
         run();
       });
     }
@@ -352,12 +277,13 @@ JJ.views.cafes = (function () {
     function openCafe(id) {
       const html = () => {
         const c = D().cafe(id), vs = D().visits(id), link = safeUrl(c.link);
-        return `<div class="sm-box">${head(esc(c.name), dots([vs.length ? "방문한 카페" : "가보고 싶은 카페", esc(region(c.address)), stars(D().cafeStars(id))]))}
+        return `<div class="sm-box">${head(esc(c.name), dots([vs.length ? `방문 완료 · ${vs.length}회` : "미방문", esc(region(c)), stars(D().cafeStars(id))]))}
           <div class="sm-body cf-detail">
-            <div class="cf-detail__pic">${cafeCover(c) ? `<span class="cf-pic">${img(cafeCover(c), c.name, true)}</span>` : frame(null, c.name)}</div>
+            <div class="cf-detail__pic">${picture(c, cafeCover(c), true)}</div>
             <div class="cf-detail__info">
               <dl class="cf-dl">
                 ${row("주소", c.address ? esc(c.address) : "")}
+                ${row("카페 유형", esc(Q().typesOf(c).map(Q().typeLabel).join(" · ")))}
                 ${c.address || c.lat != null || c.naverLink ? `<div>${mapLinks(c)}</div>` : ""}
                 ${row("참고 링크", link ? `<a class="cf-link" href="${esc(link)}" target="_blank" rel="noopener">${esc(link.replace(/^https?:\/\/(www\.)?/, "").slice(0, 46))}</a>` : "")}
                 ${row(c.wish ? "가고 싶은 이유 · 메모" : "메모", c.reason ? `<span class="cf-pre">${esc(c.reason)}</span>` : "")}
@@ -366,19 +292,17 @@ JJ.views.cafes = (function () {
               <p class="cf-small">${dots([whoName(c) ? `등록 ${esc(whoName(c))}` : "", c.createdAt ? JJ.date.dot(JJ.date.toISO(new Date(c.createdAt))) : ""])}</p>
             </div>
           </div>
-          <div class="sm-foot"><div class="sm-acts cf-acts"><button class="sm-btn cf-del" type="button" data-del>삭제</button><button class="sm-btn" type="button" data-edit>수정</button><button class="sm-btn sm-btn--save" type="button" data-new-visit>방문 기록 추가</button></div></div></div>`;
+          <div class="sm-foot"><div class="sm-acts cf-acts">${c.wish || !vs.length ? '<button class="sm-btn cf-del" type="button" data-del>목록에서 삭제</button>' : '<button class="sm-btn cf-del" type="button" data-wish>가보고 싶은 카페에 추가</button>'}${c.lat != null ? '<button class="sm-btn" type="button" data-go-map>지도에서 보기</button>' : ""}<button class="sm-btn" type="button" data-edit>수정</button><button class="sm-btn sm-btn--save" type="button" data-new-visit>방문 기록 추가</button></div></div></div>`;
       };
       if (!D().cafe(id)) return;
       const bind = (dlg) => {
-        const n = D().visits(id).length;
         dlg.querySelector("[data-edit]").onclick = () => editCafe(D().cafe(id));
         dlg.querySelector("[data-new-visit]").onclick = () => editVisit(null, id);
         dlg.querySelectorAll("[data-open-visit]").forEach((b) => { b.onclick = () => openVisit(b.dataset.openVisit); });
-        armDelete(dlg.querySelector("[data-del]"), n ? `방문 기록 ${n}건까지 삭제` : "한 번 더 눌러 삭제", () => {
-          closeDlg(true);
-          D().send([{ coll: "cafes", id, del: true }]);
-          JJ.toast("카페를 삭제했어요.");
-        });
+        const del = dlg.querySelector("[data-del]"), wish = dlg.querySelector("[data-wish]"), toMap = dlg.querySelector("[data-go-map]");
+        if (del) armDelete(del, "한 번 더 눌러 삭제", () => { closeDlg(true); dropCafe(id); }); // 방문 기록은 남김
+        if (wish) wish.onclick = () => { commit([{ coll: "cafes", item: { id, name: D().cafe(id).name, wish: true } }]); JJ.toast("가보고 싶은 카페에 추가했어요."); };
+        if (toMap) toMap.onclick = () => { closeDlg(true); goMap(id); };
       };
       const d = openDlg(html(), { cls: "cf-dlg--wide", onData: (dlg, close) => { if (!D().cafe(id)) return close(true); dlg.innerHTML = html(); bind(dlg); JJ.cloud.hydrate(dlg); } });
       bind(d.dlg);
@@ -391,12 +315,12 @@ JJ.views.cafes = (function () {
         const v = D().visit(id), c = D().cafe(v.cafeId), media = v.media || [], rs = D().reviews(id);
         at = Math.min(at, Math.max(0, media.length - 1));
         const m = media[at];
-        const main = !m ? frame(c.image, c.name) : isVideo(m)
+        const main = !m ? picture(c, c.image) : isVideo(m)
           ? `<span class="cf-pic cf-pic--video" data-video="${at}">${m.src ? `<video src="${esc(m.src)}" controls></video>` : `<button class="cf-btn" type="button" data-play>영상 재생</button>`}</span>`
           : `<span class="cf-pic cf-pic--fit">${img(m, c.name, true)}</span>`;
         const review = (p) => { const r = rs[p]; return `<section class="cf-rev"><h3>${esc(people()[p])}</h3>${r && (r.stars || r.text || r.again)
           ? `${r.stars ? starRow(r.stars) : ""}${r.text ? `<p class="cf-pre">${esc(r.text)}</p>` : ""}${r.again ? `<p class="cf-small">재방문 의사 ${esc(label(AGAIN, r.again))}</p>` : ""}` : '<p class="cf-small">아직 평가하지 않았어요.</p>'}</section>`; };
-        return `<div class="sm-box">${head(esc(c.name), dots([JJ.date.long(v.date), esc(region(c.address)), stars(D().visitStars(id))]))}
+        return `<div class="sm-box">${head(esc(c.name), dots([JJ.date.long(v.date), esc(region(c)), stars(D().visitStars(id))]))}
           <div class="sm-body cf-detail">
             <div class="cf-detail__pic">${main}${media.length > 1 ? `<div class="cf-thumbs">${media.map((x, i) => `<button type="button" data-at="${i}" aria-label="${i + 1}번째 ${isVideo(x) ? "영상" : "사진"}" aria-pressed="${i === at}">${isVideo(x) ? "<span>영상</span>" : img(x, "")}</button>`).join("")}</div>` : ""}</div>
             <div class="cf-detail__info">
@@ -404,6 +328,8 @@ JJ.views.cafes = (function () {
                 ${row("주소", c.address ? esc(c.address) : "")}
                 ${row("주문한 메뉴", v.menu ? `<span class="cf-pre">${esc(v.menu)}</span>` : "")}
                 ${row("지출 금액", v.cost != null && v.cost !== "" ? won(v.cost) : "")}
+                ${row("함께 방문한 사람", esc(v.with))}
+                ${row("기타 메모", v.note ? `<span class="cf-pre">${esc(v.note)}</span>` : "")}
               </dl>
               <div class="cf-revs">${review(0)}${review(1)}</div>
               <p class="cf-small"><button class="cf-link" type="button" data-open-cafe>카페 정보 보기</button></p>
@@ -434,7 +360,7 @@ JJ.views.cafes = (function () {
         const lone = D().visits(c.id).length === 1 && !c.wish;
         armDelete(dlg.querySelector("[data-del]"), lone ? "카페 정보까지 삭제" : "한 번 더 눌러 삭제", () => {
           closeDlg(true);
-          D().send([lone ? { coll: "cafes", id: c.id, del: true } : { coll: "visits", id, del: true }]);
+          commit([lone ? { coll: "cafes", id: c.id, del: true } : { coll: "visits", id, del: true }]);
           JJ.toast("방문 기록을 삭제했어요.");
         });
       };
@@ -595,12 +521,14 @@ JJ.views.cafes = (function () {
     /* ---------- 카페 등록 · 수정 ---------- */
     function editCafe(c) {
       const isNew = !c, x = c || {};
-      let saving = false, saved = false, force = false, place, pic;
-      const start = (f) => JSON.stringify([...new FormData(f)].filter(([, v]) => typeof v === "string"));
+      let saving = false, saved = false, force = false, place, pic, types = Q().typesOf(x).slice(), art = x.art || "";
+      const start = (f) => JSON.stringify([...new FormData(f)].filter(([, v]) => typeof v === "string")) + JSON.stringify([types, art]);
       const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? "카페 추가" : "카페 수정", isNew ? "가보고 싶은 카페" : esc(c.name))}
         <div class="sm-body cf-form"><div>${placeHtml(x)}</div>
           <div><div class="sm-f"><span class="sm-lab">대표 사진</span><div class="cf-ups" data-pic></div></div>
             <div class="sm-f"><label class="sm-lab" for="cf-link">참고 링크</label><input class="sm-in" id="cf-link" name="link" type="url" maxlength="500" value="${esc(x.link)}" placeholder="https://"></div>
+            <div class="sm-f"><span class="sm-lab">카페 유형 <small>최대 3개</small></span><div class="cq-chips cq-chips--form" data-types>${Q().TYPES.map(([k, l]) => `<button type="button" data-type="${k}" aria-pressed="${types.includes(k)}">${l}</button>`).join("")}</div></div>
+            <div class="sm-f"><span class="sm-lab">일러스트</span><div class="cq-arts" data-arts><button type="button" data-art="" aria-pressed="${!art}">자동</button>${Q().ARTS.map(([k, l]) => `<button type="button" data-art="${k}" aria-pressed="${art === k}" aria-label="${l}" title="${l}"><img src="${Q().artSrc(k)}" alt=""></button>`).join("")}</div></div>
             <div class="sm-f"><label class="sm-lab" for="cf-reason">방문하고 싶은 이유 및 메모</label><textarea class="sm-in cf-text" id="cf-reason" name="reason" maxlength="2000">${esc(x.reason)}</textarea></div></div>
         </div>${foot}</form>`, {
         cls: "cf-dlg--wide",
@@ -613,6 +541,16 @@ JJ.views.cafes = (function () {
       pic = mediaPicker(form.querySelector("[data-pic]"), x.image ? [x.image] : [], {});
       const first = start(form);
       if (isNew) form.elements.name.focus();
+      form.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-type], [data-art]");
+        if (!b) return;
+        if ("art" in b.dataset) art = b.dataset.art;
+        else if (types.includes(b.dataset.type)) types = types.filter((k) => k !== b.dataset.type);
+        else if (types.length < 3) types.push(b.dataset.type);
+        else { JJ.toast("유형은 3개까지 고를 수 있어요."); return; }
+        form.querySelectorAll("[data-type]").forEach((n) => n.setAttribute("aria-pressed", String(types.includes(n.dataset.type))));
+        form.querySelectorAll("[data-art]").forEach((n) => n.setAttribute("aria-pressed", String(n.dataset.art === art)));
+      });
       form.elements.name.addEventListener("input", () => { force = false; err.textContent = ""; });
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -632,10 +570,10 @@ JJ.views.cafes = (function () {
           if (dup && !force) { force = true; fail(`「${dup.name}」은(는) 이미 등록된 카페예요. 다른 카페라면 저장을 한 번 더 눌러 주세요.`); return; }
           const up = await pic.upload();
           if (c && !D().cafe(c.id)) throw new Error("이미 삭제된 카페예요.");
-          const item = { ...p, link, reason: form.elements.reason.value.trim(), image: up.media[0] || null };
+          const item = { ...p, link, reason: form.elements.reason.value.trim(), image: up.media[0] || null, types, art, sido: Q().sidoFrom(p.address) || x.sido || "", sigungu: Q().sigunguOf({ address: p.address }) || x.sigungu || "" };
           if (isNew) { const u = JJ.cloud.user && JJ.cloud.user(); Object.assign(item, { id: D().newId("cf"), wish: true, by: me(), byName: (u && u.name) || "", createdAt: new Date().toISOString() }); }
           else item.id = c.id;
-          D().send([{ coll: "cafes", item }]);
+          commit([{ coll: "cafes", item }]);
           saved = true;
           pic.used(up.media);
           d.close(true);
@@ -667,7 +605,9 @@ JJ.views.cafes = (function () {
           <div><div class="cf-two"><div class="sm-f"><label class="sm-lab" for="cf-date">방문일</label><input class="sm-in" id="cf-date" type="date" name="date" max="${today}" value="${esc(x.date || today)}"></div>
               <div class="sm-f"><label class="sm-lab" for="cf-cost">지출 금액</label><input class="sm-in" id="cf-cost" name="cost" inputmode="numeric" value="${x.cost != null && x.cost !== "" ? JJ.num(x.cost) : ""}" placeholder="원"></div></div>
             <div class="sm-f"><label class="sm-lab" for="cf-menu">주문한 메뉴</label><input class="sm-in" id="cf-menu" name="menu" maxlength="300" value="${esc(x.menu)}" placeholder="예: 플랫화이트, 바스크 치즈케이크"></div>
-            <div class="sm-f"><span class="sm-lab">방문 사진 및 영상</span><div class="cf-ups" data-pic></div></div></div>
+            <div class="sm-f"><label class="sm-lab" for="cf-with">함께 방문한 사람</label><input class="sm-in" id="cf-with" name="with" maxlength="100" value="${esc(x.with != null ? x.with : JJ.config.people.join(", "))}"></div>
+            <div class="sm-f"><span class="sm-lab">방문 사진 및 영상</span><div class="cf-ups" data-pic></div></div>
+            <div class="sm-f"><label class="sm-lab" for="cf-note">기타 메모</label><textarea class="sm-in cf-text" id="cf-note" name="note" maxlength="2000">${esc(x.note)}</textarea></div></div>
           <div class="cf-rates"><span class="sm-lab">개별 평가 <small>선택 입력</small></span>${revHtml(0)}${revHtml(1)}</div>
         </div>${foot}</form>`, {
         cls: "cf-dlg--wide",
@@ -682,7 +622,7 @@ JJ.views.cafes = (function () {
         if (place) { place.free(); place = null; }
         const c = cid && D().cafe(cid);
         if (c) {
-          box.innerHTML = `<div class="sm-f"><span class="sm-lab">카페</span><div class="cf-chosen">${frame(cafeCover(c), c.name)}<div><strong>${esc(c.name)}</strong><p class="cf-small">${esc(c.address || "주소 없음")}</p>${isNew && !cafeId ? '<button class="cf-link" type="button" data-other>다른 카페 선택</button>' : ""}</div></div></div>`;
+          box.innerHTML = `<div class="sm-f"><span class="sm-lab">카페</span><div class="cf-chosen">${picture(c, cafeCover(c))}<div><strong>${esc(c.name)}</strong><p class="cf-small">${esc(c.address || "주소 없음")}</p>${isNew && !cafeId ? '<button class="cf-link" type="button" data-other>다른 카페 선택</button>' : ""}</div></div></div>`;
           const o = box.querySelector("[data-other]");
           if (o) o.onclick = () => { cid = ""; asNew = false; drawPlace(); form.elements.name.focus(); };
           return;
@@ -693,7 +633,7 @@ JJ.views.cafes = (function () {
         const list = () => {
           const q = D().norm(name.value);
           const xs = D().cafes().filter((y) => !q || D().norm(y.name).includes(q)).slice(0, 6);
-          sugg.innerHTML = xs.map((y) => `<li data-pick="${esc(y.id)}"><b>${esc(y.name)}</b><span>${dots([D().isVisited(y) ? "방문한 카페" : "가보고 싶은 카페", esc(region(y.address))])}</span></li>`).join("");
+          sugg.innerHTML = xs.map((y) => `<li data-pick="${esc(y.id)}"><b>${esc(y.name)}</b><span>${dots([D().isVisited(y) ? "방문한 카페" : "가보고 싶은 카페", esc(region(y))])}</span></li>`).join("");
           sugg.hidden = !xs.length;
         };
         name.addEventListener("focus", list);
@@ -745,14 +685,14 @@ JJ.views.cafes = (function () {
             } else {
               const u = JJ.cloud.user && JJ.cloud.user();
               use = D().newId("cf");
-              ops.push({ coll: "cafes", item: { id: use, ...p, link: "", reason: "", image: null, wish: false, by: mine, byName: (u && u.name) || "", createdAt: new Date().toISOString() } });
+              ops.push({ coll: "cafes", item: { id: use, ...p, sido: Q().sidoFrom(p.address), sigungu: Q().sigunguOf({ address: p.address }), link: "", reason: "", image: null, wish: false, by: mine, byName: (u && u.name) || "", createdAt: new Date().toISOString() } });
             }
           }
           const up = await pic.upload();
           if (v && !D().visit(v.id)) throw new Error("이미 삭제된 방문 기록이에요.");
           if (cid && !D().cafe(cid)) throw new Error("이미 삭제된 카페예요.");
           const n = cost.value.replace(/\D/g, "");
-          const item = { id: v ? v.id : D().newId("vs"), cafeId: use, date, menu: form.elements.menu.value.trim(), cost: n ? Number(n) : null, media: up.media, cover: up.cover };
+          const item = { id: v ? v.id : D().newId("vs"), cafeId: use, date, menu: form.elements.menu.value.trim(), cost: n ? Number(n) : null, media: up.media, cover: up.cover, with: form.elements.with.value.trim(), note: form.elements.note.value.trim() };
           if (isNew) item.createdAt = new Date().toISOString();
           ops.push({ coll: "visits", item });
           // 평가는 사람마다 한 건, 바뀐 것만
@@ -763,7 +703,7 @@ JJ.views.cafes = (function () {
             if (next.stars === (old.stars || 0) && next.text === (old.text || "") && next.again === (old.again || "")) return;
             ops.push({ coll: "reviews", item: { id: `${item.id}--p${p}`, visitId: item.id, person: p, ...next } });
           });
-          D().send(ops);
+          commit(ops);
           saved = true;
           pic.used(up.media);
           d.close(true);
@@ -781,27 +721,34 @@ JJ.views.cafes = (function () {
       else if (s.visit) openVisit(s.visit);
       else if ("addWish" in s) editCafe(null);
       else if ("addVisit" in s) editVisit(null);
-      else if (s.mapFilter) {
-        mapFilter = s.mapFilter;
-        body.querySelectorAll("[data-map-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.mapFilter === mapFilter)));
-        fitted = false;
-        shown = null;
-        drawPins();
+      else if (s.mapCafe) goMap(s.mapCafe);
+      else if (s.goRegion) { P().map.open({ sido: s.goRegion }); JJ.router.go("/cafes/map"); }
+      else if ("wfRegion" in s) { wishSt.region = s.wfRegion; draw(); }
+      else if (s.wfStatus) { wishSt.status = s.wfStatus; draw(); }
+      else if (s.act === "visit") editVisit(null, s.id);
+      else if (s.act === "edit") editCafe(D().cafe(s.id));
+      else if (s.act === "drop") {
+        if (!b.classList.contains("is-armed")) { b.classList.add("is-armed"); b.textContent = "한 번 더 눌러 삭제"; setTimeout(() => { if (b.isConnected) { b.classList.remove("is-armed"); b.textContent = "목록에서 삭제"; } }, 4000); return; }
+        dropCafe(s.id);
       }
     }
+    const onChange = (e) => { if (e.target.matches("[data-wf-sort]")) { wishSt.sort = e.target.value; draw(); } };
+    // 더보기 메뉴: 바깥을 누르거나 메뉴의 항목을 고르면 닫음 (삭제는 두 번 눌러야 하므로 열어 둠)
+    const onDocClick = (e) => { area.querySelectorAll(".cq-more[open]").forEach((d) => { if (!d.contains(e.target) || e.target.closest(".cq-more__menu button:not([data-act='drop'])")) d.open = false; }); };
     const onSync = (e) => { const el = area.querySelector("[data-sync]"); if (el) el.textContent = SYNC[e.detail.state] || ""; };
     area.addEventListener("click", onClick);
+    area.addEventListener("change", onChange);
+    document.addEventListener("click", onDocClick);
     document.addEventListener("jj:cafes", draw);
     document.addEventListener("jj:cafes-sync", onSync);
     return () => {
-      last = snap(area);
       alive = false;
       if (closeDlg) closeDlg(true);
-      if (map) { map.destroy(); map = null; }
-      if (myTab === "map" && footer) footer.hidden = footerWas;
-      window.removeEventListener("resize", sizeMap);
-      document.removeEventListener("jj:maps-fail", onMapFail);
+      if (part && part.free) part.free();
+      if (full && footer) footer.hidden = footerWas;
+      window.removeEventListener("resize", fit);
       window.removeEventListener("resize", setLine);
+      document.removeEventListener("click", onDocClick);
       document.removeEventListener("jj:cafes", draw);
       document.removeEventListener("jj:cafes-sync", onSync);
     };

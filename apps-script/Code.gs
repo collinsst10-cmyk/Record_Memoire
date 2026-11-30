@@ -66,12 +66,13 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 4, cafeVersion: 1, knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 4, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
       case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
       case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
+      case 'cafeSearch':   return json_(cafeSearch_(p));
       case 'knitGet':      return json_({ ok: true, knit: readKnit_() });
       case 'knitBulk':     return json_({ ok: true, knit: knitBulk_(p, user) });
       case 'knitFile':     return json_({ ok: true, file: knitFile_(p) });
@@ -889,8 +890,9 @@ function travelBulk_(p, user) {
  *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
  *   - reviews 는 방문 · 사람마다 한 건 (id = 방문id--p0/p1)
  *   - 카페를 지우면 그 방문 · 평가까지, 방문을 지우면 그 평가까지. 더 이상 쓰지 않는 사진은 휴지통으로
+ *   - marks (cafeVersion 2): 처음 달성한 날 { id: bd-챌린지 | rg-시도번호, at } — 성취도 자체는 저장하지 않고 화면에서 계산
  * --------------------------------------------------------- */
-var CAFE_COLLS_ = ['cafes', 'visits', 'reviews'];
+var CAFE_COLLS_ = ['cafes', 'visits', 'reviews', 'marks'];
 
 function getCafeFile_() {
   const id = props_().getProperty('CAFES_ID');
@@ -974,6 +976,63 @@ function cafeBulk_(p, user) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------------------------------------------------------
+ * 카페 찾기 — 네이버 검색 API(지역) 를 서버에서 부름 (키를 화면에 두지 않기 위해)
+ *   스크립트 속성 NAVER_SEARCH_ID · NAVER_SEARCH_SECRET 이 있을 때만 동작 (없으면 settings 의 cafeSearch: false → 화면은 무료 대안으로)
+ *   네이버 지역 검색은 한 번에 5건까지라 정렬을 바꿔 두 번 물어 합침 (최대 10건)
+ *   하루 CAFE_SEARCH_DAY_ 번(API 호출 수, 한국 날짜)에서 멈춤 — 네이버 무료 한도(하루 25,000회)보다 훨씬 아래
+ *   검색 결과는 저장하지 않음 (사용자가 등록을 확정한 카페만 cafes.json 에)
+ * --------------------------------------------------------- */
+var CAFE_SEARCH_DAY_ = 1000;
+
+function cafeSearchReady_() {
+  const pr = props_();
+  return !!(pr.getProperty('NAVER_SEARCH_ID') && pr.getProperty('NAVER_SEARCH_SECRET'));
+}
+
+function cafeSearch_(p) {
+  const q = String(p.q || '').replace(/s+/g, ' ').trim().slice(0, 80);
+  if (q.length < 2) throw codeError_('bad_request', '검색어를 두 글자 이상 적어 주세요.');
+  if (!cafeSearchReady_()) throw codeError_('nokey', '네이버 검색 키가 아직 등록되지 않았어요.');
+  const pr = props_();
+  const day = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) throw codeError_('busy', '잠시 후 다시 시도해 주세요.');
+  let used;
+  try {
+    let st = {};
+    try { st = JSON.parse(pr.getProperty('CAFE_SEARCH_USAGE') || '{}') || {}; } catch (e) { st = {}; }
+    used = st.day === day ? Number(st.n) || 0 : 0;
+    if (used + 2 > CAFE_SEARCH_DAY_) throw codeError_('usage', '오늘 검색 한도를 모두 썼어요. 내일 다시 검색하거나 직접 등록해 주세요.');
+    used += 2;
+    pr.setProperty('CAFE_SEARCH_USAGE', JSON.stringify({ day: day, n: used }));
+  } finally {
+    lock.releaseLock();
+  }
+  const headers = { 'X-Naver-Client-Id': pr.getProperty('NAVER_SEARCH_ID'), 'X-Naver-Client-Secret': pr.getProperty('NAVER_SEARCH_SECRET') };
+  const seen = {}, items = [];
+  ['random', 'comment'].forEach(function (sort) {
+    const res = UrlFetchApp.fetch('https://openapi.naver.com/v1/search/local.json?display=5&start=1&sort=' + sort + '&query=' + encodeURIComponent(q), { headers: headers, muteHttpExceptions: true });
+    const code = res.getResponseCode();
+    if (code === 429) throw codeError_('usage', '네이버 검색 사용량 한도에 닿았어요. 잠시 후 다시 시도해 주세요.');
+    if (code === 401 || code === 403) throw codeError_('nokey', '네이버 검색 키를 확인해 주세요.');
+    if (code !== 200) throw codeError_('search', '네이버 검색에서 응답을 받지 못했어요.');
+    let list = [];
+    try { list = JSON.parse(res.getContentText()).items || []; } catch (e) { list = []; }
+    list.forEach(function (x) {
+      const name = String(x.title || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim();
+      const address = String(x.roadAddress || x.address || '').trim();
+      const key = name + '|' + address;
+      if (!name || seen[key]) return;
+      seen[key] = true;
+      const lng = Number(x.mapx) / 1e7, lat = Number(x.mapy) / 1e7; // WGS84 × 10^7
+      const ok = lat > 32 && lat < 40 && lng > 123 && lng < 133;
+      items.push({ name: name.slice(0, 60), address: address.slice(0, 200), category: String(x.category || '').slice(0, 80), lat: ok ? lat : null, lng: ok ? lng : null });
+    });
+  });
+  return { ok: true, items: items, usage: { used: used, limit: CAFE_SEARCH_DAY_ } };
 }
 
 

@@ -5,6 +5,9 @@
  *             wish = 「가보고 싶은 카페」로 등록했는지. 방문 기록이 있으면 방문한 카페, 없고 wish 면 가보고 싶은 카페
  *   visits  : 방문 한 번 { id, cafeId, date, menu, cost, media: [{ id, thumb, type, name }], cover }  — 같은 카페에 여러 건
  *   reviews : 방문 · 사람마다 한 건 { id: 방문id--p0|p1, visitId, person, stars, text, again }  — 두 사람이 동시에 써도 덮어쓰지 않음
+ *   marks   : 처음 달성한 날 { id: bd-챌린지 | rg-시도번호, at }  — 성취도는 저장하지 않고 JJ.cafeQuest 가 계산. 서버 cafeVersion 2 부터 드라이브에 저장
+ *   카페에 더 두는 값(2026-11-30): sido · sigungu(지역), types[](유형), art(그림), category(검색 분류 글자), ext(검색 출처 id), src
+ *   방문에 더 두는 값: with(함께 방문한 사람), note(기타 메모)
  * 저장
  *   - 미리보기 모드: 이 브라우저(localStorage)
  *   - 클라우드 모드: 서버 cafeBulk 로 바뀐 항목만 (드라이브 「Record JJ/cafes.json」). 보내지 못한 변경은 기기에 두었다가 다시 보냄
@@ -15,7 +18,7 @@ window.JJ = window.JJ || {};
 
 JJ.cafes = (function () {
   const KEY = "jj.cafes.v1";
-  const COLLS = ["cafes", "visits", "reviews"];
+  const COLLS = ["cafes", "visits", "reviews", "marks"];
   const copy = (v) => JSON.parse(JSON.stringify(v));
   function tidy(d) {
     const items = (d && d.items) || {};
@@ -24,7 +27,7 @@ JJ.cafes = (function () {
   function load() { try { return tidy(JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) { return tidy(); } }
 
   let doc = load();
-  let api = null, version = 0, sync = "local", syncing = false;
+  let api = null, version = 0, sync = "local", syncing = false, searchReady = false;
   let pending = [], queueKey = KEY + ".pending";
   const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
   const setSync = (s) => { sync = s; emit("jj:cafes-sync", { state: s }); };
@@ -43,7 +46,7 @@ JJ.cafes = (function () {
       }
       d.items[o.coll] = list.filter((x) => x.id !== o.id);
       if (o.coll === "cafes") d.items.visits = d.items.visits.filter((v) => v.cafeId !== o.id);
-      if (o.coll !== "reviews") { const ids = new Set(d.items.visits.map((v) => v.id)); d.items.reviews = d.items.reviews.filter((r) => ids.has(r.visitId)); }
+      if (o.coll === "cafes" || o.coll === "visits") { const ids = new Set(d.items.visits.map((v) => v.id)); d.items.reviews = d.items.reviews.filter((r) => ids.has(r.visitId)); }
     });
   }
   function adopt(remote) {
@@ -60,6 +63,7 @@ JJ.cafes = (function () {
     queueKey = KEY + ".pending." + ((JJ.cloud.user() || {}).email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
     version = (pre && pre.cafeVersion) || 0;
+    searchReady = !!(pre && pre.cafeSearch);
     if (pre && pre.error) version = 1; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
     if (version < 1) { setSync("unsupported"); return; }
     window.addEventListener("online", refresh);
@@ -89,14 +93,27 @@ JJ.cafes = (function () {
   }
   // 여러 건을 한 번에: [{ coll, item } | { coll, id, del: true }]
   function send(list) {
-    const ops = copy(list);
+    let ops = copy(list);
     const before = copy(doc);
     apply(doc, ops);
+    const more = markOps(); // 이번 변경으로 새로 이룬 배지 · 지역 정복의 날짜
+    apply(doc, more);
+    if (!api || version >= 2) ops = ops.concat(more); // 옛 서버는 marks 를 받지 않음 → 이 기기에서만 계산
     if (!saveLocal() && !api) { doc = before; throw new Error("이 브라우저의 저장 공간이 부족해요. 사진을 줄여 주세요."); }
     if (api) { pending.push(ops); persistQueue(); }
     emit("jj:cafes");
     refresh();
   }
+
+  // 처음 달성한 날 기록: 새로 이룬 것은 오늘 날짜로 남기고, 방문 기록을 지워 더는 아닌 배지는 뺌 (지역 정복 기록은 남김)
+  function markOps() {
+    const Q = JJ.cafeQuest, want = Q.achieved(Q.stats(pub)), have = new Set(doc.items.marks.map((m) => m.id)), ops = [];
+    const at = JJ.date.toISO(JJ.date.today());
+    want.forEach((id) => { if (!have.has(id)) ops.push({ coll: "marks", item: { id, at } }); });
+    have.forEach((id) => { if (id.startsWith("bd-") && !want.has(id)) ops.push({ coll: "marks", id, del: true }); });
+    return ops;
+  }
+  const marks = () => new Map(doc.items.marks.map((m) => [m.id, m]));
 
   /* ---------- 조회 ---------- */
   const cafe = (id) => doc.items.cafes.find((x) => x.id === id) || null;
@@ -128,6 +145,13 @@ JJ.cafes = (function () {
       ((!x.address && x.lat == null) || (!c.address && c.lat == null) || (x.address && norm(x.address) === norm(c.address)) || near(x, c))) || null;
   }
 
+  // 검색 · 유명 카페 자료의 한 곳이 이미 내 카페인지: 출처 id 가 같거나, 이름이 같고 (좌표가 둘 다 있으면 150m 안 · 아니면 same 의 기준)
+  function match(x) {
+    const n = norm(x.name);
+    return doc.items.cafes.find((c) => x.ext && c.ext === x.ext) || doc.items.cafes.find((c) => norm(c.name) === n && (x.lat != null && c.lat != null ? near(x, c) : same(x) === c)) || null;
+  }
+
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { cafes, cafe, visits, visit, reviews, wishes, visited, isVisited, again, visitStars, cafeStars, same, norm, send, newId, attachCloud, refresh, syncState: () => sync };
+  const pub = { cafes, cafe, visits, visit, reviews, wishes, visited, isVisited, again, visitStars, cafeStars, same, match, norm, send, newId, attachCloud, refresh, marks, syncState: () => sync, searchReady: () => searchReady };
+  return pub;
 })();
