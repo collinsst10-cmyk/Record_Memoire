@@ -60,7 +60,18 @@ JJ.knitNeedles = (function () {
     const rank = (x) => (flat(x.label).startsWith(first) ? 0 : x.cat.startsWith(words[0]) ? 1 : 2);
     return xs.map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, max || 40).map((r) => r[2]);
   }
+  /* 모바일 선택 화면(knit-pick.js): 종류마다 규격별 묶음 */
+  const plain = (x) => ({ label: x.label, big: x.mm == null ? x.label : mm(x.mm).replace("mm", ""), small: x.mm == null ? "" : "mm" });
+  const ho = (x) => ({ label: x.label, big: x.ho[0] + "호", small: mm(x.mm) });
+  const us = (x) => ({ label: x.label, big: x.label.match(/US (\S+)/)[1], small: mm(x.mm) });
+  const KINDS = {
+    "코바늘": [["mm", "mm", (x) => !x.note, plain], ["ho", "모사용 호수", (x) => x.alias === "모사용", ho], ["us", "US", (x) => x.us.length, us], ["lace", "레이스", (x) => x.alias === "레이스", ho], ["jumbo", "점보", (x) => x.note === "점보", plain]],
+    "대바늘": [["mm", "mm", (x) => !x.note, plain], ["ho", "일본 호수", (x) => x.alias === "일본", ho], ["us", "US", (x) => x.us.length, us]],
+  };
+  const groups = (cat) => (KINDS[cat] || [["all", "", (x) => x.cm == null, plain]]).map(([key, name, is, show]) => ({ key, name, lens: cat === "줄바늘", wide: cat === "기타 바늘", items: list.filter((x) => x.cat === cat && is(x)).map(show) }));
+  const lengths = (label) => { const x = list.find((y) => y.label === label); return x ? list.filter((y) => y.cat === x.cat && y.mm === x.mm && y.cm != null).map((y) => [y.label, y.cm + "cm"]) : []; };
+  const catOf = (label) => { const x = list.find((y) => y.label === label); return x ? x.cat : ""; };
   // 저장된 글자 ↔ 태그
   const split = (t) => [...new Set(String(t || "").split(/\s*,\s*/).map((s) => s.trim()).filter(Boolean))];
-  return { CATS, search, split, join: (xs) => xs.join(", ") };
+  return { CATS, groups, lengths, catOf, search, split, join: (xs) => xs.join(", ") };
 })();

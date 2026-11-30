@@ -121,10 +121,18 @@ JJ.knitParts = (function () {
 
   /* ---------- 검색 추천 목록 (방향키 · Enter · Esc) ---------- */
   // find(글자) → [{ html, pick() , keep? }]   keep: 골라도 목록을 닫지 않음(분류 고르기)
+  // 모바일 폭에서는 목록 대신 선택 화면(knit-pick.js)을 씀 — 글자판이 뜨지 않게 읽기 전용으로
+  function tapOnly(input) {
+    const set = () => { input.readOnly = JJ.knitM.small(); };
+    set();
+    ["pointerdown", "focus"].forEach((n) => input.addEventListener(n, set));
+  }
   function combo(input, ul, find) {
+    tapOnly(input);
     let items = [], at = -1;
     const mark = (n) => { at = n; [...ul.children].forEach((li, i) => { li.setAttribute("aria-selected", String(i === at)); if (i === at) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); } }); if (at < 0) input.removeAttribute("aria-activedescendant"); };
     function open() {
+      if (JJ.knitM.small()) return;
       items = find(input.value.trim());
       ul.innerHTML = items.map((x, i) => `<li role="option" id="${ul.id}-${i}" data-i="${i}" aria-selected="false">${x.html}</li>`).join("");
       ul.hidden = !items.length;
@@ -134,7 +142,7 @@ JJ.knitParts = (function () {
     }
     function shut() { ul.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
     function choose(i) { const x = items[i]; if (!x) return; if (!x.keep) shut(); x.pick(); if (x.keep) open(); }
-    input.addEventListener("focus", () => { open(); if (JJ.knitM.small()) setTimeout(() => { if (document.activeElement === input) input.scrollIntoView({ block: "start" }); }, 350); }); // 키보드 위에 목록이 보이게
+    input.addEventListener("focus", () => { open(); });
     input.addEventListener("click", () => { if (ul.hidden) open(); });
     input.addEventListener("input", open);
     input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) shut(); }, JJ.knitM.touch() ? 300 : 120));
@@ -158,7 +166,8 @@ JJ.knitParts = (function () {
     box.className = "kn-needle";
     box.innerHTML = `<div class="kn-needle__in"><span data-tags></span><input id="kn-tool" maxlength="80" ${attrs("kn-tool-list")} placeholder="바늘 종류 · 호수 · mm 로 찾기"></div><ul class="sm-sugg kn-sugg" id="kn-tool-list" role="listbox" hidden></ul>`;
     const input = box.querySelector("input"), wrap = box.querySelector("[data-tags]");
-    function paint() { JJ.motion.swap(wrap, () => { wrap.innerHTML = tags.map((t) => `<span class="kn-tag" data-tag="${esc(t)}">${esc(t)}<button type="button" data-untag="${esc(t)}" aria-label="${esc(t)} 빼기"></button></span>`).join(""); }); input.placeholder = tags.length ? "바늘 더하기" : "바늘 종류 · 호수 · mm 로 찾기"; }
+    function paint() { JJ.motion.swap(wrap, () => { wrap.innerHTML = tags.map((t) => `<span class="kn-tag" data-tag="${esc(t)}">${esc(t)}<button type="button" data-untag="${esc(t)}" aria-label="${esc(t)} 빼기"></button></span>`).join(""); }); input.placeholder = JJ.knitM.small() ? (tags.length ? "더 고르기" : "눌러서 바늘 고르기") : tags.length ? "바늘 더하기" : "바늘 종류 · 호수 · mm 로 찾기"; }
+    const choose = () => JJ.knitPick.needles({ tags: () => tags.slice(), toggle(t) { const i = tags.indexOf(t); if (i >= 0) tags.splice(i, 1); else tags.push(t); paint(); onChange(); box.dispatchEvent(new Event("change", { bubbles: true })); } });
     function add(t) { const v = t.replace(/,/g, " ").replace(/\s+/g, " ").trim(); if (v && !tags.includes(v)) tags.push(v); input.value = ""; paint(); onChange(); if (!JJ.knitM.touch()) input.focus(); }
     const list = combo(input, box.querySelector("ul"), (q) => {
       if (!q) return N.CATS.map((c) => ({ html: `<b>${esc(c)}</b><span>규격 보기</span>`, keep: true, pick() { input.value = `${c === "기타 바늘" ? "기타" : c.replace(/\(.*\)/, "")} `; } }));
@@ -166,8 +175,8 @@ JJ.knitParts = (function () {
       const exact = tags.includes(q) || found.some((x) => x.html.includes(`<b>${esc(q)}</b>`));
       return exact ? found : [...found, { html: `<b>「${esc(q)}」 직접 추가</b><span>목록에 없는 바늘</span>`, pick: () => add(q) }];
     });
-    box.addEventListener("click", (e) => { const b = e.target.closest("[data-untag]"); if (b) { tags.splice(tags.indexOf(b.dataset.untag), 1); paint(); onChange(); input.focus(); list.shut(); } else if (e.target.closest(".kn-needle__in") && e.target !== input) input.focus(); });
-    input.addEventListener("keydown", (e) => { if (e.key === "Backspace" && !input.value && tags.length && !e.isComposing) { tags.pop(); paint(); onChange(); list.open(); } });
+    box.addEventListener("click", (e) => { const b = e.target.closest("[data-untag]"); if (b) { tags.splice(tags.indexOf(b.dataset.untag), 1); paint(); onChange(); if (!JJ.knitM.small()) input.focus(); list.shut(); } else if (!e.target.closest(".kn-needle__in")) return; else if (JJ.knitM.small()) choose(); else if (e.target !== input) input.focus(); });
+    input.addEventListener("keydown", (e) => { if (JJ.knitM.small()) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } return; } if (e.key === "Backspace" && !input.value && tags.length && !e.isComposing) { tags.pop(); paint(); onChange(); list.open(); } });
     paint();
     // 고르지 않고 적어만 둔 글자도 잃지 않게 함께 저장
     return { set(t) { tags.splice(0, tags.length, ...N.split(t)); input.value = ""; paint(); }, value: () => N.join([...new Set([...tags, input.value.replace(/,/g, " ").trim()].filter(Boolean))]) };
@@ -191,6 +200,7 @@ JJ.knitParts = (function () {
       return `<div class="kn-ref__find"><input class="sm-in" id="kn-pat" maxlength="60" ${attrs("kn-pat-list")} aria-label="도안 찾기" placeholder="${any ? "도안 이름으로 찾기" : "등록된 도안이 없어요"}"${any ? "" : " disabled"}><ul class="sm-sugg kn-sugg kn-sugg--pat" id="kn-pat-list" role="listbox" hidden></ul></div>
         <div class="kn-ref__pic kn-ref__pic--none"><p>${any ? "도안을 고르면 대표 사진이 여기에 보여요." : "도안 보기에서 도안을 등록하면 연결할 수 있어요."}</p></div>`;
     }
+    const choosePat = () => JJ.knitPick.pattern({ now: pid, onPick(v) { pid = v; find = false; paint(); onChange(); box.dispatchEvent(new Event("change", { bubbles: true })); } });
     function uploadHtml() {
       const input = (label, cls) => `<label class="${cls}"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="참고 사진 ${label}" data-file><span>${label}</span></label>`;
       if (!items.length) return `<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="참고 사진 추가" data-file><span>${JJ.knitM.touch() ? "눌러서 사진 고르기 · 촬영" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>선택 입력</small></label>`;
@@ -212,6 +222,7 @@ JJ.knitParts = (function () {
         setTimeout(() => JJ.cloud.hydrate(box));
         return xs.length ? xs.map((p) => ({ html: `<i class="kn-sugg__pic">${UI().img(patternCover(p), "")}</i><b>${esc(p.name)}</b><span>${esc(D().cat(p.catId).name)}</span>`, pick() { pid = p.id; find = false; paint(); onChange(); } })) : [{ html: "<span>찾는 도안이 없어요.</span>", keep: true, pick() {} }];
       });
+      input.addEventListener("click", () => { if (JJ.knitM.small()) choosePat(); });
       // 변경하려다 그만두면 원래 도안으로
       input.addEventListener("keydown", (e) => { if (e.key === "Escape" && pid && find) { e.preventDefault(); e.stopPropagation(); find = false; paint(); } });
       input.addEventListener("blur", () => setTimeout(() => { if (pid && find && box.contains(input) && document.activeElement !== input) { find = false; paint(); } }, 200));
@@ -238,6 +249,7 @@ JJ.knitParts = (function () {
       if (!b) return;
       const s = b.dataset;
       if (s.mode) { if (s.mode === mode) return; mode = s.mode; paint(); onChange(); box.querySelector(`[data-mode="${mode}"]`).focus(); }
+      else if ("change" in s && JJ.knitM.small()) choosePat();
       else if ("change" in s) { find = true; paint(); box.querySelector("#kn-pat").focus(); }
       else if ("off" in s) { pid = ""; find = true; paint(); onChange(); const i = box.querySelector("#kn-pat"); if (!i.disabled) i.focus(); }
       else if (s.at) { at = Number(s.at); paint(); box.querySelector(`[data-at="${at}"]`).focus(); }
@@ -299,5 +311,5 @@ JJ.knitParts = (function () {
   const giftRead = (f, purpose) => (purpose === "gift" ? { to: f.giftTo.value.trim(), date: f.giftDate.value, note: f.giftNote.value.trim() } : null);
   const giftShow = (root, purpose) => { const g = root.querySelector("[data-gift]"); if (g && g.hidden === (purpose === "gift")) JJ.motion.resize(g.parentNode, () => { g.hidden = purpose !== "gift"; }); };
   const purposeRow = (now) => `<div class="kn-row"><span class="sm-lab">제작 목적</span>${purposeHtml(now)}</div>`;
-  return { stepper, stepperOn, giftHtml, giftRead, giftShow, PURPOSES, purposeName, purposeHtml, purposeRow, choiceHtml, pick, notice, failed, badFile, checkSync, patternCover, refPics, confirmLeave, needles, refs };
+  return { tapOnly, stepper, stepperOn, giftHtml, giftRead, giftShow, PURPOSES, purposeName, purposeHtml, purposeRow, choiceHtml, pick, notice, failed, badFile, checkSync, patternCover, refPics, confirmLeave, needles, refs };
 })();
