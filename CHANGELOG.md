@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/cafe-quest — 카페탐방 전면 개선: 카페 찾기(임시 선택 → 등록 확정) · 수집 카드 · 전국 SVG 지도(표식 3종) · 탐험 성취(레벨 · 챌린지 · 배지 · 지역 정복) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_cafe-quest.md)
 - Claude · claude/places-redesign — 여행장소 전면 개편: 여행지 찾기 · 일정 바 · 도시 정보 + 관광지 앨범(쪽 넘기기 · 전체 보기), 위아래 이동, 삭제 확인 팝업 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_places-redesign.md)
 - Claude · claude/knit-photos-loading — 사진등록 로딩 화면 · 저장/삭제 속도 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-photos-loading.md)
 - Claude · claude/knit-photos — 사진저장을 조안코안 하위 「사진등록」으로 옮김(상위 메뉴 · 탭바에서 뺌) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-photos.md)
