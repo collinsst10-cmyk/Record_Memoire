@@ -540,11 +540,14 @@ JJ.views.knit = (function () {
         };
         const shut = () => { ul.hidden = true; input.setAttribute("aria-expanded", "false"); };
         const choose = (v) => { id = v; onChange(); paint(); box.querySelector("button").focus(); };
-        input.onfocus = list;
+        P().tapOnly(input);
+        input.onclick = () => { if (JJ.knitM.small()) JJ.knitPick.pattern({ now: id, onPick(v) { choose(v); box.dispatchEvent(new Event("change", { bubbles: true })); } }); };
+        input.onfocus = () => { if (!JJ.knitM.small()) list(); };
         input.oninput = list;
         input.onblur = () => setTimeout(shut, JJ.knitM.touch() ? 300 : 120);
         input.onkeydown = (e) => {
           if (e.isComposing) return;
+          if (JJ.knitM.small()) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } return; }
           const li = [...ul.querySelectorAll("[data-pat]")], i = li.findIndex((x) => x.getAttribute("aria-selected") === "true");
           if (e.key === "Escape" && !ul.hidden) { e.preventDefault(); e.stopPropagation(); shut(); }
           else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && li.length) { e.preventDefault(); if (ul.hidden) list(); li.forEach((x) => x.removeAttribute("aria-selected")); const n = li[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + li.length) % li.length]; n.setAttribute("aria-selected", "true"); n.scrollIntoView({ block: "nearest" }); }
