@@ -19,7 +19,7 @@
     const bars = [".site-nav__link", ".tabbar__item"].map((s) => [s, [...document.querySelectorAll(s + ".is-active")].find((a) => a.getClientRects().length)]);
     marks = bars.map(([s, a]) => [s, a, a && JJ.motion.box(spot(a))]);
     document.querySelectorAll("[data-nav]").forEach((a) => {
-      const on = a.dataset.nav === navKey;
+      const on = a.dataset.nav === navKey || (a.dataset.navGroup || "").split(" ").includes(navKey); // 탭바: 하위 화면에서도 선택 표시
       a.classList.toggle("is-active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });

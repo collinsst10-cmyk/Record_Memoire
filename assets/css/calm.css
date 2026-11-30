@@ -194,9 +194,9 @@
     box-shadow: 0 1px 1px rgba(31, 58, 95, 0.04), 0 16px 36px -14px rgba(31, 58, 95, 0.4);
   }
   .tabbar::before { display: none; }
-  .tabbar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .tabbar__item { font-size: 0.65rem; letter-spacing: 0; }
-  .tabbar__item .icon { width: 36px; padding: 2px 7px; }
+  nav.tabbar { grid-template-columns: repeat(9, auto); } /* 글자 길이에 맞춘 칸 (「조안코안」이 잘리지 않게) */
+  .tabbar__item { min-width: 0; font-size: 0.65rem; letter-spacing: 0; white-space: nowrap; }
+  .tabbar__item .icon { width: 30px; padding: 2px 4px; }
   .tabbar__item.is-active .icon { background: var(--buttercup-sky); box-shadow: none; }
   .site-footer { padding-bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); }
   .fab { bottom: calc(var(--tabbar-h) + 22px + env(safe-area-inset-bottom, 0px)); border: 0; box-shadow: 0 14px 28px -12px rgba(31, 58, 95, 0.6); }

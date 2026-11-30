@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="assets/css/pages.css?v=20261129-motion">
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261128-bigphoto2">
-  <link rel="stylesheet" href="assets/css/calm.css?v=20261128-agenda">
+  <link rel="stylesheet" href="assets/css/calm.css?v=20261130-menu">
   <link rel="stylesheet" href="assets/css/travel.css?v=20261130-slim-nav">
   <link rel="stylesheet" href="assets/css/overview.css?v=20261129-dday">
   <link rel="stylesheet" href="assets/css/sched-stats.css?v=20261129-sleep">
@@ -155,7 +155,7 @@
     </div>
   </footer>
 
-  <!-- 모바일 전용: 하단 탭바 (5개 메뉴) -->
+  <!-- 모바일 전용: 하단 탭바 (상단 메뉴와 같은 구성, 관리자는 헤더 톱니바퀴) -->
   <nav class="tabbar" aria-label="주요 메뉴">
     <a class="tabbar__item" href="#/" data-nav="home">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
@@ -165,26 +165,30 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>
       <span>일정</span>
     </a>
-    <a class="tabbar__item" href="#/memories" data-nav="memories">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 16-4.5-4.5L7 19.5"/></svg>
-      <span>추억</span>
+    <a class="tabbar__item" href="#/story" data-nav="story">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10.5 7 10.5 4.5 12 3.5c1.5 1 1.5 3.5 0 6.3ZM12 14.2c1.5 2.8 1.5 5.3 0 6.3-1.5-1-1.5-3.5 0-6.3ZM9.8 12C7 13.5 4.5 13.5 3.5 12c1-1.5 3.5-1.5 6.3 0ZM14.2 12c2.8-1.5 5.3-1.5 6.3 0-1 1.5-3.5 1.5-6.3 0Z"/></svg>
+      <span>이야기</span>
     </a>
-    <a class="tabbar__item" href="#/timeline" data-nav="timeline">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16"/><circle cx="7" cy="7" r="2"/><circle cx="7" cy="17" r="2"/><path d="M12 7h8M12 17h8M12 12h5"/></svg>
-      <span>타임라인</span>
+    <a class="tabbar__item" href="#/family" data-nav="family-overview" data-nav-group="family-stories family-album">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M3 19.5c0-3.4 2.3-6 5.5-6s5.5 2.6 5.5 6M14.6 14.4c3.4-1.1 6.4 1.2 6.4 4.6"/></svg>
+      <span>가족</span>
     </a>
-    <a class="tabbar__item" href="#/albums" data-nav="albums">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M8 3.5v17M11 8h5M11 11h5"/></svg>
-      <span>앨범</span>
+    <a class="tabbar__item" href="#/maji" data-nav="maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5 4l5 4h4l5-4 1 8c0 5-3 8-8 8s-8-3-8-8Z"/></svg><span>마지</span></a>
+    <a class="tabbar__item" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-wish cafes-visits cafes-map">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h11.5V14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16.5 11H18a2.3 2.3 0 0 1 0 4.6h-1.8M8.5 3.5v3M13 3.5v3"/></svg>
+      <span>카페</span>
     </a>
     <a class="tabbar__item" href="#/trips" data-nav="trips">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
       <span>여행</span>
     </a>
-    <a class="tabbar__item" href="#/maji" data-nav="maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5 4l5 4h4l5-4 1 8c0 5-3 8-8 8s-8-3-8-8Z"/></svg><span>마지</span></a>
-    <a class="tabbar__item" href="#/story" data-nav="story">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10.5 7 10.5 4.5 12 3.5c1.5 1 1.5 3.5 0 6.3ZM12 14.2c1.5 2.8 1.5 5.3 0 6.3-1.5-1-1.5-3.5 0-6.3ZM9.8 12C7 13.5 4.5 13.5 3.5 12c1-1.5 3.5-1.5 6.3 0ZM14.2 12c2.8-1.5 5.3-1.5 6.3 0-1 1.5-3.5 1.5-6.3 0Z"/></svg>
-      <span>이야기</span>
+    <a class="tabbar__item" href="#/wedding" data-nav="wedding">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14.5" r="5.2"/><circle cx="15" cy="14.5" r="5.2"/><path d="m7.2 4 1.8-1 1.8 1L9 7z"/></svg>
+      <span>결혼</span>
+    </a>
+    <a class="tabbar__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-patterns">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
+      <span>조안코안</span>
     </a>
   </nav>
 
@@ -256,6 +260,6 @@
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/overlay.js?v=20261129-item-manage"></script>
   <script src="assets/js/router.js?v=20261130-home"></script>
-  <script src="assets/js/app.js?v=20261129-motion"></script>
+  <script src="assets/js/app.js?v=20261130-menu"></script>
 </body>
 </html>
