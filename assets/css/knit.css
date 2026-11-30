@@ -370,3 +370,4 @@
 .kn-date { display: block; }
 .kn-date__text { display: none; }
 .kn-dlg .kn-form .sm-types { display: flex; flex-wrap: wrap; } /* 여행 일정 팝업의 6칸 격자가 걸리지 않게 */
+.kn-dlg .kn-span b.is-wait { display: flex; align-items: center; min-height: 40px; font-size: .875rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--sm-sub); word-break: keep-all; }

@@ -799,8 +799,11 @@ JJ.views.knit = (function () {
       const startOf = () => { const w = cur(); return mode === "link" ? (w && w.start) || "" : known === "day" ? f.start.value : ""; };
       function days() {
         const a = startOf(), b = f.date.value;
-        $("[data-from]").textContent = a ? JJ.knitM.dayDot(a) : "—";
-        $("[data-days]").textContent = spanText(D().span(a, b)) || "—";
+        // 계산할 수 없을 때는 빈 줄(—) 대신 이유를 보여 줌
+        const put = (el, text, wait) => { el.textContent = text || wait; el.classList.toggle("is-wait", !text); };
+        const none = mode === "link" && !cur(), bad = D().isDay(a) && D().isDay(b);
+        put($("[data-from]"), a && JJ.knitM.dayDot(a), none ? "작품을 먼저 선택" : "날짜 미상");
+        put($("[data-days]"), spanText(D().span(a, b)), none ? "작품을 먼저 선택" : bad ? "날짜를 확인해 주세요" : !D().isDay(b) ? "완성일을 선택" : mode === "direct" && known === "day" ? "시작일을 선택" : "날짜 미상이라 계산하지 않아요");
         f.date.min = D().isDay(a) ? a : "";
         f.start.max = D().isDay(b) && b < today ? b : today;
       }

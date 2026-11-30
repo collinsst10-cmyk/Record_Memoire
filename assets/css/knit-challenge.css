@@ -95,7 +95,7 @@
 .kc-step .sm-in { height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; text-align: center; appearance: textfield; font-variant-numeric: tabular-nums; }
 .kc-step .sm-in::-webkit-inner-spin-button { appearance: none; margin: 0; }
 .kn-span .kc-step .sm-in { height: 38px; }
-.kn-dlg--fin .kn-span { grid-template-columns: 1.25fr 1.1fr .75fr .9fr; }
+.kn-dlg--fin .kn-span { grid-template-columns: 1.15fr 1.1fr 1fr .9fr; }
 
 /* 관련 챌린지 */
 .kc-linkbox { margin-top: 20px; }
