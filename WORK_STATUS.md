@@ -6,6 +6,7 @@
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude | PR 대기 | claude/knit-mobile | 조안코안 전용 모바일(아이폰) 최적화: 새 `assets/js/knit-mobile.js` · `assets/css/knit-mobile.css`, `assets/js/knit-doc.js` · `views/knit*.js`, `cloud.js`(uploadPhoto 크기 인자), `index.html`(모바일 머리 「조안코안」 링크 · 로드) | a3668ea | 다른 메뉴 파일은 건드리지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-mobile.md |
+| Claude | PR 대기 | claude/start-home | 새로고침 · 재접속 시 HOME: `assets/js/router.js`(startHome), `index.html`(?v=) | a3668ea | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_start-home.md |
 | Claude | PR 대기 | claude/fr-ch-spots | 여행장소 프랑스 · 스위스 관광지 자료: `assets/js/spots.js`, 새 `assets/data/spots/fr-*` · `ch-*`, `views/honeymoon.js`(문구), `index.html` | a5948a3 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_fr-ch-spots.md |
 | Claude | PR 대기 | claude/kr-spots-photos | 국내 추천 관광지 사진 추가: `assets/data/spots/kr-jeonbuk.json`, `assets/js/spots.js`(VER), `index.html`(?v=) | e72d449 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md |
 | Claude | 완료 (PR #84 병합 · 배포됨) | claude/kr-spots | 국내 추천 관광지 자료: 새 `assets/data/spots/kr-*.json`, `assets/js/spots.js`, `views/honeymoon.js`(추천 관광지 네 줄), `index.html`(?v=), `AGENTS.md`(한 줄) | 6e89f3f | 열린 PR #2 · #3 · #74 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261130_kr-spots.md |
