@@ -16,7 +16,7 @@ JJ.knitM = (function () {
   const mq = window.matchMedia(SMALL), tq = window.matchMedia("(hover: none) and (pointer: coarse)");
   const small = () => mq.matches, touch = () => tq.matches;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const fail = (m, code) => Object.assign(new Error(m), { code });
+  const fail = (m, code, kind) => Object.assign(new Error(m), { code, kind });
 
   /* ---------- 사진 ---------- */
   const HEIC_LIB = "https://cdn.jsdelivr.net/npm/heic-to@1.3.0/dist/iife/heic-to.js"; // libheif(무료). 필요할 때만 불러옴
@@ -80,7 +80,7 @@ JJ.knitM = (function () {
     const p = await again(() => JJ.cloud.uploadPhoto(file, 720, 2560));
     return { id: p.id, thumb: p.thumb || "", name: file.name.slice(0, 100) };
   }
-  const sendFail = (n, e) => fail(`${n}번째 사진을 올리지 못했어요. 다시 누르면 남은 사진부터 이어서 올려요. (${e.message || "연결을 확인해 주세요."})`, e.code);
+  const sendFail = (n, e) => fail(`${n}번째 사진을 올리지 못했어요. 다시 누르면 남은 사진부터 이어서 올려요. (${e.message || "연결을 확인해 주세요."})`, e.code, "photo");
 
   /* ---------- 작성 중 임시 저장 ---------- */
   const DKEY = (k) => `jj.knit.draft.${k}`;

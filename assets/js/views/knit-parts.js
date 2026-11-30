@@ -2,6 +2,8 @@
  * 조안코안 양식 조각 (2026-11-29, PC 기준) — views/knit.js · knit-patterns.js 가 같이 씀
  * ---------------------------------------------------------
  *   JJ.knitParts.confirmLeave()       작성 중 닫기 확인 팝업(화면 가운데) → Promise(true 면 닫기)
+ *   JJ.knitParts.notice(제목, 내용, 이동할 칸)  오류 알림(화면 가운데, 확인만) · failed(오류) 저장 · 업로드 실패 알림 · checkSync() 동기화 실패 알림
+ *   JJ.knitParts.choiceHtml(이름, 항목, 지금)   같은 크기의 선택 버튼(한 가지만) · pick(그룹, 값)
  *   JJ.knitParts.needles(box, 글자)    바늘 검색 · 여러 개 선택(태그) · 직접 입력
  *   JJ.knitParts.refs(box, 작품)       참고 사진: 「도안 연계」(도안의 대표 사진을 그대로 보여 줌 — 사진을 복사하지 않음) | 「직접 등록」
  *   JJ.knitParts.PURPOSES · purpose    제작 목적 (한 가지만, 저장 값은 gift · me · junho)
@@ -52,6 +54,59 @@ JJ.knitParts = (function () {
     });
     return asking;
   }
+
+  /* ---------- 오류 알림 (조안코안 공통) ---------- */
+  // 확인을 누르면 알림만 닫고, el 이 있으면 그 칸으로 옮겨 감. 이미 떠 있으면 겹치지 않고 내용만 바꿈
+  let noting = null;
+  function notice(title, text, el) {
+    const fill = () => { noting.el = el || null; noting.dlg.querySelector("h2").textContent = title; noting.dlg.querySelector("p").textContent = text || ""; };
+    if (noting) { fill(); return; }
+    const dlg = document.createElement("dialog"), back = document.activeElement;
+    dlg.className = "kn-ask kn-notice";
+    dlg.setAttribute("role", "alertdialog");
+    dlg.setAttribute("aria-labelledby", "kn-notice-t");
+    dlg.setAttribute("aria-describedby", "kn-notice-d");
+    dlg.innerHTML = '<i class="kn-notice__mark" aria-hidden="true"></i><h2 id="kn-notice-t"></h2><p id="kn-notice-d"></p><div><button class="kn-btn kn-btn--navy" type="button">확인</button></div>';
+    document.body.append(dlg);
+    noting = { dlg, el: null };
+    fill();
+    const end = () => {
+      if (!noting || noting.dlg !== dlg) return;
+      const to = noting.el && noting.el.isConnected ? noting.el : null, b = back && back.isConnected ? back : null;
+      noting = null;
+      window.removeEventListener("hashchange", end);
+      if (dlg.open) dlg.close();
+      setTimeout(() => dlg.remove(), JJ.motion.ms("popup"));
+      if (to) { to.scrollIntoView({ block: "center" }); to.focus({ preventScroll: true }); } else if (b) b.focus({ preventScroll: true });
+    };
+    dlg.addEventListener("cancel", (e) => { e.preventDefault(); end(); });
+    dlg.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") { e.preventDefault(); end(); } });
+    dlg.addEventListener("close", end);
+    dlg.querySelector("button").addEventListener("click", end);
+    window.addEventListener("hashchange", end);
+    dlg.showModal();
+    dlg.querySelector("button").focus();
+  }
+  // 저장 · 업로드 실패. kind: photo | file
+  function failed(z, kind) {
+    const k = (z && z.kind) || kind, net = z && (z.code === "network" || z.code === "down"), m = (z && z.message) || "";
+    notice(k === "photo" ? "사진을 올리지 못했어요." : k === "file" ? "도안을 올리지 못했어요." : "저장하지 못했어요.",
+      net && !k ? "입력한 내용은 유지됩니다. 연결 상태를 확인한 후 다시 시도해 주세요." : `${m || "연결 상태를 확인한 후 다시 시도해 주세요."} 입력한 내용은 유지됩니다.`);
+  }
+  // 사진 · 파일을 받지 못했을 때
+  const badFile = (text, el) => notice("파일을 확인해 주세요.", text, el);
+  let told = false; // 다시 연결될 때까지 한 번만
+  function checkSync() {
+    if (told || D().syncState() !== "error") return;
+    setTimeout(() => {
+      if (told || D().syncState() !== "error" || !document.querySelector(".kn, .kp")) return;
+      told = true;
+      if (!noting) notice("동기화하지 못했어요.", "이 기기에서 바꾼 내용은 보관돼요. 연결되면 자동으로 다시 보내요.");
+    }, 300);
+  }
+  document.addEventListener("jj:knit-sync", (e) => { if (e.detail.state === "drive") told = false; else if (e.detail.state === "error") checkSync(); });
+  document.addEventListener("jj:knit-reject", (e) => { const t = e.detail.message || "저장할 수 없는 내용이 있어요."; if (document.querySelector(".kn, .kp")) notice("저장하지 못했어요.", t); else JJ.toast(t); });
+
   const outside = (d, e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
 
   /* ---------- 검색 추천 목록 (방향키 · Enter · Esc) ---------- */
@@ -164,8 +219,8 @@ JJ.knitParts = (function () {
         if (swapAt >= 0) { if (items[swapAt].url) URL.revokeObjectURL(items[swapAt].url); items[swapAt] = x; swapAt = -1; } else { items.push(x); at = items.length - 1; }
       });
       swapAt = -1;
-      if (bad) JJ.toast(bad);
       mode = "upload"; paint(); onChange();
+      if (bad) badFile(bad);
     }
     box.addEventListener("change", (e) => { if (!e.target.files) return; if ("swap" in e.target.dataset) swapAt = at; const fs = [...e.target.files]; if (fs.length) add(fs); });
     box.addEventListener("click", (e) => {
@@ -214,6 +269,10 @@ JJ.knitParts = (function () {
     };
   }
 
-  const purposeHtml = (now) => `<div class="kn-purp" role="group" aria-label="제작 목적">${PURPOSES.map(([k, l]) => `<button type="button" data-pick="purpose" data-v="${k}" aria-pressed="${now === k}">${l}</button>`).join("")}</div>`;
-  return { PURPOSES, purposeName, purposeHtml, patternCover, refPics, confirmLeave, needles, refs };
+  // 같은 크기의 선택 버튼 (한 가지만)
+  const choiceHtml = (name, xs, now, aria, cls) => `<div class="kn-purp ${cls || ""}" style="--n:${xs.length}" role="group" aria-label="${aria}" data-choice="${name}">${xs.map(([k, l]) => `<button type="button" data-pick="${name}" data-v="${k}" aria-pressed="${now === k}">${l}</button>`).join("")}</div>`;
+  const pick = (root, name, v) => { const g = root.querySelector(`[data-choice="${name}"]`); if (g) JJ.motion.swap(g, () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)))); };
+  const purposeHtml = (now) => choiceHtml("purpose", PURPOSES, now, "제작 목적");
+  const purposeRow = (now) => `<div class="kn-row"><span class="sm-lab">제작 목적</span>${purposeHtml(now)}</div>`;
+  return { PURPOSES, purposeName, purposeHtml, purposeRow, choiceHtml, pick, notice, failed, badFile, checkSync, patternCover, refPics, confirmLeave, needles, refs };
 })();

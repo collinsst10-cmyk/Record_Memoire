@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/knit-finish-direct — 조안코안 완성 작품 직접 등록(날짜 미상 · 도안 없음) · 오류 알림을 화면 가운데 팝업으로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-finish-direct.md)
 - Claude · claude/knit-mobile — 조안코안 전용 모바일(아이폰) 화면 · HEIC 사진 · 작성 중 임시 저장 · 도안 두 손가락 확대와 화면 켜짐 유지 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-mobile.md)
 - Claude · claude/start-home — 새로고침 · 재접속하면 항상 HOME 에서 시작 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_start-home.md)
 - Claude · claude/fr-ch-spots — 여행장소: 프랑스 26개 · 스위스 18개 도시 관광지 919곳, 추가 탐색 · 검색을 두 나라에도 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_fr-ch-spots.md)

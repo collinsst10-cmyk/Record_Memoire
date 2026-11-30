@@ -1,7 +1,7 @@
 /**
  * 조안코안 저장소 (2026-11-29) — 완성한 뜨개 작품 · 도안
  * ---------------------------------------------------------
- *   works : 작품 { id, status: wip(제작 중)|done(완성, 없으면 완성), name, catId, start(시작일), date(완성일 — 제작 중이면 ""), photos: [{ id, thumb, name }], cover(대표 사진 id),
+ *   works : 작품 { id, status: wip(제작 중)|done(완성, 없으면 완성), name, catId, start(시작일, ""이면 날짜 미상), date(완성일 — 제작 중이면 ""), photos: [{ id, thumb, name }], cover(대표 사진 id),
  *                  maker: 0|1|null, method: crochet|needle|etc, yarn, tool, pattern, link, startNote(제작 메모), refs(직접 올린 참고 사진), refMode: pattern|upload(어느 쪽을 보여 줄지), purpose: gift|me|junho, note(완성 소감), extra(추가 메모), patternId(연결한 도안), createdAt }
  *   cats  : 작품 종류 { id, name, color, order, removed }  — 기본 분류(BASE)와 합쳐서 씀. 바꾼 것 · 더한 것 · 지운 것만 저장
  *   patterns : 도안 { id, name, catId, source, files: [{ id, name, type, size, pages }], pages(전체 쪽), thumb: { id | src }(첫 쪽), cover: { id, thumb, kind: photo|page, page }(따로 정한 대표 사진, 없으면 첫 쪽), createdAt(등록일) }
@@ -96,7 +96,7 @@ JJ.knit = (function () {
         try { res = await api("knitBulk", { ops: pending[0] }); }
         catch (e) {
           if (e.code !== "bad_request") throw e;
-          JJ.toast(e.message || "저장할 수 없는 내용이 있어요."); // 서버가 받지 않는 내용은 대기열을 막지 않게 뺌
+          emit("jj:knit-reject", { message: e.message }); // 화면(knit-parts.js)에서 알림. 서버가 받지 않는 내용은 대기열을 막지 않게 뺌
           res = await api("knitGet");
         }
         pending.shift();
@@ -119,11 +119,11 @@ JJ.knit = (function () {
     refresh();
   }
 
-  // 완성 처리: 서버 저장이 끝난 것을 확인한 뒤에만 반영 (실패하면 아무것도 바꾸지 않음)
+  // 완성 처리 · 완성 작품 직접 등록: 서버 저장이 끝난 것을 확인한 뒤에만 반영 (실패하면 아무것도 바꾸지 않음)
   async function commit(list) {
     const ops = copy(list);
     if (!api) { send(ops); return; }
-    const down = () => new Error("드라이브에 저장하지 못했어요. 연결을 확인한 뒤 다시 눌러 주세요. 기존 기록은 그대로예요.");
+    const down = () => Object.assign(new Error("드라이브에 저장하지 못했어요. 연결 상태를 확인한 후 다시 시도해 주세요."), { code: "down" });
     if (version < Math.max(3, needs(ops))) throw new Error("서버 업데이트가 끝난 뒤 다시 해 주세요.");
     for (let i = 0; syncing && i < 120; i++) await new Promise((ok) => setTimeout(ok, 250));
     if (pending.length) await refresh(); // 앞서 저장한 시작 기록이 먼저 올라가야 함

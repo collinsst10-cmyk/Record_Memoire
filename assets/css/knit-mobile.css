@@ -99,6 +99,16 @@
   .kn-dlg select.sm-in, .kn-dlg input[type="date"].sm-in { -webkit-appearance: none; appearance: none; text-align: left; min-width: 0; }
   .kn-dlg select.sm-in { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231F3A5F' stroke-width='1.4'%3E%3Cpath d='M1 1.500 6 6.500 11 1.500'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 34px; }
   .kn-dlg input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .kn-row, .kn-dlg--fin [data-for="link"] > .kn-row, .kn-fin__top .kn-row { grid-template-columns: minmax(0, 1fr); }
+  .kn-row > .sm-lab { min-height: 0; margin-bottom: 6px; }
+  .kn-fin__top { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .kn-catpick .kn-link { padding: 0 4px; }
+  .kn-rows { gap: 14px; }
+  .kn-from .kn-purp button { min-height: 46px; }
+  .kn-dlg--fin:has([data-for="direct"]:not([hidden])) .kn-span { grid-template-columns: minmax(0, 1fr); }
+  .kn-dlg--fin:has([data-for="direct"]:not([hidden])) .kn-span > div { grid-column: 1; grid-row: auto; border-left: 0; }
+  .kn-dlg--fin:has([data-for="direct"]:not([hidden])) .kn-span > div:nth-child(3) { border-top: 1px solid #E6DCC4; }
+  .kn-notice { max-height: calc(100dvh - 32px); overflow-y: auto; }
   .kn-form, .kn-fin, .kn-detail { display: flex; flex-direction: column; align-items: stretch; gap: 18px; }
   .kn-form .sm-type, .kn-dlg .sm-type { min-height: 44px; }
   .kn-two { gap: 10px; }
