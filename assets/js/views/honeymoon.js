@@ -86,8 +86,19 @@ JJ.honeymoon = (function () {
     if (id) try { localStorage.setItem(LAST_TRIP(), id); } catch (e) {}
     return id;
   }
+  const period = (i) => (i.start ? `${md(i.start)}${i.end && i.end !== i.start ? ` – ${md(i.end)}` : ""}` : "기간 미정");
+  // 스크롤했을 때의 한 줄 메뉴 (trip-nav.js)
+  function slimBar(sec) {
+    const now = KIND, cur = T().trip(TRIP) || { id: TRIP, info: {} };
+    const groups = ["honeymoon", "domestic", "abroad"].map((k) => {
+      KIND = k;
+      const tq = tabQ(), trips = hmTrips().map((t) => ({ href: `#/trips?${tq}sec=${sec}&trip=${t.id}`, name: esc(tripTitle(t)), period: esc(period(t.info || {})), on: k === now && t.id === TRIP }));
+      return { label: K().label, href: k === "honeymoon" ? "#/trips" : `#/trips?tab=${k}`, on: k === now, trips };
+    });
+    KIND = now;
+    return JJ.tripNav.html({ kind: K().label, name: esc(tripTitle(cur)), period: esc(period(cur.info || {})), info: KIND !== "honeymoon", groups, menu: MENU.map(([k, l]) => [link(k), l, k === sec]) });
+  }
   function tripBar(sec) {
-    const period = (i) => (i.start ? `${md(i.start)}${i.end && i.end !== i.start ? ` – ${md(i.end)}` : ""}` : "기간 미정");
     return `<div class="hm-trips" role="group" aria-label="${K().label} 선택"><div class="hm-trips__list">${hmTrips().map((t) => {
       const on = t.id === TRIP;
       return `<a class="hm-trip${on ? " is-active" : ""}${KIND !== "honeymoon" && isPast(t) ? " is-past" : ""}" href="#/trips?${tabQ()}sec=${sec === "none" ? "overview" : sec}&trip=${t.id}"${on ? ' aria-current="true"' : ""}><strong>${esc(tripTitle(t))}</strong><span>${esc(period(t.info || {}))}</span></a>`;
@@ -1358,6 +1369,7 @@ JJ.honeymoon = (function () {
           ${TRIP ? `<nav class="hm-secs" aria-label="${K().label} 메뉴"><div class="hm-secs__inner">${MENU.map(([k, l]) => `<a class="hm-sec${k === sec ? " is-active" : ""}" href="${link(k)}"${k === sec ? ' aria-current="page"' : ""}><span>${l}</span></a>`).join("")}</div></nav>` : ""}
         </div>
       </div>
+      ${TRIP ? slimBar(sec) : ""}
       <div class="container hm" data-sec="${sec}">
         <p class="hm-sync" data-hm-sync>${SYNC[T().syncState()] || ""}</p>
         <form class="hm-form" data-hm-form novalidate hidden></form>
@@ -1398,6 +1410,7 @@ JJ.honeymoon = (function () {
 
   function mount(root, params, kind) {
     pickTrip(params, kind);
+    JJ.tripNav.attach(root, { key: `${KIND}|${TRIP}|${secOf(params)}`, ext: secOf(params) === "food" }); // 맛집탐방은 food.js 가 나타남을 정함
     const goTrip = (id, sec) => { TRIP = id; try { localStorage.setItem(LAST_TRIP(), id); } catch (e) {} JJ.router.go(id ? `/trips?${tabQ()}sec=${sec || "overview"}&trip=${id}` : `/trips?tab=${KIND}`); };
     const form = root.querySelector("[data-hm-form]");
     let editing = null; // { coll, item } | { info: true }
@@ -1414,7 +1427,14 @@ JJ.honeymoon = (function () {
     };
     const close = () => { JJ.motion.resize(form.parentElement, () => { form.hidden = true; form.innerHTML = ""; }); editing = null; };
     // 선택된 탭이 보이도록 (모바일 가로 스크롤)
-    root.querySelectorAll(".hm-sec.is-active, .hm-day.is-active, .trip-tabs__item.is-active").forEach((a) => a.scrollIntoView({ block: "nearest", inline: "center" }));
+    // 세로 스크롤은 건드리지 않음 — scrollIntoView 는 메뉴가 화면 밖에 있으면 페이지를 위로 끌어올림
+    root.querySelectorAll(".hm-sec.is-active, .hm-day.is-active, .trip-tabs__item.is-active").forEach((a) => {
+      let p = a.parentElement;
+      while (p && p !== root && p.scrollWidth <= p.clientWidth + 1) p = p.parentElement;
+      if (!p || p === root) return;
+      const r = a.getBoundingClientRect(), q = p.getBoundingClientRect();
+      p.scrollLeft += r.left + r.width / 2 - (q.left + q.width / 2);
+    });
 
     // 예산관리(budget.js)에 넘기는 도구
     const bctx = { ...budCtx(params), root, open, close: () => close(),
@@ -2181,7 +2201,7 @@ JJ.honeymoon = (function () {
       const nav = root.querySelector(".hm-nav");
       function autoscroll() {
         raf = requestAnimationFrame(autoscroll);
-        const topEdge = (nav && getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().bottom : 60) + 30;
+        const topEdge = Math.max(nav && getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().bottom : 60, JJ.tripNav.edge()) + 30;
         const dy = lastY < topEdge ? -10 : lastY > window.innerHeight - 70 ? 10 : 0;
         if (!dy) return;
         const before = window.scrollY;

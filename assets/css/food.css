@@ -463,8 +463,7 @@ html.fd-noscroll, html.fd-noscroll body { overflow: hidden; }
 .fd-ddc .geo-flag { width: 18px; height: auto; border-radius: 2px; }
 .fd-ddc b { font-weight: var(--fw-3); font-size: .75rem; opacity: .65; }
 @media (min-width: 881px) {
-  html[data-fd-nav="free"] .hm-nav { position: relative; top: 0; }
-  html[data-fd-nav="up"] .fd-tabsbar { position: sticky; top: calc(var(--header-h) + var(--fd-navh, 0px)); z-index: 24; background: var(--c-bg); }
+  html[data-fd-nav="up"] .fd-tabsbar { position: sticky; top: calc(var(--header-h) + var(--fd-navh, 0px) + 8px); z-index: 24; background: var(--c-bg); box-shadow: 0 -8px 0 var(--c-bg); }
   .fd-tabsbar { margin: 0 -6px 4px; padding: 0 6px 8px; }
   .fd-tabs { margin-bottom: 0; }
   .fd[data-tab="over"] .fd-tabsbar { margin-bottom: 8px; }
