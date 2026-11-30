@@ -1096,14 +1096,15 @@ JJ.honeymoon = (function () {
     return `<section class="pl-period" aria-label="여행 기간">
       <div class="pl-period__head">
         <p class="pl-period__dates">${i.start ? `${fmt(i.start, true)}${!i.end ? "" : i.end === i.start ? " 당일" : ` ~ ${fmt(i.end, i.end.slice(0, 4) !== i.start.slice(0, 4))}`}` : "여행 기간 미정"}</p>
+        ${nights ? `<p class="pl-period__len">${nights}박 ${nights + 1}일</p>` : ""}
         <button class="pl-btn pl-btn--cream" type="button" data-cal-toggle aria-expanded="${!!cal}">기간 설정</button>
       </div>
       ${cal ? calHtml() : ""}
-      ${sleep.length ? `<div class="pl-barwrap">
+      ${sleep.length ? `${i.start ? `<div class="pl-days${total > 31 ? " is-tight" : total > 16 ? " is-dense" : ""}" aria-hidden="true">${inDate ? '<span class="pl-days__pad"></span>' : ""}<ol style="--days:${total}">${Array.from({ length: total }, (_, k) => { const d = addD(i.start, k), first = !k || d.slice(8) === "01"; return `<li${first ? ' class="is-first"' : ""}>${first ? md(d) : +d.slice(8)}<i>${wday(d)}</i></li>`; }).join("")}</ol>${outDate ? '<span class="pl-days__pad"></span>' : ""}</div>` : ""}<div class="pl-barwrap">
         ${inDate ? `<div class="pl-end"><span>${isKR() ? "출발" : "입국"}</span><b>${md(inDate)}</b></div>` : ""}
         <div class="pl-bar" data-bar data-total="${total}" data-tail="${Math.max(0, rest)}" data-room="${room}" data-over="${Math.max(0, -rest)}">
-        ${sleep.map((s, n) => `<div class="pl-seg" data-seg="${esc(s.id)}" style="flex-grow:${barNights(s)};background:${colors[s.cityId]}">
-            <span class="pl-seg__in"><b>${esc(shortKo(s.name))}</b> <em data-seg-n>${barNights(s)}박</em></span>
+        ${sleep.map((s, n) => `<div class="pl-seg${spotSel.stay === s.id ? " has-sel" : ""}" data-seg="${esc(s.id)}" style="flex-grow:${barNights(s)};background:${colors[s.cityId]}">
+            <button class="pl-seg__pick" type="button" data-seg-pick="${esc(s.id)}" aria-label="${esc(s.name)} ${barNights(s)}박 · 추천 관광지 보기"><b>${esc(shortKo(s.name))}</b> <em data-seg-n>${barNights(s)}박</em></button>
             ${n < sleep.length - 1 || tail ? `<button class="pl-grip" type="button" data-grip="${esc(s.id)}" aria-label="${esc(s.name)} · ${esc(n < sleep.length - 1 ? sleep[n + 1].name : "미배정")} 경계 (왼쪽 · 오른쪽 화살표로 1박씩)"><i aria-hidden="true"></i></button>` : ""}
           </div>`).join("")}
         ${tail ? `<div class="pl-seg pl-seg--empty" data-seg-empty style="flex-grow:${Math.max(0, rest)}"><span class="pl-seg__in"><em data-seg-n>${tailLabel(rest)}</em></span></div>` : ""}
@@ -1140,8 +1141,7 @@ JJ.honeymoon = (function () {
   const dot = (iso) => `${md(iso)}(${wday(iso)})`;
   const stayWhen = (s) => (s.start ? `${dot(s.start)}${s.end && s.end !== s.start ? ` ~ ${dot(s.end)}` : ""}` : "기간 미정");
   const termHtml = (s) => esc(stayWhen(s)).replace(/\([월화수목금토일]\)/g, "<i>$&</i>"); // 요일은 조금 작게
-  // 방문 삭제 확인 (어느 방문을 묻는 중인지). 지우는 것은 그 방문 구간 하나뿐 — 도시 · 다른 방문 · 일정 · 예약 · 맛집 · 경비는 그대로
-  let stayAsk = null;
+  // 도시 삭제의 영향 범위 — 일정 · 예약 · 맛집 · 경비는 지우지 않고 알려 주기만 함
   function stayImpact(s) {
     const inStay = (d) => !!(d && s.start && (d === s.start || (d > s.start && d < (s.end || s.start))));
     const sched = list("schedule").filter((x) => inStay(x.date));
@@ -1155,12 +1155,16 @@ JJ.honeymoon = (function () {
     return [["일정", sched.length - lodging], ["숙소", lodging], ["교통", trans.length], ["예약", bookIds.size], ["장소", spots], ["맛집", foodIds.size], ["경비", bud.length]]
       .filter(([, n]) => n).map(([l, n]) => `${l} ${n}건`);
   }
+  const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
   function stayAskHtml(s) {
-    const im = stayImpact(s);
-    return `<div class="pl-ask" role="group" aria-label="${esc(s.name)} 방문 삭제 확인">
-      <p><b>${esc(shortKo(s.name))} ${esc(stayWhen(s))} 방문을 지울까요?</b> ${im.length ? `이 기간 · 도시와 관련된 ${esc(im.join(" · "))}은 지워지지 않고 그대로 남아요. ` : ""}뒤 여행지의 날짜와 체류 기간은 다시 계산돼요.</p>
-      <span><button class="pl-btn" type="button" data-stay-ask-no>취소</button><button class="pl-btn pl-ask__yes" type="button" data-stay-ask-yes="${esc(s.id)}">이 방문 삭제</button></span>
-    </div>`;
+    const name = shortKo(s.name), xs = wishes(s.cityId), last = !(geoInfo().stays || []).some((x) => x.cityId === s.cityId && x.id !== s.id);
+    const im = stayImpact(s).filter((t) => !/^장소/.test(t));
+    const linked = last ? list("schedule").filter((x) => x.placeId && xs.some((w) => w.id === x.placeId)).length : 0;
+    return `<div class="pl-dlg__in"><h2>${esc(name)}${josa(name, "을", "를")} 여행지에서 삭제할까요?</h2>
+      ${last ? (xs.length ? `<p>가고 싶은 관광지 ${xs.length}곳도 함께 제거됩니다. 추천 관광지 자료는 그대로 남아요.</p>` : "") : `<p>${esc(stayWhen(s))} 방문만 삭제돼요. 가고 싶은 관광지는 남은 ${esc(name)} 방문에 그대로 있어요.</p>`}
+      ${im.length || linked ? `<p class="is-note">${im.length ? `이 기간 · 도시와 관련된 ${esc(im.join(" · "))}은 삭제되지 않아요. ` : ""}${linked ? `관광지와 연결된 일정 ${linked}건도 장소 이름과 함께 남아요. ` : ""}일정관리에서 확인해 주세요.</p>` : ""}
+      <p>뒤 여행지의 날짜는 순서와 숙박 일수로 다시 계산돼요. 날짜를 확정한 방문은 바뀌지 않아요.</p>
+      <div class="pl-dlg__foot"><button class="pl-btn" type="button" data-dlg-close>취소</button><button class="pl-btn pl-dlg__yes" type="button" data-dlg-yes>삭제</button></div></div>`;
   }
 
   /* ---------- 여행장소: 추천 관광지(spots.js) · 도시별 「가고 싶은 관광지」 ----------
@@ -1172,13 +1176,40 @@ JJ.honeymoon = (function () {
   let spotSel = spotNone(); // 선택한 도시 줄 · 유형 · 테마 · 검색어 · 보이는 개수 · 공개 데이터 검색 결과
   const spotItemId = (cityId, spotId) => `sp-${cityId}-${spotId}`.replace(/[^\w-]/g, "").slice(0, 60);
   const wishes = (cityId) => list("places").filter((x) => x.spotId && x.cityId === cityId);
-  function wishHtml(s) {
-    const xs = wishes(s.cityId);
-    return `<div class="pl-wish">
-      <p class="pl-wish__h">가고 싶은 관광지${xs.length ? ` <span>· ${xs.length}곳</span>` : ""}</p>
-      ${xs.length ? `<ul class="pl-wish__list" role="list">${xs.map((x) => `<li class="pl-tag" data-wish="${esc(s.id)} ${esc(x.id)}"><span>${esc(x.name)}</span><button type="button" data-spot-del="${esc(x.id)}" aria-label="${esc(x.name)} 삭제">×</button></li>`).join("")}</ul>`
-        : `<p class="pl-wish__none">아직 추가한 관광지가 없어요.</p>`}
+  const albumCols = () => (window.innerWidth >= 1180 ? 5 : window.innerWidth >= 881 ? 4 : 3); // places.css 의 --al-n 과 같은 기준
+  const albumPer = () => albumCols() * 2;
+  let albumPage = {}; // 방문 id → 앨범 쪽 (저장하지 않음)
+  const ICON = { up: "M4 10l4-4 4 4", down: "M4 6l4 4 4-4", prev: "M10 4L6 8l4 4", next: "M6 4l4 4-4 4" };
+  const icon = (k) => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+  function wishCard(x, key, extra) {
+    const im = x.image && x.image.thumb;
+    const src = im && im.includes("/960px-") ? im.replace("/960px-", "/330px-") : im;
+    const by = x.image && x.image.author ? ` — 사진 ${x.image.author} · ${x.image.license}` : "";
+    return `<li class="pl-ph" data-wish="${esc(key)}${esc(x.id)}" title="${esc(x.name + by)}"${extra ? ` draggable="true" data-dlg-card="${esc(x.id)}"` : ""}>
+      <span class="pl-ph__pic${im ? "" : " is-none"}">${im ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.add('is-none')">` : ""}</span>
+      <span class="pl-ph__name">${esc(x.name)}</span>
+      <button class="pl-ph__x" type="button" ${extra ? "data-dlg-del" : "data-spot-del"}="${esc(x.id)}" aria-label="${esc(x.name)} 삭제">×</button>${extra || ""}</li>`;
+  }
+  function albumHtml(s) {
+    const xs = wishes(s.cityId), per = albumPer(), pages = Math.max(1, Math.ceil(xs.length / per));
+    const p = Math.min(albumPage[s.id] || 0, pages - 1);
+    const nm = esc(shortKo(s.name));
+    return `<div class="pl-album" data-album="${esc(s.id)}">
+      <div class="pl-al__head"><h3 class="pl-al__t">가고 싶은 관광지${xs.length ? ` <span>· ${xs.length}곳</span>` : ""}</h3>
+        <div class="pl-al__tools"><button class="pl-al__btn" type="button" data-album-find="${esc(s.id)}" aria-label="${nm} 관광지 더 찾기">+ 관광지 더 찾기</button>${xs.length ? `<button class="pl-al__btn" type="button" data-album-all="${esc(s.id)}" aria-label="${nm} 관광지 전체 보기">전체 보기</button>
+          <button class="pl-ic" type="button" data-album-go="-1" data-id="${esc(s.id)}" aria-label="${nm} 관광지 이전 쪽"${p <= 0 ? " disabled" : ""}>${icon("prev")}</button><span class="pl-al__page">${p + 1}/${pages}</span><button class="pl-ic" type="button" data-album-go="1" data-id="${esc(s.id)}" aria-label="${nm} 관광지 다음 쪽"${p >= pages - 1 ? " disabled" : ""}>${icon("next")}</button>` : ""}</div></div>
+      <div class="pl-al__clip">${xs.length ? `<ul class="pl-al__grid" role="list">${xs.slice(p * per, p * per + per).map((x) => wishCard(x, s.id + " ")).join("")}</ul>` : '<p class="pl-al__none">아직 추가한 관광지가 없어요.</p>'}</div>
     </div>`;
+  }
+  // 전체 보기 팝업: 끌거나 ‹ › 로 순서 변경, × 로 삭제
+  function albumDlgHtml(s) {
+    const xs = wishes(s.cityId);
+    return `<div class="pl-dlg__in"><div class="pl-dlg__head"><h2>${esc(shortKo(s.name))} 가고 싶은 관광지 <span>· ${xs.length}곳</span></h2><button class="pl-btn pl-btn--cream" type="button" data-dlg-close>닫기</button></div>
+      ${xs.length ? `<p class="pl-dlg__hint">사진을 끌거나 화살표로 순서를 바꿀 수 있어요.</p><ul class="pl-al__grid" role="list">${xs.map((x, n) => wishCard(x, "", `<span class="pl-ph__bar"><button class="pl-ic" type="button" data-dlg-move="-1" data-id="${esc(x.id)}" aria-label="${esc(x.name)} 앞으로"${n ? "" : " disabled"}>${icon("prev")}</button>${x.image && x.image.page ? `<a href="${esc(x.image.page)}" target="_blank" rel="noopener">${esc(x.image.author)} · ${esc(x.image.license)}</a>` : ""}<button class="pl-ic" type="button" data-dlg-move="1" data-id="${esc(x.id)}" aria-label="${esc(x.name)} 뒤로"${n < xs.length - 1 ? "" : " disabled"}>${icon("next")}</button></span>`)).join("")}</ul>` : '<p class="pl-al__none">아직 추가한 관광지가 없어요.</p>'}</div>`;
+  }
+  function orderWishes(cityId, ids) {
+    const xs = wishes(cityId);
+    T().bulk(TRIP, ids.map((id, n) => ({ x: xs.find((y) => y.id === id), n: n + 1 })).filter((y) => y.x && y.x.order !== y.n).map(({ x, n }) => ({ coll: "places", item: { ...x, order: n } })));
   }
   const spotCity = (stays) => { const s = stays.find((x) => x.id === spotSel.stay); return s ? cityOf(s.cityId) : null; };
   function spotCard(x, have) {
@@ -1247,36 +1278,36 @@ JJ.honeymoon = (function () {
     const stLabel = (k) => (PLACE_STATUS.find(([s]) => s === k) || PLACE_STATUS[0])[1];
     const mapUrl = (x) => x.link || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, cityName(cityOf(x.cityId)) || x.city].filter(Boolean).join(" "))}`;
     const filterLink = (cityId, st) => link("places", `${cityId ? `&cityId=${encodeURIComponent(cityId)}` : ""}${st ? `&st=${st}` : ""}`);
-    // 기간 글자 크기: 가장 긴 도시명 · 날짜를 넣고 남는 너비에 맞춰 17~26px (travel.css .pl-city__term). 모든 줄이 같은 크기 · 너비
-    const termCh = Math.max(21, ...stays.map((s) => stayWhen(s).length));
-    const nameW = Math.max(90, ...stays.map((s) => Math.max(shortKo(s.name).length * 31, String((cityOf(s.cityId) || {}).en || "").length * 11.5)));
     // 기간에는 날짜만 — 「날짜 확정」 · 거점은 영문 도시명 옆에 작게 (PC)
     const tag = (s) => [s.fixed ? "날짜 확정" : "", s.type === "day" && s.baseStayId ? `거점 ${shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || "")}` : ""].filter(Boolean).join(" · ");
     const row = (s, n) => { const c = cityOf(s.cityId) || {}; const g = JJ.geo.country(c.country);
-      const when = s.start ? `${md(s.start)}${s.end && s.end !== s.start ? ` ~ ${md(s.end)}` : ""}` : "기간 미정";
-      const on = spotSel.stay === s.id;
-      return `<li class="pl-city${on ? " is-selected" : ""}" data-stay="${esc(s.id)}">
-        <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (위 · 아래 화살표)"></button>
-        <span class="pl-city__no" data-no>${String(n + 1).padStart(2, "0")}</span>
-        <span class="pl-city__img">${cityImg(c, "pl-city__pic")}</span>
-        <button class="pl-city__body" type="button" data-spot-stay="${esc(s.id)}" aria-expanded="${on}" aria-controls="pl-spots" aria-label="${esc(s.name)} ${when} 추천 관광지 ${on ? "닫기" : "보기"}">
-          <span class="pl-city__country">${isKR() ? esc(c.admin || "지역 미정") : `${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}`}</span>
-          <span class="pl-city__main"><b class="pl-city__name">${esc(shortKo(s.name))}</b><span class="pl-city__when">${when}${s.fixed ? " · 확정" : ""}${s.type === "day" && s.baseStayId ? ` · 거점 ${esc(shortKo((stays.find((b) => b.id === s.baseStayId) || {}).name || ""))}` : ""}</span></span>
-          ${c.en || tag(s) ? `<span class="pl-city__en">${esc(c.en || "")}${tag(s) ? `<span class="pl-city__tag">${esc(tag(s))}</span>` : ""}</span>` : ""}
-        </button>
-        <span class="pl-city__term" data-term>${termHtml(s)}</span>
-        ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${nightsOf(s) <= 1 ? " disabled" : ""}>−</button><b>${nightsOf(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-city__n" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
-        <button class="pl-city__del" type="button" data-stay-ask="${esc(s.id)}" aria-expanded="${stayAsk === s.id}" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 방문 삭제">삭제</button>
-        ${wishHtml(s)}
-        ${stayAsk === s.id ? stayAskHtml(s) : ""}
+      const on = spotSel.stay === s.id, nm = shortKo(s.name), sub = [c.en || c.local || "", tag(s)].filter(Boolean).join(" · ");
+      return `<li class="pl-stop${on ? " is-selected" : ""}" data-stay="${esc(s.id)}">
+        <div class="pl-stop__info" data-stay-info="${esc(s.id)}">
+          <div class="pl-stop__head">
+            <button class="pl-handle" type="button" data-drag="${esc(s.id)}" aria-label="${esc(s.name)} 순서 옮기기 (끌기 또는 위 · 아래 화살표)"></button>
+            <span class="pl-stop__no" data-no>${String(n + 1).padStart(2, "0")}</span>
+            <span class="pl-stop__country">${isKR() ? esc(c.admin || "지역 미정") : `${JJ.geo.flag(c.country)}${esc(g ? g.ko : c.country ? c.country : "국가 미정")}`}</span>
+            <span class="pl-stop__moves"><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 위로"${n ? "" : " disabled"}>${icon("up")}</button><button class="pl-ic" type="button" data-move-stay="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 아래로"${n < stays.length - 1 ? "" : " disabled"}>${icon("down")}</button></span>
+          </div>
+          <div class="pl-stop__main">${cityImg(c, "pl-stop__pic")}
+            <button class="pl-stop__pick${nm.length > 6 ? " is-long" : ""}" type="button" data-spot-stay="${esc(s.id)}" aria-expanded="${on}" aria-controls="pl-spots" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 추천 관광지 ${on ? "닫기" : "보기"}"><b>${esc(nm)}</b>${sub ? `<span title="${esc(sub)}">${esc(sub)}</span>` : ""}</button>
+          </div>
+          <div class="pl-stop__foot">
+            <p class="pl-stop__term" data-term>${termHtml(s)}</p>
+            <div class="pl-stop__acts">
+              ${s.type === "stay" ? `<span class="pl-nights"><button type="button" data-nights="${esc(s.id)}" data-d="-1" aria-label="${esc(s.name)} 1박 줄이기"${barNights(s) <= 1 ? " disabled" : ""}>−</button><b>${barNights(s)}박</b><button type="button" data-nights="${esc(s.id)}" data-d="1" aria-label="${esc(s.name)} 1박 늘리기">+</button></span>` : `<span class="pl-stop__kind" style="background:${colorOf(c)}">${stayLabel(s.type)}</span>`}
+              <button class="pl-stop__del" type="button" data-stay-ask="${esc(s.id)}" aria-haspopup="dialog" aria-label="${esc(s.name)} ${esc(stayWhen(s))} 삭제">삭제</button>
+            </div>
+          </div>
+        </div>
+        ${albumHtml(s)}
       </li>`; };
     return `
-      ${periodBlock(i, stays)}
-      <div class="pl-grid">
         <aside class="pl-find" aria-labelledby="pl-find-t">
           <details class="pl-find__wrap"${window.matchMedia && window.matchMedia("(max-width: 640px)").matches && stays.length ? "" : " open"}>
             <summary class="pl-h" id="pl-find-t">여행지 찾기</summary>
-            ${isKR() ? krFind(cities) : `<section class="pl-sec">
+            <div class="pl-find__cols">${isKR() ? krFind(cities) : `<section class="pl-sec">
               <h3 class="pl-sec__h">01 · 국가 선택</h3>
               <div class="pl-sec__in">
                 <div class="geo-search"><label class="visually-hidden" for="geo-country-q">국가 검색</label><input class="pl-input" id="geo-country-q" type="search" placeholder="국가 검색 (한글 · 영문)" autocomplete="off" data-geo-country><ul class="geo-sugg" role="listbox" data-geo-country-list hidden></ul></div>
@@ -1291,15 +1322,15 @@ JJ.honeymoon = (function () {
                 <div class="geo-search"><label class="visually-hidden" for="geo-city-q">도시 검색</label><input class="pl-input" id="geo-city-q" type="search" placeholder="도시 검색 (한글 · 영문 · 현지어)" autocomplete="off" data-geo-city><ul class="geo-sugg" role="listbox" data-geo-city-list hidden></ul></div>`
                 : `<p class="hm-meta">먼저 국가를 골라 주세요.</p>`}
               </div>
-            </section>`}
+            </section>`}</div>
           </details>
         </aside>
+        ${periodBlock(i, stays)}
 
         <section class="pl-list" aria-labelledby="pl-list-t">
           <h2 class="pl-h" id="pl-list-t">선택한 여행지 <span>${isKR() ? `${new Set(cities.map((c) => c.admin).filter(Boolean)).size}개 시·도 · ${cities.length}곳` : `${nCountry}개국 · ${cities.length}개 도시`}</span></h2>
-          ${stays.length ? `<ol class="pl-cities" role="list" data-order style="--term-ch:${termCh};--name-w:${nameW}px">${stays.map(row).join("")}</ol>` : `<p class="hm-empty">왼쪽에서 ${isKR() ? "지역을" : "국가와 도시를"} 고르면 여기에 방문 순서대로 쌓여요.</p>`}
+          ${stays.length ? `<ol class="pl-cities" role="list" data-order>${stays.map(row).join("")}</ol>` : `<p class="hm-empty">위에서 ${isKR() ? "지역을" : "국가와 도시를"} 고르면 여기에 방문 순서대로 쌓여요.</p>`}
         </section>
-      </div>
       ${stays.length ? spotsHtml(stays) : ""}`;
   }
   // 국내여행의 여행지 찾기: 시 · 도 → 시 · 군 · 구 (목록은 kr-regions.js, 없는 곳은 직접 등록)
@@ -1540,15 +1571,112 @@ JJ.honeymoon = (function () {
         redrawSpots();
       });
     }
-    function pickSpotCity(id) {
-      if (sorting) return;
+    function pickSpotCity(id, keep) { // keep: 이미 골랐으면 그대로 (일정 바 · 더 찾기)
+      if (sorting || (keep && spotSel.stay === id)) return;
       spotSel = { ...spotNone(), stay: spotSel.stay === id ? "" : id };
-      spotRender(`[data-spot-stay="${CSS.escape(id)}"]`);
+      const a = document.activeElement, seg = a && a.dataset && a.dataset.segPick;
+      spotRender(seg ? `[data-seg-pick="${CSS.escape(id)}"]` : `[data-spot-stay="${CSS.escape(id)}"]`);
+    }
+    // 앨범 쪽 넘기기: 그 도시의 앨범만 다시 그리고 짧게 옆으로
+    function turnAlbum(id, dir) {
+      const s = stayList().find((x) => x.id === id), box = root.querySelector(`[data-album="${CSS.escape(id)}"]`);
+      if (!s || !box) return;
+      const pages = Math.max(1, Math.ceil(wishes(s.cityId).length / albumPer()));
+      albumPage[id] = Math.max(0, Math.min(pages - 1, Math.min(albumPage[id] || 0, pages - 1) + dir));
+      box.outerHTML = albumHtml(s);
+      const now = root.querySelector(`[data-album="${CSS.escape(id)}"]`), grid = now.querySelector(".pl-al__grid"), ms = JJ.motion.ms("content");
+      if (grid && ms && grid.animate) grid.animate([{ transform: `translateX(${dir * 48}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: ms, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
+      const f = now.querySelector(`[data-album-go="${dir}"]:not([disabled])`) || now.querySelector("[data-album-go]:not([disabled])");
+      if (f) f.focus({ preventScroll: true });
+    }
+    // 팝업은 화면을 다시 그려도 남도록 body 에 둠. 여행장소를 벗어나면 닫힘
+    function openDlg(cls, html, onAct, back) {
+      const dg = document.createElement("dialog");
+      dg.className = `hm-event-dialog pl-dlg ${cls}`;
+      const draw = () => { dg.innerHTML = html(); };
+      const away = () => { if (!document.querySelector('.hm[data-sec="places"]')) dg.close(); };
+      draw();
+      dg.addEventListener("click", (e) => {
+        if (e.target === dg) return dg.close();
+        const b = e.target.closest("button");
+        if (!b) return;
+        if ("dlgClose" in b.dataset) return dg.close();
+        onAct(b, dg, draw);
+      });
+      dg.addEventListener("close", () => {
+        document.removeEventListener("jj:route", away);
+        setTimeout(() => dg.remove(), JJ.motion.ms("popup") + 50);
+        const f = root.querySelector(back);
+        if (f) f.focus({ preventScroll: true });
+      }, { once: true });
+      document.addEventListener("jj:route", away);
+      document.body.appendChild(dg);
+      dg.showModal();
+      return { dg, draw };
+    }
+    function openAlbum(id) {
+      const find = () => stayList().find((x) => x.id === id);
+      if (!find()) return;
+      const order = () => wishes(find().cityId).map((x) => x.id);
+      const { dg, draw } = openDlg("pl-dlg--album", () => albumDlgHtml(find()), (b, box, redraw) => {
+        if (b.dataset.dlgDel) { T().remove(TRIP, "places", b.dataset.dlgDel); JJ.motion.swap(box, redraw); return; }
+        if (b.dataset.dlgMove) {
+          const ids = order(), a = ids.indexOf(b.dataset.id), z = a + Number(b.dataset.dlgMove);
+          if (a < 0 || z < 0 || z >= ids.length) return;
+          [ids[a], ids[z]] = [ids[z], ids[a]];
+          orderWishes(find().cityId, ids);
+          JJ.motion.swap(box, redraw);
+          const f = box.querySelector(`[data-dlg-move="${b.dataset.dlgMove}"][data-id="${CSS.escape(b.dataset.id)}"]:not([disabled])`);
+          if (f) f.focus({ preventScroll: true });
+        }
+      }, `[data-album-all="${CSS.escape(id)}"]`);
+      let held = "";
+      const card = (e) => e.target.closest && e.target.closest("[data-dlg-card]");
+      const clear = () => dg.querySelectorAll(".is-over, .is-drag").forEach((x) => x.classList.remove("is-over", "is-drag"));
+      dg.addEventListener("dragstart", (e) => { const c = card(e); if (!c) return; held = c.dataset.dlgCard; c.classList.add("is-drag"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", held); });
+      dg.addEventListener("dragover", (e) => { const c = card(e); if (!held || !c) return; e.preventDefault(); dg.querySelectorAll(".is-over").forEach((x) => x !== c && x.classList.remove("is-over")); if (c.dataset.dlgCard !== held) c.classList.add("is-over"); });
+      dg.addEventListener("drop", (e) => {
+        const c = card(e);
+        if (!held || !c) return;
+        e.preventDefault();
+        const ids = order(), a = ids.indexOf(held), z = ids.indexOf(c.dataset.dlgCard);
+        if (a >= 0 && z >= 0 && a !== z) { ids.splice(z, 0, ids.splice(a, 1)[0]); orderWishes(find().cityId, ids); JJ.motion.swap(dg, draw); }
+        held = ""; clear();
+      });
+      dg.addEventListener("dragend", () => { held = ""; clear(); });
+      const sync = () => { if (!find()) return dg.close(); if (!held) draw(); };
+      document.addEventListener("jj:travel", sync);
+      dg.addEventListener("close", () => document.removeEventListener("jj:travel", sync), { once: true });
+    }
+    function askStay(id) {
+      const s = stayList().find((x) => x.id === id);
+      if (!s) return;
+      openDlg("pl-dlg--ask", () => stayAskHtml(s), (b, dg) => {
+        if (!("dlgYes" in b.dataset)) return;
+        dg.close();
+        const last = !(geoInfo().stays || []).some((x) => x.cityId === s.cityId && x.id !== s.id);
+        // 마지막 방문이면 그 도시의 「가고 싶은 관광지」 연결도 함께. 일정 · 예약 · 맛집 · 경비 · 추천 자료는 그대로
+        if (last) T().bulk(TRIP, wishes(s.cityId).map((x) => ({ coll: "places", id: x.id, del: true })));
+        if (spotSel.stay === id) spotSel = spotNone();
+        delete albumPage[id];
+        dropStay(id);
+        JJ.router.render();
+        JJ.toast(last ? "여행지를 삭제했어요. 연결된 일정 · 예약 · 맛집 · 경비는 그대로예요." : "이 방문만 삭제했어요. 연결된 일정은 그대로예요.");
+      }, `[data-stay-ask="${CSS.escape(id)}"]`);
+    }
+    function moveStay(id, dir, el) {
+      const ids = stayList().map((x) => x.id), a = ids.indexOf(id), z = a + dir;
+      if (sorting || a < 0 || z < 0 || z >= ids.length) return;
+      [ids[a], ids[z]] = [ids[z], ids[a]];
+      reorder(ids);
+      const f = root.querySelector(`[data-move-stay="${CSS.escape(id)}"][data-d="${dir}"]:not([disabled])`) || root.querySelector(`[data-move-stay="${CSS.escape(id)}"]:not([disabled])`);
+      if (f) f.focus({ preventScroll: true });
     }
     function addSpot(spotId) {
       const s = (geoInfo().stays || []).find((x) => x.id === spotSel.stay), c = s && cityOf(s.cityId);
       const x = c && (JJ.spots.of(c).find((y) => y.id === spotId) || (spotSel.res && spotSel.res.xs.find((y) => y.id === spotId)));
       if (!x || wishes(c.id).some((w) => w.spotId === x.id)) return; // 이미 등록됨
+      stayList().filter((y) => y.cityId === c.id).forEach((y) => { albumPage[y.id] = Math.floor(wishes(c.id).length / albumPer()); }); // 새 관광지가 있는 쪽을 보여 줌
       JJ.spots.keep(TRIP, c, x); // 검색으로 찾은 곳은 자료에도 쌓음
       T().put(TRIP, "places", { id: spotItemId(c.id, x.id), spotId: x.id, cityId: c.id, city: cityName(c), name: x.name, nameJa: x.ja, nameEn: x.en, category: x.kindName, kinds: x.kinds, themes: x.themes, address: x.address, infoSource: x.source, checked: x.checked,
         intro: x.desc, time: x.time, image: x.image, lat: x.lat, lng: x.lng, status: "review", memo: "", source: "spot" });
@@ -1557,13 +1685,25 @@ JJ.honeymoon = (function () {
     const onClick = (e) => {
       if (secOf(params) === "budget" && JJ.hmBudget.click(e, bctx)) return;
       const el = e.target.closest("button, [data-toggle]");
-      if (!el || !root.contains(el)) { // 도시 줄: 버튼이 아닌 곳을 눌러도 선택
-        const li = e.target.closest(".pl-city");
-        if (li && root.contains(li) && !e.target.closest(".pl-ask, .pl-tag, a")) pickSpotCity(li.dataset.stay);
+      if (!el || !root.contains(el)) { // 도시 정보 칸: 버튼이 아닌 곳을 눌러도 선택
+        const box = e.target.closest("[data-stay-info]");
+        if (box && root.contains(box)) pickSpotCity(box.dataset.stayInfo);
         return;
       }
       const d = el.dataset;
       if (d.spotStay) return pickSpotCity(d.spotStay);
+      if (d.segPick) return pickSpotCity(d.segPick, true);
+      if (d.albumGo) return turnAlbum(d.id, Number(d.albumGo));
+      if (d.albumAll) return openAlbum(d.albumAll);
+      if (d.albumFind) {
+        pickSpotCity(d.albumFind, true);
+        // 자료를 읽어 목록이 자리를 잡은 뒤 추천 관광지가 화면 위쪽에 오게
+        const id = d.albumFind, c = selCity();
+        const go = () => { const t = root.querySelector("#pl-spots"); if (t && spotSel.stay === id) t.scrollIntoView({ behavior: JJ.motion.ms("content") ? "smooth" : "auto", block: "start" }); };
+        Promise.resolve(c && JJ.spots ? JJ.spots.load(c) : null).then(() => setTimeout(go, JJ.motion.ms("height")));
+        return;
+      }
+      if (d.moveStay) return moveStay(d.moveStay, Number(d.d), el);
       if (d.spotKind) { spotSel = { ...spotSel, kind: d.spotKind === "all" ? "" : d.spotKind, n: SPOT_PAGE }; return spotFocus(`[data-spot-kind="${d.spotKind}"]`); }
       if ("spotMore" in d) { const n = spotSel.n; spotSel = { ...spotSel, n: n + SPOT_PAGE }; return spotFocus(`.pl-card:nth-child(${n + 1}) .pl-add`); }
       if (d.spotTheme) { spotSel = { ...spotSel, theme: spotSel.theme === d.spotTheme ? "" : d.spotTheme, n: SPOT_PAGE }; return spotFocus(`.${el.classList[0]}[data-spot-theme="${d.spotTheme}"]`); }
@@ -1584,9 +1724,9 @@ JJ.honeymoon = (function () {
       if (d.spotDel) {
         const x = T().get(TRIP, "places", d.spotDel);
         if (!x) return;
-        const stay = el.closest(".pl-city").dataset.stay;
+        const stay = el.closest(".pl-stop").dataset.stay;
         T().remove(TRIP, "places", x.id); // 일정에 연결돼 있어도 일정은 그대로 (장소 글자는 일정에 있음)
-        return spotRender(`.pl-city[data-stay="${CSS.escape(stay)}"] .pl-city__body`);
+        return spotRender(`.pl-stop[data-stay="${CSS.escape(stay)}"] .pl-stop__pick`);
       }
       if ("travelClose" in d) return detail.close();
       if (d.eventDetail) {
@@ -1722,30 +1862,7 @@ JJ.honeymoon = (function () {
         return JJ.toast("도시를 지웠어요. 장소 · 일정은 그대로예요.");
       }
       if (d.stayAdd) return open(formHtml("stay", { cityId: d.stayAdd, type: "stay" }), { coll: "stay", item: { cityId: d.stayAdd } });
-      if (d.stayAsk) { // 삭제 → 줄 아래에서 한 번 더 확인 (관련 자료 안내)
-        const id = d.stayAsk;
-        stayAsk = stayAsk === id ? null : id;
-        JJ.router.render();
-        const f = root.querySelector(stayAsk ? "[data-stay-ask-no]" : `[data-stay-ask="${CSS.escape(id)}"]`);
-        if (f) f.focus({ preventScroll: true });
-        return;
-      }
-      if ("stayAskNo" in d) {
-        const id = stayAsk;
-        stayAsk = null;
-        JJ.router.render();
-        const f = root.querySelector(`[data-stay-ask="${CSS.escape(id || "")}"]`);
-        if (f) f.focus({ preventScroll: true });
-        return;
-      }
-      if (d.stayAskYes) {
-        const id = d.stayAskYes;
-        stayAsk = null;
-        // 그 방문 구간만 지움(마지막 방문이면 도시 선택도 해제). 숙박 일수는 다른 도시에 나눠 주지 않음(막대에 「미배정」)
-        const gone = dropStay(id);
-        JJ.router.render();
-        return JJ.toast(`${gone ? "여행지를 선택에서 지웠어요." : "이 방문만 지웠어요."} 연결된 일정 · 예약 · 맛집 · 경비는 그대로예요.`);
-      }
+      if (d.stayAsk) return askStay(d.stayAsk);
       if (d.stayDel) {
         if (!el.classList.contains("is-armed")) { el.classList.add("is-armed"); el.textContent = "한 번 더"; setTimeout(() => { el.classList.remove("is-armed"); el.textContent = "삭제"; }, 4000); return; }
         dropStay(d.stayDel);
@@ -2154,13 +2271,13 @@ JJ.honeymoon = (function () {
        - 끄는 동안 순서 번호 · 방문 기간을 미리 보여 주기만 하고 저장하지 않음. 놓으면 제자리로 정착한 뒤 한 번 저장
        - Esc · 취소(pointercancel)면 원래 자리로 */
     function startSort(h, e) {
-      const li = h.closest(".pl-city"), ol = li.parentElement;
-      const rows = [...ol.querySelectorAll(":scope > .pl-city")];
+      const li = h.closest(".pl-stop"), ol = li.parentElement;
+      const rows = [...ol.querySelectorAll(":scope > .pl-stop")];
       const from = rows.indexOf(li);
       const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const top0 = ol.getBoundingClientRect().top;
       const box = rows.map((x) => { const r = x.getBoundingClientRect(); return { top: r.top - top0, h: r.height, mid: r.top - top0 + r.height / 2 }; }); // 목록 안의 원래 자리 (스크롤과 무관)
-      const texts = rows.map((x) => ({ no: x.querySelector("[data-no]"), term: x.querySelector("[data-term]"), when: x.querySelector(".pl-city__when") })).map((t) => ({ ...t, no0: t.no.textContent, term0: t.term.innerHTML, when0: t.when ? t.when.textContent : "" }));
+      const texts = rows.map((x) => ({ no: x.querySelector("[data-no]"), term: x.querySelector("[data-term]"), when: null })).map((t) => ({ ...t, no0: t.no.textContent, term0: t.term.innerHTML, when0: t.when ? t.when.textContent : "" }));
       const stays0 = geoInfo().stays || [], start0 = geoInfo().start;
       const y0 = e.clientY - top0;
       let order = rows.map((_, n) => n), at = from, lastY = e.clientY, raf = 0, done = false;
@@ -2171,9 +2288,18 @@ JJ.honeymoon = (function () {
       document.documentElement.classList.add("pl-grabbing");
 
       // order 대로 쌓았을 때 각 줄의 위치 (줄 높이가 서로 달라도 겹치지 않게)
-      const slots = () => { const out = []; let y = box[0].top; order.forEach((n) => { out[n] = y; y += box[n].h; }); return out; };
+      const gap = box.length > 1 ? box[1].top - box[0].top - box[0].h : 0;
+      const slots = () => { const out = []; let y = box[0].top; order.forEach((n) => { out[n] = y; y += box[n].h + gap; }); return out; };
+      // 놓일 자리 표시
+      const slot = document.createElement("li");
+      slot.className = "pl-slot";
+      slot.setAttribute("role", "presentation");
+      slot.style.height = `${box[from].h}px`;
+      slot.style.top = `${box[from].top}px`;
+      ol.insertBefore(slot, ol.firstChild);
       function preview() {
         const t = slots();
+        slot.style.top = `${t[from]}px`;
         rows.forEach((x, n) => { if (n !== from) x.style.transform = `translateY(${t[n] - box[n].top}px)`; });
         const ids = order.map((n) => rows[n].dataset.stay);
         const sim = new Map(relayout(stays0.map((s) => ({ ...s, order: ids.indexOf(s.id) >= 0 ? ids.indexOf(s.id) + 1 : 999 })), start0).map((s) => [s.id, s]));
@@ -2232,6 +2358,7 @@ JJ.honeymoon = (function () {
         li.style.transform = `translateY(${slots()[from] - box[from].top}px)`;
         sorting.timer = setTimeout(() => {
           const stale = sorting.stale, moved = at !== from;
+          slot.remove();
           ol.classList.remove("is-sorting");
           li.classList.remove("is-settling");
           rows.forEach((x) => { x.style.transform = ""; });
@@ -2245,7 +2372,7 @@ JJ.honeymoon = (function () {
           } else if (stale) onData();
         }, reduce ? 0 : SORT_MS + 10);
       }
-      sorting = { finish, stale: false, timer: 0, abort: () => { done = true; unbind(); clearTimeout(sorting && sorting.timer); sorting = null; } };
+      sorting = { finish, stale: false, timer: 0, abort: () => { done = true; unbind(); slot.remove(); clearTimeout(sorting && sorting.timer); sorting = null; } };
       h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", cancel);
       raf = requestAnimationFrame(autoscroll);
     }
@@ -2254,7 +2381,6 @@ JJ.honeymoon = (function () {
       if (e.key === "Enter" && !e.isComposing && e.target.matches("[data-spot-q]")) { e.preventDefault(); return findSpots(); }
       if (e.key === "Escape" && cancelEventSort) { e.preventDefault(); cancelEventSort(); return; }
       if (sorting && e.key === "Escape") { e.preventDefault(); sorting.finish(true); return; }
-      if (stayAsk && e.key === "Escape" && e.target.closest(".pl-ask, [data-stay-ask]")) { const n = root.querySelector("[data-stay-ask-no]"); if (n) n.click(); return; }
       if (cal && e.key === "Escape") { cal = null; JJ.router.render(); const t = root.querySelector("[data-cal-toggle]"); if (t) t.focus(); return; }
       const grip = e.target.closest("[data-grip]");
       if (grip && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
@@ -2266,7 +2392,7 @@ JJ.honeymoon = (function () {
       const h = e.target.closest("[data-drag]");
       if (h && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
         e.preventDefault();
-        const ids = [...root.querySelectorAll(".pl-city")].map((x) => x.dataset.stay);
+        const ids = [...root.querySelectorAll(".pl-stop")].map((x) => x.dataset.stay);
         const i0 = ids.indexOf(h.dataset.drag), i1 = i0 + (e.key === "ArrowUp" ? -1 : 1);
         if (i1 < 0 || i1 >= ids.length) return;
         [ids[i0], ids[i1]] = [ids[i1], ids[i0]];
@@ -2286,6 +2412,9 @@ JJ.honeymoon = (function () {
     const mq = secOf(params) === "schedule" && window.matchMedia ? window.matchMedia("(min-width: 881px)") : null;
     const onWidth = () => { if (form.hidden && !detail?.open) JJ.router.render(); };
     if (mq) mq.addEventListener("change", onWidth);
+    const albumMq = secOf(params) === "places" ? ["(min-width: 1180px)", "(min-width: 881px)"].map((m) => window.matchMedia(m)) : [];
+    const onAlbum = () => { if (!sorting && form.hidden) JJ.router.render(); };
+    albumMq.forEach((m) => m.addEventListener("change", onAlbum));
     const statsCleanup = JJ.schedStats ? JJ.schedStats.mount(root) : null;
     const foodCleanup = isFood && JJ.food ? JJ.food.mount(root, foodCtx(params)) : null;
     const packCleanup = isPack ? JJ.hmPack.mount(root, packCtx(params)) : null;
@@ -2313,6 +2442,7 @@ JJ.honeymoon = (function () {
       document.removeEventListener("jj:travel", onData);
       document.removeEventListener("jj:travel-sync", onSync);
       if (mq) mq.removeEventListener("change", onWidth);
+      albumMq.forEach((m) => m.removeEventListener("change", onAlbum));
       if (statsCleanup) statsCleanup();
       if (foodCleanup) foodCleanup();
       if (packCleanup) packCleanup();

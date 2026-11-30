@@ -561,7 +561,6 @@
 .pl-cal__d.is-edge { background: #203A59; color: #FFFCF1; }
 
 /* 아래: 33% 여행지 찾기 · 67% 선택한 여행지 (제목 높이 맞춤, 왼쪽은 내용만큼) */
-.pl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--sp-5); align-items: start; margin-bottom: var(--sp-6); }
 .pl-h { display: flex; align-items: baseline; gap: 8px; min-height: 32px; margin-bottom: 10px; font-size: var(--fs-md); font-weight: var(--fw-4); color: #203A59; list-style: none; }
 .pl-h span { font-size: var(--fs-xs); color: #71869C; }
 .pl-h::-webkit-details-marker { display: none; }
@@ -583,27 +582,13 @@
 .pl-cur { margin-bottom: 8px; font-size: var(--fs-sm); color: #203A59; }
 
 /* 선택한 여행지: 방문 순서 */
-.pl-cities { border-top: 1px solid #DED6BC; }
-.pl-city { display: grid; grid-template-columns: 24px 26px 104px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #DED6BC; background: var(--c-bg); }
-.pl-city.is-lifted { position: relative; z-index: 5; box-shadow: 0 14px 30px -18px rgba(32, 58, 89, 0.55); transition: none; }
 .pl-handle { width: 24px; height: 44px; padding: 0; border: 0; border-radius: 6px; cursor: grab; touch-action: none;
   background: radial-gradient(circle, #71869C 1.4px, transparent 1.6px) 4px 13px / 8px 7px repeat-y, radial-gradient(circle, #71869C 1.4px, transparent 1.6px) 12px 13px / 8px 7px repeat-y; background-size: 8px 7px; background-repeat: no-repeat repeat; background-clip: content-box; padding: 10px 0; }
 .pl-handle:active { cursor: grabbing; }
 .pl-handle:focus-visible { outline: 2px solid #203A59; }
-.pl-city__no { font-size: var(--fs-sm); color: #71869C; font-variant-numeric: tabular-nums; }
-.pl-city__pic { display: block; width: 104px; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 10px; background: #E3EAF3; }
-.pl-city__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pl-city__country { font-size: var(--fs-xs); color: #71869C; }
-.pl-city__name { font-size: var(--fs-md); color: #203A59; }
-.pl-city__name span { margin-left: 4px; font-size: var(--fs-xs); color: #71869C; }
-.pl-city__when { font-size: var(--fs-xs); color: #71869C; font-variant-numeric: tabular-nums; }
-.pl-city__n { padding: 3px 10px; border-radius: 999px; font-size: var(--fs-xs); color: #203A59; white-space: nowrap; }
 .pl-editacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--c-line); }
 
 /* 모바일: 기간 → 막대 → 찾기(접기) → 목록, 한 열 */
-@media (max-width: 899px) {
-  .pl-grid { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 640px) {
   .pl-period { padding: 12px; }
   .pl-period__head .pl-btn { margin-left: 0; }
@@ -614,34 +599,18 @@
   .pl-grip { width: 30px; right: -15px; }
   .pl-find .pl-h { cursor: pointer; min-height: 44px; align-items: center; }
   .pl-input, .pl-country { min-height: 44px; }
-  .pl-city { grid-template-columns: 24px 72px minmax(0, 1fr) auto; grid-template-areas: "h img body n" "h img body e"; row-gap: 2px; }
-  .pl-city .pl-handle { grid-area: h; }
-  .pl-city__no { display: none; }
-  .pl-city__img { grid-area: img; }
-  .pl-city__pic { width: 72px; }
-  .pl-city__body { grid-area: body; }
-  .pl-city__n { grid-area: n; justify-self: end; }
-  .pl-city > .pl-btn { grid-area: e; justify-self: end; }
 }
 /* 두 제목 높이 맞춤: 왼쪽 패널 안쪽 여백만큼 오른쪽 제목도 내림 */
 @media (min-width: 900px) { .pl-list > .pl-h { padding-top: 12px; } }
 
 /* 장소 다듬기 (2026-11-28): 도시 줄을 높게 · 사진 크게, 숙박 − / + */
-.pl-city { grid-template-columns: 24px 26px 168px minmax(0, 1fr) auto auto; padding: 14px 0; }
-.pl-city__pic { width: 168px; border-radius: 12px; }
-.pl-city__name { font-size: var(--fs-lg); }
 .pl-nights { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: var(--c); }
 .pl-nights b { min-width: 3em; text-align: center; font-weight: var(--fw-4); font-size: var(--fs-sm); color: #203A59; }
 .pl-nights button { width: 32px; height: 32px; border: 1px solid rgba(32, 58, 89, 0.25); border-radius: 50%; background: rgba(255, 255, 255, 0.7); font: inherit; font-size: 1rem; line-height: 1; color: #203A59; cursor: pointer; }
 .pl-nights button:hover { background: #fff; }
 .pl-nights button[disabled] { opacity: 0.35; cursor: default; }
 @media (max-width: 640px) {
-  .pl-city { grid-template-columns: 24px 112px minmax(0, 1fr); grid-template-areas: "h img body" "h img n" "h img e"; padding: 12px 0; }
-  .pl-city__pic { width: 112px; }
-  .pl-city__name { font-size: var(--fs-md); }
-  .pl-city > .pl-nights { grid-area: n; justify-self: start; }
   .pl-nights button { width: 40px; height: 40px; }
-  .pl-city > .pl-btn { justify-self: start; }
 }
 
 /* =========================================================
@@ -680,27 +649,7 @@
 @media (prefers-reduced-motion: reduce) { .pl-grip i { transition: none; } }
 
 /* 선택한 여행지: 1줄 국기 · 국가 / 2줄 도시명 + 기간(같은 기준선) / 3줄 영문 — 사진 크기 · 줄 높이는 그대로 */
-.pl-city { grid-template-columns: 24px 30px 168px minmax(0, 1fr) auto; }
-.pl-city__no { font-size: 1.25rem; color: #526D87; }
-.pl-city__img { padding: 0; border: 0; background: none; cursor: pointer; }
-.pl-city__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.pl-city__body:focus-visible, .pl-city__img:focus-visible { outline: 2px solid #203A59; outline-offset: 2px; border-radius: 8px; }
-.pl-city__country { font-size: 1.0625rem; color: #526D87; }
-.pl-city__main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; }
-.pl-city__name { font-size: clamp(1.5rem, 1rem + 1.4vw, 2.125rem); font-weight: var(--fw-3); line-height: 1.2; color: #203A59; }
-.pl-city__when { font-size: clamp(1.25rem, 0.9rem + 1.1vw, 1.75rem); font-weight: var(--fw-2); color: #203A59; font-variant-numeric: tabular-nums; }
-.pl-city__en { font-size: 1.25rem; color: #526D87; }
-.pl-city, .pl-city__img { cursor: pointer; }
-/* 가고 싶은 관광지: 도시 정보 아래로만 늘어남 (위의 가로 배치는 그대로) */
-.pl-wish { grid-column: 1 / -1; min-width: 0; contain: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 12px; }
-.pl-wish__h { flex-basis: 100%; font-size: var(--fs-sm); color: #203A59; }
-.pl-wish__h span { color: #526D87; }
-.pl-wish__none { font-size: var(--fs-xs); color: #71869C; }
-.pl-wish__list { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.pl-tag { display: inline-flex; align-items: center; max-width: 100%; padding-left: 12px; border-radius: 9px; background: #FFFDF4; box-shadow: inset 0 0 0 1px #DCD3B7; font-size: var(--fs-sm); color: #203A59; cursor: default; }
-.pl-tag button { width: 28px; height: 30px; padding: 0; border: 0; border-radius: 9px; background: none; font: inherit; line-height: 1; color: #71869C; cursor: pointer; transition: color var(--dur-fast, .15s) ease; }
-.pl-tag button:hover { color: #8A5A52; }
-.pl-tag button:focus-visible, .pl-kind:focus-visible, .pl-add:focus-visible { outline: 2px solid #203A59; outline-offset: 1px; }
+.pl-kind:focus-visible, .pl-add:focus-visible { outline: 2px solid #203A59; outline-offset: 1px; }
 /* 추천 관광지 */
 .pl-spots { margin-bottom: var(--sp-6); }
 .pl-spots__msg { padding: 18px 0; font-size: var(--fs-sm); color: #526D87; }
@@ -757,75 +706,26 @@
   .pl-end { flex-basis: 48px; font-size: 0.6875rem; }
   .pl-seg__in { font-size: var(--fs-xs); white-space: normal; text-align: center; line-height: 1.2; }
   .pl-grip { width: 44px; right: -22px; touch-action: none; }
-  .pl-city { grid-template-columns: 24px 112px minmax(0, 1fr); grid-template-areas: "h img body" "h img n"; }
-  .pl-city__body { grid-area: body; }
-  .pl-city__country { font-size: var(--fs-xs); }
-  .pl-city__en { font-size: var(--fs-sm); }
-  .pl-city__name { font-size: 1.375rem; }
-  .pl-city__when { font-size: 1.0625rem; }
 }
 
 /* ---------- 여행장소 다듬기 (2026-11-29): 제목 강조 · 기간 박스 · 삭제 · 실시간 드래그 정렬 ---------- */
 /* 실시간 정렬: 잡은 줄은 포인터를 바로 따라가고(transition 없음), 다른 줄만 부드럽게 자리를 비켜 줌 */
-.pl-cities.is-sorting { user-select: none; -webkit-user-select: none; }
-.pl-cities.is-sorting .pl-city { transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1); }
-.pl-cities .pl-city.is-lifted { position: relative; z-index: 5; transition: none; background: #FFFBEA; box-shadow: 0 10px 24px -16px rgba(32, 58, 89, 0.45); }
-.pl-cities .pl-city.is-settling { position: relative; z-index: 5; transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1), background-color 240ms ease, box-shadow 240ms ease; box-shadow: none; }
 html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
-@media (prefers-reduced-motion: reduce) { .pl-cities.is-sorting .pl-city, .pl-cities .pl-city.is-settling { transition: none; } }
 
-/* 가운데 기간 · 삭제 버튼은 PC 에서만 (모바일은 당분간 기존 모양: 도시명 옆 날짜, 삭제는 수정 양식에서) */
-.pl-city__term, .pl-city__del, .pl-city__tag, .pl-ask { display: none; }
 
 @media (min-width: 881px) {
   .pl-handle { transition: filter .15s ease; opacity: .8; }
-  .pl-handle:hover, .pl-city.is-lifted .pl-handle { opacity: 1; filter: brightness(.62); }
+  .pl-handle:hover, .pl-stop.is-lifted .pl-handle { opacity: 1; filter: brightness(.62); }
 
   /* 두 영역 제목 */
   .pl-find .pl-h, .pl-list > .pl-h { align-items: baseline; gap: 12px; margin: 0 0 16px; padding: 12px 0; border-bottom: 1px solid var(--pl-line); font-size: 1.9375rem; font-weight: var(--fw-5); line-height: 1.25; }
   .pl-find .pl-h { margin: 0 4px 16px; padding-top: 0; border-bottom-color: #BCCFE2; }
   .pl-list > .pl-h span, .pl-spots > .pl-h span { font-size: 1.0625rem; font-weight: var(--fw-3); color: #526D87; }
 
-  /* 손잡이 — 번호 — 사진 — 장소 정보 — [남는 공간 한가운데 기간] — 숙박 일수 — 삭제
-     열은 목록 전체가 함께 씀(subgrid): 도시명 길이와 상관없이 모든 줄의 기간 · 버튼이 같은 자리 */
-  .pl-list { container-type: inline-size; min-width: 0; }
-  /* 도시 줄 전체가 선택 버튼: 마우스 올림 · 선택(버터) */
-  .pl-cities > .pl-city { margin: 0 -8px; padding-inline: 8px; border-radius: 12px; transition: background-color var(--dur-fast, .15s) ease; }
-  .pl-cities:not(.is-sorting) > .pl-city:hover { background: #FFF9E4; }
-  .pl-cities:not(.is-sorting) > .pl-city.is-selected { background: #FFF2B2; }
-  .pl-wish { grid-column: 3 / -1; }
   .pl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pl-spots > .pl-h { margin: 0 0 16px; padding: 12px 0; border-bottom: 1px solid var(--pl-line); font-size: 1.9375rem; font-weight: var(--fw-5); line-height: 1.25; }
-  .pl-cities { display: grid; grid-template-columns: 24px 30px 168px minmax(0, auto) minmax(max-content, 1fr) auto auto; column-gap: 10px; border-top: 0; }
-  .pl-cities > .pl-city { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
-  .pl-city__when { display: none; }
-  .pl-city__tag { display: inline; margin-left: 8px; font-size: var(--fs-xs); }
-  .pl-city__term { display: block; text-align: center; justify-self: center; box-sizing: border-box; width: calc(var(--term-ch, 21) * 0.42em); height: 56px; font-family: var(--font-date); font-size: clamp(1.0625rem, calc((100cqi - 476px - var(--name-w, 160px)) / (var(--term-ch, 21) * 0.42)), 1.625rem); line-height: 56px; color: #203A59; white-space: pre; }
-  .pl-city__term i { font-style: normal; font-size: .68em; color: #526D87; }
-  .pl-city > .pl-nights, .pl-city > .pl-city__n { justify-self: center; }
-  .pl-city__del { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1px solid #DCD3B7; border-radius: 11px; background: #FFFDF4; font: inherit; font-size: 1rem; color: #526D87; white-space: nowrap; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
-  .pl-city__del:hover, .pl-city__del[aria-expanded="true"] { background: #F3E4E0; border-color: #D9BDB6; color: #8A5A52; }
-  .pl-city__del:focus-visible { outline: 2px solid #203A59; outline-offset: 2px; }
-  .pl-ask { grid-column: 4 / -1; contain: inline-size; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border-radius: 11px; background: #F6ECE8; font-size: var(--fs-sm); color: #203A59; }
-  .pl-ask p { min-width: 0; line-height: 1.55; }
-  .pl-ask b { display: block; font-weight: var(--fw-4); }
-  .pl-ask span { display: inline-flex; flex: none; gap: 6px; }
-  .pl-ask__yes { background: #ECDDD9; border-color: #D9BDB6; color: #7A4A43; }
-  .pl-ask__yes:hover { background: #E6D1CB; }
 
-  /* 목록이 좁으면 기간 · 숙박 · 삭제를 한 줄 아래로 (서로 겹치지 않게) */
-  @container (max-width: 719px) {
-    .pl-cities > .pl-city { row-gap: 10px; }
-    .pl-handle, .pl-city__no, .pl-city__img { grid-row: 1 / span 2; }
-    .pl-city__body { grid-column: 4 / -1; }
-    .pl-city__term { grid-column: 4 / 6; grid-row: 2; justify-self: center; }
-    .pl-city > .pl-nights, .pl-city > .pl-city__n, .pl-city__del { grid-row: 2; }
-    .pl-wish { grid-row: 3; }
-    .pl-ask { grid-row: 4; grid-column: 1 / -1; flex-wrap: wrap; }
-  }
 }
-/* 두 영역을 나란히 두기엔 좁은 화면은 위 · 아래로 (줄이 넘치지 않게) */
-@media (min-width: 881px) and (max-width: 1019px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* 여행 일정 흐름 */
 .hm-sync:empty,[data-sync-note]:empty,.sync-note:empty,.mj-status:empty{display:none}
