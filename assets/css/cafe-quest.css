@@ -79,6 +79,24 @@
 .cq-confirm .cf-btn { width: 100%; min-height: 46px; border-radius: 999px; }
 .cq-confirm .cf-btn:disabled { border-color: #D9CFAE; background: #EFE7CC; color: #8D8669; cursor: default; }
 
+/* ---------- 지역 추천 카페 (cafe-reco.js) — 카드는 여행장소의 추천 관광지(pl-*, travel.css) 그대로 ---------- */
+.cq-find.cq-find--reco { min-height: 0; }
+.cq-find--reco .cq-list { max-height: 396px; }
+.cq-find--reco [data-results]:empty { display: none; }
+.cq-reco { margin: 24px 0; --pl-line: #DED6BC; }
+.cq-reco__head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--pl-line); }
+.cq-reco .pl-h { margin: 0; padding: 0; border: 0; font-size: 1.375rem; font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); }
+.cq-reco .pl-h span { font-size: .9375rem; font-weight: var(--fw-3); color: var(--c-muted); }
+.cq-reco .pl-search { flex: 0 1 360px; margin: 0; }
+.cq-reco .pl-kinds { gap: 5px; }
+.cq-reco .pl-kind { min-height: 32px; padding: 0 8px; font-size: .8125rem; white-space: nowrap; }
+.cq-reco .pl-kinds--theme .pl-kind { min-height: 30px; padding: 0 7px; }
+.cq-reco .pl-card__desc { -webkit-line-clamp: 3; min-height: 3em; }
+.cq-reco .pl-kinds { margin-bottom: 6px; }
+.cq-reco .pl-kinds--theme { margin-bottom: 14px; }
+.cq-reco .pl-card__credit { pointer-events: none; }
+.cq-reco .pl-src { margin-top: 18px; font-size: var(--fs-xs); color: var(--c-muted); }
+
 /* ---------- 가보고 싶은 카페: 수집 카드 (한 줄 3~5장) ---------- */
 .cq-filters { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
 .cq-filters .cq-chips { flex: 1; min-width: 0; }
