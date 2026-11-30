@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-12-01
+
+- Claude · claude/stop-panel — 여행장소 왼쪽 도시 정보 패널: 순서 이동 바, 날짜 표기, 숙박 일수 삭제(일정 바에서만) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_stop-panel.md)
+
 ## 2026-11-30
 
 - Claude · claude/cafe-quest — 카페탐방 전면 개선: 카페 찾기(임시 선택 → 등록 확정) · 수집 카드 · 전국 SVG 지도(표식 3종) · 탐험 성취(레벨 · 챌린지 · 배지 · 지역 정복) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_cafe-quest.md)
