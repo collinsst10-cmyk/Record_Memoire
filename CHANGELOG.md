@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-11-30
 
+- Claude · claude/knit-span-text — 완성 작품 등록: 제작 기간을 계산할 수 없을 때 「—」 대신 이유 표시 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-span-text.md)
 - Claude · claude/knit-ios-form — 조안코안 팝업 글자 위계 · 아이폰 날짜 칸 · 위아래 고정과 스크롤 잠금 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-ios-form.md)
 - Claude · claude/trips-label — 상위 메뉴 이름 「여행 계획」 → 「여행계획」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_trips-label.md)
 - Claude · claude/knit-fin-mobile — 완성 작품 등록 모바일 배치를 사용자 시안대로 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261130_knit-fin-mobile.md)
