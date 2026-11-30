@@ -3,6 +3,7 @@
  * ---------------------------------------------------------
  *   works : 작품 { id, status: wip(제작 중)|done(완성, 없으면 완성), name, catId, start(시작일, ""이면 날짜 미상), date(완성일 — 제작 중이면 ""), photos: [{ id, thumb, name }], cover(대표 사진 id),
  *                  maker: 0|1|null, method: crochet|needle|etc, yarn, tool, pattern, link, startNote(제작 메모), refs(직접 올린 참고 사진), refMode: pattern|upload(어느 쪽을 보여 줄지), purpose: gift|me|junho, note(완성 소감), extra(추가 메모), patternId(연결한 도안), createdAt }
+ *                  again(「같은 작품 만들기」로 시작한 처음 작품) · groupId(같은 작품 묶음 — 반복 제작 횟수. 한 번에 만든 수량 qty 와 다름)
  *   cats  : 작품 종류 { id, name, color, order, removed }  — 기본 분류(BASE)와 합쳐서 씀. 바꾼 것 · 더한 것 · 지운 것만 저장
  *   patterns : 도안 { id, name, catId, source, files: [{ id, name, type, size, pages }], pages(전체 쪽), thumb: { id | src }(첫 쪽), cover: { id, thumb, kind: photo|page, page }(따로 정한 대표 사진, 없으면 첫 쪽), createdAt(등록일) }
  *   notes    : 정리본 { id: 도안 id, patternId, body, edited(사용자가 고침), model, at, draft(다시 생성한 정리본), draftAt, prev(바꾸기 전) }
@@ -197,6 +198,27 @@ JJ.knit = (function () {
   const note = one("notes"), memo = one("memos"), mark = one("marks");
   const worksOf = (patternId) => works().filter((w) => w.patternId === patternId);
 
+  /* ---------- 같은 작품 묶음 (반복 제작) ---------- */
+  // groupId 가 있으면 그것, 없으면 「같은 작품 만들기」로 이어진 처음 작품(again). 이름이 같다고 묶지 않음
+  function groupKey(w) {
+    for (let x = w, n = 0; x && n < 60; n++) {
+      if (x.groupId) return x.groupId;
+      if (!x.again || x.again === x.id) return x.id;
+      const up = work(x.again);
+      if (!up) return x.again;
+      x = up;
+    }
+    return w.id;
+  }
+  const runs = (key) => doc.items.works.filter((w) => groupKey(w) === key).sort((a, b) => ((a.date || "9") < (b.date || "9") ? 1 : (a.date || "9") > (b.date || "9") ? -1 : newest(a, b))); // 제작 중인 것 먼저, 최근 것부터
+  // 완성한 묶음 [{ key, n 반복 제작 횟수(완성 기록 수), last 가장 최근, rep 대표(사진이 있는 최근 것), works }] — 최근에 완성한 순서
+  function groups() {
+    const map = new Map();
+    works().forEach((w) => { const k = groupKey(w); if (!map.has(k)) map.set(k, []); map.get(k).push(w); });
+    return [...map].map(([key, ws]) => ({ key, n: ws.length, last: ws[0], rep: ws.find((w) => (w.photos || []).length) || ws[0], works: ws }));
+  }
+  const times = (key) => works().filter((w) => groupKey(w) === key).length;
+
   /* ---------- 제작 일지 · 챌린지 ---------- */
   const qtyOf = (w) => Math.max(1, Math.floor(Number(w.qty)) || 1);
   const pieces = (xs) => xs.reduce((s, w) => s + qtyOf(w), 0); // 묶음까지 센 실제 수량
@@ -254,5 +276,5 @@ JJ.knit = (function () {
   }
 
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
+  return { groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
 })();

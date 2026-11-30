@@ -185,15 +185,21 @@ JJ.knitChallenges = (function () {
   }
 
   /* ---------- 전체개요 ---------- */
-  const counts = () => ({ active: sorted("active").length, done: sorted("done").length });
-  function overview() {
-    const xs = sorted("active").slice(0, 3), rows = allRecords().slice(0, 4);
-    if (!xs.length && !rows.length) return "";
-    return `<section class="kn-sec kc-over"><div class="kn-sec__head"><h2>뜨개 챌린지</h2><a href="#/knit/challenges">전체 보기</a></div>
-      <div class="kc-over__in"><ul class="kc-minis" role="list">${xs.length ? xs.map(([c, p]) => `<li data-flip="${esc(c.id)}" data-seen="${esc(c.id)}" data-n="${p.value}"><a class="kc-mini" href="${href(c.id)}">${A().img(c.art)}<span><b>${esc(c.name)}</b><em>${c.type === "piece" ? esc(goalText(c)) : `${num(p.value)}${p.goal ? ` / ${num(p.goal)}` : ""}${unit(c)}`}</em>${bar(c, p)}</span></a></li>`).join("") : '<li><p class="kn-empty">진행 중인 챌린지가 없어요.</p></li>'}</ul>
-      ${rows.length ? `<div class="kc-over__log"><h3>최근 챌린지 기록</h3><ul class="kc-recs" role="list">${rows.map(({ r, c }) => `<li><span class="kc-recs__day">${dot(r.date)}</span><b>${esc(recText(c, r))}</b><span class="kc-recs__note"><a class="kn-link" href="${href(c.id)}">${esc(c.name)}</a></span></li>`).join("")}</ul></div>` : ""}</div></section>`;
+  // 전체개요: 목표만큼 그림을 늘어놓고 만든 만큼 색이 채워짐. 많으면 그림 하나가 여러 개를 뜻함
+  const TOKENS = 30;
+  function filled(c, p) {
+    if (c.type === "piece") return `<ul class="kh-toks kh-toks--one" role="list"><li class="${p.done ? "is-on" : "is-part"}">${A().img(c.art, { i: 0 })}</li></ul>`;
+    if (c.type === "collection") return `<ul class="kh-toks" role="list">${(c.items || []).slice(0, TOKENS).map((x, i) => `<li class="${p.filled.has(x.id) ? "is-on" : ""}" title="${esc(x.name)}">${A().img(c.art, { i, color: A().colorOf(x.name, i) })}</li>`).join("")}</ul>`;
+    const goal = p.goal || 0, all = Math.max(goal, p.value), per = Math.max(1, Math.ceil(all / TOKENS)), n = Math.ceil(all / per);
+    if (!n) return '<p class="kh-toks__none">첫 기록을 기다리고 있어요.</p>';
+    const full = Math.floor(p.value / per), rest = (p.value % per) / per;
+    return `<ul class="kh-toks" role="img" aria-label="${num(p.value)}${unit(c)} 완성">${Array.from({ length: n }, (_, i) => `<li class="${i < full ? "is-on" : i === full && rest ? "is-part" : ""}"${i === full && rest ? ` style="--f:${rest.toFixed(2)}"` : ""}>${A().img(c.art, { i })}</li>`).join("")}</ul>${per > 1 ? `<p class="kh-toks__per">그림 하나가 ${num(per)}${unit(c)}예요</p>` : ""}`;
   }
-
+  function overview() {
+    const xs = sorted("active").slice(0, 3);
+    return xs.length ? `<section class="kh-sec kh-chal"><div class="kh-sec__head"><h2>뜨개 챌린지</h2><a href="#/knit/challenges">전체 보기</a></div>
+      <ul class="kh-chals kh-chals--${xs.length}" role="list">${xs.map(([c, p]) => `<li data-flip="${esc(c.id)}" data-seen="${esc(c.id)}" data-n="${p.value}"><a class="kh-chalc" href="${href(c.id)}"><span class="kh-chalc__head"><b>${esc(c.name)}</b><span>${c.type === "piece" ? esc(goalText(c)) : `<strong>${num(p.value)}</strong>${p.goal ? ` / ${num(p.goal)}` : ""}${unit(c)}`}${p.rate != null && c.type !== "piece" ? `<em>${p.rate}%</em>` : ""}</span></span>${filled(c, p)}${p.rate != null && c.type !== "piece" ? `<span class="kh-chalc__bar"><i style="width:${p.rate}%"></i></span>` : ""}</a></li>`).join("")}</ul></section>` : "";
+  }
   /* ---------- 작품 양식: 관련 챌린지 ---------- */
   function links(box, workId, onChange) {
     const had = workId ? D().linksOf(workId) : [], sel = new Map(had.map((r) => [r.challengeId, r.itemId || ""]));
@@ -485,5 +491,5 @@ JJ.knitChallenges = (function () {
     return { draw, free() { ac.abort(); } };
   }
 
-  return { html, mount, overview, counts, links, watch, celebrate, settle, choose, TYPES };
+  return { html, mount, overview, links, watch, celebrate, settle, choose, TYPES };
 })();
