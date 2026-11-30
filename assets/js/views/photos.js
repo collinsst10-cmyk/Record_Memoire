@@ -1,14 +1,13 @@
 /**
- * 사진저장 (#photos, 2026-11-30) — 휴대폰에서 올리고 PC 에서 꺼내 쓰는 공용 사진 보관함
+ * 조안코안 › 사진등록 (#knit--photos, 2026-11-30) — 휴대폰에서 올리고 PC 의 조안코안에서 꺼내 쓰는 사진 보관함. 다른 메뉴와 섞지 않음
  * ---------------------------------------------------------
  * 휴대폰: 두 버튼(보관함 · 촬영) → 고르면 바로 저장. 최근 사진을 날짜별 3장씩, 크게 보기 · 삭제만
  * PC: 사진 수 · 저장 공간, 거르기(전체/미사용/사용 중 · 등록월), 여러 장 선택, 내려받기, 쓰인 기록 보기
  * 자료 · 업로드는 JJ.photoBox, 오류 · 확인은 JJ.knitParts 의 가운데 알림
  */
 window.JJ = window.JJ || {};
-JJ.views = JJ.views || {};
 
-JJ.views.photos = (function () {
+JJ.knitPhotos = (function () {
   const B = () => JJ.photoBox, P = () => JJ.knitParts, K = () => JJ.photoPick;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const PAGE = 90;
@@ -25,7 +24,7 @@ JJ.views.photos = (function () {
     const u = B().known() ? B().uses() : null, n = B().list().length, used = u ? B().list().filter((p) => u.has(p.id)).length : null, d = B().drive();
     const num = (v) => (v == null ? "확인 중" : `${JJ.num(v)}장`);
     return `<dl class="pb-stats"><div><dt>전체 사진</dt><dd>${num(n)}</dd></div><div><dt>미사용</dt><dd>${num(u ? n - used : null)}</dd></div><div><dt>사용 중</dt><dd>${num(used)}</dd></div>
-      <div class="pb-stats__disk"><dt>저장 공간</dt><dd>사진저장 ${size(B().bytes())}${d && d.used != null ? `<small>구글 드라이브 ${size(d.used)}${d.limit ? ` / ${size(d.limit)} 사용` : " 사용"}</small>` : JJ.cloud.enabled ? "<small>드라이브 전체 사용량은 확인할 수 없어요.</small>" : ""}</dd></div></dl>
+      <div class="pb-stats__disk"><dt>저장 공간</dt><dd>사진등록 ${size(B().bytes())}${d && d.used != null ? `<small>구글 드라이브 ${size(d.used)}${d.limit ? ` / ${size(d.limit)} 사용` : " 사용"}</small>` : JJ.cloud.enabled ? "<small>드라이브 전체 사용량은 확인할 수 없어요.</small>" : ""}</dd></div></dl>
       ${d && d.limit && d.used != null && d.limit - d.used < B().LOW ? `<p class="pb-low" role="status">드라이브 공간이 ${size(Math.max(0, d.limit - d.used))} 남았어요. 공간이 다 차면 사진을 저장할 수 없어요.</p>` : ""}`;
   }
   function upHtml() {
@@ -56,9 +55,9 @@ JJ.views.photos = (function () {
     }).join("")}</div></section>`).join("") + (all.length > shown ? '<button class="pb-more" type="button" data-more>더 보기</button>' : "");
   }
 
-  function render() {
-    return `<div class="container pb" data-pb>
-      <header class="pb-head"><h1>사진저장</h1>
+  function html() {
+    return `<div class="pb" data-pb>
+      <header class="pb-head"><h1>사진등록</h1>
         <div class="pb-take"><label class="pb-big pb-big--navy"><input type="file" accept="image/*" multiple data-add aria-label="사진 보관함에서 선택"><span>사진 보관함에서 선택</span></label><label class="pb-big"><input type="file" accept="image/*" capture="environment" data-add aria-label="카메라로 촬영"><span>카메라로 촬영</span></label></div>
         <label class="pb-btn pb-btn--navy pb-addpc"><input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label="사진 추가"><span>+ 사진 추가</span></label></header>
       <div class="pb-up" data-up aria-live="polite">${upHtml()}</div>
@@ -68,8 +67,9 @@ JJ.views.photos = (function () {
       <div class="pb-gal" data-gal>${galHtml()}</div></div>`;
   }
 
-  function mount(root) {
-    const area = root.querySelector("[data-pb]"), $ = (s) => area.querySelector(s), gal = $("[data-gal]"), see = B().lazy(gal);
+  // { body } → { draw(), free() } (views/knit.js 의 다른 탭과 같은 모양)
+  function mount({ body }) {
+    const area = body.querySelector("[data-pb]"), $ = (s) => area.querySelector(s), gal = $("[data-gal]"), see = B().lazy(gal);
     let alive = true;
     picked = new Set([...picked].filter((id) => B().get(id)));
     see.look();
@@ -152,6 +152,7 @@ JJ.views.photos = (function () {
     function onClick(e) {
       const b = e.target.closest("button");
       if (!b) return;
+      e.stopPropagation(); // 조안코안 화면의 버튼 처리와 섞이지 않게
       const s = b.dataset;
       if (s.open) openPhoto(s.open);
       else if (s.pick) { if (picked.has(s.pick)) picked.delete(s.pick); else picked.add(s.pick); const on = picked.has(s.pick), c = b.closest(".pb-cell"); c.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on)); gal.classList.toggle("is-picking", picked.size > 0); $("[data-tools]").innerHTML = toolsHtml(); }
@@ -181,12 +182,11 @@ JJ.views.photos = (function () {
     document.addEventListener("dragleave", onLeave);
     document.addEventListener("drop", onDrop);
     document.addEventListener("jj:box", draw);
-    document.addEventListener("jj:knit", draw);
     document.addEventListener("jj:knit-sync", draw);
     document.addEventListener("jj:box-up", drawUp);
     document.addEventListener("jj:box-sync", onSync);
     document.addEventListener("jj:box-sync", onErr);
-    return () => {
+    return { draw, free() {
       alive = false;
       see.stop();
       if (JJ.router.hold === hold) JJ.router.hold = null;
@@ -194,13 +194,12 @@ JJ.views.photos = (function () {
       document.removeEventListener("dragleave", onLeave);
       document.removeEventListener("drop", onDrop);
       document.removeEventListener("jj:box", draw);
-      document.removeEventListener("jj:knit", draw);
       document.removeEventListener("jj:knit-sync", draw);
       document.removeEventListener("jj:box-up", drawUp);
       document.removeEventListener("jj:box-sync", onSync);
       document.removeEventListener("jj:box-sync", onErr);
-    };
+    } };
   }
 
-  return { title: "사진저장", nav: "photos", render, mount };
+  return { html, mount };
 })();

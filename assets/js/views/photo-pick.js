@@ -1,5 +1,5 @@
 /**
- * 저장된 사진 고르기 (2026-11-30) — 어느 메뉴에서나 쓰는 공용 조각. 자료는 JJ.photoBox
+ * 저장된 사진 고르기 (2026-11-30) — 조안코안 안에서만 씀. 자료는 JJ.photoBox
  * ---------------------------------------------------------
  *   JJ.photoPick.bar({ multiple, label })   사진 등록 칸 위의 두 버튼 HTML: 「PC에서 선택」(파일 input[type=file]) | 「저장된 사진」(button[data-boxpick])
  *   JJ.photoPick.open({ max, skip: [파일 id], one })  → Promise([ref …])  고르지 않으면 빈 배열. ref 는 기록에 그대로 저장할 { id, thumb, name, box }
@@ -67,7 +67,7 @@ JJ.photoPick = (function () {
         const y = body.scrollTop, all = list(), xs = all.slice(0, shown), u = B().known() ? B().uses() : null;
         picked = picked.filter((id) => B().get(id));
         body.innerHTML = filter === "free" && !u ? '<p class="pb-none">사용 여부를 확인하고 있어요.</p>' : xs.length ? days(xs).map(([d, ps]) => `<section class="pb-day"><h3>${JJ.date.long(d)}</h3><div class="pb-grid">${ps.map((p) => `<div class="pb-cell${picked.includes(p.id) ? " is-on" : ""}" data-cell="${esc(p.id)}"><button class="pb-pic" type="button" data-p="${esc(p.id)}" aria-pressed="${picked.includes(p.id)}" aria-label="${esc(p.name)} 선택">${B().thumb(p)}</button><i class="pb-check" aria-hidden="true"></i>${u && u.has(p.id) ? '<span class="pb-used">사용 중</span>' : ""}<button class="pb-look" type="button" data-look="${esc(p.id)}" aria-label="크게 보기"></button></div>`).join("")}</div></section>`).join("") + (all.length > shown ? '<button class="pb-more" type="button" data-more>더 보기</button>' : "")
-          : `<p class="pb-none">${B().syncState() === "error" ? "사진을 불러오지 못했어요. 연결을 확인해 주세요." : JJ.cloud.enabled && B().syncState() !== "drive" ? "사진을 불러오고 있어요." : B().list().length ? "고를 수 있는 사진이 없어요." : "저장된 사진이 없어요. 사진저장 메뉴에서 먼저 사진을 올려 주세요."}</p>`;
+          : `<p class="pb-none">${B().syncState() === "error" ? "사진을 불러오지 못했어요. 연결을 확인해 주세요." : JJ.cloud.enabled && B().syncState() !== "drive" ? "사진을 불러오고 있어요." : B().list().length ? "고를 수 있는 사진이 없어요." : "저장된 사진이 없어요. 사진등록에서 먼저 사진을 올려 주세요."}</p>`;
         body.scrollTop = keep ? y : 0;
         see.look();
         count();

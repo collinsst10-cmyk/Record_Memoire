@@ -25,7 +25,7 @@ JJ.knitParts = (function () {
 
   /* ---------- 작성 중 닫기 확인 ---------- */
   let asking = null;
-  // o: { title, text, stay, go } 로 다른 확인에도 씀 (사진저장의 삭제 · 이동 확인)
+  // o: { title, text, stay, go } 로 다른 확인에도 씀 (사진등록의 삭제 · 이동 확인)
   function confirmLeave(o = {}) {
     if (asking) return asking; // 겹쳐 뜨지 않게
     asking = new Promise((done) => {

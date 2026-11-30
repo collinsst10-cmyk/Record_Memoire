@@ -11,7 +11,7 @@
 JJ.views.knit = (function () {
   const D = () => JJ.knit;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const TABS = [["overview", "전체개요"], ["works", "작품기록"], ["challenges", "뜨개 챌린지"], ["patterns", "도안 보기"]];
+  const TABS = [["overview", "전체개요"], ["works", "작품기록"], ["challenges", "뜨개 챌린지"], ["patterns", "도안 보기"], ["photos", "사진등록"]];
   const METHODS = [["crochet", "코바늘"], ["needle", "대바늘"], ["etc", "기타"]];
   const SORTS = [["new", "최신순"], ["old", "오래된순"]];
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 이 기기에만 보관돼요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
@@ -360,7 +360,7 @@ JJ.views.knit = (function () {
       <div class="container kn" data-kn>
         <nav class="kn-tabs" aria-label="조안코안 메뉴">${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
         <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? C().html(part) : JJ.knitPatterns.html()}</div>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? C().html(part) : tab === "photos" ? JJ.knitPhotos.html() : JJ.knitPatterns.html()}</div>
       </div>`;
   }
 
@@ -1030,6 +1030,7 @@ JJ.views.knit = (function () {
     const onInput = (e) => { if (!e.target.matches("[data-q]")) return; filter.q = e.target.value; redraw(body.querySelector("[data-list]"), doneList()); };
     const onSync = (e) => { const el = area.querySelector("[data-sync]"); if (el) el.textContent = SYNC[e.detail.state] || ""; };
     if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw });
+    if (myTab === "photos") sub = JJ.knitPhotos.mount({ body });
     if (myTab === "challenges") sub = C().mount({ body, openDlg, redraw, photoPicker, zoom, finishWork, openWork });
     if (myTab === "overview") C().settle(body);
     if (myTab === "works" && myPart === "done" && D().wips().length) setTimeout(() => { const g = alive && body.querySelector("[data-gallery]"); if (g) window.scrollTo({ top: g.getBoundingClientRect().top + window.scrollY - 120, behavior: "instant" }); });
@@ -1052,7 +1053,7 @@ JJ.views.knit = (function () {
     };
   }
 
-  // 사진저장에서 「어디에 쓰였는지」를 찾을 때 보는 기록 (views/photos.js)
+  // 사진등록에서 「어디에 쓰였는지」를 찾을 때 보는 기록 (views/photos.js)
   let known = false;
   JJ.photoBox.addSource({
     ready: () => { const s = D().syncState(); if (!JJ.cloud.enabled || s === "drive" || s === "error" || s === "unsupported") known = true; return known; },

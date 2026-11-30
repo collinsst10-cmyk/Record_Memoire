@@ -21,7 +21,7 @@
   .kn :is(input, select, textarea), .kp :is(input, select, textarea), .kn-dlg :is(input, select, textarea).sm-in, .kn-dlg .kn-needle__in input, .kn-dlg .kn-search { font-size: 16px; }
   .kn-link { min-height: 44px; display: inline-flex; align-items: center; font-size: .9375rem; }
   .kn-tabs { gap: 0; margin-bottom: 18px; }
-  .kn-tab { flex: 1; justify-content: center; min-height: 48px; }
+  .kn-tab { flex: 1 1 auto; justify-content: center; min-height: 48px; padding: 0 2px; font-size: .875rem; }
   .kn-seg { width: 100%; margin-bottom: 14px; }
   .kn-seg :is(a, button) { flex: 1; justify-content: center; min-height: 44px; padding: 0 8px; }
   .kn-empty { padding: 20px 0 30px; }
