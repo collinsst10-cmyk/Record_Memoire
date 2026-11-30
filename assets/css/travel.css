@@ -947,3 +947,27 @@ html.pl-grabbing, html.pl-grabbing * { cursor: grabbing !important; }
 .rt-mode{flex:none}
 .rt-mode.is-none{background:#EFE8D2;color:#8192A3}
 @media(max-width:880px){.rt-list{grid-template-columns:minmax(0,1fr)}.rt-list>li{max-width:none}.rt-card{height:auto;min-height:204px}}
+
+/* ---------- 해외 · 국내여행 (2026-11-30) ---------- */
+.hm-trip.is-past:not(.is-active) { opacity: .72; }
+.hm-trip--info { margin-left: auto; color: var(--c-ink-soft); }
+.hm-none { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 64px 16px; border: 1px dashed var(--c-line-strong); border-radius: 20px; text-align: center; color: var(--c-ink-soft); }
+.hm-old { margin-top: 44px; padding: 18px 22px; border: 1px solid var(--tr-line, var(--c-line)); border-radius: 18px; background: var(--c-surface); }
+.hm-old__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hm-old__head h2 { font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); }
+.hm-old__head a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--fs-sm); color: var(--c-accent); }
+.hm-old li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--c-line); }
+.hm-old ul { margin-top: 10px; }
+.hm-old__txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+.hm-old__txt strong { font-weight: var(--fw-4); color: var(--navy); overflow-wrap: anywhere; }
+.hm-old__txt span { font-size: var(--fs-sm); color: var(--c-muted); }
+.hm-old .hm-act { min-height: 40px; }
+/* 시 · 도 / 시 · 군 · 구 고르기 */
+.pl-krs { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+.pl-krs--city { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: 300px; margin-top: 12px; padding: 2px; overflow-y: auto; scrollbar-width: thin; }
+.pl-kr { width: 100%; min-height: 38px; padding: 0 6px; border: 1px solid rgba(31, 58, 95, .16); border-radius: 999px; background: rgba(255, 253, 244, .75); font: inherit; font-size: .9375rem; color: var(--navy); cursor: pointer; transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease; }
+.pl-kr.is-on { background: var(--navy); border-color: var(--navy); color: var(--cloud-puff); }
+.pl-kr.is-added { background: var(--sunwashed); border-color: #EBC965; cursor: default; }
+.pl-kr:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (hover: hover) { .pl-kr:not(.is-on, .is-added):hover { background: #fff; border-color: var(--navy); } }
+@media (max-width: 880px) { .pl-kr { min-height: 44px; } }

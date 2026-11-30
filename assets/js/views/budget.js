@@ -29,6 +29,7 @@
  */
 JJ.hmBudget = (function () {
   const DEFAULT_CATS = ["항공권", "교통", "숙소", "식비", "관광 및 체험", "쇼핑", "여행 준비물", "기타"];
+  const KR_CATS = ["교통", "숙소", "식비", "관광 및 체험", "쇼핑", "여행 준비물", "기타"]; // 국내여행 기본 분류 (항공권은 교통에)
   const ALIAS = { "관광 및 티켓": "관광 및 체험", "준비물": "여행 준비물" }; // 예전 분류 이름 → 새 이름 (보여 줄 때만)
   const COLOR = { "항공권": "#91ADC7", "숙소": "#E1C88D", "교통": "#A7C1AD", "식비": "#D2AFA8", "관광 및 체험": "#B9AFCD", "쇼핑": "#BFC5C9", "여행 준비물": "#CDBB9A", "여행자보험": "#A3BEC4", "기타": "#D5CDBF" };
   // 새 분류 · 색 바꾸기에 쓰는 저채도 파스텔
@@ -58,7 +59,7 @@ JJ.hmBudget = (function () {
   function catList(ctx) {
     const saved = (ctx.info().budgetCats || []).filter((c) => c && c.id && c.name);
     const out = saved.length ? saved.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).map((c) => ({ ...c }))
-      : DEFAULT_CATS.map((n, i) => ({ id: "cat:" + n, name: n, order: i + 1 }));
+      : (ctx.info().tripKind === "domestic" ? KR_CATS : DEFAULT_CATS).map((n, i) => ({ id: "cat:" + n, name: n, order: i + 1 }));
     // 기존 경비의 분류가 목록에 없으면 덧붙임 (사용자 분류를 지우거나 숨기지 않음)
     ctx.list("budget").forEach((x) => {
       if (resolve(out, x, true)) return;
