@@ -993,7 +993,7 @@ function cafeSearchReady_() {
 }
 
 function cafeSearch_(p) {
-  const q = String(p.q || '').replace(/s+/g, ' ').trim().slice(0, 80);
+  const q = String(p.q || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (q.length < 2) throw codeError_('bad_request', '검색어를 두 글자 이상 적어 주세요.');
   if (!cafeSearchReady_()) throw codeError_('nokey', '네이버 검색 키가 아직 등록되지 않았어요.');
   const pr = props_();
