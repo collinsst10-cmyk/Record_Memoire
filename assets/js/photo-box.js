@@ -1,5 +1,5 @@
 /**
- * 사진저장 저장소 (2026-11-30) — 공용 사진 보관함 · 업로드 · 사용처 확인. 화면은 views/photos.js, 고르는 팝업은 views/photo-pick.js
+ * 조안코안 사진등록 저장소 (2026-11-30) — 조안코안에서만 쓰는 사진 보관함 · 업로드 · 사용처 확인. 화면은 views/photos.js, 고르는 팝업은 views/photo-pick.js
  * ---------------------------------------------------------
  *   photos : [{ id, orig(원본 파일), view(화면용 2048px), thumb(목록용 480px), name, type, size, viewSize, thumbSize, w, h, takenAt?, at, by, byName, hash }]
  *   - 드라이브 「Record JJ/photobox.json」 + photos/ 폴더 (서버 boxGet · boxUpload · boxDelete, photoBoxVersion 1). 로그인한 두 사람만 볼 수 있음

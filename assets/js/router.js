@@ -27,7 +27,6 @@ JJ.router = (function () {
     { path: "/family",         view: "family" },
     { path: "/family/:tab",    view: "family" },
     { path: "/family/story/:id", view: "familyStory" },
-    { path: "/photos",         view: "photos" },
     { path: "/wedding",        view: "wedding" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
