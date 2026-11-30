@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/knit-challenge | 조안코안 작품기록 개선 · 뜨개 챌린지: `apps-script/Code.gs`(knitVersion 4), `assets/js/knit.js` · 새 `knit-art.js` · `views/knit.js` · `knit-parts.js` · 새 `views/knit-challenges.js`, `assets/css/knit.css` · 새 `knit-challenge.css`, 새 `assets/img/knit/`, `index.html` | 20de2e2 | 열린 PR #2 · #3 · #74 와 겹치지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-challenge.md |
 | Claude | PR 대기 | claude/trips-label | 상위 메뉴 이름 「여행계획」: `index.html` | f569c1e | index.html만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_trips-label.md |
 | Claude | PR 대기 | claude/knit-span-text | 완성 작품 등록 제작 기간 글: `assets/js/views/knit.js`(days), `assets/css/knit.css` · `knit-mobile.css`, `index.html`(?v=) | 20de2e2 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-span-text.md |
 | Claude | 완료 (PR #94 병합 · 배포됨) | claude/knit-ios-form | 조안코안 팝업 글자 위계 · 아이폰 날짜 칸 · 스크롤: `assets/js/knit-mobile.js` · `views/knit*.js`, `assets/css/knit.css` · `knit-mobile.css`, `index.html`(?v=) | 5ed7864 | index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261130_knit-ios-form.md |

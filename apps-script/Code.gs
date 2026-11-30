@@ -65,7 +65,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 4, cafeVersion: 1, knitVersion: 3, familyVersion: 1, gmapsVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 4, cafeVersion: 1, knitVersion: 4, familyVersion: 1, gmapsVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -898,14 +898,16 @@ function familyBulk_(p, user) {
 
 
 /* ---------------------------------------------------------
- * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 3)
- *   { version: 1, items: { works, cats, patterns, notes, memos, marks } }
+ * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 4)
+ *   { version: 1, items: { works, cats, patterns, notes, memos, marks, journals, challenges, records } }
+ *   - 제작 일지(journals) · 챌린지(challenges) · 챌린지 기록(records). workId 가 있는 기록은 작품과의 연결일 뿐(날짜 · 수량은 작품이 원본)
+ *     작품을 지우면 일지 · 연결 기록도, 챌린지를 지우면 그 기록도 지움(작품은 남김)
  *   - 도안(patterns) · 정리본(notes) · 사용자 메모(memos) · 단수/마지막 쪽(marks) 은 따로 저장. 도안을 지우면 셋도 지우고 작품은 연결만 끊음
  *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
  *   - cats 는 기본 분류(사이트 knit.js)에서 바꾼 것만. 지운 분류는 removed 로 남기고, 연결된 작품은 to 분류로 옮김
  *   - 더 이상 쓰지 않는 작품 사진 · 도안 파일은 휴지통으로
  * --------------------------------------------------------- */
-var KNIT_COLLS_ = ['works', 'cats', 'patterns', 'notes', 'memos', 'marks'];
+var KNIT_COLLS_ = ['works', 'cats', 'patterns', 'notes', 'memos', 'marks', 'journals', 'challenges', 'records'];
 var KNIT_OF_PATTERN_ = ['notes', 'memos', 'marks'];
 
 function getKnitFile_() {
@@ -936,6 +938,9 @@ function knitFileIds_(doc) {
   doc.items.works.forEach(function (w) {
     (Array.isArray(w.photos) ? w.photos : []).concat(Array.isArray(w.refs) ? w.refs : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
   });
+  doc.items.journals.concat(doc.items.records).forEach(function (r) {
+    (Array.isArray(r.photos) ? r.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
   doc.items.patterns.forEach(function (p) {
     (Array.isArray(p.files) ? p.files : []).forEach(function (f) {
       if (!f) return;
@@ -961,7 +966,18 @@ function knitBulk_(p, user) {
     ops.forEach(function (o) {
       if (!o || KNIT_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
       const list = doc.items[o.coll];
-      if (o.del && o.coll === 'works') { doc.items.works = list.filter(function (x) { return x.id !== o.id; }); return; }
+      if (o.del && o.coll === 'works') {
+        doc.items.works = list.filter(function (x) { return x.id !== o.id; });
+        ['journals', 'records'].forEach(function (c) { doc.items[c] = doc.items[c].filter(function (x) { return x.workId !== o.id; }); });
+        doc.items.challenges.forEach(function (c) { if (c.workId === o.id) c.workId = ''; });
+        return;
+      }
+      if (o.del && o.coll === 'challenges') {
+        doc.items.challenges = list.filter(function (x) { return x.id !== o.id; });
+        doc.items.records = doc.items.records.filter(function (x) { return x.challengeId !== o.id; });
+        return;
+      }
+      if (o.del && (o.coll === 'journals' || o.coll === 'records')) { doc.items[o.coll] = list.filter(function (x) { return x.id !== o.id; }); return; }
       if (o.del && o.coll === 'patterns') {
         doc.items.patterns = list.filter(function (x) { return x.id !== o.id; });
         KNIT_OF_PATTERN_.forEach(function (c) { doc.items[c] = doc.items[c].filter(function (x) { return x.patternId !== o.id; }); });
@@ -976,7 +992,14 @@ function knitBulk_(p, user) {
         doc.items.works.concat(doc.items.patterns).forEach(function (w) { if (w.catId === o.id) { w.catId = o.to || ''; w.updatedAt = now; w.updatedBy = user.email; } });
       } else if (KNIT_OF_PATTERN_.indexOf(o.coll) >= 0) {
         if (!doc.items.patterns.some(function (x) { return x.id === item.patternId; })) return; // 그사이 지워진 도안
-      } else if (o.coll !== 'works' && !String(item.name || '').trim()) throw codeError_('bad_request', o.coll === 'patterns' ? '도안명을 입력해 주세요.' : '분류 이름을 입력해 주세요.');
+      } else if (o.coll === 'journals' || o.coll === 'records') {
+        const full = Object.assign({}, list.find(function (x) { return x.id === item.id; }) || {}, item);
+        const has = function (c, id) { return doc.items[c].some(function (x) { return x.id === id; }); };
+        if (o.coll === 'journals' && !has('works', full.workId)) return; // 그사이 지워진 작품
+        if (o.coll === 'records' && (!has('challenges', full.challengeId) || (full.workId && !has('works', full.workId)))) return;
+        if ((!full.workId || o.coll === 'journals') && !/^\d{4}-\d{2}-\d{2}$/.test(String(full.date || ''))) throw codeError_('bad_request', '기록 날짜를 확인해 주세요.');
+        if (!knitQty_(full.qty)) throw codeError_('bad_request', '수량을 확인해 주세요.');
+      } else if (o.coll !== 'works' && !String(item.name || '').trim()) throw codeError_('bad_request', o.coll === 'patterns' ? '도안명을 입력해 주세요.' : o.coll === 'challenges' ? '챌린지 이름을 입력해 주세요.' : '분류 이름을 입력해 주세요.');
       if (o.coll === 'works') {
         // 일부만 고치는 저장도 있으므로 지금 저장된 것과 합친 결과로 확인
         const was = list.find(function (x) { return x.id === item.id; });
@@ -991,7 +1014,8 @@ function knitBulk_(p, user) {
         } else {
           if (!isDay(full.date)) throw codeError_('bad_request', '완성일을 확인해 주세요.');
           if (full.start && full.start > full.date) throw codeError_('bad_request', '완성일은 시작일보다 빠를 수 없어요.');
-          if (!Array.isArray(full.photos) || !full.photos.length) throw codeError_('bad_request', '작품 사진을 등록해 주세요.');
+          if (!knitQty_(full.qty)) throw codeError_('bad_request', '수량을 확인해 주세요.');
+          if (!full.quick && (!Array.isArray(full.photos) || !full.photos.length)) throw codeError_('bad_request', '작품 사진을 등록해 주세요.');
         }
       }
       if (o.coll === 'patterns' && (!Array.isArray(item.files) || !item.files.length)) throw codeError_('bad_request', '도안 파일을 등록해 주세요.');
@@ -1020,6 +1044,9 @@ function knitBulk_(p, user) {
     lock.releaseLock();
   }
 }
+
+// 묶음 수량: 비어 있거나 1~9999 의 정수
+function knitQty_(v) { return v == null || (typeof v === 'number' && v >= 1 && v <= 9999 && Math.floor(v) === v); }
 
 // 정리본(notes)은 깊이가 있어 따로 정리: 글자 6000자 · 배열 600개 · 깊이 7단계까지
 function knitClean_(v, depth) {

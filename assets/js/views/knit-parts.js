@@ -283,6 +283,21 @@ JJ.knitParts = (function () {
   const choiceHtml = (name, xs, now, aria, cls) => `<div class="kn-purp ${cls || ""}" style="--n:${xs.length}" role="group" aria-label="${aria}" data-choice="${name}">${xs.map(([k, l]) => `<button type="button" data-pick="${name}" data-v="${k}" aria-pressed="${now === k}">${l}</button>`).join("")}</div>`;
   const pick = (root, name, v) => { const g = root.querySelector(`[data-choice="${name}"]`); if (g) JJ.motion.swap(g, () => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)))); };
   const purposeHtml = (now) => choiceHtml("purpose", PURPOSES, now, "제작 목적");
+  // 수량: 줄이기 · 직접 입력 · 늘리기
+  const stepper = (id, v) => `<div class="kc-step"><button type="button" data-stepby="-1" aria-label="하나 줄이기">−</button><input class="sm-in" id="${id}" name="qty" type="number" min="1" max="9999" inputmode="numeric" value="${v || 1}"><button type="button" data-stepby="1" aria-label="하나 늘리기">+</button></div>`;
+  function stepperOn(root) {
+    root.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-stepby]");
+      if (!b) return;
+      const i = b.parentNode.querySelector("input");
+      i.value = Math.min(9999, Math.max(1, (Math.floor(Number(i.value)) || 0) + Number(b.dataset.stepby)));
+      i.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+  // 선물 기록 (제작 목적이 선물용일 때만 보임, 모두 선택)
+  const giftHtml = (g, on) => { const x = g || {}; return `<div class="kn-gift" data-gift${on ? "" : " hidden"}><div class="kn-two"><div class="sm-f"><label class="sm-lab" for="kn-gto">선물 받을 사람</label><input class="sm-in" id="kn-gto" name="giftTo" maxlength="60" value="${esc(x.to)}" autocomplete="off"></div><div class="sm-f"><label class="sm-lab" for="kn-gdate">전달 날짜</label><input class="sm-in" id="kn-gdate" name="giftDate" type="date" value="${esc(x.date)}"></div></div><div class="sm-f"><label class="sm-lab" for="kn-gnote">선물 메모</label><input class="sm-in" id="kn-gnote" name="giftNote" maxlength="500" value="${esc(x.note)}" autocomplete="off"></div></div>`; };
+  const giftRead = (f, purpose) => (purpose === "gift" ? { to: f.giftTo.value.trim(), date: f.giftDate.value, note: f.giftNote.value.trim() } : null);
+  const giftShow = (root, purpose) => { const g = root.querySelector("[data-gift]"); if (g && g.hidden === (purpose === "gift")) JJ.motion.resize(g.parentNode, () => { g.hidden = purpose !== "gift"; }); };
   const purposeRow = (now) => `<div class="kn-row"><span class="sm-lab">제작 목적</span>${purposeHtml(now)}</div>`;
-  return { PURPOSES, purposeName, purposeHtml, purposeRow, choiceHtml, pick, notice, failed, badFile, checkSync, patternCover, refPics, confirmLeave, needles, refs };
+  return { stepper, stepperOn, giftHtml, giftRead, giftShow, PURPOSES, purposeName, purposeHtml, purposeRow, choiceHtml, pick, notice, failed, badFile, checkSync, patternCover, refPics, confirmLeave, needles, refs };
 })();

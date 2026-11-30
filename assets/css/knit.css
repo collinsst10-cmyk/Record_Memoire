@@ -190,31 +190,8 @@
 .kn-seg a:hover { color: var(--navy); }
 .kn-seg a.is-active { border-color: #DDD3B4; background: #FFFCF1; color: var(--navy); }
 .kn-empty { margin: 0; padding: 26px 0 40px; font-size: .9375rem; color: var(--c-muted); }
-.kn-count--bar { margin: 0; font-size: 1rem; color: var(--c-ink-soft); }
-.kn-count--bar b { margin-left: 4px; font-size: 1.25rem; font-weight: var(--fw-3); color: var(--navy); }
 .kn-card__meta + .kn-card__meta { margin-top: 1px; }
 
-.kn-wips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; align-items: stretch; }
-.kn-wip { display: flex; flex-direction: column; min-width: 0; padding: 20px 22px 16px; border-radius: 16px; background: rgba(255, 253, 244, .92); box-shadow: inset 0 0 0 1px #EEE5CF; transition: box-shadow .3s ease, transform .3s ease; }
-@media (hover: hover) { .kn-wip:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px #E4DBC6, 0 16px 26px -18px rgba(74, 62, 40, .45); } }
-.kn-wip__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.kn-wip__head > div { min-width: 0; }
-.kn-wip__head h2 { margin-bottom: 2px; font-size: 1.1875rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--navy); overflow-wrap: anywhere; }
-.kn-wip .kn-cat { font-size: .875rem; color: var(--kn-sub); }
-.kn-wip__days { flex: none; margin: 0; font-size: .875rem; line-height: 1.4; color: var(--kn-sage-ink); white-space: nowrap; }
-.kn-wip__days b { margin-right: 2px; font-size: 1.625rem; font-weight: var(--fw-2); color: var(--navy); font-variant-numeric: tabular-nums; }
-.kn-wip__info { display: grid; gap: 5px; margin: 14px 0 0; }
-.kn-wip__info > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; font-size: .9375rem; line-height: 1.55; }
-.kn-wip__info dt { color: var(--c-muted); }
-.kn-wip__info dd { margin: 0; overflow-wrap: anywhere; }
-.kn-wip__info .kn-link { font-size: .9375rem; }
-.kn-wip__note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #EFE7D6; font-size: .9375rem; line-height: 1.6; color: var(--c-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
-.kn-wip .kn-thumbs button { width: 52px; height: 52px; opacity: 1; }
-.kn-wip__acts { display: flex; align-items: center; gap: 2px; margin-top: auto; padding-top: 16px; }
-.kn-wip__acts button:not(.kn-btn) { min-height: 38px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font: inherit; font-size: .875rem; color: var(--kn-sub); cursor: pointer; transition: background-color .16s ease; }
-.kn-wip__acts button:not(.kn-btn):hover { background: #F4EDDC; color: var(--navy); }
-.kn-wip__acts button[data-armed] { color: #8A4B3D !important; background: #FBEDE7 !important; }
-.kn-wip__acts .kn-btn { margin-left: auto; min-height: 40px; }
 
 /* 양식 */
 .kn-two--top { margin-top: 0; }
@@ -298,12 +275,6 @@
 .kn-sugg__pic { flex: none; width: 34px; height: 40px; overflow: hidden; border-radius: 6px; background: #F3ECDD; }
 .kn-sugg__pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 
-/* 제작 중 카드의 참고 사진 */
-.kn-wip__top { display: flex; gap: 16px; min-width: 0; }
-.kn-wip__main { flex: 1; min-width: 0; }
-.kn-wip__pic { flex: none; width: 96px; height: 120px; padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: var(--kn-mat); cursor: zoom-in; }
-.kn-wip__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.kn-wip__pic ~ .kn-wip__main .kn-wip__info > div { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
 
 /* 도안 대표 사진 */
 .kp-cov__in { display: flex; gap: 14px; align-items: center; }
