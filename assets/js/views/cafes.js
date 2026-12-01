@@ -19,6 +19,7 @@ JJ.views.cafes = (function () {
   const SORTS = [["new", "최근 등록순"], ["old", "오래된 등록순"], ["name", "이름순"], ["region", "지역순"], ["visits", "방문 횟수순"]];
   const MAX_MEDIA = 20, MAX_VIDEO = 6 * 1024 * 1024;
   const people = () => JJ.config.peopleFull || JJ.config.people;
+  const touch = () => window.matchMedia("(hover: none) and (pointer: coarse)").matches || window.innerWidth <= 880; // 폰: 저절로 입력 칸에 들어가 키보드가 뜨지 않게
   const label = (xs, k) => (xs.find(([v]) => v === k) || ["", ""])[1];
   const won = (n) => `${JJ.num(n)}원`;
   const href = (k) => (k === "overview" ? "#/cafes" : `#/cafes/${k}`);
@@ -217,6 +218,10 @@ JJ.views.cafes = (function () {
       const rootEl = document.documentElement;
       rootEl.style.setProperty("--sm-gap", `${innerWidth - rootEl.clientWidth}px`);
       rootEl.classList.add("sm-lock");
+      // 폰: 키보드가 올라와도 보이는 영역 안에 (cafe-mobile.css 의 --vvh · --vvt)
+      const vv = window.visualViewport;
+      const fitVv = () => { dlg.style.setProperty("--vvh", `${vv.height}px`); dlg.style.setProperty("--vvt", `${vv.offsetTop}px`); };
+      if (vv) { fitVv(); vv.addEventListener("resize", fitVv); vv.addEventListener("scroll", fitVv); }
       dlg.showModal();
       void dlg.offsetWidth;
       dlg.classList.add("is-in");
@@ -234,6 +239,7 @@ JJ.views.cafes = (function () {
         if (!force && o.dirty && o.dirty()) return ask(true);
         closeDlg = null;
         document.removeEventListener("jj:cafes", onData);
+        if (vv) { vv.removeEventListener("resize", fitVv); vv.removeEventListener("scroll", fitVv); }
         dlg.close(); dlg.remove();
         rootEl.classList.remove("sm-lock"); rootEl.style.removeProperty("--sm-gap");
         if (o.onClose) o.onClose();
@@ -541,7 +547,7 @@ JJ.views.cafes = (function () {
       place = bindPlace(form, x, isNew || !D().isVisited(x) ? "wish" : "seen");
       pic = mediaPicker(form.querySelector("[data-pic]"), x.image ? [x.image] : [], {});
       const first = start(form);
-      if (isNew) form.elements.name.focus();
+      if (isNew && !touch()) form.elements.name.focus();
       form.addEventListener("click", (e) => {
         const b = e.target.closest("[data-type], [data-art]");
         if (!b) return;
@@ -648,7 +654,7 @@ JJ.views.cafes = (function () {
         });
         sugg.addEventListener("pointerdown", (e) => { const li = e.target.closest("[data-pick]"); if (li) { e.preventDefault(); pick(li.dataset.pick); } });
       }
-      function pick(id) { cid = id; err.textContent = ""; drawPlace(); form.elements.date.focus(); }
+      function pick(id) { cid = id; err.textContent = ""; drawPlace(); if (!touch()) form.elements.date.focus(); }
       drawPlace();
       pic = mediaPicker(form.querySelector("[data-pic]"), x.media, { multi: true, cover: x.cover });
 

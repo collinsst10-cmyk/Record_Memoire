@@ -240,7 +240,9 @@ JJ.cafeParts.map = (function () {
       }
       drawLand(); drawPins(); drawSide(); drawNaver();
     }
-    function refocus() { st.zoom = null; draw(); moveTo(target()); drawNaver(true); loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); }); }
+    // 폰: 고른 지역 버튼이 줄 밖에 있으면 보이는 자리로
+    function showBar() { const on = bar.querySelector('[aria-pressed="true"]'); if (on && bar.scrollWidth > bar.clientWidth) { const x = on.offsetLeft - bar.offsetLeft; if (x < bar.scrollLeft || x + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = x - 40; } }
+    function refocus() { st.zoom = null; draw(); showBar(); moveTo(target()); drawNaver(true); loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); }); }
 
     function take(id) {
       const f = [...famous.values()].flat().find((x) => x.id === id);
@@ -297,6 +299,7 @@ JJ.cafeParts.map = (function () {
     window.addEventListener("resize", onResize);
     setView(view);
     draw();
+    showBar();
     if (st.mode === "naver") showMode();
     loadFamous(st.sel.length ? st.sel : FAMOUS_READY).then((got) => { if (got && alive) draw(); });
     return { update: draw, resize: onResize, free() { alive = false; cancelAnimationFrame(raf); window.removeEventListener("resize", onResize); document.removeEventListener("jj:maps-fail", onMapFail); if (nmap) { nmap.destroy(); nmap = null; } } };

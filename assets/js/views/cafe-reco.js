@@ -72,7 +72,10 @@ JJ.cafeParts.reco = (function () {
     const swap = (el, fn) => (JJ.motion && JJ.motion.swap ? JJ.motion.swap(el, fn) : fn());
     const paint = () => {
       const b = box.querySelector("[data-reco-body]"), h = box.querySelector("#cq-reco-h");
-      if (b) swap(box, () => { h.innerHTML = titleHtml(); b.innerHTML = bodyHtml(); });
+      if (!b) return;
+      const at = [...b.querySelectorAll(".pl-kinds")].map((x) => x.scrollLeft); // 폰: 옆으로 민 자리 그대로
+      swap(box, () => { h.innerHTML = titleHtml(); b.innerHTML = bodyHtml(); });
+      b.querySelectorAll(".pl-kinds").forEach((x, i) => { x.scrollLeft = at[i] || 0; });
     };
     const reload = () => { const s = st.sido, job = load(s); paint(); job.then(() => { if (alive && st.sido === s) paint(); }); };
     // 카페 찾기에서 지역이 바뀔 때마다 부름

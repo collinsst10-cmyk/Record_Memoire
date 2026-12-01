@@ -122,7 +122,7 @@ JJ.cafeParts.find = (function () {
       confirm.disabled = !st.picked.length;
       confirm.textContent = st.picked.length ? `등록 확정 (${st.picked.length}곳)` : "등록 확정";
     }
-    const paintScope = () => resize(scope.parentElement, () => { scope.innerHTML = scopeHtml(); });
+    const paintScope = () => { const l = scope.querySelector(".cq-scope"), at = l ? l.scrollLeft : 0; resize(scope.parentElement, () => { scope.innerHTML = scopeHtml(); }); const n = scope.querySelector(".cq-scope"); if (n) n.scrollLeft = at; }; // 폰: 옆으로 민 자리 그대로
     const paintRecent = () => resize(recentEl.parentElement, () => { recentEl.innerHTML = recentHtml(); });
     function paint() { paintResults(); paintPicked(); }
 
@@ -182,7 +182,7 @@ JJ.cafeParts.find = (function () {
       paint();
     }
 
-    form.addEventListener("submit", (e) => { e.preventDefault(); search(); }); // 검색 버튼 · Enter
+    form.addEventListener("submit", (e) => { e.preventDefault(); if (window.matchMedia("(hover: none)").matches) form.elements.q.blur(); search(); }); // 검색 버튼 · Enter
     box.addEventListener("change", (e) => {
       const t = e.target;
       if (t.matches("[data-sido-more]")) { if (t.value) setRegion(t.value); else paintScope(); }
@@ -209,7 +209,7 @@ JJ.cafeParts.find = (function () {
     });
     paint();
     reco.region(st.sido, st.sigungu);
-    form.elements.q.focus({ preventScroll: true }); // 들어오자마자 검색할 수 있게
+    if (!window.matchMedia("(max-width: 880px), (hover: none)").matches) form.elements.q.focus({ preventScroll: true }); // 들어오자마자 검색할 수 있게 (폰은 키보드가 화면을 가리지 않게 제외)
     return { update() { paint(); reco.update(); }, free() { alive = false; reco.free(); } };
   }
 
