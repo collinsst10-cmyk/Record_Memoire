@@ -10,6 +10,7 @@
  *   결과의 상태: 미선택(+) · 임시 선택(✓) · 등록 완료(등록됨, 다시 담을 수 없음)
  * 검색은 JJ.cafeSearch (네이버 검색 API ↔ 무료 대안). 검색 버튼 · Enter · 최근 검색어를 눌렀을 때만 부름
  *   실패는 「결과 없음」과 구분해 알림(키 없음 · 인증 실패 · 한도 · 연결). 실패해도 직접 등록 · 선택한 카페는 그대로
+ * 추천 카페 자료가 있는 시 · 도(지금은 경남)를 고르면 아래에 추천 카페 카드(cafe-reco.js)
  * 두 칸은 내용만큼만 커지고 화면 높이를 넘으면 목록이 각자 스크롤 (views/cafes.js 가 높이를 맞춤)
  */
 window.JJ = window.JJ || {};
@@ -63,7 +64,7 @@ JJ.cafeParts.find = (function () {
         <ul class="cq-list" data-picked role="list" aria-label="선택한 카페"></ul>
         <div class="cq-confirm"><button class="cf-btn cf-btn--navy" type="button" data-confirm disabled>등록 확정</button></div>
       </section>
-    </div>`;
+    </div>${JJ.cafeParts.reco.html()}`;
   }
   // 지역 버튼 줄 + (시 · 도를 골랐을 때만) 시 · 군 · 구 줄
   function scopeHtml() {
@@ -103,6 +104,10 @@ JJ.cafeParts.find = (function () {
     const box = body.querySelector("[data-find]"), $ = (s) => box.querySelector(s);
     const form = $("[data-search]"), results = $("[data-results]"), picked = $("[data-picked]"), note = $("[data-note]"), confirm = $("[data-confirm]"), scope = $("[data-scope]"), recentEl = $("[data-recent]");
     let alive = true;
+    const reco = JJ.cafeParts.reco.mount(body.querySelector("[data-reco]"), {
+      me: ctx.me, commit: ctx.commit, setCity: (c) => setRegion(st.sido, c),
+      onShow: (on) => { box.classList.toggle("cq-find--reco", on); if (ctx.fit) ctx.fit(); }, // 추천 카드가 보이게 위의 두 칸은 내용만큼만
+    });
     const swap = (el, fn) => (JJ.motion && JJ.motion.swap ? JJ.motion.swap(el, fn) : fn());
     const resize = (el, fn) => (JJ.motion && JJ.motion.resize ? JJ.motion.resize(el, fn) : fn());
 
@@ -125,6 +130,7 @@ JJ.cafeParts.find = (function () {
       st.sido = sido; st.sigungu = sigungu || "";
       write(KEY_REGION, { sido: st.sido, sigungu: st.sigungu }); // 마지막에 고른 지역을 기억
       paintScope();
+      reco.region(st.sido, st.sigungu);
     }
     function remember() {
       const now = { q: st.q, sido: st.sido, sigungu: st.sigungu };
@@ -202,8 +208,9 @@ JJ.cafeParts.find = (function () {
       else if ("confirm" in s) register();
     });
     paint();
+    reco.region(st.sido, st.sigungu);
     form.elements.q.focus({ preventScroll: true }); // 들어오자마자 검색할 수 있게
-    return { update: paint, free() { alive = false; } };
+    return { update() { paint(); reco.update(); }, free() { alive = false; reco.free(); } };
   }
 
   return { html, mount, count: () => st.picked.length };

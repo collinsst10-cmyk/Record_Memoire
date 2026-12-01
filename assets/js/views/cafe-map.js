@@ -19,7 +19,7 @@ JJ.cafeParts.map = (function () {
   const D = () => JJ.cafes, Q = () => JJ.cafeQuest, M = () => JJ.krMapData;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const SLUG = { 서울: "seoul", 부산: "busan", 대구: "daegu", 인천: "incheon", 광주: "gwangju", 대전: "daejeon", 울산: "ulsan", 세종: "sejong", 경기: "gyeonggi", 강원: "gangwon", 충북: "chungbuk", 충남: "chungnam", 전북: "jeonbuk", 전남: "jeonnam", 경북: "gyeongbuk", 경남: "gyeongnam", 제주: "jeju" };
-  const FAMOUS_READY = ["서울", "경기", "제주"]; // 자료 파일이 있는 시 · 도
+  const FAMOUS_READY = ["서울", "경기", "제주", "경남"]; // 자료 파일이 있는 시 · 도
   const KINDS = [["wish", "가보고 싶은 카페"], ["famous", "유명 카페"], ["seen", "방문 완료"]];
   const st = { sel: [], show: { wish: true, famous: true, seen: true }, pick: "", zoom: null, mode: "kr" }; // mode: kr 탐험 지도 · naver 네이버 지도, // zoom: 묶음을 눌러 더 들어간 범위
   const famous = new Map(); // 시 · 도 → [유명 카페] (읽은 것만)

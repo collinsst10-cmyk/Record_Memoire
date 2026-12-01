@@ -158,7 +158,7 @@ JJ.views.cafes = (function () {
       D().send(ops);
       P().home.cheer(before, P().home.snapshot());
     }
-    const ctx = { me, commit, editVisit: (v, id) => editVisit(v, id) };
+    const ctx = { me, commit, editVisit: (v, id) => editVisit(v, id), fit: () => fit() };
 
     /* 화면 조각 (카페 찾기 · 지도 · 전체개요) */
     const myTab = tab; // 정리할 때는 이미 다음 화면일 수 있음
@@ -168,6 +168,7 @@ JJ.views.cafes = (function () {
     function fit() {
       const el = body.querySelector("[data-find], [data-maprow]");
       if (!el) return;
+      if (el.classList.contains("cq-find--reco")) { el.style.height = ""; return; } // 아래에 추천 카페가 있으면 내용만큼만
       const room = document.documentElement.clientHeight - (el.getBoundingClientRect().top + window.scrollY) - 24;
       el.style.height = Math.max(440, Math.floor(room)) + "px";
       if (part && part.resize) part.resize();
