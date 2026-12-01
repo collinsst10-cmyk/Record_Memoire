@@ -1,0 +1,209 @@
+/* =========================================================
+   카페탐방 전용 모바일 화면 (2026-12-01, 사용자 요청)
+   - 카페탐방 화면(.cf)과 그 팝업(.cf-dlg) · 축하 카드(.cq-cheer)에만 적용. 다른 메뉴에 영향을 주는 규칙을 넣지 말 것
+   - cafes.css · cafe-quest.css 다음에 로드. PC(881px 이상)는 건드리지 않음
+   ========================================================= */
+@media (max-width: 880px) {
+  /* ---------- 공통 ---------- */
+  body:has(.cf) .fab { display: none; } /* 추억 기록 버튼이 카페 버튼을 가리지 않게 */
+  .cf.container { padding: 4px max(16px, env(safe-area-inset-right)) calc(var(--tabbar-h) + 40px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left)); overflow-x: clip; }
+  .cf :is(button, a, summary), .cf-dlg :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .cf :is(input, select, textarea), .cf-dlg :is(input, select, textarea) { font-size: 16px; } /* 아이폰이 입력할 때 화면을 확대하지 않게 */
+  .cf .cf-link { display: inline-flex; align-items: center; min-height: 40px; }
+  .cf-empty { padding: 22px 0; line-height: 1.7; }
+  .cf-empty .cf-link { display: inline; min-height: 0; }
+
+  /* 하위 메뉴: 다섯 개가 한 줄에 */
+  .cf-tabs { justify-content: space-between; gap: 2px; margin-bottom: 16px; overflow: visible; }
+  .cf-tab { flex: 0 1 auto; justify-content: center; min-height: 48px; padding: 0 1px; font-size: clamp(.71875rem, 3.55vw, 1rem); letter-spacing: -.035em; }
+
+  /* 옆으로 미는 줄 (지역 · 유형 · 추천 검색어) */
+  .cq-keys, .cq-mapbar, .cq-chips:not(.cq-chips--form), .cq-recent, .cq-scope, .cq-reco .pl-kinds {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: -16px; padding: 2px 16px;
+  }
+  :is(.cq-keys, .cq-mapbar, .cq-chips, .cq-recent, .cq-scope, .cq-reco .pl-kinds)::-webkit-scrollbar { display: none; }
+  :is(.cq-keys, .cq-mapbar, .cq-chips, .cq-recent, .cq-scope, .cq-reco .pl-kinds) > * { flex: none; }
+  :is(.cq-keys, .cq-mapbar, .cq-chips:not(.cq-chips--form)) > button { min-height: 40px; padding: 0 14px; font-size: .875rem; }
+
+  /* 제목 줄 */
+  .cf-bar { min-height: 44px; margin-bottom: 12px; gap: 10px; }
+  .cf-bar h1 { font-size: 1.25rem; }
+  .cf-bar .cf-btn { min-height: 44px; padding: 0 14px; white-space: nowrap; }
+  .cf-sec__head { min-height: 44px; margin-bottom: 8px; }
+  .cf-sec__head a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cf-seg { box-sizing: border-box; width: 100%; }
+  .cf-seg button { flex: 1; justify-content: center; min-height: 42px; padding: 0 6px; }
+
+  /* ---------- 카페 찾기 ---------- */
+  .cq-find { gap: 12px; min-height: 0; }
+  .cq-pane { max-height: none; padding: 16px 16px 8px; border-radius: 18px; }
+  .cq-find .cq-h { margin-bottom: 10px; }
+  .cq-search .cq-in { padding: 0 14px; text-overflow: ellipsis; }
+  .cq-search .cf-btn { padding: 0 18px; }
+  .cq-scope { gap: 6px; }
+  .cq-scope button[data-sido], .cq-scope__more { min-height: 40px; padding: 0 13px; font-size: .875rem; }
+  .cq-scope__more { max-width: 100%; }
+  .cq-scope__reset { margin-left: 4px; white-space: nowrap; }
+  .cq-find--reco .cq-scope--sub { display: none; } /* 시 · 군은 아래 추천 카페의 칩으로 고름 */
+  .cq-keys, .cq-recent { margin-inline: -16px; }
+  .cq-recent__item button { min-height: 40px; }
+  .cq-recent__item button + button { min-width: 34px; }
+  .cq-list, .cq-find--reco .cq-list { max-height: none; padding-right: 0; overflow: visible; }
+  .cq-row { padding: 12px; }
+  .cq-row__text span:not(.cq-row__sub) { white-space: normal; }
+  .cq-add { width: 44px; height: 44px; }
+  .cq-manual { align-items: center; margin-top: 2px; }
+  /* 선택한 카페: 담은 것이 있을 때만, 아래에 붙어 따라옴 */
+  .cq-pane--picked:has(.cq-none) { display: none; }
+  .cq-pane--picked { position: sticky; z-index: 6; bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); padding: 12px 14px; box-shadow: inset 0 0 0 1px #F1E3A8, 0 14px 34px -14px rgba(31, 58, 95, .5); }
+  .cq-pane--picked .cq-h { margin-bottom: 8px; font-size: 1rem; }
+  .cq-pane--picked .cq-list { display: flex; gap: 6px; max-height: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } /* 이름표를 옆으로 밀어 봄 — 결과를 가리지 않게 */
+  .cq-pane--picked .cq-row { flex: none; gap: 2px; max-width: 78%; margin: 0; padding: 0 0 0 14px; border-radius: 999px; }
+  .cq-pane--picked .cq-row__text span { display: none; }
+  .cq-pane--picked .cq-row__text strong { font-size: .9375rem; }
+  .cq-pane--picked .cq-add { border: 0; background: none; }
+  .cq-confirm { padding-top: 6px; }
+
+  /* 추천 카페: 사진 왼쪽 · 글 오른쪽 */
+  .cq-reco { margin: 22px 0 0; }
+  .cq-reco__head { display: block; margin-bottom: 10px; }
+  .cq-reco .pl-h { margin-bottom: 10px; font-size: 1.25rem; }
+  .cq-reco .pl-input { min-height: 46px; border-radius: 12px; }
+  .cq-reco .pl-kind { min-height: 40px; padding: 0 13px; font-size: .875rem; }
+  .cq-reco .pl-kinds--theme .pl-kind { min-height: 38px; padding: 0 12px; }
+  .cq-reco .pl-cards { gap: 10px; }
+  .cq-reco .pl-card { display: grid; grid-template-columns: 116px minmax(0, 1fr); }
+  .cq-reco .pl-card__pic { aspect-ratio: auto; min-height: 148px; margin: 1px 0 1px 1px; border-radius: 13px 0 0 13px; }
+  .cq-reco .pl-card__pic img { position: absolute; inset: 0; }
+  .cq-reco .pl-card__none { padding: 8px; font-size: .875rem; }
+  .cq-reco .pl-card__credit { right: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 0 5px; }
+  .cq-reco .pl-card__body { min-width: 0; padding: 10px 12px; }
+  .cq-reco .pl-card__name { margin: 0 0 3px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+  .cq-reco .pl-card__desc { min-height: 0; font-size: .8125rem; }
+  .cq-reco .pl-card__foot { padding-top: 6px; gap: 6px; }
+  .cq-reco .pl-card__foot a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cq-reco .pl-add { min-height: 42px; padding: 0 13px; }
+  .cq-reco .pl-btn { min-height: 46px; }
+  .cq-reco .pl-spots__more .pl-btn { width: 100%; font-size: .9375rem; }
+
+  /* ---------- 가보고 싶은 카페 ---------- */
+  .cq-filters { display: grid; gap: 10px; margin-bottom: 14px; }
+  .cq-in--sort { width: auto; height: 44px; justify-self: end; }
+  .cq-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cq-card__main { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-auto-rows: min-content; gap: 0 14px; padding: 12px 14px 10px 12px; }
+  .cq-card__main > * { grid-column: 2; min-width: 0; }
+  .cq-card__main > .cq-card__art { grid-column: 1; grid-row: 1 / span 6; align-self: start; width: 84px; height: 84px; margin: 0; }
+  .cq-card__art img { height: 64px; }
+  .cq-card__art .cq-stamp { top: 2px; right: -6px; }
+  .cq-card__name { font-size: 1.0625rem; white-space: normal; }
+  .cq-card__addr { white-space: normal; }
+  .cq-card__foot { padding: 2px 6px 2px 14px; }
+  .cq-card__map, .cq-more > summary { min-width: 44px; height: 44px; }
+  .cq-more__menu button { min-height: 46px; padding: 0 14px; font-size: .9375rem; }
+
+  /* ---------- 방문 기록 ---------- */
+  .cf-grid.cf-grid--4 { gap: 20px 12px; }
+  .cf-card__row { display: block; margin-top: 9px; }
+  .cf-card__name { font-size: 1rem; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
+  .cf-card__row .cf-star { font-size: .875rem; }
+  .cf-card:active .cf-pic, .cq-card__main:active .cq-card__art { opacity: .85; }
+
+  /* ---------- 카페 지도 ---------- */
+  .cq-maprow { gap: 12px; min-height: 0; }
+  .cq-mapbar { margin-bottom: 8px; }
+  .cq-mapbox { height: clamp(320px, 47svh, 560px); border-radius: 18px; }
+  .cq-keysbar { left: 8px; right: 8px; top: 8px; gap: 4px; }
+  .cq-keysbar button { flex: 0 1 auto; min-height: 40px; padding: 0 9px 0 5px; gap: 3px; font-size: .75rem; white-space: nowrap; letter-spacing: -.02em; }
+  .cq-zoomout { top: 56px; right: 8px; min-height: 40px; }
+  .cf-seg.cq-modes { left: 8px; bottom: 8px; width: auto; }
+  .cq-modes button { flex: none; white-space: nowrap; min-height: 40px; padding: 0 12px; font-size: .875rem; }
+  .cq-credit { right: 8px; bottom: 60px; font-size: .625rem; }
+  .cq-mapbox .cq-credit { pointer-events: none; }
+  .cq-tip { display: none; } /* 누르면 아래 정보 칸에 보임 */
+  .cq-naver__off { padding: 0 20px; }
+  .cq-side { padding: 14px 16px 8px; border-radius: 18px; overflow: visible; }
+  .cq-side .cq-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); order: 3; border-top: 1px solid var(--cf-line); }
+  .cq-side .cq-nums > div { flex-direction: column; align-items: center; gap: 0; padding: 8px 0; border: 0; }
+  .cq-side .cq-nums dt { font-size: .6875rem; white-space: nowrap; letter-spacing: -.02em; }
+  .cq-side .cq-nums dd { font-size: 1rem; }
+  .cq-side .cq-noloc { order: 4; }
+  .cq-side:has(.cq-info__state) > .cq-h { display: none; } /* 누른 카페의 정보가 바로 보이게 */
+  .cq-info__hint { padding: 2px 0; }
+  .cq-info__acts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .cq-info__acts .cf-btn { min-height: 46px; padding: 0 10px; }
+
+  /* ---------- 전체개요 ---------- */
+  .cq-hero { gap: 12px; margin-bottom: 26px; }
+  .cq-sec { margin-bottom: 26px; }
+  .cq-level { gap: 16px; padding: 18px 16px; border-radius: 18px; }
+  .cq-medal { --m: 84px; }
+  .cq-level__name { font-size: 1.1875rem; }
+  .cq-level__count { margin: 2px 0 8px; }
+  .cq-ring { grid-template-columns: 108px minmax(0, 1fr); gap: 0 18px; padding: 14px 16px; border-radius: 18px; }
+  .cq-ring svg { width: 108px; height: 108px; }
+  .cq-ring__pct strong { font-size: 1.5rem; }
+  .cq-regions { gap: 4px; }
+  .cq-regions li { grid-template-columns: 78px minmax(0, 1fr) auto; gap: 10px; min-height: 44px; }
+  .cq-regions button { min-height: 44px; font-size: .875rem; white-space: nowrap; letter-spacing: -.02em; }
+  .cq-regions__n { font-size: .8125rem; }
+  .cq-quests { gap: 8px; }
+  .cq-quest { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; padding: 11px 14px 11px 11px; }
+  .cq-quest__art { width: 46px; height: 46px; }
+  .cq-quest__art img { width: 35px; height: 35px; }
+  .cq-all > summary { margin: 4px 0; padding: 11px 0; }
+  .cq-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cq-cheer { width: calc(100vw - 32px); min-width: 0; max-width: 420px; box-sizing: border-box; }
+
+  /* ---------- 팝업: 화면 전체 ---------- */
+  .cf-dlg.sm { top: var(--vvt, 0px); left: 0; width: 100vw; max-width: 100vw; height: var(--vvh, 100dvh); max-height: none; border: 0; border-radius: 0; translate: 0 8px; }
+  .cf-dlg.sm.is-in { translate: 0 0; }
+  .cf-dlg .sm-head { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px; border-bottom: 1px solid #EFE7D0; }
+  .cf-dlg .sm-title { font-size: 1.25rem; }
+  .cf-dlg .sm-date { font-size: .875rem; }
+  .cf-dlg .sm-x { min-width: 52px; min-height: 44px; margin-right: -10px; }
+  .cf-dlg .sm-body { padding: 14px 16px 20px; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .cf-dlg .sm-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #EFE7D0; background: var(--sm-bg); }
+  .cf-dlg .sm-foot .sm-acts { width: 100%; }
+  .cf-dlg .sm-acts .sm-btn { flex: 1; min-height: 48px; padding: 0 8px; white-space: nowrap; }
+  .cf-dlg .cf-acts { flex-wrap: wrap; }
+  .cf-dlg .cf-acts .sm-btn { font-size: .9375rem; }
+  .cf-dlg .cf-acts .cf-del { flex: 1; }
+  .cf-dlg .cf-acts:has(.sm-btn:nth-child(3)) .sm-btn--save { flex: 1 0 100%; order: -1; }
+  .cf-dlg .cf-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9375rem; }
+  .cf-detail, .cf-form, .cf-rates { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cf-detail__pic .cf-pic { aspect-ratio: 4 / 3; }
+  .cf-thumbs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .cf-thumbs button { flex: none; width: 68px; height: 68px; }
+  .cf-hist button { min-height: 48px; }
+  .cf-links { gap: 0 18px; }
+  .cf-form > div + div { margin-top: 0; }
+  .cf-two { gap: 10px; }
+  .cf-two .sm-in { min-width: 0; padding: 0 10px; }
+  .cf-dlg .sm-in { height: 48px; }
+  .cf-dlg select.sm-in { padding-right: 30px; }
+  .cf-dlg input[type="date"].sm-in { -webkit-appearance: none; appearance: none; text-align: left; }
+  .cf-dlg input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  .cf-dlg .cf-text.sm-in { height: 108px; }
+  .cf-dlg .sm-sugg { max-height: 240px; }
+  .cf-minimap { height: 230px; }
+  .cf-pos { flex-wrap: wrap; }
+  .cf-found button { min-height: 46px; }
+  .cf-ups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .cf-up__acts button { min-height: 40px; font-size: .8125rem; }
+  .cf-chosen { grid-template-columns: 104px minmax(0, 1fr); gap: 14px; }
+  .cf-rates { margin-top: 4px; }
+  .cf-pick { gap: 4px; }
+  .cf-pick button { width: 46px; height: 46px; font-size: 1.875rem; }
+  .cq-chips--form { gap: 6px; }
+  .cq-chips--form button { min-height: 42px; padding: 0 14px; font-size: .875rem; }
+  .cq-arts button { min-width: 54px; height: 54px; }
+}
+
+/* 큰 폰 가로 · 작은 태블릿 */
+@media (min-width: 620px) and (max-width: 880px) {
+  .cq-reco .pl-cards, .cq-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cf-grid.cf-grid--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cq-badges { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cf-tab { font-size: 1rem; padding: 0 8px; letter-spacing: 0; }
+}
