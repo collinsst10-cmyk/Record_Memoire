@@ -77,3 +77,39 @@
   .hm .bp-row .bp-acts { display: flex; justify-content: flex-end; gap: 8px; }
   .hm .bp-row .bp-act { min-height: 40px; min-width: 56px; }
 }
+
+/* ---------- 예산관리 › 지출 분담 (budget-split.css): 가로 스크롤 없이 카드 목록 ---------- */
+@media (max-width: 720px) {
+  .bs-sum { font-size: 0.8125rem; }
+  .bs-sum th, .bs-sum td { padding: 6px 3px; }
+  .bs-sum td b { font-size: 0.9375rem; }
+  .bs-who i { margin-right: 5px; }
+  .bs-sum th:nth-child(3), .bs-sum td:nth-child(3) { display: none; } /* 비율은 막대에 */
+  .bs-show { width: 100%; }
+  .bs-show__b { flex: 1; justify-content: center; padding: 0 8px; }
+  .bs-table, .bs-table tbody { display: block; }
+  .bs-table thead { display: none; }
+  .bs-cat, .bs-cat th { display: block; }
+  .bs-cat th { padding: 18px 4px 8px; }
+  .bs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 4px; border-bottom: 1px solid #EDE7D6; }
+  .bs-row > * { display: block; width: auto; padding: 0; border: 0; }
+  .bs-row > .bs-c-name { grid-column: 1; }
+  .bs-row > .bs-c-base { grid-column: 2; grid-row: 1; font-size: 1rem; }
+  .bs-row > .bs-c-mode { grid-column: 1 / -1; }
+  .bs-mode { flex-wrap: wrap; }
+  .bs-mode__b { min-height: 40px; padding: 0 12px; }
+  .bs-row > .bs-c-p { display: flex; justify-content: space-between; gap: 8px; text-align: right; }
+  .bs-row > .bs-c-p::before { content: attr(data-label); color: var(--bd-sub); }
+  .bs-row > .bs-c-p small { display: inline; margin: 0 0 0 6px; }
+  .bs-row > .bs-c-st { grid-column: 1 / -1; text-align: left; }
+  .bs-row.is-edit { border-bottom: 0; background: #F7F9FA; border-radius: 12px 12px 0 0; }
+  .bs-row.is-edit > * { background: transparent; }
+  .bs-ed, .bs-ed > td { display: block; }
+  .bs-ed > td { padding: 0 4px 12px; border-radius: 0 0 12px 12px; }
+  .bs-ed__box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .bs-ed__by { grid-column: 1 / -1; }
+  .bs-ed__in input { width: 100%; min-width: 0; }
+  .bs-ed__sum { grid-column: 1 / -1; }
+  .bs-ed__acts { grid-column: 1 / -1; margin: 0; }
+  .bs-ed__acts .bd-btn { flex: 1; min-height: 44px; }
+}

@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/expense-split — **v1.3** 여행 예산관리 지출 분담: 예산 줄마다 준호 · 조안 부담(전액 · 50:50 · 직접 금액/비율), 부담 예정 · 실제 부담 · 남은 부담 요약, 예산 변경 시 재확인, 서버 travelVersion 6 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_expense-split.md)
 - Claude · claude/trips-mobile — **v1.2** 여행계획 모바일 최적화(이 메뉴만, `trip-mobile.css`): 개요 · 맛집탐방 도시 카드 가로 한 줄, 하루 일정 세로 시간표(끌어서 정렬 세로 지원), 경비 계획 항목 카드, 입력 확대 방지 · 추억 + 버튼 숨김 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_trips-mobile.md)
 
 ## 2026-12-04
