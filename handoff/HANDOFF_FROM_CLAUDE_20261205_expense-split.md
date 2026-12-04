@@ -1,4 +1,4 @@
-# 여행 예산관리 › 지출 분담 (v1.2)
+# 여행 예산관리 › 지출 분담 (v1.3)
 
 - 작업 AI: Claude
 - 작업 일시: 2026-12-05
@@ -9,7 +9,7 @@
   - `assets/js/views/budget.js`: 예산관리 세 번째 탭 「지출 분담」(`sub=split`) 연결 — 화면 · 클릭 · 입력 중 다시 그리지 않기 · mount 정리
   - `assets/js/travel.js`: `split` 항목 (서버 travelVersion 6 부터 드라이브 저장)
   - `apps-script/Code.gs`: `TRAVEL_COLLS_` 에 `split`, `travelVersion: 6`
-  - `assets/js/config.js`(v1.2) · `index.html`(?v=) · `AGENTS.md`(현재 상태 한 줄)
+  - `assets/js/config.js`(v1.3) · `index.html`(?v=) · `AGENTS.md`(현재 상태 한 줄)
 - 주요 변경사항 및 목적:
   - 기존 예산 줄(경비 계획 세부항목 + 경비에 넣은 준비물)을 그대로 불러와 줄마다 준호 · 조안 부담을 정함. 예산 항목은 중복 등록하지 않음, 분류 순서 · 색 그대로.
   - **데이터**: 여행의 `split` 항목, 줄 하나에 기록 하나 `{ id: "sp-줄id", line, mode, ratio?, groom?, bride?, base? }`. id 가 정해져 있어 두 사람이 같은 줄을 정해도 기록이 늘지 않음. 기록이 없으면 미배분(새 항목은 저절로 미배분). 여행별로 따로.
@@ -24,7 +24,7 @@
   - 모바일 375×812: 가로 스크롤 없음(scrollWidth 375), 카드 · 편집 줄 · 저장/취소 버튼 확인
 - 미완료 작업 · 한계:
   - 실제 부담은 경비 한 건의 결제자(`payer`) 한 명 기준(기존 구조) — 한 경비를 둘이 나눠 결제한 기록은 아직 없음.
-  - 버전: 열린 PR #120(여행계획 모바일, v1.2)과 같은 번호 — 먼저 병합되는 쪽 다음 PR 은 config.js 를 v1.3 으로 올리고 index.html · AGENTS.md 충돌을 맞춰야 함.
+  - 버전: PR #120(여행계획 모바일)이 먼저 v1.2 로 병합돼 이 작업은 v1.3 (main 반영 · 충돌 해결 완료).
 - 주의사항: `split` 은 서버 travelVersion 6 부터 저장. 서버 배포 전에는 각 기기에만 쌓였다가 서버가 업데이트되면 자동으로 올라감(공동 잔액 때와 같은 방식).
 - 서버(Apps Script) 재배포 필요: 예 — `TRAVEL_COLLS_` · `travelVersion` 변경. main 병합 시 deploy.yml 이 서버 → 사이트 순서로 배포.
 - 로그인 후 확인 (준호 담당): 실제 계정에서 분담을 정한 뒤 다른 계정에서 같은 분담 · 요약이 보이는지, 새로고침 · 재로그인 후 유지, 「드라이브에 저장돼요」 표시.
