@@ -218,6 +218,10 @@ JJ.views.home = {
     diary: "둘이 함께 쓰는 일기",
     eats: "가고 싶은 맛집 · 다녀온 맛집",
   },
+  // 하단 탭바에 없는 메뉴의 그림 (가는 선)
+  MENU_ART: {
+    eats: '<path d="M4 11h16a8 8 0 0 1-16 0ZM9 4v4M12 3v5M15 4v4M7 21h10"/>',
+  },
   // 상단 메뉴(index.html 의 .site-nav)를 읽어 바로가기 칸을 만듦 — 새 메뉴를 넣어도 이 파일은 고칠 필요 없음
   // 그림은 하단 탭바(.tabbar)에 같은 주소가 있으면 그 아이콘을 빌려 씀
   menus() {
@@ -232,7 +236,8 @@ JJ.views.home = {
       const key = navKey.split("-")[0];
       if (!href.startsWith("#/") || key === "home" || key === "admin") return;
       const tab = document.querySelector(`.tabbar a[href="${CSS.escape(href)}"] svg`);
-      items.push({ href, key, label: link.textContent.trim(), art: tab ? tab.outerHTML : icon("arrow") });
+      const art = tab ? tab.outerHTML : this.MENU_ART[key] ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${this.MENU_ART[key]}</svg>` : icon("arrow");
+      items.push({ href, key, label: link.textContent.trim(), art });
     });
     if (!items.length) return "";
     return `

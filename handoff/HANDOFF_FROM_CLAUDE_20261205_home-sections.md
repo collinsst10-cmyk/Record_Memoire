@@ -14,5 +14,7 @@
 - 테스트 결과: 로컬 `?preview` · Playwright — PC 1440×900 · 1280×720 · 1100×800, iPhone 13 · iPhone SE. 영역 높이 = 헤더 아래 한 화면(SE 는 ②③이 조금 길어 영역 안에서 스크롤). 휠 연속 30번 → 한 영역만 이동, 한 칸 휠 · PageDown · ArrowDown · Home · End 정상, 다른 메뉴로 이동하면 스냅 해제 확인. `scripts/check.sh` 통과.
 - 미완료 작업: 실제 로그인 후 사진 · 일정이 들어간 화면 확인(준호 담당). 실제 아이폰 Safari 에서 손가락 넘김 느낌 확인.
 - 주의사항: 새 메뉴는 index.html 의 `.site-nav` 에 넣으면 둘러보기에 저절로 나타남. 한 줄 소개는 home.js 의 `MENU_DESC`(data-nav 앞부분 → 문구). 메뉴 그림은 하단 탭바에 같은 주소가 있을 때만(없으면 화살표).
+- 함께 고친 것: 일기장 PR(#126)이 모바일 하단 탭바에 열 번째 칸을 넣어 「조안코안」이 둘째 줄로 밀리던 것 → `calm.css` 의 `nav.tabbar` 칸 수를 10 으로. 맛집탐방은 탭바에 없어 둘러보기 그림을 `MENU_ART` 에 따로 둠.
+- 병합 · 배포: 사용자 요청(「다되면 배포해」)으로 #125 → #126 → #127 → #128 순서로 병합, 사이트 버전은 하나로 **v3.0**. 공통 파일 충돌(index.html ?v= · router.js · cloud.js · Code.gs settings 줄 · CHANGELOG · WORK_STATUS)은 모두 합침.
 - 서버(Apps Script) 재배포 필요: 아니오
 - 인수인계 상태: PR 대기
