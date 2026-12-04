@@ -8,7 +8,7 @@
  *   - 미리보기 모드: 이 브라우저(localStorage) + 예시 일정
  *   - 클라우드 모드: 서버의 eventSave / eventDelete 로 「한 건씩」 저장 (두 사람이 동시에 써도 서로 덮어쓰지 않음)
  *     저장 후 서버가 돌려준 전체 목록으로 교체. 탭으로 돌아오면 최신 목록을 다시 불러옴.
- * 주차: 월요일 시작, 그 주의 목요일이 속한 달의 N주 (예: 11/30~12/6 → 12월 1주)
+ * 주차: 일요일 시작(v3.8), 그 주의 목요일이 속한 달의 N주 (예: 11/29~12/5 → 12월 1주)
  */
 window.JJ = window.JJ || {};
 
@@ -23,11 +23,13 @@ JJ.events = (function () {
   const today = () => JJ.anniv.todayISO();
   const weekday = (d) => (new Date(day(d) * 86400000).getUTCDay() + 6) % 7; // 월=0 … 일=6
 
-  function weekStart(d) { return addDays(d, -weekday(d)); }
-  // 그 주의 목요일이 속한 달 기준 N주
+  // 한 주는 일요일 시작 — 일 월 화 수 목 금 토 (사용자 요청 2026-12-05, v3.8 · 달력 · HOME 「이번 주 일정」 공통)
+  // weekday() 는 요일 이름용으로 그대로 월=0 … 일=6
+  function weekStart(d) { return addDays(d, -((weekday(d) + 1) % 7)); }
+  // 그 주(일~토)의 목요일이 속한 달 기준 N주
   function weekInfo(d) {
     const start = weekStart(d);
-    const thu = addDays(start, 3);
+    const thu = addDays(start, 4);
     const [y, m, dd] = thu.split("-").map(Number);
     const weekNo = Math.ceil(dd / 7);
     return { start, end: addDays(start, 6), year: y, month: m, weekNo, label: `${m}월 ${weekNo}주`, key: `${y}-${m}-${weekNo}` };

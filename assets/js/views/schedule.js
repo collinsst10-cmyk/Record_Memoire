@@ -138,9 +138,14 @@ JJ.views.schedule = {
   },
 
 
+  // 달력 한 주는 일요일 시작 — 일 월 화 수 목 금 토 (사용자 요청 2026-12-05, v3.8). 주 계산은 JJ.events(일요일 시작)와 같음
+  DAYS: ["일", "월", "화", "수", "목", "금", "토"],
+  sunStart(d) { return JJ.events.weekStart(d); },
+  calWeek(d) { return JJ.events.weekInfo(d); },
+
   renderWeek(at, day) {
     const { events: E, esc, date } = JJ;
-    const start = E.weekStart(at);
+    const start = this.sunStart(at);
     return `<ol class="week agenda-week">${Array.from({ length: 7 }, (_, i) => {
       const d = E.addDays(start, i);
       const events = this.matches(E.onDay(d));
@@ -150,7 +155,7 @@ JJ.views.schedule = {
         `<li>${e.time ? `<time>${esc(E.timeLabel(e))}</time>` : ""}${esc(e.title)}</li>`
       ).join("")}</ul>`;
       return `<li class="agenda-week__day${d === day ? " is-selected" : ""}${d === JJ.anniv.todayISO() ? " is-today" : ""}">
-        <a class="agenda-week__date" data-day="${d}" href="${this.link("week", at, d)}"${d === day ? ' aria-current="date"' : ""}>${date.monthDay(d)} <span>${["월","화","수","목","금","토","일"][i]}</span></a>
+        <a class="agenda-week__date" data-day="${d}" href="${this.link("week", at, d)}"${d === day ? ' aria-current="date"' : ""}>${date.monthDay(d)} <span>${this.DAYS[i]}</span></a>
         <div class="agenda-week__summary">
           ${allDay.length ? `<div><span class="agenda-week__label">종일</span>${group(allDay)}</div>` : ""}
           ${timed.length ? group(timed) : ""}
@@ -180,13 +185,13 @@ JJ.views.schedule = {
     const E = JJ.events;
     const [y, m] = at.split("-").map(Number);
     const first = `${y}-${String(m).padStart(2, "0")}-01`;
-    const gridStart = E.weekStart(first);
+    const gridStart = this.sunStart(first);
     const today = JJ.anniv.todayISO();
     const cells = Array.from({ length: 42 }, (_, i) => E.addDays(gridStart, i));
     const lastRow = cells.slice(35).every((d) => Number(d.split("-")[1]) !== m) ? 35 : 42;
     return `
       <div class="month" role="grid" aria-label="${y}년 ${m}월">
-        <div class="month__names" role="row">${["월", "화", "수", "목", "금", "토", "일"].map((n) => `<span role="columnheader">${n}</span>`).join("")}</div>
+        <div class="month__names" role="row">${this.DAYS.map((n) => `<span role="columnheader">${n}</span>`).join("")}</div>
         <div class="month__grid">
           ${cells.slice(0, lastRow).map((d) => {
             const [, mm, dd] = d.split("-").map(Number);
@@ -311,7 +316,7 @@ JJ.views.schedule = {
     const q = params.query || {};
     const view = ["week","list"].includes(q.view) ? q.view : "month"; // 기본은 월간
     const at = JJ.anniv.isValidISO(q.at) ? q.at : JJ.anniv.todayISO();
-    const w = E.weekInfo(at);
+    const w = this.calWeek(at);
     const today = JJ.anniv.todayISO();
     const includes = (d) => view === "week" ? d >= w.start && d <= w.end : d.slice(0, 7) === at.slice(0, 7);
     const day = JJ.anniv.isValidISO(q.day) && includes(q.day) ? q.day : includes(today) ? today : at;
