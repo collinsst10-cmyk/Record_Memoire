@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-lftej0 — **v3.1** 사진 불러오기 속도 개선: 한 번 받은 사진은 브라우저(IndexedDB)에 남겨 다음부터 바로 표시(로그아웃 때 지움), 화면에 보이는 사진부터 받기, 여러 묶음 동시 요청, 홈 대표 사진도 같은 보관함 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_photo-speed.md)
 - Claude · claude/project-thread-suklzr — **v3.0** HOME 을 영역별로 넘겨 보는 화면으로: 표지 · 우리의 날들(D+ · 이번 주 일정) · 최근 추억 · 둘러보기(상단 메뉴 바로가기), 휠 · 키보드 · 점 메뉴 · 모바일 스냅 (결혼준비 · 일기장 · 맛집탐방과 함께 v3.0 으로 배포) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-sections.md)
 - Claude · claude/project-thread-u9furw — 맛집탐방 새 상위 메뉴(#eats): 가고 싶은 맛집 · 다녀온 맛집 · 방문 기록(먹은 메뉴 · 비용 · 사진 · 사람별 별점/한줄평/다시 갈래요) · 전체개요 통계, 드라이브 eats.json(eatGet/eatBulk) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_eats.md)
 - Claude · claude/diary — **v3.0** 새 메뉴 「일기장」: 같은 날 준호 · 조안이 각자 쓰는 교환일기(기분 · 날씨 · 태그 · 사진), 전체개요(오늘 · 지난 오늘 · 연속 기록) · 달력 · 모아보기 · 하루 페이지, 서버 diary.json(diaryVersion 1) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_diary.md)

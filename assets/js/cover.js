@@ -22,10 +22,8 @@ JJ.cover = (() => {
   }
   function source(id) {
     if (!cache.has(id)) {
-      const request = JJ.cloud.api("photos", {ids:[id]}).then(response => {
-        if (!response.photos?.[id]) throw new Error("사진을 불러올 수 없어요.");
-        return response.photos[id];
-      }).catch(error => { cache.delete(id); throw error; });
+      // 다른 사진과 같은 브라우저 보관함을 씀 — 한 번 본 대표 사진은 다음 접속부터 바로 뜸
+      const request = JJ.cloud.photoUrl(id).catch(error => { cache.delete(id); throw error; });
       cache.set(id, request);
     }
     return cache.get(id);
