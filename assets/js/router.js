@@ -31,6 +31,7 @@ JJ.router = (function () {
     { path: "/diary",          view: "diary" },
     { path: "/diary/:tab",     view: "diary" },
     { path: "/diary/:tab/:part", view: "diary" },   // 달력의 달(2026-12) · 하루 페이지(day/2026-12-05)
+    { path: "/wedding/:tab",   view: "wedding" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
     { path: "/new",            view: "record" },
