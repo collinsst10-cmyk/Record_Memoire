@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-suklzr — **v3.0** HOME 을 영역별로 넘겨 보는 화면으로: 표지 · 우리의 날들(D+ · 이번 주 일정) · 최근 추억 · 둘러보기(상단 메뉴 바로가기), 휠 · 키보드 · 점 메뉴 · 모바일 스냅 (결혼준비 · 일기장 · 맛집탐방과 함께 v3.0 으로 배포) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-sections.md)
 - Claude · claude/project-thread-u9furw — 맛집탐방 새 상위 메뉴(#eats): 가고 싶은 맛집 · 다녀온 맛집 · 방문 기록(먹은 메뉴 · 비용 · 사진 · 사람별 별점/한줄평/다시 갈래요) · 전체개요 통계, 드라이브 eats.json(eatGet/eatBulk) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_eats.md)
 - Claude · claude/diary — **v3.0** 새 메뉴 「일기장」: 같은 날 준호 · 조안이 각자 쓰는 교환일기(기분 · 날씨 · 태그 · 사진), 전체개요(오늘 · 지난 오늘 · 연속 기록) · 달력 · 모아보기 · 하루 페이지, 서버 diary.json(diaryVersion 1) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_diary.md)
 - Claude · claude/project-thread-8k64uz — **v2.1** 결혼준비 메뉴: 전체개요(D-day · 진행 요약) · 할 일(시기별 · 기본 할 일 넣기) · 예산(예상 · 확정 · 지급 · 결제자) · 업체(비교 · 계약 시 예산 반영) · 하객(측 · 청첩장 · 참석 · 축의금), 서버 weddingVersion 1 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_wedding.md)
