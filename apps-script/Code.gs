@@ -12,6 +12,7 @@
  *        memories.json     추억 기록 목록
  *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
  *        family.json       가족일기 (가족 이야기 · 분류)
+ *        diary.json        일기장 (하루 한 사람 한 편의 일기)
  *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
@@ -67,7 +68,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -81,6 +82,8 @@ function doPost(e) {
       case 'knitAi':       return json_({ ok: true, ai: knitAi_(p) });
       case 'familyGet':    return json_({ ok: true, family: readFamily_() });
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
+      case 'diaryGet':     return json_({ ok: true, diary: readDiary_() });
+      case 'diaryBulk':    return json_({ ok: true, diary: diaryBulk_(p, user) });
       case 'weddingGet':   return json_({ ok: true, wedding: readWedding_() });
       case 'weddingBulk':  return json_({ ok: true, wedding: weddingBulk_(p, user) });
       case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
@@ -611,7 +614,7 @@ function boxUses_() {
     ['조안코안의 도안', JSON.stringify(knit.patterns)],
     ['조안코안의 제작 일지', JSON.stringify(knit.journals)],
     ['조안코안의 뜨개 챌린지', JSON.stringify(knit.records.concat(knit.challenges))],
-    ['가족일기', text(getFamilyFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
+    ['가족일기', text(getFamilyFile_())], ['일기장', text(getDiaryFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
     ['다른 기록(추억 · 마지 · HOME)', text(getDataFile_())],
   ];
   return function (ids) { const hit = out.find(function (x) { return ids.some(function (id) { return id && x[1].indexOf('"' + id + '"') >= 0; }); }); return hit ? hit[0] : ''; };
@@ -1135,6 +1138,94 @@ function familyBulk_(p, user) {
     getFamilyFile_().setContent(text);
     // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
     const after = familyFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------------------------------------------------
+ * 일기장 — 드라이브 「Record JJ/diary.json」 에 따로 저장 (diaryVersion 1)
+ *   { version: 1, items: { entries } }
+ *   - entries: 하루 한 사람 한 편 { id: 'dy-날짜-p0|p1', date, who: 0|1, title, body, mood, weather, tags, photos, cover }
+ *     id 가 날짜 · 쓴 사람으로 정해지므로 같은 날 같은 사람의 일기는 하나뿐
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 일기를 덮어쓰지 않음
+ *   - 더 이상 쓰지 않는 사진은 휴지통으로 (다른 기록에서 쓰는 파일은 남김)
+ * --------------------------------------------------------- */
+var DIARY_COLLS_ = ['entries'];
+
+function getDiaryFile_() {
+  const id = props_().getProperty('DIARY_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('diary.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('diary.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('DIARY_ID', file.getId());
+  return file;
+}
+
+function readDiary_() {
+  let doc;
+  try {
+    doc = JSON.parse(getDiaryFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'diary.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  DIARY_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function diaryFileIds_(doc) {
+  const ids = new Set();
+  doc.items.entries.forEach(function (s) {
+    (Array.isArray(s.photos) ? s.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
+  return ids;
+}
+
+// p: { ops: [{ coll: 'entries', item, edit? } | { coll: 'entries', id, del: true }] }
+function diaryBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDiary_();
+    const before = diaryFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || DIARY_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) { doc.items[o.coll] = list.filter(function (x) { return x.id !== String(o.id || ''); }); return; }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      const date = String(item.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw codeError_('bad_request', '날짜를 확인해 주세요.');
+      if (item.who !== 0 && item.who !== 1) throw codeError_('bad_request', '쓴 사람을 확인해 주세요.');
+      if (item.id !== 'dy-' + date + '-p' + item.who) throw codeError_('bad_request', '일기 정보를 확인해 주세요.');
+      item.body = String((o.item && o.item.body) || '').slice(0, 10000); // 일기 글은 공통 글자 제한(4000자)보다 길게
+      if (!item.body.trim()) throw codeError_('bad_request', '있었던 일을 적어 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 일기는 되살리지 않음
+        if (list.length >= 6000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 8000000) throw codeError_('bad_request', '일기장 자료가 너무 커요.');
+    getDiaryFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = diaryFileIds_(doc);
     const gone = Array.from(before).filter(function (id) { return !after.has(id); });
     if (gone.length) {
       const main = getDataFile_().getBlob().getDataAsString('UTF-8');

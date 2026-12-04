@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/diary — **v3.0** 새 메뉴 「일기장」: 같은 날 준호 · 조안이 각자 쓰는 교환일기(기분 · 날씨 · 태그 · 사진), 전체개요(오늘 · 지난 오늘 · 연속 기록) · 달력 · 모아보기 · 하루 페이지, 서버 diary.json(diaryVersion 1) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_diary.md)
 - Claude · claude/project-thread-8k64uz — **v2.1** 결혼준비 메뉴: 전체개요(D-day · 진행 요약) · 할 일(시기별 · 기본 할 일 넣기) · 예산(예상 · 확정 · 지급 · 결제자) · 업체(비교 · 계약 시 예산 반영) · 하객(측 · 청첩장 · 참석 · 축의금), 서버 weddingVersion 1 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_wedding.md)
 - ChatGPT · chatgpt/memoire-login — **v2.0** 파리 빈티지 접속 화면 개편 및 Google 인증 안내 개선 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261205_memoire-login.md)
 - Claude · claude/expense-split — **v1.3** 여행 예산관리 지출 분담: 예산 줄마다 준호 · 조안 부담(전액 · 50:50 · 직접 금액/비율), 부담 예정 · 실제 부담 · 남은 부담 요약, 예산 변경 시 재확인, 서버 travelVersion 6 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_expense-split.md)
