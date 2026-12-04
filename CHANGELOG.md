@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-qejizi — **v3.6** 휴대폰 일정 화면: 영역 하나가 탭바 위까지 딱 한 화면에 들어오게(넘치는 다가오는 일정 · 찾기는 영역 안에서 스크롤), 본문이 탭바 뒤로 겹치던 문제 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-phone-fit.md)
 - Claude · claude/project-thread-qejizi — **v3.5** 일정 등록 화면 손질: 큰 제목 칸 · 색 점 알약 담당자 · 날짜 한 줄과 오늘/내일/모레 · 종일/시간 토글 · 끝 시간 자동(+1시간) · 휴대폰 전체 화면 시트, 다가오는 일정 카드의 시간과 작성자 이름이 붙어 보이던 문제 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-event-form.md)
 - Claude · claude/project-thread-qejizi — **v3.4** 일정 달력 수채화 손질: 격자선을 지우고 종이 위 물감 번짐 바탕 · 가는 숫자 · 오늘(버터) · 고른 날(하늘) 물감 방울 · 일정은 작은 물감 점 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-watercolor.md)
 - Claude · claude/project-thread-qejizi — **v3.3** 일정관리를 영역별로 넘겨 보는 화면으로(① 한 화면에 달력 전체 ② 고른 날 · 다가오는 일정 ③ 이번 달 한눈에 · 일정 찾기), HOME 넘기기 엔진을 공통 `JJ.deck` 으로 분리, 로그인 화면에 사이트 버전 작게 표시 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-deck.md)
