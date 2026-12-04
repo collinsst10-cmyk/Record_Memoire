@@ -37,11 +37,10 @@ JJ.views.home = {
     return `
       <div class="home-deck" data-home-deck>
         <!-- ① 표지 -->
-        <section class="home-sec hero3" data-home-sec="cover" aria-label="${names}">
-          <div class="container hero3__inner hero3__inner--editorial">
-            ${ui.pageHead({ overline: "Home", title: "우리의 공간", desc: "두 사람의 소중한 시간을 담는 곳", ornament: "sun", embedded: true })}
+        <section class="home-sec hero3 home-cover" data-home-sec="cover" aria-label="${names}">
+          <div class="container home-cover__inner">
             <!-- 대표 사진 영역: 배경 아치 · 사진 · 꽃다발 그림 · 색 점 (JJ.ui.heroPhoto, components.js) -->
-            <div class="hero3__visual">
+            <div class="hero3__visual" data-reveal>
               ${ui.heroPhoto({
                 memory: feat,
                 href: feat ? `#/memories/${feat.id}` : "#/new",
@@ -49,14 +48,20 @@ JJ.views.home = {
               })}
             </div>
 
-            <div class="hero3__text">
-              <p class="hero3__names">${n0} &amp; ${n1}</p>
-              <p class="hero3__date"><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
-
-              <p class="hero3__lead">함께 걸어온 날들을 사진과 글로 모아 두었어요. 웃음과 설렘, 평범했던 하루까지. 시간이 지나 다시 펼쳤을 때 그날의 공기까지 떠오를 수 있도록.</p>
-              <div class="hero3__actions">
-                <a class="btn editorial-button" href="#/story">우리의 이야기 보기</a>
-                <a class="btn editorial-button editorial-button--icon" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
+            <!-- 청첩장처럼: 작은 머리글 → 큰 이름(JUNHO / and / JOAN) → 짧은 선 → 날짜 · D+ → 한 줄 글 -->
+            <div class="home-cover__text">
+              <p class="home-cover__eyebrow" data-reveal>Our little archive</p>
+              <h1 class="hero3__title home-cover__names" data-reveal>
+                <span class="hero3__line">${n0}</span>
+                <span class="hero3__and">and</span>
+                <span class="hero3__line">${n1}</span>
+              </h1>
+              <span class="hero3__rule" data-reveal aria-hidden="true"></span>
+              <p class="hero3__date" data-reveal><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
+              <p class="home-cover__lead" data-reveal>함께 걸어온 날들을,<br>천천히 한 장씩 모아 두는 곳.</p>
+              <div class="home-cover__actions" data-reveal>
+                <a class="home-cover__link" href="#/story">우리의 이야기 ${icon("arrow")}</a>
+                <a class="hero3__round" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
               </div>
             </div>
           </div>
@@ -67,7 +72,7 @@ JJ.views.home = {
         <section class="home-sec home-days" data-home-sec="days" aria-labelledby="home-days-title">
           <div class="container home-sec__inner">
             ${this.head("home-days-title", "Our Days", "우리의 날들", "함께한 날과 이번 주의 약속")}
-            <div class="home-days__grid">
+            <div class="home-days__grid" data-reveal>
               ${this.dayCard(since)}
               ${this.weekCard()}
             </div>
@@ -107,7 +112,7 @@ JJ.views.home = {
   head(id, en, title, desc, aside) {
     const { esc } = JJ;
     return `
-      <header class="home-head">
+      <header class="home-head" data-reveal>
         <div>
           <p class="home-head__en">${esc(en)}</p>
           <h2 class="home-head__title" id="${esc(id)}">${esc(title)}</h2>
@@ -196,7 +201,7 @@ JJ.views.home = {
       </div>`;
     }
     return `
-      <div class="home-recent__grid">
+      <div class="home-recent__grid" data-reveal>
         ${list.map((m) => `<div class="home-recent__item" data-memory="${JJ.esc(m.id)}">${ui.memoryCard(m, { ratio: "land", excerpt: false })}</div>`).join("")}
       </div>
       <p class="home-recent__more">
@@ -241,7 +246,7 @@ JJ.views.home = {
     });
     if (!items.length) return "";
     return `
-      <ul class="home-menus__grid" role="list">
+      <ul class="home-menus__grid" role="list" data-reveal>
         ${items.map((it) => `
           <li data-menu="${esc(it.key)}">
             <a class="home-menu" href="${esc(it.href)}">
@@ -279,6 +284,8 @@ JJ.views.home = {
     const dots = Array.from(root.querySelectorAll("[data-home-dot]"));
     if (!secs.length) return () => {};
     html.classList.add("is-home-deck");
+    // 영역 안에서 나타나는 순서 (home-deck.css 의 --ri → 조금씩 늦게)
+    secs.forEach((s) => s.querySelectorAll("[data-reveal]").forEach((el, k) => el.style.setProperty("--ri", k)));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let idx = 0, locked = false, armed = true, lastWheel = 0, unlockTimer = 0, raf = 0;
 
@@ -302,7 +309,7 @@ JJ.views.home = {
         if (k === i) d.setAttribute("aria-current", "true");
         else d.removeAttribute("aria-current");
       });
-      secs.forEach((s, k) => s.classList.toggle("is-current", k === i));
+      secs.forEach((s, k) => { s.classList.toggle("is-current", k === i); if (k === i) s.classList.add("is-seen"); });
     };
     const unlock = () => {
       clearTimeout(unlockTimer);
@@ -384,12 +391,14 @@ JJ.views.home = {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("scrollend", onScrollEnd);
     root.addEventListener("click", onClick);
-    mark(nearest());
+    // 처음 그린 다음 장면에서 표시 → 첫 영역도 살며시 나타남
+    let first = requestAnimationFrame(() => { first = requestAnimationFrame(() => { first = 0; mark(nearest()); }); });
 
     return () => {
       html.classList.remove("is-home-deck");
       clearTimeout(unlockTimer);
       if (raf) cancelAnimationFrame(raf);
+      if (first) cancelAnimationFrame(first);
       window.removeEventListener("wheel", onWheel);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll);
