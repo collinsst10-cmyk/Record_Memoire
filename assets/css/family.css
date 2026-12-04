@@ -1,5 +1,5 @@
 /* =========================================================
-   가족일기 (views/family.js) · 결혼준비 (views/wedding.js) — PC 기준 (2026-11-29)
+   가족일기 (views/family.js) — PC 기준 (결혼준비는 wedding.css 가 .fam-tabs · .fam-btn 등을 같이 씀) (2026-11-29)
    사진과 이야기가 먼저 보이는 화면. 색은 공식 팔레트만. 팝업 입력 칸 · 버튼은 sched-modal.css 의 .sm-* 를 같이 씀
    ========================================================= */
 .fam { padding-top: 12px; padding-bottom: 72px; }
@@ -46,7 +46,7 @@
 
 /* ---------- 전체개요 ---------- */
 .fam-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; margin-bottom: 22px; }
-.fam-head h1, .wed h1 { font-size: 2.25rem; font-weight: var(--fw-3); line-height: 1.25; letter-spacing: -.01em; color: var(--navy); }
+.fam-head h1 { font-size: 2.25rem; font-weight: var(--fw-3); line-height: 1.25; letter-spacing: -.01em; color: var(--navy); }
 .fam-lead { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border-radius: 20px; background: var(--c-surface); color: var(--c-ink); }
 .fam-lead .fam-pic { height: clamp(400px, 40vw, 540px); border-radius: 0; }
 .fam-lead__text { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; padding: 32px 40px; }
@@ -155,9 +155,5 @@
 .fam-catmv label .sm-in { height: 42px; margin-top: 4px; font-size: 1rem; }
 .fam-catmv > span { margin-right: auto; align-self: center; }
 .fam-catadd { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--c-line); }
-
-/* ---------- 결혼준비 (기본 화면) ---------- */
-.wed { min-height: 52vh; padding-top: 56px; padding-bottom: 72px; }
-.wed p { margin: 10px 0 0; font-size: 1.0625rem; color: var(--c-ink-soft); }
 
 @media (prefers-reduced-motion: reduce) { .fam-pic img, .fam-just img, .fam-up__move { transition: none; } }

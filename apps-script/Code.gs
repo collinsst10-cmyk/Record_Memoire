@@ -12,6 +12,7 @@
  *        memories.json     추억 기록 목록
  *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
  *        family.json       가족일기 (가족 이야기 · 분류)
+ *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
  *        photos/           사진 원본(최대 1920px)과 작은 사진(480px)
@@ -66,7 +67,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -80,6 +81,8 @@ function doPost(e) {
       case 'knitAi':       return json_({ ok: true, ai: knitAi_(p) });
       case 'familyGet':    return json_({ ok: true, family: readFamily_() });
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
+      case 'weddingGet':   return json_({ ok: true, wedding: readWedding_() });
+      case 'weddingBulk':  return json_({ ok: true, wedding: weddingBulk_(p, user) });
       case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
       case 'boxUpload':    return json_(boxUpload_(p, user));
       case 'boxDelete':    return json_(boxDelete_(p));
@@ -1143,6 +1146,75 @@ function familyBulk_(p, user) {
   }
 }
 
+
+/* ---------------------------------------------------------
+ * 결혼준비 — 드라이브 「Record JJ/wedding.json」 에 따로 저장 (weddingVersion 1)
+ *   { version: 1, items: { info, tasks, costs, vendors, guests } }
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - info 는 id 가 'info' 인 한 건. 합계 · 진행률은 저장하지 않고 화면에서 계산
+ *   - 사진 · 파일 없음
+ * --------------------------------------------------------- */
+var WEDDING_COLLS_ = ['info', 'tasks', 'costs', 'vendors', 'guests'];
+
+function getWeddingFile_() {
+  const id = props_().getProperty('WEDDING_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('wedding.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('wedding.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('WEDDING_ID', file.getId());
+  return file;
+}
+
+function readWedding_() {
+  let doc;
+  try {
+    doc = JSON.parse(getWeddingFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'wedding.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  WEDDING_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll, id, del: true }] }
+function weddingBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 60) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const idOk = function (v) { return /^[\w-]{1,60}$/.test(String(v || '')); };
+  const need = { tasks: 'title', costs: 'name', vendors: 'name', guests: 'name' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readWedding_();
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || WEDDING_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) { doc.items[o.coll] = list.filter(function (x) { return x.id !== String(o.id || ''); }); return; }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!idOk(item.id) || (o.coll === 'info' && item.id !== 'info')) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      if (need[o.coll] && !String(item[need[o.coll]] || '').trim()) throw codeError_('bad_request', '이름을 입력해 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 항목은 되살리지 않음
+        if (list.length >= 3000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 4000000) throw codeError_('bad_request', '결혼준비 자료가 너무 커요.');
+    getWeddingFile_().setContent(text);
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 /* ---------------------------------------------------------
  * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 4)
