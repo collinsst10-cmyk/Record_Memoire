@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (병합 · 배포는 사용자 승인 후) | claude/project-thread-owxjtp | **v3.7** 메뉴 정리(사용자 요청): `index.html`(상단 메뉴 묶음 · 탭바 5칸 · 전체 메뉴 시트), 새 `assets/css/nav-menu.css` · `assets/js/nav-menu.js`, `calm.css`(탭바 칸 수), `config.js`(v3.7), `AGENTS.md` | 16264a8 | 일정 화면 탭바 겹침 작업과는 다른 파일 — 탭바 높이는 바꾸지 않음. index.html(?v=) · config.js 버전이 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261205_menu-tidy.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 승인 후) | claude/project-thread-qejizi | **v3.6** 휴대폰 일정 영역 높이 맞추기(사용자 요청): `assets/css/sched-deck.css`(맨 아래 「태블릿 · 휴대폰 — 영역 하나 = 한 화면」), `config.js`(v3.6) · `index.html`(?v=), `AGENTS.md` | 16264a8 | 일정 파일을 고치는 열린 PR 없음. 하단 탭바(calm.css · decor.css)는 건드리지 않음 — 메뉴 정리는 별도 작업 | handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-phone-fit.md |
 | Claude | 완료 (PR #133 병합 · 2026-12-05 배포, v3.5) | claude/project-thread-qejizi | **v3.5** 일정 등록 화면 · 다가오는 일정 카드 손질(사용자 요청): `views/schedule.js`(등록 양식 · mount), `assets/css/sched-deck.css`(「일정 등록」 · 카드), `config.js`(v3.5) · `index.html`(?v=), `AGENTS.md` | e7bb585 | 일정 파일을 고치는 열린 PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-event-form.md |
 | Claude | 완료 (PR #132 병합 · 2026-12-05 배포, v3.4) | claude/project-thread-qejizi | **v3.4** 일정 달력 수채화 손질(사용자 요청): `assets/css/sched-deck.css`(「수채화 달력」), `views/schedule.js`(번짐 필터 한 덩이), `config.js`(v3.4) · `index.html`(?v=), `AGENTS.md` | fa06451 | 일정 파일을 고치는 열린 PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-watercolor.md |
