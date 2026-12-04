@@ -1,0 +1,139 @@
+/* =========================================================
+   일기장 (views/diary.js) — PC 기준 (2026-12-05)
+   하루 한 장씩 두 사람이 나란히 쓰는 교환일기. 색은 공식 팔레트만
+   탭 · 버튼 · 빈 화면 · 사진 칸 · 사진 확대는 가족일기(family.css)의 .fam-* 를 같이 씀, 팝업은 sched-modal.css 의 .sm-*
+   사람 색: 준호 Dewy Blue · 조안 Sunwashed (예산관리 지출 분담과 같음)
+   ========================================================= */
+.dy { --dy-p0: var(--dewy-blue); --dy-p1: var(--sunwashed); }
+.dy-dlg { --dy-p0: var(--dewy-blue); --dy-p1: var(--sunwashed); }
+
+/* ---------- 작은 표시: 사람 · 기분 · 날씨 ---------- */
+.dy-who { display: inline-flex; align-items: center; min-height: 26px; padding: 0 11px; border-radius: 999px; font-size: .8125rem; color: var(--navy); white-space: nowrap; }
+.dy-who--p0 { background: var(--dy-p0); }
+.dy-who--p1 { background: var(--dy-p1); }
+.dy-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c-line-strong); }
+.dy-dot--p0 { background: var(--dewy-blue); }
+.dy-dot--p1 { background: var(--sunwashed); box-shadow: inset 0 0 0 1px #E6C25E; }
+.dy-dot--happy { background: var(--sunwashed); }
+.dy-dot--flutter { background: var(--buttercup-sky); box-shadow: inset 0 0 0 1.5px var(--sunwashed); }
+.dy-dot--calm { background: var(--dewy-blue); }
+.dy-dot--tired { background: var(--morning-breeze); }
+.dy-dot--blue { background: var(--navy); }
+.dy-mood, .dy-weather { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; color: var(--c-ink-soft); white-space: nowrap; }
+.dy-wi { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 두 사람 나란히 ---------- */
+.dy-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-width: 0; }
+
+/* 한 사람의 일기 요약 */
+.dy-brief { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 100%; box-sizing: border-box; padding: 20px 22px; border-radius: 18px; background: var(--c-surface); color: var(--c-ink); transition: background-color .18s ease; }
+.dy-brief:hover { background: #FFFBEA; }
+.dy-brief__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.dy-brief__title { font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.45; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dy-brief__body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); font-size: .9375rem; line-height: 1.8; color: var(--c-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.dy-brief__pic { position: relative; display: block; overflow: hidden; width: 96px; aspect-ratio: 1; margin-top: auto; border-radius: 10px; background: var(--buttercup-sky); }
+.dy-brief__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dy-brief__pic em { position: absolute; right: 6px; bottom: 6px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: rgba(31, 58, 95, .82); font-size: .75rem; font-style: normal; line-height: 20px; text-align: center; color: var(--cloud-puff); }
+
+/* ---------- 전체개요 ---------- */
+.dy-today { padding: 26px 28px 28px; border-radius: 22px; background: var(--buttercup-sky); }
+.dy-today__date { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; }
+.dy-today__date strong { font-size: 1.375rem; font-weight: var(--fw-4); color: var(--navy); }
+.dy-today__date span { font-size: .875rem; color: var(--c-muted); }
+.dy-today__page { min-width: 0; }
+.dy-today__page .dy-brief { min-height: 220px; }
+.dy-today__page--blank { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 220px; box-sizing: border-box; padding: 20px 22px; border: 1px dashed var(--c-line-strong); border-radius: 18px; background: rgba(255, 253, 244, .55); }
+.dy-today__page--blank p { flex: 1; margin: 0; font-size: 1.0625rem; line-height: 1.7; color: var(--c-ink-soft); }
+.dy-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+.dy-stats li { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border-radius: 16px; background: var(--c-surface); }
+.dy-stats small { font-size: .8125rem; color: var(--c-muted); }
+.dy-stats strong { font-size: 1.75rem; font-weight: var(--fw-2); line-height: 1.2; color: var(--navy); font-variant-numeric: tabular-nums; }
+.dy-stats em { margin-left: 3px; font-size: .875rem; font-style: normal; color: var(--c-ink-soft); }
+.dy-hint { margin: 22px 0 0; font-size: .9375rem; line-height: 1.7; color: var(--c-muted); text-align: center; }
+.dy-past { display: flex; flex-direction: column; gap: 18px; }
+.dy-past__day { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 18px; align-items: start; }
+.dy-past__when { display: flex; flex-direction: column; gap: 4px; padding-top: 18px; font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); }
+.dy-past__when small { font-size: .8125rem; font-weight: var(--fw-3); color: var(--c-muted); }
+.dy-past__when:hover { color: var(--c-accent); }
+
+/* 하루 한 줄 (최근 일기 · 모아보기) */
+.dy-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; align-items: start; }
+.dy-row + .dy-row { margin-top: 16px; }
+.dy-row__date { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 0; border-radius: 16px; color: var(--navy); transition: background-color .18s ease; }
+.dy-row__date:hover { background: var(--buttercup-sky); }
+.dy-row__date strong { font-size: 2rem; font-weight: var(--fw-2); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dy-row__date span { font-size: .875rem; color: var(--c-ink-soft); }
+.dy-row__date small { font-size: .75rem; color: var(--c-muted); }
+.dy-row .dy-pair:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.dy-month + .dy-month { margin-top: 44px; }
+.dy-month h2 { margin-bottom: 16px; font-size: 1.375rem; font-weight: var(--fw-3); color: var(--navy); }
+
+/* ---------- 달력 ---------- */
+.dy-cal__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.dy-cal__nav { display: flex; align-items: center; gap: 10px; }
+.dy-cal__nav h2 { min-width: 150px; font-size: 1.5rem; font-weight: var(--fw-3); text-align: center; color: var(--navy); font-variant-numeric: tabular-nums; }
+.dy-arrow { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.5rem; line-height: 1; color: var(--navy); transition: background-color .18s ease; }
+.dy-arrow:hover { background: var(--buttercup-sky); }
+.dy-cal { padding: 14px; border-radius: 22px; background: var(--c-surface); }
+.dy-cal__week, .dy-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dy-cal__week li { padding: 4px 0 8px; font-size: .8125rem; text-align: center; color: var(--c-muted); }
+.dy-cal__cell { min-width: 0; }
+.dy-cal__in { display: flex; flex-direction: column; gap: 5px; height: 100%; min-height: 104px; box-sizing: border-box; padding: 8px 10px; border-radius: 12px; color: var(--c-ink); transition: background-color .18s ease; }
+a.dy-cal__in:hover { background: var(--buttercup-sky); }
+.dy-cal__no { font-size: .9375rem; color: var(--c-ink-soft); font-variant-numeric: tabular-nums; }
+.dy-cal__cell.has-diary .dy-cal__in { background: #FFFAE3; }
+.dy-cal__cell.has-diary a.dy-cal__in:hover { background: var(--buttercup-sky); }
+.dy-cal__cell.has-diary .dy-cal__no { color: var(--navy); }
+.dy-cal__cell.is-today .dy-cal__no { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -3px 0 0 -5px; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); }
+.dy-cal__cell.is-future .dy-cal__no { color: #A9B1BB; }
+.dy-cal__line { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .8125rem; line-height: 1.4; color: var(--c-ink-soft); }
+.dy-cal__line > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dy-cal__line .dy-dot { width: 8px; height: 8px; }
+.dy-sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 16px; padding: 0 6px; }
+.dy-sum p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: .9375rem; color: var(--c-ink-soft); }
+.dy-sum strong { font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); }
+.dy-sum p > span { color: var(--c-line-strong); }
+.dy-sum p.dy-sum__moods { gap: 16px; }
+
+/* ---------- 하루 페이지 ---------- */
+.dy-day { display: flex; flex-direction: column; gap: 28px; }
+.dy-day__head { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; text-align: center; }
+.dy-day__head h1 { font-size: 2rem; font-weight: var(--fw-3); line-height: 1.35; color: var(--navy); }
+.dy-day__back { align-self: flex-start; }
+.dy-day__sub { margin: 0; font-size: .9375rem; color: var(--c-accent); }
+.dy-pair--day { gap: 24px; align-items: start; }
+.dy-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 320px; box-sizing: border-box; padding: 26px 30px 22px; border-radius: 22px; background: var(--c-surface);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, rgba(207, 195, 154, .35) 35px 36px); background-position: 0 84px; background-repeat: no-repeat; background-size: 100% calc(100% - 140px); }
+.dy-page__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.dy-page__signs { display: inline-flex; flex-wrap: wrap; gap: 14px; }
+.dy-page__title { font-size: 1.375rem; font-weight: var(--fw-4); line-height: 1.5; color: var(--navy); overflow-wrap: anywhere; }
+.dy-page__body { margin: 0; font-size: 1.0625rem; line-height: 36px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--c-ink); }
+.dy-page__acts { display: flex; justify-content: flex-end; gap: 18px; margin-top: auto; padding-top: 8px; }
+.dy-page--blank { align-items: flex-start; background-image: none; border: 1px dashed var(--c-line-strong); background-color: transparent; }
+.dy-page--blank p { margin: 0; font-size: 1rem; color: var(--c-muted); }
+.dy-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dy-pics li { flex: calc(var(--r) * 100) 1 calc(var(--r) * 140px); max-width: calc(var(--r) * 240px); min-width: 0; }
+.dy-pics button { position: relative; display: block; width: 100%; aspect-ratio: var(--r); padding: 0; overflow: hidden; border: 0; border-radius: 10px; background: var(--buttercup-sky); cursor: zoom-in; }
+.dy-pics img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dy-tags { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; font-size: .875rem; color: var(--c-accent); }
+
+/* ---------- 일기 쓰기 ---------- */
+.dy-form .dy-text.sm-in { height: 300px; }
+.dy-two { margin-top: 0; }
+.dy-form .sm-type { display: inline-flex; align-items: center; gap: 6px; }
+.dy-form .sm-type .dy-wi { width: 15px; height: 15px; }
+.dy-form .sm-types[data-tagchips]:empty { display: none; }
+
+.dy :is(button, a):focus-visible, .dy-dlg button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+@media (max-width: 880px) {
+  .dy-pair, .dy-stats { grid-template-columns: minmax(0, 1fr); }
+  .dy-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dy-past__day, .dy-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .dy-row__date { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0; }
+  .dy-row__date strong { font-size: 1.25rem; }
+  .dy-cal { padding: 8px; }
+  .dy-cal__in { min-height: 64px; padding: 6px; }
+  .dy-cal__line > span { display: none; }
+  .dy-cal__bar { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .dy-brief, .dy-row__date, .dy-cal__in, .dy-arrow { transition: none; } }
