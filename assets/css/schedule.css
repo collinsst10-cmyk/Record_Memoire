@@ -11,8 +11,8 @@
 .sched .month__grid{gap:0;border-top:1px solid #1f3a5f38;border-left:1px solid #1f3a5f38}
 .sched .month__grid .cell{position:relative;display:block;min-width:0;border-radius:0;border:0;border-right:1px solid #1f3a5f38;border-bottom:1px solid #1f3a5f38;box-shadow:none;padding:0;background:#fffaf0;color:#1f3a5f}
 .sched .month__grid .cell.is-selected{background:#fff2b2;color:#1f3a5f}
-.sched .cell:nth-child(7n + 6) .cell__num{color:#385d90}
-.sched .cell:nth-child(7n) .cell__num{color:#9b4550}
+.sched .cell:nth-child(7n) .cell__num{color:#385d90}
+.sched .cell:nth-child(7n + 1) .cell__num{color:#9b4550}
 .sched .cell.is-today .cell__num{display:inline-grid;place-items:center;min-width:25px;height:25px;background:#1f3a5f;color:white;border-radius:50%}
 .agenda-date-target{display:block;min-height:44px;padding:5px}
 .agenda-date-target:after{content:"";position:absolute;inset:0}

@@ -252,8 +252,8 @@ body:has(.sched-deck) .fab { display: none; }
 /* 요일 머리 — 작고 가는 글자 */
 .sched-deck .month__names { margin-bottom: 4px; background: none; border: 0; }
 .sched-deck .month__names span { padding: 6px 0 8px; font-size: .75rem; letter-spacing: .14em; color: rgb(42 58 80 / .55); background: none; }
-.sched-deck .month__names span:nth-child(6) { color: rgb(var(--wc-breeze)); }
-.sched-deck .month__names span:nth-child(7) { color: #B88583; }
+.sched-deck .month__names span:nth-child(7) { color: rgb(var(--wc-breeze)); }   /* 토 (일요일 시작, v3.8) */
+.sched-deck .month__names span:nth-child(1) { color: #B88583; }                  /* 일 */
 
 /* 격자선 없음 */
 .sched.sched-deck .month__grid { gap: 2px; border: 0; }
@@ -280,8 +280,8 @@ body:has(.sched-deck) .fab { display: none; }
   font-size: 1rem; font-weight: var(--fw-2); color: var(--navy);
   font-variant-numeric: tabular-nums; letter-spacing: .02em;
 }
-.sched.sched-deck .month__grid .cell:nth-child(7n + 6) .cell__num { color: rgb(var(--wc-breeze)); }
-.sched.sched-deck .month__grid .cell:nth-child(7n) .cell__num { color: #B88583; }
+.sched.sched-deck .month__grid .cell:nth-child(7n) .cell__num { color: rgb(var(--wc-breeze)); }       /* 토 */
+.sched.sched-deck .month__grid .cell:nth-child(7n + 1) .cell__num { color: #B88583; }   /* 일 */
 .sched.sched-deck .month__grid .cell.is-out .cell__num { color: rgb(42 58 80 / .26); }
 .sched.sched-deck .month__grid .cell.is-out .cell__dots { opacity: .4; }
 
