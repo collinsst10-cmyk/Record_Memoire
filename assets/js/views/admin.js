@@ -33,7 +33,7 @@ JJ.views.admin = {
     return `
       ${JJ.ui.pageHead({ overline: "Admin", title: "관리자", desc: "함께 쓰는 기록 공간의 기본 정보를 관리해요.", ornament: "edit" })}
       <div class="container admin-layout">
-        <nav class="admin-nav" aria-label="관리 메뉴">${side}</nav>
+        <nav class="admin-nav" aria-label="관리 메뉴">${side}<p class="admin-ver">${esc(JJ.config.siteName)} v${esc(JJ.config.version)}</p></nav>
         <section class="admin-main" aria-labelledby="admin-section-title">
           ${sectionId === "storage" ? this.renderStorage() : sectionId === "cover" ? JJ.cover.admin() : this.renderDday()}
         </section>

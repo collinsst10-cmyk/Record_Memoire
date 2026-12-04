@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/site-version | 사이트 버전 표시(사용자 요청, v1.0부터): `assets/js/config.js`(version) · `views/admin.js`(관리 메뉴 아래 표시) · `assets/css/riviera.css`, `index.html`(?v=), `AGENTS.md`(버전 규칙) | b3b12b6 | 겹칠 일 적음 — index.html(?v=) | handoff/HANDOFF_FROM_CLAUDE_20261204_site-version.md |
 | Claude | 완료 (PR #114 병합 · 배포됨) | claude/knit-collection | 조안코안 완성작품 등록(수량 · 목적별 배정) · 추가 제작 · 컬렉션 카드 꽃 성장 · 축하 연출: `assets/js/knit.js` · `views/knit.js` · `views/knit-home.js`, 새 `assets/js/views/knit-collect.js` · `assets/css/knit-collect.css` · `assets/img/knit/bloom/`, `knit-mobile.css`, `index.html`, `AGENTS.md` | 3c7e416 | 조안코안 파일 — 다른 조안코안 작업과 겹칠 수 있음, index.html(?v=) | handoff/HANDOFF_FROM_CLAUDE_20261204_knit-collection.md |
 | Claude | 완료 (PR #112 병합 · 배포됨) | claude/pwa | 홈 화면 앱(PWA): 새 `assets/manifest.webmanifest` · `assets/img/pwa/` · `assets/img/brand/app-icon-jj-source.webp`, `index.html`(head) | 27b5032 | index.html 머리만 — 겹칠 일 적음 | handoff/HANDOFF_FROM_CLAUDE_20261204_pwa.md |
 | Claude | PR 대기 | claude/cafe-mobile | 카페탐방 모바일 최적화(사용자 요청, 이 메뉴만): 새 `assets/css/cafe-mobile.css`, 필요한 곳만 `views/cafes.js` · `cafe-find.js` · `cafe-map.js` · `cafe-reco.js`, `index.html`, `AGENTS.md`(PC 우선 예외) | e4a013d | 카페탐방 세션에 알림 | handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-mobile.md |
