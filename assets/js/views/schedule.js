@@ -55,69 +55,84 @@ JJ.views.schedule = {
     </button></li>`;
   },
 
+  /* 일정 등록 · 수정 양식 (사용자 요청 2026-12-05 「일정 등록 UI/UX 개선」)
+     무엇 → 누구 → 언제(날짜 · 종일/시간) → 어디 · 메모 순서. 휴대폰은 꽉 찬 화면 + 아래 고정 저장 버튼.
+     입력 이름(name)은 예전 그대로 — 저장 로직(JJ.events)은 바뀌지 않음 */
   form() {
-    const { icon } = JJ;
+    const { icon, esc } = JJ;
     const L = JJ.events.LIMITS;
     const p = JJ.config.people;
+    const who = [["both", "함께"], ["p1", p[0]], ["p2", p[1]]];
     return `
-      <dialog class="agenda-dialog" data-editor aria-labelledby="sched-form-title">
-      <form class="sched-form" data-form novalidate aria-labelledby="sched-form-title">
-        <div class="sched-form__head">
-          <h2 class="sched-form__title" id="sched-form-title" data-form-title>새 일정</h2>
-          <button class="icon-btn" type="button" data-form-close aria-label="닫기">${icon("close")}</button>
+      <dialog class="agenda-dialog ef-dialog" data-editor aria-labelledby="sched-form-title">
+      <form class="sched-form ef" data-form novalidate aria-labelledby="sched-form-title">
+        <div class="sched-form__head ef-head">
+          <button class="ef-head__btn" type="button" data-form-close>취소</button>
+          <h2 class="sched-form__title ef-head__title" id="sched-form-title" data-form-title>새 일정</h2>
+          <button class="ef-head__btn ef-head__save" type="submit">저장</button>
         </div>
-        <div class="field">
-          <label class="field__label" for="ev-title"><span>일정<span class="req" aria-hidden="true">*</span></span><span class="field__hint">${L.title}자 이내</span></label>
-          <input class="input input--pill" id="ev-title" name="title" type="text" maxlength="${L.title}" placeholder="예) 저녁 데이트" autocomplete="off">
+
+        <div class="ef-body">
+          <label class="ef-title">
+            <span class="visually-hidden">일정 이름</span>
+            <input id="ev-title" name="title" type="text" maxlength="${L.title}" placeholder="무엇을 하나요?" autocomplete="off" enterkeyhint="next">
+          </label>
+
+          <fieldset class="ef-who">
+            <legend class="ef-label">누구의 일정</legend>
+            <div class="ef-chips">${who.map(([v, t], i) => `
+              <label class="ef-chip ef-chip--${v}"><input type="radio" name="who" value="${v}"${i === 0 ? " checked" : ""}><i aria-hidden="true"></i><span>${esc(t)}</span></label>`).join("")}
+            </div>
+          </fieldset>
+
+          <section class="ef-group" aria-label="언제">
+            <div class="ef-row ef-row--date">
+              <span class="ef-row__icon">${icon("calendar")}</span>
+              <label class="ef-date">
+                <span class="ef-date__text" data-date-label>날짜 고르기</span>
+                <input id="ev-date" name="date" type="date" aria-label="날짜">
+              </label>
+              <div class="ef-quick" data-quick></div>
+            </div>
+            <div class="ef-row ef-row--time">
+              <div class="ef-seg" role="group" aria-label="시간">
+                <button type="button" data-allday="1">종일</button>
+                <button type="button" data-allday="0">시간 지정</button>
+              </div>
+              <input type="checkbox" name="allDay" hidden>
+            </div>
+            <div class="ef-times" data-times>
+              <label class="ef-time"><span>시작</span><input id="ev-time" name="time" type="time"></label>
+              <span class="ef-times__dash" aria-hidden="true">–</span>
+              <label class="ef-time"><span>끝</span><input id="ev-endtime" name="endTime" type="time"></label>
+            </div>
+            <details class="ef-more" data-extra>
+              <summary>여러 날 이어지는 일정</summary>
+              <label class="ef-time ef-time--end"><span>끝나는 날</span><input id="ev-end" name="end" type="date"></label>
+            </details>
+          </section>
+
+          <section class="ef-group" aria-label="장소 · 메모">
+            <label class="ef-row">
+              <span class="ef-row__icon">${icon("pin")}</span>
+              <input class="ef-plain" id="ev-place" name="place" type="text" maxlength="${L.place}" placeholder="장소 (선택)" autocomplete="off">
+            </label>
+            <label class="ef-row ef-row--memo">
+              <span class="ef-row__icon">${icon("edit")}</span>
+              <textarea class="ef-plain" id="ev-memo" name="memo" maxlength="${L.memo}" rows="2" placeholder="메모 (선택) — 예약 정보, 준비할 것…"></textarea>
+            </label>
+            <label class="ef-row" data-maji-category hidden>
+              <span class="ef-label">마지 일정 분류</span>
+              <select class="ef-plain" name="petCategory"><option value="">선택</option>${["병원 방문","예방접종","건강검진","용품 교체","생일","기타"].map(v=>`<option>${v}</option>`).join("")}</select>
+            </label>
+          </section>
+
+          <p class="field__error" data-error role="alert"></p>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label class="field__label" for="ev-date"><span>날짜<span class="req" aria-hidden="true">*</span></span></label>
-            <input class="input input--pill" id="ev-date" name="date" type="date">
-          </div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" name="allDay" role="switch">
-          <span class="switch__track" aria-hidden="true"></span>
-          <span>종일</span>
-        </label>
-        <div class="field-row" data-times>
-          <div class="field">
-            <label class="field__label" for="ev-time">시작 시간</label>
-            <input class="input input--pill" id="ev-time" name="time" type="time">
-          </div>
-          <div class="field">
-            <label class="field__label" for="ev-endtime">끝 시간</label>
-            <input class="input input--pill" id="ev-endtime" name="endTime" type="time">
-          </div>
-        </div>
-        <fieldset class="field fieldset">
-          <legend class="field__label">누구의 일정</legend>
-          <div class="seg" role="radiogroup">
-            <label class="seg__item"><input type="radio" name="who" value="both" checked><span>함께</span></label>
-            <label class="seg__item"><input type="radio" name="who" value="p1"><span>${JJ.esc(p[0])}</span></label>
-            <label class="seg__item"><input type="radio" name="who" value="p2"><span>${JJ.esc(p[1])}</span></label>
-          </div>
-        </fieldset>
-        <details data-extra><summary>세부 정보</summary>
-          <div class="field">
-            <label class="field__label" for="ev-end">끝나는 날 <span class="field__hint">여러 날일 때</span></label>
-            <input class="input input--pill" id="ev-end" name="end" type="date">
-          </div>
-        <div class="field">
-          <label class="field__label" for="ev-place">장소</label>
-          <div class="input-icon">${icon("pin")}<input class="input input--pill" id="ev-place" name="place" type="text" maxlength="${L.place}" placeholder="예) 성수동" autocomplete="off"></div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="ev-memo">메모</label>
-          <textarea class="textarea textarea--sm" id="ev-memo" name="memo" maxlength="${L.memo}" placeholder="예약 정보, 준비할 것…"></textarea>
-        </div>
-        <label data-maji-category hidden>마지 일정 분류<select name="petCategory"><option value="">선택</option>${["병원 방문","예방접종","건강검진","용품 교체","생일","기타"].map(v=>`<option>${v}</option>`).join("")}</select></label>
-        </details>
-        <p class="field__error" data-error role="alert"></p>
-        <div class="sched-form__actions">
+
+        <div class="sched-form__actions ef-actions">
           <button class="btn btn--secondary" type="button" data-form-close>취소</button>
-          <button class="btn btn--primary" type="submit">저장 ${icon("arrow")}</button>
+          <button class="btn btn--primary" type="submit">저장</button>
         </div>
       </form></dialog>`;
   },
@@ -450,13 +465,48 @@ JJ.views.schedule = {
       times.hidden = field("allDay").checked;
       field("time").disabled = times.hidden;
       field("endTime").disabled = times.hidden;
+      form.querySelectorAll("[data-allday]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.allday === "1") === field("allDay").checked)));
+    }
+    // 날짜 — 「12월 5일 토요일」로 보여 주고, 오늘 · 내일 · 모레는 한 번에
+    const quickBox = form.querySelector("[data-quick]");
+    function syncDate() {
+      const v = field("date").value;
+      form.querySelector("[data-date-label]").textContent = v ? JJ.date.monthDay(v, true) : "날짜 고르기";
+      const t = JJ.anniv.todayISO();
+      quickBox.innerHTML = [["오늘", 0], ["내일", 1], ["모레", 2]].map(([n, k]) => {
+        const d = E.addDays(t, k);
+        return `<button type="button" data-quick-day="${d}" aria-pressed="${d === v}">${n}</button>`;
+      }).join("");
     }
     function syncEnd() {
       field("end").min = field("date").value;
       if (field("end").value && field("end").value < field("date").value) field("end").value = "";
+      syncDate();
     }
     field("allDay").addEventListener("change", syncAllDay);
     field("date").addEventListener("change", syncEnd);
+    form.addEventListener("click", (ev) => {
+      const ad = ev.target.closest("[data-allday]");
+      if (ad) {
+        field("allDay").checked = ad.dataset.allday === "1";
+        syncAllDay();
+        if (!field("allDay").checked) field("time").focus();
+        return;
+      }
+      const q = ev.target.closest("[data-quick-day]");
+      if (q) { field("date").value = q.dataset.quickDay; syncEnd(); return; }
+      // 날짜 글자를 누르면 달력 고르기 창 (지원하는 브라우저)
+      if (ev.target === field("date") && typeof field("date").showPicker === "function") {
+        try { field("date").showPicker(); } catch (e) { /* 이미 열림 등 */ }
+      }
+    });
+    // 시작 시간을 고르면 끝 시간이 비어 있을 때 1시간 뒤로 채움
+    field("time").addEventListener("change", () => {
+      const v = field("time").value;
+      if (!v || field("endTime").value) return;
+      const [h, m] = v.split(":").map(Number);
+      if (h < 23) field("endTime").value = `${String(h + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    });
 
     function openEditor(event, day) {
       if (editor.open) return;
@@ -471,13 +521,13 @@ JJ.views.schedule = {
       field("date").value = event?.date || day || JJ.anniv.todayISO();
       field("end").value = event?.end && event.end !== event.date ? event.end : "";
       field("allDay").checked = !event?.time;
-      form.querySelector("[data-extra]").open = Boolean(event?.place || event?.memo || field("end").value || fromMaji || event?.petCategory);
+      form.querySelector("[data-extra]").open = Boolean(field("end").value);
       field("who").value = event?.who || "both";
       syncEnd();
       syncAllDay();
       if (details.open) details.close();
       editor.showModal();
-      field("title").focus();
+      if (!event) field("title").focus();
     }
 
     const openDetails = (event) => {
