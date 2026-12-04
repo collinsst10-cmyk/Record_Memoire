@@ -12,6 +12,9 @@
  *        memories.json     추억 기록 목록
  *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
  *        family.json       가족일기 (가족 이야기 · 분류)
+ *        eats.json         맛집탐방 (맛집 · 방문 기록 · 사람별 평가)
+ *        diary.json        일기장 (하루 한 사람 한 편의 일기)
+ *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
  *        photos/           사진 원본(최대 1920px)과 작은 사진(480px)
@@ -66,13 +69,15 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
       case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
       case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
       case 'cafeSearch':   return json_(cafeSearch_(p));
+      case 'eatGet':       return json_({ ok: true, eats: readEats_() });
+      case 'eatBulk':      return json_({ ok: true, eats: eatBulk_(p, user) });
       case 'knitGet':      return json_({ ok: true, knit: readKnit_() });
       case 'knitBulk':     return json_({ ok: true, knit: knitBulk_(p, user) });
       case 'knitFile':     return json_({ ok: true, file: knitFile_(p) });
@@ -80,6 +85,10 @@ function doPost(e) {
       case 'knitAi':       return json_({ ok: true, ai: knitAi_(p) });
       case 'familyGet':    return json_({ ok: true, family: readFamily_() });
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
+      case 'diaryGet':     return json_({ ok: true, diary: readDiary_() });
+      case 'diaryBulk':    return json_({ ok: true, diary: diaryBulk_(p, user) });
+      case 'weddingGet':   return json_({ ok: true, wedding: readWedding_() });
+      case 'weddingBulk':  return json_({ ok: true, wedding: weddingBulk_(p, user) });
       case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
       case 'boxUpload':    return json_(boxUpload_(p, user));
       case 'boxDelete':    return json_(boxDelete_(p));
@@ -608,7 +617,7 @@ function boxUses_() {
     ['조안코안의 도안', JSON.stringify(knit.patterns)],
     ['조안코안의 제작 일지', JSON.stringify(knit.journals)],
     ['조안코안의 뜨개 챌린지', JSON.stringify(knit.records.concat(knit.challenges))],
-    ['가족일기', text(getFamilyFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
+    ['가족일기', text(getFamilyFile_())], ['일기장', text(getDiaryFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
     ['다른 기록(추억 · 마지 · HOME)', text(getDataFile_())],
   ];
   return function (ids) { const hit = out.find(function (x) { return ids.some(function (id) { return id && x[1].indexOf('"' + id + '"') >= 0; }); }); return hit ? hit[0] : ''; };
@@ -1143,6 +1152,163 @@ function familyBulk_(p, user) {
   }
 }
 
+/* ---------------------------------------------------------
+ * 일기장 — 드라이브 「Record JJ/diary.json」 에 따로 저장 (diaryVersion 1)
+ *   { version: 1, items: { entries } }
+ *   - entries: 하루 한 사람 한 편 { id: 'dy-날짜-p0|p1', date, who: 0|1, title, body, mood, weather, tags, photos, cover }
+ *     id 가 날짜 · 쓴 사람으로 정해지므로 같은 날 같은 사람의 일기는 하나뿐
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 일기를 덮어쓰지 않음
+ *   - 더 이상 쓰지 않는 사진은 휴지통으로 (다른 기록에서 쓰는 파일은 남김)
+ * --------------------------------------------------------- */
+var DIARY_COLLS_ = ['entries'];
+
+function getDiaryFile_() {
+  const id = props_().getProperty('DIARY_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('diary.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('diary.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('DIARY_ID', file.getId());
+  return file;
+}
+
+function readDiary_() {
+  let doc;
+  try {
+    doc = JSON.parse(getDiaryFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'diary.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  DIARY_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function diaryFileIds_(doc) {
+  const ids = new Set();
+  doc.items.entries.forEach(function (s) {
+    (Array.isArray(s.photos) ? s.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
+  return ids;
+}
+
+// p: { ops: [{ coll: 'entries', item, edit? } | { coll: 'entries', id, del: true }] }
+function diaryBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readDiary_();
+    const before = diaryFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || DIARY_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) { doc.items[o.coll] = list.filter(function (x) { return x.id !== String(o.id || ''); }); return; }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      const date = String(item.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw codeError_('bad_request', '날짜를 확인해 주세요.');
+      if (item.who !== 0 && item.who !== 1) throw codeError_('bad_request', '쓴 사람을 확인해 주세요.');
+      if (item.id !== 'dy-' + date + '-p' + item.who) throw codeError_('bad_request', '일기 정보를 확인해 주세요.');
+      item.body = String((o.item && o.item.body) || '').slice(0, 10000); // 일기 글은 공통 글자 제한(4000자)보다 길게
+      if (!item.body.trim()) throw codeError_('bad_request', '있었던 일을 적어 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 일기는 되살리지 않음
+        if (list.length >= 6000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 8000000) throw codeError_('bad_request', '일기장 자료가 너무 커요.');
+    getDiaryFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = diaryFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* ---------------------------------------------------------
+ * 결혼준비 — 드라이브 「Record JJ/wedding.json」 에 따로 저장 (weddingVersion 1)
+ *   { version: 1, items: { info, tasks, costs, vendors, guests } }
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - info 는 id 가 'info' 인 한 건. 합계 · 진행률은 저장하지 않고 화면에서 계산
+ *   - 사진 · 파일 없음
+ * --------------------------------------------------------- */
+var WEDDING_COLLS_ = ['info', 'tasks', 'costs', 'vendors', 'guests'];
+
+function getWeddingFile_() {
+  const id = props_().getProperty('WEDDING_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('wedding.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('wedding.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('WEDDING_ID', file.getId());
+  return file;
+}
+
+function readWedding_() {
+  let doc;
+  try {
+    doc = JSON.parse(getWeddingFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'wedding.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  WEDDING_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll, id, del: true }] }
+function weddingBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 60) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const idOk = function (v) { return /^[\w-]{1,60}$/.test(String(v || '')); };
+  const need = { tasks: 'title', costs: 'name', vendors: 'name', guests: 'name' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readWedding_();
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || WEDDING_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) { doc.items[o.coll] = list.filter(function (x) { return x.id !== String(o.id || ''); }); return; }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!idOk(item.id) || (o.coll === 'info' && item.id !== 'info')) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      if (need[o.coll] && !String(item[need[o.coll]] || '').trim()) throw codeError_('bad_request', '이름을 입력해 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 항목은 되살리지 않음
+        if (list.length >= 3000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 4000000) throw codeError_('bad_request', '결혼준비 자료가 너무 커요.');
+    getWeddingFile_().setContent(text);
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 /* ---------------------------------------------------------
  * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 4)
@@ -1508,4 +1674,111 @@ function gmapsWarn_(p, user) {
     }
     return false;
   });
+}
+
+
+/* ---------------------------------------------------------
+ * 맛집탐방 — 드라이브 「Record JJ/eats.json」 에 따로 저장 (2026-12-05)
+ *   { version: 1, items: { places, visits, reviews } }
+ *   - 사이트(eats.js)는 settings 의 버전 값 대신 eatGet 이 되는지로 지원 여부를 앎 (settings 줄을 고치지 않음)
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - reviews 는 사람마다 한 건(id 「방문id--p0 · p1」), 맛집을 지우면 방문 · 평가도, 방문을 지우면 평가도 지움
+ *   - 더 이상 쓰지 않는 방문 사진은 휴지통으로 (다른 기록 파일이 쓰는 파일은 남김)
+ * --------------------------------------------------------- */
+var EAT_COLLS_ = ['places', 'visits', 'reviews'];
+
+function getEatFile_() {
+  const id = props_().getProperty('EATS_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('eats.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('eats.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('EATS_ID', file.getId());
+  return file;
+}
+
+function readEats_() {
+  let doc;
+  try {
+    doc = JSON.parse(getEatFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'eats.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  EAT_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function eatFileIds_(doc) {
+  const ids = new Set();
+  doc.items.visits.forEach(function (v) {
+    (Array.isArray(v.photos) ? v.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
+  return ids;
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll, id, del: true }] }
+function eatBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const idOk = function (v) { return /^[\w-]{1,60}$/.test(String(v || '')); };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readEats_(), it = doc.items;
+    const before = eatFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || EAT_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      if (o.del) {
+        const id = String(o.id || '');
+        if (o.coll === 'places') {
+          it.places = it.places.filter(function (x) { return x.id !== id; });
+          it.visits = it.visits.filter(function (x) { return x.placeId !== id; });
+          it.reviews = it.reviews.filter(function (x) { return x.placeId !== id; });
+        } else if (o.coll === 'visits') {
+          it.visits = it.visits.filter(function (x) { return x.id !== id; });
+          it.reviews = it.reviews.filter(function (x) { return x.visitId !== id; });
+        } else it.reviews = it.reviews.filter(function (x) { return x.id !== id; });
+        return;
+      }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!idOk(item.id)) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      const list = it[o.coll];
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      const merged = i >= 0 ? Object.assign({}, list[i], item) : item;
+      if (o.coll === 'places') {
+        if (!String(merged.name || '').trim()) throw codeError_('bad_request', '가게 이름을 적어 주세요.');
+      } else if (o.coll === 'visits') {
+        if (!idOk(merged.placeId) || !it.places.some(function (x) { return x.id === merged.placeId; })) throw codeError_('bad_request', '다녀온 맛집을 찾을 수 없어요. 그사이 삭제됐을 수 있어요.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.date || ''))) throw codeError_('bad_request', '다녀온 날을 확인해 주세요.');
+      } else {
+        if (!it.visits.some(function (x) { return x.id === merged.visitId; })) throw codeError_('bad_request', '평가할 방문 기록을 찾을 수 없어요. 그사이 삭제됐을 수 있어요.');
+        if (merged.who !== 0 && merged.who !== 1) throw codeError_('bad_request', '평가한 사람을 확인해 주세요.');
+        if (!(merged.star >= 0 && merged.star <= 5)) throw codeError_('bad_request', '별점을 확인해 주세요.');
+      }
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 항목은 되살리지 않음
+        if (list.length >= 5000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 8000000) throw codeError_('bad_request', '맛집탐방 자료가 너무 커요.');
+    getEatFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = eatFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
 }
