@@ -2,8 +2,8 @@
  * 조안코안 › 전체개요 (2026-12-01) — 뜨개질 다이어리. 보기 전용(등록 · 수정은 작품기록 · 뜨개 챌린지에서)
  * ---------------------------------------------------------
  *   JJ.knitHome.html(h)              제목 · 현황 → 최근 완성 작품 | 지금 만들고 있어요 → 뜨개 챌린지 → 뜨개질 기록.  h: views/knit.js 의 조각 { face, dayText, hex, DONE }
- *   JJ.knitHome.times(w, o)          반복 제작 횟수 ×n (2번부터). 단계 1~5: 2 · 5 · 10 · 20 · 30번
- *   JJ.knitHome.bloom(root)          횟수가 늘어난 것만 한 번 커졌다 돌아오게 (마지막으로 본 횟수는 이 기기에)
+ *   JJ.knitHome.times(w)             같은 작품의 누적 수량 「n개 완성」(2개부터, 2026-12-04 — 예전 ×n 배지는 사용자 요청으로 뺌)
+ *   JJ.knitHome.bloom(root)          (예전 ×n 배지용 — 지금은 찾는 것이 없어 하는 일 없음. 피어나는 효과는 JJ.knitCollect.grow)
  *   JJ.knitHome.challenges(...)      챌린지 조각은 knit-challenges.js 의 overview()
  * 장식 그림은 assets/img/knit/deco (사용자가 준 시안에서 하나씩 딴 투명 그림). 글자 · 숫자는 모두 HTML, 틀 · 테두리 · 레이스는 knit-home.css
  */
@@ -19,10 +19,10 @@ JJ.knitHome = (function () {
 
   /* ---------- 반복 제작 횟수 ---------- */
   const stage = (n) => (n >= 30 ? 5 : n >= 20 ? 4 : n >= 10 ? 3 : n >= 5 ? 2 : n >= 2 ? 1 : 0);
+  // 2026-12-04 사용자 요청: ×n 같은 게임식 표기 대신 「n개 완성」(누적 수량 2개부터, knit-collect.js — 피어나는 효과도 그쪽 grow)
   function times(w) {
-    const key = D().groupKey(w), n = D().times(key), s = stage(n);
-    if (!s) return "";
-    return `<span class="kt kt--${s}" data-times="${esc(key)}" data-n="${n}" role="img" aria-label="${num(n)}번 만들었어요"><i class="kt__ray" aria-hidden="true"></i><i class="kt__lace" aria-hidden="true"></i><span class="kt__in" aria-hidden="true"><b${n > 99 ? ` class="is-long${n > 999 ? " is-xlong" : ""}"` : ""}><small>×</small>${num(n)}</b></span>${s >= 2 ? art(s >= 4 ? "flower2" : "daisy", "kt__bud") : ""}${s >= 3 ? art("daisy", "kt__bud kt__bud--b") : ""}${s >= 4 ? art("spark-l", "kt__spark") : ""}${s >= 5 ? art("ribbon", "kt__bow") : ""}</span>`;
+    const g = D().group(D().groupKey(w));
+    return g && g.pieces > 1 ? JJ.knitCollect.count(g.pieces, g.key) : "";
   }
   const SEEN = "jj.knit.times";
   function seen() { try { return JSON.parse(localStorage.getItem(SEEN) || "null"); } catch (e) { return null; } }
@@ -61,7 +61,7 @@ JJ.knitHome = (function () {
     const w = g.rep;
     return `<li class="kh-item" data-flip="${esc(g.key)}"><button class="kh-card" type="button" data-work="${esc(w.id)}">
       <span class="kh-card__pic">${h.face(w)}</span>
-      <span class="kh-card__cap${g.n > 1 ? " has-times" : ""}"><span class="kh-card__text"><span class="kh-card__name">${esc(w.name)}</span><span class="kh-card__meta">${[JJ.date.dot(g.last.date), P().purposeName(g.last.purpose)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</span></span>${times(w)}</span>
+      <span class="kh-card__cap${g.pieces > 1 ? " has-times" : ""}"><span class="kh-card__text"><span class="kh-card__name">${esc(w.name)}</span><span class="kh-card__meta">${[JJ.date.dot(g.last.date), P().purposeName(g.last.purpose)].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</span></span>${times(w)}</span>
     </button></li>`;
   }
   function recent(h) {
@@ -94,7 +94,8 @@ JJ.knitHome = (function () {
     // 같은 색이 이어지지 않게 (사용자가 고른 색을 그대로 씀)
     let at = 0;
     const slices = cats.map((c) => { const a = at, b = (at += (by.get(c.id) / total) * 360); return `${h.hex(c.color)} ${a.toFixed(2)}deg ${b.toFixed(2)}deg`; });
-    const ps = [...P().PURPOSES, ["", "미분류"]].map(([k, l]) => [k, l, D().pieces(ws.filter((w) => (P().purposeName(w.purpose) ? w.purpose : "") === k))]).filter(([k, , n]) => k || n), pp = percents(ps.map(([, , n]) => n));
+    const al = D().sumAlloc(ws), set = D().AIMS.reduce((s, k) => s + (al[k] || 0), 0); // 목적별 수량 (2026-12-04: 한 기록 안에서도 목적을 나눔)
+    const ps = [...P().PURPOSES, ["", "미분류"]].map(([k, l]) => [k, l, k ? al[k] || 0 : Math.max(0, total - set)]).filter(([k, , n]) => k || n), pp = percents(ps.map(([, , n]) => n));
     return `<section class="kh-sec kh-rec"><div class="kh-sec__head"><h2>뜨개질 기록</h2></div><div class="kh-rec__in">
       <section class="kh-panel" aria-label="작품 종류별 비율"><h3>작품 종류별 비율</h3><div class="kh-donut">
         <div class="kh-donut__ring" style="--slices:${slices.join(",")}"><p><b>${num(total)}</b><span>점</span></p></div>

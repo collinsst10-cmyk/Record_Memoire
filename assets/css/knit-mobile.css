@@ -187,13 +187,13 @@
   .kn-dlg--fin .kn-fin__top { gap: 16px; }
   .kn-dlg--fin :is(.sm-in, .kn-needle__in) { border-radius: 12px; }
   .kn-dlg--fin .kn-catpick { gap: 8px; }
-  /* 꼭 필요한 것부터 한 화면에: 등록 방식 → 작품 → 사진 → 날짜 · 수량 → 작품 정보 → 제작 이야기 → 챌린지 (순서만 바꿈 · 마크업은 PC 와 같음) */
+  /* 꼭 필요한 것부터 한 화면에 (2026-12-04 순서): 등록 방식 → 작품 → 대표 사진 → 제작 수량 · 목적 → 작품 정보 → 날짜 → 제작 이야기 → 챌린지 (순서만 바꿈 · 마크업은 PC 와 같음) */
   .kn-dlg--fin .sm-body { display: flex; flex-direction: column; }
   .kn-dlg--fin .sm-body > * { flex: none; }
   .kn-dlg--fin .sm-body > .kn-fin { display: contents; }
   .kn-dlg--fin .kn-fin__col:first-child { order: 1; margin-top: 20px; }
-  .kn-dlg--fin .kn-span { order: 2; }
-  .kn-dlg--fin .kn-fin__col:last-child { order: 3; margin-top: 24px; }
+  .kn-dlg--fin .kn-span { order: 3; }
+  .kn-dlg--fin .kn-fin__col:last-child { order: 2; margin-top: 24px; }
   .kn-dlg--fin .sm-body > .sm-f { order: 4; margin-top: 24px; }
   .kn-dlg--fin .kc-linkbox { order: 5; margin-top: 24px; }
   /* 날짜 · 수량: 두 칸씩 — 연계: 시작일 | 완성일 / 제작 기간 | 완성 수량   직접: 시작일(날짜 · 지정/미상) | 완성일 · 제작 기간 / 완성 수량 */
@@ -455,3 +455,31 @@
   .kn-pick__body { padding-top: 10px; }
   .kn-pick__acts .sm-btn { min-height: 44px; }
 }
+
+/* ---------- 조안코안 컬렉션 · 완성작품 수량 (2026-12-04, knit-collect.css 의 모바일 배치) ---------- */
+@media (max-width: 880px), (max-width: 960px) and (max-height: 500px) {
+  .kl-grid { --kz: .74; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 16px; padding: 22px 4px 8px; }
+  .kl-card { padding: 8px 8px 10px; border-radius: 16px; }
+  .kl-pic { border-radius: 11px; }
+  .kl-name { margin-top: 9px; font-size: .9375rem; }
+  .kl-count { font-size: .75rem; }
+  .kl-count__i { height: 17px; }
+  .kl-card:active { transform: scale(.985); transition-duration: .12s; }
+  .kl-garden { margin-bottom: 22px; padding: 24px 14px 16px; border-radius: 20px; }
+  .kl-garden__l { width: 64px; } .kl-garden__r { width: 70px; } .kl-garden__fly { width: 30px; right: 8%; }
+  .kl-garden__title { font-size: 1.1875rem; margin-bottom: 14px; }
+  .kl-garden__stats { gap: 8px; }
+  .kl-garden__stats > div { padding: 10px 4px 8px; }
+  .kl-garden__stats dd { font-size: 1.25rem; }
+  .kl-garden__line { font-size: .8125rem; word-break: keep-all; }
+  .kl-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 20px; padding: 0 16px; scrollbar-width: none; }
+  .kl-tabs button { flex: none; min-height: 44px; padding: 0 16px; }
+  .kl-q { padding: 14px 14px; }
+  .kl-step--s { grid-template-columns: 44px 48px 44px; height: 44px; }
+  .kl-aims1 button { min-height: 48px; padding: 0 2px; font-size: .875rem; }
+  .kl-sum__top { flex-wrap: wrap; }
+  .kl-cheer { padding: 26px 20px max(20px, env(safe-area-inset-bottom)); }
+  .kl-cheer__pic { width: 150px; }
+  .kl-dlg--run .sm-foot { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .kl-card:active { transform: none; } }
