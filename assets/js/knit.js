@@ -14,7 +14,10 @@
  *   records  : 챌린지 기록 { id, challengeId, date, qty, photos, note, itemId(컬렉션 항목), createdAt }
  *              workId 가 있으면 작품과의 「연결」 — 날짜 · 수량 · 사진 · 메모는 작품이 원본이라 여기에 복사하지 않음(중복 집계 없음). id 는 lk-챌린지-작품 이라 두 번 연결되지 않음
  *              달성 현황(progress)은 저장하지 않고 기록에서 매번 계산
- *   works 추가 칸: qty(묶음 수량, 없으면 1), gift: { to, date, note }, quick(챌린지에서 사진 없이 등록), again(다시 만든 원본)
+ *   works 추가 칸: qty(묶음 수량, 없으면 1), gift: { to, date, note, n(실제로 전한 수량) }, quick(챌린지에서 사진 없이 등록), again(다시 만든 원본)
+ *              alloc: { me, gift, junho } 제작 목적별 수량(합 = qty, 2026-12-04). 없는 예전 기록은 purpose 하나에 qty 를 모두 둔 것으로 봄. purpose 는 가장 많은 목적(예전 화면 · 걸러 보기용)
+ *              run: true 「추가 제작」으로 더한 기록(대표 사진을 함께 가리킴 — 파일은 복사하지 않음) · fav: true 좋아하는 작품(묶음의 모든 기록에 같이 둠)
+ *   컬렉션: 같은 작품 묶음(groupKey) 하나가 카드 하나. 누적 수량 · 목적별 수량 · 전한 선물 · 꽃 단계는 저장하지 않고 기록에서 계산
  * 저장
  *   - 미리보기 모드: 이 브라우저(localStorage)
  *   - 클라우드 모드: 서버 knitBulk 로 바뀐 항목만 (드라이브 「Record JJ/knit.json」). 보내지 못한 변경은 기기에 두었다가 다시 보냄
@@ -215,13 +218,38 @@ JJ.knit = (function () {
   function groups() {
     const map = new Map();
     works().forEach((w) => { const k = groupKey(w); if (!map.has(k)) map.set(k, []); map.get(k).push(w); });
-    return [...map].map(([key, ws]) => ({ key, n: ws.length, last: ws[0], rep: ws.find((w) => (w.photos || []).length) || ws[0], works: ws }));
+    return [...map].map(([key, ws]) => ({ key, n: ws.length, last: ws[0], rep: ws.find((w) => (w.photos || []).length && !w.run) || ws.find((w) => (w.photos || []).length) || ws[0], works: ws,
+      pieces: pieces(ws), alloc: sumAlloc(ws), given: ws.reduce((s, w) => s + givenOf(w), 0), fav: ws.some((w) => w.fav), first: ws[ws.length - 1].date }));
   }
+  // 묶음 정보: 누적 수량(pieces) · 목적별 누적(alloc) · 전한 선물(given) · 좋아하는 작품(fav) · 처음 완성일(first)
+  const group = (key) => groups().find((g) => g.key === key) || null;
   const times = (key) => works().filter((w) => groupKey(w) === key).length;
 
   /* ---------- 제작 일지 · 챌린지 ---------- */
   const qtyOf = (w) => Math.max(1, Math.floor(Number(w.qty)) || 1);
   const pieces = (xs) => xs.reduce((s, w) => s + qtyOf(w), 0); // 묶음까지 센 실제 수량
+
+  /* ---------- 제작 목적별 수량 · 선물 · 꽃 단계 (2026-12-04) ---------- */
+  const AIMS = ["me", "gift", "junho"]; // 저장 값 (이름은 knit-parts.js 의 PURPOSES)
+  const cnt = (v) => Math.max(0, Math.floor(Number(v)) || 0);
+  // 목적별 수량 { me, gift, junho } — 예전 기록(alloc 없음)은 purpose 하나에 수량을 모두 둔 것으로 봄
+  function allocOf(w) {
+    const out = {};
+    if (w.alloc && typeof w.alloc === "object") AIMS.forEach((k) => { if (cnt(w.alloc[k])) out[k] = cnt(w.alloc[k]); });
+    else if (AIMS.includes(w.purpose)) out[w.purpose] = qtyOf(w);
+    return out;
+  }
+  function sumAlloc(ws) { const out = {}; ws.forEach((w) => Object.entries(allocOf(w)).forEach(([k, n]) => { out[k] = (out[k] || 0) + n; })); return out; }
+  const mainAim = (a) => AIMS.reduce((best, k) => ((a[k] || 0) > (a[best] || 0) ? k : best), "") || ""; // 가장 많은 목적 (같으면 앞 순서)
+  // 실제로 전한 선물 수 — 목적을 선물용으로 정한 것만으로는 세지 않음. n 이 없던 예전 기록은 전달 날짜가 있으면 1
+  function givenOf(w) {
+    const g = w.gift;
+    if (!g || typeof g !== "object") return 0;
+    return g.n != null ? cnt(g.n) : g.date ? 1 : 0;
+  }
+  // 카드 꽃 단계: 누적 수량 기준 (숫자를 바꾸면 화면이 같이 바뀜 · 사용자에게 단계 이름은 보이지 않음)
+  const BLOOM = [1, 3, 5, 10]; // 0 새싹 · 1 꽃봉오리 · 2 꽃 · 3 작은 정원
+  const bloomOf = (n) => BLOOM.reduce((s, min, i) => (n >= min ? i : s), 0);
   const byDate = (a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : (a.createdAt || "") < (b.createdAt || "") ? -1 : 1);
   const journals = (workId) => doc.items.journals.filter((x) => x.workId === workId).sort(byDate);
   const challenge = one("challenges");
@@ -276,5 +304,5 @@ JJ.knit = (function () {
   }
 
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
+  return { AIMS, allocOf, sumAlloc, mainAim, givenOf, BLOOM, bloomOf, group, groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
 })();
