@@ -523,3 +523,45 @@ body:has(.sched-deck) .fab { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ef-chip { transition: none; }
 }
+
+/* =========================================================
+   태블릿 · 휴대폰 — 영역 하나 = 탭바 위까지 딱 한 화면 (사용자 요청 2026-12-05, v3.6)
+   영역 높이를 --sd-h 로 고정하고, 넘치는 목록은 영역 안에서만 스크롤.
+   (다가오는 일정 마지막 카드가 탭바 뒤로 들어가거나 ② · ③ 이 한 화면보다 길던 문제)
+   ========================================================= */
+@media (max-width: 880px) {
+  .sd-sec { height: var(--sd-h); min-height: 0; overflow: hidden; padding-block: 10px 14px; }
+  .sd-sec--day, .sd-sec--find { padding-bottom: 14px; }
+  .sd-sec > .container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .sd-next { display: none; }   /* 휴대폰은 손가락으로 밀어 넘김 — 화살표가 목록을 가리지 않게 */
+
+  /* 영역 머리는 짧게 */
+  .sched-deck .sd-head { flex: none; margin-bottom: 10px; padding-bottom: 8px; }
+  .sched-deck .sd-head .home-head__en { margin: 0; font-size: 0.625rem; }
+  .sched-deck .sd-head .home-head__title { font-size: 1.375rem; }
+  .sched-deck .sd-head .home-head__desc { display: none; }
+
+  /* ① 주간 · 목록 보기도 달력 상자 안에서만 스크롤 */
+  .sd-sec--cal .sd-cal { min-height: 0; }
+  .sched-deck .sd-panel { flex: 1; min-height: 0; overflow: auto; }
+
+  /* ② 고른 날(위, 필요한 만큼) · 다가오는 일정(남은 높이, 안에서 스크롤) */
+  .sd-sec--day .sd-two { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .sched-deck .sd-two .day-detail { flex: none; display: flex; flex-direction: column; max-height: 46%; min-height: 0; }
+  .sched-deck .day-detail .agenda-panel__heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .sched-deck .day-detail .overline { display: none; }
+  .sched-deck .day-detail .day-detail__title { margin: 0; font-size: 1.25rem; }
+  .sched-deck .agenda-panel .day-detail__count { margin: 0; }
+  .sched-deck .day-detail .agenda-list { flex: 1 1 auto; min-height: 0; max-height: none; margin: 10px 0; overflow: auto; }
+  .sched-deck .day-detail .agenda-empty { margin: 8px 0 10px; }
+  .sched-deck .day-detail > .btn { flex: none; min-height: 44px; }
+  .sched-deck .sd-two .agenda-upcoming { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .sched-deck .agenda-upcoming h2 { flex: none; }
+  .sched-deck .sd-two .agenda-upcoming .agenda-list { flex: 1; min-height: 0; max-height: none; margin-top: 10px; overflow: auto; }
+
+  /* ③ 일정 찾기(위) · 이번 달 한눈에(아래) — 작은 화면에서 넘치면 이 영역 안에서만 스크롤 */
+  .sd-sec--find .sd-two--find { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; overflow: auto; border-radius: var(--calm-radius); }
+  .sd-two--find > .agenda-panel { flex: none; }
+  .sd-find__desc { margin-bottom: var(--sp-3); }
+  .sd-find__form { gap: 10px; }
+}
