@@ -248,6 +248,7 @@ JJ.cloud = (function () {
               : '<div id="gsi-button" class="gate__button"></div>'}
           </div>
           ${notice === "forbidden" ? "" : '<p class="gate__access">등록된 Google 계정으로만 이용할 수 있어요.</p>'}
+          <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
         </div>
       </section>`;
     if (!loading) el.querySelector("#gate-title").focus({ preventScroll: true });

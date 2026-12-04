@@ -1,0 +1,208 @@
+/* =========================================================
+   일정관리 — 영역별로 넘겨 보는 화면 (사용자 요청 2026-12-05) · views/schedule.js
+   ① 달력(한 화면에 달력 전체) ② 선택한 날 · 다가오는 일정 ③ 이번 달 한눈에 · 일정 찾기
+   넘기기 엔진은 HOME 과 같은 JJ.deck(assets/js/deck.js), 점 메뉴 · 다음 화살표는 home-deck.css 의 모양을 그대로 씀.
+   스냅은 일정 화면에 있을 때만 html.is-sched-deck 로 켬 (다른 화면에는 영향 없음)
+   ========================================================= */
+html.is-sched-deck { scroll-snap-type: y mandatory; scroll-padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px)); }
+
+.sched.sched-deck {
+  /* 한 영역의 높이 — 헤더 아래 · 탭바(모바일) 위 */
+  --sd-top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  --sd-gap-bottom: var(--tabbar-h);
+  --sd-h: calc(100svh - var(--sd-top) - var(--sd-gap-bottom));
+  /* 사람 색 (PC 다듬기와 같은 값 — 모바일의 요약 · 미리보기에도 씀) */
+  --sd-p1: #7896B3; --sd-p1-bg: #E5EBF0;
+  --sd-p2: #C39191; --sd-p2-bg: #F0E2DF;
+  --sd-both: #BEA15D; --sd-both-bg: #F1E7C3;
+  display: block;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+/* 첫 영역이 헤더 바로 아래에서 시작하게 (화면 공통 윗여백은 영역 안의 여백으로 대신) */
+.view--internal:has(> .sched-deck) { padding-block-start: 0; }
+/* 이 화면에는 「일정 +」 버튼이 따로 있어 추억 기록 버튼은 숨김 (달력 마지막 칸을 가리지 않게) */
+body:has(.sched-deck) .fab { display: none; }
+
+.sd-sec {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--sd-h);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  scroll-snap-align: start;
+  padding-block: clamp(14px, 2.6vh, 28px);
+}
+.sd-sec--day { padding-bottom: clamp(56px, 9vh, 88px); background: linear-gradient(180deg, rgba(255, 242, 178, 0.38), rgba(255, 242, 178, 0.18)); }
+.sd-sec--find { padding-bottom: clamp(28px, 5vh, 56px); }
+
+/* ---------- ① 달력 ---------- */
+.sd-sec--cal { justify-content: flex-start; }
+.sd-view--month .sd-sec--cal { height: var(--sd-h); }              /* 월간은 딱 한 화면 — 칸 높이가 화면에 맞춰짐 */
+.sd-cal { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+.sched-deck .sd-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: "tabs nav actions";
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.sched-deck .sd-nav { grid-area: nav; justify-content: center; }
+.sched-deck .sd-tabs { grid-area: tabs; justify-self: start; }
+.sched-deck .sd-actions { grid-area: actions; justify-self: end; flex-wrap: nowrap; }
+
+.sd-today, .sd-add {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 40px; padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-4);
+  white-space: nowrap; cursor: pointer;
+}
+.sd-today { border: 1px solid rgb(31 58 95 / .22); background: var(--calm-surface); color: var(--navy); }
+.sd-today:hover { border-color: var(--navy); }
+.sd-today.is-now { border-color: transparent; background: var(--buttercup-sky); }
+.sd-add { border: 0; background: var(--navy); color: var(--cloud-puff); }
+.sd-add .icon { width: 16px; height: 16px; }
+.sd-add:hover { background: #2a4a73; }
+
+/* 검색 중 띠 */
+.sd-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0; padding: 6px 6px 6px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--buttercup-sky); color: var(--navy); font-size: var(--fs-sm);
+}
+.sd-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-chip button { flex: none; min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--calm-surface); color: var(--navy); font: inherit; cursor: pointer; }
+
+/* 달력 판 — 월간은 남은 높이를 채우고, 줄 높이가 똑같이 나뉨 */
+.sched-deck .sd-panel { display: flex; flex-direction: column; min-height: 0; }
+.sd-view--month .sd-panel { flex: 1; }
+.sd-view--month .sd-panel .month { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sd-view--month .sd-panel .month__names { flex: none; }
+.sd-view--month .sd-panel .month__grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.sd-view--month .sd-panel .month__grid .cell { min-height: 0; overflow: hidden; }
+
+/* 고른 날 미리보기 줄 — 누르면 ② 영역으로 */
+.sd-peek {
+  flex: none;
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 48px; padding: 8px 14px 8px 18px;
+  border: 1px solid rgb(31 58 95 / .1); border-radius: var(--radius-pill);
+  background: var(--calm-surface); color: var(--navy);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.sd-peek:hover { border-color: rgb(31 58 95 / .35); }
+.sd-peek__date { flex: none; font-size: var(--fs-sm); font-weight: var(--fw-4); }
+.sd-peek__date small { margin-left: 2px; font-size: var(--fs-xs); color: var(--c-muted); }
+.sd-peek__evs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.sd-peek__ev {
+  min-width: 0; max-width: 50%; padding: 2px 10px 2px 8px;
+  border-left: 3px solid var(--sd-both); border-radius: 6px; background: var(--sd-both-bg);
+  font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sd-peek__ev--p1 { border-left-color: var(--sd-p1); background: var(--sd-p1-bg); }
+.sd-peek__ev--p2 { border-left-color: var(--sd-p2); background: var(--sd-p2-bg); }
+.sd-peek__more, .sd-peek__none { flex: none; font-size: var(--fs-xs); color: var(--c-muted); }
+.sd-peek .icon { flex: none; width: 20px; height: 20px; stroke-width: 1.5; color: var(--c-ink-soft); }
+
+/* ---------- ② · ③ 두 칸 ---------- */
+.sd-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; width: 100%; }
+.sd-two--find { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.sched-deck .sd-two .agenda-panel { position: static; margin: 0; }
+.sched-deck .sd-two .agenda-list { max-height: calc(var(--sd-h) - 280px); min-height: 120px; overflow: auto; overscroll-behavior: contain; }
+.sched-deck .agenda-upcoming { padding: var(--sp-5); border: 1px solid var(--c-line); border-radius: var(--calm-radius); background: var(--calm-surface); }
+.sched-deck .agenda-upcoming h2 { margin: 0; padding-block-end: var(--sp-3); border-bottom: 1px solid var(--c-line); font-size: var(--fs-md, 1rem); font-weight: var(--fw-4); color: var(--navy); }
+.sd-next { bottom: clamp(8px, 2vh, 20px); }
+
+/* 이번 달 한눈에 */
+.sd-summary h2, .sd-find h2 { margin: 4px 0 0; font-size: var(--fs-md, 1rem); font-weight: var(--fw-4); color: var(--navy); }
+.sd-summary__total { margin: var(--sp-4) 0 var(--sp-3); color: var(--c-ink-soft); }
+.sd-summary__total strong { margin-right: 4px; font-size: 2.25rem; font-weight: var(--fw-2); color: var(--navy); font-variant-numeric: tabular-nums; }
+.sd-summary__who { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.sd-summary__who li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--c-line); }
+.sd-summary__who span { flex: 1; }
+.sd-summary__who b { font-weight: var(--fw-4); color: var(--navy); font-variant-numeric: tabular-nums; }
+.sd-summary .dot { width: 9px; height: 9px; border-radius: 50%; }
+.sched-deck .sd-summary .dot--both { background: var(--sd-both); }
+.sched-deck .sd-summary .dot--p1 { background: var(--sd-p1); }
+.sched-deck .sd-summary .dot--p2 { background: var(--sd-p2); }
+
+/* 일정 찾기 — 칸마다 이름표 */
+.sd-find__desc { margin: 4px 0 var(--sp-4); font-size: var(--fs-sm); color: var(--c-ink-soft); }
+.sd-find__form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
+.sd-field { display: grid; gap: 6px; min-width: 0; }
+.sd-field > span { font-size: var(--fs-xs); color: var(--c-ink-soft); }
+.sd-field--wide { grid-column: 1 / -1; }
+.sd-field .input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; }
+.sd-field input[type="date"] { padding-inline: 14px; }
+.sd-find__actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.sd-find__actions .btn { min-height: 44px; }
+.sd-sync { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); color: var(--c-ink-soft); display: flex; align-items: center; gap: 6px; }
+.sd-sync:empty { display: none; }
+.sd-sync .icon { width: 14px; height: 14px; }
+
+/* 낮은 PC 화면: 달력 칸 안 일정은 하나만 */
+@media (min-width: 881px) and (max-height: 760px) {
+  .sd-view--month .agenda-cell-events button:nth-child(n + 2) { display: none; }
+}
+
+/* ---------- 태블릿 · 모바일 ---------- */
+@media (max-width: 880px) {
+  .sched.sched-deck { --sd-gap-bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--sd-gap-bottom); }
+  /* 스냅 범위도 탭바 위까지 — 긴 영역의 끝(찾기 버튼 등)이 탭바 뒤에 숨지 않게 */
+  html.is-sched-deck { scroll-padding-bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px)); }
+  .sd-sec { padding-block: 10px 16px; justify-content: flex-start; }
+  .sd-sec--day { padding-bottom: 52px; }
+  .sd-cal { gap: 8px; }
+
+  /* 머리: 첫 줄 ← 2026년 12월 →, 둘째 줄 [월간 주간 목록] · 오늘 · + */
+  .sched-deck .sd-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "nav nav" "tabs actions";
+    gap: 8px;
+  }
+  .sched-deck .sd-nav { justify-content: space-between; }
+  .sched-deck .sd-nav .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .sched-deck .sched__label strong { font-size: var(--fs-md, 1.125rem); }
+  .sched-deck .sd-tabs { align-self: center; }
+  .sched-deck .sd-tabs .seg__item { min-height: 38px; padding-inline: 14px; }
+  .sd-today, .sd-add { min-height: 38px; padding: 0 12px; }
+  .sd-add { width: 38px; padding: 0; }
+  .sd-add span { display: none; }
+
+  .sd-two, .sd-two--find { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .sd-two--find .sd-find { order: -1; }   /* 휴대폰은 찾기를 먼저, 이번 달 요약은 그 아래 */
+  .sched-deck .sd-two .agenda-list { max-height: none; min-height: 0; overflow: visible; }
+  .sd-next span { display: none; }
+  .sd-dots { display: none; }   /* 휴대폰은 손가락으로 밀면 한 영역씩 — 점이 일요일 칸을 가리지 않게 */
+  .sd-peek { min-height: 44px; }
+  /* 탭바 아래 · 뒤로 다음 영역이 비치지 않게 화면 맨 아래를 바탕색으로 덮음 (HOME 과 같음, 탭바 z-index 42 바로 아래) */
+  .sched-deck::after {
+    content: "";
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 41;
+    height: calc(var(--sd-gap-bottom) + 12px);
+    background: linear-gradient(to bottom, rgb(255 247 214 / 0), var(--cloud-puff) 12px);
+    pointer-events: none;
+  }
+}
+@media (max-width: 520px) {
+  .sd-find__form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sd-find__form .sd-field:nth-of-type(2) { grid-column: 1 / -1; }
+  .sd-find__actions .btn { flex: 1; }
+  .sd-summary__total strong { font-size: 1.75rem; }
+  /* 이번 달 한눈에 — 휴대폰은 세 사람 칸을 한 줄로 */
+  .sd-summary__total { margin: var(--sp-2) 0; }
+  .sd-summary__who { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sd-summary__who li { flex-wrap: wrap; gap: 6px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--calm-sunk, #FFF7E0); }
+  .sd-summary__who span { flex: 1; font-size: var(--fs-sm); }
+  .sched-deck .sd-two .agenda-panel, .sched-deck .agenda-upcoming { padding: var(--sp-4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-sched-deck { scroll-behavior: auto; }
+}

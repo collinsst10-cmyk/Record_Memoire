@@ -197,7 +197,7 @@ JJ.views.schedule = {
       (!to || e.date <= to) && (!term || [e.title,e.place,e.memo].some(text => (text || "").toLocaleLowerCase().includes(term))));
   },
   upcoming(today) {
-    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => e.date >= today).slice(0,5), { showDate: true })}</section>`;
+    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => (e.end || e.date) >= today).slice(0,6), { showDate: true })}</section>`;
   },
   eventList(events, opts) {
     return events.length ? `<ul class="agenda-list">${events.map(e=>this.eventCard(e, opts)).join("")}</ul>` : '<p class="agenda-empty">표시할 일정이 없어요.</p>';
@@ -212,8 +212,86 @@ JJ.views.schedule = {
     return groups.size ? Array.from(groups, ([day, events]) => `<section class="agenda-list-day"><h2>${JJ.date.monthDay(day,true)}</h2>${this.eventList(events)}</section>`).join("") : this.eventList([]);
   },
 
+  // 영역 — 점 메뉴 · 접근성 이름에 같이 씀 (순서 = 화면 순서). 영역별로 넘겨 보기(사용자 요청 2026-12-05)
+  SECTIONS: [
+    { id: "cal", label: "달력" },
+    { id: "day", label: "선택한 날 · 다가오는 일정" },
+    { id: "find", label: "이번 달 · 일정 찾기" },
+  ],
+
+  // 영역 머리 — HOME 영역 머리(home-deck.css 의 home-head)와 같은 모양
+  head(en, title, desc) {
+    const { esc } = JJ;
+    return `<header class="home-head sd-head"><div>
+      <p class="home-head__en">${esc(en)}</p>
+      <h2 class="home-head__title">${esc(title)}</h2>
+      <p class="home-head__desc">${esc(desc)}</p>
+    </div></header>`;
+  },
+
+  // 검색 · 필터가 켜져 있는지 — 달력 영역에 「검색 중」 띠로 알림
+  filterOn() { const f = this.filters; return Boolean(f.term || f.who || f.from || f.to); },
+  filterChip() {
+    if (!this.filterOn()) return "";
+    const { esc } = JJ;
+    const f = this.filters;
+    const parts = [f.term ? `「${esc(f.term)}」` : "", f.who ? esc(JJ.events.whoLabel(f.who)) : "",
+      f.from || f.to ? `${f.from ? esc(JJ.date.monthDay(f.from)) : ""} – ${f.to ? esc(JJ.date.monthDay(f.to)) : ""}` : ""].filter(Boolean);
+    return `<p class="sd-chip" role="status"><span>검색 중 · ${parts.join(" · ")}</span><button type="button" data-filter-reset>검색 해제</button></p>`;
+  },
+
+  // 달력 영역 아래 — 고른 날의 일정을 한 줄로 미리 보여 주고, 누르면 다음 영역(선택한 날)으로
+  peek(day) {
+    const { esc, events: E } = JJ;
+    const evs = this.matches(E.onDay(day));
+    const [, m, d] = day.split("-").map(Number);
+    const wd = ["월", "화", "수", "목", "금", "토", "일"][E.weekday(day)];
+    const names = evs.slice(0, 2).map((e) => `<span class="sd-peek__ev sd-peek__ev--${this.whoClass(e)}">${esc(e.title)}</span>`).join("");
+    return `<button class="sd-peek" type="button" data-sched-go="1" aria-label="${m}월 ${d}일 일정 ${evs.length}개 보기">
+      <span class="sd-peek__date">${m}월 ${d}일 <small>${wd}</small></span>
+      <span class="sd-peek__evs">${evs.length ? names + (evs.length > 2 ? `<span class="sd-peek__more">+${evs.length - 2}</span>` : "") : '<span class="sd-peek__none">일정 없음</span>'}</span>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>`;
+  },
+
+  // 이번 달 한눈에 — 누구의 일정이 몇 개인지 (저장하지 않고 계산)
+  monthSummary(at) {
+    const { esc, events: E } = JJ;
+    const [y, m] = at.split("-").map(Number);
+    const ym = at.slice(0, 7);
+    const list = E.all().filter((e) => e.date.slice(0, 7) === ym || (e.end || e.date).slice(0, 7) === ym);
+    const count = (w) => list.filter((e) => (e.who || "both") === w).length;
+    return `<section class="agenda-panel sd-summary" aria-labelledby="sd-sum-title">
+      <p class="overline">${y}년 ${m}월</p>
+      <h2 id="sd-sum-title">이번 달 한눈에</h2>
+      <p class="sd-summary__total"><strong>${list.length}</strong>개의 일정</p>
+      <ul class="sd-summary__who">${["both", "p1", "p2"].map((w) =>
+        `<li><i class="dot dot--${w}" aria-hidden="true"></i><span>${esc(E.whoLabel(w))}</span><b>${count(w)}</b></li>`).join("")}</ul>
+    </section>`;
+  },
+
+  // 일정 찾기 — 칸마다 이름표를 붙임 (예전엔 날짜 칸이 이름 없이 비어 보였음)
+  findForm() {
+    const E = JJ.events;
+    return `<section class="agenda-panel sd-find" aria-labelledby="sd-find-title">
+      <h2 id="sd-find-title">일정 찾기</h2>
+      <p class="sd-find__desc">찾으면 위 달력 영역에 목록으로 보여 드려요.</p>
+      <form class="sd-find__form" data-filters>
+        <label class="sd-field sd-field--wide"><span>검색어</span><input class="input input--pill" type="search" name="term" placeholder="제목, 장소, 메모"></label>
+        <label class="sd-field"><span>누구의 일정</span><select class="input input--pill" name="who"><option value="">모두</option>${["both","p1","p2"].map(w=>`<option value="${w}">${JJ.esc(E.whoLabel(w))}</option>`).join("")}</select></label>
+        <label class="sd-field"><span>시작일</span><input class="input input--pill" type="date" name="from"></label>
+        <label class="sd-field"><span>종료일</span><input class="input input--pill" type="date" name="to"></label>
+        <div class="sd-find__actions">
+          <button class="btn btn--secondary" type="reset">초기화</button>
+          <button class="btn btn--primary" type="submit">찾기</button>
+        </div>
+      </form>
+      <p class="sd-sync" data-sync-note role="status">${this.syncText(E.syncState())}</p>
+    </section>`;
+  },
+
   render(params) {
-    const { icon } = JJ;
+    const { icon, esc } = JJ;
     const E = JJ.events;
     const q = params.query || {};
     const view = ["week","list"].includes(q.view) ? q.view : "month"; // 기본은 월간
@@ -227,40 +305,71 @@ JJ.views.schedule = {
     const nextAt = view === "week" ? E.addDays(at, 7) : `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01`;
     const label = view === "week" ? w.label : `${y}년 ${m}월`;
     const sub = view === "week" ? `${JJ.date.monthDay(w.start)} – ${JJ.date.monthDay(w.end)}` : "";
+    const isNow = view === "week" ? today >= w.start && today <= w.end : today.slice(0, 7) === at.slice(0, 7);
+    const next = (i) => `<button class="home-next sd-next" type="button" data-sched-go="${i}" aria-label="${esc(this.SECTIONS[i].label)}(으)로 이동">
+        <span>${esc(this.SECTIONS[i].label)}</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
 
     return `
-      <div class="container sched">
+      <div class="sched sched-deck agenda-layout sd-view--${view}" data-sched-deck>
         ${this.form()}
         <dialog class="agenda-dialog" data-dismiss-backdrop data-details aria-labelledby="agenda-detail-title"></dialog>
 
-        <div class="sched__bar agenda-toolbar">
-            <div class="seg seg--tabs" role="tablist" aria-label="보기">
-              <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", day, day)}"><span>월간</span></a>
-              <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day, day)}"><span>주간</span></a>
-              <a class="seg__item${view === "list" ? " is-active" : ""}" href="${this.link("list", day, day)}">목록</a>
+        <!-- ① 달력 — 한 화면에 달력 전체 -->
+        <section class="sd-sec sd-sec--cal" data-sched-sec aria-label="달력">
+          <div class="container sd-cal">
+            <div class="sched__bar agenda-toolbar sd-bar">
+              <div class="sched__nav sd-nav">
+                <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="${view === "week" ? "이전 주" : "이전 달"}">${icon("back")}</a>
+                <div class="sched__label"><label class="agenda-jump"><strong>${label}</strong><input type="month" data-jump value="${at.slice(0,7)}" aria-label="연월 이동"></label>${sub ? `<span>${sub}</span>` : ""}</div>
+                <a class="icon-btn" href="${this.link(view, nextAt)}" aria-label="${view === "week" ? "다음 주" : "다음 달"}">${icon("arrow")}</a>
+              </div>
+              <div class="seg seg--tabs sd-tabs" role="tablist" aria-label="보기">
+                <a class="seg__item${view === "month" ? " is-active" : ""}" role="tab" aria-selected="${view === "month"}" href="${this.link("month", day, day)}"><span>월간</span></a>
+                <a class="seg__item${view === "week" ? " is-active" : ""}" role="tab" aria-selected="${view === "week"}" href="${this.link("week", day, day)}"><span>주간</span></a>
+                <a class="seg__item${view === "list" ? " is-active" : ""}" role="tab" aria-selected="${view === "list"}" href="${this.link("list", day, day)}"><span>목록</span></a>
+              </div>
+              <div class="agenda-toolbar__actions sd-actions">
+                <a class="sd-today${isNow ? " is-now" : ""}" href="${this.link(view, today, today)}"${isNow ? ' aria-current="date"' : ""}>오늘</a>
+                <button class="sd-add" type="button" data-add="${day}" aria-label="${JJ.date.monthDay(day)}에 일정 추가">${icon("plus")}<span>일정</span></button>
+              </div>
             </div>
-            <div class="sched__nav">
-              <a class="icon-btn" href="${this.link(view, prevAt)}" aria-label="${view === "week" ? "이전 주" : "이전 달"}">${icon("back")}</a>
-              <div class="sched__label"><label class="agenda-jump"><strong>${label}</strong><input type="month" data-jump value="${at.slice(0,7)}" aria-label="연월 이동"></label>${sub ? `<span>${sub}</span>` : ""}</div>
-              <a class="icon-btn" href="${this.link(view, nextAt)}" aria-label="${view === "week" ? "다음 주" : "다음 달"}">${icon("arrow")}</a>
+            ${this.filterChip()}
+            <div class="calm-card sched__panel sd-panel">
+              ${view === "week" ? this.renderWeek(at, day) : view === "list" ? this.renderList(at) : this.renderMonth(at, day)}
             </div>
-            <div class="agenda-toolbar__actions">
-              <a class="btn btn--ghost btn--sm" href="${this.link(view, today, today)}">오늘</a>
+            ${this.peek(day)}
+          </div>
+        </section>
+
+        <!-- ② 선택한 날 · 다가오는 일정 -->
+        <section class="sd-sec sd-sec--day" data-sched-sec aria-label="선택한 날 · 다가오는 일정">
+          <div class="container">
+            ${this.head("The day", "고른 날 · 다가오는 일정", "달력에서 고른 날의 일정과, 오늘부터 다가오는 일정을 함께 봐요.")}
+            <div class="sd-two">
+              ${this.renderDay(day)}
+              ${this.upcoming(today)}
             </div>
           </div>
-        <div class="agenda-tools">
-          <form data-filters><input type="search" name="term" placeholder="제목, 장소, 메모 검색" aria-label="일정 검색">
-          <select name="who" aria-label="일정 소유자"><option value="">모든 소유자</option>${["both","p1","p2"].map(w=>`<option value="${w}">${JJ.esc(E.whoLabel(w))}</option>`).join("")}</select>
-          <input type="date" name="from" aria-label="검색 시작일"><input type="date" name="to" aria-label="검색 종료일">
-          <button type="submit">검색</button><button type="reset">초기화</button></form>
-          <small data-sync-note role="status">${this.syncText(E.syncState())}</small>
-        </div>
-        <div class="agenda-layout">
-          <div class="calm-card sched__panel">
-            ${view === "week" ? this.renderWeek(at, day) : view === "list" ? this.renderList(at) : this.renderMonth(at, day)}
+          ${next(2)}
+        </section>
+
+        <!-- ③ 이번 달 한눈에 · 일정 찾기 -->
+        <section class="sd-sec sd-sec--find" data-sched-sec aria-label="이번 달 · 일정 찾기">
+          <div class="container">
+            ${this.head("This month", "이번 달 · 일정 찾기", "누구의 일정이 몇 개인지 보고, 지난 일정도 찾아봐요.")}
+            <div class="sd-two sd-two--find">
+              ${this.monthSummary(at)}
+              ${this.findForm()}
+            </div>
           </div>
-          <aside class="agenda-side">${this.renderDay(day)}${this.upcoming(today)}</aside>
-        </div>
+        </section>
+
+        <nav class="home-dots sd-dots" aria-label="일정 영역">
+          ${this.SECTIONS.map((s, i) => `
+          <button class="home-dots__item" type="button" data-sched-go="${i}" data-sched-dot="${i}" aria-label="${esc(s.label)}"${i === 0 ? ' aria-current="true"' : ""}>
+            <span class="home-dots__label">${esc(s.label)}</span>
+          </button>`).join("")}
+        </nav>
       </div>
     `;
   },
@@ -275,12 +384,23 @@ JJ.views.schedule = {
       event.preventDefault();
       this.filters = Object.fromEntries(new FormData(filters));
       this.filters.term = this.filters.term.trim().toLocaleLowerCase();
+      this.jumpCal = true; // 찾은 결과는 달력 영역에 — 그리고 나서 첫 영역으로 올라감
       if (this.filters.term || this.filters.from || this.filters.to) {
         const day = JJ.anniv.isValidISO(params.query?.at) ? params.query.at : JJ.anniv.todayISO();
         JJ.router.go("/schedule?view=list&at=" + day);
       } else JJ.router.render();
     };
     filters.onreset = () => { this.filters = {}; JJ.router.render(); };
+    // 영역별로 넘겨 보기 — HOME 과 같은 공통 엔진 (assets/js/deck.js)
+    const stopDeck = JJ.deck(root, { sec: "[data-sched-sec]", dot: "[data-sched-dot]", go: "data-sched-go", cls: "is-sched-deck" });
+    // 영역이 한 화면씩이라 아래 푸터는 숨김 (HOME 과 같음)
+    const footer = document.querySelector(".site-footer");
+    const footerWas = footer ? footer.hidden : false;
+    if (footer) footer.hidden = true;
+    if (this.jumpCal) {
+      this.jumpCal = false;
+      root.querySelector("[data-sched-sec]")?.scrollIntoView({ block: "start" });
+    }
     root.querySelector("[data-jump]").onchange = event => {
       if (event.target.value) JJ.router.go("/schedule?at=" + event.target.value + "-01&view=" + view);
     };
@@ -393,6 +513,7 @@ JJ.views.schedule = {
       const btn = ev.target.closest("button");
       if (!btn) return;
       if (btn.hasAttribute("data-retry")) { E.refresh(); return; }
+      if (btn.hasAttribute("data-filter-reset")) { this.filters = {}; JJ.router.render(); return; }
       if (btn.hasAttribute("data-add")) { openEditor(null, btn.dataset.add); return; }
       if (btn.dataset.event) {
         const event = E.get(btn.dataset.event);
@@ -462,6 +583,8 @@ JJ.views.schedule = {
     });
 
     return () => {
+      stopDeck();
+      if (footer) footer.hidden = footerWas;
       root.removeEventListener("click", onClick);
       document.removeEventListener("jj:events-sync", onSync);
       document.removeEventListener("jj:events", onChange);
