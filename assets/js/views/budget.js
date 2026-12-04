@@ -1,6 +1,6 @@
 /**
  * 여행 계획 › 신혼여행 › 예산관리 (2차 · 2026-11-29)
- * 하위 페이지 두 개 (주소 sub=overview | plan, 기본 개요)
+ * 하위 페이지 세 개 (주소 sub=overview | plan | split, 기본 개요) — 지출 분담은 views/budget-split.js (JJ.hmSplit)
  *   - 개요: 경비 계획을 자동 집계 · 시각화만 (입력 없음, 예산 설정만)
  *       위 전체 여행 예산(예산 · 예상 지출 · 막대 · 결제 완료/예정/여유) | 아래 35% 항목별 도넛 · 65% 분류별 예상 경비 표
  *   - 경비 계획: 원본 데이터 작성
@@ -123,12 +123,12 @@ JJ.hmBudget = (function () {
   /* ---------- 화면 ---------- */
   function render(ctx) {
     const q = ctx.params.query || {};
-    const sub = q.sub === "plan" ? "plan" : "overview";
+    const sub = q.sub === "plan" || (q.sub === "split" && JJ.hmSplit) ? q.sub : "overview";
     if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, edits: {}, drafts: {} }); prev = { bar: null, donut: {} }; }
     if (q.cat && q.cat !== S.qcat) { S.cat = q.cat; S.qcat = q.cat; } // 개요 표에서 고른 분류
     const m = calc(ctx);
-    const tabs = `<nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"]].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
-    return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? plan(ctx, m) : overview(ctx, m)}</div>`;
+    const tabs = `<nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"], ...(JJ.hmSplit ? [["split", "지출 분담"]] : [])].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
+    return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? plan(ctx, m) : sub === "split" ? JJ.hmSplit.render(ctx, m) : overview(ctx, m)}</div>`;
   }
 
   /* ----- 개요 ----- */
@@ -905,6 +905,7 @@ JJ.hmBudget = (function () {
   /* ---------- 상호작용 (honeymoon 의 mount 에서 위임 + 이 화면 전용 이벤트) ---------- */
   // 처리했으면 true
   function click(e, ctx) {
+    if (JJ.hmSplit && JJ.hmSplit.click(e, ctx)) return true;
     const el = e.target.closest("[data-fund-open], [data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bp-qty], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
@@ -945,7 +946,7 @@ JJ.hmBudget = (function () {
   // 표에 입력 중이면 화면을 통째로 다시 그리지 않음 (포커스 · 입력 유지) — honeymoon 의 onData 에서 부름
   function busy(root) {
     const a = document.activeElement;
-    return !!(a && root.contains(a) && a.closest(".bp-table") && a.matches("input, select"));
+    return !!(a && root.contains(a) && a.closest(".bp-table") && a.matches("input, select")) || !!(JJ.hmSplit && JJ.hmSplit.busy(root));
   }
   function onData(root) {
     if (S.saving) { S.pending = true; return; } // 칸을 옮기는 중(Tab · Enter) — 포커스가 옮겨 간 뒤에 판단
@@ -1133,8 +1134,10 @@ JJ.hmBudget = (function () {
     fitTable();
     const onResize = () => { fit(); fitTable(); };
     window.addEventListener("resize", onResize);
+    const splitOff = JJ.hmSplit && box.dataset.sub === "split" ? JJ.hmSplit.mount(box, ctx) : null;
     return () => {
       clearTimeout(t0);
+      if (splitOff) splitOff();
       if (sort) sort.abort();
       window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerdown", closeColors);

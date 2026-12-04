@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+## 2026-12-05
+
+- Claude · claude/expense-split — **v1.2** 여행 예산관리 지출 분담: 예산 줄마다 준호 · 조안 부담(전액 · 50:50 · 직접 금액/비율), 부담 예정 · 실제 부담 · 남은 부담 요약, 예산 변경 시 재확인, 서버 travelVersion 6 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_expense-split.md)
+
 ## 2026-12-04
 
 - Claude · claude/shared-balance — **v1.1** 여행 예산 공동 잔액: 환불을 공동 잔액으로 적립 · 다음 결제에 사용 · 보관자 변경 · 결제자별 정산(원본 결제 비율 유지), 서버 travelVersion 5 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_shared-balance.md)
