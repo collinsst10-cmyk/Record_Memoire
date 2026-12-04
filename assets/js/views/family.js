@@ -425,6 +425,8 @@
     return { editStory, openCats };
   }
 
+  JJ.famKit = { photoPicker, zoom }; // 일기장(views/diary.js)도 같은 사진 칸 · 사진 확대를 씀
+
   /* ---------- 전체개요 · 가족 이야기 · 사진첩 ---------- */
   JJ.views.family = {
     title: () => (tab === "overview" ? "가족일기" : TABS.find(([k]) => k === tab)[1]),
