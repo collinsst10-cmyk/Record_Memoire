@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/project-thread-u9furw | 맛집탐방 새 상위 메뉴(#eats, 사용자 요청 2026-12-04): 새 `assets/js/eats.js` · `assets/js/views/eats.js` · `assets/css/eats.css`, `index.html`(메뉴 · 로드), `router.js`(routes), `apps-script/Code.gs`(eats.json · eatGet/eatBulk) | cb086c9 | 결혼준비 · 일기 메뉴 작업이 동시에 진행 중 — index.html 메뉴 · router.js · Code.gs 가 겹칠 수 있음(서로 다른 줄, 공통 파일 변경 최소화) | handoff/HANDOFF_FROM_CLAUDE_20261205_eats.md |
 | ChatGPT | 구현·검증 완료 | chatgpt/memoire-login | **v2.0** 접속 화면 파리 빈티지 개편, PC·모바일 배경, Google 안내 개선 | 91b5bac | 접속 화면 관련 열린 PR 없음 | handoff/HANDOFF_FROM_CHATGPT_20261205_memoire-login.md |
 | Claude | PR 대기 | claude/expense-split | 여행 예산관리 지출 분담(사용자 요청): 새 `assets/js/views/budget-split.js` · `assets/css/budget-split.css`, `views/budget.js`(세 번째 탭 연결), `travel.js`(split 항목), `apps-script/Code.gs`(travelVersion 6), `config.js`(v1.3) · `index.html`, `AGENTS.md` | 486efb3 → 395061a(main 반영) | PR #120 병합 뒤 main 반영 · 충돌 해결, 버전 v1.3 | handoff/HANDOFF_FROM_CLAUDE_20261205_expense-split.md |
 | Claude | 완료 (PR #120 병합 · 2026-12-05 배포, v1.2) | claude/trips-mobile | 여행계획 모바일 최적화(사용자 요청, 이 메뉴만): 새 `assets/css/trip-mobile.css`, 필요한 곳만 `views/honeymoon.js` 등, `index.html`, `AGENTS.md`(PC 우선 예외) · `config.js`(version) | 486efb3 | 여행계획 파일을 고치는 열린 PR 없음(ChatGPT codex/packing-illustrations 「진행 중」 — packing.css 는 건드리지 않음). index.html(?v=) | handoff/HANDOFF_FROM_CLAUDE_20261205_trips-mobile.md |

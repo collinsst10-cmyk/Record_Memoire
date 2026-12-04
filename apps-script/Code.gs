@@ -12,6 +12,7 @@
  *        memories.json     추억 기록 목록
  *        cafes.json        카페탐방 (카페 · 방문 기록 · 평가)
  *        family.json       가족일기 (가족 이야기 · 분류)
+ *        eats.json         맛집탐방 (맛집 · 방문 기록 · 사람별 평가)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
  *        photos/           사진 원본(최대 1920px)과 작은 사진(480px)
@@ -73,6 +74,8 @@ function doPost(e) {
       case 'cafeGet':      return json_({ ok: true, cafes: readCafes_() });
       case 'cafeBulk':     return json_({ ok: true, cafes: cafeBulk_(p, user) });
       case 'cafeSearch':   return json_(cafeSearch_(p));
+      case 'eatGet':       return json_({ ok: true, eats: readEats_() });
+      case 'eatBulk':      return json_({ ok: true, eats: eatBulk_(p, user) });
       case 'knitGet':      return json_({ ok: true, knit: readKnit_() });
       case 'knitBulk':     return json_({ ok: true, knit: knitBulk_(p, user) });
       case 'knitFile':     return json_({ ok: true, file: knitFile_(p) });
@@ -1508,4 +1511,111 @@ function gmapsWarn_(p, user) {
     }
     return false;
   });
+}
+
+
+/* ---------------------------------------------------------
+ * 맛집탐방 — 드라이브 「Record JJ/eats.json」 에 따로 저장 (2026-12-05)
+ *   { version: 1, items: { places, visits, reviews } }
+ *   - 사이트(eats.js)는 settings 의 버전 값 대신 eatGet 이 되는지로 지원 여부를 앎 (settings 줄을 고치지 않음)
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 동시에 써도 서로의 기록을 덮어쓰지 않음
+ *   - reviews 는 사람마다 한 건(id 「방문id--p0 · p1」), 맛집을 지우면 방문 · 평가도, 방문을 지우면 평가도 지움
+ *   - 더 이상 쓰지 않는 방문 사진은 휴지통으로 (다른 기록 파일이 쓰는 파일은 남김)
+ * --------------------------------------------------------- */
+var EAT_COLLS_ = ['places', 'visits', 'reviews'];
+
+function getEatFile_() {
+  const id = props_().getProperty('EATS_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('eats.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('eats.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('EATS_ID', file.getId());
+  return file;
+}
+
+function readEats_() {
+  let doc;
+  try {
+    doc = JSON.parse(getEatFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'eats.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  EAT_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function eatFileIds_(doc) {
+  const ids = new Set();
+  doc.items.visits.forEach(function (v) {
+    (Array.isArray(v.photos) ? v.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
+  });
+  return ids;
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll, id, del: true }] }
+function eatBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const idOk = function (v) { return /^[\w-]{1,60}$/.test(String(v || '')); };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readEats_(), it = doc.items;
+    const before = eatFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || EAT_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      if (o.del) {
+        const id = String(o.id || '');
+        if (o.coll === 'places') {
+          it.places = it.places.filter(function (x) { return x.id !== id; });
+          it.visits = it.visits.filter(function (x) { return x.placeId !== id; });
+          it.reviews = it.reviews.filter(function (x) { return x.placeId !== id; });
+        } else if (o.coll === 'visits') {
+          it.visits = it.visits.filter(function (x) { return x.id !== id; });
+          it.reviews = it.reviews.filter(function (x) { return x.visitId !== id; });
+        } else it.reviews = it.reviews.filter(function (x) { return x.id !== id; });
+        return;
+      }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      if (!idOk(item.id)) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      const list = it[o.coll];
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      const merged = i >= 0 ? Object.assign({}, list[i], item) : item;
+      if (o.coll === 'places') {
+        if (!String(merged.name || '').trim()) throw codeError_('bad_request', '가게 이름을 적어 주세요.');
+      } else if (o.coll === 'visits') {
+        if (!idOk(merged.placeId) || !it.places.some(function (x) { return x.id === merged.placeId; })) throw codeError_('bad_request', '다녀온 맛집을 찾을 수 없어요. 그사이 삭제됐을 수 있어요.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(merged.date || ''))) throw codeError_('bad_request', '다녀온 날을 확인해 주세요.');
+      } else {
+        if (!it.visits.some(function (x) { return x.id === merged.visitId; })) throw codeError_('bad_request', '평가할 방문 기록을 찾을 수 없어요. 그사이 삭제됐을 수 있어요.');
+        if (merged.who !== 0 && merged.who !== 1) throw codeError_('bad_request', '평가한 사람을 확인해 주세요.');
+        if (!(merged.star >= 0 && merged.star <= 5)) throw codeError_('bad_request', '별점을 확인해 주세요.');
+      }
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 항목은 되살리지 않음
+        if (list.length >= 5000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 8000000) throw codeError_('bad_request', '맛집탐방 자료가 너무 커요.');
+    getEatFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = eatFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
 }
