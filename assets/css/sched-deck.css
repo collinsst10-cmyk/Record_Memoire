@@ -206,3 +206,146 @@ body:has(.sched-deck) .fab { display: none; }
 @media (prefers-reduced-motion: reduce) {
   html.is-sched-deck { scroll-behavior: auto; }
 }
+
+/* =========================================================
+   수채화 달력 (사용자 요청 2026-12-05 「감성 있게 · 트렌디 · 미니멀 · 수채화 인상파 그림 같은 느낌」)
+   - 격자선을 모두 지우고, 종이 위에 물감이 번진 듯한 옅은 하늘 · 버터 얼룩 + 종이 결
+   - 숫자는 가늘게 가운데, 오늘 = 버터 물감 방울, 고른 날 = 하늘 물감 방울 (가장자리는 #sd-wc 번짐 필터)
+   - 일정 = 작은 물감 점 (함께 골드 · 준호 블루 · 조안 로즈 — PC 일정 색과 같음)
+   색은 팔레트(버터 · 하늘 · 네이비) 안에서 투명도만 바꿈
+   ========================================================= */
+.sched.sched-deck {
+  --wc-paper: #FFFCF1;
+  --wc-sky: 168 198 231;      /* Dewy Blue */
+  --wc-breeze: 127 168 214;   /* Morning Breeze */
+  --wc-butter: 255 224 138;   /* Sunwashed */
+  --wc-cream: 255 242 178;    /* Buttercup Sky */
+}
+.sd-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* 종이 + 번진 물감 바탕 */
+.sched-deck .sd-view--month .sd-panel, .sched-deck .sd-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(10px, 1.6vw, 22px) clamp(8px, 1.4vw, 20px);
+  border: 0;
+  border-radius: 28px;
+  background:
+    radial-gradient(55% 45% at 6% 4%, rgb(var(--wc-sky) / .22), transparent 70%),
+    radial-gradient(40% 38% at 96% 8%, rgb(var(--wc-cream) / .7), transparent 72%),
+    radial-gradient(50% 42% at 92% 98%, rgb(var(--wc-butter) / .26), transparent 70%),
+    radial-gradient(38% 30% at 12% 96%, rgb(var(--wc-sky) / .16), transparent 70%),
+    var(--wc-paper);
+  box-shadow: 0 22px 48px -32px rgb(31 58 95 / .35), 0 1px 0 rgb(255 255 255 / .8) inset;
+}
+/* 종이 결 — 아주 옅은 잡음 */
+.sched-deck .sd-panel::after {
+  content: "";
+  position: absolute; inset: 0; z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: .16;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* 요일 머리 — 작고 가는 글자 */
+.sched-deck .month__names { margin-bottom: 4px; background: none; border: 0; }
+.sched-deck .month__names span { padding: 6px 0 8px; font-size: .75rem; letter-spacing: .14em; color: rgb(42 58 80 / .55); background: none; }
+.sched-deck .month__names span:nth-child(6) { color: rgb(var(--wc-breeze)); }
+.sched-deck .month__names span:nth-child(7) { color: #B88583; }
+
+/* 격자선 없음 */
+.sched.sched-deck .month__grid { gap: 2px; border: 0; }
+.sched.sched-deck .month__grid .cell {
+  display: flex; flex-direction: column; align-items: center;
+  border: 0; border-radius: 18px; outline: 0;
+  background: transparent; box-shadow: none; opacity: 1;
+}
+.sched.sched-deck .month__grid .cell::before { inset: 2px; border-radius: 18px; background: transparent; }
+@media (hover: hover) {
+  .sched.sched-deck .month__grid .cell:hover::before,
+  .sched.sched-deck .month__grid .cell.is-selected:hover::before { background: rgb(var(--wc-cream) / .38); }
+}
+.sched.sched-deck .month__grid .cell.is-selected,
+.sched.sched-deck .month__grid .cell.is-selected::before { background: transparent; outline: 0; }
+.sched.sched-deck .agenda-date-target { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 8px 2px 2px; }
+
+/* 숫자 — 가늘게, 가운데, 물감 방울을 깔 자리 */
+.sched.sched-deck .month__grid .cell .cell__num {
+  position: relative; z-index: 0;
+  display: inline-grid; place-items: center;
+  width: 36px; height: 36px; min-width: 0;
+  border-radius: 0; background: none; text-decoration: none;
+  font-size: 1rem; font-weight: var(--fw-2); color: var(--navy);
+  font-variant-numeric: tabular-nums; letter-spacing: .02em;
+}
+.sched.sched-deck .month__grid .cell:nth-child(7n + 6) .cell__num { color: rgb(var(--wc-breeze)); }
+.sched.sched-deck .month__grid .cell:nth-child(7n) .cell__num { color: #B88583; }
+.sched.sched-deck .month__grid .cell.is-out .cell__num { color: rgb(42 58 80 / .26); }
+.sched.sched-deck .month__grid .cell.is-out .cell__dots { opacity: .4; }
+
+/* 물감 방울 — 가운데는 맑고 가장자리에 물감이 조금 고인 모양 + 번짐 필터 */
+.sched.sched-deck .cell .cell__num::before {
+  content: "";
+  position: absolute; inset: -5px; z-index: -1;
+  border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
+  background: transparent;
+  filter: url(#sd-wc);
+  transition: background-color var(--motion-menu, .2s) var(--motion-ease, ease);
+}
+.sched.sched-deck .month__grid .cell.is-today .cell__num { font-weight: var(--fw-4); color: var(--navy); }
+.sched.sched-deck .cell.is-today .cell__num::before {
+  background: radial-gradient(circle at 42% 40%, rgb(var(--wc-butter) / .55) 0 38%, rgb(var(--wc-butter) / .78) 58%, rgb(236 196 96 / .55) 66%, transparent 72%);
+}
+.sched.sched-deck .month__grid .cell.is-selected .cell__num { font-weight: var(--fw-4); color: var(--navy); }
+.sched.sched-deck .cell.is-selected .cell__num::before {
+  transform: rotate(-12deg);
+  background: radial-gradient(circle at 45% 42%, rgb(var(--wc-sky) / .42) 0 36%, rgb(var(--wc-sky) / .72) 58%, rgb(var(--wc-breeze) / .5) 66%, transparent 72%);
+}
+/* 오늘을 고르고 있으면 두 물감이 살짝 겹침 */
+.sched.sched-deck .cell.is-today.is-selected .cell__num::before {
+  background:
+    radial-gradient(circle at 36% 38%, rgb(var(--wc-butter) / .8) 0 30%, transparent 52%),
+    radial-gradient(circle at 60% 60%, rgb(var(--wc-sky) / .6) 0 40%, rgb(var(--wc-breeze) / .45) 60%, transparent 70%);
+}
+
+/* 일정 점 — 작은 물감 점 */
+.sched.sched-deck .cell__dots { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
+.sched.sched-deck .cell__dots .dot { width: 7px; height: 7px; border-radius: 50%; filter: blur(.3px); }
+.sched.sched-deck .dot--both { background: radial-gradient(circle at 40% 40%, rgb(226 184 90 / .7), rgb(200 154 60 / .95)); }
+.sched.sched-deck .dot--p1 { background: radial-gradient(circle at 40% 40%, rgb(var(--wc-sky) / .8), rgb(var(--wc-breeze))); }
+.sched.sched-deck .dot--p2 { background: radial-gradient(circle at 40% 40%, rgb(214 168 166 / .7), #C39191); }
+
+/* PC: 날짜 아래 일정 이름 — 굵은 막대 대신 물감 점 + 글자 */
+@media (min-width: 881px) {
+  .sched.sched-deck .cell__dots { display: none; }
+  .sched.sched-deck .month__grid .cell .cell__num { width: 42px; height: 42px; font-size: 1.0625rem; }
+  .sched.sched-deck .agenda-cell-events { width: 100%; padding: 2px 8px 4px; gap: 3px; }
+  .sched.sched-deck .agenda-cell-events .chip-ev {
+    display: flex; align-items: center; gap: 6px;
+    padding: 2px 6px; border: 0; border-radius: 999px;
+    background: transparent; color: rgb(42 58 80 / .85);
+    font-size: .75rem; font-weight: var(--fw-3);
+  }
+  .sched.sched-deck .agenda-cell-events .chip-ev::before {
+    content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgb(226 184 90 / .7), rgb(200 154 60 / .95));
+  }
+  .sched.sched-deck .agenda-cell-events .chip-ev--p1::before { background: radial-gradient(circle at 40% 40%, rgb(var(--wc-sky) / .8), rgb(var(--wc-breeze))); }
+  .sched.sched-deck .agenda-cell-events .chip-ev--p2::before { background: radial-gradient(circle at 40% 40%, rgb(214 168 166 / .7), #C39191); }
+  .sched.sched-deck .agenda-cell-events .chip-ev:hover { background: rgb(var(--wc-cream) / .6); filter: none; }
+  .sched.sched-deck .agenda-cell-add { top: 8px; right: 8px; border-color: rgb(31 58 95 / .12); background: rgb(255 252 241 / .9); }
+}
+
+/* 고른 날 미리보기 줄도 같은 종이 */
+.sched-deck .sd-peek { border-color: transparent; background: rgb(255 252 241 / .85); box-shadow: 0 10px 24px -20px rgb(31 58 95 / .4); }
+
+@media (max-width: 880px) {
+  .sched-deck .sd-panel { border-radius: 24px; padding: 8px 4px; }
+  .sched.sched-deck .month__grid .cell .cell__num { width: 32px; height: 32px; font-size: .9375rem; }
+  .sched.sched-deck .month__grid .cell { border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sched.sched-deck .cell .cell__num::before { transition: none; }
+}

@@ -314,6 +314,13 @@ JJ.views.schedule = {
         ${this.form()}
         <dialog class="agenda-dialog" data-dismiss-backdrop data-details aria-labelledby="agenda-detail-title"></dialog>
 
+        <!-- 수채화 번짐 필터: 오늘 · 고른 날 · 일정 점의 가장자리를 물감처럼 (sched-deck.css 「수채화 달력」) -->
+        <svg class="sd-defs" aria-hidden="true" focusable="false"><filter id="sd-wc" x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="6" xChannelSelector="R" yChannelSelector="G" result="d"/>
+          <feGaussianBlur in="d" stdDeviation="0.6"/>
+        </filter></svg>
+
         <!-- ① 달력 — 한 화면에 달력 전체 -->
         <section class="sd-sec sd-sec--cal" data-sched-sec aria-label="달력">
           <div class="container sd-cal">
