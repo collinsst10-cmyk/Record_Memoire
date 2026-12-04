@@ -5,7 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
-- Claude · claude/project-thread-qejizi — **v3.8** 일정 달력을 일요일 시작(일 월 화 수 목 금 토)으로 — 월간 · 주간, 주말 숫자 색 위치 맞춤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-sunday.md)
+- Claude · claude/project-thread-qejizi — **v3.8** 일정 달력을 일요일 시작(일 월 화 수 목 금 토)으로 — 월간 · 주간 · HOME 「이번 주 일정」, 주말 숫자 색 위치 맞춤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-sunday.md)
 - Claude · claude/project-thread-owxjtp — **v3.7** 메뉴 정리: 휴대폰 하단 탭바 10칸 → 홈 · 일정 · 일기 · 여행 · 전체(묶음별 전체 메뉴 시트, 맛집탐방 · 관리자 포함), PC 상단 12개 → 7개(「우리의 기록」「함께 다니기」 묶음 펼침 메뉴) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_menu-tidy.md)
 - Claude · claude/project-thread-qejizi — **v3.6** 휴대폰 일정 화면: 영역 하나가 탭바 위까지 딱 한 화면에 들어오게(넘치는 다가오는 일정 · 찾기는 영역 안에서 스크롤), 본문이 탭바 뒤로 겹치던 문제 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-phone-fit.md)
 - Claude · claude/project-thread-qejizi — **v3.5** 일정 등록 화면 손질: 큰 제목 칸 · 색 점 알약 담당자 · 날짜 한 줄과 오늘/내일/모레 · 종일/시간 토글 · 끝 시간 자동(+1시간) · 휴대폰 전체 화면 시트, 다가오는 일정 카드의 시간과 작성자 이름이 붙어 보이던 문제 수정 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-event-form.md)

@@ -138,19 +138,10 @@ JJ.views.schedule = {
   },
 
 
-  // 달력 한 주는 일요일 시작 — 일 월 화 수 목 금 토 (사용자 요청 2026-12-05, v3.8)
-  // 일정 저장소(JJ.events)의 주차 계산(월요일 시작 · HOME 「이번 주 일정」)은 그대로 두고 달력 화면에서만 씀
+  // 달력 한 주는 일요일 시작 — 일 월 화 수 목 금 토 (사용자 요청 2026-12-05, v3.8). 주 계산은 JJ.events(일요일 시작)와 같음
   DAYS: ["일", "월", "화", "수", "목", "금", "토"],
-  sunStart(d) { const E = JJ.events; return E.addDays(d, -((E.weekday(d) + 1) % 7)); },
-  // 주 이름 — 그 주(일~토)의 목요일이 속한 달의 N주 (월요일 시작 때와 같은 규칙)
-  calWeek(d) {
-    const E = JJ.events;
-    const start = this.sunStart(d);
-    const thu = E.addDays(start, 4);
-    const [y, m, dd] = thu.split("-").map(Number);
-    const n = Math.ceil(dd / 7);
-    return { start, end: E.addDays(start, 6), label: `${m}월 ${n}주`, year: y, month: m, weekNo: n };
-  },
+  sunStart(d) { return JJ.events.weekStart(d); },
+  calWeek(d) { return JJ.events.weekInfo(d); },
 
   renderWeek(at, day) {
     const { events: E, esc, date } = JJ;
