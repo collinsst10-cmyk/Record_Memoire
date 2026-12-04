@@ -11,7 +11,7 @@
   onScroll();
 
   let marks = [];
-  const spot = (a) => (a.matches(".tabbar__item") && a.querySelector(".icon")) || a; // 탭바는 아이콘 배경이 선택 표시
+  const spot = (a) => a; // 선택 표시는 메뉴 자체의 배경 (탭바도 알약 전체 — 2026-12-05)
   // 라우트 변경 시: 활성 메뉴 표시, 기록 화면에서는 탭바·기록 버튼 숨김(입력에 집중)
   document.addEventListener("jj:route", (e) => {
     const navKey = e.detail.nav;

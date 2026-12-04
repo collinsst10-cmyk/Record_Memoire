@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-owxjtp — **v3.10** 휴대폰 탭바: 떠 있는 알약 모양(지금 메뉴 = 네이비 알약 · 나머지 = 둥근 아이콘), 조안코안을 탭바에 바로(여행은 「전체」로) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_tabbar-pill.md)
 - Claude · claude/project-thread-owxjtp — **v3.9** 메뉴 합치기: 일기장 + 우리의 이야기 → 「우리의 일기」, 가족일기 + 마지 → 「가족일기」(같은 탭 줄 · 주소와 데이터는 그대로), PC 묶음 메뉴 · 전체 메뉴 시트 정리 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_menu-merge.md)
 - Claude · claude/project-thread-qejizi — **v3.8** 일정 달력을 일요일 시작(일 월 화 수 목 금 토)으로 — 월간 · 주간 · HOME 「이번 주 일정」, 주말 숫자 색 위치 맞춤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-sunday.md)
 - Claude · claude/project-thread-owxjtp — **v3.7** 메뉴 정리: 휴대폰 하단 탭바 10칸 → 홈 · 일정 · 일기 · 여행 · 전체(묶음별 전체 메뉴 시트, 맛집탐방 · 관리자 포함), PC 상단 12개 → 7개(「우리의 기록」「함께 다니기」 묶음 펼침 메뉴) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_menu-tidy.md)

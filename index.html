@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261204-version">
   <link rel="stylesheet" href="assets/css/calm.css?v=20261205-tabbar5">
-  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261205-merge">
+  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261205-pill">
   <link rel="stylesheet" href="assets/css/home-deck.css?v=20261205-mood2">
   <link rel="stylesheet" href="assets/css/travel.css?v=20261201-panel">
   <link rel="stylesheet" href="assets/css/places.css?v=20261201-panel">
@@ -201,25 +201,25 @@
     </div>
   </footer>
 
-  <!-- 모바일 전용: 하단 탭바 — 자주 쓰는 4개 + 「전체」(사용자 요청 2026-12-05: 10칸이 답답함). 나머지 메뉴는 전체 메뉴 시트(nav-menu.js) -->
+  <!-- 모바일 전용: 하단 탭바 — 홈 · 일정 · 일기 · 조안코안 + 「전체」(사용자 요청 2026-12-05: 조안코안은 바로 보이게, 떠 있는 알약 모양). 나머지 메뉴는 전체 메뉴 시트(nav-menu.js) -->
   <nav class="tabbar" aria-label="주요 메뉴">
-    <a class="tabbar__item" href="#/" data-nav="home">
+    <a class="tabbar__item" href="#/" data-nav="home" aria-label="홈">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
       <span>홈</span>
     </a>
-    <a class="tabbar__item" href="#/schedule" data-nav="schedule">
+    <a class="tabbar__item" href="#/schedule" data-nav="schedule" aria-label="일정">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>
       <span>일정</span>
     </a>
-    <a class="tabbar__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story">
+    <a class="tabbar__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story" aria-label="일기">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg>
       <span>일기</span>
     </a>
-    <a class="tabbar__item" href="#/trips" data-nav="trips">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
-      <span>여행</span>
+    <a class="tabbar__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-challenges knit-patterns knit-photos" aria-label="조안코안">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
+      <span>조안코안</span>
     </a>
-    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding knit-overview knit-works knit-challenges knit-patterns knit-photos admin" data-menu-open aria-haspopup="dialog" aria-controls="menu-sheet">
+    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="trips family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
       <span>전체</span>
     </button>
@@ -264,7 +264,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261205-v3-9"></script>
+  <script src="assets/js/config.js?v=20261205-v3-10"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -348,6 +348,6 @@
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/overlay.js?v=20261129-item-manage"></script>
   <script src="assets/js/router.js?v=20261205-eats-diary-wedding"></script>
-  <script src="assets/js/app.js?v=20261130-menu"></script>
+  <script src="assets/js/app.js?v=20261205-pill"></script>
   <script src="assets/js/nav-menu.js?v=20261205-menu"></script></body>
 </html>
