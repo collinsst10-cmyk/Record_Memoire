@@ -455,82 +455,268 @@
 body.is-locked { overflow: hidden; }
 body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, .fab) { visibility: hidden; }
 
-#gate {
+/* 접속 화면: 전체 사진 위에 브랜드와 인증 카드를 배치 */
+@font-face {
+  font-family: "Mémoire Signature";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/login/great-vibes.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Mémoire Serif";
+  font-style: normal;
+  font-weight: 500 600;
+  font-display: swap;
+  src: url("../fonts/login/cormorant.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Mémoire Serif";
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/login/cormorant-italic.woff2") format("woff2");
+}
+
+.gate-overlay {
+  --gate-photo: url("../img/login/memoire-login-desktop.webp");
+  --gate-stamp-position: 44% 25%;
   position: fixed;
   inset: 0;
   z-index: 45;
   overflow-y: auto;
-  background: var(--c-bg);
+  overscroll-behavior: contain;
+  background: var(--gate-bg) var(--gate-photo) 50% 65% / cover no-repeat;
+  color: var(--gate-ink);
+  animation: gate-appear var(--motion-content) var(--motion-ease);
+}
+
+.gate-overlay.is-leaving {
+  pointer-events: none;
+  animation: gate-leave var(--motion-exit) var(--motion-ease) forwards;
 }
 
 .gate {
-  min-height: 100%;
   display: grid;
-  place-items: center;
-  padding: max(22px, env(safe-area-inset-top)) var(--gutter) max(22px, env(safe-area-inset-bottom));
-}
-#gate { background: var(--cloud-puff); }
-#gate .gate__card {
-  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
   justify-items: center;
-  gap: clamp(20px, 4vw, 34px);
-  width: min(100%, 31rem);
-  padding: clamp(16px, 4vw, 38px) 0;
+  min-height: 100%;
+  padding: max(var(--sp-5), env(safe-area-inset-top)) max(var(--sp-5), env(safe-area-inset-right))
+    max(var(--sp-5), env(safe-area-inset-bottom)) max(var(--sp-5), env(safe-area-inset-left));
   text-align: center;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
 }
-.gate__brand { display: block; width: min(76%, 300px); height: auto; }
-.gate__intro, .gate__auth { width: 100%; }
-.gate__eyebrow {
-  color: var(--c-ink-soft);
-  font-size: clamp(.62rem, 2.15vw, .74rem);
-  font-weight: var(--fw-5);
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-.gate__title {
-  margin-top: 9px;
-  color: var(--navy);
-  font-family: "Noto Serif KR", Batang, AppleMyungjo, serif;
-  font-size: clamp(1.65rem, 5vw, 2.5rem);
-  font-weight: 400;
-  line-height: 1.25;
-  outline: none;
-}
-.gate__desc, .gate__access { margin-top: 10px; font-size: var(--fs-sm); color: var(--c-ink-soft); }
-.gate__desc { word-break: keep-all; }
-.gate__access { font-size: var(--fs-xs); }
-.gate__button, .gate__loading { min-height: 44px; display: flex; justify-content: center; align-items: center; }
-.gate__auth .btn { min-height: 44px; }
-.gate__loading { gap: 10px; color: var(--navy); font-size: var(--fs-sm); }
-.gate__msg {
-  width: fit-content;
+
+.gate__brand {
+  align-self: start;
   max-width: 100%;
-  margin: 14px auto 0;
-  padding: 8px 12px;
-  border: 1px solid var(--c-line-strong);
-  border-radius: 6px;
-  background: var(--c-surface);
-  color: var(--navy);
-  font-size: var(--fs-sm);
-  overflow-wrap: anywhere;
+  padding: clamp(2rem, 12vh, 8rem) var(--sp-2) 0;
+  text-shadow: 0 1px 16px var(--gate-ivory);
 }
-.gate__ornament { display: flex; align-items: center; gap: 9px; color: #926719; }
-.gate__ornament::before, .gate__ornament::after { content: ""; width: 28px; height: 1px; background: var(--c-line-strong); }
+
+.gate__signature {
+  font-family: "Mémoire Signature", cursive;
+  font-weight: var(--fw-4);
+  font-size: clamp(2rem, 3.8vw, 4.25rem);
+  line-height: 1.1;
+}
+
+.gate__wordmark {
+  margin-top: .23em;
+  padding-inline-start: .12em;
+  font-family: "Mémoire Serif", var(--font-names);
+  font-size: clamp(2.625rem, 5.4vw, 6rem);
+  font-weight: var(--fw-5);
+  letter-spacing: .12em;
+  line-height: .96;
+}
+
+.gate__subtitle {
+  margin-top: .4em;
+  font-family: "Mémoire Serif", var(--font-names);
+  font-weight: var(--fw-6);
+  font-size: clamp(.7rem, 1.4vw, 1.15rem);
+  letter-spacing: .24em;
+}
+
+.gate__ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  color: var(--gate-gold);
+  line-height: 1;
+}
+
+.gate__ornament::before, .gate__ornament::after {
+  content: "";
+  width: clamp(1.5rem, 4vw, 3.25rem);
+  height: 1px;
+  background: var(--gate-line);
+}
+
+.gate .gate__card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: var(--sp-4);
+  width: min(90%, 39rem);
+  min-height: min(76vh, 44rem);
+  margin: 0;
+  padding: clamp(3.5rem, 6vw, 6rem) clamp(1.25rem, 3vw, 3.5rem);
+  border: 1px solid var(--gate-glass-border);
+  border-radius: clamp(1.375rem, 3vw, 3rem);
+  background: var(--gate-glass-fallback);
+  box-shadow: var(--gate-shadow);
+}
+
+@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
+  .gate .gate__card {
+    background: var(--gate-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+.gate__stamp {
+  position: absolute;
+  top: clamp(1.25rem, 3vw, 2.75rem);
+  right: clamp(1.5rem, 4vw, 4rem);
+  width: clamp(2.5rem, 6vw, 5rem);
+  aspect-ratio: 4 / 5;
+  border: .24rem solid var(--gate-ivory);
+  background: var(--gate-photo) var(--gate-stamp-position) / 475% auto no-repeat;
+  outline: 1px dashed var(--gate-ivory);
+  box-shadow: 0 2px 6px var(--gate-line);
+  filter: sepia(.5);
+  transform: rotate(-9deg);
+  pointer-events: none;
+}
+
+.gate__title {
+  color: var(--gate-ink);
+  font-family: "Mémoire Serif", var(--font-names);
+  font-style: italic;
+  font-size: clamp(3.25rem, 6.5vw, 6rem);
+  font-weight: var(--fw-5);
+  line-height: 1;
+}
+
+.gate__title:focus { outline: none; }
+
+.gate__desc {
+  max-width: 26ch;
+  color: var(--gate-ink);
+  line-height: var(--lh-snug);
+  text-wrap: balance;
+}
+
+.gate__auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(100%, 25rem);
+  margin-top: var(--sp-3);
+}
+
+.gate__button, .gate__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+.gate__action {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--gate-line);
+  border-radius: var(--radius-pill);
+  background: var(--gate-ivory);
+  color: var(--gate-ink);
+  font-weight: var(--fw-5);
+}
+
+.gate__action:hover { border-color: var(--gate-gold); }
+.gate__action:focus-visible { outline-color: var(--gate-gold); }
+.gate__loading { gap: var(--sp-2); font-size: var(--fs-sm); }
+.gate__access { color: var(--gate-muted); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+
+.gate__msg {
+  max-width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--gate-line);
+  border-radius: var(--radius-md);
+  background: var(--gate-ivory);
+  color: var(--gate-ink);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+}
+
 .gate__spinner {
   width: 20px;
   height: 20px;
   flex: none;
-  border: 2px solid var(--c-line-strong);
-  border-top-color: var(--navy);
+  border: 2px solid var(--gate-line);
+  border-top-color: var(--gate-gold);
   border-radius: 50%;
-  animation: gate-spin .9s linear infinite;
+  animation: gate-spin var(--motion-page) linear infinite;
 }
+
+@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
+  .gate-overlay {
+    --gate-photo: url("../img/login/memoire-login-mobile.webp");
+    --gate-stamp-position: 93% 40%;
+    background-position: 50% 66%;
+  }
+
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: clamp(1rem, 4vh, 2.5rem);
+    padding: max(clamp(2.25rem, 10vh, 6.5rem), env(safe-area-inset-top))
+      max(var(--sp-4), env(safe-area-inset-right)) max(var(--sp-5), env(safe-area-inset-bottom))
+      max(var(--sp-4), env(safe-area-inset-left));
+  }
+
+  .gate__brand { padding: 0; }
+  .gate__signature { font-size: clamp(1.9rem, 8vw, 3.2rem); }
+  .gate__wordmark { font-size: clamp(2.6rem, 12vw, 5.2rem); }
+  .gate__subtitle { font-size: clamp(.7rem, 3.2vw, 1rem); }
+  .gate__ornament { margin-top: var(--sp-3); }
+
+  .gate .gate__card {
+    width: min(100%, 29rem);
+    min-height: 0;
+    gap: var(--sp-3);
+    padding: clamp(1.6rem, 5vw, 2.5rem) clamp(.8rem, 4vw, 1.75rem);
+  }
+
+  .gate__stamp { top: .8rem; right: 1.15rem; width: 1.85rem; }
+  .gate__title { font-size: clamp(3rem, 12vw, 4.5rem); }
+  .gate__desc { font-size: var(--fs-sm); }
+  .gate__auth { margin-top: var(--sp-2); }
+}
+
+@media (max-height: 550px) {
+  .gate { padding-top: max(var(--sp-4), env(safe-area-inset-top)); gap: var(--sp-3); }
+  .gate .gate__card { padding-block: var(--sp-5); }
+  .gate__stamp { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .gate__spinner { animation: none; }
+  .gate-overlay, .gate-overlay.is-leaving, .gate__spinner { animation: none; }
 }
+
+@keyframes gate-appear { from { opacity: .85; } }
+@keyframes gate-leave { to { opacity: 0; } }
 @keyframes gate-spin { to { transform: rotate(360deg); } }
 
 /* ---------- 대표 사진 영역 (JJ.ui.heroPhoto) ----------

@@ -106,7 +106,7 @@ JJ.cloud = (function () {
     if (gisPromise) return gisPromise;
     gisPromise = new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = "https://accounts.google.com/gsi/client";
+      s.src = "https://accounts.google.com/gsi/client?hl=ko";
       s.async = true;
       s.onload = resolve;
       s.onerror = () => { gisPromise = null; reject(codedError("network", "구글 로그인 도구를 불러오지 못했어요.")); };
@@ -143,14 +143,25 @@ JJ.cloud = (function () {
     });
 
     async function showButton() {
-      renderGate({ loading: "Google 로그인을 준비하고 있어요." });
+      renderGate({ loading: "Google 로그인을 준비하고 있어요.", notice });
       try {
         await loadGis();
         initGis();
         renderGate({ notice });
-        google.accounts.id.renderButton(document.getElementById("gsi-button"), {
-          theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: 260,
-        });
+        const button = document.getElementById("gsi-button");
+        let width = 0;
+        const fitButton = () => {
+          const available = Math.min(400, button.clientWidth);
+          if (available <= 0 || available === width) return;
+          width = available;
+          button.replaceChildren();
+          google.accounts.id.renderButton(button, {
+            theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: "ko", width: String(width),
+          });
+        };
+        fitButton();
+        gateButtonObserver = new ResizeObserver(fitButton);
+        gateButtonObserver.observe(button);
         google.accounts.id.prompt();
       } catch (e) {
         renderGate({ notice: "google", retry: true });
@@ -171,50 +182,71 @@ JJ.cloud = (function () {
 
   /* ---------- 잠금 화면 ---------- */
   let booting = false;
+  let gateButtonObserver;
 
-  function hideGate() {
-    const el = document.getElementById("gate");
-    if (el) el.remove();
-    document.body.classList.remove("is-locked");
+  function stopGateButtonObserver() {
+    gateButtonObserver?.disconnect();
+    gateButtonObserver = null;
   }
 
+  function hideGate() {
+    stopGateButtonObserver();
+    const el = document.getElementById("gate");
+    document.body.classList.remove("is-locked");
+    if (!el) return;
+
+    // 다시 잠기는 경우에도 이전 덮개가 새 접속 화면을 가로막지 않게 합니다.
+    el.inert = true;
+    el.querySelector("#gate-title").removeAttribute("id");
+    el.querySelector("#gate-description").removeAttribute("id");
+    el.removeAttribute("id");
+    el.classList.add("is-leaving");
+    const fade = el.getAnimations?.()[0];
+    if (fade) fade.finished.then(() => el.remove(), () => el.remove());
+    else el.remove();
+  }
 
   const GATE_NOTICES = {
-    expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
+    expired: "로그인 시간이 지났어요. Google 계정으로 다시 로그인해 주세요.",
     reauth: "계정을 다시 확인해 주세요.",
-    forbidden: "이 계정은 이용할 수 없어요. 등록된 Google 계정으로 로그인해 주세요.",
-    google: "Google 로그인 버튼을 불러오지 못했어요. 다시 시도해 주세요.",
-    network: "연결이 원활하지 않아요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.",
+    forbidden: "접근 권한이 없는 계정이에요. 등록된 Google 계정으로 로그인해 주세요.",
+    google: "Google 로그인을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+    network: "인터넷 연결을 확인한 뒤 다시 시도해 주세요.",
     unavailable: "기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
   };
 
   function renderGate({ loading, notice, retry, switchAccount } = {}) {
+    stopGateButtonObserver();
     document.body.classList.add("is-locked");
     let el = document.getElementById("gate");
     if (!el) {
       el = document.createElement("div");
       el.id = "gate";
+      el.className = "gate-overlay";
       document.body.appendChild(el);
     }
     const message = GATE_NOTICES[notice];
+    const messageRole = notice === "expired" || notice === "reauth" ? "status" : "alert";
     el.innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
-        <div class="gate__card">
-          <img class="gate__brand" src="assets/img/brand/logo-junho-joan.webp" alt="Junho &amp; Joan — Our Little Archive" width="900" height="263">
-          <div class="gate__intro">
-            <p class="gate__eyebrow">A Private Place for Our Memories</p>
-            <h1 class="gate__title" id="gate-title" tabindex="-1">우리의 작은 아카이브</h1>
-            <p class="gate__desc" id="gate-description">함께한 순간과 소중한 시간을 기록하는 공간입니다.</p>
-          </div>
-          <div class="gate__auth">
-            ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
-              : retry ? '<button class="btn btn--secondary" type="button" data-retry>다시 시도</button>'
-              : switchAccount ? '<button class="btn btn--secondary" type="button" data-switch>다른 계정으로 로그인</button>'
-              : '<div id="gsi-button" class="gate__button"></div>'}
-            <p class="gate__access">등록된 Google 계정으로만 이용할 수 있습니다.</p>
-            ${message ? `<p class="gate__msg" role="${notice === "reauth" ? "status" : "alert"}">${JJ.esc(message)}</p>` : ""}
-          </div>
+        <div class="gate__brand">
+          <p class="gate__signature" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
+          <p class="gate__wordmark" lang="fr">MÉMOIRE</p>
+          <p class="gate__subtitle" lang="en">OUR LITTLE ARCHIVE</p>
           <span class="gate__ornament" aria-hidden="true">✦</span>
+        </div>
+        <div class="gate__card">
+          <span class="gate__stamp" aria-hidden="true"></span>
+          <h1 class="gate__title" id="gate-title" lang="en" tabindex="-1">Welcome</h1>
+          <p class="gate__desc" id="gate-description">두 사람의 작은 아카이브에 오신 것을 환영해요.</p>
+          <div class="gate__auth">
+            ${message ? `<p class="gate__msg" role="${messageRole}">${JJ.esc(message)}</p>` : ""}
+            ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
+              : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
+              : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
+              : '<div id="gsi-button" class="gate__button"></div>'}
+          </div>
+          ${notice === "forbidden" ? "" : '<p class="gate__access">등록된 Google 계정으로만 이용할 수 있어요.</p>'}
         </div>
       </section>`;
     if (!loading) el.querySelector("#gate-title").focus({ preventScroll: true });

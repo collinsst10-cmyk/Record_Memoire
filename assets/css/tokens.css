@@ -151,3 +151,17 @@
     --stripe-w: 12px;
   }
 }
+
+/* 접속 화면 전용 파리 빈티지 팔레트 */
+.gate-overlay {
+  --gate-bg: #efdfcf;
+  --gate-ink: #442d1c;
+  --gate-muted: #5c4635;
+  --gate-gold: #8c6b46;
+  --gate-line: rgba(125, 90, 58, .32);
+  --gate-ivory: #fffaf4;
+  --gate-glass: rgba(255, 248, 238, .55);
+  --gate-glass-fallback: rgba(255, 248, 238, .90);
+  --gate-glass-border: rgba(255, 253, 248, .82);
+  --gate-shadow: 0 20px 64px rgba(73, 44, 22, .16), inset 0 1px 1px rgba(255, 255, 255, .76);
+}
