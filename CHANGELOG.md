@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
 
+## 2026-12-04
+
+- Claude · claude/pwa — 홈 화면 앱(PWA) 설치: manifest · JJ 아이콘(사용자 제공) · 아이폰 태그, 서비스 워커 없음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_pwa.md)
+
 ## 2026-12-01
 
 - Claude · claude/cafe-mobile — 카페탐방 모바일 최적화(사용자 요청): 다섯 화면 · 팝업 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-mobile.md)
