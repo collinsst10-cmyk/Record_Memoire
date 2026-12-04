@@ -1,5 +1,5 @@
 /** 홈 — 영역별로 넘겨 보는 화면 (사용자 요청 2026-12-05)
- *  긴 스크롤 대신 한 화면 = 한 영역. 표지 → 우리의 날들 · 이번 주 → 최근 추억 → 둘러보기.
+ *  긴 스크롤 대신 한 화면 = 한 영역. 표지 → 우리의 날들 · 이번 주 → 최근 추억 (둘러보기는 사용자 요청으로 뺌, 2026-12-05).
  *  - 넘기기: 마우스 휠 · 트랙패드 한 번 = 한 영역, 키보드(↑↓ · PageUp/Down · Space · Home/End),
  *    휴대폰은 손가락으로 밀면 브라우저의 스크롤 스냅이 한 영역씩 맞춰 줌
  *  - 오른쪽 점 메뉴 · 표지 아래 화살표로 바로 이동
@@ -14,7 +14,6 @@ JJ.views.home = {
     { id: "cover", label: "표지" },
     { id: "days", label: "우리의 날들" },
     { id: "memories", label: "최근 추억" },
-    { id: "menus", label: "둘러보기" },
   ],
 
   render() {
@@ -37,11 +36,10 @@ JJ.views.home = {
     return `
       <div class="home-deck" data-home-deck>
         <!-- ① 표지 -->
-        <section class="home-sec hero3" data-home-sec="cover" aria-label="${names}">
-          <div class="container hero3__inner hero3__inner--editorial">
-            ${ui.pageHead({ overline: "Home", title: "우리의 공간", desc: "두 사람의 소중한 시간을 담는 곳", ornament: "sun", embedded: true })}
+        <section class="home-sec hero3 home-cover" data-home-sec="cover" aria-label="${names}">
+          <div class="container home-cover__inner">
             <!-- 대표 사진 영역: 배경 아치 · 사진 · 꽃다발 그림 · 색 점 (JJ.ui.heroPhoto, components.js) -->
-            <div class="hero3__visual">
+            <div class="hero3__visual" data-reveal>
               ${ui.heroPhoto({
                 memory: feat,
                 href: feat ? `#/memories/${feat.id}` : "#/new",
@@ -49,14 +47,20 @@ JJ.views.home = {
               })}
             </div>
 
-            <div class="hero3__text">
-              <p class="hero3__names">${n0} &amp; ${n1}</p>
-              <p class="hero3__date"><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
-
-              <p class="hero3__lead">함께 걸어온 날들을 사진과 글로 모아 두었어요. 웃음과 설렘, 평범했던 하루까지. 시간이 지나 다시 펼쳤을 때 그날의 공기까지 떠오를 수 있도록.</p>
-              <div class="hero3__actions">
-                <a class="btn editorial-button" href="#/story">우리의 이야기 보기</a>
-                <a class="btn editorial-button editorial-button--icon" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
+            <!-- 청첩장처럼: 작은 머리글 → 큰 이름(JUNHO / and / JOAN) → 짧은 선 → 날짜 · D+ → 한 줄 글 -->
+            <div class="home-cover__text">
+              <p class="home-cover__eyebrow" data-reveal>Our little archive</p>
+              <h1 class="hero3__title home-cover__names" data-reveal>
+                <span class="hero3__line">${n0}</span>
+                <span class="hero3__and">and</span>
+                <span class="hero3__line">${n1}</span>
+              </h1>
+              <span class="hero3__rule" data-reveal aria-hidden="true"></span>
+              <p class="hero3__date" data-reveal><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
+              <p class="home-cover__lead" data-reveal>함께 걸어온 날들을,<br>천천히 한 장씩 모아 두는 곳.</p>
+              <div class="home-cover__actions" data-reveal>
+                <a class="home-cover__link" href="#/story">우리의 이야기 ${icon("arrow")}</a>
+                <a class="hero3__round" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
               </div>
             </div>
           </div>
@@ -67,7 +71,7 @@ JJ.views.home = {
         <section class="home-sec home-days" data-home-sec="days" aria-labelledby="home-days-title">
           <div class="container home-sec__inner">
             ${this.head("home-days-title", "Our Days", "우리의 날들", "함께한 날과 이번 주의 약속")}
-            <div class="home-days__grid">
+            <div class="home-days__grid" data-reveal>
               ${this.dayCard(since)}
               ${this.weekCard()}
             </div>
@@ -82,16 +86,8 @@ JJ.views.home = {
               `<a class="link-arrow" href="#/memories">추억 모두 보기 ${icon("arrow")}</a>`)}
             ${this.recent()}
           </div>
-          ${next(3)}
         </section>
 
-        <!-- ④ 둘러보기 — 상단 메뉴를 그대로 읽어 만듦 (메뉴가 늘어나면 저절로 늘어남) -->
-        <section class="home-sec home-menus" data-home-sec="menus" aria-labelledby="home-menus-title">
-          <div class="container home-sec__inner">
-            ${this.head("home-menus-title", "Explore", "둘러보기", "우리 공간의 모든 메뉴")}
-            ${this.menus()}
-          </div>
-        </section>
       </div>
 
       <nav class="home-dots" aria-label="HOME 영역">
@@ -107,7 +103,7 @@ JJ.views.home = {
   head(id, en, title, desc, aside) {
     const { esc } = JJ;
     return `
-      <header class="home-head">
+      <header class="home-head" data-reveal>
         <div>
           <p class="home-head__en">${esc(en)}</p>
           <h2 class="home-head__title" id="${esc(id)}">${esc(title)}</h2>
@@ -196,61 +192,13 @@ JJ.views.home = {
       </div>`;
     }
     return `
-      <div class="home-recent__grid">
+      <div class="home-recent__grid" data-reveal>
         ${list.map((m) => `<div class="home-recent__item" data-memory="${JJ.esc(m.id)}">${ui.memoryCard(m, { ratio: "land", excerpt: false })}</div>`).join("")}
       </div>
       <p class="home-recent__more">
         <a class="link-arrow" href="#/timeline">타임라인 ${icon("arrow")}</a>
         <a class="link-arrow" href="#/albums">앨범 ${icon("arrow")}</a>
       </p>`;
-  },
-
-  // 메뉴별 한 줄 소개 — 상단 메뉴의 data-nav 앞부분으로 찾음. 없는 메뉴는 소개 없이 이름만
-  MENU_DESC: {
-    schedule: "함께하는 일정과 약속",
-    story: "우리가 걸어온 이야기",
-    family: "가족과 함께한 날들",
-    maji: "마지의 일상 기록",
-    cafes: "함께 다닌 카페 탐험",
-    trips: "신혼 · 해외 · 국내 여행 준비",
-    wedding: "결혼 준비 기록",
-    knit: "조안의 뜨개 작품과 도안",
-    diary: "둘이 함께 쓰는 일기",
-    eats: "가고 싶은 맛집 · 다녀온 맛집",
-  },
-  // 하단 탭바에 없는 메뉴의 그림 (가는 선)
-  MENU_ART: {
-    eats: '<path d="M4 11h16a8 8 0 0 1-16 0ZM9 4v4M12 3v5M15 4v4M7 21h10"/>',
-  },
-  // 상단 메뉴(index.html 의 .site-nav)를 읽어 바로가기 칸을 만듦 — 새 메뉴를 넣어도 이 파일은 고칠 필요 없음
-  // 그림은 하단 탭바(.tabbar)에 같은 주소가 있으면 그 아이콘을 빌려 씀
-  menus() {
-    const { esc, icon } = JJ;
-    const items = [];
-    document.querySelectorAll(".site-nav__list > li").forEach((li) => {
-      const link = li.querySelector(".site-nav__link");
-      if (!link) return;
-      const first = li.querySelector(".nav-drop__menu a[href]");
-      const href = (first || link).getAttribute("href") || "";
-      const navKey = ((li.querySelector("[data-nav]") || {}).dataset || {}).nav || "";
-      const key = navKey.split("-")[0];
-      if (!href.startsWith("#/") || key === "home" || key === "admin") return;
-      const tab = document.querySelector(`.tabbar a[href="${CSS.escape(href)}"] svg`);
-      const art = tab ? tab.outerHTML : this.MENU_ART[key] ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${this.MENU_ART[key]}</svg>` : icon("arrow");
-      items.push({ href, key, label: link.textContent.trim(), art });
-    });
-    if (!items.length) return "";
-    return `
-      <ul class="home-menus__grid" role="list">
-        ${items.map((it) => `
-          <li data-menu="${esc(it.key)}">
-            <a class="home-menu" href="${esc(it.href)}">
-              <span class="home-menu__art" aria-hidden="true">${it.art}</span>
-              <span class="home-menu__name">${esc(it.label)}</span>
-              ${this.MENU_DESC[it.key] ? `<span class="home-menu__desc">${esc(this.MENU_DESC[it.key])}</span>` : ""}
-            </a>
-          </li>`).join("")}
-      </ul>`;
   },
 
   mount(root) {
@@ -279,6 +227,8 @@ JJ.views.home = {
     const dots = Array.from(root.querySelectorAll("[data-home-dot]"));
     if (!secs.length) return () => {};
     html.classList.add("is-home-deck");
+    // 영역 안에서 나타나는 순서 (home-deck.css 의 --ri → 조금씩 늦게)
+    secs.forEach((s) => s.querySelectorAll("[data-reveal]").forEach((el, k) => el.style.setProperty("--ri", k)));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let idx = 0, locked = false, armed = true, lastWheel = 0, unlockTimer = 0, raf = 0;
 
@@ -302,7 +252,7 @@ JJ.views.home = {
         if (k === i) d.setAttribute("aria-current", "true");
         else d.removeAttribute("aria-current");
       });
-      secs.forEach((s, k) => s.classList.toggle("is-current", k === i));
+      secs.forEach((s, k) => { s.classList.toggle("is-current", k === i); if (k === i) s.classList.add("is-seen"); });
     };
     const unlock = () => {
       clearTimeout(unlockTimer);
@@ -384,12 +334,14 @@ JJ.views.home = {
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("scrollend", onScrollEnd);
     root.addEventListener("click", onClick);
-    mark(nearest());
+    // 처음 그린 다음 장면에서 표시 → 첫 영역도 살며시 나타남
+    let first = requestAnimationFrame(() => { first = requestAnimationFrame(() => { first = 0; mark(nearest()); }); });
 
     return () => {
       html.classList.remove("is-home-deck");
       clearTimeout(unlockTimer);
       if (raf) cancelAnimationFrame(raf);
+      if (first) cancelAnimationFrame(first);
       window.removeEventListener("wheel", onWheel);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onScroll);
