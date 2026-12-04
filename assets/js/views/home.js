@@ -1,5 +1,5 @@
 /** 홈 — 영역별로 넘겨 보는 화면 (사용자 요청 2026-12-05)
- *  긴 스크롤 대신 한 화면 = 한 영역. 표지 → 우리의 날들 · 이번 주 → 최근 추억 → 둘러보기.
+ *  긴 스크롤 대신 한 화면 = 한 영역. 표지 → 우리의 날들 · 이번 주 → 최근 추억 (둘러보기는 사용자 요청으로 뺌, 2026-12-05).
  *  - 넘기기: 마우스 휠 · 트랙패드 한 번 = 한 영역, 키보드(↑↓ · PageUp/Down · Space · Home/End),
  *    휴대폰은 손가락으로 밀면 브라우저의 스크롤 스냅이 한 영역씩 맞춰 줌
  *  - 오른쪽 점 메뉴 · 표지 아래 화살표로 바로 이동
@@ -14,7 +14,6 @@ JJ.views.home = {
     { id: "cover", label: "표지" },
     { id: "days", label: "우리의 날들" },
     { id: "memories", label: "최근 추억" },
-    { id: "menus", label: "둘러보기" },
   ],
 
   render() {
@@ -87,16 +86,8 @@ JJ.views.home = {
               `<a class="link-arrow" href="#/memories">추억 모두 보기 ${icon("arrow")}</a>`)}
             ${this.recent()}
           </div>
-          ${next(3)}
         </section>
 
-        <!-- ④ 둘러보기 — 상단 메뉴를 그대로 읽어 만듦 (메뉴가 늘어나면 저절로 늘어남) -->
-        <section class="home-sec home-menus" data-home-sec="menus" aria-labelledby="home-menus-title">
-          <div class="container home-sec__inner">
-            ${this.head("home-menus-title", "Explore", "둘러보기", "우리 공간의 모든 메뉴")}
-            ${this.menus()}
-          </div>
-        </section>
       </div>
 
       <nav class="home-dots" aria-label="HOME 영역">
@@ -208,54 +199,6 @@ JJ.views.home = {
         <a class="link-arrow" href="#/timeline">타임라인 ${icon("arrow")}</a>
         <a class="link-arrow" href="#/albums">앨범 ${icon("arrow")}</a>
       </p>`;
-  },
-
-  // 메뉴별 한 줄 소개 — 상단 메뉴의 data-nav 앞부분으로 찾음. 없는 메뉴는 소개 없이 이름만
-  MENU_DESC: {
-    schedule: "함께하는 일정과 약속",
-    story: "우리가 걸어온 이야기",
-    family: "가족과 함께한 날들",
-    maji: "마지의 일상 기록",
-    cafes: "함께 다닌 카페 탐험",
-    trips: "신혼 · 해외 · 국내 여행 준비",
-    wedding: "결혼 준비 기록",
-    knit: "조안의 뜨개 작품과 도안",
-    diary: "둘이 함께 쓰는 일기",
-    eats: "가고 싶은 맛집 · 다녀온 맛집",
-  },
-  // 하단 탭바에 없는 메뉴의 그림 (가는 선)
-  MENU_ART: {
-    eats: '<path d="M4 11h16a8 8 0 0 1-16 0ZM9 4v4M12 3v5M15 4v4M7 21h10"/>',
-  },
-  // 상단 메뉴(index.html 의 .site-nav)를 읽어 바로가기 칸을 만듦 — 새 메뉴를 넣어도 이 파일은 고칠 필요 없음
-  // 그림은 하단 탭바(.tabbar)에 같은 주소가 있으면 그 아이콘을 빌려 씀
-  menus() {
-    const { esc, icon } = JJ;
-    const items = [];
-    document.querySelectorAll(".site-nav__list > li").forEach((li) => {
-      const link = li.querySelector(".site-nav__link");
-      if (!link) return;
-      const first = li.querySelector(".nav-drop__menu a[href]");
-      const href = (first || link).getAttribute("href") || "";
-      const navKey = ((li.querySelector("[data-nav]") || {}).dataset || {}).nav || "";
-      const key = navKey.split("-")[0];
-      if (!href.startsWith("#/") || key === "home" || key === "admin") return;
-      const tab = document.querySelector(`.tabbar a[href="${CSS.escape(href)}"] svg`);
-      const art = tab ? tab.outerHTML : this.MENU_ART[key] ? `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${this.MENU_ART[key]}</svg>` : icon("arrow");
-      items.push({ href, key, label: link.textContent.trim(), art });
-    });
-    if (!items.length) return "";
-    return `
-      <ul class="home-menus__grid" role="list" data-reveal>
-        ${items.map((it) => `
-          <li data-menu="${esc(it.key)}">
-            <a class="home-menu" href="${esc(it.href)}">
-              <span class="home-menu__art" aria-hidden="true">${it.art}</span>
-              <span class="home-menu__name">${esc(it.label)}</span>
-              ${this.MENU_DESC[it.key] ? `<span class="home-menu__desc">${esc(this.MENU_DESC[it.key])}</span>` : ""}
-            </a>
-          </li>`).join("")}
-      </ul>`;
   },
 
   mount(root) {

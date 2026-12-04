@@ -224,41 +224,6 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
 .home-recent__more { display: flex; gap: var(--sp-6); justify-content: flex-end; margin-top: var(--sp-5); }
 .home-recent__empty { display: flex; flex-direction: column; align-items: center; gap: var(--sp-4); padding-block: var(--sp-7); text-align: center; color: var(--c-ink-soft); }
 
-/* ④ 둘러보기 — 메뉴 바로가기 칸 */
-.home-menus__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: clamp(12px, 1.6vw, 20px);
-}
-.home-menu {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: var(--sp-4);
-  row-gap: 2px;
-  align-items: center;
-  height: 100%;
-  padding: var(--sp-4) var(--sp-5);
-  background: var(--calm-surface);
-  border-radius: var(--calm-radius-sm);
-  box-shadow: var(--calm-shadow-sm);
-  color: var(--navy);
-  transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-.home-menu:hover { box-shadow: var(--calm-shadow); transform: translateY(-2px); }
-.home-menu__art {
-  grid-row: 1 / span 2;
-  display: grid;
-  place-items: center;
-  width: 48px; height: 48px;
-  border-radius: 50%;
-  background: var(--buttercup-sky);
-}
-.home-menu__art .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.home-menu__name { align-self: end; font-size: var(--fs-md); font-weight: var(--fw-4); white-space: nowrap; }
-.home-menu__desc { align-self: start; font-size: var(--fs-xs); color: var(--c-muted); line-height: 1.4; }
-.home-menu__name:last-child { grid-row: 1 / span 2; align-self: center; }  /* 소개가 없는 메뉴 */
-
 /* 「다음 영역」 화살표 — 영역 아래 가운데 */
 .home-next {
   position: absolute;
@@ -382,12 +347,6 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
   .home-next span { display: none; }   /* 화살표만 */
   .home-next { bottom: 6px; }
   .home-recent__more { margin-top: var(--sp-3); }
-  /* 둘러보기: 그림 + 이름만, 한 줄에 세 칸 */
-  .home-menus__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .home-menu { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: center; padding: 14px 6px; row-gap: 8px; text-align: center; }
-  .home-menu__art { grid-row: auto; width: 44px; height: 44px; }
-  .home-menu__name, .home-menu__name:last-child { grid-row: auto; font-size: var(--fs-sm); }
-  .home-menu__desc { display: none; }
   /* 우리의 날들: D+ 카드는 한 줄 띠로 */
   .home-dday { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-4); row-gap: 2px; align-items: center; }
   .home-dday .home-card__label { grid-column: 1 / -1; }
@@ -407,9 +366,6 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
   .home-head__en, .home-dday .home-card__label { display: none; }
   .home-sec { padding-top: 10px; }
   .home-week__list li:nth-child(n + 5) { display: none; }
-  .home-menu { padding: 10px 4px; row-gap: 4px; }
-  .home-menu__art { width: 36px; height: 36px; }
-  .home-menus__grid { gap: 8px; }
 }
 @media (max-width: 880px) and (max-height: 720px) {
   .home-cover__lead { display: none; }
