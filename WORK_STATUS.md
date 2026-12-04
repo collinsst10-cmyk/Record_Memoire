@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 | claude/pwa | 홈 화면 앱(PWA): 새 `assets/manifest.webmanifest` · `assets/img/pwa/` · `assets/img/brand/app-icon-jj-source.webp`, `index.html`(head) | 27b5032 | index.html 머리만 — 겹칠 일 적음 | handoff/HANDOFF_FROM_CLAUDE_20261204_pwa.md |
+| Claude | 완료 (PR #112 병합 · 배포됨) | claude/pwa | 홈 화면 앱(PWA): 새 `assets/manifest.webmanifest` · `assets/img/pwa/` · `assets/img/brand/app-icon-jj-source.webp`, `index.html`(head) | 27b5032 | index.html 머리만 — 겹칠 일 적음 | handoff/HANDOFF_FROM_CLAUDE_20261204_pwa.md |
 | Claude | PR 대기 | claude/cafe-mobile | 카페탐방 모바일 최적화(사용자 요청, 이 메뉴만): 새 `assets/css/cafe-mobile.css`, 필요한 곳만 `views/cafes.js` · `cafe-find.js` · `cafe-map.js` · `cafe-reco.js`, `index.html`, `AGENTS.md`(PC 우선 예외) | e4a013d | 카페탐방 세션에 알림 | handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-mobile.md |
 | Claude | 완료 (PR #110 병합 · 배포됨) | claude/cafe-gn-reco | 카페 찾기 › 경남 추천 카페 카드: 새 `assets/data/cafes/famous-gyeongnam.json` · `views/cafe-reco.js`, `views/cafe-find.js`(연결) · `views/cafes.js`(높이) · `cafe-map.js`(FAMOUS_READY), `cafe-quest.css`, `index.html`(?v=) | 18ca2c7 | 카페탐방 세션(local_f72d8e19)에 알림. index.html(?v=) 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261201_cafe-gn-reco.md |
 | Claude | PR 대기 | claude/deploy-retry | 배포 스크립트 오류 표시 · 재확인(사용자 승인): `scripts/deploy-apps-script.sh` | 18ca2c7 | 배포 스크립트를 고치는 다른 작업과 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261201_deploy-retry.md |
