@@ -648,6 +648,20 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 .gate__action:focus-visible { outline-color: var(--gate-gold); }
 .gate__loading { gap: var(--sp-2); font-size: var(--fs-sm); }
 .gate__access { color: var(--gate-muted); font-size: var(--fs-xs); line-height: var(--lh-snug); }
+/* 사이트 버전 — 카드 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
+.gate__ver {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: clamp(1rem, 2.4vw, 1.75rem);
+  margin: 0;
+  font-family: "Mémoire Serif", var(--font-names);
+  font-size: .75rem;
+  letter-spacing: .14em;
+  color: var(--gate-muted);
+  opacity: .72;
+  text-align: center;
+  pointer-events: none;
+}
 
 .gate__msg {
   max-width: 100%;
@@ -700,6 +714,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   }
 
   .gate__stamp { top: .8rem; right: 1.15rem; width: 1.85rem; }
+  .gate__ver { position: static; margin-top: calc(var(--sp-1) * -1); font-size: .6875rem; }
   .gate__title { font-size: clamp(3rem, 12vw, 4.5rem); }
   .gate__desc { font-size: var(--fs-sm); }
   .gate__auth { margin-top: var(--sp-2); }
@@ -709,6 +724,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   .gate { padding-top: max(var(--sp-4), env(safe-area-inset-top)); gap: var(--sp-3); }
   .gate .gate__card { padding-block: var(--sp-5); }
   .gate__stamp { display: none; }
+  .gate__ver { position: static; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (병합 · 배포는 사용자 승인 후) | claude/project-thread-qejizi | **v3.3** 일정관리 영역별 넘겨 보기(사용자 요청): `views/schedule.js`, 새 `assets/css/sched-deck.css` · `assets/js/deck.js`(HOME 엔진 분리), `views/home.js`(엔진 호출만), 로그인 화면 버전 표시 `cloud.js`(gate 문구 한 줄) · `components.css`, `config.js`(v3.3) · `index.html`(?v=), `AGENTS.md` | 88612fa | 일정 · HOME 파일을 고치는 열린 PR 없음. index.html(?v=) · config.js 버전만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-deck.md |
 | Claude | PR 대기 | claude/home-mood | HOME 감성 손질(사용자 요청): `views/home.js`(표지 구성 · 나타나기), `home-deck.css`, `config.js`(v3.2) · `index.html`(?v=), `AGENTS.md` | 01985f2 | HOME 파일을 고치는 열린 PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261205_home-mood.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 승인 후) | claude/project-thread-lftej0 | **v3.1** 사진 불러오기 속도 개선(사용자 요청): `assets/js/cloud.js`(사진 저장 캐시 · 보이는 것부터 · 동시 요청), `assets/js/cover.js`(홈 대표 사진도 같은 캐시), `config.js`(v3.1), `index.html`(?v=) | 6a6ca22 | cloud.js 를 고치는 열린 PR 없음. index.html(?v=)만 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261205_photo-speed.md |
 | Claude | PR 대기 | claude/project-thread-suklzr | HOME 영역별 이동(사용자 요청): `assets/js/views/home.js`, 새 `assets/css/home-deck.css`, `index.html`(css 한 줄 · ?v=), `AGENTS.md`(HOME 줄), `calm.css`(모바일 탭바 10칸) | cb086c9 | 열린 PR #125 · #126 · #127 과는 index.html 만 겹침(다른 줄). 새 메뉴는 둘러보기에 자동으로 나타남 | handoff/HANDOFF_FROM_CLAUDE_20261205_home-sections.md |
