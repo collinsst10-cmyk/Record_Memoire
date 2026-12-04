@@ -137,6 +137,8 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
 .admin-nav__name { font-size: var(--fs-sm); font-weight: var(--fw-4); color: var(--navy); }
 .admin-nav__item.is-active .admin-nav__name { font-weight: var(--fw-5); }
 .admin-nav__desc { font-size: var(--fs-xs); color: var(--c-muted); }
+/* 사이트 버전 (config.js 의 version) — 관리 메뉴 아래 작게 */
+.admin-ver { margin: 6px 0 0; padding: 8px 14px 4px; border-top: 1px solid var(--c-line); font-size: var(--fs-xs); color: var(--c-muted); }
 .admin-nav__soon {
   display: inline-block;
   margin-left: 4px;
@@ -189,6 +191,7 @@ a.admin-nav__item:hover { background: var(--buttercup-sky); }
   }
   .admin-nav__item { flex: none; min-height: 44px; padding: 8px 14px; }
   .admin-nav__desc { display: none; }
+  .admin-ver { flex: none; align-self: center; margin: 0; padding: 0 8px; border: 0; white-space: nowrap; }
   .admin-nav__item.is-active { box-shadow: inset 0 -3px 0 var(--navy); }
 }
 

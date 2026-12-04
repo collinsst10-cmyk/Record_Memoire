@@ -1,10 +1,11 @@
 # CHANGELOG
 
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
-형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)`
+형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
 ## 2026-12-04
 
+- Claude · claude/site-version — **v1.0** 사이트 버전 표시 시작: config.js `version`, 관리자 화면 메뉴 아래 표시, 규칙(큰 변화 v1 → v2 · 작은 변화 v1.1 → v1.2)은 AGENTS.md 「4-1」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_site-version.md)
 - Claude · claude/knit-collection — 조안코안 완성작품 등록(수량 0부터 · 목적별 배정) · 추가 제작 · 컬렉션 카드(묶음 하나 = 카드 하나, 「n개 완성」, 수량에 따라 꽃 장식 성장) · 뜨개정원 요약 · 꽃잎 축하 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_knit-collection.md)
 - Claude · claude/pwa — 홈 화면 앱(PWA) 설치: manifest · JJ 아이콘(사용자 제공) · 아이폰 태그, 서비스 워커 없음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_pwa.md)
 
