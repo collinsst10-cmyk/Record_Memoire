@@ -95,7 +95,7 @@
         <div class="dy-past__day"><a class="dy-past__when" href="${dayHref(d)}">${Number(t.slice(0, 4)) - Number(d.slice(0, 4))}년 전 오늘<small>${esc(JJ.date.long(d))}</small></a>
         <div class="dy-pair">${D().onDay(d).map((e) => brief(e, 3)).join("")}</div></div>`).join("")}</div></section>` : "";
     const recent = ds.filter((d) => d !== t).slice(0, RECENT);
-    const rec = recent.length ? `<section class="fam-sec"><div class="fam-sec__head"><h2>최근 일기</h2><a href="${href("list")}">모아보기</a></div>${recent.map(dayRow).join("")}</section>` : "";
+    const rec = recent.length ? `<section class="fam-sec"><div class="fam-sec__head"><h2>최근 일기</h2><a href="${href("list")}">모아보기</a></div>${recent.map((d) => dayRow(d)).join("")}</section>` : "";
     return `${head}
       <section class="dy-today" aria-label="오늘의 일기">
         <p class="dy-today__date"><strong>${esc(JJ.date.monthDay(t, true))}</strong><span>오늘</span></p>
@@ -349,7 +349,7 @@
       const pick = (k, all, xs) => ({ items: [item("", all, !filter[k]), ...xs.map(([v, t, dot]) => item(v, t, v === filter[k], dot))], onPick: (v) => { filter[k] = v; shown = PAGE; drawList(); } });
       const MENUS = {
         who: () => pick("who", "두 사람 모두", [0, 1].map((n) => [String(n), D().name(n)])),
-        mood: () => pick("mood", "모든 기분", D().MOODS.map(([k, l]) => [k, l, `<i class="dy-dot dy-dot--${k}" aria-hidden="true"></i>`])),
+        mood: () => pick("mood", "모든 기분", D().MOODS.map(([k, l]) => [k, l, `<i class="dy-dot dy-dot--${k} dy-menu-dot" aria-hidden="true"></i>`])),
         tag: () => pick("tag", "모든 태그", D().tags().map((t) => [t, `#${t}`])),
       };
       area.addEventListener("click", (ev) => {
