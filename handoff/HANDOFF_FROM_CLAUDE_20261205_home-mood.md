@@ -1,10 +1,10 @@
-# HOME 감성 손질 (v3.1)
+# HOME 감성 손질 (v3.2)
 
 - 작업 AI: Claude
 - 작업 일시: 2026-12-05
 - 기준 커밋: main (PR #128 배포 직후)
 - 작업 브랜치: claude/home-mood
-- 수정 파일: `assets/js/views/home.js`, `assets/css/home-deck.css`, `assets/js/config.js`(v3.1), `index.html`(?v=), `AGENTS.md`, `CHANGELOG.md`, `WORK_STATUS.md`
+- 수정 파일: `assets/js/views/home.js`, `assets/css/home-deck.css`, `assets/js/config.js`(v3.2), `index.html`(?v=), `AGENTS.md`, `CHANGELOG.md`, `WORK_STATUS.md`
 - 주요 변경사항 및 목적: 사용자 요청 「홈화면을 좀 더 감성있게」(배포된 화면 휴대폰 스크린샷).
   - 표지: 「HOME · 우리의 공간」 페이지 머리를 빼고 청첩장 첫 장처럼 — 금빛 작은 머리글 OUR LITTLE ARCHIVE, 큰 이름 JUNHO / and / JOAN(AGENTS.md 의 홈 이름 글꼴 예외 그대로, PC 세 줄 · 모바일 가운데 한 줄), 날짜 · D+, 짧은 한 줄 글, 네모 버튼 대신 밑줄 링크 「우리의 이야기 →」 + 둥근 +.
   - 사진 뒤로 아주 옅은 햇살(Sunwashed 방사형).
