@@ -66,7 +66,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 4, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 5, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -733,8 +733,9 @@ function majiUpload_(p) {
  *   - travelSeed 는 같은 여행이 이미 있으면 아무것도 하지 않음 (최초 이전 중복 · 사용자 수정 덮어쓰기 방지)
  * --------------------------------------------------------- */
 // spots: 여행장소에서 공개 데이터로 찾아 쌓은 관광지 (travelVersion 4, id 가 도시 · 관광지로 정해져 중복 없음)
+// fund: 예산관리 공동 잔액 거래 (travelVersion 5) — 환불 · 사용 · 보관자 변경 · 조정을 한 건씩. 잔액은 저장하지 않고 화면에서 계산
 // food · foodVotes: 맛집탐방 (travelVersion 3). foodVotes 는 사람마다 한 건(id = 맛집id--p0/p1)이라 두 사람이 동시에 골라도 덮어쓰지 않음
-var TRAVEL_COLLS_ = ['days', 'schedule', 'transport', 'budget', 'tasks', 'packing', 'cart', 'places', 'bookings', 'notes', 'food', 'foodVotes', 'spots'];
+var TRAVEL_COLLS_ = ['days', 'schedule', 'transport', 'budget', 'tasks', 'packing', 'cart', 'places', 'bookings', 'notes', 'food', 'foodVotes', 'spots', 'fund'];
 
 function getTravelFile_() {
   const id = props_().getProperty('TRAVEL_ID');

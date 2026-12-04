@@ -23,6 +23,9 @@
  *     - 결제 금액: 완료 = 실제(없으면 예상) · 부분 = 실제 · 예정 = 0 / 남은 결제: 완료 0 · 부분 예상−실제 · 예정 예상
  *     - 전체 예상 지출 = 결제 금액 + 남은 결제, 예산 여유 = 예산 − 전체 예상 지출
  *     - 외화인데 원화 금액이 없으면(환율 미정) 합계에서 빼고 따로 안내 — 임의 환율을 쓰지 않음
+ * 공동 잔액 (2026-12-04 · views/budget-fund.js): 환불 · 공동 잔액 사용은 여행의 fund 항목에 거래 한 건씩
+ *   - 지출 = 결제 금액 − 완료된 환불 (결제 · 예상 경비에서 빼고 남은 결제는 그대로). 공동 잔액 사용분은 지출에 그대로 포함
+ *   - 결제 상태 메뉴의 「환불 처리」 · 「결제 정보 · 공동 잔액」, 부분 결제 · 결제 완료(잔액이 있을 때) 창에서 공동 잔액 사용
  * 다른 메뉴 연결 (같은 비용을 두 번 세지 않음)
  *   - 일정 · 교통의 budgetId, 맛집탐방의 foodId → 경비 한 건에서만 집계, 표에 「연결」 표시
  *   - 장바구니 「여행 경비에 포함」(inBudget) 상품만 「여행 준비물」 분류에 읽기 전용 줄로 (수정은 준비물 메뉴에서)
@@ -98,7 +101,8 @@ JJ.hmBudget = (function () {
   function calc(ctx) {
     const cats = catList(ctx);
     const prepCat = cats.find((c) => c.id === "cat:여행 준비물") || cats.find((c) => c.name === "여행 준비물") || resolve(cats, { category: "기타" });
-    const lines = ctx.list("budget").map((x) => ({ ...line(x), cat: resolve(cats, x).id }))
+    const F = JJ.hmFund ? JJ.hmFund.compute(ctx) : null;
+    const lines = ctx.list("budget").map((x) => ({ ...refunded(line(x), F), cat: resolve(cats, x).id }))
       .concat(ctx.list("cart").filter((c) => c.inBudget).map((c) => ({ ...cartLine(c), cat: prepCat.id })));
     const sum = (xs, k) => xs.reduce((s, l) => s + (l[k] || 0), 0);
     const per = cats.map((c) => { const xs = lines.filter((l) => l.cat === c.id); return { ...c, lines: xs, n: xs.length, plan: sum(xs, "plan"), paid: sum(xs, "paid"), remain: sum(xs, "remain") }; });
@@ -106,7 +110,14 @@ JJ.hmBudget = (function () {
     const limit = num(ctx.info().budgetLimit) || 0;
     const spend = paid + remain;
     return { cats: per, lines, estTotal: sum(lines, "plan"), paid, remain, spend, limit, free: limit ? limit - spend : null, ratio: limit ? (spend / limit) * 100 : null,
-      noKrw: lines.filter((l) => l.noKrw).length, nItems: lines.length };
+      noKrw: lines.filter((l) => l.noKrw).length, nItems: lines.length, fund: F };
+  }
+  // 완료된 환불만큼 결제 · 예상 경비에서 뺌 (환불은 수입이 아님 · 남은 결제는 그대로)
+  function refunded(l, F) {
+    const p = JJ.hmFund ? JJ.hmFund.item(F, l.id) : null;
+    if (!p || !(p.refunded || p.used || p.pending)) return l;
+    const r = Math.min(p.refunded, l.paid);
+    return { ...l, gross: l.paid, refunded: r, used: p.used, paid: l.paid - r, plan: l.plan - r, allBack: r > 0 && r >= l.paid && l.st === "paid" };
   }
 
   /* ---------- 화면 ---------- */
@@ -123,7 +134,7 @@ JJ.hmBudget = (function () {
   /* ----- 개요 ----- */
   function overview(ctx, m) {
     const empty = !m.cats.some((c) => c.n || c.plan);
-    return `${top(m)}<div class="bo-grid${empty ? " bo-grid--empty" : ""}">${donut(m)}${table(ctx, m)}</div>`;
+    return `${top(m)}${m.fund ? JJ.hmFund.strip(ctx, m.fund) : ""}<div class="bo-grid${empty ? " bo-grid--empty" : ""}">${donut(m)}${table(ctx, m)}</div>`;
   }
   function top(m) {
     const over = m.free != null && m.free < 0;
@@ -191,12 +202,14 @@ JJ.hmBudget = (function () {
     const cats = m.cats;
     if (!cats.some((c) => c.id === S.cat)) S.cat = cats[0].id;
     const cur = cats.find((c) => c.id === S.cat);
+    S.F = m.fund; // 세부항목 줄의 환불 · 공동 잔액 글
     const wide = !window.matchMedia || !window.matchMedia("(max-width: 1199px)").matches;
     const side = `<aside class="bp-side" aria-labelledby="bp-side-t"><div class="bp-side__in">
       <p class="bp-side__label" id="bp-side-t">전체 예상 경비</p>
       <p class="bp-side__total" data-live="est">${won(m.estTotal)}</p>
       <p class="bp-side__meta" data-live="count">${cats.length}개 분류 · ${m.nItems}개 항목</p>
       ${m.noKrw ? `<p class="bd-note">환율 미정 외화 ${m.noKrw}건은 합계에서 빠져 있어요.</p>` : ""}
+      ${m.fund ? JJ.hmFund.mini(m.fund) : ""}
       <details class="bp-catwrap"${wide ? " open" : ""}>
         <summary class="bp-catsum"><span>분류</span><b><i style="background:${cur.color}" aria-hidden="true"></i>${esc(cur.name)}</b></summary>
         <ol class="bp-cats" role="list" data-bp-list="cats">${cats.map((c) => `<li class="bp-cat${c.id === cur.id ? " is-on" : ""}" data-row="${esc(c.id)}">
@@ -298,7 +311,8 @@ JJ.hmBudget = (function () {
   }
   // 결제 상태: 저장된 줄에서도 바로 바꿈. 부분 결제면 아래에 누적 결제 금액
   function statusCell(l, label) {
-    return `<td class="bp-c-st" data-label="상태"><button type="button" class="bp-st bp-st--${l.st}" data-bp-st aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)} 결제 상태 ${payLabel(l.st)}">${payLabel(l.st)}<i class="bp-caret" aria-hidden="true"></i></button>${l.st === "partial" ? `<small class="bp-paid">${won(l.paid)} 결제</small>` : ""}</td>`;
+    const st = l.allBack ? "refund" : l.st, name = l.allBack ? "환불 완료" : payLabel(l.st);
+    return `<td class="bp-c-st" data-label="상태"><button type="button" class="bp-st bp-st--${st}" data-bp-st aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)} 결제 상태 ${name}">${name}<i class="bp-caret" aria-hidden="true"></i></button>${l.st === "partial" ? `<small class="bp-paid">${won(l.gross != null ? l.gross : l.paid)} 결제</small>` : ""}</td>`;
   }
   const acts = (first, label) => `<td class="bp-c-act"><span class="bp-acts">${first}<button type="button" class="bp-act bp-act--del" data-bp-row-del aria-label="${esc(label)} 삭제">삭제</button></span></td>`;
   // 총액 = 금액 × 수량 (보기 전용)
@@ -309,6 +323,7 @@ JJ.hmBudget = (function () {
       l.foreign && x.foreignAmount != null ? `${fmt(x.foreignAmount)} ${x.currency}${x.fxRate ? ` · 환율 ${fmt(x.fxRate)}` : " · 환율 미정"}` : "",
       uses && uses[x.id] ? `${[...uses[x.id]].join(" · ")} 연결` : "",
       x.foodId ? "맛집탐방 연결" : "",
+      ...(JJ.hmFund && S.F ? JJ.hmFund.meta(S.F, x) : []),
     ].filter(Boolean).join(" · ");
     const label = title || "새 항목";
     const u = unitOf(x, shownAmt(l));
@@ -409,6 +424,10 @@ JJ.hmBudget = (function () {
         else if (was.st === "partial" && next.status === "paid") note = "결제한 금액과 같아져 「결제 완료」로 바꿨어요.";
       }
     }
+    if (!isNew && JJ.hmFund) {
+      const p = JJ.hmFund.item(JJ.hmFund.compute(ctx), key), need = Math.max(p.refunded + p.pending, p.used);
+      if (need > 0 && line(next).paid < need) return bad(ctx, key, "amount", `환불 · 공동 잔액 사용 기록(${won(need)})보다 결제 금액을 적게 줄일 수 없어요.`);
+    }
     if (next.source === "sheet") next.source = "sheet-edited";
     let id = key;
     commit(ctx, () => {
@@ -461,9 +480,11 @@ JJ.hmBudget = (function () {
   function statusMenu(ctx, btn) {
     const key = btn.closest("tr").dataset.key;
     const l = key === "new" ? draftLine(valsFor("new")) : line(itemOf(ctx, key));
+    const more = key !== "new" && JJ.hmFund && l.paid > 0
+      ? [{ value: "info", cls: "dd__item--fund", html: `<span class="bp-menu-x">결제 정보 · 공동 잔액</span>` }, { value: "refund", cls: "dd__item--fund", html: `<span class="bp-menu-x">환불 처리</span>` }] : [];
     JJ.overlay.menu(btn, {
-      items: PAY.map(([k, name]) => ({ value: k, on: k === l.st, cls: "dd__item--st", html: `<span class="bp-st bp-st--${k} bp-st--fix">${name}</span><em aria-hidden="true"></em>` })),
-      onPick: (k) => setStatus(ctx, key, k),
+      items: PAY.map(([k, name]) => ({ value: k, on: k === l.st, cls: "dd__item--st", html: `<span class="bp-st bp-st--${k} bp-st--fix">${name}</span><em aria-hidden="true"></em>` })).concat(more),
+      onPick: (k) => (k === "refund" ? JJ.hmFund.refund(ctx.trip, key) : k === "info" ? JJ.hmFund.pay(ctx, key, "info", onPay(ctx, key)) : setStatus(ctx, key, k)),
     });
   }
   function setStatus(ctx, key, k) {
@@ -471,11 +492,25 @@ JJ.hmBudget = (function () {
     if (isNew ? !v : !x) return;
     const l = isNew ? draftLine(v) : line(x), total = totalOf(l);
     if (k === l.st && k !== "partial") return;
+    const F = !isNew && JJ.hmFund ? JJ.hmFund.compute(ctx) : null, p = F ? JJ.hmFund.item(F, key) : null;
+    if (k === "planned" && p && (p.refunds.length || p.uses.length)) return JJ.toast("환불 · 공동 잔액 사용 기록이 있어 「결제 예정」으로 바꿀 수 없어요. 결제 상태 메뉴에서 그 기록을 먼저 지워 주세요.");
     if (k === "planned") return applyPay(ctx, key, { status: "planned", estimate: total, actual: null });
     if (total == null || total <= 0) return JJ.toast("금액을 먼저 저장해 주세요.");
+    if (k === "paid" && F && F.balance > 0) return JJ.hmFund.pay(ctx, key, "paid", onPay(ctx, key)); // 공동 잔액이 있으면 쓸지 고르게
     if (k === "paid") return applyPay(ctx, key, { status: "paid", estimate: total, actual: total });
+    if (F) return JJ.hmFund.pay(ctx, key, "partial", onPay(ctx, key));
     payDialog(ctx, key);
   }
+  // 공동 잔액 창(budget-fund.js)에서 결제를 저장: status 가 null 이면 결제자만
+  const onPay = (ctx, key) => (status, actual, payer) => {
+    const x = itemOf(ctx, key);
+    if (!x) return;
+    const next = { ...x };
+    if (status) Object.assign(next, { status, estimate: totalOf(line(x)), actual });
+    if (payer != null) next.payer = payer;
+    if (next.source === "sheet") next.source = "sheet-edited";
+    commit(ctx, () => ctx.put(next), key, "[data-bp-st]");
+  };
   function applyPay(ctx, key, p) {
     if (key === "new") {
       const v = valsFor("new");
@@ -870,11 +905,12 @@ JJ.hmBudget = (function () {
   /* ---------- 상호작용 (honeymoon 의 mount 에서 위임 + 이 화면 전용 이벤트) ---------- */
   // 처리했으면 true
   function click(e, ctx) {
-    const el = e.target.closest("[data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bp-qty], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
+    const el = e.target.closest("[data-fund-open], [data-bp-row-edit], [data-bp-row-save], [data-bp-row-del], [data-bp-st], [data-bp-dd], [data-bp-qty], [data-bud-limit], [data-bp-cat], [data-bp-cat-add], [data-bp-cat-rename], [data-bp-cat-color], [data-bp-color], [data-bp-cat-del], [data-bp-item-add], tr[data-go]");
     if (!el || !ctx.root.contains(el)) return false;
     const d = el.dataset;
     if (d.go) { if (!e.target.closest("a")) JJ.router.go(d.go.replace(/^#/, "")); return !e.target.closest("a"); }
     const key = (el.closest("tr[data-key]") || { dataset: {} }).dataset.key;
+    if ("fundOpen" in d) { JJ.hmFund.open(ctx.trip); return true; }
     if ("bpRowEdit" in d) { const x = itemOf(ctx, key); if (x) { S.edits[key] = valsOf(x); redraw(ctx.root, key, '[data-f="title"]'); } return true; }
     if ("bpRowSave" in d) { saveRow(ctx, key); return true; }
     if ("bpRowDel" in d) { if (key === "new") cancelRow(ctx, key); else deleteItem(ctx.trip, key); return true; }
@@ -1028,6 +1064,12 @@ JJ.hmBudget = (function () {
     const onDown = (e) => { S.down = true; const h = e.target.closest("[data-bp-drag]"); if (h && e.button === 0) dragStart(ctx, e, h); };
     const onUp = () => { S.down = false; if (sort) return; if (S.later) setTimeout(() => { if (S.later && !S.down) { S.later = false; if (!busy(root)) JJ.router.render(); else patch(root); } }, 0); };
     // 왼쪽 패널 안 스크롤 위치는 다시 그려도 그대로
+    // 공동 잔액 내역에서 고른 항목: 잠깐 표시
+    if (S.flash) {
+      const r = box.querySelector(`tr[data-row="${CSS.escape(S.flash)}"]`);
+      S.flash = "";
+      if (r) { r.classList.add("is-flash"); r.scrollIntoView({ block: "nearest" }); setTimeout(() => r.classList.remove("is-flash"), 2400); }
+    }
     const side = box.querySelector(".bp-side__in");
     if (side) { side.scrollTop = S.sideTop; side.addEventListener("scroll", () => { S.sideTop = side.scrollTop; }); }
     const closeColors = event => {
@@ -1103,5 +1145,15 @@ JJ.hmBudget = (function () {
     };
   }
 
-  return { render, mount, click, input, submit, calc, onData, busy };
+  // 공동 잔액 내역에서 항목으로: 그 분류의 경비 계획을 열고 줄을 잠깐 표시
+  function reveal(trip, id) {
+    const ctx = tripCtx(trip), x = itemOf(ctx, id);
+    if (!x || !C) return;
+    const cat = resolve(catList(ctx), x);
+    S.cat = cat.id; S.flash = id;
+    S.qcat = ""; // 주소의 cat 은 쓰지 않음 (한글 분류 id 가 주소에서 풀리지 않음 — router.js 의 fromPlain)
+    JJ.router.go(C.link("budget", "&sub=plan").replace(/^#/, ""));
+  }
+
+  return { render, mount, click, input, submit, calc, onData, busy, line, reveal };
 })();

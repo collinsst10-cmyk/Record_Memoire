@@ -12,13 +12,14 @@
  *     보내지 못한 변경은 기기에 쌓아 두었다가 다시 보냄
  *   - 맛집탐방(food · foodVotes)은 서버 travelVersion 3 부터 저장. 그 전 서버면 이 기기에만 보관했다가(localOps)
  *     서버가 업데이트되면 그때 한 번에 보냄 (옛 서버에 보내면 「알 수 없는 항목」 오류로 대기열이 막히므로)
+ *   - 예산관리 공동 잔액(fund — 환불 · 사용 · 보관자 변경 · 조정, views/budget-fund.js)은 서버 travelVersion 5 부터. 같은 방식으로 기다림
  */
 window.JJ = window.JJ || {};
 
 JJ.travel = (function () {
   const KEY = "jj.travel.v1";
-  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes", "food", "foodVotes", "spots"];
-  const NEED = { food: 3, foodVotes: 3, spots: 4 }; // 이 항목을 받는 서버 travelVersion (없으면 처음부터)
+  const COLLS = ["days", "schedule", "transport", "budget", "tasks", "packing", "cart", "places", "bookings", "notes", "food", "foodVotes", "spots", "fund"];
+  const NEED = { food: 3, foodVotes: 3, spots: 4, fund: 5 }; // 이 항목을 받는 서버 travelVersion (없으면 처음부터)
 
   // 빈 신혼여행 (기간 · 도시 · 일정 없음)
   function emptyTrip() { return { id: "honeymoon", kind: "honeymoon", info: { title: "신혼여행" }, items: {} }; }

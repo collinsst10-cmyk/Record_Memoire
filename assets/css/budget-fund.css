@@ -1,0 +1,122 @@
+/* =========================================================
+   여행 계획 › 예산관리 › 공동 잔액 (2026-12-04) — views/budget-fund.js
+   개요의 얇은 띠 · 경비 계획 왼쪽 작은 요약 · 환불 / 결제 / 내역 창(.bc 모달 재사용)
+   색은 예산관리 화면의 팔레트(budget.css 의 --bd-*)만 씀
+   ========================================================= */
+
+/* ----- 개요: 공동 잔액 띠 (전체 예산 아래 한 줄) ----- */
+.bf { margin: calc(var(--sp-5) * -0.5) 0 var(--sp-5); }
+.bd[data-sub="overview"] .bf { margin: calc(var(--bo-gap, 16px) * -0.4) 0 var(--bo-gap, 16px); }
+.bf__open { display: grid; grid-template-columns: minmax(200px, 30fr) minmax(0, 70fr) auto; align-items: center; gap: 0 24px; width: 100%; padding: 12px 24px; border: 0; border-radius: 14px; background: #EEF3F8; box-shadow: inset 0 0 0 1px #D3DEE9; font: inherit; color: var(--bd-ink); text-align: left; cursor: pointer; transition: background-color 160ms ease; }
+.bf__open:hover { background: #E6EEF5; }
+.bf__open:focus-visible { outline: 2px solid var(--bd-ink); outline-offset: 2px; }
+.bf__l { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-right: 24px; border-right: 1px solid #D3DEE9; }
+.bf__total { font-size: 1.5rem; font-weight: var(--fw-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bf__r { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; min-width: 0; font-size: 0.9375rem; color: var(--bd-sub); }
+.bf__r b { margin-left: 4px; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; }
+.bf__stats { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.bf__holders { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; }
+.bf__hint { font-size: 0.875rem; }
+.bf__go { font-size: 0.875rem; color: var(--bd-sub); white-space: nowrap; }
+.bf__go::after { content: " ›"; }
+.bf-dot { display: inline-block; width: 3px; height: 3px; margin: 0 10px; border-radius: 50%; background: currentColor; vertical-align: middle; opacity: 0.6; }
+.bf .bd-note { margin: 6px 4px 0; }
+@media (max-width: 900px) {
+  .bf__open { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; }
+  .bf__l { padding: 0 0 8px; border-right: 0; border-bottom: 1px solid #D3DEE9; }
+}
+
+/* ----- 경비 계획 왼쪽: 작은 요약 ----- */
+.bf-mini { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: calc(100% - 8px); margin: 12px 4px 4px; padding: 9px 12px; border: 0; border-radius: 10px; background: rgba(255, 253, 244, 0.7); box-shadow: inset 0 0 0 1px #C9D7E5; font: inherit; font-size: 0.875rem; color: var(--bd-sub); cursor: pointer; transition: background-color 160ms ease; }
+.bf-mini b { font-size: 1rem; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; }
+.bf-mini:hover { background: #FFFDF4; }
+.bf-mini:focus-visible { outline: 2px solid var(--bd-ink); outline-offset: 2px; }
+
+/* ----- 세부항목 표: 환불 완료 상태 · 메뉴 · 찾아온 줄 ----- */
+.bp-table .bp-st--refund, .dd .bp-st--refund { background: #E4ECF3; color: #385B78; }
+.dd__item--fund { padding: 4px 10px; font-size: 0.9375rem; color: #385B78; }
+.dd__item--fund:first-of-type, .dd__item--st + .dd__item--fund { margin-top: 4px; border-top: 1px solid #EDE7D6; border-radius: 0 0 8px 8px; }
+.bp-row.is-flash > td { background: #FFF2B2; transition: background-color 600ms ease; }
+
+/* ----- 창 (환불 · 결제 · 내역) ----- */
+.bc.bf-dlg { width: min(600px, calc(100vw - 48px)); }
+.bc.bf-dlg--wide { width: min(860px, calc(100vw - 48px)); }
+.bf-h { margin: 18px 0 8px; font-size: 1rem; font-weight: var(--fw-4); color: #203C58; }
+.bf-form .bf-h:first-child { margin-top: 4px; }
+.bf-form { display: grid; gap: 12px; }
+.bf-form [hidden] { display: none; }
+.bf-field { display: block; }
+.bf-field .bc-lab, .bf-row .bc-lab { margin-bottom: 6px; }
+.bf-in { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid #CFC7AE; border-radius: 10px; background: #FFFFFF; font: inherit; color: #203C58; font-variant-numeric: tabular-nums; }
+.bf-in:focus { outline: none; border-color: #91AEC5; box-shadow: 0 0 0 3px rgba(145, 174, 197, 0.28); }
+.bf-in[readonly] { background: #F6F1E2; }
+.bf-won { display: flex; align-items: center; gap: 8px; }
+.bf-won .bf-in { flex: 1; min-width: 0; text-align: right; font-size: 1.125rem; }
+.bf-won > span { color: #526D87; }
+.bf-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* 고르기: 알약 모양 라디오 */
+.bf-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.bf-seg label { position: relative; }
+.bf-seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.bf-seg span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #E4DCC3; border-radius: 999px; background: #FFFEF8; font-size: 0.9375rem; color: #203C58; transition: background-color 150ms ease, border-color 150ms ease; }
+.bf-seg input:checked + span { border-color: #203C58; background: #203C58; color: #FFFCF1; }
+.bf-seg input:hover:not(:checked) + span { border-color: #B9C6D3; background: #F7F9FA; }
+.bf-seg input:focus-visible + span { outline: 2px solid #203C58; outline-offset: 2px; }
+.bf-check { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid #D3DEE9; border-radius: 12px; background: #EEF3F8; cursor: pointer; }
+.bf-check input { width: 18px; height: 18px; margin: 0; accent-color: #203C58; }
+.bf-check small { margin-left: auto; font-size: 0.875rem; color: #526D87; font-variant-numeric: tabular-nums; }
+.bf-check:has(input:disabled) { cursor: default; opacity: 0.7; }
+.bf-use { display: grid; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #F7F9FA; }
+.bf-calc { margin: 0; font-size: 0.9375rem; color: #526D87; }
+.bf-calc:empty { display: none; }
+.bf-calc b { color: #203C58; font-variant-numeric: tabular-nums; }
+.bf-sub { margin: 8px 2px 0; font-size: 0.8125rem; color: #73869A; }
+.bf-sync { margin: 0; padding: 8px 12px; border-radius: 10px; background: #F4EDDA; font-size: 0.8125rem; color: #526D87; }
+.bc-info small { font-size: 0.8125rem; color: #73869A; }
+.bf-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.bf-del.is-armed, .bf-x.is-armed { border-color: #D9BDB7; background: #ECDDD9; color: #8E4F43; }
+
+/* 기록 목록 (환불 기록 · 이 항목에 쓴 공동 잔액) */
+.bf-list { margin: 0; padding: 0; list-style: none; }
+.bf-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 46px; padding: 4px 2px; border-bottom: 1px solid #EDE7D6; font-size: 0.9375rem; }
+.bf-list li:last-child { border-bottom: 0; }
+.bf-list__d { color: #73869A; font-variant-numeric: tabular-nums; }
+.bf-list__t small { display: block; font-size: 0.8125rem; color: #73869A; }
+.bf-list__a { font-variant-numeric: tabular-nums; }
+.bf-list__b { display: inline-flex; gap: 6px; }
+
+/* 내역 창 */
+.bf-sum { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: center; padding: 14px 18px; border-radius: 14px; background: #EEF3F8; }
+.bf-sum .bc-lab { margin: 0 0 2px; }
+.bf-sum__main b { font-size: 1.75rem; font-weight: var(--fw-3); font-variant-numeric: tabular-nums; }
+.bf-sum__list { margin: 0; }
+.bf-sum__list div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 0.9375rem; }
+.bf-sum__list dt { color: #526D87; }
+.bf-sum__list dd { margin: 0; font-variant-numeric: tabular-nums; }
+.bf-sum__hold p { margin: 0; font-size: 0.9375rem; color: #526D87; }
+.bf-sum__hold b { margin-left: 4px; color: #203C58; font-variant-numeric: tabular-nums; }
+.bf-tools { display: flex; gap: 8px; margin-top: 12px; }
+.bf-tools [aria-expanded="true"] { border-color: #91AEC5; background: #E4EDF6; }
+.bf-inline { margin-top: 10px; padding: 14px 16px; border: 1px solid #E4DCC3; border-radius: 12px; background: #FFFEF8; }
+.bf-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.bf-table th { padding: 8px 8px; border-bottom: 1px solid #DED6BC; font-size: 0.8125rem; font-weight: var(--fw-4); color: #526D87; text-align: left; }
+.bf-table td { padding: 9px 8px; border-bottom: 1px solid #EDE7D6; vertical-align: middle; }
+.bf-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bf-table td:first-child { color: #73869A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bf-table small { display: block; font-size: 0.8125rem; color: #73869A; }
+.bf-tr[data-goto] { cursor: pointer; transition: background-color 150ms ease; }
+.bf-tr[data-goto]:hover, .bf-tr[data-goto]:focus-visible { outline: none; background: #F7F1DC; }
+.bf-tr.is-off td { color: #8A97A5; }
+.bf-tr--refund .num { color: #385B78; }
+.bf-kind { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 0.8125rem; white-space: nowrap; background: #EEE8D7; color: #7C745E; }
+.bf-kind--refund { background: #DDE9DC; color: #426B50; }
+.bf-kind--use { background: #F9E3B0; color: #926A24; }
+.bf-kind--move { background: #E4ECF3; color: #385B78; }
+.bf-c-del { width: 64px; text-align: right; }
+.bf-x { min-height: 30px; padding: 0 9px; border: 1px solid #E4DCC3; border-radius: 8px; background: #FFFEF8; font: inherit; font-size: 0.8125rem; color: #526D87; cursor: pointer; }
+.bf-table--settle td:first-child, .bf-table--settle th[scope="row"] { color: #203C58; font-size: 0.9375rem; font-weight: var(--fw-4); text-align: left; }
+.bf-table--settle b { font-weight: var(--fw-5); }
+@media (max-width: 720px) {
+  .bf-sum { grid-template-columns: minmax(0, 1fr); }
+  .bf-two { grid-template-columns: minmax(0, 1fr); }
+}
