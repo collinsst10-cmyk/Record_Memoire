@@ -177,7 +177,8 @@ JJ.cloud = (function () {
     clearToken();
     try { if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) {}
     location.hash = "";
-    location.reload();
+    // 이 브라우저에 남겨 둔 사진도 지움 (함께 쓰는 기기에서 다른 사람이 보지 않게)
+    disk.clear().then(() => location.reload());
   }
 
   /* ---------- 잠금 화면 ---------- */
@@ -368,6 +369,8 @@ JJ.cloud = (function () {
     const data = await api("upload", { data: full.split(",")[1], thumb: thumb.split(",")[1] });
     cache.set(data.photo.id, full);
     if (data.photo.thumb) cache.set(data.photo.thumb, thumb);
+    // 방금 올린 사진은 다음에 열 때도 서버를 거치지 않게 브라우저에 남김
+    try { disk.putMany([[data.photo.id, dataToBlob(full)]].concat(data.photo.thumb ? [[data.photo.thumb, dataToBlob(thumb)]] : [])); } catch (e) {}
     return data.photo;
   }
   async function discard(photos) {
@@ -376,9 +379,102 @@ JJ.cloud = (function () {
     if (ids.length) { try { await api("discard", { ids }); } catch (e) {} }
   }
 
-  /* ---------- 사진: 불러오기 ---------- */
-  const cache = new Map();   // id → dataURL
-  const pending = new Set();
+  /* ---------- 사진: 불러오기 ----------
+   * 사진은 Apps Script 가 드라이브 파일을 base64 글자로 바꿔 돌려주는 방식이라 한 번에 오래 걸림.
+   * 그래서 ① 한 번 받은 사진은 이 브라우저(IndexedDB)에 남겨 다음부터 바로 보여 주고
+   *        ② 화면에 보이는(곧 보일) 사진부터 받고 ③ 여러 묶음을 동시에 요청함.
+   * 드라이브 사진 파일은 고쳐 쓰지 않고 새로 올리므로(id 가 바뀜) 남겨 둔 사진이 낡을 일은 없음.
+   * 로그아웃하면 남겨 둔 사진을 모두 지움. */
+  const cache = new Map();   // id → 화면에 넣을 주소 (blob: 또는 data:)
+  const pending = new Set(); // 받는 중이거나 줄 선 id
+  const queue = [];          // 받을 차례를 기다리는 id (보이는 순서)
+  const BATCH = 4;           // 한 번에 묶어 받는 사진 수 (서버 상한 12)
+  const PARALLEL = 3;        // 동시에 보내는 요청 수
+  const KEEP = 1500;         // 브라우저에 남겨 둘 최대 사진 수 (넘으면 오래 안 본 것부터 지움)
+  let running = 0;
+
+  // 브라우저 사진 보관함 (IndexedDB) — 실패하면 조용히 예전처럼 매번 받음
+  const disk = (() => {
+    const DB = "jj-photos", ST = "p";
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise((resolve) => {
+        try {
+          const rq = indexedDB.open(DB, 1);
+          rq.onupgradeneeded = () => rq.result.createObjectStore(ST);
+          rq.onsuccess = () => resolve(rq.result);
+          rq.onerror = rq.onblocked = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+      return dbp;
+    }
+    const done = (tx) => new Promise((r) => { tx.oncomplete = tx.onerror = tx.onabort = () => r(); });
+    async function getMany(ids) {
+      const db = await open(), out = new Map();
+      if (!db || !ids.length) return out;
+      try {
+        const tx = db.transaction(ST, "readwrite"), st = tx.objectStore(ST), now = Date.now();
+        ids.forEach((id) => {
+          const rq = st.get(id);
+          rq.onsuccess = () => {
+            const v = rq.result;
+            if (v && v.b) { out.set(id, v.b); if (now - (v.t || 0) > 864e5) st.put({ b: v.b, t: now }, id); }
+          };
+        });
+        await done(tx);
+      } catch (e) {}
+      return out;
+    }
+    let writes = 0;
+    async function putMany(entries) {
+      const db = await open();
+      if (!db || !entries.length) return;
+      try {
+        const tx = db.transaction(ST, "readwrite"), st = tx.objectStore(ST), now = Date.now();
+        entries.forEach(([id, b]) => st.put({ b, t: now }, id));
+        await done(tx);
+      } catch (e) {}
+      if ((writes += entries.length) >= 40) { writes = 0; trim(); }
+    }
+    async function trim() {
+      const db = await open();
+      if (!db) return;
+      try {
+        const tx = db.transaction(ST, "readwrite"), st = tx.objectStore(ST);
+        const cnt = st.count();
+        cnt.onsuccess = () => {
+          const over = cnt.result - KEEP;
+          if (over <= 0) return;
+          const list = [];
+          st.openCursor().onsuccess = (e) => {
+            const c = e.target.result;
+            if (c) { list.push([c.key, c.value.t || 0]); c.continue(); return; }
+            list.sort((a, b) => a[1] - b[1]).slice(0, over).forEach(([k]) => st.delete(k));
+          };
+        };
+        await done(tx);
+      } catch (e) {}
+    }
+    function clear() {
+      return new Promise((resolve) => {
+        const go = () => { try { const rq = indexedDB.deleteDatabase(DB); rq.onsuccess = rq.onerror = rq.onblocked = () => resolve(); } catch (e) { resolve(); } };
+        if (!dbp) return go();
+        dbp.then((db) => { if (db) db.close(); dbp = null; go(); });
+        setTimeout(resolve, 1500); // 지우기가 늦어도 로그아웃은 막지 않음
+      });
+    }
+    return { getMany, putMany, clear };
+  })();
+
+  // data: 주소 → Blob (브라우저 보관함에는 글자보다 25% 작은 원래 바이트로 저장)
+  function dataToBlob(url) {
+    const i = url.indexOf(","), head = url.slice(5, i), bin = atob(url.slice(i + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+    return new Blob([bytes], { type: head.split(";")[0] || "image/jpeg" });
+  }
+  function remember(id, blob) { if (!cache.has(id)) cache.set(id, URL.createObjectURL(blob)); }
 
   function apply(id) {
     const url = cache.get(id);
@@ -386,32 +482,103 @@ JJ.cloud = (function () {
     document.querySelectorAll(`img[data-drive-id="${CSS.escape(id)}"]`).forEach((img) => {
       if (img.getAttribute("src") !== url) {
         img.addEventListener("load", () => img.classList.add("is-loaded"), { once: true });
+        img.decoding = "async";
         img.src = url;
       }
     });
   }
 
+  // 받을 차례: 브라우저 보관함 → 없으면 서버에서 (묶음을 동시에 여러 개)
+  // 같은 순간에 들어온 요청을 묶을 수 있게 한 박자 뒤에 보냄
+  let pumpSoon = false;
+  function pump() {
+    if (pumpSoon) return;
+    pumpSoon = true;
+    queueMicrotask(() => { pumpSoon = false; drain(); });
+  }
+  function drain() {
+    while (running < PARALLEL && queue.length) {
+      // 기다리는 사진을 남은 요청 칸에 고르게 나눔 (보이는 사진이 적으면 한 장씩 따로 받아 더 빨리 뜸)
+      const size = Math.max(1, Math.min(BATCH, Math.ceil(queue.length / (PARALLEL - running))));
+      const batch = queue.splice(0, size);
+      running++;
+      fetchBatch(batch).finally(() => { running--; pump(); });
+    }
+  }
+  async function fetchBatch(ids) {
+    try {
+      const local = await disk.getMany(ids);
+      local.forEach((b, id) => { remember(id, b); apply(id); });
+      const need = ids.filter((id) => !local.has(id));
+      if (!need.length) return;
+      const data = await api("photos", { ids: need });
+      const save = [];
+      Object.entries(data.photos || {}).forEach(([id, url]) => {
+        let b = null;
+        try { b = dataToBlob(url); } catch (e) {}
+        if (b) { remember(id, b); save.push([id, b]); } else cache.set(id, url);
+        apply(id);
+      });
+      disk.putMany(save);
+    } catch (e) {
+      console.warn("사진을 불러오지 못했어요", e);
+    } finally {
+      ids.forEach((id) => { pending.delete(id); settle(id); });
+    }
+  }
+  function want(id, first) {
+    if (cache.has(id)) return apply(id);
+    if (pending.has(id)) return;
+    pending.add(id);
+    first ? queue.unshift(id) : queue.push(id);
+    pump();
+  }
+
+  // 화면에 보이거나 곧 보일 사진만 받음 (아래쪽 · 닫힌 탭 · 숨은 팝업의 사진은 보일 때)
+  const watched = new WeakSet();
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((xs) => {
+    xs.forEach((x) => {
+      if (!x.isIntersecting) return;
+      io.unobserve(x.target);
+      watched.delete(x.target);
+      const id = x.target.dataset.driveId;
+      if (id) want(id);
+    });
+  }, { rootMargin: "800px 800px" }) : null;
+
   async function hydrate(root) {
     if (!enabled) return;
     const imgs = Array.from((root || document).querySelectorAll("img[data-drive-id]"));
-    const need = [];
     imgs.forEach((img) => {
       const id = img.dataset.driveId;
-      if (cache.has(id)) apply(id);
-      else if (!pending.has(id) && !need.includes(id)) need.push(id);
+      if (!id) return;
+      if (cache.has(id)) return apply(id);
+      if (!io) return want(id);
+      if (watched.has(img)) return;
+      watched.add(img);
+      io.observe(img);
     });
-    for (let i = 0; i < need.length; i += 6) {
-      const batch = need.slice(i, i + 6);
-      batch.forEach((id) => pending.add(id));
-      try {
-        const data = await api("photos", { ids: batch });
-        Object.entries(data.photos || {}).forEach(([id, url]) => { cache.set(id, url); apply(id); });
-      } catch (e) {
-        console.warn("사진을 불러오지 못했어요", e);
-      } finally {
-        batch.forEach((id) => pending.delete(id));
-      }
-    }
+  }
+
+  // 사진 하나의 주소 (홈 대표 사진 · 크게 보기 등) — 같은 보관함 · 같은 줄을 쓰고, 맨 앞에 끼워 먼저 받음
+  const waiters = new Map(); // id → [resolve, reject][]
+  function settle(id) {
+    const ws = waiters.get(id);
+    if (!ws) return;
+    waiters.delete(id);
+    const url = cache.get(id);
+    ws.forEach(([ok, no]) => (url ? ok(url) : no(new Error("사진을 불러올 수 없어요."))));
+  }
+  function photoUrl(id) {
+    if (!id) return Promise.reject(new Error("사진이 없어요."));
+    if (cache.has(id)) return Promise.resolve(cache.get(id));
+    return new Promise((resolve, reject) => {
+      if (!waiters.has(id)) waiters.set(id, []);
+      waiters.get(id).push([resolve, reject]);
+      const i = queue.indexOf(id);
+      if (i > 0) { queue.splice(i, 1); queue.unshift(id); }
+      want(id, true);
+    });
   }
 
   return {
@@ -425,5 +592,6 @@ JJ.cloud = (function () {
     uploadPhoto,
     discard,
     hydrate,
+    photoUrl,
   };
 })();
