@@ -109,7 +109,7 @@
       : empty("가족 이야기에 올린 사진이 여기에 모여요.", addBtn)}`;
   }
 
-  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="가족일기 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="가족일기 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("family")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
     <p class="fam-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>`;
 
   /* ---------- 두 화면 공통 (메뉴 밑줄 · 저장 상태 · 팝업) ---------- */

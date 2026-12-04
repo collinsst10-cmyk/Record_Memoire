@@ -77,7 +77,7 @@
   /* ---------- 전체개요 ---------- */
   function overview() {
     const t = todayISO(), all = D().entries(), ds = D().days();
-    const head = `<header class="fam-head"><h1>일기장</h1>${writeToday()}</header>`;
+    const head = `<header class="fam-head"><h1>우리의 일기</h1>${writeToday()}</header>`;
     const page = (n) => {
       const e = D().of(t, n);
       return e ? `<div class="dy-today__page">${brief(e, 6)}</div>`
@@ -217,7 +217,7 @@
     </article>`;
   }
 
-  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="일기장 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="우리의 일기 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("diary")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
     <p class="fam-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>`;
   const bodyHtml = () => (tab === "calendar" ? calendar() : tab === "list" ? list() : tab === "day" ? day() : overview());
 
@@ -317,7 +317,7 @@
 
   /* ---------- 화면 ---------- */
   JJ.views.diary = {
-    title: () => (tab === "day" ? longDay(part) : tab === "overview" ? "일기장" : TABS.find(([k]) => k === tab)[1]),
+    title: () => (tab === "day" ? longDay(part) : tab === "overview" ? "우리의 일기" : TABS.find(([k]) => k === tab)[1]),
     get nav() { return "diary-" + (tab === "day" ? "calendar" : tab); },
     render(params) {
       tab = TABS.some(([k]) => k === params.tab) || (params.tab === "day" && isDate(params.part)) ? params.tab : "overview";

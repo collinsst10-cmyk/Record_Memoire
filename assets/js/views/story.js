@@ -22,6 +22,7 @@ JJ.views.story = {
       <h2 class="chapter__title" id="${id}">${title}</h2>`;
 
     return `
+      ${JJ.menuTabs.strip("diary", "story")}
       ${ui.pageHead({
         overline: "Our Story",
         title: "우리의 이야기",
