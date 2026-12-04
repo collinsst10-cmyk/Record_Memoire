@@ -41,7 +41,7 @@
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261204-version">
   <link rel="stylesheet" href="assets/css/calm.css?v=20261205-tabbar5">
-  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261205-menu">
+  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261205-merge">
   <link rel="stylesheet" href="assets/css/home-deck.css?v=20261205-mood2">
   <link rel="stylesheet" href="assets/css/travel.css?v=20261201-panel">
   <link rel="stylesheet" href="assets/css/places.css?v=20261201-panel">
@@ -90,25 +90,21 @@
         <ul class="site-nav__list">
           <li><a class="site-nav__link" href="#/" data-nav="home">HOME</a></li>
           <li><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정관리</a></li>
-          <!-- 메뉴 정리 (사용자 요청 2026-12-05): 비슷한 메뉴를 「우리의 기록」「함께 다니기」 두 묶음으로. 하위 화면 바로가기는 펼친 칸에 그대로 -->
+          <!-- 메뉴 정리 (사용자 요청 2026-12-05): 비슷한 메뉴를 「우리의 기록」「함께 다니기」 두 묶음으로(일기 · 이야기, 가족 · 마지는 한 메뉴로 합침). 하위 화면 바로가기는 펼친 칸에 그대로 -->
           <li class="nav-drop nav-drop--mega" data-nav-group="diary-overview diary-calendar diary-list story family-overview family-stories family-album maji">
             <button class="site-nav__link nav-drop__btn" type="button" aria-expanded="false" aria-controls="nav-drop-records">우리의 기록</button>
             <div class="nav-drop__menu nav-mega" id="nav-drop-records">
               <div class="nav-mega__col">
-                <a class="nav-mega__head" href="#/diary" data-nav="diary-overview">일기장</a>
+                <a class="nav-mega__head" href="#/diary" data-nav="diary-overview">우리의 일기</a>
                 <a href="#/diary/calendar" data-nav="diary-calendar">달력</a>
                 <a href="#/diary/list" data-nav="diary-list">모아보기</a>
-              </div>
-              <div class="nav-mega__col">
-                <a class="nav-mega__head" href="#/story" data-nav="story">우리의 이야기</a>
+                <a href="#/story" data-nav="story">우리의 이야기</a>
               </div>
               <div class="nav-mega__col">
                 <a class="nav-mega__head" href="#/family" data-nav="family-overview">가족일기</a>
                 <a href="#/family/stories" data-nav="family-stories">가족 이야기</a>
                 <a href="#/family/album" data-nav="family-album">사진첩</a>
-              </div>
-              <div class="nav-mega__col">
-                <a class="nav-mega__head" href="#/maji" data-nav="maji">마지</a>
+                <a href="#/maji" data-nav="maji">마지</a>
               </div>
             </div>
           </li>
@@ -215,7 +211,7 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>
       <span>일정</span>
     </a>
-    <a class="tabbar__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list">
+    <a class="tabbar__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg>
       <span>일기</span>
     </a>
@@ -223,7 +219,7 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
       <span>여행</span>
     </a>
-    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="story family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding knit-overview knit-works knit-challenges knit-patterns knit-photos admin" data-menu-open aria-haspopup="dialog" aria-controls="menu-sheet">
+    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding knit-overview knit-works knit-challenges knit-patterns knit-photos admin" data-menu-open aria-haspopup="dialog" aria-controls="menu-sheet">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
       <span>전체</span>
     </button>
@@ -238,10 +234,8 @@
     <section class="menu-sheet__group" aria-label="우리의 기록">
       <h2 class="menu-sheet__label">우리의 기록</h2>
       <div class="menu-sheet__grid">
-        <a class="menu-sheet__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg><span>일기장</span></a>
-        <a class="menu-sheet__item" href="#/story" data-nav="story"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M12 9.8C10.5 7 10.5 4.5 12 3.5c1.5 1 1.5 3.5 0 6.3ZM12 14.2c1.5 2.8 1.5 5.3 0 6.3-1.5-1-1.5-3.5 0-6.3ZM9.8 12C7 13.5 4.5 13.5 3.5 12c1-1.5 3.5-1.5 6.3 0ZM14.2 12c2.8-1.5 5.3-1.5 6.3 0-1 1.5-3.5 1.5-6.3 0Z"/></svg><span>우리의 이야기</span></a>
-        <a class="menu-sheet__item" href="#/family" data-nav="family-overview" data-nav-group="family-stories family-album"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M3 19.5c0-3.4 2.3-6 5.5-6s5.5 2.6 5.5 6M14.6 14.4c3.4-1.1 6.4 1.2 6.4 4.6"/></svg><span>가족일기</span></a>
-        <a class="menu-sheet__item" href="#/maji" data-nav="maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 5 4l5 4h4l5-4 1 8c0 5-3 8-8 8s-8-3-8-8Z"/></svg><span>마지</span></a>
+        <a class="menu-sheet__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg><span>우리의 일기</span></a>
+        <a class="menu-sheet__item" href="#/family" data-nav="family-overview" data-nav-group="family-stories family-album maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M3 19.5c0-3.4 2.3-6 5.5-6s5.5 2.6 5.5 6M14.6 14.4c3.4-1.1 6.4 1.2 6.4 4.6"/></svg><span>가족일기</span></a>
       </div>
     </section>
     <section class="menu-sheet__group" aria-label="함께 다니기">
@@ -270,7 +264,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261205-v3-8"></script>
+  <script src="assets/js/config.js?v=20261205-v3-9"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/utils.js"></script>
@@ -311,10 +305,11 @@
   <script src="assets/js/views/timeline.js?v=editorial-1"></script>
   <script src="assets/js/views/albums.js?v=maji-1"></script>
   <script src="assets/js/views/album-detail.js"></script>
-  <script src="assets/js/views/story.js?v=editorial-1"></script>
+  <script src="assets/js/menu-tabs.js?v=20261205-merge"></script>
+  <script src="assets/js/views/story.js?v=20261205-merge"></script>
   <script src="assets/js/views/record.js?v=20261129-motion"></script>
   <script src="assets/js/views/schedule.js?v=20261205-sunday"></script>
-  <script src="assets/js/views/maji.js?v=20261129-motion"></script>
+  <script src="assets/js/views/maji.js?v=20261205-merge"></script>
   <script src="assets/js/menu-art.js?v=20261129-art2"></script>
   <script src="assets/js/views/food.js?v=20261130-slim-nav"></script>
   <script src="assets/js/airlines.js?v=20261129-air"></script>
@@ -346,8 +341,8 @@
   <script src="assets/js/views/knit-challenges.js?v=20261201-home"></script>
   <script src="assets/js/views/knit-patterns.js?v=20261130-box"></script>
   <script src="assets/js/views/photos.js?v=20261130-progress"></script>
-  <script src="assets/js/views/family.js?v=20261205-diary"></script>
-  <script src="assets/js/views/diary.js?v=20261205-diary"></script>
+  <script src="assets/js/views/family.js?v=20261205-merge"></script>
+  <script src="assets/js/views/diary.js?v=20261205-merge"></script>
   <script src="assets/js/views/wedding.js?v=20261205-wedding"></script>
   <script src="assets/js/views/admin.js?v=20261204-version"></script>
   <script src="assets/js/views/not-found.js"></script>

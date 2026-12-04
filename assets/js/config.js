@@ -8,7 +8,7 @@ window.JJ = window.JJ || {};
 JJ.config = {
   siteName: "Record Mémoire",
   // 사이트 버전 (2026-12-04 사용자 요청) — 큰 변화는 v1 → v2, 작은 변화는 v1.1 → v1.2. 규칙은 AGENTS.md 「사이트 버전」
-  version: "3.8",
+  version: "3.9",
   tagline: "두 사람의 시간을 천천히 기록하는 곳",
 
   // 두 사람의 이름 — 홈 표지의 큰 제목에 영문 이름이 들어갑니다.
