@@ -1,0 +1,17 @@
+{
+  "name": "Record Mémoire",
+  "short_name": "Record JJ",
+  "description": "준호와 조안의 추억 기록",
+  "lang": "ko",
+  "id": "../",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#FFF7D6",
+  "theme_color": "#FFF7D6",
+  "icons": [
+    { "src": "img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
