@@ -826,8 +826,8 @@ JJ.honeymoon = (function () {
         </button>
         ${editMode ? `<div class="hm-tile__tools">
           <button type="button" data-sort-event aria-label="일정 끌어서 정렬">끌기</button>
-          <button type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}"${idx ? "" : " disabled"}>왼쪽</button>
-          <button type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}"${idx < items.length-1 ? "" : " disabled"}>오른쪽</button>
+          <button type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}"${idx ? "" : " disabled"}>위로</button>
+          <button type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}"${idx < items.length-1 ? "" : " disabled"}>아래로</button>
         </div>` : ""}
       </li>`;
   }
@@ -2077,19 +2077,23 @@ JJ.honeymoon = (function () {
       if(tiles.length<2 || event.button!==0 || cancelEventSort) return;
       event.preventDefault();
       handle.setPointerCapture(event.pointerId);
-      const step=tiles[1].offsetLeft-tiles[0].offsetLeft;
+      // PC 는 가로 줄, 모바일(trip-mobile.css)은 세로 목록 — 카드가 놓인 방향으로 끎
+      const yAxis=tiles[1].offsetLeft===tiles[0].offsetLeft;
+      const step=yAxis ? tiles[1].offsetTop-tiles[0].offsetTop : tiles[1].offsetLeft-tiles[0].offsetLeft;
       if(!step) return;
-      const start=event.clientX, scroll=flow.scrollLeft;
+      const pos=(e)=>yAxis ? e.clientY : e.clientX, at=()=>yAxis ? window.scrollY : flow.scrollLeft;
+      const tr=(v)=>yAxis ? `translateY(${v}px)` : `translateX(${v}px)`;
+      const start=pos(event), scroll=at();
       let to=from;
       tile.classList.add("is-lifted");
       function move(e) {
-        const dx=e.clientX-start+flow.scrollLeft-scroll;
+        const dx=pos(e)-start+at()-scroll;
         to=Math.max(0,Math.min(tiles.length-1,from+Math.round(dx/step)));
-        tile.style.transform=`translateX(${dx}px)`;
+        tile.style.transform=tr(dx);
         tiles.forEach((el,k)=>{
           if(k===from) return;
           const shift=k>from && k<=to ? -step : k<from && k>=to ? step : 0;
-          el.style.transform=`translateX(${shift}px)`;
+          el.style.transform=tr(shift);
         });
       }
       function finish(save) {

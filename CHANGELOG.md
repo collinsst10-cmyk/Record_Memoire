@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+## 2026-12-05
+
+- Claude · claude/trips-mobile — **v1.2** 여행계획 모바일 최적화(이 메뉴만, `trip-mobile.css`): 개요 · 맛집탐방 도시 카드 가로 한 줄, 하루 일정 세로 시간표(끌어서 정렬 세로 지원), 경비 계획 항목 카드, 입력 확대 방지 · 추억 + 버튼 숨김 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_trips-mobile.md)
+
 ## 2026-12-04
 
 - Claude · claude/shared-balance — **v1.1** 여행 예산 공동 잔액: 환불을 공동 잔액으로 적립 · 다음 결제에 사용 · 보관자 변경 · 결제자별 정산(원본 결제 비율 유지), 서버 travelVersion 5 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261204_shared-balance.md)
