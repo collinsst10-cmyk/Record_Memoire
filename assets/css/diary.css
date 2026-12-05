@@ -116,14 +116,63 @@ a.dy-cal__in:hover { background: var(--buttercup-sky); }
 .dy-pics img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dy-tags { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; font-size: .875rem; color: var(--c-accent); }
 
-/* ---------- 일기 쓰기 ---------- */
+/* ---------- 일기 쓰기 ----------
+   PC: 왼쪽 제목 · 본문 · 사진 | 오른쪽 날짜 · 쓴 사람 · 기분 · 날씨 · 태그
+   휴대폰(≤880px, 사용자 요청 2026-12-05 「레이아웃이 별로야 쓰기 힘들어」): 한 줄로 — 날짜 · 쓴 사람 → 제목 → 본문 → 사진 → 기분 · 날씨 → 태그
+   (팝업 껍데기 · 키보드 높이 --vvh 는 knit-mobile 의 전체 화면 시트를 그대로 씀) */
+.dy-form__main, .dy-form__side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.dy-form .sm-f { margin: 0; }
 .dy-form .dy-text.sm-in { height: 300px; }
-.dy-two { margin-top: 0; }
+.dy-lab-note { margin-left: 6px; font-size: .8125rem; font-weight: var(--fw-3); color: var(--c-muted); }
+.dy-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
 .dy-form .sm-types { display: flex; flex-wrap: wrap; gap: 6px; }
 .dy-form .sm-type { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 0 14px; }
-.dy-form [data-whochips] .sm-type { min-width: 64px; }
 .dy-form .sm-type .dy-wi { flex: none; width: 16px; height: 16px; }
 .dy-form .sm-types[data-tagchips]:empty { display: none; }
+/* 쓴 사람: 두 칸 알약 */
+.dy-seg.sm-types { flex-wrap: nowrap; gap: 4px; padding: 4px; border-radius: 999px; background: #F4EFDF; }
+.dy-seg .sm-type { min-width: 64px; min-height: 38px; border: 0; border-radius: 999px; background: transparent; }
+.dy-seg .sm-type[aria-pressed="true"] { background: var(--navy); color: var(--cloud-puff); }
+/* 사진: 「사진 추가」를 맨 앞에 */
+.dy-ups .fam-up--add { order: -1; flex-direction: column; gap: 4px; color: var(--navy); }
+.dy-ups .fam-up--add::before { content: "+"; font-size: 1.75rem; font-weight: var(--fw-2); line-height: 1; }
+
+@media (max-width: 880px) {
+  .dy-dlg .sm-body.dy-form { display: flex; flex-direction: column; align-items: stretch; gap: 20px; padding-top: 16px; }
+  .dy-form__main, .dy-form__side { display: contents; }
+  .dy-form .dy-meta { order: 1; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .dy-form .dy-f--title { order: 2; }
+  .dy-form .dy-f--body { order: 3; }
+  .dy-form .dy-f--pics { order: 4; }
+  .dy-form .dy-f--mood { order: 5; }
+  .dy-form .dy-f--weather { order: 6; }
+  .dy-form .dy-f--tags { order: 7; }
+  /* 날짜 · 쓴 사람 한 줄: 이름표는 숨기고(화면 읽기용으로만) 칸만 */
+  .dy-meta .sm-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dy-meta .sm-f { min-width: 0; }
+  .dy-dlg .dy-meta .kn-date { border-radius: 999px; }
+  .dy-dlg .dy-meta .kn-date__text { padding: 0 16px; }
+  .dy-seg .sm-type { min-width: 58px; min-height: 38px; padding: 0 12px; }
+  /* 제목 · 본문: 종이 한 장처럼 크게 */
+  .dy-f--title .sm-lab, .dy-f--body .sm-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dy-dlg .dy-title.sm-in { height: 50px; padding: 0 4px; border: 0; border-bottom: 1px solid #EFE7D6; border-radius: 0; background: transparent; font-size: 1.25rem; font-weight: var(--fw-4); color: var(--navy); }
+  .dy-dlg .dy-title.sm-in:focus { outline: 0; border-bottom-color: var(--morning-breeze); }
+  .dy-dlg .dy-text.sm-in { height: max(240px, calc(var(--vvh, 100dvh) * .34)); padding: 16px 16px; border-color: #EFE7D6; border-radius: 18px; font-size: 1.0625rem; line-height: 1.85; }
+  /* 키보드가 올라와 본문을 쓰는 동안: 본문이 보이는 높이를 꽉 채움 (머리 · 아래 버튼만 남음) */
+  .dy-dlg.is-kb .dy-text.sm-in:focus { height: calc(var(--vvh, 100dvh) - 150px); min-height: 160px; }
+  /* 사진: 가로로 넘겨 보는 한 줄 */
+  .dy-ups.fam-ups { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -16px; padding: 2px 16px 4px; scroll-padding-inline: 16px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .dy-ups.fam-ups::-webkit-scrollbar { display: none; }
+  .dy-ups .fam-up { flex: 0 0 108px; width: 108px; }
+  .dy-ups .fam-up--add { flex-basis: 108px; }
+  .dy-ups .fam-up__move { opacity: 1; } /* 휴대폰은 마우스를 올릴 수 없으니 앞으로 · 뒤로를 늘 보이게 */
+  /* 기분 · 날씨: 다섯 칸 고르게, 그림 위 · 이름 아래 */
+  .dy-five.sm-types { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .dy-five .sm-type { flex-direction: column; gap: 4px; min-height: 58px; padding: 6px 2px; font-size: .875rem; border-radius: 14px; }
+  .dy-five .sm-type .dy-dot { width: 12px; height: 12px; }
+  .dy-five .sm-type .dy-wi { width: 18px; height: 18px; }
+  .dy-f--tags .fam-add .sm-in { height: 46px; }
+}
 
 .dy :is(button, a):focus-visible, .dy-dlg button:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
 @media (max-width: 880px) {
