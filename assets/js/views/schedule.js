@@ -426,8 +426,19 @@ JJ.views.schedule = {
     if (footer) footer.hidden = true;
     if (this.jumpCal) {
       this.jumpCal = false;
-      root.querySelector("[data-sched-sec]")?.scrollIntoView({ block: "start" });
+      window.scrollTo({ top: 0, behavior: "instant" }); // ① 달력은 맨 위 영역
     }
+    // 메뉴(하단 탭바 · 상단 메뉴 · 전체 메뉴)에서 「일정」을 다시 누르면 언제나 ① 달력에서 시작 (사용자 요청 2026-12-05, v3.13)
+    // 이미 기본 주소(#schedule)면 화면을 다시 그리지 않고 맨 위로만 — 다시 그리느라 버벅이던 것도 없앰
+    const onMenu = (e) => {
+      const a = e.target.closest('a[href="#/schedule"]');
+      if (!a || root.contains(a) || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (location.hash === "#schedule") {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      } else this.jumpCal = true;
+    };
+    document.addEventListener("click", onMenu, true);
     root.querySelector("[data-jump]").onchange = event => {
       if (event.target.value) JJ.router.go("/schedule?at=" + event.target.value + "-01&view=" + view);
     };
@@ -646,6 +657,7 @@ JJ.views.schedule = {
 
     return () => {
       stopDeck();
+      document.removeEventListener("click", onMenu, true);
       if (footer) footer.hidden = footerWas;
       root.removeEventListener("click", onClick);
       document.removeEventListener("jj:events-sync", onSync);
