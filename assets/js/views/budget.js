@@ -121,20 +121,22 @@ JJ.hmBudget = (function () {
   }
 
   /* ---------- 화면 ---------- */
+  const pg = (name, html, cls) => `<div class="pg-sec bd-pg ${cls}" data-pg-sec="${esc(name)}">${html}</div>`; // 영역 하나 (page-deck.js)
   function render(ctx) {
     const q = ctx.params.query || {};
     const sub = q.sub === "plan" || (q.sub === "split" && JJ.hmSplit) ? q.sub : "overview";
     if (S.trip !== ctx.trip) { Object.assign(S, { trip: ctx.trip, cat: "", qcat: "", sideTop: 0, renaming: false, colors: false, edits: {}, drafts: {} }); prev = { bar: null, donut: {} }; }
     if (q.cat && q.cat !== S.qcat) { S.cat = q.cat; S.qcat = q.cat; } // 개요 표에서 고른 분류
     const m = calc(ctx);
-    const tabs = `<nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"], ...(JJ.hmSplit ? [["split", "지출 분담"]] : [])].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
-    return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? plan(ctx, m) : sub === "split" ? JJ.hmSplit.render(ctx, m) : overview(ctx, m)}</div>`;
+    const tabs = `<div class="bd-subbar" data-pg-tabs><nav class="bd-subnav l3" aria-label="예산관리 메뉴">${[["overview", "개요"], ["plan", "경비 계획"], ...(JJ.hmSplit ? [["split", "지출 분담"]] : [])].map(([k, l]) => `<a class="bd-subtab${k === sub ? " is-on" : ""}" href="${ctx.link("budget", `&sub=${k}`)}"${k === sub ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav></div>`;
+    // 영역별 화면(v3.20): 개요 = 예산 현황 · 항목별 예산, 경비 계획 = 영역 하나, 지출 분담 = 정산 · 항목별 분담(budget-split.js)
+    return `<div class="bd" data-sub="${sub}">${tabs}${sub === "plan" ? pg("경비 계획", plan(ctx, m), "bd-pg--plan") : sub === "split" ? JJ.hmSplit.render(ctx, m) : overview(ctx, m)}</div>`;
   }
 
   /* ----- 개요 ----- */
   function overview(ctx, m) {
     const empty = !m.cats.some((c) => c.n || c.plan);
-    return `${top(m)}${m.fund ? JJ.hmFund.strip(ctx, m.fund) : ""}<div class="bo-grid${empty ? " bo-grid--empty" : ""}">${donut(m)}${table(ctx, m)}</div>`;
+    return `${pg("예산 현황", `${top(m)}${m.fund ? JJ.hmFund.strip(ctx, m.fund) : ""}`, "bd-pg--top")}${pg("항목별 예산", `<div class="bo-grid${empty ? " bo-grid--empty" : ""}">${donut(m)}${table(ctx, m)}</div>`, "bd-pg--grid")}`;
   }
   function top(m) {
     const over = m.free != null && m.free < 0;

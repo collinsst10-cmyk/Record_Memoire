@@ -1,35 +1,65 @@
 /* =========================================================
-   여행 계획 › 예산관리 › 지출 분담 (2026-12-05) — views/budget-split.js
-   위: 전체 분담 현황(개요의 .bd-top · .bd-bar 재사용) / 아래: 항목별 분담 표(분류별 묶음)
-   사람 색은 공식 팔레트 — 준호 Dewy Blue · 조안 Sunwashed, 미배분은 빗금. 나머지는 예산관리(--bd-*) · 공동 잔액 색
+   여행 계획 › 예산관리 › 지출 분담 (2026-12-05, v3.20 레이아웃 정리) — views/budget-split.js
+   영역 ① 정산: 전체 예산 + 분담 막대 → 사람 카드 두 장(내 몫 · 낸 돈 · 더 낼 돈) → 「누가 누구에게」 한 줄 → 알림
+   영역 ② 항목별 분담: 분류별 카드 목록 — 이름 · 예산 / 분담 버튼 한 줄 / 두 사람 금액 · 상태
+   사람 색은 공식 팔레트 — 준호 Dewy Blue · 조안 Sunwashed, 미배분은 빗금. 나머지는 예산관리(--bd-*) 색
    ========================================================= */
-.bd[data-sub="split"] { --bs-g: #A8C6E7; --bs-b: #FFE08A; }
+.bd[data-sub="split"] { --bs-g: #A8C6E7; --bs-b: #FFE08A; --bs-card: #FFFDF4; --bs-soft: #73869A; }
 
-/* ----- 위: 분담 현황 ----- */
+/* 막대 (개요의 .bd-bar 재사용) */
 .bd-seg--groom { background: var(--bs-g); }
 .bd-seg--bride { background: var(--bs-b); }
 .bd-seg--none { background: repeating-linear-gradient(135deg, #EFEBDD 0 6px, #F6F3E8 6px 12px); }
-.bs-bar { margin-top: 0; }
-.bs-top__un { margin: 10px 0 0; font-size: 0.9375rem; color: var(--bd-sub); }
-.bs-top__un b { margin-left: 4px; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; }
-.bs-top__un.is-on b { color: #926A24; }
-.bs-sum { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 0.9375rem; }
-.bs-sum th, .bs-sum td { padding: 7px 8px; border-bottom: 1px solid #EDE7D6; }
-.bs-sum thead th { padding-top: 2px; font-size: 0.8125rem; font-weight: var(--fw-4); color: var(--bd-sub); }
-.bs-sum tbody tr:last-child > * { border-bottom: 0; }
-.bs-sum tbody th { text-align: left; font-weight: var(--fw-4); white-space: nowrap; }
-.bs-sum .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bs-sum td b { font-size: 1.125rem; font-weight: var(--fw-4); }
-.bs-who i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; vertical-align: 1px; box-shadow: inset 0 0 0 1px rgba(32, 58, 89, 0.12); }
-.bs-who--groom i { background: var(--bs-g); }
-.bs-who--bride i { background: var(--bs-b); }
-.bs-more { color: #385B78; }
-.bs-odd { margin: 8px 8px 0; font-size: 0.875rem; color: var(--bd-sub); }
-.bs-odd b { margin: 0 6px 0 4px; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; }
-.bs-odd span { font-size: 0.8125rem; color: #73869A; }
 
-/* ----- 아래: 항목별 분담 ----- */
-.bs-list__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+/* ---------- ① 정산 ---------- */
+.bs-pg--top { gap: 16px; }
+.bs-head { display: grid; grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr); align-items: center; gap: 12px 28px; padding: 20px 24px; border-radius: 16px; background: var(--bd-top); box-shadow: inset 0 0 0 1px var(--bd-line); }
+.bs-head__t { display: grid; gap: 4px; }
+.bs-total { margin: 0; font-size: 0.9375rem; color: var(--bd-sub); }
+.bs-total b { display: block; margin-top: 2px; font-size: 2rem; line-height: 1.15; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-bar { margin: 0; }
+
+.bs-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.bs-card { --who: var(--bs-g); display: grid; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--bs-card); box-shadow: inset 0 0 0 1px var(--bd-line); }
+.bs-card--bride { --who: var(--bs-b); }
+.bs-card__who { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.125rem; font-weight: var(--fw-4); color: var(--bd-ink); }
+.bs-card__who i { width: 12px; height: 12px; border-radius: 4px; background: var(--who); box-shadow: inset 0 0 0 1px rgba(32, 58, 89, 0.12); }
+.bs-card__dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+.bs-card__dl div { display: grid; gap: 2px; min-width: 0; }
+.bs-card__dl dt { font-size: 0.8125rem; color: var(--bd-sub); }
+.bs-card__dl dd { margin: 0; font-size: 1.1875rem; font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-card__dl small { margin-left: 6px; font-size: 0.8125rem; font-weight: var(--fw-3); color: var(--bs-soft); }
+.bs-card__meter { display: block; height: 8px; overflow: hidden; border-radius: 999px; background: #EFEADB; }
+.bs-card__meter i { display: block; height: 100%; border-radius: inherit; background: var(--who); box-shadow: inset 0 0 0 1px rgba(32, 58, 89, 0.08); }
+.bs-due { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 0.9375rem; }
+.bs-due b { font-size: 1.3125rem; font-weight: var(--fw-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-due--due { background: #FFF2B2; color: #6E5418; }
+.bs-due--more { background: #E4EDF6; color: #2C4C6B; }
+.bs-due--even { background: #E9F0E6; color: #426B50; }
+
+.bs-settle { display: grid; gap: 8px; padding: 16px 20px; border-radius: 16px; background: #F4F8FC; box-shadow: inset 0 0 0 1px #D5E2EE; }
+.bs-say { margin: 0; font-size: 0.9375rem; line-height: 1.55; color: var(--bd-ink); }
+.bs-say b { font-weight: var(--fw-4); font-variant-numeric: tabular-nums; }
+.bs-say--soft { font-size: 0.875rem; color: var(--bd-sub); }
+.bs-say--send { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.bs-say__who { display: inline-flex; align-items: center; gap: 8px; }
+.bs-name { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: 999px; font-size: 0.9375rem; font-weight: var(--fw-4); }
+.bs-name--groom { background: var(--bs-g); color: #1F3A5F; }
+.bs-name--bride { background: var(--bs-b); color: #1F3A5F; }
+.bs-arrow { color: var(--bd-sub); }
+.bs-say--send strong { font-size: 1.5rem; font-weight: var(--fw-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-say__txt { font-size: 0.875rem; color: var(--bd-sub); }
+.bs-notes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--bd-sub); }
+.bs-notes li { padding-left: 14px; position: relative; }
+.bs-notes li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: #E0C27A; }
+.bs-notes b { font-weight: var(--fw-4); color: var(--bd-ink); font-variant-numeric: tabular-nums; }
+.bs-note__go { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #C9B98A; cursor: pointer; }
+.bs-note__go:focus-visible { outline: 2px solid var(--bd-ink); outline-offset: 2px; border-radius: 4px; }
+.bs-how { margin: 0; font-size: 0.8125rem; color: var(--bs-soft); }
+
+/* ---------- ② 항목별 분담 ---------- */
+.bs-list__head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.bs-list__head .bd-h { margin: 0; }
 .bs-show { display: flex; gap: 6px; }
 .bs-show__b { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid #E4DCC3; border-radius: 999px; background: #FFFEF8; font: inherit; font-size: 0.9375rem; color: var(--bd-ink); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
 .bs-show__b b { font-weight: var(--fw-4); font-variant-numeric: tabular-nums; }
@@ -39,28 +69,49 @@
 .bs-show__b.is-on b { color: inherit; }
 .bs-show__b:focus-visible, .bs-mode__b:focus-visible, .bs-ed__u:focus-visible { outline: 2px solid var(--bd-ink); outline-offset: 2px; }
 
-.bs-table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
-.bs-table thead th { padding: 8px 10px; border-bottom: 1px solid var(--bd-line); font-size: 0.8125rem; font-weight: var(--fw-4); color: var(--bd-sub); text-align: left; }
-.bs-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bs-c-base { width: 130px; }
-.bs-c-mode { width: 1%; }
-.bs-c-p { width: 120px; }
-.bs-c-st { width: 92px; text-align: center; }
-.bs-cat th { padding: 18px 10px 8px; border-bottom: 1px solid var(--bd-line); font-size: 1rem; font-weight: var(--fw-4); color: var(--bd-ink); text-align: left; }
-.bs-cat i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; vertical-align: 1px; }
-.bs-cat span { margin-left: 10px; font-size: 0.875rem; font-weight: var(--fw-3); color: var(--bd-sub); font-variant-numeric: tabular-nums; }
-.bs-row > * { padding: 8px 10px; border-bottom: 1px solid #EDE7D6; vertical-align: middle; }
-.bs-row > th { font-weight: var(--fw-3); text-align: left; }
-.bs-row small { display: block; margin-top: 2px; font-size: 0.8125rem; color: #73869A; font-weight: var(--fw-3); }
-.bs-row .num small { font-variant-numeric: tabular-nums; }
-.bs-row.is-edit > * { border-bottom-color: transparent; background: #F7F9FA; }
+.bs-groups, .bs-items { margin: 0; padding: 0; list-style: none; }
+.bs-group + .bs-group { margin-top: 18px; }
+.bs-cat { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 2px 8px; border-bottom: 1px solid var(--bd-line); font-size: 1rem; font-weight: var(--fw-4); color: var(--bd-ink); }
+.bs-cat i { width: 10px; height: 10px; border-radius: 3px; }
+.bs-cat span { margin-left: auto; font-size: 0.875rem; font-weight: var(--fw-3); color: var(--bd-sub); font-variant-numeric: tabular-nums; }
+.bs-items { display: grid; gap: 8px; }
 
-/* 분담 방식: 알약 버튼 한 줄 */
-.bs-mode { display: flex; gap: 4px; }
-.bs-mode__b { display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; border: 1px solid #E4DCC3; border-radius: 999px; background: #FFFEF8; font: inherit; font-size: 0.875rem; color: #203C58; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-.bs-mode__b:hover { border-color: #B9C6D3; background: #F7F9FA; }
-.bs-mode__b[aria-checked="true"] { border-color: #203C58; background: #203C58; color: #FFFCF1; }
-.bs-mode__b--none[aria-checked="true"] { border-color: #E4D2A0; background: #F9E3B0; color: #926A24; }
+/* 한 줄 = 카드 하나. PC: 이름 · 예산 | 분담 버튼 | 두 사람 금액 | 상태 */
+.bs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 120px auto 116px 116px 78px;
+  grid-template-areas: "name base mode g b st" "ed ed ed ed ed ed";
+  align-items: center;
+  gap: 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bs-card, #FFFDF4);
+  box-shadow: inset 0 0 0 1px #EDE7D6;
+  font-size: 0.9375rem;
+}
+.bs-row--none { box-shadow: inset 0 0 0 1px #EBD9A6; }
+.bs-row.is-edit { background: #F7F9FA; box-shadow: inset 0 0 0 1px #C9D7E4; }
+.bs-row__name { grid-area: name; min-width: 0; }
+.bs-row__name .bs-name { display: inline; min-height: 0; padding: 0; border-radius: 0; font-size: inherit; font-weight: var(--fw-4); color: var(--bd-ink); overflow-wrap: anywhere; }
+.bs-row small { display: block; margin-top: 2px; font-size: 0.8125rem; font-weight: var(--fw-3); color: var(--bs-soft); }
+.bs-row__base { grid-area: base; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--bd-ink); }
+.bs-row__p { display: grid; justify-items: end; gap: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bs-row__p > span { font-size: 0.75rem; color: var(--bs-soft); }
+.bs-row__p > b { font-weight: var(--fw-3); color: var(--bd-ink); }
+.bs-row__p > b small { display: inline; margin-left: 4px; }
+.bs-row__p--groom { grid-area: g; }
+.bs-row__p--bride { grid-area: b; }
+.bs-row > .bs-st { grid-area: st; justify-self: end; }
+.bs-row > .bs-ed { grid-area: ed; }
+
+/* 분담 방식: 붙은 버튼 한 줄 (미배분 · 준호 · 조안 · 반반 · 직접) */
+.bs-mode { grid-area: mode; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: 999px; background: #F1ECDD; }
+.bs-mode__b { display: inline-flex; align-items: center; justify-content: center; min-width: 0; min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; font: inherit; font-size: 0.875rem; color: #203C58; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
+.bs-mode__b:hover { background: rgba(255, 255, 255, 0.7); }
+.bs-mode__b[aria-checked="true"] { background: #203C58; color: #FFFCF1; }
+.bs-mode__b--none[aria-checked="true"] { background: #F9E3B0; color: #926A24; }
+.bs-mode__b--groom[aria-checked="true"] { background: var(--bs-g); color: #1F3A5F; }
+.bs-mode__b--bride[aria-checked="true"] { background: var(--bs-b); color: #1F3A5F; }
 
 /* 상태 */
 .bs-st { display: inline-flex; padding: 2px 9px; border-radius: 999px; font-size: 0.8125rem; white-space: nowrap; }
@@ -68,8 +119,8 @@
 .bs-st--check { background: #ECDDD9; color: #8E4F43; }
 .bs-st--ok { background: #DDE9DC; color: #426B50; }
 
-/* 직접 배분 편집 줄 */
-.bs-ed > td { padding: 0 10px 12px; border-bottom: 1px solid #EDE7D6; background: #F7F9FA; }
+/* 직접 배분 편집 */
+.bs-ed { padding-top: 10px; }
 .bs-ed__box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; padding: 12px 14px; border-radius: 12px; background: #FFFEF8; box-shadow: inset 0 0 0 1px #E4DCC3; }
 .bs-ed__by { display: flex; gap: 4px; align-self: center; }
 .bs-ed__u { min-height: 34px; padding: 0 13px; border: 1px solid #E4DCC3; border-radius: 999px; background: #FFFEF8; font: inherit; font-size: 0.875rem; color: #203C58; cursor: pointer; }
@@ -79,14 +130,69 @@
 .bs-ed__in input { width: 150px; min-height: 40px; padding: 0 12px; border: 1px solid #CFC7AE; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 1rem; color: #203C58; text-align: right; font-variant-numeric: tabular-nums; }
 .bs-ed__in input:focus { outline: none; border-color: #91AEC5; box-shadow: 0 0 0 3px rgba(145, 174, 197, 0.28); }
 .bs-ed__in em { font-style: normal; color: #526D87; }
-.bs-ed__f small { font-size: 0.8125rem; color: #73869A; font-variant-numeric: tabular-nums; }
+.bs-ed__f small { font-size: 0.8125rem; color: var(--bs-soft); font-variant-numeric: tabular-nums; }
 .bs-ed__sum { align-self: center; margin: 0; font-size: 0.875rem; color: var(--bd-sub); }
 .bs-ed__sum b { color: var(--bd-ink); font-variant-numeric: tabular-nums; }
 .bs-ed__acts { display: flex; gap: 8px; margin-left: auto; align-self: center; }
 
-/* 넓지 않은 화면: 분담 버튼이 줄 안에서 접히게 */
+/* 좁은 PC · 태블릿: 버튼 줄을 두 번째 줄로 */
 @media (max-width: 1199px) {
-  .bs-mode { flex-wrap: wrap; }
-  .bs-c-mode { width: 250px; }
+  .bs-row {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "name name base st" "mode mode g b" "ed ed ed ed";
+    gap: 10px 14px;
+  }
+  .bs-mode { justify-self: start; }
 }
-/* 모바일(≤720px) 카드 목록은 trip-mobile.css 끝 「지출 분담」 */
+
+/* 휴대폰(≤720px): 한 화면 안에 — 사람 카드 두 장 나란히 · 버튼 다섯 개 한 줄 */
+@media (max-width: 720px) {
+  .bs-pg--top { gap: 10px; }
+  .bs-head { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; border-radius: 14px; }
+  .bs-head__t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .bs-total b { display: inline; margin: 0 0 0 4px; font-size: 1.25rem; }
+  .bs-head .bd-bar { height: 26px; }
+  .bs-cards { gap: 8px; }
+  .bs-card { gap: 8px; padding: 12px; border-radius: 14px; }
+  .bs-card__who { font-size: 1rem; }
+  .bs-card__dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .bs-card__dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .bs-card__dl dd { font-size: 0.9375rem; }
+  .bs-card__dl small { display: none; }
+  .bs-card__meter { height: 6px; }
+  .bs-due { flex-direction: column; align-items: stretch; gap: 0; padding: 8px 10px; font-size: 0.8125rem; }
+  .bs-due b { font-size: 1.0625rem; text-align: right; }
+  .bs-settle { padding: 12px 14px; border-radius: 14px; }
+  .bs-say { font-size: 0.875rem; }
+  .bs-say--send { gap: 4px 10px; }
+  .bs-say--send strong { font-size: 1.25rem; }
+  .bs-say__txt { flex-basis: 100%; }
+  .bs-notes { font-size: 0.8125rem; }
+  .bs-how { font-size: 0.75rem; }
+
+  .bs-list__head { margin-bottom: 8px; }
+  .bs-show { width: 100%; }
+  .bs-show__b { flex: 1; justify-content: center; padding: 0 8px; }
+  .bs-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name base" "mode mode" "g b" "st st" "ed ed";
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .bs-row__base { font-size: 1rem; }
+  .bs-mode { justify-self: stretch; }
+  .bs-mode__b { min-height: 40px; padding: 0 4px; font-size: 0.8125rem; }
+  .bs-row__p { grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 6px; }
+  .bs-row__p--bride { justify-content: end; }
+  .bs-row__p > span { font-size: 0.8125rem; }
+  .bs-row > .bs-st { justify-self: start; }
+  .bs-row--ok > .bs-st { display: none; } /* 배분 완료는 버튼 줄로 충분 — 미배분 · 재확인만 */
+  .bs-row--ok { grid-template-areas: "name base" "mode mode" "g b" "ed ed"; }
+  .bs-ed { padding-top: 0; }
+  .bs-ed__box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .bs-ed__by { grid-column: 1 / -1; }
+  .bs-ed__in input { width: 100%; min-width: 0; }
+  .bs-ed__sum { grid-column: 1 / -1; }
+  .bs-ed__acts { grid-column: 1 / -1; margin: 0; }
+  .bs-ed__acts .bd-btn { flex: 1; min-height: 44px; }
+}
