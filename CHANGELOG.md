@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-suklzr — **v3.14** HOME 표지 정돈: 사진을 크게(4:5 · PC 사진 칸 넓힘 · 휴대폰 화면 너비 가까이), 사진 오른쪽 아래에 찍은 날(대문 사진의 `taken` · 업로드 때 EXIF · 없으면 추억 날짜 · 그것도 없으면 숨김), 「함께 걸어온 날들을…」 문구 삭제, 휴대폰은 머리글 · 표지 화살표 뺌. 서버 Code.gs 의 대문 사진 항목에 `taken` 한 칸 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-cover-taken.md)
 - Claude · claude/project-thread-qejizi — **v3.13** 일정 화면: 일정 메뉴를 다시 눌러도 항상 ① 달력부터, 같은 주소면 다시 그리지 않음 · 번짐 필터를 오늘/고른 날 칸에만 · 종이 결 섞기 · 점 흐림 · body:has 제거로 전환 가볍게 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-smooth.md)
 - Claude · claude/project-thread-suklzr — **v3.12** HOME 표지 사진을 「필름 프린트」 모양으로(사용자가 시안 B 선택): 둥근 사진 카드 · 안쪽 흰 테두리 · N° 01 OUR DAYS · 이름 · since 연도, 뒤에 버터색 판 — 아치 · 꽃다발 · 색 점 대신 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-photo-print.md)
 - Claude · claude/project-thread-owxjtp — **v3.11** 휴대폰 탭바 누를 때 움직임 매끄럽게(알약 폭이 함께 늘고 줄어듦), 여행계획을 메뉴에서 뺌(주소 · 데이터 그대로) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_tabbar-smooth.md)

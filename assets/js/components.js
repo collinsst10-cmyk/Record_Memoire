@@ -40,9 +40,10 @@ JJ.ui = (function () {
      opts: memory(추억 객체) | src(사진 주소), href, label(접근성 이름),
            focus("50% 30%" — 사진에서 보일 위치, 얼굴이 잘리지 않게 조정. 없으면 memory.coverFocus),
            ratio("tall" 기본 3:4 | "square" | "land"), decor(false 면 꽃 · 점 없이),
-           print({ no, name, year } — 있으면 「필름 프린트」 모양: 둥근 사진 카드 + 안쪽 흰 테두리 +
-             위 작은 번호 글씨 · 아래 이름 · 연도, 뒤에 버터색 판. 꽃 그림 · 색 점은 쓰지 않음.
-             홈 표지에서 씀 — 사용자 요청 2026-12-05, 시안 B) */
+           print({ no, name, date } — 있으면 「필름 프린트」 모양: 둥근 사진 카드(4:5) + 안쪽 흰 테두리 +
+             위 작은 번호 글씨 · 아래 이름 · 오른쪽 아래 사진 찍은 날(date, "YYYY-MM-DD" · 없으면 비움),
+             뒤에 버터색 판. 꽃 그림 · 색 점은 쓰지 않음. 홈 표지에서 씀 — 사용자 요청 2026-12-05, 시안 B.
+             찍은 날은 대문 사진이 바뀔 때 cover.js 가 .hero-photo__date 를 고쳐 씀) */
   const FOCUS_RE = /^\d{1,3}(\.\d+)?% \d{1,3}(\.\d+)?%$/;
   function heroPhoto(opts) {
     const o = opts || {};
@@ -60,7 +61,7 @@ JJ.ui = (function () {
       const p = o.print;
       const cap = `
           <span class="hero-photo__no" aria-hidden="true">${esc(p.no || "")}</span>
-          <span class="hero-photo__tag" aria-hidden="true"><span>${esc(p.name || "")}</span>${p.year ? `<span class="hero-photo__yr"><small>since</small>${esc(p.year)}</span>` : ""}</span>`;
+          <span class="hero-photo__tag" aria-hidden="true"><span>${esc(p.name || "")}</span><time class="hero-photo__date"${p.date ? ` datetime="${esc(p.date)}"` : " hidden"}>${p.date ? esc(JJ.date.dot(p.date)) : ""}</time></span>`;
       const card = o.href
         ? `<a class="hero-photo__photo" href="${esc(o.href)}" aria-label="${esc(o.label || "대표 사진")}">${pic}${cap}</a>`
         : `<div class="hero-photo__photo">${pic}${cap}</div>`;
