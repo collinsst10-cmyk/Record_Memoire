@@ -1,6 +1,6 @@
 /* =========================================================
    조안코안 › 컬렉션 (2026-12-04) — views/knit-collect.js 와 한 쌍
-   완성작품 수량 · 목적별 배정(.kl-q) · 컬렉션 카드(.kl-card) · 나의 뜨개정원 요약(.kl-garden) · 작품 상세 요약(.kl-sum) · 추가 제작(.kl-run) · 등록 축하(.kl-cheer)
+   완성작품 수량 · 목적별 배정(.kl-q) · 컬렉션 카드(.kl-card) · 조안이의 뜨개일기 요약(.kl-garden) · 작품 상세 요약(.kl-sum) · 추가 제작(.kl-run) · 등록 축하(.kl-cheer)
    색: 사용자 요청(2026-12-04)으로 이 메뉴의 컬렉션에서만 크림 · 블러시 · 라벤더 · 파우더 블루 · 세이지 · 버터 수채화 색을 씀
    장식 그림은 assets/img/knit/bloom (사진 위에는 두지 않음). 모바일 배치는 knit-mobile.css
    ========================================================= */
@@ -11,7 +11,7 @@
 .kl-dlg--cheer, .kl-dlg--run, .kn-dlg { --kl-cream: #FFFBF4; --kl-blush: #F1D5DF; --kl-lav: #DDD5EF; --kl-butter: #F6E9B9; --kl-text: #695B58; --kl-soft: #9C8A86; --kl-rose: #8E5E6C; --kl-line: #EFE3DA; }
 .kl-a { display: block; max-width: none; height: auto; pointer-events: none; user-select: none; }
 
-/* ---------- 나의 뜨개정원 (컬렉션 위 요약) ---------- */
+/* ---------- 조안이의 뜨개일기 (컬렉션 위 요약) ---------- */
 .kl-garden { position: relative; margin: 0 0 30px; padding: 30px 24px 22px; overflow: hidden; border: 1px solid var(--kl-line); border-radius: 24px; text-align: center;
   background: radial-gradient(70% 90% at 0% 100%, rgba(241, 213, 223, .75), transparent 70%), radial-gradient(60% 80% at 100% 0%, rgba(221, 213, 239, .7), transparent 70%), radial-gradient(50% 70% at 85% 100%, rgba(213, 226, 205, .6), transparent 70%), radial-gradient(45% 60% at 12% 0%, rgba(246, 233, 185, .6), transparent 70%), var(--kl-cream); }
 .kl-garden > .kl-a { position: absolute; }

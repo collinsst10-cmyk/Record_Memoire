@@ -5,7 +5,7 @@
  *        → { value() { qty, alloc, purpose, gift }, problem() 알림 { title, text, el } | null, state() · restore(s) 임시 저장, prefer(목적) }
  *   JJ.knitCollect.card(g, h)       컬렉션 카드 (같은 작품 묶음 하나 = 카드 하나). h: views/knit.js 의 조각 { face }
  *   JJ.knitCollect.count(n, key)    「n개 완성」 + 작은 꽃 그림 (×n 같은 게임식 표기는 쓰지 않음)
- *   JJ.knitCollect.garden()         컬렉션 위 요약 「차곡차곡 피어나는 나의 뜨개정원」: 작품 종류 · 완성한 작품 · 전한 선물
+ *   JJ.knitCollect.garden()         컬렉션 위 요약 「차곡차곡 피어나는 조안이의 뜨개일기」: 작품 종류 · 완성한 작품 · 전한 선물
  *   JJ.knitCollect.summary(g, edit) 작품 상세의 누적 수량 · 목적별 수량 · 전한 선물 · 좋아하는 작품
  *   JJ.knitCollect.frame(단계)      작품 상세 대표 사진 둘레의 장식 (사진 밖에만)
  *   JJ.knitCollect.cheer(openDlg, c) 등록 축하 (c: { key, before, after, photo, name }) — 3 · 5 · 10개처럼 새 단계에 닿으면 특별한 연출
@@ -215,15 +215,15 @@ JJ.knitCollect = (function () {
       <ul class="kl-sum__aims" role="list">${aims().map(([k, l]) => (a[k] ? `<li><i style="background:${AIM_COLOR[k]}"></i>${l}<b>${num(a[k])}개</b></li>` : "")).join("")}${t > set ? `<li><i class="is-left"></i>목적 미정<b>${num(t - set)}개</b></li>` : ""}${g.given ? `<li class="kl-sum__given">${art("bow")}전한 선물<b>${num(g.given)}개</b></li>` : ""}</ul>
     </section>`;
   }
-  /* ---------- 컬렉션 위 요약: 차곡차곡 피어나는 나의 뜨개정원 ---------- */
+  /* ---------- 컬렉션 위 요약: 차곡차곡 피어나는 조안이의 뜨개일기 ---------- */
   function garden() {
     const gs = D().groups();
     if (!gs.length) return "";
     const all = gs.reduce((s, g) => s + g.pieces, 0), given = gs.reduce((s, g) => s + g.given, 0);
     const stat = (icon, t, n) => `<div>${art(icon, "kl-garden__i")}<dt>${t}</dt><dd>${num(n)}</dd></div>`;
-    return `<section class="kl-garden" aria-label="나의 뜨개정원">
+    return `<section class="kl-garden" aria-label="조안이의 뜨개일기">
       ${art("ribbon", "kl-garden__bow")}${art("posy", "kl-garden__l")}${art("cluster", "kl-garden__r")}${art("butterfly", "kl-garden__fly")}
-      <p class="kl-garden__kick">차곡차곡 피어나는</p><h3 class="kl-garden__title">나의 뜨개정원</h3>
+      <p class="kl-garden__kick">차곡차곡 피어나는</p><h3 class="kl-garden__title">조안이의 뜨개일기</h3>
       <dl class="kl-garden__stats">${stat("tulip", "작품 종류", gs.length)}${stat("cluster", "완성한 작품", all)}${stat("bow", "전한 선물", given)}</dl>
       <p class="kl-garden__line">지금까지 ${num(all)}개의 작품에 정성을 담았어요.</p>
     </section>`;
