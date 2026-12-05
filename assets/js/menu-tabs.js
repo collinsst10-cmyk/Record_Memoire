@@ -26,7 +26,7 @@ JJ.menuTabs = (function () {
   // 우리의 이야기 · 마지 화면 맨 위의 탭 줄 (밑줄 위치는 아래 jj:route 에서)
   const strip = (group, on) => {
     const g = GROUPS[group];
-    return `<div class="container menu-tabs" data-menu-tabs><nav class="fam-tabs" aria-label="${g.label}">${g.base.concat(g.extra).map((t) => link(t, on)).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav></div>`;
+    return `<div class="container menu-tabs" data-menu-tabs data-pg-tabs><nav class="fam-tabs" aria-label="${g.label}">${g.base.concat(g.extra).map((t) => link(t, on)).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav></div>`;
   };
   const place = () => {
     document.querySelectorAll("[data-menu-tabs] .fam-tabs").forEach((nav) => {

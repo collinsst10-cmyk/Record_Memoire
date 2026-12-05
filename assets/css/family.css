@@ -157,3 +157,22 @@
 .fam-catadd { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--c-line); }
 
 @media (prefers-reduced-motion: reduce) { .fam-pic img, .fam-just img, .fam-up__move { transition: none; } }
+
+/* ---------- 영역별 화면 (사용자 요청 2026-12-05, page-deck.css) ----------
+   전체개요 ① 가장 최근 이야기 ② 최근 이야기 ③ 주요 추억 / 가족 이야기 · 사진첩 · 이야기는 영역 하나 */
+.fam-pg { gap: 22px; }
+.fam-pg.fam-sec, .fam-pg .fam-head { margin-top: 0; margin-bottom: 0; }
+.fam-pg--lead { justify-content: center; }
+.fam-pg--lead .fam-lead .fam-pic { height: min(clamp(400px, 40vw, 540px), calc(var(--pg-h) - 150px)); }
+@media (max-width: 880px) {
+  .fam-pg { gap: 14px; }
+  .fam-pg .fam-head { min-height: 0; gap: 12px; }
+  .fam-pg .fam-head h1 { font-size: 1.75rem; white-space: nowrap; }
+  /* 가장 최근 이야기: 사진 위 · 글 아래로 한 화면에 (휴대폰에서 글이 한 글자씩 세로로 늘어서던 것) */
+  .fam-pg--lead { justify-content: flex-start; }
+  .fam-pg--lead .fam-lead { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .fam-pg--lead .fam-lead .fam-pic { flex: 1 1 auto; height: auto; min-height: 140px; }
+  .fam-pg--lead .fam-lead__text { flex: none; gap: 8px; padding: 16px 18px 18px; }
+  .fam-pg--lead .fam-lead__text strong { font-size: 1.25rem; }
+  .fam-pg--lead .fam-lead__body { -webkit-line-clamp: 2; font-size: .9375rem; line-height: 1.7; }
+}

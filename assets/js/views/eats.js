@@ -97,10 +97,12 @@
   const dd = (key, name, text, set) => `<button class="eat-dd${set ? " is-set" : ""}" type="button" data-dd="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}"><span>${esc(text)}</span></button>`;
 
   /* ---------- 전체개요 ---------- */
+  // 영역 하나로 된 화면 (넘치는 목록은 휴대폰에서 영역 안에서만 스크롤 — page-deck.css)
+  const one = (name, inner) => `<div class="pg-sec eat-pg" data-pg-sec="${name}">${inner}</div>`;
   function overview() {
     const ps = D().places(), all = D().visits();
     const head = `<header class="eat-head"><div><h1>맛집탐방</h1><p>가고 싶은 곳을 담아 두고, 다녀온 날의 맛을 둘이 함께 남겨요.</p></div><div class="eat-head__acts">${addPlaceBtn()}${addVisitBtn(true)}</div></header>`;
-    if (!ps.length) return head + empty("아직 담아 둔 맛집이 없어요. 가 보고 싶은 곳부터 담아 볼까요?", addPlaceBtn(true));
+    if (!ps.length) return one("맛집탐방", head + empty("아직 담아 둔 맛집이 없어요. 가 보고 싶은 곳부터 담아 볼까요?", addPlaceBtn(true)));
     const stats = ps.map((p) => ({ p, s: D().stats(p.id) }));
     const visited = stats.filter((x) => x.s.count), waiting = stats.filter((x) => x.p.wish && !x.s.count), loved = visited.filter((x) => D().loved(x.s));
     const spent = all.reduce((t, v) => t + (v.cost > 0 ? v.cost : 0), 0);
@@ -110,22 +112,23 @@
     const byKind = D().KINDS.map((k) => ({ k, n: all.filter((v) => D().kind((D().place(v.placeId) || {}).kind).id === k.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
     const max = Math.max(1, ...byKind.map((x) => x.n));
     const next = waiting.sort((a, b) => ((a.p.createdAt || "") < (b.p.createdAt || "") ? 1 : -1)).slice(0, NEXT).map((x) => x.p);
-    return `${head}
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 현황 ② 최근 방문 ③ 베스트 · 자주 먹은 음식 ④ 다음에 가 볼 곳
+    return `<div class="pg-sec eat-pg eat-pg--hero" data-pg-sec="맛집탐방">${head}
       <div class="eat-tiles">
         ${tile(visited.length, "곳", "다녀온 맛집", href("visited"))}
         ${tile(all.length, "번", "함께한 식사", href("visits"))}
         ${tile(waiting.length, "곳", "아직 못 가 본 곳", href("wish"))}
         ${tile(loved.length, "곳", "다시 가고 싶은 곳", href("visited"))}
       </div>
-      ${spent ? `<p class="eat-spent">기록한 식사비 합계 ${won(spent)}</p>` : ""}
-      ${all.length ? `<section class="eat-sec"><div class="eat-sec__head"><h2>최근 방문</h2><a href="${href("visits")}">전체 보기</a></div>${visitList(all.slice(0, RECENT), true)}</section>` : ""}
-      ${best.length || byKind.length ? `<div class="eat-pair">
+      ${spent ? `<p class="eat-spent">기록한 식사비 합계 ${won(spent)}</p>` : ""}</div>
+      ${all.length ? `<section class="pg-sec eat-pg eat-sec" data-pg-sec="최근 방문"><div class="eat-sec__head"><h2>최근 방문</h2><a href="${href("visits")}">전체 보기</a></div>${visitList(all.slice(0, RECENT), true)}</section>` : ""}
+      ${best.length || byKind.length ? `<div class="pg-sec eat-pg" data-pg-sec="우리의 베스트"><div class="eat-pair">
         ${best.length ? `<section class="eat-sec eat-box"><div class="eat-sec__head"><h2>우리의 베스트</h2></div>
           <ol class="eat-best" role="list">${best.map((x, i) => `<li><a href="${placeHref(x.p.id)}"><span class="eat-best__no">${i + 1}</span><span class="eat-best__name"><strong>${esc(x.p.name)}</strong><small>${esc([D().kind(x.p.kind).name, x.p.area, `방문 ${x.s.count}회`].filter(Boolean).join(" · "))}</small></span>${star(x.s.star, "두 사람 평균")}</a></li>`).join("")}</ol></section>` : ""}
         ${byKind.length ? `<section class="eat-sec eat-box"><div class="eat-sec__head"><h2>자주 먹은 음식</h2></div>
           <ul class="eat-bars" role="list">${byKind.map((x) => `<li><span>${esc(x.k.name)}</span><span class="eat-bars__bar"><i style="width:${Math.round((x.n / max) * 100)}%"></i></span><b>${x.n}번</b></li>`).join("")}</ul></section>` : ""}
-      </div>` : ""}
-      ${next.length ? `<section class="eat-sec"><div class="eat-sec__head"><h2>다음에 가 볼 곳</h2><a href="${href("wish")}">전체 보기</a></div>${placeGrid(next)}</section>` : ""}`;
+      </div></div>` : ""}
+      ${next.length ? `<section class="pg-sec eat-pg eat-sec" data-pg-sec="다음에 가 볼 곳"><div class="eat-sec__head"><h2>다음에 가 볼 곳</h2><a href="${href("wish")}">전체 보기</a></div>${placeGrid(next)}</section>` : ""}`;
   }
 
   /* ---------- 목록 공통 (종류 · 동네 · 검색) ---------- */
@@ -187,7 +190,7 @@
     return `<h1 class="eat-sr">${label}</h1>${bar(k === "visited", k === "visits" ? "메뉴 · 한줄평 검색" : "맛집 · 메뉴 검색", btns)}<div data-list>${LISTS[k]()}</div>`;
   }
 
-  const tabsHtml = (on) => `<nav class="eat-tabs" aria-label="맛집탐방 메뉴">${TABS.map(([k, l]) => `<a class="eat-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="eat-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="eat-tabs" aria-label="맛집탐방 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="eat-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="eat-tabs__line" aria-hidden="true"></i></nav>
     <p class="eat-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>`;
 
   /* ---------- 화면 공통 (메뉴 밑줄 · 저장 상태 · 팝업 · 방문 수정/삭제 · 사진) ---------- */
@@ -583,7 +586,7 @@
       tab = next;
       shown = PAGE;
       checkFilter();
-      return `<div class="container eat" data-eat>${tabsHtml(tab)}<div data-body>${tab === "overview" ? overview() : listPage(tab)}</div></div>`;
+      return `<div class="container eat" data-eat>${tabsHtml(tab)}<div data-body>${tab === "overview" ? overview() : one(TABS.find(([x]) => x === tab)[1], listPage(tab))}</div></div>`;
     },
     mount(root) {
       const my = tab, body = root.querySelector("[data-body]");
@@ -654,7 +657,7 @@
       render(params) {
         id = params.id;
         if (!D().place(id) && !loading()) return null;
-        return `<div class="container eat" data-eat>${tabsHtml("")}<div data-body>${html()}</div></div>`;
+        return `<div class="container eat" data-eat>${tabsHtml("")}<div data-body>${one("맛집", html())}</div></div>`;
       },
       mount(root) {
         const body = root.querySelector("[data-body]");
@@ -662,7 +665,7 @@
         let left = false, armed = 0;
         const ui = setup(root, () => {
           if (left) return;
-          if (D().place(id)) { ui.redraw(body, html()); document.title = `${D().place(id).name} — ${JJ.config.siteName}`; }
+          if (D().place(id)) { ui.redraw(body, one("맛집", html())); document.title = `${D().place(id).name} — ${JJ.config.siteName}`; }
           else if (!loading()) { left = true; setTimeout(() => JJ.router.go("/eats/visited")); } // 다른 사람이 지웠거나 없는 맛집
         });
         ui.area.addEventListener("click", (e) => {

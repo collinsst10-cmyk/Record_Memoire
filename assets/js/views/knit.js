@@ -137,10 +137,11 @@ JJ.views.knit = (function () {
           <input class="kn-search" type="search" data-q value="${esc(filter.q)}" placeholder="작품명 검색" aria-label="작품명 검색" maxlength="60" autocomplete="off">` : "");
   function works() {
     return `<h1 class="kn-sr">작품기록</h1>
+      <div class="pg-sec kn-pg kn-pg--wips" data-pg-sec="제작 중">
       <div class="kn-bar kn-bar--works"><p class="kn-now" data-now role="status">${nowText()}</p>
         <div class="kn-bar__r"><button class="kn-btn kn-btn--quiet" type="button" data-cats>종류 관리</button><button class="kn-btn" type="button" data-add>완성 작품 등록</button><button class="kn-btn kn-btn--navy" type="button" data-start>제작 시작</button></div></div>
-      <section class="kn-room"><h2 class="kn-h2">제작 중인 작품</h2><div data-wips>${wipList()}</div></section>
-      <section class="kn-room" data-gallery><div data-garden>${K().garden()}</div><div class="kn-room__head"><h2 class="kn-h2">완성 작품</h2><div class="kn-room__tools" data-tools>${doneTools()}</div></div>
+      <section class="kn-room"><h2 class="kn-h2">제작 중인 작품</h2><div data-wips>${wipList()}</div></section></div>
+      <section class="pg-sec kn-pg kn-room" data-gallery data-pg-sec="완성 작품"><div data-garden>${K().garden()}</div><div class="kn-room__head"><h2 class="kn-h2">완성 작품</h2><div class="kn-room__tools" data-tools>${doneTools()}</div></div>
       <div data-aimtabs>${aimTabs()}</div><div data-list>${doneList()}</div></section>`;
   }
 
@@ -335,15 +336,17 @@ JJ.views.knit = (function () {
     };
   }
 
+  // 영역 하나로 된 탭 (넘치는 목록은 휴대폰에서 영역 안에서만 스크롤 — page-deck.css)
+  const one = (name, inner) => `<div class="pg-sec kn-pg" data-pg-sec="${name}">${inner}</div>`;
   function render(params) {
     tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
     part = params.part || "";
     checkFilter();
     return `
       <div class="container kn" data-kn>
-        <nav class="kn-tabs" aria-label="조안코안 메뉴">${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
+        <nav class="kn-tabs" aria-label="조안코안 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
         <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? C().html(part) : tab === "photos" ? JJ.knitPhotos.html() : JJ.knitPatterns.html()}</div>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : one("도안 보기", JJ.knitPatterns.html())}</div>
       </div>`;
   }
 

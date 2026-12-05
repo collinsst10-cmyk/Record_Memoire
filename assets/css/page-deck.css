@@ -1,0 +1,157 @@
+/* =========================================================
+   메뉴 화면 — 영역별로 넘겨 보기 (사용자 요청 2026-12-05 「스크롤해서 화면 맞추는 거 싫어. 다 영역별로 나눠 줘」)
+   assets/js/page-deck.js · 엔진은 HOME · 일정관리와 같은 JJ.deck
+   - 화면 위 탭 줄([data-pg-tabs])은 헤더 아래에 붙어 있고, 영역([data-pg-sec] .pg-sec)은 그 아래부터 한 화면
+   - 휴대폰 · 태블릿(≤880px): 영역 하나 = 탭 줄 아래 ~ 탭바 위 딱 한 화면, 넘치는 목록은 영역 안에서만 스크롤
+     (영역을 다시 min-height 로 늘어나게 하지 말 것 — 탭바 뒤로 내용이 들어감)
+   - PC: 영역은 적어도 한 화면, 휠 한 번 = 한 영역 · 오른쪽 점 메뉴
+   스냅 · 고정은 영역이 있는 화면에서만 html.is-page-deck 로 켬 (다른 화면에는 영향 없음)
+   메뉴마다 영역 안 배치를 맞추는 규칙은 그 메뉴의 CSS 맨 아래 「영역별 화면」에 둠
+   ========================================================= */
+html.is-page-deck {
+  --pg-head: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  --pg-top: calc(var(--pg-head) + var(--pg-tabs, 0px));
+  --pg-bottom: 0px;
+  --pg-h: calc(100svh - var(--pg-top) - var(--pg-bottom));
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--pg-top);
+}
+html.is-page-deck .view--internal { padding-block-start: 0; }
+
+/* 탭 줄 — 헤더 바로 아래에 붙어 있음 (어느 영역에 있든 다른 탭으로 바로 이동) */
+html.is-page-deck [data-pg-tabs] {
+  position: sticky;
+  top: var(--pg-head);
+  z-index: 30;
+  margin-block: 0 !important;
+  padding-block-start: 10px;
+  background: var(--cloud-puff);
+}
+/* 탭 줄 바로 뒤 「드라이브에 저장하고 있어요」 같은 안내는 영역을 밀어내지 않게 탭 줄 아래 작은 띠로 */
+html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):empty { display: none; }
+html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):not(:empty) {
+  position: fixed;
+  z-index: 31;
+  top: calc(var(--pg-top) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(255 253 246 / .96);
+  box-shadow: 0 6px 18px -10px rgb(31 58 95 / .35);
+  font-size: var(--fs-xs, .75rem);
+  pointer-events: none;
+}
+
+/* 영역 하나 */
+.pg-sec {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--pg-h);
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+  padding-block: clamp(16px, 3vh, 32px);
+}
+.pg-sec > * { flex-shrink: 0; }
+/* 영역 안의 제목 줄 (영역이 넘쳐 안에서 스크롤해도 위에 남음 — 휴대폰) */
+.pg-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+/* 영역 안의 긴 목록 — 남는 높이를 채우고 넘치면 그 안에서만 스크롤 (휴대폰) */
+.pg-fill { flex: 1 1 auto; min-height: 0; }
+
+/* 오른쪽 점 메뉴 (PC) — HOME 의 점 메뉴와 같은 모양 */
+.pg-dots {
+  position: fixed;
+  z-index: 20;
+  right: clamp(6px, 1.4vw, 22px);
+  top: calc(var(--pg-top) + (100svh - var(--pg-top)) / 2);
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pg-dots[hidden] { display: none; }
+.pg-dots__item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pg-dots__item::before {
+  content: "";
+  width: 4px;
+  height: 10px;
+  border-radius: 4px;
+  background: rgb(31 58 95 / .28);
+  transition: height var(--motion-fast, 160ms) var(--motion-ease, ease), background-color var(--motion-fast, 160ms) var(--motion-ease, ease);
+}
+.pg-dots__item[aria-current="true"]::before { height: 22px; background: var(--navy); }
+.pg-dots__item:hover::before { background: var(--navy); }
+.pg-dots__label {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-right: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(255 253 246 / .96);
+  box-shadow: 0 6px 16px -10px rgb(31 58 95 / .4);
+  color: var(--navy);
+  font-size: var(--fs-xs, .75rem);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast, 160ms) var(--motion-ease, ease);
+}
+.pg-dots__item:hover .pg-dots__label, .pg-dots__item:focus-visible .pg-dots__label { opacity: 1; }
+
+/* ---------- 태블릿 · 휴대폰 — 영역 하나 = 탭바 위 딱 한 화면 ---------- */
+@media (max-width: 880px) {
+  html.is-page-deck {
+    --pg-bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--pg-bottom);
+  }
+  html.is-page-deck .view--internal { padding-block-end: var(--pg-bottom); }
+  html.is-page-deck [data-pg-tabs] { padding-block-start: 6px; }
+  .pg-sec {
+    height: var(--pg-h);
+    min-height: 0;
+    padding-block: 14px 16px;
+    overflow-y: auto;
+    overflow-x: clip;
+    overscroll-behavior-y: auto;   /* 영역 안 목록을 끝까지 보면 다음 영역으로 이어짐 */
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .pg-sec::-webkit-scrollbar { display: none; }
+  /* 영역 안 목록만 스크롤하는 영역 (제목 줄은 그대로) */
+  .pg-sec--fill { overflow: hidden; }
+  .pg-sec--fill > .pg-fill { overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: none; }
+  .pg-sec--fill > .pg-fill::-webkit-scrollbar { display: none; }
+  .pg-dots { display: none; }
+  /* 화면 맨 아래(탭바 뒤 · 아래)는 바탕색으로 덮어 다음 영역이 비치지 않게 (일정 화면과 같음, 탭바 z-index 42 바로 아래) */
+  html.is-page-deck .view--internal::after {
+    content: "";
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 41;
+    height: calc(var(--pg-bottom) + 12px);
+    background: linear-gradient(to bottom, rgb(255 247 214 / 0), var(--cloud-puff) 12px);
+    pointer-events: none;
+  }
+  /* 추억 기록(+) 버튼은 영역 끝 단추를 가리므로 숨김 — 각 메뉴의 등록 버튼을 씀 (일정 화면과 같음) */
+  html.is-page-deck .fab { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.is-page-deck { scroll-behavior: auto; }
+}

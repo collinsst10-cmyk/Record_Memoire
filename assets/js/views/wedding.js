@@ -77,17 +77,17 @@
       const b = W().booked(c.id), cand = W().all("vendors").filter((v) => v.cat === c.id && (v.status === "cand" || v.status === "meet")).length;
       return `<li><span class="wed-vrow__cat">${esc(c.name)}</span>${b.length ? `<span class="wed-vrow__on">${b.map((v) => esc(v.name)).join(", ")}</span>` : `<span class="wed-vrow__off">${cand ? `후보 ${cand}곳` : "미정"}</span>`}</li>`;
     };
-    return `${hero()}${stats()}
-      <div class="wed-two">
-        <section class="wed-box"><div class="fam-sec__head"><h2>지금 챙길 일</h2><a href="${href("tasks")}">전체 보기</a></div>
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 예식 ② 준비 현황 ③ 지금 챙길 일 ④ 업체 현황 ⑤ 다가오는 지급
+    return `<div class="pg-sec wed-pg wed-pg--hero" data-pg-sec="결혼준비">${hero()}</div>
+        <div class="pg-sec wed-pg" data-pg-sec="준비 현황"><div class="fam-sec__head"><h2>준비 현황</h2></div>${stats()}</div>
+        <section class="pg-sec wed-pg wed-box" data-pg-sec="지금 챙길 일"><div class="fam-sec__head"><h2>지금 챙길 일</h2><a href="${href("tasks")}">전체 보기</a></div>
           ${now.length ? `<ul class="wed-tasks" role="list">${now.map((x) => taskRow(x, true)).join("")}</ul>`
             : `<p class="wed-none">${hasTasks ? "모든 일을 끝냈어요." : "아직 할 일이 없어요."}</p>${hasTasks ? "" : `<div class="wed-none__acts">${btn("data-template", "기본 할 일 넣기")}</div>`}`}
         </section>
-        <section class="wed-box"><div class="fam-sec__head"><h2>업체 현황</h2><a href="${href("vendors")}">업체 보기</a></div>
+        <section class="pg-sec wed-pg wed-box" data-pg-sec="업체 현황"><div class="fam-sec__head"><h2>업체 현황</h2><a href="${href("vendors")}">업체 보기</a></div>
           <ul class="wed-vrows" role="list">${W().CATS.filter((c) => c.id !== "etc").map(vrow).join("")}</ul>
         </section>
-      </div>
-      ${pays.length ? `<section class="wed-box wed-pays"><div class="fam-sec__head"><h2>다가오는 지급</h2><a href="${href("budget")}">예산 보기</a></div>
+      ${pays.length ? `<section class="pg-sec wed-pg wed-box wed-pays" data-pg-sec="다가오는 지급"><div class="fam-sec__head"><h2>다가오는 지급</h2><a href="${href("budget")}">예산 보기</a></div>
         <ul class="wed-paylist" role="list">${pays.map((c) => `<li data-flip="pay-${esc(c.id)}"><span class="wed-paylist__date">${JJ.date.dot(c.due)}</span><span class="wed-paylist__name">${esc(c.name)}<small>${esc(W().cat(c.cat).name)}</small></span><span class="wed-paylist__left">${won((num(c.amount) || num(c.budget)) - num(c.paid))}</span><span class="wed-due">${dueText(c.due)}</span></li>`).join("")}</ul></section>` : ""}`;
   }
 
@@ -152,16 +152,16 @@
     const payers = W().PAYERS.filter((p) => by.get(p.id) || (p.id === "both" && by.get(""))).map((p) => { const v = (by.get(p.id) || 0) + (p.id === "both" ? by.get("") || 0 : 0); return `<li><span>${esc(p.name)}</span>${bar(pct(v, max))}<strong>${won(v)}</strong></li>`; }).join("");
     const cb = W().costBy("cat"), cmax = Math.max(1, ...cb.values());
     const cats = W().CATS.filter((c) => cb.get(c.id)).map((c) => `<li><span>${esc(c.name)}</span>${bar(pct(cb.get(c.id), cmax))}<strong>${won(cb.get(c.id))}</strong></li>`).join("");
-    return `${head}${sums}
+    return `<div class="pg-sec wed-pg" data-pg-sec="예산">${head}${sums}
       <div class="wed-table-wrap"><table class="wed-table">
         <thead><tr><th scope="col">항목</th><th scope="col">결제</th><th scope="col">예상</th><th scope="col">확정 · 계약</th><th scope="col">지급</th><th scope="col">남은 금액</th><th scope="col">잔금일</th></tr></thead>
         ${rows}
         <tfoot><tr><th scope="row" colspan="2">합계</th><td>${won(s.budget)}</td><td>${won(s.amount)}</td><td>${won(s.paid)}</td><td>${won(s.left)}</td><td></td></tr></tfoot>
-      </table></div>
-      <div class="wed-two wed-two--even">
+      </table></div></div>
+      <div class="pg-sec wed-pg" data-pg-sec="분류 · 결제"><div class="wed-two wed-two--even">
         <section class="wed-box"><div class="fam-sec__head"><h2>분류별</h2></div><ul class="wed-hbars" role="list">${cats}</ul></section>
         <section class="wed-box"><div class="fam-sec__head"><h2>누가 내나요</h2></div><ul class="wed-hbars" role="list">${payers}</ul></section>
-      </div>`;
+      </div></div>`;
   }
 
   /* ---------- 업체 ---------- */
@@ -218,14 +218,16 @@
       <td><button class="wed-pill wed-pill--${esc(x.attend || "tbd")}" type="button" data-gpick="attend" data-id="${esc(x.id)}" aria-haspopup="listbox" aria-label="${esc(x.name)} 참석">${esc(W().attend(x.attend || "tbd").name)}</button></td>
       <td class="wed-num">${num(x.gift) ? won(x.gift) : ""}</td>
       <td class="wed-tmemo">${esc(x.memo)}</td></tr>`).join("");
-    return `${head}${sums}${vis.length ? `<div class="wed-table-wrap"><table class="wed-table wed-table--guests">
+    return `<div class="pg-sec wed-pg" data-pg-sec="하객 현황">${head}${sums}</div><div class="pg-sec wed-pg" data-pg-sec="하객 명단">${vis.length ? `<div class="wed-table-wrap"><table class="wed-table wed-table--guests">
       <thead><tr><th scope="col">이름</th><th scope="col">측</th><th scope="col">관계</th><th scope="col" class="wed-num">인원</th><th scope="col">청첩장</th><th scope="col">참석</th><th scope="col" class="wed-num">축의금</th><th scope="col">메모</th></tr></thead>
-      <tbody>${rows}</tbody></table></div>` : empty("찾는 하객이 없어요.", `<button class="fam-link" type="button" data-reset>조건 지우기</button>`)}`;
+      <tbody>${rows}</tbody></table></div>` : empty("찾는 하객이 없어요.", `<button class="fam-link" type="button" data-reset>조건 지우기</button>`)}</div>`;
   }
 
-  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="결혼준비 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="결혼준비 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
     <p class="fam-sync" data-sync role="status">${SYNC[W().syncState()] || ""}</p>`;
-  const bodyHtml = () => ({ overview, tasks, budget, vendors, guests })[tab]();
+  // 영역으로 나누지 않은 탭(할 일 · 업체)과 빈 화면은 영역 하나 — 넘치는 목록은 휴대폰에서 영역 안에서만 스크롤 (page-deck.css)
+  const NAMES = { overview: "결혼준비", tasks: "할 일", budget: "예산", vendors: "업체", guests: "하객" };
+  const bodyHtml = () => { const h = ({ overview, tasks, budget, vendors, guests })[tab](); return h.includes("data-pg-sec") ? h : `<div class="pg-sec wed-pg" data-pg-sec="${NAMES[tab]}">${h}</div>`; };
 
   /* ---------- 팝업 양식 ---------- */
   // fields: [{ name, label, type: text|date|time|money|count|select|chips|area|check, opts: [{id,name}], req, wide, ph, max }]

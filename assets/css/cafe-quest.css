@@ -307,3 +307,7 @@
   .cf-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cf-tabs { overflow-x: auto; gap: 22px; }
 }
+
+/* ---------- 영역별 화면 (사용자 요청 2026-12-05, page-deck.css) — 전체개요의 섹션 하나 = 영역 하나 ---------- */
+.cf-pg.cq-sec, .cf-pg > .cq-hero { margin-top: 0; margin-bottom: 0; }
+.cf-pg--hero { justify-content: center; }

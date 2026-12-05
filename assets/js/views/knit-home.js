@@ -106,6 +106,8 @@ JJ.knitHome = (function () {
     </div></section>`;
   }
 
-  const html = (h) => `<div class="kh">${hero()}<div class="kh-two">${recent(h)}${making(h)}</div>${JJ.knitChallenges.overview()}${records(h)}</div>`;
+  // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 표지 · 현황 ② 최근 완성 작품 ③ 지금 만들고 있어요 · 뜨개 챌린지 ④ 뜨개질 기록
+  const sec = (name, cls, inner) => (inner ? `<div class="pg-sec kh-pg kh-pg--${cls}" data-pg-sec="${name}">${inner}</div>` : "");
+  const html = (h) => `<div class="kh">${sec("조안코안", "hero", hero())}${sec("최근 완성 작품", "recent", recent(h))}${sec("만들고 있어요", "making", making(h) + JJ.knitChallenges.overview())}${sec("뜨개질 기록", "rec", records(h))}</div>`;
   return { html, times, bloom, art, stage, percents };
 })();
