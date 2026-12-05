@@ -92,12 +92,9 @@ JJ.views.schedule = {
                 <span class="ef-date__text" data-date-label>날짜 고르기</span>
                 <input id="ev-date" name="date" type="date" aria-label="날짜">
               </label>
-              <div class="ef-quick" data-quick></div>
-            </div>
-            <div class="ef-row ef-row--time">
               <div class="ef-seg" role="group" aria-label="시간">
                 <button type="button" data-allday="1">종일</button>
-                <button type="button" data-allday="0">시간 지정</button>
+                <button type="button" data-allday="0">시간</button>
               </div>
               <input type="checkbox" name="allDay" hidden>
             </div>
@@ -357,7 +354,7 @@ JJ.views.schedule = {
               </div>
               <div class="agenda-toolbar__actions sd-actions">
                 <a class="sd-today${isNow ? " is-now" : ""}" href="${this.link(view, today, today)}"${isNow ? ' aria-current="date"' : ""}>오늘</a>
-                <button class="sd-add" type="button" data-add="${day}" aria-label="${JJ.date.monthDay(day)}에 일정 추가">${icon("plus")}<span>일정</span></button>
+                <button class="sd-add" type="button" data-add="${day}" aria-label="${JJ.date.monthDay(day)}에 일정 추가"><i class="sd-add__plus">${icon("plus")}</i><span><span class="sd-add__pc">일정 </span>등록</span></button>
               </div>
             </div>
             ${this.filterChip()}
@@ -483,16 +480,10 @@ JJ.views.schedule = {
       field("endTime").disabled = times.hidden;
       form.querySelectorAll("[data-allday]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.allday === "1") === field("allDay").checked)));
     }
-    // 날짜 — 「12월 5일 토요일」로 보여 주고, 오늘 · 내일 · 모레는 한 번에
-    const quickBox = form.querySelector("[data-quick]");
+    // 날짜 — 「12월 5일 토요일」로 보여 줌 (오늘 · 내일 · 모레 버튼은 사용자 요청으로 뺌, v3.15)
     function syncDate() {
       const v = field("date").value;
       form.querySelector("[data-date-label]").textContent = v ? JJ.date.monthDay(v, true) : "날짜 고르기";
-      const t = JJ.anniv.todayISO();
-      quickBox.innerHTML = [["오늘", 0], ["내일", 1], ["모레", 2]].map(([n, k]) => {
-        const d = E.addDays(t, k);
-        return `<button type="button" data-quick-day="${d}" aria-pressed="${d === v}">${n}</button>`;
-      }).join("");
     }
     function syncEnd() {
       field("end").min = field("date").value;
@@ -509,8 +500,6 @@ JJ.views.schedule = {
         if (!field("allDay").checked) field("time").focus();
         return;
       }
-      const q = ev.target.closest("[data-quick-day]");
-      if (q) { field("date").value = q.dataset.quickDay; syncEnd(); return; }
       // 날짜 글자를 누르면 달력 고르기 창 (지원하는 브라우저)
       if (ev.target === field("date") && typeof field("date").showPicker === "function") {
         try { field("date").showPicker(); } catch (e) { /* 이미 열림 등 */ }
@@ -578,9 +567,36 @@ JJ.views.schedule = {
     editor.addEventListener("close", rerenderAfterClose);
     details.addEventListener("close", rerenderAfterClose);
 
+    // 같은 달 안에서 날짜를 고르면 화면 전체를 다시 그리지 않고 바뀌는 곳만 고침 (사용자 요청 2026-12-05, v3.15)
+    // — 고른 칸 표시 · 아래 미리보기 줄 · ② 고른 날 · + 버튼의 날짜 · 보기 탭 주소. 주소는 replaceState 로만 바꿈.
+    const pickDay = (d) => {
+      const at = JJ.anniv.isValidISO(params.query?.at) ? params.query.at : JJ.anniv.todayISO();
+      root.querySelectorAll(".month__grid .cell.is-selected").forEach((c) => {
+        c.classList.remove("is-selected");
+        c.querySelector("a[data-day]")?.removeAttribute("aria-current");
+      });
+      const a = root.querySelector(`.month__grid a[data-day="${d}"]`);
+      a.closest(".cell").classList.add("is-selected");
+      a.setAttribute("aria-current", "date");
+      const swap = (sel, html) => { const el = root.querySelector(sel); if (el) el.outerHTML = html; };
+      swap(".sd-peek", this.peek(d));
+      swap("[data-day-detail]", this.renderDay(d));
+      const add = root.querySelector(".sd-add");
+      if (add) { add.dataset.add = d; add.setAttribute("aria-label", `${JJ.date.monthDay(d)}에 일정 추가`); }
+      root.querySelectorAll(".sd-tabs a").forEach((t, i) => { t.href = this.link(["month", "week", "list"][i], d, d); });
+      params.query = { ...(params.query || {}), view: "month", at, day: d };
+      history.replaceState(null, "", "#" + JJ.router.toPlain("/schedule?view=month&at=" + at + "&day=" + d));
+    };
+
     const onClick = (ev) => {
       const dateLink = ev.target.closest("a[data-day]");
       if (dateLink && !ev.defaultPrevented && ev.button === 0 && !ev.metaKey && !ev.ctrlKey && !ev.shiftKey && !ev.altKey) {
+        const cell = dateLink.closest(".month__grid .cell");
+        if (view === "month" && cell && !cell.classList.contains("is-out")) {
+          ev.preventDefault();
+          pickDay(dateLink.dataset.day);
+          return;
+        }
         this.focusDay = dateLink.dataset.day;
       }
       const btn = ev.target.closest("button");

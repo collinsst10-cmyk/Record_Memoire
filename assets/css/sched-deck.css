@@ -63,8 +63,14 @@ html.is-sched-deck .fab { display: none; }
 .sd-today { border: 1px solid rgb(31 58 95 / .22); background: var(--calm-surface); color: var(--navy); }
 .sd-today:hover { border-color: var(--navy); }
 .sd-today.is-now { border-color: transparent; background: var(--buttercup-sky); }
-.sd-add { border: 0; background: var(--navy); color: var(--cloud-puff); }
-.sd-add .icon { width: 16px; height: 16px; }
+/* 일정 등록 — 잘 보이게 글자가 있는 네이비 알약 + 버터 동그라미 + (사용자 요청 2026-12-05, v3.15) */
+.sd-add {
+  gap: 8px; padding: 0 18px 0 6px;
+  border: 0; background: var(--navy); color: var(--cloud-puff);
+  box-shadow: 0 10px 22px -12px rgb(31 58 95 / .7);
+}
+.sd-add__plus { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sunwashed); color: var(--navy); }
+.sd-add .icon { width: 16px; height: 16px; stroke-width: 2.2; }
 .sd-add:hover { background: #2a4a73; }
 
 /* 검색 중 띠 */
@@ -170,8 +176,9 @@ html.is-sched-deck .fab { display: none; }
   .sched-deck .sd-tabs { align-self: center; }
   .sched-deck .sd-tabs .seg__item { min-height: 38px; padding-inline: 14px; }
   .sd-today, .sd-add { min-height: 38px; padding: 0 12px; }
-  .sd-add { width: 38px; padding: 0; }
-  .sd-add span { display: none; }
+  .sd-add { gap: 6px; padding: 0 14px 0 5px; }
+  .sd-add__plus { width: 28px; height: 28px; }
+  .sd-add__pc { display: none; }
 
   .sd-two, .sd-two--find { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .sd-two--find .sd-find { order: -1; }   /* 휴대폰은 찾기를 먼저, 이번 달 요약은 그 아래 */
@@ -371,7 +378,7 @@ html.is-sched-deck .fab { display: none; }
 
 /* =========================================================
    일정 등록 · 수정 양식 (사용자 요청 2026-12-05) — 수채화 달력과 같은 종이 톤
-   무엇(큰 제목 칸) → 누구(색 점 칩) → 언제(날짜 · 오늘/내일/모레 · 종일/시간 지정) → 장소 · 메모
+   무엇(큰 제목 칸) → 누구(색 점 칩) → 언제(날짜 한 줄 + 오른쪽 종일/시간) → 장소 · 메모
    ========================================================= */
 .sched-deck .ef-dialog {
   width: min(100% - 32px, 520px);
@@ -397,7 +404,11 @@ html.is-sched-deck .fab { display: none; }
 /* PC 는 아래 버튼을 쓰고 머리 버튼은 숨김, 휴대폰은 반대 */
 .ef-head__btn { visibility: hidden; }
 
-.ef-body { display: grid; gap: 18px; padding: 6px 24px 8px; }
+.ef-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 6px 24px 8px; }
+/* 아이폰 Safari 에서 양식 오른쪽이 화면 밖으로 잘리던 것 — 칸이 내용 폭만큼 늘어나지 않게 (v3.15) */
+.sched-deck .ef-dialog, .sched-deck .ef { overflow-x: clip; }
+.ef-body > *, .ef-group, .ef-row, .ef-chips { min-width: 0; max-width: 100%; }
+.ef-body input, .ef-body textarea { max-width: 100%; }
 
 /* 무엇 — 밑줄만 있는 큰 칸 */
 .ef-title input {
@@ -442,21 +453,18 @@ html.is-sched-deck .fab { display: none; }
 .ef-row__icon { flex: none; display: grid; place-items: center; width: 22px; color: rgb(42 58 80 / .5); }
 .ef-row__icon .icon { width: 18px; height: 18px; }
 
-.ef-row--date { flex-wrap: wrap; }
-.ef-date { position: relative; flex: 1 1 auto; min-width: 9em; min-height: 40px; display: flex; align-items: center; cursor: pointer; }
+.ef-row--date { flex-wrap: nowrap; }
+.ef-date { position: relative; flex: 1 1 auto; min-width: 0; min-height: 40px; display: flex; align-items: center; cursor: pointer; }
 .ef-date__text { font-size: 1rem; color: var(--navy); }
 .ef-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .ef-date:focus-within .ef-date__text { text-decoration: underline; text-underline-offset: 4px; }
-.ef-quick { display: flex; gap: 6px; }
-.ef-quick button, .ef-seg button {
+.ef-seg button {
   min-height: 34px; padding: 0 12px;
   border: 0; border-radius: 999px;
   background: rgb(31 58 95 / .05); color: rgb(42 58 80 / .75);
   font: inherit; font-size: .8125rem; cursor: pointer;
 }
-.ef-quick button[aria-pressed="true"] { background: rgb(255 224 138 / .65); color: var(--navy); }
-.ef-row--time { padding-left: 50px; }
-.ef-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgb(31 58 95 / .05); }
+.ef-seg { flex: none; display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgb(31 58 95 / .05); }
 .ef-seg button { background: transparent; }
 .ef-seg button[aria-pressed="true"] { background: #fff; color: var(--navy); box-shadow: 0 2px 8px -4px rgb(31 58 95 / .35); }
 
@@ -510,9 +518,7 @@ html.is-sched-deck .fab { display: none; }
   .ef-title input { font-size: 1.25rem; }
   .ef-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ef-chip { justify-content: center; padding: 0 8px; }
-  .ef-quick { width: 100%; padding-left: 34px; }
-  .ef-quick button { flex: 1; }
-  .ef-row--time, .ef-times, .ef-more { padding-left: 16px; }
+  .ef-times, .ef-more { padding-left: 50px; }
   .ef-actions {
     position: sticky; bottom: 0;
     padding: 10px 16px max(12px, env(safe-area-inset-bottom));
