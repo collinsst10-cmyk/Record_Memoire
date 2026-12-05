@@ -1,10 +1,10 @@
-# 「우리의 이야기」 → 앨범 (v3.20)
+# 「우리의 이야기」 → 앨범 (v3.22)
 
 - 작업 AI: Claude
 - 작업 일시: 2026-12-05
 - 기준 커밋: 090ad39
 - 작업 브랜치: claude/project-thread-i5gcdc
-- 수정 파일: 새 `assets/js/gallery.js` · `assets/css/gallery.css`, `assets/js/views/story.js`(앨범 화면으로 교체), `router.js`(`/story/:id`), `cloud.js`(`JJ.gallery.attachCloud` 한 줄), `menu-tabs.js`(탭 이름 「앨범」), `views/home.js`(표지 링크 글자), `index.html`(메뉴 이름 · 로드 · ?v=), `apps-script/Code.gs`(gallery 구역 · settings 의 `galleryVersion: 1` · `galleryGet` / `galleryBulk` · 사진등록 보관함의 쓰임 찾기에 앨범 추가), `config.js`(v3.20), `AGENTS.md`
+- 수정 파일: 새 `assets/js/gallery.js` · `assets/css/gallery.css`, `assets/js/views/story.js`(앨범 화면으로 교체), `router.js`(`/story/:id`), `cloud.js`(`JJ.gallery.attachCloud` 한 줄), `menu-tabs.js`(탭 이름 「앨범」), `views/home.js`(표지 링크 글자), `index.html`(메뉴 이름 · 로드 · ?v=), `apps-script/Code.gs`(gallery 구역 · settings 의 `galleryVersion: 1` · `galleryGet` / `galleryBulk` · 사진등록 보관함의 쓰임 찾기에 앨범 추가), `config.js`(v3.22), `AGENTS.md`
 - 주요 변경사항 및 목적: 사용자 요청 「우리의 이야기는 그냥 앨범으로 바꾸자. 사진 찍은 거 올릴 수 있게. 모바일에서 앨범 골라서 볼 수 있게」
   - `#story` = 앨범 고르기(영역 ① 앨범 카드 ② 최근에 올린 사진), `#story/앨범id` = 앨범 하나(위 가로 앨범 고르기 줄 + 사진 격자, 휴대폰 3칸)
   - 크게 보기: 옆으로 밀어 넘김(PC 는 ← → 단추 · 키보드), 한 줄 설명, 대표 사진 정하기, 두 번 눌러 삭제

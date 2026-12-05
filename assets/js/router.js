@@ -200,7 +200,7 @@ JJ.router = (function () {
     render();
   }
 
-  const api = { start, go, render, toPlain, hold: null };
+  const api = { start, go, render, toPlain, toTop, hold: null }; // toTop: 같은 화면 안에서 하위 메뉴를 바꿀 때도 첫 영역으로(여행계획, v3.20)
   return api;
 })();
 
