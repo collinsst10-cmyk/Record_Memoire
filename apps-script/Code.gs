@@ -303,7 +303,7 @@ function saveSettings_(input, user) {
           hash: /^[a-f0-9]{64}$/.test(p.hash) ? p.hash : '',
           title: String(p.title || '').slice(0,80), active: p.active !== false,
           x: clamp(p.x,0,100,50), y: clamp(p.y,0,100,30), zoom: clamp(p.zoom,1,2,1),
-          start: date(p.start), end: date(p.end), annual: p.annual === true
+          start: date(p.start), end: date(p.end), annual: p.annual === true, taken: date(p.taken)  // taken = 사진 찍은 날(홈 표지 오른쪽 아래)
         }))
       };
     }

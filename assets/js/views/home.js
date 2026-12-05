@@ -44,7 +44,7 @@ JJ.views.home = {
                 memory: feat,
                 href: feat ? `#/memories/${feat.id}` : "#/new",
                 label: feat ? `${feat.title} 기록 보기` : "첫 추억 기록하기",
-                print: { no: "N° 01 · Our days", name: `${config.peopleEn[0]} & ${config.peopleEn[1]}`, year: String(sy) },
+                print: { no: "N° 01 · Our days", name: `${config.peopleEn[0]} & ${config.peopleEn[1]}`, date: feat && feat.date || "" },  // 찍은 날 = 추억의 날짜 (대문 사진이면 cover.js 가 바꿈)
               })}
             </div>
 
@@ -58,7 +58,6 @@ JJ.views.home = {
               </h1>
               <span class="hero3__rule" data-reveal aria-hidden="true"></span>
               <p class="hero3__date" data-reveal><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
-              <p class="home-cover__lead" data-reveal>함께 걸어온 날들을,<br>천천히 한 장씩 모아 두는 곳.</p>
               <div class="home-cover__actions" data-reveal>
                 <a class="home-cover__link" href="#/story">우리의 이야기 ${icon("arrow")}</a>
                 <a class="hero3__round" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>

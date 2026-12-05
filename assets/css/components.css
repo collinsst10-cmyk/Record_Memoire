@@ -812,9 +812,10 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 /* ---------- 대표 사진 — 필름 프린트 모양 (heroPhoto 의 print, 홈 표지 · 사용자 요청 2026-12-05 시안 B) ----------
    둥근 사진 카드 + 안쪽 가는 흰 테두리 + 아래 옅은 그늘 위 이름 · 연도, 뒤에 오른쪽 아래로 비껴 나온 버터색 판.
    대문 사진(cover.js)의 .cover-layer 가 사진 위에 깔려도 글씨 · 테두리는 그 위에 둠 (z-index 3) */
-.hero-photo--print { --hp-pad: 0 7% 6% 0; }
+.hero-photo--print { --hp-pad: 0 5% 5% 0; }
+.hero-photo--print .photo { --ratio: 4 / 5; }   /* 화면을 더 넓게 쓰도록 3:4 보다 덜 길쭉하게 (사용자 요청 2026-12-05) */
 .hero-photo--print .hero-photo__frame {
-  top: 7%; right: 0; bottom: 0; left: 9%;
+  top: 6%; right: 0; bottom: 0; left: 7%;
   border-radius: 32px;
   background: var(--sunwashed);
   opacity: 0.55;
@@ -847,16 +848,18 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   font-size: clamp(0.62rem, 1.2vw, 0.8rem); letter-spacing: 0.22em;
 }
 .hero-photo__tag > span { white-space: nowrap; }
-.hero-photo__yr { display: inline-flex; align-items: baseline; gap: 0.5em; font-size: 2.2em; font-weight: var(--fw-2); letter-spacing: 0.04em; line-height: 1; }
-.hero-photo__yr small { font-size: 0.4em; letter-spacing: 0.22em; }
+.hero-photo__date {   /* 사진 찍은 날 — 오른쪽 아래 */
+  font-size: 1.5em; font-weight: var(--fw-2); letter-spacing: .08em; line-height: 1;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.hero-photo__date[hidden] { display: none; }
 @media (max-width: 640px) {
   .hero-photo--print .hero-photo__photo { border-radius: 24px; }
   .hero-photo--print .hero-photo__photo::after { inset: 8px; border-radius: 17px; }
   .hero-photo__no, .hero-photo__tag { left: 20px; right: 20px; }
   .hero-photo__no { top: 20px; }
   .hero-photo__tag { bottom: 18px; letter-spacing: .16em; }
-  .hero-photo__yr { font-size: 1.8em; }
-  .hero-photo__yr small { display: none; }
+  .hero-photo__date { font-size: 1.4em; letter-spacing: .06em; }
 }
 
 /* ---------- 배지(Badge) — JJ.ui.badge(kind) ----------

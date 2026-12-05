@@ -33,10 +33,26 @@ JJ.cover = (() => {
     img.style.transformOrigin = img.style.objectPosition;
     img.style.transform = "scale(" + item.zoom + ")";
   }
+  // 사진 찍은 날 — 저장한 taken, 없으면 그 사진이 들어 있는 추억의 날짜, 그것도 없으면 "" (지어내지 않음)
+  function takenOf(item) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(item?.taken || "")) return item.taken;
+    const ids = [item?.id, item?.thumb].filter(Boolean);
+    const memory = JJ.store.memories().find(m => (m.photos || []).some(p => p && (ids.includes(p.id) || ids.includes(p.thumb))));
+    return memory && /^\d{4}-\d{2}-\d{2}$/.test(memory.date || "") ? memory.date : "";
+  }
   function play(root) {
     const frame = root.querySelector(".hero3__visual .hero-photo");
     const photo = frame?.querySelector(".hero-photo__photo");
     const dots = frame?.querySelector(".hero-photo__dots");
+    const when = frame?.querySelector(".hero-photo__date");   // 필름 프린트의 「찍은 날」
+    const fallbackWhen = when ? { text: when.textContent, at: when.getAttribute("datetime"), hidden: when.hidden } : null;
+    function setWhen(iso) {
+      if (!when) return;
+      if (iso === undefined) { when.textContent = fallbackWhen.text; when.hidden = fallbackWhen.hidden; if (fallbackWhen.at) when.setAttribute("datetime", fallbackWhen.at); else when.removeAttribute("datetime"); return; }
+      when.textContent = iso ? JJ.date.dot(iso) : "";
+      when.hidden = !iso;
+      if (iso) when.setAttribute("datetime", iso); else when.removeAttribute("datetime");
+    }
     if (!photo) return () => {};
     dots?.remove();
     const toolbar = document.createElement("div");
@@ -99,6 +115,7 @@ JJ.cover = (() => {
         front.style.opacity = back.style.opacity = "0";
         if (fallbackHref) photo.setAttribute("href",fallbackHref);
         if (fallbackLabel) photo.setAttribute("aria-label",fallbackLabel);
+        setWhen();
         return;
       }
       if (current===index || pending) { schedule(); return; }
@@ -116,6 +133,7 @@ JJ.cover = (() => {
         back.style.opacity = "1";
         front.style.opacity = "0";
         [front,back]=[back,front];
+        setWhen(takenOf(item));
         current=index;
         photo.removeAttribute("href");
         photo.removeAttribute("aria-label");
@@ -183,14 +201,14 @@ JJ.cover = (() => {
     const editor=area.querySelector("[data-cover-editor]");
     let draft=structuredClone(config), busy=false, alive=true, selected=0;
     const label = (title,name,value,min,max,step) => '<label>'+title+'<input name="'+name+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>';
-    const album=JJ.store.memories().flatMap(memory=>(memory.photos || []).filter(photo=>photo?.id).map((photo,i)=>({id:photo.id,thumb:photo.thumb,title:memory.title+" · "+(i+1)})));
+    const album=JJ.store.memories().flatMap(memory=>(memory.photos || []).filter(photo=>photo?.id).map((photo,i)=>({id:photo.id,thumb:photo.thumb,title:memory.title+" · "+(i+1),taken:memory.date||""})));
     const uniqueAlbum=[...new Map(album.map(item=>[item.id,item])).values()];
     function say(message){ if(alive)status.textContent=message; }
     function render() {
       if(!alive)return;
       const item=draft.items[selected];
       const rows=draft.items.map((p,i)=>'<li draggable="true" data-row="'+i+'"><img data-drive-id="'+esc(p.thumb || p.id)+'" alt=""><button type="button" data-select="'+i+'" aria-pressed="'+(i===selected)+'">'+esc(p.title || "사진 "+(i+1))+'</button><button type="button" data-up="'+i+'" aria-label="위로 이동" '+(i===0?"disabled":"")+'>↑</button><button type="button" data-down="'+i+'" aria-label="아래로 이동" '+(i===draft.items.length-1?"disabled":"")+'>↓</button></li>').join("");
-      const fields=item ? '<fieldset data-item><legend>선택한 사진</legend><label>제목<input name="title" maxlength="80" value="'+esc(item.title)+'"></label><label><input type="checkbox" name="active" '+(item.active?"checked":"")+'>홈에 표시</label>'+label("가로 위치","x",item.x,0,100,1)+label("세로 위치","y",item.y,0,100,1)+label("확대","zoom",item.zoom,1,2,.05)+'<div class="cover-previews"><div><p>PC 미리보기</p>'+JJ.ui.heroPhoto({})+'</div><div><p>모바일 미리보기</p>'+JJ.ui.heroPhoto({})+'</div></div><label>특별 표시 시작일<input type="date" name="start" value="'+esc(item.start)+'"></label><label>특별 표시 종료일<input type="date" name="end" value="'+esc(item.end)+'"></label><label><input type="checkbox" name="annual" '+(item.annual?"checked":"")+'>매년 반복</label><button type="button" data-remove>사진 제거</button></fieldset>' : "";
+      const fields=item ? '<fieldset data-item><legend>선택한 사진</legend><label>제목<input name="title" maxlength="80" value="'+esc(item.title)+'"></label><label><input type="checkbox" name="active" '+(item.active?"checked":"")+'>홈에 표시</label>'+label("가로 위치","x",item.x,0,100,1)+label("세로 위치","y",item.y,0,100,1)+label("확대","zoom",item.zoom,1,2,.05)+'<label>사진 찍은 날 <small>(홈 사진 오른쪽 아래에 보여요 · 비우면 숨김)</small><input type="date" name="taken" value="'+esc(item.taken||"")+'"></label>'+'<div class="cover-previews"><div><p>PC 미리보기</p>'+JJ.ui.heroPhoto({})+'</div><div><p>모바일 미리보기</p>'+JJ.ui.heroPhoto({})+'</div></div><label>특별 표시 시작일<input type="date" name="start" value="'+esc(item.start)+'"></label><label>특별 표시 종료일<input type="date" name="end" value="'+esc(item.end)+'"></label><label><input type="checkbox" name="annual" '+(item.annual?"checked":"")+'>매년 반복</label><button type="button" data-remove>사진 제거</button></fieldset>' : "";
       editor.innerHTML='<label class="cover-drop">사진을 여기에 끌어 놓거나 파일 선택<input type="file" accept="image/*" multiple data-files></label><label>추억 앨범<select data-album><option value="">사진 선택</option>'+uniqueAlbum.map((p,i)=>'<option value="'+i+'">'+esc(p.title)+'</option>').join("")+'</select></label><h3>등록된 사진 '+draft.items.length+'장</h3><ol>'+rows+'</ol>'+fields+'<fieldset><legend>재생 설정</legend><label><input type="checkbox" data-auto '+(draft.auto?"checked":"")+'>자동 전환</label><label>전환 간격<select data-delay>'+[5,8,10,15,30].map(n=>'<option value="'+n+'" '+(draft.delay===n?"selected":"")+'>'+n+'초</option>').join("")+'</select></label><label><input type="checkbox" data-random '+(draft.random?"checked":"")+'>무작위 재생</label></fieldset><button type="button" class="btn btn--primary" data-cover-save>저장</button> <button type="button" data-cover-reload>다시 불러오기</button>';
       if(item) {
         for(const preview of editor.querySelectorAll(".cover-previews .hero-photo__photo")) {
@@ -206,7 +224,7 @@ JJ.cover = (() => {
     function add(photo) {
       if(draft.items.some(item=>item.id===photo.id)) return;
       if(draft.items.length>=40) return;
-      draft.items.push({...photo,active:true,x:50,y:30,zoom:1,start:"",end:"",annual:false});
+      draft.items.push({active:true,x:50,y:30,zoom:1,start:"",end:"",annual:false,taken:"",...photo});
       selected=draft.items.length-1;
     }
     async function upload(files) {
@@ -231,7 +249,8 @@ JJ.cover = (() => {
               reader.readAsDataURL(file);
             });
             const {file: stored} = await JJ.cloud.api("majiUpload", {name:file.name,type:file.type,data:original});
-            add({...photo, originalId:stored.id, hash, title:file.name.slice(0,80)});
+            const taken = (await JJ.photoBox.takenAt(file)).slice(0,10);   // 사진 속 EXIF 촬영일 (없으면 "")
+            add({...photo, originalId:stored.id, hash, title:file.name.slice(0,80), taken});
           } catch (error) { failures.push(file.name + " (" + (error.message || "저장 실패") + ")"); }
         }
         say(failures.length ? "업로드 실패 · "+failures.join(", ") : "업로드 완료. 저장하면 홈에 반영돼요.");

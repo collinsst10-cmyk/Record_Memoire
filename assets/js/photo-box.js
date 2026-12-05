@@ -306,5 +306,5 @@ JJ.photoBox = (function () {
     return { look() { root.querySelectorAll("img[data-lazy-id]:not([data-drive-id])").forEach((el) => io.observe(el)); }, stop: () => io.disconnect() };
   }
 
-  return { attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, cells, pct, creep, deleteMs, busy, remove, original, download, thumb, lazy, _mock };
+  return { takenAt, attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, cells, pct, creep, deleteMs, busy, remove, original, download, thumb, lazy, _mock };
 })();
