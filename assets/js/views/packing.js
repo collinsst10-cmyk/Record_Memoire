@@ -225,13 +225,15 @@ JJ.hmPack = (function () {
         : `<p class="pk-empty pk-empty--big">${items().length ? "모든 준비를 마쳤어요." : "아직 등록한 준비물이 없어요."}</p>`}
     </section>`;
   }
-  const overview = () => stats() + owners() + `<div class="pk-half">${byCat()}${todo()}</div>`;
+  // 영역별 화면(page-deck.js, v3.20): 개요 = 준비 현황 · 분류별 · 미완료, 준비물 설정 = 영역 하나
+  const pg = (name, h, cls) => `<div class="pg-sec pk-pg ${cls}" data-pg-sec="${name}">${h}</div>`;
+  const overview = () => pg("준비 현황", stats() + owners(), "pk-pg--stats") + pg("분류별 · 미완료", `<div class="pk-half">${byCat()}${todo()}</div>`, "pk-pg--half");
   const isSet = () => ctx.sub === "set";
-  const html = () => (isSet() ? tools() + grid() : overview());
+  const html = () => (isSet() ? pg("준비물 설정", tools() + grid(), "pk-pg--set") : overview());
   function render(c) {
     ctx = c;
     const tabs = [["overview", "개요"], ["set", "준비물 설정"]].map(([k, l]) => `<a class="${k === ctx.sub ? "is-active" : ""}" href="${ctx.link(k)}"${k === ctx.sub ? ' aria-current="page"' : ""}>${l}</a>`).join("");
-    return `<div class="pk-wrap"><div class="pk-top"><nav class="hm-viewtabs l3" aria-label="준비물 메뉴">${tabs}</nav>${isSet() ? `<button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button>` : ""}</div><div class="pk" data-pk data-sub="${ctx.sub}">${html()}</div></div>`;
+    return `<div class="pk-wrap"><div class="pk-top" data-pg-tabs><nav class="hm-viewtabs l3" aria-label="준비물 메뉴">${tabs}</nav>${isSet() ? `<button class="pk-btn pk-btn--navy" type="button" data-pk-cat-new>+ 분류 추가</button>` : ""}</div><div class="pk" data-pk data-sub="${ctx.sub}">${html()}</div></div>`;
   }
 
   /* ---------- 분류 추가 · 삭제 창 ---------- */

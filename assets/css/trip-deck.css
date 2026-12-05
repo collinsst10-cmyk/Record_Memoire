@@ -1,0 +1,111 @@
+/* =========================================================
+   여행계획 — 영역별로 넘겨 보는 화면 (사용자 요청 2026-12-05 v3.20 「전부 다 영역별 스크롤 되게」)
+   공통 엔진은 page-deck.js · page-deck.css. 이 파일은 여행 화면(honeymoon.js)에 맞춘 것만
+   - 위 메뉴: 세 줄 메뉴(여행 종류 · 여행 · 하위 메뉴) 대신 한 줄(여행 이름 ▾ + 하위 메뉴, trip-nav.js)이 헤더 아래에 붙어 있음
+              세 줄 메뉴는 고정하지 않는 규칙 그대로(여행이 없을 때만 세 줄 메뉴)
+   - 하위 탭 줄(예산관리 · 준비물 · 맛집탐방)은 그 아래에 붙음 — 모두 data-pg-tabs, page-deck.js 가 차례로 쌓음
+   - 영역: 전체개요(여행 정보 · 일정 · 예산) · 여행장소(여행지 · 기간 / 선택한 여행지 / 추천 관광지) · 일정관리(일별 일정 / 통계)
+           예산관리(개요 둘 · 경비 계획 하나 · 지출 분담 둘) · 준비물(개요 둘 · 설정 하나) · 맛집탐방(휴대폰: 개요 둘 · 다른 탭 하나)
+   - PC 의 맛집탐방은 지도 · 목록이 한 화면에 맞춰 움직이는 화면이라 영역으로 나누지 않음(food.js)
+   ========================================================= */
+html.is-page-deck .hm { padding-top: 0; padding-bottom: 0; }
+.hm-pg { gap: 18px; }
+.hm-pg > :is(section, aside, div):not(.pg-fill) { margin-top: 0; margin-bottom: 0; }
+
+/* 저장 상태 글(미리보기 · 저장하지 못함)은 영역을 밀어내지 않게 오른쪽 아래 작은 띠로 (탭바 위) */
+html.is-page-deck .hm-sync:empty { display: none; }
+html.is-page-deck .hm-sync:not(:empty) {
+  position: fixed;
+  z-index: 31;
+  top: auto;
+  bottom: calc(var(--pg-bottom) + 12px);
+  right: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgb(255 253 246 / .96);
+  box-shadow: 0 6px 18px -10px rgb(31 58 95 / .35);
+  pointer-events: none;
+}
+
+/* 하위 탭 줄 — 위 메뉴 바로 아래에 붙어 있음 */
+html.is-page-deck .bd-subbar[data-pg-tabs] { margin: 0; padding: 8px 0 10px; }
+html.is-page-deck .bd-subbar .bd-subnav { margin: 0; }
+html.is-page-deck .pk-top[data-pg-tabs] { margin: 0; padding: 8px 0 10px; }
+html.is-page-deck .fd-tabsbar[data-pg-tabs] { margin: 0; padding: 8px 0 10px; }
+/* 줄 바탕을 화면 양옆까지 — 탭 옆으로 아래 영역 글자가 비치지 않게 */
+html.is-page-deck :is(.bd-subbar, .pk-top, .fd-tabsbar)[data-pg-tabs] { box-shadow: 0 0 0 100vmax var(--cloud-puff); clip-path: inset(0 -100vmax); }
+
+/* 여행 추가 · 여행 정보 같은 양식은 영역 사이에 끼지 않게 화면 위에 띄움 */
+html.is-page-deck .hm-form:not([hidden]) {
+  position: fixed;
+  z-index: 45;
+  left: 50%;
+  top: calc(var(--pg-top) + 12px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100svh - var(--pg-top) - var(--pg-bottom) - 24px);
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 48px -24px rgb(31 58 95 / .45), 0 0 0 1px rgb(31 58 95 / .08);
+}
+
+/* 경비 계획 왼쪽 요약이 붙는 자리 = 위 메뉴 아래 */
+html.is-page-deck .bd { --bp-top: calc(var(--pg-top) + 16px); }
+
+/* ---------- 위 메뉴: 세 줄 메뉴 대신 한 줄(여행 이름 ▾ + 하위 메뉴)이 헤더 아래에 늘 붙어 있음 ----------
+   세 줄 메뉴는 고정하지 않는다는 규칙(2026-11-30) 그대로 — 영역 화면에서는 세 줄 메뉴를 숨기고 한 줄 메뉴를 씀.
+   여행이 없을 때(한 줄 메뉴 없음)는 세 줄 메뉴가 그대로 보임 */
+html.is-page-deck .hm-nav--slim { display: none; }
+html.is-page-deck .hm-slim--deck {
+  display: block;
+  position: sticky;
+  z-index: 32;
+  inset: var(--pg-head) auto auto auto;
+  height: auto;
+  padding-block: 8px 6px;
+  border-bottom: 1px solid var(--tr-line);
+  background: var(--cloud-puff);
+  opacity: 1;
+  translate: none;
+  visibility: visible;
+  transition: none;
+}
+html.is-page-deck .hm-slim--deck .hm-slim__pop { max-height: calc(100svh - var(--pg-top) - var(--pg-bottom)); }
+
+/* ---------- PC ---------- */
+@media (min-width: 881px) {
+  html.is-page-deck .hm-slim--deck .hm-slim__btn { min-height: 40px; }
+  html.is-page-deck .hm-slim--deck .hm-sec { min-height: 48px; }
+  /* 전체개요 ① 여행 정보는 가운데로 */
+  .hm-pg--intro { justify-content: center; }
+}
+
+/* ---------- 휴대폰 · 태블릿 ---------- */
+@media (max-width: 880px) {
+  html.is-page-deck .hm-slim--deck { padding-block: 6px 4px; }
+  html.is-page-deck .hm-slim--deck .hm-slim__in { gap: 10px; padding: 0 var(--gutter); }
+  html.is-page-deck .hm-slim--deck .hm-slim__btn { max-width: 132px; min-height: 38px; padding: 0 12px; }
+  html.is-page-deck .hm-slim--deck .hm-slim__btn span { display: none; }
+  html.is-page-deck .hm-slim--deck .hm-slim__secs { justify-content: flex-start; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-padding: 0 12px; }
+  html.is-page-deck .hm-slim--deck .hm-slim__secs::-webkit-scrollbar { display: none; }
+  html.is-page-deck .hm-slim--deck .hm-sec { flex: none; min-height: 44px; }
+  html.is-page-deck .hm-slim--deck .hm-sec > span { padding: 6px 10px; }
+
+  html.is-page-deck .bd-subbar[data-pg-tabs], html.is-page-deck .pk-top[data-pg-tabs], html.is-page-deck .fd-tabsbar[data-pg-tabs] { padding: 6px 0 8px; }
+  .hm-pg { gap: 12px; }
+  html.is-page-deck .hm-form .hm-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.is-page-deck .hm-form .hm-form__grid > .field:first-child { grid-column: 1 / -1; }
+  html.is-page-deck .hm-form .hm-form__grid .input { min-width: 0; width: 100%; box-sizing: border-box; }
+  /* 지출 분담 정산: 큰 제목 대신 「전체 예산 ○원」 한 줄 (탭 이름이 이미 지출 분담) */
+  .bs-head__t .bd-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .bs-head__t { display: block; }
+  .bs-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .bs-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  /* 맛집탐방(휴대폰) 영역 안 카드는 위아래 여백만 줄임 */
+  .fd .pg-sec.fd-box { margin: 0; }
+}
