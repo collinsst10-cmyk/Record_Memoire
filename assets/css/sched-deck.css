@@ -376,6 +376,27 @@ html.is-sched-deck .fab { display: none; }
 .sched-deck .agenda-event__place { font-size: .8125rem; line-height: 1.4; color: rgb(42 58 80 / .7); }
 .sched-deck .agenda-event__by { flex: none; margin-left: auto; padding: 1px 8px; border-radius: 999px; background: rgb(255 255 255 / .6); font-size: .6875rem; line-height: 1.6; color: rgb(42 58 80 / .6); white-space: nowrap; }
 
+/* 다가오는 일정 — 날짜 + 내용만 (사용자 요청 2026-12-05, v3.17). 색 칠한 카드 · 작성자 알약 · 시간 대신 큰 날짜와 이름 */
+.sched-deck .sd-up { display: grid; gap: 0; padding: 0; list-style: none; }
+.sched-deck .sd-up li + li { border-top: 1px solid rgb(31 58 95 / .08); }
+.sd-up__row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: center; gap: 14px;
+  width: 100%; min-height: 58px; padding: 8px 6px;
+  border: 0; border-radius: 14px; background: none; color: var(--navy);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.sd-up__row:hover { background: rgb(255 242 178 / .35); }
+.sd-up__date { display: grid; justify-items: center; line-height: 1.1; }
+.sd-up__date b { font-size: 1.5rem; font-weight: var(--fw-2); font-variant-numeric: tabular-nums; color: var(--navy); }
+.sd-up__date small { margin-top: 3px; font-size: .75rem; color: rgb(42 58 80 / .55); white-space: nowrap; }
+.sd-up__date.is-soon small { padding: 1px 8px; border-radius: 999px; background: var(--sunwashed); color: var(--navy); }
+.sd-up__what { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.sd-up__what i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #C89A3C; }
+.sd-up__row--p1 .sd-up__what i { background: #7FA8D6; }
+.sd-up__row--p2 .sd-up__what i { background: #C39191; }
+.sd-up__what strong { flex: 1 1 0; min-width: 0; font-size: 1.0625rem; font-weight: var(--fw-4); line-height: 1.4; overflow-wrap: anywhere; }
+.sd-up__until { flex-basis: 100%; padding-left: 16px; font-size: .75rem; color: rgb(42 58 80 / .55); }
+
 /* =========================================================
    일정 등록 · 수정 양식 (사용자 요청 2026-12-05) — 수채화 달력과 같은 종이 톤
    무엇(큰 제목 칸) → 누구(색 점 칩) → 언제(날짜 한 줄 + 오른쪽 종일/시간) → 장소 · 메모

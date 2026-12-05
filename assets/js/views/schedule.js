@@ -213,8 +213,26 @@ JJ.views.schedule = {
     return events.filter(e => (!who || e.who === who) && (!from || (e.end || e.date) >= from) &&
       (!to || e.date <= to) && (!term || [e.title,e.place,e.memo].some(text => (text || "").toLocaleLowerCase().includes(term))));
   },
+  // 다가오는 일정 — 날짜와 내용만 크게 (사용자 요청 2026-12-05, v3.17 「가독성 높이자, 날짜랑 내용만」)
+  // 왼쪽 날짜 칸(일 · 월 요일, 오늘/내일은 글자로) | 오른쪽 일정 이름. 누구의 일정은 이름 앞 작은 색 점으로만.
   upcoming(today) {
-    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2>${this.eventList(this.matches(JJ.events.all()).filter(e => (e.end || e.date) >= today).slice(0,6), { showDate: true })}</section>`;
+    const { esc, events: E } = JJ;
+    const list = this.matches(E.all()).filter(e => (e.end || e.date) >= today).slice(0, 6);
+    if (!list.length) return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2><p class="agenda-empty">표시할 일정이 없어요.</p></section>`;
+    const WD = ["월", "화", "수", "목", "금", "토", "일"];
+    const tomorrow = E.addDays(today, 1);
+    const row = (e) => {
+      const d = e.date < today ? today : e.date;          // 이미 시작한 여러 날 일정은 오늘로
+      const [, m, dd] = d.split("-").map(Number);
+      const rel = d === today ? "오늘" : d === tomorrow ? "내일" : "";
+      const wd = WD[E.weekday(d)];
+      const until = e.end && e.end !== e.date ? `<span class="sd-up__until">~ ${esc(JJ.date.monthDay(e.end))}</span>` : "";
+      return `<li><button class="sd-up__row sd-up__row--${this.whoClass(e)}" type="button" data-event="${esc(e.id)}" aria-label="${m}월 ${dd}일 ${esc(e.title)}">
+        <span class="sd-up__date${rel ? " is-soon" : ""}"><b>${dd}</b><small>${rel || `${m}월 ${wd}`}</small></span>
+        <span class="sd-up__what"><i aria-hidden="true"></i><strong>${esc(e.title)}</strong>${until}</span>
+      </button></li>`;
+    };
+    return `<section class="agenda-panel agenda-upcoming"><h2>다가오는 일정</h2><ul class="agenda-list sd-up">${list.map(row).join("")}</ul></section>`;
   },
   eventList(events, opts) {
     return events.length ? `<ul class="agenda-list">${events.map(e=>this.eventCard(e, opts)).join("")}</ul>` : '<p class="agenda-empty">표시할 일정이 없어요.</p>';
