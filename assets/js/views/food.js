@@ -709,6 +709,7 @@ JJ.food = (function () {
         JJ.cloud.hydrate(el);
       });
       const fd0 = root.querySelector("[data-fd]");
+      fdAreas(fd0, s.tab);
       fd0.dataset.view = s.tab === "over" ? "list" : vw(); fd0.dataset.tab = s.tab; fd0.dataset.sheet = s.sheet ? "1" : ""; fd0.dataset.panel = live() && s.panel ? "1" : "";
       applyLimits();
     };
@@ -942,7 +943,8 @@ JJ.food = (function () {
       s.usePop = false;
       hideHere();
       home();
-      JJ.motion.swap(root.querySelector("[data-fd]"), () => { root.querySelector("[data-fd]").dataset.tab = k; all(); });
+      JJ.motion.swap(root.querySelector("[data-fd]"), () => { const fd = root.querySelector("[data-fd]"); fdAreas(fd, k); fd.dataset.tab = k; all(); });
+      if (root.querySelector("[data-fd-deck]") && JJ.router.toTop) JJ.router.toTop(); // 다른 탭: 첫 영역에서 시작
       tune();
       if (live()) { recheck(); if (map) { fixMap(); centerCity(); } }
     }
@@ -1409,6 +1411,21 @@ JJ.food = (function () {
     };
   }
 
+  /* ---------- 영역별 화면 (휴대폰 · 태블릿, v3.20) ---------- */
+  // k: cities | saved | find — 그 탭에서 보이는 영역의 이름 (안 보이면 "")
+  function fdAreaName(k, tab) {
+    if (tab === "over") return k === "cities" ? "여행 도시" : k === "saved" ? "가고 싶은 장소" : "";
+    return k === "find" ? (TABS.find(([t]) => t === tab) || ["", "맛집탐방"])[1] : "";
+  }
+  function fdAreas(fd, tab) {
+    if (!fd || !fd.hasAttribute("data-fd-deck")) return;
+    fd.querySelectorAll("[data-fd-pg]").forEach((el) => {
+      const n = fdAreaName(el.dataset.fdPg, tab);
+      el.classList.toggle("pg-sec", !!n);
+      if (n) { if (el.dataset.pgSec !== n) el.dataset.pgSec = n; } else if (el.hasAttribute("data-pg-sec")) el.removeAttribute("data-pg-sec");
+    });
+  }
+
   /* ---------- render (honeymoon.js 의 본문 자리) ---------- */
   function render(c) {
     ctx = c;
@@ -1416,13 +1433,19 @@ JJ.food = (function () {
     if (!cities().length && !foods().length) {
       return `<div class="fd" data-fd data-view="list"><p class="fd-empty fd-empty--big">여행장소에서 여행할 도시를 먼저 등록해 주세요. 도시를 기준으로 맛집을 찾아요.</p><p><a class="fd-btn" href="${esc(ctx.link("places"))}">여행장소로 가기</a></p></div>`;
     }
+    // 영역별 화면(page-deck.js, v3.20) — 휴대폰 · 태블릿만: 개요 = 여행 도시 · 가고 싶은 장소, 다른 탭 = 영역 하나(검색 줄 + 목록 · 지도).
+    // PC 의 검색 · 목록 탭은 지도와 목록이 이미 한 화면에 맞춰 움직이는 화면이라 그대로(카페 찾기와 같음). 보이는 탭의 영역에만 data-pg-sec(fdAreas)
+    const deck = !!(window.matchMedia && window.matchMedia("(max-width: 880px)").matches);
+    const pgA = (k) => { const n = deck && fdAreaName(k, s.tab); return n ? ` data-pg-sec="${esc(n)}"` : ""; };
+    const pgC = (k) => (deck && fdAreaName(k, s.tab) ? " pg-sec" : "");
     return `
-      <div class="fd" data-fd data-view="${esc(vw())}" data-tab="${s.tab}">
-        <div class="fd-tabsbar"><div class="fd-tabs l3" role="tablist" aria-label="맛집탐방 메뉴" data-fd-part="tabs"></div></div>
+      <div class="fd" data-fd data-view="${esc(vw())}" data-tab="${s.tab}"${deck ? " data-fd-deck" : ""}>
+        <div class="fd-tabsbar" data-pg-tabs><div class="fd-tabs l3" role="tablist" aria-label="맛집탐방 메뉴" data-fd-part="tabs"></div></div>
         <div class="fd-slim"><div class="fd-slim__box"><div class="fd-slim__main" data-fd-part="slim"></div><div class="fd-slim__side" data-fd-part="slimuse"></div></div></div>
         <div class="fd-top" data-fd-part="top"></div>
-        <section class="fd-box" aria-label="여행 도시" data-fd-part="cities"></section>
-        <section class="fd-box" aria-label="저장한 장소"><div data-fd-part="overhead"></div><div class="fd-over"><div class="fd-cols" data-fd-part="over"></div></div></section>
+        <section class="fd-box${pgC("cities")}" aria-label="여행 도시" data-fd-part="cities" data-fd-pg="cities"${pgA("cities")}></section>
+        <section class="fd-box${pgC("saved")}" aria-label="저장한 장소" data-fd-pg="saved"${pgA("saved")}><div data-fd-part="overhead"></div><div class="fd-over"><div class="fd-cols" data-fd-part="over"></div></div></section>
+        <div class="fd-pg${pgC("find")}" data-fd-pg="find"${pgA("find")}>
         <div class="fd-bar">
           <div class="fd-find"><div class="fd-cities" role="group" aria-label="도시 선택" data-fd-part="pick"></div><div data-fd-part="find"></div></div>
           <aside class="fd-usage" data-fd-part="usage" aria-label="Google Maps API 사용량"></aside>
@@ -1444,6 +1467,7 @@ JJ.food = (function () {
               <div class="fd-peek" data-fd-part="peek" aria-live="polite"></div>
             </div>
           </section>
+        </div>
         </div>
         <dialog class="fd-dlg" data-fd-part="edit" aria-label="맛집 수정"></dialog>
       </div>`;
