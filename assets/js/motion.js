@@ -95,6 +95,21 @@ JJ.motion = (function () {
     });
     return { rects, clips, looks, dialogs, kids: [...root.children], scroll: window.scrollY };
   }
+  // 메인 메뉴를 바꿀 때(full)는 옛 화면을 통째로 흐리게 할 뿐이라 껍데기 크기만 잼
+  // (요소마다 자리를 재면 큰 화면에서 탭 한 번에 수천 번 측정 — 메뉴 전환 버벅임의 원인, 2026-12-05)
+  function captureLite(root) {
+    const rects = new Map([[root, box(root)]]), dialogs = [];
+    [...root.children].forEach((k) => rects.set(k, box(k)));
+    root.querySelectorAll("img[data-drive-id].is-loaded").forEach((i) => rects.set(i, null)); // quietPhotos 용
+    root.querySelectorAll("dialog").forEach((d) => {
+      const r = box(d);
+      if (!r.w) return;
+      rects.set(d, r);
+      const c = getComputedStyle(d), b = getComputedStyle(d, "::backdrop");
+      dialogs.push({ d, r, o: c.opacity, display: c.display, dim: b.backgroundColor, dimO: b.opacity });
+    });
+    return { rects, clips: new Map(), looks: new Map(), dialogs, kids: [...root.children], scroll: window.scrollY };
+  }
 
   /* ---------- 비교 ---------- */
   function sig(el, memo) {
@@ -174,9 +189,10 @@ JJ.motion = (function () {
     const tops = [];
     if (root !== main()) tops.push({ o: root, n: root, or: st.rects.get(root), kids: [] });
     const into = tops.length ? tops[0].kids : tops;
-    if (opt.full && st.kids[0] && root.children[0]) { // 화면이 바뀜: 껍데기(.view)의 높이만 잇고 안은 교차 페이드
-      into.push({ o: st.kids[0], n: root.children[0], or: st.rects.get(st.kids[0]), kids: [] });
-      ctx.exits.push(...st.kids[0].children);
+    if (opt.full && st.kids[0] && root.children[0]) {
+      // 화면이 바뀜: 새 화면 조각이 떠오름 — opacity · translate 만 써서
+      // 기기의 합성(GPU)으로 돌아감. 높이 전환은 하지 않음(매 장면 화면 전체를 다시 배치해 버벅였음, 2026-12-05)
+      // 옛 화면은 바로 내리고(잔상을 만들면 옛 화면 전체를 다시 계산 · 배치해야 함) 새 화면만 살며시 — 「페이드 스루」
       ctx.enters.push(...root.children[0].children);
     } else walk(st, into, st.kids, [...root.children], ctx);
 
@@ -389,7 +405,7 @@ JJ.motion = (function () {
   function swap(root, fn, opt) {
     opt = opt || {};
     if (depth || opt.skip || !root || !root.isConnected || !can()) return fn();
-    const st = capture(root);
+    const st = opt.full ? captureLite(root) : capture(root);
     if (!st) { stop(root); return fn(); }
     const m = main(), keep = m ? m.style.minHeight : "";
     if (m) m.style.minHeight = `${m.offsetHeight}px`; // 비워지는 순간 스크롤 위치가 튀지 않게
