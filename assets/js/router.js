@@ -148,11 +148,30 @@ JJ.router = (function () {
 
     const samePage = current && current.path === path;
     if (!samePage) {
-      window.scrollTo({ top: 0, behavior: "instant" });
+      toTop();
       root.focus({ preventScroll: true });
     }
     current = { path, view: active, name: m.view };
     document.dispatchEvent(new CustomEvent("jj:route", { detail: { view: m.view, nav: active.nav, path } }));
+  }
+
+  /* 다른 화면으로 가면 항상 맨 위(첫 영역)에서 시작 (사용자 요청 2026-12-05 「무조건 메뉴의 첫 영역으로」)
+   * 아이폰은 스크롤 스냅 · 관성 스크롤 중이면 scrollTo 가 무시되거나 옛 영역 자리로 다시 붙음 →
+   * 한 장면 동안 스냅을 끄고 관성을 멈춘 채(overflow) 맨 위로 보낸 뒤, 다음 장면에서 한 번 더 확인하고 되돌림.
+   * html 의 인라인 스타일만 바꿔 문서 전체 스타일을 다시 계산하지 않음 */
+  let topRaf = 0;
+  const touch = window.matchMedia("(pointer: coarse)"); // PC 는 스크롤 막대가 잠깐 사라져 화면이 흔들리므로 관성 멈춤은 터치에서만
+  function toTop() {
+    const h = document.documentElement;
+    if (!topRaf) { h.style.scrollSnapType = "none"; if (touch.matches) h.style.overflow = "hidden"; }
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    cancelAnimationFrame(topRaf);
+    topRaf = requestAnimationFrame(() => {
+      topRaf = 0;
+      h.style.overflow = "";
+      if (window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      h.style.scrollSnapType = "";
+    });
   }
 
   function go(path) {
