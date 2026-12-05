@@ -9,7 +9,7 @@
 | sprout | 1~2개 단계 새싹 · 수량 0일 때 안내 · 「n개 완성」 아이콘 |
 | buds | 3~4개 단계 꽃봉오리 |
 | bow · posy · tulip | 5~9개 단계 리본 · 꽃다발 · 꽃잎 |
-| ribbon · cluster · butterfly · tulips | 10개 이상 단계(정원) · 뜨개정원 요약 · 축하 팝업 |
+| ribbon · cluster · butterfly · tulips | 10개 이상 단계(정원) · 조안이의 뜨개일기 요약 · 축하 팝업 |
 | tulips · cluster | 「n개 완성」 아이콘(3개 · 5개 이상) · 좋아하는 작품 표시(tulip) |
 | wreath | 「n개 완성」 아이콘(10개 이상) |
 

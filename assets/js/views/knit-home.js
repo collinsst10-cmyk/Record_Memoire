@@ -1,7 +1,7 @@
 /**
  * 조안코안 › 전체개요 (2026-12-01) — 뜨개질 다이어리. 보기 전용(등록 · 수정은 작품기록 · 뜨개 챌린지에서)
  * ---------------------------------------------------------
- *   JJ.knitHome.html(h)              제목 · 현황 → 최근 완성 작품 | 지금 만들고 있어요 → 뜨개 챌린지 → 뜨개질 기록.  h: views/knit.js 의 조각 { face, dayText, hex, DONE }
+ *   JJ.knitHome.html(h)              제목 · 현황 · 조안이의 뜨개일기 → 최근 완성 작품 | 지금 만들고 있어요 → 뜨개 챌린지 → 뜨개질 기록.  h: views/knit.js 의 조각 { face, dayText, hex, DONE }
  *   JJ.knitHome.times(w)             같은 작품의 누적 수량 「n개 완성」(2개부터, 2026-12-04 — 예전 ×n 배지는 사용자 요청으로 뺌)
  *   JJ.knitHome.bloom(root)          (예전 ×n 배지용 — 지금은 찾는 것이 없어 하는 일 없음. 피어나는 효과는 JJ.knitCollect.grow)
  *   JJ.knitHome.challenges(...)      챌린지 조각은 knit-challenges.js 의 overview()
@@ -49,10 +49,44 @@ JJ.knitHome = (function () {
     const t = num(n);
     return `<div class="kh-count kh-count--${cls}"><dt><span>${title}</span></dt><dd><span class="kh-patch"><b style="--len:${t.length}">${t}</b></span><small>점</small></dd>${decor}</div>`;
   }
-  function hero() {
+  /* ---------- 조안이의 뜨개일기 (첫 영역, 사용자 요청 2026-12-05 「첫 영역이 비어 보여」) ----------
+     모두 저장된 작품 · 제작 일지에서 계산만 함(새로 저장하는 것 없음). 값이 없는 줄은 「아직」으로 두고 지어내지 않음 */
+  function ago(iso) {
+    const n = D().span(iso, D().today());
+    return n == null ? "" : n === 0 ? "오늘" : n === 1 ? "어제" : `${num(n)}일 전`;
+  }
+  function diary(h) {
+    const ws = D().works(), wips = D().wips(), gs = D().groups(), today = D().today();
+    const yr = today.slice(0, 4), mo = today.slice(0, 7);
+    const inYear = D().pieces(ws.filter((w) => String(w.date || "").startsWith(yr))), inMonth = D().pieces(ws.filter((w) => String(w.date || "").startsWith(mo)));
+    const by = new Map();
+    ws.forEach((w) => by.set(w.catId, (by.get(w.catId) || 0) + D().qtyOf(w)));
+    const top = [...by].sort((a, b) => b[1] - a[1] || D().cat(a[0]).order - D().cat(b[0]).order)[0];
+    const given = gs.reduce((s, g) => s + g.given, 0);
+    const now = wips[0], last = gs[0];
+    const who = (w, name) => `<button class="kh-diary__name" type="button" data-work="${esc(w.id)}">${esc(name)}</button>`;
+    const line = (icon, k, v, sub) => `<li>${art(icon, "kh-diary__i")}<span class="kh-diary__k">${k}</span><span class="kh-diary__v">${v}</span>${sub ? `<small>${sub}</small>` : ""}</li>`;
+    const lines = [
+      line("knit", "요즘 뜨는 중", now ? who(now, now.name) : "쉬어 가는 중", now ? esc([h.dayText(now), wips.length > 1 ? `외 ${num(wips.length - 1)}점` : ""].filter(Boolean).join(" · ")) : ""),
+      line("flowers", "마지막 완성", last ? who(last.last, last.rep.name) : "아직 없어요", last && last.last.date ? esc(ago(last.last.date) || JJ.date.dot(last.last.date)) : ""),
+      line("spark-s", `${Number(yr)}년 완성`, `<b>${num(inYear)}</b>점`, `이번 달 ${num(inMonth)}점`),
+      line("ball", "가장 많이 뜬 종류", top ? esc(D().cat(top[0]).name) : "아직 없어요", top ? `${num(top[1])}점` : ""),
+      line("ribbon", "전한 선물", `<b>${num(given)}</b>점`, gs.length ? `작품 ${num(gs.length)}가지` : ""),
+    ].join("");
+    // 가장 최근 제작 일지 한 줄 (있을 때만)
+    const all = [...wips, ...ws];
+    const j = all.flatMap((w) => D().journals(w.id).filter((x) => x.text).map((x) => ({ x, w }))).sort((a, b) => (a.x.date !== b.x.date ? (a.x.date < b.x.date ? 1 : -1) : (a.x.createdAt || "") < (b.x.createdAt || "") ? 1 : -1))[0];
+    const note = j ? `<p class="kh-diary__note"><span>${esc(j.x.text)}</span><small>${esc([JJ.date.dot(j.x.date), j.w.name].filter(Boolean).join(" · "))}</small></p>` : "";
+    return `<section class="kh-diary" aria-label="조안이의 뜨개일기">
+      <div class="kh-diary__head"><p>차곡차곡 피어나는</p><h2>조안이의 뜨개일기</h2>${art("daisy", "kh-a--daisy")}</div>
+      <ul class="kh-diary__lines" role="list">${lines}</ul>${note}
+    </section>`;
+  }
+  function hero(h) {
     return `<header class="kh-hero">
       <div class="kh-title"><div class="kh-title__text">${art("spark-l", "kh-a--spark")}<h1>조안코안</h1><p>한 코씩 쌓아가는 이야기</p></div>${art("yarn", "kh-a--yarn")}</div>
       <div class="kh-board"><div class="kh-board__in">${art("ribbon", "kh-a--bow")}<dl class="kh-counts" aria-label="작품 현황">${count("지금까지 완성", D().pieces(D().works()), "done", art("flowers", "kh-a--flowers") + art("spark-s", "kh-a--mini"))}${count("제작 중", D().wips().length, "wip", art("hearts", "kh-a--hearts") + art("knit", "kh-a--knit"))}</dl></div><i class="kh-lace" aria-hidden="true"></i></div>
+      ${diary(h)}
     </header>`;
   }
 
@@ -108,6 +142,6 @@ JJ.knitHome = (function () {
 
   // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 표지 · 현황 ② 최근 완성 작품 ③ 지금 만들고 있어요 · 뜨개 챌린지 ④ 뜨개질 기록
   const sec = (name, cls, inner) => (inner ? `<div class="pg-sec kh-pg kh-pg--${cls}" data-pg-sec="${name}">${inner}</div>` : "");
-  const html = (h) => `<div class="kh">${sec("조안코안", "hero", hero())}${sec("최근 완성 작품", "recent", recent(h))}${sec("만들고 있어요", "making", making(h) + JJ.knitChallenges.overview())}${sec("뜨개질 기록", "rec", records(h))}</div>`;
+  const html = (h) => `<div class="kh">${sec("조안코안", "hero", hero(h))}${sec("최근 완성 작품", "recent", recent(h))}${sec("만들고 있어요", "making", making(h) + JJ.knitChallenges.overview())}${sec("뜨개질 기록", "rec", records(h))}</div>`;
   return { html, times, bloom, art, stage, percents };
 })();
