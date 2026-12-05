@@ -186,3 +186,10 @@
 .kp-key summary { font-size: .875rem; color: var(--c-accent); cursor: pointer; }
 .kp-paste { display: block; width: 100%; height: 150px; box-sizing: border-box; margin-bottom: 6px; padding: 10px 12px; border: 1px solid #CFD6C6; border-radius: 10px; background: #fff; box-shadow: none; font: inherit; font-size: .8125rem; line-height: 1.5; color: var(--c-ink); resize: vertical; }
 .kp-paste:focus { outline: 2px solid #B9C7B4; }
+
+/* ---------- 칸 세기 들어가는 곳 (2026-12-05, knit-count.js · knit-count.css) ---------- */
+.kp-bar .kp-cntbtn { background: #FFF2B2; color: var(--navy); }
+.kp-bar .kp-cntbtn:hover { background: #FFE08A; }
+.kp-quick { position: relative; overflow: hidden; }
+.kp-quick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.kp-quick:focus-within { outline: 2px solid var(--navy); outline-offset: 1px; }

@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-o268yo — **v3.23** 조안코안 도안 「칸 세기」: 도안 그림에서 격자를 저절로 찾고(못 찾으면 직접 맞춤), 줄을 누르면 「흰색 8 · 노랑 9 · 빨강 6」처럼 같은 색이 이어진 칸 수, 누른 묶음은 칸마다 번호, 「지금 뜨는 단」 +1 로 따라가며 뜬 단은 흐리게(단수 카운터와 같이) · 아이패드 손가락 조작 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_knit-count.md)
 - Claude · claude/project-thread-i5gcdc — **v3.22** 「우리의 일기」의 우리의 이야기 탭을 「앨범」으로: 앨범 만들기 · 사진 올리기(드라이브 gallery.json) · 휴대폰 앨범 고르기 줄 · 밀어 넘기는 크게 보기 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_story-album.md)
 - Claude · claude/project-thread-2ipm1e — **v3.21** 일기 쓰기 화면: 휴대폰은 한 줄(날짜 · 쓴 사람 → 제목 → 본문 → 사진 → 기분 · 날씨 → 태그), 키보드가 올라오면 본문이 보이는 칸을 채움, 사진 추가를 본문 바로 아래 · 맨 앞에 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_diary-write.md)
 - Claude · claude/project-thread-cwn7ly — **v3.20** 여행계획 지출 분담 정산(사람별 내 몫 · 낸 돈 · 더 낼 돈, 누가 누구에게 얼마) · 레이아웃 정리, 여행계획 모든 화면 영역별(위 메뉴 고정 · 첫 영역에서 시작) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_trip-deck-split.md)
