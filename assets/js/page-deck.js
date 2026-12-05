@@ -12,6 +12,9 @@ JJ.pageDeck = function (root) {
   const html = document.documentElement;
   const view = root.querySelector(".view") || root;
 
+  // 엔진을 먼저 켜서(html.is-page-deck) 탭 줄 높이를 실제 모양으로 잼
+  const stop = JJ.deck(root, { sec: "[data-pg-sec]", dot: ".pg-dots__item", go: "data-pg-go", cls: "is-page-deck" });
+
   // 오른쪽 점 메뉴 (PC) — 영역이 바뀌면 다시 그림
   const dots = document.createElement("nav");
   dots.className = "pg-dots";
@@ -31,7 +34,9 @@ JJ.pageDeck = function (root) {
   let tabsEl = null;
   const setTabs = () => {
     const t = root.querySelector("[data-pg-tabs]");
-    html.style.setProperty("--pg-tabs", `${t ? Math.round(t.getBoundingClientRect().height) : 0}px`);
+    const v = `${t ? Math.round(t.getBoundingClientRect().height) : 0}px`;
+    // 값이 같으면 다시 쓰지 않음 — html 의 변수를 바꾸면 문서 전체 스타일을 다시 계산함(메뉴 전환 버벅임, v3.18)
+    if (html.style.getPropertyValue("--pg-tabs") !== v) html.style.setProperty("--pg-tabs", v);
     if (t !== tabsEl) { if (tabsEl) ro.unobserve(tabsEl); tabsEl = t; if (t) ro.observe(t); }
   };
   const ro = new ResizeObserver(setTabs);
@@ -47,13 +52,12 @@ JJ.pageDeck = function (root) {
   const footerWas = footer ? footer.hidden : false;
   if (footer) footer.hidden = true;
 
-  const stop = JJ.deck(root, { sec: "[data-pg-sec]", dot: ".pg-dots__item", go: "data-pg-go", cls: "is-page-deck" });
   return () => {
     stop();
     mo.disconnect();
     ro.disconnect();
     if (pend) cancelAnimationFrame(pend);
-    html.style.removeProperty("--pg-tabs");
+    // --pg-tabs 는 남겨 둠(html.is-page-deck 에서만 쓰임) — 다음 메뉴의 탭 줄 높이가 같으면 다시 계산하지 않게
     if (footer) footer.hidden = footerWas;
     dots.remove();
   };

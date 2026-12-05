@@ -10,7 +10,8 @@ JJ.deck = function (root, opt) {
   const html = document.documentElement;
   const all = (sel) => Array.from(root.querySelectorAll(sel));
   if (!all(opt.sec).length) return () => {};
-  html.classList.add(opt.cls);
+  JJ.deck.keep = opt.cls; // 앞 화면이 같은 클래스를 떼려던 것을 취소 (아래 정리 함수)
+  if (!html.classList.contains(opt.cls)) html.classList.add(opt.cls);
   // 영역 안에서 나타나는 순서 (home-deck.css 의 --ri → 조금씩 늦게)
   all(opt.sec).forEach((s) => s.querySelectorAll("[data-reveal]").forEach((el, k) => el.style.setProperty("--ri", k)));
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -129,7 +130,10 @@ JJ.deck = function (root, opt) {
   let first = requestAnimationFrame(() => { first = requestAnimationFrame(() => { first = 0; mark(nearest()); }); });
 
   return () => {
-    html.classList.remove(opt.cls);
+    // 클래스는 이번 일이 끝날 때 뗌 — 다음 화면도 같은 영역 화면이면 그대로 두어
+    // html 클래스를 뗐다 붙이며 문서 전체 스타일을 두 번 다시 계산하지 않게 (메뉴 전환 버벅임, v3.18)
+    JJ.deck.keep = "";
+    queueMicrotask(() => { if (JJ.deck.keep !== opt.cls) html.classList.remove(opt.cls); });
     clearTimeout(unlockTimer);
     if (raf) cancelAnimationFrame(raf);
     if (first) cancelAnimationFrame(first);
