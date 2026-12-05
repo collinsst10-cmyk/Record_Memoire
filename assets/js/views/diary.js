@@ -231,25 +231,25 @@
       const isNew = !e, x = e || { date, who: n }, today = todayISO();
       let saving = false, saved = false, whoNow = x.who, moodNow = x.mood || "", wNow = x.weather || "";
       const tags = [...(x.tags || [])];
-      const chips = (name, xs, on) => xs.map(([k, l]) => `<button class="sm-type" type="button" data-${name}="${esc(k)}" aria-pressed="${on === k}">${name === "mood" ? `<i class="dy-dot dy-dot--${esc(k)}" aria-hidden="true"></i>` : wIcon(k)}${esc(l)}</button>`).join("");
+      const chips = (name, xs, on) => xs.map(([k, l]) => `<button class="sm-type" type="button" data-${name}="${esc(k)}" aria-pressed="${on === k}">${name === "mood" ? `<i class="dy-dot dy-dot--${esc(k)}" aria-hidden="true"></i>` : wIcon(k)}<span>${esc(l)}</span></button>`).join("");
       const tagChips = () => tags.map((t) => `<button class="sm-type" type="button" data-tag="${esc(t)}" aria-label="${esc(t)} 태그 빼기">#${esc(t)} ×</button>`).join("");
       const whoChips = () => [0, 1].map((k) => `<button class="sm-type" type="button" data-who="${k}" aria-pressed="${whoNow === k}">${esc(D().name(k))}</button>`).join("");
       const snapshot = () => JSON.stringify([f.date.value, whoNow, f.title.value, f.body.value, moodNow, wNow, tags, f.tag.value]);
       const d = openDlg(`<form class="sm-box" novalidate>${JJ.knitUI.head(isNew ? "일기 쓰기" : "일기 수정")}
         <div class="sm-body fam-form dy-form">
-          <div>
-            <div class="sm-f"><label class="sm-lab" for="dy-body">오늘 있었던 일 <em class="fam-req">필수</em></label><textarea class="sm-in fam-text dy-text" id="dy-body" name="body" maxlength="10000" placeholder="${esc(askOf(x.date))}">${esc(x.body)}</textarea></div>
-            <div class="sm-f"><span class="sm-lab">사진</span><div class="fam-ups" data-pics></div></div>
+          <div class="dy-form__main">
+            <div class="sm-f dy-f--title"><label class="sm-lab" for="dy-title">제목</label><input class="sm-in dy-title" id="dy-title" name="title" value="${esc(x.title)}" maxlength="80" placeholder="제목 (비워 두어도 돼요)" autocomplete="off"></div>
+            <div class="sm-f dy-f--body"><label class="sm-lab" for="dy-body">오늘 있었던 일 <em class="fam-req">필수</em></label><textarea class="sm-in fam-text dy-text" id="dy-body" name="body" maxlength="10000" placeholder="${esc(askOf(x.date))}">${esc(x.body)}</textarea></div>
+            <div class="sm-f dy-f--pics"><span class="sm-lab">사진 <small class="dy-lab-note">저장할 때 드라이브에 올라가요</small></span><div class="fam-ups dy-ups" data-pics></div></div>
           </div>
-          <div>
-            <div class="fam-two dy-two">
-              <div class="sm-f"><label class="sm-lab" for="dy-date">날짜 <em class="fam-req">필수</em></label><input class="sm-in" id="dy-date" name="date" type="date" max="${today}" value="${esc(x.date)}"></div>
-              <div class="sm-f"><span class="sm-lab">쓴 사람</span><div class="sm-types" role="group" aria-label="쓴 사람" data-whochips>${whoChips()}</div></div>
+          <div class="dy-form__side">
+            <div class="dy-meta">
+              <div class="sm-f dy-f--date"><label class="sm-lab" for="dy-date">날짜</label><input class="sm-in" id="dy-date" name="date" type="date" max="${today}" value="${esc(x.date)}"></div>
+              <div class="sm-f dy-f--who"><span class="sm-lab">쓴 사람</span><div class="sm-types dy-seg" role="group" aria-label="쓴 사람" data-whochips>${whoChips()}</div></div>
             </div>
-            <div class="sm-f"><label class="sm-lab" for="dy-title">제목</label><input class="sm-in" id="dy-title" name="title" value="${esc(x.title)}" maxlength="80" placeholder="비워 두어도 돼요" autocomplete="off"></div>
-            <div class="sm-f"><span class="sm-lab">기분</span><div class="sm-types" role="group" aria-label="기분">${chips("mood", D().MOODS, moodNow)}</div></div>
-            <div class="sm-f"><span class="sm-lab">날씨</span><div class="sm-types" role="group" aria-label="날씨">${chips("weather", D().WEATHERS, wNow)}</div></div>
-            <div class="sm-f"><label class="sm-lab" for="dy-tag">태그</label><div class="sm-types" data-tagchips role="group" aria-label="태그">${tagChips()}</div>
+            <div class="sm-f dy-f--mood"><span class="sm-lab">기분</span><div class="sm-types dy-five" role="group" aria-label="기분">${chips("mood", D().MOODS, moodNow)}</div></div>
+            <div class="sm-f dy-f--weather"><span class="sm-lab">날씨</span><div class="sm-types dy-five" role="group" aria-label="날씨">${chips("weather", D().WEATHERS, wNow)}</div></div>
+            <div class="sm-f dy-f--tags"><label class="sm-lab" for="dy-tag">태그</label><div class="sm-types" data-tagchips role="group" aria-label="태그">${tagChips()}</div>
               <div class="fam-add"><input class="sm-in" id="dy-tag" name="tag" maxlength="40" placeholder="예: 데이트, 산책" autocomplete="off"><button class="sm-btn" type="button" data-tag-add>추가</button></div></div>
           </div>
         </div>
