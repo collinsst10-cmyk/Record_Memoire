@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-suklzr — **v3.12** HOME 표지 사진을 「필름 프린트」 모양으로(사용자가 시안 B 선택): 둥근 사진 카드 · 안쪽 흰 테두리 · N° 01 OUR DAYS · 이름 · since 연도, 뒤에 버터색 판 — 아치 · 꽃다발 · 색 점 대신 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-photo-print.md)
 - Claude · claude/project-thread-owxjtp — **v3.10** 휴대폰 탭바: 떠 있는 알약 모양(지금 메뉴 = 네이비 알약 · 나머지 = 둥근 아이콘), 조안코안을 탭바에 바로(여행은 「전체」로) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_tabbar-pill.md)
 - Claude · claude/project-thread-owxjtp — **v3.9** 메뉴 합치기: 일기장 + 우리의 이야기 → 「우리의 일기」, 가족일기 + 마지 → 「가족일기」(같은 탭 줄 · 주소와 데이터는 그대로), PC 묶음 메뉴 · 전체 메뉴 시트 정리 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_menu-merge.md)
 - Claude · claude/project-thread-qejizi — **v3.8** 일정 달력을 일요일 시작(일 월 화 수 목 금 토)으로 — 월간 · 주간 · HOME 「이번 주 일정」, 주말 숫자 색 위치 맞춤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-sunday.md)
