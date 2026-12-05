@@ -56,15 +56,16 @@ JJ.knitPhotos = (function () {
   }
 
   function html() {
-    return `<div class="pb" data-pb>
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05): ① 사진 올리기 · 현황 ② 보관함
+    return `<div class="pb" data-pb><div class="pg-sec pb-pg" data-pg-sec="사진 올리기">
       <header class="pb-head"><h1>사진등록</h1>
         <div class="pb-take"><label class="pb-big pb-big--navy"><input type="file" accept="image/*" multiple data-add aria-label="사진 보관함에서 선택"><span>사진 보관함에서 선택</span></label><label class="pb-big"><input type="file" accept="image/*" capture="environment" data-add aria-label="카메라로 촬영"><span>카메라로 촬영</span></label></div>
         <label class="pb-btn pb-btn--navy pb-addpc"><input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label="사진 추가"><span>+ 사진 추가</span></label></header>
       <div class="pb-up" data-up aria-live="polite">${upHtml()}</div>
-      <div data-stats>${headHtml()}</div>
-      <div class="pb-toolbar" data-tools>${toolsHtml()}</div>
+      <div data-stats>${headHtml()}</div></div>
+      <div class="pg-sec pb-pg" data-pg-sec="보관함"><div class="pb-toolbar" data-tools>${toolsHtml()}</div>
       <p class="pb-sync" data-sync role="status">${SYNC[B().syncState()] || ""}</p>
-      <div class="pb-gal" data-gal>${galHtml()}</div></div>`;
+      <div class="pb-gal" data-gal>${galHtml()}</div></div></div>`;
   }
 
   // { body } → { draw(), free() } (views/knit.js 의 다른 탭과 같은 모양)

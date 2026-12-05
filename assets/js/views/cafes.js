@@ -132,13 +132,16 @@ JJ.views.cafes = (function () {
   const plainAddr = (q) => q.replace(/\([^)]*\)/g, " ").replace(/\s(지하\s*)?[A-Za-z]?\d+\s*(층|호)(?=\s|,|$)/g, " ").replace(/\s+/g, " ").trim();
   const findPlaces = (q) => JJ.maps.geocode(PROVIDER, plainAddr(q));
 
+  // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): 전체개요는 영역 다섯(cafe-home.js), 가보고 싶은 카페 · 방문 기록은 영역 하나
+  // (넘치는 목록은 휴대폰에서 영역 안에서만 스크롤). 카페 찾기 · 카페 지도는 원래 한 화면에 맞춘 화면이라 그대로(fit)
+  const bodyOf = (k) => (k === "wish" || k === "visits" ? `<div class="pg-sec cf-pg" data-pg-sec="${label(TABS, k)}">${bodies[k]()}</div>` : bodies[k]());
   function render(params) {
     tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
     return `
       <div class="container cf cf--${tab}" data-cf>
-        <nav class="cf-tabs" aria-label="카페탐방 메뉴">${TABS.map(([k, l]) => `<a class="cf-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="cf-tabs__line" aria-hidden="true"></i></nav>
+        <nav class="cf-tabs" aria-label="카페탐방 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="cf-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="cf-tabs__line" aria-hidden="true"></i></nav>
         <p class="cf-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${bodies[tab]()}</div>
+        <div data-body>${bodyOf(tab)}</div>
       </div>`;
   }
 
@@ -187,7 +190,7 @@ JJ.views.cafes = (function () {
     function draw() {
       if (!alive) return;
       if (part && part.update) { part.update(); return; }
-      const paint = () => { body.innerHTML = bodies[tab](); };
+      const paint = () => { body.innerHTML = bodyOf(tab); };
       if (JJ.motion && JJ.motion.swap) JJ.motion.swap(body, paint); else paint();
       JJ.cloud.hydrate(body);
     }

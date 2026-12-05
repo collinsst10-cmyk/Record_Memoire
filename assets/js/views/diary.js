@@ -96,13 +96,15 @@
         <div class="dy-pair">${D().onDay(d).map((e) => brief(e, 3)).join("")}</div></div>`).join("")}</div></section>` : "";
     const recent = ds.filter((d) => d !== t).slice(0, RECENT);
     const rec = recent.length ? `<section class="fam-sec"><div class="fam-sec__head"><h2>최근 일기</h2><a href="${href("list")}">모아보기</a></div>${recent.map((d) => dayRow(d)).join("")}</section>` : "";
-    return `${head}
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 오늘의 일기 ② 기록 현황 · 지난 오늘 ③ 최근 일기
+    return `<div class="pg-sec dy-pg dy-pg--today" data-pg-sec="오늘의 일기">${head}
       <section class="dy-today" aria-label="오늘의 일기">
         <p class="dy-today__date"><strong>${esc(JJ.date.monthDay(t, true))}</strong><span>오늘</span></p>
         <div class="dy-pair">${page(0)}${page(1)}</div>
       </section>
-      ${stats}${ago}${rec}
-      ${all.length ? "" : `<p class="dy-hint">있었던 일을 하루 한 편씩 적어 보세요. 같은 날 두 사람이 쓴 일기는 하루 페이지에 나란히 보여요.</p>`}`;
+      ${all.length ? "" : `<p class="dy-hint">있었던 일을 하루 한 편씩 적어 보세요. 같은 날 두 사람이 쓴 일기는 하루 페이지에 나란히 보여요.</p>`}</div>
+      ${stats || ago ? `<div class="pg-sec dy-pg dy-pg--stats" data-pg-sec="기록 현황">${stats ? `<section class="fam-sec dy-stats-sec"><div class="fam-sec__head"><h2>우리의 기록</h2></div>${stats}</section>` : ""}${ago}</div>` : ""}
+      ${rec ? `<div class="pg-sec dy-pg" data-pg-sec="최근 일기">${rec}</div>` : ""}`;
   }
 
   // 하루 한 줄 (최근 일기 · 모아보기)
@@ -217,9 +219,11 @@
     </article>`;
   }
 
-  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="우리의 일기 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("diary")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="우리의 일기 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("diary")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
     <p class="fam-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>`;
-  const bodyHtml = () => (tab === "calendar" ? calendar() : tab === "list" ? list() : tab === "day" ? day() : overview());
+  // 달력 · 모아보기 · 하루 페이지는 영역 하나 (넘치는 목록은 휴대폰에서 영역 안에서만 스크롤 — page-deck.css)
+  const one = (name, inner) => `<div class="pg-sec dy-pg" data-pg-sec="${name}">${inner}</div>`;
+  const bodyHtml = () => (tab === "calendar" ? one("달력", calendar()) : tab === "list" ? one("모아보기", list()) : tab === "day" ? one("하루", day()) : overview());
 
   /* ---------- 일기 쓰기 · 수정 ---------- */
   function editor(openDlg) {

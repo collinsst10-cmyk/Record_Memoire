@@ -3,16 +3,16 @@
  *  휠 · 트랙패드 한 번 = 한 영역, 키보드 ↑↓ · PageUp/Down · Space · Home/End, 점 메뉴 · 「다음 영역」 버튼.
  *  영역이 화면보다 길면 그 끝까지 평소처럼 스크롤한 뒤 넘어감. 팝업(dialog)이 열려 있으면 가로채지 않음.
  *  JJ.deck(root, { sec: "영역 선택자", dot: "점 선택자", go: "이동 속성 이름", cls: "html 클래스" }) → 정리 함수
- *  지금 영역에는 is-current, 한 번 본 영역에는 is-seen 이 붙음 ([data-reveal] 은 순서 --ri 를 받음) */
+ *  지금 영역에는 is-current, 한 번 본 영역에는 is-seen 이 붙음 ([data-reveal] 은 순서 --ri 를 받음)
+ *  영역 · 점은 쓸 때마다 다시 찾음 — 화면이 영역 안을 다시 그려도(메뉴 화면, page-deck.js) 그대로 동작 */
 window.JJ = window.JJ || {};
 JJ.deck = function (root, opt) {
   const html = document.documentElement;
-  const secs = Array.from(root.querySelectorAll(opt.sec));
-  const dots = Array.from(root.querySelectorAll(opt.dot));
-  if (!secs.length) return () => {};
+  const all = (sel) => Array.from(root.querySelectorAll(sel));
+  if (!all(opt.sec).length) return () => {};
   html.classList.add(opt.cls);
   // 영역 안에서 나타나는 순서 (home-deck.css 의 --ri → 조금씩 늦게)
-  secs.forEach((s) => s.querySelectorAll("[data-reveal]").forEach((el, k) => el.style.setProperty("--ri", k)));
+  all(opt.sec).forEach((s) => s.querySelectorAll("[data-reveal]").forEach((el, k) => el.style.setProperty("--ri", k)));
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   let idx = 0, locked = false, armed = true, lastWheel = 0, unlockTimer = 0, raf = 0;
 
@@ -27,7 +27,7 @@ JJ.deck = function (root, opt) {
   const nearest = () => {
     const { top } = band();
     let best = 0, dist = Infinity;
-    secs.forEach((s, i) => {
+    all(opt.sec).forEach((s, i) => {
       const d = Math.abs(s.getBoundingClientRect().top - top);
       if (d < dist) { dist = d; best = i; }
     });
@@ -35,11 +35,11 @@ JJ.deck = function (root, opt) {
   };
   const mark = (i) => {
     idx = i;
-    dots.forEach((d, k) => {
+    all(opt.dot).forEach((d, k) => {
       if (k === i) d.setAttribute("aria-current", "true");
       else d.removeAttribute("aria-current");
     });
-    secs.forEach((s, k) => { s.classList.toggle("is-current", k === i); if (k === i) s.classList.add("is-seen"); });
+    all(opt.sec).forEach((s, k) => { s.classList.toggle("is-current", k === i); if (k === i) s.classList.add("is-seen"); });
   };
   const unlock = () => {
     clearTimeout(unlockTimer);
@@ -47,6 +47,8 @@ JJ.deck = function (root, opt) {
     armed = false; // 트랙패드 관성으로 이어지는 휠은 무시 — 잠깐 멈춘 뒤의 휠부터 다시 받음
   };
   const go = (i) => {
+    const secs = all(opt.sec);
+    if (!secs.length) return;
     const to = Math.max(0, Math.min(secs.length - 1, i));
     mark(to);
     locked = true;
@@ -56,7 +58,9 @@ JJ.deck = function (root, opt) {
   };
   // 지금 영역이 화면보다 길면, 그 방향 끝을 아직 못 봤는지
   const roomInside = (dir) => {
-    const r = secs[idx].getBoundingClientRect();
+    const s = all(opt.sec)[idx];
+    if (!s) return false;
+    const r = s.getBoundingClientRect();
     const b = band();
     return dir > 0 ? r.bottom > b.bottom + 2 : r.top < b.top - 2;
   };
@@ -85,7 +89,7 @@ JJ.deck = function (root, opt) {
     if (!armed) { if (gap < 160) return; armed = true; }
     if (Math.abs(e.deltaY) < 2) return;
     const to = idx + dir;
-    if (to < 0 || to >= secs.length) return;
+    if (to < 0 || to >= all(opt.sec).length) return;
     armed = false;
     go(to);
   };
@@ -97,13 +101,13 @@ JJ.deck = function (root, opt) {
     if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) to = idx + 1;
     else if (e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) to = idx - 1;
     else if (e.key === "Home") to = 0;
-    else if (e.key === "End") to = secs.length - 1;
+    else if (e.key === "End") to = all(opt.sec).length - 1;
     if (to === null) return;
     if (e.key === " " && t && /^(BUTTON|A|SUMMARY)$/.test(t.tagName)) return; // 버튼 누르기 우선
     const dir = to > idx ? 1 : -1;
     if ((e.key.startsWith("Arrow") || e.key.startsWith("Page") || e.key === " ") && roomInside(dir)) return; // 긴 영역은 평소처럼
     e.preventDefault();
-    if (to >= 0 && to < secs.length && to !== idx) go(to);
+    if (to >= 0 && to < all(opt.sec).length && to !== idx) go(to);
   };
   const onScroll = () => {
     if (raf) return;

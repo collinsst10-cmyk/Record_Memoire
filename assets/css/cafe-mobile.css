@@ -207,3 +207,9 @@
   .cq-badges { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cf-tab { font-size: 1rem; padding: 0 8px; letter-spacing: 0; }
 }
+
+/* 영역별 화면 (사용자 요청 2026-12-05, page-deck.css): 전체개요 첫 영역은 탐험 성취도 카드를 한가운데 */
+@media (max-width: 880px) {
+  .cf-pg--hero { justify-content: center; }
+  .cf-pg--hero .cq-hero { gap: 16px; margin: 0; }
+}
