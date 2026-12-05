@@ -1,10 +1,10 @@
-# 조안코안 전체개요 첫 영역 채우기 · 「조안이의 뜨개일기」 (v3.18)
+# 조안코안 전체개요 첫 영역 채우기 · 「조안이의 뜨개일기」 (v3.19)
 
 - 작업 AI: Claude
 - 작업 일시: 2026-12-05
 - 기준 커밋: 9f35ce9
 - 작업 브랜치: claude/project-thread-d5e40j
-- 수정 파일: `assets/js/views/knit-home.js`(diary · ago, hero 에 h 넘김), `assets/css/knit-home.css`(맨 아래 「조안이의 뜨개일기」), `assets/js/views/knit-collect.js` · `assets/css/knit-collect.css` · `assets/img/knit/bloom/README.md`(이름), `config.js`(v3.18), `index.html`(?v=), `AGENTS.md`, `WORK_STATUS.md`, `CHANGELOG.md`
+- 수정 파일: `assets/js/views/knit-home.js`(diary · ago, hero 에 h 넘김), `assets/css/knit-home.css`(맨 아래 「조안이의 뜨개일기」), `assets/js/views/knit-collect.js` · `assets/css/knit-collect.css` · `assets/img/knit/bloom/README.md`(이름), `config.js`(v3.19), `index.html`(?v=), `AGENTS.md`, `WORK_STATUS.md`, `CHANGELOG.md`
 - 주요 변경사항 및 목적: 사용자 요청 「조안코안 첫번째 영역 너무 비어 보인다 레이아웃 바꾸고 더 좋은 방안 있으면 적용해. 그리고 뜨개 정원 말고 조안이의 뜨개일기로 바꿔줘」.
   - 첫 영역(표지 · 현황) 아래에 줄 노트 모양 카드 「차곡차곡 피어나는 조안이의 뜨개일기」: 요즘 뜨는 중(가장 최근 시작한 제작 중 작품 · n일째 · 외 n점) · 마지막 완성(오늘/n일 전) · 올해 완성(이번 달) · 가장 많이 뜬 종류 · 전한 선물(작품 n가지) + 가장 최근 제작 일지 한 줄. 모두 저장된 작품 · 일지에서 계산만, 서버 · 데이터 변경 없음. 작품 이름은 누르면 상세가 열림(기존 `data-work`).
   - 휴대폰: 제목 옆에 털실을 작게 두어 한 화면에 들어오게, 일기 카드는 한 줄씩. 작은 PC(881~1120px): 제목 · 현황 나란히. PC: 다섯 칸 가로.
