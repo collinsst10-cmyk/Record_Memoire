@@ -14,6 +14,7 @@
  *        family.json       가족일기 (가족 이야기 · 분류)
  *        eats.json         맛집탐방 (맛집 · 방문 기록 · 사람별 평가)
  *        diary.json        일기장 (하루 한 사람 한 편의 일기)
+ *        gallery.json      우리의 앨범 (앨범 · 사진 한 장씩)
  *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
@@ -69,7 +70,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -87,6 +88,8 @@ function doPost(e) {
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
       case 'diaryGet':     return json_({ ok: true, diary: readDiary_() });
       case 'diaryBulk':    return json_({ ok: true, diary: diaryBulk_(p, user) });
+      case 'galleryGet':   return json_({ ok: true, gallery: readGallery_() });
+      case 'galleryBulk':  return json_({ ok: true, gallery: galleryBulk_(p, user) });
       case 'weddingGet':   return json_({ ok: true, wedding: readWedding_() });
       case 'weddingBulk':  return json_({ ok: true, wedding: weddingBulk_(p, user) });
       case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
@@ -617,7 +620,7 @@ function boxUses_() {
     ['조안코안의 도안', JSON.stringify(knit.patterns)],
     ['조안코안의 제작 일지', JSON.stringify(knit.journals)],
     ['조안코안의 뜨개 챌린지', JSON.stringify(knit.records.concat(knit.challenges))],
-    ['가족일기', text(getFamilyFile_())], ['일기장', text(getDiaryFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
+    ['가족일기', text(getFamilyFile_())], ['일기장', text(getDiaryFile_())], ['우리의 앨범', text(getGalleryFile_())], ['카페탐방', text(getCafeFile_())], ['여행계획', text(getTravelFile_())],
     ['다른 기록(추억 · 마지 · HOME)', text(getDataFile_())],
   ];
   return function (ids) { const hit = out.find(function (x) { return ids.some(function (id) { return id && x[1].indexOf('"' + id + '"') >= 0; }); }); return hit ? hit[0] : ''; };
@@ -1229,6 +1232,103 @@ function diaryBulk_(p, user) {
     getDiaryFile_().setContent(text);
     // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
     const after = diaryFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) {
+      const main = getDataFile_().getBlob().getDataAsString('UTF-8');
+      trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
+    }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/* ---------------------------------------------------------
+ * 우리의 앨범 — 드라이브 「Record JJ/gallery.json」 에 따로 저장 (galleryVersion 1, 2026-12-05)
+ *   { version: 1, items: { albums, photos } }
+ *   - albums: { id: 'ga-…', title, note, cover(대표 사진 항목 id), createdAt }
+ *   - photos: 사진 한 장 = 항목 하나 { id: 'gp-…', albumId, fid(큰 사진 파일), thumb(작은 사진 파일), w, h, name, taken, caption, at }
+ *   - 바뀐 항목만 저장 · 삭제 (잠금 안에서) → 두 사람이 같은 앨범에 동시에 올려도 서로 덮어쓰지 않음
+ *   - 앨범을 지우면 그 앨범의 사진도 함께 지움. 더 이상 쓰지 않는 사진 파일은 휴지통으로 (다른 기록에서 쓰는 파일은 남김)
+ * --------------------------------------------------------- */
+var GALLERY_COLLS_ = ['albums', 'photos'];
+
+function getGalleryFile_() {
+  const id = props_().getProperty('GALLERY_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('gallery.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('gallery.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('GALLERY_ID', file.getId());
+  return file;
+}
+
+function readGallery_() {
+  let doc;
+  try {
+    doc = JSON.parse(getGalleryFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'gallery.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  GALLERY_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function galleryFileIds_(doc) {
+  const ids = new Set();
+  doc.items.photos.forEach(function (p) { if (p.fid) ids.add(String(p.fid)); if (p.thumb) ids.add(String(p.thumb)); });
+  return ids;
+}
+
+// p: { ops: [{ coll: 'albums'|'photos', item, edit? } | { coll, id, del: true }] }
+function galleryBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 50) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readGallery_();
+    const before = galleryFileIds_(doc);
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || GALLERY_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) {
+        const id = String(o.id || '');
+        doc.items[o.coll] = list.filter(function (x) { return x.id !== id; });
+        if (o.coll === 'albums') doc.items.photos = doc.items.photos.filter(function (x) { return x.albumId !== id; });
+        return;
+      }
+      const item = cleanTravelValue_(o.item || {}, 0) || {};
+      const prefix = o.coll === 'albums' ? 'ga-' : 'gp-';
+      if (typeof item.id !== 'string' || item.id.indexOf(prefix) !== 0 || item.id.length > 60) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      if (o.coll === 'albums') {
+        if (i < 0 && !String(item.title || '').trim()) throw codeError_('bad_request', '앨범 이름을 적어 주세요.');
+        if ('title' in item) { item.title = String(item.title || '').trim().slice(0, 40); if (!item.title) throw codeError_('bad_request', '앨범 이름을 적어 주세요.'); }
+      } else {
+        const albumId = i >= 0 ? list[i].albumId : String(item.albumId || '');
+        if (!doc.items.albums.some(function (a) { return a.id === albumId; })) return; // 그사이 지워진 앨범 — 조용히 넘김
+        if (i < 0 && !item.fid) throw codeError_('bad_request', '사진 파일이 없어요.');
+        if ('taken' in item && item.taken && !/^\d{4}-\d{2}-\d{2}$/.test(String(item.taken))) item.taken = '';
+      }
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) { item.createdBy = list[i].createdBy || user.email; list[i] = Object.assign({}, list[i], item); }
+      else if (!o.edit) { // edit: 그사이 지워진 항목은 되살리지 않음
+        if (list.length >= 20000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        item.createdBy = user.email; list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    const text = JSON.stringify(doc);
+    if (text.length > 8000000) throw codeError_('bad_request', '앨범 자료가 너무 커요.');
+    getGalleryFile_().setContent(text);
+    // 더 이상 쓰지 않는 사진 정리 (추억 · 마지 · 표지에서 쓰는 파일은 남김, 30일 안에 복구 가능)
+    const after = galleryFileIds_(doc);
     const gone = Array.from(before).filter(function (id) { return !after.has(id); });
     if (gone.length) {
       const main = getDataFile_().getBlob().getDataAsString('UTF-8');
