@@ -1,0 +1,174 @@
+/* =========================================================
+   우리의 앨범 (views/story.js · gallery.js) — 2026-12-05 사용자 요청 「우리의 이야기는 그냥 앨범으로」
+   앨범 고르기(카드 격자) → 앨범 하나(위 앨범 고르기 줄 + 사진 격자) → 크게 보기(밀어서 넘김)
+   색은 공식 팔레트만. 영역은 page-deck.css 규칙(휴대폰은 영역 하나 = 한 화면, 목록은 .pg-fill 안에서만 스크롤)
+   ========================================================= */
+.ga { padding-top: 4px; }
+.ga :is(button, a, label):focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.ga svg, .ga-view svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+/* ---------- 버튼 ---------- */
+.ga-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); font: inherit; font-size: .9375rem; font-weight: var(--fw-4); color: var(--navy); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
+.ga-btn:hover { background: var(--buttercup-sky); }
+.ga-btn--navy { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
+.ga-btn--navy:hover { background: var(--navy-2); }
+.ga-btn--icon { width: 44px; padding: 0; }
+.ga-up input, .ga-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ga-up { position: relative; }
+.ga-up:focus-within { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+
+/* ---------- 머리 ---------- */
+.ga-lhead, .ga-ahead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.ga-over { margin: 0 0 6px; font-size: .75rem; letter-spacing: .18em; color: var(--c-accent); }
+.ga-title { margin: 0; font-size: 2rem; font-weight: var(--fw-3); line-height: 1.3; color: var(--navy); overflow-wrap: anywhere; }
+.ga-title--sm { font-size: 1.5rem; }
+.ga-meta { margin: 6px 0 0; font-size: .875rem; color: var(--c-muted); }
+.ga-note { margin: 8px 0 0; font-size: .9375rem; color: var(--c-ink-soft); overflow-wrap: anywhere; }
+.ga-ahead__acts { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ---------- 앨범 카드 ---------- */
+.ga-albums { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 28px 22px; margin: 0; padding: 4px 0 8px; list-style: none; }
+.ga-card { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.ga-card__pic { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 22px; background: var(--buttercup-sky); box-shadow: 0 1px 0 rgb(31 58 95 / .04), 9px 9px 0 -1px var(--c-surface), 9px 9px 0 0 var(--c-line), 0 18px 30px -22px rgb(31 58 95 / .45); color: var(--navy); }
+.ga-card__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-slow) var(--ease), transform .6s var(--motion-ease); }
+.ga-card:hover .ga-card__pic img { transform: scale(1.03); }
+.ga-card__pic.is-empty { background: linear-gradient(160deg, var(--buttercup-sky), var(--c-sky)); }
+.ga-card__none { font-size: .8125rem; color: var(--c-muted); }
+.ga-card__n { position: absolute; right: 12px; bottom: 12px; min-width: 30px; padding: 4px 10px; border-radius: 999px; background: rgb(255 253 246 / .92); font-size: .75rem; font-weight: var(--fw-4); text-align: center; color: var(--navy); }
+.ga-card__body { display: flex; flex-direction: column; gap: 3px; padding: 0 4px; }
+.ga-card__title { font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-card__meta { font-size: .8125rem; color: var(--c-muted); }
+.ga-card--new .ga-card__pic { border: 1.5px dashed var(--dewy-blue); background: var(--c-surface); box-shadow: none; }
+.ga-card--new .ga-card__pic svg { width: 34px; height: 34px; stroke-width: 1.3; }
+.ga-card--new:hover .ga-card__pic { background: var(--buttercup-sky); }
+
+/* ---------- 빈 화면 ---------- */
+.ga-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 340px; padding: 32px 24px; border-radius: 22px; background: var(--c-surface); text-align: center; color: var(--c-ink-soft); }
+.ga-empty p { margin: 0; max-width: 26rem; line-height: 1.7; }
+.ga-empty__t { font-size: 1.25rem; color: var(--navy); }
+.ga-empty .ga-btn { margin-top: 12px; }
+
+/* ---------- 앨범 고르기 줄 (앨범 하나 화면 맨 위, 가로로 넘김) ---------- */
+.ga-strip { display: flex; gap: 8px; margin: 0 0 22px; padding: 2px 2px 6px 0; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.ga-strip::-webkit-scrollbar { display: none; }
+.ga-chip { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px; padding: 4px 16px 4px 5px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface); font-size: .875rem; color: var(--c-ink-soft); white-space: nowrap; scroll-snap-align: center; transition: background-color var(--motion-menu) var(--motion-ease), color var(--motion-menu) var(--motion-ease); }
+.ga-chip > span:last-child { max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.ga-chip:hover { background: var(--buttercup-sky); }
+.ga-chip.is-active { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
+.ga-chip__pic { position: relative; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--buttercup-sky); }
+.ga-chip__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ga-chip--all { position: sticky; left: 0; z-index: 1; padding-left: 10px; color: var(--navy); box-shadow: 10px 0 12px -6px var(--cloud-puff); }
+.ga-chip--all svg { width: 18px; height: 18px; }
+
+/* ---------- 사진 격자 ---------- */
+.ga-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; margin: 0; padding: 0 0 8px; list-style: none; }
+.ga-tile { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 0; border-radius: 14px; background: var(--buttercup-sky); cursor: zoom-in; }
+.ga-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-slow) var(--ease), transform .6s var(--motion-ease); }
+.ga-tile:hover img { transform: scale(1.04); }
+.ga-tile.is-cover::after { content: "대표"; position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 999px; background: rgb(255 253 246 / .92); font-size: .6875rem; color: var(--navy); }
+.ga-tile__cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; background: linear-gradient(to top, rgb(31 58 95 / .55), rgb(31 58 95 / 0)); font-size: .75rem; text-align: left; color: var(--cloud-puff); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-tile--up { cursor: default; }
+.ga-tile--up img { opacity: .45; filter: saturate(.6); }
+.ga-tile__state { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .75rem; color: var(--navy); }
+.ga-tile--up.is-up .ga-tile__state::before { content: ""; width: 14px; height: 14px; border: 2px solid rgb(31 58 95 / .25); border-top-color: var(--navy); border-radius: 50%; animation: ga-spin 900ms linear infinite; }
+.ga-tile--up.is-fail img { opacity: .3; }
+.ga-tile__state button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--c-surface); font: inherit; font-size: .75rem; color: var(--navy); cursor: pointer; }
+@keyframes ga-spin { to { transform: rotate(360deg); } }
+
+/* 빈 앨범: 크게 「사진 올리기」 */
+.ga-drop { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 320px; padding: 28px; border: 1.5px dashed var(--dewy-blue); border-radius: 22px; background: var(--c-surface); text-align: center; font-size: .875rem; color: var(--c-muted); cursor: pointer; transition: background-color var(--dur-fast) var(--ease); }
+.ga-drop:hover, .ga.is-drag .ga-drop { background: var(--buttercup-sky); }
+.ga-drop svg { width: 34px; height: 34px; color: var(--navy); stroke-width: 1.3; }
+.ga-drop__t { font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); }
+.ga-drop:focus-within { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.ga.is-drag .ga-fill { outline: 2px dashed var(--morning-breeze); outline-offset: 6px; border-radius: 16px; }
+
+/* ---------- 크게 보기 ---------- */
+dialog.ga-view { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--navy); color: var(--cloud-puff); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+dialog.ga-view:not([open]) { display: none; }
+dialog.ga-view::backdrop { background: var(--navy); }
+.ga-view__top { display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 6px 20px; }
+.ga-view__no { margin: 0; min-width: 4em; font-size: .875rem; color: rgb(255 247 214 / .75); }
+.ga-view__t { flex: 1; margin: 0; font-size: 1rem; font-weight: var(--fw-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-view__x { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: rgb(255 247 214 / .1); color: inherit; cursor: pointer; }
+.ga-view__stage { position: relative; display: grid; min-height: 0; touch-action: pan-y pinch-zoom; user-select: none; }
+.ga-view__pic { position: relative; min-height: 0; overflow: hidden; }
+.ga-view__pic img { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 8px 64px; object-fit: contain; -webkit-user-drag: none; }
+.ga-view__nav { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; margin-top: -24px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 247 214 / .12); color: inherit; cursor: pointer; }
+.ga-view__nav--prev { left: 10px; }
+.ga-view__nav--next { right: 10px; }
+.ga-view__nav--next svg { transform: scaleX(-1); }
+.ga-view__nav:hover, .ga-view__x:hover { background: rgb(255 247 214 / .22); }
+.ga-view__bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.ga-view__info { min-width: 0; flex: 1; }
+.ga-view__when { margin: 0; font-size: .8125rem; color: rgb(255 247 214 / .7); }
+.ga-view__cap { margin: 4px 0 0; font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
+.ga-view__cap:empty { display: none; }
+.ga-view__edit { display: flex; gap: 6px; margin-top: 8px; }
+.ga-view__edit[hidden] { display: none; }
+.ga-view__in { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border: 1px solid rgb(255 247 214 / .3); border-radius: 999px; background: rgb(255 247 214 / .08); font: inherit; font-size: 16px; color: inherit; }
+.ga-view__in::placeholder { color: rgb(255 247 214 / .5); }
+.ga-view__edit button, .ga-view__acts button { min-height: 40px; padding: 0 14px; border: 1px solid rgb(255 247 214 / .3); border-radius: 999px; background: none; font: inherit; font-size: .8125rem; color: inherit; white-space: nowrap; cursor: pointer; }
+.ga-view__acts { display: flex; gap: 6px; flex-shrink: 0; }
+.ga-view__acts button:hover:not(:disabled) { background: rgb(255 247 214 / .12); }
+.ga-view__acts button:disabled { opacity: .55; cursor: default; }
+.ga-view__acts button.is-armed { border-color: var(--sunwashed); background: var(--sunwashed); color: var(--navy); }
+
+/* 팝업(앨범 만들기 · 고치기) */
+.ga-dlg { width: min(460px, calc(100vw - 32px)); }
+.ga-dlg .sm-acts .ga-del { margin-right: auto; color: var(--c-danger); }
+
+/* ---------- 영역별 화면 (page-deck.css) ---------- */
+.ga-pg { padding-top: clamp(18px, 3vh, 30px); }
+@media (min-width: 881px) {
+  .ga--album .ga-pg { padding-top: 18px; }
+}
+
+/* ---------- 태블릿 · 휴대폰 ---------- */
+@media (max-width: 880px) {
+  .ga-albums { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; }
+  .ga-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 3px; }
+  .ga-tile { border-radius: 4px; }
+  .ga-grid li:first-child .ga-tile { border-top-left-radius: 14px; }
+  .ga-tile:hover img, .ga-card:hover .ga-card__pic img { transform: none; }
+}
+@media (max-width: 640px) {
+  .ga-pg { padding-top: 14px; }
+  .ga-lhead { align-items: center; margin-bottom: 16px; }
+  .ga-title { font-size: 1.5rem; }
+  .ga-title--sm { font-size: 1.25rem; }
+  .ga-over { margin-bottom: 2px; font-size: .6875rem; }
+  .ga-meta { margin-top: 2px; font-size: .8125rem; }
+  .ga-lhead .ga-btn { min-height: 40px; padding: 0 14px; }
+  /* 앨범 카드 두 줄 */
+  .ga-albums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .ga-card { gap: 9px; }
+  .ga-card__pic { border-radius: 18px; box-shadow: 6px 6px 0 -1px var(--c-surface), 6px 6px 0 0 var(--c-line), 0 14px 24px -20px rgb(31 58 95 / .45); }
+  .ga-card__title { font-size: .9375rem; }
+  .ga-card__meta { font-size: .75rem; }
+  /* 앨범 하나: 고르기 줄은 화면 끝까지 넘김, 머리는 한 줄, 사진은 세 칸 */
+  .ga-strip { margin-bottom: 14px; }
+  .ga-chip { min-height: 40px; font-size: .8125rem; }
+  .ga-chip__pic { width: 30px; height: 30px; }
+  .ga-ahead { align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ga-ahead__t { min-width: 0; }
+  .ga-ahead .ga-title { font-size: 1.375rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ga-note { font-size: .8125rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ga-up { padding: 0 14px 0 12px; }
+  .ga-ahead__acts .ga-btn { min-height: 40px; }
+  .ga-ahead__acts .ga-btn--icon { width: 40px; }
+  .ga-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ga-grid li:first-child .ga-tile { border-top-left-radius: 12px; }
+  .ga-grid li:nth-child(3) .ga-tile { border-top-right-radius: 12px; }
+  .ga-drop { min-height: 0; flex: 1; }
+  .ga-fill:has(> .ga-drop) { display: flex; flex-direction: column; }
+  /* 크게 보기: 사진은 화면 너비 가득, 넘김 단추 대신 밀어서 */
+  .ga-view__pic img { padding: 4px 0; }
+  .ga-view__nav { display: none; }
+  .ga-view__bar { flex-direction: column; align-items: stretch; gap: 12px; padding-inline: 16px; }
+  .ga-view__acts { justify-content: space-between; }
+  .ga-view__acts button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-tile--up.is-up .ga-tile__state::before { animation: none; }
+}

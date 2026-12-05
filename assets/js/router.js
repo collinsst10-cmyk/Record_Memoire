@@ -16,6 +16,7 @@ JJ.router = (function () {
     { path: "/albums",         view: "albums" },
     { path: "/albums/:id",     view: "albumDetail" },
     { path: "/story",          view: "story" },
+    { path: "/story/:id",      view: "story" },   // 우리의 앨범 — 앨범 하나 (2026-12-05)
     { path: "/maji", view: "maji" },
     { path: "/maji/:tab", view: "maji" },
     { path: "/cafes",          view: "cafes" },

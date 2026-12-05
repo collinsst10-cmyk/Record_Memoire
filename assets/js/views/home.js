@@ -59,7 +59,7 @@ JJ.views.home = {
               <span class="hero3__rule" data-reveal aria-hidden="true"></span>
               <p class="hero3__date" data-reveal><span>${sinceEn}</span><span class="hero3__sep" aria-hidden="true"></span><span>D+<span data-elapsed="${since}">${days}</span></span></p>
               <div class="home-cover__actions" data-reveal>
-                <a class="home-cover__link" href="#/story">우리의 이야기 ${icon("arrow")}</a>
+                <a class="home-cover__link" href="#/story">우리의 앨범 ${icon("arrow")}</a>
                 <a class="hero3__round" href="#/new" aria-label="새로운 추억 기록하기">${icon("plus")}</a>
               </div>
             </div>
