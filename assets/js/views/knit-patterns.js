@@ -246,7 +246,7 @@
   JJ.knitPatterns = {
     html: () => `<h1 class="kn-sr">도안 보기</h1>
       <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div>
-        <div class="kn-bar__r"><span class="kp-hint">파일을 끌어 놓아 추가</span><button class="kn-btn kn-btn--navy" type="button" data-padd>+ 도안 추가</button></div></div>
+        <div class="kn-bar__r"><span class="kp-hint">파일을 끌어 놓아 추가</span><label class="kn-btn kp-quick">사진으로 칸 세기<input type="file" accept="image/*" data-qcount aria-label="도안 사진으로 바로 칸 세기"></label><button class="kn-btn kn-btn--navy" type="button" data-padd>+ 도안 추가</button></div></div>
       <div data-plist>${list()}</div>`,
     mount({ body, openDlg, openCats, redraw }) {
       const $ = (s) => body.querySelector(s);
@@ -259,6 +259,7 @@
         else if ("preset" in b.dataset) { filter.q = filter.cat = ""; $("[data-pq]").value = ""; draw(); }
         else if ("pcat" in b.dataset) JJ.overlay.menu(b, { items: [["", { name: "전체 종류" }], ...catOptions()].map(([k, c]) => ({ value: k, on: k === filter.cat, html: `${k ? UI().dot(c) : ""}<span>${esc(c.name)}</span><em></em>` })), onPick: (v) => { filter.cat = v; draw(); } });
       };
+      const onPick = (e) => { if (!e.target.matches("[data-qcount]") || !e.target.files[0]) return; const f = e.target.files[0]; e.target.value = ""; JJ.knitCount.openFile(f); }; // 저장하지 않고 사진 한 장으로 바로 세기
       const onInput = (e) => { if (e.target.matches("[data-pq]")) { filter.q = e.target.value; redraw($("[data-plist]"), list()); } };
       // 화면 어디에나 끌어 놓기 (팝업이 열려 있으면 팝업이 받음)
       const isFiles = (e) => [...e.dataTransfer.types].includes("Files") && !document.querySelector("dialog[open]");
@@ -270,6 +271,7 @@
       const drop = (e) => { if (!isFiles(e)) return; e.preventDefault(); veil.hidden = true; if (e.dataTransfer.files.length) form([...e.dataTransfer.files]); };
       body.addEventListener("click", onClick);
       body.addEventListener("input", onInput);
+      body.addEventListener("change", onPick);
       document.addEventListener("dragover", over); document.addEventListener("dragleave", leave); document.addEventListener("drop", drop);
       return { draw, free() { veil.remove(); document.removeEventListener("dragover", over); document.removeEventListener("dragleave", leave); document.removeEventListener("drop", drop); } };
     },
@@ -336,7 +338,8 @@
           <div class="kp-bar" role="toolbar" aria-label="원본 보기 도구">
             <button type="button" data-railbtn aria-pressed="${sp.rail}">쪽 목록</button><i></i>
             <button type="button" data-step="-1">이전</button><label class="kp-no"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"> / <span data-total>${p.pages || 1}</span></label><button type="button" data-step="1">다음</button><i></i>
-            <button type="button" data-zoom="-1" aria-label="축소">−</button><span class="kp-pct" data-pct>100%</span><button type="button" data-zoom="1" aria-label="확대">+</button><button type="button" data-fit>너비 맞춤</button><button type="button" data-full>전체화면</button>
+            <button type="button" data-zoom="-1" aria-label="축소">−</button><span class="kp-pct" data-pct>100%</span><button type="button" data-zoom="1" aria-label="확대">+</button><button type="button" data-fit>너비 맞춤</button><button type="button" data-full>전체화면</button><i></i>
+            <button type="button" class="kp-cntbtn" data-count>칸 세기</button>
           </div>
           <div class="kp-body"><nav class="kp-rail" data-rail aria-label="쪽 목록"${sp.rail ? "" : " hidden"}></nav><div class="kp-stage" data-stage tabindex="0"><div class="kp-paper" data-paper></div></div></div>
         </section>
@@ -667,6 +670,7 @@
       else if ("full" in s) { if (document.fullscreenElement) document.exitFullscreen(); else $("[data-view]").requestFullscreen().catch(() => JJ.toast("이 브라우저에서는 전체화면을 쓸 수 없어요.")); }
       else if ("railbtn" in s) { split.rail = !split.rail; saveSplit(); drawRail(); drawPage(); }
       else if ("retry" in s) { paper.replaceChildren(); drawPage(); }
+      else if ("count" in s) { const at = page, mine = doc; JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: `${id}.${at}`, draw: (w) => mine.draw(at, w) }); } // 칸 세기 (knit-count.js)
       else if ("fold" in s) fold(!split.fold);
       else if (s.cnt) { setN(n + Number(s.cnt)); }
       else if ("zero" in s) arm(b, "한 번 더", () => { setN(0); flushN(); });
