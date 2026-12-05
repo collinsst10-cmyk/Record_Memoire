@@ -142,6 +142,9 @@ JJ.router = (function () {
     document.title = title ? `${title} — ${JJ.config.siteName}` : JJ.config.siteName;
 
     if (active.mount) cleanup = active.mount(root, params) || null;
+    // 영역(data-pg-sec)으로 나눈 메뉴 화면은 영역별로 넘겨 보기 (page-deck.js)
+    const stopDeck = JJ.pageDeck && JJ.pageDeck(root);
+    if (stopDeck) { const own = cleanup; cleanup = () => { stopDeck(); if (typeof own === "function") own(); }; }
 
     const samePage = current && current.path === path;
     if (!samePage) {

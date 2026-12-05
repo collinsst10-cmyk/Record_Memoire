@@ -1,0 +1,22 @@
+# 모든 메뉴 화면 영역별로 넘겨 보기 (v3.16)
+
+- 작업 AI: Claude
+- 작업 일시: 2026-12-05
+- 기준 커밋: dfce5c3 (main)
+- 작업 브랜치: claude/project-thread-x3ob1j
+- 수정 파일:
+  - 새 `assets/js/page-deck.js` · `assets/css/page-deck.css` — 메뉴 화면 공통 영역 엔진(JJ.deck 사용)
+  - `assets/js/deck.js` — 영역 · 점을 쓸 때마다 다시 찾음(화면이 영역 안을 다시 그려도 동작). HOME · 일정 동작은 그대로
+  - `assets/js/router.js` — mount 뒤 `JJ.pageDeck(root)` 를 켜고 정리 함수에 묶음(세 줄)
+  - `assets/js/menu-tabs.js` · `views/diary.js` · `story.js` · `family.js` · `maji.js`(article 에 영역 표시 한 단어) · `knit.js` · `knit-home.js` · `photos.js` · `wedding.js` · `eats.js` · `cafes.js` · `cafe-home.js` — `data-pg-tabs` · `pg-sec`/`data-pg-sec` 표시만, 데이터 · 저장 로직 변경 없음
+  - CSS 맨 아래 「영역별 화면」: `diary.css` · `family.css` · `knit-home.css` · `wedding.css` · `eats.css` · `cafe-quest.css` · `cafe-mobile.css`
+  - `config.js`(v3.16) · `index.html`(?v=, 새 파일 로드) · `AGENTS.md`
+- 주요 변경사항 및 목적: 사용자 요청 「스크롤해서 화면 맞추는 거 싫어. 다 영역별로 나눠 줘」. HOME · 일정과 같은 방식으로 모든 메뉴 화면을 영역으로 나눔.
+  - 탭 줄은 헤더 아래 고정(sticky), 영역은 그 아래부터. 휴대폰(≤880px) 영역 = 탭바 위 딱 한 화면, 넘치는 목록은 영역 안 스크롤. PC 는 휠 한 번 = 한 영역 + 오른쪽 점 메뉴.
+  - 레이아웃 손질: 우리의 일기 오늘 — 휴대폰에서 두 사람 일기를 나란히, 가족일기 첫 이야기 — 휴대폰에서 사진 위 · 글 아래(글자가 세로로 늘어서던 문제), 조안코안 최근 완성 작품 4개가 한 화면에, 뜨개질 기록 도넛 · 범례 나란히, 결혼준비 예산 합계 2×2.
+  - 저장 중 안내 문구(*-sync)는 영역을 밀지 않게 탭 줄 아래 작은 띠로.
+- 테스트 결과: 로컬 ?preview + 캡처용 예시 데이터(저장소에 넣지 않음)로 휴대폰 390×844 · PC 1440×900 — 27개 화면 오류 없음, PC 휠 이동(HOME · 일정 · 조안코안 · 결혼준비) 확인, `scripts/check.sh` 통과. 캡처: /mnt/project-files/all-menus/
+- 미완료 작업: 카페 찾기 · 카페 지도는 원래 한 화면 맞춤(fit) 화면이라 그대로 둠. 여행계획(메뉴에서 빠짐)은 대상 아님. 마지는 영역 하나(내부 구조는 건드리지 않음).
+- 주의사항: 새 메뉴 · 탭은 `data-pg-tabs` · `pg-sec`/`data-pg-sec` 만 붙이면 영역 화면이 됨. 영역을 다시 min-height 로 늘리면 휴대폰에서 탭바 뒤로 내용이 들어감.
+- 서버(Apps Script) 재배포 필요: 아니오
+- 인수인계 상태: PR 대기

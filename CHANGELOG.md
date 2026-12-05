@@ -6,6 +6,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 ## 2026-12-05
 
 - Claude · claude/project-thread-qejizi — **v3.17** 일정 ② 다가오는 일정: 색 카드 · 작성자 · 시간을 빼고 큰 날짜(일 · 월 요일, 오늘/내일) + 일정 이름 한 줄로, 누구의 일정은 작은 색 점 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-upcoming.md)
+- Claude · claude/project-thread-x3ob1j — **v3.16** 모든 메뉴 화면을 영역별로 넘겨 보기(우리의 일기 · 이야기 · 가족일기 · 마지 · 조안코안 · 결혼준비 · 맛집탐방 · 카페탐방): 공통 page-deck.js · page-deck.css, 탭 줄은 헤더 아래 고정, 휴대폰은 영역 하나 = 탭바 위 한 화면 · 넘치는 목록은 영역 안 스크롤 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_page-deck.md)
 - Claude · claude/project-thread-qejizi — **v3.15** 일정: 월간 달력에서 날짜를 누르면 화면 전체를 다시 그리지 않고 바뀌는 곳만 고침(버벅임 해소), 등록 버튼을 버터 + 와 「일정 등록」 글자가 있는 알약으로, 등록 화면은 아이폰에서 오른쪽이 잘리던 것 고침 · 오늘/내일/모레 버튼 삭제 · 날짜 줄 오른쪽에 종일/시간 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-pick.md)
 - Claude · claude/project-thread-suklzr — **v3.14** HOME 표지 정돈: 사진을 크게(4:5 · PC 사진 칸 넓힘 · 휴대폰 화면 너비 가까이), 사진 오른쪽 아래에 찍은 날(대문 사진의 `taken` · 업로드 때 EXIF · 없으면 추억 날짜 · 그것도 없으면 숨김), 「함께 걸어온 날들을…」 문구 삭제, 휴대폰은 머리글 · 표지 화살표 뺌. 서버 Code.gs 의 대문 사진 항목에 `taken` 한 칸 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_home-cover-taken.md)
 - Claude · claude/project-thread-qejizi — **v3.13** 일정 화면: 일정 메뉴를 다시 눌러도 항상 ① 달력부터, 같은 주소면 다시 그리지 않음 · 번짐 필터를 오늘/고른 날 칸에만 · 종이 결 섞기 · 점 흐림 · body:has 제거로 전환 가볍게 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-smooth.md)

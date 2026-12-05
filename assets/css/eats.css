@@ -235,3 +235,13 @@
   .eat-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .eat-pic img, .eat-place__pic img, .eat-quick, .eat-rate svg { transition: none; } }
+
+/* ---------- 영역별 화면 (사용자 요청 2026-12-05, page-deck.css) ----------
+   전체개요 ① 현황 ② 최근 방문 ③ 베스트 · 자주 먹은 음식 ④ 다음에 가 볼 곳 / 목록 · 맛집 한 곳은 영역 하나 */
+.eat-pg { gap: 20px; }
+.eat-pg.eat-sec, .eat-pg > .eat-pair, .eat-pg > .eat-head, .eat-pg > .eat-tiles { margin-top: 0; margin-bottom: 0; }
+.eat-pg--hero { justify-content: center; }
+@media (max-width: 880px) {
+  .eat-pg { gap: 14px; }
+  .eat-pg--hero { justify-content: flex-start; }
+}

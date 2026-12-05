@@ -41,8 +41,9 @@ JJ.views.story = {
         </nav>
 
         <div class="story">
+          <!-- 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): 장 하나 = 영역 하나 -->
           <!-- 01 처음 만난 날 -->
-          <section class="chapter" id="chapter-1" aria-labelledby="ch1">
+          <section class="chapter pg-sec story-pg" id="chapter-1" aria-labelledby="ch1" data-pg-sec="처음 만난 날">
             ${chapterHead("01", "처음 만난 날", "ch1")}
             <div class="first-day">
               ${first ? `<a class="first-day__media postcard hover-zoom" href="#/memories/${esc(first.id)}">${ui.photo(first, { ratio: "tall", size: "full" })}</a>` : ""}
@@ -56,7 +57,7 @@ JJ.views.story = {
           </section>
 
           <!-- 02 특별한 기념일 -->
-          <section class="chapter" id="chapter-2" aria-labelledby="ch2">
+          <section class="chapter pg-sec story-pg" id="chapter-2" aria-labelledby="ch2" data-pg-sec="특별한 기념일">
             ${chapterHead("02", "특별한 기념일", "ch2")}
             <ul class="anniv-mini" role="list">
               ${annivs.map((a) => `
@@ -80,7 +81,7 @@ JJ.views.story = {
           </section>
 
           <!-- 03 함께한 여행 -->
-          <section class="chapter" id="chapter-3" aria-labelledby="ch3">
+          <section class="chapter pg-sec story-pg" id="chapter-3" aria-labelledby="ch3" data-pg-sec="함께한 여행">
             ${chapterHead("03", "함께한 여행", "ch3")}
             <p class="chapter__lead">${trips.length ? `지금까지 ${trips.length}번 함께 떠났습니다.` : "「여행」 앨범으로 기록한 곳들이 이곳에 모입니다."}</p>
             <div class="trips">
@@ -97,7 +98,7 @@ JJ.views.story = {
           </section>
 
           <!-- 04 기억하고 싶은 순간 -->
-          <section class="chapter" id="chapter-4" aria-labelledby="ch4">
+          <section class="chapter pg-sec story-pg" id="chapter-4" aria-labelledby="ch4" data-pg-sec="기억하고 싶은 순간">
             ${chapterHead("04", "기억하고 싶은 순간", "ch4")}
             ${moments.length ? "" : `<p class="muted chapter__empty">아직 적어 둔 문장이 없어요.</p>`}
             <ul class="moments" role="list">

@@ -54,11 +54,14 @@
   const gallery = (xs) => `<ul class="fam-just" role="list">${xs.map(({ p, s, at }) => `<li style="--r:${ratio(p).toFixed(3)}" data-flip="${esc(p.id)}"><button type="button" data-photo="${at}" aria-label="${esc(s.title)} 사진 크게 보기">${img(p, "")}</button></li>`).join("")}</ul>`;
 
   /* ---------- 화면 3개 ---------- */
+  // 영역 하나로 된 화면 (넘치는 목록은 휴대폰에서 영역 안에서만 스크롤 — page-deck.css)
+  const one = (name, inner) => `<div class="pg-sec fam-pg" data-pg-sec="${name}">${inner}</div>`;
   function overview() {
     const xs = D().stories(), top = xs[0], head = `<header class="fam-head"><h1>가족일기</h1>${xs.length ? addBtn : ""}</header>`;
-    if (!top) return head + empty("첫 가족 이야기를 기다리고 있어요.", addBtn);
+    if (!top) return one("가족일기", head + empty("첫 가족 이야기를 기다리고 있어요.", addBtn));
     const p = cover(top), recent = xs.slice(1, 1 + RECENT), stars = xs.filter((s) => s.star).slice(0, STARS), who = people(top);
-    return `${head}
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): ① 가장 최근 이야기 ② 최근 이야기 ③ 주요 추억
+    return `<div class="pg-sec fam-pg fam-pg--lead" data-pg-sec="가족일기">${head}
       <a class="fam-lead" href="${storyHref(top)}">
         <span class="fam-pic">${p ? bigImg(p, "") : paper(top)}</span>
         <span class="fam-lead__text">
@@ -67,9 +70,9 @@
           ${top.body ? `<span class="fam-lead__body">${esc(top.body)}</span>` : ""}
           ${who ? `<span class="fam-card__who">${who}</span>` : ""}
         </span>
-      </a>
-      ${recent.length ? `<section class="fam-sec"><div class="fam-sec__head"><h2>최근 이야기</h2><a href="${href("stories")}">전체 보기</a></div>${grid(recent)}</section>` : ""}
-      ${stars.length ? `<section class="fam-sec"><div class="fam-sec__head"><h2>주요 추억</h2></div>${grid(stars, true)}</section>` : ""}`;
+      </a></div>
+      ${recent.length ? `<section class="pg-sec fam-pg fam-sec" data-pg-sec="최근 이야기"><div class="fam-sec__head"><h2>최근 이야기</h2><a href="${href("stories")}">전체 보기</a></div>${grid(recent)}</section>` : ""}
+      ${stars.length ? `<section class="pg-sec fam-pg fam-sec" data-pg-sec="주요 추억"><div class="fam-sec__head"><h2>주요 추억</h2></div>${grid(stars, true)}</section>` : ""}`;
   }
   const years = () => [...new Set(D().stories().map(yearOf))];
   function checkFilter() { // 없어진 연도 · 분류 · 이름은 전체로
@@ -109,7 +112,7 @@
       : empty("가족 이야기에 올린 사진이 여기에 모여요.", addBtn)}`;
   }
 
-  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="가족일기 메뉴">${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("family")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
+  const tabsHtml = (on) => `<nav class="fam-tabs" aria-label="가족일기 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${href(k)}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}${JJ.menuTabs.extra("family")}<i class="fam-tabs__line" aria-hidden="true"></i></nav>
     <p class="fam-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>`;
 
   /* ---------- 두 화면 공통 (메뉴 밑줄 · 저장 상태 · 팝업) ---------- */
@@ -435,7 +438,7 @@
       tab = TABS.some(([k]) => k === params.tab) ? params.tab : "overview";
       shown = PAGE; shownPhotos = PAGE_PHOTOS;
       checkFilter();
-      return `<div class="container fam" data-fam>${tabsHtml(tab)}<div data-body>${tab === "overview" ? overview() : tab === "stories" ? stories() : album()}</div></div>`;
+      return `<div class="container fam" data-fam>${tabsHtml(tab)}<div data-body>${tab === "overview" ? overview() : tab === "stories" ? one("가족 이야기", stories()) : one("사진첩", album())}</div></div>`;
     },
     mount(root) {
       const my = tab, body = root.querySelector("[data-body]");
@@ -445,7 +448,7 @@
       }
       const ui = setup(root, () => {
         checkFilter();
-        if (my === "stories") drawList(); else ui.redraw(body, my === "overview" ? overview() : album());
+        if (my === "stories") drawList(); else ui.redraw(body, my === "overview" ? overview() : one("사진첩", album()));
       });
       const item = (value, text, on) => ({ value, on, html: `<span>${esc(text)}</span><em></em>` });
       const pick = (k, all, xs) => ({ items: [item("", all, !filter[k]), ...xs.map(([v, t]) => item(v, t, v === filter[k]))], onPick: (v) => { filter[k] = v; shown = PAGE; drawList(); } });
@@ -462,7 +465,7 @@
         else if ("cats" in ds) ui.openCats();
         else if (ds.dd) JJ.overlay.menu(b, MENUS[ds.dd]());
         else if (ds.photo) zoom(D().photos(), Number(ds.photo), true);
-        else if ("more" in ds) { if (my === "album") { shownPhotos += PAGE_PHOTOS; ui.redraw(body, album()); } else { shown += PAGE; drawList(); } }
+        else if ("more" in ds) { if (my === "album") { shownPhotos += PAGE_PHOTOS; ui.redraw(body, one("사진첩", album())); } else { shown += PAGE; drawList(); } }
         else if ("reset" in ds) { Object.assign(filter, { year: "", cat: "", person: "", q: "" }); body.querySelector("[data-q]").value = ""; drawList(); }
       });
       ui.area.addEventListener("input", (e) => { if (!e.target.matches("[data-q]")) return; filter.q = e.target.value; shown = PAGE; ui.redraw(body.querySelector("[data-list]"), list()); });
@@ -498,14 +501,14 @@
       render(params) {
         id = params.id;
         if (!D().story(id) && !loading()) return null;
-        return `<div class="container fam" data-fam>${tabsHtml("stories")}<div data-body>${html()}</div></div>`;
+        return `<div class="container fam" data-fam>${tabsHtml("stories")}<div data-body>${one("이야기", html())}</div></div>`;
       },
       mount(root) {
         const body = root.querySelector("[data-body]");
         let left = false, armed = 0;
         const ui = setup(root, () => {
           if (left) return;
-          if (D().story(id)) { ui.redraw(body, html()); document.title = `${D().story(id).title} — ${JJ.config.siteName}`; }
+          if (D().story(id)) { ui.redraw(body, one("이야기", html())); document.title = `${D().story(id).title} — ${JJ.config.siteName}`; }
           else if (!loading()) { left = true; setTimeout(() => JJ.router.go("/family/stories")); } // 다른 사람이 지웠거나 없는 이야기
         });
         ui.area.addEventListener("click", (e) => {

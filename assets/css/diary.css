@@ -139,3 +139,30 @@ a.dy-cal__in:hover { background: var(--buttercup-sky); }
 }
 @media (prefers-reduced-motion: reduce) { .dy-brief, .dy-row__date, .dy-cal__in, .dy-arrow { transition: none; } }
 .dy-menu-dot { margin-right: 8px; vertical-align: 1px; } /* 모아보기 기분 고르기 메뉴 (overlay.js 메뉴 안) */
+
+/* ---------- 영역별 화면 (사용자 요청 2026-12-05, page-deck.css) ----------
+   전체개요 ① 오늘의 일기 ② 기록 현황 · 지난 오늘 ③ 최근 일기 / 달력 · 모아보기 · 하루는 영역 하나 */
+.dy-pg { gap: 22px; }
+.dy-pg .fam-head, .dy-pg .fam-sec, .dy-pg .dy-stats { margin-top: 0; margin-bottom: 0; }
+.dy-pg--today { justify-content: center; }
+.dy-pg--stats .dy-stats { margin: 0; }
+@media (max-width: 880px) {
+  .dy-pg { gap: 14px; }
+  .dy-pg .fam-head { min-height: 0; gap: 12px; }
+  .dy-pg .fam-head h1 { font-size: 1.75rem; white-space: nowrap; }
+  /* 오늘의 일기: 두 사람의 하루를 나란히 — 오늘 영역 하나가 탭바 위 한 화면에 */
+  .dy-pg--today { justify-content: flex-start; }
+  .dy-pg--today .dy-today { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 16px 14px; }
+  .dy-pg--today .dy-today__date { margin-bottom: 12px; }
+  .dy-pg--today .dy-today__date strong { font-size: 1.1875rem; }
+  .dy-pg--today .dy-pair { flex: 1 1 auto; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dy-pg--today .dy-today__page { min-height: 0; overflow: hidden; border-radius: 16px; }
+  .dy-pg--today .dy-today__page .dy-brief, .dy-pg--today .dy-today__page--blank { height: 100%; min-height: 0; padding: 14px 12px; gap: 8px; }
+  .dy-pg--today .dy-brief__title { font-size: 1rem; }
+  .dy-pg--today .dy-brief__body { -webkit-line-clamp: 7; font-size: .875rem; line-height: 1.7; }
+  .dy-pg--today .dy-brief__pic { width: 100%; max-height: 34%; aspect-ratio: auto; flex: 1 1 auto; min-height: 60px; }
+  .dy-pg--today .dy-today__page--blank p { font-size: .9375rem; }
+  .dy-pg--today .dy-today__page--blank .fam-btn { width: 100%; justify-content: center; padding-inline: 8px; font-size: .875rem; }
+  /* 달력: 달력 전체가 한 화면에 */
+  .dy-pg .dy-cal__in { min-height: 52px; }
+}

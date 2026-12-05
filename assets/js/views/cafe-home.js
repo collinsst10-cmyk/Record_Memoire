@@ -42,8 +42,9 @@ JJ.cafeParts.home = (function () {
     const going = cs.filter((c) => !c.done).sort((a, b) => b.pct - a.pct), done = cs.filter((c) => c.done);
     const top = going.slice(0, 4), rest = going.slice(4).concat(done);
     const recent = D().visits().slice(0, 4);
+    // 영역별로 넘겨 보기 (사용자 요청 2026-12-05, page-deck.js): 섹션 하나 = 영역 하나
     return `<div class="cq-home">
-      <section class="cq-hero" aria-label="탐험 성취도">
+      <div class="pg-sec cf-pg cf-pg--hero" data-pg-sec="탐험 성취도"><section class="cq-hero" aria-label="탐험 성취도">
         <div class="cq-level cq-level--${lv.lv}" data-level="${lv.lv}">
           ${medal(lv)}
           <div class="cq-level__text">
@@ -58,9 +59,9 @@ JJ.cafeParts.home = (function () {
           <p class="cq-ring__pct"><strong>${s.pct}</strong>%<span>탐험 달성률</span></p>
           <dl class="cq-nums cq-nums--row"><div><dt>목표 카페</dt><dd>${s.goal}</dd></div><div><dt>방문 완료</dt><dd>${s.done.length}</dd></div><div><dt>남은 카페</dt><dd>${s.goal - s.done.length}</dd></div></dl>
         </div>
-      </section>
+      </section></div>
 
-      <section class="cq-sec" aria-labelledby="cq-h-region">
+      <section class="cq-sec pg-sec cf-pg" aria-labelledby="cq-h-region" data-pg-sec="지역별 탐험">
         <div class="cf-sec__head"><h2 id="cq-h-region">지역별 탐험 현황</h2><a href="#/cafes/map">카페 지도</a></div>
         ${regions.length ? `<ul class="cq-regions" role="list">${regions.map((r) => {
           const first = marks.get(Q().regionMark(r.name));
@@ -68,18 +69,18 @@ JJ.cafeParts.home = (function () {
         }).join("")}</ul>` : '<p class="cf-empty">가보고 싶은 카페를 등록하면 지역별 달성률이 보여요. <a class="cf-link" href="#/cafes/find">카페 찾기</a></p>'}
       </section>
 
-      <section class="cq-sec" aria-labelledby="cq-h-quest">
+      <section class="cq-sec pg-sec cf-pg" aria-labelledby="cq-h-quest" data-pg-sec="챌린지">
         <div class="cf-sec__head"><h2 id="cq-h-quest">진행 중인 챌린지</h2><span class="cf-small">${done.length} / ${cs.length} 달성</span></div>
         <ul class="cq-quests" role="list">${(top.length ? top : done.slice(0, 4)).map(quest).join("")}</ul>
         ${top.length && rest.length ? `<details class="cq-all"${allOpen ? " open" : ""}><summary>모든 챌린지 보기</summary><ul class="cq-quests" role="list">${rest.map(quest).join("")}</ul></details>` : ""}
       </section>
 
-      <section class="cq-sec" aria-labelledby="cq-h-badge">
+      <section class="cq-sec pg-sec cf-pg" aria-labelledby="cq-h-badge" data-pg-sec="수집 배지">
         <div class="cf-sec__head"><h2 id="cq-h-badge">수집 배지</h2><span class="cf-small">${done.length}개 획득</span></div>
         <ul class="cq-badges" role="list">${cs.map(badge).join("")}</ul>
       </section>
 
-      <section class="cq-sec" aria-labelledby="cq-h-recent">
+      <section class="cq-sec pg-sec cf-pg" aria-labelledby="cq-h-recent" data-pg-sec="최근 방문">
         <div class="cf-sec__head"><h2 id="cq-h-recent">최근 방문 기록</h2><a href="#/cafes/visits">전체 보기</a></div>
         ${recent.length ? `<ul class="cf-grid cf-grid--4" role="list">${recent.map(ctx.visitCard).join("")}</ul>` : '<p class="cf-empty">아직 방문 기록이 없어요.</p>'}
       </section>

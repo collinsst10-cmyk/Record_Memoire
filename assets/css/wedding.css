@@ -176,3 +176,16 @@ td.wed-tmemo { display: table-cell; text-align: left !important; }
   .wed-paylist .wed-due { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wed-bar i { transition: none; } }
+
+/* ---------- 영역별 화면 (사용자 요청 2026-12-05, page-deck.css) ----------
+   전체개요 ① 예식 ② 준비 현황 ③ 지금 챙길 일 ④ 업체 현황 ⑤ 다가오는 지급 / 예산 · 하객은 영역 둘, 할 일 · 업체는 하나 */
+.wed-pg { gap: 20px; }
+.wed-pg > .wed-stats, .wed-pg > .wed-sums, .wed-pg.wed-box, .wed-pg > .wed-two { margin-top: 0; margin-bottom: 0; }
+.wed-pg--hero { justify-content: center; }
+@media (max-width: 880px) {
+  .wed-pg { gap: 14px; }
+  .wed-pg--hero .wed-hero { padding: 28px 24px; }
+  .wed-pg .wed-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wed-pg .wed-sum { padding: 14px 16px; }
+  .wed-pg .wed-sum strong { font-size: 1.25rem; }
+}
