@@ -38,12 +38,13 @@ JJ.views.home = {
         <!-- ① 표지 -->
         <section class="home-sec hero3 home-cover" data-home-sec="cover" aria-label="${names}">
           <div class="container home-cover__inner">
-            <!-- 대표 사진 영역: 배경 아치 · 사진 · 꽃다발 그림 · 색 점 (JJ.ui.heroPhoto, components.js) -->
+            <!-- 대표 사진 영역: 필름 프린트 카드 (JJ.ui.heroPhoto 의 print, components.js — 사용자 요청 2026-12-05) -->
             <div class="hero3__visual" data-reveal>
               ${ui.heroPhoto({
                 memory: feat,
                 href: feat ? `#/memories/${feat.id}` : "#/new",
                 label: feat ? `${feat.title} 기록 보기` : "첫 추억 기록하기",
+                print: { no: "N° 01 · Our days", name: `${config.peopleEn[0]} & ${config.peopleEn[1]}`, year: String(sy) },
               })}
             </div>
 

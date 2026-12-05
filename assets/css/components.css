@@ -809,6 +809,56 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   .hero-photo__frame { left: 32%; bottom: 17%; right: 5%; }
 }
 
+/* ---------- 대표 사진 — 필름 프린트 모양 (heroPhoto 의 print, 홈 표지 · 사용자 요청 2026-12-05 시안 B) ----------
+   둥근 사진 카드 + 안쪽 가는 흰 테두리 + 아래 옅은 그늘 위 이름 · 연도, 뒤에 오른쪽 아래로 비껴 나온 버터색 판.
+   대문 사진(cover.js)의 .cover-layer 가 사진 위에 깔려도 글씨 · 테두리는 그 위에 둠 (z-index 3) */
+.hero-photo--print { --hp-pad: 0 7% 6% 0; }
+.hero-photo--print .hero-photo__frame {
+  top: 7%; right: 0; bottom: 0; left: 9%;
+  border-radius: 32px;
+  background: var(--sunwashed);
+  opacity: 0.55;
+}
+.hero-photo--print .hero-photo__photo {
+  border-radius: 30px;
+  box-shadow: 0 2px 4px rgba(31, 58, 95, 0.06), 0 30px 60px -30px rgba(31, 58, 95, 0.55);
+}
+.hero-photo--print .hero-photo__photo::before {   /* 아래 그늘 — 글씨가 읽히게 */
+  content: ""; position: absolute; z-index: 3; inset: auto 0 0; height: 42%;
+  background: linear-gradient(to bottom, transparent, rgba(20, 34, 56, 0.62));
+  pointer-events: none;
+}
+.hero-photo--print .hero-photo__photo::after {    /* 안쪽 가는 흰 테두리 */
+  content: ""; position: absolute; z-index: 3; inset: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 22px;
+  pointer-events: none;
+}
+.hero-photo__no, .hero-photo__tag {
+  position: absolute; z-index: 3; left: 24px; right: 24px;
+  color: var(--c-surface);
+  font-weight: var(--fw-3);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.hero-photo__no { top: 24px; font-size: clamp(0.6rem, 1.1vw, 0.75rem); letter-spacing: 0.3em; }
+.hero-photo__tag {
+  bottom: 24px;
+  display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+  font-size: clamp(0.62rem, 1.2vw, 0.8rem); letter-spacing: 0.22em;
+}
+.hero-photo__tag > span { white-space: nowrap; }
+.hero-photo__yr { display: inline-flex; align-items: baseline; gap: 0.5em; font-size: 2.2em; font-weight: var(--fw-2); letter-spacing: 0.04em; line-height: 1; }
+.hero-photo__yr small { font-size: 0.4em; letter-spacing: 0.22em; }
+@media (max-width: 640px) {
+  .hero-photo--print .hero-photo__photo { border-radius: 24px; }
+  .hero-photo--print .hero-photo__photo::after { inset: 8px; border-radius: 17px; }
+  .hero-photo__no, .hero-photo__tag { left: 20px; right: 20px; }
+  .hero-photo__no { top: 20px; }
+  .hero-photo__tag { bottom: 18px; letter-spacing: .16em; }
+  .hero-photo__yr { font-size: 1.8em; }
+  .hero-photo__yr small { display: none; }
+}
+
 /* ---------- 배지(Badge) — JJ.ui.badge(kind) ----------
    2:1 가로형 장식 프레임 + 명조 텍스트. 크기는 --bd-w 하나로 비례 조절 */
 .role-badge {
