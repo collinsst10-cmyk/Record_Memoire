@@ -19,9 +19,9 @@ html.is-sched-deck { scroll-snap-type: y mandatory; scroll-padding-top: calc(var
   padding-top: env(safe-area-inset-top, 0px);
 }
 /* 첫 영역이 헤더 바로 아래에서 시작하게 (화면 공통 윗여백은 영역 안의 여백으로 대신) */
-.view--internal:has(> .sched-deck) { padding-block-start: 0; }
+html.is-sched-deck .view--internal { padding-block-start: 0; }   /* :has() 대신 deck 이 붙이는 html 클래스 — 화면을 그릴 때마다 문서 전체를 다시 살피지 않게 (v3.13) */
 /* 이 화면에는 「일정 +」 버튼이 따로 있어 추억 기록 버튼은 숨김 (달력 마지막 칸을 가리지 않게) */
-body:has(.sched-deck) .fab { display: none; }
+html.is-sched-deck .fab { display: none; }
 
 .sd-sec {
   position: relative;
@@ -244,9 +244,8 @@ body:has(.sched-deck) .fab { display: none; }
   content: "";
   position: absolute; inset: 0; z-index: -1;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  opacity: .16;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+  opacity: .1;
+  pointer-events: none;   /* mix-blend-mode 는 쓰지 않음 — 전환 때마다 달력 전체를 다시 섞느라 버벅임 (v3.13) */
 }
 
 /* 요일 머리 — 작고 가는 글자 */
@@ -291,9 +290,11 @@ body:has(.sched-deck) .fab { display: none; }
   position: absolute; inset: -5px; z-index: -1;
   border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
   background: transparent;
-  filter: url(#sd-wc);
   transition: background-color var(--motion-menu, .2s) var(--motion-ease, ease);
 }
+/* 번짐 필터는 물감 방울이 실제로 있는 칸(오늘 · 고른 날)에만 — 42칸 모두에 걸면 휴대폰에서 화면 전환이 버벅임 (v3.13) */
+.sched.sched-deck .cell.is-today .cell__num::before,
+.sched.sched-deck .cell.is-selected .cell__num::before { filter: url(#sd-wc); }
 .sched.sched-deck .month__grid .cell.is-today .cell__num { font-weight: var(--fw-4); color: var(--navy); }
 .sched.sched-deck .cell.is-today .cell__num::before {
   background: radial-gradient(circle at 42% 40%, rgb(var(--wc-butter) / .55) 0 38%, rgb(var(--wc-butter) / .78) 58%, rgb(236 196 96 / .55) 66%, transparent 72%);
@@ -312,7 +313,7 @@ body:has(.sched-deck) .fab { display: none; }
 
 /* 일정 점 — 작은 물감 점 */
 .sched.sched-deck .cell__dots { display: flex; justify-content: center; gap: 4px; margin-top: 6px; }
-.sched.sched-deck .cell__dots .dot { width: 7px; height: 7px; border-radius: 50%; filter: blur(.3px); }
+.sched.sched-deck .cell__dots .dot { width: 7px; height: 7px; border-radius: 50%; }
 .sched.sched-deck .dot--both { background: radial-gradient(circle at 40% 40%, rgb(226 184 90 / .7), rgb(200 154 60 / .95)); }
 .sched.sched-deck .dot--p1 { background: radial-gradient(circle at 40% 40%, rgb(var(--wc-sky) / .8), rgb(var(--wc-breeze))); }
 .sched.sched-deck .dot--p2 { background: radial-gradient(circle at 40% 40%, rgb(214 168 166 / .7), #C39191); }
