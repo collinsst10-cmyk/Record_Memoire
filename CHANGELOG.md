@@ -5,6 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-05
 
+- Claude · claude/project-thread-2ipm1e — **v3.21** 일기 쓰기 화면: 휴대폰은 한 줄(날짜 · 쓴 사람 → 제목 → 본문 → 사진 → 기분 · 날씨 → 태그), 키보드가 올라오면 본문이 보이는 칸을 채움, 사진 추가를 본문 바로 아래 · 맨 앞에 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_diary-write.md)
 - Claude · claude/project-thread-d5e40j — **v3.19** 조안코안 전체개요 첫 영역에 「조안이의 뜨개일기」 줄 노트 카드(요즘 뜨는 중 · 마지막 완성 · 올해 완성 · 가장 많이 뜬 종류 · 전한 선물 · 최근 제작 일지), 「나의 뜨개정원」 → 「조안이의 뜨개일기」 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_knit-diary-cover.md)
 - Claude · claude/project-thread-rxfc55 — **v3.18** 메뉴 전환 버벅임 개선(탭 한 번에 문서 전체 스타일을 3~4번 다시 계산하던 것 → 1번, 메뉴 전환은 가벼운 페이드 스루), 메뉴를 바꾸면 항상 첫 영역에서 시작, 여행을 하단 탭바(6칸) · PC 메뉴 · 전체 시트 · 푸터에 다시 넣음 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_menu-speed.md)
 - Claude · claude/project-thread-qejizi — **v3.17** 일정 ② 다가오는 일정: 색 카드 · 작성자 · 시간을 빼고 큰 날짜(일 · 월 요일, 오늘/내일) + 일정 이름 한 줄로, 누구의 일정은 작은 색 점 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_schedule-upcoming.md)
