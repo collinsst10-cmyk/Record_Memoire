@@ -11,13 +11,12 @@
   onScroll();
 
   let marks = [];
-  const spot = (a) => a; // 선택 표시는 메뉴 자체의 배경 (탭바도 알약 전체 — 2026-12-05)
   // 라우트 변경 시: 활성 메뉴 표시, 기록 화면에서는 탭바·기록 버튼 숨김(입력에 집중)
   document.addEventListener("jj:route", (e) => {
     const navKey = e.detail.nav;
-    // 헤더 · 탭바의 선택 표시가 옛 메뉴에서 새 메뉴로 미끄러지도록 바뀌기 전 자리를 기억
-    const bars = [".site-nav__link", ".tabbar__item"].map((s) => [s, [...document.querySelectorAll(s + ".is-active")].find((a) => a.getClientRects().length)]);
-    marks = bars.map(([s, a]) => [s, a, a && JJ.motion.box(spot(a))]);
+    // 헤더의 선택 표시가 옛 메뉴에서 새 메뉴로 미끄러지도록 바뀌기 전 자리를 기억 (탭바는 칸 자체가 CSS 로 늘고 줄어듦 — nav-menu.css)
+    const bars = [".site-nav__link"].map((s) => [s, [...document.querySelectorAll(s + ".is-active")].find((a) => a.getClientRects().length)]);
+    marks = bars.map(([s, a]) => [s, a, a && JJ.motion.box(a)]);
     document.querySelectorAll("[data-nav]").forEach((a) => {
       const on = a.dataset.nav === navKey || (a.dataset.navGroup || "").split(" ").includes(navKey); // 탭바: 하위 화면에서도 선택 표시
       a.classList.toggle("is-active", on);
@@ -54,7 +53,7 @@
   document.addEventListener("jj:route", () => {
     marks.forEach(([s, a, from]) => {
       const now = [...document.querySelectorAll(s + ".is-active")].find((x) => x.getClientRects().length);
-      if (a && now && a !== now) JJ.motion.slide(spot(a), spot(now), from);
+      if (a && now && a !== now) JJ.motion.slide(a, now, from);
     });
   });
 
