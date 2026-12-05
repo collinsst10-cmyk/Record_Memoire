@@ -1,11 +1,12 @@
 /**
  * 조안코안 › 칸 세기 (2026-12-05, 사용자 요청 「노랑이 14칸인지 15칸인지 세야 되는데 헷갈려」)
  * ---------------------------------------------------------
- *   JJ.knitCount.open({ title, key?, draw: async (너비 px) => canvas })
+ *   JJ.knitCount.open({ title, key?, draw: async (너비 px) => canvas, step?: (d) => void })
  *     도안 그림 위에서 칸(격자)을 찾고, 한 줄(단)이나 세로 한 줄(코)을 고르면
  *     같은 색이 몇 칸 이어지는지 「노랑 14 · 흰색 3」처럼 세어 줌. 아이패드 손가락 조작 기준.
  *   1) 칸이 있는 부분을 손가락으로 둘러쌈 → 2) 격자를 저절로 찾음(못 찾으면 칸 수 · 모서리를 직접 맞춤)
  *   3) 줄을 누르면 색 묶음과 칸 수, 칸을 누르면 그 색 묶음만 크게 · 칸마다 번호
+ *   「지금 뜨는 단」 +1 로 한 단씩 따라감 — 그 아래(다 뜬 단)는 흐리게, 도안 화면의 단수 카운터도 같이(o.step)
  *   격자 · 고른 줄 · 읽는 방향은 이 기기(localStorage)에 도안 쪽마다 기억 — 드라이브에는 저장하지 않음
  *   색 이름은 그림의 색으로 어림한 것이라 틀릴 수 있음(색 견본을 같이 보여 줌). 결과를 지어내지 않음
  */
@@ -243,12 +244,12 @@
     let saved = null;
     try { saved = o.key ? JSON.parse(localStorage.getItem(KEY(o.key)) || "null") : null; } catch (e) {}
     // st: 화면 상태. grid 는 그림 픽셀 좌표(저장할 때는 0~1 비율)
-    const st = { step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, grid: null, pick: -1, box: null, found: null, busy: false };
+    const st = { step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false };
     let cl = null, clKey = "";
     const save = () => {
       if (!o.key || !st.grid || !img) return;
       const g = st.grid;
-      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col })); } catch (e) {}
+      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: st.cur })); } catch (e) {}
     };
     const colors = () => {
       const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join();
@@ -318,6 +319,14 @@
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
       ctx.fillStyle = "rgba(255,250,236,.66)";
       ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.fill("evenodd");
+      // 다 뜬 단(지금 뜨는 단보다 아래)은 한 겹 더 흐리게 — 고른 줄은 가리지 않음
+      if (st.cur > 1) {
+        const [, dy0] = P(0, g.rows - st.cur + 1), [, dy1] = P(0, g.rows);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.clip("evenodd");
+        ctx.fillStyle = "rgba(226,217,190,.78)"; ctx.fillRect(ox0, dy0, ox1 - ox0, dy1 - dy0);
+        ctx.restore();
+        ctx.strokeStyle = "rgba(31,58,95,.55)"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox0, dy0); ctx.lineTo(ox1, dy0); ctx.stroke(); ctx.setLineDash([]);
+      }
       ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2.5; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0);
       // 색 묶음마다 테두리 + 칸 수
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
@@ -391,7 +400,14 @@
       const where = (run) => { const a = runs.slice(0, runs.indexOf(run)).reduce((s, x) => s + x.n, 0) + 1; return run.n === 1 ? `${a}번째` : `${a}~${a + run.n - 1}번째`; };
       const tot = {};
       runs.forEach((r) => { tot[r.id] = (tot[r.id] || 0) + r.n; });
-      side.innerHTML = `<div class="kq-card">
+      const away = st.axis !== "row" || g.rows - st.row !== st.cur;
+      side.innerHTML = `<div class="kq-card kq-follow">
+          <div class="kq-follow__now"><span class="kq-lab">지금 뜨는 단</span><p><b>${st.cur}</b>단 <small>/ ${g.rows}단</small></p></div>
+          <div class="kq-follow__acts"><button type="button" class="kq-btn" data-cur="-1" aria-label="한 단 되돌리기"${st.cur <= 1 ? " disabled" : ""}>−1</button><button type="button" class="kq-btn kq-btn--navy" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 다 떴어요 +1</button></div>
+          ${away ? '<button type="button" class="kq-back" data-curgo>지금 뜨는 단으로 돌아가기</button>' : ""}
+          ${o.step ? '<p class="kq-p kq-sub">도안 화면의 단수 카운터도 같이 올라가요.</p>' : ""}
+        </div>
+        <div class="kq-card">
           ${seg("axis", st.axis, [["row", "가로 줄 (단)"], ["col", "세로 줄 (코)"]])}
           <div class="kq-line"><button type="button" class="kq-arrow" data-mv="-1" aria-label="${st.axis === "row" ? "윗단" : "왼쪽 코"}">${st.axis === "row" ? "▲" : "◀"}</button><p>${lineName}</p><button type="button" class="kq-arrow" data-mv="1" aria-label="${st.axis === "row" ? "아랫단" : "오른쪽 코"}">${st.axis === "row" ? "▼" : "▶"}</button></div>
           <div class="kq-big" data-big>${pick ? `${sw(c.groups[pick.id].rgb)}<b>${esc(c.groups[pick.id].name)}</b><strong>${pick.n}</strong><span>칸</span><small>${from}부터 ${where(pick)}</small>` : `<small>칸을 누르면 그 색이 몇 칸 이어지는지 크게 보여 줘요.</small>`}</div>
@@ -414,13 +430,23 @@
         if (!alive) return;
         let r = null;
         try { r = detect(img, b.map(Math.round)); } catch (e) { r = { grid: { x0: b[0], y0: b[1], x1: b[2], y1: b[3], cols: 10, rows: 10 }, found: "" }; }
-        st.busy = false; st.grid = r.grid; st.found = r.found; st.step = "grid"; st.mode = "grid"; st.row = Math.max(0, st.grid.rows - 1); st.col = 0; st.pick = -1;
+        st.busy = false; st.grid = r.grid; st.found = r.found; st.step = "grid"; st.mode = "grid"; st.row = Math.max(0, st.grid.rows - 1); st.col = 0; st.cur = 1; st.pick = -1;
         fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
         save(); redraw();
       }, 30);
     }
     function go() {
-      st.mode = "count"; st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
+      st.mode = "count"; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
+      save(); redraw();
+    }
+    // 지금 뜨는 단: +1 이면 다음 단으로 (다 뜬 단은 흐리게), 0 이면 그 단으로 돌아가기만
+    function follow(d) {
+      const g = st.grid, was = st.cur;
+      st.cur = clamp(st.cur + d, 1, g.rows);
+      if (d && st.cur !== was && o.step) { try { o.step(st.cur - was); } catch (e) {} }
+      st.axis = "row"; st.row = g.rows - st.cur; st.pick = -1;
+      const ch = (g.y1 - g.y0) / g.rows;
+      show([g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch]);
       save(); redraw();
     }
     function move(d) {
@@ -528,6 +554,8 @@
       else if ("go" in s) go();
       else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.found = null; save(); redraw(); }
       else if (s.mv) move(Number(s.mv));
+      else if (s.cur) follow(Number(s.cur));
+      else if ("curgo" in s) follow(0);
       else if (s.run) { st.pick = Number(s.run) === st.pick ? -1 : Number(s.run); redraw(); }
       else if (s.axis) { st.axis = s.axis; st.pick = -1; save(); redraw(); }
       else if (s.dir) { st.dir = s.dir; st.pick = -1; save(); redraw(); }
@@ -576,7 +604,8 @@
         if (saved && Array.isArray(saved.g) && saved.g.length === 6) {
           const [a, b, e, f, cols, rows] = saved.g;
           st.grid = { x0: a * img.w, y0: b * img.h, x1: e * img.w, y1: f * img.h, cols: clamp(Math.round(cols), 1, 400), rows: clamp(Math.round(rows), 1, 400) };
-          Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: saved.dir === "ltr" ? "ltr" : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1) });
+          Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: saved.dir === "ltr" ? "ltr" : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1), cur: clamp(saved.cur | 0 || 1, 1, st.grid.rows) });
+          if (saved.cur && st.axis === "row") st.row = st.grid.rows - st.cur; // 다시 열면 지금 뜨는 단에서 시작
           fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
         } else fit();
         redraw();

@@ -670,7 +670,7 @@
       else if ("full" in s) { if (document.fullscreenElement) document.exitFullscreen(); else $("[data-view]").requestFullscreen().catch(() => JJ.toast("이 브라우저에서는 전체화면을 쓸 수 없어요.")); }
       else if ("railbtn" in s) { split.rail = !split.rail; saveSplit(); drawRail(); drawPage(); }
       else if ("retry" in s) { paper.replaceChildren(); drawPage(); }
-      else if ("count" in s) { const at = page, mine = doc; JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: `${id}.${at}`, draw: (w) => mine.draw(at, w) }); } // 칸 세기 (knit-count.js)
+      else if ("count" in s) { const at = page, mine = doc; JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: `${id}.${at}`, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) }); } // 칸 세기 (knit-count.js)
       else if ("fold" in s) fold(!split.fold);
       else if (s.cnt) { setN(n + Number(s.cnt)); }
       else if ("zero" in s) arm(b, "한 번 더", () => { setN(0); flushN(); });

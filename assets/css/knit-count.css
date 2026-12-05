@@ -85,3 +85,14 @@
   .kq-seg button { padding: 0 12px; }
   .kq-title b { font-size: 1rem; }
 }
+
+/* 지금 뜨는 단 (한 단 다 뜨면 +1) */
+.kq-follow { background: #FFF2B2; }
+.kq-follow__now { display: flex; align-items: baseline; justify-content: space-between; }
+.kq-follow__now p { margin: 0; font-size: 1.125rem; color: var(--navy); }
+.kq-follow__now b { font-weight: var(--fw-2); font-size: 2.5rem; line-height: 1; }
+.kq-follow__now small { font-size: .875rem; color: var(--c-muted); }
+.kq-follow__acts { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.kq-follow__acts .kq-btn { min-height: 56px; font-size: 1rem; }
+.kq-btn:disabled { opacity: .45; cursor: default; }
+.kq-back { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; font-size: .9375rem; color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; }
