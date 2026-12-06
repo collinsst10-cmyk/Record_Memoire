@@ -1,0 +1,17 @@
+/* 아이패드 Safari 및 관리자 안의 같은 기기 레이아웃 */
+.site-nav__list > [data-ipad-only] { display: none; }
+html[data-ipad] { --header-h: 76px; --tabbar-h: 0px; }
+[data-ipad] .site-header__inner { flex-wrap: nowrap; gap: clamp(8px, 2vw, 24px); }
+[data-ipad] .site-header .site-nav { display: block; order: 0; width: auto; margin-left: auto; }
+[data-ipad] .site-header__actions { margin-left: 0; }
+[data-ipad] .site-nav__list > :not([data-ipad-nav]) { display: none; }
+[data-ipad] .site-nav__list > [data-ipad-only] { display: list-item; }
+[data-ipad] .site-nav__link { min-height: 44px; white-space: nowrap; }
+[data-ipad] .site-header .header-icon { display: inline-flex; }
+[data-ipad] :is(nav.tabbar, .fab, .site-footer__nav) { display: none; }
+[data-ipad] .kn-up .kn-up__move { opacity: 1; }
+
+@media (max-width: 540px) {
+  [data-ipad] .site-header__inner { gap: 6px; }
+  [data-ipad] .logo__img { max-width: 18vw; object-fit: contain; }
+}

@@ -36,7 +36,7 @@
     const setOpen = (open) => { drop.classList.toggle("is-open", open); btn.setAttribute("aria-expanded", String(open)); };
     btn.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!drop.classList.contains("is-open")); });
     // 마우스가 있는 기기에서는 올리기만 해도 열림
-    if (window.matchMedia("(hover: hover)").matches) {
+    if (!JJ.device.ipadPreview && window.matchMedia("(hover: hover)").matches) {
       drop.addEventListener("mouseenter", () => setOpen(true));
       drop.addEventListener("mouseleave", () => setOpen(false));
     }

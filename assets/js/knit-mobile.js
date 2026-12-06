@@ -15,8 +15,8 @@ window.JJ = window.JJ || {};
 JJ.knitM = (function () {
   const SMALL = "(max-width: 880px), (max-width: 960px) and (max-height: 500px)";
   const mq = window.matchMedia(SMALL), tq = window.matchMedia("(hover: none) and (pointer: coarse)");
-  const small = () => mq.matches, touch = () => tq.matches;
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const small = () => mq.matches, touch = () => JJ.device.ipadPreview || tq.matches;
+  const ios = JJ.device.ipad || JJ.device.ipadPreview || /iP(hone|od)/.test(navigator.userAgent);
   const fail = (m, code, kind) => Object.assign(new Error(m), { code, kind });
 
   /* ---------- 사진 ---------- */

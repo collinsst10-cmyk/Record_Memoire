@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-06
 
+- ChatGPT · chatgpt/joancoan-live-ipad-preview — **v3.25** 관리자에서 실제 조안코안 화면을 아이패드용 기기 스타일로 탐색. 아이패드 메인 메뉴는 조안코안과 여행계획 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_live-ipad-preview.md)
+
 - ChatGPT · chatgpt/joancoan-ipad-preview — **v3.24** 관리자에 조안코안 아이패드 도안 뷰어 시안 추가. 세로·가로 전환, 정리본, 쪽과 단수 조작 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_joancoan-ipad-preview.md)
 
 ## 2026-12-05
