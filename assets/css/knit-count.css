@@ -138,3 +138,33 @@
 .kq-side details :is(input, select, textarea) { max-width: 100%; }
 .kq-side details label { display: block; margin-block: 6px; }
 .kq-side details button { display: block; min-height: 44px; }
+
+.kq { color: #354334; background: #fff; }
+.kq .kq-stage { background: #fff; }
+.kq.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) clamp(260px, 28vw, 300px); }
+.kq .kq-side { padding: 12px; background: #f0f3ef; }
+.kq .kq-top, .kq-bottom { background: #f0f3ef; }
+.kq-bottom { min-height: 68px; padding-inline: 8px; gap: 8px; }
+.kq-bottom .kq-nav { gap: 8px; }
+.kq-bottom .kq-nav button { width: 48px; height: 48px; font-size: 23px; background: #ffffffb8; }
+.kq-bottom .kq-nav [data-mv="-1"] { width: 54px; background: #9ab396; }
+.kq-nav input { width: 3ch; font-size: 20px; font-weight: 600; color: #354334; }
+.kq-nav output { font-size: 13px; }
+.kq-side .kq-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); width: 100%; gap: 2px; margin-block: 6px; }
+.kq-side .kq-seg button { min-width: 0; padding-inline: 3px; white-space: normal; min-height: 44px; }
+.kq-side .kq-seg [aria-pressed="true"] { background: #9ab396; color: #263426; }
+.kq-settings-group { border-top: 1px solid #dce4db; padding: 8px 0; font-size: 14px; }
+.kq-settings-group h3 { font-size: 15px; margin: 0 0 4px; }
+.kq-switch, .kq-setting-row { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 6px; }
+.kq-switch { border: 0; background: none; color: #354334; font: inherit; text-align: start; cursor: pointer; }
+.kq-switch i { width: 38px; height: 22px; border-radius: 20px; background: #cdd4cd; display: flex; padding: 2px; }
+.kq-switch i::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: white; }
+.kq-switch[aria-checked="true"] i { background: #9ab396; justify-content: end; }
+.kq-stepper { display: flex; align-items: center; }
+.kq-stepper button { min-width: 44px; min-height: 44px; border-radius: 50%; border: 0; background: #fff; color: inherit; }
+.kq-range input { display: block; width: 100%; accent-color: #6c8b67; min-height: 44px; }
+@media(max-width: 680px) {
+  .kq.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) min(44vw, 260px); }
+  .kq.kq-open .kq-bottom .kq-nav { gap: 2px; }
+  .kq.kq-open .kq-nav button { width: 44px; }
+}

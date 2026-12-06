@@ -251,6 +251,7 @@
       if (!projects.has(project)) projects.set(project, { cur: st.cur, bookmarks: [], notes: {}, repeat: null });
       return projects.get(project);
     };
+    const prefs = { fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, ...saved?.prefs };
     let priorLine = null, locked = false, tracking = true;
     function lineChange() { priorLine = { axis: st.axis, row: st.row, col: st.col }; tracking = true; }
     function visit(n) {
@@ -261,7 +262,7 @@
     const save = () => {
       if (!o.key || !st.grid || !img) return;
       const g = st.grid;
-      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels })); } catch (e) {}
+      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels })); } catch (e) {}
     };
     const colors = () => {
       const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join();
@@ -306,7 +307,7 @@
       if (!alive) return;
       const d = size();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = "#EFE8D6"; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
       if (!img) return;
       ctx.setTransform(d * view.s, 0, 0, d * view.s, d * view.x, d * view.y);
       ctx.imageSmoothingEnabled = view.s < 2;
@@ -316,7 +317,7 @@
       const g = st.grid, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows, cs = Math.min(cw, ch) * view.s;
       const P = (c, r) => toScr(g.x0 + c * cw, g.y0 + r * ch);
       // 격자선
-      if (st.mode === "grid" || cs >= 9) {
+      if (st.mode === "grid" || (!prefs.hide && cs >= (prefs.density || 9))) {
         ctx.beginPath();
         for (let c = 0; c <= g.cols; c++) { const [x, y] = P(c, 0), [, y2] = P(c, g.rows); ctx.moveTo(x, y); ctx.lineTo(x, y2); }
         for (let r = 0; r <= g.rows; r++) { const [x, y] = P(0, r), [x2] = P(g.cols, r); ctx.moveTo(x, y); ctx.lineTo(x2, y); }
@@ -328,10 +329,17 @@
       if (st.mode === "grid") { [[ox0, oy0], [ox1, oy0], [ox0, oy1], [ox1, oy1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,224,138,.95)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#1F3A5F"; ctx.stroke(); }); return; }
       const line = st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1];
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
-      ctx.strokeStyle = "#466550"; ctx.lineWidth = 1; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0);
+      if (prefs.hide) return;
+      if (prefs.fade && (st.cur > 1 || records().finished)) {
+        const [, start] = P(0, g.rows - st.cur + (records().finished ? 0 : 1));
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.clip("evenodd");
+        ctx.fillStyle = `rgba(255,255,255,${1 - prefs.clarity / 100})`;
+        ctx.fillRect(ox0, start, ox1 - ox0, oy1 - start); ctx.restore();
+      }
+      if (prefs.highlight) { ctx.strokeStyle = "#466550"; ctx.lineWidth = 1; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0); }
       // 색 묶음마다 테두리 + 칸 수
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
-      const fs = 11;
+      const fs = prefs.size;
       ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       let edge = -Infinity;
       runs.forEach((run) => {
@@ -361,7 +369,7 @@
       $("[data-panel]").setAttribute("aria-expanded", String(open));
     }
     function centerLine() {
-      if (st.axis !== "row" || !st.grid) return;
+      if (!prefs.center || st.axis !== "row" || !st.grid) return;
       const g = st.grid;
       view.y = H() / 2 - (g.y0 + (st.row + .5) * (g.y1 - g.y0) / g.rows) * view.s;
     }
@@ -371,7 +379,7 @@
         const row = st.axis === "row";
         const index = row ? st.grid.rows - st.row : st.col + 1;
         const max = row ? st.grid.rows : st.grid.cols;
-        $("[data-nav]").innerHTML = `<button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">↩</button>`;
+        $("[data-nav]").innerHTML = `<button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">⌖</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>✓</button>`;
       }
       $("[data-modes]").hidden = st.step === "box";
       dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === st.mode)));
@@ -397,6 +405,7 @@
           <div class="kq-acts"><button type="button" class="kq-btn" data-rebox>다시 둘러싸기</button><button type="button" class="kq-btn kq-btn--navy" data-go>맞아요, 세기</button></div></div>`;
         return;
       }
+      const toggle = (key, title, on = prefs[key]) => `<button class="kq-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
       const recordWasOpen = side.querySelector("details")?.open;
       const record = records(), line = g.rows - st.row;
       const repeat = record.repeat;
@@ -419,10 +428,18 @@
           ${seg("axis", st.axis, [["row", "단"], ["col", "코"]])}
           ${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"]])}
           ${seg("sens", st.sens, Object.entries(SENS_NAME))}
-          <label><input type="checkbox" data-labels ${st.labels ? "checked" : ""}> 연속 칸 수</label>
-          <label>최소 칸 수 <input type="number" min="1" max="20" data-minimum value="${st.minimum}"></label>
+          <section class="kq-settings-group"><h3>도안 표시</h3>
+          ${toggle("labels", "연속 칸 수", st.labels)}
+          <div class="kq-setting-row">최소 칸 수 <div class="kq-stepper"><button data-min-step="-1" aria-label="최소 칸 수 줄이기">−</button><output>${st.minimum}</output><button data-min-step="1" aria-label="최소 칸 수 늘리기">+</button></div></div>
+          <div>숫자 크기${seg("size", String(prefs.size), [["10","작게"],["11","보통"],["12","크게"]])}</div>
+          <div>격자 크기${seg("density", String(prefs.density || 9), [["6","섬세"],["9","보통"],["15","넓게"]])}</div>
+          ${toggle("highlight", "작업 단 강조")}${toggle("fade", "완료 단 희미하게")}
+          <label class="kq-range">완료 단 선명도 ${prefs.clarity}%<input type="range" min="0" max="100" value="${prefs.clarity}" data-clarity></label>
+          ${toggle("hide", "보조 정보 숨김")}</section>
+          <section class="kq-settings-group"><h3>작업 편의</h3>
+          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}</section>
           <button type="button" class="kq-btn" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 완료</button>
-          <button type="button" class="kq-btn" data-cur="-1"${st.cur <= 1 ? " disabled" : ""}>완료 기록 되돌리기</button>
+          <button type="button" class="kq-btn" data-cur="-1"${st.cur <= 1 && !records().finished ? " disabled" : ""}>완료 기록 되돌리기</button>
         </div>`;
     }
     const redraw = () => { drawSide(); paint(); };
@@ -439,13 +456,26 @@
         save(); redraw();
       }, 30);
     }
+    function autoFit() {
+      if (!st.grid) { fit(); return; }
+      const g = st.grid, span = Math.max(1, g.x1 - g.x0);
+      view.s = clamp((W() - 24) / span, .05, 40);
+      view.x = (W() - span * view.s) / 2 - g.x0 * view.s;
+      centerLine(); moved = true; paint();
+    }
     function go() {
       st.mode = "count"; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
-      moved = true; centerLine(); panel(false); save(); redraw();
+      moved = true; if (prefs.auto) autoFit(); else centerLine(); panel(false); save(); redraw();
     }
     // 지금 뜨는 단: +1 이면 다음 단으로 (다 뜬 단은 흐리게), 0 이면 그 단으로 돌아가기만
     function follow(d) {
-      const g = st.grid, was = st.cur;
+      const g = st.grid, was = st.cur, record = records();
+      if (d > 0 && (st.axis !== "row" || g.rows - st.row !== was || record.finished)) return;
+      if ((d > 0 && was === g.rows) || (d < 0 && record.finished)) {
+        record.finished = d > 0;
+        if (!project && o.step) o.step(d);
+        save(); redraw(); return;
+      }
       st.cur = clamp(st.cur + d, 1, g.rows);
       records().cur = st.cur;
       if (!project && d && st.cur !== was && o.step) { try { o.step(st.cur - was); } catch (e) {} }
@@ -556,8 +586,16 @@
       const s = b.dataset;
       if ("x" in s) close();
       else if ("panel" in s) panel(!dlg.classList.contains("kq-open"));
-      else if (s.z) { zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
-      else if ("fitv" in s) { moved = false; fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); }
+      else if (s.pref) {
+        if (s.pref === "labels") st.labels = !st.labels; else prefs[s.pref] = !prefs[s.pref];
+        if (s.pref === "auto" && prefs.auto) autoFit();
+        if (s.pref === "center" && prefs.center) centerLine();
+        save(); redraw();
+      }
+      else if (s.minStep) { st.minimum = clamp(st.minimum + Number(s.minStep), 1, 20); save(); redraw(); }
+      else if (s.size || s.density) { if (s.size) prefs.size = Number(s.size); else prefs.density = Number(s.density); save(); redraw(); }
+      else if (s.z) { if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
+      else if ("fitv" in s) { if (!locked) { tracking = true; autoFit(); save(); } }
       else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
@@ -600,6 +638,7 @@
       else if (s.sens) { st.sens = s.sens; st.pick = -1; save(); redraw(); }
     });
     dlg.addEventListener("change", (e) => {
+      if (e.target.matches("[data-clarity]")) { prefs.clarity = Number(e.target.value); save(); redraw(); return; }
       if (e.target.matches("[data-labels], [data-minimum]")) {
         st.labels = $("[data-labels]").checked; st.minimum = clamp(Number($("[data-minimum]").value) || 2, 1, 20); save(); redraw(); return;
       }
@@ -657,7 +696,7 @@
           fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
           if (project) st.cur = clamp(records().cur, 1, st.grid.rows);
           if (saved.view?.every(Number.isFinite) && saved.view.length === 3) { view.s = clamp(saved.view[0], .05, 40); view.x = saved.view[1] * W(); view.y = saved.view[2] * H(); tracking = false; }
-          else centerLine();
+          else if (prefs.auto) autoFit(); else centerLine();
           moved = true;
         } else fit();
         redraw();
