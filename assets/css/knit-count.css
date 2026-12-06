@@ -96,3 +96,45 @@
 .kq-follow__acts .kq-btn { min-height: 56px; font-size: 1rem; }
 .kq-btn:disabled { opacity: .45; cursor: default; }
 .kq-back { justify-self: start; min-height: 40px; padding: 0; border: 0; background: none; font-size: .9375rem; color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 칸 세기 작업 화면 */
+.kq .kq-in {
+  grid-template: "top top" auto "stage side" minmax(0, 1fr) "bottom side" auto / minmax(0, 1fr) 0;
+  transition: grid-template-columns .27s ease;
+}
+.kq.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) min(32vw, 250px); }
+.kq .kq-side { min-width: 0; visibility: hidden; overflow: auto; border-top: 0; background: rgba(246,250,247,.96); }
+.kq.kq-open .kq-side { visibility: visible; border-left: 1px solid #dce7df; }
+.kq .kq-top, .kq-bottom {
+  min-height: 48px; background: rgba(247,251,248,.91); backdrop-filter: blur(8px);
+  border-color: #dce7df; box-shadow: 0 1px 3px #233b2d14;
+}
+.kq .kq-top { padding-block: env(safe-area-inset-top, 0px) 0; }
+.kq-bottom {
+  grid-area: bottom; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  border-top: 1px solid #dce7df;
+}
+.kq-bottom .kq-zoom { position: static; flex-direction: row; gap: 0; }
+.kq-bottom button, .kq-bottom .kq-zoom button {
+  min-width: 44px; width: auto; height: 44px; padding: 0; border: 0; border-radius: 999px;
+  background: transparent; color: #294233; box-shadow: none; font-size: 18px; cursor: pointer;
+}
+.kq-bottom button:hover, .kq-bottom [aria-expanded="true"] { background: #e4eee7; }
+.kq-nav { display: flex; align-items: center; }
+.kq-nav[hidden] { display: none; }
+.kq-nav output { min-width: 44px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.kq-opts > label, .kq-opts > button { display: block; margin-block: 8px; }
+.kq-opts input[type="number"] { width: 55px; }
+@media (max-width: 620px) {
+  .kq.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) min(46vw, 200px); }
+  .kq.kq-open .kq-bottom .kq-zoom, .kq-bottom [data-fitv] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kq .kq-in { transition: none; }
+}
+.kq-nav input { width: 34px; height: 44px; font-size: 13px; text-align: center; border: 0; background: transparent; }
+.kq-nav output { min-width: 26px; }
+.kq-side details :is(input, select, textarea) { max-width: 100%; }
+.kq-side details label { display: block; margin-block: 6px; }
+.kq-side details button { display: block; min-height: 44px; }
