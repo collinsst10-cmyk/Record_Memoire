@@ -44,6 +44,7 @@ JJ.cloud = (function () {
   }
   function clearToken() {
     token = null;
+    user = null;
     try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
   }
   function restoreToken() {
@@ -174,12 +175,18 @@ JJ.cloud = (function () {
   }
 
   function signOut() {
+    const cleanKnit = JJ.knitDoc?.clearCache(user?.email?.toLowerCase());
     clearToken();
     try { if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) {}
     location.hash = "";
     // 이 브라우저에 남겨 둔 사진도 지움 (함께 쓰는 기기에서 다른 사람이 보지 않게)
-    disk.clear().then(() => location.reload());
+    Promise.allSettled([disk.clear(), cleanKnit]).then(() => location.reload());
   }
+
+  // 같은 기기의 다른 탭과 미리보기에도 계정 캐시 정리를 전파
+  window.addEventListener("storage", (event) => {
+    if (event.key === TOKEN_KEY && !event.newValue && user?.email) JJ.knitDoc?.clearCache(user.email.toLowerCase());
+  });
 
   /* ---------- 잠금 화면 ---------- */
   let booting = false;

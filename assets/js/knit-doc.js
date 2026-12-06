@@ -13,19 +13,26 @@ JJ.knitDoc = (function () {
   const PDF = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/";
   const PKG = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
   const TYPES = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
-  const MB = 1024 * 1024, MAX_FILE = 100 * MB, WHOLE = 15 * MB, PART = 8 * MB, MAX_FILES = 40, MAX_CACHE = 300 * 1024 * 1024;
+  const MB = 1024 * 1024, MAX_FILE = 100 * MB, WHOLE = 15 * MB, PART = 8 * MB, MAX_FILES = 40, MAX_CACHE = 240 * MB, MAX_MEMORY = 112 * MB, MAX_AGE = 45 * 86400000;
   const fail = (code, m) => Object.assign(new Error(m), { code });
 
   /* ---------- 이 브라우저의 파일 보관함 (IndexedDB) ---------- */
-  let dbP = null;
-  function db() {
-    return (dbP = dbP || new Promise((ok, no) => {
-      const r = indexedDB.open("jj-knit-files", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("files", { keyPath: "id" });
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => { dbP = null; no(r.error); };
-    }));
+  let dbP, privateP;
+  function openDb(name, stores) {
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(name, 1);
+      r.onupgradeneeded = () => stores.forEach((store) => r.result.createObjectStore(store, { keyPath: "id" }));
+      r.onsuccess = () => {
+        const d = r.result;
+        d.onversionchange = () => { d.close(); if (name === "jj-knit-files") dbP = null; else privateP = null; };
+        resolve(d);
+      };
+      r.onerror = () => reject(r.error);
+    });
   }
+  const db = () => (dbP ||= openDb("jj-knit-files", ["files"]).catch((e) => { dbP = null; throw e; }));
+  // 로컬 도안과 임시 사진 보관함은 그대로 두고 원격 파일 캐시만 분리
+  const privateDb = () => (privateP ||= openDb("jj-knit-private-files", ["cache", "cacheMeta"]).catch((e) => { privateP = null; throw e; }));
   async function tx(mode, run) {
     const d = await db();
     return new Promise((ok, no) => {
@@ -34,13 +41,76 @@ JJ.knitDoc = (function () {
       t.onerror = t.onabort = () => no(t.error || new Error("보관함 오류"));
     });
   }
-  async function keep(id, blob) {
-    await tx("readwrite", (s) => s.put({ id, blob, size: blob.size, at: Date.now() }));
-    if (!JJ.cloud.enabled) return; // 미리보기에서는 원본이 여기에만 있으므로 지우지 않음
-    const all = (await tx("readonly", (s) => s.getAll())).sort((a, b) => b.at - a.at);
-    let sum = 0;
-    const old = all.filter((x) => (sum += x.size) > MAX_CACHE && x.id !== id);
-    if (old.length) await tx("readwrite", (s) => old.forEach((x) => s.delete(x.id)));
+  const account = () => JJ.cloud.enabled ? (JJ.cloud.user()?.email || "").toLowerCase() : "local";
+  const fileVersion = (f) => JSON.stringify([f.id, f.size || 0, f.type || "", f.pages || 1, f.version || "", f.parts || []]);
+  const keyOf = (scope, patternId, f) => JSON.stringify([scope, patternId || "", fileVersion(f)]);
+  const memory = new Map(), pending = new Map(), generations = new Map(), revoked = new Set();
+  const diskBlobs = new WeakSet(), legacyChecked = new Set();
+  let memSize = 0;
+  const generation = (scope) => generations.get(scope) || 0;
+  function forgetMemory(key) {
+    const value = memory.get(key);
+    if (value) { memSize -= value.size; memory.delete(key); }
+  }
+  function remember(key, blob) {
+    forgetMemory(key);
+    memory.set(key, blob); memSize += blob.size;
+    while (memSize > MAX_MEMORY) forgetMemory(memory.keys().next().value);
+  }
+  const touchMemory = (key) => {
+    const blob = memory.get(key);
+    if (blob) { memory.delete(key); memory.set(key, blob); }
+    return blob;
+  };
+  async function cacheStores(mode, run) {
+    const d = await privateDb();
+    return new Promise((resolve, reject) => {
+      const t = d.transaction(["cache", "cacheMeta"], mode);
+      const req = run(t.objectStore("cache"), t.objectStore("cacheMeta"));
+      t.oncomplete = () => resolve(req?.result);
+      t.onabort = t.onerror = () => reject(t.error || new Error("도안 캐시 오류"));
+    });
+  }
+  const localKeep = (id, blob) => tx("readwrite", (store) => store.put({ id, blob, size: blob.size, at: Date.now() }));
+  async function keep(key, blob, scope, patternId, f, started) {
+    if (!patternId || !scope || revoked.has(scope)) return;
+    await cacheStores("readwrite", (cache, meta) => {
+      if (generation(scope) !== started || account() !== scope || revoked.has(scope)) return;
+      if (!JJ.knit.pattern(patternId)?.files.some((current) => fileVersion(current) === fileVersion(f))) return;
+      const now = Date.now();
+      cache.put({ id: key, blob });
+      meta.put({ id: key, scope, patternId, fileId: f.id, size: blob.size, at: now });
+      const get = meta.getAll();
+      get.onsuccess = () => {
+        let sum = 0;
+        for (const item of get.result.sort((a, b) => b.at - a.at)) {
+          const replaced = item.id !== key && item.scope === scope && item.patternId === patternId && item.fileId === f.id;
+          if (replaced || now - item.at > MAX_AGE || sum + item.size > MAX_CACHE) {
+            cache.delete(item.id); meta.delete(item.id);
+          } else sum += item.size;
+        }
+      };
+    });
+  }
+  async function readCache(key, scope, started) {
+    return cacheStores("readwrite", (cache, meta) => {
+      const req = cache.get(key), m = meta.get(key);
+      m.onsuccess = () => {
+        if (m.result && generation(scope) === started) meta.put({ ...m.result, at: Date.now() });
+      };
+      return req;
+    });
+  }
+  function removeCache(matches) {
+    return cacheStores("readwrite", (cache, meta) => {
+      const req = meta.openCursor();
+      req.onsuccess = () => {
+        const c = req.result;
+        if (!c) return;
+        if (matches(c.value)) { cache.delete(c.primaryKey); c.delete(); }
+        c.continue();
+      };
+    });
   }
   async function again(run) { // 조각 하나가 실패하면 두 번까지 다시
     for (let i = 0; ; i++) {
@@ -54,36 +124,91 @@ JJ.knitDoc = (function () {
       if (!url) throw fail("no_file", "원본 파일을 불러오지 못했어요.");
       return (await fetch(url)).blob();
     });
-    if (!f.parts) return get(f.id);
-    const out = [];
-    let n = 0;
-    const left = f.parts.map((id, i) => [id, i]);
-    const say = () => document.dispatchEvent(new CustomEvent("jj:knit-load", { detail: { id: f.id, pct: Math.round((n / f.parts.length) * 100) } }));
+    if (!f.parts?.length) {
+      const blob = await get(f.id);
+      if (f.size > 0 && blob.size !== f.size) throw fail("no_file", "원본 파일의 크기가 맞지 않아요.");
+      return blob;
+    }
+    const out = new Array(f.parts.length);
+    let next = 0, complete = 0;
+    const say = () => document.dispatchEvent(new CustomEvent("jj:knit-load", { detail: { id: f.id, pct: Math.round((complete / f.parts.length) * 100) } }));
     say();
-    await Promise.all([0, 1].map(async () => { for (let x; (x = left.shift()); ) { out[x[1]] = await get(x[0]); n++; say(); } })); // 두 개씩
+    await Promise.all(Array.from({ length: Math.min(f.parts.length, 2) }, async () => {
+      while (next < f.parts.length) {
+        const i = next++;
+        out[i] = await get(f.parts[i]);
+        complete++;
+        say();
+      }
+    }));
     const blob = new Blob(out, { type: f.type });
     if (blob.size !== f.size) throw fail("no_file", "원본 파일의 일부를 불러오지 못했어요.");
     return blob;
   }
-  const memory = new Map(); // id → Blob (이번 접속 동안)
-  async function blobOf(f) {
-    if (f.blob) return f.blob; // 아직 올리지 않은 파일(양식에서 쪽 고르기)
-    if (memory.has(f.id)) return memory.get(f.id);
-    let blob = null;
-    try { const hit = await tx("readonly", (s) => s.get(f.id)); blob = hit && hit.blob; } catch (e) {}
-    if (!blob && JJ.cloud.enabled) {
-      blob = await fromDrive(f);
-      keep(f.id, blob).catch(() => {});
-    }
-    if (!blob) throw fail("no_file", "원본 파일을 불러오지 못했어요.");
-    memory.set(f.id, blob);
-    return blob;
+  async function blobOf(f, patternId) {
+    if (f.blob) return f.blob;
+    const scope = account(), key = keyOf(scope, patternId, f), started = generation(scope);
+    if (JJ.cloud.enabled && !scope) throw fail("auth", "로그인 상태를 확인해 주세요.");
+    const hit = !revoked.has(scope) && touchMemory(key);
+    if (hit) return hit;
+    if (pending.has(key)) return pending.get(key);
+    const work = (async () => {
+      let blob, fromCache = false;
+      if (JJ.cloud.enabled) {
+        if (!legacyChecked.has(f.id)) { legacyChecked.add(f.id); unstash(f.id); }
+        const uploadKey = keyOf(scope, "", f);
+        const uploaded = touchMemory(uploadKey);
+        if (uploaded && uploadKey !== key) { forgetMemory(uploadKey); blob = uploaded; }
+        if (!blob && !revoked.has(scope)) {
+          try {
+            blob = (await readCache(key, scope, started))?.blob;
+            if (blob && (!f.size || f.size === blob.size)) { fromCache = true; diskBlobs.add(blob); }
+            else blob = null;
+          } catch (e) {}
+        }
+        if (!blob) {
+          try { blob = await fromDrive(f); }
+          catch (e) { if (!navigator.onLine) throw fail("offline", "이 기기에 저장된 원본이 없어요. 인터넷에 연결하고 다시 시도해 주세요."); throw e; }
+        }
+        if (generation(scope) !== started || account() !== scope) throw fail("auth", "로그인 상태가 바뀌었어요.");
+        if (!fromCache) keep(key, blob, scope, patternId, f, started).catch(() => {});
+      } else {
+        try { blob = (await tx("readonly", (store) => store.get(f.id)))?.blob; } catch (e) {}
+      }
+      if (!blob) throw fail("no_file", "원본 파일을 불러오지 못했어요.");
+      if (!revoked.has(scope)) remember(key, blob);
+      return blob;
+    })();
+    pending.set(key, work);
+    return work.finally(() => { if (pending.get(key) === work) pending.delete(key); });
   }
-  // 작성 중 임시 사진 (knit-mobile.js)
-  const stash = (id, blob) => tx("readwrite", (s) => s.put({ id, blob, size: blob.size, at: Date.now() }));
+  // 작성 중 임시 사진은 원본 캐시의 정리 대상에서 제외
+  const stash = localKeep;
   const stashed = async (id) => { const x = await tx("readonly", (s) => s.get(id)); return x && x.blob; };
   const unstash = (id) => tx("readwrite", (s) => s.delete(id)).catch(() => {});
-  const forget = (files) => { (files || []).forEach((f) => { memory.delete(f.id); tx("readwrite", (s) => s.delete(f.id)).catch(() => {}); }); };
+  function forget(files, patternId) {
+    const scope = account(), ids = new Set((files || []).map((f) => f.id));
+    for (const key of memory.keys()) {
+      const [own, doc, file] = JSON.parse(key);
+      if (own === scope && (!patternId || doc === patternId) && ids.has(JSON.parse(file)[0])) forgetMemory(key);
+    }
+    if (idlePdf && idlePdf.scope === scope && ids.has(idlePdf.fileId)) closeIdle();
+    if (JJ.cloud.enabled) removeCache((entry) => entry.scope === scope && (!patternId || entry.patternId === patternId) && ids.has(entry.fileId)).catch(() => {});
+    else for (const id of ids) unstash(id);
+  }
+  function clearCache(scope) {
+    if (!scope || scope === "local") return Promise.resolve();
+    revoked.add(scope);
+    generations.set(scope, generation(scope) + 1);
+    for (const key of memory.keys()) if (JSON.parse(key)[0] === scope) forgetMemory(key);
+    for (const key of pending.keys()) if (JSON.parse(key)[0] === scope) pending.delete(key);
+    if (idlePdf?.scope === scope) closeIdle();
+    const remoteIds = new Set(JJ.knit.patterns().flatMap((p) => p.files.map((f) => f.id)));
+    const legacy = tx("readwrite", (store) => remoteIds.forEach((id) => store.delete(id)));
+    return Promise.allSettled([legacy, removeCache((entry) => entry.scope === scope)]);
+  }
+
+  document.addEventListener("jj:auth", () => revoked.delete(account()));
 
   /* ---------- 파일 종류 ---------- */
   const typeOf = (file) => TYPES[(file.name.split(".").pop() || "").toLowerCase()] || (Object.values(TYPES).includes(file.type) ? file.type : "");
@@ -104,11 +229,12 @@ JJ.knitDoc = (function () {
       .catch(() => { libP = null; throw fail("pdf_lib", "PDF 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); }));
   }
   async function openPdf(blob) {
-    const lib = await pdfLib();
-    try {
-      return await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: PKG + "cmaps/", cMapPacked: true, standardFontDataUrl: PKG + "standard_fonts/", isEvalSupported: false }).promise;
-    } catch (e) {
-      throw fail("bad_pdf", e && e.name === "PasswordException" ? "비밀번호가 걸린 PDF 는 열 수 없어요." : "PDF 를 읽지 못했어요. 파일이 손상되지 않았는지 확인해 주세요.");
+    const [lib, data] = await Promise.all([pdfLib(), blob.arrayBuffer()]);
+    const loading = lib.getDocument({ data: new Uint8Array(data), cMapUrl: PKG + "cmaps/", cMapPacked: true, standardFontDataUrl: PKG + "standard_fonts/", isEvalSupported: false });
+    try { return await loading.promise; }
+    catch (e) {
+      loading.destroy().catch(() => {});
+      throw fail("bad_pdf", e?.name === "PasswordException" ? "비밀번호가 걸린 PDF 는 열 수 없어요." : "PDF 를 읽지 못했어요. 파일이 손상되지 않았는지 확인해 주세요.");
     }
   }
   // 파일 하나 → { pages, draw(i, 너비 px) → canvas, text(i), close }
@@ -123,15 +249,15 @@ JJ.knitDoc = (function () {
           c.width = Math.round(vp.width); c.height = Math.round(vp.height);
           const task = page.render({ canvasContext: c.getContext("2d"), viewport: vp, background: "#fff", intent: back ? "print" : "display" }); // back: 다른 탭을 보는 동안에도 멈추지 않게
           if (hold) hold(() => task.cancel());
-          await task.promise;
-          return c;
+          try { await task.promise; return c; }
+          catch (e) { c.width = c.height = 0; throw e; }
         },
         async ratio(i) { const v = (await pdf.getPage(i)).getViewport({ scale: 1 }); return v.height / v.width; },
         async text(i) {
           const t = await (await pdf.getPage(i)).getTextContent();
           return t.items.map((x) => (x.str || "") + (x.hasEOL ? "\n" : " ")).join("").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
         },
-        close() { pdf.destroy(); },
+        close() { pdf.destroy().catch(() => {}); },
       };
     }
     let bmp;
@@ -150,24 +276,102 @@ JJ.knitDoc = (function () {
       close() { bmp.close(); },
     };
   }
-  // 도안 전체를 하나의 문서처럼 (쪽 번호를 이어서). 필요한 파일만 그때 불러옴
-  function open(pattern) {
-    const files = pattern.files || [], opened = new Map();
-    let n = 0;
+  async function openSource(f, patternId, key) {
+    const blob = await blobOf(f, patternId);
+    try { return await openFile(blob, f.type); }
+    catch (error) {
+      if (!JJ.cloud.enabled || !["bad_pdf", "bad_image"].includes(error.code)) throw error;
+      forgetMemory(key);
+      await removeCache((entry) => entry.id === key).catch(() => {});
+      if (!diskBlobs.has(blob) || !navigator.onLine) throw error;
+      const fresh = await blobOf(f, patternId);
+      try { return await openFile(fresh, f.type); }
+      catch (freshError) {
+        forgetMemory(key);
+        await removeCache((entry) => entry.id === key).catch(() => {});
+        throw freshError;
+      }
+    }
+  }
+
+  let idlePdf = null, idleT;
+  function closeIdle() {
+    clearTimeout(idleT);
+    idlePdf?.source.close(); idlePdf = null;
+  }
+  // 필요한 파일만 열고, 마지막으로 본 PDF 한 개만 잠시 재사용
+  function open(pattern, { reuse = false } = {}) {
+    const files = pattern.files || [], opened = new Map(), scope = account(), started = generation(scope);
+    const patternId = pattern.id;
+    let n = 0, closed = false, active = "";
     const map = [];
     files.forEach((f) => { for (let i = 1; i <= Math.max(1, f.pages || 1); i++) map[++n] = { f, i }; });
-    const src = (p) => {
-      const { f } = map[p];
-      if (!opened.has(f.id)) { const job = blobOf(f).then((b) => openFile(b, f.type)); opened.set(f.id, job); job.catch(() => opened.delete(f.id)); }
-      return opened.get(f.id);
-    };
-    const cap = async (s, i, w) => { const r = await s.ratio(i); return Math.max(1, Math.min(w, Math.sqrt(16e6 / r))); }; // 캔버스가 너무 커지지 않게
+    function drop(key, entry) {
+      opened.delete(key);
+      entry.job.then((source) => source.close()).catch(() => {});
+    }
+    function prune() {
+      for (const [key, entry] of opened) {
+        if (opened.size <= 3) break;
+        if (key !== active && !entry.busy) drop(key, entry);
+      }
+    }
+    async function use(p, run, foreground) {
+      const slot = map[p];
+      if (!slot || closed) throw fail("no_page", "도안 쪽을 찾을 수 없어요.");
+      const { f, i } = slot, key = keyOf(scope, patternId, f);
+      if (foreground) active = key;
+      let entry = opened.get(key);
+      if (entry) opened.delete(key);
+      else {
+        let job;
+        if (reuse && !revoked.has(scope) && idlePdf?.key === key) {
+          clearTimeout(idleT); job = Promise.resolve(idlePdf.source); idlePdf = null;
+        } else {
+          if (f.type === TYPES.pdf) pdfLib().catch(() => {});
+          job = openSource(f, patternId, key);
+        }
+        entry = { job, f, busy: 0 };
+        job.catch(() => { if (opened.get(key) === entry) opened.delete(key); });
+      }
+      opened.set(key, entry);
+      ++entry.busy;
+      prune();
+      try {
+        const source = await entry.job;
+        if (closed) throw fail("no_page", "도안 열람을 닫았어요.");
+        return await run(source, i);
+      } finally { --entry.busy; prune(); }
+    }
+    const cap = (ratio, w) => Math.max(1, Math.min(w, Math.sqrt(16e6 / ratio)));
     return {
       pages: n,
-      async draw(p, width, hold) { const s = await src(p), i = map[p].i; return s.draw(i, await cap(s, i, width), hold); },
-      async text(p) { return (await src(p)).text(map[p].i); },
-      async image(p, longSide) { const s = await src(p), i = map[p].i, r = await s.ratio(i); return (await s.draw(i, r > 1 ? longSide / r : longSide, null, true)).toDataURL("image/jpeg", 0.82); },
-      close() { opened.forEach((job) => job.then((s) => s.close()).catch(() => {})); opened.clear(); },
+      draw(p, width, hold, foreground = Boolean(hold)) {
+        return use(p, async (source, i) => source.draw(i, cap(await source.ratio(i), width), hold), foreground);
+      },
+      prepare(p, current) {
+        if (!map[p] || !map[current] || map[p].f !== map[current].f) return null;
+        return use(p, (source, i) => source.ratio(i));
+      },
+      text(p) { return use(p, (source, i) => source.text(i)); },
+      image(p, longSide) {
+        return use(p, async (source, i) => {
+          const ratio = await source.ratio(i), canvas = await source.draw(i, ratio > 1 ? longSide / ratio : longSide, null, true);
+          try { return canvas.toDataURL("image/jpeg", 0.82); }
+          finally { canvas.width = canvas.height = 0; }
+        });
+      },
+      close() {
+        if (closed) return;
+        closed = true;
+        for (const [key, { job, f }] of opened) job.then((source) => {
+          if (!reuse || f.type !== TYPES.pdf || key !== active || account() !== scope || generation(scope) !== started || revoked.has(scope)) { source.close(); return; }
+          closeIdle();
+          idlePdf = { key, scope, fileId: f.id, source };
+          idleT = setTimeout(closeIdle, 45000);
+        }).catch(() => {});
+        opened.clear();
+      },
     };
   }
 
@@ -178,8 +382,11 @@ JJ.knitDoc = (function () {
     const bad = check(file);
     if (bad) throw fail("bad_file", bad);
     const type = typeOf(file), s = await openFile(file, type);
-    try { return { file, type, name: file.name.slice(0, 150), size: file.size, pages: s.pages, thumb: (await s.draw(1, 720, null, true)).toDataURL("image/jpeg", 0.82) }; }
-    finally { s.close(); }
+    let canvas;
+    try {
+      canvas = await s.draw(1, 720, null, true);
+      return { file, type, name: file.name.slice(0, 150), size: file.size, pages: s.pages, thumb: canvas.toDataURL("image/jpeg", 0.82) };
+    } finally { if (canvas) canvas.width = canvas.height = 0; s.close(); }
   }
   const base64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(fail("read", "파일을 읽지 못했어요.")); r.readAsDataURL(blob); });
   // say(퍼센트), made(드라이브에 만든 파일 id): 저장하지 않고 닫으면 정리하도록 바로 알려 줌
@@ -197,10 +404,14 @@ JJ.knitDoc = (function () {
         parts.push(await send(`${x.name}.${String(i + 1).padStart(2, "0")}of${total}`, "application/octet-stream", x.file.slice(i * PART, (i + 1) * PART)));
       }
     }
-    try { await keep(id, x.file); } catch (e) { if (!JJ.cloud.enabled) throw fail("quota", "이 브라우저의 저장 공간이 부족해요."); }
-    memory.set(id, x.file);
-    return { id, name: x.name, type: x.type, size: x.size, pages: x.pages, ...(parts ? { parts } : {}) };
+    const file = { id, name: x.name, type: x.type, size: x.size, pages: x.pages, ...(parts ? { parts } : {}) };
+    if (!JJ.cloud.enabled) {
+      try { await localKeep(id, x.file); } catch (e) { throw fail("quota", "이 브라우저의 저장 공간이 부족해요."); }
+    }
+    remember(keyOf(account(), "", file), x.file);
+    return file;
   }
+
   async function uploadThumb(dataUrl) {
     if (JJ.cloud.enabled) return { id: (await JJ.cloud.api("upload", { data: dataUrl.split(",")[1] })).photo.id };
     const im = new Image(); im.src = dataUrl; await im.decode();
@@ -210,8 +421,8 @@ JJ.knitDoc = (function () {
   }
   async function thumbOf(f) { const s = await openFile(await blobOf(f), f.type); try { return (await s.draw(1, 720, null, true)).toDataURL("image/jpeg", 0.82); } finally { s.close(); } }
   const discard = (ids) => { if (JJ.cloud.enabled && ids.length) JJ.cloud.discard(ids.map((id) => ({ id }))); else forget(ids.map((id) => ({ id }))); };
-  async function download(f) {
-    const url = URL.createObjectURL(await blobOf(f)), a = document.createElement("a");
+  async function download(f, patternId) {
+    const url = URL.createObjectURL(await blobOf(f, patternId)), a = document.createElement("a");
     a.href = url; a.download = f.name || "도안"; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
@@ -393,5 +604,5 @@ JJ.knitDoc = (function () {
     return { body, flagged, model: "다른 AI 결과", imgPages: [...used].filter((n) => (texts[n] || "").length < 40).sort((x, y) => x - y), partial: "" };
   }
 
-  return { TYPES, MAX_FILES, MAX_PAGES, SECS, check, baseName, prepare, upload, uploadThumb, thumbOf, discard, forget, stash, stashed, unstash, download, open, blank, tidy, filled, isEmpty, merge, verify, plain, aiInfo, analyze, prompt, adopt };
+  return { TYPES, account, fileVersion, clearCache, MAX_FILES, MAX_PAGES, SECS, check, baseName, prepare, upload, uploadThumb, thumbOf, discard, forget, stash, stashed, unstash, download, open, blank, tidy, filled, isEmpty, merge, verify, plain, aiInfo, analyze, prompt, adopt };
 })();

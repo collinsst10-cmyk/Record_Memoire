@@ -242,7 +242,7 @@
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
-    try { saved = o.key ? JSON.parse(localStorage.getItem(KEY(o.key)) || "null") : null; } catch (e) {}
+    try { saved = o.key ? JSON.parse(localStorage.getItem(KEY(o.key)) || (o.legacyKey && localStorage.getItem(KEY(o.legacyKey))) || "null") : null; } catch (e) {}
     // st: 화면 상태. grid 는 그림 픽셀 좌표(저장할 때는 0~1 비율)
     const st = { step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false };
     let cl = null, clKey = "";
