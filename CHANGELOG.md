@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+## 2026-12-06
+
+- ChatGPT · chatgpt/joancoan-ipad-preview — **v3.24** 관리자에 조안코안 아이패드 도안 뷰어 시안 추가. 세로·가로 전환, 정리본, 쪽과 단수 조작 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_joancoan-ipad-preview.md)
+
 ## 2026-12-05
 
 - Claude · claude/project-thread-o268yo — **v3.23** 조안코안 도안 「칸 세기」: 도안 그림에서 격자를 저절로 찾고(못 찾으면 직접 맞춤), 줄을 누르면 「흰색 8 · 노랑 9 · 빨강 6」처럼 같은 색이 이어진 칸 수, 누른 묶음은 칸마다 번호, 「지금 뜨는 단」 +1 로 따라가며 뜬 단은 흐리게(단수 카운터와 같이) · 아이패드 손가락 조작 (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261205_knit-count.md)
