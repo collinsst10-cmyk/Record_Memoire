@@ -5,6 +5,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-06
 
+- ChatGPT · chatgpt/knit-count-toolbar — **v3.27** 도안 상단에서 칸 세기 바로가기 강조, 단수 카운터와 전체화면을 더보기로 이동 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_knit-count-toolbar.md)
+
 - ChatGPT · chatgpt/knit-viewer-focus — **v3.26** 조안코안 도안 집중 열람, 인접 쪽 준비, 계정별 원본 캐시와 작업 위치 복원 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_knit-viewer-focus.md)
 
 - ChatGPT · chatgpt/joancoan-live-ipad-preview — **v3.25** 관리자에서 실제 조안코안 화면을 아이패드용 기기 스타일로 탐색. 아이패드 메인 메뉴는 조안코안과 여행계획 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_live-ipad-preview.md)

@@ -60,6 +60,7 @@
   display: inline-grid; place-items: center; flex: none; min-width: 44px; min-height: 44px; padding: 0;
   border: 0; border-radius: 0; background: none; color: inherit; text-decoration: none; font-size: 20px; line-height: 1;
 }
+.kp-reader .kp-tool-count { padding-inline: 12px; font-size: 14px; white-space: nowrap; }
 .kp-control:hover, .kp-actions button:hover { background: #eee; }
 .kp-reader .kp-number, .kp-reader .kp-number > input {
   padding: 0; text-align: center; min-height: 44px; margin: 0;
@@ -73,6 +74,9 @@
   width: min(230px, 96%); border: 1px solid var(--kp-line); border-radius: 8px; background: #fafafa;
 }
 .kp-actions button { flex: none; min-height: 44px; border: 0; padding: 0 12px; background: none; color: inherit; text-align: left; font-size: 14px; }
+.kp-actions .kp-row-count { justify-content: flex-end; border-inline-start: 0; border-bottom: 1px solid var(--kp-line); }
+.kp-row-count > span { margin-inline: 12px auto; font-size: 13px; }
+.kp-row-count .kp-control { padding: 0; font-size: 18px; text-align: center; }
 .kp-actions p { margin: 0; padding: 8px 12px; font-size: 13px; color: var(--kp-sub); border-bottom: 1px solid var(--kp-line); }
 .kp-reader-view { flex: 1; min-height: 0; display: flex; }
 .kp-stage { flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: #f4f4f4; }
@@ -97,7 +101,6 @@
 @media (max-width: 540px) {
   .kp-name { width: 1px; height: 1px; position: absolute; overflow: hidden; clip-path: inset(50%); }
   .kp-toolbar { justify-content: space-between; }
-  .kp-tool-count { display: none !important; }
 }
 @media (max-width: 470px) {
   .kp-toolbar > .kp-control, .kp-group .kp-control { min-width: 34px; }
