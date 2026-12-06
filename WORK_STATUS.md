@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ChatGPT | 검증 완료 · PR 준비 | chatgpt/knit-viewer-focus | 도안 뷰어 집중 레이아웃·로딩·복원, knit-patterns.js/CSS, knit-doc.js, 관련 캐시 | 082819d | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_knit-viewer-focus.md |
+| ChatGPT | 검증 완료 · PR 준비 | chatgpt/knit-count-toolbar | 도안 상단은 칸 세기와 쪽 이동, 단수·전체화면은 더보기 | a69f9a2 | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_knit-count-toolbar.md |
+| ChatGPT | 완료 (PR #154, 배포) | chatgpt/knit-viewer-focus | 도안 뷰어 집중 레이아웃·로딩·복원, knit-patterns.js/CSS, knit-doc.js, 관련 캐시 | 082819d | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_knit-viewer-focus.md |
 | ChatGPT | PR 검토 | chatgpt/joancoan-live-ipad-preview | 관리자 시안을 운영 화면으로 교체, 공통 아이패드 메뉴 및 조안코안 기기 스타일 | c087c37 | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_live-ipad-preview.md |
 | ChatGPT | 완료 (PR #152, 배포) | chatgpt/joancoan-ipad-preview | 관리자 조안코안 아이패드 미리보기: admin.js, admin-knit-preview.js · CSS, index.html, config.js | cf7cb9d | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_joancoan-ipad-preview.md |
 | Claude | 완료 (사용자 「배포해」 2026-12-05 → 병합 · 배포) | claude/project-thread-o268yo | **v3.23** 조안코안 도안 칸 세기(사용자 요청 「노랑이 14칸인지 15칸인지 헷갈려」): 새 `assets/js/knit-count.js` · `assets/css/knit-count.css`, `views/knit-patterns.js`(도구 줄 「칸 세기」 버튼 · 목록 「사진으로 바로 세기」), `config.js`(버전 한 칸) · `index.html`(로드 · ?v=), `AGENTS.md` | fa6f699 | 조안코안 도안 보기를 고치는 열린 PR 없음. config.js 버전은 병합 직전 다음 번호 | handoff/HANDOFF_FROM_CLAUDE_20261205_knit-count.md |
