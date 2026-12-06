@@ -352,19 +352,19 @@
           <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"> / <span data-total>${p.pages || 1}</span></label>
           <button type="button" class="kp-control" data-step="1" aria-label="다음 쪽">›</button>
         </div>
-        <div class="kp-group" role="group" aria-label="단수 카운터">
-          <button type="button" class="kp-control" data-cnt="-1" aria-label="한 단 빼기">−</button>
-          <input class="kp-number" data-n inputmode="numeric" maxlength="5" value="${Number(m?.n) || 0}" aria-label="현재 단수">
-          <button type="button" class="kp-control" data-cnt="1" aria-label="한 단 더하기">+</button>
-        </div>
-        <button type="button" class="kp-control kp-tool-count" data-count aria-label="칸 세기" title="칸 세기">▦</button>
-        <button type="button" class="kp-control" data-full aria-label="전체화면" title="전체화면">⤢</button>
+        <button type="button" class="kp-control kp-tool-count" data-count>칸 세기</button>
         <button type="button" class="kp-control" data-acts aria-label="더보기" aria-controls="kp-actions" aria-expanded="false">⋯</button>
       </header>
       <div id="kp-actions" class="kp-actions" data-actions hidden>
         <p data-sub></p>
+        <div class="kp-group kp-row-count" role="group" aria-label="단수 카운터">
+          <span>단수</span>
+          <button type="button" class="kp-control" data-cnt="-1" aria-label="한 단 빼기">−</button>
+          <input class="kp-number" data-n inputmode="numeric" maxlength="5" value="${Number(m?.n) || 0}" aria-label="현재 단수">
+          <button type="button" class="kp-control" data-cnt="1" aria-label="한 단 더하기">+</button>
+        </div>
         <button type="button" data-railbtn>쪽 목록</button><button type="button" data-fold>정리본 · 메모</button>
-        <button type="button" data-focus>집중 모드</button><button type="button" data-count>칸 세기</button>
+        <button type="button" data-focus>집중 모드</button><button type="button" data-full>전체화면</button>
         <button type="button" data-zoom="-1">축소</button><button type="button" data-zoom="1">확대</button>
         <button type="button" data-fit>너비 맞춤 <span data-pct>100%</span></button>
         <button type="button" data-wake aria-pressed="false" hidden>화면 켜짐 유지</button>
@@ -796,6 +796,7 @@
       else if ("fit" in s) { setZoom(1); stage.scrollLeft = 0; setActs(false); }
       else if ("focus" in s) focusReader(true);
       else if ("full" in s) {
+        setActs(false);
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
         else if (area.requestFullscreen) area.requestFullscreen().catch(() => focusReader(true));
         else focusReader(true);
@@ -844,7 +845,7 @@
       if (e.key === "ArrowRight" || e.key === "PageDown") { if (e.key === "PageDown" && e.target.closest("[data-pane]")) return; e.preventDefault(); go(page + 1); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { if (e.key === "PageUp" && e.target.closest("[data-pane]")) return; e.preventDefault(); go(page - 1); }
     };
-    const onFull = () => { const b = $("[data-full]"); if (b) { const name = document.fullscreenElement ? "전체화면 끝내기" : "전체화면"; b.setAttribute("aria-label", name); b.title = name; } };
+    const onFull = () => { $("[data-full]").textContent = document.fullscreenElement ? "전체화면 끝내기" : "전체화면"; };
     // 저장소가 바뀌면(내 저장 · 상대방의 변경) 바뀐 부분만
     let sig = "";
     const signature = () => JSON.stringify([note(), memoText(), D().worksOf(id).map((w) => [w.id, w.name, w.date, w.cover])]);

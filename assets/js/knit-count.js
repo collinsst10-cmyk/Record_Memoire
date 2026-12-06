@@ -236,20 +236,32 @@
         <div class="kq-seg kq-mode" role="tablist" aria-label="할 일" data-modes hidden><button type="button" role="tab" data-mode="count">세기</button><button type="button" role="tab" data-mode="grid">격자 맞추기</button></div>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p>
-        <div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="전체 보기">⤢</button></div></div>
-      <aside class="kq-side" data-side aria-live="polite"></aside></div>`;
+        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="전체 보기">⤢</button></div><div class="kq-nav" data-nav></div><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></footer>
+      <aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
     document.body.append(dlg);
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
     try { saved = o.key ? JSON.parse(localStorage.getItem(KEY(o.key)) || (o.legacyKey && localStorage.getItem(KEY(o.legacyKey))) || "null") : null; } catch (e) {}
     // st: 화면 상태. grid 는 그림 픽셀 좌표(저장할 때는 0~1 비율)
-    const st = { step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false };
+    const st = { minimum: clamp(Number(saved?.minimum) || 2, 1, 20), labels: saved?.labels !== false, step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false };
+    const projects = new Map(Object.entries(saved?.projects || {}));
+    let project = projects.has(saved?.project) ? saved.project : "";
+    const records = () => {
+      if (!projects.has(project)) projects.set(project, { cur: st.cur, bookmarks: [], notes: {}, repeat: null });
+      return projects.get(project);
+    };
+    let priorLine = null, locked = false, tracking = true;
+    function lineChange() { priorLine = { axis: st.axis, row: st.row, col: st.col }; tracking = true; }
+    function visit(n) {
+      lineChange(); st.axis = "row"; st.row = st.grid.rows - clamp(n, 1, st.grid.rows);
+      st.pick = -1; centerLine(); save(); redraw();
+    }
     let cl = null, clKey = "";
     const save = () => {
       if (!o.key || !st.grid || !img) return;
       const g = st.grid;
-      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: st.cur })); } catch (e) {}
+      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels })); } catch (e) {}
     };
     const colors = () => {
       const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join();
@@ -263,7 +275,7 @@
     const W = () => stage.clientWidth, H = () => stage.clientHeight;
     function fit(b) {
       if (!img) return;
-      const [x0, y0, x1, y1] = b || [0, 0, img.w, img.h], pad = 28, right = 78; // 오른쪽은 확대 단추 자리
+      const [x0, y0, x1, y1] = b || [0, 0, img.w, img.h], pad = 10, right = 0; // 오른쪽은 확대 단추 자리
       view.s = Math.min((W() - pad - right) / (x1 - x0), (H() - pad * 2) / (y1 - y0));
       view.x = pad + (W() - pad - right - (x1 - x0) * view.s) / 2 - x0 * view.s;
       view.y = (H() - (y1 - y0) * view.s) / 2 - y0 * view.s;
@@ -314,52 +326,27 @@
       const [ox0, oy0] = P(0, 0), [ox1, oy1] = P(g.cols, g.rows);
       ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2; ctx.strokeRect(ox0, oy0, ox1 - ox0, oy1 - oy0);
       if (st.mode === "grid") { [[ox0, oy0], [ox1, oy0], [ox0, oy1], [ox1, oy1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,224,138,.95)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#1F3A5F"; ctx.stroke(); }); return; }
-      // 세기: 고른 줄 밖은 옅게 가림 (줄자)
       const line = st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1];
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
-      ctx.fillStyle = "rgba(255,250,236,.66)";
-      ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.fill("evenodd");
-      // 다 뜬 단(지금 뜨는 단보다 아래)은 한 겹 더 흐리게 — 고른 줄은 가리지 않음
-      if (st.cur > 1) {
-        const [, dy0] = P(0, g.rows - st.cur + 1), [, dy1] = P(0, g.rows);
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.clip("evenodd");
-        ctx.fillStyle = "rgba(226,217,190,.78)"; ctx.fillRect(ox0, dy0, ox1 - ox0, dy1 - dy0);
-        ctx.restore();
-        ctx.strokeStyle = "rgba(31,58,95,.55)"; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(ox0, dy0); ctx.lineTo(ox1, dy0); ctx.stroke(); ctx.setLineDash([]);
-      }
-      ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2.5; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0);
+      ctx.strokeStyle = "#466550"; ctx.lineWidth = 1; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0);
       // 색 묶음마다 테두리 + 칸 수
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
-      const fs = clamp(cs * 0.6, 11, 16);
-      ctx.font = `600 ${fs}px Paperlogy, "Apple SD Gothic Neo", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      runs.forEach((run, i) => {
-        const rs = run.cells.map(cellRect), x0 = Math.min(...rs.map((q) => q[0])), y0 = Math.min(...rs.map((q) => q[1])), x1 = Math.max(...rs.map((q) => q[2])), y1 = Math.max(...rs.map((q) => q[3]));
-        const on = i === st.pick;
-        if (on) { ctx.fillStyle = "rgba(255,224,138,.28)"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); }
-        ctx.strokeStyle = on ? "#C98A00" : "rgba(31,58,95,.85)"; ctx.lineWidth = on ? 3 : 1.5;
-        ctx.strokeRect(x0 + 1.5, y0 + 1.5, x1 - x0 - 3, y1 - y0 - 3);
-        // 칸 수 이름표 (가로 줄은 위 · 아래 번갈아, 세로 줄은 오른쪽 · 왼쪽 번갈아)
-        if (on) ctx.font = `600 ${fs + 4}px Paperlogy, "Apple SD Gothic Neo", sans-serif`;
-        const t = String(run.n), tw = ctx.measureText(t).width + (on ? 18 : 12), th = fs + (on ? 14 : 8);
-        let cx, cy;
-        if (st.axis === "row") { cx = (x0 + x1) / 2; cy = i % 2 ? y1 + th / 2 + 4 : y0 - th / 2 - 4; }
-        else { cy = (y0 + y1) / 2; cx = i % 2 ? x0 - tw / 2 - 4 : x1 + tw / 2 + 4; }
-        pill(cx, cy, tw, th, t, on);
-        if (on) ctx.font = `600 ${fs}px Paperlogy, "Apple SD Gothic Neo", sans-serif`;
-        // 고른 묶음은 칸마다 번호
-        if (on && cs >= 15) {
-          ctx.font = `500 ${clamp(cs * 0.42, 9, 14)}px Paperlogy, sans-serif`;
-          rs.forEach((q, j) => { const mx = (q[0] + q[2]) / 2, my = (q[1] + q[3]) / 2; ctx.fillStyle = "rgba(255,253,244,.9)"; ctx.beginPath(); ctx.arc(mx, my, Math.min(cs * 0.36, 12), 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#1F3A5F"; ctx.fillText(String(j + 1), mx, my + 0.5); });
-          ctx.font = `600 ${fs}px Paperlogy, "Apple SD Gothic Neo", sans-serif`;
-        }
+      const fs = 11;
+      ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      let edge = -Infinity;
+      runs.forEach((run) => {
+        if (!st.labels || run.n < st.minimum || cs < 9) return;
+        const rs = run.cells.map(cellRect), x0 = Math.min(...rs.map(q => q[0])), x1 = Math.max(...rs.map(q => q[2])), y0 = Math.min(...rs.map(q => q[1])), y1 = Math.max(...rs.map(q => q[3]));
+        const horizontal = st.axis === "row", axis = horizontal ? (x0 + x1) / 2 : (y0 + y1) / 2;
+        const t = String(run.n), radius = horizontal ? ctx.measureText(t).width / 2 + 2 : fs / 2 + 2;
+        if (Math.abs(axis - edge) < radius * 2 + 3) return;
+        edge = axis;
+        ctx.fillStyle = "#263c30";
+        ctx.fillText(t, horizontal ? axis : x1 + 9, horizontal ? y0 - 7 : axis);
       });
     }
-    function pill(cx, cy, w, h, t, on) {
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2) : ctx.rect(cx - w / 2, cy - h / 2, w, h);
-      ctx.fillStyle = on ? "#FFE08A" : "#1F3A5F"; ctx.fill();
-      if (on) { ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2.5; ctx.stroke(); }
-      ctx.fillStyle = on ? "#1F3A5F" : "#FFF7D6"; ctx.fillText(t, cx, cy + 0.5);
-    }
+
+
     function rectDash(b) {
       const [ax, ay] = toScr(b[0], b[1]), [bx, by] = toScr(b[2], b[3]);
       ctx.fillStyle = "rgba(168,198,231,.18)"; ctx.fillRect(ax, ay, bx - ax, by - ay);
@@ -369,7 +356,23 @@
     /* ---------- 오른쪽(아래) 칸 ---------- */
     const seg = (name, cur, opts) => `<div class="kq-seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
     const sw = (rgb) => `<i class="kq-sw" style="background:rgb(${rgb.join(",")})"></i>`;
+    function panel(open) {
+      dlg.classList.toggle("kq-open", open);
+      $("[data-panel]").setAttribute("aria-expanded", String(open));
+    }
+    function centerLine() {
+      if (st.axis !== "row" || !st.grid) return;
+      const g = st.grid;
+      view.y = H() / 2 - (g.y0 + (st.row + .5) * (g.y1 - g.y0) / g.rows) * view.s;
+    }
     function drawSide() {
+      $("[data-nav]").hidden = st.mode !== "count" || st.step !== "grid";
+      if (!$("[data-nav]").hidden) {
+        const row = st.axis === "row";
+        const index = row ? st.grid.rows - st.row : st.col + 1;
+        const max = row ? st.grid.rows : st.grid.cols;
+        $("[data-nav]").innerHTML = `<button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">↩</button>`;
+      }
       $("[data-modes]").hidden = st.step === "box";
       dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === st.mode)));
       if (!img) { side.innerHTML = ""; return; }
@@ -394,31 +397,32 @@
           <div class="kq-acts"><button type="button" class="kq-btn" data-rebox>다시 둘러싸기</button><button type="button" class="kq-btn kq-btn--navy" data-go>맞아요, 세기</button></div></div>`;
         return;
       }
-      const c = colors(), runs = runsOf(st, c), pick = runs[st.pick];
-      const lineName = st.axis === "row" ? `아래에서 <b>${g.rows - st.row}</b>단째` : `${st.dir === "rtl" ? "오른쪽" : "왼쪽"}에서 <b>${st.dir === "rtl" ? g.cols - st.col : st.col + 1}</b>번째 코`;
-      const from = st.axis === "row" ? (st.dir === "rtl" ? "오른쪽" : "왼쪽") : "아래";
-      const where = (run) => { const a = runs.slice(0, runs.indexOf(run)).reduce((s, x) => s + x.n, 0) + 1; return run.n === 1 ? `${a}번째` : `${a}~${a + run.n - 1}번째`; };
-      const tot = {};
-      runs.forEach((r) => { tot[r.id] = (tot[r.id] || 0) + r.n; });
-      const away = st.axis !== "row" || g.rows - st.row !== st.cur;
-      side.innerHTML = `<div class="kq-card kq-follow">
-          <div class="kq-follow__now"><span class="kq-lab">지금 뜨는 단</span><p><b>${st.cur}</b>단 <small>/ ${g.rows}단</small></p></div>
-          <div class="kq-follow__acts"><button type="button" class="kq-btn" data-cur="-1" aria-label="한 단 되돌리기"${st.cur <= 1 ? " disabled" : ""}>−1</button><button type="button" class="kq-btn kq-btn--navy" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 다 떴어요 +1</button></div>
-          ${away ? '<button type="button" class="kq-back" data-curgo>지금 뜨는 단으로 돌아가기</button>' : ""}
-          ${o.step ? '<p class="kq-p kq-sub">도안 화면의 단수 카운터도 같이 올라가요.</p>' : ""}
-        </div>
-        <div class="kq-card">
-          ${seg("axis", st.axis, [["row", "가로 줄 (단)"], ["col", "세로 줄 (코)"]])}
-          <div class="kq-line"><button type="button" class="kq-arrow" data-mv="-1" aria-label="${st.axis === "row" ? "윗단" : "왼쪽 코"}">${st.axis === "row" ? "▲" : "◀"}</button><p>${lineName}</p><button type="button" class="kq-arrow" data-mv="1" aria-label="${st.axis === "row" ? "아랫단" : "오른쪽 코"}">${st.axis === "row" ? "▼" : "▶"}</button></div>
-          <div class="kq-big" data-big>${pick ? `${sw(c.groups[pick.id].rgb)}<b>${esc(c.groups[pick.id].name)}</b><strong>${pick.n}</strong><span>칸</span><small>${from}부터 ${where(pick)}</small>` : `<small>칸을 누르면 그 색이 몇 칸 이어지는지 크게 보여 줘요.</small>`}</div>
-          <p class="kq-lab">${from}부터 읽은 순서 · 모두 ${runs.reduce((s, r) => s + r.n, 0)}칸</p>
-          <ol class="kq-runs">${runs.map((r, i) => `<li><button type="button" data-run="${i}" aria-pressed="${i === st.pick}">${sw(c.groups[r.id].rgb)}<span>${esc(c.groups[r.id].name)}</span><b>${r.n}</b></button></li>`).join("")}</ol>
-          <p class="kq-tot">${Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${sw(c.groups[id].rgb)}${esc(c.groups[id].name)} 모두 ${n}`).join("<i>·</i>")}</p>
-        </div>
-        <div class="kq-card kq-opts">
-          <div><span class="kq-lab">읽는 방향</span>${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"]])}</div>
-          <div><span class="kq-lab">색 구분</span>${seg("sens", st.sens, Object.entries(SENS_NAME))}</div>
-          <p class="kq-p kq-sub">색이 비슷해 한 묶음으로 합쳐지거나 나뉘면 「색 구분」을 바꿔 보세요. 색 이름은 그림 색으로 어림한 거라 견본 색으로 확인해 주세요.</p>
+      const recordWasOpen = side.querySelector("details")?.open;
+      const record = records(), line = g.rows - st.row;
+      const repeat = record.repeat;
+      side.innerHTML = `<div class="kq-opts">
+          <button class="kq-btn" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 취소</button>
+          <button class="kq-btn" data-lock type="button" aria-pressed="${locked}">터치 잠금</button>
+          <details ${recordWasOpen ? "open" : ""}><summary>작업 기록</summary>
+            <label>제작 작업 <select data-project><option value="">기본</option>${[...projects.keys()].filter(Boolean).map(k => `<option value="${esc(k)}" ${k === project ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
+            <label>작업 이름 <input data-new-project maxlength="40"></label><button class="kq-btn" data-add-project type="button">추가</button>
+            <label>북마크 이름 <input data-bookmark-name maxlength="40"></label><button class="kq-btn" data-bookmark type="button">이 단 저장</button>
+            ${record.bookmarks.map(b => `<button class="kq-btn" data-jump="${b.line}" type="button">${esc(b.name)} · ${b.line}단</button>`).join("")}
+            <label>${line}단 메모 <textarea data-note maxlength="240">${esc(record.notes[line] || "")}</textarea></label>
+            <button class="kq-btn" data-note-save type="button">저장</button><button class="kq-btn" data-note-delete type="button">삭제</button>
+            <label>시작 <input data-repeat-from type="number" min="1" max="${g.rows}" value="${repeat?.from ?? line}"></label>
+            <label>종료 <input data-repeat-to type="number" min="1" max="${g.rows}" value="${repeat?.to ?? line}"></label>
+            <label>목표 <input data-repeat-goal type="number" min="1" max="999" value="${repeat?.goal ?? 1}"></label>
+            <button class="kq-btn" data-repeat-save type="button">반복 구간 저장</button>
+            ${repeat ? `<button class="kq-btn" data-repeat-done type="button" ${repeat.count >= repeat.goal ? "disabled" : ""}>반복 완료 ${repeat.count}/${repeat.goal}</button>` : ""}
+          </details>
+          ${seg("axis", st.axis, [["row", "단"], ["col", "코"]])}
+          ${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"]])}
+          ${seg("sens", st.sens, Object.entries(SENS_NAME))}
+          <label><input type="checkbox" data-labels ${st.labels ? "checked" : ""}> 연속 칸 수</label>
+          <label>최소 칸 수 <input type="number" min="1" max="20" data-minimum value="${st.minimum}"></label>
+          <button type="button" class="kq-btn" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 완료</button>
+          <button type="button" class="kq-btn" data-cur="-1"${st.cur <= 1 ? " disabled" : ""}>완료 기록 되돌리기</button>
         </div>`;
     }
     const redraw = () => { drawSide(); paint(); };
@@ -437,31 +441,34 @@
     }
     function go() {
       st.mode = "count"; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
-      save(); redraw();
+      moved = true; centerLine(); panel(false); save(); redraw();
     }
     // 지금 뜨는 단: +1 이면 다음 단으로 (다 뜬 단은 흐리게), 0 이면 그 단으로 돌아가기만
     function follow(d) {
       const g = st.grid, was = st.cur;
       st.cur = clamp(st.cur + d, 1, g.rows);
-      if (d && st.cur !== was && o.step) { try { o.step(st.cur - was); } catch (e) {} }
+      records().cur = st.cur;
+      if (!project && d && st.cur !== was && o.step) { try { o.step(st.cur - was); } catch (e) {} }
       st.axis = "row"; st.row = g.rows - st.cur; st.pick = -1;
       const ch = (g.y1 - g.y0) / g.rows;
       show([g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch]);
-      save(); redraw();
+      moved = true; centerLine(); save(); redraw();
     }
     function move(d) {
+      lineChange();
       const g = st.grid;
       if (st.axis === "row") st.row = clamp(st.row + d, 0, g.rows - 1); else st.col = clamp(st.col + d, 0, g.cols - 1); // d: 화면 기준 위(−) · 아래(+) / 왼쪽(−) · 오른쪽(+)
       st.pick = -1;
       const cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows;
       show(st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1]);
-      save(); redraw();
+      moved = true; centerLine(); save(); redraw();
     }
     // 누른 칸 → 그 줄 · 그 색 묶음
     function tap(sx, sy) {
       if (st.mode !== "count") return;
       const g = st.grid, [x, y] = toImg(sx, sy), c = Math.floor(((x - g.x0) / (g.x1 - g.x0)) * g.cols), r = Math.floor(((y - g.y0) / (g.y1 - g.y0)) * g.rows);
       if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return;
+      lineChange();
       if (st.axis === "row") st.row = r; else st.col = c;
       const runs = runsOf(st, colors()), k = r * g.cols + c;
       st.pick = runs.findIndex((run) => run.cells.includes(k));
@@ -483,6 +490,7 @@
     cv.addEventListener("pointerdown", (e) => {
       if (!img || (e.pointerType === "mouse" && e.button)) return;
       e.preventDefault();
+      if (locked) return;
       cv.setPointerCapture(e.pointerId);
       const p = pos(e);
       pts.set(e.pointerId, p);
@@ -503,7 +511,7 @@
       } else if (gest.kind === "pan") {
         const dx = p[0] - gest.p[0], dy = p[1] - gest.p[1];
         if (Math.hypot(dx, dy) > 8) gest.far = true;
-        if (gest.far) { view.x = gest.x + dx; view.y = gest.y + dy; moved = true; paint(); }
+        if (gest.far) { tracking = false; view.x = gest.x + dx; view.y = gest.y + dy; moved = true; paint(); }
       } else if (gest.kind === "box") {
         const b = toImg(...p), a = gest.a;
         st.box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])].map((v, i) => clamp(v, 0, i % 2 ? img.h : img.w));
@@ -533,6 +541,7 @@
     cv.addEventListener("pointercancel", up);
     cv.addEventListener("wheel", (e) => {
       e.preventDefault();
+      if (locked) return;
       const p = pos(e);
       if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), ...p);
       else if (e.shiftKey || Math.abs(e.deltaX) > 0) { view.x -= e.deltaX; view.y -= e.deltaY; moved = true; paint(); }
@@ -546,22 +555,60 @@
       if (!b) return;
       const s = b.dataset;
       if ("x" in s) close();
+      else if ("panel" in s) panel(!dlg.classList.contains("kq-open"));
       else if (s.z) { zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
       else if ("fitv" in s) { moved = false; fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); }
-      else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; redraw(); } }
+      else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
       else if ("go" in s) go();
       else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.found = null; save(); redraw(); }
       else if (s.mv) move(Number(s.mv));
       else if (s.cur) follow(Number(s.cur));
-      else if ("curgo" in s) follow(0);
+      else if ("curgo" in s) { tracking = true; follow(0); }
+      else if ("lock" in s) { locked = !locked; b.setAttribute("aria-pressed", String(locked)); }
+      else if ("undoLine" in s && priorLine) { Object.assign(st, priorLine); priorLine = null; centerLine(); save(); redraw(); }
+      else if ("addProject" in s) {
+        const name = $("[data-new-project]").value.trim();
+        if (!name || projects.has(name)) return;
+        records(); projects.set(name, { cur: 1, bookmarks: [], notes: {}, repeat: null }); project = name; st.cur = 1; follow(0);
+      }
+      else if ("bookmark" in s) {
+        const line = st.grid.rows - st.row, name = $("[data-bookmark-name]").value.trim();
+        records().bookmarks.push({ line, name: name || `${line}단` }); save(); redraw();
+      }
+      else if (s.jump) visit(Number(s.jump));
+      else if ("noteSave" in s || "noteDelete" in s) {
+        const line = st.grid.rows - st.row;
+        if ("noteDelete" in s) delete records().notes[line];
+        else records().notes[line] = $("[data-note]").value.trim();
+        $("[data-note]").value = records().notes[line] || ""; save();
+      }
+      else if ("repeatSave" in s) {
+        const from = clamp(parseInt($("[data-repeat-from]").value, 10) || 1, 1, st.grid.rows);
+        const to = clamp(parseInt($("[data-repeat-to]").value, 10) || from, from, st.grid.rows);
+        const goal = clamp(parseInt($("[data-repeat-goal]").value, 10) || 1, 1, 999);
+        records().repeat = { from, to, goal, count: 0 }; save(); redraw();
+      }
+      else if ("repeatDone" in s) {
+        const r = records().repeat;
+        if (r && r.count < r.goal) { r.count++; visit(r.from); }
+      }
       else if (s.run) { st.pick = Number(s.run) === st.pick ? -1 : Number(s.run); redraw(); }
       else if (s.axis) { st.axis = s.axis; st.pick = -1; save(); redraw(); }
       else if (s.dir) { st.dir = s.dir; st.pick = -1; save(); redraw(); }
       else if (s.sens) { st.sens = s.sens; st.pick = -1; save(); redraw(); }
     });
     dlg.addEventListener("change", (e) => {
+      if (e.target.matches("[data-labels], [data-minimum]")) {
+        st.labels = $("[data-labels]").checked; st.minimum = clamp(Number($("[data-minimum]").value) || 2, 1, 20); save(); redraw(); return;
+      }
+      if (e.target.matches("[data-project]")) { records(); project = e.target.value; st.cur = records().cur; follow(0); return; }
+      if (e.target.matches("[data-goline]")) {
+        const n = parseInt(e.target.value, 10);
+        if (st.axis === "row") visit(n || 1); else move(clamp(n || 1, 1, st.grid.cols) - st.col - 1);
+        return;
+      }
       const k = e.target.dataset.nin;
       if (!k) return;
       const v = Number(e.target.value.replace(/\D/g, ""));
@@ -569,7 +616,7 @@
       redraw();
     });
     dlg.addEventListener("keydown", (e) => {
-      if (e.target.closest("input")) return;
+      if (e.target.closest("input, textarea, select")) return;
       if (st.mode !== "count" || !st.grid || st.step !== "grid") return;
       const d = (st.axis === "row" ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
       if (d) { e.preventDefault(); move(d); }
@@ -586,8 +633,9 @@
       dlg.remove();
       if (img) img.cv.width = img.cv.height = 0; // 아이패드에서 메모리를 바로 돌려줌
     }
-    const ro = new ResizeObserver(() => { if (!moved) fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); else paint(); });
+    const ro = new ResizeObserver(() => { if (!moved) fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); else { if (tracking && st.mode === "count") centerLine(); paint(); } });
     ro.observe(stage);
+    panel(!saved?.g);
     dlg.showModal();
     if (M && M.wake.ok && !wakeWas) M.wake.on().catch(() => {}); // 세는 동안 화면이 꺼지지 않게 (닫으면 원래대로)
     drawSide();
@@ -605,8 +653,12 @@
           const [a, b, e, f, cols, rows] = saved.g;
           st.grid = { x0: a * img.w, y0: b * img.h, x1: e * img.w, y1: f * img.h, cols: clamp(Math.round(cols), 1, 400), rows: clamp(Math.round(rows), 1, 400) };
           Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: saved.dir === "ltr" ? "ltr" : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1), cur: clamp(saved.cur | 0 || 1, 1, st.grid.rows) });
-          if (saved.cur && st.axis === "row") st.row = st.grid.rows - st.cur; // 다시 열면 지금 뜨는 단에서 시작
+          if (saved.row == null && saved.cur && st.axis === "row") st.row = st.grid.rows - st.cur; // 다시 열면 지금 뜨는 단에서 시작
           fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
+          if (project) st.cur = clamp(records().cur, 1, st.grid.rows);
+          if (saved.view?.every(Number.isFinite) && saved.view.length === 3) { view.s = clamp(saved.view[0], .05, 40); view.x = saved.view[1] * W(); view.y = saved.view[2] * H(); tracking = false; }
+          else centerLine();
+          moved = true;
         } else fit();
         redraw();
       } catch (e) {
