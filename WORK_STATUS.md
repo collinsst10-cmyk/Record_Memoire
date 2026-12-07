@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| ChatGPT | 진행 중 | chatgpt/joancoan-ipad-frame | 도안 열람·칸 세기 iPad 프레임 및 동작 검증 | 6926c95 | #161 후속 | Phase 1 시작 |
 | ChatGPT | 진행 중 | chatgpt/knit-organic | 칸 세기 프레임·확대·작업 코·음성 | ef63f71 | 독립 작업 | Chromium 기본 검증 통과 · 실기기 및 추가 항목 미검증 |
 | ChatGPT | 검증 통과 · 배포 준비 | chatgpt/knit-count-workspace | 칸 세기 도안 영역과 작업 단 이동 | a69f9a2 | 뷰어 도구 모음 PR과 별도 | P0 일부 |
 | ChatGPT | 검증 완료 · PR 준비 | chatgpt/knit-viewer-focus | 도안 뷰어 집중 레이아웃·로딩·복원, knit-patterns.js/CSS, knit-doc.js, 관련 캐시 | 082819d | 열린 PR과 기능 중복 없음 | handoff/HANDOFF_FROM_CHATGPT_20261206_knit-viewer-focus.md |
