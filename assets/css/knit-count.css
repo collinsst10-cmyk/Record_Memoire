@@ -188,3 +188,13 @@
 @media(max-width: 680px) {
   .kq.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) min(44vw, 280px); }
 }
+
+.kq .kq-close { color: #354334; background: #fafaf7; min-width: 44px; min-height: 44px; }
+.kq [data-zoom-options] { min-width: 56px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.kq-zoom-dialog { color: #354334; background: #fafaf7; border: 1px solid #cfdbcb; border-radius: 22px; padding: 16px; width: min(320px, 92vw); }
+.kq-zoom-dialog::backdrop { background: #252e2540; }
+.kq-zoom-dialog input { display: block; width: 100%; min-height: 44px; accent-color: #6c8b67; }
+.kq-zoom-dialog button { min-height: 44px; border: 0; border-radius: 999px; padding-inline: 10px; background: #edf1eb; color: inherit; }
+.kq-side details[data-group] { border-bottom: 1px solid #dce4db; padding-block: 4px; }
+.kq-side details[data-group] summary { min-height: 44px; padding-block: 11px; font-weight: 600; cursor: pointer; }
+@media (max-width: 680px) { .kq-bottom [data-overview] { display: none; } }

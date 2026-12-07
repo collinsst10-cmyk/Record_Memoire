@@ -204,3 +204,10 @@
 .kp-quick { position: relative; overflow: hidden; }
 .kp-quick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .kp-quick:focus-within { outline: 2px solid var(--navy); outline-offset: 1px; }
+
+/* Shared visual treatment for ordinary pattern viewing. */
+.kp-reader { background: #e8e9e3; border-radius: 28px; overflow: hidden; }
+.kp-reader .kp-toolbar { background: #414440; color: #fafaf7; border: 0; border-end-end-radius: 30px; }
+.kp-reader .kp-control:hover { background: #ffffff25; }
+.kp-reader .kp-toolbar :is(button, a, input):focus-visible { outline-color: #fafaf7; }
+.kp-reader .kp-stage { background: #fafaf7; }
