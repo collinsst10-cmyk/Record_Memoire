@@ -236,8 +236,8 @@
         <div class="kq-seg kq-mode" role="tablist" aria-label="할 일" data-modes hidden><button type="button" role="tab" data-mode="count">세기</button><button type="button" role="tab" data-mode="grid">격자 맞추기</button></div>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p>
-        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="작업 확대">⤢</button><button type="button" data-overview aria-label="전체 보기">⊡</button></div><div class="kq-nav" data-nav></div><div class="kq-end"><button type="button" data-voice aria-label="음성 제어" aria-pressed="false">♩</button><button type="button" data-focus aria-label="집중 모드" aria-pressed="false">⛶</button><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></div></footer>
-      <aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
+        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="작업 확대">⤢</button><button type="button" data-overview aria-label="전체 보기">⊡</button><button type="button" data-zoom-options aria-label="확대 배율" aria-expanded="false">100%</button></div><div class="kq-nav" data-nav></div><div class="kq-end"><button type="button" data-voice aria-label="음성 제어" aria-pressed="false">♩</button><button type="button" data-focus aria-label="집중 모드" aria-pressed="false">⛶</button><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></div></footer>
+      <dialog class="kq-zoom-dialog" data-zoom-dialog aria-label="확대 배율"><label>확대 배율 <input type="range" data-zoom-range min="50" max="300" step="1"></label><div><button type="button" data-zoom-preset="50">50%</button><button type="button" data-zoom-preset="100">100%</button><button type="button" data-zoom-preset="200">200%</button><button type="button" data-zoom-preset="300">정밀 확대</button></div><button type="button" data-zoom-close>닫기</button></dialog><aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
     document.body.append(dlg);
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
@@ -282,6 +282,30 @@
       view.y = (H() - (y1 - y0) * view.s) / 2 - y0 * view.s;
       paint();
     }
+    const zoomDialog = $("[data-zoom-dialog]");
+    const zoomButton = $("[data-zoom-options]");
+    const baseScale = () => img ? Math.min(W() / img.w, H() / img.h) || 1 : 1;
+    const percent = () => Math.round(100 * view.s / baseScale());
+    function syncZoom() { zoomButton.textContent = `${percent()}%`; }
+    function changePercent(value) {
+      if (locked || !img) return;
+      zoomAt(baseScale() * value / 100 / view.s, W() / 2, H() / 2); save();
+    }
+    zoomDialog.addEventListener("close", () => zoomButton.setAttribute("aria-expanded", "false"));
+    zoomDialog.addEventListener("cancel", e => { e.preventDefault(); e.stopPropagation(); zoomDialog.close(); });
+    $("[data-zoom-range]").addEventListener("input", e => changePercent(Number(e.target.value)));
+    let holdTimer, holdRepeat, heldButton;
+    function stopHold() { clearTimeout(holdTimer); clearInterval(holdRepeat); }
+    dlg.querySelectorAll("[data-z]").forEach(button => {
+      button.addEventListener("pointerdown", e => {
+        if (locked || !img || e.button !== 0) return;
+        heldButton = null;
+        button.setPointerCapture?.(e.pointerId);
+        const tick = () => { zoomAt(button.dataset.z === "1" ? 1.13 : 1 / 1.13, W()/2, H()/2); save(); };
+        holdTimer = setTimeout(() => { heldButton = button; tick(); holdRepeat = setInterval(tick, 100); }, 350);
+      });
+      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, stopHold);
+    });
     function zoomAt(k, cx, cy) {
       const s = clamp(view.s * k, 0.05, 40), r = s / view.s;
       view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; view.s = s;
@@ -304,6 +328,7 @@
     }
     function draw() {
       raf = 0;
+      syncZoom();
       if (!alive) return;
       const d = size();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -415,13 +440,14 @@
         return;
       }
       const toggle = (key, title, on = prefs[key]) => `<button class="kq-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
-      const recordWasOpen = side.querySelector("details")?.open;
+      const openGroups = new Set([...side.querySelectorAll("details[open]")].map(group => group.dataset.group));
+      const group = (key, name) => `<details data-group="${key}" ${openGroups.has(key) ? "open" : ""}><summary>${name}</summary>`;
       const record = records(), line = g.rows - st.row;
       const repeat = record.repeat;
       side.innerHTML = `<div class="kq-opts">
           <button class="kq-btn" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 취소</button>
           <button class="kq-btn" data-lock type="button" aria-pressed="${locked}">터치 잠금</button>
-          <details ${recordWasOpen ? "open" : ""}><summary>작업 기록</summary>
+          ${group("record", "작업 기록")}
             <label>제작 작업 <select data-project><option value="">기본</option>${[...projects.keys()].filter(Boolean).map(k => `<option value="${esc(k)}" ${k === project ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
             <label>작업 이름 <input data-new-project maxlength="40"></label><button class="kq-btn" data-add-project type="button">추가</button>
             <label>북마크 이름 <input data-bookmark-name maxlength="40"></label><button class="kq-btn" data-bookmark type="button">이 단 저장</button>
@@ -434,10 +460,11 @@
             <button class="kq-btn" data-repeat-save type="button">반복 구간 저장</button>
             ${repeat ? `<button class="kq-btn" data-repeat-done type="button" ${repeat.count >= repeat.goal ? "disabled" : ""}>반복 완료 ${repeat.count}/${repeat.goal}</button>` : ""}
           </details>
-          ${seg("axis", st.axis, [["row", "단"], ["col", "코"]])}
+          ${group("direction", "작업 방향")}${seg("axis", st.axis, [["row", "단"], ["col", "코"]])}
           ${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"]])}
-          ${seg("sens", st.sens, Object.entries(SENS_NAME))}
-          <section class="kq-settings-group"><h3>도안 표시</h3>
+          </details>${group("grid", "격자 설정")}${seg("sens", st.sens, Object.entries(SENS_NAME))}
+          <button type="button" class="kq-btn" data-mode="grid">격자 맞추기</button></details>
+          ${group("chart", "도안 표시")}
           ${toggle("labels", "연속 칸 수", st.labels)}
           <div class="kq-setting-row">최소 칸 수 <div class="kq-stepper"><button data-min-step="-1" aria-label="최소 칸 수 줄이기">−</button><output>${st.minimum}</output><button data-min-step="1" aria-label="최소 칸 수 늘리기">+</button></div></div>
           <div>숫자 크기${seg("size", String(prefs.size), [["10","작게"],["11","보통"],["12","크게"]])}</div>
@@ -445,10 +472,10 @@
           ${toggle("stitch", "현재 작업 코")}
           ${toggle("highlight", "작업 단 강조")}${toggle("fade", "완료 단 희미하게")}
           <label class="kq-range">완료 단 선명도 ${prefs.clarity}%<input type="range" min="0" max="100" value="${prefs.clarity}" data-clarity></label>
-          ${toggle("hide", "보조 정보 숨김")}</section>
-          <details><summary>음성 제어</summary><p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
-          <section class="kq-settings-group"><h3>작업 편의</h3>
-          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}</section>
+          ${toggle("hide", "보조 정보 숨김")}</details>
+          ${group("speech", "음성 제어")}<p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
+          ${group("display", "확대 및 화면")}
+          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}</details>
           <button type="button" class="kq-btn" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 완료</button>
           <button type="button" class="kq-btn" data-cur="-1"${st.cur <= 1 && !records().finished ? " disabled" : ""}>완료 기록 되돌리기</button>
         </div>`;
@@ -630,9 +657,22 @@
     }
     function visibility() { if (document.hidden) stopSpeech(); }
     document.addEventListener("visibilitychange", visibility);
+    let sound;
+    function playVoiceCue() {
+      if (!sound || sound.state !== "running") return;
+      const tone = sound.createOscillator(), gain = sound.createGain();
+      const start = sound.currentTime;
+      tone.frequency.value = 660;
+      gain.gain.setValueAtTime(.06, start);
+      gain.gain.exponentialRampToValueAtTime(.001, start + .09);
+      tone.connect(gain); gain.connect(sound.destination);
+      tone.start(start); tone.stop(start + .09);
+    }
     function toggleSpeech() {
       if (speech) { stopSpeech(); return; }
       if (!Speech) return;
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (Audio) { try { sound ||= new Audio(); sound.resume().catch(() => {}); } catch {} }
       const instance = new Speech(), used = new Set(); speech = instance;
       instance.lang = "ko-KR"; instance.continuous = true; instance.interimResults = false;
       instance.onstart = () => { if (speech === instance) mic.setAttribute("aria-pressed", "true"); };
@@ -649,7 +689,8 @@
           if ((command === "다 떴어" || command === "단 완료" || command === "완료 취소") && !(alternative.confidence >= .75)) continue;
           if (command === "음성 종료") { stopSpeech(); return; }
           const selector = commands.get(command);
-          if (selector) $(selector)?.click();
+          const button = selector && $(selector);
+          if (button && !button.disabled) { button.click(); playVoiceCue(); }
         }
       };
       try { instance.start(); } catch { stopSpeech(); }
@@ -660,6 +701,13 @@
       const s = b.dataset;
       if ("x" in s) close();
       else if ("voice" in s) toggleSpeech();
+      else if ("zoomOptions" in s) {
+        if (locked || !img) return;
+        $("[data-zoom-range]").value = clamp(percent(), 50, 300);
+        zoomDialog.showModal(); zoomButton.setAttribute("aria-expanded", "true");
+      }
+      else if ("zoomClose" in s) zoomDialog.close();
+      else if (s.zoomPreset) { changePercent(Number(s.zoomPreset)); zoomDialog.close(); }
       else if ("overview" in s) { if (!locked) { tracking = false; moved = true; fit(); save(); } }
       else if ("focus" in s) b.setAttribute("aria-pressed", String(dlg.classList.toggle("kq-focus")));
       else if ("panel" in s) panel(!dlg.classList.contains("kq-open"));
@@ -671,7 +719,7 @@
       }
       else if (s.minStep) { st.minimum = clamp(st.minimum + Number(s.minStep), 1, 20); save(); redraw(); }
       else if (s.size || s.density) { if (s.size) prefs.size = Number(s.size); else prefs.density = Number(s.density); save(); redraw(); }
-      else if (s.z) { if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
+      else if (s.z) { if (heldButton === b) { heldButton = null; return; } if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
       else if ("fitv" in s) { if (!locked) { tracking = true; autoFit(); save(); } }
       else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
@@ -742,6 +790,7 @@
     function close() {
       if (!alive) return;
       alive = false;
+      stopHold(); zoomDialog.close(); sound?.close().catch(() => {});
       stopSpeech(); document.removeEventListener("visibilitychange", visibility);
       clearTimeout(lastTap?.timer);
       save();
