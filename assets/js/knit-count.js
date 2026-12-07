@@ -236,7 +236,7 @@
         <div class="kq-seg kq-mode" role="tablist" aria-label="할 일" data-modes hidden><button type="button" role="tab" data-mode="count">세기</button><button type="button" role="tab" data-mode="grid">격자 맞추기</button></div>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p>
-        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="전체 보기">⤢</button></div><div class="kq-nav" data-nav></div><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></footer>
+        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="작업 확대">⤢</button><button type="button" data-overview aria-label="전체 보기">⊡</button></div><div class="kq-nav" data-nav></div><div class="kq-end"><button type="button" data-voice aria-label="음성 제어" aria-pressed="false">♩</button><button type="button" data-focus aria-label="집중 모드" aria-pressed="false">⛶</button><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></div></footer>
       <aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
     document.body.append(dlg);
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
@@ -251,7 +251,7 @@
       if (!projects.has(project)) projects.set(project, { cur: st.cur, bookmarks: [], notes: {}, repeat: null });
       return projects.get(project);
     };
-    const prefs = { fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, ...saved?.prefs };
+    const prefs = { stitch: true, fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, ...saved?.prefs };
     let priorLine = null, locked = false, tracking = true;
     function lineChange() { priorLine = { axis: st.axis, row: st.row, col: st.col }; tracking = true; }
     function visit(n) {
@@ -339,6 +339,15 @@
       if (prefs.highlight) { ctx.strokeStyle = "#466550"; ctx.lineWidth = 1; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0); }
       // 색 묶음마다 테두리 + 칸 수
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
+      if (prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished && Number.isInteger(records().stitch)) {
+        const k = clamp(records().stitch, 0, g.cols - 1);
+        const [x] = P(st.dir === "rtl" ? k + 1 : k, st.row);
+        ctx.fillStyle = "rgba(255,255,255,.42)";
+        if (st.dir === "rtl") ctx.fillRect(x, ly0, lx1 - x, ly1 - ly0);
+        else ctx.fillRect(lx0, ly0, x - lx0, ly1 - ly0);
+        ctx.fillStyle = "#774d35"; ctx.fillRect(x - .5, ly0, 1, ly1 - ly0);
+        ctx.beginPath(); ctx.arc(x, ly0, 4, 0, Math.PI * 2); ctx.fill();
+      }
       const fs = prefs.size;
       ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       let edge = -Infinity;
@@ -379,7 +388,7 @@
         const row = st.axis === "row";
         const index = row ? st.grid.rows - st.row : st.col + 1;
         const max = row ? st.grid.rows : st.grid.cols;
-        $("[data-nav]").innerHTML = `<button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">⌖</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>✓</button>`;
+        $("[data-nav]").innerHTML = `<button type="button" data-cur="-1" aria-label="단 완료 취소"${st.cur <= 1 && !records().finished ? " disabled" : ""}>↶</button><button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">⌖</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>✓</button>`;
       }
       $("[data-modes]").hidden = st.step === "box";
       dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === st.mode)));
@@ -433,9 +442,11 @@
           <div class="kq-setting-row">최소 칸 수 <div class="kq-stepper"><button data-min-step="-1" aria-label="최소 칸 수 줄이기">−</button><output>${st.minimum}</output><button data-min-step="1" aria-label="최소 칸 수 늘리기">+</button></div></div>
           <div>숫자 크기${seg("size", String(prefs.size), [["10","작게"],["11","보통"],["12","크게"]])}</div>
           <div>격자 크기${seg("density", String(prefs.density || 9), [["6","섬세"],["9","보통"],["15","넓게"]])}</div>
+          ${toggle("stitch", "현재 작업 코")}
           ${toggle("highlight", "작업 단 강조")}${toggle("fade", "완료 단 희미하게")}
           <label class="kq-range">완료 단 선명도 ${prefs.clarity}%<input type="range" min="0" max="100" value="${prefs.clarity}" data-clarity></label>
           ${toggle("hide", "보조 정보 숨김")}</section>
+          <details><summary>음성 제어</summary><p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
           <section class="kq-settings-group"><h3>작업 편의</h3>
           ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}</section>
           <button type="button" class="kq-btn" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 완료</button>
@@ -459,7 +470,7 @@
     function autoFit() {
       if (!st.grid) { fit(); return; }
       const g = st.grid, span = Math.max(1, g.x1 - g.x0);
-      view.s = clamp((W() - 24) / span, .05, 40);
+      view.s = clamp(Math.max((W() - 24) / span, 22 * g.cols / span), .05, 40);
       view.x = (W() - span * view.s) / 2 - g.x0 * view.s;
       centerLine(); moved = true; paint();
     }
@@ -471,6 +482,8 @@
     function follow(d) {
       const g = st.grid, was = st.cur, record = records();
       if (d > 0 && (st.axis !== "row" || g.rows - st.row !== was || record.finished)) return;
+      if (d > 0) { (record.stitches ||= {})[was] = record.stitch ?? null; record.stitch = null; }
+      else if (d < 0) record.stitch = record.stitches?.[record.finished ? was : was - 1] ?? null;
       if ((d > 0 && was === g.rows) || (d < 0 && record.finished)) {
         record.finished = d > 0;
         if (!project && o.step) o.step(d);
@@ -517,6 +530,13 @@
       cs.forEach(([kx, ky]) => { const [x, y] = toScr(g[kx], g[ky]), d = Math.hypot(x - p[0], y - p[1]); if (d < bd) { bd = d; best = [kx, ky]; } });
       return best;
     }
+    let lastTap, beforeDouble;
+    function setStitch(sx) {
+      const g = st.grid;
+      const x = toImg(sx, 0)[0];
+      records().stitch = clamp(Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0)), 0, g.cols - 1);
+      save(); paint();
+    }
     cv.addEventListener("pointerdown", (e) => {
       if (!img || (e.pointerType === "mouse" && e.button)) return;
       e.preventDefault();
@@ -524,6 +544,10 @@
       cv.setPointerCapture(e.pointerId);
       const p = pos(e);
       pts.set(e.pointerId, p);
+      if (pts.size === 1 && st.grid && st.mode === "count" && prefs.stitch && st.axis === "row" && st.grid.rows - st.row === st.cur && Number.isInteger(records().stitch)) {
+        const g = st.grid, [x, y] = toScr(g.x0 + (records().stitch + (st.dir === "rtl" ? 1 : 0)) * (g.x1 - g.x0) / g.cols, g.y0 + st.row * (g.y1 - g.y0) / g.rows);
+        if (Math.hypot(p[0] - x, p[1] - y) <= 18) { gest = { kind: "stitch" }; return; }
+      }
       if (pts.size === 2) { const q = pair(); gest = { kind: "pinch", d: q.d, c: q.c, s: view.s, x: view.x, y: view.y }; st.box = st.step === "box" ? null : st.box; return; }
       if (pts.size > 2) return;
       const k = corner(p);
@@ -535,6 +559,7 @@
       if (!pts.has(e.pointerId) || !gest) return;
       const p = pos(e);
       pts.set(e.pointerId, p);
+      if (gest.kind === "stitch") { setStitch(p[0]); return; }
       if (gest.kind === "pinch" && pts.size === 2) {
         const q = pair(), s = clamp(gest.s * (q.d / Math.max(1, gest.d)), 0.05, 40), ix = (gest.c[0] - gest.x) / gest.s, iy = (gest.c[1] - gest.y) / gest.s;
         view.s = s; view.x = q.c[0] - ix * s; view.y = q.c[1] - iy * s; moved = true; paint();
@@ -561,7 +586,21 @@
       if (pts.size) return;
       const g0 = gest;
       gest = null;
-      if (g0.kind === "pan" && !g0.far && e.type === "pointerup" && Date.now() - g0.t < 700) tap(...pos(e));
+      if (g0.kind === "pan" && !g0.far && e.type === "pointerup") {
+        const point = pos(e), now = Date.now(), g = st.grid;
+        if (lastTap && now - lastTap.time < 300 && Math.hypot(point[0] - lastTap.point[0], point[1] - lastTap.point[1]) < 24) {
+          clearTimeout(lastTap.timer); lastTap = null;
+          if (beforeDouble) { view = beforeDouble; beforeDouble = null; paint(); }
+          else { beforeDouble = { ...view }; zoomAt(2, ...point); }
+          save();
+        } else if (now - g0.t >= 500 && g && prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished) {
+          const [x,y] = toImg(...point), h = (g.y1 - g.y0) / g.rows;
+          if (x >= g.x0 && x < g.x1 && y >= g.y0 + st.row*h && y < g.y0+(st.row+1)*h) setStitch(point[0]);
+        } else {
+          const timer = setTimeout(() => { lastTap = null; if (alive) tap(...point); }, 300);
+          lastTap = { point, time: now, timer };
+        }
+      }
       else if (g0.kind === "box" && st.box) {
         const [ax, ay] = toScr(st.box[0], st.box[1]), [bx, by] = toScr(st.box[2], st.box[3]);
         if (bx - ax > 30 && by - ay > 30) useBox(st.box); else { st.box = null; paint(); }
@@ -580,11 +619,49 @@
     ["gesturestart", "gesturechange"].forEach((n) => dlg.addEventListener(n, (e) => e.preventDefault()));
 
     /* ---------- 단추 ---------- */
+    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const mic = $("[data-voice]");
+    let speech = null;
+    mic.disabled = !Speech;
+    mic.title = Speech ? "음성이 브라우저 제공자의 서버에서 처리될 수 있어요" : "이 환경은 음성 인식을 지원하지 않아요";
+    function stopSpeech() {
+      const active = speech; speech = null; mic.setAttribute("aria-pressed", "false");
+      active?.abort();
+    }
+    function visibility() { if (document.hidden) stopSpeech(); }
+    document.addEventListener("visibilitychange", visibility);
+    function toggleSpeech() {
+      if (speech) { stopSpeech(); return; }
+      if (!Speech) return;
+      const instance = new Speech(), used = new Set(); speech = instance;
+      instance.lang = "ko-KR"; instance.continuous = true; instance.interimResults = false;
+      instance.onstart = () => { if (speech === instance) mic.setAttribute("aria-pressed", "true"); };
+      instance.onend = () => { if (speech === instance) { speech = null; mic.setAttribute("aria-pressed", "false"); } };
+      instance.onerror = () => { if (speech === instance) { mic.title = "음성 인식 오류 · 다시 누르세요"; stopSpeech(); } };
+      const commands = new Map(Object.entries({ "다 떴어":"[data-nav] [data-cur='1']", "단 완료":"[data-nav] [data-cur='1']", "완료 취소":"[data-nav] [data-cur='-1']", "다음 단":"[data-mv='-1']", "이전 단":"[data-mv='1']", "확대":"[data-z='1']", "축소":"[data-z='-1']", "작업 위치":"[data-curgo]", "전체 보기":"[data-overview]", "작업 확대":"[data-fitv]" }));
+      instance.onresult = event => {
+        if (speech !== instance) return;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const result = event.results[i], alternative = result[0];
+          if (!result.isFinal || used.has(i)) continue;
+          used.add(i);
+          const command = alternative.transcript.trim().replace(/[.!?。]+$/, "");
+          if ((command === "다 떴어" || command === "단 완료" || command === "완료 취소") && !(alternative.confidence >= .75)) continue;
+          if (command === "음성 종료") { stopSpeech(); return; }
+          const selector = commands.get(command);
+          if (selector) $(selector)?.click();
+        }
+      };
+      try { instance.start(); } catch { stopSpeech(); }
+    }
     dlg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const s = b.dataset;
       if ("x" in s) close();
+      else if ("voice" in s) toggleSpeech();
+      else if ("overview" in s) { if (!locked) { tracking = false; moved = true; fit(); save(); } }
+      else if ("focus" in s) b.setAttribute("aria-pressed", String(dlg.classList.toggle("kq-focus")));
       else if ("panel" in s) panel(!dlg.classList.contains("kq-open"));
       else if (s.pref) {
         if (s.pref === "labels") st.labels = !st.labels; else prefs[s.pref] = !prefs[s.pref];
@@ -665,6 +742,8 @@
     function close() {
       if (!alive) return;
       alive = false;
+      stopSpeech(); document.removeEventListener("visibilitychange", visibility);
+      clearTimeout(lastTap?.timer);
       save();
       ro.disconnect();
       if (M && !wakeWas) M.wake.off();
