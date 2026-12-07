@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+## 2026-12-07
+
+- ChatGPT · chatgpt/joancoan-ipad-frame — **v3.31** 조안코안 곡선 프레임, 도안 확대 분리와 진행 기록 복원 개선 (handoff/HANDOFF_FROM_CHATGPT_20261207_ipad-frame.md)
+
 ## 2026-12-06
 
 - ChatGPT · chatgpt/knit-count-toolbar — **v3.27** 도안 상단에서 칸 세기 바로가기 강조, 단수 카운터와 전체화면을 더보기로 이동 (인수인계: handoff/HANDOFF_FROM_CHATGPT_20261206_knit-count-toolbar.md)

@@ -224,6 +224,21 @@
   }
 
   /* ================= 화면 ================= */
+  const iconPaths = {
+    "close": "M6 6l12 12M18 6L6 18",
+    "minus": "M5 12h14",
+    "plus": "M5 12h14M12 5v14",
+    "view": "M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5",
+    "target": "M12 2v4m0 12v4M2 12h4m12 0h4 M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0",
+    "mic": "M9 6a3 3 0 0 1 6 0v6a3 3 0 1 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-4 0h8",
+    "focus": "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+    "panel": "M3 5h18v14H3zM15 5v14",
+    "undo": "M9 5l-6 6 6 6M4 11h10a6 6 0 0 1 6 6",
+    "check": "m4 12 5 5L20 6",
+    "up": "m6 15 6-6 6 6",
+    "down": "m6 9 6 6 6-6"
+};
+  const icon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[name]}"/></svg>`;
   function open(o) {
     const M = JJ.knitM, wakeWas = !!(M && M.wake.want);
     const dlg = document.createElement("dialog");
@@ -231,13 +246,25 @@
     dlg.setAttribute("aria-label", "칸 세기");
     dlg.innerHTML = `<div class="kq-in">
       <header class="kq-top">
-        <button type="button" class="kq-close" data-x>닫기</button>
+        <button type="button" class="kq-close" data-x aria-label="닫기" title="닫기">${icon("close")}</button>
         <div class="kq-title"><b>칸 세기</b><small>${esc(o.title || "")}</small></div>
         <div class="kq-seg kq-mode" role="tablist" aria-label="할 일" data-modes hidden><button type="button" role="tab" data-mode="count">세기</button><button type="button" role="tab" data-mode="grid">격자 맞추기</button></div>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p>
-        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대"><button type="button" data-z="1" aria-label="확대">+</button><button type="button" data-z="-1" aria-label="축소">−</button><button type="button" data-fitv aria-label="작업 확대">⤢</button><button type="button" data-overview aria-label="전체 보기">⊡</button><button type="button" data-zoom-options aria-label="확대 배율" aria-expanded="false">100%</button></div><div class="kq-nav" data-nav></div><div class="kq-end"><button type="button" data-voice aria-label="음성 제어" aria-pressed="false">♩</button><button type="button" data-focus aria-label="집중 모드" aria-pressed="false">⛶</button><button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">☷</button></div></footer>
-      <dialog class="kq-zoom-dialog" data-zoom-dialog aria-label="확대 배율"><label>확대 배율 <input type="range" data-zoom-range min="50" max="300" step="1"></label><div><button type="button" data-zoom-preset="50">50%</button><button type="button" data-zoom-preset="100">100%</button><button type="button" data-zoom-preset="200">200%</button><button type="button" data-zoom-preset="300">정밀 확대</button></div><button type="button" data-zoom-close>닫기</button></dialog><aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
+        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대">
+          <button type="button" data-z="-1" aria-label="축소">${icon("minus")}</button>
+          <button type="button" data-zoom-options aria-label="확대 배율" aria-expanded="false">100%</button>
+          <button type="button" data-z="1" aria-label="확대">${icon("plus")}</button>
+          <button type="button" data-view-toggle aria-label="전체 보기">${icon("view")}</button>
+        </div><span class="kq-setup-hint" data-hint hidden>격자 영역을 끌어서 선택</span><div class="kq-nav" data-nav></div><div class="kq-end">
+          <button type="button" data-curgo aria-label="작업 위치 복귀">${icon("target")}</button>
+          <button type="button" data-voice aria-label="음성 제어" aria-pressed="false">${icon("mic")}</button>
+          <button type="button" data-focus aria-label="집중 모드" aria-pressed="false">${icon("focus")}</button>
+          <button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">${icon("panel")}</button></div></footer>
+      <dialog class="kq-zoom-dialog" data-zoom-dialog aria-label="확대 배율"><label>확대 배율 <input type="range" data-zoom-range min="50" max="300" step="1"></label><div><button type="button" data-overview>전체 보기</button><button type="button" data-fitv>작업 확대</button><button type="button" data-zoom-preset="50">50%</button><button type="button" data-zoom-preset="100">100%</button><button type="button" data-zoom-preset="200">200%</button><button type="button" data-zoom-preset="300">정밀 확대</button></div><button type="button" data-zoom-close>닫기</button></dialog><aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
+    const theme = document.querySelector('meta[name="theme-color"]');
+    const priorTheme = theme?.content;
+    if (theme) theme.content = "#414440";
     document.body.append(dlg);
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
@@ -252,7 +279,7 @@
       return projects.get(project);
     };
     const prefs = { stitch: true, fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, ...saved?.prefs };
-    let priorLine = null, locked = false, tracking = true;
+    let priorLine = null, locked = Boolean(prefs.locked), tracking = true;
     function lineChange() { priorLine = { axis: st.axis, row: st.row, col: st.col }; tracking = true; }
     function visit(n) {
       lineChange(); st.axis = "row"; st.row = st.grid.rows - clamp(n, 1, st.grid.rows);
@@ -260,7 +287,7 @@
     }
     let cl = null, clKey = "";
     const save = () => {
-      if (!o.key || !st.grid || !img) return;
+      if (!o.key || !st.grid || !img || st.mode !== "count") return;
       const g = st.grid;
       try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels })); } catch (e) {}
     };
@@ -286,6 +313,10 @@
     const zoomButton = $("[data-zoom-options]");
     const baseScale = () => img ? Math.min(W() / img.w, H() / img.h) || 1 : 1;
     const percent = () => Math.round(100 * view.s / baseScale());
+    function setViewToggle(label) {
+      const button = $("[data-view-toggle]");
+      button.setAttribute("aria-label", label); button.title = label;
+    }
     function syncZoom() { zoomButton.textContent = `${percent()}%`; }
     function changePercent(value) {
       if (locked || !img) return;
@@ -350,7 +381,7 @@
         ctx.lineWidth = st.mode === "grid" ? 1 : 0.8; ctx.stroke();
       }
       const [ox0, oy0] = P(0, 0), [ox1, oy1] = P(g.cols, g.rows);
-      ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2; ctx.strokeRect(ox0, oy0, ox1 - ox0, oy1 - oy0);
+      ctx.strokeStyle = st.mode === "grid" ? "#1F3A5F" : "#a6afa3"; ctx.lineWidth = st.mode === "grid" ? 2 : 1; ctx.strokeRect(ox0, oy0, ox1 - ox0, oy1 - oy0);
       if (st.mode === "grid") { [[ox0, oy0], [ox1, oy0], [ox0, oy1], [ox1, oy1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,224,138,.95)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#1F3A5F"; ctx.stroke(); }); return; }
       const line = st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1];
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
@@ -398,7 +429,8 @@
     /* ---------- 오른쪽(아래) 칸 ---------- */
     const seg = (name, cur, opts) => `<div class="kq-seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
     const sw = (rgb) => `<i class="kq-sw" style="background:rgb(${rgb.join(",")})"></i>`;
-    function panel(open) {
+    function panel(open, remember = false) {
+      if (remember) { prefs.panel = open; save(); }
       dlg.classList.toggle("kq-open", open);
       $("[data-panel]").setAttribute("aria-expanded", String(open));
     }
@@ -413,8 +445,11 @@
         const row = st.axis === "row";
         const index = row ? st.grid.rows - st.row : st.col + 1;
         const max = row ? st.grid.rows : st.grid.cols;
-        $("[data-nav]").innerHTML = `<button type="button" data-cur="-1" aria-label="단 완료 취소"${st.cur <= 1 && !records().finished ? " disabled" : ""}>↶</button><button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">↑</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">↓</button><button type="button" data-curgo aria-label="작업 위치 복귀">⌖</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>✓</button>`;
+        $("[data-nav]").innerHTML = `<button type="button" data-cur="-1" aria-label="단 완료 취소"${st.cur <= 1 && !records().finished ? " disabled" : ""}>${icon("undo")}</button><button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">${icon("up")}</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">${icon("down")}</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>${icon("check")}</button>`;
       }
+      $("[data-hint]").hidden = !img || st.step !== "box";
+      $("[data-curgo]").disabled = $("[data-nav]").hidden;
+      dlg.querySelectorAll("button[aria-label]").forEach(button => { if (!button.title) button.title = button.getAttribute("aria-label"); });
       $("[data-modes]").hidden = st.step === "box";
       dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === st.mode)));
       if (!img) { side.innerHTML = ""; return; }
@@ -440,14 +475,14 @@
         return;
       }
       const toggle = (key, title, on = prefs[key]) => `<button class="kq-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
+      const scrollTop = side.scrollTop;
       const openGroups = new Set([...side.querySelectorAll("details[open]")].map(group => group.dataset.group));
-      const group = (key, name) => `<details data-group="${key}" ${openGroups.has(key) ? "open" : ""}><summary>${name}</summary>`;
+      const group = (key, name) => `<details data-group="${key}" ${openGroups.has(key) ? "open" : ""}><summary>${icon(({ direction: "up", chart: "view", display: "focus", speech: "mic", record: "check", grid: "panel" })[key])}${name}</summary>`;
       const record = records(), line = g.rows - st.row;
       const repeat = record.repeat;
       side.innerHTML = `<div class="kq-opts">
-          <button class="kq-btn" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 취소</button>
-          <button class="kq-btn" data-lock type="button" aria-pressed="${locked}">터치 잠금</button>
           ${group("record", "작업 기록")}
+            <button class="kq-btn" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 취소</button>
             <label>제작 작업 <select data-project><option value="">기본</option>${[...projects.keys()].filter(Boolean).map(k => `<option value="${esc(k)}" ${k === project ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
             <label>작업 이름 <input data-new-project maxlength="40"></label><button class="kq-btn" data-add-project type="button">추가</button>
             <label>북마크 이름 <input data-bookmark-name maxlength="40"></label><button class="kq-btn" data-bookmark type="button">이 단 저장</button>
@@ -473,23 +508,26 @@
           ${toggle("highlight", "작업 단 강조")}${toggle("fade", "완료 단 희미하게")}
           <label class="kq-range">완료 단 선명도 ${prefs.clarity}%<input type="range" min="0" max="100" value="${prefs.clarity}" data-clarity></label>
           ${toggle("hide", "보조 정보 숨김")}</details>
-          ${group("speech", "음성 제어")}<p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
+          ${group("speech", "음성 제어")}<button type="button" class="kq-btn" data-voice-settings ${Speech ? "" : "disabled"}>마이크 켜기 / 끄기</button><p role="status" data-voice-state>${esc(mic.title)}</p>${toggle("cue", "명령 효과음", prefs.cue !== false)}<p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
           ${group("display", "확대 및 화면")}
-          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}</details>
-          <button type="button" class="kq-btn" data-cur="1"${st.cur >= g.rows ? " disabled" : ""}>이 단 완료</button>
-          <button type="button" class="kq-btn" data-cur="-1"${st.cur <= 1 && !records().finished ? " disabled" : ""}>완료 기록 되돌리기</button>
-        </div>`;
+          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}
+          <div>작업 확대 · 한 코 크기${seg("cell-size", String(prefs.cellSize || 22), [["18","18px"],["22","22px"],["30","30px"]])}</div>
+          ${M?.wake?.ok ? toggle("wake", "화면 꺼짐 방지", prefs.wake !== false) : ""}
+          ${toggle("locked", "터치 잠금", locked)}</details>
+</div>`;
+      for (const key of ["direction","chart","display","speech","record","grid"]) side.firstElementChild.append(side.querySelector(`[data-group="${key}"]`));
+      side.scrollTop = scrollTop;
     }
     const redraw = () => { drawSide(); paint(); };
 
     /* ---------- 격자 정하기 ---------- */
     function useBox(b) {
-      st.busy = true; st.box = null; drawSide(); paint();
+      panel(true); st.busy = true; st.box = null; drawSide(); paint();
       setTimeout(() => {
         if (!alive) return;
         let r = null;
         try { r = detect(img, b.map(Math.round)); } catch (e) { r = { grid: { x0: b[0], y0: b[1], x1: b[2], y1: b[3], cols: 10, rows: 10 }, found: "" }; }
-        st.busy = false; st.grid = r.grid; st.found = r.found; st.step = "grid"; st.mode = "grid"; st.row = Math.max(0, st.grid.rows - 1); st.col = 0; st.cur = 1; st.pick = -1;
+        st.busy = false; st.grid = r.grid; st.found = r.found; st.step = "grid"; st.mode = "grid"; st.row = Math.max(0, st.grid.rows - 1); st.col = 0; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = st.grid.rows - st.cur; st.pick = -1;
         fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
         save(); redraw();
       }, 30);
@@ -497,22 +535,26 @@
     function autoFit() {
       if (!st.grid) { fit(); return; }
       const g = st.grid, span = Math.max(1, g.x1 - g.x0);
-      view.s = clamp(Math.max((W() - 24) / span, 22 * g.cols / span), .05, 40);
+      view.s = clamp((prefs.cellSize || 22) / Math.min(span / g.cols, (g.y1 - g.y0) / g.rows), .05, 40);
       view.x = (W() - span * view.s) / 2 - g.x0 * view.s;
+      const stitch = records().stitch;
+      if (Number.isInteger(stitch) && st.axis === "row" && g.rows - st.row === st.cur)
+        view.x = W() / 2 - (g.x0 + (stitch + .5) * span / g.cols) * view.s;
       centerLine(); moved = true; paint();
     }
     function go() {
       st.mode = "count"; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
-      moved = true; if (prefs.auto) autoFit(); else centerLine(); panel(false); save(); redraw();
+      moved = true; if (prefs.auto) autoFit(); else centerLine(); panel(Boolean(prefs.panel)); save(); redraw();
     }
     // 지금 뜨는 단: +1 이면 다음 단으로 (다 뜬 단은 흐리게), 0 이면 그 단으로 돌아가기만
     function follow(d) {
       const g = st.grid, was = st.cur, record = records();
+      if (d < 0 && was === 1 && !record.finished) return;
       if (d > 0 && (st.axis !== "row" || g.rows - st.row !== was || record.finished)) return;
       if (d > 0) { (record.stitches ||= {})[was] = record.stitch ?? null; record.stitch = null; }
       else if (d < 0) record.stitch = record.stitches?.[record.finished ? was : was - 1] ?? null;
       if ((d > 0 && was === g.rows) || (d < 0 && record.finished)) {
-        record.finished = d > 0;
+        record.finished = d > 0; st.axis = "row"; st.row = g.rows - was; centerLine();
         if (!project && o.step) o.step(d);
         save(); redraw(); return;
       }
@@ -542,7 +584,7 @@
       if (st.axis === "row") st.row = r; else st.col = c;
       const runs = runsOf(st, colors()), k = r * g.cols + c;
       st.pick = runs.findIndex((run) => run.cells.includes(k));
-      save(); redraw();
+      centerLine(); save(); redraw();
     }
 
     /* ---------- 손가락 · 마우스 ---------- */
@@ -561,7 +603,8 @@
     function setStitch(sx) {
       const g = st.grid;
       const x = toImg(sx, 0)[0];
-      records().stitch = clamp(Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0)), 0, g.cols - 1);
+      if (x < g.x0 || x >= g.x1 || records().finished || st.mode !== "count") return;
+      records().stitch = Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0));
       save(); paint();
     }
     cv.addEventListener("pointerdown", (e) => {
@@ -620,7 +663,7 @@
           if (beforeDouble) { view = beforeDouble; beforeDouble = null; paint(); }
           else { beforeDouble = { ...view }; zoomAt(2, ...point); }
           save();
-        } else if (now - g0.t >= 500 && g && prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished) {
+        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished) {
           const [x,y] = toImg(...point), h = (g.y1 - g.y0) / g.rows;
           if (x >= g.x0 && x < g.x1 && y >= g.y0 + st.row*h && y < g.y0+(st.row+1)*h) setStitch(point[0]);
         } else {
@@ -628,6 +671,7 @@
           lastTap = { point, time: now, timer };
         }
       }
+      else if (g0.kind === "pan" && g0.far) save();
       else if (g0.kind === "box" && st.box) {
         const [ax, ay] = toScr(st.box[0], st.box[1]), [bx, by] = toScr(st.box[2], st.box[3]);
         if (bx - ax > 30 && by - ay > 30) useBox(st.box); else { st.box = null; paint(); }
@@ -635,6 +679,7 @@
     };
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
+    let wheelSave;
     cv.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (locked) return;
@@ -642,8 +687,9 @@
       if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), ...p);
       else if (e.shiftKey || Math.abs(e.deltaX) > 0) { view.x -= e.deltaX; view.y -= e.deltaY; moved = true; paint(); }
       else zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...p);
+      clearTimeout(wheelSave); wheelSave = setTimeout(save, 180);
     }, { passive: false });
-    ["gesturestart", "gesturechange"].forEach((n) => dlg.addEventListener(n, (e) => e.preventDefault()));
+    ["gesturestart", "gesturechange"].forEach((n) => cv.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
 
     /* ---------- 단추 ---------- */
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -654,12 +700,14 @@
     function stopSpeech() {
       const active = speech; speech = null; mic.setAttribute("aria-pressed", "false");
       active?.abort();
+      if (Speech && !mic.dataset.error) voiceState("음성 제어 꺼짐");
     }
     function visibility() { if (document.hidden) stopSpeech(); }
     document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", stopSpeech);
     let sound;
     function playVoiceCue() {
-      if (!sound || sound.state !== "running") return;
+      if (prefs.cue === false || !sound || sound.state !== "running") return;
       const tone = sound.createOscillator(), gain = sound.createGain();
       const start = sound.currentTime;
       tone.frequency.value = 660;
@@ -668,16 +716,22 @@
       tone.connect(gain); gain.connect(sound.destination);
       tone.start(start); tone.stop(start + .09);
     }
+    function voiceState(message) {
+      const state = $("[data-voice-state]");
+      if (state) state.textContent = message;
+      mic.title = message;
+    }
     function toggleSpeech() {
+      if (document.hidden || !alive) return;
       if (speech) { stopSpeech(); return; }
       if (!Speech) return;
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (Audio) { try { sound ||= new Audio(); sound.resume().catch(() => {}); } catch {} }
       const instance = new Speech(), used = new Set(); speech = instance;
       instance.lang = "ko-KR"; instance.continuous = true; instance.interimResults = false;
-      instance.onstart = () => { if (speech === instance) mic.setAttribute("aria-pressed", "true"); };
-      instance.onend = () => { if (speech === instance) { speech = null; mic.setAttribute("aria-pressed", "false"); } };
-      instance.onerror = () => { if (speech === instance) { mic.title = "음성 인식 오류 · 다시 누르세요"; stopSpeech(); } };
+      instance.onstart = () => { if (speech === instance) { mic.setAttribute("aria-pressed", "true"); delete mic.dataset.error; voiceState("듣는 중"); } };
+      instance.onend = () => { if (speech === instance) { speech = null; mic.setAttribute("aria-pressed", "false"); voiceState("음성 제어 꺼짐"); } };
+      instance.onerror = event => { if (speech === instance) { mic.dataset.error = "true"; stopSpeech(); voiceState(event.error === "not-allowed" ? "마이크 권한 거부 · 다시 시도" : "음성 인식 오류 · 다시 시도"); } };
       const commands = new Map(Object.entries({ "다 떴어":"[data-nav] [data-cur='1']", "단 완료":"[data-nav] [data-cur='1']", "완료 취소":"[data-nav] [data-cur='-1']", "다음 단":"[data-mv='-1']", "이전 단":"[data-mv='1']", "확대":"[data-z='1']", "축소":"[data-z='-1']", "작업 위치":"[data-curgo]", "전체 보기":"[data-overview]", "작업 확대":"[data-fitv]" }));
       instance.onresult = event => {
         if (speech !== instance) return;
@@ -693,14 +747,14 @@
           if (button && !button.disabled) { button.click(); playVoiceCue(); }
         }
       };
-      try { instance.start(); } catch { stopSpeech(); }
+      try { instance.start(); } catch { mic.dataset.error = "true"; stopSpeech(); voiceState("음성 인식 시작 실패 · 다시 시도"); }
     }
     dlg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const s = b.dataset;
       if ("x" in s) close();
-      else if ("voice" in s) toggleSpeech();
+      else if ("voice" in s || "voiceSettings" in s) toggleSpeech();
       else if ("zoomOptions" in s) {
         if (locked || !img) return;
         $("[data-zoom-range]").value = clamp(percent(), 50, 300);
@@ -708,19 +762,27 @@
       }
       else if ("zoomClose" in s) zoomDialog.close();
       else if (s.zoomPreset) { changePercent(Number(s.zoomPreset)); zoomDialog.close(); }
-      else if ("overview" in s) { if (!locked) { tracking = false; moved = true; fit(); save(); } }
-      else if ("focus" in s) b.setAttribute("aria-pressed", String(dlg.classList.toggle("kq-focus")));
-      else if ("panel" in s) panel(!dlg.classList.contains("kq-open"));
+      else if ("viewToggle" in s) {
+        const overview = b.getAttribute("aria-label") === "전체 보기";
+        $(overview ? "[data-overview]" : "[data-fitv]").click();
+      }
+      else if ("overview" in s) { if (!locked) { tracking = false; moved = true; fit(); setViewToggle("작업 확대"); zoomDialog.close(); save(); } }
+      else if ("focus" in s) toggleFocus();
+      else if ("panel" in s) panel(!dlg.classList.contains("kq-open"), true);
       else if (s.pref) {
-        if (s.pref === "labels") st.labels = !st.labels; else prefs[s.pref] = !prefs[s.pref];
+        if (s.pref === "cue" || s.pref === "wake") prefs[s.pref] = prefs[s.pref] === false;
+        else if (s.pref === "labels") st.labels = !st.labels; else prefs[s.pref] = !prefs[s.pref];
+        if (s.pref === "locked") locked = prefs.locked;
+        if (s.pref === "wake" && M?.wake?.ok) { if (prefs.wake) M.wake.on().catch(() => {}); else M.wake.off(); }
         if (s.pref === "auto" && prefs.auto) autoFit();
         if (s.pref === "center" && prefs.center) centerLine();
         save(); redraw();
       }
       else if (s.minStep) { st.minimum = clamp(st.minimum + Number(s.minStep), 1, 20); save(); redraw(); }
+      else if (s.cellSize) { prefs.cellSize = Number(s.cellSize); if (!locked) autoFit(); save(); redraw(); }
       else if (s.size || s.density) { if (s.size) prefs.size = Number(s.size); else prefs.density = Number(s.density); save(); redraw(); }
-      else if (s.z) { if (heldButton === b) { heldButton = null; return; } if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); }
-      else if ("fitv" in s) { if (!locked) { tracking = true; autoFit(); save(); } }
+      else if (s.z) { if (heldButton === b) { heldButton = null; return; } if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); save(); }
+      else if ("fitv" in s) { if (!locked) { tracking = true; autoFit(); setViewToggle("전체 보기"); zoomDialog.close(); save(); } }
       else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
@@ -728,7 +790,7 @@
       else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.found = null; save(); redraw(); }
       else if (s.mv) move(Number(s.mv));
       else if (s.cur) follow(Number(s.cur));
-      else if ("curgo" in s) { tracking = true; follow(0); }
+      else if ("curgo" in s && st.grid) { tracking = true; follow(0); }
       else if ("lock" in s) { locked = !locked; b.setAttribute("aria-pressed", String(locked)); }
       else if ("undoLine" in s && priorLine) { Object.assign(st, priorLine); priorLine = null; centerLine(); save(); redraw(); }
       else if ("addProject" in s) {
@@ -787,24 +849,47 @@
     });
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
 
+    let ownsFullscreen = false;
+    function syncFocus(on) {
+      dlg.classList.toggle("kq-focus", on);
+      $("[data-focus]").setAttribute("aria-pressed", String(on));
+    }
+    function fullChanged() {
+      if (ownsFullscreen && !document.fullscreenElement) { ownsFullscreen = false; syncFocus(false); }
+    }
+    function toggleFocus() {
+      const on = !dlg.classList.contains("kq-focus");
+      syncFocus(on);
+      if (on && document.fullscreenEnabled && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().then(() => {
+          ownsFullscreen = true;
+          if (!alive || !dlg.classList.contains("kq-focus")) document.exitFullscreen().catch(() => {});
+        }).catch(() => {});
+      } else if (!on && ownsFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    }
+    document.addEventListener("fullscreenchange", fullChanged);
     function close() {
       if (!alive) return;
       alive = false;
+      window.removeEventListener("pagehide", stopSpeech);
+      document.removeEventListener("fullscreenchange", fullChanged);
+      if (ownsFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
       stopHold(); zoomDialog.close(); sound?.close().catch(() => {});
       stopSpeech(); document.removeEventListener("visibilitychange", visibility);
-      clearTimeout(lastTap?.timer);
+      clearTimeout(lastTap?.timer); clearTimeout(wheelSave);
       save();
       ro.disconnect();
-      if (M && !wakeWas) M.wake.off();
+      if (M?.wake?.ok) { if (wakeWas) M.wake.on().catch(() => {}); else M.wake.off(); }
       dlg.close();
       dlg.remove();
+      if (theme) theme.content = priorTheme;
       if (img) img.cv.width = img.cv.height = 0; // 아이패드에서 메모리를 바로 돌려줌
     }
     const ro = new ResizeObserver(() => { if (!moved) fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); else { if (tracking && st.mode === "count") centerLine(); paint(); } });
     ro.observe(stage);
-    panel(!saved?.g);
+    panel(Boolean(saved?.prefs?.panel));
     dlg.showModal();
-    if (M && M.wake.ok && !wakeWas) M.wake.on().catch(() => {}); // 세는 동안 화면이 꺼지지 않게 (닫으면 원래대로)
+    if (M && M.wake.ok && !wakeWas && prefs.wake !== false) M.wake.on().catch(() => {}); // 세는 동안 화면이 꺼지지 않게 (닫으면 원래대로)
     drawSide();
 
     /* ---------- 그림 불러오기 ---------- */

@@ -211,3 +211,19 @@
 .kp-reader .kp-control:hover { background: #ffffff25; }
 .kp-reader .kp-toolbar :is(button, a, input):focus-visible { outline-color: #fafaf7; }
 .kp-reader .kp-stage { background: #fafaf7; }
+
+.kp-reader { box-sizing: border-box; background: #414440; }
+.kp-reader .kp-toolbar { gap: 4px; padding-inline: 6px; border-radius: 0; }
+.kp-reader .kp-name {
+  position: relative; flex: 0 1 auto; align-self: end; overflow: visible; margin-right: auto;
+  max-width: min(45%, 420px); padding: 9px 12px; border-radius: 18px 0 0 0;
+  background: #fafaf7; color: #414440;
+}
+.kp-reader .kp-name span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.kp-reader .kp-toolbar .kp-control { border-radius: 999px; }
+.kp-reader .kp-toolbar .kp-tool-count { background: #e8e9e3; color: #414440; }
+.kp-reader .kp-reader-view { border-top: 4px solid #fafaf7; background: #fafaf7; }
+@media(max-width: 600px) {
+  .kp-reader .kp-name { flex: 1; min-width: 0; margin-right: 10px; padding-inline: 4px; }
+  .kp-reader .kp-name::after { width: 10px; }
+}

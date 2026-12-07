@@ -346,7 +346,7 @@
     return `<div class="kp kp-reader" data-kp>
       <header class="kp-toolbar" data-toolbar aria-label="도안 도구">
         <a class="kp-control" href="#/knit/patterns" aria-label="도안 목록으로">←</a>
-        <h1 data-name class="kp-name">${esc(p.name)}</h1>
+        <h1 class="kp-name"><span data-name>${esc(p.name)}</span></h1>
         <div class="kp-group" role="group" aria-label="쪽 이동">
           <button type="button" class="kp-control" data-step="-1" aria-label="이전 쪽">‹</button>
           <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"> / <span data-total>${p.pages || 1}</span></label>
@@ -390,9 +390,13 @@
     const { openDlg, shutAll } = UI().dialogKit(root, () => alive);
     const fingerprint = (p) => JSON.stringify(p.files.map(K().fileVersion));
     let alive = true, doc = K().open(pat(), { reuse: true }), fileKey = fingerprint(pat());
+    let countViewer;
     const deviceUser = K().account();
     const notesDialog = $("[data-notes-dialog]"), pagesDialog = $("[data-pages-dialog]");
     const viewRoot = document.documentElement;
+    const theme = document.querySelector('meta[name="theme-color"]');
+    const priorTheme = theme?.content;
+    if (theme) theme.content = "#414440";
     viewRoot.classList.add("kp-viewing");
 
     /* ---------- 제목 줄 ---------- */
@@ -806,7 +810,8 @@
       else if ("count" in s) {
         setActs(false);
         const at = page, mine = doc;
-        JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) });
+        countViewer?.close();
+        countViewer = JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) });
       }
       else if ("fold" in s) { setActs(false); notesDialog.showModal(); if (!pane.childElementCount) drawPane(true); }
       else if (s.cnt) { setN(n + Number(s.cnt)); }
@@ -893,6 +898,8 @@
       if (run) run.stop = true;
       if (notesDialog.open) notesDialog.close();
       if (pagesDialog.open) pagesDialog.close();
+      countViewer?.close();
+      if (theme) theme.content = priorTheme;
       shutAll();
       ro.disconnect();
       clearTimeout(resizeT); closeRail(); clearReady();
