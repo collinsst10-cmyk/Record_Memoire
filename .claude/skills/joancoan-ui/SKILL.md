@@ -40,8 +40,9 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 ## 5. 컴포넌트
 - **진행률** `.jc-progress` > `__count`(「32/80단」) · `__track` > `__fill`(`style="--jc-p: 0.4"`) · `__pct`. 장식 아이콘 · 작품명 넣지 않음. 값은 계산만(저장 안 함). 단을 완료하면 `.is-bump` 를 한 번 붙였다 뗌, 끝나면 `.is-done`. `role="progressbar"` + `aria-valuenow` 갱신.
 - **아래 도구** `.jc-bar` > `__left` · `__center` · `__right`. 3×3 배치: 왼쪽 세그먼트(전체 · 작업 · 정밀) | 가운데 완료 취소 · 현재 단·코 · 단 완료 | 오른쪽 작업 위치 복귀 · 음성 · 세부 설정.
-- **버튼** `.jc-btn` 공통(최소 44 × 44). 종류: `--complete`(아이보리 캡슐 + `__mark` 세이지 발광 체크 + `__text` 「단 완료」), `--undo`(원형 핑크 발광, 아이콘만, `aria-label` 필수), `--icon`(40px 아이보리 둥근 아이콘, 묶을 때 `.jc-tools`). 선택 = `aria-pressed="true"`(라벤더). 비활성 = `disabled`(저채도 · 45%). 누른 뒤 효과는 `.is-pop` 한 번.
+- **버튼** `.jc-btn` 공통(최소 44 × 44). 종류: `--complete`(아이보리 캡슐 + `__mark` 세이지 발광 체크 + `__text` 「단 완료」), `--undo`(원형 핑크 발광, 아이콘만, `aria-label` 필수), `--icon`(40px 아이보리 둥근 아이콘, 묶을 때 `.jc-tools` — 아이콘마다 옅은 동그라미 `--jc-chip` · 선 색 `--jc-icon`, 선택은 라벤더 동그라미). 선택 = `aria-pressed="true"`(라벤더). 비활성 = `disabled`(저채도 · 45%). 누른 뒤 효과는 `.is-pop` 한 번.
 - **현재 단·코** `.jc-pos` > `b`(「33단」) · `small`(「14 / 22코」) — `role="status"`.
+- **아이콘 모양(사용자 시안)**: 작업 위치 복귀 = 동그라미 두 겹 + 십자 눈금, 음성 = 마이크, 세부 설정 = 슬라이더 두 줄(톱니바퀴 아님).
 - **아이콘** 항상 `.jc-ico` 안에(`svg` 또는 사용자 제공 `img`). 크기는 `--jc-ico` 하나로.
 - **세그먼트** `.jc-seg` > `.jc-btn[aria-pressed]` — 아이보리 캡슐 안 라벤더 선택.
 - **설정** `.jc-panel` > `details.jc-acc`(summary + `.jc-acc__body`) · `.jc-choice`(캡슐 선택) · `button.jc-switch[role=switch][aria-checked]`(`<span>이름</span><i></i>`) · `input.jc-range`(채운 비율 `style="--v: 40%"` 을 JS 로 갱신).

@@ -25,6 +25,8 @@
   --jc-text-soft: #75706C;                    /* 보조 글자 — surface 위 4.5:1 이상 */
   --jc-ink: var(--jc-text);                   /* 진한 알약(현재 단 · 코) 바탕 — 흰 글자 6.6:1 */
   --jc-on-ink: #FFFDFB;
+  --jc-chip: #F3EEEA;                          /* 보조 아이콘 동그라미 (bg 와 surface 사이) */
+  --jc-icon: #7A6670;                          /* 보조 아이콘 선 — 모브 브라운, chip 위 4.6:1 */
   --jc-accent: #82607A;                        /* 진행률 % 글자 — bg 위 4.9:1 */
   --jc-sage-ink: #4F7A5C;                      /* 체크 표시 */
   --jc-pink-glow: rgba(231, 181, 202, .65);
