@@ -7,6 +7,8 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-08
 
+- Claude · claude/knit-top-haze — **v3.39** 도안 열람 화면 위쪽이 뿌옇게 보이던 문제: 열람 화면을 fixed 로 띄우고 바탕을 네이비로(Safari 26 위쪽 흐림 띠) (knit-desk.css)
+
 - Claude · claude/project-thread-ougb6v — **v3.33** 칸 세기 격자 찾기: 칸 가운데 기호 때문에 칸을 반으로 나누던 문제 수정 (handoff/HANDOFF_FROM_CLAUDE_20261208_knit-grid-merge.md)
 - Claude · claude/project-thread-ougb6v — 조안코안 Phase 02 디자인 토큰 · 컴포넌트 CSS · SKILL.md · 미리보기(실제 화면 연결 전) (handoff/HANDOFF_FROM_CLAUDE_20261208_joancoan-design-system.md)
 - Claude · claude/project-thread-ougb6v — 조안코안 도안 보기 · 칸 세기 Phase 01 점검 문서 docs/JOANCOAN_AUDIT.md (handoff/HANDOFF_FROM_CLAUDE_20261208_joancoan-audit.md)

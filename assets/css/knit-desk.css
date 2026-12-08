@@ -67,6 +67,11 @@
 }
 
 /* ---------- 열람 화면 ---------- */
+/* 위쪽이 뿌옇게 보이던 문제 (사용자 2026-12-08 「여전히 상단 부분이 뿌옇다」, 아이패드 Safari 26):
+   Safari 26 은 화면 맨 위(상태 막대 아래)에 페이지 내용을 흐리게 비치는 띠를 깖. 위에 고정된(fixed) 단색 머리 줄이
+   있으면 그 색으로 채우고 흐리게 하지 않으므로 — 열람 화면 전체를 fixed 로 띄우고 문서 바탕도 같은 네이비로 */
+html.kp-viewing, html.kp-viewing body { background: var(--navy); }
+html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
 .kp-desk { --kd-frame: var(--navy); background: var(--kd-frame); color: var(--c-ink); border-radius: 0; }
 .kp-desk .kp-ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kp-desk .kp-ic circle { fill: currentColor; stroke: none; }
