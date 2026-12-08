@@ -61,7 +61,7 @@
     return peaks.find((L) => ac[L] >= 0.55 * top) || 0;
   }
   // 한 방향의 선 위치: { a, b, n } (상자 안 좌표) 또는 null
-  function lines(P, L) {
+  function lines(P, L, loose) {
     const n = P.length;
     if (!L) return null;
     const near = (x) => { const i = Math.round(x); let m = 0; for (let k = i - 1; k <= i + 1; k++) if (k >= 0 && k < n && P[k] > m) m = P[k]; return m; };
@@ -80,16 +80,19 @@
     let best = combAt(L, 1.5);
     // 5칸 · 10칸마다 굵은 선이 있는 도안: 굵은 선 간격을 칸으로 잘못 고르지 않게, 사이에 가는 선이 고르게 있으면 나눔
     const sorted = Float32Array.from(P).sort(), base = sorted[Math.floor(n * 0.5)] || 0;
-    for (const d of [10, 8, 6, 5, 4, 3, 2]) {
+    for (const d of [20, 10, 8, 6, 5, 4, 3, 2]) { // 20: 10칸 굵은 선 사이를 칸 가운데 기호까지 반 칸씩(merge 가 합침, v3.34)
       const q = best.p / d;
       if (q < 5) continue;
-      let lo = Infinity, cnt = 0, sum = 0;
+      let lo = Infinity, cnt = 0, sum = 0, mid = 0, mc = 0;
       for (let j = 1; j < d; j++) {
         let s = 0, c = 0;
         for (let x = best.ph + j * q; x < n; x += best.p) { s += near(x); c++; }
         if (c) { s /= c; lo = Math.min(lo, s); sum += s; cnt++; }
       }
-      if (cnt === d - 1 && lo > base * 1.6 && lo > best.s * 0.12) { best = combAt(q, Math.min(1.5, q * 0.1)); break; }
+      // 칸 안쪽(나눈 선 사이 가운데)보다 뚜렷이 세야 선 (v3.34: 곡선 전체의 가운데 값 대신 — 작은 칸 · 기호가 많은 도안에서 못 나누던 문제)
+      for (let j = 0; j < d; j++) for (let x = best.ph + (j + 0.5) * q; x < n; x += best.p) { mid += P[Math.round(x)] || 0; mc++; }
+      mid /= mc || 1;
+      if (cnt === d - 1 && (lo > base * 1.6 || lo > mid * 1.8) && lo > best.s * (loose ? 0.04 : 0.12)) { best = combAt(q, Math.min(1.5, q * 0.1)); break; }
     }
     // 선마다 실제 봉우리 자리 · 세기
     const at = [];
@@ -201,7 +204,9 @@
   function detect(img, box) {
     const [x0, y0, x1, y1] = box;
     const px = profile(img.gray, img.w, box, "x"), py = profile(img.gray, img.w, box, "y");
-    let X = lines(px, lagOf(px)), Y = lines(py, lagOf(py));
+    // 굵은 선이 가는 선보다 10배 넘게 진하면(5 · 10칸 굵은 선 + 옅은 틈) 처음엔 못 나눔 → 못 찾았을 때만 느슨하게 한 번 더 (v3.34)
+    const lx = lagOf(px), ly = lagOf(py);
+    let X = lines(px, lx) || lines(px, lx, true), Y = lines(py, ly) || lines(py, ly, true);
     // 칸 가운데 기호 때문에 잘게 나뉜 쪽을 합침 — 다른 방향 칸의 가운데 줄을 따라 색을 비교
     const mids = (L, s0, lo, hi) => { const out = []; if (L) for (let k = 0; k < L.n && out.length < 80; k++) out.push(s0 + L.a + (k + 0.5) * L.p); else for (let t = lo + 4; t < hi - 4 && out.length < 80; t += Math.max(2, (hi - lo) / 60)) out.push(t); return out; };
     // 한쪽을 합치면 다른 쪽 비교 위치(칸 가운데)도 바뀌므로 번갈아 한 번 더
@@ -212,13 +217,136 @@
     if (X2 !== X && Y2 !== Y) { X = X2; Y = Y2; }
     else if (Y2 !== Y && (!X || square(Y2, X) < square(Y, X))) Y = Y2;
     else if (X2 !== X && (!Y || square(X2, Y) < square(X, Y))) X = X2;
+    // 합친 뒤에도 한쪽 간격이 다른 쪽과 1.4 배 넘게 다르면(뜨개 도안 칸은 가로 : 세로가 대개 1 : 0.75 ~ 1)
+    // 자기상관이 엉뚱한 간격을 고른 것 — 다른 쪽 간격 근처에서 다시 찾아봄 (v3.34)
+    const far = (A, B) => A && B && Math.abs(Math.log(A.p / B.p)) > Math.log(1.4);
+    if (far(X, Y)) {
+      // 칸 가운데 기호 줄에 맞춰질 수 있어 반 간격으로 찾은 뒤 합침(merge 가 색이 바뀌는 쪽을 경계로 고름)
+      const again = (P, B, ax, along, s0) => { const h = Math.round(B.p / 2); const H = h >= 5 && lines(P, h); const M = H && merge(img, H, ax, along, s0); return M && M !== H ? M : lines(P, Math.round(B.p)); };
+      const Yb = again(py, X, "y", mids(X, x0, x0, x1), y0), Xb = again(px, Y, "x", mids(Y, y0, y0, y1), x0);
+      if (Yb && !far(X, Yb)) Y = Yb; else if (Xb && !far(Xb, Y)) X = Xb;
+    }
     const g = { x0, y0, x1, y1, cols: 10, rows: 10 };
     if (X) { g.x0 = x0 + X.a; g.x1 = x0 + X.b; g.cols = X.n; }
     if (Y) { g.y0 = y0 + Y.a; g.y1 = y0 + Y.b; g.rows = Y.n; }
     // 한쪽만 찾으면 칸이 대개 정사각형에 가깝다고 보고 어림 (화면에서 확인 · 수정)
     if (X && !Y) g.rows = Math.max(1, Math.round((y1 - y0) / X.p));
     if (Y && !X) g.cols = Math.max(1, Math.round((x1 - x0) / Y.p));
-    return { grid: g, found: X && Y ? "both" : X ? "x" : Y ? "y" : "" };
+    // 바깥 테두리 선 바로 밖에 한 칸이 더 잡혔으면(단 번호 글자 줄) 뺌: 1번 선은 끝까지 이어진 테두리인데 0번 선은 아닐 때
+    for (const [ax, L0, L1, N] of [["x", "x0", "x1", "cols"], ["y", "y0", "y1", "rows"]]) {
+      for (let t = 0; t < 2; t++) {
+        const s1 = snap(img, g), L = ax === "x" ? s1.xs : s1.ys, n = g[N];
+        if (!L || n < 4) break;
+        const c = L.cov, p = (g[L1] - g[L0]) / n;
+        if (c[1] >= 0.6 && c[0] < 0.3 && c[2] < 0.6) { g[L0] += p; g[N]--; }
+        else if (c[n - 1] >= 0.6 && c[n] < 0.3 && c[n - 2] < 0.6) { g[L1] -= p; g[N]--; }
+        else break;
+      }
+      // 반대로 바깥 테두리 없이 옅은 칸이 끝에 있으면 lines 가 한 줄을 덜 잡기도 함 — 바로 바깥 선이 안쪽 선만큼 고르게 보이면 한 칸 늘림
+      for (const side of [0, 1]) {
+        const n = g[N], p = (g[L1] - g[L0]) / n;
+        if (n < 4) break;
+        const t = { ...g, [N]: n + 1, [side ? L1 : L0]: g[side ? L1 : L0] + (side ? p : -p) };
+        if (t[L0] < (ax === "x" ? x0 : y0) - p * 0.3 || t[L1] > (ax === "x" ? x1 : y1) + p * 0.3) continue; // 둘러싼 상자 밖
+        const L = (ax === "x" ? snap(img, t).xs : snap(img, t).ys);
+        const k = side ? n + 1 : 0, kk = side ? n : 1;
+        if (L && L.str[k] >= 0.6 && L.str[kk] >= 0.6 && Math.abs(Math.abs(L[k] - L[kk]) - p) < p * 0.12 && !(L.cov[kk] >= 0.6 && L.cov[k] < 0.3)) Object.assign(g, t); // 테두리 바깥(단 번호 줄)으로는 늘리지 않음
+      }
+    }
+    return { grid: snap(img, g), found: X && Y ? "both" : X ? "x" : Y ? "y" : "" };
+  }
+
+  // 칸 경계 하나하나 맞추기 (사용자 2026-12-08 「아직도 미세하게 안 맞아. 정확도 100%」, v3.34)
+  //   굵은 5 · 10칸 선 · 그림 배율 때문에 칸 간격이 고르지 않아, 고른 간격으로 그리면 선이 조금씩 밀림.
+  //   선마다 그림에서 실제 자리를 찾아 g.xs · g.ys(그림 좌표, 칸 수 + 1 개)에 둠. 화면의 모든 칸 좌표는 edge · cellAt 로만.
+  //   예전 곡선은 한쪽 차이(오른쪽 − 지금)와 픽셀 번호(가운데는 +0.5)를 그대로 써서 선이 왼쪽 · 위로 1px 쯤 밀렸음.
+  function lineProfile(gray, W, H, axis, lo, hi, c0, c1) {
+    const X = axis === "x", len = X ? W : H, cross = X ? H : W;
+    lo = Math.max(3, Math.floor(lo)); hi = Math.min(len - 3, Math.ceil(hi));
+    c0 = Math.max(0, Math.round(c0)); c1 = Math.min(cross, Math.round(c1));
+    const n = hi - lo, S = new Float32Array(Math.max(0, n)), D = new Float32Array(Math.max(0, n));
+    if (n < 3 || c1 - c0 < 2) return null;
+    const step = Math.max(1, Math.floor((c1 - c0) / 700)), d = X ? 1 : W, cnt = Math.ceil((c1 - c0) / step);
+    for (let i = 0; i < n; i++) {
+      let s = 0, k = 0;
+      for (let j = c0; j < c1; j += step) {
+        const o = X ? j * W + lo + i : (lo + i) * W + j, c = gray[o], m = (gray[o - 2 * d] + gray[o + 2 * d]) / 2;
+        s += Math.abs(m - c) + 0.5 * Math.abs(gray[o + d] - gray[o - d]); // 어두운 선 · 밝은 틈 · 색 경계 — 좌우 대칭
+        if (Math.max(Math.min(gray[o - 2 * d], gray[o + 2 * d]), Math.min(gray[o - 3 * d], gray[o + 3 * d])) - c > 12) k++; // 양쪽보다 어두운 선(굵은 테두리 포함)이 지나는 비율
+      }
+      S[i] = s; D[i] = k / cnt;
+    }
+    const sm = (A) => { const B = new Float32Array(n); for (let i = 0; i < n; i++) B[i] = ((A[i - 1] ?? A[i]) + 2 * A[i] + (A[i + 1] ?? A[i])) / 4; return B; };
+    return { lo, S: sm(S), D: sm(D) };
+  }
+  // 예상 자리 u 근처(±w)에서 가장 센 곳 → 그림 좌표(픽셀 가운데 = 번호 + 0.5, 포물선으로 소수점까지) · 주변보다 센 정도
+  function peakNear(pr, A, u, w) {
+    const n = A.length, a = Math.max(1, Math.ceil(u - w - 0.5 - pr.lo)), b = Math.min(n - 2, Math.floor(u + w - 0.5 - pr.lo));
+    if (b < a) return null;
+    let bi = a, bv = -Infinity, mn = Infinity;
+    for (let i = a; i <= b; i++) { if (A[i] > bv) { bv = A[i]; bi = i; } if (A[i] < mn) mn = A[i]; }
+    // 봉우리 둘레(±3px)의 무게 중심 — 곡선이 넓고 평평해도(틈 · 굵은 선) 한쪽으로 치우치지 않음
+    const r0 = Math.max(0, bi - 3), r1 = Math.min(n - 1, bi + 3);
+    let base = Infinity; for (let i = r0; i <= r1; i++) base = Math.min(base, A[i]);
+    let sw = 0, sx = 0;
+    for (let i = r0; i <= r1; i++) { const q = A[i] - base; sw += q; sx += q * i; }
+    return { x: pr.lo + (sw ? sx / sw : bi) + 0.5, v: bv - mn };
+  }
+  // 한 방향의 선 n + 1 개를 실제 자리에 맞춤. 바깥 선은 테두리 선이 있을 때만 그 선에, 없으면 안쪽 간격으로 이어 붙임
+  function fitLines(img, axis, a, b, n, c0, c1) {
+    const p = (b - a) / n;
+    if (!(p >= 4) || n < 2) return null;
+    const w = Math.max(1.2, p * 0.22), pr = lineProfile(img.gray, img.w, img.h, axis, a - w - 4, b + w + 4, c0 + p * 0.1, c1 - p * 0.1);
+    if (!pr) return null;
+    const pk = [];
+    for (let k = 0; k <= n; k++) pk.push(peakNear(pr, pr.S, a + k * p, w));
+    const vs = pk.slice(1, n).filter(Boolean).map((q) => q.v).sort((x, y) => x - y), med = vs[Math.floor(vs.length / 2)] || 0;
+    if (!med) return null;
+    const xs = pk.map((q, k) => (q && q.v >= med * 0.3 ? q.x : null));
+    // 약한 선(같은 색이 이어져 경계가 안 보임)은 앞뒤 찾은 선 사이를 고르게 나눔
+    for (let k = 1; k < n; k++) if (xs[k] == null) {
+      let i = k - 1; while (i > 0 && xs[i] == null) i--;
+      let j = k + 1; while (j < n && xs[j] == null) j++;
+      const A = xs[i] ?? a + i * p, B = xs[j] ?? a + j * p;
+      xs[k] = A + ((B - A) * (k - i)) / (j - i);
+    }
+    const gaps = []; for (let k = 2; k < n; k++) gaps.push(xs[k] - xs[k - 1]);
+    const gm = gaps.sort((x, y) => x - y)[Math.floor(gaps.length / 2)] || p; // 보통 칸 간격(굵은 선 옆 칸은 빼고 가운데 값)
+    for (const [k, nb, sg] of [[0, 1, -1], [n, n - 1, 1]]) {
+      const ext = xs[nb] + sg * gm, d = peakNear(pr, pr.D, ext, w);
+      xs[k] = d && pr.D[Math.round(d.x - 0.5 - pr.lo)] >= 0.6 ? d.x : ext; // 끝까지 이어진 테두리 선이 없으면(틈 · 바탕 · 단 번호 글자) 안쪽 간격 그대로
+    }
+    for (let k = 1; k <= n; k++) if (!(xs[k] - xs[k - 1] > p * 0.5)) return null; // 뒤엉키면 쓰지 않음
+    const out = xs.map((v) => Math.round(v * 100) / 100);
+    out.str = pk.map((q) => (q ? q.v / med : 0)); // 선 세기(안쪽 선의 가운데 값 = 1)
+    out.cov = xs.map((v) => { const i = Math.round(v - 0.5 - pr.lo); return Math.max(pr.D[i - 1] || 0, pr.D[i] || 0, pr.D[i + 1] || 0); }); // 끝까지 이어진 어두운 선인 정도
+    return out;
+  }
+  // 지금 격자(모서리 · 칸 수)에서 선마다 그림의 실제 자리로 붙임 — 찾기 · 모서리 옮김 · 칸 수 바꿈 · 예전에 맞춘 격자를 열 때
+  //   keep: 칸 수만 바꿨을 때 — 사용자가 맞춘 바깥 모서리는 그대로 두고 안쪽 선만
+  function snap(img, g, keep) {
+    if (!img || !img.gray || !g) return g;
+    const out = { x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1, cols: g.cols, rows: g.rows };
+    const xs = fitLines(img, "x", g.x0, g.x1, g.cols, g.y0, g.y1), ys = fitLines(img, "y", g.y0, g.y1, g.rows, g.x0, g.x1);
+    if (xs) { out.xs = xs; if (keep) { xs[0] = g.x0; xs[g.cols] = g.x1; } else { out.x0 = xs[0]; out.x1 = xs[g.cols]; } }
+    if (ys) { out.ys = ys; if (keep) { ys[0] = g.y0; ys[g.rows] = g.y1; } else { out.y0 = ys[0]; out.y1 = ys[g.rows]; } }
+    return out;
+  }
+  // i 번째 칸 경계(소수 = 칸 안 비율). 찾은 선이 없거나 칸 수와 안 맞으면 고른 간격, 모서리를 옮겼으면 그 사이로 비례
+  function edge(g, i, axis) {
+    const X = axis === "x", n = X ? g.cols : g.rows, a = X ? g.x0 : g.y0, b = X ? g.x1 : g.y1, L = X ? g.xs : g.ys;
+    if (!(L && L.length === n + 1 && L[n] > L[0]) || i < 0 || i > n) return a + (i * (b - a)) / n;
+    const j = Math.min(n - 1, Math.floor(i)), u = L[j] + (L[j + 1] - L[j]) * (i - j);
+    return a + ((u - L[0]) / (L[n] - L[0])) * (b - a);
+  }
+  // 그림 좌표 v 가 든 칸 번호(밖이면 −1 또는 칸 수)
+  function cellAt(g, v, axis) {
+    const n = axis === "x" ? g.cols : g.rows;
+    if (v < edge(g, 0, axis)) return -1;
+    if (v >= edge(g, n, axis)) return n;
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (edge(g, m, axis) <= v) lo = m; else hi = m; }
+    return lo;
   }
 
   /* ================= 칸 색 · 색 묶기 ================= */
@@ -233,10 +361,10 @@
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // 칸마다 가운데 부분의 가장 많은 색 (기호 · 선이 섞여도 바탕색을 고름)
   function cellColors(img, g) {
-    const { data, w } = img, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows;
+    const { data, w } = img;
     const bins = new Uint16Array(4096), touched = [], out = new Array(g.rows * g.cols);
     for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
-      const ax = g.x0 + (c + 0.25) * cw, bx = g.x0 + (c + 0.75) * cw, ay = g.y0 + (r + 0.25) * ch, by = g.y0 + (r + 0.75) * ch;
+      const ax = edge(g, c + 0.25, "x"), bx = edge(g, c + 0.75, "x"), ay = edge(g, r + 0.25, "y"), by = edge(g, r + 0.75, "y");
       const sx = Math.max(1, (bx - ax) / 6), sy = Math.max(1, (by - ay) / 6), px = [];
       for (let y = ay; y <= by; y += sy) for (let x = ax; x <= bx; x += sx) {
         const xi = clamp(Math.round(x), 0, img.w - 1), yi = clamp(Math.round(y), 0, img.h - 1), o = (yi * w + xi) * 4;
@@ -410,10 +538,10 @@
     const save = () => {
       if (!o.key || !st.grid || !img || st.step !== "grid") return; // 격자 맞추기 중에도 저장 (닫아도 고친 격자가 남게, 점검 A04-2)
       const g = st.grid;
-      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels, vmode: st.vmode, noStitch })); } catch (e) {}
+      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], gx: g.xs && g.xs.map((v) => v / img.w), gy: g.ys && g.ys.map((v) => v / img.h), axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels, vmode: st.vmode, noStitch })); } catch (e) {}
     };
     const colors = () => {
-      const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join();
+      const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join() + (g.xs || "") + (g.ys || "");
       if (k !== clKey) { clKey = k; cl = cluster(cellColors(img, g), st.sens); }
       return cl;
     };
@@ -539,7 +667,7 @@
       ctx.setTransform(d, 0, 0, d, 0, 0);
       if (st.step === "box") { if (st.box) rectDash(st.box); return; }
       const g = st.grid, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows, cs = Math.min(cw, ch) * view.s;
-      const P = (c, r) => toScr(g.x0 + c * cw, g.y0 + r * ch);
+      const P = (c, r) => toScr(edge(g, c, "x"), edge(g, r, "y"));
       // 격자선
       if (st.mode === "grid" || (!prefs.hide && cs >= (prefs.density || 9))) {
         ctx.beginPath();
@@ -551,7 +679,7 @@
       const [ox0, oy0] = P(0, 0), [ox1, oy1] = P(g.cols, g.rows);
       ctx.strokeStyle = st.mode === "grid" ? "#1F3A5F" : "#a6afa3"; ctx.lineWidth = st.mode === "grid" ? 2 : 1; ctx.strokeRect(ox0, oy0, ox1 - ox0, oy1 - oy0);
       if (st.mode === "grid") { [[ox0, oy0], [ox1, oy0], [ox0, oy1], [ox1, oy1]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,224,138,.95)"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#1F3A5F"; ctx.stroke(); }); return; }
-      const line = st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1];
+      const line = lineBox(g);
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
       if (prefs.hide) return;
       const fin = records().finished, wr = g.rows - st.cur, rowRect = (r) => [...P(0, r), ...P(g.cols, r + 1)];
@@ -581,14 +709,14 @@
       if (prefs.highlight && (st.axis !== "row" || st.row !== wr || fin)) { ctx.strokeStyle = "#5E5A57"; ctx.lineWidth = 1.2; ctx.setLineDash([5, 3]); ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.setLineDash([]); }
       const fs = prefs.size;
       ctx.font = `600 ${fs}px ${cFont}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      let edge = -Infinity;
+      let lastAt = -Infinity; // (v3.34: 칸 경계 함수 edge 와 이름이 겹쳐 바꿈)
       runs.forEach((run) => {
         if (!st.labels || run.n < st.minimum || cs < 9) return;
         const rs = run.cells.map(cellRect), x0 = Math.min(...rs.map(q => q[0])), x1 = Math.max(...rs.map(q => q[2])), y0 = Math.min(...rs.map(q => q[1])), y1 = Math.max(...rs.map(q => q[3]));
         const horizontal = st.axis === "row", axis = horizontal ? (x0 + x1) / 2 : (y0 + y1) / 2;
         const t = String(run.n), radius = horizontal ? ctx.measureText(t).width / 2 + 2 : fs / 2 + 2;
-        if (Math.abs(axis - edge) < radius * 2 + 3) return;
-        edge = axis;
+        if (Math.abs(axis - lastAt) < radius * 2 + 3) return;
+        lastAt = axis;
         ctx.fillStyle = "#5E5A57";
         ctx.fillText(t, horizontal ? axis : x1 + 9, horizontal ? y0 - 7 : axis);
       });
@@ -612,13 +740,15 @@
       $("[data-panel]").setAttribute("aria-expanded", String(open));
       $("[data-panel]").setAttribute("aria-pressed", String(open));
     }
+    // 지금 고른 줄(단 또는 세로 줄)의 그림 좌표 상자
+    const lineBox = (g) => (st.axis === "row" ? [g.x0, edge(g, st.row, "y"), g.x1, edge(g, st.row + 1, "y")] : [edge(g, st.col, "x"), g.y0, edge(g, st.col + 1, "x"), g.y1]);
     function centerLine() {
       if (!prefs.center || st.axis !== "row" || !st.grid) return;
       centerOn(st.row);
     }
     function centerOn(r) {
       const g = st.grid;
-      view.y = H() / 2 - (g.y0 + (r + .5) * (g.y1 - g.y0) / g.rows) * view.s;
+      view.y = H() / 2 - edge(g, r + .5, "y") * view.s;
       // 위아래도 쓸데없이 비지 않게 (맨 위 · 맨 아래 단에서 격자 밖이 반 화면씩 비던 것)
       const pad = 12, a = g.y0 * view.s, b = g.y1 * view.s;
       if (b - a <= H() - pad * 2) view.y = (H() - (b - a)) / 2 - a;
@@ -739,7 +869,7 @@
       view.s = clamp(size / Math.min(cw, (g.y1 - g.y0) / g.rows), .05, 40);
       view.x = (W() - span * view.s) / 2 - g.x0 * view.s;
       const k = records().stitch;
-      if (Number.isInteger(k) && !records().finished) view.x = W() / 2 - (g.x0 + (k + .5) * cw) * view.s;
+      if (Number.isInteger(k) && !records().finished) view.x = W() / 2 - edge(g, k + .5, "x") * view.s;
       clampX(); centerOn(records().finished ? 0 : g.rows - st.cur); moved = true; paint();
     }
     const autoFit = () => zoomWork(prefs.cellSize || 22);
@@ -762,12 +892,12 @@
     }
     // 단 완료 · 복귀 뒤 작업 위치를 따라감 — 배율은 그대로 (도안을 쓸데없이 움직이지 않게: 코가 화면 밖일 때만 옆으로)
     function keep(forceX) {
-      const g = st.grid, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows, wr = records().finished ? g.rows - st.cur : g.rows - st.cur, k = records().stitch;
-      show([g.x0, g.y0 + wr * ch, g.x1, g.y0 + (wr + 1) * ch]);
+      const g = st.grid, wr = g.rows - st.cur, k = records().stitch;
+      show([g.x0, edge(g, wr, "y"), g.x1, edge(g, wr + 1, "y")]);
       if (prefs.center || st.vmode) centerOn(wr);
       if (Number.isInteger(k) && !records().finished) {
-        const [ax] = toScr(g.x0 + k * cw, 0), [bx] = toScr(g.x0 + (k + 1) * cw, 0);
-        if (forceX || st.vmode === "fine" || ax < 20 || bx > W() - 20) { view.x = W() / 2 - (g.x0 + (k + .5) * cw) * view.s; clampX(); }
+        const [ax] = toScr(edge(g, k, "x"), 0), [bx] = toScr(edge(g, k + 1, "x"), 0);
+        if (forceX || st.vmode === "fine" || ax < 20 || bx > W() - 20) { view.x = W() / 2 - edge(g, k + .5, "x") * view.s; clampX(); }
       }
       moved = true; paint();
     }
@@ -870,14 +1000,13 @@
       const g = st.grid;
       if (st.axis === "row") st.row = clamp(st.row + d, 0, g.rows - 1); else st.col = clamp(st.col + d, 0, g.cols - 1); // d: 화면 기준 위(−) · 아래(+) / 왼쪽(−) · 오른쪽(+)
       st.pick = -1;
-      const cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows;
-      show(st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1]);
+      show(lineBox(g));
       moved = true; centerLine(); save(); redraw();
     }
     // 누른 칸 → 그 줄 · 그 색 묶음
     function tap(sx, sy) {
       if (st.mode !== "count") return;
-      const g = st.grid, [x, y] = toImg(sx, sy), c = Math.floor(((x - g.x0) / (g.x1 - g.x0)) * g.cols), r = Math.floor(((y - g.y0) / (g.y1 - g.y0)) * g.rows);
+      const g = st.grid, [x, y] = toImg(sx, sy), c = cellAt(g, x, "x"), r = cellAt(g, y, "y");
       if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return;
       lineChange();
       if (st.axis === "row") st.row = r; else st.col = c;
@@ -904,7 +1033,7 @@
       const g = st.grid;
       const x = toImg(sx, 0)[0];
       if (x < g.x0 || x >= g.x1 || records().finished || st.mode !== "count") return;
-      const k = clamp(Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0)), 0, g.cols - 1); // 칸 단위로 딱 맞춤(스냅)
+      const k = clamp(cellAt(g, x, "x"), 0, g.cols - 1); // 칸 단위로 딱 맞춤(스냅)
       if (k === records().stitch) return;
       records().stitch = k;
       save(); paint(); drawPos(); clearTimeout(sideT); sideT = setTimeout(() => { if (alive && side.querySelector('[data-group="count"][open]')) drawSide(); }, 250);
@@ -918,8 +1047,8 @@
       pts.set(e.pointerId, p);
       // 현재 코(핑크 칸 · 위치선 손잡이)를 잡으면 끌어서 옮김 — 보고 있는 줄과 상관없이 작업 단에서
       if (pts.size === 1 && st.grid && st.mode === "count" && prefs.stitch && !records().finished && Number.isInteger(records().stitch)) {
-        const g = st.grid, wr = g.rows - st.cur, k = records().stitch, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows;
-        const [ax, ay] = toScr(g.x0 + k * cw, g.y0 + wr * ch), [bx, by] = toScr(g.x0 + (k + 1) * cw, g.y0 + (wr + 1) * ch), hx = rowDir(st.dir, g.rows, wr) === "rtl" ? bx : ax, pad = 10;
+        const g = st.grid, wr = g.rows - st.cur, k = records().stitch;
+        const [ax, ay] = toScr(edge(g, k, "x"), edge(g, wr, "y")), [bx, by] = toScr(edge(g, k + 1, "x"), edge(g, wr + 1, "y")), hx = rowDir(st.dir, g.rows, wr) === "rtl" ? bx : ax, pad = 10;
         if ((p[0] >= ax - pad && p[0] <= bx + pad && p[1] >= ay - pad - 8 && p[1] <= by + pad) || Math.hypot(p[0] - hx, p[1] - (ay - Math.max(4, (by - ay) * .25))) <= 22) { gest = { kind: "stitch" }; return; }
       }
       if (pts.size === 2) { const q = pair(); gest = { kind: "pinch", d: q.d, c: q.c, s: view.s, x: view.x, y: view.y }; st.box = st.step === "box" ? null : st.box; return; }
@@ -967,7 +1096,7 @@
           if (beforeDouble) { view = beforeDouble; beforeDouble = null; paint(); }
           else { beforeDouble = { ...view }; zoomAt(2, ...point); manual(); }
           save();
-        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && !records().finished && (() => { const [x, y] = toImg(...point), h = (g.y1 - g.y0) / g.rows, wr = g.rows - st.cur; return x >= g.x0 && x < g.x1 && y >= g.y0 + wr * h && y < g.y0 + (wr + 1) * h; })()) {
+        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && !records().finished && (() => { const [x, y] = toImg(...point); return x >= g.x0 && x < g.x1 && cellAt(g, y, "y") === g.rows - st.cur; })()) {
           setStitch(point[0]); // 작업 단을 길게 누르면 그 칸이 현재 코
         } else {
           const timer = setTimeout(() => { lastTap = null; if (alive) tap(...point); }, 300);
@@ -978,7 +1107,7 @@
       else if (g0.kind === "box" && st.box) {
         const [ax, ay] = toScr(st.box[0], st.box[1]), [bx, by] = toScr(st.box[2], st.box[3]);
         if (bx - ax > 30 && by - ay > 30) useBox(st.box); else { st.box = null; paint(); }
-      } else if (g0.kind === "corner") { st.found = null; save(); drawSide(); }
+      } else if (g0.kind === "corner") { st.grid = snap(img, st.grid); st.found = null; save(); drawSide(); paint(); }
     };
     cv.addEventListener("pointerup", up);
     cv.addEventListener("pointercancel", up);
@@ -1115,7 +1244,7 @@
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
       else if ("go" in s) go();
-      else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.found = null; save(); redraw(); }
+      else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.grid = snap(img, g, true); st.found = null; save(); redraw(); }
       else if (s.mv) move(Number(s.mv));
       else if (s.cur) act(Number(s.cur) > 0 ? "done" : "undo");
       else if ("curgo" in s && st.grid) { tracking = true; act("curgo"); }
@@ -1175,7 +1304,7 @@
       const k = e.target.dataset.nin;
       if (!k) return;
       const v = Number(e.target.value.replace(/\D/g, ""));
-      if (v >= 1) { st.grid[k] = Math.min(400, v); st.found = null; save(); }
+      if (v >= 1) { st.grid[k] = Math.min(400, v); st.grid = snap(img, st.grid, true); st.found = null; save(); }
       redraw();
     });
     dlg.addEventListener("keydown", (e) => {
@@ -1251,6 +1380,10 @@
         if (saved && Array.isArray(saved.g) && saved.g.length === 6) {
           const [a, b, e, f, cols, rows] = saved.g;
           st.grid = { x0: a * img.w, y0: b * img.h, x1: e * img.w, y1: f * img.h, cols: clamp(Math.round(cols), 1, 400), rows: clamp(Math.round(rows), 1, 400) };
+          const okL = (L, n) => Array.isArray(L) && L.length === n + 1 && L.every(Number.isFinite);
+          if (okL(saved.gx, st.grid.cols)) st.grid.xs = saved.gx.map((v) => v * img.w);
+          if (okL(saved.gy, st.grid.rows)) st.grid.ys = saved.gy.map((v) => v * img.h);
+          if (!st.grid.xs && !st.grid.ys) { try { st.grid = snap(img, st.grid); } catch (e) {} } // v3.33 까지 맞춘 격자도 다시 맞추지 않고 선에 붙임
           Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: ["ltr", "zig"].includes(saved.dir) ? saved.dir : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1), cur: clamp(saved.cur | 0 || 1, 1, st.grid.rows) });
           if (saved.row == null && saved.cur && st.axis === "row") st.row = st.grid.rows - st.cur; // 다시 열면 지금 뜨는 단에서 시작
           fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
@@ -1288,5 +1421,5 @@
     });
   }
 
-  JJ.knitCount = { open, openFile, _test: { detect, cellColors, cluster, runsOf, colorName } };
+  JJ.knitCount = { open, openFile, _test: { detect, profile, lagOf, lines, merge, snap, edge, cellAt, cellColors, cluster, runsOf, colorName } };
 })();
