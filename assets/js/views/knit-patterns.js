@@ -243,14 +243,35 @@
     const xs = all.filter((p) => (!filter.cat || catKey(p) === filter.cat) && (!q || `${p.name}${p.source || ""}`.toLowerCase().replace(/\s+/g, "").includes(q)));
     return xs.length ? `<ul class="kn-grid" role="list">${xs.map(card).join("")}</ul>` : `<div class="kn-none"><p>찾는 도안이 없어요.</p><button class="kn-link" type="button" data-preset>조건 지우기</button></div>`;
   }
+  /* 대시보드: 숫자 칸 · 이어서 뜨기 (저장하지 않고 도안 · 단수 기록에서 계산) */
+  const goingOn = () => D().patterns().map((p) => ({ p, n: Number((D().mark(p.id) || {}).n) || 0, page: Number((D().mark(`${p.id}--${me()}`) || {}).page) || 0 })).filter((x) => x.n > 0 || x.page > 1);
+  function tiles() {
+    const all = D().patterns(), going = goingOn().length, works = all.reduce((s, p) => s + D().worksOf(p.id).length, 0);
+    return `<div class="kp-tile kp-tile--sky"><b>${all.length}</b><small>등록한 도안</small></div>
+      <div class="kp-tile kp-tile--butter"><b>${going}</b><small>뜨는 중</small></div>
+      <div class="kp-tile kp-tile--sage"><b>${works}</b><small>완성 작품 연결</small></div>`;
+  }
+  const TONES = ["sky", "butter", "sage", "beige"];
+  function side() {
+    const xs = goingOn().slice(0, 6);
+    const body = xs.length ? xs.map((x, i) => `<a class="kp-go kp-go--${TONES[i % TONES.length]}" href="#/knit/pattern/${esc(x.p.id)}">
+        <span class="kp-go__top">${UI().catHtml(D().cat(x.p.catId))}<small>${x.page > 1 ? `${x.page}쪽` : `${x.p.pages || 1}쪽`}</small></span>
+        <b>${esc(x.p.name)}</b>
+        <span class="kp-go__foot"><span>${x.n ? `${x.n}단까지 떴어요` : "보던 쪽에서 이어 보기"}</span><i aria-hidden="true">›</i></span></a>`).join("")
+      : `<p class="kp-go kp-go--empty">도안을 열고 단수를 세면<br>여기에 모여요.</p>`;
+    return `<h2 class="kp-dash__h">이어서 뜨기</h2>${body}`;
+  }
   JJ.knitPatterns = {
     html: () => `<h1 class="kn-sr">도안 보기</h1>
+      <div class="kp-dash"><div class="kp-dash__main">
+      <div class="kp-dash__tiles" data-ptiles>${tiles()}</div>
       <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div>
         <div class="kn-bar__r"><span class="kp-hint">파일을 끌어 놓아 추가</span><label class="kn-btn kp-quick">사진으로 칸 세기<input type="file" accept="image/*" data-qcount aria-label="도안 사진으로 바로 칸 세기"></label><button class="kn-btn kn-btn--navy" type="button" data-padd>+ 도안 추가</button></div></div>
-      <div data-plist>${list()}</div>`,
+      <div data-plist>${list()}</div></div>
+      <aside class="kp-dash__side" data-pside aria-label="이어서 뜨기">${side()}</aside></div>`,
     mount({ body, openDlg, openCats, redraw }) {
       const $ = (s) => body.querySelector(s);
-      const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); redraw($("[data-plist]"), list()); };
+      const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); $("[data-ptiles]").innerHTML = tiles(); $("[data-pside]").innerHTML = side(); redraw($("[data-plist]"), list()); };
       const form = (files) => openForm({ openDlg, openCats, files });
       const onClick = (e) => {
         const b = e.target.closest("button");
@@ -339,40 +360,85 @@
     return K().tidy(b, total);
   }
 
+  /* 열람 화면 아이콘 (선 아이콘 · currentColor) */
+  const ICONS = {
+    back: '<path d="M15 5l-7 7 7 7"/>', more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    grid: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+    pages: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    note: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 13.5h6M9 17h4"/>', focus: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', prev: '<path d="M14.5 6l-6 6 6 6"/>', next: '<path d="M9.5 6l6 6-6 6"/>',
+    rows: '<path d="M5 7h14M5 12h14M5 17h9"/>',
+  };
+  const ic = (k) => `<svg class="kp-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+
   function render(params) {
     const p = D().pattern(params.id);
     if (!p) return `<div class="container kn kp-gone"><p>도안을 찾을 수 없어요.</p><a class="kn-link" href="#/knit/patterns">도안 보기로 돌아가기</a></div>`;
     const m = D().mark(p.id);
-    return `<div class="kp kp-reader" data-kp>
+    return `<div class="kp kp-reader kp-desk" data-kp>
       <header class="kp-toolbar" data-toolbar aria-label="도안 도구">
-        <a class="kp-control" href="#/knit/patterns" aria-label="도안 목록으로">←</a>
-        <h1 class="kp-name"><span data-name>${esc(p.name)}</span></h1>
-        <div class="kp-group" role="group" aria-label="쪽 이동">
-          <button type="button" class="kp-control" data-step="-1" aria-label="이전 쪽">‹</button>
-          <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"> / <span data-total>${p.pages || 1}</span></label>
-          <button type="button" class="kp-control" data-step="1" aria-label="다음 쪽">›</button>
-        </div>
-        <button type="button" class="kp-control kp-tool-count" data-count>칸 세기</button>
-        <button type="button" class="kp-control" data-acts aria-label="더보기" aria-controls="kp-actions" aria-expanded="false">⋯</button>
+        <a class="kp-control kp-back" href="#/knit/patterns" aria-label="도안 목록으로">${ic("back")}</a>
+        <h1 class="kp-name"><span data-name>${esc(p.name)}</span><small class="kp-sub" data-sub></small></h1>
+        <button type="button" class="kp-pill kp-pill--count kp-tool-count" data-count>${ic("grid")}<span>칸 세기</span></button>
+        <button type="button" class="kp-control kp-more" data-acts aria-label="더보기" aria-controls="kp-actions" aria-expanded="false">${ic("more")}</button>
       </header>
       <div id="kp-actions" class="kp-actions" data-actions hidden>
-        <p data-sub></p>
-        <div class="kp-group kp-row-count" role="group" aria-label="단수 카운터">
-          <span>단수</span>
-          <button type="button" class="kp-control" data-cnt="-1" aria-label="한 단 빼기">−</button>
-          <input class="kp-number" data-n inputmode="numeric" maxlength="5" value="${Number(m?.n) || 0}" aria-label="현재 단수">
-          <button type="button" class="kp-control" data-cnt="1" aria-label="한 단 더하기">+</button>
-        </div>
-        <button type="button" data-railbtn>쪽 목록</button><button type="button" data-fold>정리본 · 메모</button>
-        <button type="button" data-focus>집중 모드</button><button type="button" data-full>전체화면</button>
-        <button type="button" data-zoom="-1">축소</button><button type="button" data-zoom="1">확대</button>
-        <button type="button" data-fit>너비 맞춤 <span data-pct>100%</span></button>
+        <button type="button" data-full>전체화면</button>
         <button type="button" data-wake aria-pressed="false" hidden>화면 켜짐 유지</button>
         <button type="button" data-down>원본 내려받기</button><button type="button" data-zero>단수 초기화</button>
       </div>
-      <section class="kp-reader-view" data-view aria-label="원본 도안">
-        <div class="kp-stage" data-stage tabindex="0" aria-label="도안 내용. 집중 모드에서 Enter 키로 도구 표시"><div class="kp-paper" data-paper></div></div>
-      </section>
+      <div class="kp-body">
+        <nav class="kp-tools-rail" aria-label="보기 도구">
+          <div class="kp-rgrp">
+            <button type="button" class="kp-rbtn" data-railbtn aria-label="쪽 목록">${ic("pages")}<span>쪽</span></button>
+            <button type="button" class="kp-rbtn" data-fold aria-label="정리본 · 메모">${ic("note")}<span>정리본</span></button>
+            <button type="button" class="kp-rbtn" data-focus aria-label="집중 모드 — 도안만 크게">${ic("focus")}<span>집중</span></button>
+          </div>
+          <div class="kp-rgrp kp-rgrp--zoom">
+            <button type="button" class="kp-rbtn" data-zoom="1" aria-label="확대">${ic("plus")}</button>
+            <button type="button" class="kp-rbtn" data-zoom="-1" aria-label="축소">${ic("minus")}</button>
+          </div>
+        </nav>
+        <section class="kp-reader-view" data-view aria-label="원본 도안">
+          <div class="kp-stage" data-stage tabindex="0" aria-label="도안 내용. 집중 모드에서 Enter 키로 도구 표시"><div class="kp-paper" data-paper></div></div>
+          <div class="kp-dock" role="toolbar" aria-label="쪽 · 확대">
+            <div class="kp-dock__grp">
+              <button type="button" class="kp-dbtn" data-step="-1" aria-label="이전 쪽">${ic("prev")}</button>
+              <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"><span>/ <span data-total>${p.pages || 1}</span></span></label>
+              <button type="button" class="kp-dbtn" data-step="1" aria-label="다음 쪽">${ic("next")}</button>
+            </div>
+            <button type="button" class="kp-dbtn kp-dbtn--pct" data-fit aria-label="너비 맞춤"><span data-pct>100%</span></button>
+            <button type="button" class="kp-dbtn kp-dbtn--sky" data-railbtn aria-label="쪽 목록">${ic("pages")}</button>
+            <button type="button" class="kp-dbtn kp-dbtn--sage" data-fold aria-label="정리본 · 메모">${ic("note")}</button>
+            <button type="button" class="kp-dbtn kp-dbtn--butter" data-count aria-label="칸 세기">${ic("grid")}</button>
+          </div>
+        </section>
+        <aside class="kp-side" aria-label="이 도안 기록">
+          <div class="kp-tiles">
+            <div class="kp-tile kp-tile--sky"><b data-pnow>1</b><small>/ <span data-ptotal>${p.pages || 1}</span>쪽</small></div>
+            <div class="kp-tile kp-tile--sage"><b data-wcount>0</b><small>완성 작품</small></div>
+            <div class="kp-tile kp-tile--line"><b data-sumstat>—</b><small>정리본</small></div>
+          </div>
+          <section class="kp-card2 kp-card2--butter kp-row-count" aria-label="단수 카운터">
+            <header><span class="kp-card2__ic">${ic("rows")}</span><h2>지금 뜨는 단</h2></header>
+            <div class="kp-counter">
+              <button type="button" class="kp-cbtn" data-cnt="-1" aria-label="한 단 빼기">${ic("minus")}</button>
+              <input class="kp-number kp-counter__n" data-n inputmode="numeric" maxlength="5" value="${Number(m?.n) || 0}" aria-label="현재 단수">
+              <button type="button" class="kp-cbtn kp-cbtn--main" data-cnt="1" aria-label="한 단 더하기">${ic("plus")}</button>
+            </div>
+          </section>
+          <section class="kp-card2 kp-card2--sky kp-card2--count">
+            <header><span class="kp-card2__ic">${ic("grid")}</span><h2>칸 세기</h2></header>
+            <p>지금 쪽의 격자에서 같은 색 칸을 한 줄씩 세요.</p>
+            <button type="button" class="kp-card2__go" data-count>이 쪽에서 세기</button>
+          </section>
+          <section class="kp-card2 kp-card2--beige kp-card2--memo">
+            <header><span class="kp-card2__ic">${ic("note")}</span><h2>메모</h2></header>
+            <p data-memoprev></p>
+            <button type="button" class="kp-card2__go" data-fold>정리본 · 메모 열기</button>
+          </section>
+        </aside>
+      </div>
       <dialog class="kp-dialog" data-pages-dialog aria-label="쪽 목록">
         <header><h2>쪽 목록</h2><button type="button" class="kp-control" data-close-pages aria-label="닫기">×</button></header>
         <nav class="kp-rail" data-rail aria-label="쪽 선택"></nav>
@@ -396,7 +462,7 @@
     const viewRoot = document.documentElement;
     const theme = document.querySelector('meta[name="theme-color"]');
     const priorTheme = theme?.content;
-    if (theme) theme.content = "#414440";
+    if (theme) theme.content = "#1F3A5F"; // 머리 줄(네이비)과 같은 색
     viewRoot.classList.add("kp-viewing");
 
     /* ---------- 제목 줄 ---------- */
@@ -406,6 +472,14 @@
       $("[data-sub]").innerHTML = [UI().catHtml(D().cat(p.catId)), `${p.pages || 1}쪽`, p.date ? JJ.date.dot(p.date) : "", src].filter(Boolean).join('<i class="kp-mid">·</i>');
     }
     drawHead();
+    /* 오른쪽 패널 · 숫자 칸: 저장하지 않고 지금 값으로만 그림 */
+    function paintSide() {
+      const nt = D().note(id), memo = (D().memo(id) || {}).text || "";
+      $("[data-wcount]").textContent = D().worksOf(id).length;
+      $("[data-sumstat]").textContent = nt ? "있음" : "없음";
+      $("[data-memoprev]").textContent = memo ? (memo.length > 90 ? `${memo.slice(0, 90)}…` : memo) : "수정한 코 수나 주의할 점을 적어 두면 여기에 보여요.";
+    }
+    paintSide();
 
     /* ---------- 원본 뷰어 ---------- */
     const stage = $("[data-stage]"), paper = $("[data-paper]"), pageIn = $("[data-page]"), rail = $("[data-rail]");
@@ -478,7 +552,8 @@
       stopPrefetch();
       if (stopDraw) { stopDraw(); stopDraw = null; }
       pageIn.value = at;
-      $("[data-total]").textContent = doc.pages;
+      $("[data-total]").textContent = $("[data-ptotal]").textContent = doc.pages;
+      $("[data-pnow]").textContent = at;
       $('[data-step="-1"]').disabled = at <= 1; $('[data-step="1"]').disabled = at >= doc.pages;
       $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
       rail.querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -700,7 +775,7 @@
       editing = false; unstash(); drawPane(); JJ.toast("정리본을 저장했어요.");
     });
     /* 메모: 저절로 저장 */
-    const flushMemo = () => { clearTimeout(memoT); const t = pane.querySelector("[data-memo]"); if (!t || !pat() || t.value.trim() === memoText()) return; try { D().send([{ coll: "memos", item: { id, patternId: id, text: t.value.trim() } }]); const s = pane.querySelector("[data-memosay]"); if (s) s.textContent = "저장했어요."; } catch (e) { P().failed(e); } };
+    const flushMemo = () => { clearTimeout(memoT); const t = pane.querySelector("[data-memo]"); if (!t || !pat() || t.value.trim() === memoText()) return; try { D().send([{ coll: "memos", item: { id, patternId: id, text: t.value.trim() } }]); const s = pane.querySelector("[data-memosay]"); if (s) s.textContent = "저장했어요."; paintSide(); } catch (e) { P().failed(e); } };
     pane.addEventListener("input", (e) => { if (e.target.matches("[data-memo]")) { clearTimeout(memoT); pane.querySelector("[data-memosay]").textContent = ""; memoT = setTimeout(flushMemo, 800); } });
     /* AI */
     async function startAi() {
@@ -752,6 +827,7 @@
     function focusReader(on) {
       setActs(false);
       toolbar.hidden = on;
+      area.classList.toggle("is-focus", on); // 도구 막대 · 오른쪽 패널 · 아래 도구 바도 함께 숨김
       if (on) stage.focus({ preventScroll: true });
       else moreBtn.focus({ preventScroll: true });
     }
@@ -859,6 +935,7 @@
       const p = pat();
       if (!p) { if (alive) JJ.router.go("/knit/patterns"); return; }
       drawHead();
+      paintSide();
       const m = Number((D().mark(id) || {}).n) || 0;
       if (m !== savedN && n === savedN && document.activeElement !== nIn) { n = savedN = m; nIn.value = n; }
       const key = fingerprint(p);
