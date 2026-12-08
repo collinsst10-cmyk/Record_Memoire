@@ -10,7 +10,8 @@
     }
     const url = new URL(location.href);
     url.searchParams.set("device-preview", "ipad");
-    url.hash = "knit";
+    url.searchParams.set("preview-version", JJ.config.version);
+    url.hash = "knit--patterns";
     return `<div class="calm-card akp" data-knit-preview>
       <div class="akp-heading">
         <div><h2 id="admin-section-title">조안코안 미리보기</h2>
