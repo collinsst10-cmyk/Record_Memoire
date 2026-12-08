@@ -908,6 +908,11 @@
         const [ax] = toScr(edge(g, k, "x"), 0), [bx] = toScr(edge(g, k + 1, "x"), 0);
         if (forceX || st.vmode === "fine" || ax < 20 || bx > W() - 20) { view.x = W() / 2 - edge(g, k + .5, "x") * view.s; clampX(); }
       }
+      // 작업 위치 복귀: 현재 코(없으면 작업 단)를 도안 칸의 가로 · 세로 정가운데로 — 격자 끝 단이어도 맞춤 (사용자 2026-12-08 「작업 부분이 화면 중앙으로 오는 게 아닌데」)
+      if (forceX) {
+        view.y = H() / 2 - edge(g, wr + .5, "y") * view.s;
+        if (Number.isInteger(k) && !records().finished) view.x = W() / 2 - edge(g, k + .5, "x") * view.s;
+      }
       moved = true; paint();
     }
     function go() {
