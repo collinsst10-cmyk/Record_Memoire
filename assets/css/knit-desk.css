@@ -84,29 +84,32 @@
 /* 위쪽이 뿌옇게 보이던 문제 (사용자 2026-12-08 「여전히 상단 부분이 뿌옇다」, 아이패드 Safari 26):
    Safari 26 은 화면 맨 위(상태 막대 아래)에 페이지 내용을 흐리게 비치는 띠를 깖. 위에 고정된(fixed) 단색 머리 줄이
    있으면 그 색으로 채우고 흐리게 하지 않으므로 — 열람 화면 전체를 fixed 로 띄우고 문서 바탕도 같은 네이비로 */
-html.kp-viewing, html.kp-viewing body { background: var(--navy); }
+/* 위쪽이 뿌옇던 문제(사용자 2026-12-08 여러 번): 페이지가 그리는 요소는 없었고(고정 가상 요소 · 흐림 · 큰 그림자 · 그라데이션 점검),
+   iPadOS 가 화면 맨 위(상태 막대 · 위 가장자리)에 밝은 띠를 겹쳐 그려 네이비 머리 줄 위에서만 안개처럼 보였음.
+   → 맨 위를 밝은 바탕색으로: 바탕 · 머리 줄 · theme-color 를 --kd-ground 하나로 맞춤. 머리 줄을 다시 네이비로 칠하지 말 것. */
+html.kp-viewing, html.kp-viewing body { background: #F6F1E4; }
 html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
-.kp-desk { --kd-frame: var(--navy); background: var(--kd-frame); color: var(--c-ink); border-radius: 0; }
+.kp-desk { --kd-frame: var(--kd-ground); background: var(--kd-frame); color: var(--c-ink); border-radius: 0; }
 .kp-desk .kp-ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .kp-desk .kp-ic circle { fill: currentColor; stroke: none; }
 
 /* 머리 줄: 네이비 띠 + 도안 이름 + 칸 세기 */
-.kp-desk .kp-toolbar { min-height: 64px; gap: 10px; padding: 8px 14px 8px 10px; background: var(--kd-frame); color: var(--cloud-puff); border: 0; border-radius: 0; }
-.kp-desk .kp-toolbar .kp-control { min-width: 48px; min-height: 48px; border-radius: 50%; color: var(--cloud-puff); }
-.kp-desk .kp-toolbar .kp-control:hover { background: rgba(255, 247, 214, .14); }
+.kp-desk .kp-toolbar { min-height: 64px; gap: 10px; padding: 8px 14px 8px 10px; background: var(--kd-frame); color: var(--navy); border: 0; border-radius: 0; }
+.kp-desk .kp-toolbar .kp-control { min-width: 48px; min-height: 48px; border-radius: 50%; color: var(--navy); }
+.kp-desk .kp-toolbar .kp-control:hover { background: rgba(31, 58, 95, .07); }
 .kp-desk .kp-name {
   flex: 1 1 auto; align-self: center; max-width: none; margin: 0; padding: 0 4px;
-  display: flex; flex-direction: column; gap: 1px; background: none; border-radius: 0; color: var(--cloud-puff); overflow: hidden;
+  display: flex; flex-direction: column; gap: 1px; background: none; border-radius: 0; color: var(--navy); overflow: hidden;
 }
 .kp-desk .kp-name::after { content: none; display: none; }
 .kp-desk .kp-name > span { font-size: 1.25rem; font-weight: var(--fw-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kp-desk .kp-sub { display: flex; align-items: center; gap: 0 2px; overflow: hidden; white-space: nowrap; font-size: .8125rem; color: rgba(255, 247, 214, .78); }
+.kp-desk .kp-sub { display: flex; align-items: center; gap: 0 2px; overflow: hidden; white-space: nowrap; font-size: .8125rem; color: var(--c-ink-soft); }
 .kp-desk .kp-sub :is(a, span) { color: inherit; }
 .kp-desk .kp-mid { margin: 0 6px; font-style: normal; }
 .kp-desk .kp-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px 0 14px; border: 0; border-radius: 999px; font-size: 1rem; white-space: nowrap; }
 .kp-desk .kp-toolbar .kp-pill--count { background: var(--kd-butter-2); color: var(--navy); }
 .kp-desk .kp-toolbar .kp-pill--count:hover { background: var(--kd-butter); }
-.kp-desk .kp-toolbar :is(button, a, input):focus-visible { outline: 2px solid var(--kd-butter-2); outline-offset: 2px; }
+.kp-desk .kp-toolbar :is(button, a, input):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
 /* 더보기 메뉴 */
 .kp-desk .kp-actions { inset: calc(68px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto; width: min(250px, 92%); padding: 6px; border: 0; border-radius: 20px; background: var(--kd-card); box-shadow: 0 18px 40px -18px rgba(31, 58, 95, .55); color: var(--navy); }

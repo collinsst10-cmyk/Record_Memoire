@@ -478,7 +478,7 @@
     const viewRoot = document.documentElement;
     const theme = document.querySelector('meta[name="theme-color"]');
     const priorTheme = theme?.content;
-    if (theme) theme.content = "#1F3A5F"; // 머리 줄(네이비)과 같은 색
+    if (theme) theme.content = "#F6F1E4"; // 머리 줄 · 바탕(--kd-ground)과 같은 밝은 색 — 아이패드 상태 막대의 밝은 띠가 네이비 위에서 뿌옇게 보이던 문제(2026-12-08)
     viewRoot.classList.add("kp-viewing");
 
     /* ---------- 제목 줄 ---------- */
