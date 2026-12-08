@@ -469,6 +469,7 @@
     sliders: '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.4" fill="var(--jc-surface)"/><circle cx="15" cy="16" r="2.4" fill="var(--jc-surface)"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
+    grid: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
   };
   const jci = (name) => `<span class="jc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${JC_ICO[name]}</svg></span>`;
   const MILES = [25, 50, 75, 100]; // 진행률 구간 — 처음 넘을 때만 한 번 더 강조
@@ -481,11 +482,13 @@
     dlg.innerHTML = `<div class="kq-in">
       <header class="kq-head">
         <button type="button" class="jc-btn jc-btn--icon kq-close" data-x aria-label="닫기">${jci("close")}</button>
+        <span class="kq-name">${esc(o.title || "")}</span>
         <div class="jc-progress" data-prog role="progressbar" aria-label="완료한 단 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="jc-progress__count" data-prog-count>– 단</span>
           <span class="jc-progress__track"><span class="jc-progress__fill" data-prog-fill></span></span>
           <span class="jc-progress__pct" data-prog-pct>0%</span>
         </div>
+        <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" disabled>${jci("grid")}<span>격자 다시 맞추기</span></button>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p></div>
       <footer class="kq-bar jc-bar" aria-label="작업 도구">
@@ -766,6 +769,7 @@
       const hint = !img ? "" : st.busy ? "칸을 찾고 있어요…" : st.step === "box" ? "격자 영역을 끌어서 선택" : st.mode === "grid" ? "격자를 맞춘 뒤 「맞아요, 세기」" : "";
       $("[data-hint]").textContent = hint; $("[data-hint]").hidden = counting || !hint;
       $("[data-curgo]").disabled = !counting;
+      { const rg = $(".kq-regrid"); rg.disabled = !img || st.busy || st.step !== "grid"; rg.setAttribute("aria-pressed", String(st.mode === "grid")); } // 위 줄의 격자 다시 맞추기 (사용자 요청 2026-12-08)
       dlg.querySelectorAll("[data-vmode]").forEach((b) => { b.disabled = !img || (b.dataset.vmode !== "all" && !st.grid); });
       dlg.querySelectorAll("button[aria-label]").forEach(button => { if (!button.title) button.title = button.getAttribute("aria-label"); });
       if (!img) { side.innerHTML = ""; return; }
@@ -899,6 +903,7 @@
       const g = st.grid, wr = g.rows - st.cur, k = records().stitch;
       show([g.x0, edge(g, wr, "y"), g.x1, edge(g, wr + 1, "y")]);
       if (prefs.center || st.vmode) centerOn(wr);
+      clampX(); // 도안이 화면보다 좁으면 가운데 — 한쪽만 비지 않게
       if (Number.isInteger(k) && !records().finished) {
         const [ax] = toScr(edge(g, k, "x"), 0), [bx] = toScr(edge(g, k + 1, "x"), 0);
         if (forceX || st.vmode === "fine" || ax < 20 || bx > W() - 20) { view.x = W() / 2 - edge(g, k + .5, "x") * view.s; clampX(); }
@@ -1326,7 +1331,7 @@
         if (!project && o.step && done) { try { o.step(-done); } catch (e) {} }
         actAt = 0; follow(0); JJ.toast?.("이 작업 진행을 처음부터 시작해요");
       }
-      else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
+      else if (s.mode) { if (s.mode === "count" || st.mode === "grid") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
       else if ("go" in s) go();

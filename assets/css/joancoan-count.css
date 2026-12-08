@@ -8,28 +8,35 @@
    ========================================================= */
 
 /* ---------- 셸: Safe Area 는 여기 한 곳에서만 ---------- */
+dialog.kq.jc { --jc-top: 56px; } /* 위 줄은 도안을 가리지 않으니 넉넉히 (사용자 요청 2026-12-08 「상단 공간 충분히 활용」) */
 dialog.kq.jc[open] {
+  position: fixed; border-radius: 0; box-shadow: none; outline: none;
   box-sizing: border-box; inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0;
   padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   overflow: hidden; background: var(--jc-bg); color: var(--jc-text);
   touch-action: none; /* 화면 전체 핀치 확대 막음 — UI 크기는 그대로, 도안만 확대 */
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
-dialog.kq.jc[open]::backdrop { background: var(--jc-bg); }
+dialog.kq.jc[open]::backdrop { background: #F8F4EF; opacity: 1; } /* ::backdrop 은 브라우저에 따라 .jc 변수를 못 받음 — 값을 바로 씀 */
 dialog.kq.jc :is(button, input):focus-visible { outline: 2px solid var(--jc-accent); outline-offset: 2px; }
 
 dialog.kq.jc .kq-in {
   box-sizing: border-box; display: grid; height: 100%; overflow: hidden;
   grid-template: "top top" var(--jc-top) "stage side" minmax(0, 1fr) "bottom bottom" var(--jc-bottom) / minmax(0, 1fr) 0;
-  column-gap: 0; padding: 0 8px 6px;
-  background: var(--jc-bg); border: 1.5px solid var(--jc-frame); border-radius: var(--jc-r-frame);
+  column-gap: 0; row-gap: 6px; padding: 0 8px 6px;
+  background: var(--jc-bg); border: 0; border-radius: 0; /* 테두리는 한 겹만(도안 카드) — 바깥 틀과 겹쳐 보이지 않게 */
   transition: none; /* 설정 칸은 바로 열고 닫음 — 칸 너비를 움직이면 도안을 매 장면 다시 그려 무거움 */
 }
 dialog.kq.jc.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) var(--jc-side); column-gap: 12px; }
 
 /* ---------- 위: 진행률만 (닫기는 왼쪽 작은 동그라미) ---------- */
-dialog.kq.jc .kq-head { grid-area: top; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 6px 0 0; }
-dialog.kq.jc .kq-close { width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--jc-chip); color: var(--jc-icon); }
+dialog.kq.jc .kq-head { grid-area: top; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 2px; }
+dialog.kq.jc .kq-name { flex: 0 1 auto; max-width: 26%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1rem; font-weight: var(--jc-w-strong); color: var(--jc-text); }
+dialog.kq.jc .kq-head .jc-progress { flex: 1; padding: 0 14px; height: 44px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
+dialog.kq.jc .kq-regrid { flex: none; gap: 6px; height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--jc-border); background: var(--jc-surface); color: var(--jc-text); font-size: .9375rem; white-space: nowrap; }
+dialog.kq.jc .kq-regrid[aria-pressed="true"] { background: var(--jc-lavender); border-color: transparent; }
+dialog.kq.jc .kq-regrid:disabled { opacity: .45; }
+dialog.kq.jc .kq-close { width: 44px; height: 44px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--jc-chip); color: var(--jc-icon); }
 dialog.kq.jc .jc-progress { position: relative; }
 dialog.kq.jc .jc-progress__count { font-size: .9375rem; }
 dialog.kq.jc .jc-progress__pct { font-size: 1rem; }
@@ -140,6 +147,9 @@ dialog.kq.jc .jc-progress.is-mile .jc-progress__track { animation: jc-mile 800ms
   dialog.kq.jc .kq-work { gap: 6px; }
   dialog.kq.jc button.jc-pos, dialog.kq.jc .kq-goto { min-width: 0; }
   dialog.kq.jc .jc-seg .jc-btn { padding: 0 8px; }
+  dialog.kq.jc .kq-name { display: none; }
+  dialog.kq.jc .kq-regrid { width: 44px; padding: 0; justify-content: center; }
+  dialog.kq.jc .kq-regrid span:not(.jc-ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 @media (max-width: 600px) {
   dialog.kq.jc .kq-bar { height: auto; }
