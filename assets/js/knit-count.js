@@ -1146,7 +1146,9 @@
     let vcfg = V.load(), vreg = V.registry(vcfg), vtest = false, vlast = null, vran = null, vflash = 0, vperm = "", vstate = V.supported ? "off" : "unsupported";
     const venv = V.env();
     // 인식 방식: webspeech(브라우저 받아쓰기) 또는 local(내 목소리 명령 · 기기 안, Batch 03 — 등록 · 시험을 마친 기기에서만)
-    const VL = JJ.knitVoiceLocal, VE = JJ.knitVoiceEnroll;
+    // 릴리스 점검(2026-12-08): 내 목소리 명령은 실기기 검증 전이라 운영 화면에서 끔 — 등록한 특징(IndexedDB jj-knit-voice)은 지우지 않음. 검증 후 true 로.
+    const MY_VOICE = false;
+    const VL = MY_VOICE ? JJ.knitVoiceLocal : null, VE = MY_VOICE ? JJ.knitVoiceEnroll : null;
     let vlocal = false, enrolling = null, engine = null;
     const engId = () => (vcfg.engine === "local" && vlocal ? "local" : "webspeech");
     const engOk = () => Boolean(V.ENGINES[engId()]?.supported);
@@ -1276,10 +1278,10 @@
         <div class="kq-chips">${m.phrases.map((p) => `<button type="button" class="jc-btn kq-chip" data-vphrase-del="${m.id}" data-phrase="${esc(p.text)}" aria-label="「${esc(p.text)}」 지우기">${esc(p.text)} <span aria-hidden="true">×</span></button>`).join("") || `<span class="kq-sub">인식 문장 없음</span>`}</div>
         <div class="kq-inline"><input data-vphrase-in="${m.id}" maxlength="20" aria-label="${esc(m.label)} 인식 문장 추가" placeholder="인식 문장 추가"><button type="button" class="jc-btn" data-vphrase-add="${m.id}">추가</button></div></div>`).join("");
       const eng = engId();
-      return `${engOk() ? sw('data-vctl="power"', "음성 제어", engine.running) : `<p class="kq-p">이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아요. 「내 목소리 명령」을 등록하면 기기 안에서 쓸 수 있어요.</p>`}
-        <p class="kq-lab">인식 방식</p>
+      return `${engOk() ? sw('data-vctl="power"', "음성 제어", engine.running) : `<p class="kq-p">이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아요.${VL ? " 「내 목소리 명령」을 등록하면 기기 안에서 쓸 수 있어요." : ""}</p>`}
+        ${VL ? `<p class="kq-lab">인식 방식</p>
         <div class="jc-choice" role="group" aria-label="인식 방식"><button type="button" class="jc-btn" data-vengine="webspeech" aria-pressed="${eng === "webspeech"}" ${V.supported ? "" : "disabled"}>브라우저 받아쓰기</button><button type="button" class="jc-btn" data-vengine="local" aria-pressed="${eng === "local"}" ${vlocal ? "" : "disabled"}>내 목소리</button></div>
-        <p class="kq-sub">${eng === "local" ? "등록한 조안이 목소리와 비교해요. 소리는 이 iPad 밖으로 나가지 않아요. 등록한 말만 알아들어요." : "브라우저 받아쓰기는 소리가 Apple · Google 서버에서 처리될 수 있어요."}</p>
+        <p class="kq-sub">${eng === "local" ? "등록한 조안이 목소리와 비교해요. 소리는 이 iPad 밖으로 나가지 않아요. 등록한 말만 알아들어요." : "브라우저 받아쓰기는 소리가 Apple · Google 서버에서 처리될 수 있어요."}</p>` : ""}
         ${VL?.supported ? `<button type="button" class="jc-btn kq-wide" data-vctl="enroll">${vlocal ? "내 목소리 명령 관리" : "내 목소리 명령 등록"}</button>` : ""}
         ${sw('data-vctl="test"', "인식 테스트 (작업은 바뀌지 않음)", vtest)}
         <div class="kq-vlive" role="status" aria-live="polite" data-voice-live>${voiceLive()}</div>
