@@ -203,22 +203,4 @@
 }
 @media (prefers-reduced-motion: reduce) { .kp-go { transition: none; } }
 
-/* ---------- 칸 세기 창: 같은 팔레트로 (구성 · 동작은 knit-count.css 그대로) ---------- */
-dialog.kq[open], dialog.kq[open]::backdrop { background: var(--navy); }
-.kq { background: var(--kd-ground); }
-.kq .kq-in { background: #fff; }
-.kq .kq-top, .kq .kq-bottom .kq-nav, .kq .kq-nav { background: var(--navy); }
-.kq .kq-title { background: #fff; color: var(--navy); }
-.kq .kq-title :is(b, small), .kq .kq-setup-hint { color: var(--navy); }
-.kq .kq-title::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 40' preserveAspectRatio='none'%3E%3Cpath fill='%23ffffff' d='M0 0C18 0 16 40 42 40H0Z'/%3E%3C/svg%3E"); }
-.kq .kq-stage { border-top-color: #fff; }
-.kq .kq-mode { background: rgba(255, 247, 214, .16); }
-.kq .kq-mode [aria-selected="true"] { background: var(--kd-butter-2); color: var(--navy); }
-.kq .kq-close { background: var(--cloud-puff); color: var(--navy); }
-.kq .kq-bottom { background: var(--kd-ground); }
-.kq .kq-bottom :is(.kq-zoom, .kq-end) { background: var(--kd-card); box-shadow: var(--kd-shadow); }
-.kq .kq-nav [data-cur="-1"] { background: var(--kd-sky-2); color: var(--navy); }
-.kq .kq-nav [data-cur="1"] { background: var(--kd-butter-2); color: var(--navy); }
-.kq .kq-end [aria-pressed="true"] { background: var(--kd-butter); }
-.kq .kq-side { background: var(--kd-beige); }
-.kq .kq-side details :is(input:not([type=range]), select, textarea) { background: var(--kd-card); }
+/* 칸 세기 창(.kq)의 색 · 구성은 JOANCOAN Batch 01 부터 joancoan-count.css (조안코안 디자인 시스템) 한 곳에서 — 여기서 덮지 않음 */

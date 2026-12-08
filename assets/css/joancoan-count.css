@@ -1,0 +1,144 @@
+/* =========================================================
+   조안코안 › 칸 세기 작업 화면 (JOANCOAN Batch 01, 사용자 요청 2026-12-08)
+   joancoan-tokens.css · joancoan-components.css 다음, knit-count.css · knit-desk.css 뒤에 로드.
+   모든 규칙은 dialog.kq.jc 안에서만 (다른 메뉴 · 조안코안 다른 화면에 새지 않음).
+   구성: 위 진행률(.kq-head) | 가운데 도안(.kq-stage) + 세부 설정(.kq-set, 도안을 덮지 않음) | 아래 도구(.kq-bar = .jc-bar)
+   knit-count.css 의 옛 층(.kq-top · .kq-bottom · .kq-side · .kq-zoom 등)은 이제 마크업에 없음 — 겹치지 않게 클래스 이름을 바꿈.
+   규칙 설명: .claude/skills/joancoan-ui/SKILL.md
+   ========================================================= */
+
+/* ---------- 셸: Safe Area 는 여기 한 곳에서만 ---------- */
+dialog.kq.jc[open] {
+  box-sizing: border-box; inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0;
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  overflow: hidden; background: var(--jc-bg); color: var(--jc-text);
+  touch-action: none; /* 화면 전체 핀치 확대 막음 — UI 크기는 그대로, 도안만 확대 */
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+dialog.kq.jc[open]::backdrop { background: var(--jc-bg); }
+dialog.kq.jc :is(button, input):focus-visible { outline: 2px solid var(--jc-accent); outline-offset: 2px; }
+
+dialog.kq.jc .kq-in {
+  box-sizing: border-box; display: grid; height: 100%; overflow: hidden;
+  grid-template: "top top" var(--jc-top) "stage side" minmax(0, 1fr) "bottom bottom" var(--jc-bottom) / minmax(0, 1fr) 0;
+  column-gap: 0; padding: 0 8px 6px;
+  background: var(--jc-bg); border: 1.5px solid var(--jc-frame); border-radius: var(--jc-r-frame);
+  transition: none; /* 설정 칸은 바로 열고 닫음 — 칸 너비를 움직이면 도안을 매 장면 다시 그려 무거움 */
+}
+dialog.kq.jc.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) var(--jc-side); column-gap: 12px; }
+
+/* ---------- 위: 진행률만 (닫기는 왼쪽 작은 동그라미) ---------- */
+dialog.kq.jc .kq-head { grid-area: top; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 6px 0 0; }
+dialog.kq.jc .kq-close { width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--jc-chip); color: var(--jc-icon); }
+dialog.kq.jc .jc-progress { position: relative; }
+dialog.kq.jc .jc-progress__count { font-size: .9375rem; }
+dialog.kq.jc .jc-progress__pct { font-size: 1rem; }
+/* 슬림한 물결 막대 (C안): 위쪽 가는 빛 + 끝 물결 */
+dialog.kq.jc .jc-progress__track { box-shadow: inset 0 1px 2px rgba(94, 90, 87, .12); }
+
+/* ---------- 가운데: 도안 ---------- */
+dialog.kq.jc .kq-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 0; border-radius: var(--jc-r-card); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
+dialog.kq.jc .kq-stage canvas { border-radius: inherit; }
+dialog.kq.jc .kq-wait { color: var(--jc-text); }
+
+/* ---------- 세부 설정: 독립 칸 · 안에서만 스크롤 · 도안 위에 겹치지 않음 ---------- */
+dialog.kq.jc .kq-set { grid-area: side; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; visibility: hidden; }
+dialog.kq.jc.kq-open .kq-set { visibility: visible; }
+dialog.kq.jc .kq-set .jc-panel { min-height: 100%; }
+dialog.kq.jc .kq-set .jc-acc__body { gap: 8px; font-size: .9375rem; }
+dialog.kq.jc .kq-lab { margin: 4px 0 0; font-size: .8125rem; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-sub { margin: 0; font-size: .8125rem; line-height: 1.45; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-p { margin: 0; font-size: .9375rem; line-height: 1.5; color: var(--jc-text); }
+dialog.kq.jc .kq-p b, dialog.kq.jc .kq-h { color: var(--jc-text); font-weight: var(--jc-w-strong); }
+dialog.kq.jc .kq-set .jc-choice .jc-btn { font-size: .875rem; padding: 0 4px; }
+dialog.kq.jc .kq-wide { width: 100%; min-height: var(--jc-hit); padding: 0 14px; border: 1px solid var(--jc-border); font-size: .9375rem; }
+dialog.kq.jc .kq-danger { color: #9A5A6E; }
+dialog.kq.jc .kq-danger[data-armed="1"] { background: var(--jc-pink); border-color: var(--jc-prog-pink); color: var(--jc-text); }
+dialog.kq.jc .kq-step { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border-radius: var(--jc-r-pill); background: var(--jc-bg); }
+dialog.kq.jc .kq-step .jc-btn { width: var(--jc-hit); font-size: 1.125rem; background: var(--jc-surface); }
+dialog.kq.jc .kq-step output { min-width: 2.6em; text-align: center; font-variant-numeric: tabular-nums; }
+dialog.kq.jc .kq-step--wide { display: flex; }
+dialog.kq.jc .kq-step--wide .jc-btn { flex: 1; }
+dialog.kq.jc .kq-range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; font-size: .9375rem; }
+dialog.kq.jc .kq-range output { font-variant-numeric: tabular-nums; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-range .jc-range { grid-column: 1 / -1; }
+dialog.kq.jc .kq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+dialog.kq.jc .kq-chip { min-height: 40px; padding: 0 12px 0 8px; gap: 6px; border: 1px solid var(--jc-border); font-size: .875rem; }
+dialog.kq.jc .kq-chip[aria-pressed="true"] { text-decoration: line-through; text-decoration-color: rgba(94, 90, 87, .5); }
+dialog.kq.jc .kq-sw { width: 16px; height: 16px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(94, 90, 87, .3); }
+dialog.kq.jc .kq-field { display: grid; gap: 4px; font-size: .875rem; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-set :is(input:not([type=range]), select, textarea) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--jc-hit); padding: 8px 12px;
+  border: 1px solid var(--jc-border); border-radius: 14px; background: var(--jc-surface); color: var(--jc-text); font: inherit; font-size: 1rem;
+}
+dialog.kq.jc .kq-set textarea { min-height: 72px; resize: vertical; }
+dialog.kq.jc .kq-inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: end; }
+dialog.kq.jc .kq-inline .jc-btn { padding: 0 14px; border: 1px solid var(--jc-border); }
+dialog.kq.jc .kq-inline--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 격자 찾기 · 둘러싸기 안내 카드 (설정 칸 안) */
+dialog.kq.jc .kq-card { display: grid; gap: 12px; margin: 0 0 10px; padding: 16px; border: 1px solid var(--jc-border); border-radius: var(--jc-r-card); background: var(--jc-surface); box-shadow: none; }
+dialog.kq.jc .kq-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog.kq.jc .kq-btn { flex: 1; min-height: var(--jc-hit); padding: 0 16px; border: 1px solid var(--jc-border); border-radius: var(--jc-r-pill); background: var(--jc-surface); color: var(--jc-text); font-size: .9375rem; }
+dialog.kq.jc .kq-btn--navy { border-color: transparent; background: var(--jc-lavender); color: var(--jc-text); font-weight: var(--jc-w-strong); }
+dialog.kq.jc .kq-num span, dialog.kq.jc .kq-num input, dialog.kq.jc .kq-num button { color: var(--jc-text); border-color: var(--jc-border); background: var(--jc-surface); }
+
+/* ---------- 아래: 보기 | 완료 취소 · 현재 단 · 단 완료 | 복귀 · 음성 · 설정 ---------- */
+dialog.kq.jc .kq-bar { grid-area: bottom; align-self: end; height: calc(var(--jc-bottom) - 6px); margin: 0; }
+dialog.kq.jc .jc-bar__center { justify-content: center; min-width: 0; }
+dialog.kq.jc .kq-work { display: flex; align-items: center; gap: 12px; }
+dialog.kq.jc .kq-work[hidden], dialog.kq.jc .kq-goto[hidden], dialog.kq.jc .jc-pos[hidden], dialog.kq.jc .kq-setup-hint[hidden] { display: none; }
+dialog.kq.jc .kq-setup-hint { font-size: .9375rem; color: var(--jc-text-soft); white-space: nowrap; }
+/* 현재 단 · 코: 누르면 단 번호로 보기 (열람만 — 완료 기록은 바뀌지 않음) */
+dialog.kq.jc button.jc-pos { border: 0; font: inherit; cursor: pointer; min-width: 150px; -webkit-tap-highlight-color: transparent; transition: background-color var(--jc-fast) var(--jc-ease); }
+dialog.kq.jc button.jc-pos.is-turn b { animation: jc-turn var(--jc-done) var(--jc-ease) 1; }
+dialog.kq.jc .kq-goto { display: inline-flex; align-items: center; gap: 2px; height: var(--jc-key); min-width: 150px; padding: 0 3px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1.5px var(--jc-lavender); font-variant-numeric: tabular-nums; }
+dialog.kq.jc .kq-goto .jc-btn { width: 40px; height: 40px; min-width: 0; min-height: 0; background: transparent; }
+dialog.kq.jc .kq-goto .kq-goto__ok { background: var(--jc-lavender); }
+dialog.kq.jc .kq-goto input { width: 3ch; height: 40px; padding: 0; border: 0; background: none; text-align: center; font: var(--jc-w-strong) 1.25rem/1 var(--jc-font); color: var(--jc-text); }
+dialog.kq.jc .kq-goto output { font-size: .8125rem; color: var(--jc-text-soft); padding-right: 2px; }
+/* 단 완료 = 가장 눈에 띄는 버튼 */
+dialog.kq.jc .jc-btn--complete { font-weight: var(--jc-w-strong); box-shadow: 0 0 0 1px var(--jc-border), 0 6px 16px -8px var(--jc-sage-glow); }
+dialog.kq.jc .jc-btn--complete.is-pop { animation: jc-press var(--jc-done) var(--jc-ease) 1; }
+dialog.kq.jc .jc-btn__mark { position: relative; }
+dialog.kq.jc .jc-btn--undo:disabled { box-shadow: none; }
+/* 음성 켜짐 · 설정 열림 */
+dialog.kq.jc .jc-tools .jc-btn[data-voice][aria-pressed="true"] { background: var(--jc-lavender); color: var(--jc-text); box-shadow: 0 0 0 3px var(--jc-lav-glow); }
+dialog.kq.jc .jc-tools .jc-btn[data-voice][data-error] { background: var(--jc-peach); }
+
+/* ---------- 단 완료 효과: 작은 파스텔 반짝임 (버튼 · 진행률 안에서만, 400~800ms, 한 번) ---------- */
+dialog.kq.jc .jc-spark { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--c, var(--jc-butter)); box-shadow: 0 0 6px 1px var(--c, var(--jc-butter)); pointer-events: none; opacity: 0; animation: jc-spark 700ms var(--jc-ease) 1 both; }
+dialog.kq.jc .jc-spark-at { position: absolute; top: 50%; width: 0; height: 0; pointer-events: none; }
+dialog.kq.jc .jc-progress.is-mile .jc-progress__track { animation: jc-mile 800ms var(--jc-ease) 1; }
+@keyframes jc-spark { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1); } }
+@keyframes jc-press { 0% { transform: scale(1); } 25% { transform: scale(.94); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes jc-turn { 0% { opacity: .35; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+@keyframes jc-mile { 0%, 100% { box-shadow: inset 0 1px 2px rgba(94, 90, 87, .12); } 40% { box-shadow: 0 0 0 4px var(--jc-lav-glow), 0 0 14px 2px var(--jc-pink-glow); } }
+
+/* ---------- 세로 iPad: 설정은 도안 아래 줄 (덮지 않고 줄임) ---------- */
+@media (orientation: portrait) {
+  dialog.kq.jc .kq-in { grid-template: "top" var(--jc-top) "stage" minmax(0, 1fr) "side" 0 "bottom" var(--jc-bottom) / minmax(0, 1fr); }
+  dialog.kq.jc.kq-open .kq-in { grid-template-rows: var(--jc-top) minmax(0, 1fr) minmax(0, 40%) var(--jc-bottom); grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+  dialog.kq.jc.kq-open .kq-set { margin-top: 10px; }
+}
+/* 좁은 화면(분할 화면 · 휴대폰): 가운데를 먼저 지키고 양옆을 줄임 */
+@media (max-width: 760px) {
+  dialog.kq.jc .jc-bar { gap: 8px; padding: 0 4px; }
+  dialog.kq.jc .kq-work { gap: 6px; }
+  dialog.kq.jc button.jc-pos, dialog.kq.jc .kq-goto { min-width: 0; }
+  dialog.kq.jc .jc-seg .jc-btn { padding: 0 8px; }
+}
+@media (max-width: 600px) {
+  dialog.kq.jc .kq-bar { height: auto; }
+  dialog.kq.jc .kq-in { grid-template-rows: var(--jc-top) minmax(0, 1fr) auto; }
+  dialog.kq.jc .jc-bar { grid-template-columns: auto auto; grid-template-areas: "c c" "l r"; row-gap: 6px; padding: 6px 4px; }
+  dialog.kq.jc .jc-bar__center { grid-area: c; }
+  dialog.kq.jc .jc-bar__left { grid-area: l; }
+  dialog.kq.jc .jc-bar__right { grid-area: r; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.kq.jc .jc-spark { display: none; }
+}
+dialog.kq.jc .jc-pos b, dialog.kq.jc .jc-pos small { color: inherit; }
+dialog.kq.jc .kq-in:focus { outline: none; }
+dialog.kq.jc .kq-goto input:focus-visible { outline: none; } dialog.kq.jc .kq-goto:focus-within { box-shadow: inset 0 0 0 2px var(--jc-prog-lav); }

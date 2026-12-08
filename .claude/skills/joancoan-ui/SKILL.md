@@ -20,7 +20,10 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 | `assets/css/joancoan-components.css` | 프레임 · 진행률 · 버튼 · 세그먼트 · 설정 · 움직임 |
 | `preview/joancoan-ui.html` | 운영과 분리된 미리보기(로그인 · 데이터 없음) |
 
-- 두 CSS 는 아직 `index.html` 에서 부르지 않음 — 실제 화면 연결은 Phase 03(레이아웃)에서. 연결할 때 `index.html` 에 tokens → components 순으로, `?v=` 붙여 추가.
+| `assets/css/joancoan-count.css` | 칸 세기 작업 화면(`dialog.kq.jc`) 배치 · 효과 — Batch 01 |
+
+- `index.html` 에서 knit-desk.css 다음에 tokens → components → count 순으로 부름(Batch 01). 칸 세기 창 `dialog.kq` 에 클래스 `jc` 가 붙어 있음.
+- knit-count.css 의 옛 층(`.kq-top` · `.kq-bottom` · `.kq-side` · `.kq-zoom` · `.kq-nav` …)은 마크업에서 빠져 동작하지 않음. 새 이름 `.kq-head` · `.kq-bar` · `.kq-set` · `.kq-work` 에 옛 규칙을 다시 붙이지 말 것.
 - 쓰는 곳 루트(예: 칸 세기 `dialog.kq`)에 클래스 `jc` 를 붙이면 토큰이 켜짐. **`:root` · `body` 에 토큰을 두지 말 것**(다른 메뉴로 샘).
 
 ## 3. 토큰 (값을 화면 파일에 새로 적지 말 것)
@@ -47,12 +50,24 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 - **세그먼트** `.jc-seg` > `.jc-btn[aria-pressed]` — 아이보리 캡슐 안 라벤더 선택.
 - **설정** `.jc-panel` > `details.jc-acc`(summary + `.jc-acc__body`) · `.jc-choice`(캡슐 선택) · `button.jc-switch[role=switch][aria-checked]`(`<span>이름</span><i></i>`) · `input.jc-range`(채운 비율 `style="--v: 40%"` 을 JS 로 갱신).
 
-## 6. 지금 코드와의 대응 (Phase 03~07 에서 연결)
+## 6. 칸 세기 작업 화면 규칙 (Batch 01 · knit-count.js)
+- **위**: 닫기(작은 동그라미) + 진행률만 — 작품명 · 메뉴명 · 장식 없음. 진행률 = 완료 단(`cur − 1`, 마지막 단 완료면 전체) / 전체 단, 계산만. 보고 있는 줄을 옮겨도 바뀌지 않음.
+- **아래**: 왼쪽 보기(전체 · 작업 · 정밀 `data-vmode`) | 가운데 완료 취소 · 현재 단·코(`data-pos`, 누르면 단 번호로 보기 — 열람만) · 단 완료 | 오른쪽 작업 위치 복귀 · 음성 · 세부 설정. ± · 배율 % · 집중 버튼은 기본 메뉴에 다시 넣지 말 것(배율은 설정 › 화면, 전체 화면은 지원 기기만 설정에).
+- **작업 처리 함수 하나**: 손가락 · 음성 · 키보드 모두 `act(이름)` → `follow` · `move` · `stepStitch` · `viewMode`. 단 완료 650ms · 취소 220ms 안의 같은 동작은 무시(중복 방지).
+- **도안 위 표시**: 현재 단 연한 라벤더 · 현재 코 핑크 테두리 + 위치선(손잡이) · 작업한 코 연한 세이지 · 완료 단 희미하게 · 보고 있는 줄은 점선. 기호가 보이게 옅게.
+- **좌표**: 칸 경계는 반드시 `edge(g, i, axis)` · `cellAt(g, v, axis)`(v3.34 선마다 실제 자리). `(x1 − x0) / cols` 로 새 좌표를 만들지 말 것.
+- **코 수**: 칸 수 ≠ 코 수일 수 있음 — 「코 없는 칸 색」(`noStitch`, rgb 로 기억)을 빼고, 단마다 직접 고친 수(`records().totals[단]`)가 있으면 그것. 읽는 방향 오른쪽부터 · 왼쪽부터 · 왕복(`rowDir`, 1단 오른쪽부터).
+- **효과**: 단 완료 = 버튼 수축 · 세이지 발광 · 반짝임 5개(버튼 안) + 진행률 빛 한 번. 25/50/75/100% 는 처음 넘을 때만(`records().ms`). 효과음 기본 꺼짐. 도안 위에 그리지 않음 · 전체 화면 팝업 없음.
+- **설정 칸**: 작업 방향 · 칸 세기 · 도안 표시 · 화면 · 음성 · 효과 · 기록 일곱 묶음, 기본 접힘. 닫혀 있으면 다시 그리지 않음(`sideDirty`).
+- **화면 크기 변화**(설정 열고 닫기 · 회전): 보던 곳 가운데를 유지(ResizeObserver). 격자가 화면보다 좁으면 가운데, 넓으면 끝이 안쪽으로 들어오지 않게(`clampX` · `centerOn`).
+- 저장(이 기기 localStorage, 키 그대로): 새 칸 `vmode` · `noStitch` · `prefs.fx/doneSound/fineSize` · `records().totals/ms`, 방향 `dir: "zig"` — 옛 기록은 그대로 읽힘.
+
+## 7. 지금 코드와의 대응 (Phase 02 기록)
 - 칸 세기 `knit-count.js` 의 `data-*` 이름(`data-cur` · `data-curgo` · `data-voice` · `data-panel` · `data-overview` · `data-fitv`)은 그대로 두고 클래스만 이 컴포넌트로 바꿈 — 동작 · 완료/취소 로직(`follow`)을 바꾸지 않음.
 - 진행률 재료: `st.cur` · `st.grid.rows` · `records().finished`.
 - 칸 세기 창 · 열람 화면의 기존 덮어쓰기(`knit-count.css` · `knit-desk.css`)는 Phase 03 에서 정리할 때 이 파일로 옮김. 그때까지 두 체계가 같은 요소에 겹치지 않게.
 
-## 7. 변경 시 검증
+## 8. 변경 시 검증
 1. `preview/joancoan-ui.html` 을 1024 × 768 · 768 × 1024 에서 열기(`?settings` 는 설정 열린 상태): 아래 받침 넘침 없음, 설정이 도안을 덮지 않음, 콘솔 오류 없음.
 2. 손가락 영역(버튼 + `::before`) 44 × 44 이상. 보이는 크기는 핵심 46 · 보조 40.
 3. 글자 대비 4.5:1 이상(큰 글자 · 아이콘 3:1).
