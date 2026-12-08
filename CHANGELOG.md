@@ -3,7 +3,7 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
-- 2026-12-08 · Claude · claude/knit-dock-trim — **v4.0.2** 도안 열람 화면 아래 도구 바를 쪽 넘기기만 남김(100% · 쪽 목록 · 정리본 · 시작 버튼 삭제, 한 쪽 도안은 숨김, 가벼운 크림 알약) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-dock-trim.md)
+- 2026-12-08 · Claude · claude/knit-dock-trim — **v4.0.2** 도안 열람 아래 도구 바는 쪽 넘기기만 · 정리본 버튼과 위쪽 시작 버튼 삭제 · 좌우 여백 · 작은 −/+ · 빛나는 「뜨개질 시작」, 도안 목록 한 영역(현황 | 도안 추가 → 이어서 뜨기 띠 → 목록) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-dock-trim.md)
 - 2026-12-08 · Claude · claude/knit-patterns-deck — **v3.41** 도안 보기: 목록을 작은 카드 · 두 영역(한눈에 · 도안 목록)으로, 열람 화면은 「뜨개질 시작」 카드 → 칸 세기 창, 아이패드에서 영역이 화면 높이에 딱 맞게(아래로 내리면 위로 튕기던 문제) · 영역별 스크롤 스킬 `.claude/skills/area-scroll` (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-list-start.md)
 - 2026-12-08 · Claude · claude/project-thread-ougb6v — **v3.34** 칸 세기 격자를 선 하나하나 실제 자리에 맞춤(굵은 5 · 10칸 선 · 1px 밀림 해결, 예전에 맞춘 격자도 열 때 저절로 붙음) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-grid-lines.md)
 

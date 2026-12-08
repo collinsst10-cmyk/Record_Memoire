@@ -245,48 +245,42 @@
   }
   /* 대시보드: 숫자 칸 · 이어서 뜨기 (저장하지 않고 도안 · 단수 기록에서 계산) */
   const goingOn = () => D().patterns().map((p) => ({ p, n: Number((D().mark(p.id) || {}).n) || 0, page: Number((D().mark(`${p.id}--${me()}`) || {}).page) || 0 })).filter((x) => x.n > 0 || x.page > 1);
+  // 현황 한 장: 숫자 세 개를 한 줄로 (사용자 2026-12-08 「윗부분이 지면을 많이 차지」)
   function tiles() {
     const all = D().patterns(), going = goingOn().length, works = all.reduce((s, p) => s + D().worksOf(p.id).length, 0);
-    return `<div class="kp-tile kp-tile--sky"><b>${all.length}</b><small>등록한 도안</small></div>
-      <div class="kp-tile kp-tile--butter"><b>${going}</b><small>뜨는 중</small></div>
-      <div class="kp-tile kp-tile--sage"><b>${works}</b><small>완성 작품 연결</small></div>`;
+    return `<h2 class="kn-sr">현황</h2>
+      <div class="kp-stat"><b>${all.length}</b><small>등록한 도안</small></div>
+      <div class="kp-stat"><b>${going}</b><small>뜨는 중</small></div>
+      <div class="kp-stat"><b>${works}</b><small>완성 작품 연결</small></div>`;
   }
   const TONES = ["sky", "butter", "sage", "beige"];
+  // 이어서 뜨기: 제목 줄 없이 한 줄 띠(왼쪽 작은 이름표 + 가로로 넘기는 작은 카드). 없으면 띠를 숨김
   function side() {
-    const xs = goingOn().slice(0, 6);
-    const body = xs.length ? xs.map((x, i) => `<a class="kp-go kp-go--${TONES[i % TONES.length]}" href="#/knit/pattern/${esc(x.p.id)}">
-        <span class="kp-go__top">${UI().catHtml(D().cat(x.p.catId))}<small>${x.page > 1 ? `${x.page}쪽` : `${x.p.pages || 1}쪽`}</small></span>
-        <b>${esc(x.p.name)}</b>
-        <span class="kp-go__foot"><span>${x.n ? `${x.n}단까지 떴어요` : "보던 쪽에서 이어 보기"}</span><i aria-hidden="true">›</i></span></a>`).join("")
-      : `<p class="kp-go kp-go--empty">도안을 열고 단수를 세면<br>여기에 모여요.</p>`;
-    return `<h2 class="kp-dash__h">이어서 뜨기</h2><div class="kp-resume__grid">${body}</div>`;
-  }
-  // 최근 추가한 도안 3개 (첫 영역 아래를 채움 — 목록과 같은 작은 카드)
-  function recent() {
-    const xs = D().patterns().slice().sort((a, b) => String(b.createdAt || b.date || "").localeCompare(String(a.createdAt || a.date || ""))).slice(0, 3);
-    return xs.length ? `<h2 class="kp-dash__h">최근 추가한 도안</h2><ul class="kn-grid" role="list">${xs.map(card).join("")}</ul>` : "";
+    const xs = goingOn().slice(0, 8);
+    if (!xs.length) return "";
+    return `<span class="kp-resume__tag" aria-hidden="true">이어서<br>뜨기</span><div class="kp-resume__row">${xs.map((x, i) => `<a class="kp-go kp-go--${TONES[i % TONES.length]}" href="#/knit/pattern/${esc(x.p.id)}">
+        <b>${esc(x.p.name)}</b><span class="kp-go__foot">${x.n ? `${x.n}단` : `${x.page}쪽`}<i aria-hidden="true">›</i></span></a>`).join("")}</div>`;
   }
   JJ.knitPatterns = {
     // 영역 두 개 (영역별 스크롤 — page-deck.js): ① 한눈에(숫자 칸 · 이어서 뜨기 · 바로 하기) ② 도안 목록(검색 + 작은 카드, 넘치면 영역 안에서만 스크롤)
+    // 영역 하나(영역별 스크롤 — page-deck.js): 현황 50% | 도안 추가 50% → 이어서 뜨기 띠 → 도안 목록(남는 높이, 넘치면 그 안에서만 스크롤)
     html: () => `<h1 class="kn-sr">도안 보기</h1>
       <div class="kp-dash">
-      <section class="pg-sec kp-pg kp-pg--top" data-pg-sec="한눈에">
-        <div class="kp-dash__tiles" data-ptiles>${tiles()}</div>
-        <div class="kp-quick2">
-          <button class="kp-act kp-act--navy" type="button" data-padd><b>+ 도안 추가</b><small>PDF · 사진을 올려요</small></button>
-          <label class="kp-act kp-act--butter kp-quick"><b>사진으로 칸 세기</b><small>저장하지 않고 바로 세요</small><input type="file" accept="image/*" data-qcount aria-label="도안 사진으로 바로 칸 세기"></label>
+      <section class="pg-sec pg-sec--fill kp-pg" data-pg-sec="도안 보기">
+        <div class="kp-head2">
+          <div class="kp-stats" data-ptiles>${tiles()}</div>
+          <div class="kp-addbox">
+            <button class="kp-act kp-act--navy" type="button" data-padd><b>+ 도안 추가</b><small>PDF · 사진 · 끌어 놓기</small></button>
+            <label class="kp-act kp-act--butter kp-quick"><b>사진으로<br>칸 세기</b><input type="file" accept="image/*" data-qcount aria-label="도안 사진으로 바로 칸 세기 (저장하지 않음)"></label>
+          </div>
         </div>
         <section class="kp-resume" data-pside aria-label="이어서 뜨기">${side()}</section>
-        <section class="kp-listbox kp-recent" data-precent aria-label="최근 추가한 도안">${recent()}</section>
-      </section>
-      <section class="pg-sec pg-sec--fill kp-pg kp-pg--list" data-pg-sec="도안 목록">
-        <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div>
-          <div class="kn-bar__r"><span class="kp-hint">파일을 끌어 놓아 추가</span><button class="kn-btn kn-btn--navy" type="button" data-padd>+ 도안 추가</button></div></div>
+        <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div></div>
         <div class="pg-fill kp-listbox" data-plist>${list()}</div>
       </section></div>`,
     mount({ body, openDlg, openCats, redraw }) {
       const $ = (s) => body.querySelector(s);
-      const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); $("[data-ptiles]").innerHTML = tiles(); $("[data-pside]").innerHTML = side(); $("[data-precent]").innerHTML = recent(); redraw($("[data-plist]"), list()); };
+      const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); $("[data-ptiles]").innerHTML = tiles(); $("[data-pside]").innerHTML = side(); redraw($("[data-plist]"), list()); };
       const form = (files) => openForm({ openDlg, openCats, files });
       const onClick = (e) => {
         const b = e.target.closest("button");
@@ -406,7 +400,6 @@
         <nav class="kp-tools-rail" aria-label="보기 도구">
           <div class="kp-rgrp">
             <button type="button" class="kp-rbtn" data-railbtn aria-label="쪽 목록">${ic("pages")}<span>쪽</span></button>
-            <button type="button" class="kp-rbtn" data-fold aria-label="정리본 · 메모">${ic("note")}<span>정리본</span></button>
             <button type="button" class="kp-rbtn" data-focus aria-label="집중 모드 — 도안만 크게">${ic("focus")}<span>집중</span></button>
           </div>
           <div class="kp-rgrp kp-rgrp--zoom">
@@ -426,7 +419,6 @@
           <div class="kp-tiles">
             <div class="kp-tile kp-tile--sky"><b data-pnow>1</b><small>/ <span data-ptotal>${p.pages || 1}</span>쪽</small></div>
             <div class="kp-tile kp-tile--sage"><b data-wcount>0</b><small>완성 작품</small></div>
-            <div class="kp-tile kp-tile--line"><b data-sumstat>—</b><small>정리본</small></div>
           </div>
           <section class="kp-card2 kp-start" aria-label="뜨개질 시작">
             <h2>오늘의 뜨개질</h2>
@@ -445,7 +437,7 @@
           <section class="kp-card2 kp-card2--beige kp-card2--memo">
             <header><span class="kp-card2__ic">${ic("note")}</span><h2>메모</h2></header>
             <p data-memoprev></p>
-            <button type="button" class="kp-card2__go" data-fold>정리본 · 메모 열기</button>
+            <button type="button" class="kp-card2__go" data-fold>메모 쓰기</button>
           </section>
         </aside>
       </div>
@@ -453,8 +445,8 @@
         <header><h2>쪽 목록</h2><button type="button" class="kp-control" data-close-pages aria-label="닫기">×</button></header>
         <nav class="kp-rail" data-rail aria-label="쪽 선택"></nav>
       </dialog>
-      <dialog class="kp-dialog" data-notes-dialog aria-label="도안 정리본 및 메모">
-        <header><div class="kp-tabs" role="tablist" aria-label="도안 기록"><button type="button" role="tab" data-tab="sum" aria-selected="true">정리본</button><button type="button" role="tab" data-tab="memo" aria-selected="false">메모</button><button type="button" role="tab" data-tab="works" aria-selected="false">완성 작품</button></div><button type="button" class="kp-control" data-close-notes aria-label="닫기">×</button></header>
+      <dialog class="kp-dialog" data-notes-dialog aria-label="도안 메모 · 완성 작품">
+        <header><div class="kp-tabs" role="tablist" aria-label="도안 기록"><button type="button" role="tab" data-tab="sum" aria-selected="false" hidden>정리본</button><button type="button" role="tab" data-tab="memo" aria-selected="true">메모</button><button type="button" role="tab" data-tab="works" aria-selected="false">완성 작품</button></div><button type="button" class="kp-control" data-close-notes aria-label="닫기">×</button></header>
         <div class="kp-pane" data-pane></div>
       </dialog></div>`;
   }
@@ -484,9 +476,8 @@
     drawHead();
     /* 오른쪽 패널 · 숫자 칸: 저장하지 않고 지금 값으로만 그림 */
     function paintSide() {
-      const nt = D().note(id), memo = (D().memo(id) || {}).text || "";
+      const memo = (D().memo(id) || {}).text || "";
       $("[data-wcount]").textContent = D().worksOf(id).length;
-      $("[data-sumstat]").textContent = nt ? "있음" : "없음";
       $("[data-memoprev]").textContent = memo ? (memo.length > 90 ? `${memo.slice(0, 90)}…` : memo) : "수정한 코 수나 주의할 점을 적어 두면 여기에 보여요.";
     }
     paintSide();
@@ -713,7 +704,7 @@
 
     /* ---------- 오른쪽: 정리본 · 메모 · 완성 작품 ---------- */
     const pane = $("[data-pane]");
-    let tab = "sum", editing = false, editFirst = "", showDraft = false, askAi = null, run = null, memoT = 0;
+    let tab = "memo", editing = false, editFirst = "", showDraft = false, askAi = null, run = null, memoT = 0;
     const note = () => D().note(id);
     const memoText = () => (D().memo(id) || {}).text || "";
     const when = (t) => (t ? JJ.date.dot(JJ.date.toISO(new Date(t))) : "");
