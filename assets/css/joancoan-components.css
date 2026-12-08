@@ -107,10 +107,10 @@
 .jc-btn--complete.is-pop .jc-btn__mark { animation: jc-glow-sage var(--jc-done) var(--jc-ease) 1; }
 .jc-btn--undo.is-pop { animation: jc-glow-pink var(--jc-done) var(--jc-ease) 1; }
 
-/* 현재 단 · 코: 진한 캡슐 두 줄 (버튼이 아니어도 됨) */
-.jc-pos { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 108px; height: var(--jc-key); padding: 0 16px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-ink); color: var(--jc-on-ink); font-variant-numeric: tabular-nums; }
-.jc-pos b { font-size: 1.0625rem; line-height: 1.15; font-weight: var(--jc-w-strong); }
-.jc-pos small { font-size: .75rem; line-height: 1.2; opacity: .85; }
+/* 현재 단 · 코: 진한 캡슐 한 줄 — 큰 「33단」 + 오른쪽 작게 「14 / 22코」 (사용자 요청 2026-12-08) */
+.jc-pos { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 12px; height: var(--jc-key); padding: 0 20px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-ink); color: var(--jc-on-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jc-pos b { font-size: 1.5rem; line-height: 1; font-weight: var(--jc-w-strong); letter-spacing: -.01em; }
+.jc-pos small { padding-left: 12px; border-left: 1px solid rgba(255, 253, 251, .35); font-size: .875rem; line-height: 1.2; opacity: .85; }
 
 /* ---------- 세그먼트: 전체 / 작업 / 정밀 ---------- */
 .jc-seg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, auto); padding: 3px; gap: 2px; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: var(--jc-shadow-soft); }
@@ -162,7 +162,8 @@
 @media (max-width: 860px) {
   .jc-seg .jc-btn { padding: 0 10px; }
   .jc-btn--complete { padding-right: 12px; }
-  .jc-pos { min-width: 96px; padding: 0 12px; }
+  .jc-pos { gap: 8px; padding: 0 14px; }
+  .jc-pos small { padding-left: 8px; }
 }
 @media (max-width: 700px) {
   .jc-btn--complete .jc-btn__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
