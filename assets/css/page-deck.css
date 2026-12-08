@@ -152,6 +152,23 @@ html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):not(:e
   html.is-page-deck .fab { display: none; }
 }
 
+/* ---------- 아이패드 (가로 포함) — 영역 하나 = 딱 한 화면 (사용자 2026-12-08 「스크롤 아래로 하면 튕기듯 위로 올라가」) ----------
+   가로 아이패드(1080px)는 PC 규칙(영역이 내용만큼 길어짐)을 받았는데, 화면보다 긴 영역에서는 Safari 의
+   y mandatory 스냅이 손을 뗄 때 영역 처음으로 되돌려 끝까지 내려갈 수 없었음 → 세로 아이패드 · 휴대폰과 같은 규칙 */
+html[data-ipad].is-page-deck .pg-sec {
+  height: var(--pg-h);
+  min-height: 0;
+  padding-block: 14px 16px;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+html[data-ipad].is-page-deck .pg-sec::-webkit-scrollbar { display: none; }
+html[data-ipad].is-page-deck .pg-sec--fill { overflow: hidden; }
+html[data-ipad].is-page-deck .pg-sec--fill > .pg-fill { overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: none; }
+
 @media (prefers-reduced-motion: reduce) {
   html.is-page-deck { scroll-behavior: auto; }
 }

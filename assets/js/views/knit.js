@@ -346,7 +346,7 @@ JJ.views.knit = (function () {
       <div class="container kn" data-kn>
         <nav class="kn-tabs" aria-label="조안코안 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
         <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : one("도안 보기", JJ.knitPatterns.html())}</div>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : JJ.knitPatterns.html() /* 영역 두 개를 스스로 나눔 */}</div>
       </div>`;
   }
 
