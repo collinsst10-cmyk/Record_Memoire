@@ -75,6 +75,14 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 - **Batch 03 자리**: 엔진은 `ENGINES` 에 `{ id, supported, create(handlers) → { start, stop, running, state, diag } }` 로 더함(기기 안 키워드 인식 LocalKWS 등), 화자 확인은 `onFinal` 전에 거르는 층으로 — 설정의 `kws` · `speaker` · `profile` 칸을 씀. 지금은 모델 · 음성 학습 없음. Web Speech 는 개인화 학습이 아님.
 - 시험: `node scripts/test-knit-voice.js`(명령어 · 겹침 · 생명주기, 가짜 인식기).
 
+## 6-2. 내 목소리 명령 (Batch 03 · knit-voice-local.js · knit-voice-enroll.js)
+- **방식**: 명령마다 3번 녹음 → MFCC 특징만 저장 → 들은 소리와 DTW 비교(기기 안, 모델 · 서버 없음). 받아쓰기가 아님 — 등록한 말만 알아들음. 본인 확인이 아님. 검증 · 구조 · 한계는 `docs/JOANCOAN_VOICE_AI.md`.
+- **흐름**: 동의 → 기능 선택(추천 단 완료 · 완료 취소 · 작업 위치 · 음성 종료) → 명령어(글자로 겹침 검사) → 목소리 등록(품질 확인: 길이 · 크기 · 소음 · 셋 중 튀는 한 번, 명령끼리 소리가 비슷하면 문장 바꾸기) → 새 발화로 시험(명령마다 2번, 작업 안 바뀜) → 통과한 명령만 사용. 안 된 명령만 다시 등록.
+- **화면**: 세부 설정 칸 안에서만(도안 위 팝업 없음) — 기능 카드 · 큰 마이크 · 소리 막대 · 점 진행 · 시험 결과(세이지 체크 / 피치 느낌표). 등록 중에는 설정 칸을 다시 그리지 않음(`enrolling`).
+- **인식 방식**: 설정 › 음성의 「브라우저 받아쓰기 / 내 목소리」 — 내 목소리는 등록 · 시험을 마친 기기에서만 고를 수 있음. 마이크 단추 · 상태 · `act` 는 Batch 02 그대로.
+- **저장**: IndexedDB `jj-knit-voice`(이 기기만). 원본 소리를 저장 · 전송하지 말 것. 기준값은 사람 · 기기마다 등록 소리에서 계산(고정값 금지).
+- 시험: `node scripts/test-knit-voice-local.js assets/js/knit-voice-local.js`(espeak-ng 합성 음성).
+
 ## 7. 지금 코드와의 대응 (Phase 02 기록)
 - 칸 세기 `knit-count.js` 의 `data-*` 이름(`data-cur` · `data-curgo` · `data-voice` · `data-panel` · `data-overview` · `data-fitv`)은 그대로 두고 클래스만 이 컴포넌트로 바꿈 — 동작 · 완료/취소 로직(`follow`)을 바꾸지 않음.
 - 진행률 재료: `st.cur` · `st.grid.rows` · `records().finished`.

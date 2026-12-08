@@ -123,9 +123,9 @@
         if (fill === WIN) { onFrame(frame(ring, 0)); ring.copyWithin(0, HOP, WIN); fill = WIN - HOP; }
       }
       function onFrame(fr) {
-        const db = fr.db;
+        const db = Math.max(fr.db, -90); // 디지털 무음(마이크가 막 열릴 때)을 바닥으로 삼지 않게
         if (floor == null) floor = db;
-        if (warm < 30) { warm++; floor = Math.min(floor, db) * 0.3 + floor * 0.7; }
+        if (warm < 30) { warm++; floor = floor + (db - floor) / warm; } // 처음 0.3초 평균
         if (++levelT >= 5) { levelT = 0; emit({ type: "level", db, floor, speech: inSp }); }
         if (!inSp) {
           floor = db < floor ? db * 0.2 + floor * 0.8 : floor * 0.995 + db * 0.005;
@@ -136,7 +136,8 @@
         }
         frames.push(fr);
         quiet = db < floor + 6 ? quiet + 1 : 0;
-        if (frames.length > MAXF) tooLong = true;
+        // 2초 넘게 이어지면 바로 끊음(대화 · TV · 바닥을 잘못 잡은 경우) — done 이 바닥을 다시 잡음
+        if (frames.length > MAXF) { tooLong = true; inSp = false; run = 0; done(); return; }
         if (quiet >= HANG) { inSp = false; run = 0; done(); }
       }
       function done() {
