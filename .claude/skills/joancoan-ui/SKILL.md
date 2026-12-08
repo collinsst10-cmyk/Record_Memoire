@@ -51,7 +51,7 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 - **설정** `.jc-panel` > `details.jc-acc`(summary + `.jc-acc__body`) · `.jc-choice`(캡슐 선택) · `button.jc-switch[role=switch][aria-checked]`(`<span>이름</span><i></i>`) · `input.jc-range`(채운 비율 `style="--v: 40%"` 을 JS 로 갱신).
 
 ## 6. 칸 세기 작업 화면 규칙 (Batch 01 · knit-count.js)
-- **위**: 닫기(작은 동그라미) + 진행률만 — 작품명 · 메뉴명 · 장식 없음. 진행률 = 완료 단(`cur − 1`, 마지막 단 완료면 전체) / 전체 단, 계산만. 보고 있는 줄을 옮겨도 바뀌지 않음.
+- **위**(v3.36 사용자 「상단 공간 충분히 활용 · 격자 다시 설정 버튼이 없어졌어」): 높이 56px — 닫기 · 도안 이름(작게) · 진행률(알약 상자 안) · 「격자 다시 맞추기」(`.kq-regrid`, 누르면 격자 맞추기 · 다시 누르면 세기로, 760px 이하는 아이콘만). 테두리는 도안 카드 한 겹만(바깥 틀 · 창 테두리를 다시 넣지 말 것 — 겹쳐 보임). 진행률 = 완료 단(`cur − 1`, 마지막 단 완료면 전체) / 전체 단, 계산만. 보고 있는 줄을 옮겨도 바뀌지 않음.
 - **아래**: 왼쪽 보기(전체 · 작업 · 정밀 `data-vmode`) | 가운데 완료 취소 · 현재 단·코(`data-pos`, 누르면 단 번호로 보기 — 열람만) · 단 완료 | 오른쪽 작업 위치 복귀 · 음성 · 세부 설정. ± · 배율 % · 집중 버튼은 기본 메뉴에 다시 넣지 말 것(배율은 설정 › 화면, 전체 화면은 지원 기기만 설정에).
 - **작업 처리 함수 하나**: 손가락 · 음성 · 키보드 모두 `act(이름)` → `follow` · `move` · `stepStitch` · `viewMode`. 단 완료 650ms · 취소 220ms 안의 같은 동작은 무시(중복 방지).
 - **도안 위 표시**: 현재 단 연한 라벤더 · 현재 코 핑크 테두리 + 위치선(손잡이) · 작업한 코 연한 세이지 · 완료 단 희미하게 · 보고 있는 줄은 점선. 기호가 보이게 옅게.
@@ -61,6 +61,18 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 - **설정 칸**: 작업 방향 · 칸 세기 · 도안 표시 · 화면 · 음성 · 효과 · 기록 일곱 묶음, 기본 접힘. 닫혀 있으면 다시 그리지 않음(`sideDirty`).
 - **화면 크기 변화**(설정 열고 닫기 · 회전): 보던 곳 가운데를 유지(ResizeObserver). 격자가 화면보다 좁으면 가운데, 넓으면 끝이 안쪽으로 들어오지 않게(`clampX` · `centerOn`).
 - 저장(이 기기 localStorage, 키 그대로): 새 칸 `vmode` · `noStitch` · `prefs.fx/doneSound/fineSize` · `records().totals/ms`, 방향 `dir: "zig"` — 옛 기록은 그대로 읽힘.
+
+## 6-1. 음성 제어 (Batch 02 · knit-voice.js)
+- **세 층**: 엔진(`JJ.knitVoice.engine` — Web Speech, ko-KR, continuous · interim, 최종 결과만 넘김) → 명령어(`registry` · `match`) → 처리(knit-count.js `act(이름)` — 손가락과 같은 함수). 음성 때문에 DOM 단추를 `click()` 하지 말 것.
+- **명령어**: 기능 ID(`complete` · `undo` · `locate` · `zoom_in` · `zoom_out` · `overview` · `work_view` · `precision` · `stop`)와 문장을 나눔(`COMMANDS`). 예전 다음 단 · 이전 단 · 다음 코 · 이전 코는 `off: true`(설정에서 켬). 문장은 NFKC · 공백 · 문장부호를 뗀 뒤 비교, 앞뒤에는 `LEAD` · `TAIL` 의 짧은 말만 허용(대화 문장은 무시, 16자 넘으면 무시). 두 글자 명령은 앞말 없이.
+- **신뢰도**: 브라우저가 0 보다 큰 값을 줄 때만 씀 — 완료 · 취소 0.6, 나머지 0.35. 0 · 없음(Safari 가능)은 「모름」 → 완료 · 취소는 문장이 정확히 같을 때만. 제한을 통째로 없애지 말 것.
+- **안전**: 완료 · 취소는 첫 후보에서만, 다른 명령 둘로 들리면 실행 안 함, 같은 문장 1.5초 안 한 번(다시 연결 · 중복 결과), 끝난 인식 세션의 늦은 결과 버림, `act(이름, true)` 로 먼저 확인(마지막 단 뒤 완료 · 1단 취소 막음). `follow` 의 650/220ms 중복 방지는 그대로.
+- **생명주기**: 사용자가 누를 때만 켬(다시 열어도 · 앱으로 돌아와도 저절로 켜지 않음). 끊기면 250ms 뒤 다시 연결(네트워크 오류는 늦춰서), 1분에 12번 넘게 끊기면 멈춤. 권한 거부 · 마이크 없음 · 서비스 거부는 바로 멈춤(다시 시도 없음). 화면 닫기 · 숨김 · pagehide 에서 끔.
+- **마이크 단추 하나**(`data-vstate`): off · unsupported 회색 빗금 마이크 / starting 라벤더 / listening 라벤더 + 파동(이때만) / detecting 핑크 소리 막대 / success 세이지 체크(0.9초) / error 피치 느낌표. 짧게 = 켜기 · 끄기, 길게(0.55초) = 설정 › 음성. 지원하지 않으면 켜진 척하지 않고 설정을 엶. 도안 위 팝업 · 글 없음(상태는 aria-label · title · 설정).
+- **설정 › 음성**: 켜기 스위치 · 인식 테스트(작업 안 바뀜, `act(…, true)` 만) · 상태 칸(지원 · https · 홈 화면 앱 · 마이크 권한 · 소리/말소리 감지 · 신뢰도 값 · 다시 연결 수 · 마지막 오류 · 들은 말 · 맞춘 기능 · 실행 가능 · 원인) · 기능별 켜기 · 문장 추가/지우기(`check` 로 겹침 막음) · 기본으로(두 번 눌러) · 효과음(기본 꺼짐).
+- **저장**: 이 기기 `localStorage["jj.knit.voice"]` = `{ v:1, profile, engine, cue, enabled, extra, hidden, kws, speaker }` — 도안 · 작업 기록과 따로, 서버 · 드라이브 없음.
+- **Batch 03 자리**: 엔진은 `ENGINES` 에 `{ id, supported, create(handlers) → { start, stop, running, state, diag } }` 로 더함(기기 안 키워드 인식 LocalKWS 등), 화자 확인은 `onFinal` 전에 거르는 층으로 — 설정의 `kws` · `speaker` · `profile` 칸을 씀. 지금은 모델 · 음성 학습 없음. Web Speech 는 개인화 학습이 아님.
+- 시험: `node scripts/test-knit-voice.js`(명령어 · 겹침 · 생명주기, 가짜 인식기).
 
 ## 7. 지금 코드와의 대응 (Phase 02 기록)
 - 칸 세기 `knit-count.js` 의 `data-*` 이름(`data-cur` · `data-curgo` · `data-voice` · `data-panel` · `data-overview` · `data-fitv`)은 그대로 두고 클래스만 이 컴포넌트로 바꿈 — 동작 · 완료/취소 로직(`follow`)을 바꾸지 않음.
