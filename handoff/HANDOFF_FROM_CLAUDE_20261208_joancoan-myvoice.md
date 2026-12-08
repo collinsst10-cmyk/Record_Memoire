@@ -1,4 +1,4 @@
-# JOANCOAN Batch 03 — 내 목소리 명령 (v3.39)
+# JOANCOAN Batch 03 — 내 목소리 명령 (v3.40)
 
 - 작업 AI: Claude · 2026-12-08 · 기준 main b1d62ca(v3.38) · 브랜치 claude/project-thread-5qel7x
 - 무엇: 기기 안 Few-shot 명령 인식(MFCC + DTW, 모델 없음) + 등록 · 시험 · 관리 화면, Batch 02 `act` 그대로 사용
