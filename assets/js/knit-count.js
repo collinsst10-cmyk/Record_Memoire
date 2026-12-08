@@ -107,8 +107,8 @@
     if (!run || run.e - run.s < 2) return null;
     // 양 끝의 약한 선(단 번호 · 글자)은 뺌: 격자 안 선 세기의 가운데 값보다 한참 약하면 격자가 아님
     const mid = at.slice(run.s, run.e + 1).map((a) => a.v).sort((x, y) => x - y)[Math.floor((run.e - run.s) / 2)];
-    while (run.e - run.s > 2 && at[run.s].v < mid * 0.6) run.s++;
-    while (run.e - run.s > 2 && at[run.e].v < mid * 0.6) run.e--;
+    while (run.e - run.s > 2 && at[run.s].v < mid * 0.5) run.s++; // 바깥 테두리는 한쪽만 칸이라 안쪽 선의 절반쯤 (0.6 → 0.5, 2026-12-08)
+    while (run.e - run.s > 2 && at[run.e].v < mid * 0.5) run.e--;
     if (typeof window !== "undefined" && window.JJ_KQ_DEBUG) console.log("kq", at.slice(Math.max(0, run.s - 2), run.e + 3).map((a) => Math.round(a.v)).join(" "), "mid", Math.round(mid));
     // 고른 줄들로 간격 · 시작을 다시 맞춤(최소제곱)
     const pts = at.slice(run.s, run.e + 1).filter((a, i) => ok[run.s + i] === true);
@@ -124,11 +124,93 @@
     if (inRun < mean * 1.5) return null; // 반복이 뚜렷하지 않음
     return { a: ph + at[run.s].k * p, b: ph + at[run.e].k * p, n: run.e - run.s, p };
   }
+  // 칸 가운데 기호(가로 막대 「−」 · 세로 막대 「|」 등)를 선으로 잘못 세면 간격이 칸의 1/2 · 1/3 로 잡힘
+  // (사용자 2026-12-08 「격자 맞추기가 완전하지 않은데?」 — 칸 하나에 선이 두 개씩 걸림).
+  // 진짜 칸 경계는 양쪽 칸 색이 다른 곳이 있지만, 칸 가운데를 지나는 선은 양쪽이 늘 같은 칸이라 색이 같음.
+  // 선마다 「양쪽 색이 달라지는 비율」을 재어, k 번째마다만 달라지면 간격을 k 배로 합침.
+  function patch(img, x, y) {
+    const r = 1, W = img.w, H = img.h, d = img.data;
+    let a = 0, b = 0, c = 0, n = 0;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      const xx = Math.round(x) + i, yy = Math.round(y) + j;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const o = (yy * W + xx) * 4; a += d[o]; b += d[o + 1]; c += d[o + 2]; n++;
+    }
+    return n ? [a / n, b / n, c / n] : [255, 255, 255];
+  }
+  function merge(img, L, axis, along, start) {
+    if (!L || L.n < 4 || !img.data) return L;
+    const pos = (k) => start + L.a + k * L.p;
+    const xs = along.length ? along : [];
+    // 선 u 양쪽 색이 다른 비율 (0~1)
+    const chg = (u, p = L.p) => {
+      let hit = 0;
+      xs.forEach((t) => {
+        // 여러 거리에서 양쪽 색을 비교해 가장 비슷한 값을 씀 — 기호 잉크 한 점에 속지 않게
+        let dmin = Infinity;
+        for (const f of [0.28, 0.36, 0.44]) {
+          const off = p * f;
+          const A = axis === "y" ? patch(img, t, u - off) : patch(img, u - off, t), B = axis === "y" ? patch(img, t, u + off) : patch(img, u + off, t);
+          dmin = Math.min(dmin, Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]));
+        }
+        if (dmin > 24) hit++;
+      });
+      return hit / (xs.length || 1);
+    };
+    const change = [];
+    for (let k = 0; k <= L.n; k++) change.push(chg(pos(k)));
+    // 선의 「칸 가장자리 쪽」 진하기: 그려진 격자선은 칸 끝까지 이어지고, 가운데 기호는 칸 가운데에만 있음
+    const g = img.gray, W = img.w, H = img.h;
+    const ink = (u, t) => {
+      const at = (q, r) => { const X = Math.round(axis === "y" ? r : q), Y = Math.round(axis === "y" ? q : r); return X < 0 || Y < 0 || X >= W || Y >= H ? 255 : g[Y * W + X]; };
+      let m = 255; for (let e = -1; e <= 1; e++) m = Math.min(m, at(u + e, t));
+      return Math.max(0, (at(u - 4, t) + at(u + 4, t)) / 2 - m);
+    };
+    const edges = (k) => {
+      if (xs.length < 2) return 0;
+      const step = xs[1] - xs[0]; let s = 0, n = 0;
+      xs.forEach((t) => { for (const f of [-0.38, 0.38]) { s += ink(pos(k), t + f * step); n++; } });
+      return s / (n || 1);
+    };
+    if (typeof window !== "undefined" && window.JJ_KQ_DEBUG) console.log("kq merge", axis, change.map((c) => c.toFixed(2)).join(" "));
+    for (const k of [2, 3]) {
+      if (L.n < 2 * k) continue;
+      let best = null;
+      for (let j = 0; j < k; j++) {
+        let on = 0, onN = 0, off2 = 0, offN = 0;
+        for (let i = 1; i < L.n; i++) { if ((i - j) % k === 0) { on += change[i]; onN++; } else { off2 += change[i]; offN++; } }
+        on /= onN || 1; off2 /= offN || 1;
+        if (on > 0.08 && off2 < on * 0.3 && (!best || on - off2 > best.d)) best = { j, d: on - off2 };
+      }
+      if (!best) continue;
+      // 합칠 선(칸 가운데라고 본 선)이 칸 가장자리까지 진하게 이어지면 그려진 격자선 → 합치지 않음
+      let offInk = 0, offN = 0;
+      for (let i = 1; i < L.n; i++) if ((i - best.j) % k) { offInk += edges(i); offN++; }
+      if (offN && offInk / offN > 10) continue;
+      const P = L.p * k;
+      let a = L.a + best.j * L.p, b = a + Math.floor((L.n - best.j) / k) * P;
+      // 처음 · 끝 선이 칸 가운데였으면(경계가 아님) 바깥쪽 경계까지 한 칸 넓힘 — 그 자리 양쪽 색이 실제로 다를 때만(단 번호 글자 쪽으로 늘리지 않게)
+      if (best.j > 0 && chg(start + a - P, P) > 0.08) a -= P;
+      if ((L.n - best.j) % k && chg(start + b + P, P) > 0.08) b += P;
+      return { a, b, n: Math.round((b - a) / P), p: P };
+    }
+    return L;
+  }
   // 상자 [x0,y0,x1,y1] 안에서 격자 찾기 → { grid, found: "both"|"x"|"y"|"" }
   function detect(img, box) {
     const [x0, y0, x1, y1] = box;
     const px = profile(img.gray, img.w, box, "x"), py = profile(img.gray, img.w, box, "y");
-    const X = lines(px, lagOf(px)), Y = lines(py, lagOf(py));
+    let X = lines(px, lagOf(px)), Y = lines(py, lagOf(py));
+    // 칸 가운데 기호 때문에 잘게 나뉜 쪽을 합침 — 다른 방향 칸의 가운데 줄을 따라 색을 비교
+    const mids = (L, s0, lo, hi) => { const out = []; if (L) for (let k = 0; k < L.n && out.length < 80; k++) out.push(s0 + L.a + (k + 0.5) * L.p); else for (let t = lo + 4; t < hi - 4 && out.length < 80; t += Math.max(2, (hi - lo) / 60)) out.push(t); return out; };
+    // 한쪽을 합치면 다른 쪽 비교 위치(칸 가운데)도 바뀌므로 번갈아 한 번 더
+    let Y2 = merge(img, Y, "y", mids(X, x0, x0, x1), y0), X2 = merge(img, X, "x", mids(Y2, y0, y0, y1), x0);
+    if (Y2 === Y && X2 !== X) Y2 = merge(img, Y, "y", mids(X2, x0, x0, x1), y0);
+    // 두 방향을 함께 합쳤으면 그대로, 한쪽만이면 칸이 정사각형에 더 가까워질 때만 받아들임
+    const square = (a, b) => (a && b ? Math.abs(Math.log(a.p / b.p)) : 0);
+    if (X2 !== X && Y2 !== Y) { X = X2; Y = Y2; }
+    else if (Y2 !== Y && (!X || square(Y2, X) < square(Y, X))) Y = Y2;
+    else if (X2 !== X && (!Y || square(X2, Y) < square(X, Y))) X = X2;
     const g = { x0, y0, x1, y1, cols: 10, rows: 10 };
     if (X) { g.x0 = x0 + X.a; g.x1 = x0 + X.b; g.cols = X.n; }
     if (Y) { g.y0 = y0 + Y.a; g.y1 = y0 + Y.b; g.rows = Y.n; }
