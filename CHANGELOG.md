@@ -3,6 +3,8 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+- 2026-12-08 · Claude · claude/project-thread-ougb6v — **v3.34** 칸 세기 격자를 선 하나하나 실제 자리에 맞춤(굵은 5 · 10칸 선 · 1px 밀림 해결, 예전에 맞춘 격자도 열 때 저절로 붙음) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-grid-lines.md)
+
 ## 2026-12-08
 
 - Claude · claude/project-thread-ougb6v — **v3.33** 칸 세기 격자 찾기: 칸 가운데 기호 때문에 칸을 반으로 나누던 문제 수정 (handoff/HANDOFF_FROM_CLAUDE_20261208_knit-grid-merge.md)
