@@ -462,6 +462,10 @@
     check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     target: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    // 음성 상태 (Batch 02): 꺼짐 · 지원 안 함 = 빗금 마이크, 말소리 감지 = 소리 막대, 오류 = 느낌표
+    micOff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/>',
+    wave: '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
+    alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.3"/>',
     sliders: '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.4" fill="var(--jc-surface)"/><circle cx="15" cy="16" r="2.4" fill="var(--jc-surface)"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     down: '<path d="m6 9 6 6 6-6"/>',
@@ -830,8 +834,8 @@
           ${toggle("locked", "터치 잠금", locked)}
           ${M?.wake?.ok ? toggle("wake", "화면 꺼짐 방지", prefs.wake !== false) : ""}
           ${document.fullscreenEnabled ? toggle("focus", "전체 화면", dlg.classList.contains("kq-focus")) : ""}`)}
-        ${group("speech", "음성", `<button type="button" class="jc-btn kq-wide" data-voice-settings ${Speech ? "" : "disabled"}>마이크 켜기 / 끄기</button><p class="kq-p" role="status" data-voice-state>${esc(mic.title)}</p><p class="kq-sub">지원 브라우저에서 아래 마이크 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p class="kq-sub">단 완료 · 완료 취소 · 다음 단 · 이전 단 · 다음 코 · 이전 코 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 보기 · 정밀 보기 · 음성 종료</p>`)}
-        ${group("effects", "효과", `${toggle("fx", "단 완료 효과")}${toggle("doneSound", "단 완료 효과음")}${toggle("cue", "음성 명령 효과음", prefs.cue !== false)}<p class="kq-sub">기기에서 「동작 줄이기」를 켜면 효과가 저절로 꺼져요.</p>`)}
+        ${group("speech", "음성", voiceSettings())}
+        ${group("effects", "효과", `${toggle("fx", "단 완료 효과")}${toggle("doneSound", "단 완료 효과음")}<p class="kq-sub">기기에서 「동작 줄이기」를 켜면 효과가 저절로 꺼져요.</p>`)}
         ${group("record", "기록", `
           <p class="kq-sub">진행 · 격자 · 확대는 이 기기에 도안 쪽마다 저절로 저장되고, 다시 열면 그대로 이어져요.</p>
           <button class="jc-btn kq-wide" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 되돌리기</button>
@@ -1125,22 +1129,21 @@
     ["gesturestart", "gesturechange"].forEach((n) => dlg.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
 
     /* ---------- 단추 ---------- */
-    const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+    // 음성 제어 (Batch 02) — 엔진 · 명령어는 knit-voice.js(JJ.knitVoice), 실행은 아래 act 하나(손가락과 같은 함수)
+    const V = JJ.knitVoice;
     const mic = $("[data-voice]");
-    let speech = null;
-    mic.disabled = !Speech;
-    mic.title = Speech ? "음성이 브라우저 제공자의 서버에서 처리될 수 있어요" : "이 환경은 음성 인식을 지원하지 않아요";
-    function stopSpeech() {
-      const active = speech; speech = null; mic.setAttribute("aria-pressed", "false");
-      active?.abort();
-      if (Speech && !mic.dataset.error) voiceState("음성 제어 꺼짐");
-    }
-    function visibility() { if (document.hidden) stopSpeech(); }
+    let vcfg = V.load(), vreg = V.registry(vcfg), vtest = false, vlast = null, vran = null, vflash = 0, vperm = "", vstate = V.supported ? "off" : "unsupported";
+    const venv = V.env();
+    const engine = V.engine({ onState: (s) => { vstate = s; voiceUi(); }, onFinal: heard, onError: () => voiceUi() });
+    const VICO = { off: "micOff", unsupported: "micOff", starting: "mic", listening: "mic", detecting: "wave", success: "check", error: "alert" };
+    const VSAY = { off: "음성 제어 꺼짐", unsupported: "음성 인식을 지원하지 않는 환경", starting: "음성 인식 준비 중", listening: "듣는 중", detecting: "말소리 듣는 중", success: "명령 실행", error: "음성 오류" };
+    function stopSpeech() { clearTimeout(vflash); vflash = 0; engine.stop(); voiceUi(); }
+    function visibility() { if (document.hidden) stopSpeech(); } // 다시 돌아와도 저절로 켜지 않음
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", stopSpeech);
     let sound;
     function playVoiceCue() {
-      if (prefs.cue === false || !sound || sound.state !== "running") return;
+      if (!vcfg.cue || !sound || sound.state !== "running") return;
       const tone = sound.createOscillator(), gain = sound.createGain();
       const start = sound.currentTime;
       tone.frequency.value = 660;
@@ -1149,58 +1152,141 @@
       tone.connect(gain); gain.connect(sound.destination);
       tone.start(start); tone.stop(start + .09);
     }
-    function voiceState(message) {
-      const state = $("[data-voice-state]");
-      if (state) state.textContent = message;
-      mic.title = message;
+    // 마이크 단추 하나로 상태 표시 — 실제 엔진 상태와 같게 (성공은 잠깐만)
+    function voiceUi() {
+      if (!alive) return;
+      const s = vflash ? "success" : vstate, err = engine.diag.lastError;
+      const on = engine.running || s === "success";
+      if (mic.dataset.vstate !== s) { mic.dataset.vstate = s; mic.innerHTML = jci(VICO[s] || "mic"); }
+      const say = `${VSAY[s]}${s === "error" && err ? ` · ${V.reason(err.code)}` : ""}${vtest && on ? " · 테스트 모드" : ""}`;
+      mic.setAttribute("aria-pressed", String(on));
+      mic.setAttribute("aria-label", `음성 제어 — ${say}. 길게 누르면 음성 설정`);
+      mic.title = say;
+      const live = $("[data-voice-live]");
+      if (live) live.innerHTML = voiceLive();
+      const sw = side.querySelector('[data-vctl="power"]');
+      if (sw) sw.setAttribute("aria-checked", String(engine.running));
     }
-    // 작업 처리 — 손가락(아래 도구) · 음성 · 키보드가 같은 함수를 씀. 했으면 true
-    function act(name) {
+    const yes = (v) => (v ? "예" : "아니요");
+    function voiceLive() {
+      const d = engine.diag, err = d.lastError, l = vlast;
+      const perm = { granted: "허용됨", denied: "거부됨", prompt: "아직 묻지 않음" }[vperm] || "브라우저가 알려 주지 않음";
+      const confSeen = { reported: "줌", zero: "0 으로 줌(쓰지 않음)", unknown: "아직 모름" }[d.confidence];
+      const r = (k, v) => `<div class="jc-row"><span>${k}</span><b>${esc(v)}</b></div>`;
+      return `${r("상태", VSAY[vflash ? "success" : vstate])}
+        ${r("지원", venv.supported ? `예 (${venv.api})` : "아니요")}${r("보안 연결(https)", yes(venv.secure))}${r("홈 화면 앱(PWA)", yes(venv.standalone))}${r("마이크 권한", perm)}
+        ${r("마이크 소리 받음", yes(d.audio))}${r("말소리 감지", yes(d.speech))}${r("신뢰도 값", confSeen)}${r("다시 연결", `${d.restarts}번`)}
+        ${r("마지막 오류", err ? `${V.reason(err.code)} (${err.code})` : "없음")}
+        ${l ? `<div class="kq-vtest${l.test ? " is-test" : ""}">${r("들은 말", l.transcript || "—")}${r("맞춘 기능", l.label || "없음")}${r("신뢰도", l.confidence == null ? "제공 안 됨" : `${Math.round(l.confidence * 100)}%`)}${r("실행 가능", l.id ? yes(l.can) : "—")}${r(l.test ? "결과 (테스트 · 실행 안 함)" : "결과", l.reason ? `${V.reason(l.reason)} (${l.reason})` : l.test ? "실행할 수 있어요" : "실행했어요")}</div>` : ""}`;
+    }
+    // 들은 말(최종 결과만) → 명령 찾기 → 실행. 불확실하면 실행하지 않고 작업 상태는 그대로
+    function heard(alts) {
+      if (!alive) return;
+      const m = V.match(alts, vreg), now = performance.now();
+      let can = false, why = m.reason;
+      if (m.ok) {
+        can = m.action === "stop" || act(m.action, true);
+        if (!can) why = "blocked-action";
+        else if (!vtest && vran && vran.norm === m.norm && now - vran.at < 1500) why = "duplicate"; // 같은 발화가 다시 와도(다시 연결 · 브라우저 중복) 한 번만
+      }
+      vlast = { ...m, can, reason: why, test: vtest };
+      if (!why) {
+        if (vtest) flash();
+        else if (m.action === "stop") { vlast.reason = ""; stopSpeech(); return; }
+        else if (act(m.action)) { vran = { norm: m.norm, at: now }; flash(); playVoiceCue(); }
+        else vlast.reason = "blocked-action";
+      }
+      voiceUi();
+    }
+    function flash() { clearTimeout(vflash); vflash = setTimeout(() => { vflash = 0; voiceUi(); }, 900); }
+    // 작업 처리 — 손가락(아래 도구) · 음성 · 키보드가 같은 함수를 씀. 했으면 true. dry = 지금 할 수 있는지만 봄(테스트 모드 · 음성 확인용, 아무것도 바꾸지 않음)
+    function act(name, dry = false) {
       const counting = st.grid && st.mode === "count" && st.step === "grid";
-      if (VMODES.includes(name)) { const ok = Boolean(img) && !locked && (name === "all" || Boolean(st.grid)); viewMode(name); return ok; }
-      if (name === "zoomIn" || name === "zoomOut") { if (locked || !img) return false; zoomAt(name === "zoomIn" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); manual(); save(); return true; }
+      if (VMODES.includes(name)) { const ok = Boolean(img) && !locked && (name === "all" || Boolean(st.grid)); if (!dry) viewMode(name); return ok; }
+      if (name === "zoomIn" || name === "zoomOut") { if (locked || !img) return false; if (dry) return true; zoomAt(name === "zoomIn" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); manual(); save(); return true; }
       if (!counting) return false;
       const rec = records();
-      if (name === "done") { if (rec.finished) return false; const was = st.cur; follow(1); return st.cur !== was || records().finished; }
-      if (name === "undo") { if (st.cur <= 1 && !rec.finished) return false; follow(-1); return true; }
-      if (name === "curgo") { follow(0); return true; }
-      if (name === "up" || name === "down") { move(name === "up" ? -1 : 1); return true; }
-      if (name === "nextStitch" || name === "prevStitch") { if (rec.finished) return false; stepStitch(name === "nextStitch" ? 1 : -1); return true; }
+      if (name === "done") { if (rec.finished) return false; if (dry) return true; const was = st.cur; follow(1); return st.cur !== was || records().finished; }
+      if (name === "undo") { if (st.cur <= 1 && !rec.finished) return false; if (dry) return true; follow(-1); return true; }
+      if (name === "curgo") { if (!dry) follow(0); return true; }
+      if (name === "up" || name === "down") { if (!dry) move(name === "up" ? -1 : 1); return true; }
+      if (name === "nextStitch" || name === "prevStitch") { if (rec.finished) return false; if (!dry) stepStitch(name === "nextStitch" ? 1 : -1); return true; }
       return false;
     }
+    // 짧게 누르면 켜기 · 끄기 (사용자가 누를 때만 켬 — 다시 열어도 저절로 켜지 않음)
     function toggleSpeech() {
       if (document.hidden || !alive) return;
-      if (speech) { stopSpeech(); return; }
-      if (!Speech) return;
+      if (engine.running) { stopSpeech(); return; }
+      if (!V.supported) { voicePanel(); return; } // 지원하지 않으면 켜진 척하지 않고 이유가 있는 설정을 엶
       const Audio = window.AudioContext || window.webkitAudioContext;
-      if (Audio) { try { sound ||= new Audio(); sound.resume().catch(() => {}); } catch {} }
-      const instance = new Speech(), used = new Set(); speech = instance;
-      instance.lang = "ko-KR"; instance.continuous = true; instance.interimResults = false;
-      instance.onstart = () => { if (speech === instance) { mic.setAttribute("aria-pressed", "true"); delete mic.dataset.error; voiceState("듣는 중"); } };
-      instance.onend = () => { if (speech === instance) { speech = null; mic.setAttribute("aria-pressed", "false"); voiceState("음성 제어 꺼짐"); } };
-      instance.onerror = event => { if (speech === instance) { mic.dataset.error = "true"; stopSpeech(); voiceState(event.error === "not-allowed" ? "마이크 권한 거부 · 다시 시도" : "음성 인식 오류 · 다시 시도"); } };
-      const commands = new Map(Object.entries({ "다 떴어": "done", "단 완료": "done", "완료 취소": "undo", "다음 단": "up", "이전 단": "down", "다음 코": "nextStitch", "이전 코": "prevStitch", "확대": "zoomIn", "축소": "zoomOut", "작업 위치": "curgo", "전체 보기": "all", "작업 확대": "work", "작업 보기": "work", "정밀 보기": "fine" }));
-      instance.onresult = event => {
-        if (speech !== instance) return;
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i], alternative = result[0];
-          if (!result.isFinal || used.has(i)) continue;
-          used.add(i);
-          const command = alternative.transcript.trim().replace(/[.!?。]+$/, "");
-          if ((command === "다 떴어" || command === "단 완료" || command === "완료 취소") && !(alternative.confidence >= .75)) continue;
-          if (command === "음성 종료") { stopSpeech(); return; }
-          const name = commands.get(command);
-          if (name && act(name)) playVoiceCue();
-        }
-      };
-      try { instance.start(); } catch { mic.dataset.error = "true"; stopSpeech(); voiceState("음성 인식 시작 실패 · 다시 시도"); }
+      if (vcfg.cue && Audio) { try { sound ||= new Audio(); sound.resume().catch(() => {}); } catch {} }
+      engine.start();
+      V.permission().then((p) => { vperm = p; voiceUi(); });
+      voiceUi();
+    }
+    // 세부 설정의 「음성」 묶음을 펼쳐 보여 줌 (마이크 길게 누르기)
+    function voicePanel() {
+      panel(true, true);
+      const g = side.querySelector('details[data-group="speech"]');
+      if (g) { g.open = true; g.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    }
+    // 길게 누르기(0.55초) = 음성 설정. 짧은 누르기는 click 에서 켜기 · 끄기
+    let micHold = 0, micLong = false;
+    mic.addEventListener("pointerdown", () => { micLong = false; clearTimeout(micHold); micHold = setTimeout(() => { micLong = true; voicePanel(); }, 550); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((n) => mic.addEventListener(n, () => { clearTimeout(micHold); if (micLong) setTimeout(() => { micLong = false; }, 400); }));
+    mic.addEventListener("contextmenu", (e) => e.preventDefault());
+    V.permission().then((p) => { vperm = p; });
+    voiceUi();
+    function voiceSettings() {
+      const sw = (attr, title, on) => `<button type="button" class="jc-switch" ${attr} role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
+      const cmds = vreg.list.map((m) => `<div class="kq-vcmd">${sw(`data-vcmd="${m.id}"`, esc(m.label), m.on)}
+        <div class="kq-chips">${m.phrases.map((p) => `<button type="button" class="jc-btn kq-chip" data-vphrase-del="${m.id}" data-phrase="${esc(p.text)}" aria-label="「${esc(p.text)}」 지우기">${esc(p.text)} <span aria-hidden="true">×</span></button>`).join("") || `<span class="kq-sub">인식 문장 없음</span>`}</div>
+        <div class="kq-inline"><input data-vphrase-in="${m.id}" maxlength="20" aria-label="${esc(m.label)} 인식 문장 추가" placeholder="인식 문장 추가"><button type="button" class="jc-btn" data-vphrase-add="${m.id}">추가</button></div></div>`).join("");
+      return `${V.supported ? sw('data-vctl="power"', "음성 제어", engine.running) : `<p class="kq-p">이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아 음성 제어를 쓸 수 없어요.</p>`}
+        ${sw('data-vctl="test"', "인식 테스트 (작업은 바뀌지 않음)", vtest)}
+        <div class="kq-vlive" role="status" aria-live="polite" data-voice-live>${voiceLive()}</div>
+        <p class="kq-lab">명령어 <span class="kq-sub">— 문장을 누르면 지워져요</span></p>
+        ${cmds}
+        ${vreg.conflicts.length ? `<p class="kq-sub">겹쳐서 쓰지 않는 문장: ${vreg.conflicts.map((c) => esc(c.phrase)).join(", ")}</p>` : ""}
+        <button type="button" class="jc-btn kq-wide" data-vctl="defaults">기본 명령어로 되돌리기</button>
+        ${sw('data-vctl="cue"', "명령 인식 효과음", vcfg.cue)}
+        <p class="kq-sub">짧게 누르면 켜기 · 끄기, 길게 누르면 이 설정이에요. 화면을 떠나거나 앱을 내리면 꺼지고 저절로 다시 켜지지 않아요.</p>
+        <p class="kq-sub">음성은 브라우저(Apple · Google)의 받아쓰기 서버에서 처리될 수 있어요. 목소리를 학습하지는 않아요. iPad 는 설정 › Safari › 마이크, 설정 › 일반 › 키보드 › 받아쓰기(또는 Siri)가 켜져 있어야 해요.</p>`;
+    }
+    function voiceChanged() { V.save(vcfg); vreg = V.registry(vcfg); sideDirty = true; drawSide(); }
+    // 음성 설정 단추 — 처리했으면 true
+    function voiceClick(b) {
+      const s = b.dataset;
+      if (s.vctl === "power") { toggleSpeech(); return true; }
+      if (s.vctl === "test") { vtest = !vtest; vlast = null; b.setAttribute("aria-checked", String(vtest)); voiceUi(); return true; }
+      if (s.vctl === "cue") { vcfg.cue = !vcfg.cue; V.save(vcfg); b.setAttribute("aria-checked", String(vcfg.cue)); return true; }
+      if (s.vctl === "defaults") {
+        if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 기본으로"; clearTimeout(b._t); b._t = setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "기본 명령어로 되돌리기"; } }, 3000); return true; }
+        vcfg = { ...V.blank(), cue: vcfg.cue }; voiceChanged(); return true;
+      }
+      if (s.vcmd) { const m = vreg.byId[s.vcmd]; vcfg.enabled[s.vcmd] = !m.on; voiceChanged(); return true; }
+      if (s.vphraseDel) {
+        const id = s.vphraseDel, p = s.phrase, def = V.COMMANDS.find((m) => m.id === id).phrases.includes(p);
+        if (def) (vcfg.hidden[id] ||= []).push(p); else vcfg.extra[id] = (vcfg.extra[id] || []).filter((x) => x !== p);
+        voiceChanged(); return true;
+      }
+      if (s.vphraseAdd) {
+        const id = s.vphraseAdd, input = side.querySelector(`[data-vphrase-in="${id}"]`), p = input.value.trim().replace(/\s+/g, " ");
+        const hid = (vcfg.hidden[id] || []).filter((x) => V.norm(x) !== V.norm(p)); // 지웠던 기본 문장이면 되살리기
+        const bad = hid.length !== (vcfg.hidden[id] || []).length ? "" : V.check(p, id, vreg);
+        if (bad) { JJ.toast?.(bad); input.focus(); return true; }
+        if (hid.length !== (vcfg.hidden[id] || []).length) vcfg.hidden[id] = hid; else (vcfg.extra[id] ||= []).push(p);
+        voiceChanged(); return true;
+      }
+      return false;
     }
     dlg.addEventListener("click", (e) => {
       const b = e.target.closest("button");
       if (!b) return;
       const s = b.dataset;
       if ("x" in s) close();
-      else if ("voice" in s || "voiceSettings" in s) toggleSpeech();
+      else if ("voice" in s) { if (micLong) micLong = false; else toggleSpeech(); }
+      else if (voiceClick(b)) return;
       else if (s.vmode) act(s.vmode);
       else if ("pos" in s) goto(true);
       else if ("gotoClose" in s) { goto(false); $("[data-pos]").focus({ preventScroll: true }); }
