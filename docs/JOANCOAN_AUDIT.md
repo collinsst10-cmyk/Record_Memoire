@@ -16,7 +16,7 @@
 | A01-2 | 설정 패널의 도안 가림 | COMPLETE(코드) | knit-count.css `.kq.kq-open .kq-in` | 가로에서는 패널이 격자 열(250~300px)로 들어와 도안을 **밀어냄**(덮지 않음). 세로 ≤900px 은 아래 42% 행 | 유지. 단, 한 번이라도 움직인 뒤(`moved`)에는 ResizeObserver 가 다시 맞추지 않고 가운데 줄만 맞춤 → 패널을 열면 도안 오른쪽이 잘려 보일 수 있음(A05-6 과 함께 확인) | P2 |
 | A01-3 | 확대 배율 창 | PARTIAL | knit-count.js `zoomDialog` | 모달 `<dialog>` 라 열린 동안 도안 조작 불가 · 가림 | 기본 메뉴에서 빼기로 했으므로 세부 설정 안으로(Phase 07) | P2 |
 | A01-4 | Safe Area | PARTIAL | knit-count.css 줄 112 · 173 · 175 · 206 | `env(safe-area-inset-*)` 를 셸(`.kq` padding) · 위 줄 · 아래 줄 · 미디어쿼리에서 **여러 겹으로 덮어씀**(281줄 중 덮어쓰기 층 4개 이상). 실제 적용 값은 마지막 규칙이 결정 → 읽기 어렵고 회귀 위험 | Phase 03 에서 셸 한 곳으로 정리, 이전 층 삭제 | P1 |
-| A01-5 | iPad 위쪽 뿌옇게 보임 | UNVERIFIED | knit-count.js `open`(theme-color `#414440`) · index.html `apple-mobile-web-app-status-bar-style=default` · `.kq::backdrop` | 다른 스레드(PR #163 쪽)가 조사 중. 추측: 상태 막대 영역에 `::backdrop`(반투명 네이비) 또는 theme-color 가 비침 | 그 스레드 결과를 받아 Phase 03 에 반영 — 여기서 중복 조사 안 함 | P0 |
+| A01-5 | iPad 위쪽 뿌옇게 보임 | 해결됨(다른 작업) | `assets/js/update-check.js`(PR #163, v3.32) | PR #163 스레드 확인 결과: 홈 화면 앱이 배포 뒤에도 옛 v3.30 화면을 계속 보여 준 것이 원인. 이제 `config.js` 버전이 다르면 한 번 새로 고침 | 실기기에서 v3.32 이상으로 바뀌었는지만 확인 | P2 |
 | A02-1 | 격자 찾기 | COMPLETE(코드) | knit-count.js `detect` · `profile` · `lagOf` · `lines` | 선 세기 곡선 + 자기상관, 실패 시 칸 수 ± · 네 모서리 수동 | 재사용 | — |
 | A02-2 | 단 · 코 번호 | COMPLETE(코드) | knit-count.js `open`(`st.row = rows - cur`) · `drawSide` | 단은 **아래부터** 셈(`rows - row`), 코는 왼쪽부터 `col+1` | 재사용 | — |
 | A02-3 | 작업 방향 | PARTIAL | knit-count.js `runsOf` · `st.dir` | 읽는 방향이 오른쪽부터/왼쪽부터 **고정 한 가지**. 평뜨기(왕복)는 단마다 방향이 바뀌는데 자동 교대 없음 | 「왕복(홀수 단 오른쪽 · 짝수 단 왼쪽)」 선택지 추가 검토(Phase 04). 조안의 실제 뜨개 방식 확인 필요 | P1 |
