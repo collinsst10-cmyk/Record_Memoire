@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 진행 중 | claude/project-thread-dribda | JOANCOAN Batch 01 도안보기 · 칸 세기 작업 환경(사용자 요청): `knit-count.js`(마크업 · 진행률 · 하단 3×3 · 보기 단계 · 왕복 · 코 수 · 설정 정리 · 완료 효과), 새 `assets/css/joancoan-count.css`, `index.html`(joancoan CSS 연결 · ?v=), `knit-desk.css`(.kq 색 덮기 삭제), `config.js`(버전), SKILL.md | a33751d | 열린 #155 · #157(ChatGPT)은 knit-count.js 를 건드리지 않음 | 진행 중 |
 | Claude | 완료 (PR 대기) | claude/project-thread-ougb6v | **v3.33** 칸 세기 격자 찾기 정확도(사용자 「격자 맞추기가 완전하지 않은데?」): `knit-count.js`(`patch` · `merge` · `detect`, 바깥 선 기준 0.6 → 0.5), `config.js` · `index.html`(?v=), `AGENTS.md` | 8fbed59 | 열린 #155 · #157 은 knit-count.js 를 건드리지 않음 | handoff/HANDOFF_FROM_CLAUDE_20261208_knit-grid-merge.md |
 | Claude | 완료 (사용자 「배포해」 2026-12-08 → 병합 · 배포) | claude/project-thread-ougb6v | JOANCOAN Phase 02 디자인 시스템(사용자 요청): 새 `assets/css/joancoan-tokens.css` · `assets/css/joancoan-components.css`(`.jc` 범위, index.html 에 아직 연결 안 함), 새 `.claude/skills/joancoan-ui/SKILL.md`, 새 `preview/joancoan-ui.html`(운영과 분리), `AGENTS.md`(색 예외 한 줄) | 8eddbb6 | 기존 CSS · JS · 데이터 변경 없음. 열린 #155 · #157 과 파일 겹침 없음 | handoff/HANDOFF_FROM_CLAUDE_20261208_joancoan-design-system.md |
 | Claude | 완료 (문서만 · 병합 2026-12-08) | claude/project-thread-ougb6v | JOANCOAN Phase 01 점검(사용자 요청): 새 `docs/JOANCOAN_AUDIT.md` — 도안 보기 · 칸 세기 코드 읽기 점검만, 소스 · 데이터 · 배포 변경 없음 | c66a237 | 열린 #163(v3.32) · #155 와 같은 화면 — 이 작업은 파일이 겹치지 않음(문서만) | handoff/HANDOFF_FROM_CLAUDE_20261208_joancoan-audit.md |

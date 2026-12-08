@@ -14,6 +14,7 @@
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const SENS = { fine: 9, mid: 16, wide: 26 }; // 색 구분: 같은 색으로 묶는 거리(Lab)
   const SENS_NAME = { fine: "섬세하게", mid: "보통", wide: "넓게" };
+  const VMODES = ["all", "work", "fine"]; // 보기 단계: 전체 · 작업 · 정밀 (Batch 01)
   const KEY = (k) => `jj.knit.count.${k}`;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -296,10 +297,15 @@
     return pale ? "연분홍" : dark ? "자주" : "분홍";
   }
   // 한 줄의 같은 색 묶음 (읽는 순서대로) [{ id, n, cells: [격자 번호…] }]
+  // 단(아래부터 1)마다 읽는 방향: 오른쪽부터 · 왼쪽부터 · 왕복(홀수 단 오른쪽부터, 짝수 단 왼쪽부터 — 평뜨기 겉 · 안)
+  function rowDir(dir, rows, r) {
+    if (dir !== "zig") return dir === "ltr" ? "ltr" : "rtl";
+    return (rows - r) % 2 ? "rtl" : "ltr";
+  }
   function runsOf(st, cl) {
     const g = st.grid, out = [];
     const idx = [];
-    if (st.axis === "row") { for (let i = 0; i < g.cols; i++) { const c = st.dir === "rtl" ? g.cols - 1 - i : i; idx.push(st.row * g.cols + c); } }
+    if (st.axis === "row") { const d = rowDir(st.dir, g.rows, st.row); for (let i = 0; i < g.cols; i++) { const c = d === "rtl" ? g.cols - 1 - i : i; idx.push(st.row * g.cols + c); } }
     else { for (let i = 0; i < g.rows; i++) idx.push((g.rows - 1 - i) * g.cols + st.col); }
     idx.forEach((k) => { const id = cl.ids[k], last = out[out.length - 1]; if (last && last.id === id) { last.n++; last.cells.push(k); } else out.push({ id, n: 1, cells: [k] }); });
     return out;
@@ -321,46 +327,79 @@
     "down": "m6 9 6 6 6-6"
 };
   const icon = name => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[name]}"/></svg>`;
+  // 조안코안 디자인 시스템 아이콘 (Batch 01 · SKILL.md 「아이콘 모양」 — 복귀 = 두 겹 동그라미 + 눈금, 설정 = 슬라이더 두 줄)
+  const JC_ICO = {
+    close: '<path d="M7 7l10 10M17 7 7 17"/>',
+    undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    target: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
+    sliders: '<path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.4" fill="var(--jc-surface)"/><circle cx="15" cy="16" r="2.4" fill="var(--jc-surface)"/>',
+    up: '<path d="m6 15 6-6 6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+  };
+  const jci = (name) => `<span class="jc-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${JC_ICO[name]}</svg></span>`;
+  const MILES = [25, 50, 75, 100]; // 진행률 구간 — 처음 넘을 때만 한 번 더 강조
   function open(o) {
     const M = JJ.knitM, wakeWas = !!(M && M.wake.want);
     const dlg = document.createElement("dialog");
-    dlg.className = "kq";
-    dlg.setAttribute("aria-label", "칸 세기");
+    dlg.className = "kq jc"; // jc = 조안코안 디자인 시스템 범위 (joancoan-tokens.css · joancoan-components.css · joancoan-count.css)
+    dlg.setAttribute("aria-label", `칸 세기 — ${o.title || ""}`);
+    // 위: 진행률만 (+ 닫기) | 가운데: 도안 (+ 세부 설정 칸, 도안을 덮지 않고 옆/아래로) | 아래: 보기 · 작업 · 도구 (Batch 01)
     dlg.innerHTML = `<div class="kq-in">
-      <header class="kq-top">
-        <button type="button" class="kq-close" data-x aria-label="닫기" title="닫기">${icon("close")}</button>
-        <div class="kq-title"><b>칸 세기</b><small>${esc(o.title || "")}</small></div>
-        <div class="kq-seg kq-mode" role="tablist" aria-label="할 일" data-modes hidden><button type="button" role="tab" data-mode="count">세기</button><button type="button" role="tab" data-mode="grid">격자 맞추기</button></div>
+      <header class="kq-head">
+        <button type="button" class="jc-btn jc-btn--icon kq-close" data-x aria-label="닫기">${jci("close")}</button>
+        <div class="jc-progress" data-prog role="progressbar" aria-label="완료한 단 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <span class="jc-progress__count" data-prog-count>– 단</span>
+          <span class="jc-progress__track"><span class="jc-progress__fill" data-prog-fill></span></span>
+          <span class="jc-progress__pct" data-prog-pct>0%</span>
+        </div>
       </header>
-      <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p>
-        </div><footer class="kq-bottom"><div class="kq-zoom" role="group" aria-label="확대">
-          <button type="button" data-z="-1" aria-label="축소">${icon("minus")}</button>
-          <button type="button" data-zoom-options aria-label="확대 배율" aria-expanded="false">100%</button>
-          <button type="button" data-z="1" aria-label="확대">${icon("plus")}</button>
-          <button type="button" data-view-toggle aria-label="전체 보기">${icon("view")}</button>
-        </div><span class="kq-setup-hint" data-hint hidden>격자 영역을 끌어서 선택</span><div class="kq-nav" data-nav></div><div class="kq-end">
-          <button type="button" data-curgo aria-label="작업 위치 복귀">${icon("target")}</button>
-          <button type="button" data-voice aria-label="음성 제어" aria-pressed="false">${icon("mic")}</button>
-          <button type="button" data-focus aria-label="집중 모드" aria-pressed="false">${icon("focus")}</button>
-          <button type="button" data-panel aria-label="설정 패널" aria-expanded="false" aria-controls="kq-settings">${icon("panel")}</button></div></footer>
-      <dialog class="kq-zoom-dialog" data-zoom-dialog aria-label="확대 배율"><label>확대 배율 <input type="range" data-zoom-range min="50" max="300" step="1"></label><div><button type="button" data-overview>전체 보기</button><button type="button" data-fitv>작업 확대</button><button type="button" data-zoom-preset="50">50%</button><button type="button" data-zoom-preset="100">100%</button><button type="button" data-zoom-preset="200">200%</button><button type="button" data-zoom-preset="300">정밀 확대</button></div><button type="button" data-zoom-close>닫기</button></dialog><aside id="kq-settings" class="kq-side" data-side aria-live="polite"></aside></div>`;
+      <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p></div>
+      <footer class="kq-bar jc-bar" aria-label="작업 도구">
+        <div class="jc-bar__left"><div class="jc-seg" role="group" aria-label="보기">
+          <button type="button" class="jc-btn" data-vmode="all" aria-pressed="false">전체</button><button type="button" class="jc-btn" data-vmode="work" aria-pressed="false">작업</button><button type="button" class="jc-btn" data-vmode="fine" aria-pressed="false">정밀</button>
+        </div></div>
+        <div class="jc-bar__center">
+          <span class="kq-setup-hint" data-hint role="status" hidden></span>
+          <div class="kq-work" data-nav hidden>
+            <button type="button" class="jc-btn jc-btn--undo" data-cur="-1" aria-label="단 완료 취소">${jci("undo")}</button>
+            <button type="button" class="jc-pos" data-pos aria-haspopup="true" aria-expanded="false"><b data-pos-row>1단</b><small data-pos-st></small></button>
+            <div class="kq-goto" data-goto role="group" aria-label="단 번호로 보기" hidden>
+              <button type="button" class="jc-btn" data-mv="-1" aria-label="위 단 보기">${jci("up")}</button>
+              <input data-goline aria-label="볼 단 번호" inputmode="numeric" size="3"><output data-goline-max></output>
+              <button type="button" class="jc-btn" data-mv="1" aria-label="아래 단 보기">${jci("down")}</button>
+              <button type="button" class="jc-btn kq-goto__ok" data-goto-close aria-label="단 번호 닫기">${jci("check")}</button>
+            </div>
+            <button type="button" class="jc-btn jc-btn--complete" data-cur="1" aria-label="현재 작업 단 완료"><span class="jc-btn__mark">${jci("check")}</span><span class="jc-btn__text">단 완료</span></button>
+          </div>
+        </div>
+        <div class="jc-bar__right"><div class="jc-tools">
+          <button type="button" class="jc-btn jc-btn--icon" data-curgo aria-label="작업 위치 복귀">${jci("target")}</button>
+          <button type="button" class="jc-btn jc-btn--icon" data-voice aria-label="음성 제어" aria-pressed="false">${jci("mic")}</button>
+          <button type="button" class="jc-btn jc-btn--icon" data-panel aria-label="세부 설정" aria-expanded="false" aria-controls="kq-settings">${jci("sliders")}</button>
+        </div></div>
+      </footer>
+      <aside id="kq-settings" class="kq-set" data-side aria-label="세부 설정"></aside></div>`;
     const theme = document.querySelector('meta[name="theme-color"]');
     const priorTheme = theme?.content;
-    if (theme) theme.content = "#414440";
+    if (theme) theme.content = "#F8F4EF"; // 조안코안 바탕색 (--jc-bg)
     document.body.append(dlg);
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
     try { saved = o.key ? JSON.parse(localStorage.getItem(KEY(o.key)) || (o.legacyKey && localStorage.getItem(KEY(o.legacyKey))) || "null") : null; } catch (e) {}
     // st: 화면 상태. grid 는 그림 픽셀 좌표(저장할 때는 0~1 비율)
-    const st = { minimum: clamp(Number(saved?.minimum) || 2, 1, 20), labels: saved?.labels !== false, step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false };
+    const st = { minimum: clamp(Number(saved?.minimum) || 2, 1, 20), labels: saved?.labels !== false, step: "box", mode: "grid", axis: "row", dir: "rtl", sens: "mid", row: 0, col: 0, cur: 1, grid: null, pick: -1, box: null, found: null, busy: false, vmode: VMODES.includes(saved?.vmode) ? saved.vmode : "" };
+    // 코가 없는 칸의 색(회색 「코 없음」 칸 등) — 실제 코 수에서 뺌. 그림 색 [r,g,b] 로 기억(색 구분을 바꿔도 유지)
+    let noStitch = Array.isArray(saved?.noStitch) ? saved.noStitch.filter((c) => Array.isArray(c) && c.length === 3).slice(0, 8) : [];
     const projects = new Map(Object.entries(saved?.projects || {}));
     let project = projects.has(saved?.project) ? saved.project : "";
     const records = () => {
       if (!projects.has(project)) projects.set(project, { cur: st.cur, bookmarks: [], notes: {}, repeat: null });
       return projects.get(project);
     };
-    const prefs = { stitch: true, fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, ...saved?.prefs };
+    const prefs = { stitch: true, fade: true, clarity: 40, auto: true, highlight: true, center: true, hide: false, size: 11, fx: true, doneSound: false, fineSize: 44, ...saved?.prefs };
     let priorLine = null, locked = Boolean(prefs.locked), tracking = true;
     function lineChange() { priorLine = { axis: st.axis, row: st.row, col: st.col }; tracking = true; }
     function visit(n) {
@@ -369,9 +408,9 @@
     }
     let cl = null, clKey = "";
     const save = () => {
-      if (!o.key || !st.grid || !img || st.mode !== "count") return;
+      if (!o.key || !st.grid || !img || st.step !== "grid") return; // 격자 맞추기 중에도 저장 (닫아도 고친 격자가 남게, 점검 A04-2)
       const g = st.grid;
-      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels })); } catch (e) {}
+      try { localStorage.setItem(KEY(o.key), JSON.stringify({ g: [g.x0 / img.w, g.y0 / img.h, g.x1 / img.w, g.y1 / img.h, g.cols, g.rows], axis: st.axis, dir: st.dir, sens: st.sens, row: st.row, col: st.col, cur: projects.get("")?.cur ?? st.cur, project, prefs, projects: Object.fromEntries(projects), view: [view.s, view.x / Math.max(1, W()), view.y / Math.max(1, H())], minimum: st.minimum, labels: st.labels, vmode: st.vmode, noStitch })); } catch (e) {}
     };
     const colors = () => {
       const g = st.grid, k = [g.x0, g.y0, g.x1, g.y1, g.cols, g.rows, st.sens].map((v) => (typeof v === "number" ? v.toFixed(1) : v)).join();
@@ -379,46 +418,92 @@
       return cl;
     };
 
+    let cFont = "sans-serif"; // 캔버스 숫자도 사이트 글꼴(Paperlogy) — 열 때 한 번 읽음
+
+    /* ---------- 단 · 코 (Batch 01) ---------- */
+    // 단 r(격자 줄 번호, 위에서 0)의 칸을 읽는 순서대로
+    const readOrder = (r) => { const g = st.grid, d = rowDir(st.dir, g.rows, r), out = []; for (let i = 0; i < g.cols; i++) out.push(d === "rtl" ? g.cols - 1 - i : i); return out; };
+    // 색 묶음이 「코 없는 칸」 색인지
+    const skipIds = () => {
+      if (!noStitch.length) return new Set();
+      const c = colors(), T = SENS[st.sens] || SENS.mid, out = new Set();
+      c.groups.forEach((gr, i) => { const L = lab(...gr.rgb); if (noStitch.some((n) => dist(lab(...n), L) < T)) out.add(i); });
+      return out;
+    };
+    // 작업 단의 코: 전체 코 수(칸 수 − 코 없는 칸, 또는 직접 넣은 수) · 지금 코 번호 · 작업한 코 · 남은 코
+    function stitchInfo() {
+      const g = st.grid, rec = records(), wr = g.rows - st.cur, line = st.cur;
+      if (!g || !img) return null;
+      const ids = colors().ids, skip = skipIds(), order = readOrder(wr), real = order.filter((c) => !skip.has(ids[wr * g.cols + c]));
+      const auto = real.length, total = Math.max(0, Number.isInteger(rec.totals?.[line]) ? rec.totals[line] : auto);
+      const k = Number.isInteger(rec.stitch) ? clamp(rec.stitch, 0, g.cols - 1) : null, at = k == null ? -1 : order.indexOf(k);
+      const done = rec.finished ? total : at < 0 ? 0 : Math.min(total, order.slice(0, at).filter((c) => !skip.has(ids[wr * g.cols + c])).length);
+      return { total, auto, cells: g.cols, done, now: rec.finished ? total : Math.min(total, done + 1), left: Math.max(0, total - done), k, order };
+    }
+    // 진행률: 실제 완료 기록(지금 뜨는 단 · 마지막 단 완료)으로만 — 보고 있는 줄과 무관, 저장하지 않고 계산
+    function progress() {
+      if (!st.grid || st.step !== "grid") return null;
+      const total = st.grid.rows, done = records().finished ? total : clamp(st.cur - 1, 0, total);
+      return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+    function drawProgress() {
+      const p = progress(), box = $("[data-prog]");
+      box.querySelector("[data-prog-count]").textContent = p ? `${p.done}/${p.total}단` : "– 단";
+      box.querySelector("[data-prog-pct]").textContent = `${p ? p.pct : 0}%`;
+      box.querySelector("[data-prog-fill]").style.setProperty("--jc-p", String(p ? p.done / Math.max(1, p.total) : 0));
+      box.setAttribute("aria-valuenow", String(p ? p.pct : 0));
+      box.setAttribute("aria-valuetext", p ? `${p.total}단 중 ${p.done}단 완료, ${p.pct}%` : "격자를 맞추면 진행률이 보여요");
+      box.classList.toggle("is-done", Boolean(p && p.total && p.done >= p.total));
+    }
+    // 현재 단 · 코 표시 (가운데)
+    function drawPos() {
+      const nav = $("[data-nav]");
+      if (nav.hidden) return;
+      const rec = records(), si = stitchInfo(), g = st.grid;
+      $("[data-pos-row]").textContent = rec.finished ? "완성" : `${st.cur}단`;
+      $("[data-pos-st]").textContent = rec.finished ? `${g.rows}단 모두` : si ? `${Number.isInteger(rec.stitch) ? si.now : "–"} / ${si.total}코` : "";
+      $("[data-pos]").setAttribute("aria-label", rec.finished ? `마지막 단까지 완료 — 눌러서 단 번호로 보기` : `지금 작업 ${st.cur}단${si ? `, ${si.total}코 중 ${Number.isInteger(rec.stitch) ? `${si.now}번째 코 · 작업한 코 ${si.done} · 남은 코 ${si.left}` : "코 위치 미지정"}` : ""} — 눌러서 단 번호로 보기`);
+      const view = st.axis === "row" ? g.rows - st.row : st.col + 1, max = st.axis === "row" ? g.rows : g.cols, gl = $("[data-goline]");
+      if (gl.dataset.typing !== "1") gl.value = view; // 손으로 치는 중에는 덮지 않음
+      $("[data-goline-max]").textContent = `/ ${max}`;
+      $("[data-cur='-1']").disabled = st.cur <= 1 && !rec.finished;
+      $("[data-cur='1']").disabled = rec.finished;
+      $("[data-cur='1']").setAttribute("aria-label", rec.finished ? "모든 단 완료" : st.cur === g.rows ? "마지막 단 완료" : `${st.cur}단 완료 — 다음 단으로`);
+    }
+    function goto(open) {
+      const box = $("[data-goto]"), pos = $("[data-pos]");
+      box.hidden = !open; pos.hidden = open; pos.setAttribute("aria-expanded", String(open));
+      if (open) { drawPos(); const gl = $("[data-goline]"); gl.focus({ preventScroll: true }); gl.select?.(); }
+    }
+    function syncViews() { dlg.querySelectorAll("[data-vmode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vmode === st.vmode))); }
+
     /* ---------- 좌표 ---------- */
     const toScr = (x, y) => [x * view.s + view.x, y * view.s + view.y];
     const toImg = (x, y) => [(x - view.x) / view.s, (y - view.y) / view.s];
     const W = () => stage.clientWidth, H = () => stage.clientHeight;
     function fit(b) {
       if (!img) return;
-      const [x0, y0, x1, y1] = b || [0, 0, img.w, img.h], pad = 10, right = 0; // 오른쪽은 확대 단추 자리
-      view.s = Math.min((W() - pad - right) / (x1 - x0), (H() - pad * 2) / (y1 - y0));
-      view.x = pad + (W() - pad - right - (x1 - x0) * view.s) / 2 - x0 * view.s;
+      const [x0, y0, x1, y1] = b || [0, 0, img.w, img.h], pad = 10; // 좌우 · 위아래 같은 여백 (오른쪽만 비던 문제)
+      view.s = Math.min((W() - pad * 2) / (x1 - x0), (H() - pad * 2) / (y1 - y0));
+      view.x = (W() - (x1 - x0) * view.s) / 2 - x0 * view.s;
       view.y = (H() - (y1 - y0) * view.s) / 2 - y0 * view.s;
       paint();
     }
-    const zoomDialog = $("[data-zoom-dialog]");
-    const zoomButton = $("[data-zoom-options]");
+    // 확대 배율은 세부 설정 › 화면 안에서만 (기본 메뉴에서 뺌 — Batch 01). 100% = 도안 전체가 화면에 맞는 크기
     const baseScale = () => img ? Math.min(W() / img.w, H() / img.h) || 1 : 1;
     const percent = () => Math.round(100 * view.s / baseScale());
-    function setViewToggle(label) {
-      const button = $("[data-view-toggle]");
-      button.setAttribute("aria-label", label); button.title = label;
+    function syncZoom() {
+      const r = side.querySelector("[data-zoom-range]"), out = side.querySelector("[data-zoom-out]");
+      if (!r || document.activeElement === r) return;
+      const v = clamp(percent(), 50, 400);
+      r.value = v; r.style.setProperty("--v", `${((v - 50) / 350) * 100}%`);
+      if (out) out.textContent = `${percent()}%`;
     }
-    function syncZoom() { zoomButton.textContent = `${percent()}%`; }
     function changePercent(value) {
       if (locked || !img) return;
-      zoomAt(baseScale() * value / 100 / view.s, W() / 2, H() / 2); save();
+      zoomAt(baseScale() * value / 100 / view.s, W() / 2, H() / 2); manual(); save();
     }
-    zoomDialog.addEventListener("close", () => zoomButton.setAttribute("aria-expanded", "false"));
-    zoomDialog.addEventListener("cancel", e => { e.preventDefault(); e.stopPropagation(); zoomDialog.close(); });
-    $("[data-zoom-range]").addEventListener("input", e => changePercent(Number(e.target.value)));
-    let holdTimer, holdRepeat, heldButton;
-    function stopHold() { clearTimeout(holdTimer); clearInterval(holdRepeat); }
-    dlg.querySelectorAll("[data-z]").forEach(button => {
-      button.addEventListener("pointerdown", e => {
-        if (locked || !img || e.button !== 0) return;
-        heldButton = null;
-        button.setPointerCapture?.(e.pointerId);
-        const tick = () => { zoomAt(button.dataset.z === "1" ? 1.13 : 1 / 1.13, W()/2, H()/2); save(); };
-        holdTimer = setTimeout(() => { heldButton = button; tick(); holdRepeat = setInterval(tick, 100); }, 350);
-      });
-      for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, stopHold);
-    });
+    const manual = () => { if (st.vmode) { st.vmode = ""; syncViews(); } }; // 손으로 확대하면 보기 단계 표시를 끔
     function zoomAt(k, cx, cy) {
       const s = clamp(view.s * k, 0.05, 40), r = s / view.s;
       view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; view.s = s;
@@ -442,6 +527,7 @@
     function draw() {
       raf = 0;
       syncZoom();
+      if (!alive) return;
       if (!alive) return;
       const d = size();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -468,26 +554,33 @@
       const line = st.axis === "row" ? [g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch] : [g.x0 + st.col * cw, g.y0, g.x0 + (st.col + 1) * cw, g.y1];
       const [lx0, ly0] = toScr(line[0], line[1]), [lx1, ly1] = toScr(line[2], line[3]);
       if (prefs.hide) return;
-      if (prefs.fade && (st.cur > 1 || records().finished)) {
-        const [, start] = P(0, g.rows - st.cur + (records().finished ? 0 : 1));
+      const fin = records().finished, wr = g.rows - st.cur, rowRect = (r) => [...P(0, r), ...P(g.cols, r + 1)];
+      // 완료 단: 희미하게 (보고 있는 줄은 그대로)
+      if (prefs.fade && (st.cur > 1 || fin)) {
+        const [, start] = P(0, g.rows - st.cur + (fin ? 0 : 1));
         ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W(), H()); ctx.rect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.clip("evenodd");
         ctx.fillStyle = `rgba(255,255,255,${1 - prefs.clarity / 100})`;
         ctx.fillRect(ox0, start, ox1 - ox0, oy1 - start); ctx.restore();
       }
-      if (prefs.highlight) { ctx.strokeStyle = "#466550"; ctx.lineWidth = 1; ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0); }
-      // 색 묶음마다 테두리 + 칸 수
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
-      if (prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished && Number.isInteger(records().stitch)) {
-        const k = clamp(records().stitch, 0, g.cols - 1);
-        const [x] = P(st.dir === "rtl" ? k + 1 : k, st.row);
-        ctx.fillStyle = "rgba(255,255,255,.42)";
-        if (st.dir === "rtl") ctx.fillRect(x, ly0, lx1 - x, ly1 - ly0);
-        else ctx.fillRect(lx0, ly0, x - lx0, ly1 - ly0);
-        ctx.fillStyle = "#774d35"; ctx.fillRect(x - .5, ly0, 1, ly1 - ly0);
-        ctx.beginPath(); ctx.arc(x, ly0, 4, 0, Math.PI * 2); ctx.fill();
+      // 현재 작업 단: 연한 라벤더 (기호가 보이게 옅게) — 보고 있는 줄과 따로
+      if (!fin && prefs.highlight) { const [a, b, e, f] = rowRect(wr); ctx.fillStyle = "rgba(220,207,246,.34)"; ctx.fillRect(a, b, e - a, f - b); }
+      // 작업한 코: 연한 세이지 · 현재 코: 핑크 테두리 + 위치선 (끌어서 옮기는 손잡이)
+      const stitch = records().stitch;
+      if (!fin && prefs.stitch && Number.isInteger(stitch)) {
+        const k = clamp(stitch, 0, g.cols - 1), order = readOrder(wr), at = order.indexOf(k);
+        ctx.fillStyle = "rgba(207,227,214,.55)";
+        order.slice(0, Math.max(0, at)).forEach((c) => { const [a, b, e, f] = cellRect(wr * g.cols + c); ctx.fillRect(a, b, e - a, f - b); });
+        const [a, b, e, f] = cellRect(wr * g.cols + k), x = rowDir(st.dir, g.rows, wr) === "rtl" ? e : a, ext = Math.max(4, (f - b) * .25);
+        ctx.lineWidth = 3; ctx.strokeStyle = "#D99AB6"; ctx.strokeRect(a + 1.5, b + 1.5, e - a - 3, f - b - 3);
+        ctx.lineWidth = 1; ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.strokeRect(a + 3.5, b + 3.5, Math.max(0, e - a - 7), Math.max(0, f - b - 7));
+        ctx.fillStyle = "#D99AB6"; ctx.fillRect(x - 1.25, b - ext, 2.5, f - b + ext * 2);
+        ctx.beginPath(); ctx.arc(x, b - ext, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
       }
+      // 보고 있는 줄(열람 위치): 작업 단과 다를 때만 가는 선
+      if (prefs.highlight && (st.axis !== "row" || st.row !== wr || fin)) { ctx.strokeStyle = "#5E5A57"; ctx.lineWidth = 1.2; ctx.setLineDash([5, 3]); ctx.strokeRect(lx0, ly0, lx1 - lx0, ly1 - ly0); ctx.setLineDash([]); }
       const fs = prefs.size;
-      ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `600 ${fs}px ${cFont}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       let edge = -Infinity;
       runs.forEach((run) => {
         if (!st.labels || run.n < st.minimum || cs < 9) return;
@@ -496,7 +589,7 @@
         const t = String(run.n), radius = horizontal ? ctx.measureText(t).width / 2 + 2 : fs / 2 + 2;
         if (Math.abs(axis - edge) < radius * 2 + 3) return;
         edge = axis;
-        ctx.fillStyle = "#263c30";
+        ctx.fillStyle = "#5E5A57";
         ctx.fillText(t, horizontal ? axis : x1 + 9, horizontal ? y0 - 7 : axis);
       });
     }
@@ -508,32 +601,39 @@
       ctx.setLineDash([7, 5]); ctx.strokeStyle = "#1F3A5F"; ctx.lineWidth = 2; ctx.strokeRect(ax, ay, bx - ax, by - ay); ctx.setLineDash([]);
     }
 
-    /* ---------- 오른쪽(아래) 칸 ---------- */
-    const seg = (name, cur, opts) => `<div class="kq-seg" role="group">${opts.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
+    /* ---------- 세부 설정 칸 (도안을 덮지 않음 — 가로: 오른쪽 열, 세로: 도안 아래) ---------- */
+    const seg = (name, cur, opts, label = "") => `<div class="jc-choice" role="group"${label ? ` aria-label="${label}"` : ""}>${opts.map(([v, t]) => `<button type="button" class="jc-btn" data-${name}="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
     const sw = (rgb) => `<i class="kq-sw" style="background:rgb(${rgb.join(",")})"></i>`;
+    let sideDirty = true;
     function panel(open, remember = false) {
       if (remember) { prefs.panel = open; save(); }
       dlg.classList.toggle("kq-open", open);
+      if (open && sideDirty && img) drawSide();
       $("[data-panel]").setAttribute("aria-expanded", String(open));
+      $("[data-panel]").setAttribute("aria-pressed", String(open));
     }
     function centerLine() {
       if (!prefs.center || st.axis !== "row" || !st.grid) return;
+      centerOn(st.row);
+    }
+    function centerOn(r) {
       const g = st.grid;
-      view.y = H() / 2 - (g.y0 + (st.row + .5) * (g.y1 - g.y0) / g.rows) * view.s;
+      view.y = H() / 2 - (g.y0 + (r + .5) * (g.y1 - g.y0) / g.rows) * view.s;
+      // 위아래도 쓸데없이 비지 않게 (맨 위 · 맨 아래 단에서 격자 밖이 반 화면씩 비던 것)
+      const pad = 12, a = g.y0 * view.s, b = g.y1 * view.s;
+      if (b - a <= H() - pad * 2) view.y = (H() - (b - a)) / 2 - a;
+      else view.y = clamp(view.y, H() - pad - b, pad - a);
     }
     function drawSide() {
-      $("[data-nav]").hidden = st.mode !== "count" || st.step !== "grid";
-      if (!$("[data-nav]").hidden) {
-        const row = st.axis === "row";
-        const index = row ? st.grid.rows - st.row : st.col + 1;
-        const max = row ? st.grid.rows : st.grid.cols;
-        $("[data-nav]").innerHTML = `<button type="button" data-cur="-1" aria-label="단 완료 취소"${st.cur <= 1 && !records().finished ? " disabled" : ""}>${icon("undo")}</button><button type="button" data-mv="-1" aria-label="${row ? "다음 단" : "왼쪽 코"}">${icon("up")}</button><input data-goline aria-label="열람 위치" inputmode="numeric" value="${index}" size="3"><output>/ ${max}</output><button type="button" data-mv="1" aria-label="${row ? "이전 단" : "오른쪽 코"}">${icon("down")}</button><button type="button" data-cur="1" aria-label="현재 작업 단 완료"${!row || index !== st.cur || records().finished ? " disabled" : ""}>${icon("check")}</button>`;
-      }
-      $("[data-hint]").hidden = !img || st.step !== "box";
-      $("[data-curgo]").disabled = $("[data-nav]").hidden;
+      const counting = st.mode === "count" && st.step === "grid";
+      $("[data-nav]").hidden = !counting;
+      if (!counting) goto(false);
+      drawPos(); drawProgress(); syncViews();
+      const hint = !img ? "" : st.busy ? "칸을 찾고 있어요…" : st.step === "box" ? "격자 영역을 끌어서 선택" : st.mode === "grid" ? "격자를 맞춘 뒤 「맞아요, 세기」" : "";
+      $("[data-hint]").textContent = hint; $("[data-hint]").hidden = counting || !hint;
+      $("[data-curgo]").disabled = !counting;
+      dlg.querySelectorAll("[data-vmode]").forEach((b) => { b.disabled = !img || (b.dataset.vmode !== "all" && !st.grid); });
       dlg.querySelectorAll("button[aria-label]").forEach(button => { if (!button.title) button.title = button.getAttribute("aria-label"); });
-      $("[data-modes]").hidden = st.step === "box";
-      dlg.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === st.mode)));
       if (!img) { side.innerHTML = ""; return; }
       if (st.busy) { side.innerHTML = `<div class="kq-card"><p class="kq-h">칸을 찾고 있어요…</p></div>`; return; }
       if (st.step === "box") {
@@ -556,48 +656,66 @@
           <div class="kq-acts"><button type="button" class="kq-btn" data-rebox>다시 둘러싸기</button><button type="button" class="kq-btn kq-btn--navy" data-go>맞아요, 세기</button></div></div>`;
         return;
       }
-      const toggle = (key, title, on = prefs[key]) => `<button class="kq-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
+      // 설정 칸이 닫혀 있으면 다시 그리지 않음(단 완료마다 설정 HTML 을 새로 만들지 않게) — 열 때 그림
+      if (!dlg.classList.contains("kq-open")) { sideDirty = true; return; }
+      sideDirty = false;
+      const toggle = (key, title, on = prefs[key]) => `<button type="button" class="jc-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
       const scrollTop = side.scrollTop;
       const openGroups = new Set([...side.querySelectorAll("details[open]")].map(group => group.dataset.group));
-      const group = (key, name) => `<details data-group="${key}" ${openGroups.has(key) ? "open" : ""}><summary>${icon(({ direction: "up", chart: "view", display: "focus", speech: "mic", record: "check", grid: "panel" })[key])}${name}</summary>`;
-      const record = records(), line = g.rows - st.row;
-      const repeat = record.repeat;
-      side.innerHTML = `<div class="kq-opts">
-          ${group("record", "작업 기록")}
-            <button class="kq-btn" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 취소</button>
-            <label>제작 작업 <select data-project><option value="">기본</option>${[...projects.keys()].filter(Boolean).map(k => `<option value="${esc(k)}" ${k === project ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
-            <label>작업 이름 <input data-new-project maxlength="40"></label><button class="kq-btn" data-add-project type="button">추가</button>
-            <label>북마크 이름 <input data-bookmark-name maxlength="40"></label><button class="kq-btn" data-bookmark type="button">이 단 저장</button>
-            ${record.bookmarks.map(b => `<button class="kq-btn" data-jump="${b.line}" type="button">${esc(b.name)} · ${b.line}단</button>`).join("")}
-            <label>${line}단 메모 <textarea data-note maxlength="240">${esc(record.notes[line] || "")}</textarea></label>
-            <button class="kq-btn" data-note-save type="button">저장</button><button class="kq-btn" data-note-delete type="button">삭제</button>
-            <label>시작 <input data-repeat-from type="number" min="1" max="${g.rows}" value="${repeat?.from ?? line}"></label>
-            <label>종료 <input data-repeat-to type="number" min="1" max="${g.rows}" value="${repeat?.to ?? line}"></label>
-            <label>목표 <input data-repeat-goal type="number" min="1" max="999" value="${repeat?.goal ?? 1}"></label>
-            <button class="kq-btn" data-repeat-save type="button">반복 구간 저장</button>
-            ${repeat ? `<button class="kq-btn" data-repeat-done type="button" ${repeat.count >= repeat.goal ? "disabled" : ""}>반복 완료 ${repeat.count}/${repeat.goal}</button>` : ""}
-          </details>
-          ${group("direction", "작업 방향")}${seg("axis", st.axis, [["row", "단"], ["col", "코"]])}
-          ${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"]])}
-          </details>${group("grid", "격자 설정")}${seg("sens", st.sens, Object.entries(SENS_NAME))}
-          <button type="button" class="kq-btn" data-mode="grid">격자 맞추기</button></details>
-          ${group("chart", "도안 표시")}
-          ${toggle("labels", "연속 칸 수", st.labels)}
-          <div class="kq-setting-row">최소 칸 수 <div class="kq-stepper"><button data-min-step="-1" aria-label="최소 칸 수 줄이기">−</button><output>${st.minimum}</output><button data-min-step="1" aria-label="최소 칸 수 늘리기">+</button></div></div>
-          <div>숫자 크기${seg("size", String(prefs.size), [["10","작게"],["11","보통"],["12","크게"]])}</div>
-          <div>격자 크기${seg("density", String(prefs.density || 9), [["6","섬세"],["9","보통"],["15","넓게"]])}</div>
-          ${toggle("stitch", "현재 작업 코")}
-          ${toggle("highlight", "작업 단 강조")}${toggle("fade", "완료 단 희미하게")}
-          <label class="kq-range">완료 단 선명도 ${prefs.clarity}%<input type="range" min="0" max="100" value="${prefs.clarity}" data-clarity></label>
-          ${toggle("hide", "보조 정보 숨김")}</details>
-          ${group("speech", "음성 제어")}<button type="button" class="kq-btn" data-voice-settings ${Speech ? "" : "disabled"}>마이크 켜기 / 끄기</button><p role="status" data-voice-state>${esc(mic.title)}</p>${toggle("cue", "명령 효과음", prefs.cue !== false)}<p>지원 브라우저에서 하단 음성 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p>단 완료 · 완료 취소 · 다음 단 · 이전 단 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 확대 · 음성 종료</p></details>
-          ${group("display", "확대 및 화면")}
-          ${toggle("auto", "자동 확대")}${toggle("center", "자동 중앙 정렬")}
-          <div>작업 확대 · 한 코 크기${seg("cell-size", String(prefs.cellSize || 22), [["18","18px"],["22","22px"],["30","30px"]])}</div>
+      const group = (key, name, body) => `<details class="jc-acc" data-group="${key}"${openGroups.has(key) ? " open" : ""}><summary>${name}</summary><div class="jc-acc__body">${body}</div></details>`;
+      const stepper = (attr, val, label) => `<div class="kq-step"><button type="button" class="jc-btn" ${attr}="-1" aria-label="${label} 하나 줄이기">−</button><output aria-label="${label}">${val}</output><button type="button" class="jc-btn" ${attr}="1" aria-label="${label} 하나 늘리기">+</button></div>`;
+      const row = (label, inner) => `<div class="jc-row"><span>${label}</span>${inner}</div>`;
+      const record = records(), line = g.rows - st.row, repeat = record.repeat, si = stitchInfo(), wr = g.rows - st.cur;
+      // 작업 단에 있는 색 — 「코 없는 칸」으로 고를 수 있게
+      const cg = colors(), skip = skipIds(), here = [...new Set(readOrder(wr).map((c) => cg.ids[wr * g.cols + c]))];
+      const z = clamp(percent(), 50, 400);
+      side.innerHTML = `<div class="jc-panel kq-opts"><p class="jc-panel__title">세부 설정</p>
+        ${group("direction", "작업 방향", `
+          <p class="kq-lab">읽는 줄</p>${seg("axis", st.axis, [["row", "가로 줄 (단)"], ["col", "세로 줄 (상하)"]], "읽는 줄")}
+          <p class="kq-lab">단을 읽는 방향</p>${seg("dir", st.dir, [["rtl", "오른쪽부터"], ["ltr", "왼쪽부터"], ["zig", "왕복"]], "단을 읽는 방향")}
+          <p class="kq-sub">왕복: 1단(맨 아래)은 오른쪽부터, 2단은 왼쪽부터 번갈아 — 코 번호 · 작업한 코도 이 방향으로 셉니다.</p>`)}
+        ${group("count", "칸 세기", `
+          ${si ? `<p class="kq-p"><b>${st.cur}단</b> · 칸 ${si.cells} · 코 <b>${si.total}</b>${si.total !== si.cells ? ` <span class="kq-sub">(코 없는 칸 ${si.cells - si.total})</span>` : ""}<br>작업한 코 ${si.done} · 남은 코 ${si.left}</p>` : ""}
+          ${row("현재 코", stepper("data-st-step", Number.isInteger(record.stitch) && si ? si.now : "–", "현재 코"))}
+          ${row("이 단 코 수", stepper("data-total", si ? si.total : "–", "이 단 코 수"))}
+          ${Number.isInteger(record.totals?.[st.cur]) ? `<button type="button" class="jc-btn kq-wide" data-total-reset>코 수 자동으로 (${si ? si.auto : ""}코)</button>` : ""}
+          <p class="kq-lab">코 없는 칸 색 <span class="kq-sub">— 누르면 코 수에서 빼요</span></p>
+          <div class="kq-chips">${here.map((i) => { const gr = cg.groups[i]; return gr ? `<button type="button" class="jc-btn kq-chip" data-nostitch="${i}" aria-pressed="${skip.has(i)}">${sw(gr.rgb)}${esc(gr.name)}</button>` : ""; }).join("")}</div>
+          <p class="kq-lab">색 구분</p>${seg("sens", st.sens, Object.entries(SENS_NAME), "색 구분")}
+          <button type="button" class="jc-btn kq-wide" data-mode="grid">격자 맞추기 (범위 · 칸 수 · 위치)</button>`)}
+        ${group("chart", "도안 표시", `
+          ${toggle("highlight", "현재 단 라벤더 표시")}${toggle("stitch", "현재 코 · 작업한 코 표시")}${toggle("fade", "완료 단 희미하게")}
+          <label class="kq-range">완료 단 선명도 <output>${prefs.clarity}%</output><input class="jc-range" type="range" min="0" max="100" value="${prefs.clarity}" style="--v:${prefs.clarity}%" data-clarity></label>
+          ${toggle("labels", "같은 색 칸 수 숫자", st.labels)}
+          ${row("숫자 보일 최소 칸", stepper("data-min-step", st.minimum, "최소 칸 수"))}
+          <p class="kq-lab">숫자 크기</p>${seg("size", String(prefs.size), [["10", "작게"], ["11", "보통"], ["12", "크게"]], "숫자 크기")}
+          <p class="kq-lab">격자선 보이기</p>${seg("density", String(prefs.density || 9), [["6", "작은 칸도"], ["9", "보통"], ["15", "큰 칸만"]], "격자선")}
+          ${toggle("hide", "보조 표시 모두 숨김")}`)}
+        ${group("display", "화면", `
+          <label class="kq-range">확대 <output data-zoom-out>${percent()}%</output><input class="jc-range" type="range" min="50" max="400" step="1" value="${z}" style="--v:${((z - 50) / 350) * 100}%" data-zoom-range></label>
+          <div class="kq-step kq-step--wide"><button type="button" class="jc-btn" data-z="-1" aria-label="축소">−</button><button type="button" class="jc-btn" data-z="1" aria-label="확대">+</button></div>
+          <p class="kq-lab">작업 보기 · 한 코 크기</p>${seg("cell-size", String(prefs.cellSize || 22), [["18", "18px"], ["22", "22px"], ["30", "30px"]], "작업 보기 한 코 크기")}
+          <p class="kq-lab">정밀 보기 · 한 코 크기</p>${seg("fine-size", String(prefs.fineSize || 44), [["36", "36px"], ["44", "44px"], ["56", "56px"]], "정밀 보기 한 코 크기")}
+          ${toggle("auto", "열 때 작업 보기로")}${toggle("center", "작업 단 자동 정렬")}
+          ${toggle("locked", "터치 잠금", locked)}
           ${M?.wake?.ok ? toggle("wake", "화면 꺼짐 방지", prefs.wake !== false) : ""}
-          ${toggle("locked", "터치 잠금", locked)}</details>
-</div>`;
-      for (const key of ["direction","chart","display","speech","record","grid"]) side.firstElementChild.append(side.querySelector(`[data-group="${key}"]`));
+          ${document.fullscreenEnabled ? toggle("focus", "전체 화면", dlg.classList.contains("kq-focus")) : ""}`)}
+        ${group("speech", "음성", `<button type="button" class="jc-btn kq-wide" data-voice-settings ${Speech ? "" : "disabled"}>마이크 켜기 / 끄기</button><p class="kq-p" role="status" data-voice-state>${esc(mic.title)}</p><p class="kq-sub">지원 브라우저에서 아래 마이크 버튼으로 시작해요. 브라우저가 음성을 외부에서 처리할 수 있어요.</p><p class="kq-sub">단 완료 · 완료 취소 · 다음 단 · 이전 단 · 다음 코 · 이전 코 · 확대 · 축소 · 작업 위치 · 전체 보기 · 작업 보기 · 정밀 보기 · 음성 종료</p>`)}
+        ${group("effects", "효과", `${toggle("fx", "단 완료 효과")}${toggle("doneSound", "단 완료 효과음")}${toggle("cue", "음성 명령 효과음", prefs.cue !== false)}<p class="kq-sub">기기에서 「동작 줄이기」를 켜면 효과가 저절로 꺼져요.</p>`)}
+        ${group("record", "기록", `
+          <p class="kq-sub">진행 · 격자 · 확대는 이 기기에 도안 쪽마다 저절로 저장되고, 다시 열면 그대로 이어져요.</p>
+          <button class="jc-btn kq-wide" data-undo-line type="button" ${priorLine ? "" : "disabled"}>열람 이동 되돌리기</button>
+          <label class="kq-field">제작 작업 <select data-project><option value="">기본</option>${[...projects.keys()].filter(Boolean).map(k => `<option value="${esc(k)}" ${k === project ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></label>
+          <div class="kq-inline"><input data-new-project maxlength="40" aria-label="새 작업 이름" placeholder="새 작업 이름"><button class="jc-btn" data-add-project type="button">추가</button></div>
+          <div class="kq-inline"><input data-bookmark-name maxlength="40" aria-label="북마크 이름" placeholder="북마크 이름"><button class="jc-btn" data-bookmark type="button">이 단 저장</button></div>
+          ${record.bookmarks.map(b => `<button class="jc-btn kq-wide" data-jump="${b.line}" type="button">${esc(b.name)} · ${b.line}단</button>`).join("")}
+          <label class="kq-field">${line}단 메모 <textarea data-note maxlength="240">${esc(record.notes[line] || "")}</textarea></label>
+          <div class="kq-inline"><button class="jc-btn" data-note-save type="button">메모 저장</button><button class="jc-btn" data-note-delete type="button">삭제</button></div>
+          <div class="kq-inline kq-inline--3"><label class="kq-field">시작 <input data-repeat-from type="number" min="1" max="${g.rows}" value="${repeat?.from ?? line}"></label><label class="kq-field">종료 <input data-repeat-to type="number" min="1" max="${g.rows}" value="${repeat?.to ?? line}"></label><label class="kq-field">목표 <input data-repeat-goal type="number" min="1" max="999" value="${repeat?.goal ?? 1}"></label></div>
+          <button class="jc-btn kq-wide" data-repeat-save type="button">반복 구간 저장</button>
+          ${repeat ? `<button class="jc-btn kq-wide" data-repeat-done type="button" ${repeat.count >= repeat.goal ? "disabled" : ""}>반복 완료 ${repeat.count}/${repeat.goal}</button>` : ""}
+          <button class="jc-btn kq-wide kq-danger" data-reset type="button">이 작업 진행 처음부터</button>`)}
+      </div>`;
       side.scrollTop = scrollTop;
     }
     const redraw = () => { drawSide(); paint(); };
@@ -614,39 +732,138 @@
         save(); redraw();
       }, 30);
     }
-    function autoFit() {
+    // 작업 / 정밀 보기: 한 코가 size px 로 보이게 — 현재 코가 있으면 그 코, 없으면 작업 단 가운데 (배율 숫자보다 기호 크기 기준)
+    function zoomWork(size) {
       if (!st.grid) { fit(); return; }
-      const g = st.grid, span = Math.max(1, g.x1 - g.x0);
-      view.s = clamp((prefs.cellSize || 22) / Math.min(span / g.cols, (g.y1 - g.y0) / g.rows), .05, 40);
+      const g = st.grid, span = Math.max(1, g.x1 - g.x0), cw = span / g.cols;
+      view.s = clamp(size / Math.min(cw, (g.y1 - g.y0) / g.rows), .05, 40);
       view.x = (W() - span * view.s) / 2 - g.x0 * view.s;
-      const stitch = records().stitch;
-      if (Number.isInteger(stitch) && st.axis === "row" && g.rows - st.row === st.cur)
-        view.x = W() / 2 - (g.x0 + (stitch + .5) * span / g.cols) * view.s;
-      centerLine(); moved = true; paint();
+      const k = records().stitch;
+      if (Number.isInteger(k) && !records().finished) view.x = W() / 2 - (g.x0 + (k + .5) * cw) * view.s;
+      clampX(); centerOn(records().finished ? 0 : g.rows - st.cur); moved = true; paint();
+    }
+    const autoFit = () => zoomWork(prefs.cellSize || 22);
+    // 가로로 쓸데없이 비지 않게: 격자가 화면보다 좁으면 가운데, 넓으면 격자 끝이 화면 안쪽으로 들어오지 않게
+    function clampX() {
+      const g = st.grid, pad = 12, a = g.x0 * view.s, b = g.x1 * view.s;
+      if (b - a <= W() - pad * 2) view.x = (W() - (b - a)) / 2 - a;
+      else view.x = clamp(view.x, W() - pad - b, pad - a);
+    }
+    function viewMode(m) {
+      if (!img || locked || (m !== "all" && !st.grid)) return;
+      st.vmode = m; moved = true;
+      if (m === "all") { tracking = false; fit(); }
+      else {
+        tracking = true;
+        if (st.grid && st.mode === "count" && !records().finished) { st.axis = "row"; st.row = st.grid.rows - st.cur; st.pick = -1; }
+        zoomWork(m === "fine" ? prefs.fineSize || 44 : prefs.cellSize || 22);
+      }
+      syncViews(); save(); drawSide();
+    }
+    // 단 완료 · 복귀 뒤 작업 위치를 따라감 — 배율은 그대로 (도안을 쓸데없이 움직이지 않게: 코가 화면 밖일 때만 옆으로)
+    function keep(forceX) {
+      const g = st.grid, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows, wr = records().finished ? g.rows - st.cur : g.rows - st.cur, k = records().stitch;
+      show([g.x0, g.y0 + wr * ch, g.x1, g.y0 + (wr + 1) * ch]);
+      if (prefs.center || st.vmode) centerOn(wr);
+      if (Number.isInteger(k) && !records().finished) {
+        const [ax] = toScr(g.x0 + k * cw, 0), [bx] = toScr(g.x0 + (k + 1) * cw, 0);
+        if (forceX || st.vmode === "fine" || ax < 20 || bx > W() - 20) { view.x = W() / 2 - (g.x0 + (k + .5) * cw) * view.s; clampX(); }
+      }
+      moved = true; paint();
     }
     function go() {
       st.mode = "count"; st.cur = clamp(st.cur, 1, st.grid.rows); st.row = clamp(st.row, 0, st.grid.rows - 1); st.col = clamp(st.col, 0, st.grid.cols - 1); st.pick = -1;
-      moved = true; if (prefs.auto) autoFit(); else centerLine(); panel(Boolean(prefs.panel)); save(); redraw();
+      moved = true; panel(Boolean(prefs.panel)); if (prefs.auto) viewMode(st.vmode && st.vmode !== "all" ? st.vmode : "work"); else centerLine(); save(); redraw();
     }
-    // 지금 뜨는 단: +1 이면 다음 단으로 (다 뜬 단은 흐리게), 0 이면 그 단으로 돌아가기만
+    // 단의 첫 코 (읽는 방향 · 코 없는 칸 빼고)
+    function firstStitch(r) {
+      const g = st.grid, ids = colors().ids, skip = skipIds(), order = readOrder(r);
+      return order.find((c) => !skip.has(ids[r * g.cols + c])) ?? order[0];
+    }
+    // 지금 뜨는 단: +1 = 단 완료 → 다음 단(코 위치는 첫 코로), −1 = 완료 취소(직전 단 · 그 단의 코 · 완료 표시 · 진행률 복원), 0 = 작업 위치로 돌아가기만
+    // 손가락 · 음성 · 키보드가 모두 이 함수 하나를 씀. 빠른 두 번 탭 · 음성과 손가락이 겹쳐도 한 번만 (점검 A03-3)
+    let actAt = 0, actDir = 0;
     function follow(d) {
-      const g = st.grid, was = st.cur, record = records();
+      if (!st.grid) return;
+      const g = st.grid, was = st.cur, record = records(), now = performance.now();
+      if (d && d === actDir && now - actAt < (d > 0 ? 650 : 220)) return;
       if (d < 0 && was === 1 && !record.finished) return;
-      if (d > 0 && (st.axis !== "row" || g.rows - st.row !== was || record.finished)) return;
+      if (d > 0 && record.finished) return;
+      const before = progress()?.pct ?? 0;
+      if (d) { actAt = now; actDir = d; }
       if (d > 0) { (record.stitches ||= {})[was] = record.stitch ?? null; record.stitch = null; }
       else if (d < 0) record.stitch = record.stitches?.[record.finished ? was : was - 1] ?? null;
       if ((d > 0 && was === g.rows) || (d < 0 && record.finished)) {
-        record.finished = d > 0; st.axis = "row"; st.row = g.rows - was; centerLine();
-        if (!project && o.step) o.step(d);
-        save(); redraw(); return;
+        record.finished = d > 0; st.axis = "row"; st.row = g.rows - was; st.pick = -1; tracking = true;
+        if (!project && o.step) { try { o.step(d); } catch (e) {} }
+        keep(d === 0); save(); redraw(); celebrate(d, before); return;
       }
       st.cur = clamp(st.cur + d, 1, g.rows);
       records().cur = st.cur;
+      if (d > 0 && prefs.stitch) record.stitch = firstStitch(g.rows - st.cur);
       if (!project && d && st.cur !== was && o.step) { try { o.step(st.cur - was); } catch (e) {} }
-      st.axis = "row"; st.row = g.rows - st.cur; st.pick = -1;
-      const ch = (g.y1 - g.y0) / g.rows;
-      show([g.x0, g.y0 + st.row * ch, g.x1, g.y0 + (st.row + 1) * ch]);
-      moved = true; centerLine(); save(); redraw();
+      st.axis = "row"; st.row = g.rows - st.cur; st.pick = -1; tracking = true;
+      keep(d === 0); save(); redraw(); celebrate(d, before);
+    }
+    // 현재 코를 읽는 방향으로 한 코씩
+    function stepStitch(d) {
+      if (!st.grid || records().finished) return;
+      const order = readOrder(st.grid.rows - st.cur), k = records().stitch, i = Number.isInteger(k) ? order.indexOf(k) : -1;
+      records().stitch = order[clamp(i < 0 ? 0 : i + d, 0, order.length - 1)];
+      keep(false); save(); redraw();
+    }
+
+    /* ---------- 단 완료 효과 (버튼 · 진행률 안에서만, 도안 위에는 그리지 않음) ---------- */
+    const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    function pop(el, cls = "is-pop") {
+      if (!el) return;
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+      clearTimeout(el._jcT); el._jcT = setTimeout(() => el.classList.remove(cls), 900);
+    }
+    const SPARK = ["var(--jc-butter)", "var(--jc-pink)", "var(--jc-lavender)", "var(--jc-sage)", "var(--jc-peach)"];
+    function sparkle(host, n, spread = 26) {
+      if (!host) return;
+      for (let i = 0; i < n; i++) {
+        const side = i % 2 ? 1 : -1, ang = (side > 0 ? 0 : Math.PI) + (Math.random() - .5) * 1.4, r = spread * (.7 + Math.random() * .45);
+        const sp = document.createElement("i");
+        sp.className = "jc-spark"; sp.setAttribute("aria-hidden", "true");
+        sp.style.cssText = `--dx:${Math.round(Math.cos(ang) * r)}px;--dy:${Math.round(Math.sin(ang) * r * .6)}px;--c:${SPARK[i % SPARK.length]};animation-delay:${i * 30}ms`;
+        host.append(sp);
+        setTimeout(() => sp.remove(), 1000);
+      }
+    }
+    let chimeCtx;
+    function chime(big) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      try {
+        chimeCtx ||= new A(); chimeCtx.resume().catch(() => {});
+        const t = chimeCtx.currentTime;
+        (big ? [784, 988, 1175] : [880, 1175]).forEach((f, i) => {
+          const o2 = chimeCtx.createOscillator(), g2 = chimeCtx.createGain();
+          o2.type = "sine"; o2.frequency.value = f;
+          g2.gain.setValueAtTime(.0001, t + i * .09); g2.gain.exponentialRampToValueAtTime(.05, t + i * .09 + .02); g2.gain.exponentialRampToValueAtTime(.0001, t + i * .09 + .32);
+          o2.connect(g2); g2.connect(chimeCtx.destination); o2.start(t + i * .09); o2.stop(t + i * .09 + .34);
+        });
+      } catch (e) {}
+    }
+    function celebrate(d, before) {
+      const p = progress();
+      if (!d || !p) return;
+      const prog = $("[data-prog]");
+      if (d < 0) { if (prefs.fx && !reduced()) pop($("[data-cur='-1']")); return; }
+      const mile = MILES.find((v) => before < v && p.pct >= v && v > (records().ms || 0));
+      if (mile) { records().ms = mile; save(); } // 같은 구간은 한 번만 (취소 후 다시 넘어도 반복하지 않음)
+      if (prefs.doneSound) chime(Boolean(mile));
+      if (!prefs.fx || reduced()) return;
+      pop($("[data-cur='1']")); pop($("[data-pos]"), "is-turn"); pop(prog, "is-bump");
+      sparkle($("[data-cur='1'] .jc-btn__mark"), 5);
+      if (mile) {
+        pop(prog, "is-mile");
+        const tr = prog.querySelector(".jc-progress__track"), at = document.createElement("span");
+        at.className = "jc-spark-at"; at.style.left = `${tr.offsetLeft + tr.offsetWidth * (p.done / Math.max(1, p.total))}px`;
+        prog.append(at); sparkle(at, mile === 100 ? 9 : 6, 20); setTimeout(() => at.remove(), 1100);
+      }
     }
     function move(d) {
       lineChange();
@@ -682,12 +899,15 @@
       return best;
     }
     let lastTap, beforeDouble;
+    let sideT;
     function setStitch(sx) {
       const g = st.grid;
       const x = toImg(sx, 0)[0];
       if (x < g.x0 || x >= g.x1 || records().finished || st.mode !== "count") return;
-      records().stitch = Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0));
-      save(); paint();
+      const k = clamp(Math.floor((x - g.x0) * g.cols / (g.x1 - g.x0)), 0, g.cols - 1); // 칸 단위로 딱 맞춤(스냅)
+      if (k === records().stitch) return;
+      records().stitch = k;
+      save(); paint(); drawPos(); clearTimeout(sideT); sideT = setTimeout(() => { if (alive && side.querySelector('[data-group="count"][open]')) drawSide(); }, 250);
     }
     cv.addEventListener("pointerdown", (e) => {
       if (!img || (e.pointerType === "mouse" && e.button)) return;
@@ -696,9 +916,11 @@
       cv.setPointerCapture(e.pointerId);
       const p = pos(e);
       pts.set(e.pointerId, p);
-      if (pts.size === 1 && st.grid && st.mode === "count" && prefs.stitch && st.axis === "row" && st.grid.rows - st.row === st.cur && Number.isInteger(records().stitch)) {
-        const g = st.grid, [x, y] = toScr(g.x0 + (records().stitch + (st.dir === "rtl" ? 1 : 0)) * (g.x1 - g.x0) / g.cols, g.y0 + st.row * (g.y1 - g.y0) / g.rows);
-        if (Math.hypot(p[0] - x, p[1] - y) <= 18) { gest = { kind: "stitch" }; return; }
+      // 현재 코(핑크 칸 · 위치선 손잡이)를 잡으면 끌어서 옮김 — 보고 있는 줄과 상관없이 작업 단에서
+      if (pts.size === 1 && st.grid && st.mode === "count" && prefs.stitch && !records().finished && Number.isInteger(records().stitch)) {
+        const g = st.grid, wr = g.rows - st.cur, k = records().stitch, cw = (g.x1 - g.x0) / g.cols, ch = (g.y1 - g.y0) / g.rows;
+        const [ax, ay] = toScr(g.x0 + k * cw, g.y0 + wr * ch), [bx, by] = toScr(g.x0 + (k + 1) * cw, g.y0 + (wr + 1) * ch), hx = rowDir(st.dir, g.rows, wr) === "rtl" ? bx : ax, pad = 10;
+        if ((p[0] >= ax - pad && p[0] <= bx + pad && p[1] >= ay - pad - 8 && p[1] <= by + pad) || Math.hypot(p[0] - hx, p[1] - (ay - Math.max(4, (by - ay) * .25))) <= 22) { gest = { kind: "stitch" }; return; }
       }
       if (pts.size === 2) { const q = pair(); gest = { kind: "pinch", d: q.d, c: q.c, s: view.s, x: view.x, y: view.y }; st.box = st.step === "box" ? null : st.box; return; }
       if (pts.size > 2) return;
@@ -714,7 +936,7 @@
       if (gest.kind === "stitch") { setStitch(p[0]); return; }
       if (gest.kind === "pinch" && pts.size === 2) {
         const q = pair(), s = clamp(gest.s * (q.d / Math.max(1, gest.d)), 0.05, 40), ix = (gest.c[0] - gest.x) / gest.s, iy = (gest.c[1] - gest.y) / gest.s;
-        view.s = s; view.x = q.c[0] - ix * s; view.y = q.c[1] - iy * s; moved = true; paint();
+        view.s = s; view.x = q.c[0] - ix * s; view.y = q.c[1] - iy * s; moved = true; manual(); paint();
       } else if (gest.kind === "pan") {
         const dx = p[0] - gest.p[0], dy = p[1] - gest.p[1];
         if (Math.hypot(dx, dy) > 8) gest.far = true;
@@ -743,11 +965,10 @@
         if (lastTap && now - lastTap.time < 300 && Math.hypot(point[0] - lastTap.point[0], point[1] - lastTap.point[1]) < 24) {
           clearTimeout(lastTap.timer); lastTap = null;
           if (beforeDouble) { view = beforeDouble; beforeDouble = null; paint(); }
-          else { beforeDouble = { ...view }; zoomAt(2, ...point); }
+          else { beforeDouble = { ...view }; zoomAt(2, ...point); manual(); }
           save();
-        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && st.axis === "row" && g.rows - st.row === st.cur && !records().finished) {
-          const [x,y] = toImg(...point), h = (g.y1 - g.y0) / g.rows;
-          if (x >= g.x0 && x < g.x1 && y >= g.y0 + st.row*h && y < g.y0+(st.row+1)*h) setStitch(point[0]);
+        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && !records().finished && (() => { const [x, y] = toImg(...point), h = (g.y1 - g.y0) / g.rows, wr = g.rows - st.cur; return x >= g.x0 && x < g.x1 && y >= g.y0 + wr * h && y < g.y0 + (wr + 1) * h; })()) {
+          setStitch(point[0]); // 작업 단을 길게 누르면 그 칸이 현재 코
         } else {
           const timer = setTimeout(() => { lastTap = null; if (alive) tap(...point); }, 300);
           lastTap = { point, time: now, timer };
@@ -766,12 +987,13 @@
       e.preventDefault();
       if (locked) return;
       const p = pos(e);
-      if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.01), ...p);
+      if (e.ctrlKey || e.metaKey) { zoomAt(Math.exp(-e.deltaY * 0.01), ...p); manual(); }
       else if (e.shiftKey || Math.abs(e.deltaX) > 0) { view.x -= e.deltaX; view.y -= e.deltaY; moved = true; paint(); }
-      else zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...p);
+      else { zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...p); manual(); }
       clearTimeout(wheelSave); wheelSave = setTimeout(save, 180);
     }, { passive: false });
-    ["gesturestart", "gesturechange"].forEach((n) => cv.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+    // Safari 의 화면 전체 핀치 확대를 막음 — 도안 확대와 UI 확대를 나눔 (도구 줄 · 설정 위에서 핀치해도 글자 · 버튼 크기 그대로)
+    ["gesturestart", "gesturechange"].forEach((n) => dlg.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
 
     /* ---------- 단추 ---------- */
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -803,6 +1025,20 @@
       if (state) state.textContent = message;
       mic.title = message;
     }
+    // 작업 처리 — 손가락(아래 도구) · 음성 · 키보드가 같은 함수를 씀. 했으면 true
+    function act(name) {
+      const counting = st.grid && st.mode === "count" && st.step === "grid";
+      if (VMODES.includes(name)) { const ok = Boolean(img) && !locked && (name === "all" || Boolean(st.grid)); viewMode(name); return ok; }
+      if (name === "zoomIn" || name === "zoomOut") { if (locked || !img) return false; zoomAt(name === "zoomIn" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); manual(); save(); return true; }
+      if (!counting) return false;
+      const rec = records();
+      if (name === "done") { if (rec.finished) return false; const was = st.cur; follow(1); return st.cur !== was || records().finished; }
+      if (name === "undo") { if (st.cur <= 1 && !rec.finished) return false; follow(-1); return true; }
+      if (name === "curgo") { follow(0); return true; }
+      if (name === "up" || name === "down") { move(name === "up" ? -1 : 1); return true; }
+      if (name === "nextStitch" || name === "prevStitch") { if (rec.finished) return false; stepStitch(name === "nextStitch" ? 1 : -1); return true; }
+      return false;
+    }
     function toggleSpeech() {
       if (document.hidden || !alive) return;
       if (speech) { stopSpeech(); return; }
@@ -814,7 +1050,7 @@
       instance.onstart = () => { if (speech === instance) { mic.setAttribute("aria-pressed", "true"); delete mic.dataset.error; voiceState("듣는 중"); } };
       instance.onend = () => { if (speech === instance) { speech = null; mic.setAttribute("aria-pressed", "false"); voiceState("음성 제어 꺼짐"); } };
       instance.onerror = event => { if (speech === instance) { mic.dataset.error = "true"; stopSpeech(); voiceState(event.error === "not-allowed" ? "마이크 권한 거부 · 다시 시도" : "음성 인식 오류 · 다시 시도"); } };
-      const commands = new Map(Object.entries({ "다 떴어":"[data-nav] [data-cur='1']", "단 완료":"[data-nav] [data-cur='1']", "완료 취소":"[data-nav] [data-cur='-1']", "다음 단":"[data-mv='-1']", "이전 단":"[data-mv='1']", "확대":"[data-z='1']", "축소":"[data-z='-1']", "작업 위치":"[data-curgo]", "전체 보기":"[data-overview]", "작업 확대":"[data-fitv]" }));
+      const commands = new Map(Object.entries({ "다 떴어": "done", "단 완료": "done", "완료 취소": "undo", "다음 단": "up", "이전 단": "down", "다음 코": "nextStitch", "이전 코": "prevStitch", "확대": "zoomIn", "축소": "zoomOut", "작업 위치": "curgo", "전체 보기": "all", "작업 확대": "work", "작업 보기": "work", "정밀 보기": "fine" }));
       instance.onresult = event => {
         if (speech !== instance) return;
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -824,9 +1060,8 @@
           const command = alternative.transcript.trim().replace(/[.!?。]+$/, "");
           if ((command === "다 떴어" || command === "단 완료" || command === "완료 취소") && !(alternative.confidence >= .75)) continue;
           if (command === "음성 종료") { stopSpeech(); return; }
-          const selector = commands.get(command);
-          const button = selector && $(selector);
-          if (button && !button.disabled) { button.click(); playVoiceCue(); }
+          const name = commands.get(command);
+          if (name && act(name)) playVoiceCue();
         }
       };
       try { instance.start(); } catch { mic.dataset.error = "true"; stopSpeech(); voiceState("음성 인식 시작 실패 · 다시 시도"); }
@@ -837,42 +1072,53 @@
       const s = b.dataset;
       if ("x" in s) close();
       else if ("voice" in s || "voiceSettings" in s) toggleSpeech();
-      else if ("zoomOptions" in s) {
-        if (locked || !img) return;
-        $("[data-zoom-range]").value = clamp(percent(), 50, 300);
-        zoomDialog.showModal(); zoomButton.setAttribute("aria-expanded", "true");
-      }
-      else if ("zoomClose" in s) zoomDialog.close();
-      else if (s.zoomPreset) { changePercent(Number(s.zoomPreset)); zoomDialog.close(); }
-      else if ("viewToggle" in s) {
-        const overview = b.getAttribute("aria-label") === "전체 보기";
-        $(overview ? "[data-overview]" : "[data-fitv]").click();
-      }
-      else if ("overview" in s) { if (!locked) { tracking = false; moved = true; fit(); setViewToggle("작업 확대"); zoomDialog.close(); save(); } }
-      else if ("focus" in s) toggleFocus();
+      else if (s.vmode) act(s.vmode);
+      else if ("pos" in s) goto(true);
+      else if ("gotoClose" in s) { goto(false); $("[data-pos]").focus({ preventScroll: true }); }
       else if ("panel" in s) panel(!dlg.classList.contains("kq-open"), true);
       else if (s.pref) {
+        if (s.pref === "focus") { toggleFocus(); drawSide(); return; }
         if (s.pref === "cue" || s.pref === "wake") prefs[s.pref] = prefs[s.pref] === false;
         else if (s.pref === "labels") st.labels = !st.labels; else prefs[s.pref] = !prefs[s.pref];
         if (s.pref === "locked") locked = prefs.locked;
         if (s.pref === "wake" && M?.wake?.ok) { if (prefs.wake) M.wake.on().catch(() => {}); else M.wake.off(); }
-        if (s.pref === "auto" && prefs.auto) autoFit();
+        if (s.pref === "auto" && prefs.auto) viewMode("work");
         if (s.pref === "center" && prefs.center) centerLine();
         save(); redraw();
       }
       else if (s.minStep) { st.minimum = clamp(st.minimum + Number(s.minStep), 1, 20); save(); redraw(); }
-      else if (s.cellSize) { prefs.cellSize = Number(s.cellSize); if (!locked) autoFit(); save(); redraw(); }
+      else if (s.cellSize) { prefs.cellSize = Number(s.cellSize); if (st.vmode === "work") viewMode("work"); save(); redraw(); }
+      else if (s.fineSize) { prefs.fineSize = Number(s.fineSize); if (st.vmode === "fine") viewMode("fine"); save(); redraw(); }
       else if (s.size || s.density) { if (s.size) prefs.size = Number(s.size); else prefs.density = Number(s.density); save(); redraw(); }
-      else if (s.z) { if (heldButton === b) { heldButton = null; return; } if (locked) return; zoomAt(s.z === "1" ? 1.3 : 1 / 1.3, W() / 2, H() / 2); save(); }
-      else if ("fitv" in s) { if (!locked) { tracking = true; autoFit(); setViewToggle("전체 보기"); zoomDialog.close(); save(); } }
+      else if (s.z) act(s.z === "1" ? "zoomIn" : "zoomOut");
+      else if (s.stStep) act(Number(s.stStep) > 0 ? "nextStitch" : "prevStitch");
+      else if (s.total) {
+        const si = stitchInfo(); if (!si) return;
+        (records().totals ||= {})[st.cur] = clamp(si.total + Number(s.total), 0, 999); save(); redraw();
+      }
+      else if ("totalReset" in s) { if (records().totals) delete records().totals[st.cur]; save(); redraw(); }
+      else if (s.nostitch) {
+        const gr = colors().groups[Number(s.nostitch)]; if (!gr) return;
+        const T = SENS[st.sens] || SENS.mid, L = lab(...gr.rgb), had = noStitch.some((n) => dist(lab(...n), L) < T);
+        noStitch = had ? noStitch.filter((n) => dist(lab(...n), L) >= T) : [...noStitch, gr.rgb].slice(-8);
+        save(); redraw();
+      }
+      else if ("reset" in s) {
+        // 두 번 눌러 초기화 (브라우저 확인 창 대신) — 격자 · 설정 · 메모는 그대로, 이 작업의 진행만
+        if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 처음부터"; clearTimeout(b._t); b._t = setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "이 작업 진행 처음부터"; } }, 3000); return; }
+        const rec = records(), done = progress()?.done || 0;
+        Object.assign(rec, { cur: 1, finished: false, stitch: null, stitches: {}, ms: 0 }); st.cur = 1;
+        if (!project && o.step && done) { try { o.step(-done); } catch (e) {} }
+        actAt = 0; follow(0); JJ.toast?.("이 작업 진행을 처음부터 시작해요");
+      }
       else if (s.mode) { if (s.mode === "count") go(); else { st.mode = "grid"; st.found = null; panel(true); redraw(); } }
       else if ("all" in s) useBox([0, 0, img.w, img.h]);
       else if ("rebox" in s) { st.step = "box"; st.grid = null; st.box = null; moved = false; fit(); drawSide(); }
       else if ("go" in s) go();
       else if (s.n) { const g = st.grid; g[s.n] = clamp(g[s.n] + Number(s.d), 1, 400); st.found = null; save(); redraw(); }
       else if (s.mv) move(Number(s.mv));
-      else if (s.cur) follow(Number(s.cur));
-      else if ("curgo" in s && st.grid) { tracking = true; follow(0); }
+      else if (s.cur) act(Number(s.cur) > 0 ? "done" : "undo");
+      else if ("curgo" in s && st.grid) { tracking = true; act("curgo"); }
       else if ("lock" in s) { locked = !locked; b.setAttribute("aria-pressed", String(locked)); }
       else if ("undoLine" in s && priorLine) { Object.assign(st, priorLine); priorLine = null; centerLine(); save(); redraw(); }
       else if ("addProject" in s) {
@@ -906,13 +1152,22 @@
       else if (s.dir) { st.dir = s.dir; st.pick = -1; save(); redraw(); }
       else if (s.sens) { st.sens = s.sens; st.pick = -1; save(); redraw(); }
     });
+    // 슬라이더는 끄는 동안 바로 (확대 · 완료 단 선명도)
+    dlg.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.matches("[data-goline]")) { t.dataset.typing = "1"; return; }
+      if (t.matches("[data-zoom-range]")) { t.style.setProperty("--v", `${((t.value - 50) / 350) * 100}%`); changePercent(Number(t.value)); const out = side.querySelector("[data-zoom-out]"); if (out) out.textContent = `${t.value}%`; }
+      else if (t.matches("[data-clarity]")) { t.style.setProperty("--v", `${t.value}%`); prefs.clarity = Number(t.value); const out = t.parentElement.querySelector("output"); if (out) out.textContent = `${t.value}%`; paint(); }
+    });
     dlg.addEventListener("change", (e) => {
+      if (e.target.matches("[data-zoom-range]")) { save(); return; }
       if (e.target.matches("[data-clarity]")) { prefs.clarity = Number(e.target.value); save(); redraw(); return; }
       if (e.target.matches("[data-labels], [data-minimum]")) {
         st.labels = $("[data-labels]").checked; st.minimum = clamp(Number($("[data-minimum]").value) || 2, 1, 20); save(); redraw(); return;
       }
       if (e.target.matches("[data-project]")) { records(); project = e.target.value; st.cur = records().cur; follow(0); return; }
       if (e.target.matches("[data-goline]")) {
+        delete e.target.dataset.typing;
         const n = parseInt(e.target.value, 10);
         if (st.axis === "row") visit(n || 1); else move(clamp(n || 1, 1, st.grid.cols) - st.col - 1);
         return;
@@ -928,13 +1183,14 @@
       if (st.mode !== "count" || !st.grid || st.step !== "grid") return;
       const d = (st.axis === "row" ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 })[e.key];
       if (d) { e.preventDefault(); move(d); }
+      else if (st.axis === "row" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); const rtl = rowDir(st.dir, st.grid.rows, st.grid.rows - st.cur) === "rtl"; act((e.key === "ArrowLeft") === rtl ? "nextStitch" : "prevStitch"); }
     });
     dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
 
     let ownsFullscreen = false;
     function syncFocus(on) {
       dlg.classList.toggle("kq-focus", on);
-      $("[data-focus]").setAttribute("aria-pressed", String(on));
+      side.querySelector('[data-pref="focus"]')?.setAttribute("aria-checked", String(on));
     }
     function fullChanged() {
       if (ownsFullscreen && !document.fullscreenElement) { ownsFullscreen = false; syncFocus(false); }
@@ -956,7 +1212,7 @@
       window.removeEventListener("pagehide", stopSpeech);
       document.removeEventListener("fullscreenchange", fullChanged);
       if (ownsFullscreen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      stopHold(); zoomDialog.close(); sound?.close().catch(() => {});
+      sound?.close().catch(() => {}); chimeCtx?.close().catch(() => {}); clearTimeout(sideT);
       stopSpeech(); document.removeEventListener("visibilitychange", visibility);
       clearTimeout(lastTap?.timer); clearTimeout(wheelSave);
       save();
@@ -967,10 +1223,19 @@
       if (theme) theme.content = priorTheme;
       if (img) img.cv.width = img.cv.height = 0; // 아이패드에서 메모리를 바로 돌려줌
     }
-    const ro = new ResizeObserver(() => { if (!moved) fit(st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null); else { if (tracking && st.mode === "count") centerLine(); paint(); } });
+    // 화면 크기가 바뀌면(설정 칸 열고 닫기 · 회전 · 분할 화면) 보던 곳의 가운데를 그대로 둠 — 도안이 한쪽으로 밀려 오른쪽이 비지 않게
+    let lastW = 0, lastH = 0;
+    const ro = new ResizeObserver(() => {
+      const w = W(), h = H();
+      if (!moved || st.vmode === "all") fit(!moved && st.grid && st.step === "grid" ? [st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1] : null);
+      else { if (lastW && lastH) { view.x += (w - lastW) / 2; view.y += (h - lastH) / 2; } if (tracking && st.mode === "count") centerLine(); paint(); }
+      lastW = w; lastH = h;
+    });
     ro.observe(stage);
     panel(Boolean(saved?.prefs?.panel));
     dlg.showModal();
+    cFont = getComputedStyle(dlg).fontFamily || cFont;
+    $(".kq-in").tabIndex = -1; $(".kq-in").focus({ preventScroll: true }); // 처음 초점은 화면 전체에 (닫기 버튼에 테두리가 생기지 않게)
     if (M && M.wake.ok && !wakeWas && prefs.wake !== false) M.wake.on().catch(() => {}); // 세는 동안 화면이 꺼지지 않게 (닫으면 원래대로)
     drawSide();
 
@@ -986,12 +1251,12 @@
         if (saved && Array.isArray(saved.g) && saved.g.length === 6) {
           const [a, b, e, f, cols, rows] = saved.g;
           st.grid = { x0: a * img.w, y0: b * img.h, x1: e * img.w, y1: f * img.h, cols: clamp(Math.round(cols), 1, 400), rows: clamp(Math.round(rows), 1, 400) };
-          Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: saved.dir === "ltr" ? "ltr" : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1), cur: clamp(saved.cur | 0 || 1, 1, st.grid.rows) });
+          Object.assign(st, { step: "grid", mode: "count", axis: saved.axis === "col" ? "col" : "row", dir: ["ltr", "zig"].includes(saved.dir) ? saved.dir : "rtl", sens: SENS[saved.sens] ? saved.sens : "mid", row: clamp(saved.row | 0, 0, st.grid.rows - 1), col: clamp(saved.col | 0, 0, st.grid.cols - 1), cur: clamp(saved.cur | 0 || 1, 1, st.grid.rows) });
           if (saved.row == null && saved.cur && st.axis === "row") st.row = st.grid.rows - st.cur; // 다시 열면 지금 뜨는 단에서 시작
           fit([st.grid.x0, st.grid.y0, st.grid.x1, st.grid.y1]);
           if (project) st.cur = clamp(records().cur, 1, st.grid.rows);
           if (saved.view?.every(Number.isFinite) && saved.view.length === 3) { view.s = clamp(saved.view[0], .05, 40); view.x = saved.view[1] * W(); view.y = saved.view[2] * H(); tracking = false; }
-          else if (prefs.auto) autoFit(); else centerLine();
+          else if (prefs.auto) zoomWork(st.vmode === "fine" ? prefs.fineSize || 44 : prefs.cellSize || 22); else centerLine();
           moved = true;
         } else fit();
         redraw();
