@@ -416,16 +416,10 @@
         </nav>
         <section class="kp-reader-view" data-view aria-label="원본 도안">
           <div class="kp-stage" data-stage tabindex="0" aria-label="도안 내용. 집중 모드에서 Enter 키로 도구 표시"><div class="kp-paper" data-paper></div></div>
-          <div class="kp-dock" role="toolbar" aria-label="쪽 · 확대">
-            <div class="kp-dock__grp">
-              <button type="button" class="kp-dbtn" data-step="-1" aria-label="이전 쪽">${ic("prev")}</button>
-              <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"><span>/ <span data-total>${p.pages || 1}</span></span></label>
-              <button type="button" class="kp-dbtn" data-step="1" aria-label="다음 쪽">${ic("next")}</button>
-            </div>
-            <button type="button" class="kp-dbtn kp-dbtn--pct" data-fit aria-label="너비 맞춤"><span data-pct>100%</span></button>
-            <button type="button" class="kp-dbtn kp-dbtn--sky" data-railbtn aria-label="쪽 목록">${ic("pages")}</button>
-            <button type="button" class="kp-dbtn kp-dbtn--sage" data-fold aria-label="정리본 · 메모">${ic("note")}</button>
-            <button type="button" class="kp-dbtn kp-dbtn--butter" data-count aria-label="뜨개질 시작">${ic("play")}</button>
+          <div class="kp-dock" role="toolbar" aria-label="쪽 넘기기" data-dock${(p.pages || 1) > 1 ? "" : " hidden"}>
+            <button type="button" class="kp-dbtn" data-step="-1" aria-label="이전 쪽">${ic("prev")}</button>
+            <label class="kp-number"><input data-page inputmode="numeric" maxlength="4" aria-label="쪽 번호"><span>/ <span data-total>${p.pages || 1}</span></span></label>
+            <button type="button" class="kp-dbtn" data-step="1" aria-label="다음 쪽">${ic("next")}</button>
           </div>
         </section>
         <aside class="kp-side" aria-label="이 도안 기록">
@@ -576,10 +570,10 @@
       if (stopDraw) { stopDraw(); stopDraw = null; }
       pageIn.value = at;
       $("[data-total]").textContent = $("[data-ptotal]").textContent = doc.pages;
+      $("[data-dock]").hidden = doc.pages <= 1; // 한 쪽짜리 도안은 넘길 쪽이 없음
       $("[data-pnow]").textContent = at;
       paintStart();
       $('[data-step="-1"]').disabled = at <= 1; $('[data-step="1"]').disabled = at >= doc.pages;
-      $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
       rail.querySelector("[aria-current]")?.removeAttribute("aria-current");
       rail.querySelector(`[data-thumb="${at}"]`)?.setAttribute("aria-current", "page");
       const old = paper.querySelector("canvas");
@@ -633,7 +627,6 @@
       zoom = z;
       const c = paper.querySelector("canvas"); // 선명한 그림이 준비되기 전에도 바로 커지고 작아지게
       if (c) { c.style.width = `${(stage.clientWidth - 4) * zoom}px`; stage.scrollLeft = x; stage.scrollTop = y; }
-      $("[data-pct]").textContent = `${Math.round(zoom * 100)}%`;
       if (!quick) drawPage();
       keepView();
     }

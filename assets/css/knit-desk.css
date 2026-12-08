@@ -133,22 +133,22 @@ html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
 /* 도안 카드 + 떠 있는 아래 도구 바 */
 .kp-desk .kp-reader-view { position: relative; min-width: 0; min-height: 0; border: 0; border-radius: 26px; background: #fff; box-shadow: var(--kd-shadow); overflow: hidden; }
 .kp-desk .kp-stage { background: #fff; }
-.kp-desk .kp-paper { padding: 10px 10px 96px; } /* 아래 도구 바 뒤로 도안 끝이 숨지 않게 */
+.kp-desk .kp-paper { padding: 10px 10px 76px; } /* 아래 도구 바 뒤로 도안 끝이 숨지 않게 */
+/* 아래 쪽 넘기기 — 여러 쪽 도안일 때만(사용자 2026-12-08 「어색하다 · 필요한 것만」).
+   확대 · 쪽 목록 · 정리본은 왼쪽 막대, 뜨개질 시작은 머리 줄 · 오른쪽 카드에 있으므로 다시 넣지 말 것. */
 .kp-dock {
   position: absolute; z-index: 2; left: 50%; bottom: 14px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 20px); padding: 7px; border-radius: 999px;
-  background: rgba(31, 58, 95, .94); box-shadow: 0 16px 30px -16px rgba(31, 58, 95, .8);
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(255, 253, 248, .94); border: 1px solid rgba(31, 58, 95, .12);
+  box-shadow: 0 10px 24px -16px rgba(31, 58, 95, .55);
 }
-.kp-dock__grp { display: flex; align-items: center; border-radius: 999px; background: rgba(255, 247, 214, .12); }
-.kp-desk .kp-dbtn { display: inline-grid; place-items: center; flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--cloud-puff); }
-.kp-desk .kp-dock__grp .kp-dbtn:hover { background: rgba(255, 247, 214, .16); }
-.kp-desk .kp-dock .kp-number { display: inline-flex; align-items: center; gap: 4px; min-height: 52px; color: var(--cloud-puff); font-size: 1rem; }
-.kp-desk .kp-dock .kp-number > input { width: 40px; min-height: 40px; border-radius: 12px; background: rgba(255, 247, 214, .14); color: var(--cloud-puff); font-size: 1rem; }
-.kp-desk .kp-dbtn--pct { width: auto; min-width: 64px; padding: 0 12px; border-radius: 999px; background: rgba(255, 247, 214, .12); font-size: .9375rem; font-variant-numeric: tabular-nums; }
-.kp-desk .kp-dbtn--sky { background: var(--kd-sky-2); color: var(--navy); }
-.kp-desk .kp-dbtn--sage { background: #C9D6C1; color: var(--navy); }
-.kp-desk .kp-dbtn--butter { background: var(--kd-butter-2); color: var(--navy); }
-.kp-desk .kp-dock :is(button, input):focus-visible { outline: 2px solid var(--kd-butter-2); outline-offset: 2px; }
+.kp-dock[hidden] { display: none; }
+.kp-desk .kp-dbtn { display: inline-grid; place-items: center; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--navy); }
+@media (hover: hover) { .kp-desk .kp-dbtn:hover { background: rgba(31, 58, 95, .06); } }
+.kp-desk .kp-dbtn:disabled { opacity: .3; }
+.kp-desk .kp-dock .kp-number { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 4px; color: var(--navy); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.kp-desk .kp-dock .kp-number > input { width: 40px; min-height: 36px; border: 0; border-radius: 10px; background: rgba(31, 58, 95, .06); color: var(--navy); font-size: 1rem; text-align: center; }
+.kp-desk .kp-dock :is(button, input):focus-visible { outline: 2px solid var(--kd-sky-2); outline-offset: 2px; }
 
 /* 오른쪽 패널: 숫자 칸 + 색 블록 카드 */
 .kp-side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -226,9 +226,8 @@ html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
   .kp-card2--butter .kp-counter { flex: 1; min-width: 0; }
   .kp-desk .kp-card2--butter .kp-cbtn { width: 48px; height: 48px; }
   .kp-desk input.kp-counter__n { min-height: 48px; font-size: 1.75rem; }
-  .kp-dock { gap: 4px; padding: 5px; bottom: 10px; }
+  .kp-dock { bottom: 10px; }
   .kp-desk .kp-dbtn { width: 46px; height: 46px; }
-  .kp-desk .kp-dbtn--pct { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .kp-go { transition: none; } }
 
