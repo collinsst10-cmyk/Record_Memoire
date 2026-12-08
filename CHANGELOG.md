@@ -5,7 +5,7 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 ## 2026-12-08
 
-- Claude · claude/project-thread-0vp49p — **v3.32** 조안코안 도안 보기를 아이패드 대시보드 모양으로(숫자 칸 · 이어서 뜨기 · 왼쪽 도구 막대 · 오른쪽 패널 · 떠 있는 아래 도구 바, 칸 세기 창 색 맞춤) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-ipad-desk.md)
+- Claude · claude/project-thread-0vp49p — **v3.32** 조안코안 도안 보기를 아이패드 대시보드 모양으로(숫자 칸 · 이어서 뜨기 · 왼쪽 도구 막대 · 오른쪽 패널 · 떠 있는 아래 도구 바, 칸 세기 창 색 맞춤) · 새 버전이 나오면 앱이 저절로 새로 고침(update-check.js) (인수인계: handoff/HANDOFF_FROM_CLAUDE_20261208_knit-ipad-desk.md)
 
 ## 2026-12-07
 
