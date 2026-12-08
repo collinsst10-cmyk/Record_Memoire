@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (병합 · 배포는 사용자 승인 후) | claude/project-thread-0vp49p | **v3.32** 조안코안 도안 보기 아이패드 대시보드 모양(사용자 요청 「업로드한 이미지처럼」): `views/knit-patterns.js`(열람 화면 마크업 · 목록 숫자 칸 · 이어서 뜨기, 동작 그대로), 새 `assets/css/knit-desk.css`(칸 세기 창 색만 덮음), `config.js`(v3.32) · `index.html`(로드 · ?v=), `AGENTS.md` | c66a237 | ChatGPT v3.31(PR #162) 열람 화면 위에 얹음 — knit-count.js · knit-patterns.css · knit-count.css 는 건드리지 않음. 열린 PR #155 · #157 과 knit-patterns.js 가 겹칠 수 있음 | handoff/HANDOFF_FROM_CLAUDE_20261208_knit-ipad-desk.md |
 | ChatGPT | 브라우저 검증 통과 | chatgpt/joancoan-ipad-frame | 도안 열람·칸 세기 iPad 프레임 및 동작 검증 | 6926c95 | #161 후속 | P1~4 구현 및 WebKit 검증 · P5 운영 배포, Safari/PWA 실기기 확인은 별도 |
 | ChatGPT | 진행 중 | chatgpt/knit-organic | 칸 세기 프레임·확대·작업 코·음성 | ef63f71 | 독립 작업 | Chromium 기본 검증 통과 · 실기기 및 추가 항목 미검증 |
 | ChatGPT | 검증 통과 · 배포 준비 | chatgpt/knit-count-workspace | 칸 세기 도안 영역과 작업 단 이동 | a69f9a2 | 뷰어 도구 모음 PR과 별도 | P0 일부 |
