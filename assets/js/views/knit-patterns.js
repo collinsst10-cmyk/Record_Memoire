@@ -271,7 +271,6 @@
           <div class="kp-stats" data-ptiles>${tiles()}</div>
           <div class="kp-addbox">
             <button class="kp-act kp-act--navy" type="button" data-padd><b>+ 도안 추가</b><small>PDF · 사진 · 끌어 놓기</small></button>
-            <label class="kp-act kp-act--butter kp-quick"><b>사진으로<br>칸 세기</b><input type="file" accept="image/*" data-qcount aria-label="도안 사진으로 바로 칸 세기 (저장하지 않음)"></label>
           </div>
         </div>
         <section class="kp-resume" data-pside aria-label="이어서 뜨기">${side()}</section>
@@ -424,7 +423,6 @@
             <h2>오늘의 뜨개질</h2>
             <p data-startsub></p>
             <button type="button" class="kp-start__go" data-count>${ic("play")}<span data-startlbl>뜨개질 시작</span></button>
-            <small>지금 쪽 도안을 칸 단위로 크게 보며 떠요</small>
           </section>
           <section class="kp-card2 kp-card2--butter kp-row-count" aria-label="단수 카운터">
             <header><span class="kp-card2__ic">${ic("rows")}</span><h2>지금 뜨는 단</h2></header>
