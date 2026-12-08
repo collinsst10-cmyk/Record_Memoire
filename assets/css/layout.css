@@ -63,6 +63,8 @@
   z-index: 50;
   height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
+  /* 불투명 배경색(v4.0.4): iPadOS · iOS 26 홈 화면 앱은 맨 위 fixed 막대의 배경색으로 상태 막대 뒤를 채워 흐림을 끔 — 색은 ::before 와 같음 */
+  background-color: var(--cloud-puff);
 }
 /* 블러는 가상 요소에 — header 자체에 backdrop-filter 를 주면 안쪽 position:fixed 요소가 header 기준으로 잘림 */
 .site-header::before {

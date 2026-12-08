@@ -96,6 +96,10 @@ html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
 .kp-desk .kp-ic circle { fill: currentColor; stroke: none; }
 
 /* 머리 줄: 네이비 띠 + 도안 이름 + 칸 세기 */
+/* iPadOS 26 홈 화면 앱 맨 위 흐림(2026-12-08 v4.0.4): WebKit 은 화면 맨 위 가운데(4px 아래)에 닿는 첫 fixed · sticky 상자가
+   화면 너비의 90% 이상 · 화면 높이보다 작고 · 불투명 배경색이면 그 색으로 상태 막대 뒤를 채우고 흐림(scroll pocket)을 끔.
+   화면 전체 크기의 .kp-desk 는 「화면 크기 후보」라 이전 색을 이어 쓰므로 머리 줄 자체를 sticky 막대로 둠 — position 을 빼지 말 것. */
+.kp-desk .kp-toolbar { position: sticky; top: 0; z-index: 3; }
 .kp-desk .kp-toolbar { min-height: 64px; gap: 10px; padding: 8px 14px 8px 10px; background: var(--kd-frame); color: var(--navy); border: 0; border-radius: 0; }
 .kp-desk .kp-toolbar .kp-control { min-width: 48px; min-height: 48px; border-radius: 50%; color: var(--navy); }
 .kp-desk .kp-toolbar .kp-control:hover { background: rgba(31, 58, 95, .07); }

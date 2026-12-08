@@ -30,7 +30,12 @@ dialog.kq.jc .kq-in {
 dialog.kq.jc.kq-open .kq-in { grid-template-columns: minmax(0, 1fr) var(--jc-side); column-gap: 12px; }
 
 /* ---------- 위: 진행률만 (닫기는 왼쪽 작은 동그라미) ---------- */
+/* 맨 위 흐림 방지(v4.0.4, knit-desk.css 의 .kp-toolbar 설명과 같음): 위 줄은 불투명 배경의 sticky 막대 — 빼지 말 것 */
+dialog.kq.jc .kq-head { position: sticky; top: 0; z-index: 2; background-color: var(--jc-bg); }
+/* 위 줄이 화면 맨 위(0px)부터 시작해야 WebKit 이 이 막대를 고름 — 창의 위쪽 여백(안전 영역)을 위 줄 안쪽 여백으로 옮김 */
+dialog.kq.jc[open] { --jc-edge: max(6px, env(safe-area-inset-top)); --jc-top: calc(56px + var(--jc-edge)); padding-top: 0; }
 dialog.kq.jc .kq-head { grid-area: top; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 0 2px; }
+dialog.kq.jc[open] .kq-head { padding-top: var(--jc-edge); }
 dialog.kq.jc .kq-name { flex: 0 1 auto; max-width: 26%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1rem; font-weight: var(--jc-w-strong); color: var(--jc-text); }
 dialog.kq.jc .kq-head .jc-progress { flex: 1; padding: 0 14px; height: 44px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
 dialog.kq.jc .kq-regrid { flex: none; gap: 6px; height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--jc-border); background: var(--jc-surface); color: var(--jc-text); font-size: .9375rem; white-space: nowrap; }
