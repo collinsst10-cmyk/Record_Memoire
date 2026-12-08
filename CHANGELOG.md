@@ -3,6 +3,10 @@
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
+## 2026-12-08
+
+- Claude · claude/project-thread-ougb6v — 조안코안 도안 보기 · 칸 세기 Phase 01 점검 문서 docs/JOANCOAN_AUDIT.md (handoff/HANDOFF_FROM_CLAUDE_20261208_joancoan-audit.md)
+
 ## 2026-12-07
 
 - ChatGPT · chatgpt/joancoan-ipad-frame — **v3.31** 조안코안 곡선 프레임, 도안 확대 분리와 진행 기록 복원 개선 (handoff/HANDOFF_FROM_CHATGPT_20261207_ipad-frame.md)
