@@ -1,4 +1,4 @@
-# Claude → 다음 작업자 · 2026-12-08 · JOANCOAN Release 통합 점검 (v3.42)
+# Claude → 다음 작업자 · 2026-12-08 · JOANCOAN Release 통합 점검 (v4.0)
 
 - 기준: main e092615(v3.41, Batch 01~03 · 도안 목록 모두 배포됨). 브랜치 `claude/knit-release-check`.
 - 바꾼 것: `knit-count.js` 의 `MY_VOICE = false` — 「내 목소리 명령」(Batch 03) 등록 단추 · 인식 방식 고르기를 숨기고 항상 브라우저 받아쓰기. IndexedDB `jj-knit-voice` 의 등록 특징 · 스크립트 파일은 그대로(지우지 않음). 실기기 검증 뒤 `true` 로 되돌리면 됨.
