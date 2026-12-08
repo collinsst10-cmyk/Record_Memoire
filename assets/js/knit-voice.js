@@ -91,6 +91,14 @@
   // → { ok, id, action, label, phrase, transcript, norm, confidence, reason }
   function match(alts, reg) {
     const first = alts[0] || { transcript: "" };
+    // 내 목소리 명령(기기 안): 엔진이 이미 명령 ID 를 골랐음 — 켜 둔 명령인지만 봄
+    if (first.local) {
+      const m = first.id && reg.byId[first.id];
+      const base = { ok: false, transcript: m ? first.transcript : "", norm: first.id || "", confidence: null, local: true, info: first.info };
+      if (!m) return { ...base, reason: first.info?.reason === "ambiguous" ? "ambiguous" : "unmatched-command" };
+      if (!m.on) return { ...base, id: m.id, label: m.label, reason: "disabled" };
+      return { ...base, ok: true, id: m.id, action: m.action, label: m.label, phrase: first.transcript, reason: "" };
+    }
     const base = { ok: false, transcript: String(first.transcript || "").trim(), norm: norm(first.transcript), confidence: conf(first.confidence) };
     if (!base.norm) return { ...base, reason: "no-speech" };
     if (base.norm.length > 16) return { ...base, reason: "unmatched-command" }; // 긴 문장 = 대화
@@ -239,8 +247,9 @@
     "restart-limit": "인식이 계속 끊겨 멈췄어요 · 마이크를 다시 눌러 주세요",
     "start-failed": "음성 인식을 시작하지 못했어요 · 마이크를 다시 눌러 주세요",
     "language-not-supported": "한국어 인식을 지원하지 않아요",
+    "no-profile": "등록한 목소리 명령이 없어요 · 설정 › 음성에서 등록해 주세요",
   };
   const reason = (code) => REASONS[code] || (code ? `브라우저 오류 (${code})` : "");
 
-  JJ.knitVoice = { COMMANDS, KEY, norm, load, save, blank, registry, match, check, ENGINES, engine: (h, id = "webspeech") => (ENGINES[id] || ENGINES.webspeech).create(h), env, permission, reason, supported: Boolean(Rec) };
+  JJ.knitVoice = { COMMANDS, KEY, norm, load, save, blank, registry, match, check, ENGINES, engine: (h, id = "webspeech", opt) => (ENGINES[id] || ENGINES.webspeech).create(h, opt), env, permission, reason, REASONS, supported: Boolean(Rec) };
 })();

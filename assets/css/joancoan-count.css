@@ -166,3 +166,33 @@ dialog.kq.jc .jc-progress.is-mile .jc-progress__track { animation: jc-mile 800ms
 dialog.kq.jc .jc-pos b, dialog.kq.jc .jc-pos small { color: inherit; }
 dialog.kq.jc .kq-in:focus { outline: none; }
 dialog.kq.jc .kq-goto input:focus-visible { outline: none; } dialog.kq.jc .kq-goto:focus-within { box-shadow: inset 0 0 0 2px var(--jc-prog-lav); }
+
+/* ---------- 내 목소리 명령 등록 (Batch 03) — 세부 설정 칸 안에서만 ---------- */
+dialog.kq.jc .kq-ve { display: grid; gap: 10px; }
+dialog.kq.jc .kq-ve-top { display: flex; align-items: center; gap: 8px; }
+dialog.kq.jc .kq-ve-top .jc-btn--icon .jc-ico { transform: rotate(-90deg); }
+dialog.kq.jc .kq-ve-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: .875rem; line-height: 1.45; color: var(--jc-text); }
+dialog.kq.jc .kq-ve-primary { background: var(--jc-lavender); border-color: transparent; font-weight: var(--jc-w-strong); }
+dialog.kq.jc .kq-ve-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+dialog.kq.jc .kq-ve-card { display: grid; gap: 2px; min-height: 56px; padding: 8px 12px; border: 1px solid var(--jc-border); border-radius: 16px; background: var(--jc-surface); color: var(--jc-text); font: inherit; text-align: left; }
+dialog.kq.jc .kq-ve-card span { font-size: .75rem; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-ve-card[aria-pressed="true"] { background: var(--jc-lavender); border-color: transparent; box-shadow: 0 0 0 3px var(--jc-lav-glow); }
+dialog.kq.jc .kq-ve-say { margin: 4px 0 0; text-align: center; font-size: 1.375rem; font-weight: var(--jc-w-strong); color: var(--jc-text); }
+dialog.kq.jc .kq-ve-dots { display: flex; justify-content: center; gap: 8px; }
+dialog.kq.jc .kq-ve-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--jc-border); }
+dialog.kq.jc .kq-ve-dots i.is-on { background: var(--jc-sage-ink); }
+dialog.kq.jc .kq-ve-center { display: grid; justify-items: center; gap: 8px; padding: 6px 0; }
+dialog.kq.jc .kq-ve-mic { display: grid; place-items: center; width: 76px; height: 76px; border: 0; border-radius: 50%; background: var(--jc-surface); color: var(--jc-text-soft); box-shadow: 0 0 0 1px var(--jc-border), 0 8px 20px -10px var(--jc-lav-glow); }
+dialog.kq.jc .kq-ve-mic .jc-ico { width: 30px; height: 30px; }
+dialog.kq.jc .kq-ve-mic.is-on { background: var(--jc-lavender); color: var(--jc-text); box-shadow: 0 0 0 4px var(--jc-lav-glow); }
+dialog.kq.jc .kq-ve-wave { width: 240px; max-width: 100%; height: 48px; color: var(--jc-prog-pink); }
+dialog.kq.jc .kq-ve-reg { display: grid; }
+dialog.kq.jc .kq-ve-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--jc-border); }
+dialog.kq.jc .kq-ve-row > div:first-child { display: grid; gap: 2px; min-width: 0; }
+dialog.kq.jc .kq-ve-acts { display: flex; gap: 6px; }
+dialog.kq.jc .kq-ve-acts .jc-btn { padding: 0 12px; border: 1px solid var(--jc-border); }
+dialog.kq.jc .kq-ve-acts .jc-btn[data-armed="1"] { background: var(--jc-pink); }
+dialog.kq.jc .kq-ve-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
+dialog.kq.jc .kq-ve-mark.is-ok { background: var(--jc-sage); color: var(--jc-sage-ink); }
+dialog.kq.jc .kq-ve-mark.is-bad { background: var(--jc-peach); color: var(--jc-text); }
+dialog.kq.jc .kq-ve-msg:empty { display: none; }

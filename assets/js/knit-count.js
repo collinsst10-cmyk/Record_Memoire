@@ -796,6 +796,7 @@
       }
       // 설정 칸이 닫혀 있으면 다시 그리지 않음(단 완료마다 설정 HTML 을 새로 만들지 않게) — 열 때 그림
       if (!dlg.classList.contains("kq-open")) { sideDirty = true; return; }
+      if (enrolling) return; // 목소리 등록 화면이 이 칸을 쓰는 중
       sideDirty = false;
       const toggle = (key, title, on = prefs[key]) => `<button type="button" class="jc-switch" data-pref="${key}" role="switch" aria-checked="${Boolean(on)}"><span>${title}</span><i></i></button>`;
       const scrollTop = side.scrollTop;
@@ -1139,10 +1140,30 @@
     const mic = $("[data-voice]");
     let vcfg = V.load(), vreg = V.registry(vcfg), vtest = false, vlast = null, vran = null, vflash = 0, vperm = "", vstate = V.supported ? "off" : "unsupported";
     const venv = V.env();
-    const engine = V.engine({ onState: (s) => { vstate = s; voiceUi(); }, onFinal: heard, onError: () => voiceUi() });
+    // 인식 방식: webspeech(브라우저 받아쓰기) 또는 local(내 목소리 명령 · 기기 안, Batch 03 — 등록 · 시험을 마친 기기에서만)
+    const VL = JJ.knitVoiceLocal, VE = JJ.knitVoiceEnroll;
+    let vlocal = false, enrolling = null, engine = null;
+    const engId = () => (vcfg.engine === "local" && vlocal ? "local" : "webspeech");
+    const engOk = () => Boolean(V.ENGINES[engId()]?.supported);
+    function makeEngine() {
+      engine?.stop();
+      const riskyIds = new Set(V.COMMANDS.filter((c) => c.risky).map((c) => c.id));
+      engine = V.engine({ onState: (s) => { vstate = s; voiceUi(); }, onFinal: heard, onError: () => voiceUi() }, engId(), { isOn: (id) => Boolean(vreg.byId[id]?.on), risky: riskyIds });
+      vstate = engOk() ? "off" : "unsupported";
+    }
+    makeEngine();
+    function refreshLocal() {
+      if (!VL?.supported) return;
+      VL.loadProfile().then((p) => {
+        const ok = Boolean(p?.active && Object.keys(p.commands || {}).length);
+        if (ok !== vlocal) { vlocal = ok; if (!engine.running) makeEngine(); }
+        if (alive) { voiceUi(); if (!enrolling) { sideDirty = true; if (dlg.classList.contains("kq-open")) drawSide(); } }
+      });
+    }
+    refreshLocal();
     const VICO = { off: "micOff", unsupported: "micOff", starting: "mic", listening: "mic", detecting: "wave", success: "check", error: "alert" };
     const VSAY = { off: "음성 제어 꺼짐", unsupported: "음성 인식을 지원하지 않는 환경", starting: "음성 인식 준비 중", listening: "듣는 중", detecting: "말소리 듣는 중", success: "명령 실행", error: "음성 오류" };
-    function stopSpeech() { clearTimeout(vflash); vflash = 0; engine.stop(); voiceUi(); }
+    function stopSpeech() { clearTimeout(vflash); vflash = 0; engine.stop(); enrolling?.close(); voiceUi(); }
     function visibility() { if (document.hidden) stopSpeech(); } // 다시 돌아와도 저절로 켜지 않음
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", stopSpeech);
@@ -1178,11 +1199,12 @@
       const perm = { granted: "허용됨", denied: "거부됨", prompt: "아직 묻지 않음" }[vperm] || "브라우저가 알려 주지 않음";
       const confSeen = { reported: "줌", zero: "0 으로 줌(쓰지 않음)", unknown: "아직 모름" }[d.confidence];
       const r = (k, v) => `<div class="jc-row"><span>${k}</span><b>${esc(v)}</b></div>`;
-      return `${r("상태", VSAY[vflash ? "success" : vstate])}
-        ${r("지원", venv.supported ? `예 (${venv.api})` : "아니요")}${r("보안 연결(https)", yes(venv.secure))}${r("홈 화면 앱(PWA)", yes(venv.standalone))}${r("마이크 권한", perm)}
-        ${r("마이크 소리 받음", yes(d.audio))}${r("말소리 감지", yes(d.speech))}${r("신뢰도 값", confSeen)}${r("다시 연결", `${d.restarts}번`)}
+      const local = engId() === "local";
+      return `${r("상태", VSAY[vflash ? "success" : vstate])}${r("인식 방식", local ? "내 목소리 (기기 안)" : "브라우저 받아쓰기")}
+        ${local ? `${r("준비 시간", d.loadMs == null ? "—" : `${d.loadMs}ms`)}${r("비교 시간", d.lastMs == null ? "—" : `${Math.round(d.lastMs)}ms`)}` : r("지원", venv.supported ? `예 (${venv.api})` : "아니요")}${r("보안 연결(https)", yes(venv.secure))}${r("홈 화면 앱(PWA)", yes(venv.standalone))}${r("마이크 권한", perm)}
+        ${r("마이크 소리 받음", yes(d.audio))}${r("말소리 감지", yes(d.speech))}${local ? "" : `${r("신뢰도 값", confSeen)}${r("다시 연결", `${d.restarts}번`)}`}
         ${r("마지막 오류", err ? `${V.reason(err.code)} (${err.code})` : "없음")}
-        ${l ? `<div class="kq-vtest${l.test ? " is-test" : ""}">${r("들은 말", l.transcript || "—")}${r("맞춘 기능", l.label || "없음")}${r("신뢰도", l.confidence == null ? "제공 안 됨" : `${Math.round(l.confidence * 100)}%`)}${r("실행 가능", l.id ? yes(l.can) : "—")}${r(l.test ? "결과 (테스트 · 실행 안 함)" : "결과", l.reason ? `${V.reason(l.reason)} (${l.reason})` : l.test ? "실행할 수 있어요" : "실행했어요")}</div>` : ""}`;
+        ${l ? `<div class="kq-vtest${l.test ? " is-test" : ""}">${r("들은 말", l.transcript || "—")}${r("맞춘 기능", l.label || "없음")}${l.local ? r("등록 소리와 거리", l.info?.d1 == null ? "—" : `${(l.info.d1 / l.info.thr * 100).toFixed(0)}% (100% 이하면 맞음)`) : r("신뢰도", l.confidence == null ? "제공 안 됨" : `${Math.round(l.confidence * 100)}%`)}${r("실행 가능", l.id ? yes(l.can) : "—")}${r(l.test ? "결과 (테스트 · 실행 안 함)" : "결과", l.reason ? `${V.reason(l.reason)} (${l.reason})` : l.test ? "실행할 수 있어요" : "실행했어요")}</div>` : ""}`;
     }
     // 들은 말(최종 결과만) → 명령 찾기 → 실행. 불확실하면 실행하지 않고 작업 상태는 그대로
     function heard(alts) {
@@ -1221,8 +1243,9 @@
     // 짧게 누르면 켜기 · 끄기 (사용자가 누를 때만 켬 — 다시 열어도 저절로 켜지 않음)
     function toggleSpeech() {
       if (document.hidden || !alive) return;
+      if (enrolling) enrolling.close(); // 등록 화면의 마이크와 겹치지 않게
       if (engine.running) { stopSpeech(); return; }
-      if (!V.supported) { voicePanel(); return; } // 지원하지 않으면 켜진 척하지 않고 이유가 있는 설정을 엶
+      if (!engOk()) { voicePanel(); return; } // 지원하지 않으면 켜진 척하지 않고 이유가 있는 설정을 엶
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (vcfg.cue && Audio) { try { sound ||= new Audio(); sound.resume().catch(() => {}); } catch {} }
       engine.start();
@@ -1247,10 +1270,15 @@
       const cmds = vreg.list.map((m) => `<div class="kq-vcmd">${sw(`data-vcmd="${m.id}"`, esc(m.label), m.on)}
         <div class="kq-chips">${m.phrases.map((p) => `<button type="button" class="jc-btn kq-chip" data-vphrase-del="${m.id}" data-phrase="${esc(p.text)}" aria-label="「${esc(p.text)}」 지우기">${esc(p.text)} <span aria-hidden="true">×</span></button>`).join("") || `<span class="kq-sub">인식 문장 없음</span>`}</div>
         <div class="kq-inline"><input data-vphrase-in="${m.id}" maxlength="20" aria-label="${esc(m.label)} 인식 문장 추가" placeholder="인식 문장 추가"><button type="button" class="jc-btn" data-vphrase-add="${m.id}">추가</button></div></div>`).join("");
-      return `${V.supported ? sw('data-vctl="power"', "음성 제어", engine.running) : `<p class="kq-p">이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아 음성 제어를 쓸 수 없어요.</p>`}
+      const eng = engId();
+      return `${engOk() ? sw('data-vctl="power"', "음성 제어", engine.running) : `<p class="kq-p">이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아요. 「내 목소리 명령」을 등록하면 기기 안에서 쓸 수 있어요.</p>`}
+        <p class="kq-lab">인식 방식</p>
+        <div class="jc-choice" role="group" aria-label="인식 방식"><button type="button" class="jc-btn" data-vengine="webspeech" aria-pressed="${eng === "webspeech"}" ${V.supported ? "" : "disabled"}>브라우저 받아쓰기</button><button type="button" class="jc-btn" data-vengine="local" aria-pressed="${eng === "local"}" ${vlocal ? "" : "disabled"}>내 목소리</button></div>
+        <p class="kq-sub">${eng === "local" ? "등록한 조안이 목소리와 비교해요. 소리는 이 iPad 밖으로 나가지 않아요. 등록한 말만 알아들어요." : "브라우저 받아쓰기는 소리가 Apple · Google 서버에서 처리될 수 있어요."}</p>
+        ${VL?.supported ? `<button type="button" class="jc-btn kq-wide" data-vctl="enroll">${vlocal ? "내 목소리 명령 관리" : "내 목소리 명령 등록"}</button>` : ""}
         ${sw('data-vctl="test"', "인식 테스트 (작업은 바뀌지 않음)", vtest)}
         <div class="kq-vlive" role="status" aria-live="polite" data-voice-live>${voiceLive()}</div>
-        <p class="kq-lab">명령어 <span class="kq-sub">— 문장을 누르면 지워져요</span></p>
+        <p class="kq-lab">명령어 <span class="kq-sub">— 스위치 = 기능 켜기 · 끄기(두 방식 공통), 문장은 받아쓰기용 · 누르면 지워져요</span></p>
         ${cmds}
         ${vreg.conflicts.length ? `<p class="kq-sub">겹쳐서 쓰지 않는 문장: ${vreg.conflicts.map((c) => esc(c.phrase)).join(", ")}</p>` : ""}
         <button type="button" class="jc-btn kq-wide" data-vctl="defaults">기본 명령어로 되돌리기</button>
@@ -1263,6 +1291,18 @@
     function voiceClick(b) {
       const s = b.dataset;
       if (s.vctl === "power") { toggleSpeech(); return true; }
+      if (s.vengine) {
+        if (s.vengine === vcfg.engine || (s.vengine === "local" && !vlocal)) return true;
+        const was = engine.running; vcfg.engine = s.vengine; V.save(vcfg); makeEngine(); vlast = null;
+        if (was) toggleSpeech(); // 켜져 있던 중에 바꾸면 사용자가 누른 이 순간에 새 방식으로 다시 켬
+        voiceChanged(); return true;
+      }
+      if (s.vctl === "enroll" && VE) {
+        stopSpeech();
+        enrolling = VE.open(side, { esc, ico: jci, setEnabled: (id, on) => { vcfg.enabled[id] = on; V.save(vcfg); vreg = V.registry(vcfg); },
+          onExit: () => { enrolling = null; refreshLocal(); sideDirty = true; drawSide(); } });
+        return true;
+      }
       if (s.vctl === "test") { vtest = !vtest; vlast = null; b.setAttribute("aria-checked", String(vtest)); voiceUi(); return true; }
       if (s.vctl === "cue") { vcfg.cue = !vcfg.cue; V.save(vcfg); b.setAttribute("aria-checked", String(vcfg.cue)); return true; }
       if (s.vctl === "defaults") {
