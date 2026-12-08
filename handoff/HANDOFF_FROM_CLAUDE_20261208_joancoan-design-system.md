@@ -11,3 +11,4 @@
 - 주의사항: 미리보기는 main 에 병합되면 공개 주소 `/preview/joancoan-ui.html` 로도 열림(데이터 없음 · noindex).
 - 서버(Apps Script) 재배포 필요: 아니오
 - 인수인계 상태: PR 대기
+- 추가(사용자 「하단메뉴 버튼 크기가 커서 갑갑하다」): 아래 도구 높이 68 → 60px, 핵심 버튼 56 → 46px, 보조 아이콘 48 → 40px, 아이콘 24 → 20px, 묶음 사이 간격 10 → 16px. 손가락 영역은 `.jc-btn::before` 로 44px 유지. 캡처 /mnt/project-files/knit/design-system/하단도구-크기-전후.png

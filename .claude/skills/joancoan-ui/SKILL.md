@@ -26,7 +26,8 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 ## 3. 토큰 (값을 화면 파일에 새로 적지 말 것)
 - 색: `--jc-bg` #F8F4EF · `--jc-surface` #FFFDFB · `--jc-frame` #DCC8C2 · `--jc-pink` #F2C9D2 · `--jc-lavender` #DCCFF6 · `--jc-sage` #CFE3D6 · `--jc-butter` #F6E7A8 · `--jc-peach` #F6D8C2 · `--jc-text` #5E5A57 · `--jc-border` #E8E1DA · `--jc-track` #EDE3DF · `--jc-prog-pink` #E7B5CA · `--jc-prog-lav` #D9C4EF.
 - 파생(대비용): `--jc-tray` · `--jc-text-soft`(4.8:1) · `--jc-ink`(진한 캡슐, 흰 글자 6.7:1) · `--jc-accent`(진행률 %, 4.9:1) · `--jc-sage-ink` · `--jc-*-glow`.
-- 크기: `--jc-top` 40px(36~44) · `--jc-bottom` 68px(60~72) · `--jc-hit` 44px · `--jc-key` 56px(52~64) · `--jc-ico` 24px · `--jc-prog-h` 12px(10~14) · `--jc-r-frame` 28px(24~32) · `--jc-side` 300px.
+- **아래 도구는 작게 (사용자 2026-12-08 「버튼 크기가 커서 갑갑하다」)**: 보이는 크기는 핵심 46px · 보조 40px로 줄이고, 손가락 영역만 `.jc-btn::before` 로 44px 확보. 다시 56~64px로 키우지 말 것.
+- 크기: `--jc-top` 40px(36~44) · `--jc-bottom` 60px · `--jc-hit` 44px · `--jc-key` 46px · `--jc-tool` 40px · `--jc-ico` 20px · `--jc-prog-h` 12px(10~14) · `--jc-r-frame` 28px(24~32) · `--jc-side` 300px.
 - 움직임: `--jc-fast` 180ms · `--jc-slow` 240ms(일반 150~250) · `--jc-done` 600ms(완료 400~800) · `--jc-prog` 520ms · `--jc-ease`(사이트 `--motion-ease`).
 - 색 예외는 AGENTS.md 「조안코안 도안 보기 색 예외」 — 이 범위 밖에는 쓰지 않음.
 
@@ -39,7 +40,7 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 ## 5. 컴포넌트
 - **진행률** `.jc-progress` > `__count`(「32/80단」) · `__track` > `__fill`(`style="--jc-p: 0.4"`) · `__pct`. 장식 아이콘 · 작품명 넣지 않음. 값은 계산만(저장 안 함). 단을 완료하면 `.is-bump` 를 한 번 붙였다 뗌, 끝나면 `.is-done`. `role="progressbar"` + `aria-valuenow` 갱신.
 - **아래 도구** `.jc-bar` > `__left` · `__center` · `__right`. 3×3 배치: 왼쪽 세그먼트(전체 · 작업 · 정밀) | 가운데 완료 취소 · 현재 단·코 · 단 완료 | 오른쪽 작업 위치 복귀 · 음성 · 세부 설정.
-- **버튼** `.jc-btn` 공통(최소 44 × 44). 종류: `--complete`(아이보리 캡슐 + `__mark` 세이지 발광 체크 + `__text` 「단 완료」), `--undo`(원형 핑크 발광, 아이콘만, `aria-label` 필수), `--icon`(48px 아이보리 둥근 아이콘, 묶을 때 `.jc-tools`). 선택 = `aria-pressed="true"`(라벤더). 비활성 = `disabled`(저채도 · 45%). 누른 뒤 효과는 `.is-pop` 한 번.
+- **버튼** `.jc-btn` 공통(최소 44 × 44). 종류: `--complete`(아이보리 캡슐 + `__mark` 세이지 발광 체크 + `__text` 「단 완료」), `--undo`(원형 핑크 발광, 아이콘만, `aria-label` 필수), `--icon`(40px 아이보리 둥근 아이콘, 묶을 때 `.jc-tools`). 선택 = `aria-pressed="true"`(라벤더). 비활성 = `disabled`(저채도 · 45%). 누른 뒤 효과는 `.is-pop` 한 번.
 - **현재 단·코** `.jc-pos` > `b`(「33단」) · `small`(「14 / 22코」) — `role="status"`.
 - **아이콘** 항상 `.jc-ico` 안에(`svg` 또는 사용자 제공 `img`). 크기는 `--jc-ico` 하나로.
 - **세그먼트** `.jc-seg` > `.jc-btn[aria-pressed]` — 아이보리 캡슐 안 라벤더 선택.
@@ -52,7 +53,7 @@ JOANCOAN Phase 02 (사용자 요청 2026-12-08). 점검 결과는 `docs/JOANCOAN
 
 ## 7. 변경 시 검증
 1. `preview/joancoan-ui.html` 을 1024 × 768 · 768 × 1024 에서 열기(`?settings` 는 설정 열린 상태): 아래 받침 넘침 없음, 설정이 도안을 덮지 않음, 콘솔 오류 없음.
-2. 보이는 버튼 · 입력 모두 44 × 44 이상, 핵심(완료 · 취소 · 현재 단) 52~64.
+2. 손가락 영역(버튼 + `::before`) 44 × 44 이상. 보이는 크기는 핵심 46 · 보조 40.
 3. 글자 대비 4.5:1 이상(큰 글자 · 아이콘 3:1).
 4. `prefers-reduced-motion` 에서 움직임 없음.
 5. 다른 메뉴 영향 없음: 새 규칙은 모두 `.jc` 아래인지(`grep -n "^[^ .@/}]" joancoan-*.css` 로 범위 밖 선택자 확인).
