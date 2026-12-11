@@ -700,7 +700,7 @@
       const runs = runsOf(st, colors()), cellRect = (k) => { const r = Math.floor(k / g.cols), c = k % g.cols; const [a, b] = P(c, r), [e, f] = P(c + 1, r + 1); return [a, b, e, f]; };
       // 현재 작업 단: 연한 라벤더 (기호가 보이게 옅게) — 보고 있는 줄과 따로
       if (!fin && prefs.highlight) { const [a, b, e, f] = rowRect(wr); ctx.fillStyle = "rgba(220,207,246,.34)"; ctx.fillRect(a, b, e - a, f - b); }
-      // 작업한 코: 연한 세이지 · 현재 코: 핑크 테두리 + 위치선 (끌어서 옮기는 손잡이)
+      // 작업한 코: 연한 세이지 · 현재 코: 핑크 테두리 + 위치선 (끌어서 옮기는 손잡이 · 작업 단 칸을 누르면 그 칸으로)
       const stitch = records().stitch;
       if (!fin && prefs.stitch && Number.isInteger(stitch)) {
         const k = clamp(stitch, 0, g.cols - 1), order = readOrder(wr), at = order.indexOf(k);
@@ -816,6 +816,7 @@
         ${group("count", "칸 세기", `
           ${si ? `<p class="kq-p"><b>${st.cur}단</b> · 칸 ${si.cells} · 코 <b>${si.total}</b>${si.total !== si.cells ? ` <span class="kq-sub">(코 없는 칸 ${si.cells - si.total})</span>` : ""}<br>작업한 코 ${si.done} · 남은 코 ${si.left}</p>` : ""}
           ${row("현재 코", stepper("data-st-step", Number.isInteger(record.stitch) && si ? si.now : "–", "현재 코"))}
+          <p class="kq-sub">도안에서 지금 단의 칸을 누르면 그 칸이 현재 코가 돼요.</p>
           ${row("이 단 코 수", stepper("data-total", si ? si.total : "–", "이 단 코 수"))}
           ${Number.isInteger(record.totals?.[st.cur]) ? `<button type="button" class="jc-btn kq-wide" data-total-reset>코 수 자동으로 (${si ? si.auto : ""}코)</button>` : ""}
           <p class="kq-lab">코 없는 칸 색 <span class="kq-sub">— 누르면 코 수에서 빼요</span></p>
@@ -1019,7 +1020,7 @@
       moved = true; centerLine(); save(); redraw();
     }
     // 누른 칸 → 그 줄 · 그 색 묶음
-    function tap(sx, sy) {
+    function tap(sx, sy, still) {
       if (st.mode !== "count") return;
       const g = st.grid, [x, y] = toImg(sx, sy), c = cellAt(g, x, "x"), r = cellAt(g, y, "y");
       if (c < 0 || r < 0 || c >= g.cols || r >= g.rows) return;
@@ -1027,7 +1028,8 @@
       if (st.axis === "row") st.row = r; else st.col = c;
       const runs = runsOf(st, colors()), k = r * g.cols + c;
       st.pick = runs.findIndex((run) => run.cells.includes(k));
-      centerLine(); save(); redraw();
+      if (!still) centerLine(); // 현재 코를 놓은 누르기면 화면을 옮기지 않음
+      save(); redraw();
     }
 
     /* ---------- 손가락 · 마우스 ---------- */
@@ -1111,10 +1113,12 @@
           if (beforeDouble) { view = beforeDouble; beforeDouble = null; paint(); }
           else { beforeDouble = { ...view }; zoomAt(2, ...point); manual(); }
           save();
-        } else if (now - g0.t >= 500 && st.mode === "count" && g && prefs.stitch && !records().finished && (() => { const [x, y] = toImg(...point); return x >= g.x0 && x < g.x1 && cellAt(g, y, "y") === g.rows - st.cur; })()) {
-          setStitch(point[0]); // 작업 단을 길게 누르면 그 칸이 현재 코
         } else {
-          const timer = setTimeout(() => { lastTap = null; if (alive) tap(...point); }, 300);
+          // 작업 단의 칸을 한 번 누르면 바로 그 칸이 현재 코 (사용자 2026-12-11 「터치로 가능하게 — 지금은 바를 찾아서 끌고 와야 함」)
+          // 예전에는 길게 누르기 · 손잡이 끌기로만 옮겼음. 두 번 누르기(확대)는 그대로 — 같은 칸이라 코 위치도 그대로.
+          const onWork = st.mode === "count" && g && prefs.stitch && !records().finished && (() => { const [x, y] = toImg(...point); return x >= g.x0 && x < g.x1 && cellAt(g, y, "y") === g.rows - st.cur; })();
+          if (onWork) setStitch(point[0]);
+          const timer = setTimeout(() => { lastTap = null; if (alive) tap(...point, onWork); }, 300);
           lastTap = { point, time: now, timer };
         }
       }
