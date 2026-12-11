@@ -488,6 +488,7 @@
           <span class="jc-progress__track"><span class="jc-progress__fill" data-prog-fill></span></span>
           <span class="jc-progress__pct" data-prog-pct>0%</span>
         </div>
+        <span class="kq-extra" data-extra hidden></span>
         <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" disabled>${jci("grid")}<span>격자 다시 맞추기</span></button>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p></div>
@@ -520,6 +521,7 @@
     const priorTheme = theme?.content;
     if (theme) theme.content = "#F8F4EF"; // 조안코안 바탕색 (--jc-bg)
     document.body.append(dlg);
+    if (o.head) { const ex = dlg.querySelector("[data-extra]"); ex.append(o.head); ex.hidden = false; } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
