@@ -17,6 +17,8 @@
  *   works 추가 칸: qty(묶음 수량, 없으면 1), gift: { to, date, note, n(실제로 전한 수량) }, quick(챌린지에서 사진 없이 등록), again(다시 만든 원본)
  *              alloc: { me, gift, junho } 제작 목적별 수량(합 = qty, 2026-12-04). 없는 예전 기록은 purpose 하나에 qty 를 모두 둔 것으로 봄. purpose 는 가장 많은 목적(예전 화면 · 걸러 보기용)
  *              run: true 「추가 제작」으로 더한 기록(대표 사진을 함께 가리킴 — 파일은 복사하지 않음) · fav: true 좋아하는 작품(묶음의 모든 기록에 같이 둠)
+ *   wishes   : 뜨개 위시리스트 { id, name, catId, photos(참고 사진), link, patternId(도안 보기의 도안), yarn, note, prio: must|soon|someday, aim: me|gift|junho, who: p0|p1|me(담은 사람), workId(뜨기 시작한 작품), startedAt, createdAt }
+ *              상태(위시 · 뜨는 중 · 완성)는 저장하지 않고 workId 의 작품에서 계산. 작품을 지우면 다시 위시로 (서버 knitVersion 5, 2026-12-11)
  *   컬렉션: 같은 작품 묶음(groupKey) 하나가 카드 하나. 누적 수량 · 목적별 수량 · 전한 선물 · 꽃 단계는 저장하지 않고 기록에서 계산
  * 저장
  *   - 미리보기 모드: 이 브라우저(localStorage)
@@ -28,11 +30,11 @@ window.JJ = window.JJ || {};
 
 JJ.knit = (function () {
   const KEY = "jj.knit.v1";
-  const COLLS = ["works", "cats", "patterns", "notes", "memos", "marks", "journals", "challenges", "records"];
+  const COLLS = ["works", "cats", "patterns", "notes", "memos", "marks", "journals", "challenges", "records", "wishes"];
   const OF_PATTERN = ["notes", "memos", "marks"];
   const NEW = new Set(["patterns", ...OF_PATTERN]); // 서버 knitVersion 2 부터
   const NEW4 = new Set(["journals", "challenges", "records"]); // 서버 knitVersion 4 부터
-  const needs = (ops) => Math.max(1, ...ops.map((o) => (NEW4.has(o.coll) || (o.item && o.item.quick) ? 4 : o.item && o.item.status === "wip" ? 3 : NEW.has(o.coll) ? 2 : 1))); // 제작 중 작품은 knitVersion 3 부터
+  const needs = (ops) => Math.max(1, ...ops.map((o) => (o.coll === "wishes" ? 5 : NEW4.has(o.coll) || (o.item && o.item.quick) ? 4 : o.item && o.item.status === "wip" ? 3 : NEW.has(o.coll) ? 2 : 1))); // 제작 중 작품은 knitVersion 3 부터
   const BASE = [
     ["bag", "가방", "#B99B78"], ["clothes", "의류", "#8FA58A"], ["scarf", "목도리", "#C9A6A0"], ["hat", "모자", "#8FA6BD"],
     ["doll", "인형", "#D3BC84"], ["goods", "소품", "#A79BB0"], ["etc", "기타", "#B5AE9E"],
@@ -72,7 +74,7 @@ JJ.knit = (function () {
         d.items.records = d.items.records.filter((x) => x.challengeId !== o.id);
         return;
       }
-      if (o.del && (o.coll === "journals" || o.coll === "records")) { d.items[o.coll] = list.filter((x) => x.id !== o.id); return; }
+      if (o.del && (o.coll === "journals" || o.coll === "records" || o.coll === "wishes")) { d.items[o.coll] = list.filter((x) => x.id !== o.id); return; }
       if (o.del && o.coll === "patterns") {
         d.items.patterns = list.filter((x) => x.id !== o.id);
         OF_PATTERN.forEach((c) => { d.items[c] = d.items[c].filter((x) => x.patternId !== o.id); });
@@ -105,7 +107,7 @@ JJ.knit = (function () {
     queueKey = KEY + ".pending." + ((JJ.cloud.user() || {}).email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
     version = (pre && pre.knitVersion) || 0;
-    if (pre && pre.error) version = 4; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
+    if (pre && pre.error) version = 5; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
     if (version < 1) { setSync("unsupported"); return; }
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -304,6 +306,15 @@ JJ.knit = (function () {
       records: all, counted, steps, filled, now, extra: c.type === "period" ? sum(all) - sum(counted) : 0 };
   }
 
+  /* ---------- 뜨개 위시리스트 (2026-12-11) ---------- */
+  const PRIOS = [["must", "꼭 뜰래요"], ["soon", "곧 뜰래요"], ["someday", "언젠가"]];
+  const prioRank = (w) => { const i = PRIOS.findIndex(([k]) => k === w.prio); return i < 0 ? 1 : i; }; // 모르는 값은 「곧」
+  const wish = one("wishes");
+  // 상태: wish(아직) · wip(뜨는 중) · done(완성) — 연결한 작품이 지워졌으면 다시 위시
+  function wishState(w) { const x = w.workId && work(w.workId); return !x ? "wish" : isWip(x) ? "wip" : "done"; }
+  // 우선순위 → 최근에 담은 순
+  const wishes = () => doc.items.wishes.slice().sort((a, b) => prioRank(a) - prioRank(b) || ((a.createdAt || "") < (b.createdAt || "") ? 1 : -1));
+
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { AIMS, allocOf, sumAlloc, mainAim, givenOf, BLOOM, bloomOf, group, groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, marksOf, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
+  return { PRIOS, wish, wishes, wishState, AIMS, allocOf, sumAlloc, mainAim, givenOf, BLOOM, bloomOf, group, groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, marksOf, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
 })();

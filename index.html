@@ -86,6 +86,7 @@
   <link rel="stylesheet" href="assets/css/joancoan-components.css?v=20261208-jc-batch01">
   <link rel="stylesheet" href="assets/css/joancoan-count.css?v=20261208-top-edge">
   <link rel="stylesheet" href="assets/css/knit-time.css?v=20261211-knit-time">
+  <link rel="stylesheet" href="assets/css/knit-wish.css?v=20261211-knit-wish">
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
@@ -143,11 +144,12 @@
             </div>
           </li>
           <li><a class="site-nav__link" href="#/wedding" data-nav="wedding">결혼준비</a></li>
-          <li class="nav-drop" data-ipad-nav data-nav-group="knit-overview knit-works knit-challenges knit-patterns knit-photos">
+          <li class="nav-drop" data-ipad-nav data-nav-group="knit-overview knit-works knit-wish knit-challenges knit-patterns knit-photos">
             <a class="site-nav__link nav-drop__btn" href="#knit" aria-expanded="false" aria-controls="nav-drop-knit">조안코안</a>
             <ul class="nav-drop__menu" id="nav-drop-knit">
               <li><a href="#/knit" data-nav="knit-overview">전체개요</a></li>
               <li><a href="#/knit/works" data-nav="knit-works">작품기록</a></li>
+              <li><a href="#/knit/wish" data-nav="knit-wish">위시리스트</a></li>
               <li><a href="#/knit/challenges" data-nav="knit-challenges">뜨개 챌린지</a></li>
               <li><a href="#/knit/patterns" data-nav="knit-patterns">도안 보기</a></li>
               <li><a href="#/knit/photos" data-nav="knit-photos">사진등록</a></li>
@@ -233,7 +235,7 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
       <span>여행</span>
     </a>
-    <a class="tabbar__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-challenges knit-patterns knit-photos" aria-label="조안코안">
+    <a class="tabbar__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos" aria-label="조안코안">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
       <span>조안코안</span>
     </a>
@@ -268,7 +270,7 @@
       <h2 class="menu-sheet__label">준비 · 취미</h2>
       <div class="menu-sheet__grid">
         <a class="menu-sheet__item" href="#/wedding" data-nav="wedding"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="14.5" r="5.2"/><circle cx="15" cy="14.5" r="5.2"/><path d="m7.2 4 1.8-1 1.8 1L9 7z"/></svg><span>결혼준비</span></a>
-        <a class="menu-sheet__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-challenges knit-patterns knit-photos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg><span>조안코안</span></a>
+        <a class="menu-sheet__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg><span>조안코안</span></a>
       </div>
     </section>
     <a class="menu-sheet__admin" href="#/admin" data-nav="admin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>관리자</span></a>
@@ -282,7 +284,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261211-knit-time"></script>
+  <script src="assets/js/config.js?v=20261211-knit-wish"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -304,7 +306,7 @@
   <script src="assets/js/cafe-search.js?v=20261201-search"></script>
   <script src="assets/js/eats.js?v=20261205-eats"></script>
   <script src="assets/js/kr-map-data.js?v=20261130-quest"></script>
-  <script src="assets/js/knit.js?v=20261211-knit-time"></script>
+  <script src="assets/js/knit.js?v=20261211-knit-wish"></script>
   <script src="assets/js/knit-time.js?v=20261211-knit-time"></script>
   <script src="assets/js/knit-mobile.js?v=20261206-live-ipad"></script>
   <script src="assets/js/knit-needles.js?v=20261130-pick"></script>
@@ -363,9 +365,10 @@
   <script src="assets/js/views/knit-pick.js?v=20261130-pick"></script>
   <script src="assets/js/views/knit-collect.js?v=20261205-knitdiary"></script>
   <script src="assets/js/views/knit-home.js?v=20261205-knitdiary"></script>
-  <script src="assets/js/views/knit.js?v=20261211-knit-time"></script>
+  <script src="assets/js/views/knit.js?v=20261211-knit-wish"></script>
   <script src="assets/js/views/knit-challenges.js?v=20261201-home"></script>
   <script src="assets/js/views/knit-patterns.js?v=20261211-knit-time"></script>
+  <script src="assets/js/views/knit-wish.js?v=20261211-knit-wish"></script>
   <script src="assets/js/views/photos.js?v=20261205-pgdeck"></script>
   <script src="assets/js/views/family.js?v=20261205-pgdeck"></script>
   <script src="assets/js/views/diary.js?v=20261205-dywrite"></script>

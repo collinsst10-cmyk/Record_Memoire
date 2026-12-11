@@ -1,5 +1,5 @@
 /**
- * 조안코안 — 전체개요 · 작품기록 · 뜨개 챌린지(knit-challenges.js) · 도안 보기(knit-patterns.js) (2026-11-30, PC 기준)
+ * 조안코안 — 전체개요 · 작품기록 · 위시리스트(knit-wish.js) · 뜨개 챌린지(knit-challenges.js) · 도안 보기(knit-patterns.js) (2026-11-30, PC 기준)
  * ---------------------------------------------------------
  * 작품은 「제작 중」으로 시작 등록 → 「완성 등록」하면 같은 기록이 완성 작품이 됨. 전체개요는 보기만(등록 · 수정은 작품 기록에서)
  * 데이터는 JJ.knit (작품 · 작품 종류). 집계 · 통계는 저장하지 않고 등록된 작품에서 매번 계산
@@ -11,7 +11,7 @@
 JJ.views.knit = (function () {
   const D = () => JJ.knit;
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
-  const TABS = [["overview", "전체개요"], ["works", "작품기록"], ["challenges", "뜨개 챌린지"], ["patterns", "도안 보기"], ["photos", "사진등록"]];
+  const TABS = [["overview", "전체개요"], ["works", "작품기록"], ["wish", "위시리스트"], ["challenges", "뜨개 챌린지"], ["patterns", "도안 보기"], ["photos", "사진등록"]];
   const METHODS = [["crochet", "코바늘"], ["needle", "대바늘"], ["etc", "기타"]];
   const SORTS = [["new", "최근 완성순"], ["many", "많이 만든 순"], ["fav", "좋아하는 작품"], ["old", "오래된순"]];
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 이 기기에만 보관돼요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
@@ -238,7 +238,7 @@ JJ.views.knit = (function () {
       if (!items.some((x) => x.key === top)) top = (items[0] || {}).key || "";
       const big = o.big && items.find((x) => x.key === top);
       JJ.motion.swap(box, () => {
-        const bar = items.length < MAX_PHOTOS ? JJ.photoPick.bar({ label: "작품 사진" }) : "";
+        const bar = items.length < MAX_PHOTOS ? JJ.photoPick.bar({ label: o.label || "작품 사진" }) : "";
         if (o.big && !items.length) { box.innerHTML = `${bar}<label class="kn-ref__drop"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="완성 작품 사진 추가"><span>${JJ.knitM.touch() ? "사진을 눌러 선택하거나 촬영하기" : "사진을 끌어 놓거나 눌러서 고르기"}</span><small>완성한 작품을 찍은 사진</small></label>`; return; }
         const tiles = items.map(tile).join("") + (items.length < MAX_PHOTOS ? `<label class="kn-up kn-up--add"><input type="file" accept="${JJ.knitM.accept}" multiple aria-label="작품 사진 추가"><span>사진 추가${JJ.knitM.touch() ? "" : "<small>끌어 놓기</small>"}</span></label>` : "");
         box.innerHTML = big ? `${bar}<div class="kn-fin__main">${big.p ? img(big.p, "", true) : `<img src="${esc(big.url)}" alt="대표 사진 미리보기">`}</div><div class="kn-ups kn-ups--fin">${tiles}</div>` : bar + tiles;
@@ -346,7 +346,7 @@ JJ.views.knit = (function () {
       <div class="container kn" data-kn>
         <nav class="kn-tabs" aria-label="조안코안 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
         <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : JJ.knitPatterns.html() /* 영역 두 개를 스스로 나눔 */}</div>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : tab === "wish" ? JJ.knitWish.html() : JJ.knitPatterns.html() /* 영역 두 개를 스스로 나눔 */}</div>
       </div>`;
   }
 
@@ -580,13 +580,14 @@ JJ.views.knit = (function () {
     /* ---------- 작품 시작 등록 · 수정 (왼쪽 참고 사진 · 도안 | 오른쪽 작품 정보) ---------- */
     // 제작자 · 뜨개 방식은 이 양식에서 묻지 않음(이미 저장된 값은 그대로 둠)
     // from: 같은 작품 다시 만들기 — 제작 정보만 불러오고 완성일 · 일지 · 챌린지 실적 · 선물 기록은 가져오지 않음
-    function editWip(w, from) {
+    // seed: 위시리스트에서 시작 { wish(위시 id), item(미리 채울 값), also(저장할 작품) → 같이 저장할 변경 } — knit-wish.js
+    function editWip(w, from, seed) {
       const isNew = !w, today = todayISO(), keep = (y) => Object.fromEntries(["name", "catId", "tool", "yarn", "patternId", "refs", "refMode"].map((k) => [k, y[k]]));
-      const x = w || (from ? keep(from) : {}), req = ' <em class="kn-req">필수</em>';
+      const x = w || (from ? keep(from) : seed ? seed.item : {}), req = ' <em class="kn-req">필수</em>';
       let saving = false, saved = false, purpose = x.purpose || "";
       const grp = groupField(w, from ? D().groupKey(from) : ""), grpOf = () => (f.group ? f.group.value : "");
       const catOpts = (now) => `<option value="">고르기</option>${D().cats().map((c) => `<option value="${esc(c.id)}"${c.id === now ? " selected" : ""}>${esc(c.name)}</option>`).join("")}`;
-      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? (from ? "같은 작품 만들기" : "작품 시작") : "작품 수정")}
+      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? (from ? "같은 작품 만들기" : seed ? "위시에서 뜨기 시작" : "작품 시작") : "작품 수정")}
         <div class="sm-body kn-start">
           <div class="kn-ref" data-refs></div>
           <div class="kn-start__info">
@@ -615,11 +616,11 @@ JJ.views.knit = (function () {
       const first = snapshot();
       const setPurpose = (v) => { purpose = v; P().pick(form, "purpose", v); P().giftShow(form, v); };
       const draft = JJ.knitM.drafts.attach(d.dlg, {
-        key: `start-${isNew ? (from ? `again-${from.id}` : "new") : w.id}`,
+        key: `start-${isNew ? (from ? `again-${from.id}` : seed ? `wish-${seed.wish}` : "new") : w.id}`,
         dirty: () => !saving && (snapshot() !== first || refs.changed()),
         get: () => ({ name: f.name.value, cat: f.cat.value, start: f.start.value, yarn: f.yarn.value, startNote: f.startNote.value, purpose, tool: needle.value(), giftTo: f.giftTo.value, giftDate: f.giftDate.value, giftNote: f.giftNote.value, group: grpOf(), ...refs.state() }),
         put(s) { if (f.group && [...f.group.options].some((o) => o.value === s.group)) f.group.value = s.group; ["name", "start", "yarn", "startNote", "giftTo", "giftDate", "giftNote"].forEach((k) => { f[k].value = s[k] || ""; }); f.cat.value = s.cat || ""; setPurpose(s.purpose || ""); needle.set(s.tool); refs.restore(s); },
-        restart() { d.close(true); editWip(w, from); },
+        restart() { d.close(true); editWip(w, from, seed); },
       });
       if (isNew && !JJ.knitM.touch()) f.name.focus();
       form.addEventListener("click", (e) => {
@@ -646,8 +647,9 @@ JJ.views.knit = (function () {
           if (w && !D().isWip(now)) throw new Error("이미 완성 등록된 작품이에요. 완성 작품에서 수정해 주세요.");
           const item = { id: w ? w.id : D().newId("kn"), name: f.name.value.trim(), catId: f.cat.value, start, purpose, tool: needle.value(), yarn: f.yarn.value.trim(), startNote: f.startNote.value.trim(), patternId: refs.patternId(), refMode: refs.mode(), refs: pics, gift: P().giftRead(f, purpose), ...groupValue(f, w) };
           if (isNew && from) Object.assign(item, { ...(grpOf() === D().groupKey(from) ? { again: from.id } : {}), maker: from.maker == null ? null : from.maker, method: from.method || "", pattern: from.pattern || "", link: from.link || "" });
+          if (isNew && seed && x.link) item.link = x.link;
           if (isNew) Object.assign(item, { status: "wip", date: "", photos: [], cover: "", createdAt: new Date().toISOString() });
-          D().send([{ coll: "works", item, edit: !isNew }]);
+          D().send([{ coll: "works", item, edit: !isNew }, ...(isNew && seed ? seed.also(item) : [])]);
           saved = true;
           refs.used(pics);
           d.close(true);
@@ -1106,6 +1108,7 @@ JJ.views.knit = (function () {
     const onSync = (e) => { const el = area.querySelector("[data-sync]"); if (el) el.textContent = SYNC[e.detail.state] || ""; };
     if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw });
     if (myTab === "photos") sub = JJ.knitPhotos.mount({ body });
+    if (myTab === "wish") sub = JJ.knitWish.mount({ body, openDlg, redraw, photoPicker, startFrom: (seed) => editWip(null, null, seed) });
     if (myTab === "challenges") sub = C().mount({ body, openDlg, redraw, photoPicker, zoom, finishWork, openWork });
     if (myTab === "overview") C().settle(body);
     H().bloom(body);
@@ -1145,12 +1148,13 @@ JJ.views.knit = (function () {
         D().journals(w.id).forEach((j) => add(ids(j.photos), "제작 일지", w.name, go));
       });
       D().patterns().forEach((p) => add([...ids([p.cover]), ...ids(p.samples)], "도안", p.name, () => JJ.router.go(`/knit/pattern/${p.id}`)));
+      D().wishes().forEach((x) => add(ids(x.photos), "위시리스트", x.name, () => JJ.router.go("/knit/wish")));
       D().challenges().forEach((c) => D().recordsOf(c.id).filter((r) => !r.workId).forEach((r) => add(ids(r.photos), "뜨개 챌린지", c.name, () => JJ.router.go(`/knit/challenges/${c.id}`))));
       return out;
     },
   });
 
-  JJ.knitUI = { photoPicker, dialogKit, head, cover, dot, catHtml, img, dd, hex, openWorkLater(id) { openLater = id; JJ.router.go("/knit/works/done"); } };
+  JJ.knitUI = { photoPicker, dialogKit, head, cover, dot, catHtml, img, dd, hex, openWorkLater(id, wip) { openLater = id; JJ.router.go(wip ? "/knit/works" : "/knit/works/done"); } };
 
   return {
     title: () => (tab === "overview" ? "조안코안" : label(TABS, tab)),
