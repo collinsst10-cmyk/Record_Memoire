@@ -70,7 +70,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 4, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -1411,8 +1411,9 @@ function weddingBulk_(p, user) {
 }
 
 /* ---------------------------------------------------------
- * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 4)
- *   { version: 1, items: { works, cats, patterns, notes, memos, marks, journals, challenges, records } }
+ * 조안코안(뜨개 작품 · 도안) — 드라이브 「Record JJ/knit.json」 에 따로 저장 (knitVersion 5)
+ *   { version: 1, items: { works, cats, patterns, notes, memos, marks, journals, challenges, records, wishes } }
+ *   - 뜨개 위시리스트(wishes, knitVersion 5): 언젠가 뜨고 싶은 작품. 시작하면 workId 로 작품과 연결만(작품이 원본)
  *   - 제작 일지(journals) · 챌린지(challenges) · 챌린지 기록(records). workId 가 있는 기록은 작품과의 연결일 뿐(날짜 · 수량은 작품이 원본)
  *     작품을 지우면 일지 · 연결 기록도, 챌린지를 지우면 그 기록도 지움(작품은 남김)
  *   - 도안(patterns) · 정리본(notes) · 사용자 메모(memos) · 단수/마지막 쪽(marks) 은 따로 저장. 도안을 지우면 셋도 지우고 작품은 연결만 끊음
@@ -1420,7 +1421,7 @@ function weddingBulk_(p, user) {
  *   - cats 는 기본 분류(사이트 knit.js)에서 바꾼 것만. 지운 분류는 removed 로 남기고, 연결된 작품은 to 분류로 옮김
  *   - 더 이상 쓰지 않는 작품 사진 · 도안 파일은 휴지통으로
  * --------------------------------------------------------- */
-var KNIT_COLLS_ = ['works', 'cats', 'patterns', 'notes', 'memos', 'marks', 'journals', 'challenges', 'records'];
+var KNIT_COLLS_ = ['works', 'cats', 'patterns', 'notes', 'memos', 'marks', 'journals', 'challenges', 'records', 'wishes'];
 var KNIT_OF_PATTERN_ = ['notes', 'memos', 'marks'];
 
 function getKnitFile_() {
@@ -1451,7 +1452,7 @@ function knitFileIds_(doc) {
   doc.items.works.forEach(function (w) {
     (Array.isArray(w.photos) ? w.photos : []).concat(Array.isArray(w.refs) ? w.refs : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
   });
-  doc.items.journals.concat(doc.items.records).forEach(function (r) {
+  doc.items.journals.concat(doc.items.records, doc.items.wishes).forEach(function (r) {
     (Array.isArray(r.photos) ? r.photos : []).forEach(function (f) { if (f && f.id) ids.add(String(f.id)); if (f && f.thumb) ids.add(String(f.thumb)); });
   });
   doc.items.patterns.forEach(function (p) {
@@ -1491,7 +1492,7 @@ function knitBulk_(p, user) {
         doc.items.records = doc.items.records.filter(function (x) { return x.challengeId !== o.id; });
         return;
       }
-      if (o.del && (o.coll === 'journals' || o.coll === 'records')) { doc.items[o.coll] = list.filter(function (x) { return x.id !== o.id; }); return; }
+      if (o.del && (o.coll === 'journals' || o.coll === 'records' || o.coll === 'wishes')) { doc.items[o.coll] = list.filter(function (x) { return x.id !== o.id; }); return; }
       if (o.del && o.coll === 'patterns') {
         doc.items.patterns = list.filter(function (x) { return x.id !== o.id; });
         KNIT_OF_PATTERN_.forEach(function (c) { doc.items[c] = doc.items[c].filter(function (x) { return x.patternId !== o.id; }); });
@@ -1513,7 +1514,7 @@ function knitBulk_(p, user) {
         if (o.coll === 'records' && (!has('challenges', full.challengeId) || (full.workId && !has('works', full.workId)))) return;
         if ((!full.workId || o.coll === 'journals') && !/^\d{4}-\d{2}-\d{2}$/.test(String(full.date || ''))) throw codeError_('bad_request', '기록 날짜를 확인해 주세요.');
         if (!knitQty_(full.qty)) throw codeError_('bad_request', '수량을 확인해 주세요.');
-      } else if (o.coll !== 'works' && !String(item.name || '').trim()) throw codeError_('bad_request', o.coll === 'patterns' ? '도안명을 입력해 주세요.' : o.coll === 'challenges' ? '챌린지 이름을 입력해 주세요.' : '분류 이름을 입력해 주세요.');
+      } else if (o.coll !== 'works' && !String(item.name || '').trim()) throw codeError_('bad_request', o.coll === 'patterns' ? '도안명을 입력해 주세요.' : o.coll === 'challenges' ? '챌린지 이름을 입력해 주세요.' : o.coll === 'wishes' ? '뜨고 싶은 작품 이름을 입력해 주세요.' : '분류 이름을 입력해 주세요.');
       if (o.coll === 'works') {
         // 일부만 고치는 저장도 있으므로 지금 저장된 것과 합친 결과로 확인
         const was = list.find(function (x) { return x.id === item.id; });

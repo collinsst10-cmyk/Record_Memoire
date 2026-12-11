@@ -1,0 +1,63 @@
+/* =========================================================
+   조안코안 › 뜨개 위시리스트 (사용자 요청 2026-12-11, v4.2) — views/knit-wish.js
+   목록 모양은 도안 보기(knit-desk.css 의 .kp-dash · .kp-stats · .kp-act · .kp-resume · .kp-listbox)를 그대로 쓰고
+   여기에는 이 화면만의 것: 우선순위 이름표 · 보기 고르기 · 위시 보기 창. 색은 팔레트 + 조안코안 베이지 · 세이지(--kd-*)
+   영역 하나(영역별 스크롤) — 높이는 page-deck.css 공통 규칙
+   ========================================================= */
+.kw .kp-go { border: 0; font: inherit; text-align: left; cursor: pointer; }
+.kw-list .kw-card { width: 100%; border: 0; border-radius: 20px; background: none; font: inherit; text-align: left; color: var(--c-ink); cursor: pointer; }
+.kw-list .kn-card__meta { flex-wrap: nowrap; min-width: 0; overflow: hidden; white-space: nowrap; }
+.kp-go__foot:not(:has(> :not(i))) { padding-left: 4px; }
+.kw-list .kw-start { background: var(--kd-butter); color: var(--navy); }
+
+/* 우선순위 · 상태 이름표 */
+.kw-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; font-size: .75rem; line-height: 1; white-space: nowrap; color: var(--navy); background: var(--kd-beige, #F3ECDD); }
+.kw-tag--must { background: var(--kd-butter-2, #FFE08A); }
+.kw-tag--soon { background: var(--kd-sky, #E6EFF9); }
+.kw-tag--wip { background: var(--kd-sage, #E4EBDD); color: var(--kd-sage-ink, #566A52); }
+.kw-tag--done { background: var(--navy); color: var(--cloud-puff); }
+.kn-card__meta > .kw-tag + span::before { content: none; }
+.kn-card__meta > .kw-tag { margin-right: 8px; }
+
+/* 보기 고르기 (뜨고 싶어요 · 시작했어요) + 검색 */
+.kw-bar { flex: none; margin: 0; }
+.kw-views { display: flex; gap: 6px; }
+.kw-views button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--kd-beige-2); border-radius: 999px; background: var(--kd-card); font: inherit; font-size: .9375rem; color: var(--c-ink-soft); cursor: pointer; }
+.kw-views button small { font-size: .8125rem; font-variant-numeric: tabular-nums; opacity: .8; }
+.kw-views button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
+.kw-none small { display: block; margin-top: 6px; color: var(--c-ink-soft); }
+
+/* 위시 보기 창: 왼쪽 큰 사진 | 오른쪽 정보 */
+.kw-dlg.sm { width: min(820px, calc(100vw - 64px)); }
+.kw-view { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+.kw-view__pic { overflow: hidden; aspect-ratio: 4 / 5; border-radius: 20px; background: #F3ECDD; }
+.kw-view__pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kw-view__pic .kn-noart { display: grid; place-items: center; height: 100%; }
+.kw-view__pic .kn-noart img { width: 60%; height: auto; object-fit: contain; }
+.kw-view__more { grid-column: 1; display: flex; gap: 6px; }
+.kw-view__more span { flex: 0 0 52px; height: 52px; overflow: hidden; border-radius: 10px; background: #F3ECDD; }
+.kw-view__more img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kw-view__info { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
+.kw-view__tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .875rem; color: var(--c-ink-soft); }
+.kw-view__run { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #E4EBDD; font-size: .875rem; color: #566A52; }
+.kw-dl { display: grid; gap: 12px; margin: 0; }
+.kw-dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.kw-dl dt { font-size: .8125rem; color: var(--c-ink-soft); }
+.kw-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.55; color: var(--c-ink); }
+
+/* 담기 양식: 우선순위 · 누구를 위해 줄 간격 */
+.kw-form .kn-row { margin-top: 16px; }
+.kw-form .kn-row .sm-lab { padding-top: 12px; }
+
+@media (max-width: 640px) {
+  .kw-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .kw-views button { flex: 1; justify-content: center; }
+  .kw-bar .kn-search { flex: none; width: 100%; height: 44px; }
+  .kw-view { grid-template-columns: minmax(0, 1fr); }
+  .kw-view__pic { aspect-ratio: 1 / 1; }
+  .kw-view__info { grid-column: 1; grid-row: auto; }
+  .kw-form > div:first-child { order: 2; } /* 휴대폰: 이름 · 우선순위부터, 사진 · 링크는 아래 */
+  .kw-form .kn-row .sm-lab { padding-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .kw .kp-go { transition: none; } }
+.kw-list .kn-item:not(:has(.kw-start)) .kp-card { padding-right: 16px; }
