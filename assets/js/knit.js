@@ -8,7 +8,7 @@
  *   patterns : 도안 { id, name, catId, source, files: [{ id, name, type, size, pages }], pages(전체 쪽), thumb: { id | src }(첫 쪽), cover: { id, thumb, kind: photo|page, page }(따로 정한 대표 사진, 없으면 첫 쪽), createdAt(등록일) }
  *   notes    : 정리본 { id: 도안 id, patternId, body, edited(사용자가 고침), model, at, draft(다시 생성한 정리본), draftAt, prev(바꾸기 전) }
  *   memos    : 사용자 메모 { id: 도안 id, patternId, text }  — 정리본과 따로 저장
- *   marks    : 단수 { id: 도안 id, patternId, n } · 마지막 쪽 { id: 도안id--p0|p1|me, patternId, page } (사람마다 한 건)
+ *   marks    : 단수 { id: 도안 id, patternId, n } · 마지막 쪽 { id: 도안id--p0|p1|me, patternId, page } (사람마다 한 건) · 뜨개질 시간 { id: tm-도안id-날짜-사람, patternId, kind: "time", date, who, sec } (knit-time.js)
  *   journals : 제작 일지 { id, workId, date, photos, text, createdAt }
  *   challenges : 챌린지 { id, name, type: count|period|habit|piece|collection|total, catId, art(그림 키), goal, start, end, unit: day|week|month, per(주기마다 횟수), items: [{ id, name }], workId(작품 완성형), note, again(다시 도전한 원본), createdAt }
  *   records  : 챌린지 기록 { id, challengeId, date, qty, photos, note, itemId(컬렉션 항목), createdAt }
@@ -200,6 +200,7 @@ JJ.knit = (function () {
   const one = (coll) => (id) => doc.items[coll].find((x) => x.id === id) || null;
   const note = one("notes"), memo = one("memos"), mark = one("marks");
   const worksOf = (patternId) => works().filter((w) => w.patternId === patternId);
+  const marksOf = (patternId) => doc.items.marks.filter((x) => x.patternId === patternId); // 뜨개질 시간(kind: "time") 등 — knit-time.js
 
   /* ---------- 같은 작품 묶음 (반복 제작) ---------- */
   // groupId 가 있으면 그것, 없으면 「같은 작품 만들기」로 이어진 처음 작품(again). 이름이 같다고 묶지 않음
@@ -304,5 +305,5 @@ JJ.knit = (function () {
   }
 
   const newId = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  return { AIMS, allocOf, sumAlloc, mainAim, givenOf, BLOOM, bloomOf, group, groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
+  return { AIMS, allocOf, sumAlloc, mainAim, givenOf, BLOOM, bloomOf, group, groupKey, groups, runs, times, qtyOf, pieces, journals, challenge, challenges, challengesOf, linkId, linksOf, recordsOf, record, progress, unitKey, dayNo, works, wips, work, isWip, isDay, span, period, elapsed, average, today, commit, cats, cat, inCat, patterns, pattern, patternsInCat, note, memo, mark, marksOf, worksOf, send, newId, attachCloud, refresh, syncState: () => sync };
 })();

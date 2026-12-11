@@ -1,0 +1,61 @@
+/* =========================================================
+   조안코안 › 뜨개질 시간 재기 (사용자 요청 2026-12-11, v4.1) — knit-time.js 와 한 쌍
+   ① 도안 열람 화면 「오늘의 뜨개질」 카드 안 시계 줄(.kt-now)
+   ② 시간 기록 창(.kt-dialog: 오늘 · 전체 · 작품 완성까지 · 날짜별)
+   ③ 칸 세기 창 위 줄의 작은 시계(.kt-chip)
+   색은 팔레트 + 조안코안 열람 화면 값(--kd-*)만. 누르는 곳 44px 이상.
+   ========================================================= */
+
+/* ① 카드 안 시계 줄 — 네이비 카드 위 */
+.kp-desk .kt-now { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; min-width: 0; padding: 8px 8px 10px; border-radius: 18px; background: rgba(255, 247, 214, .1); }
+.kp-desk .kt-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 247, 214, .16); color: var(--kd-butter); }
+.kp-desk .kt-play .kp-ic { width: 20px; height: 20px; }
+.kp-desk .kt-play .kp-ic path { fill: currentColor; }
+.kp-desk .kt-now.is-on .kt-play { background: var(--kd-butter-2); color: var(--navy); }
+.kp-desk .kt-now.is-on .kt-play .kp-ic path { fill: none; stroke-width: 2.6; }
+.kp-desk .kt-now__clock { min-width: 0; font-size: 1.375rem; font-weight: var(--fw-3); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--cloud-puff); }
+.kp-desk .kt-now.is-on .kt-now__clock { color: var(--kd-butter-2); }
+.kp-desk .kt-now__sub { grid-column: 1 / -1; padding-left: 4px; }
+.kp-desk .kt-log { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(255, 247, 214, .16); color: var(--cloud-puff); font-size: .8125rem; white-space: nowrap; }
+.kp-desk .kt-log:hover, .kp-desk .kt-play:hover { background: rgba(255, 247, 214, .26); }
+.kp-desk .kt-now.is-on .kt-play:hover { background: var(--kd-butter); }
+
+/* ② 시간 기록 창 */
+.kp-desk .kt-dialog { width: min(560px, calc(100vw - 24px)); border: 0; border-radius: 26px; background: var(--kd-card); color: var(--navy); box-shadow: 0 24px 60px -24px rgba(31, 58, 95, .55); }
+.kp-desk .kt-dialog > header { padding: 10px 10px 10px 8px; border-bottom: 0; }
+.kp-desk .kt-dialog h2 { font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); }
+.kt-body { display: flex; flex-direction: column; gap: 16px; padding: 4px 20px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.kt-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.kt-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 12px 10px; border-radius: 18px; background: var(--kd-sky); }
+.kt-tile b { font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); }
+.kt-tile small { font-size: .75rem; color: var(--c-ink); opacity: .8; }
+.kt-tile--main { background: var(--kd-butter); }
+.kt-sec h3 { margin: 0 0 8px; font-size: .9375rem; font-weight: var(--fw-4); color: var(--navy); }
+.kt-works, .kt-days { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.kt-works li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 6px 14px; border-radius: 16px; background: var(--kd-sage); }
+.kt-works span { display: flex; flex-direction: column; min-width: 0; }
+.kt-works small { font-size: .75rem; color: var(--kd-sage-ink); }
+.kt-works b, .kt-day b { flex: none; font-weight: var(--fw-4); font-variant-numeric: tabular-nums; }
+.kt-day { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 4px 2px 12px; border-radius: 16px; background: var(--kd-ground); }
+.kt-day__d { flex: none; width: 11.5em; font-size: .875rem; white-space: nowrap; }
+.kt-day__d em { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--kd-butter-2); font-style: normal; font-size: .75rem; }
+.kt-bar { flex: 1; min-width: 30px; height: 8px; border-radius: 999px; background: var(--kd-beige-2); overflow: hidden; }
+.kt-bar i { display: block; height: 100%; border-radius: inherit; background: var(--kd-sky-2); }
+.kt-day b { min-width: 5.5em; text-align: right; font-size: .9375rem; }
+.kt-mini { flex: none; min-width: 48px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--navy); font-size: .8125rem; opacity: .75; }
+.kt-mini:hover { background: var(--kd-beige); opacity: 1; }
+.kt-mini--go { background: var(--navy); color: var(--cloud-puff); opacity: 1; }
+.kt-mini--go:hover { background: var(--navy); }
+.kt-day.is-fix { background: var(--kd-butter); }
+.kt-fix { flex: 1; display: flex; gap: 8px; }
+.kt-fix label { display: flex; align-items: center; gap: 4px; font-size: .875rem; }
+.kt-fix input { width: 3.2em; height: 40px; padding: 0 8px; border: 1px solid var(--kd-beige-2); border-radius: 12px; background: var(--kd-card); color: var(--navy); font: inherit; text-align: center; }
+.kt-empty, .kt-note { margin: 0; font-size: .8125rem; color: var(--c-ink); opacity: .75; }
+
+/* ③ 칸 세기 창 위 줄의 작은 시계 */
+dialog.kq.jc .kq-extra { flex: none; display: flex; }
+dialog.kq.jc .kt-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 6px; border: 1px solid var(--jc-border); border-radius: var(--jc-r-pill); background: var(--jc-surface); color: var(--jc-text); font: inherit; font-size: .9375rem; }
+dialog.kq.jc .kt-chip i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--jc-chip); font-style: normal; font-size: .6875rem; letter-spacing: -.08em; }
+dialog.kq.jc .kt-chip b { font-weight: var(--fw-4); font-variant-numeric: tabular-nums; }
+dialog.kq.jc .kt-chip[aria-pressed="true"] i { background: var(--jc-butter); color: var(--navy); }
+@media (max-width: 640px) { dialog.kq.jc .kt-chip { padding-right: 10px; } }

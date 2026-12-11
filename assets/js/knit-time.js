@@ -1,0 +1,155 @@
+/**
+ * 조안코안 › 뜨개질 시간 재기 (사용자 요청 2026-12-11, v4.1)
+ * ---------------------------------------------------------
+ *   JJ.knitTime  도안 보기에서 뜨개질하는 동안 시간을 잼 → 날짜별 · 도안 전체 · 작품 완성까지 걸린 시간
+ *
+ * 저장: 서버를 바꾸지 않고 조안코안의 marks(도안에 딸린 기록)에 하루 한 건
+ *   { id: "tm-도안id-20261211-p1", patternId, kind: "time", date: "2026-12-11", who: "p0|p1|me", sec }
+ *   → 드라이브 knit.json 으로 올라가 두 사람 기기에서 같이 보이고, 도안을 지우면 함께 지워짐
+ *   합계(오늘 · 전체 · 작품)는 저장하지 않고 계산.
+ * 재는 중: 이 기기 localStorage(jj.knit.time) 에 { run: { pid, who, at }, buf: { "pid|날짜|who": 초 } }
+ *   1초마다 지난 시간을 오늘 날짜 칸에 더함(한국 날짜 기준이라 자정이 지나면 다음 날로).
+ *   화면을 떠나 있던 사이가 5분(GAP)을 넘으면 그 사이는 세지 않고 멈춤 — 깜빡 켜 둔 채 잠들어도 몇 시간씩 쌓이지 않게.
+ *   드라이브에는 멈출 때 · 도안 화면을 나갈 때 · 앱을 내릴 때 · 재는 동안 5분마다 보냄(저장 횟수 줄이기).
+ */
+(function () {
+  const D = () => JJ.knit;
+  const KEY = "jj.knit.time";
+  const GAP = 5 * 60 * 1000;   // 이보다 오래 화면을 떠나 있었으면 그 사이는 빼고 멈춤
+  const FLUSH = 5 * 60 * 1000; // 재는 동안 드라이브에 보내는 간격
+  const DAY_MAX = 24 * 3600;
+
+  const me = () => { const u = JJ.cloud && JJ.cloud.user && JJ.cloud.user(), i = u && u.name ? JJ.config.people.findIndex((p) => p && u.name.includes(p)) : -1; return i >= 0 ? `p${i}` : "me"; };
+  const today = () => D().today();
+  const recId = (pid, date, who) => `tm-${pid}-${date.replace(/-/g, "")}-${who}`.slice(0, 60);
+
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); return { run: s.run && s.run.pid ? s.run : null, buf: s.buf && typeof s.buf === "object" ? s.buf : {} }; } catch (e) { return { run: null, buf: {} }; } }
+  let st = load(), lastFlush = Date.now(), timer = 0;
+  const subs = new Set();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const emit = (info) => subs.forEach((f) => { try { f(info || {}); } catch (e) {} });
+
+  /* ---------- 저장된 기록 (계산만) ---------- */
+  const recs = (pid) => D().marksOf(pid).filter((x) => x.kind === "time" && D().isDay(x.date));
+  // 도안 하나의 날짜별 초 { "2026-12-11": 초 } — 저장된 것 + 아직 안 보낸 것 + 지금 재는 중인 것
+  function byDay(pid) {
+    const out = {};
+    recs(pid).forEach((r) => { out[r.date] = (out[r.date] || 0) + (Number(r.sec) || 0); });
+    Object.entries(st.buf).forEach(([k, s]) => { const [p, d] = k.split("|"); if (p === pid) out[d] = (out[d] || 0) + s; });
+    if (st.run && st.run.pid === pid) { const d = today(); out[d] = (out[d] || 0) + live(); }
+    return out;
+  }
+  const live = () => (st.run ? Math.max(0, Math.min(GAP, Date.now() - st.run.at)) / 1000 : 0);
+  const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+  const days = (pid) => Object.entries(byDay(pid)).filter(([, s]) => s >= 1).map(([date, sec]) => ({ date, sec })).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const todayOf = (pid) => byDay(pid)[today()] || 0;
+  const total = (pid) => sum(byDay(pid));
+  // 모든 도안을 합친 오늘(하루) 뜬 시간
+  function todayAll() { return D().patterns().reduce((s, p) => s + todayOf(p.id), 0); }
+  // 작품 완성까지 걸린 시간: 연결한 도안의 기록 중 시작일 ~ 완성일(제작 중이면 오늘) 사이. 기록이 없으면 null
+  function ofWork(w) {
+    if (!w || !w.patternId) return null;
+    const end = D().isWip(w) ? today() : w.date, from = D().isDay(w.start) ? w.start : "";
+    const s = sum(Object.fromEntries(Object.entries(byDay(w.patternId)).filter(([d]) => d >= from && (!end || d <= end))));
+    return s >= 60 ? s : null;
+  }
+
+  /* ---------- 재기 ---------- */
+  function tick() {
+    if (!st.run) return;
+    const now = Date.now(), gap = now - st.run.at;
+    if (gap > GAP || gap < 0) { st.run = null; save(); flush(); emit({ cut: true }); return; }
+    const k = `${st.run.pid}|${today()}|${st.run.who}`;
+    st.buf[k] = (st.buf[k] || 0) + gap / 1000;
+    st.run.at = now;
+    save();
+    if (now - lastFlush > FLUSH) flush();
+  }
+  function loop() { tick(); emit(); }
+  function wake() {
+    if (subs.size && !timer) timer = setInterval(loop, 1000);
+    if (!subs.size && timer) { clearInterval(timer); timer = 0; }
+  }
+  const running = (pid) => !!st.run && (!pid || st.run.pid === pid);
+  function start(pid) {
+    if (!D().pattern(pid)) return;
+    if (st.run && st.run.pid !== pid) stop();
+    if (!st.run) { st.run = { pid, who: me(), at: Date.now() }; save(); }
+    emit();
+  }
+  // 멈춤 → 오늘 칸에 더하고 드라이브로. 돌려주는 값: 이번에 멈춘 도안의 오늘 시간(초)
+  function stop() {
+    if (!st.run) return 0;
+    const pid = st.run.pid;
+    tick();
+    st.run = null; save(); flush(); emit();
+    return todayOf(pid);
+  }
+  const toggle = (pid) => (running(pid) ? stop() : start(pid));
+
+  // 아직 안 보낸 시간을 marks 로 (하루 · 사람마다 한 건, 저장된 초에 더해 덮어씀)
+  function flush() {
+    lastFlush = Date.now();
+    const ops = [];
+    Object.entries(st.buf).forEach(([k, s]) => {
+      const [pid, date, who] = k.split("|");
+      if (!D().pattern(pid)) { delete st.buf[k]; return; } // 그사이 지워진 도안
+      const id = recId(pid, date, who), was = Number((D().mark(id) || {}).sec) || 0;
+      ops.push({ coll: "marks", item: { id, patternId: pid, kind: "time", date, who, sec: Math.min(DAY_MAX, Math.round(was + s)) } });
+    });
+    if (!ops.length) return;
+    try {
+      for (let i = 0; i < ops.length; i += 40) D().send(ops.slice(i, i + 40));
+      st.buf = {}; save();
+    } catch (e) { /* 저장 공간 부족 — 다음에 다시 */ }
+  }
+  // 하루 시간 고치기(깜빡 켜 둔 경우 등): 그날 합계를 sec 로 — 다른 사람 기록은 두고 내 기록만 맞춤
+  function setDay(pid, date, sec) {
+    if (!D().pattern(pid) || !D().isDay(date)) return;
+    if (st.run && st.run.pid === pid && date === today()) stop();
+    flush();
+    const who = me(), id = recId(pid, date, who);
+    const others = recs(pid).filter((r) => r.date === date && r.id !== id).reduce((a, r) => a + (Number(r.sec) || 0), 0);
+    D().send([{ coll: "marks", item: { id, patternId: pid, kind: "time", date, who, sec: Math.max(0, Math.min(DAY_MAX, Math.round(sec - others))) } }]);
+    emit();
+  }
+
+  // 화면이 볼 때만 1초마다 다시 그림. 돌려주는 함수로 그만 봄
+  function watch(fn) { subs.add(fn); wake(); return () => { subs.delete(fn); wake(); }; }
+
+  /* ---------- 글자 ---------- */
+  const two = (n) => String(n).padStart(2, "0");
+  // 시계: 0:05:09
+  const clock = (sec) => { const s = Math.floor(sec); return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
+  // 말: 1시간 5분 · 12분 · 1분 미만
+  function text(sec) {
+    const m = Math.floor(sec / 60), h = Math.floor(m / 60);
+    if (m < 1) return sec >= 1 ? "1분 미만" : "0분";
+    return h ? `${h}시간${m % 60 ? ` ${m % 60}분` : ""}` : `${m}분`;
+  }
+
+  // 칸 세기 창 위 줄에 넣는 작은 시계(지금 재는 도안 · 오늘 시간 · 멈춤/다시)
+  function chip(pid) {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "kt-chip";
+    const paint = () => {
+      const on = running(pid);
+      el.setAttribute("aria-pressed", String(on));
+      el.setAttribute("aria-label", `오늘 뜬 시간 ${text(todayOf(pid))} — ${on ? "눌러서 멈추기" : "눌러서 다시 재기"}`);
+      el.innerHTML = `<i aria-hidden="true">${on ? "❚❚" : "▶"}</i><b>${clock(todayOf(pid))}</b>`;
+    };
+    el.addEventListener("click", () => { toggle(pid); paint(); });
+    paint();
+    let un = null;
+    un = watch(() => { if (!el.isConnected && un) { un(); un = null; return; } paint(); });
+    return el;
+  }
+
+  // 다른 탭 · 창에서 바꾼 상태를 따라감
+  window.addEventListener("storage", (e) => { if (e.key === KEY) { st = load(); emit(); } });
+  // 앱을 내리면 지금까지 잰 것을 보냄(재기는 이어짐 — 돌아왔을 때 5분을 넘었으면 그 사이는 빼고 멈춤)
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { tick(); flush(); } else if (st.run) loop(); });
+  window.addEventListener("pagehide", () => { tick(); flush(); });
+
+  JJ.knitTime = { start, stop, toggle, running, todayOf, todayAll, total, days, byDay, ofWork, setDay, flush, watch, clock, text, chip, GAP };
+})();

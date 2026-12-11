@@ -417,6 +417,7 @@ JJ.views.knit = (function () {
                 ${row("시작일", w.start ? JJ.date.long(w.start) : "")}
                 ${row("완성일", wip ? "" : JJ.date.long(w.date))}
                 ${row("제작 기간", period == null ? "" : daysText(w))}
+                ${row(wip ? "지금까지 뜬 시간" : "뜨개질 시간", JJ.knitTime && JJ.knitTime.ofWork(w) ? esc(JJ.knitTime.text(JJ.knitTime.ofWork(w))) : "")}
                 ${row(rs.filter((r) => !D().isWip(r)).length > 1 ? "이번 수량" : "완성 수량", wip ? "" : esc(aimsOf(w)))}
                 ${row("선물", [g.to ? `${g.to}에게` : "", g.date ? `${JJ.date.long(g.date)} 전달` : "", given ? `${JJ.num(given)}개 전함` : "", g.note].filter(Boolean).map((t) => `<span class="kn-line">${esc(t)}</span>`).join(""))}
                 ${row("제작자", w.maker === 0 || w.maker === 1 ? esc(people()[w.maker]) : "")}

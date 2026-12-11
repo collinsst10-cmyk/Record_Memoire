@@ -375,7 +375,7 @@
     pages: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     note: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 13.5h6M9 17h4"/>', focus: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', prev: '<path d="M14.5 6l-6 6 6 6"/>', next: '<path d="M9.5 6l6 6-6 6"/>',
-    rows: '<path d="M5 7h14M5 12h14M5 17h9"/>', play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    rows: '<path d="M5 7h14M5 12h14M5 17h9"/>', play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M9 5.5v13M15 5.5v13"/>',
   };
   const ic = (k) => `<svg class="kp-ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
 
@@ -422,6 +422,12 @@
           <section class="kp-card2 kp-start" aria-label="뜨개질 시작">
             <h2>오늘의 뜨개질</h2>
             <p data-startsub></p>
+            <div class="kt-now" data-tnow>
+              <button type="button" class="kt-play" data-timer aria-pressed="false" aria-label="뜨개질 시간 재기">${ic("play")}</button>
+              <b class="kt-now__clock" data-tclock>0:00:00</b>
+              <button type="button" class="kt-log" data-tlog>시간 기록</button>
+              <small class="kt-now__sub" data-tsub>오늘 뜬 시간</small>
+            </div>
             <button type="button" class="kp-start__go" data-count>${ic("play")}<span data-startlbl>뜨개질 시작</span></button>
           </section>
           <section class="kp-card2 kp-card2--butter kp-row-count" aria-label="단수 카운터">
@@ -442,6 +448,10 @@
       <dialog class="kp-dialog" data-pages-dialog aria-label="쪽 목록">
         <header><h2>쪽 목록</h2><button type="button" class="kp-control" data-close-pages aria-label="닫기">×</button></header>
         <nav class="kp-rail" data-rail aria-label="쪽 선택"></nav>
+      </dialog>
+      <dialog class="kp-dialog kt-dialog" data-time-dialog aria-label="뜨개질 시간">
+        <header><h2>뜨개질 시간</h2><button type="button" class="kp-control" data-close-time aria-label="닫기">×</button></header>
+        <div class="kt-body" data-tbody></div>
       </dialog>
       <dialog class="kp-dialog" data-notes-dialog aria-label="도안 메모 · 완성 작품">
         <header><div class="kp-tabs" role="tablist" aria-label="도안 기록"><button type="button" role="tab" data-tab="sum" aria-selected="false" hidden>정리본</button><button type="button" role="tab" data-tab="memo" aria-selected="true">메모</button><button type="button" role="tab" data-tab="works" aria-selected="false">완성 작품</button></div><button type="button" class="kp-control" data-close-notes aria-label="닫기">×</button></header>
@@ -486,6 +496,46 @@
       $("[data-startlbl]").textContent = done ? "이어서 뜨기" : "뜨개질 시작";
     }
     let nIn = null;
+
+    /* ---------- 뜨개질 시간 (knit-time.js) — 「뜨개질 시작」을 누르면 재기 시작, 이 화면을 나가면 멈춤 ---------- */
+    const T = JJ.knitTime, timeDialog = $("[data-time-dialog]");
+    let fixing = "";
+    function paintTime() {
+      const on = T.running(id), now = T.todayOf(id), all = T.total(id), btn = $("[data-timer]");
+      $("[data-tclock]").textContent = T.clock(now);
+      $("[data-tsub]").textContent = all < 1 && !on ? "뜨개질 시작을 누르면 시간을 재요" : `${on ? "재는 중" : "오늘"} · 이 도안 전체 ${T.text(all)}`;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.setAttribute("aria-label", on ? "뜨개질 시간 멈추기" : "뜨개질 시간 재기");
+      btn.innerHTML = ic(on ? "pause" : "play");
+      $("[data-tnow]").classList.toggle("is-on", on);
+    }
+    // 시간 기록 창: 오늘 · 전체 · 완성 작품별 · 날짜별(고치기)
+    function timeHtml() {
+      const ds = T.days(id), top = Math.max(1, ...ds.map((d) => d.sec)), all = T.total(id), here = T.todayOf(id), every = T.todayAll();
+      const ws = D().worksOf(id).map((w) => ({ w, s: T.ofWork(w) })).filter((x) => x.s);
+      const tile = (b, t, cls) => `<div class="kt-tile${cls ? ` ${cls}` : ""}"><b>${b}</b><small>${t}</small></div>`;
+      const row = (d) => fixing === d.date
+        ? `<li class="kt-day is-fix"><span class="kt-day__d">${esc(JJ.date.monthDay(d.date, true))}</span>
+            <span class="kt-fix"><label><input data-fixh inputmode="numeric" maxlength="2" value="${Math.floor(d.sec / 3600)}" aria-label="시간">시간</label><label><input data-fixm inputmode="numeric" maxlength="2" value="${Math.floor(d.sec / 60) % 60}" aria-label="분">분</label></span>
+            <button type="button" class="kt-mini kt-mini--go" data-fixok="${d.date}">저장</button><button type="button" class="kt-mini" data-fixno>취소</button></li>`
+        : `<li class="kt-day"><span class="kt-day__d">${esc(JJ.date.monthDay(d.date, true))}${d.date === D().today() ? " <em>오늘</em>" : ""}</span>
+            <span class="kt-bar"><i style="width:${Math.max(4, Math.round((d.sec / top) * 100))}%"></i></span><b>${T.text(d.sec)}</b>
+            <button type="button" class="kt-mini" data-fix="${d.date}" aria-label="${esc(JJ.date.monthDay(d.date))} 시간 고치기">고치기</button></li>`;
+      return `<div class="kt-tiles">${tile(T.text(here), "오늘 이 도안")}${tile(T.text(every), "오늘 모든 도안")}${tile(T.text(all), `이 도안 전체${ds.length ? ` · ${ds.length}일` : ""}`, "kt-tile--main")}</div>
+        ${ws.length ? `<section class="kt-sec"><h3>작품 완성까지</h3><ul class="kt-works">${ws.map((x) => `<li><span>${esc(x.w.name)}<small>${D().isWip(x.w) ? "만드는 중" : JJ.date.dot(x.w.date)}</small></span><b>${T.text(x.s)}</b></li>`).join("")}</ul></section>` : ""}
+        <section class="kt-sec"><h3>날짜별</h3>${ds.length ? `<ul class="kt-days">${ds.map(row).join("")}</ul>` : `<p class="kt-empty">아직 잰 시간이 없어요. 「뜨개질 시작」을 누르면 이 도안을 보는 동안 시간을 재요.</p>`}</section>
+        <p class="kt-note">이 도안 화면을 나가면 멈춰요. 화면을 5분 넘게 떠나 있으면 그 사이는 빼고 멈춰요.</p>`;
+    }
+    const drawTime = () => { if (timeDialog.open) $("[data-tbody]").innerHTML = timeHtml(); };
+    let lastSec = -1;
+    const unTime = T.watch((info) => {
+      if (!alive) return;
+      paintTime();
+      if (info.cut) JJ.toast("화면을 오래 떠나 있어서 뜨개질 시간을 멈췄어요. 그 사이는 빼고 셌어요.");
+      const s = Math.floor(T.todayOf(id) / 60); // 기록 창은 1분마다만 다시 그림(고치는 중이면 그대로)
+      if (s !== lastSec && !fixing) { lastSec = s; drawTime(); }
+    });
+    paintTime();
 
     /* ---------- 원본 뷰어 ---------- */
     const stage = $("[data-stage]"), paper = $("[data-paper]"), pageIn = $("[data-page]"), rail = $("[data-rail]");
@@ -877,6 +927,16 @@
       else if ("acts" in s) setActs(actions.hidden);
       else if ("closePages" in s) pagesDialog.close();
       else if ("closeNotes" in s) notesDialog.close();
+      else if ("timer" in s) { T.toggle(id); paintTime(); }
+      else if ("tlog" in s) { setActs(false); fixing = ""; timeDialog.showModal(); drawTime(); }
+      else if ("closeTime" in s) timeDialog.close();
+      else if (s.fix) { fixing = s.fix; drawTime(); timeDialog.querySelector("[data-fixh]")?.focus(); }
+      else if ("fixno" in s) { fixing = ""; drawTime(); }
+      else if (s.fixok) {
+        const num = (q) => Math.max(0, Number(String(timeDialog.querySelector(q)?.value || "").replace(/\D/g, "")) || 0);
+        const sec = Math.min(24 * 3600, num("[data-fixh]") * 3600 + Math.min(59, num("[data-fixm]")) * 60);
+        T.setDay(id, s.fixok, sec); fixing = ""; drawTime(); paintTime(); JJ.toast("뜨개질 시간을 고쳤어요.");
+      }
       else if ("wake" in s) toggleWake();
       else if (s.zoom) setZoom(zoom * (s.zoom === "1" ? 1.2 : 1 / 1.2));
       else if ("fit" in s) { setZoom(1); stage.scrollLeft = 0; setActs(false); }
@@ -893,7 +953,8 @@
         setActs(false);
         const at = page, mine = doc;
         countViewer?.close();
-        countViewer = JJ.knitCount.open({ title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) });
+        T.start(id);
+        countViewer = JJ.knitCount.open({ head: T.chip(id), title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) });
       }
       else if ("fold" in s) { setActs(false); notesDialog.showModal(); if (!pane.childElementCount) drawPane(true); }
       else if (s.cnt) { setN(n + Number(s.cnt)); }
@@ -942,6 +1003,7 @@
       if (!p) { if (alive) JJ.router.go("/knit/patterns"); return; }
       drawHead();
       paintSide();
+      paintTime(); if (!fixing) drawTime();
       const m = Number((D().mark(id) || {}).n) || 0;
       if (m !== savedN && n === savedN && document.activeElement !== nIn) { n = savedN = m; nIn.value = n; paintStart(); }
       const key = fingerprint(p);
@@ -976,6 +1038,9 @@
 
     return () => {
       onHide();
+      if (T.running(id)) { const s = T.stop(); if (s >= 60) JJ.toast(`오늘 이 도안을 ${T.text(s)} 떴어요. 시간을 저장했어요.`); }
+      unTime();
+      if (timeDialog.open) timeDialog.close();
       alive = false;
       stage.removeEventListener("scroll", trackPosition);
       if (run) run.stop = true;
