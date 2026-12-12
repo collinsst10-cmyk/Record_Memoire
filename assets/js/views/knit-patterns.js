@@ -505,8 +505,8 @@
       $("[data-tclock]").textContent = T.clock(now);
       $("[data-tsub]").textContent = all < 1 && !on ? "뜨개질 시작을 누르면 시간을 재요" : `${on ? "재는 중" : "오늘"} · 이 도안 전체 ${T.text(all)}`;
       btn.setAttribute("aria-pressed", String(on));
-      btn.setAttribute("aria-label", on ? "뜨개질 시간 멈추기" : "뜨개질 시간 재기");
-      btn.innerHTML = ic(on ? "pause" : "play");
+      btn.setAttribute("aria-label", on ? "뜨개질 시간 끝내기" : "뜨개질 시간 재기");
+      btn.innerHTML = on ? "<span>끝</span>" : ic("play");
       $("[data-tnow]").classList.toggle("is-on", on);
     }
     // 시간 기록 창: 오늘 · 전체 · 완성 작품별 · 날짜별(고치기)
@@ -524,14 +524,13 @@
       return `<div class="kt-tiles">${tile(T.text(here), "오늘 이 도안")}${tile(T.text(every), "오늘 모든 도안")}${tile(T.text(all), `이 도안 전체${ds.length ? ` · ${ds.length}일` : ""}`, "kt-tile--main")}</div>
         ${ws.length ? `<section class="kt-sec"><h3>작품 완성까지</h3><ul class="kt-works">${ws.map((x) => `<li><span>${esc(x.w.name)}<small>${D().isWip(x.w) ? "만드는 중" : JJ.date.dot(x.w.date)}</small></span><b>${T.text(x.s)}</b></li>`).join("")}</ul></section>` : ""}
         <section class="kt-sec"><h3>날짜별</h3>${ds.length ? `<ul class="kt-days">${ds.map(row).join("")}</ul>` : `<p class="kt-empty">아직 잰 시간이 없어요. 「뜨개질 시작」을 누르면 이 도안을 보는 동안 시간을 재요.</p>`}</section>
-        <p class="kt-note">이 도안 화면을 나가면 멈춰요. 화면을 5분 넘게 떠나 있으면 그 사이는 빼고 멈춰요.</p>`;
+        <p class="kt-note">「끝」을 누를 때까지 화면을 끄거나 앱을 닫아도 계속 재요. 깜빡 켜 둔 날은 「고치기」로 바로잡아 주세요.</p>`;
     }
     const drawTime = () => { if (timeDialog.open) $("[data-tbody]").innerHTML = timeHtml(); };
     let lastSec = -1;
     const unTime = T.watch((info) => {
       if (!alive) return;
       paintTime();
-      if (info.cut) JJ.toast("화면을 오래 떠나 있어서 뜨개질 시간을 멈췄어요. 그 사이는 빼고 셌어요.");
       const s = Math.floor(T.todayOf(id) / 60); // 기록 창은 1분마다만 다시 그림(고치는 중이면 그대로)
       if (s !== lastSec && !fixing) { lastSec = s; drawTime(); }
     });
@@ -927,7 +926,7 @@
       else if ("acts" in s) setActs(actions.hidden);
       else if ("closePages" in s) pagesDialog.close();
       else if ("closeNotes" in s) notesDialog.close();
-      else if ("timer" in s) { T.toggle(id); paintTime(); }
+      else if ("timer" in s) { const on = T.running(id), sec = T.toggle(id); paintTime(); if (on) JJ.toast(`오늘 이 도안을 ${T.text(sec)} 떴어요. 시간을 저장했어요.`); }
       else if ("tlog" in s) { setActs(false); fixing = ""; timeDialog.showModal(); drawTime(); }
       else if ("closeTime" in s) timeDialog.close();
       else if (s.fix) { fixing = s.fix; drawTime(); timeDialog.querySelector("[data-fixh]")?.focus(); }
@@ -1038,7 +1037,7 @@
 
     return () => {
       onHide();
-      if (T.running(id)) { const s = T.stop(); if (s >= 60) JJ.toast(`오늘 이 도안을 ${T.text(s)} 떴어요. 시간을 저장했어요.`); }
+      T.flush(); // 재기는 멈추지 않음 — 「끝」을 누를 때까지 이어서 셈(사용자 요청 2026-12-12)
       unTime();
       if (timeDialog.open) timeDialog.close();
       alive = false;

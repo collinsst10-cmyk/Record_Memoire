@@ -1,5 +1,5 @@
 /* =========================================================
-   조안코안 › 뜨개질 시간 재기 (사용자 요청 2026-12-11, v4.1) — knit-time.js 와 한 쌍
+   조안코안 › 뜨개질 시간 재기 (사용자 요청 2026-12-11, v4.1 · 「끝」 누를 때까지 계속 세기 v4.2.1) — knit-time.js 와 한 쌍
    ① 도안 열람 화면 「오늘의 뜨개질」 카드 안 시계 줄(.kt-now)
    ② 시간 기록 창(.kt-dialog: 오늘 · 전체 · 작품 완성까지 · 날짜별)
    ③ 칸 세기 창 위 줄의 작은 시계(.kt-chip)
@@ -12,7 +12,7 @@
 .kp-desk .kt-play .kp-ic { width: 20px; height: 20px; }
 .kp-desk .kt-play .kp-ic path { fill: currentColor; }
 .kp-desk .kt-now.is-on .kt-play { background: var(--kd-butter-2); color: var(--navy); }
-.kp-desk .kt-now.is-on .kt-play .kp-ic path { fill: none; stroke-width: 2.6; }
+.kp-desk .kt-play span { font-size: .9375rem; font-weight: var(--fw-4); } /* 재는 중에는 「끝」 (v4.2.1) */
 .kp-desk .kt-now__clock { min-width: 0; font-size: 1.375rem; font-weight: var(--fw-3); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--cloud-puff); }
 .kp-desk .kt-now.is-on .kt-now__clock { color: var(--kd-butter-2); }
 .kp-desk .kt-now__sub { grid-column: 1 / -1; padding-left: 4px; }
@@ -55,7 +55,7 @@
 /* ③ 칸 세기 창 위 줄의 작은 시계 */
 dialog.kq.jc .kq-extra { flex: none; display: flex; }
 dialog.kq.jc .kt-chip { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 6px; border: 1px solid var(--jc-border); border-radius: var(--jc-r-pill); background: var(--jc-surface); color: var(--jc-text); font: inherit; font-size: .9375rem; }
-dialog.kq.jc .kt-chip i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--jc-chip); font-style: normal; font-size: .6875rem; letter-spacing: -.08em; }
+dialog.kq.jc .kt-chip i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--jc-chip); font-style: normal; font-size: .75rem; }
 dialog.kq.jc .kt-chip b { font-weight: var(--fw-4); font-variant-numeric: tabular-nums; }
 dialog.kq.jc .kt-chip[aria-pressed="true"] i { background: var(--jc-butter); color: var(--navy); }
 @media (max-width: 640px) { dialog.kq.jc .kt-chip { padding-right: 10px; } }
