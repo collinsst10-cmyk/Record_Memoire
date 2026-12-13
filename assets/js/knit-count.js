@@ -1629,6 +1629,18 @@
     return Object.entries(saved?.projects || {}).filter(([, r]) => r && r.finished).map(([name, r]) => ({ name, on: r.won || "" }));
   }
 
+  // 도안 쪽(key) 하나의 진행 비율 0~1 — 끝까지 뜬 파트 = 1, 격자를 맞춘 쪽 = 완료 단 / 전체 단, 아직 안 맞춘 쪽 = 0 (계산만)
+  function partDone(key) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY(key)) || "null"); } catch (e) {}
+    if (!saved) return 0;
+    const recs = Object.values(saved.projects || {});
+    if (recs.some((r) => r && r.finished)) return 1;
+    const rows = Array.isArray(saved.g) ? Number(saved.g[5]) : 0, r = (saved.projects || {})[saved.project || ""] || {};
+    const cur = Number(r.cur ?? saved.cur) || 1;
+    return rows > 0 ? Math.max(0, Math.min(1, (cur - 1) / rows)) : 0;
+  }
+
   // 파트 그림 줄 (사용자 2026-12-13 「파트가 이미지로 · 비활성에서 완성하면 활성으로」): 도안 쪽마다 작은 그림 한 칸
   //   아직 = 흐린 흑백, 끝까지 뜬 파트 = 원래 색 + 버터 빛 + 체크. 칸 세기 위 줄과 도안 보기 머리 줄이 같이 씀
   //   o = { pages, at, keyOf(at) → 칸 세기 key, draw(at, 너비) → canvas, tag: "span"|"button" }
@@ -1637,7 +1649,7 @@
     const el = document.createElement("div");
     el.className = "jc jc-parts"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "파트 — 끝까지 뜨면 불이 켜져요");
     const tag = o.tag || "span", n = Math.max(1, o.pages | 0);
-    el.innerHTML = Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
+    el.innerHTML = `<span class="jc-parts__all" data-parts-all role="img"><i></i><b>0%</b><small>도안 전체</small></span>` + Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
     let alive = true;
     const slot = (at) => el.querySelector(`[data-part="${at}"]`);
     function paint(at = o.at) {
@@ -1648,6 +1660,12 @@
         s.setAttribute("aria-label", `${i}쪽 파트${on ? " 완성" : " 아직"}${i === at ? " · 지금 보는 쪽" : ""}`);
       }
       el.dataset.partsWon = String(won); el.title = `파트 ${n}개 중 ${won}개 완성`;
+      // 도안 전체 진행률(사용자 2026-12-13 「하나는 도안 전체 진행도」): 쪽마다 진행 비율의 평균 — 저장하지 않고 계산
+      let sum = 0; for (let i = 1; i <= n; i++) sum += partDone(o.keyOf(i));
+      const pct = Math.round((sum / n) * 100), all = el.querySelector("[data-parts-all]");
+      all.style.setProperty("--p", String(pct / 100)); all.querySelector("b").textContent = `${pct}%`;
+      all.classList.toggle("is-done", won === n);
+      all.setAttribute("aria-label", `도안 전체 진행률 ${pct}%, 파트 ${n}개 중 ${won}개 완성`);
     }
     function light(at) { const s = slot(at); if (!s) return; paint(); s.classList.remove("is-lit"); void s.offsetWidth; s.classList.add("is-lit"); }
     (async () => { // 그림은 한 장씩 차례로 (아이패드 메모리)

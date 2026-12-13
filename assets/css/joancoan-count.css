@@ -243,9 +243,9 @@ dialog.kq.jc .kq-party__bit.is-round { width: 10px; height: 10px; border-radius:
 /* ---------- 파트 그림 줄 (사용자 요청 2026-12-13 「진행률 너비를 줄이고 · 파트가 이미지로 · 완성하면 불이 들어오게」) ----------
    도안 쪽 하나 = 파트 한 칸(그 쪽 작은 그림). 아직 = 흐린 흑백, 끝까지 뜸 = 원래 색 + 버터 빛 + 체크, 지금 쪽 = 라벤더 테두리.
    칸 세기 위 줄(진행률 옆)과 도안 보기 머리 줄이 같이 씀 — 요소에 .jc 가 붙어 토큰을 씀. */
-.jc-parts { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 6px 4px; overflow-x: auto; scrollbar-width: none; }
+.jc-parts { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 4px; overflow-x: auto; scrollbar-width: none; }
 .jc-parts::-webkit-scrollbar { display: none; }
-.jc-part { --jc-part-w: 34px; --jc-part-h: 42px; position: relative; flex: none; width: var(--jc-part-w); height: var(--jc-part-h); padding: 0; border: 0; border-radius: 10px; background: var(--jc-chip); box-shadow: inset 0 0 0 1px var(--jc-border); color: var(--jc-text-soft); font: inherit; }
+.jc-part { --jc-part-w: 32px; --jc-part-h: 42px; position: relative; flex: none; width: var(--jc-part-w); height: var(--jc-part-h); padding: 0; border: 0; border-radius: 10px; background: var(--jc-chip); box-shadow: inset 0 0 0 1px var(--jc-border); color: var(--jc-text-soft); font: inherit; }
 button.jc-part { cursor: pointer; }
 .jc-part__img { position: absolute; inset: 2px; border-radius: 8px; background: var(--jc-surface) center / cover no-repeat; filter: grayscale(1); opacity: .35; transition: opacity var(--jc-slow) var(--jc-ease), filter var(--jc-slow) var(--jc-ease); }
 .jc-part__no { position: absolute; left: 50%; bottom: 3px; min-width: 16px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; background: rgba(255, 253, 251, .9); font-size: .6875rem; line-height: 15px; font-weight: var(--jc-w-strong); text-align: center; font-variant-numeric: tabular-nums; }
@@ -259,7 +259,16 @@ button.jc-part { cursor: pointer; }
 .jc-part.is-lit { animation: jc-part-lit 1300ms var(--jc-ease) 1; z-index: 1; }
 @keyframes jc-part-lit { 0% { transform: scale(1); filter: brightness(.8); } 35% { transform: scale(1.22); filter: brightness(1.25); box-shadow: 0 0 0 3px var(--jc-butter), 0 0 26px 8px rgba(246, 231, 168, 1); } 100% { transform: scale(1); filter: none; } }
 /* 칸 세기 위 줄: 진행률은 줄이고 남는 자리를 파트 줄에 */
-dialog.kq.jc.has-parts .kq-head .jc-progress { flex: 0 1 300px; min-width: 200px; }
+dialog.kq.jc.has-parts .kq-head .jc-progress { flex: 0 1 230px; min-width: 170px; gap: 10px; }
+dialog.kq.jc.has-parts .kq-head { gap: 10px; }
+dialog.kq.jc.has-parts .kq-name { max-width: 17%; }
 dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 1 1 auto; }
 @media (max-width: 760px) { dialog.kq.jc.has-parts .kq-head .jc-progress { flex-basis: 170px; min-width: 140px; } dialog.kq.jc .jc-part { --jc-part-w: 28px; --jc-part-h: 36px; } }
 @media (prefers-reduced-motion: reduce) { .jc-part.is-lit { animation: none; } .jc-part__img { transition: none; } }
+/* 도안 전체 진행률 (파트 줄 맨 앞): 작은 고리 + 「46% 도안 전체」 */
+.jc-parts__all { flex: none; display: grid; grid-template: "ring pct" auto "ring lab" auto / auto auto; align-items: center; column-gap: 7px; margin-right: 4px; padding: 0 12px 0 6px; height: 42px; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
+.jc-parts__all i { grid-area: ring; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, var(--jc-surface) 68%, transparent 70%), conic-gradient(var(--jc-prog-pink), var(--jc-prog-lav) calc(var(--p, 0) * 360deg), var(--jc-track) 0); transition: background var(--jc-prog) var(--jc-ease); }
+.jc-parts__all b { grid-area: pct; font-size: .9375rem; line-height: 1.1; font-weight: var(--jc-w-strong); color: var(--jc-accent); font-variant-numeric: tabular-nums; }
+.jc-parts__all small { grid-area: lab; font-size: .6875rem; line-height: 1.1; color: var(--jc-text-soft); white-space: nowrap; }
+.jc-parts__all.is-done { background: var(--jc-butter); box-shadow: 0 0 10px 1px rgba(246, 231, 168, .9); }
+@media (max-width: 760px) { .jc-parts__all small { display: none; } .jc-parts__all { grid-template: "ring pct" auto / auto auto; padding-right: 10px; } }
