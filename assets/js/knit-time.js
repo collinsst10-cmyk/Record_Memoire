@@ -8,14 +8,15 @@
  *   → 드라이브 knit.json 으로 올라가 두 사람 기기에서 같이 보이고, 도안을 지우면 함께 지워짐
  *   합계(오늘 · 전체 · 작품)는 저장하지 않고 계산.
  * 재는 중: 이 기기 localStorage(jj.knit.time) 에 { run: { pid, who, at }, buf: { "pid|날짜|who": 초 } }
- *   1초마다 지난 시간을 오늘 날짜 칸에 더함(한국 날짜 기준이라 자정이 지나면 다음 날로).
- *   화면을 떠나 있던 사이가 5분(GAP)을 넘으면 그 사이는 세지 않고 멈춤 — 깜빡 켜 둔 채 잠들어도 몇 시간씩 쌓이지 않게.
- *   드라이브에는 멈출 때 · 도안 화면을 나갈 때 · 앱을 내릴 때 · 재는 동안 5분마다 보냄(저장 횟수 줄이기).
+ *   at = 마지막으로 센 시각. 지난 시간을 한국 날짜별로 나눠 더함(자정을 넘기면 다음 날 칸으로).
+ *   「끝」을 누를 때까지 계속 셈(사용자 요청 2026-12-12, v4.2.1 「끝 버튼 누를 때까지 계속 카운팅」):
+ *   화면을 끄거나 · 앱을 닫거나 · 도안 화면을 나가도 멈추지 않고, 다시 열면 그사이 시간까지 이어서 셈.
+ *   (예전 v4.1 의 「화면을 나가면 멈춤 · 5분 넘게 떠나 있으면 멈춤」은 없앰 — 깜빡 켜 둔 날은 「시간 기록」에서 고침)
+ *   드라이브에는 끝낼 때 · 앱을 내릴 때 · 재는 동안 5분마다 보냄(저장 횟수 줄이기).
  */
 (function () {
   const D = () => JJ.knit;
   const KEY = "jj.knit.time";
-  const GAP = 5 * 60 * 1000;   // 이보다 오래 화면을 떠나 있었으면 그 사이는 빼고 멈춤
   const FLUSH = 5 * 60 * 1000; // 재는 동안 드라이브에 보내는 간격
   const DAY_MAX = 24 * 3600;
 
@@ -39,7 +40,7 @@
     if (st.run && st.run.pid === pid) { const d = today(); out[d] = (out[d] || 0) + live(); }
     return out;
   }
-  const live = () => (st.run ? Math.max(0, Math.min(GAP, Date.now() - st.run.at)) / 1000 : 0);
+  const live = () => (st.run ? Math.max(0, Date.now() - st.run.at) / 1000 : 0);
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
   const days = (pid) => Object.entries(byDay(pid)).filter(([, s]) => s >= 1).map(([date, sec]) => ({ date, sec })).sort((a, b) => (a.date < b.date ? 1 : -1));
   const todayOf = (pid) => byDay(pid)[today()] || 0;
@@ -55,12 +56,19 @@
   }
 
   /* ---------- 재기 ---------- */
+  // 한국 날짜(UTC+9) — 앱을 닫아 둔 사이 자정을 넘겼으면 날짜별로 나눠 더함
+  const KST = 9 * 3600 * 1000, DAY = 86400 * 1000;
+  const dateAt = (t) => new Date(t + KST).toISOString().slice(0, 10);
   function tick() {
     if (!st.run) return;
-    const now = Date.now(), gap = now - st.run.at;
-    if (gap > GAP || gap < 0) { st.run = null; save(); flush(); emit({ cut: true }); return; }
-    const k = `${st.run.pid}|${today()}|${st.run.who}`;
-    st.buf[k] = (st.buf[k] || 0) + gap / 1000;
+    const now = Date.now();
+    let t = Math.min(st.run.at, now); // 기기 시계가 뒤로 간 경우는 0초
+    while (t < now) {
+      const end = Math.min(now, Math.floor((t + KST) / DAY) * DAY + DAY - KST); // 그날 한국 자정
+      const k = `${st.run.pid}|${dateAt(t)}|${st.run.who}`;
+      st.buf[k] = (st.buf[k] || 0) + (end - t) / 1000;
+      t = end;
+    }
     st.run.at = now;
     save();
     if (now - lastFlush > FLUSH) flush();
@@ -77,7 +85,7 @@
     if (!st.run) { st.run = { pid, who: me(), at: Date.now() }; save(); }
     emit();
   }
-  // 멈춤 → 오늘 칸에 더하고 드라이브로. 돌려주는 값: 이번에 멈춘 도안의 오늘 시간(초)
+  // 끝 → 지금까지를 날짜 칸에 더하고 드라이브로. 돌려주는 값: 이번에 멈춘 도안의 오늘 시간(초)
   function stop() {
     if (!st.run) return 0;
     const pid = st.run.pid;
@@ -135,8 +143,8 @@
     const paint = () => {
       const on = running(pid);
       el.setAttribute("aria-pressed", String(on));
-      el.setAttribute("aria-label", `오늘 뜬 시간 ${text(todayOf(pid))} — ${on ? "눌러서 멈추기" : "눌러서 다시 재기"}`);
-      el.innerHTML = `<i aria-hidden="true">${on ? "❚❚" : "▶"}</i><b>${clock(todayOf(pid))}</b>`;
+      el.setAttribute("aria-label", `오늘 뜬 시간 ${text(todayOf(pid))} — ${on ? "눌러서 끝내기" : "눌러서 다시 재기"}`);
+      el.innerHTML = `<i aria-hidden="true">${on ? "끝" : "▶"}</i><b>${clock(todayOf(pid))}</b>`;
     };
     el.addEventListener("click", () => { toggle(pid); paint(); });
     paint();
@@ -147,9 +155,9 @@
 
   // 다른 탭 · 창에서 바꾼 상태를 따라감
   window.addEventListener("storage", (e) => { if (e.key === KEY) { st = load(); emit(); } });
-  // 앱을 내리면 지금까지 잰 것을 보냄(재기는 이어짐 — 돌아왔을 때 5분을 넘었으면 그 사이는 빼고 멈춤)
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { tick(); flush(); } else if (st.run) loop(); });
+  // 앱을 내리면 지금까지 잰 것을 보냄(재기는 「끝」을 누를 때까지 이어짐)
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { tick(); flush(); } else if (st.run) loop(); }); // 돌아오면 그사이 시간까지 바로 더함
   window.addEventListener("pagehide", () => { tick(); flush(); });
 
-  JJ.knitTime = { start, stop, toggle, running, todayOf, todayAll, total, days, byDay, ofWork, setDay, flush, watch, clock, text, chip, GAP };
+  JJ.knitTime = { start, stop, toggle, running, todayOf, todayAll, total, days, byDay, ofWork, setDay, flush, watch, clock, text, chip, runningPid: () => (st.run ? st.run.pid : "") };
 })();
