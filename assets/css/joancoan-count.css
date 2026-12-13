@@ -259,10 +259,10 @@ button.jc-part { cursor: pointer; }
 .jc-part.is-lit { animation: jc-part-lit 1300ms var(--jc-ease) 1; z-index: 1; }
 @keyframes jc-part-lit { 0% { transform: scale(1); filter: brightness(.8); } 35% { transform: scale(1.22); filter: brightness(1.25); box-shadow: 0 0 0 3px var(--jc-butter), 0 0 26px 8px rgba(246, 231, 168, 1); } 100% { transform: scale(1); filter: none; } }
 /* 칸 세기 위 줄: 진행률은 줄이고 남는 자리를 파트 줄에 */
-dialog.kq.jc.has-parts .kq-head .jc-progress { flex: 0 1 230px; min-width: 170px; gap: 10px; }
+dialog.kq.jc.has-parts .kq-head .jc-progress { flex: 1 1 240px; min-width: 200px; gap: 10px; } /* 남는 자리는 진행률이 모두 가져감(사용자 「채워나가는 맛」) */
 dialog.kq.jc.has-parts .kq-head { gap: 10px; }
-dialog.kq.jc.has-parts .kq-name { max-width: 17%; }
-dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 1 1 auto; }
+dialog.kq.jc.has-parts .kq-name { display: none; } /* 도안에서 연 칸 세기는 이름 대신 진행률을 길게(사용자 2026-12-13) — 지금 쪽은 파트 줄의 라벤더 칸 */
+dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 0 1 auto; }
 @media (max-width: 760px) { dialog.kq.jc.has-parts .kq-head .jc-progress { flex-basis: 170px; min-width: 140px; } dialog.kq.jc .jc-part { --jc-part-w: 28px; --jc-part-h: 36px; } }
 @media (prefers-reduced-motion: reduce) { .jc-part.is-lit { animation: none; } .jc-part__img { transition: none; } }
 /* 도안 전체 진행률 (파트 줄 맨 앞): 작은 고리 + 「46% 도안 전체」 */
