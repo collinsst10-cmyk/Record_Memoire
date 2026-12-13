@@ -201,3 +201,41 @@ dialog.kq.jc .kq-ve-mark { display: grid; place-items: center; width: 32px; heig
 dialog.kq.jc .kq-ve-mark.is-ok { background: var(--jc-sage); color: var(--jc-sage-ink); }
 dialog.kq.jc .kq-ve-mark.is-bad { background: var(--jc-peach); color: var(--jc-text); }
 dialog.kq.jc .kq-ve-msg:empty { display: none; }
+
+/* ---------- 파트 100% 축하 (사용자 요청 2026-12-13 「게임 강화 성공처럼 빠밤!」 · v4.2.2) ----------
+   단 완료 효과의 「도안 위에 그리지 않음 · 전체 화면 팝업 없음」 규칙의 유일한 예외: 파트를 처음 끝까지 떴을 때 한 번만.
+   빛 번짐(한 번 퍼지고 사라짐) → 카드 「빠밤」 등장 → 파스텔 색종이가 떨어짐. 누르면 닫힘 · 6초 뒤 저절로. 동작 줄이기면 카드만. */
+dialog.kq.jc .kq-won { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: var(--jc-r-pill); background: var(--jc-butter); color: var(--jc-text); font-size: .9375rem; font-weight: var(--jc-w-strong); white-space: nowrap; box-shadow: 0 0 0 2px var(--jc-surface), 0 0 14px -2px rgba(246, 231, 168, .9); }
+dialog.kq.jc .kq-won[hidden] { display: none; }
+dialog.kq.jc .kq-won .jc-ico { width: 18px; height: 18px; color: var(--jc-sage-ink); }
+dialog.kq.jc .kq-won.is-pop { animation: kq-won-in 700ms var(--jc-ease) 1; }
+@keyframes kq-won-in { 0% { opacity: 0; transform: scale(.7); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+
+dialog.kq.jc .kq-party { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: hidden; cursor: pointer; background: rgba(94, 90, 87, .28); animation: kq-party-bg 260ms var(--jc-ease) 1 both; }
+dialog.kq.jc .kq-party.is-out { opacity: 0; transition: opacity 240ms var(--jc-ease); }
+dialog.kq.jc .kq-party__burst { position: absolute; left: 50%; top: 50%; width: 140vmax; height: 140vmax; margin: -70vmax 0 0 -70vmax; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 253, 251, .95) 0, rgba(246, 231, 168, .75) 9%, rgba(242, 201, 210, .35) 20%, rgba(220, 207, 246, 0) 34%),
+    repeating-conic-gradient(from 0deg, rgba(246, 231, 168, .55) 0 6deg, rgba(246, 231, 168, 0) 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0, #000 18%, transparent 38%); mask: radial-gradient(circle, #000 0, #000 18%, transparent 38%);
+  opacity: 0; animation: kq-burst 1800ms var(--jc-ease) 1 both; }
+dialog.kq.jc .kq-party__card { position: relative; display: grid; justify-items: center; gap: 4px; width: min(380px, calc(100vw - 48px)); padding: 46px 28px 22px; box-sizing: border-box; border-radius: var(--jc-r-frame); background: var(--jc-surface); color: var(--jc-text); text-align: center; box-shadow: 0 24px 60px -20px rgba(94, 90, 87, .55), 0 0 0 6px rgba(246, 231, 168, .55); animation: kq-pam 620ms var(--jc-ease) 120ms 1 both; }
+dialog.kq.jc .kq-party__medal { position: absolute; top: -34px; left: 50%; display: grid; place-items: center; width: 68px; height: 68px; margin-left: -34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFBE6, var(--jc-butter) 55%, #EDD27A); color: var(--jc-sage-ink); box-shadow: 0 0 0 5px var(--jc-surface), 0 0 26px 4px rgba(246, 231, 168, .95); }
+dialog.kq.jc .kq-party__medal .jc-ico { width: 34px; height: 34px; }
+dialog.kq.jc .kq-party__medal .jc-ico svg { stroke-width: 2.6; }
+dialog.kq.jc .kq-party p { margin: 0; }
+dialog.kq.jc .kq-party__kick { font-size: .8125rem; letter-spacing: .28em; color: var(--jc-accent); font-weight: var(--jc-w-strong); }
+dialog.kq.jc .kq-party__title { font-size: 2.125rem; line-height: 1.25; font-weight: var(--jc-w-strong); color: var(--jc-text); }
+dialog.kq.jc .kq-party__what { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .9375rem; color: var(--jc-text-soft); }
+dialog.kq.jc .kq-party__msg { margin-top: 8px !important; font-size: 1.0625rem; line-height: 1.55; }
+dialog.kq.jc .kq-party__ok { margin-top: 16px; min-width: 140px; height: 48px; border: 0; border-radius: var(--jc-r-pill); background: var(--jc-butter); color: var(--jc-text); font-size: 1rem; font-weight: var(--jc-w-strong); }
+dialog.kq.jc .kq-party__bit { position: absolute; top: -20px; left: var(--x); width: 9px; height: 15px; border-radius: 2px; background: var(--c); pointer-events: none; opacity: 0; animation: kq-fall 1800ms cubic-bezier(.3, .2, .6, 1) 1 both; }
+dialog.kq.jc .kq-party__bit.is-round { width: 10px; height: 10px; border-radius: 50%; }
+@keyframes kq-party-bg { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kq-burst { 0% { opacity: 0; transform: scale(.35); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes kq-pam { 0% { opacity: 0; transform: scale(.82); } 55% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } } /* 빠 — 밤! */
+@keyframes kq-fall { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(var(--r)); } }
+@media (max-width: 760px) { dialog.kq.jc .kq-won span:not(.jc-ico) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } dialog.kq.jc .kq-won { padding: 0 9px; } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.kq.jc .kq-party, dialog.kq.jc .kq-party__card, dialog.kq.jc .kq-won.is-pop { animation: none; }
+  dialog.kq.jc .kq-party__burst, dialog.kq.jc .kq-party__bit { display: none; }
+}
