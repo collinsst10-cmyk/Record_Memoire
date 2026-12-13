@@ -651,6 +651,7 @@
     // 파트 그림 줄(사용자 2026-12-13): 쪽마다 작은 그림 — 아직은 흐리게, 칸 세기로 끝까지 뜨면 불이 켜짐. 누르면 그 쪽으로
     let strip = null, stripFor = "";
     const countKey = (at) => JSON.stringify([deviceUser, id, fileKey, at]);
+    const partsKey = () => JSON.stringify([deviceUser, id, fileKey]); // 파트로 고른 쪽(이 기기) — 사이즈별 쪽이 섞인 도안
     function paintWon() {
       const box = $("[data-wonlist]");
       if (!box || !JJ.knitCount?.partStrip) return;
@@ -658,7 +659,7 @@
       if (stripFor !== forKey) {
         strip?.stop(); stripFor = forKey;
         const mine = doc;
-        strip = JJ.knitCount.partStrip({ pages: doc.pages, at: page, keyOf: countKey, draw: (at, w) => mine.draw(at, w), tag: "button", ring: true }); // 머리 줄에는 진행 막대가 없어 고리로
+        strip = JJ.knitCount.partStrip({ pages: doc.pages, at: page, keyOf: countKey, partsKey: partsKey(), draw: (at, w) => mine.draw(at, w), tag: "button", ring: true }); // 머리 줄에는 진행 막대가 없어 고리로
         box.replaceChildren(strip.el);
       }
       box.hidden = false;
@@ -972,7 +973,7 @@
         const at = page, mine = doc;
         countViewer?.close();
         T.start(id);
-        countViewer = JJ.knitCount.open({ head: T.chip(id), parts: { pages: doc.pages, at, keyOf: countKey, draw: (a, w) => mine.draw(a, w) }, title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d), onWon: () => alive && paintWon(), onClose: () => alive && paintWon() });
+        countViewer = JJ.knitCount.open({ head: T.chip(id), parts: { pages: doc.pages, at, keyOf: countKey, partsKey: partsKey(), draw: (a, w) => mine.draw(a, w) }, title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d), onWon: () => alive && paintWon(), onClose: () => alive && paintWon() });
       }
       else if ("fold" in s) { setActs(false); notesDialog.showModal(); if (!pane.childElementCount) drawPane(true); }
       else if (s.cnt) { setN(n + Number(s.cnt)); }

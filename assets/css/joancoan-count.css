@@ -286,3 +286,28 @@ dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 0 1 auto; }
 dialog.kq.jc .kq-regrid { gap: 4px; height: 40px; padding: 0 10px 0 8px; font-size: .8125rem; position: relative; }
 dialog.kq.jc .kq-regrid::after { content: ""; position: absolute; inset: -2px; } /* 보이는 크기는 40px, 누르는 곳은 44px */
 dialog.kq.jc .kq-regrid .jc-ico { width: 16px; height: 16px; }
+
+/* ---------- 파트 고르기 (사용자 2026-12-13 「사이즈별 쪽이 다 나와 10개가 넘는다」) ----------
+   파트 줄 끝의 작은 단추 → 도안 쪽 그림을 모두 보여 주는 창에서 내 사이즈 쪽만 켬. 고르기 전에는 격자를 맞춘 쪽만 저절로. */
+.jc-parts__pick { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 32px; height: 42px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; box-shadow: inset 0 0 0 1px var(--jc-border); color: var(--jc-text-soft); font: inherit; font-size: .8125rem; cursor: pointer; position: relative; }
+.jc-parts__pick::after { content: ""; position: absolute; inset: -3px; } /* 누르는 곳 48px 가까이 */
+.jc-parts__pick svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.kp-desk .kp-won .jc-parts__pick { height: 46px; min-width: 40px; }
+dialog.jc-pick { width: min(760px, calc(100vw - 48px)); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: var(--jc-r-lg, 22px); background: var(--jc-bg); color: var(--jc-text); box-shadow: 0 20px 60px rgba(60, 40, 30, .22); }
+dialog.jc-pick::backdrop { background: rgba(60, 48, 40, .35); }
+.jc-pick__box { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); }
+.jc-pick__head { padding: 20px 24px 8px; }
+.jc-pick__head h2 { margin: 0 0 4px; font-size: 1.125rem; font-weight: var(--jc-w-strong); }
+.jc-pick__head p { margin: 0; color: var(--jc-text-soft); font-size: .875rem; }
+.jc-pick__grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; padding: 12px 24px; }
+.jc-pick__pg { position: relative; aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: 14px; background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); font: inherit; color: var(--jc-text-soft); cursor: pointer; }
+.jc-pick__img { position: absolute; inset: 4px 4px 26px; border-radius: 10px; background: var(--jc-chip) center / contain no-repeat; filter: grayscale(1); opacity: .45; transition: opacity var(--jc-fast, 160ms) var(--jc-ease), filter var(--jc-fast, 160ms) var(--jc-ease); }
+.jc-pick__no { position: absolute; left: 0; right: 0; bottom: 5px; font-size: .8125rem; text-align: center; font-variant-numeric: tabular-nums; }
+.jc-pick__pg[aria-pressed="true"] { background: var(--jc-butter); color: var(--jc-text); box-shadow: 0 0 0 2px var(--jc-butter), 0 0 12px 2px rgba(246, 231, 168, .9); }
+.jc-pick__pg[aria-pressed="true"] .jc-pick__img { filter: none; opacity: 1; }
+.jc-pick__pg[aria-pressed="true"] .jc-part__ok { display: grid; top: -6px; right: -6px; }
+.jc-pick__pg:focus-visible { outline: 2px solid var(--jc-prog-lav); outline-offset: 2px; }
+.jc-pick__foot { display: flex; align-items: center; gap: 8px; padding: 12px 24px 20px; border-top: 1px solid var(--jc-border); }
+.jc-pick__foot [data-n] { flex: 1; text-align: center; color: var(--jc-text-soft); font-size: .875rem; }
+.jc-pick__foot .jc-btn { padding: 0 18px; font-size: .9375rem; box-shadow: inset 0 0 0 1px var(--jc-border); }
+.jc-pick__foot .jc-btn[data-save] { background: var(--jc-butter); box-shadow: none; font-weight: var(--jc-w-strong); }

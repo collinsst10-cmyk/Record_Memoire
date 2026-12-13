@@ -532,7 +532,7 @@
     document.body.append(dlg);
     if (o.head) { const ex = dlg.querySelector("[data-extra]"); ex.append(o.head); ex.hidden = false; }
     // 파트 그림 줄(도안 보기에서 열었을 때) — 있으면 「파트 완성」 배지 대신
-    const parts = o.parts ? partStrip({ ...o.parts, keyOf: (at) => (at === o.parts.at ? o.key : o.parts.keyOf(at)) }) : null;
+    const parts = o.parts ? partStrip({ ...o.parts, self: true, onPick: () => drawProgress(), keyOf: (at) => (at === o.parts.at ? o.key : o.parts.keyOf(at)) }) : null;
     if (parts) { dlg.querySelector(".kq-progs").after(parts.el); dlg.classList.add("has-parts"); dlg.querySelector("[data-prog-all]").hidden = false; } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
@@ -609,7 +609,7 @@
         all.querySelector("[data-prog-all-pct]").textContent = `${a.pct}%`;
         all.querySelector("[data-prog-all-fill]").style.setProperty("--jc-p", String(a.pct / 100));
         all.setAttribute("aria-valuenow", String(a.pct)); all.setAttribute("aria-valuetext", `도안 전체 ${a.pct}%, 파트 ${a.n}개 중 ${a.won}개 완성`);
-        all.classList.toggle("is-done", a.won === a.n);
+        all.classList.toggle("is-done", a.n > 0 && a.won === a.n);
       }
     }
     // 현재 단 · 코 표시 (가운데)
@@ -1654,46 +1654,107 @@
     return rows > 0 ? Math.max(0, Math.min(1, (cur - 1) / rows)) : 0;
   }
 
-  // 파트 그림 줄 (사용자 2026-12-13 「파트가 이미지로 · 비활성에서 완성하면 활성으로」): 도안 쪽마다 작은 그림 한 칸
+  // 파트 그림 줄 (사용자 2026-12-13 「파트가 이미지로 · 비활성에서 완성하면 활성으로」): 파트인 쪽마다 작은 그림 한 칸
   //   아직 = 흐린 흑백, 끝까지 뜬 파트 = 원래 색 + 버터 빛 + 체크. 칸 세기 위 줄과 도안 보기 머리 줄이 같이 씀
-  //   o = { pages, at, keyOf(at) → 칸 세기 key, draw(at, 너비) → canvas, tag: "span"|"button" }
+  //   o = { pages, at, keyOf(at) → 칸 세기 key, partsKey(도안 하나), draw(at, 너비) → canvas, tag: "span"|"button", ring }
+  // 어떤 쪽이 파트인가 (사용자 2026-12-13 「사이즈별 쪽이 다 나와 10개가 넘는다」): 도안에는 다른 사이즈 · 표 · 설명 쪽이 섞여 있음
+  //   → 고른 쪽이 있으면 그 쪽만(이 기기 localStorage jj.knit.parts.도안), 고르기 전에는 칸 세기 격자를 맞춘 쪽만 저절로
   const thumbs = new Map(); // 쪽 그림(작은 jpg) — 한 번 그린 것은 다시 그리지 않음
+  const PKEY = (k) => `jj.knit.parts.${k}`;
+  function chosenParts(o) {
+    let v = null;
+    try { v = o.partsKey ? JSON.parse(localStorage.getItem(PKEY(o.partsKey)) || "null") : null; } catch (e) {}
+    return Array.isArray(v) ? [...new Set(v.map(Number).filter((i) => i >= 1 && i <= o.pages))].sort((x, y) => x - y) : null;
+  }
+  function fitted(key) { try { return Array.isArray(JSON.parse(localStorage.getItem(KEY(key)) || "null")?.g); } catch (e) { return false; } }
+  function partList(o) {
+    const pick = chosenParts(o);
+    if (pick) return pick;
+    const auto = [];
+    for (let i = 1; i <= o.pages; i++) if (fitted(o.keyOf(i)) || (o.self && i === o.at)) auto.push(i);
+    return auto;
+  }
+  function thumbOf(o, i) {
+    const k = o.keyOf(i);
+    if (thumbs.has(k)) return Promise.resolve(thumbs.get(k));
+    return Promise.resolve(o.draw(i, 96)).then((c) => { const url = c.toDataURL("image/jpeg", .7); c.width = c.height = 0; thumbs.set(k, url); return url; });
+  }
+  // 파트 고르기 창: 도안 쪽 그림을 모두 보여 주고 눌러서 켜고 끔 → 저장하면 그 쪽만 파트
+  function pickParts(o, done) {
+    const cur = new Set(partList(o));
+    const dlg = document.createElement("dialog");
+    dlg.className = "jc jc-pick"; dlg.setAttribute("aria-label", "파트 고르기");
+    dlg.innerHTML = `<form method="dialog" class="jc-pick__box">
+      <header class="jc-pick__head"><h2>파트 고르기</h2><p>내 사이즈로 뜨는 쪽만 골라 주세요. 고른 쪽만 파트 그림과 도안 전체 진행률에 들어가요.</p></header>
+      <div class="jc-pick__grid">${Array.from({ length: o.pages }, (_, i) => `<button type="button" class="jc-pick__pg" data-pg="${i + 1}" aria-pressed="${cur.has(i + 1)}"><span class="jc-pick__img"></span><span class="jc-pick__no">${i + 1}쪽</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></button>`).join("")}</div>
+      <footer class="jc-pick__foot"><button type="button" class="jc-btn jc-btn--ghost" data-auto>자동으로</button><span data-n></span><button type="button" class="jc-btn jc-btn--ghost" data-cancel>취소</button><button type="submit" class="jc-btn jc-btn--primary" data-save>저장</button></footer></form>`;
+    document.body.append(dlg);
+    const count = () => { dlg.querySelector("[data-n]").textContent = `${cur.size}쪽 골랐어요`; };
+    let alive = true;
+    dlg.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.pg) { const i = Number(b.dataset.pg); cur.has(i) ? cur.delete(i) : cur.add(i); b.setAttribute("aria-pressed", String(cur.has(i))); count(); }
+      else if ("cancel" in b.dataset) dlg.close("");
+      else if ("auto" in b.dataset) { try { localStorage.removeItem(PKEY(o.partsKey)); } catch (e2) {} dlg.close("auto"); }
+      else if ("save" in b.dataset) { e.preventDefault(); try { localStorage.setItem(PKEY(o.partsKey), JSON.stringify([...cur].sort((x, y) => x - y))); } catch (e2) {} dlg.close("save"); }
+    });
+    dlg.addEventListener("close", () => { alive = false; const r = dlg.returnValue; dlg.remove(); if (r) done?.(); });
+    count(); dlg.showModal();
+    (async () => {
+      for (let i = 1; i <= o.pages && alive; i++) {
+        try { const url = await thumbOf(o, i); if (alive) dlg.querySelector(`[data-pg="${i}"] .jc-pick__img`).style.backgroundImage = `url("${url}")`; } catch (e) {}
+      }
+    })();
+  }
   function partStrip(o) {
     const el = document.createElement("div");
     el.className = "jc jc-parts"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "파트 — 끝까지 뜨면 불이 켜져요");
-    const tag = o.tag || "span", n = Math.max(1, o.pages | 0);
-    el.innerHTML = (o.ring ? `<span class="jc-parts__all" data-parts-all role="img"><i></i><b>0%</b><small>도안 전체</small></span>` : "") + Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
-    let alive = true;
+    const tag = o.tag || "span";
+    o.pages = Math.max(1, o.pages | 0);
+    let alive = true, list = [], built = "";
     const slot = (at) => el.querySelector(`[data-part="${at}"]`);
+    function build() {
+      list = partList(o);
+      const sig = list.join(",");
+      if (sig === built) return;
+      built = sig;
+      el.innerHTML = (o.ring ? `<span class="jc-parts__all" data-parts-all role="img"><i></i><b>0%</b><small>도안 전체</small></span>` : "")
+        + list.map((i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i}"><span class="jc-part__img"></span><span class="jc-part__no">${i}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("")
+        + (o.partsKey ? `<button type="button" class="jc-parts__pick" data-pick-parts aria-label="파트 고르기 — 내 사이즈 쪽만" title="파트 고르기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h10M17 5v6M14 8h6"/></svg>${list.length ? "" : "<span>파트 고르기</span>"}</button>` : "");
+      const mine = sig;
+      (async () => { // 그림은 한 장씩 차례로 (아이패드 메모리)
+        for (const i of list) {
+          if (!alive || built !== mine) return;
+          try { const url = await thumbOf(o, i); if (alive && built === mine) slot(i).querySelector(".jc-part__img").style.backgroundImage = `url("${url}")`; } catch (e) {}
+        }
+      })();
+    }
+    el.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-pick-parts]")) return;
+      e.stopPropagation();
+      pickParts(o, () => { paint(); o.onPick?.(); });
+    });
     function paint(at = o.at) {
-      o.at = at; let won = 0;
-      for (let i = 1; i <= n; i++) {
+      o.at = at; build();
+      let won = 0;
+      for (const i of list) {
         const s = slot(i), on = cleared(o.keyOf(i)).length > 0; won += on;
         s.classList.toggle("is-won", on); s.classList.toggle("is-now", i === at);
         s.setAttribute("aria-label", `${i}쪽 파트${on ? " 완성" : " 아직"}${i === at ? " · 지금 보는 쪽" : ""}`);
       }
-      el.dataset.partsWon = String(won); el.title = `파트 ${n}개 중 ${won}개 완성`;
-      // 도안 전체 진행률(사용자 2026-12-13 「하나는 도안 전체 진행도」): 쪽마다 진행 비율의 평균 — 저장하지 않고 계산
-      let sum = 0; for (let i = 1; i <= n; i++) sum += partDone(o.keyOf(i));
-      const pct = Math.round((sum / n) * 100), all = el.querySelector("[data-parts-all]");
+      const n = list.length;
+      el.dataset.partsWon = String(won); el.title = n ? `파트 ${n}개 중 ${won}개 완성` : "파트를 골라 주세요";
+      // 도안 전체 진행률(사용자 2026-12-13 「하나는 도안 전체 진행도」): 파트인 쪽마다 진행 비율의 평균 — 저장하지 않고 계산
+      let sum = 0; for (const i of list) sum += partDone(o.keyOf(i));
+      const pct = n ? Math.round((sum / n) * 100) : 0, all = el.querySelector("[data-parts-all]");
       if (all) {
         all.style.setProperty("--p", String(pct / 100)); all.querySelector("b").textContent = `${pct}%`;
-        all.classList.toggle("is-done", won === n);
+        all.classList.toggle("is-done", n > 0 && won === n);
         all.setAttribute("aria-label", `도안 전체 진행률 ${pct}%, 파트 ${n}개 중 ${won}개 완성`);
       }
       return { pct, won, n };
     }
     function light(at) { const s = slot(at); if (!s) return; paint(); s.classList.remove("is-lit"); void s.offsetWidth; s.classList.add("is-lit"); }
-    (async () => { // 그림은 한 장씩 차례로 (아이패드 메모리)
-      for (let i = 1; i <= n && alive; i++) {
-        const k = o.keyOf(i);
-        let url = thumbs.get(k);
-        if (!url) {
-          try { const c = await o.draw(i, 96); url = c.toDataURL("image/jpeg", .7); c.width = c.height = 0; thumbs.set(k, url); } catch (e) { continue; }
-        }
-        if (alive) slot(i).querySelector(".jc-part__img").style.backgroundImage = `url("${url}")`;
-      }
-    })();
     paint();
     return { el, paint, light, stop() { alive = false; } };
   }
