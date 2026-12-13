@@ -272,3 +272,6 @@ dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 1 1 auto; }
 .jc-parts__all small { grid-area: lab; font-size: .6875rem; line-height: 1.1; color: var(--jc-text-soft); white-space: nowrap; }
 .jc-parts__all.is-done { background: var(--jc-butter); box-shadow: 0 0 10px 1px rgba(246, 231, 168, .9); }
 @media (max-width: 760px) { .jc-parts__all small { display: none; } .jc-parts__all { grid-template: "ring pct" auto / auto auto; padding-right: 10px; } }
+/* 「격자 재설정」 버튼 작게 (사용자 2026-12-13 「축소 · 이름은 격자 재설정」): 아이콘 + 글자 작게, 누르는 높이 44px 은 그대로 */
+dialog.kq.jc .kq-regrid { gap: 5px; padding: 0 12px 0 10px; font-size: .875rem; }
+dialog.kq.jc .kq-regrid .jc-ico { width: 18px; height: 18px; }

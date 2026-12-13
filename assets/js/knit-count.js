@@ -491,7 +491,7 @@
         </div>
         <span class="kq-won" data-won hidden>${jci("check")}<span>파트 완성</span></span>
         <span class="kq-extra" data-extra hidden></span>
-        <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" disabled>${jci("grid")}<span>격자 다시 맞추기</span></button>
+        <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" aria-label="격자 재설정" title="격자 재설정" disabled>${jci("grid")}<span>격자 재설정</span></button>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p></div>
       <footer class="kq-bar jc-bar" aria-label="작업 도구">
