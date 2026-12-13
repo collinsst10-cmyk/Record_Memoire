@@ -659,7 +659,7 @@
       if (stripFor !== forKey) {
         strip?.stop(); stripFor = forKey;
         const mine = doc;
-        strip = JJ.knitCount.partStrip({ pages: doc.pages, at: page, keyOf: countKey, draw: (at, w) => mine.draw(at, w), tag: "button" });
+        strip = JJ.knitCount.partStrip({ pages: doc.pages, at: page, keyOf: countKey, draw: (at, w) => mine.draw(at, w), tag: "button", ring: true }); // 머리 줄에는 진행 막대가 없어 고리로
         box.replaceChildren(strip.el);
       }
       box.hidden = false;

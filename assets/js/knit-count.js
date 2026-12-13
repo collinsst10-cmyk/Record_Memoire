@@ -484,14 +484,21 @@
       <header class="kq-head">
         <button type="button" class="jc-btn jc-btn--icon kq-close" data-x aria-label="닫기">${jci("close")}</button>
         <span class="kq-name">${esc(o.title || "")}</span>
+        <div class="kq-progs">
         <div class="jc-progress" data-prog role="progressbar" aria-label="완료한 단 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <span class="jc-progress__count" data-prog-count>– 단</span>
           <span class="jc-progress__track"><span class="jc-progress__fill" data-prog-fill></span></span>
           <span class="jc-progress__pct" data-prog-pct>0%</span>
         </div>
+        <div class="jc-progress kq-prog-all" data-prog-all role="progressbar" aria-label="도안 전체 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <span class="jc-progress__count">도안 전체</span>
+          <span class="jc-progress__track"><span class="jc-progress__fill" data-prog-all-fill></span></span>
+          <span class="jc-progress__pct" data-prog-all-pct>0%</span>
+        </div>
+        </div>
         <span class="kq-won" data-won hidden>${jci("check")}<span>파트 완성</span></span>
         <span class="kq-extra" data-extra hidden></span>
-        <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" aria-label="격자 재설정" title="격자 재설정" disabled>${jci("grid")}<span>격자 재설정</span></button>
+        <button type="button" class="jc-btn kq-regrid" data-mode="grid" aria-pressed="false" aria-label="격자 재설정" title="격자 재설정" disabled>${jci("grid")}<span>재설정</span></button>
       </header>
       <div class="kq-stage" data-stage><canvas aria-label="도안 그림 — 줄이나 칸을 눌러 세기"></canvas><p class="kq-wait" data-wait role="status">도안을 불러오고 있어요.</p></div>
       <footer class="kq-bar jc-bar" aria-label="작업 도구">
@@ -526,7 +533,7 @@
     if (o.head) { const ex = dlg.querySelector("[data-extra]"); ex.append(o.head); ex.hidden = false; }
     // 파트 그림 줄(도안 보기에서 열었을 때) — 있으면 「파트 완성」 배지 대신
     const parts = o.parts ? partStrip({ ...o.parts, keyOf: (at) => (at === o.parts.at ? o.key : o.parts.keyOf(at)) }) : null;
-    if (parts) { dlg.querySelector("[data-prog]").after(parts.el); dlg.classList.add("has-parts"); } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
+    if (parts) { dlg.querySelector(".kq-progs").after(parts.el); dlg.classList.add("has-parts"); dlg.querySelector("[data-prog-all]").hidden = false; } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
@@ -597,7 +604,13 @@
       box.setAttribute("aria-valuetext", p ? `${p.total}단 중 ${p.done}단 완료, ${p.pct}%` : "격자를 맞추면 진행률이 보여요");
       box.classList.toggle("is-done", Boolean(p && p.total && p.done >= p.total));
       $("[data-won]").hidden = Boolean(parts) || !(p && records().finished); // 이 파트를 끝까지 떴으면 위 줄에 「파트 완성」(파트 그림 줄이 없을 때만)
-      parts?.paint();
+      if (parts) { // 도안 전체 막대(사용자 2026-12-13 「막대바로 지금 진행도랑 같이」) — 쪽마다 진행 비율의 평균
+        const a = parts.paint(), all = $("[data-prog-all]");
+        all.querySelector("[data-prog-all-pct]").textContent = `${a.pct}%`;
+        all.querySelector("[data-prog-all-fill]").style.setProperty("--jc-p", String(a.pct / 100));
+        all.setAttribute("aria-valuenow", String(a.pct)); all.setAttribute("aria-valuetext", `도안 전체 ${a.pct}%, 파트 ${a.n}개 중 ${a.won}개 완성`);
+        all.classList.toggle("is-done", a.won === a.n);
+      }
     }
     // 현재 단 · 코 표시 (가운데)
     function drawPos() {
@@ -1649,7 +1662,7 @@
     const el = document.createElement("div");
     el.className = "jc jc-parts"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "파트 — 끝까지 뜨면 불이 켜져요");
     const tag = o.tag || "span", n = Math.max(1, o.pages | 0);
-    el.innerHTML = `<span class="jc-parts__all" data-parts-all role="img"><i></i><b>0%</b><small>도안 전체</small></span>` + Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
+    el.innerHTML = (o.ring ? `<span class="jc-parts__all" data-parts-all role="img"><i></i><b>0%</b><small>도안 전체</small></span>` : "") + Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
     let alive = true;
     const slot = (at) => el.querySelector(`[data-part="${at}"]`);
     function paint(at = o.at) {
@@ -1663,9 +1676,12 @@
       // 도안 전체 진행률(사용자 2026-12-13 「하나는 도안 전체 진행도」): 쪽마다 진행 비율의 평균 — 저장하지 않고 계산
       let sum = 0; for (let i = 1; i <= n; i++) sum += partDone(o.keyOf(i));
       const pct = Math.round((sum / n) * 100), all = el.querySelector("[data-parts-all]");
-      all.style.setProperty("--p", String(pct / 100)); all.querySelector("b").textContent = `${pct}%`;
-      all.classList.toggle("is-done", won === n);
-      all.setAttribute("aria-label", `도안 전체 진행률 ${pct}%, 파트 ${n}개 중 ${won}개 완성`);
+      if (all) {
+        all.style.setProperty("--p", String(pct / 100)); all.querySelector("b").textContent = `${pct}%`;
+        all.classList.toggle("is-done", won === n);
+        all.setAttribute("aria-label", `도안 전체 진행률 ${pct}%, 파트 ${n}개 중 ${won}개 완성`);
+      }
+      return { pct, won, n };
     }
     function light(at) { const s = slot(at); if (!s) return; paint(); s.classList.remove("is-lit"); void s.offsetWidth; s.classList.add("is-lit"); }
     (async () => { // 그림은 한 장씩 차례로 (아이패드 메모리)

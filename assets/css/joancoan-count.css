@@ -259,11 +259,21 @@ button.jc-part { cursor: pointer; }
 .jc-part.is-lit { animation: jc-part-lit 1300ms var(--jc-ease) 1; z-index: 1; }
 @keyframes jc-part-lit { 0% { transform: scale(1); filter: brightness(.8); } 35% { transform: scale(1.22); filter: brightness(1.25); box-shadow: 0 0 0 3px var(--jc-butter), 0 0 26px 8px rgba(246, 231, 168, 1); } 100% { transform: scale(1); filter: none; } }
 /* 칸 세기 위 줄: 진행률은 줄이고 남는 자리를 파트 줄에 */
-dialog.kq.jc.has-parts .kq-head .jc-progress { flex: 1 1 240px; min-width: 200px; gap: 10px; } /* 남는 자리는 진행률이 모두 가져감(사용자 「채워나가는 맛」) */
+/* 진행률 상자 = 이 쪽 막대 + 도안 전체 막대 두 줄(사용자 2026-12-13 「막대바로 지금 진행도랑 같이」), 남는 자리는 이 상자가 모두 가져감(「채워나가는 맛」) */
+dialog.kq.jc .kq-progs { flex: 1; min-width: 0; display: flex; }
+dialog.kq.jc.has-parts .kq-progs { flex: 1 1 260px; min-width: 220px; flex-direction: column; justify-content: center; gap: 3px; height: 48px; padding: 0 16px; box-sizing: border-box; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
+dialog.kq.jc.has-parts .kq-progs .jc-progress { flex: none; height: 19px; padding: 0; gap: 10px; background: none; box-shadow: none; border-radius: 0; }
+dialog.kq.jc.has-parts .kq-progs .jc-progress__count { min-width: 4.6em; font-size: .8125rem; }
+dialog.kq.jc.has-parts .kq-progs .jc-progress__pct { min-width: 2.8em; font-size: .875rem; }
+dialog.kq.jc.has-parts .kq-progs .jc-progress__track { height: 8px; }
+dialog.kq.jc.has-parts .kq-prog-all .jc-progress__track { height: 6px; }
+dialog.kq.jc.has-parts .kq-prog-all .jc-progress__fill { background: linear-gradient(90deg, var(--jc-butter), #EDD27A); }
+dialog.kq.jc.has-parts .kq-prog-all .jc-progress__count { color: var(--jc-text-soft); }
+dialog.kq.jc.has-parts .kq-prog-all.is-done .jc-progress__track { box-shadow: 0 0 0 2px rgba(246, 231, 168, .9); }
 dialog.kq.jc.has-parts .kq-head { gap: 10px; }
 dialog.kq.jc.has-parts .kq-name { display: none; } /* 도안에서 연 칸 세기는 이름 대신 진행률을 길게(사용자 2026-12-13) — 지금 쪽은 파트 줄의 라벤더 칸 */
 dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 0 1 auto; }
-@media (max-width: 760px) { dialog.kq.jc.has-parts .kq-head .jc-progress { flex-basis: 170px; min-width: 140px; } dialog.kq.jc .jc-part { --jc-part-w: 28px; --jc-part-h: 36px; } }
+@media (max-width: 760px) { dialog.kq.jc.has-parts .kq-progs { flex-basis: 170px; min-width: 150px; padding: 0 10px; } dialog.kq.jc .jc-part { --jc-part-w: 28px; --jc-part-h: 36px; } }
 @media (prefers-reduced-motion: reduce) { .jc-part.is-lit { animation: none; } .jc-part__img { transition: none; } }
 /* 도안 전체 진행률 (파트 줄 맨 앞): 작은 고리 + 「46% 도안 전체」 */
 .jc-parts__all { flex: none; display: grid; grid-template: "ring pct" auto "ring lab" auto / auto auto; align-items: center; column-gap: 7px; margin-right: 4px; padding: 0 12px 0 6px; height: 42px; border-radius: var(--jc-r-pill); background: var(--jc-surface); box-shadow: inset 0 0 0 1px var(--jc-border); }
@@ -272,6 +282,7 @@ dialog.kq.jc.has-parts .kq-head .jc-parts { flex: 0 1 auto; }
 .jc-parts__all small { grid-area: lab; font-size: .6875rem; line-height: 1.1; color: var(--jc-text-soft); white-space: nowrap; }
 .jc-parts__all.is-done { background: var(--jc-butter); box-shadow: 0 0 10px 1px rgba(246, 231, 168, .9); }
 @media (max-width: 760px) { .jc-parts__all small { display: none; } .jc-parts__all { grid-template: "ring pct" auto / auto auto; padding-right: 10px; } }
-/* 「격자 재설정」 버튼 작게 (사용자 2026-12-13 「축소 · 이름은 격자 재설정」): 아이콘 + 글자 작게, 누르는 높이 44px 은 그대로 */
-dialog.kq.jc .kq-regrid { gap: 5px; padding: 0 12px 0 10px; font-size: .875rem; }
-dialog.kq.jc .kq-regrid .jc-ico { width: 18px; height: 18px; }
+/* 「재설정」 버튼 작게 (사용자 2026-12-13 「격자 재설정을 재설정으로 · 버튼 더 줄여」): 아이콘 + 글자 작게, 누르는 높이 44px 은 그대로 */
+dialog.kq.jc .kq-regrid { gap: 4px; height: 40px; padding: 0 10px 0 8px; font-size: .8125rem; position: relative; }
+dialog.kq.jc .kq-regrid::after { content: ""; position: absolute; inset: -2px; } /* 보이는 크기는 40px, 누르는 곳은 44px */
+dialog.kq.jc .kq-regrid .jc-ico { width: 16px; height: 16px; }
