@@ -265,3 +265,11 @@ html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .kp-go { transition: none; } }
 
 /* 칸 세기 창(.kq)의 색 · 구성은 JOANCOAN Batch 01 부터 joancoan-count.css (조안코안 디자인 시스템) 한 곳에서 — 여기서 덮지 않음 */
+
+/* 머리 줄 파트 그림 줄 (사용자 요청 2026-12-13 · v4.2.2): 모양은 joancoan-count.css 의 .jc-parts — 여기서는 자리만 */
+.kp-desk .kp-won { flex: 0 1 auto; display: flex; align-items: center; min-width: 0; max-width: 60%; }
+.kp-desk .kp-won[hidden] { display: none; }
+.kp-desk .kp-won .jc-part { --jc-part-w: 38px; --jc-part-h: 46px; }
+.kp-desk .kp-won button.jc-part { min-height: 48px; }
+.kp-desk .kp-won .jc-part:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+@media (max-width: 640px) { .kp-desk .kp-won { max-width: 46%; } .kp-desk .kp-won .jc-part { --jc-part-w: 30px; --jc-part-h: 38px; } }

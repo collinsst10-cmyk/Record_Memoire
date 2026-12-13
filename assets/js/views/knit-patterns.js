@@ -387,6 +387,7 @@
       <header class="kp-toolbar" data-toolbar aria-label="도안 도구">
         <a class="kp-control kp-back" href="#/knit/patterns" aria-label="도안 목록으로">${ic("back")}</a>
         <h1 class="kp-name"><span data-name>${esc(p.name)}</span><small class="kp-sub" data-sub></small></h1>
+        <div class="kp-won" data-wonlist hidden></div>
         <button type="button" class="kp-pill kp-pill--count kp-tool-count" data-count>${ic("play")}<span>뜨개질 시작</span></button>
         <button type="button" class="kp-control kp-more" data-acts aria-label="더보기" aria-controls="kp-actions" aria-expanded="false">${ic("more")}</button>
       </header>
@@ -610,7 +611,7 @@
       $("[data-total]").textContent = $("[data-ptotal]").textContent = doc.pages;
       $("[data-dock]").hidden = doc.pages <= 1; // 한 쪽짜리 도안은 넘길 쪽이 없음
       $("[data-pnow]").textContent = at;
-      paintStart();
+      paintStart(); paintWon();
       $('[data-step="-1"]').disabled = at <= 1; $('[data-step="1"]').disabled = at >= doc.pages;
       rail.querySelector("[aria-current]")?.removeAttribute("aria-current");
       rail.querySelector(`[data-thumb="${at}"]`)?.setAttribute("aria-current", "page");
@@ -645,6 +646,23 @@
         free(old);
         paper.innerHTML = `<div class="kp-wait" role="alert"><p>${esc(e.message || "원본을 그리지 못했어요.")}</p><button class="kn-btn" type="button" data-retry>다시 시도</button></div>`;
       } finally { if (my === turn) paper.removeAttribute("aria-busy"); }
+    }
+    // 머리 줄 「완성한 파트」: 칸 세기로 끝까지 뜬 쪽(제작 작업을 나눴으면 그 이름까지) — 이 기기 기록에서 계산만 (사용자 요청 2026-12-13)
+    // 파트 그림 줄(사용자 2026-12-13): 쪽마다 작은 그림 — 아직은 흐리게, 칸 세기로 끝까지 뜨면 불이 켜짐. 누르면 그 쪽으로
+    let strip = null, stripFor = "";
+    const countKey = (at) => JSON.stringify([deviceUser, id, fileKey, at]);
+    function paintWon() {
+      const box = $("[data-wonlist]");
+      if (!box || !JJ.knitCount?.partStrip) return;
+      const forKey = `${fileKey}:${doc.pages}`;
+      if (stripFor !== forKey) {
+        strip?.stop(); stripFor = forKey;
+        const mine = doc;
+        strip = JJ.knitCount.partStrip({ pages: doc.pages, at: page, keyOf: countKey, draw: (at, w) => mine.draw(at, w), tag: "button", ring: true }); // 머리 줄에는 진행 막대가 없어 고리로
+        box.replaceChildren(strip.el);
+      }
+      box.hidden = false;
+      strip.paint(page);
     }
     function go(n) {
       n = Math.max(1, Math.min(doc.pages, Math.round(n) || 1));
@@ -923,6 +941,7 @@
       if (s.step) go(page + Number(s.step));
       else if (s.go) { go(Number(s.go)); notesDialog.close(); }
       else if (s.thumb) { go(Number(s.thumb)); pagesDialog.close(); }
+      else if (s.part && b.closest("[data-wonlist]")) go(Number(s.part));
       else if ("acts" in s) setActs(actions.hidden);
       else if ("closePages" in s) pagesDialog.close();
       else if ("closeNotes" in s) notesDialog.close();
@@ -953,7 +972,7 @@
         const at = page, mine = doc;
         countViewer?.close();
         T.start(id);
-        countViewer = JJ.knitCount.open({ head: T.chip(id), title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d) });
+        countViewer = JJ.knitCount.open({ head: T.chip(id), parts: { pages: doc.pages, at, keyOf: countKey, draw: (a, w) => mine.draw(a, w) }, title: `${pat().name} · ${at}쪽`, key: JSON.stringify([deviceUser, id, fileKey, at]), legacyKey: legacyFile === fileKey ? `${id}.${at}` : null, draw: (w) => mine.draw(at, w), step: (d) => setN(n + d), onWon: () => alive && paintWon(), onClose: () => alive && paintWon() });
       }
       else if ("fold" in s) { setActs(false); notesDialog.showModal(); if (!pane.childElementCount) drawPane(true); }
       else if (s.cnt) { setN(n + Number(s.cnt)); }
@@ -1036,7 +1055,7 @@
     drawPage();
 
     return () => {
-      onHide();
+      onHide(); strip?.stop();
       T.flush(); // 재기는 멈추지 않음 — 「끝」을 누를 때까지 이어서 셈(사용자 요청 2026-12-12)
       unTime();
       if (timeDialog.open) timeDialog.close();
