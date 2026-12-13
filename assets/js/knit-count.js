@@ -523,7 +523,10 @@
     const priorTheme = theme?.content;
     if (theme) theme.content = "#F8F4EF"; // 조안코안 바탕색 (--jc-bg)
     document.body.append(dlg);
-    if (o.head) { const ex = dlg.querySelector("[data-extra]"); ex.append(o.head); ex.hidden = false; } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
+    if (o.head) { const ex = dlg.querySelector("[data-extra]"); ex.append(o.head); ex.hidden = false; }
+    // 파트 그림 줄(도안 보기에서 열었을 때) — 있으면 「파트 완성」 배지 대신
+    const parts = o.parts ? partStrip({ ...o.parts, keyOf: (at) => (at === o.parts.at ? o.key : o.parts.keyOf(at)) }) : null;
+    if (parts) { dlg.querySelector("[data-prog]").after(parts.el); dlg.classList.add("has-parts"); } // 부른 화면이 위 줄에 넣는 것(도안 보기의 뜨개질 시간, 2026-12-11)
     const $ = (s) => dlg.querySelector(s), stage = $("[data-stage]"), cv = stage.querySelector("canvas"), ctx = cv.getContext("2d"), side = $("[data-side]");
     let img = null, alive = true, view = { s: 1, x: 0, y: 0 }, moved = false;
     let saved = null;
@@ -593,7 +596,8 @@
       box.setAttribute("aria-valuenow", String(p ? p.pct : 0));
       box.setAttribute("aria-valuetext", p ? `${p.total}단 중 ${p.done}단 완료, ${p.pct}%` : "격자를 맞추면 진행률이 보여요");
       box.classList.toggle("is-done", Boolean(p && p.total && p.done >= p.total));
-      $("[data-won]").hidden = !(p && records().finished); // 이 파트를 끝까지 떴으면 위 줄에 「파트 완성」
+      $("[data-won]").hidden = Boolean(parts) || !(p && records().finished); // 이 파트를 끝까지 떴으면 위 줄에 「파트 완성」(파트 그림 줄이 없을 때만)
+      parts?.paint();
     }
     // 현재 단 · 코 표시 (가운데)
     function drawPos() {
@@ -1040,7 +1044,7 @@
       box.addEventListener("click", done);
       box._t = setTimeout(done, 6000);
       box.querySelector("[data-party-ok]").focus({ preventScroll: true });
-      pop($("[data-won]"), "is-pop");
+      pop($("[data-won]"), "is-pop"); parts?.light(o.parts.at); // 이 파트 그림에 불이 들어옴
       try { o.onWon?.(); } catch (e) {}
     }
     function celebrate(d, before) {
@@ -1431,7 +1435,7 @@
         // 두 번 눌러 초기화 (브라우저 확인 창 대신) — 격자 · 설정 · 메모는 그대로, 이 작업의 진행만
         if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 처음부터"; clearTimeout(b._t); b._t = setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "이 작업 진행 처음부터"; } }, 3000); return; }
         const rec = records(), done = progress()?.done || 0;
-        Object.assign(rec, { cur: 1, finished: false, stitch: null, stitches: {}, ms: 0, won: "" }); // 처음부터 = 다음에 다 뜨면 다시 축하 st.cur = 1;
+        Object.assign(rec, { cur: 1, finished: false, stitch: null, stitches: {}, ms: 0, won: "" }); st.cur = 1; // won 비움 = 다음에 다 뜨면 다시 축하
         if (!project && o.step && done) { try { o.step(-done); } catch (e) {} }
         actAt = 0; follow(0); JJ.toast?.("이 작업 진행을 처음부터 시작해요");
       }
@@ -1546,6 +1550,7 @@
       dlg.remove();
       if (theme) theme.content = priorTheme;
       if (img) img.cv.width = img.cv.height = 0; // 아이패드에서 메모리를 바로 돌려줌
+      parts?.stop();
       try { o.onClose?.(); } catch (e) {} // 부른 화면이 다시 읽을 것(도안 보기의 「완성한 파트」)
     }
     // 화면 크기가 바뀌면(설정 칸 열고 닫기 · 회전 · 분할 화면) 보던 곳의 가운데를 그대로 둠 — 도안이 한쪽으로 밀려 오른쪽이 비지 않게
@@ -1624,5 +1629,40 @@
     return Object.entries(saved?.projects || {}).filter(([, r]) => r && r.finished).map(([name, r]) => ({ name, on: r.won || "" }));
   }
 
-  JJ.knitCount = { open, openFile, cleared, _test: { detect, profile, lagOf, lines, merge, snap, edge, cellAt, cellColors, cluster, runsOf, colorName } };
+  // 파트 그림 줄 (사용자 2026-12-13 「파트가 이미지로 · 비활성에서 완성하면 활성으로」): 도안 쪽마다 작은 그림 한 칸
+  //   아직 = 흐린 흑백, 끝까지 뜬 파트 = 원래 색 + 버터 빛 + 체크. 칸 세기 위 줄과 도안 보기 머리 줄이 같이 씀
+  //   o = { pages, at, keyOf(at) → 칸 세기 key, draw(at, 너비) → canvas, tag: "span"|"button" }
+  const thumbs = new Map(); // 쪽 그림(작은 jpg) — 한 번 그린 것은 다시 그리지 않음
+  function partStrip(o) {
+    const el = document.createElement("div");
+    el.className = "jc jc-parts"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "파트 — 끝까지 뜨면 불이 켜져요");
+    const tag = o.tag || "span", n = Math.max(1, o.pages | 0);
+    el.innerHTML = Array.from({ length: n }, (_, i) => `<${tag}${tag === "button" ? ' type="button"' : ""} class="jc-part" data-part="${i + 1}"><span class="jc-part__img"></span><span class="jc-part__no">${i + 1}</span><span class="jc-part__ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span></${tag}>`).join("");
+    let alive = true;
+    const slot = (at) => el.querySelector(`[data-part="${at}"]`);
+    function paint(at = o.at) {
+      o.at = at; let won = 0;
+      for (let i = 1; i <= n; i++) {
+        const s = slot(i), on = cleared(o.keyOf(i)).length > 0; won += on;
+        s.classList.toggle("is-won", on); s.classList.toggle("is-now", i === at);
+        s.setAttribute("aria-label", `${i}쪽 파트${on ? " 완성" : " 아직"}${i === at ? " · 지금 보는 쪽" : ""}`);
+      }
+      el.dataset.partsWon = String(won); el.title = `파트 ${n}개 중 ${won}개 완성`;
+    }
+    function light(at) { const s = slot(at); if (!s) return; paint(); s.classList.remove("is-lit"); void s.offsetWidth; s.classList.add("is-lit"); }
+    (async () => { // 그림은 한 장씩 차례로 (아이패드 메모리)
+      for (let i = 1; i <= n && alive; i++) {
+        const k = o.keyOf(i);
+        let url = thumbs.get(k);
+        if (!url) {
+          try { const c = await o.draw(i, 96); url = c.toDataURL("image/jpeg", .7); c.width = c.height = 0; thumbs.set(k, url); } catch (e) { continue; }
+        }
+        if (alive) slot(i).querySelector(".jc-part__img").style.backgroundImage = `url("${url}")`;
+      }
+    })();
+    paint();
+    return { el, paint, light, stop() { alive = false; } };
+  }
+
+  JJ.knitCount = { open, openFile, cleared, partStrip, _test: { detect, profile, lagOf, lines, merge, snap, edge, cellAt, cellColors, cluster, runsOf, colorName } };
 })();
