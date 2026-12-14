@@ -84,20 +84,23 @@ JJ.travel = (function () {
     if (localOps.some((o) => needOf(o) <= version)) { pending.push(...localOps.filter((o) => needOf(o) <= version)); localOps = localOps.filter((o) => needOf(o) > version); persistQueue(); persistLocal(); } // 서버가 업데이트됨 → 모아 둔 맛집 변경 보내기
     if (version < 1) { setSync("unsupported"); return; } // 서버가 아직 옛 버전 → 이 기기에만
     window.addEventListener("online", refresh);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    JJ.cloud.onReturn(refresh); // 다녀오면 다시 불러옴 (30초 안에 또 오면 건너뜀)
     await refresh();
   }
   async function refresh() {
     if (!api || syncing) return;
     syncing = true;
     try {
+      const known = sync === "drive"; // 이번 접속에서 서버와 이미 맞춘 상태
       if (pending.length) setSync("saving");
-      let res = await api("travelGet");
+      // 저장만 남았으면 먼저 읽지 않음 — 저장 응답이 서버의 최신 전체 자료(읽기 한 번 절약)
+      let res = known && pending.length ? null : await api("travelGet");
       while (pending.length) {
         res = await api(pending[0].action, pending[0].payload);
         pending.shift();
         persistQueue();
       }
+      if (!res) res = await api("travelGet"); // 저장이 모두 거절된 경우
       adopt(res.travel);
       setSync("drive");
     } catch (e) {

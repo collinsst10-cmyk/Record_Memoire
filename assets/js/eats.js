@@ -78,15 +78,17 @@ JJ.eats = (function () {
     queueKey = KEY + ".pending." + ((JJ.cloud.user() || {}).email || "");
     try { pending = JSON.parse(localStorage.getItem(queueKey) || "[]"); } catch (e) { pending = []; }
     window.addEventListener("online", refresh);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    JJ.cloud.onReturn(refresh); // 다녀오면 다시 불러옴 (30초 안에 또 오면 건너뜀)
     await refresh();
   }
   async function refresh() {
     if (!api || syncing || sync === "unsupported") return;
     syncing = true;
     try {
+      const known = sync === "drive"; // 이번 접속에서 서버와 이미 맞춘 상태
       if (pending.length) setSync("saving");
-      let res = await api("eatGet");
+      // 저장만 남았으면 먼저 읽지 않음 — 저장 응답이 서버의 최신 전체 자료(읽기 한 번 절약)
+      let res = known && pending.length ? null : await api("eatGet");
       while (pending.length) {
         try { res = await api("eatBulk", { ops: pending[0] }); }
         catch (e) {
@@ -97,6 +99,7 @@ JJ.eats = (function () {
         pending.shift();
         persistQueue();
       }
+      if (!res) res = await api("eatGet"); // 저장이 모두 거절된 경우
       adopt(res.eats);
       setSync("drive");
     } catch (e) {

@@ -5,9 +5,11 @@ JJ.cover = (() => {
   const defaults = () => ({revision:0, auto:true, delay:8, random:false, items:[]});
   let config = defaults();
   let supported = false;
+  let loadedAt = 0; // 설정을 마지막으로 받은 때 — 방금 받았으면 홈에 올 때 다시 묻지 않음
   const cache = new Map();
   function load(data) {
     supported = data?.coverVersion === 1;
+    if (data?.settings) loadedAt = Date.now();
     if (data?.settings) config = data.settings.cover || defaults();
   }
   function eligible(items, today) {
@@ -182,7 +184,7 @@ JJ.cover = (() => {
     motion.addEventListener("change",visibility);
     dayClock=setInterval(updateDay,30000);
     updateDay();
-    if (supported && JJ.cloud.enabled) JJ.cloud.api("settings").then(response=>{
+    if (supported && JJ.cloud.enabled && Date.now()-loadedAt>60000) JJ.cloud.api("settings").then(response=>{ // 1분 안에 받은 설정이면 그대로 씀
       if (stopped || (response.settings?.cover?.revision || 0)===config.revision) return;
       load(response);dateKey=null;updateDay();
     }).catch(()=>{});

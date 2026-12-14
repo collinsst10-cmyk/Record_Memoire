@@ -95,15 +95,17 @@ JJ.wedding = (function () {
     if (pre && pre.error) version = 1; // 설정 응답을 못 받았을 뿐이면 저장 서버에 직접 물어봄
     if (version < 1) { setSync("unsupported"); return; }
     window.addEventListener("online", refresh);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    JJ.cloud.onReturn(refresh); // 다녀오면 다시 불러옴 (30초 안에 또 오면 건너뜀)
     await refresh();
   }
   async function refresh() {
     if (!api || version < 1 || syncing) return;
     syncing = true;
     try {
+      const known = sync === "drive"; // 이번 접속에서 서버와 이미 맞춘 상태
       if (pending.length) setSync("saving");
-      let res = await api("weddingGet");
+      // 저장만 남았으면 먼저 읽지 않음 — 저장 응답이 서버의 최신 전체 자료(읽기 한 번 절약)
+      let res = known && pending.length ? null : await api("weddingGet");
       while (pending.length) {
         try { res = await api("weddingBulk", { ops: pending[0] }); }
         catch (e) {
@@ -114,6 +116,7 @@ JJ.wedding = (function () {
         pending.shift();
         persistQueue();
       }
+      if (!res) res = await api("weddingGet"); // 저장이 모두 거절된 경우
       adopt(res.wedding);
       setSync("drive");
     } catch (e) {
