@@ -92,7 +92,7 @@ a.dy-cal__in:hover { background: var(--buttercup-sky); }
 .dy-sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 16px; padding: 0 6px; }
 .dy-sum p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: .9375rem; color: var(--c-ink-soft); }
 .dy-sum strong { font-size: 1.125rem; font-weight: var(--fw-4); color: var(--navy); }
-.dy-sum p > span { color: var(--c-line-strong); }
+.dy-sum p > span:not(.dy-who, .dy-mood) { color: var(--c-line-strong); }  /* 「·」 구분점만 옅게 — 이름표(준호 · 조안) · 기분 글자는 그대로 (2026-12-14) */
 .dy-sum p.dy-sum__moods { gap: 16px; }
 
 /* ---------- 하루 페이지 ---------- */
@@ -214,4 +214,25 @@ a.dy-cal__in:hover { background: var(--buttercup-sky); }
   .dy-pg--today .dy-today__page--blank .fam-btn { width: 100%; justify-content: center; padding-inline: 8px; font-size: .875rem; }
   /* 달력: 달력 전체가 한 화면에 */
   .dy-pg .dy-cal__in { min-height: 52px; }
+  /* 달력이 영역보다 길어 마지막 주가 잘리던 것(2026-12-14): 머리 한 줄 · 달력이 남은 높이를 나눠 가짐 */
+  .dy-pg:has(> .dy-cal) { gap: 10px; }
+  .dy-pg .dy-cal__bar { flex-wrap: nowrap; gap: 8px; margin-bottom: 0; }
+  .dy-pg .dy-cal__nav { gap: 4px; min-width: 0; }
+  .dy-pg .dy-cal__nav h2 { min-width: 0; font-size: 1.1875rem; white-space: nowrap; }
+  .dy-pg .dy-cal__bar > .fam-btn { flex: none; padding-inline: 12px; font-size: .875rem; }
+  .dy-pg .dy-cal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .dy-pg .dy-cal__grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+  .dy-pg .dy-cal__in { min-height: 0; flex-flow: row wrap; align-content: flex-start; gap: 3px 4px; overflow: hidden; }
+  .dy-pg .dy-cal__no { width: 100%; }  /* 숫자 한 줄, 그 아래 두 사람 점은 나란히 */
+  .dy-pg .dy-cal__cell.is-today .dy-cal__no { width: 28px; margin: -3px calc(100% - 23px) 0 -5px; }
+  .dy-pg .dy-sum { margin-top: 0; }
+  /* 오늘의 일기: 사진이 있으면 본문 줄 수를 줄여 마지막 줄이 반쯤 잘리지 않게 */
+  .dy-pg--today .dy-brief:has(.dy-brief__pic) .dy-brief__body { -webkit-line-clamp: 4; }
 }
+/* 아이패드 가로(2026-12-14): 영역 하나 = 한 화면이라 달력도 남은 높이에 맞춤 (휴대폰 규칙과 같은 방식, 머리 줄은 PC 그대로) */
+html[data-ipad] .dy-pg:has(> .dy-cal) { gap: 12px; }
+html[data-ipad] .dy-pg .dy-cal__bar { margin-bottom: 0; }
+html[data-ipad] .dy-pg .dy-cal { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+html[data-ipad] .dy-pg .dy-cal__grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+html[data-ipad] .dy-pg .dy-cal__in { min-height: 0; overflow: hidden; }
+html[data-ipad] .dy-pg .dy-sum { margin-top: 0; }

@@ -2,7 +2,7 @@
    여행 계획 › 전체개요 (2026-11-29)
    여행 기본 정보 → 여행 일정 → 여행 예산. 보여 주기만 하는 대시보드 (views/honeymoon.js 의 overview)
    ========================================================= */
-.ov { --ov-line: #E6DDC2; --ov-card: #FFFDF4; --ov-sub: #66758A; display: grid; gap: 34px; }
+.ov { --ov-line: #E6DDC2; --ov-card: #FFFDF4; --ov-sub: #66758A; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; } /* 한 칸 — 날짜 줄(.ov-days)이 넓어도 화면 밖으로 밀리지 않게(아이패드 가로 2026-12-14) */
 .ov-sec { min-width: 0; }
 .ov-sec__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ov-sec__head h2 { font-size: 1.25rem; font-weight: var(--fw-4); color: var(--navy); }

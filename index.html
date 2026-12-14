@@ -42,11 +42,11 @@
   <link rel="stylesheet" href="assets/css/decor.css">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261204-version">
   <link rel="stylesheet" href="assets/css/calm.css?v=20261205-tabbar5">
-  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261205-speed">
+  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261214-ipad">
   <link rel="stylesheet" href="assets/css/home-deck.css?v=20261205-taken">
   <link rel="stylesheet" href="assets/css/travel.css?v=20261205-tripdeck">
   <link rel="stylesheet" href="assets/css/places.css?v=20261201-panel">
-  <link rel="stylesheet" href="assets/css/overview.css?v=20261129-dday">
+  <link rel="stylesheet" href="assets/css/overview.css?v=20261214-fit">
   <link rel="stylesheet" href="assets/css/sched-stats.css?v=20261129-sleep">
   <link rel="stylesheet" href="assets/css/sched-modal.css?v=20261129-sleep">
   <link rel="stylesheet" href="assets/css/packing.css?v=20261129-packing-recommendations">
@@ -70,7 +70,7 @@
   <link rel="stylesheet" href="assets/css/knit-count.css?v=20261207-ipad-frame">
   <link rel="stylesheet" href="assets/css/knit-challenge.css?v=20261130-chal">
   <link rel="stylesheet" href="assets/css/family.css?v=20261205-pgdeck">
-  <link rel="stylesheet" href="assets/css/diary.css?v=20261205-dywrite">
+  <link rel="stylesheet" href="assets/css/diary.css?v=20261214-fit">
   <link rel="stylesheet" href="assets/css/gallery.css?v=20261205-album">
   <link rel="stylesheet" href="assets/css/wedding.css?v=20261205-pgdeck">
   <link rel="stylesheet" href="assets/css/knit-collect.css?v=20261205-knitdiary">
@@ -101,8 +101,8 @@
 
       <nav class="site-nav" aria-label="주요 메뉴">
         <ul class="site-nav__list">
-          <li><a class="site-nav__link" href="#/" data-nav="home">HOME</a></li>
-          <li><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정관리</a></li>
+          <li data-ipad-nav><a class="site-nav__link" href="#/" data-nav="home">HOME</a></li>
+          <li data-ipad-nav><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정관리</a></li>
           <!-- 메뉴 정리 (사용자 요청 2026-12-05): 비슷한 메뉴를 「우리의 기록」「함께 다니기」 두 묶음으로(일기 · 이야기, 가족 · 마지는 한 메뉴로 합침). 하위 화면 바로가기는 펼친 칸에 그대로 -->
           <li class="nav-drop nav-drop--mega" data-nav-group="diary-overview diary-calendar diary-list story family-overview family-stories family-album maji">
             <button class="site-nav__link nav-drop__btn" type="button" aria-expanded="false" aria-controls="nav-drop-records">우리의 기록</button>
@@ -156,6 +156,8 @@
             </ul>
           </li>
           <li data-ipad-nav data-ipad-only><a class="site-nav__link" href="#/trips" data-nav="trips">여행계획</a></li>
+          <!-- 아이패드: 탭바가 없어 다른 메뉴로 갈 길이 없던 것(2026-12-14) — 휴대폰 탭바의 「전체」와 같은 전체 메뉴 시트를 엶 -->
+          <li data-ipad-nav data-ipad-only><button class="site-nav__link site-nav__more" type="button" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false">전체</button></li>
           <li><a class="site-nav__link" href="#/admin" data-nav="admin">관리자</a></li>
         </ul>
       </nav>
@@ -284,7 +286,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261213-part-pick"></script>
+  <script src="assets/js/config.js?v=20261214-fit"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -379,5 +381,5 @@
   <script src="assets/js/overlay.js?v=20261129-item-manage"></script>
   <script src="assets/js/router.js?v=20261205-album-tripdeck"></script>
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
-  <script src="assets/js/nav-menu.js?v=20261205-menu"></script></body>
+  <script src="assets/js/nav-menu.js?v=20261214-ipad"></script></body>
 </html>
