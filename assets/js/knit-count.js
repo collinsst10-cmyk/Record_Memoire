@@ -1711,7 +1711,7 @@
     el.className = "jc jc-parts"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "파트 — 끝까지 뜨면 불이 켜져요");
     const tag = o.tag || "span";
     o.pages = Math.max(1, o.pages | 0);
-    let alive = true, list = [], built = "";
+    let alive = true, list = [], built = null; // null: 처음 한 번은 꼭 그림(파트가 없어도 「파트 고르기」 단추)
     const slot = (at) => el.querySelector(`[data-part="${at}"]`);
     function build() {
       list = partList(o);
