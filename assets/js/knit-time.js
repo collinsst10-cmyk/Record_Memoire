@@ -37,10 +37,9 @@
     const out = {};
     recs(pid).forEach((r) => { out[r.date] = (out[r.date] || 0) + (Number(r.sec) || 0); });
     Object.entries(st.buf).forEach(([k, s]) => { const [p, d] = k.split("|"); if (p === pid) out[d] = (out[d] || 0) + s; });
-    if (st.run && st.run.pid === pid) { const d = today(); out[d] = (out[d] || 0) + live(); }
+    if (st.run && st.run.pid === pid) split(st.run.at, Date.now(), (d, s) => { out[d] = (out[d] || 0) + s; }); // 아직 세지 않은 시간도 한국 날짜별로
     return out;
   }
-  const live = () => (st.run ? Math.max(0, Date.now() - st.run.at) / 1000 : 0);
   const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
   const days = (pid) => Object.entries(byDay(pid)).filter(([, s]) => s >= 1).map(([date, sec]) => ({ date, sec })).sort((a, b) => (a.date < b.date ? 1 : -1));
   const todayOf = (pid) => byDay(pid)[today()] || 0;
@@ -59,16 +58,19 @@
   // 한국 날짜(UTC+9) — 앱을 닫아 둔 사이 자정을 넘겼으면 날짜별로 나눠 더함
   const KST = 9 * 3600 * 1000, DAY = 86400 * 1000;
   const dateAt = (t) => new Date(t + KST).toISOString().slice(0, 10);
+  // from ~ to(ms)를 한국 날짜별 초로 나눠 fn(날짜, 초)
+  function split(from, to, fn) {
+    let t = Math.min(from, to); // 기기 시계가 뒤로 간 경우는 0초
+    while (t < to) {
+      const end = Math.min(to, Math.floor((t + KST) / DAY) * DAY + DAY - KST); // 그날 한국 자정
+      fn(dateAt(t), (end - t) / 1000);
+      t = end;
+    }
+  }
   function tick() {
     if (!st.run) return;
     const now = Date.now();
-    let t = Math.min(st.run.at, now); // 기기 시계가 뒤로 간 경우는 0초
-    while (t < now) {
-      const end = Math.min(now, Math.floor((t + KST) / DAY) * DAY + DAY - KST); // 그날 한국 자정
-      const k = `${st.run.pid}|${dateAt(t)}|${st.run.who}`;
-      st.buf[k] = (st.buf[k] || 0) + (end - t) / 1000;
-      t = end;
-    }
+    split(st.run.at, now, (d, s) => { const k = `${st.run.pid}|${d}|${st.run.who}`; st.buf[k] = (st.buf[k] || 0) + s; });
     st.run.at = now;
     save();
     if (now - lastFlush > FLUSH) flush();
@@ -123,7 +125,8 @@
   }
 
   // 화면이 볼 때만 1초마다 다시 그림. 돌려주는 함수로 그만 봄
-  function watch(fn) { subs.add(fn); wake(); return () => { subs.delete(fn); wake(); }; }
+  // 보기 시작할 때 한 번 바로 셈 — 앱을 닫아 둔 사이(자정을 넘겼으면 어제 몫까지)를 첫 화면부터 날짜별로 나눠 보여 줌 (버그 수정 2026-12-14: 첫 1초 동안 그사이 시간이 모두 「오늘」로 보였음)
+  function watch(fn) { if (st.run && !subs.size) tick(); subs.add(fn); wake(); return () => { subs.delete(fn); wake(); }; }
 
   /* ---------- 글자 ---------- */
   const two = (n) => String(n).padStart(2, "0");

@@ -293,11 +293,11 @@ JJ.cloud = (function () {
     for (;;) {
       try {
         renderGate({ loading: "드라이브에서 기록을 불러오고 있어요." });
+        // 관리자 설정(기념일 · 여행 계획)도 드라이브에서 — 한 번만 불러와 나눠 줌. 추억 목록과 동시에 요청(차례로 기다리지 않음)
+        const preP = api("settings").then((d) => ({ ...d, settings: d.settings || {} }), (e) => ({ error: e }));
         const data = await api("list");
         JJ.data.memories = data.memories.map(normalize);
-        // 관리자 설정(기념일 · 여행 계획)도 드라이브에서 — 한 번만 불러와 나눠 줌
-        let pre;
-        try { const data = await api("settings"); pre = { ...data, settings: data.settings || {} }; } catch (e) { pre = { error: e }; }
+        const pre = await preP;
         JJ.cover.load(pre);
         await JJ.anniv.attachCloud(api, pre);
         await JJ.trips.attachCloud(api, pre);
@@ -590,9 +590,22 @@ JJ.cloud = (function () {
     });
   }
 
+  // 다른 앱 · 탭에 다녀오면 다시 불러오기 — 저장소마다 한 번씩, 30초 안에 또 돌아오면 건너뜀
+  // (휴대폰에서 앱을 잠깐 오갈 때마다 저장소 수만큼 서버 읽기가 한꺼번에 나가던 것을 줄임)
+  const RETURN_GAP = 30000;
+  function onReturn(fn) {
+    let last = Date.now(); // 붙일 때 바로 불러오므로 그때부터 셈
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || Date.now() - last < RETURN_GAP) return;
+      last = Date.now();
+      fn();
+    });
+  }
+
   return {
     enabled,
     boot,
+    onReturn,
     api,
     user: () => user,
     signOut,

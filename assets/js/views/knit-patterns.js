@@ -650,7 +650,12 @@
     // 머리 줄 「완성한 파트」: 칸 세기로 끝까지 뜬 쪽(제작 작업을 나눴으면 그 이름까지) — 이 기기 기록에서 계산만 (사용자 요청 2026-12-13)
     // 파트 그림 줄(사용자 2026-12-13): 쪽마다 작은 그림 — 아직은 흐리게, 칸 세기로 끝까지 뜨면 불이 켜짐. 누르면 그 쪽으로
     let strip = null, stripFor = "";
-    const countKey = (at) => JSON.stringify([deviceUser, id, fileKey, at]);
+    // 쪽마다 칸 세기 기록 key — 예전 key(도안id.쪽)에만 기록이 있으면 그것을 읽음(칸 세기 창도 그렇게 열므로 파트 줄 · 도안 전체 진행률이 같게, 버그 수정 2026-12-14)
+    const countKey = (at) => {
+      const k = JSON.stringify([deviceUser, id, fileKey, at]), old = `${id}.${at}`;
+      try { if (legacyFile === fileKey && !localStorage.getItem(`jj.knit.count.${k}`) && localStorage.getItem(`jj.knit.count.${old}`)) return old; } catch (e) {}
+      return k;
+    };
     const partsKey = () => JSON.stringify([deviceUser, id, fileKey]); // 파트로 고른 쪽(이 기기) — 사이즈별 쪽이 섞인 도안
     function paintWon() {
       const box = $("[data-wonlist]");

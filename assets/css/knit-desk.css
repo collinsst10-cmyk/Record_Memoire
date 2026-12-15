@@ -272,4 +272,9 @@ html.kp-viewing .kp-desk { position: fixed; inset: 0; z-index: 1; }
 .kp-desk .kp-won .jc-part { --jc-part-w: 38px; --jc-part-h: 46px; }
 .kp-desk .kp-won button.jc-part { min-height: 48px; }
 .kp-desk .kp-won .jc-part:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-@media (max-width: 640px) { .kp-desk .kp-won { max-width: 46%; } .kp-desk .kp-won .jc-part { --jc-part-w: 30px; --jc-part-h: 38px; } }
+/* 휴대폰(버그 수정 2026-12-14): 한 줄에 두면 도안 이름 · 뜨개질 시작이 눌리고 도안 전체 · 파트 고르기가 가려짐 → 파트 줄은 머리 줄 둘째 줄 전체 너비로 */
+@media (max-width: 640px) {
+  .kp-desk .kp-toolbar { flex-wrap: wrap; row-gap: 0; }
+  .kp-desk .kp-won { order: 9; flex: 1 0 100%; max-width: none; }
+  .kp-desk .kp-won .jc-part { --jc-part-w: 30px; --jc-part-h: 38px; }
+}

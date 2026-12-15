@@ -54,7 +54,7 @@ JJ.cafeQuest = (function () {
   const typesFromCategory = (text) => { const t = String(text || ""); return TYPES.filter((x) => x[3] && x[3].test(t)).map((x) => x[0]).slice(0, 2); };
   const ARTS = [["coffee", "커피"], ["cafe", "카페"], ["cake", "케이크"], ["bakery", "베이커리"], ["dessertcafe", "디저트"], ["brunchcafe", "브런치"], ["tea", "차"], ["matcha", "말차"]];
   const artOf = (c) => (ARTS.some(([k]) => k === c.art) ? c.art : typesOf(c).map((k) => typeBy.get(k)[2]).find(Boolean) || "coffee");
-  const artSrc = (k) => `assets/img/menu/${k}.png?v=2`;
+  const artSrc = (k) => `assets/img/menu/${k}.webp?v=3`;
 
   /* ---------- 레벨 ---------- */
   // min: 이 레벨이 되는, 서로 다른 방문 카페 수. 더 높은 레벨은 줄을 덧붙이면 됨
