@@ -36,7 +36,7 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tokens.css?v=20261205-memoire-login">
   <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/layout.css?v=20261208-top-edge">
+  <link rel="stylesheet" href="assets/css/layout.css?v=20261214-topedge">
   <link rel="stylesheet" href="assets/css/components.css?v=20261205-taken">
   <link rel="stylesheet" href="assets/css/pages.css?v=20261129-motion">
   <link rel="stylesheet" href="assets/css/decor.css">
@@ -89,6 +89,9 @@
   <link rel="stylesheet" href="assets/css/knit-wish.css?v=20261211-knit-wish">
 </head>
 <body>
+  <!-- 맨 위 가장자리 막대(v4.2.4): iPadOS · iOS 26 홈 화면 앱은 화면 맨 위 가운데 4px 지점에 닿는 불투명 fixed 막대의 색으로 상태 막대 뒤를 채우고
+       위쪽 흐림을 끔 — HTML 에 바로 두어 첫 화면부터 있게. 지우거나 pointer-events: none · 반투명으로 바꾸지 말 것 (layout.css 「맨 위 가장자리 막대」) -->
+  <div class="jj-topedge" aria-hidden="true"></div>
   <a class="skip-link" href="#main">본문으로 건너뛰기</a>
 
   <!-- 공통 헤더: 브랜드와 메뉴 -->
@@ -286,7 +289,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261214-fit"></script>
+  <script src="assets/js/config.js?v=20261215-v4-2-5"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -317,7 +320,7 @@
   <script src="assets/js/knit-voice.js?v=20261208-jc-myvoice"></script>
   <script src="assets/js/knit-voice-local.js?v=20261208-jc-myvoice"></script>
   <script src="assets/js/knit-voice-enroll.js?v=20261208-jc-myvoice"></script>
-  <script src="assets/js/knit-count.js?v=20261213-part-pick"></script>
+  <script src="assets/js/knit-count.js?v=20261214-topedge"></script>
   <script src="assets/js/family.js?v=20261129-family"></script>
   <script src="assets/js/diary.js?v=20261205-diary"></script>
   <script src="assets/js/gallery.js?v=20261205-album"></script>

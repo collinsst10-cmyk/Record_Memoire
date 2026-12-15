@@ -249,3 +249,16 @@
   .site-header .site-nav { order: 3; width: 100%; margin: 0; }
   .site-header .site-nav__list { justify-content: space-between; gap: 8px; }
 }
+
+/* ---------- 맨 위 가장자리 막대 (v4.2.4) ----------
+   iPadOS · iOS 26 홈 화면 앱의 위쪽 흐림(WebKit scroll pocket)은 화면 맨 위 가운데(4px 아래)에 닿는 요소가
+   불투명 배경의 fixed 막대(너비 90% 이상)일 때만 그 색으로 채워지고 꺼짐. 실제 아이패드에서 확인된 방식(fixed · 6px 이상 ·
+   누를 수 있는 요소 — pointer-events: none 이면 안 됨)을 따라 body 맨 앞의 막대 하나를 화면 맨 위에 둠.
+   색은 그 화면 머리 줄과 같은 색(--jj-edge) — 도안 열람은 knit-desk 바탕, 칸 세기 창은 창 안의 같은 막대. */
+.jj-topedge {
+  position: fixed; top: 0; left: 0; right: 0; height: 8px; z-index: 2147483000;
+  background-color: var(--jj-edge, var(--cloud-puff));
+}
+html.kp-viewing { --jj-edge: #F6F1E4; }
+body.is-locked .jj-topedge { display: none; } /* 로그인 화면은 사진 배경 */
+dialog .jj-topedge { --jj-edge: #F8F4EF; } /* 칸 세기 창(맨 위 대화상자 안) */
