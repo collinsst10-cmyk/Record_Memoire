@@ -480,7 +480,7 @@
     dlg.className = "kq jc"; // jc = 조안코안 디자인 시스템 범위 (joancoan-tokens.css · joancoan-components.css · joancoan-count.css)
     dlg.setAttribute("aria-label", `칸 세기 — ${o.title || ""}`);
     // 위: 진행률만 (+ 닫기) | 가운데: 도안 (+ 세부 설정 칸, 도안을 덮지 않고 옆/아래로) | 아래: 보기 · 작업 · 도구 (Batch 01)
-    dlg.innerHTML = `<div class="kq-in">
+    dlg.innerHTML = `<div class="jj-topedge" aria-hidden="true"></div><div class="kq-in">
       <header class="kq-head">
         <button type="button" class="jc-btn jc-btn--icon kq-close" data-x aria-label="닫기">${jci("close")}</button>
         <span class="kq-name">${esc(o.title || "")}</span>
