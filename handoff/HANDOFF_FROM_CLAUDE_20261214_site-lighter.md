@@ -1,4 +1,4 @@
-# HANDOFF · Claude · 2026-12-14 · 사이트 속도 · 용량 (v4.2.5)
+# HANDOFF · Claude · 2026-12-14 · 사이트 속도 · 용량 (v4.2.6)
 
 - 브랜치 `claude/project-thread-m0krbb`, 기준 origin/main 9ba6a02. 화면 동작은 바꾸지 않음.
 - 그림: `assets/travel-items/` 스티커 13장 PNG 1254px(28MB) → WebP 528px(1.4MB, 칸 44px 의 3배). `assets/img/menu/` 22장 PNG → WebP(1.2MB → 0.25MB, 크기 그대로, `VER` 3). 로고 900px → 602px(60KB → 39KB). 원본 PNG 는 git 기록에 있음.
