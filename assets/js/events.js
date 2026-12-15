@@ -89,9 +89,11 @@ JJ.events = (function () {
     list = [];
     overlay(pre?.eventsVersion === 1 ? pre.settings?.events || [] : []);
     window.addEventListener("online", refresh);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    JJ.cloud.onReturn(refresh); // 다녀오면 다시 불러옴 (30초 안에 또 오면 건너뜀)
     setInterval(() => { if (!document.hidden) refresh(); }, 60000);
-    await refresh();
+    // 로그인 때 방금 받은 설정(pre)에 일정이 들어 있으므로 같은 읽기를 바로 또 하지 않음 (로그인 대기 한 번 줄임)
+    if (pre?.eventsVersion === 1 && !pending.length) setSync("drive");
+    else await refresh();
   }
   async function refresh() {
     if (!api || syncing) return;

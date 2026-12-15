@@ -237,74 +237,74 @@ JJ.packingIllustrations = (() => {
   ];
   const artworkByKey = new Map();
   const atlases = [
-    ["packing-stickers.png", atlasKeys],
-    ["packing-stickers-02.png", [
+    ["packing-stickers.webp", atlasKeys],
+    ["packing-stickers-02.webp", [
       "eye-mask", "charging-cable", "charger", "tablet",
       "laptop", "phone-stand", "book", "pen",
       "memo-pad", "tissue", "wet-tissue", "hand-sanitizer",
       "cabin-slippers", "earplugs", "blanket", "passport-holder"
     ]],
-    ["packing-stickers-03.png", [
+    ["packing-stickers-03.webp", [
       "airplane-ticket", "wallet", "credit-card", "cash",
       "id-card", "travel-insurance", "reservation-doc", "hotel-voucher",
       "sim-card", "wifi-router", "lock", "luggage-tag",
       "backpack", "cross-bag", "folding-bag", "itinerary"
     ]],
-    ["packing-stickers-04.png", [
+    ["packing-stickers-04.webp", [
       "emergency-contact", "smartphone", "driver-license", "international-license",
       "passport-copy", "visa", "transit-pass", "train-ticket",
       "admission-ticket", "money-belt", "power-strip", "floss",
       "mouthwash", "shampoo", "conditioner", "body-wash"
     ]],
-    ["packing-stickers-05.png", [
+    ["packing-stickers-05.webp", [
       "soap", "cleansing-foam", "cleansing-oil", "toner",
       "lotion", "face-cream", "lip-balm", "perfume",
       "deodorant", "razor", "shaving-foam", "comb",
       "hair-dryer", "hair-tie", "cotton-pad", "cotton-swab"
     ]],
-    ["packing-stickers-06.png", [
+    ["packing-stickers-06.webp", [
       "foundation", "lipstick", "mirror", "cosmetic-pouch",
       "contact-lens", "lens-solution", "medicine-pouch", "painkiller",
       "cold-medicine", "digestive-medicine", "anti-diarrheal", "motion-sickness",
       "allergy-medicine", "prescription", "vitamin", "bandage"
     ]],
-    ["packing-stickers-07.png", [
+    ["packing-stickers-07.webp", [
       "disinfectant", "ointment", "thermometer", "face-mask",
       "nasal-spray", "eye-drops", "mosquito-repellent", "itch-cream",
       "compression-patch", "gauze", "long-sleeve", "shirt",
       "blouse", "knitwear", "hoodie", "jacket"
     ]],
-    ["packing-stickers-08.png", [
+    ["packing-stickers-08.webp", [
       "coat", "windbreaker", "cardigan", "pants",
       "shorts", "skirt", "onepiece", "pajamas",
       "underwear", "bra", "compression-socks", "scarf",
       "hat", "cap", "beanie", "swimsuit"
     ]],
-    ["packing-stickers-09.png", [
+    ["packing-stickers-09.webp", [
       "rashguard", "beach-robe", "sneakers", "sandals",
       "outdoor-slippers", "dress-shoes", "room-socks", "laundry-bag",
       "clothes-pouch", "raincoat", "gloves", "thermal-innerwear",
       "belt", "hairband", "jewelry-pouch", "instant-rice"
     ]],
-    ["packing-stickers-10.png", [
+    ["packing-stickers-10.webp", [
       "ramen-cup", "snacks", "candy", "jelly",
       "chocolate", "nuts", "protein-bar", "coffee-mix",
       "tea-bag", "tumbler", "fork-spoon-set", "portable-cup",
       "instant-soup", "kimchi-pack", "gochujang", "seaweed"
     ]],
-    ["packing-stickers-11.png", [
+    ["packing-stickers-11.webp", [
       "chopsticks", "supplements", "tripod", "selfie-stick",
       "memory-card", "battery-extra", "umbrella", "travel-pouch",
       "ziplock", "laundry-detergent", "towel", "beach-towel",
       "sewing-kit", "mini-fan", "flashlight", "notebook-travel"
     ]],
-    ["packing-stickers-12.png", [
+    ["packing-stickers-12.webp", [
       "guidebook", "map", "eco-bag", "gift-pouch",
       "nail-clipper", "hair-straightener", "lint-remover", "travel-hanger",
       "compression-bag", "luggage-scale", "suitcase-cover", "camera-bag",
       "camera-film", "film-camera", "instant-camera", "bluetooth-speaker"
     ]],
-    ["packing-stickers-13.png", [
+    ["packing-stickers-13.webp", [
       "smartwatch", "glasses", "glasses-case", "waterproof-phone-case",
       "raincoat-pouch", "handkerchief", "ring", "necklace"
     ]]
