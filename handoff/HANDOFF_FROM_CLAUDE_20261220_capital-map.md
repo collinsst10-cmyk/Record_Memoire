@@ -1,10 +1,11 @@
-# CAPITAL 경기 화면 = 빈티지 세계지도 판 (v6.3)
+# CAPITAL 경기 화면 = 사용자 시안 네이비 가죽 판 (v6.3)
 
 - 원래 작업: Claude · 브랜치 `claude/project-thread-vh0263` (PR 207 `claude/capital-impact` v6.2.1 위)
 - 사용자 요청 2026-12-20: 시안 A안(월넛 틀 · 황동 · 양피지 지도 · 네이비 가죽 현황판)으로 전면 개편 + 「상대 카드는 현황판에 글씨가 아닌 이미지처럼」.
+- 이어서 사용자가 네이비 판 시안을 다시 올리며 「시안을 주면 똑같이 만들면 안되나」 → 양피지 지도 · 나침반을 빼고 시안 그대로(네이비 가죽 · 금색 박음질 · 금빛 명판 · 상대 손패 = 카드 그림 + n장 · 기록함은 그림만 잘라 번호와 금액이 안 겹치게).
 
 ## 바꾼 파일
-- `assets/js/views/capital.js` — playHtml(층 구조 · 머리 줄 없앰 · 톱니 메뉴) · statHtml(상대 손패 = 뒷면 그림) · histHtml(기록함 · 번호 · 전체 기록) · endBtn(「턴 종료/상대 차례」 명판) · fitFields(간격 → 겹침 → 크기 → 두 줄, 손패 너비) · FLIP 재배치 · 드롭 보정. 판정 · 통신 그대로.
+- `assets/js/views/capital.js` — playHtml(층 구조 · 머리 줄 없앰 · 톱니 메뉴) · statHtml(상대 손패 = 카드 선 그림 + n장) · histHtml(기록함 · 그림만 · 번호 · 전체 기록) · endBtn(「턴 종료/상대 차례」 명판) · fitFields(간격 → 겹침 → 크기 → 두 줄, 손패 자리 = 기록함 ~ 내 현황판 사이) · FLIP 재배치 · 드롭 보정. 판정 · 통신 그대로.
 - 새 `assets/css/capital-map.css`(`.cap-play.is-map` 안에서만 덮어씀) · 새 `assets/img/capital/board/`(README 에 교체 규격).
 - `index.html` · `config.js`(v6.3).
 

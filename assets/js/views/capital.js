@@ -251,14 +251,15 @@
   // 현황판(사용자 2026-12-20 「상태창 · 몇 달러 · 승리 진행률」 → 2026-12-20 지도판 개편): 네이비 가죽 명판 + 황동 테
   //  [이름] [보유금액 골드 캡슐(누르면 은행 내역)] [세트 진행 3칸] [n/3] — 상대는 오른쪽에 「손패 카드 그림」(뒷면 아이콘 · 장 수만큼, 글자 숫자 없음)
   //  지금 차례인 사람의 명판은 황동 테가 은은히 빛남(is-turn). 아바타 동그라미는 뺌.
-  const HAND_ICONS = 10;   // 이보다 많으면 마지막 칸이 「+n」 겹친 카드
+  const HAND_ICO = '<svg viewBox="0 0 28 22" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="15" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11" y="2.5" width="11" height="15" rx="1.6" transform="rotate(7 16.5 10)"/></svg>';
   function statHtml(g, seat, mine) {
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().RULES.setsToWin;
     const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
     const turn = g.phase === "play" && g.turn && g.turn.seat === seat;
     const on = !mine ? otherOnline() : null;
-    const hc = g.handCount[seat], shown = Math.min(hc, HAND_ICONS);
-    const hand = mine ? "" : `<span class="cap-stat__hand" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장" style="--n:${shown}">${Array.from({ length: shown }, (_, j) => `<i class="cap-stat__card" data-hc="${j}" style="--j:${j}"></i>`).join("")}${hc > HAND_ICONS ? `<em class="cap-stat__more">+${hc - HAND_ICONS}</em>` : ""}</span>`;
+    const hc = g.handCount[seat];
+    // 상대 손패 = 시안대로 「| 카드 그림 n장」 — 장 수가 바뀌면 숫자가 톡 튐
+    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장"><span class="cap-stat__hico">${HAND_ICO}</span><b>${hc}</b>장</span>`;
     return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}${turn ? " is-turn" : ""}">
       <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><b>${esc(nameOf(g, seat))}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${sumIds(ids)} · ${ids.length}장"><small>$</small><b>${sumIds(ids)}</b></button>
@@ -311,7 +312,8 @@
   }
   // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
   function histHtml(g) {
-    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><b class="cap-hist__n" aria-hidden="true">${i + 1}</b>${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</li>`).join("")}</ol>
+    // 썸네일 = 카드 그림 부분만 정사각에 가깝게(번호 배지가 카드 금액과 겹치지 않게 — 사용자 2026-12-20 「순서랑 카드 달러랑 다 겹치고」)
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><b class="cap-hist__n" aria-hidden="true">${i + 1}</b><span class="cap-hist__pic">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</span></li>`).join("")}</ol>
       <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
@@ -474,7 +476,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i><i class="cap-tbl__compass"></i>
+        <i class="cap-tbl__map"></i>
         <i class="cap-tbl__line"><span>MÉMOIRE CAPITAL</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -708,11 +710,19 @@
       }
       return Number(f.style.getPropertyValue("--fit"));
     };
-    // 손패 너비: 오른쪽 아래 내 현황판 왼쪽 끝까지(가운데 정렬이라 양쪽 같게) — 카드 겹침이 그만큼 늘어남
-    const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand");
+    // 손패 자리: 왼쪽 기록함 오른쪽 ~ 오른쪽 아래 내 현황판 왼쪽 사이 가운데 — 넓은 화면은 화면 가운데 그대로, 좁으면 그 사이로 비켜 남는 너비만큼 겹침
+    const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand"), box = S.layer.querySelector(".cap-histbox");
     if (meP && hand && S.layer.classList.contains("is-map")) {
       const r = meP.getBoundingClientRect(), W = S.layer.clientWidth;
-      if (r.width) hand.style.setProperty("--hmax", Math.max(160, Math.round(2 * (r.left - W / 2 - 36))) + "px");
+      const L = box ? box.getBoundingClientRect().right + 16 : 16, R = r.left - 16;
+      if (r.width) {
+        const half = Math.min(W / 2 - L, R - W / 2);   // 화면 가운데 기준으로 양쪽이 들어가는 폭
+        const slots = hand.querySelectorAll(".cap-slot"), cw = slots.length ? slots[0].getBoundingClientRect().width : 0;
+        const wide = half * 2 >= slots.length * cw * 0.94 || half * 2 >= (R - L) * 0.86;   // 가운데에서도 카드가 거의 안 겹치면 화면 가운데
+        hand.style.left = wide ? (W / 2 - half) + "px" : L + "px";
+        hand.style.right = wide ? (W / 2 - half) + "px" : (W - R) + "px";
+        hand.style.setProperty("--hmax", Math.max(160, Math.round(wide ? half * 2 : R - L)) + "px");
+      }
     }
     S.layer.querySelectorAll(".cap-field").forEach((f) => {
       f.classList.remove("is-2row");

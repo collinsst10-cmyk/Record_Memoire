@@ -1,273 +1,285 @@
 /* =========================================================
- * MÉMOIRE CAPITAL — 경기 화면 「빈티지 세계지도 판」 (사용자 2026-12-20 「게임 인터페이스 전면 리디자인」 A안)
+ * MÉMOIRE CAPITAL — 경기 화면 「네이비 가죽 판」 (사용자 2026-12-20 시안 그대로 「시안을 주면 똑같이 만들면 안되나」)
  * views/capital.js 의 playHtml() 과 한 쌍. capital.css · capital-juice.css 뒤에 로드 — .cap-play.is-map 안에서만 덮어씀.
- * 1920년대 유럽 여행 보드게임: 월넛 원목 틀 · 앤틱 황동 · 아이보리 양피지 세계지도 · 네이비 가죽 현황판.
- * 그림(assets/img/capital/board/): world-map.webp(양피지 지도) · wood-h/v.webp(호두나무 결) · leather.webp(네이비 가죽)
- *   · brass.webp(황동 솔질 결) · brass-corner.svg(모서리) · compass.svg(나침반). 카드 · 숫자 · 단추는 모두 화면이 그림.
- * 배치 값은 아래 변수 한 곳 — 틀(--fr) · 가운데 선(--line, 화면 높이 45%) · 손패(--hv) · 현황판(--ph) · 기록함 · 턴 종료(--pw).
- * 나는 늘 아래 · 상대는 늘 위. 전체 화면 스크롤 없음. 예전 초록 펠트 · END TURN 타원 메달 · 머리 줄로 되돌리지 말 것.
+ * 월넛 원목 틀 · 황동 모서리 · 네이비 가죽 판(금색 박음질) · 금색 가운데 선 MÉMOIRE CAPITAL · 금빛 「턴 종료」 명판.
+ * 그림(assets/img/capital/board/): wood-h/v.webp(호두나무 결) · leather.webp(네이비 가죽) · brass.webp(황동 결) · brass-corner.svg.
+ * 배치 값은 아래 변수 한 곳(시안 1045 × 501 을 화면 높이 비율로 잰 값) — 틀 --fr · 가운데 선 --line(44%) · 메달 · 손패 --hv · 현황판 --ph · 기록함 · 명판.
+ * 나는 늘 아래 · 상대는 늘 위. 전체 화면 스크롤 없음. 예전 초록 펠트 · 양피지 지도 · END TURN 타원 메달 · 머리 줄로 되돌리지 말 것.
  * ========================================================= */
 .cap-play.is-map {
-  --wd: #493124; --wd-2: #271C16; --parch: #E6D5B5; --brass: #B49559; --brass-hi: #F3D68C; --leather: #203448; --ink-b: #4A3524;
-  --fr: clamp(14px, 3.7svh, 40px);                         /* 원목 틀 두께 */
-  --cn: clamp(40px, 8svh, 84px);                           /* 황동 모서리 */
-  --line: 45svh;                                           /* 가운데 구분선(= 턴 종료 가운데) */
-  --hv: clamp(62px, 17svh, 184px);                         /* 손패가 보이는 높이(나머지는 화면 아래) */
-  --ch: calc(var(--hv) / .8); --cw: calc(var(--ch) * 2 / 3);
-  --ph: clamp(30px, 6.2svh, 54px);                         /* 현황판 높이 */
-  --mew: clamp(214px, 24vw, 360px);                        /* 내 현황판 너비(손패가 피해 감) */
-  --pw: clamp(98px, 11.5vw, 200px); --pht: clamp(40px, 7svh, 66px);   /* 턴 종료 명판 */
-  --tray-h: min(64svh, calc(100svh - 2 * var(--fr) - 2 * var(--ph) - 24px));
-  --tp: clamp(6px, 1.2svh, 12px); --tg: clamp(5px, 1.1svh, 11px); --tb: clamp(18px, 3svh, 26px);
-  --th: calc((var(--tray-h) - 2 * var(--tp) - 4 * var(--tg) - var(--tb)) / 4);   /* 기록 카드 높이 */
-  --trw: calc(var(--th) * 2 / 3 + 2 * var(--tp) + 6px);
-  --hx: calc(var(--fr) + 10px + var(--trw) + clamp(10px, 1.6vw, 26px));           /* 왼쪽 기록함 몫 */
-  --rx: calc(var(--fr) + 12px + var(--pw) + clamp(10px, 1.6vw, 26px));           /* 오른쪽 턴 종료 몫 */
-  --sx: max(var(--hx), var(--rx));                                                  /* 필드 좌우(가운데 정렬) */
-  --tag: clamp(20px, 3.6svh, 30px);
-  --ot: calc(var(--fr) + var(--ph) * .5 + 8px);                                     /* 상대 필드 위 */
-  --tok-o: min(calc(var(--line) - var(--ot) - 12px - var(--tag)), 230px);
-  --tok-m: min(calc(100svh - var(--line) - 12px - var(--hv) - 6px - var(--tag)), 250px);
+  --wd: #4A2E1E; --wd-2: #271A12; --gold: #D9B860; --gold-hi: #F6DA8A; --brass: #B49559; --brass-hi: #F3D68C;
+  --navy: #1B2B45; --navy-2: #13203A; --cream: #EADCBC; --ink-b: #3A2810;
+  --fr: clamp(14px, 4.4svh, 48px);                          /* 원목 틀 두께 */
+  --cn: clamp(38px, 9svh, 96px);                            /* 황동 모서리 */
+  --st: clamp(7px, 1.9svh, 18px);                           /* 박음질 안쪽 거리 */
+  --line: 44svh;                                            /* 가운데 구분선(= 턴 종료 가운데) */
+  --hv: clamp(62px, min(22svh, 15vw), 230px);                          /* 손패가 보이는 높이 */
+  --ch: calc(var(--hv) / .94); --cw: calc(var(--ch) * 2 / 3);
+  --ph: clamp(30px, 7.6svh, 66px);                          /* 현황판 높이 */
+  --mew: clamp(200px, 24vw, 380px);                         /* 내 현황판 너비(손패가 피해 감) */
+  --pw: clamp(92px, 21svh, 220px); --pht: clamp(36px, 9svh, 84px);   /* 턴 종료 명판 */
+  --trw: clamp(56px, 14.4svh, 150px);                        /* 기록함 너비 */
+  --tray-h: min(68svh, calc(100svh - 2 * var(--fr) - 2 * var(--ph) - 16px));
+  --tp: clamp(6px, 1.6svh, 16px); --tg: clamp(6px, 1.9svh, 18px); --tb: clamp(16px, 2.8svh, 26px);
+  --thw: calc(var(--trw) - 2 * var(--tp));            /* 기록 그림 너비 */
+  --th: min(calc(var(--thw) * 1.16), calc((var(--tray-h) - 2 * var(--tp) - 4 * var(--tg) - var(--tb)) / 4));
+  --hx: calc(var(--fr) + var(--st) + var(--trw) + clamp(10px, 1.6vw, 26px));      /* 왼쪽 기록함 몫 */
+  --rx: calc(var(--fr) + 4px + var(--pw) + clamp(10px, 1.6vw, 26px));           /* 오른쪽 명판 몫 */
+  --sx: max(var(--hx), var(--rx));
+  --tag: clamp(18px, 3.4svh, 30px);
+  --ot: calc(var(--fr) + var(--ph) * .62 + 4px);                                   /* 상대 필드 위 */
+  --tok-o: min(calc(var(--line) - var(--ot) - 10px - var(--tag)), 21svh);
+  --tok-m: min(calc(100svh - var(--line) - 12px - var(--hv) - 8px - var(--tag)), 21svh);
   --bar: var(--fr);
   font-family: "Gowun Batang", "Paperlogy", serif;
-  background: #160F0B;
+  background: #120C08;
 }
 .cap-play.is-map .cap-play__main { display: block; padding: 0; position: absolute; inset: 0; overflow: hidden; overflow: clip; }
 
-/* ---------- 층 01 · 02: 지도 · 원목 틀 · 황동 모서리 ---------- */
+/* ---------- 층 01 · 02: 네이비 판 · 원목 틀 · 황동 모서리 ---------- */
 .cap-tbl { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .cap-tbl > i { position: absolute; display: block; }
 .cap-tbl__map {
-  inset: var(--fr);
+  inset: var(--fr); border-radius: calc(var(--fr) * .5);
   background:
-    radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(74, 49, 30, .28)),
-    url("../img/capital/board/world-map.webp") center / cover no-repeat, var(--parch);
-  box-shadow: 0 0 0 1.5px var(--brass), 0 0 0 3px var(--wd-2), inset 0 0 0 1px rgba(255, 246, 220, .35), inset 0 2px 10px rgba(39, 28, 22, .45), inset 0 0 60px rgba(74, 49, 30, .22);
+    radial-gradient(90% 80% at 50% 46%, rgba(70, 96, 140, .22), transparent 62%),
+    radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(4, 8, 18, .55)),
+    linear-gradient(rgba(19, 32, 58, .55), rgba(19, 32, 58, .55)),
+    url("../img/capital/board/leather.webp") 0 0 / 300px auto, var(--navy);
+  box-shadow: 0 0 0 1.5px #E2C176, 0 0 0 3px #5A3E1C, inset 0 0 0 1px rgba(0, 0, 0, .55), inset 0 3px 14px rgba(0, 0, 0, .6);
 }
-.cap-tbl__compass {
-  width: clamp(64px, 15svh, 150px); aspect-ratio: 1; right: calc(var(--rx) - var(--pw) * .25); top: calc(var(--fr) + clamp(18px, 6svh, 64px));
-  background: url("../img/capital/board/compass.svg") center / contain no-repeat; opacity: .78;
+/* 금색 박음질(점선) — 판 가장자리에서 조금 안쪽, 둥근 모서리 */
+.cap-tbl__map::before {
+  content: ""; position: absolute; inset: var(--st); border-radius: calc(var(--st) * 1.4);
+  border: max(1px, .22svh) dashed rgba(217, 184, 96, .72);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55));
 }
 .cap-tbl__fr { background-color: var(--wd); }
-.cap-tbl__fr--t, .cap-tbl__fr--b { left: 0; right: 0; height: var(--fr); background-image: linear-gradient(rgba(255, 214, 160, .1), transparent 40%, rgba(0, 0, 0, .3)), url("../img/capital/board/wood-h.webp"); background-size: auto, 1100px auto; }
-.cap-tbl__fr--t { top: 0; box-shadow: inset 0 1px 0 rgba(255, 220, 170, .18), inset 0 -1px 0 rgba(0, 0, 0, .6), 0 3px 8px rgba(0, 0, 0, .35); }
-.cap-tbl__fr--b { bottom: 0; background-position: 0 0, 0 -140px; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .55), inset 0 -2px 0 rgba(0, 0, 0, .5); }
-.cap-tbl__fr--l, .cap-tbl__fr--r { top: var(--fr); bottom: var(--fr); width: var(--fr); background-image: linear-gradient(90deg, rgba(255, 214, 160, .08), transparent 45%, rgba(0, 0, 0, .3)), url("../img/capital/board/wood-v.webp"); background-size: auto, auto 1100px; }
-.cap-tbl__fr--l { left: 0; box-shadow: inset -1px 0 0 rgba(0, 0, 0, .6); }
-.cap-tbl__fr--r { right: 0; background-position: 0 0, -120px 0; box-shadow: inset 1px 0 0 rgba(0, 0, 0, .6); transform: scaleX(-1); }
-.cap-tbl__cn { width: var(--cn); height: var(--cn); background: url("../img/capital/board/brass-corner.svg") 0 0 / contain no-repeat; z-index: 1; }
+.cap-tbl__fr--t, .cap-tbl__fr--b { left: 0; right: 0; height: var(--fr); background-image: linear-gradient(rgba(255, 210, 150, .16), transparent 45%, rgba(0, 0, 0, .35)), url("../img/capital/board/wood-h.webp"); background-size: auto, 1100px auto; }
+.cap-tbl__fr--t { top: 0; box-shadow: inset 0 1px 0 rgba(255, 220, 170, .2), 0 3px 8px rgba(0, 0, 0, .35); }
+.cap-tbl__fr--b { bottom: 0; background-position: 0 0, 0 -140px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .5); }
+.cap-tbl__fr--l, .cap-tbl__fr--r { top: var(--fr); bottom: var(--fr); width: var(--fr); background-image: linear-gradient(90deg, rgba(255, 210, 150, .12), transparent 45%, rgba(0, 0, 0, .35)), url("../img/capital/board/wood-v.webp"); background-size: auto, auto 1100px; }
+.cap-tbl__fr--l { left: 0; }
+.cap-tbl__fr--r { right: 0; background-position: 0 0, -120px 0; transform: scaleX(-1); }
+.cap-tbl__cn { width: var(--cn); height: var(--cn); background: url("../img/capital/board/brass-corner.svg") 0 0 / contain no-repeat; z-index: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .cap-tbl__cn.is-tl { left: 1px; top: 1px; }
 .cap-tbl__cn.is-tr { right: 1px; top: 1px; transform: scaleX(-1); }
 .cap-tbl__cn.is-bl { left: 1px; bottom: 1px; transform: scaleY(-1); }
 .cap-tbl__cn.is-br { right: 1px; bottom: 1px; transform: scale(-1); }
-/* 가운데 구분선 + 레터링 — 턴 종료 명판 가운데와 같은 높이(--line) */
+/* 가운데 금색 선 + MÉMOIRE CAPITAL — 턴 종료 명판 가운데와 같은 높이 */
 .cap-tbl__line {
-  top: var(--line); left: var(--hx); right: calc(var(--rx) + 2px); height: 0; display: flex !important; align-items: center; gap: clamp(10px, 1.6vw, 22px);
-  color: rgba(74, 53, 36, .78); font: 600 clamp(10px, 1.9svh, 17px) / 1 "Cormorant Garamond", serif; letter-spacing: .46em; white-space: nowrap;
+  top: var(--line); left: var(--hx); right: calc(var(--rx) - 4px); height: 0; display: flex !important; align-items: center; gap: clamp(10px, 1.4vw, 20px);
+  color: var(--gold); font: 500 clamp(10px, 2.3svh, 22px) / 1 "Cormorant Garamond", serif; letter-spacing: .42em; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
 }
-.cap-tbl__line::before, .cap-tbl__line::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(107, 75, 46, .7) 12%, rgba(107, 75, 46, .7)); box-shadow: 0 1px 0 rgba(255, 248, 228, .5); }
-.cap-tbl__line::after { background: linear-gradient(90deg, rgba(107, 75, 46, .7), rgba(107, 75, 46, .7) 88%, transparent); }
-.cap-tbl__line span { padding-left: .46em; }
+.cap-tbl__line::before, .cap-tbl__line::after { content: ""; flex: 1; height: max(1px, .2svh); background: linear-gradient(90deg, rgba(217, 184, 96, .15), rgba(217, 184, 96, .85) 18%, rgba(217, 184, 96, .85)); box-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+.cap-tbl__line::after { background: linear-gradient(90deg, rgba(217, 184, 96, .85), rgba(217, 184, 96, .85) 82%, rgba(217, 184, 96, .3)); }
+.cap-tbl__line span { padding-left: .42em; }
 
 /* ---------- 층 03: 부동산 — 플레이어별 띠 가운데, 간격 → 겹침 → 크기 → 두 줄 (fitFields) ---------- */
 .cap-play.is-map .cap-opp, .cap-play.is-map .cap-mine { position: absolute; left: var(--sx); right: var(--sx); display: block; padding: 0; z-index: 2; }
-.cap-play.is-map .cap-opp { top: var(--ot); bottom: calc(100svh - var(--line) + 12px); }
-.cap-play.is-map .cap-mine { top: calc(var(--line) + 12px); bottom: calc(var(--hv) + 6px); }
+.cap-play.is-map .cap-opp { top: var(--ot); bottom: calc(100svh - var(--line) + 10px); }
+.cap-play.is-map .cap-mine { top: calc(var(--line) + 12px); bottom: calc(var(--hv) + 8px); }
 .cap-play.is-map .cap-field {
   height: 100%; display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; padding: 0; overflow: hidden;
-  gap: 4px calc(clamp(10px, 2.2vw, 38px) * var(--fgap, 1));
+  gap: 4px calc(clamp(10px, 2.4vw, 44px) * var(--fgap, 1));
 }
 .cap-play.is-map .cap-field.is-2row { flex-wrap: wrap; align-content: center; }
 .cap-play.is-map .cap-field > :first-child, .cap-play.is-map .cap-field > :last-child { margin-left: 0; margin-right: 0; }
 .cap-play.is-map .cap-tok + .cap-tok { margin-left: calc(var(--tw) * -1 * min(.8, var(--ov, .42) * var(--ovk, 1))); }
-.cap-play.is-map .cap-grp__cards { filter: drop-shadow(0 calc(var(--t) * .04) calc(var(--t) * .04) rgba(50, 30, 14, .42)); }
-.cap-play.is-map .cap-tok { box-shadow: 0 0 0 max(2px, calc(var(--t) * .03)) var(--cap-c, var(--dewy-blue)), 0 0 0 max(3px, calc(var(--t) * .045)) #FFF9EC; }
-.cap-play.is-map .cap-grp[data-c="J"] .cap-tok { box-shadow: 0 0 0 max(2px, calc(var(--t) * .03)) #2A2A2A, 0 0 0 max(3px, calc(var(--t) * .045)) #FFF9EC; }
-.cap-play.is-map .cap-tok.is-wild { box-shadow: 0 0 0 max(2px, calc(var(--t) * .03)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .045)) #FFF9EC, 0 0 0 max(5px, calc(var(--t) * .07)) rgba(180, 149, 89, .6); }
-.cap-play.is-map .cap-grp.is-full .cap-tok { box-shadow: 0 0 0 max(2px, calc(var(--t) * .03)) var(--cap-c), 0 0 0 max(4px, calc(var(--t) * .06)) #E9C76A, 0 0 0 max(5px, calc(var(--t) * .072)) #8A6A32, 0 0 16px 3px rgba(243, 214, 140, .6); }
-/* 세트 표: 아이보리 알약 · [구성 점] [현재 임대료] — 완성 세트는 골드 */
+.cap-play.is-map .cap-grp__cards { filter: drop-shadow(0 calc(var(--t) * .05) calc(var(--t) * .06) rgba(0, 0, 0, .55)); }
+.cap-play.is-map .cap-tok { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c, var(--dewy-blue)), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
+.cap-play.is-map .cap-grp[data-c="J"] .cap-tok { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) #111, 0 0 0 max(3px, calc(var(--t) * .04)) rgba(234, 220, 188, .5); }
+.cap-play.is-map .cap-tok.is-wild { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(4px, calc(var(--t) * .05)) rgba(217, 184, 96, .7); }
+.cap-play.is-map .cap-grp.is-full .cap-tok { box-shadow: 0 0 0 max(3px, calc(var(--t) * .04)) #E9C76A, 0 0 0 max(4px, calc(var(--t) * .055)) #7A5A22, 0 0 18px 4px rgba(243, 214, 140, .55); }
+/* 세트 표: [구성 점] [현재 임대료] — 아이보리 알약, 완성 세트는 골드 */
 .cap-play.is-map .cap-grp__tag {
-  margin-top: 2px; gap: .4em; padding: .14em .7em .16em .55em; background: #FBF6EA; color: var(--wd-2); border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(122, 92, 50, .55), 0 2px 5px rgba(50, 30, 14, .3); font-size: clamp(10px, calc(var(--t) * .11), 16px);
+  margin-top: 3px; gap: .42em; padding: .18em .72em .2em .6em; background: linear-gradient(#FFFBF0, #EFE4CB); color: var(--wd-2); border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(90, 62, 28, .7), 0 2px 5px rgba(0, 0, 0, .45); font-size: clamp(10px, calc(var(--t) * .12), 17px);
 }
-.cap-play.is-map .cap-grp__tag b { color: var(--wd-2); font-weight: 700; }
-.cap-play.is-map .cap-pips i { box-shadow: inset 0 0 0 1px rgba(39, 28, 22, .45); background: #FFFDF6; }
+.cap-play.is-map .cap-grp__tag b { color: var(--wd-2); font: 700 1.08em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; }
+.cap-play.is-map .cap-pips i { box-shadow: inset 0 0 0 1px rgba(39, 28, 22, .5); background: #FFFDF6; }
 .cap-play.is-map .cap-pips i.is-on { background: var(--cap-c, var(--brass)); box-shadow: inset 0 0 0 1px rgba(39, 28, 22, .35); }
-.cap-play.is-map .cap-grp.is-full .cap-grp__tag { background: linear-gradient(#FCE7A6, #E5BE5C); box-shadow: 0 0 0 1px #8A6A32, 0 0 10px rgba(243, 214, 140, .7); }
+.cap-play.is-map .cap-grp.is-full .cap-grp__tag { background: linear-gradient(#FFEDB0, #E3B850); box-shadow: 0 0 0 1px #7A5A22, 0 0 10px rgba(243, 214, 140, .6); }
 .cap-play.is-map .cap-grp.is-full .cap-pips i.is-on { background: var(--wd-2); }
 .cap-play.is-map .cap-grp-slot { display: none; }
-/* 주택 · 호텔: 세트 위 작은 황동 테 배지 */
-.cap-play.is-map .cap-bldtok { box-shadow: 0 0 0 2px var(--brass), 0 0 0 3.5px var(--wd-2), 0 4px 8px rgba(50, 30, 14, .45); }
-.cap-play.is-map .cap-bldtok--hotel { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3.5px var(--leather), 0 4px 8px rgba(50, 30, 14, .45); }
+.cap-play.is-map .cap-bldtok { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3.5px var(--wd-2), 0 4px 8px rgba(0, 0, 0, .5); }
+.cap-play.is-map .cap-bldtok--hotel { box-shadow: 0 0 0 2px #FFF0B8, 0 0 0 3.5px var(--navy-2), 0 4px 8px rgba(0, 0, 0, .5); }
 
-/* ---------- 층 04: 현황판(네이비 가죽 명판 · 황동 테) ---------- */
+/* ---------- 층 04: 현황판 — 네이비 가죽 알약 · 황동 테: [이름][$ 캡슐][세트 3칸][n/3] | 상대만 [카드 그림] n장 ---------- */
 .cap-play.is-map .cap-stat {
   position: absolute; z-index: 6; margin: 0; transform: none; grid-row: auto; grid-column: auto; justify-self: auto; align-self: auto;
-  display: flex; align-items: center; gap: clamp(7px, 1.1vw, 16px); height: var(--ph); padding: 0 clamp(10px, 1.2vw, 18px) 0 clamp(12px, 1.5vw, 22px);
-  border: max(2px, calc(var(--ph) * .055)) solid transparent; border-radius: 999px; box-sizing: border-box;
+  display: flex; align-items: center; gap: clamp(8px, 1.15vw, 18px); height: var(--ph); padding: 0 clamp(12px, 1.4vw, 22px) 0 clamp(14px, 1.7vw, 26px);
+  border: max(2px, calc(var(--ph) * .06)) solid transparent; border-radius: 999px; box-sizing: border-box;
   background:
-    linear-gradient(rgba(255, 255, 255, .07), transparent 46%, rgba(0, 0, 0, .22)) padding-box,
-    url("../img/capital/board/leather.webp") 0 0 / 180px auto padding-box,
-    linear-gradient(180deg, #F6DE9C, #B49559 38%, #6E5428 62%, #D9C089) border-box;
-  color: #F3E7C9; font-size: calc(var(--ph) * .36); line-height: 1; white-space: nowrap;
-  box-shadow: 0 0 0 1px #1E140F, inset 0 0 0 1px rgba(243, 214, 140, .28), inset 0 2px 6px rgba(0, 0, 0, .45), 0 6px 14px -4px rgba(0, 0, 0, .6);
+    linear-gradient(rgba(255, 255, 255, .06), transparent 46%, rgba(0, 0, 0, .25)) padding-box,
+    linear-gradient(rgba(19, 32, 58, .5), rgba(19, 32, 58, .5)) padding-box,
+    url("../img/capital/board/leather.webp") 0 0 / 200px auto padding-box,
+    linear-gradient(180deg, #FBE6A6, #C9A04E 40%, #7A5A22 62%, #E2C176) border-box;
+  color: #F4EBD6; font-size: calc(var(--ph) * .37); line-height: 1; white-space: nowrap;
+  box-shadow: 0 0 0 1px #20150D, inset 0 0 0 1px rgba(243, 214, 140, .25), inset 0 2px 6px rgba(0, 0, 0, .45), 0 6px 14px -4px rgba(0, 0, 0, .7);
   transition: box-shadow 220ms ease;
 }
-.cap-play.is-map .cap-stat--op { top: max(3px, calc(var(--fr) - var(--ph) * .5)); left: calc(var(--fr) + var(--cn) * .5); }
-.cap-play.is-map .cap-stat--me { bottom: max(3px, calc(var(--fr) - var(--ph) * .5)); right: calc(var(--fr) + var(--cn) * .5); left: auto; top: auto; display: flex; justify-content: space-between; width: auto; min-width: var(--mew); height: var(--ph); }
-.cap-play.is-map .cap-stat.is-turn { box-shadow: 0 0 0 1px #1E140F, 0 0 0 3px rgba(243, 214, 140, .45), 0 0 18px 4px rgba(243, 214, 140, .55), inset 0 0 0 1px rgba(243, 214, 140, .4), inset 0 2px 6px rgba(0, 0, 0, .45); animation: cap-map-turn 2.6s ease-in-out infinite; }
-@keyframes cap-map-turn { 50% { box-shadow: 0 0 0 1px #1E140F, 0 0 0 3px rgba(243, 214, 140, .7), 0 0 26px 7px rgba(243, 214, 140, .7), inset 0 0 0 1px rgba(243, 214, 140, .5), inset 0 2px 6px rgba(0, 0, 0, .45); } }
+.cap-play.is-map .cap-stat--op { top: max(3px, calc(var(--fr) - var(--ph) * .3)); left: calc(var(--fr) + var(--cn) + 1.2vw); }
+.cap-play.is-map .cap-stat--me { bottom: calc(var(--fr) + var(--st) + 4px); right: calc(var(--fr) + 6px); left: auto; top: auto; display: flex; justify-content: space-between; width: auto; min-width: var(--mew); height: var(--ph); }
+.cap-play.is-map .cap-stat.is-turn { box-shadow: 0 0 0 1px #20150D, 0 0 0 3px rgba(243, 214, 140, .45), 0 0 18px 4px rgba(243, 214, 140, .45), inset 0 0 0 1px rgba(243, 214, 140, .4), inset 0 2px 6px rgba(0, 0, 0, .45); animation: cap-map-turn 2.6s ease-in-out infinite; }
+@keyframes cap-map-turn { 50% { box-shadow: 0 0 0 1px #20150D, 0 0 0 3px rgba(243, 214, 140, .7), 0 0 26px 7px rgba(243, 214, 140, .6), inset 0 0 0 1px rgba(243, 214, 140, .5), inset 0 2px 6px rgba(0, 0, 0, .45); } }
 .cap-play.is-map .cap-stat__who { display: inline-flex; align-items: center; gap: 6px; }
-.cap-play.is-map .cap-stat__who b { font-weight: 700; font-size: 1.12em; letter-spacing: .04em; color: #F7EBCD; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.cap-play.is-map .cap-stat__who b { font-weight: 700; font-size: 1.12em; letter-spacing: .06em; color: #FBF3DF; text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
 .cap-play.is-map .cap-stat__av { display: none; }
-.cap-stat__on { width: .5em; height: .5em; border-radius: 50%; background: #7C8A96; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .4); }
+.cap-stat__on { width: .45em; height: .45em; border-radius: 50%; background: #7C8A96; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .4); }
 .cap-stat__on.is-on { background: #8FD19E; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .35), 0 0 6px #8FD19E; }
 /* 감정 표현은 내 이름을 눌러서 — 이름 옆 작은 말풍선 */
-.cap-play.is-map .cap-stat__who[data-emote-open]::after { content: ""; width: .72em; aspect-ratio: 1; border-radius: 50% 50% 50% 14%; background: #FFFDF6 radial-gradient(circle, var(--leather) .9px, transparent 1.2px) center / 33.3% 100%; box-shadow: 0 0 0 1px var(--brass); }
+.cap-play.is-map .cap-stat__who[data-emote-open]::after { content: ""; width: .7em; aspect-ratio: 1; border-radius: 50% 50% 50% 14%; background: #FFFDF6 radial-gradient(circle, var(--navy) .9px, transparent 1.2px) center / 33.3% 100%; box-shadow: 0 0 0 1px var(--brass); opacity: .8; }
 .cap-play.is-map .cap-stat__who[data-emote-open] { min-height: 40px; padding: 0 4px; margin-left: -4px; }
 /* 보유금액 = 골드 캡슐(누르면 은행 내역) */
 .cap-play.is-map .cap-stat .cap-stat__cash {
-  display: inline-flex; align-items: baseline; padding: .16em .62em .2em; min-height: 0; border-radius: 999px;
-  background: linear-gradient(#FFF0B8, #F3D68C 45%, #C9A04E); color: #3A2A10; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -1px 0 rgba(110, 84, 40, .6), 0 0 0 1px rgba(30, 20, 15, .5);
+  position: relative; display: inline-flex; align-items: center; padding: .2em .7em .22em; min-height: 0; border-radius: 999px;
+  background: linear-gradient(#FFF1BE, #F2CF6E 48%, #C99A3E); color: #2E2008; font: 700 1em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -1px 0 rgba(110, 84, 40, .6), 0 0 0 1px rgba(30, 20, 15, .55);
 }
-.cap-play.is-map .cap-stat .cap-stat__cash b { font-size: 1.5em; }
+.cap-play.is-map .cap-stat .cap-stat__cash b { font-size: 1.32em; }
 .cap-play.is-map .cap-stat__cash::after { content: ""; position: absolute; inset: -8px -4px; }
-.cap-play.is-map .cap-stat__cash { position: relative; }
 /* 세트 진행 3칸 + n/3 */
-.cap-play.is-map .cap-stat__bar { gap: .2em; }
-.cap-play.is-map .cap-stat__bar i { width: clamp(16px, 1.9vw, 30px); height: .42em; min-height: 6px; background: rgba(10, 18, 28, .55); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6), 0 0 0 1px rgba(180, 149, 89, .45); }
-.cap-play.is-map .cap-stat__bar i.is-on { background: linear-gradient(#FFF3C4, #F3D68C 50%, #C9A04E); box-shadow: 0 0 0 1px rgba(110, 84, 40, .8), 0 0 8px rgba(243, 214, 140, .9); }
-.cap-play.is-map .cap-stat__win em { font-size: 1.28em; color: #F3E7C9; }
-/* 상대 손패 = 겹친 카드 그림(뒷면) — 장 수만큼, 글자 숫자 없음 (사용자 2026-12-20 「글씨가 아닌 이미지처럼」) */
+.cap-play.is-map .cap-stat__bar { gap: .22em; }
+.cap-play.is-map .cap-stat__bar i { width: clamp(16px, 2.1vw, 34px); height: .46em; min-height: 6px; border-radius: 999px; background: rgba(160, 176, 200, .22); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55), 0 0 0 1px rgba(200, 210, 225, .25); }
+.cap-play.is-map .cap-stat__bar i.is-on { background: linear-gradient(#FFF6B0, #F5D63C 55%, #C9A020); box-shadow: 0 0 0 1px rgba(110, 84, 20, .8), 0 0 8px rgba(245, 214, 60, .75); }
+.cap-play.is-map .cap-stat__win em { font: 500 1.18em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #F4EBD6; }
+/* 상대 손패: 세로 칸막이 | [겹친 카드 선 그림] n장 (사용자 2026-12-20 「업로드 이미지처럼」) — 장 수가 바뀌면 숫자가 톡 */
 .cap-play.is-map .cap-stat__hand {
-  --hw: calc(var(--ph) * .5);
-  display: inline-flex; align-items: center; padding-left: clamp(8px, 1vw, 14px); margin-left: 2px; border-left: 1px solid rgba(243, 214, 140, .35); height: 72%;
+  display: inline-flex; align-items: center; gap: .32em; padding-left: clamp(8px, 1.1vw, 16px); margin-left: 2px; height: 62%;
+  border-left: max(1px, calc(var(--ph) * .035)) solid rgba(243, 214, 140, .5); color: #F4EBD6;
 }
-.cap-stat__card {
-  position: relative; flex: none; width: var(--hw); aspect-ratio: 2 / 3; border-radius: 2px; margin-left: calc(var(--hw) * -.42);
-  background: #F3E7C9 url("../img/capital/card-back.svg") center / cover no-repeat; box-shadow: 0 0 0 1px rgba(39, 28, 22, .55), 1px 2px 3px rgba(0, 0, 0, .55);
-  transform: rotate(calc((var(--j) - (var(--n) - 1) / 2) * 3deg)); transform-origin: 50% 120%;
-  animation: cap-hc-in 360ms cubic-bezier(.2, .9, .3, 1.2) both;
-}
-.cap-stat__card:first-child { margin-left: 0; }
-.cap-stat__more { margin-left: 4px; font-style: normal; font: 600 1em/1 "Cormorant Garamond", serif; color: #F3E7C9; }
-@keyframes cap-hc-in { from { opacity: 0; translate: 0 -60%; scale: .6; } }
+.cap-stat__hico { display: inline-flex; width: 1.5em; }
+.cap-stat__hico svg { width: 100%; fill: rgba(244, 235, 214, .08); stroke: #F4EBD6; stroke-width: 1.6; stroke-linejoin: round; }
+.cap-play.is-map .cap-stat__hand b { color: inherit; font: 600 1.18em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; margin-right: .06em; }
+.cap-stat__hand.is-bump b, .cap-stat__hand.is-bump .cap-stat__hico { animation: cap-hc-bump 520ms cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes cap-hc-bump { 35% { scale: 1.35; color: var(--gold-hi); } }
 
-/* ---------- 층 04: 기록 수납함 — 게임판 안쪽 세로 가운데(위 · 아래 여백 같음) ---------- */
+/* ---------- 층 04: 기록함 — 판 안쪽 왼쪽, 세로 가운데(위 · 아래 여백 같음) · 최근 4장 그림만 · 번호는 그림 밖 왼쪽 위 ---------- */
 .cap-histbox {
-  position: absolute; z-index: 4; left: calc(var(--fr) + 10px); top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: var(--tg); width: var(--trw); height: var(--tray-h); box-sizing: border-box;
-  padding: var(--tp) var(--tp) calc(var(--tp) * .6); border: max(2px, .3svh) solid transparent; border-radius: calc(var(--trw) * .5);
+  position: absolute; z-index: 4; left: calc(var(--fr) + var(--st) + 3px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: var(--trw); height: var(--tray-h); box-sizing: border-box;
+  padding: calc(var(--tp) + 2px) var(--tp) calc(var(--tp) * .5); border: max(2px, .35svh) solid transparent; border-radius: calc(var(--trw) * .16);
   background:
-    radial-gradient(120% 60% at 50% 50%, transparent 40%, rgba(0, 0, 0, .35)) padding-box,
+    linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 25%, transparent 75%, rgba(0, 0, 0, .25)) padding-box,
     url("../img/capital/board/wood-v.webp") 0 0 / auto 700px padding-box,
-    linear-gradient(90deg, #6E5428, #F3D68C 30%, #B49559 55%, #5A4220 85%, #C9A55E) border-box;
-  box-shadow: 0 0 0 1px #1E140F, inset 0 0 0 1px rgba(0, 0, 0, .55), inset 0 6px 14px rgba(0, 0, 0, .7), inset 0 -4px 10px rgba(0, 0, 0, .55), 0 6px 14px rgba(0, 0, 0, .35);
+    linear-gradient(90deg, #7A5A22, #F3D68C 30%, #B49559 55%, #6E4E1E 85%, #D9B860) border-box;
+  box-shadow: 0 0 0 1px #20150D, inset 0 0 0 1px rgba(0, 0, 0, .55), inset 0 5px 12px rgba(0, 0, 0, .6), inset 0 -4px 10px rgba(0, 0, 0, .5), 0 8px 18px rgba(0, 0, 0, .5);
 }
 .cap-play.is-map .cap-hist { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: var(--tg); flex: 1; min-height: 0; width: 100%; margin: 0; padding: 0; overflow: visible; grid-row: auto; grid-area: auto; }
-.cap-play.is-map .cap-hist li { position: relative; flex: none; border-radius: 6px; line-height: 0; background: #FFFDF6; cursor: pointer; animation: cap-hist-in 360ms cubic-bezier(.25, 1, .5, 1) both; }
-.cap-play.is-map .cap-hist li.is-me { box-shadow: 0 0 0 2px #7FA8D6, 0 0 0 3px rgba(0, 0, 0, .55), 0 4px 8px rgba(0, 0, 0, .55); }
-.cap-play.is-map .cap-hist li.is-op { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3px rgba(0, 0, 0, .55), 0 4px 8px rgba(0, 0, 0, .55); }
-.cap-play.is-map .cap-hist li:first-child { box-shadow: 0 0 0 2px #FFF7D6, 0 0 0 3.5px rgba(0, 0, 0, .55), 0 0 12px 3px rgba(243, 214, 140, .7); }
+.cap-play.is-map .cap-hist li {
+  position: relative; flex: none; width: var(--thw); height: var(--th); line-height: 0; cursor: pointer;
+  border-radius: calc(var(--thw) * .08); background: #F7EEDA; padding: max(2px, calc(var(--thw) * .045)); box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(60, 40, 14, .7), 0 3px 6px rgba(0, 0, 0, .55);
+  animation: cap-hist-in 360ms cubic-bezier(.25, 1, .5, 1) both;
+}
+.cap-play.is-map .cap-hist li:first-child { box-shadow: 0 0 0 1px rgba(60, 40, 14, .7), 0 0 0 2.5px rgba(243, 214, 140, .8), 0 0 12px 2px rgba(243, 214, 140, .5); }
 .cap-play.is-map .cap-hist li:nth-child(n + 5) { display: none; }
-.cap-play.is-map .cap-card--hist { --ch: var(--th); }
+/* 그림만 보이게: 카드를 칸보다 크게 그려 가운데(그림 부분)만 — 위 금액 배지 · 이름 · 아래 글은 잘려 겹치지 않음 */
+.cap-hist__pic { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: calc(var(--thw) * .05); background: #E9DDC2; }
+.cap-play.is-map .cap-hist__pic .cap-card--hist {
+  --ch: calc(var(--thw) * 2.4); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; pointer-events: none;
+  box-shadow: none; border-radius: 0;
+}
 .cap-hist__n {
-  position: absolute; z-index: 2; left: calc(var(--th) * -.06); top: calc(var(--th) * -.06); display: grid; place-items: center; width: max(15px, calc(var(--th) * .2)); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #FFF3C4, #D9C089 50%, #8A6A32); color: var(--wd-2); font: 700 max(9px, calc(var(--th) * .12)) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; box-shadow: 0 0 0 1px #3A2810, 0 2px 3px rgba(0, 0, 0, .5);
+  position: absolute; z-index: 2; left: calc(var(--thw) * -.16); top: calc(var(--thw) * -.16); display: grid; place-items: center; width: max(14px, calc(var(--thw) * .3)); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFBF0, #EADCBC 60%, #BFA978); color: var(--wd-2); font: 700 max(9px, calc(var(--thw) * .19)) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums;
+  box-shadow: 0 0 0 1px #5A3E1C, 0 2px 3px rgba(0, 0, 0, .5);
 }
 @keyframes cap-hist-in { from { opacity: 0; translate: 0 -40%; scale: .8; } }
 .cap-histbox__all { position: relative; flex: none; display: flex; gap: 4px; align-items: center; justify-content: center; width: 70%; height: var(--tb); padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .cap-histbox__all::after { content: ""; position: absolute; inset: -10px -8px; }
-.cap-histbox__all i { width: 5px; height: 5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3C4, #B49559); box-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
+.cap-histbox__all i { width: 4px; height: 4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3C4, #B49559); box-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
 .cap-histbox__all:hover i, .cap-histbox__all:focus-visible i { background: var(--brass-hi); }
 
-/* ---------- 층 04: 턴 종료 명판 · 남은 행동 램프 · 덱 ---------- */
-.cap-play.is-map .cap-side { position: absolute; z-index: 5; right: calc(var(--fr) + 12px); top: var(--line); width: var(--pw); height: 0; padding: 0; display: block; grid-area: auto; }
+/* ---------- 층 04: 턴 종료 명판(오른쪽 틀에 붙음) · 남은 행동 램프 · 덱 ---------- */
+.cap-play.is-map .cap-side { position: absolute; z-index: 5; right: calc(var(--fr) + 4px); top: var(--line); width: var(--pw); height: 0; padding: 0; display: block; grid-area: auto; }
 .cap-play.is-map .cap-side::before, .cap-play.is-map .cap-side::after { display: none; }
-.cap-side__top { position: absolute; left: 0; right: 0; bottom: calc(var(--pht) * .5 + 6px); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.cap-side__top { position: absolute; left: 0; right: 0; bottom: calc(var(--pht) * .5 + 8px); display: flex; align-items: center; justify-content: center; gap: 8px; }
 .cap-lamps { display: inline-flex; gap: clamp(5px, .7vw, 9px); }
-.cap-lamps i { width: clamp(9px, 1.5svh, 14px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #6B5534, #2E2216); box-shadow: 0 0 0 1.5px #8A6A32, 0 0 0 2.5px #1E140F, inset 0 1px 2px rgba(0, 0, 0, .7); transition: background 200ms ease, box-shadow 200ms ease; }
-.cap-lamps i.is-on { background: radial-gradient(circle at 40% 35%, #FFF6D0, #F5C94E 48%, #B0761A); box-shadow: 0 0 0 1.5px #8A6A32, 0 0 0 2.5px #1E140F, 0 0 8px 2px rgba(243, 214, 140, .85); }
-.cap-lamps.is-theirs i.is-on { background: radial-gradient(circle at 40% 35%, #F3E7C9, #BFAE86 55%, #7D6C4A); box-shadow: 0 0 0 1.5px #8A6A32, 0 0 0 2.5px #1E140F; }
-.cap-play.is-map .cap-clock { gap: 4px; font: 600 clamp(11px, 1.8svh, 15px) / 1 "Cormorant Garamond", serif; color: var(--ink-b); font-variant-numeric: lining-nums; }
-.cap-play.is-map .cap-clock i { width: clamp(26px, 3.4vw, 46px); height: 4px; background: rgba(74, 53, 36, .2); }
-.cap-play.is-map .cap-clock b { background: var(--ink-b); }
-.cap-play.is-map .cap-clock.is-low b { background: #B4472F; }
-.cap-play.is-map .cap-clock.is-low em { color: #B4472F; }
+.cap-lamps i { width: clamp(8px, 1.3svh, 12px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #4A5468, #1A2234); box-shadow: 0 0 0 1.5px #8A6A32, inset 0 1px 2px rgba(0, 0, 0, .7); transition: background 200ms ease, box-shadow 200ms ease; }
+.cap-lamps i.is-on { background: radial-gradient(circle at 40% 35%, #FFF6D0, #F5C94E 48%, #B0761A); box-shadow: 0 0 0 1.5px #8A6A32, 0 0 8px 2px rgba(243, 214, 140, .8); }
+.cap-lamps.is-theirs i.is-on { background: radial-gradient(circle at 40% 35%, #DCD3BC, #9E9277 55%, #5E5440); box-shadow: 0 0 0 1.5px #6E5A32; }
+.cap-play.is-map .cap-clock { gap: 4px; font: 600 clamp(11px, 1.8svh, 16px) / 1 "Cormorant Garamond", serif; color: var(--cream); font-variant-numeric: lining-nums; }
+.cap-play.is-map .cap-clock i { width: clamp(26px, 3.4vw, 46px); height: 3px; background: rgba(234, 220, 188, .2); }
+.cap-play.is-map .cap-clock b { background: var(--gold); }
+.cap-play.is-map .cap-clock.is-low b { background: #E0705A; }
+.cap-play.is-map .cap-clock.is-low em { color: #F1A090; }
 .cap-play.is-map .cap-clock em { min-width: 2.2em; }
-/* 명판: 가로로 긴 황동 · 이중 테 · 양쪽 리벳 — 앞 「턴 종료」 · 뒤 「상대 차례」(차례가 바뀌면 뒤집힘) */
+/* 명판: 밝은 금 · 이중 테 · 양쪽 리벳 — 앞 「턴 종료」 · 뒤 「상대 차례」(차례가 바뀌면 뒤집힘) */
 .cap-play.is-map .cap-end {
   position: absolute; left: 0; right: auto; top: 0; width: var(--pw); height: var(--pht); aspect-ratio: auto; margin: 0; transform: translateY(-50%);
-  padding: 0; border: 0; border-radius: 10px; background: none; perspective: 520px; filter: drop-shadow(0 5px 6px rgba(30, 20, 15, .55)); animation: none; cursor: pointer;
+  padding: 0; border: 0; border-radius: calc(var(--pht) * .16); background: none; perspective: 520px; filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .6)); animation: none; cursor: pointer;
 }
 .cap-play.is-map .cap-end::before { display: none; }
 .cap-play.is-map .cap-end__f {
-  display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(7px, .8vw, 12px); border-radius: 10px; border: 2px solid transparent;
-  font: 700 clamp(14px, 2.5svh, 24px) / 1 "Gowun Batang", serif; letter-spacing: .14em; text-indent: .14em; gap: 4px; white-space: nowrap;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(6px, .9svh, 10px); border-radius: calc(var(--pht) * .16); border: max(2px, calc(var(--pht) * .05)) solid transparent;
+  font: 700 calc(var(--pht) * .4) / 1 "Gowun Batang", serif; letter-spacing: .1em; text-indent: .1em; gap: 4px; white-space: nowrap;
 }
 .cap-play.is-map .cap-end__f small { font: inherit; font-size: .72em; letter-spacing: .02em; text-indent: 0; opacity: .85; }
 .cap-play.is-map .cap-end__f--a {
   background:
-    linear-gradient(rgba(255, 255, 255, .35), transparent 38%, transparent 62%, rgba(90, 60, 20, .35)) padding-box,
-    url("../img/capital/board/brass.webp") 0 0 / 260px 100% padding-box,
-    linear-gradient(180deg, #FFF0B8, #8A6A32 50%, #E9C76A) border-box;
-  color: #2E2010; text-shadow: 0 1px 0 rgba(255, 246, 210, .7);
-  box-shadow: inset 0 0 0 2px rgba(60, 40, 14, .55), inset 0 0 0 3.5px rgba(255, 240, 190, .55), inset 0 -4px 8px rgba(90, 60, 20, .35);
+    linear-gradient(rgba(255, 255, 255, .45), transparent 40%, transparent 60%, rgba(120, 80, 10, .3)) padding-box,
+    linear-gradient(180deg, #FFE9A0, #F4C750 50%, #E0A930) padding-box,
+    linear-gradient(180deg, #FFF4C8, #8A6420 50%, #F0CB68) border-box;
+  color: #2A1C06; text-shadow: 0 1px 0 rgba(255, 246, 210, .75);
+  box-shadow: inset 0 0 0 1.5px rgba(90, 60, 10, .6), inset 0 0 0 3px rgba(255, 244, 200, .6), inset 0 -4px 8px rgba(140, 90, 10, .3);
 }
 .cap-play.is-map .cap-end__f--b {
   background:
     linear-gradient(rgba(255, 255, 255, .15), transparent 40%, rgba(0, 0, 0, .3)) padding-box,
-    url("../img/capital/board/brass.webp") 0 0 / 260px 100% padding-box,
-    linear-gradient(180deg, #CFC3A4, #5A4A30 50%, #A89A78) border-box;
-  color: rgba(40, 30, 20, .78); font-size: clamp(12px, 2.1svh, 20px); letter-spacing: .06em; text-indent: .06em; filter: saturate(.25) brightness(.78);
-  box-shadow: inset 0 0 0 2px rgba(40, 30, 14, .55), inset 0 0 0 3.5px rgba(240, 230, 200, .3);
+    linear-gradient(180deg, #C9BFA6, #9C907A) padding-box,
+    linear-gradient(180deg, #D8CDB0, #5A4A30 50%, #A89A78) border-box;
+  color: rgba(40, 30, 20, .8); font-size: calc(var(--pht) * .33); letter-spacing: .06em; text-indent: .06em; filter: saturate(.3) brightness(.8);
+  box-shadow: inset 0 0 0 1.5px rgba(40, 30, 14, .55), inset 0 0 0 3px rgba(240, 230, 200, .3);
 }
-.cap-play.is-map .cap-end__f--a::after { border-radius: 8px; }
-.cap-end__rv { flex: none; width: clamp(6px, 1svh, 9px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF6D0, #B49559 50%, #4A3418); box-shadow: 0 0 0 1px rgba(40, 28, 10, .7), 0 1px 1px rgba(255, 255, 255, .4); }
-.cap-play.is-map .cap-end.is-mine { filter: drop-shadow(0 5px 6px rgba(30, 20, 15, .55)) drop-shadow(0 0 6px rgba(243, 214, 140, .55)); }
+.cap-play.is-map .cap-end__f--a::after { border-radius: calc(var(--pht) * .12); }
+.cap-end__rv { flex: none; width: clamp(5px, .9svh, 9px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF6D0, #B48A30 50%, #4A3010); box-shadow: 0 0 0 1px rgba(40, 28, 10, .7), 0 1px 1px rgba(255, 255, 255, .4); }
+.cap-play.is-map .cap-end.is-mine { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .6)) drop-shadow(0 0 8px rgba(243, 214, 140, .45)); }
 .cap-play.is-map .cap-end.is-ready, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: cap-map-ready 1.6s ease-in-out infinite; }
-@keyframes cap-map-ready { 0%, 100% { filter: drop-shadow(0 5px 6px rgba(30, 20, 15, .55)) drop-shadow(0 0 4px rgba(243, 214, 140, .5)); } 50% { filter: drop-shadow(0 5px 6px rgba(30, 20, 15, .55)) drop-shadow(0 0 16px rgba(255, 224, 138, 1)); } }
+@keyframes cap-map-ready { 0%, 100% { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .6)) drop-shadow(0 0 4px rgba(243, 214, 140, .5)); } 50% { filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .6)) drop-shadow(0 0 18px rgba(255, 224, 138, 1)); } }
 .cap-play.is-map .cap-end:not(:disabled):active .cap-end__in { transform: translateY(2px) scale(.97); }
-.cap-play.is-map .cap-end:not(:disabled):active { filter: drop-shadow(0 2px 2px rgba(30, 20, 15, .6)); }
+.cap-play.is-map .cap-end:not(:disabled):active { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
 .cap-play.is-map .cap-end.is-busy { cursor: progress; }
 .cap-play.is-map .cap-end:focus-visible { outline: 2px solid var(--brass-hi); outline-offset: 3px; }
-/* 덱 = 겹친 카드 선 그림 + 「덱 72장」 (상자 · 바탕 없음) */
+/* 덱 = 겹친 카드 선 그림 + 「덱 72장」 — 명판 바로 아래 가운데, 밝은 글자 */
 .cap-play.is-map .cap-deck {
-  position: absolute; left: 50%; top: calc(var(--pht) * .5 + 8px); transform: translateX(-50%); display: inline-flex; flex-direction: row; width: max-content; align-items: center; gap: 5px; white-space: nowrap;
-  color: var(--ink-b); font: 400 clamp(13px, 2.3svh, 20px) / 1 "Gowun Batang", serif; text-shadow: 0 1px 0 rgba(255, 248, 228, .6);
+  position: absolute; left: 50%; top: calc(var(--pht) * .5 + clamp(8px, 2.2svh, 20px)); transform: translateX(-50%); display: inline-flex; flex-direction: row; width: max-content; align-items: center; gap: .4em; white-space: nowrap;
+  color: var(--cream); font: 400 clamp(12px, 2.4svh, 22px) / 1 "Gowun Batang", serif; text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
 }
-.cap-play.is-map .cap-deck b { font: 700 1.25em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: var(--wd-2); }
-.cap-deck__ico { display: inline-flex; width: 1.6em; }
-.cap-deck__ico svg { width: 100%; fill: rgba(255, 250, 236, .55); stroke: var(--ink-b); stroke-width: 1.5; stroke-linejoin: round; }
-.cap-play.is-map .cap-end2 { position: absolute; left: 50%; top: calc(var(--pht) * .5 + 36px); transform: translateX(-50%); min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--leather); color: #F3E7C9; font: inherit; font-size: clamp(12px, 1.8svh, 15px); white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1.5px var(--brass); }
+.cap-play.is-map .cap-deck b { font: 600 1.18em / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: var(--cream); }
+.cap-deck__ico { display: inline-flex; width: 1.5em; }
+.cap-deck__ico svg { width: 100%; fill: rgba(234, 220, 188, .08); stroke: var(--cream); stroke-width: 1.5; stroke-linejoin: round; }
+.cap-play.is-map .cap-end2 { position: absolute; left: 50%; top: calc(var(--pht) * .5 + 42px); transform: translateX(-50%); min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--navy-2); color: var(--cream); font: inherit; font-size: clamp(12px, 1.8svh, 15px); white-space: nowrap; cursor: pointer; box-shadow: 0 0 0 1.5px var(--brass); }
 
-/* ---------- 층 05: 손패 — 아래 가운데 부채꼴, 원목 틀에 걸침 ---------- */
+/* ---------- 층 05: 손패 — 아래 가운데, 거의 다 보이게 · 살짝 겹침 · 살짝 기울임 ---------- */
 .cap-play.is-map .cap-hand {
-  --hmax: calc(100vw - 2 * (var(--fr) + var(--cn) * .5 + var(--mew) + 34px));
+  --hmax: calc(100vw - 2 * (var(--fr) + var(--mew) + 40px));
   position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: var(--hv); margin: 0; padding: 0;
   display: flex; justify-content: center; align-items: flex-start; overflow: visible; pointer-events: none; grid-column: auto;
 }
 .cap-play.is-map .cap-slot {
-  pointer-events: auto; transform-origin: 50% 130%;
-  margin-left: min(calc(var(--cw) * -.14), calc((var(--hmax) - var(--n) * var(--cw)) / max(1, var(--n) - 1)));
-  transform: rotate(calc(var(--d) * 2.2deg)) translateY(calc(var(--d) * var(--d) * 1.4px));
+  pointer-events: auto; transform-origin: 50% 140%;
+  margin-left: min(calc(var(--cw) * -.06), calc((var(--hmax) - var(--n) * var(--cw)) / max(1, var(--n) - 1)));
+  transform: rotate(calc(var(--d) * 1.6deg)) translateY(calc(var(--d) * var(--d) * 1px));
   transition: transform 200ms cubic-bezier(.25, 1, .5, 1);
 }
 .cap-play.is-map .cap-slot:first-child { margin-left: 0; }
-.cap-play.is-map .cap-hand .cap-card[data-hand] { box-shadow: 0 -3px 12px rgba(30, 20, 14, .45), 0 0 0 1px rgba(39, 28, 22, .25); }
+.cap-play.is-map .cap-hand .cap-card[data-hand] { box-shadow: 0 -4px 14px rgba(0, 0, 0, .55), 0 0 0 1px rgba(39, 28, 22, .3); }
 @media (hover: hover) {
-  .cap-play.is-map .cap-slot:hover { z-index: 10; transform: translateY(-36%) scale(1.22); }
-  .cap-play.is-map .cap-slot:hover + .cap-slot { transform: rotate(calc(var(--d) * 2.2deg)) translateX(calc(var(--cw) * .28)); }
-  .cap-play.is-map .cap-slot:has(+ .cap-slot:hover) { transform: rotate(calc(var(--d) * 2.2deg)) translateX(calc(var(--cw) * -.28)); }
-  .cap-play.is-map .cap-slot:hover .cap-card[data-hand] { box-shadow: 0 10px 26px rgba(30, 20, 14, .55), 0 0 0 2px var(--brass-hi); }
+  .cap-play.is-map .cap-slot:hover { z-index: 10; transform: translateY(-26%) scale(1.16); }
+  .cap-play.is-map .cap-slot:hover + .cap-slot { transform: rotate(calc(var(--d) * 1.6deg)) translateX(calc(var(--cw) * .2)); }
+  .cap-play.is-map .cap-slot:has(+ .cap-slot:hover) { transform: rotate(calc(var(--d) * 1.6deg)) translateX(calc(var(--cw) * -.2)); }
+  .cap-play.is-map .cap-slot:hover .cap-card[data-hand] { box-shadow: 0 12px 28px rgba(0, 0, 0, .6), 0 0 0 2px var(--brass-hi); }
 }
 @media (hover: none) {
-  .cap-play.is-map .cap-slot:hover { transform: rotate(calc(var(--d) * 2.2deg)) translateY(calc(var(--d) * var(--d) * 1.4px)); }
-  .cap-play.is-map .cap-slot:active { z-index: 10; transform: translateY(-30%) scale(1.16); }
+  .cap-play.is-map .cap-slot:hover { transform: rotate(calc(var(--d) * 1.6deg)) translateY(calc(var(--d) * var(--d) * 1px)); }
+  .cap-play.is-map .cap-slot:active { z-index: 10; transform: translateY(-22%) scale(1.12); }
 }
-.cap-play.is-map .cap-slot:focus-within { z-index: 10; transform: translateY(-30%) scale(1.16); }
-.cap-play.is-map.is-dragging .is-drop-ok { outline: 2px dashed rgba(122, 92, 50, .8); outline-offset: 4px; border-radius: 16px; }
-.cap-play.is-map.is-dragging .is-drop-hover { outline: 3px solid var(--brass-hi); background: rgba(243, 214, 140, .22); }
+.cap-play.is-map .cap-slot:focus-within { z-index: 10; transform: translateY(-22%) scale(1.12); }
+.cap-play.is-map.is-dragging .is-drop-ok { outline: 2px dashed rgba(217, 184, 96, .8); outline-offset: 4px; border-radius: 16px; }
+.cap-play.is-map.is-dragging .is-drop-hover { outline: 3px solid var(--brass-hi); background: rgba(243, 214, 140, .16); }
 .cap-play.is-map.is-dragging .cap-stat.is-drop-ok { outline-offset: 3px; border-radius: 999px; }
 
 /* ---------- 오른쪽 위 황동 톱니 메뉴: 나가기 · 배경음악 · 효과음 · 음성대화 · 연결 · 기권 ---------- */
@@ -307,7 +319,7 @@
 .cap-menu__it--resign .cap-menu__ic { color: #F1B5A2; }
 .cap-menu__it--resign.is-armed { background: rgba(180, 71, 47, .35); color: #FFE3D8; }
 /* 음성대화 중이면 톱니 옆에 작게(계속 확인이 필요한 정보만) */
-.cap-menu__live .cap-voice__btn { min-height: 34px; padding: 0 10px; border: 0; background: var(--leather); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass), 0 3px 6px rgba(0, 0, 0, .45); }
+.cap-menu__live .cap-voice__btn { min-height: 34px; padding: 0 10px; border: 0; background: var(--navy-2); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass), 0 3px 6px rgba(0, 0, 0, .45); }
 .cap-menu__live .cap-voice__btn span, .cap-menu__live .cap-voice__end { display: none; }
 .cap-menu__live .cap-voice.is-talking.is-heard .cap-voice__btn { box-shadow: 0 0 0 1.5px var(--brass), 0 0 0 4px var(--brass-hi); }
 .cap-play.is-map .cap-demo, .cap-play.is-map .cap-top__emu { box-shadow: 0 0 0 1.5px var(--brass); }
@@ -316,20 +328,20 @@
 .cap-warn .cap-conn { box-shadow: 0 0 0 1.5px var(--brass), 0 6px 14px rgba(0, 0, 0, .35); }
 
 /* ---------- 층 06 · 07: 알림 · 지불 띠 자리 ---------- */
-.cap-play.is-map .cap-flash { top: calc(var(--fr) + 10px); background: var(--leather); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 18px rgba(0, 0, 0, .35); color: #F3E7C9; }
-.cap-play.is-map .cap-paytag { top: calc(var(--fr) + 8px); background: var(--leather); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 20px -8px rgba(0, 0, 0, .6); }
+.cap-play.is-map .cap-flash { top: calc(var(--fr) + 10px); background: var(--navy-2); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 18px rgba(0, 0, 0, .35); color: #F3E7C9; }
+.cap-play.is-map .cap-paytag { top: calc(var(--fr) + 8px); background: var(--navy-2); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 20px -8px rgba(0, 0, 0, .6); }
+
 
 /* ---------- 낮은 화면(휴대폰 가로): 기록 3장 · 글자 줄임 ---------- */
 @media (max-height: 520px) {
-  .cap-play.is-map { --th: calc((var(--tray-h) - 2 * var(--tp) - 3 * var(--tg) - var(--tb)) / 3); --mew: clamp(170px, 26vw, 230px); --pw: clamp(86px, 13vw, 120px); }
+  .cap-play.is-map { --th: min(calc(var(--thw) * 1.16), calc((var(--tray-h) - 2 * var(--tp) - 3 * var(--tg) - var(--tb)) / 3)); --mew: clamp(170px, 26vw, 230px); --hv: clamp(62px, 20svh, 120px); }
   .cap-play.is-map .cap-hist li:nth-child(n + 4) { display: none; }
   .cap-tbl__line { letter-spacing: .3em; }
-  .cap-play.is-map .cap-stat__win em { display: none; }
   .cap-play.is-map .cap-stat__bar i { width: 13px; }
 }
 @media (max-width: 760px) { .cap-tbl__line span { display: none; } .cap-tbl__line::before { flex: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play.is-map .cap-stat.is-turn, .cap-play.is-map .cap-end.is-ready, .cap-stat__card, .cap-play.is-map .cap-hist li, .cap-menu__panel { animation: none !important; }
+  .cap-play.is-map .cap-stat.is-turn, .cap-play.is-map .cap-end.is-ready, .cap-stat__hand.is-bump b, .cap-stat__hand.is-bump .cap-stat__hico, .cap-play.is-map .cap-hist li, .cap-menu__panel { animation: none !important; }
   .cap-play.is-map .cap-slot, .cap-lamps i, .cap-gear svg { transition: none; }
 }
 
@@ -346,4 +358,4 @@
 .cap-play.is-map .cap-info div { justify-content: flex-start; background: rgba(255, 252, 242, .6); box-shadow: inset 0 0 0 1px rgba(122, 92, 50, .2); }
 .cap-play.is-map .cap-info dt { flex: none; min-width: 1.8em; color: #8A6A45; font-family: "Cormorant Garamond", serif; font-weight: 600; font-variant-numeric: lining-nums; }
 .cap-play.is-map .cap-info dd { flex: 1; text-align: left; color: var(--wd-2); font-weight: 400; }
-.cap-play.is-map .cap-sheet > .btn { justify-self: center; min-height: 44px; padding: 0 26px; border-radius: 999px; background: var(--leather); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass); }
+.cap-play.is-map .cap-sheet > .btn { justify-self: center; min-height: 44px; padding: 0 26px; border-radius: 999px; background: var(--navy-2); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass); }
