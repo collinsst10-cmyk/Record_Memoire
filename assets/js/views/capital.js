@@ -186,7 +186,7 @@
     const n = g.deckCount, total = K().CARDS.length, layers = Math.max(0, Math.min(10, Math.ceil(n / 10)));
     const sh = Array.from({ length: layers }, (_, i) => `${i + 1}px ${(i + 1) * 1.5}px 0 ${i % 2 ? "#E9DCC0" : "#FFFDF6"}`).join(", ");
     return `<span class="cap-deck" aria-label="덱 ${n}장 남음">${n ? `<span class="cap-deck__stack" style="box-shadow:${sh || "none"}">${back()}</span>` : `<span class="cap-card cap-card--none">빈 덱</span>`}
-      <em><b>${n}</b>장</em><span class="cap-deck__bar" aria-hidden="true"><i style="transform:scaleX(${(n / total).toFixed(3)})"></i></span></span>`;
+      <em><b>${n}</b></em><span class="cap-deck__bar" aria-hidden="true"><i style="transform:scaleX(${(n / total).toFixed(3)})"></i></span></span>`;
   }
   // 내가 · 상대가 낸 카드 상태 (사용자 2026-12-19 「내가 낸 카드를 클릭하면 카드 보여주고 어떤 상태인지」 v6.1)
   function cardInfo(g, id) {
@@ -1198,7 +1198,7 @@
       // 이 게임 화면에서만 쓰는 글꼴(사용자 「글꼴도 이쁜걸로」 2026-12-19 v6.1) — 한글 Gowun Batang, 숫자 · 머리 Cormorant Garamond(이미 로드)
       if (!document.getElementById("cap-font")) {
         const l = document.createElement("link");
-        l.id = "cap-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap";
+        l.id = "cap-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Cinzel:wght@600;700&display=swap";
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)

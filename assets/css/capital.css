@@ -1262,3 +1262,16 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-side { grid-area: auto; grid-row: 2 / 4; grid-column: 3; }
 .cap-end__f--b { font-size: clamp(12px, 2vw, 17px); letter-spacing: .1em; text-indent: .1em; }
 .cap-deck > em { margin-top: 10px; }
+/* END TURN 은 판 가운데 금선(44%) 위에 정확히 · 글자는 새긴 듯한 Cinzel (사용자 2026-12-20 「가운데 선에 맞춰 · 글꼴 어울리게」) — 이 메달에만 */
+.cap-side { position: relative; }
+.cap-end { position: absolute; left: 50%; top: 44%; margin: 0; transform: translate(calc(-50% - clamp(6px, 1.2vh, 10px)), -50%); }
+.cap-end__f { font-family: "Cinzel", "Cormorant Garamond", serif; font-weight: 700; font-size: clamp(13px, 2.1vw, 18px); letter-spacing: .12em; text-indent: .12em; }
+.cap-end__f small { font-weight: 600; font-size: .6em; letter-spacing: .38em; text-indent: .38em; }
+.cap-end__f--b { font-size: clamp(11px, 1.7vw, 15px); letter-spacing: .08em; text-indent: .08em; }
+/* 왼쪽 카드 기록: 세로 가운데로 모음 (사용자 2026-12-20 「히스토리는 중앙정렬」) */
+.cap-hist { grid-row: 2 / 4; justify-content: center; }
+/* 덱 장 수 = 버린 덱처럼 모서리 동그라미(가운데 메달과 겹치지 않게) · 남은 막대는 뺌 */
+.cap-deck__bar { display: none; }
+.cap-deck > em { position: absolute; right: -8px; top: -6px; margin: 0; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: #FFF7D6; text-align: center; line-height: 20px; font-size: .9em; box-shadow: 0 0 0 1.5px #F6DE94; }
+.cap-deck > em b { color: inherit; }
+.cap-discard > em { box-shadow: 0 0 0 1.5px #F6DE94; color: #FFF7D6; }
