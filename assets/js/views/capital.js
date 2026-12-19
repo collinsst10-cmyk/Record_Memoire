@@ -82,7 +82,6 @@
   const kOf = (name) => Math.min(1, 7 / Math.max(4, name.length + 1.5));
   const PEOPLE = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5M11 19c0-3 2.2-5 5-5s5 2 5 5"/></svg>';
   const ONE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M6 19c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6"/></svg>';
-  const KEY = '<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9m-3 0v3m-3-3v2"/></svg>';
   const TURN = '<svg viewBox="0 0 24 24"><path d="M5 9a7.5 7.5 0 0 1 13-3l1.5 1.5M19 15a7.5 7.5 0 0 1-13 3L4.5 16.5"/><path d="M19.5 3.5v4h-4M4.5 20.5v-4h4"/></svg>';
   // 현금: MÉMOIRE 은행권 (사용자 2026-12-19 「현금부분은 좀 이쁘게」 실물 지폐 카드 사진 참고 v6.1)
   // 금액별 색 바탕 · 잔물결 무늬 · 왼쪽 위 금액 동그라미 · 가운데 큰 원 안 큰 숫자 · MÉMOIRE BANK 판 · 아래 흐린 큰 숫자 — 상표 · 캐릭터 없음
@@ -115,16 +114,17 @@
       `<span class="cap-aw__art">${d.ready ? `<img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false">` : ""}<span class="cap-aw__ring">${ring()}</span><span class="cap-aw__mid"><b>${up ? esc(colorName(up)) : "ALL"}</b><small>${up ? "지금 색" : "모든 색"}</small></span></span>` +
       foot(`<span class="cap-ac__ico">${TURN}</span>`, d.desc) + `</${tag}>`;
   }
+  // 임대료: 가운데 큰 원 — 위 RENT · 가운데 두 도시 색 반반(만능은 모든 색 줄) 위 돈다발 · 아래 고를 색
+  // (사용자 2026-12-20 실물 카드 사진 「렌트카드 이렇게 느낌나게」 — 구성만 참고, 상표 · 그림은 쓰지 않음)
+  const CASH = '<svg viewBox="0 0 64 44" aria-hidden="true"><path class="s" d="M9 13l9 14v11L9 24z"/><path class="f" d="M18 27l41-6v11l-41 6z"/><path class="l" d="M18 30.6l41-6M18 34.2l41-6M9 16.7l9 14M9 20.4l9 14"/><path class="t" d="M9 13l40-6 10 14-41 6z"/><path class="b" d="M17 12.6l26-3.9 7 9.9-26 3.9z"/><text x="34" y="18.4" transform="rotate(-8 34 15)">$</text></svg>';
   function rentFace(id, c, opt, tag) {
     const all = c.colors === "*", d = all ? CC().ALL_RENT : CC().RENT;
     const ks = all ? [] : c.colors.split("");
-    const art = all
-      ? `<span class="cap-rt__wash">${ring()}</span>`
-      : ks.map((k, i) => `<span class="cap-rt__side${i ? " is-b" : ""}" data-c="${k}"><img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false"><em>${esc(colorName(k))}</em></span>`).join("");
-    const emb = d.ready ? `<img src="${esc(d.slot)}" alt="">` : `<span class="cap-ac__ico">${KEY}</span>`;
+    const band = all ? `<span class="cap-rt__all">${ring()}</span>` : ks.map((k, i) => `<i class="cap-rt__half${i ? " is-b" : ""}" data-c="${k}"></i>`).join("");
+    const pick = all ? "원하는 색 하나" : ks.map((k) => esc(colorName(k))).join(" 또는 ");
     return open(tag, id, "cap-card--rent cap-ac cap-rt" + (all ? " cap-rt--all" : ""), opt, `--badge:${all ? "#6B4A2B" : "#805810"};--k:${kOf(d.name)}`, `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
       head(c.value, d.name, d.label) +
-      `<span class="cap-rt__art">${art}<span class="cap-rt__emb">${emb}</span>${all ? `<span class="cap-rt__all">모든 색</span>` : ""}</span>` +
+      `<span class="cap-rt__art"><span class="cap-rt__disc"><b class="cap-rt__title">RENT</b><span class="cap-rt__band">${band}<span class="cap-rt__cash">${CASH}</span></span><span class="cap-rt__pick">${pick}</span></span></span>` +
       foot(`<span class="cap-ac__ico">${all ? ONE : PEOPLE}</span><b class="cap-rt__tg">${esc(d.target)}</b>`, d.desc) + `</${tag}>`;
   }
   function face(id, o) {

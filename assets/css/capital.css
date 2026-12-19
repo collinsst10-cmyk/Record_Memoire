@@ -367,28 +367,14 @@ html.is-capital-play .tabbar, html.is-capital-play .fab { visibility: hidden; }
 .cap-hand .cap-wd__r b { font-size: max(6px, calc(var(--cw) * .06)); }
 /* 만능 와일드: 10색 수채 고리 + 가운데 ALL */
 .cap-aw__art, .cap-rt__art { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; margin: 0 calc(var(--cw) * .06); }
-.cap-aw__art > img, .cap-rt__emb > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cap-aw__art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cap-aw__ring { position: relative; width: 76%; aspect-ratio: 1; }
 .cap-aw__ring i { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17% 0 0 -17%; border-radius: 50% 46% 52% 48%; background: var(--cap-c); opacity: .78; filter: blur(.4px);
   transform: rotate(calc(var(--i) * 36deg)) translateY(-108%); box-shadow: inset 0 0 0 1px var(--cap-edge, transparent); }
 .cap-aw__mid { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
 .cap-aw__mid b { font-weight: var(--fw-6); font-size: calc(var(--cw) * .1); letter-spacing: .08em; color: #6B4A2B; line-height: 1; }
 .cap-aw__mid small { font-size: calc(var(--cw) * .036); color: #8A7F70; }
-/* 임대료: 두 도시 그림을 대각선으로 나눠 색을 또렷이 · 가운데 열쇠 도장 */
-.cap-rt__art { border-radius: calc(var(--cw) * .03); background: #EFEBE3; }
-.cap-rt__side { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
-.cap-rt__side.is-b { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
-.cap-rt__side img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .82; }
-.cap-rt__side::after { content: ""; position: absolute; inset: 0; background: var(--cap-c); mix-blend-mode: multiply; opacity: .42; }
-.cap-rt__side em { position: absolute; z-index: 1; left: calc(var(--cw) * .03); top: calc(var(--cw) * .03); padding: 0 calc(var(--cw) * .025); border-radius: 999px; background: var(--cap-c); color: var(--cap-on); box-shadow: inset 0 0 0 1px var(--cap-edge, transparent); font-style: normal; font-weight: var(--fw-5); font-size: calc(var(--cw) * .045); line-height: 1.5; }
-.cap-rt__side.is-b em { left: auto; top: auto; right: calc(var(--cw) * .03); bottom: calc(var(--cw) * .03); }
-.cap-rt__emb { position: relative; z-index: 2; display: grid; place-items: center; width: 34%; aspect-ratio: 1; border-radius: 50%; background: #FBF4E4; color: var(--badge); box-shadow: 0 0 0 calc(var(--cw) * .01) #FBF4E4, 0 0 0 calc(var(--cw) * .016) rgba(176, 138, 62, .8), 0 3px 8px -4px rgba(0, 0, 0, .45); }
-.cap-rt__emb .cap-ac__ico svg { width: calc(var(--cw) * .13); height: calc(var(--cw) * .13); }
-.cap-rt__wash { position: absolute; inset: 0; display: flex; filter: saturate(.85); }
-.cap-rt__wash i { flex: 1; background: var(--cap-c); opacity: .72; border-radius: 40% 60% 55% 45% / 8% 6% 8% 6%; margin: 0 -2px; box-shadow: inset 0 0 0 1px var(--cap-edge, transparent); }
-.cap-rt__all { position: absolute; z-index: 2; bottom: calc(var(--cw) * .03); padding: 0 calc(var(--cw) * .03); border-radius: 999px; background: #FBF4E4; color: #6B4A2B; font-weight: var(--fw-5); font-size: calc(var(--cw) * .045); line-height: 1.5; }
 .cap-rt__tg { font-weight: var(--fw-5); font-size: calc(var(--cw) * .045); line-height: 1; }
-.cap-hand .cap-rt__side em, .cap-card--pile.cap-rt .cap-rt__side em, .cap-hand .cap-rt__all { font-size: max(6px, calc(var(--cw) * .06)); }
 .cap-card--zoom.cap-wd { --ch: min(66vh, 360px); }
 /* 카드 뒷면: 모든 카드 같은 그림(빈티지 여권 · 나침반, 180° 대칭) — 임시 SVG, 최종 그림이 오면 파일만 교체 */
 .cap-back { background: url("../img/capital/card-back.svg") center / cover no-repeat, #6B4A2B; box-shadow: 0 4px 10px -6px rgba(31, 58, 95, .7); }
@@ -413,8 +399,6 @@ html.is-capital-play .tabbar, html.is-capital-play .fab { visibility: hidden; }
   .cap-card.is-drawn, .cap-card.is-in, .cap-bank.is-in, .cap-grp.is-in, .cap-wd.is-turning .cap-wd__in, .cap-spot__box { animation: none; }
   .cap-wd__in { transition: none; }
 }
-.cap-rt__art::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(to bottom right, transparent calc(50% - 1.5px), #FBF4E4 50%, transparent calc(50% + 1.5px)); }
-.cap-rt--all .cap-rt__art::after { content: none; }
 
 /* 로비 = 마주 보는 두 자리 + 지금 상태 (사용자 요청 2026-12-19 v6.0.2 「동시에 접속했으면 알 수 있게」 「UIUX 개선」) */
 html.is-capital .site-footer, html.is-capital .fab, html.is-capital .pg-dots { display: none; }
@@ -935,5 +919,32 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @media (max-height: 520px) { .cap-demo b { display: none; } }
 .cap-who .cap-sets i { width: 11px; height: 11px; }
 .cap-who .cap-sets i.is-on { background: #F3CD4E; box-shadow: 0 0 0 1.5px var(--navy), 0 0 8px rgba(243, 205, 78, .9); }
+
+/* ---------- 임대료 카드 = 가운데 큰 원 (사용자 2026-12-20 실물 카드 사진 참고 · 구성만) ----------
+   위 RENT · 가운데 두 도시 색 반반 + 돈다발 · 아래 고를 색. 선은 카드 테두리와 같은 앤틱 골드 잉크 */
+.cap-rt { --ink: #5A4320; }
+.cap-rt__art { margin: 0 calc(var(--cw) * .05); container-type: size; }
+.cap-rt__disc {
+  position: relative; display: grid; grid-template-rows: 30% 42% 28%; width: min(100cqw, 100cqh); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  background: #FFFBF1; box-shadow: inset 0 0 0 max(1.5px, calc(var(--cw) * .014)) var(--ink), 0 2px 6px -3px rgba(0, 0, 0, .35);
+}
+.cap-rt__title { align-self: end; justify-self: center; padding-bottom: calc(var(--cw) * .01); font-weight: 700; font-size: calc(var(--cw) * .13); letter-spacing: .04em; line-height: 1; color: #2A2622; }
+.cap-rt__band { position: relative; display: flex; border-block: max(1px, calc(var(--cw) * .01)) solid var(--ink); }
+.cap-rt__half { flex: 1; background: var(--cap-c); }
+.cap-rt__half.is-b { border-left: max(1px, calc(var(--cw) * .01)) solid var(--ink); }
+.cap-rt__all { position: absolute; inset: 0; display: flex; }
+.cap-rt__all i { flex: 1; background: var(--cap-c); }
+.cap-rt__cash { position: absolute; left: 50%; top: 50%; width: 52%; transform: translate(-50%, -50%); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+.cap-rt__cash svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cap-rt__cash path { stroke: #2A2622; stroke-width: 1.4; stroke-linejoin: round; }
+.cap-rt__cash .t { fill: #E9F0D6; }
+.cap-rt__cash .b { fill: none; stroke-width: .9; }
+.cap-rt__cash .f { fill: #8DB463; }
+.cap-rt__cash .s { fill: #6E9A48; }
+.cap-rt__cash .l { fill: none; stroke-width: .8; }
+.cap-rt__cash text { font: 700 9px/1 Paperlogy, sans-serif; fill: #2A2622; text-anchor: middle; }
+.cap-rt__pick { align-self: start; justify-self: center; max-width: 76%; padding-top: calc(var(--cw) * .025); text-align: center; font-weight: var(--fw-6); font-size: calc(var(--cw) * .05); line-height: 1.2; color: #2A2622; word-break: keep-all; }
+.cap-hand .cap-rt__pick, .cap-card--pile.cap-rt .cap-rt__pick, .cap-card--hist .cap-rt__pick { font-size: max(6px, calc(var(--cw) * .06)); }
+.cap-hand .cap-rt__title, .cap-card--pile.cap-rt .cap-rt__title { font-size: max(8px, calc(var(--cw) * .14)); }
 
 /* ==================================================
