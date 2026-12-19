@@ -599,6 +599,8 @@
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
     return { cls: "is-ink", body: IC.play, label: it[0] };
   }
+  // 은행에만 넣을 수 있는 카드(돈 카드 등): 오른쪽에 「취소」 동그라미 — 왼쪽 은행에와 마주 봄 (사용자 2026-12-20 v6.2.2)
+  const cancelTok = (i) => `<button class="cap-pick__tok is-cancel" type="button" data-dlg-close style="--i:${i}" aria-label="취소"><span class="cap-pick__face"><b>×</b></span><span class="cap-pick__lab">취소</span></button>`;
   function stage(zoom, items, info, left) {
     const c = card(zoom);
     const dbls = c.kind === "rent" ? Array.from(new Set(items.filter((it) => it[1].as !== "bank").map((it) => (it[1].doubles || []).length))).sort() : [];
@@ -620,7 +622,7 @@
         ${info && info.length ? `<dl class="cap-pick__info">${info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div>
       ${play || dbls.length > 1 ? `<div class="cap-pick__side cap-pick__side--play">
         ${dbls.length > 1 ? `<div class="cap-pick__dbl" role="group" aria-label="임대료 2배 카드 함께">${dbls.map((k) => `<button type="button" data-dbl="${k}" aria-pressed="${k === dbl}">×${Math.pow(2, k)}</button>`).join("")}</div>` : ""}
-        <div class="cap-pick__toks">${play}</div></div>` : ""}
+        <div class="cap-pick__toks">${play}</div></div>` : bank ? `<div class="cap-pick__side cap-pick__side--play"><div class="cap-pick__toks">${cancelTok(n)}</div></div>` : ""}
     </div>`;
   }
 
