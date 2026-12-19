@@ -831,7 +831,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-dlg:has(.cap-sheet--zoom):not(:has(.cap-sheet--only)) { width: min(94vw, 620px); }
  * 대기 화면(로비) = 카드 테이블 (사용자 요청 2026-12-19 「레이아웃 개선 · 텍스트 줄이고 카드게임 느낌」)
  * views/capital.js 의 lobby() · seatsHtml() 와 한 쌍. 머리 한 줄(제목 | 음성) → 네이비 테이블
- * (상태 한 줄 · 마주 보는 플레이어 카드 두 장 · 승 수 · 할 일 단추) → 규칙 카드 세 장 · 최근 경기.
+ * (상태 한 줄 · 마주 보는 플레이어 카드 두 장 · 승 수 · 할 일 단추) → 최근 경기. 규칙 설명은 넣지 않음(사용자 「규칙은 굳이 설명 안해도됨」).
  * 휴대폰 세로는 영역 하나를 꽉 채움(테이블이 남는 높이를 가져감). 설명 문장을 다시 넣지 말 것.
  * ========================================================= */
 .cap.pg-sec { padding-block: clamp(12px, 2.4vh, 28px); }
@@ -890,14 +890,8 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-go--ghost { background: transparent; color: var(--cloud-puff); box-shadow: inset 0 0 0 1px rgb(255 247 214 / .35); }
 .cap-go--ghost:hover { background: rgb(255 247 214 / .08); }
 
-/* 아래: 규칙 카드 세 장 · 최근 경기 */
+/* 아래: 최근 경기 */
 .cap-lobby__foot { display: grid; gap: 12px; }
-.cap-rulecards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
-.cap-rulecard { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 4px; padding: 10px 10px 11px; border-radius: 10px; background: var(--c-surface); box-shadow: var(--shadow-card); }
-.cap-rulecard b { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.7rem; line-height: 1; color: var(--navy); }
-.cap-rulecard small { font-size: .74rem; color: var(--navy); }
-.cap-rulecard span { grid-column: 1 / -1; margin-top: 4px; font-size: .74rem; line-height: 1.4; color: var(--c-ink-soft); }
-.cap-rulecards:hover .cap-rulecard { box-shadow: var(--shadow-card), 0 0 0 1px var(--morning-breeze); }
 .cap-lobby .cap-past { display: flex; align-items: center; gap: 10px; }
 .cap-past__k { font-size: .74rem; letter-spacing: .12em; color: var(--c-muted); }
 .cap-lobby .cap-past li { min-width: 40px; padding: 3px 6px; }
@@ -905,12 +899,6 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-lobby .cap-emu summary { cursor: pointer; color: var(--navy); }
 .cap-lobby .cap-emu[open] { display: grid; gap: 8px; }
 
-/* 규칙 창 */
-.cap-rules-dlg { width: min(92vw, 480px); padding: 22px 22px 18px; border: 0; border-radius: 16px; background: var(--c-surface); color: var(--c-ink); box-shadow: var(--shadow-card), 0 24px 60px -20px rgb(31 58 95 / .5); }
-.cap-rules-dlg::backdrop { background: rgb(31 58 95 / .35); }
-.cap-rules-dlg h2 { margin: 0 0 12px; font-family: "Gowun Batang", "Paperlogy", serif; font-size: 1.2rem; font-weight: 700; color: var(--navy); }
-.cap-rules-dlg ol { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; font-size: .92rem; line-height: 1.55; }
-.cap-rules-dlg form { display: flex; justify-content: flex-end; }
 
 /* 휴대폰 세로: 영역 하나를 꽉 — 테이블이 남는 높이를 가져감 */
 @media (max-width: 880px) and (orientation: portrait) {
@@ -918,6 +906,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-lobbybox, .cap-lobby { flex: 1 1 auto; min-height: 0; }
   .cap-table { flex: 1 1 auto; min-height: 0; }
   .cap-head__t { font-size: 1.5rem; }
+  .cap-seat__card { width: clamp(96px, 30vw, 136px); }
 }
 /* 휴대폰 가로: 테이블 | 규칙 · 최근 두 칸, 높이가 낮아 모두 작게 */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -936,11 +925,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-lobby .cap-vs b { font-size: 1.6rem; }
   .cap-go { min-height: 40px; }
   .cap-lobby__foot { align-content: start; gap: 8px; }
-  .cap-rulecards { grid-template-columns: 1fr; gap: 6px; }
-  .cap-rulecard { padding: 6px 10px; }
-  .cap-rulecard b { font-size: 1.2rem; }
-  .cap-rulecard span { margin: 0; }
-}
+        }
 =======
 /* 둘러보기 판 단추 (#play--demo) */
 .cap-demo { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--navy); color: #FFF7D6; font-size: .85em; white-space: nowrap; }

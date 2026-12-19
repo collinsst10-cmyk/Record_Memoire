@@ -299,7 +299,7 @@
 
   /* ---------- 대기 화면(로비) — 카드 테이블 (사용자 요청 2026-12-19 「레이아웃 개선 · 텍스트 줄이고 카드게임 느낌」) ----------
    * 네이비 테이블 위에 두 사람의 「플레이어 카드」가 마주 보고, 가운데 승 수 · 아래 할 일 단추 하나(두 개)만.
-   * 상태 설명은 테이블 위 한 줄로만, 규칙은 작은 카드 세 장 → 누르면 규칙 창(cap-rules-dlg). */
+   * 상태 설명은 테이블 위 한 줄로만. 규칙 설명은 넣지 않음(사용자 「규칙은 굳이 설명 안해도됨」). */
   function seatsHtml(r) {
     const on = otherOnline();
     const me = myName(), other = otherName();
@@ -331,7 +331,6 @@
     }
     return { k: "", t: "", b: "" };
   }
-  const RULE_CARDS = [["3", "세트", "다른 색 세트 3개를 먼저 모으면 승리"], ["2", "장 뽑기", "턴마다 2장 뽑고 3장까지 내기"], ["5", "초 방어", "공격을 받으면 5초 안에 막기"]];
 
   /* ---------- 로비 ---------- */
   function lobby() {
@@ -355,7 +354,6 @@
         <div class="cap-match__body">${m.b}</div>
       </div>
       <div class="cap-lobby__foot">
-        <button class="cap-rulecards" type="button" data-rules aria-label="규칙 보기">${RULE_CARDS.map(([n, u, t]) => `<span class="cap-rulecard"><b>${n}</b><small>${u}</small><span>${t}</span></span>`).join("")}</button>
         ${past.length ? `<div class="cap-past" aria-label="최근 경기"><span class="cap-past__k">최근</span><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : ""}
         ${emuBar}
       </div>
@@ -1009,7 +1007,6 @@
     }
     if (t.matches("[data-emu-reset]")) { net().emu.reset(); S.rv = null; S.lastSeq = -1; refresh(); return; }
     if (t.matches("[data-open-play]")) { S.open = true; draw(); return; }
-    if (t.matches("[data-rules]")) { const d = S.root.querySelector("[data-rules-dlg]"); if (d && !d.open) d.showModal(); return; }
     if (t.matches("[data-again]")) { again(t); return; }
     if (t.dataset.op) op(t.dataset.op, {}, t);
   }
@@ -1066,18 +1063,7 @@
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
           ${JJ.capitalVoice ? `<div class="cap-head__voice">${JJ.capitalVoice.html()}</div>` : ""}</header>
-        <div class="cap-lobbybox" data-cap-lobby></div>
-        <dialog class="cap-rules-dlg" data-rules-dlg aria-label="규칙 한눈에">
-          <h2>규칙 한눈에</h2>
-          <ol>
-            <li>선공 카드 5장($1~10, 서로 다른 금액) 중 각자 1장 — 큰 금액이 선공</li>
-            <li>각자 5장으로 시작, 턴마다 2장 뽑기(빈손이면 5장) · 0~3장 내기 · 턴 끝에 7장 넘으면 골라서 버리기</li>
-            <li>다른 색 완성 세트 3개를 먼저 모으면 승리</li>
-            <li>공격을 받으면 늘 같은 5초 — 거래거부로 막기 · 다시 막기, 결과는 5초가 끝나야 공개</li>
-            <li>지불은 내가 고른 카드로, 잔돈은 없어요(임시: 은행 먼저)</li>
-          </ol>
-          <form method="dialog"><button class="btn btn--primary" type="submit">닫기</button></form>
-        </dialog></section>`;
+        <div class="cap-lobbybox" data-cap-lobby></div></section>`;
     },
     mount(root, params) {
       const demo = !!(params && params.game === "demo");
