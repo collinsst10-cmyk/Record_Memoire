@@ -376,8 +376,8 @@ html.is-capital-play .tabbar, html.is-capital-play .fab { visibility: hidden; }
 .cap-aw__mid small { font-size: calc(var(--cw) * .036); color: #8A7F70; }
 .cap-rt__tg { font-weight: var(--fw-5); font-size: calc(var(--cw) * .045); line-height: 1; }
 .cap-card--zoom.cap-wd { --ch: min(66vh, 360px); }
-/* 카드 뒷면: 모든 카드 같은 그림(빈티지 여권 · 나침반, 180° 대칭) — 임시 SVG, 최종 그림이 오면 파일만 교체 */
-.cap-back { background: url("../img/capital/card-back.svg") center / cover no-repeat, #6B4A2B; box-shadow: 0 4px 10px -6px rgba(31, 58, 95, .7); }
+/* 카드 뒷면: 모든 카드 같은 그림(사용자 Memoire-Rent-Back.zip 2026-12-20 · 딥 그린 · MC 모노그램, 180° 대칭) */
+.cap-back { background: url("../img/capital/card-back.webp") center / cover no-repeat, #102E34; box-shadow: 0 4px 10px -6px rgba(31, 58, 95, .7); }
 /* ---------- 카드 움직임 (서버 결과로 바뀐 것만 · 판정과 무관) ---------- */
 .cap-card.is-drawn { animation: cap-draw var(--motion-slow, 420ms) var(--motion-ease, ease) both; }
 .cap-card.is-in { animation: cap-in var(--motion-base, 260ms) var(--motion-ease, ease) both; }
@@ -1284,7 +1284,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-spot--party .cap-spot__fx i:nth-child(4n + 1) { background: #FFE08A; }
 @keyframes cap-fx-confetti { 0% { transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(calc(var(--i) * 36deg)) translateY(-34vh) rotate(260deg); opacity: 0; } }
 /* 추가 드로우: 덱 쪽에서 카드 두 장이 날아와 부채꼴로 */
-.cap-spot--deal .cap-spot__fx i:nth-child(-n + 2) { display: block; z-index: 0; width: 62%; aspect-ratio: 2 / 3; margin: 0; border-radius: 8%; background: #FFF9EC url("../img/capital/card-back.svg") center / cover; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .7); animation: cap-fx-deal 620ms cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(200ms + var(--i) * 160ms); }
+.cap-spot--deal .cap-spot__fx i:nth-child(-n + 2) { display: block; z-index: 0; width: 62%; aspect-ratio: 2 / 3; margin: 0; border-radius: 8%; background: #102E34 url("../img/capital/card-back.webp") center / cover; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .7); animation: cap-fx-deal 620ms cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(200ms + var(--i) * 160ms); }
 @keyframes cap-fx-deal { 0% { transform: translate(60vw, -30%) rotate(40deg); opacity: 0; } 100% { transform: translate(calc(-50% + (var(--i) * 2 - 1) * 78%), -46%) rotate(calc((var(--i) * 2 - 1) * 14deg)); opacity: 1; } }
 /* 임대료 2배: 금빛 살이 퍼지고 ×2 가 크게 */
 .cap-spot--double .cap-spot__fx i { display: block; z-index: 0; width: 4px; height: 46%; margin-left: -2px; transform-origin: 50% 0; border-radius: 2px; background: linear-gradient(transparent, #F3CD4E); animation: cap-fx-ray 900ms ease-out 160ms both; }
@@ -1804,3 +1804,13 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-wd.is-turning .cap-wd__card { animation: cap-turn var(--motion-slow, 420ms) var(--motion-ease, ease) both; }
 .cap-wd.is-turning.is-flip .cap-wd__card { animation-name: cap-turn-flip; }
 @media (prefers-reduced-motion: reduce) { .cap-wd__card { transition: none; } .cap-wd.is-turning .cap-wd__card { animation: none; } }
+
+/* ---------- 임대료 카드 = 사용자 카드 앞면 통째 (Memoire-Rent-Back.zip, 2026-12-20) ----------
+   두 색 5종 + 만능: 금액 · 이름 · RENT 원 · 대상 · 설명이 그림 안에(600×900). 글자를 겹쳐 그리지 않음 — 손패 · 기록 · 크게 보기 모두 통째.
+   예전 코드 층은 그림을 못 불러올 때만(onActionErr 가 cap-rt--img 를 뗌). */
+.cap-rt.cap-rt--img { background: #FFF8E8; padding: 0; }
+.cap-rt--img > :not(.cap-rt__card) { display: none; }
+.cap-rt__card {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}

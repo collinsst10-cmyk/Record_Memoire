@@ -80,7 +80,11 @@
     slot: "assets/img/capital/rent/rent.webp", ready: false };
   var ALL_RENT = { name: "만능 임대료", label: "ACTION", target: "상대 1명", desc: "원하는 색상 하나를 선택하여 상대 한 명에게 임대료를 받습니다.",
     slot: "assets/img/capital/rent/rent-all.webp", ready: false };
-  var BACK = { img: "assets/img/capital/card-back.svg", status: "temp" };
+  // 임대료 카드 앞면 통째 그림 (사용자 Memoire-Rent-Back.zip, 2026-12-20) — 금액 · 이름 · RENT 원 · 대상 · 설명이 그림 안에(600×900).
+  //   파일 이름 = design key(rent-{도시}-{도시} · rent-all), 두 색 5종은 key 마다 다른 파일. 그림 실패 시 화면이 예전 코드 앞면.
+  var RENT_IMG = "assets/img/capital/rent/card/";
+  // 카드 뒷면 = 모든 비공개 카드 공통 그림(같은 ZIP, 600×900 · MC 모노그램) — 덱 · 상대 손패 · 선공 고르기 · 뽑기 연출(.cap-back)
+  var BACK = { img: "assets/img/capital/card-back.webp", status: "final" };
   var IMG = "assets/img/capital/art/";
   var ACT_IMG = "assets/img/capital/actions/";
   // 카드 번호 → { set, id, title, landmark, img, rents, i(세트 안 순번) }
@@ -113,9 +117,16 @@
     if (c.kind === "action") { var a = action(core, id); return { key: "action-" + a.art, kind: "action", status: "final", asset: a.img }; }
     if (c.kind === "cash") { var m = moneyArt(c.value); return { key: "money-" + c.value, kind: "money", status: m ? "final" : "coded", tone: MONEY[c.value], asset: m ? m.img : null }; }
     if (c.kind === "wild") return wild(c);
-    if (c.kind === "rent" && c.colors === "*") return { key: "rent-all", kind: "rent-all", status: ALL_RENT.ready ? "final" : "temp", asset: ALL_RENT.ready ? ALL_RENT.slot : null, slot: ALL_RENT.slot };
-    if (c.kind === "rent") return { key: "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "rent", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])], slot: RENT.slot };
+    if (c.kind === "rent") return rent(c);
     return null;
+  }
+  // 임대료 한 장 → 디자인(통째 그림 card) — 화면(views/capital.js)도 이 card 를 씀
+  function rent(c) {
+    if (!c || c.kind !== "rent") return null;
+    var key = c.colors === "*" ? "rent-all" : "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]);
+    var d = { key: key, kind: c.colors === "*" ? "rent-all" : "rent", status: "final", asset: RENT_IMG + key + ".webp", card: RENT_IMG + key + ".webp" };
+    if (c.colors !== "*") d.colors = c.colors.split("");
+    return d;
   }
   // 와일드 한 장 → 디자인(통째 그림 card) — 화면(views/capital.js)도 이 card 를 씀
   function wild(c) {
@@ -139,7 +150,7 @@
     SETS: SETS,
     ACTIONS: ACTIONS,
     MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
-    cover: cover, design: design, manifest: manifest, wild: wild,
+    cover: cover, design: design, manifest: manifest, wild: wild, rent: rent,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
     name: function (core, id) {
