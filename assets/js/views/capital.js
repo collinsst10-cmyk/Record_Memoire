@@ -376,8 +376,11 @@
     const on = otherOnline();
     const me = myName(), other = otherName();
     const rec = record();
+    // 얼굴 그림(사용자 시안 2026-12-20 「우리 얼굴 그림 들어가게」) — 없거나 못 읽으면 예전 첫 글자 동그라미
+    const ppl = (JJ.config && JJ.config.people) || [];
+    const face = (name) => (ppl[0] && name.indexOf(ppl[0]) >= 0 ? "junho" : ppl[1] && name.indexOf(ppl[1]) >= 0 ? "joan" : "");
     const seat = (name, cls, state, x, mine) => `<div class="cap-seat ${cls}">
-        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av">${esc(name.slice(0, 1))}<i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
+        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
         <b class="cap-seat__name">${esc(name)}</b>
         <span class="cap-seat__st">${state}</span>
         ${winsHtml(x)}
@@ -385,7 +388,6 @@
     const otSt = on == null ? "" : on ? "접속 중" : "자리 비움";
     return `<div class="cap-seats" role="group" aria-label="두 사람 자리">
         ${seat(me, "is-me" + (on == null ? "" : " is-on"), on == null ? "" : "접속 중", rec.me, true)}
-        <span class="cap-vs" aria-label="승 수 ${rec.me.w} 대 ${rec.other.w}"><b>${rec.me.w}</b><i>VS</i><b>${rec.other.w}</b></span>
         ${seat(other, (on ? "is-on" : on === false ? "is-away" : ""), otSt, rec.other, false)}
       </div>`;
   }

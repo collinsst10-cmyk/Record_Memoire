@@ -107,47 +107,53 @@
   }
   window.addEventListener("capital:fx", onFx);
 
-  /* ---------- 배경음악 (사용자 2026-12-20 「배경음악 넣을 수 있지?」) ----------
-     파일 없이 직접 합성하는 잔잔한 라운지 반복(84 BPM · 네 마디 화음 진행 Fmaj7 → Em7 → Dm7 → Cmaj7):
-     부드러운 건반 화음 + 낮은 베이스 + 아주 작은 붓 소리. 효과음과 따로 켜고 끔(이 기기에만 기억, 기본 켜짐).
-     경기 화면에 있는 동안만 울림(view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작. */
+  /* ---------- 배경음악 (사용자 2026-12-20 「배경음악 넣을 수 있지?」 → 「골든베르크 변주곡 느낌」 v6.2.4) ----------
+     파일 없이 직접 합성. 바흐 골트베르크 변주곡의 32마디 바탕 베이스(사장조 3/4, G F# E D B C D G …) 위에
+     화음을 풀어 치는 잔잔한 건반 — 녹음 · 악보를 옮긴 것이 아니라 그 바탕 진행으로 새로 만든 반복.
+     효과음과 따로 켜고 끔(이 기기에만 기억, 기본 켜짐). PLAY 화면(대기 화면 포함)에 있는 동안 울림
+     (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작. */
   const BGM_KEY = "jj.capital.bgm";
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmWant = false, bgmBus = null, bgmTimer = null, bgmNext = 0, bgmStep = 0;
-  const BEAT = 60 / 84;
-  // 마디마다 [베이스, 화음 음들] (Hz)
-  const PROG = [
-    [87.31, [349.23, 440.0, 523.25, 659.25]],   // Fmaj7
-    [82.41, [329.63, 392.0, 493.88, 587.33]],   // Em7
-    [73.42, [293.66, 349.23, 440.0, 523.25]],   // Dm7
-    [65.41, [261.63, 329.63, 392.0, 493.88]],   // Cmaj7
+  const BEAT = 60 / 56 / 2;   // 한 칸 = 8분음표 (♩ = 56)
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // 마디마다 [베이스, 오른손 화음 세 음] (MIDI 번호)
+  const BARS = [
+    [43, [67, 71, 74]], [42, [66, 69, 74]], [40, [67, 71, 76]], [38, [66, 69, 74]], [47, [67, 71, 74]], [48, [67, 72, 76]], [50, [66, 72, 74]], [43, [67, 71, 74]],
+    [43, [71, 74, 79]], [42, [69, 74, 78]], [40, [67, 71, 76]], [45, [67, 73, 76]], [42, [69, 74, 78]], [43, [71, 76, 79]], [45, [69, 73, 79]], [38, [66, 69, 74]],
+    [50, [66, 72, 74]], [47, [67, 74, 79]], [48, [69, 72, 76]], [47, [66, 71, 75]], [43, [67, 71, 76]], [45, [69, 72, 76]], [47, [69, 71, 75]], [40, [67, 71, 76]],
+    [48, [67, 72, 76]], [47, [67, 74, 79]], [45, [69, 72, 76]], [50, [66, 72, 74]], [43, [71, 74, 79]], [48, [72, 76, 79]], [50, [66, 69, 72]], [43, [67, 71, 74]],
   ];
-  const MELO = [659.25, 0, 587.33, 523.25, 0, 0, 493.88, 0, 523.25, 0, 440.0, 0, 392.0, 0, 0, 0];   // 16박 가벼운 선율(0 = 쉼)
-  function bnote(f, t, dur, type, vol) {
-    const c = ctx, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.value = f;
+  // 오른손 무늬(화음 음 번호 0~2, 3 = 맨 아래 음의 한 옥타브 위, -1 = 쉼)
+  const PAT = [[2, -1, 1, 0, 1, 2], [2, 1, 0, 1, 2, 1], [0, 1, 2, 3, 2, 1], [2, 1, 0, 1, 2, 1]];
+  // 건반 한 음: 세모 + 한 옥타브 위 사인(빨리 사라짐) — 쳄발로와 피아노 사이의 맑은 소리
+  function key(m, t, dur, vol) {
+    const c = ctx, g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(vol * 0.35, t + Math.min(0.25, dur * 0.3));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(bgmBus);
-    o.start(t); o.stop(t + dur + 0.05);
-  }
-  function brush(t, vol) {
-    const c = ctx, n = Math.floor(c.sampleRate * 0.12), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-    const src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = buf; hp.type = "highpass"; hp.frequency.value = 5000;
-    g.gain.value = vol;
-    src.connect(hp).connect(g).connect(bgmBus); src.start(t);
+    g.connect(bgmBus);
+    [["triangle", 1, 1], ["sine", 2, 0.28]].forEach(([type, mul, v]) => {
+      const o = c.createOscillator(), og = c.createGain();
+      o.type = type; o.frequency.value = hz(m) * mul; og.gain.value = v;
+      o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05);
+    });
   }
   function beat(t, i) {
-    const bar = Math.floor(i / 4) % 4, b = i % 4, ch = PROG[bar];
-    if (b === 0) ch[1].forEach((f, k) => bnote(f, t + k * 0.018, BEAT * 3.6, "sine", 0.05));          // 화음(살짝 흩어 침)
-    if (b === 2) ch[1].slice(1).forEach((f) => bnote(f, t, BEAT * 1.6, "triangle", 0.022));         // 뒷박 받침
-    bnote(b === 2 ? ch[0] * 1.5 : ch[0], t, BEAT * 0.9, "sine", 0.16);                               // 베이스(1 · 5도)
-    const m = MELO[i % 16];
-    if (m && Math.floor(i / 16) % 2 === 1) bnote(m * 2, t, BEAT * 1.4, "sine", 0.025);              // 둘째 바퀴에만 높은 선율
-    brush(t + BEAT / 2, b % 2 ? 0.05 : 0.03);
+    const n = Math.floor(i / 6) % 32, e = i % 6, bar = BARS[n], ch = bar[1];
+    const cad = n % 8 === 7;   // 여덟 마디마다 쉬어 가는 마침
+    if (e === 0) { key(bar[0], t, BEAT * 5.6, 0.2); key(bar[0] + 12, t, BEAT * 5, 0.05); }   // 베이스(한 마디 내내)
+    if (!cad && (e === 2 || e === 4)) key(ch[0] - 12, t, BEAT * 1.8, 0.045);                    // 둘째 · 셋째 박 안쪽 받침
+    if (cad) {
+      if (e === 0) { key(ch[1], t - 0.07, 0.12, 0.05); ch.forEach((m, k) => key(m, t + k * 0.03, BEAT * 5.4, k === 2 ? 0.1 : 0.06)); }   // 꾸밈음 뒤 긴 화음
+      return;
+    }
+    const p = PAT[n % 4][e];
+    if (p < 0) return;
+    const m = p === 3 ? ch[0] + 12 : ch[p];
+    if (n % 4 === 0 && e === 0) { key(ch[1], t - 0.07, 0.12, 0.05); key(m, t, BEAT * 2.6, 0.11); return; }   // 프레이즈 첫 음: 꾸밈음 + 길게
+    key(m, t, BEAT * 1.7, e === 0 ? 0.1 : 0.075);
   }
   function bgmTick() {
     const c = ctx; if (!c) return;
@@ -159,7 +165,7 @@
     if (c.state !== "running") return;          // 첫 터치(wake) 뒤에 다시 부름
     bgmBus = c.createGain();
     bgmBus.gain.setValueAtTime(0.0001, c.currentTime);
-    bgmBus.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 2.5);   // 천천히 커짐
+    bgmBus.gain.exponentialRampToValueAtTime(0.55, c.currentTime + 2.5);   // 천천히 커짐
     bgmBus.connect(c.destination);
     bgmNext = c.currentTime + 0.1; bgmStep = 0;
     bgmTimer = setInterval(bgmTick, 120); bgmTick();
