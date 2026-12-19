@@ -360,7 +360,6 @@
     const otSt = on == null ? "" : on ? "접속 중" : "자리 비움";
     return `<div class="cap-seats" role="group" aria-label="두 사람 자리">
         ${seat(me, "is-me" + (on == null ? "" : " is-on"), on == null ? "" : "접속 중", rec.me, true)}
-        <span class="cap-vs" aria-label="승 수 ${rec.me.w} 대 ${rec.other.w}"><b>${rec.me.w}</b><i>VS</i><b>${rec.other.w}</b></span>
         ${seat(other, (on ? "is-on" : on === false ? "is-away" : ""), otSt, rec.other, false)}
       </div>`;
   }
