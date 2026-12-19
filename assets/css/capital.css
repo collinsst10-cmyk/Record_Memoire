@@ -1525,3 +1525,97 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 /* 세로 안내에서 대기 화면으로 돌아가기 · 둘러보기 단추는 방어 화면 위에서도 눌리게 */
 .cap-rotate__back { margin-top: 10px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--navy); color: #FFF7D6; font: inherit; cursor: pointer; }
 .cap-play__main:has(.cap-duel, .cap-paytag) .cap-top:has(.cap-demo) { position: relative; z-index: 12; }
+
+/* ---------- 필드 가운데 정렬 · 타격감 (사용자 2026-12-20 「가운데 정렬해서 세팅 · 카드 꺼낼 때 타격감 · 2,3장 쌓이면 팍 파팍 · 완성 성취감」) ----------
+   묶음은 판 가운데부터 놓임(양 끝 auto 여백 — 넘치면 0 이 되어 fitFields 의 폭 맞춤은 그대로). */
+.cap-opp .cap-field > :first-child, .cap-mine .cap-field > :first-child { margin-left: auto; }
+.cap-opp .cap-field > :last-child, .cap-mine .cap-field > :last-child { margin-right: auto; }
+/* 놓이는 메달: 높이서 크게 떨어져 눌렸다 펴짐 — 장수가 늘수록 더 세게 */
+.cap-grp:not(.is-won) .cap-tok.is-new { animation: cap-hit-slam 520ms cubic-bezier(.3, 0, .2, 1) both; z-index: 3; }
+.cap-grp[data-hit="2"]:not(.is-won) .cap-tok.is-new { animation-name: cap-hit-slam2; }
+.cap-grp[data-hit="3"]:not(.is-won) .cap-tok.is-new { animation: cap-hit-slam3 680ms cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes cap-hit-slam { 0% { transform: translateY(-70%) scale(1.7); opacity: 0; } 38% { transform: translateY(0) scale(.9, .84); opacity: 1; } 62% { transform: scale(1.06, 1.08); } 100% { transform: none; } }
+@keyframes cap-hit-slam2 { 0% { transform: translateY(-90%) scale(2) rotate(-6deg); opacity: 0; } 34% { transform: translateY(0) scale(.86, .78); opacity: 1; } 58% { transform: scale(1.1, 1.12); } 100% { transform: none; } }
+@keyframes cap-hit-slam3 { 0% { transform: translateY(-110%) scale(2.3) rotate(8deg); opacity: 0; } 26% { transform: translateY(0) scale(.84, .74); opacity: 1; } 40% { transform: translateY(-16%) scale(1.14); } 54% { transform: translateY(0) scale(.88, .8); } 74% { transform: scale(1.08, 1.1); } 100% { transform: none; } }
+/* 먼저 놓여 있던 메달은 맞은 듯 눌렸다 튐 */
+.cap-grp.is-hit:not(.is-won) .cap-tok:not(.is-new) { animation: cap-hit-recoil 420ms ease-out 170ms both; }
+.cap-grp[data-hit="3"]:not(.is-won) .cap-tok:not(.is-new) { animation: cap-hit-recoil3 560ms ease-out 160ms both; }
+@keyframes cap-hit-recoil { 0% { transform: none; } 30% { transform: translateY(6%) scale(1.04, .92); } 100% { transform: none; } }
+@keyframes cap-hit-recoil3 { 0% { transform: none; } 20% { transform: translateY(8%) scale(1.06, .88); } 45% { transform: translateY(-4%); } 62% { transform: translateY(7%) scale(1.05, .9); } 100% { transform: none; } }
+/* 충격 고리: 1장 한 번 · 2장 굵게 · 3장 두 번 */
+.cap-grp.is-hit .cap-grp__cards::after { content: ""; position: absolute; inset: 4% 0; border-radius: 50%; box-shadow: 0 0 0 3px #FFF7D6, 0 0 16px 4px rgba(255, 224, 138, .7); animation: cap-hit-ring 520ms ease-out 170ms both; pointer-events: none; z-index: 2; }
+.cap-grp[data-hit="2"] .cap-grp__cards::after { box-shadow: 0 0 0 5px #FFF7D6, 0 0 22px 8px var(--cap-c, #FFE08A); animation-duration: 600ms; }
+.cap-grp[data-hit="3"] .cap-grp__cards::after { box-shadow: 0 0 0 6px #FFF7D6, 0 0 30px 12px var(--cap-c, #FFE08A); animation: cap-hit-ring 460ms ease-out 170ms 2 both; }
+@keyframes cap-hit-ring { 0% { transform: scale(.55); opacity: 1; } 100% { transform: scale(1.75); opacity: 0; } }
+/* 불꽃 조각: 2장 여섯 · 3장 열(두 번째 타격에 나머지) */
+.cap-grp__hit { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.cap-grp__hit i { position: absolute; left: 50%; top: 50%; width: max(3px, calc(var(--t) * .035)); height: calc(var(--t) * .3); margin: calc(var(--t) * -.15) 0 0 calc(var(--t) * -.0175); border-radius: 99px; background: linear-gradient(#FFFFFF, #FFE08A 55%, transparent); transform: rotate(var(--a)) translateY(calc(var(--t) * -.3)) scaleY(0); animation: cap-hit-spark 440ms ease-out 180ms both; }
+.cap-grp__hit i:nth-child(1) { --a: 10deg; } .cap-grp__hit i:nth-child(2) { --a: 70deg; } .cap-grp__hit i:nth-child(3) { --a: 130deg; }
+.cap-grp__hit i:nth-child(4) { --a: 190deg; } .cap-grp__hit i:nth-child(5) { --a: 250deg; } .cap-grp__hit i:nth-child(6) { --a: 310deg; }
+.cap-grp__hit i:nth-child(7) { --a: 40deg; } .cap-grp__hit i:nth-child(8) { --a: 100deg; } .cap-grp__hit i:nth-child(9) { --a: 220deg; } .cap-grp__hit i:nth-child(10) { --a: 280deg; }
+.cap-grp__hit i:nth-child(n + 7) { animation-delay: 400ms; height: calc(var(--t) * .38); }
+@keyframes cap-hit-spark { 0% { transform: rotate(var(--a)) translateY(calc(var(--t) * -.3)) scaleY(.2); opacity: 1; } 60% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--t) * -.95)) scaleY(1); opacity: 0; } }
+/* 판 흔들림: 2장 한 번 툭 · 3장 두 번 · 세트 완성은 크게 */
+.cap-field:has(.cap-grp[data-hit="2"]) { animation: cap-hit-shake 260ms ease-out 170ms; }
+.cap-field:has(.cap-grp[data-hit="3"]) { animation: cap-hit-shake3 460ms ease-out 170ms; }
+.cap-field:has(.cap-grp.is-won) { animation: cap-hit-shake3 560ms ease-out 120ms; }
+@keyframes cap-hit-shake { 0% { transform: none; } 25% { transform: translateY(3px); } 60% { transform: translateY(-1px); } 100% { transform: none; } }
+@keyframes cap-hit-shake3 { 0% { transform: none; } 12% { transform: translate(-2px, 4px); } 30% { transform: translate(2px, -2px); } 52% { transform: translate(-3px, 5px); } 72% { transform: translate(2px, -1px); } 100% { transform: none; } }
+/* 세트 완성: 흰 섬광 → 금빛 빛살이 돌며 퍼짐 → 메달이 더 높이 뛰고 고리 두 겹 */
+.cap-grp__rays { position: absolute; left: 50%; top: 50%; width: calc(var(--t) * 3.2); height: calc(var(--t) * 3.2); margin: calc(var(--t) * -1.6); border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 242, 178, .85) 0 7deg, transparent 7deg 30deg); -webkit-mask: radial-gradient(closest-side, transparent 22%, #000 34%, transparent 100%); mask: radial-gradient(closest-side, transparent 22%, #000 34%, transparent 100%); animation: cap-won-rays 1500ms ease-out both; pointer-events: none; z-index: 0; }
+@keyframes cap-won-rays { 0% { transform: scale(.2) rotate(0deg); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.15) rotate(70deg); opacity: 0; } }
+.cap-grp.is-won .cap-grp__cards::before { animation: cap-won-flash 700ms ease-out both, cap-grp-breathe 2.6s ease-in-out 700ms infinite; }
+@keyframes cap-won-flash { 0% { background: radial-gradient(closest-side, #FFFFFF, transparent 72%); transform: scale(.4); opacity: 1; } 40% { transform: scale(2.1); opacity: .95; } 100% { transform: scale(1); opacity: .6; } }
+.cap-grp.is-won .cap-tok { animation: cap-won-hop2 760ms cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+@keyframes cap-won-hop2 { 0% { transform: scale(.9, .82); } 38% { transform: translateY(-26%) scale(1.2); } 70% { transform: translateY(0) scale(1.05, .93); } 100% { transform: none; } }
+.cap-grp.is-won .cap-grp__cards::after { inset: 0; box-shadow: 0 0 0 5px #F3CD4E, 0 0 0 9px rgba(255, 247, 214, .9), 0 0 34px 14px rgba(243, 205, 78, .85); animation: cap-won-ring 900ms ease-out 180ms 2 both; }
+.cap-grp__stars i { width: max(9px, calc(var(--t) * .11)); height: max(9px, calc(var(--t) * .11)); }
+@media (prefers-reduced-motion: reduce) {
+  .cap-grp .cap-tok.is-new, .cap-grp.is-hit .cap-tok, .cap-grp.is-hit .cap-grp__cards::after, .cap-field:has(.cap-grp.is-hit), .cap-field:has(.cap-grp.is-won), .cap-grp.is-won .cap-grp__cards::before { animation: none; }
+  .cap-grp__hit, .cap-grp__rays { display: none; }
+}
+/* 손패는 화면 한가운데 (사용자 2026-12-20 「내가 가진 패도 화면 한가운데로」): 오른쪽 칸까지 한 줄 전체를 씀 */
+.cap-play__main > .cap-hand { grid-column: 1 / -1; }
+/* 내 현황 판은 오른쪽 아래 (사용자 2026-12-20 「상대 좌측 상단 · 나 우측 하단」) — 상대는 왼쪽 위 그대로 */
+.cap-stat--me { grid-column: 2 / 4; justify-self: end; margin-left: 0; margin-right: clamp(14px, 3vw, 34px); }
+
+/* ---------- 경기 화면 정리 (사용자 2026-12-20 「현황 창이 다른 요소랑 겹친다 · 히스토리 잘 안 보여 · 턴 종료는 배경이랑 맞물리게 · 덱은 작게」, v6.2.1) ---------- */
+/* 현황 판: 상대 = 맨 위 막대 안 왼쪽, 나 = 손패 줄 오른쪽(두 줄) — 판 테두리 · 손패 · 상대 손패를 덮지 않음 */
+.cap-stat--op { grid-row: 1; grid-column: 1 / -1; justify-self: start; align-self: center; transform: none; margin-left: clamp(40px, 6vw, 60px); z-index: 4; height: clamp(24px, 6.6vh, 32px); }
+.cap-top__title { display: none; }
+.cap-stat--me {
+  grid-row: 4; grid-column: 1 / -1; justify-self: end; align-self: start; transform: none; z-index: 4;
+  display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 4px 10px;
+  height: auto; margin: clamp(8px, 2.4vh, 16px) 8px 0 0; padding: 5px 10px 6px 5px; border-radius: 16px;
+}
+.cap-stat--me .cap-stat__win { grid-column: 1 / -1; justify-content: space-between; }
+/* 쓴 카드 기록: 더 크게 · 흐리게 하지 않음 · 누가 냈는지 굵은 테 + 어두운 받침으로 나무 바탕과 구분 */
+.cap-play { --hw: clamp(54px, 7.4vw, 92px); }
+.cap-hist { gap: clamp(5px, 1.4vh, 10px); padding: 4px 0 4px 4px; }
+.cap-hist li, .cap-hist li:nth-child(n + 5) { opacity: 1; }
+.cap-hist li { border-radius: 8px; background: #FFFDF6; }
+.cap-hist li.is-me { box-shadow: 0 0 0 2.5px #7FA8D6, 0 0 0 4px rgba(0, 0, 0, .55), 0 6px 10px rgba(0, 0, 0, .5); }
+.cap-hist li.is-op { box-shadow: 0 0 0 2.5px #F3CD4E, 0 0 0 4px rgba(0, 0, 0, .55), 0 6px 10px rgba(0, 0, 0, .5); }
+.cap-hist li:first-child { box-shadow: 0 0 0 3px #FFF7D6, 0 0 0 4.5px rgba(0, 0, 0, .55), 0 0 14px 3px rgba(255, 224, 138, .75); }
+.cap-card--hist { --ch: calc((var(--hw) - 12px) * 1.5); }
+.cap-hist li:nth-child(n + 5) { display: none; }
+@media (max-height: 520px) { .cap-hist li:nth-child(n + 4) { display: none; } }
+/* 덱: 작게 — 판 오른쪽 아래 구석 */
+.cap-play { --pile: clamp(38px, 10vh, 66px); }
+.cap-side { padding-bottom: clamp(16px, 4vh, 30px); }
+/* 턴 종료: 판 오른쪽 테두리에서 뻗어 나온 나무 받침 + 놋쇠 테 홈에 메달이 박힘 */
+.cap-side { --ew: min(calc(var(--side) - 34px), 116px); --er: clamp(16px, 3.4vh, 26px); }
+.cap-end { width: var(--ew); z-index: 1; left: auto; right: var(--er); transform: translateY(-50%); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); }
+.cap-side::before, .cap-side::after { content: ""; position: absolute; top: 44%; transform: translateY(-50%); pointer-events: none; }
+.cap-side::before {   /* 테두리에서 나온 팔 */
+  right: 0; width: calc(var(--ew) * .6 + var(--er)); height: calc(var(--ew) * .36); border-radius: 6px 0 0 6px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 9px), linear-gradient(#8A5A34, #5E3A1F 50%, #7A4E2A);
+  box-shadow: 0 0 0 1px #2A170B, inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 0 0 2.5px #C9A55A, inset 0 0 0 3.5px rgba(0, 0, 0, .45), 0 6px 12px rgba(0, 0, 0, .45);
+}
+.cap-side::after {   /* 메달이 들어앉는 홈 */
+  right: calc(var(--er) - 7px); width: calc(var(--ew) + 14px); aspect-ratio: 1.5; border-radius: 50%;
+  background: radial-gradient(closest-side, #1B0F07 62%, #3A2212 100%);
+  box-shadow: 0 0 0 2px #C9A55A, 0 0 0 3.5px #2A170B, 0 0 0 7px #6B4424, 0 0 0 8px #2A170B, inset 0 4px 10px rgba(0, 0, 0, .8), 0 6px 14px rgba(0, 0, 0, .5);
+}
+/* 좁은 휴대폰: 상대 현황 판은 이름을 빼고 짧게(차례 표시와 겹치지 않게) */
+@media (max-width: 720px) { .cap-stat--op { gap: 6px; margin-left: 36px; } .cap-stat--op .cap-stat__who b, .cap-stat--op .cap-stat__win em { display: none; } }
