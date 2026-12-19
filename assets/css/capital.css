@@ -1003,3 +1003,36 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 @media (prefers-reduced-motion: reduce) { .cap-load__deck::before { animation: none; } }
 .cap-table.is-loading { overflow: hidden; }
+
+/* ---------- 지불 띠: 판 위 가운데 작은 알약 (판을 가리지 않음) ---------- */
+.cap-paytag { position: absolute; z-index: 6; left: 50%; top: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 16px; border-radius: 999px; background: var(--navy); color: var(--cloud-puff); box-shadow: 0 8px 20px -10px rgb(0 0 0 / .6); white-space: nowrap; font-size: .95rem; pointer-events: auto; }
+.cap-paytag b { font-weight: var(--fw-4); color: var(--sunwashed); padding-right: 8px; }
+.cap-paytag span:only-child { padding-right: 8px; }
+.cap-paytag__btn { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--sunwashed); color: var(--navy); font: inherit; cursor: pointer; }
+
+/* ---------- 방어 창: 카드를 크게 · 글은 한 줄 (사용자 2026-12-20) ----------
+   가로 화면은 왼쪽 큰 카드 | 오른쪽 한 줄 · 시간 · 단추, 세로 화면은 위아래 */
+.cap-def__box--big { display: grid; grid-template-columns: auto minmax(200px, 260px); align-items: center; gap: 22px; max-width: min(96vw, 720px); padding: 18px 22px; text-align: center; }
+.cap-def__box--big .cap-def__card { --ch: min(72vh, 340px); margin: 0; }
+.cap-def__box--big .cap-def__t { font-size: 1.35em; }
+.cap-def__box--big .cap-row { flex-direction: column; gap: 8px; }
+.cap-def__box--big .cap-row .btn { width: 100%; min-height: 48px; }
+@media (orientation: portrait) {
+  .cap-def__box--big { grid-template-columns: 1fr; justify-items: center; gap: 10px; }
+  .cap-def__box--big .cap-def__card { --ch: min(46vh, 320px); }
+}
+
+/* ---------- 필드 한 화면 맞춤: JS(fitFields)가 넘칠 때만 --fit 을 1 아래로 · 스크롤 없음 ---------- */
+.cap-mine .cap-grp { --t: calc(var(--tok-m) * var(--fit, 1)); }
+.cap-opp .cap-grp { --t: calc(var(--tok-o) * var(--fit, 1)); }
+.cap-opp .cap-field, .cap-mine .cap-field { overflow: hidden; }
+
+/* ---------- 지불 창: 현금은 이미 골라 둔 작은 줄 · 부동산은 크게 (사용자 2026-12-20 「돈 먼저 · 모자라면 부동산」) ---------- */
+.cap-sheet--pay { grid-template-rows: none; grid-auto-rows: auto; align-content: start; }
+.cap-sheet--pay .cap-paygrp--bank .cap-card--pay { --ch: clamp(56px, 16vh, 96px); }
+.cap-sheet--pay .cap-paygrp--bank { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.cap-sheet--pay .cap-paygrid { gap: 10px; padding-top: 10px; }
+.cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(90px, 34vh, 190px); }
+.cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-paygrp__t { display: none; }
+.cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(90px, 31vh, 190px); }
+.cap-sheet--pay { gap: 6px; }

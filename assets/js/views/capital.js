@@ -445,7 +445,6 @@
     if (!p) return "";
     if (p.kind === "defense") {
       const a = p.action, w = p.window;
-      const what = `${esc(nameOf(g, p.attacker))} → ${esc(nameOf(g, p.target))} · ${esc(cname(a.card))}${a.amount ? " $" + a.amount : ""}`;
       const iAnswer = w.by === me;
       let acts = "";
       if (iAnswer && !w.answer) {
@@ -453,16 +452,21 @@
         acts = `<div class="cap-row">${no != null ? `<button class="btn btn--primary" type="button" data-respond="no" data-card="${no}">거래 거부 쓰기</button>` : `<button class="btn" type="button" disabled>거래 거부 없음</button>`}<button class="btn btn--ghost" type="button" data-respond="accept">받아들이기</button></div>`;
       } else if (iAnswer) acts = `<p class="cap-def__s">${w.answer === "no" ? "거래거부를 냈어요" : "받아들였어요"}</p>`;
       else acts = `<p class="cap-def__s">${esc(nameOf(g, w.by))}의 응답 시간</p>`;
-      const head = w.idx > 1 ? `${p.nos}번 막힘 · ${iAnswer ? "다시 막을까요?" : "상대가 다시 막을지 고르는 중"}` : iAnswer ? "공격을 받았어요" : "상대 응답 기다리는 중";
-      const tgt = a.type === "rent" ? `<p class="cap-def__s"><span data-c="${a.color}" class="cap-dot"></span>${esc(colorName(a.color))} 임대료 · ${card(a.card).colors === "*" ? "상대 1명" : "모든 상대"}에게${a.doubles && a.doubles.length ? ` · 2배 ×${a.doubles.length}` : ""}</p>` : "";
-      return `<div class="cap-def" data-deadline="${w.deadline}" data-opened="${w.openedAt}"><div class="cap-def__box">
-        ${face(a.card, { tag: "span", cls: "cap-def__card" })}
-        <p class="cap-def__t">${esc(head)}</p><p class="cap-def__w">${what}</p>${tgt}
-        <div class="cap-timer"><i></i></div><p class="cap-def__sec"><b data-sec>5</b>초</p>${acts}</div></div>`;
+      // 카드가 다 말해 주므로 글은 한 줄만(사용자 2026-12-20 「누구한테 하는건지 필요없어 · 카드를 크게」) — 청구 금액만 덧붙임
+      const head = (a.amount ? `$${a.amount} · ` : "") + (w.idx > 1 ? (iAnswer ? "다시 막을까요?" : "상대가 다시 막는 중") : iAnswer ? "막을까요?" : "상대 응답 기다리는 중");
+      return `<div class="cap-def" data-deadline="${w.deadline}" data-opened="${w.openedAt}"><div class="cap-def__box cap-def__box--big">
+        ${face(a.card, { tag: "span", cls: "cap-def__card", color: a.color })}
+        <div class="cap-def__side"><p class="cap-def__t">${esc(head)}</p>
+        <div class="cap-timer"><i></i></div><p class="cap-def__sec"><b data-sec>5</b>초</p>${acts}</div></div></div>`;
     }
     if (p.kind === "pay") {
-      if (p.from === me) return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(REASON[p.reason] || "지불")} $${p.amount} 내기</p><button class="btn btn--primary" type="button" data-pay-open>카드 고르기</button></div></div>`;
-      return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(nameOf(g, p.from))}가 $${p.amount} 낼 카드를 고르는 중</p></div></div>`;
+      // 판을 가리지 않는 작은 띠(사용자 2026-12-20 「이건 왜 계속 뜨냐」) — 현금으로 되면 저절로 냄, 모자랄 때만 부동산 고르기
+      if (p.from === me) {
+        const cash = cashPlan(p.assets.bank, p.amount);
+        return cash ? `<div class="cap-paytag" role="status"><span>${esc(REASON[p.reason] || "지불")} $${p.amount}</span><b>현금으로 내는 중…</b></div>`
+          : `<div class="cap-paytag"><span>${esc(REASON[p.reason] || "지불")} $${p.amount} · 현금이 모자라요</span><button class="cap-paytag__btn" type="button" data-pay-open>부동산 고르기</button></div>`;
+      }
+      return `<div class="cap-paytag" role="status"><span>${esc(nameOf(g, p.from))}가 $${p.amount} 내는 중</span></div>`;
     }
     return "";
   }
@@ -523,24 +527,65 @@
     if (S && S.layer && S.layer.querySelector(".is-played") && !S.busy) draw();   // 끌어 놓고 고르는 창을 닫으면 카드를 손패로
   }
 
+  // 필드를 한 화면에(사용자 2026-12-20 「한 눈에 보게 · 스크롤 하게 하지마」): 넘치면 메달 크기(--fit)를 줄여 폭에 맞춤
+  function fitFields() {
+    if (!S || !S.layer) return;
+    S.layer.querySelectorAll(".cap-field").forEach((f) => {
+      f.style.setProperty("--fit", "1");
+      for (let i = 0; i < 3; i++) {
+        const over = f.scrollWidth - f.clientWidth;
+        if (over <= 1) break;
+        const cur = Number(f.style.getPropertyValue("--fit")) || 1;
+        f.style.setProperty("--fit", String(Math.max(0.35, cur * (f.clientWidth / f.scrollWidth) * 0.97).toFixed(3)));
+      }
+    });
+  }
+  // 현금으로 낼 묶음: 금액 이상 중 가장 적게 넘치는 것(같으면 장 수 적게) — 은행 합계가 모자라면 null
+  function cashPlan(ids, need) {
+    if (!ids || !ids.length || sumIds(ids) < need) return null;
+    let best = { 0: [] };
+    ids.forEach((id) => {
+      const v = card(id).value, next = Object.assign({}, best);
+      Object.keys(best).forEach((k) => { const t = Number(k) + v, cand = best[k].concat(id); if (!next[t] || next[t].length > cand.length) next[t] = cand; });
+      best = next;
+    });
+    const sums = Object.keys(best).map(Number).filter((t) => t >= need).sort((x, y) => x - y);
+    return sums.length ? best[sums[0]] : null;
+  }
   // 지불: 글 목록 대신 낼 수 있는 카드를 그대로 펼쳐 눌러서 고름 (사용자 2026-12-19 「카드가 뜨게 · 텍스트 말고 · 한눈에」 v6.1)
   function openPay() {
     const g = G(), p = g.pending, a = p.assets;
-    S.paySel = new Set();
+    S.paySel = new Set(a.bank);   // 현금은 먼저 모두 골라 둠(현금 먼저 · 모자란 만큼만 부동산)
     S.payFor = p.id;
     const d = S.layer.querySelector("[data-dlg]");
-    const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}">${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
-    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
+    const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
+    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "은행" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
       <div class="cap-paymeter"><b>${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span></div>
       ${sec("은행", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}
       <button class="btn btn--primary cap-paysend" type="button" data-pay-send>내기</button></div>`;
     if (!d.open) d.showModal();
+    const sum = sumIds(Array.from(S.paySel)), bar = d.querySelector("[data-paybar]"), out = d.querySelector("[data-paysum]");
+    if (out) out.textContent = String(sum);
+    if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, p.amount))})`; bar.parentNode.classList.toggle("is-full", sum >= p.amount); }
   }
-  // 내가 낼 차례가 되면 바로 카드 고르기 창 (한 번만)
+  // 내가 낼 차례가 되면(한 번만): 현금으로 되면 잠깐 보여 주고 저절로 냄 · 가진 게 모자라면 전부 냄 · 아니면 부동산 고르기 창
+  // (사용자 2026-12-20 「돈으로 먼저 계산하고 돈이 없으면 부동산이 뜨게」)
   function autoPay() {
     const g = G(), p = g && g.pending;
     if (!p || p.kind !== "pay" || p.from !== g.me || S.payFor === p.id || S.busy) return;
+    S.payFor = p.id;
+    const a = p.assets, cash = cashPlan(a.bank, p.amount);
+    const all = a.bank.concat(a.field);
+    const go = (ids, msg) => setTimeout(() => {
+      const now = G(), q = now && now.pending;
+      if (!S || !q || q.id !== p.id || q.from !== now.me) return;
+      if (S.busy) { S.payFor = null; return; }   // 다른 요청 중이면 다음 화면에서 다시
+      send({ t: "pay", cards: ids });
+      if (msg) JJ.toast(msg);
+    }, 900);
+    if (cash) return go(cash, `현금 $${sumIds(cash)}로 ${REASON[p.reason] || "지불"} $${p.amount}를 냈어요`);
+    if (sumIds(all) <= p.amount) return go(all, all.length ? `가진 카드 $${sumIds(all)}를 모두 냈어요` : "낼 카드가 없어요");
     openPay();
   }
 
@@ -561,7 +606,33 @@
       if (btn && btn.isConnected) btn.disabled = false;
     }
   }
-  const send = (cmd, btn) => op("cmd", { cmd, ver: G().ver }, btn);
+  // 내 화면에 먼저 놓기(사용자 2026-12-20 「반응시간이 느리다」): 은행에 넣기 · 부동산 놓기처럼 결과가 뻔한 것만
+  // 서버(Apps Script) 답을 기다리지 않고 지금 보고 있는 화면 자료를 고쳐 바로 그림 — 답이 오면 서버 화면으로 덮어씀, 거절되면 op 가 다시 불러와 되돌림
+  function optimistic(cmd) {
+    const g = G();
+    if (!g || cmd.t !== "play" || (cmd.as !== "bank" && cmd.as !== "prop") || g.pending || !g.turn || g.turn.seat !== g.me || g.turn.left < 1) return;
+    const id = cmd.card, c = card(id), me = g.me, at = g.hand.indexOf(id);
+    if (at < 0) return;
+    let color = null;
+    if (cmd.as === "prop") {
+      color = c.kind === "prop" ? c.color : cmd.color;
+      if (!color || (c.kind !== "prop" && c.kind !== "wild")) return;
+    }
+    g.hand.splice(at, 1);
+    if (g.handCount) g.handCount[me] = g.hand.length;
+    g.turn.left -= 1; g.turn.plays += 1;
+    if (cmd.as === "bank") g.bank[me].push(id);
+    else {
+      const rent = K().COLORS[color].rent;
+      let gr = g.field[me].find((x) => x.color === color && !x.complete);
+      if (!gr) { gr = { id: "opt-" + id, color, cards: [], house: null, hotel: null, complete: false, rent: rent[0] }; g.field[me].push(gr); }
+      gr.cards.push(id);
+      gr.complete = gr.cards.length >= rent.length;
+      gr.rent = rent[Math.min(gr.cards.length, rent.length) - 1];
+    }
+    draw();
+  }
+  const send = (cmd, btn) => { const ver = G().ver; optimistic(cmd); return op("cmd", { cmd, ver }, btn); };
 
   /* ---------- 받은 화면 적용 · 그리기 ---------- */
   function apply(rv) {
@@ -687,6 +758,7 @@
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     dealIn();
+    fitFields();
     autoPay();
     tickTimer();
     turnClock();
@@ -1094,6 +1166,8 @@
       root.addEventListener("toggle", onTog, true);
       const onVis = () => { if (!document.hidden) refresh(); else schedule(); };
       document.addEventListener("visibilitychange", onVis);
+      const onFit = () => requestAnimationFrame(fitFields);   // 화면을 돌리거나 크기가 바뀌면 필드 다시 맞춤
+      window.addEventListener("resize", onFit);
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
       const offSub = net().subscribe && !demo ? net().subscribe((v) => apply(v)) : () => {};
@@ -1112,6 +1186,7 @@
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("resize", onFit);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
