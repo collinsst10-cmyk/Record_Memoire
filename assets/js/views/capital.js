@@ -386,7 +386,7 @@
         <button class="cap-x" type="button" data-close-play aria-label="경기 화면 닫기">←</button>
         <span class="cap-top__title">MÉMOIRE <i>CAPITAL</i></span>
         <span class="cap-top__turn${myTurn ? " is-mine" : ""}">${turnText}</span>${clk}
-        ${net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
+        ${S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
         ${connHtml(g)}
         <button class="cap-x cap-snd" type="button" data-sound aria-pressed="${JJ.capitalSound && JJ.capitalSound.on() ? "true" : "false"}" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${JJ.capitalSound && JJ.capitalSound.on() ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="m16 9 5 6m0-6-5 6"/>'}</svg></button>
         <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
@@ -767,6 +767,8 @@
     if (!t || !S) return;
     if (S.noClick && Date.now() - S.noClick < 400) return;   // 끌어서 놓은 직후의 클릭은 무시
     const g = G();
+    if (t.matches("[data-demo-as]")) { closeSheet(); net().emu.setAs(Number(t.dataset.demoAs)); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
+    if (t.matches("[data-demo-reset]")) { closeSheet(); net().demo.on(demoDoc, true); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
@@ -1000,6 +1002,50 @@
     if (t.dataset.op) op(t.dataset.op, {}, t);
   }
 
+  /* ---------- 둘러보기 판 (#play--demo, 사용자 「직접 볼 수 있는 미리보기」 2026-12-19 v6.1) ----------
+   * 이 기기 안 연습 판(capital-net 의 demo) — 실제 경기 · 서버 · Firebase · 승패 기록과 무관.
+   * 중반쯤 판을 만들어 둠: 두 사람 필드 · 은행 · 손패 7장 · 최근에 낸 카드. 「준호 · 조안」으로 자리를 바꿔 보고 ↺ 로 처음부터. */
+  function demoDoc() {
+    const C = K(), us = net().emu.users(), A = us.map((u) => u.email), now = Date.now();
+    const doc = { room: null, past: [] };
+    C.handle(doc, us[0], { op: "invite", cid: "d1" }, now, A, 11);
+    C.handle(doc, us[1], { op: "accept", cid: "d2" }, now, A, 12345);
+    C.handle(doc, us[0], { op: "cmd", cid: "d3", ver: doc.room.game.ver, cmd: { t: "pick", slot: 0 } }, now, A, 1);
+    C.handle(doc, us[1], { op: "cmd", cid: "d4", ver: doc.room.game.ver, cmd: { t: "pick", slot: 1 } }, now, A, 1);
+    const g = doc.room.game, seat = g.turn.seat;
+    const take = (pred) => {
+      for (const src of [g.deck, g.hands[0], g.hands[1]]) { const i = src.findIndex((id) => pred(C.CARDS[id])); if (i >= 0) return src.splice(i, 1)[0]; }
+      return null;
+    };
+    let gid = 100;
+    const grp = (s0, color, n, wild) => {
+      const cards = [];
+      for (let i = 0; i < n; i++) cards.push(take((c) => c.kind === "prop" && c.color === color));
+      if (wild) cards.push(take((c) => c.kind === "wild" && c.colors !== "*" && c.colors.indexOf(color) >= 0));
+      g.field[s0].push({ id: "g" + ++gid, color, cards: cards.filter((x) => x != null), house: null, hotel: null });
+    };
+    const me = seat, op = 1 - seat;
+    grp(me, "G", 3); grp(me, "I", 1); grp(me, "C", 1); grp(me, "F", 1, true);
+    grp(op, "H", 1); grp(op, "E", 2); grp(op, "D", 1); grp(op, "B", 1); grp(op, "A", 2);
+    g.field[me][0].house = take((c) => c.act === "house");
+    [5, 2, 1, 10].forEach((v) => g.bank[me].push(take((c) => c.kind === "cash" && c.value === v)));
+    [3, 1].forEach((v) => g.bank[op].push(take((c) => c.kind === "cash" && c.value === v)));
+    g.deck.push(...g.hands[me]); g.hands[me] = [];
+    [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "prop" && c.color === "F", (c) => c.kind === "rent" && c.colors === "GH",
+      (c) => c.act === "no", (c) => c.kind === "cash" && c.value === 5, (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+    g.discard.push(take((c) => c.act === "draw2"));
+    g.turn.plays = 0; g.turn.deadline = 0;
+    const ev = (type, s0, id, extra) => g.log.push(Object.assign({ seq: ++g.seq, t: now, type, seat: s0, card: id }, extra || {}));
+    ev("prop", op, g.field[op][1].cards[1], { color: "E" });
+    ev("bank", op, g.bank[op][0]);
+    ev("prop", me, g.field[me][0].cards[2], { color: "G" });
+    ev("build", me, g.field[me][0].house, { act: "house" });
+    ev("bank", me, g.bank[me][3]);
+    g.ver++;
+    return doc;
+  }
+  const demoBar = () => `<span class="cap-demo" role="group" aria-label="둘러보기 판"><b>둘러보기</b>${net().emu.users().map((u, i) => `<button type="button" data-demo-as="${i}" aria-pressed="${net().emu.as() === i}">${esc(u.name)}</button>`).join("")}<button type="button" data-demo-reset aria-label="처음부터">↺</button></span>`;
+
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
     title: "MÉMOIRE CAPITAL",
@@ -1010,16 +1056,18 @@
 </header>
         <div data-cap-lobby></div></section>`;
     },
-    mount(root) {
-      S = { root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
+    mount(root, params) {
+      const demo = !!(params && params.game === "demo");
+      if (demo) net().demo.on(demoDoc);
+      S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
       const onLobby = (e) => onLobbyClick(e);
       root.addEventListener("click", onLobby);
       const onVis = () => { if (!document.hidden) refresh(); else schedule(); };
       document.addEventListener("visibilitychange", onVis);
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
-      const offSub = net().subscribe ? net().subscribe((v) => apply(v)) : () => {};
-      const offStat = net().onStatus ? net().onStatus((c) => { if (!S) return; const n = c ? { connected: !!c.connected, takenOver: !!c.takenOver, other: !!c.other } : null; if (JSON.stringify(S.conn) !== JSON.stringify(n)) { S.conn = n; notePresence(); draw(); } }) : () => {};
+      const offSub = net().subscribe && !demo ? net().subscribe((v) => apply(v)) : () => {};
+      const offStat = net().onStatus && !demo ? net().onStatus((c) => { if (!S) return; const n = c ? { connected: !!c.connected, takenOver: !!c.takenOver, other: !!c.other } : null; if (JSON.stringify(S.conn) !== JSON.stringify(n)) { S.conn = n; notePresence(); draw(); } }) : () => {};
       // 이 게임 화면에서만 쓰는 글꼴(사용자 「글꼴도 이쁜걸로」 2026-12-19 v6.1) — 한글 Gowun Batang, 숫자 · 머리 Cormorant Garamond(이미 로드)
       if (!document.getElementById("cap-font")) {
         const l = document.createElement("link");
@@ -1035,6 +1083,7 @@
         document.removeEventListener("visibilitychange", onVis);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
+        if (demo) net().demo.off();
         clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf); clearInterval(S.clockT);
         if (S.layer) S.layer.remove();
         document.documentElement.classList.remove("is-capital-play");

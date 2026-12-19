@@ -829,3 +829,11 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-opp .cap-field, .cap-mine .cap-field { align-items: center; }
 .cap-bn__corner { display: flex; justify-content: center; align-items: center; line-height: 1; padding-top: 4%; box-sizing: border-box; }
 .cap-dlg:has(.cap-sheet--zoom):not(:has(.cap-sheet--only)) { width: min(94vw, 620px); }
+/* 둘러보기 판 단추 (#play--demo) */
+.cap-demo { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--navy); color: #FFF7D6; font-size: .85em; white-space: nowrap; }
+.cap-demo b { padding: 0 6px; font-weight: var(--fw-4); }
+.cap-demo button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: #FFF7D6; font: inherit; cursor: pointer; }
+.cap-demo button[aria-pressed="true"] { background: #FFF7D6; color: var(--navy); }
+@media (max-height: 520px) { .cap-demo b { display: none; } }
+.cap-who .cap-sets i { width: 11px; height: 11px; }
+.cap-who .cap-sets i.is-on { background: #F3CD4E; box-shadow: 0 0 0 1.5px var(--navy), 0 0 8px rgba(243, 205, 78, .9); }

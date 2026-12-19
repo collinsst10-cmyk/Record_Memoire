@@ -94,19 +94,21 @@ JJ.capitalNet = (function () {
   /* ---------- 에뮬레이터 ---------- */
   let emuAs = 0;
   try { emuAs = Number(sessionStorage.getItem(AS_KEY) || new URLSearchParams(location.search).get("as") || 0) === 1 ? 1 : 0; } catch (e) {}
-  function emuDoc() { try { return JSON.parse(localStorage.getItem(EMU_KEY) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
+  // 둘러보기 판(#play--demo, 2026-12-19 v6.1): 이 기기 안 연습 판 — 실제 경기 · 서버 · Firebase 와 무관, 저장 칸도 따로
+  let emuKey = EMU_KEY, demoSaved = null;
+  function emuDoc() { try { return JSON.parse(localStorage.getItem(emuKey) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
   function emuCall(payload) {
     const users = EMU_USERS();
     const doc = emuDoc();
     try {
       const r = CapitalCore.handle(doc, users[emuAs], payload, Date.now(), users.map((u) => u.email), seed());
-      if (r.changed) localStorage.setItem(EMU_KEY, JSON.stringify(doc));
+      if (r.changed) try { localStorage.setItem(emuKey, JSON.stringify(doc)); } catch (e) {}
       return { ok: true, capital: r.view, dup: !!r.dup };
     } catch (e) {
       throw codeErr(e.code || "server_error", e.message, e.view);
     }
   }
-  window.addEventListener("storage", (e) => { if (e.key === EMU_KEY && mode === "emu") listeners.forEach((fn) => fn()); });
+  window.addEventListener("storage", (e) => { if (e.key === emuKey && mode === "emu") listeners.forEach((fn) => fn()); });
 
   /* ---------- 서버 ---------- */
   async function serverCall(payload) {
@@ -271,7 +273,16 @@ JJ.capitalNet = (function () {
       as: () => emuAs,
       setAs(i) { emuAs = i ? 1 : 0; try { sessionStorage.setItem(AS_KEY, String(emuAs)); } catch (e) {} },
       users: EMU_USERS,
-      reset() { localStorage.removeItem(EMU_KEY); listeners.forEach((fn) => fn()); },
+      reset() { try { localStorage.removeItem(emuKey); } catch (e) {} listeners.forEach((fn) => fn()); },
+    },
+    demo: {
+      on(make, fresh) {
+        if (!demoSaved) demoSaved = { mode, reason };
+        mode = "emu"; reason = "demo"; emuKey = "jj.capital.demo";
+        try { if (fresh || !localStorage.getItem(emuKey)) localStorage.setItem(emuKey, JSON.stringify(make())); } catch (e) {}
+      },
+      off() { if (!demoSaved) return; mode = demoSaved.mode; reason = demoSaved.reason; demoSaved = null; emuKey = EMU_KEY; },
+      active: () => !!demoSaved,
     },
   };
 })();
