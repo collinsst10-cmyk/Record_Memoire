@@ -32,7 +32,7 @@
 .fam-search::placeholder { color: #8C97A5; }
 .fam-search:focus { outline: 2px solid var(--dewy-blue); outline-offset: 0; border-color: var(--dewy-blue); }
 .fam-more { display: flex; justify-content: center; margin-top: 40px; }
-.fam-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 360px; margin: 0; border-radius: 18px; background: var(--c-surface); font-size: 1.125rem; color: var(--c-ink-soft); }
+.fam-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 360px; margin: 0; border-radius: 18px; background: var(--c-surface); font-size: 1.125rem; color: var(--c-ink-soft); box-shadow: var(--shadow-card); }
 .fam-empty p { margin: 0; }
 
 /* ---------- 사진 · 글 조각 ---------- */
@@ -47,7 +47,7 @@
 /* ---------- 전체개요 ---------- */
 .fam-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; margin-bottom: 22px; }
 .fam-head h1 { font-size: 2.25rem; font-weight: var(--fw-3); line-height: 1.25; letter-spacing: -.01em; color: var(--navy); }
-.fam-lead { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border-radius: 20px; background: var(--c-surface); color: var(--c-ink); }
+.fam-lead { display: grid; grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: stretch; overflow: hidden; border-radius: 20px; background: var(--c-surface); color: var(--c-ink); box-shadow: var(--shadow-card); }
 .fam-lead .fam-pic { height: clamp(400px, 40vw, 540px); border-radius: 0; }
 .fam-lead__text { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; padding: 32px 40px; }
 .fam-lead__text strong { font-size: 1.75rem; font-weight: var(--fw-4); line-height: 1.4; color: var(--navy); overflow-wrap: anywhere; }

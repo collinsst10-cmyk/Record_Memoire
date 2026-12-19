@@ -2,7 +2,7 @@
    카페탐방 (views/cafes.js) — 사진 중심의 카페 매거진. PC 기준 (2026-11-29)
    팝업의 입력 칸 · 버튼은 sched-modal.css 의 .sm-* 를 같이 씀
    ========================================================= */
-.cf { --cf-sub: #66758A; --cf-line: #E6DDC2; --cf-card: #FFFDF4; --cf-seen: #1F3A5F; --cf-wish: #D9A43A; padding-top: 12px; padding-bottom: 64px; }
+.cf { --cf-sub: #66758A; --cf-line: #E4E0D6; --cf-card: #FFFFFF; --cf-seen: #1F3A5F; --cf-wish: #D9A43A; padding-top: 12px; padding-bottom: 64px; }
 .cf:has([data-map]) { padding-bottom: 20px; }
 .cf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cf-dot { margin: 0 6px; font-style: normal; color: var(--c-line-strong); }
@@ -38,7 +38,7 @@
 .cf-bar small { margin-left: 4px; font-size: .9375rem; font-weight: var(--fw-3); color: var(--c-muted); }
 .cf-sec__head a { font-size: var(--fs-sm); color: var(--c-accent); }
 .cf-sec__head a:hover { color: var(--navy); }
-.cf-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border: 1px solid var(--navy); border-radius: 11px; background: var(--cf-card, #FFFDF4); font: inherit; font-size: .9375rem; color: var(--navy); cursor: pointer; transition: background-color .2s ease; }
+.cf-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 18px; border: 1px solid var(--navy); border-radius: 11px; background: var(--cf-card, #FFFFFF); font: inherit; font-size: .9375rem; color: var(--navy); cursor: pointer; transition: background-color .2s ease; }
 .cf-btn--navy { background: var(--navy); color: var(--cloud-puff); }
 .cf-btn--navy:hover { background: var(--navy-2); }
 .cf-link { padding: 0; border: 0; background: none; font: inherit; font-size: .875rem; color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; white-space: nowrap; cursor: pointer; }
@@ -71,7 +71,7 @@
 .cf-seg { display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: #EDE5CA; }
 .cf-seg button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 16px; border: 1px solid transparent; border-radius: 9px; background: transparent; font: inherit; font-size: .9375rem; color: #73869A; cursor: pointer; transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
 .cf-seg button:hover { color: var(--navy); }
-.cf-seg button[aria-pressed="true"] { border-color: #DDD3B4; background: #FFFCF1; color: var(--navy); }
+.cf-seg button[aria-pressed="true"] { border-color: #DDD3B4; background: #FFFFFF; color: var(--navy); }
 .cf-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
 .cf-key--seen { background: #1F3A5F; }
 .cf-key--wish { background: #D9A43A; }
@@ -83,7 +83,7 @@
 .cf-pin--wish { background: #D9A43A; }
 .cf-pin:hover { scale: 1.15; }
 .cf-map, .cf-minimap { font-family: var(--font-sans); }
-.cf-pop { width: 284px; overflow: hidden; border-radius: 14px; background: #FFFDF4; color: var(--c-ink); font-family: var(--font-sans); font-size: .875rem; line-height: 1.5; cursor: default; box-shadow: 0 14px 34px -14px rgba(31, 58, 95, .5); }
+.cf-pop { width: 284px; overflow: hidden; border-radius: 14px; background: #FFFFFF; color: var(--c-ink); font-family: var(--font-sans); font-size: .875rem; line-height: 1.5; cursor: default; box-shadow: 0 14px 34px -14px rgba(31, 58, 95, .5); }
 .cf-pop p { margin: 0; }
 .cf-pop .cf-pic { border-radius: 0; aspect-ratio: 16 / 9; }
 .cf-pop__in { padding: 12px 16px 14px; }
@@ -162,7 +162,7 @@
 .cf-up.is-cover { box-shadow: 0 0 0 2px var(--navy); }
 .cf-up__acts { position: absolute; inset: auto 0 0; display: flex; justify-content: flex-end; gap: 1px; }
 .cf-up__acts button { flex: 1; min-height: 28px; padding: 0 4px; border: 0; background: rgba(255, 253, 244, .9); font: inherit; font-size: .75rem; color: var(--navy); white-space: nowrap; cursor: pointer; }
-.cf-up__acts button:hover { background: #FFFDF4; color: var(--c-accent); }
+.cf-up__acts button:hover { background: #FFFFFF; color: var(--c-accent); }
 .cf-up__acts button[aria-pressed="true"] { background: var(--navy); color: var(--cloud-puff); }
 .cf-up--add { border: 1px dashed #CFC39A; background: transparent; cursor: pointer; text-align: center; }
 .cf-up--add:hover { background: #F8F2E0; color: var(--navy); }
