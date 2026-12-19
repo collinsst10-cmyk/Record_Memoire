@@ -480,3 +480,45 @@ html.is-capital .site-footer, html.is-capital .fab, html.is-capital .pg-dots { d
 .cap-play.is-dragging .is-drop-ok { outline: 2px dashed var(--morning-breeze); outline-offset: 3px; border-radius: 14px; transition: outline-color var(--motion-button) var(--motion-ease), background var(--motion-button) var(--motion-ease); }
 .cap-play.is-dragging .is-drop-hover { outline: 3px solid var(--navy); background: rgba(255, 224, 138, .35); }
 .cap-snd[aria-pressed="false"] { opacity: .6; }
+
+/* 차례 시간 (2026-12-19 v6.1) — 머리 줄 차례 옆 작은 막대 + 남은 초 */
+.cap-clock { display: inline-flex; align-items: center; gap: 6px; font-size: .85em; color: var(--c-ink-soft); }
+.cap-clock i { display: block; width: 64px; height: 6px; border-radius: 999px; background: rgba(31, 58, 95, .12); overflow: hidden; }
+.cap-clock b { display: block; height: 100%; background: var(--morning-breeze); transform-origin: left center; transition: transform var(--motion-button) linear; }
+.cap-clock.is-mine b { background: var(--navy); }
+.cap-clock.is-low b { background: var(--sunwashed); }
+.cap-clock.is-low em { color: var(--navy); font-weight: var(--fw-5); }
+.cap-clock.is-paused { opacity: .55; }
+.cap-clock em { font-style: normal; min-width: 2.6em; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .cap-clock b { transition: none; } }
+
+/* 은행 지폐 · 덱 두께 · 카드 상태 (2026-12-19 v6.1 「덱 · 돈을 시각적으로」 「낸 카드 상태」) */
+button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center; }
+.cap-bills { display: inline-flex; align-items: center; }
+.cap-bills i { display: grid; place-items: center; min-width: 20px; height: 14px; padding: 0 3px; border-radius: 3px; font-style: normal; font-size: 9px; line-height: 1; color: var(--navy); box-shadow: 0 0 0 1px rgba(31, 58, 95, .25), 0 1px 0 rgba(31, 58, 95, .15); }
+.cap-bills i + i { margin-left: -9px; }
+.cap-bills i[data-v="1"] { background: var(--cloud-puff); }
+.cap-bills i[data-v="2"] { background: var(--buttercup-sky); }
+.cap-bills i[data-v="3"] { background: var(--sunwashed); }
+.cap-bills i[data-v="4"] { background: var(--dewy-blue); }
+.cap-bills i[data-v="5"] { background: var(--morning-breeze); color: #fff; }
+.cap-bills i[data-v="10"] { background: var(--navy); color: var(--cloud-puff); }
+.cap-bills em { margin-left: 3px; font-style: normal; font-size: .8em; color: var(--c-ink-soft); }
+.cap-deck__stack { display: block; border-radius: 8px; }
+.cap-deck em b { font-weight: var(--fw-5); color: var(--navy); }
+.cap-deck__bar { display: block; width: 100%; height: 4px; margin-top: 3px; border-radius: 999px; background: rgba(31, 58, 95, .12); overflow: hidden; }
+.cap-deck__bar i { display: block; height: 100%; background: var(--morning-breeze); transform-origin: left center; }
+.cap-info { display: grid; gap: 4px; margin: 0 0 10px; }
+.cap-info div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 10px; background: var(--c-surface); }
+.cap-info dt { color: var(--c-ink-soft); }
+.cap-info dd { margin: 0; color: var(--navy); font-weight: var(--fw-4); text-align: right; }
+.cap-field [data-card] { cursor: pointer; }
+.cap-hand .cap-card.is-drawn { animation: none; }   /* 덱에서 날아오는 움직임은 dealIn() 이 맡음 (v6.1) */
+
+/* 내려놓을 때 충격 고리 (2026-12-19 v6.1 「내는 느낌」) */
+.cap-impact { position: fixed; z-index: 999; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 3px var(--sunwashed), 0 0 18px 6px rgba(255, 224, 138, .7); animation: cap-impact 560ms cubic-bezier(0.25, 1, 0.5, 1) 140ms both; }
+@keyframes cap-impact { from { transform: scale(.4); opacity: 1; } to { transform: scale(6); opacity: 0; } }
+.cap-hand .cap-card[data-hand]:hover { transform: translateY(-6px); transition: transform var(--motion-button) var(--motion-ease); }
+@media (prefers-reduced-motion: reduce) { .cap-impact { display: none; } }
+.cap-card.is-played { visibility: hidden; }
