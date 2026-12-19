@@ -948,3 +948,58 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-hand .cap-rt__title, .cap-card--pile.cap-rt .cap-rt__title { font-size: max(8px, calc(var(--cw) * .14)); }
 
 /* ==================================================
+
+/* ---------- 로딩 화면 (사용자 2026-12-20 「로딩화면 제대로 만들어라」) ----------
+   카드 테이블 위 부채꼴 덱(뒷면 5장)이 한 장씩 들썩임 · 이름 · 상태 점 세 개 · 5초 뒤 「서버가 깨어나는 중」 한 줄 */
+.cap-table.is-loading { min-height: min(420px, 62svh); }
+.cap-load { display: grid; justify-items: center; gap: 14px; }
+.cap-load__deck { position: relative; width: 150px; height: 120px; margin-bottom: 6px; }
+.cap-load__c {
+  --ch: 104px; position: absolute; left: 50%; bottom: 0; margin-left: calc(var(--ch) * -1 / 3);
+  transform-origin: 50% 120%; transform: rotate(calc((var(--i) - 2) * 9deg));
+  animation: cap-load-lift 1.8s cubic-bezier(.3, .7, .3, 1) calc(var(--i) * .16s) infinite;
+  box-shadow: inset 0 0 0 2px var(--cloud-puff), 0 6px 14px -6px rgb(0 0 0 / .55);
+}
+@keyframes cap-load-lift {
+  0%, 55%, 100% { translate: 0 0; }
+  22% { translate: 0 -16px; }
+}
+.cap-load__brand { margin: 0; font-family: "Cormorant Garamond", var(--font-names, serif); font-weight: 500; font-size: 1.6rem; letter-spacing: .14em; line-height: 1.1; color: var(--cloud-puff); font-variant-numeric: lining-nums; }
+.cap-load__brand i { font-style: normal; color: var(--sunwashed); }
+.cap-load__msg { margin: 0; display: flex; align-items: baseline; gap: 2px; font-family: "Gowun Batang", "Paperlogy", serif; font-size: 1rem; color: rgb(255 247 214 / .78); }
+.cap-load__dots { display: inline-flex; gap: 4px; margin-left: 6px; }
+.cap-load__dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--sunwashed); opacity: .25; animation: cap-load-dot 1.2s ease-in-out calc(var(--d, 0) * .2s) infinite; }
+.cap-load__dots i:nth-child(2) { --d: 1; }
+.cap-load__dots i:nth-child(3) { --d: 2; }
+@keyframes cap-load-dot { 0%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.cap-load__slow { margin: 0; max-width: 22em; font-size: .82rem; line-height: 1.5; color: rgb(255 247 214 / .55); word-break: keep-all; opacity: 0; animation: cap-load-in .6s ease 5s forwards; }
+@keyframes cap-load-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cap-load__c, .cap-load__dots i { animation: none; }
+  .cap-load__dots i { opacity: .7; }
+  .cap-load__slow { animation-duration: 0s; }
+}
+
+/* ---------- 배경음악 단추 (음표 · 꺼지면 사선) ---------- */
+.cap-music svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.cap-music svg circle { fill: currentColor; }
+.cap-music { position: relative; }
+.cap-music.is-off { opacity: .55; }
+.cap-music.is-off::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 1.8px; background: currentColor; border-radius: 2px; transform: translate(-50%, -50%) rotate(-40deg); }
+.cap-head__voice { display: flex; align-items: center; gap: 8px; }
+.cap-head__music { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--c-line, #E6E6E1); border-radius: 999px; background: var(--c-surface, #fff); color: var(--navy); cursor: pointer; }
+@media (max-height: 520px), (max-width: 640px) { .cap-head__music { width: 34px; height: 34px; } }
+/* 로딩: 덱 뒤 숨 쉬듯 번지는 빛(기다리는 느낌) · 낮은 화면(가로 휴대폰)은 작게 */
+.cap-load__deck::before { content: ""; position: absolute; left: 50%; top: 55%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 224 138 / .32), transparent); animation: cap-load-glow 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes cap-load-glow { 0%, 100% { opacity: .35; scale: .9; } 50% { opacity: 1; scale: 1.05; } }
+@media (max-height: 520px) {
+  .cap-table.is-loading { min-height: 0; padding-block: 14px; }
+  .cap-load { gap: 6px; }
+  .cap-load__deck { width: 110px; height: 78px; margin-bottom: 2px; }
+  .cap-load__c { --ch: 66px; }
+  .cap-load__brand { font-size: 1.1rem; }
+  .cap-load__msg { font-size: .9rem; }
+  .cap-load__slow { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cap-load__deck::before { animation: none; } }
+.cap-table.is-loading { overflow: hidden; }
