@@ -6,10 +6,10 @@
  */
 window.JJ_GAME = {
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    appId: "",
+    apiKey: "AIzaSyC8hWuPk6RC12K-IuifVTfxvkcWyxntVgA",
+    authDomain: "memoire-f8872.firebaseapp.com",
+    databaseURL: "https://memoire-f8872-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "memoire-f8872",
+    appId: "1:581550432338:web:7bf3196ec976232dd3ff8b",
   },
 };
