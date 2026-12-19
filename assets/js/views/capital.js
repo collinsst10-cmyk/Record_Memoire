@@ -41,13 +41,14 @@
   // 부동산 28장: 사용자 그림 + 코드로 그린 글자 · 금액 · 임대료 (capital-cards.js)
   // 2:3 · 위 14% 이름 줄(세트색 띠 · 왼쪽 동그라미 금액 · 오른쪽 한 줄 도시 · 명소) · 그림 66% · 아래 20% 임대료
   const fitK = (chars) => Math.min(1, (0.66 * 300) / chars);
-  function propFace(id, c, a, opt, tag) {
+  function propFace(id, c, a0, opt, tag) {
+    const a = opt.bare ? Object.assign({}, a0, { card: null }) : a0;   // 메달 안에 숨긴 앞면은 통째 그림을 받지 않음(겹쳐 받기 방지)
     const cityW = a.title.length * 0.66 * 22, lmW = a.landmark.length * 0.98 * 14 + 6;
     const k = fitK(cityW + lmW), kc = fitK(cityW);
     const n = a.rents.length;
     const cols = a.rents.map((r, i) => `<span class="cap-pc__col"><span class="cap-pc__fan" style="--n:${i + 1}">${Array.from({ length: i + 1 }, (_, j) => `<i style="--j:${j}"></i>`).join("")}<em>${i + 1}</em></span><b>$${r}</b></span>`).join("");
-    return `<${tag} class="cap-card cap-card--prop cap-pc${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-c="${c.color}"${opt.attr || ""} style="--k:${k.toFixed(3)};--kc:${kc.toFixed(3)};--cols:${n}" aria-label="${esc(a.title + " " + a.landmark + " $" + c.value + " · 임대료 " + a.rents.map((r) => "$" + r).join(" "))}">
-      <span class="cap-pc__head"><b class="cap-pc__badge">$${c.value}</b><span class="cap-pc__name"><b class="cap-pc__city">${esc(a.title)}</b><span class="cap-pc__lm">${esc(a.landmark)}</span></span></span>
+    return `<${tag} class="cap-card cap-card--prop cap-pc${a.card ? " cap-pc--img" : ""}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-c="${c.color}"${opt.attr || ""} style="--k:${k.toFixed(3)};--kc:${kc.toFixed(3)};--cols:${n}" aria-label="${esc(a.title + " " + a.landmark + " $" + c.value + " · 임대료 " + a.rents.map((r) => "$" + r).join(" "))}">
+      ${a.card ? `<img class="cap-pc__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-pc__head"><b class="cap-pc__badge">$${c.value}</b><span class="cap-pc__name"><b class="cap-pc__city">${esc(a.title)}</b><span class="cap-pc__lm">${esc(a.landmark)}</span></span></span>
       <span class="cap-pc__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-pc__rent">${cols}</span></${tag}>`;
   }
@@ -147,12 +148,14 @@
       <span class="cap-card__top"><b class="cap-card__l">${esc(letter)}</b><span class="cap-card__v">$${c.value}</span></span>
       <span class="cap-card__n">${esc(c.name)}</span><span class="cap-card__s">${esc(sub(c))}</span></${tag}>`;
   }
-  // 액션 카드 통째 그림을 못 불러오면 그 카드만 예전 코드 앞면(배지 · 이름 · 동물 · 설명)으로 — 문서 전체에 한 번만
+  // 액션 · 부동산 카드 통째 그림을 못 불러오면 그 카드만 예전 코드 앞면으로 — 문서 전체에 한 번만
   function onActionErr(e) {
     const img = e.target;
-    if (!img || !img.classList || !img.classList.contains("cap-ac__card")) return;
-    const card = img.closest(".cap-ac");
-    if (card) card.classList.remove("cap-ac--img");
+    if (!img || !img.classList) return;
+    const k = img.classList.contains("cap-ac__card") ? "cap-ac" : img.classList.contains("cap-pc__card") ? "cap-pc" : "";
+    if (!k) return;
+    const card = img.closest("." + k);
+    if (card) card.classList.remove(k + "--img");
     img.remove();
   }
   if (typeof document !== "undefined") document.addEventListener("error", onActionErr, true);
@@ -207,7 +210,7 @@
       const tok = (id, i) => {
         const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
-        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
+        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
       const bld = (kind, id, art, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1100) ? " is-drop" : ""}" title="${name}"><img src="assets/img/capital/actions/${art}.webp" alt="${name}" decoding="async" draggable="false"></span>`;
       const blds = bld("house", gr.house, "beaver", "주택") + bld("hotel", gr.hotel, "bear", "호텔");
