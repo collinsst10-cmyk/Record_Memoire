@@ -58,5 +58,9 @@ if (t.items.days.length !== 14) bad.push("일정 14일이 아님");
 if (bad.length) { bad.forEach((b) => console.log("::error::" + b)); process.exit(1); }
 JS
 
+# 7) MÉMOIRE CAPITAL: 서버(Code.gs) 안 규칙 엔진 복사본이 원본과 같은지 + 규칙 시험(가짜 시계)
+node scripts/sync-capital.mjs --check || err "Code.gs 의 MÉMOIRE CAPITAL 엔진 복사본이 원본과 다름 (node scripts/sync-capital.mjs)"
+node scripts/test-capital.js >/tmp/capital.txt 2>&1 || err "MÉMOIRE CAPITAL 시험 실패 $(tail -5 /tmp/capital.txt | tr '\n' ' ')"
+
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail
