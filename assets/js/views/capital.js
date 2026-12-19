@@ -405,13 +405,14 @@
       ${histHtml(g)}
       <div class="cap-board" aria-hidden="true"></div>
       <div class="cap-opp">
-        <div class="cap-who"><span class="cap-who__av">${esc(nameOf(g, op).slice(-2))}</span>${setsDots(g, op)}<span class="cap-hand-backs" aria-label="손패 ${g.handCount[op]}장">${Array.from({ length: backs }, () => back("cap-back--xs")).join("")}<em>${g.handCount[op]}</em></span>${bank(g, op)}</div>
+        <div class="cap-who"><span class="cap-who__av">${esc(nameOf(g, op).slice(-2))}</span>${setsDots(g, op)}${bank(g, op)}</div>
+        <div class="cap-ohand" aria-label="${esc(nameOf(g, op))} 손패 ${g.handCount[op]}장" style="--n:${backs}">${Array.from({ length: backs }, (_, j) => `<span class="cap-ohand__c" style="--j:${j}">${back("")}</span>`).join("")}<b class="cap-ohand__n">${g.handCount[op]}</b></div>
         <div class="cap-field" aria-label="${esc(nameOf(g, op))} 부동산">${groups(g, op, false)}</div>
       </div>
       <div class="cap-side">
         <div class="cap-pile">${deckHtml(g)}
           <span class="cap-discard">${g.discardTop != null ? face(g.discardTop, { tag: "span", cls: "cap-card--pile" + isNew("d", g.discardTop) }) : `<span class="cap-card cap-card--none">버린 덱</span>`}<em>${g.discardCount}</em></span></div>
-        <button class="cap-end btn btn--primary" type="button" data-end ${myTurn && !p ? "" : "disabled"}>${S.discard ? `${S.discard.size}/${g.hand.length - K().RULES.handLimit}장 버리고 끝` : "턴 끝"}</button>
+        <button class="cap-end btn btn--primary${myTurn && !p && g.turn.left <= 0 ? " is-ready" : ""}" type="button" data-end ${myTurn && !p ? "" : "disabled"}><span class="cap-end__k">${S.discard ? `${S.discard.size}/${g.hand.length - K().RULES.handLimit}장 버리고 끝` : myTurn ? "턴 끝" : "상대 차례"}</span><small class="cap-end__e" aria-hidden="true">${myTurn ? "END TURN" : "WAITING"}</small></button>
         ${S.discard ? `<button class="btn btn--ghost cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>

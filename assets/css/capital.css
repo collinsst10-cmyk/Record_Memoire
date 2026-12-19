@@ -1130,3 +1130,106 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-hand .cap-ac__badge, .cap-card--pile.cap-ac .cap-ac__badge { font-size: max(8px, calc(var(--cw) * .095)); }
 .cap-hand .cap-rt__title, .cap-card--pile.cap-rt .cap-rt__title { font-size: max(9px, calc(var(--cw) * .16)); }
 .cap-hand .cap-rt__pick, .cap-card--pile.cap-rt .cap-rt__pick, .cap-card--hist .cap-rt__pick { font-size: max(7px, calc(var(--cw) * .07)); }
+
+/* ==================================================
+ * 상대 손패 = 판 위쪽 가운데 카드 뒷면 부채꼴 + 장 수 (사용자 2026-12-20 「상대편 카드가 몇 개인지 보여야지」)
+ * 머리 줄 밑에서 반쯤 내려온 모양 · 숫자는 네이비 동그라미. 예전 자리 칸의 작은 뒷면 줄은 뺌.
+ * ================================================== */
+.cap-ohand {
+  --bw: clamp(24px, 6.2vh, 44px);
+  position: absolute; right: clamp(40px, 7vw, 96px); top: 0; z-index: 3; display: flex; justify-content: center; align-items: flex-start;
+  height: calc(var(--bw) * .9); transform: translateY(calc(var(--bw) * -.5)); pointer-events: none;
+}
+.cap-ohand__c { position: relative; width: var(--bw); margin-left: calc(var(--bw) * -.48); transform-origin: 50% 0; transform: rotate(calc((var(--j) - (var(--n) - 1) / 2) * -6deg)) translateY(calc(var(--bw) * .02 * var(--j))); transition: transform 260ms cubic-bezier(0.25, 1, 0.5, 1); }
+.cap-ohand__c:first-child { margin-left: 0; }
+.cap-ohand__c .cap-back { display: block; width: 100%; border-radius: calc(var(--bw) * .1); box-shadow: 0 4px 8px -3px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 247, 214, .35); }
+.cap-ohand__n {
+  position: absolute; left: calc(100% + 4px); bottom: calc(var(--bw) * -.12); display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--navy); color: #FFF7D6; box-shadow: 0 0 0 2px #FFF7D6, 0 3px 8px rgba(0, 0, 0, .35);
+  font: 600 1.05rem/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums;
+}
+
+/* ==================================================
+ * 턴 끝 = 황동 테 두른 타원 메달 (사용자 2026-12-20 「턴 끝 버튼 세련되게 · 지금 조잡」)
+ * 내 차례: 금빛 에나멜 + 가끔 지나가는 윤슬 · 다 쓰면(.is-ready) 더 밝게 숨 쉼 · 상대 차례: 네이비 에나멜 「상대 차례」.
+ * ================================================== */
+.cap-end {
+  position: relative; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 2px;
+  width: min(calc(var(--side) - 10px), 132px); aspect-ratio: 1.45; height: auto; min-height: 0; padding: 0; border-radius: 50%;
+  border: 3px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 28%, #FFF3C4 0%, #F6D774 38%, #D9A93C 78%, #B9862A 100%) padding-box,
+    linear-gradient(160deg, #FFF1C2, #B8862A 40%, #6B4A1E 60%, #E6C26A) border-box;
+  color: #3A2A10;
+  box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -6px 12px rgba(120, 80, 20, .35);
+  animation: none;
+}
+.cap-end::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: cap-end-sheen 4.2s ease-in-out infinite; pointer-events: none; }
+.cap-end__k { position: relative; font-family: "Gowun Batang", serif; font-weight: 700; font-size: clamp(15px, 2.6vw, 20px); line-height: 1.1; letter-spacing: .02em; white-space: nowrap; }
+.cap-end__e { position: relative; font: 600 clamp(8px, 1.2vw, 10px)/1 "Cormorant Garamond", serif; letter-spacing: .14em; opacity: .7; }
+.cap-end:not(:disabled):active { transform: scale(.96); }
+.cap-end:not(:disabled) { animation: none; }
+.cap-end.is-ready:not(:disabled) { animation: cap-end-ready 1.8s ease-in-out infinite; }
+.cap-end:disabled {
+  background:
+    radial-gradient(ellipse at 50% 28%, #4A6A93 0%, #2A4A72 45%, #1F3A5F 80%, #162B47 100%) padding-box,
+    linear-gradient(160deg, #D9C79A, #8A7448 45%, #4A3A1E 60%, #C8B27A) border-box;
+  color: rgba(255, 247, 214, .78);
+  box-shadow: 0 0 0 1px rgba(20, 20, 20, .5), 0 8px 16px -6px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -6px 12px rgba(0, 0, 0, .3);
+  animation: none;
+}
+.cap-end:disabled::after { display: none; }
+.cap-end:disabled .cap-end__k { font-size: clamp(13px, 2.2vw, 17px); }
+@keyframes cap-end-sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@keyframes cap-end-ready { 0%, 100% { box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 0 0 0 rgba(255, 224, 138, 0), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6); } 50% { box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 0 18px 6px rgba(255, 224, 138, .75), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6); } }
+@media (prefers-reduced-motion: reduce) { .cap-end::after, .cap-end.is-ready { animation: none; } }
+
+/* ==================================================
+ * 경기 바탕 = 호두나무 탁자 + 조각 나무 틀 게임판 (사용자 2026-12-20 「바탕을 좀 멋있게 · 하스스톤 보여줬잖아」 — 느낌만, 그 게임 그림 · UI 없음)
+ * 탁자: 어두운 나뭇결 + 가운데 조명. 판: 두꺼운 나무 틀(금선 · 황동 모서리) 안에 깊은 초록 펠트, 도시 색은 위아래 가는 상감 줄, 가운데 금선 + 마름모 문양.
+ * 밝은 크림 판 · 민무늬 초록 바탕으로 되돌리지 말 것. 그림 파일 없이 CSS 만.
+ * ================================================== */
+.cap-play {
+  background:
+    radial-gradient(70% 60% at 50% 46%, rgba(255, 214, 140, .2), transparent 70%),
+    radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55)),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 7px, rgba(255, 220, 170, .04) 7px 8px, transparent 8px 19px),
+    repeating-linear-gradient(89deg, rgba(0, 0, 0, .1) 0 2px, transparent 2px 43px),
+    linear-gradient(#4A2E1B, #2A190E);
+}
+.cap-top { background-color: #F3E7C9; border-bottom: 2px solid #B8862A; box-shadow: 0 3px 10px rgba(0, 0, 0, .4); position: relative; z-index: 2; }
+.cap-board {
+  border-radius: 16px; border: clamp(9px, 2vh, 15px) solid transparent;
+  background:
+    radial-gradient(60% 70% at 50% 50%, rgba(255, 255, 255, .1), transparent 70%) padding-box,
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 6px) padding-box,
+    radial-gradient(120% 120% at 50% 50%, #2F7A57, #1C5038 70%, #133A28) padding-box,
+    radial-gradient(circle at 0 0, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 100% 0, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 0 100%, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 100% 100%, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 9px) border-box,
+    linear-gradient(#8A5A34, #5E3A1F 50%, #7A4E2A) border-box;
+  box-shadow: 0 0 0 1px #2A170B, 0 0 0 3px #C9A55A, 0 0 0 4px #2A170B, 0 16px 34px rgba(0, 0, 0, .6),
+    inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 0 0 3px #C9A55A, inset 0 0 0 4px rgba(0, 0, 0, .45), inset 0 0 40px rgba(0, 0, 0, .45);
+}
+/* 도시 색 상감 줄(위 · 아래) */
+.cap-board::before {
+  content: ""; position: absolute; inset: 7px 18px; border-radius: 6px; pointer-events: none;
+  background:
+    linear-gradient(90deg, #8A5A3B 0 10%, #9CCBEA 0 20%, #E9A3BF 0 30%, #EE9A4D 0 40%, #CF4A43 0 50%, #F3CD4E 0 60%, #3E9461 0 70%, #23407E 0 80%, #2A2A2A 0 90%, #FFFFFF 0) top / 100% 3px no-repeat,
+    linear-gradient(90deg, #8A5A3B 0 10%, #9CCBEA 0 20%, #E9A3BF 0 30%, #EE9A4D 0 40%, #CF4A43 0 50%, #F3CD4E 0 60%, #3E9461 0 70%, #23407E 0 80%, #2A2A2A 0 90%, #FFFFFF 0) bottom / 100% 3px no-repeat;
+  opacity: .85;
+}
+.cap-board::after {
+  border-top: 0; height: 1px; line-height: 0; color: rgba(246, 222, 148, .55); letter-spacing: .5em;
+  background: linear-gradient(90deg, transparent, rgba(246, 222, 148, .7) 18%, rgba(246, 222, 148, .7) 82%, transparent);
+  text-shadow: 0 0 0 transparent;
+}
+/* 펠트 위 글자 · 칩 */
+.cap-who__av { box-shadow: 0 0 0 2px #F6DE94, 0 0 0 3px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .5); }
+.cap-who .cap-sets i { box-shadow: inset 0 0 0 1.5px #F6DE94; }
+.cap-who .cap-sets i.is-on { box-shadow: 0 0 0 1.5px #F6DE94, 0 0 8px rgba(243, 205, 78, .9); }
+.cap-grp__tag { box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .45); }
+.cap-grp-slot { box-shadow: inset 0 0 0 1.5px rgba(246, 222, 148, .35); }
+.cap-deck em, .cap-discard em { color: #F6DE94; }
