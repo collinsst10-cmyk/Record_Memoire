@@ -1574,3 +1574,5 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-grp .cap-tok.is-new, .cap-grp.is-hit .cap-tok, .cap-grp.is-hit .cap-grp__cards::after, .cap-field:has(.cap-grp.is-hit), .cap-field:has(.cap-grp.is-won), .cap-grp.is-won .cap-grp__cards::before { animation: none; }
   .cap-grp__hit, .cap-grp__rays { display: none; }
 }
+/* 손패는 화면 한가운데 (사용자 2026-12-20 「내가 가진 패도 화면 한가운데로」): 오른쪽 칸까지 한 줄 전체를 씀 */
+.cap-play__main > .cap-hand { grid-column: 1 / -1; }
