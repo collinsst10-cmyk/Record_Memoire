@@ -2,7 +2,7 @@ name: Deploy Record Mémoire
 on:
   push:
     branches: [main]
-    paths: ['assets/**', 'index.html', 'apps-script/**', 'scripts/deploy-apps-script.sh', 'scripts/prepare-apps-script.mjs', '.github/workflows/deploy.yml']
+    paths: ['assets/**', 'index.html', 'apps-script/**', 'scripts/deploy-apps-script.sh', 'scripts/prepare-apps-script.mjs', '.github/workflows/deploy.yml', 'functions/**', 'firebase.json']
   workflow_dispatch:
     inputs:
       ref:
@@ -24,6 +24,7 @@ jobs:
       release: ${{ steps.stage.outputs.release }}
       server_changed: ${{ steps.change.outputs.server_changed }}
       live: ${{ steps.change.outputs.live }}
+      functions_changed: ${{ steps.change.outputs.functions_changed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,6 +67,13 @@ jobs:
           fi
           echo "live=$live" >> "$GITHUB_OUTPUT"
           echo "server_changed=$changed" >> "$GITHUB_OUTPUT"
+          # CAPITAL 유료 판정 서버(functions/): 운영 커밋과 다를 때만 배포 (폴더가 없던 커밋 · 운영 커밋을 모르면 배포)
+          fn=false
+          if git cat-file -e "$RELEASE:functions/index.js" 2>/dev/null; then
+            fn=true
+            if [[ -z "$ROLLBACK" && "$live" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$live:functions/index.js" 2>/dev/null && git diff --quiet "$live" "$RELEASE" -- functions firebase.json; then fn=false; fi
+          fi
+          echo "functions_changed=$fn" >> "$GITHUB_OUTPUT"
           echo "운영 서버 커밋: ${live:-응답 없음} · 서버 코드 변경: $changed" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -100,11 +108,41 @@ jobs:
           RELEASE_SHA: ${{ needs.prepare.outputs.release }}
           ROLLBACK_VERSION: ${{ inputs.rollback_version }}
         run: bash release/deploy-apps-script.sh release/Code.gs
+  # MÉMOIRE CAPITAL 유료 판정 서버(Firebase Cloud Functions). 비밀값 FIREBASE_SERVICE_ACCOUNT 가 없으면 건너뜀(사이트는 Apps Script 판정 그대로)
+  functions:
+    if: needs.prepare.outputs.functions_changed == 'true'
+    runs-on: ubuntu-latest
+    needs: prepare
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.release }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$FIREBASE_SERVICE_ACCOUNT" ]]; then
+            echo "CAPITAL 판정 함수: 비밀값(FIREBASE_SERVICE_ACCOUNT)이 없어 건너뜀" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          key="$RUNNER_TEMP/firebase-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          project="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).project_id)' "$key")"
+          node functions/test/judge.test.js
+          (cd functions && npm ci --omit=dev)
+          npx --yes firebase-tools@16 deploy --only functions --project "$project" --non-interactive --force
+          rm -f "$key"
+          echo "CAPITAL 판정 함수 배포됨 ($project)" >> "$GITHUB_STEP_SUMMARY"
   pages:
     # 서버를 건너뛴 경우(서버 코드 변경 없음)에도 사이트는 배포. 서버 갱신이 실패하면 사이트 배포 안 함
-    if: ${{ always() && needs.prepare.result == 'success' && (needs.server.result == 'success' || needs.server.result == 'skipped') }}
+    if: ${{ always() && needs.prepare.result == 'success' && (needs.server.result == 'success' || needs.server.result == 'skipped') && (needs.functions.result == 'success' || needs.functions.result == 'skipped') }}
     runs-on: ubuntu-latest
-    needs: [prepare, server]
+    needs: [prepare, server, functions]
     permissions:
       pages: write
       id-token: write
