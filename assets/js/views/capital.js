@@ -491,7 +491,7 @@
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
         ${endBtn(g, myTurn && !p)}
-        <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span>덱 <b>${g.deckCount}</b>장</span>
+        <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
         ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
@@ -517,7 +517,7 @@
     const ready = mine && g.turn.left <= 0;
     const a = S.discard ? `버리기 <small>${S.discard.size}/${g.hand.length - K().RULES.handLimit}</small>` : `턴 종료`;
     const busy = S.busy ? " is-busy" : "";
-    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i>${a}<i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i>상대 차례<i class="cap-end__rv"></i></span></span></button>`;
+    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i><span class="cap-end__tx">${a}</span><i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i><span class="cap-end__tx">상대 차례</span><i class="cap-end__rv"></i></span></span></button>`;
   }
 
   function firstHtml(g) {
