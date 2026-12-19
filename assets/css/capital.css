@@ -1090,3 +1090,43 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 @media (prefers-reduced-motion: reduce) { .cap-load__deck::before { animation: none; } }
 .cap-table.is-loading { overflow: hidden; }
+
+/* ==================================================
+ * 카드 앞면 글꼴 = 경기 화면과 같은 짝 (사용자 2026-12-20 「카드에 글꼴 이쁘게 · 글자도 조금 커도 될 듯 · 어울리는 걸로 다 바꿔」 v6.1.7)
+ * 한글(도시 · 명소 · 카드 이름 · 설명) = Gowun Batang, 영문 · 숫자(도시 영문 · RENT · ACTION · $금액 · 지폐 숫자) = Cormorant Garamond.
+ * 배치 · 색 · 그림은 그대로, 글자만 바꾸고 10~20% 키움. Paperlogy 로 되돌리지 말 것.
+ * ================================================== */
+.cap-play .cap-card, .cap-dlg .cap-card { font-family: "Gowun Batang", "Paperlogy", serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+/* 영문 · 숫자 */
+.cap-pc__city, .cap-wd__city, .cap-rt__title, .cap-ac__name small,
+.cap-pc__badge, .cap-ac__badge, .cap-wd__badge, .cap-pc__col b, .cap-wd__r b, .cap-pc__fan em, .cap-ac__sym,
+.cap-bn__corner, .cap-bn__ring b, .cap-bn__ring small, .cap-bn__ghost {
+  font-family: "Cormorant Garamond", "Gowun Batang", serif; font-weight: 600; font-variant-numeric: lining-nums tabular-nums;
+}
+.cap-pc__city { font-size: calc(var(--cw) * .088 * var(--k, 1)); letter-spacing: .04em; }
+.cap-wd__city { font-size: calc(var(--cw) * .088); letter-spacing: .04em; }
+.cap-pc__badge, .cap-wd__badge { font-size: calc(var(--cw) * .078); letter-spacing: 0; }
+.cap-ac__badge { font-size: calc(var(--cw) * .088); }
+.cap-pc__col b, .cap-wd__r b { font-size: calc(var(--cw) * .07); }
+.cap-ac__sym { font-size: calc(var(--cw) * .075); }
+.cap-rt__title { font-weight: 600; font-size: calc(var(--cw) * .15); letter-spacing: .1em; }
+.cap-ac__name small { font-size: calc(var(--cw) * .042); letter-spacing: .24em; }
+.cap-bn__corner { font-size: calc(var(--cw) * .16); letter-spacing: 0; }
+.cap-bn__ring b { font-size: calc(var(--cw) * .48); letter-spacing: -.02em; line-height: .9; }
+.cap-bn__ring.is-wide b { font-size: calc(var(--cw) * .42); }
+.cap-bn__ring small { font-size: calc(var(--cw) * .16); }
+.cap-bn__ghost { font-size: calc(var(--cw) * .7); }
+/* 한글 */
+.cap-pc__lm { font-size: calc(var(--cw) * .055 * var(--k, 1)); }
+.cap-ac__name b { font-family: "Gowun Batang", serif; font-weight: 700; font-size: calc(var(--cw) * .098 * var(--k, 1)); letter-spacing: -.01em; }
+.cap-ac__desc { font-size: calc(var(--cw) * .05); line-height: 1.38; }
+.cap-rt__pick { font-family: "Gowun Batang", serif; font-weight: 700; font-size: calc(var(--cw) * .058); }
+/* 작은 카드(손패 · 더미 · 필드)도 같은 비율로 */
+.cap-hand .cap-pc__city, .cap-card--pile.cap-pc .cap-pc__city { font-size: max(8px, calc(var(--cw) * .088 * var(--kc, 1) * 1.25)); }
+.cap-card--fld .cap-pc__city { font-size: max(8px, calc(var(--cw) * .088 * var(--kc, 1) * 1.35)); }
+.cap-hand .cap-ac__name b, .cap-card--pile.cap-ac .cap-ac__name b { font-size: max(8px, calc(var(--cw) * .115 * var(--k, 1))); }
+.cap-hand .cap-wd__city, .cap-card--pile.cap-wd .cap-wd__city { font-size: max(8px, calc(var(--cw) * .1)); }
+.cap-hand .cap-pc__badge, .cap-card--pile.cap-pc .cap-pc__badge { font-size: max(8px, calc(var(--cw) * .075)); }
+.cap-hand .cap-ac__badge, .cap-card--pile.cap-ac .cap-ac__badge { font-size: max(8px, calc(var(--cw) * .095)); }
+.cap-hand .cap-rt__title, .cap-card--pile.cap-rt .cap-rt__title { font-size: max(9px, calc(var(--cw) * .16)); }
+.cap-hand .cap-rt__pick, .cap-card--pile.cap-rt .cap-rt__pick, .cap-card--hist .cap-rt__pick { font-size: max(7px, calc(var(--cw) * .07)); }
