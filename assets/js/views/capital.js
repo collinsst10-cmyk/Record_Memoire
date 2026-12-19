@@ -1,0 +1,647 @@
+/**
+ * PLAY › MÉMOIRE CAPITAL — 준호 · 조안 2인 실시간 카드 대전 (Part 1 임시 화면, 2026-12-19)
+ * ---------------------------------------------------------
+ * 판정 · 비공개는 서버(CapitalCore, Code.gs) — 이 화면은 서버가 준 「내 화면」만 그리고 명령을 보냄.
+ * 로비(초대 · 수락)는 보통 페이지, 경기는 화면 전체를 덮는 가로 플레이 화면(.cap-play).
+ *  - 휴대폰 가로 · 아이패드 가로 · PC 기준. 휴대폰을 세로로 들면 「가로로 돌려 주세요」(아이패드 세로는 device.js 안내)
+ *  - 교체 슬롯(최종 그림은 ChatGPT 제작): 카드 뒷면 2:3 assets/img/capital/card-back.webp,
+ *    테이블 2:1 assets/img/capital/table.webp — 파일이 없으면 CSS 임시 바탕(capital.css)
+ *  - 연출: 새 이벤트를 JJ.capitalFx.emit 으로 넘김(capital-net.js). 이 파일은 글자 알림만.
+ * 최종 디자인 전 임시 UI 라 색은 사이트 팔레트 안에서 글자(A~J)로 도시를 구분함.
+ */
+(function () {
+  const esc = (v) => JJ.esc(v == null ? "" : String(v));
+  const K = () => CapitalCore;
+  const net = () => JJ.capitalNet;
+  const POLL = { idle: 4000, play: 1500, hidden: 8000 };
+  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "주택 위 +$4" };
+  const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구" };
+
+  let S = null; // 화면 하나의 상태 (mount 마다 새로)
+
+  const card = (id) => K().CARDS[id];
+  const cname = (id) => (JJ.capitalCards ? JJ.capitalCards.name(K(), id) : card(id).name);   // 화면 이름(액션은 그림 카드 이름)
+  const colorName = (k) => K().COLORS[k].name;
+  const G = () => S && S.rv && S.rv.room && S.rv.room.game;
+  const nameOf = (g, s) => (g && g.players[s] ? g.players[s].name : ["준호", "조안"][s]);
+  const serverNow = () => Date.now() + (S ? S.offset : 0);
+  // 받침에 따라 「로 / 으로」 (ㄹ 받침은 「로」)
+  const ro = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? "으로" : "로"); };
+  const sumIds = (ids) => ids.reduce((a, id) => a + card(id).value, 0);
+
+  /* ---------- 카드 그림 (임시) ---------- */
+  function sub(c) {
+    if (c.kind === "prop") return "임대료 " + K().COLORS[c.color].rent.join("·");
+    if (c.kind === "wild") return c.colors === "*" ? "모든 색 · 지불 불가" : c.colors.split("").map(colorName).join(" / ");
+    if (c.kind === "rent") return c.colors === "*" ? "모든 색 · 상대 1명" : c.colors.split("").map(colorName).join(" / ");
+    if (c.kind === "action") return ACT_DESC[c.act] || "";
+    return "은행";
+  }
+  // 부동산 28장: 사용자 그림 + 코드로 그린 글자 · 금액 · 임대료 (capital-cards.js)
+  // 2:3 · 위 14% 이름 줄(세트색 띠 · 왼쪽 동그라미 금액 · 오른쪽 한 줄 도시 · 명소) · 그림 66% · 아래 20% 임대료
+  const fitK = (chars) => Math.min(1, (0.66 * 300) / chars);
+  function propFace(id, c, a, opt, tag) {
+    const cityW = a.title.length * 0.66 * 22, lmW = a.landmark.length * 0.98 * 14 + 6;
+    const k = fitK(cityW + lmW), kc = fitK(cityW);
+    const n = a.rents.length;
+    const cols = a.rents.map((r, i) => `<span class="cap-pc__col"><span class="cap-pc__fan" style="--n:${i + 1}">${Array.from({ length: i + 1 }, (_, j) => `<i style="--j:${j}"></i>`).join("")}<em>${i + 1}</em></span><b>$${r}</b></span>`).join("");
+    return `<${tag} class="cap-card cap-card--prop cap-pc${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-c="${c.color}"${opt.attr || ""} style="--k:${k.toFixed(3)};--kc:${kc.toFixed(3)};--cols:${n}" aria-label="${esc(a.title + " " + a.landmark + " $" + c.value + " · 임대료 " + a.rents.map((r) => "$" + r).join(" "))}">
+      <span class="cap-pc__head"><b class="cap-pc__badge">$${c.value}</b><span class="cap-pc__name"><b class="cap-pc__city">${esc(a.title)}</b><span class="cap-pc__lm">${esc(a.landmark)}</span></span></span>
+      <span class="cap-pc__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-pc__rent">${cols}</span></${tag}>`;
+  }
+  // 액션 10종: 크림 바탕 · 위 19% 배지(흰 $금액)+이름+ACTION · 그림 57%(contain) · 아래 효과 기호 + 설명 (capital-cards.js)
+  const ICON = {
+    set: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="8" height="11" rx="1.5"/><rect x="6" y="5" width="8" height="11" rx="1.5"/><path d="M15 12h6m-2.5-2.5L21 12l-2.5 2.5"/></svg>',
+    one: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="8" height="12" rx="1.5"/><path d="M14 12h7m-2.5-2.5L21 12l-2.5 2.5"/></svg>',
+    swap: '<svg viewBox="0 0 24 24"><path d="M4 8h14m-3-3 3 3-3 3M20 16H6m3-3-3 3 3 3"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/></svg>',
+    two: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="9" height="13" rx="1.5" transform="rotate(-8 8 12)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(8 15 11)"/></svg>',
+    house: '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>',
+    hotel: '<svg viewBox="0 0 24 24"><path d="M5 20V5h14v15M9 9h2m2 0h2m-6 4h2m2 0h2m-5 7v-3h2v3"/></svg>',
+  };
+  function actionIcon(a) {
+    const txt = { "$5": "$5", "$2": "$2", "×2": "×2" }[a.icon];
+    const extra = a.icon === "house" ? "+$3" : a.icon === "hotel" ? "+$4" : "";
+    return txt ? `<b class="cap-ac__sym">${txt}</b>` : `<span class="cap-ac__ico">${ICON[a.icon] || ""}</span>${extra ? `<b class="cap-ac__sym">${extra}</b>` : ""}`;
+  }
+  function actionFace(id, c, a, opt, tag) {
+    const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
+    return `<${tag} class="cap-card cap-card--action cap-ac${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
+      <span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
+      <span class="cap-ac__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${actionIcon(a)}<i></i></span><span class="cap-ac__desc">${esc(a.desc)}</span></span></${tag}>`;
+  }
+  /* ---------- 코드로 그리는 카드 (2026-12-19 「카드 디자인 완성」) ----------
+     액션 카드와 같은 틀: 위 19% 배지 + 이름 + 종류 · 가운데 57% · 아래 24% 효과 기호 + 설명. 데이터는 capital-cards.js */
+  const CC = () => JJ.capitalCards;
+  const open = (tag, id, cls, opt, style, label, extra) =>
+    `<${tag} class="cap-card ${cls}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}"${extra || ""}${opt.attr || ""} style="${style}" aria-label="${esc(label)}">`;
+  const head = (v, name, label) => `<span class="cap-ac__head"><b class="cap-ac__badge">$${v}</b><span class="cap-ac__name"><b>${esc(name)}</b><small>${label}</small></span></span>`;
+  const foot = (sym, desc) => `<span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${sym}<i></i></span><span class="cap-ac__desc">${esc(desc)}</span></span>`;
+  const kOf = (name) => Math.min(1, 7 / Math.max(4, name.length + 1.5));
+  const PEOPLE = '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 19c0-3 2.2-5 5-5s5 2 5 5M11 19c0-3 2.2-5 5-5s5 2 5 5"/></svg>';
+  const ONE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M6 19c0-3.3 2.7-5.6 6-5.6s6 2.3 6 5.6"/></svg>';
+  const KEY = '<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9m-3 0v3m-3-3v2"/></svg>';
+  const TURN = '<svg viewBox="0 0 24 24"><path d="M5 9a7.5 7.5 0 0 1 13-3l1.5 1.5M19 15a7.5 7.5 0 0 1-13 3L4.5 16.5"/><path d="M19.5 3.5v4h-4M4.5 20.5v-4h4"/></svg>';
+  function moneyFace(id, c, opt, tag) {
+    const tone = CC().MONEY[c.value] || "#8E6A1E";
+    return open(tag, id, "cap-card--cash cap-ac cap-mo", opt, `--badge:${tone};--k:1`, `현금 $${c.value}`) +
+      head(c.value, "현금", "MONEY") +
+      `<span class="cap-mo__art"><span class="cap-mo__seal"><b>$${c.value}</b><small>MÉMOIRE BANK</small></span></span>` +
+      foot(`<b class="cap-ac__sym">$${c.value}</b>`, "은행에 넣어 두고 지불할 때 씁니다.") + `</${tag}>`;
+  }
+  // 와일드(두 색): 두 도시를 반대 방향으로 · 놓인 색이 위쪽(data-up). 반쪽마다 배지 · 도시 · 임대료 · 그림
+  function wildHalf(c, k, up) {
+    const s = CC().set(k), r = K().COLORS[k].rent;
+    return `<span class="cap-wd__half${up ? " is-up" : ""}" data-c="${k}"><span class="cap-wd__band"><b class="cap-wd__badge">$${c.value}</b><b class="cap-wd__city">${esc(s.title)}</b></span>
+      <span class="cap-wd__art"><img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-wd__rent">${r.map((x, i) => `<span class="cap-wd__r"><i>${i + 1}</i><b>$${x}</b></span>`).join("")}</span></span>`;
+  }
+  function wildFace(id, c, opt, tag) {
+    const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0];
+    const flip = up === ks[1];
+    return open(tag, id, "cap-card--wild cap-wd" + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}"`) +
+      `<span class="cap-wd__in">${wildHalf(c, ks[0], !flip)}<span class="cap-wd__turn" aria-hidden="true">${TURN}</span>${wildHalf(c, ks[1], flip)}</span></${tag}>`;
+  }
+  const ring = () => K().COLOR_KEYS.map((k, i) => `<i data-c="${k}" style="--i:${i}"></i>`).join("");
+  function allWildFace(id, c, opt, tag) {
+    const d = CC().ALL_WILD, up = opt.color;
+    return open(tag, id, "cap-card--wild cap-ac cap-aw", opt, `--badge:#6B4A2B;--k:${kOf(d.name)}`, `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
+      head(c.value, d.name, d.label) +
+      `<span class="cap-aw__art">${d.ready ? `<img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false">` : ""}<span class="cap-aw__ring">${ring()}</span><span class="cap-aw__mid"><b>${up ? esc(colorName(up)) : "ALL"}</b><small>${up ? "지금 색" : "모든 색"}</small></span></span>` +
+      foot(`<span class="cap-ac__ico">${TURN}</span>`, d.desc) + `</${tag}>`;
+  }
+  function rentFace(id, c, opt, tag) {
+    const all = c.colors === "*", d = all ? CC().ALL_RENT : CC().RENT;
+    const ks = all ? [] : c.colors.split("");
+    const art = all
+      ? `<span class="cap-rt__wash">${ring()}</span>`
+      : ks.map((k, i) => `<span class="cap-rt__side${i ? " is-b" : ""}" data-c="${k}"><img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false"><em>${esc(colorName(k))}</em></span>`).join("");
+    const emb = d.ready ? `<img src="${esc(d.slot)}" alt="">` : `<span class="cap-ac__ico">${KEY}</span>`;
+    return open(tag, id, "cap-card--rent cap-ac cap-rt" + (all ? " cap-rt--all" : ""), opt, `--badge:${all ? "#6B4A2B" : "#805810"};--k:${kOf(d.name)}`, `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
+      head(c.value, d.name, d.label) +
+      `<span class="cap-rt__art">${art}<span class="cap-rt__emb">${emb}</span>${all ? `<span class="cap-rt__all">모든 색</span>` : ""}</span>` +
+      foot(`<span class="cap-ac__ico">${all ? ONE : PEOPLE}</span><b class="cap-rt__tg">${esc(d.target)}</b>`, d.desc) + `</${tag}>`;
+  }
+  function face(id, o) {
+    const c = card(id), opt = o || {};
+    const tag = opt.tag || "button";
+    const art = c.kind === "prop" && JJ.capitalCards ? JJ.capitalCards.of(K(), id) : null;
+    if (art) return propFace(id, c, art, opt, tag);
+    const act = c.kind === "action" && JJ.capitalCards ? JJ.capitalCards.action(K(), id) : null;
+    if (act) return actionFace(id, c, act, opt, tag);
+    if (JJ.capitalCards && JJ.capitalCards.MONEY) {
+      if (c.kind === "cash") return moneyFace(id, c, opt, tag);
+      if (c.kind === "wild") return c.colors === "*" ? allWildFace(id, c, opt, tag) : wildFace(id, c, opt, tag);
+      if (c.kind === "rent") return rentFace(id, c, opt, tag);
+    }
+    const letter = c.kind === "prop" ? c.color : c.kind === "wild" || c.kind === "rent" ? (c.colors === "*" ? "★" : c.colors) : c.kind === "cash" ? "$" : "!";
+    return `<${tag} class="cap-card cap-card--${c.kind}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-c="${c.kind === "prop" ? c.color : ""}"${opt.attr || ""} aria-label="${esc(c.name + " $" + c.value)}">
+      <span class="cap-card__top"><b class="cap-card__l">${esc(letter)}</b><span class="cap-card__v">$${c.value}</span></span>
+      <span class="cap-card__n">${esc(c.name)}</span><span class="cap-card__s">${esc(sub(c))}</span></${tag}>`;
+  }
+  const back = (cls) => `<span class="cap-back${cls ? " " + cls : ""}" aria-hidden="true"></span>`;
+  // 서버 결과로 새로 생긴 카드만 움직임: 자리(손패 · 필드 · 버린 덱)마다 지난 그림의 카드 번호와 비교. 첫 그림 · 재접속은 움직이지 않음
+  function isNew(loc, id) {
+    if (!S || !S.seen) return "";
+    S.seenNext[loc + ":" + id] = 1;
+    if (!S.seen.ready || S.seen[loc + ":" + id]) return "";
+    return loc === "h" ? " is-drawn" : " is-in";
+  }
+  function turned(id, color) {
+    if (!S || card(id).kind !== "wild") return false;
+    S.wildNext[id] = color;
+    return S.wildUp[id] != null && S.wildUp[id] !== color;
+  }
+
+  /* ---------- 필드 · 은행 ---------- */
+  function groups(g, seat, mine) {
+    const gs = g.field[seat];
+    if (!gs.length) return `<p class="cap-empty">${mine ? "아직 부동산이 없어요" : "상대 부동산 없음"}</p>`;
+    return gs.map((gr) => {
+      const size = K().COLORS[gr.color].rent.length;
+      return `<div class="cap-grp${gr.complete ? " is-full" : ""}" data-grp="${esc(gr.id)}" data-c="${gr.color}">
+        <div class="cap-grp__h"><b>${gr.color}</b><span>${esc(colorName(gr.color))}</span><em>${Math.min(gr.cards.length, size)}/${size} · $${gr.rent}</em></div>
+        <div class="cap-grp__cards">${gr.cards.map((id) => face(id, { cls: "cap-card--mini" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && card(id).kind === "wild" ? ' data-wild="1"' : "" })).join("")}
+        ${gr.house != null ? `<span class="cap-bld">주택</span>` : ""}${gr.hotel != null ? `<span class="cap-bld cap-bld--hotel">호텔</span>` : ""}</div>
+      </div>`;
+    }).join("");
+  }
+  function bank(g, seat) {
+    const ids = g.bank[seat];
+    return `<div class="cap-bank" data-bank="${seat}"><span class="cap-bank__t">은행</span><b>$${sumIds(ids)}</b><span class="cap-bank__n">${ids.length}장</span></div>`;
+  }
+  function setsDots(g, seat) {
+    const n = g.sets[seat].length, need = K().RULES.setsToWin;
+    return `<span class="cap-sets" aria-label="완성 세트 ${n}/${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("")}</span>`;
+  }
+
+  /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */
+  function describe(e, g) {
+    const n = (s) => nameOf(g, s);
+    const cn = (id) => (id != null ? cname(id) : "");
+    switch (e.type) {
+      case "firstReveal": return `선공 카드 공개 — ${n(0)} $${e.values[e.picks[0]]} · ${n(1)} $${e.values[e.picks[1]]} → ${n(e.first)} 선공`;
+      case "turn": return `${n(e.seat)}의 ${e.n}번째 턴`;
+      case "draw": return `${n(e.seat)} ${e.n}장 뽑음`;
+      case "reshuffle": return `버린 덱 ${e.n}장을 섞어 다시 덱으로`;
+      case "bank": return `${n(e.seat)} 은행에 ${cn(e.card)} ($${card(e.card).value})`;
+      case "prop": return card(e.card).kind === "wild" ? `${n(e.seat)} ${cn(e.card)} → ${colorName(e.color)}` : `${n(e.seat)} ${colorName(e.color)} 부동산 놓음`;
+      case "action": return `${n(e.seat)} ${cn(e.card)}`;
+      case "build": return `${n(e.seat)} ${e.act === "house" ? "주택" : "호텔"} 건설`;
+      case "attack": return `${n(e.seat)} → ${n(e.target)}: ${cn(e.card)}${e.amount ? " $" + e.amount : ""}${e.doubles && e.doubles.length ? " (×" + Math.pow(2, e.doubles.length) + ")" : ""}`;
+      case "defenseResult": return e.answer === "no" ? `${n(e.by)} 거래거부!` : `${n(e.by)} ${e.auto ? "응답 없음 → 수락" : "수락"}`;
+      case "cancelled": return `공격이 막혔어요`;
+      case "nothingToPay": return `${n(e.seat)} 낼 자산이 없어요`;
+      case "payAsk": return `${n(e.from)} → ${n(e.to)} $${e.amount} 지불 차례`;
+      case "pay": return `${n(e.from)} → ${n(e.to)} $${e.total} 지불 (${e.cards.length}장)`;
+      case "steal": return `${n(e.seat)} ${cn(e.card)} 강탈`;
+      case "swap": return `${n(e.seat)} ${cn(e.give)} ↔ ${cn(e.take)} 맞교환`;
+      case "buyout": return `${n(e.seat)} ${colorName(e.color)} 세트 인수`;
+      case "end": return `${n(e.seat)} 턴 끝${e.discarded.length ? " · " + e.discarded.length + "장 버림" : ""}`;
+      case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
+      case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
+      case "win": return `${n(e.seat)} 승리!${e.byResign ? " (상대 기권)" : ""}`;
+      case "resign": return `${n(e.seat)} 기권`;
+      default: return "";
+    }
+  }
+
+  /* ---------- 로비 ---------- */
+  function lobby() {
+    const rv = S.rv;
+    const emu = net().mode() === "emu";
+    const users = net().emu.users();
+    const emuBar = emu ? `<div class="cap-emu calm-card">
+        <p><b>연습 모드</b> — ${net().reason() === "server-old" ? "서버 업데이트 전이라" : "미리보기라"} 이 브라우저 안 에뮬레이터로 판정해요. 탭 두 개로 두 사람을 해 볼 수 있어요.</p>
+        <div class="cap-row" role="group" aria-label="누구로 할지">${users.map((u, i) => `<button class="btn btn--sm ${net().emu.as() === i ? "btn--primary" : "btn--ghost"}" type="button" data-as="${i}" aria-pressed="${net().emu.as() === i}">${esc(ro(u.name))}</button>`).join("")}</div>
+        <button class="btn btn--sm btn--ghost" type="button" data-open-other>새 탭에서 ${esc(ro(users[1 - net().emu.as()].name))} 열기</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-emu-reset>연습 기록 지우기</button>
+      </div>` : "";
+    if (!rv) return `<div class="cap-lobby">${emuBar}<p class="cap-empty">불러오는 중…</p></div>`;
+    const r = rv.room;
+    let body = "";
+    if (!r) body = `<p>상대에게 대전을 신청하면, 상대가 수락하는 순간 시작돼요.</p><button class="btn btn--primary" type="button" data-op="invite">대전 신청 보내기</button>`;
+    else if (r.status === "busy") body = `<p>다른 경기가 진행 중이에요.</p>`;
+    else if (r.status === "invited" && r.iAmHost) body = `<p>대전 신청을 보냈어요. 상대가 수락하면 바로 시작해요.</p><button class="btn btn--ghost" type="button" data-op="cancel">신청 취소</button>`;
+    else if (r.status === "invited") body = `<p><b>${esc(r.names[r.host] || "상대")}</b>님이 대전을 신청했어요.</p><div class="cap-row"><button class="btn btn--primary" type="button" data-op="accept">수락</button><button class="btn btn--ghost" type="button" data-op="decline">거절</button></div>`;
+    else if (r.status === "active") body = `<p>경기가 진행 중이에요. 화면을 닫거나 기기를 바꿔도 이어서 할 수 있어요(자동 저장).</p><button class="btn btn--primary" type="button" data-open-play>경기 화면 열기</button>`;
+    else if (r.status === "over") {
+      const g = r.game;
+      body = `<p><b>${esc(nameOf(g, g.winner))}</b> 승리로 끝났어요.</p><div class="cap-row"><button class="btn btn--primary" type="button" data-open-play>마지막 판 보기</button><button class="btn btn--ghost" type="button" data-op="close">닫기</button></div>`;
+    }
+    const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
+    return `<div class="cap-lobby">
+      <div class="cap-lobby__card calm-card">${body}</div>
+      ${emuBar}
+      <details class="cap-rules"><summary>규칙 한눈에</summary>
+        <p>선공 카드 5장($1~10 중 서로 다른 금액) 중 각자 1장 → 큰 금액이 선공. 각자 5장으로 시작, 턴마다 2장(빈손이면 5장) 뽑고 0~3장 사용, 턴 끝에 7장 초과는 골라서 버림.
+        다른 색 완성 세트 3개를 먼저 모으면 승리. 상대를 공격하면 받는 쪽에게 늘 같은 5초가 주어지고(거래거부로 막기 · 다시 막기), 결과는 5초가 끝나야 공개돼요. 지불은 내가 고른 카드로, 잔돈은 없어요(임시: 은행 먼저).</p>
+      </details>
+      ${past.length ? `<div class="cap-past"><h3>지난 경기</h3><ul>${past.map((x) => `<li>${new Date(x.at).toLocaleDateString("ko-KR")} · ${esc(x.winner === rv.me.email ? "내가" : "상대가")} 이김 · ${x.turns}턴</li>`).join("")}</ul></div>` : ""}
+    </div>`;
+  }
+
+  // 연결 상태(실시간 방식일 때만): 내 연결 · 상대 접속 · 다른 기기에서 열림
+  function connHtml(g) {
+    const c = S.conn;
+    if (!c) return "";
+    if (c.takenOver) return `<span class="cap-conn is-off" role="status">다른 기기에서 열었어요 <button class="cap-x cap-x--txt" type="button" data-takeback>여기서 하기</button></span>`;
+    if (!c.connected) return `<span class="cap-conn is-off" role="status">다시 연결하는 중…</span>`;
+    return `<span class="cap-conn${c.other ? " is-on" : ""}" role="status"><i></i>${esc(nameOf(g, 1 - g.me))} ${c.other ? "접속 중" : "자리 비움"}</span>`;
+  }
+
+  /* ---------- 플레이 화면 ---------- */
+  function playHtml() {
+    const g = G();
+    const me = g.me, op = 1 - me;
+    const t = g.turn, myTurn = t && t.seat === me && g.phase === "play";
+    const p = g.pending;
+    const ended = g.phase === "over";
+    const turnText = ended ? `${esc(nameOf(g, g.winner))} 승리` : g.phase === "first" ? "선공 정하기" : myTurn ? `내 차례 · ${t.left}장 더 쓸 수 있어요` : `${esc(nameOf(g, op))} 차례`;
+    const backs = Math.min(g.handCount[op], 9);
+    const log = g.log.slice(-4).map((e) => describe(e, g)).filter(Boolean).reverse();
+    return `
+      <div class="cap-top">
+        <button class="cap-x" type="button" data-close-play aria-label="경기 화면 닫기">←</button>
+        <span class="cap-top__title">MÉMOIRE CAPITAL</span>
+        <span class="cap-top__turn${myTurn ? " is-mine" : ""}">${turnText}</span>
+        ${net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
+        ${connHtml(g)}
+        <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
+      </div>
+      <div class="cap-opp">
+        <div class="cap-who"><b>${esc(nameOf(g, op))}</b>${setsDots(g, op)}<span class="cap-hand-backs" aria-label="손패 ${g.handCount[op]}장">${Array.from({ length: backs }, () => back("cap-back--xs")).join("")}<em>${g.handCount[op]}</em></span>${bank(g, op)}</div>
+        <div class="cap-field">${groups(g, op, false)}</div>
+      </div>
+      <div class="cap-side">
+        <div class="cap-pile"><span class="cap-deck">${back()}<em>${g.deckCount}</em></span>
+          <span class="cap-discard">${g.discardTop != null ? face(g.discardTop, { tag: "span", cls: "cap-card--pile" + isNew("d", g.discardTop) }) : `<span class="cap-card cap-card--none">버린 덱</span>`}<em>${g.discardCount}</em></span></div>
+        <button class="cap-end btn btn--primary" type="button" data-end ${myTurn && !p ? "" : "disabled"}>${S.discard ? `${S.discard.size}/${g.hand.length - K().RULES.handLimit}장 버리고 끝` : "턴 끝"}</button>
+        ${S.discard ? `<button class="btn btn--ghost cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
+        <ol class="cap-log" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      </div>
+      <div class="cap-mine">
+        <div class="cap-who"><b>${esc(nameOf(g, me))}</b>${setsDots(g, me)}${bank(g, me)}</div>
+        <div class="cap-field">${groups(g, me, true)}</div>
+      </div>
+      <div class="cap-hand${S.discard ? " is-discard" : ""}">${g.hand.length ? g.hand.map((id) => face(id, { cls: (S.discard && S.discard.has(id) ? "is-picked" : "") + isNew("h", id), attr: " data-hand=\"1\"" })).join("") : `<p class="cap-empty">손패 없음</p>`}</div>
+      ${pendingHtml(g)}
+      ${g.phase === "first" ? firstHtml(g) : ""}
+      ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
+      ${S.spot ? spotHtml(S.spot) : ""}
+      ${ended ? `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p>${g.sets[g.winner].map(colorName).join(" · ")}</p><button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>` : ""}
+      <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p><span>MÉMOIRE CAPITAL 은 가로 화면에서 해요.</span></div>`;
+  }
+
+  function firstHtml(g) {
+    const f = g.first;
+    return `<div class="cap-first"><div class="cap-first__box">
+      <p class="cap-first__t">선공 카드 한 장을 고르세요</p>
+      <p class="cap-first__s">$1~10 중 서로 다른 금액 5장 · 둘 다 고르면 함께 공개, 큰 금액이 선공</p>
+      <div class="cap-first__row">${Array.from({ length: f.shown }, (_, i) => {
+        const mine = f.mine === i, other = f.other === i;
+        return `<button class="cap-first__card${mine ? " is-mine" : ""}${other ? " is-other" : ""}" type="button" data-pick="${i}" ${f.mine != null || other ? "disabled" : ""}>${back()}${mine ? "<em>내 선택</em>" : other ? "<em>상대 선택</em>" : ""}</button>`;
+      }).join("")}</div>
+      <p class="cap-first__s">${f.mine == null ? "" : f.other == null ? "상대가 고르기를 기다리는 중…" : ""}</p>
+    </div></div>`;
+  }
+
+  function pendingHtml(g) {
+    const p = g.pending, me = g.me;
+    if (!p) return "";
+    if (p.kind === "defense") {
+      const a = p.action, w = p.window;
+      const what = `${esc(nameOf(g, p.attacker))} → ${esc(nameOf(g, p.target))} · ${esc(cname(a.card))}${a.amount ? " $" + a.amount : ""}`;
+      const iAnswer = w.by === me;
+      let acts = "";
+      if (iAnswer && !w.answer) {
+        const no = g.hand.find((id) => card(id).act === "no");
+        acts = `<div class="cap-row">${no != null ? `<button class="btn btn--primary" type="button" data-respond="no" data-card="${no}">거래 거부 쓰기</button>` : `<button class="btn" type="button" disabled>거래 거부 없음</button>`}<button class="btn btn--ghost" type="button" data-respond="accept">받아들이기</button></div>`;
+      } else if (iAnswer) acts = `<p class="cap-def__s">${w.answer === "no" ? "거래거부를 냈어요" : "받아들였어요"} · 5초가 끝나면 함께 공개돼요</p>`;
+      else acts = `<p class="cap-def__s">${esc(nameOf(g, w.by))}의 응답 시간 · 5초가 끝나면 결과가 공개돼요</p>`;
+      const head = w.idx > 1 ? `${p.nos}번 막힘 · ${iAnswer ? "다시 막을까요?" : "상대가 다시 막을지 고르는 중"}` : iAnswer ? "공격을 받았어요" : "상대 응답 기다리는 중";
+      const tgt = a.type === "rent" ? `<p class="cap-def__s"><span data-c="${a.color}" class="cap-dot"></span>${esc(colorName(a.color))} 임대료 · ${card(a.card).colors === "*" ? "상대 1명" : "모든 상대"}에게${a.doubles && a.doubles.length ? ` · 2배 ×${a.doubles.length}` : ""}</p>` : "";
+      return `<div class="cap-def" data-deadline="${w.deadline}" data-opened="${w.openedAt}"><div class="cap-def__box">
+        ${face(a.card, { tag: "span", cls: "cap-def__card" })}
+        <p class="cap-def__t">${esc(head)}</p><p class="cap-def__w">${what}</p>${tgt}
+        <div class="cap-timer"><i></i></div><p class="cap-def__sec"><b data-sec>5</b>초</p>${acts}</div></div>`;
+    }
+    if (p.kind === "pay") {
+      if (p.from === me) return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(REASON[p.reason] || "지불")} $${p.amount} 내기</p><p class="cap-def__s">낼 카드를 직접 골라요 · 잔돈 없음 · 은행 먼저</p><button class="btn btn--primary" type="button" data-pay-open>카드 고르기</button></div></div>`;
+      return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(nameOf(g, p.from))}가 $${p.amount} 낼 카드를 고르는 중</p></div></div>`;
+    }
+    return "";
+  }
+
+  /* ---------- 카드 누르기 → 할 수 있는 것 ---------- */
+  function choices(id) {
+    const g = G(), c = card(id), me = g.me, op = 1 - me;
+    const out = [];   // [라벨, cmd, 부연]
+    const banks = (v) => out.push([`은행에 넣기 · $${v}`, { t: "play", card: id, as: "bank" }, c.kind === "action" || c.kind === "rent" ? "효과 없이 금액만" : ""]);
+    if (c.kind === "prop") out.push([`${colorName(c.color)}에 놓기`, { t: "play", card: id, as: "prop" }]);
+    if (c.kind === "wild") (c.colors === "*" ? K().COLOR_KEYS : c.colors.split("")).forEach((k) => out.push([`${colorName(k)}(${k})로 놓기`, { t: "play", card: id, as: "prop", color: k }]));
+    if (c.kind === "cash") banks(c.value);
+    if (c.kind === "rent") {
+      const ks = (c.colors === "*" ? K().COLOR_KEYS : c.colors.split("")).filter((k) => g.field[me].some((x) => x.color === k));
+      const dbl = g.hand.filter((d) => card(d).act === "double");
+      ks.forEach((k) => {
+        const best = Math.max.apply(null, g.field[me].filter((x) => x.color === k).map((x) => x.rent));
+        out.push([`${colorName(k)} 임대료 $${best} 청구`, { t: "play", card: id, as: "action", color: k }]);
+        for (let i = 1; i <= Math.min(dbl.length, K().RULES.maxDoubles, g.turn.left - 1); i++) out.push([`${colorName(k)} 임대료 ×${Math.pow(2, i)} = $${best * Math.pow(2, i)}`, { t: "play", card: id, as: "action", color: k, doubles: dbl.slice(0, i) }, `임대료 2배 ${i}장 함께 (${1 + i}장 사용)`]);
+      });
+      if (!ks.length) out.push(["청구할 색의 부동산이 없어요", null]);
+      banks(c.value);
+    }
+    if (c.kind === "action") {
+      const oppOpen = g.field[op].filter((x) => !x.complete), myOpen = g.field[me].filter((x) => !x.complete);
+      if (c.act === "draw2") out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
+      if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
+      if (c.act === "steal") oppOpen.forEach((x) => x.cards.forEach((t) => out.push([`강탈: ${cname(t)} (${colorName(x.color)})`, { t: "play", card: id, as: "action", take: t }])));
+      if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "swap") {
+        myOpen.forEach((m) => m.cards.forEach((give) => oppOpen.forEach((x) => x.cards.forEach((take) => out.push([`${cname(give)} 주고 ${cname(take)} 받기`, { t: "play", card: id, as: "action", give, take }])))));
+      }
+      if (c.act === "no") out.push(["상대 공격을 받을 때 써요", null]);
+      if (c.act === "double") out.push(["렌트 카드를 누르면 함께 쓸 수 있어요", null]);
+      if (out.length === 0) out.push(["지금 쓸 대상이 없어요", null]);
+      banks(c.value);
+    }
+    return out;
+  }
+
+  function openSheet(title, items, note, zoom) {
+    const d = S.layer.querySelector("[data-dlg]");
+    S.sheet = items;
+    // 확대: 부동산 카드는 고르는 창 위에 크게(명소 이름까지 모두)
+    const big = zoom != null ? `<div class="cap-sheet__zoom">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}</div>` : "";
+    S.zoomColor = null;
+    d.innerHTML = `<div class="cap-sheet${big ? " cap-sheet--zoom" : ""}">${big}<p class="cap-sheet__t">${esc(title)}</p>${note ? `<p class="cap-sheet__s">${esc(note)}</p>` : ""}
+      <div class="cap-sheet__list">${items.map((it, i) => `<button class="cap-opt" type="button" data-opt="${i}" ${it[1] ? "" : "disabled"}><span>${it[1] && it[1].color ? `<i data-c="${it[1].color}"></i>` : ""}${esc(it[0])}</span>${it[2] ? `<em>${esc(it[2])}</em>` : ""}</button>`).join("")}</div>
+      <button class="btn btn--ghost" type="button" data-dlg-close>닫기</button></div>`;
+    if (!d.open) d.showModal();
+  }
+  function closeSheet() { const d = S && S.layer && S.layer.querySelector("[data-dlg]"); if (d && d.open) d.close(); if (S) { S.sheet = null; S.paySel = null; } }
+
+  function openPay() {
+    const g = G(), p = g.pending, a = p.assets;
+    S.paySel = new Set();
+    const d = S.layer.querySelector("[data-dlg]");
+    const row = (id, where) => `<label class="cap-payrow"><input type="checkbox" data-paycard="${id}"><span>${esc(cname(id))}</span><em>$${card(id).value} · ${where}</em></label>`;
+    d.innerHTML = `<div class="cap-sheet"><p class="cap-sheet__t">$${p.amount} 내기</p>
+      <p class="cap-sheet__s">잔돈은 없어요. ${K().RULES.bankFirst ? "은행 카드를 모두 내야 필드 자산을 낼 수 있어요(임시 규칙)." : ""} 자산이 모자라면 전부 내면 돼요.</p>
+      <div class="cap-sheet__list">${a.bank.map((id) => row(id, "은행")).join("")}${a.field.map((id) => row(id, "필드")).join("") || ""}</div>
+      <p class="cap-paysum">고른 금액 $<b data-paysum>0</b> / $${p.amount}</p>
+      <button class="btn btn--primary" type="button" data-pay-send>내기</button></div>`;
+    if (!d.open) d.showModal();
+  }
+
+  /* ---------- 명령 보내기 ---------- */
+  async function op(name, extra, btn) {
+    if (S.busy) return;
+    S.busy = true;
+    if (btn) btn.disabled = true;
+    try {
+      const rv = await net().call(name, extra);
+      apply(rv);
+    } catch (e) {
+      if (e.code === "conflict") JJ.toast("화면이 바뀌어서 다시 불러왔어요.");
+      else JJ.toast(e.message || "처리하지 못했어요.");
+      if (e.view) apply(e.view); else refresh();
+    } finally {
+      S.busy = false;
+      if (btn && btn.isConnected) btn.disabled = false;
+    }
+  }
+  const send = (cmd, btn) => op("cmd", { cmd, ver: G().ver }, btn);
+
+  /* ---------- 받은 화면 적용 · 그리기 ---------- */
+  function apply(rv) {
+    if (!S || !rv) return;
+    S.offset = rv.now - Date.now();
+    const g = rv.room && rv.room.game;
+    const prev = G();
+    S.rv = rv;
+    if (g) {
+      const fresh = g.log.filter((e) => e.seq > S.lastSeq);
+      if (S.lastSeq >= 0 && fresh.length) {
+        JJ.capitalFx.emit(fresh, g, serverNow);
+        spotFrom(fresh, g);
+        const rev = fresh.find((e) => e.type === "firstReveal");
+        if (rev) flash(describe(rev, g), 3200);
+        const def = fresh.filter((e) => e.type === "defenseResult" || e.type === "cancelled").pop();
+        if (def && !rev) flash(describe(def, g), 1800);
+      }
+      S.lastSeq = g.seq;
+      if (!prev || prev.ver !== g.ver || prev.pv !== g.pv) {
+        if (S.discard && !(g.turn && g.turn.seat === g.me && g.hand.length > K().RULES.handLimit)) S.discard = null;
+        const keepPay = S.paySel && g.pending && g.pending.kind === "pay" && g.pending.from === g.me;
+        if (!keepPay) closeSheet();
+      }
+      if (g.pending && g.pending.kind === "pay" && g.pending.from === g.me && S.autoPay !== g.pending.id && S.open) { S.autoPay = g.pending.id; setTimeout(() => S && S.layer && G().pending && openPay(), 0); }
+    }
+    draw();
+    autoAck(g);
+    schedule();
+  }
+  // 방어 화면을 그리자마자 「받았어요(ACK)」를 자동으로 보냄 → 서버가 그 수신 시각부터 5초 시작(최대 2초 기다림)
+  function autoAck(g) {
+    const p = g && g.pending, w = p && p.kind === "defense" && p.window;
+    if (!w || w.by !== g.me || w.state !== "preparing" || S.acked === p.win) return;
+    S.acked = p.win;
+    requestAnimationFrame(() => net().call("cmd", { cmd: { t: "ack", win: p.win } }).then((rv) => apply(rv)).catch(() => {}));
+  }
+  // 액션 · 임대료 · 와일드 연출: 서버 기록(log)에 새로 생긴 것만, 마지막 한 장만 · 1.5초 넘게 지난 것은 틀지 않음
+  const SPOT_MS = 1100;
+  function spotFrom(fresh, g) {
+    const now = serverNow();
+    const e = fresh.filter((x) => ["attack", "action", "build", "steal", "swap", "buyout"].includes(x.type) && x.card != null && now - (x.t || 0) < 1500).pop();
+    if (!e) return;
+    const who = nameOf(g, e.seat), tg = nameOf(g, 1 - e.seat);
+    let text = `${who} · ${cname(e.card)}`, c = null;
+    if (e.type === "attack" && e.act === "rent") { c = e.color; text = `${who} → ${tg} · ${colorName(e.color)} 임대료 $${e.amount}${e.doubles && e.doubles.length ? " (2배)" : ""}`; }
+    else if (e.type === "attack" && e.amount) text = `${who} → ${tg} · ${cname(e.card)} $${e.amount}`;
+    else if (e.type === "attack") text = `${who} → ${tg} · ${cname(e.card)}`;
+    S.spot = { id: e.card, text, c, k: e.seq };
+    clearTimeout(S.spotT);
+    S.spotT = setTimeout(() => { if (S && S.spot && S.spot.k === e.seq) { S.spot = null; draw(); } }, SPOT_MS);
+  }
+  function spotHtml(sp) {
+    return `<div class="cap-spot" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms">${face(sp.id, { tag: "span" })}<p class="cap-spot__t">${sp.c ? `<i data-c="${sp.c}"></i>` : ""}${esc(sp.text)}</p></div></div>`;
+  }
+  function flash(text, ms) {
+    S.flash = text;
+    clearTimeout(S.flashT);
+    S.flashT = setTimeout(() => { if (S) { S.flash = ""; draw(); } }, ms);
+  }
+  function draw() {
+    if (!S || !S.root.isConnected) return;
+    const box = S.root.querySelector("[data-cap-lobby]");
+    if (box) box.innerHTML = lobby();
+    const g = G();
+    const want = !!(g && S.open);
+    document.documentElement.classList.toggle("is-capital-play", want);
+    if (!want) { if (S.layer) { S.layer.remove(); S.layer = null; } return; }
+    if (!S.layer) {
+      S.layer = document.createElement("div");
+      S.layer.className = "cap-play";
+      S.layer.setAttribute("role", "application");
+      S.layer.setAttribute("aria-label", "MÉMOIRE CAPITAL 경기 화면");
+      S.layer.addEventListener("click", onClick);
+      S.layer.addEventListener("change", onChange);
+      // 판(main)만 다시 그리고, 고르기 창(dialog)은 그대로 둠
+      S.layer.innerHTML = `<div class="cap-play__main"></div><dialog class="cap-dlg" data-dlg></dialog>`;
+      document.body.appendChild(S.layer);
+    }
+    S.seenNext = { ready: 1 }; S.wildNext = {};
+    S.layer.querySelector(".cap-play__main").innerHTML = playHtml();
+    S.seen = S.seenNext; S.wildUp = S.wildNext;
+    tickTimer();
+  }
+  // 방어 창 남은 시간 (서버 시계 기준 · 화면만 움직임)
+  function tickTimer() {
+    cancelAnimationFrame(S.raf);
+    const el = S.layer && S.layer.querySelector(".cap-def[data-deadline]");
+    if (!el) return;
+    const dl = Number(el.dataset.deadline), op0 = Number(el.dataset.opened), bar = el.querySelector(".cap-timer i"), sec = el.querySelector("[data-sec]");
+    const preparing = el.dataset.state === "preparing";
+    const step = () => {
+      if (preparing) { bar.style.transform = "scaleX(1)"; sec.textContent = "5"; return; }   // 아직 시작 전: 5초 그대로
+      const left = Math.max(0, dl - serverNow());
+      bar.style.transform = `scaleX(${Math.min(1, left / Math.max(1, dl - op0))})`;
+      sec.textContent = String(Math.ceil(left / 1000));
+      if (left > 0) S.raf = requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  /* ---------- 불러오기 주기 ---------- */
+  async function refresh() {
+    if (!S || S.loading) return;
+    S.loading = true;
+    try { apply(await net().call("state")); if (S) S.err = ""; } catch (e) {
+      if (S) { S.err = e.message; schedule(); }
+    } finally { if (S) S.loading = false; }
+  }
+  function schedule() {
+    if (!S) return;
+    clearTimeout(S.timer);
+    if (net().live && net().live()) { if (S.err && !S.rv) S.timer = setTimeout(refresh, 3000); return; }   // 실시간 구독 중: 폴링 없음(마감은 서버 타이머) · 연결 실패만 다시 시도
+    const g = G();
+    let wait = document.hidden ? POLL.hidden : g && S.rv.room.status === "active" ? POLL.play : POLL.idle;
+    const p = g && g.pending;
+    if (p && p.kind === "defense") wait = Math.min(wait, Math.max(120, p.window.deadline - serverNow() + 150)); // 마감 직후 바로 결과
+    S.timer = setTimeout(refresh, wait);
+  }
+
+  /* ---------- 입력 ---------- */
+  function onClick(e) {
+    const t = e.target.closest("button, [data-card]");
+    if (!t || !S) return;
+    const g = G();
+    if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; draw(); return; }
+    if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
+    if (t.matches("[data-takeback]")) return op("hello", {}, t);
+    if (t.matches("[data-resign]")) {
+      if (S.resignArm && Date.now() - S.resignArm < 3000) { S.resignArm = 0; send({ t: "resign" }, t); }
+      else { S.resignArm = Date.now(); JJ.toast("한 번 더 누르면 기권해요."); }
+      return;
+    }
+    if (t.matches("[data-pick]")) return send({ t: "pick", slot: Number(t.dataset.pick) }, t);
+    if (t.matches("[data-respond]")) {
+      const p = g.pending;
+      return op("cmd", { cmd: { t: "respond", answer: t.dataset.respond, card: t.dataset.card != null ? Number(t.dataset.card) : undefined, win: p.win } }, t);
+    }
+    if (t.matches("[data-pay-open]")) return openPay();
+    if (t.matches("[data-pay-send]")) { const ids = Array.from(S.paySel || []); S.paySel = null; closeSheet(); return send({ t: "pay", cards: ids }, t); }
+    if (t.matches("[data-opt]")) {
+      const it = S.sheet && S.sheet[Number(t.dataset.opt)];
+      closeSheet();
+      if (it && it[1]) send(it[1]);
+      return;
+    }
+    if (t.matches("[data-discard-cancel]")) { S.discard = null; draw(); return; }
+    if (t.matches("[data-end]")) {
+      const extra = g.hand.length - K().RULES.handLimit;
+      if (extra > 0 && !S.discard) { S.discard = new Set(); JJ.toast(`손패가 7장을 넘어요. 버릴 ${extra}장을 골라 주세요.`); draw(); return; }
+      if (S.discard) {
+        if (S.discard.size !== extra) { JJ.toast(`${extra}장을 골라 주세요.`); return; }
+        const ds = Array.from(S.discard); S.discard = null;
+        return send({ t: "end", discard: ds }, t);
+      }
+      return send({ t: "end" }, t);
+    }
+    const id = t.dataset.card != null ? Number(t.dataset.card) : null;
+    if (id == null || !g || g.phase !== "play") return;
+    const myTurn = g.turn && g.turn.seat === g.me && !g.pending;
+    if (t.dataset.hand) {
+      if (S.discard) { S.discard.has(id) ? S.discard.delete(id) : S.discard.add(id); draw(); return; }
+      if (!myTurn) return openSheet(cname(id), [[sub(card(id)) || "카드", null]], "내 차례에 쓸 수 있어요.", id);
+      if (g.turn.left <= 0) return openSheet(cname(id), [["이번 턴에 3장을 다 썼어요", null]], "턴 끝을 눌러요.", id);
+      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id);
+    }
+    if (t.dataset.wild && myTurn) {
+      const c = card(id);
+      const gr = G().field[G().me].find((x) => x.cards.includes(id));
+      S.zoomColor = gr && gr.color;
+      return openSheet(`와일드 돌리기 · 색 바꾸기`, (c.colors === "*" ? K().COLOR_KEYS : c.colors.split("")).filter((k) => !gr || k !== gr.color).map((k) => [`${colorName(k)}${c.colors === "*" ? "" : "이 위로 오게 돌리기"}`, { t: "arrange", card: id, color: k }, "장 수에 세지 않음"]), "", id);
+    }
+  }
+  function onChange(e) {
+    const box = e.target.closest("[data-paycard]");
+    if (!box || !S.paySel) return;
+    const id = Number(box.dataset.paycard);
+    box.checked ? S.paySel.add(id) : S.paySel.delete(id);
+    const out = S.layer.querySelector("[data-paysum]");
+    if (out) out.textContent = String(sumIds(Array.from(S.paySel)));
+  }
+  function onLobbyClick(e) {
+    const t = e.target.closest("button");
+    if (!t || !S) return;
+    if (t.dataset.as != null) { net().emu.setAs(Number(t.dataset.as)); S.lastSeq = -1; S.rv = null; draw(); refresh(); return; }
+    if (t.matches("[data-open-other]")) {
+      const u = new URL(location.href); u.searchParams.set("as", String(1 - net().emu.as()));
+      window.open(u.toString(), "_blank"); return;
+    }
+    if (t.matches("[data-emu-reset]")) { net().emu.reset(); S.rv = null; S.lastSeq = -1; refresh(); return; }
+    if (t.matches("[data-open-play]")) { S.open = true; draw(); return; }
+    if (t.dataset.op) op(t.dataset.op, {}, t);
+  }
+
+  JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
+  JJ.views.capital = {
+    title: "MÉMOIRE CAPITAL",
+    nav: "play",
+    render() {
+      return `<section class="cap container pg-sec" data-pg-sec="capital">
+        <header class="cap-head"><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1>
+        <p class="cap-head__s">둘이 각자 기기로 하는 실시간 카드 대전 · 판정은 서버에서</p></header>
+        <div data-cap-lobby></div></section>`;
+    },
+    mount(root) {
+      S = { root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
+      const onLobby = (e) => onLobbyClick(e);
+      root.addEventListener("click", onLobby);
+      const onVis = () => { if (!document.hidden) refresh(); else schedule(); };
+      document.addEventListener("visibilitychange", onVis);
+      const offRemote = net().onRemote(() => refresh());
+      // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
+      const offSub = net().subscribe ? net().subscribe((v) => apply(v)) : () => {};
+      const offStat = net().onStatus ? net().onStatus((c) => { if (!S) return; const n = { connected: !!c.connected, takenOver: !!c.takenOver, other: !!c.other }; if (JSON.stringify(S.conn) !== JSON.stringify(n)) { S.conn = n; draw(); } }) : () => {};
+      draw();
+      refresh();
+      return () => {
+        root.removeEventListener("click", onLobby);
+        document.removeEventListener("visibilitychange", onVis);
+        offRemote(); offSub(); offStat();
+        if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
+        clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf);
+        if (S.layer) S.layer.remove();
+        document.documentElement.classList.remove("is-capital-play");
+        S = null;
+      };
+    },
+  };
+})();

@@ -1,0 +1,227 @@
+/**
+ * MÉMOIRE CAPITAL — 통신 (서버 · 에뮬레이터) + 연출 이벤트 통로 (Part 1, 2026-12-19)
+ * ---------------------------------------------------------
+ * JJ.capitalNet.call(op, { cmd, ver }) → 서버가 사람마다 가린 화면(room view)
+ *  - 운영: Apps Script 의 action 'capital' (판정은 서버에서만, Code.gs 안 CapitalCore)
+ *  - 미리보기(?preview) · 서버 업데이트 전: 이 브라우저 안 에뮬레이터 — 같은 CapitalCore.handle 을 부르고
+ *    저장본은 localStorage(jj.capital.emu). 탭마다 「누구로 할지」(sessionStorage)를 따로 두어 두 탭으로 대전 시험.
+ *    ⚠ 에뮬레이터는 시험용: 저장본이 이 브라우저에 있으므로 「서버 비공개」는 운영 서버에서만 성립합니다.
+ * 명령마다 cid(중복 방지)를 붙이고, 네트워크 오류면 같은 cid 로 한 번 더 보냄(서버가 한 번만 적용).
+ *
+ * 무료 실시간(2026-12-19, 사용자 「무료로 가능하게」): 「firebase」 방식 — 판정은 그대로 Apps Script, 서버가 결과를
+ *   Firebase Realtime Database(무료 Spark)에 써 주고 화면은 구독으로 받음(폴링 없음). 결제 · Cloud Functions 없음.
+ *   켜는 곳: assets/js/capital-config.js 의 enabled (Firebase 설정값은 추억 부자와 같은 JJ_GAME.firebase 를 함께 씀).
+ *   서버에 Firebase 비밀값이 아직 없으면(live=false) 저절로 예전 폴링 방식으로 돌아감.
+ *   SDK 는 추억 부자와 같은 jsDelivr compat 파일(한 번만 받음) → capital-fb.js 어댑터가 쓰는 모양으로 감싸서 넘김.
+ *   켜지 않았거나 설정이 비면 예전대로 Apps Script(서버) · 에뮬레이터.
+ *
+ * 연출: JJ.capitalFx.on(fn) — 새 이벤트를 화면이 넘겨주면 여기서 순서 · 중복 · 재생 시각(playAt, 서버 시계)을 맞춰 fn(event, view, meta) 호출.
+ *   방어 연출(priority "high")은 일반 줄을 기다리지 않고 바로. 재접속 · 새로고침 때 이미 지난 연출은 몰아서 틀지 않음(meta.late).
+ *   이미지 · 애니메이션 담당이 여기에 붙이면 됨. window 에 'capital:fx' 이벤트도 보냄. 판정과 무관.
+ */
+window.JJ = window.JJ || {};
+
+JJ.capitalFx = (function () {
+  const hooks = [];
+  const seen = new Set();        // 이미 넘긴 eventId — 같은 연출을 두 번 틀지 않음
+  const order = [];               // seen 크기 제한용
+  let lastSeq = 0, game = null, busyUntil = 0, timer = 0;
+  const queue = [];               // 일반 연출 줄 (seq 순)
+  const LATE_MS = 1500;           // 재생 시각에서 이만큼 지나면 「지난 연출」 — 틀지 않고 건너뜀
+
+  function fire(e, view, meta) {
+    hooks.forEach((fn) => { try { fn(e, view, meta); } catch (err) { console.warn(err); } });
+    try { window.dispatchEvent(new CustomEvent("capital:fx", { detail: { event: e, view, meta } })); } catch (err) {}
+  }
+  function pump(now) {
+    clearTimeout(timer);
+    while (queue.length) {
+      const it = queue[0], t = now();
+      const at = Math.max(it.e.playAt || it.e.serverTime || it.e.t || 0, busyUntil);
+      if (at > t + 8) { timer = setTimeout(() => pump(now), at - t); return; }
+      queue.shift();
+      busyUntil = Math.max(t, at) + (it.e.duration || 0);
+      fire(it.e, it.view, { late: false, delay: t - at });
+    }
+  }
+  return {
+    on(fn) { hooks.push(fn); return () => { const i = hooks.indexOf(fn); if (i >= 0) hooks.splice(i, 1); }; },
+    // events: 새 이벤트(사람마다 가린 것), view: 지금 화면, now: 서버 시계(없으면 기기 시계)
+    emit(events, view, now) {
+      const clock = now || Date.now;
+      if (view && view.id !== game) { game = view.id; lastSeq = 0; queue.length = 0; busyUntil = 0; }
+      events.slice().sort((a, b) => a.seq - b.seq).forEach((e) => {
+        const id = e.eventId || `${view && view.id}:${e.seq}`;
+        if (seen.has(id) || e.seq <= lastSeq) return;            // 중복 · 역순
+        seen.add(id); order.push(id); if (order.length > 400) seen.delete(order.shift());
+        lastSeq = e.seq;
+        const t = clock();
+        const end = (e.playAt || e.serverTime || e.t || t) + (e.duration || 0);
+        if (end < t - LATE_MS) { fire(e, view, { late: true }); return; }   // 지난 연출: 상태만 알리고 재생은 하지 않게
+        if (e.priority === "high") { fire(e, view, { late: false, delay: Math.max(0, t - (e.playAt || t)) }); return; }
+        queue.push({ e, view });
+      });
+      pump(clock);
+    },
+    // 시험용
+    _reset() { seen.clear(); order.length = 0; queue.length = 0; lastSeq = 0; game = null; busyUntil = 0; clearTimeout(timer); },
+  };
+})();
+
+JJ.capitalNet = (function () {
+  const EMU_KEY = "jj.capital.emu";
+  const AS_KEY = "jj.capital.as";
+  const people = () => (JJ.config && JJ.config.people) || ["준호", "조안"];
+  const EMU_USERS = () => [
+    { email: "junho@preview.local", name: people()[0] },
+    { email: "joan@preview.local", name: people()[1] },
+  ];
+  const CFG = window.JJ_CAPITAL || {};
+  const fbConfig = () => CFG.firebaseConfig || ((window.JJ_GAME || {}).firebase) || {};
+  // 시험(localhost 만): ?fbemu → Firebase 에뮬레이터 + 가짜 구글 토큰(as=0|1)
+  const fbEmu = (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("fbemu"); } catch (e) { return false; } })();
+  const fbReady = () => fbEmu || (CFG.enabled === true && !!fbConfig().apiKey && !!fbConfig().databaseURL && !!(JJ.cloud && JJ.cloud.enabled));
+  let mode = fbReady() ? "firebase" : JJ.cloud && JJ.cloud.enabled ? "server" : "emu";
+  let reason = mode === "emu" ? "preview" : "";
+  const listeners = new Set();
+
+  const newCid = () => {
+    try { return crypto.randomUUID().slice(0, 36); } catch (e) { return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  };
+  const seed = () => { try { return crypto.getRandomValues(new Uint32Array(1))[0]; } catch (e) { return Math.floor(Math.random() * 4294967296); } };
+  function codeErr(code, msg, view) { const e = new Error(msg); e.code = code; e.view = view || null; return e; }
+
+  /* ---------- 에뮬레이터 ---------- */
+  let emuAs = 0;
+  try { emuAs = Number(sessionStorage.getItem(AS_KEY) || new URLSearchParams(location.search).get("as") || 0) === 1 ? 1 : 0; } catch (e) {}
+  function emuDoc() { try { return JSON.parse(localStorage.getItem(EMU_KEY) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
+  function emuCall(payload) {
+    const users = EMU_USERS();
+    const doc = emuDoc();
+    try {
+      const r = CapitalCore.handle(doc, users[emuAs], payload, Date.now(), users.map((u) => u.email), seed());
+      if (r.changed) localStorage.setItem(EMU_KEY, JSON.stringify(doc));
+      return { ok: true, capital: r.view, dup: !!r.dup };
+    } catch (e) {
+      throw codeErr(e.code || "server_error", e.message, e.view);
+    }
+  }
+  window.addEventListener("storage", (e) => { if (e.key === EMU_KEY && mode === "emu") listeners.forEach((fn) => fn()); });
+
+  /* ---------- 서버 ---------- */
+  async function serverCall(payload) {
+    try {
+      const data = await JJ.cloud.api("capital", payload);
+      return data;
+    } catch (e) {
+      // 서버가 아직 capital 을 모르면(배포 전) 이 기기 에뮬레이터로
+      if (e.code === "bad_request" && /알 수 없는 요청/.test(e.message || "")) {
+        mode = "emu"; reason = "server-old";
+        listeners.forEach((fn) => fn());
+        return emuCall(payload);
+      }
+      throw e;
+    }
+  }
+
+  /* ---------- Firebase (Part 1.5) ---------- */
+  const SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";   // 추억 부자와 같은 파일
+  let fb = null, fbStart = null;
+  const fbSubs = new Set(), fbStatus = new Set();
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`) && window.firebase) return resolve();
+      const el = document.createElement("script"); el.src = src; el.async = false;
+      el.onload = () => resolve(); el.onerror = () => reject(new Error("Firebase 를 불러오지 못했어요."));
+      document.head.appendChild(el);
+    });
+  }
+  // compat SDK 를 capital-fb.js 가 쓰는 모양(모듈식 함수)으로 감쌈
+  function compatSdk(F) {
+    return {
+      app: { initializeApp: (c, name) => (F.apps.find((a) => a.name === name) || F.initializeApp(c, name)) },
+      auth: { getAuth: (a) => a.auth(), connectAuthEmulator: (au, url) => au.useEmulator(url), GoogleAuthProvider: F.auth.GoogleAuthProvider, signInWithCredential: (au, c) => au.signInWithCredential(c) },
+      db: {
+        getDatabase: (a) => a.database(), connectDatabaseEmulator: (d, h, p) => d.useEmulator(h, p), ref: (d, p) => d.ref(p),
+        onValue: (q, fn, err) => { q.on("value", fn, err || (() => {})); return () => q.off("value", fn); },
+        onChildAdded: (q, fn) => { q.on("child_added", fn, () => {}); return () => q.off("child_added", fn); },
+        query: (r, ...cs) => cs.reduce((q, c) => c(q), r), orderByKey: () => (q) => q.orderByKey(), startAfter: (k) => (q) => q.startAfter(k),
+        set: (r, v) => r.set(v), remove: (r) => r.remove(), get: (r) => r.get(), onDisconnect: (r) => r.onDisconnect(),
+        serverTimestamp: () => F.database.ServerValue.TIMESTAMP, goOffline: (d) => d.goOffline(), goOnline: (d) => d.goOnline(),
+      },
+    };
+  }
+  function fbToken() {
+    if (fbEmu) { const u = EMU_USERS()[emuAs]; return JSON.stringify({ sub: "emu-" + emuAs, email: u.email.replace("preview.local", "test.local"), email_verified: true, name: u.name }); }
+    try { return localStorage.getItem("jj.idToken"); } catch (e) { return null; }
+  }
+  // 명령 보내기: 운영 = Apps Script 'capital' · 시험(?fbemu=포트) = 그 포트의 흉내 서버(같은 Code.gs)
+  async function fbSend(data) {
+    if (!fbEmu) return JJ.cloud.api("capital", data);
+    const port = new URLSearchParams(location.search).get("fbemu") || "8790";
+    let r;
+    try { r = await (await fetch(`http://127.0.0.1:${port}/capital`, { method: "POST", body: JSON.stringify({ as: emuAs, data }) })).json(); }
+    catch (e) { throw codeErr("network", "연결이 끊겼어요.", null); }
+    if (!r.ok) throw codeErr(r.code || "server_error", r.error || r.message || "처리하지 못했어요.", r.capital || null);
+    return r;
+  }
+  async function fbOpen() {
+    if (fb) return fbStart;
+    fbStart = (async () => {
+      for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"]) await loadScript(SDK + f);
+      const config = fbEmu ? { apiKey: "demo-key", authDomain: "demo-memoire.firebaseapp.com", projectId: "demo-memoire", databaseURL: "http://127.0.0.1:9000?ns=demo-memoire", appId: "1:1:web:1" } : fbConfig();
+      fb = JJ.capitalFb.create({
+        core: CapitalCore, sdk: compatSdk(window.firebase), config, send: fbSend,
+        emulator: fbEmu ? { host: "127.0.0.1" } : null, appName: "memoire-capital" + (fbEmu ? "-" + emuAs : ""),
+        idToken: async () => { const t = fbToken(); if (!t) throw Object.assign(new Error("다시 로그인해 주세요."), { code: "auth" }); return t; },
+      });
+      fb.onView((v) => fbSubs.forEach((fn) => fn(v)));
+      fb.onStatus((st) => fbStatus.forEach((fn) => fn(st)));
+      const st = await fb.start();
+      if (st.live === false && !fbEmu) {     // 서버에 Firebase 비밀값이 아직 없음 → 예전 방식(폴링)
+        const f = fb; fb = null; f.close(); mode = "server"; reason = "no-live";
+        listeners.forEach((fn) => fn());
+      }
+    })();
+    try { await fbStart; } catch (e) { const f = fb; fb = null; fbStart = null; if (f) f.close(); throw e; }
+    return fbStart;
+  }
+  function fbClose() { if (fb) fb.close(); fb = null; fbStart = null; }
+
+  async function call(op, extra) {
+    if (mode === "firebase") await fbOpen();
+    if (mode === "firebase" && fb) {
+      if (op === "state") return fb.view();
+      try { await fb.call(op, extra); } catch (e) { const err = codeErr(e.code || "server_error", e.message, null); throw err; }
+      return fb.view();
+    }
+    const payload = Object.assign({ op }, extra || {});
+    if (op !== "state" && !payload.cid) payload.cid = newCid();
+    const send = () => (mode === "emu" ? emuCall(payload) : serverCall(payload));
+    let data;
+    try { data = await send(); } catch (e) {
+      if (e.code !== "network") throw e;
+      data = await send();   // 같은 cid 로 한 번 더 — 서버가 이미 받았으면 dup 으로 돌아옴
+    }
+    return data.capital;
+  }
+
+  return {
+    call,
+    // 실시간 구독(firebase 방식일 때만 true) — 화면은 이때 폴링하지 않음
+    live: () => mode === "firebase",
+    subscribe(fn) { fbSubs.add(fn); return () => fbSubs.delete(fn); },
+    onStatus(fn) { fbStatus.add(fn); if (fb) fn(fb.status()); return () => fbStatus.delete(fn); },
+    serverNow: () => (fb ? fb.serverNow() : Date.now()),
+    close: fbClose,
+    mode: () => mode,
+    reason: () => reason,
+    onRemote(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    emu: {
+      as: () => emuAs,
+      setAs(i) { emuAs = i ? 1 : 0; try { sessionStorage.setItem(AS_KEY, String(emuAs)); } catch (e) {} },
+      users: EMU_USERS,
+      reset() { localStorage.removeItem(EMU_KEY); listeners.forEach((fn) => fn()); },
+    },
+  };
+})();

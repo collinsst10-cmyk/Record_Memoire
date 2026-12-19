@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "capital": {
+      "game": {
+        "pub": { ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'junho@test.local' || auth.token.email.toLowerCase() == 'joan@test.local')", ".write": false },
+        "events": { ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'junho@test.local' || auth.token.email.toLowerCase() == 'joan@test.local')", ".write": false },
+        "priv": { "$k": { ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k && ($k == 'junho@test,local' || $k == 'joan@test,local')", ".write": false } },
+        "at": { ".read": false, ".write": false }
+      },
+      "presence": {
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'junho@test.local' || auth.token.email.toLowerCase() == 'joan@test.local')",
+        "$k": {
+          "$sid": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k && ($k == 'junho@test,local' || $k == 'joan@test,local') && $sid.length <= 40",
+            ".validate": "newData.hasChildren(['online', 'at']) && newData.child('online').isBoolean()",
+            "online": {}, "at": {}, "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

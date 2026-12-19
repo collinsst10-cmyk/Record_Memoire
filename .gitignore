@@ -7,3 +7,10 @@ Thumbs.db
 desktop.ini
 .vscode/
 .claude/settings.local.json
+
+# MÉMOIRE CAPITAL 실시간 통합 시험 (npm 은 tests/capital-live/ 안에서만)
+tests/capital-live/node_modules/
+tests/capital-live/.env*
+firebase-debug.log
+database-debug.log
+firebase-export-*/

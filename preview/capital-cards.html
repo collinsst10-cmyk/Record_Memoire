@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>MÉMOIRE CAPITAL 카드 미리보기</title>
+  <!-- 운영 화면과 분리된 카드 그림 미리보기 — 로그인 · 데이터 · 저장 없음. 게임 화면과 같은 face()(views/capital.js) 로 그림. -->
+  <link rel="stylesheet" href="../assets/css/fonts.css">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/capital.css">
+  <style>
+    /* 미리보기 전용 */
+    body { margin: 0; padding: 16px; background: #EFE6D2; font-family: var(--font-sans, sans-serif); color: #2A2622; }
+    h1 { margin: 0 0 4px; font-size: 1.2rem; }
+    h2 { margin: 18px 0 8px; font-size: 1rem; }
+    .pv-note { margin: 0 0 8px; color: #6B5E4E; font-size: .85rem; }
+    .pv-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .pv-row figure { margin: 0; display: grid; gap: 4px; justify-items: center; font-size: .72rem; color: #6B5E4E; }
+    .pv-row .pv-tag { font-style: normal; padding: 0 6px; border-radius: 999px; background: #FBF4E4; }
+    .pv-row .pv-tag.is-temp { background: #F3D9A4; }
+    .pv-big { --ch: 300px; }
+    .pv-hand { --ch: 120px; }
+    .pv-mini { --mh: 72px; }
+    .cap-hand { display: flex; gap: 6px; overflow: visible; }
+    .cap-back { --ch: 300px; }
+  </style>
+</head>
+<body>
+<h1>MÉMOIRE CAPITAL · 카드 106장</h1>
+<p class="pv-note" data-sum></p>
+<div data-out></div>
+<script>window.JJ = { views: {}, esc: (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])) };</script>
+<script src="../assets/js/capital-core.js"></script>
+<script src="../assets/js/capital-cards.js"></script>
+<script src="../assets/js/views/capital.js"></script>
+<script>
+  // 그림 경로는 사이트 기준(assets/…) → 이 페이지에서는 ../ 를 붙여 보여 줌
+  const fix = (h) => h.replace(/src="assets\//g, 'src="../assets/').replace(/loading="lazy"/g, "");
+  const C = CapitalCore, A = JJ.capitalCards, m = A.manifest(C);
+  const first = {};
+  m.cards.forEach((k, id) => { if (k && first[k] == null) first[k] = id; });
+  const kinds = [["prop", "부동산"], ["action", "액션"], ["money", "돈"], ["wild", "와일드"], ["wild-all", "만능 와일드"], ["rent", "임대료"], ["rent-all", "만능 임대료"]];
+  const tag = (d) => `<em class="pv-tag${d.status === "temp" ? " is-temp" : ""}">${d.key} · ${d.count}장 · ${{ final: "확정 그림", coded: "코드", temp: "임시" }[d.status]}</em>`;
+  let html = "";
+  kinds.forEach(([k, name]) => {
+    const ds = Object.values(m.designs).filter((d) => d.kind === k);
+    html += `<h2>${name} (${ds.length}종 · ${ds.reduce((a, d) => a + d.count, 0)}장)</h2><div class="pv-row">` +
+      ds.map((d) => `<figure class="pv-big">${JJ.capitalFace(first[d.key], { tag: "span" })}${tag(d)}</figure>`).join("") + "</div>";
+  });
+  const w = Object.values(m.designs).find((d) => d.kind === "wild");
+  const wid = first[w.key];
+  html += `<h2>와일드 돌리기 (같은 카드, 놓인 색이 위)</h2><div class="pv-row">` +
+    w.colors.map((c) => `<figure class="pv-big">${JJ.capitalFace(wid, { tag: "span", color: c })}<em class="pv-tag">${C.COLORS[c].name} 위</em></figure>`).join("") + "</div>";
+  html += `<h2>손패 크기 · 필드 작은 카드</h2><div class="pv-row pv-hand"><div class="cap-hand">` +
+    Object.values(m.designs).filter((d) => d.kind !== "back").map((d) => JJ.capitalFace(first[d.key], { tag: "span" })).join("") + `</div></div>` +
+    `<div class="pv-row pv-mini" style="margin-top:12px">` + Object.values(m.designs).filter((d) => d.kind !== "back").map((d) => JJ.capitalFace(first[d.key], { tag: "span", cls: "cap-card--mini" })).join("") + "</div>";
+  html += `<h2>뒷면 (모든 카드 공통 · 180° 대칭)</h2><div class="pv-row"><figure><span class="cap-back" style="width:200px"></span>${tag(m.designs.back)}</figure><figure><span class="cap-back" style="width:200px;transform:rotate(180deg)"></span><em class="pv-tag">180° 돌림</em></figure></div>`;
+  document.querySelector("[data-out]").innerHTML = fix(html);
+  const st = {}; Object.values(m.designs).forEach((d) => (st[d.status] = (st[d.status] || 0) + 1));
+  document.querySelector("[data-sum]").textContent = `고유 디자인 ${m.unique}종 → 카드 ${m.total}장 매핑 · 확정 그림 ${st.final || 0} · 코드로 그림 ${st.coded || 0} · 임시(그림 요청) ${st.temp || 0}`;
+</script>
+</body>
+</html>
