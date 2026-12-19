@@ -10,6 +10,7 @@
  * 액션 10종(2026-12-19, actions.json): artId → 엔진 효과(act)를 아래 ACTIONS 에 직접 적어 이어 붙임.
  *   bank = 은행 가치(엔진 value 와 같아야 함, 시험이 확인) · 효과 금액($5 · $2 · +$3 · +$4)은 desc · icon 에만.
  *   그림 assets/img/capital/actions/{art}.webp (768px). 장수 · 판정 · 통신은 엔진 그대로.
+ *   카드 앞면 통째 그림 actions/card/{art}.webp (600×900, 사용자 Memoire-Action10.png, 2026-12-20 v6.2.2) — 배지 · 이름 · 설명이 그림 안에 있음.
  */
 (function (root) {
   "use strict";
@@ -93,7 +94,7 @@
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp" } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp", card: ACT_IMG + "card/" + a.art + ".webp" } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
   function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }

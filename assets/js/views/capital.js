@@ -68,8 +68,8 @@
   }
   function actionFace(id, c, a, opt, tag) {
     const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
-    return `<${tag} class="cap-card cap-card--action cap-ac${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
-      <span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
+    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : ""}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
+      ${a.card ? `<img class="cap-ac__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
       <span class="cap-ac__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${actionIcon(a)}<i></i></span><span class="cap-ac__desc">${esc(a.desc)}</span></span></${tag}>`;
   }
@@ -147,6 +147,15 @@
       <span class="cap-card__top"><b class="cap-card__l">${esc(letter)}</b><span class="cap-card__v">$${c.value}</span></span>
       <span class="cap-card__n">${esc(c.name)}</span><span class="cap-card__s">${esc(sub(c))}</span></${tag}>`;
   }
+  // 액션 카드 통째 그림을 못 불러오면 그 카드만 예전 코드 앞면(배지 · 이름 · 동물 · 설명)으로 — 문서 전체에 한 번만
+  function onActionErr(e) {
+    const img = e.target;
+    if (!img || !img.classList || !img.classList.contains("cap-ac__card")) return;
+    const card = img.closest(".cap-ac");
+    if (card) card.classList.remove("cap-ac--img");
+    img.remove();
+  }
+  if (typeof document !== "undefined") document.addEventListener("error", onActionErr, true);
   const back = (cls) => `<span class="cap-back${cls ? " " + cls : ""}" aria-hidden="true"></span>`;
   // 돈 카드 그림을 못 불러오면 그 카드만 예전 은행권 층으로 (손패 · 기록 · 확대 · 고르기 창 어디서든 — 문서 전체에 한 번만)
   function onMoneyErr(e) {
@@ -159,15 +168,16 @@
   if (typeof document !== "undefined") document.addEventListener("error", onMoneyErr, true);
   // 서버 결과로 새로 생긴 카드만 움직임: 자리(손패 · 필드 · 버린 덱)마다 지난 그림의 카드 번호와 비교. 첫 그림 · 재접속은 움직이지 않음
   function isNew(loc, id) {
-    if (!S || !S.seen) return "";
-    S.seenNext[loc + ":" + id] = 1;
-    if (!S.seen.ready || S.seen[loc + ":" + id]) return "";
+    if (!S || !S.seenNext) return "";
+    S.seenNext[loc + ":" + id] = 1;   // 첫 그리기에도 적어 둠 — 안 그러면 들어오자마자 모든 카드가 새 카드로 보임
+    if (!S.seen || !S.seen.ready || S.seen[loc + ":" + id]) return "";
     return loc === "h" ? " is-drawn" : " is-in";
   }
   // 새로 생긴 상태(세트 완성 · 건물)의 효과: 처음 본 순간부터 ms 동안 참 — 그 사이 다시 그려도 같은 클래스라 끊기지 않음
   function live(key, ms, sound) {
-    if (!S || !S.seen) return false;
+    if (!S || !S.seenNext) return false;
     S.seenNext[key] = 1;
+    if (!S.seen) return false;
     S.fxT = S.fxT || {};
     const now = Date.now();
     if (S.seen.ready && !S.seen[key]) { S.fxT[key] = now + ms; if (sound && JJ.capitalSound) JJ.capitalSound.play(sound); }
@@ -188,15 +198,21 @@
       const pips = Array.from({ length: size }, (_, i) => `<i${i < have ? ' class="is-on"' : ""}></i>`).join("");
       const ov = n <= 1 ? 0 : n === 2 ? 0.52 : n === 3 ? 0.6 : 0.66;   // 여러 장이면 더 겹침
       const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, "set");
+      // 타격감(사용자 2026-12-20 「카드 꺼낼 때 타격감 · 2,3장 쌓이면 팍 파팍」): 새 카드가 놓인 묶음은 장수만큼 세게 — 1장 쿵 · 2장 팍 · 3장부터 파팍
+      const fresh = S && S.seen && S.seen.ready && gr.cards.some((id) => !S.seen["f" + seat + ":" + id]);
+      const hk = "hit:" + seat + ":" + gr.id + ":" + n, lv = Math.min(n, 3);
+      let hit = false;
+      if (fresh || (S && S.fxT && S.fxT[hk] > Date.now())) hit = live(hk, 950, won ? null : lv === 1 ? "place" : lv === 2 ? "pak" : "papak");
+      else if (S && S.seenNext) S.seenNext[hk] = 1;
       const tok = (id, i) => {
         const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
-        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
+        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
       const bld = (kind, id, art, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1100) ? " is-drop" : ""}" title="${name}"><img src="assets/img/capital/actions/${art}.webp" alt="${name}" decoding="async" draggable="false"></span>`;
       const blds = bld("house", gr.house, "beaver", "주택") + bld("hotel", gr.hotel, "bear", "호텔");
-      return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}" data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
-        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}</div>
+      return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
+        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
         <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
       </div>`;
     }).join("");
