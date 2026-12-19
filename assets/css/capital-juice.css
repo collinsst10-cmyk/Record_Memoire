@@ -23,32 +23,25 @@
 .cj-coin--rain { width: 22px; height: 22px; }
 
 /* ---- 감정 표현: 내 얼굴 단추 · 말 고르기 · 말풍선 ---- */
-.cap-who__av[data-emote-open] { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: box-shadow var(--motion-fast, 160ms); }
-.cap-who__av[data-emote-open]::after { content: ""; position: absolute; right: -4px; top: -4px; width: 38%; aspect-ratio: 1; border-radius: 50% 50% 50% 12%; background: #FFFDF6; box-shadow: 0 0 0 1.5px var(--navy);
-  background-image: radial-gradient(circle, var(--navy) 1.1px, transparent 1.4px); background-size: 33.3% 100%; background-position: center; }
-.cap-who__av[data-emote-open]:active, .cap-who__av[data-emote-open]:focus-visible { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #F3CD4E; outline: none; }
-.cj-tray { position: absolute; display: grid; grid-template-columns: repeat(2, auto); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(31, 58, 95, .94); box-shadow: 0 12px 30px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 247, 214, .25); pointer-events: auto; animation: cj-pop 180ms cubic-bezier(.2, .8, .3, 1) both; transform-origin: left center; }
+.cap-stat__who[data-emote-open] { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 999px; }
+.cap-stat__who[data-emote-open] .cap-stat__av { position: relative; overflow: visible; }
+.cap-stat__who[data-emote-open] .cap-stat__av::after { content: ""; position: absolute; right: -5px; top: -5px; width: 46%; min-width: 11px; aspect-ratio: 1; border-radius: 50% 50% 50% 12%; background: #FFFDF6; box-shadow: 0 0 0 1.5px var(--navy);
+  background-image: radial-gradient(circle, var(--navy) 1px, transparent 1.3px); background-size: 33.3% 100%; background-position: center; }
+.cap-stat__who[data-emote-open]:active, .cap-stat__who[data-emote-open]:focus-visible { box-shadow: 0 0 0 3px #F3CD4E; outline: none; }
+.cj-tray { position: absolute; display: grid; grid-template-columns: repeat(2, auto); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(31, 58, 95, .94); box-shadow: 0 12px 30px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 247, 214, .25); pointer-events: auto; animation: cj-pop 180ms cubic-bezier(.2, .8, .3, 1) both; transform-origin: left bottom; }
 .cj-tray button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #FFFDF6; color: var(--navy); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; animation: cj-pop 220ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i) * 22ms); }
 .cj-tray button:active { background: #F3CD4E; }
 @media (hover: hover) { .cj-tray button:hover { background: #F3CD4E; } }
-.cj-say { position: absolute; transform: translateY(-50%); padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF6; color: var(--navy); font-size: clamp(14px, 4.4vh, 20px); white-space: nowrap; box-shadow: 0 0 0 1.5px var(--navy), 0 8px 18px rgba(31, 58, 95, .3); transform-origin: left center; animation: cj-say 2600ms both; }
+.cj-say { position: absolute; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF6; z-index: 1; color: var(--navy); font-size: clamp(14px, 4.4vh, 20px); white-space: nowrap; box-shadow: 0 0 0 1.5px var(--navy), 0 8px 18px rgba(31, 58, 95, .3); transform-origin: left center; animation: cj-say 2600ms both; }
 .cj-say.is-me { background: #DCE9F7; }
 @keyframes cj-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
-@keyframes cj-say { 0% { opacity: 0; transform: translateY(-50%) scale(.6); } 7% { opacity: 1; transform: translateY(-50%) scale(1.06); } 12%, 86% { opacity: 1; transform: translateY(-50%); } 100% { opacity: 0; transform: translateY(-70%); } }
+@keyframes cj-say { 0% { opacity: 0; transform: scale(.6); } 7% { opacity: 1; transform: scale(1.06); } 12%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
 
 /* ---- 극적 순간 (v6.2 「극적 효과 더」) ---- */
-/* 내 차례: 내 쪽 판에 금빛 숨 */
-.cap-play:has(.cap-top__turn.is-mine) .cap-mine { border-radius: 14px; animation: cj-breathe 2.4s ease-in-out infinite; }
-@keyframes cj-breathe { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(243, 205, 78, .8), inset 0 0 26px rgba(243, 205, 78, .38); } 50% { box-shadow: inset 0 0 0 2px rgba(243, 205, 78, .3), inset 0 0 12px rgba(243, 205, 78, .12); } }
 /* 남은 시간 10초: 화면 가장자리가 심장처럼 뜀 (내 차례일 때만) */
 .cj::before { content: ""; position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 clamp(40px, 12vh, 90px) rgba(120, 28, 39, .7); }
 .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: cj-heart 1s ease-in-out infinite; }
 @keyframes cj-heart { 0%, 100% { opacity: 0; } 14% { opacity: 1; } 28% { opacity: .35; } 42% { opacity: .9; } 70% { opacity: 0; } }
-/* 매치 포인트(두 세트): 그 사람 세트 점이 빛나며 뜀 */
-.is-mp-me .cap-mine .cap-sets, .is-mp-op .cap-opp .cap-sets { animation: cj-mp 1.1s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(243, 205, 78, .95)); }
-.is-mp-op .cap-opp .cap-who__av { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #B8434A, 0 0 16px rgba(184, 67, 74, .7); }
-.is-mp-me .cap-mine .cap-who__av { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #F3CD4E, 0 0 16px rgba(243, 205, 78, .8); }
-@keyframes cj-mp { 50% { transform: scale(1.18); } }
 .cj-banner.is-set .cj-banner__in b { letter-spacing: .1em; }
 /* 선공 대결 */
 .cj-vs { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: radial-gradient(70% 70% at 50% 50%, rgba(12, 24, 44, .78), rgba(12, 24, 44, .4)); animation: cj-band 2200ms both; }
@@ -130,7 +123,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cj-banner, .cj-banner__in, .cj-float, .cj-say, .cj-tray, .cj-tray button, .cap-over.cj-over, .cj-over__box, .cj-medal { animation-duration: 1ms; animation-delay: 0ms; }
   .cj-banner, .cj-float, .cj-say { animation: cj-hold 1500ms both; }
-  .cap-play:has(.cap-top__turn.is-mine) .cap-mine, .is-mp-me .cap-mine .cap-sets, .is-mp-op .cap-opp .cap-sets, .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before, .is-win .cj-over__box::before { animation: none; }
+  .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before, .is-win .cj-over__box::before { animation: none; }
   .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
   @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }

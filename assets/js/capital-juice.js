@@ -2,7 +2,7 @@
  * MÉMOIRE CAPITAL — 손맛 층 (사용자 요청 2026-12-20 v6.2 「게임적인 요소를 충분히 살려 · 재밌게 · UIUX 도 다듬고」)
  *
  * 판정 · 카드 · 방어 창 · 고르기 창은 건드리지 않고, 그 위에 얹는 연출과 작은 놀이만 모아 둔 파일.
- *  - 감정 표현: 내 얼굴(동그라미)을 누르면 말 여덟 개 → 상대 얼굴 옆 말풍선. 서버 명령 `emote`(판 · 버전은 그대로).
+ *  - 감정 표현: 상태 판의 내 이름을 누르면 말 여덟 개 → 상대 얼굴 옆 말풍선. 서버 명령 `emote`(판 · 버전은 그대로).
  *  - 순간 알림: 내 차례 · 세트 완성 · 승리까지 한 세트(띠 한 줄, 잠깐).
  *  - 돈의 움직임: 은행에 넣거나 지불하면 +$ · −$ 숫자가 떠오르고 동전이 건너감.
  *  - 승패 화면: VICTORY / DEFEAT · 완성한 세트 메달 · 이 판 숫자(계산만) · 연승 · 한 판 더.
@@ -31,7 +31,8 @@
     if (!el) { el = document.createElement("div"); el.className = "cj"; p.appendChild(el); }
     return el;
   }
-  const side = (g, seat) => (seat === g.me ? ".cap-mine" : ".cap-opp");
+  // 상태 판(이름 · 가진 돈 · 승리 진행) — 나는 판 아래, 상대는 판 위
+  const side = (g, seat) => (seat === g.me ? ".cap-stat--me" : ".cap-stat--op");
   const rectOf = (sel) => { const p = play(), el = p && p.querySelector(sel); const r = el && el.getBoundingClientRect(); return r && r.width ? r : null; };
   function put(cls, html, ms, style) {
     const l = layer();
@@ -64,7 +65,7 @@
   function float(sel, text, minus) {
     const r = rectOf(sel);
     if (!r) return;
-    put(`cj-float${minus ? " is-minus" : ""}`, esc(text), 1300, `left:${r.left + r.width / 2}px;top:${r.top}px`);
+    put(`cj-float${minus ? " is-minus" : ""}`, esc(text), 1300, `left:${r.left + r.width / 2}px;top:${r.top < 70 ? r.bottom + 46 : r.top}px`);   // 판 위쪽(상대 상태 판)에서는 아래로
   }
   function coins(fromSel, toSel, n) {
     const a = rectOf(fromSel), b = rectOf(toSel), l = layer();
@@ -126,11 +127,12 @@
   /* ---------- 감정 표현 ---------- */
   function bubble(g, seat, k) {
     const text = EMOTES[k];
-    const r = rectOf(`${side(g, seat)} .cap-who__av`);
+    const r = rectOf(side(g, seat));
     if (!text || !r) return;
+    const mine = seat === g.me;
     const l = layer();
     l.querySelectorAll(`.cj-say[data-seat="${seat}"]`).forEach((x) => x.remove());
-    const el = put("cj-say" + (seat === g.me ? " is-me" : ""), esc(text), 2600, `left:${r.right + 6}px;top:${r.top + r.height / 2}px`);
+    const el = put("cj-say" + (mine ? " is-me" : ""), esc(text), 2600, mine ? `left:${r.left + 8}px;bottom:${innerHeight - r.top + 8}px` : `left:${r.left + 8}px;top:${r.bottom + 8}px`);
     if (el) el.dataset.seat = seat;
     sound("pop");
   }
@@ -139,14 +141,13 @@
     const g = H && H.game(), l = layer();
     if (!g || !l || g.phase === "over") return;
     if (l.querySelector(".cj-tray")) { closeTray(); return; }
-    const r = rectOf(".cap-mine .cap-who__av");
+    const r = rectOf(".cap-stat--me");
     if (!r) return;
     const el = document.createElement("div");
     el.className = "cj-tray"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", "감정 표현");
     el.innerHTML = EMOTES.map((t, i) => `<button type="button" role="menuitem" data-emote="${i}" style="--i:${i}">${esc(t)}</button>`).join("");
     l.appendChild(el);
-    const h = el.offsetHeight, top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2));
-    el.style.left = `${r.right + 8}px`; el.style.top = `${top}px`;
+    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left))}px`; el.style.top = `${Math.max(8, r.top - el.offsetHeight - 8)}px`;
     sound("pick");
   }
   function onDocClick(e) {
@@ -223,7 +224,7 @@
       const mine = s === g.me, name = K().COLORS[fresh[0]].name, left = need - now[s].length;
       const who = g.players[s] ? g.players[s].name : "";
       banner({
-        c: fresh[0], cls: mine ? "is-set" : "is-set is-op", snd: mine ? "set" : "warn", ms: 1700,
+        c: fresh[0], cls: mine ? "is-set" : "is-set is-op", snd: mine ? "" : "warn", ms: 1700,
         t: left === 1 ? "MATCH POINT" : mine ? `${name} 세트 완성` : `${who} · ${name} 세트 완성`,
         s: left === 1 ? (mine ? `${name} 완성 · 승리까지 한 세트!` : `${who} ${name} 완성 · 한 세트 남았어요`) : "",
       });

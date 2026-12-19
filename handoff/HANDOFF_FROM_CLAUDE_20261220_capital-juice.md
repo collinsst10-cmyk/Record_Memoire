@@ -5,3 +5,4 @@
 - 서버: `capital-core.js` 명령 `emote`(RULES.emotes 8 · emoteGapMs) — 버전(ver)을 올리지 않고 이벤트만. Code.gs 복사본 갱신 → **Apps Script 배포 필요**(배포 전에는 말이 상대에게 안 감, 나머지는 됨).
 - 확인: check.sh · test-capital 30개, `?preview#play--demo` 캡처 /mnt/project-files/capital/v6.2/. 두 기기 실제 확인은 준호.
 - 추가(사용자 「극적 효과 더」): 선공 대결(VS) · 내 차례 금빛 숨 · 10초 남으면 가장자리 심장 박동 · MATCH POINT(세트 점 · 얼굴 테두리) · 큰 지불 흔들림 · 승부 난 순간 번쩍(「3 SETS」) 뒤 승패 화면. 방어 화면 · 메달 효과 · 액션 카드 발동 효과는 고도화 스레드 몫이라 안 넣음.
+- v6.1.7(#203 상태 판) 병합 뒤: 감정 표현은 상태 판의 내 이름(`.cap-stat__who`)을 누름, 돈 숫자 · 말풍선은 상태 판 기준. 매치 포인트 점 빛 · 내 차례 금빛은 뺌(상태 판 `is-close` · END TURN 메달이 맡음), 세트 완성 소리는 #203 것 하나만.

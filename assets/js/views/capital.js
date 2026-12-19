@@ -23,6 +23,7 @@
   const cname = (id) => (JJ.capitalCards ? JJ.capitalCards.name(K(), id) : card(id).name);   // 화면 이름(액션은 그림 카드 이름)
   const colorName = (k) => K().COLORS[k].name;
   const G = () => S && S.rv && S.rv.room && S.rv.room.game;
+  const tall = () => { try { return window.matchMedia("(orientation: portrait) and (max-width: 760px)").matches; } catch (e) { return false; } };   // 휴대폰 세로
   const nameOf = (g, s) => (g && g.players[s] ? g.players[s].name : ["준호", "조안"][s]);
   const serverNow = () => Date.now() + (S ? S.offset : 0);
   // 받침에 따라 「로 / 으로」 (ㄹ 받침은 「로」)
@@ -152,6 +153,15 @@
     if (!S.seen.ready || S.seen[loc + ":" + id]) return "";
     return loc === "h" ? " is-drawn" : " is-in";
   }
+  // 새로 생긴 상태(세트 완성 · 건물)의 효과: 처음 본 순간부터 ms 동안 참 — 그 사이 다시 그려도 같은 클래스라 끊기지 않음
+  function live(key, ms, sound) {
+    if (!S || !S.seen) return false;
+    S.seenNext[key] = 1;
+    S.fxT = S.fxT || {};
+    const now = Date.now();
+    if (S.seen.ready && !S.seen[key]) { S.fxT[key] = now + ms; if (sound && JJ.capitalSound) JJ.capitalSound.play(sound); }
+    return (S.fxT[key] || 0) > now;
+  }
   function turned(id, color) {
     if (!S || card(id).kind !== "wild") return false;
     S.wildNext[id] = color;
@@ -165,9 +175,18 @@
     return gs.map((gr) => {
       const size = K().COLORS[gr.color].rent.length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
       const pips = Array.from({ length: size }, (_, i) => `<i${i < have ? ' class="is-on"' : ""}></i>`).join("");
-      return `<div class="cap-grp${gr.complete ? " is-full" : ""}" data-grp="${esc(gr.id)}" data-c="${gr.color}" style="--n:${n};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}">
-        <div class="cap-grp__cards">${gr.cards.map((id) => `<span class="cap-tok${card(id).kind === "wild" ? " is-wild" : ""}">${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && card(id).kind === "wild" ? ' data-wild="1"' : "" })}</span>`).join("")}</div>
-        <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b>${gr.house != null ? `<i class="cap-bld" title="주택">⌂</i>` : ""}${gr.hotel != null ? `<i class="cap-bld cap-bld--hotel" title="호텔">H</i>` : ""}</span>
+      const ov = n <= 1 ? 0 : n === 2 ? 0.52 : n === 3 ? 0.6 : 0.66;   // 여러 장이면 더 겹침
+      const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, "set");
+      const tok = (id, i) => {
+        const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
+        const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
+        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
+      };
+      const bld = (kind, id, art, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1100) ? " is-drop" : ""}" title="${name}"><img src="assets/img/capital/actions/${art}.webp" alt="${name}" decoding="async" draggable="false"></span>`;
+      const blds = bld("house", gr.house, "beaver", "주택") + bld("hotel", gr.hotel, "bear", "호텔");
+      return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}" data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
+        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}</div>
+        <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
       </div>`;
     }).join("");
   }
@@ -211,6 +230,18 @@
   function setsDots(g, seat) {
     const n = g.sets[seat].length, need = K().RULES.setsToWin;
     return `<span class="cap-sets" aria-label="완성 세트 ${n}/${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("")}</span>`;
+  }
+
+  // 상태 판(사용자 2026-12-20 「상태창 · 상단 하단으로 · 몇 달러 · 승리 진행률」): 상대는 판 위 가운데, 나는 판 아래 가운데
+  //  이름 · 가진 돈(누르면 은행 내역) · 승리 진행(완성 세트 n/필요) · 상대는 손패 장수
+  function statHtml(g, seat, mine) {
+    const ids = g.bank[seat], n = g.sets[seat].length, need = K().RULES.setsToWin;
+    const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
+    return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}">
+      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><i class="cap-stat__av${mine ? " is-me" : ""}">${esc(nameOf(g, seat).slice(-2, -1) || nameOf(g, seat).slice(0, 1))}</i><b>${esc(nameOf(g, seat))}</b></span>
+      <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${sumIds(ids)} · ${ids.length}장"><small>$</small><b>${sumIds(ids)}</b></button>
+      <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar">${segs}</span><em>${n}<small>/${need}</small></em></span>
+    </div>`;
   }
 
   /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */
@@ -383,12 +414,12 @@
     const t = g.turn, myTurn = t && t.seat === me && g.phase === "play";
     const p = g.pending;
     const ended = g.phase === "over";
+    const backs = Math.min(g.handCount[op], 9);
     // 남은 장 수는 글 대신 점 세 개(사용자 「불필요한 텍스트는 줄이고」 v6.1)
     const left = myTurn ? `<span class="cap-left" aria-label="${t.left}장 더">${Array.from({ length: K().RULES.playsPerTurn }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
     const turnText = ended ? `${esc(nameOf(g, g.winner))} 승리` : g.phase === "first" ? "선공 정하기" : myTurn ? `내 차례${left}` : `${esc(nameOf(g, op))} 차례`;
     // 차례 시간(서버 시계 · v6.1): 남은 초 + 가는 막대, 공격 · 지불 중에는 멈춤
     const clk = !ended && g.phase === "play" && t && t.deadline ? `<span class="cap-clock${myTurn ? " is-mine" : ""}${t.paused != null ? " is-paused" : ""}" data-turn-dl="${t.deadline}" data-turn-paused="${t.paused != null ? t.paused : ""}" data-mine="${myTurn ? 1 : 0}" role="timer" aria-label="차례 남은 시간"><i><b></b></i><em data-turn-sec></em></span>` : "";
-    const backs = Math.min(g.handCount[op], 9);
     const log = g.log.slice(-4).map((e) => describe(e, g)).filter(Boolean).reverse();
     return `
       <div class="cap-top">
@@ -405,7 +436,6 @@
       ${histHtml(g)}
       <div class="cap-board" aria-hidden="true"></div>
       <div class="cap-opp">
-        <div class="cap-who"><span class="cap-who__av">${esc(nameOf(g, op).slice(-2))}</span>${setsDots(g, op)}${bank(g, op)}</div>
         <div class="cap-ohand" aria-label="${esc(nameOf(g, op))} 손패 ${g.handCount[op]}장" style="--n:${backs}">${Array.from({ length: backs }, (_, j) => `<span class="cap-ohand__c" style="--j:${j}">${back("")}</span>`).join("")}<b class="cap-ohand__n">${g.handCount[op]}</b></div>
         <div class="cap-field" aria-label="${esc(nameOf(g, op))} 부동산">${groups(g, op, false)}</div>
       </div>
@@ -417,16 +447,16 @@
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
       <div class="cap-mine">
-        <div class="cap-who"><span class="cap-who__av is-me"${!ended && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}>${esc(nameOf(g, me).slice(-2))}</span>${setsDots(g, me)}${bank(g, me)}</div>
         <div class="cap-field" aria-label="내 부동산">${groups(g, me, true)}</div>
       </div>
       <div class="cap-hand${S.discard ? " is-discard" : ""}">${g.hand.length ? g.hand.map((id, i) => `<span class="cap-slot" data-slot="${id}" style="--i:${i};--n:${g.hand.length}">${face(id, { cls: (S.discard && S.discard.has(id) ? "is-picked" : "") + isNew("h", id), attr: " data-hand=\"1\"" })}</span>`).join("") : ""}</div>
+      ${statHtml(g, op, false)}${statHtml(g, me, true)}
       ${pendingHtml(g)}
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
-      ${S.spot ? spotHtml(S.spot) : ""}
+      ${S.spot && !(g.pending && g.pending.kind === "defense" && g.pending.action.card === S.spot.id) ? spotHtml(S.spot, g.pending && g.pending.kind === "defense") : ""}
       ${ended ? (JJ.capitalJuice ? JJ.capitalJuice.overHtml(g, S.rv, record()) : `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>`) : ""}
-      <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p></div>`;
+      <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p><button class="cap-rotate__back" type="button" data-close-play>← 대기 화면</button></div>`;
   }
 
   // 턴 끝 = 두 면 메달(앞 금빛 END TURN · 뒤 네이비 OPPONENT) — 차례가 바뀌면 뒤집힘 (사용자 2026-12-20 「영어로 · 누르면 뒤집어지는 이펙트」)
@@ -457,24 +487,36 @@
     if (!p) return "";
     if (p.kind === "defense") {
       const a = p.action, w = p.window;
-      const what = `${esc(nameOf(g, p.attacker))} → ${esc(nameOf(g, p.target))} · ${esc(cname(a.card))}${a.amount ? " $" + a.amount : ""}`;
       const iAnswer = w.by === me;
+      // 흰 상자 없이 어두운 판 위에 공격 카드만 크게(후광) · 옆에 남은 시간 고리 · 동그란 단추 둘
+      // (사용자 2026-12-20 「방어 상황 세련되게 · 조잡하다」「카드를 크게 · 글 넣지 말고」) — 카드 고르기 창과 같은 말씨
+      const SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg>';
+      const TAKE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.5 19 7"/></svg>';
       let acts = "";
       if (iAnswer && !w.answer) {
         const no = g.hand.find((id) => card(id).act === "no");
-        acts = `<div class="cap-row">${no != null ? `<button class="btn btn--primary" type="button" data-respond="no" data-card="${no}">거래 거부 쓰기</button>` : `<button class="btn" type="button" disabled>거래 거부 없음</button>`}<button class="btn btn--ghost" type="button" data-respond="accept">받아들이기</button></div>`;
-      } else if (iAnswer) acts = `<p class="cap-def__s">${w.answer === "no" ? "거래거부를 냈어요" : "받아들였어요"}</p>`;
-      else acts = `<p class="cap-def__s">${esc(nameOf(g, w.by))}의 응답 시간</p>`;
-      const head = w.idx > 1 ? `${p.nos}번 막힘 · ${iAnswer ? "다시 막을까요?" : "상대가 다시 막을지 고르는 중"}` : iAnswer ? "공격을 받았어요" : "상대 응답 기다리는 중";
-      const tgt = a.type === "rent" ? `<p class="cap-def__s"><span data-c="${a.color}" class="cap-dot"></span>${esc(colorName(a.color))} 임대료 · ${card(a.card).colors === "*" ? "상대 1명" : "모든 상대"}에게${a.doubles && a.doubles.length ? ` · 2배 ×${a.doubles.length}` : ""}</p>` : "";
-      return `<div class="cap-def" data-deadline="${w.deadline}" data-opened="${w.openedAt}"><div class="cap-def__box">
-        ${face(a.card, { tag: "span", cls: "cap-def__card" })}
-        <p class="cap-def__t">${esc(head)}</p><p class="cap-def__w">${what}</p>${tgt}
-        <div class="cap-timer"><i></i></div><p class="cap-def__sec"><b data-sec>5</b>초</p>${acts}</div></div>`;
+        acts = `<div class="cap-duel__acts">
+          ${no != null ? `<button class="cap-duel__btn is-block" type="button" data-respond="no" data-card="${no}"><span class="cap-duel__face">${SHIELD}</span><span class="cap-duel__lab">막기</span></button>` : ""}
+          <button class="cap-duel__btn is-take" type="button" data-respond="accept"><span class="cap-duel__face">${TAKE}</span><span class="cap-duel__lab">받기</span></button></div>`;
+      }
+      const state = iAnswer ? (w.answer ? (w.answer === "no" ? "막았어요" : "받았어요") : w.idx > 1 ? "다시 막을까요?" : "막을까요?") : w.idx > 1 ? "상대가 다시 고르는 중" : "상대가 고르는 중";
+      return `<div class="cap-def cap-duel${iAnswer && !w.answer ? " is-mine" : ""}" data-state="${w.state}" data-deadline="${w.deadline}" data-opened="${w.openedAt}">
+        <div class="cap-duel__card${S.spot && S.spot.id === a.card ? ` cap-spot--${S.spot.fx}" style="--d:${S.spot.d}` : ""}"><span class="cap-duel__halo" aria-hidden="true"></span>${S.spot && S.spot.id === a.card ? fxParts(S.spot) : ""}${face(a.card, { tag: "span", cls: "cap-def__card", color: a.color })}${a.amount ? `<b class="cap-duel__amt"><small>$</small>${a.amount}</b>` : ""}</div>
+        <div class="cap-duel__side">
+          <div class="cap-duel__ring" role="timer" aria-label="남은 시간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" data-ring/></svg><b data-sec>5</b></div>
+          <p class="cap-duel__state">${esc(state)}</p>
+          <span class="cap-timer" hidden><i></i></span>
+          ${acts}
+        </div></div>`;
     }
     if (p.kind === "pay") {
-      if (p.from === me) return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(REASON[p.reason] || "지불")} $${p.amount} 내기</p><button class="btn btn--primary" type="button" data-pay-open>카드 고르기</button></div></div>`;
-      return `<div class="cap-def cap-def--pay"><div class="cap-def__box"><p class="cap-def__t">${esc(nameOf(g, p.from))}가 $${p.amount} 낼 카드를 고르는 중</p></div></div>`;
+      // 판을 가리지 않는 작은 띠(사용자 2026-12-20 「이건 왜 계속 뜨냐」) — 현금으로 되면 저절로 냄, 모자랄 때만 부동산 고르기
+      if (p.from === me) {
+        const cash = cashPlan(p.assets.bank, p.amount);
+        return cash ? `<div class="cap-paytag" role="status"><span>${esc(REASON[p.reason] || "지불")} $${p.amount}</span><b>현금으로 내는 중…</b></div>`
+          : `<div class="cap-paytag"><span>${esc(REASON[p.reason] || "지불")} $${p.amount} · 현금이 모자라요</span><button class="cap-paytag__btn" type="button" data-pay-open>부동산 고르기</button></div>`;
+      }
+      return `<div class="cap-paytag" role="status"><span>${esc(nameOf(g, p.from))}가 $${p.amount} 내는 중</span></div>`;
     }
     return "";
   }
@@ -604,25 +646,66 @@
     if (S && S.layer && S.layer.querySelector(".is-played") && !S.busy) draw();   // 끌어 놓고 고르는 창을 닫으면 카드를 손패로
   }
 
+  // 필드를 한 화면에(사용자 2026-12-20 「한 눈에 보게 · 스크롤 하게 하지마」): 넘치면 메달 크기(--fit)를 줄여 폭에 맞춤
+  function fitFields() {
+    if (!S || !S.layer) return;
+    S.layer.querySelectorAll(".cap-field").forEach((f) => {
+      f.style.setProperty("--fit", "1");
+      for (let i = 0; i < 3; i++) {
+        const over = f.scrollWidth - f.clientWidth;
+        if (over <= 1) break;
+        const cur = Number(f.style.getPropertyValue("--fit")) || 1;
+        f.style.setProperty("--fit", String(Math.max(0.35, cur * (f.clientWidth / f.scrollWidth) * 0.97).toFixed(3)));
+      }
+    });
+  }
+  // 현금으로 낼 묶음: 금액 이상 중 가장 적게 넘치는 것(같으면 장 수 적게) — 은행 합계가 모자라면 null
+  function cashPlan(ids, need) {
+    if (!ids || !ids.length || sumIds(ids) < need) return null;
+    let best = { 0: [] };
+    ids.forEach((id) => {
+      const v = card(id).value, next = Object.assign({}, best);
+      Object.keys(best).forEach((k) => { const t = Number(k) + v, cand = best[k].concat(id); if (!next[t] || next[t].length > cand.length) next[t] = cand; });
+      best = next;
+    });
+    const sums = Object.keys(best).map(Number).filter((t) => t >= need).sort((x, y) => x - y);
+    return sums.length ? best[sums[0]] : null;
+  }
   // 지불: 글 목록 대신 낼 수 있는 카드를 그대로 펼쳐 눌러서 고름 (사용자 2026-12-19 「카드가 뜨게 · 텍스트 말고 · 한눈에」 v6.1)
   function openPay() {
     const g = G(), p = g.pending, a = p.assets;
-    S.paySel = new Set();
+    S.paySel = new Set(a.bank);   // 현금은 먼저 모두 골라 둠(현금 먼저 · 모자란 만큼만 부동산)
     S.payFor = p.id;
     const d = S.layer.querySelector("[data-dlg]");
     d.classList.remove("cap-dlg--pick");
-    const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}">${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
-    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
+    const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
+    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "은행" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
       <div class="cap-paymeter"><b>${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span></div>
       ${sec("은행", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}
       <button class="btn btn--primary cap-paysend" type="button" data-pay-send>내기</button></div>`;
     if (!d.open) d.showModal();
+    const sum = sumIds(Array.from(S.paySel)), bar = d.querySelector("[data-paybar]"), out = d.querySelector("[data-paysum]");
+    if (out) out.textContent = String(sum);
+    if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, p.amount))})`; bar.parentNode.classList.toggle("is-full", sum >= p.amount); }
   }
-  // 내가 낼 차례가 되면 바로 카드 고르기 창 (한 번만)
+  // 내가 낼 차례가 되면(한 번만): 현금으로 되면 잠깐 보여 주고 저절로 냄 · 가진 게 모자라면 전부 냄 · 아니면 부동산 고르기 창
+  // (사용자 2026-12-20 「돈으로 먼저 계산하고 돈이 없으면 부동산이 뜨게」)
   function autoPay() {
     const g = G(), p = g && g.pending;
     if (!p || p.kind !== "pay" || p.from !== g.me || S.payFor === p.id || S.busy) return;
+    S.payFor = p.id;
+    const a = p.assets, cash = cashPlan(a.bank, p.amount);
+    const all = a.bank.concat(a.field);
+    const go = (ids, msg) => setTimeout(() => {
+      const now = G(), q = now && now.pending;
+      if (!S || !q || q.id !== p.id || q.from !== now.me) return;
+      if (S.busy) { S.payFor = null; return; }   // 다른 요청 중이면 다음 화면에서 다시
+      send({ t: "pay", cards: ids });
+      if (msg) JJ.toast(msg);
+    }, 900);
+    if (cash) return go(cash, `현금 $${sumIds(cash)}로 ${REASON[p.reason] || "지불"} $${p.amount}를 냈어요`);
+    if (sumIds(all) <= p.amount) return go(all, all.length ? `가진 카드 $${sumIds(all)}를 모두 냈어요` : "낼 카드가 없어요");
     openPay();
   }
 
@@ -643,7 +726,33 @@
       if (btn && btn.isConnected) btn.disabled = false;
     }
   }
-  const send = (cmd, btn) => op("cmd", { cmd, ver: G().ver }, btn);
+  // 내 화면에 먼저 놓기(사용자 2026-12-20 「반응시간이 느리다」): 은행에 넣기 · 부동산 놓기처럼 결과가 뻔한 것만
+  // 서버(Apps Script) 답을 기다리지 않고 지금 보고 있는 화면 자료를 고쳐 바로 그림 — 답이 오면 서버 화면으로 덮어씀, 거절되면 op 가 다시 불러와 되돌림
+  function optimistic(cmd) {
+    const g = G();
+    if (!g || cmd.t !== "play" || (cmd.as !== "bank" && cmd.as !== "prop") || g.pending || !g.turn || g.turn.seat !== g.me || g.turn.left < 1) return;
+    const id = cmd.card, c = card(id), me = g.me, at = g.hand.indexOf(id);
+    if (at < 0) return;
+    let color = null;
+    if (cmd.as === "prop") {
+      color = c.kind === "prop" ? c.color : cmd.color;
+      if (!color || (c.kind !== "prop" && c.kind !== "wild")) return;
+    }
+    g.hand.splice(at, 1);
+    if (g.handCount) g.handCount[me] = g.hand.length;
+    g.turn.left -= 1; g.turn.plays += 1;
+    if (cmd.as === "bank") g.bank[me].push(id);
+    else {
+      const rent = K().COLORS[color].rent;
+      let gr = g.field[me].find((x) => x.color === color && !x.complete);
+      if (!gr) { gr = { id: "opt-" + id, color, cards: [], house: null, hotel: null, complete: false, rent: rent[0] }; g.field[me].push(gr); }
+      gr.cards.push(id);
+      gr.complete = gr.cards.length >= rent.length;
+      gr.rent = rent[Math.min(gr.cards.length, rent.length) - 1];
+    }
+    draw();
+  }
+  const send = (cmd, btn) => { const ver = G().ver; optimistic(cmd); return op("cmd", { cmd, ver }, btn); };
 
   /* ---------- 받은 화면 적용 · 그리기 ---------- */
   function apply(rv) {
@@ -683,22 +792,35 @@
     requestAnimationFrame(() => net().call("cmd", { cmd: { t: "ack", win: p.win } }).then((rv) => apply(rv)).catch(() => {}));
   }
   // 액션 · 임대료 · 와일드 연출: 서버 기록(log)에 새로 생긴 것만, 마지막 한 장만 · 1.5초 넘게 지난 것은 틀지 않음
-  const SPOT_MS = 1100;
+  const SPOT_MS = 1500;
+  const FX_SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/></svg>';
+  // 카드마다 다른 발동 효과(사용자 2026-12-20 「액션카드들에 맞게 효과가 발동하는 느낌」) — fx: 효과 종류, lab: 큰 숫자 한 마디, d: 흐르는 방향(1 = 아래 내 쪽으로)
   function spotFrom(fresh, g) {
     const now = serverNow();
-    const e = fresh.filter((x) => ["attack", "action", "build", "steal", "swap", "buyout"].includes(x.type) && x.card != null && now - (x.t || 0) < 1500).pop();
+    const e = fresh.filter((x) => (["attack", "action", "build", "steal", "swap", "buyout"].includes(x.type) || (x.type === "defenseResult" && x.answer === "no")) && now - (x.t || 0) < 1500).pop();
     if (!e) return;
-    const who = nameOf(g, e.seat), tg = nameOf(g, 1 - e.seat);
-    let text = `${who} · ${cname(e.card)}`, c = null;
-    if (e.type === "attack" && e.act === "rent") { c = e.color; text = `${who} → ${tg} · ${colorName(e.color)} 임대료 $${e.amount}${e.doubles && e.doubles.length ? " (2배)" : ""}`; }
-    else if (e.type === "attack" && e.amount) text = `${who} → ${tg} · ${cname(e.card)} $${e.amount}`;
-    else if (e.type === "attack") text = `${who} → ${tg} · ${cname(e.card)}`;
-    S.spot = { id: e.card, text, c, k: e.seq };
+    const seat = e.type === "defenseResult" ? e.by : e.seat;
+    const id = e.card != null ? e.card : e.take != null ? e.take : e.cards && e.cards[0];
+    if (id == null) return;
+    const who = nameOf(g, seat), tg = nameOf(g, 1 - seat);
+    let text = `${who} · ${cname(id)}`, c = null, fx = "plain", lab = "";
+    if (e.type === "attack" && e.act === "rent") { c = e.color; fx = "money"; lab = "$" + e.amount; text = `${who} → ${tg} · ${colorName(e.color)} 임대료 $${e.amount}${e.doubles && e.doubles.length ? " (2배)" : ""}`; }
+    else if (e.type === "attack" && e.amount) { fx = e.act === "bday" ? "party" : "stamp"; lab = "$" + e.amount; text = `${who} → ${tg} · ${cname(e.card)} $${e.amount}`; }
+    else if (e.type === "attack") { fx = "aim"; text = `${who} → ${tg} · ${cname(e.card)}`; }
+    else if (e.type === "defenseResult") { fx = "shield"; text = `${who} · 거래 거부`; }
+    else if (e.type === "steal") { fx = "snatch"; text = `${who} · ${cname(id)}`; }
+    else if (e.type === "swap") { fx = "swap"; text = `${who} ⇄ ${tg}`; }
+    else if (e.type === "buyout") { fx = "sweep"; c = e.color; text = `${who} · ${colorName(e.color)} 세트`; }
+    else if (e.type === "build") { fx = "build"; lab = e.act === "hotel" ? "+$4" : "+$3"; }
+    else if (e.type === "action" && e.act === "draw2") { fx = "deal"; lab = "+2"; }
+    else if (e.type === "action" && e.act === "double") { fx = "double"; lab = "×2"; }
+    S.spot = { id, text, c, k: e.seq, fx, lab, d: seat === g.me ? 1 : -1 };
     clearTimeout(S.spotT);
     S.spotT = setTimeout(() => { if (S && S.spot && S.spot.k === e.seq) { S.spot = null; draw(); } }, SPOT_MS);
   }
-  function spotHtml(sp) {
-    return `<div class="cap-spot" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms">${face(sp.id, { tag: "span" })}<p class="cap-spot__t">${sp.c ? `<i data-c="${sp.c}"></i>` : ""}${esc(sp.text)}</p></div></div>`;
+  const fxParts = (sp) => `<span class="cap-spot__fx" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}${sp.fx === "shield" ? `<span class="cap-spot__ico">${FX_SHIELD}</span>` : sp.fx === "swap" ? `<span class="cap-spot__ico">${TURN}</span>` : ""}</span>`;
+  function spotHtml(sp, top) {
+    return `<div class="cap-spot cap-spot--${sp.fx}${top ? " is-top" : ""}" style="--d:${sp.d}" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms"><span class="cap-spot__card">${fxParts(sp)}${face(sp.id, { tag: "span" })}${sp.lab ? `<b class="cap-spot__lab">${esc(sp.lab)}</b>` : ""}</span><p class="cap-spot__t">${sp.c ? `<i data-c="${sp.c}"></i>` : ""}${esc(sp.text)}</p></div></div>`;
   }
   function flash(text, ms) {
     S.flash = text;
@@ -770,6 +892,7 @@
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
     dealIn();
+    fitFields();
     autoPay();
     tickTimer();
     turnClock();
@@ -818,12 +941,14 @@
     cancelAnimationFrame(S.raf);
     const el = S.layer && S.layer.querySelector(".cap-def[data-deadline]");
     if (!el) return;
-    const dl = Number(el.dataset.deadline), op0 = Number(el.dataset.opened), bar = el.querySelector(".cap-timer i"), sec = el.querySelector("[data-sec]");
+    const dl = Number(el.dataset.deadline), op0 = Number(el.dataset.opened), bar = el.querySelector(".cap-timer i"), sec = el.querySelector("[data-sec]"), ring = el.querySelector("[data-ring]");
     const preparing = el.dataset.state === "preparing";
     const step = () => {
       if (preparing) { bar.style.transform = "scaleX(1)"; sec.textContent = "5"; return; }   // 아직 시작 전: 5초 그대로
       const left = Math.max(0, dl - serverNow());
-      bar.style.transform = `scaleX(${Math.min(1, left / Math.max(1, dl - op0))})`;
+      const k = Math.min(1, left / Math.max(1, dl - op0));
+      bar.style.transform = `scaleX(${k})`;
+      if (ring) { ring.style.strokeDashoffset = String(100 - k * 100); ring.classList.toggle("is-low", left <= 2000); }
       sec.textContent = String(Math.ceil(left / 1000));
       if (left > 0) S.raf = requestAnimationFrame(step);
     };
@@ -865,8 +990,8 @@
     const g = G();
     if (t.matches("[data-demo-as]")) { closeSheet(); net().emu.setAs(Number(t.dataset.demoAs)); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
     if (t.matches("[data-demo-reset]")) { closeSheet(); net().demo.on(demoDoc, true); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
-    if (t.matches("[data-again-play]")) { closeSheet(); S.open = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
-    if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; draw(); return; }
+    if (t.matches("[data-again-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
+    if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
     if (t.matches("[data-music]")) { toggleMusic(); return; }
@@ -1115,7 +1240,7 @@
       window.open(u.toString(), "_blank"); return;
     }
     if (t.matches("[data-emu-reset]")) { net().emu.reset(); S.rv = null; S.lastSeq = -1; refresh(); return; }
-    if (t.matches("[data-open-play]")) { S.open = true; draw(); return; }
+    if (t.matches("[data-open-play]")) { S.open = true; S.autoOpen = false; draw(); return; }
     if (t.matches("[data-again]")) { again(t); return; }
     if (t.dataset.op) op(t.dataset.op, {}, t);
   }
@@ -1186,13 +1311,16 @@
       const demo = !!(params && params.game === "demo");
       if (demo) net().demo.on(demoDoc);
       if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(true);   // 경기 화면에 있는 동안 배경음악
-      S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
+      S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: demo || !tall(), autoOpen: !demo && tall(), busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
       const onLobby = (e) => onLobbyClick(e);
       root.addEventListener("click", onLobby);
       const onTog = (e) => { if (S && e.target.matches && e.target.matches("[data-emu-box]")) S.emuOpen = e.target.open; };
       root.addEventListener("toggle", onTog, true);
       const onVis = () => { if (!document.hidden) refresh(); else schedule(); };
       document.addEventListener("visibilitychange", onVis);
+      // 휴대폰을 세로로 들고 들어오면 대기 화면부터(사용자 2026-12-20 「게임하기 전에는 이러지 말자」) — 가로로 돌리면 진행 중인 경기 화면이 열림
+      const onFit = () => { if (S && S.autoOpen && !tall()) { S.autoOpen = false; S.open = true; draw(); } requestAnimationFrame(fitFields); };   // 화면을 돌리거나 크기가 바뀌면 필드 다시 맞춤
+      window.addEventListener("resize", onFit);
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
       const offSub = net().subscribe && !demo ? net().subscribe((v) => apply(v)) : () => {};
@@ -1213,6 +1341,7 @@
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("resize", onFit);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
