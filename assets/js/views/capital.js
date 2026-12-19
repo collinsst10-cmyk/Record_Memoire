@@ -343,7 +343,14 @@
         <button class="btn btn--sm btn--ghost" type="button" data-open-other>새 탭에서 ${esc(ro(users[1 - net().emu.as()].name))}</button>
         <button class="btn btn--sm btn--ghost" type="button" data-emu-reset>기록 지우기</button></div>
       </details>` : "";
-    if (!rv) return `<div class="cap-lobby"><div class="cap-table is-loading"><p class="cap-table__state">불러오는 중…</p></div>${emuBar}</div>`;
+    // 로딩: 카드 뒷면 다섯 장이 차례로 들썩이는 덱 + 이름 · 상태 (사용자 2026-12-20 「로딩화면 제대로 만들어라」)
+    // 5초가 넘으면 서버(Apps Script)가 깨어나는 중이라는 한 줄이 이어서 나타남 — CSS 지연만, 진행률은 지어내지 않음
+    if (!rv) return `<div class="cap-lobby"><div class="cap-table is-loading" role="status" aria-live="polite"><div class="cap-load">
+        <span class="cap-load__deck" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<span class="cap-back cap-load__c" style="--i:${i}"></span>`).join("")}</span>
+        <p class="cap-load__brand">MÉMOIRE <i>CAPITAL</i></p>
+        <p class="cap-load__msg">테이블을 준비하고 있어요<span class="cap-load__dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+        <p class="cap-load__slow">처음 열 때는 서버가 깨어나느라 몇 초 더 걸려요</p>
+      </div></div>${emuBar}</div>`;
     const r = rv.room;
     const m = matchState(r);
     const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
@@ -391,6 +398,7 @@
         ${S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
         ${connHtml(g)}
         ${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}
+        ${musicBtn("cap-x")}
         <button class="cap-x cap-snd" type="button" data-sound aria-pressed="${JJ.capitalSound && JJ.capitalSound.on() ? "true" : "false"}" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${JJ.capitalSound && JJ.capitalSound.on() ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="m16 9 5 6m0-6-5 6"/>'}</svg></button>
         <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
       </div>
@@ -775,6 +783,7 @@
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
+    if (t.matches("[data-music]")) { toggleMusic(); return; }
     if (t.matches("[data-sound]")) { if (JJ.capitalSound) JJ.capitalSound.toggle(); draw(); return; }
     if (t.matches("[data-resign]")) {
       if (S.resignArm && Date.now() - S.resignArm < 3000) { S.resignArm = 0; send({ t: "resign" }, t); }
@@ -1000,6 +1009,7 @@
   function onLobbyClick(e) {
     const t = e.target.closest("button");
     if (!t || !S) return;
+    if (t.matches("[data-music]") && !(S.layer && S.layer.contains(t))) { toggleMusic(); return; }
     if (t.dataset.as != null) { net().emu.setAs(Number(t.dataset.as)); S.lastSeq = -1; S.rv = null; draw(); refresh(); return; }
     if (t.matches("[data-open-other]")) {
       const u = new URL(location.href); u.searchParams.set("as", String(1 - net().emu.as()));
@@ -1055,6 +1065,14 @@
   }
   const demoBar = () => `<span class="cap-demo" role="group" aria-label="둘러보기 판"><b>둘러보기</b>${net().emu.users().map((u, i) => `<button type="button" data-demo-as="${i}" aria-pressed="${net().emu.as() === i}">${esc(u.name)}</button>`).join("")}<button type="button" data-demo-reset aria-label="처음부터">↺</button></span>`;
 
+  // 배경음악 단추(음표) — 경기 화면 위 막대 · 머리 줄
+  const MUSIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
+  const musicBtn = (cls) => { const on = !!(JJ.capitalSound && JJ.capitalSound.bgm && JJ.capitalSound.bgm.on()); return `<button class="${cls} cap-music${on ? "" : " is-off"}" type="button" data-music aria-pressed="${on}" aria-label="배경음악 ${on ? "끄기" : "켜기"}">${MUSIC}</button>`; };
+  function toggleMusic() {
+    if (!JJ.capitalSound || !JJ.capitalSound.bgm) return;
+    const on = JJ.capitalSound.bgm.toggle();
+    document.querySelectorAll("[data-music]").forEach((b) => { b.classList.toggle("is-off", !on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", "배경음악 " + (on ? "끄기" : "켜기")); });
+  }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
     title: "MÉMOIRE CAPITAL",
@@ -1062,12 +1080,13 @@
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
-          <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
+          <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;
     },
     mount(root, params) {
       const demo = !!(params && params.game === "demo");
       if (demo) net().demo.on(demoDoc);
+      if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(true);   // 경기 화면에 있는 동안 배경음악
       S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
       const onLobby = (e) => onLobbyClick(e);
       root.addEventListener("click", onLobby);
@@ -1096,6 +1115,7 @@
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
+        if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(false);   // 화면을 떠나면 배경음악 끝
         if (JJ.capitalVoice) JJ.capitalVoice.stop();   // 음성대화도 끝(capital-voice.js)
         clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf); clearInterval(S.clockT);
         if (S.layer) S.layer.remove();
