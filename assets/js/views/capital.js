@@ -602,6 +602,28 @@
   // 고르기 창의 「취소」(사용자 2026-12-20 v6.2.2 「이런 느낌으로 카드 사용방식을 선택」): 왼쪽 은행에(금화) · 오른쪽 쓰기 선택 아래에 붉은 동그라미.
   //   누르면 카드가 원래 자리(손패)로 되돌아가며 창이 닫힘(cancelPick). 보기만 하는 창(선택 없음)은 오른쪽 위 × 그대로.
   const cancelTok = (i) => `<button class="cap-pick__tok is-cancel" type="button" data-pick-cancel style="--i:${i}" aria-label="취소"><span class="cap-pick__face"><b>×</b></span><span class="cap-pick__lab">취소</span></button>`;
+  // 입체감(사용자 2026-12-20 「카드들 입체감」): 크게 띄운 카드가 손가락 · 마우스를 따라 살짝 기울고 빛이 미끄러짐.
+  //   손을 떼면 제자리로, 가만히 있으면 CSS 가 아주 천천히 흔들어 줌. 창 요소는 열 때마다 새로 그려지므로 정리할 이벤트 없음.
+  function tiltOn(pk) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const tl = pk.querySelector(".cap-pick__tilt");
+    if (!tl) return;
+    const move = (e) => {
+      const r = tl.getBoundingClientRect();
+      const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+      const y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+      tl.style.setProperty("--ry", `${(x * 9).toFixed(2)}deg`);
+      tl.style.setProperty("--rx", `${(-y * 7).toFixed(2)}deg`);
+      tl.style.setProperty("--gx", `${(50 + x * 40).toFixed(1)}%`);
+      tl.style.setProperty("--gy", `${(50 + y * 40).toFixed(1)}%`);
+      tl.classList.add("is-tilt");
+    };
+    const rest = () => { tl.classList.remove("is-tilt"); tl.style.removeProperty("--rx"); tl.style.removeProperty("--ry"); };
+    tl.addEventListener("pointermove", move);
+    tl.addEventListener("pointerdown", move);
+    tl.addEventListener("pointerleave", rest);
+    tl.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") rest(); });
+  }
   // 카드가 화면 어디서 왔는지(손패 · 기록 줄 · 필드): 고르기 창 밖의 같은 카드 번호 중 보이는 것
   function pickSource(id) {
     if (id == null || !S || !S.layer) return null;
@@ -646,7 +668,7 @@
     return `<div class="cap-pick${bank ? " has-bank" : ""}${play ? " has-play" : ""}${cx ? " cancel-" + cx : ""}" data-pick-bg>
       ${items.length ? "" : `<button class="cap-pick__x" type="button" data-dlg-close aria-label="닫기">×</button>`}
       ${bank ? `<div class="cap-pick__side cap-pick__side--bank">${bank}</div>` : cx === "left" ? `<div class="cap-pick__side cap-pick__side--bank">${cTok}</div>` : ""}
-      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span>${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}${pips}${cx === "under" ? `<span class="cap-pick__under">${cTok}</span>` : ""}
+      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span><span class="cap-pick__tilt">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}<i class="cap-pick__glare" aria-hidden="true"></i></span>${pips}${cx === "under" ? `<span class="cap-pick__under">${cTok}</span>` : ""}
         ${info && info.length ? `<dl class="cap-pick__info">${info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div>
       ${play || dbls.length > 1 || cx === "right" ? `<div class="cap-pick__side cap-pick__side--play">
         ${dbls.length > 1 ? `<div class="cap-pick__dbl" role="group" aria-label="임대료 2배 카드 함께">${dbls.map((k) => `<button type="button" data-dbl="${k}" aria-pressed="${k === dbl}">×${Math.pow(2, k)}</button>`).join("")}</div>` : ""}
@@ -673,6 +695,7 @@
         d.showModal();
         // 여는 순간: 카드가 원래 자리(손패 · 기록 줄)에서 가운데로 날아와 커짐
         const pk = d.querySelector(".cap-pick"), zc = pk && pk.querySelector(".cap-card--zoom");
+        if (pk) tiltOn(pk);
         if (src && zc && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           const a = zc.getBoundingClientRect(), b = src.getBoundingClientRect();
           pk.style.setProperty("--from-x", `${(b.left + b.width / 2 - (a.left + a.width / 2)).toFixed(0)}px`);
