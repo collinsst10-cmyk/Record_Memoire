@@ -200,6 +200,43 @@ function debtGame({ joanNo = 1, junhoNo = 0, noAck = false } = {}) {
 }
 const stripVol = (g) => { const o = JSON.parse(JSON.stringify(g)); delete o.now; return o; };
 
+ok("차례 시간제한 60초(v6.1): 넘기면 저절로 차례 끝 · 마감 시각을 due 로 알려 줌", () => {
+  const s = started(21);
+  const ver = G(s, J).ver;
+  s.call(J, { op: "cmd", cid: "x", ver, cmd: { t: "pick", slot: 0 } });
+  s.call(O, { op: "cmd", cid: "y", ver, cmd: { t: "pick", slot: 1 } });
+  const g = st(s), seat = g.turn.seat, dl = g.turn.deadline;
+  assert.ok(dl > s.now() && dl - s.now() <= C.RULES.turnMs, "마감 시각");
+  assert.strictEqual(G(s, J).due, dl, "기기가 마감에 tick 을 보내도록");
+  s.at(dl - 1); s.call(J, { op: "state" });
+  assert.strictEqual(st(s).turn.seat, seat, "마감 전에는 그대로");
+  s.at(dl + 1); s.call(J, { op: "state" });
+  const g2 = st(s);
+  assert.strictEqual(g2.turn.seat, 1 - seat, "차례가 넘어감");
+  assert.ok(g2.log.some((e) => e.type === "end" && e.auto && e.seat === seat), "자동 끝 기록");
+  assert.ok(g2.hands[seat].length <= C.RULES.handLimit, "7장 이하");
+  assert.ok(C.census(g2).ok);
+});
+ok("차례 시계는 공격 · 지불 동안 멈추고, 끝나면 적어도 15초 남김", () => {
+  const { s, doc } = scenario(({ g, take }) => {
+    g.hands[0] = take((c) => c.act === "debt", 1);
+    g.hands[1] = take((c) => c.kind === "cash" && c.value === 1, 2);
+    g.bank[1] = take((c) => c.kind === "cash" && c.value === 5, 1);
+  });
+  doc.room.game.turn.deadline = T0 + 8000;
+  load(s, doc);
+  s.at(T0);
+  assert.ok(!cmd(s, J, { t: "play", card: st(s).hands[0][0], as: "action" }).error);
+  assert.ok(!ack(s, O).error);
+  s.at(T0 + 30000); s.call(J, { op: "state" });   // 마감(8초)이 지났지만 지불 중이라 그대로
+  assert.strictEqual(st(s).turn.seat, 0);
+  assert.strictEqual(st(s).pending && st(s).pending.kind, "pay");
+  const five = st(s).bank[1][0];
+  assert.ok(!s.call(O, { op: "cmd", cid: s.nextCid(), ver: G(s, O).ver, cmd: { t: "pay", cards: [five] } }).error);
+  const t = st(s).turn;
+  assert.strictEqual(t.seat, 0);
+  assert.ok(t.deadline >= s.now() + C.RULES.resumeMinMs, "다시 갈 때 15초 이상");
+});
 ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
   const s = debtGame({ joanNo: 1 });
   const before = stripVol(G(s, J));
@@ -581,6 +618,25 @@ ok("카드 106장 매핑(manifest): 모든 카드에 디자인 하나 · 중복�
   C.CARDS.forEach((c, id) => { if (c.kind === "cash") assert.ok(A.MONEY[c.value], "돈 색 없음 $" + c.value); assert.ok(A.name(C, id), "이름 없음 " + id); });
   assert.ok(fs.existsSync(path.join(__dirname, "..", A.BACK.img)));
 });
+ok("승패 기록(v6.1): 끝난 순간 한 번만 · 닫고 새로 해도 쌓임 · 예전 기록으로 처음 값", () => {
+  const s = started(5);
+  const ver = G(s, J).ver;
+  s.call(J, { op: "cmd", cid: "p1", ver, cmd: { t: "pick", slot: 0 } });
+  s.call(O, { op: "cmd", cid: "p2", ver, cmd: { t: "pick", slot: 1 } });
+  assert.ok(!cmd(s, O, { t: "resign" }).error);
+  let v = V(s, J);
+  assert.deepStrictEqual(v.stats[J.email], { w: 1, l: 0 });
+  assert.deepStrictEqual(v.stats[O.email], { w: 0, l: 1 });
+  V(s, O); V(s, J);   // 다시 읽어도 늘지 않음
+  s.call(J, { op: "close", cid: "x1" });
+  assert.strictEqual(V(s, O).stats[J.email].w, 1);
+  // 기록 칸이 없던 저장본: 지난 경기 목록으로 처음 값
+  const doc = { room: null, past: [{ result: "win", host: J.email, guest: O.email, winner: O.email }, { result: "declined", host: J.email, guest: O.email, winner: null }] };
+  const r = C.handle(doc, J, { op: "state" }, 1, ALLOWED, 1);
+  assert.deepStrictEqual(r.view.stats[O.email], { w: 1, l: 0 });
+  assert.deepStrictEqual(r.view.stats[J.email], { w: 0, l: 1 });
+});
+
 console.log(`통과 ${pass}개`);
 
 // ---------- Apps Script 서버 흉내: Code.gs 를 그대로 읽어 capital_ (속성 나눠 저장 · 캐시 · 잠금) ----------

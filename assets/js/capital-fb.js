@@ -73,8 +73,9 @@
         if (!closed && cur && cur.due === due) call("tick").catch(() => {});
       }, Math.max(0, due - serverNow()) + 150 + Math.floor(Math.random() * 120));
     }
-    function listen(q, ev, fn) {
-      const off = ev === "child" ? D.onChildAdded(q, fn) : D.onValue(q, fn, () => {});
+    function listen(q, ev, fn, onErr) {
+      const err = onErr || (() => {});
+      const off = ev === "child" ? D.onChildAdded(q, fn, err) : D.onValue(q, fn, err);
       offs.push(off);
       return off;
     }
@@ -115,18 +116,25 @@
         emitStatus();
       });
       listen(D.ref(db, "capital/presence"), "value", (s) => { presence = s.val() || {}; emitStatus(); });
-      listen(D.ref(db, `capital/game/priv/${key}`), "value", (s) => { priv = s.val() ? JSON.parse(s.val()) : null; emitView(); });
+      // 읽기가 거절되면(규칙의 이메일이 다름 등) 기다리지 않고 실패로 — 화면이 멈추지 않고 폴링으로 돌아감 (2026-12-19 v6.0.2)
+      let denied = null;
+      const deny = (what) => (e) => { denied = denied || Object.assign(new Error(`실시간 데이터를 읽지 못했어요(${what}).`), { code: "fb_denied", detail: String(e && (e.code || e.message) || "") }); L.status.forEach((fn) => fn(Object.assign(status(), { broken: denied }))); };
+      listen(D.ref(db, `capital/game/priv/${key}`), "value", (s) => { priv = s.val() ? JSON.parse(s.val()) : null; emitView(); }, deny("내 카드"));
       // 이 기기를 지금 기기로(서버가 sid 를 기록 → 구독에 반영됨)
       const hello = await call("hello");
-      await new Promise((resolve) => {
+      await new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(denied || Object.assign(new Error("실시간 연결이 늦어요."), { code: "fb_timeout" })), o.startTimeout || 8000);
         listen(D.ref(db, "capital/game/pub"), "value", (s) => {
           pub = s.val() ? JSON.parse(s.val()) : null;
           if (!pub && hello && hello.view) resp = hello.view;    // 아직 아무도 쓰지 않은 데이터베이스
           emitView();
+          if (started) return;
           started = true;
+          clearTimeout(t);
           resolve();
-        });
+        }, (e) => { clearTimeout(t); deny("경기판")(e); reject(denied); });
       });
+      if (denied) throw denied;
       return { user, sid, live: hello && hello.live };
     }
 

@@ -94,24 +94,27 @@ JJ.capitalNet = (function () {
   /* ---------- 에뮬레이터 ---------- */
   let emuAs = 0;
   try { emuAs = Number(sessionStorage.getItem(AS_KEY) || new URLSearchParams(location.search).get("as") || 0) === 1 ? 1 : 0; } catch (e) {}
-  function emuDoc() { try { return JSON.parse(localStorage.getItem(EMU_KEY) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
+  // 둘러보기 판(#play--demo, 2026-12-19 v6.1): 이 기기 안 연습 판 — 실제 경기 · 서버 · Firebase 와 무관, 저장 칸도 따로
+  let emuKey = EMU_KEY, demoSaved = null;
+  function emuDoc() { try { return JSON.parse(localStorage.getItem(emuKey) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
   function emuCall(payload) {
     const users = EMU_USERS();
     const doc = emuDoc();
     try {
       const r = CapitalCore.handle(doc, users[emuAs], payload, Date.now(), users.map((u) => u.email), seed());
-      if (r.changed) localStorage.setItem(EMU_KEY, JSON.stringify(doc));
+      if (r.changed) try { localStorage.setItem(emuKey, JSON.stringify(doc)); } catch (e) {}
       return { ok: true, capital: r.view, dup: !!r.dup };
     } catch (e) {
       throw codeErr(e.code || "server_error", e.message, e.view);
     }
   }
-  window.addEventListener("storage", (e) => { if (e.key === EMU_KEY && mode === "emu") listeners.forEach((fn) => fn()); });
+  window.addEventListener("storage", (e) => { if (e.key === emuKey && mode === "emu") listeners.forEach((fn) => fn()); });
 
   /* ---------- 서버 ---------- */
   async function serverCall(payload) {
     try {
       const data = await JJ.cloud.api("capital", payload);
+      if (data && data.capital && data.seen) data.capital.seen = data.seen;   // 폴링 방식의 상대 접속(서버가 본 마지막 시각)
       return data;
     } catch (e) {
       // 서버가 아직 capital 을 모르면(배포 전) 이 기기 에뮬레이터로
@@ -176,15 +179,28 @@ JJ.capitalNet = (function () {
         idToken: async () => { const t = fbToken(); if (!t) throw Object.assign(new Error("다시 로그인해 주세요."), { code: "auth" }); return t; },
       });
       fb.onView((v) => fbSubs.forEach((fn) => fn(v)));
-      fb.onStatus((st) => fbStatus.forEach((fn) => fn(st)));
+      fb.onStatus((st) => { if (st.broken && !fbEmu && fb) { fallBack(st.broken); return; } fbStatus.forEach((fn) => fn(st)); });
       const st = await fb.start();
       if (st.live === false && !fbEmu) {     // 서버에 Firebase 비밀값이 아직 없음 → 예전 방식(폴링)
         const f = fb; fb = null; f.close(); mode = "server"; reason = "no-live";
         listeners.forEach((fn) => fn());
       }
     })();
-    try { await fbStart; } catch (e) { const f = fb; fb = null; fbStart = null; if (f) f.close(); throw e; }
+    try { await fbStart; } catch (e) {
+      if (fbEmu) { const f = fb; fb = null; fbStart = null; if (f) f.close(); throw e; }
+      fallBack(e);   // 실시간이 안 되면 멈추지 않고 폴링으로 (2026-12-19 v6.0.2 「수락이 먹통」)
+    }
     return fbStart;
+  }
+  // 실시간 연결 실패(읽기 거절 · 시간 초과 · 로그인 만료) → 이 화면은 서버 폴링으로 계속
+  let fbError = "";
+  function fallBack(e) {
+    fbError = String((e && e.message) || "") + (e && e.detail ? " · " + e.detail : "");
+    console.warn("[capital] 실시간 연결 실패 → 폴링", fbError);
+    const f = fb; fb = null; fbStart = null; if (f) f.close();
+    mode = "server"; reason = "fb-fail";
+    fbStatus.forEach((fn) => fn(null));
+    listeners.forEach((fn) => fn());
   }
   function fbClose() { if (fb) fb.close(); fb = null; fbStart = null; }
 
@@ -206,8 +222,43 @@ JJ.capitalNet = (function () {
     return data.capital;
   }
 
+  /* ---------- 대전 신청 알림용 가벼운 구독 (2026-12-19 v6.0.2 「대전 신청하면 상대방에게 알림」) ----------
+   * 사이트 어느 메뉴에 있든 방 상태(초대 · 수락)만 받음 — 손패 · 연출 · 접속 표시는 건드리지 않음.
+   * Firebase 공개 경기판만 구독(무료). 안 되면 30초마다 서버에 조용히 물어봄(화면이 보일 때만, 접속 표시에 안 셈). */
+  let watchOn = false;
+  function watch(cb) {
+    if (watchOn || mode === "emu" || fbEmu) return;
+    watchOn = true;
+    const give = (room) => { try { cb(room || null); } catch (e) { console.warn(e); } };
+    let timer = 0;
+    const poll = () => {
+      clearInterval(timer);
+      const tick = async () => {
+        if (document.hidden) return;
+        try { const d = await JJ.cloud.api("capital", { op: "state", peek: 1 }); give(d && d.capital && d.capital.room); } catch (e) {}
+      };
+      tick();
+      timer = setInterval(tick, 30000);
+    };
+    if (!fbReady()) { poll(); return; }
+    (async () => {
+      for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"]) await loadScript(SDK + f);
+      const F = window.firebase;
+      const app = F.apps.find((a) => a.name === "memoire-capital-watch") || F.initializeApp(fbConfig(), "memoire-capital-watch");
+      const token = fbToken();
+      if (!token) throw new Error("no token");
+      await app.auth().signInWithCredential(F.auth.GoogleAuthProvider.credential(token));
+      app.database().ref("capital/game/pub").on("value", (s) => {
+        let pub = null; try { pub = s.val() ? JSON.parse(s.val()) : null; } catch (e) {}
+        const r = pub && pub.room;
+        give(r ? { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names || {} } : null);
+      }, () => poll());
+    })().catch(() => poll());
+  }
+
   return {
     call,
+    watch,
     // 실시간 구독(firebase 방식일 때만 true) — 화면은 이때 폴링하지 않음
     live: () => mode === "firebase",
     subscribe(fn) { fbSubs.add(fn); return () => fbSubs.delete(fn); },
@@ -216,12 +267,22 @@ JJ.capitalNet = (function () {
     close: fbClose,
     mode: () => mode,
     reason: () => reason,
+    fbError: () => fbError,
     onRemote(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emu: {
       as: () => emuAs,
       setAs(i) { emuAs = i ? 1 : 0; try { sessionStorage.setItem(AS_KEY, String(emuAs)); } catch (e) {} },
       users: EMU_USERS,
-      reset() { localStorage.removeItem(EMU_KEY); listeners.forEach((fn) => fn()); },
+      reset() { try { localStorage.removeItem(emuKey); } catch (e) {} listeners.forEach((fn) => fn()); },
+    },
+    demo: {
+      on(make, fresh) {
+        if (!demoSaved) demoSaved = { mode, reason };
+        mode = "emu"; reason = "demo"; emuKey = "jj.capital.demo";
+        try { if (fresh || !localStorage.getItem(emuKey)) localStorage.setItem(emuKey, JSON.stringify(make())); } catch (e) {}
+      },
+      off() { if (!demoSaved) return; mode = demoSaved.mode; reason = demoSaved.reason; demoSaved = null; emuKey = EMU_KEY; },
+      active: () => !!demoSaved,
     },
   };
 })();
