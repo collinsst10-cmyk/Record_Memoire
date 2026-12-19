@@ -81,8 +81,6 @@
 .is-fresh .cj-over__stats > div:first-child { animation-delay: 1900ms; }
 .is-fresh .cj-over__btns { animation-delay: 2500ms; }
 @keyframes cj-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.is-win .cj-over__box::before { content: ""; position: absolute; inset: -40%; z-index: -1; border-radius: 50%; background: conic-gradient(from 0deg, rgba(243, 205, 78, .0) 0 8%, rgba(243, 205, 78, .22) 8% 12%, rgba(243, 205, 78, 0) 12% 20%, rgba(243, 205, 78, .22) 20% 24%, rgba(243, 205, 78, 0) 24% 33%, rgba(243, 205, 78, .22) 33% 37%, rgba(243, 205, 78, 0) 37% 46%, rgba(243, 205, 78, .22) 46% 50%, rgba(243, 205, 78, 0) 50% 58%, rgba(243, 205, 78, .22) 58% 62%, rgba(243, 205, 78, 0) 62% 71%, rgba(243, 205, 78, .22) 71% 75%, rgba(243, 205, 78, 0) 75% 84%, rgba(243, 205, 78, .22) 84% 88%, rgba(243, 205, 78, 0) 88%); animation: cj-rays 24s linear infinite; pointer-events: none; }
-@keyframes cj-rays { to { transform: rotate(360deg); } }
 
 /* ---- 승패 화면 ---- */
 .cap-over.cj-over { z-index: 8; background: radial-gradient(90% 90% at 50% 40%, rgba(31, 58, 95, .55), rgba(12, 24, 44, .86)); animation: cj-fade 500ms both; }
@@ -123,7 +121,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cj-banner, .cj-banner__in, .cj-float, .cj-say, .cj-tray, .cj-tray button, .cap-over.cj-over, .cj-over__box, .cj-medal { animation-duration: 1ms; animation-delay: 0ms; }
   .cj-banner, .cj-float, .cj-say { animation: cj-hold 1500ms both; }
-  .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before, .is-win .cj-over__box::before { animation: none; }
+  .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: none; }
   .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
   @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
