@@ -105,6 +105,7 @@ function doPost(e) {
       case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
       case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
       case 'capital':      return json_(capital_(p, user));
+      case 'capitalPush':  return json_(capPushApi_(p, user));
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
     }
   } catch (err) {
@@ -1991,8 +1992,10 @@ function capital_(p, user) {
     }
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
+    let out, notice = null;
     try {
       const doc = capitalRead_();
+      const before = doc.room ? { id: doc.room.id, status: doc.room.status } : null;
       const g0 = doc.room && doc.room.game;
       const prevGid = g0 ? g0.id : null, prevSeq = g0 ? g0.seq : 0;
       let r, sidChanged = false;
@@ -2011,12 +2014,148 @@ function capital_(p, user) {
       const changed = r.changed || sidChanged;
       let live = capitalLiveOn_();
       if (changed) { capitalWrite_(doc); if (live) live = capitalPush_(doc, prevGid, prevSeq); }
-      return { ok: true, capital: r.view, dup: !!r.dup, live: live, seen: seen };
+      if (changed) notice = capPushNotice_(before, doc.room);
+      out = { ok: true, capital: r.view, dup: !!r.dup, live: live, seen: seen };
     } finally {
       lock.releaseLock();
     }
+    if (notice) capPushSend_(notice.to, notice.msg);   // 잠금을 푼 뒤 — 알림이 늦거나 실패해도 경기는 그대로
+    return out;
   } catch (err) {
     return { ok: false, code: err.code || 'server_error', error: String(err.message || err), capital: err.view || null };
+  }
+}
+
+/* ---------------------------------------------------------
+ * CAPITAL 대전 신청 푸시 알림 (사용자 요청 2026-12-19 「사이트를 닫았거나 휴대폰이 잠겨 있어도」, 무료)
+ *  - Firebase Cloud Messaging(FCM, 무료) HTTP v1 으로 보냄. Apps Script 는 웹 푸시 암호화를 못 하므로 FCM 이 대신 함.
+ *  - 스크립트 속성(사용자가 넣음 · 저장소에 두지 않음, CAPITAL_설정_안내.md 4절)
+ *      CAPITAL_PUSH_KEY = 웹 푸시 인증서 공개 키(VAPID, 공개돼도 되는 값 — 화면에 넘겨 줌)
+ *      CAPITAL_PUSH_SA  = 서비스 계정 비공개 키 JSON 전체(비밀 — 이 서버 밖으로 나가지 않음)
+ *  - 기기 토큰: 스크립트 속성 capPush = { 이메일: [{ t: 토큰, d: 기기 이름, at }] } (한 사람 4대까지)
+ *  - 보내는 때: 대전 신청(→ 받는 사람) · 신청 수락(→ 신청한 사람). 그 밖의 경기 진행은 보내지 않음.
+ * --------------------------------------------------------- */
+const CAP_PUSH_MAX = 4;
+function capPushConf_() {
+  const pr = props_();
+  const key = String(pr.getProperty('CAPITAL_PUSH_KEY') || '').trim();
+  let sa = null;
+  try { sa = JSON.parse(pr.getProperty('CAPITAL_PUSH_SA') || 'null'); } catch (e) { sa = null; }
+  const ok = !!(key && sa && sa.client_email && sa.private_key && sa.project_id);
+  return { ready: ok, key: key, sa: ok ? sa : null };
+}
+function capPushList_() {
+  try { return JSON.parse(props_().getProperty('capPush') || '{}') || {}; } catch (e) { return {}; }
+}
+function capPushSave_(all) { props_().setProperty('capPush', JSON.stringify(all)); }
+// 화면 요청: info(설정 · 내 기기 수) · add(이 기기 토큰 등록) · remove(이 기기 끄기) · test(내 기기들로 시험 알림)
+function capPushApi_(p, user) {
+  const email = String(user.email || '').toLowerCase();
+  const conf = capPushConf_();
+  const op = String(p.op || 'info');
+  const tok = String(p.token || '').slice(0, 400);
+  const info = function () {
+    const mine = capPushList_()[email] || [];
+    return { ok: true, ready: conf.ready, key: conf.key || '', devices: mine.length, has: !!(tok && mine.some(function (x) { return x.t === tok; })) };
+  };
+  if (op === 'info') return info();
+  if (op === 'add' || op === 'remove') {
+    if (!tok) throw codeError_('bad_request', '기기 토큰이 없어요.');
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      const all = capPushList_();
+      let mine = (all[email] || []).filter(function (x) { return x.t !== tok; });
+      if (op === 'add') {
+        mine.push({ t: tok, d: String(p.dev || '').slice(0, 40), at: Date.now() });
+        if (mine.length > CAP_PUSH_MAX) mine = mine.slice(-CAP_PUSH_MAX);   // 오래된 기기부터 뺌
+      }
+      if (mine.length) all[email] = mine; else delete all[email];
+      capPushSave_(all);
+    } finally { lock.releaseLock(); }
+    return info();
+  }
+  if (op === 'test') {
+    if (!conf.ready) throw codeError_('push_off', '서버에 알림 설정이 아직 없어요.');
+    const sent = capPushSend_(email, { title: 'MÉMOIRE CAPITAL', body: '시험 알림이에요. 대전 신청이 오면 이렇게 알려 드려요.', tag: 'cap-test' });
+    return Object.assign(info(), { sent: sent });
+  }
+  throw codeError_('bad_request', '알 수 없는 알림 요청이에요.');
+}
+// 방 상태 전후 비교 → 보낼 알림 하나(없으면 null). 판정 엔진(CapitalCore)은 건드리지 않음.
+function capPushNotice_(before, room) {
+  if (!room) return null;
+  const name = function (e) { return (room.names && room.names[e]) || '상대'; };
+  if (room.status === 'invited' && (!before || before.id !== room.id)) {
+    return { to: room.guest, msg: { title: 'MÉMOIRE CAPITAL 대전 신청', body: name(room.host) + '님이 대전을 신청했어요. 눌러서 수락하러 가기', tag: 'cap-' + room.id } };
+  }
+  if (before && before.id === room.id && before.status === 'invited' && room.status === 'active') {
+    return { to: room.host, msg: { title: 'MÉMOIRE CAPITAL', body: name(room.guest) + '님이 대전 신청을 수락했어요. 경기하러 가기', tag: 'cap-' + room.id } };
+  }
+  return null;
+}
+// FCM 접속 토큰(서비스 계정 → OAuth, 50분 캐시). 서명은 Utilities.computeRsaSha256Signature(무료 · 내장).
+function capPushAuth_(sa) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('capPushAuth');
+  if (hit) return hit;
+  const b64 = function (x) { return Utilities.base64EncodeWebSafe(x).replace(/=+$/, ''); };
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const sig = b64(Utilities.computeRsaSha256Signature(head + '.' + claim, sa.private_key));
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + sig },
+  });
+  const j = JSON.parse(res.getContentText() || '{}');
+  if (!j.access_token) throw new Error('FCM 접속 토큰을 받지 못했어요: ' + res.getContentText().slice(0, 200));
+  cache.put('capPushAuth', j.access_token, 3000);
+  return j.access_token;
+}
+// 한 사람의 모든 기기로 보냄 → 보낸 수. 없어진 기기 토큰은 지움. 실패해도 예외를 던지지 않음(경기 판정에 영향 없음).
+function capPushSend_(email, msg) {
+  try {
+    const conf = capPushConf_();
+    const to = String(email || '').toLowerCase();
+    const mine = capPushList_()[to] || [];
+    if (!conf.ready || !mine.length) return 0;
+    const auth = capPushAuth_(conf.sa);
+    const url = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(conf.sa.project_id) + '/messages:send';
+    const data = { title: String(msg.title || ''), body: String(msg.body || ''), tag: String(msg.tag || 'cap'), url: '#play' };
+    const reqs = mine.map(function (x) {
+      return {
+        url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + auth },
+        // 데이터만 보냄 → 서비스 워커(assets/capital-push-sw.js)가 알림을 그림. 긴급 · 10분 안에 못 받으면 버림.
+        payload: JSON.stringify({ message: { token: x.t, data: data, webpush: { headers: { Urgency: 'high', TTL: '600' } } } }),
+      };
+    });
+    const res = UrlFetchApp.fetchAll(reqs);
+    let sent = 0;
+    const gone = [];
+    res.forEach(function (r, i) {
+      const code = r.getResponseCode();
+      if (code < 300) { sent++; return; }
+      const t = r.getContentText() || '';
+      if (code === 404 || /UNREGISTERED/.test(t) || (code === 400 && /registration token/i.test(t))) gone.push(mine[i].t);   // 없어진 기기만
+      if (code === 401) CacheService.getScriptCache().remove('capPushAuth');
+    });
+    if (gone.length) {
+      const lock = LockService.getScriptLock();
+      if (lock.tryLock(3000)) {
+        try {
+          const all = capPushList_();
+          const left = (all[to] || []).filter(function (x) { return gone.indexOf(x.t) < 0; });
+          if (left.length) all[to] = left; else delete all[to];
+          capPushSave_(all);
+        } finally { lock.releaseLock(); }
+      }
+    }
+    return sent;
+  } catch (e) {
+    Logger.log('CAPITAL 알림 실패: ' + e);
+    return 0;
   }
 }
 
