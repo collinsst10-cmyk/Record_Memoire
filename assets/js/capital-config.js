@@ -9,7 +9,7 @@
  */
 window.JJ_CAPITAL = {
   enabled: true,   // 2026-12-19 사용자 「연결 완료」(규칙 게시 · 스크립트 속성 추가)
-  functions: false,   // 사용자가 Blaze 전환 · GitHub 비밀값을 넣고 함수가 배포된 뒤 true
+  functions: true,   // 사용자가 Blaze 전환 · GitHub 비밀값을 넣고 함수가 배포된 뒤 true
   region: "asia-southeast1",
   firebaseConfig: null,
 };
