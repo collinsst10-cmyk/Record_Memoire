@@ -1,4 +1,4 @@
-# HANDOFF · Claude · 2026-12-20 · CAPITAL 돈 카드 6종 그림 (v6.2.4)
+# HANDOFF · Claude · 2026-12-20 · CAPITAL 돈 카드 6종 그림 (v6.2.5)
 
 - 요청: 사용자 ZIP(Memoire-Money.zip) 의 돈 카드 6종($1 · 2 · 3 · 4 · 5 · 10)을 앞면으로. 규칙 · 다른 카드 · 서버는 그대로.
 - 바꾼 곳: `assets/img/capital/money/money-{값}.webp`(새), `capital-cards.js`(moneyArt · MONEY_EDGE, design 의 money 가 final), `views/capital.js`(moneyFace 에 그림 한 장 · 접근성 이름 「돈 카드 N달러」 · 문서 전체 error 하나로 실패 시 `cap-bn--img` 떼기), `capital.css` 맨 아래 블록(contain · 위아래 틈은 테 색), `index.html`(?v=) · `config.js`(6.2.2).
