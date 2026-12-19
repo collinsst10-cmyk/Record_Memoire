@@ -100,6 +100,29 @@
     }
   }
 
+  /* ---------- 극적 순간 (v6.2 「극적 효과 더」): 선공 대결 · 큰 지불 흔들림 · 승부가 난 순간 ---------- */
+  const BIG_PAY = 5;
+  function shake() {
+    const m = play() && play().querySelector(".cap-play__main");
+    if (!m || calm()) return;
+    m.animate([{ transform: "none" }, { transform: "translate(-5px, 2px)" }, { transform: "translate(4px, -2px)" }, { transform: "translate(-3px, 1px)" }, { transform: "translate(2px, 0)" }, { transform: "none" }], { duration: 360, easing: "ease-out" });
+  }
+  // 선공 카드 공개: 두 사람 얼굴이 마주 서고 금액이 뜬 뒤 선공 쪽에 불이 켜짐
+  function versus(g, e) {
+    if (!e.values || !e.picks) return;
+    const one = (s) => `<span class="cj-vs__p${e.first === s ? " is-first" : ""}${s === g.me ? " is-me" : ""}"><i>${esc((g.players[s] ? g.players[s].name : "").slice(-2))}</i><b>$${esc(e.values[e.picks[s]])}</b>${e.first === s ? "<em>선공</em>" : ""}</span>`;
+    put("cj-vs", `<span class="cj-vs__in">${one(g.me)}<strong>VS</strong>${one(1 - g.me)}</span>`, 2200);
+  }
+  // 승부가 난 순간: 화면이 번쩍 → 완성한 세트 색 세 개가 가운데 모임 → (조금 뒤) 승패 화면
+  let freshWin = null;
+  function finish(g, e) {
+    freshWin = g.id;
+    const mine = e.seat === g.me, cs = (e.colors || []).slice(0, K().RULES.setsToWin);
+    put(`cj-finish${mine ? " is-win" : " is-lose"}`, `<span class="cj-finish__in">${cs.length && !e.byResign ? `<span class="cj-finish__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}<b>${e.byResign ? "기권" : `${cs.length} SETS`}</b></span>`, 1500);
+    if (mine) setTimeout(rain, 500);
+    buzz(mine ? [60, 40, 60, 40, 120] : 120);
+  }
+
   /* ---------- 감정 표현 ---------- */
   function bubble(g, seat, k) {
     const text = EMOTES[k];
@@ -155,8 +178,12 @@
     if (!g || late || !play()) return;
     const me = g.me;
     switch (e.type) {
+      case "firstReveal": versus(g, e); break;
       case "turn":
         if (e.seat === me) { banner({ t: "내 차례", s: `${e.n}번째 턴`, cls: "is-turn", ms: 1100 }); buzz(30); }
+        break;
+      case "nothingToPay":
+        banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
         break;
       case "emote":
         if (e.seat !== me) bubble(g, e.seat, e.k);
@@ -168,11 +195,12 @@
         if (e.target === me) buzz([40, 40, 60]);
         break;
       case "pay":
-        coins(`${side(g, e.from)} [data-bank]`, `${side(g, e.to)} [data-bank]`, Math.max(3, Math.min(8, e.total)));
+        coins(`${side(g, e.from)} [data-bank]`, `${side(g, e.to)} [data-bank]`, Math.max(3, Math.min(12, e.total)));
+        if (e.total >= BIG_PAY) { shake(); if (e.from === me) buzz([50, 30, 80]); }
         setTimeout(() => { float(`${side(g, e.to)} [data-bank]`, `+$${e.total}`); float(`${side(g, e.from)} [data-bank]`, `−$${e.total}`, true); }, calm() ? 0 : 420);
         break;
       case "win":
-        if (e.seat === me) rain();
+        finish(g, e);
         break;
       default:
     }
@@ -183,6 +211,8 @@
   function see(g) {
     if (!g || !g.sets) { seen = null; return; }
     const now = [g.sets[0].slice(), g.sets[1].slice()];
+    const pl = play(), near = K().RULES.setsToWin - 1, live = g.phase === "play";
+    if (pl) { layer(); pl.classList.toggle("is-mp-me", live && now[g.me].length === near); pl.classList.toggle("is-mp-op", live && now[1 - g.me].length === near); }
     const prev = seen && seen.id === g.id && seen.me === g.me ? seen.sets : null;
     seen = { id: g.id, me: g.me, sets: now };
     if (!prev || g.phase === "over") return;
@@ -194,8 +224,8 @@
       const who = g.players[s] ? g.players[s].name : "";
       banner({
         c: fresh[0], cls: mine ? "is-set" : "is-set is-op", snd: mine ? "set" : "warn", ms: 1700,
-        t: mine ? `${name} 세트 완성` : `${who} · ${name} 세트 완성`,
-        s: left === 1 ? (mine ? "승리까지 한 세트!" : "조심! 한 세트 남았어요") : "",
+        t: left === 1 ? "MATCH POINT" : mine ? `${name} 세트 완성` : `${who} · ${name} 세트 완성`,
+        s: left === 1 ? (mine ? `${name} 완성 · 승리까지 한 세트!` : `${who} ${name} 완성 · 한 세트 남았어요`) : "",
       });
       if (!mine && left === 1) buzz([30, 60, 30]);
     });
@@ -225,7 +255,7 @@
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => sumOf(g.bank[s]);
-    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}"><div class="cj-over__box">
+    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${freshWin === g.id ? " is-fresh" : ""}"><div class="cj-over__box">
       <p class="cj-over__k">MÉMOIRE CAPITAL</p>
       <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
       <p class="cj-over__s">${esc(name(w))} 승리${resign ? " · 상대 기권" : ""}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>

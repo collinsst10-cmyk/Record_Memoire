@@ -36,6 +36,61 @@
 @keyframes cj-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 @keyframes cj-say { 0% { opacity: 0; transform: translateY(-50%) scale(.6); } 7% { opacity: 1; transform: translateY(-50%) scale(1.06); } 12%, 86% { opacity: 1; transform: translateY(-50%); } 100% { opacity: 0; transform: translateY(-70%); } }
 
+/* ---- 극적 순간 (v6.2 「극적 효과 더」) ---- */
+/* 내 차례: 내 쪽 판에 금빛 숨 */
+.cap-play:has(.cap-top__turn.is-mine) .cap-mine { border-radius: 14px; animation: cj-breathe 2.4s ease-in-out infinite; }
+@keyframes cj-breathe { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(243, 205, 78, .8), inset 0 0 26px rgba(243, 205, 78, .38); } 50% { box-shadow: inset 0 0 0 2px rgba(243, 205, 78, .3), inset 0 0 12px rgba(243, 205, 78, .12); } }
+/* 남은 시간 10초: 화면 가장자리가 심장처럼 뜀 (내 차례일 때만) */
+.cj::before { content: ""; position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 clamp(40px, 12vh, 90px) rgba(120, 28, 39, .7); }
+.cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: cj-heart 1s ease-in-out infinite; }
+@keyframes cj-heart { 0%, 100% { opacity: 0; } 14% { opacity: 1; } 28% { opacity: .35; } 42% { opacity: .9; } 70% { opacity: 0; } }
+/* 매치 포인트(두 세트): 그 사람 세트 점이 빛나며 뜀 */
+.is-mp-me .cap-mine .cap-sets, .is-mp-op .cap-opp .cap-sets { animation: cj-mp 1.1s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(243, 205, 78, .95)); }
+.is-mp-op .cap-opp .cap-who__av { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #B8434A, 0 0 16px rgba(184, 67, 74, .7); }
+.is-mp-me .cap-mine .cap-who__av { box-shadow: 0 0 0 2px #FFF, 0 0 0 5px #F3CD4E, 0 0 16px rgba(243, 205, 78, .8); }
+@keyframes cj-mp { 50% { transform: scale(1.18); } }
+.cj-banner.is-set .cj-banner__in b { letter-spacing: .1em; }
+/* 선공 대결 */
+.cj-vs { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: radial-gradient(70% 70% at 50% 50%, rgba(12, 24, 44, .78), rgba(12, 24, 44, .4)); animation: cj-band 2200ms both; }
+.cj-vs__in { display: flex; align-items: center; gap: clamp(18px, 6vw, 60px); color: #FFFDF6; }
+.cj-vs__in strong { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(26px, 10vh, 54px); letter-spacing: .08em; color: #F3CD4E; animation: cj-pop 300ms 250ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p { position: relative; display: grid; justify-items: center; gap: 6px; animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p + strong + .cj-vs__p { animation-name: cj-vs-r; }
+.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 3px #FFF, 0 10px 24px rgba(0, 0, 0, .4); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
+.cj-vs__p.is-me i { background: var(--dewy-blue); }
+.cj-vs__p b { position: absolute; top: 100%; margin-top: 6px; color: #FFFDF6; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(20px, 7vh, 36px); font-variant-numeric: lining-nums; animation: cj-pop 300ms 600ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p em { position: absolute; top: -12px; padding: 1px 12px; border-radius: 999px; background: #F3CD4E; color: var(--navy); font-style: normal; font-size: clamp(11px, 3.4vh, 15px); animation: cj-pop 300ms 1050ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p.is-first i { animation: cj-first 400ms 1000ms both; }
+.cj-vs__p:not(.is-first) { animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both, cj-dim 300ms 1000ms both; }
+.cj-vs__p + strong + .cj-vs__p:not(.is-first) { animation-name: cj-vs-r, cj-dim; }
+@keyframes cj-vs-l { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes cj-vs-r { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+@keyframes cj-first { to { box-shadow: 0 0 0 3px #FFF, 0 0 0 7px #F3CD4E, 0 0 30px rgba(243, 205, 78, .9); transform: scale(1.1); } }
+@keyframes cj-dim { to { opacity: .45; } }
+/* 승부가 난 순간 */
+.cj-finish { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #FFFDF6; animation: cj-flash 1500ms both; }
+.cj-finish.is-lose { background: #0C182C; }
+.cj-finish__in { display: grid; justify-items: center; gap: clamp(6px, 2vh, 14px); animation: cj-zoom 1500ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-finish__in b { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(34px, 16vh, 84px); letter-spacing: .12em; color: #A8791C; }
+.cj-finish.is-lose b { color: #C9D3E2; }
+.cj-finish__sets { display: flex; gap: clamp(8px, 2vw, 18px); }
+.cj-finish__sets i { width: clamp(30px, 11vh, 58px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 3px #FFF, 0 0 0 6px #D9B24A, 0 0 26px rgba(243, 205, 78, .9); animation: cj-medal 380ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(180ms + var(--i) * 170ms); }
+@keyframes cj-flash { 0% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: .82; } 80% { opacity: .82; } 100% { opacity: 0; } }
+@keyframes cj-zoom { 0% { transform: scale(1.6); opacity: 0; } 14% { transform: none; opacity: 1; } 82% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+/* 방금 끝난 판: 승패 화면은 번쩍임 뒤에, 숫자 줄은 차례로 */
+.cap-over.cj-over.is-fresh { animation-delay: 1250ms; }
+.is-fresh .cj-over__box { animation-delay: 1300ms; }
+.is-fresh .cj-medal { animation-delay: calc(1750ms + var(--i) * 160ms); }
+.is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation: cj-row 360ms both; animation-delay: 2300ms; }
+.is-fresh .cj-over__stats > div:nth-child(2) { animation-delay: 2000ms; }
+.is-fresh .cj-over__stats > div:nth-child(3) { animation-delay: 2100ms; }
+.is-fresh .cj-over__stats > div:nth-child(4) { animation-delay: 2200ms; }
+.is-fresh .cj-over__stats > div:first-child { animation-delay: 1900ms; }
+.is-fresh .cj-over__btns { animation-delay: 2500ms; }
+@keyframes cj-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.is-win .cj-over__box::before { content: ""; position: absolute; inset: -40%; z-index: -1; border-radius: 50%; background: conic-gradient(from 0deg, rgba(243, 205, 78, .0) 0 8%, rgba(243, 205, 78, .22) 8% 12%, rgba(243, 205, 78, 0) 12% 20%, rgba(243, 205, 78, .22) 20% 24%, rgba(243, 205, 78, 0) 24% 33%, rgba(243, 205, 78, .22) 33% 37%, rgba(243, 205, 78, 0) 37% 46%, rgba(243, 205, 78, .22) 46% 50%, rgba(243, 205, 78, 0) 50% 58%, rgba(243, 205, 78, .22) 58% 62%, rgba(243, 205, 78, 0) 62% 71%, rgba(243, 205, 78, .22) 71% 75%, rgba(243, 205, 78, 0) 75% 84%, rgba(243, 205, 78, .22) 84% 88%, rgba(243, 205, 78, 0) 88%); animation: cj-rays 24s linear infinite; pointer-events: none; }
+@keyframes cj-rays { to { transform: rotate(360deg); } }
+
 /* ---- 승패 화면 ---- */
 .cap-over.cj-over { z-index: 8; background: radial-gradient(90% 90% at 50% 40%, rgba(31, 58, 95, .55), rgba(12, 24, 44, .86)); animation: cj-fade 500ms both; }
 .cj-over__box { position: relative; display: grid; justify-items: center; gap: clamp(3px, 1.2vh, 10px); width: min(92vw, 460px); max-height: 96%; padding: clamp(10px, 3.4vh, 26px) clamp(16px, 4vw, 34px); border-radius: 22px; background: linear-gradient(180deg, #FFFDF6, #FBF3D9); box-shadow: 0 0 0 1px #D9B24A, 0 0 0 5px rgba(255, 253, 246, .2), 0 24px 60px rgba(0, 0, 0, .45); text-align: center; font-family: "Gowun Batang", serif; color: var(--navy); animation: cj-over-in 600ms cubic-bezier(.2, .8, .3, 1) both; }
@@ -75,5 +130,8 @@
 @media (prefers-reduced-motion: reduce) {
   .cj-banner, .cj-banner__in, .cj-float, .cj-say, .cj-tray, .cj-tray button, .cap-over.cj-over, .cj-over__box, .cj-medal { animation-duration: 1ms; animation-delay: 0ms; }
   .cj-banner, .cj-float, .cj-say { animation: cj-hold 1500ms both; }
+  .cap-play:has(.cap-top__turn.is-mine) .cap-mine, .is-mp-me .cap-mine .cap-sets, .is-mp-op .cap-opp .cap-sets, .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before, .is-win .cj-over__box::before { animation: none; }
+  .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
   @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 }
