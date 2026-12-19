@@ -111,9 +111,17 @@ JJ.capitalNet = (function () {
   window.addEventListener("storage", (e) => { if (e.key === emuKey && mode === "emu") listeners.forEach((fn) => fn()); });
 
   /* ---------- 서버 ---------- */
+  // Apps Script 'capital'. 유료 판정을 끈 뒤(functions: false)에도 서버가 「넘겼음(moved)」이라고 하면 한 번 되돌려 받고 다시 보냄
+  async function apiCapital(payload) {
+    try { return await JJ.cloud.api("capital", payload); } catch (e) {
+      if (e.code !== "moved" || fnOn()) throw e;
+      await JJ.cloud.api("capital", { op: "handover", back: 1 });
+      return JJ.cloud.api("capital", payload);
+    }
+  }
   async function serverCall(payload) {
     try {
-      const data = await JJ.cloud.api("capital", payload);
+      const data = await apiCapital(payload);
       if (data && data.capital && data.seen) data.capital.seen = data.seen;   // 폴링 방식의 상대 접속(서버가 본 마지막 시각)
       return data;
     } catch (e) {
@@ -159,8 +167,37 @@ JJ.capitalNet = (function () {
     try { return localStorage.getItem("jj.idToken"); } catch (e) { return null; }
   }
   // 명령 보내기: 운영 = Apps Script 'capital' · 시험(?fbemu=포트) = 그 포트의 흉내 서버(같은 Code.gs)
+  /* 유료 판정(Cloud Functions callable `capital`, 사용자 2026-12-20 「유료로 바꿔」) — capital-config.js 의 functions: true 일 때만.
+   * 구독 · 화면은 그대로이고 명령 보내는 곳만 바뀜. 함수가 아직 없으면(배포 전) 이 화면은 Apps Script 로 계속.
+   * 처음 한 번은 Apps Script 가 경기 상태 · 승패 기록 · 허용 이메일을 넘겨줌(handover), 신청 · 수락 푸시는 Apps Script 가 계속 보냄(notify). */
+  let fnOff = false, fnCall = null;
+  const fnOn = () => CFG.functions === true && !fnOff && !fbEmu;
+  async function fnSend(data) {
+    if (!fnCall) {
+      await loadScript(SDK + "firebase-functions-compat.js");
+      fnCall = window.firebase.app("memoire-capital").functions(CFG.region || "asia-southeast1").httpsCallable("capital", { timeout: 15000 });
+    }
+    for (let n = 0; ; n++) {
+      try {
+        const r = (await fnCall(data)).data;
+        if (r && r.notify) JJ.cloud.api("capital", { op: "notify" }).catch(() => {});
+        return r;
+      } catch (e) {
+        const d = e.details || {}, code = d.code || "", fc = String(e.code || "").replace("functions/", "");
+        if (code === "not_migrated" && n === 0) { await JJ.cloud.api("capital", { op: "handover" }); continue; }
+        if (code) throw codeErr(code, e.message, d.view);
+        if (data.op === "hello" && ["not-found", "internal", "unavailable", "unimplemented"].includes(fc)) {
+          console.warn("[capital] 유료 판정 서버에 닿지 못함 → Apps Script 로", fc);
+          fnOff = true; fnCall = null;
+          return apiCapital(data);
+        }
+        throw codeErr(["unavailable", "deadline-exceeded", "internal"].includes(fc) ? "network" : fc || "server_error", e.message || "처리하지 못했어요.", null);
+      }
+    }
+  }
   async function fbSend(data) {
-    if (!fbEmu) return JJ.cloud.api("capital", data);
+    if (fnOn()) return fnSend(data);
+    if (!fbEmu) return apiCapital(data);
     const port = new URLSearchParams(location.search).get("fbemu") || "8790";
     let r;
     try { r = await (await fetch(`http://127.0.0.1:${port}/capital`, { method: "POST", body: JSON.stringify({ as: emuAs, data }) })).json(); }
@@ -267,6 +304,7 @@ JJ.capitalNet = (function () {
     close: fbClose,
     mode: () => mode,
     reason: () => reason,
+    judge: () => (mode === "firebase" && fnOn() && fnCall ? "functions" : "apps-script"),
     fbError: () => fbError,
     onRemote(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emu: {
