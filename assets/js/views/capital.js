@@ -294,32 +294,42 @@
     return { me: st[me] || { w: 0, l: 0 }, other: (other && st[other]) || { w: 0, l: 0 }, any: Object.keys(st).length > 0 };
   }
   const winsHtml = (x) => `<span class="cap-seat__rec" aria-label="${x.w}승 ${x.l}패"><b>${x.w}</b>승 <b>${x.l}</b>패</span>`;
-  // 두 사람 자리(마주 보는 구성): 나 · 상대 + 접속 표시 + 지금 상태 한 줄
+  // 받침에 따라 이/가 · 은/는 (이름 뒤 조사)
+  const josa = (w, a, b) => { const c = (w || "").charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+
+  /* ---------- 대기 화면(로비) — 카드 테이블 (사용자 요청 2026-12-19 「레이아웃 개선 · 텍스트 줄이고 카드게임 느낌」) ----------
+   * 네이비 테이블 위에 두 사람의 「플레이어 카드」가 마주 보고, 가운데 승 수 · 아래 할 일 단추 하나(두 개)만.
+   * 상태 설명은 테이블 위 한 줄로만. 규칙 설명은 넣지 않음(사용자 「규칙은 굳이 설명 안해도됨」). */
   function seatsHtml(r) {
     const on = otherOnline();
     const me = myName(), other = otherName();
-    const tag = (who) => {
-      if (!r || r.status === "busy") return "";
-      const host = r.host === (S.rv.me && S.rv.me.email);
-      if (r.status === "invited") return (who === "me") === host ? "신청함" : host ? "수락 기다리는 중" : "신청 받음";
-      if (r.status === "active") return "경기 중";
-      return "";
-    };
     const rec = record();
-    const seat = (name, cls, state, t, x) => `<div class="cap-seat ${cls}">
-        <span class="cap-seat__av" aria-hidden="true">${esc(name.slice(0, 1))}<i></i></span>
+    const seat = (name, cls, state, x, mine) => `<div class="cap-seat ${cls}">
+        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av">${esc(name.slice(0, 1))}<i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
         <b class="cap-seat__name">${esc(name)}</b>
-        ${winsHtml(x)}
         <span class="cap-seat__st">${state}</span>
-        ${t ? `<em class="cap-seat__tag">${esc(t)}</em>` : ""}
+        ${winsHtml(x)}
       </div>`;
-    const meSt = on == null ? "나" : "나 · 접속 중";
     const otSt = on == null ? "" : on ? "접속 중" : "자리 비움";
-    return `<div class="cap-seats" role="status" aria-live="polite">
-        ${seat(me, "is-me" + (on == null ? "" : " is-on"), meSt, tag("me"), rec.me)}
-        <span class="cap-vs" aria-hidden="true"><b>${rec.me.w}</b><i>VS</i><b>${rec.other.w}</b></span>
-        ${seat(other, (on ? "is-on" : on === false ? "is-away" : ""), otSt, tag("other"), rec.other)}
+    return `<div class="cap-seats" role="group" aria-label="두 사람 자리">
+        ${seat(me, "is-me" + (on == null ? "" : " is-on"), on == null ? "" : "접속 중", rec.me, true)}
+        <span class="cap-vs" aria-label="승 수 ${rec.me.w} 대 ${rec.other.w}"><b>${rec.me.w}</b><i>VS</i><b>${rec.other.w}</b></span>
+        ${seat(other, (on ? "is-on" : on === false ? "is-away" : ""), otSt, rec.other, false)}
       </div>`;
+  }
+  // 지금 상태 한 줄 + 할 일 단추
+  function matchState(r) {
+    const other = otherName();
+    if (!r) return { k: "ready", t: "한 판 할까요?", b: `<button class="btn cap-go" type="button" data-op="invite">대전 신청</button>` };
+    if (r.status === "busy") return { k: "busy", t: "다른 경기가 진행 중이에요", b: "" };
+    if (r.status === "invited" && r.iAmHost) return { k: "wait", t: `${other}의 수락을 기다려요`, b: `<button class="btn cap-go cap-go--ghost" type="button" data-op="cancel">신청 취소</button>` };
+    if (r.status === "invited") return { k: "ask", t: `${other}${josa(other, "이", "가")} 대전을 신청했어요`, b: `<div class="cap-row"><button class="btn cap-go" type="button" data-op="accept">수락</button><button class="btn cap-go cap-go--ghost" type="button" data-op="decline">거절</button></div>` };
+    if (r.status === "active") return { k: "live", t: "경기 중", b: `<button class="btn cap-go" type="button" data-open-play>경기 화면 열기</button>` };
+    if (r.status === "over") {
+      const w = nameOf(r.game, r.game.winner);
+      return { k: "over", t: `${w} 승리`, b: `<div class="cap-row"><button class="btn cap-go" type="button" data-again>다시 한 판</button><button class="btn cap-go cap-go--ghost" type="button" data-open-play>마지막 판 보기</button></div>` };
+    }
+    return { k: "", t: "", b: "" };
   }
 
   /* ---------- 로비 ---------- */
@@ -327,34 +337,26 @@
     const rv = S.rv;
     const emu = net().mode() === "emu";
     const users = net().emu.users();
-    const emuBar = emu ? `<div class="cap-emu calm-card">
-        <p><b>연습 모드</b> — ${net().reason() === "server-old" ? "서버 업데이트 전이라" : "미리보기라"} 이 브라우저 안 에뮬레이터로 판정해요. 탭 두 개로 두 사람을 해 볼 수 있어요.</p>
-        <div class="cap-row" role="group" aria-label="누구로 할지">${users.map((u, i) => `<button class="btn btn--sm ${net().emu.as() === i ? "btn--primary" : "btn--ghost"}" type="button" data-as="${i}" aria-pressed="${net().emu.as() === i}">${esc(ro(u.name))}</button>`).join("")}</div>
-        <button class="btn btn--sm btn--ghost" type="button" data-open-other>새 탭에서 ${esc(ro(users[1 - net().emu.as()].name))} 열기</button>
-        <button class="btn btn--sm btn--ghost" type="button" data-emu-reset>연습 기록 지우기</button>
-      </div>` : "";
-    if (!rv) return `<div class="cap-lobby">${emuBar}<p class="cap-empty">불러오는 중…</p></div>`;
+    const emuBar = emu ? `<details class="cap-emu"${S.emuOpen ? " open" : ""} data-emu-box><summary>연습 모드 · ${esc(ro(users[net().emu.as()].name))}</summary>
+        <p>${net().reason() === "server-old" ? "서버 업데이트 전이라" : "미리보기라"} 이 브라우저 안에서 판정해요.</p>
+        <div class="cap-row" role="group" aria-label="누구로 할지">${users.map((u, i) => `<button class="btn btn--sm ${net().emu.as() === i ? "btn--primary" : "btn--ghost"}" type="button" data-as="${i}" aria-pressed="${net().emu.as() === i}">${esc(ro(u.name))}</button>`).join("")}
+        <button class="btn btn--sm btn--ghost" type="button" data-open-other>새 탭에서 ${esc(ro(users[1 - net().emu.as()].name))}</button>
+        <button class="btn btn--sm btn--ghost" type="button" data-emu-reset>기록 지우기</button></div>
+      </details>` : "";
+    if (!rv) return `<div class="cap-lobby"><div class="cap-table is-loading"><p class="cap-table__state">불러오는 중…</p></div>${emuBar}</div>`;
     const r = rv.room;
-    let body = "";
-    if (!r) body = `<button class="btn btn--primary" type="button" data-op="invite">대전 신청 보내기</button>`;
-    else if (r.status === "busy") body = `<p>다른 경기가 진행 중이에요.</p>`;
-    else if (r.status === "invited" && r.iAmHost) body = `<button class="btn btn--ghost" type="button" data-op="cancel">신청 취소</button>`;
-    else if (r.status === "invited") body = `<div class="cap-row"><button class="btn btn--primary" type="button" data-op="accept">수락</button><button class="btn btn--ghost" type="button" data-op="decline">거절</button></div>`;
-    else if (r.status === "active") body = `<button class="btn btn--primary" type="button" data-open-play>경기 화면 열기</button>`;
-    else if (r.status === "over") {
-      const g = r.game;
-      body = `<p><b>${esc(nameOf(g, g.winner))}</b> 승리로 끝났어요.</p><div class="cap-row"><button class="btn btn--primary" type="button" data-open-play>마지막 판 보기</button><button class="btn btn--ghost" type="button" data-op="close">닫기</button></div>`;
-    }
+    const m = matchState(r);
     const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
-    const fbNote = "";   // 폴링으로 바뀌어도 화면 글은 없음(사용자 「텍스트 설명은 없애라」) — 콘솔에만
     return `<div class="cap-lobby">
-      <div class="cap-lobby__card cap-match calm-card">${seatsHtml(r)}<div class="cap-match__body">${body}</div>${fbNote}</div>
-      ${emuBar}
-      <details class="cap-rules"><summary>규칙 한눈에</summary>
-        <p>선공 카드 5장($1~10 중 서로 다른 금액) 중 각자 1장 → 큰 금액이 선공. 각자 5장으로 시작, 턴마다 2장(빈손이면 5장) 뽑고 0~3장 사용, 턴 끝에 7장 초과는 골라서 버림.
-        다른 색 완성 세트 3개를 먼저 모으면 승리. 상대를 공격하면 받는 쪽에게 늘 같은 5초가 주어지고(거래거부로 막기 · 다시 막기), 결과는 5초가 끝나야 공개돼요. 지불은 내가 고른 카드로, 잔돈은 없어요(임시: 은행 먼저).</p>
-      </details>
-      ${past.length ? `<div class="cap-past" aria-label="최근 경기"><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : ""}
+      <div class="cap-table cap-match" data-state="${m.k}">
+        <p class="cap-table__state" role="status" aria-live="polite">${esc(m.t)}</p>
+        ${seatsHtml(r)}
+        <div class="cap-match__body">${m.b}</div>
+      </div>
+      <div class="cap-lobby__foot">
+        ${past.length ? `<div class="cap-past" aria-label="최근 경기"><span class="cap-past__k">최근</span><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : ""}
+        ${emuBar}
+      </div>
     </div>`;
   }
 
@@ -990,6 +992,11 @@
     const bar = S.layer.querySelector("[data-paybar]");
     if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, need))})`; bar.parentNode.classList.toggle("is-full", sum >= need); }
   }
+  // 끝난 판 닫고 바로 새 대전 신청(「다시 한 판」) — 서버 명령은 그대로 close → invite
+  async function again(btn) {
+    await op("close", {}, btn);
+    if (S && S.rv && !S.rv.room) op("invite", {}, btn);
+  }
   function onLobbyClick(e) {
     const t = e.target.closest("button");
     if (!t || !S) return;
@@ -1000,6 +1007,7 @@
     }
     if (t.matches("[data-emu-reset]")) { net().emu.reset(); S.rv = null; S.lastSeq = -1; refresh(); return; }
     if (t.matches("[data-open-play]")) { S.open = true; draw(); return; }
+    if (t.matches("[data-again]")) { again(t); return; }
     if (t.dataset.op) op(t.dataset.op, {}, t);
   }
 
@@ -1053,9 +1061,9 @@
     nav: "play",
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
-        <header class="cap-head"><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1>
-        ${JJ.capitalVoice ? `<p class="cap-head__voice">둘이 음성대화 켜기 ${JJ.capitalVoice.html()}</p>` : ""}</header>
-        <div data-cap-lobby></div></section>`;
+        <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
+          ${JJ.capitalVoice ? `<div class="cap-head__voice">${JJ.capitalVoice.html()}</div>` : ""}</header>
+        <div class="cap-lobbybox" data-cap-lobby></div></section>`;
     },
     mount(root, params) {
       const demo = !!(params && params.game === "demo");
@@ -1063,6 +1071,8 @@
       S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: true, busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
       const onLobby = (e) => onLobbyClick(e);
       root.addEventListener("click", onLobby);
+      const onTog = (e) => { if (S && e.target.matches && e.target.matches("[data-emu-box]")) S.emuOpen = e.target.open; };
+      root.addEventListener("toggle", onTog, true);
       const onVis = () => { if (!document.hidden) refresh(); else schedule(); };
       document.addEventListener("visibilitychange", onVis);
       const offRemote = net().onRemote(() => refresh());
@@ -1081,6 +1091,7 @@
       return () => {
         document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
+        root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
