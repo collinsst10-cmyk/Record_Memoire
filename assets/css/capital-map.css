@@ -318,17 +318,26 @@
 .cap-menu__sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #9C8F78; transition: transform 180ms ease, background 180ms ease; }
 .cap-menu__sw.is-on { background: rgba(243, 214, 140, .3); }
 .cap-menu__sw.is-on::after { transform: translateX(14px); background: var(--brass-hi); }
-.cap-menu__voice { padding: 4px 6px; }
-.cap-menu__voice .cap-voice { width: 100%; }
-.cap-menu__voice .cap-voice__btn { flex: 1; min-height: 40px; justify-content: center; background: rgba(243, 214, 140, .14); border-color: rgba(180, 149, 89, .6); color: #F3E7C9; }
-.cap-menu__voice .cap-voice__end { min-height: 40px; background: transparent; border-color: rgba(180, 149, 89, .6); color: #F3E7C9; }
+/* 음성 상태 띠(capital-voice.css)를 가죽 판 색으로 */
+.cap-menu__voice { padding: 2px 0; }
+.cap-menu__voice .cap-vbar { flex-wrap: wrap; gap: 8px 10px; margin: 0; padding: 8px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .22); color: #F3E7C9; animation: none; }
+.cap-menu__voice .cap-vbar.is-off { padding: 0; background: rgba(243, 214, 140, .14); box-shadow: inset 0 0 0 1px rgba(180, 149, 89, .6); }
+.cap-menu__voice .cap-vbar__ic { width: 32px; height: 32px; }
+.cap-menu__voice .cap-vbar__txt b { color: #F3E7C9; font-size: .9rem; white-space: normal; }
+.cap-menu__voice .cap-vbar__txt small { color: rgba(243, 231, 201, .7); font-size: .75rem; }
+.cap-menu__voice .cap-vbar__acts { width: 100%; }
+.cap-menu__voice .cap-vbar__b { flex: 1; min-height: 36px; background: transparent; border-color: rgba(180, 149, 89, .6); color: #F3E7C9; }
+.cap-menu__voice .cap-vbar__b.is-main { background: var(--brass-hi); border-color: var(--brass-hi); color: var(--ink-b); }
+.cap-menu__voice .cap-vbar__b.is-end { border-color: #F1B5A2; color: #F1B5A2; }
 .cap-menu__panel .cap-conn { justify-self: start; margin: 2px 6px 4px; background: rgba(0, 0, 0, .25); color: #F3E7C9; }
 .cap-menu__it--resign { color: #F1B5A2; border-top: 1px solid rgba(180, 149, 89, .3); border-radius: 0 0 10px 10px; margin-top: 4px; }
 .cap-menu__it--resign .cap-menu__ic { color: #F1B5A2; }
 .cap-menu__it--resign.is-armed { background: rgba(180, 71, 47, .35); color: #FFE3D8; }
 /* 음성대화 중이면 톱니 옆에 작게(계속 확인이 필요한 정보만) */
-.cap-menu__live .cap-voice__btn { min-height: 34px; padding: 0 10px; border: 0; background: var(--navy-2); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass), 0 3px 6px rgba(0, 0, 0, .45); }
-.cap-menu__live .cap-voice__btn span, .cap-menu__live .cap-voice__end { display: none; }
+.cap-menu__live .cap-voice__btn { width: 34px; min-width: 34px; min-height: 34px; padding: 0; border: 0; background: var(--navy-2); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass), 0 3px 6px rgba(0, 0, 0, .45); }
+.cap-menu__live .cap-voice__btn > span { display: none; }
+.cap-menu__live .cap-voice__dot { box-shadow: 0 0 0 2px var(--navy-2); }
+.cap-menu__live .cap-voice.is-talking.is-muted .cap-voice__btn { background: var(--navy-2); color: rgba(243, 231, 201, .6); }
 .cap-menu__live .cap-voice.is-talking.is-heard .cap-voice__btn { box-shadow: 0 0 0 1.5px var(--brass), 0 0 0 4px var(--brass-hi); }
 .cap-play.is-map .cap-demo, .cap-play.is-map .cap-top__emu { box-shadow: 0 0 0 1.5px var(--brass); }
 /* 연결이 끊겼을 때만 판 위 가운데 한 줄 */

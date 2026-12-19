@@ -7,7 +7,7 @@
  *  - 중계(TURN) 서버 없음(유료) — 무료 STUN 만. 한쪽이 LTE · 회사 망처럼 막힌 망이면 이어지지 않을 수 있음 → 「연결 안 됨」 안내.
  *  - 미리보기(?preview, 연습 모드): Firebase 대신 이 브라우저의 두 탭 사이(BroadcastChannel)로 신호를 주고받음 — 시험용.
  *  - 소리 · 녹음은 어디에도 저장하지 않음. 화면을 떠나면(경기 화면 정리) 통화도 끝.
- * 화면: views/capital.js 의 맨 위 막대에 JJ.capitalVoice.html() 한 칸. 상태가 바뀌면 그 칸만 다시 그림.
+ * 화면: 작은 단추 JJ.capitalVoice.html() + 상태 띠 JJ.capitalVoice.bar("lobby"|"menu"). 상태가 바뀌면 그 칸만 다시 그림.
  */
 window.JJ = window.JJ || {};
 
@@ -276,25 +276,67 @@ JJ.capitalVoice = (function () {
     }, 300);
   }
 
-  /* ---------- 화면 ---------- */
+  /* ---------- 화면 (사용자 2026-12-20 「음성대화 쪽 uiux 개선필요」 v6.3.3) ----------
+   * 작은 단추(chip): 머리 줄 · 경기 판 톱니 옆 — 마이크 그림 + 모서리 상태 점(색 · 깜빡임)만. 좁아도 잘리지 않게 끊기 단추는 넣지 않음.
+   * 상태 띠(bar): 지금 무슨 상태인지 한 줄 글 + 「내 소리 끄기」 · 「끊기」(실패면 「다시 시도」) — 로비는 머리 아래, 경기 판은 톱니 메뉴 안.
+   * 상대 이름은 화면이 JJ.capitalVoice.peer 로 알려 줌(없으면 「상대」). */
   const MIC = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>`;
   const MIC_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>`;
-  const LABEL = { off: "음성", starting: "마이크 켜는 중", waiting: "상대 기다리는 중", connecting: "잇는 중", talking: "음성 연결", failed: "연결 안 됨", denied: "마이크 꺼짐", error: "음성 안 됨" };
+  const WAVE = `<span class="cap-vwave" aria-hidden="true"><i></i><i></i><i></i></span>`;
+  const isOff = () => st === "off" || st === "failed" || st === "denied" || st === "error";
+  const peer = () => { try { return (api.peer && api.peer()) || "상대"; } catch (e) { return "상대"; } };
+  // 단추 옆 짧은 글(넓은 화면에서만 보임)
+  function short() {
+    if (st === "talking") return muted ? "음소거" : "대화 중";
+    return { off: "음성", starting: "준비 중", waiting: "기다리는 중", connecting: "잇는 중", failed: "연결 안 됨", denied: "마이크 꺼짐", error: "음성 안 됨" }[st];
+  }
+  // 상태 띠의 제목 · 설명
+  function says() {
+    const p = peer();
+    if (st === "starting") return ["마이크를 켜는 중", "마이크 허용 창이 뜨면 「허용」을 눌러 주세요"];
+    if (st === "waiting") return [`${p}을(를) 기다리는 중`, `${p}도 마이크를 누르면 이어져요`];
+    if (st === "connecting") return [`${p}와(과) 잇는 중`, "몇 초만 기다려 주세요"];
+    if (st === "talking") return muted ? ["내 소리 꺼짐", `${p}의 소리만 들려요`] : speaking ? [`${p}이(가) 말하는 중`, "음성대화 연결됨"] : [`${p}와(과) 대화 중`, "말하면 바로 들려요"];
+    if (st === "failed") return ["연결 안 됨", "둘 다 와이파이에 연결하고 다시 시도해 주세요"];
+    if (st === "denied") return ["마이크 꺼짐", why && !/허용/.test(why) ? why : "설정에서 이 사이트의 마이크를 허용해 주세요"];
+    if (st === "error") return ["음성대화를 쓸 수 없어요", why];
+    return ["", ""];
+  }
+  const josa = (t) => t.replace(/(.)(을\(를\)|와\(과\)|이\(가\))/g, (m, ch, j) => {
+    const c = ch.charCodeAt(0) - 0xAC00, has = c >= 0 && c <= 11171 && c % 28 !== 0;
+    return ch + (j[0] === "을" ? (has ? "을" : "를") : j[0] === "와" ? (has ? "과" : "와") : (has ? "이" : "가"));
+  });
 
   function html() {
-    const live = st === "talking";
-    const busy = st === "starting" || st === "waiting" || st === "connecting";
-    const off = st === "off" || st === "failed" || st === "denied" || st === "error";
+    const off = isOff();
     const cls = `cap-voice is-${st}${muted ? " is-muted" : ""}${speaking ? " is-heard" : ""}`;
-    const main = off
-      ? `<button class="cap-voice__btn" type="button" data-voice="on" aria-label="음성대화 켜기"${why ? ` title="${JJ.esc(why)}"` : ""}>${MIC}<span>${LABEL[st]}</span></button>`
-      : `<button class="cap-voice__btn" type="button" data-voice="mute" aria-pressed="${muted}" aria-label="${muted ? "내 마이크 켜기" : "내 마이크 끄기"}"${busy ? " disabled" : ""}>${muted ? MIC_OFF : MIC}<span>${live ? (muted ? "내 소리 꺼짐" : "음성 연결") : LABEL[st]}</span>${busy ? `<i class="cap-voice__dot"></i>` : ""}</button>
-         <button class="cap-voice__end" type="button" data-voice="off" aria-label="음성대화 끝내기">끊기</button>`;
-    return `<span class="${cls}" data-voice-box role="status">${main}</span>`;
+    const label = off ? "음성대화 켜기" : muted ? "내 마이크 켜기" : "내 마이크 끄기";
+    return `<span class="${cls}" data-voice-box><button class="cap-voice__btn" type="button" data-voice="${off ? "on" : "mute"}"${off ? "" : ` aria-pressed="${muted}"`} aria-label="${label} · 지금 ${JJ.esc(short())}">${muted && !off ? MIC_OFF : MIC}<span>${short()}</span><i class="cap-voice__dot"></i></button></span>`;
   }
+  // where: "lobby" | "menu" — 꺼져 있으면 로비는 비움, 메뉴는 「음성대화 켜기」 한 줄
+  function bar(where) {
+    const w = where === "menu" ? "menu" : "lobby";
+    const off = st === "off";
+    if (off && w === "lobby") return `<div class="cap-vbar" data-voice-bar="${w}" hidden></div>`;
+    if (off) return `<div class="cap-vbar is-off" data-voice-bar="${w}"><button class="cap-vbar__go" type="button" data-voice="on">${MIC}<span>음성대화 켜기</span></button></div>`;
+    const [t, sub] = says().map(josa);
+    const bad = st === "failed" || st === "denied" || st === "error";
+    const icon = st === "talking" && !muted ? WAVE : muted ? MIC_OFF : MIC;
+    const acts = bad
+      ? `<button class="cap-vbar__b is-main" type="button" data-voice="on">다시 시도</button><button class="cap-vbar__b" type="button" data-voice="off" aria-label="닫기">닫기</button>`
+      : `<button class="cap-vbar__b${muted ? " is-main" : ""}" type="button" data-voice="mute" aria-pressed="${muted}"${st === "starting" ? " disabled" : ""}>${muted ? "소리 켜기" : "음소거"}</button><button class="cap-vbar__b is-end" type="button" data-voice="off">끊기</button>`;
+    return `<div class="cap-vbar is-${st}${muted ? " is-muted" : ""}${speaking ? " is-heard" : ""}" data-voice-bar="${w}" role="status" aria-live="polite">
+      <span class="cap-vbar__ic">${icon}</span><span class="cap-vbar__txt"><b>${JJ.esc(t)}</b>${sub ? `<small>${JJ.esc(sub)}</small>` : ""}</span>
+      <span class="cap-vbar__acts">${acts}</span></div>`;
+  }
+  let lastWhy = "";
   function paint() {
     document.querySelectorAll("[data-voice-box]").forEach((el) => { el.outerHTML = html(); });
-    if ((st === "failed" || st === "denied" || st === "error") && why && JJ.toast) JJ.toast(why);
+    document.querySelectorAll("[data-voice-bar]").forEach((el) => { el.outerHTML = bar(el.dataset.voiceBar); });
+    // 띠가 보이지 않는 곳(경기 판 · 메뉴 닫힘)에서만 실패 안내를 알림으로
+    const bad = (st === "failed" || st === "denied" || st === "error") && why;
+    if (bad && why !== lastWhy && !document.querySelector("[data-voice-bar]:not([hidden])") && JJ.toast) JJ.toast(why);
+    lastWhy = bad ? why : "";
   }
 
   document.addEventListener("click", (e) => {
@@ -306,5 +348,6 @@ JJ.capitalVoice = (function () {
     else if (a === "mute") toggleMute();
   });
 
-  return { html, start, stop, toggleMute, state: () => ({ st, why, muted, speaking, callId, role }) };
+  const api = { html, bar, start, stop, toggleMute, peer: null, state: () => ({ st, why, muted, speaking, callId, role }) };
+  return api;
 })();
