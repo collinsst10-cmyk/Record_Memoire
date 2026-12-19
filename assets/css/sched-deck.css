@@ -193,7 +193,7 @@ html.is-sched-deck .fab { display: none; }
     left: 0; right: 0; bottom: 0;
     z-index: 41;
     height: calc(var(--sd-gap-bottom) + 12px);
-    background: linear-gradient(to bottom, rgb(250 248 243 / 0), var(--c-bg) 12px);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--c-bg) 12px);
     pointer-events: none;
   }
 }

@@ -145,7 +145,7 @@ html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):not(:e
     left: 0; right: 0; bottom: 0;
     z-index: 41;
     height: calc(var(--pg-bottom) + 12px);
-    background: linear-gradient(to bottom, rgb(250 248 243 / 0), var(--c-bg) 12px);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--c-bg) 12px);
     pointer-events: none;
   }
   /* 추억 기록(+) 버튼은 영역 끝 단추를 가리므로 숨김 — 각 메뉴의 등록 버튼을 씀 (일정 화면과 같음) */

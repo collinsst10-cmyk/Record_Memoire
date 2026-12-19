@@ -7,12 +7,12 @@
    ========================================================= */
 :root {
   --calm-surface: #FFFFFF;                 /* 아이보리 카드 면 */
-  --calm-sunk: #F2F0EA;                    /* 살짝 들어간 면 (트랙 · 입력 안쪽) */
-  --calm-hair: rgba(31, 58, 95, 0.08);     /* 머리카락처럼 가는 구분선 */
-  --calm-radius: 22px;
-  --calm-radius-sm: 14px;
-  --calm-shadow: 0 0 0 1px rgba(31, 58, 95, 0.06), 0 8px 24px -18px rgba(31, 58, 95, 0.25);
-  --calm-shadow-sm: 0 0 0 1px rgba(31, 58, 95, 0.06), 0 4px 12px -10px rgba(31, 58, 95, 0.2);
+  --calm-sunk: #F5F5F2;                    /* 살짝 들어간 면 (트랙 · 입력 안쪽) */
+  --calm-hair: rgba(31, 58, 95, 0.12);     /* 머리카락처럼 가는 구분선 */
+  --calm-radius: 12px;
+  --calm-radius-sm: 8px;
+  --calm-shadow: 0 0 0 1px rgba(31, 58, 95, 0.12);
+  --calm-shadow-sm: 0 0 0 1px rgba(31, 58, 95, 0.12);
   --calm-shadow-in: inset 0 1px 2px rgba(31, 58, 95, 0.07);
   --who-both: var(--navy);
   --who-p1: #2F5E92;     /* 하늘(Morning Breeze)을 글자용으로 진하게 */
@@ -180,7 +180,7 @@
 
 /* ---------- 헤더 · 탭바: 떠 있는 아이보리 면 ---------- */
 .site-header { border-bottom: 0; }
-.site-header::before { background: rgba(250, 248, 243, 0.9); box-shadow: 0 8px 24px -18px rgba(31, 58, 95, 0.35); }
+.site-header::before { background: rgba(255, 255, 255, 0.9); box-shadow: 0 8px 24px -18px rgba(31, 58, 95, 0.35); }
 .header-icon:hover, .header-icon.is-active { background: var(--calm-sunk); }
 @media (max-width: 880px) {
   .tabbar {
