@@ -193,7 +193,7 @@ html.is-sched-deck .fab { display: none; }
     left: 0; right: 0; bottom: 0;
     z-index: 41;
     height: calc(var(--sd-gap-bottom) + 12px);
-    background: linear-gradient(to bottom, rgb(255 247 214 / 0), var(--cloud-puff) 12px);
+    background: linear-gradient(to bottom, rgb(250 248 243 / 0), var(--c-bg) 12px);
     pointer-events: none;
   }
 }
@@ -222,7 +222,7 @@ html.is-sched-deck .fab { display: none; }
    색은 팔레트(버터 · 하늘 · 네이비) 안에서 투명도만 바꿈
    ========================================================= */
 .sched.sched-deck {
-  --wc-paper: #FFFCF1;
+  --wc-paper: #FFFFFF;
   --wc-sky: 168 198 231;      /* Dewy Blue */
   --wc-breeze: 127 168 214;   /* Morning Breeze */
   --wc-butter: 255 224 138;   /* Sunwashed */
@@ -409,7 +409,7 @@ html.is-sched-deck .fab { display: none; }
   background:
     radial-gradient(60% 40% at 0% 0%, rgb(168 198 231 / .2), transparent 70%),
     radial-gradient(50% 35% at 100% 100%, rgb(255 224 138 / .22), transparent 70%),
-    #FFFCF1;
+    #FFFFFF;
   box-shadow: 0 30px 60px -30px rgb(31 58 95 / .45);
 }
 .sched-deck .ef { display: flex; flex-direction: column; gap: 0; padding: 0; min-height: 100%; }
@@ -543,7 +543,7 @@ html.is-sched-deck .fab { display: none; }
   .ef-actions {
     position: sticky; bottom: 0;
     padding: 10px 16px max(12px, env(safe-area-inset-bottom));
-    background: linear-gradient(to bottom, rgb(255 252 241 / 0), #FFFCF1 30%);
+    background: linear-gradient(to bottom, rgb(255 252 241 / 0), #FFFFFF 30%);
   }
   .ef-actions .btn--secondary { display: none; }
   .ef-actions .btn--primary { flex: 1; min-height: 52px; font-size: 1rem; }

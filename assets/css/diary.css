@@ -27,7 +27,7 @@
 
 /* 한 사람의 일기 요약 */
 .dy-brief { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 100%; box-sizing: border-box; padding: 20px 22px; border-radius: 18px; background: var(--c-surface); color: var(--c-ink); transition: background-color .18s ease; }
-.dy-brief:hover { background: #FFFBEA; }
+.dy-brief:hover { background: #F6F4EE; }
 .dy-brief__top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .dy-brief__title { font-size: 1.125rem; font-weight: var(--fw-4); line-height: 1.45; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dy-brief__body { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 3); font-size: .9375rem; line-height: 1.8; color: var(--c-ink-soft); white-space: pre-line; overflow-wrap: anywhere; }
@@ -36,13 +36,13 @@
 .dy-brief__pic em { position: absolute; right: 6px; bottom: 6px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: rgba(31, 58, 95, .82); font-size: .75rem; font-style: normal; line-height: 20px; text-align: center; color: var(--cloud-puff); }
 
 /* ---------- 전체개요 ---------- */
-.dy-today { padding: 26px 28px 28px; border-radius: 22px; background: var(--buttercup-sky); }
+.dy-today { padding: 26px 28px 28px; border-radius: 22px; background: var(--c-surface); box-shadow: var(--calm-shadow); } /* 흰 카드 — 노랑 면 대신(2026-12-19 맑은 아이보리) */
 .dy-today__date { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; }
 .dy-today__date strong { font-size: 1.375rem; font-weight: var(--fw-4); color: var(--navy); }
 .dy-today__date span { font-size: .875rem; color: var(--c-muted); }
 .dy-today__page { min-width: 0; }
 .dy-today__page .dy-brief { min-height: 220px; }
-.dy-today__page--blank { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 220px; box-sizing: border-box; padding: 20px 22px; border: 1px dashed var(--c-line-strong); border-radius: 18px; background: rgba(255, 253, 244, .55); }
+.dy-today__page--blank { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-height: 220px; box-sizing: border-box; padding: 20px 22px; border: 1px dashed var(--c-line-strong); border-radius: 18px; background: var(--c-bg); }
 .dy-today__page--blank p { flex: 1; margin: 0; font-size: 1.0625rem; line-height: 1.7; color: var(--c-ink-soft); }
 .dy-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
 .dy-stats li { display: flex; flex-direction: column; gap: 4px; padding: 16px 20px; border-radius: 16px; background: var(--c-surface); }

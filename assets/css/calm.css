@@ -6,13 +6,13 @@
    이 파일은 맨 마지막에 불러오며, 기존 컴포넌트의 겉모습만 바꿉니다.
    ========================================================= */
 :root {
-  --calm-surface: #FFFDF6;                 /* 아이보리 카드 면 */
-  --calm-sunk: #F7F0DA;                    /* 살짝 들어간 면 (트랙 · 입력 안쪽) */
-  --calm-hair: rgba(31, 58, 95, 0.07);     /* 머리카락처럼 가는 구분선 */
+  --calm-surface: #FFFFFF;                 /* 아이보리 카드 면 */
+  --calm-sunk: #F2F0EA;                    /* 살짝 들어간 면 (트랙 · 입력 안쪽) */
+  --calm-hair: rgba(31, 58, 95, 0.08);     /* 머리카락처럼 가는 구분선 */
   --calm-radius: 22px;
   --calm-radius-sm: 14px;
-  --calm-shadow: 0 1px 1px rgba(31, 58, 95, 0.03), 0 12px 32px -16px rgba(31, 58, 95, 0.2);
-  --calm-shadow-sm: 0 1px 1px rgba(31, 58, 95, 0.03), 0 6px 16px -10px rgba(31, 58, 95, 0.22);
+  --calm-shadow: 0 0 0 1px rgba(31, 58, 95, 0.06), 0 8px 24px -18px rgba(31, 58, 95, 0.25);
+  --calm-shadow-sm: 0 0 0 1px rgba(31, 58, 95, 0.06), 0 4px 12px -10px rgba(31, 58, 95, 0.2);
   --calm-shadow-in: inset 0 1px 2px rgba(31, 58, 95, 0.07);
   --who-both: var(--navy);
   --who-p1: #2F5E92;     /* 하늘(Morning Breeze)을 글자용으로 진하게 */
@@ -175,12 +175,12 @@
 
 /* ---------- 진행 막대: 두껍고 둥글게 ---------- */
 .checklist { background: var(--calm-sunk); border-radius: var(--calm-radius-sm); }
-.checklist__bar { height: 10px; background: rgba(255, 253, 246, 0.9); box-shadow: var(--calm-shadow-in); }
+.checklist__bar { height: 10px; background: rgba(255, 255, 255, 0.9); box-shadow: var(--calm-shadow-in); }
 .checklist__bar span { border-radius: var(--radius-pill); }
 
 /* ---------- 헤더 · 탭바: 떠 있는 아이보리 면 ---------- */
 .site-header { border-bottom: 0; }
-.site-header::before { background: rgba(255, 253, 246, 0.86); box-shadow: 0 8px 24px -18px rgba(31, 58, 95, 0.35); }
+.site-header::before { background: rgba(250, 248, 243, 0.9); box-shadow: 0 8px 24px -18px rgba(31, 58, 95, 0.35); }
 .header-icon:hover, .header-icon.is-active { background: var(--calm-sunk); }
 @media (max-width: 880px) {
   .tabbar {
@@ -190,7 +190,7 @@
     padding: 0 6px;
     border: 0;
     border-radius: 22px;
-    background: rgba(255, 253, 246, 0.94);
+    background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 1px 1px rgba(31, 58, 95, 0.04), 0 16px 36px -14px rgba(31, 58, 95, 0.4);
   }
   .tabbar::before { display: none; }
@@ -337,7 +337,7 @@
 .ev__span { color: var(--c-muted); }
 .ev__memo { font-size: var(--fs-sm); color: var(--c-ink-soft); white-space: pre-line; }
 .ev__actions { display: flex; gap: 4px; }
-.ev__actions .icon-btn { width: 34px; height: 34px; background: rgba(255, 253, 246, 0.85); box-shadow: none; }
+.ev__actions .icon-btn { width: 34px; height: 34px; background: rgba(255, 255, 255, 0.85); box-shadow: none; }
 .ev__actions .icon-btn .icon { width: 15px; height: 15px; }
 
 /* 월간 */
@@ -548,7 +548,7 @@ button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align:
 
 /* 브랜드와 탐색을 위한 공통 헤더 */
 .site-header::before {
-  background: var(--cloud-puff);
+  background: var(--c-bg);
   border-bottom: 1px solid color-mix(in srgb, var(--navy) 16%, transparent);
   box-shadow: none;
   backdrop-filter: none;
@@ -588,7 +588,7 @@ button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align:
 .agenda-toolbar :is(.icon-btn,.seg__item,.btn), .agenda-dialog :is(.icon-btn,.btn) { min-height:44px; }
 .agenda-toolbar .icon-btn, .agenda-dialog .icon-btn { min-width:44px; }
 .agenda-list { display:grid; gap:var(--sp-2); list-style:none; margin:var(--sp-3) 0; padding:0; }
-.agenda-event { display:grid; width:100%; min-height:44px; gap:5px; padding:12px; text-align:left; overflow-wrap:anywhere; border:1px solid var(--c-line); border-radius:10px; background:var(--cloud-puff); color:var(--navy); }
+.agenda-event { display:grid; width:100%; min-height:44px; gap:5px; padding:12px; text-align:left; overflow-wrap:anywhere; border:1px solid var(--c-line); border-radius:10px; background:var(--c-surface); color:var(--navy); }
 .agenda-event:hover { border-color:var(--navy); }
 .agenda-event__meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .agenda-event__memo { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }

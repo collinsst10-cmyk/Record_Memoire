@@ -25,7 +25,7 @@ html.is-page-deck [data-pg-tabs] {
   z-index: 30;
   margin-block: 0 !important;
   padding-block-start: 10px;
-  background: var(--cloud-puff);
+  background: var(--c-bg);
 }
 /* 탭 줄 바로 뒤 「드라이브에 저장하고 있어요」 같은 안내는 영역을 밀어내지 않게 탭 줄 아래 작은 띠로 */
 html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):empty { display: none; }
@@ -145,7 +145,7 @@ html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):not(:e
     left: 0; right: 0; bottom: 0;
     z-index: 41;
     height: calc(var(--pg-bottom) + 12px);
-    background: linear-gradient(to bottom, rgb(255 247 214 / 0), var(--cloud-puff) 12px);
+    background: linear-gradient(to bottom, rgb(250 248 243 / 0), var(--c-bg) 12px);
     pointer-events: none;
   }
   /* 추억 기록(+) 버튼은 영역 끝 단추를 가리므로 숨김 — 각 메뉴의 등록 버튼을 씀 (일정 화면과 같음) */
@@ -176,7 +176,7 @@ html[data-ipad].is-page-deck .pg-sec--fill > .pg-fill { overflow-y: auto; oversc
 /* 아이패드 세로 = 「가로로 돌려 주세요」 안내 (사용자 요청 2026-12-08 — 세로형 레이아웃은 더 만들지 않음, 실제 아이패드만 · device.js) */
 .rotate-note { display: none; }
 @media (orientation: portrait) {
-  html[data-ipad-device] .rotate-note { display: flex; position: fixed; inset: 0; z-index: 2147483647; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2, 8px); background: var(--cloud-puff); color: var(--navy); text-align: center; padding: 24px; }
+  html[data-ipad-device] .rotate-note { display: flex; position: fixed; inset: 0; z-index: 2147483647; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-2, 8px); background: var(--c-bg); color: var(--navy); text-align: center; padding: 24px; }
   html[data-ipad-device] .rotate-note__t { margin: 0; font-size: 1.5rem; font-weight: var(--fw-4); }
   html[data-ipad-device] .rotate-note__s { margin: 0; font-size: 1rem; font-weight: var(--fw-3); color: var(--c-text, #2A3A50); }
   html[data-ipad-device] dialog[open] { visibility: hidden; } /* 팝업(맨 위 층)도 안내 아래로 */

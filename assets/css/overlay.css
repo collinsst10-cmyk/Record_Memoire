@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* 선택 메뉴 (사용자 지정 드롭다운) */
-.dd { position: fixed; z-index: 2000; display: flex; flex-direction: column; gap: 2px; padding: 5px; border: 1px solid #DED6BC; border-radius: 11px; background: #FFFDF6; color: #203C58; box-shadow: 0 14px 30px -16px rgba(32, 58, 89, 0.45); }
+.dd { position: fixed; z-index: 2000; display: flex; flex-direction: column; gap: 2px; padding: 5px; border: 1px solid #E4E0D6; border-radius: 11px; background: #FFFFFF; color: #203C58; box-shadow: 0 14px 30px -16px rgba(32, 58, 89, 0.45); }
 .dd__item { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 9px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 1rem; color: inherit; text-align: left; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease; }
 .dd__item:hover, .dd__item:focus-visible { outline: none; background: #F3EEDD; }
 .dd__item--st { padding: 4px 6px; }
