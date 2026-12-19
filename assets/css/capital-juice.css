@@ -1,0 +1,128 @@
+/* MÉMOIRE CAPITAL — 손맛 층 (capital-juice.js, 사용자 요청 2026-12-20 v6.2 「게임적인 요소 · 재밌게 · UIUX 다듬기」)
+   경기 화면(.cap-play) 위에만 얹음. 색은 경기 화면이 쓰는 네이비 · 버터 · 금 · 도시 색(--cap-c) 그대로.
+   움직임 줄이기면 띠 · 숫자는 그 자리에서 잠깐 보였다 사라지기만. */
+.cj { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; font-family: "Gowun Batang", var(--font-body, sans-serif); }
+
+/* ---- 순간 알림 띠: 내 차례 · 세트 완성 ---- */
+.cj-banner { position: absolute; left: 0; right: 0; top: 38%; display: grid; place-items: center; animation: cj-band var(--cj-ms, 1500ms) both; }
+.cj-banner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: clamp(46px, 14vh, 84px); transform: translateY(-50%); background: linear-gradient(90deg, transparent, rgba(31, 58, 95, .86) 22%, rgba(31, 58, 95, .86) 78%, transparent); }
+.cj-banner__in { position: relative; display: inline-flex; align-items: center; gap: 12px; color: var(--cloud-puff); white-space: nowrap; animation: cj-band-in var(--cj-ms, 1500ms) both; }
+.cj-banner__in b { color: #FFFDF6; font-size: clamp(20px, 6.4vh, 38px); font-weight: 700; letter-spacing: .04em; }
+.cj-banner__in em { font-style: normal; font-size: clamp(12px, 3.4vh, 18px); color: #F3CD4E; }
+.cj-banner__in i { width: clamp(22px, 7vh, 40px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 2px #FFF, 0 0 0 4px #D9B24A, 0 0 18px rgba(243, 205, 78, .8); }
+.cj-banner.is-turn .cj-banner__in b { color: #F3CD4E; }
+.cj-banner.is-op::before { background: linear-gradient(90deg, transparent, rgba(74, 31, 51, .84) 22%, rgba(74, 31, 51, .84) 78%, transparent); }
+@keyframes cj-band { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cj-band-in { 0% { transform: translateX(-36px); } 14% { transform: none; } 84% { transform: none; } 100% { transform: translateX(28px); } }
+
+/* ---- 돈: 떠오르는 숫자 · 동전 ---- */
+.cj-float { position: absolute; transform: translate(-50%, -100%); padding: 2px 10px; border-radius: 999px; background: #F3CD4E; color: var(--navy); font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: clamp(16px, 5vh, 26px); line-height: 1.2; font-variant-numeric: lining-nums; box-shadow: 0 0 0 1.5px var(--navy), 0 6px 14px rgba(31, 58, 95, .3); animation: cj-rise 1300ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-float.is-minus { background: var(--navy); color: var(--cloud-puff); box-shadow: 0 0 0 1.5px var(--cloud-puff), 0 6px 14px rgba(31, 58, 95, .3); }
+@keyframes cj-rise { 0% { opacity: 0; margin-top: 8px; } 18% { opacity: 1; margin-top: -6px; } 75% { opacity: 1; margin-top: -22px; } 100% { opacity: 0; margin-top: -30px; } }
+.cj-coin { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF3B8, #F3CD4E 55%, #C99A2E); box-shadow: 0 0 0 1px #9A7420, 0 2px 4px rgba(0, 0, 0, .25); will-change: transform; }
+.cj-coin--rain { width: 22px; height: 22px; }
+
+/* ---- 감정 표현: 내 얼굴 단추 · 말 고르기 · 말풍선 ---- */
+.cap-stat__who[data-emote-open] { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 999px; }
+.cap-stat__who[data-emote-open] .cap-stat__av { position: relative; overflow: visible; }
+.cap-stat__who[data-emote-open] .cap-stat__av::after { content: ""; position: absolute; right: -5px; top: -5px; width: 46%; min-width: 11px; aspect-ratio: 1; border-radius: 50% 50% 50% 12%; background: #FFFDF6; box-shadow: 0 0 0 1.5px var(--navy);
+  background-image: radial-gradient(circle, var(--navy) 1px, transparent 1.3px); background-size: 33.3% 100%; background-position: center; }
+.cap-stat__who[data-emote-open]:active, .cap-stat__who[data-emote-open]:focus-visible { box-shadow: 0 0 0 3px #F3CD4E; outline: none; }
+.cj-tray { position: absolute; display: grid; grid-template-columns: repeat(2, auto); gap: 6px; padding: 8px; border-radius: 18px; background: rgba(31, 58, 95, .94); box-shadow: 0 12px 30px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 247, 214, .25); pointer-events: auto; animation: cj-pop 180ms cubic-bezier(.2, .8, .3, 1) both; transform-origin: left bottom; }
+.cj-tray button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #FFFDF6; color: var(--navy); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; animation: cj-pop 220ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i) * 22ms); }
+.cj-tray button:active { background: #F3CD4E; }
+@media (hover: hover) { .cj-tray button:hover { background: #F3CD4E; } }
+.cj-say { position: absolute; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFDF6; z-index: 1; color: var(--navy); font-size: clamp(14px, 4.4vh, 20px); white-space: nowrap; box-shadow: 0 0 0 1.5px var(--navy), 0 8px 18px rgba(31, 58, 95, .3); transform-origin: left center; animation: cj-say 2600ms both; }
+.cj-say.is-me { background: #DCE9F7; }
+@keyframes cj-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes cj-say { 0% { opacity: 0; transform: scale(.6); } 7% { opacity: 1; transform: scale(1.06); } 12%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8px); } }
+
+/* ---- 극적 순간 (v6.2 「극적 효과 더」) ---- */
+/* 남은 시간 10초: 화면 가장자리가 심장처럼 뜀 (내 차례일 때만) */
+.cj::before { content: ""; position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 clamp(40px, 12vh, 90px) rgba(120, 28, 39, .7); }
+.cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: cj-heart 1s ease-in-out infinite; }
+@keyframes cj-heart { 0%, 100% { opacity: 0; } 14% { opacity: 1; } 28% { opacity: .35; } 42% { opacity: .9; } 70% { opacity: 0; } }
+.cj-banner.is-set .cj-banner__in b { letter-spacing: .1em; }
+/* 선공 대결 */
+.cj-vs { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: radial-gradient(70% 70% at 50% 50%, rgba(12, 24, 44, .78), rgba(12, 24, 44, .4)); animation: cj-band 2200ms both; }
+.cj-vs__in { display: flex; align-items: center; gap: clamp(18px, 6vw, 60px); color: #FFFDF6; }
+.cj-vs__in strong { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(26px, 10vh, 54px); letter-spacing: .08em; color: #F3CD4E; animation: cj-pop 300ms 250ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p { position: relative; display: grid; justify-items: center; gap: 6px; animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p + strong + .cj-vs__p { animation-name: cj-vs-r; }
+.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 3px #FFF, 0 10px 24px rgba(0, 0, 0, .4); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
+.cj-vs__p.is-me i { background: var(--dewy-blue); }
+.cj-vs__p b { position: absolute; top: 100%; margin-top: 6px; color: #FFFDF6; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(20px, 7vh, 36px); font-variant-numeric: lining-nums; animation: cj-pop 300ms 600ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p em { position: absolute; top: -12px; padding: 1px 12px; border-radius: 999px; background: #F3CD4E; color: var(--navy); font-style: normal; font-size: clamp(11px, 3.4vh, 15px); animation: cj-pop 300ms 1050ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-vs__p.is-first i { animation: cj-first 400ms 1000ms both; }
+.cj-vs__p:not(.is-first) { animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both, cj-dim 300ms 1000ms both; }
+.cj-vs__p + strong + .cj-vs__p:not(.is-first) { animation-name: cj-vs-r, cj-dim; }
+@keyframes cj-vs-l { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes cj-vs-r { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
+@keyframes cj-first { to { box-shadow: 0 0 0 3px #FFF, 0 0 0 7px #F3CD4E, 0 0 30px rgba(243, 205, 78, .9); transform: scale(1.1); } }
+@keyframes cj-dim { to { opacity: .45; } }
+/* 승부가 난 순간 */
+.cj-finish { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #FFFDF6; animation: cj-flash 1500ms both; }
+.cj-finish.is-lose { background: #0C182C; }
+.cj-finish__in { display: grid; justify-items: center; gap: clamp(6px, 2vh, 14px); animation: cj-zoom 1500ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-finish__in b { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(34px, 16vh, 84px); letter-spacing: .12em; color: #A8791C; }
+.cj-finish.is-lose b { color: #C9D3E2; }
+.cj-finish__sets { display: flex; gap: clamp(8px, 2vw, 18px); }
+.cj-finish__sets i { width: clamp(30px, 11vh, 58px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 3px #FFF, 0 0 0 6px #D9B24A, 0 0 26px rgba(243, 205, 78, .9); animation: cj-medal 380ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(180ms + var(--i) * 170ms); }
+@keyframes cj-flash { 0% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: .82; } 80% { opacity: .82; } 100% { opacity: 0; } }
+@keyframes cj-zoom { 0% { transform: scale(1.6); opacity: 0; } 14% { transform: none; opacity: 1; } 82% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+/* 방금 끝난 판: 승패 화면은 번쩍임 뒤에, 숫자 줄은 차례로 */
+.cap-over.cj-over.is-fresh { animation-delay: 1250ms; }
+.is-fresh .cj-over__box { animation-delay: 1300ms; }
+.is-fresh .cj-medal { animation-delay: calc(1750ms + var(--i) * 160ms); }
+.is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation: cj-row 360ms both; animation-delay: 2300ms; }
+.is-fresh .cj-over__stats > div:nth-child(2) { animation-delay: 2000ms; }
+.is-fresh .cj-over__stats > div:nth-child(3) { animation-delay: 2100ms; }
+.is-fresh .cj-over__stats > div:nth-child(4) { animation-delay: 2200ms; }
+.is-fresh .cj-over__stats > div:first-child { animation-delay: 1900ms; }
+.is-fresh .cj-over__btns { animation-delay: 2500ms; }
+@keyframes cj-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---- 승패 화면 ---- */
+.cap-over.cj-over { z-index: 8; background: radial-gradient(90% 90% at 50% 40%, rgba(31, 58, 95, .55), rgba(12, 24, 44, .86)); animation: cj-fade 500ms both; }
+.cj-over__box { position: relative; display: grid; justify-items: center; gap: clamp(3px, 1.2vh, 10px); width: min(92vw, 460px); max-height: 96%; padding: clamp(10px, 3.4vh, 26px) clamp(16px, 4vw, 34px); border-radius: 22px; background: linear-gradient(180deg, #FFFDF6, #FBF3D9); box-shadow: 0 0 0 1px #D9B24A, 0 0 0 5px rgba(255, 253, 246, .2), 0 24px 60px rgba(0, 0, 0, .45); text-align: center; font-family: "Gowun Batang", serif; color: var(--navy); animation: cj-over-in 600ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-over__box p, .cj-over__box h2, .cj-over__box dl { margin: 0; }
+.cj-over__k { font-family: "Cormorant Garamond", serif; font-size: clamp(9px, 2.6vh, 12px); letter-spacing: .34em; color: #A8852E; }
+.cj-over__t { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(30px, 11vh, 60px); line-height: 1; letter-spacing: .1em; color: var(--navy); }
+.is-win .cj-over__t { background: linear-gradient(180deg, #E3B93C, #A8791C); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.is-lose .cj-over__t { color: #6C7B90; }
+.cj-over__s { display: inline-flex; align-items: center; gap: 8px; font-size: clamp(12px, 3.6vh, 16px); }
+.cj-over__streak { padding: 1px 10px; border-radius: 999px; background: var(--navy); color: #F3CD4E; font-weight: 400; font-size: .86em; }
+.cj-over__medals { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 14px); }
+.cj-medal { width: clamp(38px, 15vh, 76px); aspect-ratio: 5 / 6; border-radius: 50%; overflow: hidden; background: var(--cap-c); box-shadow: 0 0 0 2.5px var(--cap-c), 0 0 0 4.5px #D9B24A, 0 6px 14px rgba(31, 58, 95, .3); animation: cj-medal 520ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(360ms + var(--i) * 160ms); }
+.cj-medal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cj-over__stats { display: grid; gap: 1px; width: min(100%, 300px); font-size: clamp(11px, 3.2vh, 14px); }
+.cj-over__stats > div { display: grid; grid-template-columns: 1fr 64px 64px; align-items: baseline; padding: clamp(1px, .5vh, 4px) 0; border-top: 1px solid rgba(31, 58, 95, .12); }
+.cj-over__stats > .cj-over__head { border-top: 0; color: var(--c-ink-soft, #6C7B90); font-size: .86em; }
+.cj-over__stats dt { text-align: left; }
+.cj-over__stats dd { margin: 0; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.3em; font-variant-numeric: lining-nums; }
+.cj-over__head dd { font-family: inherit; font-weight: 400; font-size: 1em; }
+.cj-over__stats dd.is-top { color: #A8791C; }
+.cj-over__rec { display: flex; align-items: baseline; justify-content: center; gap: 10px; color: var(--c-ink-soft, #6C7B90); font-size: clamp(11px, 3vh, 14px); }
+.cj-over__rec b { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 2em; line-height: 1; color: var(--navy); font-variant-numeric: lining-nums; }
+.cj-over__btns { display: flex; gap: 8px; justify-content: center; }
+.cj-over__btns .btn { min-height: 44px; padding-inline: 22px; }
+@keyframes cj-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cj-over-in { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes cj-medal { from { opacity: 0; transform: translateY(-14px) scale(.7); } to { opacity: 1; transform: none; } }
+/* 낮은 가로 화면(휴대폰): 메달 · 숫자를 옆으로 나란히 */
+@media (max-height: 460px) {
+  .cj-over__box { grid-template-columns: auto auto; column-gap: 22px; width: auto; max-width: 94vw; align-items: center; }
+  .cj-over__k, .cj-over__t, .cj-over__s, .cj-over__medals { grid-column: 1; }
+  .cj-over__stats { grid-column: 2; grid-row: 1 / 4; width: 230px; align-self: end; }
+  .cj-over__rec { grid-column: 2; grid-row: 4; }
+  .cj-over__btns { grid-column: 1 / -1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cj-banner, .cj-banner__in, .cj-float, .cj-say, .cj-tray, .cj-tray button, .cap-over.cj-over, .cj-over__box, .cj-medal { animation-duration: 1ms; animation-delay: 0ms; }
+  .cj-banner, .cj-float, .cj-say { animation: cj-hold 1500ms both; }
+  .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: none; }
+  .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
+  @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+}

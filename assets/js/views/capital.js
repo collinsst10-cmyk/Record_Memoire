@@ -238,7 +238,7 @@
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().RULES.setsToWin;
     const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
     return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}">
-      <span class="cap-stat__who"><i class="cap-stat__av${mine ? " is-me" : ""}">${esc(nameOf(g, seat).slice(-2, -1) || nameOf(g, seat).slice(0, 1))}</i><b>${esc(nameOf(g, seat))}</b></span>
+      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><i class="cap-stat__av${mine ? " is-me" : ""}">${esc(nameOf(g, seat).slice(-2, -1) || nameOf(g, seat).slice(0, 1))}</i><b>${esc(nameOf(g, seat))}</b></span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${sumIds(ids)} · ${ids.length}장"><small>$</small><b>${sumIds(ids)}</b></button>
       <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar">${segs}</span><em>${n}<small>/${need}</small></em></span>
     </div>`;
@@ -455,7 +455,7 @@
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
       ${S.spot && !(g.pending && g.pending.kind === "defense" && g.pending.action.card === S.spot.id) ? spotHtml(S.spot, g.pending && g.pending.kind === "defense") : ""}
-      ${ended ? `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>` : ""}
+      ${ended ? (JJ.capitalJuice ? JJ.capitalJuice.overHtml(g, S.rv, record()) : `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>`) : ""}
       <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p><button class="cap-rotate__back" type="button" data-close-play>← 대기 화면</button></div>`;
   }
 
@@ -890,6 +890,7 @@
     S.seenNext = { ready: 1 }; S.wildNext = {};
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
     S.seen = S.seenNext; S.wildUp = S.wildNext;
+    if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
     dealIn();
     fitFields();
     autoPay();
@@ -989,6 +990,7 @@
     const g = G();
     if (t.matches("[data-demo-as]")) { closeSheet(); net().emu.setAs(Number(t.dataset.demoAs)); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
     if (t.matches("[data-demo-reset]")) { closeSheet(); net().demo.on(demoDoc, true); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
+    if (t.matches("[data-again-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
@@ -1330,9 +1332,11 @@
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
+      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
       refresh();
       return () => {
+        if (JJ.capitalJuice) JJ.capitalJuice.unbind();
         document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
