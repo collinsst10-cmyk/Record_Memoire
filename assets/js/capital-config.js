@@ -7,6 +7,6 @@
  *   추억 부자 없이 쓸 때만 firebaseConfig 에 { apiKey, authDomain, databaseURL, projectId, appId } 를 적음.
  */
 window.JJ_CAPITAL = {
-  enabled: false,
+  enabled: true,   // 2026-12-19 사용자 「연결 완료」(규칙 게시 · 스크립트 속성 추가)
   firebaseConfig: null,
 };
