@@ -12,7 +12,7 @@ PLAY 메뉴(`#/play`)의 준호 · 조안 2인 실시간 카드 대전. Part 1 =
   - RTDB `capital/game/pub`(공개) · `priv/{이메일키 — 소문자, 점→쉼표}`(내 손패 · 응답 · 지금 기기 sid) · `events/{경기id}/{seq 9자리}`(공개 연출, 최근 80개) · `capital/presence/{이메일키}/{sid}`. 값은 JSON 문자열. 클라이언트는 접속 표시만 씀(규칙 `database.rules.json`, 운영은 콘솔에 실제 이메일).
   - 같은 계정 새 기기가 `hello` 하면 예전 기기 명령은 `other_session`. 무료에는 서버 타이머가 없어 마감 시각에 기기들이 `tick` — 판정은 저장된 시각 기준이라 늦게 와도 결과 같음.
   - 시험: `tests/capital-live/`(Code.gs 를 vm 으로 읽는 서버 흉내 + RTDB 에뮬레이터 + 같은 어댑터). 실행법은 설정 안내 맨 아래.
-- **카드 106장(2026-12-19)**: 매핑은 `assets/js/capital-cards.js` 하나(`design(core,id)` · `manifest(core)` — 앞면 58종 + 뒷면). 부동산 28장 `art/` · 액션 10종 `actions/` 은 사용자 그림, 돈 · 와일드 · 임대료 · 뒷면(`card-back.webp`)도 사용자 그림(임대료 · 뒷면 2026-12-20 v6.3.4) — 목록 · 그림 요청은 `assets/img/capital/README.md`. 렌트: 두 색 $1 ×10(모든 상대) · 만능 $3 ×3(상대 1명). 와일드는 놓인 색이 위(돌리기 = `arrange`). 판정과 무관, 값이 엔진과 같은지 test-capital.js 가 확인.
+- **카드 106장(2026-12-19)**: 매핑은 `assets/js/capital-cards.js` 하나(`design(core,id)` · `manifest(core)` — 앞면 58종 + 뒷면). 부동산 28장 `art/` · 액션 10종 `actions/` 은 사용자 그림, 돈 · 와일드 · 임대료 · 뒷면(`card-back.webp`)도 사용자 그림(임대료 · 뒷면 2026-12-20 v6.3.5) — 목록 · 그림 요청은 `assets/img/capital/README.md`. 렌트: 두 색 $1 ×10(모든 상대) · 만능 $3 ×3(상대 1명). 와일드는 놓인 색이 위(돌리기 = `arrange`). 판정과 무관, 값이 엔진과 같은지 test-capital.js 가 확인.
 
 ## 서버 판정 · 비공개
 - 브라우저에는 `view(state, 내 자리)` 만: 상대 손패 · 덱 순서 · 난수 씨앗 · 선공 금액(둘 다 고르기 전) · 방어 응답(마감 전)은 나가지 않음.
