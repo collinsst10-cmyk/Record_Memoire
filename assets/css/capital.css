@@ -1629,6 +1629,17 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
   pointer-events: none; user-select: none; -webkit-user-drag: none;
 }
+/* ---------- 부동산 카드 28종 = 사용자 카드 앞면 통째 (Property28-v2.zip, 2026-12-20) ----------
+   금액 배지 · 영문 도시 · 그림 · 세트색 띠 + 명소 · 카드 장수별 임대료가 그림 안에 있음(600×900). 글자를 겹쳐 그리지 않음.
+   예전 코드 층(.cap-pc__head/art/rent)은 그림을 못 불러올 때만(onActionErr 가 cap-pc--img 를 뗌). 메달은 art/{id}.webp 그대로. */
+.cap-pc.cap-pc--img { background: #FFF8E8; padding: 0; }
+.cap-pc.cap-pc--img::before { display: none; }
+.cap-pc--img > :not(.cap-pc__card) { display: none; }
+.cap-pc__card {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
+
 
 /* ---------- 대기 화면: 휴대폰 세로에서 한 화면에 (사용자 2026-12-20 「한 화면에 다 나오게 · 스크롤 없이」, v6.2.4) ----------
    머리 한 줄 · 카드 크기와 여백이 화면 높이를 따라 줄어듦 · 「최근」 줄까지 탭바 위에 들어옴 */
