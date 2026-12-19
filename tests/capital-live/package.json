@@ -1,0 +1,11 @@
+{
+  "name": "memoire-capital-live-test",
+  "private": true,
+  "description": "MÉMOIRE CAPITAL 무료 실시간(Apps Script 판정 + Firebase 무료 DB) 통합 시험 — 사이트 본체와 무관, 이 폴더만 npm 사용",
+  "scripts": {
+    "test": "node capital-live.test.js"
+  },
+  "devDependencies": {
+    "firebase": "^12.6.0"
+  }
+}

@@ -333,7 +333,7 @@ var CapitalCore = (function () {
     }
     return changed;
   }
-  // 다음에 서버가 스스로 깨어나야 할 시각 (Cloud Tasks 예약용) — 없으면 null
+  // 다음에 서버가 스스로 깨어나야 할 시각 (기기가 이 시각에 tick 을 보냄) — 없으면 null
   function nextDue(st) {
     var w = st && st.phase === 'play' ? curWindow(st) : null;
     if (!w) return null;
@@ -705,7 +705,7 @@ var CapitalCore = (function () {
   // req: { op, cid, ver, cmd, guest }, allowed: 허용된 두 이메일(서버 설정), seed: 서버가 만든 난수
   function handle(doc, user, req, now, allowed, seed) {
     if (!doc.past) doc.past = [];
-    // 서버 타이머(Cloud Tasks) — 사람 없이 마감만 처리
+    // 마감 신호(tick) — 사람 조작 없이 마감만 처리
     if (user && user.system) {
       var rr = doc.room, ch = false;
       if (rr && rr.game && rr.status === 'active') { ch = tick(rr.game, now); if (rr.game.phase === 'over') { finish(doc, now); ch = true; } }

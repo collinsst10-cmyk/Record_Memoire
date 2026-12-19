@@ -555,6 +555,32 @@ ok("부동산 28장 화면 자료(cards.json): 카드 번호 28개 모두 그림
   assert.strictEqual(C.COLORS.A.name, "빈");
   assert.strictEqual(C.COLORS.B.name, "루체른");
 });
+ok("카드 106장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
+  const fs = require("fs"), path = require("path");
+  const A = require("../assets/js/capital-cards.js"), m = A.manifest(C);
+  assert.strictEqual(m.total, 106);
+  assert.ok(m.cards.every(Boolean), "디자인 없는 카드");
+  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 106);
+  assert.strictEqual(m.unique, 59, "앞면 58 + 뒷면 1");
+  Object.values(m.designs).forEach((d) => {
+    assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.key), "kebab-case 아님 " + d.key);
+    [].concat(d.asset || []).forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, "..", f)), "에셋 없음 " + f));
+    if (d.status !== "temp" && d.kind !== "back") assert.ok(d.kind === "money" || d.asset, "확정인데 에셋 없음 " + d.key);
+  });
+  const nRent = C.CARDS.filter((c) => c.kind === "rent" && c.colors !== "*");
+  assert.strictEqual(nRent.length, 10);
+  assert.ok(nRent.every((c) => c.value === 1));
+  assert.deepStrictEqual([...new Set(nRent.map((c) => c.colors))].sort(), ["AB", "CD", "EF", "GH", "IJ"]);
+  const allRent = C.CARDS.filter((c) => c.kind === "rent" && c.colors === "*");
+  assert.ok(allRent.length === 3 && allRent.every((c) => c.value === 3));
+  assert.ok(/모든 상대/.test(A.RENT.desc) && /상대 한 명/.test(A.ALL_RENT.desc), "렌트 대상 문구");
+  assert.strictEqual(A.RENT.target, "모든 상대"); assert.strictEqual(A.ALL_RENT.target, "상대 1명");
+  // 와일드: 반쪽 임대료는 엔진 COLORS 를 그대로 그림 · 만능 와일드는 지불 불가 문구와 규칙이 같음
+  assert.strictEqual(C.RULES.rainbowPayable, false);
+  assert.ok(/지불에는 쓸 수 없/.test(A.ALL_WILD.desc));
+  C.CARDS.forEach((c, id) => { if (c.kind === "cash") assert.ok(A.MONEY[c.value], "돈 색 없음 $" + c.value); assert.ok(A.name(C, id), "이름 없음 " + id); });
+  assert.ok(fs.existsSync(path.join(__dirname, "..", A.BACK.img)));
+});
 console.log(`통과 ${pass}개`);
 
 // ---------- Apps Script 서버 흉내: Code.gs 를 그대로 읽어 capital_ (속성 나눠 저장 · 캐시 · 잠금) ----------
@@ -569,7 +595,9 @@ console.log(`통과 ${pass}개`);
       deleteProperty: (k) => props.delete(k) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) || null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    UrlFetchApp: { fetch: (url, o) => { pushes.push({ url, body: JSON.parse(o.payload), method: o.method }); return { getResponseCode: () => 200 }; } },
   };
+  const pushes = [];
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(__dirname + "/../apps-script/Code.gs", "utf8") + "\n;this.capital_ = capital_; this.CONFIG = CONFIG;", ctx);
   ctx.CONFIG.ALLOWED_EMAILS = ALLOWED;
@@ -595,6 +623,41 @@ console.log(`통과 ${pass}개`);
     assert.strictEqual(bad.code, "conflict");
     assert.ok(bad.capital && bad.capital.room.game.ver === v.ver);
     assert.strictEqual(call(X, { op: "state" }).code, "forbidden");
+  });
+  ok("무료 실시간: 비밀값 없으면 Firebase 에 안 씀(live=false) · 있으면 공개/사람별/이벤트를 한 번에 · 상대 손패 · 덱은 안 보냄", () => {
+    const call = (u, p) => ctx.capital_(p, u);
+    let r = call(J, { op: "state" });
+    assert.strictEqual(r.live, false);
+    assert.strictEqual(pushes.length, 0);
+    props.set("CAPITAL_FB_URL", "https://x.firebasedatabase.app/");
+    props.set("CAPITAL_FB_SECRET", "sec");
+    r = call(J, { op: "hello", sid: "dev-1" });
+    assert.ok(r.ok && r.live === true);
+    assert.strictEqual(pushes.length, 1);
+    const p0 = pushes[0];
+    assert.strictEqual(p0.method, "patch");
+    assert.strictEqual(p0.url, "https://x.firebasedatabase.app/.json?auth=sec");
+    const kJ = "capital/game/priv/" + J.email.replace(/\./g, ","), kO = "capital/game/priv/" + O.email.replace(/\./g, ",");
+    assert.ok(p0.body["capital/game/pub"] && p0.body[kJ] && p0.body[kO]);
+    assert.strictEqual(JSON.parse(p0.body[kJ]).sid, "dev-1");
+    const handO = JSON.stringify(call(O, { op: "state" }).capital.room.game.hand);
+    assert.ok(!p0.body["capital/game/pub"].includes('"deck"') && !p0.body["capital/game/pub"].includes(handO.slice(1, -1)));
+    assert.ok(!p0.body[kJ].includes(handO.slice(1, -1)), "준호 몫에 조안 손패");
+    const g = call(J, { op: "state" }).capital.room.game;
+    pushes.length = 0;
+    // 같은 계정 다른 기기(sid 다름)는 거절, 지금 기기는 됨 → 새 이벤트만 보냄
+    assert.strictEqual(call(J, { op: "cmd", sid: "dev-0", cid: "p1", ver: g.ver, cmd: { t: "end", discard: [] } }).code, "other_session");
+    const me = g.turn.seat === 0 ? J : O;
+    if (me === O) call(O, { op: "hello", sid: "dev-o" });
+    pushes.length = 0;
+    const g2 = call(me, { op: "state" }).capital.room.game;
+    const disc = g2.hand.length > 7 ? g2.hand.slice(0, g2.hand.length - 7) : [];
+    r = call(me, { op: "cmd", sid: me === J ? "dev-1" : "dev-o", cid: "p2", ver: g2.ver, cmd: { t: "end", discard: disc } });
+    assert.ok(r.ok, r.error);
+    const ev = Object.keys(pushes[0].body).filter((k) => k.startsWith("capital/game/events/"));
+    assert.ok(ev.length >= 1 && ev.every((k) => /\/\d{9}$/.test(k)), "이벤트 키");
+    ev.forEach((k) => { const e = JSON.parse(pushes[0].body[k]); assert.ok(e.seq > g2.seq && e.eventId && "playAt" in e); });
+    props.delete("CAPITAL_FB_URL"); props.delete("CAPITAL_FB_SECRET");
   });
   console.log(`통과 ${pass}개 (서버 흉내 포함)`);
 }

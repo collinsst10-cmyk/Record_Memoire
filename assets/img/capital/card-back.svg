@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+<defs><radialGradient id="p" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#F8F1E1"/><stop offset=".75" stop-color="#EFE3C8"/><stop offset="1" stop-color="#E2D1AE"/></radialGradient><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#B08A3E" stroke-opacity=".12" stroke-width=".6"/></pattern></defs>
+<rect width="400" height="600" rx="30" fill="#6B4A2B"/>
+<rect x="10" y="10" width="380" height="580" rx="22" fill="url(#p)"/>
+<rect x="10" y="10" width="380" height="580" rx="22" fill="url(#g)"/>
+<rect x="22" y="22" width="356" height="556" rx="14" fill="none" stroke="#B08A3E" stroke-width="2"/>
+<rect x="29" y="29" width="342" height="542" rx="10" fill="none" stroke="#B08A3E" stroke-width=".8"/>
+<g transform="translate(36 36) scale(1 1)" fill="none" stroke="#B08A3E" stroke-width="1.4"><path d="M0 34 C0 14 14 0 34 0"/><path d="M8 34 C8 19 19 8 34 8"/><circle cx="14" cy="14" r="3.2" fill="#B08A3E" stroke="none"/></g>
+<g transform="translate(364 36) scale(-1 1)" fill="none" stroke="#B08A3E" stroke-width="1.4"><path d="M0 34 C0 14 14 0 34 0"/><path d="M8 34 C8 19 19 8 34 8"/><circle cx="14" cy="14" r="3.2" fill="#B08A3E" stroke="none"/></g>
+<g transform="translate(36 564) scale(1 -1)" fill="none" stroke="#B08A3E" stroke-width="1.4"><path d="M0 34 C0 14 14 0 34 0"/><path d="M8 34 C8 19 19 8 34 8"/><circle cx="14" cy="14" r="3.2" fill="#B08A3E" stroke="none"/></g>
+<g transform="translate(364 564) scale(-1 -1)" fill="none" stroke="#B08A3E" stroke-width="1.4"><path d="M0 34 C0 14 14 0 34 0"/><path d="M8 34 C8 19 19 8 34 8"/><circle cx="14" cy="14" r="3.2" fill="#B08A3E" stroke="none"/></g>
+<g fill="none" stroke="#5A3E24" stroke-opacity=".22" stroke-width="1">
+<circle cx="200" cy="300" r="128"/>
+<ellipse cx="200" cy="300" rx="44.8" ry="128"/>
+<ellipse cx="200" cy="300" rx="128" ry="44.8"/>
+<ellipse cx="200" cy="300" rx="89.6" ry="128"/>
+<ellipse cx="200" cy="300" rx="128" ry="89.6"/>
+<path d="M72 300H328M200 172V428"/></g>
+<polygon points="279.2,220.8 218.0,300.0 279.2,379.2 200.0,318.0 120.8,379.2 182.0,300.0 120.8,220.8 200.0,282.0" fill="#B08A3E" fill-opacity=".35" stroke="#B08A3E" stroke-width="1"/>
+<polygon points="200.0,150.0 215.6,284.4 350.0,300.0 215.6,315.6 200.0,450.0 184.4,315.6 50.0,300.0 184.4,284.4" fill="#B08A3E" fill-opacity=".55" stroke="#6B4A2B" stroke-width="1.1"/>
+<circle cx="200" cy="300" r="160" fill="none" stroke="#B08A3E" stroke-width="1.2"/>
+<circle cx="200" cy="300" r="166" fill="none" stroke="#B08A3E" stroke-width=".6"/>
+<path d="M200.0 140.0L200.0 146.0M213.9 140.6L213.7 143.6M227.8 142.4L227.3 145.4M241.4 145.5L240.6 148.3M254.7 149.6L253.7 152.5M267.6 155.0L266.4 157.7M280.0 161.4L278.5 164.0M291.8 168.9L290.1 171.4M302.8 177.4L300.9 179.7M313.1 186.9L308.9 191.1M322.6 197.2L320.3 199.1M331.1 208.2L328.6 209.9M338.6 220.0L336.0 221.5M345.0 232.4L342.3 233.6M350.4 245.3L347.5 246.3M354.5 258.6L351.7 259.4M357.6 272.2L354.6 272.7M359.4 286.1L356.4 286.3M360.0 300.0L354.0 300.0M359.4 313.9L356.4 313.7M357.6 327.8L354.6 327.3M354.5 341.4L351.7 340.6M350.4 354.7L347.5 353.7M345.0 367.6L342.3 366.4M338.6 380.0L336.0 378.5M331.1 391.8L328.6 390.1M322.6 402.8L320.3 400.9M313.1 413.1L308.9 408.9M302.8 422.6L300.9 420.3M291.8 431.1L290.1 428.6M280.0 438.6L278.5 436.0M267.6 445.0L266.4 442.3M254.7 450.4L253.7 447.5M241.4 454.5L240.6 451.7M227.8 457.6L227.3 454.6M213.9 459.4L213.7 456.4M200.0 460.0L200.0 454.0M186.1 459.4L186.3 456.4M172.2 457.6L172.7 454.6M158.6 454.5L159.4 451.7M145.3 450.4L146.3 447.5M132.4 445.0L133.6 442.3M120.0 438.6L121.5 436.0M108.2 431.1L109.9 428.6M97.2 422.6L99.1 420.3M86.9 413.1L91.1 408.9M77.4 402.8L79.7 400.9M68.9 391.8L71.4 390.1M61.4 380.0L64.0 378.5M55.0 367.6L57.7 366.4M49.6 354.7L52.5 353.7M45.5 341.4L48.3 340.6M42.4 327.8L45.4 327.3M40.6 313.9L43.6 313.7M40.0 300.0L46.0 300.0M40.6 286.1L43.6 286.3M42.4 272.2L45.4 272.7M45.5 258.6L48.3 259.4M49.6 245.3L52.5 246.3M55.0 232.4L57.7 233.6M61.4 220.0L64.0 221.5M68.9 208.2L71.4 209.9M77.4 197.2L79.7 199.1M86.9 186.9L91.1 191.1M97.2 177.4L99.1 179.7M108.2 168.9L109.9 171.4M120.0 161.4L121.5 164.0M132.4 155.0L133.6 157.7M145.3 149.6L146.3 152.5M158.6 145.5L159.4 148.3M172.2 142.4L172.7 145.4M186.1 140.6L186.3 143.6" stroke="#B08A3E" stroke-width="1"/>
+<circle cx="200" cy="300" r="46" fill="#F3EAD6" stroke="#B08A3E" stroke-width="2"/>
+<circle cx="200" cy="300" r="40" fill="none" stroke="#B08A3E" stroke-width=".8"/>
+<text x="200" y="311" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="34" letter-spacing="-2" fill="#6B4A2B">MC</text>
+<text x="200" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="5" fill="#6B4A2B">MÉMOIRE</text><text x="200" y="106" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13" letter-spacing="9" fill="#B08A3E">CAPITAL</text><path d="M130 118H186M214 118H270" stroke="#B08A3E" stroke-width="1"/><circle cx="200" cy="118" r="2.6" fill="#B08A3E"/>
+<g transform="rotate(180 200 300)"><text x="200" y="84" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="25" letter-spacing="5" fill="#6B4A2B">MÉMOIRE</text><text x="200" y="106" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="13" letter-spacing="9" fill="#B08A3E">CAPITAL</text><path d="M130 118H186M214 118H270" stroke="#B08A3E" stroke-width="1"/><circle cx="200" cy="118" r="2.6" fill="#B08A3E"/></g>
+</svg>

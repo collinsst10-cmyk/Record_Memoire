@@ -1,5 +1,7 @@
 /**
- * MÉMOIRE CAPITAL — 부동산 카드 28장 화면 자료 (2026-12-19, 사용자 제공 cards.json · 그림 28종)
+ * MÉMOIRE CAPITAL — 카드 106장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
+ *   부동산 28장 · 액션 10종 = 사용자 제공 그림(cards.json · actions.json) / 돈 · 와일드 · 만능 와일드 · 임대료 · 만능 임대료 · 뒷면 = 코드로 그림
+ *   design(core, id) · manifest(core) — 같은 디자인의 중복 카드는 같은 key(에셋 하나). 그림이 아직 없는 칸은 slot + ready:false.
  * ---------------------------------------------------------
  * 화면 표시용만 — 카드 번호 · 금액 · 임대료 판정은 capital-core.js 그대로(값이 같은지는 scripts/test-capital.js 가 확인).
  * 이어 붙이는 방법: 색 글자(A~J) = 세트, 같은 색 카드의 순번(카드 번호 순) = cards 의 순번.
@@ -56,6 +58,17 @@
     hotel: { art: "bear", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
       desc: "주택이 있는 도시 세트에 지으면 임대료가 $4 더 오릅니다." },
   };
+  // 돈 6종 · 와일드 · 렌트 · 뒷면 (2026-12-19 「카드 디자인 완성」) — 그림 없이 코드(CSS · SVG)로 그리는 카드.
+  //   tone = 금액 배지 · 테두리 색(앤틱 계열), 값은 엔진 value 그대로.
+  var MONEY = { 1: "#A88A4E", 2: "#B0705A", 3: "#6F8F62", 4: "#4F7896", 5: "#7D6496", 10: "#8E6A1E" };
+  var WILD = { name: "와일드 부동산", label: "WILD", desc: "두 도시 중 한 곳의 부동산으로 씁니다. 돌리면 위쪽 도시 색이 됩니다." };
+  var ALL_WILD = { name: "만능 와일드", label: "WILD", desc: "어느 색 세트에나 놓을 수 있습니다. 은행이나 지불에는 쓸 수 없습니다.",
+    slot: "assets/img/capital/wild/all-wild.webp", ready: false };
+  var RENT = { name: "임대료", label: "ACTION", target: "모든 상대", desc: "두 색상 중 하나를 선택하여 모든 상대에게 임대료를 받습니다.",
+    slot: "assets/img/capital/rent/rent.webp", ready: false };
+  var ALL_RENT = { name: "만능 임대료", label: "ACTION", target: "상대 1명", desc: "원하는 색상 하나를 선택하여 상대 한 명에게 임대료를 받습니다.",
+    slot: "assets/img/capital/rent/rent-all.webp", ready: false };
+  var BACK = { img: "assets/img/capital/card-back.svg", status: "temp" };
   var IMG = "assets/img/capital/art/";
   var ACT_IMG = "assets/img/capital/actions/";
   // 카드 번호 → { set, id, title, landmark, img, rents, i(세트 안 순번) }
@@ -76,12 +89,49 @@
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
     return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp" } : null;
   }
+  // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
+  function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }
+  var slug = function (k) { return SETS[k].group; };
+  // 카드 한 장 → 디자인 하나. 같은 디자인(중복 카드)은 같은 key · 같은 에셋.
+  //   status: final = 사용자 그림(확정) · coded = 코드로 그린 확정 레이아웃 · temp = 임시(그림 요청 중)
+  function design(core, id) {
+    var c = core.CARDS[id];
+    if (!c) return null;
+    if (c.kind === "prop") { var p = api.of(core, id); return { key: "prop-" + p.id, kind: "prop", status: "final", asset: p.img }; }
+    if (c.kind === "action") { var a = action(core, id); return { key: "action-" + a.art, kind: "action", status: "final", asset: a.img }; }
+    if (c.kind === "cash") return { key: "money-" + c.value, kind: "money", status: "coded", tone: MONEY[c.value] };
+    if (c.kind === "wild" && c.colors === "*") return { key: "wild-all", kind: "wild-all", status: ALL_WILD.ready ? "final" : "temp", asset: ALL_WILD.ready ? ALL_WILD.slot : null, slot: ALL_WILD.slot };
+    if (c.kind === "wild") return { key: "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "wild", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])] };
+    if (c.kind === "rent" && c.colors === "*") return { key: "rent-all", kind: "rent-all", status: ALL_RENT.ready ? "final" : "temp", asset: ALL_RENT.ready ? ALL_RENT.slot : null, slot: ALL_RENT.slot };
+    if (c.kind === "rent") return { key: "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "rent", status: RENT.ready ? "coded" : "temp", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])], slot: RENT.slot };
+    return null;
+  }
+  // 전체 매핑(단일 manifest): 카드 번호 → 디자인 key, 디자인 key → 정보 · 장수. 뒷면은 모든 카드 공통 하나.
+  function manifest(core) {
+    var designs = {}, cards = [];
+    core.CARDS.forEach(function (c, id) {
+      var d = design(core, id);
+      cards.push(d ? d.key : null);
+      if (d) { if (!designs[d.key]) { designs[d.key] = d; d.count = 0; } designs[d.key].count++; }
+    });
+    designs.back = { key: "back", kind: "back", status: BACK.status, asset: BACK.img, count: cards.length };
+    return { cards: cards, designs: designs, unique: Object.keys(designs).length, total: cards.length };
+  }
   var api = {
     SETS: SETS,
     ACTIONS: ACTIONS,
+    MONEY: MONEY, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
+    cover: cover, design: design, manifest: manifest,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
-    name: function (core, id) { var a = action(core, id); return a ? a.name : core.CARDS[id].name; },
+    name: function (core, id) {
+      var a = action(core, id); if (a) return a.name;
+      var c = core.CARDS[id], n = function (k) { return core.COLORS[k].name; };
+      if (c.kind === "rent") return c.colors === "*" ? ALL_RENT.name : RENT.name + "(" + n(c.colors[0]) + " · " + n(c.colors[1]) + ")";
+      if (c.kind === "wild") return c.colors === "*" ? ALL_WILD.name : "와일드(" + n(c.colors[0]) + " · " + n(c.colors[1]) + ")";
+      if (c.kind === "cash") return "$" + c.value;
+      return c.name;
+    },
     of: function (core, id) { return (cache || build(core))[id] || null; },
     all: function (core) { return cache || build(core); },
     set: function (k) { return SETS[k] || null; },

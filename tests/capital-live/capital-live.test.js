@@ -1,29 +1,26 @@
 #!/usr/bin/env node
 /**
- * MÉMOIRE CAPITAL — Firebase 에뮬레이터 통합 시험 (Part 1.5)
- *   cd functions && npm test   (firebase emulators:exec 안에서 실행 — 아래 README 줄 참고)
- *   npx firebase emulators:exec --project demo-memoire --only auth,database,functions,tasks "node functions/test/capital-firebase.test.js"
- * 실제 Functions(callable · Cloud Tasks) + RTDB 규칙 + 브라우저와 같은 어댑터(capital-fb.js)로 두 계정이 대전.
- * 시계는 진짜 시계(서버 시각) — 방어 창 시험은 실제로 5초씩 걸림.
- * 이메일은 시험용(test.local)만 — functions/.env.demo-memoire (커밋 안 함)
+ * MÉMOIRE CAPITAL — 무료 실시간 통합 시험 (Apps Script 판정 + Firebase 무료 DB 구독)
+ *   cd tests/capital-live && npm install   (한 번)
+ *   npx firebase emulators:exec --project demo-memoire --only auth,database "node tests/capital-live/capital-live.test.js"
+ * 판정 = apps-script/Code.gs 그대로(apps-script-mock.js 가 vm 으로 읽음), 받기 = 브라우저와 같은 어댑터(capital-fb.js) + RTDB 규칙.
+ * LAG=700 처럼 주면 Apps Script 왕복 지연(한쪽 ms)을 흉내. 시계는 진짜 시계 — 방어 창 시험은 실제로 5초씩 걸림.
+ * 이메일은 시험용(test.local)만.
  */
 const assert = require("assert");
 const path = require("path");
-const sdk = {
-  app: require("firebase/app"),
-  auth: require("firebase/auth"),
-  db: require("firebase/database"),
-  fn: require("firebase/functions"),
-};
-const admin = require("firebase-admin");
-const Core = require("../capital-core.js");
-const Fb = require(path.join(__dirname, "../../assets/js/capital-fb.js"));
+const sdk = { app: require("firebase/app"), auth: require("firebase/auth"), db: require("firebase/database") };
+const Core = require("../../assets/js/capital-core.js");
+const Fb = require("../../assets/js/capital-fb.js");
+const Mock = require("./apps-script-mock.js");
 
 const PROJECT = "demo-memoire";
 const DB_URL = `http://127.0.0.1:9000?ns=${PROJECT}`;
+const REST = (p) => `http://127.0.0.1:9000/${p}.json?ns=${PROJECT}`;
+const OWNER = { Authorization: "Bearer owner" };
 const config = { apiKey: "demo-key", authDomain: `${PROJECT}.firebaseapp.com`, projectId: PROJECT, databaseURL: DB_URL, appId: "1:1:web:1" };
-admin.initializeApp({ projectId: PROJECT, databaseURL: DB_URL });
-const adb = admin.database();
+const LAG = Number(process.env.LAG || 0);
+const server = Mock.create({ lag: LAG });
 
 const J = { sub: "g-junho", email: "junho@test.local", name: "준호" };
 const O = { sub: "g-joan", email: "joan@test.local", name: "조안" };
@@ -31,16 +28,19 @@ const X = { sub: "g-x", email: "stranger@test.local", name: "남" };
 const D = Core.RULES.defenseMs, GR = Core.RULES.graceMs, ACKMAX = Core.RULES.ackMaxMs;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const card = (id) => Core.CARDS[id];
-let appN = 0, pass = 0;
-const results = {};
+let appN = 0, pass = 0, muteTick = false;
+const results = { lag: LAG };
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const dbg = (...a) => { if (process.env.DEBUG) console.log("    ·", new Date().toISOString().slice(17, 23), ...a); };
 const ok = async (name, fn) => { if (ONLY && !ONLY.test(name) && !/^규칙/.test(name)) return; const t = Date.now(); await fn(); pass++; console.log(`  ✓ ${name} (${((Date.now() - t) / 1000).toFixed(1)}s)`); };
+const rest = async (p, method, body) => { const r = await fetch(REST(p), { method: method || "GET", headers: OWNER, body: body === undefined ? undefined : JSON.stringify(body) }); return r.json(); };
 
 function client(who, extra) {
   const c = Fb.create(Object.assign({
     core: Core, sdk, config, emulator: { host: "127.0.0.1" }, appName: `c${++appN}`,
     idToken: async () => JSON.stringify({ sub: who.sub, email: who.email, email_verified: true, name: who.name }),
+    // muteTick: 「아무도 마감 신호를 안 보냄」 시험 동안 열려 있는 다른 기기의 tick 도 막음
+    send: (d) => (muteTick && d.op === "tick" ? Promise.reject(Object.assign(new Error("muted"), { code: "muted" })) : server.api({ email: who.email, name: who.name }, d)),
   }, extra || {}));
   c.who = who;
   c.views = [];
@@ -48,6 +48,15 @@ function client(who, extra) {
   c.onView((v) => c.views.push({ t: Date.now(), v }));
   c.onEvent((e, now) => c.events.push({ t: Date.now(), now, e }));
   return c;
+}
+// 조건이 맞는 화면이 올 때까지 기다림(구독으로만 — 폴링 없음)
+function waitView(c, pred, ms = 8000, label = "") {
+  const cur = c.view();
+  if (cur && pred(cur)) return Promise.resolve({ t: Date.now(), v: cur });
+  return new Promise((resolve, reject) => {
+    const to = setTimeout(() => { off(); reject(new Error(`화면 기다리기 시간 초과 ${label}`)); }, ms + 4 * LAG);
+    const off = c.onView((v) => { if (pred(v)) { clearTimeout(to); off(); resolve({ t: Date.now(), v }); } });
+  });
 }
 const G = (c) => { const v = c.view(); return v && v.room && v.room.game; };
 // 조건이 맞는 화면이 올 때까지 기다림(구독으로만 — 폴링 없음)
@@ -62,17 +71,12 @@ function waitView(c, pred, ms = 8000, label = "") {
 const gw = (c, pred, ms, label) => waitView(c, (v) => v.room && v.room.game && pred(v.room.game), ms, label);
 
 async function reset() {
-  await adb.ref("capital/game").remove();
+  server.reset();
+  await rest("capital/game", "DELETE");
 }
-// 시험용: 저장본을 직접 고쳐 원하는 판 만들기 (functions/index.js 의 commit 과 같은 방식으로 씀)
-async function writeDoc(doc) {
-  const now = Date.now();
-  const sp = Core.split(doc, now);
-  const priv = {};
-  Object.keys(sp.priv).forEach((email) => { priv[doc.uids[email]] = JSON.stringify(Object.assign(sp.priv[email], { sid: doc.sids[email] })); });
-  await adb.ref("capital/game").update({ server: JSON.stringify(doc), pub: JSON.stringify(sp.pub), priv, at: now });
-}
-async function readDoc() { return JSON.parse((await adb.ref("capital/game/server").get()).val()); }
+// 시험용: 저장본을 직접 고쳐 원하는 판 만들기 (Code.gs 와 같은 저장 · 같은 Firebase 쓰기)
+const writeDoc = (doc) => server.writeDoc(doc, doc.room.game.id, doc.room.game.seq);
+const readDoc = async () => server.readDoc();
 
 async function startGame(a, b) {
   await a.call("invite");
@@ -143,13 +147,13 @@ const respond = (c, win, answer) => {
 const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))]; };
 
 (async () => {
-  console.log("MÉMOIRE CAPITAL — Firebase 에뮬레이터 통합 시험");
-  // 에뮬레이터는 firebase.json 의 규칙을 기본 이름공간에만 넣으므로, Functions 가 쓰는 이름공간에도 같은 규칙을 넣음
+  console.log("MÉMOIRE CAPITAL — 무료 실시간 통합 시험 (Apps Script 흉내 + Firebase 에뮬레이터)" + (LAG ? ` · Apps Script 지연 ${LAG}ms×2` : ""));
+  // 에뮬레이터는 firebase.json 의 규칙을 기본 이름공간에만 넣으므로, 시험이 쓰는 이름공간에도 같은 규칙을 넣음
   const rules = require("fs").readFileSync(path.join(__dirname, "../../database.rules.json"), "utf8");
   const put = await fetch(`http://127.0.0.1:9000/.settings/rules.json?ns=${PROJECT}`, { method: "PUT", headers: { Authorization: "Bearer owner" }, body: rules });
   assert.ok(put.ok, "규칙 넣기 실패 " + put.status);
   await reset();
-  await adb.ref("capital/presence").remove();
+  await rest("capital/presence", "DELETE");
   const j = client(J), o = client(O);
   await j.start(); await o.start();
 
@@ -158,18 +162,24 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     const cdb = sdk.db.getDatabase(sdk.app.getApp(`c1`));
     const deny = async (p, label) => { await assert.rejects(p, /permission|PERMISSION/i, label); };
     const R = (p) => sdk.db.get(sdk.db.ref(cdb, p));
-    const uidO = o.status().uid;
-    await deny(R("capital/game/server"), "server 읽기");
+    const keyO = o.status().key, keyJ = j.status().key;
+    assert.strictEqual(keyO, "joan@test,local");
+    await deny(R("capital/game/at"), "at 읽기");
     await deny(R("capital/game"), "game 상위 읽기");
     await deny(R("capital"), "capital 상위 읽기");
     await deny(R("capital/game/priv"), "priv 전체 읽기");
-    await deny(R(`capital/game/priv/${uidO}`), "상대 손패 읽기");
+    await deny(R(`capital/game/priv/${keyO}`), "상대 손패 읽기");
     assert.ok((await R("capital/game/pub")).exists(), "공개 상태는 읽혀야 함");
     await deny(sdk.db.set(sdk.db.ref(cdb, "capital/game/pub"), "{}"), "pub 쓰기");
-    await deny(sdk.db.set(sdk.db.ref(cdb, "capital/game/server"), "{}"), "server 쓰기");
-    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/game/priv/${j.status().uid}`), "{}"), "내 priv 쓰기");
-    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/presence/${uidO}/zz`), { online: true, at: 1 }), "남의 접속 상태 쓰기");
-    await deny(sdk.db.set(sdk.db.ref(cdb, "capital/members/x"), { email: "a" }), "참여자 쓰기");
+    assert.ok((await R(`capital/game/priv/${keyJ}`)).exists(), "내 손패는 읽혀야 함");
+    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/game/events/x/000000001`), "{}"), "이벤트 쓰기");
+    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/game/priv/${keyJ}`), "{}"), "내 priv 쓰기");
+    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/presence/${keyO}/zz`), { online: true, at: 1 }), "남의 접속 상태 쓰기");
+    await deny(sdk.db.set(sdk.db.ref(cdb, `capital/presence/${keyJ}/zz`), { online: true, at: 1, x: 1 }), "접속 상태에 다른 값");
+    await sdk.db.set(sdk.db.ref(cdb, `capital/presence/${keyJ}/zz`), { online: true, at: 1 });
+    await sdk.db.remove(sdk.db.ref(cdb, `capital/presence/${keyJ}/zz`));
+    const privTxt = (await R(`capital/game/priv/${keyJ}`)).val();
+    assert.ok(!privTxt.includes(JSON.stringify(G(o).hand)), "내 priv 에 상대 손패");
     const pubTxt = (await R("capital/game/pub")).val();
     assert.ok(!/"deck"|"rng"|"hands"|"resp"|"cids"/.test(pubTxt), "공개 상태에 숨긴 값");
     const x = client(X);
@@ -202,12 +212,13 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     }
   });
 
-  await ok("마감 직전 입력: 마감 −200ms · 유예 안(+100ms) 응답 반영 / 유예 뒤 응답 거절 · 클라이언트 시각은 무시", async () => {
+  // LAG(Apps Script 한쪽 지연)가 있으면 누르는 시각을 그만큼 당김 — 판정은 서버가 받은 시각
+  await ok("마감 직전 입력: 서버 도착 기준 마감 −200ms · 유예 안(+100ms) 응답 반영 / 유예 뒤 응답 거절 · 클라이언트 시각은 무시", async () => {
     setupArgs = [0, 1];
     let a = await attack(j, o);
     await ack(o, a.win);
     let w = (await gw(o, (g) => g.pending.window.state === "defending")).v.room.game.pending.window;
-    await sleep(Math.max(0, w.endAt - 200 - o.serverNow()));
+    await sleep(Math.max(0, w.endAt - 200 - LAG - o.serverNow()));
     await respond(o, a.win, "no");
     await gw(j, (g) => g.log.some((e) => e.type === "defenseResult" && e.answer === "no" && e.t >= w.closeAt), 9000, "마감 직전 거부 반영");
     // 재방어 창(준호) 만료 → 거부 확정 → 판 정리
@@ -216,7 +227,7 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     a = await attack(j, o);
     await ack(o, a.win);
     w = (await gw(o, (g) => g.pending.window.state === "defending")).v.room.game.pending.window;
-    await sleep(Math.max(0, w.endAt + 100 - o.serverNow()));
+    await sleep(Math.max(0, w.endAt + 100 - LAG - o.serverNow()));
     await respond(o, a.win, "no");
     await gw(j, (g) => g.log.some((e) => e.type === "defenseResult" && e.answer === "no" && e.t >= w.closeAt), 9000, "유예 안 거부 반영");
     await gw(j, (g) => !g.pending || g.pending.kind !== "defense", 12000);
@@ -253,7 +264,7 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     const gj = G(j);
     assert.ok(gj.pending && gj.pending.window && gj.pending.window.answer == null, "마감 전 공격자 화면에 응답이 보임");
     assert.ok(!gj.log.some((e) => e.type === "defenseResult" && e.t >= g0.pending.window.openedAt), "마감 전 결과 이벤트");
-    const rawPub = (await adb.ref("capital/game/pub").get()).val();
+    const rawPub = await rest("capital/game/pub");
     assert.ok(!/"resp"|"answerCard"/.test(rawPub), "공개 상태에 응답");
     // 재방어: 준호에게 같은 창 → ACK → 거부
     const g1 = (await gw(j, (g) => g.pending && g.pending.kind === "defense" && g.pending.window.by === 0, 9000, "재방어 창")).v.room.game;
@@ -266,17 +277,23 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     await gw(j, (g) => !g.pending);
   });
 
-  await ok("둘 다 아무 요청 안 해도 서버 타이머(Cloud Tasks)로 마감 처리", async () => {
+  await ok("둘 다 마감 신호(tick)를 안 보내도 다음 요청 때 저장된 시각 기준으로 같은 판정", async () => {
     const jq = client(J, { autoTick: false, sid: j.sid }), oq = client(O, { autoTick: false, sid: o.sid });
     await jq.start(); await oq.start();
     setupArgs = [0, 1];
     const a = await attack(jq, oq);
-    // ACK 도 응답도 tick 도 보내지 않음 → 2초 강제 시작 → 5초 → 유예 → 판정
-    const t = Date.now();
-    await gw(oq, (g) => g.pending && g.pending.kind === "pay", 15000, "서버 타이머 만료");
-    const lateMs = Date.now() - (a.w.ackBy + D + GR);
-    results.taskLate = lateMs;
-    assert.ok(lateMs < 3000, "서버 타이머가 너무 늦음 " + lateMs);
+    muteTick = true;
+    // ACK 도 응답도 tick 도 보내지 않음 → 무료 방식은 서버 타이머가 없으므로 판은 그대로 멈춰 있음
+    await sleep(a.w.ackBy + D + GR + 400 - oq.serverNow());
+    assert.ok(G(oq).pending && G(oq).pending.kind === "defense", "요청 없이 바뀜(서버 타이머가 없어야 함)");
+    // 한참 뒤 아무 요청(새로고침) → 저장된 시각(2초 강제 시작 + 5초 + 유예)으로 판정 = 응답 없음 → 수락
+    await oq.call("state");
+    muteTick = false;
+    await gw(oq, (g) => g.pending && g.pending.kind === "pay", 8000, "다음 요청 때 만료");
+    const d = await readDoc();
+    const res = d.room.game.log.filter((e) => e.type === "defenseResult").pop();
+    assert.ok(res && res.answer === "accept", "만료 판정 = 수락");
+    const t = 0;
     await oq.call("cmd", { ver: G(oq).ver, cmd: { t: "pay", cards: G(oq).pending.assets.bank.slice() } });
     await gw(jq, (g) => !g.pending);
     jq.close(); oq.close();
@@ -373,15 +390,17 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
     j.close(); o.close();
     assert.strictEqual(j.listenerCount(), 0);
     assert.strictEqual(o.listenerCount(), 0);
-    await adb.ref("capital/game/at").set(Date.now());
+    await rest("capital/game/at", "PUT", Date.now());
     await sleep(300);
     assert.strictEqual(j.views.length, nView, "닫은 뒤에도 화면 갱신");
-    const pres = (await adb.ref("capital/presence").get()).val() || {};
+    await sleep(300);
+    const pres = (await rest("capital/presence")) || {};
     const left = Object.values(pres).reduce((n, u) => n + Object.keys(u || {}).length, 0);
     assert.strictEqual(left, 0, "닫은 뒤 접속 표시가 남음");
   });
 
   console.log(`통과 ${pass}개`);
-  console.log("측정(에뮬레이터 · 같은 기계 — 실제 네트워크 지연 없음):", JSON.stringify(results));
+  results.server = server.stats;
+  console.log("측정(에뮬레이터 · 같은 기계" + (LAG ? `, Apps Script 왕복 ${2 * LAG}ms 흉내` : " — Apps Script 왕복 지연 없음") + "):", JSON.stringify(results));
   process.exit(0);
 })().catch((e) => { console.error("실패:", e && e.stack || e); console.log("측정:", JSON.stringify(results)); process.exit(1); });

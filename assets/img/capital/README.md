@@ -1,15 +1,22 @@
-# MÉMOIRE CAPITAL 그림 슬롯 (최종 그림은 ChatGPT 제작)
+# MÉMOIRE CAPITAL 카드 · 그림
 
-파일을 이 이름으로 넣으면 바로 바뀝니다 (없으면 capital.css 의 임시 바탕).
+카드 106장 = 앞면 고유 디자인 58종 + 뒷면 1종(모두 59). 카드 번호 → 디자인 매핑은 `assets/js/capital-cards.js` 하나(`design` · `manifest`).
+같은 디자인의 중복 카드는 같은 파일을 씀. 미리보기: `preview/capital-cards.html`(로컬 서버에서 열기).
 
-| 파일 | 비율 | 쓰는 곳 |
-| --- | --- | --- |
-| `card-back.webp` | 2:3 (예: 600 × 900) | 카드 뒷면 — 덱 · 상대 손패 · 선공 카드 (`.cap-back`) |
-| `table.webp` | 2:1 (예: 2400 × 1200) | 경기 화면 바탕, 화면에 맞춰 잘림(cover) (`.cap-play`) |
+| 종류 | 디자인 | 장수 | 그림 | 상태 |
+| --- | --- | --- | --- | --- |
+| 부동산 | 28 | 28 | `art/{도시-번호}.webp` (사용자 제공 · 원본 Memoire-28.zip) | 확정 |
+| 액션 | 10 | 34 | `actions/{동물}.webp` (사용자 제공 · 원본 Memoire-Actions.zip) | 확정 |
+| 돈 $1~$10 | 6 | 20 | 코드(CSS) — 지폐 도장 + 금액 | 코드 |
+| 와일드(두 색) | 7 | 9 | 두 도시 부동산 그림 재사용 + 코드(반대 방향 · 회전 화살표) | 코드 |
+| 만능 와일드 | 1 | 2 | 코드 10색 고리 — 그림 슬롯 `wild/all-wild.webp` | 임시 |
+| 임대료(두 색) | 5 | 10 | 두 도시 그림 대각선 + 열쇠 도장 — 그림 슬롯 `rent/rent.webp` | 임시 |
+| 만능 임대료 | 1 | 3 | 코드 10색 수채 띠 — 그림 슬롯 `rent/rent-all.webp` | 임시 |
+| 뒷면 | 1 | 106 | `card-back.svg` (코드로 그린 빈티지 여권 · 나침반, 180° 대칭) | 임시 |
 
-카드 앞면 · 연출은 아직 임시 글자 카드 — 연출은 `JJ.capitalFx.on((event, view) => …)` 로 붙이면 됩니다(이벤트 종류: docs/CAPITAL_RULES.md).
-
-## 카드 앞면 그림 (사용자 제공, 2026-12-19)
-- `art/{도시-번호}.webp` — 부동산 28장(768px 정사각, 원본 PNG 1254px 는 프로젝트 파일 Memoire-28.zip). 자료 `assets/data/capital/cards.json`.
-- `actions/{동물}.webp` — 액션 10종(768px, 원본 Memoire-Actions.zip). 자료 `assets/data/capital/actions.json`.
-- 카드 번호와 잇는 곳은 `assets/js/capital-cards.js`. 글자 · 금액 · 아이콘은 코드로 그림.
+## 그림 요청 (ChatGPT 제작 → 이 이름으로 넣고 capital-cards.js 의 `ready: true`)
+- `rent/rent.webp` — 임대료 가운데 그림: 임대 계약서 · 열쇠 · 지폐 · 동전(수채, 투명 또는 크림 바탕, 정사각 768px). 색은 넣지 않음(두 색은 코드가 칠함).
+- `rent/rent-all.webp` — 만능 임대료 가운데 그림: 같은 소재 + 무지개 수채 번짐(만능 와일드와 다르게 — 지구본 · 가방은 쓰지 않음).
+- `wild/all-wild.webp` — 만능 와일드 가운데 그림: 지구본 · 여행 가방 · 여러 색 카드(수채, 정사각 768px).
+- `card-back.webp` 또는 `.svg` — 뒷면 최종본(2:3, 600 × 900, 180° 대칭 · 앤틱 골드 · MC 모노그램). 오면 capital.css 의 `.cap-back` 주소만 바꿈.
+- (선택) `table.webp` 2:1 — 경기 화면 바탕.

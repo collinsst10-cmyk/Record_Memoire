@@ -8,8 +8,10 @@
  *    ⚠ 에뮬레이터는 시험용: 저장본이 이 브라우저에 있으므로 「서버 비공개」는 운영 서버에서만 성립합니다.
  * 명령마다 cid(중복 방지)를 붙이고, 네트워크 오류면 같은 cid 로 한 번 더 보냄(서버가 한 번만 적용).
  *
- * Part 1.5 (2026-12-19): 「firebase」 방식 — 판정은 Cloud Functions(functions/index.js), 상태는 Realtime Database 구독(폴링 없음).
+ * 무료 실시간(2026-12-19, 사용자 「무료로 가능하게」): 「firebase」 방식 — 판정은 그대로 Apps Script, 서버가 결과를
+ *   Firebase Realtime Database(무료 Spark)에 써 주고 화면은 구독으로 받음(폴링 없음). 결제 · Cloud Functions 없음.
  *   켜는 곳: assets/js/capital-config.js 의 enabled (Firebase 설정값은 추억 부자와 같은 JJ_GAME.firebase 를 함께 씀).
+ *   서버에 Firebase 비밀값이 아직 없으면(live=false) 저절로 예전 폴링 방식으로 돌아감.
  *   SDK 는 추억 부자와 같은 jsDelivr compat 파일(한 번만 받음) → capital-fb.js 어댑터가 쓰는 모양으로 감싸서 넘김.
  *   켜지 않았거나 설정이 비면 예전대로 Apps Script(서버) · 에뮬레이터.
  *
@@ -128,7 +130,7 @@ JJ.capitalNet = (function () {
   const fbSubs = new Set(), fbStatus = new Set();
   function loadScript(src) {
     return new Promise((resolve, reject) => {
-      if (document.querySelector(`script[src="${src}"]`) && window.firebase && (!/functions/.test(src) || window.firebase.functions)) return resolve();
+      if (document.querySelector(`script[src="${src}"]`) && window.firebase) return resolve();
       const el = document.createElement("script"); el.src = src; el.async = false;
       el.onload = () => resolve(); el.onerror = () => reject(new Error("Firebase 를 불러오지 못했어요."));
       document.head.appendChild(el);
@@ -147,26 +149,39 @@ JJ.capitalNet = (function () {
         set: (r, v) => r.set(v), remove: (r) => r.remove(), get: (r) => r.get(), onDisconnect: (r) => r.onDisconnect(),
         serverTimestamp: () => F.database.ServerValue.TIMESTAMP, goOffline: (d) => d.goOffline(), goOnline: (d) => d.goOnline(),
       },
-      fn: { getFunctions: (a, region) => a.functions(region), connectFunctionsEmulator: (f, h, p) => f.useEmulator(h, p), httpsCallable: (f, name, o) => f.httpsCallable(name, o) },
     };
   }
   function fbToken() {
     if (fbEmu) { const u = EMU_USERS()[emuAs]; return JSON.stringify({ sub: "emu-" + emuAs, email: u.email.replace("preview.local", "test.local"), email_verified: true, name: u.name }); }
     try { return localStorage.getItem("jj.idToken"); } catch (e) { return null; }
   }
+  // 명령 보내기: 운영 = Apps Script 'capital' · 시험(?fbemu=포트) = 그 포트의 흉내 서버(같은 Code.gs)
+  async function fbSend(data) {
+    if (!fbEmu) return JJ.cloud.api("capital", data);
+    const port = new URLSearchParams(location.search).get("fbemu") || "8790";
+    let r;
+    try { r = await (await fetch(`http://127.0.0.1:${port}/capital`, { method: "POST", body: JSON.stringify({ as: emuAs, data }) })).json(); }
+    catch (e) { throw codeErr("network", "연결이 끊겼어요.", null); }
+    if (!r.ok) throw codeErr(r.code || "server_error", r.error || r.message || "처리하지 못했어요.", r.capital || null);
+    return r;
+  }
   async function fbOpen() {
     if (fb) return fbStart;
     fbStart = (async () => {
-      for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js", "firebase-functions-compat.js"]) await loadScript(SDK + f);
+      for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"]) await loadScript(SDK + f);
       const config = fbEmu ? { apiKey: "demo-key", authDomain: "demo-memoire.firebaseapp.com", projectId: "demo-memoire", databaseURL: "http://127.0.0.1:9000?ns=demo-memoire", appId: "1:1:web:1" } : fbConfig();
       fb = JJ.capitalFb.create({
-        core: CapitalCore, sdk: compatSdk(window.firebase), config, region: CFG.region || "asia-southeast1",
+        core: CapitalCore, sdk: compatSdk(window.firebase), config, send: fbSend,
         emulator: fbEmu ? { host: "127.0.0.1" } : null, appName: "memoire-capital" + (fbEmu ? "-" + emuAs : ""),
         idToken: async () => { const t = fbToken(); if (!t) throw Object.assign(new Error("다시 로그인해 주세요."), { code: "auth" }); return t; },
       });
       fb.onView((v) => fbSubs.forEach((fn) => fn(v)));
       fb.onStatus((st) => fbStatus.forEach((fn) => fn(st)));
-      await fb.start();
+      const st = await fb.start();
+      if (st.live === false && !fbEmu) {     // 서버에 Firebase 비밀값이 아직 없음 → 예전 방식(폴링)
+        const f = fb; fb = null; f.close(); mode = "server"; reason = "no-live";
+        listeners.forEach((fn) => fn());
+      }
     })();
     try { await fbStart; } catch (e) { const f = fb; fb = null; fbStart = null; if (f) f.close(); throw e; }
     return fbStart;
@@ -174,8 +189,8 @@ JJ.capitalNet = (function () {
   function fbClose() { if (fb) fb.close(); fb = null; fbStart = null; }
 
   async function call(op, extra) {
-    if (mode === "firebase") {
-      await fbOpen();
+    if (mode === "firebase") await fbOpen();
+    if (mode === "firebase" && fb) {
       if (op === "state") return fb.view();
       try { await fb.call(op, extra); } catch (e) { const err = codeErr(e.code || "server_error", e.message, null); throw err; }
       return fb.view();

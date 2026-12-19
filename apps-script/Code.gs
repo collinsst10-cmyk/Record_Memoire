@@ -1918,23 +1918,84 @@ function capitalWrite_(doc) {
   const cache = CacheService.getScriptCache();
   try { cache.put('capital_doc', text, 21600); } catch (e) { cache.remove('capital_doc'); }
 }
+// CAPITAL 실시간 알림(무료 · 2026-12-19): 판정 결과를 Firebase Realtime Database(무료 Spark)에 바로 씀
+//  → 두 기기는 폴링 없이 구독으로 받음. 판정 · 저장 원본은 지금처럼 이 서버(스크립트 속성).
+//  스크립트 속성: CAPITAL_FB_URL(https://….firebasedatabase.app) · CAPITAL_FB_SECRET(데이터베이스 비밀) — 없으면 쓰지 않고 폴링 방식 그대로.
+//  capital/game/pub(공개) · priv/{이메일키}(그 사람 손패 · 응답) · events/{경기id}/{seq}(공개 연출) — 규칙은 콘솔에(CAPITAL_설정_안내.md)
+function capitalKey_(email) { return String(email || '').toLowerCase().replace(/\./g, ','); }
+function capitalSeqKey_(n) { return ('000000000' + n).slice(-9); }
+// 무료 실시간: 스크립트 속성 CAPITAL_FB_URL(데이터베이스 주소) · CAPITAL_FB_SECRET(데이터베이스 비밀값)이 둘 다 있어야 켜짐
+function capitalLiveOn_() {
+  const pr = props_();
+  return !!(pr.getProperty('CAPITAL_FB_URL') && pr.getProperty('CAPITAL_FB_SECRET'));
+}
+// 판정 결과를 Firebase Realtime Database(무료)에 한 번에 씀 → 두 기기가 구독으로 받음. 실패해도 판정 · 저장은 그대로.
+function capitalPush_(doc, prevGid, prevSeq) {
+  const pr = props_();
+  const url = pr.getProperty('CAPITAL_FB_URL'), secret = pr.getProperty('CAPITAL_FB_SECRET');
+  if (!url || !secret) return false;
+  const now = Date.now();
+  const sp = CapitalCore.split(doc, now);
+  const sids = doc.sids || {};
+  const up = { 'capital/game/pub': JSON.stringify(sp.pub), 'capital/game/at': now };
+  Object.keys(sp.priv).forEach(function (email) {
+    up['capital/game/priv/' + capitalKey_(email)] = JSON.stringify(Object.assign(sp.priv[email], { sid: sids[email] || null }));
+  });
+  Object.keys(sids).forEach(function (email) {   // 경기가 없어도 지금 기기 번호는 알려 줌(다른 기기 열림 알림)
+    const k = 'capital/game/priv/' + capitalKey_(email);
+    if (!(k in up)) up[k] = JSON.stringify({ sid: sids[email] });
+  });
+  const g = doc.room && doc.room.game;
+  if (prevGid && (!g || g.id !== prevGid)) up['capital/game/events/' + prevGid] = null;   // 지난 경기 연출은 지움
+  if (g) {
+    const from = g.id === prevGid ? prevSeq : 0;
+    g.log.forEach(function (e) {
+      if (e.seq <= from) return;
+      up['capital/game/events/' + g.id + '/' + capitalSeqKey_(e.seq)] = JSON.stringify(CapitalCore.fxEvent(g, e));
+      if (e.seq > 80) up['capital/game/events/' + g.id + '/' + capitalSeqKey_(e.seq - 80)] = null;   // 최근 80개만
+    });
+  }
+  try {
+    const res = UrlFetchApp.fetch(String(url).replace(/\/+$/, '') + '/.json?auth=' + encodeURIComponent(secret), {
+      method: 'patch', contentType: 'application/json', payload: JSON.stringify(up), muteHttpExceptions: true,
+    });
+    return res.getResponseCode() < 300;
+  } catch (e) { return false; }
+}
 function capital_(p, user) {
-  const run = function (doc) {
-    return CapitalCore.handle(doc, user, p, Date.now(), CONFIG.ALLOWED_EMAILS, Math.floor(Math.random() * 4294967296));
+  const email = String(user.email || '').toLowerCase();
+  const run = function (doc, req) {
+    return CapitalCore.handle(doc, user, req || p, Date.now(), CONFIG.ALLOWED_EMAILS, Math.floor(Math.random() * 4294967296));
   };
   try {
     // 화면 새로 고침(state)은 잠그지 않고 읽기만 — 방어 창 마감 처리처럼 바뀔 게 있으면 잠그고 다시
     if ((p.op || 'state') === 'state') {
       const r0 = run(capitalRead_());
-      if (!r0.changed) return { ok: true, capital: r0.view };
+      if (!r0.changed) return { ok: true, capital: r0.view, live: capitalLiveOn_() };
     }
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
       const doc = capitalRead_();
-      const r = run(doc);
-      if (r.changed) capitalWrite_(doc);
-      return { ok: true, capital: r.view, dup: !!r.dup };
+      const g0 = doc.room && doc.room.game;
+      const prevGid = g0 ? g0.id : null, prevSeq = g0 ? g0.seq : 0;
+      let r, sidChanged = false;
+      if (p.op === 'hello') {
+        // 이 기기를 지금 기기로 — 같은 계정의 예전 기기 명령은 거절(sid 다름)
+        const sid = String(p.sid || '').slice(0, 40);
+        doc.sids = doc.sids || {};
+        if (sid && doc.sids[email] !== sid) { doc.sids[email] = sid; sidChanged = true; }
+        r = run(doc, { op: 'state' });
+      } else {
+        if (p.sid && doc.sids && doc.sids[email] && p.sid !== doc.sids[email]) {
+          return { ok: false, code: 'other_session', error: '다른 기기에서 이 경기를 열었어요.' };
+        }
+        r = run(doc);
+      }
+      const changed = r.changed || sidChanged;
+      let live = capitalLiveOn_();
+      if (changed) { capitalWrite_(doc); if (live) live = capitalPush_(doc, prevGid, prevSeq); }
+      return { ok: true, capital: r.view, dup: !!r.dup, live: live };
     } finally {
       lock.releaseLock();
     }
@@ -2279,7 +2340,7 @@ var CapitalCore = (function () {
     }
     return changed;
   }
-  // 다음에 서버가 스스로 깨어나야 할 시각 (Cloud Tasks 예약용) — 없으면 null
+  // 다음에 서버가 스스로 깨어나야 할 시각 (기기가 이 시각에 tick 을 보냄) — 없으면 null
   function nextDue(st) {
     var w = st && st.phase === 'play' ? curWindow(st) : null;
     if (!w) return null;
@@ -2651,7 +2712,7 @@ var CapitalCore = (function () {
   // req: { op, cid, ver, cmd, guest }, allowed: 허용된 두 이메일(서버 설정), seed: 서버가 만든 난수
   function handle(doc, user, req, now, allowed, seed) {
     if (!doc.past) doc.past = [];
-    // 서버 타이머(Cloud Tasks) — 사람 없이 마감만 처리
+    // 마감 신호(tick) — 사람 조작 없이 마감만 처리
     if (user && user.system) {
       var rr = doc.room, ch = false;
       if (rr && rr.game && rr.status === 'active') { ch = tick(rr.game, now); if (rr.game.phase === 'over') { finish(doc, now); ch = true; } }
