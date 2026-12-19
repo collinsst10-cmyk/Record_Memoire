@@ -1619,3 +1619,13 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 /* 좁은 휴대폰: 상대 현황 판은 이름을 빼고 짧게(차례 표시와 겹치지 않게) */
 @media (max-width: 720px) { .cap-stat--op { gap: 6px; margin-left: 36px; } .cap-stat--op .cap-stat__who b, .cap-stat--op .cap-stat__win em { display: none; } }
+
+/* ---------- 액션 카드 10종 = 사용자 카드 그림 통째 (Memoire-Action10.png, 2026-12-20 v6.2.2) ----------
+   배지 · 이름 · ACTION · 동물 · 효과 · 설명이 모두 그림 안에 있음(600×900 = 카드와 같은 2:3). 카드 크기 · 모서리 · 누르는 곳 · 선택 효과는 그대로.
+   예전 코드 층(.cap-ac__head/art/foot)은 그림을 못 불러올 때만(views/capital.js 의 onActionErr 가 cap-ac--img 를 뗌). */
+.cap-ac.cap-ac--img { background: #FDF3E0; }
+.cap-ac--img > :not(.cap-ac__card) { display: none; }
+.cap-ac__card {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  pointer-events: none; user-select: none; -webkit-user-drag: none;
+}
