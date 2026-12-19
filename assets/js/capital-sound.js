@@ -101,9 +101,80 @@
   }
   window.addEventListener("capital:fx", onFx);
 
+  /* ---------- 배경음악 (사용자 2026-12-20 「배경음악 넣을 수 있지?」) ----------
+     파일 없이 직접 합성하는 잔잔한 라운지 반복(84 BPM · 네 마디 화음 진행 Fmaj7 → Em7 → Dm7 → Cmaj7):
+     부드러운 건반 화음 + 낮은 베이스 + 아주 작은 붓 소리. 효과음과 따로 켜고 끔(이 기기에만 기억, 기본 켜짐).
+     경기 화면에 있는 동안만 울림(view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작. */
+  const BGM_KEY = "jj.capital.bgm";
+  let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
+  let bgmWant = false, bgmBus = null, bgmTimer = null, bgmNext = 0, bgmStep = 0;
+  const BEAT = 60 / 84;
+  // 마디마다 [베이스, 화음 음들] (Hz)
+  const PROG = [
+    [87.31, [349.23, 440.0, 523.25, 659.25]],   // Fmaj7
+    [82.41, [329.63, 392.0, 493.88, 587.33]],   // Em7
+    [73.42, [293.66, 349.23, 440.0, 523.25]],   // Dm7
+    [65.41, [261.63, 329.63, 392.0, 493.88]],   // Cmaj7
+  ];
+  const MELO = [659.25, 0, 587.33, 523.25, 0, 0, 493.88, 0, 523.25, 0, 440.0, 0, 392.0, 0, 0, 0];   // 16박 가벼운 선율(0 = 쉼)
+  function bnote(f, t, dur, type, vol) {
+    const c = ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(bgmBus);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function brush(t, vol) {
+    const c = ctx, n = Math.floor(c.sampleRate * 0.12), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = c.createBufferSource(), hp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = buf; hp.type = "highpass"; hp.frequency.value = 5000;
+    g.gain.value = vol;
+    src.connect(hp).connect(g).connect(bgmBus); src.start(t);
+  }
+  function beat(t, i) {
+    const bar = Math.floor(i / 4) % 4, b = i % 4, ch = PROG[bar];
+    if (b === 0) ch[1].forEach((f, k) => bnote(f, t + k * 0.018, BEAT * 3.6, "sine", 0.05));          // 화음(살짝 흩어 침)
+    if (b === 2) ch[1].slice(1).forEach((f) => bnote(f, t, BEAT * 1.6, "triangle", 0.022));         // 뒷박 받침
+    bnote(b === 2 ? ch[0] * 1.5 : ch[0], t, BEAT * 0.9, "sine", 0.16);                               // 베이스(1 · 5도)
+    const m = MELO[i % 16];
+    if (m && Math.floor(i / 16) % 2 === 1) bnote(m * 2, t, BEAT * 1.4, "sine", 0.025);              // 둘째 바퀴에만 높은 선율
+    brush(t + BEAT / 2, b % 2 ? 0.05 : 0.03);
+  }
+  function bgmTick() {
+    const c = ctx; if (!c) return;
+    while (bgmNext < c.currentTime + 0.4) { beat(bgmNext, bgmStep++); bgmNext += BEAT; }
+  }
+  function bgmStart() {
+    if (bgmTimer || !bgmOn || !bgmWant || document.hidden) return;
+    const c = ac(); if (!c) return;
+    if (c.state !== "running") return;          // 첫 터치(wake) 뒤에 다시 부름
+    bgmBus = c.createGain();
+    bgmBus.gain.setValueAtTime(0.0001, c.currentTime);
+    bgmBus.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 2.5);   // 천천히 커짐
+    bgmBus.connect(c.destination);
+    bgmNext = c.currentTime + 0.1; bgmStep = 0;
+    bgmTimer = setInterval(bgmTick, 120); bgmTick();
+  }
+  function bgmStop() {
+    if (!bgmTimer) return;
+    clearInterval(bgmTimer); bgmTimer = null;
+    const bus = bgmBus, c = ctx; bgmBus = null;
+    if (bus && c) { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setValueAtTime(bus.gain.value, c.currentTime); bus.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6); setTimeout(() => bus.disconnect(), 800); }
+  }
+  window.addEventListener("pointerdown", () => { if (bgmWant && bgmOn && !bgmTimer) setTimeout(bgmStart, 60); }, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) bgmStop(); else bgmStart(); });
+  const bgm = {
+    on: () => bgmOn,
+    want(v) { bgmWant = !!v; if (bgmWant) bgmStart(); else bgmStop(); },
+    toggle() { bgmOn = !bgmOn; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch (e) {} if (bgmOn) { wake(); setTimeout(bgmStart, 60); } else bgmStop(); return bgmOn; },
+  };
+
   window.JJ = window.JJ || {};
   JJ.capitalSound = {
-    play,
+    play, bgm,
     on: () => on,
     toggle() { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} if (on) { wake(); play("coin"); } return on; },
   };
