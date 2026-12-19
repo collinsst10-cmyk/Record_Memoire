@@ -159,8 +159,19 @@
     const c = ctx; if (!c) return;
     while (bgmNext < c.currentTime + 0.4) { beat(bgmNext, bgmStep++); bgmNext += BEAT; }
   }
+  /* 아이폰 무음 스위치(사용자 2026-12-20 「노래 안들리는데」 — 무음 모드였음): 웹 소리는 기본이 「벨소리」 취급이라
+     무음 모드에서 안 남. 배경음악을 켠 동안만 「재생」 종류로 바꿔 무음 모드에서도 들리게(iOS 17+).
+     음성대화가 play-and-record 로 바꿔 둔 동안은 건드리지 않음. 음악을 끄면 원래대로. */
+  function session(play) {
+    try {
+      const s = navigator.audioSession; if (!s) return;
+      if (play && s.type === "auto") s.type = "playback";
+      else if (!play && s.type === "playback") s.type = "auto";
+    } catch (e) {}
+  }
   function bgmStart() {
     if (bgmTimer || !bgmOn || !bgmWant || document.hidden) return;
+    session(true);
     const c = ac(); if (!c) return;
     if (c.state !== "running") return;          // 첫 터치(wake) 뒤에 다시 부름
     bgmBus = c.createGain();
@@ -171,6 +182,7 @@
     bgmTimer = setInterval(bgmTick, 120); bgmTick();
   }
   function bgmStop() {
+    session(false);
     if (!bgmTimer) return;
     clearInterval(bgmTimer); bgmTimer = null;
     const bus = bgmBus, c = ctx; bgmBus = null;
