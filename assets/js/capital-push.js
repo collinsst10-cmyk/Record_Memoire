@@ -146,7 +146,7 @@ JJ.capitalPush = (function () {
   function html() {
     const s = state();
     const on = s === "on";
-    return `<button class="cap-push${on ? " is-on" : ""}" type="button" data-cap-push aria-pressed="${on}" aria-haspopup="dialog">${BELL}<span>${on ? "대전 알림 켜짐" : "대전 알림"}</span></button>`;
+    return `<button class="cap-push${on ? " is-on" : ""}" type="button" data-cap-push aria-pressed="${on}" aria-haspopup="dialog" aria-label="${on ? "대전 알림 켜짐" : "대전 알림"}">${BELL}<span>${on ? "대전 알림 켜짐" : "대전 알림"}</span></button>`;
   }
   function paintButtons() {
     document.querySelectorAll("[data-cap-push]").forEach((b) => { b.outerHTML = html(); });
