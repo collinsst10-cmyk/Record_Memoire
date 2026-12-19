@@ -412,7 +412,7 @@
       <div class="cap-side">
         <div class="cap-pile">${deckHtml(g)}
           <span class="cap-discard">${g.discardTop != null ? face(g.discardTop, { tag: "span", cls: "cap-card--pile" + isNew("d", g.discardTop) }) : `<span class="cap-card cap-card--none">버린 덱</span>`}<em>${g.discardCount}</em></span></div>
-        <button class="cap-end btn btn--primary${myTurn && !p && g.turn.left <= 0 ? " is-ready" : ""}" type="button" data-end ${myTurn && !p ? "" : "disabled"}><span class="cap-end__k">${S.discard ? `${S.discard.size}/${g.hand.length - K().RULES.handLimit}장 버리고 끝` : myTurn ? "턴 끝" : "상대 차례"}</span><small class="cap-end__e" aria-hidden="true">${myTurn ? "END TURN" : "WAITING"}</small></button>
+        ${endBtn(g, myTurn && !p)}
         ${S.discard ? `<button class="btn btn--ghost cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
@@ -427,6 +427,17 @@
       ${S.spot ? spotHtml(S.spot) : ""}
       ${ended ? `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>` : ""}
       <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p></div>`;
+  }
+
+  // 턴 끝 = 두 면 메달(앞 금빛 END TURN · 뒤 네이비 OPPONENT) — 차례가 바뀌면 뒤집힘 (사용자 2026-12-20 「영어로 · 누르면 뒤집어지는 이펙트」)
+  function endBtn(g, mine) {
+    const now = Date.now();
+    if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd("slam"); }
+    S.endWas = mine;
+    const flip = S.endFlip && now < S.endFlip;
+    const ready = mine && g.turn.left <= 0;
+    const a = S.discard ? `DISCARD<small>${S.discard.size} / ${g.hand.length - K().RULES.handLimit}</small>` : `END<small>TURN</small>`;
+    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}" type="button" data-end ${mine ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 끝" : "턴 끝") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a">${a}</span><span class="cap-end__f cap-end__f--b">ENEMY<small>TURN</small></span></span></button>`;
   }
 
   function firstHtml(g) {

@@ -1150,39 +1150,54 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 
 /* ==================================================
- * 턴 끝 = 황동 테 두른 타원 메달 (사용자 2026-12-20 「턴 끝 버튼 세련되게 · 지금 조잡」)
- * 내 차례: 금빛 에나멜 + 가끔 지나가는 윤슬 · 다 쓰면(.is-ready) 더 밝게 숨 쉼 · 상대 차례: 네이비 에나멜 「상대 차례」.
+ * 턴 끝 = 황동 테 두른 두 면 메달 (사용자 2026-12-20 「턴 끝 세련되게 · 영어로 · 누르면 뒤집어지는 이펙트 · 판과 어울리게」)
+ * 앞 = 금빛 END TURN(내 차례) · 뒤 = 네이비 ENEMY TURN. 차례가 바뀌면 세로로 뒤집힘(views/capital.js endBtn 의 is-flip).
+ * 판 오른쪽 가운데 선 위에 놓임. 다 쓰면(.is-ready) 금빛이 숨 쉼. 한글 「턴 끝」 동그라미로 되돌리지 말 것.
  * ================================================== */
 .cap-end {
-  position: relative; overflow: hidden; display: grid; place-content: center; justify-items: center; gap: 2px;
-  width: min(calc(var(--side) - 10px), 132px); aspect-ratio: 1.45; height: auto; min-height: 0; padding: 0; border-radius: 50%;
-  border: 3px solid transparent;
-  background:
-    radial-gradient(ellipse at 50% 28%, #FFF3C4 0%, #F6D774 38%, #D9A93C 78%, #B9862A 100%) padding-box,
-    linear-gradient(160deg, #FFF1C2, #B8862A 40%, #6B4A1E 60%, #E6C26A) border-box;
-  color: #3A2A10;
-  box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -6px 12px rgba(120, 80, 20, .35);
-  animation: none;
+  position: relative; display: block; width: min(calc(var(--side) - 14px), 138px); aspect-ratio: 1.5; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; perspective: 420px; animation: none; overflow: visible;
+  -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55));
 }
-.cap-end::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: cap-end-sheen 4.2s ease-in-out infinite; pointer-events: none; }
-.cap-end__k { position: relative; font-family: "Gowun Batang", serif; font-weight: 700; font-size: clamp(15px, 2.6vw, 20px); line-height: 1.1; letter-spacing: .02em; white-space: nowrap; }
-.cap-end__e { position: relative; font: 600 clamp(8px, 1.2vw, 10px)/1 "Cormorant Garamond", serif; letter-spacing: .14em; opacity: .7; }
-.cap-end:not(:disabled):active { transform: scale(.96); }
+.cap-end:disabled { background: none; box-shadow: none; opacity: 1; cursor: default; animation: none; }
 .cap-end:not(:disabled) { animation: none; }
-.cap-end.is-ready:not(:disabled) { animation: cap-end-ready 1.8s ease-in-out infinite; }
-.cap-end:disabled {
-  background:
-    radial-gradient(ellipse at 50% 28%, #4A6A93 0%, #2A4A72 45%, #1F3A5F 80%, #162B47 100%) padding-box,
-    linear-gradient(160deg, #D9C79A, #8A7448 45%, #4A3A1E 60%, #C8B27A) border-box;
-  color: rgba(255, 247, 214, .78);
-  box-shadow: 0 0 0 1px rgba(20, 20, 20, .5), 0 8px 16px -6px rgba(0, 0, 0, .55), inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -6px 12px rgba(0, 0, 0, .3);
-  animation: none;
+.cap-end__in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 160ms ease; }
+.cap-end.is-theirs .cap-end__in { transform: rotateX(180deg); }
+.cap-end.is-mine.is-flip .cap-end__in { animation: cap-end-flip-a 560ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.cap-end.is-theirs.is-flip .cap-end__in { animation: cap-end-flip-b 560ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.cap-end:not(:disabled):active .cap-end__in { transform: rotateX(18deg) scale(.96); }
+.cap-end__f {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; border-radius: 50%; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; border: 3px solid transparent;
+  font: 600 clamp(15px, 2.5vw, 21px)/1 "Cormorant Garamond", serif; letter-spacing: .16em; text-indent: .16em;
 }
-.cap-end:disabled::after { display: none; }
-.cap-end:disabled .cap-end__k { font-size: clamp(13px, 2.2vw, 17px); }
+.cap-end__f small { font: inherit; font-size: .62em; letter-spacing: .34em; text-indent: .34em; opacity: .8; }
+.cap-end__f--a {
+  background:
+    radial-gradient(ellipse at 50% 26%, #FFF3C4 0%, #F6D774 38%, #D9A93C 78%, #B9862A 100%) padding-box,
+    linear-gradient(160deg, #FFF1C2, #B8862A 40%, #6B4A1E 60%, #E6C26A) border-box;
+  color: #3A2A10; text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -6px 12px rgba(120, 80, 20, .35), inset 0 0 0 1px rgba(60, 40, 10, .5);
+}
+.cap-end__f--a::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: cap-end-sheen 4.2s ease-in-out infinite; pointer-events: none; }
+.cap-end__f--b {
+  transform: rotateX(180deg);
+  background:
+    radial-gradient(ellipse at 50% 26%, #4A6A93 0%, #2A4A72 45%, #1F3A5F 80%, #162B47 100%) padding-box,
+    linear-gradient(160deg, #D9C79A, #8A7448 45%, #4A3A1E 60%, #C8B27A) border-box;
+  color: rgba(255, 247, 214, .8);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -6px 12px rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(0, 0, 0, .5);
+}
+.cap-end.is-ready { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 10px rgba(255, 224, 138, .9)); animation: cap-end-ready 1.8s ease-in-out infinite; }
+.cap-end.is-ready:not(:disabled) { animation: cap-end-ready 1.8s ease-in-out infinite; }
+/* 뒤집힐 때 금빛 고리가 퍼짐 */
+.cap-end.is-flip::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #FFF7D6, 0 0 18px 4px #FFE08A; animation: cap-end-ring 560ms ease-out both; pointer-events: none; }
+@keyframes cap-end-flip-a { from { transform: rotateX(-180deg) scale(1); } 55% { transform: rotateX(-40deg) scale(1.12); } to { transform: rotateX(0) scale(1); } }
+@keyframes cap-end-flip-b { from { transform: rotateX(0) scale(1); } 55% { transform: rotateX(140deg) scale(1.12); } to { transform: rotateX(180deg) scale(1); } }
+@keyframes cap-end-ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
 @keyframes cap-end-sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
-@keyframes cap-end-ready { 0%, 100% { box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 0 0 0 rgba(255, 224, 138, 0), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6); } 50% { box-shadow: 0 0 0 1px rgba(60, 40, 10, .55), 0 0 18px 6px rgba(255, 224, 138, .75), 0 10px 20px -6px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .6); } }
-@media (prefers-reduced-motion: reduce) { .cap-end::after, .cap-end.is-ready { animation: none; } }
+@keyframes cap-end-ready { 0%, 100% { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 3px rgba(255, 224, 138, .4)); } 50% { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 14px rgba(255, 224, 138, 1)); } }
+@media (prefers-reduced-motion: reduce) { .cap-end__f--a::after, .cap-end.is-ready, .cap-end.is-flip .cap-end__in, .cap-end.is-flip::before { animation: none !important; } }
 
 /* ==================================================
  * 경기 바탕 = 호두나무 탁자 + 조각 나무 틀 게임판 (사용자 2026-12-20 「바탕을 좀 멋있게 · 하스스톤 보여줬잖아」 — 느낌만, 그 게임 그림 · UI 없음)
@@ -1233,3 +1248,17 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-grp__tag { box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .45); }
 .cap-grp-slot { box-shadow: inset 0 0 0 1.5px rgba(246, 222, 148, .35); }
 .cap-deck em, .cap-discard em { color: #F6DE94; }
+
+/* 판을 오른쪽 끝까지 — 덱 · END TURN · 버린 덱도 판 안 (사용자 2026-12-20 「게임배경 오른쪽을 더 넓혀 · 턴 끝도 어울리게」)
+   오른쪽 칸: 위 덱 → 가운데 선 위 END TURN → 아래 버린 덱. 판 가운데 선(44%)에 메달이 걸림. */
+.cap-board { grid-column: 2 / 4; }
+.cap-side { justify-content: space-between; padding: clamp(14px, 3.4vh, 26px) clamp(12px, 2.4vh, 20px) clamp(14px, 3.4vh, 26px) 0; gap: 4px; }
+.cap-pile { display: contents; }
+.cap-deck { order: 1; }
+.cap-end { order: 2; }
+.cap-end2 { order: 3; }
+.cap-discard { order: 4; }
+.cap-play { --pile: clamp(44px, 12.5vh, 112px); }
+.cap-side { grid-area: auto; grid-row: 2 / 4; grid-column: 3; }
+.cap-end__f--b { font-size: clamp(12px, 2vw, 17px); letter-spacing: .1em; text-indent: .1em; }
+.cap-deck > em { margin-top: 10px; }
