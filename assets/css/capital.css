@@ -910,7 +910,6 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-go { min-height: 40px; }
   .cap-lobby__foot { align-content: start; gap: 8px; }
         }
-=======
 /* 둘러보기 판 단추 (#play--demo) */
 .cap-demo { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--navy); color: #FFF7D6; font-size: .85em; white-space: nowrap; }
 .cap-demo b { padding: 0 6px; font-weight: var(--fw-4); }
@@ -1334,3 +1333,195 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-duel__card .cap-spot__fx { z-index: 3; }
 /* 상태 판 자리: 판 테두리 왼쪽 위(상대) · 왼쪽 아래(나) — 위 오른쪽은 상대 손패, 아래 가운데는 내 손패, 오른쪽은 턴 끝 · 덱이 씀 */
 .cap-stat { justify-self: start; margin-left: clamp(14px, 3vw, 34px); }
+/* ==================================================
+ * 카드 앞면 글꼴 = 경기 화면과 같은 짝 (사용자 2026-12-20 「카드에 글꼴 이쁘게 · 글자도 조금 커도 될 듯 · 어울리는 걸로 다 바꿔」 v6.1.7)
+ * 한글(도시 · 명소 · 카드 이름 · 설명) = Gowun Batang, 영문 · 숫자(도시 영문 · RENT · ACTION · $금액 · 지폐 숫자) = Cormorant Garamond.
+ * 배치 · 색 · 그림은 그대로, 글자만 바꾸고 10~20% 키움. Paperlogy 로 되돌리지 말 것.
+ * ================================================== */
+.cap-play .cap-card, .cap-dlg .cap-card { font-family: "Gowun Batang", "Paperlogy", serif; font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+/* 영문 · 숫자 */
+.cap-pc__city, .cap-wd__city, .cap-rt__title, .cap-ac__name small,
+.cap-pc__badge, .cap-ac__badge, .cap-wd__badge, .cap-pc__col b, .cap-wd__r b, .cap-pc__fan em, .cap-ac__sym,
+.cap-bn__corner, .cap-bn__ring b, .cap-bn__ring small, .cap-bn__ghost {
+  font-family: "Cormorant Garamond", "Gowun Batang", serif; font-weight: 600; font-variant-numeric: lining-nums tabular-nums;
+}
+.cap-pc__city { font-size: calc(var(--cw) * .088 * var(--k, 1)); letter-spacing: .04em; }
+.cap-wd__city { font-size: calc(var(--cw) * .088); letter-spacing: .04em; }
+.cap-pc__badge, .cap-wd__badge { font-size: calc(var(--cw) * .078); letter-spacing: 0; }
+.cap-ac__badge { font-size: calc(var(--cw) * .088); }
+.cap-pc__col b, .cap-wd__r b { font-size: calc(var(--cw) * .07); }
+.cap-ac__sym { font-size: calc(var(--cw) * .075); }
+.cap-rt__title { font-weight: 600; font-size: calc(var(--cw) * .15); letter-spacing: .1em; }
+.cap-ac__name small { font-size: calc(var(--cw) * .042); letter-spacing: .24em; }
+.cap-bn__corner { font-size: calc(var(--cw) * .16); letter-spacing: 0; }
+.cap-bn__ring b { font-size: calc(var(--cw) * .48); letter-spacing: -.02em; line-height: .9; }
+.cap-bn__ring.is-wide b { font-size: calc(var(--cw) * .42); }
+.cap-bn__ring small { font-size: calc(var(--cw) * .16); }
+.cap-bn__ghost { font-size: calc(var(--cw) * .7); }
+/* 한글 */
+.cap-pc__lm { font-size: calc(var(--cw) * .055 * var(--k, 1)); }
+.cap-ac__name b { font-family: "Gowun Batang", serif; font-weight: 700; font-size: calc(var(--cw) * .098 * var(--k, 1)); letter-spacing: -.01em; }
+.cap-ac__desc { font-size: calc(var(--cw) * .05); line-height: 1.38; }
+.cap-rt__pick { font-family: "Gowun Batang", serif; font-weight: 700; font-size: calc(var(--cw) * .058); }
+/* 작은 카드(손패 · 더미 · 필드)도 같은 비율로 */
+.cap-hand .cap-pc__city, .cap-card--pile.cap-pc .cap-pc__city { font-size: max(8px, calc(var(--cw) * .088 * var(--kc, 1) * 1.25)); }
+.cap-card--fld .cap-pc__city { font-size: max(8px, calc(var(--cw) * .088 * var(--kc, 1) * 1.35)); }
+.cap-hand .cap-ac__name b, .cap-card--pile.cap-ac .cap-ac__name b { font-size: max(8px, calc(var(--cw) * .115 * var(--k, 1))); }
+.cap-hand .cap-wd__city, .cap-card--pile.cap-wd .cap-wd__city { font-size: max(8px, calc(var(--cw) * .1)); }
+.cap-hand .cap-pc__badge, .cap-card--pile.cap-pc .cap-pc__badge { font-size: max(8px, calc(var(--cw) * .075)); }
+.cap-hand .cap-ac__badge, .cap-card--pile.cap-ac .cap-ac__badge { font-size: max(8px, calc(var(--cw) * .095)); }
+.cap-hand .cap-rt__title, .cap-card--pile.cap-rt .cap-rt__title { font-size: max(9px, calc(var(--cw) * .16)); }
+.cap-hand .cap-rt__pick, .cap-card--pile.cap-rt .cap-rt__pick, .cap-card--hist .cap-rt__pick { font-size: max(7px, calc(var(--cw) * .07)); }
+
+/* ==================================================
+ * 상대 손패 = 판 위쪽 가운데 카드 뒷면 부채꼴 + 장 수 (사용자 2026-12-20 「상대편 카드가 몇 개인지 보여야지」)
+ * 머리 줄 밑에서 반쯤 내려온 모양 · 숫자는 네이비 동그라미. 예전 자리 칸의 작은 뒷면 줄은 뺌.
+ * ================================================== */
+.cap-ohand {
+  --bw: clamp(24px, 6.2vh, 44px);
+  position: absolute; right: clamp(40px, 7vw, 96px); top: 0; z-index: 3; display: flex; justify-content: center; align-items: flex-start;
+  height: calc(var(--bw) * .9); transform: translateY(calc(var(--bw) * -.5)); pointer-events: none;
+}
+.cap-ohand__c { position: relative; width: var(--bw); margin-left: calc(var(--bw) * -.48); transform-origin: 50% 0; transform: rotate(calc((var(--j) - (var(--n) - 1) / 2) * -6deg)) translateY(calc(var(--bw) * .02 * var(--j))); transition: transform 260ms cubic-bezier(0.25, 1, 0.5, 1); }
+.cap-ohand__c:first-child { margin-left: 0; }
+.cap-ohand__c .cap-back { display: block; width: 100%; border-radius: calc(var(--bw) * .1); box-shadow: 0 4px 8px -3px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 247, 214, .35); }
+.cap-ohand__n {
+  position: absolute; left: calc(100% + 4px); bottom: calc(var(--bw) * -.12); display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--navy); color: #FFF7D6; box-shadow: 0 0 0 2px #FFF7D6, 0 3px 8px rgba(0, 0, 0, .35);
+  font: 600 1.05rem/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums;
+}
+
+/* ==================================================
+ * 턴 끝 = 황동 테 두른 두 면 메달 (사용자 2026-12-20 「턴 끝 세련되게 · 영어로 · 누르면 뒤집어지는 이펙트 · 판과 어울리게」)
+ * 앞 = 금빛 END TURN(내 차례) · 뒤 = 네이비 ENEMY TURN. 차례가 바뀌면 세로로 뒤집힘(views/capital.js endBtn 의 is-flip).
+ * 판 오른쪽 가운데 선 위에 놓임. 다 쓰면(.is-ready) 금빛이 숨 쉼. 한글 「턴 끝」 동그라미로 되돌리지 말 것.
+ * ================================================== */
+.cap-end {
+  position: relative; display: block; width: min(calc(var(--side) - 14px), 138px); aspect-ratio: 1.5; height: auto; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; box-shadow: none; color: inherit; font: inherit; cursor: pointer; perspective: 420px; animation: none; overflow: visible;
+  -webkit-tap-highlight-color: transparent; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55));
+}
+.cap-end:disabled { background: none; box-shadow: none; opacity: 1; cursor: default; animation: none; }
+.cap-end:not(:disabled) { animation: none; }
+.cap-end__in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 160ms ease; }
+.cap-end.is-theirs .cap-end__in { transform: rotateX(180deg); }
+.cap-end.is-mine.is-flip .cap-end__in { animation: cap-end-flip-a 560ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.cap-end.is-theirs.is-flip .cap-end__in { animation: cap-end-flip-b 560ms cubic-bezier(0.3, 1.3, 0.5, 1) both; }
+.cap-end:not(:disabled):active .cap-end__in { transform: rotateX(18deg) scale(.96); }
+.cap-end__f {
+  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1px; border-radius: 50%; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; border: 3px solid transparent;
+  font: 600 clamp(15px, 2.5vw, 21px)/1 "Cormorant Garamond", serif; letter-spacing: .16em; text-indent: .16em;
+}
+.cap-end__f small { font: inherit; font-size: .62em; letter-spacing: .34em; text-indent: .34em; opacity: .8; }
+.cap-end__f--a {
+  background:
+    radial-gradient(ellipse at 50% 26%, #FFF3C4 0%, #F6D774 38%, #D9A93C 78%, #B9862A 100%) padding-box,
+    linear-gradient(160deg, #FFF1C2, #B8862A 40%, #6B4A1E 60%, #E6C26A) border-box;
+  color: #3A2A10; text-shadow: 0 1px 0 rgba(255, 255, 255, .5);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .6), inset 0 -6px 12px rgba(120, 80, 20, .35), inset 0 0 0 1px rgba(60, 40, 10, .5);
+}
+.cap-end__f--a::after { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%; transform: skewX(-18deg); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: cap-end-sheen 4.2s ease-in-out infinite; pointer-events: none; }
+.cap-end__f--b {
+  transform: rotateX(180deg);
+  background:
+    radial-gradient(ellipse at 50% 26%, #4A6A93 0%, #2A4A72 45%, #1F3A5F 80%, #162B47 100%) padding-box,
+    linear-gradient(160deg, #D9C79A, #8A7448 45%, #4A3A1E 60%, #C8B27A) border-box;
+  color: rgba(255, 247, 214, .8);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .18), inset 0 -6px 12px rgba(0, 0, 0, .3), inset 0 0 0 1px rgba(0, 0, 0, .5);
+}
+.cap-end.is-ready { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 10px rgba(255, 224, 138, .9)); animation: cap-end-ready 1.8s ease-in-out infinite; }
+.cap-end.is-ready:not(:disabled) { animation: cap-end-ready 1.8s ease-in-out infinite; }
+/* 뒤집힐 때 금빛 고리가 퍼짐 */
+.cap-end.is-flip::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #FFF7D6, 0 0 18px 4px #FFE08A; animation: cap-end-ring 560ms ease-out both; pointer-events: none; }
+@keyframes cap-end-flip-a { from { transform: rotateX(-180deg) scale(1); } 55% { transform: rotateX(-40deg) scale(1.12); } to { transform: rotateX(0) scale(1); } }
+@keyframes cap-end-flip-b { from { transform: rotateX(0) scale(1); } 55% { transform: rotateX(140deg) scale(1.12); } to { transform: rotateX(180deg) scale(1); } }
+@keyframes cap-end-ring { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes cap-end-sheen { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@keyframes cap-end-ready { 0%, 100% { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 3px rgba(255, 224, 138, .4)); } 50% { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)) drop-shadow(0 0 14px rgba(255, 224, 138, 1)); } }
+@media (prefers-reduced-motion: reduce) { .cap-end__f--a::after, .cap-end.is-ready, .cap-end.is-flip .cap-end__in, .cap-end.is-flip::before { animation: none !important; } }
+
+/* ==================================================
+ * 경기 바탕 = 호두나무 탁자 + 조각 나무 틀 게임판 (사용자 2026-12-20 「바탕을 좀 멋있게 · 하스스톤 보여줬잖아」 — 느낌만, 그 게임 그림 · UI 없음)
+ * 탁자: 어두운 나뭇결 + 가운데 조명. 판: 두꺼운 나무 틀(금선 · 황동 모서리) 안에 깊은 초록 펠트, 도시 색은 위아래 가는 상감 줄, 가운데 금선 + 마름모 문양.
+ * 밝은 크림 판 · 민무늬 초록 바탕으로 되돌리지 말 것. 그림 파일 없이 CSS 만.
+ * ================================================== */
+.cap-play {
+  background:
+    radial-gradient(70% 60% at 50% 46%, rgba(255, 214, 140, .2), transparent 70%),
+    radial-gradient(120% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55)),
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 7px, rgba(255, 220, 170, .04) 7px 8px, transparent 8px 19px),
+    repeating-linear-gradient(89deg, rgba(0, 0, 0, .1) 0 2px, transparent 2px 43px),
+    linear-gradient(#4A2E1B, #2A190E);
+}
+.cap-top { background-color: #F3E7C9; border-bottom: 2px solid #B8862A; box-shadow: 0 3px 10px rgba(0, 0, 0, .4); position: relative; z-index: 2; }
+.cap-board {
+  border-radius: 16px; border: clamp(9px, 2vh, 15px) solid transparent;
+  background:
+    radial-gradient(60% 70% at 50% 50%, rgba(255, 255, 255, .1), transparent 70%) padding-box,
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, .05) 0 2px, transparent 2px 6px) padding-box,
+    radial-gradient(120% 120% at 50% 50%, #2F7A57, #1C5038 70%, #133A28) padding-box,
+    radial-gradient(circle at 0 0, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 100% 0, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 0 100%, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    radial-gradient(circle at 100% 100%, #F6DE94 0 9px, #B8862A 10px 13px, transparent 14px) border-box,
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 9px) border-box,
+    linear-gradient(#8A5A34, #5E3A1F 50%, #7A4E2A) border-box;
+  box-shadow: 0 0 0 1px #2A170B, 0 0 0 3px #C9A55A, 0 0 0 4px #2A170B, 0 16px 34px rgba(0, 0, 0, .6),
+    inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 0 0 3px #C9A55A, inset 0 0 0 4px rgba(0, 0, 0, .45), inset 0 0 40px rgba(0, 0, 0, .45);
+}
+/* 도시 색 상감 줄(위 · 아래) */
+.cap-board::before {
+  content: ""; position: absolute; inset: 7px 18px; border-radius: 6px; pointer-events: none;
+  background:
+    linear-gradient(90deg, #8A5A3B 0 10%, #9CCBEA 0 20%, #E9A3BF 0 30%, #EE9A4D 0 40%, #CF4A43 0 50%, #F3CD4E 0 60%, #3E9461 0 70%, #23407E 0 80%, #2A2A2A 0 90%, #FFFFFF 0) top / 100% 3px no-repeat,
+    linear-gradient(90deg, #8A5A3B 0 10%, #9CCBEA 0 20%, #E9A3BF 0 30%, #EE9A4D 0 40%, #CF4A43 0 50%, #F3CD4E 0 60%, #3E9461 0 70%, #23407E 0 80%, #2A2A2A 0 90%, #FFFFFF 0) bottom / 100% 3px no-repeat;
+  opacity: .85;
+}
+.cap-board::after {
+  border-top: 0; height: 1px; line-height: 0; color: rgba(246, 222, 148, .55); letter-spacing: .5em;
+  background: linear-gradient(90deg, transparent, rgba(246, 222, 148, .7) 18%, rgba(246, 222, 148, .7) 82%, transparent);
+  text-shadow: 0 0 0 transparent;
+}
+/* 펠트 위 글자 · 칩 */
+.cap-who__av { box-shadow: 0 0 0 2px #F6DE94, 0 0 0 3px rgba(0, 0, 0, .45), 0 4px 10px rgba(0, 0, 0, .5); }
+.cap-who .cap-sets i { box-shadow: inset 0 0 0 1.5px #F6DE94; }
+.cap-who .cap-sets i.is-on { box-shadow: 0 0 0 1.5px #F6DE94, 0 0 8px rgba(243, 205, 78, .9); }
+.cap-grp__tag { box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .45); }
+.cap-grp-slot { box-shadow: inset 0 0 0 1.5px rgba(246, 222, 148, .35); }
+.cap-deck em, .cap-discard em { color: #F6DE94; }
+
+/* 판을 오른쪽 끝까지 — 덱 · END TURN · 버린 덱도 판 안 (사용자 2026-12-20 「게임배경 오른쪽을 더 넓혀 · 턴 끝도 어울리게」)
+   오른쪽 칸: 위 덱 → 가운데 선 위 END TURN → 아래 버린 덱. 판 가운데 선(44%)에 메달이 걸림. */
+.cap-board { grid-column: 2 / 4; }
+.cap-side { justify-content: space-between; padding: clamp(14px, 3.4vh, 26px) clamp(12px, 2.4vh, 20px) clamp(14px, 3.4vh, 26px) 0; gap: 4px; }
+.cap-pile { display: contents; }
+.cap-deck { order: 1; }
+.cap-end { order: 2; }
+.cap-end2 { order: 3; }
+.cap-discard { order: 4; }
+.cap-play { --pile: clamp(44px, 12.5vh, 112px); }
+.cap-side { grid-area: auto; grid-row: 2 / 4; grid-column: 3; }
+.cap-end__f--b { font-size: clamp(12px, 2vw, 17px); letter-spacing: .1em; text-indent: .1em; }
+.cap-deck > em { margin-top: 10px; }
+/* END TURN 은 판 가운데 금선(44%) 위에 정확히 · 글자는 새긴 듯한 Cinzel (사용자 2026-12-20 「가운데 선에 맞춰 · 글꼴 어울리게」) — 이 메달에만 */
+.cap-side { position: relative; }
+.cap-end { position: absolute; left: 50%; top: 44%; margin: 0; transform: translate(calc(-50% - clamp(6px, 1.2vh, 10px)), -50%); }
+.cap-end__f { font-family: "Cinzel", "Cormorant Garamond", serif; font-weight: 700; font-size: clamp(13px, 2.1vw, 18px); letter-spacing: .12em; text-indent: .12em; }
+.cap-end__f small { font-weight: 600; font-size: .6em; letter-spacing: .38em; text-indent: .38em; }
+.cap-end__f--b { font-size: clamp(11px, 1.7vw, 15px); letter-spacing: .08em; text-indent: .08em; }
+/* 왼쪽 카드 기록: 세로 가운데로 모음 (사용자 2026-12-20 「히스토리는 중앙정렬」) */
+.cap-hist { grid-row: 2 / 4; justify-content: center; }
+/* 덱 장 수 = 버린 덱처럼 모서리 동그라미(가운데 메달과 겹치지 않게) · 남은 막대는 뺌 */
+.cap-deck__bar { display: none; }
+.cap-deck > em { position: absolute; right: -8px; top: -6px; margin: 0; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: #FFF7D6; text-align: center; line-height: 20px; font-size: .9em; box-shadow: 0 0 0 1.5px #F6DE94; }
+.cap-deck > em b { color: inherit; }
+.cap-discard > em { box-shadow: 0 0 0 1.5px #F6DE94; color: #FFF7D6; }
+/* 버린 덱은 뺌 — 쓴 카드는 왼쪽 기록에 나옴 (사용자 2026-12-20). 덱은 오른쪽 아래(내 손패 가까이, 뽑는 카드가 손으로 내려오는 자리) */
+.cap-discard { display: none; }
+.cap-side { justify-content: flex-end; }
+.cap-play { --pile: clamp(54px, 15vh, 128px); }
+.cap-side { padding-bottom: clamp(26px, 6.5vh, 44px); }
+/* 세로 안내에서 대기 화면으로 돌아가기 · 둘러보기 단추는 방어 화면 위에서도 눌리게 */
+.cap-rotate__back { margin-top: 10px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--navy); color: #FFF7D6; font: inherit; cursor: pointer; }
+.cap-play__main:has(.cap-duel, .cap-paytag) .cap-top:has(.cap-demo) { position: relative; z-index: 12; }
