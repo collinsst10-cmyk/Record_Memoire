@@ -1,4 +1,4 @@
-# HANDOFF — CAPITAL 경기 중 음성대화 (Claude · 2026-12-19 · v6.0.5)
+# HANDOFF — CAPITAL 경기 중 음성대화 (Claude · 2026-12-19 · v6.0.4)
 
 - 요청: 「음성대화 가능하게」 — 준호 · 조안이 경기 중 말로 대화.
 - 구조: `assets/js/capital-voice.js` — 두 기기 직접 WebRTC 음성. 신호(`capital/voice/on/{키}` 켠 사람, `capital/voice/sig/{통화id}` 제안/응답 SDP 한 번씩)만 Firebase 무료 RTDB(별도 앱 이름 `memoire-voice`, 사이트 구글 토큰). 무료 STUN 만 — TURN 없음. 미리보기(연습 모드)는 BroadcastChannel.
