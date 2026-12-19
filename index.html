@@ -73,6 +73,7 @@
   <link rel="stylesheet" href="assets/css/diary.css?v=20261214-fit">
   <link rel="stylesheet" href="assets/css/gallery.css?v=20261205-album">
   <link rel="stylesheet" href="assets/css/wedding.css?v=20261205-pgdeck">
+  <link rel="stylesheet" href="assets/css/game.css?v=20261219-v5-game">
   <link rel="stylesheet" href="assets/css/knit-collect.css?v=20261205-knitdiary">
   <link rel="stylesheet" href="assets/css/knit-mobile.css?v=20261206-reader-focus">
   <link rel="stylesheet" href="assets/css/knit-home.css?v=20261205-knitdiary">
@@ -161,6 +162,8 @@
           <li data-ipad-nav data-ipad-only><a class="site-nav__link" href="#/trips" data-nav="trips">여행계획</a></li>
           <!-- 아이패드: 탭바가 없어 다른 메뉴로 갈 길이 없던 것(2026-12-14) — 휴대폰 탭바의 「전체」와 같은 전체 메뉴 시트를 엶 -->
           <li data-ipad-nav data-ipad-only><button class="site-nav__link site-nav__more" type="button" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet" aria-expanded="false">전체</button></li>
+          <!-- 추억 부자: 둘이 각자 휴대폰으로 하는 카드 게임 (2026-12-19, v5.0) -->
+          <li><a class="site-nav__link" href="#/game" data-nav="game">추억 부자</a></li>
           <li><a class="site-nav__link" href="#/admin" data-nav="admin">관리자</a></li>
         </ul>
       </nav>
@@ -244,7 +247,7 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
       <span>조안코안</span>
     </a>
-    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
+    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding game admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
       <span>전체</span>
     </button>
@@ -278,6 +281,12 @@
         <a class="menu-sheet__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg><span>조안코안</span></a>
       </div>
     </section>
+    <section class="menu-sheet__group" aria-label="놀이">
+      <h2 class="menu-sheet__label">놀이</h2>
+      <div class="menu-sheet__grid">
+        <a class="menu-sheet__item" href="#/game" data-nav="game"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg><span>추억 부자</span></a>
+      </div>
+    </section>
     <a class="menu-sheet__admin" href="#/admin" data-nav="admin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>관리자</span></a>
   </dialog>
 
@@ -289,7 +298,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261215-v4-2-7"></script>
+  <script src="assets/js/config.js?v=20261219-v5-game"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -378,11 +387,15 @@
   <script src="assets/js/views/family.js?v=20261205-pgdeck"></script>
   <script src="assets/js/views/diary.js?v=20261205-dywrite"></script>
   <script src="assets/js/views/wedding.js?v=20261205-pgdeck"></script>
+  <script src="assets/js/game-config.js?v=20261219-v5-game"></script>
+  <script src="assets/js/game-engine.js?v=20261219-v5-game"></script>
+  <script src="assets/js/game-sync.js?v=20261219-v5-game"></script>
+  <script src="assets/js/views/game.js?v=20261219-v5-game"></script>
   <script src="assets/js/views/admin-knit-preview.js?v=20261206-live-ipad"></script>
   <script src="assets/js/views/admin.js?v=20261206-ipad-preview"></script>
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/overlay.js?v=20261129-item-manage"></script>
-  <script src="assets/js/router.js?v=20261205-album-tripdeck"></script>
+  <script src="assets/js/router.js?v=20261219-v5-game"></script>
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
   <script src="assets/js/nav-menu.js?v=20261214-ipad"></script></body>
 </html>

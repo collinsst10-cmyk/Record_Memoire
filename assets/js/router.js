@@ -38,6 +38,7 @@ JJ.router = (function () {
     { path: "/wedding/:tab",   view: "wedding" },
     { path: "/trips",          view: "trips" },
     { path: "/schedule",       view: "schedule" },
+    { path: "/game",           view: "game" },   // 추억 부자 카드 게임 (2026-12-19)
     { path: "/new",            view: "record" },
     { path: "/admin",          view: "admin" },
     { path: "/admin/:section", view: "admin" },
