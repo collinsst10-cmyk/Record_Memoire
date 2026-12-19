@@ -1123,3 +1123,212 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-paygrp__t { display: none; }
 .cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(90px, 31vh, 190px); }
 .cap-sheet--pay { gap: 6px; }
+
+/* ==================================================
+ * 상태 판 (사용자 2026-12-20 「상태창 · 상단 하단으로 · 몇 달러 · 승리 진행률」)
+ * 상대 = 판 위 테두리 가운데 · 나 = 판 아래 테두리 가운데에 걸친 네이비 이름판.
+ * 이름 | 가진 돈(누르면 은행 내역) | 승리 진행 막대 n/3 | (상대) 손패 장수. 왼쪽 세로 칸은 없앰 → 필드가 넓어짐
+ * ================================================== */
+.cap-opp, .cap-mine { grid-template-columns: minmax(0, 1fr); }
+.cap-stat {
+  grid-column: 2; z-index: 3; justify-self: center; display: flex; align-items: center; gap: clamp(8px, 1.6vw, 16px);
+  height: clamp(26px, 7.4vh, 34px); padding: 0 clamp(10px, 1.6vw, 16px) 0 4px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(#27456E, #1B3355); color: #FFF7D6; font-size: clamp(11px, 3.2vh, 14px); line-height: 1;
+  box-shadow: 0 0 0 1.5px #FFF7D6, 0 0 0 3px rgba(31, 58, 95, .55), 0 6px 14px -6px rgba(0, 0, 0, .7);
+}
+.cap-stat--op { grid-row: 2; align-self: start; transform: translateY(-46%); }
+.cap-stat--me { grid-row: 3; align-self: end; transform: translateY(46%); }
+.cap-stat__who { display: inline-flex; align-items: center; gap: 6px; }
+.cap-stat__who b { font-weight: 400; }
+.cap-stat__av { display: grid; place-items: center; height: calc(100% - 6px); min-height: 20px; aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: .85em; }
+.cap-stat__av.is-me { background: var(--dewy-blue); }
+.cap-stat .cap-stat__cash { flex-direction: row; align-items: baseline; gap: 1px; margin: 0; padding: 2px 10px; border: 0; border-radius: 999px; background: linear-gradient(#FFE9A6, #F3CD4E); color: #4A3510; font: inherit; cursor: pointer; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
+.cap-stat__cash small { font-size: .8em; opacity: .8; }
+.cap-stat .cap-stat__cash b { font-family: "Cormorant Garamond", serif; font-weight: 700; font-size: 1.45em; line-height: .9; font-variant-numeric: lining-nums; color: inherit; }
+.cap-stat__win { display: inline-flex; align-items: center; gap: 6px; }
+.cap-stat__bar { display: inline-flex; gap: 3px; }
+.cap-stat__bar i { width: clamp(14px, 2.6vw, 24px); height: 7px; border-radius: 999px; background: rgba(255, 247, 214, .2); box-shadow: inset 0 0 0 1px rgba(255, 247, 214, .35); }
+.cap-stat__bar i.is-on { background: #F3CD4E; box-shadow: 0 0 8px rgba(243, 205, 78, .9); }
+.cap-stat__win em { font-style: normal; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.25em; font-variant-numeric: lining-nums; }
+.cap-stat__win em small { font-size: .75em; opacity: .7; }
+.cap-stat.is-close .cap-stat__bar i:not(.is-on) { animation: cap-stat-close 1.4s ease-in-out infinite; }
+@keyframes cap-stat-close { 50% { background: rgba(243, 205, 78, .45); } }
+.cap-stat__hand { display: inline-flex; align-items: center; gap: 4px; }
+.cap-stat__hand .cap-back { width: 11px; box-shadow: inset 0 0 0 1px #FFF7D6; }
+.cap-stat__hand em { font-style: normal; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: 1.25em; font-variant-numeric: lining-nums; }
+@media (max-width: 600px) { .cap-stat__who b { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cap-stat.is-close .cap-stat__bar i { animation: none; } }
+
+/* ==================================================
+ * 방어 화면 (사용자 2026-12-20 「방어 상황 세련되게 · 조잡하다」)
+ * 흰 상자 없이 어두워진 판 위에 공격 카드만 크게(금빛 후광) · 청구 금액은 카드 모서리 금화 ·
+ * 오른쪽에 남은 시간 고리(5초) + 한 줄 + 동그란 단추 둘(막기 = 네이비 방패 · 받기 = 금빛)
+ * ================================================== */
+.cap-duel {
+  --tk: clamp(58px, 16vh, 84px);
+  display: flex; align-items: center; justify-content: center; gap: clamp(18px, 5vw, 56px); padding: 12px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(14, 28, 46, .78), rgba(8, 16, 28, .93)); pointer-events: auto; color: #FFF7D6; z-index: 8;
+  animation: cap-duel-bg 220ms ease both;
+}
+.cap-duel__card { position: relative; flex: none; animation: cap-pick-card 320ms cubic-bezier(.25, 1, .5, 1) both; }
+.cap-duel .cap-def__card { --ch: min(80svh, 460px); margin: 0; position: relative; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 247, 214, .4); }
+.cap-duel__halo { position: absolute; inset: -12% -22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 138, .42), rgba(255, 224, 138, .12) 60%, transparent); animation: cap-pick-halo 2.6s ease-in-out infinite; pointer-events: none; }
+.cap-duel.is-mine .cap-duel__halo { background: radial-gradient(closest-side, rgba(235, 120, 100, .5), rgba(235, 120, 100, .14) 60%, transparent); }
+.cap-duel__amt { position: absolute; right: -14px; top: -14px; z-index: 2; display: grid; place-items: center; grid-auto-flow: column; min-width: 54px; height: 54px; padding: 0 8px; box-sizing: border-box; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); color: #4A3510; font: 700 26px/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; box-shadow: 0 0 0 2px #FFF7D6, 0 8px 16px -6px rgba(0, 0, 0, .7); }
+.cap-duel__amt small { font-size: .6em; margin-right: 1px; }
+.cap-duel__side { display: grid; justify-items: center; gap: clamp(8px, 2.4vh, 16px); min-width: 150px; }
+.cap-duel__ring { position: relative; display: grid; place-items: center; width: clamp(64px, 20vh, 96px); aspect-ratio: 1; }
+.cap-duel__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.cap-duel__ring circle { fill: none; stroke-width: 6; }
+.cap-duel__ring .bg { stroke: rgba(255, 247, 214, .16); }
+.cap-duel__ring .fg { stroke: #FFE08A; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; filter: drop-shadow(0 0 4px rgba(255, 224, 138, .8)); }
+.cap-duel__ring .fg.is-low { stroke: #F08A72; filter: drop-shadow(0 0 5px rgba(240, 138, 114, .9)); }
+.cap-duel__ring b { position: relative; font: 600 clamp(26px, 9vh, 40px)/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; }
+.cap-duel__state { margin: 0; font-size: clamp(13px, 3.6vh, 16px); color: rgba(255, 247, 214, .85); }
+.cap-duel__acts { display: flex; gap: clamp(14px, 3vw, 26px); margin-top: 2px; }
+.cap-duel__btn { display: grid; justify-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: cap-pick-in 360ms cubic-bezier(.25, 1, .5, 1) both; }
+.cap-duel__btn + .cap-duel__btn { animation-delay: 70ms; }
+.cap-duel__face { display: grid; place-items: center; width: var(--tk); height: var(--tk); border-radius: 50%; transition: transform 180ms cubic-bezier(.25, 1, .5, 1); box-shadow: 0 0 0 2.5px #FFE08A, 0 0 16px 2px rgba(255, 224, 138, .45), 0 10px 18px -8px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -4px 8px rgba(0, 0, 0, .18); }
+.cap-duel__face svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cap-duel__btn.is-block .cap-duel__face { background: radial-gradient(circle at 35% 30%, #355A86, #1F3A5F 70%); color: #FFF7D6; }
+.cap-duel__btn.is-take .cap-duel__face { background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); color: #4A3510; }
+.cap-duel__btn:active .cap-duel__face, .cap-duel__btn:focus-visible .cap-duel__face { transform: scale(1.08); }
+.cap-duel__btn:focus-visible { outline: none; }
+.cap-duel__btn:disabled { opacity: .5; }
+.cap-duel__lab { font-size: clamp(12px, 3.2vh, 15px); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+@keyframes cap-duel-bg { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) {
+  .cap-duel { flex-direction: column; }
+  .cap-duel .cap-def__card { --ch: min(50svh, 420px); }
+}
+@media (prefers-reduced-motion: reduce) { .cap-duel, .cap-duel__card, .cap-duel__halo, .cap-duel__btn { animation: none !important; } }
+.cap-stat__who b { color: #FFF7D6; }
+.cap-stat--op { transform: translateY(-62%); }
+.cap-stat--me { transform: translateY(62%); }
+
+/* 둘러보기 판 전환 단추는 방어 화면 · 지불 알림 위에서도 눌리게, 방어 화면 숫자는 밝게 */
+.cap-demo { position: relative; z-index: 12; }
+.cap-duel__ring b { color: #FFF7D6; }
+
+/* ---------- 부동산 메달: 그림만 · 더 겹치기 · 장수별 빛 · 세트 완성 · 건물 올리기 (사용자 2026-12-20) ----------
+   타원 안에는 명소 그림만(카드 띠 · 숫자 없음, 그림 위쪽이 잘리지 않게 좌우만 잘라 맞춤). 카드 자체는 투명하게 겹쳐 누르기 · 끌기만 받음 */
+.cap-tok__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+.cap-tok.has-art .cap-card--fld { --ch: var(--t); left: 0; top: 0; width: 100%; height: 100%; transform: none; opacity: 0; }
+.cap-tok + .cap-tok { margin-left: calc(var(--tw) * -1 * var(--ov, .42)); }
+.cap-grp__cards { position: relative; }
+/* 장수가 늘수록: 2장 = 도시 색 은은한 빛, 3장부터 = 더 넓은 빛 + 천천히 숨쉬기 */
+.cap-grp__cards::before { content: ""; position: absolute; inset: -6% -4%; border-radius: 50%; background: radial-gradient(closest-side, var(--cap-c, #FFE08A), transparent 72%); opacity: 0; pointer-events: none; z-index: 0; }
+.cap-tok, .cap-grp__blds, .cap-grp__stars { z-index: 1; }
+.cap-grp[data-n="2"] .cap-grp__cards::before { opacity: .28; }
+.cap-grp[data-n="3"] .cap-grp__cards::before, .cap-grp[data-n="4"] .cap-grp__cards::before { opacity: .42; inset: -10% -6%; animation: cap-grp-breathe 3.2s ease-in-out infinite; }
+.cap-grp.is-full .cap-grp__cards::before { background: radial-gradient(closest-side, #F3CD4E, transparent 72%); opacity: .6; inset: -12% -7%; animation: cap-grp-breathe 2.6s ease-in-out infinite; }
+@keyframes cap-grp-breathe { 0%, 100% { transform: scale(.96); } 50% { transform: scale(1.06); } }
+/* 놓이는 순간의 고리도 장수에 따라 커짐 */
+.cap-tok:has(> .is-in)::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 3px #FFF7D6, inset 0 0 18px 6px rgba(255, 224, 138, .85); animation: cap-tok-flash 700ms ease-out both; pointer-events: none; }
+.cap-grp[data-n="2"]:has(.is-in) .cap-grp__cards::before { animation: cap-grp-pulse 700ms ease-out; }
+.cap-grp[data-n="3"]:has(.is-in) .cap-grp__cards::before, .cap-grp[data-n="4"]:has(.is-in) .cap-grp__cards::before { animation: cap-grp-pulse 900ms ease-out; }
+@keyframes cap-tok-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cap-grp-pulse { 0% { transform: scale(.7); opacity: .95; } 100% { transform: scale(1.5); opacity: 0; } }
+/* 완성한 세트: 금빛 테 위로 빛줄기가 지나감 */
+.cap-grp.is-full .cap-tok::before { content: ""; position: absolute; z-index: 2; top: -20%; bottom: -20%; left: -60%; width: 45%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: skewX(-18deg); animation: cap-tok-sheen 3.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 160ms); pointer-events: none; }
+@keyframes cap-tok-sheen { 0%, 62% { left: -60%; } 100% { left: 130%; } }
+.cap-grp.is-full .cap-grp__tag { background: linear-gradient(#FFF2B2, #F3CD4E); box-shadow: 0 0 0 1px #B8862A, 0 2px 8px rgba(184, 134, 42, .5); }
+/* 완성하는 순간: 메달이 차례로 뛰고 · 금빛 고리가 퍼지고 · 별이 튐 */
+.cap-grp.is-won .cap-tok { animation: cap-won-hop 620ms cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+.cap-grp.is-won .cap-grp__cards::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 4px #F3CD4E, 0 0 26px 10px rgba(243, 205, 78, .8); animation: cap-won-ring 1100ms ease-out 180ms both; pointer-events: none; }
+.cap-grp.is-won .cap-grp__tag { animation: cap-won-tag 700ms cubic-bezier(.3, 1.5, .5, 1) 420ms both; }
+.cap-grp__stars { position: absolute; inset: 0; pointer-events: none; }
+.cap-grp__stars i { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; background: #FFF2B2; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: cap-won-star 1100ms ease-out both; }
+.cap-grp__stars i:nth-child(1) { --sx: -150%; --sy: -520%; animation-delay: 200ms; }
+.cap-grp__stars i:nth-child(2) { --sx: 420%; --sy: -460%; animation-delay: 260ms; }
+.cap-grp__stars i:nth-child(3) { --sx: 640%; --sy: -60%; animation-delay: 320ms; }
+.cap-grp__stars i:nth-child(4) { --sx: 480%; --sy: 420%; animation-delay: 240ms; }
+.cap-grp__stars i:nth-child(5) { --sx: -80%; --sy: 560%; animation-delay: 360ms; }
+.cap-grp__stars i:nth-child(6) { --sx: -520%; --sy: 380%; animation-delay: 300ms; }
+.cap-grp__stars i:nth-child(7) { --sx: -680%; --sy: -40%; animation-delay: 220ms; }
+.cap-grp__stars i:nth-child(8) { --sx: -460%; --sy: -420%; animation-delay: 340ms; }
+@keyframes cap-won-hop { 0% { transform: none; } 40% { transform: translateY(-14%) scale(1.12); } 100% { transform: none; } }
+@keyframes cap-won-ring { 0% { transform: scale(.8); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes cap-won-tag { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes cap-won-star { 0% { transform: scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) scale(1.5) rotate(120deg); opacity: 0; } }
+/* 주택 · 호텔: 세트 위에 올라앉는 작은 원 — 지을 때 위에서 내려와 쿵 */
+.cap-grp__blds { position: absolute; left: 50%; top: 0; transform: translate(-50%, -8%); display: flex; pointer-events: none; }
+.cap-bldtok { --b: max(20px, calc(var(--t) * .36)); position: relative; flex: none; width: var(--b); height: var(--b); border-radius: 50%; overflow: hidden; background: #FFF9EC; box-shadow: 0 0 0 2px #9A492F, 0 0 0 3.5px #FFF9EC, 0 4px 8px rgba(31, 58, 95, .45); }
+.cap-bldtok + .cap-bldtok { margin-left: calc(var(--b) * -.22); }
+.cap-bldtok--hotel { box-shadow: 0 0 0 2px #1F3A5F, 0 0 0 3.5px #F3CD4E, 0 4px 8px rgba(31, 58, 95, .45); }
+.cap-bldtok img { position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; object-fit: cover; transform: translate(-50%, -46%); }
+.cap-bldtok.is-drop { animation: cap-bld-drop 900ms cubic-bezier(.3, 1.2, .5, 1) both; }
+.cap-grp:has(.cap-bldtok.is-drop) .cap-tok { animation: cap-bld-squash 900ms ease both; }
+@keyframes cap-bld-drop { 0% { transform: translateY(-260%) scale(1.5); opacity: 0; } 45% { transform: translateY(8%) scale(1.06, .9); opacity: 1; } 62% { transform: translateY(-22%); } 78% { transform: translateY(3%) scale(1.03, .96); } 100% { transform: none; } }
+@keyframes cap-bld-squash { 0%, 38% { transform: none; } 48% { transform: scale(1.05, .93) translateY(3%); } 70% { transform: scale(.98, 1.03); } 100% { transform: none; } }
+
+/* ---------- 액션 카드 발동 효과: 카드마다 다르게 (사용자 2026-12-20) ---------- */
+.cap-spot__card { position: relative; display: block; }
+.cap-spot__fx { position: absolute; inset: 0; pointer-events: none; }
+.cap-spot__fx i { position: absolute; left: 50%; top: 50%; display: none; }
+.cap-spot .cap-card { position: relative; }
+.cap-spot__lab { position: absolute; right: -16%; top: -7%; z-index: 3; display: grid; place-items: center; min-width: 64px; height: 64px; padding: 0 10px; box-sizing: border-box; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); color: #4A3510; font: 700 30px/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; box-shadow: 0 0 0 2px #FFF7D6, 0 8px 18px -6px rgba(0, 0, 0, .6); animation: cap-fx-lab 520ms cubic-bezier(.3, 1.6, .5, 1) 220ms both; }
+@keyframes cap-fx-lab { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
+.cap-spot__ico { position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2; }
+.cap-spot__ico svg { width: 100%; height: 100%; fill: none; stroke: #F3CD4E; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(243, 205, 78, .8)); }
+/* 임대료 · 채권 회수 · 생일: 동전이 낸 사람 쪽으로 쏟아짐 */
+.cap-spot--money .cap-spot__fx i, .cap-spot--stamp .cap-spot__fx i, .cap-spot--party .cap-spot__fx i { display: block; z-index: 3; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 50%, #B8862A); box-shadow: inset 0 0 0 1.5px rgba(122, 86, 20, .55); animation: cap-fx-coin 900ms cubic-bezier(.4, 0, .7, 1) both; animation-delay: calc(260ms + var(--i) * 55ms); }
+@keyframes cap-fx-coin {
+  0% { transform: translate(calc((var(--i) - 4.5) * 34px), calc(var(--d) * -52vh)) scale(.7); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(calc((var(--i) - 4.5) * 12px), calc(var(--d) * 52vh)) scale(1.1) rotate(300deg); opacity: 0; }
+}
+.cap-spot--stamp .cap-spot__lab { animation: cap-fx-stamp 480ms cubic-bezier(.2, 1.4, .4, 1) 200ms both; }
+@keyframes cap-fx-stamp { 0% { transform: scale(3) rotate(-18deg); opacity: 0; } 70% { transform: scale(.9) rotate(-8deg); opacity: 1; } 100% { transform: rotate(-8deg); } }
+/* 생일: 색종이(버터 · 하늘)가 사방으로 */
+.cap-spot--party .cap-spot__fx i:nth-child(odd) { width: 8px; height: 14px; margin: -7px -4px; border-radius: 2px; background: #A8C6E7; box-shadow: none; animation-name: cap-fx-confetti; animation-duration: 1000ms; }
+.cap-spot--party .cap-spot__fx i:nth-child(4n + 1) { background: #FFE08A; }
+@keyframes cap-fx-confetti { 0% { transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(calc(var(--i) * 36deg)) translateY(-34vh) rotate(260deg); opacity: 0; } }
+/* 추가 드로우: 덱 쪽에서 카드 두 장이 날아와 부채꼴로 */
+.cap-spot--deal .cap-spot__fx i:nth-child(-n + 2) { display: block; z-index: 0; width: 62%; aspect-ratio: 2 / 3; margin: 0; border-radius: 8%; background: #FFF9EC url("../img/capital/card-back.svg") center / cover; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .7); animation: cap-fx-deal 620ms cubic-bezier(.2, .9, .3, 1) both; animation-delay: calc(200ms + var(--i) * 160ms); }
+@keyframes cap-fx-deal { 0% { transform: translate(60vw, -30%) rotate(40deg); opacity: 0; } 100% { transform: translate(calc(-50% + (var(--i) * 2 - 1) * 78%), -46%) rotate(calc((var(--i) * 2 - 1) * 14deg)); opacity: 1; } }
+/* 임대료 2배: 금빛 살이 퍼지고 ×2 가 크게 */
+.cap-spot--double .cap-spot__fx i { display: block; z-index: 0; width: 4px; height: 46%; margin-left: -2px; transform-origin: 50% 0; border-radius: 2px; background: linear-gradient(transparent, #F3CD4E); animation: cap-fx-ray 900ms ease-out 160ms both; }
+@keyframes cap-fx-ray { 0% { transform: rotate(calc(var(--i) * 36deg)) translateY(30%) scaleY(0); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(calc(var(--i) * 36deg)) translateY(120%) scaleY(1.3); opacity: 0; } }
+.cap-spot--double .cap-spot__lab { min-width: 84px; height: 84px; font-size: 42px; }
+/* 주택 · 호텔: 벽돌이 아래에서 차곡차곡 올라옴 */
+.cap-spot--build .cap-spot__fx i:nth-child(-n + 6) { display: block; z-index: 3; top: auto; bottom: 3%; width: 26px; height: 13px; margin: 0 0 0 -13px; border-radius: 2px; background: #C98A62; box-shadow: inset 0 0 0 1.5px #9A492F; animation: cap-fx-brick 520ms cubic-bezier(.3, 1.3, .5, 1) both; animation-delay: calc(200ms + var(--i) * 90ms); }
+.cap-spot--build .cap-spot__fx i:nth-child(1) { --bx: -28px; --by: 0px; }
+.cap-spot--build .cap-spot__fx i:nth-child(2) { --bx: 0px; --by: 0px; }
+.cap-spot--build .cap-spot__fx i:nth-child(3) { --bx: 28px; --by: 0px; }
+.cap-spot--build .cap-spot__fx i:nth-child(4) { --bx: -14px; --by: -15px; }
+.cap-spot--build .cap-spot__fx i:nth-child(5) { --bx: 14px; --by: -15px; }
+.cap-spot--build .cap-spot__fx i:nth-child(6) { --bx: 0px; --by: -30px; }
+@keyframes cap-fx-brick { 0% { transform: translate(var(--bx), 50vh); opacity: 0; } 100% { transform: translate(var(--bx), var(--by)); opacity: 1; } }
+/* 기습 매입 · 적대적 인수: 카드가 상대 쪽에서 내 쪽으로 낚아채짐 */
+.cap-spot--snatch .cap-spot__card, .cap-spot--sweep .cap-spot__card { animation: cap-fx-snatch 620ms cubic-bezier(.2, 1, .3, 1) both; }
+@keyframes cap-fx-snatch { 0% { transform: translateY(calc(var(--d) * -46vh)) rotate(calc(var(--d) * -14deg)) scale(.7); } 70% { transform: translateY(calc(var(--d) * 3vh)) rotate(3deg); } 100% { transform: none; } }
+.cap-spot--snatch .cap-spot__fx i:nth-child(-n + 5), .cap-spot--sweep .cap-spot__fx i { display: block; z-index: 0; width: 3px; height: 38vh; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(to bottom, transparent, rgba(255, 247, 214, .85)); transform: translate(calc((var(--i) - 2) * 26px), calc(-50% + var(--d) * -30vh)); animation: cap-fx-streak 520ms ease-out both; }
+.cap-spot--sweep .cap-spot__fx i { background: linear-gradient(to bottom, transparent, #F3CD4E); transform: translate(calc((var(--i) - 4.5) * 20px), calc(-50% + var(--d) * -30vh)); }
+@keyframes cap-fx-streak { 0% { opacity: 0; scale: 1 .2; } 35% { opacity: 1; } 100% { opacity: 0; scale: 1 1.2; } }
+.cap-spot--sweep .cap-card { box-shadow: 0 0 0 3px #F3CD4E, 0 0 30px 6px rgba(243, 205, 78, .7), 0 18px 40px -16px rgba(31, 58, 95, .8); }
+/* 강제 거래: 큰 화살표 고리가 한 바퀴 */
+.cap-spot--swap .cap-spot__ico { animation: cap-fx-spin 1000ms cubic-bezier(.4, 0, .2, 1) 120ms both; }
+@keyframes cap-fx-spin { 0% { transform: translate(-50%, -50%) rotate(-200deg) scale(.5); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(160deg); opacity: .9; } }
+/* 거래 거부: 방패가 튀어나오고 물결이 퍼짐 · 카드는 단단히 버팀 */
+.cap-spot--shield .cap-spot__ico { width: 150%; animation: cap-fx-shield 620ms cubic-bezier(.3, 1.5, .5, 1) both; }
+.cap-spot--shield .cap-spot__ico svg { stroke: #A8C6E7; fill: rgba(168, 198, 231, .22); filter: drop-shadow(0 0 10px rgba(168, 198, 231, .9)); }
+@keyframes cap-fx-shield { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 100% { transform: translate(-50%, -50%); opacity: 1; } }
+.cap-spot--shield .cap-spot__fx i:nth-child(-n + 3), .cap-spot--aim .cap-spot__fx i:nth-child(-n + 3) { display: block; z-index: 0; width: 120%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 3px rgba(168, 198, 231, .9); animation: cap-fx-ripple 1000ms ease-out both; animation-delay: calc(120ms + var(--i) * 200ms); }
+@keyframes cap-fx-ripple { 0% { transform: translate(-50%, -50%) scale(.5); opacity: .9; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
+.cap-spot--shield .cap-card { animation: cap-fx-brace 420ms ease-out 60ms both; }
+@keyframes cap-fx-brace { 0% { transform: scale(1.12); } 30% { transform: translateX(-2%); } 55% { transform: translateX(2%); } 100% { transform: none; } }
+/* 대인 공격 예고(기습 · 거래 · 인수): 금빛 고리가 카드로 조여 듦 */
+.cap-spot--aim .cap-spot__fx i:nth-child(-n + 3) { box-shadow: 0 0 0 3px rgba(243, 205, 78, .9); animation-name: cap-fx-aim; }
+@keyframes cap-fx-aim { 0% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; } 40% { opacity: .9; } 100% { transform: translate(-50%, -50%) scale(.75); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cap-spot__fx, .cap-grp__stars { display: none; }
+  .cap-grp__cards::before, .cap-grp.is-full .cap-tok::before, .cap-grp.is-won .cap-tok, .cap-grp.is-won .cap-grp__tag, .cap-bldtok.is-drop, .cap-grp:has(.cap-bldtok.is-drop) .cap-tok, .cap-spot__lab, .cap-spot__card, .cap-spot__ico, .cap-spot .cap-card { animation: none; }
+}
+.cap-grp__blds { transform: translate(-50%, -34%); }
+.cap-bldtok { --b: max(20px, calc(var(--t) * .3)); }
+.cap-grp.is-full .cap-pips i { box-shadow: inset 0 0 0 1px rgba(74, 53, 16, .7); }
+.cap-grp.is-full .cap-pips i.is-on { background: #4A3510; box-shadow: none; }
+/* 방어 화면이 떠 있을 때: 같은 카드면 방어 화면의 카드 위에서 효과가 나고, 다른 카드(거래 거부 등)는 그 위에 */
+.cap-spot.is-top { z-index: 9; }
+.cap-duel__card .cap-spot__fx { z-index: 3; }
