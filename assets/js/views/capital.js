@@ -313,7 +313,7 @@
   // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
   function histHtml(g) {
     // 썸네일 = 카드 그림 부분만 정사각에 가깝게(번호 배지가 카드 금액과 겹치지 않게 — 사용자 2026-12-20 「순서랑 카드 달러랑 다 겹치고」)
-    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><b class="cap-hist__n" aria-hidden="true">${i + 1}</b><span class="cap-hist__pic">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</span></li>`).join("")}</ol>
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</span></li>`).join("")}</ol>
       <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
@@ -515,9 +515,9 @@
     S.endWas = mine;
     const flip = S.endFlip && now < S.endFlip;
     const ready = mine && g.turn.left <= 0;
-    const a = S.discard ? `버리기 <small>${S.discard.size}/${g.hand.length - K().RULES.handLimit}</small>` : `턴 종료`;
+    const a = S.discard ? `버리기 <small>${S.discard.size}/${g.hand.length - K().RULES.handLimit}</small>` : `턴종료`;   // 세로 명판 — 띄어쓰기 없이(사용자 「글자 여백 너무 띄웠고」)
     const busy = S.busy ? " is-busy" : "";
-    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i><span class="cap-end__tx">${a}</span><i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i><span class="cap-end__tx">상대 차례</span><i class="cap-end__rv"></i></span></span></button>`;
+    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i><span class="cap-end__tx">${a}</span><i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i><span class="cap-end__tx">상대차례</span><i class="cap-end__rv"></i></span></span></button>`;
   }
 
   function firstHtml(g) {

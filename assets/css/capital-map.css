@@ -17,12 +17,12 @@
   --ch: calc(var(--hv) / .94); --cw: calc(var(--ch) * 2 / 3);
   --ph: clamp(30px, 7.6svh, 66px);                          /* 현황판 높이 */
   --mew: clamp(200px, 24vw, 380px);                         /* 내 현황판 너비(손패가 피해 감) */
-  --pw: clamp(42px, 9.5svh, 92px); --pht: clamp(112px, 30svh, 290px);  /* 턴 종료 명판 — 세로(사용자 2026-12-20 「세로로 두자」) */
-  --trw: clamp(66px, 16.5svh, 170px);                        /* 기록함 너비 */
-  --tn: clamp(11px, 2.4svh, 22px);                           /* 기록 번호 칸 */
+  --pw: clamp(42px, 9.5svh, 92px); --pht: clamp(96px, 23svh, 230px);  /* 턴 종료 명판 — 세로(사용자 2026-12-20 「세로로 두자」) */
+  --trw: clamp(60px, 15svh, 150px);                        /* 기록함 너비 */
+  --tn: 0px;                                                 /* 번호 없음(사용자 「숫자없이」) */
   --tray-h: min(68svh, calc(100svh - 2 * var(--fr) - 2 * var(--ph) - 16px));
   --tp: clamp(6px, 1.6svh, 16px); --tg: clamp(6px, 1.9svh, 18px); --tb: clamp(16px, 2.8svh, 26px);
-  --thw: calc(var(--trw) - 2 * var(--tp) - var(--tn) - 3px);   /* 기록 그림 최대 너비 */
+  --thw: calc(var(--trw) - 2 * var(--tp));   /* 기록 그림 최대 너비 */
   --th: min(calc(var(--thw) * 1.08), calc((var(--tray-h) - 2 * var(--tp) - 4 * var(--tg) - var(--tb)) / 4));   /* 한 칸 높이 */
   --tpw: calc(var(--th) / 1.08);                             /* 그림 너비(높이에 맞춤) */
   --hx: calc(var(--fr) + var(--st) + var(--trw) + clamp(10px, 1.6vw, 26px));      /* 왼쪽 기록함 몫 */
@@ -179,13 +179,13 @@
 .cap-play.is-map .cap-hist li:nth-child(n + 5) { display: none; }
 /* 그림 칸: 크림 테 액자 안에 카드 윗부분(카드 너비 = 칸 너비, 위에서부터) */
 .cap-hist__pic {
-  position: relative; display: block; flex: none; width: var(--tpw); height: 100%; overflow: hidden; box-sizing: border-box;
+  position: relative; display: block; flex: none; width: 100%; height: 100%; overflow: hidden; box-sizing: border-box;
   border-radius: calc(var(--tpw) * .07); background: #F7EEDA; border: max(2px, calc(var(--tpw) * .04)) solid #F7EEDA;
   box-shadow: 0 0 0 1px rgba(60, 40, 14, .75), 0 3px 6px rgba(0, 0, 0, .55);
 }
 .cap-play.is-map .cap-hist li:first-child .cap-hist__pic { box-shadow: 0 0 0 1px rgba(60, 40, 14, .75), 0 0 0 2.5px rgba(243, 214, 140, .85), 0 0 12px 2px rgba(243, 214, 140, .5); }
 .cap-play.is-map .cap-hist__pic .cap-card--hist {
-  --ch: calc((var(--tpw) - 2 * max(2px, calc(var(--tpw) * .04))) * 1.5); position: absolute; left: 0; top: 0; transform: none; margin: 0; pointer-events: none;
+  --ch: calc((var(--thw) - 2 * max(2px, calc(var(--tpw) * .04))) * 1.5); position: absolute; left: 0; top: 0; transform: none; margin: 0; pointer-events: none;
   box-shadow: none; border-radius: 0;
 }
 .cap-play.is-map .cap-hist__n {
@@ -217,10 +217,14 @@
 }
 .cap-play.is-map .cap-end::before { display: none; }
 .cap-play.is-map .cap-end__f {
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(var(--pw) * .2) 0; border-radius: calc(var(--pw) * .22); border: max(2px, calc(var(--pw) * .05)) solid transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border-radius: calc(var(--pw) * .22); border: max(2px, calc(var(--pw) * .05)) solid transparent;
   font: 700 calc(var(--pw) * .42) / 1 "Gowun Batang", serif; letter-spacing: 0; text-indent: 0; gap: 0; white-space: normal;
 }
-.cap-end__tx { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .18em; white-space: nowrap; }
+.cap-end__tx { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+/* 리벳은 위아래 끝에 따로 — 글자 사이를 벌리지 않게 */
+.cap-play.is-map .cap-end__f .cap-end__rv { position: absolute; left: 50%; margin-left: calc(clamp(5px, .9svh, 9px) * -.5); }
+.cap-play.is-map .cap-end__f .cap-end__rv:first-child { top: calc(var(--pw) * .16); }
+.cap-play.is-map .cap-end__f .cap-end__rv:last-child { bottom: calc(var(--pw) * .16); }
 .cap-play.is-map .cap-end__f small { font: inherit; font-size: .62em; letter-spacing: 0; text-indent: 0; opacity: .85; text-combine-upright: all; }
 .cap-play.is-map .cap-end__f--a {
   background:
