@@ -269,6 +269,7 @@
         <span class="cap-top__turn${myTurn ? " is-mine" : ""}">${turnText}</span>
         ${net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
         ${connHtml(g)}
+        ${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}
         <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
       </div>
       <div class="cap-opp">
@@ -617,7 +618,8 @@
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1>
-        <p class="cap-head__s">둘이 각자 기기로 하는 실시간 카드 대전 · 판정은 서버에서</p></header>
+        <p class="cap-head__s">둘이 각자 기기로 하는 실시간 카드 대전 · 판정은 서버에서</p>
+        ${JJ.capitalVoice ? `<p class="cap-head__voice">둘이 음성대화 켜기 ${JJ.capitalVoice.html()}</p>` : ""}</header>
         <div data-cap-lobby></div></section>`;
     },
     mount(root) {
@@ -637,6 +639,7 @@
         document.removeEventListener("visibilitychange", onVis);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
+        if (JJ.capitalVoice) JJ.capitalVoice.stop();   // 음성대화도 끝(capital-voice.js)
         clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf);
         if (S.layer) S.layer.remove();
         document.documentElement.classList.remove("is-capital-play");
