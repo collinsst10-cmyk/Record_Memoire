@@ -5,7 +5,7 @@ html.sm-lock { overflow: hidden; }
 html.sm-lock body { padding-right: var(--sm-gap, 0px); } /* 스크롤 막대가 사라진 만큼 — 뒤 화면이 밀리지 않게 */
 
 .sm {
-  --sm-ink: #203A59; --sm-sub: #526D87; --sm-line: #DED6BC; --sm-bg: #FFFDF4;
+  --sm-ink: #203A59; --sm-sub: #526D87; --sm-line: #E4E0D6; --sm-bg: #FFFFFF;
   position: fixed; inset: auto; left: 50%; top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) / 2); margin: 0; padding: 0; box-sizing: border-box;
   width: min(544px, calc(100vw - 32px)); max-width: none; max-height: calc(var(--vvh, 100dvh) - 32px);
   border: 1px solid var(--sm-line); border-radius: 18px; background: var(--sm-bg); color: var(--sm-ink);

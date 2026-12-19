@@ -388,6 +388,7 @@
         <span class="cap-top__turn${myTurn ? " is-mine" : ""}">${turnText}</span>${clk}
         ${S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
         ${connHtml(g)}
+        ${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}
         <button class="cap-x cap-snd" type="button" data-sound aria-pressed="${JJ.capitalSound && JJ.capitalSound.on() ? "true" : "false"}" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${JJ.capitalSound && JJ.capitalSound.on() ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="m16 9 5 6m0-6-5 6"/>'}</svg></button>
         <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
       </div>
@@ -1053,7 +1054,7 @@
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1>
-</header>
+        ${JJ.capitalVoice ? `<p class="cap-head__voice">둘이 음성대화 켜기 ${JJ.capitalVoice.html()}</p>` : ""}</header>
         <div data-cap-lobby></div></section>`;
     },
     mount(root, params) {
@@ -1084,6 +1085,7 @@
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
+        if (JJ.capitalVoice) JJ.capitalVoice.stop();   // 음성대화도 끝(capital-voice.js)
         clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf); clearInterval(S.clockT);
         if (S.layer) S.layer.remove();
         document.documentElement.classList.remove("is-capital-play");

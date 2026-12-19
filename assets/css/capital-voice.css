@@ -1,0 +1,29 @@
+/* MÉMOIRE CAPITAL — 경기 중 음성대화 단추 (capital-voice.js 와 한 쌍, 2026-12-19)
+   경기 화면 맨 위 막대(.cap-top) 안 한 칸. 색은 공식 팔레트만. */
+.cap-voice { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.cap-voice__btn, .cap-voice__end {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 999px;
+  background: var(--c-surface); color: var(--navy); font: inherit; font-size: .95em; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--motion-button) var(--motion-ease, ease), box-shadow var(--motion-button) var(--motion-ease, ease);
+}
+.cap-voice__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.cap-voice__btn:disabled { cursor: default; color: var(--c-ink-soft); }
+.cap-voice__end { padding: 0 10px; color: var(--c-ink-soft); }
+/* 대화 중: 네이비 알약 · 상대 소리가 들리면 버터 빛 테두리 */
+.cap-voice.is-talking .cap-voice__btn { background: var(--navy); border-color: var(--navy); color: var(--cloud-puff); }
+.cap-voice.is-talking.is-heard .cap-voice__btn { box-shadow: 0 0 0 3px var(--sunwashed); }
+.cap-voice.is-talking.is-muted .cap-voice__btn { background: var(--c-surface); border-color: var(--c-line); color: var(--navy); }
+.cap-voice.is-failed .cap-voice__btn, .cap-voice.is-denied .cap-voice__btn, .cap-voice.is-error .cap-voice__btn { background: var(--buttercup-sky); }
+/* 기다리는 중 · 잇는 중: 작은 점이 천천히 깜빡임 */
+.cap-voice__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--morning-breeze); animation: cap-voice-wait 1.4s ease-in-out infinite; }
+@keyframes cap-voice-wait { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .cap-voice__dot { animation: none; } }
+.cap-voice-audio { display: none; }
+/* 휴대폰 가로(좁은 막대): 글자는 짧은 상태만, 대기 중 긴 글자는 점으로 */
+@media (max-width: 760px) {
+  .cap-voice__btn, .cap-voice__end { min-height: 30px; padding: 0 9px; }
+  .cap-voice.is-waiting .cap-voice__btn span, .cap-voice.is-connecting .cap-voice__btn span, .cap-voice.is-starting .cap-voice__btn span { display: none; }
+}
+/* 로비 머리: 「둘이 음성대화 켜기」 한 줄 — 경기 화면을 닫아도 여기서 끊을 수 있게 */
+.cap-head__voice { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; color: var(--c-ink-soft); font-size: .95rem; }

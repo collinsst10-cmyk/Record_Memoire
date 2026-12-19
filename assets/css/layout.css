@@ -64,7 +64,7 @@
   height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   /* 불투명 배경색(v4.0.4): iPadOS · iOS 26 홈 화면 앱은 맨 위 fixed 막대의 배경색으로 상태 막대 뒤를 채워 흐림을 끔 — 색은 ::before 와 같음 */
-  background-color: var(--cloud-puff);
+  background-color: var(--c-bg);
 }
 /* 블러는 가상 요소에 — header 자체에 backdrop-filter 를 주면 안쪽 position:fixed 요소가 header 기준으로 잘림 */
 .site-header::before {
@@ -72,7 +72,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgba(255, 253, 246, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   -webkit-backdrop-filter: saturate(1.15) blur(12px);
   backdrop-filter: saturate(1.15) blur(12px);
 }
@@ -135,7 +135,7 @@
   margin: 0;
   padding: 6px;
   list-style: none;
-  background: var(--calm-surface, #FFFDF6);
+  background: var(--calm-surface, #FFFFFF);
   border-radius: 16px;
   box-shadow: 0 1px 1px rgba(31, 58, 95, 0.04), 0 18px 40px -16px rgba(31, 58, 95, 0.35);
   opacity: 0;
@@ -257,8 +257,40 @@
    색은 그 화면 머리 줄과 같은 색(--jj-edge) — 도안 열람은 knit-desk 바탕, 칸 세기 창은 창 안의 같은 막대. */
 .jj-topedge {
   position: fixed; top: 0; left: 0; right: 0; height: 8px; z-index: 2147483000;
-  background-color: var(--jj-edge, var(--cloud-puff));
+  background-color: var(--jj-edge, var(--c-bg));
 }
 html.kp-viewing { --jj-edge: #F6F1E4; }
 body.is-locked .jj-topedge { display: none; } /* 로그인 화면은 사진 배경 */
 dialog .jj-topedge { --jj-edge: #F8F4EF; } /* 칸 세기 창(맨 위 대화상자 안) */
+
+
+/* ---------- 글자 로고 (사용자 요청 2026-12-19 「세련되고 미니멀하게」) ----------
+   이름은 홈 표지 이름과 같은 --font-names(Cormorant Garamond), 부제는 Paperlogy.
+   장식(넝쿨 · 별 · 구분선) 없음 — 다시 그림 로고로 되돌리려면 index.html 의 .logo 안을 예전 <img> 로 */
+.wordmark { display: grid; gap: 5px; line-height: 1; color: var(--navy); white-space: nowrap; }
+.wordmark__name { font-family: var(--font-names); font-weight: 500; font-size: 28px; letter-spacing: .01em; }
+.wordmark__name i { font-style: normal; color: #B08A3E; }
+.wordmark__sub { font-family: var(--font-sans); font-weight: var(--fw-4); font-size: 9.5px; letter-spacing: .32em; color: var(--c-muted); }
+@media (max-width: 880px) {
+  .wordmark { gap: 4px; }
+  .wordmark__name { font-size: 24px; }
+  .wordmark__sub { font-size: 8.5px; letter-spacing: .28em; }
+}
+
+/* ---------- 꼬리말: 단정하게 (사용자 「하단 너무 구려. 세련되게」 2026-12-19, v6.0.3) ----------
+   버터색 면 · 물결(스캘럽) 테두리를 걷고 바탕과 같은 아이보리 + 머리카락 선 한 줄.
+   이름은 머리 줄 글자 로고와 같은 결(--font-names), 메뉴 · 아래 줄은 작은 글자. 위 「Footer」 규칙을 덮음 */
+.site-footer { background: var(--c-bg); border-top: 1px solid var(--c-line); }
+.site-footer::before { content: none; }
+.site-footer__inner { align-items: end; gap: var(--sp-5) var(--sp-7); padding-block: 56px 28px; }
+.site-footer__title { font-family: var(--font-names); font-weight: 500; font-size: 1.75rem; letter-spacing: .01em; line-height: 1; }
+.site-footer__title i { font-style: normal; color: #B08A3E; }
+.site-footer__desc { margin-top: 10px; font-size: .8125rem; color: var(--c-muted); }
+.site-footer__nav { gap: 6px 22px; font-size: .8125rem; color: var(--c-muted); }
+.site-footer__nav a { transition: color var(--dur-fast) var(--ease); }
+.site-footer__note { display: flex; justify-content: space-between; gap: var(--sp-4); margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--c-line); font-size: .6875rem; letter-spacing: .24em; color: var(--c-muted); }
+@media (max-width: 880px) {
+  .site-footer__inner { padding-block: 40px 20px; }
+  .site-footer__title { font-size: 1.5rem; }
+  .site-footer__note { letter-spacing: .18em; }
+}

@@ -74,7 +74,7 @@
 .sl-one { position: relative; display: inline-flex; align-items: center; gap: 7px; }
 .sl-one .trip-ic { flex: none; border-radius: 7px; }
 .sl-one label { display: inline-flex; align-items: center; gap: 6px; }
-.sl-in { width: 64px; height: 34px; box-sizing: border-box; padding: 0 4px; border: 1px solid #DED6BC; border-radius: 9px; background: #FFFCF3; font: inherit; font-size: 1rem; text-align: center; color: #203A59; font-variant-numeric: tabular-nums; }
+.sl-in { width: 64px; height: 34px; box-sizing: border-box; padding: 0 4px; border: 1px solid #E4E0D6; border-radius: 9px; background: #FFFCF3; font: inherit; font-size: 1rem; text-align: center; color: #203A59; font-variant-numeric: tabular-nums; }
 .sl-in:hover { border-color: #C9BE98; }
 .sl-in:focus { outline: 2px solid #A8C6E7; border-color: #A8C6E7; }
 .sl-one sup { margin-left: -2px; font-size: .6875rem; color: #8192A3; }

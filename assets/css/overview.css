@@ -2,7 +2,7 @@
    여행 계획 › 전체개요 (2026-11-29)
    여행 기본 정보 → 여행 일정 → 여행 예산. 보여 주기만 하는 대시보드 (views/honeymoon.js 의 overview)
    ========================================================= */
-.ov { --ov-line: #E6DDC2; --ov-card: #FFFDF4; --ov-sub: #66758A; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; } /* 한 칸 — 날짜 줄(.ov-days)이 넓어도 화면 밖으로 밀리지 않게(아이패드 가로 2026-12-14) */
+.ov { --ov-line: #E4E0D6; --ov-card: #FFFFFF; --ov-sub: #66758A; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; } /* 한 칸 — 날짜 줄(.ov-days)이 넓어도 화면 밖으로 밀리지 않게(아이패드 가로 2026-12-14) */
 .ov-sec { min-width: 0; }
 .ov-sec__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .ov-sec__head h2 { font-size: 1.25rem; font-weight: var(--fw-4); color: var(--navy); }
@@ -68,8 +68,8 @@
 
 /* 날짜 카드를 누르면: 그날 일정 창 */
 .hm-event-dialog.ov-dialog { width: min(600px, calc(100vw - 24px)); }
-.ov-dd__memo { margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--cloud-puff); font-size: .9375rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
-.ov-dd__list { border-top: 1px solid #DED6BC; }
+.ov-dd__memo { margin-bottom: 14px; padding: 10px 14px; border-radius: 12px; background: var(--c-bg); font-size: .9375rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.ov-dd__list { border-top: 1px solid #E4E0D6; }
 .ov-dd__list > li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid #EFE8D2; }
 .ov-dd__list > li:last-child { border-bottom: 0; padding-bottom: 0; }
 .ov-dd__time { padding-top: 3px; font-size: .9375rem; color: #526D87; font-variant-numeric: tabular-nums; }

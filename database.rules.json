@@ -18,6 +18,24 @@
             "online": {}, "at": {}, "$other": { ".validate": false }
           }
         }
+      },
+      "voice": {
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'junho@test.local' || auth.token.email.toLowerCase() == 'joan@test.local')",
+        "on": {
+          "$k": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k && ($k == 'junho@test,local' || $k == 'joan@test,local')",
+            ".validate": "newData.hasChildren(['sid', 'at']) && newData.child('sid').isString() && newData.child('sid').val().length <= 40",
+            "sid": {}, "at": {}, "$other": { ".validate": false }
+          }
+        },
+        "sig": {
+          "$call": {
+            ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'junho@test.local' || auth.token.email.toLowerCase() == 'joan@test.local') && $call.length <= 120",
+            "offer": { ".validate": "newData.child('sdp').isString() && newData.child('sdp').val().length < 20000" },
+            "answer": { ".validate": "newData.child('sdp').isString() && newData.child('sdp').val().length < 20000" },
+            "$other": { ".validate": false }
+          }
+        }
       }
     }
   }

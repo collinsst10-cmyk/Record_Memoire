@@ -43,7 +43,7 @@
 .ga-card--new:hover .ga-card__pic { background: var(--buttercup-sky); }
 
 /* ---------- 빈 화면 ---------- */
-.ga-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 340px; padding: 32px 24px; border-radius: 22px; background: var(--c-surface); text-align: center; color: var(--c-ink-soft); }
+.ga-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 340px; padding: 32px 24px; border-radius: 22px; background: var(--c-surface); text-align: center; color: var(--c-ink-soft); box-shadow: var(--shadow-card); }
 .ga-empty p { margin: 0; max-width: 26rem; line-height: 1.7; }
 .ga-empty__t { font-size: 1.25rem; color: var(--navy); }
 .ga-empty .ga-btn { margin-top: 12px; }
@@ -57,7 +57,7 @@
 .ga-chip.is-active { border-color: var(--navy); background: var(--navy); color: var(--cloud-puff); }
 .ga-chip__pic { position: relative; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: var(--buttercup-sky); }
 .ga-chip__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.ga-chip--all { position: sticky; left: 0; z-index: 1; padding-left: 10px; color: var(--navy); box-shadow: 10px 0 12px -6px var(--cloud-puff); }
+.ga-chip--all { position: sticky; left: 0; z-index: 1; padding-left: 10px; color: var(--navy); box-shadow: 10px 0 12px -6px var(--c-bg); }
 .ga-chip--all svg { width: 18px; height: 18px; }
 
 /* ---------- 사진 격자 ---------- */
