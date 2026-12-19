@@ -86,9 +86,11 @@
   const TURN = '<svg viewBox="0 0 24 24"><path d="M5 9a7.5 7.5 0 0 1 13-3l1.5 1.5M19 15a7.5 7.5 0 0 1-13 3L4.5 16.5"/><path d="M19.5 3.5v4h-4M4.5 20.5v-4h4"/></svg>';
   // 현금: MÉMOIRE 은행권 (사용자 2026-12-19 「현금부분은 좀 이쁘게」 실물 지폐 카드 사진 참고 v6.1)
   // 금액별 색 바탕 · 잔물결 무늬 · 왼쪽 위 금액 동그라미 · 가운데 큰 원 안 큰 숫자 · MÉMOIRE BANK 판 · 아래 흐린 큰 숫자 — 상표 · 캐릭터 없음
+  // 2026-12-20 v6.2.2: 사용자 그림(money-{값}.webp)이 있으면 그림 한 장이 앞면 — 아래 은행권 층은 그림을 못 불러올 때만 보임(onMoneyErr)
   function moneyFace(id, c, opt, tag) {
-    const tone = CC().MONEY[c.value] || "#8E6A1E";
-    return open(tag, id, "cap-card--cash cap-bn", opt, `--mo:${tone}`, `현금 $${c.value}`) +
+    const tone = CC().MONEY[c.value] || "#8E6A1E", art = CC().moneyArt && CC().moneyArt(c.value);
+    return open(tag, id, "cap-card--cash cap-bn" + (art ? " cap-bn--img" : ""), opt, `--mo:${tone}${art ? `;--mo-edge:${art.edge}` : ""}`, `돈 카드 ${c.value}달러`) +
+      (art ? `<img class="cap-bn__img" src="${art.img}" alt="" draggable="false" decoding="async">` : "") +
       `<i class="cap-bn__ghost" aria-hidden="true">${c.value}</i>` +
       `<span class="cap-bn__frame"><b class="cap-bn__corner"><small>$</small>${c.value}</b>` +
       `<span class="cap-bn__ring${c.value >= 10 ? " is-wide" : ""}"><small>$</small><b>${c.value}</b></span>` +
@@ -146,6 +148,15 @@
       <span class="cap-card__n">${esc(c.name)}</span><span class="cap-card__s">${esc(sub(c))}</span></${tag}>`;
   }
   const back = (cls) => `<span class="cap-back${cls ? " " + cls : ""}" aria-hidden="true"></span>`;
+  // 돈 카드 그림을 못 불러오면 그 카드만 예전 은행권 층으로 (손패 · 기록 · 확대 · 고르기 창 어디서든 — 문서 전체에 한 번만)
+  function onMoneyErr(e) {
+    const img = e.target;
+    if (!img || !img.classList || !img.classList.contains("cap-bn__img")) return;
+    const card = img.closest(".cap-bn");
+    if (card) card.classList.remove("cap-bn--img");
+    img.remove();
+  }
+  if (typeof document !== "undefined") document.addEventListener("error", onMoneyErr, true);
   // 서버 결과로 새로 생긴 카드만 움직임: 자리(손패 · 필드 · 버린 덱)마다 지난 그림의 카드 번호와 비교. 첫 그림 · 재접속은 움직이지 않음
   function isNew(loc, id) {
     if (!S || !S.seen) return "";

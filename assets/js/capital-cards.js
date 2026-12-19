@@ -1,6 +1,6 @@
 /**
  * MÉMOIRE CAPITAL — 카드 106장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
- *   부동산 28장 · 액션 10종 = 사용자 제공 그림(cards.json · actions.json) / 돈 · 와일드 · 만능 와일드 · 임대료 · 만능 임대료 · 뒷면 = 코드로 그림
+ *   부동산 28장 · 액션 10종 · 돈 6종(money/) = 사용자 제공 그림(cards.json · actions.json) / 와일드 · 만능 와일드 · 임대료 · 만능 임대료 · 뒷면 = 코드로 그림
  *   design(core, id) · manifest(core) — 같은 디자인의 중복 카드는 같은 key(에셋 하나). 그림이 아직 없는 칸은 slot + ready:false.
  * ---------------------------------------------------------
  * 화면 표시용만 — 카드 번호 · 금액 · 임대료 판정은 capital-core.js 그대로(값이 같은지는 scripts/test-capital.js 가 확인).
@@ -61,6 +61,12 @@
   // 돈 6종 · 와일드 · 렌트 · 뒷면 (2026-12-19 「카드 디자인 완성」) — 그림 없이 코드(CSS · SVG)로 그리는 카드.
   //   tone = 금액 배지 · 테두리 색(앤틱 계열), 값은 엔진 value 그대로.
   var MONEY = { 1: "#A88A4E", 2: "#B0705A", 3: "#6F8F62", 4: "#4F7896", 5: "#7D6496", 10: "#8E6A1E" };
+  // 돈 카드 앞면 그림 (사용자 제공 Memoire-Money.zip, 2026-12-20 v6.2.2) — 금액 배지 · 본문 · 테두리가 그림 안에 있음.
+  //   금액(액면가)마다 하나 assets/img/capital/money/money-{값}.webp · edge = 그림 바깥 테 색(카드 비율과 다른 위아래 틈을 채움)
+  //   그림을 못 불러오면 화면(views/capital.js)이 예전 코드 은행권을 그대로 보여 줌.
+  var MONEY_IMG = "assets/img/capital/money/";
+  var MONEY_EDGE = { 1: "#BCCB9C", 2: "#B2CCDB", 3: "#EBAFAC", 4: "#CDA8BF", 5: "#8CCABD", 10: "#F4B865" };
+  function moneyArt(v) { return MONEY_EDGE[v] ? { img: MONEY_IMG + "money-" + v + ".webp", edge: MONEY_EDGE[v] } : null; }
   var WILD = { name: "와일드 부동산", label: "WILD", desc: "두 도시 중 한 곳의 부동산으로 씁니다. 돌리면 위쪽 도시 색이 됩니다." };
   var ALL_WILD = { name: "만능 와일드", label: "WILD", desc: "어느 색 세트에나 놓을 수 있습니다. 은행이나 지불에는 쓸 수 없습니다.",
     slot: "assets/img/capital/wild/all-wild.webp", ready: false };
@@ -99,7 +105,7 @@
     if (!c) return null;
     if (c.kind === "prop") { var p = api.of(core, id); return { key: "prop-" + p.id, kind: "prop", status: "final", asset: p.img }; }
     if (c.kind === "action") { var a = action(core, id); return { key: "action-" + a.art, kind: "action", status: "final", asset: a.img }; }
-    if (c.kind === "cash") return { key: "money-" + c.value, kind: "money", status: "coded", tone: MONEY[c.value] };
+    if (c.kind === "cash") { var m = moneyArt(c.value); return { key: "money-" + c.value, kind: "money", status: m ? "final" : "coded", tone: MONEY[c.value], asset: m ? m.img : null }; }
     if (c.kind === "wild" && c.colors === "*") return { key: "wild-all", kind: "wild-all", status: ALL_WILD.ready ? "final" : "temp", asset: ALL_WILD.ready ? ALL_WILD.slot : null, slot: ALL_WILD.slot };
     if (c.kind === "wild") return { key: "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "wild", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])] };
     if (c.kind === "rent" && c.colors === "*") return { key: "rent-all", kind: "rent-all", status: ALL_RENT.ready ? "final" : "temp", asset: ALL_RENT.ready ? ALL_RENT.slot : null, slot: ALL_RENT.slot };
@@ -120,7 +126,7 @@
   var api = {
     SETS: SETS,
     ACTIONS: ACTIONS,
-    MONEY: MONEY, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
+    MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
     cover: cover, design: design, manifest: manifest,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
