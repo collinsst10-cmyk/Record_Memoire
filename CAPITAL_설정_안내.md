@@ -64,6 +64,28 @@
 - Code.gs 서버 반영(배포 워크플로) + `assets/js/capital-config.js` 의 `enabled: true`.
 - 두 사람이 실제 로그인해서 확인(준호 담당).
 
+## 4. 대전 신청 푸시 알림 (무료 · 데이터베이스 규칙 변경 없음, 2026-12-19)
+상대가 대전을 신청하거나 내 신청을 수락하면, 사이트를 닫았거나 휴대폰이 잠겨 있어도 휴대폰 알림이 와요.
+Firebase Cloud Messaging(무료)으로 보내고, 보내는 일은 Apps Script 서버가 해요. 결제 · Blaze 필요 없음. 1절 규칙은 그대로 둬요.
+
+**A. 웹 푸시 공개 키** — Firebase 콘솔 › ⚙ 프로젝트 설정 › **클라우드 메시징** 탭
+1. 맨 위 「Firebase Cloud Messaging API(V1)」가 **사용 설정됨** 인지 확인(꺼져 있으면 ⋮ 에서 켬).
+2. 아래 **웹 구성 › 웹 푸시 인증서 › 키 쌍 생성** → 생긴 긴 「키 쌍」 글자(공개 키)를 복사.
+
+**B. 서비스 계정 비공개 키** — 같은 프로젝트 설정 › **서비스 계정** 탭 › Firebase Admin SDK › **새 비공개 키 생성** → JSON 파일이 내려받아짐.
+메모장으로 열어 `{` 부터 `}` 까지 **전체** 를 복사(이 파일은 비밀 — 저장소 · 채팅에 올리지 말 것).
+
+**C. Apps Script 스크립트 속성** — script.google.com 「Record JJ 서버」 › ⚙ 프로젝트 설정 › 스크립트 속성 › 속성 추가 두 개
+- `CAPITAL_PUSH_KEY` = A 에서 복사한 공개 키
+- `CAPITAL_PUSH_SA` = B 에서 복사한 JSON 전체
+
+**D. 기기마다 한 번 켜기**
+- 아이폰 · 아이패드(iOS 16.4 이상): Safari 로 사이트 → 공유 → **홈 화면에 추가** → 홈 화면의 Record JJ 아이콘으로 열기 → 로그인 → PLAY › **대전 알림** › 알림 켜기 › 허용 (Safari 탭에서는 알림이 안 돼요)
+- 안드로이드 · PC: 크롬에서 PLAY › 대전 알림 › 알림 켜기 › 허용
+- 켠 뒤 **시험 알림 보내기** 로 확인. 안 오면 휴대폰 설정 › 알림 › Record JJ(또는 크롬)를 확인.
+
+구조: 서버 `capPushApi_`(info · add · remove · test) · `capPushNotice_`(방 상태 전후 비교) · `capPushSend_`(FCM HTTP v1, 서비스 계정 OAuth) — 기기 토큰은 스크립트 속성 `capPush`(한 사람 4대). 화면 `assets/js/capital-push.js`, 서비스 워커 `assets/capital-push-sw.js`.
+
 ## 무료 사용량 (Spark)
 동시 연결 100 · 저장 1GB · 내려받기 월 10GB — 두 사람이 매일 몇 판 해도 월 수십 MB 수준이라 한참 아래예요.
 한도를 넘으면 그 달은 멈출 뿐 요금이 나가지 않아요(결제 수단이 없음). 카드 그림은 GitHub Pages 에서 받으므로 Firebase 와 무관해요.

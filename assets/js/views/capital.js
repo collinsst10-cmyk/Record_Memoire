@@ -1152,7 +1152,7 @@
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
-          <div class="cap-head__voice">${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
+          <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;
     },
     mount(root, params) {
