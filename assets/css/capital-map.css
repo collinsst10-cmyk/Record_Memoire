@@ -248,21 +248,21 @@
   display: flex; justify-content: center; align-items: flex-start; overflow: visible; pointer-events: none; grid-column: auto;
 }
 .cap-play.is-map .cap-slot {
-  pointer-events: auto; transform-origin: 50% 150%;
+  pointer-events: auto; transform-origin: 50% 130%;
   margin-left: min(calc(var(--cw) * -.14), calc((var(--hmax) - var(--n) * var(--cw)) / max(1, var(--n) - 1)));
-  transform: rotate(calc(var(--d) * 2.6deg)) translateY(calc(var(--d) * var(--d) * 1.4px));
+  transform: rotate(calc(var(--d) * 2.2deg)) translateY(calc(var(--d) * var(--d) * 1.4px));
   transition: transform 200ms cubic-bezier(.25, 1, .5, 1);
 }
 .cap-play.is-map .cap-slot:first-child { margin-left: 0; }
 .cap-play.is-map .cap-hand .cap-card[data-hand] { box-shadow: 0 -3px 12px rgba(30, 20, 14, .45), 0 0 0 1px rgba(39, 28, 22, .25); }
 @media (hover: hover) {
   .cap-play.is-map .cap-slot:hover { z-index: 10; transform: translateY(-36%) scale(1.22); }
-  .cap-play.is-map .cap-slot:hover + .cap-slot { transform: rotate(calc(var(--d) * 2.6deg)) translateX(calc(var(--cw) * .28)); }
-  .cap-play.is-map .cap-slot:has(+ .cap-slot:hover) { transform: rotate(calc(var(--d) * 2.6deg)) translateX(calc(var(--cw) * -.28)); }
+  .cap-play.is-map .cap-slot:hover + .cap-slot { transform: rotate(calc(var(--d) * 2.2deg)) translateX(calc(var(--cw) * .28)); }
+  .cap-play.is-map .cap-slot:has(+ .cap-slot:hover) { transform: rotate(calc(var(--d) * 2.2deg)) translateX(calc(var(--cw) * -.28)); }
   .cap-play.is-map .cap-slot:hover .cap-card[data-hand] { box-shadow: 0 10px 26px rgba(30, 20, 14, .55), 0 0 0 2px var(--brass-hi); }
 }
 @media (hover: none) {
-  .cap-play.is-map .cap-slot:hover { transform: rotate(calc(var(--d) * 2.6deg)) translateY(calc(var(--d) * var(--d) * 1.4px)); }
+  .cap-play.is-map .cap-slot:hover { transform: rotate(calc(var(--d) * 2.2deg)) translateY(calc(var(--d) * var(--d) * 1.4px)); }
   .cap-play.is-map .cap-slot:active { z-index: 10; transform: translateY(-30%) scale(1.16); }
 }
 .cap-play.is-map .cap-slot:focus-within { z-index: 10; transform: translateY(-30%) scale(1.16); }

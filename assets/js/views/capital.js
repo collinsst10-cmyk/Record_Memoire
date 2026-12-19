@@ -712,7 +712,7 @@
     const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand");
     if (meP && hand && S.layer.classList.contains("is-map")) {
       const r = meP.getBoundingClientRect(), W = S.layer.clientWidth;
-      if (r.width) hand.style.setProperty("--hmax", Math.max(160, Math.round(2 * (r.left - W / 2 - 58))) + "px");
+      if (r.width) hand.style.setProperty("--hmax", Math.max(160, Math.round(2 * (r.left - W / 2 - 36))) + "px");
     }
     S.layer.querySelectorAll(".cap-field").forEach((f) => {
       f.classList.remove("is-2row");
