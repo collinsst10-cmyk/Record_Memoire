@@ -401,7 +401,7 @@ const pct = (a, p) => { const s = a.slice().sort((x, y) => x - y); return s[Math
 
   await ok("규칙이 읽기를 거절하면 멈추지 않고 바로 실패(fb_denied) — 화면은 폴링으로 돌아감 (v6.0.2)", async () => {
     // 서버는 허용하지만 Firebase 규칙은 거절하는 경우(규칙의 이메일이 다름 등) — 예전에는 start() 가 끝나지 않아 단추가 멈춤
-    const c = client(J, { idToken: async () => JSON.stringify({ sub: "g-junho", email: "junho@test.local", email_verified: false, name: "준호" }), startTimeout: 6000 });
+    const c = client(J, { idToken: async () => JSON.stringify({ sub: "g-outsider", email: "outsider@test.local", email_verified: true, name: "준호" }), startTimeout: 6000 });
     const t = Date.now();
     await assert.rejects(c.start(), (e) => e.code === "fb_denied" || e.code === "fb_timeout");
     assert.ok(Date.now() - t < 6500, "너무 오래 기다림");
