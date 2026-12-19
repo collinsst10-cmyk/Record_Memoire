@@ -72,7 +72,10 @@
   function moneyArt(v) { return MONEY_EDGE[v] ? { img: MONEY_IMG + "money-" + v + ".webp", edge: MONEY_EDGE[v] } : null; }
   var WILD = { name: "와일드 부동산", label: "WILD", desc: "두 도시 중 한 곳의 부동산으로 씁니다. 돌리면 위쪽 도시 색이 됩니다." };
   var ALL_WILD = { name: "만능 와일드", label: "WILD", desc: "어느 색 세트에나 놓을 수 있습니다. 은행이나 지불에는 쓸 수 없습니다.",
-    slot: "assets/img/capital/wild/all-wild.webp", ready: false };
+    slot: "assets/img/capital/wild/all-wild.webp", ready: true };
+  // 와일드 카드 앞면 통째 그림 (사용자 제공 Wild-V2.zip, 2026-12-20) — 금액 · 도시 · 임대료가 그림 안에 있음(600×900).
+  //   두 색은 colors 첫 색이 위(0°), 둘째 색이 위면 180° 돌림. 만능은 돌리지 않음. 파일 이름 = design key.
+  var WILD_IMG = "assets/img/capital/wild/card/";
   var RENT = { name: "임대료", label: "ACTION", target: "모든 상대", desc: "두 색상 중 하나를 선택하여 모든 상대에게 임대료를 받습니다.",
     slot: "assets/img/capital/rent/rent.webp", ready: false };
   var ALL_RENT = { name: "만능 임대료", label: "ACTION", target: "상대 1명", desc: "원하는 색상 하나를 선택하여 상대 한 명에게 임대료를 받습니다.",
@@ -109,11 +112,17 @@
     if (c.kind === "prop") { var p = api.of(core, id); return { key: "prop-" + p.id, kind: "prop", status: "final", asset: p.img }; }
     if (c.kind === "action") { var a = action(core, id); return { key: "action-" + a.art, kind: "action", status: "final", asset: a.img }; }
     if (c.kind === "cash") { var m = moneyArt(c.value); return { key: "money-" + c.value, kind: "money", status: m ? "final" : "coded", tone: MONEY[c.value], asset: m ? m.img : null }; }
-    if (c.kind === "wild" && c.colors === "*") return { key: "wild-all", kind: "wild-all", status: ALL_WILD.ready ? "final" : "temp", asset: ALL_WILD.ready ? ALL_WILD.slot : null, slot: ALL_WILD.slot };
-    if (c.kind === "wild") return { key: "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "wild", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])] };
+    if (c.kind === "wild") return wild(c);
     if (c.kind === "rent" && c.colors === "*") return { key: "rent-all", kind: "rent-all", status: ALL_RENT.ready ? "final" : "temp", asset: ALL_RENT.ready ? ALL_RENT.slot : null, slot: ALL_RENT.slot };
     if (c.kind === "rent") return { key: "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "rent", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])], slot: RENT.slot };
     return null;
+  }
+  // 와일드 한 장 → 디자인(통째 그림 card) — 화면(views/capital.js)도 이 card 를 씀
+  function wild(c) {
+    if (!c || c.kind !== "wild") return null;
+    if (c.colors === "*") return { key: "wild-all", kind: "wild-all", status: "final", asset: WILD_IMG + "wild-all.webp", card: WILD_IMG + "wild-all.webp", slot: ALL_WILD.slot };
+    var key = "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]);
+    return { key: key, kind: "wild", status: "final", colors: c.colors.split(""), asset: WILD_IMG + key + ".webp", card: WILD_IMG + key + ".webp" };
   }
   // 전체 매핑(단일 manifest): 카드 번호 → 디자인 key, 디자인 key → 정보 · 장수. 뒷면은 모든 카드 공통 하나.
   function manifest(core) {
@@ -130,7 +139,7 @@
     SETS: SETS,
     ACTIONS: ACTIONS,
     MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
-    cover: cover, design: design, manifest: manifest,
+    cover: cover, design: design, manifest: manifest, wild: wild,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
     name: function (core, id) {

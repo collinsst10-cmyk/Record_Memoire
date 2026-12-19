@@ -104,17 +104,20 @@
       <span class="cap-wd__art"><img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-wd__rent">${r.map((x, i) => `<span class="cap-wd__r"><i>${i + 1}</i><b>$${x}</b></span>`).join("")}</span></span>`;
   }
+  // 와일드 카드 통째 그림(사용자 Wild-V2.zip, 2026-12-20): 첫 색이 위 = 0°, 둘째 색이 위 = 180° — 카드 그림만 돌고 조작 UI 는 그대로.
+  //   메달 안에 숨긴 앞면(bare)은 그림을 받지 않음. 그림을 못 불러오면 아래 코드 앞면(onActionErr 가 --img 를 뗌).
+  const wildImg = (c, opt, cls) => { const w = !opt.bare && CC().wild ? CC().wild(c) : null; return w ? `<img class="${cls}" src="${esc(w.card)}" alt="" decoding="async" draggable="false">` : ""; };
   function wildFace(id, c, opt, tag) {
     const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0];
-    const flip = up === ks[1];
-    return open(tag, id, "cap-card--wild cap-wd" + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}"`) +
-      `<span class="cap-wd__in">${wildHalf(c, ks[0], !flip)}<span class="cap-wd__turn" aria-hidden="true">${TURN}</span>${wildHalf(c, ks[1], flip)}</span></${tag}>`;
+    const flip = up === ks[1], img = wildImg(c, opt, "cap-wd__card");
+    return open(tag, id, "cap-card--wild cap-wd" + (img ? " cap-wd--img" : "") + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}" data-ks="${c.colors}"`) +
+      img + `<span class="cap-wd__in">${wildHalf(c, ks[0], !flip)}<span class="cap-wd__turn" aria-hidden="true">${TURN}</span>${wildHalf(c, ks[1], flip)}</span></${tag}>`;
   }
   const ring = () => K().COLOR_KEYS.map((k, i) => `<i data-c="${k}" style="--i:${i}"></i>`).join("");
   function allWildFace(id, c, opt, tag) {
-    const d = CC().ALL_WILD, up = opt.color;
-    return open(tag, id, "cap-card--wild cap-ac cap-aw", opt, `--badge:#6B4A2B;--k:${kOf(d.name)}`, `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
-      head(c.value, d.name, d.label) +
+    const d = CC().ALL_WILD, up = opt.color, img = wildImg(c, opt, "cap-aw__card");
+    return open(tag, id, "cap-card--wild cap-ac cap-aw" + (img ? " cap-aw--img" : ""), opt, `--badge:#6B4A2B;--k:${kOf(d.name)}`, `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
+      img + head(c.value, d.name, d.label) +
       `<span class="cap-aw__art">${d.ready ? `<img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false">` : ""}<span class="cap-aw__ring">${ring()}</span><span class="cap-aw__mid"><b>${up ? esc(colorName(up)) : "ALL"}</b><small>${up ? "지금 색" : "모든 색"}</small></span></span>` +
       foot(`<span class="cap-ac__ico">${TURN}</span>`, d.desc) + `</${tag}>`;
   }
@@ -152,7 +155,7 @@
   function onActionErr(e) {
     const img = e.target;
     if (!img || !img.classList) return;
-    const k = img.classList.contains("cap-ac__card") ? "cap-ac" : img.classList.contains("cap-pc__card") ? "cap-pc" : "";
+    const k = ["cap-ac", "cap-pc", "cap-wd", "cap-aw"].find((x) => img.classList.contains(x + "__card")) || "";
     if (!k) return;
     const card = img.closest("." + k);
     if (card) card.classList.remove(k + "--img");
@@ -679,6 +682,19 @@
     tl.addEventListener("pointerleave", rest);
     tl.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") rest(); });
   }
+  // 와일드 고르기: 색 선택 위에 손 · 초점을 올리면 그 색 도시가 위로 오게 카드만 돌려 보여 줌(Wild-V2 「선택한 쪽이 위」) — 놓으면 서버 확정 색으로 다시 그림
+  function wildPeek(pk) {
+    const wd = pk.querySelector(".cap-card--zoom.cap-wd[data-ks]");
+    if (!wd) return;
+    const ks = wd.dataset.ks, base = wd.classList.contains("is-flip");
+    const show = (e) => {
+      const tok = e.target.closest && e.target.closest(".cap-pick__tok[data-c]");
+      const k = tok && tok.dataset.c;
+      wd.classList.toggle("is-flip", k && ks.includes(k) ? k === ks[1] : base);
+    };
+    pk.addEventListener("pointerover", show);
+    pk.addEventListener("focusin", show);
+  }
   // 카드가 화면 어디서 왔는지(손패 · 기록 줄 · 필드): 고르기 창 밖의 같은 카드 번호 중 보이는 것
   function pickSource(id) {
     if (id == null || !S || !S.layer) return null;
@@ -743,6 +759,7 @@
       const left = items.length && g && g.turn && g.turn.seat === g.me ? g.turn.left : null;
       if (!d.open) S.dbl = 0;
       d.innerHTML = stage(zoom, items, info, left);
+      if (d.querySelector(".cap-pick")) wildPeek(d.querySelector(".cap-pick"));
       d.classList.add("cap-dlg--pick");
       S.zoomColor = null;
       if (!d.open) {
@@ -1471,8 +1488,8 @@
     [5, 2, 1, 10].forEach((v) => g.bank[me].push(take((c) => c.kind === "cash" && c.value === v)));
     [3, 1].forEach((v) => g.bank[op].push(take((c) => c.kind === "cash" && c.value === v)));
     g.deck.push(...g.hands[me]); g.hands[me] = [];
-    [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "prop" && c.color === "F", (c) => c.kind === "rent" && c.colors === "GH",
-      (c) => c.act === "no", (c) => c.kind === "cash" && c.value === 5, (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+    [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "wild" && c.colors === "GI", (c) => c.kind === "rent" && c.colors === "GH",
+      (c) => c.kind === "wild" && c.colors === "*", (c) => c.kind === "cash" && c.value === 5, (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
     g.discard.push(take((c) => c.act === "draw2"));
     g.turn.plays = 0; g.turn.deadline = 0;
     const ev = (type, s0, id, extra) => g.log.push(Object.assign({ seq: ++g.seq, t: now, type, seat: s0, card: id }, extra || {}));
@@ -1481,6 +1498,7 @@
     ev("prop", me, g.field[me][0].cards[2], { color: "G" });
     ev("build", me, g.field[me][0].house, { act: "house" });
     ev("bank", me, g.bank[me][3]);
+    ev("prop", me, g.field[me][3].cards[1], { color: "F" });   // 와일드(도쿄 · 파리)를 파리로 — 기록에서 돌린 모습
     g.ver++;
     return doc;
   }
