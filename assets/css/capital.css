@@ -1571,7 +1571,8 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @keyframes cap-pick-shine { 0%, 55% { background-position: 130% 0, 0 0; } 100% { background-position: -30% 0, 0 0; } }
 /* 취소가 카드 아래(선택이 이미 양쪽에 있을 때): 작게 */
 .cap-pick__under { display: flex; justify-content: center; margin-top: 2px; }
-.cap-pick__under .cap-pick__tok { --tk: clamp(40px, 9vh, 52px); flex-direction: row; gap: 8px; }
+.cap-pick__under { width: 100%; justify-self: stretch; }
+.cap-pick__under .cap-pick__tok { --tk: clamp(40px, 9vh, 52px); flex-direction: column; gap: 3px; margin: 0 auto; }
 .cap-pick__under .cap-pick__lab { font-size: clamp(11px, 1.8vh, 13px); }
 /* 카드 아래 취소 자리만큼 카드를 조금 줄임 */
 .cap-pick.cancel-under .cap-card--zoom { --ch: min(68dvh, 440px); }
