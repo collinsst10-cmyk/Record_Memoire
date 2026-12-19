@@ -1650,7 +1650,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-head__t { font-size: clamp(1rem, 4.6vw, 1.25rem); white-space: nowrap; }
   .cap-lobby { gap: 10px; }
   .cap-table { gap: clamp(8px, 2svh, 24px); padding: clamp(14px, 2.6svh, 32px) clamp(14px, 4vw, 28px); }
-  .cap-seat__card { width: clamp(60px, min(30vw, calc((var(--pg-h) - 390px) / 1.5)), 136px); margin-bottom: 6px; }
+  .cap-seat__card { width: clamp(60px, min(37vw, calc((var(--pg-h) - 400px) / 1.5)), 168px); margin-bottom: 6px; }
   .cap-lobby .cap-vs { padding-bottom: 24px; }
   .cap-lobby .cap-vs b { font-size: clamp(1.5rem, 4.4svh, 2.3rem); }
   .cap-lobby__foot { flex: none; gap: 6px; }
@@ -1672,3 +1672,11 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 /* 가운데 승수(1 VS 1)는 뺌 (사용자 2026-12-20 「가운데 1:1도 없어도 될듯」) — 두 자리만 나란히, 사람별 승패는 카드 아래 */
 .cap-seats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(10px, 4vw, 24px); }
+
+/* 로비 카드의 얼굴 그림 (사용자 시안 2026-12-20) — 그림 파일이 없으면 첫 글자 동그라미 그대로 */
+.cap-seat__av > b { font-weight: inherit; }
+.cap-lobby .cap-seat__av.has-face { width: 90%; aspect-ratio: auto; background: none !important; border: 0; border-radius: 0; }
+.cap-seat__av.has-face > b { display: none; }
+.cap-seat__av.has-face > img { display: block; width: 100%; height: auto; }
+.cap-lobby .cap-seat__av.has-face i { right: 8%; bottom: 6%; }
+.cap-seat__card:has(.has-face) { background: #FCFBF8; }
