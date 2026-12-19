@@ -369,7 +369,7 @@
     const ppl = (JJ.config && JJ.config.people) || [];
     const face = (name) => (ppl[0] && name.indexOf(ppl[0]) >= 0 ? "junho" : ppl[1] && name.indexOf(ppl[1]) >= 0 ? "joan" : "");
     const seat = (name, cls, state, x, mine) => `<div class="cap-seat ${cls}">
-        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
+        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
         <b class="cap-seat__name">${esc(name)}</b>
         <span class="cap-seat__st">${state}</span>
         ${winsHtml(x)}

@@ -1786,4 +1786,3 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-seat__av.has-face > b { display: none; }
 .cap-seat__av.has-face > img { display: block; width: 100%; height: auto; }
 .cap-lobby .cap-seat__av.has-face i { right: 8%; bottom: 6%; }
-.cap-seat__card:has(.has-face) { background: #FCFBF8; }
