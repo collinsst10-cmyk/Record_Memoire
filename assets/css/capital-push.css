@@ -1,0 +1,29 @@
+/* MÉMOIRE CAPITAL — 대전 알림 단추 · 안내 창 (capital-push.js 와 한 쌍, 2026-12-19)
+   PLAY 머리(.cap-head__voice) 안 한 칸 — 음성대화 단추와 같은 알약 모양. 색은 공식 팔레트만. */
+.cap-push {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  min-height: 40px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 999px;
+  background: var(--c-surface); color: var(--navy); font: inherit; font-size: .95em; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--motion-button) var(--motion-ease, ease);
+}
+.cap-push svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.cap-push.is-on { background: var(--buttercup-sky); border-color: var(--sunwashed); }
+@media (max-width: 760px) { .cap-push { min-height: 34px; padding: 0 11px; } }
+
+.cap-push-dlg {
+  width: min(92vw, 420px); padding: 26px 22px 20px; border: 1px solid var(--c-line); border-radius: var(--calm-radius, 12px);
+  background: var(--c-surface); color: var(--c-ink); box-shadow: var(--shadow-card);
+}
+.cap-push-dlg::backdrop { background: rgb(31 58 95 / .35); }
+.cap-push-dlg h2 { margin: 0 28px 10px 0; font-size: 1.2rem; font-weight: var(--fw-4); color: var(--navy); }
+.cap-push-dlg p { margin: 0 0 12px; line-height: 1.6; }
+.cap-push-dlg b { font-weight: var(--fw-5); color: var(--navy); }
+.cap-push-dlg__x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--c-ink-soft); font-size: 1.4rem; cursor: pointer; }
+.cap-push-dlg__list { margin: 0 0 12px; padding-left: 1.2em; line-height: 1.8; }
+.cap-push-dlg__steps { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 10px; }
+.cap-push-dlg__steps li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; line-height: 1.55; }
+.cap-push-dlg__steps li > b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); font-size: .85rem; font-weight: var(--fw-4); }
+.cap-push-dlg__small { font-size: .9rem; color: var(--c-ink-soft); }
+.cap-push-dlg__note { padding: 10px 12px; border-radius: 10px; background: var(--buttercup-sky); color: var(--navy); font-size: .92rem; }
+.cap-push-dlg__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cap-push-dlg__row .btn { min-height: 44px; }
