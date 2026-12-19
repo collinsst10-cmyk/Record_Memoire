@@ -7,7 +7,7 @@
 추억 부자 안내(`게임_설정_안내.md`)의 1~4번(프로젝트 · Realtime Database 싱가포르 · Google 로그인 · 웹 앱 설정값)은 이미 끝난 상태라고 보고 적었어요.
 
 ## 1. Realtime Database 규칙 (추억 부자 규칙과 합친 전체)
-**빌드 › Realtime Database › 규칙** 에 아래를 붙여 넣고, `준호@gmail.com` · `조안@gmail.com` 네 곳씩을 실제 주소(소문자)로 바꾼 뒤 **게시**.
+**빌드 › Realtime Database › 규칙** 에 아래를 붙여 넣고, `준호@gmail.com` · `조안@gmail.com` 을 모두을 실제 주소(소문자)로 바꾼 뒤 **게시**.
 `priv` · `presence` 쪽은 주소의 점(.)을 쉼표(,)로 바꿔 적어요 (예: `junho.kim@gmail.com` → `junho,kim@gmail,com`).
 
 ```json
@@ -31,12 +31,26 @@
           ".validate": "newData.hasChildren(['online', 'at']) && newData.child('online').isBoolean()",
           "online": {}, "at": {}, "$other": { ".validate": false }
         } }
+      },
+      "voice": {
+        ".read": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == '준호@gmail.com' || auth.token.email.toLowerCase() == '조안@gmail.com')",
+        "on": { "$k": {
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k && ($k == '준호@gmail,com' || $k == '조안@gmail,com')",
+          ".validate": "newData.hasChildren(['sid', 'at']) && newData.child('sid').isString() && newData.child('sid').val().length <= 40",
+          "sid": {}, "at": {}, "$other": { ".validate": false }
+        } },
+        "sig": { "$call": {
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == '준호@gmail.com' || auth.token.email.toLowerCase() == '조안@gmail.com') && $call.length <= 120",
+          "offer": { ".validate": "newData.child('sdp').isString() && newData.child('sdp').val().length < 20000" },
+          "answer": { ".validate": "newData.child('sdp').isString() && newData.child('sdp').val().length < 20000" },
+          "$other": { ".validate": false }
+        } }
       }
     }
   }
 }
 ```
-게임 상태(`capital/game`)는 아무 기기도 쓸 수 없어요. 서버(Apps Script)만 데이터베이스 비밀값으로 써요.
+게임 상태(`capital/game`)는 아무 기기도 쓸 수 없어요. `capital/voice` 는 경기 중 음성대화의 연결 신호(누가 켰는지 · 접속 제안/응답)만 — 소리는 두 기기 사이로만 오가고 저장되지 않아요(v6.0.5, 무료 STUN 만 · 중계 서버 없음 → LTE 등 막힌 망에서는 안 이어질 수 있음). 서버(Apps Script)만 데이터베이스 비밀값으로 써요.
 저장소의 `database.rules.json` 은 같은 CAPITAL 규칙에 시험용 주소(test.local)를 넣은 것이고, 에뮬레이터 시험에만 써요.
 
 ## 2. 데이터베이스 비밀값 → Apps Script 스크립트 속성 (저장소 · 화면에 두지 않음)
