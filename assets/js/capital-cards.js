@@ -11,6 +11,8 @@
  *   bank = 은행 가치(엔진 value 와 같아야 함, 시험이 확인) · 효과 금액($5 · $2 · +$3 · +$4)은 desc · icon 에만.
  *   그림 assets/img/capital/actions/{art}.webp (768px). 장수 · 판정 · 통신은 엔진 그대로.
  *   카드 앞면 통째 그림 actions/card/{art}.webp (600×900, 사용자 Memoire-Action10.png, 2026-12-20 v6.2.2) — 배지 · 이름 · 설명이 그림 안에 있음.
+ * 부동산 28종 새 디자인(사용자 Property28-v2.zip, 2026-12-20): 카드 앞면 통째 art/card/{id}.webp (600×900 — 금액 배지 · 도시 · 명소 · 임대료가 그림 안에),
+ *   랜드마크 그림 art/{id}.webp(619px, 메달 · 와일드 반쪽에 씀)도 새 그림으로 바꿈. 금액 · 임대료는 엔진 값과 같음(scripts/test-capital.js).
  */
 (function (root) {
   "use strict";
@@ -82,7 +84,7 @@
       var s = SETS[c.color], i = seen[c.color] = (seen[c.color] == null ? 0 : seen[c.color] + 1);
       var x = s && s.cards[i];
       if (!x) return;
-      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + ".webp", rents: s.rents, i: i };
+      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + ".webp", card: IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
     });
     return cache;
   }
