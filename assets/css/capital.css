@@ -1578,3 +1578,44 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-play__main > .cap-hand { grid-column: 1 / -1; }
 /* 내 현황 판은 오른쪽 아래 (사용자 2026-12-20 「상대 좌측 상단 · 나 우측 하단」) — 상대는 왼쪽 위 그대로 */
 .cap-stat--me { grid-column: 2 / 4; justify-self: end; margin-left: 0; margin-right: clamp(14px, 3vw, 34px); }
+
+/* ---------- 경기 화면 정리 (사용자 2026-12-20 「현황 창이 다른 요소랑 겹친다 · 히스토리 잘 안 보여 · 턴 종료는 배경이랑 맞물리게 · 덱은 작게」, v6.2.1) ---------- */
+/* 현황 판: 상대 = 맨 위 막대 안 왼쪽, 나 = 손패 줄 오른쪽(두 줄) — 판 테두리 · 손패 · 상대 손패를 덮지 않음 */
+.cap-stat--op { grid-row: 1; grid-column: 1 / -1; justify-self: start; align-self: center; transform: none; margin-left: clamp(40px, 6vw, 60px); z-index: 4; height: clamp(24px, 6.6vh, 32px); }
+.cap-top__title { display: none; }
+.cap-stat--me {
+  grid-row: 4; grid-column: 1 / -1; justify-self: end; align-self: start; transform: none; z-index: 4;
+  display: grid; grid-template-columns: auto auto; justify-content: space-between; align-items: center; gap: 4px 10px;
+  height: auto; margin: clamp(8px, 2.4vh, 16px) 8px 0 0; padding: 5px 10px 6px 5px; border-radius: 16px;
+}
+.cap-stat--me .cap-stat__win { grid-column: 1 / -1; justify-content: space-between; }
+/* 쓴 카드 기록: 더 크게 · 흐리게 하지 않음 · 누가 냈는지 굵은 테 + 어두운 받침으로 나무 바탕과 구분 */
+.cap-play { --hw: clamp(54px, 7.4vw, 92px); }
+.cap-hist { gap: clamp(5px, 1.4vh, 10px); padding: 4px 0 4px 4px; }
+.cap-hist li, .cap-hist li:nth-child(n + 5) { opacity: 1; }
+.cap-hist li { border-radius: 8px; background: #FFFDF6; }
+.cap-hist li.is-me { box-shadow: 0 0 0 2.5px #7FA8D6, 0 0 0 4px rgba(0, 0, 0, .55), 0 6px 10px rgba(0, 0, 0, .5); }
+.cap-hist li.is-op { box-shadow: 0 0 0 2.5px #F3CD4E, 0 0 0 4px rgba(0, 0, 0, .55), 0 6px 10px rgba(0, 0, 0, .5); }
+.cap-hist li:first-child { box-shadow: 0 0 0 3px #FFF7D6, 0 0 0 4.5px rgba(0, 0, 0, .55), 0 0 14px 3px rgba(255, 224, 138, .75); }
+.cap-card--hist { --ch: calc((var(--hw) - 12px) * 1.5); }
+.cap-hist li:nth-child(n + 5) { display: none; }
+@media (max-height: 520px) { .cap-hist li:nth-child(n + 4) { display: none; } }
+/* 덱: 작게 — 판 오른쪽 아래 구석 */
+.cap-play { --pile: clamp(38px, 10vh, 66px); }
+.cap-side { padding-bottom: clamp(16px, 4vh, 30px); }
+/* 턴 종료: 판 오른쪽 테두리에서 뻗어 나온 나무 받침 + 놋쇠 테 홈에 메달이 박힘 */
+.cap-side { --ew: min(calc(var(--side) - 34px), 116px); --er: clamp(16px, 3.4vh, 26px); }
+.cap-end { width: var(--ew); z-index: 1; left: auto; right: var(--er); transform: translateY(-50%); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); }
+.cap-side::before, .cap-side::after { content: ""; position: absolute; top: 44%; transform: translateY(-50%); pointer-events: none; }
+.cap-side::before {   /* 테두리에서 나온 팔 */
+  right: 0; width: calc(var(--ew) * .6 + var(--er)); height: calc(var(--ew) * .36); border-radius: 6px 0 0 6px;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 1px, transparent 1px 9px), linear-gradient(#8A5A34, #5E3A1F 50%, #7A4E2A);
+  box-shadow: 0 0 0 1px #2A170B, inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 0 0 2.5px #C9A55A, inset 0 0 0 3.5px rgba(0, 0, 0, .45), 0 6px 12px rgba(0, 0, 0, .45);
+}
+.cap-side::after {   /* 메달이 들어앉는 홈 */
+  right: calc(var(--er) - 7px); width: calc(var(--ew) + 14px); aspect-ratio: 1.5; border-radius: 50%;
+  background: radial-gradient(closest-side, #1B0F07 62%, #3A2212 100%);
+  box-shadow: 0 0 0 2px #C9A55A, 0 0 0 3.5px #2A170B, 0 0 0 7px #6B4424, 0 0 0 8px #2A170B, inset 0 4px 10px rgba(0, 0, 0, .8), 0 6px 14px rgba(0, 0, 0, .5);
+}
+/* 좁은 휴대폰: 상대 현황 판은 이름을 빼고 짧게(차례 표시와 겹치지 않게) */
+@media (max-width: 720px) { .cap-stat--op { gap: 6px; margin-left: 36px; } .cap-stat--op .cap-stat__who b, .cap-stat--op .cap-stat__win em { display: none; } }
