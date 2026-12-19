@@ -7,3 +7,10 @@ Thumbs.db
 desktop.ini
 .vscode/
 .claude/settings.local.json
+
+# MÉMOIRE CAPITAL Firebase 함수 (npm 은 functions/ 안에서만)
+functions/node_modules/
+functions/.env*
+firebase-debug.log
+database-debug.log
+firebase-export-*/

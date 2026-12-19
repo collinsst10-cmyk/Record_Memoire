@@ -1,0 +1,92 @@
+[
+  {
+    "artId": "fox",
+    "name": "적대적 인수",
+    "bankValue": 5,
+    "badge": "#781C27",
+    "description": "상대의 완성 세트 하나를 건물까지 모두 가져옵니다.",
+    "iconHint": "세트 이동",
+    "image": "art/fox.png"
+  },
+  {
+    "artId": "raccoon",
+    "name": "기습 매입",
+    "bankValue": 3,
+    "badge": "#781C27",
+    "description": "상대의 미완성 세트에서 부동산 한 장을 가져옵니다.",
+    "iconHint": "한 장 이동",
+    "image": "art/raccoon.png"
+  },
+  {
+    "artId": "monkey",
+    "name": "강제 거래",
+    "bankValue": 3,
+    "badge": "#781C27",
+    "description": "서로의 미완성 세트에서 부동산을 한 장씩 골라 맞바꿉니다.",
+    "iconHint": "교차 화살표",
+    "image": "art/monkey.png"
+  },
+  {
+    "artId": "turtle",
+    "name": "거래 거부",
+    "bankValue": 4,
+    "badge": "#344E72",
+    "description": "나를 겨냥한 액션 하나를 막습니다. 상대의 거부도 막을 수 있습니다.",
+    "iconHint": "방패",
+    "image": "art/turtle.png"
+  },
+  {
+    "artId": "bulldog",
+    "name": "채권 회수",
+    "bankValue": 3,
+    "badge": "#805810",
+    "description": "상대에게 $5를 청구합니다.",
+    "iconHint": "$5",
+    "image": "art/bulldog.png"
+  },
+  {
+    "artId": "rabbit",
+    "name": "생일 축하",
+    "bankValue": 2,
+    "badge": "#805810",
+    "description": "상대에게 생일 선물로 $2를 청구합니다.",
+    "iconHint": "$2",
+    "image": "art/rabbit.png"
+  },
+  {
+    "artId": "squirrel",
+    "name": "추가 드로우",
+    "bankValue": 1,
+    "badge": "#27624F",
+    "description": "덱에서 카드 두 장을 더 뽑습니다.",
+    "iconHint": "카드 두 장",
+    "image": "art/squirrel.png"
+  },
+  {
+    "artId": "cat",
+    "name": "임대료 2배",
+    "bankValue": 1,
+    "badge": "#805810",
+    "description": "임대료 카드와 함께 써서 청구액을 두 배로 올립니다.",
+    "iconHint": "×2",
+    "image": "art/cat.png"
+  },
+  {
+    "artId": "beaver",
+    "name": "주택",
+    "bankValue": 3,
+    "badge": "#9A492F",
+    "description": "완성한 도시 세트에 지으면 임대료가 $3 오릅니다.",
+    "iconHint": "주택 +$3",
+    "image": "art/beaver.png"
+  },
+  {
+    "artId": "bear",
+    "name": "호텔",
+    "bankValue": 4,
+    "badge": "#9A492F",
+    "description": "주택이 있는 도시 세트에 지으면 임대료가 $4 더 오릅니다.",
+    "iconHint": "호텔 +$4",
+    "image": "art/bear.png"
+  }
+]

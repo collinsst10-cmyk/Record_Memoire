@@ -22,6 +22,14 @@ var CapitalCore = (function () {
     handLimit: 7,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
     defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 조기 응답과 무관하게 같음)
+    // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
+    ackMaxMs: 2000,           // ACK 를 기다리는 최대 시간 — 넘으면 서버가 그 시각에 강제로 시작
+    graceMs: 300,             // 통신 지연 유예 (서버 수신 시각 기준, 이 동안 결과 공개 보류) — 상한 500
+    viewLog: 20,              // 화면에 보내는 최근 이벤트 수 (전체 기록은 logKeep)
+    // 연출 이벤트: playAt = serverTime + lead (두 기기 동시 시작), duration(ms)
+    fx: { lead: 250, firstReveal: 1400, draw: 450, reshuffle: 700, bank: 450, prop: 450, action: 600, build: 600, attack: 700,
+          defenseOpen: 0, defenseStart: 0, defenseResult: 900, cancelled: 700, payAsk: 0, pay: 800, steal: 800, swap: 900,
+          buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600 },
     firstValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     firstShown: 5,            // 선공 카드 중 뒷면으로 보여 줄 장수 (서로 다른 금액)
     houseBonus: 3,
@@ -37,13 +45,14 @@ var CapitalCore = (function () {
     payTimeoutMs: 0,          // 지불 고르기 시간 제한 (0 = 없음, 임시)
     winCheckBoth: true,       // 맞교환으로 상대가 3세트가 되면 상대도 이김 (공격자 먼저 확인)
     logKeep: 80,              // 상태에 남기는 연출 이벤트 수
+    staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
   };
 
   /* ---------- 카드 (106장) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
-    A: { name: '리스본', value: 1, rent: [1, 2] },
-    B: { name: '방콕', value: 1, rent: [1, 2, 3] },
+    A: { name: '빈', value: 1, rent: [1, 2] },
+    B: { name: '루체른', value: 1, rent: [1, 2, 3] },
     C: { name: '바르셀로나', value: 2, rent: [1, 2, 4] },
     D: { name: '로마', value: 2, rent: [1, 3, 5] },
     E: { name: '도쿄', value: 3, rent: [2, 3, 6] },
@@ -63,8 +72,8 @@ var CapitalCore = (function () {
     ['steal', '강탈', 3, 3],        // 미완성 세트의 1장 강탈
     ['swap', '맞교환', 3, 3],       // 미완성 세트끼리 1장 맞교환
     ['no', '거래거부', 3, 4],       // 방어 · 재방어
-    ['debt', '5M 청구', 3, 3],
-    ['bday', '2M 청구', 3, 2],
+    ['debt', '$5 청구', 3, 3],
+    ['bday', '$2 청구', 3, 2],
     ['draw2', '추가 2장 뽑기', 10, 1],
     ['double', '임대료 2배', 2, 1],
     ['house', '주택', 3, 3],
@@ -85,7 +94,7 @@ var CapitalCore = (function () {
       for (var i = 0; i < r[2]; i++) add({ kind: 'rent', colors: r[0], value: r[1], name: r[0] === '*' ? '전색 렌트' : '렌트 ' + r[0] });
     });
     CASH.forEach(function (c) {
-      for (var i = 0; i < c[1]; i++) add({ kind: 'cash', value: c[0], name: c[0] + 'M' });
+      for (var i = 0; i < c[1]; i++) add({ kind: 'cash', value: c[0], name: '$' + c[0] });
     });
     ACTIONS.forEach(function (a) {
       for (var i = 0; i < a[2]; i++) add({ kind: 'action', act: a[0], value: a[3], name: a[1], amount: a[0] === 'debt' ? 5 : a[0] === 'bday' ? 2 : 0 });
@@ -126,9 +135,9 @@ var CapitalCore = (function () {
   function bump(st) { st.ver++; }
 
   /* ---------- 새 경기 ---------- */
-  function create(players, seed, now) {
+  function create(players, seed, now, id) {
     var st = {
-      v: 1, phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
+      v: 1, id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
       first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []],
       turn: null, pending: null, winner: null, log: [],
@@ -281,28 +290,41 @@ var CapitalCore = (function () {
   }
   function inHand(st, seat, id) { return st.hands[seat].indexOf(id) >= 0; }
 
-  /* ---------- 공격 · 방어 창 ---------- */
-  function openWindow(st, by, openedAt, now) {
-    var w = { by: by, openedAt: openedAt, deadline: openedAt + RULES.defenseMs, resp: null };
+  /* ---------- 공격 · 방어 창 (Part 1.5 프로토콜) ----------
+   * 창 하나: openedAt(공격 · 이전 창 결과 시각) → ACK 를 받거나 ackBy 가 되면 startAt → endAt = startAt + 5초
+   *   → closeAt = endAt + 유예(graceMs). 응답은 서버가 받은 시각이 closeAt 전이면 인정(기기 클릭 시각은 쓰지 않음).
+   *   결과는 closeAt 에 정해지고, 다음 창(재방어)은 그 시각부터. 요청이 늦게 와도 결과 · 시각은 같음. */
+  function grace() { return Math.max(0, Math.min(500, RULES.graceMs)); }
+  function openWindow(st, by, openedAt) {
+    var w = { by: by, openedAt: openedAt, ackBy: openedAt + RULES.ackMaxMs, startAt: null, endAt: null, closeAt: null, resp: null };
     st.pending.chain.push(w);
-    emit(st, now, 'defenseOpen', { by: by, idx: st.pending.chain.length, openedAt: w.openedAt, deadline: w.deadline });
+    emit(st, openedAt, 'defenseOpen', { by: by, idx: st.pending.chain.length, openedAt: openedAt, ackBy: w.ackBy });
   }
-  // 창 마감 처리: 마감 시각이 지난 창을 차례로 정리 (요청이 늦게 와도 결과는 같음)
+  function startWindow(st, w, t, forced) {
+    w.startAt = t; w.endAt = t + RULES.defenseMs; w.closeAt = w.endAt + grace();
+    emit(st, t, 'defenseStart', { by: w.by, idx: st.pending.chain.length, startAt: w.startAt, endAt: w.endAt, closeAt: w.closeAt, forced: !!forced });
+  }
+  function curWindow(st) { var p = st.pending; return p && p.kind === 'defense' ? p.chain[p.chain.length - 1] : null; }
+  // 시간이 지난 단계를 차례로 정리 — 서버 타이머 · 두 기기의 마감 요청 · 다른 명령 어느 것이 먼저 와도 결과는 같음
   function tick(st, now) {
     var changed = false;
     while (st.phase === 'play' && st.pending && st.pending.kind === 'defense') {
-      var p = st.pending, w = p.chain[p.chain.length - 1];
-      if (now < w.deadline) break;
+      var p = st.pending, w = curWindow(st);
+      if (w.startAt == null) {
+        if (now < w.ackBy) break;
+        startWindow(st, w, w.ackBy, true); bump(st); changed = true;
+      }
+      if (now < w.closeAt) break;
       changed = true;
       if (w.resp && w.resp.no != null && inHand(st, w.by, w.resp.no)) {
         takeFromHand(st, w.by, w.resp.no);
         st.discard.push(w.resp.no);
         p.nos++;
-        emit(st, w.deadline, 'defenseResult', { by: w.by, idx: p.chain.length, answer: 'no', card: w.resp.no });
-        openWindow(st, w.by === p.attacker ? p.target : p.attacker, w.deadline, w.deadline);
+        emit(st, w.closeAt, 'defenseResult', { by: w.by, idx: p.chain.length, answer: 'no', card: w.resp.no });
+        openWindow(st, w.by === p.attacker ? p.target : p.attacker, w.closeAt);
       } else {
-        emit(st, w.deadline, 'defenseResult', { by: w.by, idx: p.chain.length, answer: 'accept', auto: !w.resp });
-        finalize(st, w.deadline);
+        emit(st, w.closeAt, 'defenseResult', { by: w.by, idx: p.chain.length, answer: 'accept', auto: !w.resp });
+        finalize(st, w.closeAt);
       }
       bump(st);
     }
@@ -310,6 +332,12 @@ var CapitalCore = (function () {
       autoPay(st, now); bump(st); changed = true;
     }
     return changed;
+  }
+  // 다음에 서버가 스스로 깨어나야 할 시각 (Cloud Tasks 예약용) — 없으면 null
+  function nextDue(st) {
+    var w = st && st.phase === 'play' ? curWindow(st) : null;
+    if (!w) return null;
+    return w.startAt == null ? w.ackBy : w.closeAt;
   }
   function finalize(st, now) {
     var p = st.pending, a = p.action, att = p.attacker, tg = p.target;
@@ -375,6 +403,7 @@ var CapitalCore = (function () {
     }
     if (st.phase === 'first') { if (cmd.t !== 'pick') fail('bad_phase', '선공을 먼저 정해요.'); return pick(st, seat, cmd, now); }
     if (cmd.t === 'respond') return respond(st, seat, cmd, now);
+    if (cmd.t === 'ack') { if (ack(st, seat, cmd, now)) bump(st); return; }
     if (cmd.t === 'pay') {
       if (!st.pending || st.pending.kind !== 'pay' || st.pending.from !== seat) fail('bad_phase', '지금 낼 금액이 없어요.');
       doPay(st, seat, cmd.cards, now); bump(st); return;
@@ -498,25 +527,33 @@ var CapitalCore = (function () {
   function attack(st, seat, action, now) {
     st.pending = { kind: 'defense', id: 'a' + st.seq + '-' + now, attacker: seat, target: 1 - seat, action: action, chain: [], nos: 0, handAtOpen: [st.hands[0].length, st.hands[1].length] };
     emit(st, now, 'attack', { seat: seat, target: 1 - seat, act: action.type, card: action.card, color: action.color, amount: action.amount, take: action.take, give: action.give, group: action.group, doubles: action.doubles });
-    openWindow(st, 1 - seat, now, now);
+    openWindow(st, 1 - seat, now);
   }
 
-  // 방어 응답: 마감 전 · 한 번만, 결과 · 시각 · 손패 수는 마감까지 상대에게 안 보임(공개 ver 도 그대로)
+  // 방어 화면 준비 완료(ACK): 받는 사람의 기기가 방어 화면을 띄우면 자동으로 보냄. 두 번 와도 한 번만.
+  function ack(st, seat, cmd, now) {
+    var p = st.pending, w = curWindow(st);
+    if (!w) return false;                       // 이미 끝난 창 — 조용히 무시
+    if (cmd.win != null && cmd.win !== p.id + ':' + p.chain.length) return false;
+    if (w.by !== seat || w.startAt != null) return false;
+    startWindow(st, w, now, false);
+    return true;
+  }
+  // 방어 응답: 서버가 받은 시각이 closeAt(마감 + 유예) 전이고 한 번만. 결과 · 시각 · 손패 수는 결과 공개까지 상대에게 안 보임
   function respond(st, seat, cmd, now) {
     var p = st.pending;
     if (!p || p.kind !== 'defense') fail('late', '응답할 공격이 없어요.');
-    var w = p.chain[p.chain.length - 1];
+    var w = curWindow(st);
     if (cmd.win != null && cmd.win !== p.id + ':' + p.chain.length) fail('late', '이미 지난 방어 창이에요.');
     if (w.by !== seat) fail('not_turn', '지금은 상대가 응답할 차례예요.');
-    if (now >= w.deadline) fail('late', '응답 시간이 지났어요.');
+    if (w.closeAt != null && now >= w.closeAt) fail('late', '응답 시간이 지났어요.');
     if (w.resp) fail('already', '이미 응답했어요.');
     if (cmd.answer === 'no') {
       if (!inHand(st, seat, cmd.card) || card(cmd.card).act !== 'no') fail('bad_move', '거래거부 카드가 없어요.');
-      w.resp = { no: cmd.card, at: now };
-    } else if (cmd.answer === 'accept') w.resp = { accept: true, at: now };
-    else fail('bad_move', '응답을 골라 주세요.');
-    if (RULES.counterCountsAsPlay && seat === p.attacker && cmd.answer === 'no') { /* 임시 규칙: 세지 않음 */ }
-    st.pv[seat]++;   // 응답한 사람의 화면만 바뀜
+    } else if (cmd.answer !== 'accept') fail('bad_move', '응답을 골라 주세요.');
+    if (w.startAt == null) { startWindow(st, w, now, false); bump(st); }   // ACK 가 빠졌으면 응답이 곧 ACK
+    w.resp = cmd.answer === 'no' ? { no: cmd.card, at: now } : { accept: true, at: now };
+    st.pv[seat]++;   // 응답한 사람의 화면만 바뀜 (공개 ver 그대로)
   }
 
   function arrange(st, seat, cmd, now) {
@@ -544,20 +581,27 @@ var CapitalCore = (function () {
     startTurn(st, 1 - seat, now);
   }
 
-  /* ---------- 보이는 것만 (사람마다) ---------- */
-  function view(st, seat, now) {
-    var f = st.first, p = st.pending, revealed = f.firstSeat != null;
+  /* ---------- 보이는 것: 공개 상태 · 사람마다 비공개 · 연출 이벤트로 나눔 (Part 1.5) ----------
+   * Firebase 는 pub(두 사람 모두) · priv/{사람}(본인만) · events(두 사람 모두)를 따로 저장하고,
+   * 화면은 mergeView(pub, priv) 로 예전과 같은 모양을 만듦. Apps Script · 에뮬레이터는 view() 를 그대로 씀. */
+  // 로그 한 줄 → 연출 이벤트 { eventId, seq, serverTime, type, actor, payload, playAt, duration, priority } (+ 예전 평평한 칸도 유지)
+  function fxEvent(st, e) {
+    var o = {}, payload = {};
+    for (var k in e) if (k !== 'priv') { o[k] = e[k]; if (k !== 'seq' && k !== 't' && k !== 'type') payload[k] = e[k]; }
+    var actor = e.seat != null ? e.seat : e.by != null ? e.by : e.from != null ? e.from : null;
+    var dur = RULES.fx[e.type] != null ? RULES.fx[e.type] : 300;
+    o.eventId = (st.id || 'g') + ':' + e.seq;
+    o.serverTime = e.t; o.actor = actor; o.payload = payload;
+    o.playAt = e.t + (dur ? RULES.fx.lead : 0); o.duration = dur;
+    if (e.type === 'defenseOpen' || e.type === 'defenseStart' || e.type === 'defenseResult') o.priority = 'high';
+    return o;
+  }
+  function publicGame(st, now) {
+    var f = st.first, p = st.pending, revealed = f.firstSeat != null, n = RULES.viewLog;
     var out = {
-      ver: st.ver, pv: st.pv[seat], me: seat, phase: st.phase, now: now, seq: st.seq,
+      id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
       players: st.players.map(function (x) { return { name: x.name, email: x.email }; }),
-      first: {
-        shown: f.values.length,
-        mine: f.picks[seat],
-        other: f.picks[1 - seat],              // 고른 자리만(금액은 둘 다 고른 뒤)
-        values: revealed ? f.values.slice() : null,
-        firstSeat: revealed ? f.firstSeat : null,
-      },
-      hand: st.hands[seat].slice(),
+      first: { shown: f.values.length, picks: f.picks.slice(), values: revealed ? f.values.slice() : null, firstSeat: revealed ? f.firstSeat : null },
       handCount: [st.hands[0].length, st.hands[1].length],
       deckCount: st.deck.length,
       discardCount: st.discard.length,
@@ -570,27 +614,46 @@ var CapitalCore = (function () {
       turn: st.turn ? { seat: st.turn.seat, plays: st.turn.plays, left: RULES.playsPerTurn - st.turn.plays, n: st.turn.n } : null,
       pending: null,
       winner: st.winner,
-      log: st.log.map(function (e) {
-        var o = {};
-        for (var k in e) if (k !== 'priv') o[k] = e[k];
-        if (e.priv && e.priv.seat === seat) o.mine = e.priv;
-        return o;
-      }),
+      due: nextDue(st),
+      log: st.log.slice(-n).map(function (e) { return fxEvent(st, e); }),
     };
+    void now;
     if (p && p.kind === 'defense') {
-      var w = p.chain[p.chain.length - 1];
+      var w = curWindow(st);
       out.pending = {
         kind: 'defense', id: p.id, win: p.id + ':' + p.chain.length, attacker: p.attacker, target: p.target, action: p.action, nos: p.nos,
-        window: { by: w.by, idx: p.chain.length, openedAt: w.openedAt, deadline: w.deadline },
+        window: { by: w.by, idx: p.chain.length, state: w.startAt == null ? 'preparing' : 'defending', openedAt: w.openedAt, ackBy: w.ackBy,
+          startAt: w.startAt, endAt: w.endAt, closeAt: w.closeAt, deadline: w.endAt != null ? w.endAt : w.ackBy + RULES.defenseMs },
       };
-      if (w.by === seat && w.resp) out.pending.window.answer = w.resp.no != null ? 'no' : 'accept';
-      if (w.by === seat && w.resp && w.resp.no != null) out.pending.window.card = w.resp.no;
     } else if (p && p.kind === 'pay') {
       out.pending = { kind: 'pay', id: p.id, from: p.from, to: p.to, amount: p.amount, reason: p.reason, deadline: p.deadline };
-      if (p.from === seat) out.pending.assets = assets(st, seat);
     }
     return out;
   }
+  function privateGame(st, seat) {
+    var p = st.pending, out = { seat: seat, pv: st.pv[seat], hand: st.hands[seat].slice(), mine: {} };
+    st.log.slice(-RULES.viewLog).forEach(function (e) { if (e.priv && e.priv.seat === seat) out.mine[e.seq] = e.priv; });
+    var w = curWindow(st);
+    if (w && w.by === seat && w.resp) { out.answer = w.resp.no != null ? 'no' : 'accept'; if (w.resp.no != null) out.answerCard = w.resp.no; }
+    if (p && p.kind === 'pay' && p.from === seat) out.assets = assets(st, seat);
+    return out;
+  }
+  // 공개 + 내 비공개 → 화면 하나 (예전 view 와 같은 모양)
+  function mergeView(pub, priv, now) {
+    var seat = priv.seat, out = {};
+    for (var k in pub) out[k] = pub[k];
+    out.me = seat; out.pv = priv.pv; out.now = now; out.hand = (priv.hand || []).slice();
+    out.first = { shown: pub.first.shown, mine: pub.first.picks[seat], other: pub.first.picks[1 - seat], values: pub.first.values, firstSeat: pub.first.firstSeat };
+    out.log = (pub.log || []).map(function (e) { var mine = priv.mine && priv.mine[e.seq]; if (!mine) return e; var o = {}; for (var k2 in e) o[k2] = e[k2]; o.mine = mine; return o; });
+    if (pub.pending) {
+      var pp = JSON.parse(JSON.stringify(pub.pending));
+      if (pp.kind === 'defense' && pp.window.by === seat && priv.answer) { pp.window.answer = priv.answer; if (priv.answerCard != null) pp.window.card = priv.answerCard; }
+      if (pp.kind === 'pay' && pp.from === seat && priv.assets) pp.assets = priv.assets;
+      out.pending = pp;
+    }
+    return out;
+  }
+  function view(st, seat, now) { return mergeView(publicGame(st, now), privateGame(st, seat), now); }
 
   /* ---------- 카드 보존 확인 (시험 · 서버 저장 전 안전장치) ---------- */
   function census(st) {
@@ -615,18 +678,39 @@ var CapitalCore = (function () {
     return ps[0].email === email ? 0 : ps[1].email === email ? 1 : -1;
   }
   function roomView(doc, user, now) {
-    var r = doc.room, me = user.email;
-    var base = { now: now, me: { email: me, name: user.name }, past: (doc.past || []).slice(-5) };
-    if (!r || r.status === 'closed') return Object.assign(base, { room: null });
+    var sp = split(doc, now);
+    return assemble(sp.pub, sp.priv[String(user.email).toLowerCase()] || null, user, now);
+  }
+  // 저장용으로 나누기: pub(공개 방 · 공개 게임) · priv[이메일](손패 등) — 서버만 doc 전체를 가짐
+  function split(doc, now) {
+    var r = doc.room, pub = { past: (doc.past || []).slice(-5), room: null }, priv = {};
+    if (r && r.status !== 'closed') {
+      pub.room = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names, createdAt: r.createdAt, game: r.game ? publicGame(r.game, now) : null };
+      if (r.game) [0, 1].forEach(function (s) { priv[r.game.players[s].email] = privateGame(r.game, s); });
+    }
+    return { pub: pub, priv: priv };
+  }
+  // pub + 내 priv → 화면이 쓰는 방 화면 (예전 roomView 와 같은 모양)
+  function assemble(pub, priv, user, now) {
+    var me = String(user.email).toLowerCase();
+    var base = { now: now, me: { email: me, name: user.name }, past: (pub && pub.past) || [] };
+    var r = pub && pub.room;
+    if (!r) return Object.assign(base, { room: null });
     if (r.host !== me && r.guest !== me) return Object.assign(base, { room: { status: 'busy' } });
-    var v = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names, createdAt: r.createdAt, iAmHost: r.host === me };
-    if (r.game) v.game = view(r.game, seatOf(r, me), now);
+    var v = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names || {}, createdAt: r.createdAt, iAmHost: r.host === me };
+    if (r.game && priv) v.game = mergeView(r.game, priv, now);
     return Object.assign(base, { room: v });
   }
 
   // req: { op, cid, ver, cmd, guest }, allowed: 허용된 두 이메일(서버 설정), seed: 서버가 만든 난수
   function handle(doc, user, req, now, allowed, seed) {
     if (!doc.past) doc.past = [];
+    // 서버 타이머(Cloud Tasks) — 사람 없이 마감만 처리
+    if (user && user.system) {
+      var rr = doc.room, ch = false;
+      if (rr && rr.game && rr.status === 'active') { ch = tick(rr.game, now); if (rr.game.phase === 'over') { finish(doc, now); ch = true; } }
+      return { changed: ch, view: null };
+    }
     var email = String(user && user.email || '').toLowerCase();
     var ok = (allowed || []).map(function (x) { return String(x).toLowerCase(); });
     if (!email || ok.indexOf(email) < 0) fail('forbidden', '준호 · 조안만 참여할 수 있어요.');
@@ -637,7 +721,9 @@ var CapitalCore = (function () {
       if (r.game.phase === 'over') { finish(doc, now); changed = true; }
     }
     var op = req && req.op;
-    if (op === 'state') return { changed: changed, view: roomView(doc, me, now) };
+    if (op === 'state' || op === 'tick') return { changed: changed, view: roomView(doc, me, now) };
+    // 오프라인이던 명령이 뒤늦게 도착하면 실행하지 않음 (at = 기기가 어림한 서버 시각)
+    if (req.at != null && now - Number(req.at) > RULES.staleMs) fail('stale', '오래전에 보낸 명령이라 실행하지 않았어요.');
 
     // 같은 명령을 두 번 보내면(네트워크 재시도 · 두 번 누름) 다시 적용하지 않음
     if (req.cid) {
@@ -668,7 +754,7 @@ var CapitalCore = (function () {
       if (op === 'decline') { r.status = 'closed'; r.endedAt = now; r.result = 'declined'; archive(doc, now); return done(); }
       r.names[email] = me.name;
       r.status = 'active'; r.acceptedAt = now;
-      r.game = create([{ email: r.host, name: r.names[r.host] }, { email: r.guest, name: me.name }], seed, now);
+      r.game = create([{ email: r.host, name: r.names[r.host] }, { email: r.guest, name: me.name }], seed, now, r.id);
       return done();
     }
     if (op === 'cancel') {
@@ -684,7 +770,7 @@ var CapitalCore = (function () {
       var t = req.cmd && req.cmd.t;
       // 버전 충돌: 화면이 본 판(ver)이 지금과 다르면 거절하고 최신 화면을 돌려줌
       // (선공 고르기는 자리 확인으로, 방어 응답은 창 번호로 따로 확인 — 동시에 눌러도 되게)
-      if (t !== 'pick' && t !== 'respond' && t !== 'resign' && req.ver !== r.game.ver) {
+      if (t !== 'pick' && t !== 'respond' && t !== 'ack' && t !== 'resign' && req.ver !== r.game.ver) {
         var e = new Error('화면이 최신이 아니라 다시 불러왔어요.'); e.code = 'conflict'; e.view = roomView(doc, me, now); throw e;
       }
       apply(r.game, seatOf(r, email), req.cmd, now);
@@ -713,6 +799,8 @@ var CapitalCore = (function () {
     RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
     groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
+    split: split, assemble: assemble, mergeView: mergeView, publicGame: publicGame, privateGame: privateGame,
+    fxEvent: fxEvent, nextDue: function (doc) { return doc && doc.room && doc.room.game && doc.room.status === 'active' ? nextDue(doc.room.game) : null; },
   };
 })();
 if (typeof window !== 'undefined') { window.JJ = window.JJ || {}; window.JJ.capitalCore = CapitalCore; }

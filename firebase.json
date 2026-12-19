@@ -1,0 +1,12 @@
+{
+  "functions": [{ "source": "functions", "codebase": "capital", "runtime": "nodejs22", "ignore": ["node_modules", "test", ".env*", "*.log"] }],
+  "database": { "rules": "database.rules.json" },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "database": { "port": 9000 },
+    "functions": { "port": 5001 },
+    "tasks": { "port": 9499 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

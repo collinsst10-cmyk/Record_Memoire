@@ -182,7 +182,9 @@ function load(s, doc) {
   return s;
 }
 
-function debtGame({ joanNo = 1, junhoNo = 0 }) {
+const T0 = 2_000_000, D = C.RULES.defenseMs, GR = C.RULES.graceMs, ACK = C.RULES.ackMaxMs;
+const ack = (s, u) => s.call(u, { op: "cmd", cid: s.nextCid(), cmd: { t: "ack", win: G(s, u).pending.win } });
+function debtGame({ joanNo = 1, junhoNo = 0, noAck = false } = {}) {
   const { s, doc } = scenario(({ g, take }) => {
     g.hands[0] = take((c) => c.act === "debt", 1).concat(take((c) => c.act === "no", junhoNo));
     g.hands[1] = take((c) => c.act === "no", joanNo).concat(take((c) => c.kind === "cash" && c.value === 1, 2));
@@ -190,41 +192,48 @@ function debtGame({ joanNo = 1, junhoNo = 0 }) {
   });
   load(s, doc);
   const debt = st(s).hands[0][0];
-  s.at(2_000_000);
+  s.at(T0);
   const r = cmd(s, J, { t: "play", card: debt, as: "action" });
   assert.ok(!r.error, r.message);
+  if (!noAck) assert.ok(!ack(s, O).error); // 받는 기기가 방어 화면을 띄우자마자 ACK (실제 화면은 자동)
   return s;
 }
 const stripVol = (g) => { const o = JSON.parse(JSON.stringify(g)); delete o.now; return o; };
 
-ok("방어 창 5초: 조기 응답해도 마감 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
+ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
   const s = debtGame({ joanNo: 1 });
   const before = stripVol(G(s, J));
-  assert.strictEqual(before.pending.window.deadline - before.pending.window.openedAt, 5000);
+  const w = before.pending.window;
+  assert.strictEqual(w.state, "defending");
+  assert.strictEqual(w.endAt - w.startAt, D);
+  assert.strictEqual(w.closeAt - w.endAt, GR);
   s.add(300);
   const no = st(s).hands[1].find((id) => card(id).act === "no");
   const r = s.call(O, { op: "cmd", cid: "r1", cmd: { t: "respond", answer: "no", card: no, win: G(s, O).pending.win } });
   assert.ok(!r.error, r.message);
   assert.strictEqual(G(s, O).pending.window.answer, "no"); // 본인에게는 보임
-  s.add(4699); // 마감 1ms 전 (공격 뒤 4999ms)
+  s.at(w.closeAt - 1); // 유예가 끝나기 1ms 전
   const mid = stripVol(G(s, J));
-  assert.deepStrictEqual(mid, before, "마감 전 공격자 화면에 응답 흔적이 있음");
+  assert.deepStrictEqual(mid, before, "결과 공개 전 공격자 화면에 응답 흔적이 있음");
   assert.strictEqual(JSON.stringify(G(s, J)).includes('"answer"'), false);
   assert.strictEqual(G(s, J).bank[1].length, 1, "최종 판정 전 자산 이동");
   s.add(1);
   const after = G(s, J);
   assert.strictEqual(after.pending.kind, "defense");
   assert.strictEqual(after.pending.window.by, 0, "재방어 창은 공격자에게");
-  assert.strictEqual(after.pending.window.openedAt, 2_005_000, "재방어 창은 첫 마감 시각부터");
-  assert.strictEqual(after.pending.window.deadline, 2_010_000, "재방어도 같은 5초");
+  assert.strictEqual(after.pending.window.state, "preparing");
+  assert.strictEqual(after.pending.window.openedAt, w.closeAt, "재방어 창은 첫 판정 시각부터");
+  ack(s, J);
+  const w2 = G(s, J).pending.window;
+  assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 5초");
   assert.ok(after.log.some((e) => e.type === "defenseResult" && e.answer === "no"));
 });
 
 ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그때서야 지불 요청", () => {
   const s = debtGame({ joanNo: 0 });
-  const g = G(s, J);
-  assert.strictEqual(g.pending.window.deadline - g.pending.window.openedAt, 5000);
-  s.add(4999);
+  const w = G(s, J).pending.window;
+  assert.strictEqual(w.endAt - w.startAt, D);
+  s.at(w.closeAt - 1);
   assert.strictEqual(G(s, O).pending.kind, "defense");
   s.add(1);
   const g2 = G(s, O);
@@ -233,13 +242,14 @@ ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그�
   assert.ok(g2.log.some((e) => e.type === "defenseResult" && e.auto === true));
 });
 
-ok("조기 수락해도 5초 전에는 판정하지 않음 · 마감 뒤 응답은 거절", () => {
+ok("조기 수락해도 판정은 마감 + 유예 뒤 · 그 뒤 응답은 거절", () => {
   const s = debtGame({ joanNo: 1 });
+  const w = G(s, J).pending.window;
   s.add(10);
   s.call(O, { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept" } });
-  s.add(4000);
+  s.at(w.endAt);
   assert.strictEqual(G(s, J).pending.kind, "defense");
-  s.add(990);
+  s.at(w.closeAt);
   assert.strictEqual(G(s, J).pending.kind, "pay");
   const late = s.call(O, { op: "cmd", cid: "late", cmd: { t: "respond", answer: "accept" } });
   assert.strictEqual(late.error, "late");
@@ -249,26 +259,30 @@ ok("재방어 반복: 거래거부 ↔ 거래거부 → 최종 판정 후에만 
   const s = debtGame({ joanNo: 2, junhoNo: 1 });
   const nos1 = st(s).hands[1].filter((id) => card(id).act === "no");
   const nos0 = st(s).hands[0].filter((id) => card(id).act === "no");
+  const close = () => G(s, J).pending.window.closeAt;
   s.call(O, { op: "cmd", cid: "n1", cmd: { t: "respond", answer: "no", card: nos1[0] } });
-  s.add(5000);
+  s.at(close());
+  ack(s, J);
   s.call(J, { op: "cmd", cid: "n2", cmd: { t: "respond", answer: "no", card: nos0[0] } });
-  s.add(5000);
+  s.at(close());
   assert.strictEqual(G(s, O).pending.window.by, 1);
+  ack(s, O);
   s.call(O, { op: "cmd", cid: "n3", cmd: { t: "respond", answer: "no", card: nos1[1] } });
-  s.add(4999);
+  s.at(close() - 1);
   assert.strictEqual(G(s, J).bank[1].length, 1);
-  s.add(1); // 조안 두 번째 거래거부 확정 → 준호 창(카드 없음)
-  s.add(5000); // 준호 미응답 = 수락 → 거래거부 3번(홀수) → 공격 취소
+  s.at(close()); // 조안 두 번째 거래거부 확정 → 준호 창(카드 없음, ACK 도 없음)
+  s.add(ACK + D + GR); // ACK 없으면 2초 뒤 강제 시작 → 미응답 = 수락 → 거래거부 3번(홀수) → 공격 취소
   const g = G(s, J);
   assert.strictEqual(g.pending, null);
   assert.ok(g.log.some((e) => e.type === "cancelled"));
+  assert.ok(g.log.some((e) => e.type === "defenseStart" && e.forced === true));
   assert.strictEqual(g.bank[1].length, 1, "취소됐는데 돈이 움직임");
   assert.strictEqual(g.discardCount, 4);
 });
 
 ok("지불: 은행 먼저 · 모자라면 거절 · 잔돈 없음(초과 지불 몰수)", () => {
   const s = debtGame({ joanNo: 0 });
-  s.add(5000);
+  s.at(G(s, J).pending.window.closeAt);
   const g = G(s, O);
   const five = g.bank[1][0];
   // 조안 필드에 부동산 하나 넣어 은행 우선 확인
@@ -284,6 +298,115 @@ ok("지불: 은행 먼저 · 모자라면 거절 · 잔돈 없음(초과 지불 
   const g2 = G(s, J);
   assert.ok(g2.bank[0].includes(five));
   assert.strictEqual(g2.pending, null);
+});
+
+// ---------- Part 1.5: 방어 프로토콜 ----------
+ok("ACK 지연 100/300/500/1000/2000ms · 누락: 시작 = ACK 받은 서버 시각(최대 2초), 방어 시간은 늘 5초", () => {
+  for (const delay of [100, 300, 500, 1000, 2000, 2500, null]) {
+    const s = debtGame({ joanNo: 0, noAck: true });
+    assert.strictEqual(G(s, J).pending.window.state, "preparing");
+    if (delay != null) { s.at(T0 + delay); ack(s, O); }
+    else s.at(T0 + ACK);
+    const w = G(s, J).pending.window;
+    assert.strictEqual(w.state, "defending", "delay " + delay);
+    assert.strictEqual(w.startAt, T0 + Math.min(delay == null ? ACK : delay, ACK), "delay " + delay);
+    assert.strictEqual(w.endAt - w.startAt, D);
+    assert.strictEqual(w.closeAt - w.endAt, GR);
+  }
+});
+
+ok("ACK · 응답 중복은 한 번만 · 다른 사람의 ACK 는 무시 · 응답이 곧 ACK", () => {
+  const s = debtGame({ joanNo: 1, noAck: true });
+  ack(s, J); // 공격자의 ACK — 무시
+  assert.strictEqual(G(s, J).pending.window.state, "preparing");
+  s.add(150);
+  const v0 = G(s, J).ver;
+  ack(s, O); ack(s, O);
+  assert.strictEqual(G(s, J).ver, v0 + 1, "ACK 두 번에 ver 가 두 번 오름");
+  const s2 = debtGame({ joanNo: 1, noAck: true });
+  s2.add(400);
+  const no = st(s2).hands[1].find((id) => card(id).act === "no");
+  assert.ok(!s2.call(O, { op: "cmd", cid: "q1", cmd: { t: "respond", answer: "no", card: no } }).error);
+  assert.strictEqual(s2.call(O, { op: "cmd", cid: "q2", cmd: { t: "respond", answer: "accept" } }).error, "already");
+  assert.strictEqual(G(s2, J).pending.window.startAt, T0 + 400);
+});
+
+ok("마감 직전 입력: 서버 수신이 마감+유예 전이면 인정, 지연돼 그 뒤 도착하면 거절 (기기 클릭 시각은 안 믿음)", () => {
+  for (const [arrive, okExpected] of [[D - 1, true], [D + GR - 1, true], [D + GR, false], [D + 1000, false], [D + 2000, false]]) {
+    const s = debtGame({ joanNo: 1 });
+    const w = G(s, J).pending.window;
+    const no = st(s).hands[1].find((id) => card(id).act === "no");
+    s.at(w.startAt + arrive);
+    const r = s.call(O, { op: "cmd", cid: "x", cmd: { t: "respond", answer: "no", card: no, clickAt: w.startAt + 100 } });
+    assert.strictEqual(!r.error, okExpected, "도착 " + arrive + "ms: " + (r.error || "인정"));
+  }
+});
+
+ok("중복 공격 막기: 같은 cid 는 한 번 · 방어 중 새 공격은 대기", () => {
+  const { s, doc } = scenario(({ g, take }) => {
+    g.hands[0] = take((c) => c.act === "debt", 2);
+    g.hands[1] = take((c) => c.kind === "cash", 2);
+  });
+  load(s, doc);
+  const [d1, d2] = st(s).hands[0];
+  const ver = G(s, J).ver;
+  const req = { op: "cmd", cid: "atk-1", ver, cmd: { t: "play", card: d1, as: "action" } };
+  assert.ok(!s.call(J, req).error);
+  assert.ok(s.call(J, req).dup);
+  assert.strictEqual(st(s).turn.plays, 1);
+  assert.strictEqual(s.call(J, { op: "cmd", cid: "atk-2", ver: G(s, J).ver, cmd: { t: "play", card: d2, as: "action" } }).error, "wait");
+});
+
+ok("서버 타이머: 두 기기가 아무 요청도 안 해도 만료 처리 (system tick)", () => {
+  const s = debtGame({ joanNo: 0, noAck: true });
+  const doc = s.raw();
+  assert.strictEqual(C.nextDue(doc), T0 + ACK);
+  let r = C.handle(doc, { system: true }, { op: "tick" }, T0 + ACK, ALLOWED, 1);
+  assert.ok(r.changed);
+  const due = C.nextDue(doc);
+  assert.strictEqual(due, T0 + ACK + D + GR);
+  r = C.handle(doc, { system: true }, { op: "tick" }, due, ALLOWED, 1);
+  assert.ok(r.changed);
+  assert.strictEqual(doc.room.game.pending.kind, "pay");
+  assert.strictEqual(C.handle(doc, { system: true }, { op: "tick" }, due + 5, ALLOWED, 1).changed, false);
+});
+
+ok("오프라인 뒤 늦게 도착한 명령은 실행 안 함(stale)", () => {
+  const s = started(5);
+  s.at(5_000_000);
+  const r = s.call(J, { op: "cmd", cid: "old1", at: 5_000_000 - C.RULES.staleMs - 1, ver: G(s, J).ver, cmd: { t: "pick", slot: 0 } });
+  assert.strictEqual(r.error, "stale");
+  assert.ok(!s.call(J, { op: "cmd", cid: "new1", at: 5_000_000 - 800, ver: G(s, J).ver, cmd: { t: "pick", slot: 0 } }).error);
+});
+
+ok("연출 이벤트: eventId · seq 순서 · serverTime · actor · payload · playAt · duration, 방어 이벤트 우선", () => {
+  const s = debtGame({ joanNo: 0 });
+  const log = G(s, J).log;
+  const ids = new Set();
+  log.forEach((e, k) => {
+    assert.ok(e.eventId && !ids.has(e.eventId)); ids.add(e.eventId);
+    if (k) assert.ok(e.seq > log[k - 1].seq);
+    assert.strictEqual(typeof e.serverTime, "number");
+    assert.ok(e.playAt >= e.serverTime && typeof e.duration === "number" && e.payload);
+  });
+  assert.ok(log.some((e) => e.type === "attack" && e.actor === 0));
+  assert.ok(log.filter((e) => /^defense/.test(e.type)).every((e) => e.priority === "high"));
+});
+
+ok("저장 분리: 공개(pub)에는 손패 · 덱 · 난수 · 응답이 없고, 비공개(priv)는 그 사람 것만", () => {
+  const s = debtGame({ joanNo: 1 });
+  const no = st(s).hands[1].find((id) => card(id).act === "no");
+  s.call(O, { op: "cmd", cid: "z", cmd: { t: "respond", answer: "no", card: no } });
+  const doc = s.raw(), sp = C.split(doc, s.now()), raw = doc.room.game;
+  const pub = JSON.stringify(sp.pub);
+  assert.ok(!/"hand"|"deck"|"rng"|"hands"|"resp"|"answer"|"cids"/.test(pub));
+  const handIn = (txt, ids) => ids.some((id) => new RegExp(`"hand":\\[[^\\]]*\\b${id}\\b`).test(txt));
+  assert.ok(!handIn(JSON.stringify(sp.priv[J.email]), raw.hands[1].filter((id) => !raw.hands[0].includes(id))));
+  assert.deepStrictEqual(sp.priv[O.email].hand, raw.hands[1]);
+  assert.strictEqual(sp.priv[O.email].answer, "no");
+  assert.strictEqual(sp.priv[J.email].answer, undefined);
+  // pub + priv 를 합치면 예전 화면과 같음
+  assert.deepStrictEqual(C.assemble(sp.pub, sp.priv[O.email], O, s.now()), C.roomView(doc, O, s.now()));
 });
 
 // ---------- 모의 경기: 두 계정 · 무작위 합법 수 · 매 수마다 덱 보존 · 비공개 확인 ----------
@@ -413,6 +536,24 @@ ok("버린 덱 재셔플 · 턴 시작 2장(빈손 5장) · 7장 초과는 골�
   assert.strictEqual(g.hands[a].length, 5);
   assert.ok(g.log.some((e) => e.type === "reshuffle"));
   assert.ok(C.census(g).ok);
+});
+ok("부동산 28장 화면 자료(cards.json): 카드 번호 28개 모두 그림 · 금액 · 임대료가 판정 값과 같음 · 그림 파일 있음", () => {
+  const A = require("../assets/js/capital-cards.js");
+  const fs = require("fs"), path = require("path");
+  const all = A.all(C);
+  const props = C.CARDS.map((c, id) => [c, id]).filter(([c]) => c.kind === "prop");
+  assert.strictEqual(props.length, 28);
+  assert.strictEqual(new Set(props.map(([, id]) => all[id] && all[id].id)).size, 28, "중복 또는 빠진 그림");
+  props.forEach(([c, id]) => {
+    const a = all[id];
+    assert.strictEqual(a.set.value, c.value, "금액 충돌 " + a.id);
+    assert.deepStrictEqual(a.rents, C.COLORS[c.color].rent, "임대료 충돌 " + a.id);
+    assert.ok(fs.existsSync(path.join(__dirname, "..", a.img)), "그림 없음 " + a.img);
+  });
+  const src = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/capital/cards.json"), "utf8"));
+  src.forEach((x) => { const a = Object.values(all).find((y) => y.id === x.id); assert.ok(a && a.landmark === x.landmark && a.title === x.title, "cards.json 과 다름 " + x.id); });
+  assert.strictEqual(C.COLORS.A.name, "빈");
+  assert.strictEqual(C.COLORS.B.name, "루체른");
 });
 console.log(`통과 ${pass}개`);
 
