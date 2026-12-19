@@ -148,15 +148,16 @@
   const back = (cls) => `<span class="cap-back${cls ? " " + cls : ""}" aria-hidden="true"></span>`;
   // 서버 결과로 새로 생긴 카드만 움직임: 자리(손패 · 필드 · 버린 덱)마다 지난 그림의 카드 번호와 비교. 첫 그림 · 재접속은 움직이지 않음
   function isNew(loc, id) {
-    if (!S || !S.seen) return "";
-    S.seenNext[loc + ":" + id] = 1;
-    if (!S.seen.ready || S.seen[loc + ":" + id]) return "";
+    if (!S || !S.seenNext) return "";
+    S.seenNext[loc + ":" + id] = 1;   // 첫 그리기에도 적어 둠 — 안 그러면 들어오자마자 모든 카드가 새 카드로 보임
+    if (!S.seen || !S.seen.ready || S.seen[loc + ":" + id]) return "";
     return loc === "h" ? " is-drawn" : " is-in";
   }
   // 새로 생긴 상태(세트 완성 · 건물)의 효과: 처음 본 순간부터 ms 동안 참 — 그 사이 다시 그려도 같은 클래스라 끊기지 않음
   function live(key, ms, sound) {
-    if (!S || !S.seen) return false;
+    if (!S || !S.seenNext) return false;
     S.seenNext[key] = 1;
+    if (!S.seen) return false;
     S.fxT = S.fxT || {};
     const now = Date.now();
     if (S.seen.ready && !S.seen[key]) { S.fxT[key] = now + ms; if (sound && JJ.capitalSound) JJ.capitalSound.play(sound); }

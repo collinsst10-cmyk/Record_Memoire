@@ -1576,3 +1576,5 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 /* 손패는 화면 한가운데 (사용자 2026-12-20 「내가 가진 패도 화면 한가운데로」): 오른쪽 칸까지 한 줄 전체를 씀 */
 .cap-play__main > .cap-hand { grid-column: 1 / -1; }
+/* 내 현황 판은 오른쪽 아래 (사용자 2026-12-20 「상대 좌측 상단 · 나 우측 하단」) — 상대는 왼쪽 위 그대로 */
+.cap-stat--me { grid-column: 2 / 4; justify-self: end; margin-left: 0; margin-right: clamp(14px, 3vw, 34px); }
