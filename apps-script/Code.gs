@@ -2256,7 +2256,9 @@ var CapitalCore = (function () {
     // 연출 이벤트: playAt = serverTime + lead (두 기기 동시 시작), duration(ms)
     fx: { lead: 250, firstReveal: 1400, draw: 450, reshuffle: 700, bank: 450, prop: 450, action: 600, build: 600, attack: 700,
           defenseOpen: 0, defenseStart: 0, defenseResult: 900, cancelled: 700, payAsk: 0, pay: 800, steal: 800, swap: 900,
-          buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600 },
+          buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600, emote: 0 },
+    emotes: 8,                // 감정 표현 가짓수(말은 화면 capital-juice.js) · 보내는 간격
+    emoteGapMs: 1500,
     firstValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     firstShown: 5,            // 선공 카드 중 뒷면으로 보여 줄 장수 (서로 다른 금액)
     houseBonus: 3,
@@ -2652,6 +2654,16 @@ var CapitalCore = (function () {
     if (seat !== 0 && seat !== 1) fail('forbidden', '이 경기의 참가자가 아니에요.');
     if (!cmd || typeof cmd.t !== 'string') fail('bad_request', '명령이 비어 있어요.');
     if (st.phase === 'over') fail('over', '이미 끝난 경기예요.');
+    // 감정 표현(v6.2): 정해진 말 중 하나를 연출 이벤트로만 알림 — 판 · 차례 · 버전은 그대로(상대 조작과 부딪히지 않음)
+    if (cmd.t === 'emote') {
+      var k = Number(cmd.k);
+      if (!(k >= 0 && k < RULES.emotes) || k !== Math.floor(k)) fail('bad_request', '보낼 수 없는 말이에요.');
+      var ea = st.emoteAt = st.emoteAt || [0, 0];
+      if (now - ea[seat] < RULES.emoteGapMs) fail('wait', '조금 뒤에 다시 보내요.');
+      ea[seat] = now;
+      emit(st, now, 'emote', { seat: seat, k: k });
+      return;
+    }
     if (cmd.t === 'resign') {
       st.phase = 'over'; st.winner = 1 - seat; st.pending = null;
       emit(st, now, 'resign', { seat: seat });
@@ -2850,7 +2862,7 @@ var CapitalCore = (function () {
     o.eventId = (st.id || 'g') + ':' + e.seq;
     o.serverTime = e.t; o.actor = actor; o.payload = payload;
     o.playAt = e.t + (dur ? RULES.fx.lead : 0); o.duration = dur;
-    if (e.type === 'defenseOpen' || e.type === 'defenseStart' || e.type === 'defenseResult') o.priority = 'high';
+    if (e.type === 'defenseOpen' || e.type === 'defenseStart' || e.type === 'defenseResult' || e.type === 'emote') o.priority = 'high';
     return o;
   }
   function publicGame(st, now) {
@@ -3028,7 +3040,7 @@ var CapitalCore = (function () {
       var t = req.cmd && req.cmd.t;
       // 버전 충돌: 화면이 본 판(ver)이 지금과 다르면 거절하고 최신 화면을 돌려줌
       // (선공 고르기는 자리 확인으로, 방어 응답은 창 번호로 따로 확인 — 동시에 눌러도 되게)
-      if (t !== 'pick' && t !== 'respond' && t !== 'ack' && t !== 'resign' && req.ver !== r.game.ver) {
+      if (t !== 'pick' && t !== 'respond' && t !== 'ack' && t !== 'resign' && t !== 'emote' && req.ver !== r.game.ver) {
         var e = new Error('화면이 최신이 아니라 다시 불러왔어요.'); e.code = 'conflict'; e.view = roomView(doc, me, now); throw e;
       }
       apply(r.game, seatOf(r, email), req.cmd, now);
