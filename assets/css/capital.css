@@ -1275,3 +1275,8 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-deck > em { position: absolute; right: -8px; top: -6px; margin: 0; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: #FFF7D6; text-align: center; line-height: 20px; font-size: .9em; box-shadow: 0 0 0 1.5px #F6DE94; }
 .cap-deck > em b { color: inherit; }
 .cap-discard > em { box-shadow: 0 0 0 1.5px #F6DE94; color: #FFF7D6; }
+/* 버린 덱은 뺌 — 쓴 카드는 왼쪽 기록에 나옴 (사용자 2026-12-20). 덱은 오른쪽 아래(내 손패 가까이, 뽑는 카드가 손으로 내려오는 자리) */
+.cap-discard { display: none; }
+.cap-side { justify-content: flex-end; }
+.cap-play { --pile: clamp(54px, 15vh, 128px); }
+.cap-side { padding-bottom: clamp(26px, 6.5vh, 44px); }
