@@ -103,7 +103,7 @@
     if (c.kind === "wild" && c.colors === "*") return { key: "wild-all", kind: "wild-all", status: ALL_WILD.ready ? "final" : "temp", asset: ALL_WILD.ready ? ALL_WILD.slot : null, slot: ALL_WILD.slot };
     if (c.kind === "wild") return { key: "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "wild", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])] };
     if (c.kind === "rent" && c.colors === "*") return { key: "rent-all", kind: "rent-all", status: ALL_RENT.ready ? "final" : "temp", asset: ALL_RENT.ready ? ALL_RENT.slot : null, slot: ALL_RENT.slot };
-    if (c.kind === "rent") return { key: "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "rent", status: RENT.ready ? "coded" : "temp", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])], slot: RENT.slot };
+    if (c.kind === "rent") return { key: "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]), kind: "rent", status: "coded", colors: c.colors.split(""), asset: [cover(c.colors[0]), cover(c.colors[1])], slot: RENT.slot };
     return null;
   }
   // 전체 매핑(단일 manifest): 카드 번호 → 디자인 key, 디자인 key → 정보 · 장수. 뒷면은 모든 카드 공통 하나.
