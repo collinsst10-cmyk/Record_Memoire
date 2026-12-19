@@ -472,3 +472,11 @@ html.is-capital .site-footer, html.is-capital .fab, html.is-capital .pg-dots { d
 .cap-alert .btn { flex: none; white-space: nowrap; }
 .cap-alert__x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--c-muted); font-size: 1.3rem; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .cap-alert { transition: none; } }
+
+/* 끌어서 놓기 (2026-12-19 v6.1) — 손패 카드를 은행 · 내 필드 · 상대 쪽 · 가운데로 */
+.cap-hand .cap-card[data-hand] { touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cap-card.is-dragging { opacity: .35; }
+.cap-ghost { position: fixed !important; left: 0; top: 0; z-index: 1000; margin: 0 !important; pointer-events: none; box-shadow: 0 14px 30px rgba(31, 58, 95, .35); will-change: transform; transition: none !important; animation: none !important; }
+.cap-play.is-dragging .is-drop-ok { outline: 2px dashed var(--morning-breeze); outline-offset: 3px; border-radius: 14px; transition: outline-color var(--motion-button) var(--motion-ease), background var(--motion-button) var(--motion-ease); }
+.cap-play.is-dragging .is-drop-hover { outline: 3px solid var(--navy); background: rgba(255, 224, 138, .35); }
+.cap-snd[aria-pressed="false"] { opacity: .6; }
