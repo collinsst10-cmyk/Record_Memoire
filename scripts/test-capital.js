@@ -142,6 +142,34 @@ ok("버전 충돌: 예전 판을 보고 보낸 명령은 거절 + 최신 화면"
   assert.ok(r.view && r.view.room.game.ver > ver);
 });
 
+ok("감정 표현: 판 · 버전은 그대로, 두 사람에게 이벤트만 · 연달아 · 없는 말 · 남의 차례에도", () => {
+  const s = started(5);
+  const ver = G(s, J).ver;
+  s.call(J, { op: "cmd", cid: "x1", ver, cmd: { t: "pick", slot: 0 } });
+  s.call(O, { op: "cmd", cid: "y1", ver, cmd: { t: "pick", slot: 1 } });
+  const seat = st(s).turn.seat, U = seat === 0 ? J : O, W = seat === 0 ? O : J;
+  const before = G(s, U), seq = before.seq;
+  // 차례가 아닌 사람이 예전 ver 로 보내도 됨
+  let r = s.call(W, { op: "cmd", cid: "e1", ver: 0, cmd: { t: "emote", k: 2 } });
+  assert.ok(!r.error, r.message);
+  const after = G(s, U);
+  assert.strictEqual(after.ver, before.ver);
+  assert.deepStrictEqual(after.hand, before.hand);
+  const e = after.log.filter((x) => x.seq > seq);
+  assert.strictEqual(e.length, 1);
+  assert.strictEqual(e[0].type, "emote"); assert.strictEqual(e[0].seat, 1 - seat); assert.strictEqual(e[0].k, 2); assert.strictEqual(e[0].priority, "high");
+  // 내 차례 명령은 그대로 통함(버전 충돌 없음)
+  assert.strictEqual(s.call(W, { op: "cmd", cid: "e2", ver: 0, cmd: { t: "emote", k: 1 } }).error, "wait");
+  s.add(C.RULES.emoteGapMs);
+  assert.ok(!s.call(W, { op: "cmd", cid: "e3", ver: 0, cmd: { t: "emote", k: 1 } }).error);
+  assert.strictEqual(s.call(U, { op: "cmd", cid: "e4", ver: 0, cmd: { t: "emote", k: C.RULES.emotes } }).error, "bad_request");
+  assert.strictEqual(s.call(U, { op: "cmd", cid: "e5", ver: 0, cmd: { t: "emote", k: 1.5 } }).error, "bad_request");
+  assert.strictEqual(s.call(X, { op: "cmd", cid: "e6", ver: 0, cmd: { t: "emote", k: 1 } }).error, "forbidden");
+  const g2 = G(s, U), disc = g2.hand.length > 7 ? g2.hand.slice(0, g2.hand.length - 7) : [];
+  assert.ok(!s.call(U, { op: "cmd", cid: "e7", ver: g2.ver, cmd: { t: "end", discard: disc } }).error);
+  assert.ok(C.census(st(s)).ok);
+});
+
 // ---------- 방어 창: 상태를 직접 짜서 시험 ----------
 function scenario(setup) {
   const s = started(11);
