@@ -4,7 +4,7 @@
  * 판정 · 비공개는 서버(CapitalCore, Code.gs) — 이 화면은 서버가 준 「내 화면」만 그리고 명령을 보냄.
  * 로비(초대 · 수락)는 보통 페이지, 경기는 화면 전체를 덮는 가로 플레이 화면(.cap-play).
  *  - 휴대폰 가로 · 아이패드 가로 · PC 기준. 휴대폰을 세로로 들면 「가로로 돌려 주세요」(아이패드 세로는 device.js 안내)
- *  - 교체 슬롯(최종 그림은 ChatGPT 제작): 카드 뒷면 2:3 assets/img/capital/card-back.webp,
+ *  - 카드 뒷면 2:3 assets/img/capital/card-back.webp(사용자 그림, v6.3.4),
  *    테이블 2:1 assets/img/capital/table.webp — 파일이 없으면 CSS 임시 바탕(capital.css)
  *  - 연출: 새 이벤트를 JJ.capitalFx.emit 으로 넘김(capital-net.js). 이 파일은 글자 알림만.
  * 최종 디자인 전 임시 UI 라 색은 사이트 팔레트 안에서 글자(A~J)로 도시를 구분함.
@@ -129,8 +129,10 @@
     const ks = all ? [] : c.colors.split("");
     const band = all ? `<span class="cap-rt__all">${ring()}</span>` : ks.map((k, i) => `<i class="cap-rt__half${i ? " is-b" : ""}" data-c="${k}"></i>`).join("");
     const pick = all ? "원하는 색 하나" : ks.map((k) => esc(colorName(k))).join(" 또는 ");
-    return open(tag, id, "cap-card--rent cap-ac cap-rt" + (all ? " cap-rt--all" : ""), opt, `--badge:${all ? "#6B4A2B" : "#805810"};--k:${kOf(d.name)}`, `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
-      head(c.value, d.name, d.label) +
+    // 임대료 카드 통째 그림(사용자 Memoire-Rent-Back.zip, 2026-12-20) — 그림 실패 시 아래 코드 앞면(onActionErr 가 --img 를 뗌)
+    const r = !opt.bare && CC().rent ? CC().rent(c) : null, img = r ? `<img class="cap-rt__card" src="${esc(r.card)}" alt="" decoding="async" draggable="false">` : "";
+    return open(tag, id, "cap-card--rent cap-ac cap-rt" + (all ? " cap-rt--all" : "") + (img ? " cap-rt--img" : ""), opt, `--badge:${all ? "#6B4A2B" : "#805810"};--k:${kOf(d.name)}`, `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
+      img + head(c.value, d.name, d.label) +
       `<span class="cap-rt__art"><span class="cap-rt__disc"><b class="cap-rt__title">RENT</b><span class="cap-rt__band">${band}<span class="cap-rt__cash">${CASH}</span></span><span class="cap-rt__pick">${pick}</span></span></span>` +
       foot(`<span class="cap-ac__ico">${all ? ONE : PEOPLE}</span><b class="cap-rt__tg">${esc(d.target)}</b>`, d.desc) + `</${tag}>`;
   }
@@ -155,7 +157,7 @@
   function onActionErr(e) {
     const img = e.target;
     if (!img || !img.classList) return;
-    const k = ["cap-ac", "cap-pc", "cap-wd", "cap-aw"].find((x) => img.classList.contains(x + "__card")) || "";
+    const k = ["cap-ac", "cap-pc", "cap-wd", "cap-aw", "cap-rt"].find((x) => img.classList.contains(x + "__card")) || "";
     if (!k) return;
     const card = img.closest("." + k);
     if (card) card.classList.remove(k + "--img");
