@@ -68,8 +68,8 @@
   }
   function actionFace(id, c, a, opt, tag) {
     const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
-    return `<${tag} class="cap-card cap-card--action cap-ac${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
-      <span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
+    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : ""}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
+      ${a.card ? `<img class="cap-ac__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
       <span class="cap-ac__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${actionIcon(a)}<i></i></span><span class="cap-ac__desc">${esc(a.desc)}</span></span></${tag}>`;
   }
@@ -145,6 +145,15 @@
       <span class="cap-card__top"><b class="cap-card__l">${esc(letter)}</b><span class="cap-card__v">$${c.value}</span></span>
       <span class="cap-card__n">${esc(c.name)}</span><span class="cap-card__s">${esc(sub(c))}</span></${tag}>`;
   }
+  // 액션 카드 통째 그림을 못 불러오면 그 카드만 예전 코드 앞면(배지 · 이름 · 동물 · 설명)으로 — 문서 전체에 한 번만
+  function onActionErr(e) {
+    const img = e.target;
+    if (!img || !img.classList || !img.classList.contains("cap-ac__card")) return;
+    const card = img.closest(".cap-ac");
+    if (card) card.classList.remove("cap-ac--img");
+    img.remove();
+  }
+  if (typeof document !== "undefined") document.addEventListener("error", onActionErr, true);
   const back = (cls) => `<span class="cap-back${cls ? " " + cls : ""}" aria-hidden="true"></span>`;
   // 서버 결과로 새로 생긴 카드만 움직임: 자리(손패 · 필드 · 버린 덱)마다 지난 그림의 카드 번호와 비교. 첫 그림 · 재접속은 움직이지 않음
   function isNew(loc, id) {

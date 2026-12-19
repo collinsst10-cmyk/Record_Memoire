@@ -1,4 +1,5 @@
 /**
+// 2026-12-20: 배포용 비밀값(FIREBASE_SERVICE_ACCOUNT) 설정 뒤 첫 배포 — 이 줄이 바뀌어 deploy.yml 이 함수를 올림.
  * MÉMOIRE CAPITAL 판정 서버 — Firebase Cloud Functions (유료 Blaze, 사용자 2026-12-20 「유료로 바꿔」)
  * ---------------------------------------------------------
  * Apps Script 판정(1~3초)을 대신함: 명령 하나 = callable `capital` 한 번 = Realtime Database 트랜잭션 한 번
