@@ -416,7 +416,7 @@
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
       <div class="cap-mine">
-        <div class="cap-who"><span class="cap-who__av is-me">${esc(nameOf(g, me).slice(-2))}</span>${setsDots(g, me)}${bank(g, me)}</div>
+        <div class="cap-who"><span class="cap-who__av is-me"${!ended && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}>${esc(nameOf(g, me).slice(-2))}</span>${setsDots(g, me)}${bank(g, me)}</div>
         <div class="cap-field" aria-label="내 부동산">${groups(g, me, true)}</div>
       </div>
       <div class="cap-hand${S.discard ? " is-discard" : ""}">${g.hand.length ? g.hand.map((id, i) => `<span class="cap-slot" data-slot="${id}" style="--i:${i};--n:${g.hand.length}">${face(id, { cls: (S.discard && S.discard.has(id) ? "is-picked" : "") + isNew("h", id), attr: " data-hand=\"1\"" })}</span>`).join("") : ""}</div>
@@ -424,7 +424,7 @@
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
       ${S.spot ? spotHtml(S.spot) : ""}
-      ${ended ? `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>` : ""}
+      ${ended ? (JJ.capitalJuice ? JJ.capitalJuice.overHtml(g, S.rv, record()) : `<div class="cap-over"><div class="cap-over__box"><p class="cap-over__t">${g.winner === me ? "승리했어요!" : `${esc(nameOf(g, g.winner))} 승리`}</p><p class="cap-over__sets">${g.sets[g.winner].map((k) => `<i data-c="${k}"></i>`).join("")}</p>${record().any ? `<p class="cap-over__rec"><span>나</span><b>${record().me.w}</b><em>:</em><b>${record().other.w}</b><span>${esc(nameOf(g, 1 - me))}</span></p>` : ""}<button class="btn btn--primary" type="button" data-close-play>로비로</button></div></div>`) : ""}
       <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p></div>`;
   }
 
@@ -686,6 +686,7 @@
     S.seenNext = { ready: 1 }; S.wildNext = {};
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
     S.seen = S.seenNext; S.wildUp = S.wildNext;
+    if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
     dealIn();
     autoPay();
     tickTimer();
@@ -780,6 +781,7 @@
     const g = G();
     if (t.matches("[data-demo-as]")) { closeSheet(); net().emu.setAs(Number(t.dataset.demoAs)); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
     if (t.matches("[data-demo-reset]")) { closeSheet(); net().demo.on(demoDoc, true); S.lastSeq = -1; S.rv = null; S.seen = null; refresh(); return; }
+    if (t.matches("[data-again-play]")) { closeSheet(); S.open = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
@@ -1105,9 +1107,11 @@
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
+      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
       refresh();
       return () => {
+        if (JJ.capitalJuice) JJ.capitalJuice.unbind();
         document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
