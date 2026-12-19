@@ -208,6 +208,61 @@
     }
   }
 
+  /* ---------- 접속 표시 (사용자 요청 2026-12-19 v6.0.2 「동시에 접속했으면 알 수 있게」) ---------- */
+  // 실시간 방식 = Firebase 접속 표시, 폴링 방식 = 서버가 마지막으로 본 시각(25초 이내면 접속 중)
+  const SEEN_MS = 25000;
+  function otherOnline() {
+    if (net().mode() === "emu") return null;
+    if (net().live && net().live()) return S.conn ? !!S.conn.other : null;
+    const seen = S.rv && S.rv.seen;
+    if (!seen) return null;
+    const t = Math.max(0, ...Object.values(seen).map(Number));
+    return !!t && S.rv.now - t < SEEN_MS;
+  }
+  function myName() {
+    const n = (S.rv && S.rv.me && S.rv.me.name) || "";
+    const ps = (JJ.config && JJ.config.people) || ["준호", "조안"];
+    return ps.find((p) => n.includes(p)) || ps[0];
+  }
+  function otherName() {
+    const ps = (JJ.config && JJ.config.people) || ["준호", "조안"];
+    const me = myName();
+    return ps.find((p) => p !== me) || "상대";
+  }
+  // 상대가 들어오면 한 번 알림
+  function notePresence() {
+    if (!S) return;
+    const on = otherOnline();
+    if (S.wasOn === false && on === true) JJ.toast(`${otherName()}이(가) 들어왔어요.`);
+    if (on != null) S.wasOn = on;
+  }
+  // 두 사람 자리(마주 보는 구성): 나 · 상대 + 접속 표시 + 지금 상태 한 줄
+  function seatsHtml(r) {
+    const on = otherOnline();
+    const me = myName(), other = otherName();
+    const tag = (who) => {
+      if (!r || r.status === "busy") return "";
+      const host = r.host === (S.rv.me && S.rv.me.email);
+      if (r.status === "invited") return (who === "me") === host ? "신청함" : host ? "수락 기다리는 중" : "신청 받음";
+      if (r.status === "active") return "경기 중";
+      return "";
+    };
+    const seat = (name, cls, state, t) => `<div class="cap-seat ${cls}">
+        <span class="cap-seat__av" aria-hidden="true">${esc(name.slice(0, 1))}<i></i></span>
+        <b class="cap-seat__name">${esc(name)}</b>
+        <span class="cap-seat__st">${state}</span>
+        ${t ? `<em class="cap-seat__tag">${esc(t)}</em>` : ""}
+      </div>`;
+    const meSt = on == null ? "나" : "나 · 접속 중";
+    const otSt = on == null ? "" : on ? "접속 중" : "자리 비움";
+    const msg = on == null ? "" : on ? "지금 둘 다 이 화면에 있어요" : `${esc(other)}이(가) 들어오면 바로 표시돼요`;
+    return `<div class="cap-seats" role="status" aria-live="polite">
+        ${seat(me, "is-me" + (on == null ? "" : " is-on"), meSt, tag("me"))}
+        <span class="cap-vs" aria-hidden="true">VS</span>
+        ${seat(other, (on ? "is-on" : on === false ? "is-away" : ""), otSt, tag("other"))}
+      </div>${msg ? `<p class="cap-seats__msg${on ? " is-on" : ""}">${msg}</p>` : ""}`;
+  }
+
   /* ---------- 로비 ---------- */
   function lobby() {
     const rv = S.rv;
@@ -224,7 +279,7 @@
     let body = "";
     if (!r) body = `<p>상대에게 대전을 신청하면, 상대가 수락하는 순간 시작돼요.</p><button class="btn btn--primary" type="button" data-op="invite">대전 신청 보내기</button>`;
     else if (r.status === "busy") body = `<p>다른 경기가 진행 중이에요.</p>`;
-    else if (r.status === "invited" && r.iAmHost) body = `<p>대전 신청을 보냈어요. 상대가 수락하면 바로 시작해요.</p><button class="btn btn--ghost" type="button" data-op="cancel">신청 취소</button>`;
+    else if (r.status === "invited" && r.iAmHost) body = `<p>대전 신청을 보냈어요. ${otherOnline() === false ? `${esc(otherName())}이(가) PLAY 화면에 들어오면 수락할 수 있어요.` : "상대가 수락하면 바로 시작해요."}</p><button class="btn btn--ghost" type="button" data-op="cancel">신청 취소</button>`;
     else if (r.status === "invited") body = `<p><b>${esc(r.names[r.host] || "상대")}</b>님이 대전을 신청했어요.</p><div class="cap-row"><button class="btn btn--primary" type="button" data-op="accept">수락</button><button class="btn btn--ghost" type="button" data-op="decline">거절</button></div>`;
     else if (r.status === "active") body = `<p>경기가 진행 중이에요. 화면을 닫거나 기기를 바꿔도 이어서 할 수 있어요(자동 저장).</p><button class="btn btn--primary" type="button" data-open-play>경기 화면 열기</button>`;
     else if (r.status === "over") {
@@ -232,8 +287,9 @@
       body = `<p><b>${esc(nameOf(g, g.winner))}</b> 승리로 끝났어요.</p><div class="cap-row"><button class="btn btn--primary" type="button" data-open-play>마지막 판 보기</button><button class="btn btn--ghost" type="button" data-op="close">닫기</button></div>`;
     }
     const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
+    const fbNote = net().reason() === "fb-fail" ? `<p class="cap-note" role="status">실시간 연결이 안 돼서 몇 초마다 확인하는 방식으로 하고 있어요.</p>` : "";
     return `<div class="cap-lobby">
-      <div class="cap-lobby__card calm-card">${body}</div>
+      <div class="cap-lobby__card cap-match calm-card">${seatsHtml(r)}<div class="cap-match__body">${body}</div>${fbNote}</div>
       ${emuBar}
       <details class="cap-rules"><summary>규칙 한눈에</summary>
         <p>선공 카드 5장($1~10 중 서로 다른 금액) 중 각자 1장 → 큰 금액이 선공. 각자 5장으로 시작, 턴마다 2장(빈손이면 5장) 뽑고 0~3장 사용, 턴 끝에 7장 초과는 골라서 버림.
@@ -246,7 +302,7 @@
   // 연결 상태(실시간 방식일 때만): 내 연결 · 상대 접속 · 다른 기기에서 열림
   function connHtml(g) {
     const c = S.conn;
-    if (!c) return "";
+    if (!c) { const on = otherOnline(); return on == null ? "" : `<span class="cap-conn${on ? " is-on" : ""}" role="status"><i></i>${esc(nameOf(g, 1 - g.me))} ${on ? "접속 중" : "자리 비움"}</span>`; }
     if (c.takenOver) return `<span class="cap-conn is-off" role="status">다른 기기에서 열었어요 <button class="cap-x cap-x--txt" type="button" data-takeback>여기서 하기</button></span>`;
     if (!c.connected) return `<span class="cap-conn is-off" role="status">다시 연결하는 중…</span>`;
     return `<span class="cap-conn${c.other ? " is-on" : ""}" role="status"><i></i>${esc(nameOf(g, 1 - g.me))} ${c.other ? "접속 중" : "자리 비움"}</span>`;
@@ -424,6 +480,7 @@
     const g = rv.room && rv.room.game;
     const prev = G();
     S.rv = rv;
+    notePresence();
     if (g) {
       const fresh = g.log.filter((e) => e.seq > S.lastSeq);
       if (S.lastSeq >= 0 && fresh.length) {
@@ -629,10 +686,12 @@
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
       const offSub = net().subscribe ? net().subscribe((v) => apply(v)) : () => {};
-      const offStat = net().onStatus ? net().onStatus((c) => { if (!S) return; const n = { connected: !!c.connected, takenOver: !!c.takenOver, other: !!c.other }; if (JSON.stringify(S.conn) !== JSON.stringify(n)) { S.conn = n; draw(); } }) : () => {};
+      const offStat = net().onStatus ? net().onStatus((c) => { if (!S) return; const n = c ? { connected: !!c.connected, takenOver: !!c.takenOver, other: !!c.other } : null; if (JSON.stringify(S.conn) !== JSON.stringify(n)) { S.conn = n; notePresence(); draw(); } }) : () => {};
+      document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
       draw();
       refresh();
       return () => {
+        document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
         document.removeEventListener("visibilitychange", onVis);
         offRemote(); offSub(); offStat();

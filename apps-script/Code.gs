@@ -1962,16 +1962,32 @@ function capitalPush_(doc, prevGid, prevSeq) {
     return res.getResponseCode() < 300;
   } catch (e) { return false; }
 }
+// 폴링 방식의 접속 표시(2026-12-19 v6.0.2): 부를 때마다 「마지막으로 본 시각」을 캐시에 두고, 상대 것을 돌려줌(저장 · 잠금 없음)
+function capitalSeen_(email) {
+  const out = {};
+  try {
+    const cache = CacheService.getScriptCache(), now = Date.now();
+    cache.put('capSeen:' + email, String(now), 120);
+    (CONFIG.ALLOWED_EMAILS || []).forEach(function (x) {
+      const e = String(x).toLowerCase();
+      if (e === email) return;
+      const v = cache.get('capSeen:' + e);
+      if (v) out[e] = Number(v);
+    });
+  } catch (e) {}
+  return out;
+}
 function capital_(p, user) {
   const email = String(user.email || '').toLowerCase();
   const run = function (doc, req) {
     return CapitalCore.handle(doc, user, req || p, Date.now(), CONFIG.ALLOWED_EMAILS, Math.floor(Math.random() * 4294967296));
   };
   try {
+    const seen = (p.op === 'tick' || p.peek) ? {} : capitalSeen_(email);   // peek = 다른 메뉴의 신청 알림 확인(접속에 안 셈)
     // 화면 새로 고침(state)은 잠그지 않고 읽기만 — 방어 창 마감 처리처럼 바뀔 게 있으면 잠그고 다시
     if ((p.op || 'state') === 'state') {
       const r0 = run(capitalRead_());
-      if (!r0.changed) return { ok: true, capital: r0.view, live: capitalLiveOn_() };
+      if (!r0.changed) return { ok: true, capital: r0.view, live: capitalLiveOn_(), seen: seen };
     }
     const lock = LockService.getScriptLock();
     lock.waitLock(10000);
@@ -1995,7 +2011,7 @@ function capital_(p, user) {
       const changed = r.changed || sidChanged;
       let live = capitalLiveOn_();
       if (changed) { capitalWrite_(doc); if (live) live = capitalPush_(doc, prevGid, prevSeq); }
-      return { ok: true, capital: r.view, dup: !!r.dup, live: live };
+      return { ok: true, capital: r.view, dup: !!r.dup, live: live, seen: seen };
     } finally {
       lock.releaseLock();
     }
