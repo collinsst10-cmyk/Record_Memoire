@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120">
+  <!-- 지도 위 은은한 나침반(갈색 잉크) -->
+  <g fill="none" stroke="#6B4B2E" stroke-opacity=".55">
+    <circle r="30" stroke-width=".8"/><circle r="26" stroke-width=".5" stroke-dasharray="1.2 2.4"/>
+  </g>
+  <g stroke="#6B4B2E" stroke-width=".7" stroke-linejoin="round" stroke-opacity=".75">
+    <path d="M0-44L5-5 0 0z" fill="#8A6A45"/><path d="M0-44L-5-5 0 0z" fill="#E6D5B5"/>
+    <path d="M0 44L-5 5 0 0z" fill="#8A6A45"/><path d="M0 44L5 5 0 0z" fill="#E6D5B5"/>
+    <path d="M44 0L5 5 0 0z" fill="#8A6A45"/><path d="M44 0L5-5 0 0z" fill="#E6D5B5"/>
+    <path d="M-44 0L-5-5 0 0z" fill="#8A6A45"/><path d="M-44 0L-5 5 0 0z" fill="#E6D5B5"/>
+    <g transform="rotate(45)"><path d="M0-26L3-3 0 0z" fill="#8A6A45"/><path d="M0-26L-3-3 0 0z" fill="#E6D5B5"/><path d="M0 26L-3 3 0 0z" fill="#8A6A45"/><path d="M0 26L3 3 0 0z" fill="#E6D5B5"/><path d="M26 0L3 3 0 0z" fill="#8A6A45"/><path d="M26 0L3-3 0 0z" fill="#E6D5B5"/><path d="M-26 0L-3-3 0 0z" fill="#8A6A45"/><path d="M-26 0L-3 3 0 0z" fill="#E6D5B5"/></g>
+  </g>
+  <circle r="2.2" fill="#6B4B2E" fill-opacity=".8"/>
+  <g fill="#6B4B2E" fill-opacity=".75" font-family="Georgia, 'Times New Roman', serif" font-size="9" text-anchor="middle">
+    <text y="-48">N</text><text y="56">S</text><text x="53" y="3">E</text><text x="-53" y="3">W</text>
+  </g>
+</svg>

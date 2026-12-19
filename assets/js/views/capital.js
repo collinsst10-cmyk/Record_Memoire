@@ -239,15 +239,22 @@
     return `<span class="cap-sets" aria-label="완성 세트 ${n}/${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("")}</span>`;
   }
 
-  // 상태 판(사용자 2026-12-20 「상태창 · 상단 하단으로 · 몇 달러 · 승리 진행률」): 상대는 판 위 가운데, 나는 판 아래 가운데
-  //  이름 · 가진 돈(누르면 은행 내역) · 승리 진행(완성 세트 n/필요) · 상대는 손패 장수
+  // 현황판(사용자 2026-12-20 「상태창 · 몇 달러 · 승리 진행률」 → 2026-12-20 지도판 개편): 네이비 가죽 명판 + 황동 테
+  //  [이름] [보유금액 골드 캡슐(누르면 은행 내역)] [세트 진행 3칸] [n/3] — 상대는 오른쪽에 「손패 카드 그림」(뒷면 아이콘 · 장 수만큼, 글자 숫자 없음)
+  //  지금 차례인 사람의 명판은 황동 테가 은은히 빛남(is-turn). 아바타 동그라미는 뺌.
+  const HAND_ICONS = 10;   // 이보다 많으면 마지막 칸이 「+n」 겹친 카드
   function statHtml(g, seat, mine) {
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().RULES.setsToWin;
     const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
-    return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}">
-      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><i class="cap-stat__av${mine ? " is-me" : ""}">${esc(nameOf(g, seat).slice(-2, -1) || nameOf(g, seat).slice(0, 1))}</i><b>${esc(nameOf(g, seat))}</b></span>
+    const turn = g.phase === "play" && g.turn && g.turn.seat === seat;
+    const on = !mine ? otherOnline() : null;
+    const hc = g.handCount[seat], shown = Math.min(hc, HAND_ICONS);
+    const hand = mine ? "" : `<span class="cap-stat__hand" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장" style="--n:${shown}">${Array.from({ length: shown }, (_, j) => `<i class="cap-stat__card" data-hc="${j}" style="--j:${j}"></i>`).join("")}${hc > HAND_ICONS ? `<em class="cap-stat__more">+${hc - HAND_ICONS}</em>` : ""}</span>`;
+    return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}${turn ? " is-turn" : ""}">
+      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><b>${esc(nameOf(g, seat))}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${sumIds(ids)} · ${ids.length}장"><small>$</small><b>${sumIds(ids)}</b></button>
       <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar">${segs}</span><em>${n}<small>/${need}</small></em></span>
+      ${hand}
     </div>`;
   }
 
@@ -293,8 +300,10 @@
     }
     return out;
   }
+  // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
   function histHtml(g) {
-    return `<ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).map((e) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</li>`).join("")}</ol>`;
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><b class="cap-hist__n" aria-hidden="true">${i + 1}</b>${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</li>`).join("")}</ol>
+      <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
   /* ---------- 접속 표시 (사용자 요청 2026-12-19 v6.0.2 「동시에 접속했으면 알 수 있게」) ---------- */
@@ -414,50 +423,71 @@
     return `<span class="cap-conn${c.other ? " is-on" : ""}" role="status"><i></i>${esc(nameOf(g, 1 - g.me))} ${c.other ? "접속 중" : "자리 비움"}</span>`;
   }
 
-  /* ---------- 플레이 화면 ---------- */
+  /* ---------- 플레이 화면 = 빈티지 세계지도 판 (사용자 2026-12-20 「게임 인터페이스 전면 리디자인」 A안) ----------
+   * 층: 00 바깥 · 01 양피지 지도(world-map.webp) · 02 호두나무 틀 + 황동 모서리 · 03 부동산 · 04 현황판 · 기록 · 턴 종료 · 05 손패 · 06 연출 · 07 창.
+   * 그림(지도 · 나무 · 가죽 · 황동)은 assets/img/capital/board/ — 카드 · 단추 · 숫자는 모두 화면에서 그림(배경 한 장에 합성하지 않음).
+   * 배치 값은 capital-map.css 의 변수(--fr 틀 두께 · --line 가운데 선 · --hv 손패 높이 …) 한 곳.
+   * 나는 늘 아래 · 상대는 늘 위. 일반 머리 줄(.cap-top)은 없애고 나가기 · 소리 · 음성 · 기권은 오른쪽 위 황동 톱니 메뉴. */
+  const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>';
+  const DECK_ICO = '<svg viewBox="0 0 28 22" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="15" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11" y="2.5" width="11" height="15" rx="1.6" transform="rotate(7 16.5 10)"/></svg>';
+  function menuHtml(g, ended) {
+    const vs = JJ.capitalVoice ? JJ.capitalVoice.state().st : "off";
+    const voiceOn = vs !== "off";
+    const snd0 = JJ.capitalSound && JJ.capitalSound.on();
+    const bgm = !!(JJ.capitalSound && JJ.capitalSound.bgm && JJ.capitalSound.bgm.on());
+    const arm = S.resignArm && Date.now() - S.resignArm < 3000;
+    return `<div class="cap-menu${S.menu ? " is-open" : ""}">
+      ${voiceOn && !S.menu && JJ.capitalVoice ? `<span class="cap-menu__live">${JJ.capitalVoice.html()}</span>` : ""}
+      ${S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, g.me))}</span>` : ""}
+      <button class="cap-gear" type="button" data-menu aria-expanded="${S.menu ? "true" : "false"}" aria-label="설정 메뉴">${GEAR}</button>
+      ${S.menu ? `<div class="cap-menu__panel" role="menu">
+        <button class="cap-menu__it" type="button" role="menuitem" data-close-play><span class="cap-menu__ic">←</span>나가기<small>대기 화면</small></button>
+        <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-music aria-checked="${bgm}"><span class="cap-menu__ic">${MUSIC}</span>배경음악<i class="cap-menu__sw${bgm ? " is-on" : ""}"></i></button>
+        <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-sound aria-checked="${snd0 ? "true" : "false"}"><span class="cap-menu__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>효과음<i class="cap-menu__sw${snd0 ? " is-on" : ""}"></i></button>
+        <div class="cap-menu__voice">${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div>
+        ${connHtml(g)}
+        ${ended ? "" : `<button class="cap-menu__it cap-menu__it--resign${arm ? " is-armed" : ""}" type="button" role="menuitem" data-resign><span class="cap-menu__ic">⚑</span>${arm ? "한 번 더 누르면 기권" : "기권"}</button>`}
+      </div>` : ""}
+    </div>`;
+  }
   function playHtml() {
     const g = G();
     const me = g.me, op = 1 - me;
     const t = g.turn, myTurn = t && t.seat === me && g.phase === "play";
     const p = g.pending;
     const ended = g.phase === "over";
-    const backs = Math.min(g.handCount[op], 9);
-    // 남은 장 수는 글 대신 점 세 개(사용자 「불필요한 텍스트는 줄이고」 v6.1)
-    const left = myTurn ? `<span class="cap-left" aria-label="${t.left}장 더">${Array.from({ length: K().RULES.playsPerTurn }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
-    const turnText = ended ? `${esc(nameOf(g, g.winner))} 승리` : g.phase === "first" ? "선공 정하기" : myTurn ? `내 차례${left}` : `${esc(nameOf(g, op))} 차례`;
-    // 차례 시간(서버 시계 · v6.1): 남은 초 + 가는 막대, 공격 · 지불 중에는 멈춤
+    const per = K().RULES.playsPerTurn || 3;
+    // 남은 행동 = 턴 종료 위 황동 램프 3개(지금 차례인 사람의 남은 수만 켜짐) — 세트 진행(현황판)과 다른 정보
+    const lamps = g.phase === "play" && t ? `<span class="cap-lamps${myTurn ? "" : " is-theirs"}" role="img" aria-label="${myTurn ? "내" : esc(nameOf(g, op))} 남은 행동 ${t.left}/${per}">${Array.from({ length: per }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
+    // 차례 시간(서버 시계): 램프 옆 작은 숫자 + 가는 막대, 공격 · 지불 중에는 멈춤
     const clk = !ended && g.phase === "play" && t && t.deadline ? `<span class="cap-clock${myTurn ? " is-mine" : ""}${t.paused != null ? " is-paused" : ""}" data-turn-dl="${t.deadline}" data-turn-paused="${t.paused != null ? t.paused : ""}" data-mine="${myTurn ? 1 : 0}" role="timer" aria-label="차례 남은 시간"><i><b></b></i><em data-turn-sec></em></span>` : "";
     const log = g.log.slice(-4).map((e) => describe(e, g)).filter(Boolean).reverse();
+    const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
-      <div class="cap-top">
-        <button class="cap-x" type="button" data-close-play aria-label="경기 화면 닫기">←</button>
-        <span class="cap-top__title">MÉMOIRE <i>CAPITAL</i></span>
-        <span class="cap-top__turn${myTurn ? " is-mine" : ""}">${turnText}</span>${clk}
-        ${S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, me))}</span>` : ""}
-        ${connHtml(g)}
-        ${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}
-        ${musicBtn("cap-x")}
-        <button class="cap-x cap-snd" type="button" data-sound aria-pressed="${JJ.capitalSound && JJ.capitalSound.on() ? "true" : "false"}" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${JJ.capitalSound && JJ.capitalSound.on() ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>' : '<path d="m16 9 5 6m0-6-5 6"/>'}</svg></button>
-        <button class="cap-x cap-x--txt" type="button" data-resign${ended ? " hidden" : ""}>기권</button>
+      <div class="cap-tbl" aria-hidden="true">
+        <i class="cap-tbl__map"></i><i class="cap-tbl__compass"></i>
+        <i class="cap-tbl__line"><span>MÉMOIRE CAPITAL</span></i>
+        <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
+        <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
       ${histHtml(g)}
-      <div class="cap-board" aria-hidden="true"></div>
       <div class="cap-opp">
-        <div class="cap-ohand" aria-label="${esc(nameOf(g, op))} 손패 ${g.handCount[op]}장" style="--n:${backs}">${Array.from({ length: backs }, (_, j) => `<span class="cap-ohand__c" style="--j:${j}">${back("")}</span>`).join("")}<b class="cap-ohand__n">${g.handCount[op]}</b></div>
         <div class="cap-field" aria-label="${esc(nameOf(g, op))} 부동산">${groups(g, op, false)}</div>
-      </div>
-      <div class="cap-side">
-        <div class="cap-pile">${deckHtml(g)}
-          <span class="cap-discard">${g.discardTop != null ? face(g.discardTop, { tag: "span", cls: "cap-card--pile" + isNew("d", g.discardTop) }) : `<span class="cap-card cap-card--none">버린 덱</span>`}<em>${g.discardCount}</em></span></div>
-        ${endBtn(g, myTurn && !p)}
-        ${S.discard ? `<button class="btn btn--ghost cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
-        <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
       <div class="cap-mine">
         <div class="cap-field" aria-label="내 부동산">${groups(g, me, true)}</div>
       </div>
+      <div class="cap-side">
+        <span class="cap-side__top">${lamps}${clk}</span>
+        ${endBtn(g, myTurn && !p)}
+        <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span>덱 <b>${g.deckCount}</b>장</span>
+        ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
+        <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+      </div>
       <div class="cap-hand${S.discard ? " is-discard" : ""}">${g.hand.length ? g.hand.map((id, i) => `<span class="cap-slot" data-slot="${id}" style="--i:${i};--n:${g.hand.length}">${face(id, { cls: (S.discard && S.discard.has(id) ? "is-picked" : "") + isNew("h", id), attr: " data-hand=\"1\"" })}</span>`).join("") : ""}</div>
       ${statHtml(g, op, false)}${statHtml(g, me, true)}
+      ${menuHtml(g, ended)}
+      ${warn ? `<div class="cap-warn">${connHtml(g)}</div>` : ""}
       ${pendingHtml(g)}
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
@@ -466,15 +496,17 @@
       <div class="cap-rotate" role="alert"><p>가로로 돌려 주세요</p><button class="cap-rotate__back" type="button" data-close-play>← 대기 화면</button></div>`;
   }
 
-  // 턴 끝 = 두 면 메달(앞 금빛 END TURN · 뒤 네이비 OPPONENT) — 차례가 바뀌면 뒤집힘 (사용자 2026-12-20 「영어로 · 누르면 뒤집어지는 이펙트」)
+  // 턴 종료 = 가로로 긴 황동 명판(이중 테 · 양쪽 리벳) 두 면 — 앞 「턴 종료」(내 차례 · 골드) · 뒤 「상대 차례」(채도 낮춤), 차례가 바뀌면 세로로 뒤집힘
+  // (사용자 2026-12-20 지도판 개편 「턴 종료 · 가로 명판 · 원형 장식 제거」 — 이전 END TURN 타원 메달을 대신함)
   function endBtn(g, mine) {
     const now = Date.now();
     if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd("slam"); }
     S.endWas = mine;
     const flip = S.endFlip && now < S.endFlip;
     const ready = mine && g.turn.left <= 0;
-    const a = S.discard ? `DISCARD<small>${S.discard.size} / ${g.hand.length - K().RULES.handLimit}</small>` : `END<small>TURN</small>`;
-    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}" type="button" data-end ${mine ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 끝" : "턴 끝") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a">${a}</span><span class="cap-end__f cap-end__f--b">ENEMY<small>TURN</small></span></span></button>`;
+    const a = S.discard ? `버리기 <small>${S.discard.size}/${g.hand.length - K().RULES.handLimit}</small>` : `턴 종료`;
+    const busy = S.busy ? " is-busy" : "";
+    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i>${a}<i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i>상대 차례<i class="cap-end__rv"></i></span></span></button>`;
   }
 
   function firstHtml(g) {
@@ -653,17 +685,55 @@
     if (S && S.layer && S.layer.querySelector(".is-played") && !S.busy) draw();   // 끌어 놓고 고르는 창을 닫으면 카드를 손패로
   }
 
-  // 필드를 한 화면에(사용자 2026-12-20 「한 눈에 보게 · 스크롤 하게 하지마」): 넘치면 메달 크기(--fit)를 줄여 폭에 맞춤
+  // 필드를 한 화면에(사용자 2026-12-20 「한 눈에 보게 · 스크롤 하게 하지마」 → 지도판 개편 「간격 → 겹침 → 크기 순, 너무 작아지면 두 줄」)
+  //  1) 세트 사이 간격(--fgap)을 줄이고 2) 같은 세트 겹침(--ovk)을 늘리고 3) 메달 크기(--fit)를 줄임. 크기가 62% 아래로 가면 두 줄이 더 크면 두 줄.
   function fitFields() {
     if (!S || !S.layer) return;
-    S.layer.querySelectorAll(".cap-field").forEach((f) => {
-      f.style.setProperty("--fit", "1");
-      for (let i = 0; i < 3; i++) {
-        const over = f.scrollWidth - f.clientWidth;
-        if (over <= 1) break;
+    const over = (f) => f.scrollWidth - f.clientWidth > 1 || f.scrollHeight - f.clientHeight > 1;
+    const shrink = (f, from) => {
+      f.style.setProperty("--fit", String(from));
+      for (let i = 0; i < 6 && over(f); i++) {
         const cur = Number(f.style.getPropertyValue("--fit")) || 1;
-        f.style.setProperty("--fit", String(Math.max(0.35, cur * (f.clientWidth / f.scrollWidth) * 0.97).toFixed(3)));
+        const k = Math.min(f.clientWidth / Math.max(1, f.scrollWidth), f.clientHeight / Math.max(1, f.scrollHeight));
+        f.style.setProperty("--fit", String(Math.max(0.3, cur * Math.min(0.98, k * 0.98)).toFixed(3)));
       }
+      return Number(f.style.getPropertyValue("--fit"));
+    };
+    // 손패 너비: 오른쪽 아래 내 현황판 왼쪽 끝까지(가운데 정렬이라 양쪽 같게) — 카드 겹침이 그만큼 늘어남
+    const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand");
+    if (meP && hand && S.layer.classList.contains("is-map")) {
+      const r = meP.getBoundingClientRect(), W = S.layer.clientWidth;
+      if (r.width) hand.style.setProperty("--hmax", Math.max(160, Math.round(2 * (r.left - W / 2 - 58))) + "px");
+    }
+    S.layer.querySelectorAll(".cap-field").forEach((f) => {
+      f.classList.remove("is-2row");
+      f.style.setProperty("--fgap", "1"); f.style.setProperty("--ovk", "1"); f.style.setProperty("--fit", "1");
+      if (!over(f)) return;
+      f.style.setProperty("--fgap", "0.45");
+      if (!over(f)) return;
+      f.style.setProperty("--ovk", "1.35");
+      if (!over(f)) return;
+      const one = shrink(f, 1);
+      if (one >= 0.62 || f.children.length < 4) return;
+      f.classList.add("is-2row");
+      const two = shrink(f, 0.62);
+      if (two <= one) { f.classList.remove("is-2row"); shrink(f, 1); }
+    });
+  }
+  // 부드러운 재배치(FLIP): 다시 그리기 전 자리를 재 두고, 바뀐 만큼 거꾸로 옮겼다가 제자리로 — 세트 묶음 · 기록 카드
+  function flipFirst() {
+    if (!S || !S.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const m = new Map();
+    S.layer.querySelectorAll(".cap-grp[data-grp], .cap-hist li[data-hist]").forEach((el) => m.set(el, el.getBoundingClientRect()));
+    return m;
+  }
+  function flipPlay(m) {
+    if (!m) return;
+    m.forEach((r0, el) => {
+      if (!el.isConnected || !el.animate) return;
+      const r = el.getBoundingClientRect(), dx = r0.left - r.left, dy = r0.top - r.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
     });
   }
   // 현금으로 낼 묶음: 금액 이상 중 가장 적게 넘치는 것(같으면 장 수 적게) — 은행 합계가 모자라면 null
@@ -881,7 +951,7 @@
     if (!want) { if (S.layer) { S.layer.remove(); S.layer = null; } return; }
     if (!S.layer) {
       S.layer = document.createElement("div");
-      S.layer.className = "cap-play";
+      S.layer.className = "cap-play is-map";
       S.layer.setAttribute("role", "application");
       S.layer.setAttribute("aria-label", "MÉMOIRE CAPITAL 경기 화면");
       S.layer.addEventListener("click", onClick);
@@ -895,11 +965,13 @@
       document.body.appendChild(S.layer);
     }
     S.seenNext = { ready: 1 }; S.wildNext = {};
+    const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
     dealIn();
     fitFields();
+    flipPlay(fl);
     autoPay();
     tickTimer();
     turnClock();
@@ -983,6 +1055,14 @@
 
   /* ---------- 입력 ---------- */
   function onClick(e) {
+    // 톱니 메뉴: 톱니로 열고 닫음 · 메뉴 밖을 누르면 닫힘(그 누르기는 그대로 처리)
+    if (S && e.target.closest("[data-menu]")) { S.menu = !S.menu; snd("pick"); draw(); return; }
+    if (S && S.menu && !e.target.closest(".cap-menu__panel")) { S.menu = false; draw(); }
+    if (S && e.target.closest("[data-hist-all]") && G()) {
+      // 전체 공개 기록(서버가 준 공개 기록만 — 상대 손패 · 덱은 원래 없음)
+      const g = G(), rows = g.log.slice().reverse().map((x) => describe(x, g)).filter(Boolean).slice(0, 60).map((x, i) => [String(i + 1), x]);
+      return openSheet("경기 기록", [], "", null, rows.length ? rows : [["기록", "아직 없어요"]]);
+    }
     const h = e.target.closest("[data-hist]");
     if (h && S && G()) {
       const g = G(), ev = g.log.find((x) => String(x.seq) === h.dataset.hist);
@@ -1001,11 +1081,11 @@
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
-    if (t.matches("[data-music]")) { toggleMusic(); return; }
+    if (t.matches("[data-music]")) { toggleMusic(); draw(); return; }
     if (t.matches("[data-sound]")) { if (JJ.capitalSound) JJ.capitalSound.toggle(); draw(); return; }
     if (t.matches("[data-resign]")) {
       if (S.resignArm && Date.now() - S.resignArm < 3000) { S.resignArm = 0; send({ t: "resign" }, t); }
-      else { S.resignArm = Date.now(); JJ.toast("한 번 더 누르면 기권해요."); }
+      else { S.resignArm = Date.now(); JJ.toast("한 번 더 누르면 기권해요."); draw(); setTimeout(() => S && draw(), 3100); }
       return;
     }
     if (t.matches("[data-pick]")) return send({ t: "pick", slot: Number(t.dataset.pick) }, t);
@@ -1084,7 +1164,9 @@
     if (!el || !S.layer.contains(el)) return null;
     const g = G();
     const bankEl = el.closest(".cap-bank");
-    if (bankEl) return Number(bankEl.dataset.bank) === g.me ? { kind: "bank", el: bankEl } : { kind: "opp", el: el.closest(".cap-opp") || bankEl };
+    if (bankEl) return Number(bankEl.dataset.bank) === g.me ? { kind: "bank", el: bankEl.closest(".cap-stat") || bankEl } : { kind: "opp", el: el.closest(".cap-stat--op") || bankEl };
+    if (el.closest(".cap-stat--me")) return { kind: "bank", el: el.closest(".cap-stat--me") };
+    if (el.closest(".cap-stat--op")) return { kind: "opp", el: el.closest(".cap-stat--op") };
     const mine = el.closest(".cap-mine");
     if (mine) { const gr = el.closest(".cap-grp"); return { kind: "mine", el: gr || mine, gid: gr ? gr.dataset.grp : null, color: gr ? gr.dataset.c : null }; }
     const opp = el.closest(".cap-opp");
@@ -1143,7 +1225,13 @@
     try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
     void zr;
   }
-  function dropOptions(id, z) { return choices(id).filter((it) => it[1] && fits(id, it[1], z)); }
+  // 다른 색 묶음 위에 놓아도 그 쪽(내 필드 · 상대 쪽) 전체로 다시 맞춰 봄 — 정말 놓을 수 없는 곳만 제자리로
+  function dropOptions(id, z) {
+    const list = choices(id).filter((it) => it[1] && fits(id, it[1], z));
+    if (list.length || !z || (z.kind !== "mine" && z.kind !== "opp") || (!z.gid && z.cardId == null)) return list;
+    const wide = { kind: z.kind };
+    return choices(id).filter((it) => it[1] && fits(id, it[1], wide));
+  }
   function canDrag() {
     const g = G();
     return g && g.phase === "play" && !S.discard && !S.busy && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
@@ -1173,7 +1261,7 @@
       // 놓을 수 있는 곳 미리 표시
       const g = G();
       const zs = [
-        [S.layer.querySelector(`.cap-mine .cap-bank[data-bank="${g.me}"]`), { kind: "bank" }],
+        [S.layer.querySelector(".cap-stat--me"), { kind: "bank" }],
         [S.layer.querySelector(".cap-mine .cap-field"), { kind: "mine" }],
         [S.layer.querySelector(".cap-opp"), { kind: "opp" }],
         [S.layer.querySelector(".cap-pile"), { kind: "table" }],

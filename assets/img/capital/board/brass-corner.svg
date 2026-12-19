@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- MÉMOIRE CAPITAL 판 모서리 황동 장식(왼쪽 위 기준 · 다른 모서리는 CSS 로 뒤집음) -->
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7E2A6"/><stop offset=".32" stop-color="#C9A55E"/><stop offset=".55" stop-color="#8A6A32"/><stop offset=".78" stop-color="#D4B470"/><stop offset="1" stop-color="#6E5226"/>
+    </linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3C8" stop-opacity=".9"/><stop offset="1" stop-color="#FFF3C8" stop-opacity="0"/></linearGradient>
+    <radialGradient id="r" cx=".38" cy=".32" r=".7"><stop offset="0" stop-color="#FFF1C0"/><stop offset=".45" stop-color="#C9A55E"/><stop offset="1" stop-color="#5A4220"/></radialGradient>
+    <filter id="s" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="1.2" dy="2.2" stdDeviation="1.8" flood-color="#120A05" flood-opacity=".7"/></filter>
+  </defs>
+  <g filter="url(#s)">
+    <!-- L 자 덮개 -->
+    <path d="M4 4H86c3 0 5 2 5 5 0 6-6 9-12 9H30c-7 0-12 5-12 12v49c0 6-3 12-9 12-3 0-5-2-5-5z" fill="url(#b)" stroke="#3A2810" stroke-width="1.3"/>
+    <!-- 말린 덩굴 -->
+    <path d="M30 30c10-4 22 0 26 9 3 7-2 14-9 13-6-1-7-8-2-10" fill="none" stroke="url(#b)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M30 30c10-4 22 0 26 9 3 7-2 14-9 13-6-1-7-8-2-10" fill="none" stroke="#3A2810" stroke-width="1" stroke-linecap="round" opacity=".6"/>
+    <path d="M56 20c12-2 22 3 24 10M20 56c-2 12 3 22 10 24" fill="none" stroke="url(#b)" stroke-width="3.4" stroke-linecap="round"/>
+    <!-- 리벳 -->
+    <circle cx="14" cy="14" r="6.4" fill="url(#r)" stroke="#3A2810" stroke-width="1"/>
+    <circle cx="70" cy="11" r="3.2" fill="url(#r)" stroke="#3A2810" stroke-width=".8"/>
+    <circle cx="11" cy="70" r="3.2" fill="url(#r)" stroke="#3A2810" stroke-width=".8"/>
+  </g>
+  <path d="M7 6H84" stroke="url(#e)" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+  <path d="M6 7V86" stroke="#FFF3C8" stroke-width="1.2" stroke-linecap="round" opacity=".55"/>
+</svg>
