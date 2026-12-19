@@ -618,6 +618,25 @@ ok("카드 106장 매핑(manifest): 모든 카드에 디자인 하나 · 중복�
   C.CARDS.forEach((c, id) => { if (c.kind === "cash") assert.ok(A.MONEY[c.value], "돈 색 없음 $" + c.value); assert.ok(A.name(C, id), "이름 없음 " + id); });
   assert.ok(fs.existsSync(path.join(__dirname, "..", A.BACK.img)));
 });
+ok("승패 기록(v6.1): 끝난 순간 한 번만 · 닫고 새로 해도 쌓임 · 예전 기록으로 처음 값", () => {
+  const s = started(5);
+  const ver = G(s, J).ver;
+  s.call(J, { op: "cmd", cid: "p1", ver, cmd: { t: "pick", slot: 0 } });
+  s.call(O, { op: "cmd", cid: "p2", ver, cmd: { t: "pick", slot: 1 } });
+  assert.ok(!cmd(s, O, { t: "resign" }).error);
+  let v = V(s, J);
+  assert.deepStrictEqual(v.stats[J.email], { w: 1, l: 0 });
+  assert.deepStrictEqual(v.stats[O.email], { w: 0, l: 1 });
+  V(s, O); V(s, J);   // 다시 읽어도 늘지 않음
+  s.call(J, { op: "close", cid: "x1" });
+  assert.strictEqual(V(s, O).stats[J.email].w, 1);
+  // 기록 칸이 없던 저장본: 지난 경기 목록으로 처음 값
+  const doc = { room: null, past: [{ result: "win", host: J.email, guest: O.email, winner: O.email }, { result: "declined", host: J.email, guest: O.email, winner: null }] };
+  const r = C.handle(doc, J, { op: "state" }, 1, ALLOWED, 1);
+  assert.deepStrictEqual(r.view.stats[O.email], { w: 1, l: 0 });
+  assert.deepStrictEqual(r.view.stats[J.email], { w: 0, l: 1 });
+});
+
 console.log(`통과 ${pass}개`);
 
 // ---------- Apps Script 서버 흉내: Code.gs 를 그대로 읽어 capital_ (속성 나눠 저장 · 캐시 · 잠금) ----------

@@ -2736,7 +2736,7 @@ var CapitalCore = (function () {
   }
   // 저장용으로 나누기: pub(공개 방 · 공개 게임) · priv[이메일](손패 등) — 서버만 doc 전체를 가짐
   function split(doc, now) {
-    var r = doc.room, pub = { past: (doc.past || []).slice(-5), room: null }, priv = {};
+    var r = doc.room, pub = { past: (doc.past || []).slice(-5), stats: doc.stats || {}, room: null }, priv = {};
     if (r && r.status !== 'closed') {
       pub.room = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names, createdAt: r.createdAt, game: r.game ? publicGame(r.game, now) : null };
       if (r.game) [0, 1].forEach(function (s) { priv[r.game.players[s].email] = privateGame(r.game, s); });
@@ -2746,7 +2746,7 @@ var CapitalCore = (function () {
   // pub + 내 priv → 화면이 쓰는 방 화면 (예전 roomView 와 같은 모양)
   function assemble(pub, priv, user, now) {
     var me = String(user.email).toLowerCase();
-    var base = { now: now, me: { email: me, name: user.name }, past: (pub && pub.past) || [] };
+    var base = { now: now, me: { email: me, name: user.name }, past: (pub && pub.past) || [], stats: (pub && pub.stats) || {} };
     var r = pub && pub.room;
     if (!r) return Object.assign(base, { room: null });
     if (r.host !== me && r.guest !== me) return Object.assign(base, { room: { status: 'busy' } });
@@ -2758,6 +2758,7 @@ var CapitalCore = (function () {
   // req: { op, cid, ver, cmd, guest }, allowed: 허용된 두 이메일(서버 설정), seed: 서버가 만든 난수
   function handle(doc, user, req, now, allowed, seed) {
     if (!doc.past) doc.past = [];
+    if (!doc.stats) doc.stats = seedStats(doc);
     // 마감 신호(tick) — 사람 조작 없이 마감만 처리
     if (user && user.system) {
       var rr = doc.room, ch = false;
@@ -2838,6 +2839,24 @@ var CapitalCore = (function () {
     var r = doc.room;
     if (r.status !== 'active') return;
     r.status = 'over'; r.endedAt = now; r.result = 'win';
+    var g = r.game;
+    if (g && g.winner != null) countWin(doc, g.players[g.winner].email, g.players[1 - g.winner].email);
+  }
+  // 승패 기록(사용자 「승패도 기록하게」 2026-12-19 v6.1): 이메일마다 { w, l } — 끝난 순간 한 번만 셈(기권 포함)
+  function countWin(doc, win, lose) {
+    var st = doc.stats = doc.stats || {};
+    st[win] = st[win] || { w: 0, l: 0 }; st[lose] = st[lose] || { w: 0, l: 0 };
+    st[win].w++; st[lose].l++;
+  }
+  // 기록이 생기기 전에 끝난 경기(지난 경기 목록 · 지금 끝나 있는 방)로 처음 값을 만듦
+  function seedStats(doc) {
+    var tmp = { stats: {} };
+    (doc.past || []).forEach(function (x) {
+      if (x.result === 'win' && x.winner) countWin(tmp, x.winner, x.winner === x.host ? x.guest : x.host);
+    });
+    var r = doc.room, g = r && r.game;
+    if (r && r.status === 'over' && g && g.winner != null) countWin(tmp, g.players[g.winner].email, g.players[1 - g.winner].email);
+    return tmp.stats;
   }
   function archive(doc, now) {
     var r = doc.room;
