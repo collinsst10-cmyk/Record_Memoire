@@ -1,29 +1,91 @@
-/* MÉMOIRE CAPITAL — 경기 중 음성대화 단추 (capital-voice.js 와 한 쌍, 2026-12-19)
-   경기 화면 맨 위 막대(.cap-top) 안 한 칸. 색은 공식 팔레트만. */
-.cap-voice { display: inline-flex; align-items: center; gap: 4px; flex: none; }
-.cap-voice__btn, .cap-voice__end {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-height: 32px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 999px;
+/* MÉMOIRE CAPITAL — 음성대화 단추 · 상태 띠 (capital-voice.js 와 한 쌍)
+   사용자 2026-12-20 「음성대화 쪽 uiux 개선필요」(v6.3.3): 단추는 마이크 + 모서리 상태 점만(끊기를 옆에 붙이지 않음 — 좁은 폰에서 잘림),
+   지금 상태 · 음소거 · 끊기는 상태 띠 한 줄(로비 = 머리 아래, 경기 판 = 톱니 메뉴 안). 색은 공식 팔레트만. */
+
+/* ---------- 작은 단추 ---------- */
+.cap-voice { display: inline-flex; align-items: center; flex: none; }
+.cap-voice__btn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; min-height: 40px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 999px;
   background: var(--c-surface); color: var(--navy); font: inherit; font-size: .95em; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--motion-button) var(--motion-ease, ease), box-shadow var(--motion-button) var(--motion-ease, ease);
+  transition: background-color var(--motion-button) var(--motion-ease, ease), box-shadow var(--motion-button) var(--motion-ease, ease), color var(--motion-button) var(--motion-ease, ease);
 }
-.cap-voice__btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.cap-voice__btn:disabled { cursor: default; color: var(--c-ink-soft); }
-.cap-voice__end { padding: 0 10px; color: var(--c-ink-soft); }
-/* 대화 중: 네이비 알약 · 상대 소리가 들리면 버터 빛 테두리 */
+.cap-voice__btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 상태 점: 단추 오른쪽 위 모서리 (꺼짐이면 없음) */
+.cap-voice__dot { position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px var(--c-surface); background: transparent; opacity: 0; }
+.cap-voice:is(.is-starting, .is-waiting, .is-connecting) .cap-voice__dot { opacity: 1; background: var(--morning-breeze); animation: cap-voice-wait 1.4s ease-in-out infinite; }
+.cap-voice:is(.is-starting, .is-waiting, .is-connecting) .cap-voice__btn { border-color: var(--morning-breeze); }
 .cap-voice.is-talking .cap-voice__btn { background: var(--navy); border-color: var(--navy); color: var(--cloud-puff); }
+.cap-voice.is-talking .cap-voice__dot { opacity: 1; background: var(--sunwashed); }
 .cap-voice.is-talking.is-heard .cap-voice__btn { box-shadow: 0 0 0 3px var(--sunwashed); }
-.cap-voice.is-talking.is-muted .cap-voice__btn { background: var(--c-surface); border-color: var(--c-line); color: var(--navy); }
-.cap-voice.is-failed .cap-voice__btn, .cap-voice.is-denied .cap-voice__btn, .cap-voice.is-error .cap-voice__btn { background: var(--buttercup-sky); }
-/* 기다리는 중 · 잇는 중: 작은 점이 천천히 깜빡임 */
-.cap-voice__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--morning-breeze); animation: cap-voice-wait 1.4s ease-in-out infinite; }
-@keyframes cap-voice-wait { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .cap-voice__dot { animation: none; } }
+.cap-voice.is-talking.is-muted .cap-voice__btn { background: var(--c-surface); border-color: var(--navy); color: var(--navy); }
+.cap-voice.is-talking.is-muted .cap-voice__dot { background: var(--c-ink-soft); }
+.cap-voice:is(.is-failed, .is-denied, .is-error) .cap-voice__btn { background: var(--buttercup-sky); border-color: var(--sunwashed); }
+@keyframes cap-voice-wait { 50% { opacity: .3; } }
 .cap-voice-audio { display: none; }
-/* 휴대폰 가로(좁은 막대): 글자는 짧은 상태만, 대기 중 긴 글자는 점으로 */
-@media (max-width: 760px) {
-  .cap-voice__btn, .cap-voice__end { min-height: 30px; padding: 0 9px; }
-  .cap-voice.is-waiting .cap-voice__btn span, .cap-voice.is-connecting .cap-voice__btn span, .cap-voice.is-starting .cap-voice__btn span { display: none; }
+/* 좁은 화면: 글자 없이 동그라미(상태는 점 색 + 아래 상태 띠가 알려 줌) */
+@media (max-width: 760px), (max-height: 520px) {
+  .cap-voice .cap-voice__btn { width: 40px; padding: 0; }
+  .cap-voice .cap-voice__btn > span { display: none; }
 }
-/* 로비 머리: 「둘이 음성대화 켜기」 한 줄 — 경기 화면을 닫아도 여기서 끊을 수 있게 */
-.cap-head__voice { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; color: var(--c-ink-soft); font-size: .95rem; }
+@media (max-height: 520px) and (orientation: landscape) { .cap-voice .cap-voice__btn { width: 34px; min-width: 34px; min-height: 34px; } }
+
+/* ---------- 상태 띠 ---------- */
+.cap-vbar {
+  display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 0 12px; padding: 10px 10px 10px 12px;
+  border: 1px solid var(--c-line); border-radius: var(--calm-radius, 12px); background: var(--c-surface); color: var(--c-ink);
+  animation: cap-vbar-in var(--motion-popup, 220ms) var(--motion-ease, ease) both;
+}
+.cap-vbar[hidden] { display: none; }
+@keyframes cap-vbar-in { from { opacity: 0; translate: 0 -4px; } }
+.cap-vbar__ic {
+  position: relative; display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--dewy-blue); color: var(--navy);
+}
+.cap-vbar__ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* 기다림 · 잇는 중: 아이콘 둘레에 번지는 고리 */
+.cap-vbar:is(.is-starting, .is-waiting, .is-connecting) .cap-vbar__ic::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--morning-breeze);
+  animation: cap-vbar-ring 1.6s ease-out infinite;
+}
+@keyframes cap-vbar-ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.45); } }
+.cap-vbar.is-talking .cap-vbar__ic { background: var(--navy); color: var(--sunwashed); }
+.cap-vbar.is-talking.is-muted .cap-vbar__ic { background: var(--c-line); color: var(--c-ink-soft); }
+.cap-vbar:is(.is-failed, .is-denied, .is-error) .cap-vbar__ic { background: var(--buttercup-sky); }
+/* 대화 중: 작은 소리 막대 셋 — 상대가 말하면 크게 움직임 */
+.cap-vwave { display: flex; align-items: center; gap: 3px; height: 18px; }
+.cap-vwave i { width: 3px; height: 6px; border-radius: 2px; background: currentColor; animation: cap-vwave 1.6s ease-in-out infinite; }
+.cap-vwave i:nth-child(2) { animation-delay: .2s; } .cap-vwave i:nth-child(3) { animation-delay: .4s; }
+@keyframes cap-vwave { 50% { height: 9px; } }
+@keyframes cap-vwave-loud { 50% { height: 16px; } }
+.cap-vbar.is-heard .cap-vwave i { animation-name: cap-vwave-loud; animation-duration: .55s; }
+.cap-vbar__txt { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+.cap-vbar__txt b { font-weight: var(--fw-4); color: var(--navy); font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap-vbar__txt small { color: var(--c-ink-soft); font-size: .8rem; }
+.cap-vbar__acts { display: flex; gap: 6px; flex: none; }
+.cap-vbar__b {
+  min-height: 36px; padding: 0 12px; border: 1px solid var(--c-line); border-radius: 999px; background: var(--c-surface);
+  color: var(--navy); font: inherit; font-size: .88rem; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--motion-button) var(--motion-ease, ease);
+}
+.cap-vbar__b:disabled { opacity: .5; cursor: default; }
+.cap-vbar__b.is-main { background: var(--navy); border-color: var(--navy); color: var(--cloud-puff); }
+.cap-vbar__b.is-end { border-color: var(--navy); }
+.cap-vbar__go { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 40px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.cap-vbar__go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+@media (max-width: 420px) {
+  .cap-vbar { gap: 10px; padding: 8px 8px 8px 10px; }
+  .cap-vbar__ic { width: 34px; height: 34px; }
+  .cap-vbar__b { padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap-voice__dot, .cap-vbar, .cap-vbar__ic::after, .cap-vwave i { animation: none !important; }
+}
+
+/* 로비 머리: 알림 · 음악 · 음성 단추 한 줄 */
+.cap-head__voice { display: flex; align-items: center; gap: 8px; color: var(--c-ink-soft); font-size: .95rem; }
+/* 휴대폰 세로 로비: 띠가 보이면 카드가 그만큼 작아져 한 화면 유지 */
+@media (max-width: 880px) and (orientation: portrait) {
+  .cap-vbar { margin-bottom: 8px; }
+  .cap:has(.cap-vbar:not([hidden])) .cap-seat__card { width: clamp(60px, min(37vw, calc((var(--pg-h) - 470px) / 1.5)), 168px); }
+}

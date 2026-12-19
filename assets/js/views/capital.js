@@ -474,7 +474,7 @@
         <button class="cap-menu__it" type="button" role="menuitem" data-close-play><span class="cap-menu__ic">←</span>나가기<small>대기 화면</small></button>
         <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-music aria-checked="${bgm}"><span class="cap-menu__ic">${MUSIC}</span>배경음악<i class="cap-menu__sw${bgm ? " is-on" : ""}"></i></button>
         <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-sound aria-checked="${snd0 ? "true" : "false"}"><span class="cap-menu__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>효과음<i class="cap-menu__sw${snd0 ? " is-on" : ""}"></i></button>
-        <div class="cap-menu__voice">${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div>
+        <div class="cap-menu__voice">${JJ.capitalVoice ? JJ.capitalVoice.bar("menu") : ""}</div>
         ${connHtml(g)}
         ${ended ? "" : `<button class="cap-menu__it cap-menu__it--resign${arm ? " is-armed" : ""}" type="button" role="menuitem" data-resign><span class="cap-menu__ic">⚑</span>${arm ? "한 번 더 누르면 기권" : "기권"}</button>`}
       </div>` : ""}
@@ -1520,12 +1520,14 @@
       return `<section class="cap container pg-sec" data-pg-sec="capital">
         <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
           <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
+        ${JJ.capitalVoice ? JJ.capitalVoice.bar("lobby") : ""}
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;
     },
     mount(root, params) {
       const demo = !!(params && params.game === "demo");
       if (demo) net().demo.on(demoDoc);
       if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(true);   // 경기 화면에 있는 동안 배경음악
+      if (JJ.capitalVoice) JJ.capitalVoice.peer = () => (S ? otherName() : "");     // 음성 상태 띠에 상대 이름
       S = { demo, root, rv: null, offset: 0, lastSeq: -1, open: demo || !tall(), autoOpen: !demo && tall(), busy: false, layer: null, timer: 0, raf: 0, discard: null, sheet: null, paySel: null, flash: "", seen: null, seenNext: {}, wildUp: {}, wildNext: {}, spot: null, zoomColor: null };
       const onLobby = (e) => onLobbyClick(e);
       root.addEventListener("click", onLobby);
