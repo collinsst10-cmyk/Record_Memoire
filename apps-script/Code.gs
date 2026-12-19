@@ -1963,6 +1963,67 @@ function capitalPush_(doc, prevGid, prevSeq) {
     return res.getResponseCode() < 300;
   } catch (e) { return false; }
 }
+// ---- 유료 판정 서버(Firebase Cloud Functions · functions/)로 넘기기 (사용자 2026-12-20 「유료로 바꿔」) ----
+//  handover      : 지금 경기 상태 · 승패 기록 전체와 허용 이메일을 capital/game/server · allowed 에 써 주고(규칙상 아무도 못 읽음)
+//                  이 서버는 판정을 멈춤(스크립트 속성 capital_moved=1). 이미 넘겼으면 허용 이메일만 다시 써 줌.
+//  handover back : 되돌리기 — Firebase 의 상태를 다시 받아 오고 그쪽 것은 지움(Functions 는 not_migrated 로 멈춤) → 이 서버가 다시 판정
+//  허용 이메일 · 데이터베이스 비밀값은 저장소에 없음(편집기 CONFIG · 스크립트 속성).
+function capitalFb_(method, path, body) {
+  const pr = props_();
+  const url = pr.getProperty('CAPITAL_FB_URL'), secret = pr.getProperty('CAPITAL_FB_SECRET');
+  if (!url || !secret) return null;
+  try {
+    const opt = { method: method, muteHttpExceptions: true };
+    if (body !== undefined) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+    const res = UrlFetchApp.fetch(String(url).replace(/\/+$/, '') + '/' + path + '.json?auth=' + encodeURIComponent(secret), opt);
+    return { ok: res.getResponseCode() < 300, text: res.getContentText() };
+  } catch (e) { return { ok: false, text: '' }; }
+}
+function capitalHandover_(back) {
+  if (!capitalLiveOn_()) return { ok: false, code: 'no_live', error: '실시간 연결(Firebase)이 먼저 필요해요.' };
+  const pr = props_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const moved = pr.getProperty('capital_moved') === '1';
+    if (back) {
+      if (!moved) return { ok: true, moved: false };
+      const got = capitalFb_('get', 'capital/game/server');
+      const text = got && got.ok ? JSON.parse(got.text || 'null') : null;
+      if (!text) return { ok: false, code: 'handover_failed', error: '옮겨 둔 경기 상태를 읽지 못했어요.' };
+      capitalWrite_(JSON.parse(text));
+      const cleared = capitalFb_('patch', 'capital/game', { server: null });
+      if (!cleared || !cleared.ok) return { ok: false, code: 'handover_failed', error: '판정 서버를 멈추지 못했어요.' };
+      pr.deleteProperty('capital_moved');
+      return { ok: true, moved: false };
+    }
+    const up = { allowed: JSON.stringify((CONFIG.ALLOWED_EMAILS || []).map(function (x) { return String(x).toLowerCase(); })) };
+    if (!moved) up.server = JSON.stringify(capitalRead_());
+    const res = capitalFb_('patch', 'capital/game', up);
+    if (!res || !res.ok) return { ok: false, code: 'handover_failed', error: '판정 서버로 옮기지 못했어요.' };
+    pr.setProperty('capital_moved', '1');
+    return { ok: true, moved: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+// 유료 판정에서는 푸시 토큰이 있는 이 서버가 알림만 보냄: 방금 신청 · 수락한 본인이 부름(5초에 한 번, 공개 경기판을 읽어 확인)
+function capitalNotify_(email) {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get('capNotify:' + email)) return { ok: true, sent: false };
+    cache.put('capNotify:' + email, '1', 5);
+    const got = capitalFb_('get', 'capital/game/pub');
+    const pub = got && got.ok ? JSON.parse(JSON.parse(got.text || 'null') || 'null') : null;
+    const room = pub && pub.room;
+    if (!room) return { ok: true, sent: false };
+    let n = null;
+    if (room.status === 'invited' && room.host === email) n = capPushNotice_(null, room);
+    else if (room.status === 'active' && room.guest === email) n = capPushNotice_({ id: room.id, status: 'invited' }, room);
+    if (n) capPushSend_(n.to, n.msg);
+    return { ok: true, sent: !!n };
+  } catch (e) { return { ok: true, sent: false }; }
+}
 // 폴링 방식의 접속 표시(2026-12-19 v6.0.2): 부를 때마다 「마지막으로 본 시각」을 캐시에 두고, 상대 것을 돌려줌(저장 · 잠금 없음)
 function capitalSeen_(email) {
   const out = {};
@@ -1980,6 +2041,10 @@ function capitalSeen_(email) {
 }
 function capital_(p, user) {
   const email = String(user.email || '').toLowerCase();
+  // 유료 판정(Cloud Functions)으로 넘긴 뒤에는 여기서 판정하지 않음 — 두 서버가 같은 경기를 따로 판정하지 않게
+  if (p.op === 'handover') return capitalHandover_(!!p.back);
+  if (p.op === 'notify') return capitalNotify_(email);
+  if (props_().getProperty('capital_moved') === '1') return { ok: false, code: 'moved', error: '판정 서버가 바뀌었어요. 화면을 새로 고쳐 주세요.' };
   const run = function (doc, req) {
     return CapitalCore.handle(doc, user, req || p, Date.now(), CONFIG.ALLOWED_EMAILS, Math.floor(Math.random() * 4294967296));
   };
