@@ -949,6 +949,93 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 
 /* ==================================================
 
+/* ==================================================
+ * 카드 고르기 = 카드를 크게 띄우고 둘레에 동그란 선택 (사용자 2026-12-19 「선택지 누를 때 조잡 · 여백 많고 · 고르는 맛」 v6.1.3)
+ * views/capital.js 의 stage() · token() 과 한 쌍. 흰 창 · 글 단추 목록 · 「닫기」 단추로 되돌리지 말 것.
+ * 흰 창 없이 어두운 판 위에 카드만 크게(후광) · 왼쪽 금화 = 은행 · 오른쪽 색 원 = 판에 내기.
+ * 선택은 차례로 떠오르고 금빛 테두리로 숨 쉼 → 누르면 빛이 터지고 카드가 그쪽으로 빨려 들어감. 빈 곳을 누르면 닫힘.
+ * ================================================== */
+.cap-dlg.cap-dlg--pick { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; background: transparent; box-shadow: none; overflow: hidden; border-radius: 0; }
+.cap-dlg.cap-dlg--pick::backdrop { background: radial-gradient(ellipse at 50% 50%, rgba(14, 28, 46, .74), rgba(8, 16, 28, .92)); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.cap-pick__card:focus { outline: none; }
+.cap-pick {
+  --tk: clamp(58px, 15vh, 84px);
+  position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3.4vw, 40px);
+  width: 100%; height: 100%; padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: #FFF7D6;
+}
+/* 큰 카드 + 뒤 금빛 후광 */
+.cap-pick__card { position: relative; flex: none; display: grid; justify-items: center; gap: 8px; animation: cap-pick-card 320ms cubic-bezier(0.25, 1, 0.5, 1) both; }
+.cap-pick .cap-card--zoom { --ch: min(80dvh, 480px); position: relative; box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 247, 214, .4); }
+.cap-pick__halo { position: absolute; inset: -12% -22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 138, .42), rgba(255, 224, 138, .12) 60%, transparent); animation: cap-pick-halo 2.6s ease-in-out infinite; pointer-events: none; }
+.cap-pick__pips { display: flex; gap: 6px; }
+.cap-pick__pips i { width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 247, 214, .55); }
+.cap-pick__pips i.is-on { background: #FFE08A; box-shadow: 0 0 6px rgba(255, 224, 138, .9); }
+.cap-pick__info { position: relative; display: grid; gap: 2px; margin: 0; min-width: 200px; font-size: .85rem; }
+.cap-pick__info div { display: flex; justify-content: space-between; gap: 14px; padding: 4px 10px; border-radius: 8px; background: rgba(255, 247, 214, .1); }
+.cap-pick__info dt { color: rgba(255, 247, 214, .7); }
+.cap-pick__info dd { margin: 0; }
+/* 양옆 선택 */
+.cap-pick__side { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; max-height: 100%; }
+.cap-pick__side--play { flex: 0 1 auto; }
+.cap-pick__toks { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 14px 16px; max-width: min(46vw, 440px); max-height: calc(100dvh - 80px); overflow-y: auto; padding: 14px 8px; scrollbar-width: none; }
+.cap-pick__tok {
+  --ring: #FFE08A;
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; animation: cap-pick-in 360ms cubic-bezier(0.25, 1, 0.5, 1) both; animation-delay: calc(90ms + var(--i, 0) * 55ms);
+}
+.cap-pick__face {
+  position: relative; display: grid; place-items: center; width: var(--tk); height: var(--tk); border-radius: 50%;
+  background: var(--cap-c, #1F3A5F); color: var(--cap-on, #FFF7D6);
+  box-shadow: 0 0 0 2.5px var(--ring), 0 0 16px 2px rgba(255, 224, 138, .45), 0 10px 18px -8px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -4px 8px rgba(0, 0, 0, .18);
+  transition: transform 180ms cubic-bezier(0.25, 1, 0.5, 1), box-shadow 180ms ease;
+  animation: cap-pick-breathe 2.2s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 180ms);
+}
+.cap-pick__face b { color: inherit; font-family: "Cormorant Garamond", "Gowun Batang", serif; font-weight: 600; font-size: calc(var(--tk) * .36); line-height: 1; }
+.cap-pick__face svg { width: 44%; height: 44%; }
+.cap-pick__lab { max-width: calc(var(--tk) + 28px); font-size: clamp(11px, 1.9vh, 14px); line-height: 1.2; text-align: center; color: #FFF7D6; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); word-break: keep-all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 금화(은행) */
+.cap-pick__tok.is-coin .cap-pick__face { background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); color: #4A3510; }
+.cap-pick__tok.is-coin .cap-pick__face::after { content: ""; position: absolute; inset: 9%; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(90, 60, 20, .45); }
+.cap-pick__tok.is-ink .cap-pick__face { background: radial-gradient(circle at 35% 30%, #355A86, #1F3A5F 70%); color: #FFF7D6; }
+/* 대상 카드(강탈 · 맞교환) — 동그라미 대신 작은 카드 */
+.cap-pick__tok.is-card .cap-pick__face { width: auto; height: auto; padding: 4px; border-radius: 10px; background: rgba(255, 247, 214, .12); gap: 4px; display: flex; align-items: center; }
+.cap-card--pickmini { --ch: calc(var(--tk) * 1.25); cursor: pointer; pointer-events: none; }
+.cap-pick__arrow { display: grid; width: 20px; color: #FFE08A; }
+.cap-pick__arrow svg { width: 20px; height: 20px; }
+/* 고르기 직전: 떠오르며 빛이 진해짐 */
+@media (hover: hover) { .cap-pick__tok:hover .cap-pick__face { transform: translateY(-5px) scale(1.08); box-shadow: 0 0 0 3px #FFF7D6, 0 0 28px 8px rgba(255, 224, 138, .75), 0 14px 22px -8px rgba(0, 0, 0, .7), inset 0 2px 0 rgba(255, 255, 255, .4); } }
+.cap-pick__tok:active .cap-pick__face, .cap-pick__tok:focus-visible .cap-pick__face { transform: translateY(-3px) scale(1.06); box-shadow: 0 0 0 3px #FFF7D6, 0 0 28px 8px rgba(255, 224, 138, .8), 0 12px 20px -8px rgba(0, 0, 0, .7); }
+.cap-pick__tok:focus-visible { outline: none; }
+/* 임대료 2배 알약 */
+.cap-pick__dbl { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(255, 247, 214, .12); box-shadow: inset 0 0 0 1px rgba(255, 247, 214, .25); }
+.cap-pick__dbl button { min-width: 48px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #FFF7D6; font: 600 1rem/1 "Cormorant Garamond", serif; cursor: pointer; }
+.cap-pick__dbl button[aria-pressed="true"] { background: #FFE08A; color: #1F3A5F; box-shadow: 0 0 12px rgba(255, 224, 138, .7); }
+/* 닫기 × */
+.cap-pick__x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 247, 214, .14); color: #FFF7D6; font-size: 22px; line-height: 1; cursor: pointer; z-index: 2; }
+/* 고른 순간 */
+.cap-pick.is-go .cap-pick__card { animation: cap-pick-go 340ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.cap-pick.is-go .cap-pick__tok:not(.is-chosen), .cap-pick.is-go .cap-pick__x, .cap-pick.is-go .cap-pick__dbl { transition: opacity 160ms ease, transform 160ms ease; opacity: 0; transform: translateY(8px) scale(.9); }
+.cap-pick.is-go .cap-pick__tok.is-chosen .cap-pick__face { animation: cap-pick-chosen 340ms ease-out forwards; }
+.cap-pick.is-go .cap-pick__tok.is-chosen::before { content: ""; position: absolute; left: 50%; top: calc(var(--tk) / 2); width: var(--tk); height: var(--tk); margin: calc(var(--tk) / -2) 0 0 calc(var(--tk) / -2); border-radius: 50%; box-shadow: 0 0 0 3px #FFF7D6, 0 0 24px 6px #FFE08A; animation: cap-pick-burst 340ms ease-out forwards; pointer-events: none; }
+.cap-pick.is-go .cap-pick__tok.is-card::before { display: none; }
+@keyframes cap-pick-card { from { transform: translateY(28px) scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes cap-pick-in { from { transform: translateY(16px) scale(.6); opacity: 0; } 70% { transform: translateY(-3px) scale(1.04); opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes cap-pick-breathe { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12); } }
+@keyframes cap-pick-halo { 0%, 100% { opacity: .75; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.03); } }
+@keyframes cap-pick-chosen { 0% { transform: scale(1.06); } 35% { transform: scale(1.22); filter: brightness(1.35); } 100% { transform: scale(1); filter: brightness(1.1); } }
+@keyframes cap-pick-burst { from { transform: scale(1); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes cap-pick-go { to { transform: translate(var(--go-x, 0), var(--go-y, 0)) scale(.22); opacity: 0; } }
+/* 휴대폰 세로 · 좁은 화면: 카드 위 · 선택 아래 한 줄 */
+@media (max-aspect-ratio: 1/1) {
+  .cap-pick { flex-direction: column; gap: 14px; }
+  .cap-pick .cap-card--zoom { --ch: min(52dvh, 420px); }
+  .cap-pick__side--bank { order: 3; }
+  .cap-pick__toks { max-width: 100%; max-height: 32dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap-pick__card, .cap-pick__tok, .cap-pick__face, .cap-pick__halo { animation: none !important; }
+}
 /* ---------- 로딩 화면 (사용자 2026-12-20 「로딩화면 제대로 만들어라」) ----------
    카드 테이블 위 부채꼴 덱(뒷면 5장)이 한 장씩 들썩임 · 이름 · 상태 점 세 개 · 5초 뒤 「서버가 깨어나는 중」 한 줄 */
 .cap-table.is-loading { min-height: min(420px, 62svh); }
