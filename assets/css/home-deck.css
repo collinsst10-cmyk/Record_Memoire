@@ -328,7 +328,7 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
     left: 0; right: 0; bottom: 0;
     z-index: 41;
     height: calc(var(--home-gap-bottom) + 18px);
-    background: linear-gradient(to bottom, rgb(255 247 214 / 0), var(--cloud-puff) 18px);
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--c-bg) 18px);
     pointer-events: none;
   }
 
