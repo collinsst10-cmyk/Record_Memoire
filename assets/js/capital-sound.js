@@ -59,6 +59,7 @@
     coin: () => { tone(1318, 0.14, "triangle", 0.22); tone(1760, 0.22, "triangle", 0.2, 0.07); },
     place: () => { swish(0.08, 0.2, 0, 1600); tone(392, 0.16, "sine", 0.22, 0.02); },
     action: () => { tone(523, 0.12, "triangle", 0.2); tone(784, 0.18, "triangle", 0.2, 0.08); },
+    set: () => [659, 784, 988, 1318, 1568].forEach((f, i) => tone(f, i === 4 ? 0.55 : 0.14, "triangle", 0.2, i * 0.08)),
     build: () => { tone(262, 0.1, "square", 0.08); tone(392, 0.1, "square", 0.08, 0.09); tone(523, 0.2, "triangle", 0.18, 0.18); },
     attack: () => { tone(160, 0.28, "sawtooth", 0.14, 0, 90); tone(110, 0.32, "sine", 0.3, 0.02); },
     tick: () => tone(1046, 0.05, "square", 0.08),
