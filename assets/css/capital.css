@@ -1543,3 +1543,40 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-pick__tok.is-cancel .cap-pick__face { background: radial-gradient(circle at 35% 30%, #C4535A, #9A2C34 45%, #5E1219); color: #FFF7D6; box-shadow: 0 10px 18px -8px rgba(0, 0, 0, .6), inset 0 2px 0 rgba(255, 255, 255, .25); }
 .cap-pick__tok.is-cancel .cap-pick__face::after { content: ""; position: absolute; inset: 9%; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 247, 214, .45); }
 .cap-pick__tok.is-cancel .cap-pick__face b { font-family: "Paperlogy", sans-serif; font-weight: var(--fw-3); }
+/* ---------- 카드 고르기 창 손질 (사용자 2026-12-20 v6.2.2 「이런 느낌으로 · 이펙트 · 애니메이션 · 전환도 재밌게」) ----------
+   ① 열 때: 카드가 원래 자리(손패 · 기록 줄)에서 날아와 커짐(.is-fly, --from-*)  ② 취소: 원래 자리로 작아지며 돌아감(.is-back, --go-*)
+   ③ 은행에: 카드가 내 돈 판으로 빨려 들어감(.is-bank)  ④ 선택 위에 손을 올리면 카드가 그쪽으로 살짝 기욺  ⑤ 금화에 윤슬
+   취소 자리: 은행만 → 오른쪽 · 쓰기만 → 왼쪽 · 둘 다 → 카드 아래 작게(.cap-pick__under) */
+.cap-pick.is-fly .cap-pick__card { animation: cap-pick-fly 380ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes cap-pick-fly {
+  from { transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(var(--from-s, .3)); opacity: .9; }
+  to { transform: none; opacity: 1; }
+}
+.cap-pick.is-back .cap-pick__card { animation: cap-pick-back 280ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+@keyframes cap-pick-back { to { transform: translate(var(--go-x, 0), var(--go-y, 0)) scale(var(--go-s, .3)); opacity: .2; } }
+.cap-pick.is-back .cap-pick__tok, .cap-pick.is-back .cap-pick__x, .cap-pick.is-back .cap-pick__dbl, .cap-pick.is-back .cap-pick__pips { transition: opacity 160ms ease, transform 160ms ease; opacity: 0; transform: scale(.7); }
+.cap-pick.is-back .cap-pick__halo { transition: opacity 200ms ease; opacity: 0; }
+.cap-pick.is-bank .cap-pick__card { animation: cap-pick-bank 360ms cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+@keyframes cap-pick-bank {
+  30% { transform: translate(0, -10px) scale(1.04); opacity: 1; }
+  to { transform: translate(var(--go-x, 0), var(--go-y, 0)) scale(.12); opacity: 0; }
+}
+/* 기욺: transform 애니메이션과 따로 움직이도록 translate 속성 */
+.cap-pick__card { transition: translate 220ms cubic-bezier(0.25, 1, 0.5, 1); }
+.cap-pick:has(.cap-pick__side--bank .cap-pick__tok:is(:hover, :active, :focus-visible)) .cap-pick__card { translate: -14px 0; }
+.cap-pick:has(.cap-pick__side--play .cap-pick__tok:is(:hover, :active, :focus-visible)) .cap-pick__card { translate: 14px 0; }
+.cap-pick:has(.cap-pick__under .cap-pick__tok:is(:hover, :active, :focus-visible)) .cap-pick__card { translate: 0 6px; }
+/* 금화 윤슬 */
+.cap-pick__tok.is-coin .cap-pick__face { background-image: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, .6) 50%, transparent 62%), radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; animation: cap-pick-breathe 2.2s ease-in-out infinite, cap-pick-shine 2.8s ease-in-out infinite 600ms; }
+@keyframes cap-pick-shine { 0%, 55% { background-position: 130% 0, 0 0; } 100% { background-position: -30% 0, 0 0; } }
+/* 취소가 카드 아래(선택이 이미 양쪽에 있을 때): 작게 */
+.cap-pick__under { display: flex; justify-content: center; margin-top: 2px; }
+.cap-pick__under .cap-pick__tok { --tk: clamp(40px, 9vh, 52px); flex-direction: row; gap: 8px; }
+.cap-pick__under .cap-pick__lab { font-size: clamp(11px, 1.8vh, 13px); }
+/* 카드 아래 취소 자리만큼 카드를 조금 줄임 */
+.cap-pick.cancel-under .cap-card--zoom { --ch: min(68dvh, 440px); }
+@media (max-aspect-ratio: 1/1) { .cap-pick.cancel-under .cap-card--zoom { --ch: min(46dvh, 400px); } }
+@media (prefers-reduced-motion: reduce) {
+  .cap-pick.is-fly .cap-pick__card, .cap-pick.is-back .cap-pick__card, .cap-pick.is-bank .cap-pick__card, .cap-pick__tok.is-coin .cap-pick__face { animation: none !important; }
+  .cap-pick__card { transition: none; translate: none !important; }
+}

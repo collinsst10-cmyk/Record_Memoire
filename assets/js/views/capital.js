@@ -599,8 +599,33 @@
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
     return { cls: "is-ink", body: IC.play, label: it[0] };
   }
-  // 은행에만 넣을 수 있는 카드(돈 카드 등): 오른쪽에 「취소」 동그라미 — 왼쪽 은행에와 마주 봄 (사용자 2026-12-20 v6.2.2)
-  const cancelTok = (i) => `<button class="cap-pick__tok is-cancel" type="button" data-dlg-close style="--i:${i}" aria-label="취소"><span class="cap-pick__face"><b>×</b></span><span class="cap-pick__lab">취소</span></button>`;
+  // 고르기 창의 「취소」(사용자 2026-12-20 v6.2.2 「이런 느낌으로 카드 사용방식을 선택」): 왼쪽 은행에(금화) · 오른쪽 쓰기 선택 아래에 붉은 동그라미.
+  //   누르면 카드가 원래 자리(손패)로 되돌아가며 창이 닫힘(cancelPick). 보기만 하는 창(선택 없음)은 오른쪽 위 × 그대로.
+  const cancelTok = (i) => `<button class="cap-pick__tok is-cancel" type="button" data-pick-cancel style="--i:${i}" aria-label="취소"><span class="cap-pick__face"><b>×</b></span><span class="cap-pick__lab">취소</span></button>`;
+  // 카드가 화면 어디서 왔는지(손패 · 기록 줄 · 필드): 고르기 창 밖의 같은 카드 번호 중 보이는 것
+  function pickSource(id) {
+    if (id == null || !S || !S.layer) return null;
+    const els = Array.from(S.layer.querySelectorAll(`[data-card="${id}"]`)).filter((e) => !e.closest("dialog") && e.getClientRects().length);
+    return els.find((e) => e.closest(".cap-hand")) || els[0] || null;
+  }
+  const moveTo = (pk, el, to, scale) => {
+    const a = el.getBoundingClientRect(), b = to.getBoundingClientRect();
+    pk.style.setProperty("--go-x", `${(b.left + b.width / 2 - (a.left + a.width / 2)).toFixed(0)}px`);
+    pk.style.setProperty("--go-y", `${(b.top + b.height / 2 - (a.top + a.height / 2)).toFixed(0)}px`);
+    if (scale) pk.style.setProperty("--go-s", Math.max(0.12, Math.min(1, b.height / a.height)).toFixed(3));
+  };
+  // 취소: 카드가 원래 자리로 작아지며 돌아가고 선택은 가라앉음 → 닫힘
+  function cancelPick(t) {
+    const pk = t && t.closest(".cap-pick");
+    const src = pk && pickSource(S.pickArgs && S.pickArgs[3]);
+    if (!pk || matchMedia("(prefers-reduced-motion: reduce)").matches) { closeSheet(); return; }
+    const card = pk.querySelector(".cap-card--zoom");
+    if (src && card) moveTo(pk, card, src, true); else { pk.style.setProperty("--go-x", "0px"); pk.style.setProperty("--go-y", "40vh"); pk.style.setProperty("--go-s", ".3"); }
+    pk.classList.remove("is-fly"); pk.classList.add("is-back");
+    snd("pick");
+    S.sheet = null;
+    setTimeout(closeSheet, 280);
+  }
   function stage(zoom, items, info, left) {
     const c = card(zoom);
     const dbls = c.kind === "rent" ? Array.from(new Set(items.filter((it) => it[1].as !== "bank").map((it) => (it[1].doubles || []).length))).sort() : [];
@@ -615,14 +640,17 @@
     const play = toks.filter((x) => x.t.side !== "bank").map((x) => x.html).join("");
     const per = K().RULES.playsPerTurn || 3;
     const pips = left != null ? `<span class="cap-pick__pips" aria-label="${left}장 더 쓸 수 있어요">${Array.from({ length: per }, (_, i) => `<i${i < left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
-    return `<div class="cap-pick${bank ? " has-bank" : ""}${play ? " has-play" : ""}" data-pick-bg>
-      <button class="cap-pick__x" type="button" data-dlg-close aria-label="닫기">×</button>
-      ${bank ? `<div class="cap-pick__side cap-pick__side--bank">${bank}</div>` : ""}
-      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span>${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}${pips}
+    // 취소 자리(사용자 「선택권 개수에 맞게」): 은행만 → 오른쪽, 쓰기만 → 왼쪽, 둘 다 → 카드 바로 아래 작게
+    const cx = items.length ? (bank && play ? "under" : bank ? "right" : "left") : "";
+    const cTok = cx ? cancelTok(n) : "";
+    return `<div class="cap-pick${bank ? " has-bank" : ""}${play ? " has-play" : ""}${cx ? " cancel-" + cx : ""}" data-pick-bg>
+      ${items.length ? "" : `<button class="cap-pick__x" type="button" data-dlg-close aria-label="닫기">×</button>`}
+      ${bank ? `<div class="cap-pick__side cap-pick__side--bank">${bank}</div>` : cx === "left" ? `<div class="cap-pick__side cap-pick__side--bank">${cTok}</div>` : ""}
+      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span>${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}${pips}${cx === "under" ? `<span class="cap-pick__under">${cTok}</span>` : ""}
         ${info && info.length ? `<dl class="cap-pick__info">${info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div>
-      ${play || dbls.length > 1 ? `<div class="cap-pick__side cap-pick__side--play">
+      ${play || dbls.length > 1 || cx === "right" ? `<div class="cap-pick__side cap-pick__side--play">
         ${dbls.length > 1 ? `<div class="cap-pick__dbl" role="group" aria-label="임대료 2배 카드 함께">${dbls.map((k) => `<button type="button" data-dbl="${k}" aria-pressed="${k === dbl}">×${Math.pow(2, k)}</button>`).join("")}</div>` : ""}
-        <div class="cap-pick__toks">${play}</div></div>` : bank ? `<div class="cap-pick__side cap-pick__side--play"><div class="cap-pick__toks">${cancelTok(n)}</div></div>` : ""}
+        ${play ? `<div class="cap-pick__toks">${play}</div>` : ""}${cx === "right" ? `<div class="cap-pick__toks">${cTok}</div>` : ""}</div>` : ""}
     </div>`;
   }
 
@@ -640,7 +668,19 @@
       d.innerHTML = stage(zoom, items, info, left);
       d.classList.add("cap-dlg--pick");
       S.zoomColor = null;
-      if (!d.open) d.showModal();
+      if (!d.open) {
+        const src = pickSource(zoom);
+        d.showModal();
+        // 여는 순간: 카드가 원래 자리(손패 · 기록 줄)에서 가운데로 날아와 커짐
+        const pk = d.querySelector(".cap-pick"), zc = pk && pk.querySelector(".cap-card--zoom");
+        if (src && zc && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const a = zc.getBoundingClientRect(), b = src.getBoundingClientRect();
+          pk.style.setProperty("--from-x", `${(b.left + b.width / 2 - (a.left + a.width / 2)).toFixed(0)}px`);
+          pk.style.setProperty("--from-y", `${(b.top + b.height / 2 - (a.top + a.height / 2)).toFixed(0)}px`);
+          pk.style.setProperty("--from-s", Math.max(0.12, Math.min(1, b.height / a.height)).toFixed(3));
+          pk.classList.add("is-fly");
+        }
+      }
       return;
     }
     d.classList.remove("cap-dlg--pick");
@@ -1006,6 +1046,7 @@
     if (t.matches("[data-again-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
     if (t.matches("[data-close-play]")) { closeSheet(); S.open = false; S.autoOpen = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
+    if (t.matches("[data-pick-cancel]")) { cancelPick(t); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
     if (t.matches("[data-music]")) { toggleMusic(); return; }
     if (t.matches("[data-sound]")) { if (JJ.capitalSound) JJ.capitalSound.toggle(); draw(); return; }
@@ -1028,10 +1069,11 @@
       const pk = t.closest(".cap-pick");
       if (pk && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
         // 고른 선택 = 빛이 터짐 · 카드가 그쪽으로 빨려 들어감, 나머지는 가라앉음 — 끝나면 닫힘
-        const cr = pk.querySelector(".cap-pick__card").getBoundingClientRect(), tr = t.getBoundingClientRect();
-        pk.style.setProperty("--go-x", `${(tr.left + tr.width / 2 - (cr.left + cr.width / 2)).toFixed(0)}px`);
-        pk.style.setProperty("--go-y", `${(tr.top + tr.height / 2 - (cr.top + cr.height / 2)).toFixed(0)}px`);
-        t.classList.add("is-chosen"); pk.classList.add("is-go");
+        // 은행에 = 금화가 터지고 카드는 내 돈 판으로 날아감(v6.2.2), 다른 선택 = 그 선택 쪽으로
+        const cash = it && it[1] && it[1].as === "bank" && S.layer.querySelector(".cap-stat--me .cap-stat__cash");
+        moveTo(pk, pk.querySelector(".cap-pick__card"), cash && cash.getClientRects().length ? cash : t);
+        t.classList.add("is-chosen"); pk.classList.remove("is-fly"); pk.classList.add("is-go");
+        if (cash) pk.classList.add("is-bank");
         snd("slam");
         S.sheet = null;
         setTimeout(closeSheet, 340);
