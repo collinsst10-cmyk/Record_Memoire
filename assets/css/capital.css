@@ -1252,7 +1252,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
  * 메달 위 테두리에 꽂힘(그림을 가리지 않음) · 호텔은 테두리가 한 겹 더. 지을 때: 위에서 「탁」 박힘 → 금빛 고리 → 윤슬 · 세트는 쿵 */
 .cap-grp__blds { position: absolute; right: -3%; top: -1%; display: flex; align-items: center; gap: 1px; pointer-events: none; z-index: 2; }   /* 맨 앞 메달 오른쪽 위에 가로로 나란히 (사용자 「우측 상단에 나란히 · 좀 더 작게」) */
 .cap-bldtok { --b: max(17px, calc(var(--t) * .2)); position: relative; flex: none; width: var(--b); height: var(--b); display: block; }
-.cap-bldtok--hotel { --b: max(19px, calc(var(--t) * .23)); }
+/* 주택 · 호텔 같은 크기 (사용자 「둘의 크기는 동일하게」) */
 .cap-bldtok__coin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
   background: radial-gradient(circle at 34% 28%, #FFF6CF 0, #F3D47C 24%, #CFA040 58%, #8E6522 100%);
   box-shadow: inset 0 0 0 1.5px #7A5A22, inset 0 0 0 3px rgba(255, 240, 184, .55), inset 0 -3px 4px rgba(90, 63, 18, .45), 0 2px 0 #5A3F12, 0 4px 6px rgba(0, 0, 0, .5); }
