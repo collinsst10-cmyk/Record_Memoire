@@ -199,7 +199,7 @@
 
   /* ---------- 필드 · 은행 ---------- */
   function groups(g, seat, mine) {
-    const gs = g.field[seat];
+    const gs = mine ? myOrder(g) : g.field[seat];
     if (!gs.length) return mine ? `<span class="cap-grp-slot" aria-hidden="true"></span>` : "";
     return gs.map((gr) => {
       const size = K().COLORS[gr.color].rent.length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
@@ -904,6 +904,8 @@
         hand.style.setProperty("--hmax", Math.max(160, Math.round(wide ? half * 2 : R - L)) + "px");
       }
     }
+    // 재는 동안은 메달의 튀는 움직임(쿵 · 팍 · 세트 완성 빛)을 멈춤 — 커진 순간을 넘침으로 잘못 재서 메달이 작아지던 문제
+    S.layer.classList.add("is-measuring");
     S.layer.querySelectorAll(".cap-field").forEach((f) => {
       f.classList.remove("is-2row");
       f.style.setProperty("--fgap", "1"); f.style.setProperty("--ovk", "1"); f.style.setProperty("--fit", "1");
@@ -918,6 +920,7 @@
       const two = shrink(f, 0.62);
       if (two <= one) { f.classList.remove("is-2row"); shrink(f, 1); }
     });
+    S.layer.classList.remove("is-measuring");
   }
   // 부드러운 재배치(FLIP): 다시 그리기 전 자리를 재 두고, 바뀐 만큼 거꾸로 옮겼다가 제자리로 — 세트 묶음 · 기록 카드
   function flipFirst() {
@@ -1238,6 +1241,8 @@
       S.layer.innerHTML = `<div class="cap-play__main"></div><dialog class="cap-dlg" data-dlg></dialog>`;
       document.body.appendChild(S.layer);
     }
+    if (S.fdrag && S.fdrag.on) { S.redraw = 1; return; }   // 판 위 부동산을 끄는 동안은 다시 그리지 않음(끝나면 그림)
+    S.redraw = 0;
     S.seenNext = { ready: 1 }; S.wildNext = {};
     if (S.aim && !(g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && g.hand.includes(S.aim.id))) S.aim = null;
     S.layer.classList.toggle("is-aim", !!S.aim);
@@ -1522,6 +1527,150 @@
       <button class="cap-aim__x" type="button" data-aim-cancel aria-label="취소"><b>×</b></button></div>`;
   }
 
+  /* ---------- 내 부동산 자리 = 내가 정함 (사용자 2026-12-20 「부동산 위치도 내가 정할 수 있게 · 인터렉티브하게」) ----------
+   * 묶음 순서는 이 기기에만(localStorage jj.capital.ord = { key: 판 id, ord: [묶음 id…] }) — 판정 · 상대 화면과 무관.
+   * 새 묶음은 손패에서 놓은 자리(S.dropAt)에 끼워 넣고, 그 밖의 새 묶음은 맨 뒤. 묶음을 끌어 옮기면 순서만 바뀜. */
+  function myOrder(g) {
+    const gs = g.field[g.me], key = String(g.id || "");
+    if (!S.ord || S.ordKey !== key) {
+      S.ordKey = key; S.ord = [];
+      try { const o = JSON.parse(localStorage.getItem("jj.capital.ord") || "null"); if (o && o.key === key && Array.isArray(o.ord)) S.ord = o.ord; } catch (e) {}
+    }
+    const ids = gs.map((x) => x.id), ord = S.ord.filter((id) => ids.includes(id));
+    gs.forEach((gr) => {
+      if (ord.includes(gr.id)) return;
+      const at = S.dropAt && gr.cards.includes(S.dropAt.card) && Date.now() - S.dropAt.t < 15000 ? S.dropAt.idx : null;
+      if (at != null) ord.splice(Math.max(0, Math.min(at, ord.length)), 0, gr.id); else ord.push(gr.id);
+    });
+    if (ord.join() !== S.ord.join()) saveOrd(ord);
+    return ord.map((id) => gs.find((x) => x.id === id));
+  }
+  function saveOrd(ord) {
+    S.ord = ord;
+    try { localStorage.setItem("jj.capital.ord", JSON.stringify({ key: S.ordKey, ord })); } catch (e) {}
+  }
+  // 손가락 자리 → 내 묶음 사이 몇 번째(skip = 끌고 있는 묶음은 빼고 셈). 두 줄이어도 가장 가까운 묶음의 왼쪽/오른쪽
+  function insIndex(x, y, skip) {
+    const els = Array.from(S.layer.querySelectorAll(".cap-mine .cap-grp[data-grp]")).filter((el) => el !== skip);
+    if (!els.length) return { idx: 0, bar: null };
+    let best = null;
+    els.forEach((el, i) => {
+      const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const d = Math.hypot((x - cx) / Math.max(1, r.width), (y - cy) / Math.max(1, r.height) * 0.6);
+      if (!best || d < best.d) best = { d, i, r, after: x > cx };
+    });
+    const r = best.r;
+    return { idx: best.i + (best.after ? 1 : 0), bar: { x: best.after ? r.right + 3 : r.left - 3, top: r.top, h: r.height } };
+  }
+  function insBar(b) {
+    let el = S.layer.querySelector(".cap-insbar");
+    if (!b) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement("i"); el.className = "cap-insbar"; el.setAttribute("aria-hidden", "true"); S.layer.appendChild(el); }
+    Object.assign(el.style, { left: b.x + "px", top: b.top + "px", height: b.h + "px" });
+  }
+  // 손에서 놓을 때 새 묶음이 생기는지(그 색의 미완성 묶음이 없음) — 그러면 놓은 자리에 끼움
+  function newGroupColor(id, cmd) {
+    if (!cmd || cmd.as !== "prop" || cmd.group) return null;
+    const c = card(id), col = cmd.color || c.color, g = G();
+    return g.field[g.me].some((x) => x.color === col && !x.complete) ? null : col;
+  }
+  // 여러 쓰임 중 하나를 알아서(클릭 없이 바로 — 사용자 「판 위로 올리면 바로 · 굳이 또 클릭 안 해도」)
+  //  와일드 = 내 미완성 묶음 중 장수가 많은 색(없으면 카드 위쪽 색) · 임대료 = 가장 큰 금액(2배 없이). 그 밖은 그대로(고르는 창)
+  function autoPick(id, list) {
+    const c = card(id), g = G(), plays = list.filter((it) => it[1].as !== "bank");
+    if (plays.length <= 1) return plays.length ? plays : list;
+    if (c.kind === "wild" && plays.every((it) => it[1].as === "prop")) {
+      const order = c.colors === "*" ? K().COLOR_KEYS : c.colors.split("");
+      const score = (k) => { const gs = g.field[g.me].filter((x) => x.color === k); const open = gs.filter((x) => !x.complete); return open.length ? 10 + Math.max.apply(null, open.map((x) => x.cards.length)) : gs.length ? 1 : 0; };
+      const best = plays.slice().sort((a, b) => score(b[1].color) - score(a[1].color) || order.indexOf(a[1].color) - order.indexOf(b[1].color))[0];
+      if (c.colors === "*" && score(best[1].color) === 0) return plays;   // 만능 와일드는 놓을 색이 없으면 고르기
+      return [best];
+    }
+    if (c.kind === "rent") {
+      const one = plays.filter((it) => !(it[1].doubles || []).length);
+      const amt = (it) => Math.max.apply(null, g.field[g.me].filter((x) => x.color === it[1].color).map((x) => x.rent));
+      if (one.length) return [one.slice().sort((a, b) => amt(b) - amt(a))[0]];
+    }
+    return plays;
+  }
+
+  /* ---------- 판 위 내 부동산 끌기: 묶음 = 자리 옮기기 · 와일드 메달 = 다른 묶음 위로(색 바꾸기) ----------
+   * 묶음은 아무 때나(이 기기 순서만), 와일드는 내 차례 · 공격 없을 때만(서버 명령 arrange, 장 수에 세지 않음). 끄는 동안 판은 다시 그리지 않음. */
+  function fieldStart(e) {
+    const gr = e.target.closest(".cap-mine .cap-grp[data-grp]");
+    if (!gr || e.button > 0 || S.aim || S.drag) return false;
+    const d = S.layer.querySelector("[data-dlg]");
+    if (d && d.open) return false;
+    const g = G(), tk = e.target.closest(".cap-tok.is-wild");
+    const wildOk = tk && g && g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending;
+    S.fdrag = { gid: gr.dataset.grp, gr, tok: wildOk ? tk : null, x0: e.clientX, y0: e.clientY, pid: e.pointerId, on: false };
+    return true;
+  }
+  function fieldMove(e) {
+    const f = S.fdrag;
+    if (!f || e.pointerId !== f.pid) return;
+    const dx = e.clientX - f.x0, dy = e.clientY - f.y0;
+    if (!f.on) {
+      if (Math.hypot(dx, dy) < 8) return;
+      f.on = true;
+      f.el = f.tok || f.gr;
+      f.el.classList.add("is-lift");
+      S.layer.classList.add("is-fdrag");
+      try { f.el.setPointerCapture(f.pid); } catch (err) {}
+      snd("pick");
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+    }
+    e.preventDefault();
+    f.el.style.translate = `${dx}px ${dy}px`;
+    if (f.tok) {
+      const z = zoneAt(e.clientX, e.clientY), c = card(Number(f.tok.querySelector("[data-card]").dataset.card));
+      const ks = c.colors === "*" ? K().COLOR_KEYS : c.colors.split("");
+      const ok = z && z.kind === "mine" && z.gid && z.gid !== f.gid && ks.includes(z.color) ? z : null;
+      const hov = ok ? z.el : null;
+      if (hov !== f.hov) { if (f.hov) f.hov.classList.remove("is-drop-hover"); if (hov) hov.classList.add("is-drop-hover"); f.hov = hov; f.to = ok; }
+    } else {
+      const ins = insIndex(e.clientX, e.clientY, f.gr);
+      f.idx = ins.idx; insBar(ins.bar);
+    }
+  }
+  function fieldEnd(e) {
+    const f = S.fdrag;
+    if (!f || e.pointerId !== f.pid) return;
+    S.fdrag = null;
+    if (!f.on) return;
+    S.noClick = Date.now();
+    S.layer.classList.remove("is-fdrag");
+    insBar(null);
+    if (f.hov) f.hov.classList.remove("is-drop-hover");
+    const cancel = e.type === "pointercancel";
+    if (f.tok) {
+      const id = Number(f.tok.querySelector("[data-card]").dataset.card);
+      if (!cancel && f.to) {
+        f.el.classList.remove("is-lift"); f.el.style.translate = "";
+        snd("release");
+        send({ t: "arrange", card: id, color: f.to.color, group: f.to.gid });
+        return draw();
+      }
+      return snapBack(f.el);
+    }
+    if (cancel || f.idx == null) return snapBack(f.el);
+    const ord = S.ord.filter((x) => x !== f.gid);
+    ord.splice(Math.min(f.idx, ord.length), 0, f.gid);
+    saveOrd(ord);
+    snd("place");
+    // 놓은 자리에서 새 자리로 미끄러짐(flipFirst 가 들린 자리를 재고 그림)
+    f.el.classList.remove("is-lift");
+    draw();
+  }
+  function snapBack(el) {
+    const t = el.style.translate;
+    el.classList.remove("is-lift");
+    el.style.translate = "";
+    if (t && el.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) el.animate([{ translate: t }, { translate: "0 0" }], { duration: 240, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
+    snd("nope");
+    if (S.redraw) { S.redraw = 0; draw(); }
+  }
+
   /* ---------- 끌어서 놓기 (사용자 요청 2026-12-19 v6.1 「드래그앤 드롭 형식으로」) ----------
    * 손패 카드를 끌어 놓는 곳으로 할 일을 정함 — 판정은 그대로 서버(보내는 명령은 누르기와 같은 choices 중 하나).
    *  내 은행 → 은행에 넣기 · 내 필드(묶음) → 부동산 · 와일드 · 임대료 · 건물 · 2장 뽑기 · 상대 쪽(카드 · 묶음) → 청구 · 강탈 · 맞교환 · 인수 · 가운데 → 2장 뽑기
@@ -1613,6 +1762,7 @@
     return g && g.phase === "play" && !S.discard && !S.busy && !S.aim && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
   }
   function dragStart(e) {
+    if (S && !e.target.closest("[data-hand]") && fieldStart(e)) return;
     const el = e.target.closest("[data-hand][data-card]");
     if (!el || !S || e.button > 0 || !canDrag()) return;
     const hand = el.closest(".cap-hand"), ox = hand ? getComputedStyle(hand).overflowX : "";
@@ -1620,6 +1770,7 @@
     S.drag = { id: Number(el.dataset.card), el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", pan: ox === "auto" || ox === "scroll", on: false };
   }
   function dragMove(e) {
+    if (S && S.fdrag) return fieldMove(e);
     const d = S && S.drag;
     if (!d || e.pointerId !== d.pid) return;
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
@@ -1662,10 +1813,17 @@
     if (up !== !!d.up) { d.up = up; S.layer.classList.toggle("is-lifted", up); d.ghost.classList.toggle("is-lifted", up); if (up) { snd("pick"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {} } }
     d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) rotate(${d.tilt.toFixed(1)}deg) scale(${up ? 1.22 : 1.1})`;
     const z = zoneAt(e.clientX, e.clientY);
-    const hov = z && dropOptions(d.id, z).length ? z.el : null;
+    const opts = z ? dropOptions(d.id, z) : [];
+    const hov = opts.length ? z.el : null;
     if (hov !== d.hov) { if (d.hov) d.hov.classList.remove("is-drop-hover"); if (hov) hov.classList.add("is-drop-hover"); d.hov = hov; }
+    // 내 판 빈 곳 위 + 새 묶음이 생기는 카드 = 들어갈 자리에 금빛 막대(하스스톤처럼 놓을 자리를 미리)
+    const pick = z && z.kind === "mine" && !z.gid ? autoPick(d.id, opts) : (!z && up ? autoPick(d.id, d.free) : []);
+    const mineEl = S.layer.querySelector(".cap-mine .cap-field");
+    const inMine = mineEl && (() => { const r = mineEl.getBoundingClientRect(); return e.clientY >= r.top - 20 && e.clientY <= r.bottom; })();
+    insBar(pick.length === 1 && inMine && newGroupColor(d.id, pick[0][1]) ? insIndex(e.clientX, e.clientY).bar : null);
   }
   function dragEnd(e) {
+    if (S && S.fdrag) return fieldEnd(e);
     const d = S && S.drag;
     if (!d || e.pointerId !== d.pid) return;
     S.drag = null;
@@ -1678,6 +1836,11 @@
     let list = z ? dropOptions(d.id, z) : [];
     // 딱 맞는 곳이 아니어도 손패 위로 꺼내 놓았으면 그 카드의 기본 쓰임(freeOptions)
     if (!list.length && e.type !== "pointercancel" && e.clientY < d.line) list = d.free;
+    insBar(null);
+    if (list.length > 1) list = autoPick(d.id, list);
+    // 같은 색 묶음 위에 놓았으면 바로 그 묶음으로(같은 색이 두 묶음일 때)
+    if (list.length === 1 && z && z.kind === "mine" && z.gid && list[0][1].as === "prop" && (list[0][1].color || card(d.id).color) === z.color) list = [[list[0][0], Object.assign({}, list[0][1], { group: z.gid })]];
+    if (list.length === 1 && newGroupColor(d.id, list[0][1])) S.dropAt = { card: d.id, idx: insIndex(e.clientX, e.clientY).idx, t: Date.now() };
     const aim = list.find((it) => it[1].t === "aim");
     if (aim) {
       // 강탈 · 맞교환: 카드는 손패로 돌아가 들린 채 빛나고, 판에서 대상을 고름 — 상대(내) 메달 위에 놓았으면 그 카드는 고른 것으로

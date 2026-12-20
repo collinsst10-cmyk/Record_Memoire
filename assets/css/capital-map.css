@@ -600,3 +600,19 @@
 /* 기록함 비중 줄이기 (사용자 2026-12-20 「히스토리 부분은 비중을 더 줄여줘」): 높이 약 ¾ · 너비는 카드에 꼭 맞게 — 판(부동산)이 그만큼 넓어짐 */
 .cap-play.is-map { --tray-h: min(50svh, calc(100svh - 2 * var(--fr) - 2 * var(--ph) - 16px)); --trw: clamp(46px, 12svh, 104px); }
 @media (max-height: 520px) { .cap-play.is-map { --trw: clamp(44px, 12svh, 70px); --tp: clamp(5px, 1.4svh, 10px); } }
+
+/* ---------- 층 11: 판 위 내 부동산 끌기 · 놓을 자리 막대 (사용자 2026-12-20 「부동산 위치도 내가 정할 수 있게 · 하스스톤처럼」) ---------- */
+.cap-play.is-map .cap-mine .cap-grp { touch-action: none; -webkit-user-select: none; user-select: none; }
+.cap-play.is-map .cap-grp.is-lift, .cap-play.is-map .cap-tok.is-lift { position: relative; z-index: 30; scale: 1.08; pointer-events: none; transition: scale 160ms ease; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .6)) brightness(1.08); }
+.cap-play.is-map .cap-tok.is-lift { scale: 1.18; outline: 3px solid var(--brass-hi); outline-offset: 2px; }
+.cap-play.is-map .cap-field:has(.is-lift) { overflow: visible; }
+.cap-play.is-map.is-fdrag .cap-mine .cap-grp:not(.is-lift) { transition: opacity 160ms ease; opacity: .85; }
+.cap-play.is-map.is-fdrag .cap-mine .cap-grp.is-drop-hover { opacity: 1; outline: 3px solid var(--brass-hi); outline-offset: 4px; border-radius: 16px; }
+.cap-insbar { position: fixed; z-index: 40; width: 4px; margin-left: -2px; border-radius: 4px; pointer-events: none; background: linear-gradient(#FFF3C4, #E9C76A); box-shadow: 0 0 10px 3px rgba(243, 214, 140, .8); animation: cap-insbar 700ms ease-in-out infinite alternate; }
+@keyframes cap-insbar { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .cap-insbar { animation: none; } }
+/* 판 크기를 잴 때만(fitFields) 메달 움직임을 잠깐 끔 */
+.cap-play.is-measuring .cap-field *, .cap-play.is-measuring .cap-field *::before, .cap-play.is-measuring .cap-field *::after { animation: none !important; transition: none !important; }
+.cap-play.is-measuring .cap-grp__rays,
+.cap-play.is-measuring .cap-grp__stars,
+.cap-play.is-measuring .cap-grp__hit { display: none !important; }
