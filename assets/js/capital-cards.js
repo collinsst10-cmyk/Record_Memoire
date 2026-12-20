@@ -17,6 +17,10 @@
 (function (root) {
   "use strict";
   var SETS = {
+    K: {"group":"london","title":"LONDON","value":4,"rents":[2,4,7],"color":"#832b50","cards":[["london-01","빅벤"],["london-02","타워 브리지"],["london-03","런던 아이"]]},
+    L: {"group":"venice","title":"VENICE","value":2,"rents":[1,3,5],"color":"#127e86","cards":[["venice-01","리알토 다리"],["venice-02","대운하"],["venice-03","산마르코 광장"]]},
+    M: {"group":"sydney","title":"SYDNEY","value":3,"rents":[1,3,6],"color":"#8463b7","cards":[["sydney-01","오페라 하우스"],["sydney-02","하버 브리지"],["sydney-03","본다이 비치"]]},
+    N: {"group":"dubai","title":"DUBAI","value":4,"rents":[3,5,8],"color":"#b58d44","cards":[["dubai-01","부르즈 할리파"],["dubai-02","팜 주메이라"],["dubai-03","부르즈 알아랍"]]},
     A: { group: "vienna", title: "VIENNA", color: "brown", value: 1, rents: [1, 2], provisional: false,
          cards: [["vienna-01", "쇤브룬 궁전"], ["vienna-02", "슈테판 대성당"]] },
     B: { group: "lucerne", title: "LUCERNE", color: "lightBlue", value: 1, rents: [1, 2, 3], provisional: false,
@@ -65,7 +69,7 @@
     auction: { art: "owl", cardArt: "auction", name: "경매", bank: 2, badge: "#27624F", icon: "gavel", hint: "망치",
       desc: "덱에서 부동산 한 장을 뒤집고 둘이 몰래 입찰합니다. 높은 쪽이 가져가고 건 돈을 상대에게 냅니다." },
     guard: { art: "hedgehog", cardArt: "guard", name: "보험", bank: 3, badge: "#344E72", icon: "umbrella", hint: "우산",
-      desc: "내 앞에 깔아 둡니다. 강탈 · 맞교환 · 매수 · 철거를 한 번 막고 사라집니다." },
+      desc: "다음 내 턴 전까지 임대료를 포함한 첫 공격을 한 번 막습니다." },
     demolish: { art: "rhino", cardArt: "demolish", name: "철거", bank: 3, badge: "#781C27", icon: "wreck", hint: "철거 공",
       desc: "상대 미완성 세트의 부동산 한 장이나 건물 하나를 부숩니다." },
   };
@@ -105,16 +109,16 @@
       var s = SETS[c.color], i = seen[c.color] = (seen[c.color] == null ? 0 : seen[c.color] + 1);
       var x = s && s.cards[i];
       if (!x) return;
-      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + ".webp", card: IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
+      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + (c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
     });
     return cache;
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" + (a.v ? "?v=" + a.v : "") : null } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art && c.act !== "guard" ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" + (a.v ? "?v=" + a.v : "") : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
-  function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }
+  function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + (k > "J" ? ".jpg" : ".webp") : null; }
   var slug = function (k) { return SETS[k].group; };
   // 카드 한 장 → 디자인 하나. 같은 디자인(중복 카드)은 같은 key · 같은 에셋.
   //   status: final = 사용자 그림(확정) · coded = 코드로 그린 확정 레이아웃 · temp = 임시(그림 요청 중)
@@ -132,7 +136,7 @@
   function rent(c) {
     if (!c || c.kind !== "rent") return null;
     var key = c.colors === "*" ? "rent-all" : "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]);
-    var d = { key: key, kind: c.colors === "*" ? "rent-all" : "rent", status: "final", asset: RENT_IMG + key + ".webp", card: RENT_IMG + key + ".webp" };
+    var d = { key: key, kind: c.colors === "*" ? "rent-all" : "rent", status:"coded", asset:null, card:null };
     if (c.colors !== "*") d.colors = c.colors.split("");
     return d;
   }
@@ -141,6 +145,7 @@
     if (!c || c.kind !== "wild") return null;
     if (c.colors === "*") return { key: "wild-all", kind: "wild-all", status: "final", asset: WILD_IMG + "wild-all.webp", card: WILD_IMG + "wild-all.webp", slot: ALL_WILD.slot };
     var key = "wild-" + slug(c.colors[0]) + "-" + slug(c.colors[1]);
+    if (/[K-N]/.test(c.colors)) return { key:key, kind:"wild", status:"coded", colors:c.colors.split(""), asset:c.colors.split("").map(cover), card:null };
     return { key: key, kind: "wild", status: "final", colors: c.colors.split(""), asset: WILD_IMG + key + ".webp", card: WILD_IMG + key + ".webp" };
   }
   // 전체 매핑(단일 manifest): 카드 번호 → 디자인 key, 디자인 key → 정보 · 장수. 뒷면은 모든 카드 공통 하나.

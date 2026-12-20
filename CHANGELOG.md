@@ -224,3 +224,5 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 - 2026-11-29 · ChatGPT · chatgpt/budget-table — 경비 계획 금액 열 통합, 항공권 여정 구분, 결제 상태 확인 및 표 정렬 개선.
 
 - 2026-11-29 · ChatGPT · chatgpt/budget-categories — 분류 삭제 확인, 드래그 위치 전환, PC 우선 지침.
+
+- 2026-12-20 · ChatGPT · chatgpt/capital-length — v6.5.2 기본형/장기전, 한 턴 보험, 색상 RENT.
