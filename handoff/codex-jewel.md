@@ -23,3 +23,6 @@ assets/jewel/index.html·cover.svg, assets/js/views/playroom.js, config.js 버�
 
 ## 시작 및 턴 안내 개선
 assets/jewel/index.html만 변경. 자동 시작 제거, 2~4명 선택, 저장된 경기 이어하기, 행동별 화면과 주문 진행, 작은 화면 카드 넘기기. 기존 저장 키와 판정 유지. 1280×720, 390×844, 844×390 Chromium에서 구매·수집·복원·승리 확인. 기기 실측은 미진행.
+
+## 주얼 컬렉터 디자인
+assets/jewel/index.html에서 기존 ../css/fonts.css 연결. 밝은 배경, 3종 보석, 가독성 조정. 1280×720, 390×844, 844×390 Chromium에서 Paperlogy 적용, 진입·구매·복구·종료 검증. 실기기 미검증.
