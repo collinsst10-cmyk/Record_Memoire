@@ -20,3 +20,6 @@ jewel-preview/ 의 index.html 카드 상세·대기실, rules.cjs 판정, server
 
 ## 6.5.0 PLAY
 assets/jewel/index.html·cover.svg, assets/js/views/playroom.js, config.js 버전과 index.html 캐시. 게시용은 로컬 전용, 서버 호출 없음. PLAY 진입·구매·복귀·이어하기·표지 로드 및 Chromium 300판 확인. 계정 동기화 및 외부 서버 미연결. jewel-preview/는 별도 사설망 패키지로 유지.
+
+## 시작 및 턴 안내 개선
+assets/jewel/index.html만 변경. 자동 시작 제거, 2~4명 선택, 저장된 경기 이어하기, 행동별 화면과 주문 진행, 작은 화면 카드 넘기기. 기존 저장 키와 판정 유지. 1280×720, 390×844, 844×390 Chromium에서 구매·수집·복원·승리 확인. 기기 실측은 미진행.
