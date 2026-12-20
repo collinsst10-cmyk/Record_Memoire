@@ -58,8 +58,9 @@ JJ.cloud = (function () {
 
   /* ---------- 서버 호출 ---------- */
   // onBytes(받은 바이트): 큰 응답을 받는 동안의 진행 (조안코안 사진등록의 원본 받기)
-  async function api(action, payload, onBytes) {
-    if (!token || !isFresh(token)) {
+  async function api(action, payload, onBytes, again) {
+    // 게임 중(keepAlive)이면 로그인 덮개를 띄우기 전에 구글에 조용히 새 표를 먼저 받아 봄
+    if ((!token || !isFresh(token)) && !(keepers && token && (await renew(true)))) {
       const expired = token && decodeJwt(token)?.exp * 1000 <= Date.now();
       await signIn(expired ? "expired" : "reauth");
     }
@@ -76,6 +77,8 @@ JJ.cloud = (function () {
       throw codedError("server_error", "서버 응답을 읽을 수 없어요. Apps Script 배포 설정(액세스: 모든 사용자)을 확인해 주세요.");
     }
     if (!data.ok) {
+      // 서버가 표를 받지 않았는데 게임 중이면: 조용히 새 표를 받아 한 번만 다시 보냄
+      if (data.code === "auth" && keepers && !again && (await renew(true))) return api(action, payload, onBytes, true);
       if (data.code === "auth") clearToken();
       throw codedError(data.code, data.error || "요청을 처리하지 못했어요.");
     }
@@ -124,13 +127,58 @@ JJ.cloud = (function () {
       cancel_on_tap_outside: false,
       use_fedcm_for_prompt: true,
       callback: (resp) => {
-        if (!pendingResolve || !resp.credential) return;
+        if (!resp.credential) return;
+        if (!pendingResolve && (quietResolve || keepers)) { quietDone(resp.credential); return; }   // 게임 중 조용히 받은 새 표(늦게 와도)
+        if (!pendingResolve) return;
         if (booting) renderGate({ loading: "계정을 확인하고 있어요." });
         storeToken(resp.credential);
         if (pendingResolve) { const r = pendingResolve; pendingResolve = null; r(resp.credential); }
       },
     });
     gisReady = true;
+  }
+
+  /* ---------- 게임 중 로그인 이어 가기 (2026-12-20 v6.5.1 사용자 「게임 도중에 로그인이 끊기는건 막아줘」) ----------
+   * 구글 로그인 표(ID 토큰)는 1시간이면 끝나서, 그 뒤 첫 서버 요청에서 로그인 덮개가 경기 화면을 가렸음.
+   * 캐피탈 딜 화면이 열려 있는 동안만(keepAlive): 끝나기 10분 전 · 화면을 다시 켰을 때 구글 자동 로그인으로 조용히 새 표를 받음.
+   * 같은 계정의 표만 받음. 조용히 못 받으면 예전처럼 요청할 때 로그인 덮개. 표의 수명은 늘리지 않음(구글이 준 1시간 그대로). */
+  let keepers = 0, keepT = 0, renewing = null, renewTried = 0, quietResolve = null;
+  function quietDone(credential) {
+    const r = quietResolve || (() => {});
+    quietResolve = null;
+    const p = decodeJwt(credential);
+    if (!user || !p || String(p.email || "").toLowerCase() !== String(user.email || "").toLowerCase()) { r(false); return; }   // 다른 계정이면 바꾸지 않음
+    storeToken(credential);
+    r(true);
+    if (!renewing) keepSoon();
+  }
+  function renew(now) {
+    if (renewing) return renewing;
+    if (!enabled || !token || signInRequest || document.hidden) return Promise.resolve(false);
+    if (!now && Date.now() - renewTried < 3 * 60 * 1000) return Promise.resolve(false);   // 실패한 뒤 3분은 다시 묻지 않음
+    renewTried = Date.now();
+    renewing = (async () => {
+      try { await loadGis(); initGis(); } catch (e) { return false; }
+      return new Promise((resolve) => {
+        const t = setTimeout(() => { if (quietResolve === done) quietResolve = null; resolve(false); }, 8000);
+        function done(ok) { clearTimeout(t); resolve(ok); }
+        quietResolve = done;
+        try { google.accounts.id.prompt(); } catch (e) { quietResolve = null; done(false); }
+      });
+    })().then((ok) => { renewing = null; if (ok) { renewTried = 0; keepSoon(); } return ok; });   // 실패하면 다시 켜거나 요청할 때만 또 시도(창을 거듭 띄우지 않게)
+    return renewing;
+  }
+  function keepSoon() {
+    clearTimeout(keepT);
+    if (!keepers || !token) return;
+    const p = decodeJwt(token), left = p && p.exp ? p.exp * 1000 - Date.now() : 0;
+    const wait = Math.max(left - 10 * 60 * 1000, 1000);
+    keepT = setTimeout(() => { if (keepers) renew(false); }, wait);
+  }
+  document.addEventListener("visibilitychange", () => { if (keepers && !document.hidden) keepSoon(); });
+  function keepAlive(on) {
+    keepers = Math.max(0, keepers + (on ? 1 : -1));
+    if (keepers) keepSoon(); else clearTimeout(keepT);
   }
 
   // 로그인 화면(덮개)을 띄우고, 로그인되면 덮개를 닫고 resolve
@@ -607,6 +655,7 @@ JJ.cloud = (function () {
     boot,
     onReturn,
     api,
+    keepAlive,
     user: () => user,
     signOut,
     saveMemory,

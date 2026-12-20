@@ -1601,7 +1601,7 @@
       if (S.queue && S.queue.some((c) => c.t === "end")) return;   // 이미 줄 선 턴종료
       if (S.busy) snd("pick");
       const extra = g.hand.length - K().RULES.handLimit;
-      if (extra > 0 && !S.discard) { S.discard = new Set(); JJ.toast(`손패가 7장을 넘어요. 버릴 ${extra}장을 골라 주세요.`); draw(); return; }
+      if (extra > 0 && !S.discard) { S.discard = new Set(); JJ.toast(`손패가 ${K().RULES.handLimit}장을 넘어요. 버릴 ${extra}장을 골라 주세요.`); draw(); return; }
       if (S.discard) {
         if (S.discard.size !== extra) { JJ.toast(`${extra}장을 골라 주세요.`); return; }
         const ds = Array.from(S.discard); S.discard = null;
@@ -2249,11 +2249,13 @@
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
+      if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(true);   // 게임 중에는 로그인 표를 조용히 새로 받아 둠(v6.5.1, cloud.js)
       if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, draw: () => draw(), send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
       refresh();
       return () => {
         if (JJ.capitalJuice) JJ.capitalJuice.unbind();
+        if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
         document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
