@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · chatgpt/jewel-players — 주얼 컬렉터 턴별 행동 선택과 참가자 비교
+
 - 2026-12-20 · ChatGPT · chatgpt/jewel-daylight — 밝은 배경과 보석 크기 확대
 
 - 2026-12-20 · ChatGPT · chatgpt/jewel-type-651 — 주얼 컬렉터 Paperlogy와 밝은 에메랄드 테마
