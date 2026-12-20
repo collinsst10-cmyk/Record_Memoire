@@ -26,3 +26,6 @@ assets/jewel/index.html만 변경. 자동 시작 제거, 2~4명 선택, 저장�
 
 ## 주얼 컬렉터 디자인
 assets/jewel/index.html에서 기존 ../css/fonts.css 연결. 밝은 배경, 3종 보석, 가독성 조정. 1280×720, 390×844, 844×390 Chromium에서 Paperlogy 적용, 진입·구매·복구·종료 검증. 실기기 미검증.
+
+## 밝은 배경과 보석 확대
+assets/jewel/index.html 스타일 수정. 1280×720, 390×844, 844×390 Chromium에서 선택, 구매, 복원, 종료 확인. 실제 휴대폰 미검증.
