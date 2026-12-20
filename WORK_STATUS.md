@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/capital-over-deal | **v6.5.1** CAPITAL 승패 화면 개선(세트 경주 · 요약 · 지금까지 전적) + 카드 받기 효과(그림자 · 뒤집기 · 착지): `capital-juice.js` overHtml · `capital-juice.css` 승패 블록, `views/capital.js` dealIn, `capital-map.css` 층 13 몇 줄, `index.html` · `config.js`. 규칙 · 서버 그대로 | origin/main 1ddc9d7 (v6.5.0) | 열린 CAPITAL PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261220_capital-over-deal.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-players | assets/jewel/index.html 참가자 비교 | 40f8232 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-daylight | assets/jewel/index.html 보석·배경 | bdb81c3 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-type-651 | assets/jewel/index.html 서체·화면 | 3530dd5 | 없음 | handoff/codex-jewel.md |
