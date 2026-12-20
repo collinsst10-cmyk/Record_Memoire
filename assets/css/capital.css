@@ -1945,7 +1945,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
 
 /* ==================================================
- * 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」, v6.4.1)
+ * 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」, v6.4.2)
  * ================================================== */
 /* 그림이 오기 전 카드 가운데: 배지 색 큰 선 기호 + 옅은 원 (그림이 오면 capital-cards.js 의 art 만 채우면 사라짐) */
 .cap-ac__art.is-sym { display: grid; place-items: center; }
