@@ -2008,6 +2008,84 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 }
 @media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
 
+/* =========================================== * 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」, v6.4.2)
+ * ================================================== */
+/* 그림이 오기 전 카드 가운데: 배지 색 큰 선 기호 + 옅은 원 (그림이 오면 capital-cards.js 의 art 만 채우면 사라짐) */
+.cap-ac__art.is-sym { display: grid; place-items: center; }
+.cap-ac__big { display: grid; place-items: center; width: 62%; aspect-ratio: 1; border-radius: 50%; color: var(--badge);
+  background: radial-gradient(circle, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 70%), radial-gradient(circle, color-mix(in srgb, var(--badge) 14%, transparent), transparent 72%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge) 30%, transparent); }
+.cap-ac__big svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cap-pick__ico { display: grid; place-items: center; width: 52%; height: 52%; }
+.cap-pick__ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 깔아 둔 보험: 현황판 안 금빛 동그라미 우산 — 새로 깔리면 톡 */
+.cap-stat__guard { display: inline-grid; place-items: center; flex: none; width: 1.7em; height: 1.7em; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #FFF2B2, #F0C95A 50%, #A97C2A); color: #2E2008;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 0 0 1px rgba(30, 20, 15, .55), 0 0 8px rgba(255, 224, 138, .55); -webkit-tap-highlight-color: transparent; }
+.cap-stat__guard svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cap-stat__guard::after { content: ""; position: absolute; inset: -8px; }
+.cap-stat__guard { position: relative; }
+.cap-stat__guard.is-new { animation: cap-guard-in 900ms cubic-bezier(.2, .9, .3, 1.3); }
+@keyframes cap-guard-in { 0% { scale: .2; opacity: 0; } 45% { scale: 1.35; opacity: 1; box-shadow: 0 0 0 1px rgba(30, 20, 15, .55), 0 0 22px 8px rgba(255, 224, 138, .8); } 100% { scale: 1; } }
+
+/* 경매: 방어 화면과 같은 어두운 판(cap-duel) — 카드 위 망치 · 금액 고르기 · 금화 칩 · 「걸기」 */
+.cap-auc .cap-duel__halo { background: radial-gradient(closest-side, rgba(143, 209, 158, .42), rgba(143, 209, 158, .12) 60%, transparent); }
+.cap-auc.is-mine .cap-duel__halo { background: radial-gradient(closest-side, rgba(255, 224, 138, .5), rgba(255, 224, 138, .14) 60%, transparent); }
+.cap-auc__gavel { position: absolute; z-index: 2; bottom: -5%; left: -9%; width: clamp(46px, 13vh, 70px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #4E8A6E, #27624F 70%); color: #FFF7D6; box-shadow: 0 0 0 2.5px #FFE08A, 0 8px 16px -6px rgba(0, 0, 0, .7);
+  animation: cap-auc-knock 1.6s ease-in-out infinite; transform-origin: 70% 70%; }
+.cap-auc__gavel svg { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes cap-auc-knock { 0%, 70%, 100% { rotate: 0deg; } 78% { rotate: -16deg; } 86% { rotate: 6deg; } }
+.cap-auc__t { display: grid; justify-items: center; gap: 2px; margin: 0; }
+.cap-auc__t span { font: 700 clamp(18px, 5vh, 24px)/1 "Gowun Batang", serif; letter-spacing: .2em; color: #FFE08A; }
+.cap-auc__t small { font-size: clamp(11px, 3vh, 13px); color: rgba(255, 247, 214, .7); }
+.cap-auc__bid { display: grid; justify-items: center; gap: clamp(6px, 1.8vh, 10px); }
+.cap-auc__row { display: flex; align-items: center; gap: 14px; }
+.cap-auc__step { width: 48px; height: 48px; border-radius: 50%; border: 0; font: 600 26px/1 "Cormorant Garamond", serif; color: #FFF7D6; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #355A86, #1F3A5F 70%); box-shadow: 0 0 0 2px rgba(255, 224, 138, .7), 0 6px 12px -6px rgba(0, 0, 0, .7); -webkit-tap-highlight-color: transparent; }
+.cap-auc__step:disabled { opacity: .35; }
+.cap-auc__step:active:not(:disabled) { transform: scale(1.08); }
+.cap-auc__amt { min-width: 2.6ch; text-align: center; font: 600 clamp(34px, 11vh, 52px)/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #FFE08A; text-shadow: 0 0 14px rgba(255, 224, 138, .5); }
+.cap-auc__amt small { font-size: .5em; margin-right: 2px; }
+.cap-auc__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 280px; }
+.cap-auc__chips button { min-width: 44px; height: 34px; padding: 0 10px; border-radius: 999px; border: 0; cursor: pointer; font: 600 15px/1 "Cormorant Garamond", "Gowun Batang", serif; font-variant-numeric: lining-nums;
+  background: rgba(255, 247, 214, .1); color: #FFF7D6; box-shadow: inset 0 0 0 1px rgba(255, 224, 138, .45); -webkit-tap-highlight-color: transparent; }
+.cap-auc__chips button[aria-pressed="true"] { background: linear-gradient(#FFF1BE, #F2CF6E 48%, #C99A3E); color: #2E2008; box-shadow: 0 0 10px rgba(255, 224, 138, .6); }
+.cap-auc__go { min-width: 150px; height: 48px; padding: 0 22px; border-radius: 999px; border: 0; cursor: pointer; font: 700 17px/1 "Gowun Batang", serif; color: #2E2008;
+  background: linear-gradient(#FFF1BE, #F2CF6E 48%, #C99A3E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 0 0 1px rgba(30, 20, 15, .55), 0 0 16px rgba(255, 224, 138, .55); -webkit-tap-highlight-color: transparent; }
+.cap-auc__go:active { transform: scale(.97); }
+.cap-auc__mine { display: grid; justify-items: center; gap: 2px; margin: 0; }
+.cap-auc__mine small { font-size: 13px; color: rgba(255, 247, 214, .7); }
+.cap-auc__mine b { font: 600 clamp(32px, 10vh, 46px)/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #FFE08A; }
+.cap-auc__rule { margin: 0; font-size: clamp(10px, 2.8vh, 12px); color: rgba(255, 247, 214, .55); }
+.cap-auc .cap-duel__ring { width: clamp(48px, 13vh, 72px); }
+.cap-auc .cap-duel__ring b { font-size: clamp(20px, 6vh, 30px); }
+@media (max-height: 430px) {
+  .cap-auc .cap-duel__side { gap: 4px; }
+  .cap-auc__rule { display: none; }
+  .cap-auc__step { width: 44px; height: 44px; }
+  .cap-auc__go { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .cap-auc__gavel, .cap-stat__guard.is-new { animation: none; } }
+/* 코드 틀 액션 카드(새 액션 3종 — 동물 그림만 받음) 머리 줄 = 사용자 그림 카드와 같은 배치(사용자 「ACTION 위치 그거 아니지 않나」):
+   [금액 동그라미] [이름 왼쪽 정렬] ······ [ACTION 오른쪽 끝, 배지 색 빈티지 글자] — 손패에서도 같은 한 줄 */
+.cap-ac--row .cap-ac__head, .cap-hand .cap-ac--row .cap-ac__head, .cap-card--pile.cap-ac--row .cap-ac__head {
+  display: flex; align-items: center; justify-content: flex-start; gap: calc(var(--cw) * .03); padding: 0 calc(var(--cw) * .04) 0 calc(var(--cw) * .04); }
+.cap-ac--row .cap-ac__badge { position: static; transform: none; flex: none; }
+.cap-ac--row .cap-ac__name { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: calc(var(--cw) * .03); min-width: 0; text-align: left; }
+.cap-ac--row .cap-ac__name b { font-size: calc(var(--cw) * .1 * var(--k, 1)); }
+.cap-ac--row .cap-ac__name small, .cap-hand .cap-ac--row .cap-ac__name small, .cap-card--pile.cap-ac--row .cap-ac__name small {
+  display: block; flex: none; font-family: "Cinzel", "Cormorant Garamond", serif; font-weight: 700; font-size: calc(var(--cw) * .052); letter-spacing: .02em; line-height: 1;
+  color: var(--badge); -webkit-text-stroke: calc(var(--cw) * .002) color-mix(in srgb, var(--badge) 60%, #000); text-shadow: calc(var(--cw) * .006) calc(var(--cw) * .006) 0 color-mix(in srgb, var(--badge) 35%, #FBF3E4); }
+/* 여백 조절(사용자 「그림 윗부분 여백도 너무 많은데」): 머리 줄을 얇게 · 그림 칸을 넓게, 그림은 빈 바탕을 잘라 칸을 채움(위아래 여백 없이) */
+.cap-ac--row { grid-template-rows: 14% 62% 24%; }
+.cap-hand .cap-ac--row, .cap-card--pile.cap-ac--row { grid-template-rows: 16% 84% 0; }
+.cap-ac--row .cap-ac__art { margin: 0 calc(var(--cw) * .04); }
+.cap-ac--row .cap-ac__art img { object-fit: contain; object-position: 50% 50%;
+  -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); }
+.cap-ac--row .cap-ac__foot { padding-top: calc(var(--cw) * .02); }
+=======
 /* 고르기 창 v6.4.1 (사용자 2026-12-20 「취소 버튼 위치를 다른 곳에 · 카드를 더 크게」 「은행에가 오른쪽, 취소가 왼쪽」):
    취소는 늘 왼쪽 혼자(조금 작게), 은행에 · 놓기 · 청구는 모두 오른쪽. 카드 아래가 비었으니 카드를 화면 높이 가득 가깝게 */
 .cap-pick.cancel-left .cap-card--zoom { --ch: min(calc(100dvh - 58px), 560px); }
