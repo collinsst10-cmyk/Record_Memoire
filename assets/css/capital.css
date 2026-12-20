@@ -1250,7 +1250,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @keyframes cap-won-star { 0% { transform: scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) scale(1.5) rotate(120deg); opacity: 0; } }
 /* 주택 · 호텔 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 턴종료 명판 · 램프와 같은 재질)
  * 메달 위 테두리에 꽂힘(그림을 가리지 않음) · 호텔은 테두리가 한 겹 더. 지을 때: 위에서 「탁」 박힘 → 금빛 고리 → 윤슬 · 세트는 쿵 */
-.cap-grp__blds { position: absolute; left: 50%; top: 0; transform: translate(-50%, -14%); display: flex; align-items: center; gap: 2px; pointer-events: none; z-index: 2; }
+.cap-grp__blds { position: absolute; right: -4%; top: 2%; display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; z-index: 2; }   /* 맨 앞 메달 오른쪽 위 테두리 (사용자 「우측 상단?」) */
 .cap-bldtok { --b: max(22px, calc(var(--t) * .3)); position: relative; flex: none; width: var(--b); height: var(--b); display: block; }
 .cap-bldtok--hotel { --b: max(25px, calc(var(--t) * .34)); }
 .cap-bldtok__coin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
@@ -1336,7 +1336,6 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-spot__fx, .cap-grp__stars { display: none; }
   .cap-grp__cards::before, .cap-grp.is-full .cap-tok::before, .cap-grp.is-won .cap-tok, .cap-grp.is-won .cap-grp__tag, .cap-bldtok.is-drop, .cap-bldtok.is-drop .cap-bldtok__ring, .cap-bldtok.is-drop .cap-bldtok__coin::after, .cap-grp:has(.cap-bldtok.is-drop) .cap-tok, .cap-spot__lab, .cap-spot__card, .cap-spot__ico, .cap-spot .cap-card { animation: none; }
 }
-.cap-grp__blds { transform: translate(-50%, -10%); }
 .cap-grp.is-full .cap-pips i { box-shadow: inset 0 0 0 1px rgba(74, 53, 16, .7); }
 .cap-grp.is-full .cap-pips i.is-on { background: #4A3510; box-shadow: none; }
 /* 방어 화면이 떠 있을 때: 같은 카드면 방어 화면의 카드 위에서 효과가 나고, 다른 카드(거래 거부 등)는 그 위에 */
