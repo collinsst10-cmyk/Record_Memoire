@@ -1,15 +1,24 @@
 /**
- * MÉMOIRE CAPITAL — 효과음 (사용자 요청 2026-12-19 v6.1 「효과음이 들어가면 좋겠다」)
- * 소리 파일 없이 브라우저(Web Audio)로 짧게 합성 — 내려받을 파일 · 비용 없음, 끄기는 경기 화면 위 「소리」 단추(이 기기에만 기억).
- * 연출 이벤트(capital:fx)에 맞춰 울림 + 화면 조작(카드 집기 · 놓기 · 안 되는 곳)은 JJ.capitalSound.play(이름).
- * 아이폰은 첫 터치 뒤에만 소리가 나므로 첫 pointerdown 에서 깨움.
+ * MÉMOIRE CAPITAL — 효과음
+ * v6.1 「효과음이 들어가면 좋겠다」 → 코드 합성. v6.3.9 (사용자 2026-12-20 「효과음 · 카드 낼 때 · 게임 전문가 관점」):
+ * 실제 녹음(Kenney 효과음 묶음, CC0 — 목록 · 출처는 assets/audio/capital/README.md)으로 바꿈. 합성음은 파일을 못 읽었을 때만.
+ *
+ * 설계 원칙
+ *  1) 자주 나는 소리(카드 집기 · 놓기)는 작고 짧게, 드문 순간(세트 완성 · 승패)만 크게 — 한 판 내내 들어도 피곤하지 않게.
+ *  2) 같은 소리도 녹음 여러 개 중 하나 + 높이 ±5% — 기계처럼 똑같이 반복되지 않게.
+ *  3) 손을 뗀 순간 바로 「휙」(내 기기 · 기다림 없음) → 판에 카드가 닿을 때 「탁」(1장 탁 · 2장 팍 · 3장 파팍).
+ *  4) 상대가 한 일은 테이블 건너편 소리 — 작고 먹먹하게(저역 통과). 나를 노린 공격 · 돈 받기 · 내 차례만 또렷하게.
+ *  5) 돈은 금액만큼 — 적으면 칩 하나, 많으면 동전 한 움큼.
+ *  6) 짧은 피치카토(현악) 징글은 세트 완성 · 위험 · 승패에만 — 배경음악(바흐)과 어울리게.
+ * 끄기는 경기 화면의 「소리」(이 기기에만 기억). 아이폰은 손가락을 뗀 순간(touchend · click)에만 소리를 깨울 수 있어서 그때 깨움.
+ * 무음 스위치: 배경음악이 켜져 있으면(audioSession "playback") 효과음도 들리고, 음악이 꺼져 있으면 무음 스위치를 따름(게임 기본 예절).
  */
 (function () {
   "use strict";
   const KEY = "jj.capital.sound";
-  let ctx = null, master = null;
+  const DIR = "assets/audio/capital/sfx/";
+  let ctx = null, master = null, far = null;
   let on = (() => { try { return localStorage.getItem(KEY) !== "0"; } catch (e) { return true; } })();
-  const reduce = () => false;   // 움직임 줄이기와 소리는 별개 — 끄기 단추로만
 
   function ac() {
     if (ctx) return ctx;
@@ -17,14 +26,97 @@
     if (!AC) return null;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.55;
+    master.gain.value = 0.9;
     master.connect(ctx.destination);
+    // 상대 쪽 소리: 먹먹하게 · 작게
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600; lp.Q.value = 0.5;
+    far = ctx.createGain(); far.gain.value = 0.55;
+    far.connect(lp).connect(master);
+    load();
     return ctx;
   }
-  function wake() { const c = ac(); if (c && c.state === "suspended") c.resume().catch(() => {}); }
-  window.addEventListener("pointerdown", wake, { capture: true, passive: true });
+  function wake() {
+    const c = ac(); if (!c) return;
+    if (c.state !== "running") {
+      c.resume().catch(() => {});
+      // 아이폰: 손가락을 뗀 순간 빈 소리를 한 번 내야 열림
+      try { const b = c.createBufferSource(); b.buffer = c.createBuffer(1, 1, 22050); b.connect(c.destination); b.start(0); } catch (e) {}
+    }
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach((ev) => window.addEventListener(ev, wake, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx && ctx.state !== "running") ctx.resume().catch(() => {}); });
 
-  // 짧은 음 하나: 주파수 · 길이 · 모양 · 크기 · 시작(초 뒤)
+  /* ---------- 녹음 파일 ---------- */
+  const FILES = ["slide-1", "slide-2", "slide-3", "slide-4", "place-1", "place-2", "place-3", "place-4", "shove-1", "shove-2", "shove-3",
+    "shuffle", "fan", "chips-1", "chips-2", "chips-3", "clink-1", "clink-2", "coins-in", "coins-out", "wood-heavy-1", "wood-heavy-2",
+    "wood-1", "wood-2", "metal", "thud", "glass", "tick", "pluck", "error", "jingle-set", "jingle-win", "jingle-lose", "jingle-warn", "jingle-start"];
+  const BUF = {};
+  let loadState = "";   // "" → "loading" → "ok" | "fail"
+  function load() {
+    if (loadState) return;
+    loadState = "loading";
+    let left = FILES.length, bad = 0;
+    const done = () => { if (--left === 0) loadState = bad > FILES.length / 2 ? "fail" : "ok"; };
+    FILES.forEach((n) => {
+      fetch(DIR + n + ".mp3").then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+        .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))   // 옛 사파리는 콜백 방식만
+        .then((b) => { BUF[n] = b; done(); }, () => { bad++; done(); });
+    });
+  }
+  // 한 겹: 파일(여러 개면 아무거나) · 크기 · 시작(초 뒤) · 높이
+  function hit(names, vol, at, rate, bus) {
+    const list = [].concat(names).filter((n) => BUF[n]);
+    if (!list.length) return;
+    const c = ctx, t = c.currentTime + (at || 0) + 0.005;
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = BUF[list[Math.floor(Math.random() * list.length)]];
+    src.playbackRate.value = (rate || 1) * (0.95 + Math.random() * 0.1);
+    g.gain.value = vol == null ? 0.7 : vol;
+    src.connect(g).connect(bus || master);
+    src.start(t);
+  }
+  const SLIDE = ["slide-1", "slide-2", "slide-3", "slide-4"], PLACE = ["place-1", "place-2", "place-3", "place-4"],
+    SHOVE = ["shove-1", "shove-2", "shove-3"], CHIPS = ["chips-1", "chips-2", "chips-3"], CLINK = ["clink-1", "clink-2"],
+    HEAVY = ["wood-heavy-1", "wood-heavy-2"], WOOD = ["wood-1", "wood-2"];
+
+  // 이름 → 녹음 겹 (b = 상대 쪽이면 far 버스)
+  const REC = {
+    pick: (b) => hit(SLIDE, 0.32, 0, 1.15, b),                                   // 카드를 집음 · 메뉴 — 가볍게
+    release: (b) => hit(SLIDE, 0.55, 0, 1.05, b),                                // 손을 뗀 순간 휙 — 판에 닿는 「탁」은 place
+    slam: (b) => hit(SLIDE, 0.55, 0, 1.05, b),                                   // 예전 이름(손을 뗀 순간)
+    drop: (b) => hit(PLACE, 0.5, 0, 1, b),
+    nope: (b) => { hit("error", 0.28, 0, 0.9, b); hit(SLIDE, 0.25, 0.04, 0.8, b); },   // 놓을 수 없는 곳: 작은 「툭」 + 손패로 미끄러져 돌아감
+    draw: (b) => { hit(SLIDE, 0.45, 0, 1, b); hit(SLIDE, 0.4, 0.11, 1.08, b); },     // 두 장 뽑기
+    reshuffle: (b) => hit("shuffle", 0.6, 0, 1, b),
+    start: (b) => { hit("fan", 0.65, 0, 1, b); hit("jingle-start", 0.45, 0.35, 1, b); },
+    place: (b) => hit(PLACE, 0.75, 0, 1, b),                                     // 1장: 탁
+    pak: (b) => { hit(PLACE, 0.85, 0, 0.95, b); hit(WOOD, 0.35, 0, 1.2, b); },        // 2장: 팍
+    papak: (b) => { hit(PLACE, 0.8, 0, 1, b); hit(PLACE, 0.9, 0.09, 0.92, b); hit(WOOD, 0.45, 0.09, 1.1, b); },   // 3장째: 파팍
+    set: (b) => { hit(PLACE, 0.9, 0, 0.9, b); hit(HEAVY, 0.4, 0, 1, b); hit("jingle-set", 0.7, 0.08, 1, b); hit(CHIPS, 0.35, 0.5, 1.1, b); },
+    action: (b) => hit(SHOVE, 0.7, 0, 1, b),                                    // 액션 카드: 세게 밀어 냄
+    build: (b) => { hit(WOOD, 0.6, 0, 1.05, b); hit(WOOD, 0.55, 0.16, 0.95, b); },   // 집 · 호텔: 망치 두 번
+    attack: (b) => hit(SHOVE, 0.7, 0, 0.95, b),
+    incoming: (b) => { hit(SHOVE, 0.75, 0, 0.9, b); hit("thud", 0.55, 0.12, 1, b); },   // 나를 노린 공격 — 쿵
+    tick: (b) => hit("tick", 0.4, 0, 1, b),
+    block: (b) => { hit("metal", 0.6, 0, 1, b); hit(SHOVE, 0.35, 0.05, 1.2, b); },     // 「싫어요」로 막음: 쨍
+    hit: (b) => hit("thud", 0.6, 0, 1, b),                                      // 공격이 들어감
+    bank: (b) => hit(CHIPS, 0.55, 0, 1, b),                                     // 돈을 은행에
+    coin: (b) => hit(CHIPS, 0.55, 0, 1, b),
+    payIn1: (b) => hit(CLINK, 0.6, 0, 1, b),                                    // 돈 받기(적게)
+    payIn2: (b) => { hit("coins-in", 0.7, 0, 1, b); hit(CHIPS, 0.4, 0.25, 1, b); },   // 돈 받기(많이)
+    payOut1: (b) => hit(CLINK, 0.4, 0, 0.9, b),                                 // 돈 내기 — 조금 낮게
+    payOut2: (b) => hit("coins-out", 0.55, 0, 0.95, b),
+    pay: (b) => hit("coins-in", 0.6, 0, 1, b),
+    steal: (b) => { hit(SHOVE, 0.6, 0, 1.15, b); hit(SLIDE, 0.45, 0.12, 0.9, b); },   // 빼앗기 · 바꾸기: 휙 끌어옴
+    plaque: (b) => hit(HEAVY, 0.55, 0, 1, b),                                    // 턴 종료 명판이 뒤집힘: 나무 쿵
+    turn: (b) => { hit(HEAVY, 0.5, 0, 1, b); hit("glass", 0.45, 0.09, 1, b); },     // 내 차례: 명판 쿵 + 맑은 「띵」
+    win: (b) => { hit("jingle-win", 0.8, 0, 1, b); [0.35, 0.47, 0.6, 0.72].forEach((t, i) => hit(i % 2 ? CHIPS : CLINK, 0.4, t, 1, b)); hit("coins-in", 0.55, 0.85, 1, b); },
+    lose: (b) => hit("jingle-lose", 0.7, 0, 1, b),
+    pop: (b) => hit("pluck", 0.45, 0, 1, b),                                    // 말풍선
+    warn: (b) => hit("jingle-warn", 0.6, 0, 1, b),                              // 상대 세트 완성
+  };
+
+  /* ---------- 합성 소리 (파일을 못 읽었을 때만) ---------- */
   function tone(f, dur, type, vol, at, slideTo) {
     const c = ctx, t = c.currentTime + (at || 0);
     const o = c.createOscillator(), g = c.createGain();
@@ -37,7 +129,6 @@
     o.connect(g).connect(master);
     o.start(t); o.stop(t + dur + 0.02);
   }
-  // 종이 스치는 소리(카드): 걸러 낸 잡음
   function swish(dur, vol, at, hi) {
     const c = ctx, t = c.currentTime + (at || 0);
     const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
@@ -48,61 +139,63 @@
     src.connect(bp).connect(g).connect(master);
     src.start(t);
   }
-
-  const SOUNDS = {
+  const SYN = {
     pick: () => swish(0.08, 0.18, 0, 3200),
-    slam: () => { tone(120, 0.18, "sine", 0.45, 0.13, 60); swish(0.12, 0.28, 0.12, 900); tone(660, 0.12, "triangle", 0.1, 0.16); },
-    drop: () => { swish(0.09, 0.22, 0, 1800); tone(180, 0.12, "sine", 0.25, 0.01); },
-    nope: () => { tone(220, 0.09, "triangle", 0.18); tone(180, 0.12, "triangle", 0.16, 0.08); },
-    draw: () => { swish(0.12, 0.22, 0, 2600); swish(0.12, 0.18, 0.09, 3000); },
-    reshuffle: () => { for (let i = 0; i < 6; i++) swish(0.06, 0.15, i * 0.05, 2200 + i * 200); },
-    coin: () => { tone(1318, 0.14, "triangle", 0.22); tone(1760, 0.22, "triangle", 0.2, 0.07); },
+    release: () => swish(0.09, 0.22, 0, 1800),
     place: () => { swish(0.08, 0.2, 0, 1600); tone(392, 0.16, "sine", 0.22, 0.02); },
-    action: () => { tone(523, 0.12, "triangle", 0.2); tone(784, 0.18, "triangle", 0.2, 0.08); },
-    pak: () => { tone(150, 0.16, "sine", 0.5, 0, 55); swish(0.07, 0.5, 0, 2600); tone(880, 0.07, "square", 0.07, 0.01); },   // 2장째: 팍
-    papak: () => { [0, 0.11].forEach((t, i) => { tone(i ? 120 : 170, 0.2, "sine", 0.55, t, 48); swish(0.08, 0.55, t, i ? 1800 : 3000); }); tone(1175, 0.16, "triangle", 0.14, 0.13); },   // 3장째: 파팍
-    set: () => { tone(90, 0.4, "sine", 0.6, 0, 40); swish(0.14, 0.5, 0, 1400); [659, 784, 988, 1318, 1568].forEach((f, i) => tone(f, i === 4 ? 0.6 : 0.14, "triangle", 0.22, 0.1 + i * 0.08)); tone(2093, 0.5, "sine", 0.1, 0.5); },
-    build: () => { tone(262, 0.1, "square", 0.08); tone(392, 0.1, "square", 0.08, 0.09); tone(523, 0.2, "triangle", 0.18, 0.18); },
-    attack: () => { tone(160, 0.28, "sawtooth", 0.14, 0, 90); tone(110, 0.32, "sine", 0.3, 0.02); },
-    tick: () => tone(1046, 0.05, "square", 0.08),
-    block: () => { tone(659, 0.08, "square", 0.1); tone(988, 0.16, "triangle", 0.2, 0.06); },
-    hit: () => { tone(330, 0.12, "triangle", 0.18); tone(247, 0.22, "triangle", 0.18, 0.1); },
-    pay: () => { tone(988, 0.1, "triangle", 0.18); tone(784, 0.1, "triangle", 0.16, 0.08); tone(659, 0.18, "triangle", 0.14, 0.16); },
-    steal: () => { swish(0.18, 0.22, 0, 1200); tone(440, 0.16, "sawtooth", 0.08, 0.02, 220); },
+    nope: () => { tone(220, 0.09, "triangle", 0.18); tone(180, 0.12, "triangle", 0.16, 0.08); },
+    coin: () => { tone(1318, 0.14, "triangle", 0.22); tone(1760, 0.22, "triangle", 0.2, 0.07); },
+    set: () => [659, 784, 988, 1318].forEach((f, i) => tone(f, 0.16, "triangle", 0.2, i * 0.08)),
     turn: () => { tone(880, 0.25, "sine", 0.18); tone(1320, 0.35, "sine", 0.12, 0.06); },
     win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.6 : 0.2, "triangle", 0.22, i * 0.12)),
     lose: () => [392, 330, 262].forEach((f, i) => tone(f, i === 2 ? 0.5 : 0.22, "triangle", 0.18, i * 0.15)),
-    // 손맛 층(capital-juice.js, v6.2): 말풍선 · 상대 세트 경고
-    pop: () => { tone(740, 0.07, "sine", 0.18, 0, 1100); tone(1175, 0.1, "triangle", 0.1, 0.05); },
-    warn: () => { tone(466, 0.16, "triangle", 0.2); tone(440, 0.16, "triangle", 0.2, 0.18); tone(392, 0.3, "triangle", 0.18, 0.36); },
-    start: () => { tone(523, 0.15, "triangle", 0.2); tone(784, 0.3, "triangle", 0.2, 0.12); },
+    tick: () => tone(1046, 0.05, "square", 0.08),
   };
-  function play(name) {
-    if (!on || reduce() || !SOUNDS[name]) return;
+  const SYN_ALIAS = { slam: "release", drop: "place", draw: "pick", pak: "place", papak: "place", action: "place", attack: "place", incoming: "place",
+    steal: "release", build: "place", block: "coin", hit: "nope", bank: "coin", pay: "coin", payIn1: "coin", payIn2: "coin", payOut1: "coin", payOut2: "coin",
+    plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick" };
+
+  // 같은 소리가 한꺼번에 겹치지 않게(다시 그리기 · 이벤트가 같이 올 때)
+  const last = {};
+  function play(name, opt) {
+    if (!on || !REC[name]) return;
     const c = ac();
     if (!c || c.state !== "running") { wake(); if (!c || c.state !== "running") return; }
-    try { SOUNDS[name](); } catch (e) {}
+    const now = c.currentTime;
+    if (last[name] && now - last[name] < 0.07) return;
+    last[name] = now;
+    const bus = opt && opt.far ? far : null;
+    try {
+      if (loadState === "ok") REC[name](bus);
+      else if (loadState === "fail") { const s = SYN[name] || SYN[SYN_ALIAS[name]]; if (s) s(); }
+      // 읽는 중(첫 터치 직후 잠깐)에는 조용히 — 합성음이 섞여 들리지 않게
+    } catch (e) {}
   }
-  // 연출 이벤트 → 소리 (두 기기에서 같은 순간에)
+
+  // 연출 이벤트 → 소리 (두 기기에서 같은 순간에). 내가 낸 카드의 「휙」은 손을 뗄 때 이미 났으므로 결과만.
   function onFx(ev) {
     const d = ev.detail || {}, e = d.event || {}, g = d.view || {};
-    const me = g.me;
+    const me = g.me, mine = e.seat === me, op = { far: !mine };
     switch (e.type) {
       case "firstReveal": return play("start");
-      case "draw": return play("draw");
+      case "draw": return mine ? play("draw") : play("draw", op);
       case "reshuffle": return play("reshuffle");
-      case "bank": return play("coin");
-      case "prop": case "arrange": return play("place");
-      case "action": return play("action");
-      case "build": return play("build");
-      case "attack": return play("attack");
+      case "bank": return mine ? play("bank") : (play("release", op), play("bank", op));
+      case "prop": case "arrange": return undefined;      // 판에 닿을 때(탁 · 팍 · 파팍)는 화면이 냄
+      case "action": return mine ? undefined : play("action", op);
+      case "build": return play("build", op);
+      case "attack": return e.target === me ? play("incoming") : play("attack");
       case "defenseResult": return play(e.answer === "no" ? "block" : "hit");
       case "cancelled": return play("block");
-      case "pay": return play("pay");
-      case "steal": case "swap": case "buyout": return play("steal");
-      case "turn": return e.seat === me ? play("turn") : undefined;
+      case "pay": {
+        const big = (e.total || e.amount || 0) >= 5;
+        if (e.to === me) return play(big ? "payIn2" : "payIn1");
+        if (e.from === me) return play(big ? "payOut2" : "payOut1");
+        return play(big ? "payOut2" : "payOut1", { far: true });
+      }
+      case "steal": case "swap": case "buyout": return play("steal", e.seat === me ? null : (e.from === me ? null : { far: true }));
       case "win": return play(e.seat === me ? "win" : "lose");
-      default: return undefined;
+      default: return undefined;   // 차례 바뀜은 턴 종료 명판이 냄(views/capital.js endBtn)
     }
   }
   window.addEventListener("capital:fx", onFx);

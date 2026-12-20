@@ -182,13 +182,13 @@
     return loc === "h" ? " is-drawn" : " is-in";
   }
   // 새로 생긴 상태(세트 완성 · 건물)의 효과: 처음 본 순간부터 ms 동안 참 — 그 사이 다시 그려도 같은 클래스라 끊기지 않음
-  function live(key, ms, sound) {
+  function live(key, ms, sound, opt) {
     if (!S || !S.seenNext) return false;
     S.seenNext[key] = 1;
     if (!S.seen) return false;
     S.fxT = S.fxT || {};
     const now = Date.now();
-    if (S.seen.ready && !S.seen[key]) { S.fxT[key] = now + ms; if (sound && JJ.capitalSound) JJ.capitalSound.play(sound); }
+    if (S.seen.ready && !S.seen[key]) { S.fxT[key] = now + ms; if (sound && JJ.capitalSound) JJ.capitalSound.play(sound, opt); }
     return (S.fxT[key] || 0) > now;
   }
   function turned(id, color) {
@@ -205,12 +205,12 @@
       const size = K().COLORS[gr.color].rent.length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
       const pips = Array.from({ length: size }, (_, i) => `<i${i < have ? ' class="is-on"' : ""}></i>`).join("");
       const ov = n <= 1 ? 0 : n === 2 ? 0.52 : n === 3 ? 0.6 : 0.66;   // 여러 장이면 더 겹침
-      const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, "set");
+      const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, mine ? "set" : null);   // 상대 세트는 손맛 층의 경고음(warn)
       // 타격감(사용자 2026-12-20 「카드 꺼낼 때 타격감 · 2,3장 쌓이면 팍 파팍」): 새 카드가 놓인 묶음은 장수만큼 세게 — 1장 쿵 · 2장 팍 · 3장부터 파팍
       const fresh = S && S.seen && S.seen.ready && gr.cards.some((id) => !S.seen["f" + seat + ":" + id]);
       const hk = "hit:" + seat + ":" + gr.id + ":" + n, lv = Math.min(n, 3);
       let hit = false;
-      if (fresh || (S && S.fxT && S.fxT[hk] > Date.now())) hit = live(hk, 950, won ? null : lv === 1 ? "place" : lv === 2 ? "pak" : "papak");
+      if (fresh || (S && S.fxT && S.fxT[hk] > Date.now())) hit = live(hk, 950, won ? null : lv === 1 ? "place" : lv === 2 ? "pak" : "papak", mine ? null : { far: true });
       else if (S && S.seenNext) S.seenNext[hk] = 1;
       const tok = (id, i) => {
         const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
@@ -535,7 +535,7 @@
   // (사용자 2026-12-20 지도판 개편 「턴 종료 · 가로 명판 · 원형 장식 제거」 — 이전 END TURN 타원 메달을 대신함)
   function endBtn(g, mine) {
     const now = Date.now();
-    if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd("slam"); }
+    if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd(mine ? "turn" : "plaque"); }   // 내 차례 = 명판 쿵 + 띵
     S.endWas = mine;
     const flip = S.endFlip && now < S.endFlip;
     const ready = mine && g.turn.left <= 0;
@@ -1247,7 +1247,7 @@
         moveTo(pk, pk.querySelector(".cap-pick__card"), cash && cash.getClientRects().length ? cash : t);
         t.classList.add("is-chosen"); pk.classList.remove("is-fly"); pk.classList.add("is-go");
         if (cash) pk.classList.add("is-bank");
-        snd("slam");
+        snd("release");
         S.sheet = null;
         setTimeout(closeSheet, 340);
         return;
@@ -1445,7 +1445,7 @@
     const zr = z.el.getBoundingClientRect();
     settle(d, { left: e.clientX - d.ox, top: e.clientY - d.oy, width: d.ghost.offsetWidth, height: d.ghost.offsetHeight }, true);
     impact(e.clientX, e.clientY, zr);
-    snd("slam");
+    snd("release");
     if (list.length === 1) return send(list[0][1]);
     const g = G();
     openSheet(`${cname(d.id)}`, list, `${g.turn.left}장 더 쓸 수 있어요`, d.id);
