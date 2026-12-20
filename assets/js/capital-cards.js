@@ -108,6 +108,11 @@
       if (c.kind !== "prop") return;
       var s = SETS[c.color], i = seen[c.color] = (seen[c.color] == null ? 0 : seen[c.color] + 1);
       var x = s && s.cards[i];
+      if (c.tile != null) {
+        var landmark = ["벨베데레 궁전","빈사의 사자상","카사 밀라","산탄젤로성","시부야 교차로","노트르담 대성당","광화문","브루클린 다리","공항 관제탑","태양광 발전소","세인트 폴 대성당","미래 박물관"][c.tile];
+        cache[id] = { key:c.color, set:s, id:"long-"+c.tile, title:s.title, landmark:landmark, img:IMG+"long-"+c.tile+".jpg", card:null, rents:core.rents({economy:true},c.color), i:i };
+        return;
+      }
       if (!x) return;
       cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + (c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
     });
@@ -136,7 +141,7 @@
   function rent(c) {
     if (!c || c.kind !== "rent") return null;
     var key = c.colors === "*" ? "rent-all" : "rent-" + slug(c.colors[0]) + "-" + slug(c.colors[1]);
-    var d = { key: key, kind: c.colors === "*" ? "rent-all" : "rent", status:"coded", asset:null, card:null };
+    var d = { key: key, kind: c.colors === "*" ? "rent-all" : "rent", status:"coded", asset:IMG+"rent-cash.png", card:null };
     if (c.colors !== "*") d.colors = c.colors.split("");
     return d;
   }

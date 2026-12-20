@@ -2085,7 +2085,6 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-ac--row .cap-ac__art img { object-fit: contain; object-position: 50% 50%;
   -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); }
 .cap-ac--row .cap-ac__foot { padding-top: calc(var(--cw) * .02); }
-=======
 /* 고르기 창 v6.4.1 (사용자 2026-12-20 「취소 버튼 위치를 다른 곳에 · 카드를 더 크게」 「은행에가 오른쪽, 취소가 왼쪽」):
    취소는 늘 왼쪽 혼자(조금 작게), 은행에 · 놓기 · 청구는 모두 오른쪽. 카드 아래가 비었으니 카드를 화면 높이 가득 가깝게 */
 .cap-pick.cancel-left .cap-card--zoom { --ch: min(calc(100dvh - 58px), 560px); }
@@ -2185,3 +2184,26 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap .cap-seat { gap:2px; }
   .cap .cap-mode button { padding:5px 0; }
 }
+
+/* CAPITAL 6.6 · common travel stationery and LONG card details */
+.cap-rt .cap-rt__cash { width:55%; filter:drop-shadow(0 2px 3px #23160870); }
+.cap-rt__cash img { display:block; width:100%; height:auto; }
+.cap-rt .cap-rt__disc { box-shadow:inset 0 0 0 max(1px,calc(var(--cw)*.006)) #775734, inset 0 0 0 calc(var(--cw)*.018) #fff7e4, inset 0 0 0 calc(var(--cw)*.021) #bb9762; }
+.cap-rt .cap-rt__band { border-width:max(1px,calc(var(--cw)*.004)); border-color:#785636; }
+.cap-rt .cap-rt__title { font-family:"Cormorant Garamond",Georgia,serif; color:#463321; }
+.cap-rt .cap-rt__pick { font-family:Paperlogy,sans-serif; font-weight:500; }
+.cap-card.long-property { grid-template-rows:12% minmax(0,1fr) 10% 17%; padding:0; }
+.cap-card.long-property .long-city { padding:0 3%; font-size:calc(var(--cw)*.098); }
+.long-property .long-name { color:var(--cap-on); }
+.long-property .cap-pc__col b { font-size:calc(var(--cw)*.058); line-height:1; }
+.long-property .cap-pc__fan { scale:.84; }
+.cap-play[data-stage]:not([data-stage=""]) [data-c="K"] { --cap-c:#694885; }
+.cap-play[data-stage]:not([data-stage=""]) [data-c="N"] { --cap-c:#996334; }
+.cap-play[data-stage]:not([data-stage=""]) [data-c="J"] { --cap-c:#ccd6df; --cap-on:#253446; }
+.cap-play[data-stage]:not([data-stage=""]) :is([data-c="I"],[data-c="J"]) :is(.cap-tok__art,.cap-wd__art img), .long-property:is([data-c="I"],[data-c="J"]) > img { filter:grayscale(1); }
+.cap-play[data-stage]:not([data-stage=""]) [data-c="J"] .cap-tok__art, .long-property[data-c="J"] > img { filter:grayscale(1) brightness(1.18) contrast(.86); }
+.cap-ledger { overflow:auto; max-height:42svh; padding:8px 16px; font-size:13px; line-height:1.5; text-align:left; }
+.cap-ledger p { margin:4px 0; }
+.cap-ledger ul { list-style:none; padding:0; margin:8px 0; }
+.cap-ledger li { display:flex; justify-content:space-between; padding:5px 0; border-top:1px solid #99835a60; }
+.cap-ledger li b { color:inherit; }
