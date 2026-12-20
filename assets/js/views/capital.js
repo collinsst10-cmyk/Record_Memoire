@@ -440,7 +440,10 @@
         <div class="cap-match__body">${m.b}</div>
       </div>
       <div class="cap-lobby__foot">
-        ${past.length ? `<div class="cap-past" aria-label="최근 경기"><span class="cap-past__k">최근</span><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : ""}
+        <div class="cap-lobby__row">
+        ${past.length ? `<div class="cap-past" aria-label="최근 경기"><span class="cap-past__k">최근</span><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : "<span></span>"}
+        <a class="cap-demo-link" href="#/play/demo">연습 판 <span aria-hidden="true">›</span></a>
+        </div>
         ${emuBar}
       </div>
     </div>`;
