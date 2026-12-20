@@ -2256,7 +2256,8 @@ var CapitalCore = (function () {
     // 연출 이벤트: playAt = serverTime + lead (두 기기 동시 시작), duration(ms)
     fx: { lead: 250, firstReveal: 1400, draw: 450, reshuffle: 700, bank: 450, prop: 450, action: 600, build: 600, attack: 700,
           defenseOpen: 0, defenseStart: 0, defenseResult: 900, cancelled: 700, payAsk: 0, pay: 800, steal: 800, swap: 900,
-          buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600, emote: 0 },
+          buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600, emote: 0,
+          auction: 900, bid: 0, auctionResult: 1200, auctionNone: 700, guard: 600, insured: 1000, demolish: 1000 },
     emotes: 8,                // 감정 표현 가짓수(말은 화면 capital-juice.js) · 보내는 간격
     emoteGapMs: 1500,
     firstValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -2276,10 +2277,15 @@ var CapitalCore = (function () {
     resumeMinMs: 15000,       // 공격 · 지불로 멈췄던 차례 시계가 다시 갈 때 적어도 남겨 주는 시간
     winCheckBoth: true,       // 맞교환으로 상대가 3세트가 되면 상대도 이김 (공격자 먼저 확인)
     logKeep: 80,              // 상태에 남기는 연출 이벤트 수
+    // ---- 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」) ----
+    auctionMs: 15000,         // 경매 입찰 시간(서버 시계) — 안 걸면 $0
+    auctionTie: 'auctioneer', // 같은 금액이면 경매를 연 사람이 가져감
+    guardMax: 1,              // 깔아 둘 수 있는 보험 장수
+    insured: { steal: 1, swap: 1, buyout: 1, demolish: 1 },   // 보험이 막는 공격(부동산을 가져가거나 부수는 것)
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
   };
 
-  /* ---------- 카드 (106장) ---------- */
+  /* ---------- 카드 (112장 — 106장 + 경매 · 보험 · 철거 각 2장, 2026-12-20) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
     A: { name: '빈', value: 1, rent: [1, 2] },
@@ -2309,8 +2315,11 @@ var CapitalCore = (function () {
     ['double', '임대료 2배', 2, 1],
     ['house', '주택', 3, 3],
     ['hotel', '호텔', 2, 4],        // 106장 기준 임시값
+    ['auction', '경매', 2, 2],      // 덱에서 부동산 한 장을 뒤집어 둘이 몰래 입찰
+    ['guard', '보험', 2, 3],        // 내 앞에 깔아 두면 강탈 · 맞교환 · 매수 · 철거를 한 번 막음
+    ['demolish', '철거', 2, 3],     // 상대 미완성 세트의 부동산 한 장 또는 건물 하나를 부숨(버린 덱으로)
   ];
-  var ATTACKS = { rent: 1, debt: 1, bday: 1, steal: 1, swap: 1, buyout: 1 };
+  var ATTACKS = { rent: 1, debt: 1, bday: 1, steal: 1, swap: 1, buyout: 1, demolish: 1 };
 
   var CARDS = (function () {
     var out = [];
@@ -2370,7 +2379,7 @@ var CapitalCore = (function () {
     var st = {
       v: 1, id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
-      first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []],
+      first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []], guard: [[], []],
       turn: null, pending: null, winner: null, log: [],
     };
     var vals = shuffle(st, RULES.firstValues.slice()).slice(0, RULES.firstShown);
@@ -2559,6 +2568,9 @@ var CapitalCore = (function () {
       }
       bump(st);
     }
+    if (st.phase === 'play' && st.pending && st.pending.kind === 'auction' && now >= st.pending.deadline) {
+      closeAuction(st, st.pending.deadline); bump(st); changed = true;
+    }
     if (st.phase === 'play' && st.pending && st.pending.kind === 'pay' && RULES.payTimeoutMs > 0 && st.pending.deadline && now >= st.pending.deadline) {
       autoPay(st, now); bump(st); changed = true;
     }
@@ -2590,6 +2602,7 @@ var CapitalCore = (function () {
     var w = curWindow(st);
     if (w) return w.startAt == null ? w.ackBy : w.closeAt;
     if (st.pending && st.pending.kind === 'pay') return st.pending.deadline || null;
+    if (st.pending && st.pending.kind === 'auction') return st.pending.deadline;
     if (!st.pending && st.turn && st.turn.deadline) return st.turn.deadline;
     return null;
   }
@@ -2623,6 +2636,19 @@ var CapitalCore = (function () {
       st.field[tg].splice(st.field[tg].indexOf(gb), 1);
       st.field[att].push(gb);
       emit(st, now, 'buyout', { seat: att, from: tg, group: gb.id, color: gb.color, cards: gb.cards.slice(), house: gb.house, hotel: gb.hotel });
+    } else if (a.type === 'demolish') {
+      if (a.take != null) {
+        var gd = groupOf(st, tg, a.take);
+        gd.cards.splice(gd.cards.indexOf(a.take), 1);
+        st.discard.push(a.take);
+        emit(st, now, 'demolish', { seat: att, from: tg, card: a.take, color: gd.color });
+        tidy(st, tg, now);
+      } else {
+        var gh = findGroup(st, tg, a.group), bld = gh.hotel != null ? gh.hotel : gh.house;
+        if (gh.hotel != null) gh.hotel = null; else gh.house = null;
+        st.discard.push(bld);
+        emit(st, now, 'demolish', { seat: att, from: tg, card: bld, color: gh.color, group: gh.id, building: card(bld).act });
+      }
     }
     checkWin(st, RULES.winCheckBoth ? [att, tg] : [att], now);
   }
@@ -2643,7 +2669,7 @@ var CapitalCore = (function () {
   }
 
   /* ---------- 명령 ---------- */
-  // cmd: { t: 'pick'|'play'|'arrange'|'respond'|'pay'|'end'|'resign', ... }
+  // cmd: { t: 'pick'|'play'|'arrange'|'respond'|'bid'|'pay'|'end'|'resign', ... }
   function apply(st, seat, cmd, now) {
     var r = apply0(st, seat, cmd, now);
     clock(st, now);   // 명령으로 공격 · 지불이 열리거나 닫혔으면 차례 시계를 멈추거나 다시
@@ -2673,11 +2699,12 @@ var CapitalCore = (function () {
     if (st.phase === 'first') { if (cmd.t !== 'pick') fail('bad_phase', '선공을 먼저 정해요.'); return pick(st, seat, cmd, now); }
     if (cmd.t === 'respond') return respond(st, seat, cmd, now);
     if (cmd.t === 'ack') { if (ack(st, seat, cmd, now)) bump(st); return; }
+    if (cmd.t === 'bid') { bid(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'pay') {
       if (!st.pending || st.pending.kind !== 'pay' || st.pending.from !== seat) fail('bad_phase', '지금 낼 금액이 없어요.');
       doPay(st, seat, cmd.cards, now); bump(st); return;
     }
-    if (st.pending) fail('wait', st.pending.kind === 'pay' ? '지불이 끝날 때까지 기다려요.' : '방어 시간이 끝날 때까지 기다려요.');
+    if (st.pending) fail('wait', st.pending.kind === 'pay' ? '지불이 끝날 때까지 기다려요.' : st.pending.kind === 'auction' ? '경매가 끝날 때까지 기다려요.' : '방어 시간이 끝날 때까지 기다려요.');
     if (!st.turn || st.turn.seat !== seat) fail('not_turn', '상대 차례예요.');
     if (cmd.t === 'play') { play(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'arrange') { arrange(st, seat, cmd, now); bump(st); return; }
@@ -2740,6 +2767,20 @@ var CapitalCore = (function () {
       draw(st, seat, 2, now);
       return;
     }
+    if (act === 'guard') {
+      var gs0 = guards(st)[seat];
+      if (gs0.length >= RULES.guardMax) fail('bad_move', '보험은 ' + RULES.guardMax + '장까지만 깔아 둘 수 있어요.');
+      usePlays(st, 1); takeFromHand(st, seat, id);
+      gs0.push(id);
+      emit(st, now, 'guard', { seat: seat, card: id });
+      return;
+    }
+    if (act === 'auction') {
+      usePlays(st, 1); takeFromHand(st, seat, id); st.discard.push(id);
+      emit(st, now, 'action', { seat: seat, card: id, act: act });
+      openAuction(st, seat, id, now);
+      return;
+    }
     if (act === 'house' || act === 'hotel') {
       var g2 = findGroup(st, seat, cmd.group);
       if (!g2 || !complete(g2)) fail('bad_move', '완성된 세트에만 지을 수 있어요.');
@@ -2766,6 +2807,17 @@ var CapitalCore = (function () {
       var gb = findGroup(st, opp, cmd.group);
       if (!gb || !complete(gb)) fail('bad_move', '상대의 완성 세트를 골라요.');
       action.group = gb.id;
+    } else if (act === 'demolish') {
+      // 미완성 세트의 부동산 한 장 · 또는 세트 위 건물 하나(호텔이 있으면 호텔부터) — 완성 세트의 부동산은 못 부숨
+      if (cmd.take != null) {
+        var gt = groupOf(st, opp, cmd.take);
+        if (!gt || complete(gt)) fail('bad_move', '상대 미완성 세트의 부동산이나 건물을 골라요.');
+        action.take = cmd.take;
+      } else {
+        var gw = findGroup(st, opp, cmd.group);
+        if (!gw || (gw.house == null && gw.hotel == null)) fail('bad_move', '상대 미완성 세트의 부동산이나 건물을 골라요.');
+        action.group = gw.id; action.building = gw.hotel != null ? 'hotel' : 'house';
+      }
     } else fail('bad_move', '쓸 수 없는 카드예요.');
     usePlays(st, 1); takeFromHand(st, seat, id); st.discard.push(id);
     attack(st, seat, action, now);
@@ -2794,8 +2846,16 @@ var CapitalCore = (function () {
   }
 
   function attack(st, seat, action, now) {
+    emit(st, now, 'attack', { seat: seat, target: 1 - seat, act: action.type, card: action.card, color: action.color, amount: action.amount, take: action.take, give: action.give, group: action.group, doubles: action.doubles, building: action.building });
+    // 보험: 부동산을 가져가거나 부수는 공격이면 깔아 둔 보험 한 장이 대신 사라지고 공격은 끝(방어 창 없음)
+    var gd = guards(st)[1 - seat];
+    if (RULES.insured[action.type] && gd.length) {
+      var gid = gd.shift();
+      st.discard.push(gid);
+      emit(st, now, 'insured', { seat: 1 - seat, attacker: seat, act: action.type, card: gid, attackCard: action.card });
+      return;
+    }
     st.pending = { kind: 'defense', id: 'a' + st.seq + '-' + now, attacker: seat, target: 1 - seat, action: action, chain: [], nos: 0, handAtOpen: [st.hands[0].length, st.hands[1].length] };
-    emit(st, now, 'attack', { seat: seat, target: 1 - seat, act: action.type, card: action.card, color: action.color, amount: action.amount, take: action.take, give: action.give, group: action.group, doubles: action.doubles });
     openWindow(st, 1 - seat, now);
   }
 
@@ -2823,6 +2883,57 @@ var CapitalCore = (function () {
     if (w.startAt == null) { startWindow(st, w, now, false); bump(st); }   // ACK 가 빠졌으면 응답이 곧 ACK
     w.resp = cmd.answer === 'no' ? { no: cmd.card, at: now } : { accept: true, at: now };
     st.pv[seat]++;   // 응답한 사람의 화면만 바뀜 (공개 ver 그대로)
+  }
+
+  /* ---------- 보험 · 경매 (2026-12-20) ---------- */
+  function guards(st) { if (!st.guard) st.guard = [[], []]; return st.guard; }   // 이 기능 전에 시작한 경기도 그대로
+  // 경매 열기: 덱 맨 위부터 부동산(와일드 포함)이 나올 때까지 뒤집음 — 다른 카드는 버린 덱으로. 하나도 없으면 그냥 끝.
+  function openAuction(st, seat, cardId, now) {
+    var skipped = [], lot = null;
+    for (var i = 0; i < CARDS.length && lot == null; i++) {
+      if (!st.deck.length) {
+        if (!st.discard.length) break;
+        st.deck = shuffle(st, st.discard.splice(0));
+        emit(st, now, 'reshuffle', { n: st.deck.length });
+      }
+      var id = st.deck.pop(), k = card(id).kind;
+      if (k === 'prop' || k === 'wild') lot = id; else { skipped.push(id); st.discard.push(id); }
+    }
+    if (lot == null) { emit(st, now, 'auctionNone', { seat: seat, card: cardId, skipped: skipped }); return; }
+    st.pending = { kind: 'auction', id: 'u' + st.seq + '-' + now, by: seat, card: cardId, lot: lot, bids: [null, null], openedAt: now, deadline: now + RULES.auctionMs };
+    emit(st, now, 'auction', { seat: seat, card: cardId, lot: lot, skipped: skipped, deadline: st.pending.deadline });
+  }
+  // 입찰: 내 은행 돈 안에서 한 번만, 금액은 마감까지 상대에게 안 보임. 둘 다 걸면 바로 결과.
+  function bid(st, seat, cmd, now) {
+    var p = st.pending;
+    if (!p || p.kind !== 'auction') fail('late', '진행 중인 경매가 없어요.');
+    if (cmd.id != null && cmd.id !== p.id) fail('late', '이미 끝난 경매예요.');
+    if (p.bids[seat] != null) fail('already', '이미 입찰했어요.');
+    var v = Number(cmd.amount), max = sum(st.bank[seat]);
+    if (!(v >= 0) || v !== Math.floor(v)) fail('bad_move', '입찰 금액을 다시 골라 주세요.');
+    if (v > max) fail('bad_move', '은행에 있는 돈($' + max + ')까지만 걸 수 있어요.');
+    p.bids[seat] = v;
+    emit(st, now, 'bid', { seat: seat });
+    if (p.bids[0] != null && p.bids[1] != null) closeAuction(st, now);
+  }
+  function closeAuction(st, now) {
+    var p = st.pending, b = [p.bids[0] || 0, p.bids[1] || 0];
+    var win = b[0] === b[1] ? p.by : b[0] > b[1] ? 0 : 1, lose = 1 - win, c = card(p.lot);
+    // 와일드는 낙찰한 사람의 미완성 묶음 중 가장 많이 모인 색으로(나중에 내 차례에 돌릴 수 있음)
+    var color = c.kind === 'prop' ? c.color : null;
+    if (!color) {
+      var ks = c.colors === '*' ? COLOR_KEYS : c.colors.split(''), best = -1;
+      st.field[win].forEach(function (g) { if (ks.indexOf(g.color) >= 0 && !complete(g) && g.cards.length > best) { best = g.cards.length; color = g.color; } });
+      if (!color) color = ks[0];
+    }
+    st.pending = null;
+    var g = place(st, win, p.lot, color);
+    emit(st, now, 'auctionResult', { seat: p.by, winner: win, bids: b, auto: [p.bids[0] == null, p.bids[1] == null], card: p.lot, lot: p.lot, color: color, group: g.id });
+    if (checkWin(st, [win], now)) return;
+    if (b[win] > 0) {
+      st.pending = { kind: 'pay', id: p.id, from: win, to: lose, amount: b[win], reason: 'auction', openedAt: now, deadline: RULES.payTimeoutMs ? now + RULES.payTimeoutMs : 0 };
+      emit(st, now, 'payAsk', { from: win, to: lose, amount: b[win], reason: 'auction' });
+    }
   }
 
   function arrange(st, seat, cmd, now) {
@@ -2880,6 +2991,7 @@ var CapitalCore = (function () {
         return st.field[s].map(function (g) { return { id: g.id, color: g.color, cards: g.cards.slice(), house: g.house, hotel: g.hotel, complete: complete(g), rent: groupRent(g) }; });
       }),
       sets: [fullColors(st, 0), fullColors(st, 1)],
+      guard: [guards(st)[0].slice(), guards(st)[1].slice()],
       turn: st.turn ? { seat: st.turn.seat, plays: st.turn.plays, left: RULES.playsPerTurn - st.turn.plays, n: st.turn.n, deadline: st.turn.deadline || 0, paused: st.turn.paused != null ? st.turn.paused : null } : null,
       pending: null,
       winner: st.winner,
@@ -2894,6 +3006,8 @@ var CapitalCore = (function () {
         window: { by: w.by, idx: p.chain.length, state: w.startAt == null ? 'preparing' : 'defending', openedAt: w.openedAt, ackBy: w.ackBy,
           startAt: w.startAt, endAt: w.endAt, closeAt: w.closeAt, deadline: w.endAt != null ? w.endAt : w.ackBy + RULES.defenseMs },
       };
+    } else if (p && p.kind === 'auction') {
+      out.pending = { kind: 'auction', id: p.id, by: p.by, card: p.card, lot: p.lot, openedAt: p.openedAt, deadline: p.deadline, done: [p.bids[0] != null, p.bids[1] != null] };
     } else if (p && p.kind === 'pay') {
       out.pending = { kind: 'pay', id: p.id, from: p.from, to: p.to, amount: p.amount, reason: p.reason, deadline: p.deadline };
     }
@@ -2905,6 +3019,7 @@ var CapitalCore = (function () {
     var w = curWindow(st);
     if (w && w.by === seat && w.resp) { out.answer = w.resp.no != null ? 'no' : 'accept'; if (w.resp.no != null) out.answerCard = w.resp.no; }
     if (p && p.kind === 'pay' && p.from === seat) out.assets = assets(st, seat);
+    if (p && p.kind === 'auction' && p.bids[seat] != null) out.bid = p.bids[seat];
     return out;
   }
   // 공개 + 내 비공개 → 화면 하나 (예전 view 와 같은 모양)
@@ -2918,6 +3033,7 @@ var CapitalCore = (function () {
       var pp = JSON.parse(JSON.stringify(pub.pending));
       if (pp.kind === 'defense' && pp.window.by === seat && priv.answer) { pp.window.answer = priv.answer; if (priv.answerCard != null) pp.window.card = priv.answerCard; }
       if (pp.kind === 'pay' && pp.from === seat && priv.assets) pp.assets = priv.assets;
+      if (pp.kind === 'auction' && priv.bid != null) pp.myBid = priv.bid;
       out.pending = pp;
     }
     return out;
@@ -2926,7 +3042,8 @@ var CapitalCore = (function () {
 
   /* ---------- 카드 보존 확인 (시험 · 서버 저장 전 안전장치) ---------- */
   function census(st) {
-    var all = [].concat(st.deck, st.discard, st.hands[0], st.hands[1], st.bank[0], st.bank[1]);
+    var all = [].concat(st.deck, st.discard, st.hands[0], st.hands[1], st.bank[0], st.bank[1], guards(st)[0], guards(st)[1]);
+    if (st.pending && st.pending.kind === 'auction') all.push(st.pending.lot);
     [0, 1].forEach(function (s) {
       st.field[s].forEach(function (g) { all = all.concat(g.cards); if (g.house != null) all.push(g.house); if (g.hotel != null) all.push(g.hotel); });
     });
@@ -3040,7 +3157,7 @@ var CapitalCore = (function () {
       var t = req.cmd && req.cmd.t;
       // 버전 충돌: 화면이 본 판(ver)이 지금과 다르면 거절하고 최신 화면을 돌려줌
       // (선공 고르기는 자리 확인으로, 방어 응답은 창 번호로 따로 확인 — 동시에 눌러도 되게)
-      if (t !== 'pick' && t !== 'respond' && t !== 'ack' && t !== 'resign' && t !== 'emote' && req.ver !== r.game.ver) {
+      if (t !== 'pick' && t !== 'respond' && t !== 'ack' && t !== 'resign' && t !== 'emote' && t !== 'bid' && req.ver !== r.game.ver) {
         var e = new Error('화면이 최신이 아니라 다시 불러왔어요.'); e.code = 'conflict'; e.view = roomView(doc, me, now); throw e;
       }
       apply(r.game, seatOf(r, email), req.cmd, now);

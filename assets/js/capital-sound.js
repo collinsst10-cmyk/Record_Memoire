@@ -120,6 +120,10 @@
     "act-draw2": (b) => hit("fan", 0.55, 0, 1.1, b),                             // 추가 2장: 카드 부채 촤라락(뽑는 소리는 draw)
     "act-house": (b) => { hit(WOOD, 0.6, 0, 1.05, b); hit(WOOD, 0.55, 0.16, 0.95, b); },   // 주택: 망치 두 번
     "act-hotel": (b) => { hit(WOOD, 0.6, 0, 1.05, b); hit(WOOD, 0.55, 0.14, 0.95, b); hit(WOOD, 0.6, 0.28, 1, b); hit("bell", 0.45, 0.42, 1.2, b); },   // 호텔: 망치 세 번 + 종
+    // 새 액션 3종(2026-12-20, 같은 녹음만 섞음): 경매 = 종 땡 + 망치 탁 · 보험 = 쇠 덮개 · 철거 = 묵직한 쿵 두 번 + 무너짐
+    "act-auction": (b) => { hit("bell", 0.6, 0, 1, b); hit(WOOD, 0.6, 0.18, 1.1, b); },
+    "act-guard": (b) => { hit(PLACE, 0.5, 0, 1, b); hit("metal", 0.5, 0.08, 1.1, b); },
+    "act-demolish": (b) => { hit(HEAVY, 0.7, 0, 0.9, b); hit(HEAVY, 0.6, 0.16, 0.8, b); hit("thud", 0.6, 0.3, 0.9, b); },
     "act-no": (b) => { hit("slap", 0.7, 0, 1, b); hit("metal", 0.6, 0.04, 1, b); },          // 거래거부: 탁 덮고 쨍
     payOut1: (b) => hit(CLINK, 0.4, 0, 0.9, b),                                 // 돈 내기 — 조금 낮게
     payOut2: (b) => hit("coins-out", 0.55, 0, 0.95, b),
@@ -199,6 +203,10 @@
       case "reshuffle": return play("reshuffle");
       case "bank": return mine ? play("bank") : (play("release", op), play("bankOp", op));
       case "prop": case "arrange": return undefined;      // 판에 닿을 때(탁 · 팍 · 파팍)는 화면이 냄
+      case "guard": return play("act-guard", mine ? null : op);
+      case "insured": return play("block");                                 // 보험이 막음 = 거래거부처럼 탁 + 쨍
+      case "demolish": return play("act-demolish", e.from === me || mine ? null : op);
+      case "auctionResult": return play(e.winner === me ? "payIn1" : "pop");
       case "action": case "build": return play(REC["act-" + e.act] ? "act-" + e.act : "action", mine ? null : op);   // 카드마다 제 소리
       case "attack": {   // 두 사람 중 하나는 늘 당사자라 또렷하게 — 나를 노리면 끝에 「쿵」
         const nm = REC["act-" + e.act] ? "act-" + e.act : "attack";

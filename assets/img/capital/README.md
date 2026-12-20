@@ -1,6 +1,6 @@
 # MÉMOIRE CAPITAL 카드 · 그림
 
-카드 106장 = 앞면 고유 디자인 58종 + 뒷면 1종(모두 59). 카드 번호 → 디자인 매핑은 `assets/js/capital-cards.js` 하나(`design` · `manifest`).
+카드 112장 = 앞면 고유 디자인 61종 + 뒷면 1종(모두 62). (v6.4 에서 경매 · 보험 · 철거 각 2장 추가) 카드 번호 → 디자인 매핑은 `assets/js/capital-cards.js` 하나(`design` · `manifest`).
 같은 디자인의 중복 카드는 같은 파일을 씀. 미리보기: `preview/capital-cards.html`(로컬 서버에서 열기).
 
 | 종류 | 디자인 | 장수 | 그림 | 상태 |
@@ -12,7 +12,9 @@
 | 만능 와일드 | 1 | 2 | 카드 앞면 통째 `wild/card/wild-all.webp`(돌리지 않음) · 가운데 그림 `wild/all-wild.webp`(실패 시 코드 앞면) | 확정 |
 | 임대료(두 색) | 5 | 10 | 카드 앞면 통째 `rent/card/rent-{도시}-{도시}.webp` 600×900 (Memoire-Rent-Back.zip, 2026-12-20, v6.3.4) — 금액 · RENT 원 · 대상 · 설명이 그림 안. 코드 앞면은 그림 실패 시만 | 확정 |
 | 만능 임대료 | 1 | 3 | 카드 앞면 통째 `rent/card/rent-all.webp` (같은 ZIP) — 코드 앞면은 그림 실패 시만 | 확정 |
-| 뒷면 | 1 | 106 | `card-back.webp` 600×900 (같은 ZIP, 딥 그린 · MC 모노그램) — 덱 · 상대 손패 · 선공 고르기 · 로딩 · 뽑기 연출(`.cap-back`). 예전 `card-back.svg` 는 보관만 | 확정 |
+| 새 액션(경매 · 보험 · 철거) | 3 | 6 | **그림 아직 없음** — 코드 앞면(큰 선 기호). 그림이 오면 `actions/card/{owl,hedgehog,rhino}.webp`(600×900) · `actions/{같은 이름}.webp` 로 넣고 `capital-cards.js` ACTIONS 의 `art` 에 이름만(auction=owl · guard=hedgehog · demolish=rhino) | 임시 |
+| 뒷면 | 1 | 112 | `card-back.webp` 600×900 (같은 ZIP, 딥 그린 · MC 모노그램) — 덱 · 상대 손패 · 선공 고르기 · 로딩 · 뽑기 연출(`.cap-back`). 예전 `card-back.svg` 는 보관만 | 확정 |
 
 ## 그림 요청 (ChatGPT 제작 → 이 이름으로 넣고 capital-cards.js 의 `ready: true`)
+- 새 액션 3종(v6.4): 기존 액션 카드와 같은 틀 · 화풍 — 경매 부엉이($2 · #27624F) · 보험 고슴도치($3 · #344E72) · 철거 코뿔소($3 · #781C27). 요청서 원문은 프로젝트 파일 `capital/new-actions/ChatGPT-새액션카드-그림요청.md`.
 - (선택) `table.webp` 2:1 — 경기 화면 바탕.
