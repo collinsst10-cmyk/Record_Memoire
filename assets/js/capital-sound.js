@@ -231,7 +231,7 @@
   const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode", SET_KEY = "jj.capital.bgm.set";
   const TRACKS = [
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
-    // v6.3.13 (사용자 「판권없는 배경음악 · 게임 분위기에 어울리는」) — archive.org 의 CC0 · 퍼블릭 도메인 연주, 출처는 README
+    // v6.4.1 (사용자 「판권없는 배경음악 · 게임 분위기에 어울리는」) — archive.org 의 CC0 · 퍼블릭 도메인 연주, 출처는 README
     { id: "var13", name: "골트베르크 변주곡 · 13변주", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var13.mp3" },
     { id: "nocturne", name: "녹턴 Op.9 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op9-2.mp3" },
     { id: "waltz", name: "왈츠 Op.64 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op64-2.mp3" },
@@ -241,7 +241,7 @@
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();
   let bgmWant = false, bgmEl = null, bgmPlaying = false;
-  /* 반복 방식 (사용자 2026-12-20 「전곡 반복, 선택곡 반복」, v6.3.13): "all" = 곡이 끝나면 목록의 다음 곡(마지막 뒤엔 첫 곡),
+  /* 반복 방식 (사용자 2026-12-20 「전곡 반복, 선택곡 반복」, v6.4.1): "all" = 곡이 끝나면 목록의 다음 곡(마지막 뒤엔 첫 곡),
      "one" = 고른 곡만 계속. 이 기기에만 기억 · 기본은 전곡 반복. 바뀐 곡은 "jj:bgm" 이벤트로 알림(고르기 창 표시). */
   let bgmMode = (() => { try { return localStorage.getItem(MODE_KEY) === "one" ? "one" : "all"; } catch (e) { return "all"; } })();
   /* 고른 곡만 돌기 (사용자 「곡 여러개 선택하고 그 곡만 반복」): 목록 반복은 체크한 곡만 차례로. 기본 = 모든 곡 · 적어도 한 곡은 남김. */

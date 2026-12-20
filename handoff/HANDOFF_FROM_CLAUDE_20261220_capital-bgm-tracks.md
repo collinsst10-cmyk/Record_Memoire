@@ -1,4 +1,4 @@
-# HANDOFF · Claude · 2026-12-20 · CAPITAL 배경음악 5곡 (v6.3.13)
+# HANDOFF · Claude · 2026-12-20 · CAPITAL 배경음악 5곡 (v6.4.1)
 
 - 사용자: 「판권없는 배경음악 찾아줘. 이 게임분위기에 어울리는」.
 - 한 일: archive.org 의 CC0 · 퍼블릭 도메인 실제 연주 5곡을 곡 고르기 목록(`capital-sound.js` 의 `TRACKS`)에 추가 — 골트베르크 13변주(Ishizaka) · 쇼팽 녹턴 Op.9-2 · 쇼팽 왈츠 Op.64-2 · 하이든 「종달새」 미뉴에트 · 모차르트 「피가로」 서곡. 출처는 `assets/audio/capital/README.md`.

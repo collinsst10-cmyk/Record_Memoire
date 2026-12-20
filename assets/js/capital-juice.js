@@ -262,7 +262,7 @@
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => sumOf(g.bank[s]);
     return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${freshWin === g.id ? " is-fresh" : ""}"><div class="cj-over__box">
-      <p class="cj-over__k">MÉMOIRE CAPITAL</p>
+      <p class="cj-over__k">CAPITAL DEAL</p>
       <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
       <p class="cj-over__s">${esc(name(w))} 승리${resign ? " · 상대 기권" : ""}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
       ${medals.length ? `<p class="cj-over__medals">${medals.map(medal).join("")}</p>` : ""}
