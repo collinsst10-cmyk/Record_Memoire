@@ -2246,7 +2246,7 @@ var CapitalCore = (function () {
     drawPerTurn: 2,           // 턴 시작에 뽑는 장수
     drawEmptyHand: 5,         // 손이 비었으면 뽑는 장수
     playsPerTurn: 3,          // 한 턴에 쓸 수 있는 장수 (0~3)
-    handLimit: 7,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
+    handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
     defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 조기 응답과 무관하게 같음)
     // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
@@ -2273,7 +2273,7 @@ var CapitalCore = (function () {
     receivedBuildings: 'bank',    // 지불 · 인수로 받은 건물: 지불로 받으면 받는 사람 은행 (인수는 세트째)
     counterCountsAsPlay: false,   // 재방어(내 턴에 쓰는 거래거부)는 3장에 세지 않음 (임시)
     payTimeoutMs: 60000,      // 지불 고르기 시간 제한 — 넘기면 은행 큰 카드부터 자동으로 냄 (사용자 「시간제한」 2026-12-19 v6.1)
-    turnMs: 60000,            // 차례 시간 제한(서버 시계) — 넘기면 차례가 저절로 끝남, 7장 초과분은 금액 낮은 카드부터 버림 (0 = 없음)
+    turnMs: 60000,            // 차례 시간 제한(서버 시계) — 넘기면 차례가 저절로 끝남, 한도 초과분은 금액 낮은 카드부터 버림 (0 = 없음)
     resumeMinMs: 15000,       // 공격 · 지불로 멈췄던 차례 시계가 다시 갈 때 적어도 남겨 주는 시간
     winCheckBoth: true,       // 맞교환으로 상대가 3세트가 되면 상대도 이김 (공격자 먼저 확인)
     logKeep: 80,              // 상태에 남기는 연출 이벤트 수
@@ -2305,7 +2305,7 @@ var CapitalCore = (function () {
   };
   var COLOR_KEYS = 'ABCDEFGHIJ'.split('');
   var MODES = {
-    classic: { size:112, setsToWin:3, handStart:5, handLimit:7, colors:COLOR_KEYS },
+    classic: { size:112, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
     long: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
   };
   function modeOf(st) { return st.mode === 'long' ? MODES.long : MODES.classic; }

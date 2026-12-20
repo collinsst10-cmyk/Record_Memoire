@@ -1,6 +1,6 @@
 # CHANGELOG
 
-- 2026-12-20 · Claude · claude/capital-over-deal — v6.5.1 CAPITAL 승패 화면(세트 경주 · 한 줄 요약 · 지금까지 전적 이름표 · 승리 빛살/패배 차분) · 카드 받기(덱이 들썩 · 판 위 그림자 · 공중 뒤집기 · 스치는 빛 · 제자리 기울기로 착지)
+- 2026-12-20 · Claude · claude/capital-over-deal — v6.5.1 CAPITAL 승패 화면(세트 경주 · 한 줄 요약 · 지금까지 전적 이름표 · 승리 빛살/패배 차분) · 게임 끝 「GAME SET」 띠 → 판 둘러보기(이긴 세트 금빛) → 「결과 보기」 · 손패 한도 7 → 8장(서버 배포 필요) · 게임 화면이 열린 동안 구글 로그인 표를 조용히 새로 받아 로그인 덮개가 안 뜨게 · 카드 받기(덱이 들썩 · 판 위 그림자 · 공중 뒤집기 · 스치는 빛 · 제자리 기울기로 착지)
 
 - 2026-12-20 · ChatGPT · chatgpt/jewel-players — 주얼 컬렉터 턴별 행동 선택과 참가자 비교
 
@@ -225,4 +225,5 @@ AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 
 - 2026-11-29 · ChatGPT · chatgpt/budget-categories — 분류 삭제 확인, 드래그 위치 전환, PC 우선 지침.
 
-- 2026-12-20 · ChatGPT · chatgpt/capital-length — v6.5.2 기본형/장기전, 한 턴 보험, 색상 RENT.
+- 2026-12-20 · ChatGPT · chatgpt/capital-length — v6.5.2 기본형/장기전, 한 턴 보험, 색상 RENT, 하단 놀이 공간과 로비 정렬.
+

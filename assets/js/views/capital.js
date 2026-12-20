@@ -2277,11 +2277,13 @@
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
-      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
+      if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(true);   // 게임 중에는 로그인 표를 조용히 새로 받아 둠(v6.5.1, cloud.js)
+      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, draw: () => draw(), send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
       refresh();
       return () => {
         if (JJ.capitalJuice) JJ.capitalJuice.unbind();
+        if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
         document.documentElement.classList.remove("is-capital");
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
@@ -2300,3 +2302,4 @@
     },
   };
 })();
+

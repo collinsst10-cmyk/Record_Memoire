@@ -72,18 +72,48 @@
 .cj-finish__sets i { width: clamp(30px, 11vh, 58px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 3px #FFF, 0 0 0 6px #D9B24A, 0 0 26px rgba(243, 205, 78, .9); animation: cj-medal 380ms cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(180ms + var(--i) * 170ms); }
 @keyframes cj-flash { 0% { opacity: 0; } 8% { opacity: 1; } 16% { opacity: .82; } 80% { opacity: .82; } 100% { opacity: 0; } }
 @keyframes cj-zoom { 0% { transform: scale(1.6); opacity: 0; } 14% { transform: none; opacity: 1; } 82% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
-/* 방금 끝난 판: 승패 화면은 번쩍임 뒤에, 세트 경주 칸 · 숫자 줄은 차례로 */
-.cap-over.cj-over.is-fresh { animation-delay: 1250ms; }
-.is-fresh .cj-over__box { animation-delay: 1300ms; }
-.is-fresh .cj-over__t { animation-delay: 1450ms; }
-.is-fresh .cj-over__rays { animation-delay: 1500ms, 1500ms; }
-.is-fresh .cj-medal, .is-fresh .cj-slot { animation-delay: calc(1900ms + var(--i) * 150ms); }
-.is-fresh .cj-over__sum, .is-fresh .cj-over__goal { animation: cj-row 360ms both; animation-delay: 1700ms; }
-.is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation: cj-row 360ms both; animation-delay: 2600ms; }
-.is-fresh .cj-over__stats > div:first-child { animation-delay: 2300ms; }
-.is-fresh .cj-over__stats > div:nth-child(2) { animation-delay: 2400ms; }
-.is-fresh .cj-over__stats > div:nth-child(3) { animation-delay: 2500ms; }
-.is-fresh .cj-over__btns { animation-delay: 2800ms; }
+/* 게임 끝 → 판 둘러보기 (v6.5.1 「너무 툭 끝난다 · 게임판을 볼 시간도」): 한 번 번쩍 → 「GAME SET」 띠가 가운데 쾅 → 위로 작게 물러남
+ * → 판은 그대로 보이고 이긴 사람의 완성 세트만 금빛, 나머지 부동산은 살짝 흐리게 → 아래 「결과 보기」 */
+.cj-blink { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(70% 70% at 50% 50%, rgba(255, 246, 214, .75), rgba(255, 246, 214, .15)); animation: cj-blink 900ms ease-out both; }
+.cj-blink.is-lose { background: radial-gradient(70% 70% at 50% 50%, rgba(12, 24, 44, .55), rgba(12, 24, 44, .2)); }
+@keyframes cj-blink { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
+.cj-end { position: absolute; inset: 0; z-index: 9; pointer-events: none; }
+.cj-end::before { content: ""; position: absolute; inset: 0; background: rgba(8, 14, 26, .5); animation: cj-end-veil 2600ms ease-in-out both; }
+@keyframes cj-end-veil { 0% { opacity: 0; } 12%, 55% { opacity: 1; } 100% { opacity: 0; } }
+.cj-end__band { position: absolute; left: 50%; top: 50%; animation: cj-end-band 2600ms cubic-bezier(.2, .8, .3, 1) both; }
+.cj-end__in { display: grid; justify-items: center; gap: 4px; padding: clamp(8px, 2.4vh, 16px) clamp(26px, 6vw, 60px); border-radius: 999px; background: linear-gradient(180deg, #23426C, #142844); box-shadow: 0 0 0 2px #D9B24A, 0 0 0 5px rgba(217, 178, 74, .3), 0 0 40px rgba(243, 205, 78, .45), 0 16px 40px rgba(0, 0, 0, .5); white-space: nowrap; }
+.cj-end.is-lose .cj-end__in { background: linear-gradient(180deg, #3A4A62, #222E42); box-shadow: 0 0 0 2px #8F9DB2, 0 0 0 5px rgba(143, 157, 178, .25), 0 16px 40px rgba(0, 0, 0, .5); }
+.cj-end__in b { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(28px, 11vh, 64px); line-height: 1; letter-spacing: .16em; color: #F3CD4E; }
+.cj-end.is-lose .cj-end__in b { color: #DCE3EE; }
+.cj-end__in em { font-style: normal; font-family: "Gowun Batang", serif; font-size: clamp(11px, 3.4vh, 16px); color: #F5ECD4; }
+.cj-end__sets { display: flex; gap: 8px; }
+.cj-end__sets i { width: clamp(10px, 3vh, 16px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 2px #FFF6DC; animation: cj-stamp 420ms cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: calc(350ms + var(--i) * 140ms); }
+@keyframes cj-end-band {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(1.8); }
+  12% { opacity: 1; transform: translate(-50%, -50%) scale(.96); }
+  18%, 58% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 1; transform: translate(-50%, calc(-50% - 50svh + 34px)) scale(.5); }
+}
+.cj-end__go { position: absolute; left: 50%; bottom: clamp(10px, 4svh, 28px); transform: translateX(-50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #F6D774, #D9AE3E); color: #1F3A5F; font: inherit; font-family: "Gowun Batang", serif; font-size: clamp(14px, 3.8vh, 17px); box-shadow: 0 0 0 2px #FFF4CF, 0 10px 26px rgba(0, 0, 0, .5); cursor: pointer; animation: cj-end-go 500ms cubic-bezier(.2, .9, .3, 1.2) 2300ms both, cj-end-nudge 1600ms ease-in-out 3600ms infinite; }
+.cj-end__go i { font-style: normal; font-size: 1.3em; line-height: 1; }
+.cj-end__go:focus-visible { outline: 3px solid #FFF; outline-offset: 3px; }
+@keyframes cj-end-go { from { opacity: 0; transform: translateX(-50%) translateY(16px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes cj-end-nudge { 0%, 100% { transform: translateX(-50%); } 50% { transform: translateX(-50%) translateY(-4px); } }
+/* 둘러보는 동안: 이긴 사람의 완성 세트는 금빛, 나머지 부동산은 살짝 흐리게(레이아웃은 그대로) */
+.cap-play.is-gameset .cap-field .cap-grp { opacity: .55; transition: opacity 600ms 1200ms; }
+.cap-play.is-gs-me .cap-mine .cap-grp.is-full, .cap-play.is-gs-op .cap-opp .cap-grp.is-full { opacity: 1; filter: drop-shadow(0 0 10px rgba(243, 205, 78, .95)) drop-shadow(0 0 3px rgba(255, 244, 207, .9)); }
+
+/* 승패 화면 (「결과 보기」를 누른 뒤): 세트 경주 칸 · 숫자 줄은 차례로 */
+.is-fresh .cj-over__box { animation-delay: 60ms; }
+.is-fresh .cj-over__t { animation-delay: 200ms; }
+.is-fresh .cj-over__rays { animation-delay: 250ms, 250ms; }
+.is-fresh .cj-medal, .is-fresh .cj-slot { animation-delay: calc(650ms + var(--i) * 150ms); }
+.is-fresh .cj-over__sum, .is-fresh .cj-over__goal { animation: cj-row 360ms both; animation-delay: 450ms; }
+.is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns { animation: cj-row 360ms both; animation-delay: 1350ms; }
+.is-fresh .cj-over__stats > div:first-child { animation-delay: 1050ms; }
+.is-fresh .cj-over__stats > div:nth-child(2) { animation-delay: 1150ms; }
+.is-fresh .cj-over__stats > div:nth-child(3) { animation-delay: 1250ms; }
+.is-fresh .cj-over__btns { animation-delay: 1550ms; }
 @keyframes cj-row { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---- 승패 화면 (v6.5.1 「완료 화면 개선」): 왼쪽 결과 · 세트 경주 / 오른쪽 이 판 숫자 · 지금까지 전적 ---- */
@@ -161,8 +191,12 @@
   .cj-over__rays { animation: none; }
   .cj-banner, .cj-float, .cj-say { animation: cj-hold 1500ms both; }
   .cap-play:has(.cap-clock.is-mine.is-low) > .cj::before { animation: none; }
-  .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns, .is-fresh .cj-over__sum, .is-fresh .cj-over__goal, .is-fresh .cj-medal, .is-fresh .cj-slot { animation-duration: 1ms !important; animation-delay: 0ms !important; }
+  .cj-vs, .cj-vs *, .cj-finish, .cj-finish *, .cj-end::before, .cj-end__band, .cj-end__sets i, .cj-end__go, .is-fresh .cj-over__stats > div, .is-fresh .cj-over__rec, .is-fresh .cj-over__btns, .is-fresh .cj-over__sum, .is-fresh .cj-over__goal, .is-fresh .cj-medal, .is-fresh .cj-slot { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
+  .cj-blink { display: none; }
+  .cj-end__band { transform: translate(-50%, calc(-50% - 50svh + 34px)) scale(.5); }
+  .cj-end::before { opacity: 0; }
+  .cap-play.is-gameset .cap-field .cap-grp { transition: none; }
   @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 }
 

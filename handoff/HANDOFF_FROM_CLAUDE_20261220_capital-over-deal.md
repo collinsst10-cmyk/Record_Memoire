@@ -8,6 +8,9 @@
   - 누적 승 수는 「지금까지 전적」 이름표가 붙은 따로 된 판(전에는 7:5 가 이번 판 점수처럼 읽힘).
   - 승리: 상자 뒤 금빛 빛살이 천천히 돎(transform) · 제목 튀어나옴. 패배: 회청색 종이 · 제목 가라앉음 · 빛살 없음.
   - 휴대폰 가로(높이 ≤460): 왼쪽 결과 · 경주 | 오른쪽 숫자 · 전적, 단추 아래.
+- 게임 끝 순서(사용자 「게임이 끝났을 때 너무 툭 끝난다 · 게임판을 볼 시간도 · 그러고 나서 승패 현황」): `finish` 는 판을 덮지 않고 한 번 번쩍(`.cj-blink`) + 이기면 동전 비. `overHtml` 이 막 끝난 판(이 기기에서 승부 순간을 봤거나 승리 기록이 20초 안)이면 먼저 `endHtml` — 가운데 「GAME SET · ○○ 승리」 띠가 쾅 → 위로 작게 물러나고, `see()` 가 `.cap-play` 에 `is-gameset` · `is-gs-me/op` 를 붙여 이긴 사람 완성 세트(`.cap-grp.is-full`)만 금빛 · 나머지 부동산은 흐리게(레이아웃 그대로). 아래 「결과 보기」(`data-over-show`)를 누르면 승패 화면이 차례로 나타남. 다시 들어오면 바로 승패 화면. `views/capital.js` 는 `capitalJuice.bind` 에 `draw` 한 칸만 더함.
+- 손패 한도 7 → 8장(사용자 「한도는 8장」): `capital-core.js` RULES.handLimit + `node scripts/sync-capital.mjs` 로 Code.gs · functions 복사본, 버리기 안내 문구는 이 값을 씀, 시험(test-capital.js)도 한도 값으로. **서버(Apps Script · Cloud Functions) 배포가 함께 필요.**
+- 게임 중 로그인 끊김(사용자 「게임 도중에 로그인이 끊기는건 막아줘」): 원인 = 구글 ID 토큰 1시간 → 그 뒤 첫 `JJ.cloud.api` 요청(알림 notify · 넘겨주기 · 폴링 대체 · 다른 메뉴의 뒤 요청)에서 `signIn` 덮개가 경기 화면을 덮음. 고침 = `cloud.js` `keepAlive(on)`(views/capital.js mount/cleanup 에서 켜고 끔): 끝나기 10분 전 · 화면 다시 켤 때(3분에 한 번까지) · 요청 직전 · 서버가 auth 로 거절할 때(한 번 다시 보냄) 구글 자동 로그인 `prompt()` 로 새 표를 받고, 다른 계정 표면 버림. 못 받으면 예전 덮개. Firebase 구독 · 읽기는 그대로(Firebase 인증은 자기 갱신).
 - 카드 받기 `views/capital.js` `dealIn` · `capital-map.css` 층 13 아래 4줄: 덱 아이콘 들썩 → 뒷면으로 밀려 나와 들림 → 가까이 크게 · 옆으로 서며 뒤집힘(앞면에 빛 한 번) → 손패 제자리 기울기(+4°)로 내려와 살짝 지나쳤다 앉음. 판 위 그림자(`.cap-dealshade`)는 높이 없이 따라가며 높을수록 크고 옅게. 소리: 나갈 때 pick, 앉을 때 drop(+ 진동 8ms). 저사양(deviceMemory ≤2 · 코어 ≤2)은 2D 짧게, 움직임 줄이기 설정은 없음.
 - 규칙 · 서버 · 카드 앞면 · 다른 레이아웃은 그대로.
 - 검증: check.sh · test-capital.js · overHtml 노드 렌더 시험. 이 환경에서 브라우저를 띄울 수 없어 화면 캡처는 못 함 — 실제 휴대폰 확인은 준호.

@@ -2114,3 +2114,17 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .long-name{display:grid;place-items:center;background:var(--cap-c);color:white;font:600 calc(var(--cw)*.067)/1 Pretendard,Paperlogy,sans-serif}
 .cap-card.long-property .cap-pc__rent{padding:0}
 @media(max-height:480px){.cap-mode button{padding:5px 3px;display:flex;align-items:center;justify-content:center;gap:6px}.cap-mode small{font-size:10px}.cap-lobby .cap-match__body{gap:6px}}
+
+.cap .cap-head, .cap .cap-lobby { margin-inline: auto; }
+.cap .cap-head { width: 100%; align-items: center; }
+.cap-lobby > .cap-table.is-loading:only-child { grid-column: 1 / -1; }
+@media (max-width: 419px) {
+  nav.tabbar { left: 6px; right: 6px; padding-inline: 3px; gap: 2px; }
+  nav.tabbar .tabbar__item { flex-basis: min(10.4vw, 42px); min-width: 0; }
+  nav.tabbar .tabbar__item.is-active { gap: 4px; }
+  nav.tabbar .tabbar__item.is-active span { font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  nav.tabbar .tabbar__item.is-active span { display: none; }
+  nav.tabbar .tabbar__item { flex: 1 1 0; }
+}
