@@ -17,3 +17,6 @@ Chromium 300판, 1280×720·390×844·844×390, 음소거 지속·복원 전후 
 
 ## v0.5 · 2026-12-20
 jewel-preview/ 의 index.html 카드 상세·대기실, rules.cjs 판정, server.cjs 장기 요청, smoke.cjs 테스트, start.cmd·start.command·README.md 실행 및 연동 안내. 2/3/4 독립 Chromium 컨텍스트에서 초대·준비·구매·재접속·종료·재경기 확인, 로컬 300판. 물리 기기 미검증. 사설망용, 메모리 방. 실서버 HTTPS 호스트와 인증·영속화·PLAY 연결 미완료. 공통 소스/배포 미변경.
+
+## 6.5.0 PLAY
+assets/jewel/index.html·cover.svg, assets/js/views/playroom.js, config.js 버전과 index.html 캐시. 게시용은 로컬 전용, 서버 호출 없음. PLAY 진입·구매·복귀·이어하기·표지 로드 및 Chromium 300판 확인. 계정 동기화 및 외부 서버 미연결. jewel-preview/는 별도 사설망 패키지로 유지.
