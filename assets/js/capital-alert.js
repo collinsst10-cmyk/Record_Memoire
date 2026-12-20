@@ -29,7 +29,7 @@
   function want() {
     const m = me();
     if (!room || !m || onPlay()) return null;
-    if (room.status === "invited" && room.guest === m) return { key: room.id + ":invite", text: `<b>${esc(nameOf(room.host))}</b>님이 MÉMOIRE CAPITAL 대전을 신청했어요`, action: "수락하러 가기" };
+    if (room.status === "invited" && room.guest === m) return { key: room.id + ":invite", text: `<b>${esc(nameOf(room.host))}</b>님이 캐피탈 딜 대전을 신청했어요`, action: "수락하러 가기" };
     if (room.status === "active" && room.host === m) return { key: room.id + ":accept", text: `<b>${esc(nameOf(room.guest))}</b>님이 대전 신청을 수락했어요`, action: "경기하러 가기" };
     return null;
   }

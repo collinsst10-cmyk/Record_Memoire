@@ -58,7 +58,7 @@
       desc: "임대료 카드와 함께 써서 청구액을 두 배로 올립니다." },
     house: { art: "beaver", name: "주택", bank: 3, badge: "#9A492F", icon: "house", hint: "주택 +$3",
       desc: "완성한 도시 세트에 지으면 임대료가 $3 오릅니다." },
-    hotel: { art: "bear", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
+    hotel: { art: "bear", v: "20261220-rule", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
       desc: "완성한 도시 세트에 주택 없이도 바로 지어 임대료가 $4 오릅니다. 주택과 함께면 $7." },
   };
   // 돈 6종 · 와일드 · 렌트 · 뒷면 (2026-12-19 「카드 디자인 완성」) — 그림 없이 코드(CSS · SVG)로 그리는 카드.
@@ -103,7 +103,7 @@
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp", card: ACT_IMG + "card/" + a.art + ".webp" } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp", card: ACT_IMG + "card/" + a.art + ".webp" + (a.v ? "?v=" + a.v : "") } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
   function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }

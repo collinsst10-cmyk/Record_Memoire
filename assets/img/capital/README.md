@@ -16,3 +16,7 @@
 
 ## 그림 요청 (ChatGPT 제작 → 이 이름으로 넣고 capital-cards.js 의 `ready: true`)
 - (선택) `table.webp` 2:1 — 경기 화면 바탕.
+
+## 건물 모형 (2026-12-20, v6.4.2)
+- `buildings/house.webp` (256 × 256) · `buildings/hotel.webp` (256 × 345) — 사용자가 ChatGPT 로 만든 투명 배경 미니어처(512 원본을 줄임). 세트 메달 위에 서고 지을 때 솟아오름. 파일이 없으면 `views/capital.js` 의 BLD_SVG 임시 모형.
+- `actions/card/bear.webp` 호텔 카드를 새 규칙 문장(주택 없이 바로 · +$4 · 함께면 +$7)으로 다시 받음.
