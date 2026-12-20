@@ -524,6 +524,7 @@
       ${menuHtml(g, ended)}
       ${warn ? `<div class="cap-warn">${connHtml(g)}</div>` : ""}
       ${pendingHtml(g)}
+      ${S.aim ? aimHtml(g) : ""}
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
       ${S.spot && !(g.pending && g.pending.kind === "defense" && g.pending.action.card === S.spot.id) ? spotHtml(S.spot, g.pending && g.pending.kind === "defense") : ""}
@@ -642,12 +643,11 @@
       const oppOpen = g.field[op].filter((x) => !x.complete), myOpen = g.field[me].filter((x) => !x.complete);
       if (c.act === "draw2") out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
-      if (c.act === "steal") oppOpen.forEach((x) => x.cards.forEach((t) => out.push([`강탈: ${cname(t)} (${colorName(x.color)})`, { t: "play", card: id, as: "action", take: t }])));
+      // 강탈 · 맞교환 = 판에서 카드를 직접 눌러 고름(aim) — 경우의 수만큼 선택지를 늘어놓지 않음(사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서」)
+      if (c.act === "steal" && oppOpen.length) out.push(["가져올 카드를 판에서 고르기", { t: "aim", card: id, act: "steal" }]);
       if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
-      if (c.act === "swap") {
-        myOpen.forEach((m) => m.cards.forEach((give) => oppOpen.forEach((x) => x.cards.forEach((take) => out.push([`${cname(give)} 주고 ${cname(take)} 받기`, { t: "play", card: id, as: "action", give, take }])))));
-      }
+      if (c.act === "swap" && myOpen.length && oppOpen.length) out.push(["바꿀 카드를 판에서 고르기", { t: "aim", card: id, act: "swap" }]);
       if (c.act === "no") out.push(["상대 공격을 받을 때 써요", null]);
       if (c.act === "double") out.push(["렌트 카드를 누르면 함께 쓸 수 있어요", null]);
       if (out.length === 0) out.push(["지금 쓸 대상이 없어요", null]);
@@ -682,6 +682,7 @@
     if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${c.amount}</b>`, label: nameOf(g, 1 - g.me) };
     if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: c.act === "house" ? IC.house : `<b>H</b>`, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
+    if (m.t === "aim") return { cls: "is-ink is-aim", body: c.act === "swap" ? IC.swap : IC.hand, label: c.act === "swap" ? "맞교환" : "가져오기" };
     if (c.act === "steal") return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
     return { cls: "is-ink", body: IC.play, label: it[0] };
@@ -871,6 +872,12 @@
     if (!S || !S.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
     const m = new Map();
     S.layer.querySelectorAll(".cap-grp[data-grp], .cap-hist li[data-hist]").forEach((el) => m.set(el, el.getBoundingClientRect()));
+    // 부동산 한 장 한 장의 자리와 쪽(내 판 · 상대 판) — 맞교환 · 강탈 · 인수로 쪽이 바뀐 카드는 건너가는 전환(travel)
+    m.cards = new Map();
+    S.layer.querySelectorAll(".cap-field .cap-tok").forEach((tk) => {
+      const f = tk.querySelector("[data-card]");
+      if (f) m.cards.set(Number(f.dataset.card), { r: tk.getBoundingClientRect(), mine: !!tk.closest(".cap-mine") });
+    });
     return m;
   }
   function flipPlay(m) {
@@ -881,6 +888,33 @@
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
     });
+    let n = 0;
+    S.layer.querySelectorAll(".cap-field .cap-tok").forEach((tk) => {
+      const f = tk.querySelector("[data-card]"), was = f && m.cards.get(Number(f.dataset.card));
+      if (was && was.mine !== !!tk.closest(".cap-mine")) travel(tk, was.r, n++);
+    });
+  }
+  // 판을 건너가는 카드: 원래 자리에서 떠올라(크게 · 금빛) 호를 그리며 새 자리로 — 필드는 넘침을 자르므로 화면 위 따로 그린 메달로 날림
+  function travel(tk, r0, i) {
+    const r = tk.getBoundingClientRect(), img = tk.querySelector(".cap-tok__art");
+    if (!r.width || !r0.width || !img) return;
+    const gh = document.createElement("span");
+    gh.className = "cap-travel";
+    gh.innerHTML = `<img src="${esc(img.getAttribute("src"))}" alt="" draggable="false">`;
+    Object.assign(gh.style, { width: r.width + "px", height: r.height + "px", boxShadow: getComputedStyle(tk).boxShadow });
+    S.layer.appendChild(gh);
+    tk.classList.add("is-away");
+    const x0 = r0.left, y0 = r0.top, s0 = r0.height / r.height;   // 왼쪽 위 기준(transform-origin 0 0)
+    const side = i % 2 ? 1 : -1, mx = (x0 + r.left) / 2 + side * Math.max(40, r.width * 0.9) - r.width * 0.16, my = (y0 + r.top) / 2 - r.height * 0.16;
+    const done = () => { gh.remove(); tk.classList.remove("is-away"); };
+    const a = gh.animate([
+      { transform: `translate(${x0}px, ${y0}px) scale(${s0})`, filter: "brightness(1)" },
+      { transform: `translate(${x0}px, ${y0 - r.height * 0.18}px) scale(${s0 * 1.22})`, filter: "brightness(1.2) drop-shadow(0 0 10px rgba(243, 214, 140, .9))", offset: 0.2 },
+      { transform: `translate(${mx}px, ${my}px) scale(1.32) rotate(${side * 10}deg)`, filter: "brightness(1.25) drop-shadow(0 0 16px rgba(243, 214, 140, .95))", offset: 0.6 },
+      { transform: `translate(${r.left}px, ${r.top}px) scale(1)`, filter: "brightness(1)" },
+    ], { duration: 820, delay: i * 90, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "backwards" });
+    a.onfinish = done; a.oncancel = done;
+    if (i === 0) { snd("steal"); setTimeout(() => S && snd("place"), 820); }
   }
   // 현금으로 낼 묶음: 금액 이상 중 가장 적게 넘치는 것(같으면 장 수 적게) — 은행 합계가 모자라면 null
   function cashPlan(ids, need) {
@@ -1136,8 +1170,11 @@
       document.body.appendChild(S.layer);
     }
     S.seenNext = { ready: 1 }; S.wildNext = {};
+    if (S.aim && !(g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && g.hand.includes(S.aim.id))) S.aim = null;
+    S.layer.classList.toggle("is-aim", !!S.aim);
     const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
+    aimMarks();
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
     dealIn();
@@ -1229,6 +1266,14 @@
     // 톱니 메뉴: 톱니로 열고 닫음 · 메뉴 밖을 누르면 닫힘(그 누르기는 그대로 처리)
     if (S && e.target.closest("[data-menu]")) { S.menu = !S.menu; snd("pick"); draw(); return; }
     if (S && S.menu && !e.target.closest(".cap-menu__panel")) { S.menu = false; draw(); }
+    if (S && S.aim && G()) {
+      // 대상 고르기 중: 판의 부동산 누르기 = 고름 · 손패 = 그만두고 그 카드 · 빈 판은 그대로
+      if (e.target.closest("[data-aim-cancel]")) { aimCancel(); return; }
+      const f = e.target.closest(".cap-field [data-card]");
+      if (f) { aimTap(Number(f.dataset.card), f.closest(".cap-mine") ? "mine" : "opp"); return; }
+      if (e.target.closest("[data-hand], [data-end], [data-demo-as], [data-demo-reset]")) aimCancel(true);
+      else if (!e.target.closest(".cap-stat, .cap-bank, [data-hist], [data-hist-all], [data-music], [data-sound], [data-resign], [data-close-play]")) return;
+    }
     if (S && e.target.closest("[data-hist-all]") && G()) {
       // 전체 공개 기록(서버가 준 공개 기록만 — 상대 손패 · 덱은 원래 없음)
       const g = G(), rows = g.log.slice().reverse().map((x) => describe(x, g)).filter(Boolean).slice(0, 60).map((x, i) => [String(i + 1), x]);
@@ -1270,6 +1315,7 @@
     if (t.matches("[data-dbl]")) { S.dbl = Number(t.dataset.dbl); snd("pick"); const a = S.pickArgs; S.zoomColor = a[5]; openSheet(a[0], a[1], a[2], a[3], a[4]); return; }
     if (t.matches("[data-opt]")) {
       const it = S.sheet && S.sheet[Number(t.dataset.opt)];
+      if (it && it[1] && it[1].t === "aim") { S.sheet = null; closeSheet(); aimStart(it[1]); return; }
       if (it && it[1]) send(it[1]);   // 먼저 보내야(busy) 창을 닫을 때 놓은 카드가 손패로 되돌아 보이지 않음
       const pk = t.closest(".cap-pick");
       if (pk && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -1328,6 +1374,74 @@
       return openSheet(cname(id), rot, "", id, info.rows);
     }
   }
+  /* ---------- 대상 고르기 = 판에서 직접 누르기 (사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서 바꾸는 형식 · 전환도」) ----------
+   * 맞교환: 내 미완성 세트 한 장 + 상대 미완성 세트 한 장, 강탈: 상대 미완성 세트 한 장. 고를 수 있는 메달만 밝게 숨 쉬고 나머지는 흐림.
+   * 다 고르면 바로 보냄(판정 · 방어 5초는 서버 그대로) — 받아들여지면 두 카드가 판을 건너 서로 자리를 바꿈(flipPlay → travel).
+   * 판 가운데 띠: 고른 카드 그림 · 취소. 손패의 다른 카드 · 턴종료를 누르면 그만둠. */
+  function aimOk(g, id, mine) {
+    const gr = g.field[mine ? g.me : 1 - g.me].find((x) => x.cards.includes(id));
+    return !!gr && !gr.complete;
+  }
+  function aimStart(cmd, pre) {
+    S.aim = Object.assign({ id: cmd.card, act: cmd.act, give: null, take: null }, pre || {});
+    snd("pick");
+    if (aimReady()) return aimFire();
+    draw();
+  }
+  const aimReady = () => S.aim && S.aim.take != null && (S.aim.act !== "swap" || S.aim.give != null);
+  function aimCancel(quiet) {
+    if (!S.aim) return;
+    S.aim = null;
+    if (!quiet) snd("nope");
+    draw();
+  }
+  function aimTap(id, side) {
+    const a = S.aim, g = G(), mine = side === "mine";
+    if ((mine && a.act !== "swap") || !aimOk(g, id, mine)) { snd("nope"); JJ.toast(mine && a.act !== "swap" ? "상대 부동산을 골라 주세요." : "완성된 세트의 카드는 고를 수 없어요."); return; }
+    if (mine) a.give = a.give === id ? null : id; else a.take = a.take === id ? null : id;
+    snd("pick");
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+    if (aimReady()) return aimFire();
+    draw();
+  }
+  function aimFire() {
+    const a = S.aim;
+    S.aim = null;
+    const cmd = { t: "play", card: a.id, as: "action", take: a.take };
+    if (a.act === "swap") cmd.give = a.give;
+    snd("release");
+    send(cmd);
+    draw();
+  }
+  function aimMarks() {
+    const a = S.aim;
+    if (!a) return;
+    const g = G();
+    S.layer.querySelectorAll(".cap-field .cap-tok").forEach((tk) => {
+      const f = tk.querySelector("[data-card]");
+      if (!f) return;
+      const id = Number(f.dataset.card), mine = !!tk.closest(".cap-mine");
+      const ok = (!mine || a.act === "swap") && aimOk(g, id, mine);
+      tk.classList.add(ok ? "is-aim-ok" : "is-aim-off");
+      if (id === a.give || id === a.take) tk.classList.add("is-aim-sel");
+    });
+    const h = S.layer.querySelector(`.cap-hand [data-card="${a.id}"]`);
+    if (h) h.classList.add("is-aiming");
+  }
+  function aimHtml(g) {
+    const a = S.aim, sw = a.act === "swap";
+    const art = (id) => {
+      const gr = g.field[0].concat(g.field[1]).find((x) => x.cards.includes(id));
+      const p = card(id).kind === "prop" && CC() ? CC().of(K(), id) : null;
+      return p ? p.img : gr && CC() && CC().cover ? CC().cover(gr.color) : "";
+    };
+    const slot = (id, lab, cls) => `<span class="cap-aim__slot ${cls}${id != null ? " is-set" : ""}">${id != null ? `<img src="${esc(art(id))}" alt="${esc(cname(id))}" draggable="false">` : `<em>${lab}</em>`}</span>`;
+    return `<div class="cap-aim" role="status" aria-live="polite" aria-label="${sw ? "맞교환: 내 부동산 하나와 상대 부동산 하나를 눌러요" : "강탈: 가져올 상대 부동산을 눌러요"}">
+      <b class="cap-aim__t">${sw ? "맞교환" : "강탈"}</b>
+      ${sw ? slot(a.give, "내 것", "is-give") + `<i class="cap-aim__arrow" aria-hidden="true">${IC.swap}</i>` : ""}${slot(a.take, sw ? "상대 것" : "고르기", "is-take")}
+      <button class="cap-aim__x" type="button" data-aim-cancel aria-label="취소"><b>×</b></button></div>`;
+  }
+
   /* ---------- 끌어서 놓기 (사용자 요청 2026-12-19 v6.1 「드래그앤 드롭 형식으로」) ----------
    * 손패 카드를 끌어 놓는 곳으로 할 일을 정함 — 판정은 그대로 서버(보내는 명령은 누르기와 같은 choices 중 하나).
    *  내 은행 → 은행에 넣기 · 내 필드(묶음) → 부동산 · 와일드 · 임대료 · 건물 · 2장 뽑기 · 상대 쪽(카드 · 묶음) → 청구 · 강탈 · 맞교환 · 인수 · 가운데 → 2장 뽑기
@@ -1343,7 +1457,7 @@
     if (el.closest(".cap-stat--me")) return { kind: "bank", el: el.closest(".cap-stat--me") };
     if (el.closest(".cap-stat--op")) return { kind: "opp", el: el.closest(".cap-stat--op") };
     const mine = el.closest(".cap-mine");
-    if (mine) { const gr = el.closest(".cap-grp"); return { kind: "mine", el: gr || mine, gid: gr ? gr.dataset.grp : null, color: gr ? gr.dataset.c : null }; }
+    if (mine) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "mine", el: gr || mine, gid: gr ? gr.dataset.grp : null, color: gr ? gr.dataset.c : null, cardId: c ? Number(c.dataset.card) : null }; }
     const opp = el.closest(".cap-opp");
     if (opp) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "opp", el: gr || opp, gid: gr ? gr.dataset.grp : null, cardId: c ? Number(c.dataset.card) : null }; }
     const side = el.closest(".cap-side, .cap-pile");
@@ -1355,6 +1469,7 @@
     const c = card(id), g = G();
     if (z.kind === "bank") return cmd.as === "bank";
     if (cmd.as === "bank") return false;
+    if (cmd.t === "aim") return z.kind === "opp" || (z.kind === "mine" && cmd.act === "swap");
     const mineGrp = (gid) => g.field[g.me].some((x) => x.id === gid);
     if (z.kind === "mine") {
       if (cmd.as === "prop") { const col = cmd.color || c.color; return !z.color || col === z.color; }
@@ -1407,14 +1522,22 @@
     const wide = { kind: z.kind };
     return choices(id).filter((it) => it[1] && fits(id, it[1], wide));
   }
+  // 판 아무 데나 놓았을 때: 판에 내는 쓰임만(없으면 은행) — 돈 카드 = 은행, 부동산 = 내 판, 액션 = 그 효과
+  function freeOptions(id) {
+    const all = choices(id).filter((it) => it[1]);
+    const play = all.filter((it) => it[1].as !== "bank");
+    return play.length ? play : all;
+  }
   function canDrag() {
     const g = G();
-    return g && g.phase === "play" && !S.discard && !S.busy && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
+    return g && g.phase === "play" && !S.discard && !S.busy && !S.aim && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
   }
   function dragStart(e) {
     const el = e.target.closest("[data-hand][data-card]");
     if (!el || !S || e.button > 0 || !canDrag()) return;
-    S.drag = { id: Number(el.dataset.card), el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", on: false };
+    const hand = el.closest(".cap-hand"), ox = hand ? getComputedStyle(hand).overflowX : "";
+    // 손패가 옆으로 넘겨지는 줄일 때만 옆으로 밀기 = 넘기기(지금 경기판은 손패가 한 줄에 다 들어가 어느 쪽으로 끌어도 꺼냄)
+    S.drag = { id: Number(el.dataset.card), el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", pan: ox === "auto" || ox === "scroll", on: false };
   }
   function dragMove(e) {
     const d = S && S.drag;
@@ -1422,10 +1545,14 @@
     const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
     if (!d.on) {
       if (Math.hypot(dx, dy) < 8) return;
-      if (d.touch && Math.abs(dx) > Math.abs(dy)) { S.drag = null; return; }   // 옆으로 = 손패 넘기기
+      // 옆으로 = 손패 넘기기 · 위(비스듬히도) = 카드 꺼내기 (사용자 2026-12-20 「하스스톤처럼 앞으로 꺼내면 사용」)
+      if (d.touch && d.pan && (dy > 0 || Math.abs(dx) > Math.abs(dy) * 1.5)) { S.drag = null; return; }
       d.on = true;
-      const r = d.el.getBoundingClientRect();
+      const r = d.el.getBoundingClientRect(), hand = S.layer.querySelector(".cap-hand");
       d.ox = d.x0 - r.left; d.oy = d.y0 - r.top;
+      // 손패 줄 위로 꺼낸 높이 — 여기보다 위에서 놓으면 판 어디든 「사용」(놓을 곳이 딱 맞지 않아도)
+      d.line = Math.min(r.top, hand ? hand.getBoundingClientRect().top : r.top) - 8;
+      d.free = freeOptions(d.id);
       d.ghost = d.el.cloneNode(true);
       d.ghost.className += " cap-ghost";
       Object.assign(d.ghost.style, { width: r.width + "px", height: r.height + "px" });
@@ -1451,7 +1578,9 @@
     d.lx = e.clientX;
     d.tilt = Math.max(-14, Math.min(14, (d.tilt || 0) * 0.6 + vx * 0.9));
     d.gx = e.clientX - d.ox; d.gy = e.clientY - d.oy;
-    d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) rotate(${d.tilt.toFixed(1)}deg) scale(1.1)`;
+    const up = e.clientY < d.line && d.free.length > 0;
+    if (up !== !!d.up) { d.up = up; S.layer.classList.toggle("is-lifted", up); d.ghost.classList.toggle("is-lifted", up); if (up) { snd("pick"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {} } }
+    d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) rotate(${d.tilt.toFixed(1)}deg) scale(${up ? 1.22 : 1.1})`;
     const z = zoneAt(e.clientX, e.clientY);
     const hov = z && dropOptions(d.id, z).length ? z.el : null;
     if (hov !== d.hov) { if (d.hov) d.hov.classList.remove("is-drop-hover"); if (hov) hov.classList.add("is-drop-hover"); d.hov = hov; }
@@ -1462,11 +1591,22 @@
     S.drag = null;
     if (!d.on) return;
     S.noClick = Date.now();
-    S.layer.classList.remove("is-dragging");
+    S.layer.classList.remove("is-dragging", "is-lifted");
     (d.ok || []).forEach((el) => el.classList.remove("is-drop-ok"));
     if (d.hov) d.hov.classList.remove("is-drop-hover");
     const z = e.type === "pointercancel" ? null : zoneAt(e.clientX, e.clientY);
-    const list = z ? dropOptions(d.id, z) : [];
+    let list = z ? dropOptions(d.id, z) : [];
+    // 딱 맞는 곳이 아니어도 손패 위로 꺼내 놓았으면 그 카드의 기본 쓰임(freeOptions)
+    if (!list.length && e.type !== "pointercancel" && e.clientY < d.line) list = d.free;
+    const aim = list.find((it) => it[1].t === "aim");
+    if (aim) {
+      // 강탈 · 맞교환: 카드는 손패로 돌아가 들린 채 빛나고, 판에서 대상을 고름 — 상대(내) 메달 위에 놓았으면 그 카드는 고른 것으로
+      settle(d, d.el.getBoundingClientRect(), false);
+      const g = G(), pre = {};
+      if (z && z.cardId != null && aimOk(g, z.cardId, z.kind === "mine")) pre[z.kind === "mine" ? "give" : "take"] = z.cardId;
+      if (z && z.kind === "mine" && aim[1].act !== "swap") delete pre.give;
+      return aimStart(aim[1], pre);
+    }
     if (!list.length) {
       // 놓을 수 없는 곳: 손패 자리로 미끄러져 돌아감
       if (z) snd("nope");
@@ -1474,7 +1614,7 @@
       return;
     }
     // 내려놓기: 놓은 곳으로 살짝 커졌다가 탁 — 충격 고리 · 판 흔들림 · 소리
-    const zr = z.el.getBoundingClientRect();
+    const zr = z ? z.el.getBoundingClientRect() : null;
     settle(d, { left: e.clientX - d.ox, top: e.clientY - d.oy, width: d.ghost.offsetWidth, height: d.ghost.offsetHeight }, true);
     impact(e.clientX, e.clientY, zr);
     snd("release");
@@ -1541,7 +1681,7 @@
     [3, 1].forEach((v) => g.bank[op].push(take((c) => c.kind === "cash" && c.value === v)));
     g.deck.push(...g.hands[me]); g.hands[me] = [];
     [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "wild" && c.colors === "GI", (c) => c.kind === "rent" && c.colors === "GH",
-      (c) => c.kind === "wild" && c.colors === "*", (c) => c.kind === "cash" && c.value === 5, (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+      (c) => c.kind === "wild" && c.colors === "*", (c) => c.act === "swap", (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
     g.discard.push(take((c) => c.act === "draw2"));
     g.turn.plays = 0; g.turn.deadline = 0;
     const ev = (type, s0, id, extra) => g.log.push(Object.assign({ seq: ++g.seq, t: now, type, seat: s0, card: id }, extra || {}));
