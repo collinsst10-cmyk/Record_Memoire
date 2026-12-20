@@ -385,3 +385,106 @@
 .cap-play.is-map .cap-info dt { flex: none; min-width: 1.8em; color: #8A6A45; font-family: "Cormorant Garamond", serif; font-weight: 600; font-variant-numeric: lining-nums; }
 .cap-play.is-map .cap-info dd { flex: 1; text-align: left; color: var(--wd-2); font-weight: 400; }
 .cap-play.is-map .cap-sheet > .btn { justify-self: center; min-height: 44px; padding: 0 26px; border-radius: 999px; background: var(--navy-2); color: #F3E7C9; box-shadow: 0 0 0 1.5px var(--brass); }
+
+/* ---------- 층 08: 은행 보기 = 금고 (사용자 2026-12-20 「시각적으로 게임처럼」 v6.3.11) ----------
+   네이비 가죽 판 + 금빛 테 · 네 모서리 리벳 · 금액이 차오르는 큰 금색 숫자 · 금액별 실제 카드 더미(×장 수 동전).
+   카드 앞면은 그대로(face) — 크기만 --ch. 보기 전용. */
+.cap-play.is-map .cap-dlg.cap-dlg--vault {
+  width: min(94vw, 720px); max-height: 92dvh; overflow: visible; padding: 0; border: 0; border-radius: 22px; color: #F3E7C9;
+  background: transparent; box-shadow: none;
+}
+.cap-play.is-map .cap-dlg--vault::backdrop { background: radial-gradient(ellipse at 50% 45%, rgba(40, 30, 12, .55), rgba(8, 6, 4, .82)); }
+.cap-vault {
+  position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; max-height: 92dvh; box-sizing: border-box;
+  padding: 16px 22px 20px; border-radius: 22px; overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(246, 218, 138, .16), transparent 60%),
+    radial-gradient(circle at 30% 120%, rgba(0, 0, 0, .35), transparent 60%),
+    linear-gradient(160deg, #22365A, #13203A 70%);
+  box-shadow: 0 0 0 2px #8A6A32, 0 0 0 4px #F3D68C, 0 0 0 5.5px #5A4220, 0 30px 70px rgba(0, 0, 0, .7), inset 0 0 40px rgba(0, 0, 0, .45);
+  animation: cap-vault-in 320ms var(--motion-ease, cubic-bezier(.2, .7, .2, 1)) both;
+}
+/* 금빛 박음질 */
+.cap-vault::before {
+  content: ""; position: absolute; inset: 7px; border-radius: 16px; pointer-events: none;
+  border: 1.5px dashed rgba(217, 184, 96, .55);
+}
+.cap-vault__rivet { position: absolute; width: 10px; height: 10px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #FFF3C4, #D9B860 45%, #6E5226); box-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.cap-vault__rivet[data-at="tl"] { top: 14px; left: 14px; } .cap-vault__rivet[data-at="tr"] { top: 14px; right: 14px; }
+.cap-vault__rivet[data-at="bl"] { bottom: 14px; left: 14px; } .cap-vault__rivet[data-at="br"] { bottom: 14px; right: 14px; }
+
+.cap-vault__head { position: relative; display: flex; align-items: center; gap: 12px; padding: 4px 6px 0 14px; }
+.cap-vault__seal {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  font: 700 26px / 1 "Cormorant Garamond", serif; color: #5A3E12;
+  background: radial-gradient(circle at 35% 30%, #FFF3C4, #F0CF73 40%, #B48A3A 80%);
+  box-shadow: 0 0 0 2px #7A5A24, 0 0 0 4px rgba(246, 218, 138, .35), inset 0 -3px 4px rgba(90, 62, 18, .4), 0 4px 10px rgba(0, 0, 0, .5);
+  animation: cap-vault-spin 900ms var(--motion-ease, ease) both;
+}
+.cap-vault__who { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.cap-vault__who small { font: 600 11px / 1 "Cormorant Garamond", serif; letter-spacing: .32em; color: var(--gold, #D9B860); }
+.cap-vault__who b { font: 700 22px / 1.15 "Gowun Batang", serif; color: #FFF4D6; letter-spacing: .04em; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.cap-vault__x {
+  flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer;
+  font: 400 26px / 1 "Cormorant Garamond", serif; color: #5A3E12;
+  background: radial-gradient(circle at 35% 30%, #FFF3C4, #E8C567 45%, #A27A30);
+  box-shadow: 0 0 0 2px #6E5226, inset 0 -2px 3px rgba(90, 62, 18, .45), 0 3px 8px rgba(0, 0, 0, .5);
+}
+.cap-vault__x:active { transform: translateY(1px) scale(.96); }
+
+.cap-vault__sum {
+  position: relative; justify-self: center; display: flex; align-items: baseline; gap: 12px; padding: 6px 26px 8px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .15)); box-shadow: inset 0 0 0 1px rgba(217, 184, 96, .45), inset 0 2px 6px rgba(0, 0, 0, .5);
+}
+.cap-vault__sum small { font: 400 13px / 1 "Gowun Batang", serif; color: rgba(243, 231, 201, .75); }
+.cap-vault__sum b {
+  font: 700 clamp(40px, 9dvh, 60px) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums tabular-nums;
+  background: linear-gradient(180deg, #FFF6D2 10%, #F3D68C 45%, #B88A2E 90%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 12px rgba(246, 218, 138, .35));
+}
+.cap-vault__sum em { font: 600 16px / 1 "Cormorant Garamond", serif; font-style: normal; font-variant-numeric: lining-nums; color: rgba(243, 231, 201, .8); }
+
+/* 금액별 카드 더미 */
+.cap-vault__piles {
+  --ch: clamp(120px, 34dvh, 210px);
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 18px 22px;
+  min-height: 0; overflow-y: auto; margin: 0; padding: 12px 8px 8px; list-style: none; overscroll-behavior: contain;
+}
+.cap-vault__pile { position: relative; display: grid; justify-items: center; gap: 8px; animation: cap-vault-drop 420ms var(--motion-ease, ease) both; animation-delay: calc(var(--i) * 70ms + 120ms); }
+.cap-vault__stack { position: relative; width: calc(var(--ch) * 2 / 3 + (var(--n) - 1) * 7px); height: calc(var(--ch) + (var(--n) - 1) * 5px); }
+.cap-vault__c { position: absolute; left: calc(var(--j) * 7px); top: calc((var(--n) - 1 - var(--j)) * 5px); transform: rotate(calc((var(--j) - (var(--n) - 1) / 2) * 3deg)); }
+.cap-vault__c .cap-card { cursor: default; pointer-events: none; box-shadow: 0 10px 18px -8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(0, 0, 0, .25); }
+.cap-vault__cnt {
+  position: absolute; top: -10px; right: -12px; z-index: 2; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 4px; border-radius: 999px; box-sizing: border-box;
+  font: 700 18px / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #FFF4D6;
+  background: radial-gradient(circle at 35% 30%, #C25A4E, #7E2424 70%); box-shadow: 0 0 0 2px #F3D68C, 0 0 0 3.5px #5A1A1A, 0 4px 10px rgba(0, 0, 0, .55);
+}
+.cap-vault__v b {
+  display: inline-block; padding: 3px 14px 4px; border-radius: 999px; font: 700 20px / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #3A2810;
+  background: linear-gradient(180deg, #FFF3C4, #E3BE5E); box-shadow: 0 0 0 1.5px #7A5A24, 0 3px 6px rgba(0, 0, 0, .45);
+}
+
+.cap-vault__empty { display: grid; justify-items: center; gap: 12px; margin: 6px 0 10px; color: rgba(243, 231, 201, .8); font: 400 15px / 1.4 "Gowun Batang", serif; }
+.cap-vault__door {
+  width: 96px; height: 96px; border-radius: 50%;
+  background:
+    radial-gradient(circle, #6E5226 0 9px, transparent 10px),
+    repeating-conic-gradient(from 0deg, #C9A24A 0 8deg, #8A6A32 8deg 16deg);
+  box-shadow: 0 0 0 6px #2A3B5C, 0 0 0 8px #B49559, inset 0 0 0 18px #22365A, inset 0 0 0 20px #B49559, 0 10px 20px rgba(0, 0, 0, .5);
+}
+
+@keyframes cap-vault-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes cap-vault-drop { from { opacity: 0; transform: translateY(-22px); } }
+@keyframes cap-vault-spin { from { transform: rotate(-180deg); opacity: 0; } }
+@media (max-height: 520px) {
+  .cap-vault { padding: 10px 18px 12px; gap: 6px; }
+  .cap-vault__seal, .cap-vault__x { width: 38px; height: 38px; }
+  .cap-vault__piles { --ch: clamp(100px, 40dvh, 170px); padding-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cap-vault, .cap-vault__pile, .cap-vault__seal { animation: none; }
+}
+/* 금액 종류가 많으면(6가지 이상) 더미를 작게 — 가능하면 한 줄 */
+.cap-vault__piles.is-many { --ch: clamp(96px, 26dvh, 170px); gap: 14px 14px; }
+@media (max-height: 520px) { .cap-vault__piles.is-many { --ch: clamp(84px, 28dvh, 130px); } }
