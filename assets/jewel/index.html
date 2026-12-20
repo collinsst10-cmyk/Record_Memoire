@@ -244,6 +244,65 @@ dialog::backdrop{background:#0a211d80;backdrop-filter:blur(6px)}
 }
 @media(max-height:640px) and (min-width:761px){#intro{padding:38px 4% 14px}#intro a{top:12px}#desk{padding:14px 20px}#guide{gap:7px}#guide small{font-size:13px;margin:0}#setup{padding-top:6px;margin:8px 0}#learn{margin:0}#jewels{height:75px}#intro h1{font-size:40px}#intro p{font-size:14px}}
 </style>
+<style>
+body,body:has(#intro:not([hidden])){
+ background:
+ radial-gradient(ellipse at 88% 16%,#fff4c9 0,transparent 35%),
+ radial-gradient(ellipse at 9% 79%,#ffe6dc 0,transparent 40%),
+ linear-gradient(135deg,#c6efff,#fafffd 48%,#d1fff1);
+ background-attachment:fixed;isolation:isolate;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(121deg,transparent 12%,#fff8 12.2%,transparent 19%,#ffffff70 26%,transparent 26.2%,transparent 69%,#fff9 69.2%,transparent 79%),conic-gradient(from 215deg at 85% 90%,transparent 0deg,#ffffff70 33deg,transparent 34deg,#ffffff80 66deg,transparent 66.2deg)}
+#desk,#tray,#table section,nav article:not(.on){background:#ffffffde;border-color:#fff;box-shadow:0 6px 22px #456d8110}
+#jewels{height:130px;gap:18px}
+#jewels img{width:85px}#jewels img:nth-child(2){width:122px}#jewels img:last-child{width:79px}
+#guide img{width:42px}
+#table section{gap:12px;padding:16px}
+#table section button{font-size:17px;border-color:#d4e5e9;background:linear-gradient(#fff,#f4fafd);padding:18px 2px;position:relative}
+#table section img{width:min(10.2vw,132px);filter:drop-shadow(0 6px 5px #24425126)}
+#table section button.on{background:#d6fff0;border-color:#00815f;box-shadow:inset 0 0 0 1px #00815f}
+#table section button.on:after{content:"✓";position:absolute;right:5px;top:5px;border-radius:50%;width:23px;line-height:23px;background:#006b53;color:white}
+#tray span{font-size:19px}
+#tray img{width:38px;margin-right:3px}
+#market .big{width:38px;height:38px;background:#fff;padding:3px}
+#market .cost img,#detail img{width:25px}
+#market .art em{background:linear-gradient(transparent,#081816d9 58%);padding-top:14px}
+#market button:not(.ready){filter:none}
+#market .art:before{filter:brightness(1.11)}
+#tabs{background:transparent}
+@media(max-width:1000px){
+#jewels{height:104px;gap:10px}
+#jewels img{width:63px}#jewels img:nth-child(2){width:89px}#jewels img:last-child{width:60px}
+#tray img{width:31px}
+#market .cost img{width:20px}
+#market .big{width:31px;height:31px}
+#table section{gap:7px;padding:9px}
+}
+@media(max-width:760px){
+#guide img{width:34px}
+#jewels{height:85px}
+#jewels img{width:50px}#jewels img:nth-child(2){width:75px}#jewels img:last-child{width:48px}
+#tray img{width:clamp(25px,7.5vw,32px);margin:0}
+#tray span{font-size:16px}
+#tray{gap:1px}
+#tabs{background:#fafffff5;border-radius:15px;padding:4px}
+#table section button{font-size:15px;padding:15px 0 10px}
+#market .cost img{width:18px}
+}
+@media(max-width:620px){
+#table section img{width:min(21vw,94px)}
+#table section{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:550px) and (orientation:landscape){
+#table section img{width:min(8vw,70px)}
+#table section button{padding:6px 0;gap:3px;font-size:14px}
+#tray img{width:24px}
+#market .cost img{width:17px}
+#market .big{width:25px;height:25px}
+#jewels{height:65px}#jewels img:nth-child(2){width:68px}
+#guide img{width:32px}
+}
+</style>
 <div id=intro>
 <a href="../../#/playroom">‹ MÉMOIRE　/　PLAY</a>
 <div id=identity><div id=jewels aria-hidden=true></div>
