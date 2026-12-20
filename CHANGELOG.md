@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · codex/jewel — JEWEL COLLECTER 연출, 소리, 기록 및 로컬 이어하기
+
 - 2026-12-20 · ChatGPT · codex/jewel — JEWEL 카드 15종과 반응형 경기판
 
 - 2026-12-20 · ChatGPT · codex/jewel — 왕실 박람회 2~4인 로컬 경기 추가
