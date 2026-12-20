@@ -540,8 +540,8 @@
     const flip = S.endFlip && now < S.endFlip;
     const ready = mine && g.turn.left <= 0;
     const a = S.discard ? `버리기 <small>${S.discard.size}/${g.hand.length - K().RULES.handLimit}</small>` : `턴종료`;   // 세로 명판 — 띄어쓰기 없이(사용자 「글자 여백 너무 띄웠고」)
-    const busy = S.busy ? " is-busy" : "";
-    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine && !S.busy ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i><span class="cap-end__tx">${a}</span><i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i><span class="cap-end__tx">상대차례</span><i class="cap-end__rv"></i></span></span></button>`;
+    const busy = S.busy || (S.queue && S.queue.some((c) => c.t === "end")) ? " is-busy" : "";
+    return `<button class="cap-end${mine ? " is-mine" : " is-theirs"}${flip ? " is-flip" : ""}${ready ? " is-ready" : ""}${busy}" type="button" data-end ${mine ? "" : "disabled"} aria-label="${mine ? (S.discard ? "고른 카드 버리고 턴 종료" : "턴 종료") : "상대 차례"}"><span class="cap-end__in"><span class="cap-end__f cap-end__f--a"><i class="cap-end__rv"></i><span class="cap-end__tx">${a}</span><i class="cap-end__rv"></i></span><span class="cap-end__f cap-end__f--b"><i class="cap-end__rv"></i><span class="cap-end__tx">상대차례</span><i class="cap-end__rv"></i></span></span></button>`;
   }
 
   function firstHtml(g) {
@@ -923,6 +923,17 @@
     } finally {
       S.busy = false;
       if (btn && btn.isConnected) btn.disabled = false;
+      // 기다리던 명령(앞 요청이 끝나기 전에 누른 것) — 지금 판 버전으로 보냄
+      if (S && S.queue && S.queue.length) {
+        const next = S.queue.shift();
+        setTimeout(() => {
+          const g = S && G();
+          if (!g) return;
+          const mine = g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending;
+          if ((next.t === "end" || next.t === "play") && !mine) { S.queue = []; draw(); return; }   // 그 사이 차례가 넘어갔으면 버림
+          send(next);
+        }, 0);
+      }
     }
   }
   // 내 화면에 먼저 놓기(사용자 2026-12-20 「반응시간이 느리다」): 은행에 넣기 · 부동산 놓기처럼 결과가 뻔한 것만
@@ -951,7 +962,13 @@
     }
     draw();
   }
-  const send = (cmd, btn) => { const ver = G().ver; optimistic(cmd); return op("cmd", { cmd, ver }, btn); };
+  // 앞 요청(예: 방금 낸 카드)이 서버에서 끝나기 전에 누른 명령은 버리지 않고 줄 세움
+  // (사용자 2026-12-20 「턴종료가 안 눌러질 때가 있음」 — 카드 낸 직후 턴종료가 무시되던 문제)
+  const send = (cmd, btn) => {
+    if (!G()) return;
+    if (S.busy) { (S.queue = S.queue || []).push(cmd); return; }
+    const ver = G().ver; optimistic(cmd); return op("cmd", { cmd, ver }, btn);
+  };
 
   /* ---------- 받은 화면 적용 · 그리기 ---------- */
   function apply(rv) {
@@ -1248,6 +1265,8 @@
     }
     if (t.matches("[data-discard-cancel]")) { S.discard = null; draw(); return; }
     if (t.matches("[data-end]")) {
+      if (S.queue && S.queue.some((c) => c.t === "end")) return;   // 이미 줄 선 턴종료
+      if (S.busy) snd("pick");
       const extra = g.hand.length - K().RULES.handLimit;
       if (extra > 0 && !S.discard) { S.discard = new Set(); JJ.toast(`손패가 7장을 넘어요. 버릴 ${extra}장을 골라 주세요.`); draw(); return; }
       if (S.discard) {
