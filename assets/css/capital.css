@@ -1831,6 +1831,14 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-tunes__ck { width: 9px; height: 15px; margin: 0 auto 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
 .cap-tunes__it.is-on .cap-tunes__ck { opacity: 1; }
 .cap-tunes__x { align-self: center; min-height: 44px; padding: 0 28px; border: 1px solid rgb(255 247 214 / .35); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* v6.3.12 곡이 여섯 개로 늘어남: 곡 이름이 전역 b 색(네이비)을 받아 네이비 창에서 안 보이던 것 고침 ·
+   휴대폰 가로(낮은 화면)에서는 두 줄로 나눠 한눈에 */
+.cap-tunes__tx b { color: inherit; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .cap-tunes { width: min(94vw, 680px); }
+  .cap-tunes__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cap-tunes__it { min-height: 48px; }
+}
 
 /* 대기 화면 → 연습 판 바로가기 (사용자 2026-12-20 「미리보기 어딨냐」, v6.3.7) — 「최근」 줄 오른쪽 작은 글자 단추 */
 .cap-lobby__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
