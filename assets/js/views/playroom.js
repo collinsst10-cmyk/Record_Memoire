@@ -11,8 +11,6 @@ JJ.views.playroom = (function () {
   const GAMES = [
     { id: "capital", href: "#/play", name: "캐피탈 딜", en: "CAPITAL DEAL", art: "assets/img/capital/art/paris-01.webp",
       line: "도시 카드를 모아 세 도시를 먼저 완성하는 실시간 카드 대전", tags: ["2명", "각자 휴대폰", "실시간 · 음성대화"] },
-    { id: "game", href: "#/game", name: "추억 부자", en: "MEMORY RICH", icon: true,
-      line: "우리의 장소 카드로 세트를 모으는 가벼운 카드 게임", tags: ["2명", "각자 휴대폰"] },
   ];
   const cards = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg>';
 
