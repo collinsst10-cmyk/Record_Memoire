@@ -495,7 +495,9 @@
     // 남은 행동 = 턴 종료 위 황동 램프 3개(지금 차례인 사람의 남은 수만 켜짐) — 세트 진행(현황판)과 다른 정보
     const lamps = g.phase === "play" && t ? `<span class="cap-lamps${myTurn ? "" : " is-theirs"}" role="img" aria-label="${myTurn ? "내" : esc(nameOf(g, op))} 남은 행동 ${t.left}/${per}">${Array.from({ length: per }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
     // 차례 시간(서버 시계): 램프 옆 작은 숫자 + 가는 막대, 공격 · 지불 중에는 멈춤
-    const clk = !ended && g.phase === "play" && t && t.deadline ? `<span class="cap-clock${myTurn ? " is-mine" : ""}${t.paused != null ? " is-paused" : ""}" data-turn-dl="${t.deadline}" data-turn-paused="${t.paused != null ? t.paused : ""}" data-mine="${myTurn ? 1 : 0}" role="timer" aria-label="차례 남은 시간"><i><b></b></i><em data-turn-sec></em></span>` : "";
+    const clk = !ended && g.phase === "play" && t && t.deadline ? `<span class="cap-clock${myTurn ? " is-mine" : ""}${t.paused != null ? " is-paused" : ""}" data-turn-dl="${t.deadline}" data-turn-paused="${t.paused != null ? t.paused : ""}" data-mine="${myTurn ? 1 : 0}" role="timer" aria-label="차례 남은 시간"><i><b></b></i>${DIAL}<em data-turn-sec></em></span>` : "";
+    // 도화선(v6.4.1): 마지막 20초 — 명판 옆 심지가 위에서 아래로 타들어 감, 바닥에 닿으면 차례 끝
+    const fuse = clk ? `<span class="cap-fuse${myTurn ? " is-mine" : ""}" data-fuse aria-hidden="true"><i class="cap-fuse__rope"></i><i class="cap-fuse__spark"><s></s><s></s><s></s></i></span>` : "";
     const log = g.log.slice(-4).map((e) => describe(e, g)).filter(Boolean).reverse();
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
@@ -514,7 +516,7 @@
       </div>
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
-        ${endBtn(g, myTurn && !p)}
+        ${endBtn(g, myTurn && !p)}${fuse}
         <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
         ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
@@ -534,6 +536,9 @@
 
   // 턴 종료 = 가로로 긴 황동 명판(이중 테 · 양쪽 리벳) 두 면 — 앞 「턴 종료」(내 차례 · 골드) · 뒤 「상대 차례」(채도 낮춤), 차례가 바뀌면 세로로 뒤집힘
   // (사용자 2026-12-20 지도판 개편 「턴 종료 · 가로 명판 · 원형 장식 제거」 — 이전 END TURN 타원 메달을 대신함)
+  // 차례 시계 = 황동 회중시계(v6.4.1, 사용자 「시간이 가는 느낌」): 줄어드는 금빛 호 · 도는 바늘 · 눈금 12개, 숫자는 가운데
+  const DIAL = `<svg class="cap-dial" viewBox="0 0 100 100" aria-hidden="true"><circle class="cap-dial__face" cx="50" cy="50" r="46"/><circle class="cap-dial__bg" cx="50" cy="50" r="38"/><circle class="cap-dial__arc" cx="50" cy="50" r="38" pathLength="100" data-arc/>${Array.from({ length: 12 }, (_, i) => `<line class="cap-dial__tk" x1="50" y1="${i % 3 ? 8 : 6}" x2="50" y2="${i % 3 ? 12 : 14}" transform="rotate(${i * 30} 50 50)"/>`).join("")}<line class="cap-dial__hand" x1="50" y1="50" x2="50" y2="16" data-hand/><circle class="cap-dial__pin" cx="50" cy="50" r="4"/></svg>`;
+  const FUSE_MS = 20000;
   function endBtn(g, mine) {
     const now = Date.now();
     if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd(mine ? "turn" : "plaque"); }   // 내 차례 = 명판 쿵 + 띵
@@ -1279,13 +1284,29 @@
       const dl = Number(cur.dataset.turnDl), paused = cur.dataset.turnPaused, total = K().RULES.turnMs || 60000;
       const left = paused !== "" ? Number(paused) : Math.max(0, dl - serverNow());
       const sec = Math.ceil(left / 1000);
-      cur.querySelector("[data-turn-sec]").textContent = `${sec}초`;
-      cur.querySelector("b").style.transform = `scaleX(${Math.min(1, left / total)})`;
+      const k = Math.min(1, left / total);
+      const em = cur.querySelector("[data-turn-sec]");
+      if (em.textContent !== String(sec)) {
+        em.textContent = String(sec);
+        // 마지막 10초: 숫자가 한 번씩 「톡」 튀고 시계가 살짝 떨림(초가 바뀔 때만)
+        if (paused === "" && sec <= 10 && sec > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) cur.animate([{ transform: "scale(1.16) rotate(-4deg)" }, { transform: "scale(.96) rotate(3deg)", offset: .35 }, { transform: "none" }], { duration: 380, easing: "ease-out" });
+      }
+      cur.querySelector("b").style.transform = `scaleX(${k})`;
+      const arc = cur.querySelector("[data-arc]"), hand = cur.querySelector("[data-hand]");
+      if (arc) arc.style.strokeDashoffset = String(100 - k * 100);
+      if (hand) hand.style.transform = `rotate(${(1 - k) * 360}deg)`;
       cur.classList.toggle("is-low", paused === "" && sec <= 10);
+      const fz = S.layer.querySelector("[data-fuse]");
+      if (fz) {
+        const f = Math.min(1, left / FUSE_MS);
+        fz.style.setProperty("--fuse", f.toFixed(4));
+        fz.classList.toggle("is-lit", f < 1 && left > 0);
+        fz.classList.toggle("is-paused", paused !== "");
+      }
       if (paused === "" && cur.dataset.mine === "1" && sec <= 5 && sec > 0 && S.lastTick !== sec) { S.lastTick = sec; if (JJ.capitalSound) JJ.capitalSound.play("tick"); }
     };
     step();
-    S.clockT = setInterval(step, 250);
+    S.clockT = setInterval(step, 100);
   }
   // 방어 창 남은 시간 (서버 시계 기준 · 화면만 움직임)
   function tickTimer() {
@@ -1770,9 +1791,21 @@
      곡 목록 창 — 누른 곡이 바로 나오고, 맨 위 「끄기」. 곡 목록은 capital-sound.js 의 TRACKS. */
   let tunes = null;
   const tunesHtml = () => {
-    const b = JJ.capitalSound.bgm, on = b.on(), cur = b.track();
-    const row = (id, name, by, sel) => `<li><button class="cap-tunes__it${sel ? " is-on" : ""}" type="button" data-tune="${esc(id)}" aria-pressed="${sel}"><span class="cap-tunes__ic">${id === "off" ? "" : MUSIC}</span><span class="cap-tunes__tx"><b>${esc(name)}</b>${by ? `<small>${esc(by)}</small>` : ""}</span><i class="cap-tunes__ck" aria-hidden="true"></i></button></li>`;
-    return `<div class="cap-tunes__box"><h2 class="cap-tunes__h">배경음악</h2><ul class="cap-tunes__list">${row("off", "끄기", "", !on)}${b.tracks().map((t) => row(t.id, t.name, t.by, on && t.id === cur)).join("")}</ul><button class="cap-tunes__x" type="button" data-tunes-close>닫기</button></div>`;
+    const b = JJ.capitalSound.bgm, on = b.on(), cur = b.track(), mode = b.mode ? b.mode() : "all";
+    /* 줄 = 누르면 그 곡 재생(버터 = 지금 곡) · 오른쪽 동그라미 = 반복 목록에 넣기/빼기(사용자 「곡 여러개 선택하고 그 곡만 반복」) */
+    const all = b.picked ? b.picked() === b.tracks().length : true;
+    const row = (id, name, by, sel) => { const inn = b.inSet ? b.inSet(id) : true; return `<li class="cap-tunes__row${sel ? " is-on" : ""}${inn ? "" : " is-out"}"><button class="cap-tunes__it" type="button" data-tune="${esc(id)}" aria-pressed="${sel}" aria-label="${esc(name)} 재생"><span class="cap-tunes__ic">${MUSIC}</span><span class="cap-tunes__tx"><b>${esc(name)}</b>${by ? `<small>${esc(by)}</small>` : ""}</span></button><button class="cap-tunes__pick${inn ? " is-in" : ""}" type="button" data-set="${esc(id)}" aria-pressed="${inn}" aria-label="${esc(name)} 반복 목록에 ${inn ? "넣음 · 빼기" : "빠짐 · 넣기"}"><i class="cap-tunes__ck" aria-hidden="true"></i></button></li>`; };
+    /* v6.4.2 (사용자 「끄기 버튼은 좀 더 잘 보이게 · 전곡 반복, 선택곡 반복」): 목록 위 한 줄 = 반복 방식 두 칸 | 끄기(와인 알약, 꺼져 있으면 버터 「켜기」) */
+    const REP = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>`;
+    const REP1 = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/><path d="M11 10l1.5-1v6"/></svg>`;
+    const PWR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>`;
+    const seg = (m, label, ic) => `<button class="cap-tunes__mode${mode === m ? " is-on" : ""}" type="button" data-mode="${m}" aria-pressed="${mode === m}">${ic}<span>${label}</span></button>`;
+    const power = on
+      ? `<button class="cap-tunes__off" type="button" data-tune="off" aria-label="배경음악 끄기">${PWR}<span>끄기</span></button>`
+      : `<button class="cap-tunes__off is-off" type="button" data-tune="on" aria-label="배경음악 켜기">${PWR}<span>켜기</span></button>`;
+    return `<div class="cap-tunes__box"><h2 class="cap-tunes__h">배경음악${on ? "" : ` <small class="cap-tunes__state">꺼짐</small>`}</h2>
+      <div class="cap-tunes__bar"><div class="cap-tunes__seg" role="group" aria-label="반복 방식">${seg("all", all ? "전곡 반복" : `고른 곡 반복 ${b.picked()}`, REP)}${seg("one", "한 곡 반복", REP1)}</div>${power}</div>
+      <ul class="cap-tunes__list">${b.tracks().map((t) => row(t.id, t.name, t.by, on && t.id === cur)).join("")}</ul><button class="cap-tunes__x" type="button" data-tunes-close>닫기</button></div>`;
   };
   function closeTunes() { if (tunes) { const d = tunes; tunes = null; try { d.close(); } catch (e) {} d.remove(); } }
   function openTunes() {
@@ -1782,13 +1815,24 @@
     d.innerHTML = tunesHtml();
     d.addEventListener("click", (e) => {
       if (e.target === d || e.target.closest("[data-tunes-close]")) return closeTunes();
+      const st = e.target.closest("[data-set]");
+      if (st) {
+        if (!JJ.capitalSound.bgm.toggleSet(st.getAttribute("data-set")) && JJ.toast) JJ.toast("한 곡은 남겨 두어야 해요");
+        const top = (d.querySelector(".cap-tunes__list") || {}).scrollTop || 0;
+        d.innerHTML = tunesHtml(); const l = d.querySelector(".cap-tunes__list"); if (l) l.scrollTop = top; return;
+      }
+      const md = e.target.closest("[data-mode]");
+      if (md) { JJ.capitalSound.bgm.setMode(md.getAttribute("data-mode")); d.innerHTML = tunesHtml(); return; }
       const it = e.target.closest("[data-tune]"); if (!it) return;
-      const id = it.getAttribute("data-tune");
-      if (id === "off") JJ.capitalSound.bgm.off(); else JJ.capitalSound.bgm.pick(id);
+      const id = it.getAttribute("data-tune"), bg = JJ.capitalSound.bgm;
+      if (id === "off") bg.off(); else if (id === "on") bg.pick(bg.track()); else bg.pick(id);
       d.innerHTML = tunesHtml(); syncMusic();
     });
-    d.addEventListener("close", closeTunes);
+    const onNext = () => { if (tunes === d) d.innerHTML = tunesHtml(); };   // 전곡 반복으로 다음 곡이 되면 표시만
+    window.addEventListener("jj:bgm", onNext);
+    d.addEventListener("close", () => { window.removeEventListener("jj:bgm", onNext); closeTunes(); });
     document.body.appendChild(d); d.showModal();
+    const sel = d.querySelector(".cap-tunes__row.is-on"); if (sel) sel.scrollIntoView({ block: "nearest" });   // 지금 곡이 목록 아래에 있어도 보이게
   }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {

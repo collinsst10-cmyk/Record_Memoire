@@ -210,6 +210,52 @@
 .cap-play.is-map .cap-clock i { display: none; }
 .cap-play.is-map .cap-clock.is-low em { color: #F1A090; }
 .cap-play.is-map .cap-clock em { min-width: 0; }
+/* 차례 시계 = 황동 회중시계(v6.4.1 「시간이 가는 느낌」): 금빛 호가 바늘을 따라 줄어듦 · 마지막 10초 붉게 · 멈춤(공격 · 지불 중) 흐리게 */
+.cap-dial { display: none; }
+.cap-play.is-map .cap-clock { position: relative; display: grid; place-items: center; width: calc(var(--pw) * .92); aspect-ratio: 1; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .55)); }
+.cap-play.is-map .cap-clock > * { grid-area: 1 / 1; }
+.cap-play.is-map .cap-dial { display: block; width: 100%; height: 100%; overflow: visible; }
+.cap-dial__face { fill: #13203A; stroke: #C9A050; stroke-width: 5; }
+.cap-dial__bg { fill: none; stroke: rgba(255, 246, 210, .1); stroke-width: 9; }
+.cap-dial__arc { fill: none; stroke: #F3C95A; stroke-width: 9; stroke-dasharray: 100 100; stroke-linecap: butt; transform-box: view-box; transform-origin: 50px 50px; transform: rotate(-90deg) scaleY(-1); transition: stroke-dashoffset 100ms linear, stroke 300ms ease; filter: drop-shadow(0 0 3px rgba(243, 201, 90, .7)); }
+.cap-dial__tk { stroke: #E9D7A6; stroke-width: 2.4; stroke-linecap: round; opacity: .8; }
+.cap-dial__hand { stroke: #FFF3CC; stroke-width: 3.6; stroke-linecap: round; transform-box: view-box; transform-origin: 50px 50px; transition: transform 100ms linear; }
+.cap-dial__pin { fill: #C9A050; stroke: #FFF3CC; stroke-width: 1.5; }
+.cap-play.is-map .cap-clock em { position: relative; top: 14%; font: 700 calc(var(--pw) * .28) / 1 "Cormorant Garamond", serif; color: var(--cream); text-shadow: 0 0 3px #000, 0 1px 2px #000; font-variant-numeric: lining-nums tabular-nums; }
+.cap-play.is-map .cap-clock:not(.is-mine) .cap-dial__arc { stroke: #B9B2A0; filter: none; }
+.cap-play.is-map .cap-clock:not(.is-mine) .cap-dial__face { stroke: #8E826A; }
+.cap-play.is-map .cap-clock.is-low .cap-dial__arc { stroke: #EF6B4E; filter: drop-shadow(0 0 4px rgba(239, 107, 78, .9)); }
+.cap-play.is-map .cap-clock.is-low .cap-dial__face { animation: cap-dial-hot 1s ease-in-out infinite; }
+.cap-play.is-map .cap-clock.is-low em { color: #FFD2C4; }
+.cap-play.is-map .cap-clock.is-paused { opacity: 1; }
+.cap-play.is-map .cap-clock.is-paused .cap-dial { opacity: .5; }
+.cap-play.is-map .cap-clock.is-paused em::after { content: "Ⅱ"; position: absolute; left: 50%; top: -62%; transform: translateX(-50%); font-size: .8em; color: var(--brass-hi); }
+@keyframes cap-dial-hot { 50% { fill: #3A1C1C; } }
+/* 도화선: 명판 왼쪽 심지가 마지막 20초 동안 위에서 아래로 타들어 감(--fuse 1 → 0, JS) · 불똥이 튐 */
+.cap-fuse { display: none; }
+.cap-play.is-map .cap-fuse {
+  --fuse: 1; display: block; position: absolute; pointer-events: none; right: calc(100% + max(4px, var(--pw) * .1)); top: calc(var(--pht) * -.5 + 6px); height: calc(var(--pht) - 12px); width: max(4px, calc(var(--pw) * .07));
+  opacity: 0; transition: opacity 400ms ease;
+}
+.cap-play.is-map .cap-fuse.is-lit { opacity: 1; }
+.cap-fuse__rope {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fuse) * 100%); border-radius: 999px;
+  background: repeating-linear-gradient(160deg, #D9B878 0 3px, #8C6A34 3px 5px); box-shadow: 0 0 0 1px rgba(40, 24, 6, .7), 0 2px 3px rgba(0, 0, 0, .5);
+  transition: height 100ms linear;
+}
+.cap-fuse__spark {
+  position: absolute; left: 50%; bottom: calc(var(--fuse) * 100%); width: max(12px, calc(var(--pw) * .3)); aspect-ratio: 1; translate: -50% 50%; border-radius: 50%;
+  background: radial-gradient(circle, #FFFBE6 0 18%, #FFD45A 32%, rgba(255, 130, 40, .75) 52%, transparent 70%);
+  animation: cap-fuse-flick 140ms steps(2) infinite; transition: bottom 100ms linear;
+}
+.cap-fuse__spark s { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; border-radius: 50%; background: #FFE9A0; box-shadow: 0 0 4px 1px #FFB040; animation: cap-fuse-pop 520ms ease-out infinite; }
+.cap-fuse__spark s:nth-child(2) { --dx: 9px; --dy: -12px; animation-delay: -170ms; }
+.cap-fuse__spark s:nth-child(3) { --dx: -10px; --dy: -7px; animation-delay: -340ms; }
+.cap-fuse:not(.is-mine) .cap-fuse__spark { filter: saturate(.55) brightness(.9); }
+.cap-fuse.is-paused .cap-fuse__spark { animation: none; opacity: .45; }
+.cap-fuse.is-paused .cap-fuse__spark s { display: none; }
+@keyframes cap-fuse-flick { 50% { scale: .8; opacity: .85; } }
+@keyframes cap-fuse-pop { from { translate: -50% -50%; opacity: 1; } to { translate: calc(-50% + var(--dx, 6px)) calc(-50% + var(--dy, -14px)); opacity: 0; } }
 /* 명판: 세로로 긴 금 · 이중 테 · 위아래 리벳, 글자는 위에서 아래로 — 앞 「턴 종료」 · 뒤 「상대 차례」(차례가 바뀌면 뒤집힘) */
 .cap-play.is-map .cap-end {
   position: absolute; left: 0; right: auto; top: 0; width: var(--pw); height: var(--pht); aspect-ratio: auto; margin: 0; transform: translateY(-50%);
@@ -367,7 +413,7 @@
   .cap-play.is-map .cap-stat--op .cap-stat__who b, .cap-play.is-map .cap-stat--op .cap-stat__win em { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play.is-map .cap-stat.is-turn, .cap-play.is-map .cap-end.is-ready, .cap-stat__hand.is-bump b, .cap-stat__hand.is-bump .cap-stat__hico, .cap-play.is-map .cap-hist li, .cap-menu__panel { animation: none !important; }
+  .cap-play.is-map .cap-clock.is-low .cap-dial__face, .cap-fuse__spark, .cap-fuse__spark s, .cap-play.is-map .cap-stat.is-turn, .cap-play.is-map .cap-end.is-ready, .cap-stat__hand.is-bump b, .cap-stat__hand.is-bump .cap-stat__hico, .cap-play.is-map .cap-hist li, .cap-menu__panel { animation: none !important; }
   .cap-play.is-map .cap-slot, .cap-lamps i, .cap-gear svg { transition: none; }
 }
 
