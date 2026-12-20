@@ -14,3 +14,6 @@ jewel-preview/index.html 내장 WebP 카드 15종. 규칙 유지. Chromium 1280�
 ## JEWEL COLLECTER v0.4 · 06c7f64
 jewel-preview/index.html 단일 파일. 타이틀 변경, Web Audio·음소거, 동작 줄이기, 참가자 상세, 턴별 결제와 순위, 마지막 한 판의 로컬 자동 저장. 메인 앱·서버 연결 없음. 온라인 판정 데이터로 로컬 저장값 사용 금지.
 Chromium 300판, 1280×720·390×844·844×390, 음소거 지속·복원 전후 상태·동작 줄이기·기록창 확인. 실기기 음량 및 브라우저별 file 저장은 추가 확인 필요.
+
+## v0.5 · 2026-12-20
+jewel-preview/ 의 index.html 카드 상세·대기실, rules.cjs 판정, server.cjs 장기 요청, smoke.cjs 테스트, start.cmd·start.command·README.md 실행 및 연동 안내. 2/3/4 독립 Chromium 컨텍스트에서 초대·준비·구매·재접속·종료·재경기 확인, 로컬 300판. 물리 기기 미검증. 사설망용, 메모리 방. 실서버 HTTPS 호스트와 인증·영속화·PLAY 연결 미완료. 공통 소스/배포 미변경.
