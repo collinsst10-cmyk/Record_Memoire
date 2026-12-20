@@ -74,7 +74,7 @@
   }
   function actionFace(id, c, a, opt, tag) {
     const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
-    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : ""}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
+    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : " cap-ac--row"}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
       ${a.card ? `<img class="cap-ac__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
       <span class="cap-ac__art${a.img ? "" : " is-sym"}">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="cap-ac__big" aria-hidden="true">${ICON[a.icon] || ""}</span>`}</span>
       <span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${actionIcon(a)}<i></i></span><span class="cap-ac__desc">${esc(a.desc)}</span></span></${tag}>`;

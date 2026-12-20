@@ -2005,3 +2005,20 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-auc__go { height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .cap-auc__gavel, .cap-stat__guard.is-new { animation: none; } }
+/* 코드 틀 액션 카드(새 액션 3종 — 동물 그림만 받음) 머리 줄 = 사용자 그림 카드와 같은 배치(사용자 「ACTION 위치 그거 아니지 않나」):
+   [금액 동그라미] [이름 왼쪽 정렬] ······ [ACTION 오른쪽 끝, 배지 색 빈티지 글자] — 손패에서도 같은 한 줄 */
+.cap-ac--row .cap-ac__head, .cap-hand .cap-ac--row .cap-ac__head, .cap-card--pile.cap-ac--row .cap-ac__head {
+  display: flex; align-items: center; justify-content: flex-start; gap: calc(var(--cw) * .03); padding: 0 calc(var(--cw) * .04) 0 calc(var(--cw) * .04); }
+.cap-ac--row .cap-ac__badge { position: static; transform: none; flex: none; }
+.cap-ac--row .cap-ac__name { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: calc(var(--cw) * .03); min-width: 0; text-align: left; }
+.cap-ac--row .cap-ac__name b { font-size: calc(var(--cw) * .1 * var(--k, 1)); }
+.cap-ac--row .cap-ac__name small, .cap-hand .cap-ac--row .cap-ac__name small, .cap-card--pile.cap-ac--row .cap-ac__name small {
+  display: block; flex: none; font-family: "Cinzel", "Cormorant Garamond", serif; font-weight: 700; font-size: calc(var(--cw) * .052); letter-spacing: .02em; line-height: 1;
+  color: var(--badge); -webkit-text-stroke: calc(var(--cw) * .002) color-mix(in srgb, var(--badge) 60%, #000); text-shadow: calc(var(--cw) * .006) calc(var(--cw) * .006) 0 color-mix(in srgb, var(--badge) 35%, #FBF3E4); }
+/* 여백 조절(사용자 「그림 윗부분 여백도 너무 많은데」): 머리 줄을 얇게 · 그림 칸을 넓게, 그림은 빈 바탕을 잘라 칸을 채움(위아래 여백 없이) */
+.cap-ac--row { grid-template-rows: 14% 62% 24%; }
+.cap-hand .cap-ac--row, .cap-card--pile.cap-ac--row { grid-template-rows: 16% 84% 0; }
+.cap-ac--row .cap-ac__art { margin: 0 calc(var(--cw) * .04); }
+.cap-ac--row .cap-ac__art img { object-fit: contain; object-position: 50% 50%;
+  -webkit-mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 78% 76% at 50% 50%, #000 70%, transparent 100%); }
+.cap-ac--row .cap-ac__foot { padding-top: calc(var(--cw) * .02); }
