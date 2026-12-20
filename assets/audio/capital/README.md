@@ -13,7 +13,7 @@
 | `haydn-lark-menuetto.mp3` | 하이든 현악4중주 Op.64 No.5 「종달새」 3악장 미뉴에트 | archive.org `MusopenCollectionAsFlac` 「Haydn_StringQuartetInDMajorOp.64/…-03-MenuettoAllegretto.flac」 · Public Domain Mark (Musopen) |
 | `mozart-figaro-overture.mp3` | 모차르트 「피가로의 결혼」 서곡 | archive.org `MusopenCollectionAsFlac` 「Mozart_MarriageOfFigaro/….flac」 · Public Domain Mark (Musopen) |
 
-v6.4.1 다섯 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
+v6.4.2 다섯 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
 
 아리아는 사용자가 받아 준 원본(.ogg, 5,690,264 바이트 — Commons 파일과 같은 크기)을 mp3 로 바꿈(아이폰 호환).
 
