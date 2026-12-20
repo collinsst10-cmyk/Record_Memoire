@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · codex/jewel — 6.5.0 PLAY 주얼 컬렉터 한 기기 2~4인 추가
+
 - 2026-12-20 · ChatGPT · codex/jewel — 2~4인 사설망 실시간 서버와 카드 확대·결제 확인 추가
 
 - 2026-12-20 · ChatGPT · codex/jewel — JEWEL COLLECTER 연출, 소리, 기록 및 로컬 이어하기
