@@ -1,4 +1,4 @@
-# HANDOFF · Claude · 2026-12-20 · CAPITAL 새 액션 카드 3종 (v6.4)
+# HANDOFF · Claude · 2026-12-20 · CAPITAL 새 액션 카드 3종 (v6.4.1)
 
 - 요청: 「경매랑, 보험 그리고 시타델처럼 부동산을 부수는 카드도 있으면 좋겠다」 → 경매 · 보험 · 철거 각 2장(카드 106 → 112장).
 - 규칙: `docs/CAPITAL_RULES.md` 「새 액션 3종」. 판정은 `capital-core.js`(복사본 Code.gs · functions 는 `node scripts/sync-capital.mjs`). 새 명령 `bid`, 새 pending `auction`, 상태 `guard`.

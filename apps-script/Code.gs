@@ -2142,7 +2142,7 @@ function capPushApi_(p, user) {
   }
   if (op === 'test') {
     if (!conf.ready) throw codeError_('push_off', '서버에 알림 설정이 아직 없어요.');
-    const sent = capPushSend_(email, { title: 'MÉMOIRE CAPITAL', body: '시험 알림이에요. 대전 신청이 오면 이렇게 알려 드려요.', tag: 'cap-test' });
+    const sent = capPushSend_(email, { title: '캐피탈 딜', body: '시험 알림이에요. 대전 신청이 오면 이렇게 알려 드려요.', tag: 'cap-test' });
     return Object.assign(info(), { sent: sent });
   }
   throw codeError_('bad_request', '알 수 없는 알림 요청이에요.');
@@ -2152,10 +2152,10 @@ function capPushNotice_(before, room) {
   if (!room) return null;
   const name = function (e) { return (room.names && room.names[e]) || '상대'; };
   if (room.status === 'invited' && (!before || before.id !== room.id)) {
-    return { to: room.guest, msg: { title: 'MÉMOIRE CAPITAL 대전 신청', body: name(room.host) + '님이 대전을 신청했어요. 눌러서 수락하러 가기', tag: 'cap-' + room.id } };
+    return { to: room.guest, msg: { title: '캐피탈 딜 대전 신청', body: name(room.host) + '님이 대전을 신청했어요. 눌러서 수락하러 가기', tag: 'cap-' + room.id } };
   }
   if (before && before.id === room.id && before.status === 'invited' && room.status === 'active') {
-    return { to: room.host, msg: { title: 'MÉMOIRE CAPITAL', body: name(room.guest) + '님이 대전 신청을 수락했어요. 경기하러 가기', tag: 'cap-' + room.id } };
+    return { to: room.host, msg: { title: '캐피탈 딜', body: name(room.guest) + '님이 대전 신청을 수락했어요. 경기하러 가기', tag: 'cap-' + room.id } };
   }
   return null;
 }

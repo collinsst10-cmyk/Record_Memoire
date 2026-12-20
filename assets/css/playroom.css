@@ -1,0 +1,52 @@
+/* =========================================================
+   PLAY › 놀이 공간 (#playroom, 사용자 요청 2026-12-20) — 게임 고르기 화면
+   흰 바탕 · 흰 카드 + 가는 선(에디토리얼 화이트), 버터는 포인트에만. 영역 하나(page-deck)
+   ========================================================= */
+.pr.pg-sec { display: flex; flex-direction: column; gap: 22px; padding-block: 28px 32px; }
+.pr-head__k { margin: 0; font-size: .78rem; letter-spacing: .2em; color: var(--c-muted); font-weight: var(--fw-4); }
+.pr-head__t { margin: 4px 0 0; font-size: clamp(1.6rem, 3vw, 2.1rem); color: var(--navy); font-weight: var(--fw-4); }
+.pr-head__d { margin: 6px 0 0; color: var(--c-ink-soft); font-size: .95rem; }
+
+.pr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.pr-card {
+  display: flex; flex-direction: column; min-width: 0;
+  background: var(--c-surface); box-shadow: var(--shadow-card); border-radius: var(--calm-radius);
+  overflow: hidden; color: var(--c-ink); text-decoration: none;
+  transition: box-shadow var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+a.pr-card:hover { box-shadow: 0 0 0 1px var(--navy); transform: translateY(-2px); }
+a.pr-card:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 3px; }
+.pr-card__pic { display: block; aspect-ratio: 16 / 9; background: var(--navy); overflow: hidden; }
+.pr-card__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-card__pic.is-icon { display: grid; place-items: center; background: var(--c-sky); }
+.pr-card__icon svg { width: 64px; height: 64px; fill: none; stroke: var(--navy); stroke-width: 1.2; }
+.pr-card__body { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px 18px; flex: 1; }
+.pr-card__en { font-size: .74rem; letter-spacing: .2em; color: var(--c-muted); }
+.pr-card__name { font-size: 1.3rem; color: var(--navy); font-weight: var(--fw-4); }
+.pr-card__line { font-size: .92rem; color: var(--c-ink-soft); line-height: 1.5; }
+.pr-card__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pr-card__tags span { font-size: .78rem; padding: 3px 10px; border-radius: 999px; background: var(--c-sky); color: var(--navy); }
+.pr-card__go { margin-top: auto; padding-top: 10px; font-size: .9rem; color: var(--navy); font-weight: var(--fw-4); }
+.pr-card__go b { display: inline-block; padding: 0 8px; margin-left: 4px; border-radius: 999px; background: var(--sunwashed); font-weight: var(--fw-4); }
+
+.pr-card--soon {
+  align-items: center; justify-content: center; gap: 10px; min-height: 180px;
+  background: transparent; box-shadow: none; border: 1.5px dashed var(--c-line-strong);
+  color: var(--c-muted); font-size: .9rem;
+}
+.pr-card--soon .pr-card__icon svg { width: 40px; height: 40px; stroke: var(--c-line-strong); }
+
+@media (max-width: 640px) {
+  .pr.pg-sec { gap: 16px; padding-block: 18px 24px; overflow-y: auto; }
+  .pr-list { grid-template-columns: 1fr; gap: 14px; }
+  .pr-card { flex-direction: row; }
+  .pr-card__pic { aspect-ratio: auto; width: 116px; flex: none; }
+  .pr-card__body { padding: 12px 14px 14px; gap: 4px; }
+  .pr-card__name { font-size: 1.12rem; }
+  .pr-card__line { font-size: .84rem; }
+  .pr-card--soon { flex-direction: row; min-height: 72px; }
+}
+
+/* 캐피탈 딜 대기 화면 머리의 「PLAY」 = 놀이 공간으로 돌아가는 글자 링크 */
+.cap-head__k a { color: inherit; text-decoration: none; }
+.cap-head__k a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }

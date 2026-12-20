@@ -560,7 +560,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(31, 58, 95, .25), inset 0 0 0 5px #F6F0DC, inset 0 0 0 6px rgba(31, 58, 95, .35);
 }
 .cap-board::after { /* 가운데 선 + 흐린 이름 */
-  content: "MÉMOIRE CAPITAL"; position: absolute; left: 6%; right: 6%; top: 44%; transform: translateY(-50%);
+  content: "CAPITAL DEAL"; position: absolute; left: 6%; right: 6%; top: 44%; transform: translateY(-50%);
   border-top: 1px solid rgba(31, 58, 95, .22); text-align: center; line-height: 0;
   font: 600 clamp(10px, 1.6vh, 14px) / 0 "Cormorant Garamond", serif; letter-spacing: .4em; color: rgba(31, 58, 95, .35);
 }
@@ -1945,7 +1945,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
 
 /* ==================================================
- * 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」, v6.4)
+ * 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」, v6.4.1)
  * ================================================== */
 /* 그림이 오기 전 카드 가운데: 배지 색 큰 선 기호 + 옅은 원 (그림이 오면 capital-cards.js 의 art 만 채우면 사라짐) */
 .cap-ac__art.is-sym { display: grid; place-items: center; }
