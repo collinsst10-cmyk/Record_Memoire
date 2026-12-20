@@ -2207,3 +2207,11 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-ledger ul { list-style:none; padding:0; margin:8px 0; }
 .cap-ledger li { display:flex; justify-content:space-between; padding:5px 0; border-top:1px solid #99835a60; }
 .cap-ledger li b { color:inherit; }
+
+.cap-card.cap-rt--all .cap-ac__name b { font-size:calc(var(--cw)*.072); }
+.cap-card.cap-rt .cap-ac__name small { font-size:calc(var(--cw)*.046); }
+.cap-wd .cap-wd__city { margin-left:auto; font-family:Georgia,serif; font-style:italic; letter-spacing:0; }
+.cap-wd .cap-wd__art { margin:0; border-radius:0; }
+.cap-wd .cap-wd__r b { font-size:calc(var(--cw)*.058); }
+.cap-wd .cap-wd__rent { padding-inline:calc(var(--cw)*.01); }
+.cap-wd .cap-wd__turn { box-shadow:0 0 0 1px #b69861, 0 2px 8px #231a1466; }

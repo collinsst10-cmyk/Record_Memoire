@@ -119,8 +119,9 @@
   // 와일드(두 색): 두 도시를 반대 방향으로 · 놓인 색이 위쪽(data-up). 반쪽마다 배지 · 도시 · 임대료 · 그림
   function wildHalf(c, k, up) {
     const s = CC().set(k), r = K().rents(G(),k);
-    return `<span class="cap-wd__half${up ? " is-up" : ""}" data-c="${k}"><span class="cap-wd__band"><b class="cap-wd__badge">$${c.value}</b><b class="cap-wd__city">${esc(s.title)}</b></span>
-      <span class="cap-wd__art"><img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+    const art = G()?.economy ? `assets/img/capital/art/long-${K().MODES.long.colors.indexOf(k)}.jpg` : CC().cover(k);
+    return `<span class="cap-wd__half${up ? " is-up" : ""}" data-c="${k}"><span class="cap-wd__band"><b class="cap-wd__badge">$${c.value}</b><b class="cap-wd__city">${esc(s.title[0]+s.title.slice(1).toLowerCase())}</b></span>
+      <span class="cap-wd__art"><img src="${esc(art)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-wd__rent">${r.map((x, i) => `<span class="cap-wd__r"><i>${i + 1}</i><b>$${x}</b></span>`).join("")}</span></span>`;
   }
   // 와일드 카드 통째 그림(사용자 Wild-V2.zip, 2026-12-20): 첫 색이 위 = 0°, 둘째 색이 위 = 180° — 카드 그림만 돌고 조작 UI 는 그대로.
@@ -925,13 +926,16 @@
   function ledger(g,seat) {
     const e=g.economy, final=e.remaining!=null;
     const due=final||e.exempt[seat]?0:K().fee(e.cash[seat],e.stage,false,g.sets[seat].includes("J"));
+    const next=e.stage+1, entry=next<=2?K().fee(e.cash[seat],next,true,false):0;
     const labels={deposit:"입금",rent:"임대료",debt:"채권 회수",bday:"생일 축하",stage:"단계 전환",fee:"정기 회수",airport:"공항"};
     const items=e.history.filter(x=>x.seat===seat).reverse().map(x=>
       `<li><span>${x.turn}턴 · ${labels[x.reason]||"거래"}</span><b>${x.delta>0?"+":"−"}$${Math.abs(x.delta)}</b></li>`).join("");
     return `<div class="cap-ledger"><strong>${final?"FINAL ROUND":stages[e.stage]} · 예상 정기 회수 $${due}</strong>
+      ${!final && next<=2 ? `<p>현재 잔액 기준 · ${stages[next]} 진입 시 −${entry}</p>` : ""}
       <p>합계 2세트 호황기 · 합계 4세트 또는 한 명 3세트 과열기</p>
       <p>$10 초과분만 회수 · 진입 20/30% · 정기 10/15% (최대 $3/$5) · 진입 후 첫 턴 면제</p>
       <p>공항 완성 시 상대 턴마다 $1 · 인프라 완성 시 정기 회수 $1 감면</p>
+      <p>두 번째 덱 소진 후 각자 한 턴 · 세트 → 현금 → 건물 → 부동산 장수 순</p>
       <p>회수 누계 $${e.collected} · 재발행 $${e.issued} · ${e.recycled?"재셔플 완료":"재셔플 1회 남음"}</p>
       <ul>${items||"<li>거래 내역이 없어요</li>"}</ul></div>`;
   }
@@ -1920,7 +1924,7 @@
       if (cmd.as === "prop") { const col = cmd.color || c.color; return !z.color || col === z.color; }
       if (c.kind === "rent") return !z.color || cmd.color === z.color;
       if (cmd.group != null) return mineGrp(cmd.group) && (!z.gid || cmd.group === z.gid);
-      return c.act === "draw2" || c.act === "auction" || c.act === "guard";
+      return (c.act === "draw2" && G()?.economy?.remaining == null) || c.act === "auction" || c.act === "guard";
     }
     if (z.kind === "opp") {
       if (c.act === "debt" || c.act === "bday") return true;
@@ -1928,7 +1932,7 @@
       if (cmd.group != null) return !mineGrp(cmd.group) && (!z.gid || cmd.group === z.gid);
       return false;
     }
-    if (z.kind === "table") return c.act === "draw2" || c.act === "auction" || c.act === "guard";
+    if (z.kind === "table") return (c.act === "draw2" && G()?.economy?.remaining == null) || c.act === "auction" || c.act === "guard";
     return false;
   }
   // 끌던 카드 마무리: land = 놓는 연출(제자리에서 눌림) · 아니면 손패 자리로 돌아감

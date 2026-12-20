@@ -58,7 +58,7 @@ var CapitalCore = (function () {
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
   };
 
-  /* ---------- 카드 (기본 112장 · 장기 156장, 2026-12-20) ---------- */
+  /* ---------- 카드 (기본 112장 · 장기 147장 · 이전 장기 156장) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
     K: {"name":"런던","value":4,"rent":[2,4,7]},
@@ -82,8 +82,10 @@ var CapitalCore = (function () {
     long: { size:147, setsToWin:4, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
     legacyLong: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
   };
-  function modeOf(st) { if (st.mode !== 'long') return MODES.classic;
-    return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? MODES.long : MODES.legacyLong; }
+  function modeOf(st) {
+    if (st.mode !== 'long') return MODES.classic;
+    return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? MODES.long : MODES.legacyLong;
+  }
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
   var RENTS = [['GH', 1, 2], ['AB', 1, 2], ['CD', 1, 2], ['IJ', 1, 2], ['EF', 1, 2], ['*', 3, 3]];
   var CASH = [[1, 6], [2, 5], [3, 3], [4, 3], [5, 2], [10, 1]];
@@ -123,7 +125,7 @@ var CapitalCore = (function () {
     ACTIONS.forEach(function (a) {
       for (var i = 0; i < a[2]; i++) add({ kind: 'action', act: a[0], value: a[3], name: a[1], amount: a[0] === 'debt' ? 5 : a[0] === 'bday' ? 2 : 0 });
     });
-    // 기존 110장 ID 유지. 기본형은 앞 112장, 장기전은 전체 목록.
+    // 기존 110장 ID 유지. 기본형은 앞 112장, 이전 장기전은 앞 156장.
     function copies(test,n) {
       var src = out.filter(test)[0];
       for(var j=0;j<n;j++) add(Object.assign({},src));
