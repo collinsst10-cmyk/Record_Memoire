@@ -1,5 +1,17 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · codex/jewel — 6.5.0 PLAY 주얼 컬렉터 한 기기 2~4인 추가
+
+- 2026-12-20 · ChatGPT · codex/jewel — 2~4인 사설망 실시간 서버와 카드 확대·결제 확인 추가
+
+- 2026-12-20 · ChatGPT · codex/jewel — JEWEL COLLECTER 연출, 소리, 기록 및 로컬 이어하기
+
+- 2026-12-20 · ChatGPT · codex/jewel — JEWEL 카드 15종과 반응형 경기판
+
+- 2026-12-20 · ChatGPT · codex/jewel — 왕실 박람회 2~4인 로컬 경기 추가
+
+- 2026-12-20 · ChatGPT · codex/jewel — 독립형 JEWEL 자원·턴 연습 화면 추가
+
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
 형식: `날짜 · AI · 브랜치 — 한 줄 요약 (인수인계: handoff/파일명)` · 버전을 올린 작업은 요약 앞에 **v1.2** 처럼 표시
 
