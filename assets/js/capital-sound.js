@@ -49,7 +49,8 @@
   /* ---------- 녹음 파일 ---------- */
   const FILES = ["slide-1", "slide-2", "slide-3", "slide-4", "place-1", "place-2", "place-3", "place-4", "shove-1", "shove-2", "shove-3",
     "shuffle", "fan", "chips-1", "chips-2", "chips-3", "clink-1", "clink-2", "coins-in", "coins-out", "wood-heavy-1", "wood-heavy-2",
-    "wood-1", "wood-2", "metal", "thud", "glass", "tick", "pluck", "error", "jingle-set", "jingle-win", "jingle-lose", "jingle-warn", "jingle-start"];
+    "wood-1", "wood-2", "metal", "thud", "glass", "tick", "pluck", "error", "jingle-set", "jingle-win", "jingle-lose", "jingle-warn", "jingle-start",
+    "knock-1", "knock-2", "stamp", "paper", "slap", "ching", "sparkle", "bell", "grab", "latch"];
   const BUF = {};
   let loadState = "";   // "" → "loading" → "ok" | "fail"
   function load() {
@@ -77,7 +78,7 @@
   }
   const SLIDE = ["slide-1", "slide-2", "slide-3", "slide-4"], PLACE = ["place-1", "place-2", "place-3", "place-4"],
     SHOVE = ["shove-1", "shove-2", "shove-3"], CHIPS = ["chips-1", "chips-2", "chips-3"], CLINK = ["clink-1", "clink-2"],
-    HEAVY = ["wood-heavy-1", "wood-heavy-2"], WOOD = ["wood-1", "wood-2"];
+    HEAVY = ["wood-heavy-1", "wood-heavy-2"], WOOD = ["wood-1", "wood-2"], KNOCK = ["knock-1", "knock-2"];
 
   // 이름 → 녹음 겹 (b = 상대 쪽이면 far 버스)
   const REC = {
@@ -98,12 +99,28 @@
     attack: (b) => hit(SHOVE, 0.7, 0, 0.95, b),
     incoming: (b) => { hit(SHOVE, 0.75, 0, 0.9, b); hit("thud", 0.55, 0.12, 1, b); },   // 나를 노린 공격 — 쿵
     tick: (b) => hit("tick", 0.4, 0, 1, b),
-    block: (b) => { hit("metal", 0.6, 0, 1, b); hit(SHOVE, 0.35, 0.05, 1.2, b); },     // 「싫어요」로 막음: 쨍
+    block: (b) => { hit("slap", 0.7, 0, 1, b); hit("metal", 0.6, 0.04, 1, b); },     // 거래거부로 막음: 탁 + 쨍
     hit: (b) => hit("thud", 0.6, 0, 1, b),                                      // 공격이 들어감
-    bank: (b) => hit(CHIPS, 0.55, 0, 1, b),                                     // 돈을 은행에
-    coin: (b) => hit(CHIPS, 0.55, 0, 1, b),
-    payIn1: (b) => hit(CLINK, 0.6, 0, 1, b),                                    // 돈 받기(적게)
-    payIn2: (b) => { hit("coins-in", 0.7, 0, 1, b); hit(CHIPS, 0.4, 0.25, 1, b); },   // 돈 받기(많이)
+    // 돈이 생길 때(사용자 「돈 생기면 돈 소리도 딱」 v6.3.9): 「칭」(금속 종) + 반짝 + 동전 — 금액이 크면 동전 한 움큼
+    cash: (b) => { hit("ching", 0.75, 0, 1, b); hit("sparkle", 0.22, 0.02, 1, b); hit(CHIPS, 0.55, 0.07, 1, b); },
+    bank: (b) => { hit("ching", 0.6, 0, 1.05, b); hit(CHIPS, 0.6, 0.05, 1, b); },          // 내 돈을 은행에 = 칭 + 칩 쌓임
+    bankOp: (b) => hit(CHIPS, 0.5, 0, 1, b),                                     // 상대가 은행에(건너편 · 칭 없음)
+    coin: (b) => { hit("ching", 0.6, 0, 1, b); hit(CHIPS, 0.5, 0.05, 1, b); },
+    payIn1: (b) => { hit("ching", 0.8, 0, 1, b); hit("sparkle", 0.25, 0.02, 1, b); hit(CLINK, 0.6, 0.08, 1, b); },   // 돈 받기(적게): 칭!
+    payIn2: (b) => { hit("ching", 0.85, 0, 0.94, b); hit("sparkle", 0.3, 0.02, 1, b); hit("coins-in", 0.75, 0.06, 1, b); hit(CHIPS, 0.45, 0.32, 1, b); },   // 돈 받기(많이): 칭 + 동전 와르르
+
+    // 액션 카드마다 다른 소리 (사용자 「카드 내거나 액션카드 낼 때 그에 맞는 효과음」 v6.3.9)
+    "act-rent": (b) => { hit(SHOVE, 0.55, 0, 1, b); hit(KNOCK, 0.7, 0.12, 1, b); hit(KNOCK, 0.65, 0.27, 1.06, b); hit(CLINK, 0.35, 0.42, 1, b); },   // 임대료: 똑똑 — 집세 받으러 왔어요
+    "act-double": (b) => { hit(HEAVY, 0.55, 0, 1, b); hit("jingle-warn", 0.35, 0.05, 1.12, b); },          // 임대료 2배: 쿵 한 번 더
+    "act-debt": (b) => { hit(SHOVE, 0.5, 0, 1, b); hit("paper", 0.55, 0.1, 1, b); hit("stamp", 0.8, 0.2, 1, b); },   // $5 청구: 서류 탁 + 도장 쾅
+    "act-bday": (b) => { hit(SHOVE, 0.45, 0, 1.05, b); hit("paper", 0.5, 0.1, 1.05, b); hit(KNOCK, 0.6, 0.22, 1.1, b); },   // $2 청구: 가볍게 서류 + 똑
+    "act-steal": (b) => { hit(SHOVE, 0.6, 0, 1.15, b); hit("grab", 0.7, 0.1, 1.05, b); },               // 강탈: 휙 낚아챔
+    "act-swap": (b) => { hit(SLIDE, 0.5, 0, 1.1, b); hit("latch", 0.55, 0.16, 1, b); hit(SLIDE, 0.5, 0.26, 0.9, b); },   // 맞교환: 휙 · 찰칵 · 휙
+    "act-buyout": (b) => { hit(SHOVE, 0.6, 0, 0.9, b); hit("bell", 0.6, 0.14, 1, b); hit("coins-out", 0.45, 0.3, 1, b); },   // 매수: 낙찰 종 땡 + 돈 건넴
+    "act-draw2": (b) => hit("fan", 0.55, 0, 1.1, b),                             // 추가 2장: 카드 부채 촤라락(뽑는 소리는 draw)
+    "act-house": (b) => { hit(WOOD, 0.6, 0, 1.05, b); hit(WOOD, 0.55, 0.16, 0.95, b); },   // 주택: 망치 두 번
+    "act-hotel": (b) => { hit(WOOD, 0.6, 0, 1.05, b); hit(WOOD, 0.55, 0.14, 0.95, b); hit(WOOD, 0.6, 0.28, 1, b); hit("bell", 0.45, 0.42, 1.2, b); },   // 호텔: 망치 세 번 + 종
+    "act-no": (b) => { hit("slap", 0.7, 0, 1, b); hit("metal", 0.6, 0.04, 1, b); },          // 거래거부: 탁 덮고 쨍
     payOut1: (b) => hit(CLINK, 0.4, 0, 0.9, b),                                 // 돈 내기 — 조금 낮게
     payOut2: (b) => hit("coins-out", 0.55, 0, 0.95, b),
     pay: (b) => hit("coins-in", 0.6, 0, 1, b),
@@ -153,7 +170,7 @@
   };
   const SYN_ALIAS = { slam: "release", drop: "place", draw: "pick", pak: "place", papak: "place", action: "place", attack: "place", incoming: "place",
     steal: "release", build: "place", block: "coin", hit: "nope", bank: "coin", pay: "coin", payIn1: "coin", payIn2: "coin", payOut1: "coin", payOut2: "coin",
-    plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick" };
+    plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick", cash: "coin", bankOp: "coin" };
 
   // 같은 소리가 한꺼번에 겹치지 않게(다시 그리기 · 이벤트가 같이 올 때)
   const last = {};
@@ -167,7 +184,7 @@
     const bus = opt && opt.far ? far : null;
     try {
       if (loadState === "ok") REC[name](bus);
-      else if (loadState === "fail") { const s = SYN[name] || SYN[SYN_ALIAS[name]]; if (s) s(); }
+      else if (loadState === "fail") { const s = SYN[name] || SYN[SYN_ALIAS[name]] || (name.indexOf("act-") === 0 && SYN.place); if (s) s(); }
       // 읽는 중(첫 터치 직후 잠깐)에는 조용히 — 합성음이 섞여 들리지 않게
     } catch (e) {}
   }
@@ -180,11 +197,16 @@
       case "firstReveal": return play("start");
       case "draw": return mine ? play("draw") : play("draw", op);
       case "reshuffle": return play("reshuffle");
-      case "bank": return mine ? play("bank") : (play("release", op), play("bank", op));
+      case "bank": return mine ? play("bank") : (play("release", op), play("bankOp", op));
       case "prop": case "arrange": return undefined;      // 판에 닿을 때(탁 · 팍 · 파팍)는 화면이 냄
-      case "action": return mine ? undefined : play("action", op);
-      case "build": return play("build", op);
-      case "attack": return e.target === me ? play("incoming") : play("attack");
+      case "action": case "build": return play(REC["act-" + e.act] ? "act-" + e.act : "action", mine ? null : op);   // 카드마다 제 소리
+      case "attack": {   // 두 사람 중 하나는 늘 당사자라 또렷하게 — 나를 노리면 끝에 「쿵」
+        const nm = REC["act-" + e.act] ? "act-" + e.act : "attack";
+        play(nm);
+        if (e.doubles && e.doubles.length) setTimeout(() => play("act-double"), 380);
+        if (e.target === me) setTimeout(() => play("hit"), e.doubles && e.doubles.length ? 700 : 420);
+        return undefined;
+      }
       case "defenseResult": return play(e.answer === "no" ? "block" : "hit");
       case "cancelled": return play("block");
       case "pay": {

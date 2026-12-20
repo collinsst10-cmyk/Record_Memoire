@@ -17,7 +17,7 @@
 | 묶음 | 원본 → 파일 |
 | --- | --- |
 | Casino Audio 1.1 | card-slide-1~4 → `slide-1~4` · card-place-1~4 → `place-1~4` · card-shove-1/3/4 → `shove-1~3` · card-shuffle(1.6초로 자름) → `shuffle` · card-fan-1 → `fan` · chips-stack-1/3/4 → `chips-1~3` · chips-collide-1/2 → `clink-1~2` · chips-handle-5 → `coins-out` |
-| RPG Audio | handleCoins → `coins-in` |
-| Impact Sounds | impactWood_heavy_000/002 → `wood-heavy-1~2` · impactWood_medium_000/002 → `wood-1~2` · impactMetal_light_001 → `metal` · impactSoft_heavy_000 → `thud` |
-| Interface Sounds | glass_001 → `glass` · tick_002 → `tick` · pluck_001 → `pluck` · error_004 → `error` |
+| RPG Audio | handleCoins → `coins-in` · bookPlace1 → `paper` · bookClose → `slap` · cloth1 → `grab` · metalLatch → `latch` |
+| Impact Sounds | impactWood_heavy_000/002 → `wood-heavy-1~2` · impactWood_medium_000/002 → `wood-1~2` · impactMetal_light_001 → `metal` · impactSoft_heavy_000 → `thud` · impactWood_light_000/002 → `knock-1~2` · impactPunch_medium_003 → `stamp` · impactPlate_light_000 → `ching` · impactBell_heavy_003 → `bell` |
+| Interface Sounds | glass_001 → `glass` · tick_002 → `tick` · pluck_001 → `pluck` · error_004 → `error` · glass_004 → `sparkle` |
 | Music Jingles (Pizzicato) | PIZZI02 → `jingle-set` · PIZZI15 → `jingle-win` · PIZZI01 → `jingle-lose` · PIZZI05 → `jingle-warn` · PIZZI04 → `jingle-start` |
