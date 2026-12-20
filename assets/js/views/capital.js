@@ -501,7 +501,7 @@
     return `
       <div class="cap-tbl" aria-hidden="true">
         <i class="cap-tbl__map"></i>
-        <i class="cap-tbl__line"><span>MÉMOIRE CAPITAL</span></i>
+        <i class="cap-tbl__line"><span>CAPITAL DEAL</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -790,7 +790,7 @@
       if (!d.open) S.dbl = 0;
       d.innerHTML = stage(zoom, items, info, left);
       if (d.querySelector(".cap-pick")) wildPeek(d.querySelector(".cap-pick"));
-      d.classList.add("cap-dlg--pick");
+      d.classList.remove("cap-dlg--pay", "cap-dlg--vault"); d.classList.add("cap-dlg--pick");
       S.zoomColor = null;
       if (!d.open) {
         const src = pickSource(zoom);
@@ -808,7 +808,7 @@
       }
       return;
     }
-    d.classList.remove("cap-dlg--pick");
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay", "cap-dlg--vault");
     const big =zoom != null ? `<div class="cap-sheet__zoom">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}</div>` : "";
     S.zoomColor = null;
     if (big) { items = items.filter((it) => it[1]); S.sheet = items; }
@@ -818,6 +818,52 @@
       <button class="btn btn--ghost" type="button" data-dlg-close>닫기</button></div>`;
     if (!d.open) d.showModal();
   }
+  // 은행 보기 = 금고 (사용자 2026-12-20 「시각적으로 게임처럼 느낌나게」 v6.3.11)
+  //  네이비 가죽 금고 + 금빛 테 · 금액이 0 에서 차오르는 큰 숫자 · 금액별로 진짜 카드가 겹쳐 쌓인 더미(×장 수 동전) · 금 동전 ×.
+  //  보기 전용 — 규칙 · 서버 그대로. 빈 은행은 빈 금고 그림과 한 줄.
+  function openVault(seat) {
+    const g = G(), d = S.layer.querySelector("[data-dlg]");
+    if (!g || !d) return;
+    const ids = g.bank[seat] || [], total = sumIds(ids), mine = seat === g.me;
+    const byV = {};
+    ids.forEach((x) => { const v = card(x).value; (byV[v] = byV[v] || []).push(x); });
+    const vs = Object.keys(byV).map(Number).sort((a, b) => b - a);
+    const pile = (v, i) => {
+      const list = byV[v], show = list.slice(0, 4);
+      return `<li class="cap-vault__pile" style="--i:${i};--n:${show.length}">
+        <span class="cap-vault__stack">${show.map((x, j) => `<span class="cap-vault__c" style="--j:${j}">${face(x, { tag: "span" })}</span>`).join("")}</span>
+        ${list.length > 1 ? `<b class="cap-vault__cnt">×${list.length}</b>` : ""}
+        <span class="cap-vault__v"><b>$${v * list.length}</b></span></li>`;
+    };
+    S.sheet = [];
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay");
+    d.classList.add("cap-dlg--vault");
+    d.innerHTML = `<div class="cap-vault" role="document">
+      <i class="cap-vault__rivet" data-at="tl"></i><i class="cap-vault__rivet" data-at="tr"></i><i class="cap-vault__rivet" data-at="bl"></i><i class="cap-vault__rivet" data-at="br"></i>
+      <header class="cap-vault__head">
+        <span class="cap-vault__seal" aria-hidden="true">$</span>
+        <span class="cap-vault__who"><small>MÉMOIRE BANK</small><b>${esc(mine ? "내 금고" : nameOf(g, seat) + "의 금고")}</b></span>
+        <button class="cap-vault__x" type="button" data-dlg-close aria-label="닫기">×</button>
+      </header>
+      <div class="cap-vault__sum"><small>보유 자산</small><b data-vault-n="${total}">$${total}</b><em>${ids.length}장</em></div>
+      ${ids.length ? `<ul class="cap-vault__piles${vs.length > 5 ? " is-many" : ""}">${vs.map(pile).join("")}</ul>` : `<p class="cap-vault__empty"><span class="cap-vault__door" aria-hidden="true"></span>금고가 비어 있어요</p>`}
+    </div>`;
+    if (!d.open) d.showModal();
+    // 금액 차오르기(움직임 줄이기면 바로 최종 값)
+    const n = d.querySelector("[data-vault-n]");
+    if (n && total > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const t0 = performance.now(), dur = 520 + Math.min(total, 30) * 14;
+      const tick = (now) => {
+        if (!n.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        n.textContent = "$" + Math.round(total * e);
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      n.textContent = "$0"; requestAnimationFrame(tick);
+      snd("coin");
+    }
+  }
+
   function closeSheet() {
     const d = S && S.layer && S.layer.querySelector("[data-dlg]"); if (d && d.open) d.close();
     if (S) { S.sheet = null; S.paySel = null; }
@@ -934,13 +980,24 @@
     S.paySel = new Set(a.bank);   // 현금은 먼저 모두 골라 둠(현금 먼저 · 모자란 만큼만 부동산)
     S.payFor = p.id;
     const d = S.layer.querySelector("[data-dlg]");
-    d.classList.remove("cap-dlg--pick");
+    // 어두운 판 위(카드 고르기 창과 같은 말씨): 왼쪽 = 청구 · 동그란 금액 게이지 · 내기, 오른쪽 = 낼 카드
+    // (사용자 2026-12-20 「UIUX 개선 · 얼마 내야 하는지 알아보는 바가 너무 길다」 — 긴 막대 대신 동그란 게이지)
+    d.classList.remove("cap-dlg--vault"); d.classList.add("cap-dlg--pick", "cap-dlg--pay");
     const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
-    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "은행" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
+    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "현금" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
-      <div class="cap-paymeter"><b>${esc(nameOf(g, p.to))}에게 ${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span><span class="cap-paymeter__note" data-paynote></span></div>
-      ${sec("은행", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}
-      <button class="btn btn--primary cap-paysend" type="button" data-pay-send>내기</button></div>`;
+      <div class="cap-payside">
+        <span class="cap-payside__t">${esc({ rent: "임대료", debt: "채권 회수", bday: "생일 축하" }[p.reason] || "지불")}</span>
+        <span class="cap-bill__flow"><span class="cap-bill__who is-from">나</span><i class="cap-bill__arrow" aria-hidden="true"></i><span class="cap-bill__who is-to">${esc(nameOf(g, p.to))}</span></span>
+        <div class="cap-payring" data-payring role="meter" aria-label="고른 금액" aria-valuemin="0" aria-valuemax="${p.amount}">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100"/></svg>
+          <span class="cap-payring__n"><small>$</small><b data-paysum>0</b></span>
+          <span class="cap-payring__of">/ $${p.amount}</span>
+        </div>
+        <span class="cap-paymeter__note" data-paynote></span>
+        <button class="cap-paysend" type="button" data-pay-send>내기</button>
+      </div>
+      <div class="cap-paycards">${sec("현금", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}</div></div>`;
     if (!d.open) d.showModal();
     payMeter(d, sumIds(Array.from(S.paySel)), p.amount);
   }
@@ -948,6 +1005,12 @@
   function payMeter(root, sum, need) {
     const bar = root.querySelector("[data-paybar]"), out = root.querySelector("[data-paysum]"), note = root.querySelector("[data-paynote]");
     if (out) out.textContent = String(sum);
+    const ring = root.querySelector("[data-payring]");
+    if (ring) {
+      ring.style.setProperty("--pct", String(Math.min(1, sum / Math.max(1, need))));
+      ring.dataset.s = sum < need ? "short" : sum === need ? "ok" : "over";
+      ring.setAttribute("aria-valuenow", String(sum));
+    }
     if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, need))})`; bar.parentNode.classList.toggle("is-full", sum >= need); }
     if (note) {
       note.textContent = sum < need ? `$${need - sum} 더 골라요` : sum === need ? "딱 맞아요" : `$${sum - need} 더 내요 · 잔돈 없음`;
@@ -1158,7 +1221,7 @@
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
       S.layer.setAttribute("role", "application");
-      S.layer.setAttribute("aria-label", "MÉMOIRE CAPITAL 경기 화면");
+      S.layer.setAttribute("aria-label", "캐피탈 딜 경기 화면");
       S.layer.addEventListener("click", onClick);
       S.layer.addEventListener("change", onChange);
       S.layer.addEventListener("pointerdown", dragStart);
@@ -1286,7 +1349,7 @@
       return;
     }
     // 카드 고르기: 빈 곳(카드 · 선택 밖)을 누르면 닫힘
-    if (S && e.target.matches("[data-pick-bg], .cap-pick__side, .cap-pick__toks, .cap-dlg--pick")) { closeSheet(); return; }
+    if (S && e.target.matches("[data-pick-bg], .cap-pick__side, .cap-pick__toks, .cap-dlg--pick, .cap-dlg--vault")) { closeSheet(); return; }
     const t = e.target.closest("button, [data-card]");
     if (!t || !S) return;
     if (S.noClick && Date.now() - S.noClick < 400) return;   // 끌어서 놓은 직후의 클릭은 무시
@@ -1334,12 +1397,7 @@
       return;
     }
     if (t.matches(".cap-bank[data-bank]")) {
-      const seat = Number(t.dataset.bank), ids = g.bank[seat];
-      const byV = {};
-      ids.forEach((x) => { const v = card(x).value; byV[v] = (byV[v] || 0) + 1; });
-      const rows = Object.keys(byV).map(Number).sort((a, b) => b - a).map((v) => [`$${v}`, `${byV[v]}장 · $${v * byV[v]}`]);
-      rows.push(["합계", `$${sumIds(ids)} · ${ids.length}장`]);
-      return openSheet(`${seat === g.me ? "내" : nameOf(g, seat)} 은행`, [], "", null, ids.length ? rows : [["은행", "비어 있어요"]]);
+      return openVault(Number(t.dataset.bank));
     }
     if (t.matches("[data-discard-cancel]")) { S.discard = null; draw(); return; }
     if (t.matches("[data-end]")) {
@@ -1733,11 +1791,11 @@
   }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
-    title: "MÉMOIRE CAPITAL",
+    title: "캐피탈 딜",
     nav: "play",
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
-        <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
+        <header class="cap-head"><div><p class="cap-head__k"><a href="#/playroom" aria-label="놀이 공간으로">PLAY</a> · CAPITAL DEAL</p><h1 class="cap-head__t">캐피탈 딜</h1></div>
           <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
         ${JJ.capitalVoice ? JJ.capitalVoice.bar("lobby") : ""}
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;
