@@ -18,5 +18,5 @@
 - (선택) `table.webp` 2:1 — 경기 화면 바탕.
 
 ## 건물 모형 (2026-12-20, v6.4.2)
-- 3D 모형(house/hotel.webp)은 「스타일에 안 맞다」로 뺌 → 황동 핀 `buildings/pin-house.webp` · `pin-hotel.webp`(정사각 투명, 받으면 넣기). 없으면 `views/capital.js` 의 BLD_SVG.
+- 황동 핀 `buildings/pin-house.webp` · `pin-hotel.webp` (256 × 256, 사용자 ChatGPT 그림 Memoire-Brass-Pins.zip, 2026-12-20) — 메달 위 테두리에 꽂힘. 없으면 `views/capital.js` 의 BLD_SVG. (3D 모형 house/hotel.webp 는 「스타일에 안 맞다」로 뺌)
 - `actions/card/bear.webp` 호텔 카드를 새 규칙 문장(주택 없이 바로 · +$4 · 함께면 +$7)으로 다시 받음.
