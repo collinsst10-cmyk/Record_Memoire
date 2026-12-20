@@ -35,7 +35,7 @@ var CapitalCore = (function () {
     firstValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     firstShown: 5,            // 선공 카드 중 뒷면으로 보여 줄 장수 (서로 다른 금액)
     houseBonus: 3,
-    hotelBonus: 4,
+    hotelBonus: 4,            // 호텔은 주택 없이 완성 세트에 바로 · 둘 다 있으면 +3 +4 = +7 (사용자 2026-12-20 「호텔 1번」)
     maxDoubles: 2,            // 임대료 2배 겹쳐 쓰기 최대 장수
     // ---- 미정 예외 (임시 적용) ----
     bankFirst: true,          // 지불: 은행 카드를 모두 내야 필드 자산을 낼 수 있음 (사용자 「은행 우선 임시」)
@@ -212,7 +212,7 @@ var CapitalCore = (function () {
     st.field[seat] = st.field[seat].filter(function (g) {
       var moved = [];
       var ok = complete(g) && !COLORS[g.color].noBuild;
-      if (g.hotel != null && (!ok || g.house == null)) { moved.push(g.hotel); g.hotel = null; }
+      if (g.hotel != null && !ok) { moved.push(g.hotel); g.hotel = null; }   // 호텔은 주택 없이도 섬 (사용자 2026-12-20 「호텔 1번」)
       if (g.house != null && !ok) { moved.push(g.house); g.house = null; }
       if (moved.length) {
         if (RULES.brokenSetBuildings === 'bank') st.bank[seat] = st.bank[seat].concat(moved);
@@ -518,7 +518,7 @@ var CapitalCore = (function () {
       if (!g2 || !complete(g2)) fail('bad_move', '완성된 세트에만 지을 수 있어요.');
       if (COLORS[g2.color].noBuild) fail('bad_move', COLORS[g2.color].name + '에는 건물을 지을 수 없어요.');
       if (act === 'house' && g2.house != null) fail('bad_move', '주택이 이미 있어요.');
-      if (act === 'hotel' && (g2.house == null || g2.hotel != null)) fail('bad_move', g2.hotel != null ? '호텔이 이미 있어요.' : '주택을 먼저 지어요.');
+      if (act === 'hotel' && g2.hotel != null) fail('bad_move', '호텔이 이미 있어요.');   // 주택 없이도 바로 (사용자 2026-12-20)
       usePlays(st, 1); takeFromHand(st, seat, id);
       g2[act] = id;
       emit(st, now, 'build', { seat: seat, card: id, act: act, group: g2.id });

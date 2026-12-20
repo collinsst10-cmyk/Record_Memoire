@@ -14,7 +14,16 @@
   const K = () => CapitalCore;
   const net = () => JJ.capitalNet;
   const POLL = { idle: 4000, play: 1500, hidden: 8000 };
-  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "주택 위 +$4" };
+  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "완성 세트 +$4" };
+  /* 건물 모형 그림: ChatGPT 에 맡긴 그림(assets/img/capital/buildings/house.webp · hotel.webp)이 있으면 그것,
+   * 없으면 아래 임시 모형(SVG) — 요청서 /mnt/project-files/capital/buildings/ChatGPT-그림요청.md */
+  const BLD_SVG = {
+    house: `<svg class="cap-bldtok__svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 21 20 11v24H7z" fill="#FFE08A"/><path d="M20 11 33 19v16H20z" fill="#E2B85A"/><path d="M4 22 19.5 8.5 22 11 7.5 23.6z" fill="#2E4F7A"/><path d="M19.5 8.5 36 18.5 33.4 21 21 13z" fill="#1F3A5F"/><path d="M26 13.5V8h3.5v7.6z" fill="#7A5A22"/><path d="M11 35v-7.5h4.6V35z" fill="#1F3A5F"/><path d="M24 24.5h5v4.4h-5z" fill="#FFF7D6" stroke="#1F3A5F" stroke-width="1.1"/><path d="M7 35h26" stroke="#7A5A22" stroke-width="1.4"/></svg>`,
+    hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 40 54" aria-hidden="true"><path d="M6 13h17v36H6z" fill="#2E4F7A"/><path d="M23 13l11 4v32H23z" fill="#1F3A5F"/><path d="M5 10.5h18.5L36 15v3L23 13.6H5z" fill="#E9C76A"/><path d="M11 3h7v7h-7z" fill="#C83E3E"/><text x="14.5" y="8.6" font-size="6" font-weight="700" text-anchor="middle" fill="#FFF7D6" font-family="Cormorant Garamond, serif">H</text>${[18, 25, 32].map((y) => `<rect x="9" y="${y}" width="3.6" height="3.6" fill="#FFE08A"/><rect x="16" y="${y}" width="3.6" height="3.6" fill="#FFE08A"/><rect x="26" y="${y + 1}" width="2.6" height="3.4" fill="#C9A24A"/><rect x="30" y="${y + 1.6}" width="2.4" height="3.2" fill="#C9A24A"/>`).join("")}<path d="M11.5 49v-8h6v8z" fill="#FFE08A"/><path d="M6 49h28" stroke="#7A5A22" stroke-width="1.4"/></svg>`,
+  };
+  const BLD_IMG = {};
+  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/${k}.webp`; });
+  const bldArt = (k) => BLD_IMG[k] ? `<img class="cap-bldtok__img" src="${BLD_IMG[k]}" alt="" decoding="async" draggable="false">` : BLD_SVG[k];
   const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구" };
 
   let S = null; // 화면 하나의 상태 (mount 마다 새로)
@@ -217,8 +226,9 @@
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
         return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
-      const bld = (kind, id, art, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1100) ? " is-drop" : ""}" title="${name}"><img src="assets/img/capital/actions/${art}.webp" alt="${name}" decoding="async" draggable="false"></span>`;
-      const blds = bld("house", gr.house, "beaver", "주택") + bld("hotel", gr.hotel, "bear", "호텔");
+      // 건물 모형(사용자 2026-12-20 「부루마블처럼 건물이 지어진 느낌」): 세트 위에 작은 집 · 호텔이 서고, 지을 때 땅에서 솟아오름
+      const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1500) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__dust" aria-hidden="true"></i>${bldArt(kind)}</span>`;
+      const blds = bld("house", gr.house, "주택") + bld("hotel", gr.hotel, "호텔");
       return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
         <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
         <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
@@ -254,7 +264,7 @@
         ["지금 임대료", `$${gr.rent}`],
       ];
       if (!gr.complete && have < size) rows.push(["다음 임대료", `$${C.rent[have]}`]);
-      if (!C.noBuild) rows.push(["건물", gr.hotel != null ? "주택 + 호텔" : gr.house != null ? "주택" : gr.complete ? "없음 · 지을 수 있어요" : "세트 완성 뒤"]);
+      if (!C.noBuild) rows.push(["건물", gr.hotel != null && gr.house != null ? "주택 + 호텔" : gr.hotel != null ? "호텔" : gr.house != null ? "주택" : gr.complete ? "없음 · 지을 수 있어요" : "세트 완성 뒤"]);
       const c = card(id);
       if (c.kind === "wild") rows.push(["와일드", c.colors === "*" ? "모든 색 · 지불 자산 아님" : `${c.colors.split("").map(colorName).join(" / ")} 중 지금 ${colorName(gr.color)}`]);
       rows.push(["카드 가치", `$${c.value}`]);
@@ -643,8 +653,8 @@
       if (c.act === "draw2") out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
       if (c.act === "steal") oppOpen.forEach((x) => x.cards.forEach((t) => out.push([`강탈: ${cname(t)} (${colorName(x.color)})`, { t: "play", card: id, as: "action", take: t }])));
-      if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
-      if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null || x.hotel != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild && x[c.act] == null).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "swap") {
         myOpen.forEach((m) => m.cards.forEach((give) => oppOpen.forEach((x) => x.cards.forEach((take) => out.push([`${cname(give)} 주고 ${cname(take)} 받기`, { t: "play", card: id, as: "action", give, take }])))));
       }
@@ -680,7 +690,7 @@
     }
     if (c.act === "draw2") return { cls: "is-ink", body: `<b>+2</b>`, label: "2장 뽑기" };
     if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${c.amount}</b>`, label: nameOf(g, 1 - g.me) };
-    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: c.act === "house" ? IC.house : `<b>H</b>`, label: gr ? colorName(gr.color) : "" }; }
+    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-pick__bld">${BLD_SVG[c.act]}</span>`, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "steal") return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
@@ -1599,7 +1609,7 @@
     [3, 1].forEach((v) => g.bank[op].push(take((c) => c.kind === "cash" && c.value === v)));
     g.deck.push(...g.hands[me]); g.hands[me] = [];
     [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "wild" && c.colors === "GI", (c) => c.kind === "rent" && c.colors === "GH",
-      (c) => c.kind === "wild" && c.colors === "*", (c) => c.kind === "cash" && c.value === 5, (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+      (c) => c.kind === "wild" && c.colors === "*", (c) => c.act === "hotel", (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
     g.discard.push(take((c) => c.act === "draw2"));
     g.turn.plays = 0; g.turn.deadline = 0;
     const ev = (type, s0, id, extra) => g.log.push(Object.assign({ seq: ++g.seq, t: now, type, seat: s0, card: id }, extra || {}));
