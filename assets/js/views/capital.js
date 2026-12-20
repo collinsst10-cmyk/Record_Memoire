@@ -501,7 +501,7 @@
     return `
       <div class="cap-tbl" aria-hidden="true">
         <i class="cap-tbl__map"></i>
-        <i class="cap-tbl__line"><span>MÉMOIRE CAPITAL</span></i>
+        <i class="cap-tbl__line"><span>CAPITAL DEAL</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -1187,7 +1187,7 @@
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
       S.layer.setAttribute("role", "application");
-      S.layer.setAttribute("aria-label", "MÉMOIRE CAPITAL 경기 화면");
+      S.layer.setAttribute("aria-label", "캐피탈 딜 경기 화면");
       S.layer.addEventListener("click", onClick);
       S.layer.addEventListener("change", onChange);
       S.layer.addEventListener("pointerdown", dragStart);
@@ -1651,11 +1651,11 @@
   }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
-    title: "MÉMOIRE CAPITAL",
+    title: "캐피탈 딜",
     nav: "play",
     render() {
       return `<section class="cap container pg-sec" data-pg-sec="capital">
-        <header class="cap-head"><div><p class="cap-head__k">PLAY</p><h1 class="cap-head__t">MÉMOIRE CAPITAL</h1></div>
+        <header class="cap-head"><div><p class="cap-head__k"><a href="#/playroom" aria-label="놀이 공간으로">PLAY</a> · CAPITAL DEAL</p><h1 class="cap-head__t">캐피탈 딜</h1></div>
           <div class="cap-head__voice">${JJ.capitalPush ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice ? JJ.capitalVoice.html() : ""}</div></header>
         ${JJ.capitalVoice ? JJ.capitalVoice.bar("lobby") : ""}
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;

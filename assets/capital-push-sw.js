@@ -20,7 +20,7 @@ self.addEventListener("push", (e) => {
   try { j = e.data ? e.data.json() : {}; } catch (err) { j = {}; }
   // FCM 이 감싸 보낸 모양 { data: {...}, notification?: {...} } · 직접 보낸 모양 { title, body } 모두
   const d = Object.assign({}, j.notification || {}, j.data || {}, j.title ? j : {});
-  const title = d.title || "MÉMOIRE CAPITAL";
+  const title = d.title || "캐피탈 딜";
   // 아이폰은 푸시마다 알림을 꼭 보여야 함(안 보이면 권한이 끊김) → 내용이 비어도 하나는 띄움
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || "새 알림이 있어요.",

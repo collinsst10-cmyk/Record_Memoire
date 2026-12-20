@@ -560,7 +560,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   box-shadow: 0 10px 24px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(31, 58, 95, .25), inset 0 0 0 5px #F6F0DC, inset 0 0 0 6px rgba(31, 58, 95, .35);
 }
 .cap-board::after { /* 가운데 선 + 흐린 이름 */
-  content: "MÉMOIRE CAPITAL"; position: absolute; left: 6%; right: 6%; top: 44%; transform: translateY(-50%);
+  content: "CAPITAL DEAL"; position: absolute; left: 6%; right: 6%; top: 44%; transform: translateY(-50%);
   border-top: 1px solid rgba(31, 58, 95, .22); text-align: center; line-height: 0;
   font: 600 clamp(10px, 1.6vh, 14px) / 0 "Cormorant Garamond", serif; letter-spacing: .4em; color: rgba(31, 58, 95, .35);
 }
