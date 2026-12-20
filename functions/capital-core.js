@@ -19,7 +19,7 @@ var CapitalCore = (function () {
     drawPerTurn: 2,           // 턴 시작에 뽑는 장수
     drawEmptyHand: 5,         // 손이 비었으면 뽑는 장수
     playsPerTurn: 3,          // 한 턴에 쓸 수 있는 장수 (0~3)
-    handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림 (사용자 2026-12-20 「한도는 8장」, 전 7)
+    handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
     defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 조기 응답과 무관하게 같음)
     // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
@@ -46,7 +46,7 @@ var CapitalCore = (function () {
     receivedBuildings: 'bank',    // 지불 · 인수로 받은 건물: 지불로 받으면 받는 사람 은행 (인수는 세트째)
     counterCountsAsPlay: false,   // 재방어(내 턴에 쓰는 거래거부)는 3장에 세지 않음 (임시)
     payTimeoutMs: 60000,      // 지불 고르기 시간 제한 — 넘기면 은행 큰 카드부터 자동으로 냄 (사용자 「시간제한」 2026-12-19 v6.1)
-    turnMs: 60000,            // 차례 시간 제한(서버 시계) — 넘기면 차례가 저절로 끝남, 한도(handLimit) 초과분은 금액 낮은 카드부터 버림 (0 = 없음)
+    turnMs: 60000,            // 차례 시간 제한(서버 시계) — 넘기면 차례가 저절로 끝남, 한도 초과분은 금액 낮은 카드부터 버림 (0 = 없음)
     resumeMinMs: 15000,       // 공격 · 지불로 멈췄던 차례 시계가 다시 갈 때 적어도 남겨 주는 시간
     winCheckBoth: true,       // 맞교환으로 상대가 3세트가 되면 상대도 이김 (공격자 먼저 확인)
     logKeep: 80,              // 상태에 남기는 연출 이벤트 수
@@ -54,13 +54,17 @@ var CapitalCore = (function () {
     auctionMs: 15000,         // 경매 입찰 시간(서버 시계) — 안 걸면 $0
     auctionTie: 'auctioneer', // 같은 금액이면 경매를 연 사람이 가져감
     guardMax: 1,              // 깔아 둘 수 있는 보험 장수
-    insured: { steal: 1, swap: 1, buyout: 1, demolish: 1 },   // 보험이 막는 공격(부동산을 가져가거나 부수는 것)
+    insured: { rent:1, debt:1, bday:1, steal:1, swap:1, buyout:1, demolish:1 },
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
   };
 
-  /* ---------- 카드 (112장 — 106장 + 경매 · 보험 · 철거 각 2장, 2026-12-20) ---------- */
+  /* ---------- 카드 (기본 112장 · 장기 156장, 2026-12-20) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
+    K: {"name":"런던","value":4,"rent":[2,4,7]},
+    L: {"name":"베네치아","value":2,"rent":[1,3,5]},
+    M: {"name":"시드니","value":3,"rent":[1,3,6]},
+    N: {"name":"두바이","value":4,"rent":[3,5,8]},
     A: { name: '빈', value: 1, rent: [1, 2] },
     B: { name: '루체른', value: 1, rent: [1, 2, 3] },
     C: { name: '바르셀로나', value: 2, rent: [1, 2, 4] },
@@ -73,6 +77,11 @@ var CapitalCore = (function () {
     J: { name: '인프라', value: 2, rent: [1, 2], noBuild: true },
   };
   var COLOR_KEYS = 'ABCDEFGHIJ'.split('');
+  var MODES = {
+    classic: { size:112, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
+    long: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
+  };
+  function modeOf(st) { return st.mode === 'long' ? MODES.long : MODES.classic; }
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
   var RENTS = [['GH', 1, 2], ['AB', 1, 2], ['CD', 1, 2], ['IJ', 1, 2], ['EF', 1, 2], ['*', 3, 3]];
   var CASH = [[1, 6], [2, 5], [3, 3], [4, 3], [5, 2], [10, 1]];
@@ -89,7 +98,7 @@ var CapitalCore = (function () {
     ['house', '주택', 3, 3],
     ['hotel', '호텔', 2, 4],        // 106장 기준 임시값
     // ['auction', '경매', 2, 2],   // 사용자 2026-12-20 「경매는 어렵다 · 다음에 넣자」 → 덱에서 뺌(규칙 코드는 그대로 둠)
-    ['guard', '보험', 2, 3],        // 내 앞에 깔아 두면 강탈 · 맞교환 · 매수 · 철거를 한 번 막음
+    ['guard', '보험', 2, 3],        // 내 앞에 깔아 두면 다음 내 턴 전까지 첫 직접 공격을 자동 방어
     ['demolish', '철거', 2, 3],     // 상대 미완성 세트의 부동산 한 장 또는 건물 하나를 부숨(버린 덱으로)
   ];
   var ATTACKS = { rent: 1, debt: 1, bday: 1, steal: 1, swap: 1, buyout: 1, demolish: 1 };
@@ -112,6 +121,23 @@ var CapitalCore = (function () {
     ACTIONS.forEach(function (a) {
       for (var i = 0; i < a[2]; i++) add({ kind: 'action', act: a[0], value: a[3], name: a[1], amount: a[0] === 'debt' ? 5 : a[0] === 'bday' ? 2 : 0 });
     });
+    // 기존 110장 ID 유지. 기본형은 앞 112장, 장기전은 전체 목록.
+    function copies(test,n) {
+      var src = out.filter(test)[0];
+      for(var j=0;j<n;j++) add(Object.assign({},src));
+    }
+    function actionCopies(act,n) { copies(function(c){return c.act===act;},n); }
+    actionCopies('guard',2);
+    MODES.long.colors.slice(10).forEach(function(k){
+      COLORS[k].rent.forEach(function(){add({kind:'prop', color:k, value:COLORS[k].value, name:COLORS[k].name});});
+    });
+    ['KL','MN','KF','*'].forEach(function(k,i){add({kind:'wild',colors:k,value:[3,4,4,0][i],name:k==='*'?'전색 와일드':'와일드 '+k});});
+    ['KL','MN','*'].forEach(function(k){
+      for(var i=0;i<2;i++) add({kind:'rent',colors:k,value:k==='*'?3:1,name:k==='*'?'전색 렌트':'렌트 '+k});
+    });
+    [1,1,2,2,3,3,4,5,5,10].forEach(function(v){add({kind:'cash',value:v,name:'$'+v});});
+    var extras={no:1,guard:2,demolish:1,draw2:4,house:1,hotel:1,double:1,swap:1};
+    Object.keys(extras).forEach(function(k){actionCopies(k,extras[k]);});
     return out;
   })();
   var card = function (id) { return CARDS[id]; };
@@ -148,16 +174,16 @@ var CapitalCore = (function () {
   function bump(st) { st.ver++; }
 
   /* ---------- 새 경기 ---------- */
-  function create(players, seed, now, id) {
+  function create(players, seed, now, id, mode) {
     var st = {
-      v: 1, id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
+      v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
       first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []], guard: [[], []],
       turn: null, pending: null, winner: null, log: [],
     };
     var vals = shuffle(st, RULES.firstValues.slice()).slice(0, RULES.firstShown);
     st.first = { values: vals, picks: [null, null], firstSeat: null };
-    st.deck = shuffle(st, CARDS.map(function (c) { return c.id; }));
+    st.deck = shuffle(st, CARDS.slice(0,modeOf(st).size).map(function (c) { return c.id; }));
     emit(st, now, 'firstOpen', { shown: RULES.firstShown });
     return st;
   }
@@ -178,6 +204,10 @@ var CapitalCore = (function () {
     return got;
   }
   function startTurn(st, seat, now) {
+    if (st.mode && guards(st)[seat].length) {
+      var expired = guards(st)[seat].shift(); st.discard.push(expired);
+      emit(st,now,"guardExpired",{seat:seat,card:expired});
+    }
     st.turn = { seat: seat, plays: 0, n: (st.turn ? st.turn.n : 0) + 1, deadline: RULES.turnMs ? now + RULES.turnMs : 0 };
     emit(st, now, 'turn', { seat: seat, n: st.turn.n });
     draw(st, seat, st.hands[seat].length ? RULES.drawPerTurn : RULES.drawEmptyHand, now);
@@ -238,7 +268,7 @@ var CapitalCore = (function () {
   }
   function checkWin(st, order, now) {
     for (var i = 0; i < order.length; i++) {
-      if (fullColors(st, order[i]).length >= RULES.setsToWin) {
+      if (fullColors(st, order[i]).length >= modeOf(st).setsToWin) {
         st.phase = 'over'; st.winner = order[i]; st.pending = null;
         emit(st, now, 'win', { seat: order[i], colors: fullColors(st, order[i]) });
         return true;
@@ -363,7 +393,7 @@ var CapitalCore = (function () {
     return false;
   }
   function autoEnd(st, now) {
-    var seat = st.turn.seat, h = st.hands[seat], extra = h.length - RULES.handLimit, ds = [];
+    var seat = st.turn.seat, h = st.hands[seat], extra = h.length - modeOf(st).handLimit, ds = [];
     if (extra > 0) ds = h.slice().sort(function (a, b) { return card(a).value - card(b).value || a - b; }).slice(0, extra);
     ds.forEach(function (id) { takeFromHand(st, seat, id); st.discard.push(id); });
     emit(st, now, 'end', { seat: seat, discarded: ds.slice(), auto: true });
@@ -497,7 +527,7 @@ var CapitalCore = (function () {
       f.firstSeat = v0 > v1 ? 0 : 1;
       emit(st, now, 'firstReveal', { values: f.values.slice(), picks: f.picks.slice(), first: f.firstSeat });
       st.phase = 'play';
-      for (var i = 0; i < RULES.handStart; i++) { draw(st, f.firstSeat, 1, now); draw(st, 1 - f.firstSeat, 1, now); }
+      for (var i = 0; i < modeOf(st).handStart; i++) { draw(st, f.firstSeat, 1, now); draw(st, 1 - f.firstSeat, 1, now); }
       startTurn(st, f.firstSeat, now);
     }
     bump(st);
@@ -521,7 +551,7 @@ var CapitalCore = (function () {
     if (as === 'prop') {
       var color = c.kind === 'prop' ? c.color : cmd.color;
       if (c.kind !== 'prop' && c.kind !== 'wild') fail('bad_move', '부동산 카드가 아니에요.');
-      if (!COLORS[color] || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
+      if (modeOf(st).colors.indexOf(color)<0 || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
       usePlays(st, 1); takeFromHand(st, seat, id);
       var g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
@@ -598,7 +628,7 @@ var CapitalCore = (function () {
 
   function playRent(st, seat, cmd, now) {
     var id = cmd.card, c = card(id), color = cmd.color;
-    if (!COLORS[color] || (c.colors !== '*' && c.colors.indexOf(color) < 0)) fail('bad_move', '이 렌트로 받을 수 없는 색이에요.');
+    if (modeOf(st).colors.indexOf(color)<0 || (c.colors !== '*' && c.colors.indexOf(color) < 0)) fail('bad_move', '이 렌트로 받을 수 없는 색이에요.');
     var gs = st.field[seat].filter(function (g) { return g.color === color; });
     if (!gs.length) fail('bad_move', '그 색 부동산이 없어요.');
     var g = cmd.group ? findGroup(st, seat, cmd.group) : null;
@@ -620,9 +650,9 @@ var CapitalCore = (function () {
 
   function attack(st, seat, action, now) {
     emit(st, now, 'attack', { seat: seat, target: 1 - seat, act: action.type, card: action.card, color: action.color, amount: action.amount, take: action.take, give: action.give, group: action.group, doubles: action.doubles, building: action.building });
-    // 보험: 부동산을 가져가거나 부수는 공격이면 깔아 둔 보험 한 장이 대신 사라지고 공격은 끝(방어 창 없음)
+    // 보험: 첫 직접 공격이면 깔아 둔 보험 한 장이 대신 사라지고 공격은 끝(방어 창 없음)
     var gd = guards(st)[1 - seat];
-    if (RULES.insured[action.type] && gd.length) {
+    if (gd.length && (st.mode ? ATTACKS[action.type] : ['steal','swap','buyout','demolish'].indexOf(action.type)>=0)) {
       var gid = gd.shift();
       st.discard.push(gid);
       emit(st, now, 'insured', { seat: 1 - seat, attacker: seat, act: action.type, card: gid, attackCard: action.card });
@@ -714,7 +744,7 @@ var CapitalCore = (function () {
     if (!c || c.kind !== 'wild') fail('bad_move', '와일드만 옮길 수 있어요.');
     var g = groupOf(st, seat, id);
     if (!g) fail('bad_move', '내 필드의 와일드가 아니에요.');
-    if (!COLORS[cmd.color] || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
+    if (modeOf(st).colors.indexOf(cmd.color)<0 || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
     g.cards.splice(g.cards.indexOf(id), 1);
     var ng = place(st, seat, id, cmd.color, cmd.group);
     tidy(st, seat, now);
@@ -723,9 +753,9 @@ var CapitalCore = (function () {
   }
 
   function endTurn(st, seat, cmd, now) {
-    var h = st.hands[seat], extra = h.length - RULES.handLimit, ds = Array.isArray(cmd.discard) ? cmd.discard : [];
+    var h = st.hands[seat], extra = h.length - modeOf(st).handLimit, ds = Array.isArray(cmd.discard) ? cmd.discard : [];
     if (extra > 0) {
-      if (ds.length !== extra) fail('discard', '손패가 ' + RULES.handLimit + '장이 되도록 ' + extra + '장을 골라 버려요.');
+      if (ds.length !== extra) fail('discard', '손패가 ' + modeOf(st).handLimit + '장이 되도록 ' + extra + '장을 골라 버려요.');
       var seen = {};
       ds.forEach(function (id) { if (seen[id] || !inHand(st, seat, id)) fail('discard', '버릴 카드를 다시 골라 주세요.'); seen[id] = 1; });
       ds.forEach(function (id) { takeFromHand(st, seat, id); st.discard.push(id); });
@@ -752,7 +782,7 @@ var CapitalCore = (function () {
   function publicGame(st, now) {
     var f = st.first, p = st.pending, revealed = f.firstSeat != null, n = RULES.viewLog;
     var out = {
-      id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
+      mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
       players: st.players.map(function (x) { return { name: x.name, email: x.email }; }),
       first: { shown: f.values.length, picks: f.picks.slice(), values: revealed ? f.values.slice() : null, firstSeat: revealed ? f.firstSeat : null },
       handCount: [st.hands[0].length, st.hands[1].length],
@@ -822,7 +852,7 @@ var CapitalCore = (function () {
     });
     var seen = {};
     for (var i = 0; i < all.length; i++) { if (seen[all[i]]) return { ok: false, dup: all[i] }; seen[all[i]] = 1; }
-    return { ok: all.length === CARDS.length, n: all.length };
+    return { ok: all.length === (st.mode ? modeOf(st).size : 110), n: all.length };
   }
 
   /* =========================================================
@@ -844,7 +874,7 @@ var CapitalCore = (function () {
   function split(doc, now) {
     var r = doc.room, pub = { past: (doc.past || []).slice(-5), stats: doc.stats || {}, room: null }, priv = {};
     if (r && r.status !== 'closed') {
-      pub.room = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names, createdAt: r.createdAt, game: r.game ? publicGame(r.game, now) : null };
+      pub.room = { id: r.id, mode:r.mode || "classic", status: r.status, host: r.host, guest: r.guest, names: r.names, createdAt: r.createdAt, game: r.game ? publicGame(r.game, now) : null };
       if (r.game) [0, 1].forEach(function (s) { priv[r.game.players[s].email] = privateGame(r.game, s); });
     }
     return { pub: pub, priv: priv };
@@ -856,7 +886,7 @@ var CapitalCore = (function () {
     var r = pub && pub.room;
     if (!r) return Object.assign(base, { room: null });
     if (r.host !== me && r.guest !== me) return Object.assign(base, { room: { status: 'busy' } });
-    var v = { id: r.id, status: r.status, host: r.host, guest: r.guest, names: r.names || {}, createdAt: r.createdAt, iAmHost: r.host === me };
+    var v = { id: r.id, mode:r.mode || "classic", status: r.status, host: r.host, guest: r.guest, names: r.names || {}, createdAt: r.createdAt, iAmHost: r.host === me };
     if (r.game && priv) v.game = mergeView(r.game, priv, now);
     return Object.assign(base, { room: v });
   }
@@ -897,12 +927,13 @@ var CapitalCore = (function () {
     };
 
     if (op === 'invite') {
+      if(req.mode != null && req.mode !== 'classic' && req.mode !== 'long') fail('bad_request','경기 종류를 확인해 주세요.');
       if (r && r.status !== 'closed' && r.status !== 'over') fail('busy', r.status === 'invited' ? '이미 보낸 초대가 있어요.' : '진행 중인 경기가 있어요.');
       var others = ok.filter(function (x) { return x !== email; });
       var guest = req.guest ? String(req.guest).toLowerCase() : (others.length === 1 ? others[0] : '');
       if (!guest || others.indexOf(guest) < 0) fail('bad_request', '초대할 사람을 찾지 못했어요.');
       if (r && r.status === 'over') archive(doc, now);
-      doc.room = { id: 'r' + now.toString(36) + (seed >>> 0).toString(36), status: 'invited', host: email, guest: guest, names: {}, createdAt: now, game: null };
+      doc.room = { id: 'r' + now.toString(36) + (seed >>> 0).toString(36), status: 'invited', mode:req.mode || 'classic', host: email, guest: guest, names: {}, createdAt: now, game: null };
       doc.room.names[email] = me.name;
       return done();
     }
@@ -914,7 +945,7 @@ var CapitalCore = (function () {
       if (op === 'decline') { r.status = 'closed'; r.endedAt = now; r.result = 'declined'; archive(doc, now); return done(); }
       r.names[email] = me.name;
       r.status = 'active'; r.acceptedAt = now;
-      r.game = create([{ email: r.host, name: r.names[r.host] }, { email: r.guest, name: me.name }], seed, now, r.id);
+      r.game = create([{ email: r.host, name: r.names[r.host] }, { email: r.guest, name: me.name }], seed, now, r.id, r.mode);
       return done();
     }
     if (op === 'cancel') {
@@ -974,7 +1005,7 @@ var CapitalCore = (function () {
   }
 
   return {
-    RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
+    MODES: MODES, modeOf:modeOf, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
     groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
     split: split, assemble: assemble, mergeView: mergeView, publicGame: publicGame, privateGame: privateGame,

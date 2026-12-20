@@ -75,7 +75,7 @@
   <link rel="stylesheet" href="assets/css/wedding.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/game.css?v=20261219-v5-game">
   <link rel="stylesheet" href="assets/css/playroom.css?v=20261220-v64-playroom">
-  <link rel="stylesheet" href="assets/css/capital.css?v=20261220-v647-pin">
+  <link rel="stylesheet" href="assets/css/capital.css?v=v652-modes">
   <link rel="stylesheet" href="assets/css/capital-voice.css?v=20261220-v633-voice">
   <link rel="stylesheet" href="assets/css/capital-push.css?v=20261220-v614-push">
   <link rel="stylesheet" href="assets/css/capital-juice.css?v=20261220-v651-gameset">
@@ -236,7 +236,7 @@
     </div>
   </footer>
 
-  <!-- 모바일 전용: 하단 탭바 — 홈 · 일정 · 일기 · 여행 · 조안코안 + 「전체」(사용자 요청 2026-12-05: 조안코안 · 여행은 바로 보이게, 떠 있는 알약 모양). 나머지 메뉴는 전체 메뉴 시트(nav-menu.js) -->
+  <!-- 모바일 전용: 하단 탭바 — 홈 · 일정 · 일기 · 여행 · 조안코안 · 놀이 공간 + 「전체」(사용자 요청 2026-12-05: 조안코안 · 여행은 바로 보이게, 떠 있는 알약 모양). 나머지 메뉴는 전체 메뉴 시트(nav-menu.js) -->
   <nav class="tabbar" aria-label="주요 메뉴">
     <a class="tabbar__item" href="#/" data-nav="home" aria-label="홈">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
@@ -258,7 +258,8 @@
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
       <span>조안코안</span>
     </a>
-    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding playroom play admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
+    <a class="tabbar__item" href="#/playroom" data-nav="playroom" data-nav-group="play game" aria-label="놀이 공간"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-12 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-linecap="round" stroke-width="2.5" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></g></svg><span>놀이 공간</span></a>
+    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
       <span>전체</span>
     </button>
@@ -295,7 +296,7 @@
     <section class="menu-sheet__group" aria-label="놀이">
       <h2 class="menu-sheet__label">놀이</h2>
       <div class="menu-sheet__grid">
-        <a class="menu-sheet__item" href="#/playroom" data-nav="playroom"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>놀이 공간</span></a>
+        <a class="menu-sheet__item" href="#/playroom" data-nav="playroom"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-12 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-linecap="round" stroke-width="2.5" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></g></svg><span>놀이 공간</span></a>
         <a class="menu-sheet__item" href="#/play" data-nav="play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg><span>캐피탈 딜</span></a>
       </div>
     </section>
@@ -310,7 +311,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261220-v651-gameset"></script>
+  <script src="assets/js/config.js?v=v652-modes"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -404,8 +405,8 @@
   <script src="assets/js/game-sync.js?v=20261219-v5-game"></script>
   <script src="assets/js/views/game.js?v=20261219-v5-game"></script>
   <script src="assets/js/views/playroom.js?v=20261220-v650-jewel"></script>
-  <script src="assets/js/capital-core.js?v=20261220-v651-hand8"></script>
-  <script src="assets/js/capital-cards.js?v=20261220-v647-pin"></script>
+  <script src="assets/js/capital-core.js?v=v652-modes"></script>
+  <script src="assets/js/capital-cards.js?v=v652-modes"></script>
   <script src="assets/js/capital-config.js?v=20261220-v636-bgm"></script>
   <script src="assets/js/capital-fb.js?v=20261219-v602-lobby"></script>
   <script src="assets/js/capital-net.js?v=20261220-v618-functions"></script>
@@ -413,8 +414,8 @@
   <script src="assets/js/capital-sound.js?v=20261220-v644-actions"></script>
   <script src="assets/js/capital-voice.js?v=20261220-v633-voice"></script>
   <script src="assets/js/capital-push.js?v=20261220-v614-push"></script>
-  <script src="assets/js/capital-juice.js?v=20261220-v651-gameset"></script>
-  <script src="assets/js/views/capital.js?v=20261220-v651-gameset"></script>
+  <script src="assets/js/capital-juice.js?v=v652-modes"></script>
+  <script src="assets/js/views/capital.js?v=v652-modes"></script>
   <script src="assets/js/views/admin-knit-preview.js?v=20261206-live-ipad"></script>
   <script src="assets/js/views/admin.js?v=20261206-ipad-preview"></script>
   <script src="assets/js/views/not-found.js"></script>
@@ -423,3 +424,4 @@
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
   <script src="assets/js/nav-menu.js?v=20261214-ipad"></script></body>
 </html>
+

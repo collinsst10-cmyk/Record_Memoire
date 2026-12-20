@@ -275,14 +275,14 @@
   function see(g) {
     if (!g || !g.sets) { seen = null; return; }
     const now = [g.sets[0].slice(), g.sets[1].slice()];
-    const pl = play(), near = K().RULES.setsToWin - 1, live = g.phase === "play";
+    const pl = play(), near = K().modeOf(g).setsToWin - 1, live = g.phase === "play";
     if (pl) { layer(); pl.classList.toggle("is-mp-me", live && now[g.me].length === near); pl.classList.toggle("is-mp-op", live && now[1 - g.me].length === near); }
     const look = !!(pl && g.phase === "over" && endView && endView.id === g.id && endView.stage === "board");
     if (pl) { pl.classList.toggle("is-gameset", look); pl.classList.toggle("is-gs-me", look && g.winner === g.me); pl.classList.toggle("is-gs-op", look && g.winner !== g.me); }
     const prev = seen && seen.id === g.id && seen.me === g.me ? seen.sets : null;
     seen = { id: g.id, me: g.me, sets: now };
     if (!prev || g.phase === "over") return;
-    const need = K().RULES.setsToWin;
+    const need = K().modeOf(g).setsToWin;
     [g.me, 1 - g.me].forEach((s) => {
       const fresh = now[s].filter((c) => prev[s].indexOf(c) < 0);
       if (!fresh.length) return;
@@ -309,7 +309,7 @@
   }
   // 세트 경주 한 줄: 이름 · 칸 3개(완성 세트 메달 / 빈 자리) · n/3
   function raceRow(g, s, label, base) {
-    const need = K().RULES.setsToWin, cs = g.sets[s].slice(0, need);
+    const need = K().modeOf(g).setsToWin, cs = g.sets[s].slice(0, need);
     const grOf = (c) => g.field[s].find((x) => x.complete && x.color === c) || { color: c, cards: [] };
     const slots = Array.from({ length: need }, (_, i) => (cs[i] ? medal(grOf(cs[i]), base + i) : `<i class="cj-slot" style="--i:${base + i}" aria-hidden="true"></i>`)).join("");
     return `<div class="cj-race${s === g.winner ? " is-lead" : ""}" role="img" aria-label="${esc(label)} 완성 세트 ${cs.length}/${need}"><span class="cj-race__n">${esc(label)}</span><span class="cj-race__slots">${slots}</span><b class="cj-race__c">${cs.length}<small>/${need}</small></b></div>`;
@@ -325,7 +325,7 @@
   }
   function endHtml(g, won, resign) {
     const w = g.winner, nm = g.players[w] ? g.players[w].name : "";
-    const cs = g.sets[w].slice(0, K().RULES.setsToWin);
+    const cs = g.sets[w].slice(0, K().modeOf(g).setsToWin);
     return `<div class="cj-end ${won ? "is-win" : "is-lose"}" role="status" aria-live="polite">
       <div class="cj-end__band"><span class="cj-end__in"><b>GAME SET</b><em>${esc(nm)} 승리${resign ? " · 기권" : ""}</em>${cs.length && !resign ? `<span class="cj-end__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}</span></div>
       <button class="cj-end__go" type="button" data-over-show>결과 보기<i aria-hidden="true">›</i></button>
@@ -338,7 +338,7 @@
     const winEv = g.log.slice().reverse().find((e) => e.type === "win");
     const resign = !!(winEv && winEv.byResign);
     if (endStage(g, winEv) === "board") return endHtml(g, won, resign);
-    const need = K().RULES.setsToWin, mine = g.sets[me].length, turns = g.turn ? g.turn.n : 0;
+    const need = K().modeOf(g).setsToWin, mine = g.sets[me].length, turns = g.turn ? g.turn.n : 0;
     // 연승: 지난 경기(최근 다섯 판)에서 같은 사람이 이어서 이긴 수 + 이번 판
     const email = g.players[w] && g.players[w].email;
     let streak = 1;
@@ -382,3 +382,4 @@
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
   };
 })();
+

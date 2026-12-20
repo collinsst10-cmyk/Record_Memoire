@@ -370,7 +370,7 @@ html.is-capital-play .tabbar, html.is-capital-play .fab { visibility: hidden; }
 .cap-aw__art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .cap-aw__ring { position: relative; width: 76%; aspect-ratio: 1; }
 .cap-aw__ring i { position: absolute; left: 50%; top: 50%; width: 34%; aspect-ratio: 1; margin: -17% 0 0 -17%; border-radius: 50% 46% 52% 48%; background: var(--cap-c); opacity: .78; filter: blur(.4px);
-  transform: rotate(calc(var(--i) * 36deg)) translateY(-108%); box-shadow: inset 0 0 0 1px var(--cap-edge, transparent); }
+  transform: rotate(calc(var(--i) * var(--step,36deg))) translateY(-108%); box-shadow: inset 0 0 0 1px var(--cap-edge, transparent); }
 .cap-aw__mid { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
 .cap-aw__mid b { font-weight: var(--fw-6); font-size: calc(var(--cw) * .1); letter-spacing: .08em; color: #6B4A2B; line-height: 1; }
 .cap-aw__mid small { font-size: calc(var(--cw) * .036); color: #8A7F70; }
@@ -2093,3 +2093,38 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-pick__side--cancel .cap-pick__tok { --tk: clamp(46px, 11vh, 64px); }
 .cap-pick__side--play .cap-pick__toks .cap-pick__tok.is-coin { order: -1; }
 @media (max-aspect-ratio: 1/1) { .cap-pick.cancel-left .cap-card--zoom { --ch: min(56dvh, 460px); } }
+
+/* CAPITAL 경기별 덱 */
+[data-c="K"] { --cap-c:#832b50; --cap-on:#fff; }
+[data-c="L"] { --cap-c:#127e86; --cap-on:#fff; }
+[data-c="M"] { --cap-c:#8463b7; --cap-on:#fff; }
+[data-c="N"] { --cap-c:#b58d44; --cap-on:#fff; }
+.cap-mode {display:flex;gap:5px;padding:4px;width:min(100%,340px);border-radius:18px;background:#07182966}
+.cap-mode button {flex:1;display:grid;justify-items:center;gap:2px;padding:8px 4px;border:1px solid transparent;border-radius:14px;background:transparent;color:#eee6d7;cursor:pointer;font:inherit}
+.cap-mode button[aria-pressed=true]{border-color:#edcc80;background:#edcc801c;color:#ffdf92}
+.cap-mode small,.cap-mode-info{font-size:12px;letter-spacing:.02em;color:#fff2d7}
+.cap-play.is-map .cap-stat__bar.is-long i{width:clamp(7px,1.2vw,20px)}
+.cj-race .cj-race__slots:has(>:nth-child(5)){gap:3px;min-width:0}
+.cj-race .cj-race__slots:has(>:nth-child(5))>*{width:17%;min-width:0;height:auto}
+.cap-card.long-property{display:grid;grid-template-rows:12% 64% 10% 14%;padding:0 2%;background:#fff8e8;color:#281e16}
+.long-property:before{display:none}
+.long-property>img{width:100%;height:100%;object-fit:cover}
+.long-city{display:flex;align-items:center;justify-content:space-between;font:italic 700 calc(var(--cw)*.12) "Cormorant Garamond",Georgia,serif;padding:0 2%}
+.long-city b{background:var(--cap-c);color:white;width:calc(var(--cw)*.14);text-align:center;border-radius:50%;font:normal calc(var(--cw)*.075)/1.87 Georgia}
+.long-name{display:grid;place-items:center;background:var(--cap-c);color:white;font:600 calc(var(--cw)*.067)/1 Pretendard,Paperlogy,sans-serif}
+.cap-card.long-property .cap-pc__rent{padding:0}
+@media(max-height:480px){.cap-mode button{padding:5px 3px;display:flex;align-items:center;justify-content:center;gap:6px}.cap-mode small{font-size:10px}.cap-lobby .cap-match__body{gap:6px}}
+
+.cap .cap-head, .cap .cap-lobby { margin-inline: auto; }
+.cap .cap-head { width: 100%; align-items: center; }
+.cap-lobby > .cap-table.is-loading:only-child { grid-column: 1 / -1; }
+@media (max-width: 419px) {
+  nav.tabbar { left: 6px; right: 6px; padding-inline: 3px; gap: 2px; }
+  nav.tabbar .tabbar__item { flex-basis: min(10.4vw, 42px); min-width: 0; }
+  nav.tabbar .tabbar__item.is-active { gap: 4px; }
+  nav.tabbar .tabbar__item.is-active span { font-size: 11px; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  nav.tabbar .tabbar__item.is-active span { display: none; }
+  nav.tabbar .tabbar__item { flex: 1 1 0; }
+}
