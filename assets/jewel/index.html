@@ -72,8 +72,124 @@ dialog{width:min(470px,94vw);max-height:80svh;overscroll-behavior:contain}dialog
 @media(max-width:760px){header{grid-template-columns:repeat(6,1fr)}header b{grid-column:span 3}header button{font-size:10px}}
 @media(max-width:560px){#inspect{grid-template-columns:1fr;gap:10px}#portrait{width:min(62vw,30vh);margin:auto}#inspect h2{font-size:19px}}
 @media(max-height:480px){#inspect{font-size:12px;line-height:1.4}#portrait{width:65vh;margin:auto}#inspect h2{font-size:17px}#detail:has(#inspect){padding:10px}}
-</style><main><header><div><small>MÉMOIRE</small><h1>JEWEL COLLECTER</h1></div><b id=round></b><select id=count aria-label="인원"><option value=2>2인</option><option value=3>3인</option><option selected value=4>4인</option></select><button id=playHome aria-label="놀이 공간으로 돌아가기">‹ PLAY</button><button id=report>기록</button><button id=sound>소리 켜짐</button><button id=help>규칙</button><button id=reset>새 경기</button></header>
-<nav></nav><div id=table><aside><b>왕실 주문</b><small>명성 +4 · 황금 +1</small><div id=orders></div></aside><div id=market></div><section></section></div><div id=tray class=line></div>
+</style><style>
+[hidden],aside,#count,main header>div{display:none!important}
+body{font:16px/1.45 system-ui,sans-serif;word-break:keep-all;color:#fff9e9}
+#intro{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 6%;gap:14px}
+#intro h1{font:clamp(24px,4.3vw,54px) Georgia;letter-spacing:.07em}
+#intro h2{font-size:clamp(20px,2.3vw,29px);margin:0}
+#intro p{margin:0}#intro a{color:#ebd4a1;text-decoration:none;font-size:15px}
+#hero{width:clamp(86px,13vh,140px);border-radius:50%;border:2px solid #c19c58;box-shadow:0 8px 30px #0007}
+#guide{max-width:540px;width:100%;display:grid;gap:12px;text-align:left;background:#001c16da;border:1px solid #bd9d5c88;border-radius:18px;padding:20px}
+#guide div{display:flex;gap:14px;align-items:center}#guide img{width:32px}
+#guide small{display:block;font-size:15px;color:#ddded0}
+#setup{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+#setup button[aria-pressed=true],.primary,#tabs button.active,#purchase,#go{background:#efcf8c;color:#241a0d;font-weight:750;border-color:#fce5b9}
+#intro .primary,#resume{width:min(100%,410px);font-size:18px}
+button,header button{min-height:42px;font-size:15px;padding:8px 12px}
+main{width:min(92%,1130px);gap:10px;padding:28px 0}
+main header{display:flex;gap:6px;padding:0;flex-wrap:wrap}
+#round{margin-right:auto;font-size:16px}
+nav article{padding:7px;font-size:16px}nav article small,nav article br{display:none}
+#turn{text-align:center;font-size:clamp(21px,2vw,29px);font-weight:750;color:#fff5da}
+#tabs{display:flex;justify-content:center;gap:9px}
+#tabs button{font-size:17px;min-width:25%}
+#hint{text-align:center;font-size:16px;color:#ffedc6}
+#table{display:block}
+#market{gap:10px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#market button:nth-child(n){grid-column:auto;opacity:1}
+#market button:not(.ready){filter:saturate(.52)}
+#market button.ready{border:2px solid #e9cd82}
+#market .art{min-height:clamp(72px,13vh,155px)}
+#market .cost{font-size:16px;line-height:1.5;padding:4px 0}
+#market .cost img{width:19px}
+#market .art em{font-size:14px}
+#market .ready em:after{content:' · 구매 가능';color:#ffdf84;font-weight:bold}
+#market .art em{background:linear-gradient(transparent,#060907 45%)}
+#table section{display:grid;grid-template-columns:repeat(6,1fr);padding:18px}
+#table section button{display:flex;flex-direction:column;gap:9px;justify-content:center;align-items:center;padding:18px 2px;font-size:16px}
+#table section img{width:min(8vw,90px)}
+#table section button.on{background:#574326;color:#fff}
+#table section button.on:after{content:'✓ 선택';font-size:13px}
+#tray{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:8px}
+#tray b{display:none}#tray span{font-size:17px}#tray small{font-size:14px}
+footer{padding:0;gap:8px;border:none}#msg{font-size:16px;text-align:center}
+#log{font-size:14px;color:#e5dec9}
+#detail{font-size:16px}#detail small{font-size:15px}
+#detail article{margin:7px 0}
+#detail .zoom{width:100%}
+@media(max-width:800px){
+main{gap:8px;width:93%;padding:24px 0}
+main header{gap:4px;justify-content:center}
+header button{font-size:13px;padding:5px 7px;min-height:36px}
+#round{font-size:14px;margin:0}
+#tabs button{font-size:15px;min-width:0;flex:1;padding:5px}
+#tabs{gap:5px}#hint,#msg{font-size:14px}
+nav article{font-size:14px;padding:6px 1px}
+#tray span{font-size:16px}#tray small{display:block;font-size:12px}#tray img{width:18px}
+#market .cost{font-size:14px}#market .cost img{width:15px}
+#market .art em{font-size:12px}
+#intro{gap:12px}#guide{padding:14px}#guide small{font-size:14px}
+}
+@media(max-width:620px){
+#round{width:100%;text-align:center}
+#market{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#market .art{min-height:94px}
+#table section{grid-template-columns:repeat(3,1fr);padding:8px}
+#table section img{width:46px}
+#tray{padding:6px 2px;gap:0}
+#tray span{font-size:15px}
+#log{padding:0;font-size:13px}
+#tabs{position:sticky;top:0;background:#03251e;z-index:3;padding:4px 0}
+#tray{position:sticky;bottom:0;z-index:2}
+#msg{flex-basis:100%}footer{justify-content:center}
+}
+@media(max-height:750px) and (min-width:801px){main{gap:6px;padding:22px 0}#market .art{min-height:11vh}}
+</style>
+<style>
+#pager{display:flex;align-items:center;justify-content:center;gap:24px}
+#pager button{min-height:36px;padding:6px 15px}
+#tray{position:static}
+@media(max-width:620px){
+#market{grid-template-rows:auto}
+#market .art{min-height:clamp(72px,12svh,124px)}
+#market strong,#market .big{width:25px;height:25px;font-size:16px}
+#market .art em{font-size:14px}
+#market .cost{font-size:16px}
+#tray small{font-size:13px}
+#tabs button{padding:6px 1px}
+#turn{font-size:19px}
+}
+@media(max-height:520px) and (min-width:621px){
+#market{grid-template-rows:auto}
+#turn{font-size:17px}
+main{gap:4px;padding:12px 0}
+#tabs button,header button,#pager button{min-height:30px;padding:3px 9px;font-size:14px}
+#table section button{padding:3px}
+#table section{padding:5px}
+#table section img{width:40px}
+#tray{padding:4px}#tray small{font-size:12px}
+#market .art{min-height:65px}
+#market .art em{font-size:12px}
+#market .cost{font-size:14px;padding:2px}
+#hint{font-size:14px}
+nav article{padding:3px}
+}
+</style><div id=intro>
+<a href="../../#/playroom">‹ MÉMOIRE　/　PLAY</a>
+<img id=hero src="cover.svg" alt="">
+<h1>JEWEL COLLECTER</h1>
+<h2>가장 이름난 보석상이 되어 보세요</h2>
+<p>한 기기를 돌아가며 사용해요.<br>12라운드 후 명성이 가장 높은 사람이 이겨요.</p>
+<div id=guide></div>
+<div id=setup>참가 인원　<button data-n=2 aria-pressed=true>2명</button><button data-n=3 aria-pressed=false>3명</button><button data-n=4 aria-pressed=false>4명</button></div>
+<button id=resume hidden>이어하기</button>
+<button id=begin class=primary>2명으로 시작</button>
+<button id=learn>자세한 규칙 보기</button>
+</div>
+<main hidden>
+<header><div><small>MÉMOIRE</small><h1>JEWEL COLLECTER</h1></div><b id=round></b><select id=count aria-label="인원"><option value=2>2인</option><option value=3>3인</option><option selected value=4>4인</option></select><button id=playHome aria-label="놀이 공간으로 돌아가기">‹ PLAY</button><button id=report>기록</button><button id=sound>소리 켜짐</button><button id=help>하는 법</button><button id=reset>시작 화면</button></header>
+<nav></nav><div id=turn aria-live=polite></div><div id=tabs><button id=shop>공방 사기</button><button id=collect>보석 모으기</button><button id=royal>주문 보기</button></div><div id=hint></div><div id=table><aside><b>왕실 주문</b><small>명성 +4 · 황금 +1</small><div id=orders></div></aside><div id=market></div><section></section></div><div id=pager hidden><button id=prev>‹ 이전</button><span id=page></span><button id=next>다음 ›</button></div><div id=tray class=line></div>
 <footer><div id=msg aria-live=polite></div><button id=cancel>취소</button><button id=go>행동 확정</button></footer><small id=log></small></main>
 <dialog id=detail><div id=info></div><form method=dialog><button>닫기</button></form></dialog>
 <script>
@@ -91,7 +207,7 @@ function card(t,c){
 }
 function create(n){
  let decks=[0,1,2].map(t=>seq(12).flatMap(()=>shuffle(seq(5)).map(c=>card(t,c))))
- return {n,step:0,players:seq(n).map(()=>({bag:[1,1,1,1,1,0],bonus:zeros(),score:0,cards:[]})),decks,market:[0,0,0,0,0,1,1,1,2,2].map(t=>decks[t].pop()),orders:shuffle(seq(5)).slice(0,n).map(c=>({c,owner:null})),log:'시작 자원 · 기본 보석 각 1개'}
+ return {n,step:0,players:seq(n).map(()=>({bag:[1,1,1,1,1,0],bonus:zeros(),score:0,cards:[]})),decks,market:[0,0,0,0,0,1,1,1,2,2].map(t=>decks[t].pop()),orders:shuffle(seq(5)).slice(0,n).map(c=>({c,owner:null})),log:'기본 보석 5종을 1개씩 가지고 시작해요.'}
 }
 const current=s=>s.players[s.step%s.n]
 function quote(p,k){
@@ -138,6 +254,7 @@ function draw(){
  $('#tray').textContent='12라운드 완료 · 기록에서 최종 순위 확인'
  document.querySelectorAll('[data-buy],[data-take],#cancel').forEach(b=>b.disabled=true)
  }else $('#cancel').disabled=false
+ updateTurn(end,idx,valid);page=0;paginate()
  if(net){
  $('#round').textContent=(end?'종료':(1+Math.floor(s.step/s.n))+'R · '+(mine()?'내 차례':(idx+1)+'번 차례'))
  if(!mine()){
@@ -212,13 +329,13 @@ function commit(){
  if(!act(s,choice))return
  let won=s.orders.findIndex((o,i)=>o.owner!==orders[i]),end=s.step===12*s.n
  historyRows.push({text:s.log,points:p.score-before,pay})
- clear();save();draw()
+ mode="buy";clear();save();draw();window.scrollTo(0,0)
  tone(end?[392,494,587,784,988,1175]:won>=0?[523,659,784,1047]:k?[392,587,784]:[659,880])
  if(!motion())return
  let dest=$('nav').children[who]
  icons.forEach((i,j)=>fly(boxes[j],i,dest,j*60))
  pulse(end?$('#msg'):$('nav .on'))
- if(won>=0)pulse($('#orders').children[won])
+ if(won>=0)pulse($('#royal'))
  if(k)$('[data-buy="'+slot+'"]').animate([{transform:'perspective(500px) rotateY(80deg)',opacity:.25},{transform:'none',opacity:1}],300)
 }
 function details(i){
@@ -261,5 +378,77 @@ function inspect(slot){
 function submitAction(){commit()}
 $('#go').onclick=submitAction
 $('#playHome').onclick=()=>location.assign('../../#/playroom')
-if(!restore())start()
+let mode='buy',size=2
+const intro=$('#intro'),board=$('main')
+$('#guide').innerHTML=imgRow(3,'보석을 모으세요','서로 다른 보석 2개 또는 황금 1개를 가져와요.')+imgRow(2,'공방을 사세요','명성을 얻고, 다음 구매부터 같은 색 보석 1개를 할인받아요.')+imgRow(5,'왕실 주문에 도전하세요','조건에 맞는 공방을 먼저 모으면 4점과 황금 1개를 받아요.')
+function imgRow(i,title,line){return '<div>'+img(i)+'<span><b>'+title+'</b><small>'+line+'</small></span></div>'}
+function guide(){
+ show('<h2>한 차례에 한 가지 행동</h2><b>보석 모으기</b><p>'+img(1)+' 사파이어와 '+img(3)+' 루비처럼 다른 색 두 개를 골라요. 또는 아무 색이나 대신하는 '+img(5)+' 황금 하나를 골라요. 가져오기를 누르면 다음 사람 차례예요.</p><b>공방 사기</b><p>카드 왼쪽 위 숫자는 명성, 오른쪽 위 보석은 영구 할인, 아래는 가격이에요. 예를 들어 '+img(2)+' 공방이 한 장이면 '+img(2)+' 2개가 필요한 구매에 1개만 내요. 모자란 보석은 황금으로 자동 결제돼요.</p><b>왕실 주문</b><p>표시된 색의 공방을 2장과 1장 모으면 구매할 때 먼저 달성한 주문 한 건이 자동 완성돼요. 공방은 그대로 남아요.</p>모두 12번씩 행동해요. 가장 높은 명성이 같으면 공동 우승이에요.')
+}
+$('#learn').onclick=$('#help').onclick=guide
+function menu(){
+ board.hidden=true;intro.hidden=false
+ $('#resume').hidden=!s?.step||s.step>=12*s.n
+ if(!$('#resume').hidden)$('#resume').textContent='이어하기 · '+s.n+'명 · '+(1+Math.floor(s.step/s.n))+'라운드'
+ window.scrollTo(0,0)
+}
+$('#setup').onclick=e=>{
+ if(!e.target.dataset.n)return
+ size=+e.target.dataset.n
+ document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===size))
+ $('#begin').textContent=size+'명으로 시작'
+}
+function enter(fresh){
+ if(fresh&&!$('#resume').hidden&&!confirm('저장된 경기를 지우고 새로 시작할까요?'))return
+ intro.hidden=true;board.hidden=false;mode='buy'
+ if(fresh){$('#count').value=size;start()}else{clear();draw()}
+ window.scrollTo(0,0)
+}
+$('#begin').onclick=()=>enter(true)
+$('#resume').onclick=()=>enter(false)
+$('#reset').onclick=menu
+function change(next){mode=next;clear();draw()}
+$('#shop').onclick=()=>change('buy')
+$('#collect').onclick=()=>change('take')
+$('#royal').onclick=()=>show('<h2>왕실 주문</h2>각 색의 공방을 2장과 1장 모으세요. 먼저 완성하면 명성 4점과 황금 1개를 받아요.'+s.orders.map(o=>'<article>'+img(o.c)+' '+current(s).bonus[o.c]+'/2　'+img((o.c+1)%5)+' '+current(s).bonus[(o.c+1)%5]+'/1　'+(o.owner===null?'진행 중':(o.owner+1)+'번 완료')+'</article>').join(''))
+function updateTurn(end,idx,valid){
+ let ready=$('#market .ready'),buy=mode==='buy'
+ 
+ $('#turn').textContent=end?'최종 결과':(idx+1)+'번 차례 · 한 가지 행동을 고르세요'
+ $('#shop').classList.toggle('active',buy)
+ $('#collect').classList.toggle('active',!buy)
+ $('#shop').textContent='공방 사기 '+document.querySelectorAll('#market .ready').length
+ $('#shop').disabled=false
+ $('#market').hidden=!buy||end
+ $('section').hidden=buy||end
+ $('#tabs').hidden=$('#hint').hidden=end
+ $('#hint').textContent=buy?'구매 가능 카드를 눌러 가격을 확인하세요.':(ready?'':'지금 살 수 있는 공방이 없어요. ')+'다른 색 2개 또는 황금 1개를 고르세요.'
+ $('#go').hidden=$('#cancel').hidden=buy||end
+ $('#go').textContent='가져오기'
+ $('#msg').hidden=buy&&!end
+ if(!buy&&!end&&!choice.take.length)$('#msg').textContent='보석을 선택하고 가져오기를 누르세요.'
+ if(!end&&buy)$('#market').prepend(...[...document.querySelectorAll('#market .ready')].sort((a,b)=>+a.dataset.buy- +b.dataset.buy))
+ if(!end&&buy&&s.step===0)$('#hint').textContent='첫 수 추천 · 첫 번째 채굴소를 눌러 보세요. 보석 2개로 명성 1점을 얻어요.'
+ if(!end&&buy&&!$('#market').firstChild.classList.contains('ready'))$('#hint').textContent='지금은 살 수 있는 카드가 없어요. 보석 모으기를 눌러 주세요.'
+}
+let page=0
+function paginate(){
+ const cards=[...document.querySelectorAll('#market button')]
+ let per=matchMedia('(max-width:620px)').matches?4:matchMedia('(max-height:520px)').matches?5:10
+ let total=Math.ceil(cards.length/per)
+ page=Math.max(0,Math.min(page,total-1))
+ cards.forEach((b,i)=>b.hidden=Math.floor(i/per)!==page)
+ $('#pager').hidden=total===1||$('#market').hidden
+ $('#page').textContent=(page+1)+' / '+total
+ $('#prev').disabled=page===0;$('#next').disabled=page===total-1
+ if(mode==='buy'&&cards.some(c=>c.classList.contains('ready'))){
+ $('#hint').textContent=page?'카드를 눌러 가격과 부족한 보석을 확인하세요.':s.step?'구매 가능 카드를 눌러 가격을 확인하세요.':'첫 번째 채굴소를 눌러 보세요. 보석 2개로 명성 1점을 얻어요.'
+ }
+}
+$('#prev').onclick=()=>{page--;paginate()}
+$('#next').onclick=()=>{page++;paginate()}
+window.addEventListener('resize',()=>{if(!board.hidden)paginate()})
+restore()
+menu()
+
 </script></html>
