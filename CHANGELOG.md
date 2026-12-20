@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · codex/jewel — 왕실 박람회 2~4인 로컬 경기 추가
+
 - 2026-12-20 · ChatGPT · codex/jewel — 독립형 JEWEL 자원·턴 연습 화면 추가
 
 AI 작업 기록입니다. 새 항목은 맨 위에 추가합니다.
