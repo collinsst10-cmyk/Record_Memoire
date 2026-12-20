@@ -5,7 +5,7 @@
  *  - 감정 표현: 상태 판의 내 이름을 누르면 말 여덟 개 → 상대 얼굴 옆 말풍선. 서버 명령 `emote`(판 · 버전은 그대로).
  *  - 순간 알림: 내 차례 · 세트 완성 · 승리까지 한 세트(띠 한 줄, 잠깐).
  *  - 돈의 움직임: 은행에 넣거나 지불하면 +$ · −$ 숫자가 떠오르고 동전이 건너감.
- *  - 승패 화면: VICTORY / DEFEAT · 완성한 세트 메달 · 이 판 숫자(계산만) · 연승 · 한 판 더.
+ *  - 승패 화면: VICTORY / DEFEAT · 한 줄 요약 · 세트 경주(3세트 칸) · 이 판 숫자(계산만) · 지금까지 전적 · 연승 · 한 판 더.
  * 화면(views/capital.js)은 see(판) · overHtml(…) · bind(…) 만 부름. 저장하는 것 없음.
  */
 (function () {
@@ -149,13 +149,14 @@
     const one = (s) => `<span class="cj-vs__p${e.first === s ? " is-first" : ""}${s === g.me ? " is-me" : ""}"><i>${esc((g.players[s] ? g.players[s].name : "").slice(-2))}</i><b>$${esc(e.values[e.picks[s]])}</b>${e.first === s ? "<em>선공</em>" : ""}</span>`;
     put("cj-vs", `<span class="cj-vs__in">${one(g.me)}<strong>VS</strong>${one(1 - g.me)}</span>`, 2200);
   }
-  // 승부가 난 순간: 화면이 번쩍 → 완성한 세트 색 세 개가 가운데 모임 → (조금 뒤) 승패 화면
+  // 승부가 난 순간 (v6.5.1 사용자 「너무 툭 끝난다 · 게임판을 볼 시간도」): 판을 덮지 않고 한 번 번쩍 + (이기면) 동전 비.
+  // 「GAME SET」 띠 · 판 둘러보기 · 「결과 보기」 단추는 overHtml 의 endHtml 이 그림(다시 그려도 이어지게).
   let freshWin = null;
   function finish(g, e) {
     freshWin = g.id;
-    const mine = e.seat === g.me, cs = (e.colors || []).slice(0, K().RULES.setsToWin);
-    put(`cj-finish${mine ? " is-win" : " is-lose"}`, `<span class="cj-finish__in">${cs.length && !e.byResign ? `<span class="cj-finish__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}<b>${e.byResign ? "기권" : `${cs.length} SETS`}</b></span>`, 1500);
-    if (mine) setTimeout(rain, 500);
+    const mine = e.seat === g.me;
+    put(`cj-blink${mine ? " is-win" : " is-lose"}`, "", 900);
+    if (mine) setTimeout(rain, 700);
     buzz(mine ? [60, 40, 60, 40, 120] : 120);
   }
 
@@ -196,6 +197,13 @@
       trayAt = Date.now();
       bubble(g, g.me, k);          // 내 말은 바로 보이고, 상대에게는 서버를 거쳐
       H.send(k);
+      return;
+    }
+    if (e.target.closest && e.target.closest("[data-over-show]")) {
+      e.stopPropagation();
+      if (endView) { endView.stage = "over"; endView.fresh = true; }
+      sound("pick");
+      if (H && H.draw) H.draw();
       return;
     }
     if (e.target.closest && e.target.closest("[data-emote-open]")) { e.stopPropagation(); openTray(); return; }
@@ -269,6 +277,8 @@
     const now = [g.sets[0].slice(), g.sets[1].slice()];
     const pl = play(), near = K().RULES.setsToWin - 1, live = g.phase === "play";
     if (pl) { layer(); pl.classList.toggle("is-mp-me", live && now[g.me].length === near); pl.classList.toggle("is-mp-op", live && now[1 - g.me].length === near); }
+    const look = !!(pl && g.phase === "over" && endView && endView.id === g.id && endView.stage === "board");
+    if (pl) { pl.classList.toggle("is-gameset", look); pl.classList.toggle("is-gs-me", look && g.winner === g.me); pl.classList.toggle("is-gs-op", look && g.winner !== g.me); }
     const prev = seen && seen.id === g.id && seen.me === g.me ? seen.sets : null;
     seen = { id: g.id, me: g.me, sets: now };
     if (!prev || g.phase === "over") return;
@@ -287,12 +297,39 @@
     });
   }
 
-  /* ---------- 승패 화면 ---------- */
+  /* ---------- 승패 화면 (v6.5.1 사용자 「완료 화면 개선 발전 시켜봐」) ----------
+   * 왼쪽: 결과 · 한 줄 요약 · 세트 경주(승리 조건 3세트 — 두 사람 칸, 모자란 칸은 빈 자리)
+   * 오른쪽: 이 판 숫자(턴 · 부동산 · 은행) · 「지금까지 전적」(이번 판 결과와 헷갈리지 않게 이름 붙임)
+   * 승리 = 금빛 빛살 · 금 테 / 패배 = 차분한 회청색 종이 · 빛살 없음 */
   const sumOf = (ids) => ids.reduce((a, id) => a + K().CARDS[id].value, 0);
-  function medal(gr) {
-    const id = gr.cards.find((x) => K().CARDS[x].kind === "prop");
+  function medal(gr, i) {
+    const id = gr && gr.cards.find((x) => K().CARDS[x].kind === "prop");
     const p = id != null && JJ.capitalCards ? JJ.capitalCards.of(K(), id) : null;
-    return `<span class="cj-medal" data-c="${esc(gr.color)}" style="--i:${medal.i++}" title="${esc(K().COLORS[gr.color].name)}">${p ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
+    return `<span class="cj-medal" data-c="${esc(gr.color)}" style="--i:${i}" title="${esc(K().COLORS[gr.color].name)}">${p ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
+  }
+  // 세트 경주 한 줄: 이름 · 칸 3개(완성 세트 메달 / 빈 자리) · n/3
+  function raceRow(g, s, label, base) {
+    const need = K().RULES.setsToWin, cs = g.sets[s].slice(0, need);
+    const grOf = (c) => g.field[s].find((x) => x.complete && x.color === c) || { color: c, cards: [] };
+    const slots = Array.from({ length: need }, (_, i) => (cs[i] ? medal(grOf(cs[i]), base + i) : `<i class="cj-slot" style="--i:${base + i}" aria-hidden="true"></i>`)).join("");
+    return `<div class="cj-race${s === g.winner ? " is-lead" : ""}" role="img" aria-label="${esc(label)} 완성 세트 ${cs.length}/${need}"><span class="cj-race__n">${esc(label)}</span><span class="cj-race__slots">${slots}</span><b class="cj-race__c">${cs.length}<small>/${need}</small></b></div>`;
+  }
+  // 게임 끝 → 판 둘러보기 단계: 가운데 「GAME SET」 띠가 쾅 → 위로 작게 물러남, 이긴 사람의 완성 세트가 빛나고, 아래 「결과 보기」
+  // 막 끝난 판만(승리 기록이 20초 안, 또는 이 기기에서 승부 순간을 봄) — 다시 들어오면 바로 승패 화면.
+  let endView = null;   // { id, stage: "board" | "over" }
+  function endStage(g, winEv) {
+    if (endView && endView.id === g.id) return endView.stage;
+    const fresh = freshWin === g.id || (winEv && winEv.t && Date.now() - winEv.t < 20000);
+    endView = { id: g.id, stage: fresh ? "board" : "over" };
+    return endView.stage;
+  }
+  function endHtml(g, won, resign) {
+    const w = g.winner, nm = g.players[w] ? g.players[w].name : "";
+    const cs = g.sets[w].slice(0, K().RULES.setsToWin);
+    return `<div class="cj-end ${won ? "is-win" : "is-lose"}" role="status" aria-live="polite">
+      <div class="cj-end__band"><span class="cj-end__in"><b>GAME SET</b><em>${esc(nm)} 승리${resign ? " · 기권" : ""}</em>${cs.length && !resign ? `<span class="cj-end__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}</span></div>
+      <button class="cj-end__go" type="button" data-over-show>결과 보기<i aria-hidden="true">›</i></button>
+    </div>`;
   }
   // rv: 방 화면(past · stats), rec: { me:{w,l}, other:{w,l}, any }
   function overHtml(g, rv, rec) {
@@ -300,34 +337,46 @@
     const name = (s) => (g.players[s] ? g.players[s].name : "");
     const winEv = g.log.slice().reverse().find((e) => e.type === "win");
     const resign = !!(winEv && winEv.byResign);
-    const full = g.field[w].filter((x) => x.complete);
-    const seenC = {}, medals = full.filter((x) => (seenC[x.color] ? false : (seenC[x.color] = 1)));
-    medal.i = 0;
+    if (endStage(g, winEv) === "board") return endHtml(g, won, resign);
+    const need = K().RULES.setsToWin, mine = g.sets[me].length, turns = g.turn ? g.turn.n : 0;
     // 연승: 지난 경기(최근 다섯 판)에서 같은 사람이 이어서 이긴 수 + 이번 판
     const email = g.players[w] && g.players[w].email;
     let streak = 1;
     const past = (rv && rv.past) || [];
     for (let i = past.length - 1; i >= 0; i--) { if (past[i].result === "win" && past[i].winner === email) streak++; else if (past[i].result === "win") break; }
+    // 판 요약 한 줄
+    const left = Math.max(0, need - mine);
+    const sum = resign ? (won ? "상대가 기권해서 이겼어요" : "기권으로 끝난 판이에요")
+      : won ? `${turns ? turns + "턴 만에 " : ""}${need}세트를 먼저 모았어요`
+      : left === 1 ? "한 세트 차이였어요. 아깝다!" : `승리까지 ${left}세트가 모자랐어요`;
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => sumOf(g.bank[s]);
-    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${freshWin === g.id ? " is-fresh" : ""}"><div class="cj-over__box">
-      <p class="cj-over__k">CAPITAL DEAL</p>
-      <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
-      <p class="cj-over__s">${esc(name(w))} 승리${resign ? " · 상대 기권" : ""}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
-      ${medals.length ? `<p class="cj-over__medals">${medals.map(medal).join("")}</p>` : ""}
-      <dl class="cj-over__stats" aria-label="이 판 숫자">
-        <div class="cj-over__head"><dt>${g.turn ? `${g.turn.n}턴` : ""}</dt><dd>나</dd><dd>${esc(name(op))}</dd></div>
-        ${row("세트", g.sets[me].length, g.sets[op].length)}${row("부동산", props(me), props(op))}${row("은행 $", money(me), money(op))}
-      </dl>
-      ${rec && rec.any ? `<p class="cj-over__rec"><span>나</span><b>${rec.me.w}</b><em>:</em><b>${rec.other.w}</b><span>${esc(name(op))}</span></p>` : ""}
+    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
+      <div class="cj-over__main">
+        <p class="cj-over__k">CAPITAL DEAL</p>
+        <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
+        <p class="cj-over__s">${esc(name(w))} 승리${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
+        <p class="cj-over__sum">${esc(sum)}</p>
+        <div class="cj-over__race" aria-label="세트 경주 · ${need}세트를 먼저 모으면 승리">
+          <p class="cj-over__goal">${need}세트 먼저 모으면 승리</p>
+          ${raceRow(g, me, "나", 0)}${raceRow(g, op, name(op), need)}
+        </div>
+      </div>
+      <div class="cj-over__side">
+        <dl class="cj-over__stats" aria-label="이 판 숫자">
+          <div class="cj-over__head"><dt>이번 판${turns ? ` · ${turns}턴` : ""}</dt><dd>나</dd><dd>${esc(name(op))}</dd></div>
+          ${row("부동산", props(me), props(op))}${row("은행 $", money(me), money(op))}
+        </dl>
+        ${rec && rec.any ? `<div class="cj-over__rec" aria-label="지금까지 전적 · 나 ${rec.me.w}승 · ${esc(name(op))} ${rec.other.w}승"><p class="cj-over__rk">지금까지 전적</p><p class="cj-over__rv"><span>나</span><b>${rec.me.w}</b><small>승</small><em>·</em><b>${rec.other.w}</b><small>승</small><span>${esc(name(op))}</span></p></div>` : ""}
+      </div>
       <p class="cj-over__btns"><button class="btn btn--primary" type="button" data-again-play>한 판 더</button><button class="btn btn--ghost" type="button" data-close-play>로비로</button></p>
     </div></div>`;
   }
 
   JJ.capitalJuice = {
     EMOTES,
-    bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; },
+    bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
     see, overHtml,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',

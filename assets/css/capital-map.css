@@ -679,3 +679,8 @@
 .cap-dealfly > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: none !important; animation: none !important; }
 .cap-dealfly__back { transform: rotateY(180deg) !important; border-radius: 8px; box-shadow: 0 10px 22px rgba(0, 0, 0, .45); }
 .cap-dealfly__front { box-shadow: 0 0 0 2px rgba(243, 214, 140, .9), 0 0 22px 6px rgba(243, 214, 140, .45), 0 14px 26px rgba(0, 0, 0, .45); }
+/* v6.5.1 「진짜 카드 받는 것처럼」: 판 위 그림자(높이감) · 뒤집힐 때 앞면을 스치는 빛 · 저사양 2D */
+.cap-dealshade { position: fixed; left: 0; top: 0; z-index: 997; pointer-events: none; border-radius: 12px; background: radial-gradient(closest-side, rgba(6, 10, 20, .7), rgba(6, 10, 20, .38) 55%, rgba(6, 10, 20, 0)); will-change: transform, opacity; }
+.cap-dealfly__gloss { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 8px; pointer-events: none; }
+.cap-dealfly__gloss b { position: absolute; top: -10%; bottom: -10%; left: 0; width: 45%; background: linear-gradient(90deg, rgba(255, 250, 230, 0), rgba(255, 250, 230, .38) 50%, rgba(255, 250, 230, 0)); will-change: transform; }
+.cap-dealfly.is-lite .cap-dealfly__front { box-shadow: 0 10px 20px rgba(0, 0, 0, .45); }

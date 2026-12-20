@@ -165,7 +165,7 @@ ok("감정 표현: 판 · 버전은 그대로, 두 사람에게 이벤트만 · 
   assert.strictEqual(s.call(U, { op: "cmd", cid: "e4", ver: 0, cmd: { t: "emote", k: C.RULES.emotes } }).error, "bad_request");
   assert.strictEqual(s.call(U, { op: "cmd", cid: "e5", ver: 0, cmd: { t: "emote", k: 1.5 } }).error, "bad_request");
   assert.strictEqual(s.call(X, { op: "cmd", cid: "e6", ver: 0, cmd: { t: "emote", k: 1 } }).error, "forbidden");
-  const g2 = G(s, U), disc = g2.hand.length > 7 ? g2.hand.slice(0, g2.hand.length - 7) : [];
+  const g2 = G(s, U), disc = g2.hand.length > C.RULES.handLimit ? g2.hand.slice(0, g2.hand.length - C.RULES.handLimit) : [];
   assert.ok(!s.call(U, { op: "cmd", cid: "e7", ver: g2.ver, cmd: { t: "end", discard: disc } }).error);
   assert.ok(C.census(st(s)).ok);
 });
@@ -242,7 +242,7 @@ ok("차례 시간제한 60초(v6.1): 넘기면 저절로 차례 끝 · 마감 �
   const g2 = st(s);
   assert.strictEqual(g2.turn.seat, 1 - seat, "차례가 넘어감");
   assert.ok(g2.log.some((e) => e.type === "end" && e.auto && e.seat === seat), "자동 끝 기록");
-  assert.ok(g2.hands[seat].length <= C.RULES.handLimit, "7장 이하");
+  assert.ok(g2.hands[seat].length <= C.RULES.handLimit, "한도 이하");
   assert.ok(C.census(g2).ok);
 });
 ok("호텔: 주택 없이 완성 세트에 바로(+$4) · 주택과 함께면 +$7 · 같은 건물 두 번 안 됨", () => {
@@ -562,7 +562,7 @@ function bot(s, u, seat, rng) {
     tries.sort(() => rng() - 0.5);
     for (const t of tries) { const r = send(t); if (!r.error) return true; assert.notStrictEqual(r.error, "server_error", r.message); }
   }
-  const extra = g.hand.length - 7;
+  const extra = g.hand.length - C.RULES.handLimit;
   const r = send({ t: "end", discard: extra > 0 ? g.hand.slice(0, extra) : [] });
   assert.ok(!r.error, "턴 끝 실패: " + r.message);
   return true;
@@ -611,17 +611,18 @@ ok("재접속: 새 기기(저장본만)에서 같은 손패 · 같은 방어 창
   assert.strictEqual(fresh.pending.window.deadline, v1.pending.window.deadline);
 });
 
-ok("버린 덱 재셔플 · 턴 시작 2장(빈손 5장) · 7장 초과는 골라서 버림", () => {
+ok("버린 덱 재셔플 · 턴 시작 2장(빈손 5장) · 한도 초과는 골라서 버림", () => {
   const g = C.create([J, O], 42, 0);
   C.apply(g, 0, { t: "pick", slot: 0 }, 0);
   C.apply(g, 1, { t: "pick", slot: 1 }, 0);
   const a = g.turn.seat, b = 1 - a;
   assert.strictEqual(g.hands[a].length, 7);
-  g.hands[a].push(g.deck.pop(), g.deck.pop()); // 9장
+  assert.strictEqual(C.RULES.handLimit, 8);     // 사용자 2026-12-20 「한도는 8장」
+  g.hands[a].push(g.deck.pop(), g.deck.pop(), g.deck.pop()); // 10장
   g.discard = g.deck.splice(3);                 // 덱 3장만
   assert.throws(() => C.apply(g, a, { t: "end" }, 1), /2장을 골라/);
   C.apply(g, a, { t: "end", discard: g.hands[a].slice(0, 2) }, 1);
-  assert.strictEqual(g.hands[a].length, 7);
+  assert.strictEqual(g.hands[a].length, 8);
   assert.strictEqual(g.hands[b].length, 7);     // 5 + 2
   assert.strictEqual(g.deck.length, 1);
   g.discard = g.discard.concat(g.hands[a]);     // 빈손이면 5장 — 덱 1장 + 재셔플
@@ -837,7 +838,7 @@ console.log(`통과 ${pass}개`);
     if (me === O) call(O, { op: "hello", sid: "dev-o" });
     pushes.length = 0;
     const g2 = call(me, { op: "state" }).capital.room.game;
-    const disc = g2.hand.length > 7 ? g2.hand.slice(0, g2.hand.length - 7) : [];
+    const disc = g2.hand.length > C.RULES.handLimit ? g2.hand.slice(0, g2.hand.length - C.RULES.handLimit) : [];
     r = call(me, { op: "cmd", sid: me === J ? "dev-1" : "dev-o", cid: "p2", ver: g2.ver, cmd: { t: "end", discard: disc } });
     assert.ok(r.ok, r.error);
     const ev = Object.keys(pushes[0].body).filter((k) => k.startsWith("capital/game/events/"));
