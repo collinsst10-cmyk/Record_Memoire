@@ -228,7 +228,7 @@
      효과음과 따로 켜고 끔 · 고른 곡은 이 기기에만 기억(기본 켜짐 · 첫 곡). PLAY 화면(대기 화면 포함)에 있는 동안 울림
      (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작.
      파일은 <audio> 로 흘려 들음(아래 v6.3.6 설명). */
-  const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track";
+  const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode";
   const TRACKS = [
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
     // v6.3.13 (사용자 「판권없는 배경음악 · 게임 분위기에 어울리는」) — archive.org 의 CC0 · 퍼블릭 도메인 연주, 출처는 README
@@ -241,6 +241,19 @@
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();
   let bgmWant = false, bgmEl = null, bgmPlaying = false;
+  /* 반복 방식 (사용자 2026-12-20 「전곡 반복, 선택곡 반복」, v6.3.13): "all" = 곡이 끝나면 목록의 다음 곡(마지막 뒤엔 첫 곡),
+     "one" = 고른 곡만 계속. 이 기기에만 기억 · 기본은 전곡 반복. 바뀐 곡은 "jj:bgm" 이벤트로 알림(고르기 창 표시). */
+  let bgmMode = (() => { try { return localStorage.getItem(MODE_KEY) === "one" ? "one" : "all"; } catch (e) { return "all"; } })();
+  function bgmNext() {
+    if (bgmMode !== "all" || !bgmPlaying || !bgmEl) return;
+    const i = TRACKS.findIndex((t) => t.id === bgmTrack);
+    const t = TRACKS[(i + 1) % TRACKS.length];
+    bgmTrack = t.id; keep(TRACK_KEY, t.id);
+    bgmEl.src = t.src; bgmEl.dataset.id = t.id;
+    const p = bgmEl.play();   // 이미 손가락으로 한 번 켠 같은 <audio> 라 아이폰도 이어서 재생
+    if (p && p.catch) p.catch(() => { bgmPlaying = false; });
+    try { window.dispatchEvent(new CustomEvent("jj:bgm", { detail: { track: t.id } })); } catch (e) {}
+  }
   /* 아이폰(사용자 2026-12-20 「노래 안들려」, v6.3.6): WebAudio 로 흘리면 소리가 막히거나 아주 작아서
      그냥 <audio> 하나로 재생 — 파일 자체를 알맞은 크기(-18 LUFS)로 맞춰 둠, 아이폰은 audio.volume 을 무시.
      재생은 반드시 손가락을 뗀 순간(click · touchend)의 처리 안에서 바로 play() — setTimeout · pointerdown 은 아이폰이 막음. */
@@ -255,7 +268,8 @@
     if (bgmPlaying || !bgmOn || !bgmWant || document.hidden) return;
     session(true);
     const t = TRACKS.find((x) => x.id === bgmTrack) || TRACKS[0];
-    if (!bgmEl) { bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto"; bgmEl.setAttribute("playsinline", ""); bgmEl.volume = 0.7; }
+    if (!bgmEl) { bgmEl = new Audio(); bgmEl.preload = "auto"; bgmEl.setAttribute("playsinline", ""); bgmEl.volume = 0.7; bgmEl.addEventListener("ended", bgmNext); }
+    bgmEl.loop = bgmMode === "one" || TRACKS.length < 2;
     if (bgmEl.dataset.id !== t.id) { bgmEl.src = t.src; bgmEl.dataset.id = t.id; }
     bgmPlaying = true;
     const p = bgmEl.play();
@@ -288,6 +302,11 @@
       bgmStart();   // 누른 순간 바로(아이폰)
     },
     off() { if (bgmOn) bgm.toggle(); },
+    mode: () => bgmMode,
+    setMode(m) {
+      bgmMode = m === "one" ? "one" : "all"; keep(MODE_KEY, bgmMode);
+      if (bgmEl) bgmEl.loop = bgmMode === "one" || TRACKS.length < 2;
+    },
   };
 
   window.JJ = window.JJ || {};

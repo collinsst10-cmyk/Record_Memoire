@@ -1832,6 +1832,16 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 /* v6.3.13 곡이 여섯 개로 늘어남: 곡 이름이 전역 b 색(네이비)을 받아 네이비 창에서 안 보이던 것 고침 ·
    휴대폰 가로(낮은 화면)에서는 두 줄로 나눠 한눈에 */
 .cap-tunes__tx b { color: inherit; }
+/* 반복 방식 · 끄기 한 줄 (사용자 「끄기 버튼은 좀 더 잘 보이게 · 전곡 반복, 선택곡 반복」) — 끄기 = 게임의 「취소」와 같은 와인 알약 */
+.cap-tunes__state { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgb(255 247 214 / .14); font-size: .72rem; letter-spacing: .04em; color: var(--cloud-puff); vertical-align: middle; }
+.cap-tunes__bar { display: flex; align-items: center; gap: 8px; }
+.cap-tunes__seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / .22); }
+.cap-tunes__mode, .cap-tunes__off { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.cap-tunes__mode { padding: 0 10px; background: none; color: rgb(255 247 214 / .72); }
+.cap-tunes__mode.is-on { background: rgb(255 247 214 / .16); color: var(--sunwashed); box-shadow: inset 0 0 0 1px rgb(255 224 138 / .55); }
+.cap-tunes__off { flex: none; padding: 0 18px 0 14px; background: radial-gradient(circle at 35% 30%, #C4535A, #9A2C34 55%, #6E1A22); color: #FFF7D6; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .6), inset 0 0 0 1.5px rgb(255 247 214 / .35); }
+.cap-tunes__off.is-off { background: var(--sunwashed); color: var(--navy); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5); }
+.cap-tunes__mode svg, .cap-tunes__off svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (orientation: landscape) and (max-height: 520px) {
   .cap-tunes { width: min(94vw, 680px); }
   .cap-tunes__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
