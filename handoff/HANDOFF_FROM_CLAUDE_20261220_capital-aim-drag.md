@@ -6,3 +6,4 @@
 - 쪽이 바뀐 메달(맞교환 · 강탈 · 인수 결과)은 `flipFirst/flipPlay` → `travel()` 이 호를 그리며 건너감(두 사람 화면 모두).
 - 끌기: 경기판 손패는 `touch-action: none` + 어느 방향이든 꺼냄, 손패 줄 위에서 놓으면 판 어디든 `freeOptions`(돈 = 은행 · 부동산 = 내 판 · 액션 = 효과), 판 테두리가 금빛(`is-lifted`).
 - 확인: 로컬 `#play--demo`(손패에 강제 거래 추가) 휴대폰 가로 터치 끌기 · 고르기 · 전환, check.sh · test-capital 통과. 실기기 손맛은 준호 확인.
+- 기록함 비중 줄임(사용자 「히스토리 비중을 더 줄여」): capital-map.css 맨 아래 --tray-h 50svh · --trw 좁게.

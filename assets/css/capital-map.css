@@ -550,3 +550,7 @@
 }
 /* 경기판 손패는 넘기지 않으므로(한 줄에 다 들어감) 손가락 끌기는 모두 카드 꺼내기로 — 옆으로 끌어도 브라우저가 가로채지 않게 */
 .cap-play.is-map .cap-hand .cap-card[data-hand] { touch-action: none; }
+
+/* 기록함 비중 줄이기 (사용자 2026-12-20 「히스토리 부분은 비중을 더 줄여줘」): 높이 약 ¾ · 너비는 카드에 꼭 맞게 — 판(부동산)이 그만큼 넓어짐 */
+.cap-play.is-map { --tray-h: min(50svh, calc(100svh - 2 * var(--fr) - 2 * var(--ph) - 16px)); --trw: clamp(46px, 12svh, 104px); }
+@media (max-height: 520px) { .cap-play.is-map { --trw: clamp(44px, 12svh, 70px); --tp: clamp(5px, 1.4svh, 10px); } }
