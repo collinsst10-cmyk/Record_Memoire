@@ -12,7 +12,7 @@
 | 만능 와일드 | 1 | 2 | 카드 앞면 통째 `wild/card/wild-all.webp`(돌리지 않음) · 가운데 그림 `wild/all-wild.webp`(실패 시 코드 앞면) | 확정 |
 | 임대료(두 색) | 5 | 10 | 카드 앞면 통째 `rent/card/rent-{도시}-{도시}.webp` 600×900 (Memoire-Rent-Back.zip, 2026-12-20, v6.3.4) — 금액 · RENT 원 · 대상 · 설명이 그림 안. 코드 앞면은 그림 실패 시만 | 확정 |
 | 만능 임대료 | 1 | 3 | 카드 앞면 통째 `rent/card/rent-all.webp` (같은 ZIP) — 코드 앞면은 그림 실패 시만 | 확정 |
-| 새 액션(경매 · 보험 · 철거) | 3 | 6 | 동물 그림 `actions/{owl,hedgehog,rhino}.webp`(사용자 ChatGPT 그림, 768px) + 코드 틀(배지 · 이름 · 설명, `whole: false`). 카드 앞면 통째 그림(600×900)이 오면 `actions/card/` 에 같은 이름으로 넣고 `whole` 을 뺌 | 그림 확정 · 틀은 코드 |
+| 새 액션(경매 · 보험 · 철거) | 3 | 6 | 카드 앞면 통째 `actions/card/{auction,guard,demolish}.webp` 600×900 + 동물 그림 `actions/{owl,hedgehog,rhino}.webp` 768px (사용자 Memoire-Capital.zip, 2026-12-20) — 통째 그림 이름은 `capital-cards.js` 의 `cardArt` | 확정 |
 | 뒷면 | 1 | 112 | `card-back.webp` 600×900 (같은 ZIP, 딥 그린 · MC 모노그램) — 덱 · 상대 손패 · 선공 고르기 · 로딩 · 뽑기 연출(`.cap-back`). 예전 `card-back.svg` 는 보관만 | 확정 |
 
 ## 그림 요청 (ChatGPT 제작 → 이 이름으로 넣고 capital-cards.js 의 `ready: true`)

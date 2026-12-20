@@ -60,13 +60,13 @@
       desc: "완성한 도시 세트에 지으면 임대료가 $3 오릅니다." },
     hotel: { art: "bear", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
       desc: "주택이 있는 도시 세트에 지으면 임대료가 $4 더 오릅니다." },
-    // 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」) — 동물 그림만 받음(ChatGPT, 카드 틀 없음)
-    //   → whole: false = 카드 앞면 통째 그림 없이 코드 틀(배지 · 이름 · 설명) + 가운데 동물 그림. 통째 그림이 오면 actions/card/{art}.webp 넣고 whole 을 뺌.
-    auction: { art: "owl", whole: false, name: "경매", bank: 2, badge: "#27624F", icon: "gavel", hint: "망치",
+    // 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」) — 사용자 Memoire-Capital.zip(ChatGPT 그림):
+    //   카드 앞면 통째 actions/card/{cardArt}.webp(600×900) + 동물 그림 actions/{art}.webp(768). 통째 그림 파일 이름이 동물 이름과 달라 cardArt 로 따로 적음.
+    auction: { art: "owl", cardArt: "auction", name: "경매", bank: 2, badge: "#27624F", icon: "gavel", hint: "망치",
       desc: "덱에서 부동산 한 장을 뒤집고 둘이 몰래 입찰합니다. 높은 쪽이 가져가고 건 돈을 상대에게 냅니다." },
-    guard: { art: "hedgehog", whole: false, name: "보험", bank: 3, badge: "#344E72", icon: "umbrella", hint: "우산",
+    guard: { art: "hedgehog", cardArt: "guard", name: "보험", bank: 3, badge: "#344E72", icon: "umbrella", hint: "우산",
       desc: "내 앞에 깔아 둡니다. 강탈 · 맞교환 · 매수 · 철거를 한 번 막고 사라집니다." },
-    demolish: { art: "rhino", whole: false, name: "철거", bank: 3, badge: "#781C27", icon: "wreck", hint: "철거 공",
+    demolish: { art: "rhino", cardArt: "demolish", name: "철거", bank: 3, badge: "#781C27", icon: "wreck", hint: "철거 공",
       desc: "상대 미완성 세트의 부동산 한 장이나 건물 하나를 부숩니다." },
   };
   // 돈 6종 · 와일드 · 렌트 · 뒷면 (2026-12-19 「카드 디자인 완성」) — 그림 없이 코드(CSS · SVG)로 그리는 카드.
@@ -111,7 +111,7 @@
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art && a.whole !== false ? ACT_IMG + "card/" + a.art + ".webp" : null } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
   function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }
