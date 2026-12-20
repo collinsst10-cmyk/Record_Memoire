@@ -488,3 +488,20 @@
 /* 금액 종류가 많으면(6가지 이상) 더미를 작게 — 가능하면 한 줄 */
 .cap-vault__piles.is-many { --ch: clamp(96px, 26dvh, 170px); gap: 14px 14px; }
 @media (max-height: 520px) { .cap-vault__piles.is-many { --ch: clamp(84px, 28dvh, 130px); } }
+
+/* ---------- 기록함: 카드 전체를 그대로 (사용자 2026-12-20 「카드 이리저리 잘려서 별로 · 작아 보여도 전체 다」) ----------
+ * 칸 높이 = 카드 높이(가로 : 세로 = 2 : 3), 너비는 높이에 맞춰 가운데. 잘라 보이는 액자 테 · 윗부분 자르기는 쓰지 않음. */
+.cap-play.is-map {
+  --th: min(calc(var(--thw) * 1.5), calc((var(--tray-h) - 2 * var(--tp) - 3 * var(--tg) - var(--tb)) / 4));
+  --tpw: calc(var(--th) / 1.5);
+}
+.cap-play.is-map .cap-hist li { justify-content: center; }
+.cap-play.is-map .cap-hist__pic {
+  width: var(--tpw); height: var(--th); border: 0; background: none; overflow: visible;
+  border-radius: calc(var(--tpw) * .08);
+}
+.cap-play.is-map .cap-hist__pic .cap-card--hist { --ch: var(--th); position: static; border-radius: calc(var(--tpw) * .08); overflow: hidden; box-shadow: 0 0 0 1px rgba(30, 20, 8, .8), 0 3px 6px rgba(0, 0, 0, .55); }
+.cap-play.is-map .cap-hist li:first-child .cap-hist__pic { box-shadow: 0 0 0 2px rgba(243, 214, 140, .9), 0 0 12px 2px rgba(243, 214, 140, .5); }
+@media (max-height: 520px) {
+  .cap-play.is-map { --th: min(calc(var(--thw) * 1.5), calc((var(--tray-h) - 2 * var(--tp) - 2 * var(--tg) - var(--tb)) / 3)); }
+}

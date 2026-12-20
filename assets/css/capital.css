@@ -1892,3 +1892,54 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-duel { --tk: clamp(52px, 14vh, 70px); }
   .cap-duel__ring { width: clamp(56px, 16vh, 76px); }
 }
+
+/* ==================================================
+ * 지불 창 = 어두운 판 위 (사용자 2026-12-20 「UIUX 개선 안되나 · 얼마 내야 하는지 알아보는 바가 너무 길다」)
+ * 왼쪽 기둥: 청구 이름 · 「나 → 준호」 · 동그란 금액 게이지($8 / $5) · 한 줄 · 금빛 「내기」
+ * 오른쪽: 현금 한 줄 + 부동산 카드(고르면 떠오르며 금빛 테). 긴 막대는 쓰지 않음.
+ * ================================================== */
+.cap-play .cap-dlg.cap-dlg--pay .cap-sheet.cap-sheet--pay {
+  position: absolute; inset: 0; display: grid; grid-template-columns: clamp(150px, 22vw, 230px) minmax(0, 1fr); grid-template-rows: none;
+  align-items: center; gap: clamp(12px, 3vw, 36px); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overflow: hidden; color: #FFF7D6; background: none;
+}
+.cap-payside { display: grid; justify-items: center; gap: clamp(6px, 1.8vh, 12px); animation: cap-bill-in 360ms cubic-bezier(.25, 1, .5, 1) both; }
+.cap-payside__t { font-size: clamp(12px, 3.4vh, 15px); letter-spacing: .14em; color: #D9B86A; }
+.cap-payring { --pct: 0; --ring: #F59A82; position: relative; display: grid; place-items: center; align-content: center; width: clamp(96px, 32vh, 150px); aspect-ratio: 1; }
+.cap-payring[data-s="ok"] { --ring: #7FD39B; }
+.cap-payring[data-s="over"] { --ring: #F3CD4E; }
+.cap-payring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.cap-payring circle { fill: none; stroke-width: 7; }
+.cap-payring .bg { stroke: rgba(255, 247, 214, .14); }
+.cap-payring .fg { stroke: var(--ring); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--pct) * 100); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--ring) 70%, transparent)); transition: stroke-dashoffset 260ms cubic-bezier(.25, 1, .5, 1), stroke 200ms ease; }
+.cap-payring__n { display: flex; align-items: baseline; color: var(--ring); font: 700 clamp(34px, 12vh, 54px)/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; text-shadow: 0 0 14px color-mix(in srgb, var(--ring) 45%, transparent); transition: color 200ms ease; }
+.cap-payring__n b { color: inherit; font: inherit; }
+.cap-payring__n small { font-size: .5em; margin-right: 1px; }
+.cap-payring__of { margin-top: 2px; font: 600 clamp(13px, 3.8vh, 17px)/1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: rgba(255, 247, 214, .7); }
+.cap-dlg--pay .cap-paymeter__note { font-size: clamp(12px, 3.4vh, 14px); text-align: center; white-space: normal; }
+.cap-dlg--pay .cap-paymeter__note[data-s="short"] { color: #FFB4A2; }
+.cap-dlg--pay .cap-paymeter__note[data-s="ok"] { color: #9BE3B3; }
+.cap-dlg--pay .cap-paymeter__note[data-s="over"] { color: #F3CD4E; }
+.cap-dlg--pay .cap-paysend {
+  min-width: clamp(110px, 16vw, 150px); min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #FFF2B2, #F3CD4E 45%, #B8862A); color: #3A2A0C; font: 700 clamp(15px, 4.4vh, 18px)/1 "Gowun Batang", serif; letter-spacing: .1em;
+  box-shadow: 0 0 0 2px #FFF7D6, 0 0 18px rgba(243, 205, 78, .55), 0 10px 18px -8px rgba(0, 0, 0, .7);
+  transition: transform 160ms cubic-bezier(.25, 1, .5, 1), filter 160ms ease;
+}
+.cap-dlg--pay .cap-payring[data-s="short"] ~ .cap-paysend { filter: saturate(.35) brightness(.8); box-shadow: 0 0 0 2px rgba(255, 247, 214, .5), 0 10px 18px -8px rgba(0, 0, 0, .7); }
+.cap-dlg--pay .cap-paysend:active { transform: scale(.96); }
+.cap-dlg--pay .cap-paysend:focus { outline: none; }
+.cap-dlg--pay .cap-paysend:focus-visible { outline: 2px solid #FFF7D6; outline-offset: 3px; }
+.cap-paycards { display: grid; align-content: center; gap: clamp(8px, 2.4vh, 16px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 10px 8px; }
+.cap-dlg--pay .cap-paygrp { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: center; gap: 10px; }
+.cap-dlg--pay .cap-sheet--pay .cap-paygrp .cap-paygrp__t { display: block; color: #D9B86A; font-size: clamp(11px, 3vh, 13px); letter-spacing: .12em; writing-mode: horizontal-tb; }
+.cap-dlg--pay .cap-paygrid { display: flex; flex-wrap: wrap; gap: clamp(6px, 1.2vw, 12px); padding-top: 0; }
+.cap-dlg--pay .cap-sheet--pay .cap-paygrp--bank .cap-card--pay { --ch: clamp(58px, 17vh, 96px); }
+.cap-dlg--pay .cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(80px, 25vh, 170px); }
+.cap-dlg--pay .cap-card--pay { box-shadow: 0 8px 18px -8px rgba(0, 0, 0, .8); transition: transform 180ms cubic-bezier(.25, 1, .5, 1), box-shadow 180ms ease, filter 180ms ease; filter: brightness(.82); }
+.cap-dlg--pay .cap-paypick:has(input:checked) .cap-card--pay { transform: translateY(-10px); filter: none; box-shadow: 0 0 0 2.5px #F3CD4E, 0 0 18px 2px rgba(243, 205, 78, .55), 0 14px 22px -10px rgba(0, 0, 0, .8); }
+.cap-dlg--pay .cap-paypick:has(input:checked)::after { background: #F3CD4E; color: #3A2A0C; box-shadow: 0 0 0 2px #FFF7D6; }
+@media (orientation: portrait) {
+  .cap-play .cap-dlg.cap-dlg--pay .cap-sheet.cap-sheet--pay { grid-template-columns: none; grid-template-rows: auto minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
