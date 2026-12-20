@@ -15,14 +15,15 @@
   const net = () => JJ.capitalNet;
   const POLL = { idle: 4000, play: 1500, hidden: 8000 };
   const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "완성 세트 +$4" };
-  /* 건물 모형 그림: ChatGPT 에 맡긴 그림(assets/img/capital/buildings/house.webp · hotel.webp)이 있으면 그것,
-   * 없으면 아래 임시 모형(SVG) — 요청서 /mnt/project-files/capital/buildings/ChatGPT-그림요청.md */
+  /* 건물 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 3D 모형은 판과 따로 놀아 뺌)
+   * 금빛 황동 동전(CSS) 위에 집 · 호텔 실루엣을 새김(아래 SVG). ChatGPT 그림 assets/img/capital/buildings/pin-house.webp ·
+   * pin-hotel.webp 가 있으면 그것을 씀 — 요청서 프로젝트 파일 capital/buildings/ChatGPT-그림요청-황동핀.md */
   const BLD_SVG = {
-    house: `<svg class="cap-bldtok__svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 21 20 11v24H7z" fill="#FFE08A"/><path d="M20 11 33 19v16H20z" fill="#E2B85A"/><path d="M4 22 19.5 8.5 22 11 7.5 23.6z" fill="#2E4F7A"/><path d="M19.5 8.5 36 18.5 33.4 21 21 13z" fill="#1F3A5F"/><path d="M26 13.5V8h3.5v7.6z" fill="#7A5A22"/><path d="M11 35v-7.5h4.6V35z" fill="#1F3A5F"/><path d="M24 24.5h5v4.4h-5z" fill="#FFF7D6" stroke="#1F3A5F" stroke-width="1.1"/><path d="M7 35h26" stroke="#7A5A22" stroke-width="1.4"/></svg>`,
-    hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 40 54" aria-hidden="true"><path d="M6 13h17v36H6z" fill="#2E4F7A"/><path d="M23 13l11 4v32H23z" fill="#1F3A5F"/><path d="M5 10.5h18.5L36 15v3L23 13.6H5z" fill="#E9C76A"/><path d="M11 3h7v7h-7z" fill="#C83E3E"/><text x="14.5" y="8.6" font-size="6" font-weight="700" text-anchor="middle" fill="#FFF7D6" font-family="Cormorant Garamond, serif">H</text>${[18, 25, 32].map((y) => `<rect x="9" y="${y}" width="3.6" height="3.6" fill="#FFE08A"/><rect x="16" y="${y}" width="3.6" height="3.6" fill="#FFE08A"/><rect x="26" y="${y + 1}" width="2.6" height="3.4" fill="#C9A24A"/><rect x="30" y="${y + 1.6}" width="2.4" height="3.2" fill="#C9A24A"/>`).join("")}<path d="M11.5 49v-8h6v8z" fill="#FFE08A"/><path d="M6 49h28" stroke="#7A5A22" stroke-width="1.4"/></svg>`,
+    house: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 3.6 11.4h2.3V19.6h4.4v-4.6h3.4v4.6h4.4v-8.2h2.3l-3-2.6V5.4h-2.2v1.5z"/></svg>`,
+    hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.2V7.4h12v12.8h-4.3v-3.4h-3.4v3.4zM5 7.4 12 3.6l7 3.8z"/><path class="cap-bldtok__win" d="M8.2 9.4h2v1.7h-2zm5.6 0h2v1.7h-2zm-5.6 3.2h2v1.7h-2zm5.6 0h2v1.7h-2z"/></svg>`,
   };
   const BLD_IMG = {};
-  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/${k}.webp`; });
+  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/pin-${k}.webp`; });
   const bldArt = (k) => BLD_IMG[k] ? `<img class="cap-bldtok__img" src="${BLD_IMG[k]}" alt="" decoding="async" draggable="false">` : BLD_SVG[k];
   const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구" };
 
@@ -226,8 +227,8 @@
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
         return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
-      // 건물 모형(사용자 2026-12-20 「부루마블처럼 건물이 지어진 느낌」): 세트 위에 작은 집 · 호텔이 서고, 지을 때 땅에서 솟아오름
-      const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1500) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__dust" aria-hidden="true"></i>${bldArt(kind)}</span>`;
+      // 건물 = 황동 핀: 메달 위 테두리에 꽂힘, 지을 때 위에서 「탁」 박히고 금빛 번쩍 (사용자 2026-12-20 「1번 황동 핀으로」)
+      const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
       const blds = bld("house", gr.house, "주택") + bld("hotel", gr.hotel, "호텔");
       return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
         <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
@@ -695,7 +696,7 @@
     }
     if (c.act === "draw2") return { cls: "is-ink", body: `<b>+2</b>`, label: "2장 뽑기" };
     if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${c.amount}</b>`, label: nameOf(g, 1 - g.me) };
-    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-pick__bld">${BLD_SVG[c.act]}</span>`, label: gr ? colorName(gr.color) : "" }; }
+    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-bldtok cap-bldtok--${c.act} cap-bldtok--pick"><span class="cap-bldtok__coin">${bldArt(c.act)}</span></span>`, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "steal") return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
