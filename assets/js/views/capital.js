@@ -1201,7 +1201,7 @@
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
     if (t.matches("[data-pick-cancel]")) { cancelPick(t); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
-    if (t.matches("[data-music]")) { toggleMusic(); draw(); return; }
+    if (t.matches("[data-music]")) { openTunes(); return; }
     if (t.matches("[data-sound]")) { if (JJ.capitalSound) JJ.capitalSound.toggle(); draw(); return; }
     if (t.matches("[data-resign]")) {
       if (S.resignArm && Date.now() - S.resignArm < 3000) { S.resignArm = 0; send({ t: "resign" }, t); }
@@ -1449,7 +1449,7 @@
   function onLobbyClick(e) {
     const t = e.target.closest("button");
     if (!t || !S) return;
-    if (t.matches("[data-music]") && !(S.layer && S.layer.contains(t))) { toggleMusic(); return; }
+    if (t.matches("[data-music]") && !(S.layer && S.layer.contains(t))) { openTunes(); return; }
     if (t.dataset.as != null) { net().emu.setAs(Number(t.dataset.as)); S.lastSeq = -1; S.rv = null; draw(); refresh(); return; }
     if (t.matches("[data-open-other]")) {
       const u = new URL(location.href); u.searchParams.set("as", String(1 - net().emu.as()));
@@ -1508,11 +1508,38 @@
 
   // 배경음악 단추(음표) — 경기 화면 위 막대 · 머리 줄
   const MUSIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>';
-  const musicBtn = (cls) => { const on = !!(JJ.capitalSound && JJ.capitalSound.bgm && JJ.capitalSound.bgm.on()); return `<button class="${cls} cap-music${on ? "" : " is-off"}" type="button" data-music aria-pressed="${on}" aria-label="배경음악 ${on ? "끄기" : "켜기"}">${MUSIC}</button>`; };
-  function toggleMusic() {
-    if (!JJ.capitalSound || !JJ.capitalSound.bgm) return;
-    const on = JJ.capitalSound.bgm.toggle();
-    document.querySelectorAll("[data-music]").forEach((b) => { b.classList.toggle("is-off", !on); b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-label", "배경음악 " + (on ? "끄기" : "켜기")); });
+  const musicBtn = (cls) => { const on = !!(JJ.capitalSound && JJ.capitalSound.bgm && JJ.capitalSound.bgm.on()); return `<button class="${cls} cap-music${on ? "" : " is-off"}" type="button" data-music aria-haspopup="dialog" aria-label="배경음악 고르기 · 지금 ${on ? "켜짐" : "꺼짐"}">${MUSIC}</button>`; };
+  const syncMusic = () => {
+    const on = !!(JJ.capitalSound && JJ.capitalSound.bgm.on());
+    document.querySelectorAll("[data-music]").forEach((b) => {
+      b.classList.toggle("is-off", !on);
+      if (b.hasAttribute("aria-checked")) { b.setAttribute("aria-checked", String(on)); const sw = b.querySelector(".cap-menu__sw"); if (sw) sw.classList.toggle("is-on", on); }
+      else b.setAttribute("aria-label", "배경음악 고르기 · 지금 " + (on ? "켜짐" : "꺼짐"));
+    });
+  };
+  /* 배경음악 고르기 (사용자 2026-12-20 「노래도 선택할 수 있음 좋을듯」): 음표 단추 · 톱니 메뉴의 배경음악을 누르면
+     곡 목록 창 — 누른 곡이 바로 나오고, 맨 위 「끄기」. 곡 목록은 capital-sound.js 의 TRACKS. */
+  let tunes = null;
+  const tunesHtml = () => {
+    const b = JJ.capitalSound.bgm, on = b.on(), cur = b.track();
+    const row = (id, name, by, sel) => `<li><button class="cap-tunes__it${sel ? " is-on" : ""}" type="button" data-tune="${esc(id)}" aria-pressed="${sel}"><span class="cap-tunes__ic">${id === "off" ? "" : MUSIC}</span><span class="cap-tunes__tx"><b>${esc(name)}</b>${by ? `<small>${esc(by)}</small>` : ""}</span><i class="cap-tunes__ck" aria-hidden="true"></i></button></li>`;
+    return `<div class="cap-tunes__box"><h2 class="cap-tunes__h">배경음악</h2><ul class="cap-tunes__list">${row("off", "끄기", "", !on)}${b.tracks().map((t) => row(t.id, t.name, t.by, on && t.id === cur)).join("")}</ul><button class="cap-tunes__x" type="button" data-tunes-close>닫기</button></div>`;
+  };
+  function closeTunes() { if (tunes) { const d = tunes; tunes = null; try { d.close(); } catch (e) {} d.remove(); } }
+  function openTunes() {
+    if (!JJ.capitalSound || !JJ.capitalSound.bgm || tunes) return;
+    const d = tunes = document.createElement("dialog");
+    d.className = "cap-tunes"; d.setAttribute("aria-label", "배경음악 고르기");
+    d.innerHTML = tunesHtml();
+    d.addEventListener("click", (e) => {
+      if (e.target === d || e.target.closest("[data-tunes-close]")) return closeTunes();
+      const it = e.target.closest("[data-tune]"); if (!it) return;
+      const id = it.getAttribute("data-tune");
+      if (id === "off") JJ.capitalSound.bgm.off(); else JJ.capitalSound.bgm.pick(id);
+      d.innerHTML = tunesHtml(); syncMusic();
+    });
+    d.addEventListener("close", closeTunes);
+    document.body.appendChild(d); d.showModal();
   }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
@@ -1564,7 +1591,7 @@
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
-        if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(false);   // 화면을 떠나면 배경음악 끝
+        if (JJ.capitalSound && JJ.capitalSound.bgm) JJ.capitalSound.bgm.want(false); closeTunes();   // 화면을 떠나면 배경음악 끝
         if (JJ.capitalVoice) JJ.capitalVoice.stop();   // 음성대화도 끝(capital-voice.js)
         clearTimeout(S.timer); clearTimeout(S.flashT); cancelAnimationFrame(S.raf); clearInterval(S.clockT);
         if (S.layer) S.layer.remove();

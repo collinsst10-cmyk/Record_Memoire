@@ -107,58 +107,21 @@
   }
   window.addEventListener("capital:fx", onFx);
 
-  /* ---------- 배경음악 (사용자 2026-12-20 「배경음악 넣을 수 있지?」 → 「골든베르크 변주곡 느낌」 v6.2.4) ----------
-     파일 없이 직접 합성. 바흐 골트베르크 변주곡의 32마디 바탕 베이스(사장조 3/4, G F# E D B C D G …) 위에
-     화음을 풀어 치는 잔잔한 건반 — 녹음 · 악보를 옮긴 것이 아니라 그 바탕 진행으로 새로 만든 반복.
-     효과음과 따로 켜고 끔(이 기기에만 기억, 기본 켜짐). PLAY 화면(대기 화면 포함)에 있는 동안 울림
-     (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작. */
-  const BGM_KEY = "jj.capital.bgm";
-  let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
-  let bgmWant = false, bgmBus = null, bgmTimer = null, bgmNext = 0, bgmStep = 0;
-  const BEAT = 60 / 56 / 2;   // 한 칸 = 8분음표 (♩ = 56)
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  // 마디마다 [베이스, 오른손 화음 세 음] (MIDI 번호)
-  const BARS = [
-    [43, [67, 71, 74]], [42, [66, 69, 74]], [40, [67, 71, 76]], [38, [66, 69, 74]], [47, [67, 71, 74]], [48, [67, 72, 76]], [50, [66, 72, 74]], [43, [67, 71, 74]],
-    [43, [71, 74, 79]], [42, [69, 74, 78]], [40, [67, 71, 76]], [45, [67, 73, 76]], [42, [69, 74, 78]], [43, [71, 76, 79]], [45, [69, 73, 79]], [38, [66, 69, 74]],
-    [50, [66, 72, 74]], [47, [67, 74, 79]], [48, [69, 72, 76]], [47, [66, 71, 75]], [43, [67, 71, 76]], [45, [69, 72, 76]], [47, [69, 71, 75]], [40, [67, 71, 76]],
-    [48, [67, 72, 76]], [47, [67, 74, 79]], [45, [69, 72, 76]], [50, [66, 72, 74]], [43, [71, 74, 79]], [48, [72, 76, 79]], [50, [66, 69, 72]], [43, [67, 71, 74]],
+  /* ---------- 배경음악 (사용자 2026-12-20 「합성한 소리는 별로다」 「노래도 선택할 수 있음 좋을듯」 v6.3.5) ----------
+     실제 녹음 파일(assets/audio/capital/ — 출처 · 라이선스는 그 폴더 README)을 골라 반복 재생.
+     코드로 합성한 곡은 사용자가 싫어해서 뺌 — 다시 넣지 말 것. 곡을 늘리려면 TRACKS 에 한 줄 + 파일.
+     효과음과 따로 켜고 끔 · 고른 곡은 이 기기에만 기억(기본 켜짐 · 첫 곡). PLAY 화면(대기 화면 포함)에 있는 동안 울림
+     (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작.
+     파일은 한꺼번에 풀지 않고(몇 분짜리라 메모리가 큼) <audio> 로 흘려 듣고, 소리 크기만 WebAudio 로 조절
+     (아이폰은 audio.volume 을 못 바꿈). */
+  const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track";
+  const TRACKS = [
+    { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
   ];
-  // 오른손 무늬(화음 음 번호 0~2, 3 = 맨 아래 음의 한 옥타브 위, -1 = 쉼)
-  const PAT = [[2, -1, 1, 0, 1, 2], [2, 1, 0, 1, 2, 1], [0, 1, 2, 3, 2, 1], [2, 1, 0, 1, 2, 1]];
-  // 건반 한 음: 세모 + 한 옥타브 위 사인(빨리 사라짐) — 쳄발로와 피아노 사이의 맑은 소리
-  function key(m, t, dur, vol) {
-    const c = ctx, g = c.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(vol * 0.35, t + Math.min(0.25, dur * 0.3));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(bgmBus);
-    [["triangle", 1, 1], ["sine", 2, 0.28]].forEach(([type, mul, v]) => {
-      const o = c.createOscillator(), og = c.createGain();
-      o.type = type; o.frequency.value = hz(m) * mul; og.gain.value = v;
-      o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05);
-    });
-  }
-  function beat(t, i) {
-    const n = Math.floor(i / 6) % 32, e = i % 6, bar = BARS[n], ch = bar[1];
-    const cad = n % 8 === 7;   // 여덟 마디마다 쉬어 가는 마침
-    if (e === 0) { key(bar[0], t, BEAT * 5.6, 0.2); key(bar[0] + 12, t, BEAT * 5, 0.05); }   // 베이스(한 마디 내내)
-    if (!cad && (e === 2 || e === 4)) key(ch[0] - 12, t, BEAT * 1.8, 0.045);                    // 둘째 · 셋째 박 안쪽 받침
-    if (cad) {
-      if (e === 0) { key(ch[1], t - 0.07, 0.12, 0.05); ch.forEach((m, k) => key(m, t + k * 0.03, BEAT * 5.4, k === 2 ? 0.1 : 0.06)); }   // 꾸밈음 뒤 긴 화음
-      return;
-    }
-    const p = PAT[n % 4][e];
-    if (p < 0) return;
-    const m = p === 3 ? ch[0] + 12 : ch[p];
-    if (n % 4 === 0 && e === 0) { key(ch[1], t - 0.07, 0.12, 0.05); key(m, t, BEAT * 2.6, 0.11); return; }   // 프레이즈 첫 음: 꾸밈음 + 길게
-    key(m, t, BEAT * 1.7, e === 0 ? 0.1 : 0.075);
-  }
-  function bgmTick() {
-    const c = ctx; if (!c) return;
-    while (bgmNext < c.currentTime + 0.4) { beat(bgmNext, bgmStep++); bgmNext += BEAT; }
-  }
+  let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
+  let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();
+  let bgmWant = false, bgmBus = null, bgmEl = null, bgmPlaying = false, bgmSeq = 0;
+  const BGM_VOL = 0.5;
   /* 아이폰 무음 스위치(사용자 2026-12-20 「노래 안들리는데」 — 무음 모드였음): 웹 소리는 기본이 「벨소리」 취급이라
      무음 모드에서 안 남. 배경음악을 켠 동안만 「재생」 종류로 바꿔 무음 모드에서도 들리게(iOS 17+).
      음성대화가 play-and-record 로 바꿔 둔 동안은 건드리지 않음. 음악을 끄면 원래대로. */
@@ -170,30 +133,51 @@
     } catch (e) {}
   }
   function bgmStart() {
-    if (bgmTimer || !bgmOn || !bgmWant || document.hidden) return;
+    if (bgmPlaying || !bgmOn || !bgmWant || document.hidden) return;
     session(true);
     const c = ac(); if (!c) return;
     if (c.state !== "running") return;          // 첫 터치(wake) 뒤에 다시 부름
-    bgmBus = c.createGain();
+    const t = TRACKS.find((x) => x.id === bgmTrack) || TRACKS[0];
+    if (!bgmEl) {
+      bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto";
+      bgmBus = c.createGain(); bgmBus.gain.value = 0.0001;
+      c.createMediaElementSource(bgmEl).connect(bgmBus); bgmBus.connect(c.destination);
+    }
+    if (bgmEl.dataset.id !== t.id) { bgmEl.src = t.src; bgmEl.dataset.id = t.id; }
+    const seq = ++bgmSeq; bgmPlaying = true;
+    bgmBus.gain.cancelScheduledValues(c.currentTime);
     bgmBus.gain.setValueAtTime(0.0001, c.currentTime);
-    bgmBus.gain.exponentialRampToValueAtTime(0.55, c.currentTime + 2.5);   // 천천히 커짐
-    bgmBus.connect(c.destination);
-    bgmNext = c.currentTime + 0.1; bgmStep = 0;
-    bgmTimer = setInterval(bgmTick, 120); bgmTick();
+    bgmBus.gain.exponentialRampToValueAtTime(BGM_VOL, c.currentTime + 2);   // 천천히 커짐
+    const p = bgmEl.play();
+    if (p && p.catch) p.catch(() => { if (seq === bgmSeq) bgmPlaying = false; });   // 막히면 다음 터치에 다시
   }
   function bgmStop() {
     session(false);
-    if (!bgmTimer) return;
-    clearInterval(bgmTimer); bgmTimer = null;
-    const bus = bgmBus, c = ctx; bgmBus = null;
-    if (bus && c) { bus.gain.cancelScheduledValues(c.currentTime); bus.gain.setValueAtTime(bus.gain.value, c.currentTime); bus.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.6); setTimeout(() => bus.disconnect(), 800); }
+    if (!bgmPlaying) return;
+    bgmPlaying = false;
+    const seq = ++bgmSeq, c = ctx;
+    if (bgmBus && c) { bgmBus.gain.cancelScheduledValues(c.currentTime); bgmBus.gain.setValueAtTime(Math.max(bgmBus.gain.value, 0.0001), c.currentTime); bgmBus.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.5); }
+    setTimeout(() => { if (seq === bgmSeq && bgmEl) bgmEl.pause(); }, 550);   // 그새 다시 켰으면 멈추지 않음
   }
-  window.addEventListener("pointerdown", () => { if (bgmWant && bgmOn && !bgmTimer) setTimeout(bgmStart, 60); }, { capture: true, passive: true });
+  window.addEventListener("pointerdown", () => { if (bgmWant && bgmOn && !bgmPlaying) setTimeout(bgmStart, 60); }, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) bgmStop(); else bgmStart(); });
+  const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const bgm = {
     on: () => bgmOn,
+    tracks: () => TRACKS.map((t) => ({ id: t.id, name: t.name, by: t.by })),
+    track: () => bgmTrack,
     want(v) { bgmWant = !!v; if (bgmWant) bgmStart(); else bgmStop(); },
-    toggle() { bgmOn = !bgmOn; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch (e) {} if (bgmOn) { wake(); setTimeout(bgmStart, 60); } else bgmStop(); return bgmOn; },
+    toggle() { bgmOn = !bgmOn; keep(BGM_KEY, bgmOn ? "1" : "0"); if (bgmOn) { wake(); setTimeout(bgmStart, 60); } else bgmStop(); return bgmOn; },
+    // 곡 고르기: 바로 그 곡으로(처음부터). 꺼져 있었으면 켬.
+    pick(id) {
+      if (!TRACKS.some((t) => t.id === id)) return;
+      const same = id === bgmTrack && bgmOn;
+      bgmTrack = id; bgmOn = true; keep(TRACK_KEY, id); keep(BGM_KEY, "1");
+      if (same) return;
+      if (bgmPlaying && bgmEl) { bgmEl.pause(); bgmPlaying = false; bgmSeq++; }
+      wake(); setTimeout(bgmStart, 60);
+    },
+    off() { if (bgmOn) bgm.toggle(); },
   };
 
   window.JJ = window.JJ || {};
