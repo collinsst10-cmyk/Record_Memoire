@@ -14,8 +14,8 @@
   const K = () => CapitalCore;
   const net = () => JJ.capitalNet;
   const POLL = { idle: 4000, play: 1500, hidden: 8000 };
-  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "주택 위 +$4" };
-  const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구" };
+  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "주택 위 +$4", auction: "덱 부동산 입찰", guard: "빼앗기 · 부수기 한 번 막기", demolish: "부동산 · 건물 부수기" };
+  const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구", auction: "경매 낙찰" };
 
   let S = null; // 화면 하나의 상태 (mount 마다 새로)
 
@@ -27,6 +27,7 @@
   const nameOf = (g, s) => (g && g.players[s] ? g.players[s].name : ["준호", "조안"][s]);
   const serverNow = () => Date.now() + (S ? S.offset : 0);
   // 받침에 따라 「로 / 으로」 (ㄹ 받침은 「로」)
+  const eul = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? "을" : "를"); };
   const ro = (w) => { const c = String(w).charCodeAt(String(w).length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? "으로" : "로"); };
   const sumIds = (ids) => ids.reduce((a, id) => a + card(id).value, 0);
 
@@ -61,6 +62,10 @@
     two: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="9" height="13" rx="1.5" transform="rotate(-8 8 12)"/><rect x="11" y="5" width="9" height="13" rx="1.5" transform="rotate(8 15 11)"/></svg>',
     house: '<svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v9h12v-9"/></svg>',
     hotel: '<svg viewBox="0 0 24 24"><path d="M5 20V5h14v15M9 9h2m2 0h2m-6 4h2m2 0h2m-5 7v-3h2v3"/></svg>',
+    // 새 액션 3종(2026-12-20) — 그림이 오기 전 카드 가운데의 큰 기호로도 씀
+    gavel: '<svg viewBox="0 0 24 24"><path d="m13.5 4.5 6 6M11 7l6 6M12.2 5.8l-4.4 4.4 6 6 4.4-4.4zM9.8 12.2 3.5 18.5l2 2 6.3-6.3M4 21h9"/></svg>',
+    umbrella: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 1-4 0M12 3v0"/></svg>',
+    wreck: '<svg viewBox="0 0 24 24"><path d="M3 3l5.2 7.4"/><circle cx="9.6" cy="13.4" r="3.4"/><path d="M15 21V8.5h6V21M13.5 21H22M15 12.5l1.6 1.2-1.6 1.6"/><path d="M5.2 17.6l-1.4 1M6.6 19.6l-.6 1.6"/></svg>',
   };
   function actionIcon(a) {
     const txt = { "$5": "$5", "$2": "$2", "×2": "×2" }[a.icon];
@@ -69,9 +74,9 @@
   }
   function actionFace(id, c, a, opt, tag) {
     const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
-    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : ""}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
+    return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : " cap-ac--row"}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
       ${a.card ? `<img class="cap-ac__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
-      <span class="cap-ac__art"><img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ac__art${a.img ? "" : " is-sym"}">${a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy" decoding="async" draggable="false">` : `<span class="cap-ac__big" aria-hidden="true">${ICON[a.icon] || ""}</span>`}</span>
       <span class="cap-ac__foot"><span class="cap-ac__fx" aria-hidden="true"><i></i>${actionIcon(a)}<i></i></span><span class="cap-ac__desc">${esc(a.desc)}</span></span></${tag}>`;
   }
   /* ---------- 코드로 그리는 카드 (2026-12-19 「카드 디자인 완성」) ----------
@@ -283,8 +288,15 @@
       <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><b>${esc(nameOf(g, seat))}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${sumIds(ids)} · ${ids.length}장"><small>$</small><b>${sumIds(ids)}</b></button>
       <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar">${segs}</span><em>${n}<small>/${need}</small></em></span>
-      ${hand}
+      ${guardHtml(g, seat)}${hand}
     </div>`;
+  }
+
+  // 깔아 둔 보험(2026-12-20): 현황판 안 작은 금빛 우산 — 둘 다 보이고, 누르면 카드를 크게. 막는 순간엔 터지며 사라짐(손맛은 spotFrom)
+  function guardHtml(g, seat) {
+    const ids = (g.guard && g.guard[seat]) || [];
+    if (!ids.length) return "";
+    return `<button class="cap-stat__guard${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}" aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 강탈 · 맞교환 · 매수 · 철거를 한 번 막아요">${ICON.umbrella}</button>`;
   }
 
   /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */
@@ -309,6 +321,12 @@
       case "steal": return `${n(e.seat)} ${cn(e.card)} 강탈`;
       case "swap": return `${n(e.seat)} ${cn(e.give)} ↔ ${cn(e.take)} 맞교환`;
       case "buyout": return `${n(e.seat)} ${colorName(e.color)} 세트 인수`;
+      case "guard": return `${n(e.seat)} 보험을 깔았어요`;
+      case "insured": return `${n(e.seat)}의 보험이 ${eul(cn(e.attackCard))} 막았어요`;
+      case "demolish": return `${n(e.seat)} ${n(e.from)}의 ${e.building ? (e.building === "hotel" ? "호텔" : "주택") : cn(e.card)} 철거`;
+      case "auction": return `${n(e.seat)} 경매 — ${cn(e.lot)}`;
+      case "auctionNone": return `경매할 부동산이 덱에 없어요`;
+      case "auctionResult": return `${n(e.winner)} ${cn(e.lot)} 낙찰 · $${e.bids[e.winner]}${e.bids[0] === e.bids[1] ? " (같은 금액 → 연 사람)" : ""}`;
       case "end": return `${n(e.seat)} 턴 끝${e.discarded.length ? " · " + e.discarded.length + "장 버림" : ""}`;
       case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
       case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
@@ -319,7 +337,7 @@
   }
 
   // 왼쪽 세로 「쓴 카드」 줄 (사용자 2026-12-19 「왼쪽은 어떤 카드 썼는지 작게」 v6.1) — 최근에 낸 카드 작은 그림, 누르면 크게 + 한 줄
-  const HIST = { bank: 1, prop: 1, action: 1, attack: 1, build: 1 };
+  const HIST = { bank: 1, prop: 1, action: 1, attack: 1, build: 1, guard: 1 };
   function histItems(g) {
     const out = [], seen = new Set();
     for (let i = g.log.length - 1; i >= 0 && out.length < 6; i--) {
@@ -496,7 +514,7 @@
     const lamps = g.phase === "play" && t ? `<span class="cap-lamps${myTurn ? "" : " is-theirs"}" role="img" aria-label="${myTurn ? "내" : esc(nameOf(g, op))} 남은 행동 ${t.left}/${per}">${Array.from({ length: per }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
     // 차례 시간(서버 시계): 램프 옆 작은 숫자 + 가는 막대, 공격 · 지불 중에는 멈춤
     const clk = !ended && g.phase === "play" && t && t.deadline ? `<span class="cap-clock${myTurn ? " is-mine" : ""}${t.paused != null ? " is-paused" : ""}" data-turn-dl="${t.deadline}" data-turn-paused="${t.paused != null ? t.paused : ""}" data-mine="${myTurn ? 1 : 0}" role="timer" aria-label="차례 남은 시간"><i><b></b></i>${DIAL}<em data-turn-sec></em></span>` : "";
-    // 도화선(v6.4.1): 마지막 20초 — 명판 옆 심지가 위에서 아래로 타들어 감, 바닥에 닿으면 차례 끝
+    // 도화선(v6.4.2): 마지막 20초 — 명판 옆 심지가 위에서 아래로 타들어 감, 바닥에 닿으면 차례 끝
     const fuse = clk ? `<span class="cap-fuse${myTurn ? " is-mine" : ""}" data-fuse aria-hidden="true"><i class="cap-fuse__rope"></i><i class="cap-fuse__spark"><s></s><s></s><s></s></i></span>` : "";
     const log = g.log.slice(-4).map((e) => describe(e, g)).filter(Boolean).reverse();
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
@@ -611,6 +629,7 @@
           ${acts}
         </div></div>`;
     }
+    if (p.kind === "auction") return auctionHtml(g, p);
     if (p.kind === "pay") {
       // 판을 가리지 않는 띠 — 누가 누구에게 얼마를 내는지 한눈에(사용자 2026-12-20 「지불 양이 헷갈린다 · 게임처럼 명확히」)
       // 현금으로 되면 저절로 냄, 모자랄 때만 부동산 고르기
@@ -623,6 +642,33 @@
       return bar("내는 중…");
     }
     return "";
+  }
+
+  /* ---------- 경매(2026-12-20): 뒤집힌 부동산을 크게 · 남은 시간 고리 · 금액 고르기(− · + · 금화 칩) · 「입찰」
+   * 방어 화면과 같은 어두운 판(cap-def — 시간 고리는 tickTimer 가 그대로 돌림). 금액은 마감까지 서로 안 보임, 상대가 걸었는지만. */
+  function auctionHtml(g, p) {
+    const me = g.me, cash = sumIds(g.bank[me] || []), mine = p.myBid != null, other = p.done[1 - me];
+    if (S.bidFor !== p.id) { S.bidFor = p.id; S.bid = 0; }
+    const v = Math.min(S.bid, cash);
+    const opener = p.by === me ? "내가 연 경매" : `${nameOf(g, p.by)}의 경매`;
+    const chips = Array.from(new Set([0, 1, 2, 3, 5, cash].filter((x) => x <= cash))).sort((a, b) => a - b);
+    const ctl = mine ? `<p class="cap-auc__mine"><small>내 입찰</small><b>$${p.myBid}</b></p>` : `<div class="cap-auc__bid">
+        <div class="cap-auc__row"><button class="cap-auc__step" type="button" data-bid-step="-1" ${v <= 0 ? "disabled" : ""} aria-label="$1 내리기">−</button>
+          <b class="cap-auc__amt" aria-live="polite"><small>$</small>${v}</b>
+          <button class="cap-auc__step" type="button" data-bid-step="1" ${v >= cash ? "disabled" : ""} aria-label="$1 올리기">+</button></div>
+        <div class="cap-auc__chips">${chips.map((x) => `<button type="button" data-bid-set="${x}" aria-pressed="${x === v}">${x === cash && x > 0 ? "전부" : "$" + x}</button>`).join("")}</div>
+        <button class="cap-auc__go" type="button" data-bid-send="${v}">${v ? `$${v} 걸기` : "$0 · 패스"}</button></div>`;
+    const state = mine ? (other ? "결과를 여는 중" : "상대가 고르는 중") : other ? "상대는 걸었어요 · 금액은 비밀" : "얼마를 걸까요?";
+    return `<div class="cap-def cap-duel cap-auc${mine ? "" : " is-mine"}" data-state="defending" data-deadline="${p.deadline}" data-opened="${p.openedAt}">
+      <div class="cap-duel__card"><span class="cap-duel__halo" aria-hidden="true"></span><span class="cap-auc__gavel" aria-hidden="true">${ICON.gavel}</span>${face(p.lot, { tag: "span", cls: "cap-def__card" })}</div>
+      <div class="cap-duel__side">
+        <p class="cap-auc__t"><span>경매</span><small>${esc(opener)} · 내 돈 $${cash}</small></p>
+        <div class="cap-duel__ring" role="timer" aria-label="남은 시간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" data-ring/></svg><b data-sec>15</b></div>
+        <p class="cap-duel__state">${esc(state)}</p>
+        <span class="cap-timer" hidden><i></i></span>
+        ${ctl}
+        <p class="cap-auc__rule">높은 쪽이 가져가고 건 돈을 상대에게 · 같으면 연 사람</p>
+      </div></div>`;
   }
 
   /* ---------- 카드 누르기 → 할 수 있는 것 ---------- */
@@ -653,6 +699,11 @@
       if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "swap" && myOpen.length && oppOpen.length) out.push(["바꿀 카드를 판에서 고르기", { t: "aim", card: id, act: "swap" }]);
+      if (c.act === "guard") out.push(g.guard && g.guard[me] && g.guard[me].length >= K().RULES.guardMax ? ["보험이 이미 깔려 있어요", null] : ["보험 깔기", { t: "play", card: id, as: "action" }]);
+      if (c.act === "demolish") {
+        oppOpen.forEach((x) => x.cards.forEach((t) => out.push([`철거: ${cname(t)} (${colorName(x.color)})`, { t: "play", card: id, as: "action", take: t }])));
+        g.field[op].filter((x) => x.house != null || x.hotel != null).forEach((x) => out.push([`철거: ${colorName(x.color)} ${x.hotel != null ? "호텔" : "주택"}`, { t: "play", card: id, as: "action", group: x.id }]));
+      }
       if (c.act === "no") out.push(["상대 공격을 받을 때 써요", null]);
       if (c.act === "double") out.push(["렌트 카드를 누르면 함께 쓸 수 있어요", null]);
       if (out.length === 0) out.push(["지금 쓸 대상이 없어요", null]);
@@ -689,6 +740,10 @@
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
     if (m.t === "aim") return { cls: "is-ink is-aim", body: c.act === "swap" ? IC.swap : IC.hand, label: c.act === "swap" ? "맞교환" : "가져오기" };
     if (c.act === "steal") return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
+    if (c.act === "auction") return { cls: "is-ink", body: `<span class="cap-pick__ico">${ICON.gavel}</span>`, label: "경매" };
+    if (c.act === "guard") return { cls: "is-ink", body: `<span class="cap-pick__ico">${ICON.umbrella}</span>`, label: "깔기" };
+    if (c.act === "demolish" && m.take != null) return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
+    if (c.act === "demolish") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-pick__ico">${ICON.wreck}</span>`, label: gr ? (gr.hotel != null ? "호텔" : "주택") : "" }; }
     if (c.act === "swap") return { cls: "is-card is-pair", body: `${mini(m.give)}<i class="cap-pick__arrow">${IC.swap}</i>${mini(m.take)}`, label: cname(m.take) };
     return { cls: "is-ink", body: IC.play, label: it[0] };
   }
@@ -1151,9 +1206,9 @@
   // 카드마다 다른 발동 효과(사용자 2026-12-20 「액션카드들에 맞게 효과가 발동하는 느낌」) — fx: 효과 종류, lab: 큰 숫자 한 마디, d: 흐르는 방향(1 = 아래 내 쪽으로)
   function spotFrom(fresh, g) {
     const now = serverNow();
-    const e = fresh.filter((x) => (["attack", "action", "build", "steal", "swap", "buyout"].includes(x.type) || (x.type === "defenseResult" && x.answer === "no")) && now - (x.t || 0) < 1500).pop();
+    const e = fresh.filter((x) => (["attack", "action", "build", "steal", "swap", "buyout", "guard", "insured", "demolish", "auctionResult"].includes(x.type) || (x.type === "defenseResult" && x.answer === "no")) && now - (x.t || 0) < 1500).pop();
     if (!e) return;
-    const seat = e.type === "defenseResult" ? e.by : e.seat;
+    const seat = e.type === "defenseResult" ? e.by : e.type === "auctionResult" ? e.winner : e.seat;
     const id = e.card != null ? e.card : e.take != null ? e.take : e.cards && e.cards[0];
     if (id == null) return;
     const who = nameOf(g, seat), tg = nameOf(g, 1 - seat);
@@ -1166,6 +1221,10 @@
     else if (e.type === "swap") { fx = "swap"; text = `${who} ⇄ ${tg}`; }
     else if (e.type === "buyout") { fx = "sweep"; c = e.color; text = `${who} · ${colorName(e.color)} 세트`; }
     else if (e.type === "build") { fx = "build"; lab = e.act === "hotel" ? "+$4" : "+$3"; }
+    else if (e.type === "guard") { fx = "shield"; text = `${who} · 보험`; }
+    else if (e.type === "insured") { fx = "shield"; text = `${who}의 보험이 막았어요`; }
+    else if (e.type === "demolish") { fx = "stamp"; c = e.color; lab = "철거"; text = `${who} → ${tg} · ${e.building ? (e.building === "hotel" ? "호텔" : "주택") : cname(e.card)} 철거`; }
+    else if (e.type === "auctionResult") { fx = "money"; c = e.color; lab = "$" + e.bids[e.winner]; text = `${who} 낙찰 · ${nameOf(g, 0)} $${e.bids[0]} · ${nameOf(g, 1)} $${e.bids[1]}`; }
     else if (e.type === "action" && e.act === "draw2") { fx = "deal"; lab = "+2"; }
     else if (e.type === "action" && e.act === "double") { fx = "double"; lab = "×2"; }
     S.spot = { id, text, c, k: e.seq, fx, lab, d: seat === g.me ? 1 : -1 };
@@ -1348,6 +1407,7 @@
     let wait = document.hidden ? POLL.hidden : g && S.rv.room.status === "active" ? POLL.play : POLL.idle;
     const p = g && g.pending;
     if (p && p.kind === "defense") wait = Math.min(wait, Math.max(120, p.window.deadline - serverNow() + 150)); // 마감 직후 바로 결과
+    if (p && p.kind === "auction") wait = Math.min(wait, Math.max(120, p.deadline - serverNow() + 150));
     S.timer = setTimeout(refresh, wait);
   }
 
@@ -1399,6 +1459,13 @@
     if (t.matches("[data-respond]")) {
       const p = g.pending;
       return op("cmd", { cmd: { t: "respond", answer: t.dataset.respond, card: t.dataset.card != null ? Number(t.dataset.card) : undefined, win: p.win } }, t);
+    }
+    if (t.matches("[data-bid-step]")) { S.bid = Math.max(0, (S.bid || 0) + Number(t.dataset.bidStep)); snd("pick"); draw(); return; }
+    if (t.matches("[data-bid-set]")) { S.bid = Number(t.dataset.bidSet); snd("pick"); draw(); return; }
+    if (t.matches("[data-bid-send]")) { const p = g.pending; if (!p || p.kind !== "auction") return; snd("release"); return op("cmd", { cmd: { t: "bid", amount: Number(t.dataset.bidSend), id: p.id } }, t); }
+    if (t.matches("[data-guard]")) {
+      const id = Number(t.dataset.guard), seat = g.guard && g.guard[g.me] && g.guard[g.me].includes(id) ? g.me : 1 - g.me;
+      return openSheet("보험", [], "", id, [["주인", seat === g.me ? "나" : nameOf(g, seat)], ["막는 것", "강탈 · 맞교환 · 매수 · 철거 한 번"], ["막으면", "보험은 버린 덱으로"]]);
     }
     if (t.matches("[data-pay-open]")) return openPay();
     if (t.matches("[data-pay-send]")) { const ids = Array.from(S.paySel || []); S.paySel = null; closeSheet(); return send({ t: "pay", cards: ids }, t); }
@@ -1704,7 +1771,7 @@
       if (cmd.as === "prop") { const col = cmd.color || c.color; return !z.color || col === z.color; }
       if (c.kind === "rent") return !z.color || cmd.color === z.color;
       if (cmd.group != null) return mineGrp(cmd.group) && (!z.gid || cmd.group === z.gid);
-      return c.act === "draw2";
+      return c.act === "draw2" || c.act === "auction" || c.act === "guard";
     }
     if (z.kind === "opp") {
       if (c.act === "debt" || c.act === "bday") return true;
@@ -1712,7 +1779,7 @@
       if (cmd.group != null) return !mineGrp(cmd.group) && (!z.gid || cmd.group === z.gid);
       return false;
     }
-    if (z.kind === "table") return c.act === "draw2";
+    if (z.kind === "table") return c.act === "draw2" || c.act === "auction" || c.act === "guard";
     return false;
   }
   // 끌던 카드 마무리: land = 놓는 연출(제자리에서 눌림) · 아니면 손패 자리로 돌아감
@@ -1923,9 +1990,11 @@
     [5, 2, 1, 10].forEach((v) => g.bank[me].push(take((c) => c.kind === "cash" && c.value === v)));
     [3, 1].forEach((v) => g.bank[op].push(take((c) => c.kind === "cash" && c.value === v)));
     g.deck.push(...g.hands[me]); g.hands[me] = [];
+    // 새 액션(v6.4.4)도 손에 — 보험 · 철거, 상대 앞에는 보험 한 장(강탈 · 철거를 막는 모습). 경매는 덱에서 뺌
     [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "wild" && c.colors === "GI", (c) => c.kind === "rent" && c.colors === "GH",
-      (c) => c.kind === "wild" && c.colors === "*", (c) => c.act === "swap", (c) => c.act === "debt"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+      (c) => c.act === "demolish", (c) => c.act === "guard", (c) => c.act === "swap"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
     g.discard.push(take((c) => c.act === "draw2"));
+    g.guard = [[], []]; g.guard[op].push(take((c) => c.act === "guard"));
     g.turn.plays = 0; g.turn.deadline = 0;
     const ev = (type, s0, id, extra) => g.log.push(Object.assign({ seq: ++g.seq, t: now, type, seat: s0, card: id }, extra || {}));
     ev("prop", op, g.field[op][1].cards[1], { color: "E" });

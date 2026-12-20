@@ -1,5 +1,5 @@
 /**
- * MÉMOIRE CAPITAL — 카드 106장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
+ * MÉMOIRE CAPITAL — 카드 112장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
  *   부동산 28장 · 액션 10종 · 돈 6종(money/) = 사용자 제공 그림(cards.json · actions.json) / 와일드 · 만능 와일드 · 임대료 · 만능 임대료 · 뒷면 = 코드로 그림
  *   design(core, id) · manifest(core) — 같은 디자인의 중복 카드는 같은 key(에셋 하나). 그림이 아직 없는 칸은 slot + ready:false.
  * ---------------------------------------------------------
@@ -60,6 +60,14 @@
       desc: "완성한 도시 세트에 지으면 임대료가 $3 오릅니다." },
     hotel: { art: "bear", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
       desc: "주택이 있는 도시 세트에 지으면 임대료가 $4 더 오릅니다." },
+    // 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」) — 사용자 Memoire-Capital.zip(ChatGPT 그림):
+    //   카드 앞면 통째 actions/card/{cardArt}.webp(600×900) + 동물 그림 actions/{art}.webp(768). 통째 그림 파일 이름이 동물 이름과 달라 cardArt 로 따로 적음.
+    auction: { art: "owl", cardArt: "auction", name: "경매", bank: 2, badge: "#27624F", icon: "gavel", hint: "망치",
+      desc: "덱에서 부동산 한 장을 뒤집고 둘이 몰래 입찰합니다. 높은 쪽이 가져가고 건 돈을 상대에게 냅니다." },
+    guard: { art: "hedgehog", cardArt: "guard", name: "보험", bank: 3, badge: "#344E72", icon: "umbrella", hint: "우산",
+      desc: "내 앞에 깔아 둡니다. 강탈 · 맞교환 · 매수 · 철거를 한 번 막고 사라집니다." },
+    demolish: { art: "rhino", cardArt: "demolish", name: "철거", bank: 3, badge: "#781C27", icon: "wreck", hint: "철거 공",
+      desc: "상대 미완성 세트의 부동산 한 장이나 건물 하나를 부숩니다." },
   };
   // 돈 6종 · 와일드 · 렌트 · 뒷면 (2026-12-19 「카드 디자인 완성」) — 그림 없이 코드(CSS · SVG)로 그리는 카드.
   //   tone = 금액 배지 · 테두리 색(앤틱 계열), 값은 엔진 value 그대로.
@@ -103,7 +111,7 @@
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: ACT_IMG + a.art + ".webp", card: ACT_IMG + "card/" + a.art + ".webp" } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
   function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }
@@ -114,7 +122,7 @@
     var c = core.CARDS[id];
     if (!c) return null;
     if (c.kind === "prop") { var p = api.of(core, id); return { key: "prop-" + p.id, kind: "prop", status: "final", asset: p.img }; }
-    if (c.kind === "action") { var a = action(core, id); return { key: "action-" + a.art, kind: "action", status: "final", asset: a.img }; }
+    if (c.kind === "action") { var a = action(core, id); return { key: "action-" + (a.art || a.act), kind: "action", status: a.img ? "final" : "temp", asset: a.img }; }
     if (c.kind === "cash") { var m = moneyArt(c.value); return { key: "money-" + c.value, kind: "money", status: m ? "final" : "coded", tone: MONEY[c.value], asset: m ? m.img : null }; }
     if (c.kind === "wild") return wild(c);
     if (c.kind === "rent") return rent(c);
