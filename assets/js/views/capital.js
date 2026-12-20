@@ -2249,7 +2249,7 @@
         document.head.appendChild(l);
       }
       document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
-      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
+      if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, draw: () => draw(), send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
       refresh();
       return () => {

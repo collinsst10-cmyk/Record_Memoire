@@ -149,13 +149,14 @@
     const one = (s) => `<span class="cj-vs__p${e.first === s ? " is-first" : ""}${s === g.me ? " is-me" : ""}"><i>${esc((g.players[s] ? g.players[s].name : "").slice(-2))}</i><b>$${esc(e.values[e.picks[s]])}</b>${e.first === s ? "<em>선공</em>" : ""}</span>`;
     put("cj-vs", `<span class="cj-vs__in">${one(g.me)}<strong>VS</strong>${one(1 - g.me)}</span>`, 2200);
   }
-  // 승부가 난 순간: 화면이 번쩍 → 완성한 세트 색 세 개가 가운데 모임 → (조금 뒤) 승패 화면
+  // 승부가 난 순간 (v6.5.1 사용자 「너무 툭 끝난다 · 게임판을 볼 시간도」): 판을 덮지 않고 한 번 번쩍 + (이기면) 동전 비.
+  // 「GAME SET」 띠 · 판 둘러보기 · 「결과 보기」 단추는 overHtml 의 endHtml 이 그림(다시 그려도 이어지게).
   let freshWin = null;
   function finish(g, e) {
     freshWin = g.id;
-    const mine = e.seat === g.me, cs = (e.colors || []).slice(0, K().RULES.setsToWin);
-    put(`cj-finish${mine ? " is-win" : " is-lose"}`, `<span class="cj-finish__in">${cs.length && !e.byResign ? `<span class="cj-finish__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}<b>${e.byResign ? "기권" : `${cs.length} SETS`}</b></span>`, 1500);
-    if (mine) setTimeout(rain, 500);
+    const mine = e.seat === g.me;
+    put(`cj-blink${mine ? " is-win" : " is-lose"}`, "", 900);
+    if (mine) setTimeout(rain, 700);
     buzz(mine ? [60, 40, 60, 40, 120] : 120);
   }
 
@@ -196,6 +197,13 @@
       trayAt = Date.now();
       bubble(g, g.me, k);          // 내 말은 바로 보이고, 상대에게는 서버를 거쳐
       H.send(k);
+      return;
+    }
+    if (e.target.closest && e.target.closest("[data-over-show]")) {
+      e.stopPropagation();
+      if (endView) { endView.stage = "over"; endView.fresh = true; }
+      sound("pick");
+      if (H && H.draw) H.draw();
       return;
     }
     if (e.target.closest && e.target.closest("[data-emote-open]")) { e.stopPropagation(); openTray(); return; }
@@ -269,6 +277,8 @@
     const now = [g.sets[0].slice(), g.sets[1].slice()];
     const pl = play(), near = K().RULES.setsToWin - 1, live = g.phase === "play";
     if (pl) { layer(); pl.classList.toggle("is-mp-me", live && now[g.me].length === near); pl.classList.toggle("is-mp-op", live && now[1 - g.me].length === near); }
+    const look = !!(pl && g.phase === "over" && endView && endView.id === g.id && endView.stage === "board");
+    if (pl) { pl.classList.toggle("is-gameset", look); pl.classList.toggle("is-gs-me", look && g.winner === g.me); pl.classList.toggle("is-gs-op", look && g.winner !== g.me); }
     const prev = seen && seen.id === g.id && seen.me === g.me ? seen.sets : null;
     seen = { id: g.id, me: g.me, sets: now };
     if (!prev || g.phase === "over") return;
@@ -304,12 +314,30 @@
     const slots = Array.from({ length: need }, (_, i) => (cs[i] ? medal(grOf(cs[i]), base + i) : `<i class="cj-slot" style="--i:${base + i}" aria-hidden="true"></i>`)).join("");
     return `<div class="cj-race${s === g.winner ? " is-lead" : ""}" role="img" aria-label="${esc(label)} 완성 세트 ${cs.length}/${need}"><span class="cj-race__n">${esc(label)}</span><span class="cj-race__slots">${slots}</span><b class="cj-race__c">${cs.length}<small>/${need}</small></b></div>`;
   }
+  // 게임 끝 → 판 둘러보기 단계: 가운데 「GAME SET」 띠가 쾅 → 위로 작게 물러남, 이긴 사람의 완성 세트가 빛나고, 아래 「결과 보기」
+  // 막 끝난 판만(승리 기록이 20초 안, 또는 이 기기에서 승부 순간을 봄) — 다시 들어오면 바로 승패 화면.
+  let endView = null;   // { id, stage: "board" | "over" }
+  function endStage(g, winEv) {
+    if (endView && endView.id === g.id) return endView.stage;
+    const fresh = freshWin === g.id || (winEv && winEv.t && Date.now() - winEv.t < 20000);
+    endView = { id: g.id, stage: fresh ? "board" : "over" };
+    return endView.stage;
+  }
+  function endHtml(g, won, resign) {
+    const w = g.winner, nm = g.players[w] ? g.players[w].name : "";
+    const cs = g.sets[w].slice(0, K().RULES.setsToWin);
+    return `<div class="cj-end ${won ? "is-win" : "is-lose"}" role="status" aria-live="polite">
+      <div class="cj-end__band"><span class="cj-end__in"><b>GAME SET</b><em>${esc(nm)} 승리${resign ? " · 기권" : ""}</em>${cs.length && !resign ? `<span class="cj-end__sets">${cs.map((c, i) => `<i data-c="${esc(c)}" style="--i:${i}"></i>`).join("")}</span>` : ""}</span></div>
+      <button class="cj-end__go" type="button" data-over-show>결과 보기<i aria-hidden="true">›</i></button>
+    </div>`;
+  }
   // rv: 방 화면(past · stats), rec: { me:{w,l}, other:{w,l}, any }
   function overHtml(g, rv, rec) {
     const me = g.me, op = 1 - me, w = g.winner, won = w === me;
     const name = (s) => (g.players[s] ? g.players[s].name : "");
     const winEv = g.log.slice().reverse().find((e) => e.type === "win");
     const resign = !!(winEv && winEv.byResign);
+    if (endStage(g, winEv) === "board") return endHtml(g, won, resign);
     const need = K().RULES.setsToWin, mine = g.sets[me].length, turns = g.turn ? g.turn.n : 0;
     // 연승: 지난 경기(최근 다섯 판)에서 같은 사람이 이어서 이긴 수 + 이번 판
     const email = g.players[w] && g.players[w].email;
@@ -324,7 +352,7 @@
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => sumOf(g.bank[s]);
-    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${freshWin === g.id ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
+    return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
       <div class="cj-over__main">
         <p class="cj-over__k">CAPITAL DEAL</p>
         <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
@@ -348,7 +376,7 @@
 
   JJ.capitalJuice = {
     EMOTES,
-    bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; },
+    bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
     see, overHtml,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
