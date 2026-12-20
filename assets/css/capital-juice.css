@@ -128,3 +128,37 @@
   .cj-vs, .cj-finish { animation: cj-hold 1400ms both !important; }
   @keyframes cj-hold { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* ---- 차례 시작 · 한 방 강조 (사용자 2026-12-20 「1, 2, 3번 넣어줘」) ---- */
+/* 상대 차례는 조용한 띠 한 줄 */
+.cj-banner.is-quiet::before { height: clamp(34px, 10vh, 56px); opacity: .8; }
+.cj-banner.is-quiet .cj-banner__in b { font-size: clamp(16px, 5vh, 26px); color: #FFE3D8; }
+/* 내 차례: 가운데 금빛 문장 — 빛살이 돌고 문장이 「쿵」 내려앉음 */
+.cj-myturn { position: absolute; inset: 0; display: grid; place-items: center; animation: cj-band 1500ms both; }
+.cj-myturn__in { position: relative; display: grid; place-items: center; }
+.cj-myturn__rays { position: absolute; width: clamp(220px, 70vh, 380px); aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(243, 205, 78, .38) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); animation: cj-rays 1500ms linear both; }
+.cj-myturn__medal { position: relative; display: grid; place-items: center; gap: 2px; width: clamp(130px, 40vh, 210px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2E4E7A, #1F3A5F 60%, #142844); box-shadow: 0 0 0 4px #F3CD4E, 0 0 0 7px #8A6418, 0 0 0 9px rgba(243, 205, 78, .6), 0 0 40px 10px rgba(243, 205, 78, .55), 0 18px 40px rgba(0, 0, 0, .5); animation: cj-medal-in 1500ms cubic-bezier(.2, .9, .3, 1.2) both; align-content: center; }
+.cj-myturn__medal b { color: #F3CD4E; font-size: clamp(24px, 8vh, 42px); font-weight: 700; letter-spacing: .02em; text-shadow: 0 2px 0 #6B4A10, 0 0 14px rgba(243, 205, 78, .6); }
+.cj-myturn__medal em { font-style: normal; color: var(--cloud-puff); font-size: clamp(11px, 3.2vh, 16px); opacity: .9; }
+@keyframes cj-rays { from { rotate: 0deg; scale: .6; } 20% { scale: 1.05; } to { rotate: 40deg; scale: 1; } }
+@keyframes cj-medal-in { 0% { transform: scale(2.2); opacity: 0; } 16% { transform: scale(.92); opacity: 1; } 24% { transform: scale(1.04); } 32%, 82% { transform: none; opacity: 1; } 100% { transform: scale(.9) translateY(-10px); opacity: 0; } }
+/* 상대가 뽑은 카드 뒷면 */
+.cj-oback { position: absolute; left: -15px; top: -22px; width: 30px; height: 44px; border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover, #1E4A3A; box-shadow: 0 0 0 1px rgba(243, 205, 78, .7), 0 6px 12px rgba(0, 0, 0, .45); will-change: transform; }
+/* 한 방: 가운데 큰 글자가 쾅 + 가장자리 번쩍 */
+.cj-slam { position: absolute; inset: 0; display: grid; place-items: center; }
+.cj-slam__in { display: grid; justify-items: center; gap: 4px; animation: cj-slam 1700ms cubic-bezier(.2, .9, .3, 1) both; }
+.cj-slam__in b { font-size: calc(clamp(30px, 11vh, 60px) * (0.8 + var(--k, 1) * 0.25)); line-height: 1; font-weight: 700; color: #FFFDF6; white-space: nowrap; -webkit-text-stroke: 1.5px #1F3A5F; text-shadow: 0 4px 0 #1F3A5F, 0 0 24px rgba(0, 0, 0, .55); }
+.cj-slam.is-num .cj-slam__in b { font-family: "Cormorant Garamond", "Gowun Batang", serif; font-variant-numeric: lining-nums; letter-spacing: -.01em; }
+.cj-slam.is-hurt .cj-slam__in b { color: #FF7A5C; -webkit-text-stroke-color: #5A140C; text-shadow: 0 4px 0 #5A140C, 0 0 26px rgba(255, 90, 60, .6); }
+.cj-slam.is-gain .cj-slam__in b { color: #F3CD4E; -webkit-text-stroke-color: #6B4A10; text-shadow: 0 4px 0 #6B4A10, 0 0 26px rgba(243, 205, 78, .7); }
+.cj-slam__in em { font-style: normal; padding: 3px 14px; border-radius: 999px; background: rgba(20, 40, 68, .88); color: var(--cloud-puff); font-size: clamp(12px, 3.4vh, 17px); white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(243, 205, 78, .45); }
+@keyframes cj-slam { 0% { transform: scale(3); opacity: 0; } 12% { transform: scale(.88); opacity: 1; } 20% { transform: scale(1.06); } 28%, 80% { transform: none; opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
+.cj-hurt, .cj-gainfx { position: absolute; inset: 0; animation: cj-edge 800ms ease-out both; }
+.cj-hurt { box-shadow: inset 0 0 0 4px rgba(255, 90, 60, .9), inset 0 0 90px 30px rgba(200, 40, 20, .55); }
+.cj-gainfx { box-shadow: inset 0 0 0 3px rgba(243, 205, 78, .9), inset 0 0 80px 24px rgba(243, 205, 78, .4); }
+@keyframes cj-edge { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cj-myturn__rays, .cj-myturn__medal, .cj-slam__in { animation: cj-band 1500ms both; } }
+.cj-slam::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(10, 20, 36, .62), transparent 75%); animation: cj-band 1700ms both; }
+.cj-slam__in { position: relative; }
+.cj-slam__in b { paint-order: stroke fill; -webkit-text-stroke-width: 6px; }
+.cj-slam.is-num .cj-slam__in b { font-size: calc(clamp(44px, 17vh, 92px) * (0.8 + var(--k, 1) * 0.2)); }

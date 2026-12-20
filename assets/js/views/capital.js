@@ -1333,6 +1333,7 @@
     S.layer.classList.toggle("is-aim", !!S.aim);
     const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
+    if (S.drag && S.drag.aimEl && S.drag.aimEl.isConnected) S.drag.aimEl.classList.add("is-aimed");   // 다시 그려도 과녁 표시 유지
     aimMarks();
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
@@ -1350,17 +1351,34 @@
     const cards = Array.from(S.layer.querySelectorAll(".cap-hand .cap-card.is-drawn"));
     if (!deck || !cards.length) return;
     const d = deck.getBoundingClientRect();
-    const ms = (JJ.motion && JJ.motion.ms && JJ.motion.ms("move")) || 420;
+    // 차례 시작 (사용자 2026-12-20 「1, 2, 3번 넣어줘」): 뒷면으로 덱에서 튀어나와 크게 휘며 날아오다 공중에서 뒤집혀 손패에 앉음
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect();
       if (!r.width) return;
-      const dx = d.left + d.width / 2 - (r.left + r.width / 2), dy = d.top + d.height / 2 - (r.top + r.height / 2);
-      const k = Math.min(1, d.width / r.width);
-      el.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0.6, boxShadow: "0 10px 24px rgba(31,58,95,.3)" },
-        { transform: "translate(0, -10px) scale(1)", opacity: 1, offset: 0.8 },
-        { transform: "none", opacity: 1 },
-      ], { duration: ms + 160, delay: i * 140, easing: "cubic-bezier(0.25, 1, 0.5, 1)", fill: "backwards" });
+      const delay = 120 + i * 230, dur = 720;
+      const fly = document.createElement("div");
+      fly.className = "cap-dealfly";
+      Object.assign(fly.style, { width: r.width + "px", height: r.height + "px" });
+      const face = el.cloneNode(true);
+      face.classList.remove("is-drawn");
+      face.classList.add("cap-dealfly__front");
+      fly.innerHTML = back("cap-dealfly__back");
+      fly.appendChild(face);
+      S.layer.appendChild(fly);
+      const x0 = d.left + d.width / 2 - r.width / 2, y0 = d.top + d.height / 2 - r.height / 2, k0 = Math.max(0.25, Math.min(1, d.width / r.width));
+      const mx = (x0 + r.left) / 2, my = Math.min(y0, r.top) - r.height * 0.35;
+      const an = fly.animate([
+        { transform: `perspective(900px) translate(${x0}px, ${y0}px) scale(${k0}) rotateY(180deg) rotate(8deg)`, opacity: 0 },
+        { transform: `perspective(900px) translate(${x0 - 10}px, ${y0 - 14}px) scale(${k0 * 1.15}) rotateY(180deg) rotate(4deg)`, opacity: 1, offset: 0.12 },
+        { transform: `perspective(900px) translate(${mx}px, ${my}px) scale(1.18) rotateY(90deg) rotate(-6deg)`, opacity: 1, offset: 0.55 },
+        { transform: `perspective(900px) translate(${r.left}px, ${r.top - 14}px) scale(1.06) rotateY(0deg) rotate(0deg)`, opacity: 1, offset: 0.85 },
+        { transform: `perspective(900px) translate(${r.left}px, ${r.top}px) scale(1) rotateY(0deg)`, opacity: 1 },
+      ], { duration: dur, delay, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)", fill: "both" });
+      // 진짜 카드는 날아온 카드가 앉을 때까지 숨김
+      el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + dur, fill: "backwards" });
+      setTimeout(() => snd("draw"), delay);
+      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.5)" }, { filter: "none" }], { duration: 260 }); };
+      an.oncancel = () => fly.remove();
     });
   }
   // 차례 남은 시간 (v6.1) — 마지막 5초는 내 차례일 때 째깍 소리
@@ -1778,9 +1796,9 @@
     if (el.closest(".cap-stat--me")) return { kind: "bank", el: el.closest(".cap-stat--me") };
     if (el.closest(".cap-stat--op")) return { kind: "opp", el: el.closest(".cap-stat--op") };
     const mine = el.closest(".cap-mine");
-    if (mine) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "mine", el: gr || mine, gid: gr ? gr.dataset.grp : null, color: gr ? gr.dataset.c : null, cardId: c ? Number(c.dataset.card) : null }; }
+    if (mine) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "mine", el: gr || mine, tok: el.closest(".cap-tok"), gid: gr ? gr.dataset.grp : null, color: gr ? gr.dataset.c : null, cardId: c ? Number(c.dataset.card) : null }; }
     const opp = el.closest(".cap-opp");
-    if (opp) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "opp", el: gr || opp, gid: gr ? gr.dataset.grp : null, cardId: c ? Number(c.dataset.card) : null }; }
+    if (opp) { const gr = el.closest(".cap-grp"), c = el.closest("[data-card]"); return { kind: "opp", el: gr || opp, tok: el.closest(".cap-tok"), gid: gr ? gr.dataset.grp : null, cardId: c ? Number(c.dataset.card) : null }; }
     const side = el.closest(".cap-side, .cap-pile");
     if (side) return { kind: "table", el: side };
     return null;
@@ -1861,6 +1879,43 @@
     // 손패가 옆으로 넘겨지는 줄일 때만 옆으로 밀기 = 넘기기(지금 경기판은 손패가 한 줄에 다 들어가 어느 쪽으로 끌어도 꺼냄)
     S.drag = { id: Number(el.dataset.card), el, x0: e.clientX, y0: e.clientY, pid: e.pointerId, touch: e.pointerType !== "mouse", pan: ox === "auto" || ox === "scroll", on: false };
   }
+  /* 조준 화살표 (사용자 2026-12-20 「1, 2, 3번 넣어줘」 — 하스스톤처럼 노리는 맛)
+   * 강탈 · 맞교환 · 철거 · 세트 인수 카드를 손패 위로 꺼내면 카드는 그 자리에 떠 있고,
+   * 카드에서 손가락까지 휘어진 금빛 화살표가 따라감. 노릴 수 있는 상대 메달 위면 붉게 · 과녁 표시. */
+  const AIM_ACTS = ["steal", "swap", "demolish", "buyout"];
+  function aimArrow(d, x, y, z, opts) {
+    let a = S.layer.querySelector(".cap-arrow");
+    const tgt = d.up && z && opts.length && (z.kind === "opp" || (z.kind === "mine" && card(d.id).act === "swap")) && (z.cardId != null || z.gid) ? (card(d.id).act === "buyout" ? z.el : (z.tok || z.el)) : null;
+    if (tgt !== d.aimEl) {
+      if (d.aimEl) d.aimEl.classList.remove("is-aimed");
+      if (tgt) { tgt.classList.add("is-aimed"); snd("pick"); try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) {} }
+      d.aimEl = tgt;
+    }
+    if (!d.up) { if (a) a.remove(); return; }
+    if (!a) {
+      a = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      a.setAttribute("class", "cap-arrow");
+      a.setAttribute("aria-hidden", "true");
+      a.innerHTML = '<path class="cap-arrow__glow"/><path class="cap-arrow__body"/><polygon class="cap-arrow__head" points="0,-15 24,0 0,15 6,0"/><circle class="cap-arrow__ring" r="20"/>';
+      S.layer.appendChild(a);
+    }
+    a.setAttribute("viewBox", `0 0 ${innerWidth} ${innerHeight}`);
+    a.classList.toggle("is-lock", !!tgt);
+    const w = d.ghost.offsetWidth, sx = d.gx + w / 2, sy = d.gy + 6;
+    const cx = sx + (x - sx) * 0.2, cy = Math.min(sy, y) - Math.max(50, Math.abs(x - sx) * 0.25);
+    // 끝은 화살촉 길이만큼 앞에서 멈춤(촉이 손가락 자리를 가리킴)
+    const ang = Math.atan2(y - cy, x - cx), ex = x - Math.cos(ang) * 18, ey = y - Math.sin(ang) * 18;
+    const dPath = `M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`;
+    a.querySelector(".cap-arrow__glow").setAttribute("d", dPath);
+    a.querySelector(".cap-arrow__body").setAttribute("d", dPath);
+    a.querySelector(".cap-arrow__head").setAttribute("transform", `translate(${ex.toFixed(1)},${ey.toFixed(1)}) rotate(${(ang * 180 / Math.PI).toFixed(1)})`);
+    a.querySelector(".cap-arrow__ring").setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  }
+  function aimArrowOff(d) {
+    const a = S && S.layer && S.layer.querySelector(".cap-arrow");
+    if (a) a.remove();
+    if (d && d.aimEl) { d.aimEl.classList.remove("is-aimed"); d.aimEl = null; }
+  }
   function dragMove(e) {
     if (S && S.fdrag) return fieldMove(e);
     const d = S && S.drag;
@@ -1876,6 +1931,8 @@
       // 손패 줄 위로 꺼낸 높이 — 여기보다 위에서 놓으면 판 어디든 「사용」(놓을 곳이 딱 맞지 않아도)
       d.line = Math.min(r.top, hand ? hand.getBoundingClientRect().top : r.top) - 8;
       d.free = freeOptions(d.id);
+      d.aimy = AIM_ACTS.includes(card(d.id).act);
+      d.hx = r.left;
       d.ghost = d.el.cloneNode(true);
       d.ghost.className += " cap-ghost";
       Object.assign(d.ghost.style, { width: r.width + "px", height: r.height + "px" });
@@ -1903,9 +1960,12 @@
     d.gx = e.clientX - d.ox; d.gy = e.clientY - d.oy;
     const up = e.clientY < d.line && d.free.length > 0;
     if (up !== !!d.up) { d.up = up; S.layer.classList.toggle("is-lifted", up); d.ghost.classList.toggle("is-lifted", up); if (up) { snd("pick"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {} } }
-    d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) rotate(${d.tilt.toFixed(1)}deg) scale(${up ? 1.22 : 1.1})`;
+    // 노리는 카드: 꺼내면 카드는 손패 위에 멈춰 떠 있고 화살표만 따라감
+    if (d.aimy && up) { d.gx = d.hx; d.gy = d.line - d.ghost.offsetHeight * 0.8; d.tilt = 0; }
+    d.ghost.style.transform = `translate(${d.gx}px, ${d.gy}px) rotate(${d.tilt.toFixed(1)}deg) scale(${up ? (d.aimy ? 1.08 : 1.22) : 1.1})`;
     const z = zoneAt(e.clientX, e.clientY);
     const opts = z ? dropOptions(d.id, z) : [];
+    if (d.aimy) aimArrow(d, e.clientX, e.clientY, z, opts);
     const hov = opts.length ? z.el : null;
     if (hov !== d.hov) { if (d.hov) d.hov.classList.remove("is-drop-hover"); if (hov) hov.classList.add("is-drop-hover"); d.hov = hov; }
     // 내 판 빈 곳 위 + 새 묶음이 생기는 카드 = 들어갈 자리에 금빛 막대(하스스톤처럼 놓을 자리를 미리)
@@ -1922,6 +1982,7 @@
     if (!d.on) return;
     S.noClick = Date.now();
     S.layer.classList.remove("is-dragging", "is-lifted");
+    aimArrowOff(d);
     (d.ok || []).forEach((el) => el.classList.remove("is-drop-ok"));
     if (d.hov) d.hov.classList.remove("is-drop-hover");
     const z = e.type === "pointercancel" ? null : zoneAt(e.clientX, e.clientY);

@@ -103,10 +103,45 @@
 
   /* ---------- 극적 순간 (v6.2 「극적 효과 더」): 선공 대결 · 큰 지불 흔들림 · 승부가 난 순간 ---------- */
   const BIG_PAY = 5;
-  function shake() {
+  function shake(k) {
     const m = play() && play().querySelector(".cap-play__main");
     if (!m || calm()) return;
-    m.animate([{ transform: "none" }, { transform: "translate(-5px, 2px)" }, { transform: "translate(4px, -2px)" }, { transform: "translate(-3px, 1px)" }, { transform: "translate(2px, 0)" }, { transform: "none" }], { duration: 360, easing: "ease-out" });
+    const a = k || 1, f = (x, y) => ({ transform: `translate(${(x * a).toFixed(1)}px, ${(y * a).toFixed(1)}px)` });
+    m.animate([{ transform: "none" }, f(-7, 3), f(6, -3), f(-5, 2), f(4, -1), f(-2, 1), { transform: "none" }], { duration: 300 + 120 * a, easing: "ease-out" });
+  }
+  /* 한 방 강조 (사용자 2026-12-20 「1, 2, 3번 넣어줘」): 큰 청구 · 세트를 뺏기거나 부서질 때 — 화면 흔들림 + 가운데 큰 글자가 쾅
+   * tone: hurt = 내가 잃음(붉은 테두리 번쩍) · gain = 내가 얻음(금빛) · "" = 남의 일. k = 세기(1~2.4), num = 금액 글꼴. */
+  function slam(t, sub, tone, k, num) {
+    if (!play()) return;
+    put(`cj-slam${tone ? " is-" + tone : ""}${num ? " is-num" : ""}`, `<span class="cj-slam__in" style="--k:${(k || 1).toFixed(2)}"><b>${esc(t)}</b>${sub ? `<em>${esc(sub)}</em>` : ""}</span>`, 1700);
+    if (tone === "hurt") put("cj-hurt", "", 800);
+    if (tone === "gain") put("cj-gainfx", "", 800);
+    setTimeout(() => shake(k || 1), calm() ? 0 : 140);
+  }
+  /* 차례 시작: 가운데 금빛 문장 「내 차례」 + 턴종료 명판이 한 번 빛남 */
+  function myTurn(n) {
+    put("cj-myturn", `<span class="cj-myturn__in"><i class="cj-myturn__rays"></i><span class="cj-myturn__medal"><b>내 차례</b><em>${esc(n)}번째 턴</em></span></span>`, 1500);
+    buzz(30);
+    const p = play(), end = p && p.querySelector(".cap-end");
+    if (end && !calm()) end.animate([{ filter: "none" }, { filter: "brightness(1.6) drop-shadow(0 0 16px rgba(243,205,78,.95))", offset: 0.3 }, { filter: "brightness(1.25) drop-shadow(0 0 10px rgba(243,205,78,.7))", offset: 0.6 }, { filter: "none" }], { duration: 1400, delay: 500, easing: "ease-in-out" });
+  }
+  /* 상대가 뽑을 때: 카드 뒷면이 덱에서 상대 손패 표시로 날아감 */
+  function oppDraw(n) {
+    const a = rectOf("[data-deck]") || rectOf(".cap-deck"), b = rectOf(".cap-stat--op .cap-stat__hand") || rectOf(".cap-stat--op"), l = layer();
+    if (!a || !b || !l || calm()) return;
+    const lr = l.getBoundingClientRect();
+    for (let i = 0; i < Math.min(n, 5); i++) {
+      const c = document.createElement("i");
+      c.className = "cj-oback";
+      l.appendChild(c);
+      const x0 = a.left - lr.left + a.width / 2, y0 = a.top - lr.top + a.height / 2, x1 = b.left - lr.left + b.width / 2, y1 = b.top - lr.top + b.height / 2;
+      const an = c.animate([
+        { transform: `translate(${x0}px, ${y0}px) scale(.5) rotate(10deg)`, opacity: 0 },
+        { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) + 30}px) scale(1) rotate(-8deg)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${x1}px, ${y1}px) scale(.45) rotate(0deg)`, opacity: 0.3 },
+      ], { duration: 620, delay: 150 + i * 160, easing: "cubic-bezier(0.3, 0, 0.3, 1)", fill: "both" });
+      an.onfinish = () => c.remove();
+    }
   }
   // 선공 카드 공개: 두 사람 얼굴이 마주 서고 금액이 뜬 뒤 선공 쪽에 불이 켜짐
   function versus(g, e) {
@@ -181,7 +216,11 @@
     switch (e.type) {
       case "firstReveal": versus(g, e); break;
       case "turn":
-        if (e.seat === me) { banner({ t: "내 차례", s: `${e.n}번째 턴`, cls: "is-turn", ms: 1100 }); buzz(30); }
+        if (e.seat === me) myTurn(e.n);
+        else banner({ t: `${g.players[e.seat] ? g.players[e.seat].name : "상대"} 차례`, cls: "is-op is-quiet", ms: 900 });
+        break;
+      case "draw":
+        if (e.seat !== me) oppDraw(e.n || 1);
         break;
       case "nothingToPay":
         banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
@@ -195,13 +234,24 @@
       case "attack":
         if (e.target === me) buzz([40, 40, 60]);
         break;
+      case "buyout":
+        slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2);
+        break;
+      case "demolish":
+        slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5);
+        break;
+      case "steal":
+        if (e.from === me) { shake(1); buzz([30, 30, 50]); }
+        break;
       case "pay": {
         // 정산 띠: 누가 → 누구에게 얼마 · 더 낸 만큼은 잔돈 없음 (사용자 2026-12-20 「지불 양이 헷갈린다 · 게임처럼 명확히」)
         const who = (s) => (s === me ? "나" : g.players[s] ? g.players[s].name : "");
         const over = e.total - (e.amount || e.total);
-        banner({ t: e.from === me ? `−$${e.total} 냈어요` : e.to === me ? `+$${e.total} 받았어요` : `$${e.total} 지불`, s: `${who(e.from)} → ${who(e.to)}${over > 0 ? ` · 청구 $${e.amount} · 잔돈 없음` : ""}`, cls: `is-pay${e.from === me ? " is-op" : ""}`, ms: 1700 });
+        const big = e.total >= BIG_PAY;
+        if (big) slam(e.from === me ? `−$${e.total}` : e.to === me ? `+$${e.total}` : `$${e.total}`, `${who(e.from)} → ${who(e.to)}${over > 0 ? ` · 청구 $${e.amount} · 잔돈 없음` : ""}`, e.from === me ? "hurt" : e.to === me ? "gain" : "", Math.min(2.4, 1 + (e.total - BIG_PAY) / 5), true);
+        else banner({ t: e.from === me ? `−$${e.total} 냈어요` : e.to === me ? `+$${e.total} 받았어요` : `$${e.total} 지불`, s: `${who(e.from)} → ${who(e.to)}${over > 0 ? ` · 청구 $${e.amount} · 잔돈 없음` : ""}`, cls: `is-pay${e.from === me ? " is-op" : ""}`, ms: 1700 });
         coins(`${side(g, e.from)} [data-bank]`, `${side(g, e.to)} [data-bank]`, Math.max(3, Math.min(12, e.total)));
-        if (e.total >= BIG_PAY) { shake(); if (e.from === me) buzz([50, 30, 80]); }
+        if (big && e.from === me) buzz([50, 30, 80]);
         setTimeout(() => { float(`${side(g, e.to)} [data-bank]`, `+$${e.total}`); float(`${side(g, e.from)} [data-bank]`, `−$${e.total}`, true); }, calm() ? 0 : 420);
         break;
       }
