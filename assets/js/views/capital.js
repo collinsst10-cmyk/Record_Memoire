@@ -338,9 +338,9 @@
 
   // 왼쪽 세로 「쓴 카드」 줄 (사용자 2026-12-19 「왼쪽은 어떤 카드 썼는지 작게」 v6.1) — 최근에 낸 카드 작은 그림, 누르면 크게 + 한 줄
   const HIST = { bank: 1, prop: 1, action: 1, attack: 1, build: 1, guard: 1 };
-  function histItems(g) {
-    const out = [], seen = new Set();
-    for (let i = g.log.length - 1; i >= 0 && out.length < 6; i--) {
+  function histItems(g, max) {
+    const out = [], seen = new Set(), lim = max || 6;
+    for (let i = g.log.length - 1; i >= 0 && out.length < lim; i--) {
       const e = g.log[i];
       if (!HIST[e.type] || e.card == null || seen.has(e.card)) continue;
       seen.add(e.card); out.push(e);
@@ -851,7 +851,7 @@
       if (!d.open) S.dbl = 0;
       d.innerHTML = stage(zoom, items, info, left);
       if (d.querySelector(".cap-pick")) wildPeek(d.querySelector(".cap-pick"));
-      d.classList.remove("cap-dlg--pay", "cap-dlg--vault"); d.classList.add("cap-dlg--pick");
+      d.classList.remove("cap-dlg--pay", "cap-dlg--vault", "cap-dlg--hist"); d.classList.add("cap-dlg--pick");
       S.zoomColor = null;
       if (!d.open) {
         const src = pickSource(zoom);
@@ -869,7 +869,7 @@
       }
       return;
     }
-    d.classList.remove("cap-dlg--pick", "cap-dlg--pay", "cap-dlg--vault");
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay", "cap-dlg--vault", "cap-dlg--hist");
     const big =zoom != null ? `<div class="cap-sheet__zoom">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}</div>` : "";
     S.zoomColor = null;
     if (big) { items = items.filter((it) => it[1]); S.sheet = items; }
@@ -897,7 +897,7 @@
         <span class="cap-vault__v"><b>$${v * list.length}</b></span></li>`;
     };
     S.sheet = [];
-    d.classList.remove("cap-dlg--pick", "cap-dlg--pay");
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay", "cap-dlg--hist");
     d.classList.add("cap-dlg--vault");
     d.innerHTML = `<div class="cap-vault" role="document">
       <i class="cap-vault__rivet" data-at="tl"></i><i class="cap-vault__rivet" data-at="tr"></i><i class="cap-vault__rivet" data-at="bl"></i><i class="cap-vault__rivet" data-at="br"></i>
@@ -923,6 +923,32 @@
       n.textContent = "$0"; requestAnimationFrame(tick);
       snd("coin");
     }
+  }
+
+  // 기록함 크게 보기(사용자 2026-12-20 「히스토리 부분 작게 했으니 누르면 크게」, v6.4.5):
+  //  기록함 어디를 눌러도 최근에 낸 카드 8장을 큰 카드로 한 줄(가장 최근이 왼쪽 · 금빛), 카드마다 누가 · 무엇을. 옆으로 밀어 넘김.
+  function openHistory(seq) {
+    const g = G(), d = S.layer.querySelector("[data-dlg]");
+    if (!g || !d) return;
+    const list = histItems(g, 8);
+    S.sheet = [];
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay", "cap-dlg--vault");
+    d.classList.add("cap-dlg--hist");
+    const item = (e, i) => {
+      const me = e.seat === g.me, what = describe(e, g).replace(/^\S+ /, "");
+      return `<li class="cap-gal__it${i === 0 ? " is-new" : ""} ${me ? "is-me" : "is-op"}" style="--i:${i}" data-gal="${e.seq}">
+        <span class="cap-gal__card">${face(e.card, { tag: "span", color: e.color })}</span>
+        <span class="cap-gal__cap"><b>${esc(me ? "나" : nameOf(g, e.seat))}</b><em>${esc(what)}</em></span>
+        ${i === 0 ? `<i class="cap-gal__new">방금</i>` : ""}</li>`;
+    };
+    d.innerHTML = `<div class="cap-gal" role="document">
+      <header class="cap-gal__head"><b>최근에 낸 카드</b><button class="cap-gal__log" type="button" data-hist-all>전체 기록</button><button class="cap-gal__x" type="button" data-dlg-close aria-label="닫기">×</button></header>
+      ${list.length ? `<ol class="cap-gal__row">${list.map(item).join("")}</ol>` : `<p class="cap-gal__empty">아직 낸 카드가 없어요</p>`}
+    </div>`;
+    if (!d.open) d.showModal();
+    const at = seq != null && d.querySelector(`[data-gal="${seq}"]`);
+    if (at && at.previousElementSibling) at.scrollIntoView({ inline: "center", block: "nearest" });
+    snd("pick");
   }
 
   function closeSheet() {
@@ -1046,7 +1072,7 @@
     const d = S.layer.querySelector("[data-dlg]");
     // 어두운 판 위(카드 고르기 창과 같은 말씨): 왼쪽 = 청구 · 동그란 금액 게이지 · 내기, 오른쪽 = 낼 카드
     // (사용자 2026-12-20 「UIUX 개선 · 얼마 내야 하는지 알아보는 바가 너무 길다」 — 긴 막대 대신 동그란 게이지)
-    d.classList.remove("cap-dlg--vault"); d.classList.add("cap-dlg--pick", "cap-dlg--pay");
+    d.classList.remove("cap-dlg--vault", "cap-dlg--hist"); d.classList.add("cap-dlg--pick", "cap-dlg--pay");
     const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
     const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "현금" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
@@ -1424,17 +1450,16 @@
       if (e.target.closest("[data-hand], [data-end], [data-demo-as], [data-demo-reset]")) aimCancel(true);
       else if (!e.target.closest(".cap-stat, .cap-bank, [data-hist], [data-hist-all], [data-music], [data-sound], [data-resign], [data-close-play]")) return;
     }
+    // 기록함(작은 카드 · ⋯ 어디든) → 큰 카드 보기
+    const hb = S && e.target.closest(".cap-histbox");
+    if (hb && G()) { const li = e.target.closest("[data-hist]"); openHistory(li ? Number(li.dataset.hist) : null); return; }
     if (S && e.target.closest("[data-hist-all]") && G()) {
       // 전체 공개 기록(서버가 준 공개 기록만 — 상대 손패 · 덱은 원래 없음)
       const g = G(), rows = g.log.slice().reverse().map((x) => describe(x, g)).filter(Boolean).slice(0, 60).map((x, i) => [String(i + 1), x]);
       return openSheet("경기 기록", [], "", null, rows.length ? rows : [["기록", "아직 없어요"]]);
     }
-    const h = e.target.closest("[data-hist]");
-    if (h && S && G()) {
-      const g = G(), ev = g.log.find((x) => String(x.seq) === h.dataset.hist);
-      if (ev) { S.zoomColor = ev.color || null; openSheet(cname(ev.card), [], "", ev.card, [[ev.seat === g.me ? "나" : nameOf(g, ev.seat), describe(ev, g).replace(/^\S+ /, "")]]); }
-      return;
-    }
+    // 크게 보기 안에서는 카드 밖(빈 곳)을 누르면 닫힘
+    if (S && e.target.matches(".cap-dlg--hist, .cap-gal, .cap-gal__row")) { closeSheet(); return; }
     // 카드 고르기: 빈 곳(카드 · 선택 밖)을 누르면 닫힘
     if (S && e.target.matches("[data-pick-bg], .cap-pick__side, .cap-pick__toks, .cap-dlg--pick, .cap-dlg--vault")) { closeSheet(); return; }
     const t = e.target.closest("button, [data-card]");
