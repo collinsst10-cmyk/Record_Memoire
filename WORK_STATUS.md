@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ChatGPT | 진행 중 | codex/jewel | jewel-preview/ · JEWEL 로컬 경기 | d91a831 | 문서만 공유 | handoff/codex-jewel.md · 서버·CAPITAL 제외 |
+| ChatGPT | 로컬 경기 검증 완료 | codex/jewel | jewel-preview/ · JEWEL 로컬 경기 | d91a831 | 문서만 공유 | handoff/codex-jewel.md · 서버·CAPITAL 제외 |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-5cuddt | **v6.4.8** CAPITAL 손맛 연출: 조준 화살표(강탈 · 맞교환 · 철거 · 세트 인수 끌 때) · 차례 시작(금빛 「내 차례」 문장 · 덱에서 뒤집히며 날아오는 카드 · 상대 뽑기) · 한 방 강조(큰 금액 · 흔들림). `views/capital.js`, `capital-juice.js/.css`, `capital-map.css` 층 12~13, `index.html` · `config.js`. 규칙 · 서버 그대로 | origin/main ee10a3e (v6.4.7) | 없음(열린 PR 없음) | handoff/HANDOFF_FROM_CLAUDE_20261220_capital-juice-aim.md |
 | Claude | 병합 · 배포 (사용자 「배포」) | claude/project-thread-harv9f | **v6.4.7** CAPITAL 호텔 규칙(주택 없이 완성 세트에 바로 +$4 · 함께면 +$7) + 주택 · 호텔 건물 = 황동 핀(메달 테두리에 탁 박힘): `capital-core.js`(+ Code.gs · functions 복사본), `capital-cards.js` 설명, `views/capital.js`(BLD_SVG · bld · 둘러보기 손패에 호텔), `capital.css` 건물 블록, `capital-map.css` 1줄, 시험 1개, `docs/CAPITAL_RULES.md` | origin/main e697627 (v6.4.1) | 액션 카드 · 끌어내기 스레드와 capital-core · capital.js 겹침 — 병합 직전 최신 main 번호 | handoff/HANDOFF_FROM_CLAUDE_20261220_capital-hotel.md · 서버(Apps Script · Functions) 배포 필요 |
 | Claude | 병합 · 배포 (사용자 「배포」) | claude/project-thread-r7kunl | **v6.4.6** CAPITAL 기록함 크게 보기(기록함 어디든 누르면 최근 8장 큰 카드 한 줄 · 누가 · 무엇을): `views/capital.js`(openHistory · histItems(g, max) · 클릭), `capital-map.css` 맨 아래, `index.html` · `config.js` | origin/main cfb8c8c (v6.4.5) | 없음 | 이 표 줄만 |
