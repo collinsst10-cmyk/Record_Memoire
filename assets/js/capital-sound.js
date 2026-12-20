@@ -228,7 +228,7 @@
      효과음과 따로 켜고 끔 · 고른 곡은 이 기기에만 기억(기본 켜짐 · 첫 곡). PLAY 화면(대기 화면 포함)에 있는 동안 울림
      (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작.
      파일은 <audio> 로 흘려 들음(아래 v6.3.6 설명). */
-  const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode";
+  const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode", SET_KEY = "jj.capital.bgm.set";
   const TRACKS = [
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
     // v6.3.13 (사용자 「판권없는 배경음악 · 게임 분위기에 어울리는」) — archive.org 의 CC0 · 퍼블릭 도메인 연주, 출처는 README
@@ -244,11 +244,18 @@
   /* 반복 방식 (사용자 2026-12-20 「전곡 반복, 선택곡 반복」, v6.3.13): "all" = 곡이 끝나면 목록의 다음 곡(마지막 뒤엔 첫 곡),
      "one" = 고른 곡만 계속. 이 기기에만 기억 · 기본은 전곡 반복. 바뀐 곡은 "jj:bgm" 이벤트로 알림(고르기 창 표시). */
   let bgmMode = (() => { try { return localStorage.getItem(MODE_KEY) === "one" ? "one" : "all"; } catch (e) { return "all"; } })();
+  /* 고른 곡만 돌기 (사용자 「곡 여러개 선택하고 그 곡만 반복」): 목록 반복은 체크한 곡만 차례로. 기본 = 모든 곡 · 적어도 한 곡은 남김. */
+  let bgmSet = (() => { try { const v = JSON.parse(localStorage.getItem(SET_KEY) || "null"); if (Array.isArray(v)) { const ok = v.filter((id) => TRACKS.some((t) => t.id === id)); if (ok.length) return ok; } } catch (e) {} return TRACKS.map((t) => t.id); })();
+  const inSet = (id) => bgmSet.includes(id);
+  const loopOne = () => bgmMode === "one" || (bgmSet.length < 2 && inSet(bgmTrack));
   function bgmNext() {
     if (bgmMode !== "all" || !bgmPlaying || !bgmEl) return;
     const i = TRACKS.findIndex((t) => t.id === bgmTrack);
-    const t = TRACKS[(i + 1) % TRACKS.length];
+    let t = null;
+    for (let k = 1; k <= TRACKS.length; k++) { const c = TRACKS[(i + k) % TRACKS.length]; if (inSet(c.id)) { t = c; break; } }
+    if (!t) t = TRACKS[i] || TRACKS[0];
     bgmTrack = t.id; keep(TRACK_KEY, t.id);
+    bgmEl.loop = loopOne();
     bgmEl.src = t.src; bgmEl.dataset.id = t.id;
     const p = bgmEl.play();   // 이미 손가락으로 한 번 켠 같은 <audio> 라 아이폰도 이어서 재생
     if (p && p.catch) p.catch(() => { bgmPlaying = false; });
@@ -269,7 +276,7 @@
     session(true);
     const t = TRACKS.find((x) => x.id === bgmTrack) || TRACKS[0];
     if (!bgmEl) { bgmEl = new Audio(); bgmEl.preload = "auto"; bgmEl.setAttribute("playsinline", ""); bgmEl.volume = 0.7; bgmEl.addEventListener("ended", bgmNext); }
-    bgmEl.loop = bgmMode === "one" || TRACKS.length < 2;
+    bgmEl.loop = loopOne();
     if (bgmEl.dataset.id !== t.id) { bgmEl.src = t.src; bgmEl.dataset.id = t.id; }
     bgmPlaying = true;
     const p = bgmEl.play();
@@ -305,7 +312,18 @@
     mode: () => bgmMode,
     setMode(m) {
       bgmMode = m === "one" ? "one" : "all"; keep(MODE_KEY, bgmMode);
-      if (bgmEl) bgmEl.loop = bgmMode === "one" || TRACKS.length < 2;
+      if (bgmEl) bgmEl.loop = loopOne();
+    },
+    inSet,
+    picked: () => bgmSet.length,
+    // 목록에 넣기/빼기 — 마지막 한 곡은 뺄 수 없음(false). 순서는 TRACKS 순서 그대로.
+    toggleSet(id) {
+      if (!TRACKS.some((t) => t.id === id)) return false;
+      if (inSet(id)) { if (bgmSet.length < 2) return false; bgmSet = bgmSet.filter((x) => x !== id); }
+      else bgmSet = TRACKS.map((t) => t.id).filter((x) => x === id || inSet(x));
+      keep(SET_KEY, JSON.stringify(bgmSet));
+      if (bgmEl) bgmEl.loop = loopOne();
+      return true;
     },
   };
 
