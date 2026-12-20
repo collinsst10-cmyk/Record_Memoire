@@ -1355,41 +1355,90 @@
     tickTimer();
     turnClock();
   }
-  // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1): 새로 뽑은 손패가 덱 자리에서 한 장씩 날아와 자리에 앉음
+  // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1 → 2026-12-20 v6.5.1 「진짜 카드 받는 것처럼」)
+  // 한 장씩: 덱 맨 위 카드가 밀려 나옴(덱이 살짝 들썩) → 뒷면으로 들려 휘어 날아오며 공중에서 뒤집힘(앞면에 빛이 한 번 스침)
+  // → 손패 제자리 기울기로 살짝 지나쳤다가 「탁」 앉음. 판 위 그림자는 따로 움직여 높이가 느껴지게(높을수록 넓고 옅게).
+  // transform · opacity 만 움직임(60fps). 저사양(메모리 2GB 이하 · 코어 2개 이하)은 그림자 · 빛 · 3D 뒤집기 없이 짧게, 움직임 줄이기 설정이면 없음.
   function dealIn() {
     if (!S.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const deck = S.layer.querySelector(".cap-deck__stack, .cap-deck");
+    const deck = S.layer.querySelector(".cap-deck__ico, .cap-deck__stack, .cap-deck");
     const cards = Array.from(S.layer.querySelectorAll(".cap-hand .cap-card.is-drawn"));
     if (!deck || !cards.length) return;
     const d = deck.getBoundingClientRect();
-    // 차례 시작 (사용자 2026-12-20 「1, 2, 3번 넣어줘」): 뒷면으로 덱에서 튀어나와 크게 휘며 날아오다 공중에서 뒤집혀 손패에 앉음
+    const lite = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+    const gap = cards.length > 3 ? 150 : 220, dur = lite ? 560 : 880;
+    const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
     cards.forEach((el, i) => {
-      const r = el.getBoundingClientRect();
-      if (!r.width) return;
-      const delay = 120 + i * 230, dur = 720;
+      const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      if (!r.width || !w) return;
+      const delay = 120 + i * gap;
+      const rot = tilt(el.closest(".cap-slot") || el);
+      // 자리: 왼쪽 위 기준 translate (카드 크기 그대로, 덱에서는 덱 크기로 줄여서 시작)
+      const x0 = d.left + d.width / 2 - w / 2, y0 = d.top + d.height / 2 - h / 2;
+      const x1 = r.left + r.width / 2 - w / 2, y1 = r.top + r.height / 2 - h / 2;
+      const k0 = Math.max(0.3, Math.min(1, d.width / w));
+      const dx = x1 - x0, dy = y1 - y0, lift = Math.max(40, h * 0.55);
+      const at = (t, up) => [x0 + dx * t, y0 + dy * t - up];
       const fly = document.createElement("div");
-      fly.className = "cap-dealfly";
-      Object.assign(fly.style, { width: r.width + "px", height: r.height + "px" });
+      fly.className = "cap-dealfly" + (lite ? " is-lite" : "");
+      Object.assign(fly.style, { width: w + "px", height: h + "px" });
       const face = el.cloneNode(true);
       face.classList.remove("is-drawn");
       face.classList.add("cap-dealfly__front");
-      fly.innerHTML = back("cap-dealfly__back");
+      if (!lite) face.insertAdjacentHTML("beforeend", '<i class="cap-dealfly__gloss" aria-hidden="true"><b></b></i>');
+      fly.innerHTML = lite ? "" : back("cap-dealfly__back");
       fly.appendChild(face);
+      let shade = null;
+      if (!lite) {
+        shade = document.createElement("i");
+        shade.className = "cap-dealshade";
+        Object.assign(shade.style, { width: w + "px", height: h + "px" });
+        S.layer.appendChild(shade);
+      }
       S.layer.appendChild(fly);
-      const x0 = d.left + d.width / 2 - r.width / 2, y0 = d.top + d.height / 2 - r.height / 2, k0 = Math.max(0.25, Math.min(1, d.width / r.width));
-      const mx = (x0 + r.left) / 2, my = Math.min(y0, r.top) - r.height * 0.35;
-      const an = fly.animate([
-        { transform: `perspective(900px) translate(${x0}px, ${y0}px) scale(${k0}) rotateY(180deg) rotate(8deg)`, opacity: 0 },
-        { transform: `perspective(900px) translate(${x0 - 10}px, ${y0 - 14}px) scale(${k0 * 1.15}) rotateY(180deg) rotate(4deg)`, opacity: 1, offset: 0.12 },
-        { transform: `perspective(900px) translate(${mx}px, ${my}px) scale(1.18) rotateY(90deg) rotate(-6deg)`, opacity: 1, offset: 0.55 },
-        { transform: `perspective(900px) translate(${r.left}px, ${r.top - 14}px) scale(1.06) rotateY(0deg) rotate(0deg)`, opacity: 1, offset: 0.85 },
-        { transform: `perspective(900px) translate(${r.left}px, ${r.top}px) scale(1) rotateY(0deg)`, opacity: 1 },
-      ], { duration: dur, delay, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)", fill: "both" });
+      const P = "perspective(1000px) ";
+      const T = (p, s, ry, rz, rx) => `${lite ? "" : P}translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) scale(${s.toFixed(3)})${lite ? "" : ` rotateX(${rx || 0}deg) rotateY(${ry}deg)`} rotate(${rz.toFixed(1)}deg)`;
+      const frames = lite ? [
+        { transform: T(at(0, 0), k0, 0, 6), opacity: 0 },
+        { transform: T(at(0.5, lift * 0.6), 1.08, 0, -4), opacity: 1, offset: 0.5 },
+        { transform: T(at(1, 0), 1, 0, rot), opacity: 1 },
+      ] : [
+        // 덱 맨 위에 나타남(뒷면)
+        { transform: T(at(0, 0), k0, 180, 4), opacity: 0, easing: "ease-out" },
+        { transform: T(at(0, 2), k0, 180, 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
+        // 덱에서 밀려 나옴: 손 쪽으로 조금 · 살짝 들림
+        { transform: T(at(0.12, 10), k0 * 1.1, 180, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
+        // 가장 높이: 가까이 다가와 크게 · 옆으로 서며 뒤집히는 중
+        { transform: T(at(0.52, lift), 1.22, 95, -7, 14), offset: 0.52, easing: "cubic-bezier(.3, 0, .6, 1)" },
+        // 앞면이 보이며 제자리 위로
+        { transform: T(at(0.9, h * 0.14), 1.07, 0, rot + 4, 4), offset: 0.8, easing: "cubic-bezier(.3, .6, .4, 1)" },
+        // 살짝 지나쳐 눌렸다가
+        { transform: T(at(1, -3), 0.975, 0, rot - 1.2), offset: 0.92, easing: "ease-out" },
+        { transform: T(at(1, 0), 1, 0, rot) },
+      ];
+      const an = fly.animate(frames, { duration: dur, delay, fill: "both" });
+      if (shade) {
+        // 판 위 그림자: 높이 없이 판을 따라 감 · 높을수록 크고 옅고 아래로 밀림
+        const S2 = (p, s, o, off) => ({ transform: `translate(${p[0].toFixed(1)}px, ${(p[1] + off).toFixed(1)}px) scale(${s.toFixed(3)})`, opacity: o });
+        shade.animate([
+          S2(at(0, 0), k0, 0, 2), Object.assign(S2(at(0, 0), k0, 0.5, 3), { offset: 0.06 }),
+          Object.assign(S2(at(0.12, 0), k0 * 1.15, 0.42, 10), { offset: 0.2 }),
+          Object.assign(S2(at(0.52, 0), 1.4, 0.16, 26), { offset: 0.52 }),
+          Object.assign(S2(at(0.9, 0), 1.12, 0.32, 12), { offset: 0.8 }),
+          Object.assign(S2(at(1, 0), 0.98, 0.6, 3), { offset: 0.92 }),
+          S2(at(1, 0), 1, 0, 2),
+        ], { duration: dur, delay, fill: "both" }).onfinish = () => shade.remove();
+      }
+      const gl = face.querySelector(".cap-dealfly__gloss b");
+      if (gl) gl.animate([{ transform: "translateX(-130%) skewX(-18deg)" }, { transform: "translateX(-130%) skewX(-18deg)", offset: 0.55 }, { transform: "translateX(160%) skewX(-18deg)" }], { duration: dur, delay, easing: "ease-in-out", fill: "both" });
+      // 덱이 한 장 내줄 때 살짝 들썩
+      if (!lite) deck.animate([{ transform: "none" }, { transform: "translateY(-3px) scale(1.06)", offset: 0.35 }, { transform: "none" }], { duration: 240, delay: delay + 20, easing: "ease-out" });
       // 진짜 카드는 날아온 카드가 앉을 때까지 숨김
       el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + dur, fill: "backwards" });
-      setTimeout(() => snd("draw"), delay);
-      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.5)" }, { filter: "none" }], { duration: 260 }); };
-      an.oncancel = () => fly.remove();
+      setTimeout(() => snd("pick"), delay + 40);
+      setTimeout(() => { snd("drop"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }, delay + dur * 0.9);
+      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 300 }); };
+      an.oncancel = () => { fly.remove(); if (shade) shade.remove(); };
     });
   }
   // 차례 남은 시간 (v6.1) — 마지막 5초는 내 차례일 때 째깍 소리
