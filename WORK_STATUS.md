@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| ChatGPT | 진행 중 | chatgpt/jewel-players | assets/jewel/index.html 참가자 비교 | 40f8232 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-daylight | assets/jewel/index.html 보석·배경 | bdb81c3 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-type-651 | assets/jewel/index.html 서체·화면 | 3530dd5 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-guide-650 | assets/jewel/index.html 시작·턴 안내 | 3afab5e | 없음 | handoff/codex-jewel.md |
