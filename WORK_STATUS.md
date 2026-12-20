@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ChatGPT | 진행 중 | chatgpt/jewel-type-651 | assets/jewel/index.html 서체·화면 | 3530dd5 | 없음 | handoff/codex-jewel.md |
+| ChatGPT | 검증 완료 | chatgpt/jewel-type-651 | assets/jewel/index.html 서체·화면 | 3530dd5 | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-guide-650 | assets/jewel/index.html 시작·턴 안내 | 3afab5e | 없음 | handoff/codex-jewel.md |
 | ChatGPT | 6.5.0 로컬 검증 완료 · PR | codex/jewel | assets/jewel/ · views/playroom.js · index.html 캐시 · config.js 버전 | 82f3e7c | CAPITAL 로직 제외 | handoff/codex-jewel.md · 서버·CAPITAL 제외 |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-5cuddt | **v6.4.8** CAPITAL 손맛 연출: 조준 화살표(강탈 · 맞교환 · 철거 · 세트 인수 끌 때) · 차례 시작(금빛 「내 차례」 문장 · 덱에서 뒤집히며 날아오는 카드 · 상대 뽑기) · 한 방 강조(큰 금액 · 흔들림). `views/capital.js`, `capital-juice.js/.css`, `capital-map.css` 층 12~13, `index.html` · `config.js`. 규칙 · 서버 그대로 | origin/main ee10a3e (v6.4.7) | 없음(열린 PR 없음) | handoff/HANDOFF_FROM_CLAUDE_20261220_capital-juice-aim.md |
