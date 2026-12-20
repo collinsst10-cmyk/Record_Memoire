@@ -112,19 +112,17 @@
      코드로 합성한 곡은 사용자가 싫어해서 뺌 — 다시 넣지 말 것. 곡을 늘리려면 TRACKS 에 한 줄 + 파일.
      효과음과 따로 켜고 끔 · 고른 곡은 이 기기에만 기억(기본 켜짐 · 첫 곡). PLAY 화면(대기 화면 포함)에 있는 동안 울림
      (view 가 bgm.want(true/false)) · 앱을 내리면 멈춤. 아이폰은 첫 터치 뒤에 시작.
-     파일은 한꺼번에 풀지 않고(몇 분짜리라 메모리가 큼) <audio> 로 흘려 듣고, 소리 크기만 WebAudio 로 조절
-     (아이폰은 audio.volume 을 못 바꿈). */
+     파일은 <audio> 로 흘려 들음(아래 v6.3.6 설명). */
   const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track";
   const TRACKS = [
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
   ];
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();
-  let bgmWant = false, bgmBus = null, bgmEl = null, bgmPlaying = false, bgmSeq = 0;
-  const BGM_VOL = 0.5;
-  /* 아이폰 무음 스위치(사용자 2026-12-20 「노래 안들리는데」 — 무음 모드였음): 웹 소리는 기본이 「벨소리」 취급이라
-     무음 모드에서 안 남. 배경음악을 켠 동안만 「재생」 종류로 바꿔 무음 모드에서도 들리게(iOS 17+).
-     음성대화가 play-and-record 로 바꿔 둔 동안은 건드리지 않음. 음악을 끄면 원래대로. */
+  let bgmWant = false, bgmEl = null, bgmPlaying = false;
+  /* 아이폰(사용자 2026-12-20 「노래 안들려」, v6.3.6): WebAudio 로 흘리면 소리가 막히거나 아주 작아서
+     그냥 <audio> 하나로 재생 — 파일 자체를 알맞은 크기(-18 LUFS)로 맞춰 둠, 아이폰은 audio.volume 을 무시.
+     재생은 반드시 손가락을 뗀 순간(click · touchend)의 처리 안에서 바로 play() — setTimeout · pointerdown 은 아이폰이 막음. */
   function session(play) {
     try {
       const s = navigator.audioSession; if (!s) return;
@@ -135,47 +133,38 @@
   function bgmStart() {
     if (bgmPlaying || !bgmOn || !bgmWant || document.hidden) return;
     session(true);
-    const c = ac(); if (!c) return;
-    if (c.state !== "running") return;          // 첫 터치(wake) 뒤에 다시 부름
     const t = TRACKS.find((x) => x.id === bgmTrack) || TRACKS[0];
-    if (!bgmEl) {
-      bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto";
-      bgmBus = c.createGain(); bgmBus.gain.value = 0.0001;
-      c.createMediaElementSource(bgmEl).connect(bgmBus); bgmBus.connect(c.destination);
-    }
+    if (!bgmEl) { bgmEl = new Audio(); bgmEl.loop = true; bgmEl.preload = "auto"; bgmEl.setAttribute("playsinline", ""); bgmEl.volume = 0.7; }
     if (bgmEl.dataset.id !== t.id) { bgmEl.src = t.src; bgmEl.dataset.id = t.id; }
-    const seq = ++bgmSeq; bgmPlaying = true;
-    bgmBus.gain.cancelScheduledValues(c.currentTime);
-    bgmBus.gain.setValueAtTime(0.0001, c.currentTime);
-    bgmBus.gain.exponentialRampToValueAtTime(BGM_VOL, c.currentTime + 2);   // 천천히 커짐
+    bgmPlaying = true;
     const p = bgmEl.play();
-    if (p && p.catch) p.catch(() => { if (seq === bgmSeq) bgmPlaying = false; });   // 막히면 다음 터치에 다시
+    if (p && p.catch) p.catch(() => { bgmPlaying = false; });   // 막히면 다음 터치에 다시
   }
   function bgmStop() {
     session(false);
     if (!bgmPlaying) return;
     bgmPlaying = false;
-    const seq = ++bgmSeq, c = ctx;
-    if (bgmBus && c) { bgmBus.gain.cancelScheduledValues(c.currentTime); bgmBus.gain.setValueAtTime(Math.max(bgmBus.gain.value, 0.0001), c.currentTime); bgmBus.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.5); }
-    setTimeout(() => { if (seq === bgmSeq && bgmEl) bgmEl.pause(); }, 550);   // 그새 다시 켰으면 멈추지 않음
+    if (bgmEl) bgmEl.pause();
   }
-  window.addEventListener("pointerdown", () => { if (bgmWant && bgmOn && !bgmPlaying) setTimeout(bgmStart, 60); }, { capture: true, passive: true });
+  const kick = () => { if (bgmWant && bgmOn && !bgmPlaying) bgmStart(); };
+  ["click", "touchend", "keydown"].forEach((ev) => window.addEventListener(ev, kick, { capture: true, passive: true }));
   document.addEventListener("visibilitychange", () => { if (document.hidden) bgmStop(); else bgmStart(); });
   const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const bgm = {
     on: () => bgmOn,
     tracks: () => TRACKS.map((t) => ({ id: t.id, name: t.name, by: t.by })),
     track: () => bgmTrack,
+    playing: () => bgmPlaying && !!bgmEl && !bgmEl.paused,
     want(v) { bgmWant = !!v; if (bgmWant) bgmStart(); else bgmStop(); },
-    toggle() { bgmOn = !bgmOn; keep(BGM_KEY, bgmOn ? "1" : "0"); if (bgmOn) { wake(); setTimeout(bgmStart, 60); } else bgmStop(); return bgmOn; },
+    toggle() { bgmOn = !bgmOn; keep(BGM_KEY, bgmOn ? "1" : "0"); if (bgmOn) bgmStart(); else bgmStop(); return bgmOn; },
     // 곡 고르기: 바로 그 곡으로(처음부터). 꺼져 있었으면 켬.
     pick(id) {
       if (!TRACKS.some((t) => t.id === id)) return;
       const same = id === bgmTrack && bgmOn;
       bgmTrack = id; bgmOn = true; keep(TRACK_KEY, id); keep(BGM_KEY, "1");
-      if (same) return;
-      if (bgmPlaying && bgmEl) { bgmEl.pause(); bgmPlaying = false; bgmSeq++; }
-      wake(); setTimeout(bgmStart, 60);
+      if (same) { bgmStart(); return; }   // 막혀 있었으면 이 터치로 다시
+      if (bgmPlaying && bgmEl) { bgmEl.pause(); bgmPlaying = false; }
+      bgmStart();   // 누른 순간 바로(아이폰)
     },
     off() { if (bgmOn) bgm.toggle(); },
   };
