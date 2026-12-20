@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-20 · ChatGPT · chatgpt/jewel-type-651 — 주얼 컬렉터 Paperlogy와 밝은 에메랄드 테마
+
 - 2026-12-20 · ChatGPT · chatgpt/jewel-guide-650 — 시작 화면, 첫 행동 안내, 휴대폰 카드 가독성 개선
 
 - 2026-12-20 · ChatGPT · codex/jewel — 6.5.0 PLAY 주얼 컬렉터 한 기기 2~4인 추가
