@@ -2,7 +2,7 @@
 /**
  * MÉMOIRE CAPITAL 규칙 엔진 시험 (가짜 시계 · 두 계정 모의 경기)
  *   node scripts/test-capital.js
- * 확인: 카드 112장 구성 · 덱 보존 · 손패/덱 비공개 · 선공 동시 선택 · 명령 중복 · 버전 충돌 · 재접속(저장 → 다시 읽기)
+ * 확인: 카드 110장 구성 · 덱 보존 · 손패/덱 비공개 · 선공 동시 선택 · 명령 중복 · 버전 충돌 · 재접속(저장 → 다시 읽기)
  *       · 방어 창 5초(조기 응답 · 카드 유무와 무관) · 응답 비공개 · 재방어 · 최종 판정 전 자산 이동 없음 · 모의 경기 끝까지
  */
 const C = require("../assets/js/capital-core.js");
@@ -47,13 +47,13 @@ const card = (id) => C.CARDS[id];
 
 console.log("MÉMOIRE CAPITAL 시험");
 
-ok("카드 구성 112장 (부동산 28 · 와일드 11 · 렌트 13 · 현금 20 · 액션 40)", () => {
+ok("카드 구성 110장 (부동산 28 · 와일드 11 · 렌트 13 · 현금 20 · 액션 38 — 경매는 덱에서 뺌)", () => {
   const n = (k) => C.CARDS.filter((c) => c.kind === k).length;
-  assert.strictEqual(C.CARDS.length, 112);
-  assert.deepStrictEqual([n("prop"), n("wild"), n("rent"), n("cash"), n("action")], [28, 11, 13, 20, 40]);
+  assert.strictEqual(C.CARDS.length, 110);
+  assert.deepStrictEqual([n("prop"), n("wild"), n("rent"), n("cash"), n("action")], [28, 11, 13, 20, 38]);
   assert.strictEqual(C.CARDS.filter((c) => c.kind === "cash").reduce((a, c) => a + c.value, 0), 6 + 10 + 9 + 12 + 10 + 10);
   const act = (a) => C.CARDS.filter((c) => c.act === a).length;
-  assert.deepStrictEqual(["buyout", "steal", "swap", "no", "debt", "bday", "draw2", "double", "house", "hotel", "auction", "guard", "demolish"].map(act), [2, 3, 3, 3, 3, 3, 10, 2, 3, 2, 2, 2, 2]);
+  assert.deepStrictEqual(["buyout", "steal", "swap", "no", "debt", "bday", "draw2", "double", "house", "hotel", "auction", "guard", "demolish"].map(act), [2, 3, 3, 3, 3, 3, 10, 2, 3, 2, 0, 2, 2]);
   assert.strictEqual(C.CARDS.filter((c) => c.kind === "wild" && c.colors === "*").length, 2);
 });
 
@@ -111,7 +111,7 @@ ok("선공: 5장 서로 다른 금액 · 둘 다 고르기 전엔 금액 비공�
   assert.strictEqual(g.first.firstSeat, first);
   assert.strictEqual(g.turn.seat, first);
   assert.deepStrictEqual(g.handCount, first === 0 ? [7, 5] : [5, 7]);
-  assert.strictEqual(g.deckCount, 112 - 12);
+  assert.strictEqual(g.deckCount, 110 - 12);
 });
 
 ok("명령 중복(같은 cid 두 번)은 한 번만 적용", () => {
@@ -552,7 +552,7 @@ function bot(s, u, seat, rng) {
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 let games = 0, wins = 0, attacks = 0, nos = 0, newActs = 0;
-ok("모의 경기 40판: 매 요청마다 112장 보존 · 비공개 · 끝까지(승리)", () => {
+ok("모의 경기 40판: 매 요청마다 110장 보존 · 비공개 · 끝까지(승리)", () => {
   for (let k = 1; k <= 40; k++) {
     const s = started(1000 + k);
     const rng = mulberry(k);
@@ -562,7 +562,7 @@ ok("모의 경기 40판: 매 요청마다 112장 보존 · 비공개 · 끝까�
     let steps = 0;
     while (steps++ < 4000) {
       const raw = st(s);
-      assert.ok(C.census(raw).ok, "카드 수가 112장이 아님");
+      assert.ok(C.census(raw).ok, "카드 수가 110장이 아님");
       if (raw.phase === "over") break;
       const vj = G(s, J), vo = G(s, O), now = st(s);
       privacyCheck(now, vj, 0);
@@ -630,13 +630,13 @@ ok("부동산 28장 화면 자료(cards.json): 카드 번호 28개 모두 그림
   assert.strictEqual(C.COLORS.A.name, "빈");
   assert.strictEqual(C.COLORS.B.name, "루체른");
 });
-ok("카드 112장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
+ok("카드 110장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
   const fs = require("fs"), path = require("path");
   const A = require("../assets/js/capital-cards.js"), m = A.manifest(C);
-  assert.strictEqual(m.total, 112);
+  assert.strictEqual(m.total, 110);
   assert.ok(m.cards.every(Boolean), "디자인 없는 카드");
-  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 112);
-  assert.strictEqual(m.unique, 62, "앞면 61 + 뒷면 1");
+  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 110);
+  assert.strictEqual(m.unique, 61, "앞면 60 + 뒷면 1 (경매 제외)");
   Object.values(m.designs).forEach((d) => {
     assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.key), "kebab-case 아님 " + d.key);
     [].concat(d.asset || []).forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, "..", f)), "에셋 없음 " + f));
@@ -728,51 +728,7 @@ ok("철거: 미완성 세트의 부동산 한 장 → 버린 덱 · 완성 세�
   assert.ok(g.discard.includes(hotel));
   assert.ok(C.census(g).ok);
 });
-ok("경매: 덱에서 부동산이 나올 때까지 뒤집음 · 입찰은 마감까지 비공개 · 같은 금액은 연 사람 · 낙찰가는 상대에게 지불", () => {
-  const { s, doc } = scenario(({ g, take }) => {
-    g.hands[0] = take((c) => c.act === "auction", 2);
-    g.hands[1] = [];
-    g.bank[0] = take((c) => c.kind === "cash" && c.value === 5, 1);
-    g.bank[1] = take((c) => c.kind === "cash" && c.value === 4, 1);
-  });
-  // 덱 맨 위(끝) = 현금 → 부동산 순서로 놓기
-  const gg = doc.room.game, cash = gg.deck.find((id) => card(id).kind === "cash"), lot = gg.deck.find((id) => card(id).kind === "prop");
-  gg.deck = gg.deck.filter((id) => id !== cash && id !== lot).concat([lot, cash]);
-  load(s, doc);
-  s.at(T0);
-  const [a1, a2] = st(s).hands[0];
-  assert.ok(!cmd(s, J, { t: "play", card: a1, as: "action" }).error);
-  let g = st(s);
-  assert.strictEqual(g.pending.kind, "auction");
-  assert.strictEqual(g.pending.lot, lot);
-  assert.ok(g.discard.includes(cash), "부동산이 아닌 카드는 버린 덱으로");
-  assert.strictEqual(G(s, O).pending.lot, lot, "뒤집은 부동산은 둘 다 봄");
-  assert.strictEqual(cmd(s, O, { t: "bid", amount: 5 }).error, "bad_move", "은행 돈($4)보다 많이는 못 검");
-  assert.ok(!cmd(s, J, { t: "bid", amount: 4 }).error);
-  assert.strictEqual(cmd(s, J, { t: "bid", amount: 1 }).error, "already");
-  const ov = G(s, O);
-  assert.deepStrictEqual(ov.pending.done, [true, false], "누가 걸었는지만");
-  assert.ok(ov.pending.myBid == null && !JSON.stringify(ov).includes('"bids"'), "금액은 비공개");
-  assert.strictEqual(G(s, J).pending.myBid, 4);
-  assert.strictEqual(cmd(s, J, { t: "end" }).error, "wait", "경매 중에는 다른 행동 대기");
-  assert.ok(!s.call(O, { op: "cmd", cid: s.nextCid(), ver: 1, cmd: { t: "bid", amount: 4 } }).error, "입찰은 판 번호와 상관없이(동시에 걸어도)");
-  g = st(s);
-  const res = g.log.filter((e) => e.type === "auctionResult").pop();
-  assert.deepStrictEqual([res.winner, res.bids], [0, [4, 4]], "같은 금액이면 연 사람");
-  assert.ok(g.field[0].some((x) => x.cards.includes(lot)), "낙찰한 사람 필드로");
-  assert.deepStrictEqual([g.pending.kind, g.pending.from, g.pending.to, g.pending.amount, g.pending.reason], ["pay", 0, 1, 4, "auction"]);
-  assert.ok(!cmd(s, J, { t: "pay", cards: g.bank[0].slice() }).error);
-  assert.strictEqual(st(s).bank[1].length, 2, "잔돈 없이 $5 를 받음");
-  // 두 번째: 아무도 안 걸면 마감에 연 사람이 공짜로
-  assert.ok(!cmd(s, J, { t: "play", card: a2, as: "action" }).error);
-  const p2 = st(s).pending;
-  assert.strictEqual(G(s, J).due, p2.deadline, "마감 시각을 due 로");
-  s.at(p2.deadline + 1); s.call(J, { op: "state" });
-  g = st(s);
-  assert.strictEqual(g.pending, null, "$0 낙찰은 지불 없음");
-  assert.ok(g.field[0].some((x) => x.cards.includes(p2.lot)));
-  assert.ok(C.census(g).ok);
-});
+// 경매 시험은 경매를 덱에서 뺀 동안 쉼(사용자 2026-12-20 「다음에 넣자」) — 다시 넣을 때 PR #228 의 시험을 되살릴 것.
 ok("승패 기록(v6.1): 끝난 순간 한 번만 · 닫고 새로 해도 쌓임 · 예전 기록으로 처음 값", () => {
   const s = started(5);
   const ver = G(s, J).ver;

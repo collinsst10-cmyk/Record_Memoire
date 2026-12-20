@@ -6,3 +6,6 @@
 - 그림: 사용자 Memoire-Capital.zip — 카드 앞면 통째 `actions/card/{auction,guard,demolish}.webp` + 동물 `actions/{owl,hedgehog,rhino}.webp`(capital-cards.js `cardArt`). 같은 ZIP 의 bear · buildings/ 는 호텔 스레드 몫이라 넣지 않음.
 - 검증: `node scripts/test-capital.js` 34개 통과(새 규칙 4개 · 모의 40판에 새 카드 포함). 로컬 `?preview#play--demo` 휴대폰 가로 · 아이패드 캡처. 실제 두 기기 대전은 준호 확인.
 - 배포: 서버 판정이 바뀌므로 Apps Script · Functions 도 함께(deploy.yml 이 처리).
+
+## v6.4.4 — 경매 빼기
+- 사용자 「경매는 어렵다 · 다음에 넣자」: `capital-core.js` ACTIONS 의 경매 줄만 주석(110장). 규칙 · 화면 코드 · 그림 `actions/card/auction.webp` · `owl.webp` 는 남김, 경매 시험은 잠시 뺌.
