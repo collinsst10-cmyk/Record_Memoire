@@ -346,6 +346,9 @@
 
 /* ---------- 층 06 · 07: 알림 · 지불 띠 자리 ---------- */
 .cap-play.is-map .cap-flash { top: calc(var(--fr) + 10px); background: var(--navy-2); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 18px rgba(0, 0, 0, .35); color: #F3E7C9; }
+/* 지불 중 청구서 띠는 가운데 금색 선 위에 걸침(위 현황판 · 둘러보기 단추와 겹치지 않게) */
+.cap-play.is-map .cap-bill--bar { top: var(--line); transform: translate(-50%, -50%); animation-name: cap-bill-line; }
+@keyframes cap-bill-line { from { opacity: 0; transform: translate(-50%, -50%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%); } }
 .cap-play.is-map .cap-paytag { top: calc(var(--fr) + 8px); background: var(--navy-2); box-shadow: 0 0 0 1.5px var(--brass), 0 8px 20px -8px rgba(0, 0, 0, .6); }
 
 

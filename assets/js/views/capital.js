@@ -556,6 +556,27 @@
     </div></div>`;
   }
 
+  /* ---------- 청구서: 누가 → 누구에게 · 얼마 (사용자 2026-12-20 「지불 양이 얼마인지 헷갈린다 · 게임같은 느낌으로 명확히」) ----------
+   * 방어 화면 옆(큰 판)과 지불 중 띠(bar) 두 곳에서 같은 모양. 「나」는 이름 대신 「나」로, 내가 낼 쪽이면 붉은 빛 · 받을 쪽이면 금빛. */
+  function billHtml(g, o) {
+    const me = g.me, who = (s) => (s === me ? "나" : nameOf(g, s));
+    const role = o.from === me ? "pay" : o.to === me ? "get" : "watch";
+    const title = o.reason === "rent" ? `임대료${o.color ? " · " + colorName(o.color) : ""}` : o.card != null ? cname(o.card) : (REASON[o.reason] || "지불");
+    const mult = o.doubles ? Math.pow(2, o.doubles) : 1;
+    const cash = sumIds(g.bank[me] || []), plan = role === "pay" && o.note == null ? cashPlan(g.bank[me] || [], o.amount) : null;
+    const paid = plan ? sumIds(plan) : 0;
+    const note = o.note != null ? o.note
+      : role === "pay" ? (plan ? `받으면 내 돈 $${cash} → $${cash - paid}${paid > o.amount ? " · 잔돈 없음" : ""}` : `내 돈 $${cash} · 모자라면 부동산으로`)
+      : role === "get" ? `막지 않으면 +$${o.amount}` : "";
+    return `<div class="cap-bill${o.bar ? " cap-bill--bar" : ""}" data-role="${role}" role="status" aria-label="${esc(`${title}: ${who(o.from)} → ${who(o.to)} $${o.amount}`)}">
+      <span class="cap-bill__t">${esc(title)}</span>
+      <span class="cap-bill__flow"><span class="cap-bill__who is-from">${esc(who(o.from))}</span><i class="cap-bill__arrow" aria-hidden="true"></i><span class="cap-bill__who is-to">${esc(who(o.to))}</span></span>
+      <b class="cap-bill__amt"><small>${role === "pay" ? "−" : role === "get" ? "+" : ""}$</small>${o.amount}</b>
+      ${mult > 1 ? `<span class="cap-bill__calc">$${o.amount / mult} × ${mult}</span>` : ""}
+      ${note ? `<span class="cap-bill__note">${esc(note)}</span>` : ""}${o.btn || ""}
+    </div>`;
+  }
+
   function pendingHtml(g) {
     const p = g.pending, me = g.me;
     if (!p) return "";
@@ -575,8 +596,9 @@
       }
       const state = iAnswer ? (w.answer ? (w.answer === "no" ? "막았어요" : "받았어요") : w.idx > 1 ? "다시 막을까요?" : "막을까요?") : w.idx > 1 ? "상대가 다시 고르는 중" : "상대가 고르는 중";
       return `<div class="cap-def cap-duel${iAnswer && !w.answer ? " is-mine" : ""}" data-state="${w.state}" data-deadline="${w.deadline}" data-opened="${w.openedAt}">
-        <div class="cap-duel__card${S.spot && S.spot.id === a.card ? ` cap-spot--${S.spot.fx}" style="--d:${S.spot.d}` : ""}"><span class="cap-duel__halo" aria-hidden="true"></span>${S.spot && S.spot.id === a.card ? fxParts(S.spot) : ""}${face(a.card, { tag: "span", cls: "cap-def__card", color: a.color })}${a.amount ? `<b class="cap-duel__amt"><small>$</small>${a.amount}</b>` : ""}</div>
+        <div class="cap-duel__card${S.spot && S.spot.id === a.card ? ` cap-spot--${S.spot.fx}" style="--d:${S.spot.d}` : ""}"><span class="cap-duel__halo" aria-hidden="true"></span>${S.spot && S.spot.id === a.card ? fxParts(S.spot) : ""}${face(a.card, { tag: "span", cls: "cap-def__card", color: a.color })}</div>
         <div class="cap-duel__side">
+          ${a.amount ? billHtml(g, { reason: a.type, card: a.card, color: a.color, amount: a.amount, doubles: (a.doubles || []).length, from: w.by, to: 1 - w.by }) : ""}
           <div class="cap-duel__ring" role="timer" aria-label="남은 시간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" data-ring/></svg><b data-sec>5</b></div>
           <p class="cap-duel__state">${esc(state)}</p>
           <span class="cap-timer" hidden><i></i></span>
@@ -584,13 +606,15 @@
         </div></div>`;
     }
     if (p.kind === "pay") {
-      // 판을 가리지 않는 작은 띠(사용자 2026-12-20 「이건 왜 계속 뜨냐」) — 현금으로 되면 저절로 냄, 모자랄 때만 부동산 고르기
+      // 판을 가리지 않는 띠 — 누가 누구에게 얼마를 내는지 한눈에(사용자 2026-12-20 「지불 양이 헷갈린다 · 게임처럼 명확히」)
+      // 현금으로 되면 저절로 냄, 모자랄 때만 부동산 고르기
+      const bar = (note, btn) => billHtml(g, { reason: p.reason, amount: p.amount, from: p.from, to: p.to, bar: true, note, btn });
       if (p.from === me) {
         const cash = cashPlan(p.assets.bank, p.amount);
-        return cash ? `<div class="cap-paytag" role="status"><span>${esc(REASON[p.reason] || "지불")} $${p.amount}</span><b>현금으로 내는 중…</b></div>`
-          : `<div class="cap-paytag"><span>${esc(REASON[p.reason] || "지불")} $${p.amount} · 현금이 모자라요</span><button class="cap-paytag__btn" type="button" data-pay-open>부동산 고르기</button></div>`;
+        if (cash) { const t = sumIds(cash); return bar(t > p.amount ? `현금 $${t}로 내요 · 잔돈 없음` : `현금 $${t}로 내요`); }
+        return bar(`현금 $${sumIds(p.assets.bank)}뿐`, `<button class="cap-paytag__btn" type="button" data-pay-open>부동산 고르기</button>`);
       }
-      return `<div class="cap-paytag" role="status"><span>${esc(nameOf(g, p.from))}가 $${p.amount} 내는 중</span></div>`;
+      return bar("내는 중…");
     }
     return "";
   }
@@ -927,13 +951,21 @@
     const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
     const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "은행" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
-      <div class="cap-paymeter"><b>${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span></div>
+      <div class="cap-paymeter"><b>${esc(nameOf(g, p.to))}에게 ${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span><span class="cap-paymeter__note" data-paynote></span></div>
       ${sec("은행", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}
       <button class="btn btn--primary cap-paysend" type="button" data-pay-send>내기</button></div>`;
     if (!d.open) d.showModal();
-    const sum = sumIds(Array.from(S.paySel)), bar = d.querySelector("[data-paybar]"), out = d.querySelector("[data-paysum]");
+    payMeter(d, sumIds(Array.from(S.paySel)), p.amount);
+  }
+  // 고른 합계 · 막대 · 한 줄(얼마 더 · 딱 맞음 · 잔돈 없이 더 냄)
+  function payMeter(root, sum, need) {
+    const bar = root.querySelector("[data-paybar]"), out = root.querySelector("[data-paysum]"), note = root.querySelector("[data-paynote]");
     if (out) out.textContent = String(sum);
-    if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, p.amount))})`; bar.parentNode.classList.toggle("is-full", sum >= p.amount); }
+    if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, need))})`; bar.parentNode.classList.toggle("is-full", sum >= need); }
+    if (note) {
+      note.textContent = sum < need ? `$${need - sum} 더 골라요` : sum === need ? "딱 맞아요" : `$${sum - need} 더 내요 · 잔돈 없음`;
+      note.dataset.s = sum < need ? "short" : sum === need ? "ok" : "over";
+    }
   }
   // 내가 낼 차례가 되면(한 번만): 현금으로 되면 잠깐 보여 주고 저절로 냄 · 가진 게 모자라면 전부 냄 · 아니면 부동산 고르기 창
   // (사용자 2026-12-20 「돈으로 먼저 계산하고 돈이 없으면 부동산이 뜨게」)
@@ -1499,11 +1531,7 @@
     const id = Number(box.dataset.paycard);
     box.checked ? S.paySel.add(id) : S.paySel.delete(id);
     snd(box.checked ? "pick" : "nope");
-    const sum = sumIds(Array.from(S.paySel)), need = G().pending ? G().pending.amount : 1;
-    const out = S.layer.querySelector("[data-paysum]");
-    if (out) out.textContent = String(sum);
-    const bar = S.layer.querySelector("[data-paybar]");
-    if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, need))})`; bar.parentNode.classList.toggle("is-full", sum >= need); }
+    payMeter(S.layer, sumIds(Array.from(S.paySel)), G().pending ? G().pending.amount : 1);
   }
   // 끝난 판 닫고 바로 새 대전 신청(「다시 한 판」) — 서버 명령은 그대로 close → invite
   async function again(btn) {
