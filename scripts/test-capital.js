@@ -245,6 +245,25 @@ ok("차례 시간제한 60초(v6.1): 넘기면 저절로 차례 끝 · 마감 �
   assert.ok(g2.hands[seat].length <= C.RULES.handLimit, "7장 이하");
   assert.ok(C.census(g2).ok);
 });
+ok("호텔: 주택 없이 완성 세트에 바로(+$4) · 주택과 함께면 +$7 · 같은 건물 두 번 안 됨", () => {
+  const { s, doc } = scenario(({ g, take }) => {
+    g.field[0] = [{ id: "gh", color: "H", cards: take((c) => c.kind === "prop" && c.color === "H", 2), house: null, hotel: null }];
+    g.hands[0] = take((c) => c.act === "hotel", 2).concat(take((c) => c.act === "house", 1));
+  });
+  load(s, doc);
+  const [h1, h2, ho] = st(s).hands[0];
+  const r = cmd(s, J, { t: "play", card: h1, as: "action", group: "gh" });
+  assert.ok(!r.error, r.message);
+  let gr = G(s, J).field[0].find((x) => x.id === "gh");
+  assert.strictEqual(gr.hotel, h1);
+  assert.strictEqual(gr.house, null);
+  assert.strictEqual(gr.rent, 8 + C.RULES.hotelBonus);
+  assert.strictEqual(cmd(s, J, { t: "play", card: h2, as: "action", group: "gh" }).error, "bad_move");
+  assert.ok(!cmd(s, J, { t: "play", card: ho, as: "action", group: "gh" }).error);
+  gr = G(s, J).field[0].find((x) => x.id === "gh");
+  assert.strictEqual(gr.rent, 8 + C.RULES.houseBonus + C.RULES.hotelBonus);
+  assert.ok(C.census(st(s)).ok);
+});
 ok("차례 시계는 공격 · 지불 동안 멈추고, 끝나면 적어도 15초 남김", () => {
   const { s, doc } = scenario(({ g, take }) => {
     g.hands[0] = take((c) => c.act === "debt", 1);

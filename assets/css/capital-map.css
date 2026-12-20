@@ -105,8 +105,6 @@
 .cap-play.is-map .cap-grp.is-full .cap-grp__tag { background: linear-gradient(#FFEDB0, #E3B850); box-shadow: 0 0 0 1px #7A5A22, 0 0 10px rgba(243, 214, 140, .6); }
 .cap-play.is-map .cap-grp.is-full .cap-pips i.is-on { background: var(--wd-2); }
 .cap-play.is-map .cap-grp-slot { display: none; }
-.cap-play.is-map .cap-bldtok { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3.5px var(--wd-2), 0 4px 8px rgba(0, 0, 0, .5); }
-.cap-play.is-map .cap-bldtok--hotel { box-shadow: 0 0 0 2px #FFF0B8, 0 0 0 3.5px var(--navy-2), 0 4px 8px rgba(0, 0, 0, .5); }
 
 /* ---------- 층 04: 현황판 — 네이비 가죽 알약 · 황동 테: [이름][$ 캡슐][세트 3칸][n/3] | 상대만 [카드 그림] n장 ---------- */
 .cap-play.is-map .cap-stat {

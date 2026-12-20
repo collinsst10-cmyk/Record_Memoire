@@ -18,3 +18,7 @@
 ## 그림 요청 (ChatGPT 제작 → 이 이름으로 넣고 capital-cards.js 의 `ready: true`)
 - 새 액션 3종(v6.4.2): 기존 액션 카드와 같은 틀 · 화풍 — 경매 부엉이($2 · #27624F) · 보험 고슴도치($3 · #344E72) · 철거 코뿔소($3 · #781C27). 요청서 원문은 프로젝트 파일 `capital/new-actions/ChatGPT-새액션카드-그림요청.md`.
 - (선택) `table.webp` 2:1 — 경기 화면 바탕.
+
+## 건물 모형 (2026-12-20, v6.4.2)
+- 황동 핀 `buildings/pin-house.webp` · `pin-hotel.webp` (256 × 256, 사용자 ChatGPT 그림 Memoire-Brass-Pins.zip, 2026-12-20) — 메달 위 테두리에 꽂힘. 없으면 `views/capital.js` 의 BLD_SVG. (3D 모형 house/hotel.webp 는 「스타일에 안 맞다」로 뺌)
+- `actions/card/bear.webp` 호텔 카드를 새 규칙 문장(주택 없이 바로 · +$4 · 함께면 +$7)으로 다시 받음.

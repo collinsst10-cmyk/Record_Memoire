@@ -58,8 +58,8 @@
       desc: "임대료 카드와 함께 써서 청구액을 두 배로 올립니다." },
     house: { art: "beaver", name: "주택", bank: 3, badge: "#9A492F", icon: "house", hint: "주택 +$3",
       desc: "완성한 도시 세트에 지으면 임대료가 $3 오릅니다." },
-    hotel: { art: "bear", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
-      desc: "주택이 있는 도시 세트에 지으면 임대료가 $4 더 오릅니다." },
+    hotel: { art: "bear", v: "20261220-rule", name: "호텔", bank: 4, badge: "#9A492F", icon: "hotel", hint: "호텔 +$4",
+      desc: "완성한 도시 세트에 주택 없이도 바로 지어 임대료가 $4 오릅니다. 주택과 함께면 $7." },
     // 새 액션 3종 (사용자 2026-12-20 「경매 · 보험 · 시타델처럼 부동산을 부수는 카드」) — 사용자 Memoire-Capital.zip(ChatGPT 그림):
     //   카드 앞면 통째 actions/card/{cardArt}.webp(600×900) + 동물 그림 actions/{art}.webp(768). 통째 그림 파일 이름이 동물 이름과 달라 cardArt 로 따로 적음.
     auction: { art: "owl", cardArt: "auction", name: "경매", bank: 2, badge: "#27624F", icon: "gavel", hint: "망치",
@@ -111,7 +111,7 @@
   }
   function action(core, id) {
     var c = core.CARDS[id], a = c && c.kind === "action" && ACTIONS[c.act];
-    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" : null } : null;
+    return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" + (a.v ? "?v=" + a.v : "") : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
   function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + ".webp" : null; }
