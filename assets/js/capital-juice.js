@@ -195,11 +195,16 @@
       case "attack":
         if (e.target === me) buzz([40, 40, 60]);
         break;
-      case "pay":
+      case "pay": {
+        // 정산 띠: 누가 → 누구에게 얼마 · 더 낸 만큼은 잔돈 없음 (사용자 2026-12-20 「지불 양이 헷갈린다 · 게임처럼 명확히」)
+        const who = (s) => (s === me ? "나" : g.players[s] ? g.players[s].name : "");
+        const over = e.total - (e.amount || e.total);
+        banner({ t: e.from === me ? `−$${e.total} 냈어요` : e.to === me ? `+$${e.total} 받았어요` : `$${e.total} 지불`, s: `${who(e.from)} → ${who(e.to)}${over > 0 ? ` · 청구 $${e.amount} · 잔돈 없음` : ""}`, cls: `is-pay${e.from === me ? " is-op" : ""}`, ms: 1700 });
         coins(`${side(g, e.from)} [data-bank]`, `${side(g, e.to)} [data-bank]`, Math.max(3, Math.min(12, e.total)));
         if (e.total >= BIG_PAY) { shake(); if (e.from === me) buzz([50, 30, 80]); }
         setTimeout(() => { float(`${side(g, e.to)} [data-bank]`, `+$${e.total}`); float(`${side(g, e.from)} [data-bank]`, `−$${e.total}`, true); }, calm() ? 0 : 420);
         break;
+      }
       case "win":
         finish(g, e);
         break;
