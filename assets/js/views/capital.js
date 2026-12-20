@@ -789,7 +789,7 @@
       if (!d.open) S.dbl = 0;
       d.innerHTML = stage(zoom, items, info, left);
       if (d.querySelector(".cap-pick")) wildPeek(d.querySelector(".cap-pick"));
-      d.classList.add("cap-dlg--pick");
+      d.classList.remove("cap-dlg--pay"); d.classList.add("cap-dlg--pick");
       S.zoomColor = null;
       if (!d.open) {
         const src = pickSource(zoom);
@@ -807,7 +807,7 @@
       }
       return;
     }
-    d.classList.remove("cap-dlg--pick");
+    d.classList.remove("cap-dlg--pick", "cap-dlg--pay");
     const big =zoom != null ? `<div class="cap-sheet__zoom">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}</div>` : "";
     S.zoomColor = null;
     if (big) { items = items.filter((it) => it[1]); S.sheet = items; }
@@ -900,13 +900,24 @@
     S.paySel = new Set(a.bank);   // 현금은 먼저 모두 골라 둠(현금 먼저 · 모자란 만큼만 부동산)
     S.payFor = p.id;
     const d = S.layer.querySelector("[data-dlg]");
-    d.classList.remove("cap-dlg--pick");
+    // 어두운 판 위(카드 고르기 창과 같은 말씨): 왼쪽 = 청구 · 동그란 금액 게이지 · 내기, 오른쪽 = 낼 카드
+    // (사용자 2026-12-20 「UIUX 개선 · 얼마 내야 하는지 알아보는 바가 너무 길다」 — 긴 막대 대신 동그란 게이지)
+    d.classList.add("cap-dlg--pick", "cap-dlg--pay");
     const pick = (id) => `<label class="cap-paypick"><input type="checkbox" data-paycard="${id}"${S.paySel.has(id) ? " checked" : ""}>${face(id, { tag: "span", cls: "cap-card--pay", color: (g.field[g.me].find((x) => x.cards.includes(id)) || {}).color })}</label>`;
-    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "은행" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
+    const sec = (title, ids) => ids.length ? `<div class="cap-paygrp${title === "현금" ? " cap-paygrp--bank" : ""}"><span class="cap-paygrp__t">${title}</span><div class="cap-paygrid">${ids.map(pick).join("")}</div></div>` : "";
     d.innerHTML = `<div class="cap-sheet cap-sheet--pay">
-      <div class="cap-paymeter"><b>${esc(nameOf(g, p.to))}에게 ${esc(REASON[p.reason] || "지불")}</b><span class="cap-paymeter__bar"><i data-paybar></i></span><span class="cap-paymeter__n">$<b data-paysum>0</b> / $${p.amount}</span><span class="cap-paymeter__note" data-paynote></span></div>
-      ${sec("은행", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}
-      <button class="btn btn--primary cap-paysend" type="button" data-pay-send>내기</button></div>`;
+      <div class="cap-payside">
+        <span class="cap-payside__t">${esc({ rent: "임대료", debt: "채권 회수", bday: "생일 축하" }[p.reason] || "지불")}</span>
+        <span class="cap-bill__flow"><span class="cap-bill__who is-from">나</span><i class="cap-bill__arrow" aria-hidden="true"></i><span class="cap-bill__who is-to">${esc(nameOf(g, p.to))}</span></span>
+        <div class="cap-payring" data-payring role="meter" aria-label="고른 금액" aria-valuemin="0" aria-valuemax="${p.amount}">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100"/></svg>
+          <span class="cap-payring__n"><small>$</small><b data-paysum>0</b></span>
+          <span class="cap-payring__of">/ $${p.amount}</span>
+        </div>
+        <span class="cap-paymeter__note" data-paynote></span>
+        <button class="cap-paysend" type="button" data-pay-send>내기</button>
+      </div>
+      <div class="cap-paycards">${sec("현금", a.bank)}${sec("부동산", a.field)}${!a.bank.length && !a.field.length ? `<p class="cap-empty">낼 카드 없음</p>` : ""}</div></div>`;
     if (!d.open) d.showModal();
     payMeter(d, sumIds(Array.from(S.paySel)), p.amount);
   }
@@ -914,6 +925,12 @@
   function payMeter(root, sum, need) {
     const bar = root.querySelector("[data-paybar]"), out = root.querySelector("[data-paysum]"), note = root.querySelector("[data-paynote]");
     if (out) out.textContent = String(sum);
+    const ring = root.querySelector("[data-payring]");
+    if (ring) {
+      ring.style.setProperty("--pct", String(Math.min(1, sum / Math.max(1, need))));
+      ring.dataset.s = sum < need ? "short" : sum === need ? "ok" : "over";
+      ring.setAttribute("aria-valuenow", String(sum));
+    }
     if (bar) { bar.style.transform = `scaleX(${Math.min(1, sum / Math.max(1, need))})`; bar.parentNode.classList.toggle("is-full", sum >= need); }
     if (note) {
       note.textContent = sum < need ? `$${need - sum} 더 골라요` : sum === need ? "딱 맞아요" : `$${sum - need} 더 내요 · 잔돈 없음`;
