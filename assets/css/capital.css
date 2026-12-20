@@ -1250,7 +1250,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 @keyframes cap-won-star { 0% { transform: scale(0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(var(--sx), var(--sy)) scale(1.5) rotate(120deg); opacity: 0; } }
 /* 주택 · 호텔 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 턴종료 명판 · 램프와 같은 재질)
  * 메달 위 테두리에 꽂힘(그림을 가리지 않음) · 호텔은 테두리가 한 겹 더. 지을 때: 위에서 「탁」 박힘 → 금빛 고리 → 윤슬 · 세트는 쿵 */
-.cap-grp__blds { position: absolute; left: 50%; top: 0; transform: translate(-50%, -30%); display: flex; align-items: center; gap: 2px; pointer-events: none; z-index: 2; }
+.cap-grp__blds { position: absolute; left: 50%; top: 0; transform: translate(-50%, -14%); display: flex; align-items: center; gap: 2px; pointer-events: none; z-index: 2; }
 .cap-bldtok { --b: max(22px, calc(var(--t) * .3)); position: relative; flex: none; width: var(--b); height: var(--b); display: block; }
 .cap-bldtok--hotel { --b: max(25px, calc(var(--t) * .34)); }
 .cap-bldtok__coin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
@@ -1335,7 +1335,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-spot__fx, .cap-grp__stars { display: none; }
   .cap-grp__cards::before, .cap-grp.is-full .cap-tok::before, .cap-grp.is-won .cap-tok, .cap-grp.is-won .cap-grp__tag, .cap-bldtok.is-drop, .cap-bldtok.is-drop .cap-bldtok__ring, .cap-bldtok.is-drop .cap-bldtok__coin::after, .cap-grp:has(.cap-bldtok.is-drop) .cap-tok, .cap-spot__lab, .cap-spot__card, .cap-spot__ico, .cap-spot .cap-card { animation: none; }
 }
-.cap-grp__blds { transform: translate(-50%, -24%); }
+.cap-grp__blds { transform: translate(-50%, -10%); }
 .cap-grp.is-full .cap-pips i { box-shadow: inset 0 0 0 1px rgba(74, 53, 16, .7); }
 .cap-grp.is-full .cap-pips i.is-on { background: #4A3510; box-shadow: none; }
 /* 방어 화면이 떠 있을 때: 같은 카드면 방어 화면의 카드 위에서 효과가 나고, 다른 카드(거래 거부 등)는 그 위에 */
@@ -1841,6 +1841,42 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-tunes__ck { width: 9px; height: 15px; margin: 0 auto 3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
 .cap-tunes__it.is-on .cap-tunes__ck { opacity: 1; }
 .cap-tunes__x { align-self: center; min-height: 44px; padding: 0 28px; border: 1px solid rgb(255 247 214 / .35); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* v6.4.2 곡이 여섯 개로 늘어남: 곡 이름이 전역 b 색(네이비)을 받아 네이비 창에서 안 보이던 것 고침 ·
+   휴대폰 가로(낮은 화면)에서는 두 줄로 나눠 한눈에 */
+.cap-tunes__tx b { color: inherit; }
+/* 반복 방식 · 끄기 한 줄 (사용자 「끄기 버튼은 좀 더 잘 보이게 · 전곡 반복, 선택곡 반복」) — 끄기 = 게임의 「취소」와 같은 와인 알약 */
+.cap-tunes__state { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgb(255 247 214 / .14); font-size: .72rem; letter-spacing: .04em; color: var(--cloud-puff); vertical-align: middle; }
+.cap-tunes__bar { display: flex; align-items: center; gap: 8px; }
+.cap-tunes__seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: rgb(0 0 0 / .22); }
+.cap-tunes__mode, .cap-tunes__off { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.cap-tunes__mode { padding: 0 10px; background: none; color: rgb(255 247 214 / .72); }
+.cap-tunes__mode.is-on { background: rgb(255 247 214 / .16); color: var(--sunwashed); box-shadow: inset 0 0 0 1px rgb(255 224 138 / .55); }
+.cap-tunes__off { flex: none; padding: 0 18px 0 14px; background: radial-gradient(circle at 35% 30%, #C4535A, #9A2C34 55%, #6E1A22); color: #FFF7D6; box-shadow: 0 6px 14px -6px rgb(0 0 0 / .6), inset 0 0 0 1.5px rgb(255 247 214 / .35); }
+.cap-tunes__off.is-off { background: var(--sunwashed); color: var(--navy); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5); }
+.cap-tunes__mode svg, .cap-tunes__off svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 반복 목록 고르기: 줄 = 재생 단추 + 오른쪽 동그라미(넣기/빼기). 지금 곡 = 버터 줄, 뺀 곡 = 흐리게 */
+.cap-tunes__row { display: grid; grid-template-columns: minmax(0, 1fr) 52px; align-items: stretch; border-radius: 12px; background: rgb(255 247 214 / .06); color: var(--cloud-puff); }
+.cap-tunes__row.is-on { background: var(--sunwashed); color: var(--navy); }
+.cap-tunes__row .cap-tunes__it { grid-template-columns: 28px minmax(0, 1fr); background: none; color: inherit; padding-right: 4px; }
+.cap-tunes__row.is-out .cap-tunes__it { opacity: .5; }
+.cap-tunes__pick { display: grid; place-items: center; min-height: 48px; padding: 0; border: 0; border-radius: 0 12px 12px 0; background: none; color: inherit; cursor: pointer; }
+.cap-tunes__pick::before { content: ""; grid-area: 1 / 1; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px currentColor; opacity: .55; }
+.cap-tunes__pick.is-in::before { opacity: 1; background: currentColor; }
+.cap-tunes__pick .cap-tunes__ck { grid-area: 1 / 1; width: 7px; height: 12px; margin: -3px 0 0; opacity: 0; border-color: #24406A; }
+.cap-tunes__row.is-on .cap-tunes__pick .cap-tunes__ck { border-color: var(--sunwashed); }
+.cap-tunes__pick.is-in .cap-tunes__ck { opacity: 1; }
+@media (max-width: 440px) {
+  .cap-tunes__bar { gap: 6px; }
+  .cap-tunes__mode { gap: 4px; padding: 0 6px; font-size: .8rem; }
+  .cap-tunes__mode span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cap-tunes__off { gap: 4px; padding: 0 12px 0 10px; font-size: .84rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .cap-tunes { width: min(94vw, 680px); }
+  .cap-tunes__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cap-tunes__it { min-height: 48px; }
+  .cap-tunes__mode span { overflow: hidden; text-overflow: ellipsis; }
+}
 
 /* 대기 화면 → 연습 판 바로가기 (사용자 2026-12-20 「미리보기 어딨냐」, v6.3.7) — 「최근」 줄 오른쪽 작은 글자 단추 */
 .cap-lobby__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }

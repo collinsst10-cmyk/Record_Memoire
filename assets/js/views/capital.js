@@ -1661,9 +1661,21 @@
      곡 목록 창 — 누른 곡이 바로 나오고, 맨 위 「끄기」. 곡 목록은 capital-sound.js 의 TRACKS. */
   let tunes = null;
   const tunesHtml = () => {
-    const b = JJ.capitalSound.bgm, on = b.on(), cur = b.track();
-    const row = (id, name, by, sel) => `<li><button class="cap-tunes__it${sel ? " is-on" : ""}" type="button" data-tune="${esc(id)}" aria-pressed="${sel}"><span class="cap-tunes__ic">${id === "off" ? "" : MUSIC}</span><span class="cap-tunes__tx"><b>${esc(name)}</b>${by ? `<small>${esc(by)}</small>` : ""}</span><i class="cap-tunes__ck" aria-hidden="true"></i></button></li>`;
-    return `<div class="cap-tunes__box"><h2 class="cap-tunes__h">배경음악</h2><ul class="cap-tunes__list">${row("off", "끄기", "", !on)}${b.tracks().map((t) => row(t.id, t.name, t.by, on && t.id === cur)).join("")}</ul><button class="cap-tunes__x" type="button" data-tunes-close>닫기</button></div>`;
+    const b = JJ.capitalSound.bgm, on = b.on(), cur = b.track(), mode = b.mode ? b.mode() : "all";
+    /* 줄 = 누르면 그 곡 재생(버터 = 지금 곡) · 오른쪽 동그라미 = 반복 목록에 넣기/빼기(사용자 「곡 여러개 선택하고 그 곡만 반복」) */
+    const all = b.picked ? b.picked() === b.tracks().length : true;
+    const row = (id, name, by, sel) => { const inn = b.inSet ? b.inSet(id) : true; return `<li class="cap-tunes__row${sel ? " is-on" : ""}${inn ? "" : " is-out"}"><button class="cap-tunes__it" type="button" data-tune="${esc(id)}" aria-pressed="${sel}" aria-label="${esc(name)} 재생"><span class="cap-tunes__ic">${MUSIC}</span><span class="cap-tunes__tx"><b>${esc(name)}</b>${by ? `<small>${esc(by)}</small>` : ""}</span></button><button class="cap-tunes__pick${inn ? " is-in" : ""}" type="button" data-set="${esc(id)}" aria-pressed="${inn}" aria-label="${esc(name)} 반복 목록에 ${inn ? "넣음 · 빼기" : "빠짐 · 넣기"}"><i class="cap-tunes__ck" aria-hidden="true"></i></button></li>`; };
+    /* v6.4.2 (사용자 「끄기 버튼은 좀 더 잘 보이게 · 전곡 반복, 선택곡 반복」): 목록 위 한 줄 = 반복 방식 두 칸 | 끄기(와인 알약, 꺼져 있으면 버터 「켜기」) */
+    const REP = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>`;
+    const REP1 = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/><path d="M11 10l1.5-1v6"/></svg>`;
+    const PWR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg>`;
+    const seg = (m, label, ic) => `<button class="cap-tunes__mode${mode === m ? " is-on" : ""}" type="button" data-mode="${m}" aria-pressed="${mode === m}">${ic}<span>${label}</span></button>`;
+    const power = on
+      ? `<button class="cap-tunes__off" type="button" data-tune="off" aria-label="배경음악 끄기">${PWR}<span>끄기</span></button>`
+      : `<button class="cap-tunes__off is-off" type="button" data-tune="on" aria-label="배경음악 켜기">${PWR}<span>켜기</span></button>`;
+    return `<div class="cap-tunes__box"><h2 class="cap-tunes__h">배경음악${on ? "" : ` <small class="cap-tunes__state">꺼짐</small>`}</h2>
+      <div class="cap-tunes__bar"><div class="cap-tunes__seg" role="group" aria-label="반복 방식">${seg("all", all ? "전곡 반복" : `고른 곡 반복 ${b.picked()}`, REP)}${seg("one", "한 곡 반복", REP1)}</div>${power}</div>
+      <ul class="cap-tunes__list">${b.tracks().map((t) => row(t.id, t.name, t.by, on && t.id === cur)).join("")}</ul><button class="cap-tunes__x" type="button" data-tunes-close>닫기</button></div>`;
   };
   function closeTunes() { if (tunes) { const d = tunes; tunes = null; try { d.close(); } catch (e) {} d.remove(); } }
   function openTunes() {
@@ -1673,13 +1685,24 @@
     d.innerHTML = tunesHtml();
     d.addEventListener("click", (e) => {
       if (e.target === d || e.target.closest("[data-tunes-close]")) return closeTunes();
+      const st = e.target.closest("[data-set]");
+      if (st) {
+        if (!JJ.capitalSound.bgm.toggleSet(st.getAttribute("data-set")) && JJ.toast) JJ.toast("한 곡은 남겨 두어야 해요");
+        const top = (d.querySelector(".cap-tunes__list") || {}).scrollTop || 0;
+        d.innerHTML = tunesHtml(); const l = d.querySelector(".cap-tunes__list"); if (l) l.scrollTop = top; return;
+      }
+      const md = e.target.closest("[data-mode]");
+      if (md) { JJ.capitalSound.bgm.setMode(md.getAttribute("data-mode")); d.innerHTML = tunesHtml(); return; }
       const it = e.target.closest("[data-tune]"); if (!it) return;
-      const id = it.getAttribute("data-tune");
-      if (id === "off") JJ.capitalSound.bgm.off(); else JJ.capitalSound.bgm.pick(id);
+      const id = it.getAttribute("data-tune"), bg = JJ.capitalSound.bgm;
+      if (id === "off") bg.off(); else if (id === "on") bg.pick(bg.track()); else bg.pick(id);
       d.innerHTML = tunesHtml(); syncMusic();
     });
-    d.addEventListener("close", closeTunes);
+    const onNext = () => { if (tunes === d) d.innerHTML = tunesHtml(); };   // 전곡 반복으로 다음 곡이 되면 표시만
+    window.addEventListener("jj:bgm", onNext);
+    d.addEventListener("close", () => { window.removeEventListener("jj:bgm", onNext); closeTunes(); });
     document.body.appendChild(d); d.showModal();
+    const sel = d.querySelector(".cap-tunes__row.is-on"); if (sel) sel.scrollIntoView({ block: "nearest" });   // 지금 곡이 목록 아래에 있어도 보이게
   }
   JJ.capitalFace = face;   // 카드 그림 미리보기(preview/capital-cards.html)용 — 그리기만
   JJ.views.capital = {
