@@ -1943,3 +1943,11 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap-play .cap-dlg.cap-dlg--pay .cap-sheet.cap-sheet--pay { grid-template-columns: none; grid-template-rows: auto minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
+
+/* 고르기 창 v6.4.1 (사용자 2026-12-20 「취소 버튼 위치를 다른 곳에 · 카드를 더 크게」 「은행에가 오른쪽, 취소가 왼쪽」):
+   취소는 늘 왼쪽 혼자(조금 작게), 은행에 · 놓기 · 청구는 모두 오른쪽. 카드 아래가 비었으니 카드를 화면 높이 가득 가깝게 */
+.cap-pick.cancel-left .cap-card--zoom { --ch: min(calc(100dvh - 58px), 560px); }
+.cap-pick.cancel-left .cap-pick__card { gap: 6px; }
+.cap-pick__side--cancel .cap-pick__tok { --tk: clamp(46px, 11vh, 64px); }
+.cap-pick__side--play .cap-pick__toks .cap-pick__tok.is-coin { order: -1; }
+@media (max-aspect-ratio: 1/1) { .cap-pick.cancel-left .cap-card--zoom { --ch: min(56dvh, 460px); } }

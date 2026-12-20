@@ -763,17 +763,18 @@
     const play = toks.filter((x) => x.t.side !== "bank").map((x) => x.html).join("");
     const per = K().RULES.playsPerTurn || 3;
     const pips = left != null ? `<span class="cap-pick__pips" aria-label="${left}장 더 쓸 수 있어요">${Array.from({ length: per }, (_, i) => `<i${i < left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
-    // 취소 자리(사용자 「선택권 개수에 맞게」): 은행만 → 오른쪽, 쓰기만 → 왼쪽, 둘 다 → 카드 바로 아래 작게
-    const cx = items.length ? (bank && play ? "under" : bank ? "right" : "left") : "";
+    // 취소 자리(사용자 2026-12-20 「취소 버튼 위치를 다른 곳에 · 카드를 더 크게」 「은행에가 오른쪽, 취소가 왼쪽」):
+    //   취소는 늘 왼쪽 혼자, 고르는 것(은행에 · 놓기 · 청구 …)은 모두 오른쪽 — 카드 아래를 비워 카드를 크게
+    const cx = items.length ? "left" : "";
     const cTok = cx ? cancelTok(n) : "";
     return `<div class="cap-pick${bank ? " has-bank" : ""}${play ? " has-play" : ""}${cx ? " cancel-" + cx : ""}" data-pick-bg>
       ${items.length ? "" : `<button class="cap-pick__x" type="button" data-dlg-close aria-label="닫기">×</button>`}
-      ${bank ? `<div class="cap-pick__side cap-pick__side--bank">${bank}</div>` : cx === "left" ? `<div class="cap-pick__side cap-pick__side--bank">${cTok}</div>` : ""}
-      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span><span class="cap-pick__tilt">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}<i class="cap-pick__glare" aria-hidden="true"></i></span>${pips}${cx === "under" ? `<span class="cap-pick__under">${cTok}</span>` : ""}
+      ${cx ? `<div class="cap-pick__side cap-pick__side--bank cap-pick__side--cancel">${cTok}</div>` : ""}
+      <div class="cap-pick__card" tabindex="-1" autofocus><span class="cap-pick__halo" aria-hidden="true"></span><span class="cap-pick__tilt">${face(zoom, { tag: "span", cls: "cap-card--zoom", color: S.zoomColor })}<i class="cap-pick__glare" aria-hidden="true"></i></span>${pips}
         ${info && info.length ? `<dl class="cap-pick__info">${info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}</div>
-      ${play || dbls.length > 1 || cx === "right" ? `<div class="cap-pick__side cap-pick__side--play">
+      ${bank || play || dbls.length > 1 ? `<div class="cap-pick__side cap-pick__side--play">
         ${dbls.length > 1 ? `<div class="cap-pick__dbl" role="group" aria-label="임대료 2배 카드 함께">${dbls.map((k) => `<button type="button" data-dbl="${k}" aria-pressed="${k === dbl}">×${Math.pow(2, k)}</button>`).join("")}</div>` : ""}
-        ${play ? `<div class="cap-pick__toks">${play}</div>` : ""}${cx === "right" ? `<div class="cap-pick__toks">${cTok}</div>` : ""}</div>` : ""}
+        <div class="cap-pick__toks">${bank}${play}</div></div>` : ""}
     </div>`;
   }
 
