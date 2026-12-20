@@ -451,14 +451,14 @@
     catch (_) { return "classic"; }
   }
   function modeBar(r) {
-    const title = { classic: "기본형", long: "장기전" };
+    const title = { classic: "오리지널", long: "오리지널 LONG" };
     if (r && r.status !== "over") {
       if (!r.mode) return "";
       return `<small class="cap-mode-info">${title[r.mode]} · ${K().modeOf(r).setsToWin}세트 승리</small>`;
     }
     return `<div class="cap-mode" role="group" aria-label="경기 방식">${Object.keys(title).map(k => {
       const rule = K().MODES[k];
-      return `<button type="button" data-match-mode="${k}" aria-pressed="${selectedMode() === k}"><b>${title[k]}</b><small>${rule.size}장 · ${rule.setsToWin}세트</small></button>`;
+      return `<button type="button" data-match-mode="${k}" aria-pressed="${selectedMode() === k}"><span>${title[k]}</span><small>${rule.setsToWin}세트 승리 · ${rule.size}장</small></button>`;
     }).join("")}</div>`;
   }
   function lobby() {
