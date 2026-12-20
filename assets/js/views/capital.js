@@ -14,7 +14,17 @@
   const K = () => CapitalCore;
   const net = () => JJ.capitalNet;
   const POLL = { idle: 4000, play: 1500, hidden: 8000 };
-  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "주택 위 +$4", auction: "덱 부동산 입찰", guard: "빼앗기 · 부수기 한 번 막기", demolish: "부동산 · 건물 부수기" };
+  const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "$5 청구", bday: "$2 청구", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "완성 세트 +$4", auction: "덱 부동산 입찰", guard: "빼앗기 · 부수기 한 번 막기", demolish: "부동산 · 건물 부수기" };
+  /* 건물 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 3D 모형은 판과 따로 놀아 뺌)
+   * 금빛 황동 동전(CSS) 위에 집 · 호텔 실루엣을 새김(아래 SVG). ChatGPT 그림 assets/img/capital/buildings/pin-house.webp ·
+   * pin-hotel.webp 가 있으면 그것을 씀 — 요청서 프로젝트 파일 capital/buildings/ChatGPT-그림요청-황동핀.md */
+  const BLD_SVG = {
+    house: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 3.6 11.4h2.3V19.6h4.4v-4.6h3.4v4.6h4.4v-8.2h2.3l-3-2.6V5.4h-2.2v1.5z"/></svg>`,
+    hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.2V7.4h12v12.8h-4.3v-3.4h-3.4v3.4zM5 7.4 12 3.6l7 3.8z"/><path class="cap-bldtok__win" d="M8.2 9.4h2v1.7h-2zm5.6 0h2v1.7h-2zm-5.6 3.2h2v1.7h-2zm5.6 0h2v1.7h-2z"/></svg>`,
+  };
+  const BLD_IMG = {};
+  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/pin-${k}.webp`; });
+  const bldArt = (k) => BLD_IMG[k] ? `<img class="cap-bldtok__img" src="${BLD_IMG[k]}" alt="" decoding="async" draggable="false">` : BLD_SVG[k];
   const REASON = { rent: "임대료", debt: "$5 청구", bday: "$2 청구", auction: "경매 낙찰" };
 
   let S = null; // 화면 하나의 상태 (mount 마다 새로)
@@ -222,8 +232,9 @@
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
         return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
-      const bld = (kind, id, art, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1100) ? " is-drop" : ""}" title="${name}"><img src="assets/img/capital/actions/${art}.webp" alt="${name}" decoding="async" draggable="false"></span>`;
-      const blds = bld("house", gr.house, "beaver", "주택") + bld("hotel", gr.hotel, "bear", "호텔");
+      // 건물 = 황동 핀: 메달 위 테두리에 꽂힘, 지을 때 위에서 「탁」 박히고 금빛 번쩍 (사용자 2026-12-20 「1번 황동 핀으로」)
+      const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
+      const blds = bld("house", gr.house, "주택") + bld("hotel", gr.hotel, "호텔");
       return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
         <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
         <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
@@ -259,7 +270,7 @@
         ["지금 임대료", `$${gr.rent}`],
       ];
       if (!gr.complete && have < size) rows.push(["다음 임대료", `$${C.rent[have]}`]);
-      if (!C.noBuild) rows.push(["건물", gr.hotel != null ? "주택 + 호텔" : gr.house != null ? "주택" : gr.complete ? "없음 · 지을 수 있어요" : "세트 완성 뒤"]);
+      if (!C.noBuild) rows.push(["건물", gr.hotel != null && gr.house != null ? "주택 + 호텔" : gr.hotel != null ? "호텔" : gr.house != null ? "주택" : gr.complete ? "없음 · 지을 수 있어요" : "세트 완성 뒤"]);
       const c = card(id);
       if (c.kind === "wild") rows.push(["와일드", c.colors === "*" ? "모든 색 · 지불 자산 아님" : `${c.colors.split("").map(colorName).join(" / ")} 중 지금 ${colorName(gr.color)}`]);
       rows.push(["카드 가치", `$${c.value}`]);
@@ -696,8 +707,8 @@
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
       // 강탈 · 맞교환 = 판에서 카드를 직접 눌러 고름(aim) — 경우의 수만큼 선택지를 늘어놓지 않음(사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서」)
       if (c.act === "steal" && oppOpen.length) out.push(["가져올 카드를 판에서 고르기", { t: "aim", card: id, act: "steal" }]);
-      if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
-      if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null || x.hotel != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
+      if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild && x[c.act] == null).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "swap" && myOpen.length && oppOpen.length) out.push(["바꿀 카드를 판에서 고르기", { t: "aim", card: id, act: "swap" }]);
       if (c.act === "guard") out.push(g.guard && g.guard[me] && g.guard[me].length >= K().RULES.guardMax ? ["보험이 이미 깔려 있어요", null] : ["보험 깔기", { t: "play", card: id, as: "action" }]);
       if (c.act === "demolish") {
@@ -736,7 +747,7 @@
     }
     if (c.act === "draw2") return { cls: "is-ink", body: `<b>+2</b>`, label: "2장 뽑기" };
     if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${c.amount}</b>`, label: nameOf(g, 1 - g.me) };
-    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: c.act === "house" ? IC.house : `<b>H</b>`, label: gr ? colorName(gr.color) : "" }; }
+    if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-bldtok cap-bldtok--${c.act} cap-bldtok--pick"><span class="cap-bldtok__coin">${bldArt(c.act)}</span></span>`, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
     if (m.t === "aim") return { cls: "is-ink is-aim", body: c.act === "swap" ? IC.swap : IC.hand, label: c.act === "swap" ? "맞교환" : "가져오기" };
     if (c.act === "steal") return { cls: "is-card", body: mini(m.take), label: cname(m.take) };
@@ -2017,7 +2028,7 @@
     g.deck.push(...g.hands[me]); g.hands[me] = [];
     // 새 액션(v6.4.4)도 손에 — 보험 · 철거, 상대 앞에는 보험 한 장(강탈 · 철거를 막는 모습). 경매는 덱에서 뺌
     [(c) => c.kind === "cash" && c.value === 4, (c) => c.act === "steal", (c) => c.kind === "wild" && c.colors === "GI", (c) => c.kind === "rent" && c.colors === "GH",
-      (c) => c.act === "demolish", (c) => c.act === "guard", (c) => c.act === "swap"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
+      (c) => c.act === "demolish", (c) => c.act === "guard", (c) => c.act === "swap", (c) => c.act === "hotel"].forEach((w) => { const id = take(w); if (id != null) g.hands[me].push(id); });
     g.discard.push(take((c) => c.act === "draw2"));
     g.guard = [[], []]; g.guard[op].push(take((c) => c.act === "guard"));
     g.turn.plays = 0; g.turn.deadline = 0;
