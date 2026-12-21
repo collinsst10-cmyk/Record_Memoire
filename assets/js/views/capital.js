@@ -624,7 +624,7 @@
       ${menuHtml(g, ended)}
       ${warn ? `<div class="cap-warn">${connHtml(g)}</div>` : ""}
       ${pendingHtml(g)}
-      ${S.loss?`<div class="cap-loss" role="status">${esc(S.loss)}</div>`:""}
+
       ${S.aim ? aimHtml(g) : ""}
       ${g.phase === "first" ? firstHtml(g) : ""}
       ${S.flash ? `<div class="cap-flash" role="status">${esc(S.flash)}</div>` : ""}
@@ -1331,19 +1331,9 @@
         const def = fresh.filter((e) => e.type === "defenseResult" || e.type === "cancelled").pop();
         if (def && !rev) flash(describe(def, g), 1800);
         const market=fresh.filter(e=>["stage","finalRound","reshuffle"].includes(e.type)).pop();
-        if (market && g.economy) flash(describe(market,g),3200);
-        if(g.economy?.draft){
-          const loss=fresh.reduce((n,x)=>n+(x.type==="stage"?x.amounts[g.me]:
-            x.seat===g.me && ["airport","fee"].includes(x.type)?x.amount:0),0);
-          if(loss && S.open){
-            const cash=g.economy.cash[g.me];
-            S.loss=(market?.type==="stage"?stages[market.stage]+" · ":"")+"−$"+loss+"  ($"+(cash+loss)+" → $"+cash+")";
-            snd("release");
-            clearTimeout(S.lossTimer);
-            const state=S;
-            S.lossTimer=setTimeout(()=>{if(S===state){S.loss="";draw();}},1500);
-          }
-        }
+        if (market && g.economy && !(market.type==="stage" && g.turn?.reserve)) flash(describe(market,g),3200);
+        const airport=fresh.find(x=>x.type==="airport");
+        if(airport && !g.turn?.reserve) flash(describe(airport,g),1500);
       }
       S.lastSeq = g.seq;
       if (!prev || prev.ver !== g.ver || prev.pv !== g.pv) {
@@ -1448,7 +1438,8 @@
     const g = G();
     const want = !!(g && S.open);
     document.documentElement.classList.toggle("is-capital-play", want);
-    if (!want) { if (S.layer) { S.layer.remove(); S.layer = null; } return; }
+    if (!want) { stopReserve(); if (S.layer) { S.layer.remove(); S.layer = null; } return; }
+    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; }
     if (!S.layer) {
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
@@ -1481,6 +1472,7 @@
     flipPlay(fl);
     autoPay();
     tickTimer();
+    showReserve(g);
     turnClock();
   }
   // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1 → 2026-12-20 v6.5.1 「진짜 카드 받는 것처럼」)
@@ -1570,8 +1562,85 @@
     });
   }
   // 차례 남은 시간 (v6.1) — 마지막 5초는 내 차례일 때 째깍 소리
+  const BANK_ART="assets/img/capital/central-bank.png";
+  function stopReserve() {
+    if(!S?.reserveNode) return;
+    cancelAnimationFrame(S.reserveFrame);
+    S.reserveNode.remove();
+    S.reserveNode=null;
+    S.layer?.classList.remove("is-assessing");
+    const main=S.layer?.querySelector(".cap-play__main");
+    if(main) main.inert=false;
+  }
+  // The server supplies both balances before collection, separately from airport transfers.
+  function showReserve(g) {
+    const fx=g.turn?.reserve, left=fx?.until-serverNow();
+    if(!(left>0) || g.phase!=="play") return stopReserve();
+    if(S.reserveNode?.dataset.until===String(fx.until)) return;
+    stopReserve();
+    const state=S, layer=S.layer, main=layer.querySelector(".cap-play__main");
+    const pane=S.reserveNode=document.createElement("section");
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const entry=fx.duration===2500, stage=g.economy.stage;
+    pane.className="cap-reserve"+(entry?" is-entry":"");
+    pane.dataset.until=String(fx.until);
+    pane.setAttribute("role","status");
+    const seats=[0,1].filter(i=>fx.amounts[i]>0);
+    const rows=seats.map(i=>`<div><span>${esc(nameOf(g,i))}</span><strong>−${fx.amounts[i]}</strong><span>${fx.before[i]} → $<b data-count="${i}">${fx.before[i]-fx.amounts[i]}</b></span></div>`).join("");
+    pane.innerHTML=`<header>${stages[stage]}${entry?" 진입":""} · 중앙은행 ${entry?"특별":"정기"} 회수</header>
+      <img src="${BANK_ART}" alt="MÉMOIRE CENTRAL BANK">
+      <section>${rows}</section>
+      ${fx.airport?`<small>공항 이용료 별도 · ${esc(nameOf(g,g.turn.seat))} → ${esc(nameOf(g,1-g.turn.seat))} $1</small>`:""}`;
+    layer.classList.add("is-assessing");
+    main.inert=true;
+    layer.appendChild(pane);
+    const picture=pane.querySelector("img");
+    const dest=picture.getBoundingClientRect(), bounds=pane.getBoundingClientRect();
+    const counters=seats.map(i=>{
+      const bank=main.querySelector(`.cap-stat__cash[data-bank="${i}"]`);
+      if(bank && !reduced){
+        const src=bank.getBoundingClientRect();
+        const dx=src.left+src.width/2-dest.left-dest.width/2;
+        const dy=src.top+src.height/2-dest.top-dest.height*.78;
+        const count=Math.min(fx.amounts[i],8);
+        for(let j=0;j<count;j++){
+          const coin=document.createElement("i");
+          coin.textContent="$";
+          coin.style.left=(dest.left+dest.width/2-bounds.left)+"px";
+          coin.style.top=(dest.top+dest.height*.78-bounds.top)+"px";
+          pane.appendChild(coin);
+          const travel=coin.animate([
+            {transform:`translate(${dx}px,${dy}px) scale(.5)`,opacity:0},
+            {transform:`translate(${dx*.8}px,${dy*.8-20}px)`,opacity:1,offset:.2},
+            {transform:`translate(${dx*.42}px,${dy*.42-38}px) rotateY(180deg)`,opacity:1,offset:.6},
+            {transform:"translate(0,0) scale(.4) rotateY(360deg)",opacity:0}
+          ],{duration:fx.duration*.38,delay:fx.duration*(.12+.23*j/count),fill:"both"});
+          travel.currentTime=Math.max(0,fx.duration-left);
+        }
+      }
+      return {i,node:pane.querySelector(`[data-count="${i}"]`),bank:bank?.querySelector("b")};
+    });
+    let coins=false, finish=false;
+    if(left>fx.duration*.7) snd("reserveBell");
+    function frame(){
+      if(S!==state || S.reserveNode!==pane) return;
+      const progress=1-(fx.until-serverNow())/fx.duration;
+      if(progress>=1) { stopReserve(); draw(); return; }
+      if(!coins && progress>.22){ coins=true; snd("payOut2"); }
+      if(!finish && progress>.68){ finish=true; picture.classList.add("is-paid"); snd("reserveMetal"); }
+      const ratio=reduced?1:Math.max(0,Math.min(1,(progress-.25)/.43));
+      for(const {i,node,bank} of counters){
+        const amount=fx.before[i]-Math.round(fx.amounts[i]*ratio);
+        if(node.textContent!==String(amount)) node.textContent=amount;
+        if(bank) bank.textContent=progress>.8?g.economy.cash[i]:amount;
+      }
+      S.reserveFrame=requestAnimationFrame(frame);
+    }
+    frame();
+  }
   function turnClock() {
     clearInterval(S.clockT);
+    if(S.reserveNode) return;
     const timer=S.layer?.querySelector("[data-offer-time]");
     if(timer){
       const deadline=G().pending.deadline;
@@ -2441,7 +2510,7 @@
       draw();
       refresh();
       return () => {
-        releaseScreen(); clearTimeout(S.lossTimer);
+        releaseScreen(); stopReserve();
         if (JJ.capitalJuice) JJ.capitalJuice.unbind();
         if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
         document.documentElement.classList.remove("is-capital");

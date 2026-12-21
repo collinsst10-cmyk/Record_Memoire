@@ -509,6 +509,7 @@ function privacyCheck(raw, v, seat) {
 function bot(s, u, seat, rng) {
   const g = G(s, u);
   if (g.phase !== "play") return false;
+  if(g.turn?.reserve?.until>s.now()) return false;
   const p = g.pending;
   const send = (c) => s.call(u, { op: "cmd", cid: s.nextCid(), ver: g.ver, cmd: c });
   if(p && ["opening","draft"].includes(p.kind)){
@@ -990,8 +991,9 @@ function longFixture() {
     g.field[seat].push({id:"s"+color,color,cards,house:null,hotel:null,long2:true,shortSet:true});
   };
   const end=(time=1)=>{
+    time=Math.max(time,g.turn.reserve?.until||0);
     C.apply(g,g.turn.seat,{t:"end",discard:g.hands[g.turn.seat].slice(9)},time);
-    if(g.pending?.kind==="draft") C.apply(g,g.turn.seat,{t:"choose",cards:g.pending.cards.slice(0,2)},time);
+    if(g.pending?.kind==="draft") C.apply(g,g.turn.seat,{t:"choose",cards:g.pending.cards.slice(0,2)},g.turn.reserve?.until||time);
   };
   return {g,a,b,take,set,end};
 }
@@ -1144,5 +1146,28 @@ ok("장기전 공격·방어 구성과 경제 단계별 채권 회수",()=>{
     assert.strictEqual(g.economy.cash[a],5+stage);
     assert.strictEqual(g.economy.cash[b],15-stage);
   }
+});
+ok("중앙은행 · 양쪽 공개, 공항 분리, 정산 후 선택 시간 보장",()=>{
+  for(const stage of [0,1,2]){
+    const {g,a,b,set,take}=longFixture();
+    set(a,"I");set(a,"B");set(b,"A");
+    g.economy.stage=stage;
+    g.economy.cash=[30,30];
+    g.hands[b].push(take(c=>c.kind==="cash"));
+    C.apply(g,a,{t:"end"},100);
+    const fx=g.turn.reserve;
+    assert.deepStrictEqual(C.view(g,a,101).turn.reserve,C.view(g,b,101).turn.reserve);
+    assert.strictEqual(fx.duration,stage?1500:2500);
+    assert.strictEqual(fx.airport,1);
+    assert.strictEqual(fx.before[b]-fx.amounts[b]-1,g.economy.cash[b]);
+    assert.strictEqual(g.pending.deadline,fx.until+15000);
+    const cmd={t:"choose",cards:g.pending.cards.slice(0,2)};
+    assert.throws(()=>C.apply(g,b,cmd,101),/중앙은행/);
+    C.apply(g,b,cmd,fx.until);
+    assert.strictEqual(g.turn.deadline,fx.until+C.RULES.turnMs);
+  }
+  const {g,a,end,set}=longFixture();
+  set(a,"I");g.economy.cash=[5,5];end();
+  assert.ok(!g.turn.reserve);
 });
 console.log("전체 통과",pass);

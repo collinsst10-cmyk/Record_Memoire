@@ -2493,16 +2493,18 @@ var CapitalCore = (function () {
     return amount;
   }
   function upkeep(st, seat, now) {
-    var e = st.economy;
+    var e = st.economy, airport = 0;
     if (e.exempt[seat]) e.exempt[seat]=false;
     else {
       var cost=collect(st,seat,false);
       if (cost) emit(st,now,'fee',{seat:seat,amount:cost});
     }
     if (e.cash[seat] && fullColors(st,1-seat).indexOf('I')>=0) {
+      airport=1;
       moveCash(st,seat,1,'airport');
       emit(st,now,'airport',{seat:seat,amount:1});
     }
+    return {cost:cost || 0, airport:airport};
   }
   function advance(st, now) {
     var e=st.economy, a=fullColors(st,0).length, b=fullColors(st,1).length;
@@ -2512,6 +2514,7 @@ var CapitalCore = (function () {
     e.exempt=[true,true];
     var amounts=[collect(st,0,true),collect(st,1,true)];
     emit(st,now,'stage',{stage:stage,amounts:amounts});
+    return amounts;
   }
   // Largest attainable reissue within the limit. Each physical bill is used once.
   function reopen(st) {
@@ -2548,7 +2551,7 @@ var CapitalCore = (function () {
       got.push(st.deck.pop());
     }
     if(offer && got.length===3) {
-      st.pending={kind:'draft',by:seat,cards:got,deadline:now+15000+(st.turn.cost?1500:0)};
+      st.pending={kind:'draft',by:seat,cards:got,deadline:now+15000+(st.turn.reserve?st.turn.reserve.duration:0)};
       st.turn.deadline=0;
     } else st.hands[seat]=st.hands[seat].concat(got);
     if(got.length && !(offer && got.length===3)) emit(st,now,'draw',{seat:seat,n:got.length},{seat:seat,cards:got});
@@ -2579,11 +2582,12 @@ var CapitalCore = (function () {
   }
   function passTurn(st,seat,now) {
     var e=st.economy;
-    if(e && e.remaining===null) advance(st,now);
+    var entry;
+    if(e && e.remaining===null) entry=advance(st,now);
     else if(e && st.turn.final && --e.remaining===0) return settle(st,now);
-    startTurn(st,1-seat,now);
+    startTurn(st,1-seat,now,entry);
   }
-  function startTurn(st, seat, now) {
+  function startTurn(st, seat, now, entry) {
     if (st.mode && guards(st)[seat].length) {
       var expired = guards(st)[seat].shift(); st.discard.push(expired);
       emit(st,now,"guardExpired",{seat:seat,card:expired});
@@ -2592,11 +2596,14 @@ var CapitalCore = (function () {
     emit(st, now, 'turn', { seat: seat, n: st.turn.n });
     if (st.economy) {
       if (st.economy.remaining!==null) { st.turn.final=true; return; }
-      var before=balance(st,seat);
-      upkeep(st,seat,now);
-      if(st.economy.draft && before>balance(st,seat)) {
-        st.turn.cost=before-balance(st,seat);
-        st.turn.deadline+=1500;
+      var cash=st.economy.cash.slice(), fees=upkeep(st,seat,now);
+      var amounts=entry || [0,0];
+      if(!entry) amounts[seat]=fees.cost;
+      if(st.economy.draft && (amounts[0] || amounts[1])) {
+        var duration=entry ? 2500 : 1500;
+        if(entry) cash=[cash[0]+entry[0],cash[1]+entry[1]];
+        st.turn.reserve={until:now+duration,duration:duration,before:cash,amounts:amounts,airport:fees.airport};
+        if(st.turn.deadline) st.turn.deadline+=duration;
       }
     }
     draw(st, seat, st.hands[seat].length ? (st.economy?3:RULES.drawPerTurn) : RULES.drawEmptyHand, now, !!(st.economy && st.economy.draft));
@@ -2898,6 +2905,8 @@ var CapitalCore = (function () {
       emit(st, now, 'emote', { seat: seat, k: k });
       return;
     }
+    if(st.turn && st.turn.reserve && now<st.turn.reserve.until && cmd.t!=='resign')
+      fail('wait','중앙은행 정산 중이에요.');
     if(cmd.t==='choose') return choose(st,seat,cmd.cards,now);
     if (cmd.t === 'resign') {
       if(choosing(st)) st.deck=st.deck.concat(st.pending.cards);
@@ -3260,6 +3269,7 @@ var CapitalCore = (function () {
     if(st.economy) {
       out.economy=JSON.parse(JSON.stringify(st.economy));
       if(out.turn) out.turn.final=!!st.turn.final;
+      if(out.turn && st.turn.reserve) out.turn.reserve=JSON.parse(JSON.stringify(st.turn.reserve));
     }
     if(choosing(st)) {
       out.pending={kind:p.kind,by:p.by,deadline:p.deadline};
