@@ -80,9 +80,9 @@ ok("초대 거절 · 취소 · 중복 초대 막기", () => {
   assert.strictEqual(V(s, O).past.length, 2);
 });
 
-function started(seed) {
+function started(seed, mode="classic") {
   const s = server(seed);
-  s.call(J, { op: "invite", cid: "i" });
+  s.call(J, { op: "invite", mode, cid: "i" });
   s.call(O, { op: "accept", cid: "a" });
   return s;
 }
@@ -541,13 +541,21 @@ function bot(s, u, seat, rng) {
   if (!g.turn || g.turn.seat !== seat) return false;
   if (g.turn.left > 0) {
     const tries = [];
+    const wildColor=()=>{
+      const colors=C.modeOf(g).colors;
+      if(g.economy && process.env.CAPITAL_STRATEGY==="develop"){
+        const open=k=>g.field[seat].filter(x=>x.color===k&&!x.complete).length;
+        return colors.slice().sort((a,b)=>open(b)-open(a))[0];
+      }
+      return colors[Math.floor(rng()*colors.length)];
+    };
     const opp = 1 - seat;
     const oppIncomplete = g.field[opp].filter((x) => !x.complete).flatMap((x) => x.cards);
     const myIncomplete = g.field[seat].filter((x) => !x.complete).flatMap((x) => x.cards);
     for (const id of g.hand) {
       const c = card(id);
       if (c.kind === "prop") tries.push({ t: "play", card: id, as: "prop" });
-      if (c.kind === "wild") tries.push({ t: "play", card: id, as: "prop", color: c.colors === "*" ? C.COLOR_KEYS[Math.floor(rng() * 10)] : c.colors[Math.floor(rng() * 2)] });
+      if (c.kind === "wild") tries.push({ t: "play", card: id, as: "prop", color: c.colors === "*" ? wildColor() : c.colors[Math.floor(rng() * 2)] });
       if (c.kind === "cash") tries.push({ t: "play", card: id, as: "bank" });
       if (c.kind === "rent") for (const gr of g.field[seat]) { const dbl = g.hand.filter((d) => card(d).act === "double").slice(0, g.turn.left - 1); tries.push({ t: "play", card: id, as: "action", color: gr.color, doubles: rng() < 0.5 ? dbl : [] }); }
       if (c.kind === "action") {
@@ -561,9 +569,13 @@ function bot(s, u, seat, rng) {
       }
     }
     tries.sort(() => rng() - 0.5);
+    if(g.economy && process.env.CAPITAL_STRATEGY==="develop"){
+      const rank=t=>t.as==="prop"?10:t.as==="action"?(card(t.card).act==="buyout"?20:6):card(t.card).kind==="cash"?2:0;
+      tries.sort((a,b)=>rank(b)-rank(a));
+    }
     for (const t of tries) { const r = send(t); if (!r.error) return true; assert.notStrictEqual(r.error, "server_error", r.message); }
   }
-  const extra = g.hand.length - C.RULES.handLimit;
+  const extra = g.hand.length - C.modeOf(g).handLimit;
   const r = send({ t: "end", discard: extra > 0 ? g.hand.slice(0, extra) : [] });
   assert.ok(!r.error, "턴 끝 실패: " + r.message);
   return true;
@@ -633,17 +645,17 @@ ok("버린 덱 재셔플 · 턴 시작 2장(빈손 5장) · 한도 초과는 골
   assert.ok(g.log.some((e) => e.type === "reshuffle"));
   assert.ok(C.census(g).ok);
 });
-ok("부동산 28장 화면 자료(cards.json): 카드 번호 28개 모두 그림 · 금액 · 임대료가 판정 값과 같음 · 그림 파일 있음", () => {
+ok("기존·장기전 부동산 화면 자료: 카드 번호 52개 모두 그림 · 금액 · 임대료가 판정 값과 같음 · 그림 파일 있음", () => {
   const A = require("../assets/js/capital-cards.js");
   const fs = require("fs"), path = require("path");
   const all = A.all(C);
   const props = C.CARDS.map((c, id) => [c, id]).filter(([c]) => c.kind === "prop");
-  assert.strictEqual(props.length, 40);
-  assert.strictEqual(new Set(props.map(([, id]) => all[id] && all[id].id)).size, 40, "중복 또는 빠진 그림");
+  assert.strictEqual(props.length, 52);
+  assert.strictEqual(new Set(props.map(([, id]) => all[id] && all[id].id)).size, 52, "중복 또는 빠진 그림");
   props.forEach(([c, id]) => {
     const a = all[id];
     assert.strictEqual(a.set.value, c.value, "금액 충돌 " + a.id);
-    assert.deepStrictEqual(a.rents, C.COLORS[c.color].rent, "임대료 충돌 " + a.id);
+    assert.deepStrictEqual(a.rents, C.rents({economy:c.tile!=null},c.color), "임대료 충돌 " + a.id);
     assert.ok(fs.existsSync(path.join(__dirname, "..", a.img)), "그림 없음 " + a.img);
   });
   const src = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/data/capital/cards.json"), "utf8"));
@@ -651,22 +663,22 @@ ok("부동산 28장 화면 자료(cards.json): 카드 번호 28개 모두 그림
   assert.strictEqual(C.COLORS.A.name, "빈");
   assert.strictEqual(C.COLORS.B.name, "루체른");
 });
-ok("전체 156장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
+ok("전체 171장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
   const fs = require("fs"), path = require("path");
   const A = require("../assets/js/capital-cards.js"), m = A.manifest(C);
-  assert.strictEqual(m.total, 156);
+  assert.strictEqual(m.total, 171);
   assert.ok(m.cards.every(Boolean), "디자인 없는 카드");
-  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 156);
-  assert.strictEqual(m.unique, 78, "앞면 77 + 뒷면 1 (경매 제외)");
+  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 171);
+  assert.strictEqual(m.unique, 92, "앞면 91 + 뒷면 1 (경매 제외)");
   Object.values(m.designs).forEach((d) => {
     assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.key), "kebab-case 아님 " + d.key);
     [].concat(d.asset || []).forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, "..", f)), "에셋 없음 " + f));
     if (d.status !== "temp" && d.kind !== "back") assert.ok(d.kind === "money" || (d.status === "coded" && ["rent","rent-all"].includes(d.kind)) || d.asset, "확정인데 에셋 없음 " + d.key);
   });
   const nRent = C.CARDS.filter((c) => c.kind === "rent" && c.colors !== "*");
-  assert.strictEqual(nRent.length, 14);
+  assert.strictEqual(nRent.length, 16);
   assert.ok(nRent.every((c) => c.value === 1));
-  assert.deepStrictEqual([...new Set(nRent.map((c) => c.colors))].sort(), ["AB", "CD", "EF", "GH", "IJ", "KL", "MN"]);
+  assert.deepStrictEqual([...new Set(nRent.map((c) => c.colors))].sort(), ["AB", "CD", "EF", "GH", "IJ", "KL", "KN", "MN"]);
   const allRent = C.CARDS.filter((c) => c.kind === "rent" && c.colors === "*");
   assert.ok(allRent.length === 5 && allRent.every((c) => c.value === 3));
   assert.ok(/모든 상대/.test(A.RENT.desc) && /상대 한 명/.test(A.ALL_RENT.desc), "렌트 대상 문구");
@@ -858,11 +870,11 @@ ok("기본형 · 장기전 초대와 손패, 서버 판정, 덱 보존",()=>{
     s.call(O,{op:"accept",mode:long?"classic":"long",cid:"ma"});
     const g=st(s);
     assert.strictEqual(g.mode,mode);
-    assert.strictEqual(g.deck.length,long?156:112);
+    assert.strictEqual(g.deck.length,long?147:112);
     assert.strictEqual(g.deck.filter(id=>card(id).act==="guard").length,long?6:4);
-    assert.strictEqual(C.modeOf(g).setsToWin,long?5:3);
+    assert.strictEqual(C.modeOf(g).setsToWin,long?4:3);
     C.apply(g,0,{t:"pick",slot:0},0); C.apply(g,1,{t:"pick",slot:1},0);
-    assert.strictEqual(g.hands[g.turn.seat].length,long?9:7);
+    assert.strictEqual(g.hands[g.turn.seat].length,long?8:7);
     assert.ok(C.census(g).ok);
   }
 });
@@ -883,27 +895,169 @@ ok("보험: 4배 임대료와 두 종류 청구를 한 번만 막고 미사용 �
   }
 });
 
-ok("장기전 4세트는 계속, 5세트는 승리. 기본형 만능은 장기전 도시 금지",()=>{
-  for(const n of [4,5,0]){
+ok("장기전 3세트는 계속, 4세트는 승리. 기본형 만능은 장기전 도시 금지",()=>{
+  for(const n of [3,4,0]){
     const g=C.create([J,O],37,0,"test",n?"long":"classic");
     C.apply(g,0,{t:"pick",slot:0},0);C.apply(g,1,{t:"pick",slot:1},0);
     const a=g.turn.seat;
-    g.deck.push(...g.hands[a]);g.hands[a]=[];
+    g.deck.push(...g.hands[0],...g.hands[1]);g.hands=[[],[]];
     if(!n){
       const id=g.deck.splice(g.deck.findIndex(i=>card(i).kind==="wild"&&card(i).colors==="*"),1)[0];
       g.hands[a].push(id);
       assert.throws(()=>C.apply(g,a,{t:"play",card:id,as:"prop",color:"K"},1),/색/);
       continue;
     }
-    for(const color of "KLMNA".slice(0,n)){
+    for(const color of "KNAB".slice(0,n)){
       const cards=g.deck.filter(i=>card(i).color===color);
       g.deck=g.deck.filter(i=>!cards.includes(i));
-      g.field[a].push({id:"s"+color,color,cards,house:null,hotel:null});
+      g.field[a].push({long2:true,id:"s"+color,color,cards,house:null,hotel:null});
     }
     const target=g.field[a].at(-1),id=target.cards.pop();g.hands[a].push(id);
     C.apply(g,a,{t:"play",card:id,as:"prop",group:target.id},1);
-    assert.strictEqual(g.phase,n===5?"over":"play");
+    assert.strictEqual(g.phase,n===4?"over":"play");
     assert.ok(C.census(g).ok);
   }
 });
 
+
+ok("장기전 40판 · 양쪽 시점, 카드 보존, 재접속, 정상 종료", () => {
+  let final=0, turns=0, hot=0, firstWins=0, cash=0, samples=0;
+  for(let k=1;k<=40;k++){
+    const s=started(2000+k,"long"), rng=mulberry(2000+k);
+    cmd(s,J,{t:"pick",slot:0});cmd(s,O,{t:"pick",slot:1});
+    let last=0;
+    for(let step=0;step<3000;step++){
+      const views=[G(s,J),G(s,O)];
+      const raw=st(s), e=raw.economy;
+      assert.ok(C.census(raw).ok);
+      assert.ok(e.stage>=last && e.cash.every(v=>v>=0 && Number.isInteger(v)));
+      last=e.stage;
+      if(raw.phase==="over") break;
+      for(const [seat,u] of [J,O].entries()){
+        const v=views[seat];
+        privacyCheck(raw,v,seat);
+        assert.ok(!("vault" in v));
+      }
+      if(!bot(s,J,0,rng)&&!bot(s,O,1,rng)) s.add(1000);
+    }
+    const g=st(s);
+    assert.strictEqual(g.phase,"over");
+    turns+=g.turn.n;
+    if(g.economy.reason) final++;
+    if(g.economy.stage===2){hot++;cash+=g.economy.cash[0]+g.economy.cash[1];samples+=2;}
+    if(g.first.firstSeat===g.winner) firstWins++;
+  }
+  console.log({final,hot,firstWins,meanTurns:turns/40,endCash:samples?cash/samples:0});
+});
+
+function longFixture() {
+  const g=C.create([J,O],81,0,"long-test","long");
+  C.apply(g,0,{t:"pick",slot:0},0);
+  C.apply(g,1,{t:"pick",slot:1},0);
+  const a=g.turn.seat,b=1-a;
+  g.deck.push(...g.hands[0],...g.hands[1]);g.hands=[[],[]];
+  const take=fn=>{
+    const i=g.deck.findIndex(id=>fn(card(id)));
+    assert.ok(i>=0);
+    return g.deck.splice(i,1)[0];
+  };
+  const set=(seat,color)=>{
+    const cards=C.rents(g,color).map(()=>take(c=>c.color===color));
+    g.field[seat].push({id:"s"+color,color,cards,house:null,hotel:null,long2:true});
+  };
+  const end=(time=1)=>C.apply(g,g.turn.seat,{t:"end",discard:g.hands[g.turn.seat].slice(9)},time);
+  return {g,a,b,take,set,end};
+}
+ok("LONG · 구성, 소액 결제, 초과분 회수와 면제, 공항과 인프라",()=>{
+  const {g,a,b,take,set,end}=longFixture(), e=g.economy;
+  assert.deepStrictEqual(["prop","wild","rent","cash","action"].map(kind=>g.deck.filter(id=>card(id).kind===kind).length),[46,13,15,24,49]);
+  assert.strictEqual(g.deck.filter(id=>card(id).kind==="cash").reduce((n,id)=>n+card(id).value,0),85);
+  assert.ok(!g.deck.some(id=>["L","M"].includes(card(id).color)||card(id).act==="demolish"));
+  assert.deepStrictEqual(C.modeOf({mode:"long",phase:"play"}),C.MODES.legacyLong);
+  assert.strictEqual(C.fee(10,2,true,false),0);
+  assert.strictEqual(C.fee(100,2,false,false),5);
+  assert.strictEqual(C.fee(100,1,false,true),2);
+  set(a,"I");set(b,"J");
+  e.cash[a]=35;e.cash[b]=13;
+  end();
+  assert.strictEqual(e.stage,1);
+  assert.strictEqual(e.cash[a],31);
+  assert.strictEqual(e.cash[b],11);
+  assert.strictEqual(e.collected,6);
+  end(2);assert.strictEqual(e.cash[a],31);
+  end(3);assert.strictEqual(e.cash[b],10);
+  assert.strictEqual(e.cash[a],32);
+  end(4);assert.strictEqual(e.cash[a],29);
+  assert.ok(C.census(g).ok);
+});
+ok("LONG · 은행 입금은 덱에서 격리, 방어 종료 후 정확히 청구",()=>{
+  const {g,a,b,take}=longFixture();
+  const id=take(c=>c.kind==="cash"&&c.value===3), debt=take(c=>c.act==="debt");
+  g.hands[a].push(id,debt);
+  C.apply(g,a,{t:"play",as:"bank",card:id},1);
+  assert.strictEqual(C.balance(g,a),3);
+  assert.deepStrictEqual(g.vault,[id]);
+  g.economy.cash[b]=7;
+  C.apply(g,a,{t:"play",as:"action",card:debt},2);
+  assert.strictEqual(C.balance(g,b),7);
+  C.tick(g,30000);
+  assert.strictEqual(C.balance(g,b),2);
+  assert.strictEqual(C.balance(g,a),8);
+  assert.strictEqual(g.pending,null);
+  assert.ok(C.census(g).ok);
+});
+ok("LONG · 현금 부족분만 자산 지불, 두 배 중첩 금지",()=>{
+  const {g,a,b,take,set}=longFixture();
+  set(a,"A");set(b,"B");
+  const rent=take(c=>c.kind==="rent"&&c.colors==="AB");
+  const dbl=[take(c=>c.act==="double"),take(c=>c.act==="double")];
+  g.hands[a].push(rent,...dbl);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"action",card:rent,color:"A",doubles:dbl},1),/1장/);
+  g.economy.cash[b]=3;
+  C.apply(g,a,{t:"play",as:"action",card:rent,color:"A"},2);
+  C.tick(g,30000);
+  assert.strictEqual(g.pending.amount,1);
+  assert.strictEqual(C.balance(g,a),3);
+  C.apply(g,b,{t:"pay",cards:[g.field[b][0].cards[0]]},30001);
+  assert.strictEqual(g.pending,null);
+  assert.ok(C.census(g).ok);
+});
+ok("LONG · 재발행 한도와 한 번의 재셔플, 마지막 두 턴과 현금 우선 정산",()=>{
+  for(const tie of [true,false]){
+    const {g,a,b,take,end}=longFixture(), e=g.economy;
+    e.collected=17;e.stage=2;e.cash[a]=20;e.cash[b]=tie?20:21;
+    e.exempt=[true,true];
+    g.vault.push(take(c=>c.kind==="cash"&&c.value===5),take(c=>c.kind==="cash"&&c.value===10));
+    g.discard.push(...g.deck.splice(0,g.deck.length-5));
+    end();
+    assert.strictEqual(e.issued,5);
+    assert.strictEqual(g.vault.length,1);
+    g.discard.push(...g.deck.splice(0,g.deck.length-1));
+    end(2);
+    assert.strictEqual(e.remaining,2);
+    const hand=g.hands.map(h=>h.length);
+    end(3);assert.strictEqual(g.turn.seat,b);
+    end(4);assert.strictEqual(g.turn.seat,a);
+    end(5);
+    assert.deepStrictEqual(g.hands.map(h=>h.length),hand);
+    assert.strictEqual(e.reason,tie?"draw":"cash");
+    assert.strictEqual(g.winner,tie?null:b);
+    assert.strictEqual(g.phase,"over");
+    assert.ok(C.census(g).ok);
+  }
+});
+
+ok("LONG · 직전 버전의 진행 중인 156장 방은 5세트와 카드 은행 유지",()=>{
+  const g=C.create([J,O],23,0,"old","long");
+  delete g.economy; delete g.vault;
+  g.deck=Array.from({length:156},(_,i)=>i);
+  C.apply(g,0,{t:"pick",slot:0},0); C.apply(g,1,{t:"pick",slot:1},0);
+  const a=g.turn.seat;
+  assert.strictEqual(g.hands[a].length,9);
+  const id=g.hands[a][0];
+  C.apply(g,a,{t:"play",card:id,as:"bank"},1);
+  assert.deepStrictEqual(g.bank[a],[id]);
+  assert.strictEqual(C.modeOf(C.view(g,a,1)).setsToWin,5);
+  assert.ok(C.census(g).ok);
+});
+console.log("전체 통과",pass);

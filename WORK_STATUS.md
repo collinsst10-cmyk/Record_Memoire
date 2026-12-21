@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ChatGPT | PR | chatgpt/capital-lobby | 모드 구분과 가로 대기실 | 1769a9b | #240 후속 | v6.5.3 |
+| ChatGPT | PR | chatgpt/capital-long2 | 장기전 판정·UI | eaa3b0a | #241 후속 | v6.6 |
+| ChatGPT | 병합 | chatgpt/capital-lobby | 모드 구분과 가로 대기실 | 1769a9b | #240 후속 | v6.5.3 |
 | ChatGPT | 병합 | chatgpt/capital-length | CAPITAL 모드·보험·카드·서버 동기화 | 1ddc9d7 | #239 포함 | v6.5.2 |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/capital-over-deal | **v6.5.1** CAPITAL 승패 화면 개선(세트 경주 · 요약 · 지금까지 전적) + 게임 끝 GAME SET · 판 둘러보기 + 카드 받기 효과 + 손패 한도 8 + 게임 중 로그인 이어 가기: `capital-core.js` handLimit(복사본 · 시험) · `cloud.js` keepAlive · `capital-juice.js` overHtml · `capital-juice.css` 승패 블록, `views/capital.js` dealIn, `capital-map.css` 층 13 몇 줄, `index.html` · `config.js`. 서버(Apps Script · Functions) 배포 필요 | origin/main 1ddc9d7 (v6.5.0) | 열린 CAPITAL PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261220_capital-over-deal.md |
 | ChatGPT | 검증 완료 | chatgpt/jewel-players | assets/jewel/index.html 참가자 비교 | 40f8232 | 없음 | handoff/codex-jewel.md |

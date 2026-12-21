@@ -684,3 +684,12 @@
 .cap-dealfly__gloss { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 8px; pointer-events: none; }
 .cap-dealfly__gloss b { position: absolute; top: -10%; bottom: -10%; left: 0; width: 45%; background: linear-gradient(90deg, rgba(255, 250, 230, 0), rgba(255, 250, 230, .38) 50%, rgba(255, 250, 230, 0)); will-change: transform; }
 .cap-dealfly.is-lite .cap-dealfly__front { box-shadow: 0 10px 20px rgba(0, 0, 0, .45); }
+
+.cap-play.is-map[data-stage="0"] { --brass:#b57850; --brass-hi:#f1c190; }
+.cap-play.is-map[data-stage="1"] { --brass:#9aaabb; --brass-hi:#ecf5ff; }
+.cap-play.is-map[data-stage="2"] { --brass:#cf9a39; --brass-hi:#ffdc82; }
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line { color:var(--brass-hi); opacity:1; font-family:Paperlogy,sans-serif; letter-spacing:.13em; }
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::before,
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::after { background:var(--brass); }
+.cap-play.is-map[data-stage]:not([data-stage=""]) :is(.cap-stat,.cap-end) { outline:1px solid var(--brass-hi); outline-offset:-2px; }
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__fr { outline:1px solid var(--brass); }

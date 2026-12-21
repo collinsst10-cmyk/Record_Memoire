@@ -301,7 +301,7 @@
    * 왼쪽: 결과 · 한 줄 요약 · 세트 경주(승리 조건 3세트 — 두 사람 칸, 모자란 칸은 빈 자리)
    * 오른쪽: 이 판 숫자(턴 · 부동산 · 은행) · 「지금까지 전적」(이번 판 결과와 헷갈리지 않게 이름 붙임)
    * 승리 = 금빛 빛살 · 금 테 / 패배 = 차분한 회청색 종이 · 빛살 없음 */
-  const sumOf = (ids) => ids.reduce((a, id) => a + K().CARDS[id].value, 0);
+  
   function medal(gr, i) {
     const id = gr && gr.cards.find((x) => K().CARDS[x].kind === "prop");
     const p = id != null && JJ.capitalCards ? JJ.capitalCards.of(K(), id) : null;
@@ -337,7 +337,7 @@
     const name = (s) => (g.players[s] ? g.players[s].name : "");
     const winEv = g.log.slice().reverse().find((e) => e.type === "win");
     const resign = !!(winEv && winEv.byResign);
-    if (endStage(g, winEv) === "board") return endHtml(g, won, resign);
+    if (w != null && endStage(g, winEv) === "board") return endHtml(g, won, resign);
     const need = K().modeOf(g).setsToWin, mine = g.sets[me].length, turns = g.turn ? g.turn.n : 0;
     // 연승: 지난 경기(최근 다섯 판)에서 같은 사람이 이어서 이긴 수 + 이번 판
     const email = g.players[w] && g.players[w].email;
@@ -346,17 +346,18 @@
     for (let i = past.length - 1; i >= 0; i--) { if (past[i].result === "win" && past[i].winner === email) streak++; else if (past[i].result === "win") break; }
     // 판 요약 한 줄
     const left = Math.max(0, need - mine);
-    const sum = resign ? (won ? "상대가 기권해서 이겼어요" : "기권으로 끝난 판이에요")
+    const reason=g.economy?.reason;
+    const sum = reason ? "최종 정산 · "+({sets:"완성 세트",cash:"은행 잔액",buildings:"주택·호텔",props:"부동산 장수",draw:"모든 항목 동점"})[reason] : resign ? (won ? "상대가 기권해서 이겼어요" : "기권으로 끝난 판이에요")
       : won ? `${turns ? turns + "턴 만에 " : ""}${need}세트를 먼저 모았어요`
       : left === 1 ? "한 세트 차이였어요. 아깝다!" : `승리까지 ${left}세트가 모자랐어요`;
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
-    const money = (s) => sumOf(g.bank[s]);
+    const money = (s) => K().balance(g,s);
     return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
       <div class="cj-over__main">
         <p class="cj-over__k">CAPITAL DEAL</p>
-        <h2 class="cj-over__t">${won ? "VICTORY" : "DEFEAT"}</h2>
-        <p class="cj-over__s">${esc(name(w))} 승리${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
+        <h2 class="cj-over__t">${w==null?"DRAW":won ? "VICTORY" : "DEFEAT"}</h2>
+        <p class="cj-over__s">${w==null?"무승부":esc(name(w))+" 승리"}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
         <p class="cj-over__sum">${esc(sum)}</p>
         <div class="cj-over__race" aria-label="세트 경주 · ${need}세트를 먼저 모으면 승리">
           <p class="cj-over__goal">${need}세트 먼저 모으면 승리</p>
@@ -366,7 +367,7 @@
       <div class="cj-over__side">
         <dl class="cj-over__stats" aria-label="이 판 숫자">
           <div class="cj-over__head"><dt>이번 판${turns ? ` · ${turns}턴` : ""}</dt><dd>나</dd><dd>${esc(name(op))}</dd></div>
-          ${row("부동산", props(me), props(op))}${row("은행 $", money(me), money(op))}
+          ${reason ? row("건물",K().score(g,me)[2],K().score(g,op)[2]) : ""}${row("부동산", props(me), props(op))}${row("은행 $", money(me), money(op))}
         </dl>
         ${rec && rec.any ? `<div class="cj-over__rec" aria-label="지금까지 전적 · 나 ${rec.me.w}승 · ${esc(name(op))} ${rec.other.w}승"><p class="cj-over__rk">지금까지 전적</p><p class="cj-over__rv"><span>나</span><b>${rec.me.w}</b><small>승</small><em>·</em><b>${rec.other.w}</b><small>승</small><span>${esc(name(op))}</span></p></div>` : ""}
       </div>
