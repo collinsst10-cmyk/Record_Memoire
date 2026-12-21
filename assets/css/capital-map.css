@@ -807,7 +807,7 @@
 /* 전환 글자: 판이 살짝 어두워지고 가운데에 「Ⅱ 호황기」가 크게 떴다 사라짐(약 2초). 누르기는 막지 않음 */
 .cap-play .cap-stagefx {
   position: absolute; inset: 0; z-index: 108; pointer-events: none; display: grid; place-items: center;
-  background: radial-gradient(ellipse at center, rgba(5, 10, 22, .32), rgba(5, 10, 22, .64));
+  background: radial-gradient(ellipse 60% 45% at center, rgba(5, 10, 22, .82), rgba(5, 10, 22, .58) 70%, rgba(5, 10, 22, .64));
   animation: cap-stage-dim 2.1s ease both;
 }
 .cap-stagefx > b {
@@ -822,6 +822,9 @@
 .cap-stagefx > b::before, .cap-stagefx > b::after { content: ""; position: absolute; left: 4%; right: 4%; height: max(1px, .2svh); background: linear-gradient(90deg, transparent, var(--fx), transparent); animation: cap-stage-rule 2.1s ease both; }
 .cap-stagefx > b::before { top: 0; }
 .cap-stagefx > b::after { bottom: 0; }
+/* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게 */
+.cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }
+.cap-play.is-map.is-staging .cap-tbl__line { opacity: 0 !important; }
 @keyframes cap-stage-dim { 0% { opacity: 0; } 14%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cap-stage-title { 0% { opacity: 0; transform: scale(1.35); } 24% { opacity: 1; transform: scale(1); } 78% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(.97); } }
 @keyframes cap-stage-rule { 0%, 12% { transform: scaleX(0); } 38%, 100% { transform: scaleX(1); } }
