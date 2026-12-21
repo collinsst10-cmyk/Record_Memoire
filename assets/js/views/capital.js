@@ -266,7 +266,7 @@
       <em><b>${n}</b></em><span class="cap-deck__bar" aria-hidden="true"><i style="transform:scaleX(${(n / total).toFixed(3)})"></i></span></span>`;
   }
   // 판과 기록은 공개된 카드만 표시. 손패 사용과 대상 선택은 기존 흐름을 유지한다.
-  function viewCards(list, index, own = false) {
+  function viewCards(list, index, own = false, grp = null) {
     const d = S.layer.querySelector("[data-dlg]");
     if (!list[index] || !d) return;
     S.sheet = null;
@@ -277,11 +277,15 @@
       index = (next + list.length) % list.length;
       const { card: id, color } = list[index], g = G();
       const edit = own && card(id).kind === "wild" && g.turn && g.turn.seat === g.me && !g.pending;
+      // 매각(장기전): 내 차례 · 남은 행동이 있을 때 내 미완성 도시를 통째로 은행에
+      const gr = own && grp && g.field[g.me].find((x) => x.id === grp);
+      const sell = gr && !gr.complete && K().RULES.cityMax && g.mode === "long" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
       box.setAttribute("aria-label", cname(id) + " " + (index + 1) + " / " + list.length);
       box.innerHTML = face(id, { tag: "span", cls: "cap-card--zoom", color }) +
         (list.length > 1 ? '<div class="cap-view__dots">' + list.map((_, i) =>
           `<button type="button" data-page="${i}" aria-label="${i + 1}번째 카드" aria-current="${i === index}"></button>`).join("") + '</div>' : "") +
-        (edit ? '<button type="button" class="cap-view__edit">색상 변경</button>' : "");
+        (edit ? '<button type="button" class="cap-view__edit">색상 변경</button>' : "") +
+        (sell ? '<button type="button" class="cap-view__edit cap-view__sell" data-sell>매각</button>' : "");
     }
     let start, moved = false;
     box.onpointerdown = (e) => {
@@ -310,6 +314,13 @@
       const b = e.target.closest("button");
       if (!b) return closeSheet();
       if (b.dataset.page != null) { render(Number(b.dataset.page)); box.focus(); return; }
+      if (b.dataset.sell != null) {
+        const gr = G().field[G().me].find((x) => x.id === grp);
+        if (!gr) return closeSheet();
+        const total = gr.cards.reduce((n, x) => n + card(x).value, 0);
+        S.zoomColor = gr.color;
+        return openSheet(`${colorName(gr.color)} 매각`, [[`매각 · $${total}`, { t: "sell", group: gr.id, total }, "카드를 모두 은행에 · 행동 1번"]], `${G().turn.left}장 더 쓸 수 있어요`, list[index].card);
+      }
       const { card: id, color } = list[index], c = card(id);
       S.zoomColor = color;
       const colors = c.colors === "*" ? K().modeOf(G()).colors : c.colors.split("");
@@ -390,6 +401,8 @@
       case "auctionResult": return `${n(e.winner)} ${cn(e.lot)} 낙찰 · $${e.bids[e.winner]}${e.bids[0] === e.bids[1] ? " (같은 금액 → 연 사람)" : ""}`;
       case "end": return `${n(e.seat)} 턴 끝${e.discarded.length ? " · " + e.discarded.length + "장 버림" : ""}`;
       case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
+      case "sell": return `${n(e.seat)} ${colorName(e.color)} 매각 · $${e.total}`;
+      case "toHand": return `${n(e.seat)} 도시 7종이 다 차서 ${cn(e.card)} 손패로`;
       case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
       case "win": return `${n(e.seat)} 승리!${e.byResign ? " (상대 기권)" : ""}`;
       case "resign": return `${n(e.seat)} 기권`;
@@ -775,8 +788,11 @@
     const g = G(), c = card(id), me = g.me, op = 1 - me;
     const out = [];   // [라벨, cmd, 부연]
     const banks = (v) => out.push([`은행에 넣기 · $${v}`, { t: "play", card: id, as: "bank" }, c.kind === "action" || c.kind === "rent" ? "효과 없이 금액만" : ""]);
-    if (c.kind === "prop") out.push([`${colorName(c.color)}에 놓기`, { t: "play", card: id, as: "prop" }]);
-    if (c.kind === "wild") (c.colors === "*" ? K().modeOf(G() || {}).colors : c.colors.split("")).forEach((k) => out.push([`${colorName(k)}(${k})로 놓기`, { t: "play", card: id, as: "prop", color: k }]));
+    // 장기전 도시 7종 제한(사용자 2026-12-21): 새 색은 7종 안에서만 · 놓을 곳이 없으면 은행에만
+    const room = (k) => K().roomFor(g, me, k);
+    if (c.kind === "prop" && room(c.color)) out.push([`${colorName(c.color)}에 놓기`, { t: "play", card: id, as: "prop" }]);
+    if (c.kind === "wild") (c.colors === "*" ? K().modeOf(G() || {}).colors : c.colors.split("")).filter(room).forEach((k) => out.push([`${colorName(k)}(${k})로 놓기`, { t: "play", card: id, as: "prop", color: k }]));
+    if ((c.kind === "prop" || c.kind === "wild") && !K().placeable(g, me, c)) banks(c.value);
     if (c.kind === "cash") banks(c.value);
     if (c.kind === "rent") {
       const ks = (c.colors === "*" ? K().modeOf(G() || {}).colors : c.colors.split("")).filter((k) => g.field[me].some((x) => x.color === k));
@@ -827,6 +843,7 @@
     const g = G(), c = card(id), m = it[1];
     const mini = (x) => face(x, { tag: "span", cls: "cap-card--mini cap-card--pickmini" });
     if (m.as === "bank") return { side: "bank", cls: "is-coin", body: `<b>$${c.value}</b>`, label: "은행에" };
+    if (m.t === "sell") return { side: "bank", cls: "is-coin", body: `<b>$${m.total}</b>`, label: "매각" };
     if (m.t === "arrange") return { cls: "is-color", c: m.color, body: IC.turn, label: colorName(m.color) };
     if (m.as === "prop") { const k = m.color || c.color; return { cls: "is-color", c: k, body: IC.play, label: colorName(k) }; }
     if (c.kind === "rent") {
@@ -1772,12 +1789,13 @@
     if (t.dataset.hand) {
       if (S.discard) { S.discard.has(id) ? S.discard.delete(id) : S.discard.add(id); draw(); return; }
       if (!myTurn || g.turn.left <= 0) return openSheet(cname(id), [], "", id);
-      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id);
+      const full = (card(id).kind === "prop" || card(id).kind === "wild") && !K().placeable(g, g.me, card(id));
+      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id, full ? [[`도시 ${K().RULES.cityMax}종`, "미완성 도시를 매각하면 놓을 수 있어요"]] : undefined);
     }
     if (t.closest(".cap-field")) {
       for (const seat of [g.me, 1 - g.me]) {
         const gr = g.field[seat].find((x) => x.cards.includes(id));
-        if (gr) return viewCards(gr.cards.map((card) => ({ card, color: gr.color })), gr.cards.indexOf(id), seat === g.me);
+        if (gr) return viewCards(gr.cards.map((card) => ({ card, color: gr.color })), gr.cards.indexOf(id), seat === g.me, gr.id);
       }
     }
   }

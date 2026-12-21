@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 브랜치 푸시 (PR · 병합 · 배포는 사용자 「배포」 후) | claude/capital-city-limit | **v6.7.1** CAPITAL 장기전 도시 7종 제한 · 매각 · 받은 8종째 카드 손패로: `capital-core.js`(+ Code.gs · functions 복사본), `views/capital.js`(choices · 매각 단추 · 기록 문구), `capital-map.css` 1줄, 시험 2개, `docs/CAPITAL_RULES.md`, `index.html` · `config.js` | origin/main 49bdac2 (v6.7.0) | 열린 CAPITAL PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261221_capital-city-limit.md · 서버(Apps Script · Functions) 배포 필요 |
 | ChatGPT | PR | chatgpt/capital-67 | CAPITAL 판정·화면·테스트 | 0916de4 | #243 후속 | v6.7.0 |
 | ChatGPT | 병합 | chatgpt/capital-viewer | 필드·기록 확대 capital.js, capital-map.css | 0d23bf7 | 기록·손패 호환 | v6.6.1 |
 | ChatGPT | PR | chatgpt/capital-long2 | 장기전 판정·UI | eaa3b0a | #241 후속 | v6.6 |

@@ -2257,7 +2257,7 @@ var CapitalCore = (function () {
     fx: { lead: 250, firstReveal: 1400, draw: 450, reshuffle: 700, bank: 450, prop: 450, action: 600, build: 600, attack: 700,
           defenseOpen: 0, defenseStart: 0, defenseResult: 900, cancelled: 700, payAsk: 0, pay: 800, steal: 800, swap: 900,
           buyout: 1000, arrange: 350, end: 300, turn: 400, win: 2400, resign: 600, emote: 0,
-          auction: 900, bid: 0, auctionResult: 1200, auctionNone: 700, guard: 600, insured: 1000, demolish: 1000 },
+          auction: 900, bid: 0, auctionResult: 1200, auctionNone: 700, guard: 600, insured: 1000, demolish: 1000, sell: 700, toHand: 600 },
     emotes: 8,                // 감정 표현 가짓수(말은 화면 capital-juice.js) · 보내는 간격
     emoteGapMs: 1500,
     firstValues: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -2283,6 +2283,8 @@ var CapitalCore = (function () {
     guardMax: 1,              // 깔아 둘 수 있는 보험 장수
     insured: { rent:1, debt:1, bday:1, steal:1, swap:1, buyout:1, demolish:1 },
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
+    // ---- 장기전 도시 7종 제한 (사용자 2026-12-21 「7종으로 제한하자」 · 넘치는 카드는 「1번」 손패로) ----
+    cityMax: 7,               // 장기전만: 내 판에 둘 수 있는 도시(색) 종류 — 내가 손에서 놓을 때만 막음, 받은 8종째 카드는 판 대신 손패로
   };
 
   /* ---------- 카드 (기본 112장 · 장기 147장 · 이전 장기 156장) ---------- */
@@ -2669,6 +2671,47 @@ var CapitalCore = (function () {
     return false;
   }
 
+  /* ---------- 장기전 도시 7종 제한 · 매각 (사용자 2026-12-21) ----------
+   * 내 손에서 새 색을 놓을 때만 막고, 강탈 · 맞교환 · 매수 · 지불로 받은 8종째 카드는 판 대신 받는 사람 손패로.
+   * 매각 = 행동 1번으로 내 미완성 도시 하나를 통째로 은행에(카드 가치만큼, 와일드도). 완성 세트는 매각 불가. */
+  function cityCap(st) { return st.mode === 'long' ? RULES.cityMax : 0; }
+  function cityTypes(st, seat) {
+    var set = {};
+    st.field[seat].forEach(function (g) { if (g.cards.length) set[g.color] = 1; });
+    return Object.keys(set);
+  }
+  function roomFor(st, seat, color) {
+    var cap = cityCap(st), ks;
+    if (!cap) return true;
+    ks = cityTypes(st, seat);
+    return ks.indexOf(color) >= 0 || ks.length < cap;
+  }
+  // 손의 부동산 · 와일드를 7종 안에서 놓을 수 있는 색이 하나라도 있는지
+  function placeable(st, seat, c) {
+    var ks = c.kind === 'prop' ? [c.color] : c.colors === '*' ? modeOf(st).colors : c.colors.split('');
+    return ks.some(function (k) { return modeOf(st).colors.indexOf(k) >= 0 && roomFor(st, seat, k); });
+  }
+  // 받은 카드 놓기: 자리가 있으면 판, 8종째면 손패로
+  function receive(st, seat, id, color, now) {
+    if (roomFor(st, seat, color)) return place(st, seat, id, color);
+    st.hands[seat].push(id);
+    emit(st, now, 'toHand', { seat: seat, card: id, color: color });
+    return null;
+  }
+  function sell(st, seat, cmd, now) {
+    if (!cityCap(st)) fail('bad_move', '매각은 장기전에서만 할 수 있어요.');
+    var g = findGroup(st, seat, cmd.group);
+    if (!g || !g.cards.length) fail('bad_move', '매각할 내 도시를 골라 주세요.');
+    if (complete(g)) fail('bad_move', '완성 세트는 매각할 수 없어요.');
+    usePlays(st, 1);
+    var ids = g.cards.slice(), total = sum(ids);
+    st.field[seat].splice(st.field[seat].indexOf(g), 1);
+    ids.forEach(function (id) { deposit(st, seat, id); });
+    if (g.house != null) deposit(st, seat, g.house);
+    if (g.hotel != null) deposit(st, seat, g.hotel);
+    emit(st, now, 'sell', { seat: seat, group: g.id, color: g.color, cards: ids, total: total });
+  }
+
   /* ---------- 지불 자산 ---------- */
   // 은행 카드 · 필드 카드(전색 와일드 제외) · 건물
   function assets(st, seat) {
@@ -2708,7 +2751,7 @@ var CapitalCore = (function () {
       var gs = st.field[from];
       for (var i = 0; i < gs.length; i++) {
         var g = gs[i], ci = g.cards.indexOf(id);
-        if (ci >= 0) { g.cards.splice(ci, 1); place(st, to, id, g.color); return; }
+        if (ci >= 0) { g.cards.splice(ci, 1); receive(st, to, id, g.color, now); return; }
         if (g.house === id) { g.house = null; deposit(st,to,id); return; }
         if (g.hotel === id) { g.hotel = null; deposit(st,to,id); return; }
       }
@@ -2828,22 +2871,27 @@ var CapitalCore = (function () {
     if (a.type === 'steal') {
       var g = groupOf(st, tg, a.take);
       g.cards.splice(g.cards.indexOf(a.take), 1);
-      place(st, att, a.take, g.color);
+      receive(st, att, a.take, g.color, now);
       tidy(st, tg, now);
       emit(st, now, 'steal', { seat: att, from: tg, card: a.take });
     } else if (a.type === 'swap') {
       var g1 = groupOf(st, att, a.give), g2 = groupOf(st, tg, a.take), c1 = g1.color, c2 = g2.color;
       g1.cards.splice(g1.cards.indexOf(a.give), 1);
       g2.cards.splice(g2.cards.indexOf(a.take), 1);
-      place(st, tg, a.give, c1);
-      place(st, att, a.take, c2);
+      receive(st, tg, a.give, c1, now);
+      receive(st, att, a.take, c2, now);
       tidy(st, att, now); tidy(st, tg, now);
       emit(st, now, 'swap', { seat: att, from: tg, give: a.give, take: a.take });
     } else if (a.type === 'buyout') {
       var gb = findGroup(st, tg, a.group);
       st.field[tg].splice(st.field[tg].indexOf(gb), 1);
-      st.field[att].push(gb);
+      var full = roomFor(st, att, gb.color);   // 장기전 8종째 세트: 카드는 손패로, 건물은 받는 사람 은행으로
+      if (full) st.field[att].push(gb);
       emit(st, now, 'buyout', { seat: att, from: tg, group: gb.id, color: gb.color, cards: gb.cards.slice(), house: gb.house, hotel: gb.hotel });
+      if (!full) {
+        gb.cards.forEach(function (id) { st.hands[att].push(id); emit(st, now, 'toHand', { seat: att, card: id, color: gb.color }); });
+        [gb.house, gb.hotel].forEach(function (id) { if (id != null) deposit(st, att, id); });
+      }
     } else if (a.type === 'demolish') {
       if (a.take != null) {
         var gd = groupOf(st, tg, a.take);
@@ -2877,7 +2925,7 @@ var CapitalCore = (function () {
   }
 
   /* ---------- 명령 ---------- */
-  // cmd: { t: 'pick'|'play'|'arrange'|'respond'|'bid'|'pay'|'end'|'resign', ... }
+  // cmd: { t: 'pick'|'play'|'arrange'|'sell'|'respond'|'bid'|'pay'|'end'|'resign', ... }
   function apply(st, seat, cmd, now) {
     var r = apply0(st, seat, cmd, now);
     clock(st, now);   // 명령으로 공격 · 지불이 열리거나 닫혔으면 차례 시계를 멈추거나 다시
@@ -2918,6 +2966,7 @@ var CapitalCore = (function () {
     if (!st.turn || st.turn.seat !== seat) fail('not_turn', '상대 차례예요.');
     if (cmd.t === 'play') { play(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'arrange') { arrange(st, seat, cmd, now); bump(st); return; }
+    if (cmd.t === 'sell') { sell(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'end') { endTurn(st, seat, cmd, now); bump(st); return; }
     fail('bad_request', '알 수 없는 명령이에요.');
   }
@@ -2997,7 +3046,8 @@ var CapitalCore = (function () {
     if (!c || !inHand(st, seat, id)) fail('bad_move', '손에 없는 카드예요.');
     var as = cmd.as;
     if (as === 'bank') {
-      if (c.kind === 'prop' || c.kind === 'wild') fail('bad_move', '부동산은 은행에 넣을 수 없어요.');
+      // 장기전: 7종이 다 차서 놓을 곳이 없는 부동산 · 와일드만 은행에 넣을 수 있음
+      if ((c.kind === 'prop' || c.kind === 'wild') && (!cityCap(st) || placeable(st, seat, c))) fail('bad_move', '부동산은 은행에 넣을 수 없어요.');
       usePlays(st, 1); takeFromHand(st, seat, id); deposit(st,seat,id);
       emit(st, now, 'bank', { seat: seat, card: id });   // 액션 · 렌트는 효과 없이 금액만
       return;
@@ -3006,6 +3056,7 @@ var CapitalCore = (function () {
       var color = c.kind === 'prop' ? c.color : cmd.color;
       if (c.kind !== 'prop' && c.kind !== 'wild') fail('bad_move', '부동산 카드가 아니에요.');
       if (modeOf(st).colors.indexOf(color)<0 || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
+      if (!roomFor(st, seat, color)) fail('city_max', '도시는 ' + RULES.cityMax + '종까지예요. 미완성 도시를 매각하면 놓을 수 있어요.');
       usePlays(st, 1); takeFromHand(st, seat, id);
       var g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
@@ -3186,8 +3237,8 @@ var CapitalCore = (function () {
       if (!color) color = ks[0];
     }
     st.pending = null;
-    var g = place(st, win, p.lot, color);
-    emit(st, now, 'auctionResult', { seat: p.by, winner: win, bids: b, auto: [p.bids[0] == null, p.bids[1] == null], card: p.lot, lot: p.lot, color: color, group: g.id });
+    var g = receive(st, win, p.lot, color, now);
+    emit(st, now, 'auctionResult', { seat: p.by, winner: win, bids: b, auto: [p.bids[0] == null, p.bids[1] == null], card: p.lot, lot: p.lot, color: color, group: g ? g.id : null });
     if (checkWin(st, [win], now)) return;
     if (b[win] > 0) {
       st.pending = { kind: 'pay', id: p.id, from: win, to: lose, amount: b[win], reason: 'auction', openedAt: now, deadline: RULES.payTimeoutMs ? now + RULES.payTimeoutMs : 0 };
@@ -3201,7 +3252,9 @@ var CapitalCore = (function () {
     var g = groupOf(st, seat, id);
     if (!g) fail('bad_move', '내 필드의 와일드가 아니에요.');
     if (modeOf(st).colors.indexOf(cmd.color)<0 || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
-    g.cards.splice(g.cards.indexOf(id), 1);
+    var at = g.cards.indexOf(id);
+    g.cards.splice(at, 1);
+    if (!roomFor(st, seat, cmd.color)) { g.cards.splice(at, 0, id); fail('city_max', '도시는 ' + RULES.cityMax + '종까지예요. 미완성 도시를 매각하면 옮길 수 있어요.'); }
     var ng = place(st, seat, id, cmd.color, cmd.group);
     tidy(st, seat, now);
     emit(st, now, 'arrange', { seat: seat, card: id, color: cmd.color, group: ng.id });
@@ -3474,6 +3527,7 @@ var CapitalCore = (function () {
 
   return {
     rents:rents, balance:balance, fee:fee, score:score, MODES: MODES, modeOf:modeOf, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
+    cityTypes: cityTypes, roomFor: roomFor, placeable: placeable,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
     groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
     split: split, assemble: assemble, mergeView: mergeView, publicGame: publicGame, privateGame: privateGame,

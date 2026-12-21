@@ -715,6 +715,7 @@
   position: absolute; right: var(--edge-x); top: max(8px, env(safe-area-inset-top));
   background: #ffe292; color: #18314b; padding: 10px 14px; border: none; border-radius: 24px;
 }
+.cap-view__sell { left: var(--edge-x); right: auto; }   /* 장기전 매각(2026-12-21) — 색상 변경과 겹치지 않게 왼쪽 위 */
 @media (max-aspect-ratio: 13/10) {
   .cap-view:has(.cap-view__edit) { --edge-y: max(56px, calc(env(safe-area-inset-top) + 54px), calc(env(safe-area-inset-bottom) + 22px)); }
 }
