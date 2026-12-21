@@ -1170,4 +1170,64 @@ ok("중앙은행 · 양쪽 공개, 공항 분리, 정산 후 선택 시간 보�
   set(a,"I");g.economy.cash=[5,5];end();
   assert.ok(!g.turn.reserve);
 });
+ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",()=>{
+  const {g,a,b,take}=longFixture(), e=g.economy;
+  const seven=["A","B","C","D","E","F","G"];
+  const one=(seat,color)=>{ const id=take(c=>c.kind==="prop"&&c.color===color); g.field[seat].push({id:"o"+seat+color,color,cards:[id],house:null,hotel:null,long2:true,shortSet:true}); return id; };
+  seven.forEach(k=>one(a,k));
+  assert.strictEqual(C.cityTypes(g,a).length,7);
+  // 손에서 새 색(8종째)은 못 놓음 · 있는 색은 놓임
+  const h=take(c=>c.kind==="prop"&&c.color==="H"), same=take(c=>c.kind==="prop"&&c.color==="A");
+  g.hands[a].push(h,same);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:h},1),/7종/);
+  C.apply(g,a,{t:"play",as:"prop",card:same},2);
+  // 놓을 곳 없는 부동산만 은행에 · 놓을 수 있는 건 그대로 금지
+  const ok2=take(c=>c.kind==="prop"&&c.color==="B");
+  g.hands[a].push(ok2);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"bank",card:ok2},3),/은행/);
+  const before=C.balance(g,a);
+  C.apply(g,a,{t:"play",as:"bank",card:h},3);
+  assert.strictEqual(C.balance(g,a),before+card(h).value);
+  // 매각: 미완성 도시 통째로 은행 · 행동 1번 · 완성 세트는 불가
+  g.turn.plays=0;
+  const grp=g.field[a].find(x=>x.color==="C"), val=grp.cards.reduce((n,id)=>n+card(id).value,0), cash=C.balance(g,a);
+  C.apply(g,a,{t:"sell",group:grp.id},4);
+  assert.strictEqual(C.balance(g,a),cash+val);
+  assert.strictEqual(g.turn.plays,1);
+  assert.ok(!g.field[a].some(x=>x.color==="C"));
+  assert.strictEqual(C.cityTypes(g,a).length,6);
+  const done=g.field[a].find(x=>x.color==="A");
+  while(!C.complete(done)) done.cards.push(take(c=>c.kind==="prop"&&c.color==="A"));
+  assert.throws(()=>C.apply(g,a,{t:"sell",group:done.id},5),/완성/);
+  // 다시 7종 → 강탈로 받은 8종째 카드는 손패로
+  one(a,"K");
+  const mine=one(b,"N"), steal=take(c=>c.act==="steal");
+  g.hands[a].push(steal);
+  const hand=g.hands[a].length;
+  C.apply(g,a,{t:"play",as:"action",card:steal,take:mine},6);
+  C.tick(g,30000);
+  assert.ok(g.hands[a].includes(mine));
+  assert.strictEqual(g.hands[a].length,hand);
+  assert.ok(!g.field[a].some(x=>x.cards.includes(mine)));
+  assert.ok(g.log.some(x=>x.type==="toHand"&&x.card===mine));
+  // 기본전은 그대로: 매각 없음
+  assert.ok(C.census(g).ok);
+  const cg=C.create([J,O],5,0,"c","classic");
+  assert.ok(C.roomFor(cg,0,"Z"));
+});
+ok("LONG · 8종째 세트를 매수하면 카드는 손패, 건물은 은행",()=>{
+  const {g,a,b,take,set}=longFixture();
+  ["A","B","C","D","E","F","G"].forEach(k=>{ const id=take(c=>c.kind==="prop"&&c.color===k); g.field[a].push({id:"o"+k,color:k,cards:[id],house:null,hotel:null,long2:true,shortSet:true}); });
+  set(b,"K");
+  const gk=g.field[b].find(x=>x.color==="K"), house=take(c=>c.act==="house"), buy=take(c=>c.act==="buyout");
+  gk.house=house;
+  g.hands[a].push(buy);
+  const cash=C.balance(g,a), cards=gk.cards.slice();
+  C.apply(g,a,{t:"play",as:"action",card:buy,group:gk.id},1);
+  C.tick(g,30000);
+  assert.ok(cards.every(id=>g.hands[a].includes(id)));
+  assert.ok(!g.field[a].some(x=>x.color==="K"));
+  assert.strictEqual(C.balance(g,a),cash+card(house).value);
+  assert.ok(C.census(g).ok);
+});
 console.log("전체 통과",pass);
