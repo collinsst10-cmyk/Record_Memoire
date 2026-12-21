@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| ChatGPT | PR | chatgpt/capital-67 | CAPITAL 판정·화면·테스트 | 0916de4 | #243 후속 | v6.7.0 |
+| ChatGPT | PR | chatgpt/bank-fx | 중앙은행 연출 및 타이머 | 49bdac2 | #244 후속 | v6.7.1 |
+| ChatGPT | 병합 | chatgpt/capital-67 | CAPITAL 판정·화면·테스트 | 0916de4 | #243 후속 | v6.7.0 |
 | ChatGPT | 병합 | chatgpt/capital-viewer | 필드·기록 확대 capital.js, capital-map.css | 0d23bf7 | 기록·손패 호환 | v6.6.1 |
 | ChatGPT | PR | chatgpt/capital-long2 | 장기전 판정·UI | eaa3b0a | #241 후속 | v6.6 |
 | ChatGPT | 병합 | chatgpt/capital-lobby | 모드 구분과 가로 대기실 | 1769a9b | #240 후속 | v6.5.3 |

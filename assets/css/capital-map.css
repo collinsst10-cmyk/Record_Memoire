@@ -741,13 +741,42 @@
 .cap-offer > div > .is-muted { opacity:.53; }
 .cap-confirm { border:0; padding:0 32px; min-height:42px; border-radius:24px; font-weight:700; color:#142e4f; background:#ffdf8d; }
 .cap-confirm:disabled { color:#d7dfeb; background:#334960; }
-.cap-loss {
-  position:absolute; z-index:95; left:50%; top:50%; transform:translate(-50%,-50%);
-  padding:14px 24px; border-radius:28px; color:#ffe2bc; background:#742b30; font-weight:700;
-  white-space:nowrap; pointer-events:none; box-shadow:0 4px 28px #0007;
+.cap-play.is-map .cap-rotate { z-index:110; }
+
+/* 중앙은행 정산은 판 위에 놓고 두 현금 명판은 그대로 둔다. */
+.is-assessing :is(.cap-offer,.cap-clock,.cap-fuse,.cap-flash,.cap-spot) { visibility:hidden; }
+.cap-play .cap-reserve {
+  position:absolute; inset:0; z-index:105; isolation:isolate;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:radial-gradient(ellipse at center,#19354eed 5%,#051120bd 80%);
+  color:#ffefca; gap:min(2dvh,14px); font:500 clamp(13px,4dvh,22px)/1.2 Paperlogy,sans-serif;
+  font-variant-numeric:tabular-nums; text-align:center;
+}
+.cap-reserve > header { font:inherit; color:#ffe2a2; letter-spacing:.06em; }
+.cap-reserve > img {
+  display:block; width:min(48vw,72dvh,480px); aspect-ratio:16/9; object-fit:contain;
+  filter:drop-shadow(0 9px 14px #0007);
+}
+.cap-reserve > section { display:flex; gap:3vw; }
+.cap-reserve > section > div {
+  display:flex; align-items:center; gap:.8em; padding:.55em 1em;
+  background:#10253cf2; border:1px solid #dbb976; border-radius:16px;
+}
+.cap-reserve strong { color:#ffb495; font-size:1.6em; }
+.cap-reserve small { color:#f5f2ec; font-size:.87em; }
+.cap-reserve > i {
+  position:absolute; display:grid; place-items:center; width:1.65em; height:1.65em;
+  margin:-.825em; border-radius:50%; border:2px solid #ffe397;
+  color:#80490c; background:linear-gradient(135deg,#fff5b2,#f2b440 65%,#bd7920);
+  box-shadow:0 0 12px #ffd563bc,inset 0 0 0 1px #ad651c; font-style:normal; font-weight:800;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .cap-loss { animation:cap-assess 1.5s ease-out both; }
-  @keyframes cap-assess { 0% { opacity:0; top:66%; } 28%,78% { opacity:1; top:50%; } 100% { opacity:0; top:45%; } }
+  .cap-reserve > img { animation:bank-arrive .22s ease-out; }
+  .cap-reserve.is-entry > img { animation-duration:.4s; }
+  .cap-reserve > img.is-paid { animation:bank-shine .38s ease-out; }
+  @keyframes bank-arrive { from { opacity:0; filter:brightness(1.6); } }
+  @keyframes bank-shine { 45% { filter:brightness(1.25) drop-shadow(0 0 18px #ffcf5f); } }
 }
-.cap-play.is-map .cap-rotate { z-index:110; }
+@media (max-width:640px) {
+  .cap-reserve > section > div { gap:.45em; padding:.45em .65em; }
+}

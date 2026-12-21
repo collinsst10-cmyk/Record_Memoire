@@ -105,6 +105,8 @@
     cash: (b) => { hit("ching", 0.75, 0, 1, b); hit("sparkle", 0.22, 0.02, 1, b); hit(CHIPS, 0.55, 0.07, 1, b); },
     bank: (b) => { hit("ching", 0.6, 0, 1.05, b); hit(CHIPS, 0.6, 0.05, 1, b); },          // 내 돈을 은행에 = 칭 + 칩 쌓임
     bankOp: (b) => hit(CHIPS, 0.5, 0, 1, b),                                     // 상대가 은행에(건너편 · 칭 없음)
+    reserveBell: (b) => hit("bell", .63, 0, .78, b),
+    reserveMetal: (b) => hit("metal", .35, 0, 1.15, b),
     coin: (b) => { hit("ching", 0.6, 0, 1, b); hit(CHIPS, 0.5, 0.05, 1, b); },
     payIn1: (b) => { hit("ching", 0.8, 0, 1, b); hit("sparkle", 0.25, 0.02, 1, b); hit(CLINK, 0.6, 0.08, 1, b); },   // 돈 받기(적게): 칭!
     payIn2: (b) => { hit("ching", 0.85, 0, 0.94, b); hit("sparkle", 0.3, 0.02, 1, b); hit("coins-in", 0.75, 0.06, 1, b); hit(CHIPS, 0.45, 0.32, 1, b); },   // 돈 받기(많이): 칭 + 동전 와르르
@@ -173,6 +175,7 @@
     tick: () => tone(1046, 0.05, "square", 0.08),
   };
   const SYN_ALIAS = { slam: "release", drop: "place", draw: "pick", pak: "place", papak: "place", action: "place", attack: "place", incoming: "place",
+    reserveBell: "turn", reserveMetal: "coin",
     steal: "release", build: "place", block: "coin", hit: "nope", bank: "coin", pay: "coin", payIn1: "coin", payIn2: "coin", payOut1: "coin", payOut2: "coin",
     plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick", cash: "coin", bankOp: "coin" };
 
