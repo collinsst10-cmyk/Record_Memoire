@@ -2193,6 +2193,23 @@
    *  맞는 것이 하나면 바로 보내고, 여럿이면 그것만 고르는 창, 없으면 제자리로(소리 「nope」).
    * 휴대폰: 카드를 위로 끌면 시작(옆으로 밀면 손패 넘기기), PC: 어느 방향이든. 누르기(탭)는 예전처럼 고르는 창. */
   const snd = (n) => { if (JJ.capitalSound) JJ.capitalSound.play(n); };
+  // 단추 키캡 눌림 (사용자 2026-12-21 「버튼 누를 때 누른다는 느낌 · 키캡처럼 타격감」): 게임 화면 · 대기 화면의 단추를 누르는 순간
+  // 아래로 살짝 쑥 들어가고(55ms), 손을 떼면 톡 튀어 올라 제자리로(200ms) + 휴대폰 짧은 진동.
+  // CSS 를 건드리지 않고 translate · scale 만 덧씌워서 단추의 위치 · 크기 · 색 · 기존 눌림 효과는 그대로. 카드 · 동전 모양 고르기 토큰은 제외.
+  const KEYCAP = ":is(.cap-play, .cap-lobbybox, .cap-dlg) button:not(:disabled):not(.cap-card):not(.cap-pick__tok):not(.cap-duel__btn):not([data-offer]):not([data-hand])";
+  function keyDown(e) {
+    if (e.button > 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = e.target.closest && e.target.closest(KEYCAP);
+    if (!el || !el.animate) return;
+    const down = el.animate([{ translate: "0 0", scale: "1" }, { translate: "0 2.5px", scale: "0.955" }], { duration: 55, easing: "ease-out", fill: "forwards" });
+    try { if (navigator.vibrate) navigator.vibrate(7); } catch (x) {}
+    const up = () => {
+      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.removeEventListener(t, up));
+      down.cancel();
+      el.animate([{ translate: "0 2.5px", scale: "0.955" }, { translate: "0 -1.5px", scale: "1.02", offset: 0.5 }, { translate: "0 0", scale: "1" }], { duration: 200, easing: "cubic-bezier(.3, .7, .4, 1)" });
+    };
+    ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.addEventListener(t, up));
+  }
   function zoneAt(x, y) {
     const el = document.elementFromPoint(x, y);
     if (!el || !S.layer.contains(el)) return null;
@@ -2619,6 +2636,7 @@
       // 휴대폰을 세로로 들고 들어오면 대기 화면부터(사용자 2026-12-20 「게임하기 전에는 이러지 말자」) — 가로로 돌리면 진행 중인 경기 화면이 열림
       const onFit = () => { if (S && S.autoOpen && !tall()) { S.autoOpen = false; S.open = true; draw(); } requestAnimationFrame(fitFields); };   // 화면을 돌리거나 크기가 바뀌면 필드 다시 맞춤
       window.addEventListener("resize", onFit);
+      document.addEventListener("pointerdown", keyDown, true);   // 단추 키캡 눌림(keyDown)
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
       const offSub = net().subscribe && !demo ? net().subscribe((v) => apply(v)) : () => {};
@@ -2643,6 +2661,7 @@
         root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);
         window.removeEventListener("resize", onFit);
+        document.removeEventListener("pointerdown", keyDown, true);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();
