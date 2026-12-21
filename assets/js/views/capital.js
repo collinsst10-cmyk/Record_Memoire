@@ -1458,7 +1458,7 @@
     const want = !!(g && S.open);
     document.documentElement.classList.toggle("is-capital-play", want);
     if (!want) { stopReserve(); if (S.layer) { S.layer.remove(); S.layer = null; } return; }
-    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; }
+    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; S.coinArt=new Image(); S.coinArt.src="assets/img/capital/mint.webp"; }
     if (!S.layer) {
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
@@ -1626,53 +1626,70 @@
     pane.dataset.until=String(fx.until);
     pane.setAttribute("role","status");
     const seats=[0,1].filter(i=>fx.amounts[i]>0);
-    const rows=seats.map(i=>`<div><span>${esc(nameOf(g,i))}</span><strong>−${fx.amounts[i]}</strong><span>${fx.before[i]} → $<b data-count="${i}">${fx.before[i]-fx.amounts[i]}</b></span></div>`).join("");
-    pane.innerHTML=`<header>${stages[stage]}${entry?" 진입":""} · 중앙은행 ${entry?"특별":"정기"} 회수</header>
-      <img src="${BANK_ART}" alt="MÉMOIRE CENTRAL BANK">
-      <section>${rows}</section>
+    const hot=stage===2;
+    pane.classList.toggle("is-hot",hot);
+    pane.innerHTML=`<div class="mint"><img src="${BANK_ART}" alt="중앙은행"><i></i></div>
+      <div class="levies">${seats.map(i=>`<strong><small>${esc(nameOf(g,i))}</small>−$${fx.amounts[i]}</strong>`).join("")}</div>
       ${fx.airport?`<small>공항 이용료 별도 · ${esc(nameOf(g,g.turn.seat))} → ${esc(nameOf(g,1-g.turn.seat))} $1</small>`:""}`;
     layer.classList.add("is-assessing");
     main.inert=true;
     layer.appendChild(pane);
-    const picture=pane.querySelector("img");
-    const dest=picture.getBoundingClientRect(), bounds=pane.getBoundingClientRect();
-    const counters=seats.map(i=>{
+    const mint=pane.querySelector(".mint"), bounds=pane.getBoundingClientRect(), dest=mint.getBoundingClientRect();
+    const x=dest.left+dest.width/2, y=dest.top+dest.height*.77;
+    const animate=(el,frames,start,end)=>{
+      if(reduced || !el?.animate) return;
+      const anim=el.animate(frames,{delay:start*fx.duration,duration:(end-start)*fx.duration,fill:"both"});
+      anim.currentTime=Math.max(0,fx.duration-left);
+    };
+    const accounts=seats.map(i=>{
       const bank=main.querySelector(`.cap-stat__cash[data-bank="${i}"]`);
+      const count=Math.min(8,fx.amounts[i]), arrivals=[];
       if(bank && !reduced){
-        const src=bank.getBoundingClientRect();
-        const dx=src.left+src.width/2-dest.left-dest.width/2;
-        const dy=src.top+src.height/2-dest.top-dest.height*.78;
-        const count=Math.min(fx.amounts[i],8);
+        const r=bank.getBoundingClientRect(), dx=r.left+r.width/2-x, dy=r.top+r.height/2-y;
+        bank.animate?.([{filter:"none"},{filter:"sepia(1) saturate(6) hue-rotate(-40deg) drop-shadow(0 0 7px #ff5533)"},{filter:"none"}],450);
         for(let j=0;j<count;j++){
           const coin=document.createElement("i");
-          coin.textContent="$";
-          coin.style.left=(dest.left+dest.width/2-bounds.left)+"px";
-          coin.style.top=(dest.top+dest.height*.78-bounds.top)+"px";
+          coin.style.left=(x-bounds.left)+"px";
+          coin.style.top=(y-bounds.top)+"px";
           pane.appendChild(coin);
-          const travel=coin.animate([
-            {transform:`translate(${dx}px,${dy}px) scale(.5)`,opacity:0},
-            {transform:`translate(${dx*.8}px,${dy*.8-20}px)`,opacity:1,offset:.2},
-            {transform:`translate(${dx*.42}px,${dy*.42-38}px) rotateY(180deg)`,opacity:1,offset:.6},
-            {transform:"translate(0,0) scale(.4) rotateY(360deg)",opacity:0}
-          ],{duration:fx.duration*.38,delay:fx.duration*(.12+.23*j/count),fill:"both"});
-          travel.currentTime=Math.max(0,fx.duration-left);
+          const arrival=.46+.225*(count===1?.5:j/(count-1));
+          arrivals.push(arrival);
+          const arc=Math.min(bounds.height*.22,Math.abs(dy)*.65+18)+j%3*6;
+          animate(coin,Array.from({length:25},(_,k)=>{
+            const t=k/24, rise=4*t*(1-t);
+            return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-rise*arc}px) rotate(${12-24*t}deg) scale(${.72+.56*rise}) scaleX(${.14+.86*Math.abs(Math.cos(t*Math.PI*2))})`,
+              filter:`brightness(${1+.6*Math.pow(Math.sin(t*Math.PI*2),4)})`,opacity:Math.min(1,t*10,(1-t)*12)};
+          }),arrival-(hot?.25:.32),arrival);
         }
       }
-      return {i,node:pane.querySelector(`[data-count="${i}"]`),bank:bank?.querySelector("b")};
+      return {i,arrivals,bank:bank?.querySelector("b")};
     });
-    let coins=false, finish=false;
+    animate(mint,[{transform:"translateY(44%) scale(.65)",opacity:0},{transform:"translateY(-3%) scale(1.04)",opacity:1,offset:.74},{transform:"none",opacity:1}],0,.23);
+    animate(pane,[{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.86},{opacity:0}],0,1);
+    animate(pane.querySelector(".levies"),[{transform:"translateY(16px) scale(.7)",opacity:0},{transform:"translateY(-3px) scale(1.1)",opacity:1},{transform:"none",opacity:1}],.44,.62);
+    animate(mint.querySelector("i"),[{opacity:0},{opacity:1},{opacity:.4},{opacity:1},{opacity:0}],.42,.85);
+    if(!reduced) for(let j=0;j<18;j++){
+      const star=document.createElement("em"), angle=j*2.4, radius=dest.width*(.18+.07*(j%4));
+      star.style.left=(x-bounds.left)+"px"; star.style.top=(y-bounds.top)+"px";
+      pane.appendChild(star);
+      animate(star,[{opacity:0},{opacity:1,offset:.2},{opacity:0,transform:`translate(${radius*Math.cos(angle)}px,${radius*Math.sin(angle)-25}px) scale(.25)`}],.47+j*.011,.8+j*.01);
+    }
+    let coins=false,finish=false;
     if(left>fx.duration*.7) snd("reserveBell");
     function frame(){
       if(S!==state || S.reserveNode!==pane) return;
       const progress=1-(fx.until-serverNow())/fx.duration;
-      if(progress>=1) { stopReserve(); draw(); return; }
-      if(!coins && progress>.22){ coins=true; snd("payOut2"); }
-      if(!finish && progress>.68){ finish=true; picture.classList.add("is-paid"); snd("reserveMetal"); }
-      const ratio=reduced?1:Math.max(0,Math.min(1,(progress-.25)/.43));
-      for(const {i,node,bank} of counters){
-        const amount=fx.before[i]-Math.round(fx.amounts[i]*ratio);
-        if(node.textContent!==String(amount)) node.textContent=amount;
-        if(bank) bank.textContent=progress>.8?g.economy.cash[i]:amount;
+      if(progress>=1){ stopReserve(); draw(); return; }
+      if(!coins && progress>.43){ coins=true; snd("payOut2"); }
+      if(!finish && progress>.68){
+        finish=true; snd(hot?"block":"reserveMetal");
+        if(hot && !reduced) main.animate?.([{translate:"0"},{translate:"2px -2px"},{translate:"-2px 1px"},{translate:"0"}],145);
+      }
+      for(const {i,bank,arrivals} of accounts){
+        if(!bank || !arrivals.length) continue;
+        const paid=Math.round(fx.amounts[i]*arrivals.filter(t=>progress>=t).length/arrivals.length);
+        const value=String(progress>.8?g.economy.cash[i]:fx.before[i]-paid);
+        if(bank.textContent!==value) bank.textContent=value;
       }
       S.reserveFrame=requestAnimationFrame(frame);
     }

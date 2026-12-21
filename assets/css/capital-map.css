@@ -747,40 +747,26 @@
 /* 중앙은행 정산은 판 위에 놓고 두 현금 명판은 그대로 둔다. */
 .is-assessing :is(.cap-offer,.cap-clock,.cap-fuse,.cap-flash,.cap-spot) { visibility:hidden; }
 .cap-play .cap-reserve {
-  position:absolute; inset:0; z-index:105; isolation:isolate;
+  --light:#bfeaff; position:absolute; inset:0; z-index:105; isolation:isolate;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
-  background:radial-gradient(ellipse at center,#19354eed 5%,#051120bd 80%);
-  color:#ffefca; gap:min(2dvh,14px); font:500 clamp(13px,4dvh,22px)/1.2 Paperlogy,sans-serif;
-  font-variant-numeric:tabular-nums; text-align:center;
+  background:radial-gradient(ellipse at center,#102744a6,#06132aa8 48%,#03081733 92%);
+  color:#fff5d6; gap:1dvh; font:600 clamp(12px,3.5dvh,22px)/1.15 Paperlogy,sans-serif;
+  text-shadow:0 2px 5px #000; text-align:center; overflow:hidden;
 }
-.cap-reserve > header { font:inherit; color:#ffe2a2; letter-spacing:.06em; }
-.cap-reserve > img {
-  display:block; width:min(48vw,72dvh,480px); aspect-ratio:16/9; object-fit:contain;
-  filter:drop-shadow(0 9px 14px #0007);
+.cap-play .cap-reserve.is-hot { --light:#ffad45; background:radial-gradient(ellipse,#591d11a6,#180d1bad 50%,#10000a44); }
+.cap-reserve .mint { position:relative; width:min(46vw,78dvh,520px); aspect-ratio:16/9; }
+.cap-reserve .mint img { width:100%; height:100%; filter:drop-shadow(0 6px 10px #020717); }
+.cap-reserve .mint::before,.cap-reserve .mint i {
+  content:""; position:absolute; inset:-20% -42%; background:radial-gradient(ellipse,var(--light),transparent 67%);
 }
-.cap-reserve > section { display:flex; gap:3vw; }
-.cap-reserve > section > div {
-  display:flex; align-items:center; gap:.8em; padding:.55em 1em;
-  background:#10253cf2; border:1px solid #dbb976; border-radius:16px;
-}
-.cap-reserve strong { color:#ffb495; font-size:1.6em; }
-.cap-reserve small { color:#f5f2ec; font-size:.87em; }
-.cap-reserve > i {
-  position:absolute; display:grid; place-items:center; width:1.65em; height:1.65em;
-  margin:-.825em; border-radius:50%; border:2px solid #ffe397;
-  color:#80490c; background:linear-gradient(135deg,#fff5b2,#f2b440 65%,#bd7920);
-  box-shadow:0 0 12px #ffd563bc,inset 0 0 0 1px #ad651c; font-style:normal; font-weight:800;
-}
-@media (prefers-reduced-motion:no-preference) {
-  .cap-reserve > img { animation:bank-arrive .22s ease-out; }
-  .cap-reserve.is-entry > img { animation-duration:.4s; }
-  .cap-reserve > img.is-paid { animation:bank-shine .38s ease-out; }
-  @keyframes bank-arrive { from { opacity:0; filter:brightness(1.6); } }
-  @keyframes bank-shine { 45% { filter:brightness(1.25) drop-shadow(0 0 18px #ffcf5f); } }
-}
-@media (max-width:640px) {
-  .cap-reserve > section > div { gap:.45em; padding:.45em .65em; }
-}
+.cap-reserve .mint::before { z-index:-1; }
+.cap-reserve .mint i { inset:48% 9% -3%; background:radial-gradient(ellipse,#fff9bb,var(--light) 12%,transparent 65%); mix-blend-mode:screen; opacity:0; }
+.cap-reserve .levies { display:flex; gap:1.3em; }
+.cap-reserve strong { display:grid; font:700 clamp(28px,10dvh,70px)/1 Georgia,serif; color:#ffe1a0; text-shadow:0 3px 1px #75240d,0 3px 14px #000; }
+.cap-reserve strong small { color:white; font:600 .43em/1.3 Paperlogy,sans-serif; text-shadow:0 2px 4px #000; }
+.cap-reserve > i,.cap-reserve > em { position:absolute; width:2em; height:2em; margin:-1em; background:url("../img/capital/mint.webp") center/contain no-repeat; }
+.cap-reserve > em { width:4px; height:4px; margin:-2px; background:#fff9bb; box-shadow:0 0 7px 2px var(--light); border-radius:50%; }
+
 
 /* ---------- 장기전 단계 전환 · 단계별 판 빛 (사용자 2026-12-21, views/capital.js 의 stageFx · data-tone) ----------
  * 성장기(0) = 지금 판 그대로. 호황기(1) = 황금빛 가득(금빛 가장자리 · 판 전체 따뜻한 빛 · 빛 스침 · 떠오르는 금가루 · 반짝이는 황동 모서리 · 빛나는 박음질).
