@@ -613,8 +613,8 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><s></s><u></u><em></em></i>` : ""}
-        <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"></i>` : ""}
+        <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -698,7 +698,8 @@
   function draftHtml(g,p) {
     const mine=p.by===g.me, opening=p.kind==="opening", need=opening?1:2;
     const key=[g.id,p.kind,p.by,p.deadline].join("/");
-    if(S.offerKey!==key) { S.offerKey=key; S.keep=[]; }
+    if(S.offerKey!==key) { S.offerKey=key; S.keep=[]; S.peek=false; }
+    const peek=!opening && mine && S.peek;   // 「내 패 보기」(사용자 2026-12-21): 고르기 창을 잠시 걷고 판 · 손패를 봄
     const ready=S.keep.length===need;
     const title=opening?"시작 부동산":"손패로 받을 카드";
     const row=(p.cards || [null,null,null]).map(id=>{
@@ -706,10 +707,11 @@
       const picked=S.keep.includes(id);
       return face(id,{attr:` data-offer="${id}" aria-pressed="${picked}"${mine?"":" disabled"}`,cls: picked?"is-kept":ready?"is-muted":""});
     }).join("");
-    return `<section class="cap-offer" aria-label="${title}">
+    if(peek) return `<section class="cap-offer is-draft is-peek" aria-label="${title}"><button type="button" class="cap-offer__back" data-peek>카드 고르기로 돌아가기 · <span data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</span></button></section>`;
+    return `<section class="cap-offer${opening?"":" is-draft"}" aria-label="${title}">
       <h3>${opening?esc(nameOf(g,g.first.firstSeat))+" 선공 · ":""}${mine?title+" "+need+"장 선택":esc(nameOf(g,p.by))+" 선택 중"} <small data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</small></h3>
       <div>${row}</div>
-      ${mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
+      ${mine && !opening ? `<p class="cap-offer__btns"><button type="button" class="cap-offer__peek" data-peek>내 패 보기</button><button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button></p>` : mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
     </section>`;
   }
   function pendingHtml(g) {
@@ -1312,7 +1314,7 @@
       let gr = g.field[me].find((x) => x.color === color && !x.complete);
       if (!gr) { gr = { id: "opt-" + id, color, cards: [], house: null, hotel: null, complete: false, rent: rent[0] }; g.field[me].push(gr); }
       gr.cards.push(id);
-      gr.complete = gr.cards.length >= rent.length && (!g.economy || gr.cards.some(x=>card(x).kind==="prop"));
+      gr.complete = gr.cards.length >= rent.length;   // 장기전도 와일드만으로 완성(2026-12-21)
       gr.rent = rent[Math.min(gr.cards.length, rent.length) - 1];
     }
     draw();
@@ -1497,10 +1499,12 @@
     tickTimer();
     showReserve(g);
     if (S.stageQ!=null && !S.reserveNode) stageFx(S.stageQ);
+    draftIn();
     turnClock();
   }
   // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
-  // 화면이 살짝 어두워지고 가운데에 「Ⅱ 호황기」가 크게 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 화면이 살짝 어두워지고 가운데 가로 띠에 「호황기」가 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」「진짜 상업용 게임들처럼」 → 가로 띠 하나 · 글자 한 자씩 또렷해짐 · 빛 한 번 스침 · 판으로 퍼지는 빛 물결.
   // 중앙은행 진입 회수 화면(showReserve)이 있으면 그 화면이 끝난 뒤. 판 빛깔(data-tone)은 글자가 뜬 순간 새 단계로 바뀜.
   function stageFx(stage) {
     S.stageQ=null;
@@ -1509,11 +1513,87 @@
     const node=S.stageNode=document.createElement("div");
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
-    node.innerHTML=`<b>${["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][stage]}</b>`;
+    const name=["성장기","호황기","과열기"][stage];
+    node.innerHTML=`<i></i><div><b data-t="${name}">${[...name].map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join("")}</b></div>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
-    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:520);
-    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); } },reduced?1600:2100);
+    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:700);
+    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2500);
+  }
+  // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
+  // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 자리에 앉음(뒤집기 · 돌기 없음, 상대 화면은 뒷면 그대로).
+  // 중앙은행 회수 화면 · 단계 전환 글자가 떠 있으면 그게 끝난 뒤. 확정: 안 고른 카드는 흐려지며 가라앉아 사라지고,
+  // 고른 두 장은 그 자리에서 손패로 날아감(dealIn 이 S.draftFrom 의 자리를 시작점으로 씀). 고르기 · 버튼 배치는 그대로.
+  function draftIn() {
+    const g=G(), p=g?.pending;
+    if(!S?.layer || !p || p.kind!=="draft" || S.reserveNode || S.stageNode) return;
+    const key=[g.id,p.kind,p.by,p.deadline].join("/");
+    if(S.draftInKey===key) return;
+    S.draftInKey=key;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const deck=S.layer.querySelector(".cap-deck__ico, .cap-deck__stack, .cap-deck");
+    const slots=Array.from(S.layer.querySelectorAll(".cap-offer.is-draft > div > :is(.cap-card,.cap-back)"));
+    if(!deck || !slots.length) return;
+    const d=deck.getBoundingClientRect();
+    slots.forEach((el,i)=>{
+      const r=el.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+      if(!r.width || !w) return;
+      const delay=90+i*150, dur=620;
+      const x0=d.left+d.width/2-w/2, y0=d.top+d.height/2-h/2, x1=r.left+r.width/2-w/2, y1=r.top+r.height/2-h/2;
+      const k0=Math.max(.2,Math.min(1,d.width/w));
+      // 사용자 2026-12-21 「날라오는 것만 해도 충분 · 날라와서 또 한 바퀴 도니깐 별로」 — 뒤집기 · 돌기 없이 앞면(상대는 뒷면) 그대로 날아와 앉음
+      const fly=document.createElement("div");
+      fly.className="cap-dealfly";
+      Object.assign(fly.style,{width:w+"px",height:h+"px"});
+      const f=el.cloneNode(true);
+      f.removeAttribute("data-offer"); f.style.setProperty("--ch",h+"px");
+      fly.appendChild(f);
+      S.layer.appendChild(fly);
+      const T=(t,up,k)=>`translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px) scale(${k.toFixed(3)})`;
+      const an=fly.animate([
+        {transform:T(0,0,k0),opacity:0},
+        {transform:T(.05,6,k0),opacity:1,offset:.1,easing:"cubic-bezier(.3,.5,.4,1)"},
+        {transform:T(.6,h*.12,(k0+1)/2+.04),offset:.55,easing:"cubic-bezier(.3,.6,.4,1)"},
+        {transform:T(1,0,1)}
+      ],{duration:dur,delay,fill:"both"});
+      deck.animate([{transform:"none"},{transform:"translateY(-3px) scale(1.06)",offset:.35},{transform:"none"}],{duration:240,delay:delay+20,easing:"ease-out"});
+      el.animate([{opacity:0},{opacity:0}],{duration:delay+dur});
+      setTimeout(()=>snd("whoosh"),delay+dur*.15);
+      setTimeout(()=>snd("land"),delay+dur*.9);
+      an.onfinish=an.oncancel=()=>fly.remove();
+    });
+  }
+  // 고른 순간: 카드가 번쩍이며 금빛 고리 두 겹과 불꽃 12개가 사방으로 퍼짐(사용자 「카드 선택했을 때 효과를 더 화려하게」)
+  function pickBurst(el) {
+    if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r=el.getBoundingClientRect();
+    const b=document.createElement("div");
+    b.className="cap-pickburst"; b.setAttribute("aria-hidden","true");
+    Object.assign(b.style,{left:r.left+r.width/2+"px",top:r.top+r.height/2+"px",width:r.width+"px",height:r.height+"px"});
+    b.style.setProperty("--r",Math.round(r.height*.78)+"px");
+    b.innerHTML='<s></s><i></i><i class="is-2"></i>'+Array.from({length:12},(_,k)=>`<b style="--a:${k*30+(k%2?11:0)}deg;--k:${k%3}"></b>`).join("");
+    S.layer.appendChild(b);
+    setTimeout(()=>b.remove(),1000);
+    el.animate([{filter:"brightness(1.7) saturate(1.2)"},{filter:"none"}],{duration:420,easing:"ease-out"});
+  }
+  function draftOut(keep) {
+    if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    S.draftFrom={t:Date.now(),rects:{}};
+    S.layer.querySelectorAll(".cap-offer.is-draft [data-offer]").forEach(el=>{
+      const id=Number(el.dataset.offer), r=el.getBoundingClientRect();
+      if(keep.includes(id)) { S.draftFrom.rects[id]=r; return; }
+      const ghost=el.cloneNode(true);
+      ghost.removeAttribute("data-offer"); ghost.classList.remove("is-muted"); ghost.setAttribute("aria-hidden","true");
+      Object.assign(ghost.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",margin:"0",zIndex:"997",pointerEvents:"none",opacity:getComputedStyle(el).opacity});
+      ghost.style.setProperty("--ch",r.height+"px");
+      S.layer.appendChild(ghost);
+      ghost.animate([
+        {opacity:+getComputedStyle(el).opacity,transform:"none",filter:"none"},
+        {opacity:.5,transform:"translateY(3%) scale(.95) rotate(-2deg)",filter:"grayscale(.8) brightness(.75)",offset:.35},
+        {opacity:0,transform:"translateY(14%) scale(.8) rotate(-7deg)",filter:"grayscale(1) brightness(.5) blur(4px)"}
+      ],{duration:640,easing:"ease-in",fill:"forwards"}).onfinish=()=>ghost.remove();
+      el.animate([{opacity:0},{opacity:0}],{duration:4000});
+    });
   }
   // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1 → 2026-12-20 v6.5.1 「진짜 카드 받는 것처럼」)
   // 한 장씩: 덱 맨 위 카드가 밀려 나옴(덱이 살짝 들썩) → 뒷면으로 들려 휘어 날아오며 공중에서 뒤집힘(앞면에 빛이 한 번 스침)
@@ -1528,15 +1608,19 @@
     const lite = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
     const gap = cards.length > 3 ? 150 : 220, dur = lite ? 560 : 880;
     const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
+    const from = S.draftFrom && Date.now() - S.draftFrom.t < 8000 ? S.draftFrom.rects : null;   // 고르기 창에서 고른 카드(draftOut)
+    S.draftFrom = null;
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
       if (!r.width || !w) return;
-      const delay = 120 + i * gap;
+      const fr = from && from[el.dataset.card];
+      const delay = fr ? 60 + i * 110 : 120 + i * gap;
       const rot = tilt(el.closest(".cap-slot") || el);
       // 자리: 왼쪽 위 기준 translate (카드 크기 그대로, 덱에서는 덱 크기로 줄여서 시작)
-      const x0 = d.left + d.width / 2 - w / 2, y0 = d.top + d.height / 2 - h / 2;
+      const x0 = fr ? fr.left + fr.width / 2 - w / 2 : d.left + d.width / 2 - w / 2, y0 = fr ? fr.top + fr.height / 2 - h / 2 : d.top + d.height / 2 - h / 2;
       const x1 = r.left + r.width / 2 - w / 2, y1 = r.top + r.height / 2 - h / 2;
-      const k0 = Math.max(0.3, Math.min(1, d.width / w));
+      const k0 = fr ? fr.width / w : Math.max(0.3, Math.min(1, d.width / w));
+      const B = fr ? 0 : 180, M = fr ? 0 : 95;   // 고르기 창에서 온 카드는 이미 앞면 — 뒤집지 않고 그대로 손패로
       const dx = x1 - x0, dy = y1 - y0, lift = Math.max(40, h * 0.55);
       const at = (t, up) => [x0 + dx * t, y0 + dy * t - up];
       const fly = document.createElement("div");
@@ -1564,12 +1648,12 @@
         { transform: T(at(1, 0), 1, 0, rot), opacity: 1 },
       ] : [
         // 덱 맨 위에 나타남(뒷면)
-        { transform: T(at(0, 0), k0, 180, 4), opacity: 0, easing: "ease-out" },
-        { transform: T(at(0, 2), k0, 180, 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
+        { transform: T(at(0, 0), k0, B, fr ? 0 : 4), opacity: fr ? 1 : 0, easing: "ease-out" },
+        { transform: T(at(0, 2), k0, B, fr ? 0 : 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
         // 덱에서 밀려 나옴: 손 쪽으로 조금 · 살짝 들림
-        { transform: T(at(0.12, 10), k0 * 1.1, 180, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
+        { transform: T(at(0.12, 10), k0 * (fr ? 1.04 : 1.1), B, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
         // 가장 높이: 가까이 다가와 크게 · 옆으로 서며 뒤집히는 중
-        { transform: T(at(0.52, lift), 1.22, 95, -7, 14), offset: 0.52, easing: "cubic-bezier(.3, 0, .6, 1)" },
+        { transform: T(at(0.52, lift), fr ? Math.max(1.05, (k0 + 1) / 2) : 1.22, M, -7, 14), offset: 0.52, easing: "cubic-bezier(.3, 0, .6, 1)" },
         // 앞면이 보이며 제자리 위로
         { transform: T(at(0.9, h * 0.14), 1.07, 0, rot + 4, 4), offset: 0.8, easing: "cubic-bezier(.3, .6, .4, 1)" },
         // 살짝 지나쳐 눌렸다가
@@ -1595,9 +1679,9 @@
       if (!lite) deck.animate([{ transform: "none" }, { transform: "translateY(-3px) scale(1.06)", offset: 0.35 }, { transform: "none" }], { duration: 240, delay: delay + 20, easing: "ease-out" });
       // 진짜 카드는 날아온 카드가 앉을 때까지 숨김
       el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + dur, fill: "backwards" });
-      setTimeout(() => snd("pick"), delay + 40);
-      setTimeout(() => { snd("drop"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }, delay + dur * 0.9);
-      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 300 }); };
+      setTimeout(() => snd("whoosh"), delay + dur * 0.15);   // 손맛 v6.7.4: 날아가는 휙 · 앉는 묵직한 탁 · 착지 자리에 먼지 고리
+      setTimeout(() => { snd("land"); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} }, delay + dur * 0.9);
+      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 300 }); if (JJ.capitalJuice && JJ.capitalJuice.land && el.isConnected) JJ.capitalJuice.land(el.getBoundingClientRect()); };
       an.oncancel = () => { fly.remove(); if (shade) shade.remove(); };
     });
   }
@@ -1761,20 +1845,21 @@
   /* ---------- 입력 ---------- */
   function onClick(e) {
     if(e.target.closest("[data-landscape]")) { landscape(); return; }
+    if(e.target.closest("[data-peek]")) { S.peek=!S.peek; snd("pick"); draw(); return; }
     const offer=e.target.closest("[data-offer], [data-keep]");
     if(offer){
       const g=G(), p=g?.pending;
       if(S.busy || !p?.cards || p.by!==g.me) return;
       const need=p.kind==="opening"?1:2;
       if(offer.hasAttribute("data-keep")){
-        if(S.keep.length===need) send({t:"choose",cards:S.keep.slice()},offer);
+        if(S.keep.length===need) { if(p.kind==="draft") draftOut(S.keep); send({t:"choose",cards:S.keep.slice()},offer); }
         return;
       }
       const id=Number(offer.dataset.offer);
       if(!p.cards.includes(id)) return;
       if(S.keep.includes(id)) S.keep=S.keep.filter(i=>i!==id);
       else if(need===1) S.keep=[id];
-      else if(S.keep.length<need) S.keep.push(id);
+      else if(S.keep.length<need) { S.keep.push(id); if(p.kind==="draft") pickBurst(offer); }
       else return;
       snd("pick"); draw(); return;
     }
@@ -2109,6 +2194,26 @@
    *  맞는 것이 하나면 바로 보내고, 여럿이면 그것만 고르는 창, 없으면 제자리로(소리 「nope」).
    * 휴대폰: 카드를 위로 끌면 시작(옆으로 밀면 손패 넘기기), PC: 어느 방향이든. 누르기(탭)는 예전처럼 고르는 창. */
   const snd = (n) => { if (JJ.capitalSound) JJ.capitalSound.play(n); };
+  // 단추 키캡 눌림 (사용자 2026-12-21 「버튼 누를 때 누른다는 느낌 · 키캡처럼 타격감」): 게임 화면 · 대기 화면의 단추를 누르는 순간
+  // 아래로 살짝 쑥 들어가고(55ms), 손을 떼면 톡 튀어 올라 제자리로(200ms) + 휴대폰 짧은 진동.
+  // CSS 를 건드리지 않고 translate · scale 만 덧씌워서 단추의 위치 · 크기 · 색 · 기존 눌림 효과는 그대로. 카드 · 동전 모양 고르기 토큰은 제외.
+  const KEYCAP = ":is(.cap-play, .cap-lobbybox, .cap-dlg) button:not(:disabled):not(.cap-card):not(.cap-pick__tok):not(.cap-duel__btn):not([data-offer]):not([data-hand])";
+  function keyDown(e) {
+    if (e.button > 0) return;
+    if (e.target.closest && e.target.closest(".cap-hand .cap-card")) snd("grab");   // 손패 카드 집는 소리(손맛 v6.7.4)
+    const el = e.target.closest && e.target.closest(KEYCAP);
+    if (!el || !el.animate) return;
+    if (el.matches(".cap-end")) snd("clunk");   // 턴 종료 명판: 묵직한 철컥
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const down = el.animate([{ translate: "0 0", scale: "1" }, { translate: "0 2.5px", scale: "0.955" }], { duration: 55, easing: "ease-out", fill: "forwards" });
+    try { if (navigator.vibrate) navigator.vibrate(7); } catch (x) {}
+    const up = () => {
+      ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.removeEventListener(t, up));
+      down.cancel();
+      el.animate([{ translate: "0 2.5px", scale: "0.955" }, { translate: "0 -1.5px", scale: "1.02", offset: 0.5 }, { translate: "0 0", scale: "1" }], { duration: 200, easing: "cubic-bezier(.3, .7, .4, 1)" });
+    };
+    ["pointerup", "pointercancel", "pointerleave"].forEach((t) => el.addEventListener(t, up));
+  }
   function zoneAt(x, y) {
     const el = document.elementFromPoint(x, y);
     if (!el || !S.layer.contains(el)) return null;
@@ -2535,6 +2640,7 @@
       // 휴대폰을 세로로 들고 들어오면 대기 화면부터(사용자 2026-12-20 「게임하기 전에는 이러지 말자」) — 가로로 돌리면 진행 중인 경기 화면이 열림
       const onFit = () => { if (S && S.autoOpen && !tall()) { S.autoOpen = false; S.open = true; draw(); } requestAnimationFrame(fitFields); };   // 화면을 돌리거나 크기가 바뀌면 필드 다시 맞춤
       window.addEventListener("resize", onFit);
+      document.addEventListener("pointerdown", keyDown, true);   // 단추 키캡 눌림(keyDown)
       const offRemote = net().onRemote(() => refresh());
       // 실시간 방식: 구독으로 화면 받기(폴링 없음) · 연결 상태
       const offSub = net().subscribe && !demo ? net().subscribe((v) => apply(v)) : () => {};
@@ -2559,6 +2665,7 @@
         root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);
         window.removeEventListener("resize", onFit);
+        document.removeEventListener("pointerdown", keyDown, true);
         offRemote(); offSub(); offStat();
         if (net().close) net().close();   // 게임 화면을 떠나면 구독 · 접속 표시 정리
         if (demo) net().demo.off();

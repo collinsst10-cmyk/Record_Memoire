@@ -2199,7 +2199,9 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .long-property .cap-pc__fan { scale:.84; }
 .cap-play[data-stage]:not([data-stage=""]) [data-c="K"] { --cap-c:#694885; }
 .cap-play[data-stage]:not([data-stage=""]) [data-c="N"] { --cap-c:#996334; }
-.cap-play[data-stage]:not([data-stage=""]) [data-c="J"] { --cap-c:#ccd6df; --cap-on:#253446; }
+/* 장기전 공항 · 인프라 색(사용자 2026-12-21 「공항 인프라 색 달리하자」): 공항 = 청록, 인프라 = 올리브 (전 공항 검정 · 인프라 은회색) */
+.cap-play[data-stage]:not([data-stage=""]) [data-c="I"] { --cap-c:#16808F; --cap-on:#fff; }
+.cap-play[data-stage]:not([data-stage=""]) [data-c="J"] { --cap-c:#7D8B2A; --cap-on:#fff; }
 .cap-play[data-stage]:not([data-stage=""]) :is([data-c="I"],[data-c="J"]) :is(.cap-tok__art,.cap-wd__art img), .long-property:is([data-c="I"],[data-c="J"]) > img { filter:grayscale(1); }
 .cap-play[data-stage]:not([data-stage=""]) [data-c="J"] .cap-tok__art, .long-property[data-c="J"] > img { filter:grayscale(1) brightness(1.18) contrast(.86); }
 .cap-ledger { overflow:auto; max-height:42svh; padding:8px 16px; font-size:13px; line-height:1.5; text-align:left; }

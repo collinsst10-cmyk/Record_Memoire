@@ -137,6 +137,13 @@
     lose: (b) => hit("jingle-lose", 0.7, 0, 1, b),
     pop: (b) => hit("pluck", 0.45, 0, 1, b),                                    // 말풍선
     warn: (b) => hit("jingle-warn", 0.6, 0, 1, b),                              // 상대 세트 완성
+    // 손맛 v6.7.4 (사용자 2026-12-21 「하스스톤처럼 효과음 · 타격감」 — 같은 CC0 녹음만 섞어 새로 만든 소리)
+    whoosh: (b) => hit(SLIDE, 0.42, 0, 0.8, b),                                  // 덱에서 날아오는 카드: 낮은 휙
+    land: (b) => { hit(PLACE, 0.6, 0, 0.92, b); hit("thud", 0.16, 0, 1.35, b); },   // 손패에 묵직하게 착지
+    grab: (b) => hit("grab", 0.28, 0, 1.3, b),                                   // 손패 카드를 집음
+    clunk: (b) => { hit(HEAVY, 0.55, 0, 0.8, b); hit("latch", 0.45, 0.02, 0.85, b); },   // 턴 종료 명판 누름: 묵직한 철컥
+    coinTick: (b) => hit(CLINK, 0.22, 0, 1.2 + Math.random() * 0.15, b),          // 동전 하나 도착: 짤랑
+    impact: (b) => { hit("thud", 0.5, 0, 0.85, b); hit(HEAVY, 0.28, 0, 1.15, b); },   // 공격이 명판에 맞음
   };
 
   /* ---------- 합성 소리 (파일을 못 읽었을 때만) ---------- */
@@ -177,7 +184,8 @@
   const SYN_ALIAS = { slam: "release", drop: "place", draw: "pick", pak: "place", papak: "place", action: "place", attack: "place", incoming: "place",
     reserveBell: "turn", reserveMetal: "coin",
     steal: "release", build: "place", block: "coin", hit: "nope", bank: "coin", pay: "coin", payIn1: "coin", payIn2: "coin", payOut1: "coin", payOut2: "coin",
-    plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick", cash: "coin", bankOp: "coin" };
+    plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick", cash: "coin", bankOp: "coin",
+    whoosh: "release", land: "place", grab: "pick", clunk: "place", coinTick: "coin", impact: "nope" };
 
   // 같은 소리가 한꺼번에 겹치지 않게(다시 그리기 · 이벤트가 같이 올 때)
   const last = {};
@@ -186,7 +194,7 @@
     const c = ac();
     if (!c || c.state !== "running") { wake(); if (!c || c.state !== "running") return; }
     const now = c.currentTime;
-    if (last[name] && now - last[name] < 0.07) return;
+    if (last[name] && now - last[name] < (name === "coinTick" ? 0.04 : 0.07)) return;
     last[name] = now;
     const bus = opt && opt.far ? far : null;
     try {

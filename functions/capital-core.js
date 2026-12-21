@@ -395,7 +395,7 @@ var CapitalCore = (function () {
   }
   function complete(g) {
     if (g.cards.length < (g.shortSet ? SHORT_RENT[g.color].length : g.long2 ? LONG_RENT[g.color].length : setSize(g.color))) return false;
-    if (g.long2 && !g.cards.some(function(id){return card(id).kind==='prop';})) return false;
+    // 장기전도 와일드만 모인 묶음이 완성(사용자 2026-12-21 「서울은 2로」 — 전 v6.6 「일반 부동산 없는 묶음은 완성 불가」). 전색 와일드만은 아래 규칙대로 미완성.
     if (!RULES.rainbowAloneCompletes && g.cards.every(function (id) { return card(id).kind === 'wild' && card(id).colors === '*'; })) return false;
     return true;
   }

@@ -81,7 +81,7 @@
         { transform: `translate(${(x0 + x1) / 2 + bend}px, ${(y0 + y1) / 2}px) scale(1.1)`, opacity: 1, offset: 0.5 },
         { transform: `translate(${x1}px, ${y1}px) scale(.7)`, opacity: 0.2 },
       ], { duration: 620, delay: i * 70, easing: "cubic-bezier(0.3, 0, 0.3, 1)", fill: "both" });
-      an.onfinish = () => c.remove();
+      an.onfinish = () => { c.remove(); sound("coinTick"); };   // 손맛 v6.7.4: 동전이 닿을 때마다 짤랑
     }
   }
   function rain() {
@@ -217,6 +217,61 @@
   });
 
   /* ---------- 연출 이벤트 → 손맛 ---------- */
+  /* ---------- 손맛 v6.7.4 (사용자 2026-12-21 「하스스톤의 장점 · 효과음이나 타격감 같은 이펙트들」) ----------
+   * 무늬 · 입자를 늘어놓지 않고, 순간마다 빛 한 겹 + 작은 흔들림 + 소리로 「닿았다」를 느끼게. 움직임은 transform · opacity 만.
+   *  - land(rect): 덱에서 온 카드가 손패에 앉을 때 바닥에 번지는 먼지 고리
+   *  - ring(sel, tone): 판에 카드를 내려놓은 자리 · 세트 완성(gold)에 퍼지는 빛 고리 + 판이 아주 살짝 눌림
+   *  - beam(from, to): 공격 카드 — 공격한 사람 명판에서 맞는 사람 명판으로 빛 줄기 → 맞는 순간 번쩍 · 명판 흔들림 · 쿵
+   *  - roll(sel, from, to): 명판의 돈 숫자가 굴러감 */
+  function land(r) {
+    if (!r || !r.width || calm()) return;
+    put("cj-land", "", 700, `left:${r.left + r.width / 2}px;top:${r.bottom - r.height * 0.08}px;width:${r.width * 1.5}px`);
+  }
+  function nudge(px) {
+    const m = play() && play().querySelector(".cap-play__main");
+    if (!m || calm()) return;
+    m.animate([{ translate: "0 0" }, { translate: `0 ${px}px`, offset: 0.35 }, { translate: "0 0" }], { duration: 220, easing: "cubic-bezier(.3,.7,.4,1)" });
+  }
+  function ring(sel, tone) {
+    const r = rectOf(sel);
+    if (!r || calm()) return;
+    const k = Math.max(r.width, r.height);
+    put(`cj-ring${tone ? " is-" + tone : ""}`, "<i></i>", tone === "gold" ? 1300 : 800, `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${k}px;height:${k}px`);
+    nudge(tone === "gold" ? 3 : 1.5);
+  }
+  function beam(fromSel, toSel, hurt) {
+    const a = rectOf(fromSel), b = rectOf(toSel), l = layer();
+    if (!a || !b || !l || calm()) return;
+    const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+    const len = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const el = document.createElement("i");
+    el.className = "cj-beam";
+    Object.assign(el.style, { left: x0 + "px", top: y0 + "px", width: len + "px", transform: `rotate(${ang}deg)` });
+    l.appendChild(el);
+    el.animate([{ scale: "0 1", opacity: 1 }, { scale: "1 1", opacity: 1, offset: 0.45 }, { scale: "1 0.3", opacity: 0 }], { duration: 420, easing: "cubic-bezier(.5,0,.2,1)" }).onfinish = () => el.remove();
+    setTimeout(() => {
+      put(`cj-impact${hurt ? " is-hurt" : ""}`, "<i></i>", 700, `left:${x1}px;top:${y1}px;width:${Math.max(b.width, b.height) * 1.1}px;height:${Math.max(b.width, b.height) * 1.1}px`);
+      const p = play(), plate = p && p.querySelector(toSel);
+      if (plate) plate.animate([{ translate: "0 0" }, { translate: "-6px 2px" }, { translate: "5px -2px" }, { translate: "-3px 1px" }, { translate: "0 0" }], { duration: 300, easing: "ease-out" });
+      sound("impact");
+    }, 190);
+  }
+  function roll(sel, from, to) {
+    const p = play(), el = p && p.querySelector(sel);
+    if (!el || calm() || from === to) return;
+    const t0 = performance.now(), dur = 700;
+    el.classList.add("cj-rolling");
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / dur), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      const node = play() && play().querySelector(sel);
+      if (!node) return;
+      node.textContent = String(v);
+      if (k < 1) requestAnimationFrame(step); else node.classList.remove("cj-rolling");
+    };
+    requestAnimationFrame(step);
+  }
+  const ATTACK_ACTS = ["rent", "debt", "bday", "steal", "swap", "buyout", "demolish"];
+
   function onFx(ev) {
     const d = ev.detail || {}, e = d.event || {}, g = d.view, late = d.meta && d.meta.late;
     if (!g || late || !play()) return;
@@ -236,11 +291,18 @@
       case "emote":
         if (e.seat !== me) bubble(g, e.seat, e.k);
         break;
-      case "bank":
-        float(`${side(g, e.seat)} [data-bank]`, `+$${K().CARDS[e.card].value}`);
+      case "bank": {
+        const v = K().CARDS[e.card].value, now = K().balance(g, e.seat);
+        float(`${side(g, e.seat)} [data-bank]`, `+$${v}`);
+        if (g.economy) roll(`${side(g, e.seat)} .cap-stat__cash b`, now - v, now);
         break;
+      }
       case "attack":
         if (e.target === me) buzz([40, 40, 60]);
+        if (ATTACK_ACTS.indexOf(e.act) >= 0) beam(side(g, e.seat), side(g, e.target), e.target === me);
+        break;
+      case "prop":
+        if (e.group) setTimeout(() => ring(`[data-grp="${e.group}"] .cap-grp__cards, [data-grp="${e.group}"]`), 30);   // 새 묶음은 그려진 뒤에 자리를 잼
         break;
       case "buyout":
         slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2);
@@ -261,6 +323,7 @@
         coins(`${side(g, e.from)} [data-bank]`, `${side(g, e.to)} [data-bank]`, Math.max(3, Math.min(12, e.total)));
         if (big && e.from === me) buzz([50, 30, 80]);
         setTimeout(() => { float(`${side(g, e.to)} [data-bank]`, `+$${e.total}`); float(`${side(g, e.from)} [data-bank]`, `−$${e.total}`, true); }, calm() ? 0 : 420);
+        if (g.economy && e.cash) { const a = K().balance(g, e.to), b = K().balance(g, e.from); roll(`${side(g, e.to)} .cap-stat__cash b`, a - e.total, a); roll(`${side(g, e.from)} .cap-stat__cash b`, b + e.total, b); }
         break;
       }
       case "win":
@@ -287,6 +350,7 @@
       const fresh = now[s].filter((c) => prev[s].indexOf(c) < 0);
       if (!fresh.length) return;
       const mine = s === g.me, name = K().COLORS[fresh[0]].name, left = need - now[s].length;
+      fresh.forEach((c) => ring(`${mine ? ".cap-mine" : ".cap-opp"} .cap-grp.is-full[data-c="${c}"]`, "gold"));   // 손맛 v6.7.4: 세트 완성 금빛 고리
       const who = g.players[s] ? g.players[s].name : "";
       banner({
         c: fresh[0], cls: mine ? "is-set" : "is-set is-op", snd: mine ? "" : "warn", ms: 1700,
@@ -379,7 +443,7 @@
     EMOTES,
     bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
-    see, overHtml,
+    see, overHtml, land,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
   };
 })();
