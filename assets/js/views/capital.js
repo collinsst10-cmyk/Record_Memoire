@@ -706,7 +706,7 @@
       const picked=S.keep.includes(id);
       return face(id,{attr:` data-offer="${id}" aria-pressed="${picked}"${mine?"":" disabled"}`,cls: picked?"is-kept":ready?"is-muted":""});
     }).join("");
-    return `<section class="cap-offer" aria-label="${title}">
+    return `<section class="cap-offer${opening?"":" is-draft"}" aria-label="${title}">
       <h3>${opening?esc(nameOf(g,g.first.firstSeat))+" 선공 · ":""}${mine?title+" "+need+"장 선택":esc(nameOf(g,p.by))+" 선택 중"} <small data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</small></h3>
       <div>${row}</div>
       ${mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
@@ -1497,6 +1497,7 @@
     tickTimer();
     showReserve(g);
     if (S.stageQ!=null && !S.reserveNode) stageFx(S.stageQ);
+    draftIn();
     turnClock();
   }
   // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
@@ -1513,7 +1514,77 @@
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
     S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:520);
-    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); } },reduced?1600:2100);
+    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2100);
+  }
+  // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
+  // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 공중에서 뒤집히며 자리에 앉음(상대 화면은 뒷면 그대로).
+  // 중앙은행 회수 화면 · 단계 전환 글자가 떠 있으면 그게 끝난 뒤. 확정: 안 고른 카드는 흐려지며 가라앉아 사라지고,
+  // 고른 두 장은 그 자리에서 손패로 날아감(dealIn 이 S.draftFrom 의 자리를 시작점으로 씀). 고르기 · 버튼 배치는 그대로.
+  function draftIn() {
+    const g=G(), p=g?.pending;
+    if(!S?.layer || !p || p.kind!=="draft" || S.reserveNode || S.stageNode) return;
+    const key=[g.id,p.kind,p.by,p.deadline].join("/");
+    if(S.draftInKey===key) return;
+    S.draftInKey=key;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const deck=S.layer.querySelector(".cap-deck__ico, .cap-deck__stack, .cap-deck");
+    const slots=Array.from(S.layer.querySelectorAll(".cap-offer.is-draft > div > :is(.cap-card,.cap-back)"));
+    if(!deck || !slots.length) return;
+    const d=deck.getBoundingClientRect(), P="perspective(1100px) ";
+    slots.forEach((el,i)=>{
+      const r=el.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+      if(!r.width || !w) return;
+      const front=el.classList.contains("cap-card"), delay=90+i*170, dur=780;
+      const x0=d.left+d.width/2-w/2, y0=d.top+d.height/2-h/2, x1=r.left+r.width/2-w/2, y1=r.top+r.height/2-h/2;
+      const k0=Math.max(.2,Math.min(1,d.width/w));
+      const fly=document.createElement("div");
+      fly.className="cap-dealfly";
+      Object.assign(fly.style,{width:w+"px",height:h+"px"});
+      fly.innerHTML=back("cap-dealfly__back");
+      if(front){
+        const f=el.cloneNode(true);
+        f.removeAttribute("data-offer"); f.classList.add("cap-dealfly__front"); f.style.setProperty("--ch",h+"px");
+        f.insertAdjacentHTML("beforeend",'<i class="cap-dealfly__gloss" aria-hidden="true"><b></b></i>');
+        fly.appendChild(f);
+      }
+      S.layer.appendChild(fly);
+      const T=(t,up,k,ry,rz)=>`${P}translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px) scale(${k.toFixed(3)}) rotateY(${ry}deg) rotate(${rz}deg)`;
+      const an=fly.animate([
+        {transform:T(0,0,k0,180,8),opacity:0},
+        {transform:T(.04,6,k0,180,6),opacity:1,offset:.08,easing:"cubic-bezier(.3,.5,.4,1)"},
+        {transform:T(.6,h*.16,1.06,180,-4),offset:.52,easing:"cubic-bezier(.4,0,.6,1)"},
+        {transform:T(1,h*.05,1.1,front?90:180,-1),offset:.76,easing:"cubic-bezier(.3,.6,.4,1)"},
+        {transform:T(1,-4,.98,front?0:180,0),offset:.9,easing:"ease-out"},
+        {transform:T(1,0,1,front?0:180,0)}
+      ],{duration:dur,delay,fill:"both"});
+      const gl=fly.querySelector(".cap-dealfly__gloss b");
+      if(gl) gl.animate([{transform:"translateX(-130%) skewX(-18deg)"},{transform:"translateX(-130%) skewX(-18deg)",offset:.74},{transform:"translateX(160%) skewX(-18deg)"}],{duration:dur,delay,easing:"ease-in-out",fill:"both"});
+      deck.animate([{transform:"none"},{transform:"translateY(-3px) scale(1.06)",offset:.35},{transform:"none"}],{duration:240,delay:delay+20,easing:"ease-out"});
+      el.animate([{opacity:0},{opacity:0}],{duration:delay+dur});
+      setTimeout(()=>snd("pick"),delay+40);
+      setTimeout(()=>snd("drop"),delay+dur*.9);
+      an.onfinish=()=>{ fly.remove(); if(front && el.isConnected) el.animate([{filter:"brightness(1.4)"},{filter:"none"}],{duration:320}); };
+      an.oncancel=()=>fly.remove();
+    });
+  }
+  function draftOut(keep) {
+    if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    S.draftFrom={t:Date.now(),rects:{}};
+    S.layer.querySelectorAll(".cap-offer.is-draft [data-offer]").forEach(el=>{
+      const id=Number(el.dataset.offer), r=el.getBoundingClientRect();
+      if(keep.includes(id)) { S.draftFrom.rects[id]=r; return; }
+      const ghost=el.cloneNode(true);
+      ghost.removeAttribute("data-offer"); ghost.classList.remove("is-muted"); ghost.setAttribute("aria-hidden","true");
+      Object.assign(ghost.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",margin:"0",zIndex:"997",pointerEvents:"none",opacity:getComputedStyle(el).opacity});
+      ghost.style.setProperty("--ch",r.height+"px");
+      S.layer.appendChild(ghost);
+      ghost.animate([
+        {opacity:+getComputedStyle(el).opacity,transform:"none",filter:"none"},
+        {opacity:.5,transform:"translateY(3%) scale(.95) rotate(-2deg)",filter:"grayscale(.8) brightness(.75)",offset:.35},
+        {opacity:0,transform:"translateY(14%) scale(.8) rotate(-7deg)",filter:"grayscale(1) brightness(.5) blur(4px)"}
+      ],{duration:640,easing:"ease-in",fill:"forwards"}).onfinish=()=>ghost.remove();
+      el.animate([{opacity:0},{opacity:0}],{duration:4000});
+    });
   }
   // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1 → 2026-12-20 v6.5.1 「진짜 카드 받는 것처럼」)
   // 한 장씩: 덱 맨 위 카드가 밀려 나옴(덱이 살짝 들썩) → 뒷면으로 들려 휘어 날아오며 공중에서 뒤집힘(앞면에 빛이 한 번 스침)
@@ -1528,15 +1599,19 @@
     const lite = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
     const gap = cards.length > 3 ? 150 : 220, dur = lite ? 560 : 880;
     const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
+    const from = S.draftFrom && Date.now() - S.draftFrom.t < 8000 ? S.draftFrom.rects : null;   // 고르기 창에서 고른 카드(draftOut)
+    S.draftFrom = null;
     cards.forEach((el, i) => {
       const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
       if (!r.width || !w) return;
-      const delay = 120 + i * gap;
+      const fr = from && from[el.dataset.card];
+      const delay = fr ? 60 + i * 110 : 120 + i * gap;
       const rot = tilt(el.closest(".cap-slot") || el);
       // 자리: 왼쪽 위 기준 translate (카드 크기 그대로, 덱에서는 덱 크기로 줄여서 시작)
-      const x0 = d.left + d.width / 2 - w / 2, y0 = d.top + d.height / 2 - h / 2;
+      const x0 = fr ? fr.left + fr.width / 2 - w / 2 : d.left + d.width / 2 - w / 2, y0 = fr ? fr.top + fr.height / 2 - h / 2 : d.top + d.height / 2 - h / 2;
       const x1 = r.left + r.width / 2 - w / 2, y1 = r.top + r.height / 2 - h / 2;
-      const k0 = Math.max(0.3, Math.min(1, d.width / w));
+      const k0 = fr ? fr.width / w : Math.max(0.3, Math.min(1, d.width / w));
+      const B = fr ? 0 : 180, M = fr ? 0 : 95;   // 고르기 창에서 온 카드는 이미 앞면 — 뒤집지 않고 그대로 손패로
       const dx = x1 - x0, dy = y1 - y0, lift = Math.max(40, h * 0.55);
       const at = (t, up) => [x0 + dx * t, y0 + dy * t - up];
       const fly = document.createElement("div");
@@ -1564,12 +1639,12 @@
         { transform: T(at(1, 0), 1, 0, rot), opacity: 1 },
       ] : [
         // 덱 맨 위에 나타남(뒷면)
-        { transform: T(at(0, 0), k0, 180, 4), opacity: 0, easing: "ease-out" },
-        { transform: T(at(0, 2), k0, 180, 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
+        { transform: T(at(0, 0), k0, B, fr ? 0 : 4), opacity: fr ? 1 : 0, easing: "ease-out" },
+        { transform: T(at(0, 2), k0, B, fr ? 0 : 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
         // 덱에서 밀려 나옴: 손 쪽으로 조금 · 살짝 들림
-        { transform: T(at(0.12, 10), k0 * 1.1, 180, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
+        { transform: T(at(0.12, 10), k0 * (fr ? 1.04 : 1.1), B, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
         // 가장 높이: 가까이 다가와 크게 · 옆으로 서며 뒤집히는 중
-        { transform: T(at(0.52, lift), 1.22, 95, -7, 14), offset: 0.52, easing: "cubic-bezier(.3, 0, .6, 1)" },
+        { transform: T(at(0.52, lift), fr ? Math.max(1.05, (k0 + 1) / 2) : 1.22, M, -7, 14), offset: 0.52, easing: "cubic-bezier(.3, 0, .6, 1)" },
         // 앞면이 보이며 제자리 위로
         { transform: T(at(0.9, h * 0.14), 1.07, 0, rot + 4, 4), offset: 0.8, easing: "cubic-bezier(.3, .6, .4, 1)" },
         // 살짝 지나쳐 눌렸다가
@@ -1767,7 +1842,7 @@
       if(S.busy || !p?.cards || p.by!==g.me) return;
       const need=p.kind==="opening"?1:2;
       if(offer.hasAttribute("data-keep")){
-        if(S.keep.length===need) send({t:"choose",cards:S.keep.slice()},offer);
+        if(S.keep.length===need) { if(p.kind==="draft") draftOut(S.keep); send({t:"choose",cards:S.keep.slice()},offer); }
         return;
       }
       const id=Number(offer.dataset.offer);

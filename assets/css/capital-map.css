@@ -890,3 +890,20 @@
 /* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」) */
 .cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }
 .cap-play.is-map.is-staging .cap-tbl__line { opacity: 0 !important; }
+
+/* ---------- 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21, views/capital.js 의 draftIn · draftOut) ----------
+ * 펼쳐짐 · 손패로 날아감은 JS(.cap-dealfly 재사용). 여기는 고를 때 「톡」 튀어 오르며 금빛 고리가 퍼지는 것 · 체크 표시 튀어나옴 · 흐려짐 전환만.
+ * 배치 · 크기 · 버튼은 그대로. */
+.cap-offer.is-draft > div > .cap-card { transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .3s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .cap-offer.is-draft > div > .cap-card.is-kept { animation: cap-keep-pop .5s cubic-bezier(.2, .9, .3, 1.25); }
+  .cap-offer.is-draft .is-kept::after { animation: cap-check-pop .34s cubic-bezier(.2, .9, .3, 1.5) .06s both; }
+}
+@keyframes cap-keep-pop {
+  0% { scale: 1; box-shadow: 0 0 0 3px #ffe197, 0 0 0 0 rgba(255, 225, 151, .95), 0 0 22px #ffd35770; }
+  35% { scale: 1.07; }
+  100% { scale: 1; box-shadow: 0 0 0 3px #ffe197, 0 0 0 26px rgba(255, 225, 151, 0), 0 0 22px #ffd35770; }
+}
+@keyframes cap-check-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+/* 단계 전환 글자가 떠 있는 동안은 고르기 카드를 숨겼다가, 끝나면 덱에서 펼쳐짐 */
+.cap-play.is-map.is-staging .cap-offer.is-draft > div > * { opacity: 0; }
