@@ -1,5 +1,7 @@
 # CHANGELOG
 
+- 2026-12-21 · ChatGPT · chatgpt/capital-viewer — v6.6.1 양쪽 부동산과 최근 기록의 카드 단독 확대, 같은 세트 좌우 넘김.
+
 - 2026-12-21 · ChatGPT · chatgpt/capital-long2 — v6.6.0 ORIGINAL LONG 147장·4세트, 디지털 은행과 3단계 경제, 1회 재셔플과 최종 정산, 12개 명소 및 임대료 수채화.
 
 - 2026-12-21 · ChatGPT · chatgpt/capital-lobby — v6.5.3 가로 대기실 재배치, 오리지널과 오리지널 LONG 대비 개선.

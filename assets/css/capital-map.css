@@ -693,3 +693,28 @@
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::after { background:var(--brass); }
 .cap-play.is-map[data-stage]:not([data-stage=""]) :is(.cap-stat,.cap-end) { outline:1px solid var(--brass-hi); outline-offset:-2px; }
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__fr { outline:1px solid var(--brass); }
+
+/* 공개 카드 단독 확대. 양쪽 안전 영역을 대칭으로 남겨 카드 중심을 고정한다. */
+.cap-view {
+  --edge-x: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --edge-y: max(22px, env(safe-area-inset-top), calc(env(safe-area-inset-bottom) + 18px));
+  position: absolute; inset: 0; display: grid; place-items: center;
+  touch-action: none; user-select: none; cursor: zoom-out;
+}
+.cap-view > .cap-card.cap-card--zoom {
+  --ch: min(90dvh, calc(100dvh - 2 * var(--edge-y)), calc((100vw - 2 * var(--edge-x)) * 1.5));
+  pointer-events: none; box-sizing: border-box;
+}
+.cap-view__dots { position: absolute; bottom: env(safe-area-inset-bottom); display: flex; }
+.cap-view__dots button {
+  display: grid; place-items: center; width: 28px; height: 22px; border: none; padding: 0; background: transparent;
+}
+.cap-view__dots button::before { content: ""; border-radius: 50%; width: 6px; height: 6px; background: #fff7; }
+.cap-view__dots button[aria-current=true]::before { background: #ffe292; transform: scale(1.35); }
+.cap-view__edit {
+  position: absolute; right: var(--edge-x); top: max(8px, env(safe-area-inset-top));
+  background: #ffe292; color: #18314b; padding: 10px 14px; border: none; border-radius: 24px;
+}
+@media (max-aspect-ratio: 13/10) {
+  .cap-view:has(.cap-view__edit) { --edge-y: max(56px, calc(env(safe-area-inset-top) + 54px), calc(env(safe-area-inset-bottom) + 22px)); }
+}
