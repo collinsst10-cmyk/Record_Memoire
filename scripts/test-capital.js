@@ -511,6 +511,12 @@ function bot(s, u, seat, rng) {
   if (g.phase !== "play") return false;
   const p = g.pending;
   const send = (c) => s.call(u, { op: "cmd", cid: s.nextCid(), ver: g.ver, cmd: c });
+  if(p && ["opening","draft"].includes(p.kind)){
+    if(p.by!==seat) return false;
+    const result=send({t:"choose",cards:p.cards.slice(0,p.kind==="draft"?2:1)});
+    assert.ok(!result.error,result.message);
+    return true;
+  }
   if (p && p.kind === "defense") {
     if (p.window.by !== seat || p.window.answer) return false;
     const no = g.hand.find((id) => card(id).act === "no");
@@ -663,12 +669,12 @@ ok("기존·장기전 부동산 화면 자료: 카드 번호 52개 모두 그림
   assert.strictEqual(C.COLORS.A.name, "빈");
   assert.strictEqual(C.COLORS.B.name, "루체른");
 });
-ok("전체 171장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
+ok("전체 176장 매핑(manifest): 모든 카드에 디자인 하나 · 중복은 같은 에셋 · 이름 kebab-case · 그림 파일 있음 · 렌트 색/대상 · 와일드 임대료 = 엔진", () => {
   const fs = require("fs"), path = require("path");
   const A = require("../assets/js/capital-cards.js"), m = A.manifest(C);
-  assert.strictEqual(m.total, 171);
+  assert.strictEqual(m.total, 176);
   assert.ok(m.cards.every(Boolean), "디자인 없는 카드");
-  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 171);
+  assert.strictEqual(Object.values(m.designs).filter((d) => d.kind !== "back").reduce((a, d) => a + d.count, 0), 176);
   assert.strictEqual(m.unique, 92, "앞면 91 + 뒷면 1 (경매 제외)");
   Object.values(m.designs).forEach((d) => {
     assert.ok(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.key), "kebab-case 아님 " + d.key);
@@ -871,10 +877,26 @@ ok("기본형 · 장기전 초대와 손패, 서버 판정, 덱 보존",()=>{
     const g=st(s);
     assert.strictEqual(g.mode,mode);
     assert.strictEqual(g.deck.length,long?147:112);
-    assert.strictEqual(g.deck.filter(id=>card(id).act==="guard").length,long?6:4);
-    assert.strictEqual(C.modeOf(g).setsToWin,long?4:3);
+    assert.strictEqual(g.deck.filter(id=>card(id).act==="guard").length,long?3:4);
+    assert.strictEqual(C.modeOf(g).setsToWin,long?5:3);
     C.apply(g,0,{t:"pick",slot:0},0); C.apply(g,1,{t:"pick",slot:1},0);
-    assert.strictEqual(g.hands[g.turn.seat].length,long?8:7);
+    if(long){
+      const first=g.first.firstSeat;
+      assert.strictEqual(g.pending.by,1-first);
+      assert.strictEqual(new Set(g.pending.cards.map(id=>card(id).color)).size,3);
+      for(const seat of [1-first,first]) C.apply(g,seat,{t:"choose",cards:g.pending.cards.slice(0,1)},1);
+      assert.deepStrictEqual(g.field.map(f=>f.length),[1,1]);
+      assert.deepStrictEqual(g.hands.map(h=>h.length),[5,5]);
+      assert.ok(!C.view(g,1-first,2).pending.cards);
+      assert.deepStrictEqual(C.view(g,first,2).pending.cards,g.pending.cards);
+      const [x,y,z]=g.pending.cards;
+      for(const cards of [[x],[x,x],[x,y,z]]) assert.throws(()=>C.apply(g,first,{t:"choose",cards},2));
+      C.apply(g,first,{t:"choose",cards:[x,z]},3);
+      assert.deepStrictEqual(g.hands[first].slice(-2),[x,z]);
+      assert.strictEqual(C.view(g,1-first,3).discardTop,null);
+      assert.strictEqual(g.turn.deadline,3+C.RULES.turnMs);
+    }
+    assert.strictEqual(g.hands[g.turn.seat].length,7);
     assert.ok(C.census(g).ok);
   }
 });
@@ -895,10 +917,11 @@ ok("보험: 4배 임대료와 두 종류 청구를 한 번만 막고 미사용 �
   }
 });
 
-ok("장기전 3세트는 계속, 4세트는 승리. 기본형 만능은 장기전 도시 금지",()=>{
-  for(const n of [3,4,0]){
+ok("장기전 4세트는 계속, 5세트는 승리. 기본형 만능은 장기전 도시 금지",()=>{
+  for(const n of [4,5,0]){
     const g=C.create([J,O],37,0,"test",n?"long":"classic");
     C.apply(g,0,{t:"pick",slot:0},0);C.apply(g,1,{t:"pick",slot:1},0);
+    if(n) {g.deck.push(...g.pending.cards);g.pending=null;}
     const a=g.turn.seat;
     g.deck.push(...g.hands[0],...g.hands[1]);g.hands=[[],[]];
     if(!n){
@@ -907,14 +930,14 @@ ok("장기전 3세트는 계속, 4세트는 승리. 기본형 만능은 장기�
       assert.throws(()=>C.apply(g,a,{t:"play",card:id,as:"prop",color:"K"},1),/색/);
       continue;
     }
-    for(const color of "KNAB".slice(0,n)){
-      const cards=g.deck.filter(i=>card(i).color===color);
+    for(const color of "KNABC".slice(0,n)){
+      const cards=g.deck.filter(i=>card(i).color===color).slice(0,C.rents(g,color).length);
       g.deck=g.deck.filter(i=>!cards.includes(i));
-      g.field[a].push({long2:true,id:"s"+color,color,cards,house:null,hotel:null});
+      g.field[a].push({long2:true,shortSet:true,id:"s"+color,color,cards,house:null,hotel:null});
     }
     const target=g.field[a].at(-1),id=target.cards.pop();g.hands[a].push(id);
     C.apply(g,a,{t:"play",card:id,as:"prop",group:target.id},1);
-    assert.strictEqual(g.phase,n===4?"over":"play");
+    assert.strictEqual(g.phase,n===5?"over":"play");
     assert.ok(C.census(g).ok);
   }
 });
@@ -954,6 +977,7 @@ function longFixture() {
   const g=C.create([J,O],81,0,"long-test","long");
   C.apply(g,0,{t:"pick",slot:0},0);
   C.apply(g,1,{t:"pick",slot:1},0);
+  g.deck.push(...g.pending.cards);g.pending=null;
   const a=g.turn.seat,b=1-a;
   g.deck.push(...g.hands[0],...g.hands[1]);g.hands=[[],[]];
   const take=fn=>{
@@ -963,9 +987,12 @@ function longFixture() {
   };
   const set=(seat,color)=>{
     const cards=C.rents(g,color).map(()=>take(c=>c.color===color));
-    g.field[seat].push({id:"s"+color,color,cards,house:null,hotel:null,long2:true});
+    g.field[seat].push({id:"s"+color,color,cards,house:null,hotel:null,long2:true,shortSet:true});
   };
-  const end=(time=1)=>C.apply(g,g.turn.seat,{t:"end",discard:g.hands[g.turn.seat].slice(9)},time);
+  const end=(time=1)=>{
+    C.apply(g,g.turn.seat,{t:"end",discard:g.hands[g.turn.seat].slice(9)},time);
+    if(g.pending?.kind==="draft") C.apply(g,g.turn.seat,{t:"choose",cards:g.pending.cards.slice(0,2)},time);
+  };
   return {g,a,b,take,set,end};
 }
 ok("LONG · 구성, 소액 결제, 초과분 회수와 면제, 공항과 인프라",()=>{
@@ -977,7 +1004,7 @@ ok("LONG · 구성, 소액 결제, 초과분 회수와 면제, 공항과 인프�
   assert.strictEqual(C.fee(10,2,true,false),0);
   assert.strictEqual(C.fee(100,2,false,false),5);
   assert.strictEqual(C.fee(100,1,false,true),2);
-  set(a,"I");set(b,"J");
+  set(a,"I");set(b,"J");set(b,"B");
   e.cash[a]=35;e.cash[b]=13;
   end();
   assert.strictEqual(e.stage,1);
@@ -1059,5 +1086,63 @@ ok("LONG · 직전 버전의 진행 중인 156장 방은 5세트와 카드 은�
   assert.deepStrictEqual(g.bank[a],[id]);
   assert.strictEqual(C.modeOf(C.view(g,a,1)).setsToWin,5);
   assert.ok(C.census(g).ok);
+});
+ok("선택 시간 초과 · 이전 147장 판 규칙 유지",()=>{
+  for(const legacy of [false,true]){
+    const g=C.create([J,O],17,0,"timer","long");
+    if(legacy) delete g.economy.draft;
+    C.apply(g,0,{t:"pick",slot:0},1);
+    C.apply(g,1,{t:"pick",slot:1},2);
+    if(legacy){
+      assert.strictEqual(C.modeOf(g).setsToWin,4);
+      assert.strictEqual(C.rents(g,"A").length,3);
+      assert.strictEqual(g.hands[g.turn.seat].length,8);
+    }else{
+      for(const kind of ["opening","opening","draft"]){
+        const p=g.pending;
+        assert.strictEqual(p.kind,kind);
+        assert.throws(()=>C.apply(g,1-p.by,{t:"choose",cards:p.cards.slice(0,1)},3));
+        C.tick(g,p.deadline);
+        assert.ok(C.census(g).ok);
+      }
+      assert.strictEqual(g.pending,null);
+      assert.strictEqual(g.hands[g.turn.seat].length,7);
+    }
+  }
+});
+ok("생일 축하 두 모드 · 무자산도 한 장, 보험·거래 거부 시 무효",()=>{
+  for(const mode of ["classic","long"]) for(const defense of ["none","guard","no"]){
+    const g=C.create([J,O],17,0,"gift",mode);
+    C.apply(g,0,{t:"pick",slot:0},0);
+    C.apply(g,1,{t:"pick",slot:1},0);
+    const a=g.turn.seat,b=1-a;
+    if(g.pending) g.deck.push(...g.pending.cards);
+    g.pending=null;
+    g.deck.push(...g.hands.flat());g.hands=[[],[]];
+    const take=k=>g.deck.splice(g.deck.findIndex(i=>card(i).act===k),1)[0];
+    const id=take("bday");
+    g.hands[a].push(id);
+    if(defense==="guard") g.guard[b].push(take("guard"));
+    if(defense==="no") g.hands[b].push(take("no"));
+    C.apply(g,a,{t:"play",as:"action",card:id},1);
+    if(defense==="no") C.apply(g,b,{t:"respond",answer:"no",card:g.hands[b][0]},2);
+    C.tick(g,30000);
+    assert.strictEqual(g.hands[a].length,defense==="none"?1:0);
+    assert.ok(C.census(g).ok);
+  }
+});
+ok("장기전 공격·방어 구성과 경제 단계별 채권 회수",()=>{
+  for(const stage of [0,1,2]){
+    const {g,a,b,take}=longFixture();
+    for(const [act,n] of Object.entries({steal:6,swap:5,buyout:3,no:4,guard:3,draw2:12}))
+      assert.strictEqual(g.deck.filter(i=>card(i).act===act).length,n);
+    const id=take(c=>c.act==="debt");
+    g.economy.stage=stage;g.economy.cash[b]=20;
+    g.hands[a].push(id);
+    C.apply(g,a,{t:"play",as:"action",card:id},1);
+    C.tick(g,30000);
+    assert.strictEqual(g.economy.cash[a],5+stage);
+    assert.strictEqual(g.economy.cash[b],15-stage);
+  }
 });
 console.log("전체 통과",pass);

@@ -2306,11 +2306,14 @@ var CapitalCore = (function () {
   var COLOR_KEYS = 'ABCDEFGHIJ'.split('');
   var MODES = {
     classic: { size:112, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
-    long: { size:147, setsToWin:4, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
+    long: { size:147, setsToWin:5, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
     legacyLong: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
   };
+  MODES.long66 = Object.assign({}, MODES.long, {setsToWin:4});
   function modeOf(st) {
     if (st.mode !== 'long') return MODES.classic;
+    var game=st.game || st;
+    if(game.economy && !game.economy.draft) return MODES.long66;
     return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? MODES.long : MODES.legacyLong;
   }
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
@@ -2375,6 +2378,9 @@ var CapitalCore = (function () {
     });
     add({kind:'wild', colors:'KN', value:4, name:'와일드 KN'});
     for(var j=0;j<2;j++) add({kind:'rent', colors:'KN', value:1, name:'렌트 KN'});
+    actionCopies('steal',3);
+    actionCopies('swap',1);
+    actionCopies('buyout',1);
     return out;
   })();
   var card = function (id) { return CARDS[id]; };
@@ -2413,7 +2419,7 @@ var CapitalCore = (function () {
   /* ---------- 새 경기 ---------- */
   function create(players, seed, now, id, mode) {
     var st = {
-      v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
+      birthdayDraw:true, v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
       first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []], guard: [[], []],
       turn: null, pending: null, winner: null, log: [],
@@ -2421,7 +2427,7 @@ var CapitalCore = (function () {
     var vals = shuffle(st, RULES.firstValues.slice()).slice(0, RULES.firstShown);
     st.first = { values: vals, picks: [null, null], firstSeat: null };
     if (st.mode === 'long') {
-      st.economy = {stage:0, cash:[0,0], exempt:[false,false], collected:0, issued:0,
+      st.economy = {draft:true, stage:0, cash:[0,0], exempt:[false,false], collected:0, issued:0,
         recycled:false, remaining:null, history:[], reason:null};
       st.vault = [];
       st.deck = shuffle(st, longDeck());
@@ -2435,12 +2441,19 @@ var CapitalCore = (function () {
     A:[1,2,4], B:[1,2,3,5], C:[1,2,4,6], D:[1,3,5,7], E:[2,3,6,8], F:[2,4,6,8],
     G:[2,4,7,9], H:[3,6,8], I:[1,2,3,4,8], J:[1,2,4], K:[2,4,7,10], N:[3,5,8,11]
   };
-  function rents(st, color) { return st && st.economy ? LONG_RENT[color] : COLORS[color].rent; }
+  var SHORT_RENT = {};
+  Object.keys(LONG_RENT).forEach(function(k){
+    var row=LONG_RENT[k];
+    SHORT_RENT[k]=row.slice(0,-2).concat(row.slice(-1));
+  });
+  function rents(st, color) {
+    if(st && st.economy && st.economy.draft) return SHORT_RENT[color];
+    return st && st.economy ? LONG_RENT[color] : COLORS[color].rent; }
   function longDeck() {
-    var cash = {1:4,2:5,3:5,4:4,5:4,10:2}, rainbowRent = 3;
+    var cash = {1:4,2:5,3:5,4:4,5:4,10:2}, rainbowRent = 3, limits={guard:3,draw2:12};
     return CARDS.filter(function(c) {
       if (c.kind === 'cash') return cash[c.value]-- > 0;
-      if (c.kind === 'action') return c.act !== 'demolish';
+      if (c.kind === 'action') return c.act !== 'demolish' && (!(c.act in limits) || limits[c.act]-- > 0);
       if (c.kind === 'prop') return !!LONG_RENT[c.color];
       if (c.colors === '*') return c.kind === 'wild' || rainbowRent-- > 0;
       return ['KL','MN','KF'].indexOf(c.colors) < 0;
@@ -2493,7 +2506,7 @@ var CapitalCore = (function () {
   }
   function advance(st, now) {
     var e=st.economy, a=fullColors(st,0).length, b=fullColors(st,1).length;
-    var stage=a+b>=4 || Math.max(a,b)>=3 ? 2 : a+b>=2 ? 1 : 0;
+    var stage=e.draft ? (a+b>=6 || Math.max(a,b)>=4 ? 2 : a+b>=3 ? 1 : 0) : a+b>=4 || Math.max(a,b)>=3 ? 2 : a+b>=2 ? 1 : 0;
     if (stage<=e.stage) return;
     e.stage=stage;
     e.exempt=[true,true];
@@ -2528,14 +2541,17 @@ var CapitalCore = (function () {
     emit(st,now,'reshuffle',{n:st.deck.length,issued:e?e.issued:0});
     return true;
   }
-  function draw(st, seat, n, now) {
+  function draw(st, seat, n, now, offer) {
     var got=[];
     for(var i=0;i<n;i++){
       if(!refill(st,now)) break;
       got.push(st.deck.pop());
     }
-    st.hands[seat]=st.hands[seat].concat(got);
-    if(got.length) emit(st,now,'draw',{seat:seat,n:got.length},{seat:seat,cards:got});
+    if(offer && got.length===3) {
+      st.pending={kind:'draft',by:seat,cards:got,deadline:now+15000+(st.turn.cost?1500:0)};
+      st.turn.deadline=0;
+    } else st.hands[seat]=st.hands[seat].concat(got);
+    if(got.length && !(offer && got.length===3)) emit(st,now,'draw',{seat:seat,n:got.length},{seat:seat,cards:got});
     if(st.economy && st.economy.remaining===null && !refill(st,now)){
       st.economy.remaining=2;
       emit(st,now,'finalRound',{seat:seat});
@@ -2576,14 +2592,19 @@ var CapitalCore = (function () {
     emit(st, now, 'turn', { seat: seat, n: st.turn.n });
     if (st.economy) {
       if (st.economy.remaining!==null) { st.turn.final=true; return; }
+      var before=balance(st,seat);
       upkeep(st,seat,now);
+      if(st.economy.draft && before>balance(st,seat)) {
+        st.turn.cost=before-balance(st,seat);
+        st.turn.deadline+=1500;
+      }
     }
-    draw(st, seat, st.hands[seat].length ? (st.economy?3:RULES.drawPerTurn) : RULES.drawEmptyHand, now);
+    draw(st, seat, st.hands[seat].length ? (st.economy?3:RULES.drawPerTurn) : RULES.drawEmptyHand, now, !!(st.economy && st.economy.draft));
   }
 
   /* ---------- 필드 ---------- */
   function groupRent(g) {
-    var r = g.long2 ? LONG_RENT[g.color] : COLORS[g.color].rent, n = Math.min(g.cards.length, r.length);
+    var r = g.shortSet ? SHORT_RENT[g.color] : g.long2 ? LONG_RENT[g.color] : COLORS[g.color].rent, n = Math.min(g.cards.length, r.length);
     if (!n) return 0;
     var base = r[n - 1];
     if (g.house != null) base += RULES.houseBonus;
@@ -2591,7 +2612,7 @@ var CapitalCore = (function () {
     return base;
   }
   function complete(g) {
-    if (g.cards.length < (g.long2 ? LONG_RENT[g.color].length : setSize(g.color))) return false;
+    if (g.cards.length < (g.shortSet ? SHORT_RENT[g.color].length : g.long2 ? LONG_RENT[g.color].length : setSize(g.color))) return false;
     if (g.long2 && !g.cards.some(function(id){return card(id).kind==='prop';})) return false;
     if (!RULES.rainbowAloneCompletes && g.cards.every(function (id) { return card(id).kind === 'wild' && card(id).colors === '*'; })) return false;
     return true;
@@ -2613,6 +2634,7 @@ var CapitalCore = (function () {
     if (!g) g = st.field[seat].filter(function (x) { return x.color === color && (x.cards.length < rents(st,color).length || (st.economy && !complete(x) && card(cardId).kind==='prop')); })[0];
     if (!g) { g = { id: 'g' + (++st.gid), color: color, cards: [], house: null, hotel: null }; st.field[seat].push(g); }
     if (st.economy) g.long2=true;
+    if(st.economy && st.economy.draft) g.shortSet=true;
     g.cards.push(cardId);
     return g;
   }
@@ -2721,6 +2743,11 @@ var CapitalCore = (function () {
   // 시간이 지난 단계를 차례로 정리 — 서버 타이머 · 두 기기의 마감 요청 · 다른 명령 어느 것이 먼저 와도 결과는 같음
   function tick(st, now) {
     var changed = false;
+    if (choosing(st) && now>=st.pending.deadline) {
+      var p0=st.pending;
+      choose(st,p0.by,p0.cards.slice(0,p0.kind==='opening'?1:2),now);
+      changed=true;
+    }
     while (st.phase === 'play' && st.pending && st.pending.kind === 'defense') {
       var p = st.pending, w = curWindow(st);
       if (w.startAt == null) {
@@ -2772,6 +2799,7 @@ var CapitalCore = (function () {
   // 다음에 서버가 스스로 깨어나야 할 시각 (기기가 이 시각에 tick 을 보냄) — 없으면 null
   function nextDue(st) {
     if (!st || st.phase !== 'play') return null;
+    if(choosing(st)) return st.pending.deadline;
     var w = curWindow(st);
     if (w) return w.startAt == null ? w.ackBy : w.closeAt;
     if (st.pending && st.pending.kind === 'pay') return st.pending.deadline || null;
@@ -2784,6 +2812,7 @@ var CapitalCore = (function () {
     st.pending = null;
     if (p.nos % 2 === 1) { emit(st, now, 'cancelled', { seat: att, act: a.type }); return; }
     if (a.type === 'rent' || a.type === 'debt' || a.type === 'bday') {
+      if(a.type==='bday' && st.birthdayDraw && !(st.economy && st.economy.remaining!==null)) draw(st,att,1,now);
       var as = assets(st, tg);
       if (st.economy) {
         var cash=moveCash(st,tg,a.amount,a.type);
@@ -2869,7 +2898,9 @@ var CapitalCore = (function () {
       emit(st, now, 'emote', { seat: seat, k: k });
       return;
     }
+    if(cmd.t==='choose') return choose(st,seat,cmd.cards,now);
     if (cmd.t === 'resign') {
+      if(choosing(st)) st.deck=st.deck.concat(st.pending.cards);
       st.phase = 'over'; st.winner = 1 - seat; st.pending = null;
       emit(st, now, 'resign', { seat: seat });
       emit(st, now, 'win', { seat: 1 - seat, colors: fullColors(st, 1 - seat), byResign: true });
@@ -2891,6 +2922,44 @@ var CapitalCore = (function () {
     fail('bad_request', '알 수 없는 명령이에요.');
   }
 
+  function choosing(st) {
+    return st.pending && (st.pending.kind==='opening' || st.pending.kind==='draft');
+  }
+  function deal(st,now) {
+    var first=st.first.firstSeat;
+    for(var i=0;i<modeOf(st).handStart;i++) {
+      draw(st,first,1,now);
+      draw(st,1-first,1,now);
+    }
+    startTurn(st,first,now);
+  }
+  function choose(st,seat,ids,now) {
+    var p=st.pending;
+    if(!choosing(st) || p.by!==seat) fail('bad_phase','선택할 차례가 아니에요.');
+    var opening=p.kind==='opening';
+    if(!Array.isArray(ids) || ids.length!==(opening?1:2) || ids.some(function(id,i){
+      return p.cards.indexOf(id)<0 || ids.indexOf(id)!==i;
+    })) fail('bad_move','받을 카드를 다시 골라 주세요.');
+    var rest=p.cards.filter(function(id){return ids.indexOf(id)<0;});
+    st.pending=null;
+    if(opening) {
+      var id=ids[0];
+      place(st,seat,id,card(id).color);
+      emit(st,now,'opening',{seat:seat,card:id});
+      if(rest.length===2) st.pending={kind:'opening',cards:rest,by:1-seat,deadline:now+15000};
+      else {
+        st.deck=shuffle(st,st.deck.concat(rest));
+        deal(st,now);
+      }
+    } else {
+      st.discard.push(rest[0]);
+      st.hiddenDiscard=rest[0];
+      st.hands[seat]=st.hands[seat].concat(ids);
+      emit(st,now,'draw',{seat:seat,n:2},{seat:seat,cards:ids.slice()});
+      st.turn.deadline=RULES.turnMs ? now+RULES.turnMs : 0;
+    }
+    bump(st);
+  }
   function pick(st, seat, cmd, now) {
     var f = st.first, slot = cmd.slot;
     if (!(slot >= 0 && slot < f.values.length) || slot !== Math.floor(slot)) fail('bad_move', '카드를 다시 골라 주세요.');
@@ -2903,8 +2972,17 @@ var CapitalCore = (function () {
       f.firstSeat = v0 > v1 ? 0 : 1;
       emit(st, now, 'firstReveal', { values: f.values.slice(), picks: f.picks.slice(), first: f.firstSeat });
       st.phase = 'play';
-      for (var i = 0; i < modeOf(st).handStart; i++) { draw(st, f.firstSeat, 1, now); draw(st, 1 - f.firstSeat, 1, now); }
-      startTurn(st, f.firstSeat, now);
+      if(st.economy && st.economy.draft) {
+        var offers=[], colors=[];
+        for(var i=st.deck.length-1;i>=0 && offers.length<3;i--) {
+          var c=card(st.deck[i]);
+          if(c.kind!=='prop' || colors.indexOf(c.color)>=0) continue;
+          colors.push(c.color);
+          offers.push(st.deck.splice(i,1)[0]);
+        }
+        st.turn={n:0,seat:f.firstSeat,plays:0,deadline:0};
+        st.pending={kind:'opening',by:1-f.firstSeat,cards:offers,deadline:now+15000};
+      } else deal(st,now);
     }
     bump(st);
   }
@@ -2973,7 +3051,7 @@ var CapitalCore = (function () {
       return;
     }
     var action = { type: act, card: id };
-    if (act === 'debt' || act === 'bday') action.amount = c.amount;
+    if (act === 'debt' || act === 'bday') action.amount = c.amount + (act==='debt' && st.economy && st.economy.draft ? st.economy.stage : 0);
     else if (act === 'steal') {
       var tg = groupOf(st, opp, cmd.take);
       if (!tg || complete(tg)) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
@@ -3160,13 +3238,13 @@ var CapitalCore = (function () {
   function publicGame(st, now) {
     var f = st.first, p = st.pending, revealed = f.firstSeat != null, n = RULES.viewLog;
     var out = {
-      mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
+      birthdayDraw:!!st.birthdayDraw, mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
       players: st.players.map(function (x) { return { name: x.name, email: x.email }; }),
       first: { shown: f.values.length, picks: f.picks.slice(), values: revealed ? f.values.slice() : null, firstSeat: revealed ? f.firstSeat : null },
       handCount: [st.hands[0].length, st.hands[1].length],
       deckCount: st.deck.length,
       discardCount: st.discard.length,
-      discardTop: st.discard.length ? st.discard[st.discard.length - 1] : null,
+      discardTop: st.discard.length && st.discard[st.discard.length-1]!==st.hiddenDiscard ? st.discard[st.discard.length - 1] : null,
       bank: [st.bank[0].slice(), st.bank[1].slice()],
       field: [0, 1].map(function (s) {
         return st.field[s].map(function (g) { return { id: g.id, color: g.color, cards: g.cards.slice(), house: g.house, hotel: g.hotel, complete: complete(g), rent: groupRent(g) }; });
@@ -3182,6 +3260,10 @@ var CapitalCore = (function () {
     if(st.economy) {
       out.economy=JSON.parse(JSON.stringify(st.economy));
       if(out.turn) out.turn.final=!!st.turn.final;
+    }
+    if(choosing(st)) {
+      out.pending={kind:p.kind,by:p.by,deadline:p.deadline};
+      if(p.kind==='opening') out.pending.cards=p.cards.slice();
     }
     void now;
     if (p && p.kind === 'defense') {
@@ -3200,6 +3282,7 @@ var CapitalCore = (function () {
   }
   function privateGame(st, seat) {
     var p = st.pending, out = { seat: seat, pv: st.pv[seat], hand: st.hands[seat].slice(), mine: {} };
+    if(p && p.kind==='draft' && p.by===seat) out.offer=p.cards.slice();
     st.log.slice(-RULES.viewLog).forEach(function (e) { if (e.priv && e.priv.seat === seat) out.mine[e.seq] = e.priv; });
     var w = curWindow(st);
     if (w && w.by === seat && w.resp) { out.answer = w.resp.no != null ? 'no' : 'accept'; if (w.resp.no != null) out.answerCard = w.resp.no; }
@@ -3219,6 +3302,7 @@ var CapitalCore = (function () {
       if (pp.kind === 'defense' && pp.window.by === seat && priv.answer) { pp.window.answer = priv.answer; if (priv.answerCard != null) pp.window.card = priv.answerCard; }
       if (pp.kind === 'pay' && pp.from === seat && priv.assets) pp.assets = priv.assets;
       if (pp.kind === 'auction' && priv.bid != null) pp.myBid = priv.bid;
+      if(pp.kind==='draft' && pp.by===seat && priv.offer) pp.cards=priv.offer.slice();
       out.pending = pp;
     }
     return out;
@@ -3228,6 +3312,7 @@ var CapitalCore = (function () {
   /* ---------- 카드 보존 확인 (시험 · 서버 저장 전 안전장치) ---------- */
   function census(st) {
     var all = [].concat(st.vault || [], st.deck, st.discard, st.hands[0], st.hands[1], st.bank[0], st.bank[1], guards(st)[0], guards(st)[1]);
+    if(choosing(st)) all=all.concat(st.pending.cards);
     if (st.pending && st.pending.kind === 'auction') all.push(st.pending.lot);
     [0, 1].forEach(function (s) {
       st.field[s].forEach(function (g) { all = all.concat(g.cards); if (g.house != null) all.push(g.house); if (g.hotel != null) all.push(g.hotel); });

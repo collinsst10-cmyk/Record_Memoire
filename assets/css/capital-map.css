@@ -718,3 +718,36 @@
 @media (max-aspect-ratio: 13/10) {
   .cap-view:has(.cap-view__edit) { --edge-y: max(56px, calc(env(safe-area-inset-top) + 54px), calc(env(safe-area-inset-bottom) + 22px)); }
 }
+
+/* v6.7 · 시작 도시와 비공개 손패 선택 */
+.cap-offer {
+  position:absolute; inset:0; z-index:90; display:grid; justify-items:center; align-content:center;
+  gap:clamp(12px,4dvh,28px); background:rgba(7,18,34,.88); color:#fff4cf;
+  backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+}
+.cap-offer h3 { margin:0; color:inherit; font:600 clamp(15px,4.8dvh,24px)/1.3 Paperlogy,sans-serif; }
+.cap-offer small { margin-left:12px; font-variant-numeric:tabular-nums; color:#ffdb80; }
+.cap-offer > div { display:flex; gap:clamp(10px,3vw,32px); }
+.cap-offer > div > :is(.cap-card,.cap-back) {
+  --ch:min(38vw,58dvh,calc(100dvh - 135px),390px);
+  width:calc(var(--ch) * 2 / 3); height:var(--ch); opacity:1;
+}
+.cap-offer > div > .cap-back { display:block; }
+.cap-offer > div > .cap-card.is-kept { transform:translateY(-2dvh); box-shadow:0 0 0 3px #ffe197,0 0 22px #ffd35770; }
+.cap-offer .is-kept::after {
+  content:"✓"; position:absolute; right:4px; bottom:20%; width:26px; height:26px;
+  border-radius:50%; color:#152a41; background:#ffe197; font:700 18px/26px sans-serif; text-align:center;
+}
+.cap-offer > div > .is-muted { opacity:.53; }
+.cap-confirm { border:0; padding:0 32px; min-height:42px; border-radius:24px; font-weight:700; color:#142e4f; background:#ffdf8d; }
+.cap-confirm:disabled { color:#d7dfeb; background:#334960; }
+.cap-loss {
+  position:absolute; z-index:95; left:50%; top:50%; transform:translate(-50%,-50%);
+  padding:14px 24px; border-radius:28px; color:#ffe2bc; background:#742b30; font-weight:700;
+  white-space:nowrap; pointer-events:none; box-shadow:0 4px 28px #0007;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cap-loss { animation:cap-assess 1.5s ease-out both; }
+  @keyframes cap-assess { 0% { opacity:0; top:66%; } 28%,78% { opacity:1; top:50%; } 100% { opacity:0; top:45%; } }
+}
+.cap-play.is-map .cap-rotate { z-index:110; }
