@@ -877,7 +877,7 @@
 @keyframes cap-stage-rule { 0%, 12% { transform: scaleX(0); } 38%, 100% { transform: scaleX(1); } }
 @keyframes cap-boom-rays { 0% { opacity: 0; transform: rotate(-20deg) scale(.4); } 25% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: rotate(25deg) scale(1.1); } }
 @keyframes cap-boom-burst { 0% { opacity: 0; transform: scale(.2); } 22% { opacity: 1; transform: scale(1); } 80% { opacity: .8; } 100% { opacity: 0; transform: scale(1.15); } }
-@keyframes cap-heat-flash { 0% { opacity: 0; } 6% { opacity: 1; } 22% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes cap-heat-flash { 0% { opacity: 0; } 12% { opacity: 1; } 32%, 100% { opacity: 0; } }
 @keyframes cap-heat-alarm { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @keyframes cap-heat-shake { 0%, 100% { translate: 0 0; } 20% { translate: -7px 2px; } 40% { translate: 6px -2px; } 60% { translate: -5px 1px; } 80% { translate: 4px -1px; } }
 @media (prefers-reduced-motion: reduce) {
