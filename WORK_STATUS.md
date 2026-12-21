@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| ChatGPT | PR | chatgpt/mint | 중앙은행 회수 연출 | e1e85ae | 판정 변경 없음 | v6.7.4 |
 | Claude | 병합 · 배포 (사용자 「배포」) | claude/capital-stage-fx2 | **v6.7.3** CAPITAL 장기전 단계 전환 연출(어두워지며 가운데 「Ⅱ 호황기」 · 「Ⅲ 과열기」 약 2초, 중앙은행 진입 회수 뒤 · 전환 동안 판 가운데 단계 글자 숨김) + 단계별 판 빛(호황기 황금빛 가득 · 금가루 · 빛살, 과열기 심장 박동 붉은빛 · 불티 · 번쩍임 · 흔들림): `views/capital.js`(stageFx · data-tone · 판 빛 층), `capital-map.css` 맨 아래 블록, `index.html` · `config.js`. 규칙 · 서버 · 카드 · 버튼 배치 그대로 | origin/main c2c5ed9 (v6.7.2) | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261221_capital-stage-fx.md |
 | Claude | 병합 · 배포 (사용자 「배포」) | claude/capital-city7 | **v6.7.2** CAPITAL 장기전 도시 7종 제한 · 매각 · 받은 8종째 카드 손패로: `capital-core.js`(+ Code.gs · functions 복사본), `views/capital.js`(choices · 매각 단추 · 기록 문구), `capital-map.css` 1줄, 시험 2개, `docs/CAPITAL_RULES.md`, `index.html` · `config.js` | origin/main 14f9c2f (v6.7.1) | 열린 CAPITAL PR 없음 | handoff/HANDOFF_FROM_CLAUDE_20261221_capital-city-limit.md · 서버(Apps Script · Functions) 배포 필요 |
 | ChatGPT | PR | chatgpt/bank-fx | 중앙은행 연출 및 타이머 | 49bdac2 | #244 후속 | v6.7.1 |
