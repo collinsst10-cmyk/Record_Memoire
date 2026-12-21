@@ -1517,7 +1517,7 @@
     S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2100);
   }
   // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
-  // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 공중에서 뒤집히며 자리에 앉음(상대 화면은 뒷면 그대로).
+  // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 자리에 앉음(뒤집기 · 돌기 없음, 상대 화면은 뒷면 그대로).
   // 중앙은행 회수 화면 · 단계 전환 글자가 떠 있으면 그게 끝난 뒤. 확정: 안 고른 카드는 흐려지며 가라앉아 사라지고,
   // 고른 두 장은 그 자리에서 손패로 날아감(dealIn 이 S.draftFrom 의 자리를 시작점으로 씀). 고르기 · 버튼 배치는 그대로.
   function draftIn() {
@@ -1530,41 +1530,33 @@
     const deck=S.layer.querySelector(".cap-deck__ico, .cap-deck__stack, .cap-deck");
     const slots=Array.from(S.layer.querySelectorAll(".cap-offer.is-draft > div > :is(.cap-card,.cap-back)"));
     if(!deck || !slots.length) return;
-    const d=deck.getBoundingClientRect(), P="perspective(1100px) ";
+    const d=deck.getBoundingClientRect();
     slots.forEach((el,i)=>{
       const r=el.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
       if(!r.width || !w) return;
-      const front=el.classList.contains("cap-card"), delay=90+i*170, dur=780;
+      const delay=90+i*150, dur=620;
       const x0=d.left+d.width/2-w/2, y0=d.top+d.height/2-h/2, x1=r.left+r.width/2-w/2, y1=r.top+r.height/2-h/2;
       const k0=Math.max(.2,Math.min(1,d.width/w));
+      // 사용자 2026-12-21 「날라오는 것만 해도 충분 · 날라와서 또 한 바퀴 도니깐 별로」 — 뒤집기 · 돌기 없이 앞면(상대는 뒷면) 그대로 날아와 앉음
       const fly=document.createElement("div");
       fly.className="cap-dealfly";
       Object.assign(fly.style,{width:w+"px",height:h+"px"});
-      fly.innerHTML=back("cap-dealfly__back");
-      if(front){
-        const f=el.cloneNode(true);
-        f.removeAttribute("data-offer"); f.classList.add("cap-dealfly__front"); f.style.setProperty("--ch",h+"px");
-        f.insertAdjacentHTML("beforeend",'<i class="cap-dealfly__gloss" aria-hidden="true"><b></b></i>');
-        fly.appendChild(f);
-      }
+      const f=el.cloneNode(true);
+      f.removeAttribute("data-offer"); f.style.setProperty("--ch",h+"px");
+      fly.appendChild(f);
       S.layer.appendChild(fly);
-      const T=(t,up,k,ry,rz)=>`${P}translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px) scale(${k.toFixed(3)}) rotateY(${ry}deg) rotate(${rz}deg)`;
+      const T=(t,up,k)=>`translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px) scale(${k.toFixed(3)})`;
       const an=fly.animate([
-        {transform:T(0,0,k0,180,8),opacity:0},
-        {transform:T(.04,6,k0,180,6),opacity:1,offset:.08,easing:"cubic-bezier(.3,.5,.4,1)"},
-        {transform:T(.6,h*.16,1.06,180,-4),offset:.52,easing:"cubic-bezier(.4,0,.6,1)"},
-        {transform:T(1,h*.05,1.1,front?90:180,-1),offset:.76,easing:"cubic-bezier(.3,.6,.4,1)"},
-        {transform:T(1,-4,.98,front?0:180,0),offset:.9,easing:"ease-out"},
-        {transform:T(1,0,1,front?0:180,0)}
+        {transform:T(0,0,k0),opacity:0},
+        {transform:T(.05,6,k0),opacity:1,offset:.1,easing:"cubic-bezier(.3,.5,.4,1)"},
+        {transform:T(.6,h*.12,(k0+1)/2+.04),offset:.55,easing:"cubic-bezier(.3,.6,.4,1)"},
+        {transform:T(1,0,1)}
       ],{duration:dur,delay,fill:"both"});
-      const gl=fly.querySelector(".cap-dealfly__gloss b");
-      if(gl) gl.animate([{transform:"translateX(-130%) skewX(-18deg)"},{transform:"translateX(-130%) skewX(-18deg)",offset:.74},{transform:"translateX(160%) skewX(-18deg)"}],{duration:dur,delay,easing:"ease-in-out",fill:"both"});
       deck.animate([{transform:"none"},{transform:"translateY(-3px) scale(1.06)",offset:.35},{transform:"none"}],{duration:240,delay:delay+20,easing:"ease-out"});
       el.animate([{opacity:0},{opacity:0}],{duration:delay+dur});
       setTimeout(()=>snd("pick"),delay+40);
       setTimeout(()=>snd("drop"),delay+dur*.9);
-      an.onfinish=()=>{ fly.remove(); if(front && el.isConnected) el.animate([{filter:"brightness(1.4)"},{filter:"none"}],{duration:320}); };
-      an.oncancel=()=>fly.remove();
+      an.onfinish=an.oncancel=()=>fly.remove();
     });
   }
   function draftOut(keep) {
