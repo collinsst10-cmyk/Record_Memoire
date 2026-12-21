@@ -600,7 +600,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><s></s></i>` : ""}
         <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -1332,6 +1332,8 @@
         if (def && !rev) flash(describe(def, g), 1800);
         const market=fresh.filter(e=>["stage","finalRound","reshuffle"].includes(e.type)).pop();
         if (market && g.economy && !(market.type==="stage" && g.turn?.reserve)) flash(describe(market,g),3200);
+        const up=fresh.filter(e=>e.type==="stage").pop();
+        if (up && g.economy) S.stageQ=up.stage;   // 단계 전환 연출 — 중앙은행 회수 화면이 끝난 뒤 띄움(stageFx)
         const airport=fresh.find(x=>x.type==="airport");
         if(airport && !g.turn?.reserve) flash(describe(airport,g),1500);
       }
@@ -1460,6 +1462,10 @@
     S.seenNext = { ready: 1 }; S.wildNext = {};
     if (S.aim && !(g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && g.hand.includes(S.aim.id))) S.aim = null;
     S.layer.dataset.stage=g.economy ? String(g.economy.stage) : "";
+    if (!g.economy || g.phase!=="play") S.stageQ=null;
+    if (!g.economy) S.tone=null;
+    else if (S.tone==null || (S.stageQ==null && !S.stageNode)) S.tone=g.economy.stage;
+    S.layer.dataset.tone=S.tone==null ? "" : String(S.tone);
     S.layer.classList.toggle("is-aim", !!S.aim);
     const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
@@ -1473,7 +1479,23 @@
     autoPay();
     tickTimer();
     showReserve(g);
+    if (S.stageQ!=null && !S.reserveNode) stageFx(S.stageQ);
     turnClock();
+  }
+  // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
+  // 화면이 살짝 어두워지고 가운데에 「Ⅱ 호황기」가 크게 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 중앙은행 진입 회수 화면(showReserve)이 있으면 그 화면이 끝난 뒤. 판 빛깔(data-tone)은 글자가 뜬 순간 새 단계로 바뀜.
+  function stageFx(stage) {
+    S.stageQ=null;
+    S.stageNode?.remove(); clearTimeout(S.stageT1); clearTimeout(S.stageT2);
+    const state=S, reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const node=S.stageNode=document.createElement("div");
+    node.className="cap-stagefx is-s"+stage;
+    node.setAttribute("role","status");
+    node.innerHTML=`<b>${["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][stage]}</b>`;
+    S.layer.appendChild(node);
+    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:520);
+    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) S.stageNode=null; },reduced?1600:2100);
   }
   // 덱에서 카드 받기 (사용자 2026-12-19 「카드 받는 듯한 애니메이션」 v6.1 → 2026-12-20 v6.5.1 「진짜 카드 받는 것처럼」)
   // 한 장씩: 덱 맨 위 카드가 밀려 나옴(덱이 살짝 들썩) → 뒷면으로 들려 휘어 날아오며 공중에서 뒤집힘(앞면에 빛이 한 번 스침)

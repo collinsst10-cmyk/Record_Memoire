@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 브랜치 푸시 (PR · 병합 · 배포는 사용자 「배포」 후) | claude/capital-stage-fx | **v6.7.2** CAPITAL 장기전 단계 전환 연출(화면이 살짝 어두워지고 가운데 「Ⅱ 호황기」 · 약 2초, 중앙은행 진입 회수 화면이 끝난 뒤) + 단계별 판 빛(호황기 금빛 가장자리 · 빛 스침, 과열기 붉은빛 · 맥박): `views/capital.js`(stageFx · data-tone · 판에 빛 층 1개), `capital-map.css` 맨 아래 블록, `index.html` · `config.js`. 규칙 · 서버 · 카드 · 버튼 배치 그대로 | origin/main 14f9c2f (v6.7.1) | 장기전 부동산 7종 제한 스레드(capital-core 위주)와 views/capital.js · config.js · index.html ?v= 겹칠 수 있음 — 병합 직전 최신 main 기준 번호 다시 | handoff/HANDOFF_FROM_CLAUDE_20261221_capital-stage-fx.md |
 | ChatGPT | PR | chatgpt/bank-fx | 중앙은행 연출 및 타이머 | 49bdac2 | #244 후속 | v6.7.1 |
 | ChatGPT | 병합 | chatgpt/capital-67 | CAPITAL 판정·화면·테스트 | 0916de4 | #243 후속 | v6.7.0 |
 | ChatGPT | 병합 | chatgpt/capital-viewer | 필드·기록 확대 capital.js, capital-map.css | 0d23bf7 | 기록·손패 호환 | v6.6.1 |
