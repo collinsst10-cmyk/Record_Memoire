@@ -261,28 +261,63 @@
     return `<span class="cap-deck" aria-label="덱 ${n}장 남음">${n ? `<span class="cap-deck__stack" style="box-shadow:${sh || "none"}">${back()}</span>` : `<span class="cap-card cap-card--none">빈 덱</span>`}
       <em><b>${n}</b></em><span class="cap-deck__bar" aria-hidden="true"><i style="transform:scaleX(${(n / total).toFixed(3)})"></i></span></span>`;
   }
-  // 내가 · 상대가 낸 카드 상태 (사용자 2026-12-19 「내가 낸 카드를 클릭하면 카드 보여주고 어떤 상태인지」 v6.1)
-  function cardInfo(g, id) {
-    for (const seat of [g.me, 1 - g.me]) {
-      const gr = g.field[seat].find((x) => x.cards.includes(id));
-      if (!gr) continue;
-      const C = K().COLORS[gr.color], size = K().rents(g,gr.color).length, have = Math.min(gr.cards.length, size);
-      const rows = [
-        ["주인", seat === g.me ? "나" : nameOf(g, seat)],
-        ["세트", `${colorName(gr.color)} ${have}/${size}${gr.complete ? " · 완성" : ` · ${size - have}장 더`}`],
-        ["지금 임대료", `$${gr.rent}`],
-      ];
-      if (g.economy && gr.color==="I") rows.push(["완성 효과","상대 턴마다 현금 $1 수령"]);
-      if (g.economy && gr.color==="J") rows.push(["완성 효과","정기 회수 $1 감면"]);
-      if (!gr.complete && have < size) rows.push(["다음 임대료", `$${K().rents(g,gr.color)[have]}`]);
-      if (!C.noBuild) rows.push(["건물", gr.hotel != null && gr.house != null ? "주택 + 호텔" : gr.hotel != null ? "호텔" : gr.house != null ? "주택" : gr.complete ? "없음 · 지을 수 있어요" : "세트 완성 뒤"]);
-      const c = card(id);
-      if (c.kind === "wild") rows.push(["와일드", c.colors === "*" ? "모든 색 · 지불 자산 아님" : `${c.colors.split("").map(colorName).join(" / ")} 중 지금 ${colorName(gr.color)}`]);
-      rows.push(["카드 가치", `$${c.value}`]);
-      return { gr, seat, rows };
+  // 판과 기록은 공개된 카드만 표시. 손패 사용과 대상 선택은 기존 흐름을 유지한다.
+  function viewCards(list, index, own = false) {
+    const d = S.layer.querySelector("[data-dlg]");
+    if (!list[index] || !d) return;
+    S.sheet = null;
+    d.className = "cap-dlg cap-dlg--pick";
+    d.innerHTML = '<div class="cap-view" role="group" tabindex="0" aria-live="polite"></div>';
+    const box = d.firstElementChild;
+    function render(next) {
+      index = (next + list.length) % list.length;
+      const { card: id, color } = list[index], g = G();
+      const edit = own && card(id).kind === "wild" && g.turn && g.turn.seat === g.me && !g.pending;
+      box.setAttribute("aria-label", cname(id) + " " + (index + 1) + " / " + list.length);
+      box.innerHTML = face(id, { tag: "span", cls: "cap-card--zoom", color }) +
+        (list.length > 1 ? '<div class="cap-view__dots">' + list.map((_, i) =>
+          `<button type="button" data-page="${i}" aria-label="${i + 1}번째 카드" aria-current="${i === index}"></button>`).join("") + '</div>' : "") +
+        (edit ? '<button type="button" class="cap-view__edit">색상 변경</button>' : "");
     }
-    return null;
+    let start, moved = false;
+    box.onpointerdown = (e) => {
+      if (!e.isPrimary) return;
+      moved = false;
+      start = e.target.closest("button") ? null : e;
+    };
+    box.onpointercancel = () => { start = null; };
+    box.onpointerup = (e) => {
+      if (!start || start.pointerId !== e.pointerId) return;
+      const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+      start = null;
+      moved = Math.hypot(dx, dy) > 12;
+      if (list.length > 1 && Math.abs(dx) > Math.max(32, Math.abs(dy))) render(index + (dx < 0 ? 1 : -1));
+    };
+    box.onkeydown = (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        render(index + (e.key === "ArrowRight" ? 1 : -1));
+        box.focus();
+      } else if (e.target === box && e.key === "Enter") closeSheet();
+    };
+    box.onclick = (e) => {
+      e.stopPropagation();
+      if (moved && e.detail) return;
+      const b = e.target.closest("button");
+      if (!b) return closeSheet();
+      if (b.dataset.page != null) { render(Number(b.dataset.page)); box.focus(); return; }
+      const { card: id, color } = list[index], c = card(id);
+      S.zoomColor = color;
+      const colors = c.colors === "*" ? K().modeOf(G()).colors : c.colors.split("");
+      const rot = colors.filter((k) => k !== color).map((k) => [colorName(k), { t: "arrange", card: id, color: k }, "장 수에 세지 않음"]);
+      openSheet(cname(id), rot, "", id);
+    };
+    render(index);
+    if (!d.open) d.showModal();
+    box.focus();
+    snd("pick");
   }
+
   function setsDots(g, seat) {
     const n = g.sets[seat].length, need = K().modeOf(g).setsToWin;
     return `<span class="cap-sets" aria-label="완성 세트 ${n}/${need}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("")}</span>`;
@@ -1580,7 +1615,12 @@
     }
     // 기록함(작은 카드 · ⋯ 어디든) → 큰 카드 보기
     const hb = S && e.target.closest(".cap-histbox");
-    if (hb && G()) { const li = e.target.closest("[data-hist]"); openHistory(li ? Number(li.dataset.hist) : null); return; }
+    const recent = S && e.target.closest("[data-hist], [data-gal]");
+    if (recent && G()) {
+      const list = histItems(G(), 8);
+      return viewCards(list, list.findIndex((x) => x.seq === Number(recent.dataset.hist || recent.dataset.gal)));
+    }
+    if (hb && G()) return openHistory(null);
     if (S && e.target.closest("[data-hist-all]") && G()) {
       // 전체 공개 기록(서버가 준 공개 기록만 — 상대 손패 · 덱은 원래 없음)
       const g = G(), rows = g.log.slice().reverse().map((x) => describe(x, g)).filter(Boolean).slice(0, 60).map((x, i) => [String(i + 1), x]);
@@ -1667,16 +1707,11 @@
       if (!myTurn || g.turn.left <= 0) return openSheet(cname(id), [], "", id);
       return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id);
     }
-    // 필드에 낸 카드: 크게 + 상태, 내 와일드면 내 차례에 돌리기도
     if (t.closest(".cap-field")) {
-      const info = cardInfo(g, id);
-      if (!info) return;
-      S.zoomColor = info.gr.color;
-      const c = card(id);
-      const rot = t.dataset.wild && myTurn && info.seat === g.me
-        ? (c.colors === "*" ? K().modeOf(G() || {}).colors : c.colors.split("")).filter((k) => k !== info.gr.color).map((k) => [`${colorName(k)}${c.colors === "*" ? "로 옮기기" : "이 위로 오게 돌리기"}`, { t: "arrange", card: id, color: k }, "장 수에 세지 않음"])
-        : [];
-      return openSheet(cname(id), rot, "", id, info.rows);
+      for (const seat of [g.me, 1 - g.me]) {
+        const gr = g.field[seat].find((x) => x.cards.includes(id));
+        if (gr) return viewCards(gr.cards.map((card) => ({ card, color: gr.color })), gr.cards.indexOf(id), seat === g.me);
+      }
     }
   }
   /* ---------- 대상 고르기 = 판에서 직접 누르기 (사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서 바꾸는 형식 · 전환도」) ----------
