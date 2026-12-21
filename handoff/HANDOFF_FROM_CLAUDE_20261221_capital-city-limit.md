@@ -3,7 +3,7 @@
 - 작업 AI: Claude
 - 작업 일시: 2026-12-21
 - 기준 커밋: origin/main 14f9c2f (v6.7.1)
-- 작업 브랜치: claude/capital-city-limit
+- 작업 브랜치: claude/capital-city7
 - 수정 파일: `assets/js/capital-core.js`(+ `apps-script/Code.gs` · `functions/capital-core.js` 복사본), `assets/js/views/capital.js`, `assets/css/capital-map.css`(1줄), `scripts/test-capital.js`, `docs/CAPITAL_RULES.md`, `index.html`(?v=), `assets/js/config.js`(6.7.2)
 - 주요 변경사항 및 목적 (사용자 2026-12-21 「7종으로 제한하자」 · 넘치는 카드는 「1번으로 하자」):
   - 장기전만: 한 사람 앞 도시(색) 7종(`RULES.cityMax`). 손에서 놓을 때(부동산 · 와일드 · 와일드 색 바꾸기)만 막음.
@@ -15,4 +15,4 @@
 - 미완료 작업: 실기기 확인(준호 담당).
 - 주의사항: 기본전(classic)은 그대로. 이미 8종 이상인 예전 장기전 판도 새로 놓을 때만 막힘.
 - 서버(Apps Script) 재배포 필요: 예 (Apps Script · Functions)
-- 인수인계 상태: 브랜치 푸시 (PR · 병합 · 배포는 사용자 「배포」 후)
+- 인수인계 상태: main 반영 (사용자 「배포」 2026-12-21)
