@@ -1314,7 +1314,7 @@
       let gr = g.field[me].find((x) => x.color === color && !x.complete);
       if (!gr) { gr = { id: "opt-" + id, color, cards: [], house: null, hotel: null, complete: false, rent: rent[0] }; g.field[me].push(gr); }
       gr.cards.push(id);
-      gr.complete = gr.cards.length >= rent.length && (!g.economy || gr.cards.some(x=>card(x).kind==="prop"));
+      gr.complete = gr.cards.length >= rent.length;   // 장기전도 와일드만으로 완성(2026-12-21)
       gr.rent = rent[Math.min(gr.cards.length, rent.length) - 1];
     }
     draw();
@@ -1558,8 +1558,8 @@
       ],{duration:dur,delay,fill:"both"});
       deck.animate([{transform:"none"},{transform:"translateY(-3px) scale(1.06)",offset:.35},{transform:"none"}],{duration:240,delay:delay+20,easing:"ease-out"});
       el.animate([{opacity:0},{opacity:0}],{duration:delay+dur});
-      setTimeout(()=>snd("pick"),delay+40);
-      setTimeout(()=>snd("drop"),delay+dur*.9);
+      setTimeout(()=>snd("whoosh"),delay+dur*.15);
+      setTimeout(()=>snd("land"),delay+dur*.9);
       an.onfinish=an.oncancel=()=>fly.remove();
     });
   }
@@ -1679,9 +1679,9 @@
       if (!lite) deck.animate([{ transform: "none" }, { transform: "translateY(-3px) scale(1.06)", offset: 0.35 }, { transform: "none" }], { duration: 240, delay: delay + 20, easing: "ease-out" });
       // 진짜 카드는 날아온 카드가 앉을 때까지 숨김
       el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + dur, fill: "backwards" });
-      setTimeout(() => snd("pick"), delay + 40);
-      setTimeout(() => { snd("drop"); try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }, delay + dur * 0.9);
-      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 300 }); };
+      setTimeout(() => snd("whoosh"), delay + dur * 0.15);   // 손맛 v6.7.4: 날아가는 휙 · 앉는 묵직한 탁 · 착지 자리에 먼지 고리
+      setTimeout(() => { snd("land"); try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {} }, delay + dur * 0.9);
+      an.onfinish = () => { fly.remove(); el.animate([{ filter: "brightness(1.35)" }, { filter: "none" }], { duration: 300 }); if (JJ.capitalJuice && JJ.capitalJuice.land && el.isConnected) JJ.capitalJuice.land(el.getBoundingClientRect()); };
       an.oncancel = () => { fly.remove(); if (shade) shade.remove(); };
     });
   }
@@ -2199,9 +2199,12 @@
   // CSS 를 건드리지 않고 translate · scale 만 덧씌워서 단추의 위치 · 크기 · 색 · 기존 눌림 효과는 그대로. 카드 · 동전 모양 고르기 토큰은 제외.
   const KEYCAP = ":is(.cap-play, .cap-lobbybox, .cap-dlg) button:not(:disabled):not(.cap-card):not(.cap-pick__tok):not(.cap-duel__btn):not([data-offer]):not([data-hand])";
   function keyDown(e) {
-    if (e.button > 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (e.button > 0) return;
+    if (e.target.closest && e.target.closest(".cap-hand .cap-card")) snd("grab");   // 손패 카드 집는 소리(손맛 v6.7.4)
     const el = e.target.closest && e.target.closest(KEYCAP);
     if (!el || !el.animate) return;
+    if (el.matches(".cap-end")) snd("clunk");   // 턴 종료 명판: 묵직한 철컥
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const down = el.animate([{ translate: "0 0", scale: "1" }, { translate: "0 2.5px", scale: "0.955" }], { duration: 55, easing: "ease-out", fill: "forwards" });
     try { if (navigator.vibrate) navigator.vibrate(7); } catch (x) {}
     const up = () => {

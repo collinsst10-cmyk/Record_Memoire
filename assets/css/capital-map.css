@@ -916,3 +916,6 @@
 .cap-offer.is-peek { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; align-content: start; padding-top: calc(var(--line) - 21px); }
 .cap-offer__back { border: 0; padding: 0 26px; min-height: 42px; border-radius: 24px; font-weight: 700; color: #142e4f; background: #ffdf8d; box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 223, 141, .3); cursor: pointer; font-variant-numeric: tabular-nums; }
 .cap-offer__back span { color: inherit; margin: 0; }
+
+/* 장기전 인프라 메달 테두리도 다른 도시처럼 제 색(올리브)으로 — 사용자 「공항 인프라 색 달리하자」 */
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-grp[data-c="J"]:not(.is-full) .cap-tok:not(.is-wild) { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
