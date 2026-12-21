@@ -613,8 +613,8 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><s></s><u></u><em></em></i>` : ""}
-        <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"></i>` : ""}
+        <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -698,7 +698,8 @@
   function draftHtml(g,p) {
     const mine=p.by===g.me, opening=p.kind==="opening", need=opening?1:2;
     const key=[g.id,p.kind,p.by,p.deadline].join("/");
-    if(S.offerKey!==key) { S.offerKey=key; S.keep=[]; }
+    if(S.offerKey!==key) { S.offerKey=key; S.keep=[]; S.peek=false; }
+    const peek=!opening && mine && S.peek;   // 「내 패 보기」(사용자 2026-12-21): 고르기 창을 잠시 걷고 판 · 손패를 봄
     const ready=S.keep.length===need;
     const title=opening?"시작 부동산":"손패로 받을 카드";
     const row=(p.cards || [null,null,null]).map(id=>{
@@ -706,10 +707,11 @@
       const picked=S.keep.includes(id);
       return face(id,{attr:` data-offer="${id}" aria-pressed="${picked}"${mine?"":" disabled"}`,cls: picked?"is-kept":ready?"is-muted":""});
     }).join("");
+    if(peek) return `<section class="cap-offer is-draft is-peek" aria-label="${title}"><button type="button" class="cap-offer__back" data-peek>카드 고르기로 돌아가기 · <span data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</span></button></section>`;
     return `<section class="cap-offer${opening?"":" is-draft"}" aria-label="${title}">
       <h3>${opening?esc(nameOf(g,g.first.firstSeat))+" 선공 · ":""}${mine?title+" "+need+"장 선택":esc(nameOf(g,p.by))+" 선택 중"} <small data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</small></h3>
       <div>${row}</div>
-      ${mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
+      ${mine && !opening ? `<p class="cap-offer__btns"><button type="button" class="cap-offer__peek" data-peek>내 패 보기</button><button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button></p>` : mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
     </section>`;
   }
   function pendingHtml(g) {
@@ -1501,7 +1503,8 @@
     turnClock();
   }
   // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
-  // 화면이 살짝 어두워지고 가운데에 「Ⅱ 호황기」가 크게 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 화면이 살짝 어두워지고 가운데 가로 띠에 「호황기」가 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」 → 빛살 · 번쩍임 · 흔들림을 빼고 가로 띠 하나로 차분하게.
   // 중앙은행 진입 회수 화면(showReserve)이 있으면 그 화면이 끝난 뒤. 판 빛깔(data-tone)은 글자가 뜬 순간 새 단계로 바뀜.
   function stageFx(stage) {
     S.stageQ=null;
@@ -1510,7 +1513,7 @@
     const node=S.stageNode=document.createElement("div");
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
-    node.innerHTML=`<b>${["Ⅰ 성장기","Ⅱ 호황기","Ⅲ 과열기"][stage]}</b>`;
+    node.innerHTML=`<div><b>${["성장기","호황기","과열기"][stage]}</b></div>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
     S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:520);
@@ -1558,6 +1561,19 @@
       setTimeout(()=>snd("drop"),delay+dur*.9);
       an.onfinish=an.oncancel=()=>fly.remove();
     });
+  }
+  // 고른 순간: 카드가 번쩍이며 금빛 고리 두 겹과 불꽃 12개가 사방으로 퍼짐(사용자 「카드 선택했을 때 효과를 더 화려하게」)
+  function pickBurst(el) {
+    if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r=el.getBoundingClientRect();
+    const b=document.createElement("div");
+    b.className="cap-pickburst"; b.setAttribute("aria-hidden","true");
+    Object.assign(b.style,{left:r.left+r.width/2+"px",top:r.top+r.height/2+"px",width:r.width+"px",height:r.height+"px"});
+    b.style.setProperty("--r",Math.round(r.height*.78)+"px");
+    b.innerHTML='<s></s><i></i><i class="is-2"></i>'+Array.from({length:12},(_,k)=>`<b style="--a:${k*30+(k%2?11:0)}deg;--k:${k%3}"></b>`).join("");
+    S.layer.appendChild(b);
+    setTimeout(()=>b.remove(),1000);
+    el.animate([{filter:"brightness(1.7) saturate(1.2)"},{filter:"none"}],{duration:420,easing:"ease-out"});
   }
   function draftOut(keep) {
     if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -1828,6 +1844,7 @@
   /* ---------- 입력 ---------- */
   function onClick(e) {
     if(e.target.closest("[data-landscape]")) { landscape(); return; }
+    if(e.target.closest("[data-peek]")) { S.peek=!S.peek; snd("pick"); draw(); return; }
     const offer=e.target.closest("[data-offer], [data-keep]");
     if(offer){
       const g=G(), p=g?.pending;
@@ -1841,7 +1858,7 @@
       if(!p.cards.includes(id)) return;
       if(S.keep.includes(id)) S.keep=S.keep.filter(i=>i!==id);
       else if(need===1) S.keep=[id];
-      else if(S.keep.length<need) S.keep.push(id);
+      else if(S.keep.length<need) { S.keep.push(id); if(p.kind==="draft") pickBurst(offer); }
       else return;
       snd("pick"); draw(); return;
     }
