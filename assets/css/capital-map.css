@@ -783,72 +783,94 @@
 }
 
 /* ---------- 장기전 단계 전환 · 단계별 판 빛 (사용자 2026-12-21, views/capital.js 의 stageFx · data-tone) ----------
- * 성장기(0) = 지금 판 그대로. 호황기(1) = 금빛 가장자리 · 판 전체 따뜻한 빛 · 빛나는 박음질과 황동 모서리.
- * 과열기(2) = 붉은 가장자리가 심장 박동처럼 두 번씩 뜀 · 붉은 테두리 그늘 · 붉게 달아오른 박음질과 모서리.
- * 사용자 2026-12-21 「뒤에 움직이는 패턴들은 너무 조잡」 → 금가루 · 불티 · 빛 스침은 뺌(움직임은 과열기 맥박 하나).
- * 카드 · 버튼 배치는 그대로 — 판(.cap-tbl) 안 빛 층 하나와 전환 띠 층만. 기본전에는 층이 없음. */
+ * 사용자 「뒤에 움직이는 패턴들은 너무 조잡」「진짜 상업용 게임들처럼」 → 무늬 · 입자 없이 빛만 여러 겹으로 부드럽게.
+ * 성장기(0) = 지금 판 그대로. 호황기(1) = 위에서 비추는 따뜻한 무대 조명 두 줄기 · 가장자리로 갈수록 은은해지는 금빛 · 아주 느린 숨쉬기(9초).
+ * 과열기(2) = 가장자리부터 번지는 붉은 열기 · 위쪽 붉은 조명 · 느린 심장 박동(1.6초, 두 번 뛰고 쉼). 박음질 · 황동 모서리도 같은 빛.
+ * 카드 · 버튼 배치는 그대로 — 판(.cap-tbl) 안 빛 층 하나와 전환 층만. 기본전에는 층이 없음. 움직임은 opacity · transform 만. */
 .cap-tbl > .cap-tbl__aura { inset: var(--fr); border-radius: calc(var(--fr) * .5); overflow: hidden; }
-.cap-tbl__aura::before, .cap-tbl__aura::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity .9s ease; }
+.cap-tbl__aura::before, .cap-tbl__aura::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1); }
 .cap-tbl__aura::before {
   background:
-    radial-gradient(60% 50% at 50% 44%, rgba(255, 206, 110, .16), transparent 75%),
-    radial-gradient(80% 60% at 50% 0%, rgba(255, 214, 130, .26), transparent 70%),
-    radial-gradient(80% 60% at 50% 100%, rgba(255, 214, 130, .2), transparent 70%),
-    radial-gradient(125% 100% at 50% 50%, transparent 58%, rgba(214, 150, 40, .3));
-  box-shadow: inset 0 0 0 3px rgba(255, 222, 140, .95), inset 0 0 0 6px rgba(214, 160, 60, .35), inset 0 0 calc(var(--fr) * 2.2) rgba(255, 200, 90, .5);
+    radial-gradient(38% 70% at 22% -12%, rgba(255, 214, 140, .3), rgba(255, 196, 110, .1) 45%, transparent 72%),
+    radial-gradient(38% 70% at 78% -12%, rgba(255, 214, 140, .3), rgba(255, 196, 110, .1) 45%, transparent 72%),
+    radial-gradient(70% 45% at 50% 100%, rgba(255, 200, 110, .12), transparent 75%),
+    radial-gradient(120% 95% at 50% 46%, transparent 62%, rgba(150, 100, 30, .28));
+  box-shadow: inset 0 0 0 1px rgba(255, 228, 160, .55), inset 0 0 calc(var(--fr) * .9) rgba(255, 210, 120, .28), inset 0 0 calc(var(--fr) * 3) rgba(255, 190, 90, .16);
 }
 .cap-tbl__aura::after {
   background:
-    radial-gradient(80% 60% at 50% 0%, rgba(255, 80, 50, .18), transparent 70%),
-    radial-gradient(120% 95% at 50% 50%, transparent 46%, rgba(190, 20, 12, .5));
-  box-shadow: inset 0 0 0 3px rgba(255, 100, 70, .95), inset 0 0 0 6px rgba(150, 20, 10, .45), inset 0 0 calc(var(--fr) * 2.4) rgba(240, 40, 20, .55);
+    radial-gradient(60% 55% at 50% -14%, rgba(255, 90, 60, .22), transparent 70%),
+    radial-gradient(118% 92% at 50% 48%, transparent 50%, rgba(120, 12, 8, .38) 80%, rgba(80, 6, 4, .55));
+  box-shadow: inset 0 0 0 1px rgba(255, 120, 90, .55), inset 0 0 calc(var(--fr) * 1) rgba(255, 70, 40, .32), inset 0 0 calc(var(--fr) * 3.2) rgba(200, 30, 15, .26);
 }
 .cap-play.is-map[data-tone="1"] .cap-tbl__aura::before { opacity: 1; }
 .cap-play.is-map[data-tone="2"] .cap-tbl__aura::after { opacity: 1; }
 /* 판 박음질 · 황동 모서리도 단계 빛을 받음 */
-.cap-play.is-map .cap-tbl__map::before, .cap-play.is-map .cap-tbl__cn { transition: border-color .9s ease, filter .9s ease; }
-.cap-play.is-map[data-tone="1"] .cap-tbl__map::before { border-color: rgba(255, 228, 150, .98); filter: drop-shadow(0 0 4px rgba(255, 210, 110, .9)); }
-.cap-play.is-map[data-tone="1"] .cap-tbl__cn { filter: brightness(1.22) saturate(1.2) drop-shadow(0 0 10px rgba(255, 210, 110, .85)); }
-.cap-play.is-map[data-tone="2"] .cap-tbl__map::before { border-color: rgba(255, 120, 80, .9); filter: drop-shadow(0 0 4px rgba(255, 60, 30, .85)); }
-.cap-play.is-map[data-tone="2"] .cap-tbl__cn { filter: sepia(.5) saturate(2.4) hue-rotate(-28deg) brightness(1.05) drop-shadow(0 0 10px rgba(255, 60, 30, .8)); }
+.cap-play.is-map .cap-tbl__map::before, .cap-play.is-map .cap-tbl__cn { transition: border-color 1.4s ease, filter 1.4s ease; }
+.cap-play.is-map[data-tone="1"] .cap-tbl__map::before { border-color: rgba(255, 226, 150, .92); filter: drop-shadow(0 0 3px rgba(255, 210, 120, .6)); }
+.cap-play.is-map[data-tone="1"] .cap-tbl__cn { filter: brightness(1.15) saturate(1.1) drop-shadow(0 0 8px rgba(255, 210, 120, .55)); }
+.cap-play.is-map[data-tone="2"] .cap-tbl__map::before { border-color: rgba(255, 140, 100, .85); filter: drop-shadow(0 0 3px rgba(255, 70, 40, .6)); }
+.cap-play.is-map[data-tone="2"] .cap-tbl__cn { filter: sepia(.45) saturate(2) hue-rotate(-26deg) drop-shadow(0 0 8px rgba(255, 70, 40, .55)); }
 @media (prefers-reduced-motion: no-preference) {
-  .cap-play.is-map[data-tone="2"] .cap-tbl__aura::after { animation: cap-heat-beat 1.25s ease-in-out .9s infinite; }
+  .cap-play.is-map[data-tone="1"] .cap-tbl__aura::before { animation: cap-boom-breathe 9s ease-in-out 1.4s infinite; }
+  .cap-play.is-map[data-tone="2"] .cap-tbl__aura::after { animation: cap-heat-beat 1.6s ease-in-out 1.4s infinite; }
 }
-/* 심장 박동처럼 두 번 뛰고 쉼 */
-@keyframes cap-heat-beat { 0% { opacity: .42; } 12% { opacity: 1; } 24% { opacity: .55; } 36% { opacity: 1; } 60%, 100% { opacity: .42; } }
+@keyframes cap-boom-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+/* 느린 심장 박동: 두 번 뛰고 쉼(가볍게) */
+@keyframes cap-heat-beat { 0% { opacity: .7; } 10% { opacity: 1; } 20% { opacity: .78; } 30% { opacity: 1; } 55%, 100% { opacity: .7; } }
 
-/* 전환: 화면이 살짝 어두워지고, 가운데 가로 띠가 위아래로 열리며 가는 선이 가운데서 양옆으로 그어지고, 단계 이름이 떠오름(약 2초).
- * 사용자 「단계 전환할 때 너무 조잡」 → 빛살 · 번쩍임 · 경고 깜빡임 · 흔들림 · 그라데이션 글자를 빼고 띠 하나로. 누르기는 막지 않음. */
+/* 전환(약 2.5초): 가장자리부터 어두워지고 → 가운데 가로 띠가 열리며 가는 선이 양옆으로 그어지고 → 단계 이름이 한 자씩 흐림에서 또렷해짐 →
+ * 빛이 글자를 한 번 스침 → 가운데서 판으로 빛 물결이 한 번 퍼짐(이때 판 빛이 바뀜) → 조용히 닫힘. 누르기는 막지 않음. */
 .cap-play .cap-stagefx {
-  --fx: #e9c873; --fx-ink: #f7e6b8;
-  position: absolute; inset: 0; z-index: 108; pointer-events: none; display: grid; align-items: center;
-  background: rgba(5, 10, 22, .38); animation: cap-stage-dim 2.1s ease both;
+  --fx: #e9c873; --fx-ink: #f8ebc6; --fx-glow: rgba(255, 206, 110, .5);
+  position: absolute; inset: 0; z-index: 108; pointer-events: none; display: grid; align-items: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 50%, rgba(4, 8, 18, .2), rgba(4, 8, 18, .62));
+  animation: cap-stage-dim 2.5s cubic-bezier(.4, 0, .2, 1) both;
 }
-.cap-stagefx.is-s2 { --fx: #e86a4c; --fx-ink: #ffd9cc; }
+.cap-stagefx.is-s2 { --fx: #ef7656; --fx-ink: #ffe0d4; --fx-glow: rgba(255, 90, 60, .5); }
+/* 빛 물결: 가운데서 판 끝까지 한 번 */
+.cap-stagefx > i {
+  position: absolute; left: 50%; top: 50%; width: 30vmax; height: 30vmax; margin: -15vmax; border-radius: 50%;
+  background: radial-gradient(circle, transparent 52%, var(--fx-glow) 64%, transparent 74%);
+  opacity: 0; animation: cap-stage-wave 2.5s cubic-bezier(.2, .6, .2, 1) both;
+}
 .cap-stagefx > div {
-  position: relative; display: grid; place-items: center; height: clamp(86px, 22svh, 200px);
-  background: linear-gradient(90deg, rgba(6, 12, 24, 0), rgba(6, 12, 24, .94) 22%, rgba(6, 12, 24, .94) 78%, rgba(6, 12, 24, 0));
-  animation: cap-stage-band 2.1s cubic-bezier(.3, .7, .2, 1) both;
+  position: relative; display: grid; place-items: center; height: clamp(86px, 21svh, 196px);
+  background: linear-gradient(90deg, rgba(6, 12, 24, 0), rgba(6, 12, 24, .9) 24%, rgba(6, 12, 24, .9) 76%, rgba(6, 12, 24, 0));
+  animation: cap-stage-band 2.5s cubic-bezier(.4, 0, .2, 1) both;
 }
+/* 띠 뒤 은은한 번짐 */
+.cap-stagefx > div > b::before { content: ""; position: absolute; left: -20%; right: -20%; top: -60%; bottom: -60%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, var(--fx-glow), transparent); opacity: .55; }
 .cap-stagefx > div::before, .cap-stagefx > div::after {
-  content: ""; position: absolute; left: 8%; right: 8%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--fx) 30%, var(--fx) 70%, transparent);
-  animation: cap-stage-rule 2.1s cubic-bezier(.3, .7, .2, 1) both;
+  content: ""; position: absolute; left: 6%; right: 6%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--fx) 28%, color-mix(in srgb, var(--fx) 40%, white) 50%, var(--fx) 72%, transparent);
+  animation: cap-stage-rule 2.5s cubic-bezier(.4, 0, .2, 1) both;
 }
 .cap-stagefx > div::before { top: 0; }
 .cap-stagefx > div::after { bottom: 0; }
 .cap-stagefx b {
-  font: 600 clamp(28px, 8.5svh, 76px)/1 Paperlogy, "Gowun Batang", serif; letter-spacing: .32em; padding-left: .32em; white-space: nowrap;
-  color: var(--fx-ink); text-shadow: 0 0 24px color-mix(in srgb, var(--fx) 45%, transparent), 0 2px 6px rgba(0, 0, 0, .6);
-  animation: cap-stage-name 2.1s cubic-bezier(.3, .7, .2, 1) both;
+  position: relative; isolation: isolate; display: flex;
+  font: 600 clamp(28px, 8.5svh, 76px)/1 Paperlogy, "Gowun Batang", serif; letter-spacing: .3em; padding-left: .3em; white-space: nowrap;
+  color: var(--fx-ink); text-shadow: 0 0 18px var(--fx-glow), 0 2px 6px rgba(0, 0, 0, .55);
 }
-@keyframes cap-stage-dim { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cap-stage-band { 0% { transform: scaleY(0); } 16%, 84% { transform: scaleY(1); } 100% { transform: scaleY(0); opacity: .6; } }
-@keyframes cap-stage-rule { 0%, 10% { transform: scaleX(0); } 36%, 100% { transform: scaleX(1); } }
-@keyframes cap-stage-name { 0%, 16% { opacity: 0; transform: translateY(8px); } 34%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.cap-stagefx b > span { display: inline-block; animation: cap-stage-letter 2.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--k) * 90ms); }
+/* 글자를 한 번 스치는 빛(같은 글자를 위에 겹쳐 빛 띠만 보이게) */
+.cap-stagefx b::after {
+  content: attr(data-t); position: absolute; inset: 0; padding-left: .3em; letter-spacing: inherit;
+  color: transparent; -webkit-background-clip: text; background-clip: text; text-shadow: none;
+  background-image: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%); background-size: 300% 100%; background-repeat: no-repeat;
+  animation: cap-stage-sheen 2.5s ease-in-out both;
+}
+@keyframes cap-stage-dim { 0% { opacity: 0; } 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cap-stage-band { 0% { transform: scaleY(0); opacity: 0; } 14% { transform: scaleY(1); opacity: 1; } 84% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
+@keyframes cap-stage-rule { 0%, 8% { transform: scaleX(0); opacity: 0; } 34% { transform: scaleX(1); opacity: 1; } 84% { opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes cap-stage-letter { 0%, 12% { opacity: 0; transform: translateY(10px); filter: blur(8px); } 34% { opacity: 1; transform: none; filter: blur(0); } 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: translateY(-4px); filter: blur(4px); } }
+@keyframes cap-stage-sheen { 0%, 38% { background-position: 120% 0; } 62%, 100% { background-position: -20% 0; } }
+@keyframes cap-stage-wave { 0%, 20% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 70% { opacity: 0; transform: scale(4.2); } 100% { opacity: 0; transform: scale(4.2); } }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play .cap-stagefx, .cap-stagefx > div, .cap-stagefx b { animation: cap-stage-dim 1.6s ease both; }
-  .cap-stagefx > div::before, .cap-stagefx > div::after { animation: none; }
+  .cap-play .cap-stagefx, .cap-stagefx > div, .cap-stagefx b > span { animation: cap-stage-dim 1.6s ease both; }
+  .cap-stagefx > div::before, .cap-stagefx > div::after, .cap-stagefx b::after { animation: none; }
+  .cap-stagefx > i, .cap-stagefx b::after { display: none; }
 }
 /* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」) */
 .cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }

@@ -1504,7 +1504,7 @@
   }
   // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
   // 화면이 살짝 어두워지고 가운데 가로 띠에 「호황기」가 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
-  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」 → 빛살 · 번쩍임 · 흔들림을 빼고 가로 띠 하나로 차분하게.
+  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」「진짜 상업용 게임들처럼」 → 가로 띠 하나 · 글자 한 자씩 또렷해짐 · 빛 한 번 스침 · 판으로 퍼지는 빛 물결.
   // 중앙은행 진입 회수 화면(showReserve)이 있으면 그 화면이 끝난 뒤. 판 빛깔(data-tone)은 글자가 뜬 순간 새 단계로 바뀜.
   function stageFx(stage) {
     S.stageQ=null;
@@ -1513,11 +1513,12 @@
     const node=S.stageNode=document.createElement("div");
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
-    node.innerHTML=`<div><b>${["성장기","호황기","과열기"][stage]}</b></div>`;
+    const name=["성장기","호황기","과열기"][stage];
+    node.innerHTML=`<i></i><div><b data-t="${name}">${[...name].map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join("")}</b></div>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
-    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:520);
-    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2100);
+    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:700);
+    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2500);
   }
   // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
   // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 자리에 앉음(뒤집기 · 돌기 없음, 상대 화면은 뒷면 그대로).
