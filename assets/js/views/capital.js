@@ -120,35 +120,40 @@
       `<span class="cap-bn__ring${c.value >= 10 ? " is-wide" : ""}"><small>$</small><b>${c.value}</b></span>` +
       `<span class="cap-bn__plate">MÉMOIRE BANK</span></span></${tag}>`;
   }
-  // 와일드(두 색) = 고를 수 있는 두 도시를 진한 색 면 + 큰 이름 + 임대료로, 둘 다 바로 선 글자로 (사용자 2026-12-22 「선택가능한 애들 좀 더 명확히」 「회전 아이콘 조잡」)
-  //   그림은 색 위에 옅게. 뒤집힌 글자 · 돌리기 아이콘은 쓰지 않음. 고르기 창에서 도시에 손을 올리면 다른 쪽이 어두워짐(wildPeek 의 data-peek).
+  // 와일드(두 색) = 카드 한 장을 두 도시가 비스듬히 반씩 나눠 가짐 — 서로 반대 방향, 놓인 색이 위(data-up · is-flip 이면 180°).
+  //   (사용자 2026-12-22 「와일드 카드는 개선 안되나?」) 손패에서도 두 도시가 다 보여야 함: 예전엔 위쪽 도시만 나와 부동산 카드와 똑같아 보였음.
+  //   반쪽마다 금액 · 도시 · 임대료(마지막 = 세트 완성, 알약) · 그림. 금테 + 금색 사선 = 와일드 표시(돌리기 아이콘은 「조잡」으로 뺌, 색 면 + 옅은 그림 시안은 「촌스럽다」로 되돌림).
   const cityName = (k) => CC().set(k).title.toLowerCase().replace(/(^| )[a-z]/g, (x) => x.toUpperCase());
-  function wildHalf(k, bare) {
-    return `<span class="cap-ww__half" data-c="${k}">${bare ? "" : `<img src="${esc(CC().cover(k))}" alt="" loading="lazy" decoding="async" draggable="false">`}<b class="cap-ww__city">${esc(cityName(k))}</b>
+  function wildHalf(c, k) {
+    const art = G()?.economy ? CC().longArt(K().MODES.long.colors.indexOf(k)) : CC().cover(k);
+    return `<span class="cap-ww__half" data-c="${k}"><span class="cap-ww__art"><img src="${esc(art)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ww__band"><b class="cap-ww__badge">$${c.value}</b><b class="cap-ww__city">${esc(cityName(k))}</b></span>
       <span class="cap-ww__rent">${K().rents(G(), k).map((x) => `<b>$${x}</b>`).join("")}</span></span>`;
   }
   function wildFace(id, c, opt, tag) {
-    const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0];
-    return open(tag, id, "cap-card--wild cap-ww", opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}" data-ks="${c.colors}"`) +
-      `${ks.map((k) => wildHalf(k, opt.bare)).join("")}<em class="cap-ww__band">WILD</em><b class="cap-ww__badge">$${c.value}</b></${tag}>`;
+    const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0], flip = up === ks[1];
+    return open(tag, id, "cap-card--wild cap-wd cap-ww" + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}" data-ks="${c.colors}"`) +
+      `<span class="cap-ww__in">${ks.map((k) => wildHalf(c, k)).join("")}</span></${tag}>`;
   }
-  // 만능 와일드 = 고를 수 있는 모든 도시를 색 칸 + 이름으로 한눈에(판 종류에 따라 10 · 12곳)
+  // 만능 와일드 = 사용자 지구본 그림을 카드 가득 + 모든 도시 색 구슬 한 줄
   function allWildFace(id, c, opt, tag) {
     const d = CC().ALL_WILD, up = opt.color, ks = K().modeOf(G() || {}).colors;
     return open(tag, id, "cap-card--wild cap-ww cap-ww--all", opt, "", `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
-      `<span class="cap-ww__title">WILD</span><span class="cap-ww__list">${ks.map((k) => `<span data-c="${k}">${opt.bare ? "" : `<img src="${esc(CC().tile(k))}" alt="" loading="lazy" decoding="async" draggable="false">`}<b>${esc(cityName(k))}</b></span>`).join("")}</span>
-      <span class="cap-ww__desc">어느 도시로든 · 지불 불가</span></${tag}>`;
+      `<span class="cap-ww__title">Wild</span><span class="cap-ww__globe"><img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ww__gems" aria-hidden="true">${ks.map((k) => `<i data-c="${k}"></i>`).join("")}</span><span class="cap-ww__desc">모든 도시에 사용 · 지불 불가</span></${tag}>`;
   }
-  // 임대료 = 두 도시 색 면이 비스듬히 만나고(그림은 색 위에 옅게) 그 사이를 네이비 · 금색 RENT 띠가 지나감, 도시 이름은 자기 색 위에 (사용자 2026-12-22 「색을 명확히 · 그림은 투명하게」)
+  // 임대료 = 두 도시 그림이 비스듬히 만나고 그 사이를 네이비 · 금색 RENT 띠가 지나감, 아래 도시 이름 두 칸 (사용자 2026-12-22 「렌트카드 좀더 세련되게 · 조잡」)
   //   돈다발 · 큰 원 · 색 띠 · 같은 말 되풀이를 뺌. 손패에서는 왼쪽 위만 보이므로 두 그림을 위아래로 나눔. 만능은 여섯 도시 조각.
   function rentFace(id, c, opt, tag) {
     const all = c.colors === "*", d = all ? CC().ALL_RENT : CC().RENT;
     const ks = all ? ["G", "D", "F", "I", "C", "H"] : c.colors.split("");
-    const pic = ks.map((k, i) => `<i data-c="${k}" style="--i:${i}">${opt.bare ? "" : `<img src="${esc(CC().cover(k))}" alt="" decoding="async" draggable="false">`}${all ? "" : `<b>${esc(cityName(k))}</b>`}</i>`).join("");
+    const city = (k) => { const t = CC().set(k).title; return t.split(" ").map((w) => w[0] + w.slice(1).toLowerCase()).join(" "); };
+    const pic = opt.bare ? "" : ks.map((k, i) => `<i style="--i:${i}"><img src="${esc(CC().cover(k))}" alt="" decoding="async" draggable="false"></i>`).join("");
+    const names = all ? `<b class="cap-rn__any">모든 도시</b>` : ks.map((k) => `<b data-c="${k}"><i></i>${esc(city(k))}</b>`).join("");
     return open(tag, id, "cap-card--rent cap-rt cap-rn" + (all ? " cap-rn--all" : ""), opt, "", `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
       `<span class="cap-rn__head"><b>$${c.value}</b><span>${esc(d.name)}</span></span>` +
       `<span class="cap-rn__art">${pic}<em>RENT</em></span>` +
-      `<span class="cap-rn__desc">${all ? "한 도시를 골라 상대 1명에게" : "한 도시를 골라 임대료 받기"}</span></${tag}>`;
+      `<span class="cap-rn__names">${names}</span><span class="cap-rn__desc">${all ? "한 도시를 골라 상대 1명에게" : "한 도시를 골라 임대료 받기"}</span></${tag}>`;
   }
   function face(id, o) {
     const c = card(id), opt = o || {};
@@ -938,15 +943,15 @@
     tl.addEventListener("pointerleave", rest);
     tl.addEventListener("pointerup", (e) => { if (e.pointerType !== "mouse") rest(); });
   }
-  // 와일드 고르기: 색 선택 위에 손 · 초점을 올리면 큰 카드에서 고르지 않는 도시가 어두워짐
+  // 와일드 고르기: 색 선택 위에 손 · 초점을 올리면 그 색 도시가 위로 오게 카드만 돌려 보여 줌(Wild-V2 「선택한 쪽이 위」) — 놓으면 서버 확정 색으로 다시 그림
   function wildPeek(pk) {
-    const wd = pk.querySelector(".cap-card--zoom.cap-ww[data-ks]");
+    const wd = pk.querySelector(".cap-card--zoom.cap-wd[data-ks]");
     if (!wd) return;
-    const ks = wd.dataset.ks;
+    const ks = wd.dataset.ks, base = wd.classList.contains("is-flip");
     const show = (e) => {
       const tok = e.target.closest && e.target.closest(".cap-pick__tok[data-c]");
       const k = tok && tok.dataset.c;
-      if (k && ks.includes(k)) wd.dataset.peek = ks.indexOf(k); else delete wd.dataset.peek;
+      wd.classList.toggle("is-flip", k && ks.includes(k) ? k === ks[1] : base);
     };
     pk.addEventListener("pointerover", show);
     pk.addEventListener("focusin", show);
