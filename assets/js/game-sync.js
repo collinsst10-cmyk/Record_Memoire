@@ -47,7 +47,8 @@ JJ.gameSync = (function () {
     booting = (async () => {
       for (const f of ["firebase-app-compat.js", "firebase-auth-compat.js", "firebase-database-compat.js"]) await loadScript(SDK + f);
       const fb = window.firebase;
-      if (!fb.apps.length) fb.initializeApp(cfg);
+      // 캐피탈 딜 알림 · 음성이 이름 붙은 앱을 먼저 만들었어도 기본 앱은 따로 만들어야 함(apps.length 로 보면 건너뛰어 「No Firebase App」 오류)
+      if (!fb.apps.some((a) => a.name === "[DEFAULT]")) fb.initializeApp(cfg);
       const auth = fb.auth();
       await new Promise((r) => { const off = auth.onAuthStateChanged(() => { off(); r(); }); });
       const me = (JJ.cloud.user() || {}).email || "";
