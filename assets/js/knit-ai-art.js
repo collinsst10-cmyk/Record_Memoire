@@ -71,10 +71,11 @@
     const c = p.c, kind = p.t, tex = p.garter ? "garter" : p.granny ? "granny" : p.cable ? "cable" : p.cro ? "cro" : "st", o = { cables: [40, 50, 60], cell: 13, gx: 30.5, gy: 24 };
     if (p.s) Object.assign(o, { stripes: p.s, from: 34, gap: 6.4, th: 2.6 });
     if (p.fair) Object.assign(o, { fair: typeof p.fair === "string" ? p.fair : "fbf3dc", fy: 30 });
+    if (p.hood) { piece(g, "M36 22 Q30 -4 50 3 Q70 -4 64 22 Q50 34 36 22 Z", c, tex, o); g.save(); g.fillStyle = dark(c, 0.3); g.fill(new Path2D("M41 21 Q38 8 50 8 Q62 8 59 21 Q50 29 41 21 Z")); g.restore(); }
     const crop = kind === "crop" || p.crop, low = crop ? 68 : 82, wide = p.wide ? 3 : 0;
     const rib = (d) => piece(g, d, p.garter ? c : p.s && p.s !== "fff" ? c : c, p.garter ? "garter" : "rib");
     if (kind !== "vest") {
-      const tee = kind === "tee";
+      const tee = kind === "tee" || p.tee;
       for (const s of [1, -1]) {
         g.save(); if (s < 0) { g.translate(100, 0); g.scale(-1, 1); }
         if (tee) { piece(g, `M32 23 L${15 - wide} 43 L25 52 L32 45 Z`, c, tex, o); rib(`M${15 - wide} 43 L25 52 L23 54.5 L${12.8 - wide} 45.5 Z`); }
@@ -84,9 +85,13 @@
     }
     const L = 31 - wide, R = 69 + wide, v = p.v;
     const arm = kind === "vest" ? `M34 20 L40 17 ${v ? "L50 44 L60 17" : "Q50 31 60 17"} L66 20 Q63 34 ${R} 42 L${R + 0.6} ${low} Q50 ${low + 3} ${L - 0.6} ${low} L${L} 42 Q37 34 34 20 Z` : `M31.5 23 L40 18 ${v ? "L50 42 L60 18" : "Q50 28 60 18"} L68.5 23 L${R} 46 L${R + 0.6} ${low} Q50 ${low + 3} ${L - 0.6} ${low} L${L} 46 Z`;
-    piece(g, arm, c, tex, o);
+    piece(g, kind === "dress" ? "M31.5 23 L40 18 Q50 28 60 18 L68.5 23 L68 46 L67 52 Q74 70 80 86 Q50 93 20 86 Q26 70 33 52 L32 46 Z" : arm, c, tex, o);
+    if (p.cab) { g.save(); g.clip(new Path2D(arm)); texture(g, "cable", c, { cables: [41, 50, 59] }); g.restore(); }
+    if (p.yk) { g.save(); g.fillStyle = `#${p.yk}`; for (const [ry, n, r] of [[14, 9, 1], [23, 11, 2.3]]) for (let i = 0; i <= n; i++) { const a = Math.PI * (0.1 + (0.8 * i) / n), x = 50 + Math.cos(a) * (ry + 1.5), y = 17 + Math.sin(a) * ry; g.beginPath(); g.moveTo(x, y - r * 1.3); g.lineTo(x + r, y); g.lineTo(x, y + r * 1.3); g.lineTo(x - r, y); g.fill(); } g.restore(); }
+    if (kind === "dress") { rib("M19.6 84 Q50 91 80.4 84 L81.4 88 Q50 95 18.6 88 Z"); seam(g, "M33 52 Q50 56 67 52", c, 1.6); }
+    else
     rib(`M${L - 0.4} ${low - 5} Q50 ${low - 2} ${R + 0.4} ${low - 5} L${R - 0.6} ${low + 2} Q50 ${low + 5} ${L + 0.6} ${low + 2} Z`);
-    if (kind !== "vest") p.rag ? seam(g, `M40.5 19 L${L} 47 M59.5 19 L${R} 47`, c) : seam(g, `M31.5 23 L${L} 47 M68.5 23 L${R} 47`, c);
+    if (p.yk) { /* 이음선 없음 */ } else if (kind !== "vest") p.rag ? seam(g, `M40.5 19 L${L} 47 M59.5 19 L${R} 47`, c) : seam(g, `M31.5 23 L${L} 47 M68.5 23 L${R} 47`, c);
     if (kind === "turtle") { rib("M39 19 Q50 27 61 19 L60 8 Q50 12 40 8 Z"); }
     else if (v) { g.save(); g.strokeStyle = dark(c, 0.18); g.lineWidth = 3; g.lineJoin = "round"; g.stroke(new Path2D(kind === "vest" ? "M39.6 17 L50 44 L60.4 17" : "M39.6 18 L50 42 L60.4 18")); g.restore(); }
     else rib(kind === "vest" ? "M38.6 17.6 L41.8 15.6 Q50 27 58.2 15.6 L61.4 17.6 Q50 34 38.6 17.6 Z" : "M38.6 18.6 L41.6 16.4 Q50 25 58.4 16.4 L61.4 18.6 Q50 32 38.6 18.6 Z");
@@ -128,7 +133,7 @@
     coaster(g, p) { for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; const q = new Path2D(); q.ellipse(50 + Math.cos(a) * 26, 50 + Math.sin(a) * 26, 14, 11, a, 0, TAU); piece(g, q, p.c, "cro"); } const q = new Path2D(); q.arc(50, 50, 20, 0, TAU); piece(g, q, "ffffff", "cro"); dot(g, 50, 50, 9, "ef9a52", 1); },
     cloth(g, p) { piece(g, "M18 20 L82 20 L82 84 L18 84 Z", p.c === "ffffff" ? "fbf6ea" : p.c, "garter"); g.save(); g.strokeStyle = "#a8c6e7"; g.lineWidth = 2; g.strokeRect(23, 25, 54, 54); g.stroke(new Path2D("M18 20 Q8 10 14 8 Q22 8 18 20")); g.restore(); },
   };
-  for (const k of ["sweater", "cardigan", "tee", "crop", "turtle", "vest"]) G[k] = top;
+  for (const k of ["sweater", "cardigan", "tee", "crop", "turtle", "vest", "dress"]) G[k] = top;
   function mixHex(h, to, k) { const a = rgb(h), b = rgb(to); return a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, "0")).join(""); }
   function heart(g, x, y, r, c) { g.save(); g.fillStyle = `#${c}`; g.beginPath(); g.moveTo(x, y + r * 0.9); g.bezierCurveTo(x - r * 1.7, y - r * 0.2, x - r * 0.8, y - r * 1.3, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.8, y - r * 1.3, x + r * 1.7, y - r * 0.2, x, y + r * 0.9); g.fill(); g.restore(); }
 
