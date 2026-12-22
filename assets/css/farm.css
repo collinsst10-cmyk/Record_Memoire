@@ -251,7 +251,7 @@ button.fm-card { background: var(--fm-card) !important; padding: 10px 14px !impo
   .fm-sheet[open] { margin: auto 0 0; width: 100vw; height: 84dvh; border-radius: 28px 28px 0 0; }
   .fm-sheet:has(.fm-tell)[open] { max-height: 90dvh; }
   .fm-sheet__b { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
-  .fm-c { padding-right: 12px !important; }
+  .fm-lv, .fm-coin { padding-right: 12px !important; }
   .fm-bar { min-width: 40px; }
 }
 /* PC · 아이패드 · 휴대폰 가로: 창은 오른쪽에 붙여 농장이 계속 보이게 */
