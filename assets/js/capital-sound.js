@@ -249,13 +249,46 @@
      파일은 <audio> 로 흘려 들음(아래 v6.3.6 설명). */
   const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode", SET_KEY = "jj.capital.bgm.set";
   const TRACKS = [
+    // 사용자 「판권없는 배경음악」(v6.4.2) · 「무료 bgm 더 많이 · 듣기 좋은 거 많이」(v6.7.5) — archive.org CC0 · 퍼블릭 도메인 연주, 출처는 README.
+    // 종류별로 모아 둠(바흐 → 쇼팽 → 슈베르트 → 현악4중주 → 오케스트라). id 는 이 기기에 저장되므로 바꾸지 말 것.
+    // 바흐 피아노
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },
-    // v6.4.2 (사용자 「판권없는 배경음악 · 게임 분위기에 어울리는」) — archive.org 의 CC0 · 퍼블릭 도메인 연주, 출처는 README
+    { id: "var1", name: "골트베르크 변주곡 · 1변주", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var1.mp3" },
+    { id: "var7", name: "골트베르크 변주곡 · 7변주 (지그)", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var7.mp3" },
     { id: "var13", name: "골트베르크 변주곡 · 13변주", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var13.mp3" },
+    { id: "var14", name: "골트베르크 변주곡 · 14변주", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var14.mp3" },
+    { id: "var19", name: "골트베르크 변주곡 · 19변주", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var19.mp3" },
+    { id: "var30", name: "골트베르크 변주곡 · 30변주 쿼들리벳", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var30.mp3" },
+    // 쇼팽 피아노
     { id: "nocturne", name: "녹턴 Op.9 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op9-2.mp3" },
+    { id: "nocturne91", name: "녹턴 Op.9 No.1", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op9-1.mp3" },
+    { id: "nocturne151", name: "녹턴 Op.15 No.1", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op15-1.mp3" },
+    { id: "nocturne55", name: "녹턴 Op.55 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op55-2.mp3" },
     { id: "waltz", name: "왈츠 Op.64 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op64-2.mp3" },
+    { id: "waltz641", name: "왈츠 Op.64 No.1 「강아지 왈츠」", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op64-1.mp3" },
+    { id: "waltz701", name: "왈츠 Op.70 No.1", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op70-1.mp3" },
+    { id: "waltz69", name: "왈츠 Op.69 No.1 「이별」", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op69-1.mp3" },
+    { id: "waltzb21", name: "왈츠 A♭장조 (유작)", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-b21.mp3" },
+    // 슈베르트 피아노
+    { id: "schubert1", name: "피아노 소나타 D.664 · 1악장", by: "슈베르트 · 피아노 (Musopen)", src: "assets/audio/capital/schubert-d664-allegro.mp3" },
+    { id: "schubert", name: "피아노 소나타 D.664 · 안단테", by: "슈베르트 · 피아노 (Musopen)", src: "assets/audio/capital/schubert-d664-andante.mp3" },
+    // 현악4중주
+    { id: "lark1", name: "현악4중주 「종달새」 · 1악장", by: "하이든 · 현악4중주 (Musopen)", src: "assets/audio/capital/haydn-lark-allegro.mp3" },
+    { id: "lark2", name: "현악4중주 「종달새」 · 2악장 아다지오", by: "하이든 · 현악4중주 (Musopen)", src: "assets/audio/capital/haydn-lark-adagio.mp3" },
     { id: "lark", name: "현악4중주 「종달새」 · 미뉴에트", by: "하이든 · 현악4중주 (Musopen)", src: "assets/audio/capital/haydn-lark-menuetto.mp3" },
+    { id: "k465", name: "현악4중주 K.465 · 미뉴에트", by: "모차르트 · 현악4중주 (Musopen)", src: "assets/audio/capital/mozart-k465-menuetto.mp3" },
+    { id: "dvorak", name: "현악4중주 「아메리카」 · 1악장", by: "드보르자크 · 현악4중주 (Musopen)", src: "assets/audio/capital/dvorak-american-allegro.mp3" },
+    // 오케스트라
     { id: "figaro", name: "「피가로의 결혼」 서곡", by: "모차르트 · 오케스트라 (Musopen)", src: "assets/audio/capital/mozart-figaro-overture.mp3" },
+    { id: "flute", name: "「마술피리」 서곡", by: "모차르트 · 오케스트라 (Musopen)", src: "assets/audio/capital/mozart-magic-flute-overture.mp3" },
+    { id: "moz40", name: "교향곡 40번 · 1악장", by: "모차르트 · 오케스트라 (Musopen)", src: "assets/audio/capital/mozart-sym40-allegro.mp3" },
+    { id: "italian", name: "교향곡 4번 「이탈리아」 · 1악장", by: "멘델스존 · 오케스트라 (Musopen)", src: "assets/audio/capital/mendelssohn-italian-allegro.mp3" },
+    { id: "italian2", name: "교향곡 4번 「이탈리아」 · 2악장", by: "멘델스존 · 오케스트라 (Musopen)", src: "assets/audio/capital/mendelssohn-italian-andante.mp3" },
+    { id: "brahms2", name: "교향곡 2번 · 3악장", by: "브람스 · 오케스트라 (Musopen)", src: "assets/audio/capital/brahms-sym2-allegretto.mp3" },
+    { id: "brahms3", name: "교향곡 3번 · 3악장", by: "브람스 · 오케스트라 (Musopen)", src: "assets/audio/capital/brahms-sym3-allegretto.mp3" },
+    { id: "tchaik", name: "교향곡 6번 · 2악장 (5/4 왈츠)", by: "차이콥스키 · 오케스트라 (Musopen)", src: "assets/audio/capital/tchaikovsky-sym6-waltz.mp3" },
+    { id: "morning", name: "「페르 귄트」 · 아침", by: "그리그 · 오케스트라 (Musopen)", src: "assets/audio/capital/grieg-morning.mp3" },
+    { id: "anitra", name: "「페르 귄트」 · 아니트라의 춤", by: "그리그 · 오케스트라 (Musopen)", src: "assets/audio/capital/grieg-anitra.mp3" },
   ];
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();
