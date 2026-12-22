@@ -7,3 +7,5 @@
 - 중앙은행 그림은 가벼운 `central-bank.webp`(294KB)를 씀, 원본 PNG(3.6MB)는 남겨 둠.
 - #248(ChatGPT)이 먼저 병합되면 `config.js` 버전 · `index.html` 의 `?v=` 만 맞추면 됨.
 - 남은 확인: 실제 휴대폰에서 소리 · 손맛(준호).
+
+- 장기전 단계 배경: `board/city-{boom,heat}.webp`, 규칙은 `capital-map.css` 맨 아래(`.cap-tbl__city` · `.cap-stagefx > u`). 전환 2.5초 동안은 카드 2장 고르기 창을 숨김.

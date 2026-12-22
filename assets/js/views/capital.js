@@ -669,7 +669,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"></i>` : ""}
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__city is-boom"></i><i class="cap-tbl__city is-heat"></i><i class="cap-tbl__aura"></i>` : ""}
         <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -1516,7 +1516,7 @@
     const want = !!(g && S.open);
     document.documentElement.classList.toggle("is-capital-play", want);
     if (!want) { stopReserve(); if (S.layer) { S.layer.remove(); S.layer = null; } return; }
-    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; }
+    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; S.cityArt=["boom","heat"].map((k)=>{ const im=new Image(); im.src=`assets/img/capital/board/city-${k}.webp`; return im; }); }
     if (!S.layer) {
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
@@ -1570,7 +1570,7 @@
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
     const name=["성장기","호황기","과열기"][stage];
-    node.innerHTML=`<i></i><div><b data-t="${name}">${[...name].map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join("")}</b></div>`;
+    node.innerHTML=`${stage ? "<u></u>" : ""}<i></i><div><b data-t="${name}">${[...name].map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join("")}</b></div>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
     S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:700);

@@ -919,3 +919,19 @@
 
 /* 장기전 인프라 메달 테두리도 다른 도시처럼 제 색(올리브)으로 — 사용자 「공항 인프라 색 달리하자」 */
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-grp[data-c="J"]:not(.is-full) .cap-tok:not(.is-wild) { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
+
+/* ---------- 장기전 단계별 도시 배경 (사용자 2026-12-22 「단계 변화 · 단계 변했을 때 배경이 달라지는 부분에 쓸 걸 만들어보자」) ----------
+ * 성장기 = 네이비 가죽 판 그대로, 호황기 = 금빛 야경, 과열기 = 붉게 타는 하늘. 그림 board/city-{boom,heat}.webp (README).
+ * 전환 때는 그림이 화면 가득 또렷하게(<u>), 끝나면 판 안에 어둡게 가라앉아 카드가 먼저 보이게. 움직임은 opacity · transform 만. */
+.cap-tbl > .cap-tbl__city { inset: var(--fr); border-radius: calc(var(--fr) * .5); opacity: 0; background: center 62% / cover no-repeat; transition: opacity 1.6s cubic-bezier(.4, 0, .2, 1); }
+.cap-tbl__city.is-boom { background-image: linear-gradient(rgba(12, 22, 44, .3), rgba(12, 22, 44, .3)), url("../img/capital/board/city-boom.webp"); }
+.cap-tbl__city.is-heat { background-image: linear-gradient(rgba(16, 12, 26, .34), rgba(16, 12, 26, .34)), url("../img/capital/board/city-heat.webp"); }
+.cap-play.is-map[data-tone="1"] .cap-tbl__city.is-boom { opacity: .62; }
+.cap-play.is-map[data-tone="2"] .cap-tbl__city.is-heat { opacity: .58; }
+.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/board/city-boom.webp") center 60% / cover no-repeat; animation: cap-stage-city 2.5s cubic-bezier(.2, .6, .2, 1) both; }
+.cap-stagefx.is-s2 > u { background-image: url("../img/capital/board/city-heat.webp"); }
+@keyframes cap-stage-city { from { transform: scale(1.12); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cap-stagefx > u { animation: none; } .cap-tbl > .cap-tbl__city { transition: none; } }
+/* 단계 전환이 도는 2.5초 동안은 「카드 2장 선택」 창을 통째로 비워 도시 그림 · 단계 글자를 가리지 않게 — 끝나면 draftIn 과 함께 나타남 */
+.cap-play.is-map .cap-offer.is-draft { transition: opacity .3s ease; }
+.cap-play.is-map.is-staging .cap-offer.is-draft { opacity: 0; pointer-events: none; transition: none; }
