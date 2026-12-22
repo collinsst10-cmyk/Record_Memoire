@@ -264,12 +264,14 @@
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border-radius: calc(var(--pw) * .22); border: max(2px, calc(var(--pw) * .05)) solid transparent;
   font: 700 calc(var(--pw) * .42) / 1 "Gowun Batang", serif; letter-spacing: 0; text-indent: 0; gap: 0; white-space: normal;
 }
-.cap-end__tx { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
+/* 한 글자씩 아래로 쌓음 — 세로쓰기(writing-mode)는 기기 글꼴에 따라 글자가 아래로 밀려 못에 겹침 */
+.cap-end__tx { display: block; width: 1em; letter-spacing: 0; line-height: 1.04; text-align: center; white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
 /* 리벳은 위아래 끝에 따로 — 글자 사이를 벌리지 않게 */
 .cap-play.is-map .cap-end__f .cap-end__rv { position: absolute; left: 50%; margin-left: calc(clamp(5px, .9svh, 9px) * -.5); }
 .cap-play.is-map .cap-end__f .cap-end__rv:first-child { top: calc(var(--pw) * .16); }
 .cap-play.is-map .cap-end__f .cap-end__rv:last-child { bottom: calc(var(--pw) * .16); }
-.cap-play.is-map .cap-end__f small { font: inherit; font-size: .62em; letter-spacing: 0; text-indent: 0; opacity: .85; text-combine-upright: all; }
+.cap-play.is-map .cap-end__f small { font: inherit; font-size: .86em; letter-spacing: 0; text-indent: 0; display: block; margin: .3em -1em 0; white-space: nowrap; }
+.cap-end__f:has(small) .cap-end__rv { visibility: hidden; }   /* 버릴 장수(0/2)를 못이 가리지 않게 */
 .cap-play.is-map .cap-end__f--a {
   background:
     linear-gradient(90deg, rgba(255, 255, 255, .4), transparent 40%, transparent 60%, rgba(120, 80, 10, .3)) padding-box,
@@ -715,7 +717,7 @@
   position: absolute; right: var(--edge-x); top: max(8px, env(safe-area-inset-top));
   background: #ffe292; color: #18314b; padding: 10px 14px; border: none; border-radius: 24px;
 }
-.cap-view__raze { left: var(--edge-x); right: auto; background: #9A2C34; color: #FFF7D6; }   /* 장기전 도시 파괴(2026-12-22) — 색상 변경과 겹치지 않게 왼쪽 위 */
+.cap-view__raze { left: var(--edge-x); right: auto; background: rgb(16 24 42 / .92); color: #F3E3BC; box-shadow: 0 0 0 1px rgb(214 178 104 / .7); }   /* 장기전 도시 파괴(2026-12-22) — 색상 변경과 겹치지 않게 왼쪽 위 */
 @media (max-aspect-ratio: 13/10) {
   .cap-view:has(.cap-view__edit) { --edge-y: max(56px, calc(env(safe-area-inset-top) + 54px), calc(env(safe-area-inset-bottom) + 22px)); }
 }
