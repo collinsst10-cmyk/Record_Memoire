@@ -6,7 +6,8 @@ import bpy, bmesh
 from mathutils import Matrix, Vector, Euler
 from mathutils.bvhtree import BVHTree
 
-PLAIN, LEAF, GLOW = 255, 128, 0   # 색의 알파 칸: 보통 · 계절 따라 색이 바뀌는 잎 · 밤에 빛나는 곳
+PLAIN, GLOSS, FUZZ, LEAF, GLOW = 255, 230, 205, 128, 0   # 색의 알파 칸: 보통 · 반들반들(과일 · 눈동자 · 도자기) · 보송보송(털 · 머리카락) · 계절 따라 색이 바뀌는 잎 · 밤에 빛나는 곳
+SHINY = {'#3a3340', '#ffffff'}   # 눈동자 · 눈 속 반짝임처럼 작은 공은 늘 반들반들
 
 
 def rgb(h):
@@ -38,6 +39,7 @@ class Model:
     def add(self, bm, col, kind=PLAIN, sway=None, top=None, sharp=38, m=None):
         """col 아래 색 · top 위 색(없으면 같음) · sway(y) → 0~1 바람에 흔들리는 정도"""
         if m is not None: bm.transform(m)
+        if kind == PLAIN and getattr(self, 'fuzzy', False) and getattr(self, '_fusing', False): kind = FUZZ
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         self.parts.append((bm, rgb(col), rgb(top or col), kind, sway, sharp))
         return self
@@ -53,6 +55,7 @@ class Model:
     def ball(self, r, at, col, rot=(0, 0, 0), seg=16, **k):
         if isinstance(r, (int, float)): r = (r,) * 3
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(6, seg * 2 // 3), radius=1, matrix=Matrix.Rotation(math.pi / 2, 4, 'X'))
+        if max(r) < .04 and col.lower() in SHINY and 'kind' not in k: k['kind'] = GLOSS
         return self.add(bm, col, m=xf(at, rot, r), sharp=180, **k)
 
     def cyl(self, r, h, at, col, rot=(0, 0, 0), top_r=None, seg=14, bev=.02, **k):
@@ -102,7 +105,8 @@ class Model:
             def dec(o):
                 x = o.modifiers.new('d', 'DECIMATE'); x.ratio = keep / tris
             bm = mods(bm, [dec])
-        return self.add(bm, col, m=m, sharp=180, **k)
+        self._fusing = True; self.add(bm, col, m=m, sharp=180, **k); self._fusing = False
+        return self
 
     def leaf(self, w, l, at, col, turn=0, lean=40, bend=40, thick=.012, n=5, fold=.25, **k):
         """잎 하나: turn 방향(도) · lean 처음 기울기(위=0) · bend 끝으로 갈수록 더 눕는 정도"""
