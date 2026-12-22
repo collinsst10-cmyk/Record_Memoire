@@ -151,7 +151,7 @@ JJ.views.farm = (function () {
     }
     function playGo(g) {
       if (game) return; SOUND.play("tap");
-      const o = { who: ["junho", "joan"][me], kinds: Object.keys(E.CROPS).filter((c) => E.CROPS[c].lv <= E.level(S) + 6).concat(["apple", "peach", "egg"]), src: (k) => `assets/farm/icons/${k}.webp${V}`, play: (k) => SOUND.play(k), onEnd(n, miss) {
+      const o = { who: ["junho", "joan"][me], kinds: Object.keys(E.CROPS).filter((c) => E.CROPS[c].lv <= E.level(S) + 6).concat(["apple", "peach", "egg"]), src: (k) => `assets/farm/icons/${k}.webp${V}`, play: (k) => SOUND.play(k), onQuit() { game = null; }, onEnd(n, miss) {
         game = null; const paid = E.gamesLeft(S, me, now()) > 0, got = Math.min(n, E.GAMES[g].max);
         if (!send({ k: "play", g, n })) return; SOUND.play("level");
         pop(`${pic(E.GAMES[g].icon, "fm-big")}<h2>${g === "match" ? (miss ? `${miss + 8}번 만에 다 찾았어요` : "한 번도 안 틀렸어요!") : `${n}개 받았어요`}</h2><p class="fm-sum">${paid ? pic("coin") + got : ""}</p>${paid ? "" : "<p>오늘 코인은 다 받았어요</p>"}`, [["한 번 더", "play-" + g], ["그만하기", ""]]);

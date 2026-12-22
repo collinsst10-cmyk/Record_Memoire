@@ -52,7 +52,7 @@ JJ.farmPlay = (function () {
       if (done) return; done = true; cancelAnimationFrame(raf);
       el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", point); el.removeEventListener("click", quit); window.removeEventListener("keydown", key); window.removeEventListener("keyup", key); window.removeEventListener("resize", size);
       el.classList.add("is-out"); setTimeout(() => el.remove(), 260);
-      if (!quitNow) o.onEnd(n);
+      if (quitNow) o.onQuit && o.onQuit(); else o.onEnd(n);
     }
     raf = requestAnimationFrame(frame);
     return () => end(true);
@@ -74,7 +74,7 @@ JJ.farmPlay = (function () {
       if (cards[a.dataset.i] === cards[b.dataset.i]) { a.classList.add("is-ok"); b.classList.add("is-ok"); a.disabled = b.disabled = true; nEl.textContent = ++got; o.play && o.play("pop"); if (got === 8) { lock = true; timer = setTimeout(() => end(false), 700); } }
       else { miss++; lock = true; timer = setTimeout(() => { a.classList.remove("is-up"); b.classList.remove("is-up"); lock = false; }, 750); }
     }
-    function end(quitNow) { if (done) return; done = true; clearTimeout(timer); el.removeEventListener("click", click); el.classList.add("is-out"); setTimeout(() => el.remove(), 260); if (!quitNow) o.onEnd(Math.max(8, 40 - miss * 2), miss); }
+    function end(quitNow) { if (done) return; done = true; clearTimeout(timer); el.removeEventListener("click", click); el.classList.add("is-out"); setTimeout(() => el.remove(), 260); if (quitNow) o.onQuit && o.onQuit(); else o.onEnd(Math.max(8, 40 - miss * 2), miss); }
     el.addEventListener("click", click);
     return () => end(true);
   }
