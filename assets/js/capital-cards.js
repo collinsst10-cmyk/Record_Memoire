@@ -128,6 +128,8 @@
   function tint(name, ext) { return IMG + name + (TINT[name] ? "-" + TINT[name] + ".webp" : ext); }
   function longArt(n) { return tint("long-" + n, ".jpg"); }
   function cover(k) { var s = SETS[k]; return s ? tint(s.cards[0][0], k > "J" ? ".jpg" : ".webp") : null; }
+  // 만능 와일드의 도시 칸 그림(작은 흑백 · 색은 CSS 가 입힘)
+  function tile(k) { return IMG + "tile/" + SETS[k].group + ".webp"; }
   var slug = function (k) { return SETS[k].group; };
   // 카드 한 장 → 디자인 하나. 같은 디자인(중복 카드)은 같은 key · 같은 에셋.
   //   status: final = 사용자 그림(확정) · coded = 코드로 그린 확정 레이아웃 · temp = 임시(그림 요청 중)
@@ -172,7 +174,7 @@
     SETS: SETS,
     ACTIONS: ACTIONS,
     MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
-    cover: cover, longArt: longArt, design: design, manifest: manifest, wild: wild, rent: rent,
+    cover: cover, tile: tile, longArt: longArt, design: design, manifest: manifest, wild: wild, rent: rent,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
     name: function (core, id) {

@@ -8,8 +8,8 @@
 | 부동산 | 28 | 28 | 카드 앞면 통째 `art/card/{도시-번호}.webp` 600×900 + 랜드마크 그림 `art/{도시-번호}.webp` 619px(메달 · 와일드 반쪽) — 사용자 Property28-v2.zip(2026-12-20, v6.2.4). 글꼴(Cormorant Italic · Pretendard)은 그림 안에 있어 따로 불러오지 않음. 코드 앞면은 그림 실패 시만 | 확정 |
 | 액션 | 10 | 34 | `actions/card/{동물}.webp` 카드 앞면 통째 600×900 (Memoire-Action10.png, v6.2.2) · `actions/{동물}.webp` 동물 그림(건물 표 · 실패 시 예전 앞면) | 확정 |
 | 돈 $1~$10 | 6 | 20 | 사용자 그림 `money/money-{값}.webp`(410×590, 2026-12-20) — 못 불러오면 코드 은행권 | 완성(그림) |
-| 와일드(두 색) | 7 | 9 | 카드 앞면 통째 `wild/card/wild-{도시}-{도시}.webp` 600×900 (Wild-V2.zip, 2026-12-20, v6.3.2) — 첫 색이 위 0°, 둘째 색이 위면 180° 돌림. 메달은 지금 색 도시 그림 + 와일드 금테. 코드 앞면은 그림 실패 시만 | 확정 |
-| 만능 와일드 | 1 | 2 | 카드 앞면 통째 `wild/card/wild-all.webp`(돌리지 않음) · 가운데 그림 `wild/all-wild.webp`(실패 시 코드 앞면) | 확정 |
+| 와일드(두 색) | 7 | 9 | 코드 앞면(`.cap-ww`, 2026-12-22): 두 도시 색 면 + 옅은 대표 그림 + 금색 WILD 띠. 예전 통째 그림 `wild/card/` 은 안 쓰지만 보관 | 확정 |
+| 만능 와일드 | 1 | 2 | 코드 앞면: 고를 수 있는 모든 도시 목록, 칸 그림 `art/tile/{도시}.webp`(대표 그림을 작은 흑백으로 자른 것). 예전 `wild/all-wild.webp` 는 보관 | 확정 |
 | 임대료(두 색) | 5 | 10 | 카드 앞면 통째 `rent/card/rent-{도시}-{도시}.webp` 600×900 (Memoire-Rent-Back.zip, 2026-12-20, v6.3.4) — 금액 · RENT 원 · 대상 · 설명이 그림 안. 코드 앞면은 그림 실패 시만 | 확정 |
 | 만능 임대료 | 1 | 3 | 카드 앞면 통째 `rent/card/rent-all.webp` (같은 ZIP) — 코드 앞면은 그림 실패 시만 | 확정 |
 | 새 액션(경매 · 보험 · 철거) | 3 | 6 | 카드 앞면 통째 `actions/card/{auction,guard,demolish}.webp` 600×900 + 동물 그림 `actions/{owl,hedgehog,rhino}.webp` 768px (사용자 Memoire-Capital.zip, 2026-12-20) — 통째 그림 이름은 `capital-cards.js` 의 `cardArt` | 확정 |

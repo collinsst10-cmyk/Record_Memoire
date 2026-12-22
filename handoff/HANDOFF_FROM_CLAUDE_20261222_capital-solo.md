@@ -12,5 +12,4 @@
 - 단계별 판 효과: 새 `capital-aura.js`(작은 WebGL 캔버스, 어두운 바탕 + 가장자리 빛). 갈색 · 와인 가죽은 사용자 「촌스럽다」로 뺌.
 - 판 7칸 제한을 색 종류 → 묶음 수로 고침(`capital-core.js` + 복사본) → **배포 때 Apps Script · Functions 도 바뀜**.
 - 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림 `art/*-teal.webp` · `*-olive.webp`(원본 보존, `capital-cards.js` 의 `tint`).
-- 임대료 카드 앞면 다시(`rentFace` · `.cap-rn`): 두 도시 그림 + 네이비 RENT 띠. 돈다발 · 큰 원은 뺌(사용자 「조잡」).
-- 와일드 카드 앞면 다시(`wildFace` · `.cap-ww`): 두 도시 비스듬히 반씩 + 금테 + 돌리기 동전, 손패에서도 두 도시가 다 보임. 임대료는 네이비 바탕 + 큰 RENT(부동산과 구분). 예전 `wild/card/` 통째 그림은 안 씀(파일은 둠).
+- 임대료(`rentFace` · `.cap-rn`) · 와일드(`wildFace` · `allWildFace` · `.cap-ww`) 앞면 다시: 도시 색 면이 먼저, 그림은 옅게, 이름 크게. 임대료 = 네이비 틀 + RENT 띠, 와일드 = 금테 + WILD 띠, 만능 와일드 = 도시 목록. 돌리기 · 뒤집힌 글자는 없앰(사용자 요청).
