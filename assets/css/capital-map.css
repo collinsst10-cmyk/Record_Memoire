@@ -914,7 +914,7 @@
 .cap-card.cap-rn { display: grid; grid-template-rows: 13% minmax(0, 1fr) 12% 10%; padding: 0; overflow: hidden; background: #14213c; color: #f8e6b4; box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #c9a257, 0 6px 14px -8px rgba(0, 0, 0, .6); }
 .cap-card.cap-rn::before, .cap-card.cap-rn::after { display: none; }
 .cap-rn__head { display: flex; align-items: center; gap: calc(var(--cw) * .035); padding: 0 calc(var(--cw) * .03); font: 700 calc(var(--cw) * .092) / 1 "Gowun Batang", serif; white-space: nowrap; }
-.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: linear-gradient(#f9e2a2, #d9ae55); color: #14213c; font: 700 max(7.5px, calc(var(--cw) * .08)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: linear-gradient(#f9e2a2, #d9ae55); color: #14213c; font: 700 calc(var(--cw) * .08) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
 .cap-rn__art { position: relative; min-height: 0; overflow: hidden; background: #16243f; }
 .cap-rn__art > i { position: absolute; inset: 0; }
 .cap-rn__art > i img { position: absolute; left: 0; width: 100%; height: 60%; object-fit: cover; }
@@ -954,10 +954,10 @@
 .cap-ww__art { position: absolute; inset: 38% 0 0; }
 .cap-ww__art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; user-select: none; -webkit-user-drag: none; }
 .cap-ww__band { position: absolute; inset: 0 0 auto; height: 22%; display: flex; align-items: center; gap: calc(var(--cw) * .04); padding: 0 calc(var(--cw) * .04); color: var(--cap-on); }
-.cap-ww__badge { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); border-radius: 50%; background: #fffaf0; color: #1d2436; font: 700 max(7.5px, calc(var(--cw) * .084)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__badge { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); border-radius: 50%; background: #fffaf0; color: #1d2436; font: 700 calc(var(--cw) * .084) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
 .cap-ww__city { color: inherit; font: italic 700 calc(var(--cw) * .115) / 1 "Cormorant Garamond", Georgia, serif; white-space: nowrap; }
 .cap-ww__rent { position: absolute; inset: 21% 0 auto; height: 16%; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--cw) * .06); color: var(--cap-on); }
-.cap-ww__rent b { color: inherit; padding: .16em .5em; border-radius: 99px; font: 700 max(8px, calc(var(--cw) * .088)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__rent b { color: inherit; padding: .16em .5em; border-radius: 99px; font: 700 calc(var(--cw) * .088) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
 .cap-ww__rent b:last-child { background: #fffaf0; color: #1d2436; }
 /* 짧은 판의 인프라(흰색)에서도 금액 알약이 보이게 */
 .cap-ww__half[data-c="J"] .cap-ww__badge, .cap-ww__half[data-c="J"] .cap-ww__rent b:last-child { box-shadow: 0 0 0 max(.75px, calc(var(--cw) * .006)) rgba(29, 36, 54, .55); }
@@ -973,3 +973,6 @@
 @media (prefers-reduced-motion: reduce) { .cap-ww__in { transition: none; } .cap-ww.is-turning .cap-ww__in { animation: none; } }
 /* 네이비 바탕에서도 뉴욕 색 줄이 보이게 */
 .cap-rn__names b > i { box-shadow: 0 0 0 max(.5px, calc(var(--cw) * .004)) rgba(255, 246, 214, .55); }
+/* 휴대폰 손패에서만 글자 최소 크기 — 기록 줄의 작은 카드에 걸면 임대료가 넘침 */
+.cap-hand .cap-ww__badge, .cap-hand .cap-rn__head b { font-size: max(7.5px, calc(var(--cw) * .084)); }
+.cap-hand .cap-ww__rent b { font-size: max(8px, calc(var(--cw) * .088)); }
