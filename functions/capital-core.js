@@ -57,6 +57,12 @@ var CapitalCore = (function () {
     insured: { rent:1, debt:1, bday:1, steal:1, swap:1, buyout:1, demolish:1 },
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
     // ---- 장기전 도시 7종 제한 (사용자 2026-12-21 「7종으로 제한하자」 · 넘치는 카드는 「1번」 손패로) ----
+    // 장기전 단계 [성장기, 호황기, 과열기] — 시작 조건은 advance()(둘이 합친 세트 수). 규칙은 두 사람에게 똑같이:
+    // 뒤처진 사람에게 이점을 주지 않고(사용자 2026-12-22 「어드밴티지를 주면 안 된다」), 단계가 오를수록 판이 크게 움직여 언제든 뒤집힐 수 있게.
+    stagePlays: [3, 3, 4],              // 한 턴에 쓸 수 있는 장수
+    crack: [false, false, true],        // 완성 세트에서도 강탈 · 맞교환할 수 있음
+    bankOver: 10, bankPct: [0, 30, 40], // 차례를 시작할 때 bankOver 를 넘는 돈에서 중앙은행이 떼는 비율(%, 올림) — 인프라를 완성했으면 안 냄
+    levy: [0, 1, 2],                    // 채권 회수 · 생일을 낼 때 더 내는 돈 — 받는 사람은 원래 금액만, 늘어난 만큼은 중앙은행(현금에서만)
     cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
   };
 
@@ -108,7 +114,7 @@ var CapitalCore = (function () {
     ['hotel', '호텔', 2, 4],        // 106장 기준 임시값
     // ['auction', '경매', 2, 2],   // 사용자 2026-12-20 「경매는 어렵다 · 다음에 넣자」 → 덱에서 뺌(규칙 코드는 그대로 둠)
     ['guard', '보험', 2, 3],        // 내 앞에 깔아 두면 다음 내 턴 전까지 첫 직접 공격을 자동 방어
-    ['demolish', '철거', 2, 3],     // 상대 미완성 세트의 부동산 한 장 또는 건물 하나를 부숨(버린 덱으로)
+    ['demolish', '파괴', 2, 3],     // 상대 미완성 세트의 부동산 한 장 또는 건물 하나를 부숨(버린 덱으로)
   ];
   var ATTACKS = { rent: 1, debt: 1, bday: 1, steal: 1, swap: 1, buyout: 1, demolish: 1 };
 
@@ -261,15 +267,28 @@ var CapitalCore = (function () {
     if (entry) return Math.ceil(excess*(stage===1?20:30)/100);
     return Math.max(0,Math.min(stage===1?3:5,Math.ceil(excess*(stage===1?10:15)/100))-(infra?1:0));
   }
+  // 지금 단계에서 돈을 낼 때 중앙은행이 더 떼는 금액 — 화면(view)에서도 그대로 씀
+  function levy(st) { return stageRule(st, 'levy') || 0; }
+  // 차례 시작에 중앙은행이 떼는 돈
+  function tax(st, seat) {
+    var pct = stageRule(st, 'bankPct');
+    if (!pct || (st.sets ? st.sets[seat] : fullColors(st, seat)).indexOf('J') >= 0) return 0;
+    return Math.ceil(Math.max(0, st.economy.cash[seat] - RULES.bankOver) * pct / 100);
+  }
+  // 새 장기전(draft)의 지금 단계 규칙 하나 — 다른 모드 · 파이널 라운드에서는 null
+  function stageRule(st, key) {
+    var e = st.economy;
+    return e && e.draft && e.remaining === null ? RULES[key][e.stage] : null;
+  }
   function collect(st, seat, entry) {
-    var e = st.economy, amount = fee(e.cash[seat],e.stage,entry,fullColors(st,seat).indexOf('J')>=0);
+    var e = st.economy, amount = e.draft ? tax(st,seat) : fee(e.cash[seat],e.stage,entry,fullColors(st,seat).indexOf('J')>=0);
     change(st,seat,-amount,entry?'stage':'fee');
     e.collected += amount;
     return amount;
   }
   function upkeep(st, seat, now) {
     var e = st.economy, airport = 0;
-    if (e.exempt[seat]) e.exempt[seat]=false;
+    if (e.exempt[seat] && !e.draft) e.exempt[seat]=false;
     else {
       var cost=collect(st,seat,false);
       if (cost) emit(st,now,'fee',{seat:seat,amount:cost});
@@ -286,6 +305,7 @@ var CapitalCore = (function () {
     var stage=e.draft ? (a+b>=6 || Math.max(a,b)>=4 ? 2 : a+b>=3 ? 1 : 0) : a+b>=4 || Math.max(a,b)>=3 ? 2 : a+b>=2 ? 1 : 0;
     if (stage<=e.stage) return;
     e.stage=stage;
+    if (e.draft) { emit(st,now,'stage',{stage:stage}); return; }   // 돈은 다음 차례부터 tax 로만
     e.exempt=[true,true];
     var amounts=[collect(st,0,true),collect(st,1,true)];
     emit(st,now,'stage',{stage:stage,amounts:amounts});
@@ -358,6 +378,7 @@ var CapitalCore = (function () {
   function passTurn(st,seat,now) {
     var e=st.economy;
     var entry;
+    if(claimWin(st,1-seat,now)) return;
     if(e && e.remaining===null) entry=advance(st,now);
     else if(e && st.turn.final && --e.remaining===0) return settle(st,now);
     startTurn(st,1-seat,now,entry);
@@ -368,6 +389,7 @@ var CapitalCore = (function () {
       emit(st,now,"guardExpired",{seat:seat,card:expired});
     }
     st.turn = { seat: seat, plays: 0, n: (st.turn ? st.turn.n : 0) + 1, deadline: RULES.turnMs ? now + RULES.turnMs : 0 };
+    if (stageRule(st, 'stagePlays')) st.turn.max = stageRule(st, 'stagePlays');
     emit(st, now, 'turn', { seat: seat, n: st.turn.n });
     if (st.economy) {
       if (st.economy.remaining!==null) { st.turn.final=true; return; }
@@ -440,7 +462,28 @@ var CapitalCore = (function () {
     st.field[seat].forEach(function (g) { if (complete(g)) set[g.color] = 1; });
     return Object.keys(set);
   }
+  /* 장기전 마지막 턴(사용자 2026-12-22 「시타델처럼 5개 다 지으면 상대 턴도 기다려주자」):
+   * 목표 세트를 채워도 바로 끝나지 않고, 상대의 턴이 끝나 내 차례가 돌아왔을 때도 지키고 있으면 승리(passTurn 의 claimWin).
+   * 그때 둘 다 채웠으면 settle 의 순서(세트 → 현금 → 건물 → 부동산 장수). 그 사이 세트가 깨지면 경기는 이어짐. economy.last = 먼저 채운 자리 */
+  function reached(st, seat) { return fullColors(st, seat).length >= modeOf(st).setsToWin; }
+  function lastTurn(st, now) {
+    var e = st.economy;
+    if (e.last != null && !reached(st, e.last)) e.last = null;
+    if (e.last != null) return;
+    var who = [st.turn.seat, 1 - st.turn.seat].filter(function (s) { return reached(st, s); })[0];
+    if (who == null) return;
+    e.last = who;
+    emit(st, now, 'lastTurn', { seat: who });
+  }
+  function claimWin(st, next, now) {
+    if (!st.economy || !st.economy.draft || !reached(st, next)) return false;
+    if (reached(st, 1 - next)) { settle(st, now); return true; }
+    st.phase = 'over'; st.winner = next; st.pending = null;
+    emit(st, now, 'win', { seat: next, colors: fullColors(st, next) });
+    return true;
+  }
   function checkWin(st, order, now) {
+    if (st.economy && st.economy.draft) { lastTurn(st, now); return false; }
     for (var i = 0; i < order.length; i++) {
       if (fullColors(st, order[i]).length >= modeOf(st).setsToWin) {
         st.phase = 'over'; st.winner = order[i]; st.pending = null;
@@ -451,9 +494,9 @@ var CapitalCore = (function () {
     return false;
   }
 
-  /* ---------- 장기전 판 7칸 제한 · 매각 (사용자 2026-12-21, 묶음 수로 셈 2026-12-22) ----------
+  /* ---------- 장기전 판 7칸 제한 · 파괴 (사용자 2026-12-21, 묶음 수로 셈 2026-12-22) ----------
    * 내 손에서 새 색을 놓을 때만 막고, 강탈 · 맞교환 · 매수 · 지불로 받은 8종째 카드는 판 대신 받는 사람 손패로.
-   * 매각 = 행동 1번으로 내 미완성 도시 하나를 통째로 은행에(카드 가치만큼, 와일드도). 완성 세트는 매각 불가. */
+   * 파괴(raze) = 행동 1번으로 내 미완성 도시 하나를 통째로 버린 덱에(돈은 안 받음 — 사용자 2026-12-22 「은행에 넣는 건 오히려 좋다, 그냥 파괴」). 완성 세트는 파괴 불가. */
   function cityCap(st) { return st.mode === 'long' ? RULES.cityMax : 0; }
   function cityTypes(st, seat) {
     var set = {};
@@ -485,18 +528,18 @@ var CapitalCore = (function () {
     emit(st, now, 'toHand', { seat: seat, card: id, color: color });
     return null;
   }
-  function sell(st, seat, cmd, now) {
-    if (!cityCap(st)) fail('bad_move', '매각은 장기전에서만 할 수 있어요.');
+  function raze(st, seat, cmd, now) {
+    if (!cityCap(st)) fail('bad_move', '파괴는 장기전에서만 할 수 있어요.');
     var g = findGroup(st, seat, cmd.group);
-    if (!g || !g.cards.length) fail('bad_move', '매각할 내 도시를 골라 주세요.');
-    if (complete(g)) fail('bad_move', '완성 세트는 매각할 수 없어요.');
+    if (!g || !g.cards.length) fail('bad_move', '파괴할 내 도시를 골라 주세요.');
+    if (complete(g)) fail('bad_move', '완성 세트는 파괴할 수 없어요.');
     usePlays(st, 1);
-    var ids = g.cards.slice(), total = sum(ids);
+    var ids = g.cards.slice();
     st.field[seat].splice(st.field[seat].indexOf(g), 1);
-    ids.forEach(function (id) { deposit(st, seat, id); });
-    if (g.house != null) deposit(st, seat, g.house);
-    if (g.hotel != null) deposit(st, seat, g.hotel);
-    emit(st, now, 'sell', { seat: seat, group: g.id, color: g.color, cards: ids, total: total });
+    st.discard = st.discard.concat(ids);
+    if (g.house != null) st.discard.push(g.house);
+    if (g.hotel != null) st.discard.push(g.hotel);
+    emit(st, now, 'raze', { seat: seat, group: g.id, color: g.color, cards: ids });
   }
 
   /* ---------- 지불 자산 ---------- */
@@ -647,7 +690,11 @@ var CapitalCore = (function () {
       if (st.economy) {
         var cash=moveCash(st,tg,a.amount,a.type);
         if(cash) emit(st,now,'pay',{from:tg,to:att,cards:[],total:cash,amount:a.amount,cash:true});
-        if(cash===a.amount) return;
+        if(cash===a.amount) {
+          var cut=Math.min(a.type==='rent' ? 0 : levy(st),balance(st,tg));   // 중앙은행 몫은 남은 현금에서만 — 부동산으로는 받지 않음
+          if(cut) { change(st,tg,-cut,'levy'); st.economy.collected+=cut; emit(st,now,'levy',{seat:tg,amount:cut}); }
+          return;
+        }
         a=Object.assign({},a,{amount:a.amount-cash});
       }
       if (!as.bank.length && !as.field.length) { emit(st, now, 'nothingToPay', { seat: tg, amount: a.amount }); return; }
@@ -712,7 +759,7 @@ var CapitalCore = (function () {
   }
 
   /* ---------- 명령 ---------- */
-  // cmd: { t: 'pick'|'play'|'arrange'|'sell'|'respond'|'bid'|'pay'|'end'|'resign', ... }
+  // cmd: { t: 'pick'|'play'|'arrange'|'raze'|'respond'|'bid'|'pay'|'end'|'resign', ... }
   function apply(st, seat, cmd, now) {
     var r = apply0(st, seat, cmd, now);
     clock(st, now);   // 명령으로 공격 · 지불이 열리거나 닫혔으면 차례 시계를 멈추거나 다시
@@ -755,7 +802,7 @@ var CapitalCore = (function () {
     if (!st.turn || st.turn.seat !== seat) fail('not_turn', '상대 차례예요.');
     if (cmd.t === 'play') { play(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'arrange') { arrange(st, seat, cmd, now); bump(st); return; }
-    if (cmd.t === 'sell') { sell(st, seat, cmd, now); bump(st); return; }
+    if (cmd.t === 'raze') { raze(st, seat, cmd, now); bump(st); return; }
     if (cmd.t === 'end') { endTurn(st, seat, cmd, now); bump(st); return; }
     fail('bad_request', '알 수 없는 명령이에요.');
   }
@@ -825,8 +872,10 @@ var CapitalCore = (function () {
     bump(st);
   }
 
+  // 이번 턴에 쓸 수 있는 장수 — 턴을 시작할 때 정해져 턴 안에서는 바뀌지 않음
+  function playsMax(st) { return st.turn.max || RULES.playsPerTurn; }
   function usePlays(st, n) {
-    if (st.turn.plays + n > RULES.playsPerTurn) fail('no_plays', '이번 턴에는 ' + RULES.playsPerTurn + '장까지만 쓸 수 있어요.');
+    if (st.turn.plays + n > playsMax(st)) fail('no_plays', '이번 턴에는 ' + playsMax(st) + '장까지만 쓸 수 있어요.');
     st.turn.plays += n;
   }
 
@@ -845,7 +894,7 @@ var CapitalCore = (function () {
       var color = c.kind === 'prop' ? c.color : cmd.color;
       if (c.kind !== 'prop' && c.kind !== 'wild') fail('bad_move', '부동산 카드가 아니에요.');
       if (modeOf(st).colors.indexOf(color)<0 || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
-      if (!roomFor(st, seat, color, c, cmd.group)) fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 매각하면 놓을 수 있어요.');
+      if (!roomFor(st, seat, color, c, cmd.group)) fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 놓을 수 있어요.');
       usePlays(st, 1); takeFromHand(st, seat, id);
       var g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
@@ -891,15 +940,15 @@ var CapitalCore = (function () {
       return;
     }
     var action = { type: act, card: id };
-    if (act === 'debt' || act === 'bday') action.amount = c.amount + (act==='debt' && st.economy && st.economy.draft ? st.economy.stage : 0);
+    if (act === 'debt' || act === 'bday') action.amount = c.amount;
     else if (act === 'steal') {
       var tg = groupOf(st, opp, cmd.take);
-      if (!tg || complete(tg)) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
+      if (!tg || (complete(tg) && !stageRule(st, 'crack'))) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
       action.take = cmd.take;
     } else if (act === 'swap') {
       var mine = groupOf(st, seat, cmd.give), theirs = groupOf(st, opp, cmd.take);
-      if (!mine || complete(mine)) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
-      if (!theirs || complete(theirs)) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
+      if (!mine || (complete(mine) && !stageRule(st, 'crack'))) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
+      if (!theirs || (complete(theirs) && !stageRule(st, 'crack'))) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
       action.give = cmd.give; action.take = cmd.take;
     } else if (act === 'buyout') {
       var gb = findGroup(st, opp, cmd.group);
@@ -1043,7 +1092,7 @@ var CapitalCore = (function () {
     if (modeOf(st).colors.indexOf(cmd.color)<0 || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
     var at = g.cards.indexOf(id);
     g.cards.splice(at, 1);
-    if (!roomFor(st, seat, cmd.color, c, cmd.group)) { g.cards.splice(at, 0, id); fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 매각하면 옮길 수 있어요.'); }
+    if (!roomFor(st, seat, cmd.color, c, cmd.group)) { g.cards.splice(at, 0, id); fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 옮길 수 있어요.'); }
     var ng = place(st, seat, id, cmd.color, cmd.group);
     tidy(st, seat, now);
     emit(st, now, 'arrange', { seat: seat, card: id, color: cmd.color, group: ng.id });
@@ -1093,7 +1142,7 @@ var CapitalCore = (function () {
       }),
       sets: [fullColors(st, 0), fullColors(st, 1)],
       guard: [guards(st)[0].slice(), guards(st)[1].slice()],
-      turn: st.turn ? { seat: st.turn.seat, plays: st.turn.plays, left: RULES.playsPerTurn - st.turn.plays, n: st.turn.n, deadline: st.turn.deadline || 0, paused: st.turn.paused != null ? st.turn.paused : null } : null,
+      turn: st.turn ? { seat: st.turn.seat, plays: st.turn.plays, max: playsMax(st), left: playsMax(st) - st.turn.plays, n: st.turn.n, deadline: st.turn.deadline || 0, paused: st.turn.paused != null ? st.turn.paused : null } : null,
       pending: null,
       winner: st.winner,
       due: nextDue(st),
@@ -1319,7 +1368,7 @@ var CapitalCore = (function () {
     rents:rents, balance:balance, fee:fee, score:score, MODES: MODES, modeOf:modeOf, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
     cityTypes: cityTypes, roomFor: roomFor, slotFree: slotFree, placeable: placeable,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
-    groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
+    levy: levy, tax: tax, stageRule: stageRule, groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
     split: split, assemble: assemble, mergeView: mergeView, publicGame: publicGame, privateGame: privateGame,
     fxEvent: fxEvent, nextDue: function (doc) { return doc && doc.room && doc.room.game && doc.room.status === 'active' ? nextDue(doc.room.game) : null; },
   };
