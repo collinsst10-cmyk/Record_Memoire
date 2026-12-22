@@ -14,7 +14,7 @@ JJ.farmCafe = (function () {
 
   function create({ T, cam, mesh, warm, sprite, me, reduce, clock, shadow }) {
     const scene = new T.Scene(), V3 = T.Vector3;
-    scene.add(new T.HemisphereLight("#FFF6E8", "#D9B08C", 2.1));
+    scene.add(new T.HemisphereLight("#FFF6E8", "#D9B08C", 1.45)); scene.environmentIntensity = .42;
     const sun = new T.DirectionalLight("#FFE3BC", 2.1); sun.position.set(6, 11, 7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .035;
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); scene.add(sun);
     const put = (k, x, y, z, r, cast) => { const m = mesh(k, warm, cast); m.position.set(x, y, z); m.rotation.y = r || 0; scene.add(m); return m; };
@@ -22,11 +22,12 @@ JJ.farmCafe = (function () {
 
     /* ---------- 방 ---------- */
     const tex = (w, h, draw) => { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
-    const wallM = new T.MeshLambertMaterial(), wallM2 = new T.MeshLambertMaterial({ color: "#F1E8E0" }), floorM = new T.MeshLambertMaterial();
+    const std = (o) => new T.MeshStandardMaterial(Object.assign({ roughness: .92, metalness: 0 }, o));
+    const wallM = std(), wallM2 = std({ color: "#F1E8E0" }), floorM = std({ roughness: .5 });
     const back = new T.Mesh(new T.PlaneGeometry(L * 2, H), wallM); back.position.set(0, H / 2, -L); back.receiveShadow = true;
     const side = new T.Mesh(new T.PlaneGeometry(L * 2, H), wallM2); side.position.set(-L, H / 2, 0); side.rotation.y = Math.PI / 2; side.receiveShadow = true;
     const floor = new T.Mesh(new T.PlaneGeometry(L * 2, L * 2), floorM); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-    const trim = new T.MeshLambertMaterial({ color: "#FFFAF0" }), wood = new T.MeshLambertMaterial({ color: "#C99A6B" }), box = (w, h, d, x, y, z, m) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.receiveShadow = true; scene.add(b); };
+    const trim = std({ color: "#FFFAF0", roughness: .6 }), wood = std({ color: "#C99A6B", roughness: .7 }), box = (w, h, d, x, y, z, m) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.receiveShadow = true; scene.add(b); };
     scene.add(back, side, floor);
     box(L * 2 + .2, .12, .16, 0, H + .04, -L - .06, trim); box(.16, .12, L * 2 + .2, -L - .06, H + .04, 0, trim);       // 벽 위 몰딩
     box(L * 2, .14, .05, 0, .07, -L + .02, trim); box(.05, .14, L * 2, -L + .02, .07, 0, trim);

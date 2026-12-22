@@ -18,10 +18,28 @@ SOFT = {'sprout': .4, 'grass': .4, 'daisy': .5, 'house': .6, 'coop': .7, 'windmi
         'item_blanket': .6, 'item_pizza': .5, 'item_cornsoup': .5, 'item_carrotcake': .6}   # 그늘을 옅게
 
 
+FUZZY = {'hen', 'sheep', 'cow', 'cat', 'puppy', 'junho', 'joan', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'penguin', 'panda', 'pig', 'hedgehog', 'frog', 'item_wool', 'yarnbasket'}   # 털 · 머리카락: 보송보송
+MATTE = ('item_wool', 'item_scarf', 'item_beanie', 'item_blanket', 'item_bread', 'item_bouquet', 'item_wreath', 'item_clover', 'item_pie', 'item_pizza', 'item_pancake', 'item_fries')
+CROPS = {n for n in vars(crops) if not n.startswith('_')}
+
+
+def shine(m):
+    """작물 · 그릇처럼 몸통이 큰 덩어리는 반들반들하게(가장 큰 덩어리와 그 35% 넘는 덩어리)"""
+    def vol(bm):
+        if not bm.verts: return 0
+        lo = [min(v.co[i] for v in bm.verts) for i in range(3)]; hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+        return (hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])
+    vs = [vol(p[0]) if p[3] == kit.PLAIN else 0 for p in m.parts]; top = max(vs or [0])
+    for i, p in enumerate(m.parts):
+        if top and vs[i] >= top * .35: m.parts[i] = (*p[:3], kit.GLOSS, *p[4:])
+
+
 def make(names):
     r = []
     for n in names:
-        m = kit.Model(n, ground=not n.startswith(('item_', 'solo_')) and n not in ('blades', 'bobber')); models.ALL[n](m)
+        m = kit.Model(n, ground=not n.startswith(('item_', 'solo_')) and n not in ('blades', 'bobber')); m.fuzzy = n in FUZZY; models.ALL[n](m)
+        base = n[5:] if n.startswith('solo_') else n[:-2] if n[-2:] in ('_1', '_2') else ''
+        if base in CROPS or (n.startswith('item_') and n not in MATTE and n not in FUZZY): shine(m)
         if n in SOFT or n[-2:] in ('_1', '_2') or n.startswith('solo_') or n in DISH: m.soft = SOFT.get(n, .4)
         r.append(m.bake())
     return r
@@ -32,7 +50,7 @@ def to_scene(m, at=(0, 0, 0)):
     me.from_pydata([tuple(v[0]) for v in m.V], [], [m.I[i:i + 3] for i in range(0, len(m.I), 3)])
     assert len(me.vertices) == len(m.V), m.name
     ca = me.color_attributes.new('c', 'BYTE_COLOR', 'POINT')
-    ca.data.foreach_set('color_srgb', [x for v in m.V for x in (*[min(1, c) for c in v[2]], 1)])
+    ca.data.foreach_set('color_srgb', [x for v in m.V for x in (*[min(1, c) for c in v[2]], v[3] / 255)])
     for p in me.polygons: p.use_smooth = True
     me.materials.append(MAT)
     o = bpy.data.objects.new(m.name, me); o.location = at; bpy.context.scene.collection.objects.link(o)
@@ -44,7 +62,12 @@ def studio(size, samples):
     sc = bpy.context.scene
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     MAT = bpy.data.materials.new('clay'); MAT.use_nodes = True; nt = MAT.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; nt.links.new(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .62
+    a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; nt.links.new(a.outputs[0], b.inputs['Base Color'])
+    ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.interpolation = 'CONSTANT'; e = ramp.color_ramp.elements   # 알파 칸 → 거칠기(kit.py 의 PLAIN · GLOSS · FUZZ)
+    e[0].position, e[0].color = 0, (.62,) * 3 + (1,); e[1].position, e[1].color = .74, (.92,) * 3 + (1,)
+    for pos, v in ((.86, .22), (.95, .6)): x = e.new(pos); x.color = (v,) * 3 + (1,)
+    nt.links.new(a.outputs['Alpha'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], b.inputs['Roughness'])
+    b.inputs['Subsurface Weight'].default_value = .18; b.inputs['Subsurface Radius'].default_value = (.12, .07, .05); b.inputs['Subsurface Scale'].default_value = .5;
     sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 4
     sc.render.film_transparent = True; sc.render.resolution_x, sc.render.resolution_y = size; sc.view_settings.view_transform = 'Standard'
     w = sc.world or bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.86, .92, 1, 1); bg.inputs[1].default_value = .75
@@ -69,6 +92,7 @@ def main():
         print(' '.join(f'{m.name}:{len(m.I) // 3}' for m in ms))
     elif cmd == 'icons':
         only = sys.argv[2:] or ICONS
+        if only[0].startswith('@'): k, n = map(int, only[0][1:].split('/')); only = ICONS[k::n]   # @0/4 = 넷으로 나눈 첫 묶음(여러 개를 동시에 돌릴 때)
         sc, cam = studio((224, 224), 48)
         for m in make(only):
             o = to_scene(m); P = [v[0] for v in m.V]; item = m.name.startswith(('item_', 'solo_'))

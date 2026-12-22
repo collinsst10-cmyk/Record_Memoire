@@ -9,7 +9,7 @@
 window.JJ = window.JJ || {};
 JJ.farmScene = (function () {
   const E = JJ.farmEngine;
-  const V = "?v=20261222-farm2";
+  const V = "?v=20261223-farm3";
   const GAP = 1.25;
   const CELLS = E.CELLS;
   const plotAt = (i) => [-2.1 + GAP * CELLS[i][1], -1.4 + GAP * CELLS[i][0]];
@@ -79,14 +79,15 @@ JJ.farmScene = (function () {
     const { T, G } = await load();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const clock = o.now || (() => Date.now());
-    const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+    const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
+    renderer.toneMapping = T.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(22, 1, 5, 120);
     const season = o.season || SEASON(E.month(clock()));
-    const uni = { uT: { value: 0 }, uSnow: { value: season === "winter" ? 1 : 0 }, uGlow: { value: 0 }, uLeaf: { value: new T.Vector3(1, 1, 1) } };
+    const uni = { uT: { value: 0 }, uSnow: { value: season === "winter" ? 1 : 0 }, uGlow: { value: 0 }, uLeaf: { value: new T.Vector3(1, 1, 1) }, uRim: { value: new T.Color(0, 0, 0) } };
     if (season === "autumn") uni.uLeaf.value.set(2.2, .82, .45);
     if (season === "spring") uni.uLeaf.value.set(1.12, 1.08, .9);
     if (season === "winter") uni.uLeaf.value.set(.9, .95, 1.05);
@@ -95,7 +96,7 @@ JJ.farmScene = (function () {
     /* ---------- 재질: 흔들림 · 눈 쌓임 · 계절 잎 색 · 밤 등불 ---------- */
     function clay(opt) {
       const k = Object.assign({ snow: 1 }, opt);
-      const m = new T.MeshLambertMaterial({ vertexColors: true });
+      const m = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0 });
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, uni);
         s.vertexShader = s.vertexShader
@@ -114,14 +115,19 @@ JJ.farmScene = (function () {
             #endif
             vUp = normalize(mat3(modelMatrix) * nW).y;`);
         s.fragmentShader = s.fragmentShader
-          .replace("#include <common>", "#include <common>\nuniform float uSnow; uniform float uGlow; uniform vec3 uLeaf; varying float vUp;")
+          .replace("#include <common>", "#include <common>\nuniform float uSnow; uniform float uGlow; uniform vec3 uLeaf; uniform vec3 uRim; varying float vUp;")
           .replace("#include <color_fragment>", `diffuseColor.rgb *= vColor.rgb; diffuseColor.a = 1.;
             float leafy = step(.3, vColor.a) * step(vColor.a, .7), glowy = step(vColor.a, .3);
             diffuseColor.rgb *= mix(vec3(1.), uLeaf, leafy);
             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), uSnow * ${k.snow.toFixed(2)} * smoothstep(.45, .8, vUp) * (1. - glowy) * .92);`)
-          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vec3(1.,.82,.5) * glowy * uGlow * .85;");
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vec3(1.,.82,.5) * glowy * uGlow * .85;")
+          // 겉면 느낌은 색의 알파 칸에: 반들반들(과일 · 도자기 · 눈동자) · 보송보송(털 · 천) · 보통. 가장자리에는 하늘빛이 살짝 감돔
+          .replace("#include <roughnessmap_fragment>", "float glossy = step(.86, vColor.a) * step(vColor.a, .95), fuzzy = step(.74, vColor.a) * step(vColor.a, .86);\nfloat roughnessFactor = mix(mix(.74, .26, glossy), .95, fuzzy);")
+          .replace("#include <opaque_fragment>", `float rimF = pow(1. - saturate(dot(normalize(normal), normalize(vViewPosition))), 3.);
+            outgoingLight += uRim * rimF * (.35 + .65 * saturate(vUp)) * mix(.5, 1.25, fuzzy) * (1. - glowy);
+            #include <opaque_fragment>`);
       };
-      m.customProgramCacheKey = () => "clay" + k.snow;
+      m.customProgramCacheKey = () => "clay2" + k.snow;
       return m;
     }
     const mat = clay(), warm = clay({ snow: 0 }), dirt = clay({ snow: .0 }), wet = clay({ snow: 0 });
@@ -148,13 +154,53 @@ JJ.farmScene = (function () {
       const css = `linear-gradient(180deg, #${mix(1).getHexString()} 0%, #${mix(2).getHexString()} 78%)`;
       if (css !== sky) { sky = css; canvas.style.background = css; o.onSky && o.onSky("#" + mix(1).getHexString()); }
       sun.color.copy(mix(3)); sun.intensity = num(4);
-      hemi.color.copy(mix(5)); hemi.intensity = num(6);
+      hemi.color.copy(mix(5)); hemi.intensity = num(6) * .62;
       night = num(7); uni.uGlow.value = night;
       // 해는 왼쪽 위에서 — 아침 · 저녁에는 그림자가 길어짐
       const day = Math.max(0, Math.min(1, (h - 6) / 13)), lean = Math.abs(day - .5) * 2;
       sun.position.set(-9 + day * 5, 17 - lean * 5, 9 - day * 3);
+      skyLight(mix(1).clone(), mix(2).clone(), sun.color, sun.intensity, night);
       renderer.shadowMap.needsUpdate = true;
     }
+
+    /* ---------- 하늘빛(주변광): 시간에 맞는 작은 하늘을 그려 온 농장에 비춤 — 반들반들한 곳에 하늘이 어림 ---------- */
+    const pmrem = new T.PMREMGenerator(renderer), skyU = { uTop: { value: new T.Color() }, uHor: { value: new T.Color() }, uLow: { value: new T.Color() }, uSun: { value: new T.Vector3(0, 1, 0) }, uSunC: { value: new T.Color() } };
+    const skyScene = new T.Scene(); skyScene.add(new T.Mesh(new T.SphereGeometry(10, 24, 16), new T.ShaderMaterial({ side: T.BackSide, uniforms: skyU,
+      vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      fragmentShader: `uniform vec3 uTop, uHor, uLow, uSun, uSunC; varying vec3 vD;
+        void main(){ vec3 d = normalize(vD); vec3 c = d.y > 0. ? mix(uHor, uTop, pow(d.y, .6)) : mix(uHor, uLow, pow(-d.y, .45));
+          c += uSunC * (pow(max(dot(d, uSun), 0.), 90.) * 5. + pow(max(dot(d, uSun), 0.), 6.) * .35); gl_FragColor = vec4(c, 1.); }` })));
+    let envRT = null, envKey = "";
+    function skyLight(top, hor, sunC, sunI, nightK) {
+      const key = [top.getHexString(), hor.getHexString(), Math.round(sun.position.x * 2), Math.round(sun.position.y * 2)].join();
+      if (key === envKey) return; envKey = key;
+      skyU.uTop.value.copy(top).convertSRGBToLinear(); skyU.uHor.value.copy(hor).convertSRGBToLinear().lerp(new T.Color(1, 1, 1), .25);
+      skyU.uLow.value.set(season === "winter" ? "#B9C3CC" : season === "autumn" ? "#7C7648" : "#66784F").multiplyScalar(1 - nightK * .55);
+      skyU.uSun.value.copy(sun.position).normalize(); skyU.uSunC.value.copy(sunC).multiplyScalar(sunI / 2.6);
+      const old = envRT; envRT = pmrem.fromScene(skyScene, .02, 1, 30); scene.environment = envRT.texture; scene.environmentIntensity = .5; if (room) room.scene.environment = envRT.texture; if (old) old.dispose();
+      uni.uRim.value.copy(hor).convertSRGBToLinear().multiplyScalar(.2 - nightK * .08);
+    }
+    /* ---------- 마무리: 위아래를 살짝 흐려 작은 모형처럼(틸트 시프트) + 가장자리 어둡게. 지원하지 않는 기기는 그대로 그림 ---------- */
+    const post = (() => {
+      if (!(renderer.capabilities.isWebGL2 && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float")))) return null;
+      const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
+      const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: { tD: { value: rt.texture }, uPx: { value: new T.Vector2() }, uBlur: { value: 0 } },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+        fragmentShader: `uniform sampler2D tD; uniform vec2 uPx; uniform float uBlur; varying vec2 vUv;
+          void main(){
+            float r = smoothstep(.24, .5, abs(vUv.y - .5)) * uBlur; vec4 s = texture2D(tD, vUv);
+            if (r > .3) { for (int i = 0; i < 12; i++) { float a = float(i) * 2.399963, q = sqrt((float(i) + .5) / 12.); s += texture2D(tD, vUv + vec2(cos(a), sin(a)) * q * r * uPx); } s /= 13.; }
+            vec3 c = s.rgb / max(s.a, 1e-4); vec2 v = (vUv - .5) * vec2(1.05, .9); c *= 1. - .16 * smoothstep(.3, .75, dot(v, v) * 2.);
+            gl_FragColor = vec4(c, s.a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+            gl_FragColor.rgb *= gl_FragColor.a;
+          }` });
+      const q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; const qs = new T.Scene(); qs.add(q); const qc = new T.Camera();
+      return { rt, size(w, h, pr) { rt.setSize(Math.round(w * pr), Math.round(h * pr)); m.uniforms.uPx.value.set(1 / (w * pr), 1 / (h * pr)); m.uniforms.uBlur.value = (reduce || tier > 1 ? 0 : 3.2) * pr; },
+        draw(sc) { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.render(qs, qc); }, stop() { rt.dispose(); m.dispose(); } };
+    })();
+    const paintAll = () => { const sc = room && room.on ? room.scene : scene; if (post) post.draw(sc); else renderer.render(sc, cam); };
 
     /* ---------- 섬 ---------- */
     const R = 9.3, rr = 2.6;
@@ -169,8 +215,8 @@ JJ.farmScene = (function () {
       const top = new T.ShapeGeometry(sh, 10); top.rotateX(-Math.PI / 2);
       const uv = top.attributes.uv, p = top.attributes.position;
       for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + R) / (2 * R), 1 - (p.getZ(i) + R) / (2 * R));
-      const tex = new T.CanvasTexture(paintGround(blob)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-      const g = new T.Mesh(top, new T.MeshLambertMaterial({ map: tex })); g.receiveShadow = true; scene.add(g);
+      const tex = new T.CanvasTexture(paintGround(blob)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+      const g = new T.Mesh(top, new T.MeshStandardMaterial({ map: tex, roughness: .96, metalness: 0 })); g.receiveShadow = true; scene.add(g);
       // 옆면: 풀 → 흙이 둥글게 말려 들어감
       const edge = sh.getPoints(12), prof = [[0, 0], [.1, -.07], [.13, -.2], [.06, -.36], [-.12, -.44], [-.2, -.9], [-.75, -1.7], [-1.9, -2.5], [-4.2, -3.1]];
       const n = edge.length - 1, vs = [], cs = [], id = [];
@@ -183,7 +229,7 @@ JJ.farmScene = (function () {
       } });
       for (let k = 0; k < prof.length - 1; k++) for (let i = 0; i < n; i++) { const a = k * n + i, b = k * n + (i + 1) % n; id.push(a, a + n, b, b, a + n, b + n); }
       const sg = new T.BufferGeometry(); sg.setAttribute("position", new T.Float32BufferAttribute(vs, 3)); sg.setAttribute("color", new T.Float32BufferAttribute(cs, 3)); sg.setIndex(id); sg.computeVertexNormals();
-      const side = new T.Mesh(sg, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })); scene.add(side);
+      const side = new T.Mesh(sg, new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .95, metalness: 0 })); scene.add(side);
       // 연못: 안쪽 벽 + 물
       const wv = [], wi = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, u = blob(a, 1), w = blob(a, .93); wv.push(u[0], 0, u[1], w[0], -.3, w[1]); if (i < 40) wi.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
       const wg = new T.BufferGeometry(); wg.setAttribute("position", new T.Float32BufferAttribute(wv, 3)); wg.setIndex(wi); wg.computeVertexNormals();
@@ -192,9 +238,13 @@ JJ.farmScene = (function () {
         uniforms: { uT: uni.uT, uIce: uni.uSnow, uGlow: uni.uGlow },
         vertexShader: "varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
         fragmentShader: `varying vec2 p; uniform float uT, uIce, uGlow;
-          void main(){ float d = length(p) / 1.75; vec3 c = mix(vec3(.40,.68,.82), vec3(.66,.87,.90), smoothstep(.2,1.,d));
+          void main(){ float d = length(p) / 1.75, a = atan(p.y, p.x);
+          vec3 c = mix(vec3(.25,.56,.78), vec3(.56,.86,.88), smoothstep(.15,1.,d));            // 가운데는 깊고 가장자리는 얕게
           float r = sin(p.x * 7. + uT * .9 + sin(p.y * 5. + uT * .7) * 1.4) * sin(p.y * 8. - uT * .6 + p.x * 2.);
-          c += smoothstep(.72,.95,r) * .16; c = mix(c, vec3(.83,.92,.97) + .04 * r, uIce * .75); c *= mix(vec3(1.), vec3(.62,.7,.92), uGlow);
+          float r2 = sin(p.x * 13. - uT * 1.3 + sin(p.y * 9. + uT) * 1.2) * sin(p.y * 15. + uT * 1.1 + p.x * 3.);
+          c += smoothstep(.7,.95,r) * .13 + smoothstep(.9,1.,r2) * .5 * (1. - uGlow * .6);    // 물결 · 햇빛 반짝임
+          c = mix(c, vec3(.93,.98,1.), smoothstep(.86,.93, d + .035 * sin(a * 9. + uT * 1.2) + .02 * sin(a * 17. - uT)) * .75); // 가장자리 물거품
+          c = mix(c, vec3(.83,.92,.97) + .04 * r, uIce * .75); c *= mix(vec3(1.), vec3(.55,.66,.95), uGlow);
           gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
           }`.replace("#include", "\n#include"),
       }));
@@ -203,22 +253,42 @@ JJ.farmScene = (function () {
       for (let i = 0; i < 13; i++) { const b = blob(i / 13 * Math.PI * 2 + rnd() * .2, 1.06); put(mesh("rock"), b[0], b[1], rnd() * 6, .6 + rnd() * .5); }
       if (season !== "winter") [[-6.9, 2.6, 0, 1], [-5.8, 3.6, 2, .85], [-6.6, 4.1, 4, .7]].forEach(([x, z, r, s]) => { put(mesh("lily", mat, false), x, z, r, s).position.y = -.12; });
     }
+    // 땅 그림: 풀결 · 클로버 · 들꽃 점, 가장자리가 살아 있는 흙길 · 자갈, 건물 아래 그늘까지 한 장에
     function paintGround(blob) {
-      const S = 1024, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), k = S / (2 * R), X = (v) => (v + R) * k;
-      const pal = { spring: ["#A6D27C", "#B7DC8C", "#94C56C"], summer: ["#96C96B", "#A7D47B", "#84BB5D"], autumn: ["#C5BE68", "#D3CB7C", "#B1AA57"], winter: ["#E3ECEF", "#F0F6F8", "#CFDDE2"] }[season];
+      const S = 2048, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), k = S / (2 * R), X = (v) => (v + R) * k;
+      const pal = { spring: ["#9CCB78", "#B2D98C", "#86BA66"], summer: ["#8FC46A", "#A4D17C", "#79B25B"], autumn: ["#C2BA68", "#D2C97E", "#AAA254"], winter: ["#E3ECEF", "#F2F7F9", "#CDDBE1"] }[season], winter = season === "winter";
       g.fillStyle = pal[0]; g.fillRect(0, 0, S, S);
       const rnd = rng(11);
-      for (let i = 0; i < 90; i++) { const x = rnd() * S, y = rnd() * S, r = 30 + rnd() * 90, q = g.createRadialGradient(x, y, 0, x, y, r); const col = pal[1 + (i % 2)]; q.addColorStop(0, col + "99"); q.addColorStop(1, col + "00"); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-      for (let i = 0; i < 1500; i++) { g.fillStyle = (i % 3 ? pal[2] : pal[1]) + "88"; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 1.5 + rnd() * 2, 3 + rnd() * 3, rnd() * 3, 0, 7); g.fill(); }
-      const path = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * k; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(X(pts[0][0]), X(pts[0][1])); for (let i = 1; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; g.quadraticCurveTo(X(a[0]), X(a[1]), X((a[0] + b[0]) / 2), X((a[1] + b[1]) / 2)); } const e = pts[pts.length - 1]; g.lineTo(X(e[0]), X(e[1])); g.stroke(); };
-      const sand = season === "winter" ? ["#DCD8D0", "#E9E5DE"] : ["#D9BF8E", "#EBD6A9"];
-      const ways = [[[-6.3, -3.1], [-6, -2.6], [-4, -2.9], [-1, -3.2], [2, -3.2], [5, -3.4], [5.1, -4.4]], [[-3.9, -2.8], [-3.7, 0], [-3.7, 3.2], [-2, 4.2], [2, 4.2], [4.6, 4.6], [5.6, 7], [5.4, 9.4]]];
-      g.filter = "blur(3px)";
-      ways.forEach((w) => path(w, 1.0, sand[0])); ways.forEach((w) => path(w, .8, sand[1]));
-      g.fillStyle = sand[0]; g.beginPath(); for (let i = 0; i <= 40; i++) { const b = blob(i / 40 * Math.PI * 2, 1.13); g.lineTo(X(b[0]), X(b[1])); } g.fill();
-      g.fillStyle = season === "winter" ? "#E6E2DA" : "#CDC27C"; g.globalAlpha = .55; g.beginPath(); g.roundRect(X(2.1), X(-8), 6 * k, 3.7 * k, 40); g.fill(); g.globalAlpha = 1; // 우리 안
+      for (let i = 0; i < 130; i++) { const x = rnd() * S, y = rnd() * S, r = 60 + rnd() * 200, q = g.createRadialGradient(x, y, 0, x, y, r); const col = pal[1 + (i % 2)]; q.addColorStop(0, col + "8C"); q.addColorStop(1, col + "00"); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      // 풀결: 짧은 풀잎을 촘촘히
+      g.lineCap = "round";
+      for (let i = 0; i < 16000; i++) { const x = rnd() * S, y = rnd() * S, l = 5 + rnd() * 9, a = -1.57 + (rnd() - .5) * 1.1; g.strokeStyle = (i % 5 < 2 ? pal[1] : pal[2]) + (i % 5 < 2 ? "70" : "66"); g.lineWidth = 1.4 + rnd() * 1.4; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .5 + 2, y + Math.sin(a) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      if (!winter) {
+        for (let i = 0; i < 420; i++) { const x = rnd() * S, y = rnd() * S, r = 3.2 + rnd() * 2; g.fillStyle = pal[2] + "AA"; for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(x + Math.cos(j * 2.1) * r, y + Math.sin(j * 2.1) * r, r, 0, 7); g.fill(); } }
+        const dots = season === "autumn" ? ["#F3D98A", "#E9A15B"] : ["#FFFFFF", "#FFF1A8", "#F9C8D8"];
+        for (let i = 0; i < 700; i++) { g.fillStyle = dots[i % dots.length] + "D0"; g.beginPath(); g.arc(rnd() * S, rnd() * S, 1.6 + rnd() * 1.6, 0, 7); g.fill(); }
+      }
+      // 길: 굽은 선을 따라 둥근 붓을 찍어 가장자리가 들쭉날쭉하게
+      const curve = (pts) => { const out = []; let p = pts[0]; const seg = (a, c1, b) => { const n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / .08)); for (let i = 0; i < n; i++) { const t = i / n, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * c1[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c1[1] + t * t * b[1]]); } };
+        for (let i = 1; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; seg(p, a, m); p = m; } const e = pts[pts.length - 1]; seg(p, [(p[0] + e[0]) / 2, (p[1] + e[1]) / 2], e); out.push(e); return out; };
+      const sand = winter ? ["#D2CDC4", "#E2DED6", "#EEEAE3"] : ["#C9AD7C", "#DDC596", "#EAD7AE"];
+      const ways = [[[-6.3, -3.1], [-6, -2.6], [-4, -2.9], [-1, -3.2], [2, -3.2], [5, -3.4], [5.1, -4.4]], [[-3.9, -2.8], [-3.7, 0], [-3.7, 3.2], [-2, 4.2], [2, 4.2], [4.6, 4.6], [5.6, 7], [5.4, 9.4]]].map(curve);
+      const dab = (w, col, jit) => { g.fillStyle = col; g.beginPath(); ways.forEach((l) => l.forEach(([x, z]) => { const px = X(x + (rnd() - .5) * jit), py = X(z + (rnd() - .5) * jit), rr = w * k * (.86 + rnd() * .28); g.moveTo(px + rr, py); g.arc(px, py, rr, 0, 7); })); g.fill(); };
+      const pond = (sc, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 40; i++) { const b = blob(i / 40 * Math.PI * 2, sc); g.lineTo(X(b[0]), X(b[1])); } g.fill(); };
+      g.filter = "blur(5px)"; dab(.58, pal[2] + "B0", .1); pond(1.2, pal[2] + "B0");
+      g.filter = "blur(2px)"; dab(.47, sand[0], .12); pond(1.13, sand[0]);
+      g.filter = "blur(4px)"; dab(.33, sand[1], .1); dab(.18, sand[2] + "B0", .16);
+      g.fillStyle = winter ? "#E6E2DA" : "#CDBE7E"; g.globalAlpha = .6; g.filter = "blur(8px)"; g.beginPath(); g.roundRect(X(2.15), X(-7.95), 5.7 * k, 3.7 * k, 60); g.fill(); g.globalAlpha = 1; // 우리 안
       g.filter = "none";
-      for (let i = 0; i < 240; i++) { const w = ways[i % 2], a = w[i % (w.length - 1)], b = w[i % (w.length - 1) + 1], t = rnd(); g.fillStyle = "#B9A07455"; g.beginPath(); g.arc(X(a[0] + (b[0] - a[0]) * t + rnd() * .5 - .25), X(a[1] + (b[1] - a[1]) * t + rnd() * .5 - .25), 1 + rnd() * 2.5, 0, 7); g.fill(); }
+      // 자갈: 아래는 어둡게 위는 밝게 두 번 찍어 도톰하게
+      ways.forEach((l) => { for (let i = 0; i < l.length * 1.6; i++) { const [x, z] = l[Math.floor(rnd() * l.length)], px = X(x + (rnd() - .5) * .9), py = X(z + (rnd() - .5) * .9), r = 2 + rnd() * 4.5, a = rnd() * 3; g.fillStyle = "#8F7A5A66"; g.beginPath(); g.ellipse(px + 1, py + 1.5, r, r * .72, a, 0, 7); g.fill(); g.fillStyle = (i % 3 ? "#F3E6C6" : "#D8D2C4") + "E6"; g.beginPath(); g.ellipse(px, py, r, r * .72, a, 0, 7); g.fill(); } });
+      // 길가로 넘어온 풀
+      ways.forEach((l) => l.forEach(([x, z], i) => { if (i % 3) return; for (const sgn of [-1, 1]) { const px = X(x + sgn * (.5 + rnd() * .1) * (i % 2 ? 1 : 0) + (rnd() - .5) * 1.1), py = X(z + (rnd() - .5) * 1.1); g.strokeStyle = pal[2] + "CC"; g.lineWidth = 2; for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(px, py); g.lineTo(px + j * 4, py - 9 - rnd() * 5); g.stroke(); } } }));
+      // 건물 · 밭 아래 그늘(곱하기)
+      g.globalCompositeOperation = "multiply";
+      const shade = (x, z, w, d, a) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(96,104,128,${a})`); q.addColorStop(.62, `rgba(96,104,128,${a * .8})`); q.addColorStop(1, "rgba(96,104,128,0)"); g.save(); g.translate(X(x), X(z)); g.scale(w * k, d * k); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
+      shade(AT.house[0], AT.house[1], 3.1, 2.5, .5); shade(AT.coop[0], AT.coop[1], 1.7, 1.5, .45); shade(AT.kitchen[0], AT.kitchen[1], 1.9, 1.6, .4); shade(AT.florist[0], AT.florist[1], 1.9, 1.6, .4); shade(AT.knithut[0], AT.knithut[1], 1.9, 1.6, .4); shade(AT.bistro[0], AT.bistro[1], 2.2, 1.9, .4); shade(AT.board[0], AT.board[1], 1, .5, .35);
+      g.globalCompositeOperation = "source-over";
       return c;
     }
     island();
@@ -234,13 +304,13 @@ JJ.farmScene = (function () {
     // 풀 · 들꽃(한 번에 그림)
     (function scatter() {
       const rnd = rng(23), spots = [], m4 = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
-      while (spots.length < 210) {
+      while (spots.length < 560) {
         const x = (rnd() - .5) * 18, z = (rnd() - .5) * 18;
         if (E.RESERVED.some((r) => x > r[0] - .5 && x < r[2] + .6 && z > r[1] - .4 && z < r[3] + .6) || (Math.abs(x) > 7.6 && Math.abs(z) > 7.6)) continue;
         spots.push([x, z]);
       }
       const lay = (k, l) => { if (!l.length) return; const im = new T.InstancedMesh(G[k], mat, l.length); l.forEach(([x, z], i) => { const s = .75 + rnd() * .6; m4.compose(new T.Vector3(x, 0, z), q.setFromAxisAngle(up, rnd() * 6.3), new T.Vector3(s, s, s)); im.setMatrixAt(i, m4); }); im.receiveShadow = true; scene.add(im); };
-      const w = season === "winter"; lay("grass", spots.slice(0, w ? 60 : 160)); lay("daisy", w ? [] : spots.slice(160, 196)); lay("rock", spots.slice(200, 206));
+      const w = season === "winter"; lay("grass", spots.slice(0, w ? 110 : 440)); lay("daisy", w ? [] : spots.slice(440, 530)); lay("rock", spots.slice(548, 560));
     })();
     // 구름
     const clouds = [];
@@ -502,7 +572,7 @@ JJ.farmScene = (function () {
       const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
       const first = W === 1; W = r.width; H = r.height;
       if (room) room.size(W, H);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W * H > 900000 ? 1.5 : 2)); renderer.setSize(W, H, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (W * H > 900000 ? 1.5 : 2) - tier * .35)); renderer.setSize(W, H, false); if (post) post.size(W, H, renderer.getPixelRatio());
       cam.aspect = W / H; cam.updateProjectionMatrix();
       const tv = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), th = tv * cam.aspect;
       const fit = (w, h) => Math.max(w / 2 / th, h / 2 / tv);
@@ -625,11 +695,14 @@ JJ.farmScene = (function () {
       }
     }
     const turn = (a, to, k) => { let d = (to - a.dir) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; a.dir += d * Math.min(1, k); };
+    let tier = 0, slowN = 0, seenN = 0;
     function frame(ts) {
       if (dead) return; raf = requestAnimationFrame(frame);
       // 만지는 동안은 화면 속도 그대로, 구경만 할 때는 초당 30장(배터리)
       if (ts - t0 < (ts < hot || flies.length || bitsFly.length > 4 || (room && room.on && S && S.cafe.run) ? 12 : 31)) return;
-      const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; step(dt); renderer.render(room && room.on ? room.scene : scene, cam);
+      const gap = ts - t0, dt = Math.min(.05, gap / 1000 || .016), fast = ts < hot; t0 = ts; step(dt); paintAll();
+      // 기기가 버거워하면(장면 사이가 길면) 화질을 한 단계씩 낮춤: 해상도 → 흐림 효과 끄기
+      if (gap < 400 && tier < 2) { slowN = slowN * .92 + (gap > (fast ? 30 : 48) ? 1 : 0); if (++seenN > 45 && slowN > 6) { tier++; slowN = 0; seenN = 0; resize(); if (tier > 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.needsUpdate = true; } } }
     }
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !dead) { light(); t0 = performance.now(); raf = requestAnimationFrame(frame); } };
     document.addEventListener("visibilitychange", vis);
@@ -642,11 +715,11 @@ JJ.farmScene = (function () {
       ghost: () => ghost,
       rotateGhost() { if (ghost) { ghost.r = ((ghost.r || 0) + 1) % 4; moveGhost(ghost.x, ghost.z); } },
       center(x, z, zoom) { want.set(x, 0, z); if (zoom) wantD = Math.max(minD, Math.min(maxD, wantD * zoom)); wake(); },
-      renderer, step, draw() { renderer.render(room && room.on ? room.scene : scene, cam); },
+      renderer, step, draw: paintAll,
       screen(x, y, z) { const v = new T.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; },
       plotAt, actors, AT,
       stop() {
-        dead = true; cancelAnimationFrame(raf); if (room) room.stop(); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
+        dead = true; cancelAnimationFrame(raf); if (room) room.stop(); if (post) post.stop(); pmrem.dispose(); if (envRT) envRT.dispose(); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         scene.traverse((x) => { if (x.material) [].concat(x.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); if (x.geometry && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); });
         Object.values(G).forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss();
       },

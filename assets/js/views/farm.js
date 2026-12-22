@@ -8,7 +8,7 @@
 window.JJ = window.JJ || {};
 JJ.views = JJ.views || {};
 JJ.views.farm = (function () {
-  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261222-farm2";
+  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm3";
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
   const store = { get(k) { try { return localStorage.getItem("jj.farm." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.farm." + k, v); } catch (e) {} } };
   const pic = (k, c) => `<img class="${c || "fm-i"}" src="assets/farm/icons/${k === "bee" ? "beehive" : k}.webp${V}" alt="" decoding="async" draggable="false">`;
