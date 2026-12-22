@@ -927,7 +927,7 @@
 .cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) img { bottom: 0; object-position: 50% 35%; }
 /* RENT 띠: 네이비 + 가는 금선 */
 .cap-rn__art > em {
-  position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .24); translate: 0 -50%; rotate: -8.9deg; display: grid; place-items: center;
+  position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--cw) * .24); transform: translateY(-50%) skewY(-8.9deg); display: grid; place-items: center;
   background: linear-gradient(90deg, #0f1a30, #1d3155 50%, #0f1a30); box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #e3bf6d, 0 calc(var(--cw) * .02) calc(var(--cw) * .05) rgba(0, 0, 0, .45);
   font: 700 calc(var(--cw) * .2) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .16em; text-indent: .16em; color: #f9df9a; text-shadow: 0 calc(var(--cw) * .012) calc(var(--cw) * .02) rgba(0, 0, 0, .5);
 }
@@ -941,7 +941,7 @@
 /* ---------- 와일드 카드 (사용자 2026-12-22 「선택가능한 애들 좀 더 명확히」 「회전 아이콘 너무 조잡」) ----------
    고를 수 있는 도시 = 진한 색 면 + 큰 이름. 그림은 색 위에 옅게. 두 도시 모두 바로 선 글자(뒤집기 · 돌리기 아이콘 되돌리지 말 것).
    임대료 카드와 구분: 임대료 = 네이비 틀 + 네이비 RENT 띠, 와일드 = 금테 + 금색 WILD 띠. 만능 = 모든 도시 목록. */
-.cap-card.cap-ww { display: block; padding: 0; overflow: hidden; background: #d9b25e; box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69, 0 6px 14px -8px rgba(0, 0, 0, .6); }
+.cap-card.cap-ww { display: block; padding: 0; overflow: hidden !important; /* 기록 줄의 overflow: visible 보다 우선 */ background: #d9b25e; box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69, 0 6px 14px -8px rgba(0, 0, 0, .6); }
 .cap-card.cap-ww::before { display: none; }
 .cap-card.cap-ww::after { content: ""; display: block; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; background: none; box-shadow: inset 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69; pointer-events: none; }
 .cap-ww__half { position: absolute; left: 0; right: 0; top: 0; height: 55.4%; background: var(--cap-c); color: var(--cap-on); clip-path: polygon(0 0, 100% 0, 100% 80.5%, 0 100%); transition: filter var(--motion-base, 220ms) var(--motion-ease, ease); }
@@ -955,7 +955,7 @@
 .cap-ww__rent b:last-child { background: #fffaf0; color: #1d2436; }
 .cap-ww__half[data-c="J"] .cap-ww__rent b:last-child { box-shadow: 0 0 0 max(.75px, calc(var(--cw) * .006)) rgba(29, 36, 54, .55); }
 .cap-ww__badge { position: absolute; left: calc(var(--cw) * .045); top: calc(var(--cw) * .045); display: grid; place-items: center; width: calc(var(--cw) * .16); height: calc(var(--cw) * .16); border-radius: 50%; background: #fffaf0; color: #1d2436; font: 700 calc(var(--cw) * .088) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #d9ae55; }
-.cap-ww__band { position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .15); translate: 0 -50%; rotate: -9.2deg; display: grid; place-items: center; background: linear-gradient(90deg, #c4933c, #fbe7ab 50%, #c4933c); box-shadow: 0 calc(var(--cw) * .012) calc(var(--cw) * .035) rgba(0, 0, 0, .4); color: #14213c; font: 700 calc(var(--cw) * .115) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .34em; text-indent: .34em; }
+.cap-ww__band { position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--cw) * .15); transform: translateY(-50%) skewY(-9.2deg); display: grid; place-items: center; background: linear-gradient(90deg, #c4933c, #fbe7ab 50%, #c4933c); box-shadow: 0 calc(var(--cw) * .012) calc(var(--cw) * .035) rgba(0, 0, 0, .4); color: #14213c; font: 700 calc(var(--cw) * .115) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .34em; text-indent: .34em; }
 .cap-ww[data-peek="0"] .cap-ww__half:nth-of-type(2), .cap-ww[data-peek="1"] .cap-ww__half:nth-of-type(1) { filter: brightness(.38) saturate(.5); }
 /* 만능 */
 .cap-card.cap-ww--all { display: grid; grid-template-rows: 14% minmax(0, 1fr) 10%; background: linear-gradient(90deg, #c4933c, #fbe7ab 50%, #c4933c); }
