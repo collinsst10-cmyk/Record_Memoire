@@ -256,6 +256,18 @@
     { id: "waltz", name: "왈츠 Op.64 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op64-2.mp3" },
     { id: "lark", name: "현악4중주 「종달새」 · 미뉴에트", by: "하이든 · 현악4중주 (Musopen)", src: "assets/audio/capital/haydn-lark-menuetto.mp3" },
     { id: "figaro", name: "「피가로의 결혼」 서곡", by: "모차르트 · 오케스트라 (Musopen)", src: "assets/audio/capital/mozart-figaro-overture.mp3" },
+    // v6.8.1 (사용자 「무료 bgm 더 많이 넣어줘」) — 같은 archive.org CC0 · 퍼블릭 도메인 연주 11곡 더, 출처는 README
+    { id: "var30", name: "골트베르크 변주곡 · 30변주 쿼들리벳", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-var30.mp3" },
+    { id: "nocturne55", name: "녹턴 Op.55 No.2", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-nocturne-op55-2.mp3" },
+    { id: "waltz69", name: "왈츠 Op.69 No.1 「이별」", by: "쇼팽 · 피아노 (Musopen)", src: "assets/audio/capital/chopin-waltz-op69-1.mp3" },
+    { id: "lark1", name: "현악4중주 「종달새」 · 1악장", by: "하이든 · 현악4중주 (Musopen)", src: "assets/audio/capital/haydn-lark-allegro.mp3" },
+    { id: "k465", name: "현악4중주 K.465 · 미뉴에트", by: "모차르트 · 현악4중주 (Musopen)", src: "assets/audio/capital/mozart-k465-menuetto.mp3" },
+    { id: "flute", name: "「마술피리」 서곡", by: "모차르트 · 오케스트라 (Musopen)", src: "assets/audio/capital/mozart-magic-flute-overture.mp3" },
+    { id: "schubert", name: "피아노 소나타 D.664 · 안단테", by: "슈베르트 · 피아노 (Musopen)", src: "assets/audio/capital/schubert-d664-andante.mp3" },
+    { id: "italian", name: "교향곡 4번 「이탈리아」 · 1악장", by: "멘델스존 · 오케스트라 (Musopen)", src: "assets/audio/capital/mendelssohn-italian-allegro.mp3" },
+    { id: "brahms3", name: "교향곡 3번 · 3악장", by: "브람스 · 오케스트라 (Musopen)", src: "assets/audio/capital/brahms-sym3-allegretto.mp3" },
+    { id: "tchaik", name: "교향곡 6번 · 2악장 (5/4 왈츠)", by: "차이콥스키 · 오케스트라 (Musopen)", src: "assets/audio/capital/tchaikovsky-sym6-waltz.mp3" },
+    { id: "morning", name: "「페르 귄트」 · 아침", by: "그리그 · 오케스트라 (Musopen)", src: "assets/audio/capital/grieg-morning.mp3" },
   ];
   let bgmOn = (() => { try { return localStorage.getItem(BGM_KEY) !== "0"; } catch (e) { return true; } })();
   let bgmTrack = (() => { try { const v = localStorage.getItem(TRACK_KEY); return TRACKS.some((t) => t.id === v) ? v : TRACKS[0].id; } catch (e) { return TRACKS[0].id; } })();

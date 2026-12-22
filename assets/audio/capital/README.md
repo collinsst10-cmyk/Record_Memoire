@@ -12,8 +12,19 @@
 | `chopin-waltz-op64-2.mp3` | 쇼팽 왈츠 Op.64 No.2 · 피아노 | archive.org `musopen-chopin` 「Waltz Op. 64 no. 2 in C sharp minor.mp3」 · CC0 (Musopen) |
 | `haydn-lark-menuetto.mp3` | 하이든 현악4중주 Op.64 No.5 「종달새」 3악장 미뉴에트 | archive.org `MusopenCollectionAsFlac` 「Haydn_StringQuartetInDMajorOp.64/…-03-MenuettoAllegretto.flac」 · Public Domain Mark (Musopen) |
 | `mozart-figaro-overture.mp3` | 모차르트 「피가로의 결혼」 서곡 | archive.org `MusopenCollectionAsFlac` 「Mozart_MarriageOfFigaro/….flac」 · Public Domain Mark (Musopen) |
+| `goldberg-var30.mp3` | 바흐 골트베르크 변주곡 30변주 쿼들리벳 · Kimiko Ishizaka | archive.org `OpenGoldbergVariations` 「…-30Variatio30A1Clav.Quodlibet.mp3」 · CC0 |
+| `chopin-nocturne-op55-2.mp3` | 쇼팽 녹턴 Op.55 No.2 | archive.org `musopen-chopin` 「Nocturne Op. 55 no. 2 in E flat major.mp3」 · CC0 (Musopen) |
+| `chopin-waltz-op69-1.mp3` | 쇼팽 왈츠 Op.69 No.1 | archive.org `musopen-chopin` 「Waltz Op. 69 no. 1 in A flat major.mp3」 · CC0 (Musopen) |
+| `haydn-lark-allegro.mp3` | 하이든 현악4중주 「종달새」 1악장 | archive.org `MusopenCollectionAsFlac` 「Haydn_…Lark-01-AllegroModerato.flac」 · Public Domain Mark |
+| `mozart-k465-menuetto.mp3` | 모차르트 현악4중주 K.465 3악장 미뉴에트 | archive.org `MusopenCollectionAsFlac` 「Mozart_StringQuartetNo.19…-03-MinuettoAllegretto.flac」 · Public Domain Mark |
+| `mozart-magic-flute-overture.mp3` | 모차르트 「마술피리」 서곡 | archive.org `MusopenCollectionAsFlac` 「Mozart_MagicFluteOverture/….flac」 · Public Domain Mark |
+| `schubert-d664-andante.mp3` | 슈베르트 피아노 소나타 D.664 2악장 | archive.org `MusopenCollectionAsFlac` 「Schubert_SonataInAMajorD.664/…-02-Andante.flac」 · Public Domain Mark |
+| `mendelssohn-italian-allegro.mp3` | 멘델스존 교향곡 4번 「이탈리아」 1악장 | archive.org `MusopenCollectionAsFlac` 「Mendelssohn_ItalianSymphony/…-01-AllegroVivace.flac」 · Public Domain Mark |
+| `brahms-sym3-allegretto.mp3` | 브람스 교향곡 3번 3악장 | archive.org `MusopenCollectionAsFlac` 「Brahms_SymphonyNo.3inFMajor/…-03-PocoAllegretto.flac」 · Public Domain Mark |
+| `tchaikovsky-sym6-waltz.mp3` | 차이콥스키 교향곡 6번 2악장 | archive.org `MusopenCollectionAsFlac` 「Tchaikovsky_SymphonyPathetique/…-02-AllegroConGracia.flac」 · Public Domain Mark |
+| `grieg-morning.mp3` | 그리그 「페르 귄트」 모음곡 1번 · 아침 | archive.org `MusopenCollectionAsFlac` 「Greig_PeerGynt/…-01-Morning.flac」 · Public Domain Mark |
 
-v6.4.2 다섯 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
+v6.4.2 다섯 곡 · v6.8.1 열한 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
 
 아리아는 사용자가 받아 준 원본(.ogg, 5,690,264 바이트 — Commons 파일과 같은 크기)을 mp3 로 바꿈(아이폰 호환).
 
