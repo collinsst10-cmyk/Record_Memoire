@@ -126,6 +126,7 @@
   // 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림(사용자 2026-12-22) — 원본은 그대로 두고 -teal · -olive 파일을 씀
   var TINT = { "airport-01": "teal", "airport-02": "teal", "airport-03": "teal", "airport-04": "teal", "long-8": "teal", "utility-01": "olive", "utility-02": "olive", "long-9": "olive" };
   function tint(name, ext) { return IMG + name + (TINT[name] ? "-" + TINT[name] + ".webp" : ext); }
+  function longArt(n) { return tint("long-" + n, ".jpg"); }
   function cover(k) { var s = SETS[k]; return s ? tint(s.cards[0][0], k > "J" ? ".jpg" : ".webp") : null; }
   var slug = function (k) { return SETS[k].group; };
   // 카드 한 장 → 디자인 하나. 같은 디자인(중복 카드)은 같은 key · 같은 에셋.
@@ -171,7 +172,7 @@
     SETS: SETS,
     ACTIONS: ACTIONS,
     MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
-    cover: cover, design: design, manifest: manifest, wild: wild, rent: rent,
+    cover: cover, longArt: longArt, design: design, manifest: manifest, wild: wild, rent: rent,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
     name: function (core, id) {

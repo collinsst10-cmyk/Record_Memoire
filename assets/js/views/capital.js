@@ -123,7 +123,7 @@
   // 와일드(두 색): 두 도시를 반대 방향으로 · 놓인 색이 위쪽(data-up). 반쪽마다 배지 · 도시 · 임대료 · 그림
   function wildHalf(c, k, up) {
     const s = CC().set(k), r = K().rents(G(),k);
-    const art = G()?.economy ? `assets/img/capital/art/long-${K().MODES.long.colors.indexOf(k)}.jpg` : CC().cover(k);
+    const art = G()?.economy ? CC().longArt(K().MODES.long.colors.indexOf(k)) : CC().cover(k);
     return `<span class="cap-wd__half${up ? " is-up" : ""}" data-c="${k}"><span class="cap-wd__band"><b class="cap-wd__badge">$${c.value}</b><b class="cap-wd__city">${esc(s.title[0]+s.title.slice(1).toLowerCase())}</b></span>
       <span class="cap-wd__art"><img src="${esc(art)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
       <span class="cap-wd__rent">${r.map((x, i) => `<span class="cap-wd__r"><i>${i + 1}</i><b>$${x}</b></span>`).join("")}</span></span>`;
