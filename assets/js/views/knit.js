@@ -346,7 +346,7 @@ JJ.views.knit = (function () {
       <div class="container kn" data-kn>
         <nav class="kn-tabs" aria-label="조안코안 메뉴" data-pg-tabs>${TABS.map(([k, l]) => `<a class="kn-tab${k === tab ? " is-active" : ""}" href="${href(k)}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="kn-tabs__line" aria-hidden="true"></i></nav>
         <p class="kn-sync" data-sync role="status">${SYNC[D().syncState()] || ""}</p>
-        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : tab === "wish" ? JJ.knitWish.html() : JJ.knitPatterns.html() /* 영역 두 개를 스스로 나눔 */}</div>
+        <div data-body>${tab === "overview" ? overview() : tab === "works" ? works() : tab === "challenges" ? one("뜨개 챌린지", C().html(part)) : tab === "photos" ? JJ.knitPhotos.html() : tab === "wish" ? JJ.knitWish.html() : JJ.knitPatterns.html(part) /* 영역 두 개를 스스로 나눔 */}</div>
       </div>`;
   }
 
@@ -1106,7 +1106,7 @@ JJ.views.knit = (function () {
     }
     const onInput = (e) => { if (!e.target.matches("[data-q]")) return; filter.q = e.target.value; redraw(body.querySelector("[data-list]"), doneList()); };
     const onSync = (e) => { const el = area.querySelector("[data-sync]"); if (el) el.textContent = SYNC[e.detail.state] || ""; };
-    if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw });
+    if (myTab === "patterns") sub = JJ.knitPatterns.mount({ body, openDlg, openCats, redraw, part: myPart });
     if (myTab === "photos") sub = JJ.knitPhotos.mount({ body });
     if (myTab === "wish") sub = JJ.knitWish.mount({ body, openDlg, redraw, photoPicker, startFrom: (seed) => editWip(null, null, seed) });
     if (myTab === "challenges") sub = C().mount({ body, openDlg, redraw, photoPicker, zoom, finishWork, openWork });

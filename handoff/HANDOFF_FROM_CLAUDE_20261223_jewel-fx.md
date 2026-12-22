@@ -1,4 +1,4 @@
-# 주얼 컬렉터 손맛 (v6.13.1) — Claude
+# 주얼 컬렉터 손맛 (v6.14.1) — Claude
 
 - 요청: 사용자 「밤동안 작업해놓으면 좋은거 다 해놔」 → 컬렉터 효과음 · 연출 · 둘이 할 때 재미.
 - 새 파일: `assets/js/jewel-fx.js`(JJ.jewelFx — 실제 녹음 겹치기 · fly/pop/bump/bubble/count), `assets/css/jewel-fx.css`.
