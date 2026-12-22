@@ -402,7 +402,7 @@
       case "end": return `${n(e.seat)} 턴 끝${e.discarded.length ? " · " + e.discarded.length + "장 버림" : ""}`;
       case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
       case "sell": return `${n(e.seat)} ${colorName(e.color)} 매각 · $${e.total}`;
-      case "toHand": return `${n(e.seat)} 도시 7종이 다 차서 ${cn(e.card)} 손패로`;
+      case "toHand": return `${n(e.seat)} 판 7칸이 다 차서 ${cn(e.card)} 손패로`;
       case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
       case "win": return `${n(e.seat)} 승리!${e.byResign ? " (상대 기권)" : ""}`;
       case "resign": return `${n(e.seat)} 기권`;
@@ -669,7 +669,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><b></b><b></b><s></s></i>` : ""}
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i>` : ""}
         <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -846,8 +846,8 @@
     const g = G(), c = card(id), me = g.me, op = 1 - me;
     const out = [];   // [라벨, cmd, 부연]
     const banks = (v) => out.push([`은행에 넣기 · $${v}`, { t: "play", card: id, as: "bank" }, c.kind === "action" || c.kind === "rent" ? "효과 없이 금액만" : ""]);
-    // 장기전 도시 7종 제한(사용자 2026-12-21): 새 색은 7종 안에서만 · 놓을 곳이 없으면 은행에만
-    const room = (k) => K().roomFor(g, me, k);
+    // 장기전 판 7칸 제한(사용자 2026-12-21): 새 묶음은 7칸 안에서만 · 놓을 곳이 없으면 은행에만
+    const room = (k) => K().roomFor(g, me, k, c);
     if (c.kind === "prop" && room(c.color)) out.push([`${colorName(c.color)}에 놓기`, { t: "play", card: id, as: "prop" }]);
     if (c.kind === "wild") (c.colors === "*" ? K().modeOf(G() || {}).colors : c.colors.split("")).filter(room).forEach((k) => out.push([`${colorName(k)}(${k})로 놓기`, { t: "play", card: id, as: "prop", color: k }]));
     if ((c.kind === "prop" || c.kind === "wild") && !K().placeable(g, me, c)) banks(c.value);
@@ -1541,6 +1541,7 @@
     if (!g.economy) S.tone=null;
     else if (S.tone==null || (S.stageQ==null && !S.stageNode)) S.tone=g.economy.stage;
     S.layer.dataset.tone=S.tone==null ? "" : String(S.tone);
+    if (g.economy && JJ.capitalAura) JJ.capitalAura.run(S.layer);
     S.layer.classList.toggle("is-aim", !!S.aim);
     const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
@@ -1573,7 +1574,7 @@
     node.innerHTML=`${stage ? "<u></u>" : ""}<b>${name}</b>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
-    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:700);
+    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); if (JJ.capitalAura) JJ.capitalAura.run(S.layer); },reduced?0:700);
     S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2500);
   }
   // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
@@ -2027,7 +2028,7 @@
       if (S.discard) { S.discard.has(id) ? S.discard.delete(id) : S.discard.add(id); draw(); return; }
       if (!myTurn || g.turn.left <= 0) return openSheet(cname(id), [], "", id);
       const full = (card(id).kind === "prop" || card(id).kind === "wild") && !K().placeable(g, g.me, card(id));
-      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id, full ? [[`도시 ${K().RULES.cityMax}종`, "미완성 도시를 매각하면 놓을 수 있어요"]] : undefined);
+      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id, full ? [[`판 ${K().RULES.cityMax}칸`, "미완성 도시를 매각하면 놓을 수 있어요"]] : undefined);
     }
     if (t.closest(".cap-field")) {
       for (const seat of [g.me, 1 - g.me]) {

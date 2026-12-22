@@ -57,7 +57,7 @@ var CapitalCore = (function () {
     insured: { rent:1, debt:1, bday:1, steal:1, swap:1, buyout:1, demolish:1 },
     staleMs: 10000,           // 이보다 오래된 명령(오프라인 뒤 도착)은 실행하지 않음
     // ---- 장기전 도시 7종 제한 (사용자 2026-12-21 「7종으로 제한하자」 · 넘치는 카드는 「1번」 손패로) ----
-    cityMax: 7,               // 장기전만: 내 판에 둘 수 있는 도시(색) 종류 — 내가 손에서 놓을 때만 막음, 받은 8종째 카드는 판 대신 손패로
+    cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
   };
 
   /* ---------- 카드 (기본 112장 · 장기 147장 · 이전 장기 156장) ---------- */
@@ -413,7 +413,7 @@ var CapitalCore = (function () {
   function place(st, seat, cardId, color, gid) {
     var g = gid ? findGroup(st, seat, gid) : null;
     if (g && g.color !== color) fail('bad_move', '다른 색 묶음에는 놓을 수 없어요.');
-    if (!g) g = st.field[seat].filter(function (x) { return x.color === color && (x.cards.length < rents(st,color).length || (st.economy && !complete(x) && card(cardId).kind==='prop')); })[0];
+    if (!g) g = joinable(st, seat, color, card(cardId));
     if (!g) { g = { id: 'g' + (++st.gid), color: color, cards: [], house: null, hotel: null }; st.field[seat].push(g); }
     if (st.economy) g.long2=true;
     if(st.economy && st.economy.draft) g.shortSet=true;
@@ -451,7 +451,7 @@ var CapitalCore = (function () {
     return false;
   }
 
-  /* ---------- 장기전 도시 7종 제한 · 매각 (사용자 2026-12-21) ----------
+  /* ---------- 장기전 판 7칸 제한 · 매각 (사용자 2026-12-21, 묶음 수로 셈 2026-12-22) ----------
    * 내 손에서 새 색을 놓을 때만 막고, 강탈 · 맞교환 · 매수 · 지불로 받은 8종째 카드는 판 대신 받는 사람 손패로.
    * 매각 = 행동 1번으로 내 미완성 도시 하나를 통째로 은행에(카드 가치만큼, 와일드도). 완성 세트는 매각 불가. */
   function cityCap(st) { return st.mode === 'long' ? RULES.cityMax : 0; }
@@ -460,20 +460,27 @@ var CapitalCore = (function () {
     st.field[seat].forEach(function (g) { if (g.cards.length) set[g.color] = 1; });
     return Object.keys(set);
   }
-  function roomFor(st, seat, color) {
-    var cap = cityCap(st), ks;
-    if (!cap) return true;
-    ks = cityTypes(st, seat);
-    return ks.indexOf(color) >= 0 || ks.length < cap;
+  // 빈 칸: 사용자 2026-12-22 「7개만 깔 수 있는데 8개 깔린 건 뭐야」 — 색 종류가 아니라 판에 놓인 묶음 수로 셈
+  function slotFree(st, seat) {
+    var cap = cityCap(st);
+    return !cap || st.field[seat].filter(function (g) { return g.cards.length; }).length < cap;
+  }
+  // 이 색 카드(c)가 들어갈 수 있는 기존 묶음 — place() 도 같은 기준을 씀
+  function joinable(st, seat, color, c) {
+    return st.field[seat].filter(function (x) { return x.color === color && (x.cards.length < rents(st,color).length || (st.economy && !(x.complete != null ? x.complete : complete(x)) && c && c.kind==='prop')); })[0];
+  }
+  function roomFor(st, seat, color, c, gid) {
+    if (gid && st.field[seat].some(function (g) { return g.id === gid && g.color === color; })) return true;
+    return slotFree(st, seat) || !!joinable(st, seat, color, c);
   }
   // 손의 부동산 · 와일드를 7종 안에서 놓을 수 있는 색이 하나라도 있는지
   function placeable(st, seat, c) {
     var ks = c.kind === 'prop' ? [c.color] : c.colors === '*' ? modeOf(st).colors : c.colors.split('');
-    return ks.some(function (k) { return modeOf(st).colors.indexOf(k) >= 0 && roomFor(st, seat, k); });
+    return ks.some(function (k) { return modeOf(st).colors.indexOf(k) >= 0 && roomFor(st, seat, k, c); });
   }
   // 받은 카드 놓기: 자리가 있으면 판, 8종째면 손패로
   function receive(st, seat, id, color, now) {
-    if (roomFor(st, seat, color)) return place(st, seat, id, color);
+    if (roomFor(st, seat, color, card(id))) return place(st, seat, id, color);
     st.hands[seat].push(id);
     emit(st, now, 'toHand', { seat: seat, card: id, color: color });
     return null;
@@ -665,7 +672,7 @@ var CapitalCore = (function () {
     } else if (a.type === 'buyout') {
       var gb = findGroup(st, tg, a.group);
       st.field[tg].splice(st.field[tg].indexOf(gb), 1);
-      var full = roomFor(st, att, gb.color);   // 장기전 8종째 세트: 카드는 손패로, 건물은 받는 사람 은행으로
+      var full = slotFree(st, att);   // 장기전 8칸째 세트: 카드는 손패로, 건물은 받는 사람 은행으로
       if (full) st.field[att].push(gb);
       emit(st, now, 'buyout', { seat: att, from: tg, group: gb.id, color: gb.color, cards: gb.cards.slice(), house: gb.house, hotel: gb.hotel });
       if (!full) {
@@ -838,7 +845,7 @@ var CapitalCore = (function () {
       var color = c.kind === 'prop' ? c.color : cmd.color;
       if (c.kind !== 'prop' && c.kind !== 'wild') fail('bad_move', '부동산 카드가 아니에요.');
       if (modeOf(st).colors.indexOf(color)<0 || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
-      if (!roomFor(st, seat, color)) fail('city_max', '도시는 ' + RULES.cityMax + '종까지예요. 미완성 도시를 매각하면 놓을 수 있어요.');
+      if (!roomFor(st, seat, color, c, cmd.group)) fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 매각하면 놓을 수 있어요.');
       usePlays(st, 1); takeFromHand(st, seat, id);
       var g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
@@ -1036,7 +1043,7 @@ var CapitalCore = (function () {
     if (modeOf(st).colors.indexOf(cmd.color)<0 || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
     var at = g.cards.indexOf(id);
     g.cards.splice(at, 1);
-    if (!roomFor(st, seat, cmd.color)) { g.cards.splice(at, 0, id); fail('city_max', '도시는 ' + RULES.cityMax + '종까지예요. 미완성 도시를 매각하면 옮길 수 있어요.'); }
+    if (!roomFor(st, seat, cmd.color, c, cmd.group)) { g.cards.splice(at, 0, id); fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 매각하면 옮길 수 있어요.'); }
     var ng = place(st, seat, id, cmd.color, cmd.group);
     tidy(st, seat, now);
     emit(st, now, 'arrange', { seat: seat, card: id, color: cmd.color, group: ng.id });
@@ -1310,7 +1317,7 @@ var CapitalCore = (function () {
 
   return {
     rents:rents, balance:balance, fee:fee, score:score, MODES: MODES, modeOf:modeOf, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
-    cityTypes: cityTypes, roomFor: roomFor, placeable: placeable,
+    cityTypes: cityTypes, roomFor: roomFor, slotFree: slotFree, placeable: placeable,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
     groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
     split: split, assemble: assemble, mergeView: mergeView, publicGame: publicGame, privateGame: privateGame,

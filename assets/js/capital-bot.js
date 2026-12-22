@@ -66,7 +66,7 @@ var CapitalBot = (function () {
     return a + b * lv.deny;
   }
   function colorsOf(v, c) { return c.kind === 'prop' ? [c.color] : c.colors === '*' ? C.modeOf(v).colors : c.colors.split(''); }
-  function canPut(v, seat, color) { return C.modeOf(v).colors.indexOf(color) >= 0 && C.roomFor(v, seat, color); }
+  function canPut(v, seat, color, c) { return C.modeOf(v).colors.indexOf(color) >= 0 && C.roomFor(v, seat, color, c); }
 
   // 낼 돈 amount 를 seat 가 물면 얼마나 아픈가(돈 + 모자라면 부동산)
   function hurt(v, seat, amount) {
@@ -99,7 +99,7 @@ var CapitalBot = (function () {
       if (c.act === 'no' && v.hand.filter(function (x) { return card(x).act === 'no'; }).length > 1) hold *= 0.5;
       var free = c.kind === 'prop' || c.kind === 'wild';
       if (free) {
-        var ks = colorsOf(v, c).filter(function (k) { return canPut(v, me, k); });
+        var ks = colorsOf(v, c).filter(function (k) { return canPut(v, me, k, c); });
         ks.forEach(function (k) {
           var s = gain(v, lv, put(v, copy(v.field[me]), id, k), null) + 1;
           // 와일드는 새 색을 혼자 여는 데 쓰지 않고 아껴 둠
@@ -127,7 +127,7 @@ var CapitalBot = (function () {
         if (full(v, g) && !C.COLORS[g.color].noBuild && g[act] == null) add(3.6 + rentOf(v, g) * 0.15 - hold * 0.3, { t: 'play', card: id, as: 'action', group: g.id }, 'build');
       });
       if (act === 'steal') theirOpen.forEach(function (g) { g.cards.forEach(function (x) {
-        var th = copy(v.field[op]), k = pull(th, x), mi = canPut(v, me, k) ? put(v, copy(v.field[me]), x, k) : null;
+        var th = copy(v.field[op]), k = pull(th, x), mi = canPut(v, me, k, card(x)) ? put(v, copy(v.field[me]), x, k) : null;
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'steal');
       }); });
       if (act === 'swap') mineOpen.forEach(function (a) { a.cards.forEach(function (give) { theirOpen.forEach(function (b) { b.cards.forEach(function (take) {
@@ -138,7 +138,7 @@ var CapitalBot = (function () {
       if (act === 'buyout') v.field[op].forEach(function (g) {
         if (!full(v, g)) return;
         var th = v.field[op].filter(function (x) { return x !== g; }), mi = copy(v.field[me]);
-        if (canPut(v, me, g.color)) mi.push(g);
+        if (C.slotFree(v, me)) mi.push(g);
         attack(gain(v, lv, mi, th) + 2, hold * 0.6, { t: 'play', card: id, as: 'action', group: g.id }, 'buyout');
       });
       if (act === 'demolish') v.field[op].forEach(function (g) {
@@ -162,7 +162,7 @@ var CapitalBot = (function () {
       var c = card(id);
       if (c.kind !== 'wild') return;
       colorsOf(v, c).forEach(function (k) {
-        if (k === g.color || !canPut(v, me, k) || !v.field[me].some(function (x) { return x.color === k; })) return;
+        if (k === g.color || !canPut(v, me, k, c) || !v.field[me].some(function (x) { return x.color === k; })) return;
         var f = copy(v.field[me]); pull(f, id); put(v, f, id, k);
         var s = board(v, f) - now;
         if (s > 1.5 && (!best || s > best.s)) best = { s: s, cmd: { t: 'arrange', card: id, color: k }, why: 'arrange' };
@@ -177,7 +177,7 @@ var CapitalBot = (function () {
     if (c.kind === 'cash') return c.value * 0.7;
     if (c.kind === 'rent') return 2.6;
     if (c.kind === 'action') return HOLD[c.act] || 1;
-    var ks = colorsOf(v, c).filter(function (k) { return canPut(v, v.me, k); });
+    var ks = colorsOf(v, c).filter(function (k) { return canPut(v, v.me, k, c); });
     if (!ks.length) return 0.5;
     return Math.max.apply(null, ks.map(function (k) { return gain(v, lv, put(v, copy(v.field[v.me]), id, k), null); })) + (c.kind === 'wild' ? 2 : 0);
   }

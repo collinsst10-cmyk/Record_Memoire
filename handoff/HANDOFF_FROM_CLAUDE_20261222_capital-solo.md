@@ -9,4 +9,6 @@
 - 남은 확인: 실제 휴대폰에서 소리 · 손맛(준호).
 
 - 장기전 단계 전환: 도시 그림(`board/city-{boom,heat}.webp`)은 전환 화면(`.cap-stagefx`)에만, 판 배경에는 깔지 않음. 띠 · 줄 없음(사용자). 전환 2.5초 동안은 카드 2장 고르기 창을 숨김.
-- 단계별 판 효과: 호황기 = 코냑 가죽 + 위 금빛 조명, 과열기 = 와인 가죽 + 아래 열기(`capital-map.css` 맨 아래 `.cap-tbl__aura`). 그림 · 가루 · 무늬 없이 색과 빛만.
+- 단계별 판 효과: 새 `capital-aura.js`(작은 WebGL 캔버스, 어두운 바탕 + 가장자리 빛). 갈색 · 와인 가죽은 사용자 「촌스럽다」로 뺌.
+- 판 7칸 제한을 색 종류 → 묶음 수로 고침(`capital-core.js` + 복사본) → **배포 때 Apps Script · Functions 도 바뀜**.
+- 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림 `art/*-teal.webp` · `*-olive.webp`(원본 보존, `capital-cards.js` 의 `tint`).

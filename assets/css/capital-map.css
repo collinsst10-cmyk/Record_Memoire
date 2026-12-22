@@ -898,43 +898,13 @@
 .cap-play.is-map .cap-offer.is-draft { transition: opacity .3s ease; }
 .cap-play.is-map.is-staging .cap-offer.is-draft { opacity: 0; pointer-events: none; transition: none; }
 
-/* ---------- 단계별 판 배경 효과 — 색과 빛 (사용자 2026-12-22 「해당되는 단계에서는 배경 효과도 넣기로 했지 않나」) ----------
- * 예전 빛은 네이비 판에 묻혀 거의 안 보였음 → 가죽 색 자체가 바뀜: 호황기 = 짙은 코냑 가죽 · 금빛 조명, 과열기 = 짙은 와인 · 아래에서 달아오르는 열기.
- * 카드 뒤(가운데)는 어둡게, 빛은 가장자리 · 위 · 아래에만 — 그림 · 무늬 · 가루 · 불티는 넣지 않음(「조잡」 「가독성」). 움직임은 크고 흐린 빛의 opacity · transform 만. */
-.cap-tbl__aura::before {
-  background:
-    radial-gradient(70% 56% at 50% -12%, rgba(255, 208, 104, .82), rgba(244, 164, 56, .32) 52%, transparent 84%),
-    radial-gradient(108% 104% at 50% 52%, transparent 56%, rgba(248, 178, 70, .5) 100%),
-    radial-gradient(85% 80% at 50% 54%, rgba(20, 9, 4, .62), rgba(24, 11, 5, .3) 75%, transparent),
-    url("../img/capital/board/leather.webp") 0 0 / 300px auto, #86501a;
-  background-blend-mode: normal, normal, normal, luminosity, normal;
-  box-shadow: inset 0 0 0 1px rgba(255, 224, 150, .75), inset 0 0 calc(var(--fr) * 2) rgba(255, 184, 80, .3);
-}
-.cap-tbl__aura::after {
-  background:
-    radial-gradient(75% 52% at 50% 110%, rgba(255, 92, 34, .55), rgba(214, 40, 18, .24) 52%, transparent 80%),
-    radial-gradient(112% 100% at 50% 48%, transparent 50%, rgba(190, 28, 16, .46) 100%),
-    radial-gradient(85% 80% at 50% 46%, rgba(20, 3, 8, .6), rgba(24, 4, 8, .3) 75%, transparent),
-    url("../img/capital/board/leather.webp") 0 0 / 300px auto, #7c0f1c;
-  background-blend-mode: normal, normal, normal, luminosity, normal;
-  box-shadow: inset 0 0 0 1px rgba(255, 128, 92, .7), inset 0 0 calc(var(--fr) * 2.6) rgba(255, 62, 30, .36);
-}
-/* 박음질은 색이 바뀐 가죽 위에 다시 */
-.cap-tbl__aura > s { position: absolute; z-index: 2; inset: var(--st); border-radius: calc(var(--st) * 1.4); border: max(1px, .22svh) dashed rgba(255, 220, 140, .85); opacity: 0; transition: opacity 1.4s ease; }
+/* ---------- 단계별 판 배경 효과 — 흐르는 빛 (사용자 2026-12-22 「바꾼 게 너무 촌스럽다 · 카드게임 다 찾아보고 와」) ----------
+ * 상용 카드게임처럼 바탕은 어둡고 차분하게 두고 카드만 튀게, 단계는 빛깔로만: 호황기 = 남보라 밤 위 금빛 노을, 과열기 = 검보라 위 진홍 열기.
+ * 갈색 · 와인색 가죽으로 되돌리지 말 것. 흐름은 capital-aura.js 가 작은 캔버스에 그려 부드럽게 늘림 — 못 그리는 기기는 아래 배경색 그대로. */
+.cap-tbl__aura::before, .cap-tbl__aura::after { display: none; }
+.cap-tbl__aura > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1); }
+.cap-play.is-map[data-tone="1"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% -20%, #a8622f, transparent 80%), #10142c; }
+.cap-play.is-map[data-tone="2"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% 120%, #b02a24, transparent 80%), #150a1e; }
+.cap-tbl__aura > s { position: absolute; z-index: 2; inset: var(--st); border-radius: calc(var(--st) * 1.4); border: max(1px, .22svh) dashed rgba(255, 220, 140, .6); opacity: 0; transition: opacity 1.4s ease; }
 .cap-play.is-map:is([data-tone="1"], [data-tone="2"]) .cap-tbl__aura > s { opacity: 1; }
-.cap-play.is-map[data-tone="2"] .cap-tbl__aura > s { border-color: rgba(255, 158, 120, .8); }
-/* 크고 흐린 빛 두 덩이 — 호황기는 위에서 천천히 흔들리는 샹들리에 빛, 과열기는 아래에서 일렁이는 열기 */
-.cap-tbl__aura > b { position: absolute; z-index: 1; width: 62%; height: 90%; opacity: 0; transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1); }
-.cap-tbl__aura > b:first-child { left: -8%; }
-.cap-tbl__aura > b:nth-child(2) { right: -8%; }
-.cap-play.is-map[data-tone="1"] .cap-tbl__aura > b { top: -52%; opacity: 1; background: radial-gradient(closest-side, rgba(255, 190, 86, .46), rgba(246, 150, 50, .14) 55%, transparent); }
-.cap-play.is-map[data-tone="2"] .cap-tbl__aura > b { bottom: -54%; opacity: 1; background: radial-gradient(closest-side, rgba(255, 120, 44, .58), rgba(240, 52, 20, .2) 55%, transparent); }
-.cap-play.is-map[data-tone="1"] .cap-tbl__line { color: #ffe3a0; }
-.cap-play.is-map[data-tone="2"] .cap-tbl__line { color: #ffb79c; }
-@media (prefers-reduced-motion: no-preference) {
-  .cap-play.is-map[data-tone="1"] .cap-tbl__aura > b { animation: cap-boom-sway 11s ease-in-out infinite alternate; }
-  .cap-play.is-map[data-tone="2"] .cap-tbl__aura > b { animation: cap-heat-rise 4.6s ease-in-out infinite alternate; }
-  .cap-play.is-map[data-tone] .cap-tbl__aura > b:nth-child(2) { animation-delay: -3.1s; animation-direction: alternate-reverse; }
-}
-@keyframes cap-boom-sway { from { transform: translate3d(-9%, -3%, 0) scale(.96); } to { transform: translate3d(12%, 5%, 0) scale(1.08); } }
-@keyframes cap-heat-rise { from { transform: translate3d(-6%, 7%, 0) scale(.94); } to { transform: translate3d(8%, -9%, 0) scale(1.12); } }
+.cap-play.is-map[data-tone="2"] .cap-tbl__aura > s { border-color: rgba(255, 158, 120, .55); }

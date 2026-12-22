@@ -110,11 +110,11 @@
       var x = s && s.cards[i];
       if (c.tile != null) {
         var landmark = ["벨베데레 궁전","빈사의 사자상","카사 밀라","산탄젤로성","시부야 교차로","노트르담 대성당","광화문","브루클린 다리","공항 관제탑","태양광 발전소","세인트 폴 대성당","미래 박물관"][c.tile];
-        cache[id] = { key:c.color, set:s, id:"long-"+c.tile, title:s.title, landmark:landmark, img:IMG+"long-"+c.tile+".jpg", card:null, rents:core.rents({economy:true},c.color), i:i };
+        cache[id] = { key:c.color, set:s, id:"long-"+c.tile, title:s.title, landmark:landmark, img:tint("long-"+c.tile,".jpg"), card:null, rents:core.rents({economy:true},c.color), i:i };
         return;
       }
       if (!x) return;
-      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: IMG + x[0] + (c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
+      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: tint(x[0], c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
     });
     return cache;
   }
@@ -123,7 +123,10 @@
     return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art && c.act !== "guard" ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" + (a.v ? "?v=" + a.v : "") : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
-  function cover(k) { var s = SETS[k]; return s ? IMG + s.cards[0][0] + (k > "J" ? ".jpg" : ".webp") : null; }
+  // 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림(사용자 2026-12-22) — 원본은 그대로 두고 -teal · -olive 파일을 씀
+  var TINT = { "airport-01": "teal", "airport-02": "teal", "airport-03": "teal", "airport-04": "teal", "long-8": "teal", "utility-01": "olive", "utility-02": "olive", "long-9": "olive" };
+  function tint(name, ext) { return IMG + name + (TINT[name] ? "-" + TINT[name] + ".webp" : ext); }
+  function cover(k) { var s = SETS[k]; return s ? tint(s.cards[0][0], k > "J" ? ".jpg" : ".webp") : null; }
   var slug = function (k) { return SETS[k].group; };
   // 카드 한 장 → 디자인 하나. 같은 디자인(중복 카드)은 같은 key · 같은 에셋.
   //   status: final = 사용자 그림(확정) · coded = 코드로 그린 확정 레이아웃 · temp = 임시(그림 요청 중)
