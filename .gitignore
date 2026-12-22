@@ -18,3 +18,5 @@ firebase-export-*/
 # MÉMOIRE CAPITAL 유료 판정 서버 (npm 은 functions/ 안에서만)
 functions/node_modules/
 functions/.env*
+
+__pycache__/
