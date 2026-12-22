@@ -148,7 +148,7 @@ no(() => E.apply(s, 0, { k: "daily", d: d0, i: 0 }, T0 + 24 * HOUR), /새로운/
 
 // 표에 적힌 것들이 서로 맞는지: 재료는 그 레벨에 구할 수 있고, 아이콘 파일이 있음
 const fs = require("fs"), path = require("path");
-const lvOf = (k) => (E.CROPS[k] || E.RECIPES[k] || {}).lv || (E.FISH[k] ? E.FISH_LV : Math.min(...Object.values(E.ANIMALS).filter((a) => a.item === k).map((a) => a.lv)));
+const lvOf = (k) => (E.CROPS[k] || E.RECIPES[k] || Object.values(E.TREES).find((t) => t.fruit === k) || {}).lv || (E.FISH[k] ? E.FISH_LV : Math.min(...Object.values(E.ANIMALS).filter((a) => a.item === k).map((a) => a.lv)));
 const okNeed = (n, lv, tag) => Object.keys(n).forEach((k) => assert(E.item(k) && lvOf(k) <= lv, `${tag}: ${k} 는 ${lvOf(k)}레벨`));
 Object.entries(E.RECIPES).forEach(([k, r]) => { okNeed(r.need, r.lv, k); assert(E.SHOPS[r.at].lv <= r.lv, k); });
 Object.entries(E.SHOPS).forEach(([k, b]) => okNeed(b.need, b.lv, k));
@@ -158,6 +158,20 @@ E.STORY.forEach((l, w) => l.forEach((q, i) => { okNeed(q.need, q.lv, E.NEIGHBORS
 const icon = (k) => assert(fs.existsSync(path.join(__dirname, "../assets/farm/icons", k + ".webp")), "아이콘 없음 " + k);
 [E.CROPS, E.GOODS, E.RECIPES, E.FISH, E.DECO, E.SHOPS, E.DISHES, E.GUESTS, E.LOOKS].forEach((t) => Object.keys(t).forEach(icon));
 E.NEIGHBORS.forEach((n) => icon(n.id)); Object.keys(E.ANIMALS).forEach((k) => icon(k === "bee" ? "beehive" : k));
+
+// v6.10: 예전에 저장된 농장(새 칸이 없음)도 그대로 열림 · 가구는 겹치지 않음 · 놀이 보상은 하루 한도까지
+{
+  let o = E.newFarm(T0, 5); ["find", "bal", "trees", "home", "box", "ach", "games"].forEach((k) => delete o[k]);
+  o = E.apply(o, 0, { k: "visit" }, T0); assert(o.find.list.length >= 5 && Array.isArray(o.trees));
+  o.coins = 9999; o = E.apply(o, 0, { k: "furn", f: "f_rug", x: 0, z: 0, r: 0 }, T0); o = E.apply(o, 0, { k: "furn", f: "f_plush", x: 0, z: 0, r: 0 }, T0); // 러그 위에는 놓을 수 있음
+  no(() => E.apply(o, 0, { k: "furn", f: "f_table", x: 0, z: 0, r: 0 }, T0), /놓을 수 없/); no(() => E.apply(o, 0, { k: "furn", f: "f_table", x: 3, z: 4, r: 0 }, T0), /놓을 수 없/);
+  const c0 = o.coins; o = E.apply(o, 0, { k: "unfurn", id: o.home.f[1].id }, T0); o = E.apply(o, 0, { k: "furn", f: "f_plush", x: 2, z: 2, r: 0 }, T0); assert.equal(o.coins, c0, "보관함 가구는 값을 내지 않음");
+  no(() => E.apply(o, 0, { k: "play", g: "catch", n: 10 }, T0), /레벨/);
+  o.hearts = 100; let c = o.coins; for (let i = 0; i < 7; i++) o = E.apply(o, 0, { k: "play", g: "catch", n: 999 }, T0);
+  assert.equal(o.coins - c, E.GAMES.catch.max * E.GAMES.catch.day); assert.equal(E.gamesLeft(o, 1, T0), E.GAMES.catch.day);
+  o = E.apply(o, 0, { k: "box" }, T0); no(() => E.apply(o, 0, { k: "box" }, T0), /이미/); o = E.apply(o, 1, { k: "box" }, T0);
+  let rain = 0; for (let h = 0; h < 2000; h += 2) if (E.weather(o, T0 + h * HOUR) !== "sun") rain++; assert(rain > 100 && rain < 240, "비 오는 때 " + rain);
+}
 
 // 90일 동안 무작위로 가꾸기 — 하루 여섯 번 들러 밭의 절반쯤을 가꿈
 let seed = 99;
@@ -183,6 +197,16 @@ for (let d = 0; d < 90; d++) {
     if (s.cafe && s.cafe.run) { for (let g = 0; g < 200 && s.cafe.run.done < s.cafe.run.n; g++) { now += 2000; s.cafe.run.tables.forEach((t, i) => { if (t) run({ k: ["cook", "serve", "pay"][t.st], t: i }); }); } run({ k: "close" }); }
     ["seats", "pans"].forEach((k) => run({ k })); if (s.cafe) run({ k: "look", w: "prop", i: pick(Object.keys(E.LOOKS)) });
     if (rnd() < 0.4) run({ k: "fish", r: rnd() });
+    // v6.10: 줍기 · 풍선 · 선물 상자 · 비 · 도장 · 과일나무 · 우리 집 · 놀이
+    (s.find ? s.find.list.slice() : []).forEach((f) => { if (rnd() < .7) run({ k: "pick", id: f.id }); });
+    run({ k: "balloon" }); run({ k: "box" }); run({ k: "rain" });
+    E.ACH.forEach((a) => run({ k: "ach", a: a.k }));
+    Object.keys(E.TREES).forEach((t) => run({ k: "tree", kind: t, x: Math.floor(rnd() * 17) - 8, z: Math.floor(rnd() * 17) - 8 }));
+    (s.trees || []).forEach((t) => run({ k: "shake", id: t.id }));
+    if (rnd() < .5) run({ k: "furn", f: pick(Object.keys(E.FURN)), x: Math.floor(rnd() * 7) - 3, z: Math.floor(rnd() * 7) - 3, r: Math.floor(rnd() * 4) });
+    if (s.home && s.home.f.length && rnd() < .1) run({ k: "unfurn", id: pick(s.home.f).id });
+    if (rnd() < .1) run({ k: "paper", w: "wall", i: pick(Object.keys(E.WALLS)) });
+    run({ k: "play", g: "catch", n: Math.floor(rnd() * 80) });
     if (rnd() < 0.2) run({ k: "skip", id: pick(s.orders).id });
     Object.keys(s.items).forEach((k) => { if (s.items[k] > 8) run({ k: "sell", i: k, n: s.items[k] - 8 }); });
     if (s.coins < 10) Object.keys(s.items).forEach((k) => run({ k: "sell", i: k, n: s.items[k] }));
@@ -199,6 +223,6 @@ for (let d = 0; d < 90; d++) {
     assert(JSON.stringify(s).length < 40000, "상태 크기");
   }
 }
-Object.keys({ harvest: 1, order: 1, gift: 1, adopt: 1, expand: 1, place: 1, build: 1, make: 1, take: 1, fish: 1, story: 1, claim: 1, daily: 1, open: 1, cook: 1, serve: 1, pay: 1, close: 1, seats: 1, pans: 1, look: 1 }).forEach((k) => assert(did[k] > 0, k + " 가 한 번도 안 됨"));
+Object.keys({ harvest: 1, order: 1, gift: 1, adopt: 1, expand: 1, place: 1, build: 1, make: 1, take: 1, fish: 1, story: 1, claim: 1, daily: 1, open: 1, cook: 1, serve: 1, pay: 1, close: 1, seats: 1, pans: 1, look: 1, pick: 1, balloon: 1, box: 1, rain: 1, ach: 1, tree: 1, shake: 1, furn: 1, unfurn: 1, paper: 1, play: 1 }).forEach((k) => assert(did[k] > 0, k + " 가 한 번도 안 됨"));
 assert.equal(s.plots.length, 24);
 console.log("농장 규칙 시험 통과 · 단계별 처음 도달한 날", JSON.stringify(lvDay), "코인", s.coins, "길잡이", s.main + "/" + E.MAIN.length, "이야기", s.story.join(""), "도감", Object.keys(s.book).length, "상태", JSON.stringify(s).length + "자");

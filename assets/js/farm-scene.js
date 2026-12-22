@@ -9,7 +9,7 @@
 window.JJ = window.JJ || {};
 JJ.farmScene = (function () {
   const E = JJ.farmEngine;
-  const V = "?v=20261223-farm3";
+  const V = "?v=20261223-farm4";
   const GAP = 1.25;
   const CELLS = E.CELLS;
   const plotAt = (i) => [-2.1 + GAP * CELLS[i][1], -1.4 + GAP * CELLS[i][0]];
@@ -17,6 +17,9 @@ JJ.farmScene = (function () {
   const HIVES = [[6.5, .75], [7.7, 1.05]];
   const FACE = Math.PI / 4;   // 작물 얼굴이 카메라를 보게
   const PEN = [2.4, -7.7, 7.9, -4.5];
+  const FRUIT_AT = [[-.5, 1.2, .4], [.52, 1.24, .32], [-.3, 1.88, .3], [.34, 1.82, .26], [.02, 1.0, .58]];   // 열매 자리 — scripts/farm/home.py 와 같게
+  const FIND = { acorn: "acorn", pinecone: "pinecone", feather: "feather", shell: "shell", clover: "find_clover" };
+  const BOX = [-5, -2.2];   // 오늘의 선물 상자 자리(집 앞)
 
   let lib = null;
   function load() {
@@ -153,8 +156,8 @@ JJ.farmScene = (function () {
       const num = (k) => a[k] + (b[k] - a[k]) * t;
       const css = `linear-gradient(180deg, #${mix(1).getHexString()} 0%, #${mix(2).getHexString()} 78%)`;
       if (css !== sky) { sky = css; canvas.style.background = css; o.onSky && o.onSky("#" + mix(1).getHexString()); }
-      sun.color.copy(mix(3)); sun.intensity = num(4);
-      hemi.color.copy(mix(5)); hemi.intensity = num(6) * .62;
+      sun.color.copy(mix(3)); sun.intensity = num(4) * (wx === "rain" ? .45 : 1);
+      hemi.color.copy(mix(5)); hemi.intensity = num(6) * .62 * (wx === "rain" ? .82 : 1);
       night = num(7); uni.uGlow.value = night;
       // 해는 왼쪽 위에서 — 아침 · 저녁에는 그림자가 길어짐
       const day = Math.max(0, Math.min(1, (h - 6) / 13)), lean = Math.abs(day - .5) * 2;
@@ -177,7 +180,7 @@ JJ.farmScene = (function () {
       skyU.uTop.value.copy(top).convertSRGBToLinear(); skyU.uHor.value.copy(hor).convertSRGBToLinear().lerp(new T.Color(1, 1, 1), .25);
       skyU.uLow.value.set(season === "winter" ? "#B9C3CC" : season === "autumn" ? "#7C7648" : "#66784F").multiplyScalar(1 - nightK * .55);
       skyU.uSun.value.copy(sun.position).normalize(); skyU.uSunC.value.copy(sunC).multiplyScalar(sunI / 2.6);
-      const old = envRT; envRT = pmrem.fromScene(skyScene, .02, 1, 30); scene.environment = envRT.texture; scene.environmentIntensity = .5; if (room) room.scene.environment = envRT.texture; if (old) old.dispose();
+      const old = envRT; envRT = pmrem.fromScene(skyScene, .02, 1, 30); scene.environment = envRT.texture; scene.environmentIntensity = .5; Object.values(rooms || {}).forEach((x) => { x.scene.environment = envRT.texture; }); if (old) old.dispose();
       uni.uRim.value.copy(hor).convertSRGBToLinear().multiplyScalar(.2 - nightK * .08);
     }
     /* ---------- 마무리: 위아래를 살짝 흐려 작은 모형처럼(틸트 시프트) + 가장자리 어둡게. 지원하지 않는 기기는 그대로 그림 ---------- */
@@ -424,8 +427,8 @@ JJ.farmScene = (function () {
       const seen = {};
       list.forEach((d) => {
         seen[d.id] = 1; let m = deco[d.id];
-        if (!m) { m = deco[d.id] = put(mesh(d.kind), d.x, d.z); m.userData.tap = { type: "deco", id: d.id }; if (d.kind === "windmill") { const b = mesh("blades", mat, false); b.position.set(0, 1.5, .46); m.add(b); m.userData.b = b; } m.userData.pop = S0 && !reduce ? 0 : 1; }
-        m.position.set(d.x, 0, d.z); m.rotation.y = d.r * Math.PI / 2; m.visible = !(ghost && ghost.id === d.id);
+        if (!m) { m = deco[d.id] = put(mesh(d.kind), d.x, d.z); m.userData.tap = { type: "deco", id: d.id }; if (d.tree) { m.userData.tree = d.id; m.userData.fr = FRUIT_AT.map((p) => { const f = mesh("fr_" + d.tree, mat, false); f.position.set(p[0], p[1], p[2]); f.rotation.y = FACE; f.visible = false; m.add(f); return f; }); } if (d.kind === "windmill") { const b = mesh("blades", mat, false); b.position.set(0, 1.5, .46); m.add(b); m.userData.b = b; } m.userData.pop = S0 && !reduce ? 0 : 1; }
+        m.position.set(d.x, 0, d.z); m.rotation.y = d.tree ? FACE : d.r * Math.PI / 2; m.visible = !(ghost && ghost.id === d.id);
       });
       Object.keys(deco).forEach((id) => { if (!seen[id]) { scene.remove(deco[id]); delete deco[id]; } });
       renderer.shadowMap.needsUpdate = true;
@@ -435,16 +438,20 @@ JJ.farmScene = (function () {
       if (ghost && ghost.m) scene.remove(ghost.m);
       ghost = g; tile.visible = !!g;
       if (g) { g.m = mesh(g.kind, mat, false); scene.add(g.m); if (g.x == null) { const c = [Math.round(look.x), Math.round(look.z)]; const free = nearest(c[0], c[1], g.id); g.x = free[0]; g.z = free[1]; } moveGhost(g.x, g.z); }
-      if (S) drawDeco(S.deco);
+      if (S) drawDeco(S.deco.concat(treesOf(S)));
     }
     function nearest(x, z, id) { let best = [x, z], bd = 1e9; for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const d = Math.hypot(i - x, j - z); if (d < bd && E.canPlace(S, i, j, id)) { bd = d; best = [i, j]; } } return best; }
     function moveGhost(x, z) { if (!ghost) return; x = Math.max(-8, Math.min(8, Math.round(x))); z = Math.max(-8, Math.min(8, Math.round(z))); ghost.x = x; ghost.z = z; ghost.ok = E.canPlace(S, x, z, ghost.id); ghost.m.position.set(x, 0, z); ghost.m.rotation.y = (ghost.r || 0) * Math.PI / 2; tile.position.set(x, .02, z); tile.material.color.set(ghost.ok ? "#7FD08A" : "#E88A80"); o.onGhost && o.onGhost(ghost); }
 
     /* ---------- 음식점 안 ---------- */
     let room = null;
-    function enter(on) {
-      if (on && !room) { room = JJ.farmCafe.create({ T, cam, mesh, warm, sprite, me: o.me, reduce, clock, shadow: shadowTex }); room.size(W, H); }
-      if (!room || !!room.on === !!on) return; room.on = on; fingers.clear(); mode = "";
+    const rooms = {};
+    function enter(on) {   // on: false | true("cafe") | "home"
+      const k = on === true ? "cafe" : on;
+      if (k && !rooms[k]) { rooms[k] = (k === "home" ? JJ.farmHome : JJ.farmCafe).create({ T, cam, mesh, mat, warm, sprite, me: o.me, reduce, clock, shadow: shadowTex, canvas, onGhost: o.onGhost }); rooms[k].kind = k; rooms[k].scene.environment = scene.environment; rooms[k].size(W, H); }
+      if (k && room && room.on && room !== rooms[k]) room.on = false;
+      if (k) room = rooms[k];
+      if (!room || !!room.on === !!on) return; room.on = !!on; fingers.clear(); mode = "";
       uni.uSnow.value = !on && season === "winter" ? 1 : 0; uni.uGlow.value = on ? .75 : night; uni.uLeaf.value.copy(on ? new T.Vector3(1, 1, 1) : leafC);
       if (on) { canvas.style.background = "linear-gradient(180deg, #F9E6CC 0%, #F3D3B4 100%)"; o.onSky && o.onSky("#F9E6CC"); room.dirty(); if (S) room.sync(S, actors["p" + you].on); } else { sky = ""; light(); }
       renderer.shadowMap.needsUpdate = true;
@@ -468,7 +475,31 @@ JJ.farmScene = (function () {
       if (q.bub) q.bub.position.set(at[0], 3.1, at[1]);
       q.busy = !!(shop && shop.q.some((x) => x.end > now));
     }
-    const sig = (s) => JSON.stringify(s.deco);
+    const treesOf = (s) => (s.trees || []).map((t) => ({ id: t.id, kind: "tree_" + t.kind, tree: t.kind, x: t.x, z: t.z, r: 0 }));
+    const sig = (s) => JSON.stringify([s.deco, (s.trees || []).map((t) => [t.id, t.x, t.z])]);
+    /* ---------- 과일 · 주울 것 · 선물 상자 · 풍선 · 날씨 ---------- */
+    const finds = {}; let gift = null, bal = null, wx = "", rain = null, bow = null;
+    function drawExtra(state, now) {
+      (state.trees || []).forEach((t) => { const m = deco[t.id]; if (!m) return; const ripe = now >= E.treeAt(t); if (m.userData.ripe !== ripe) { m.userData.ripe = ripe; m.userData.fr.forEach((f) => { f.visible = ripe; }); if (m.userData.bub) { m.remove(m.userData.bub); m.userData.bub = null; } if (ripe) { const b = m.userData.bub = sprite(E.TREES[t.kind].fruit, true); b.scale.setScalar(.8); b.position.y = 2.9; m.add(b); } renderer.shadowMap.needsUpdate = true; } });
+      const seen = {}, d = state.find ? state.find.d : "";
+      (state.find ? state.find.list : []).forEach((f) => { const id = d + f.id; seen[id] = 1; if (!finds[id]) { const m = finds[id] = put(mesh(FIND[f.k], mat, false), f.x + .18, f.z + .2, FACE, 1.25); m.userData.f = f.id; m.userData.pop = S0 && !reduce ? 0 : 1; const sp = sprite("spark"); sp.scale.setScalar(.2); sp.position.set(.16, .5, .1); m.add(sp); m.userData.sp = sp; } });
+      Object.keys(finds).forEach((id) => { if (!seen[id]) { scene.remove(finds[id]); finds[id].userData.sp.material.dispose(); delete finds[id]; } });
+      if (!gift) { gift = put(mesh("giftbox"), BOX[0], BOX[1], FACE, 1.15); gift.userData.tap = { type: "box" }; fixed.push(gift); }
+      const g = E.boxReady(state, me, now); if (gift.visible !== g) { gift.visible = g; renderer.shadowMap.needsUpdate = true; }
+      const up = now >= state.bal;
+      if (up && !bal) { bal = mesh("gballoon", mat, false); bal.userData.t = 0; scene.add(bal); } else if (!up && bal) { scene.remove(bal); bal = null; }
+      const w = o.weather || E.weather(state, now);
+      if (w !== wx) {
+        wx = w; light();
+        if (rain) { scene.remove(rain); rain.geometry.dispose(); rain.material.dispose(); rain = null; }
+        if (w === "rain" && !reduce) { const n = 420, p = new Float32Array(n * 6), rnd = rng(11); for (let i = 0; i < n; i++) { const x = (rnd() - .5) * 24, y = rnd() * 9, z = (rnd() - .5) * 24; p.set([x, y, z, x - .05, y - .42, z], i * 6); } const gm = new T.BufferGeometry(); gm.setAttribute("position", new T.BufferAttribute(p, 3)); rain = new T.LineSegments(gm, new T.LineBasicMaterial({ color: "#DCEBFA", transparent: true, opacity: .7, depthWrite: false })); rain.frustumCulled = false; scene.add(rain); }
+      }
+      const rb = o.weather ? o.weather === "rainbow" : E.rainbow(state, now);
+      if (rb && !bow) {   // 비 갠 뒤 무지개: 농장 뒤쪽 하늘에 일곱 빛 띠
+        bow = new T.Group(); ["#F27C8A", "#F6A55C", "#FFD978", "#8FCB8A", "#7FB5E6", "#8F9BE0", "#B79AE0"].forEach((c, i) => { const a = new T.Mesh(new T.TorusGeometry(6.4 - i * .24, .12, 6, 64, Math.PI), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .42, depthWrite: false, fog: false })); bow.add(a); });
+        bow.position.set(-5.5, -1.6, -5.5); bow.rotation.y = FACE; bow.renderOrder = -1; scene.add(bow);
+      } else if (!rb && bow) { scene.remove(bow); bow.children.forEach((a) => { a.geometry.dispose(); a.material.dispose(); }); bow = null; }
+    }
     function sync(state, online) {
       S = state; const now = clock();
       state.plots.forEach((p, i) => drawPlot(i, p, now));
@@ -489,7 +520,8 @@ JJ.farmScene = (function () {
         guest = w;
         if (w >= 0) { const v = actor("v", E.NEIGHBORS[w].id, AT.visitor[0], AT.visitor[1], .75); v.bub = sprite("call", true); v.bub.scale.setScalar(.62); v.g.add(v.bub); v.dir = FACE; }
       }
-      if (!S0 || sig(S0) !== sig(state)) drawDeco(state.deco);
+      if (!S0 || sig(S0) !== sig(state)) drawDeco(state.deco.concat(treesOf(state)));
+      drawExtra(state, now);
       const y = actors["p" + you];
       if (online !== undefined && y.on !== online) { y.on = online; if (online && y.home) { y.tx = -3.4; y.tz = -2.4; y.home = false; } }
       if (!y.on && !y.home && !(y.toolT > 0)) { y.home = true; y.tx = AT.porch[0][0]; y.tz = AT.porch[0][1]; }
@@ -562,7 +594,10 @@ JJ.farmScene = (function () {
       else if (m.k === "fish" && who !== me) goTo(who, AT.fish[0] - .6, AT.fish[1] + 1);
       else if (m.k === "five") { [0, 1].forEach((w) => { const a = actors["p" + w]; a.home = false; a.tx = AT.five[0] + (w ? .42 : -.42); a.tz = AT.five[1] + (w ? -.42 : .42); a.face = [AT.five[0], AT.five[1]]; a.idle = -3; a.toolT = 5; a.cheer = 1; }); }
       else if (m.k === "note") goTo(who, AT.mail[0] + .3, AT.mail[1] + .9);
-      else if (m.k === "place" || m.k === "move") goTo(who, m.x, m.z);
+      else if (m.k === "place" || m.k === "move" || (m.k === "tree" && m.x != null)) goTo(who, m.x, m.z + .6);
+      else if (m.k === "shake" && deco[m.id]) goTo(who, deco[m.id].position.x + .5, deco[m.id].position.z + .8);
+      else if (m.k === "pick" && m.at) goTo(who, m.at[0] + .4, m.at[1] + .5);
+      else if (m.k === "box") goTo(who, BOX[0] + .5, BOX[1] + .6);
     }
 
     /* ---------- 카메라 · 손가락 ---------- */
@@ -571,7 +606,7 @@ JJ.farmScene = (function () {
     function resize() {
       const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
       const first = W === 1; W = r.width; H = r.height;
-      if (room) room.size(W, H);
+      Object.values(rooms).forEach((x) => x.size(W, H));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (W * H > 900000 ? 1.5 : 2) - tier * .35)); renderer.setSize(W, H, false); if (post) post.size(W, H, renderer.getPixelRatio());
       cam.aspect = W / H; cam.updateProjectionMatrix();
       const tv = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), th = tv * cam.aspect;
@@ -593,11 +628,16 @@ JJ.farmScene = (function () {
       // 동물은 넉넉하게: 화면에서 가까운 것
       let best = null, bd = 34; const v = new T.Vector3(), r = canvas.getBoundingClientRect();
       Object.values(actors).forEach((a) => { for (const h of [.4, a.bub ? 1.35 : .7]) { v.set(a.x, h, a.z).project(cam); const d = Math.hypot((v.x + 1) / 2 * W + r.left - x, (1 - v.y) / 2 * H + r.top - y); if (d < bd) { bd = d; best = a; } } });
+      // 풍선 · 주울 것도 넉넉하게
+      const near = (px, py, pz) => { v.set(px, py, pz).project(cam); return Math.hypot((v.x + 1) / 2 * W + r.left - x, (1 - v.y) / 2 * H + r.top - y); };
+      if (bal && Math.min(near(bal.position.x, bal.position.y + 1.45, bal.position.z), near(bal.position.x, bal.position.y + .3, bal.position.z)) < 40) return { type: "balloon" };
+      let fb = null, fd = 30; Object.values(finds).forEach((m) => { const d = near(m.position.x, .15, m.position.z); if (d < fd) { fd = d; fb = m; } });
+      if (fb && !(best && bd < fd)) return { type: "find", id: fb.userData.f, x: fb.position.x, z: fb.position.z };
       const pi = plotUnder(x, y);
       if (pi >= 0 && o.canPaint(pi) && !(best && best.bub && bd < 18)) return { type: "plot", i: pi };
       if (best && (pi < 0 || bd < 18)) return best.id === "v" ? { type: "visitor", w: guest } : best.id[0] === "p" ? { type: "person", who: Number(best.id[1]) } : { type: "animal", id: best.id };
-      aim(x, y); const h = ray.intersectObjects(fixed.filter((m) => m.visible), false)[0];
-      if (h) return h.object.userData.tap;
+      aim(x, y); const h = ray.intersectObjects(fixed.concat(Object.values(deco).filter((m) => m.userData.tree)).filter((m) => m.visible), false)[0];
+      if (h) return h.object.userData.tree ? { type: "tree", id: h.object.userData.tree } : h.object.userData.tap;
       if (pi >= 0) return { type: "plot", i: pi };
       const f = floor(x, y); return f && Math.hypot((f[0] - AT.pond[0]) / 1.5, (f[1] - AT.pond[1]) / 1.8) < 1 ? { type: "pond" } : null;
     }
@@ -607,7 +647,7 @@ JJ.farmScene = (function () {
     const down = (e) => {
       if (e.button > 0) return; e.preventDefault();
       try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
-      if (room && room.on) { const r = canvas.getBoundingClientRect(), i = room.pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) o.onTap({ type: "table", i }); return; }
+      if (room && room.on) { const r = canvas.getBoundingClientRect(); if (room.kind === "home") { wake(); room.down(e.clientX - r.left, e.clientY - r.top); fingers.set(e.pointerId, [e.clientX, e.clientY]); return; } const i = room.pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) o.onTap({ type: "table", i }); return; }
       fingers.set(e.pointerId, [e.clientX, e.clientY]); wake();
       if (fingers.size === 2) { mode = "pinch"; const [a, b] = [...fingers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
       if (fingers.size > 2) return;
@@ -619,6 +659,7 @@ JJ.farmScene = (function () {
     };
     const move = (e) => {
       if (!fingers.has(e.pointerId)) return;
+      if (room && room.on) { if (room.kind === "home") { const r = canvas.getBoundingClientRect(); room.move(e.clientX - r.left, e.clientY - r.top); } return; }
       const prev = fingers.get(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]);
       if (mode === "pinch" && fingers.size >= 2) { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0) { wantD = dist = Math.max(minD, Math.min(maxD, wantD * pinch / d)); } pinch = d; pan((prev[0] + e.clientX) / 2, (prev[1] + e.clientY) / 2, e.clientX, e.clientY); return; }
       if (!last) return;
@@ -630,6 +671,7 @@ JJ.farmScene = (function () {
     };
     const up = (e) => {
       if (!fingers.delete(e.pointerId)) return;
+      if (room && room.on) { if (room.kind === "home") { const r = canvas.getBoundingClientRect(), t = room.up(e.clientX - r.left, e.clientY - r.top, e.type === "pointerup"); if (t) o.onTap(t); } return; }
       if (mode === "pinch") { if (fingers.size === 1) { mode = "pan"; last = [...fingers.values()][0]; moved = 99; } else if (!fingers.size) mode = ""; return; }
       if (e.type === "pointerup" && moved < 7 && last) {
         if (ghost) { const p = floor(e.clientX, e.clientY); if (p && mode === "pan") moveGhost(p[0], p[1]); }
@@ -664,7 +706,11 @@ JJ.farmScene = (function () {
       for (let i = bitsFly.length - 1; i >= 0; i--) { const m = bitsFly[i], u = m.userData; u.t += dt; const k = u.t / u.life; if (k >= 1) { scene.remove(m); m.material.dispose(); bitsFly.splice(i, 1); continue; } u.v[1] -= u.g * dt; m.position.x += u.v[0] * dt; m.position.y += u.v[1] * dt; m.position.z += u.v[2] * dt; m.scale.setScalar(u.s * (u.soft ? Math.min(1, k * 5) : 1)); m.material.opacity = k < .6 ? 1 : (1 - k) / .4; }
       if (talk) { const u = talk.userData; u.t += dt; const h = dist * .025 * bounce(Math.min(1, u.t * 3)); talk.scale.set(h * u.w, h, 1); talk.material.opacity = u.t < 2 ? 1 : Math.max(0, 1 - (u.t - 2) * 3); if (u.t > 2.4) { scene.remove(talk); talk.material.map.dispose(); talk.material.dispose(); talk = null; } }
       if (bob) bob.position.y = -.07 + Math.sin(t * 2.6) * .025 - (bob.userData.bite ? .12 + Math.abs(Math.sin(t * 16)) * .08 : 0);
-      Object.values(deco).forEach((m) => { if (m.userData.pop < 1) { m.userData.pop = Math.min(1, m.userData.pop + dt * 1.8); m.scale.setScalar(Math.max(.01, bounce(m.userData.pop))); renderer.shadowMap.needsUpdate = true; } if (m.userData.b) m.userData.b.rotation.z = -t * .7; });
+      Object.values(finds).forEach((m, i) => { if (m.userData.pop < 1) { m.userData.pop = Math.min(1, m.userData.pop + dt * 1.8); m.scale.setScalar(Math.max(.01, bounce(m.userData.pop)) * 1.25); } const k = .5 + .5 * Math.sin(t * 2.6 + i * 1.7); m.userData.sp.material.opacity = k; m.userData.sp.scale.setScalar(.14 + k * .12); m.userData.sp.material.rotation = t * .8 + i; });
+      if (gift && gift.visible && !reduce) { const k = Math.max(0, Math.sin(t * 2.2)) ** 8; gift.position.y = k * .16; gift.rotation.z = Math.sin(t * 17) * k * .09; }
+      if (bal) { const u = bal.userData; u.t += dt; const a = u.t * .16; bal.position.set(Math.sin(a) * 6.2, 3 + Math.sin(u.t * .9) * .25 + Math.max(0, 1 - u.t / 2.5) ** 2 * 9, Math.sin(a * 1.7 + 1) * 3.6 - .5); bal.rotation.set(Math.sin(u.t * 1.1) * .07, FACE + Math.sin(u.t * .5) * .3, Math.sin(u.t * 1.4) * .06); }
+      if (rain) { const p = rain.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 6) { let y = p[i + 1] - dt * 11; if (y < 0) y += 9; p[i + 1] = y; p[i + 4] = y - .42; } rain.geometry.attributes.position.needsUpdate = true; }
+      Object.values(deco).forEach((m) => { if (m.userData.bub) m.userData.bub.position.y = 2.9 + Math.sin(t * 2.2 + m.position.x) * .07; if (m.userData.shake > 0) { m.userData.shake = Math.max(0, m.userData.shake - dt * 1.6); m.rotation.z = Math.sin(m.userData.shake * 30) * m.userData.shake * .07; } if (m.userData.pop < 1) { m.userData.pop = Math.min(1, m.userData.pop + dt * 1.8); m.scale.setScalar(Math.max(.01, bounce(m.userData.pop))); renderer.shadowMap.needsUpdate = true; } if (m.userData.b) m.userData.b.rotation.z = -t * .7; });
       Object.values(actors).forEach((a) => {
         const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), person = a.id[0] === "p" && a.id.length === 2; let y = 0, sq = 0;
         if (d > .03) {
@@ -699,7 +745,7 @@ JJ.farmScene = (function () {
     function frame(ts) {
       if (dead) return; raf = requestAnimationFrame(frame);
       // 만지는 동안은 화면 속도 그대로, 구경만 할 때는 초당 30장(배터리)
-      if (ts - t0 < (ts < hot || flies.length || bitsFly.length > 4 || (room && room.on && S && S.cafe.run) ? 12 : 31)) return;
+      if (ts - t0 < (ts < hot || flies.length || bitsFly.length > 4 || (room && room.on && (room.kind === "home" ? room.ghost() : S && S.cafe && S.cafe.run)) ? 12 : 31)) return;
       const gap = ts - t0, dt = Math.min(.05, gap / 1000 || .016), fast = ts < hot; t0 = ts; step(dt); paintAll();
       // 기기가 버거워하면(장면 사이가 길면) 화질을 한 단계씩 낮춤: 해상도 → 흐림 효과 끄기
       if (gap < 400 && tier < 2) { slowN = slowN * .92 + (gap > (fast ? 30 : 48) ? 1 : 0); if (++seenN > 45 && slowN > 6) { tier++; slowN = 0; seenN = 0; resize(); if (tier > 1) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.needsUpdate = true; } } }
@@ -713,13 +759,15 @@ JJ.farmScene = (function () {
       setEdit(v) { edit = v; }, enter,
       room: () => (room && room.on ? room : null),
       ghost: () => ghost,
-      rotateGhost() { if (ghost) { ghost.r = ((ghost.r || 0) + 1) % 4; moveGhost(ghost.x, ghost.z); } },
+      shake(id) { const m = deco[id]; if (m) m.userData.shake = 1; },
+      balloonAt: () => (bal ? [bal.position.x, bal.position.y + 1.4, bal.position.z] : null),
+      rotateGhost() { if (room && room.on && room.kind === "home") { room.rotate(); return; } if (ghost) { ghost.r = ((ghost.r || 0) + 1) % 4; moveGhost(ghost.x, ghost.z); } },
       center(x, z, zoom) { want.set(x, 0, z); if (zoom) wantD = Math.max(minD, Math.min(maxD, wantD * zoom)); wake(); },
       renderer, step, draw: paintAll,
       screen(x, y, z) { const v = new T.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; },
       plotAt, actors, AT,
       stop() {
-        dead = true; cancelAnimationFrame(raf); if (room) room.stop(); if (post) post.stop(); pmrem.dispose(); if (envRT) envRT.dispose(); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
+        dead = true; cancelAnimationFrame(raf); Object.values(rooms).forEach((x) => x.stop()); if (post) post.stop(); pmrem.dispose(); if (envRT) envRT.dispose(); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         scene.traverse((x) => { if (x.material) [].concat(x.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); if (x.geometry && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); });
         Object.values(G).forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss();
       },

@@ -96,6 +96,9 @@
     gratin:      { name: "가지 그라탱",       lv: 5,  need: { eggplant: 1, tomato: 1 }, cook: 5.5, price: 58 },
     pancake:     { name: "블루베리 팬케이크", lv: 6,  need: { blueberry: 2, wheat: 1, egg: 1 }, cook: 5, price: 74 },
     cabbageroll: { name: "양배추 롤",         lv: 6,  need: { cabbage: 2, carrot: 1 }, cook: 6, price: 94 },
+    applepie:    { name: "애플파이",          lv: 4,  need: { apple: 2, wheat: 1 }, cook: 5, price: 78 },
+    peachice:    { name: "복숭아 빙수",       lv: 7,  need: { peach: 2 }, cook: 4, price: 112 },
+    tangtart:    { name: "귤 타르트",         lv: 10, need: { tangerine: 2, wheat: 1, egg: 1 }, cook: 6, price: 150 },
     risotto:     { name: "버섯 리소토",       lv: 8,  need: { mushroom: 2, wheat: 1 }, cook: 6, price: 88 },
     melonade:    { name: "수박 주스",         lv: 8,  need: { watermelon: 1 }, cook: 3, price: 54 },
     pumpkinsoup: { name: "단호박 수프",       lv: 10, need: { pumpkin: 1, milk: 1 }, cook: 6, price: 138 },
@@ -211,11 +214,59 @@
     { t: "호박 파이 굽기", k: "make:pie", n: 1, coins: 150, hearts: 15 },
     { t: "밭 24칸으로 넓히기", k: "plots", n: 24, coins: 300, hearts: 25 },
     { t: "농장 12레벨 되기", k: "level", n: 12, coins: 500, hearts: 50 },
+    { t: "농장에 떨어진 것 줍기", k: "find", n: 10, coins: 100, hearts: 10 },
+    { t: "과일 30개 따기", k: "fruit", n: 30, coins: 200, hearts: 20 },
+    { t: "우리 집에 가구 들이기", k: "furn", n: 8, coins: 300, hearts: 25 },
+    { t: "과일 받기 놀이 하기", k: "game", n: 10, coins: 200, hearts: 20 },
   ];
+  /* ---------- 줍기 · 과일나무 · 도장 · 우리 집 (v6.10) ---------- */
+  // 날마다 농장 곳곳에 떨어져 있는 것. w = 나올 비율(네잎클로버는 GOODS 것)
+  const FINDS = { acorn: { name: "도토리", sell: 6, w: 34 }, pinecone: { name: "솔방울", sell: 8, w: 26 }, feather: { name: "깃털", sell: 12, w: 18 }, shell: { name: "조개껍데기", sell: 16, w: 14 } };
+  const FIND_W = [["acorn", 34], ["pinecone", 26], ["feather", 18], ["shell", 14], ["clover", 8]];
+  // 과일나무 친구: 한 번 심으면 min 분마다 열매 n 개. 꾸미기 칸에 심음
+  const TREES = {
+    apple:     { name: "사과나무",   fruit: "apple",     cost: 150, lv: 4,  min: 180, n: 3, max: 3, nick: "볼 빨간 사과나무", trait: "세 시간마다 사과가 세 알 열려요" },
+    peach:     { name: "복숭아나무", fruit: "peach",     cost: 420, lv: 7,  min: 300, n: 3, max: 3, nick: "수줍은 복숭아나무", trait: "다섯 시간마다 복숭아가 세 알 열려요" },
+    tangerine: { name: "귤나무",     fruit: "tangerine", cost: 900, lv: 10, min: 420, n: 4, max: 3, nick: "겨울이 좋은 귤나무", trait: "일곱 시간마다 귤이 네 알 열려요" },
+  };
+  const FRUITS = { apple: { name: "사과", sell: 14 }, peach: { name: "복숭아", sell: 26 }, tangerine: { name: "귤", sell: 32 } };
+  // 도장판: 지금까지 한 일(stat)이 n 을 넘을 때마다 도장 하나. 벌 · 기한 없음
+  const ACH = [
+    { k: "harvest", name: "수확의 기쁨", icon: "carrot", n: [50, 300, 1500] }, { k: "both", name: "둘이서 물 주기", icon: "drop", n: [10, 60, 300] },
+    { k: "order", name: "믿음직한 이웃", icon: "board", n: [10, 60, 200] }, { k: "gift", name: "동물들의 단짝", icon: "egg", n: [30, 300, 1000] },
+    { k: "pet", name: "쓰담쓰담", icon: "cat", n: [30, 200, 600] }, { k: "make", name: "손재주", icon: "bread", n: [20, 150, 600] },
+    { k: "guest", name: "소문난 맛집", icon: "bistro", n: [30, 200, 800] }, { k: "fish", name: "낚시 친구", icon: "fish_bung", n: [10, 50, 150] },
+    { k: "find", name: "산책하며 줍기", icon: "acorn", n: [20, 100, 400] }, { k: "fruit", name: "과일 따기", icon: "apple", n: [10, 80, 300] },
+    { k: "place", name: "꾸미기 좋아", icon: "flowers", n: [10, 40, 100] }, { k: "furn", name: "우리 집 꾸미기", icon: "f_sofa", n: [5, 15, 30] },
+    { k: "game", name: "놀이 시간", icon: "f_plush", n: [5, 30, 100] }, { k: "visit", name: "함께 들른 날", icon: "heart", n: [5, 30, 100] },
+  ];
+  const ACH_PAY = [{ coins: 50, hearts: 5 }, { coins: 200, hearts: 15 }, { coins: 600, hearts: 40 }];
+  // 우리 집: 가구는 칸(-3 ~ 3)에 놓음. size [가로, 세로] 칸 · wall 이면 뒷벽에 붙임
+  const HOME = 3, HOME_MAX = 40;
+  const FURN = {
+    f_rug:      { name: "둥근 러그",     cost: 60,   lv: 1,  size: [2, 2], flat: true },
+    f_plush:    { name: "곰 인형",       cost: 80,   lv: 1,  size: [1, 1] },
+    cf_plant:   { name: "웃는 화분",     cost: 60,   lv: 1,  size: [1, 1] },
+    f_table:    { name: "낮은 찻상",     cost: 120,  lv: 1,  size: [1, 1] },
+    f_lamp:     { name: "스탠드 조명",   cost: 150,  lv: 2,  size: [1, 1] },
+    f_sofa:     { name: "폭신한 소파",   cost: 320,  lv: 3,  size: [2, 1] },
+    f_bed:      { name: "포근한 침대",   cost: 480,  lv: 4,  size: [2, 2] },
+    f_shelf:    { name: "책장",          cost: 380,  lv: 5,  size: [1, 1] },
+    f_tv:       { name: "작은 텔레비전", cost: 520,  lv: 6,  size: [1, 1] },
+    f_wardrobe: { name: "옷장",          cost: 640,  lv: 7,  size: [1, 1] },
+    f_cattower: { name: "캣타워",        cost: 700,  lv: 8,  size: [1, 1] },
+    cf_fire:    { name: "벽난로",        cost: 1200, lv: 9,  size: [2, 1] },
+    cf_piano:   { name: "분홍 피아노",   cost: 2000, lv: 10, size: [2, 1] },
+    xmas:       { name: "크리스마스 트리", cost: 300, lv: 1,  size: [1, 1], months: [12, 1] },
+  };
+  // 미니게임: 하루에 보상 받는 판 수 · 한 판에 받는 코인 한도(그 뒤에도 놀 수는 있음)
+  const GAMES = { catch: { name: "과일 받기", lv: 2, max: 60, day: 5 } };
+
   const DAILY = [
     { id: "water", t: "작물에 물 주기", k: "water", n: 8, lv: 1 }, { id: "harvest", t: "작물 거두기", k: "harvest", n: 8, lv: 1 }, { id: "pet", t: "동물 쓰다듬기", k: "pet", n: 3, lv: 1 },
     { id: "order", t: "주문 들어주기", k: "order", n: 2, lv: 1 }, { id: "gift", t: "동물 선물 받기", k: "gift", n: 3, lv: 1 }, { id: "both", t: "함께 물 준 작물 거두기", k: "both", n: 3, lv: 2 },
     { id: "make", t: "무엇이든 만들기", k: "make", n: 2, lv: 3 }, { id: "fish", t: "낚시하기", k: "fish", n: 3, lv: 3 }, { id: "note", t: "서로에게 쪽지 남기기", k: "note", n: 1, lv: 1 }, { id: "plant", t: "씨앗 심기", k: "plant", n: 10, lv: 2 }, { id: "guest", t: "음식점 손님 맞이하기", k: "guest", n: 5, lv: 4 },
+    { id: "find", t: "떨어진 것 줍기", k: "find", n: 3, lv: 1 }, { id: "game", t: "과일 받기 놀이", k: "game", n: 1, lv: 2 }, { id: "fruit", t: "과일 따기", k: "fruit", n: 6, lv: 5 },
   ];
   // 농장 레벨: 두 사람이 함께 모은 하트의 합. 표가 끝난 뒤에는 TAIL 마다 한 레벨
   const LEVELS = [0, 12, 45, 120, 260, 500, 900, 1500, 2300, 3300, 4500, 6000], TAIL = 2000;
@@ -244,7 +295,7 @@
     const base = DISHES[t.d].price, up = (perfect ? 25 + Math.min(5, Math.max(0, combo - 1)) * 5 : 0) + (GUESTS[t.g].love === t.d ? 30 : 0) + regOf(s.cafe.reg[t.g]) * 5 + charm(s);
     return { coins: base, tip: Math.round(base * up / 100), love: GUESTS[t.g].love === t.d };
   }
-  const item = (k) => [CROPS, GOODS, RECIPES, FISH].reduce((r, t) => r || (own(t, k) ? t[k] : null), null);
+  const item = (k) => [CROPS, GOODS, RECIPES, FISH, FINDS, FRUITS].reduce((r, t) => r || (own(t, k) ? t[k] : null), null);
   function level(s) {
     const last = LEVELS.length - 1;
     if (s.hearts >= LEVELS[last]) return LEVELS.length + Math.floor((s.hearts - LEVELS[last]) / TAIL);
@@ -260,7 +311,8 @@
   // 그 레벨에 새로 열리는 것 [{ icon, name, kind }]
   function unlocks(lv) {
     const r = [], add = (t, kind) => Object.keys(t).forEach((k) => { if (t[k].lv === lv && !t[k].months) r.push({ icon: k === "bee" ? "beehive" : k, name: t[k].name, kind }); });
-    add(CROPS, "작물"); add(SHOPS, "건물"); add(RECIPES, "만들기"); add(DISHES, "요리"); add(ANIMALS, "동물");
+    add(CROPS, "작물"); add(SHOPS, "건물"); add(RECIPES, "만들기"); add(DISHES, "요리"); add(ANIMALS, "동물"); Object.keys(TREES).forEach((k) => { if (TREES[k].lv === lv) r.push({ icon: "tree_" + k, name: TREES[k].name, kind: "과일나무" }); }); Object.keys(FURN).forEach((k) => { if (FURN[k].lv === lv && !FURN[k].months && lv > 1) r.push({ icon: k, name: FURN[k].name, kind: "가구" }); });
+    if (lv === GAMES.catch.lv) r.push({ icon: "basket", name: "과일 받기 놀이", kind: "놀이" });
     if (lv === FISH_LV) r.push({ icon: "fish_bung", name: "연못 낚시", kind: "놀이" });
     FIELD.forEach((f) => { if (f.lv === lv) r.push({ icon: "plot_sign", name: `밭 ${f.n}칸`, kind: "넓히기" }); });
     Object.keys(GUESTS).forEach((g) => { if (GUESTS[g].lv === lv && lv > 3) r.push({ icon: g, name: GUESTS[g].name, kind: "손님" }); });
@@ -300,7 +352,8 @@
     const lv = level(s);
     const kinds = Object.keys(CROPS).filter((k) => CROPS[k].lv <= lv)
       .concat(s.animals.map((a) => ANIMALS[a.kind].item).filter((k, i, l) => k && k !== "clover" && l.indexOf(k) === i))
-      .concat(Object.keys(RECIPES).filter((k) => RECIPES[k].lv <= lv && s.shops[RECIPES[k].at]));
+      .concat(Object.keys(RECIPES).filter((k) => RECIPES[k].lv <= lv && s.shops[RECIPES[k].at]))
+      .concat((s.trees || []).map((t) => TREES[t.kind].fruit).filter((k, i, l) => l.indexOf(k) === i));
     const need = {};
     const want = kinds.length > 3 && rnd(s) < 0.45 ? 2 : 1;
     while (Object.keys(need).length < want) {
@@ -316,11 +369,46 @@
   // 날이 바뀌면 오늘의 부탁 셋을 새로
   function roll(s, now) {
     const d = day(now);
+    if (!s.trees) s.trees = [];
+    if (s.bal == null) s.bal = now + 15 * MIN;
+    if (!s.find || s.find.d < d) scatter(s, d);
     if (s.daily && s.daily.d >= d) return; // 기기 시계가 조금 달라도 되돌아가지 않게
-    const pool = DAILY.filter((q) => q.lv <= level(s)), q = [];
+    const pool = DAILY.filter((q) => q.lv <= level(s) && (q.k !== "fruit" || s.trees.length)), q = [];
     while (q.length < 3) { const i = Math.floor(rnd(s) * pool.length), x = pool.splice(i, 1)[0]; q.push({ id: x.id, base: s.stat[x.k] || 0, done: false }); }
     s.daily = { d, q };
   }
+  // 오늘 주울 것을 빈 칸에 흩어 둠(레벨이 오르면 조금 더)
+  function scatter(s, d) {
+    const n = 5 + (level(s) >= 5 ? 1 : 0) + (level(s) >= 10 ? 1 : 0), list = [], all = FIND_W.reduce((a, x) => a + x[1], 0);
+    for (let i = 0; i < 80 && list.length < n; i++) {
+      const x = Math.floor(rnd(s) * 17) - 8, z = Math.floor(rnd(s) * 17) - 8; let t = rnd(s) * all, k = FIND_W[0][0];
+      for (const f of FIND_W) { t -= f[1]; if (t < 0) { k = f[0]; break; } }
+      if (canPlace(s, x, z) && !list.some((f) => f.x === x && f.z === z)) list.push({ id: "f" + list.length, k, x, z });
+    }
+    s.find = { d, list };
+  }
+  // 날씨: 두 시간마다 정해짐(농장마다 다름). 겨울에는 비 대신 눈 — 눈은 보기만
+  function weather(s, now) {
+    const b = Math.floor(now / (2 * HOUR)), h = (Math.imul((b ^ (s.born >>> 0)) >>> 0, 2654435761) >>> 0) / 4294967296;
+    return h < 0.16 ? ([12, 1, 2].includes(month(now)) ? "snow" : "rain") : "sun";
+  }
+  const rainbow = (s, now) => weather(s, now) === "sun" && weather(s, now - 2 * HOUR) === "rain" && !isNight(now);
+  const treeAt = (t) => t.at + TREES[t.kind].min * MIN;
+  const achOf = (s, a) => { const t = (s.ach || {})[a.k] || 0, n = s.stat[a.k] || 0; return { t, n, next: a.n[t] || 0, ready: t < a.n.length && n >= a.n[t] }; };
+  const achReady = (s) => ACH.filter((a) => achOf(s, a).ready).length;
+  const boxReady = (s, who, now) => ((s.box || [])[who] || "") < day(now);
+  const gamesLeft = (s, who, now) => { const g = s.games; return GAMES.catch.day - (g && g.d === day(now) ? g.n[who] : 0); };
+  // 우리 집
+  const homeIn = (s) => s.home || (s.home = { wall: "cream", floor: "oak", own: ["cream", "oak"], f: [], box: {} });
+  const HOME0 = { wall: "cream", floor: "oak", own: ["cream", "oak"], f: [], box: {} }, homeOf = (s) => s.home || HOME0;   // 화면용(상태를 바꾸지 않음)
+  const rectOf = (k, x, z, r) => { const sz = FURN[k].size, w = r & 1 ? sz[1] : sz[0], d = r & 1 ? sz[0] : sz[1]; return [x, z, x + w - 1, z + d - 1]; };
+  function canFurn(s, k, x, z, r, id) {
+    if (!own(FURN, k) || !Number.isInteger(x) || !Number.isInteger(z)) return false;
+    const a = rectOf(k, x, z, r | 0);
+    if (a[0] < -HOME || a[1] < -HOME || a[2] > HOME || a[3] > HOME) return false;
+    return !(s.home ? s.home.f : []).some((f) => { if (f.id === id || (!!FURN[f.k].flat !== !!FURN[k].flat)) return false; const b = rectOf(f.k, f.x, f.z, f.r); return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1]; });
+  }
+  const cozy = (s) => (s.home ? s.home.f.reduce((n, f) => n + Math.round(FURN[f.k].cost / 60), 0) : 0); // 포근함 점수
 
   function newFarm(now, seed) {
     const s = {
@@ -353,7 +441,7 @@
   const blocked = (x, z) => RESERVED.some((r) => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]);
   function canPlace(s, x, z, id) {
     return Number.isInteger(x) && Number.isInteger(z) && Math.abs(x) <= EDGE && Math.abs(z) <= EDGE &&
-      !blocked(x, z) && !s.deco.some((d) => d.id !== id && d.x === x && d.z === z);
+      !blocked(x, z) && !s.deco.some((d) => d.id !== id && d.x === x && d.z === z) && !(s.trees || []).some((t) => t.id !== id && t.x === x && t.z === z);
   }
   const plotOf = (s, i) => (Number.isInteger(i) && i >= 0 && i < s.plots.length ? s.plots[i] : err("없는 밭이에요."));
   const animalOf = (s, id) => s.animals.find((x) => x.id === id) || err("동물이 보이지 않아요.");
@@ -386,7 +474,7 @@
     visit(s, who, m, now) {
       const d = day(now);
       s.seen[who] = d;
-      if (s.seen[1 - who] === d && s.both !== d) { s.both = d; s.hearts += 5; log(s, who, "both", "", now); }
+      if (s.seen[1 - who] === d && s.both !== d) { s.both = d; s.hearts += 5; did(s, "visit"); log(s, who, "both", "", now); }
     },
     plant(s, who, m, now) {
       if (plotOf(s, m.p)) err("이미 자라고 있어요.");
@@ -613,12 +701,88 @@
       if (DECO[k].gift) s.gifts[k] = (s.gifts[k] || 0) + 1; else s.coins += DECO[k].cost;
       s.deco.splice(i, 1);
     },
+    /* ----- v6.10: 줍기 · 풍선 · 비 · 오늘의 선물 · 도장 · 과일나무 · 우리 집 · 놀이 ----- */
+    pick(s, who, m, now) {
+      const i = s.find.list.findIndex((f) => f.id === m.id); if (i < 0) err("이미 주웠어요.");
+      const f = s.find.list.splice(i, 1)[0]; gain(s, f.k, 1); s.hearts += 1; did(s, "find"); log(s, who, "find", f.k, now);
+    },
+    // 선물 풍선: 가끔 농장 위로 지나감. 무엇이 들었는지는 열어 봐야 앎(s.won 에 적어 화면이 보여 줌)
+    balloon(s, who, m, now) {
+      if (now < s.bal) err("풍선이 아직 오지 않았어요.");
+      s.bal = now + (90 + Math.floor(rnd(s) * 120)) * MIN; prize(s, who, now, "balloon");
+    },
+    // 오늘의 선물 상자: 사람마다 하루 한 번
+    box(s, who, m, now) {
+      if (!boxReady(s, who, now)) err("오늘 선물은 이미 열었어요.");
+      s.box = s.box || ["", ""]; s.box[who] = day(now); prize(s, who, now, "box");
+    },
+    // 비가 오는 동안에는 자라는 작물 모두 둘이 함께 물 준 것으로
+    rain(s, who, m, now) {
+      if (weather(s, now) !== "rain") err("지금은 비가 오지 않아요.");
+      let n = 0; s.plots.forEach((p) => { if (p && now < readyAt(p) && p.w.length < 2) { p.w = [0, 1]; n++; } });
+      if (!n) err("이미 촉촉해요."); did(s, "rain", n);
+    },
+    ach(s, who, m, now) {
+      const a = ACH.find((x) => x.k === m.a) || err("없는 도장이에요."), o = achOf(s, a);
+      if (!o.ready) err("아직 조금 남았어요.");
+      s.ach = s.ach || {}; s.ach[a.k] = o.t + 1; s.coins += ACH_PAY[o.t].coins; s.hearts += ACH_PAY[o.t].hearts; log(s, who, "ach", a.name, now);
+    },
+    // 과일나무 심기(id 가 있으면 옮기기)
+    tree(s, who, m, now) {
+      if (m.id) { const t = s.trees.find((x) => x.id === m.id) || err("나무가 보이지 않아요."); if (!canPlace(s, m.x, m.z, t.id)) err("여기에는 심을 수 없어요."); t.x = m.x; t.z = m.z; return; }
+      const t = own(TREES, m.kind) ? TREES[m.kind] : err("없는 나무예요.");
+      needLv(s, t.lv); if (s.trees.filter((x) => x.kind === m.kind).length >= t.max) err(`${t.name}는 ${t.max}그루까지 심을 수 있어요.`);
+      if (!canPlace(s, m.x, m.z)) err("여기에는 심을 수 없어요.");
+      spend(s, t.cost); s.trees.push({ id: "t" + s.n++, kind: m.kind, x: m.x, z: m.z, at: now }); did(s, "tree"); log(s, who, "tree", m.kind, now);
+    },
+    shake(s, who, m, now) {
+      const t = s.trees.find((x) => x.id === m.id) || err("나무가 보이지 않아요.");
+      if (now < treeAt(t)) err("아직 열매가 익는 중이에요.");
+      t.at = now; gain(s, TREES[t.kind].fruit, TREES[t.kind].n); s.hearts += 2; did(s, "fruit", TREES[t.kind].n); log(s, who, "fruit", TREES[t.kind].fruit, now, TREES[t.kind].n);
+    },
+    // 가구 놓기: id 가 있으면 옮기기, 보관함에 있으면 그것부터, 없으면 삼
+    furn(s, who, m, now) {
+      const h = homeIn(s), r = (m.r | 0) & 3;
+      if (m.id) { const f = h.f.find((x) => x.id === m.id) || err("가구가 보이지 않아요."); if (!canFurn(s, f.k, m.x, m.z, r, f.id)) err("여기에는 놓을 수 없어요."); f.x = m.x; f.z = m.z; f.r = r; return; }
+      const x = own(FURN, m.f) ? FURN[m.f] : err("없는 가구예요.");
+      if (h.f.length >= HOME_MAX) err("집이 가득 찼어요."); if (!canFurn(s, m.f, m.x, m.z, r)) err("여기에는 놓을 수 없어요.");
+      if (h.box[m.f]) { if (!--h.box[m.f]) delete h.box[m.f]; }
+      else { needLv(s, x.lv); if (!inSeason(x, now)) err("지금 계절에는 살 수 없어요."); spend(s, x.cost); did(s, "furn"); log(s, who, "furn", x.name, now); }
+      h.f.push({ id: "h" + s.n++, k: m.f, x: m.x, z: m.z, r });
+    },
+    // 가구를 보관함으로(다시 놓을 때 값을 내지 않음)
+    unfurn(s, who, m) {
+      const h = homeIn(s), i = h.f.findIndex((x) => x.id === m.id); if (i < 0) err("가구가 보이지 않아요.");
+      const k = h.f.splice(i, 1)[0].k; h.box[k] = (h.box[k] || 0) + 1;
+    },
+    paper(s, who, m, now) {
+      const h = homeIn(s), T = m.w === "wall" ? WALLS : m.w === "floor" ? FLOORS : err("없는 것이에요."), x = own(T, m.i) ? T[m.i] : err("없는 것이에요.");
+      if (!h.own.includes(m.i)) { spend(s, x.cost || 0); h.own.push(m.i); did(s, "furn"); log(s, who, "furn", x.name, now); }
+      h[m.w] = m.i;
+    },
+    // 미니게임 한 판: n = 받은 개수. 하루 day 판까지 코인을 받음
+    play(s, who, m, now) {
+      const g = own(GAMES, m.g) ? GAMES[m.g] : err("없는 놀이예요."); needLv(s, g.lv);
+      const d = day(now); if (!s.games || s.games.d !== d) s.games = { d, n: [0, 0] };
+      const n = Math.max(0, Math.min(g.max, Math.floor(Number(m.n) || 0))), paid = s.games.n[who] < g.day;
+      s.games.n[who]++; did(s, "game");
+      if (paid) { s.coins += n; s.hearts += 1; } s.won = { t: now, who, by: "game", k: paid ? "coin" : "", n: paid ? n : 0 };
+      log(s, who, "game", g.name, now);
+    },
     note(s, who, m, now) {
       const t = String(m.t == null ? "" : m.t).trim().slice(0, NOTE_MAX);
       s.notes[who] = t ? { t, at: now } : null;
       if (t) { did(s, "note"); log(s, who, "note", "", now); }
     },
   };
+  // 풍선 · 선물 상자에서 나오는 것
+  function prize(s, who, now, by) {
+    const lv = level(s), r = rnd(s); let k = "coin", n = 15 + lv * 4 + Math.floor(rnd(s) * 10);
+    if (r > 0.55 && r <= 0.85) { const l = Object.keys(CROPS).filter((c) => CROPS[c].lv <= lv); k = l[Math.floor(rnd(s) * l.length)]; n = 3; gain(s, k, n); }
+    else if (r > 0.85 && r <= 0.95) { k = "heart"; n = 3; s.hearts += n; }
+    else { if (r > 0.95) n *= 4; s.coins += n; }
+    s.won = { t: now, who, by, k, n }; did(s, by);
+  }
   function fishFor(r, now) {
     const night = isNight(now), l = Object.keys(FISH).filter((k) => !FISH[k].night || night);
     let t = r * l.reduce((n, k) => n + FISH[k].w, 0);
@@ -639,7 +803,7 @@
   }
 
   const api = {
-    CROPS, CELLS, STARS, ANIMALS, GOODS, SHOPS, RECIPES, FISH, FISH_LV, FISH_DAY, DECO, NEIGHBORS, STORY, DISHES, GUESTS, REG, SEATS, PANS, LOOKS, WALLS, FLOORS, GOLD, EAT, portions, seatsNext, pansNext, cafeCap, charm, regOf, menuFor, billOf, MAIN, DAILY, LEVELS, FIELD, EDGE, RESERVED, NOTE_MAX, NAME_MAX,
+    CROPS, CELLS, STARS, ANIMALS, GOODS, SHOPS, RECIPES, FISH, FISH_LV, FISH_DAY, DECO, NEIGHBORS, STORY, DISHES, GUESTS, REG, SEATS, PANS, LOOKS, WALLS, FLOORS, GOLD, EAT, FINDS, TREES, FRUITS, ACH, ACH_PAY, FURN, HOME, GAMES, weather, rainbow, treeAt, achOf, achReady, boxReady, gamesLeft, canFurn, rectOf, cozy, homeOf, portions, seatsNext, pansNext, cafeCap, charm, regOf, menuFor, billOf, MAIN, DAILY, LEVELS, FIELD, EDGE, RESERVED, NOTE_MAX, NAME_MAX,
     item, isNight, isBig, yieldOf, starsOf, beside, level, levelAt, nextLevel, unlocks, day, month, hour, readyAt, progress, giftAt, slots, expand, inSeason, has, count, mainQuest, storyStep, visitor, dailyN, fishFor, canPlace, newFarm, apply,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -7,19 +7,19 @@ import os, sys, math, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
-import kit, models, crops, cafe
+import kit, models, crops, cafe, home
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'assets', 'farm')
-ICONS = [n for n in models.ALL if n.startswith(('item_', 'solo_'))] + ['stone', 'fence', 'flowers', 'bush', 'tree', 'bench', 'lamp', 'scarecrow', 'cherry', 'picnic', 'swing', 'tent', 'snowman', 'xmas', 'hen', 'sheep', 'cow', 'cat', 'junho', 'joan', 'mailbox', 'can', 'board', 'coop', 'kitchen', 'florist', 'knithut', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'puppy', 'beehive', 'teatable', 'campfire', 'breadcart', 'yarnbasket', 'balloon', 'fountain', 'gazebo', 'plot_sign', 'bistro', 'penguin', 'panda', 'pig', 'hedgehog', 'frog'] + [n for n in models.ALL if n in ('cf_plant', 'cf_shelf', 'cf_piano', 'cf_fire', 'cf_clock', 'cf_cake')]
+ICONS = [n for n in models.ALL if n.startswith(('item_', 'solo_'))] + ['stone', 'fence', 'flowers', 'bush', 'tree', 'bench', 'lamp', 'scarecrow', 'cherry', 'picnic', 'swing', 'tent', 'snowman', 'xmas', 'hen', 'sheep', 'cow', 'cat', 'junho', 'joan', 'mailbox', 'can', 'board', 'coop', 'kitchen', 'florist', 'knithut', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'puppy', 'beehive', 'teatable', 'campfire', 'breadcart', 'yarnbasket', 'balloon', 'fountain', 'gazebo', 'plot_sign', 'bistro', 'penguin', 'panda', 'pig', 'hedgehog', 'frog'] + [n for n in models.ALL if n in ('cf_plant', 'cf_shelf', 'cf_piano', 'cf_fire', 'cf_clock', 'cf_cake')] + ['acorn', 'pinecone', 'feather', 'shell', 'giftbox', 'gballoon', 'f_rug', 'f_plush', 'f_table', 'f_lamp', 'f_sofa', 'f_bed', 'f_shelf', 'f_tv', 'f_wardrobe', 'f_cattower']
 
-DISH = [n for n in vars(cafe) if n.startswith('item_')]
+DISH = [n for n in vars(cafe) if n.startswith('item_')] + ['item_applepie', 'item_peachice', 'item_tangtart', 'item_apple', 'item_peach', 'item_tangerine', 'item_basket', 'acorn', 'giftbox', 'gballoon', 'f_plush', 'f_sofa', 'f_bed', 'f_tv']
 SOFT = {'sprout': .4, 'grass': .4, 'daisy': .5, 'house': .6, 'coop': .7, 'windmill': .6, 'tree': .7, 'cherry': .6, 'bush': .7, 'flowers': .6, 'breadcart': .5, 'gazebo': .5, 'fountain': .5, 'campfire': .5, 'balloon': .5, 'teatable': .6, 'yarnbasket': .6, 'fence': .6, 'picnic': .6,
         'item_blanket': .6, 'item_pizza': .5, 'item_cornsoup': .5, 'item_carrotcake': .6}   # 그늘을 옅게
 
 
-FUZZY = {'hen', 'sheep', 'cow', 'cat', 'puppy', 'junho', 'joan', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'penguin', 'panda', 'pig', 'hedgehog', 'frog', 'item_wool', 'yarnbasket'}   # 털 · 머리카락: 보송보송
-MATTE = ('item_wool', 'item_scarf', 'item_beanie', 'item_blanket', 'item_bread', 'item_bouquet', 'item_wreath', 'item_clover', 'item_pie', 'item_pizza', 'item_pancake', 'item_fries')
+FUZZY = {'f_plush', 'hen', 'sheep', 'cow', 'cat', 'puppy', 'junho', 'joan', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'penguin', 'panda', 'pig', 'hedgehog', 'frog', 'item_wool', 'yarnbasket'}   # 털 · 머리카락: 보송보송
+MATTE = ('item_applepie', 'item_basket', 'item_wool', 'item_scarf', 'item_beanie', 'item_blanket', 'item_bread', 'item_bouquet', 'item_wreath', 'item_clover', 'item_pie', 'item_pizza', 'item_pancake', 'item_fries')
 CROPS = {n for n in vars(crops) if not n.startswith('_')}
 
 
