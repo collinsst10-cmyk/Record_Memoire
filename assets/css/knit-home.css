@@ -392,3 +392,9 @@
   .kh-diary__note { margin-top: 6px; padding-top: 8px; font-size: .875rem; }
   .kh-diary__note span { flex-basis: 100%; -webkit-line-clamp: 1; }
 }
+/* 아주 좁은 휴대폰(360px): 고리를 줄여 종류 이름이 「미분/류」로 갈라지지 않게 */
+@media (max-width: 379px) {
+  .kh-pg--rec .kh-donut { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+  .kh-pg--rec .kh-donut__ring { width: 104px; height: 104px; }
+  .kh-pg--rec .kh-donut__ring p { width: 68px; height: 68px; }
+}
