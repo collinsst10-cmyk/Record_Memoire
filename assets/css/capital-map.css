@@ -985,14 +985,11 @@
 /* ==================================================
  * 도시 파괴 · 단계 규칙 (장기전, 사용자 2026-12-22)
  * ================================================== */
-.cap-mine { position: relative; }
-.cap-razebtn {
-  position: absolute; z-index: 5; left: calc((var(--hx) + 100% - var(--rx)) / 2); top: -5px; transform: translate(-50%, -50%); white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
-  background: linear-gradient(#B2434B, #7A1E27); color: #FFF3E0; font: 700 14px/1 "Gowun Batang", serif; box-shadow: 0 0 0 1.5px var(--brass), 0 6px 14px rgb(0 0 0 / .5);
-}
-.cap-razebtn small { font: 500 11px/1 Paperlogy, sans-serif; opacity: .85; }
-.cap-razebtn::after { content: ""; position: absolute; inset: -6px -4px; }
+/* 7칸이 찼을 때만 내 미완성 도시에 붙는 작은 × — 눈에 띄는 붉은 단추로 되돌리지 말 것(사용자 「부숴야 할 것 같잖아」) */
+.cap-grp__x { position: absolute; z-index: 6; right: 0; top: 0; width: 18px; height: 18px; padding: 0 0 1px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgb(16 24 42 / .88); color: #F3E3BC; font: 500 14px/1 Paperlogy, sans-serif; box-shadow: 0 0 0 1px rgb(214 178 104 / .7); }
+.cap-grp__x::after { content: ""; position: absolute; inset: -9px -8px -8px -8px; border-radius: 50%; }
+@media (min-width: 1000px) { .cap-grp__x { width: 24px; height: 24px; font-size: 18px; } }
+@media (hover: hover) { .cap-grp__x:hover { background: #7A1E27; color: #FFF7D6; } }
 .cap-aim.is-raze { background: linear-gradient(#7A1E27, #4A1016); }
 .cap-pick__tok.is-raze .cap-pick__face { background: radial-gradient(circle at 35% 30%, #C4535A, #9A2C34 45%, #5E1219); color: #FFF7D6; }
 .cap-pick__tok.is-raze .cap-pick__face b { font: 700 calc(var(--tk) * .27)/1 "Gowun Batang", serif; }

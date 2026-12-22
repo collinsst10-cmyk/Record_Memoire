@@ -217,6 +217,7 @@
   /* ---------- 필드 · 은행 ---------- */
   function groups(g, seat, mine) {
     const gs = mine ? myOrder(g) : g.field[seat];
+    const razeX = mine && canRaze(g) && !K().slotFree(g, seat) && !S.aim && !S.discard;   // 7칸이 차면 내 미완성 도시마다 작은 × (사용자 2026-12-22 「우측 상단에 작게 X」)
     if (!gs.length) return mine ? `<span class="cap-grp-slot" aria-hidden="true"></span>` : "";
     return gs.map((gr) => {
       const size = K().rents(g,gr.color).length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
@@ -238,7 +239,7 @@
       const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
       const blds = bld("house", gr.house, "주택") + bld("hotel", gr.hotel, "호텔");
       return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
-        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
+        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}${razeX && !gr.complete ? `<button class="cap-grp__x" type="button" data-raze-one="${esc(gr.id)}" aria-label="${esc(colorName(gr.color))} 파괴">×</button>` : ""}</div>
         <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
       </div>`;
     }).join("");
@@ -670,7 +671,6 @@
       </div>
       <div class="cap-mine">
         <div class="cap-field" aria-label="내 부동산">${groups(g, me, true)}</div>
-        ${canRaze(g) && !K().slotFree(g, me) && !S.aim && !S.discard ? `<button class="cap-razebtn" type="button" data-raze>도시 파괴 <small>${K().RULES.cityMax}/${K().RULES.cityMax}칸</small></button>` : ""}
       </div>
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
@@ -1963,7 +1963,7 @@
     if (t.matches("[data-again-play]")) { landscape(); closeSheet(); S.open = false; S.autoOpen = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
     if (t.matches("[data-close-play]")) { releaseScreen(); closeSheet(); S.open = false; S.autoOpen = false; S.menu = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
-    if (t.matches("[data-raze]")) return razeStart(null);
+    if (t.matches(".cap-grp__x")) { S.razeFor = null; snd("pick"); return razeAsk(t.dataset.razeOne); }
     if (t.matches("[data-raze-no]")) { snd("nope"); return closeSheet(); }
     if (t.matches("[data-raze-yes]")) {
       if (Date.now() - S.razeAt < 350) return;   // 도시를 두 번 톡톡 누른 것이 확인으로 이어지지 않게
@@ -2122,7 +2122,7 @@
   }
 
   /* ---------- 도시 파괴 (장기전 7칸, 사용자 2026-12-22 「행동 소비해서 파괴 · 쉽게 알 수 있게 · 재확인」) ----------
-   * 들어가는 길 셋: 판이 다 차면 내 판 위 「도시 파괴」 · 놓을 곳 없는 카드의 「도시 파괴하고 놓기」 · 내 도시를 크게 본 화면.
+   * 들어가는 길 셋: 판이 다 차면 내 도시 오른쪽 위 작은 × · 놓을 곳 없는 카드의 「파괴 후 놓기」 · 내 도시를 크게 본 화면.
    * 어디서 시작해도 razeAsk 창에서 없어질 카드를 보고 한 번 더 눌러야 실행. S.razeFor = 파괴한 뒤 이어서 놓을 손패 카드. */
   function canRaze(g) {
     return g.mode === "long" && g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && !(g.economy && g.economy.remaining != null) && g.field[g.me].some((x) => !x.complete);
