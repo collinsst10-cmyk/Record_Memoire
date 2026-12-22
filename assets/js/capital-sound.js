@@ -249,7 +249,7 @@
      파일은 <audio> 로 흘려 들음(아래 v6.3.6 설명). */
   const BGM_KEY = "jj.capital.bgm", TRACK_KEY = "jj.capital.bgm.track", MODE_KEY = "jj.capital.bgm.mode", SET_KEY = "jj.capital.bgm.set";
   const TRACKS = [
-    // 사용자 「판권없는 배경음악」(v6.4.2) · 「무료 bgm 더 많이 · 듣기 좋은 거 많이」(v6.8.1) — archive.org CC0 · 퍼블릭 도메인 연주, 출처는 README.
+    // 사용자 「판권없는 배경음악」(v6.4.2) · 「무료 bgm 더 많이 · 듣기 좋은 거 많이」(v6.7.5) — archive.org CC0 · 퍼블릭 도메인 연주, 출처는 README.
     // 종류별로 모아 둠(바흐 → 쇼팽 → 슈베르트 → 현악4중주 → 오케스트라). id 는 이 기기에 저장되므로 바꾸지 말 것.
     // 바흐 피아노
     { id: "aria", name: "골트베르크 변주곡 · 아리아", by: "바흐 · 피아노 Kimiko Ishizaka", src: "assets/audio/capital/goldberg-aria.mp3" },

@@ -40,7 +40,7 @@
 | `brahms-sym2-allegretto.mp3` | 브람스 교향곡 2번 3악장 | archive.org `MusopenCollectionAsFlac` 「Brahms_SymphonyNo.2inDMajor/…-03-AllegrettoGraziosotake1.flac」 · Public Domain Mark |
 | `grieg-anitra.mp3` | 그리그 「아니트라의 춤」 | archive.org `MusopenCollectionAsFlac` 「Greig_PeerGynt/…-03-AnitrasDream.flac」 · Public Domain Mark |
 
-v6.4.2 다섯 곡 · v6.8.1 스물일곱 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
+v6.4.2 다섯 곡 · v6.7.5 스물일곱 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
 
 아리아는 사용자가 받아 준 원본(.ogg, 5,690,264 바이트 — Commons 파일과 같은 크기)을 mp3 로 바꿈(아이폰 호환).
 
