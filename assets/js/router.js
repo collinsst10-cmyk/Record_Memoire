@@ -27,6 +27,7 @@ JJ.router = (function () {
     { path: "/knit",           view: "knit" },
     { path: "/knit/:tab",      view: "knit" },
     { path: "/knit/pattern/:id", view: "knitPattern" },
+    { path: "/knit/ai/:id",    view: "knitAi" },   // 도안 보기 › AI 추천 도안 하나 (2026-12-22)
     { path: "/knit/:tab/:part", view: "knit" },
     { path: "/family",         view: "family" },
     { path: "/family/:tab",    view: "family" },

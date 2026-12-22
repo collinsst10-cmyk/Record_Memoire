@@ -1,0 +1,141 @@
+/* =========================================================
+   조안코안 › 도안 보기 › AI 추천 (2026-12-22) — 이름표 kai- (ka- 는 챌린지 그림이 씀) · 목록 · 도안 하나(.kai-one)
+   색은 도안 보기와 같은 --kd-* (knit-desk.css). 내 도안 카드(68 × 80 가로 카드)는 건드리지 않음.
+   ========================================================= */
+/* 내 도안 | AI 추천 */
+.kp-two { flex: none; align-self: flex-start; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--kd-beige); }
+.kp-two a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; color: var(--c-ink-soft); text-decoration: none; font-size: 1rem; font-weight: var(--fw-4); white-space: nowrap; }
+.kp-two a.is-on { background: var(--navy); color: var(--kd-butter); }
+.kp-two small { font-size: .8125rem; opacity: .8; font-variant-numeric: tabular-nums; }
+.kp-two a:focus-visible, .kai button:focus-visible, .kai-one :is(button, a, input):focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* 분류 칸 */
+.kai { flex: none; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.kai-gs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; min-height: 100px; }
+.kai-g { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 8px 4px; border: 0; border-radius: 18px; background: var(--kd-beige); color: var(--navy); font: inherit; cursor: pointer; transition: background var(--motion-exit) var(--motion-ease); }
+.kai-g canvas { width: 48px; height: 48px; }
+.kai-g span { display: flex; align-items: baseline; gap: 5px; font-size: .875rem; font-weight: var(--fw-4); white-space: nowrap; }
+.kai-g small { font-size: .75rem; font-weight: var(--fw-3); color: var(--c-ink-soft); font-variant-numeric: tabular-nums; }
+.kai-g.is-on { background: var(--kd-butter-2); }
+.kai-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.kai-subs:empty { display: none; }
+.kai-subs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.kai-subs::-webkit-scrollbar { display: none; }
+.kai-sub { flex: none; min-height: 44px; padding: 0 13px; border: 0; border-radius: 999px; background: none; color: var(--c-ink-soft); font: inherit; font-size: .9375rem; white-space: nowrap; cursor: pointer; }
+.kai-sub.is-on { background: var(--kd-sky); color: var(--navy); font-weight: var(--fw-4); }
+.kai-tools { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.kai-tools .kn-search { width: 180px; height: 44px; }
+.kai-tools .kn-dd { min-height: 44px; }
+.kai-tools > span { display: flex; gap: 8px; }
+.kai-luck { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--navy); color: var(--kd-butter); font: inherit; font-size: .9375rem; font-weight: var(--fw-4); white-space: nowrap; cursor: pointer; }
+
+/* 도안 카드 */
+.kai-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 2px 2px 8px; list-style: none; }
+.kai-item { min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 210px; }
+.kai-card { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 8px 8px 12px; border-radius: 18px; background: var(--kd-card); box-shadow: inset 0 0 0 1px rgba(31, 58, 95, .1); color: var(--navy); text-decoration: none; transition: transform var(--motion-exit) var(--motion-ease); }
+.kai-card:active { transform: scale(.98); }
+@media (hover: hover) { .kai-card:hover { box-shadow: inset 0 0 0 1.5px var(--kd-sky-2); } }
+.kai-card canvas { width: 100%; aspect-ratio: 1; margin-bottom: 6px; border-radius: 12px; background: #F3EEE0; }
+.kai-card b { padding: 0 4px; font-size: .9375rem; font-weight: var(--fw-4); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; word-break: keep-all; }
+.kai-card small { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; font-size: .8125rem; color: var(--c-ink-soft); white-space: nowrap; overflow: hidden; }
+.kai-lv { flex: none; font-style: normal; display: inline-flex; align-items: center; gap: 4px; }
+.kai-lv::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--kd-sage-2); }
+.kai-lv--2::before { background: var(--kd-butter-2); }
+.kai-lv--3::before { background: var(--navy); }
+.kai-tail, .kai-wait { margin: 0; padding: 16px 0 20px; text-align: center; font-size: .875rem; color: var(--c-ink-soft); }
+.kai-wait { padding: 60px 0; }
+
+/* ---------- 도안 하나 ---------- */
+.kai-one { display: flex; flex-direction: column; }
+.kai-one .kp-back { display: grid; place-items: center; }
+.kai-next { flex: none; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--kd-card); color: var(--navy); font: inherit; font-size: .9375rem; box-shadow: inset 0 0 0 1px rgba(31, 58, 95, .14); }
+.kai-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; padding: 10px max(24px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+.kai-body > :is(.kai-wait, .kn-none) { grid-column: 1 / -1; }
+.kai-main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 24px; background: #fff; box-shadow: var(--kd-shadow); overflow: hidden; }
+.kai-main__in { position: relative; flex: 1; min-height: 0; display: flex; }
+.kai-tabs { flex: none; display: flex; gap: 4px; padding: 10px 12px 0; }
+.kai-tabs button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--c-ink-soft); font: inherit; font-size: .9375rem; }
+.kai-tabs [aria-selected="true"] { background: var(--kd-sky); color: var(--navy); font-weight: var(--fw-4); }
+.kai-stage { flex: 1; min-width: 0; display: grid; overflow: auto; overscroll-behavior: contain; padding: 12px 12px 64px; -webkit-overflow-scrolling: touch; }
+.kai-stage > div { margin: auto; }
+.kai-stage canvas { display: block; height: auto; }
+.kai-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; padding: 4px; border-radius: 999px; background: var(--kd-card); box-shadow: 0 0 0 1px rgba(31, 58, 95, .12), 0 10px 24px -16px rgba(31, 58, 95, .55); }
+.kai-zoom button { display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--navy); font: inherit; font-size: .9375rem; }
+.kai-how { flex: 1; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 26px 32px; -webkit-overflow-scrolling: touch; }
+.kai-prog { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin: 0 0 14px; font-size: 1rem; color: var(--navy); font-variant-numeric: tabular-nums; }
+.kai-prog b { font-size: 1.5rem; font-weight: var(--fw-3); }
+.kai-prog small { font-size: .8125rem; color: var(--c-ink-soft); }
+.kai-prog .kn-link { margin-left: auto; min-height: 44px; }
+.kai-step { margin-bottom: 20px; }
+.kai-step h2 { margin: 0 0 6px; font-size: 1.1875rem; font-weight: var(--fw-4); color: var(--navy); }
+.kai-step ol { margin: 0; padding: 0; list-style: none; }
+.kai-step li + li { border-top: 1px solid rgba(31, 58, 95, .08); }
+.kai-step button { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; width: 100%; min-height: 48px; padding: 11px 6px; border: 0; background: none; color: var(--c-ink); font: inherit; font-size: 1.0625rem; line-height: 1.6; text-align: left; word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+.kai-step i { width: 22px; height: 22px; margin-top: 3px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(31, 58, 95, .28); }
+.kai-step [aria-pressed="true"] { color: #8C97A5; }
+.kai-step [aria-pressed="true"] i { background: var(--kd-sage-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 11.5l3.4 3.3L16 8'/%3E%3C/svg%3E"); box-shadow: none; }
+.kai-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.kai-side::-webkit-scrollbar { display: none; }
+.kai-side > * { flex: none; }
+.kai-hero { display: grid; place-items: center; padding: 10px; border-radius: 24px; background: #F3EEE0; }
+.kai-hero canvas { width: 176px; height: 176px; }
+.kai-go, .kai-keep { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-size: 1.0625rem; font-weight: var(--fw-4); text-decoration: none; cursor: pointer; }
+.kai-go { background: var(--kd-butter-2); color: var(--navy); }
+.kai-keep { background: var(--navy); color: var(--kd-butter); }
+.kai-keep.is-in { background: var(--kd-sage); color: var(--navy); }
+.kai-keep:disabled { opacity: .7; }
+.kai-box { padding: 14px 16px; border-radius: 20px; background: var(--kd-card); box-shadow: inset 0 0 0 1px rgba(31, 58, 95, .08); }
+.kai-box h2 { margin: 0 0 8px; font-size: 1rem; font-weight: var(--fw-4); color: var(--navy); }
+.kai-box h2 small { font-size: .8125rem; font-weight: var(--fw-3); color: var(--c-ink-soft); }
+.kai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kai-chips button { min-height: 44px; padding: 0 13px; border: 0; border-radius: 999px; background: var(--kd-beige); color: var(--navy); font: inherit; font-size: .875rem; }
+.kai-chips .is-on { background: var(--navy); color: var(--kd-butter); }
+.kai-gauge { display: flex; align-items: center; gap: 12px; }
+.kai-chips + .kai-gauge { margin-top: 10px; }
+.kai-gauge label { display: flex; align-items: center; gap: 6px; font-size: .9375rem; }
+.kai-gauge input { width: 58px; height: 44px; padding: 0; border: 1px solid var(--kd-beige-2); border-radius: 12px; background: #fff; color: var(--navy); font: inherit; font-size: 1.0625rem; text-align: center; }
+.kai-tip { margin: 8px 0 0; font-size: .8125rem; line-height: 1.5; color: var(--c-ink-soft); }
+.kai-need { margin: 0; display: grid; gap: 8px; }
+.kai-need div { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 8px; font-size: .9375rem; line-height: 1.5; }
+.kai-need dt { color: var(--c-ink-soft); word-break: keep-all; }
+.kai-need dd { margin: 0; color: var(--c-ink); word-break: keep-all; overflow-wrap: anywhere; }
+.kai-cols { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0; padding: 0; list-style: none; font-size: .875rem; }
+.kai-cols li { display: flex; align-items: center; gap: 6px; }
+.kai-cols i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(31, 58, 95, .2); }
+.kai-src { margin: 0; padding: 4px 6px 8px; font-size: .8125rem; line-height: 1.55; color: var(--c-ink-soft); word-break: keep-all; overflow-wrap: anywhere; }
+
+/* PC 에서도 목록은 영역 안에서만 스크롤(도안이 수백 개라 영역이 끝없이 길어지지 않게) */
+@media (min-width: 881px) {
+  .kp-pg:has(.kai-list) { height: var(--pg-h, 100svh); overflow: hidden; }
+  .kai-list { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}
+@media (max-width: 1240px) and (min-width: 881px) { .kai-tools .kn-search { width: 160px; } }
+/* 휴대폰 */
+@media (max-width: 880px) {
+  .kp-two { align-self: stretch; }
+  .kp-two a { flex: 1; justify-content: center; padding: 0 10px; }
+  .kai { gap: 8px; }
+  .kai-gs { display: flex; gap: 6px; min-height: 82px; overflow-x: auto; scrollbar-width: none; }
+  .kai-gs::-webkit-scrollbar { display: none; }
+  .kai-g { flex: 0 0 auto; min-width: 78px; padding: 6px 10px; border-radius: 16px; }
+  .kai-g canvas { width: 38px; height: 38px; }
+  .kai-g span { font-size: .8125rem; }
+  .kai-top { flex-direction: column; align-items: stretch; gap: 8px; }
+  .kai-tools { width: 100%; margin: 0; gap: 6px; }
+  .kai-tools .kn-search { flex: 1; min-width: 0; width: auto; }
+  .kai-tools [data-aidd="craft"] { display: none; }
+  .kai-luck { padding: 0 14px; }
+  .kai-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kai-one { overflow-y: auto; }
+  .kai-one .kp-toolbar { flex: none; }
+  .kai-body { flex: none; display: flex; flex-direction: column; gap: 12px; padding: 6px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .kai-side { display: contents; }
+  .kai-hero { order: -3; }
+  .kai-go, .kai-keep { order: -2; }
+  .kai-main { order: 1; }
+  .kai-side > .kai-src { order: 2; }
+  .kai-how { padding: 16px 14px 20px; overflow: visible; }
+  .kai-stage { height: 62svh; }
+  .kai-next { padding: 0 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .kai-card, .kai-g { transition: none; } }
