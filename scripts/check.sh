@@ -64,5 +64,9 @@ node scripts/test-capital.js >/tmp/capital.txt 2>&1 || err "MÉMOIRE CAPITAL 시
 node functions/test/judge.test.js >/tmp/capital-fn.txt 2>&1 || err "MÉMOIRE CAPITAL 유료 판정(functions) 시험 실패 $(tail -5 /tmp/capital-fn.txt | tr '\n' ' ')"
 node --check functions/index.js || err "functions/index.js 문법 오류"
 
+# 8) 조안이네 농장: 규칙 · 두 휴대폰 잇기
+node scripts/test-farm.js >/tmp/farm.txt 2>&1 || err "농장 규칙 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
+node scripts/test-farm-sync.js >/tmp/farm.txt 2>&1 || err "농장 두 휴대폰 잇기 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
+
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail

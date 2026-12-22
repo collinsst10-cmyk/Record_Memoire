@@ -9,6 +9,8 @@ JJ.views = JJ.views || {};
 JJ.views.playroom = (function () {
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
   const GAMES = [
+    { id: "farm", href: "#/farm", name: "조안이네 농장", en: "JOAN'S FARM", art: "assets/farm/cover.webp",
+      line: "작물 친구들을 깨우고 이웃을 도우며 둘이 함께 가꾸는 농장", tags: ["2명", "각자 휴대폰", "아무 때나 천천히"] },
     { id: "capital", href: "#/play", name: "캐피탈 딜", en: "CAPITAL DEAL", art: "assets/img/capital/art/paris-01.webp",
       line: "도시 카드를 모아 세 도시를 먼저 완성하는 실시간 카드 대전", tags: ["2명", "각자 휴대폰", "실시간 · 음성대화"] },
     { id: "jewel", href: "assets/jewel/index.html", name: "주얼 컬렉터", en: "JEWEL COLLECTER", art: "assets/jewel/cover.svg",

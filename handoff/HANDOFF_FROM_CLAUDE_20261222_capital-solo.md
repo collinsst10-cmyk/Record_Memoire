@@ -1,4 +1,4 @@
-# CAPITAL 혼자 하기 · 게임 완성도 (v6.8.0, Claude, 2026-12-22)
+# CAPITAL 혼자 하기 · 게임 완성도 (v6.10.0, Claude, 2026-12-22)
 
 - 브랜치 `claude/project-thread-ca3byj`, 기준 f23c160. 사이트만 바뀜 — 규칙 엔진 · Code.gs · functions 는 그대로.
 - `capital-bot.js` = 컴퓨터의 판단(가려진 화면 `CapitalCore.view` 만 봄), `capital-solo.js` = 진행 · 전적(이 기기 localStorage `jj.capital.solo*`), 주소 `#play--solo`. 둘의 승패 기록과 섞이지 않음.
