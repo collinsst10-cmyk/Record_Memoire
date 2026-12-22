@@ -819,58 +819,32 @@
 /* 느린 심장 박동: 두 번 뛰고 쉼(가볍게) */
 @keyframes cap-heat-beat { 0% { opacity: .7; } 10% { opacity: 1; } 20% { opacity: .78; } 30% { opacity: 1; } 55%, 100% { opacity: .7; } }
 
-/* 전환(약 2.5초): 가장자리부터 어두워지고 → 가운데 가로 띠가 열리며 가는 선이 양옆으로 그어지고 → 단계 이름이 한 자씩 흐림에서 또렷해짐 →
- * 빛이 글자를 한 번 스침 → 가운데서 판으로 빛 물결이 한 번 퍼짐(이때 판 빛이 바뀜) → 조용히 닫힘. 누르기는 막지 않음. */
+/* 전환(약 2.5초): 도시 그림이 화면 가득 — 어두운 도시에 불이 켜지듯 밝아지며 천천히 물러나고, 빈 하늘에 단계 이름만 크게 → 판으로 스르르 이어짐.
+ * 사용자 2026-12-22 「아래 위로 줄 생기는 게 너무 조잡 · 올드」 → 가로 띠 · 줄 · 빛 고리 · 글자 스침 없음(되돌리지 말 것). 그림은 여기서만 —
+ * 「게임판 배경에 넣으면 가독성이 무너진다」(같은 날) → 판에는 도시 그림을 깔지 않고 위의 빛만. 그림 board/city-{boom,heat}.webp. */
 .cap-play .cap-stagefx {
-  --fx: #e9c873; --fx-ink: #f8ebc6; --fx-glow: rgba(255, 206, 110, .5);
-  position: absolute; inset: 0; z-index: 108; pointer-events: none; display: grid; align-items: center; overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 50%, rgba(4, 8, 18, .2), rgba(4, 8, 18, .62));
-  animation: cap-stage-dim 2.5s cubic-bezier(.4, 0, .2, 1) both;
+  --fx-top: #fffaf0; --fx-end: #f3cd7c; --fx-glow: rgba(255, 196, 96, .45);
+  position: absolute; inset: 0; z-index: 108; pointer-events: none; overflow: hidden; background: #060b16;
+  animation: cap-stage-show 2.5s linear both;
 }
-.cap-stagefx.is-s2 { --fx: #ef7656; --fx-ink: #ffe0d4; --fx-glow: rgba(255, 90, 60, .5); }
-/* 빛 물결: 가운데서 판 끝까지 한 번 */
-.cap-stagefx > i {
-  position: absolute; left: 50%; top: 50%; width: 30vmax; height: 30vmax; margin: -15vmax; border-radius: 50%;
-  background: radial-gradient(circle, transparent 52%, var(--fx-glow) 64%, transparent 74%);
-  opacity: 0; animation: cap-stage-wave 2.5s cubic-bezier(.2, .6, .2, 1) both;
+.cap-play .cap-stagefx.is-s2 { --fx-top: #fff4ee; --fx-end: #ff9a78; --fx-glow: rgba(255, 74, 40, .5); background: #0d0405; }
+.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/board/city-boom.webp") center 70% / cover no-repeat; animation: cap-stage-city 2.5s cubic-bezier(.16, .8, .3, 1) both; }
+.cap-stagefx.is-s2 > u { background-image: url("../img/capital/board/city-heat.webp"); }
+.cap-stagefx > u::after { content: ""; position: absolute; inset: 0; background: #050914; animation: cap-stage-light 2.5s ease-out both; }
+.cap-stagefx > b {
+  position: absolute; left: 0; right: 0; top: 33%; text-align: center; white-space: nowrap;
+  font: 700 clamp(48px, 18svh, 148px)/1.2 Paperlogy, sans-serif; letter-spacing: .06em; text-indent: .06em; margin-top: -.6em;
+  color: transparent; background: linear-gradient(var(--fx-top) 30%, var(--fx-end) 82%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 28px var(--fx-glow)); animation: cap-stage-name 2.5s cubic-bezier(.16, .9, .3, 1) both;
 }
-.cap-stagefx > div {
-  position: relative; display: grid; place-items: center; height: clamp(86px, 21svh, 196px);
-  background: linear-gradient(90deg, rgba(6, 12, 24, 0), rgba(6, 12, 24, .9) 24%, rgba(6, 12, 24, .9) 76%, rgba(6, 12, 24, 0));
-  animation: cap-stage-band 2.5s cubic-bezier(.4, 0, .2, 1) both;
-}
-/* 띠 뒤 은은한 번짐 */
-.cap-stagefx > div > b::before { content: ""; position: absolute; left: -20%; right: -20%; top: -60%; bottom: -60%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, var(--fx-glow), transparent); opacity: .55; }
-.cap-stagefx > div::before, .cap-stagefx > div::after {
-  content: ""; position: absolute; left: 6%; right: 6%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--fx) 28%, color-mix(in srgb, var(--fx) 40%, white) 50%, var(--fx) 72%, transparent);
-  animation: cap-stage-rule 2.5s cubic-bezier(.4, 0, .2, 1) both;
-}
-.cap-stagefx > div::before { top: 0; }
-.cap-stagefx > div::after { bottom: 0; }
-.cap-stagefx b {
-  position: relative; isolation: isolate; display: flex;
-  font: 600 clamp(28px, 8.5svh, 76px)/1 Paperlogy, "Gowun Batang", serif; letter-spacing: .3em; padding-left: .3em; white-space: nowrap;
-  color: var(--fx-ink); text-shadow: 0 0 18px var(--fx-glow), 0 2px 6px rgba(0, 0, 0, .55);
-}
-.cap-stagefx b > span { display: inline-block; animation: cap-stage-letter 2.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--k) * 90ms); }
-/* 글자를 한 번 스치는 빛(같은 글자를 위에 겹쳐 빛 띠만 보이게) */
-.cap-stagefx b::after {
-  content: attr(data-t); position: absolute; inset: 0; padding-left: .3em; letter-spacing: inherit;
-  color: transparent; -webkit-background-clip: text; background-clip: text; text-shadow: none;
-  background-image: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%); background-size: 300% 100%; background-repeat: no-repeat;
-  animation: cap-stage-sheen 2.5s ease-in-out both;
-}
-@keyframes cap-stage-dim { 0% { opacity: 0; } 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cap-stage-band { 0% { transform: scaleY(0); opacity: 0; } 14% { transform: scaleY(1); opacity: 1; } 84% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
-@keyframes cap-stage-rule { 0%, 8% { transform: scaleX(0); opacity: 0; } 34% { transform: scaleX(1); opacity: 1; } 84% { opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes cap-stage-letter { 0%, 12% { opacity: 0; transform: translateY(10px); filter: blur(8px); } 34% { opacity: 1; transform: none; filter: blur(0); } 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: translateY(-4px); filter: blur(4px); } }
-@keyframes cap-stage-sheen { 0%, 38% { background-position: 120% 0; } 62%, 100% { background-position: -20% 0; } }
-@keyframes cap-stage-wave { 0%, 20% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 70% { opacity: 0; transform: scale(4.2); } 100% { opacity: 0; transform: scale(4.2); } }
+@keyframes cap-stage-show { 0% { opacity: 0; } 10%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cap-stage-city { from { transform: scale(1.14); } to { transform: scale(1); } }
+@keyframes cap-stage-light { 0%, 8% { opacity: .82; } 42%, 100% { opacity: 0; } }
+@keyframes cap-stage-name { 0%, 14% { opacity: 0; transform: scale(1.18); } 40%, 68% { opacity: 1; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play .cap-stagefx, .cap-stagefx > div, .cap-stagefx b > span { animation: cap-stage-dim 1.6s ease both; }
-  .cap-stagefx > div::before, .cap-stagefx > div::after, .cap-stagefx b::after { animation: none; }
-  .cap-stagefx > i, .cap-stagefx b::after { display: none; }
+  .cap-play .cap-stagefx { animation-duration: 1.6s; }
+  .cap-stagefx > u, .cap-stagefx > u::after, .cap-stagefx > b { animation: none; }
+  .cap-stagefx > u::after { display: none; }
 }
 /* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」) */
 .cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }
@@ -920,18 +894,6 @@
 /* 장기전 인프라 메달 테두리도 다른 도시처럼 제 색(올리브)으로 — 사용자 「공항 인프라 색 달리하자」 */
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-grp[data-c="J"]:not(.is-full) .cap-tok:not(.is-wild) { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
 
-/* ---------- 장기전 단계별 도시 배경 (사용자 2026-12-22 「단계 변화 · 단계 변했을 때 배경이 달라지는 부분에 쓸 걸 만들어보자」) ----------
- * 성장기 = 네이비 가죽 판 그대로, 호황기 = 금빛 야경, 과열기 = 붉게 타는 하늘. 그림 board/city-{boom,heat}.webp (README).
- * 전환 때는 그림이 화면 가득 또렷하게(<u>), 끝나면 판 안에 어둡게 가라앉아 카드가 먼저 보이게. 움직임은 opacity · transform 만. */
-.cap-tbl > .cap-tbl__city { inset: var(--fr); border-radius: calc(var(--fr) * .5); opacity: 0; background: center 62% / cover no-repeat; transition: opacity 1.6s cubic-bezier(.4, 0, .2, 1); }
-.cap-tbl__city.is-boom { background-image: linear-gradient(rgba(12, 22, 44, .3), rgba(12, 22, 44, .3)), url("../img/capital/board/city-boom.webp"); }
-.cap-tbl__city.is-heat { background-image: linear-gradient(rgba(16, 12, 26, .34), rgba(16, 12, 26, .34)), url("../img/capital/board/city-heat.webp"); }
-.cap-play.is-map[data-tone="1"] .cap-tbl__city.is-boom { opacity: .62; }
-.cap-play.is-map[data-tone="2"] .cap-tbl__city.is-heat { opacity: .58; }
-.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/board/city-boom.webp") center 60% / cover no-repeat; animation: cap-stage-city 2.5s cubic-bezier(.2, .6, .2, 1) both; }
-.cap-stagefx.is-s2 > u { background-image: url("../img/capital/board/city-heat.webp"); }
-@keyframes cap-stage-city { from { transform: scale(1.12); } to { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .cap-stagefx > u { animation: none; } .cap-tbl > .cap-tbl__city { transition: none; } }
 /* 단계 전환이 도는 2.5초 동안은 「카드 2장 선택」 창을 통째로 비워 도시 그림 · 단계 글자를 가리지 않게 — 끝나면 draftIn 과 함께 나타남 */
 .cap-play.is-map .cap-offer.is-draft { transition: opacity .3s ease; }
 .cap-play.is-map.is-staging .cap-offer.is-draft { opacity: 0; pointer-events: none; transition: none; }

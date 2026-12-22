@@ -669,7 +669,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__city is-boom"></i><i class="cap-tbl__city is-heat"></i><i class="cap-tbl__aura"></i>` : ""}
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"></i>` : ""}
         <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -1559,8 +1559,8 @@
     turnClock();
   }
   // 장기전 단계 전환 연출 (사용자 2026-12-21 「성장기-호황기-과열기로 넘어갈 때 전환 이펙트 · 단계마다 게임판 변화」)
-  // 화면이 살짝 어두워지고 가운데 가로 띠에 「호황기」가 떴다 사라짐(약 2초) — 두 사람 화면 모두, 누르기는 막지 않음.
-  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」「진짜 상업용 게임들처럼」 → 가로 띠 하나 · 글자 한 자씩 또렷해짐 · 빛 한 번 스침 · 판으로 퍼지는 빛 물결.
+  // 도시 그림이 화면 가득 밝아지며 「호황기」가 크게 떴다가 판으로 이어짐(약 2.5초) — 두 사람 화면 모두, 누르기는 막지 않음.
+  // 사용자 2026-12-21 「단계 전환할 때 너무 조잡 · 로마자는 빼」「진짜 상업용 게임들처럼」, 2026-12-22 「위아래 줄은 조잡 · 올드」 → 띠 · 줄 없이 그림과 큰 글자만.
   // 중앙은행 진입 회수 화면(showReserve)이 있으면 그 화면이 끝난 뒤. 판 빛깔(data-tone)은 글자가 뜬 순간 새 단계로 바뀜.
   function stageFx(stage) {
     S.stageQ=null;
@@ -1570,7 +1570,7 @@
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
     const name=["성장기","호황기","과열기"][stage];
-    node.innerHTML=`${stage ? "<u></u>" : ""}<i></i><div><b data-t="${name}">${[...name].map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join("")}</b></div>`;
+    node.innerHTML=`${stage ? "<u></u>" : ""}<b>${name}</b>`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
     S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); },reduced?0:700);

@@ -8,4 +8,4 @@
 - #248(ChatGPT)이 먼저 병합되면 `config.js` 버전 · `index.html` 의 `?v=` 만 맞추면 됨.
 - 남은 확인: 실제 휴대폰에서 소리 · 손맛(준호).
 
-- 장기전 단계 배경: `board/city-{boom,heat}.webp`, 규칙은 `capital-map.css` 맨 아래(`.cap-tbl__city` · `.cap-stagefx > u`). 전환 2.5초 동안은 카드 2장 고르기 창을 숨김.
+- 장기전 단계 전환: 도시 그림(`board/city-{boom,heat}.webp`)은 전환 화면(`.cap-stagefx`)에만, 판 배경에는 깔지 않음. 띠 · 줄 없음(사용자). 전환 2.5초 동안은 카드 2장 고르기 창을 숨김.
