@@ -32,7 +32,7 @@ var CapitalBot = (function () {
 
   /* ---------- 판 점수 ---------- */
   function money(v, cash) {
-    var top = v.economy ? 10 : 12;   // 장기전은 $10 넘는 돈이 회수되므로 그 위는 거의 값이 없음
+    var top = v.economy ? 10 : 12;   // 장기전은 과열기에 $10 을 넘으면 세금이라 그 위는 거의 값이 없음
     return Math.min(cash, 5) + Math.max(0, Math.min(cash, top) - 5) * 0.55 + Math.max(0, cash - top) * 0.15;
   }
   function board(v, field) {
@@ -119,18 +119,18 @@ var CapitalBot = (function () {
         });
       }
       if (c.kind !== 'action') return;
-      var act = c.act, mineOpen = v.field[me].filter(function (g) { return !full(v, g); }), theirOpen = v.field[op].filter(function (g) { return !full(v, g); });
+      var act = c.act, mineOpen = v.field[me].filter(function (g) { return !full(v, g); }), theirOpen = v.field[op].filter(function (g) { return !full(v, g); }), loose = C.stageRule(v, 'crack') ? v.field[op] : theirOpen;
       if (act === 'draw2' && !last) add(5.5, { t: 'play', card: id, as: 'action' }, 'draw2');
-      if (act === 'debt' || act === 'bday') attack(hit(v, lv, c.amount + (act === 'debt' && v.economy && v.economy.draft ? v.economy.stage : 0)) + (act === 'bday' && v.birthdayDraw && !last ? 2 : 0), hold, { t: 'play', card: id, as: 'action' }, act);
+      if (act === 'debt' || act === 'bday') attack(hit(v, lv, c.amount) + (act === 'bday' && v.birthdayDraw && !last ? 2 : 0), hold, { t: 'play', card: id, as: 'action' }, act);
       if (act === 'guard' && !(v.guard && v.guard[me].length)) add(1.2 + v.sets[me].length * 2.2 + (cash < 3 ? 0 : 0.6) - hold * 0.4, { t: 'play', card: id, as: 'action' }, 'guard');
       if (act === 'house' || act === 'hotel') v.field[me].forEach(function (g) {
         if (full(v, g) && !C.COLORS[g.color].noBuild && g[act] == null) add(3.6 + rentOf(v, g) * 0.15 - hold * 0.3, { t: 'play', card: id, as: 'action', group: g.id }, 'build');
       });
-      if (act === 'steal') theirOpen.forEach(function (g) { g.cards.forEach(function (x) {
+      if (act === 'steal') loose.forEach(function (g) { g.cards.forEach(function (x) {
         var th = copy(v.field[op]), k = pull(th, x), mi = canPut(v, me, k, card(x)) ? put(v, copy(v.field[me]), x, k) : null;
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'steal');
       }); });
-      if (act === 'swap') mineOpen.forEach(function (a) { a.cards.forEach(function (give) { theirOpen.forEach(function (b) { b.cards.forEach(function (take) {
+      if (act === 'swap') mineOpen.forEach(function (a) { a.cards.forEach(function (give) { loose.forEach(function (b) { b.cards.forEach(function (take) {
         var mi = copy(v.field[me]), th = copy(v.field[op]), k1 = pull(mi, give), k2 = pull(th, take);
         put(v, mi, take, k2); put(v, th, give, k1);
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', give: give, take: take }, 'swap');
@@ -147,11 +147,11 @@ var CapitalBot = (function () {
         g.cards.forEach(function (x) { var th = copy(v.field[op]); pull(th, x); attack(gain(v, lv, null, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'demolish'); });
       });
     });
-    // 장기전 7종 제한: 손에 놓을 곳 없는 부동산이 있으면 가장 값 없는 도시를 팔아 자리를 냄
+    // 장기전 7종 제한: 손에 놓을 곳 없는 부동산이 있으면 가장 값 없는 도시를 파괴해 자리를 냄
     if (v.mode === 'long' && v.hand.some(function (id) { var c = card(id); return c.kind === 'prop' && !C.placeable(v, me, c); })) v.field[me].forEach(function (g) {
       if (full(v, g) || g.cards.length > 1) return;
       var rest = v.field[me].filter(function (x) { return x !== g; });
-      add(board(v, rest) - board(v, v.field[me]) + money(v, cash + card(g.cards[0]).value) - money(v, cash) + 2, { t: 'sell', group: g.id }, 'sell');
+      add(board(v, rest) - board(v, v.field[me]) + 2, { t: 'raze', group: g.id }, 'raze');
     });
     return out;
   }

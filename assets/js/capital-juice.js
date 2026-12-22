@@ -345,6 +345,12 @@
       case "buyout":
         slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2);
         break;
+      case "lastTurn":   // 장기전: 5세트를 채워도 상대 한 턴을 기다림(판이 끝나는 순간의 띠보다 먼저)
+        slam("마지막 턴", e.seat === me ? "이번만 지키면 승리" : "지금 뒤집어야 해요", e.seat === me ? "gain" : "hurt", 2.2);
+        break;
+      case "raze":
+        slam("도시 파괴", e.color ? K().COLORS[e.color].name : "", "", 1.2);
+        break;
       case "demolish":
         slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5);
         break;
@@ -451,7 +457,7 @@
     const reason=g.economy?.reason;
     const sum = reason ? "최종 정산 · "+({sets:"완성 세트",cash:"은행 잔액",buildings:"주택·호텔",props:"부동산 장수",draw:"모든 항목 동점"})[reason] : resign ? (won ? "상대가 기권해서 이겼어요" : "기권으로 끝난 판이에요")
       : won ? `${turns ? turns + "턴 만에 " : ""}${need}세트를 먼저 모았어요`
-      : left === 1 ? "한 세트 차이였어요. 아깝다!" : `승리까지 ${left}세트가 모자랐어요`;
+      : left === 1 ? "한 세트 차이였어요. 아깝다!" : left === 0 ? "둘 다 채웠어요. 아깝다!" : `승리까지 ${left}세트가 모자랐어요`;
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => K().balance(g,s);
