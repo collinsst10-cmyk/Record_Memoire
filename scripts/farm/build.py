@@ -7,12 +7,13 @@ import os, sys, math, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
-import kit, models, crops
+import kit, models, crops, cafe
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'assets', 'farm')
-ICONS = [n for n in models.ALL if n.startswith(('item_', 'solo_'))] + ['stone', 'fence', 'flowers', 'bush', 'tree', 'bench', 'lamp', 'scarecrow', 'cherry', 'picnic', 'swing', 'tent', 'snowman', 'xmas', 'hen', 'sheep', 'cow', 'cat', 'junho', 'joan', 'mailbox', 'can', 'board', 'coop', 'kitchen', 'florist', 'knithut', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'puppy', 'beehive', 'teatable', 'campfire', 'breadcart', 'yarnbasket', 'balloon', 'fountain', 'gazebo']
+ICONS = [n for n in models.ALL if n.startswith(('item_', 'solo_'))] + ['stone', 'fence', 'flowers', 'bush', 'tree', 'bench', 'lamp', 'scarecrow', 'cherry', 'picnic', 'swing', 'tent', 'snowman', 'xmas', 'hen', 'sheep', 'cow', 'cat', 'junho', 'joan', 'mailbox', 'can', 'board', 'coop', 'kitchen', 'florist', 'knithut', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'puppy', 'beehive', 'teatable', 'campfire', 'breadcart', 'yarnbasket', 'balloon', 'fountain', 'gazebo', 'plot_sign', 'bistro', 'penguin', 'panda', 'pig', 'hedgehog', 'frog'] + [n for n in models.ALL if n in ('cf_plant', 'cf_shelf', 'cf_piano', 'cf_fire', 'cf_clock', 'cf_cake')]
 
+DISH = [n for n in vars(cafe) if n.startswith('item_')]
 SOFT = {'sprout': .4, 'grass': .4, 'daisy': .5, 'house': .6, 'coop': .7, 'windmill': .6, 'tree': .7, 'cherry': .6, 'bush': .7, 'flowers': .6, 'breadcart': .5, 'gazebo': .5, 'fountain': .5, 'campfire': .5, 'balloon': .5, 'teatable': .6, 'yarnbasket': .6, 'fence': .6, 'picnic': .6,
         'item_blanket': .6, 'item_pizza': .5, 'item_cornsoup': .5, 'item_carrotcake': .6}   # 그늘을 옅게
 
@@ -21,7 +22,7 @@ def make(names):
     r = []
     for n in names:
         m = kit.Model(n, ground=not n.startswith(('item_', 'solo_')) and n not in ('blades', 'bobber')); models.ALL[n](m)
-        if n in SOFT or n[-2:] in ('_1', '_2') or n.startswith('solo_'): m.soft = SOFT.get(n, .4)
+        if n in SOFT or n[-2:] in ('_1', '_2') or n.startswith('solo_') or n in DISH: m.soft = SOFT.get(n, .4)
         r.append(m.bake())
     return r
 

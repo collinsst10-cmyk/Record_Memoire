@@ -9,11 +9,11 @@
 window.JJ = window.JJ || {};
 JJ.farmScene = (function () {
   const E = JJ.farmEngine;
-  const V = "?v=20261222-farm";
+  const V = "?v=20261222-farm2";
   const GAP = 1.25;
   const CELLS = E.CELLS;
   const plotAt = (i) => [-2.1 + GAP * CELLS[i][1], -1.4 + GAP * CELLS[i][0]];
-  const AT = { house: [-5.6, -5.7], coop: [6.6, -7.05], board: [-.9, -4.3], mail: [-3, -3.55], pond: [-6.35, 3.05], kitchen: [-.55, -6.75], florist: [7.15, -1.7], knithut: [-7.15, -1.1], visitor: [.75, -4], five: [-4.35, 3.6], fish: [-4.65, 2.55], porch: [[-4.55, -3.3], [-5.15, -3.05]] };
+  const AT = { house: [-5.6, -5.7], coop: [6.6, -7.05], board: [-.9, -4.3], mail: [-3, -3.55], pond: [-6.35, 3.05], kitchen: [-.55, -6.75], florist: [7.15, -1.7], bistro: [7, 4.05], knithut: [-7.15, -1.1], visitor: [.75, -4], five: [-4.35, 3.6], fish: [-4.65, 2.55], porch: [[-4.55, -3.3], [-5.15, -3.05]] };
   const HIVES = [[6.5, .75], [7.7, 1.05]];
   const FACE = Math.PI / 4;   // 작물 얼굴이 카메라를 보게
   const PEN = [2.4, -7.7, 7.9, -4.5];
@@ -90,6 +90,7 @@ JJ.farmScene = (function () {
     if (season === "autumn") uni.uLeaf.value.set(2.2, .82, .45);
     if (season === "spring") uni.uLeaf.value.set(1.12, 1.08, .9);
     if (season === "winter") uni.uLeaf.value.set(.9, .95, 1.05);
+    const leafC = uni.uLeaf.value.clone();
 
     /* ---------- 재질: 흔들림 · 눈 쌓임 · 계절 잎 색 · 밤 등불 ---------- */
     function clay(opt) {
@@ -137,6 +138,7 @@ JJ.farmScene = (function () {
     const c1 = new T.Color(), c2 = new T.Color();
     let sky = "", night = 0;
     function light() {
+      if (room && room.on) return;
       const d = new Date(clock() + 9 * 3600000);
       const h = o.hour != null ? o.hour : d.getUTCHours() + d.getUTCMinutes() / 60;
       let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] <= h) i++;
@@ -289,6 +291,7 @@ JJ.farmScene = (function () {
       call(g) { g.fillStyle = "#E98B2E"; g.beginPath(); g.roundRect(54, 20, 20, 58, 10); g.fill(); g.beginPath(); g.arc(64, 96, 11, 0, 7); g.fill(); },
       wave(g) { g.strokeStyle = "#EAF7FF"; g.lineWidth = 9; g.beginPath(); g.ellipse(64, 64, 50, 26, 0, 0, 7); g.stroke(); },
       leaf(g) { g.fillStyle = "#8CC665"; g.beginPath(); g.moveTo(18, 104); g.quadraticCurveTo(16, 24, 110, 20); g.quadraticCurveTo(106, 108, 18, 104); g.fill(); },
+      steam(g) { const q = g.createRadialGradient(64, 64, 0, 64, 64, 56); q.addColorStop(0, "#FFFFFFdd"); q.addColorStop(1, "#FFFFFF00"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); },
       dust(g) { const q = g.createRadialGradient(64, 64, 0, 64, 64, 56); q.addColorStop(0, "#C79F78"); q.addColorStop(1, "#C79F7800"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); },
     };
     /* ---------- 밭 ---------- */
@@ -367,6 +370,16 @@ JJ.farmScene = (function () {
     function nearest(x, z, id) { let best = [x, z], bd = 1e9; for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const d = Math.hypot(i - x, j - z); if (d < bd && E.canPlace(S, i, j, id)) { bd = d; best = [i, j]; } } return best; }
     function moveGhost(x, z) { if (!ghost) return; x = Math.max(-8, Math.min(8, Math.round(x))); z = Math.max(-8, Math.min(8, Math.round(z))); ghost.x = x; ghost.z = z; ghost.ok = E.canPlace(S, x, z, ghost.id); ghost.m.position.set(x, 0, z); ghost.m.rotation.y = (ghost.r || 0) * Math.PI / 2; tile.position.set(x, .02, z); tile.material.color.set(ghost.ok ? "#7FD08A" : "#E88A80"); o.onGhost && o.onGhost(ghost); }
 
+    /* ---------- 음식점 안 ---------- */
+    let room = null;
+    function enter(on) {
+      if (on && !room) { room = JJ.farmCafe.create({ T, cam, mesh, warm, sprite, me: o.me, reduce, clock, shadow: shadowTex }); room.size(W, H); }
+      if (!room || !!room.on === !!on) return; room.on = on; fingers.clear(); mode = "";
+      uni.uSnow.value = !on && season === "winter" ? 1 : 0; uni.uGlow.value = on ? .75 : night; uni.uLeaf.value.copy(on ? new T.Vector3(1, 1, 1) : leafC);
+      if (on) { canvas.style.background = "linear-gradient(180deg, #F9E6CC 0%, #F3D3B4 100%)"; o.onSky && o.onSky("#F9E6CC"); room.dirty(); if (S) room.sync(S, actors["p" + you].on); } else { sky = ""; light(); }
+      renderer.shadowMap.needsUpdate = true;
+    }
+
     /* ---------- 상태 맞추기 ---------- */
     let S0 = null, guest = -1;
     // 공방: 열리기 전에는 아무것도 없음 → 지을 수 있으면 표지판 → 지으면 건물(다 된 것이 있으면 말풍선)
@@ -380,7 +393,7 @@ JJ.farmScene = (function () {
         if (want) { q.m = fix(want, "shop", at[0], at[1], k === "knithut" ? .35 : 0, 1); q.m.userData.tap.b = k; if (S0) burst("spark", at[0], 1.2, at[1], 14, .3); }
         renderer.shadowMap.needsUpdate = true;
       }
-      const done = shop && shop.q.find((x) => x.end <= now), r = done ? done.r : "";
+      const done = shop && shop.q.find((x) => x.end <= now), r = done ? done.r : k === "bistro" && S.cafe && S.cafe.run ? "call" : "";
       if ((q.r || "") !== r) { if (q.bub) scene.remove(q.bub); q.bub = null; q.r = r; if (r) { q.bub = sprite(r, true); q.bub.scale.setScalar(.95); scene.add(q.bub); } }
       if (q.bub) q.bub.position.set(at[0], 3.1, at[1]);
       q.busy = !!(shop && shop.q.some((x) => x.end > now));
@@ -410,6 +423,7 @@ JJ.farmScene = (function () {
       const y = actors["p" + you];
       if (online !== undefined && y.on !== online) { y.on = online; if (online && y.home) { y.tx = -3.4; y.tz = -2.4; y.home = false; } }
       if (!y.on && !y.home && !(y.toolT > 0)) { y.home = true; y.tx = AT.porch[0][0]; y.tz = AT.porch[0][1]; }
+      if (room && room.on) room.sync(state, online === undefined ? y.on : online);
       S0 = state;
     }
     const slow = setInterval(() => { if (S && !document.hidden) sync(S); }, 1000);
@@ -487,6 +501,7 @@ JJ.farmScene = (function () {
     function resize() {
       const r = canvas.getBoundingClientRect(); if (!r.width || !r.height) return;
       const first = W === 1; W = r.width; H = r.height;
+      if (room) room.size(W, H);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, W * H > 900000 ? 1.5 : 2)); renderer.setSize(W, H, false);
       cam.aspect = W / H; cam.updateProjectionMatrix();
       const tv = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), th = tv * cam.aspect;
@@ -522,6 +537,7 @@ JJ.farmScene = (function () {
     const down = (e) => {
       if (e.button > 0) return; e.preventDefault();
       try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+      if (room && room.on) { const r = canvas.getBoundingClientRect(), i = room.pick(e.clientX - r.left, e.clientY - r.top); if (i >= 0) o.onTap({ type: "table", i }); return; }
       fingers.set(e.pointerId, [e.clientX, e.clientY]); wake();
       if (fingers.size === 2) { mode = "pinch"; const [a, b] = [...fingers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
       if (fingers.size > 2) return;
@@ -551,7 +567,7 @@ JJ.farmScene = (function () {
       }
       mode = ""; last = null; o.onPaintEnd && o.onPaintEnd();
     };
-    const wheel = (e) => { e.preventDefault(); wake(); wantD = Math.max(minD, Math.min(maxD, wantD * Math.exp(e.deltaY * .0012))); };
+    const wheel = (e) => { e.preventDefault(); if (room && room.on) return; wake(); wantD = Math.max(minD, Math.min(maxD, wantD * Math.exp(e.deltaY * .0012))); };
     canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move); canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("wheel", wheel, { passive: false });
     const noTouch = (e) => e.preventDefault(); canvas.addEventListener("touchstart", noTouch, { passive: false });
 
@@ -560,6 +576,7 @@ JJ.farmScene = (function () {
     const wake = () => { hot = performance.now() + 2500; };
     const bounce = (t) => (t >= 1 ? 1 : 1 + Math.pow(2, -9 * t) * Math.sin((t * 9 - .75) * 2.1) * -1);
     function step(dt) {
+      if (room && room.on) { uni.uT.value += reduce ? 0 : dt; if (room.step(dt)) renderer.shadowMap.needsUpdate = true; o.onRoom && o.onRoom(room); return; }
       const t = uni.uT.value += reduce ? 0 : dt;
       if (!fingers.size && (Math.abs(vel[0]) + Math.abs(vel[1]) > .3)) { const cx = W / 2, cy = H / 2, r = canvas.getBoundingClientRect(); pan(r.left + cx, r.top + cy, r.left + cx + vel[0], r.top + cy + vel[1]); vel[0] *= .9; vel[1] *= .9; }
       look.lerp(want, 1 - Math.exp(-dt * 7)); dist += (wantD - dist) * (1 - Math.exp(-dt * 9));
@@ -611,8 +628,8 @@ JJ.farmScene = (function () {
     function frame(ts) {
       if (dead) return; raf = requestAnimationFrame(frame);
       // 만지는 동안은 화면 속도 그대로, 구경만 할 때는 초당 30장(배터리)
-      if (ts - t0 < (ts < hot || flies.length || bitsFly.length > 4 ? 12 : 31)) return;
-      const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; step(dt); renderer.render(scene, cam);
+      if (ts - t0 < (ts < hot || flies.length || bitsFly.length > 4 || (room && room.on && S && S.cafe.run) ? 12 : 31)) return;
+      const dt = Math.min(.05, (ts - t0) / 1000 || .016); t0 = ts; step(dt); renderer.render(room && room.on ? room.scene : scene, cam);
     }
     const vis = () => { cancelAnimationFrame(raf); if (!document.hidden && !dead) { light(); t0 = performance.now(); raf = requestAnimationFrame(frame); } };
     document.addEventListener("visibilitychange", vis);
@@ -620,15 +637,16 @@ JJ.farmScene = (function () {
 
     return {
       sync, act, fx, say, reap, burst, fishing, setPlace, moveGhost,
-      setEdit(v) { edit = v; },
+      setEdit(v) { edit = v; }, enter,
+      room: () => (room && room.on ? room : null),
       ghost: () => ghost,
       rotateGhost() { if (ghost) { ghost.r = ((ghost.r || 0) + 1) % 4; moveGhost(ghost.x, ghost.z); } },
       center(x, z, zoom) { want.set(x, 0, z); if (zoom) wantD = Math.max(minD, Math.min(maxD, wantD * zoom)); wake(); },
-      renderer, step, draw() { renderer.render(scene, cam); },
+      renderer, step, draw() { renderer.render(room && room.on ? room.scene : scene, cam); },
       screen(x, y, z) { const v = new T.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; },
       plotAt, actors, AT,
       stop() {
-        dead = true; cancelAnimationFrame(raf); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
+        dead = true; cancelAnimationFrame(raf); if (room) room.stop(); clearInterval(slow); clearInterval(sunT); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
         scene.traverse((x) => { if (x.material) [].concat(x.material).forEach((m) => { if (m.map) m.map.dispose(); m.dispose(); }); if (x.geometry && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); });
         Object.values(G).forEach((g) => g.dispose()); renderer.dispose(); renderer.forceContextLoss();
       },

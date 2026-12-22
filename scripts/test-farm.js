@@ -59,11 +59,11 @@ assert.equal(s.hearts, h + 5);
 s.coins = 500;
 no(() => E.apply(s, 0, { k: "place", kind: "stone", x: 0, z: 0 }, T0), /놓을 수/);
 no(() => E.apply(s, 0, { k: "place", kind: "stone", x: 9, z: 0 }, T0), /놓을 수/);
-s = E.apply(s, 0, { k: "place", kind: "snowman", x: 7, z: 4 }, T0);
-no(() => E.apply(s, 0, { k: "place", kind: "stone", x: 7, z: 4 }, T0), /놓을 수/);
-no(() => E.apply(s, 0, { k: "place", kind: "snowman", x: 7, z: 5 }, Date.UTC(2026, 6, 1)), /계절/);
+s = E.apply(s, 0, { k: "place", kind: "snowman", x: 1, z: 6 }, T0);
+no(() => E.apply(s, 0, { k: "place", kind: "stone", x: 1, z: 6 }, T0), /놓을 수/);
+no(() => E.apply(s, 0, { k: "place", kind: "snowman", x: 1, z: 7 }, Date.UTC(2026, 6, 1)), /계절/);
 const sm = s.deco[s.deco.length - 1];
-s = E.apply(s, 1, { k: "move", id: sm.id, x: 7, z: 5, r: 1 }, T0);
+s = E.apply(s, 1, { k: "move", id: sm.id, x: 1, z: 7, r: 1 }, T0);
 s = E.apply(s, 1, { k: "remove", id: sm.id }, T0);
 assert.equal(s.coins, 500);
 s = E.apply(s, 1, { k: "note", t: "가".repeat(500) }, T0);
@@ -97,6 +97,30 @@ assert.equal(s.items.bread, 1); assert.equal(s.shops.kitchen.q.length, 1);
 s = E.apply(s, 0, { k: "make", r: "bread" }, T0 + 6 * MIN); s = E.apply(s, 0, { k: "make", r: "bread" }, T0 + 6 * MIN);
 s.items.wheat = 9; no(() => E.apply(s, 0, { k: "make", r: "bread" }, T0 + 6 * MIN), /꽉/);
 
+// 음식점: 짓기 → 메뉴(재료를 미리 씀) → 굽기 → 금빛에 내기 → 값 → 다음 손님 → 문 닫기
+s = E.newFarm(T0, 5); s.hearts = 60; s.coins = 500; s.items = { carrot: 14, wheat: 4, egg: 3 };
+no(() => E.apply(s, 0, { k: "open", menu: { carrotsoup: 1 } }, T0), /먼저 지어/);
+s = E.apply(s, 0, { k: "build", b: "bistro" }, T0);
+assert.deepEqual(E.menuFor(s, 5), { omurice: 3, carrotsoup: 2 }); assert.equal(E.portions(s, "carrotsoup"), 5); assert.equal(E.cafeCap(s), 8);
+no(() => E.apply(s, 0, { k: "open", menu: {} }, T0), /메뉴/); no(() => E.apply(s, 0, { k: "open", menu: { carrotsoup: 9 } }, T0), /자리/); no(() => E.apply(s, 0, { k: "open", menu: { carrotsoup: 6 } }, T0), /모자란/);
+no(() => E.apply(s, 0, { k: "open", menu: { lovecake: 1 } }, T0), /레벨/); no(() => E.apply(s, 0, { k: "open", menu: { constructor: 1 } }, T0), /없는/); no(() => E.apply(s, 0, { k: "open", menu: { carrotsoup: .5 } }, T0), /없는/);
+s = E.apply(s, 0, { k: "open", menu: { carrotsoup: 2, omurice: 3 } }, T0);
+assert.equal(s.items.carrot, 3); assert(!s.items.egg); assert.equal(s.cafe.run.tables.length, 2); assert.equal(s.cafe.run.queue.length, 3);
+no(() => E.apply(s, 1, { k: "open", menu: { carrotsoup: 1 } }, T0), /이미/); no(() => E.apply(s, 1, { k: "close" }, T0), /손님이/); no(() => E.apply(s, 1, { k: "seats" }, T0), /닫고/); no(() => E.apply(s, 1, { k: "serve", t: 0 }, T0), /만들지/); no(() => E.apply(s, 1, { k: "cook", t: 7 }, T0), /없는 자리/);
+let tc = T0 + 1000, c0 = s.coins, served = 0;
+while (s.cafe.run.done < 5) {
+  const i = s.cafe.run.tables.findIndex(Boolean), t = s.cafe.run.tables[i], late = served === 3;
+  s = E.apply(s, served % 2, { k: "cook", t: i }, tc); no(() => E.apply(s, 1, { k: "cook", t: i }, tc), /이미/); no(() => E.apply(s, 0, { k: "serve", t: i }, tc + 100), /기다려/);
+  tc = s.cafe.run.tables[i].end + (late ? 864e5 : 500); s = E.apply(s, 1, { k: "serve", t: i }, tc);    // 하루 뒤에 내도 타지 않음
+  const b = s.cafe.run.tables[i]; assert.equal(b.gold, late ? 0 : 1); assert(b.tip >= (late ? 0 : Math.round(b.coins * .25))); no(() => E.apply(s, 0, { k: "pay", t: i }, tc + 100), /먹는/);
+  tc += E.EAT; s = E.apply(s, 0, { k: "pay", t: i }, tc); served++;
+}
+const rn = s.cafe.run; assert.equal(s.coins - c0, rn.coins + rn.tip); assert.equal(rn.gold, 4); assert.equal(rn.combo, 1); assert.equal(Object.values(s.cafe.reg).reduce((a, b) => a + b), 5);
+s = E.apply(s, 1, { k: "close" }, tc); no(() => E.apply(s, 0, { k: "close" }, tc), /이미/); assert.equal(s.cafe.run, null); assert(s.cafe.best > 0); assert.equal(s.stat.guest, 5);
+s.coins = 2000; s.hearts = 700; s = E.apply(s, 0, { k: "seats" }, tc); s = E.apply(s, 0, { k: "pans" }, tc); assert.equal(s.cafe.seats, 3); assert.equal(s.cafe.pans, 3);
+const cl = s.coins; s = E.apply(s, 0, { k: "look", w: "wall", i: "pink" }, tc); s = E.apply(s, 0, { k: "look", w: "wall", i: "cream" }, tc); s = E.apply(s, 0, { k: "look", w: "wall", i: "pink" }, tc); assert.equal(cl - s.coins, 80, "벽지는 한 번만 삼");
+s = E.apply(s, 0, { k: "look", w: "prop", i: "cf_plant" }, tc); s = E.apply(s, 0, { k: "look", w: "prop", i: "cf_plant" }, tc); assert.equal(E.charm(s), 2); no(() => E.apply(s, 0, { k: "look", w: "wall", i: "toString" }, tc), /없는/);
+
 // 낚시: 밤 물고기는 밤에만, 하루 열 번
 const night = Date.UTC(2026, 11, 22, 12);
 for (let i = 0; i < 100; i++) assert(E.fishFor(i / 100, T0) !== "fish_moon");
@@ -110,8 +134,8 @@ s = E.newFarm(T0, 3); s.hearts = 3000;
 E.STORY[0].forEach((q, i) => { s.items = Object.assign({}, q.need); no(() => E.apply(s, 0, { k: "story", w: 0, i: i + 1 }, T0), /이미/); s = E.apply(s, 0, { k: "story", w: 0, i }, T0); });
 assert.equal(s.gifts.teatable, 1);
 no(() => E.apply(s, 0, { k: "story", w: 0, i: 4 }, T0), /이미/);
-s = E.apply(s, 0, { k: "place", kind: "teatable", x: 7, z: 4 }, T0); assert(!s.gifts.teatable);
-no(() => E.apply(s, 0, { k: "place", kind: "teatable", x: 6, z: 4 }, T0), /이웃 이야기/);
+s = E.apply(s, 0, { k: "place", kind: "teatable", x: 1, z: 6 }, T0); assert(!s.gifts.teatable);
+no(() => E.apply(s, 0, { k: "place", kind: "teatable", x: 2, z: 6 }, T0), /이웃 이야기/);
 s = E.apply(s, 0, { k: "remove", id: s.deco[s.deco.length - 1].id }, T0); assert.equal(s.gifts.teatable, 1);
 
 // 길잡이 · 오늘의 부탁은 한 번만 받음
@@ -128,9 +152,11 @@ const lvOf = (k) => (E.CROPS[k] || E.RECIPES[k] || {}).lv || (E.FISH[k] ? E.FISH
 const okNeed = (n, lv, tag) => Object.keys(n).forEach((k) => assert(E.item(k) && lvOf(k) <= lv, `${tag}: ${k} 는 ${lvOf(k)}레벨`));
 Object.entries(E.RECIPES).forEach(([k, r]) => { okNeed(r.need, r.lv, k); assert(E.SHOPS[r.at].lv <= r.lv, k); });
 Object.entries(E.SHOPS).forEach(([k, b]) => okNeed(b.need, b.lv, k));
+Object.entries(E.DISHES).forEach(([k, d]) => { okNeed(d.need, d.lv, k); const w = Object.keys(d.need).reduce((n, i) => n + E.item(i).sell * d.need[i], 0); assert(d.price >= w * 1.7 && d.price <= w * 2.6, `${k} 값 ${d.price} · 재료 ${w}`); });
+Object.values(E.GUESTS).forEach((g) => assert(E.DISHES[g.love], g.name));
 E.STORY.forEach((l, w) => l.forEach((q, i) => { okNeed(q.need, q.lv, E.NEIGHBORS[w].name + i); assert(!i || q.lv >= l[i - 1].lv); if (q.gift) assert(E.DECO[q.gift].gift); }));
 const icon = (k) => assert(fs.existsSync(path.join(__dirname, "../assets/farm/icons", k + ".webp")), "아이콘 없음 " + k);
-[E.CROPS, E.GOODS, E.RECIPES, E.FISH, E.DECO, E.SHOPS].forEach((t) => Object.keys(t).forEach(icon));
+[E.CROPS, E.GOODS, E.RECIPES, E.FISH, E.DECO, E.SHOPS, E.DISHES, E.GUESTS, E.LOOKS].forEach((t) => Object.keys(t).forEach(icon));
 E.NEIGHBORS.forEach((n) => icon(n.id)); Object.keys(E.ANIMALS).forEach((k) => icon(k === "bee" ? "beehive" : k));
 
 // 90일 동안 무작위로 가꾸기 — 하루 여섯 번 들러 밭의 절반쯤을 가꿈
@@ -153,6 +179,9 @@ for (let d = 0; d < 90; d++) {
     s.story.forEach((i, w) => run({ k: "story", w, i }));
     Object.keys(E.SHOPS).forEach((b) => { run({ k: "build", b }); run({ k: "take", b }); });
     Object.keys(E.RECIPES).sort(() => rnd() - .5).slice(0, 3).forEach((r) => run({ k: "make", r }));
+    if (s.cafe && !s.cafe.run && rnd() < .5) run({ k: "open", menu: E.menuFor(s, E.cafeCap(s)) });
+    if (s.cafe && s.cafe.run) { for (let g = 0; g < 200 && s.cafe.run.done < s.cafe.run.n; g++) { now += 2000; s.cafe.run.tables.forEach((t, i) => { if (t) run({ k: ["cook", "serve", "pay"][t.st], t: i }); }); } run({ k: "close" }); }
+    ["seats", "pans"].forEach((k) => run({ k })); if (s.cafe) run({ k: "look", w: "prop", i: pick(Object.keys(E.LOOKS)) });
     if (rnd() < 0.4) run({ k: "fish", r: rnd() });
     if (rnd() < 0.2) run({ k: "skip", id: pick(s.orders).id });
     Object.keys(s.items).forEach((k) => { if (s.items[k] > 8) run({ k: "sell", i: k, n: s.items[k] - 8 }); });
@@ -170,6 +199,6 @@ for (let d = 0; d < 90; d++) {
     assert(JSON.stringify(s).length < 40000, "상태 크기");
   }
 }
-Object.keys({ harvest: 1, order: 1, gift: 1, adopt: 1, expand: 1, place: 1, build: 1, make: 1, take: 1, fish: 1, story: 1, claim: 1, daily: 1 }).forEach((k) => assert(did[k] > 0, k + " 가 한 번도 안 됨"));
+Object.keys({ harvest: 1, order: 1, gift: 1, adopt: 1, expand: 1, place: 1, build: 1, make: 1, take: 1, fish: 1, story: 1, claim: 1, daily: 1, open: 1, cook: 1, serve: 1, pay: 1, close: 1, seats: 1, pans: 1, look: 1 }).forEach((k) => assert(did[k] > 0, k + " 가 한 번도 안 됨"));
 assert.equal(s.plots.length, 24);
 console.log("농장 규칙 시험 통과 · 단계별 처음 도달한 날", JSON.stringify(lvDay), "코인", s.coins, "길잡이", s.main + "/" + E.MAIN.length, "이야기", s.story.join(""), "도감", Object.keys(s.book).length, "상태", JSON.stringify(s).length + "자");

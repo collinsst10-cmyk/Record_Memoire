@@ -7,6 +7,8 @@
  * 자라는 재미(사용자 「레벨이 오를수록 할 수 있는 것도 많아지면」 · 「퀘스트」 · 「만들어 나가고」):
  *   하트를 모으면 농장 레벨 → 새 작물 · 동물 · 건물 · 만들기 · 장식이 열림(아래 표의 lv)
  *   할 일 셋 — 길잡이(MAIN 차례로 하나씩) · 오늘의 부탁(날마다 셋, 못 해도 그만) · 이웃 이야기(STORY 네 번씩 이어지고 끝나면 장식 선물)
+ * 음식점(사용자 「농장에서 키운 걸로 할 수 있는 콘텐츠 · 음식점 운영」): 재료로 오늘의 메뉴를 정해 문을 열면 손님이 하나씩 옴 → 굽고 → 내고 → 값을 받음
+ *   손님은 화내거나 떠나지 않음 · 요리는 타지 않음(금빛일 때 내면 팁이 더 붙을 뿐). 여는 횟수 제한 · 재촉도 없음
  * 상태는 JSON 하나, 수는 apply(상태, 누구 0|1, 수, 지금 ms) → 새 상태(원본은 안 바꿈). 안 되는 수는 Error
  * 화면 · 저장과 무관한 순수 함수 — 시험 node scripts/test-farm.js
  */
@@ -63,6 +65,7 @@
     kitchen: { name: "부엌",   lv: 2, cost: 60,  need: { wheat: 4 } },
     florist: { name: "꽃집",   lv: 4, cost: 180, need: { tulip: 5 } },
     knithut: { name: "뜨개방", lv: 6, cost: 600, need: { wool: 2 } },
+    bistro:  { name: "음식점", lv: 3, cost: 100, need: { carrot: 4, wheat: 4 } },   // 만들기 대신 손님을 맞는 곳(아래 DISHES · s.cafe)
   };
   const RECIPES = {
     bread:      { name: "갓 구운 빵",     at: "kitchen", lv: 2,  min: 5,   need: { wheat: 3 }, sell: 14, xp: 1 },
@@ -82,6 +85,41 @@
     beanie:     { name: "방울 털모자",     at: "knithut", lv: 6,  min: 90,  need: { wool: 3 }, sell: 108, xp: 5 },
     blanket:    { name: "라벤더빛 담요",   at: "knithut", lv: 11, min: 180, need: { wool: 4, lavender: 2 }, sell: 210, xp: 9 },
   };
+  // 요리: 밭 · 동물에서 얻은 것으로 바로 만듦. cook 굽는 초 · price 값(재료를 그냥 팔 때의 두 배쯤)
+  const DISHES = {
+    carrotsoup:  { name: "당근 수프",        lv: 3,  need: { carrot: 2 }, cook: 3.5, price: 14 },
+    omurice:     { name: "방긋 오므라이스",   lv: 3,  need: { egg: 1, carrot: 1 }, cook: 4, price: 22 },
+    fries:       { name: "감자튀김",          lv: 3,  need: { potato: 2 }, cook: 4, price: 26 },
+    bingsu:      { name: "딸기 빙수",         lv: 4,  need: { strawberry: 2 }, cook: 3.5, price: 34 },
+    pasta:       { name: "토마토 파스타",     lv: 4,  need: { tomato: 2, wheat: 1 }, cook: 5, price: 48 },
+    cornbutter:  { name: "콘버터",            lv: 5,  need: { corn: 2 }, cook: 4, price: 64 },
+    gratin:      { name: "가지 그라탱",       lv: 5,  need: { eggplant: 1, tomato: 1 }, cook: 5.5, price: 58 },
+    pancake:     { name: "블루베리 팬케이크", lv: 6,  need: { blueberry: 2, wheat: 1, egg: 1 }, cook: 5, price: 74 },
+    cabbageroll: { name: "양배추 롤",         lv: 6,  need: { cabbage: 2, carrot: 1 }, cook: 6, price: 94 },
+    risotto:     { name: "버섯 리소토",       lv: 8,  need: { mushroom: 2, wheat: 1 }, cook: 6, price: 88 },
+    melonade:    { name: "수박 주스",         lv: 8,  need: { watermelon: 1 }, cook: 3, price: 54 },
+    pumpkinsoup: { name: "단호박 수프",       lv: 10, need: { pumpkin: 1, milk: 1 }, cook: 6, price: 138 },
+    parfait:     { name: "별꽃 파르페",       lv: 11, need: { star: 1, strawberry: 2 }, cook: 5, price: 114 },
+    lovecake:    { name: "하트베리 케이크",   lv: 12, need: { heartberry: 1, wheat: 1, egg: 1 }, cook: 6.5, price: 124 },
+  };
+  // 손님: love 좋아하는 요리(내어 주면 하트 · 팁이 더). 자주 오면 단골 별이 하나씩(REG)
+  const GUESTS = {
+    rabbit: { name: "토끼 할머니", lv: 3, love: "carrotsoup" }, bear: { name: "곰 아저씨", lv: 3, love: "fries" }, squirrel: { name: "다람쥐 제빵사", lv: 3, love: "omurice" }, frog: { name: "개구리 신사", lv: 3, love: "bingsu" },
+    pig: { name: "돼지 아가씨", lv: 4, love: "pasta" }, fox: { name: "여우 우체부", lv: 5, love: "gratin" }, lamb: { name: "양 선생님", lv: 5, love: "cabbageroll" }, penguin: { name: "펭귄 선장", lv: 6, love: "melonade" },
+    hedgehog: { name: "고슴도치 꼬마", lv: 6, love: "pancake" }, panda: { name: "판다 화가", lv: 7, love: "risotto" },
+  };
+  const REG = [3, 10, 25], REG_HEART = [5, 10, 20];
+  // 가게 넓히기: 식탁 · 불판을 차례로 하나씩
+  const SEATS = [{ n: 2 }, { n: 3, cost: 150, lv: 4 }, { n: 4, cost: 450, lv: 5 }, { n: 5, cost: 1000, lv: 7 }, { n: 6, cost: 2000, lv: 9 }];
+  const PANS = [{ n: 2 }, { n: 3, cost: 300, lv: 5 }, { n: 4, cost: 1200, lv: 8 }];
+  // 가게 꾸미기: 벽 · 바닥은 바꿔 가며 쓰고, 소품은 사면 제자리에 놓임. 소품마다 팁 2% 더
+  const LOOKS = {
+    cf_plant:   { name: "웃는 화분", cost: 60,  lv: 3 }, cf_garland: { name: "깃발 줄", cost: 90, lv: 3 }, cf_clock: { name: "방긋 시계", cost: 160, lv: 4 }, cf_lamp: { name: "식탁 등", cost: 260, lv: 5 },
+    cf_cake:    { name: "케이크 진열장", cost: 480, lv: 6 }, cf_shelf: { name: "곰돌이 책장", cost: 700, lv: 7 }, cf_fire: { name: "벽난로", cost: 1200, lv: 8 }, cf_piano: { name: "분홍 피아노", cost: 2000, lv: 10 },
+  };
+  const WALLS = { cream: { name: "크림", c: ["#FFF1D9", "#F8E2BF"] }, pink: { name: "딸기 우유", c: ["#FBDCDC", "#F3BFC2"], cost: 80 }, sky: { name: "맑은 하늘", c: ["#D9E8F6", "#A8C6E7"], cost: 80 }, mint: { name: "민트", c: ["#DCEBDD", "#A9CBB0"], cost: 160 }, lilac: { name: "라벤더", c: ["#E8DFF5", "#C6B3E6"], cost: 240 } };
+  const FLOORS = { oak: { name: "나무", c: ["#E0B98C", "#D3A878"] }, check: { name: "버터 체크", c: ["#FFF6E0", "#FFE08A"], cost: 120 }, rose: { name: "장미 체크", c: ["#FFF8F2", "#F2B8BC"], cost: 120 }, walnut: { name: "호두나무", c: ["#A97C5B", "#99694A"], cost: 260 }, blue: { name: "바다 체크", c: ["#F6FAFD", "#9DBFDF"], cost: 260 } };
+  const GOLD = 2600, EAT = 3200;      // 금빛 시간(ms) · 먹는 시간
   // 낚시: 놓치는 일 없음 · 하루 사람마다 FISH_DAY 번. night 는 저녁 7시 ~ 새벽 6시에만
   const FISH = {
     fish_bung: { name: "붕어", sell: 5, w: 40 }, fish_song: { name: "산천어", sell: 9, w: 24 }, fish_cat: { name: "메기", sell: 12, w: 14 },
@@ -145,46 +183,67 @@
   ];
   // 길잡이: 차례로 하나씩. k 는 지금까지 한 횟수(stat) 또는 plots · shop: · animal: · level · book
   const MAIN = [
-    { t: "첫 씨앗", d: "아래 「씨앗」에서 당근을 골라 밭 세 칸에 심어 보세요", k: "plant", n: 3, coins: 10, hearts: 2 },
-    { t: "쑥쑥 자라라", d: "물방울이 뜬 밭을 눌러 물을 세 번 주세요", k: "water", n: 3, coins: 10, hearts: 2 },
-    { t: "첫 수확", d: "다 자란 작물을 세 번 거둬 보세요", k: "harvest", n: 3, coins: 15, hearts: 3 },
-    { t: "반가워", d: "고양이와 닭을 쓰다듬어 주세요", k: "pet", n: 2, coins: 10, hearts: 3 },
-    { t: "첫 주문", d: "게시판의 주문을 하나 들어주세요", k: "order", n: 1, coins: 20, hearts: 4 },
-    { t: "우리 부엌", d: "집 옆 빈터에 부엌을 지어 보세요", k: "shop:kitchen", n: 1, coins: 20, hearts: 5 },
-    { t: "빵 굽는 냄새", d: "부엌에서 빵을 하나 구워 보세요", k: "make:bread", n: 1, coins: 20, hearts: 4 },
-    { t: "조금 더 넓게", d: "밭을 아홉 칸으로 넓혀 보세요", k: "plots", n: 9, coins: 25, hearts: 5 },
-    { t: "연못가에서", d: "연못에서 낚시를 한 번 해 보세요", k: "fish", n: 1, coins: 20, hearts: 5 },
-    { t: "달콤한 병", d: "딸기잼을 두 병 만들어 보세요", k: "make:jam", n: 2, coins: 40, hearts: 6 },
-    { t: "우리 취향대로", d: "「꾸미기」에서 장식을 세 개 놓아 보세요", k: "place", n: 3, coins: 40, hearts: 6 },
-    { t: "새 식구", d: "강아지를 데려와 주세요", k: "animal:puppy", n: 1, coins: 40, hearts: 8 },
-    { t: "꽃집을 열자", d: "꽃집을 지어 보세요", k: "shop:florist", n: 1, coins: 50, hearts: 8 },
-    { t: "같이 하면 두 배", d: "둘이 함께 물 준 작물을 다섯 번 거둬 보세요", k: "both", n: 5, coins: 60, hearts: 10 },
-    { t: "구름 같은 친구", d: "양을 데려와 주세요", k: "animal:sheep", n: 1, coins: 60, hearts: 8 },
-    { t: "뜨개방의 불빛", d: "뜨개방을 지어 보세요", k: "shop:knithut", n: 1, coins: 80, hearts: 10 },
-    { t: "한 코 한 코", d: "목도리를 떠 보세요", k: "make:scarf", n: 1, coins: 80, hearts: 10 },
-    { t: "붕붕붕", d: "벌통을 놓아 보세요", k: "animal:bee", n: 1, coins: 80, hearts: 10 },
-    { t: "수집가", d: "도감을 서른 가지 채워 보세요", k: "book", n: 30, coins: 120, hearts: 15 },
-    { t: "아침 우유", d: "젖소를 데려와 주세요", k: "animal:cow", n: 1, coins: 100, hearts: 12 },
-    { t: "믿음직한 농장", d: "주문을 서른 번 들어주세요", k: "order", n: 30, coins: 200, hearts: 20 },
-    { t: "가을의 맛", d: "호박 파이를 구워 보세요", k: "make:pie", n: 1, coins: 150, hearts: 15 },
-    { t: "끝없는 밭", d: "밭을 스물네 칸으로 넓혀 보세요", k: "plots", n: 24, coins: 300, hearts: 25 },
-    { t: "우리가 만든 풍경", d: "농장을 12레벨까지 키워 보세요", k: "level", n: 12, coins: 500, hearts: 50 },
+    { t: "씨앗 심기", k: "plant", n: 3, coins: 10, hearts: 2 },
+    { t: "작물에 물 주기", k: "water", n: 3, coins: 10, hearts: 2 },
+    { t: "다 자란 작물 거두기", k: "harvest", n: 3, coins: 15, hearts: 3 },
+    { t: "동물 쓰다듬기", k: "pet", n: 2, coins: 10, hearts: 3 },
+    { t: "게시판 주문 들어주기", k: "order", n: 1, coins: 20, hearts: 4 },
+    { t: "부엌 짓기", k: "shop:kitchen", n: 1, coins: 20, hearts: 5 },
+    { t: "빵 굽기", k: "make:bread", n: 1, coins: 20, hearts: 4 },
+    { t: "밭 9칸으로 넓히기", k: "plots", n: 9, coins: 25, hearts: 5 },
+    { t: "음식점 짓기", k: "shop:bistro", n: 1, coins: 40, hearts: 6 },
+    { t: "음식점 손님 맞이하기", k: "guest", n: 6, coins: 40, hearts: 6 },
+    { t: "연못에서 낚시하기", k: "fish", n: 1, coins: 20, hearts: 5 },
+    { t: "딸기잼 만들기", k: "make:jam", n: 2, coins: 40, hearts: 6 },
+    { t: "장식 놓기", k: "place", n: 3, coins: 40, hearts: 6 },
+    { t: "강아지 데려오기", k: "animal:puppy", n: 1, coins: 40, hearts: 8 },
+    { t: "음식점 넓히기 · 꾸미기", k: "decor", n: 2, coins: 60, hearts: 8 },
+    { t: "꽃집 짓기", k: "shop:florist", n: 1, coins: 50, hearts: 8 },
+    { t: "둘이 함께 물 준 작물 거두기", k: "both", n: 5, coins: 60, hearts: 10 },
+    { t: "양 데려오기", k: "animal:sheep", n: 1, coins: 60, hearts: 8 },
+    { t: "뜨개방 짓기", k: "shop:knithut", n: 1, coins: 80, hearts: 10 },
+    { t: "목도리 뜨기", k: "make:scarf", n: 1, coins: 80, hearts: 10 },
+    { t: "벌통 놓기", k: "animal:bee", n: 1, coins: 80, hearts: 10 },
+    { t: "음식점 손님 100명 맞이하기", k: "guest", n: 100, coins: 150, hearts: 15 },
+    { t: "도감 30가지 채우기", k: "book", n: 30, coins: 120, hearts: 15 },
+    { t: "젖소 데려오기", k: "animal:cow", n: 1, coins: 100, hearts: 12 },
+    { t: "주문 30번 들어주기", k: "order", n: 30, coins: 200, hearts: 20 },
+    { t: "호박 파이 굽기", k: "make:pie", n: 1, coins: 150, hearts: 15 },
+    { t: "밭 24칸으로 넓히기", k: "plots", n: 24, coins: 300, hearts: 25 },
+    { t: "농장 12레벨 되기", k: "level", n: 12, coins: 500, hearts: 50 },
   ];
   const DAILY = [
     { id: "water", t: "작물에 물 주기", k: "water", n: 8, lv: 1 }, { id: "harvest", t: "작물 거두기", k: "harvest", n: 8, lv: 1 }, { id: "pet", t: "동물 쓰다듬기", k: "pet", n: 3, lv: 1 },
     { id: "order", t: "주문 들어주기", k: "order", n: 2, lv: 1 }, { id: "gift", t: "동물 선물 받기", k: "gift", n: 3, lv: 1 }, { id: "both", t: "함께 물 준 작물 거두기", k: "both", n: 3, lv: 2 },
-    { id: "make", t: "무엇이든 만들기", k: "make", n: 2, lv: 3 }, { id: "fish", t: "낚시하기", k: "fish", n: 3, lv: 3 }, { id: "note", t: "서로에게 쪽지 남기기", k: "note", n: 1, lv: 1 }, { id: "plant", t: "씨앗 심기", k: "plant", n: 10, lv: 2 },
+    { id: "make", t: "무엇이든 만들기", k: "make", n: 2, lv: 3 }, { id: "fish", t: "낚시하기", k: "fish", n: 3, lv: 3 }, { id: "note", t: "서로에게 쪽지 남기기", k: "note", n: 1, lv: 1 }, { id: "plant", t: "씨앗 심기", k: "plant", n: 10, lv: 2 }, { id: "guest", t: "음식점 손님 맞이하기", k: "guest", n: 5, lv: 4 },
   ];
   // 농장 레벨: 두 사람이 함께 모은 하트의 합. 표가 끝난 뒤에는 TAIL 마다 한 레벨
   const LEVELS = [0, 12, 45, 120, 260, 500, 900, 1500, 2300, 3300, 4500, 6000], TAIL = 2000;
   const FIELD = [{ n: 6 }, { n: 9, cost: 40, lv: 2 }, { n: 12, cost: 90, lv: 3 }, { n: 15, cost: 300, lv: 5 }, { n: 18, cost: 900, lv: 7 }, { n: 24, cost: 2200, lv: 9 }];
   // 꾸미기 자리: -8 ~ 8 칸. 아래 네모(집 · 공방 · 밭 · 우리 · 연못 · 길)에는 놓지 못함 [x1, z1, x2, z2]
   const EDGE = 8;
-  const RESERVED = [[-8, -8, -3, -3], [-3, -2, 5, 3], [2, -8, 8, -4], [-8, 1, -5, 5], [-2, -8, 1, -3], [6, -3, 8, 2], [-8, -2, -5, 0]];
+  const RESERVED = [[-8, -8, -3, -3], [-3, -2, 5, 3], [2, -8, 8, -4], [-8, 1, -5, 5], [-2, -8, 1, -3], [6, -3, 8, 2], [-8, -2, -5, 0], [6, 3, 8, 6]];
   const NOTE_MAX = 120, DECO_MAX = 120, LOG_MAX = 24, NAME_MAX = 8;
 
   const err = (m) => { throw new Error(m); };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const portions = (s, d) => Math.min(99, ...Object.keys(DISHES[d].need).map((k) => Math.floor((s.items[k] || 0) / DISHES[d].need[k])));
+  const seatsNext = (s) => SEATS.find((x) => x.n > s.cafe.seats) || null, pansNext = (s) => PANS.find((x) => x.n > s.cafe.pans) || null;
+  const cafeCap = (s) => 4 + s.cafe.seats * 2;                                    // 한 번 열 때 손님 수
+  const charm = (s) => s.cafe.looks.length * 2;                                    // 팁 %
+  const regOf = (n) => REG.filter((x) => (n || 0) >= x).length;
+  // 있는 재료로 메뉴를 고르게 채움(값나가는 요리부터 하나씩 돌아가며)
+  function menuFor(s, cap) {
+    const l = Object.keys(DISHES).filter((d) => DISHES[d].lv <= level(s)).sort((a, b) => DISHES[b].price - DISHES[a].price), left = Object.assign({}, s.items), menu = {};
+    let n = 0, more = true;
+    while (n < cap && more) { more = false; for (const d of l) { const need = DISHES[d].need; if (n >= cap || !Object.keys(need).every((k) => (left[k] || 0) >= need[k])) continue; Object.keys(need).forEach((k) => { left[k] -= need[k]; }); menu[d] = (menu[d] || 0) + 1; n++; more = true; } }
+    return menu;
+  }
+  // 손님 한 명 값: 금빛이면 +25%, 잇달아 금빛이면 5% 씩 더(다섯까지), 좋아하는 요리 +30%, 단골 별마다 +5%, 꾸민 가게 +2% 씩
+  function billOf(s, t, perfect, combo) {
+    const base = DISHES[t.d].price, up = (perfect ? 25 + Math.min(5, Math.max(0, combo - 1)) * 5 : 0) + (GUESTS[t.g].love === t.d ? 30 : 0) + regOf(s.cafe.reg[t.g]) * 5 + charm(s);
+    return { coins: base, tip: Math.round(base * up / 100), love: GUESTS[t.g].love === t.d };
+  }
   const item = (k) => [CROPS, GOODS, RECIPES, FISH].reduce((r, t) => r || (own(t, k) ? t[k] : null), null);
   function level(s) {
     const last = LEVELS.length - 1;
@@ -201,9 +260,10 @@
   // 그 레벨에 새로 열리는 것 [{ icon, name, kind }]
   function unlocks(lv) {
     const r = [], add = (t, kind) => Object.keys(t).forEach((k) => { if (t[k].lv === lv && !t[k].months) r.push({ icon: k === "bee" ? "beehive" : k, name: t[k].name, kind }); });
-    add(CROPS, "작물"); add(SHOPS, "건물"); add(RECIPES, "만들기"); add(ANIMALS, "동물");
+    add(CROPS, "작물"); add(SHOPS, "건물"); add(RECIPES, "만들기"); add(DISHES, "요리"); add(ANIMALS, "동물");
     if (lv === FISH_LV) r.push({ icon: "fish_bung", name: "연못 낚시", kind: "놀이" });
     FIELD.forEach((f) => { if (f.lv === lv) r.push({ icon: "plot_sign", name: `밭 ${f.n}칸`, kind: "넓히기" }); });
+    Object.keys(GUESTS).forEach((g) => { if (GUESTS[g].lv === lv && lv > 3) r.push({ icon: g, name: GUESTS[g].name, kind: "손님" }); });
     add(DECO, "장식");
     return r;
   }
@@ -271,7 +331,7 @@
     };
     s.animals.push({ id: "a" + s.n++, kind: "cat", at: now, pet: ["", ""] });
     s.animals.push({ id: "a" + s.n++, kind: "hen", at: now, pet: ["", ""] });
-    for (const [kind, x, z] of [["tree", -7, 7], ["tree", 7, 6], ["bush", -4, 6], ["flowers", 2, 5], ["bench", -2, 5]]) s.deco.push({ id: "d" + s.n++, kind, x, z, r: 0 });
+    for (const [kind, x, z] of [["tree", -7, 7], ["tree", 0, 8], ["bush", -4, 6], ["flowers", 2, 5], ["bench", -2, 5]]) s.deco.push({ id: "d" + s.n++, kind, x, z, r: 0 });
     while (s.orders.length < 3) s.orders.push(newOrder(s));
     roll(s, now);
     return s;
@@ -297,6 +357,10 @@
   }
   const plotOf = (s, i) => (Number.isInteger(i) && i >= 0 && i < s.plots.length ? s.plots[i] : err("없는 밭이에요."));
   const animalOf = (s, id) => s.animals.find((x) => x.id === id) || err("동물이 보이지 않아요.");
+
+  const cafeOf = (s) => s.cafe || err("음식점을 먼저 지어 주세요.");
+  const tableOf = (c, i) => (c.run && c.run.tables[i]) || err("손님이 없는 자리예요.");
+  const seat = (run, i, at) => { const g = run.queue.shift(); run.tables[i] = g ? { id: run.n - run.queue.length, g: g.g, d: g.d, st: 0, at } : null; };
 
   // 심기 — 뽑기 값 r 은 심을 때 정해 둠(두 기기에서 같은 결과 · 왕이 될 작물이 미리 정해짐)
   function sow(s, i, k, who, now) {
@@ -387,6 +451,7 @@
       if (s.coins < b.cost) err("코인이 조금 모자라요.");
       use(s, b.need); s.coins -= b.cost;
       s.shops[m.b] = { q: [] }; s.hearts += 5;
+      if (m.b === "bistro") s.cafe = { seats: SEATS[0].n, pans: PANS[0].n, wall: "cream", floor: "oak", own: ["cream", "oak"], looks: [], reg: {}, best: 0, run: null };
       log(s, who, "build", m.b, now);
     },
     make(s, who, m, now) {
@@ -405,6 +470,62 @@
       if (!done.length) err("아직 만드는 중이에요.");
       shop.q = shop.q.filter((x) => x.end > now);
       done.forEach((x) => { gain(s, x.r, 1); s.hearts += RECIPES[x.r].xp; did(s, "make"); did(s, "make:" + x.r); log(s, who, "make", x.r, now); });
+    },
+    /* 음식점 — 상태는 s.cafe.run 하나: tables 의 st 0 주문 기다림 · 1 굽는 중 · 2 먹는 중. 기다리는 손님은 queue 에 차례로
+       두 사람이 같이 열어 두면 한 사람은 굽고 한 사람은 낼 수 있음(같은 식탁을 동시에 눌러도 한 번만) */
+    open(s, who, m, now) {
+      const c = cafeOf(s); if (c.run) err("이미 문을 열었어요.");
+      const l = Object.keys(m.menu || {}).filter((d) => m.menu[d] > 0), order = [];
+      l.forEach((d) => { if (!own(DISHES, d) || !Number.isInteger(m.menu[d])) err("없는 요리예요."); needLv(s, DISHES[d].lv); for (let i = 0; i < m.menu[d]; i++) order.push(d); });
+      if (!order.length) err("오늘의 메뉴를 골라 주세요."); if (order.length > cafeCap(s)) err("손님 자리가 모자라요.");
+      const need = {}; order.forEach((d) => Object.keys(DISHES[d].need).forEach((k) => { need[k] = (need[k] || 0) + DISHES[d].need[k]; }));
+      use(s, need);
+      for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const pool = Object.keys(GUESTS).filter((g) => GUESTS[g].lv <= level(s)); let bag = [];
+      const queue = order.map((d) => {
+        if (!bag.length) bag = pool.slice();
+        let i = bag.findIndex((g) => GUESTS[g].love === d); if (i < 0 || rnd(s) < 0.3) i = Math.floor(rnd(s) * bag.length);
+        return { g: bag.splice(i, 1)[0], d };
+      });
+      c.run = { at: now, n: queue.length, done: 0, coins: 0, tip: 0, gold: 0, combo: 0, hearts: 0, queue, tables: Array.from({ length: c.seats }, () => null) };
+      c.run.tables.forEach((_, i) => seat(c.run, i, now + 500 + i * 900));
+      log(s, who, "open", "", now);
+    },
+    cook(s, who, m, now) {
+      const c = cafeOf(s), t = tableOf(c, m.t);
+      if (t.st !== 0) err("이미 만들고 있어요."); if (c.run.tables.filter((x) => x && x.st === 1).length >= c.pans) err("불판이 꽉 찼어요.");
+      t.st = 1; t.at = now; t.end = now + DISHES[t.d].cook * 1000; t.by = who; t.pan = [0, 1, 2, 3].find((p) => !c.run.tables.some((x) => x && x !== t && x.st === 1 && x.pan === p));
+    },
+    serve(s, who, m, now) {
+      const c = cafeOf(s), t = tableOf(c, m.t), r = c.run;
+      if (t.st !== 1) err("아직 만들지 않았어요."); if (now < t.end) err("조금만 더 기다려 주세요.");
+      const gold = now <= t.end + GOLD; r.combo = gold ? r.combo + 1 : 0; if (gold) r.gold++;
+      const b = billOf(s, t, gold, r.combo);
+      Object.assign(t, { st: 2, at: now, gold: gold ? 1 : 0, coins: b.coins, tip: b.tip, love: b.love ? 1 : 0 });
+    },
+    pay(s, who, m, now) {
+      const c = cafeOf(s), t = tableOf(c, m.t), r = c.run;
+      if (t.st !== 2) err("아직 먹지 않았어요."); if (now < t.at + EAT) err("아직 먹는 중이에요.");
+      const h = 1 + (t.love ? 1 : 0) + Math.floor(t.coins / 60), was = regOf(c.reg[t.g]);
+      s.coins += t.coins + t.tip; r.coins += t.coins; r.tip += t.tip; r.done++;
+      c.reg[t.g] = (c.reg[t.g] || 0) + 1;
+      const now2 = regOf(c.reg[t.g]), extra = now2 > was ? REG_HEART[now2 - 1] : 0; if (extra) log(s, who, "reg", GUESTS[t.g].name, now);
+      s.hearts += h + extra; r.hearts += h + extra; did(s, "guest");
+      r.tables[m.t] = null; seat(r, m.t, now + 700);
+    },
+    // 손님을 다 맞은 뒤 문 닫기
+    close(s, who, m, now) {
+      const c = cafeOf(s), r = c.run || err("이미 문을 닫았어요.");
+      if (r.done < r.n) err("아직 손님이 있어요.");
+      c.best = Math.max(c.best, r.coins + r.tip); c.run = null; did(s, "cafe"); log(s, who, "close", "", now, r.coins + r.tip);
+    },
+    seats(s, who, m, now) { const c = cafeOf(s), x = seatsNext(s) || err("식탁을 다 놓았어요."); if (c.run) err("문을 닫고 놓아 주세요."); needLv(s, x.lv); spend(s, x.cost); c.seats = x.n; did(s, "decor"); log(s, who, "seats", "", now); },
+    pans(s, who, m, now) { const c = cafeOf(s), x = pansNext(s) || err("불판을 다 놓았어요."); if (c.run) err("문을 닫고 놓아 주세요."); needLv(s, x.lv); spend(s, x.cost); c.pans = x.n; did(s, "decor"); log(s, who, "pans", "", now); },
+    look(s, who, m, now) {
+      const c = cafeOf(s), T = m.w === "wall" ? WALLS : m.w === "floor" ? FLOORS : LOOKS, x = own(T, m.i) ? T[m.i] : err("없는 소품이에요.");
+      const had = m.w === "prop" ? c.looks.includes(m.i) : c.own.includes(m.i);
+      if (!had) { needLv(s, x.lv || 1); spend(s, x.cost || 0); did(s, "decor"); log(s, who, "look", x.name, now); if (m.w === "prop") c.looks.push(m.i); else c.own.push(m.i); }
+      if (m.w !== "prop") c[m.w] = m.i;
     },
     // r: 화면이 뽑은 0 ~ 1 (두 기기에서 같은 결과가 나오도록 수에 담아 보냄)
     fish(s, who, m, now) {
@@ -518,7 +639,7 @@
   }
 
   const api = {
-    CROPS, CELLS, STARS, ANIMALS, GOODS, SHOPS, RECIPES, FISH, FISH_LV, FISH_DAY, DECO, NEIGHBORS, STORY, MAIN, DAILY, LEVELS, FIELD, EDGE, RESERVED, NOTE_MAX, NAME_MAX,
+    CROPS, CELLS, STARS, ANIMALS, GOODS, SHOPS, RECIPES, FISH, FISH_LV, FISH_DAY, DECO, NEIGHBORS, STORY, DISHES, GUESTS, REG, SEATS, PANS, LOOKS, WALLS, FLOORS, GOLD, EAT, portions, seatsNext, pansNext, cafeCap, charm, regOf, menuFor, billOf, MAIN, DAILY, LEVELS, FIELD, EDGE, RESERVED, NOTE_MAX, NAME_MAX,
     item, isNight, isBig, yieldOf, starsOf, beside, level, levelAt, nextLevel, unlocks, day, month, hour, readyAt, progress, giftAt, slots, expand, inSeason, has, count, mainQuest, storyStep, visitor, dailyN, fishFor, canPlace, newFarm, apply,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
