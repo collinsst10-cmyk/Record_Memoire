@@ -8,3 +8,5 @@
 - v6.9.1 그래픽: PBR 재질(알파 칸 = 재질 종류) · 하늘빛 환경광 · 틸트 시프트 후처리 · 2048 땅 그림. 아이콘은 Cycles 로 다시 구움.
 - v6.11.0 밤샘 추가: 줍기 · 선물 풍선 · 오늘의 선물 · 비/무지개 · 도장판 · 과일나무 · 우리 집 꾸미기(farm-home.js) · 놀이(farm-play.js). 규칙 · 표는 farm-engine.js 「v6.10」 묶음, 모형 scripts/farm/home.py, 시험 scripts/test-farm.js(새 수 모두 90일 시험에 포함 · 옛 상태 호환). 미리보기 날씨는 `&wx=rain|rainbow`.
 - 확인 못 한 것(준호 담당): 실제 두 휴대폰 · 실기기 속도(모형 파일 8.5MB).
+
+- v6.12.1 (2026-12-23): 농장이 「No Firebase App [DEFAULT]」로 안 열리던 문제 — game-sync.js 가 `apps.length` 로 봐서 캐피탈 딜의 이름 붙은 앱이 먼저 있으면 기본 앱을 안 만들었음 → 기본 앱이 있는지로 확인. farm-scene.js: 마무리 효과를 못 그리는 기기는 효과 없이 그림.

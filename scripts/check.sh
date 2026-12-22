@@ -67,6 +67,7 @@ node --check functions/index.js || err "functions/index.js 문법 오류"
 # 8) 조안이네 농장: 규칙 · 두 휴대폰 잇기
 node scripts/test-farm.js >/tmp/farm.txt 2>&1 || err "농장 규칙 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
 node scripts/test-farm-sync.js >/tmp/farm.txt 2>&1 || err "농장 두 휴대폰 잇기 시험 실패 $(tail -5 /tmp/farm.txt | tr '\n' ' ')"
+node scripts/test-jewel.js >/tmp/jewel.txt 2>&1 || err "주얼 컬렉터 규칙 시험 실패 $(tail -5 /tmp/jewel.txt | tr '\n' ' ')"
 
 # 9) 조안코안 AI 추천 도안: 치수 · 게이지마다 코 수 계산, 칸 그림 자료
 node scripts/test-knit-ai.js >/tmp/knit-ai.txt 2>&1 || err "AI 추천 도안 시험 실패 $(tail -5 /tmp/knit-ai.txt | tr '\n' ' ')"

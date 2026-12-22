@@ -1,4 +1,4 @@
-# 도안 보기 › AI 추천 (v6.13.0 · #knit--patterns--ai) — Claude
+# 도안 보기 › AI 추천 (v6.14.0 · #knit--patterns--ai) — Claude
 
 - 「내 도안 | AI 추천」 두 목록. AI 추천 762개: 수세미 199 · 옷 61 · 아기 24 · 모자/소품 50 · 그림 배색 249 · 방안뜨기 147 · 무늬 32. 서버 · 데이터 구조 변경 없음.
 - 구조 · 규칙은 AGENTS.md 「도안 보기 › AI 추천」. 자료 파일을 고치면 `knit-ai.js` 의 `V` 도 바꿀 것. 시험 `node scripts/test-knit-ai.js`(check.sh 9번).
