@@ -23,8 +23,24 @@
 | `brahms-sym3-allegretto.mp3` | 브람스 교향곡 3번 3악장 | archive.org `MusopenCollectionAsFlac` 「Brahms_SymphonyNo.3inFMajor/…-03-PocoAllegretto.flac」 · Public Domain Mark |
 | `tchaikovsky-sym6-waltz.mp3` | 차이콥스키 교향곡 6번 2악장 | archive.org `MusopenCollectionAsFlac` 「Tchaikovsky_SymphonyPathetique/…-02-AllegroConGracia.flac」 · Public Domain Mark |
 | `grieg-morning.mp3` | 그리그 「페르 귄트」 모음곡 1번 · 아침 | archive.org `MusopenCollectionAsFlac` 「Greig_PeerGynt/…-01-Morning.flac」 · Public Domain Mark |
+| `goldberg-var1.mp3` | 골트베르크 1변주 · Ishizaka | archive.org `OpenGoldbergVariations` 「… - 02 Variatio 1 a 1 Clav..flac」 · CC0 |
+| `goldberg-var7.mp3` | 골트베르크 7변주 · Ishizaka | archive.org `OpenGoldbergVariations` 「… - 08 Variatio 7 a 1 ovvero 2 Clav..flac」 · CC0 |
+| `goldberg-var14.mp3` | 골트베르크 14변주 · Ishizaka | archive.org `OpenGoldbergVariations` 「… - 15 Variatio 14 a 2 Clav..flac」 · CC0 |
+| `goldberg-var19.mp3` | 골트베르크 19변주 · Ishizaka | archive.org `OpenGoldbergVariations` 「…-20Variatio19A1Clav..flac」 · CC0 |
+| `chopin-waltz-op64-1.mp3` | 쇼팽 왈츠 Op.64 No.1 | archive.org `musopen-chopin` 「Waltz Op. 64 no. 1 in D flat major.mp3」 · CC0 (Musopen) |
+| `chopin-waltz-op70-1.mp3` | 쇼팽 왈츠 Op.70 No.1 | archive.org `musopen-chopin` 「Waltz Op. 70 no. 1 in G flat major.mp3」 · CC0 (Musopen) |
+| `chopin-waltz-b21.mp3` | 쇼팽 왈츠 A♭장조 B.21 | archive.org `musopen-chopin` 「WaltzB.21InAFlatMajor.mp3」 · CC0 (Musopen) |
+| `chopin-nocturne-op9-1.mp3` | 쇼팽 녹턴 Op.9 No.1 | archive.org `musopen-chopin` 「NocturneOp.9No.1InBFlatMinor.mp3」 · CC0 (Musopen) |
+| `chopin-nocturne-op15-1.mp3` | 쇼팽 녹턴 Op.15 No.1 | archive.org `musopen-chopin` 「Nocturne Op. 15 no. 1 In F major.mp3」 · CC0 (Musopen) |
+| `schubert-d664-allegro.mp3` | 슈베르트 소나타 D.664 1악장 | archive.org `MusopenCollectionAsFlac` 「Schubert_SonataInAMajorD.664/…-01-AllegroModerato.flac」 · Public Domain Mark |
+| `haydn-lark-adagio.mp3` | 하이든 「종달새」 2악장 | archive.org `MusopenCollectionAsFlac` 「Haydn_…Lark-02-AdagioCantabile.flac」 · Public Domain Mark |
+| `dvorak-american-allegro.mp3` | 드보르자크 「아메리카」 1악장 | archive.org `MusopenCollectionAsFlac` 「Dvorak_StringQuartetNo.12…-01-AllegroMaNonTroppo.flac」 · Public Domain Mark |
+| `mozart-sym40-allegro.mp3` | 모차르트 교향곡 40번 1악장 | archive.org `MusopenCollectionAsFlac` 「Mozart_SymphonyNo.40inGMinor/…-01-MoltoAllegro.flac」 · Public Domain Mark |
+| `mendelssohn-italian-andante.mp3` | 멘델스존 「이탈리아」 2악장 | archive.org `MusopenCollectionAsFlac` 「Mendelssohn_ItalianSymphony/…-02-AndanteConMoto.flac」 · Public Domain Mark |
+| `brahms-sym2-allegretto.mp3` | 브람스 교향곡 2번 3악장 | archive.org `MusopenCollectionAsFlac` 「Brahms_SymphonyNo.2inDMajor/…-03-AllegrettoGraziosotake1.flac」 · Public Domain Mark |
+| `grieg-anitra.mp3` | 그리그 「아니트라의 춤」 | archive.org `MusopenCollectionAsFlac` 「Greig_PeerGynt/…-03-AnitrasDream.flac」 · Public Domain Mark |
 
-v6.4.2 다섯 곡 · v6.8.1 열한 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
+v6.4.2 다섯 곡 · v6.8.1 스물일곱 곡은 원본 그대로 끝까지(자르지 않음) 스테레오 mp3 96k, 2패스 loudnorm 으로 -18 LUFS(아리아와 같은 크기). 메타데이터는 지움.
 
 아리아는 사용자가 받아 준 원본(.ogg, 5,690,264 바이트 — Commons 파일과 같은 크기)을 mp3 로 바꿈(아이폰 호환).
 
