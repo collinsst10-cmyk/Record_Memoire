@@ -97,11 +97,13 @@ JJ.capitalNet = (function () {
   // 둘러보기 판(#play--demo, 2026-12-19 v6.1): 이 기기 안 연습 판 — 실제 경기 · 서버 · Firebase 와 무관, 저장 칸도 따로
   let emuKey = EMU_KEY, demoSaved = null;
   function emuDoc() { try { return JSON.parse(localStorage.getItem(emuKey) || "null") || { room: null, past: [] }; } catch (e) { return { room: null, past: [] }; } }
-  function emuCall(payload) {
-    const users = EMU_USERS();
-    const doc = emuDoc();
+  let local = null;   // 혼자 하기(capital-solo.js): { users(), after(doc, now) } — 나는 늘 0번 자리
+  function emuCall(payload, seat) {
+    const users = local ? local.users() : EMU_USERS();
+    const doc = emuDoc(), now = Date.now(), who = users[seat != null ? seat : local ? 0 : emuAs];
     try {
-      const r = CapitalCore.handle(doc, users[emuAs], payload, Date.now(), users.map((u) => u.email), seed());
+      const r = CapitalCore.handle(doc, who, payload, now, users.map((u) => u.email), seed());
+      if (local) { local.after(doc, now); r.changed = true; r.view = CapitalCore.roomView(doc, who, now); }
       if (r.changed) try { localStorage.setItem(emuKey, JSON.stringify(doc)); } catch (e) {}
       return { ok: true, capital: r.view, dup: !!r.dup };
     } catch (e) {
@@ -321,6 +323,13 @@ JJ.capitalNet = (function () {
       },
       off() { if (!demoSaved) return; mode = demoSaved.mode; reason = demoSaved.reason; demoSaved = null; emuKey = EMU_KEY; },
       active: () => !!demoSaved,
+    },
+    // 혼자 하기: 실제 경기 · 서버와 무관하게 이 기기 저장 칸 하나로 (capital-solo.js 가 켜고 끔)
+    local: {
+      on(opt) { if (!demoSaved) demoSaved = { mode, reason }; mode = "emu"; reason = "solo"; emuKey = opt.key; local = opt; },
+      off() { local = null; if (!demoSaved) return; mode = demoSaved.mode; reason = demoSaved.reason; demoSaved = null; emuKey = EMU_KEY; },
+      call: (seat, payload) => emuCall(payload, seat),
+      changed: () => listeners.forEach((fn) => fn()),
     },
   };
 })();
