@@ -12,3 +12,4 @@
 - 단계별 판 효과: 새 `capital-aura.js`(작은 WebGL 캔버스, 어두운 바탕 + 가장자리 빛). 갈색 · 와인 가죽은 사용자 「촌스럽다」로 뺌.
 - 판 7칸 제한을 색 종류 → 묶음 수로 고침(`capital-core.js` + 복사본) → **배포 때 Apps Script · Functions 도 바뀜**.
 - 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림 `art/*-teal.webp` · `*-olive.webp`(원본 보존, `capital-cards.js` 의 `tint`).
+- 임대료 카드 앞면 다시(`rentFace` · `.cap-rn`): 두 도시 그림 + 네이비 RENT 띠. 돈다발 · 큰 원은 뺌(사용자 「조잡」).

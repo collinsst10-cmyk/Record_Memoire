@@ -908,3 +908,33 @@
 .cap-tbl__aura > s { position: absolute; z-index: 2; inset: var(--st); border-radius: calc(var(--st) * 1.4); border: max(1px, .22svh) dashed rgba(255, 220, 140, .6); opacity: 0; transition: opacity 1.4s ease; }
 .cap-play.is-map:is([data-tone="1"], [data-tone="2"]) .cap-tbl__aura > s { opacity: 1; }
 .cap-play.is-map[data-tone="2"] .cap-tbl__aura > s { border-color: rgba(255, 158, 120, .55); }
+
+/* ---------- 임대료 카드 (사용자 2026-12-22 「좀더 세련되게 · 어딘가 조잡」, views/capital.js 의 rentFace) ----------
+ * 도시 카드와 같은 틀(크림 머리 · 그림 · 아래 이름). 띠의 기울기는 두 그림을 자르는 선과 같은 각도. */
+.cap-card.cap-rn { display: grid; grid-template-rows: 13% minmax(0, 1fr) 12% 10%; padding: 0; overflow: hidden; background: #fff8e8; color: #281e16; box-shadow: 0 1px 0 rgba(0, 0, 0, .08), 0 6px 14px -10px rgba(31, 58, 95, .6); }
+.cap-card.cap-rn::before, .cap-card.cap-rn::after { display: none; }
+.cap-rn__head { display: flex; align-items: center; gap: calc(var(--cw) * .035); padding: 0 calc(var(--cw) * .03); font: 700 calc(var(--cw) * .092) / 1 "Gowun Batang", serif; white-space: nowrap; }
+.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: #16243f; color: #f6dc96; font: 700 calc(var(--cw) * .074) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-rn__art { position: relative; min-height: 0; overflow: hidden; background: #16243f; }
+.cap-rn__art > i { position: absolute; inset: 0; }
+.cap-rn__art > i img { position: absolute; left: 0; width: 100%; height: 60%; object-fit: cover; }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(1) { clip-path: polygon(0 0, 100% 0, 100% 43%, 0 57%); }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(1) img { top: 0; object-position: 50% 30%; }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) { clip-path: polygon(0 57%, 100% 43%, 100% 100%, 0 100%); }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) img { bottom: 0; object-position: 50% 35%; }
+/* RENT 띠: 네이비 + 가는 금선 */
+.cap-rn__art > em {
+  position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .165); translate: 0 -50%; rotate: -8.9deg; display: grid; place-items: center;
+  background: linear-gradient(90deg, #0f1a30, #1d3155 50%, #0f1a30); box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #e3bf6d, 0 calc(var(--cw) * .02) calc(var(--cw) * .05) rgba(0, 0, 0, .45);
+  font: 600 calc(var(--cw) * .125) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .34em; text-indent: .34em; color: #f6dc96;
+}
+/* 만능: 여섯 도시가 비스듬한 조각으로 */
+.cap-rn--all .cap-rn__art > i { left: calc(var(--i) * 16.667% - 5%); right: auto; width: 27%; clip-path: polygon(38% 0, 100% 0, 62% 100%, 0 100%); }
+.cap-rn--all .cap-rn__art > i img { left: -60%; width: 220%; max-width: none; height: 100%; }
+.cap-rn__names { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; font: italic 700 calc(var(--cw) * .092) / 1.1 "Cormorant Garamond", Georgia, serif; text-align: center; white-space: nowrap; }
+.cap-rn__names b { display: grid; justify-items: center; gap: calc(var(--cw) * .014); font-weight: inherit; }
+.cap-rn__names b > i { order: 2; width: 62%; height: max(2px, calc(var(--cw) * .018)); border-radius: 9px; background: var(--cap-c); }
+.cap-rn__names .cap-rn__any { font: 700 calc(var(--cw) * .076) / 1.1 "Gowun Batang", serif; }
+.cap-rn__desc { display: grid; place-items: center; font: 400 calc(var(--cw) * .05) / 1 "Gowun Batang", serif; color: #6d5b45; white-space: nowrap; }
+.cap-rn--all .cap-rn__art > i:nth-of-type(1) { clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%); }
+.cap-rn--all .cap-rn__art > i:nth-of-type(6) { clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%); }

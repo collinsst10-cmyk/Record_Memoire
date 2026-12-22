@@ -145,18 +145,18 @@
       `<span class="cap-aw__art">${d.ready ? `<img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false">` : ""}<span class="cap-aw__ring">${ring()}</span><span class="cap-aw__mid"><b>${up ? esc(colorName(up)) : "ALL"}</b><small>${up ? "지금 색" : "모든 색"}</small></span></span>` +
       foot(`<span class="cap-ac__ico">${TURN}</span>`, d.desc) + `</${tag}>`;
   }
-  // 임대료: 가운데 큰 원 — 위 RENT · 가운데 두 도시 색 반반(만능은 모든 색 줄) 위 돈다발 · 아래 고를 색
-  // (사용자 2026-12-20 실물 카드 사진 「렌트카드 이렇게 느낌나게」 — 구성만 참고, 상표 · 그림은 쓰지 않음)
-  const CASH = '<img src="assets/img/capital/art/rent-cash.png" alt="" draggable="false">';
+  // 임대료 = 두 도시 그림이 비스듬히 만나고 그 사이를 네이비 · 금색 RENT 띠가 지나감, 아래 도시 이름 두 칸 (사용자 2026-12-22 「렌트카드 좀더 세련되게 · 조잡」)
+  //   돈다발 · 큰 원 · 색 띠 · 같은 말 되풀이를 뺌. 손패에서는 왼쪽 위만 보이므로 두 그림을 위아래로 나눔. 만능은 여섯 도시 조각.
   function rentFace(id, c, opt, tag) {
     const all = c.colors === "*", d = all ? CC().ALL_RENT : CC().RENT;
-    const ks = all ? [] : c.colors.split("");
-    const band = all ? `<span class="cap-rt__all">${ring()}</span>` : ks.map((k, i) => `<i class="cap-rt__half${i ? " is-b" : ""}" data-c="${k}"></i>`).join("");
-    const pick = all ? "모든 색상" : "두 색 중 하나";
-    return open(tag, id, "cap-card--rent cap-ac cap-ac--row cap-rt" + (all ? " cap-rt--all" : ""), opt, `--badge:${all ? "#6B4A2B" : "#805810"};--k:${kOf(d.name)}`, `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
-      head(c.value, d.name, d.label) +
-      `<span class="cap-rt__art"><span class="cap-rt__disc"><b class="cap-rt__title">RENT</b><span class="cap-rt__band">${band}<span class="cap-rt__cash">${CASH}</span></span><span class="cap-rt__pick">${pick}</span></span></span>` +
-      foot(`<span class="cap-ac__ico">${all ? ONE : PEOPLE}</span><b class="cap-rt__tg">${esc(d.target)}</b>`, d.desc) + `</${tag}>`;
+    const ks = all ? ["G", "D", "F", "I", "C", "H"] : c.colors.split("");
+    const city = (k) => { const t = CC().set(k).title; return t.split(" ").map((w) => w[0] + w.slice(1).toLowerCase()).join(" "); };
+    const pic = opt.bare ? "" : ks.map((k, i) => `<i style="--i:${i}"><img src="${esc(CC().cover(k))}" alt="" decoding="async" draggable="false"></i>`).join("");
+    const names = all ? `<b class="cap-rn__any">모든 도시</b>` : ks.map((k) => `<b data-c="${k}"><i></i>${esc(city(k))}</b>`).join("");
+    return open(tag, id, "cap-card--rent cap-rt cap-rn" + (all ? " cap-rn--all" : ""), opt, "", `${d.name} · ${all ? "모든 색" : ks.map(colorName).join(" / ")} · 은행 $${c.value} · ${d.desc}`) +
+      `<span class="cap-rn__head"><b>$${c.value}</b><span>${esc(d.name)}</span></span>` +
+      `<span class="cap-rn__art">${pic}<em>RENT</em></span>` +
+      `<span class="cap-rn__names">${names}</span><span class="cap-rn__desc">${all ? "한 도시를 골라 상대 1명에게" : "한 도시를 골라 임대료 받기"}</span></${tag}>`;
   }
   function face(id, o) {
     const c = card(id), opt = o || {};
