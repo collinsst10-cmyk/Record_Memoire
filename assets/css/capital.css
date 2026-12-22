@@ -2138,17 +2138,6 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap .cap-head, .cap .cap-lobby { margin-inline: auto; }
 .cap .cap-head { width: 100%; align-items: center; }
 .cap-lobby > .cap-table.is-loading:only-child { grid-column: 1 / -1; }
-@media (max-width: 419px) {
-  nav.tabbar { left: 6px; right: 6px; padding-inline: 3px; gap: 2px; }
-  nav.tabbar .tabbar__item { flex-basis: min(10.4vw, 42px); min-width: 0; }
-  nav.tabbar .tabbar__item.is-active { gap: 4px; }
-  nav.tabbar .tabbar__item.is-active span { font-size: 11px; white-space: nowrap; }
-}
-@media (max-width: 359px) {
-  nav.tabbar .tabbar__item.is-active span { display: none; }
-  nav.tabbar .tabbar__item { flex: 1 1 0; }
-}
-
 @media (max-width:880px) and (orientation:portrait) {
   .cap.pg-sec .cap-lobbybox { overflow-y:auto; padding:0 0 8px; }
   .cap .cap-lobby { gap:6px; }
