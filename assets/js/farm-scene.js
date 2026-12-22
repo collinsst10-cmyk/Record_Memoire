@@ -184,7 +184,7 @@ JJ.farmScene = (function () {
       uni.uRim.value.copy(hor).convertSRGBToLinear().multiplyScalar(.2 - nightK * .08);
     }
     /* ---------- 마무리: 위아래를 살짝 흐려 작은 모형처럼(틸트 시프트) + 가장자리 어둡게. 지원하지 않는 기기는 그대로 그림 ---------- */
-    const post = (() => {
+    let post = (() => {
       if (!(renderer.capabilities.isWebGL2 && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float")))) return null;
       const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
       const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: { tD: { value: rt.texture }, uPx: { value: new T.Vector2() }, uBlur: { value: 0 } },
@@ -201,9 +201,21 @@ JJ.farmScene = (function () {
           }` });
       const q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; const qs = new T.Scene(); qs.add(q); const qc = new T.Camera();
       return { rt, size(w, h, pr) { rt.setSize(Math.round(w * pr), Math.round(h * pr)); m.uniforms.uPx.value.set(1 / (w * pr), 1 / (h * pr)); m.uniforms.uBlur.value = (reduce || tier > 1 ? 0 : 3.2) * pr; },
-        draw(sc) { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.render(qs, qc); }, stop() { rt.dispose(); m.dispose(); } };
+        draw(sc) { renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.setRenderTarget(null); renderer.render(qs, qc); },
+        // 이 기기가 정말 그릴 수 있는지: 그림판이 온전한지 한 번 확인
+        ok() { const gl = renderer.getContext(); renderer.setRenderTarget(rt); const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); renderer.setRenderTarget(null); return st === gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost(); }, stop() { rt.dispose(); m.dispose(); } };
     })();
-    const paintAll = () => { const sc = room && room.on ? room.scene : scene; if (post) post.draw(sc); else renderer.render(sc, cam); };
+    // 마무리 효과를 못 그리는 기기(그림판 미지원 · 셰이더 오류)는 효과 없이 바로 그림 — 농장이 안 보이는 일이 없게
+    let postSeen = false, postBad = false;
+    const plain = () => { if (!post) return; try { post.stop(); } catch (e) {} post = null; renderer.setRenderTarget(null); };
+    renderer.debug.onShaderError = (gl, prog, vs, fs) => { postBad = true; console.error("농장 셰이더 오류", gl.getProgramInfoLog(prog), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)); };
+    const paintAll = () => {
+      const sc = room && room.on ? room.scene : scene;
+      if (post) {
+        try { post.draw(sc); if (!postSeen) { postSeen = true; if (!post.ok()) postBad = true; } } catch (e) { console.error(e); postBad = true; }
+        if (postBad) { plain(); renderer.render(sc, cam); }
+      } else renderer.render(sc, cam);
+    };
 
     /* ---------- 섬 ---------- */
     const R = 9.3, rr = 2.6;
