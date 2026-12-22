@@ -57,5 +57,26 @@ JJ.farmPlay = (function () {
     raf = requestAnimationFrame(frame);
     return () => end(true);
   }
-  return { catch: catchGame, TIME };
+  /* 「짝 맞추기」 — 작물 친구 여덟 쌍. 시간 제한 없음, 덜 틀릴수록 코인이 조금 더(8 ~ 40) */
+  function matchGame(host, o) {
+    const pool = o.kinds.slice().sort(() => Math.random() - .5).slice(0, 8), cards = pool.concat(pool).sort(() => Math.random() - .5);
+    const el = document.createElement("div"); el.className = "fm-game is-match";
+    el.innerHTML = `<div class="fm-game__top"><span class="fm-game__n"><img src="${o.src("heart")}" alt=""><b>0</b>/8</span><span class="fm-gap"></span><button type="button" class="fm-x" data-quit aria-label="그만하기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="fm-cards">${cards.map((k, i) => `<button type="button" class="fm-cd" data-i="${i}" aria-label="카드 ${i + 1}"><img src="${o.src(k)}" alt="" draggable="false"></button>`).join("")}</div>`;
+    host.appendChild(el);
+    const nEl = el.querySelector("b"); let open = [], got = 0, miss = 0, lock = false, done = false, timer = 0;
+    function click(e) {
+      if (e.target.closest("[data-quit]")) { end(true); return; }
+      const c = e.target.closest(".fm-cd"); if (!c || lock || c.classList.contains("is-up")) return;
+      c.classList.add("is-up"); open.push(c); o.play && o.play("tap");
+      if (open.length < 2) return;
+      const [a, b] = open; open = [];
+      if (cards[a.dataset.i] === cards[b.dataset.i]) { a.classList.add("is-ok"); b.classList.add("is-ok"); a.disabled = b.disabled = true; nEl.textContent = ++got; o.play && o.play("pop"); if (got === 8) { lock = true; timer = setTimeout(() => end(false), 700); } }
+      else { miss++; lock = true; timer = setTimeout(() => { a.classList.remove("is-up"); b.classList.remove("is-up"); lock = false; }, 750); }
+    }
+    function end(quitNow) { if (done) return; done = true; clearTimeout(timer); el.removeEventListener("click", click); el.classList.add("is-out"); setTimeout(() => el.remove(), 260); if (!quitNow) o.onEnd(Math.max(8, 40 - miss * 2), miss); }
+    el.addEventListener("click", click);
+    return () => end(true);
+  }
+  return { catch: catchGame, match: matchGame, TIME };
 })();

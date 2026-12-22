@@ -206,7 +206,7 @@ for (let d = 0; d < 90; d++) {
     if (rnd() < .5) run({ k: "furn", f: pick(Object.keys(E.FURN)), x: Math.floor(rnd() * 7) - 3, z: Math.floor(rnd() * 7) - 3, r: Math.floor(rnd() * 4) });
     if (s.home && s.home.f.length && rnd() < .1) run({ k: "unfurn", id: pick(s.home.f).id });
     if (rnd() < .1) run({ k: "paper", w: "wall", i: pick(Object.keys(E.WALLS)) });
-    run({ k: "play", g: "catch", n: Math.floor(rnd() * 80) });
+    run({ k: "play", g: pick(["catch", "match"]), n: Math.floor(rnd() * 80) });
     if (rnd() < 0.2) run({ k: "skip", id: pick(s.orders).id });
     Object.keys(s.items).forEach((k) => { if (s.items[k] > 8) run({ k: "sell", i: k, n: s.items[k] - 8 }); });
     if (s.coins < 10) Object.keys(s.items).forEach((k) => run({ k: "sell", i: k, n: s.items[k] }));

@@ -296,3 +296,16 @@ button.fm-card { background: var(--fm-card) !important; padding: 10px 14px !impo
 @keyframes fm-in { from { opacity: 0; } }
 @keyframes fm-drift { to { translate: 60px 0; } }
 @media (prefers-reduced-motion: reduce) { .fm-game, .fm-game__sky > i, .fm-game__b.is-hop, .fm-game__n b.is-pop { animation: none; } }
+.fm-plays { display: flex; gap: 10px; justify-content: center; } .fm-plays .fm-g { width: 112px; }
+.fm-game.is-match { display: flex; flex-direction: column; background: linear-gradient(180deg, #CFE6FA 0%, #FFF7D6 100%); }
+.fm-game.is-match .fm-game__top { position: static; }
+.fm-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px; width: min(100%, 520px, (100vh - 110px) * .86); margin: auto; padding: 14px; box-sizing: border-box; aspect-ratio: 1 / 1.08; max-height: calc(100% - 70px); }
+@media (max-height: 480px) { .fm-cards { grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(2, 1fr); width: min(100%, 760px); aspect-ratio: auto; height: calc(100% - 70px); } }
+.fm-cd { position: relative; border-radius: 16px !important; background: var(--navy) !important; box-shadow: var(--fm-shade); display: grid; place-items: center; padding: 0 !important; overflow: hidden; transition: background-color var(--motion-fast, .16s), transform var(--motion-fast, .16s); }
+.fm-cd::before { content: ""; position: absolute; inset: 6px; border-radius: 11px; border: 1.5px solid rgba(255, 247, 214, .5); }
+.fm-cd::after { content: ""; position: absolute; width: 26%; aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); }
+.fm-cd > img { width: 92%; height: auto; opacity: 0; transform: scale(.6); transition: opacity var(--motion-fast, .16s), transform var(--motion-fast, .16s); position: relative; z-index: 1; }
+.fm-cd.is-up { background: var(--fm-card) !important; } .fm-cd.is-up::before, .fm-cd.is-up::after { opacity: 0; } .fm-cd.is-up > img { opacity: 1; transform: none; }
+.fm-cd.is-ok { background: var(--buttercup-sky, #FFF2B2) !important; opacity: 1 !important; }
+.fm-cd:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .fm-cd, .fm-cd > img { transition: none; } }

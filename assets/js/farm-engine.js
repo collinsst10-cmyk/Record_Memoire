@@ -260,7 +260,7 @@
     xmas:       { name: "크리스마스 트리", cost: 300, lv: 1,  size: [1, 1], months: [12, 1] },
   };
   // 미니게임: 하루에 보상 받는 판 수 · 한 판에 받는 코인 한도(그 뒤에도 놀 수는 있음)
-  const GAMES = { catch: { name: "과일 받기", lv: 2, max: 60, day: 5 } };
+  const GAMES = { catch: { name: "과일 받기", lv: 2, max: 60, day: 5, icon: "basket" }, match: { name: "짝 맞추기", lv: 4, max: 40, day: 5, icon: "clover" } };
 
   const DAILY = [
     { id: "water", t: "작물에 물 주기", k: "water", n: 8, lv: 1 }, { id: "harvest", t: "작물 거두기", k: "harvest", n: 8, lv: 1 }, { id: "pet", t: "동물 쓰다듬기", k: "pet", n: 3, lv: 1 },
@@ -312,7 +312,7 @@
   function unlocks(lv) {
     const r = [], add = (t, kind) => Object.keys(t).forEach((k) => { if (t[k].lv === lv && !t[k].months) r.push({ icon: k === "bee" ? "beehive" : k, name: t[k].name, kind }); });
     add(CROPS, "작물"); add(SHOPS, "건물"); add(RECIPES, "만들기"); add(DISHES, "요리"); add(ANIMALS, "동물"); Object.keys(TREES).forEach((k) => { if (TREES[k].lv === lv) r.push({ icon: "tree_" + k, name: TREES[k].name, kind: "과일나무" }); }); Object.keys(FURN).forEach((k) => { if (FURN[k].lv === lv && !FURN[k].months && lv > 1) r.push({ icon: k, name: FURN[k].name, kind: "가구" }); });
-    if (lv === GAMES.catch.lv) r.push({ icon: "basket", name: "과일 받기 놀이", kind: "놀이" });
+    Object.keys(GAMES).forEach((g) => { if (GAMES[g].lv === lv) r.push({ icon: GAMES[g].icon, name: GAMES[g].name + " 놀이", kind: "놀이" }); });
     if (lv === FISH_LV) r.push({ icon: "fish_bung", name: "연못 낚시", kind: "놀이" });
     FIELD.forEach((f) => { if (f.lv === lv) r.push({ icon: "plot_sign", name: `밭 ${f.n}칸`, kind: "넓히기" }); });
     Object.keys(GUESTS).forEach((g) => { if (GUESTS[g].lv === lv && lv > 3) r.push({ icon: g, name: GUESTS[g].name, kind: "손님" }); });

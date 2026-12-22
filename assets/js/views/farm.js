@@ -133,7 +133,7 @@ JJ.views.farm = (function () {
       else if (m.k === "tree") { snd("wood"); if (mine && !m.id) tip(`${jo(E.TREES[m.kind].name, "을", "를")} 심었어요`, m.kind); }
       else if (m.k === "ach") { snd("level"); const x = E.ACH.find((q) => q.k === m.a); if (!mine) tip(`도장 「${x.name}」`, x.icon); }
       else if (m.k === "furn" || m.k === "unfurn" || m.k === "paper") { snd("wood"); const rm = scene.room(); if (rm && rm.cheer && m.k !== "unfurn") rm.cheer(); }
-      else if (m.k === "play" && !mine) tip(`${jo(names[w], "이", "가")} 과일 받기를 했어요`, "basket");
+      else if (m.k === "play" && !mine) tip(`${jo(names[w], "이", "가")} ${jo(E.GAMES[m.g].name, "을", "를")} 했어요`, E.GAMES[m.g].icon);
       else if (m.k === "adopt") { snd("order"); const n = b.animals[b.animals.length - 1]; if (mine) tip(`${jo(nameOf(n.kind), "이", "가")} 새 식구가 되었어요`); }
       if (mine) hud();
     }
@@ -143,21 +143,21 @@ JJ.views.farm = (function () {
       if (!w) return; const what = w.k === "coin" ? `${w.n}코인` : w.k === "heart" ? `하트 ${w.n}` : `${nameOf(w.k)} ${w.n}개`;
       pop(`${pic(w.k === "coin" ? "coin" : w.k === "heart" ? "heart" : w.k, "fm-big")}<h2>${what}</h2><p>${by === "box" ? "오늘의 선물이에요. 내일 또 와요" : "풍선이 선물을 두고 갔어요"}</p>`, [["좋아요", ""]]);
     }
-    // 과일 받기 놀이
+    // 놀이: 과일 받기 · 짝 맞추기 (하루에 코인 받는 판 수는 둘이 합쳐 셈)
     function playAsk() {
-      const g = E.GAMES.catch; if (E.level(S) < g.lv) { tip(`${g.lv}레벨에 열려요`, "basket"); return; }
-      const l = Math.max(0, E.gamesLeft(S, me, now()));
-      pop(`${pic("basket", "fm-big")}<h2>${g.name}</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p>`, [["시작", "play-go"], ["다음에", ""]]);
+      const lv = E.level(S), l = Math.max(0, E.gamesLeft(S, me, now()));
+      if (lv < E.GAMES.catch.lv) { tip(`${E.GAMES.catch.lv}레벨에 열려요`, "basket"); return; }
+      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b></button>`; }).join("")}</div>`, [["다음에", ""]]);
     }
-    function playGo() {
+    function playGo(g) {
       if (game) return; SOUND.play("tap");
-      game = JJ.farmPlay.catch(box, { who: ["junho", "joan"][me], src: (k) => `assets/farm/icons/${k}.webp${V}`, play: (k) => SOUND.play(k), onEnd(n) {
-        game = null; const paid = E.gamesLeft(S, me, now()) > 0, got = Math.min(n, E.GAMES.catch.max);
-        if (!send({ k: "play", g: "catch", n })) return; SOUND.play("level");
-        pop(`${pic("basket", "fm-big")}<h2>${n}개 받았어요</h2><p class="fm-sum">${paid ? pic("coin") + got : ""}</p>${paid ? "" : "<p>오늘 코인은 다 받았어요</p>"}`, [["한 번 더", "play-go"], ["그만하기", ""]]);
-      } });
+      const o = { who: ["junho", "joan"][me], kinds: Object.keys(E.CROPS).filter((c) => E.CROPS[c].lv <= E.level(S) + 6).concat(["apple", "peach", "egg"]), src: (k) => `assets/farm/icons/${k}.webp${V}`, play: (k) => SOUND.play(k), onEnd(n, miss) {
+        game = null; const paid = E.gamesLeft(S, me, now()) > 0, got = Math.min(n, E.GAMES[g].max);
+        if (!send({ k: "play", g, n })) return; SOUND.play("level");
+        pop(`${pic(E.GAMES[g].icon, "fm-big")}<h2>${g === "match" ? (miss ? `${miss + 8}번 만에 다 찾았어요` : "한 번도 안 틀렸어요!") : `${n}개 받았어요`}</h2><p class="fm-sum">${paid ? pic("coin") + got : ""}</p>${paid ? "" : "<p>오늘 코인은 다 받았어요</p>"}`, [["한 번 더", "play-" + g], ["그만하기", ""]]);
+      } };
+      game = JJ.farmPlay[g](box, o);
     }
-    const found = (k) => tip(`도감에 「${nameOf(k)}」 등록!`, k);
     let tipT = 0;
     function tip(t, icon) { const el = $(".fm-tip"); if (!el) return; el.innerHTML = (icon ? pic(icon) : "") + `<span>${esc(t)}</span>`; el.classList.add("is-on"); clearTimeout(tipT); tipT = setTimeout(() => el.classList.remove("is-on"), 2600); }
 
@@ -531,7 +531,7 @@ JJ.views.farm = (function () {
         else if (m.k === "build" || m.k === "expand") { close(); const b = m.b && scene.AT[m.b]; if (b) scene.center(b[0] * .8, b[1] * .8, .8); tip(m.b ? `${jo(E.SHOPS[m.b].name, "을", "를")} 지었어요` : "밭이 넓어졌어요"); }
         else if (sheet) paintSheet();
       }
-      else if (d.pop != null) { $(".fm-pop").close(); if (d.pop === "f-again") fish(); if (d.pop === "play-go") playGo(); if (d.pop === "hello") tray("seed"); if (d.pop === "cafe-end" && S.cafe.run && S.cafe.run.done >= S.cafe.run.n) { quiet({ k: "close" }); hudKey = ""; hud(); } setTimeout(() => { if (!dead) nextPop(); }, 200); }
+      else if (d.pop != null) { $(".fm-pop").close(); if (d.pop === "f-again") fish(); if (d.pop.startsWith("play-")) playGo(d.pop.slice(5)); if (d.pop === "hello") tray("seed"); if (d.pop === "cafe-end" && S.cafe.run && S.cafe.run.done >= S.cafe.run.n) { quiet({ k: "close" }); hudKey = ""; hud(); } setTimeout(() => { if (!dead) nextPop(); }, 200); }
       else if (d.do === "close") close();
       else if (d.do === "you") five();
       else if (d.do === "all") runAll();
