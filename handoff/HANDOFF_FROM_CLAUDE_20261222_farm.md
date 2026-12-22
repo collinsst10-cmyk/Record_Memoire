@@ -10,4 +10,4 @@
 - 확인 못 한 것(준호 담당): 실제 두 휴대폰 · 실기기 속도(모형 파일 8.5MB).
 
 - v6.12.1 (2026-12-23): 농장이 「No Firebase App [DEFAULT]」로 안 열리던 문제 — game-sync.js 가 `apps.length` 로 봐서 캐피탈 딜의 이름 붙은 앱이 먼저 있으면 기본 앱을 안 만들었음 → 기본 앱이 있는지로 확인. farm-scene.js: 마무리 효과를 못 그리는 기기는 효과 없이 그림.
-- v6.12.2 (2026-12-23, PR 대기): 불러오기 막대(`.fm-ldbar`, farm-scene.js `onLoad`) · 모형을 눌러 담은 `models.bin.gz` 먼저 받기(kit.py `pack` 이 같이 만듦, 못 풀면 원본) · 터치 기기 MSAA 2 · 시험 `scripts/test-game-boot.js`(check.sh 에 추가).
+- v6.13.1 (2026-12-23, PR 대기): 불러오기 막대(`.fm-ldbar`, farm-scene.js `onLoad`) · 모형을 눌러 담은 `models.bin.gz` 먼저 받기(kit.py `pack` 이 같이 만듦, 못 풀면 원본) · 터치 기기 MSAA 2 · 시험 `scripts/test-game-boot.js`(check.sh 에 추가).
