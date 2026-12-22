@@ -118,7 +118,10 @@ JJ.farmHome = (function () {
     function step(dt) {
       time += dt;
       const tv = Math.tan(cam.fov * Math.PI / 360), th = tv * W / HH, tall = HH > W * 1.15, low = HH < 480, dist = Math.max((tall ? 10.9 : 11.4) / 2 / th, (tall ? 9 : low ? 7.6 : 9) / 2 / tv);
-      at.set(tall ? -.1 : -.35, tall ? .55 : low ? .62 : .75, tall ? -.1 : -.35); cam.position.copy(at).addScaledVector(tall ? eyeTall : eye, dist); cam.lookAt(at); cam.near = Math.max(1, dist - 14); cam.far = dist + 20; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      at.set(tall ? -.1 : -.35, tall ? .55 : low ? .62 : .75, tall ? -.1 : -.35); cam.position.copy(at).addScaledVector(tall ? eyeTall : eye, dist); cam.lookAt(at);
+      // 세로 휴대폰: 방이 위쪽에 몰리지 않게 화면 가운데(머리 줄과 아래 메뉴 사이)로 내림
+      if (tall) { const up = new V3(0, 1, 0).applyQuaternion(cam.quaternion).multiplyScalar(dist * tv * .14); at.add(up); cam.position.add(up); }
+      cam.near = Math.max(1, dist - 14); cam.far = dist + 20; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       folk.forEach((a) => {
         if (!a.g.visible) return;
         let y = 0; const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz), sq = Math.sin(time * 2 + a.hop) * .014;

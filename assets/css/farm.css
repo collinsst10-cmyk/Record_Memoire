@@ -296,7 +296,13 @@ button.fm-card { background: var(--fm-card) !important; padding: 10px 14px !impo
 @keyframes fm-in { from { opacity: 0; } }
 @keyframes fm-drift { to { translate: 60px 0; } }
 @media (prefers-reduced-motion: reduce) { .fm-game, .fm-game__sky > i, .fm-game__b.is-hop, .fm-game__n b.is-pop { animation: none; } }
-.fm-plays { display: flex; gap: 10px; justify-content: center; } .fm-plays .fm-g { width: 112px; }
+.fm-plays { display: flex; gap: 12px; justify-content: center; margin-top: 4px; }
+.fm-plays .fm-g { width: 132px; gap: 4px; padding: 14px 6px 12px !important; background: var(--buttercup-sky, #FFF2B2) !important; border-radius: 20px; }
+.fm-plays .fm-g > img { width: 76px; height: 76px; }
+.fm-plays .fm-g b { font-size: 15px; font-weight: var(--fw-5); color: var(--navy); }
+.fm-plays .fm-g em { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; }
+.fm-plays .fm-g em img { width: 16px; height: 16px; }
+.fm-plays .fm-g.is-off { background: var(--fm-card) !important; }
 .fm-game.is-match { display: flex; flex-direction: column; background: linear-gradient(180deg, #CFE6FA 0%, #FFF7D6 100%); }
 .fm-game.is-match .fm-game__top { position: static; }
 .fm-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px; width: min(100%, 520px, (100vh - 110px) * .86); margin: auto; padding: 14px; box-sizing: border-box; aspect-ratio: 1 / 1.08; max-height: calc(100% - 70px); }

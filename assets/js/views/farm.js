@@ -148,7 +148,7 @@ JJ.views.farm = (function () {
     function playAsk() {
       const lv = E.level(S), l = Math.max(0, E.gamesLeft(S, me, now()));
       if (lv < E.GAMES.catch.lv) { tip(`${E.GAMES.catch.lv}레벨에 열려요`, "basket"); return; }
-      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b></button>`; }).join("")}</div>`, [["다음에", ""]]);
+      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b><em>${pic("coin")}~${x.max}</em></button>`; }).join("")}</div>`, [["다음에", ""]]);
     }
     function playGo(g) {
       if (game) return; SOUND.play("tap");
