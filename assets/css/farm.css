@@ -309,3 +309,7 @@ button.fm-card { background: var(--fm-card) !important; padding: 10px 14px !impo
 .fm-cd.is-ok { background: var(--buttercup-sky, #FFF2B2) !important; opacity: 1 !important; }
 .fm-cd:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { .fm-cd, .fm-cd > img { transition: none; } }
+
+/* 불러오기 막대 — 모형 파일을 받는 만큼 참 (v6.12.2) */
+.fm-ldbar { width: 168px; height: 6px; margin: 14px auto 0; border-radius: 3px; background: rgba(31, 58, 95, .14); overflow: hidden; }
+.fm-ldbar i { display: block; height: 100%; border-radius: 3px; background: var(--navy); transform: scaleX(0); transform-origin: left center; transition: transform var(--motion-exit) linear; }

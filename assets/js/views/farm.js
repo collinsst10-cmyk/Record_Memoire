@@ -8,7 +8,7 @@
 window.JJ = window.JJ || {};
 JJ.views = JJ.views || {};
 JJ.views.farm = (function () {
-  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm4";
+  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm6";
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
   const store = { get(k) { try { return localStorage.getItem("jj.farm." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.farm." + k, v); } catch (e) {} } };
   const pic = (k, c) => `<img class="${c || "fm-i"}" src="assets/farm/icons/${k === "bee" ? "beehive" : k}.webp${V}" alt="" decoding="async" draggable="false">`;
@@ -58,7 +58,7 @@ JJ.views.farm = (function () {
         <div class="fm-quest"></div><div class="fm-tables"></div>
         <div class="fm-low"><div class="fm-tip" role="status" aria-live="polite"></div><div class="fm-all" hidden></div><div class="fm-tray" hidden></div><nav class="fm-dock" aria-label="농장 메뉴"></nav></div>
         <dialog class="fm-sheet"></dialog><dialog class="fm-pop"></dialog>
-        <div class="fm-gate fm-load"><div class="fm-gate__in">${pic("carrot", "fm-gate__c")}${pic("tomato", "fm-gate__c")}${pic("pea", "fm-gate__c")}<p>작물 친구들을 깨우는 중이에요</p></div></div>`;
+        <div class="fm-gate fm-load"><div class="fm-gate__in">${pic("carrot", "fm-gate__c")}${pic("tomato", "fm-gate__c")}${pic("pea", "fm-gate__c")}<p>작물 친구들을 깨우는 중이에요</p><div class="fm-ldbar" role="progressbar" aria-label="불러오는 중"><i></i></div></div></div>`;
       const cv = $(".fm-cv");
       const conn = JJ.farmSync.open({
         who: me,
@@ -70,6 +70,7 @@ JJ.views.farm = (function () {
       net = conn;
       JJ.farmScene.create(cv, {
         me, now, hour: hourArg(), weather: (JJ.farmSync.local && new URLSearchParams(location.search).get("wx")) || undefined, season: new URLSearchParams(location.search).get("season") || undefined, onTap: tap, canPaint, onPaint: paint, onPaintEnd() { stroke = ""; }, onGhost: ghostBar, onRoom: bubbles,
+        onLoad(k) { const b = $(".fm-load .fm-ldbar i"); if (b) b.style.transform = `scaleX(${k})`; },
         onSky(c) { document.documentElement.style.setProperty("--jj-edge", c); box.style.setProperty("--fm-sky", c); },
       }).then((sc) => {
         if (dead) { sc.stop(); return; }
