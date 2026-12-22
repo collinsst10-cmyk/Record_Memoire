@@ -2260,3 +2260,75 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-play.is-map .cap-slot:has(.is-hint) { z-index: 9; transform: translateY(-20%) scale(1.08); }
 .cap-play.is-map .cap-hand .cap-card.is-hint[data-hand] { box-shadow: 0 0 0 2.5px #FFE08A, 0 0 26px 7px rgb(255 224 138 / .6), 0 14px 26px rgb(0 0 0 / .55); }
 @media (prefers-reduced-motion: reduce) { .cap-foe__card { transition: none; } }
+
+/* ==================================================
+ * 대기 화면 가로 (사용자 2026-12-22 「가로모드도 레이아웃 uiux 개선」)
+ * 휴대폰 가로: 사이트 머리 줄 · 탭바를 덮는 네이비 테이블 한 화면 — 위 한 줄(‹ · 이름 · 둘이/혼자 · 단추) | 왼쪽 얼굴 카드 · 오른쪽 할 일 | 아래 최근.
+ * PC · 아이패드 가로: 같은 두 칸을 넓은 테이블 안에. 세로 화면은 그대로.
+ * ================================================== */
+.cap-back, .cap-tabs { display: none; }
+@media (orientation: landscape) {
+  .cap-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(31 58 95 / .16); }
+  .cap-tabs a { display: grid; place-items: center; min-height: 36px; padding: 0 18px; border-radius: 999px; color: var(--navy); font-size: .95rem; white-space: nowrap; text-decoration: none; }
+  .cap-tabs a[aria-current] { background: var(--navy); color: var(--cloud-puff); }
+  .cap .cap-demo-link.is-tab { display: none; }
+  .cap .cap-match { display: grid; grid-template: "seats state" auto "seats body" auto / minmax(0, 1.1fr) minmax(0, 1fr); align-content: center; align-items: center; justify-items: center; }
+  .cap .cap-seats { grid-area: seats; }
+  .cap .cap-table__state { grid-area: state; align-self: end; }
+  .cap .cap-match__body { grid-area: body; align-self: start; }
+}
+@media (orientation: landscape) and (min-width: 881px) and (min-height: 521px) {
+  .cap .cap-head, .cap .cap-lobby { max-width: 1040px; }
+  .cap .cap-match { min-height: clamp(380px, calc(100svh - 330px), 560px); gap: 22px 40px; padding: 32px 48px; }
+  .cap .cap-seats { max-width: 480px; gap: 28px; }
+  .cap .cap-seat__card { width: clamp(140px, 17vw, 196px); }
+  .cap .cap-foes { max-width: 520px; gap: 16px; }
+  .cap .cap-foe__card { max-width: 172px; }
+  .cap .cap-table__state { font-size: 1.5rem; }
+  .cap .cap-match__body { gap: 16px; }
+  .cap .cap-mode button { padding: 16px 0; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  html.is-cap-lobby:not(.is-capital-play) { --jj-edge: #1B3355; }
+  html.is-cap-lobby .site-header, html.is-cap-lobby nav.tabbar { visibility: hidden; }
+  .cap.pg-sec {
+    position: fixed; inset: 0; z-index: 60; box-sizing: border-box; width: auto; max-width: none; height: auto; min-height: 0; margin: 0; overflow: hidden;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+    padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    background: linear-gradient(#1B3355 8px, #2C4D76 55%, #1F3A5F);
+  }
+  .cap .cap-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 0; }
+  .cap .cap-back { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgb(255 247 214 / .12); color: var(--cloud-puff); font-size: 1.5rem; line-height: 1; text-decoration: none; }
+  .cap .cap-back span { margin-top: -3px; }
+  .cap .cap-head__t { color: var(--cloud-puff); font-size: 1.15rem; white-space: nowrap; }
+  .cap .cap-tabs { box-shadow: inset 0 0 0 1px rgb(255 247 214 / .3); }
+  .cap .cap-tabs a { min-height: 32px; padding: 0 16px; font-size: .9rem; color: var(--cloud-puff); }
+  .cap .cap-tabs a[aria-current] { background: var(--cloud-puff); color: var(--navy); }
+  .cap .cap-head__voice { justify-self: end; }
+  .cap .cap-lobbybox { grid-row: 3; min-height: 0; overflow-y: auto; }
+  .cap .cap-lobby { display: grid; grid-template: minmax(min-content, 1fr) auto / minmax(0, 1fr); gap: 0; max-width: 960px; min-height: 100%; }
+  .cap .cap-table { background: none; box-shadow: none; border-radius: 0; }
+  .cap .cap-table::before { display: none; }
+  .cap .cap-match { gap: 12px 32px; padding: 4px 0; }
+  .cap .cap-seats { max-width: 400px; gap: 20px; }
+  .cap .cap-seat__card { display: grid; width: clamp(76px, calc((100svh - 190px) / 1.5), 150px); margin-bottom: 8px; }
+  .cap .cap-seat { grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 8px; }
+  .cap .cap-seat__card, .cap .cap-foe__card { grid-column: 1 / -1; justify-self: center; }
+  .cap .cap-foes { max-width: 440px; gap: 12px; padding-inline: 6px; box-sizing: border-box; }
+  .cap .cap-foe { grid-template-columns: minmax(0, 1fr); row-gap: 2px; justify-items: center; }
+  .cap .cap-foe__card { width: min(100%, calc((100svh - 200px) * .8)); aspect-ratio: 4 / 5; margin-bottom: 8px; }
+  .cap .cap-foe__card em { left: 50%; right: auto; bottom: 6px; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; font-size: .7rem; line-height: 1.4; }
+  .cap .cap-foe .cap-seat__rec { font-size: .75rem; }
+  .cap .cap-table__state { font-size: 1.15rem; }
+  .cap .cap-match__body { max-width: 400px; gap: 12px; }
+  .cap .cap-mode button { padding: 10px 0; }
+  .cap .cap-match__body .btn { min-height: 48px; font-size: 1rem; }
+  .cap .cap-lobby__row { min-height: 32px; padding: 0; }
+  .cap .cap-demo-link { min-height: 32px; color: rgb(255 247 214 / .8); box-shadow: inset 0 0 0 1px rgb(255 247 214 / .25); }
+  .cap .cap-past__k { color: rgb(255 247 214 / .7); }
+  .cap .cap-emu { padding: 4px 10px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 760px) {
+  .cap .cap-tabs a { padding: 0 11px; }
+  .cap .cap-head__voice .cap-push { font-size: 0; gap: 0; }
+}

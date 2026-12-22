@@ -81,7 +81,6 @@
     umbrella: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 1-4 0M12 3v0"/></svg>',
     wreck: '<svg viewBox="0 0 24 24"><path d="M3 3l5.2 7.4"/><circle cx="9.6" cy="13.4" r="3.4"/><path d="M15 21V8.5h6V21M13.5 21H22M15 12.5l1.6 1.2-1.6 1.6"/><path d="M5.2 17.6l-1.4 1M6.6 19.6l-.6 1.6"/></svg>',
   };
-  const amountOf = c => c.amount + (c.act==="debt" && G()?.economy?.draft ? G().economy.stage : 0);
   function actionIcon(a) {
     if(a.effect) return `<b class="cap-ac__sym">${esc(a.effect)}</b>`;
     const txt = { "$5": "$5", "$2": "$2", "×2": "×2" }[a.icon];
@@ -89,8 +88,7 @@
     return txt ? `<b class="cap-ac__sym">${txt}</b>` : `<span class="cap-ac__ico">${ICON[a.icon] || ""}</span>${extra ? `<b class="cap-ac__sym">${extra}</b>` : ""}`;
   }
   function actionFace(id, c, a, opt, tag) {
-    if(c.act==="debt" && G()?.economy?.draft) a={...a,card:null,effect:"$"+amountOf(c),desc:"상대에게 $"+amountOf(c)+" 청구"};
-    if(c.act==="bday" && G()?.birthdayDraw && G()?.economy?.remaining==null) a={...a,card:null,effect:"$2 + 1장",desc:"상대에게 $2 청구 후 카드 1장 뽑기"};
+    if(c.act==="bday" && G()?.birthdayDraw && G()?.economy?.remaining==null) a={...a,card:null,effect:"$"+c.amount+" + 1장",desc:"상대에게 $"+c.amount+" 청구 후 카드 1장 뽑기"};
     const k = Math.min(1, 7 / Math.max(4, a.name.length + 1.5));
     return `<${tag} class="cap-card cap-card--action cap-ac${a.card ? " cap-ac--img" : " cap-ac--row"}${opt.cls ? " " + opt.cls : ""}" ${tag === "button" ? 'type="button"' : ""} data-card="${id}" data-act="${c.act}"${opt.attr || ""} style="--badge:${a.badge};--k:${k.toFixed(3)}" aria-label="${esc(a.name + " · 은행 $" + c.value + " · " + a.desc)}">
       ${a.card ? `<img class="cap-ac__card" src="${esc(a.card)}" alt="" decoding="async" draggable="false">` : ""}<span class="cap-ac__head"><b class="cap-ac__badge">$${c.value}</b><span class="cap-ac__name"><b>${esc(a.name)}</b><small>ACTION</small></span></span>
@@ -219,6 +217,7 @@
   /* ---------- 필드 · 은행 ---------- */
   function groups(g, seat, mine) {
     const gs = mine ? myOrder(g) : g.field[seat];
+    const razeX = mine && canRaze(g) && !K().slotFree(g, seat) && !S.aim && !S.discard;   // 7칸이 차면 내 미완성 도시마다 작은 × (사용자 2026-12-22 「우측 상단에 작게 X」)
     if (!gs.length) return mine ? `<span class="cap-grp-slot" aria-hidden="true"></span>` : "";
     return gs.map((gr) => {
       const size = K().rents(g,gr.color).length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
@@ -240,7 +239,7 @@
       const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
       const blds = bld("house", gr.house, "주택") + bld("hotel", gr.hotel, "호텔");
       return `<div class="cap-grp${gr.complete ? " is-full" : ""}${won ? " is-won" : ""}${hit ? " is-hit" : ""}"${hit ? ` data-hit="${lv}"` : ""} data-grp="${esc(gr.id)}" data-c="${gr.color}" data-n="${Math.min(n, 4)}" style="--n:${n};--ov:${ov};--off:${n > 3 ? (0.36 / (n - 1)).toFixed(3) : 0.18}" aria-label="${esc(colorName(gr.color))} ${have}/${size} · 임대료 $${gr.rent}${gr.house != null ? " · 주택" : ""}${gr.hotel != null ? " · 호텔" : ""}">
-        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}</div>
+        <div class="cap-grp__cards">${gr.cards.map(tok).join("")}${blds ? `<span class="cap-grp__blds">${blds}</span>` : ""}${won ? `<span class="cap-grp__rays" aria-hidden="true"></span><span class="cap-grp__stars" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : ""}${hit && lv > 1 ? `<span class="cap-grp__hit" aria-hidden="true">${"<i></i>".repeat(lv === 2 ? 6 : 10)}</span>` : ""}${razeX && !gr.complete ? `<button class="cap-grp__x" type="button" data-raze-one="${esc(gr.id)}" aria-label="${esc(colorName(gr.color))} 파괴">×</button>` : ""}</div>
         <span class="cap-grp__tag"><span class="cap-pips">${pips}</span><b>$${gr.rent}</b></span>
       </div>`;
     }).join("");
@@ -274,15 +273,14 @@
       index = (next + list.length) % list.length;
       const { card: id, color } = list[index], g = G();
       const edit = own && card(id).kind === "wild" && g.turn && g.turn.seat === g.me && !g.pending;
-      // 매각(장기전): 내 차례 · 남은 행동이 있을 때 내 미완성 도시를 통째로 은행에
-      const gr = own && grp && g.field[g.me].find((x) => x.id === grp);
-      const sell = gr && !gr.complete && K().RULES.cityMax && g.mode === "long" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0;
+      // 파괴(장기전): 내 차례 · 남은 행동이 있을 때 내 미완성 도시를 통째로 버림 — 누르면 한 번 더 묻는 창
+      const gr = own && grp && g.field[g.me].find((x) => x.id === grp), raze = canRaze(g) && gr && !gr.complete;
       box.setAttribute("aria-label", cname(id) + " " + (index + 1) + " / " + list.length);
       box.innerHTML = face(id, { tag: "span", cls: "cap-card--zoom", color }) +
         (list.length > 1 ? '<div class="cap-view__dots">' + list.map((_, i) =>
           `<button type="button" data-page="${i}" aria-label="${i + 1}번째 카드" aria-current="${i === index}"></button>`).join("") + '</div>' : "") +
         (edit ? '<button type="button" class="cap-view__edit">색상 변경</button>' : "") +
-        (sell ? '<button type="button" class="cap-view__edit cap-view__sell" data-sell>매각</button>' : "");
+        (raze ? '<button type="button" class="cap-view__edit cap-view__raze" data-raze-one>도시 파괴</button>' : "");
     }
     let start, moved = false;
     box.onpointerdown = (e) => {
@@ -311,13 +309,7 @@
       const b = e.target.closest("button");
       if (!b) return closeSheet();
       if (b.dataset.page != null) { render(Number(b.dataset.page)); box.focus(); return; }
-      if (b.dataset.sell != null) {
-        const gr = G().field[G().me].find((x) => x.id === grp);
-        if (!gr) return closeSheet();
-        const total = gr.cards.reduce((n, x) => n + card(x).value, 0);
-        S.zoomColor = gr.color;
-        return openSheet(`${colorName(gr.color)} 매각`, [[`매각 · $${total}`, { t: "sell", group: gr.id, total }, "카드를 모두 은행에 · 행동 1번"]], `${G().turn.left}장 더 쓸 수 있어요`, list[index].card);
-      }
+      if (b.dataset.razeOne != null) return razeAsk(grp);
       const { card: id, color } = list[index], c = card(id);
       S.zoomColor = color;
       const colors = c.colors === "*" ? K().modeOf(G()).colors : c.colors.split("");
@@ -371,8 +363,9 @@
       case "turn": return `${n(e.seat)}의 ${e.n}번째 턴`;
       case "draw": return `${n(e.seat)} ${e.n}장 뽑음`;
       case "reshuffle": return `덱 ${e.n}장 재구성${e.issued ? " · 재발행 $"+e.issued : ""}`;
-      case "stage": return `${stages[e.stage]} 진입 · ${n(0)} −$${e.amounts[0]} · ${n(1)} −$${e.amounts[1]}`;
-      case "fee": return `${n(e.seat)} 정기 회수 −$${e.amount}`;
+      case "stage": return `${stages[e.stage]} 진입`;
+      case "fee": return `${n(e.seat)} 중앙은행 −$${e.amount}`;
+      case "levy": return `${n(e.seat)} 중앙은행 −$${e.amount}`;
       case "airport": return `${n(e.seat)} 공항 이용료 $1 지불`;
       case "drawGame": return "최종 정산 · 무승부";
       case "finalRound": return "덱 소진 · 이번 턴 후 한 턴씩 더 진행해요";
@@ -398,7 +391,8 @@
       case "auctionResult": return `${n(e.winner)} ${cn(e.lot)} 낙찰 · $${e.bids[e.winner]}${e.bids[0] === e.bids[1] ? " (같은 금액 → 연 사람)" : ""}`;
       case "end": return `${n(e.seat)} 턴 끝${e.discarded.length ? " · " + e.discarded.length + "장 버림" : ""}`;
       case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
-      case "sell": return `${n(e.seat)} ${colorName(e.color)} 매각 · $${e.total}`;
+      case "lastTurn": return `${n(e.seat)} ${K().modeOf(g).setsToWin}세트 완성 · ${n(1 - e.seat)}의 마지막 턴`;
+      case "raze": return `${n(e.seat)} ${colorName(e.color)} 파괴`;
       case "toHand": return `${n(e.seat)} 판 7칸이 다 차서 ${cn(e.card)} 손패로`;
       case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
       case "win": return `${n(e.seat)} 승리!${e.byResign ? " (상대 기권)" : ""}`;
@@ -534,7 +528,7 @@
         <p class="cap-table__state" role="status">${live ? "하던 판이 있어요" : "누구와 둘까요?"}</p>
         <div class="cap-seats cap-foes" role="group" aria-label="컴퓨터 상대">${seats}</div>
         <div class="cap-match__body">${mode}${btn}</div></div>
-      <div class="cap-lobby__foot"><div class="cap-lobby__row"><a class="cap-demo-link" href="#/play"><span aria-hidden="true">‹</span> 둘이 하기</a><a class="cap-demo-link" href="#/play/demo">둘러보기 판 <span aria-hidden="true">›</span></a></div></div></div>`;
+      <div class="cap-lobby__foot"><div class="cap-lobby__row"><a class="cap-demo-link is-tab" href="#/play"><span aria-hidden="true">‹</span> 둘이 하기</a><a class="cap-demo-link" href="#/play/demo">둘러보기 판 <span aria-hidden="true">›</span></a></div></div></div>`;
   }
   function soloStart() {
     landscape(); closeSheet();
@@ -574,7 +568,7 @@
       <div class="cap-lobby__foot">
         <div class="cap-lobby__row">
         ${past.length ? `<div class="cap-past" aria-label="최근 경기"><span class="cap-past__k">최근</span><ul>${past.map((x) => { const w = x.winner === rv.me.email; return `<li class="${w ? "is-w" : "is-l"}" title="${new Date(x.at).toLocaleDateString("ko-KR")} · ${x.turns}턴"><b>${w ? "승" : "패"}</b><small>${new Date(x.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small></li>`; }).join("")}</ul></div>` : "<span></span>"}
-        <a class="cap-demo-link" href="#/play/solo">혼자 하기 <span aria-hidden="true">›</span></a>
+        <a class="cap-demo-link is-tab" href="#/play/solo">혼자 하기 <span aria-hidden="true">›</span></a>
         </div>
         ${emuBar}
       </div>
@@ -628,7 +622,7 @@
     const m = h.cmd, op = 1 - g.me, grp = (id, s) => { const x = g.field[s].find((y) => y.id === id); return x ? colorName(x.color) : ""; };
     if (h.why === "end") return "더 낼 카드가 없어요. 턴을 끝내요";
     if (h.why === "arrange") return `판의 와일드를 ${ro(colorName(m.color))} 바꿔요`;
-    if (h.why === "sell") return `${eul(grp(m.group, g.me))} 매각해 자리를 만들어요`;
+    if (h.why === "raze") return `${eul(grp(m.group, g.me))} 파괴해 자리를 만들어요`;
     const n = cname(m.card);
     if (h.why === "prop") return n === colorName(m.color) ? `${eul(n)} 내려놓아요` : `${eul(n)} ${colorName(m.color)}에 놓아요`;
     if (h.why === "bank") return `${eul(n)} 은행에 넣어요`;
@@ -655,7 +649,7 @@
     const p = g.pending;
     const ended = g.phase === "over";
     const near=g.economy?.draft && !ended ? g.sets.filter(x=>x.length===4).length : 0;
-    const per = K().RULES.playsPerTurn || 3;
+    const per = (t && t.max) || K().RULES.playsPerTurn || 3;
     // 남은 행동 = 턴 종료 위 황동 램프 3개(지금 차례인 사람의 남은 수만 켜짐) — 세트 진행(현황판)과 다른 정보
     const lamps = g.phase === "play" && t ? `<span class="cap-lamps${myTurn ? "" : " is-theirs"}" role="img" aria-label="${myTurn ? "내" : esc(nameOf(g, op))} 남은 행동 ${t.left}/${per}">${Array.from({ length: per }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
     // 차례 시간(서버 시계): 램프 옆 작은 숫자 + 가는 막대, 공격 · 지불 중에는 멈춤
@@ -667,7 +661,7 @@
     return `
       <div class="cap-tbl" aria-hidden="true">
         <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i>` : ""}
-        <i class="cap-tbl__line"><span>${near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : ["성장기","호황기","과열기"][g.economy.stage]) : "CAPITAL DEAL"}</span></i>
+        <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -736,7 +730,9 @@
     const mult = o.doubles ? Math.pow(2, o.doubles) : 1;
     const cash = K().balance(g,me), plan = role === "pay" && o.note == null ? cashPlan(g.bank[me] || [], o.amount) : null;
     const paid = plan ? sumIds(plan) : 0;
+    const cut = g.economy && o.reason !== "rent" && cash >= o.amount ? Math.min(K().levy(g), cash - o.amount) : 0;   // 호황기 · 과열기의 채권 · 생일: 중앙은행 몫
     const note = o.note != null ? o.note
+      : role === "pay" && g.economy && cash >= o.amount ? `받으면 내 돈 $${cash} → $${cash - o.amount - cut}${cut ? ` · 중앙은행 $${cut} 포함` : ""}`
       : role === "pay" ? (plan ? `받으면 내 돈 $${cash} → $${cash - paid}${paid > o.amount ? " · 잔돈 없음" : ""}` : `내 돈 $${cash} · 모자라면 부동산으로`)
       : role === "get" ? `막지 않으면 +$${o.amount}` : "";
     return `<div class="cap-bill${o.bar ? " cap-bill--bar" : ""}" data-role="${role}" role="status" aria-label="${esc(`${title}: ${who(o.from)} → ${who(o.to)} $${o.amount}`)}">
@@ -861,14 +857,15 @@
       banks(c.value);
     }
     if (c.kind === "action") {
-      const oppOpen = g.field[op].filter((x) => !x.complete), myOpen = g.field[me].filter((x) => !x.complete);
+      const oppOpen = g.field[op].filter((x) => !x.complete), crack = !!K().stageRule(g, "crack");
+      const canTake = crack ? g.field[op].length : oppOpen.length, canGive = crack ? g.field[me].length : g.field[me].filter((x) => !x.complete).length;
       if (c.act === "draw2" && g.economy?.remaining == null) out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
-      if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${amountOf(c)} 청구`, { t: "play", card: id, as: "action" }]);
+      if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
       // 강탈 · 맞교환 = 판에서 카드를 직접 눌러 고름(aim) — 경우의 수만큼 선택지를 늘어놓지 않음(사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서」)
-      if (c.act === "steal" && oppOpen.length) out.push(["가져올 카드를 판에서 고르기", { t: "aim", card: id, act: "steal" }]);
+      if (c.act === "steal" && canTake) out.push(["가져올 카드를 판에서 고르기", { t: "aim", card: id, act: "steal" }]);
       if (c.act === "buyout") g.field[op].filter((x) => x.complete).forEach((x) => out.push([`인수: ${colorName(x.color)} 세트${x.house != null || x.hotel != null ? " + 건물" : ""}`, { t: "play", card: id, as: "action", group: x.id }]));
       if (c.act === "house" || c.act === "hotel") g.field[me].filter((x) => x.complete && !K().COLORS[x.color].noBuild && x[c.act] == null).forEach((x) => out.push([`${colorName(x.color)} 세트에 ${c.act === "house" ? "주택" : "호텔"}`, { t: "play", card: id, as: "action", group: x.id }]));
-      if (c.act === "swap" && myOpen.length && oppOpen.length) out.push(["바꿀 카드를 판에서 고르기", { t: "aim", card: id, act: "swap" }]);
+      if (c.act === "swap" && canGive && canTake) out.push(["바꿀 카드를 판에서 고르기", { t: "aim", card: id, act: "swap" }]);
       if (c.act === "guard") out.push(g.guard && g.guard[me] && g.guard[me].length >= K().RULES.guardMax ? ["보험이 이미 깔려 있어요", null] : ["보험 깔기", { t: "play", card: id, as: "action" }]);
       if (c.act === "demolish") {
         oppOpen.forEach((x) => x.cards.forEach((t) => out.push([`철거: ${cname(t)} (${colorName(x.color)})`, { t: "play", card: id, as: "action", take: t }])));
@@ -898,7 +895,7 @@
     const g = G(), c = card(id), m = it[1];
     const mini = (x) => face(x, { tag: "span", cls: "cap-card--mini cap-card--pickmini" });
     if (m.as === "bank") return { side: "bank", cls: "is-coin", body: `<b>$${c.value}</b>`, label: "은행에" };
-    if (m.t === "sell") return { side: "bank", cls: "is-coin", body: `<b>$${m.total}</b>`, label: "매각" };
+    if (m.t === "raze") return { cls: "is-raze", body: "<b>파괴</b>", label: "파괴 후 놓기" };
     if (m.t === "arrange") return { cls: "is-color", c: m.color, body: IC.turn, label: colorName(m.color) };
     if (m.as === "prop") { const k = m.color || c.color; return { cls: "is-color", c: k, body: IC.play, label: colorName(k) }; }
     if (c.kind === "rent") {
@@ -906,7 +903,7 @@
       return { cls: "is-color", c: m.color, body: `<b>$${best * Math.pow(2, (m.doubles || []).length)}</b>`, label: colorName(m.color) };
     }
     if (c.act === "draw2") return { cls: "is-ink", body: `<b>+2</b>`, label: "2장 뽑기" };
-    if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${amountOf(c)}</b>`, label: nameOf(g, 1 - g.me) };
+    if (c.act === "debt" || c.act === "bday") return { cls: "is-ink", body: `<b>$${c.amount}</b>`, label: nameOf(g, 1 - g.me) };
     if (c.act === "house" || c.act === "hotel") { const gr = g.field[g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: `<span class="cap-bldtok cap-bldtok--${c.act} cap-bldtok--pick"><span class="cap-bldtok__coin">${bldArt(c.act)}</span></span>`, label: gr ? colorName(gr.color) : "" }; }
     if (c.act === "buyout") { const gr = g.field[1 - g.me].find((x) => x.id === m.group); return { cls: "is-color", c: gr && gr.color, body: IC.hand, label: gr ? colorName(gr.color) : "" }; }
     if (m.t === "aim") return { cls: "is-ink is-aim", body: c.act === "swap" ? IC.swap : IC.hand, label: c.act === "swap" ? "맞교환" : "가져오기" };
@@ -992,7 +989,7 @@
     });
     const bank = toks.filter((x) => x.t.side === "bank").map((x) => x.html).join("");
     const play = toks.filter((x) => x.t.side !== "bank").map((x) => x.html).join("");
-    const per = K().RULES.playsPerTurn || 3;
+    const per = G()?.turn?.max || K().RULES.playsPerTurn || 3;
     const pips = left != null ? `<span class="cap-pick__pips" aria-label="${left}장 더 쓸 수 있어요">${Array.from({ length: per }, (_, i) => `<i${i < left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
     // 취소 자리(사용자 2026-12-20 「취소 버튼 위치를 다른 곳에 · 카드를 더 크게」 「은행에가 오른쪽, 취소가 왼쪽」):
     //   취소는 늘 왼쪽 혼자, 고르는 것(은행에 · 놓기 · 청구 …)은 모두 오른쪽 — 카드 아래를 비워 카드를 크게
@@ -1056,20 +1053,25 @@
   const stages = ["성장기","호황기","과열기"];
   function ledger(g,seat) {
     const e=g.economy, final=e.remaining!=null;
-    const due=final||e.exempt[seat]?0:K().fee(e.cash[seat],e.stage,false,g.sets[seat].includes("J"));
-    const next=e.stage+1, entry=next<=2?K().fee(e.cash[seat],next,true,false):0;
-    const labels={deposit:"입금",rent:"임대료",debt:"채권 회수",bday:"생일 축하",stage:"단계 전환",fee:"정기 회수",airport:"공항"};
+    const labels={deposit:"입금",rent:"임대료",debt:"채권 회수",bday:"생일 축하",stage:"단계 전환",fee:"중앙은행",levy:"중앙은행 몫",airport:"공항"};
     const items=e.history.filter(x=>x.seat===seat).reverse().map(x=>
       `<li><span>${x.turn}턴 · ${labels[x.reason]||"거래"}</span><b>${x.delta>0?"+":"−"}$${Math.abs(x.delta)}</b></li>`).join("");
-    return `<div class="cap-ledger"><strong>${final?"FINAL ROUND":stages[e.stage]} · 예상 정기 회수 $${due}</strong>
-      ${!final && next<=2 ? `<p>현재 잔액 기준 · ${stages[next]} 진입 시 −${entry}</p>` : ""}
-      <p>${e.draft?"합계 3세트 호황기 · 합계 6세트 또는 한 명 4세트 과열기":"합계 2세트 호황기 · 합계 4세트 또는 한 명 3세트 과열기"}</p>
-      <p>$10 초과분만 회수 · 진입 20/30% · 정기 10/15% (최대 $3/$5) · 진입 후 첫 턴 면제</p>
-      <p>공항 완성 시 상대 턴마다 $1 · 인프라 완성 시 정기 회수 $1 감면</p>
-      <p>두 번째 덱 소진 후 각자 한 턴 · 세트 → 현금 → 건물 → 부동산 장수 순</p>
-      <p>회수 누계 $${e.collected} · 재발행 $${e.issued} · ${e.recycled?"재셔플 완료":"재셔플 1회 남음"}</p>
+    return `<div class="cap-ledger">${final?"<strong>FINAL ROUND</strong>":stageRules(g)}
+      <p>공항 완성: 상대 차례마다 $1 받기 · 인프라 완성: 은행에 안 냄</p>
+      <p>5세트를 채우면 상대에게 마지막 한 턴 · 지키면 승리, 둘 다 5세트면 아래 순서로</p>
+      <p>두 번째 덱이 떨어지면 각자 한 턴 · 세트 → 현금 → 건물 → 부동산 장수 순</p>
       <ul>${items||"<li>거래 내역이 없어요</li>"}</ul></div>`;
   }
+  // 장기전에서 5세트를 채우고 상대의 마지막 한 턴을 기다리는 사람(없으면 null)
+  function last5(g) { const i = g.phase === "play" && g.economy?.draft ? g.sets.findIndex((x) => x.length >= K().modeOf(g).setsToWin) : -1; return i < 0 ? null : i; }
+  // 단계 규칙 한 장 — 두 사람에게 똑같음, 지금 단계만 밝게(사용자 2026-12-22 규칙 재정비). 금고 안에 보임
+  function stageRules(g) {
+    const R = K().RULES, now = g.economy.stage;
+    const row = (i, when) => `<div class="cap-srule${i === now ? " is-now" : ""}"><b>${stages[i]}</b><small>${when}</small><ul>
+      ${stageLines(i).map((x) => `<li>${x}</li>`).join("")}<li>채권 · 생일은 $${R.levy[i]} 더 내고, 그만큼은 은행으로</li></ul></div>`;
+    return `<div class="cap-srules">${row(1, "둘이 합쳐 3세트")}${row(2, "합쳐 6세트 · 한 명이 4세트")}</div>`;
+  }
+  const stageLines = (i) => [`차례마다 $${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[i]}%를 은행에`].concat(i === 2 ? [`한 턴에 ${K().RULES.stagePlays[2]}번 · 완성 세트도 강탈 · 맞교환`] : []);
   function openVault(seat) {
     const g = G(), d = S.layer.querySelector("[data-dlg]");
     if (!g || !d) return;
@@ -1405,7 +1407,9 @@
         const market=fresh.filter(e=>["stage","finalRound","reshuffle"].includes(e.type)).pop();
         if (market && g.economy && !(market.type==="stage" && g.turn?.reserve)) flash(describe(market,g),3200);
         const up=fresh.filter(e=>e.type==="stage").pop();
-        if (up && g.economy) S.stageQ=up.stage;   // 단계 전환 연출 — 중앙은행 회수 화면이 끝난 뒤 띄움(stageFx)
+        if (up && g.economy) S.stageQ=up.stage;   // 단계 전환 연출(stageFx)
+        const razed=fresh.some(e=>e.type==="raze" && e.seat===g.me), next=S.razeFor;
+        if (razed) { S.razeFor=null; if (next!=null) setTimeout(()=>{ const v=S && S.layer && G(); if (v && v.phase==="play" && v.turn.seat===v.me && !v.pending && v.turn.left>0 && v.hand.includes(next)) handSheet(next); },700); }
         const airport=fresh.find(x=>x.type==="airport");
         if(airport && !g.turn?.reserve) flash(describe(airport,g),1500);
       }
@@ -1532,7 +1536,7 @@
     if (S.fdrag && S.fdrag.on) { S.redraw = 1; return; }   // 판 위 부동산을 끄는 동안은 다시 그리지 않음(끝나면 그림)
     S.redraw = 0;
     S.seenNext = { ready: 1 }; S.wildNext = {};
-    if (S.aim && !(g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && g.hand.includes(S.aim.id))) S.aim = null;
+    if (S.aim && !(g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && (S.aim.act === "raze" || g.hand.includes(S.aim.id)))) S.aim = null;
     S.layer.dataset.stage=g.economy ? String(g.economy.stage) : "";
     if (!g.economy || g.phase!=="play") S.stageQ=null;
     if (!g.economy) S.tone=null;
@@ -1568,11 +1572,12 @@
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
     const name=["성장기","호황기","과열기"][stage];
-    node.innerHTML=`${stage ? "<u></u>" : ""}<b>${name}</b>`;
+    // 무엇이 달라졌는지 두 줄
+    node.innerHTML=`${stage ? "<u></u>" : ""}<b>${name}</b>${stage ? `<p>${stageLines(stage).reverse().map((x)=>`<span>${x}</span>`).join("")}</p>` : ""}`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
     S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); if (JJ.capitalAura) JJ.capitalAura.run(S.layer); },reduced?0:700);
-    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?1600:2500);
+    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?2400:3400);
   }
   // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
   // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 자리에 앉음(뒤집기 · 돌기 없음, 상대 화면은 뒷면 그대로).
@@ -1767,7 +1772,7 @@
     pane.setAttribute("role","status");
     const seats=[0,1].filter(i=>fx.amounts[i]>0);
     const rows=seats.map(i=>`<div><span>${esc(nameOf(g,i))}</span><strong>−${fx.amounts[i]}</strong><span>${fx.before[i]} → $<b data-count="${i}">${fx.before[i]-fx.amounts[i]}</b></span></div>`).join("");
-    pane.innerHTML=`<header>${stages[stage]}${entry?" 진입":""} · 중앙은행 ${entry?"특별":"정기"} 회수</header>
+    pane.innerHTML=`<header>${stages[stage]}${entry?" 진입":""} · ${g.economy.draft?`$${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[stage]}%`:`중앙은행 ${entry?"특별":"정기"} 회수`}</header>
       <img src="${BANK_ART}" alt="MÉMOIRE CENTRAL BANK">
       <section>${rows}</section>
       ${fx.airport?`<small>공항 이용료 별도 · ${esc(nameOf(g,g.turn.seat))} → ${esc(nameOf(g,1-g.turn.seat))} $1</small>`:""}`;
@@ -1923,7 +1928,7 @@
     // 톱니 메뉴: 톱니로 열고 닫음 · 메뉴 밖을 누르면 닫힘(그 누르기는 그대로 처리)
     if (S && e.target.closest("[data-menu]")) { S.menu = !S.menu; snd("pick"); draw(); return; }
     if (S && S.menu && !e.target.closest(".cap-menu__panel")) { S.menu = false; draw(); }
-    if (S && S.aim && G()) {
+    if (S && S.aim && G() && !e.target.closest("[data-dlg]")) {
       // 대상 고르기 중: 판의 부동산 누르기 = 고름 · 손패 = 그만두고 그 카드 · 빈 판은 그대로
       if (e.target.closest("[data-aim-cancel]")) { aimCancel(); return; }
       const f = e.target.closest(".cap-field [data-card]");
@@ -1958,6 +1963,13 @@
     if (t.matches("[data-again-play]")) { landscape(); closeSheet(); S.open = false; S.autoOpen = false; draw(); const b = S.root.querySelector("[data-again]"); if (b) again(b); return; }   // 승패 화면 「한 판 더」 = 로비의 「다시 한 판」
     if (t.matches("[data-close-play]")) { releaseScreen(); closeSheet(); S.open = false; S.autoOpen = false; S.menu = false; draw(); return; }
     if (t.matches("[data-dlg-close]")) { closeSheet(); return; }
+    if (t.matches(".cap-grp__x")) { S.razeFor = null; snd("pick"); return razeAsk(t.dataset.razeOne); }
+    if (t.matches("[data-raze-no]")) { snd("nope"); return closeSheet(); }
+    if (t.matches("[data-raze-yes]")) {
+      if (Date.now() - S.razeAt < 350) return;   // 도시를 두 번 톡톡 누른 것이 확인으로 이어지지 않게
+      S.aim = null; closeSheet();
+      return send({ t: "raze", group: t.dataset.razeYes });
+    }
     if (t.matches("[data-pick-cancel]")) { cancelPick(t); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
     if (t.matches("[data-music]")) { openTunes(); return; }
@@ -1985,6 +1997,7 @@
     if (t.matches("[data-opt]")) {
       const it = S.sheet && S.sheet[Number(t.dataset.opt)];
       if (it && it[1] && it[1].t === "aim") { S.sheet = null; closeSheet(); aimStart(it[1]); return; }
+      if (it && it[1] && it[1].t === "raze") return razeStart(it[1].card);
       if (it && it[1]) send(it[1]);   // 먼저 보내야(busy) 창을 닫을 때 놓은 카드가 손패로 되돌아 보이지 않음
       const pk = t.closest(".cap-pick");
       if (pk && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -2024,8 +2037,7 @@
     if (t.dataset.hand) {
       if (S.discard) { S.discard.has(id) ? S.discard.delete(id) : S.discard.add(id); draw(); return; }
       if (!myTurn || g.turn.left <= 0) return openSheet(cname(id), [], "", id);
-      const full = (card(id).kind === "prop" || card(id).kind === "wild") && !K().placeable(g, g.me, card(id));
-      return openSheet(`${cname(id)} · $${card(id).value}`, choices(id), `${g.turn.left}장 더 쓸 수 있어요`, id, full ? [[`판 ${K().RULES.cityMax}칸`, "미완성 도시를 매각하면 놓을 수 있어요"]] : undefined);
+      return handSheet(id);
     }
     if (t.closest(".cap-field")) {
       for (const seat of [g.me, 1 - g.me]) {
@@ -2040,7 +2052,7 @@
    * 판 가운데 띠: 고른 카드 그림 · 취소. 손패의 다른 카드 · 턴종료를 누르면 그만둠. */
   function aimOk(g, id, mine) {
     const gr = g.field[mine ? g.me : 1 - g.me].find((x) => x.cards.includes(id));
-    return !!gr && !gr.complete;
+    return !!gr && (!gr.complete || (S.aim.act !== "raze" && !!K().stageRule(g, "crack")));   // 과열기에는 완성 세트도 강탈 · 맞교환
   }
   function aimStart(cmd, pre) {
     S.aim = Object.assign({ id: cmd.card, act: cmd.act, give: null, take: null }, pre || {});
@@ -2057,6 +2069,11 @@
   }
   function aimTap(id, side) {
     const a = S.aim, g = G(), mine = side === "mine";
+    if (a.act === "raze") {
+      const gr = mine && g.field[g.me].find((x) => x.cards.includes(id));
+      if (!gr || gr.complete) { snd("nope"); JJ.toast(mine ? "완성 세트는 파괴할 수 없어요." : "내 도시를 골라 주세요."); return; }
+      snd("pick"); razeAsk(gr.id); return;
+    }
     if ((mine && a.act !== "swap") || !aimOk(g, id, mine)) { snd("nope"); JJ.toast(mine && a.act !== "swap" ? "상대 부동산을 골라 주세요." : "완성된 세트의 카드는 고를 수 없어요."); return; }
     if (mine) a.give = a.give === id ? null : id; else a.take = a.take === id ? null : id;
     snd("pick");
@@ -2081,7 +2098,7 @@
       const f = tk.querySelector("[data-card]");
       if (!f) return;
       const id = Number(f.dataset.card), mine = !!tk.closest(".cap-mine");
-      const ok = (!mine || a.act === "swap") && aimOk(g, id, mine);
+      const ok = (a.act === "raze" ? mine : !mine || a.act === "swap") && aimOk(g, id, mine);
       tk.classList.add(ok ? "is-aim-ok" : "is-aim-off");
       if (id === a.give || id === a.take) tk.classList.add("is-aim-sel");
     });
@@ -2090,6 +2107,8 @@
   }
   function aimHtml(g) {
     const a = S.aim, sw = a.act === "swap";
+    if (a.act === "raze") return `<div class="cap-aim is-raze" role="status" aria-live="polite"><b class="cap-aim__t">파괴할 도시를 누르세요</b>
+      <button class="cap-aim__x" type="button" data-aim-cancel aria-label="취소"><b>×</b></button></div>`;
     const art = (id) => {
       const gr = g.field[0].concat(g.field[1]).find((x) => x.cards.includes(id));
       const p = card(id).kind === "prop" && CC() ? CC().of(K(), id) : null;
@@ -2100,6 +2119,37 @@
       <b class="cap-aim__t">${sw ? "맞교환" : "강탈"}</b>
       ${sw ? slot(a.give, "내 것", "is-give") + `<i class="cap-aim__arrow" aria-hidden="true">${IC.swap}</i>` : ""}${slot(a.take, sw ? "상대 것" : "고르기", "is-take")}
       <button class="cap-aim__x" type="button" data-aim-cancel aria-label="취소"><b>×</b></button></div>`;
+  }
+
+  /* ---------- 도시 파괴 (장기전 7칸, 사용자 2026-12-22 「행동 소비해서 파괴 · 쉽게 알 수 있게 · 재확인」) ----------
+   * 들어가는 길 셋: 판이 다 차면 내 도시 오른쪽 위 작은 × · 놓을 곳 없는 카드의 「파괴 후 놓기」 · 내 도시를 크게 본 화면.
+   * 어디서 시작해도 razeAsk 창에서 없어질 카드를 보고 한 번 더 눌러야 실행. S.razeFor = 파괴한 뒤 이어서 놓을 손패 카드. */
+  function canRaze(g) {
+    return g.mode === "long" && g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending && g.turn.left > 0 && !(g.economy && g.economy.remaining != null) && g.field[g.me].some((x) => !x.complete);
+  }
+  function razeStart(id) {
+    S.razeFor = id == null ? null : id;
+    S.aim = { act: "raze", id: null };
+    closeSheet(); snd("pick"); draw();
+  }
+  function razeAsk(gid) {
+    const g = G(), gr = g && canRaze(g) && g.field[g.me].find((x) => x.id === gid), d = S.layer.querySelector("[data-dlg]");
+    if (!gr || !d) return closeSheet();
+    S.sheet = []; S.razeAt = Date.now();
+    d.className = "cap-dlg cap-dlg--pick";
+    d.innerHTML = `<div class="cap-ask cap-ask--raze" role="alertdialog" aria-label="${esc(colorName(gr.color))} 파괴 확인">
+      <p class="cap-ask__t">${esc(eul(colorName(gr.color)))} 정말 파괴할까요?</p>
+      <div class="cap-ask__cards" style="--n:${gr.cards.length}">${gr.cards.map((x) => face(x, { tag: "span", color: gr.color })).join("")}</div>
+      <p class="cap-ask__s">${gr.cards.length}장이 버려져요 · 행동 1번</p>
+      <div class="cap-ask__row"><button class="cap-ask__no" type="button" data-raze-no>취소</button><button class="cap-ask__yes" type="button" data-raze-yes="${esc(gid)}">파괴하기</button></div></div>`;
+    if (!d.open) d.showModal();
+  }
+  // 손패 카드 누르기 = 쓸 수 있는 선택 창
+  function handSheet(id) {
+    const g = G(), full = (card(id).kind === "prop" || card(id).kind === "wild") && !K().placeable(g, g.me, card(id));
+    const list = choices(id);
+    if (full && canRaze(g)) list.push(["도시 파괴하고 놓기", { t: "raze", card: id }]);
+    openSheet(`${cname(id)} · $${card(id).value}`, list, `${g.turn.left}장 더 쓸 수 있어요`, id);
   }
 
   /* ---------- 내 부동산 자리 = 내가 정함 (사용자 2026-12-20 「부동산 위치도 내가 정할 수 있게 · 인터렉티브하게」) ----------
@@ -2686,7 +2736,8 @@
     render(params) {
       const alone = !!(params && params.game === "solo");
       return `<section class="cap container pg-sec" data-pg-sec="capital">
-        <header class="cap-head"><div><p class="cap-head__k"><a href="#/playroom" aria-label="놀이 공간으로">PLAY</a> · CAPITAL DEAL</p><h1 class="cap-head__t">캐피탈 딜</h1></div>
+        <header class="cap-head"><a class="cap-back" href="#/playroom" aria-label="놀이 공간으로"><span aria-hidden="true">‹</span></a><div><p class="cap-head__k"><a href="#/playroom" aria-label="놀이 공간으로">PLAY</a> · CAPITAL DEAL</p><h1 class="cap-head__t">캐피탈 딜</h1></div>
+          <nav class="cap-tabs" aria-label="상대"><a href="#/play"${alone ? "" : ' aria-current="page"'}>둘이 하기</a><a href="#/play/solo"${alone ? ' aria-current="page"' : ""}>혼자 하기</a></nav>
           <div class="cap-head__voice">${JJ.capitalPush && !alone ? JJ.capitalPush.html() : ""}${musicBtn("cap-head__music")}${JJ.capitalVoice && !alone ? JJ.capitalVoice.html() : ""}</div></header>
         ${JJ.capitalVoice && !alone ? JJ.capitalVoice.bar("lobby") : ""}
         <div class="cap-lobbybox" data-cap-lobby></div></section>`;
@@ -2719,7 +2770,7 @@
         l.id = "cap-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Cinzel:wght@600;700&display=swap";
         document.head.appendChild(l);
       }
-      document.documentElement.classList.add("is-capital");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
+      document.documentElement.classList.add("is-capital", "is-cap-lobby");   // 로비: 꼬리말 · 추억 + 단추 숨김(v6.0.2)
       if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(true);   // 게임 중에는 로그인 표를 조용히 새로 받아 둠(v6.5.1, cloud.js)
       if (JJ.capitalJuice) JJ.capitalJuice.bind({ game: G, draw: () => draw(), send: (k) => net().call("cmd", { cmd: { t: "emote", k } }).then((rv) => apply(rv)).catch(() => {}) });
       draw();
@@ -2728,7 +2779,7 @@
         releaseScreen(); stopReserve();
         if (JJ.capitalJuice) JJ.capitalJuice.unbind();
         if (JJ.cloud && JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
-        document.documentElement.classList.remove("is-capital");
+        document.documentElement.classList.remove("is-capital", "is-cap-lobby");
         root.removeEventListener("click", onLobby);
         root.removeEventListener("toggle", onTog, true);
         document.removeEventListener("visibilitychange", onVis);

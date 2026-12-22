@@ -938,12 +938,36 @@ ok("장기전 4세트는 계속, 5세트는 승리. 기본형 만능은 장기�
     }
     const target=g.field[a].at(-1),id=target.cards.pop();g.hands[a].push(id);
     C.apply(g,a,{t:"play",card:id,as:"prop",group:target.id},1);
+    // 5세트를 채워도 상대의 한 턴을 기다림(사용자 2026-12-22 「시타델처럼」) — 지키면 승리
+    assert.strictEqual(g.phase,"play");
+    assert.strictEqual(g.log.some(e=>e.type==="lastTurn"),n===5);
+    const pass=()=>{ const s=g.turn.seat,t=2+g.turn.n; C.apply(g,s,{t:"end",discard:g.hands[s].slice(9)},t); if(g.pending) C.apply(g,1-s,{t:"choose",cards:g.pending.cards.slice(0,2)},t); };
+    pass();assert.strictEqual(g.phase,"play");
+    pass();
     assert.strictEqual(g.phase,n===5?"over":"play");
+    assert.strictEqual(g.winner,n===5?a:null);
     assert.ok(C.census(g).ok);
   }
 });
 
 
+ok("장기전 마지막 턴 · 둘 다 5세트면 점수, 세트가 깨지면 이어짐",()=>{
+  for(const kind of ["both","broken"]){
+    const {g,a,b,take,set,end}=longFixture();
+    for(const c of "ABCDE") set(a,c);
+    g.economy.stage=2;g.economy.cash=[5,5];g.economy.cash[b]=9;
+    end(1);assert.strictEqual(g.phase,"play");
+    if(kind==="both") for(const c of "FGHIJ") set(b,c);
+    if(kind==="broken"){
+      const id=take(c=>c.act==="steal");g.hands[b].push(id);
+      C.apply(g,b,{t:"play",as:"action",card:id,take:g.field[a][0].cards[0]},2);C.tick(g,30000);
+    }
+    end(30001);
+    assert.strictEqual(g.phase,kind==="both"?"over":"play");
+    if(kind==="both"){ assert.strictEqual(g.winner,b);assert.strictEqual(g.economy.reason,"cash"); }
+    assert.ok(C.census(g).ok);
+  }
+});
 ok("장기전 40판 · 양쪽 시점, 카드 보존, 재접속, 정상 종료", () => {
   let final=0, turns=0, hot=0, firstWins=0, cash=0, samples=0;
   for(let k=1;k<=40;k++){
@@ -1006,17 +1030,15 @@ ok("LONG · 구성, 소액 결제, 초과분 회수와 면제, 공항과 인프�
   assert.strictEqual(C.fee(10,2,true,false),0);
   assert.strictEqual(C.fee(100,2,false,false),5);
   assert.strictEqual(C.fee(100,1,false,true),2);
+  // 합쳐 3세트 = 호황기: 차례 시작에 $10 넘는 돈의 30%(올림), 인프라를 완성한 쪽은 안 냄. 공항은 $1 이 따로 옮겨 감
   set(a,"I");set(b,"J");set(b,"B");
-  e.cash[a]=35;e.cash[b]=13;
+  e.cash[a]=35;e.cash[b]=33;
   end();
   assert.strictEqual(e.stage,1);
-  assert.strictEqual(e.cash[a],31);
-  assert.strictEqual(e.cash[b],11);
-  assert.strictEqual(e.collected,6);
-  end(2);assert.strictEqual(e.cash[a],31);
-  end(3);assert.strictEqual(e.cash[b],10);
-  assert.strictEqual(e.cash[a],32);
-  end(4);assert.strictEqual(e.cash[a],29);
+  assert.deepStrictEqual([e.cash[a],e.cash[b],e.collected],[36,32,0]);
+  end(2);assert.deepStrictEqual([e.cash[a],e.collected],[36-8,8]);
+  e.stage=2;end(3);end(4);
+  assert.strictEqual(e.cash[a],29-8);
   assert.ok(C.census(g).ok);
 });
 ok("LONG · 은행 입금은 덱에서 격리, 방어 종료 후 정확히 청구",()=>{
@@ -1054,7 +1076,7 @@ ok("LONG · 현금 부족분만 자산 지불, 두 배 중첩 금지",()=>{
 ok("LONG · 재발행 한도와 한 번의 재셔플, 마지막 두 턴과 현금 우선 정산",()=>{
   for(const tie of [true,false]){
     const {g,a,b,take,end}=longFixture(), e=g.economy;
-    e.collected=17;e.stage=2;e.cash[a]=20;e.cash[b]=tie?20:21;
+    e.collected=17;e.stage=2;e.cash[a]=20;e.cash[b]=tie?20:23;
     e.exempt=[true,true];
     g.vault.push(take(c=>c.kind==="cash"&&c.value===5),take(c=>c.kind==="cash"&&c.value===10));
     g.discard.push(...g.deck.splice(0,g.deck.length-5));
@@ -1133,7 +1155,7 @@ ok("생일 축하 두 모드 · 무자산도 한 장, 보험·거래 거부 시 
     assert.ok(C.census(g).ok);
   }
 });
-ok("장기전 공격·방어 구성과 경제 단계별 채권 회수",()=>{
+ok("장기전 공격·방어 구성과 단계별 중앙은행 몫",()=>{
   for(const stage of [0,1,2]){
     const {g,a,b,take}=longFixture();
     for(const [act,n] of Object.entries({steal:6,swap:5,buyout:3,no:4,guard:3,draw2:12}))
@@ -1143,34 +1165,54 @@ ok("장기전 공격·방어 구성과 경제 단계별 채권 회수",()=>{
     g.hands[a].push(id);
     C.apply(g,a,{t:"play",as:"action",card:id},1);
     C.tick(g,30000);
-    assert.strictEqual(g.economy.cash[a],5+stage);
-    assert.strictEqual(g.economy.cash[b],15-stage);
+    // 받는 사람은 원래 금액만, 늘어난 만큼은 중앙은행(사용자 2026-12-22)
+    assert.strictEqual(g.economy.cash[a],5);
+    assert.strictEqual(g.economy.cash[b],15-[0,1,2][stage]);
+    assert.strictEqual(g.economy.collected,[0,1,2][stage]);
   }
 });
-ok("중앙은행 · 양쪽 공개, 공항 분리, 정산 후 선택 시간 보장",()=>{
-  for(const stage of [0,1,2]){
-    const {g,a,b,set,take}=longFixture();
-    set(a,"I");set(a,"B");set(b,"A");
+ok("중앙은행 · 차례 시작 회수를 양쪽에 공개, 공항 분리, 정산 후 선택 시간 보장",()=>{
+  const {g,a,b,set,take}=longFixture();
+  set(a,"I");set(a,"B");set(b,"A");
+  g.economy.cash=[30,30];
+  g.hands[b].push(take(c=>c.kind==="cash"));
+  C.apply(g,a,{t:"end"},100);
+  const fx=g.turn.reserve;
+  assert.deepStrictEqual(C.view(g,a,101).turn.reserve,C.view(g,b,101).turn.reserve);
+  assert.strictEqual(fx.duration,1500);
+  assert.strictEqual(fx.airport,1);
+  assert.strictEqual(fx.amounts[b],6);
+  assert.strictEqual(g.economy.cash[b],23);
+  assert.strictEqual(g.pending.deadline,fx.until+15000);
+  assert.throws(()=>C.apply(g,b,{t:"choose",cards:g.pending.cards.slice(0,2)},101),/중앙은행/);
+  C.apply(g,b,{t:"choose",cards:g.pending.cards.slice(0,2)},fx.until);
+  const f=longFixture();
+  f.set(f.a,"I");f.g.economy.cash=[5,5];f.end();
+  assert.ok(!f.g.turn.reserve);
+});
+ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · 완성 세트 강탈",()=>{
+  for(const stage of [0,1,2]) for(const ahead of [true,false]){
+    const {g,a,b,take,set}=longFixture();
     g.economy.stage=stage;
-    g.economy.cash=[30,30];
-    g.hands[b].push(take(c=>c.kind==="cash"));
-    C.apply(g,a,{t:"end"},100);
-    const fx=g.turn.reserve;
-    assert.deepStrictEqual(C.view(g,a,101).turn.reserve,C.view(g,b,101).turn.reserve);
-    assert.strictEqual(fx.duration,stage?1500:2500);
-    assert.strictEqual(fx.airport,1);
-    assert.strictEqual(fx.before[b]-fx.amounts[b]-1,g.economy.cash[b]);
-    assert.strictEqual(g.pending.deadline,fx.until+15000);
-    const cmd={t:"choose",cards:g.pending.cards.slice(0,2)};
-    assert.throws(()=>C.apply(g,b,cmd,101),/중앙은행/);
-    C.apply(g,b,cmd,fx.until);
-    assert.strictEqual(g.turn.deadline,fx.until+C.RULES.turnMs);
+    set(ahead?b:a,"A");
+    const keep=take(c=>c.kind==="cash");g.hands[b].push(keep);
+    C.apply(g,a,{t:"end"},1);
+    assert.strictEqual(g.pending.kind,"draft");
+    assert.strictEqual(C.view(g,b,2).turn.left,stage===2?4:3);
   }
-  const {g,a,end,set}=longFixture();
-  set(a,"I");g.economy.cash=[5,5];end();
-  assert.ok(!g.turn.reserve);
+  for(const stage of [1,2]) for(const act of ["steal","swap"]){
+    const {g,a,b,take,set}=longFixture();
+    g.economy.stage=stage;set(b,"A");set(a,"B");
+    const id=take(c=>c.act===act);g.hands[a].push(id);
+    const cmd={t:"play",as:"action",card:id,take:g.field[b][0].cards[0],give:g.field[a][0].cards[0]};
+    if(stage===1){ assert.throws(()=>C.apply(g,a,cmd,1),/미완성/);continue; }
+    C.apply(g,a,cmd,1);C.tick(g,30000);
+    assert.ok(g.field[a].some(x=>x.cards.includes(cmd.take)));
+    assert.strictEqual(C.view(g,a,30001).sets[b].length,0);
+    assert.ok(C.census(g).ok);
+  }
 });
-ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",()=>{
+ok("LONG · 도시 7종 제한 · 파괴 · 받은 8종째 카드는 손패로",()=>{
   const {g,a,b,take}=longFixture(), e=g.economy;
   const seven=["A","B","C","D","E","F","G"];
   const one=(seat,color)=>{ const id=take(c=>c.kind==="prop"&&c.color===color); g.field[seat].push({id:"o"+seat+color,color,cards:[id],house:null,hotel:null,long2:true,shortSet:true}); return id; };
@@ -1188,17 +1230,18 @@ ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",
   const before=C.balance(g,a);
   C.apply(g,a,{t:"play",as:"bank",card:h},3);
   assert.strictEqual(C.balance(g,a),before+card(h).value);
-  // 매각: 미완성 도시 통째로 은행 · 행동 1번 · 완성 세트는 불가
+  // 파괴: 미완성 도시를 통째로 버린 덱에(돈은 그대로) · 행동 1번 · 완성 세트는 불가
   g.turn.plays=0;
-  const grp=g.field[a].find(x=>x.color==="C"), val=grp.cards.reduce((n,id)=>n+card(id).value,0), cash=C.balance(g,a);
-  C.apply(g,a,{t:"sell",group:grp.id},4);
-  assert.strictEqual(C.balance(g,a),cash+val);
+  const grp=g.field[a].find(x=>x.color==="C"), cash=C.balance(g,a);
+  C.apply(g,a,{t:"raze",group:grp.id},4);
+  assert.strictEqual(C.balance(g,a),cash);
+  assert.ok(grp.cards.every(id=>g.discard.includes(id)));
   assert.strictEqual(g.turn.plays,1);
   assert.ok(!g.field[a].some(x=>x.color==="C"));
   assert.strictEqual(C.cityTypes(g,a).length,6);
   const done=g.field[a].find(x=>x.color==="A");
   while(!C.complete(done)) done.cards.push(take(c=>c.kind==="prop"&&c.color==="A"));
-  assert.throws(()=>C.apply(g,a,{t:"sell",group:done.id},5),/완성/);
+  assert.throws(()=>C.apply(g,a,{t:"raze",group:done.id},5),/완성/);
   // 다시 7종 → 강탈로 받은 8종째 카드는 손패로
   one(a,"K");
   const mine=one(b,"N"), steal=take(c=>c.act==="steal");
@@ -1210,7 +1253,7 @@ ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",
   assert.strictEqual(g.hands[a].length,hand);
   assert.ok(!g.field[a].some(x=>x.cards.includes(mine)));
   assert.ok(g.log.some(x=>x.type==="toHand"&&x.card===mine));
-  // 기본전은 그대로: 매각 없음
+  // 기본전은 그대로: 파괴 없음
   assert.ok(C.census(g).ok);
   const cg=C.create([J,O],5,0,"c","classic");
   assert.ok(C.roomFor(cg,0,"Z"));
