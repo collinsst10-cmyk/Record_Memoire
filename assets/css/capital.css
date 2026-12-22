@@ -33,7 +33,7 @@
 .cap-empty { margin: 0; color: var(--c-muted); font-size: .85rem; }
 
 /* ---------- 경기 화면 (전체 덮기) ---------- */
-html.is-capital-play { --jj-edge: var(--cloud-puff); overflow: hidden; }
+html.is-capital-play { --jj-edge: #2C2019; overflow: hidden; }
 html.is-capital-play body { overflow: hidden; }
 html.is-capital-play .tabbar, html.is-capital-play .fab { visibility: hidden; }
 .cap-play {
@@ -2217,3 +2217,47 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-wd .cap-wd__r b { font-size:calc(var(--cw)*.058); }
 .cap-wd .cap-wd__rent { padding-inline:calc(var(--cw)*.01); }
 .cap-wd .cap-wd__turn { box-shadow:0 0 0 1px #b69861, 0 2px 8px #231a1466; }
+
+/* ==================================================
+ * 혼자 하기 (#play--solo, v6.8 · 2026-12-22) — 상대 카드 세 장. 그림은 사용자 액션 카드 동물(actions/)
+ * ================================================== */
+.cap .cap-foes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2.6vw, 18px); }
+.cap-foe { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cap-foe__card { position: relative; display: block; width: 100%; max-width: 150px; aspect-ratio: 4 / 5; margin-bottom: 8px; border-radius: 12px; overflow: hidden; background: #FBF2DF;
+  box-shadow: 0 0 0 1px rgb(255 247 214 / .3), 0 14px 26px -14px rgb(0 0 0 / .6); opacity: .62; transition: transform 200ms cubic-bezier(.25, 1, .5, 1), box-shadow 200ms ease, opacity 200ms ease; }
+.cap-foe__card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cap-foe__card em { position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 2px 11px; border-radius: 999px; background: rgb(31 58 95 / .92); color: #FFF7D6; font-style: normal; font-size: .74rem; white-space: nowrap; }
+.cap-foe[aria-pressed="true"] .cap-foe__card { opacity: 1; transform: translateY(-5px); box-shadow: 0 0 0 2.5px var(--sunwashed), 0 0 22px rgb(255 224 138 / .4), 0 16px 26px -14px rgb(0 0 0 / .6); }
+.cap-foe[aria-pressed="true"] .cap-foe__card em { background: var(--sunwashed); color: var(--navy); }
+.cap-foe[aria-pressed="true"] .cap-seat__name { color: var(--sunwashed); }
+.cap-foe:disabled { cursor: default; opacity: .45; }
+.cap-foe:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
+@media (max-width: 880px) and (orientation: portrait) { .cap .cap-foe__card { width: min(100%, calc((var(--pg-h, 75svh) - 370px) * .8)); } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .cap .cap-foe__card { width: min(100%, 60px); aspect-ratio: 1; margin-bottom: 0; }
+  .cap .cap-solo { padding-block: 8px; gap: 4px 16px; }
+  .cap .cap-foe { gap: 0; }
+  .cap .cap-foe .cap-seat__rec { font-size: .72rem; line-height: 1.1; }
+  .cap .cap-foe[aria-pressed="true"] .cap-foe__card { transform: none; }
+  .cap .cap-foe__card em { bottom: 3px; padding: 1px 7px; font-size: .64rem; }
+  .cap .cap-foe .cap-seat__name { font-size: .92rem; }
+}
+/* 힌트 단추 · 힌트가 가리키는 카드 */
+.cap-hintbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 13px 0 10px; border: 0; border-radius: 999px; background: #18304E; color: #FFE8A8; box-shadow: 0 0 0 1.5px #B98F42, 0 3px 6px rgb(0 0 0 / .45); font: 700 13px/1 "Gowun Batang", serif; white-space: nowrap; cursor: pointer; transition: opacity 200ms ease; }
+.cap-hintbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-height: 521px) { .cap-play.is-map .cap-flash { top: calc(var(--fr) + var(--ph) + 6px); } }
+.cap-hintbtn:disabled { color: #8D93A0; box-shadow: 0 0 0 1.5px #6B5A3C; cursor: default; }
+.cap-hintbtn { position: relative; }
+.cap-hintbtn::after { content: ""; position: absolute; inset: -8px -4px; }
+@media (max-height: 520px) { .cap-hintbtn { min-height: 28px; } }   /* 맨 위 고정 막대(8px)에 윗선이 가려지지 않게 */
+/* 선공 카드 고르기 = 흰 상자 대신 네이비 판 위에 바로 */
+.cap-play.is-map .cap-first { background: radial-gradient(70% 70% at 50% 50%, rgb(12 24 44 / .9), rgb(8 16 30 / .72)); }
+.cap-play.is-map .cap-first__box { background: none; box-shadow: none; border: 0; max-width: none; }
+.cap-play.is-map .cap-first__t { color: #F3E7C9; font-family: "Gowun Batang", serif; }
+.cap-play.is-map .cap-first__s { color: #C9CFDB; min-height: 1.4em; }
+.cap-play.is-map .cap-first__row { gap: clamp(10px, 1.8vw, 22px); }
+.cap-play.is-map .cap-first__card { --ch: clamp(110px, 40vh, 240px); transition: transform 180ms ease; }
+@media (hover: hover) { .cap-play.is-map .cap-first__card:not(:disabled):hover { transform: translateY(-8px); } }
+.cap-play.is-map .cap-slot:has(.is-hint) { z-index: 9; transform: translateY(-20%) scale(1.08); }
+.cap-play.is-map .cap-hand .cap-card.is-hint[data-hand] { box-shadow: 0 0 0 2.5px #FFE08A, 0 0 26px 7px rgb(255 224 138 / .6), 0 14px 26px rgb(0 0 0 / .55); }
+@media (prefers-reduced-motion: reduce) { .cap-foe__card { transition: none; } }
