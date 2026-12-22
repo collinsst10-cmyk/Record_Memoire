@@ -8,11 +8,11 @@
 window.JJ = window.JJ || {};
 JJ.views = JJ.views || {};
 JJ.views.farm = (function () {
-  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261222-farm2";
+  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm4";
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
   const store = { get(k) { try { return localStorage.getItem("jj.farm." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.farm." + k, v); } catch (e) {} } };
   const pic = (k, c) => `<img class="${c || "fm-i"}" src="assets/farm/icons/${k === "bee" ? "beehive" : k}.webp${V}" alt="" decoding="async" draggable="false">`;
-  const nameOf = (k) => (E.item(k) || E.DECO[k] || E.SHOPS[k] || E.ANIMALS[k] || E.DISHES[k] || E.GUESTS[k] || {}).name || k;
+  const nameOf = (k) => (E.item(k) || E.DECO[k] || E.SHOPS[k] || E.ANIMALS[k] || E.DISHES[k] || E.GUESTS[k] || E.FURN[k] || E.TREES[k] || {}).name || k;
   const coin = (n) => `<span class="fm-n">${pic("coin")}${n.toLocaleString()}</span>`;
   const love = (n) => `<span class="fm-n">${pic("heart")}${n}</span>`;
   // 받침에 따라 을/를 · 이/가
@@ -38,7 +38,7 @@ JJ.views.farm = (function () {
     const box = root.querySelector(".fm"), $ = (s) => box.querySelector(s);
     const names = JJ.config.people.slice(0, 2);
     let me = seatOf(), S = null, prev = null, scene = null, net = null, dead = false, online = false;
-    let seed = "", mode = "", sheet = "", arg = null, pickItem = "", tab = "", fishT = 0, fishOn = 0, stroke = "", qty = 1, menu = null, inside = false, over = 0, askTab = "order", lookTab = "prop", bookPick = "", lvSeen = 0, told = false;
+    let seed = "", mode = "", sheet = "", arg = null, pickItem = "", tab = "", fishT = 0, fishOn = 0, stroke = "", qty = 1, menu = null, inside = false, over = 0, askTab = "order", lookTab = "prop", bookPick = "", lvSeen = 0, told = false, paperTab = "wall", game = null, rained = 0;
     document.documentElement.classList.add("is-farm");
     if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(true);
     const now = () => (net ? net.now() : Date.now());
@@ -62,14 +62,14 @@ JJ.views.farm = (function () {
       const cv = $(".fm-cv");
       const conn = JJ.farmSync.open({
         who: me,
-        onState(s) { prev = S || s; S = s; if (scene) first(); },
+        onState(s) { if (!s.trees) s.trees = []; prev = S || s; S = s; if (scene) first(); },
         onRemote(w, m) { if (scene && prev) show(w, m, prev, S); },
         onOnline(v) { const was = online; online = v; if (scene && S) { scene.sync(S, online); hud(); if (v && !was) tip(`${jo(names[1 - me], "이", "가")} 농장에 왔어요`); } },
         onError(e) { if (!S) fail(e.message); else tip(e.message); },
       });
       net = conn;
       JJ.farmScene.create(cv, {
-        me, now, hour: hourArg(), season: new URLSearchParams(location.search).get("season") || undefined, onTap: tap, canPaint, onPaint: paint, onPaintEnd() { stroke = ""; }, onGhost: ghostBar, onRoom: bubbles,
+        me, now, hour: hourArg(), weather: (JJ.farmSync.local && new URLSearchParams(location.search).get("wx")) || undefined, season: new URLSearchParams(location.search).get("season") || undefined, onTap: tap, canPaint, onPaint: paint, onPaintEnd() { stroke = ""; }, onGhost: ghostBar, onRoom: bubbles,
         onSky(c) { document.documentElement.style.setProperty("--jj-edge", c); box.style.setProperty("--fm-sky", c); },
       }).then((sc) => {
         if (dead) { sc.stop(); return; }
@@ -127,11 +127,37 @@ JJ.views.farm = (function () {
       else if (m.k === "pay") { snd("coin"); const q = a.cafe.run.tables[m.t], g = q && q.g; if (g && E.regOf(b.cafe.reg[g]) > E.regOf(a.cafe.reg[g])) { snd("order"); tip(`${E.GUESTS[g].name} 단골 ${"★".repeat(E.regOf(b.cafe.reg[g]))}`, g); } }
       else if (m.k === "seats" || m.k === "pans" || m.k === "look") snd("wood");
       else if (m.k === "note" && !mine && m.t) { snd("note"); tip(`${names[w]}의 쪽지가 도착했어요`); }
+      else if (m.k === "pick") { const f = a.find.list.find((x) => x.id === m.id); if (!f) return; snd("pop"); scene.fx(f.k, { x: m.at ? m.at[0] : f.x, z: m.at ? m.at[1] : f.z }, 1); if (mine && !a.book[f.k]) found(f.k); }
+      else if (m.k === "balloon" || m.k === "box") { snd("order"); const w0 = b.won, at = m.k === "box" ? [-5, .5, -2.2] : m.at || [0, 3, 0]; scene.burst("spark", at[0], at[1], at[2], 16, .34); scene.burst("heart", at[0], at[1], at[2], 6, .3); if (mine) setTimeout(() => !dead && prize(w0, m.k), 500); else tip(`${jo(names[w], "이", "가")} ${m.k === "box" ? "오늘의 선물을" : "선물 풍선을"} 열었어요`, m.k === "box" ? "giftbox" : "gballoon"); }
+      else if (m.k === "shake") { const t = a.trees.find((x) => x.id === m.id); if (!t) return; const x = E.TREES[t.kind]; snd("harvest"); scene.shake(m.id); scene.fx(x.fruit, { x: t.x, z: t.z + .4 }, x.n); if (mine && !a.book[x.fruit]) found(x.fruit); }
+      else if (m.k === "tree") { snd("wood"); if (mine && !m.id) tip(`${jo(E.TREES[m.kind].name, "을", "를")} 심었어요`, m.kind); }
+      else if (m.k === "ach") { snd("level"); const x = E.ACH.find((q) => q.k === m.a); if (!mine) tip(`도장 「${x.name}」`, x.icon); }
+      else if (m.k === "furn" || m.k === "unfurn" || m.k === "paper") { snd("wood"); const rm = scene.room(); if (rm && rm.cheer && m.k !== "unfurn") rm.cheer(); }
+      else if (m.k === "play" && !mine) tip(`${jo(names[w], "이", "가")} ${jo(E.GAMES[m.g].name, "을", "를")} 했어요`, E.GAMES[m.g].icon);
       else if (m.k === "adopt") { snd("order"); const n = b.animals[b.animals.length - 1]; if (mine) tip(`${jo(nameOf(n.kind), "이", "가")} 새 식구가 되었어요`); }
       if (mine) hud();
     }
     const say = (w, t) => scene.say(w, t);
-    const found = (k) => tip(`도감에 「${nameOf(k)}」 등록!`, k);
+    // 풍선 · 선물 상자에서 나온 것
+    function prize(w, by) {
+      if (!w) return; const what = w.k === "coin" ? `${w.n}코인` : w.k === "heart" ? `하트 ${w.n}` : `${nameOf(w.k)} ${w.n}개`;
+      pop(`${pic(w.k === "coin" ? "coin" : w.k === "heart" ? "heart" : w.k, "fm-big")}<h2>${what}</h2><p>${by === "box" ? "오늘의 선물이에요. 내일 또 와요" : "풍선이 선물을 두고 갔어요"}</p>`, [["좋아요", ""]]);
+    }
+    // 놀이: 과일 받기 · 짝 맞추기 (하루에 코인 받는 판 수는 둘이 합쳐 셈)
+    function playAsk() {
+      const lv = E.level(S), l = Math.max(0, E.gamesLeft(S, me, now()));
+      if (lv < E.GAMES.catch.lv) { tip(`${E.GAMES.catch.lv}레벨에 열려요`, "basket"); return; }
+      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b></button>`; }).join("")}</div>`, [["다음에", ""]]);
+    }
+    function playGo(g) {
+      if (game) return; SOUND.play("tap");
+      const o = { who: ["junho", "joan"][me], kinds: Object.keys(E.CROPS).filter((c) => E.CROPS[c].lv <= E.level(S) + 6).concat(["apple", "peach", "egg"]), src: (k) => `assets/farm/icons/${k}.webp${V}`, play: (k) => SOUND.play(k), onQuit() { game = null; }, onEnd(n, miss) {
+        game = null; const paid = E.gamesLeft(S, me, now()) > 0, got = Math.min(n, E.GAMES[g].max);
+        if (!send({ k: "play", g, n })) return; SOUND.play("level");
+        pop(`${pic(E.GAMES[g].icon, "fm-big")}<h2>${g === "match" ? (miss ? `${miss + 8}번 만에 다 찾았어요` : "한 번도 안 틀렸어요!") : `${n}개 받았어요`}</h2><p class="fm-sum">${paid ? pic("coin") + got : ""}</p>${paid ? "" : "<p>오늘 코인은 다 받았어요</p>"}`, [["한 번 더", "play-" + g], ["그만하기", ""]]);
+      } };
+      game = JJ.farmPlay[g](box, o);
+    }
     let tipT = 0;
     function tip(t, icon) { const el = $(".fm-tip"); if (!el) return; el.innerHTML = (icon ? pic(icon) : "") + `<span>${esc(t)}</span>`; el.classList.add("is-on"); clearTimeout(tipT); tipT = setTimeout(() => el.classList.remove("is-on"), 2600); }
 
@@ -145,7 +171,8 @@ JJ.views.farm = (function () {
     function tap(t) {
       SOUND.unlock();
       if (!S || fishOn) return;
-      if (mode === "deco") { if (t && t.type === "deco") { const d = S.deco.find((x) => x.id === t.id); if (d) scene.setPlace({ kind: d.kind, x: d.x, z: d.z, r: d.r, id: d.id }); } return; }
+      if (mode === "deco") { if (t && t.type === "deco") { const d = S.deco.find((x) => x.id === t.id), tr = !d && S.trees.find((x) => x.id === t.id); if (d) scene.setPlace({ kind: d.kind, x: d.x, z: d.z, r: d.r, id: d.id }); else if (tr) scene.setPlace({ kind: "tree_" + tr.kind, x: tr.x, z: tr.z, r: 0, id: tr.id }); } return; }
+      if (t && t.type === "furn") { const f = E.homeOf(S).f.find((x) => x.id === t.id); if (f) { if (mode !== "furn") tray("furn"); scene.room().setGhost({ f: f.k, id: f.id, x: f.x, z: f.z, r: f.r }); } return; }
       if (!t) return;
       if (t.type === "table") { table(t.i); return; }
       if (t.type === "plot") {
@@ -159,7 +186,11 @@ JJ.views.farm = (function () {
         else if (a.kind !== "bee" && a.pet[me] !== E.day(now())) { send({ k: "pet", id: a.id }); say({ animal: a.id }, talkOf(a)); }
         else open("animal", a.id);
       } else if (t.type === "person") { if (t.who === me) say({ animal: "p" + me }, ["오늘도 느긋하게", "뭐부터 해 볼까?", "흙냄새 좋다"][Math.floor(Math.random() * 3)]); else open("note"); }
-      else if (t.type === "house") open("home");
+      else if (t.type === "house") room("home");
+      else if (t.type === "find") send({ k: "pick", id: t.id, at: [t.x, t.z] });
+      else if (t.type === "balloon") send({ k: "balloon", at: scene.balloonAt() });
+      else if (t.type === "box") send({ k: "box" });
+      else if (t.type === "tree") { const tr = S.trees.find((x) => x.id === t.id); if (!tr) return; if (now() >= E.treeAt(tr)) send({ k: "shake", id: tr.id }); else { scene.shake(tr.id); say({ x: tr.x, z: tr.z }, `${left(E.treeAt(tr) - now())} 남았어요`); } }
       else if (t.type === "coop") open("adopt");
       else if (t.type === "board") open("quest");
       else if (t.type === "mail") open("note");
@@ -202,24 +233,25 @@ JJ.views.farm = (function () {
     function hud() {
       const lv = E.level(S), nx = E.nextLevel(S), q = E.mainQuest(S), y = S.notes[1 - me], run = S.cafe && S.cafe.run, all = bulk();
       const fresh = !!y && String(y.at) !== store.get("note" + me), n = orderReady() + dailyReady() + storyReady(), done = q ? Math.min(q.n, E.count(S, q.k)) : 0;
-      const key = [lv, S.hearts, S.coins, online, S.main, done, n, fresh, mode, SOUND.on(), inside, run ? run.done + "/" + run.coins + "/" + run.tip : "", all && !busy ? all[0] + all[1].length : "", $(".fm-tray").hidden].join();
+      const key = [lv, S.hearts, S.coins, online, S.main, done, n, fresh, mode, SOUND.on(), inside, run ? run.done + "/" + run.coins + "/" + run.tip : "", all && !busy ? all[0] + all[1].length : "", $(".fm-tray").hidden, E.achReady(S)].join();
       if (key === hudKey) return; hudKey = key;
-      box.classList.toggle("is-in", inside);
-      $(".fm-lv").innerHTML = `${pic("heart")}<b>${lv}</b><span class="fm-bar"><i style="width:${Math.round((S.hearts - nx.from) / (nx.to - nx.from) * 100)}%"></i></span>`;
+      box.classList.toggle("is-in", !!inside); box.classList.toggle("is-home", inside === "home");
+      $(".fm-lv").innerHTML = `${pic("heart")}<b>${lv}</b><span class="fm-bar"><i style="width:${Math.round((S.hearts - nx.from) / (nx.to - nx.from) * 100)}%"></i></span>${E.achReady(S) ? '<em class="fm-dot"></em>' : ""}`;
       $(".fm-lv").setAttribute("aria-label", `농장 ${lv}레벨, 다음 레벨까지 하트 ${nx.to - S.hearts}`);
       $(".fm-coin").innerHTML = pic("coin") + S.coins.toLocaleString();
       const u = $(".fm-you"); u.classList.toggle("is-on", online); u.innerHTML = pic(["junho", "joan"][1 - me]) + (fresh ? '<em class="fm-dot"></em>' : "<i></i>"); u.setAttribute("aria-label", `${names[1 - me]} 쪽지${fresh ? " 새로 옴" : ""}`);
       $(".fm-snd").innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${SOUND.on() ? '<path d="M15.5 9a4 4 0 010 6M18 6.5a8 8 0 010 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
       const el = $(".fm-quest"), ok = q && done >= q.n;
-      el.hidden = !!mode || (inside ? !run : !q);
-      if (inside && run) el.innerHTML = `<span class="fm-q"><b>손님 ${run.done}/${run.n}</b><em>${pic("coin")}${(run.coins + run.tip).toLocaleString()}</em></span>`;
+      el.hidden = !!mode || (inside === "cafe" ? !run : inside ? true : !q);
+      if (inside === "cafe" && run) el.innerHTML = `<span class="fm-q"><b>손님 ${run.done}/${run.n}</b><em>${pic("coin")}${(run.coins + run.tip).toLocaleString()}</em></span>`;
       else if (q) el.innerHTML = `<button type="button" class="fm-q${ok ? " is-done" : ""}" ${ok ? `data-send='${JSON.stringify({ k: "claim", i: S.main })}'` : 'data-do="guide"'}><b>${esc(q.t)}</b><em>${ok ? `받기 ${pic("coin")}${q.coins}` : q.n > 1 ? `${done}/${q.n}` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>'}</em></button>`;
       const a = $(".fm-all"); a.hidden = !all || busy; if (all) a.innerHTML = `<button type="button" class="fm-b is-gold" data-do="all">${all[0]} <b>${all[1].length}</b></button>`;
       const on = (k) => (k && mode === k) || (k === "seed" && !$(".fm-tray").hidden && !mode);
       const item = ([k, i, t, b, at]) => `<button type="button" class="fm-d${on(k) ? " is-on" : ""}" ${at || `data-dock="${k}"`}>${pic(i)}<span>${t}</span>${b ? `<i class="fm-dot">${b}</i>` : ""}</button>`;
-      const dock = $(".fm-dock"); dock.hidden = inside && !!run;
-      dock.innerHTML = inside ? [["", "cf_piano", "꾸미기", 0, 'data-open="look"'], ["", "frog", "단골", 0, 'data-open="regs"']].map(item).join("") + '<button type="button" class="fm-b fm-open" data-open="menu">영업 준비</button>'
-        : [["seed", "strawberry", "씨앗"], ["barn", "egg", "창고"], ["quest", "board", "부탁", n], ["cafe", "bistro", "음식점"], ["deco", "flowers", "꾸미기"]].map(item).join("");
+      const dock = $(".fm-dock"); dock.hidden = inside === "cafe" && !!run;
+      dock.innerHTML = inside === "home" ? [["furn", "f_sofa", "가구"], ["", "cf_garland", "벽 · 바닥", 0, 'data-open="paper"'], ["", "basket", "놀이", Math.max(0, E.gamesLeft(S, me, now())), 'data-do="play"']].map(item).join("")
+        : inside ? [["", "cf_piano", "꾸미기", 0, 'data-open="look"'], ["", "frog", "단골", 0, 'data-open="regs"']].map(item).join("") + '<button type="button" class="fm-b fm-open" data-open="menu">영업 준비</button>'
+        : [["seed", "strawberry", "씨앗"], ["barn", "egg", "창고"], ["quest", "board", "부탁", n], ["cafe", "bistro", "음식점"], ["house", "f_sofa", "우리 집"], ["deco", "flowers", "꾸미기"]].map(item).join("");
     }
     // 길잡이를 누르면 그 일을 하는 곳을 보여 줌
     function guide(k) {
@@ -247,9 +279,10 @@ JJ.views.farm = (function () {
 
     /* ---------- 음식점 안 ---------- */
     function room(on) {
-      if (on && !S.cafe) { const b = E.SHOPS.bistro, p = scene.AT.bistro; if (E.level(S) < b.lv) tip(`음식점은 ${b.lv}레벨에 열려요`, "bistro"); else { scene.center(p[0] * .8, p[1] * .8, .85); open("build", "bistro"); } return; }
-      if (inside === !!on) return;
-      if (fishOn) pull(false); tray(""); inside = !!on; scene.enter(inside); $(".fm-tables").innerHTML = ""; hudKey = ""; hud();
+      if (on && on !== "home" && !S.cafe) { const b = E.SHOPS.bistro, p = scene.AT.bistro; if (E.level(S) < b.lv) tip(`음식점은 ${b.lv}레벨에 열려요`, "bistro"); else { scene.center(p[0] * .8, p[1] * .8, .85); open("build", "bistro"); } return; }
+      on = on === true ? "cafe" : on || false;
+      if (inside === on) return;
+      if (fishOn) pull(false); tray(""); inside = on; scene.enter(inside); $(".fm-tables").innerHTML = ""; hudKey = ""; hud();
       box.classList.add("is-cut"); setTimeout(() => box.classList.remove("is-cut"), 30);
     }
     const table = (i) => {
@@ -260,6 +293,7 @@ JJ.views.farm = (function () {
     };
     // 식탁 위 풍선: 주문 → 굽는 고리 → 금빛 → 값. 매 장면 자리만 옮기고, 바뀔 때만 다시 그림
     function bubbles(r) {
+      if (r.kind !== "cafe") return;
       const run = S && S.cafe && S.cafe.run, el = $(".fm-tables"), at = now(); if (!run) { if (el.firstChild) el.innerHTML = ""; return; }
       const full = run.tables.filter((t) => t && t.st === 1).length >= S.cafe.pans;
       run.tables.forEach((t, i) => {
@@ -282,8 +316,9 @@ JJ.views.farm = (function () {
     // 씨앗 · 꾸미기 줄
     function tray(k) {
       const el = $(".fm-tray"), lv = E.level(S);
-      mode = k === "deco" ? "deco" : ""; if (k !== "seed") seed = "";
+      mode = k === "deco" || k === "furn" ? k : ""; if (k !== "seed") seed = "";
       scene.setEdit(mode === "deco"); if (mode !== "deco") scene.setPlace(null);
+      const rm = scene.room(); if (rm && rm.setGhost && rm.ghost()) rm.setGhost(null);
       el.hidden = !k; hudKey = ""; hud();
       if (k === "seed") {
         const l = Object.keys(E.CROPS), open = l.filter((c) => E.CROPS[c].lv <= lv), nextLv = Math.min(...l.filter((c) => E.CROPS[c].lv > lv).map((c) => E.CROPS[c].lv));
@@ -292,18 +327,33 @@ JJ.views.farm = (function () {
       } else if (k === "deco") {
         const m = E.month(now()), rank = (d) => (S.gifts[d] ? 0 : E.DECO[d].months ? 1 : 2);
         const l = Object.keys(E.DECO).filter((d) => (E.DECO[d].gift ? S.gifts[d] : E.DECO[d].lv <= lv + 2 && (!E.DECO[d].months || E.DECO[d].months.includes(m)))).sort((a, b) => rank(a) - rank(b));
-        el.innerHTML = `<div class="fm-strip">${l.map((d) => { const x = E.DECO[d], lock = !x.gift && x.lv > lv; return `<${lock ? "span" : `button type="button" data-deco="${d}"`} class="fm-s${lock ? " is-lock" : ""}">${pic(d)}<b>${x.name}</b><span>${x.gift ? "선물 " + S.gifts[d] : lock ? "Lv." + x.lv : pic("coin") + x.cost}</span></${lock ? "span" : "button"}>`; }).join("")}</div>`; if (!store.get("moved")) tip("놓은 장식은 눌러서 옮겨요");
+        const trees = Object.keys(E.TREES).filter((t) => E.TREES[t].lv <= lv + 3).map((t) => { const x = E.TREES[t], n = S.trees.filter((q) => q.kind === t).length, lock = x.lv > lv, full = n >= x.max; return `<${lock || full ? "span" : `button type="button" data-deco="tree_${t}"`} class="fm-s${lock || full ? " is-lock" : ""}">${pic("tree_" + t)}<b>${x.name}</b><span>${lock ? "Lv." + x.lv : full ? `${n}/${x.max}` : pic("coin") + x.cost}</span></${lock || full ? "span" : "button"}>`; }).join("");
+        el.innerHTML = `<div class="fm-strip">${trees}${l.map((d) => { const x = E.DECO[d], lock = !x.gift && x.lv > lv; return `<${lock ? "span" : `button type="button" data-deco="${d}"`} class="fm-s${lock ? " is-lock" : ""}">${pic(d)}<b>${x.name}</b><span>${x.gift ? "선물 " + S.gifts[d] : lock ? "Lv." + x.lv : pic("coin") + x.cost}</span></${lock ? "span" : "button"}>`; }).join("")}</div>`; if (!store.get("moved")) tip("놓은 장식은 눌러서 옮겨요");
+      }
+      else if (k === "furn") {
+        const m = E.month(now()), h = E.homeOf(S), l = Object.keys(E.FURN).filter((f) => h.box[f] || (E.FURN[f].lv <= lv + 2 && (!E.FURN[f].months || E.FURN[f].months.includes(m)))).sort((a, b) => !!h.box[b] - !!h.box[a]);
+        el.innerHTML = `<div class="fm-strip">${l.map((f) => { const x = E.FURN[f], lock = !h.box[f] && x.lv > lv; return `<${lock ? "span" : `button type="button" data-furn="${f}"`} class="fm-s${lock ? " is-lock" : ""}">${pic(f)}<b>${x.name}</b><span>${h.box[f] ? "보관 " + h.box[f] : lock ? "Lv." + x.lv : pic("coin") + x.cost}</span></${lock ? "span" : "button"}>`; }).join("")}</div>`; if (!store.get("furned")) tip("놓은 가구는 눌러서 옮겨요");
       }
       const sel = k && el.querySelector(".is-on"), row = k && el.querySelector(".fm-strip"); if (sel) row.scrollLeft = sel.offsetLeft - row.offsetLeft - (row.clientWidth - sel.offsetWidth) / 2;
     }
     const about = () => `<p class="fm-about">${esc(E.CROPS[seed].trait)}</p>`;
     function ghostBar(g) {
-      const el = $(".fm-tray"), d = E.DECO[g.kind];
-      el.innerHTML = `<div class="fm-ghost"><b>${g.ok ? d.name : "여기에는 놓을 수 없어요"}</b><div class="fm-row"><button type="button" class="fm-b is-line" data-do="g-x">취소</button><button type="button" class="fm-b is-line" data-do="g-r">돌리기</button>${g.id ? `<button type="button" class="fm-b is-line" data-do="g-del">치우기</button>` : ""}<button type="button" class="fm-b" data-do="g-ok"${g.ok ? "" : " disabled"}>${g.id ? "여기로" : d.gift ? "놓기" : "놓기 " + coin(d.cost)}</button></div></div>`;
+      const el = $(".fm-tray"), tr = !g.f && g.kind.startsWith("tree_") && E.TREES[g.kind.slice(5)], fu = g.f && E.FURN[g.f], d = fu ? { name: fu.name, cost: fu.cost, gift: !!E.homeOf(S).box[g.f] } : tr || E.DECO[g.kind];
+      el.innerHTML = `<div class="fm-ghost"><b>${g.ok ? d.name : "여기에는 놓을 수 없어요"}</b><div class="fm-row"><button type="button" class="fm-b is-line" data-do="g-x">취소</button>${tr ? "" : '<button type="button" class="fm-b is-line" data-do="g-r">돌리기</button>'}${g.id && !tr ? `<button type="button" class="fm-b is-line" data-do="g-del">${fu ? "넣기" : "치우기"}</button>` : ""}<button type="button" class="fm-b" data-do="g-ok"${g.ok ? "" : " disabled"}>${g.id ? "여기로" : d.gift ? "놓기" : "놓기 " + coin(d.cost)}</button></div></div>`;
     }
     function ghostDo(k) {
+      const rm = scene.room();
+      if (rm && rm.setGhost) {   // 우리 집 가구
+        const g = rm.ghost(); if (!g) return;
+        if (k === "g-r") { rm.rotate(); return; }
+        store.set("furned", 1);
+        if (k === "g-ok" && !send(g.id ? { k: "furn", id: g.id, x: g.x, z: g.z, r: g.r } : { k: "furn", f: g.f, x: g.x, z: g.z, r: g.r })) return;
+        if (k === "g-del" && send({ k: "unfurn", id: g.id })) tip("보관함에 넣어 뒀어요", g.f);
+        rm.setGhost(null); tray("furn"); return;
+      }
       const g = scene.ghost(); if (!g) return;
       if (k === "g-r") { scene.rotateGhost(); return; }
+      if (g.kind.startsWith("tree_")) { if (k === "g-ok" && !send(g.id ? { k: "tree", id: g.id, x: g.x, z: g.z } : { k: "tree", kind: g.kind.slice(5), x: g.x, z: g.z })) return; scene.setPlace(null); tray("deco"); return; }
       store.set("moved", 1); let again = null;
       if (k === "g-ok") { const r = (g.r || 0) & 3; if (!send(g.id ? { k: "move", id: g.id, x: g.x, z: g.z, r } : { k: "place", kind: g.kind, x: g.x, z: g.z, r })) return; if (!g.id && ["stone", "fence", "flowers", "bush"].includes(g.kind) && S.coins >= E.DECO[g.kind].cost) again = { kind: g.kind, x: null, r }; }
       if (k === "g-del" && send({ k: "remove", id: g.id })) tip(E.DECO[g.kind].gift ? "선물 상자에 넣어 뒀어요" : "값을 그대로 돌려받았어요");
@@ -341,7 +391,7 @@ JJ.views.farm = (function () {
       const c = scene.plotAt(4); scene.burst("spark", c[0], 1, c[1], 20, .4); scene.burst("heart", c[0], 1, c[1], 12, .4);
       setTimeout(() => { if (!dead) pop(`<h2 class="fm-pop__lv">${pic("heart")}${lv}레벨</h2>${gets.length ? `<ul class="fm-new">${gets.map((u) => `<li>${pic(u.icon)}<b>${esc(u.name)}</b></li>`).join("")}</ul>` : ""}`, [["좋아요", ""]]); if (!$(".fm-tray").hidden && !mode) tray("seed"); }, 700);
     }
-    const WORD = { water: "물 주기", harvest: "수확", plant: "씨앗 심기", make: "만들기", order: "주문", story: "이웃 부탁", gift: "동물 선물", pet: "쓰다듬기", fish: "낚시", place: "꾸미기", adopt: "새 식구", build: "건물 짓기", expand: "밭 넓히기", open: "음식점 열기" };
+    const WORD = { water: "물 주기", harvest: "수확", plant: "씨앗 심기", make: "만들기", order: "주문", story: "이웃 부탁", gift: "동물 선물", pet: "쓰다듬기", fish: "낚시", place: "꾸미기", adopt: "새 식구", build: "건물 짓기", expand: "밭 넓히기", open: "음식점 열기", find: "줍기", fruit: "과일 따기", furn: "가구 들이기", game: "과일 받기" };
     function away() {
       const t = Number(store.get("at" + me)) || 0, sum = {}; store.set("at" + me, now());
       if (!t) { pop(`${pic("rabbit", "fm-big")}<h2>어서 오렴</h2><p>여기는 이제 너희 둘의 농장이란다. 시들지 않으니 천천히 가꾸렴.</p>`, [["시작하기", "hello"]]); return; }
@@ -371,7 +421,7 @@ JJ.views.farm = (function () {
           st && !lock && !told ? btn({ k: "story", w: arg, i: S.story[arg] }, "전하기", E.has(S, st.need)) : told && last && last.gift ? '<button type="button" class="fm-b" data-dock="deco">놓으러 가기</button>' : ""];
       },
       barn() {
-        const l = [E.CROPS, E.GOODS, E.RECIPES, E.FISH].flatMap((t) => Object.keys(t)).filter((k) => S.items[k]); if (!l.includes(pickItem)) pickItem = "";
+        const l = [E.CROPS, E.FRUITS, E.GOODS, E.RECIPES, E.FISH, E.FINDS].flatMap((t) => Object.keys(t)).filter((k) => S.items[k]); if (!l.includes(pickItem)) pickItem = "";
         const it = pickItem && E.item(pickItem), n = S.items[pickItem]; qty = Math.max(1, Math.min(qty, n || 1));
         return ["창고", l.length ? `<div class="fm-grid">${l.map((k) => `<button type="button" class="fm-g${k === pickItem ? " is-on" : ""}" data-item="${k}">${pic(k)}<b>${nameOf(k)}</b><i>${S.items[k]}</i></button>`).join("")}</div>` : `<p class="fm-none">${pic("carrot")}아직 비어 있어요</p>`,
           it ? `<div class="fm-sell">${step("data-qty", qty, n)}<button type="button" class="fm-b is-line" data-qty="all"${qty === n ? " disabled" : ""}>모두</button>${btn({ k: "sell", i: pickItem, n: qty }, `팔기 ${coin(it.sell * qty)}`)}</div>` : ""];
@@ -399,21 +449,27 @@ JJ.views.farm = (function () {
       },
       note() {
         const y = S.notes[1 - me], m = S.notes[me], n = names[1 - me], seen = S.log.find((x) => x.who === 1 - me); if (y) store.set("note" + me, String(y.at));
-        const L = { plant: "심기", water: "물 주기", harvest: "수확", sell: "팔기", gift: "받기", make: "만들기", fish: "낚시", order: "주문", story: "부탁", build: "짓기", adopt: "데려오기", place: "놓기", star: "더 친해짐", reg: "단골 됨", look: "놓기" };
-        const text = (x) => (x.k === "level" ? `농장 ${x.what}레벨` : x.k === "both" ? "오늘 둘 다 다녀감" : x.k === "five" ? "하이파이브" : x.k === "quest" || x.k === "daily" ? esc(x.what) : x.k === "expand" ? "밭 넓히기" : x.k === "note" ? "쪽지 남기기" : x.k === "name" ? `이름 짓기 「${esc(x.what)}」` : x.k === "pet" ? `${nameOf(x.what)} 쓰다듬기` : x.k === "open" ? "음식점 열기" : x.k === "close" ? `음식점 매출 ${x.n}` : x.k === "seats" ? "식탁 놓기" : x.k === "pans" ? "불판 놓기" : `${E.item(x.what) || E.DECO[x.what] || E.SHOPS[x.what] || E.ANIMALS[x.what] ? nameOf(x.what) : esc(x.what)} ${L[x.k] || ""}`) + (x.n > 1 && !["pet", "place", "close"].includes(x.k) ? ` <b>${x.n}</b>` : "");
+        const L = { plant: "심기", water: "물 주기", harvest: "수확", sell: "팔기", gift: "받기", make: "만들기", fish: "낚시", order: "주문", story: "부탁", build: "짓기", adopt: "데려오기", place: "놓기", find: "줍기", fruit: "따기", tree: "심기", furn: "들이기", game: "놀이", star: "더 친해짐", reg: "단골 됨", look: "놓기" };
+        const text = (x) => (x.k === "level" ? `농장 ${x.what}레벨` : x.k === "both" ? "오늘 둘 다 다녀감" : x.k === "five" ? "하이파이브" : x.k === "quest" || x.k === "daily" ? esc(x.what) : x.k === "expand" ? "밭 넓히기" : x.k === "note" ? "쪽지 남기기" : x.k === "name" ? `이름 짓기 「${esc(x.what)}」` : x.k === "pet" ? `${nameOf(x.what)} 쓰다듬기` : x.k === "open" ? "음식점 열기" : x.k === "ach" ? `도장 「${esc(x.what)}」` : x.k === "close" ? `음식점 매출 ${x.n}` : x.k === "seats" ? "식탁 놓기" : x.k === "pans" ? "불판 놓기" : `${E.item(x.what) || E.DECO[x.what] || E.SHOPS[x.what] || E.ANIMALS[x.what] ? nameOf(x.what) : esc(x.what)} ${L[x.k] || ""}`) + (x.n > 1 && !["pet", "place", "close"].includes(x.k) ? ` <b>${x.n}</b>` : "");
         return ["쪽지", `<section class="fm-letter">${pic(["junho", "joan"][1 - me], "fm-face")}<div class="fm-grow"><span class="fm-who"><b>${n}</b><small>${online ? "함께 있어요" : seen ? ago(seen.t).replace("에", "") : ""}</small></span><p class="${y ? "" : "is-none"}">${y ? esc(y.t) : "아직 쪽지가 없어요"}</p></div></section>
           ${online ? `<button type="button" class="fm-b is-gold fm-wide" data-do="you">하이파이브</button>` : ""}
           <form class="fm-write" data-form="note"><textarea class="fm-in" name="t" rows="2" maxlength="${E.NOTE_MAX}" placeholder="${n}에게" aria-label="내 쪽지">${esc(m ? m.t : "")}</textarea><button class="fm-b">남기기</button></form>
           <h4 class="fm-h">요즘 농장</h4><ul class="fm-log">${S.log.slice(0, 12).map((x) => `<li>${pic(x.k === "level" ? "heart" : ["junho", "joan"][x.who])}<span>${text(x)}</span><time>${ago(x.t).replace("에", "")}</time></li>`).join("")}</ul>`];
       },
       home() {
-        const lv = E.level(S), nx = E.nextLevel(S), head = tabs(tab, [["crop", "작물"], ["book", "모음"], ["road", "레벨"]]);
+        const lv = E.level(S), nx = E.nextLevel(S), head = tabs(tab, [["crop", "작물"], ["book", "모음"], ["road", "레벨"], ["stamp", "도장", E.achReady(S)]]);
+        if (tab === "stamp") return ["우리 농장", head + E.ACH.map((a) => { const x = E.achOf(S, a), end = x.t >= a.n.length, pay = E.ACH_PAY[x.t]; return `<section class="fm-card fm-line fm-ach${end ? " is-off" : ""}">${pic(a.icon, "fm-face")}<div class="fm-grow"><b>${a.name}</b><span class="fm-prog">${starRow(x.t, a.n.length)}${end ? "" : `<span class="fm-bar"><i style="width:${Math.min(100, x.n / x.next * 100)}%"></i></span><em>${Math.min(x.n, x.next)}/${x.next}</em>`}</span></div>${end ? '<span class="fm-end">모두 찍음</span>' : btn({ k: "ach", a: a.k }, coin(pay.coins), x.ready)}</section>`; }).join("")];
         if (tab === "road") return ["우리 농장", `${head}<section class="fm-card is-main fm-line"><span class="fm-lvn">${lv}</span><div class="fm-grow"><span class="fm-prog"><span class="fm-bar"><i style="width:${(S.hearts - nx.from) / (nx.to - nx.from) * 100}%"></i></span><em>${S.hearts - nx.from}/${nx.to - nx.from}</em></span></div></section>
           ${E.LEVELS.map((_, i) => i + 1).map((l) => `<section class="fm-road${l <= lv ? " is-on" : ""}"><b>${l}</b><div>${E.unlocks(l).map((u) => `<button type="button" data-name="${esc(u.name)}" data-icon="${u.icon}" aria-label="${esc(u.name)}" class="${bookPick === u.name ? "is-on" : ""}">${pic(u.icon)}</button>`).join("")}</div></section>`).join("")}`, bookPick ? `<p class="fm-pick"><b>${esc(bookPick)}</b></p>` : ""];
-        if (tab === "book") return ["우리 농장", head + [["동물 선물", E.GOODS], ["만든 것", E.RECIPES], ["연못 친구", E.FISH]].map(([t, o]) => { const l = Object.keys(o); return `<h4 class="fm-h">${t}<span>${l.filter((k) => S.book[k]).length}/${l.length}</span></h4><div class="fm-grid${l.length % 4 && l.length % 5 === 0 ? " is-5" : ""}">${l.map((k) => `<span class="fm-g${S.book[k] ? "" : " is-off"}">${pic(k)}<b>${S.book[k] ? o[k].name : "?"}</b>${S.book[k] ? `<i>${S.book[k]}</i>` : ""}</span>`).join("")}</div>`; }).join("")];
+        if (tab === "book") return ["우리 농장", head + [["과일", E.FRUITS], ["동물 선물", E.GOODS], ["만든 것", E.RECIPES], ["연못 친구", E.FISH], ["주운 것", E.FINDS]].map(([t, o]) => { const l = Object.keys(o); return `<h4 class="fm-h">${t}<span>${l.filter((k) => S.book[k]).length}/${l.length}</span></h4><div class="fm-grid${l.length % 4 && l.length % 5 === 0 ? " is-5" : ""}">${l.map((k) => `<span class="fm-g${S.book[k] ? "" : " is-off"}">${pic(k)}<b>${S.book[k] ? o[k].name : "?"}</b>${S.book[k] ? `<i>${S.book[k]}</i>` : ""}</span>`).join("")}</div>`; }).join("")];
         const c = E.CROPS[bookPick], n = S.book[bookPick] || 0, st = E.starsOf(n);
         return ["우리 농장", `${head}<div class="fm-grid">${Object.keys(E.CROPS).map((k) => { const m = S.book[k] || 0, lock = !m && E.CROPS[k].lv > lv; return `<button type="button" class="fm-g${m ? "" : " is-off"}${bookPick === k ? " is-on" : ""}" data-book="${k}">${pic(k)}<b>${lock ? "Lv." + E.CROPS[k].lv : E.CROPS[k].name}</b>${starRow(E.starsOf(m), E.STARS.length)}</button>`; }).join("")}</div>`,
           c ? `<div class="fm-info">${pic(bookPick, "fm-face")}<div><b>${esc(c.nick)}</b><p>${esc(c.trait)}</p></div><span class="fm-end">${E.STARS[st] ? `${n}/${E.STARS[st]}` : n}</span></div>` : ""];
+      },
+      // 우리 집 벽 · 바닥
+      paper() {
+        const h = E.homeOf(S), T = paperTab === "wall" ? E.WALLS : E.FLOORS;
+        return ["벽 · 바닥", `${tabs(paperTab, [["wall", "벽"], ["floor", "바닥"]])}<div class="fm-grid is-${paperTab}">${Object.keys(T).map((k) => { const x = T[k], had = h.own.includes(k), on = h[paperTab] === k; return `<button type="button" class="fm-g${on ? " is-on" : ""}" ${on ? "disabled" : `data-send='${JSON.stringify({ k: "paper", w: paperTab, i: k })}'`}><span class="fm-sw" style="--a:${x.c[0]};--b:${x.c[1]}"></span><b>${x.name}</b><em>${on ? "쓰는 중" : had ? "바꾸기" : coin(x.cost)}</em></button>`; }).join("")}</div>`];
       },
       /* 음식점 */
       menu() {
@@ -438,7 +494,7 @@ JJ.views.farm = (function () {
       const d = $(".fm-sheet"); if (!sheet) return;
       if (!fresh && d.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; // 글을 쓰는 동안은 그대로
       const [title, body, foot] = SHEET[sheet](), top = fresh || !d.querySelector(".fm-sheet__b") ? 0 : d.querySelector(".fm-sheet__b").scrollTop;
-      d.innerHTML = `<div class="fm-sheet__h" tabindex="-1" autofocus><h2>${esc(title)}</h2>${["barn", "adopt", "build", "expand", "look"].includes(sheet) ? coin(S.coins) : ""}<button type="button" class="fm-x" data-do="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="fm-sheet__b">${body}</div>${foot ? `<div class="fm-sheet__f">${foot}</div>` : ""}`;
+      d.innerHTML = `<div class="fm-sheet__h" tabindex="-1" autofocus><h2>${esc(title)}</h2>${["barn", "adopt", "build", "expand", "look", "paper"].includes(sheet) ? coin(S.coins) : ""}<button type="button" class="fm-x" data-do="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="fm-sheet__b">${body}</div>${foot ? `<div class="fm-sheet__f">${foot}</div>` : ""}`;
       d.querySelector(".fm-sheet__b").scrollTop = top;
     }
     function close() { const d = $(".fm-sheet"); sheet = ""; told = false; if (d && d.open) d.close(); hudKey = ""; if (S) hud(); }
@@ -453,6 +509,10 @@ JJ.views.farm = (function () {
       else if (d.seat) { me = Number(d.seat); localStorage.setItem("jj.game.seat", d.seat); start(); }
       else if (d.open) open(d.open);
       else if (d.dock === "cafe") room(true);
+      else if (d.dock === "house") room("home");
+      else if (d.dock === "furn") { SOUND.play("tap"); tray(mode === "furn" ? "" : "furn"); }
+      else if (d.furn) scene.room().setGhost({ f: d.furn, x: null, r: 0 });
+      else if (d.do === "play") playAsk();
       else if (d.dock) { if (sheet) close(); if (d.dock === "seed" || d.dock === "deco") { const on = d.dock === "deco" ? mode === "deco" : !$(".fm-tray").hidden && !mode; SOUND.play("tap"); tray(on || fishOn ? "" : d.dock); } else if (!fishOn) open(d.dock); }
       else if (d.seed) { seed = d.seed; store.set("seed", seed); SOUND.play("tap"); box.querySelectorAll(".fm-s").forEach((x) => x.classList.toggle("is-on", x.dataset.seed === seed)); $(".fm-about").outerHTML = about(); }
       else if (d.deco) scene.setPlace({ kind: d.deco, x: null, r: 0 });
@@ -462,7 +522,7 @@ JJ.views.farm = (function () {
       else if (d.seek) seek(d.seek);
       else if (d.book) { bookPick = d.book === bookPick ? "" : d.book; paintSheet(); }
       else if (d.name) { bookPick = d.name === bookPick ? "" : d.name; paintSheet(); }
-      else if (d.tab) { if (sheet === "quest") askTab = d.tab; else if (sheet === "look") lookTab = d.tab; else tab = d.tab; bookPick = ""; paintSheet(true); }
+      else if (d.tab) { if (sheet === "quest") askTab = d.tab; else if (sheet === "look") lookTab = d.tab; else if (sheet === "paper") paperTab = d.tab; else tab = d.tab; bookPick = ""; paintSheet(true); }
       else if (d.story) open("story", Number(d.story));
       else if (d.send) {
         const m = JSON.parse(d.send); told = m.k === "story";
@@ -471,7 +531,7 @@ JJ.views.farm = (function () {
         else if (m.k === "build" || m.k === "expand") { close(); const b = m.b && scene.AT[m.b]; if (b) scene.center(b[0] * .8, b[1] * .8, .8); tip(m.b ? `${jo(E.SHOPS[m.b].name, "을", "를")} 지었어요` : "밭이 넓어졌어요"); }
         else if (sheet) paintSheet();
       }
-      else if (d.pop != null) { $(".fm-pop").close(); if (d.pop === "f-again") fish(); if (d.pop === "hello") tray("seed"); if (d.pop === "cafe-end" && S.cafe.run && S.cafe.run.done >= S.cafe.run.n) { quiet({ k: "close" }); hudKey = ""; hud(); } setTimeout(() => { if (!dead) nextPop(); }, 200); }
+      else if (d.pop != null) { $(".fm-pop").close(); if (d.pop === "f-again") fish(); if (d.pop.startsWith("play-")) playGo(d.pop.slice(5)); if (d.pop === "hello") tray("seed"); if (d.pop === "cafe-end" && S.cafe.run && S.cafe.run.done >= S.cafe.run.n) { quiet({ k: "close" }); hudKey = ""; hud(); } setTimeout(() => { if (!dead) nextPop(); }, 200); }
       else if (d.do === "close") close();
       else if (d.do === "you") five();
       else if (d.do === "all") runAll();
@@ -480,6 +540,7 @@ JJ.views.farm = (function () {
       else if (d.do === "sound") { SOUND.toggle(); hud(); }
       else if (d.do === "f-pull") { if (fishOn === 2) pull(true); }
       else if (d.do === "f-x") pull(false);
+      else if (d.do === "g-x" && scene.room() && scene.room().setGhost) { scene.room().setGhost(null); tray("furn"); }
       else if (d.do && d.do.startsWith("g-")) ghostDo(d.do);
     }
     function submit(e) {
@@ -494,11 +555,13 @@ JJ.views.farm = (function () {
       if (!S || !scene || document.hidden) return;
       let turn = false; box.querySelectorAll("[data-until]").forEach((x) => { const r = Number(x.dataset.until) - now(); x.textContent = left(r); if (r <= 0) turn = true; });
       if (turn) paintSheet(); hud(); store.set("at" + me, now());
+      // 비가 오면 자라는 작물이 저절로 물을 마심(한 번만 알림)
+      if (E.weather(S, now()) === "rain" && S.plots.some((p) => p && now() < E.readyAt(p) && p.w.length < 2)) { quiet({ k: "rain" }); if (now() - rained > 600000) { rained = now(); tip("비가 와서 작물들이 물을 마셨어요", "drop"); } }
     }, 1000);
     SOUND.enter(); start();
 
     return () => {
-      dead = true; clearInterval(tick); clearTimeout(fishT); clearTimeout(tipT);
+      dead = true; if (game) game(); clearInterval(tick); clearTimeout(fishT); clearTimeout(tipT);
       box.removeEventListener("click", click); box.removeEventListener("submit", submit); box.removeEventListener("close", cancel, true);
       if (scene) scene.stop(); if (net) net.close(); SOUND.leave();
       if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
