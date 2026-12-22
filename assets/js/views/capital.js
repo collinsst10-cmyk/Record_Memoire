@@ -120,30 +120,27 @@
       `<span class="cap-bn__ring${c.value >= 10 ? " is-wide" : ""}"><small>$</small><b>${c.value}</b></span>` +
       `<span class="cap-bn__plate">MÉMOIRE BANK</span></span></${tag}>`;
   }
-  // 와일드(두 색): 두 도시를 반대 방향으로 · 놓인 색이 위쪽(data-up). 반쪽마다 배지 · 도시 · 임대료 · 그림
-  function wildHalf(c, k, up) {
-    const s = CC().set(k), r = K().rents(G(),k);
+  // 와일드(두 색) = 카드 한 장을 두 도시가 비스듬히 반씩 나눠 가짐 — 서로 반대 방향, 놓인 색이 위(data-up · is-flip 이면 180°).
+  //   (사용자 2026-12-22 「와일드 카드는 개선 안되나?」) 손패에서도 두 도시가 다 보여야 함: 예전엔 위쪽 도시만 나와 부동산 카드와 똑같아 보였음.
+  //   반쪽마다 금액 · 도시 · 임대료(마지막 = 세트 완성, 알약) · 그림. 금테 + 가운데 금색 돌리기 동전 = 와일드 표시.
+  const cityName = (k) => CC().set(k).title.toLowerCase().replace(/(^| )[a-z]/g, (x) => x.toUpperCase());
+  function wildHalf(c, k) {
     const art = G()?.economy ? CC().longArt(K().MODES.long.colors.indexOf(k)) : CC().cover(k);
-    return `<span class="cap-wd__half${up ? " is-up" : ""}" data-c="${k}"><span class="cap-wd__band"><b class="cap-wd__badge">$${c.value}</b><b class="cap-wd__city">${esc(s.title[0]+s.title.slice(1).toLowerCase())}</b></span>
-      <span class="cap-wd__art"><img src="${esc(art)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
-      <span class="cap-wd__rent">${r.map((x, i) => `<span class="cap-wd__r"><i>${i + 1}</i><b>$${x}</b></span>`).join("")}</span></span>`;
+    return `<span class="cap-ww__half" data-c="${k}"><span class="cap-ww__art"><img src="${esc(art)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ww__band"><b class="cap-ww__badge">$${c.value}</b><b class="cap-ww__city">${esc(cityName(k))}</b></span>
+      <span class="cap-ww__rent">${K().rents(G(), k).map((x) => `<b>$${x}</b>`).join("")}</span></span>`;
   }
-  // 와일드 카드 통째 그림(사용자 Wild-V2.zip, 2026-12-20): 첫 색이 위 = 0°, 둘째 색이 위 = 180° — 카드 그림만 돌고 조작 UI 는 그대로.
-  //   메달 안에 숨긴 앞면(bare)은 그림을 받지 않음. 그림을 못 불러오면 아래 코드 앞면(onActionErr 가 --img 를 뗌).
-  const wildImg = (c, opt, cls) => { const w = (!G()?.economy || c.colors === "*") && !(c.colors === "*" && G()?.mode === "long" && !G()?.economy) && !opt.bare && CC().wild ? CC().wild(c) : null; return w && w.card ? `<img class="${cls}" src="${esc(w.card)}" alt="" decoding="async" draggable="false">` : ""; };
   function wildFace(id, c, opt, tag) {
-    const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0];
-    const flip = up === ks[1], img = wildImg(c, opt, "cap-wd__card");
-    return open(tag, id, "cap-card--wild cap-wd" + (img ? " cap-wd--img" : "") + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}" data-ks="${c.colors}"`) +
-      img + `<span class="cap-wd__in">${wildHalf(c, ks[0], !flip)}<span class="cap-wd__turn" aria-hidden="true">${TURN}</span>${wildHalf(c, ks[1], flip)}</span></${tag}>`;
+    const ks = c.colors.split(""), up = opt.color && ks.includes(opt.color) ? opt.color : ks[0], flip = up === ks[1];
+    return open(tag, id, "cap-card--wild cap-wd cap-ww" + (flip ? " is-flip" : "") + (opt.turn ? " is-turning" : ""), opt, "", `와일드 ${ks.map(colorName).join(" / ")} · $${c.value} · 지금 ${colorName(up)}`, ` data-up="${up}" data-c="${up}" data-ks="${c.colors}"`) +
+      `<span class="cap-ww__in">${ks.map((k) => wildHalf(c, k)).join("")}<span class="cap-ww__turn" aria-hidden="true">${TURN}</span></span></${tag}>`;
   }
-  const ring = () => K().modeOf(G() || {}).colors.map((k, i) => `<i data-c="${k}" style="--i:${i};--step:${360/K().modeOf(G() || {}).colors.length}deg"></i>`).join("");
+  // 만능 와일드 = 사용자 지구본 그림을 카드 가득 + 모든 도시 색 구슬 한 줄
   function allWildFace(id, c, opt, tag) {
-    const d = CC().ALL_WILD, up = opt.color, img = wildImg(c, opt, "cap-aw__card");
-    return open(tag, id, "cap-card--wild cap-ac cap-aw" + (img ? " cap-aw--img" : ""), opt, `--badge:#6B4A2B;--k:${kOf(d.name)}`, `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
-      img + head(c.value, d.name, d.label) +
-      `<span class="cap-aw__art">${d.ready ? `<img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false">` : ""}<span class="cap-aw__ring">${ring()}</span><span class="cap-aw__mid"><b>${up ? esc(colorName(up)) : "ALL"}</b><small>${up ? "지금 색" : "모든 색"}</small></span></span>` +
-      foot(`<span class="cap-ac__ico">${TURN}</span>`, d.desc) + `</${tag}>`;
+    const d = CC().ALL_WILD, up = opt.color, ks = K().modeOf(G() || {}).colors;
+    return open(tag, id, "cap-card--wild cap-ww cap-ww--all", opt, "", `${d.name}${up ? " · 지금 " + colorName(up) : ""} · ${d.desc}`, up ? ` data-up="${up}" data-c="${up}"` : "") +
+      `<span class="cap-ww__title">Wild</span><span class="cap-ww__globe"><img src="${esc(d.slot)}" alt="" loading="lazy" decoding="async" draggable="false"></span>
+      <span class="cap-ww__gems" aria-hidden="true">${ks.map((k) => `<i data-c="${k}"></i>`).join("")}</span><span class="cap-ww__desc">모든 도시에 사용 · 지불 불가</span></${tag}>`;
   }
   // 임대료 = 두 도시 그림이 비스듬히 만나고 그 사이를 네이비 · 금색 RENT 띠가 지나감, 아래 도시 이름 두 칸 (사용자 2026-12-22 「렌트카드 좀더 세련되게 · 조잡」)
   //   돈다발 · 큰 원 · 색 띠 · 같은 말 되풀이를 뺌. 손패에서는 왼쪽 위만 보이므로 두 그림을 위아래로 나눔. 만능은 여섯 도시 조각.

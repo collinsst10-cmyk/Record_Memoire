@@ -910,11 +910,11 @@
 .cap-play.is-map[data-tone="2"] .cap-tbl__aura > s { border-color: rgba(255, 158, 120, .55); }
 
 /* ---------- 임대료 카드 (사용자 2026-12-22 「좀더 세련되게 · 어딘가 조잡」, views/capital.js 의 rentFace) ----------
- * 도시 카드와 같은 틀(크림 머리 · 그림 · 아래 이름). 띠의 기울기는 두 그림을 자르는 선과 같은 각도. */
-.cap-card.cap-rn { display: grid; grid-template-rows: 13% minmax(0, 1fr) 12% 10%; padding: 0; overflow: hidden; background: #fff8e8; color: #281e16; box-shadow: 0 1px 0 rgba(0, 0, 0, .08), 0 6px 14px -10px rgba(31, 58, 95, .6); }
+ * 바탕 네이비 + 큰 RENT 띠(사용자 「RENT 부분을 더 크게 · 자칫 부동산 카드처럼 보이겠다」) — 크림 바탕으로 되돌리지 말 것. 띠의 기울기는 두 그림을 자르는 선과 같은 각도. */
+.cap-card.cap-rn { display: grid; grid-template-rows: 13% minmax(0, 1fr) 12% 10%; padding: 0; overflow: hidden; background: #14213c; color: #f8e6b4; box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #c9a257, 0 6px 14px -8px rgba(0, 0, 0, .6); }
 .cap-card.cap-rn::before, .cap-card.cap-rn::after { display: none; }
 .cap-rn__head { display: flex; align-items: center; gap: calc(var(--cw) * .035); padding: 0 calc(var(--cw) * .03); font: 700 calc(var(--cw) * .092) / 1 "Gowun Batang", serif; white-space: nowrap; }
-.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: #16243f; color: #f6dc96; font: 700 calc(var(--cw) * .074) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: linear-gradient(#f9e2a2, #d9ae55); color: #14213c; font: 700 max(7.5px, calc(var(--cw) * .08)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
 .cap-rn__art { position: relative; min-height: 0; overflow: hidden; background: #16243f; }
 .cap-rn__art > i { position: absolute; inset: 0; }
 .cap-rn__art > i img { position: absolute; left: 0; width: 100%; height: 60%; object-fit: cover; }
@@ -924,17 +924,52 @@
 .cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) img { bottom: 0; object-position: 50% 35%; }
 /* RENT 띠: 네이비 + 가는 금선 */
 .cap-rn__art > em {
-  position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .165); translate: 0 -50%; rotate: -8.9deg; display: grid; place-items: center;
+  position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .36); translate: 0 -50%; rotate: -8.9deg; display: grid; place-items: center;
   background: linear-gradient(90deg, #0f1a30, #1d3155 50%, #0f1a30); box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #e3bf6d, 0 calc(var(--cw) * .02) calc(var(--cw) * .05) rgba(0, 0, 0, .45);
-  font: 600 calc(var(--cw) * .125) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .34em; text-indent: .34em; color: #f6dc96;
+  font: 700 calc(var(--cw) * .3) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .06em; text-indent: .06em; color: #f9df9a; text-shadow: 0 calc(var(--cw) * .012) calc(var(--cw) * .02) rgba(0, 0, 0, .5);
 }
 /* 만능: 여섯 도시가 비스듬한 조각으로 */
 .cap-rn--all .cap-rn__art > i { left: calc(var(--i) * 16.667% - 5%); right: auto; width: 27%; clip-path: polygon(38% 0, 100% 0, 62% 100%, 0 100%); }
 .cap-rn--all .cap-rn__art > i img { left: -60%; width: 220%; max-width: none; height: 100%; }
-.cap-rn__names { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; font: italic 700 calc(var(--cw) * .092) / 1.1 "Cormorant Garamond", Georgia, serif; text-align: center; white-space: nowrap; }
-.cap-rn__names b { display: grid; justify-items: center; gap: calc(var(--cw) * .014); font-weight: inherit; }
+.cap-rn__names { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; font: italic 700 calc(var(--cw) * .092) / 1.1 "Cormorant Garamond", Georgia, serif; text-align: center; white-space: nowrap; color: #fbf1d6; }
+.cap-rn__names b { color: inherit; display: grid; justify-items: center; gap: calc(var(--cw) * .014); font-weight: inherit; }
 .cap-rn__names b > i { order: 2; width: 62%; height: max(2px, calc(var(--cw) * .018)); border-radius: 9px; background: var(--cap-c); }
 .cap-rn__names .cap-rn__any { font: 700 calc(var(--cw) * .076) / 1.1 "Gowun Batang", serif; }
-.cap-rn__desc { display: grid; place-items: center; font: 400 calc(var(--cw) * .05) / 1 "Gowun Batang", serif; color: #6d5b45; white-space: nowrap; }
+.cap-rn__desc { display: grid; place-items: center; font: 400 calc(var(--cw) * .05) / 1 "Gowun Batang", serif; color: #c9bfa2; white-space: nowrap; }
 .cap-rn--all .cap-rn__art > i:nth-of-type(1) { clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%); }
 .cap-rn--all .cap-rn__art > i:nth-of-type(6) { clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%); }
+
+/* ---------- 와일드 카드 (사용자 2026-12-22 「와일드 카드는 개선 안되나?」) ----------
+   두 도시가 비스듬히 반씩(서로 180°) · 가는 금색 경계 · 가운데 금색 돌리기 동전 · 금테. 손패 · 기록 · 크게 보기 모두 같은 모양 —
+   손패에서 위쪽 도시만 보이게 되돌리지 말 것(부동산 카드와 헷갈림). 만능 = 지구본 그림 가득 + 도시 색 구슬. */
+.cap-card.cap-ww { display: block; padding: 0; overflow: hidden; background: #d9b25e; box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69, 0 6px 14px -8px rgba(0, 0, 0, .6); }
+.cap-card.cap-ww::before { display: none; }
+.cap-card.cap-ww::after { content: ""; display: block; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; background: none; box-shadow: inset 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69; pointer-events: none; }
+.cap-ww__in { position: absolute; inset: 0; transition: transform var(--motion-slow, 420ms) var(--motion-ease, ease); }
+.cap-ww.is-flip .cap-ww__in { transform: rotate(180deg); }
+.cap-ww.is-turning .cap-ww__in { animation: cap-turn var(--motion-slow, 420ms) var(--motion-ease, ease) both; }
+.cap-ww.is-turning.is-flip .cap-ww__in { animation-name: cap-turn-flip; }
+.cap-ww__half { position: absolute; left: 0; top: 0; width: 100%; height: 57%; background: var(--cap-c); clip-path: polygon(0 0, 100% 0, 100% 74.6%, 0 99.2%); }
+.cap-ww__half + .cap-ww__half { top: auto; bottom: 0; transform: rotate(180deg); }
+.cap-ww__art { position: absolute; inset: 38% 0 0; }
+.cap-ww__art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; user-select: none; -webkit-user-drag: none; }
+.cap-ww__band { position: absolute; inset: 0 0 auto; height: 22%; display: flex; align-items: center; gap: calc(var(--cw) * .04); padding: 0 calc(var(--cw) * .04); color: var(--cap-on); }
+.cap-ww__badge { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); border-radius: 50%; background: #fffaf0; color: #1d2436; font: 700 max(7.5px, calc(var(--cw) * .084)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__city { color: inherit; font: italic 700 calc(var(--cw) * .115) / 1 "Cormorant Garamond", Georgia, serif; white-space: nowrap; }
+.cap-ww__rent { position: absolute; inset: 21% 0 auto; height: 16%; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--cw) * .06); color: var(--cap-on); }
+.cap-ww__rent b { color: inherit; padding: .16em .5em; border-radius: 99px; font: 700 max(8px, calc(var(--cw) * .088)) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__rent b:last-child { background: #fffaf0; color: #1d2436; }
+/* 짧은 판의 인프라(흰색)에서도 금액 알약이 보이게 */
+.cap-ww__half[data-c="J"] .cap-ww__badge, .cap-ww__half[data-c="J"] .cap-ww__rent b:last-child { box-shadow: 0 0 0 max(.75px, calc(var(--cw) * .006)) rgba(29, 36, 54, .55); }
+.cap-ww__turn { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--cw) * .2); height: calc(var(--cw) * .2); translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fdeebd, #e0b75f 58%, #b98a35); color: #3b2a10; box-shadow: 0 0 0 max(1px, calc(var(--cw) * .01)) #8d6726, 0 calc(var(--cw) * .012) calc(var(--cw) * .03) rgba(0, 0, 0, .45); }
+.cap-ww__turn svg { width: 64%; height: 64%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cap-card.cap-ww--all { display: grid; grid-template-rows: 15% minmax(0, 1fr) 7% 10%; background: #fdf1dc; }
+.cap-ww__title { display: grid; place-items: end center; font: italic 700 calc(var(--cw) * .17) / 1 "Cormorant Garamond", Georgia, serif; color: #1d2b4a; }
+.cap-ww__globe { position: relative; min-height: 0; }
+.cap-ww__globe img { position: absolute; left: -2%; top: 50%; width: 104%; max-width: none; translate: 0 -50%; mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent); }
+.cap-ww__gems { display: flex; align-items: center; justify-content: center; gap: calc(var(--cw) * .02); }
+.cap-ww__gems i { width: calc(var(--cw) * .05); height: calc(var(--cw) * .05); border-radius: 50%; background: var(--cap-c); box-shadow: inset 0 0 0 max(.5px, calc(var(--cw) * .004)) rgba(60, 40, 10, .35); }
+.cap-ww__desc { display: grid; place-items: start center; padding-top: calc(var(--cw) * .02); font: 700 calc(var(--cw) * .056) / 1.1 "Gowun Batang", serif; color: #5b4a33; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cap-ww__in { transition: none; } .cap-ww.is-turning .cap-ww__in { animation: none; } }
+/* 네이비 바탕에서도 뉴욕 색 줄이 보이게 */
+.cap-rn__names b > i { box-shadow: 0 0 0 max(.5px, calc(var(--cw) * .004)) rgba(255, 246, 214, .55); }
