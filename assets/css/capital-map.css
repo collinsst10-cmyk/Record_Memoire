@@ -819,58 +819,32 @@
 /* 느린 심장 박동: 두 번 뛰고 쉼(가볍게) */
 @keyframes cap-heat-beat { 0% { opacity: .7; } 10% { opacity: 1; } 20% { opacity: .78; } 30% { opacity: 1; } 55%, 100% { opacity: .7; } }
 
-/* 전환(약 2.5초): 가장자리부터 어두워지고 → 가운데 가로 띠가 열리며 가는 선이 양옆으로 그어지고 → 단계 이름이 한 자씩 흐림에서 또렷해짐 →
- * 빛이 글자를 한 번 스침 → 가운데서 판으로 빛 물결이 한 번 퍼짐(이때 판 빛이 바뀜) → 조용히 닫힘. 누르기는 막지 않음. */
+/* 전환(약 2.5초): 도시 그림이 화면 가득 — 어두운 도시에 불이 켜지듯 밝아지며 천천히 물러나고, 빈 하늘에 단계 이름만 크게 → 판으로 스르르 이어짐.
+ * 사용자 2026-12-22 「아래 위로 줄 생기는 게 너무 조잡 · 올드」 → 가로 띠 · 줄 · 빛 고리 · 글자 스침 없음(되돌리지 말 것). 그림은 여기서만 —
+ * 「게임판 배경에 넣으면 가독성이 무너진다」(같은 날) → 판에는 도시 그림을 깔지 않고 위의 빛만. 그림 board/city-{boom,heat}.webp. */
 .cap-play .cap-stagefx {
-  --fx: #e9c873; --fx-ink: #f8ebc6; --fx-glow: rgba(255, 206, 110, .5);
-  position: absolute; inset: 0; z-index: 108; pointer-events: none; display: grid; align-items: center; overflow: hidden;
-  background: radial-gradient(120% 90% at 50% 50%, rgba(4, 8, 18, .2), rgba(4, 8, 18, .62));
-  animation: cap-stage-dim 2.5s cubic-bezier(.4, 0, .2, 1) both;
+  --fx-top: #fffaf0; --fx-end: #f3cd7c; --fx-glow: rgba(255, 196, 96, .45);
+  position: absolute; inset: 0; z-index: 108; pointer-events: none; overflow: hidden; background: #060b16;
+  animation: cap-stage-show 2.5s linear both;
 }
-.cap-stagefx.is-s2 { --fx: #ef7656; --fx-ink: #ffe0d4; --fx-glow: rgba(255, 90, 60, .5); }
-/* 빛 물결: 가운데서 판 끝까지 한 번 */
-.cap-stagefx > i {
-  position: absolute; left: 50%; top: 50%; width: 30vmax; height: 30vmax; margin: -15vmax; border-radius: 50%;
-  background: radial-gradient(circle, transparent 52%, var(--fx-glow) 64%, transparent 74%);
-  opacity: 0; animation: cap-stage-wave 2.5s cubic-bezier(.2, .6, .2, 1) both;
+.cap-play .cap-stagefx.is-s2 { --fx-top: #fff4ee; --fx-end: #ff9a78; --fx-glow: rgba(255, 74, 40, .5); background: #0d0405; }
+.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/board/city-boom.webp") center 70% / cover no-repeat; animation: cap-stage-city 2.5s cubic-bezier(.16, .8, .3, 1) both; }
+.cap-stagefx.is-s2 > u { background-image: url("../img/capital/board/city-heat.webp"); }
+.cap-stagefx > u::after { content: ""; position: absolute; inset: 0; background: #050914; animation: cap-stage-light 2.5s ease-out both; }
+.cap-stagefx > b {
+  position: absolute; left: 0; right: 0; top: 33%; text-align: center; white-space: nowrap;
+  font: 700 clamp(48px, 18svh, 148px)/1.2 Paperlogy, sans-serif; letter-spacing: .06em; text-indent: .06em; margin-top: -.6em;
+  color: transparent; background: linear-gradient(var(--fx-top) 30%, var(--fx-end) 82%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 28px var(--fx-glow)); animation: cap-stage-name 2.5s cubic-bezier(.16, .9, .3, 1) both;
 }
-.cap-stagefx > div {
-  position: relative; display: grid; place-items: center; height: clamp(86px, 21svh, 196px);
-  background: linear-gradient(90deg, rgba(6, 12, 24, 0), rgba(6, 12, 24, .9) 24%, rgba(6, 12, 24, .9) 76%, rgba(6, 12, 24, 0));
-  animation: cap-stage-band 2.5s cubic-bezier(.4, 0, .2, 1) both;
-}
-/* 띠 뒤 은은한 번짐 */
-.cap-stagefx > div > b::before { content: ""; position: absolute; left: -20%; right: -20%; top: -60%; bottom: -60%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, var(--fx-glow), transparent); opacity: .55; }
-.cap-stagefx > div::before, .cap-stagefx > div::after {
-  content: ""; position: absolute; left: 6%; right: 6%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--fx) 28%, color-mix(in srgb, var(--fx) 40%, white) 50%, var(--fx) 72%, transparent);
-  animation: cap-stage-rule 2.5s cubic-bezier(.4, 0, .2, 1) both;
-}
-.cap-stagefx > div::before { top: 0; }
-.cap-stagefx > div::after { bottom: 0; }
-.cap-stagefx b {
-  position: relative; isolation: isolate; display: flex;
-  font: 600 clamp(28px, 8.5svh, 76px)/1 Paperlogy, "Gowun Batang", serif; letter-spacing: .3em; padding-left: .3em; white-space: nowrap;
-  color: var(--fx-ink); text-shadow: 0 0 18px var(--fx-glow), 0 2px 6px rgba(0, 0, 0, .55);
-}
-.cap-stagefx b > span { display: inline-block; animation: cap-stage-letter 2.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--k) * 90ms); }
-/* 글자를 한 번 스치는 빛(같은 글자를 위에 겹쳐 빛 띠만 보이게) */
-.cap-stagefx b::after {
-  content: attr(data-t); position: absolute; inset: 0; padding-left: .3em; letter-spacing: inherit;
-  color: transparent; -webkit-background-clip: text; background-clip: text; text-shadow: none;
-  background-image: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%); background-size: 300% 100%; background-repeat: no-repeat;
-  animation: cap-stage-sheen 2.5s ease-in-out both;
-}
-@keyframes cap-stage-dim { 0% { opacity: 0; } 12%, 84% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cap-stage-band { 0% { transform: scaleY(0); opacity: 0; } 14% { transform: scaleY(1); opacity: 1; } 84% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(.2); opacity: 0; } }
-@keyframes cap-stage-rule { 0%, 8% { transform: scaleX(0); opacity: 0; } 34% { transform: scaleX(1); opacity: 1; } 84% { opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes cap-stage-letter { 0%, 12% { opacity: 0; transform: translateY(10px); filter: blur(8px); } 34% { opacity: 1; transform: none; filter: blur(0); } 80% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: translateY(-4px); filter: blur(4px); } }
-@keyframes cap-stage-sheen { 0%, 38% { background-position: 120% 0; } 62%, 100% { background-position: -20% 0; } }
-@keyframes cap-stage-wave { 0%, 20% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 70% { opacity: 0; transform: scale(4.2); } 100% { opacity: 0; transform: scale(4.2); } }
+@keyframes cap-stage-show { 0% { opacity: 0; } 10%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cap-stage-city { from { transform: scale(1.14); } to { transform: scale(1); } }
+@keyframes cap-stage-light { 0%, 8% { opacity: .82; } 42%, 100% { opacity: 0; } }
+@keyframes cap-stage-name { 0%, 14% { opacity: 0; transform: scale(1.18); } 40%, 68% { opacity: 1; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play .cap-stagefx, .cap-stagefx > div, .cap-stagefx b > span { animation: cap-stage-dim 1.6s ease both; }
-  .cap-stagefx > div::before, .cap-stagefx > div::after, .cap-stagefx b::after { animation: none; }
-  .cap-stagefx > i, .cap-stagefx b::after { display: none; }
+  .cap-play .cap-stagefx { animation-duration: 1.6s; }
+  .cap-stagefx > u, .cap-stagefx > u::after, .cap-stagefx > b { animation: none; }
+  .cap-stagefx > u::after { display: none; }
 }
 /* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」) */
 .cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }
@@ -919,3 +893,84 @@
 
 /* 장기전 인프라 메달 테두리도 다른 도시처럼 제 색(올리브)으로 — 사용자 「공항 인프라 색 달리하자」 */
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-grp[data-c="J"]:not(.is-full) .cap-tok:not(.is-wild) { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
+
+/* 단계 전환이 도는 2.5초 동안은 「카드 2장 선택」 창을 통째로 비워 도시 그림 · 단계 글자를 가리지 않게 — 끝나면 draftIn 과 함께 나타남 */
+.cap-play.is-map .cap-offer.is-draft { transition: opacity .3s ease; }
+.cap-play.is-map.is-staging .cap-offer.is-draft { opacity: 0; pointer-events: none; transition: none; }
+
+/* ---------- 단계별 판 배경 효과 — 흐르는 빛 (사용자 2026-12-22 「바꾼 게 너무 촌스럽다 · 카드게임 다 찾아보고 와」) ----------
+ * 상용 카드게임처럼 바탕은 어둡고 차분하게 두고 카드만 튀게, 단계는 빛깔로만: 호황기 = 남보라 밤 위 금빛 노을, 과열기 = 검보라 위 진홍 열기.
+ * 갈색 · 와인색 가죽으로 되돌리지 말 것. 흐름은 capital-aura.js 가 작은 캔버스에 그려 부드럽게 늘림 — 못 그리는 기기는 아래 배경색 그대로. */
+.cap-tbl__aura::before, .cap-tbl__aura::after { display: none; }
+.cap-tbl__aura > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1); }
+.cap-play.is-map[data-tone="1"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% -20%, #a8622f, transparent 80%), #10142c; }
+.cap-play.is-map[data-tone="2"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% 120%, #b02a24, transparent 80%), #150a1e; }
+.cap-tbl__aura > s { position: absolute; z-index: 2; inset: var(--st); border-radius: calc(var(--st) * 1.4); border: max(1px, .22svh) dashed rgba(255, 220, 140, .6); opacity: 0; transition: opacity 1.4s ease; }
+.cap-play.is-map:is([data-tone="1"], [data-tone="2"]) .cap-tbl__aura > s { opacity: 1; }
+.cap-play.is-map[data-tone="2"] .cap-tbl__aura > s { border-color: rgba(255, 158, 120, .55); }
+
+/* ---------- 임대료 카드 (사용자 2026-12-22 「좀더 세련되게 · 어딘가 조잡」, views/capital.js 의 rentFace) ----------
+ * 바탕 네이비 + 중간 크기 RENT 띠(더 크면 도시를 가림 · 사용자 「RENT 부분을 더 크게 · 자칫 부동산 카드처럼 보이겠다」) — 크림 바탕으로 되돌리지 말 것. 띠의 기울기는 두 그림을 자르는 선과 같은 각도. */
+.cap-card.cap-rn { display: grid; grid-template-rows: 13% minmax(0, 1fr) 12% 10%; padding: 0; overflow: hidden; background: #14213c; color: #f8e6b4; box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #c9a257, 0 6px 14px -8px rgba(0, 0, 0, .6); }
+.cap-card.cap-rn::before, .cap-card.cap-rn::after { display: none; }
+.cap-rn__head { display: flex; align-items: center; gap: calc(var(--cw) * .035); padding: 0 calc(var(--cw) * .03); font: 700 calc(var(--cw) * .092) / 1 "Gowun Batang", serif; white-space: nowrap; }
+.cap-rn__head b { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .14); height: calc(var(--cw) * .14); border-radius: 50%; background: linear-gradient(#f9e2a2, #d9ae55); color: #14213c; font: 700 calc(var(--cw) * .08) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-rn__art { position: relative; min-height: 0; overflow: hidden; background: #16243f; }
+.cap-rn__art > i { position: absolute; inset: 0; }
+.cap-rn__art > i img { position: absolute; left: 0; width: 100%; height: 60%; object-fit: cover; }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(1) { clip-path: polygon(0 0, 100% 0, 100% 43%, 0 57%); }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(1) img { top: 0; object-position: 50% 30%; }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) { clip-path: polygon(0 57%, 100% 43%, 100% 100%, 0 100%); }
+.cap-rn:not(.cap-rn--all) .cap-rn__art > i:nth-of-type(2) img { bottom: 0; object-position: 50% 35%; }
+/* RENT 띠: 네이비 + 가는 금선 */
+.cap-rn__art > em {
+  position: absolute; left: -10%; right: -10%; top: 50%; height: calc(var(--cw) * .25); translate: 0 -50%; rotate: -8.9deg; display: grid; place-items: center;
+  background: linear-gradient(90deg, #0f1a30, #1d3155 50%, #0f1a30); box-shadow: 0 0 0 max(1px, calc(var(--cw) * .008)) #e3bf6d, 0 calc(var(--cw) * .02) calc(var(--cw) * .05) rgba(0, 0, 0, .45);
+  font: 700 calc(var(--cw) * .21) / 1 "Cormorant Garamond", Georgia, serif; letter-spacing: .12em; text-indent: .12em; color: #f9df9a; text-shadow: 0 calc(var(--cw) * .012) calc(var(--cw) * .02) rgba(0, 0, 0, .5);
+}
+/* 만능: 여섯 도시가 비스듬한 조각으로 */
+.cap-rn--all .cap-rn__art > i { left: calc(var(--i) * 16.667% - 5%); right: auto; width: 27%; clip-path: polygon(38% 0, 100% 0, 62% 100%, 0 100%); }
+.cap-rn--all .cap-rn__art > i img { left: -60%; width: 220%; max-width: none; height: 100%; }
+.cap-rn__names { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; font: italic 700 calc(var(--cw) * .092) / 1.1 "Cormorant Garamond", Georgia, serif; text-align: center; white-space: nowrap; color: #fbf1d6; }
+.cap-rn__names b { color: inherit; display: grid; justify-items: center; gap: calc(var(--cw) * .014); font-weight: inherit; }
+.cap-rn__names b > i { order: 2; width: 62%; height: max(2px, calc(var(--cw) * .018)); border-radius: 9px; background: var(--cap-c); }
+.cap-rn__names .cap-rn__any { font: 700 calc(var(--cw) * .076) / 1.1 "Gowun Batang", serif; }
+.cap-rn__desc { display: grid; place-items: center; font: 400 calc(var(--cw) * .05) / 1 "Gowun Batang", serif; color: #c9bfa2; white-space: nowrap; }
+.cap-rn--all .cap-rn__art > i:nth-of-type(1) { clip-path: polygon(0 0, 100% 0, 62% 100%, 0 100%); }
+.cap-rn--all .cap-rn__art > i:nth-of-type(6) { clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%); }
+
+/* ---------- 와일드 카드 (사용자 2026-12-22 「와일드 카드는 개선 안되나?」) ----------
+   두 도시가 비스듬히 반씩(서로 180°) · 가는 금색 경계 · 금테(돌리기 아이콘은 사용자 「조잡」으로 뺌). 손패 · 기록 · 크게 보기 모두 같은 모양 —
+   손패에서 위쪽 도시만 보이게 되돌리지 말 것(부동산 카드와 헷갈림). 만능 = 지구본 그림 가득 + 도시 색 구슬. */
+.cap-card.cap-ww { display: block; padding: 0; overflow: hidden; background: #d9b25e; box-shadow: 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69, 0 6px 14px -8px rgba(0, 0, 0, .6); }
+.cap-card.cap-ww::before { display: none; }
+.cap-card.cap-ww::after { content: ""; display: block; position: absolute; inset: 0; width: auto; height: auto; border-radius: inherit; background: none; box-shadow: inset 0 0 0 max(1.5px, calc(var(--cw) * .014)) #e3bd69; pointer-events: none; }
+.cap-ww__in { position: absolute; inset: 0; transition: transform var(--motion-slow, 420ms) var(--motion-ease, ease); }
+.cap-ww.is-flip .cap-ww__in { transform: rotate(180deg); }
+.cap-ww.is-turning .cap-ww__in { animation: cap-turn var(--motion-slow, 420ms) var(--motion-ease, ease) both; }
+.cap-ww.is-turning.is-flip .cap-ww__in { animation-name: cap-turn-flip; }
+.cap-ww__half { position: absolute; left: 0; top: 0; width: 100%; height: 57%; background: var(--cap-c); clip-path: polygon(0 0, 100% 0, 100% 74.6%, 0 99.2%); }
+.cap-ww__half + .cap-ww__half { top: auto; bottom: 0; transform: rotate(180deg); }
+.cap-ww__art { position: absolute; inset: 38% 0 0; }
+.cap-ww__art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; user-select: none; -webkit-user-drag: none; }
+.cap-ww__band { position: absolute; inset: 0 0 auto; height: 22%; display: flex; align-items: center; gap: calc(var(--cw) * .04); padding: 0 calc(var(--cw) * .04); color: var(--cap-on); }
+.cap-ww__badge { flex: none; display: grid; place-items: center; width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); border-radius: 50%; background: #fffaf0; color: #1d2436; font: 700 calc(var(--cw) * .084) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__city { color: inherit; font: italic 700 calc(var(--cw) * .115) / 1 "Cormorant Garamond", Georgia, serif; white-space: nowrap; }
+.cap-ww__rent { position: absolute; inset: 21% 0 auto; height: 16%; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--cw) * .06); color: var(--cap-on); }
+.cap-ww__rent b { color: inherit; padding: .16em .5em; border-radius: 99px; font: 700 calc(var(--cw) * .088) / 1 "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; }
+.cap-ww__rent b:last-child { background: #fffaf0; color: #1d2436; }
+/* 짧은 판의 인프라(흰색)에서도 금액 알약이 보이게 */
+.cap-ww__half[data-c="J"] .cap-ww__badge, .cap-ww__half[data-c="J"] .cap-ww__rent b:last-child { box-shadow: 0 0 0 max(.75px, calc(var(--cw) * .006)) rgba(29, 36, 54, .55); }
+.cap-card.cap-ww--all { display: grid; grid-template-rows: 15% minmax(0, 1fr) 7% 10%; background: #fdf1dc; }
+.cap-ww__title { display: grid; place-items: end center; font: italic 700 calc(var(--cw) * .17) / 1 "Cormorant Garamond", Georgia, serif; color: #1d2b4a; }
+.cap-ww__globe { position: relative; min-height: 0; }
+.cap-ww__globe img { position: absolute; left: -2%; top: 50%; width: 104%; max-width: none; translate: 0 -50%; mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 88%, transparent); }
+.cap-ww__gems { display: flex; align-items: center; justify-content: center; gap: calc(var(--cw) * .02); }
+.cap-ww__gems i { width: calc(var(--cw) * .05); height: calc(var(--cw) * .05); border-radius: 50%; background: var(--cap-c); box-shadow: inset 0 0 0 max(.5px, calc(var(--cw) * .004)) rgba(60, 40, 10, .35); }
+.cap-ww__desc { display: grid; place-items: start center; padding-top: calc(var(--cw) * .02); font: 700 calc(var(--cw) * .056) / 1.1 "Gowun Batang", serif; color: #5b4a33; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .cap-ww__in { transition: none; } .cap-ww.is-turning .cap-ww__in { animation: none; } }
+/* 네이비 바탕에서도 뉴욕 색 줄이 보이게 */
+.cap-rn__names b > i { box-shadow: 0 0 0 max(.5px, calc(var(--cw) * .004)) rgba(255, 246, 214, .55); }
+/* 휴대폰 손패에서만 글자 최소 크기 — 기록 줄의 작은 카드에 걸면 임대료가 넘침 */
+.cap-hand .cap-ww__badge, .cap-hand .cap-rn__head b { font-size: max(7.5px, calc(var(--cw) * .084)); }
+.cap-hand .cap-ww__rent b { font-size: max(8px, calc(var(--cw) * .088)); }

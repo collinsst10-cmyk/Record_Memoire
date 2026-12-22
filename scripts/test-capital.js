@@ -1179,7 +1179,7 @@ ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",
   // 손에서 새 색(8종째)은 못 놓음 · 있는 색은 놓임
   const h=take(c=>c.kind==="prop"&&c.color==="H"), same=take(c=>c.kind==="prop"&&c.color==="A");
   g.hands[a].push(h,same);
-  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:h},1),/7종/);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:h},1),/7칸/);
   C.apply(g,a,{t:"play",as:"prop",card:same},2);
   // 놓을 곳 없는 부동산만 은행에 · 놓을 수 있는 건 그대로 금지
   const ok2=take(c=>c.kind==="prop"&&c.color==="B");
@@ -1214,6 +1214,20 @@ ok("LONG · 도시 7종 제한 · 매각 · 받은 8종째 카드는 손패로",
   assert.ok(C.census(g).ok);
   const cg=C.create([J,O],5,0,"c","classic");
   assert.ok(C.roomFor(cg,0,"Z"));
+});
+ok("LONG · 같은 색 둘째 묶음도 한 칸 — 판에는 7묶음까지",()=>{
+  const {g,a,take,set}=longFixture();
+  set(a,"A");
+  ["B","C","D","E","F","G"].forEach(k=>{ const id=take(c=>c.kind==="prop"&&c.color===k); g.field[a].push({id:"o"+k,color:k,cards:[id],house:null,hotel:null,long2:true,shortSet:true}); });
+  assert.strictEqual(g.field[a].length,7);
+  // A 세트는 완성 → 같은 색 와일드는 새 묶음이 되므로 막힘
+  const w=take(c=>c.kind==="wild"&&c.colors==="AB"); g.hands[a].push(w);
+  assert.ok(!C.roomFor(g,a,"A",card(w)));
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1),/7칸/);
+  C.apply(g,a,{t:"play",as:"prop",card:w,color:"B"},1);   // 미완성 B 에는 들어감
+  assert.strictEqual(g.field[a].length,7);
+  assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A"},2),/7칸/);
+  assert.strictEqual(g.field[a].length,7);
 });
 ok("LONG · 8종째 세트를 매수하면 카드는 손패, 건물은 은행",()=>{
   const {g,a,b,take,set}=longFixture();

@@ -144,9 +144,16 @@
     }
   }
   // 선공 카드 공개: 두 사람 얼굴이 마주 서고 금액이 뜬 뒤 선공 쪽에 불이 켜짐
+  // 얼굴: 준호 · 조안 = 로비와 같은 그림, 컴퓨터 상대 = 그 동물 (없으면 이름만)
+  function faceOf(name) {
+    const ps = (JJ.config && JJ.config.people) || [], i = ps.findIndex((p) => p && name.includes(p));
+    if (i === 0 || i === 1) return { src: `assets/img/capital/faces/${i ? "joan" : "junho"}.webp?v=2`, cls: "is-person" };
+    const foe = JJ.capitalSolo && JJ.capitalSolo.levels().find((x) => x.name === name);
+    return foe ? { src: foe.img, cls: "is-foe" } : null;
+  }
   function versus(g, e) {
     if (!e.values || !e.picks) return;
-    const one = (s) => `<span class="cj-vs__p${e.first === s ? " is-first" : ""}${s === g.me ? " is-me" : ""}"><i>${esc((g.players[s] ? g.players[s].name : "").slice(-2))}</i><b>$${esc(e.values[e.picks[s]])}</b>${e.first === s ? "<em>선공</em>" : ""}</span>`;
+    const one = (s) => { const n = g.players[s] ? g.players[s].name : "", f = faceOf(n); return `<span class="cj-vs__p${e.first === s ? " is-first" : ""}${s === g.me ? " is-me" : ""}"><i class="${f ? f.cls : ""}">${f ? `<img src="${esc(f.src)}" alt="">` : esc(n)}</i><u>${esc(n)}</u><b>$${esc(e.values[e.picks[s]])}</b>${e.first === s ? "<em>선공</em>" : ""}</span>`; };
     put("cj-vs", `<span class="cj-vs__in">${one(g.me)}<strong>VS</strong>${one(1 - g.me)}</span>`, 2200);
   }
   // 승부가 난 순간 (v6.5.1 사용자 「너무 툭 끝난다 · 게임판을 볼 시간도」): 판을 덮지 않고 한 번 번쩍 + (이기면) 동전 비.
@@ -272,8 +279,39 @@
   }
   const ATTACK_ACTS = ["rent", "debt", "bday", "steal", "swap", "buyout", "demolish"];
 
+  /* ---------- 이 판의 활약 → 칭호 · 최고의 순간 (승패 화면, 2026-12-22 v6.8) ----------
+   * 공개된 연출 이벤트만 세어 이 탭에 둠(판이 끝나면 쓰임이 끝나는 값이라 서버에 저장하지 않음). 중간에 다시 들어와 못 본 부분은 세지 않음 — 지어내지 않음. */
+  let tally = null;
+  const TKEY = "jj.capital.tally";
+  const none = () => ({ got: 0, take: 0, block: 0, build: 0, cards: 0 });
+  function count(g, e) {
+    if (!tally || tally.id !== g.id) {
+      try { tally = JSON.parse(sessionStorage.getItem(TKEY) || "null"); } catch (x) { tally = null; }
+      if (!tally || tally.id !== g.id) tally = { id: g.id, seq: 0, s: [none(), none()], top: null };
+    }
+    if (e.seq <= tally.seq) return;
+    tally.seq = e.seq;
+    const s = tally.s, by = (i, k, n) => { if (s[i]) s[i][k] += n || 1; };
+    if (e.type === "pay") { by(e.to, "got", e.total); if (!tally.top || e.total > tally.top.n) tally.top = { n: e.total, from: e.from, to: e.to }; }
+    else if (e.type === "steal" || e.type === "swap" || e.type === "buyout") by(e.seat, "take");
+    else if (e.type === "defenseResult" && e.answer === "no") by(e.by, "block");
+    else if (e.type === "insured") by(e.seat, "block");
+    else if (e.type === "build") by(e.seat, "build");
+    else return;
+    try { sessionStorage.setItem(TKEY, JSON.stringify(tally)); } catch (x) {}
+  }
+  // 칭호: 가장 두드러진 활약 하나 — [이름, 점수] 가운데 점수가 가장 큰 것(1 이상일 때만)
+  const PLAIN = "도시 여행가";
+  function title(i) {
+    const s = tally && tally.s[i];
+    if (!s) return "";
+    const best = [["임대료 부자", s.got / 8], ["협상의 달인", s.take / 2], ["철벽 방어", s.block / 1.5], ["도시 건축가", s.build / 1.5]].sort((a, b) => b[1] - a[1])[0];
+    return best[1] >= 1 ? best[0] : PLAIN;
+  }
+
   function onFx(ev) {
     const d = ev.detail || {}, e = d.event || {}, g = d.view, late = d.meta && d.meta.late;
+    if (g && g.id) count(g, e);
     if (!g || late || !play()) return;
     const me = g.me;
     switch (e.type) {
@@ -417,12 +455,14 @@
     const row = (label, a, b) => `<div><dt>${label}</dt><dd class="${a > b ? "is-top" : ""}">${a}</dd><dd class="${b > a ? "is-top" : ""}">${b}</dd></div>`;
     const props = (s) => g.field[s].reduce((n, x) => n + x.cards.length, 0);
     const money = (s) => K().balance(g,s);
+    const mineT = tally && tally.id === g.id, top = mineT && tally.top && tally.top.n >= 3 ? tally.top : null;
     return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
       <div class="cj-over__main">
         <p class="cj-over__k">CAPITAL DEAL</p>
         <h2 class="cj-over__t">${w==null?"DRAW":won ? "VICTORY" : "DEFEAT"}</h2>
         <p class="cj-over__s">${w==null?"무승부":esc(name(w))+" 승리"}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
         <p class="cj-over__sum">${esc(sum)}</p>
+        ${top ? `<p class="cj-over__top">가장 큰 한 방 <b>$${top.n}</b> <span>${esc(top.from === me ? "나" : name(top.from))} → ${esc(top.to === me ? "나" : name(top.to))}</span></p>` : ""}
         <div class="cj-over__race" aria-label="세트 경주 · ${need}세트를 먼저 모으면 승리">
           <p class="cj-over__goal">${need}세트 먼저 모으면 승리</p>
           ${raceRow(g, me, "나", 0)}${raceRow(g, op, name(op), need)}
@@ -433,6 +473,7 @@
           <div class="cj-over__head"><dt>이번 판${turns ? ` · ${turns}턴` : ""}</dt><dd>나</dd><dd>${esc(name(op))}</dd></div>
           ${reason ? row("건물",K().score(g,me)[2],K().score(g,op)[2]) : ""}${row("부동산", props(me), props(op))}${row("은행 $", money(me), money(op))}
         </dl>
+        ${mineT && (title(me) !== PLAIN || title(op) !== PLAIN) ? `<p class="cj-over__titles"><span><small>나</small>${esc(title(me))}</span><span><small>${esc(name(op))}</small>${esc(title(op))}</span></p>` : ""}
         ${rec && rec.any ? `<div class="cj-over__rec" aria-label="지금까지 전적 · 나 ${rec.me.w}승 · ${esc(name(op))} ${rec.other.w}승"><p class="cj-over__rk">지금까지 전적</p><p class="cj-over__rv"><span>나</span><b>${rec.me.w}</b><small>승</small><em>·</em><b>${rec.other.w}</b><small>승</small><span>${esc(name(op))}</span></p></div>` : ""}
       </div>
       <p class="cj-over__btns"><button class="btn btn--primary" type="button" data-again-play>한 판 더</button><button class="btn btn--ghost" type="button" data-close-play>로비로</button></p>

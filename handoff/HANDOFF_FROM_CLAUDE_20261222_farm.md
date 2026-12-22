@@ -5,3 +5,6 @@
 - 검증: 규칙 시험(90일 무작위) · 두 휴대폰 잇기 시험(모의 Firebase) · 로컬 `?preview&as=0|1#farm`(`&hour=20&season=winter` 로 시각 · 계절, `&on=1` 상대 접속). 실제 Firebase · 실기기 확인은 준호 담당.
 - 남은 것: 두 사람 사진을 받으면 `scripts/farm/models.py` 의 `person` 을 다듬기. 효과음은 캐피탈 딜 녹음을 같이 씀(물소리 · 동물 소리 파일은 아직 없음).
 - 음식점: 규칙은 farm-engine.js(`open · cook · serve · pay · close · seats · pans · look`, 상태 `s.cafe`), 안 화면 farm-cafe.js, 모형 scripts/farm/cafe.py. 영업 중에는 둘이 같은 가게를 함께 봄(두 탭으로 확인).
+- v6.9.1 그래픽: PBR 재질(알파 칸 = 재질 종류) · 하늘빛 환경광 · 틸트 시프트 후처리 · 2048 땅 그림. 아이콘은 Cycles 로 다시 구움.
+- v6.11.0 밤샘 추가: 줍기 · 선물 풍선 · 오늘의 선물 · 비/무지개 · 도장판 · 과일나무 · 우리 집 꾸미기(farm-home.js) · 놀이(farm-play.js). 규칙 · 표는 farm-engine.js 「v6.10」 묶음, 모형 scripts/farm/home.py, 시험 scripts/test-farm.js(새 수 모두 90일 시험에 포함 · 옛 상태 호환). 미리보기 날씨는 `&wx=rain|rainbow`.
+- 확인 못 한 것(준호 담당): 실제 두 휴대폰 · 실기기 속도(모형 파일 8.5MB).
