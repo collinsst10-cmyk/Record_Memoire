@@ -42,6 +42,9 @@
 .fam-paper > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; font-size: 1.0625rem; line-height: 1.8; text-align: center; color: var(--c-ink-soft); overflow-wrap: anywhere; }
 .fam-meta { display: flex; flex-wrap: wrap; margin: 0; font-size: .875rem; color: var(--c-muted); }
 .fam-meta span:not(:first-child)::before { content: "·"; margin: 0 7px; }
+.fam-card .fam-meta { margin-left: -18px; clip-path: inset(0 0 0 18px); }   /* 줄이 바뀌면 줄 앞의 「·」는 가림 (components.css 의 .mid-dots 와 같은 방법) */
+.fam-card .fam-meta span { white-space: nowrap; }
+.fam-card .fam-meta span::before { content: "·"; display: inline-block; width: 18px; margin: 0; text-align: center; }
 .fam-card__who { display: block; font-size: .875rem; color: var(--c-accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 전체개요 ---------- */
@@ -167,6 +170,12 @@
 @media (max-width: 880px) {
   .fam-pg { gap: 14px; }
   .fam-pg .fam-head { min-height: 0; gap: 12px; }
+  /* 이야기 카드: 휴대폰은 두 칸 */
+  .fam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
+  .fam-card .fam-pic { margin-bottom: 10px; }
+  .fam-card .fam-paper { padding: 10px 14px; }
+  .fam-card .fam-paper > span { -webkit-line-clamp: 3; font-size: .875rem; line-height: 1.65; }
+  .fam-card__title { font-size: 1.0625rem; }
   .fam-pg .fam-head h1 { font-size: 1.75rem; white-space: nowrap; }
   /* 가장 최근 이야기: 사진 위 · 글 아래로 한 화면에 (휴대폰에서 글이 한 글자씩 세로로 늘어서던 것) */
   .fam-pg--lead { justify-content: flex-start; }

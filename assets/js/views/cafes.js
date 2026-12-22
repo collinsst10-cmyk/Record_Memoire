@@ -87,7 +87,7 @@ JJ.views.cafes = (function () {
     return `<li class="cf-item" data-flip="${esc(v.id)}"><button class="cf-card" type="button" data-visit="${esc(v.id)}">
       ${picture(c, visitCover(v) || c.image)}
       <span class="cf-card__row"><span class="cf-card__name">${esc(c.name)}</span>${stars(D().visitStars(v.id))}</span>
-      <span class="cf-card__meta">${dots([esc(region(c)), JJ.date.dot(v.date), all.length > 1 ? `${nth}번째 방문` : ""])}</span>
+      <span class="cf-card__meta">${JJ.ui.midDots([region(c), JJ.date.dot(v.date), all.length > 1 ? `${nth}번째 방문` : ""])}</span>
     </button></li>`;
   }
   const empty = (text) => `<p class="cf-empty">${text}</p>`;

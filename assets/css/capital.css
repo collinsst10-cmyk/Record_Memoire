@@ -440,23 +440,6 @@ html.is-capital .site-footer, html.is-capital .fab, html.is-capital .pg-dots { d
   .cap-match__body .btn { min-height: 44px; }
 }
 
-/* 대전 신청 알림 띠 (2026-12-19 v6.0.2) — 사이트 어느 메뉴에서든 헤더 아래 가운데, capital-alert.js */
-.cap-alert {
-  position: fixed; z-index: 60; left: 50%; top: calc(var(--header-h) + 10px + env(safe-area-inset-top, 0px));
-  display: flex; align-items: center; gap: 10px; width: min(560px, calc(100vw - 24px)); padding: 10px 10px 10px 16px;
-  border-radius: 22px; background: var(--cloud-puff); color: var(--c-ink, #2A3A50); box-shadow: 0 10px 30px rgba(31, 58, 95, .18);
-  border: 1px solid rgba(31, 58, 95, .12);
-  transform: translate(-50%, -8px); opacity: 0; transition: opacity var(--motion-popup) var(--motion-ease), transform var(--motion-popup) var(--motion-ease);
-}
-.cap-alert.is-in { transform: translate(-50%, 0); opacity: 1; }
-.cap-alert[hidden] { display: none; }
-.cap-alert__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sunwashed); box-shadow: 0 0 0 3px var(--buttercup-sky); }
-.cap-alert__t { flex: 1; margin: 0; font-size: .92rem; line-height: 1.4; }
-.cap-alert__t b { font-weight: var(--fw-5); color: var(--navy); }
-.cap-alert .btn { flex: none; white-space: nowrap; }
-.cap-alert__x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--c-muted); font-size: 1.3rem; cursor: pointer; }
-@media (prefers-reduced-motion: reduce) { .cap-alert { transition: none; } }
-
 /* 끌어서 놓기 (2026-12-19 v6.1) — 손패 카드를 은행 · 내 필드 · 상대 쪽 · 가운데로 */
 .cap-hand .cap-card[data-hand] { touch-action: pan-x; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .cap-card.is-dragging { opacity: .35; }

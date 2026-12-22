@@ -101,7 +101,7 @@
   const one = (name, inner) => `<div class="pg-sec eat-pg" data-pg-sec="${name}">${inner}</div>`;
   function overview() {
     const ps = D().places(), all = D().visits();
-    const head = `<header class="eat-head"><div><h1>맛집탐방</h1><p>가고 싶은 곳을 담아 두고, 다녀온 날의 맛을 둘이 함께 남겨요.</p></div><div class="eat-head__acts">${addPlaceBtn()}${addVisitBtn(true)}</div></header>`;
+    const head = `<header class="eat-head"><div><h1>맛집탐방</h1><p>가고 싶은 곳과 다녀온 날의 맛을 함께 남겨요.</p></div><div class="eat-head__acts">${addPlaceBtn()}${addVisitBtn(true)}</div></header>`;
     if (!ps.length) return one("맛집탐방", head + empty("아직 담아 둔 맛집이 없어요. 가 보고 싶은 곳부터 담아 볼까요?", addPlaceBtn(true)));
     const stats = ps.map((p) => ({ p, s: D().stats(p.id) }));
     const visited = stats.filter((x) => x.s.count), waiting = stats.filter((x) => x.p.wish && !x.s.count), loved = visited.filter((x) => D().loved(x.s));

@@ -405,6 +405,9 @@
   .tl-item__card .photo { max-width: 420px; }
 }
 
+/* 앨범 화면 위 단추 줄 */
+.album-more { margin: 0 0 var(--sp-6); }
+
 @media (max-width: 880px) {
   .record__form { grid-template-columns: 1fr; }
   .record__photos { position: static; }

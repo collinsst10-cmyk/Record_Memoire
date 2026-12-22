@@ -26,6 +26,7 @@ html.is-page-deck [data-pg-tabs] {
   margin-block: 0 !important;
   padding-block-start: 10px;
   background: var(--c-bg);
+  box-shadow: -2px 0 var(--c-bg), 2px 0 var(--c-bg);   /* 아래로 지나가는 카드의 1px 선이 탭 줄 양옆에 비치지 않게 */
 }
 /* 탭 줄 바로 뒤 「드라이브에 저장하고 있어요」 같은 안내는 영역을 밀어내지 않게 탭 줄 아래 작은 띠로 */
 html.is-page-deck :is(.fam-sync, .kn-sync, .eat-sync, .cf-sync, .pb-sync):empty { display: none; }
@@ -168,6 +169,9 @@ html[data-ipad].is-page-deck .pg-sec {
 html[data-ipad].is-page-deck .pg-sec::-webkit-scrollbar { display: none; }
 html[data-ipad].is-page-deck .pg-sec--fill { overflow: hidden; }
 html[data-ipad].is-page-deck .pg-sec--fill > .pg-fill { overflow-y: auto; overscroll-behavior-y: auto; scrollbar-width: none; }
+
+/* 흰 카드의 가는 선(box-shadow 1px)이 영역 · 목록의 양옆에서 잘리지 않게 2px 여유 — .container 영역은 원래 여백이 있음 */
+.pg-sec:not(.container, .gm), .pg-sec--fill:not(.container, .gm) > .pg-fill { margin-inline: -2px; padding-inline: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   html.is-page-deck { scroll-behavior: auto; }

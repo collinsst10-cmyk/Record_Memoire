@@ -37,7 +37,7 @@
 .wed-hero__dday strong { margin-top: 2px; font-size: 2.75rem; font-weight: var(--fw-2); line-height: 1.1; color: var(--navy); font-variant-numeric: tabular-nums; }
 
 .wed-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
-.wed-stat, .wed-sum { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 22px 24px; border-radius: 18px; background: var(--c-surface); color: var(--c-ink); }
+.wed-stat, .wed-sum { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 22px 24px; border-radius: 18px; background: var(--c-surface); box-shadow: var(--shadow-card); color: var(--c-ink); }
 a.wed-stat { transition: background-color .18s ease; }
 a.wed-stat:hover { background: #FFFBE8; }
 .wed-stat__lab { font-size: .875rem; color: var(--c-muted); }
@@ -69,9 +69,10 @@ a.wed-stat:hover { background: #FFFBE8; }
 
 /* ---------- 할 일 ---------- */
 .wed-phases { display: flex; flex-direction: column; gap: 18px; }
-.wed-phase, .wed-vsec { padding: 18px 26px 16px; border-radius: 18px; background: var(--c-surface); }
+.wed-phase, .wed-vsec { padding: 18px 26px 16px; border-radius: 18px; background: var(--c-surface); box-shadow: var(--shadow-card); }
 .wed-phase__head { display: flex; align-items: center; gap: 14px; min-height: 36px; margin-bottom: 6px; }
 .wed-phase__head h2 { margin: 0; font-size: 1.1875rem; font-weight: var(--fw-4); color: var(--navy); }
+.wed-phase__head > * { white-space: nowrap; }
 .wed-phase__end { font-size: .875rem; color: var(--c-accent); font-variant-numeric: tabular-nums; }
 .wed-phase__n { margin-left: auto; font-size: .875rem; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .wed-vsec .wed-phase__n { margin-left: 0; }
@@ -171,9 +172,23 @@ td.wed-tmemo { display: table-cell; text-align: left !important; }
   .wed-hero__dday { width: 140px; height: 140px; }
   .wed-hero__dday strong { font-size: 2rem; }
   .wed-vgrid, .wed-form { grid-template-columns: minmax(0, 1fr); }
-  .wed-task__meta { max-width: 45%; }
-  .wed-paylist li { grid-template-columns: 90px minmax(0, 1fr) auto; }
-  .wed-paylist .wed-due { display: none; }
+  .wed .fam-bar__side { flex-wrap: wrap; }
+  .wed .fam-search { flex: 1 1 100%; }
+  .wed-phase, .wed-vsec { padding: 16px 18px 12px; }
+  .wed-phase__head { flex-wrap: wrap; gap: 4px 12px; }
+  .wed-phase__head .wed-bar--sm { width: 100%; }
+  /* 할 일 한 줄 = 제목(위) · 시기 · 담당 · 마감(아래) */
+  .wed-task { flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; }
+  .wed-task__title { flex: 1 1 calc(100% - 36px); padding: 4px 0; white-space: normal; }
+  .wed-task__meta { flex: 1 1 100%; max-width: 100%; box-sizing: border-box; padding-left: 36px; white-space: nowrap; }
+  .wed-task__meta:not(:has(> *)) { display: none; }
+  /* 다가오는 지급 = 이름 · 금액(위), 날짜 · D-day(아래) */
+  .wed-paylist li { grid-template: "name left" auto "date due" auto / minmax(0, 1fr) auto; gap: 4px 12px; }
+  .wed-paylist__name { grid-area: name; }
+  .wed-paylist__left { grid-area: left; }
+  .wed-paylist__date { grid-area: date; font-size: .875rem; }
+  .wed-paylist .wed-due { grid-area: due; }
+  .wed-table td:first-child { min-width: 132px; }
 }
 @media (prefers-reduced-motion: reduce) { .wed-bar i { transition: none; } }
 
@@ -182,6 +197,8 @@ td.wed-tmemo { display: table-cell; text-align: left !important; }
 .wed-pg { gap: 20px; }
 .wed-pg > .wed-stats, .wed-pg > .wed-sums, .wed-pg.wed-box, .wed-pg > .wed-two { margin-top: 0; margin-bottom: 0; }
 .wed-pg--hero { justify-content: center; }
+/* 영역 전체가 카드였던 것 — 다른 영역처럼 바탕 위에 바로 (제목 왼쪽 줄이 맞음) */
+.pg-sec.wed-box { padding-inline: 2px; border-radius: 0; background: none; box-shadow: none; }
 @media (max-width: 880px) {
   .wed-pg { gap: 14px; }
   .wed-pg--hero .wed-hero { padding: 28px 24px; }
