@@ -22,3 +22,6 @@
 ## 건물 모형 (2026-12-20, v6.4.2)
 - 황동 핀 `buildings/pin-house.webp` · `pin-hotel.webp` (256 × 256, 사용자 ChatGPT 그림 Memoire-Brass-Pins.zip, 2026-12-20) — 메달 위 테두리에 꽂힘. 없으면 `views/capital.js` 의 BLD_SVG. (3D 모형 house/hotel.webp 는 「스타일에 안 맞다」로 뺌)
 - `actions/card/bear.webp` 호텔 카드를 새 규칙 문장(주택 없이 바로 · +$4 · 함께면 +$7)으로 다시 받음.
+
+## 혼자 하기 상대 얼굴 (2026-12-22, v6.8.0)
+- `faces/{rabbit,raccoon,owl}.webp` 640 × 640 — 사용자 요청으로 Claude 가 Hugging Face(FLUX.1 Kontext dev)에서 `actions/{동물}.webp` 를 견본으로 만든 그림. 손에 든 카드는 뒷면만 보이게 고침. 바꾸려면 같은 이름으로 넣으면 됨.

@@ -15,7 +15,7 @@ JJ.capitalSolo = (function () {
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   let on = false, timer = 0, planned = "", spoke = 0;
 
-  const levels = () => Object.keys(B().LEVELS).map((id) => Object.assign({ id, img: `assets/img/capital/actions/${B().LEVELS[id].art}.webp` }, B().LEVELS[id]));
+  const levels = () => Object.keys(B().LEVELS).map((id) => Object.assign({ id, img: `assets/img/capital/faces/${B().LEVELS[id].art}.webp` }, B().LEVELS[id]));
   const level = () => { const k = localStorage.getItem(LAST); return B().LEVELS[k] ? k : "easy"; };
   const setLevel = (k) => { try { localStorage.setItem(LAST, k); } catch (e) {} };
   function record(k) { const r = (read(REC) || {})[k] || {}; return { w: r.w || 0, l: r.l || 0, streak: r.streak || 0, best: r.best || 0 }; }

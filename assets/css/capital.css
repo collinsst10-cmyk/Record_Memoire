@@ -2239,7 +2239,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap .cap-foe { gap: 0; }
   .cap .cap-foe .cap-seat__rec { font-size: .72rem; line-height: 1.1; }
   .cap .cap-foe[aria-pressed="true"] .cap-foe__card { transform: none; }
-  .cap .cap-foe__card em { bottom: 3px; padding: 1px 7px; font-size: .64rem; }
+  .cap .cap-foe__card em { left: 0; right: 0; bottom: 0; transform: none; padding: 0; border-radius: 0; text-align: center; font-size: .6rem; line-height: 14px; }
   .cap .cap-foe .cap-seat__name { font-size: .92rem; }
 }
 /* 힌트 단추 · 힌트가 가리키는 카드 */
