@@ -525,20 +525,30 @@ JJ.views.jewel = (function () {
     }
     function openRules() {
       const g = (c) => gemImg(c, "jw-ti");
-      const html = `<div class="jw-rules"><h3>주얼 컬렉터 규칙</h3>
+      const html = `<div class="jw-rules"><h3>주얼 컬렉터 규칙</h3><div class="jw-rules__pages"><section>
         <p><b>목표</b> 먼저 <b>${S ? S.target : 15}점</b>. 누군가 닿으면 그 바퀴를 끝까지 하고, 점수가 같으면 산 카드가 적은 사람이 이겨요.</p>
         <p><b>내 차례에는 하나만</b></p>
         <ol><li>서로 다른 색 보석 <b>3개</b> 가져오기 ${g(0)}${g(1)}${g(3)}</li>
           <li>같은 색 <b>2개</b> 가져오기 — 그 색이 4개 이상 남았을 때 ${g(2)}${g(2)}</li>
           <li>카드 <b>찜하기</b> — 내 앞에 두고 나중에 사요. 황금 ${g(5)} 1개를 받아요(아무 색 대신). 3장까지, 더미에서 몰래 찜해도 돼요</li>
-          <li>카드 <b>사기</b> — 판 위나 찜한 카드</li></ol>
+          <li>카드 <b>사기</b> — 판 위나 찜한 카드</li></ol></section><section>
         <p><b>할인</b> 산 카드의 보석 그림만큼 다음 카드가 영원히 1씩 싸져요. 카드를 모을수록 공짜로 사는 카드가 늘어요.</p>
         <p><b>귀빈</b> 위쪽 귀빈이 원하는 색 카드를 모으면 차례 끝에 저절로 찾아와요(+3점, 한 차례 한 분).</p>
         <p><b>보석은 10개까지</b> 넘으면 골라서 돌려줘요.</p>
-        <p class="jw-sub">컴퓨터 — 토끼(쉬움) · 너구리(보통) · 부엉이(어려움, 남이 사려는 큰 카드를 가로채기도 해요)</p>
-        <button type="button" class="jw-go" data-close>알겠어요</button></div>`;
+        <p class="jw-sub">컴퓨터 — 토끼(쉬움) · 너구리(보통) · 부엉이(어려움, 남이 사려는 큰 카드를 가로채기도 해요)</p></section></div>
+        <div class="jw-rules__foot"><span class="jw-rules__dots" aria-hidden="true"><i class="is-on"></i><i></i></span><button type="button" class="jw-go" data-close>알겠어요</button></div></div>`;
       if (view === "play" && $(".jw-dlg")) dlg(html, "is-rules");
       else { box.insertAdjacentHTML("beforeend", `<dialog class="jw-dlg is-rules is-free">${html}</dialog>`); const d = box.querySelector(".is-free"); d.showModal(); d.addEventListener("close", () => d.remove()); }
+      // 휴대폰: 규칙을 두 쪽으로 나눠 옆으로 한 쪽씩 넘김(jewel.css). 마지막 쪽 전에는 단추가 「다음」
+      const pages = box.querySelector("dialog[open] .jw-rules__pages"); if (!pages) return;
+      const btn = pages.parentElement.querySelector(".jw-go"), dots = [...pages.parentElement.querySelectorAll(".jw-rules__dots i")];
+      const sync = () => {
+        const k = Math.round(pages.scrollLeft / (pages.clientWidth || 1)), more = pages.scrollWidth > pages.clientWidth + 2 && k < dots.length - 1;
+        dots.forEach((x, n) => x.classList.toggle("is-on", n === k));
+        btn.textContent = more ? "다음" : "알겠어요"; btn.toggleAttribute("data-next", more); btn.toggleAttribute("data-close", !more);
+      };
+      pages.addEventListener("scroll", sync, { passive: true });
+      const ro = new ResizeObserver(sync); ro.observe(pages); sync();
     }
 
     /* ===== 누르기 ===== */
@@ -563,6 +573,7 @@ JJ.views.jewel = (function () {
       if (d.go === "solo") { openSetup("solo"); return; }
       if (d.me != null) { me = Number(d.me); localStorage.setItem("jj.game.seat", String(me)); enter("online"); return; }
       if (d.new === "online") { openSetup("online"); return; }
+      if (d.next != null) { const pg = t.closest(".jw-rules").querySelector(".jw-rules__pages"); pg.scrollBy({ left: pg.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
       if (d.close != null) { closeDlg(); const fr = t.closest(".is-free"); if (fr) fr.close(); return; }
       if (d.reveal != null) { curtain = null; lastSeen = S.turn; draw(); return; }
       // 판 고르기
