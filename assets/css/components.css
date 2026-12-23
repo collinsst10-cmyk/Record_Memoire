@@ -464,15 +464,15 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   src: url("../fonts/login/cormorant.woff2") format("woff2");
 }
 
-/* 접속 화면 (사용자 요청 2026-12-23 「좀 더 세련되게」, v6.15.1) — 왼쪽 사진 한 장 | 오른쪽 흰 면.
-   유리 카드 · 우표 · Welcome · 장식선은 걷음. 이름은 머리 줄 글자 로고와 같은 결(세리프 + 금색 &) */
+/* 접속 화면 (사용자 요청 2026-12-23 「세련되게 바꿔. 전부 다 바꿔도 좋으니깐」, v6.15.1)
+   해 질 녘 바다 한 장 위에 이름 · Mémoire · 구글 버튼만. 카드 · 우표 · 장식선 없음 */
 .gate-overlay {
   position: fixed;
   inset: 0;
   z-index: 45;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--gate-bg);
+  background: var(--gate-bg) url("../img/login/sea-desktop.webp") 50% 50% / cover no-repeat;
   color: var(--gate-ink);
   animation: gate-appear var(--motion-content) var(--motion-ease);
 }
@@ -482,97 +482,81 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   animation: gate-leave var(--motion-exit) var(--motion-ease) forwards;
 }
 
+/* 수평선(그림 높이의 56%) 위 = 이름, 아래 = 로그인 */
 .gate {
-  --gate-gap: clamp(.75rem, 1.4vw, 1.5rem);
   display: grid;
-  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
-  min-height: 100%;
-  padding: max(var(--gate-gap), env(safe-area-inset-top)) max(var(--gate-gap), env(safe-area-inset-right))
-    max(var(--gate-gap), env(safe-area-inset-bottom)) max(var(--gate-gap), env(safe-area-inset-left));
-}
-
-.gate__photo {
-  border-radius: 12px;
-  background: var(--gate-photo-bg) url("../img/login/memoire-login-desktop.webp") 0 50% / cover no-repeat;
-}
-
-.gate__panel {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 56fr) minmax(0, 44fr) auto;
   justify-items: center;
-  padding: var(--sp-5) clamp(1.5rem, 4vw, 5rem) 0;
+  min-height: 100%;
+  padding: env(safe-area-inset-top) max(var(--sp-4), env(safe-area-inset-right))
+    max(clamp(1rem, 3vh, 2rem), env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+  text-align: center;
 }
 
-.gate__body {
-  align-self: center;
-  width: min(100%, 25rem);
-}
+.gate__brand { align-self: center; padding-bottom: 2vh; }
 
-.gate__wordmark {
-  font-family: "Mémoire Serif", var(--font-names);
-  font-size: clamp(.8125rem, .95vw, 1rem);
-  font-weight: var(--fw-6);
-  letter-spacing: .34em;
+.gate__names, .gate__title, .gate__ver { font-family: "Mémoire Serif", var(--font-names); }
+
+.gate__names {
+  font-size: clamp(1.0625rem, 1.4vw, 1.625rem);
+  font-weight: var(--fw-5);
+  letter-spacing: .06em;
   line-height: 1;
-  color: var(--gate-gold);
+  color: var(--gate-muted);
 }
 
 .gate__title {
-  margin-top: var(--sp-4);
+  margin-top: .16em;
   color: var(--gate-ink);
-  font-family: "Mémoire Serif", var(--font-names);
-  font-size: clamp(2.75rem, 4.7vw, 4.5rem);
+  font-size: min(9.6vw, 24vh);
   font-weight: var(--fw-5);
-  letter-spacing: -.01em;
-  line-height: 1;
-  white-space: nowrap;
+  letter-spacing: .02em;
+  line-height: 1.05;
 }
-
-.gate__title i { font-style: normal; color: var(--gate-gold); }
 .gate__title:focus { outline: none; }
 
-.gate__desc {
-  margin-top: var(--sp-4);
-  color: var(--gate-muted);
+.gate__auth {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--sp-4);
+  padding-top: 4vh;
+}
+
+.gate__msg {
+  color: var(--gate-ink);
+  font-size: var(--fs-sm);
   line-height: var(--lh-snug);
   word-break: keep-all;
-  text-wrap: balance;
 }
-.gate__desc span { display: inline-block; }
-.gate__desc.is-notice { color: var(--gate-ink); }
-
-.gate__auth { margin-top: clamp(2rem, 5vh, 3.25rem); }
+.gate__msg span { display: inline-block; }
 
 .gate__button, .gate__loading, .gate__action {
   display: flex;
   align-items: center;
-  width: 100%;
+  justify-content: center;
   height: 46px;
 }
 
 /* 구글이 그린 공식 버튼(32px)을 그대로 키움 — cloud.js 의 GSI_SCALE 과 같은 값 */
-.gate__button { --gsi-scale: 1.4; }
+.gate__button { --gsi-scale: 1.4; width: 284px; max-width: 100%; justify-content: flex-start; }
 .gate__button > * { flex: none; transform: scale(var(--gsi-scale)); transform-origin: 0 50%; }
 
 .gate__action {
-  justify-content: center;
-  padding: 0 var(--sp-4);
-  border: 1px solid var(--gate-ink);
+  padding: 0 var(--sp-6);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--gate-ink);
-  color: var(--gate-bg);
+  background: #fff;
+  color: var(--navy);
   font-weight: var(--fw-4);
 }
-
-.gate__action:hover { background: var(--navy-2); }
-.gate__action:focus-visible { outline-color: var(--gate-gold); }
+.gate__action:hover { background: var(--buttercup-sky); }
+.gate__action:focus-visible { outline-color: var(--gate-ink); }
 .gate__loading { gap: var(--sp-3); font-size: var(--fs-sm); color: var(--gate-muted); }
 
 /* 사이트 버전 — 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
 .gate__ver {
-  width: min(100%, 25rem);
-  padding-bottom: var(--sp-2);
-  font-family: "Mémoire Serif", var(--font-names);
   font-size: .8125rem;
   letter-spacing: .08em;
   color: var(--gate-muted);
@@ -583,37 +567,17 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   height: 18px;
   flex: none;
   border: 1.5px solid var(--gate-line);
-  border-top-color: var(--gate-gold);
+  border-top-color: var(--gate-ink);
   border-radius: 50%;
   animation: gate-spin var(--motion-page) linear infinite;
 }
 
-/* 아이패드 가로처럼 덜 넓은 화면: 에펠탑이 잘리지 않게 사진을 조금 오른쪽으로 */
-@media (max-aspect-ratio: 3/2) { .gate__photo { background-position-x: 13%; } }
-
-/* 휴대폰: 위 사진 · 아래 흰 면 */
-@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
-  .gate {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    padding: 0;
-  }
-
-  .gate__photo {
-    min-height: 40vh;
-    border-radius: 0;
-    background: var(--gate-photo-bg) url("../img/login/memoire-login-mobile.webp") 50% 71% / cover no-repeat;
-  }
-
-  .gate__panel {
-    padding: clamp(1.75rem, 5vh, 2.75rem) max(1.75rem, env(safe-area-inset-right))
-      max(var(--sp-4), env(safe-area-inset-bottom)) max(1.75rem, env(safe-area-inset-left));
-  }
-
-  .gate__title { margin-top: var(--sp-3); font-size: clamp(2.75rem, 13.5vw, 4rem); }
-  .gate__desc { margin-top: var(--sp-3); }
-  .gate__auth { margin-top: clamp(1.5rem, 4vh, 2.25rem); }
-  .gate__ver { margin-top: clamp(1.25rem, 3.5vh, 2rem); padding-bottom: 0; }
+/* 세로 화면(휴대폰): 수평선은 그림 높이의 52% */
+@media (orientation: portrait) {
+  .gate-overlay { background-image: url("../img/login/sea-mobile.webp"); }
+  .gate { grid-template-rows: minmax(0, 52fr) minmax(0, 48fr) auto; }
+  .gate__title { font-size: min(20.5vw, 9rem); }
+  .gate__auth { padding-top: 14vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

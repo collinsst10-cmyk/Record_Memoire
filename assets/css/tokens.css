@@ -156,12 +156,10 @@
   }
 }
 
-/* 접속 화면 — 로그인 뒤 화면과 이어지는 흰 바탕 · 네이비 · 로고의 금색 (v6.15.1) */
+/* 접속 화면 — 해 질 녘 바다 위 흰 글자 (v6.15.1) */
 .gate-overlay {
-  --gate-bg: var(--paper);
-  --gate-ink: var(--navy);
-  --gate-muted: var(--c-muted);
-  --gate-gold: #8E6C2A;     /* 글자 로고의 금색(#B08A3E)을 작은 글자도 읽히게 진하게 */
-  --gate-line: rgba(31, 58, 95, .16);
-  --gate-photo-bg: #efdfcf; /* 사진이 뜨기 전 */
+  --gate-bg: #142A47;       /* 그림이 뜨기 전 · 맨 위 하늘색 */
+  --gate-ink: #FFFFFF;
+  --gate-muted: rgba(255, 255, 255, .82);
+  --gate-line: rgba(255, 255, 255, .3);
 }

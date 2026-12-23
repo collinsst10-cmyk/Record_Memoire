@@ -243,6 +243,8 @@ JJ.cloud = (function () {
   /* ---------- 잠금 화면 ---------- */
   let booting = false;
   let gateButtonObserver;
+  let themeBefore = null;   // 덮개를 닫을 때 되돌릴 상태 표시줄 색
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
 
   function stopGateButtonObserver() {
     gateButtonObserver?.disconnect();
@@ -253,6 +255,7 @@ JJ.cloud = (function () {
     stopGateButtonObserver();
     const el = document.getElementById("gate");
     document.body.classList.remove("is-locked");
+    if (themeMeta && themeBefore !== null) { themeMeta.content = themeBefore; themeBefore = null; }
     if (!el) return;
 
     // 다시 잠기는 경우에도 이전 덮개가 새 접속 화면을 가로막지 않게 합니다.
@@ -278,6 +281,7 @@ JJ.cloud = (function () {
   function renderGate({ loading, notice, retry, switchAccount } = {}) {
     stopGateButtonObserver();
     document.body.classList.add("is-locked");
+    if (themeMeta && themeBefore === null) { themeBefore = themeMeta.content; themeMeta.content = "#142A47"; }   // 배경 그림 맨 위 하늘색
     let el = document.getElementById("gate");
     if (!el) {
       el = document.createElement("div");
@@ -285,28 +289,24 @@ JJ.cloud = (function () {
       el.className = "gate-overlay";
       document.body.appendChild(el);
     }
-    // 알릴 말이 있으면 인사말 자리에 바로 보여 줌(상자를 하나 더 띄우지 않음)
     const message = GATE_NOTICES[notice];
     const messageRole = notice === "expired" || notice === "reauth" ? "status" : "alert";
-    const lines = (message || "두 사람의 작은 아카이브").replace(/\. /g, ".\n").split("\n").map((t) => `<span>${JJ.esc(t)}</span>`).join(" ");   // 줄은 문장 사이에서만 바뀜
-    const [groom, bride] = JJ.config.peopleEn;
+    // 줄은 문장 사이에서만 바뀜
+    const lines = (message || "").replace(/\. /g, ".\n").split("\n").map((t) => `<span>${JJ.esc(t)}</span>`).join(" ");
     el.innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
-        <div class="gate__photo" aria-hidden="true"></div>
-        <div class="gate__panel">
-          <div class="gate__body">
-            <p class="gate__wordmark" lang="fr">MÉMOIRE</p>
-            <h1 class="gate__title" id="gate-title" lang="en" tabindex="-1">${JJ.esc(groom)} <i>&amp;</i> ${JJ.esc(bride)}</h1>
-            <p class="gate__desc${message ? " is-notice" : ""}" id="gate-description"${message ? ` role="${messageRole}"` : ""}>${lines}</p>
-            <div class="gate__auth">
-              ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
-                : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
-                : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
-                : '<div id="gsi-button" class="gate__button"></div>'}
-            </div>
-          </div>
-          <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
+        <div class="gate__brand">
+          <p class="gate__names" id="gate-description" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
+          <h1 class="gate__title" id="gate-title" lang="fr" tabindex="-1">Mémoire</h1>
         </div>
+        <div class="gate__auth">
+          ${message ? `<p class="gate__msg" role="${messageRole}">${lines}</p>` : ""}
+          ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
+            : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
+            : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
+            : '<div id="gsi-button" class="gate__button"></div>'}
+        </div>
+        <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
       </section>`;
     if (!loading) el.querySelector("#gate-title").focus({ preventScroll: true });
   }
