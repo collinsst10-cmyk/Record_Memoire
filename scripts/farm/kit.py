@@ -211,5 +211,10 @@ def pack(models, path):
         while len(blob) % 4: blob += b'\0'
         head[m.name] = {'o': o, 'v': len(P), 'i': len(m.I), 'lo': [round(x, 4) for x in lo], 'sz': [round(x, 4) for x in sz]}
     h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
-    open(path, 'wb').write(struct.pack('<I', len(h)) + h + blob)
+    raw = struct.pack('<I', len(h)) + h + blob
+    open(path, 'wb').write(raw)
+    # 받는 양을 줄이려고 눌러 담은 것도 같이(farm-scene.js 가 먼저 받고, 못 풀면 원본을 받음) — mtime=0 이라 같은 모형이면 같은 파일
+    import gzip
+    with open(path + '.gz', 'wb') as f:
+        with gzip.GzipFile(fileobj=f, mode='wb', compresslevel=9, mtime=0, filename='') as g: g.write(raw)
     print('모형', len(models), '개 · 삼각형', sum(len(m.I) for m in models) // 3, '·', (len(h) + len(blob)) // 1024, 'KB')

@@ -9,7 +9,7 @@
 window.JJ = window.JJ || {};
 JJ.farmScene = (function () {
   const E = JJ.farmEngine;
-  const V = "?v=20261223-farm4";
+  const V = "?v=20261223-farm6";
   const GAP = 1.25;
   const CELLS = E.CELLS;
   const plotAt = (i) => [-2.1 + GAP * CELLS[i][1], -1.4 + GAP * CELLS[i][0]];
@@ -21,13 +21,34 @@ JJ.farmScene = (function () {
   const FIND = { acorn: "acorn", pinecone: "pinecone", feather: "feather", shell: "shell", clover: "find_clover" };
   const BOX = [-5, -2.2];   // 오늘의 선물 상자 자리(집 앞)
 
-  let lib = null;
+  let lib = null, onLoad = null;
+  // 모형 파일을 받는 만큼 알려 줌(불러오기 막대) — 크기를 모르거나 조각으로 못 읽는 브라우저는 한 번에 받음
+  async function slurp(r) {
+    const all = Number(r.headers.get("content-length")) || 0;
+    if (!all || r.headers.get("content-encoding") || !r.body || !r.body.getReader) return r.arrayBuffer();
+    const rd = r.body.getReader(), out = new Uint8Array(all); let n = 0;
+    for (;;) { const x = await rd.read(); if (x.done) break; if (n + x.value.length > all) throw new Error("models"); out.set(x.value, n); n += x.value.length; if (onLoad) onLoad(n / all); }
+    if (n !== all) throw new Error("models");
+    return out.buffer;
+  }
+  const grab = (f) => fetch("assets/farm/" + f + V).then((r) => { if (!r.ok) throw new Error("models"); return slurp(r); });
+  // 눌러 담은 파일(약 4.8MB)을 먼저 받아서 풀고, 풀 수 없는 브라우저 · 실패하면 원본(8.5MB)을 받음
+  async function models() {
+    if (window.DecompressionStream && window.Blob && Blob.prototype.stream) {
+      try {
+        const buf = await grab("models.bin.gz"), u = new Uint8Array(buf);
+        if (u[0] !== 0x1f || u[1] !== 0x8b) return buf;   // 서버가 이미 풀어서 준 경우
+        return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      } catch (e) { console.warn("농장 모형: 원본으로 다시 받음", e); if (onLoad) onLoad(0); }
+    }
+    return grab("models.bin");
+  }
   function load() {
     if (lib) return lib;
     lib = (async () => {
       const [T, buf] = await Promise.all([
         import(new URL("assets/vendor/three/three.module.min.js", document.baseURI).href),
-        fetch("assets/farm/models.bin" + V).then((r) => { if (!r.ok) throw new Error("models"); return r.arrayBuffer(); }),
+        models(),
       ]);
       return { T, G: unpack(T, buf) };
     })();
@@ -79,7 +100,8 @@ JJ.farmScene = (function () {
   const rng = (s) => () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 
   async function create(canvas, o) {
-    const { T, G } = await load();
+    onLoad = o.onLoad || null;
+    const { T, G } = await load(); onLoad = null;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const clock = o.now || (() => Date.now());
     const renderer = new T.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
@@ -186,7 +208,7 @@ JJ.farmScene = (function () {
     /* ---------- 마무리: 위아래를 살짝 흐려 작은 모형처럼(틸트 시프트) + 가장자리 어둡게. 지원하지 않는 기기는 그대로 그림 ---------- */
     let post = (() => {
       if (!(renderer.capabilities.isWebGL2 && (renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float")))) return null;
-      const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 });
+      const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: window.matchMedia("(pointer: coarse)").matches ? 2 : 4 });   // 휴대폰 · 태블릿은 메모리를 아낌
       const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, blending: T.NoBlending, uniforms: { tD: { value: rt.texture }, uPx: { value: new T.Vector2() }, uBlur: { value: 0 } },
         vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
         fragmentShader: `uniform sampler2D tD; uniform vec2 uPx; uniform float uBlur; varying vec2 vUv;

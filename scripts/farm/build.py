@@ -11,6 +11,7 @@ import kit, models, crops, cafe, home
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'assets', 'farm')
+FACES = ['rabbit', 'bear', 'squirrel', 'lamb', 'fox']   # 이웃 — 대화창 큰 그림
 ICONS = [n for n in models.ALL if n.startswith(('item_', 'solo_'))] + ['stone', 'fence', 'flowers', 'bush', 'tree', 'bench', 'lamp', 'scarecrow', 'cherry', 'picnic', 'swing', 'tent', 'snowman', 'xmas', 'hen', 'sheep', 'cow', 'cat', 'junho', 'joan', 'mailbox', 'can', 'board', 'coop', 'kitchen', 'florist', 'knithut', 'rabbit', 'bear', 'squirrel', 'lamb', 'fox', 'puppy', 'beehive', 'teatable', 'campfire', 'breadcart', 'yarnbasket', 'balloon', 'fountain', 'gazebo', 'plot_sign', 'bistro', 'penguin', 'panda', 'pig', 'hedgehog', 'frog'] + [n for n in models.ALL if n in ('cf_plant', 'cf_shelf', 'cf_piano', 'cf_fire', 'cf_clock', 'cf_cake')] + ['acorn', 'pinecone', 'feather', 'shell', 'giftbox', 'gballoon', 'f_rug', 'f_plush', 'f_table', 'f_lamp', 'f_sofa', 'f_bed', 'f_shelf', 'f_tv', 'f_wardrobe', 'f_cattower']
 
 DISH = [n for n in vars(cafe) if n.startswith('item_')] + ['item_applepie', 'item_peachice', 'item_tangtart', 'item_apple', 'item_peach', 'item_tangerine', 'item_basket', 'acorn', 'giftbox', 'gballoon', 'f_plush', 'f_sofa', 'f_bed', 'f_tv']
@@ -101,6 +102,18 @@ def main():
             look(cam, r * cx + u * cy, d, max(max(xs) - min(xs), max(ys) - min(ys)) * 1.08)
             sc.render.filepath = f'/tmp/farm_{m.name}.png'; bpy.ops.render.render(write_still=True)
             subprocess.run(['python3', '-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],quality=88,method=6)', sc.render.filepath, os.path.join(OUT, 'icons', m.name.replace('item_', '').replace('solo_', '') + '.webp')], check=True)
+            bpy.data.objects.remove(o)
+    elif cmd == 'faces':
+        # 이웃 이야기 대화창의 큰 그림(640px, 정면에 가깝게) — assets/farm/faces/이름.webp
+        os.makedirs(os.path.join(OUT, 'faces'), exist_ok=True)
+        sc, cam = studio((640, 640), 96)
+        for m in make(sys.argv[2:] or FACES):
+            o = to_scene(m); P = [v[0] for v in m.V]
+            d = Vector((.3, .22, 1)).normalized(); r = Vector((0, 1, 0)).cross(d).normalized(); u = d.cross(r)
+            xs = [p.dot(r) for p in P]; ys = [p.dot(u) for p in P]; cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            look(cam, r * cx + u * cy, d, max(max(xs) - min(xs), max(ys) - min(ys)) * 1.06)
+            sc.render.filepath = f'/tmp/farm_face_{m.name}.png'; bpy.ops.render.render(write_still=True)
+            subprocess.run(['python3', '-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).save(sys.argv[2],quality=90,method=6)', sc.render.filepath, os.path.join(OUT, 'faces', m.name + '.webp')], check=True)
             bpy.data.objects.remove(o)
     elif cmd == 'sheet':
         names = sys.argv[3:] or list(models.ALL); sc, cam = studio((1800, 1300), 24); n = math.ceil(math.sqrt(len(names) * 1.6)); gap = 1.7 if 'house' not in names else 2.4
