@@ -156,7 +156,7 @@
   }
 }
 
-/* 접속 화면 — 하늘 위 흰 글자 (v6.15.1) */
+/* 접속 화면 — 하늘 위 흰 글자 (v6.15.4) */
 .gate-overlay {
   --gate-bg: linear-gradient(#31588F, #4B74A6 38%, #C3AFB4 64%, #D9C1A8 71%, #D5C6C6);   /* 하늘 그림이 뜨기 전 */
   --gate-ink: #FFFFFF;

@@ -1144,7 +1144,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 /* ==================================================
  * 방어 화면 (사용자 2026-12-20 「방어 상황 세련되게 · 조잡하다」)
  * 흰 상자 없이 어두워진 판 위에 공격 카드만 크게(금빛 후광) · 청구 금액은 카드 모서리 금화 ·
- * 오른쪽에 남은 시간 고리(5초) + 한 줄 + 동그란 단추 둘(막기 = 네이비 방패 · 받기 = 금빛)
+ * 오른쪽에 남은 시간 고리(10초) + 한 줄 + 동그란 단추 둘(막기 = 네이비 방패 · 받기 = 금빛)
  * ================================================== */
 .cap-duel {
   --tk: clamp(58px, 16vh, 84px);
@@ -2228,6 +2228,12 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
   .cap .cap-foe[aria-pressed="true"] .cap-foe__card { transform: none; }
   .cap .cap-foe__card em { left: 0; right: 0; bottom: 0; transform: none; padding: 0; border-radius: 0; text-align: center; font-size: .6rem; line-height: 14px; }
   .cap .cap-foe .cap-seat__name { font-size: .92rem; }
+}
+/* 키가 낮은 휴대폰 세로 — 얼굴이 이름표에 가려지지 않게 정사각으로 크게 (2026-12-23) */
+@media (max-width: 880px) and (orientation: portrait) and (max-height: 600px) {
+  .cap .cap-foe__card { width: min(100%, 66px); aspect-ratio: 1; margin-bottom: 0; }
+  .cap .cap-foe[aria-pressed="true"] .cap-foe__card { transform: none; }
+  .cap .cap-foe__card em { left: 0; right: 0; bottom: 0; transform: none; padding: 0; border-radius: 0; text-align: center; font-size: .6rem; line-height: 15px; }
 }
 /* 힌트 단추 · 힌트가 가리키는 카드 */
 .cap-hintbtn { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 13px 0 10px; border: 0; border-radius: 999px; background: #18304E; color: #FFE8A8; box-shadow: 0 0 0 1.5px #B98F42, 0 3px 6px rgb(0 0 0 / .45); font: 700 13px/1 "Gowun Batang", serif; white-space: nowrap; cursor: pointer; transition: opacity 200ms ease; }

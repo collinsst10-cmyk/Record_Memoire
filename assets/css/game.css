@@ -288,3 +288,16 @@ button.gc:active { transform: translateY(1px); }
   .gm-spin { animation: none; }
   .gc { transition: none; }
 }
+
+/* 첫 화면 — 키가 낮은 휴대폰 · 가로에서도 스크롤 없이 한 화면 (사용자 요청 2026-12-23) */
+@media (max-height: 640px) and (max-width: 880px) {
+  .gm-lobby { gap: 8px; padding: 0; }
+  .gm-lobby__eyebrow { display: none; }
+  .gm-lobby__title { font-size: 1.7rem; }
+  .gm-lobby__lead { font-size: .88rem; line-height: 1.5; }
+  .gm-lobby__cards { --gm-card-w: 76px; --gm-card-h: 108px; padding: 4px 0; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .gm-lobby__cards { display: none; }
+  .gm-lobby__title { font-size: 1.5rem; }
+}

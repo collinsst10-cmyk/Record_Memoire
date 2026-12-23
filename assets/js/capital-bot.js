@@ -119,18 +119,18 @@ var CapitalBot = (function () {
         });
       }
       if (c.kind !== 'action') return;
-      var act = c.act, mineOpen = v.field[me].filter(function (g) { return !full(v, g); }), theirOpen = v.field[op].filter(function (g) { return !full(v, g); }), loose = C.stageRule(v, 'crack') ? v.field[op] : theirOpen;
+      var act = c.act, mineOpen = v.field[me].filter(function (g) { return !full(v, g); }), theirOpen = v.field[op].filter(function (g) { return !full(v, g); });
       if (act === 'draw2' && !last) add(5.5, { t: 'play', card: id, as: 'action' }, 'draw2');
       if (act === 'debt' || act === 'bday') attack(hit(v, lv, c.amount) + (act === 'bday' && v.birthdayDraw && !last ? 2 : 0), hold, { t: 'play', card: id, as: 'action' }, act);
       if (act === 'guard' && !(v.guard && v.guard[me].length)) add(1.2 + v.sets[me].length * 2.2 + (cash < 3 ? 0 : 0.6) - hold * 0.4, { t: 'play', card: id, as: 'action' }, 'guard');
       if (act === 'house' || act === 'hotel') v.field[me].forEach(function (g) {
         if (full(v, g) && !C.COLORS[g.color].noBuild && g[act] == null) add(3.6 + rentOf(v, g) * 0.15 - hold * 0.3, { t: 'play', card: id, as: 'action', group: g.id }, 'build');
       });
-      if (act === 'steal') loose.forEach(function (g) { g.cards.forEach(function (x) {
+      if (act === 'steal') theirOpen.forEach(function (g) { g.cards.forEach(function (x) {
         var th = copy(v.field[op]), k = pull(th, x), mi = canPut(v, me, k, card(x)) ? put(v, copy(v.field[me]), x, k) : null;
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'steal');
       }); });
-      if (act === 'swap') mineOpen.forEach(function (a) { a.cards.forEach(function (give) { loose.forEach(function (b) { b.cards.forEach(function (take) {
+      if (act === 'swap') mineOpen.forEach(function (a) { a.cards.forEach(function (give) { theirOpen.forEach(function (b) { b.cards.forEach(function (take) {
         var mi = copy(v.field[me]), th = copy(v.field[op]), k1 = pull(mi, give), k2 = pull(th, take);
         put(v, mi, take, k2); put(v, th, give, k1);
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', give: give, take: take }, 'swap');

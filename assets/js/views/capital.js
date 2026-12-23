@@ -786,7 +786,7 @@
         <div class="cap-duel__card${S.spot && S.spot.id === a.card ? ` cap-spot--${S.spot.fx}" style="--d:${S.spot.d}` : ""}"><span class="cap-duel__halo" aria-hidden="true"></span>${S.spot && S.spot.id === a.card ? fxParts(S.spot) : ""}${face(a.card, { tag: "span", cls: "cap-def__card", color: a.color })}</div>
         <div class="cap-duel__side">
           ${a.amount ? billHtml(g, { reason: a.type, card: a.card, color: a.color, amount: a.amount, doubles: (a.doubles || []).length, from: w.by, to: 1 - w.by }) : ""}
-          <div class="cap-duel__ring" role="timer" aria-label="남은 시간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" data-ring/></svg><b data-sec>5</b></div>
+          <div class="cap-duel__ring" role="timer" aria-label="남은 시간"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" pathLength="100" data-ring/></svg><b data-sec>${K().RULES.defenseMs / 1000}</b></div>
           <p class="cap-duel__state">${esc(state)}</p>
           <span class="cap-timer" hidden><i></i></span>
           ${acts}
@@ -857,8 +857,8 @@
       banks(c.value);
     }
     if (c.kind === "action") {
-      const oppOpen = g.field[op].filter((x) => !x.complete), crack = !!K().stageRule(g, "crack");
-      const canTake = crack ? g.field[op].length : oppOpen.length, canGive = crack ? g.field[me].length : g.field[me].filter((x) => !x.complete).length;
+      const oppOpen = g.field[op].filter((x) => !x.complete);
+      const canTake = oppOpen.length, canGive = g.field[me].filter((x) => !x.complete).length;
       if (c.act === "draw2" && g.economy?.remaining == null) out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
       // 강탈 · 맞교환 = 판에서 카드를 직접 눌러 고름(aim) — 경우의 수만큼 선택지를 늘어놓지 않음(사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서」)
@@ -1071,7 +1071,7 @@
       ${stageLines(i).map((x) => `<li>${x}</li>`).join("")}<li>채권 · 생일은 $${R.levy[i]} 더 내고, 그만큼은 은행으로</li></ul></div>`;
     return `<div class="cap-srules">${row(1, "둘이 합쳐 3세트")}${row(2, "합쳐 6세트 · 한 명이 4세트")}</div>`;
   }
-  const stageLines = (i) => [`차례마다 $${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[i]}%를 은행에`].concat(i === 2 ? [`한 턴에 ${K().RULES.stagePlays[2]}번 · 완성 세트도 강탈 · 맞교환`] : []);
+  const stageLines = (i) => [`차례마다 $${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[i]}%를 은행에`].concat(i === 2 ? [`한 턴에 행동 ${K().RULES.stagePlays[2]}번`] : []);
   function openVault(seat) {
     const g = G(), d = S.layer.querySelector("[data-dlg]");
     if (!g || !d) return;
@@ -1425,7 +1425,7 @@
     autoAck(g);
     schedule();
   }
-  // 방어 화면을 그리자마자 「받았어요(ACK)」를 자동으로 보냄 → 서버가 그 수신 시각부터 5초 시작(최대 2초 기다림)
+  // 방어 화면을 그리자마자 「받았어요(ACK)」를 자동으로 보냄 → 서버가 그 수신 시각부터 10초 시작(최대 2초 기다림)
   function autoAck(g) {
     const p = g && g.pending, w = p && p.kind === "defense" && p.window;
     if (!w || w.by !== g.me || w.state !== "preparing" || S.acked === p.win) return;
@@ -1872,7 +1872,7 @@
     const dl = Number(el.dataset.deadline), op0 = Number(el.dataset.opened), bar = el.querySelector(".cap-timer i"), sec = el.querySelector("[data-sec]"), ring = el.querySelector("[data-ring]");
     const preparing = el.dataset.state === "preparing";
     const step = () => {
-      if (preparing) { bar.style.transform = "scaleX(1)"; sec.textContent = "5"; return; }   // 아직 시작 전: 5초 그대로
+      if (preparing) { bar.style.transform = "scaleX(1)"; sec.textContent = String(K().RULES.defenseMs / 1000); return; }   // 아직 시작 전: 처음 시간 그대로
       const left = Math.max(0, dl - serverNow());
       const k = Math.min(1, left / Math.max(1, dl - op0));
       bar.style.transform = `scaleX(${k})`;
@@ -2048,11 +2048,11 @@
   }
   /* ---------- 대상 고르기 = 판에서 직접 누르기 (사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서 바꾸는 형식 · 전환도」) ----------
    * 맞교환: 내 미완성 세트 한 장 + 상대 미완성 세트 한 장, 강탈: 상대 미완성 세트 한 장. 고를 수 있는 메달만 밝게 숨 쉬고 나머지는 흐림.
-   * 다 고르면 바로 보냄(판정 · 방어 5초는 서버 그대로) — 받아들여지면 두 카드가 판을 건너 서로 자리를 바꿈(flipPlay → travel).
+   * 다 고르면 바로 보냄(판정 · 방어 10초는 서버 그대로) — 받아들여지면 두 카드가 판을 건너 서로 자리를 바꿈(flipPlay → travel).
    * 판 가운데 띠: 고른 카드 그림 · 취소. 손패의 다른 카드 · 턴종료를 누르면 그만둠. */
   function aimOk(g, id, mine) {
     const gr = g.field[mine ? g.me : 1 - g.me].find((x) => x.cards.includes(id));
-    return !!gr && (!gr.complete || (S.aim.act !== "raze" && !!K().stageRule(g, "crack")));   // 과열기에는 완성 세트도 강탈 · 맞교환
+    return !!gr && !gr.complete;   // 완성 세트는 어느 단계에서도 못 고름(사용자 2026-12-23)
   }
   function aimStart(cmd, pre) {
     S.aim = Object.assign({ id: cmd.card, act: cmd.act, give: null, take: null }, pre || {});

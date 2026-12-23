@@ -464,7 +464,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   src: url("../fonts/login/cormorant.woff2") format("woff2");
 }
 
-/* 접속 화면 = 하늘 풍경 (사용자 요청 2026-12-23 「그냥 하늘 풍경으로 해줘. 버튼부분도 세련되게」, v6.15.1)
+/* 접속 화면 = 하늘 풍경 (사용자 요청 2026-12-23 「그냥 하늘 풍경으로 해줘. 버튼부분도 세련되게」, v6.15.4)
    화면 가득한 구름 위 하늘 영상(sky-wide · sky-tall) 위에 이름과 버튼만. 영상 만들기: scripts/login/ */
 .gate-overlay {
   position: fixed;
