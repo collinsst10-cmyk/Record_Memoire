@@ -1,4 +1,4 @@
-# 사이트 전체 점검 (v6.14.1 · 2026-12-23 · Claude)
+# 사이트 전체 점검 (v6.14.5 · 2026-12-23 · Claude)
 
 - 게임 JS · CSS 32개는 게임을 열 때만 받음: `lazy.js`, `index.html` 의 `data-lazy`, `router.js` 의 render. `.cap-alert`(대전 신청 알림) CSS 는 `capital.css` → 늘 받는 `capital-push.css` 로, 탭바 일곱 칸 맞춤은 `nav-menu.css` 로 옮김(게임 CSS 에 다른 메뉴용 규칙을 넣지 말 것).
 - 조안코안 뜨개 스와치는 화면을 먼저 띄운 뒤 한가할 때 그림(`knit-art.js`).

@@ -274,7 +274,7 @@
       const { card: id, color } = list[index], g = G();
       const edit = own && card(id).kind === "wild" && g.turn && g.turn.seat === g.me && !g.pending;
       // 파괴(장기전): 내 차례 · 남은 행동이 있을 때 내 미완성 도시를 통째로 버림 — 누르면 한 번 더 묻는 창
-      const gr = own && grp && g.field[g.me].find((x) => x.id === grp), raze = canRaze(g) && gr && !gr.complete;
+      const gr = own && grp && g.field[g.me].find((x) => x.id === grp), raze = gr && !gr.complete && canRaze(g) && !K().slotFree(g, g.me);   // × 와 같은 때(7칸이 찼을 때)만
       box.setAttribute("aria-label", cname(id) + " " + (index + 1) + " / " + list.length);
       box.innerHTML = face(id, { tag: "span", cls: "cap-card--zoom", color }) +
         (list.length > 1 ? '<div class="cap-view__dots">' + list.map((_, i) =>
@@ -1189,7 +1189,7 @@
       if (one >= 0.62 || f.children.length < 4) return;
       f.classList.add("is-2row");
       const two = shrink(f, 0.62);
-      if (two <= one) { f.classList.remove("is-2row"); shrink(f, 1); }
+      if (two < one * 1.2) { f.classList.remove("is-2row"); shrink(f, 1); }   // 조금 커지자고 6 + 1 로 갈라지면 더 어수선함
     });
     S.layer.classList.remove("is-measuring");
   }

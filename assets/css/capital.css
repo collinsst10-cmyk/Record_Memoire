@@ -1946,7 +1946,7 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
  * 오른쪽: 현금 한 줄 + 부동산 카드(고르면 떠오르며 금빛 테). 긴 막대는 쓰지 않음.
  * ================================================== */
 .cap-play .cap-dlg.cap-dlg--pay .cap-sheet.cap-sheet--pay {
-  position: absolute; inset: 0; display: grid; grid-template-columns: clamp(150px, 22vw, 230px) minmax(0, 1fr); grid-template-rows: none;
+  position: absolute; inset: 0; display: grid; grid-template-columns: clamp(150px, 22vw, 230px) fit-content(calc(100% - clamp(150px, 22vw, 230px) - clamp(12px, 3vw, 36px))); grid-template-rows: minmax(0, 1fr); justify-content: center; max-height: none;
   align-items: center; gap: clamp(12px, 3vw, 36px); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   overflow: hidden; color: #FFF7D6; background: none;
 }
@@ -1977,9 +1977,9 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-dlg--pay .cap-paysend:active { transform: scale(.96); }
 .cap-dlg--pay .cap-paysend:focus { outline: none; }
 .cap-dlg--pay .cap-paysend:focus-visible { outline: 2px solid #FFF7D6; outline-offset: 3px; }
-.cap-paycards { display: grid; align-content: center; gap: clamp(8px, 2.4vh, 16px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 10px 8px; }
-.cap-dlg--pay .cap-paygrp { display: grid; grid-template-columns: 3.2em minmax(0, 1fr); align-items: center; gap: 10px; }
-.cap-dlg--pay .cap-sheet--pay .cap-paygrp .cap-paygrp__t { display: block; color: #D9B86A; font-size: clamp(11px, 3vh, 13px); letter-spacing: .12em; writing-mode: horizontal-tb; }
+.cap-paycards { display: grid; align-content: safe center; gap: clamp(8px, 2.4vh, 16px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 10px 8px; }
+.cap-dlg--pay .cap-paygrp { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 10px; }
+.cap-dlg--pay .cap-sheet--pay .cap-paygrp .cap-paygrp__t { display: block; color: #D9B86A; font-size: clamp(11px, 3vh, 13px); letter-spacing: .06em; min-width: 3em; white-space: nowrap; writing-mode: horizontal-tb; }
 .cap-dlg--pay .cap-paygrid { display: flex; flex-wrap: wrap; gap: clamp(6px, 1.2vw, 12px); padding-top: 0; }
 .cap-dlg--pay .cap-sheet--pay .cap-paygrp--bank .cap-card--pay { --ch: clamp(58px, 17vh, 96px); }
 .cap-dlg--pay .cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(80px, 25vh, 170px); }
@@ -1988,6 +1988,22 @@ button.cap-bank { border: 0; font: inherit; cursor: pointer; align-items: center
 .cap-dlg--pay .cap-paypick:has(input:checked)::after { background: #F3CD4E; color: #3A2A0C; box-shadow: 0 0 0 2px #FFF7D6; }
 @media (orientation: portrait) {
   .cap-play .cap-dlg.cap-dlg--pay .cap-sheet.cap-sheet--pay { grid-template-columns: none; grid-template-rows: auto minmax(0, 1fr); }
+}
+/* 아이패드 · PC — 화면이 넉넉하면 게이지 · 카드 · 단추도 크게 */
+@media (min-width: 1000px) and (min-height: 700px) and (orientation: landscape) {
+  .cap-payside { gap: 18px; }
+  .cap-payside__t { font-size: 20px; }
+  .cap-payside .cap-bill__flow { font-size: 17px; }
+  .cap-payring { width: 200px; }
+  .cap-payring__n { font-size: 74px; }
+  .cap-payring__of { font-size: 22px; }
+  .cap-dlg--pay .cap-paymeter__note { font-size: 17px; }
+  .cap-dlg--pay .cap-paysend { min-width: 170px; min-height: 58px; font-size: 20px; }
+  .cap-dlg--pay .cap-sheet--pay .cap-paygrp .cap-paygrp__t { font-size: 16px; }
+  .cap-dlg--pay .cap-sheet--pay .cap-paygrp--bank .cap-card--pay { --ch: 120px; }
+  .cap-dlg--pay .cap-sheet--pay .cap-paygrp:not(.cap-paygrp--bank) .cap-card--pay { --ch: clamp(170px, 27vh, 240px); }
+  .cap-dlg--pay .cap-sheet--pay .cap-paygrid:has(> :nth-child(9)) .cap-card--pay { --ch: clamp(150px, 20vh, 180px) !important; }   /* 낼 카드가 많으면 스크롤 없이 */
+  .cap-paycards { gap: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .cap-payside, .cap-payring .fg { animation: none !important; transition: none !important; } }
 

@@ -1,0 +1,63 @@
+/* PLAY › 주얼 컬렉터 — 연출 층 (jewel-fx.js · views/jewel.js 의 animate · banner · say)
+   날아가는 보석 · 카드, +점수, 가운데 띠, 말풍선, 승리 보석비. transform · opacity 만. 이 게임 밖에 영향 없음 */
+.jw-fxl { position: absolute; inset: 0; pointer-events: none; z-index: 7; overflow: hidden; }
+.jw-fly { position: fixed; z-index: 1; will-change: transform, opacity; display: grid; place-items: center; }
+.jw-fly__gem { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .55)) drop-shadow(0 0 8px rgba(255, 240, 200, .45)); }
+.jw-fly.is-card > * { width: 100% !important; height: 100% !important; box-shadow: 0 0 0 2px var(--jw-gold2), 0 18px 30px -10px rgba(0, 0, 0, .8), 0 0 24px 4px rgba(246, 222, 156, .45) !important; }
+
+/* +점수 */
+.jw-popn { position: fixed; z-index: 2; font: 700 30px/1 "Cormorant Garamond", var(--font-sans); font-variant-numeric: lining-nums; color: var(--jw-gold2); text-shadow: 0 2px 0 #6E5418, 0 0 14px rgba(246, 222, 156, .8); white-space: nowrap; }
+.jw-popn.is-big { font-size: 44px; }
+.jw-popn.is-free { font: var(--fw-6) 15px/1 var(--font-sans); padding: 5px 10px; border-radius: 12px; background: rgba(250, 245, 230, .96); color: #1B3052; text-shadow: none; box-shadow: 0 6px 16px -6px #000; }
+
+/* 가운데 띠: 내 차례 · 마지막 바퀴 */
+.jw-ban { position: absolute; left: 0; right: 0; top: 42%; display: grid; place-items: center; animation: jw-ban-in .38s cubic-bezier(.2, .9, .3, 1.1) both; transition: opacity .4s ease, transform .4s ease; }
+.jw-ban span { padding: 12px 42px; font-size: clamp(20px, 3.4vw, 30px); font-weight: var(--fw-6); letter-spacing: .04em; color: #2A2310; background: linear-gradient(90deg, rgba(246, 222, 156, 0), #F6DE9C 18%, #E8C46E 50%, #F6DE9C 82%, rgba(246, 222, 156, 0)); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); min-width: min(90vw, 520px); text-align: center; }
+.jw-ban.is-warn span { color: #fff; background: linear-gradient(90deg, rgba(184, 50, 61, 0), #C2404B 18%, #9E2A35 50%, #C2404B 82%, rgba(184, 50, 61, 0)); text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }
+.jw-ban.is-out { opacity: 0; transform: translateY(-14px); }
+@keyframes jw-ban-in { from { opacity: 0; transform: scaleX(.4); } }
+
+/* 새로 깔린 카드: 뒤집히며 나옴 */
+.jw-card.is-fresh { animation: jw-flip .55s cubic-bezier(.2, .8, .3, 1) .35s both, jw-new 1.4s ease-out .6s; }
+@keyframes jw-flip { from { transform: perspective(500px) rotateY(90deg) scale(.9); filter: brightness(.6); } }
+
+/* 하나만 더 있으면 살 수 있음 */
+.jw-card.is-close::after { content: "하나 더"; position: absolute; right: 4%; top: 25%; padding: 2px 6px; border-radius: 8px; background: rgba(27, 48, 82, .78); color: #CFE0F5; font-size: max(9px, calc(var(--cw) * .12)); font-weight: var(--fw-5); }
+
+/* 내 얼굴 = 말 걸기 단추 */
+.jw-me__emo { position: relative; flex: none; border-radius: 50%; }
+.jw-me__emo i { position: absolute; right: -5px; bottom: -3px; width: 18px; height: 14px; border-radius: 7px; background: var(--jw-paper); color: #1B3052; font: normal var(--fw-6) 10px/11px var(--font-sans); text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.jw-emo { display: grid; gap: 10px; min-width: min(80vw, 360px); }
+.jw-emo__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jw-emo__b { min-height: 46px; padding: 0 12px !important; border-radius: 23px; background: rgba(255, 255, 255, .08) !important; border: 1px solid var(--jw-line) !important; font-size: 14.5px; }
+.jw-emo__b:active { background: rgba(246, 222, 156, .25) !important; }
+
+/* 말풍선 */
+.jw-bub { position: fixed; z-index: 3; max-width: 220px; padding: 9px 14px; border-radius: 16px; background: var(--jw-paper); color: #1B3052; font-size: 14.5px; font-weight: var(--fw-5); box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .7); transform-origin: var(--ax, 50%) 100%; transition: opacity .3s ease; white-space: nowrap; }
+.jw-bub::after { content: ""; position: absolute; left: var(--ax, 50%); bottom: -7px; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+.jw-bub.is-below { transform-origin: var(--ax, 50%) 0; }
+.jw-bub.is-below::after { bottom: auto; top: -7px; }
+.jw-bub.is-out { opacity: 0; }
+
+/* 메뉴: 효과음 | 배경음악 · 곡 목록 */
+.jw-menu__two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.jw-music__list { display: grid; gap: 4px; max-height: 46dvh; overflow: auto; text-align: left; }
+.jw-tune { display: grid; gap: 1px; padding: 8px 12px !important; border-radius: 12px; background: rgba(0, 0, 0, .18) !important; }
+.jw-tune b { font-size: 14px; font-weight: var(--fw-5); } .jw-tune small { font-size: 11.5px; color: var(--jw-dim); }
+.jw-tune.is-on { background: linear-gradient(90deg, rgba(246, 222, 156, .3), rgba(246, 222, 156, .08)) !important; box-shadow: 0 0 0 1px var(--jw-gold) inset; }
+.jw-tune.is-on b { color: var(--jw-gold2); }
+
+/* 끝 화면: 금빛 빛살 · 두 사람 전적 · 이 판의 장면 */
+.jw-end { position: relative; overflow: hidden; }
+.jw-end > * { position: relative; }
+.jw-end__rays { position: absolute !important; left: 50%; top: 0; width: 640px; height: 640px; margin: -320px 0 0 -320px; pointer-events: none; opacity: .5;
+  background: repeating-conic-gradient(from 0deg, rgba(246, 222, 156, .32) 0 8deg, transparent 8deg 22deg); -webkit-mask: radial-gradient(circle, #000 20%, transparent 62%); mask: radial-gradient(circle, #000 20%, transparent 62%); animation: jw-rays 14s linear infinite; }
+@keyframes jw-rays { to { transform: rotate(360deg); } }
+.jw-end__vs { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 4px 14px; border-radius: 16px; background: rgba(0, 0, 0, .22); }
+.jw-end__vs b { font: 700 26px/1 "Cormorant Garamond", serif; color: var(--jw-gold2); font-variant-numeric: lining-nums; }
+.jw-end__vs i { font-style: normal; color: var(--jw-dim); }
+.jw-end__scene { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; font-size: 13px; color: var(--jw-dim); }
+.jw-end__scene b { color: var(--jw-ink); font-weight: var(--fw-5); }
+.jw-end__scene i { font-style: normal; opacity: .6; }
+.jw-conf { position: absolute; width: 26px; height: 26px; }
+@media (prefers-reduced-motion: reduce) { .jw-end__rays { animation: none; } }
