@@ -2360,7 +2360,7 @@ var CapitalCore = (function () {
     playsPerTurn: 3,          // 한 턴에 쓸 수 있는 장수 (0~3)
     handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
-    defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 조기 응답과 무관하게 같음)
+    defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 「받기」를 누르면 바로 끝)
     // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
     ackMaxMs: 2000,           // ACK 를 기다리는 최대 시간 — 넘으면 서버가 그 시각에 강제로 시작
     graceMs: 300,             // 통신 지연 유예 (서버 수신 시각 기준, 이 동안 결과 공개 보류) — 상한 500
@@ -3391,6 +3391,8 @@ var CapitalCore = (function () {
     if (w.startAt == null) { startWindow(st, w, now, false); bump(st); }   // ACK 가 빠졌으면 응답이 곧 ACK
     w.resp = cmd.answer === 'no' ? { no: cmd.card, at: now } : { accept: true, at: now };
     st.pv[seat]++;   // 응답한 사람의 화면만 바뀜 (공개 ver 그대로)
+    // 「받기」는 남은 시간을 기다리지 않고 바로 판정(사용자 2026-12-23). 「막기」는 마감까지 비공개 그대로
+    if (cmd.answer === 'accept') { w.endAt = w.closeAt = now; tick(st, now); }
   }
 
   /* ---------- 보험 · 경매 (2026-12-20) ---------- */

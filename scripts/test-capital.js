@@ -327,17 +327,28 @@ ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그�
   assert.ok(g2.log.some((e) => e.type === "defenseResult" && e.auto === true));
 });
 
-ok("조기 수락해도 판정은 마감 + 유예 뒤 · 그 뒤 응답은 거절", () => {
+ok("「받기」를 누르면 5초를 기다리지 않고 바로 판정 · 두 번 눌러도 한 번만 · 그 뒤 응답은 거절", () => {
   const s = debtGame({ joanNo: 1 });
-  const w = G(s, J).pending.window;
   s.add(10);
-  s.call(O, { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept" } });
-  s.at(w.endAt);
-  assert.strictEqual(G(s, J).pending.kind, "defense");
-  s.at(w.closeAt);
-  assert.strictEqual(G(s, J).pending.kind, "pay");
-  const late = s.call(O, { op: "cmd", cid: "late", cmd: { t: "respond", answer: "accept" } });
-  assert.strictEqual(late.error, "late");
+  const acc = { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept", win: G(s, O).pending.win } };
+  assert.ok(!s.call(O, acc).error);
+  const g = G(s, J);
+  assert.strictEqual(g.pending.kind, "pay");
+  assert.ok(g.log.some((e) => e.type === "defenseResult" && e.answer === "accept" && !e.auto));
+  assert.ok(!s.call(O, acc).error, "같은 명령을 다시 보내도 오류 없음");
+  assert.strictEqual(G(s, J).ver, g.ver, "다시 보낸 명령이 판을 바꿈");
+  assert.strictEqual(s.call(O, { op: "cmd", cid: "late", cmd: { t: "respond", answer: "accept" } }).error, "late");
+});
+ok("재방어도 「받기」면 바로 끝 → 거래거부 한 번이면 공격 취소", () => {
+  const s = debtGame({ joanNo: 1, junhoNo: 1 });
+  const no = st(s).hands[1].find((id) => card(id).act === "no");
+  s.call(O, { op: "cmd", cid: "b1", cmd: { t: "respond", answer: "no", card: no } });
+  s.at(G(s, J).pending.window.closeAt);
+  ack(s, J); s.add(20);
+  assert.ok(!s.call(J, { op: "cmd", cid: "b2", cmd: { t: "respond", answer: "accept" } }).error);
+  const g = G(s, O);
+  assert.strictEqual(g.pending, null);
+  assert.ok(g.log.some((e) => e.type === "cancelled"));
 });
 
 ok("재방어 반복: 거래거부 ↔ 거래거부 → 최종 판정 후에만 자산 이동 · 은행 우선 · 잔돈 없음", () => {
