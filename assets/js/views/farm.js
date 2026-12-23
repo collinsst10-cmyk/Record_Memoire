@@ -8,7 +8,7 @@
 window.JJ = window.JJ || {};
 JJ.views = JJ.views || {};
 JJ.views.farm = (function () {
-  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm4";
+  const E = JJ.farmEngine, SOUND = JJ.farmSound, V = "?v=20261223-farm7";
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
   const store = { get(k) { try { return localStorage.getItem("jj.farm." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.farm." + k, v); } catch (e) {} } };
   const pic = (k, c) => `<img class="${c || "fm-i"}" src="assets/farm/icons/${k === "bee" ? "beehive" : k}.webp${V}" alt="" decoding="async" draggable="false">`;
@@ -58,7 +58,7 @@ JJ.views.farm = (function () {
         <div class="fm-quest"></div><div class="fm-tables"></div>
         <div class="fm-low"><div class="fm-tip" role="status" aria-live="polite"></div><div class="fm-all" hidden></div><div class="fm-tray" hidden></div><nav class="fm-dock" aria-label="농장 메뉴"></nav></div>
         <dialog class="fm-sheet"></dialog><dialog class="fm-pop"></dialog>
-        <div class="fm-gate fm-load"><div class="fm-gate__in">${pic("carrot", "fm-gate__c")}${pic("tomato", "fm-gate__c")}${pic("pea", "fm-gate__c")}<p>작물 친구들을 깨우는 중이에요</p></div></div>`;
+        <div class="fm-gate fm-load"><div class="fm-gate__in">${pic("carrot", "fm-gate__c")}${pic("tomato", "fm-gate__c")}${pic("pea", "fm-gate__c")}<p>작물 친구들을 깨우는 중이에요</p><div class="fm-ldbar" role="progressbar" aria-label="불러오는 중"><i></i></div></div></div>`;
       const cv = $(".fm-cv");
       const conn = JJ.farmSync.open({
         who: me,
@@ -70,6 +70,7 @@ JJ.views.farm = (function () {
       net = conn;
       JJ.farmScene.create(cv, {
         me, now, hour: hourArg(), weather: (JJ.farmSync.local && new URLSearchParams(location.search).get("wx")) || undefined, season: new URLSearchParams(location.search).get("season") || undefined, onTap: tap, canPaint, onPaint: paint, onPaintEnd() { stroke = ""; }, onGhost: ghostBar, onRoom: bubbles,
+        onLoad(k) { const b = $(".fm-load .fm-ldbar i"); if (b) b.style.transform = `scaleX(${k})`; },
         onSky(c) { document.documentElement.style.setProperty("--jj-edge", c); box.style.setProperty("--fm-sky", c); },
       }).then((sc) => {
         if (dead) { sc.stop(); return; }
@@ -147,7 +148,7 @@ JJ.views.farm = (function () {
     function playAsk() {
       const lv = E.level(S), l = Math.max(0, E.gamesLeft(S, me, now()));
       if (lv < E.GAMES.catch.lv) { tip(`${E.GAMES.catch.lv}레벨에 열려요`, "basket"); return; }
-      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b></button>`; }).join("")}</div>`, [["다음에", ""]]);
+      pop(`<h2>놀이</h2><p>${l ? `받은 만큼 코인 · 오늘 ${l}판 남음` : "오늘 코인은 다 받았어요. 그냥 놀 수 있어요"}</p><div class="fm-plays">${Object.keys(E.GAMES).map((g) => { const x = E.GAMES[g]; return x.lv > lv ? `<span class="fm-g is-off">${pic(x.icon)}<b>Lv.${x.lv}</b></span>` : `<button type="button" class="fm-g" data-pop="play-${g}">${pic(x.icon)}<b>${x.name}</b><em>${pic("coin")}~${x.max}</em></button>`; }).join("")}</div>`, [["다음에", ""]]);
     }
     function playGo(g) {
       if (game) return; SOUND.play("tap");
@@ -417,8 +418,11 @@ JJ.views.farm = (function () {
       },
       story() {
         const n = E.NEIGHBORS[arg], st = E.storyStep(S, arg), last = E.STORY[arg][S.story[arg] - 1], lock = st && st.lv > E.level(S);
-        return [n.name, `<div class="fm-tell">${pic(n.id, "fm-big")}${told && last ? `<blockquote>${esc(last.bye)}</blockquote>${last.gift ? `<p class="fm-gift">${pic(last.gift)}<b>${E.DECO[last.gift].name}</b></p>` : ""}` : st && !lock ? `<blockquote>${esc(st.say)}</blockquote>${needs(st.need)}<p class="fm-pay">${coin(st.coins)}${love(st.hearts)}${st.gift ? pic(st.gift) : ""}</p>` : `<blockquote>${st ? `${st.lv}레벨이 되면 다시 들를게요.` : esc(last.bye)}</blockquote>`}</div>`,
-          st && !lock && !told ? btn({ k: "story", w: arg, i: S.story[arg] }, "전하기", E.has(S, st.need)) : told && last && last.gift ? '<button type="button" class="fm-b" data-dock="deco">놓으러 가기</button>' : ""];
+        // 대화 장면: 큰 그림이 서고 그 아래 대화창에 말이 한 글자씩 — 다 나오면 부탁 · 보답이 보임
+        const line = told && last ? last.bye : st && !lock ? st.say : st ? `${st.lv}레벨이 되면 다시 들를게요.` : last.bye;
+        const more = told && last ? (last.gift ? `<p class="fm-gift">${pic(last.gift)}<b>${E.DECO[last.gift].name}</b></p>` : "") : st && !lock ? `${needs(st.need)}<p class="fm-pay">${coin(st.coins)}${love(st.hearts)}${st.gift ? pic(st.gift) : ""}</p>` : "";
+        return [n.name, `<div class="fm-tell" data-say="${arg}:${esc(line)}"><img class="fm-who" src="assets/farm/faces/${n.id}.webp${V}" alt="" draggable="false"><div class="fm-box"><b class="fm-tag">${n.name}</b><button type="button" class="fm-x" data-do="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><blockquote aria-label="${esc(line)}"><span class="fm-ty"></span><span class="fm-rest" aria-hidden="true">${esc(line)}</span></blockquote>${more ? `<div class="fm-more">${more}</div>` : ""}</div></div>`,
+          st && !lock && !told ? btn({ k: "story", w: arg, i: S.story[arg] }, "전하기", E.has(S, st.need)) : told && last && last.gift ? '<button type="button" class="fm-b" data-dock="deco">놓으러 가기</button>' : '<button type="button" class="fm-b" data-do="close">또 올게요</button>'];
       },
       barn() {
         const l = [E.CROPS, E.FRUITS, E.GOODS, E.RECIPES, E.FISH, E.FINDS].flatMap((t) => Object.keys(t)).filter((k) => S.items[k]); if (!l.includes(pickItem)) pickItem = "";
@@ -496,14 +500,26 @@ JJ.views.farm = (function () {
       const [title, body, foot] = SHEET[sheet](), top = fresh || !d.querySelector(".fm-sheet__b") ? 0 : d.querySelector(".fm-sheet__b").scrollTop;
       d.innerHTML = `<div class="fm-sheet__h" tabindex="-1" autofocus><h2>${esc(title)}</h2>${["barn", "adopt", "build", "expand", "look", "paper"].includes(sheet) ? coin(S.coins) : ""}<button type="button" class="fm-x" data-do="close" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="fm-sheet__b">${body}</div>${foot ? `<div class="fm-sheet__f">${foot}</div>` : ""}`;
       d.querySelector(".fm-sheet__b").scrollTop = top;
+      typeOut(d.querySelector(".fm-tell"));
     }
-    function close() { const d = $(".fm-sheet"); sheet = ""; told = false; if (d && d.open) d.close(); hudKey = ""; if (S) hud(); }
+    // 대화창 글자: 새 말이면 한 글자씩(눌러서 바로 다 보기), 이미 본 말 · 움직임 줄이기면 바로
+    let sayKey = "", sayT = 0;
+    function typeOut(el, skip) {
+      clearInterval(sayT); if (!el) { sayKey = ""; return; }
+      const ty = el.querySelector(".fm-ty"), rest = el.querySelector(".fm-rest"), all = ty.textContent + rest.textContent, key = el.dataset.say;
+      const done = () => { clearInterval(sayT); ty.textContent = all; rest.textContent = ""; el.classList.remove("is-typing"); };
+      if (skip || key === sayKey || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { sayKey = key; done(); return; }
+      sayKey = key; el.classList.add("is-typing"); let n = 0; const t0 = performance.now();
+      // 화면이 느려도 말하는 빠르기는 같게: 지난 시간으로 글자 수를 정함(1초에 약 30자)
+      sayT = setInterval(() => { const k = Math.min(all.length, Math.floor((performance.now() - t0) / 32) + 1); if (k === n) return; if (Math.floor(k / 3) !== Math.floor(n / 3)) SOUND.play("tap"); n = k; ty.textContent = all.slice(0, n); rest.textContent = all.slice(n); if (n >= all.length) done(); }, 30);
+    }
+    function close() { const d = $(".fm-sheet"); sheet = ""; told = false; clearInterval(sayT); sayKey = ""; if (d && d.open) d.close(); hudKey = ""; if (S) hud(); }
 
     /* ---------- 누르기 ---------- */
     function click(e) {
       const t = e.target.closest("button,a,dialog"); if (!t || !box.contains(t)) return;
       SOUND.unlock();
-      if (t.matches("dialog.fm-sheet")) { if (e.target === t) close(); return; }
+      if (t.matches("dialog.fm-sheet")) { const tl = e.target.closest(".fm-tell"); if (tl && tl.classList.contains("is-typing")) typeOut(tl, true); else if (e.target === t) close(); return; }
       const d = t.dataset;
       if (d.table) table(Number(d.table));
       else if (d.seat) { me = Number(d.seat); localStorage.setItem("jj.game.seat", d.seat); start(); }
@@ -561,7 +577,7 @@ JJ.views.farm = (function () {
     SOUND.enter(); start();
 
     return () => {
-      dead = true; if (game) game(); clearInterval(tick); clearTimeout(fishT); clearTimeout(tipT);
+      dead = true; if (game) game(); clearInterval(tick); clearInterval(sayT); clearTimeout(fishT); clearTimeout(tipT);
       box.removeEventListener("click", click); box.removeEventListener("submit", submit); box.removeEventListener("close", cancel, true);
       if (scene) scene.stop(); if (net) net.close(); SOUND.leave();
       if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
