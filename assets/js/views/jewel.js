@@ -15,7 +15,6 @@ JJ.views.jewel = (function () {
   const gemImg = (c, cls) => `<img class="${cls || "jw-gi"}" src="${IMG}gem-${c}.webp${V}" alt="" draggable="false">`;
   const NAMES = E.COLORS;
   const FACES = { rabbit: "assets/img/capital/faces/rabbit.webp", raccoon: "assets/img/capital/faces/raccoon.webp", owl: "assets/img/capital/faces/owl.webp" };
-  const store = { get(k) { try { return localStorage.getItem("jj.jewel." + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.jewel." + k, v); } catch (e) {} } };
   // 받침에 따라 이/가 · 을/를
   const jo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1) - 44032; return w + (c >= 0 && c % 28 ? a : b); };
 
@@ -29,15 +28,13 @@ JJ.views.jewel = (function () {
     return saved === "0" || saved === "1" ? Number(saved) : null;
   }
 
-  /* ---------- 소리(캐피탈 딜의 실제 녹음을 같이 씀) ---------- */
-  const SFX = { take: "chips-2", pair: "chips-3", buy: "place-2", reserve: "paper", patron: "jingle-set", turn: "bell", win: "jingle-win", lose: "jingle-lose", start: "jingle-start", tap: "tick", no: "error", gold: "ching", discard: "coins-out", last: "jingle-warn" };
-  const sound = {
-    on: store.get("sound") !== "0", cache: {},
-    play(k) {
-      if (!this.on || !SFX[k]) return;
-      try { let a = this.cache[k]; if (!a) { a = this.cache[k] = new Audio(`assets/audio/capital/sfx/${SFX[k]}.mp3`); a.preload = "auto"; } a.currentTime = 0; a.volume = k === "tap" ? 0.35 : 0.7; a.play().catch(() => {}); } catch (e) {}
-    },
-  };
+  /* ---------- 소리 · 연출(jewel-fx.js) · 배경음악(캐피탈 딜의 곡 목록 · 고른 곡을 같이 씀) ---------- */
+  const FX = JJ.jewelFx;
+  const sound = { get on() { return FX.on(); }, play: (k, o) => FX.play(k, o) };
+  const BGM = () => (JJ.capitalSound && JJ.capitalSound.bgm) || null;
+  // 컴퓨터가 가끔 하는 말(고정 — 판을 보는 기기에서만 보임)
+  const BOT_SAY = { nice: ["오, 멋진데요!", "그 카드 노렸는데…", "흠흠, 잘하시네요"], self: ["모셔 왔어요!", "제 차례 잘 썼죠?", "후후"], end: ["한 판 더 해요!", "재밌었어요"] };
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
 
   /* ---------- 카드 · 귀빈 그림 ---------- */
   function cardHtml(id, o) {
@@ -77,7 +74,7 @@ JJ.views.jewel = (function () {
 
     /* ===== 첫 화면 ===== */
     function home() {
-      view = "home"; closeNet();
+      view = "home"; closeNet(); { const B = BGM(); if (B) B.want(false); }
       const saved = JJ.jewelSync.localSaved();
       const arts = [0, 1, 2, 3, 4].map((c) => `<span style="background-image:url(${IMG}art-3-${c}.webp${V})"></span>`).join("");
       box.innerHTML = `<div class="jw-home">
@@ -134,6 +131,7 @@ JJ.views.jewel = (function () {
       if (m === "online" && me == null) { pickMe(); return; }
       if (m === "online" && !JJ.jewelSync.ready) { msg("두 휴대폰을 잇는 설정이 아직 없어요."); return; }
       box.innerHTML = `<div class="jw-load"><div>${[1, 3, 2].map((c) => gemImg(c)).join("")}</div><p>판을 펼치는 중이에요</p></div>`;
+      const B = BGM(); if (B) B.want(true);   // 판에 있는 동안 배경음악(캐피탈 딜과 같은 켜고 끔)
       let firstState = true;
       net = JJ.jewelSync.open({
         mode: m === "online" ? "online" : "local", who: me == null ? 0 : me,
@@ -143,10 +141,14 @@ JJ.views.jewel = (function () {
           firstState = false;
           const prev = S; S = s;
           if (!S) { if (m === "online") emptyOnline(); else home(); return; }
-          if (mv && prev) show(mv, prev);
+          let snap = null;
+          if (mv && prev) { snap = grab(mv, prev); show(mv, prev); }
           draw();
+          if (snap) animate(snap, mv, prev);
+          if (prev && S && S.phase !== "end" && prev.turn !== S.turn && myTurn() && mode !== "table") setTimeout(() => banner("내 차례예요"), 380);
         },
         onOnline(v) { online = v; const d = $(".jw-on"); if (d) d.classList.toggle("is-on", v); },
+        onEmote(by, i) { if (S && by !== mySeat()) say(by, FX.EMOTES[i] || ""); },
         onError: err,
       });
     }
@@ -192,7 +194,7 @@ JJ.views.jewel = (function () {
         return `<button type="button" class="jw-tok g${c}${picked ? " is-pick" : ""}${n ? "" : " is-out"}" data-gem="${c}" aria-label="${NAMES[c]} ${n}개"${c === 5 ? " data-goldtip" : ""}>
           ${gemImg(c)}<b class="jw-tok__n">${n}</b>${picked ? `<i class="jw-tok__p">${picked}</i>` : ""}</button>`;
       }).join("");
-      const rows = [2, 1, 0].map((t) => `<div class="jw-row3" data-tier="${t + 1}">${backHtml(t + 1, S.decks[t].length)}${S.market[t].map((id) => cardHtml(id, { cls: (id && myTurn() && E.price(mine, id) ? "can-buy" : "") + (fresh.indexOf(id) >= 0 ? " is-fresh" : "") })).join("")}</div>`).join("");
+      const rows = [2, 1, 0].map((t) => `<div class="jw-row3" data-tier="${t + 1}">${backHtml(t + 1, S.decks[t].length)}${S.market[t].map((id) => cardHtml(id, { cls: buyCls(mine, id) + (fresh.indexOf(id) >= 0 ? " is-fresh" : "") })).join("")}</div>`).join("");
       const pats = S.pats.map((id) => patHtml(id, { btn: true, cls: nearPat(mine, id) })).join("");
       box.innerHTML = `<div class="jw-play${myTurn() ? " is-mine" : ""}" data-n="${S.players.length}">
         <header class="jw-top">
@@ -206,6 +208,7 @@ JJ.views.jewel = (function () {
         <section class="jw-me" aria-label="내 자리">${meHtml(i)}</section>
         <div class="jw-act">${actHtml()}</div>
         <div class="jw-toast" role="status" aria-live="polite"></div>
+        <div class="jw-fxl" aria-hidden="true"></div>
         <dialog class="jw-dlg"></dialog>
       </div>`;
       fit();
@@ -238,6 +241,13 @@ JJ.views.jewel = (function () {
       cw = Math.max(40, Math.floor(cw));
       box.style.setProperty("--cw", cw + "px"); box.style.setProperty("--ch", Math.round(cw * 1.39) + "px"); box.style.setProperty("--gap", gap + "px");
     }
+    // 살 수 있음(내 차례) · 하나만 더 있으면 삼(늘 — 다음 수를 그려 보게)
+    function buyCls(p, id) {
+      if (!id || !p) return "";
+      if (E.price(p, id)) return myTurn() ? "can-buy" : "";
+      const short = E.lack(p, id).reduce((a, v) => a + v, 0) - p.gems[5];
+      return short === 1 ? "is-close" : "";
+    }
     function nearPat(p, id) { const b = E.bonus(p), left = E.PAT[id].need.reduce((s, v, k) => s + Math.max(0, v - b[k]), 0); return left <= 2 ? "is-near" : ""; }
     function bonusRow(p) {
       const b = E.bonus(p);
@@ -254,8 +264,8 @@ JJ.views.jewel = (function () {
     }
     function meHtml(i) {
       const p = S.players[i]; if (!p) return "";
-      const res = p.res.map((id) => cardHtml(id, { cls: "is-res" + (myTurn() && E.price(p, id) ? " can-buy" : "") })).join("") + Array.from({ length: E.RES - p.res.length }, () => '<span class="jw-res-empty" aria-hidden="true"></span>').join("");
-      return `<div class="jw-me__head">${face(p, "jw-face")}<span class="jw-me__nm">${esc(p.name)}</span><b class="jw-me__pt">${E.points(p)}<small>/${S.target}</small></b></div>
+      const res = p.res.map((id) => cardHtml(id, { cls: "is-res " + buyCls(p, id) })).join("") + Array.from({ length: E.RES - p.res.length }, () => '<span class="jw-res-empty" aria-hidden="true"></span>').join("");
+      return `<div class="jw-me__head"><button type="button" class="jw-me__emo" data-emo aria-label="말 걸기">${face(p, "jw-face")}<i aria-hidden="true">…</i></button><span class="jw-me__nm">${esc(p.name)}</span><b class="jw-me__pt">${E.points(p)}<small>/${S.target}</small></b></div>
         <div class="jw-me__hold">${bonusRow(p)}</div>
         <div class="jw-me__sub"><span class="jw-me__cnt">보석 ${E.sum(p.gems)}/10 · 카드 ${p.cards.length} · 귀빈 ${p.pats.length}</span></div>
         <p class="jw-me__label">찜한 카드</p>
@@ -277,22 +287,105 @@ JJ.views.jewel = (function () {
     function who(k) { const p = S.players[k]; return p.kind === "bot" ? p.name || BOT.LEVELS[p.level].name : p.name; }
     function show(mv, prev) {
       const m = mv.m || {}, k = mv.by;
-      // 판에 새로 깔린 카드는 잠깐 반짝
+      // 판에 새로 깔린 카드는 잠깐 반짝 · 뒤집히며 나옴
       const was = [].concat(...prev.market); fresh = [].concat(...(S ? S.market : [])).filter((id) => id && was.indexOf(id) < 0);
       if (!S || k == null || k < 0) { if (m.k === "start") sound.play("start"); return; }
-      const nm = esc(who(k));
+      const nm = esc(who(k)), farO = { far: k !== mySeat() && mode === "online" };
+      const P0 = prev.players[k], P1 = S.players[k];
+      const paid = [0, 1, 2, 3, 4, 5].map((c) => Math.max(0, P0.gems[c] - P1.gems[c]));
       let t = "";
-      if (m.k === "take") { t = `${nm} ${m.g.map((c) => gemImg(c, "jw-ti")).join("")}`; sound.play(m.g.length === 2 && m.g[0] === m.g[1] ? "pair" : "take"); }
-      else if (m.k === "buy") { const c = E.CARDS[m.id]; t = `${nm} ${gemImg(c.c, "jw-ti")} 카드${c.p ? ` +${c.p}점` : ""}`; sound.play("buy"); flash(m.id); }
-      else if (m.k === "reserve") { t = `${nm} 찜 ${m.tier && !m.id ? "(더미에서)" : ""}${gemImg(5, "jw-ti")}`; sound.play("reserve"); }
-      else if (m.k === "discard") { t = `${nm} 보석 돌려줌`; sound.play("discard"); }
+      if (m.k === "take") { t = `${nm} ${m.g.map((c) => gemImg(c, "jw-ti")).join("")}`; sound.play(m.g.length === 2 && m.g[0] === m.g[1] ? "pair" : "take", Object.assign({ n: m.g.length }, farO)); }
+      else if (m.k === "buy") {
+        const c = E.CARDS[m.id], free = !E.sum(paid);
+        t = `${nm} ${gemImg(c.c, "jw-ti")} 카드${c.p ? ` +${c.p}점` : ""}${free ? " · 공짜!" : ""}`;
+        sound.play("buy", Object.assign({ t: c.t, p: c.p, free }, farO)); setTimeout(() => sound.play("pay", Object.assign({ n: E.sum(paid) }, farO)), 260);
+        flash(m.id);
+      }
+      else if (m.k === "reserve") { const gold = P1.gems[5] > P0.gems[5]; t = `${nm} 찜 ${m.tier && !m.id ? "(더미에서)" : ""}${gold ? gemImg(5, "jw-ti") : ""}`; sound.play("reserve", Object.assign({ gold }, farO)); }
+      else if (m.k === "discard") { t = `${nm} 보석 돌려줌`; sound.play("discard", farO); }
       else if (m.k === "quit") { t = `${nm} 판을 끝냈어요`; }
+      if (fresh.length && m.k !== "start") setTimeout(() => sound.play("deal", farO), 420);
       // 귀빈이 찾아왔는지
-      const before = prev.players[k].pats.length, after = S.players[k].pats.length;
-      if (after > before) { const pid = S.players[k].pats[after - 1]; setTimeout(() => { patronPop(k, pid); }, 450); }
-      if (!prev.last && S.last && S.phase !== "end") setTimeout(() => { toast(`<b>${esc(who(k))}</b> ${S.target}점! 이번 바퀴가 마지막이에요`); sound.play("last"); }, 900);
+      const before = P0.pats.length, after = P1.pats.length;
+      if (after > before) { const pid = P1.pats[after - 1]; setTimeout(() => { patronPop(k, pid); }, 650); }
+      else if (k === mySeat() && m.k === "buy") {
+        // 귀빈이 두 장 앞까지 왔으면 살짝 알려 줌(처음 그렇게 된 순간만)
+        const near = (p) => S.pats.filter((id) => { const b = E.bonus(p); return E.PAT[id].need.reduce((a, v, c) => a + Math.max(0, v - b[c]), 0) <= 2; }).length;
+        if (near(P1) > near(P0)) setTimeout(() => { sound.play("near"); toast("귀빈이 곧 찾아올 것 같아요 · 카드 두 장 남음"); }, 900);
+      }
+      if (!prev.last && S.last && S.phase !== "end") setTimeout(() => { banner(`${esc(who(k))} ${S.target}점! 마지막 바퀴`, "is-warn"); sound.play("last"); }, 1000);
       if (t) toast(t);
-      if (S.phase !== "end" && myTurn() && prev.turn !== S.turn && mode === "online") setTimeout(() => sound.play("turn"), 500);
+      if (S.phase !== "end" && myTurn() && prev.turn !== S.turn && mode !== "table") setTimeout(() => sound.play("turn"), 500);
+      botChat(k, m, prev);
+    }
+    // 컴퓨터의 한마디: 사람이 큰 카드를 사거나 귀빈을 모시면 가끔 · 자기가 귀빈을 모시면 가끔
+    function botChat(k, m, prev) {
+      const bots = S.players.map((p, i) => i).filter((i) => S.players[i].kind === "bot" && i !== k);
+      const P = S.players[k], gotPat = P.pats.length > prev.players[k].pats.length;
+      if (P.kind === "human" && bots.length && ((m.k === "buy" && E.CARDS[m.id].p >= 3) || gotPat) && Math.random() < 0.45) setTimeout(() => say(pickOne(bots), pickOne(BOT_SAY.nice)), 1400);
+      else if (P.kind === "bot" && gotPat && Math.random() < 0.6) setTimeout(() => say(k, pickOne(BOT_SAY.self)), 2600);
+    }
+
+    /* ----- 날아가는 보석 · 카드 (그리기 전 자리 → 그린 뒤 자리) ----- */
+    const rectOf = (sel) => { const el = box.querySelector(sel); return el ? el.getBoundingClientRect() : null; };
+    function grab(mv, prev) {
+      const m = mv.m || {}, g = { tok: {}, card: null, back: null, pts: {} };
+      if (!$(".jw-play")) return null;
+      [0, 1, 2, 3, 4, 5].forEach((c) => { g.tok[c] = rectOf(`.jw-tok[data-gem="${c}"]`); });
+      if (m.id) { g.card = rectOf(`.jw-play [data-card="${m.id}"]`); g.cardHtml = cardHtml(m.id, { tag: "span" }); }
+      if (m.k === "reserve" && m.tier && !m.id) g.back = rectOf(`.jw-back[data-deck="${m.tier}"]`);
+      prev.players.forEach((p, k) => { g.pts[k] = E.points(p); });
+      return g;
+    }
+    // 그 사람의 자리(나면 내 자리의 색 칸, 아니면 위쪽 이름표)
+    function spot(k, c) {
+      if (k === mySeat()) return box.querySelector(c == null ? ".jw-me__head" : `.jw-me .jw-hold.g${c}`) || box.querySelector(".jw-me");
+      return box.querySelector(`.jw-opp[data-who="${k}"]`);
+    }
+    function animate(g, mv, prev) {
+      const m = mv.m || {}, k = mv.by, L = $(".jw-fxl");
+      if (!L || !S || k == null || k < 0 || !$(".jw-play")) return;
+      const P0 = prev.players[k], P1 = S.players[k];
+      const gemFly = (c, from, to, i, back) => { if (!from || !to) return; FX.fly(L, gemImg(c, "jw-fly__gem"), from, to.getBoundingClientRect ? to.getBoundingClientRect() : to, { w: 34, h: 34, s2: back ? 0.9 : 0.8, delay: i * 85, dur: 480, done: () => { if (to.getBoundingClientRect) FX.bump(to); } }); };
+      const bankEl = (c) => box.querySelector(`.jw-tok[data-gem="${c}"]`);
+      if (m.k === "take") m.g.forEach((c, i) => gemFly(c, g.tok[c], spot(k, c), i));
+      if (m.k === "buy" && g.card) {
+        const c = E.CARDS[m.id].c, to = spot(k, c);
+        if (to) FX.fly(L, g.cardHtml, g.card, to.getBoundingClientRect(), { cls: "is-card", lift: 50, pop: 1.12, dur: 560, done: () => FX.bump(to) });
+        // 낸 보석은 은행으로
+        let i = 0;
+        [0, 1, 2, 3, 4, 5].forEach((cc) => { for (let n = Math.max(0, P0.gems[cc] - P1.gems[cc]); n > 0 && i < 8; n--, i++) { const from = spot(k, cc); if (from) gemFly(cc, from.getBoundingClientRect(), bankEl(cc), i + 2, true); } });
+      }
+      if (m.k === "reserve") {
+        const from = g.card || g.back, to = k === mySeat() ? box.querySelector(".jw-me__res") : spot(k);
+        if (from && to) FX.fly(L, g.card ? g.cardHtml : backHtml(m.tier, 0), from, to.getBoundingClientRect(), { cls: "is-card", lift: 40, dur: 540, s2: 0.5, done: () => FX.bump(to) });
+        if (P1.gems[5] > P0.gems[5]) gemFly(5, g.tok[5], spot(k, 5), 3);
+      }
+      if (m.k === "discard") { let i = 0; [0, 1, 2, 3, 4, 5].forEach((c) => { for (let n = Math.max(0, P0.gems[c] - P1.gems[c]); n > 0; n--, i++) { const from = spot(k, c); if (from) gemFly(c, from.getBoundingClientRect(), bankEl(c), i, true); } }); }
+      // 점수 · 공짜 표시
+      const gain = E.points(P1) - (g.pts[k] || 0);
+      const head = k === mySeat() ? box.querySelector(".jw-me__pt") : box.querySelector(`.jw-opp[data-who="${k}"] .jw-opp__pt`);
+      if (gain > 0 && head) {
+        FX.pop(L, head, `+${gain}`, { delay: 520, cls: gain >= 3 ? "is-big" : "" });
+        if (k === mySeat()) { const small = head.querySelector("small"), keep = small ? small.outerHTML : ""; const num = document.createTextNode(String(g.pts[k] || 0)); head.textContent = ""; head.appendChild(num); if (keep) head.insertAdjacentHTML("beforeend", keep); setTimeout(() => FX.count(num, g.pts[k] || 0, E.points(P1), 600), 520); }
+      }
+      if (m.k === "buy" && !E.sum([0, 1, 2, 3, 4, 5].map((c) => Math.max(0, P0.gems[c] - P1.gems[c])))) { const to = spot(k, E.CARDS[m.id].c); if (to) FX.pop(L, to, "공짜!", { delay: 560, cls: "is-free" }); }
+    }
+    // 가운데 띠(내 차례 · 마지막 바퀴)
+    function banner(html, cls) {
+      const L = $(".jw-fxl"); if (!L) return;
+      const el = document.createElement("div"); el.className = "jw-ban" + (cls ? " " + cls : ""); el.innerHTML = `<span>${html}</span>`;
+      L.appendChild(el); setTimeout(() => el.classList.add("is-out"), 1300); setTimeout(() => el.remove(), 1800);
+    }
+    // 말풍선(감정 표현 · 컴퓨터의 한마디)
+    function say(k, text) {
+      const L = $(".jw-fxl"); if (!L || !text) return;
+      const me = k === mySeat(), tgt = me ? box.querySelector(".jw-me__head .jw-face") : box.querySelector(`.jw-opp[data-who="${k}"]`);
+      if (!tgt) return;
+      FX.bubble(L, tgt, text, !me); sound.play("emote");
+    }
+    function openEmo() {
+      dlg(`<div class="jw-emo"><p class="jw-sub">한마디 하기</p><div class="jw-emo__grid">${FX.EMOTES.map((t, i) => `<button type="button" class="jw-emo__b" data-say="${i}">${esc(t)}</button>`).join("")}</div></div>`, "is-emo");
     }
     function flash(id) { requestAnimationFrame(() => { const el = box.querySelector(`.jw-me [data-card="${id}"]`); if (el) el.classList.add("is-new"); }); }
     function patronPop(k, pid) {
@@ -367,7 +460,7 @@ JJ.views.jewel = (function () {
       const quitTxt = mode === "online" ? "판 끝내기(두 사람 모두)" : "판 끝내기";
       dlg(`<div class="jw-menu"><h3>주얼 컬렉터</h3>
         <button type="button" class="jw-go is-ghost" data-go="rules">규칙 보기</button>
-        <button type="button" class="jw-go is-ghost" data-snd>${sound.on ? "소리 끄기" : "소리 켜기"}</button>
+        <span class="jw-menu__two"><button type="button" class="jw-go is-ghost" data-snd>${sound.on ? "효과음 끄기" : "효과음 켜기"}</button>${BGM() ? `<button type="button" class="jw-go is-ghost" data-music>배경음악</button>` : ""}</span>
         <button type="button" class="jw-go is-ghost" data-hist>전적</button>
         ${S && S.phase !== "end" ? `<button type="button" class="jw-go is-ghost is-warn" data-quit>${quitTxt}</button>` : ""}
         <button type="button" class="jw-go is-ghost" data-go="home">처음 화면</button>
@@ -379,11 +472,35 @@ JJ.views.jewel = (function () {
       const winTxt = S.quit != null ? "판을 중간에 끝냈어요" : S.winners.length > 1 ? "공동 우승!" : `${esc(who(S.winners[0]))} 우승!`;
       const iWon = S.winners.indexOf(mySeat()) >= 0;
       sound.play(S.quit != null ? "tap" : iWon || mode === "table" ? "win" : "lose");
-      dlg(`<div class="jw-end${iWon ? " is-win" : ""}"><p class="jw-home__k">GAME SET</p><h3>${winTxt}</h3>
+      // 두 사람 전적(온라인 · 이번 판 포함) · 이 판의 장면
+      let vs = "";
+      if (mode === "online") { const w = [0, 0]; H.forEach((h) => { if (h.quit) return; h.w.forEach((x) => { const p = h.p[x]; if (p && p.kind === "human" && (p.who === 0 || p.who === 1)) w[p.who]++; }); }); vs = `<p class="jw-end__vs"><span>${esc(people[0])}</span><b>${w[0]}</b><i>:</i><b>${w[1]}</b><span>${esc(people[1])}</span></p>`; }
+      const best = S.players.map((p, k) => ({ k, id: p.cards.slice().sort((a, b) => E.CARDS[b].p - E.CARDS[a].p)[0] })).filter((x) => x.id && E.CARDS[x.id].p).sort((a, b) => E.CARDS[b.id].p - E.CARDS[a.id].p)[0];
+      const patTop = S.players.map((p, k) => ({ k, n: p.pats.length })).sort((a, b) => b.n - a.n)[0];
+      const scenes = [best ? `가장 큰 카드 <b>${esc(who(best.k))}</b> ${gemImg(E.CARDS[best.id].c, "jw-ti")}${E.CARDS[best.id].p}점` : "", patTop && patTop.n ? `귀빈을 가장 많이 <b>${esc(who(patTop.k))}</b> ${patTop.n}분` : ""].filter(Boolean);
+      dlg(`<div class="jw-end${iWon ? " is-win" : ""}">${iWon && S.quit == null ? '<span class="jw-end__rays" aria-hidden="true"></span>' : ""}<p class="jw-home__k">GAME SET</p><h3>${winTxt}</h3>${vs}
         <ol class="jw-end__list">${ranks.map((r, n) => `<li class="${S.winners.indexOf(r.k) >= 0 ? "is-win" : ""}"><span class="jw-end__no">${n + 1}</span>${face(r.p, "jw-face")}<span class="jw-end__nm">${esc(who(r.k))}</span>
-          <span class="jw-end__bar">${[0, 1, 2, 3, 4].map((c) => `<i class="g${c}">${E.bonus(r.p)[c]}</i>`).join("")}</span><span class="jw-sub">카드 ${r.n} · 귀빈 ${r.p.pats.length}</span><b>${r.pt}<small>점</small></b></li>`).join("")}</ol>
+          <span class="jw-end__bar">${[0, 1, 2, 3, 4].map((c) => `<i class="g${c}">${E.bonus(r.p)[c]}</i>`).join("")}</span><span class="jw-sub">카드 ${r.n} · 귀빈 ${r.p.pats.length}</span><b><span data-cnt="${r.pt}">0</span><small>점</small></b></li>`).join("")}</ol>
+        ${scenes.length ? `<p class="jw-end__scene">${scenes.join("<i>·</i>")}</p>` : ""}
         <p class="jw-sub">${S.n > 1 ? `${Math.ceil(S.n / S.players.length)}바퀴` : ""}${S.quit == null && S.winners.length === 1 && ranks[1] && ranks[1].pt === ranks[0].pt ? " · 점수가 같아 산 카드가 적은 쪽이 이겼어요" : ""}</p>
         <div class="jw-zoom__btns"><button type="button" class="jw-go" data-again>한 판 더</button><button type="button" class="jw-link" data-close>판 보기</button><button type="button" class="jw-link" data-go="home">처음으로</button></div></div>`, "is-end");
+      const d = $(".jw-dlg");
+      if (d) d.querySelectorAll("[data-cnt]").forEach((el, n) => setTimeout(() => FX.count(el, 0, Number(el.dataset.cnt), 800), 250 + n * 120));
+      if (iWon && S.quit == null) confetti();
+      const bot = S.players.findIndex((p) => p.kind === "bot");
+      if (bot >= 0 && S.quit == null && Math.random() < 0.5) setTimeout(() => say(bot, pickOne(BOT_SAY.end)), 1600);
+    }
+    // 이긴 사람 화면에 보석이 쏟아짐(움직임 줄이기면 없음)
+    function confetti() {
+      const L = $(".jw-fxl"); if (!L || FX.calm()) return;
+      const W = L.clientWidth, Hh = L.clientHeight;
+      for (let i = 0; i < 26; i++) {
+        const el = document.createElement("div"); el.className = "jw-conf"; el.innerHTML = gemImg(i % 6, "jw-fly__gem");
+        el.style.left = Math.random() * W + "px"; el.style.top = "-40px"; L.appendChild(el);
+        const a = el.animate([{ transform: `translateY(0) rotate(0deg)`, opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 120}px, ${Hh + 80}px) rotate(${(Math.random() - 0.5) * 720}deg)`, opacity: 0.9 }],
+          { duration: 1600 + Math.random() * 1200, delay: Math.random() * 700, easing: "cubic-bezier(.3,.1,.6,1)", fill: "both" });
+        a.onfinish = () => el.remove();
+      }
     }
     function openHist() {
       const mineK = (h) => h.p.findIndex((x) => mode === "online" ? x.kind === "human" && x.who === me : x.kind === "human");
@@ -397,6 +514,14 @@ JJ.views.jewel = (function () {
       dlg(`<div class="jw-menu jw-hist"><h3>전적</h3>${mode === "online" ? `<p class="jw-hist__vs"><span>${esc(people[0])} <b>${wins[0]}</b></span><span>${esc(people[1])} <b>${wins[1]}</b></span></p>` : ""}
         ${rows ? `<ul>${rows}</ul>` : '<p class="jw-sub">아직 끝난 판이 없어요</p>'}<button type="button" class="jw-link" data-close>닫기</button></div>`);
       void mineK;
+    }
+    // 배경음악: 캐피탈 딜과 같은 곡 목록(고른 곡 · 켜고 끔이 두 게임에 같이 적용)
+    function openMusic() {
+      const B = BGM(); if (!B) return;
+      const list = B.tracks().map((t) => `<button type="button" class="jw-tune${B.on() && B.track() === t.id ? " is-on" : ""}" data-tune="${esc(t.id)}"><b>${esc(t.name)}</b><small>${esc(t.by || "")}</small></button>`).join("");
+      dlg(`<div class="jw-menu jw-music"><h3>배경음악</h3>
+        <button type="button" class="jw-go${B.on() ? " is-ghost is-warn" : ""}" data-bgm>${B.on() ? "음악 끄기" : "음악 켜기"}</button>
+        <div class="jw-music__list">${list}</div><button type="button" class="jw-link" data-close>닫기</button></div>`);
     }
     function openRules() {
       const g = (c) => gemImg(c, "jw-ti");
@@ -465,7 +590,12 @@ JJ.views.jewel = (function () {
       }
       if (!S) return;
       if (d.menu != null) { openMenu(); return; }
-      if (d.snd != null) { sound.on = !sound.on; store.set("sound", sound.on ? "1" : "0"); openMenu(); return; }
+      if (d.snd != null) { FX.toggle(); openMenu(); return; }
+      if (d.music != null) { openMusic(); return; }
+      if (d.bgm != null) { const B = BGM(); if (B) { B.toggle(); B.want(true); } openMusic(); return; }
+      if (d.tune) { const B = BGM(); if (B) { B.pick(d.tune); B.want(true); } openMusic(); return; }
+      if (d.emo != null) { openEmo(); return; }
+      if (d.say != null) { closeDlg(); const k = mySeat(); say(k, FX.EMOTES[d.say]); if (net && net.emote) net.emote(k, Number(d.say)); return; }
       if (d.hist != null) { openHist(); return; }
       if (d.quit != null) { if (t.dataset.armed) act({ k: "quit" }); else { t.dataset.armed = "1"; t.textContent = "한 번 더 누르면 끝내요"; } return; }
       if (d.again != null) {
@@ -487,7 +617,7 @@ JJ.views.jewel = (function () {
         else if (sel.length === 2 && sel[0] === sel[1]) sel = [sel[0], c];
         else if (sel.length < 3) sel = sel.concat(c);
         else { toast("세 개까지 골라요", true); }
-        sound.play("tap"); redrawAct(); return;
+        sound.play(sel.filter((x) => x === c).length > has ? "sel" : "unsel", { n: sel.length }); redrawAct(); return;
       }
       if (d.take != null) { act({ k: "take", g: sel.slice() }); return; }
       if (d.clear != null) { sel = []; redrawAct(); return; }
@@ -503,7 +633,7 @@ JJ.views.jewel = (function () {
         const p = E.PAT[d.pat], b = E.bonus(S.players[mySeat()] || S.players[0]);
         toast(`<b>${esc(p.name)}</b> · ${p.need.map((v, k) => v ? `${gemImg(k, "jw-ti")}${Math.min(b[k], v)}/${v}` : "").join(" ")} 카드를 모으면 +3점`); return;
       }
-      if (d.card) { openCard(d.card); return; }
+      if (d.card) { sound.play("open"); openCard(d.card); return; }
     }
     function redrawAct() {
       const a = $(".jw-act"); if (a) a.innerHTML = actHtml();
@@ -535,7 +665,7 @@ JJ.views.jewel = (function () {
       dead = true; closeNet();
       box.removeEventListener("click", click); box.removeEventListener("input", input); box.removeEventListener("cancel", cancel, true);
       window.removeEventListener("resize", onResize);
-      if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(false);
+      if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(false); { const B = BGM(); if (B) B.want(false); }
       document.documentElement.classList.remove("is-jewel"); document.documentElement.style.removeProperty("--jj-edge");
     };
   }
