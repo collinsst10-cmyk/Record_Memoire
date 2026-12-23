@@ -281,19 +281,28 @@ JJ.cloud = (function () {
   function renderGate({ loading, notice, retry, switchAccount } = {}) {
     stopGateButtonObserver();
     document.body.classList.add("is-locked");
-    if (themeMeta && themeBefore === null) { themeBefore = themeMeta.content; themeMeta.content = "#142A47"; }   // 배경 그림 맨 위 하늘색
+    if (themeMeta && themeBefore === null) { themeBefore = themeMeta.content; themeMeta.content = "#26374B"; }   // 객실 벽 맨 위 색
     let el = document.getElementById("gate");
     if (!el) {
       el = document.createElement("div");
       el.id = "gate";
       el.className = "gate-overlay";
+      // 비행기 창가: 창밖 구름(영상) 위에 창 자리가 뚫린 객실 그림. 안내 글을 다시 그려도 구름이 끊기지 않게 한 번만 넣음
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.innerHTML = `
+        <div class="gate__cabin" aria-hidden="true">
+          <div class="gate__stage">
+            <video class="gate__sky" poster="assets/img/login/sky.webp" muted loop playsinline disablepictureinpicture tabindex="-1" ${still ? 'preload="none"' : "autoplay"}><source src="assets/img/login/sky.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="gate-host"></div>`;
       document.body.appendChild(el);
     }
     const message = GATE_NOTICES[notice];
     const messageRole = notice === "expired" || notice === "reauth" ? "status" : "alert";
     // 줄은 문장 사이에서만 바뀜
     const lines = (message || "").replace(/\. /g, ".\n").split("\n").map((t) => `<span>${JJ.esc(t)}</span>`).join(" ");
-    el.innerHTML = `
+    el.querySelector(".gate-host").innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
         <div class="gate__brand">
           <p class="gate__names" id="gate-description" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>

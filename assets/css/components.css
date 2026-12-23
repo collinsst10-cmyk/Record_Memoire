@@ -464,15 +464,15 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   src: url("../fonts/login/cormorant.woff2") format("woff2");
 }
 
-/* 접속 화면 (사용자 요청 2026-12-23 「세련되게 바꿔. 전부 다 바꿔도 좋으니깐」, v6.15.1)
-   해 질 녘 바다 한 장 위에 이름 · Mémoire · 구글 버튼만. 카드 · 우표 · 장식선 없음 */
+/* 접속 화면 = 비행기 창가 (사용자 요청 2026-12-23 「조안이는 비행기 타는 거 좋아하니까 … 비행기 안에서 보는 풍경」, v6.15.1)
+   객실 그림(cabin-*.webp, 창 자리는 투명) 뒤로 구름 영상이 흐름. 그림 · 영상 만들기: scripts/login/ */
 .gate-overlay {
   position: fixed;
   inset: 0;
   z-index: 45;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--gate-bg) url("../img/login/sea-desktop.webp") 50% 50% / cover no-repeat;
+  background: var(--gate-bg);
   color: var(--gate-ink);
   animation: gate-appear var(--motion-content) var(--motion-ease);
 }
@@ -482,18 +482,39 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   animation: gate-leave var(--motion-exit) var(--motion-ease) forwards;
 }
 
-/* 수평선(그림 높이의 56%) 위 = 이름, 아래 = 로그인 */
+.gate__cabin { position: fixed; inset: 0; overflow: hidden; container-type: size; }
+
+/* PC · 아이패드 가로: 16:9 그림이 화면을 덮고, 덜 넓은 화면에서는 창이 왼쪽에 남게 왼쪽 맞춤 */
+.gate__stage {
+  position: absolute;
+  top: 50%;
+  left: min(0px, (100cqw - 177.8cqh) * .3);
+  width: max(100cqw, 177.8cqh);
+  aspect-ratio: 16 / 9;
+  transform: translateY(-50%);
+}
+.gate__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../img/login/cabin-wide.webp") 0 0 / 100% 100% no-repeat;
+}
+/* 영상 자리(%)는 scripts/login/cabin.py 가 알려 준 값 */
+.gate__sky { position: absolute; left: 12.277%; top: 10.36%; width: 33.446%; height: 79.279%; object-fit: cover; }
+.gate__sky::-webkit-media-controls-start-playback-button { display: none; }
+
+.gate-host { position: relative; min-height: 100%; display: grid; }
 .gate {
   display: grid;
-  grid-template-rows: minmax(0, 56fr) minmax(0, 44fr) auto;
-  justify-items: center;
+  grid-template-columns: minmax(0, 59fr) minmax(0, 41fr);
+  grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
   min-height: 100%;
   padding: env(safe-area-inset-top) max(var(--sp-4), env(safe-area-inset-right))
-    max(clamp(1rem, 3vh, 2rem), env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
-  text-align: center;
+    max(clamp(1rem, 3vh, 2rem), env(safe-area-inset-bottom)) 0;
 }
+.gate > * { grid-column: 2; }
 
-.gate__brand { align-self: center; padding-bottom: 2vh; }
+.gate__brand { grid-row: 2; }
 
 .gate__names, .gate__title, .gate__ver { font-family: "Mémoire Serif", var(--font-names); }
 
@@ -508,7 +529,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 .gate__title {
   margin-top: .16em;
   color: var(--gate-ink);
-  font-size: min(9.6vw, 24vh);
+  font-size: min(8.8vw, 24vh);
   font-weight: var(--fw-5);
   letter-spacing: .02em;
   line-height: 1.05;
@@ -516,12 +537,11 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 .gate__title:focus { outline: none; }
 
 .gate__auth {
-  align-self: center;
+  grid-row: 3;
   display: grid;
-  justify-items: center;
-  align-content: end;
+  justify-items: start;
   gap: var(--sp-4);
-  padding-top: 4vh;
+  margin-top: clamp(1.25rem, 5vh, 3rem);
 }
 
 .gate__msg {
@@ -557,6 +577,8 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 
 /* 사이트 버전 — 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
 .gate__ver {
+  grid-row: 4;
+  align-self: end;
   font-size: .8125rem;
   letter-spacing: .08em;
   color: var(--gate-muted);
@@ -572,12 +594,33 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   animation: gate-spin var(--motion-page) linear infinite;
 }
 
-/* 세로 화면(휴대폰): 수평선은 그림 높이의 52% */
+/* 휴대폰 세로: 위 창(그림 높이의 57% 까지) · 아래 이름과 버튼. 화면 높이에 맞춰 창 크기가 정해짐 */
 @media (orientation: portrait) {
-  .gate-overlay { background-image: url("../img/login/sea-mobile.webp"); }
-  .gate { grid-template-rows: minmax(0, 52fr) minmax(0, 48fr) auto; }
-  .gate__title { font-size: min(20.5vw, 9rem); }
-  .gate__auth { padding-top: 14vh; }
+  .gate__stage {
+    top: 0;
+    left: 50%;
+    width: auto;
+    height: max(100cqh, 133.3cqw);
+    aspect-ratio: 1900 / 2532;
+    transform: translateX(-50%);
+  }
+  .gate__stage::after { background-image: url("../img/login/cabin-tall.webp"); }
+  .gate__sky { left: 28.01%; top: 10%; width: 43.98%; height: 44%; }
+
+  .gate {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 59.5vh minmax(0, 1fr) auto;
+    grid-template-rows: 59.5dvh minmax(0, 1fr) auto;
+    padding-top: 0;
+    justify-items: center;
+    padding-inline: max(var(--sp-4), env(safe-area-inset-left)) max(var(--sp-4), env(safe-area-inset-right));
+    text-align: center;
+  }
+  .gate > * { grid-column: 1; }
+  .gate__brand { grid-row: 2; align-self: start; }
+  .gate__title { font-size: min(17.5vw, 10.5vh); }
+  .gate__auth { grid-row: 2; align-self: end; justify-items: center; gap: var(--sp-2); margin: 0 0 clamp(1rem, 4.5vh, 2.75rem); }
+  .gate__ver { grid-row: 3; }
 }
 
 @media (prefers-reduced-motion: reduce) {
