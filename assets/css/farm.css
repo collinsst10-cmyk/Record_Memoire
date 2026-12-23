@@ -319,3 +319,29 @@ button.fm-card { background: var(--fm-card) !important; padding: 10px 14px !impo
 /* 불러오기 막대 — 모형 파일을 받는 만큼 참 (v6.12.2) */
 .fm-ldbar { width: 168px; height: 6px; margin: 14px auto 0; border-radius: 3px; background: rgba(31, 58, 95, .14); overflow: hidden; }
 .fm-ldbar i { display: block; height: 100%; border-radius: 3px; background: var(--navy); transform: scaleX(0); transform-origin: left center; transition: transform var(--motion-exit) linear; }
+
+/* ---------- 이웃 이야기 = 대화 장면 (사용자 요청 2026-12-23 「그림이 뜨면서 대화창」): 큰 그림이 서고 아래 대화창에 말이 한 글자씩 ---------- */
+.fm dialog.fm-sheet:has(.fm-tell)::backdrop { background: linear-gradient(rgba(31, 58, 95, .1), rgba(31, 58, 95, .5)); }
+.fm-sheet:has(.fm-tell)[open] { width: min(560px, 100vw); height: fit-content; max-height: none; margin: auto auto 0; padding: 0 12px max(14px, env(safe-area-inset-bottom)); border-radius: 0; overflow: visible; background: transparent; box-shadow: none; }
+.fm-sheet:has(.fm-tell) .fm-sheet__h { display: none; }
+.fm-sheet:has(.fm-tell) .fm-sheet__b { flex: none; overflow: visible; padding: 0; }
+.fm-sheet:has(.fm-tell) .fm-sheet__f { padding: 10px 0 0; background: transparent; border: 0; }
+.fm-tell { display: block; position: relative; padding: 0; text-align: left; }
+.fm-who { display: block; width: min(300px, 66vw); aspect-ratio: 1; margin: 0 0 -30px 6px; pointer-events: none; filter: drop-shadow(0 10px 12px rgba(31, 58, 95, .28)); animation: fm-who-in var(--motion-content) var(--motion-ease) both; }
+@keyframes fm-who-in { from { opacity: 0; transform: translateY(18px); } }
+.fm-box { position: relative; padding: 28px 20px 18px; border-radius: 24px; background: #FFFDF6; box-shadow: 0 0 0 1.5px var(--navy), 0 18px 36px -18px rgba(31, 58, 95, .55); }
+.fm-tag { position: absolute; top: -17px; left: 18px; height: 34px; padding: 0 18px; border-radius: 17px; background: var(--navy); color: var(--cloud-puff); font: var(--fw-5) 15px/34px var(--font-sans); white-space: nowrap; }
+.fm-box > .fm-x { position: absolute; top: -20px; right: 12px; width: 40px; height: 40px; background: #FFFDF6 !important; box-shadow: 0 0 0 1.5px var(--navy); color: var(--navy); }
+.fm-tell blockquote { margin: 0; padding: 0; border-radius: 0; background: none; font-size: 17px; line-height: 1.65; color: var(--navy); word-break: keep-all; }
+.fm-rest { visibility: hidden; }
+.fm-tell:not(.is-typing) blockquote::after { content: ""; display: inline-block; margin-left: 6px; border: 5px solid transparent; border-top: 7px solid var(--morning-breeze, #7FA8D6); border-bottom: 0; vertical-align: middle; }
+.fm-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fm-line); transition: opacity var(--motion-content) var(--motion-ease); }
+.fm-more .fm-need, .fm-more p { margin: 0; }
+.fm-tell.is-typing .fm-more { opacity: 0; }
+@media (max-height: 480px) {   /* 가로 휴대폰: 그림은 대화창 왼쪽 위에 작게 */
+  .fm-sheet:has(.fm-tell)[open] { width: min(620px, 100vw); margin: auto auto 0; height: fit-content; }
+  .fm-who { width: 132px; margin-bottom: -22px; }
+  .fm-box { padding: 22px 18px 12px; } .fm-tell blockquote { font-size: 15px; line-height: 1.55; } .fm-more { margin-top: 8px; padding-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .fm-who { animation: none; } }
+.fm:has(.fm-tell) .fm-low, .fm:has(.fm-tell) .fm-quest { visibility: hidden; }

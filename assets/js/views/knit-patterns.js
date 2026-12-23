@@ -261,12 +261,16 @@
     return `<span class="kp-resume__tag" aria-hidden="true">이어서<br>뜨기</span><div class="kp-resume__row">${xs.map((x, i) => `<a class="kp-go kp-go--${TONES[i % TONES.length]}" href="#/knit/pattern/${esc(x.p.id)}">
         <b>${esc(x.p.name)}</b><span class="kp-go__foot">${x.n ? `${x.n}단` : `${x.page}쪽`}<i aria-hidden="true">›</i></span></a>`).join("")}</div>`;
   }
+  // 내 도안(조안이가 넣은 것) | AI 추천(knit-ai.js) — 목록 · 숫자를 섞지 않음 (사용자 요청 2026-12-22)
+  const two = (part) => `<nav class="kp-two" aria-label="도안 목록 고르기"><a href="#/knit/patterns"${part === "ai" ? "" : ' class="is-on" aria-current="page"'}>내 도안<small>${D().patterns().length}</small></a><a href="#/knit/patterns/ai"${part === "ai" ? ' class="is-on" aria-current="page"' : ""}>AI 추천<small data-aicount>${JJ.knitAi.total() || ""}</small></a></nav>`;
   JJ.knitPatterns = {
     // 영역 두 개 (영역별 스크롤 — page-deck.js): ① 한눈에(숫자 칸 · 이어서 뜨기 · 바로 하기) ② 도안 목록(검색 + 작은 카드, 넘치면 영역 안에서만 스크롤)
     // 영역 하나(영역별 스크롤 — page-deck.js): 현황 50% | 도안 추가 50% → 이어서 뜨기 띠 → 도안 목록(남는 높이, 넘치면 그 안에서만 스크롤)
-    html: () => `<h1 class="kn-sr">도안 보기</h1>
+    html: (part) => `<h1 class="kn-sr">도안 보기</h1>
       <div class="kp-dash">
       <section class="pg-sec pg-sec--fill kp-pg" data-pg-sec="도안 보기">
+        ${part === "ai" ? `${JJ.knitAi.html(two(part))}
+      </section></div>` : `${two(part)}
         <div class="kp-head2">
           <div class="kp-stats" data-ptiles>${tiles()}</div>
           <div class="kp-addbox">
@@ -276,8 +280,9 @@
         <section class="kp-resume" data-pside aria-label="이어서 뜨기">${side()}</section>
         <div class="kn-bar"><div class="kn-bar__l"><input class="kn-search" type="search" data-pq value="${esc(filter.q)}" placeholder="도안명 · 출처 검색" aria-label="도안 검색" maxlength="60" autocomplete="off"><span data-pcatbox>${dd(catText(), filter.cat)}</span></div></div>
         <div class="pg-fill kp-listbox" data-plist>${list()}</div>
-      </section></div>`,
-    mount({ body, openDlg, openCats, redraw }) {
+      </section></div>`}`,
+    mount({ body, openDlg, openCats, redraw, part }) {
+      if (part === "ai") return JJ.knitAi.mount({ body });
       const $ = (s) => body.querySelector(s);
       const draw = () => { $("[data-pcatbox]").innerHTML = dd(catText(), filter.cat); $("[data-ptiles]").innerHTML = tiles(); $("[data-pside]").innerHTML = side(); redraw($("[data-plist]"), list()); };
       const form = (files) => openForm({ openDlg, openCats, files });
