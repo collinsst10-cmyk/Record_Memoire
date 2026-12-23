@@ -1,9 +1,9 @@
-# 접속 화면 비행기 창가 그림
+# 접속 화면 하늘 영상
 
-`pip install bpy numba scipy pillow` 와 ffmpeg 가 필요합니다. 결과는 `OUT` 폴더에 생깁니다.
+`pip install numba scipy pillow` 와 ffmpeg 가 필요합니다. 결과는 `OUT` 폴더에 생깁니다.
 
-1. `OUT=/tmp/login python sky.py 0` → `t.png` (창밖 한 장면, 객실에 비치는 빛으로도 씀)
-2. `OUT=/tmp/login python cabin.py pc 100 40` · `… ph 100 40` → 창 자리가 투명한 객실 그림. 함께 나오는 `VIDEO` 숫자가 components.css `.gate__sky` 의 자리(%)
-3. `OUT=/tmp/login python video.py` → `master.mp4` → ffmpeg 로 `assets/img/login/sky.mp4` (H.264, 소리 없음)
+1. `OUT=/tmp/login python video.py` → `master-wide.mp4`(PC · 아이패드) · `master-tall.mp4`(휴대폰). `video.py wide` 처럼 하나만 구울 수도 있음
+2. ffmpeg 로 줄여 `assets/img/login/sky-wide.mp4` · `sky-tall.mp4` (H.264, 소리 없음)
+3. 각 영상의 첫 장면을 `sky-wide.webp` · `sky-tall.webp` 로 저장 (영상이 뜨기 전 · 움직임 줄이기에서 보임)
 
-그림은 `cabin-wide.webp`(가로) · `cabin-tall.webp`(세로) · `sky.webp`(영상 첫 장면)로 저장합니다.
+구도(높이 · 해의 방향 · 수평선 자리)는 `sky.py` 의 `VIEWS` 에서 바꿉니다.

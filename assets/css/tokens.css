@@ -156,10 +156,10 @@
   }
 }
 
-/* 접속 화면 — 비행기 객실 벽 위 흰 글자 (v6.15.1) */
+/* 접속 화면 — 하늘 위 흰 글자 (v6.15.1) */
 .gate-overlay {
-  --gate-bg: #22354B;       /* 그림이 뜨기 전 · 객실 벽색 */
+  --gate-bg: linear-gradient(#31588F, #4B74A6 38%, #C3AFB4 64%, #D9C1A8 71%, #D5C6C6);   /* 하늘 그림이 뜨기 전 */
   --gate-ink: #FFFFFF;
-  --gate-muted: rgba(255, 255, 255, .82);
-  --gate-line: rgba(255, 255, 255, .3);
+  --gate-line: rgba(255, 255, 255, .4);
+  --gate-shade: rgba(31, 58, 95, .6);
 }

@@ -1,6 +1,7 @@
-# 접속 화면 창밖의 구름 위 하늘 한 장면을 그림 (numpy · scipy · numba · Pillow) — 만드는 순서는 README.md
+# 접속 화면의 구름 위 하늘 한 장면을 그림 (numpy · scipy · numba · Pillow) — 만드는 순서는 README.md
 import numpy as np, numba as nb, sys, os
 from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter
 from PIL import Image
 TMP=os.environ.get('OUT','/tmp/')+'/'
 L=8.0                       # 옆으로 이어 붙는 거리(km) → 영상이 끊김 없이 돌아감
@@ -30,14 +31,14 @@ def t3(x,y,z):
 def hgt(x,z):
     x=x/8.*512;z=z/16.*1024;xf=np.floor(x);zf=np.floor(z);i=int(xf)&511;k=int(zf)&1023;x-=xf;z-=zf;a=(i+1)&511;c=(k+1)&1023
     return (H2[i,k]*(1-x)+H2[a,k]*x)*(1-z)+(H2[i,c]*(1-x)+H2[a,c]*x)*z
-TOP=1.5
+TOP=1.7
 @nb.njit(fastmath=True,inline='always')
 def dens(x,y,z,det):
-    h=.50+.30*hgt(x,z)
+    h=.50+.34*hgt(x,z)
     b=h-y
     if b<-.42: return 0.
     n=t3(x/4,y/4,z/4)
-    d=b+(n-.52)*1.15
+    d=b+(n-.52)*1.3
     if det and d>-.2: d+=(t3(x/1.,y/1.,z/1.)-.5)*.34
     if d<=0: return 0.
     return min(d*3.2,1.)
@@ -52,7 +53,7 @@ def render(W,H,camx,camy,pitch,fov,sx,sy,sz,out,seed,NS):
             e=max(dy,0.)
             # 하늘: 수평선 살구빛 → 하늘 → 네이비
             a=1-np.exp(-e*11.); b=1-np.exp(-e*3.6)
-            g=np.exp((mu-1)*14.); g2=np.exp((mu-1)*140.); sun=np.exp((mu-1)*9000.)
+            g=np.exp((mu-1)*22.); g2=np.exp((mu-1)*140.); sun=np.exp((mu-1)*9000.)
             r=.80*(1-a)+.13*a; gg=.48*(1-a)+.27*a; bb=.33*(1-a)+.50*a
             r=r*(1-b)+.018*b; gg=gg*(1-b)+.062*b; bb=bb*(1-b)+.18*b
             r+=.20*g+.5*g2+5*sun; gg+=.12*g+.30*g2+4*sun; bb+=.03*g+.10*g2+2.4*sun
@@ -71,28 +72,26 @@ def render(W,H,camx,camy,pitch,fov,sx,sy,sz,out,seed,NS):
                             for q in range(6):
                                 od+=dens(x+sx*s,y+sy*s,z+sz*s,False)*s*1.5; s*=1.75
                             sig=9.
-                            li=.72*np.exp(-od*sig*.55)+.28*np.exp(-od*sig*.12)
+                            li=.8*np.exp(-od*sig*.5)+.2*np.exp(-od*sig*.1)
                             pw=1-.6*np.exp(-d*5)
-                            hh=min(max(y/1.15,0.),1.)
-                            Lr=li*ph*pw*1.75+(.045+.085*hh); Lg=li*ph*pw*1.12+(.085+.15*hh); Lb=li*ph*pw*.62+(.19+.28*hh)
-                            fog=1-np.exp(-t*.042)
+                            hh=min(max(y/1.5,0.),1.)
+                            Lr=li*ph*pw*3.0+(.040+.10*hh); Lg=li*ph*pw*1.80+(.066+.145*hh); Lb=li*ph*pw*1.04+(.15+.26*hh)
+                            fog=1-np.exp(-(t*.05)**1.5)
                             fr=.80+.30*g+.2*g2;fg=.48+.14*g+.12*g2;fb=.33+.03*g+.03*g2
                             Lr=Lr*(1-fog)+fr*fog;Lg=Lg*(1-fog)+fg*fog;Lb=Lb*(1-fog)+fb*fog
                             al=1-np.exp(-d*sig*st); cr+=T_*al*Lr;cg+=T_*al*Lg;cb+=T_*al*Lb;T_*=1-al
                         t+=st if d>0 else st*1.3
                 else: pass
                 # 구름 아래 · 아주 먼 곳
-                fog=1-np.exp(-max(t0,0)*.042); 
+                fog=1-np.exp(-((max(t0,0.)+9.)*.05)**1.5); 
                 br=.05*(1-fog)+(.80+.30*g+.2*g2)*fog; bg=.09*(1-fog)+(.48+.14*g+.12*g2)*fog; bv=.2*(1-fog)+(.33+.03*g)*fog
-                k=min(1.,(-dy)*60.)
+                k=min(1.,(-dy)*45.)
                 r=r*(1-k)+br*k;gg=gg*(1-k)+bg*k;bb=bb*(1-k)+bv*k
             out[j,i,0]=r*T_+cr;out[j,i,1]=gg*T_+cg;out[j,i,2]=bb*T_+cb
-def frame(W,H,t,NS=90,ss=1):
-    az=np.deg2rad(6.5);el=np.deg2rad(5.5); s=(np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el))
-    o=np.zeros((H*ss,W*ss,3),np.float32); render(W*ss,H*ss,L*t,2.2,.075,.80,*s,o,0.,NS)
-    if ss>1:o=o.reshape(H,ss,W,ss,3).mean((1,3))
-    x=o*.82; x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14)         # 필름 톤
+def frame(W,H,t,pitch,fov,az=6.5,el=5.5,cy=2.2,NS=200,ex=.82):
+    az=np.deg2rad(az);el=np.deg2rad(el); s=(np.sin(az)*np.cos(el),np.sin(el),np.cos(az)*np.cos(el))
+    o=np.zeros((H,W,3),np.float32); render(W,H,L*t,cy,pitch,fov,*s,o,0.,NS)
+    k=int(H*(.5-pitch/fov))-2; o[k:]=gaussian_filter(o[k:],(.75,.75,0))   # 구름만 살짝 부드럽게
+    x=o*ex; x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14)
     return (np.clip(x,0,1)**(1/2.2)*255+np.random.default_rng(3).random((H,W,1))).clip(0,255).astype(np.uint8)
-if __name__=='__main__':
-    import time
-    frame(16,16,0); a=time.time(); im=frame(720,960,float(sys.argv[1]) if len(sys.argv)>1 else .2,240); print(time.time()-a); Image.fromarray(im).save(TMP+'t.png')
+VIEWS={'wide':(1440,810,dict(pitch=-.13,fov=.72,az=-37,el=7,cy=2.15)),'tall':(540,1170,dict(pitch=-.24,fov=1.0,az=-19,el=8,cy=2.15))}

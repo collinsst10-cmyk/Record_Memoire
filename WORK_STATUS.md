@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-opzvvw | **v6.15.1** 로그인 화면 새 디자인(비행기 창가 · 구름 영상 `assets/img/login/`, 만들기 `scripts/login/`) · 구글 공식 로고 버튼: `cloud.js`(renderGate · GSI_SCALE), `components.css` 「접속 화면」, `tokens.css` · `decor.css` · `calm.css` | 1c58b16 | cloud.js 로그인 화면 부분 | 규칙은 AGENTS.md 「접속 화면」. 실제 로그인 확인은 준호 |
+| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-opzvvw | **v6.15.1** 로그인 화면 새 디자인(하늘 풍경 영상 `assets/img/login/`, 만들기 `scripts/login/`) · 구글 로고 버튼(진짜 버튼을 투명하게 겹침): `cloud.js`(renderGate · signIn), `components.css` 「접속 화면」, `tokens.css` · `decor.css` · `calm.css` | 1c58b16 | cloud.js 로그인 화면 부분 | 규칙은 AGENTS.md 「접속 화면」. 실제 로그인 확인은 준호 |
 | Claude | 병합 · 배포 (PR #263, 사용자 2026-12-23 「연동 배포하고 C. STUDIO에도 전달해줘」) | claude/project-thread-q41b9j | **v6.15.0** C. STUDIO 일정 연동(Memoire 쪽): `Code.gs`(studioLink · studioSync) · 새 `views/admin-studio.js` · `events.js` · `views/schedule.js` · `admin.js` · `calm.css` | 679fd69 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261223_studio-link.md |
 | Claude | 병합 · 배포 (PR #262, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-xfc5n5 | **v6.14.5** 사이트 전체 점검: 줄 바꿈 · 정렬 · 카드 선, 게임 파일은 열 때만 받기(`lazy.js` · `index.html` · `router.js`), 조안코안 빨리 열기 | 46b73c0 | `index.html` 게임 줄(PR #258) | handoff/HANDOFF_FROM_CLAUDE_20261223_site-check.md |
 | Claude | 병합 · 배포 (PR #259, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-meu43g | **v6.14.2** AI 추천 도안 검산 · 다듬기 + 새 옷 13개(765개): `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `ai-charts.json` | 46b73c0 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md 맨 아래 |
