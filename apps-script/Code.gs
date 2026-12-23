@@ -2618,6 +2618,7 @@ var CapitalCore = (function () {
     st.turn = { seat: seat, plays: 0, n: (st.turn ? st.turn.n : 0) + 1, deadline: RULES.turnMs ? now + RULES.turnMs : 0 };
     if (stageRule(st, 'stagePlays')) st.turn.max = stageRule(st, 'stagePlays');
     emit(st, now, 'turn', { seat: seat, n: st.turn.n });
+    merge(st, 0); merge(st, 1);
     if (st.economy) {
       if (st.economy.remaining!==null) { st.turn.final=true; return; }
       var cash=st.economy.cash.slice(), fees=upkeep(st,seat,now);
@@ -2658,16 +2659,19 @@ var CapitalCore = (function () {
     for (var i = 0; i < gs.length; i++) if (gs[i].cards.indexOf(cardId) >= 0) return gs[i];
     return null;
   }
-  // 색 묶음에 카드 놓기: gid 를 주면 그 묶음, 아니면 같은 색의 미완성 묶음 → 없으면 새 묶음
+  // 색 묶음에 카드 놓기: gid 를 주면 그 묶음(이미 찬 묶음이면 무시 — 같은 색 넘침은 늘 새 묶음), 아니면 같은 색의 미완성 묶음 → 없으면 새 묶음
   function place(st, seat, cardId, color, gid) {
-    var g = gid ? findGroup(st, seat, gid) : null;
-    if (g && g.color !== color) fail('bad_move', '다른 색 묶음에는 놓을 수 없어요.');
-    if (!g) g = joinable(st, seat, color, card(cardId));
+    var g = joinable(st, seat, color, card(cardId), gid);
     if (!g) { g = { id: 'g' + (++st.gid), color: color, cards: [], house: null, hotel: null }; st.field[seat].push(g); }
     if (st.economy) g.long2=true;
     if(st.economy && st.economy.draft) g.shortSet=true;
     g.cards.push(cardId);
     return g;
+  }
+  // 고른 묶음의 색이 다르면 판을 건드리기 전에 거절
+  function wrongPile(st, seat, gid, color) {
+    var g = gid ? findGroup(st, seat, gid) : null;
+    if (g && g.color !== color) fail('bad_move', '다른 색 묶음에는 놓을 수 없어요.');
   }
   // 세트가 깨지거나 비면 정리: 건물은 주인 은행으로(RULES), 빈 묶음은 지움
   function tidy(st, seat, now) {
@@ -2682,6 +2686,22 @@ var CapitalCore = (function () {
         emit(st, now, 'buildingsMoved', { seat: seat, cards: moved, to: RULES.brokenSetBuildings });
       }
       return g.cards.length > 0;
+    });
+    merge(st, seat);
+  }
+  // 세트가 깨져 같은 색 미완성 묶음이 둘이 되면 하나로 — 가진 카드로 세트가 되는데도 갈라져 있지 않게(일반 부동산은 손으로 못 옮김)
+  function merge(st, seat) {
+    var wild = function (id) { return card(id).kind === 'wild' && card(id).colors === '*'; };
+    Object.keys(COLORS).forEach(function (k) {
+      for (;;) {
+        var gs = st.field[seat].filter(function (g) { return g.color === k && !complete(g); });
+        if (gs.length < 2) return;
+        var a = gs[0], b = gs[1], size = rents(st, k).length, all = a.cards.concat(b.cards);
+        if (all.length > size && all.every(wild)) return;   // 전색 와일드만으로는 세트가 안 됨
+        all.sort(function (x, y) { return wild(x) - wild(y); });
+        a.cards = all.slice(0, size); b.cards = all.slice(size);
+        if (!b.cards.length) st.field[seat].splice(st.field[seat].indexOf(b), 1);
+      }
     });
   }
   function fullColors(st, seat) {
@@ -2736,11 +2756,11 @@ var CapitalCore = (function () {
     return !cap || st.field[seat].filter(function (g) { return g.cards.length; }).length < cap;
   }
   // 이 색 카드(c)가 들어갈 수 있는 기존 묶음 — place() 도 같은 기준을 씀
-  function joinable(st, seat, color, c) {
-    return st.field[seat].filter(function (x) { return x.color === color && (x.cards.length < rents(st,color).length || (st.economy && !(x.complete != null ? x.complete : complete(x)) && c && c.kind==='prop')); })[0];
+  function joinable(st, seat, color, c, gid) {
+    var open = st.field[seat].filter(function (x) { return x.color === color && (x.cards.length < rents(st,color).length || (st.economy && !(x.complete != null ? x.complete : complete(x)) && c && c.kind==='prop')); });
+    return open.filter(function (x) { return x.id === gid; })[0] || open[0];
   }
-  function roomFor(st, seat, color, c, gid) {
-    if (gid && st.field[seat].some(function (g) { return g.id === gid && g.color === color; })) return true;
+  function roomFor(st, seat, color, c) {
     return slotFree(st, seat) || !!joinable(st, seat, color, c);
   }
   // 손의 부동산 · 와일드를 7종 안에서 놓을 수 있는 색이 하나라도 있는지
@@ -3121,7 +3141,8 @@ var CapitalCore = (function () {
       var color = c.kind === 'prop' ? c.color : cmd.color;
       if (c.kind !== 'prop' && c.kind !== 'wild') fail('bad_move', '부동산 카드가 아니에요.');
       if (modeOf(st).colors.indexOf(color)<0 || (c.kind === 'wild' && !wildFits(c, color))) fail('bad_move', '그 색으로 놓을 수 없어요.');
-      if (!roomFor(st, seat, color, c, cmd.group)) fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 놓을 수 있어요.');
+      if (!roomFor(st, seat, color, c)) fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 놓을 수 있어요.');
+      wrongPile(st, seat, cmd.group, color);
       usePlays(st, 1); takeFromHand(st, seat, id);
       var g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
@@ -3317,12 +3338,13 @@ var CapitalCore = (function () {
     var g = groupOf(st, seat, id);
     if (!g) fail('bad_move', '내 필드의 와일드가 아니에요.');
     if (modeOf(st).colors.indexOf(cmd.color)<0 || !wildFits(c, cmd.color)) fail('bad_move', '그 색으로 놓을 수 없어요.');
+    wrongPile(st, seat, cmd.group, cmd.color);
     var at = g.cards.indexOf(id);
     g.cards.splice(at, 1);
-    if (!roomFor(st, seat, cmd.color, c, cmd.group)) { g.cards.splice(at, 0, id); fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 옮길 수 있어요.'); }
+    if (!roomFor(st, seat, cmd.color, c)) { g.cards.splice(at, 0, id); fail('city_max', '판에는 ' + RULES.cityMax + '칸까지예요. 미완성 도시를 파괴하면 옮길 수 있어요.'); }
     var ng = place(st, seat, id, cmd.color, cmd.group);
     tidy(st, seat, now);
-    emit(st, now, 'arrange', { seat: seat, card: id, color: cmd.color, group: ng.id });
+    emit(st, now, 'arrange', { seat: seat, card: id, color: cmd.color, group: (groupOf(st, seat, id) || ng).id });
     checkWin(st, [seat], now);
   }
 

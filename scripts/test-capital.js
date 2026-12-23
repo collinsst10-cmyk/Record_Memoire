@@ -1267,10 +1267,29 @@ ok("LONG · 같은 색 둘째 묶음도 한 칸 — 판에는 7묶음까지",()=
   const w=take(c=>c.kind==="wild"&&c.colors==="AB"); g.hands[a].push(w);
   assert.ok(!C.roomFor(g,a,"A",card(w)));
   assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1),/7칸/);
+  // 완성 세트 위로 끌어다 놓아도(group) 끼워 넣을 수 없음 · 거절된 명령은 판을 바꾸지 않음
+  const full=g.field[a].find(x=>x.color==="A").id, before=JSON.stringify([g.field,g.hands,g.turn.plays]);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A",group:full},1),/7칸/);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"B",group:full},1),/다른 색/);
+  assert.strictEqual(JSON.stringify([g.field,g.hands,g.turn.plays]),before);
   C.apply(g,a,{t:"play",as:"prop",card:w,color:"B"},1);   // 미완성 B 에는 들어감
+  const mid=JSON.stringify(g.field);
+  assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A",group:"oB"},2),/다른 색/);
+  assert.strictEqual(JSON.stringify(g.field),mid);
   assert.strictEqual(g.field[a].length,7);
   assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A"},2),/7칸/);
   assert.strictEqual(g.field[a].length,7);
+});
+ok("세트가 깨져 갈라진 같은 색 묶음은 하나로 합쳐짐",()=>{
+  const {g,a,take}=longFixture();
+  const cs=[take(c=>c.kind==="prop"&&c.color==="B"),take(c=>c.kind==="prop"&&c.color==="B")];
+  g.field[a]=cs.map((id,i)=>({id:"p"+i,color:"B",cards:[id],house:null,hotel:null,long2:true,shortSet:true}));
+  const w=take(c=>c.kind==="wild"&&c.colors==="AB"); g.hands[a].push(w);
+  C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1);
+  C.apply(g,a,{t:"arrange",card:w,color:"B"},2);
+  const bs=g.field[a].filter(x=>x.color==="B");
+  assert.strictEqual(bs.length,1);
+  assert.deepStrictEqual(bs[0].cards.slice().sort(),cs.concat(w).sort());
 });
 ok("LONG · 8종째 세트를 매수하면 카드는 손패, 건물은 은행",()=>{
   const {g,a,b,take,set}=longFixture();
