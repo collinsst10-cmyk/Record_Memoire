@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>도시 만들기 그래픽 견본</title>
+<meta name="claude:search" content="Graphics sample of a cosy isometric city-building game: a town square with a clock-tower hall, a teacup cafe, a yarn shop, a windmill bakery and upgradable houses between forest and sea. Drag to look around, pinch to zoom, tap a building to select, move or upgrade it.">
+<style>
+@font-face { font-family: "TownFont"; font-weight: 700; src: url("img/town-font.woff2") format("woff2"); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #2f6b2a; font-family: "TownFont", "Paperlogy", sans-serif; font-weight: 700; font-synthesis: none; color: #fff; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.hud { position: fixed; inset: 0; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); text-shadow: 0 1.5px 0 #14233b, 0 0 3px #14233bcc; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.lv { display: flex; align-items: center; }
+.lv i { width: 48px; height: 48px; background: url(img/i_star.webp) center / contain no-repeat; display: grid; place-items: center; font-style: normal; font-size: 17px; z-index: 1; filter: drop-shadow(0 2px 2px #0005); padding-top: 2px; }
+.bar { height: 22px; border-radius: 7px; background: #14233bb8; border: 1.5px solid #0e1a2e; box-shadow: inset 0 1px 0 #ffffff30, 0 2px 4px #0004; font-size: 13px; line-height: 19px; font-variant-numeric: tabular-nums; }
+.lv .bar { width: 118px; margin-left: -14px; padding-left: 20px; position: relative; overflow: hidden; }
+.lv .bar::before { content: ""; position: absolute; inset: 0 38% 0 0; background: linear-gradient(#8fd0ff, #3f8fe0 55%, #2f74c4); }
+.lv .bar b { position: relative; }
+.res { display: grid; gap: 7px; justify-items: end; }
+.res div { display: flex; align-items: center; }
+.res .bar { width: 104px; text-align: right; padding-right: 22px; margin-right: -17px; }
+.res img, .ppl img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px #0005); }
+.ppl { display: flex; align-items: center; margin: 5px 0 0 5px; }
+.ppl .face { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #fff6dc; background: #ffe08a; overflow: hidden; margin-right: -9px; z-index: 1; box-shadow: 0 2px 4px #0005; } .ppl .face + .face { background: #a8c6e7; z-index: 2; margin-right: -12px; }
+.ppl .face img { width: 100%; height: 100%; object-fit: cover; filter: none; display: block; }
+.ppl .bar { padding: 0 12px 0 20px; }
+.btn { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); width: 68px; height: 68px; border-radius: 15px; border: 2px solid #5b3411; background: linear-gradient(#ffe9a6, #ffcb4d 48%, #f0a52a 52%, #f7bd48); box-shadow: inset 0 2px 0 #fffbe6, inset 0 -3px 0 #c97b1c, 0 4px 0 #5b3411, 0 7px 12px #0006; pointer-events: auto; font: inherit; color: #fff; font-size: 13px; text-shadow: inherit; padding: 0; display: grid; justify-items: center; align-content: end; padding-bottom: 5px; }
+.btn img { width: 46px; height: 46px; object-fit: contain; margin-bottom: -5px; filter: drop-shadow(0 2px 1px #0005); }
+.btn:active { transform: translateY(3px); box-shadow: inset 0 2px 0 #fffbe6, inset 0 -3px 0 #c97b1c, 0 1px 0 #5b3411; }
+.btn.r { right: max(14px, env(safe-area-inset-right)); }
+.btn.l { left: max(14px, env(safe-area-inset-left)); background: linear-gradient(#cfe8ff, #86bdf0 48%, #5e9fdf 52%, #7fb8ee); box-shadow: inset 0 2px 0 #f2faff, inset 0 -3px 0 #2f6bab, 0 4px 0 #1b3a63, 0 7px 12px #0006; border-color: #1b3a63; }
+.pick { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translate(-50%, 130%); transition: transform .22s cubic-bezier(.2, .8, .3, 1); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.pick.on { transform: translate(-50%, 0); }
+.pick p { font-size: 17px; line-height: 1.25; text-align: center; } .pick small { display: block; font-size: 12px; font-weight: 700; opacity: .95; }
+.pick button { pointer-events: auto; font: inherit; font-size: 15px; color: #fff; text-shadow: inherit; height: 46px; padding: 0 18px; border-radius: 13px; border: 2px solid #23501a; background: linear-gradient(#bdf07a, #7fce3c 48%, #5fb02a 52%, #78c63a); box-shadow: inset 0 2px 0 #efffd8, inset 0 -3px 0 #3f8a1d, 0 3px 0 #23501a, 0 6px 10px #0005; }
+.pick button[hidden] { display: none; }
+#load { position: fixed; inset: 0; display: grid; place-items: center; background: #7fb944; font-size: 17px; transition: opacity .3s; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="top">
+    <div class="lv"><i>7</i><div class="bar"><b>우리 도시</b></div></div>
+    <div class="res"><div><span class="bar">12,480</span><img src="img/i_coin.webp" alt="코인"></div><div><span class="bar">3,260</span><img src="img/i_wood.webp" alt="나무"></div></div>
+  </div>
+  <div class="ppl"><span class="face"><img src="img/f_joan.webp" alt="조안"></span><span class="face"><img src="img/f_junho.webp" alt="준호"></span><span class="bar">주민 24</span></div>
+  <button class="btn l" data-zoom><img src="img/i_map.webp" alt=""><span>한눈에</span></button>
+  <button class="btn r" data-new><img src="img/i_hammer.webp" alt=""><span>짓기</span></button>
+  <div class="pick"><p></p><button>키우기</button></div>
+</div>
+<div id="load"><span>도시를 불러오는 중 <b id="pc">0</b>%</span></div>
+<script src="town.js"></script>
+</body>
+</html>
