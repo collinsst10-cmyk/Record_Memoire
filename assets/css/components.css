@@ -457,14 +457,6 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 
 /* 접속 화면: 전체 사진 위에 브랜드와 인증 카드를 배치 */
 @font-face {
-  font-family: "Mémoire Signature";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/login/great-vibes.woff2") format("woff2");
-}
-
-@font-face {
   font-family: "Mémoire Serif";
   font-style: normal;
   font-weight: 500 600;
@@ -472,23 +464,15 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   src: url("../fonts/login/cormorant.woff2") format("woff2");
 }
 
-@font-face {
-  font-family: "Mémoire Serif";
-  font-style: italic;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/login/cormorant-italic.woff2") format("woff2");
-}
-
+/* 접속 화면 (사용자 요청 2026-12-23 「좀 더 세련되게」, v6.15.1) — 왼쪽 사진 한 장 | 오른쪽 흰 면.
+   유리 카드 · 우표 · Welcome · 장식선은 걷음. 이름은 머리 줄 글자 로고와 같은 결(세리프 + 금색 &) */
 .gate-overlay {
-  --gate-photo: url("../img/login/memoire-login-desktop.webp");
-  --gate-stamp-position: 44% 25%;
   position: fixed;
   inset: 0;
   z-index: 45;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--gate-bg) var(--gate-photo) 50% 65% / cover no-repeat;
+  background: var(--gate-bg);
   color: var(--gate-ink);
   animation: gate-appear var(--motion-content) var(--motion-ease);
 }
@@ -499,232 +483,137 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 }
 
 .gate {
+  --gate-gap: clamp(.75rem, 1.4vw, 1.5rem);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  justify-items: center;
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
   min-height: 100%;
-  padding: max(var(--sp-5), env(safe-area-inset-top)) max(var(--sp-5), env(safe-area-inset-right))
-    max(var(--sp-5), env(safe-area-inset-bottom)) max(var(--sp-5), env(safe-area-inset-left));
-  text-align: center;
+  padding: max(var(--gate-gap), env(safe-area-inset-top)) max(var(--gate-gap), env(safe-area-inset-right))
+    max(var(--gate-gap), env(safe-area-inset-bottom)) max(var(--gate-gap), env(safe-area-inset-left));
 }
 
-.gate__brand {
-  align-self: start;
-  max-width: 100%;
-  padding: clamp(2rem, 12vh, 8rem) var(--sp-2) 0;
-  text-shadow: 0 1px 16px var(--gate-ivory);
+.gate__photo {
+  border-radius: 12px;
+  background: var(--gate-photo-bg) url("../img/login/memoire-login-desktop.webp") 0 50% / cover no-repeat;
 }
 
-.gate__signature {
-  font-family: "Mémoire Signature", cursive;
-  font-weight: var(--fw-4);
-  font-size: clamp(2rem, 3.8vw, 4.25rem);
-  line-height: 1.1;
+.gate__panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  padding: var(--sp-5) clamp(1.5rem, 4vw, 5rem) 0;
+}
+
+.gate__body {
+  align-self: center;
+  width: min(100%, 25rem);
 }
 
 .gate__wordmark {
-  margin-top: .23em;
-  padding-inline-start: .12em;
   font-family: "Mémoire Serif", var(--font-names);
-  font-size: clamp(2.625rem, 5.4vw, 6rem);
-  font-weight: var(--fw-5);
-  letter-spacing: .12em;
-  line-height: .96;
-}
-
-.gate__subtitle {
-  margin-top: .4em;
-  font-family: "Mémoire Serif", var(--font-names);
+  font-size: clamp(.8125rem, .95vw, 1rem);
   font-weight: var(--fw-6);
-  font-size: clamp(.7rem, 1.4vw, 1.15rem);
-  letter-spacing: .24em;
-}
-
-.gate__ornament {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-4);
-  color: var(--gate-gold);
+  letter-spacing: .34em;
   line-height: 1;
-}
-
-.gate__ornament::before, .gate__ornament::after {
-  content: "";
-  width: clamp(1.5rem, 4vw, 3.25rem);
-  height: 1px;
-  background: var(--gate-line);
-}
-
-.gate .gate__card {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  gap: var(--sp-4);
-  width: min(90%, 39rem);
-  min-height: min(76vh, 44rem);
-  margin: 0;
-  padding: clamp(3.5rem, 6vw, 6rem) clamp(1.25rem, 3vw, 3.5rem);
-  border: 1px solid var(--gate-glass-border);
-  border-radius: clamp(1.375rem, 3vw, 3rem);
-  background: var(--gate-glass-fallback);
-  box-shadow: var(--gate-shadow);
-}
-
-@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
-  .gate .gate__card {
-    background: var(--gate-glass);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-}
-
-.gate__stamp {
-  position: absolute;
-  top: clamp(1.25rem, 3vw, 2.75rem);
-  right: clamp(1.5rem, 4vw, 4rem);
-  width: clamp(2.5rem, 6vw, 5rem);
-  aspect-ratio: 4 / 5;
-  border: .24rem solid var(--gate-ivory);
-  background: var(--gate-photo) var(--gate-stamp-position) / 475% auto no-repeat;
-  outline: 1px dashed var(--gate-ivory);
-  box-shadow: 0 2px 6px var(--gate-line);
-  filter: sepia(.5);
-  transform: rotate(-9deg);
-  pointer-events: none;
+  color: var(--gate-gold);
 }
 
 .gate__title {
+  margin-top: var(--sp-4);
   color: var(--gate-ink);
   font-family: "Mémoire Serif", var(--font-names);
-  font-style: italic;
-  font-size: clamp(3.25rem, 6.5vw, 6rem);
+  font-size: clamp(2.75rem, 4.7vw, 4.5rem);
   font-weight: var(--fw-5);
+  letter-spacing: -.01em;
   line-height: 1;
+  white-space: nowrap;
 }
 
+.gate__title i { font-style: normal; color: var(--gate-gold); }
 .gate__title:focus { outline: none; }
 
 .gate__desc {
-  max-width: 26ch;
-  color: var(--gate-ink);
+  margin-top: var(--sp-4);
+  color: var(--gate-muted);
   line-height: var(--lh-snug);
+  word-break: keep-all;
   text-wrap: balance;
 }
+.gate__desc span { display: inline-block; }
+.gate__desc.is-notice { color: var(--gate-ink); }
 
-.gate__auth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--sp-3);
-  width: min(100%, 25rem);
-  margin-top: var(--sp-3);
-}
+.gate__auth { margin-top: clamp(2rem, 5vh, 3.25rem); }
 
-.gate__button, .gate__loading {
+.gate__button, .gate__loading, .gate__action {
   display: flex;
   align-items: center;
-  justify-content: center;
   width: 100%;
-  min-height: 44px;
+  height: 46px;
 }
+
+/* 구글이 그린 공식 버튼(32px)을 그대로 키움 — cloud.js 의 GSI_SCALE 과 같은 값 */
+.gate__button { --gsi-scale: 1.4; }
+.gate__button > * { flex: none; transform: scale(var(--gsi-scale)); transform-origin: 0 50%; }
 
 .gate__action {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-4);
-  border: 1px solid var(--gate-line);
+  justify-content: center;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--gate-ink);
   border-radius: var(--radius-pill);
-  background: var(--gate-ivory);
-  color: var(--gate-ink);
-  font-weight: var(--fw-5);
+  background: var(--gate-ink);
+  color: var(--gate-bg);
+  font-weight: var(--fw-4);
 }
 
-.gate__action:hover { border-color: var(--gate-gold); }
+.gate__action:hover { background: var(--navy-2); }
 .gate__action:focus-visible { outline-color: var(--gate-gold); }
-.gate__loading { gap: var(--sp-2); font-size: var(--fs-sm); }
-.gate__access { color: var(--gate-muted); font-size: var(--fs-xs); line-height: var(--lh-snug); }
-/* 사이트 버전 — 카드 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
-.gate__ver {
-  position: absolute;
-  left: 0; right: 0;
-  bottom: clamp(1rem, 2.4vw, 1.75rem);
-  margin: 0;
-  font-family: "Mémoire Serif", var(--font-names);
-  font-size: .75rem;
-  letter-spacing: .14em;
-  color: var(--gate-muted);
-  opacity: .72;
-  text-align: center;
-  pointer-events: none;
-}
+.gate__loading { gap: var(--sp-3); font-size: var(--fs-sm); color: var(--gate-muted); }
 
-.gate__msg {
-  max-width: 100%;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--gate-line);
-  border-radius: var(--radius-md);
-  background: var(--gate-ivory);
-  color: var(--gate-ink);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-snug);
+/* 사이트 버전 — 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
+.gate__ver {
+  width: min(100%, 25rem);
+  padding-bottom: var(--sp-2);
+  font-family: "Mémoire Serif", var(--font-names);
+  font-size: .8125rem;
+  letter-spacing: .08em;
+  color: var(--gate-muted);
 }
 
 .gate__spinner {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border: 2px solid var(--gate-line);
+  border: 1.5px solid var(--gate-line);
   border-top-color: var(--gate-gold);
   border-radius: 50%;
   animation: gate-spin var(--motion-page) linear infinite;
 }
 
-@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
-  .gate-overlay {
-    --gate-photo: url("../img/login/memoire-login-mobile.webp");
-    --gate-stamp-position: 93% 40%;
-    background-position: 50% 66%;
-  }
+/* 아이패드 가로처럼 덜 넓은 화면: 에펠탑이 잘리지 않게 사진을 조금 오른쪽으로 */
+@media (max-aspect-ratio: 3/2) { .gate__photo { background-position-x: 13%; } }
 
+/* 휴대폰: 위 사진 · 아래 흰 면 */
+@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
   .gate {
     grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: clamp(1rem, 4vh, 2.5rem);
-    padding: max(clamp(2.25rem, 10vh, 6.5rem), env(safe-area-inset-top))
-      max(var(--sp-4), env(safe-area-inset-right)) max(var(--sp-5), env(safe-area-inset-bottom))
-      max(var(--sp-4), env(safe-area-inset-left));
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 0;
   }
 
-  .gate__brand { padding: 0; }
-  .gate__signature { font-size: clamp(1.9rem, 8vw, 3.2rem); }
-  .gate__wordmark { font-size: clamp(2.6rem, 12vw, 5.2rem); }
-  .gate__subtitle { font-size: clamp(.7rem, 3.2vw, 1rem); }
-  .gate__ornament { margin-top: var(--sp-3); }
-
-  .gate .gate__card {
-    width: min(100%, 29rem);
-    min-height: 0;
-    gap: var(--sp-3);
-    padding: clamp(1.6rem, 5vw, 2.5rem) clamp(.8rem, 4vw, 1.75rem);
+  .gate__photo {
+    min-height: 40vh;
+    border-radius: 0;
+    background: var(--gate-photo-bg) url("../img/login/memoire-login-mobile.webp") 50% 71% / cover no-repeat;
   }
 
-  .gate__stamp { top: .8rem; right: 1.15rem; width: 1.85rem; }
-  .gate__ver { position: static; margin-top: calc(var(--sp-1) * -1); font-size: .6875rem; }
-  .gate__title { font-size: clamp(3rem, 12vw, 4.5rem); }
-  .gate__desc { font-size: var(--fs-sm); }
-  .gate__auth { margin-top: var(--sp-2); }
-}
+  .gate__panel {
+    padding: clamp(1.75rem, 5vh, 2.75rem) max(1.75rem, env(safe-area-inset-right))
+      max(var(--sp-4), env(safe-area-inset-bottom)) max(1.75rem, env(safe-area-inset-left));
+  }
 
-@media (max-height: 550px) {
-  .gate { padding-top: max(var(--sp-4), env(safe-area-inset-top)); gap: var(--sp-3); }
-  .gate .gate__card { padding-block: var(--sp-5); }
-  .gate__stamp { display: none; }
-  .gate__ver { position: static; }
+  .gate__title { margin-top: var(--sp-3); font-size: clamp(2.75rem, 13.5vw, 4rem); }
+  .gate__desc { margin-top: var(--sp-3); }
+  .gate__auth { margin-top: clamp(1.5rem, 4vh, 2.25rem); }
+  .gate__ver { margin-top: clamp(1.25rem, 3.5vh, 2rem); padding-bottom: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

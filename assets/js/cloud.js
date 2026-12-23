@@ -181,6 +181,10 @@ JJ.cloud = (function () {
     if (keepers) keepSoon(); else clearTimeout(keepT);
   }
 
+  // 구글이 직접 그리는 공식 버튼(구글 로고 + 글자). large 로 그리면 이름 · 이메일이 든 「○○ 계정 사용」 버튼으로 바뀌므로
+  // 늘 같은 모양인 medium 으로 그리고 화면에서만 키움 — components.css 의 --gsi-scale 과 같은 값
+  const GSI_SCALE = 1.4;
+
   // 로그인 화면(덮개)을 띄우고, 로그인되면 덮개를 닫고 resolve
   // 작성 중이던 화면은 덮개 아래에 그대로 남아 있어 내용이 사라지지 않습니다.
   function signIn(notice) {
@@ -200,12 +204,12 @@ JJ.cloud = (function () {
         const button = document.getElementById("gsi-button");
         let width = 0;
         const fitButton = () => {
-          const available = Math.min(400, button.clientWidth);
+          const available = Math.floor(Math.min(400, button.clientWidth) / GSI_SCALE);
           if (available <= 0 || available === width) return;
           width = available;
           button.replaceChildren();
           google.accounts.id.renderButton(button, {
-            theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: "ko", width: String(width),
+            theme: "outline", size: "medium", shape: "pill", text: "signin_with", logo_alignment: "center", locale: "ko", width: String(width),
           });
         };
         fitButton();
@@ -263,7 +267,7 @@ JJ.cloud = (function () {
   }
 
   const GATE_NOTICES = {
-    expired: "로그인 시간이 지났어요. Google 계정으로 다시 로그인해 주세요.",
+    expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
     reauth: "계정을 다시 확인해 주세요.",
     forbidden: "접근 권한이 없는 계정이에요. 등록된 Google 계정으로 로그인해 주세요.",
     google: "Google 로그인을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
@@ -281,28 +285,26 @@ JJ.cloud = (function () {
       el.className = "gate-overlay";
       document.body.appendChild(el);
     }
+    // 알릴 말이 있으면 인사말 자리에 바로 보여 줌(상자를 하나 더 띄우지 않음)
     const message = GATE_NOTICES[notice];
     const messageRole = notice === "expired" || notice === "reauth" ? "status" : "alert";
+    const lines = (message || "두 사람의 작은 아카이브").replace(/\. /g, ".\n").split("\n").map((t) => `<span>${JJ.esc(t)}</span>`).join(" ");   // 줄은 문장 사이에서만 바뀜
+    const [groom, bride] = JJ.config.peopleEn;
     el.innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
-        <div class="gate__brand">
-          <p class="gate__signature" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
-          <p class="gate__wordmark" lang="fr">MÉMOIRE</p>
-          <p class="gate__subtitle" lang="en">OUR LITTLE ARCHIVE</p>
-          <span class="gate__ornament" aria-hidden="true">✦</span>
-        </div>
-        <div class="gate__card">
-          <span class="gate__stamp" aria-hidden="true"></span>
-          <h1 class="gate__title" id="gate-title" lang="en" tabindex="-1">Welcome</h1>
-          <p class="gate__desc" id="gate-description">두 사람의 작은 아카이브에 오신 것을 환영해요.</p>
-          <div class="gate__auth">
-            ${message ? `<p class="gate__msg" role="${messageRole}">${JJ.esc(message)}</p>` : ""}
-            ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
-              : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
-              : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
-              : '<div id="gsi-button" class="gate__button"></div>'}
+        <div class="gate__photo" aria-hidden="true"></div>
+        <div class="gate__panel">
+          <div class="gate__body">
+            <p class="gate__wordmark" lang="fr">MÉMOIRE</p>
+            <h1 class="gate__title" id="gate-title" lang="en" tabindex="-1">${JJ.esc(groom)} <i>&amp;</i> ${JJ.esc(bride)}</h1>
+            <p class="gate__desc${message ? " is-notice" : ""}" id="gate-description"${message ? ` role="${messageRole}"` : ""}>${lines}</p>
+            <div class="gate__auth">
+              ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
+                : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
+                : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
+                : '<div id="gsi-button" class="gate__button"></div>'}
+            </div>
           </div>
-          ${notice === "forbidden" ? "" : '<p class="gate__access">등록된 Google 계정으로만 이용할 수 있어요.</p>'}
           <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
         </div>
       </section>`;
