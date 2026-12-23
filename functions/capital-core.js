@@ -21,8 +21,8 @@ var CapitalCore = (function () {
     playsPerTurn: 3,          // 한 턴에 쓸 수 있는 장수 (0~3)
     handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
-    defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 조기 응답과 무관하게 같음)
-    // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
+    defenseMs: 10000,         // 대인 공격 · 재방어 창 (서버 시계, 「받기」를 누르면 바로 끝 · 5 → 10초 사용자 2026-12-23)
+    // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(10초) → 유예 → RESOLVED
     ackMaxMs: 2000,           // ACK 를 기다리는 최대 시간 — 넘으면 서버가 그 시각에 강제로 시작
     graceMs: 300,             // 통신 지연 유예 (서버 수신 시각 기준, 이 동안 결과 공개 보류) — 상한 500
     viewLog: 20,              // 화면에 보내는 최근 이벤트 수 (전체 기록은 logKeep)
@@ -60,7 +60,6 @@ var CapitalCore = (function () {
     // 장기전 단계 [성장기, 호황기, 과열기] — 시작 조건은 advance()(둘이 합친 세트 수). 규칙은 두 사람에게 똑같이:
     // 뒤처진 사람에게 이점을 주지 않고(사용자 2026-12-22 「어드밴티지를 주면 안 된다」), 단계가 오를수록 판이 크게 움직여 언제든 뒤집힐 수 있게.
     stagePlays: [3, 3, 4],              // 한 턴에 쓸 수 있는 장수
-    crack: [false, false, true],        // 완성 세트에서도 강탈 · 맞교환할 수 있음
     bankOver: 10, bankPct: [0, 30, 40], // 차례를 시작할 때 bankOver 를 넘는 돈에서 중앙은행이 떼는 비율(%, 올림) — 인프라를 완성했으면 안 냄
     levy: [0, 1, 2],                    // 채권 회수 · 생일을 낼 때 더 내는 돈 — 받는 사람은 원래 금액만, 늘어난 만큼은 중앙은행(현금에서만)
     cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
@@ -619,7 +618,7 @@ var CapitalCore = (function () {
   function inHand(st, seat, id) { return st.hands[seat].indexOf(id) >= 0; }
 
   /* ---------- 공격 · 방어 창 (Part 1.5 프로토콜) ----------
-   * 창 하나: openedAt(공격 · 이전 창 결과 시각) → ACK 를 받거나 ackBy 가 되면 startAt → endAt = startAt + 5초
+   * 창 하나: openedAt(공격 · 이전 창 결과 시각) → ACK 를 받거나 ackBy 가 되면 startAt → endAt = startAt + 10초
    *   → closeAt = endAt + 유예(graceMs). 응답은 서버가 받은 시각이 closeAt 전이면 인정(기기 클릭 시각은 쓰지 않음).
    *   결과는 closeAt 에 정해지고, 다음 창(재방어)은 그 시각부터. 요청이 늦게 와도 결과 · 시각은 같음. */
   function grace() { return Math.max(0, Math.min(500, RULES.graceMs)); }
@@ -964,12 +963,12 @@ var CapitalCore = (function () {
     if (act === 'debt' || act === 'bday') action.amount = c.amount;
     else if (act === 'steal') {
       var tg = groupOf(st, opp, cmd.take);
-      if (!tg || (complete(tg) && !stageRule(st, 'crack'))) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
+      if (!tg || complete(tg)) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
       action.take = cmd.take;
     } else if (act === 'swap') {
       var mine = groupOf(st, seat, cmd.give), theirs = groupOf(st, opp, cmd.take);
-      if (!mine || (complete(mine) && !stageRule(st, 'crack'))) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
-      if (!theirs || (complete(theirs) && !stageRule(st, 'crack'))) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
+      if (!mine || complete(mine)) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
+      if (!theirs || complete(theirs)) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
       action.give = cmd.give; action.take = cmd.take;
     } else if (act === 'buyout') {
       var gb = findGroup(st, opp, cmd.group);
@@ -1052,6 +1051,8 @@ var CapitalCore = (function () {
     if (w.startAt == null) { startWindow(st, w, now, false); bump(st); }   // ACK 가 빠졌으면 응답이 곧 ACK
     w.resp = cmd.answer === 'no' ? { no: cmd.card, at: now } : { accept: true, at: now };
     st.pv[seat]++;   // 응답한 사람의 화면만 바뀜 (공개 ver 그대로)
+    // 「받기」는 남은 시간을 기다리지 않고 바로 판정(사용자 2026-12-23). 「막기」는 마감까지 비공개 그대로
+    if (cmd.answer === 'accept') { w.endAt = w.closeAt = now; tick(st, now); }
   }
 
   /* ---------- 보험 · 경매 (2026-12-20) ---------- */

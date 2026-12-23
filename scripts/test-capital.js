@@ -3,7 +3,7 @@
  * MÉMOIRE CAPITAL 규칙 엔진 시험 (가짜 시계 · 두 계정 모의 경기)
  *   node scripts/test-capital.js
  * 확인: 카드 112장 구성 · 덱 보존 · 손패/덱 비공개 · 선공 동시 선택 · 명령 중복 · 버전 충돌 · 재접속(저장 → 다시 읽기)
- *       · 방어 창 5초(조기 응답 · 카드 유무와 무관) · 응답 비공개 · 재방어 · 최종 판정 전 자산 이동 없음 · 모의 경기 끝까지
+ *       · 방어 창 10초(조기 응답 · 카드 유무와 무관) · 응답 비공개 · 재방어 · 최종 판정 전 자산 이동 없음 · 모의 경기 끝까지
  */
 const C = require("../assets/js/capital-core.js");
 const assert = require("assert");
@@ -285,7 +285,7 @@ ok("차례 시계는 공격 · 지불 동안 멈추고, 끝나면 적어도 15�
   assert.strictEqual(t.seat, 0);
   assert.ok(t.deadline >= s.now() + C.RULES.resumeMinMs, "다시 갈 때 15초 이상");
 });
-ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
+ok("방어 창 10초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
   const s = debtGame({ joanNo: 1 });
   const before = stripVol(G(s, J));
   const w = before.pending.window;
@@ -310,11 +310,11 @@ ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 �
   assert.strictEqual(after.pending.window.openedAt, w.closeAt, "재방어 창은 첫 판정 시각부터");
   ack(s, J);
   const w2 = G(s, J).pending.window;
-  assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 5초");
+  assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 10초");
   assert.ok(after.log.some((e) => e.type === "defenseResult" && e.answer === "no"));
 });
 
-ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그때서야 지불 요청", () => {
+ok("방어 카드가 없어도 같은 10초 · 만료 = 미응답 수락 · 그때서야 지불 요청", () => {
   const s = debtGame({ joanNo: 0 });
   const w = G(s, J).pending.window;
   assert.strictEqual(w.endAt - w.startAt, D);
@@ -327,17 +327,28 @@ ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그�
   assert.ok(g2.log.some((e) => e.type === "defenseResult" && e.auto === true));
 });
 
-ok("조기 수락해도 판정은 마감 + 유예 뒤 · 그 뒤 응답은 거절", () => {
+ok("「받기」를 누르면 10초를 기다리지 않고 바로 판정 · 두 번 눌러도 한 번만 · 그 뒤 응답은 거절", () => {
   const s = debtGame({ joanNo: 1 });
-  const w = G(s, J).pending.window;
   s.add(10);
-  s.call(O, { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept" } });
-  s.at(w.endAt);
-  assert.strictEqual(G(s, J).pending.kind, "defense");
-  s.at(w.closeAt);
-  assert.strictEqual(G(s, J).pending.kind, "pay");
-  const late = s.call(O, { op: "cmd", cid: "late", cmd: { t: "respond", answer: "accept" } });
-  assert.strictEqual(late.error, "late");
+  const acc = { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept", win: G(s, O).pending.win } };
+  assert.ok(!s.call(O, acc).error);
+  const g = G(s, J);
+  assert.strictEqual(g.pending.kind, "pay");
+  assert.ok(g.log.some((e) => e.type === "defenseResult" && e.answer === "accept" && !e.auto));
+  assert.ok(!s.call(O, acc).error, "같은 명령을 다시 보내도 오류 없음");
+  assert.strictEqual(G(s, J).ver, g.ver, "다시 보낸 명령이 판을 바꿈");
+  assert.strictEqual(s.call(O, { op: "cmd", cid: "late", cmd: { t: "respond", answer: "accept" } }).error, "late");
+});
+ok("재방어도 「받기」면 바로 끝 → 거래거부 한 번이면 공격 취소", () => {
+  const s = debtGame({ joanNo: 1, junhoNo: 1 });
+  const no = st(s).hands[1].find((id) => card(id).act === "no");
+  s.call(O, { op: "cmd", cid: "b1", cmd: { t: "respond", answer: "no", card: no } });
+  s.at(G(s, J).pending.window.closeAt);
+  ack(s, J); s.add(20);
+  assert.ok(!s.call(J, { op: "cmd", cid: "b2", cmd: { t: "respond", answer: "accept" } }).error);
+  const g = G(s, O);
+  assert.strictEqual(g.pending, null);
+  assert.ok(g.log.some((e) => e.type === "cancelled"));
 });
 
 ok("재방어 반복: 거래거부 ↔ 거래거부 → 최종 판정 후에만 자산 이동 · 은행 우선 · 잔돈 없음", () => {
@@ -386,7 +397,7 @@ ok("지불: 은행 먼저 · 모자라면 거절 · 잔돈 없음(초과 지불 
 });
 
 // ---------- Part 1.5: 방어 프로토콜 ----------
-ok("ACK 지연 100/300/500/1000/2000ms · 누락: 시작 = ACK 받은 서버 시각(최대 2초), 방어 시간은 늘 5초", () => {
+ok("ACK 지연 100/300/500/1000/2000ms · 누락: 시작 = ACK 받은 서버 시각(최대 2초), 방어 시간은 늘 10초", () => {
   for (const delay of [100, 300, 500, 1000, 2000, 2500, null]) {
     const s = debtGame({ joanNo: 0, noAck: true });
     assert.strictEqual(G(s, J).pending.window.state, "preparing");
@@ -750,7 +761,7 @@ ok("철거: 미완성 세트의 부동산 한 장 → 버린 덱 · 완성 세�
   const g0 = st(s), dCard = g0.field[1][0].cards[0], fCard = g0.field[1][1].cards[0], hotel = g0.field[1][1].hotel, house = g0.field[1][1].house;
   assert.strictEqual(cmd(s, J, { t: "play", card: d1, as: "action", take: fCard }).error, "bad_move", "완성 세트의 부동산은 못 부숨");
   assert.ok(!cmd(s, J, { t: "play", card: d1, as: "action", take: dCard }).error);
-  assert.strictEqual(st(s).pending.kind, "defense", "대인 공격 → 5초 방어 창");
+  assert.strictEqual(st(s).pending.kind, "defense", "대인 공격 → 10초 방어 창");
   assert.ok(!ack(s, O).error);
   s.at(T0 + ACK + D + GR + 50); s.call(J, { op: "state" });
   let g = st(s);
@@ -959,8 +970,8 @@ ok("장기전 마지막 턴 · 둘 다 5세트면 점수, 세트가 깨지면 �
     end(1);assert.strictEqual(g.phase,"play");
     if(kind==="both") for(const c of "FGHIJ") set(b,c);
     if(kind==="broken"){
-      const id=take(c=>c.act==="steal");g.hands[b].push(id);
-      C.apply(g,b,{t:"play",as:"action",card:id,take:g.field[a][0].cards[0]},2);C.tick(g,30000);
+      const id=take(c=>c.act==="buyout");g.hands[b].push(id);
+      C.apply(g,b,{t:"play",as:"action",card:id,group:g.field[a][0].id},2);C.tick(g,30000);
     }
     end(30001);
     assert.strictEqual(g.phase,kind==="both"?"over":"play");
@@ -1190,7 +1201,7 @@ ok("중앙은행 · 차례 시작 회수를 양쪽에 공개, 공항 분리, 정
   f.set(f.a,"I");f.g.economy.cash=[5,5];f.end();
   assert.ok(!f.g.turn.reserve);
 });
-ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · 완성 세트 강탈",()=>{
+ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · 완성 세트는 과열기에도 강탈 · 맞교환 불가",()=>{
   for(const stage of [0,1,2]) for(const ahead of [true,false]){
     const {g,a,b,take,set}=longFixture();
     g.economy.stage=stage;
@@ -1205,11 +1216,8 @@ ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · �
     g.economy.stage=stage;set(b,"A");set(a,"B");
     const id=take(c=>c.act===act);g.hands[a].push(id);
     const cmd={t:"play",as:"action",card:id,take:g.field[b][0].cards[0],give:g.field[a][0].cards[0]};
-    if(stage===1){ assert.throws(()=>C.apply(g,a,cmd,1),/미완성/);continue; }
-    C.apply(g,a,cmd,1);C.tick(g,30000);
-    assert.ok(g.field[a].some(x=>x.cards.includes(cmd.take)));
-    assert.strictEqual(C.view(g,a,30001).sets[b].length,0);
-    assert.ok(C.census(g).ok);
+    assert.throws(()=>C.apply(g,a,cmd,1),/미완성/);
+    assert.strictEqual(C.view(g,a,2).sets[b].length,1);
   }
 });
 ok("LONG · 도시 7종 제한 · 파괴 · 받은 8종째 카드는 손패로",()=>{
