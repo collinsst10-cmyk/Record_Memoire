@@ -56,6 +56,8 @@ function doGet() {
 function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    // C. STUDIO 연동만 구글 로그인 대신 「연결 키」로 확인 (docs/STUDIO_LINK.md) — 다른 요청은 이 키로 못 함
+    if (req.action === 'studioSync') return json_(studioSync_(req.key, req.payload || {}));
     const user = verifyToken_(req.token);
     const p = req.payload || {};
 
@@ -104,6 +106,7 @@ function doPost(e) {
       case 'saveSettings': return json_({ ok: true, settings: saveSettings_(p.settings, user) });
       case 'eventSave':    return json_({ ok: true, events: saveEvent_(p.event, user) });
       case 'eventDelete':  return json_({ ok: true, events: deleteEvent_(p.id) });
+      case 'studioLink':   return json_({ ok: true, link: studioLink_(p, user) });
       case 'capital':      return json_(capital_(p, user));
       case 'capitalPush':  return json_(capPushApi_(p, user));
       default:       throw codeError_('bad_request', '알 수 없는 요청입니다: ' + req.action);
@@ -389,6 +392,7 @@ function saveEvent_(input, user) {
     const doc = readDoc_();
     const settings = doc.settings || {};
     const events = Array.isArray(settings.events) ? settings.events : [];
+    if (isStudioEvent_(clean)) return events;   // C. STUDIO 에서 온 일정은 그쪽에서만 고침
     const i = events.findIndex(function (e) { return e.id === clean.id; });
     if (i >= 0) { clean.createdBy = events[i].createdBy || clean.createdBy; clean.createdByName = events[i].createdByName || clean.createdByName; events[i] = clean; }
     else { clean.createdBy = clean.createdBy || user.email; clean.createdByName = clean.createdByName || String(user.name || '').slice(0, 40); events.push(clean); }
@@ -409,7 +413,7 @@ function deleteEvent_(id) {
   try {
     const doc = readDoc_();
     const settings = doc.settings || {};
-    settings.events = (Array.isArray(settings.events) ? settings.events : []).filter(function (e) { return e.id !== id; });
+    settings.events = (Array.isArray(settings.events) ? settings.events : []).filter(function (e) { return e.id !== id || isStudioEvent_(e); });
     doc.settings = settings;
     writeDoc_(doc);
     return settings.events;
@@ -444,6 +448,114 @@ function cleanEvents_(list) {
       createdByName: str(e.createdByName, 40),
     };
   }).filter(Boolean);
+}
+
+/* ---------------------------------------------------------
+ * C. STUDIO 일정 연동 (사용자 요청 2026-12-23) — 규격은 docs/STUDIO_LINK.md
+ *   Memoire 일정은 모두 C. STUDIO 로, C. STUDIO 일정은 그쪽에서 「Memoire 에도 보이기」를 고른 것만 이리로.
+ *   연결 키는 처음 만들 때 한 번만 보여 주고 여기에는 해시만 둠 (스크립트 속성 STUDIO_LINK).
+ *   C. STUDIO 에서 온 일정은 id 가 「cs-」로 시작하고 메모는 받지 않음 (학생 정보가 넘어오지 않게).
+ * --------------------------------------------------------- */
+const STUDIO_MAX = 200;
+function isStudioEvent_(e) { return String((e && e.id) || '').indexOf('cs-') === 0; }
+function studioHash_(key) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(key)));
+}
+function studioState_() { return JSON.parse(props_().getProperty('STUDIO_LINK') || 'null'); }
+function studioView_(link, user) {
+  if (!link) return { on: false };
+  return { on: true, mine: link.email === user.email, name: link.name, who: link.who, at: link.at, last: link.last || '' };
+}
+
+/* 로그인한 두 사람이 관리자 화면에서: 상태 보기 · 키 만들기(다시 만들면 예전 키는 못 씀) · 끊기 */
+function studioLink_(p, user) {
+  if (!p.op || p.op === 'status') return studioView_(studioState_(), user);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const now = studioState_();
+    if (now && now.email !== user.email) throw codeError_('forbidden', '연결한 사람만 바꿀 수 있어요.');
+    if (p.op === 'create') {
+      const key = 'ms_' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+      const link = {
+        hash: studioHash_(key), email: user.email, name: String(user.name || '').slice(0, 40),
+        who: ['both', 'p1', 'p2'].indexOf(p.who) >= 0 ? p.who : 'both', at: new Date().toISOString(), last: '',
+      };
+      props_().setProperty('STUDIO_LINK', JSON.stringify(link));
+      const view = studioView_(link, user);
+      view.key = key;
+      return view;
+    }
+    if (p.op === 'remove') {
+      props_().deleteProperty('STUDIO_LINK');
+      studioReplace_([]);
+      return { on: false };
+    }
+    throw codeError_('bad_request', '알 수 없는 요청입니다.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* C. STUDIO 에서 온 일정을 통째로 바꿈 (잠금 안에서 부름). 달라진 것이 없으면 파일을 쓰지 않음 */
+function studioReplace_(incoming) {
+  const doc = readDoc_();
+  const settings = doc.settings || {};
+  const events = Array.isArray(settings.events) ? settings.events : [];
+  const next = events.filter(function (e) { return !isStudioEvent_(e); }).concat(incoming);
+  if (JSON.stringify(next) !== JSON.stringify(events)) {
+    settings.events = next;
+    settings.updatedAt = new Date().toISOString();
+    doc.settings = settings;
+    writeDoc_(doc);
+  }
+  return next;
+}
+
+/* C. STUDIO 가 부름. p.events 가 있으면 「고른 일정 전체 목록」으로 바꾸고, 없으면 읽기만 */
+function studioSync_(key, p) {
+  const denied = function () { return codeError_('studio_key', '연결 키가 맞지 않아요. Memoire 관리자 화면에서 키를 다시 만들어 주세요.'); };
+  if (!/^ms_[a-f0-9]{64}$/.test(String(key || ''))) throw denied();
+  const hash = studioHash_(key);
+  const send = Array.isArray(p.events);
+  if (send && p.events.length > STUDIO_MAX) throw codeError_('bad_request', '한 번에 ' + STUDIO_MAX + '개까지 보낼 수 있어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const link = studioState_();   // 잠금 안에서 확인 — 방금 끊은 키로 일정이 다시 들어오지 않게
+    if (!link || link.hash !== hash) throw denied();
+    let events;
+    if (send) {
+      const seen = {};
+      const incoming = cleanEvents_(p.events.map(function (e) {
+        const id = String((e && e.id) || '');
+        if (!/^[\w-]{1,36}$/.test(id) || seen[id]) return null;
+        seen[id] = true;
+        return {
+          id: 'cs-' + id, title: e.title, date: e.date, end: e.end, time: e.time, endTime: e.endTime, place: e.place,
+          who: e.who || link.who, createdBy: link.email, createdByName: 'C. STUDIO',
+        };
+      })).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+      events = studioReplace_(incoming);
+    } else {
+      events = (readDoc_().settings || {}).events || [];
+    }
+    const now = Date.now();
+    if (!link.last || now - Date.parse(link.last) > 600000) {
+      link.last = new Date(now).toISOString();
+      props_().setProperty('STUDIO_LINK', JSON.stringify(link));
+    }
+    return {
+      ok: true,
+      events: events.filter(function (e) { return !isStudioEvent_(e); }).map(function (e) {
+        return { id: e.id, title: e.title, date: e.date, end: e.end || e.date, time: e.time || '', endTime: e.endTime || '', who: e.who || 'both', place: e.place || '', memo: e.memo || '' };
+      }),
+      shared: events.filter(isStudioEvent_).map(function (e) { return e.id.slice(3); }),
+      at: new Date(now).toISOString(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function newId_(date) {

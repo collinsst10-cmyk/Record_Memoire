@@ -565,7 +565,7 @@ JJ.views.schedule = {
         <p>${this.whoTag(event)}${event.place ? " · " + esc(event.place) : ""}</p>
         ${event.memo ? `<p class="agenda-detail__memo">${esc(event.memo)}</p>` : ""}
         ${E.creatorName(event) ? `<p>등록 · ${esc(this.fullName(E.creatorName(event)))}</p>` : ""}
-        <div class="sched-form__actions">
+        ${E.fromStudio(event) ? `<p class="muted">C.\u00a0STUDIO에서 보낸 일정이라 수정과 삭제는 C.\u00a0STUDIO에서 해요.</p>` : `<div class="sched-form__actions">
           <button class="btn btn--ghost" type="button" data-delete>삭제</button>
           <button class="btn editorial-button" type="button" data-edit>${icon("edit")} 일정 수정</button>
         </div>
@@ -573,7 +573,7 @@ JJ.views.schedule = {
           <p>이 일정을 삭제할까요?</p>
           <button class="btn btn--secondary" type="button" data-delete-cancel>취소</button>
           <button class="btn btn--primary" type="button" data-delete-confirm>삭제 확인</button>
-        </div>
+        </div>`}
       </div>`;
       details.showModal();
     };
