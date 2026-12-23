@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-ca3byj | **v6.15.1** 캐피탈 딜 접속 안 되던 문제: v6.14.5 에서 `game-config.js` 가 게임을 열 때만 받게 바뀌어 접속 방식이 옛 서버로 정해짐 → 처음부터 받게 되돌림(`index.html`) · 시험 `test-game-boot.js` |
 | Claude | 병합 · 배포 (PR #263, 사용자 2026-12-23 「연동 배포하고 C. STUDIO에도 전달해줘」) | claude/project-thread-q41b9j | **v6.15.0** C. STUDIO 일정 연동(Memoire 쪽): `Code.gs`(studioLink · studioSync) · 새 `views/admin-studio.js` · `events.js` · `views/schedule.js` · `admin.js` · `calm.css` | 679fd69 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261223_studio-link.md |
 | Claude | 병합 · 배포 (PR #262, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-xfc5n5 | **v6.14.5** 사이트 전체 점검: 줄 바꿈 · 정렬 · 카드 선, 게임 파일은 열 때만 받기(`lazy.js` · `index.html` · `router.js`), 조안코안 빨리 열기 | 46b73c0 | `index.html` 게임 줄(PR #258) | handoff/HANDOFF_FROM_CLAUDE_20261223_site-check.md |
 | Claude | 병합 · 배포 (PR #259, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-meu43g | **v6.14.2** AI 추천 도안 검산 · 다듬기 + 새 옷 13개(765개): `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `ai-charts.json` | 46b73c0 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md 맨 아래 |
