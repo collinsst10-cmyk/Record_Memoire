@@ -1,7 +1,7 @@
 """도시 견본의 건물 · 소품 · 주민 모형 (모두 직접 만든 모양)."""
 import math, random
 from mathutils import Vector, noise
-from kit import Model, mat, M
+from kit import Model, mat, M, TOON
 
 PAL = {
     'cream': dict(col='#f3e3c0', var=.05, bump=.25), 'butter': dict(col='#f6d27c', var=.05, bump=.2), 'pink': dict(col='#f4bfae', var=.05, bump=.2),
@@ -20,6 +20,11 @@ PAL = {
     'flR': dict(col='#ff4f6d', isl=.1), 'flY': dict(col='#ffd12e', isl=.1), 'flW': dict(col='#fffdf5', isl=.05), 'flP': dict(col='#b887ff', isl=.1), 'soil': dict(col='#8a5a35', isl=.12, bump=.5), 'wheat': dict(col='#f0bf45', isl=.2, hue=.02),
     'bread': dict(col='#d98a3c', rough=.5, var=.12), 'apple': dict(col='#ee3b34', rough=.25, coat=.6, isl=.12), 'orangeF': dict(col='#ff9a24', rough=.4, isl=.1), 'grape': dict(col='#7a4fc4', rough=.3, coat=.4, isl=.1),
 }
+if TOON:   # 물감처럼 차분하고 따뜻한 색
+    for k, c in dict(leaf='#8dbb4c', leafD='#5f9e55', pine='#3f8565', grass='#b3c95f', stone='#b8aa9d', stoneD='#94867f', sand='#e3c48f', wood='#b9773f', woodD='#7d4d33', woodL='#e0b06f', navy='#4f7fc0', orange='#e8804a', teal='#4fae9f', rose='#e8788a',
+                     violet='#9c7bcb', cream='#fbeac8', butter='#fbd98a', straw='#f0c457', gold='#fbc23f', water='#5cbce4', blossom='#f7adbf', cloth='#fff5df', red='#e0584e', soil='#a8683f', stoneP='#c9a27a').items():
+        PAL.setdefault(k, {})['col'] = c
+    PAL.update(tuft=dict(col='#8fb046'), fW=dict(col='#fffdf2'), fY=dict(col='#ffd640'), fR=dict(col='#f26d7f'), fP=dict(col='#b79ae6'), tileA=dict(col='#e2b987'), tileB=dict(col='#d7a873'))
 P = lambda n: mat(**PAL[n])
 
 
@@ -140,6 +145,11 @@ def lampost(m, at=(0, 0, 0)):
 
 def leafball(m, r, at, mt, seed, n=150, s=.13):
     """잎 뭉치 — 동그란 속 위에 도톰한 잎 조각을 빼곡히"""
+    if TOON:   # 그림 느낌: 잎 조각 대신 뭉게뭉게한 덩어리
+        c = Vector(at); m.ball(r * .92, at, mt)
+        for i in range(15):
+            zz = 1 - 1.7 * (i + .5) / 15; a = i * 2.39996 + seed; q = math.sqrt(1 - zz * zz); m.ball(r * .40, c + Vector((q * math.cos(a), q * math.sin(a), zz)) * r * .72, mt)
+        return
     rn = random.Random(seed); c = Vector(at); m.ball(tuple(r * .93 for _ in range(3)), at, mt, lump=.12, seed=seed)
     for i in range(n):
         zz = 1 - 1.75 * (i + .5) / n; a = i * 2.39996 + rn.uniform(-.2, .2); q = math.sqrt(1 - zz * zz); d = Vector((q * math.cos(a), q * math.sin(a), zz))
@@ -185,6 +195,9 @@ def cobble(seed=1):
     """길 한 칸"""
     m = Model(); rn = random.Random(seed); m.box((1.0, 1.0, .05), (0, 0, -.022), P('soil'), bev=0)
     k = 4
+    if TOON:
+        for i in range(4): m.box((.485, .485, .06), (-.25 + (i % 2) * .5, -.25 + (i // 2) * .5, 0), P('tileA' if (i % 2 + i // 2) % 2 else 'tileB'), bev=.03, base=True)
+        return m
     for j in range(k):
         x = -.5
         while x < .48:
@@ -521,3 +534,57 @@ def icon(k):
             f = lambda s, t, i=i: (-.6 + (i + s) * .4, .12 * abs((i + s) % 2 - 1), -.4 + .8 * t); m.sheet(f, 4, 4, .03, P('cloth')); m.prism([(x, z) for x, z in ((-.56 + i * .4, -.34), (-.24 + i * .4, -.34), (-.24 + i * .4, .34), (-.56 + i * .4, .34))], .02, (0, -.03, 0), P(('water', 'leaf', 'butterF')[i]), rot=(90, 0, 0), bev=0)
         m.ball(.15, (.1, -.2, .3), P('red')); m.cyl(.13, .3, (.1, -.2, -.02), P('red'), top=.13, seg=20) if 0 else m.lathe([(0, -.05), (.13, .24), (0, .3)], (.1, -.2, 0), P('red'), seg=20); m.ball(.06, (.1, -.33, .32), P('china'), sub=2)
     m.pop(); m.pop(); return m
+
+
+# ---------- 동물 · 연못 · 울타리 ----------
+def cow(m, at, rot=0, s=1, seed=0, eat=False):
+    PAL.setdefault('cowB', dict(col='#5b4640')); PAL.setdefault('snout', dict(col='#f6b9a6')); m.push(at, (0, 0, rot), s)
+    m.fuse([((.34, .27, .27), (0, 0, .46), (0, 0, 0)), ((.27, .27, .26), (.2, 0, .47), (0, 0, 0))], P('china'), .03, 6)
+    for x, y in ((-.18, -.14), (-.18, .14), (.28, -.14), (.28, .14)): m.cyl(.075, .26, (x, y, 0), P('china'), seg=14); m.cyl(.08, .07, (x, y, 0), P('cowB'), seg=14)
+    for r, p in (((.17, .1, .15), (.12, -.215, .53)), ((.12, .13, .07), (-.12, -.06, .705)), ((.1, .12, .1), (.42, .08, .55)), ((.17, .1, .13), (.05, .22, .5))): m.ball(r, p, P('cowB'))
+    z = .28 if eat else .6; x = -.42; m.ball((.2, .21, .19), (x, 0, z), P('china')); m.ball((.12, .1, .07), (x + .03, .07, z + .145), P('cowB')); m.ball((.11, .16, .1), (x - .14, 0, z - .08), P('snout'))
+    for sg in (-1, 1): m.ball((.025, .022, .035), (x - .175, sg * .12, z + .05), P('eye')); m.ball((.05, .1, .05), (x + .06, sg * .23, z + .08), P('china'), rot=(sg * 15, 0, 0)); m.cyl(.035, .1, (x + .02, sg * .1, z + .15), P('woodL'), top=.012, seg=8); m.ball((.02, .015, .018), (x - .245, sg * .05, z - .07), P('cowB'))
+    m.tube([(.46, 0, .55), (.55, 0, .5), (.57, 0, .3)], .022, P('china'), n=6); m.ball(.05, (.57, 0, .27), P('cowB')); m.pop()
+
+
+def hen(m, at, rot=0, s=1, chick=False):
+    m.push(at, (0, 0, rot), s); c = P('butterF' if chick else 'china'); m.ball((.2, .16, .17), (0, 0, .2), c); m.ball((.11, .11, .12), (-.14, 0, .36), c)
+    if not chick: m.ball((.1, .07, .13), (.18, 0, .29), c, rot=(0, 35, 0)); [m.ball(.04, (-.17 + i * .05, 0, .475 - abs(i - 1) * .012), P('red'), sub=2) for i in range(3)]; m.ball((.03, .03, .045), (-.24, 0, .28), P('red'), sub=2)
+    m.cyl(.035, .08, (-.24, 0, .36), P('gold'), rot=(0, -90, 0), top=.005, seg=8)
+    for sg in (-1, 1): m.ball((.018, .015, .024), (-.21, sg * .075, .39), P('eye'), sub=2); m.ball((.11, .035, .08), (.03, sg * .155, .21), c)
+    m.pop()
+
+
+def fence(m, pts, gate=None):
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        L = math.hypot(x1 - x0, y1 - y0); n = max(1, round(L / .62)); a = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        for z in (.2, .4): m.box((L, .06, .09), ((x0 + x1) / 2, (y0 + y1) / 2, z), P('woodL'), rot=(0, 0, a), bev=.02)
+        for i in range(n + 1): m.box((.13, .13, .56), (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 0), P('woodL'), base=True, bev=.04)
+
+
+def pen():
+    """목장 4 × 4"""
+    m = Model(); PAL.setdefault('dirt', dict(col='#e9bf7c')); PAL.setdefault('hay', dict(col='#f3cb5c', isl=.12))
+    m.lathe([(0, .02), (1.0, .02), (1.05, 0)], (.55, .45, 0), P('dirt'), wob=lambda a, z: .12 * math.sin(a * 3) + .06 * math.sin(a * 5)); m.lathe([(0, .02), (.8, .02), (.85, 0)], (-.85, -.95, 0), P('hay'), wob=lambda a, z: .1 * math.sin(a * 4))
+    fence(m, [(-1.85, -1.85), (-1.85, 1.85), (1.85, 1.85), (1.85, -1.85), (-1.85, -1.85)])
+    cow(m, (.5, .35, 0), 62, 1.1); cow(m, (.75, -.85, 0), 20, 1.05, eat=True); cow(m, (-.3, 1.2, 0), 75, .66)
+    m.push((1.1, 1.3, 0)); m.cyl(.36, .8, (.4, 0, .36), P('hay'), rot=(0, -90, 0), seg=30, bev=.05); [m.ring(.365, .022, (x, 0, .36), P('woodL'), rot=(0, 90, 0), seg=30, n=6) for x in (-.2, .2)]; m.pop()
+    m.push((-1.15, .55, 0)); rn = random.Random(2)
+    dome = lambda s, t: (.62 * (1 - t) ** .55 * math.cos(6.28318 * s), .62 * (1 - t) ** .55 * math.sin(6.28318 * s), .04 + .92 * t)
+    m.ball((.56, .56, .8), (0, 0, .05), P('hay')); m.shingles(dome, (.13, .22), P('hay'), 4, .05, 1.5, jit=5); m.ball((.13, .13, .1), (0, 0, .93), P('hay'))
+    m.pop()
+    hen(m, (-1.0, -.75, 0), 20, .95); hen(m, (-.35, -1.3, 0), 150, .95)
+    for x, y, a in ((-.75, -1.35, 40), (-1.35, -1.25, 200), (-.45, -.7, 90)): hen(m, (x, y, 0), a, .5, True)
+    m.box((.95, .38, .26), (.95, -1.5, 0), P('wood'), base=True, bev=.04); m.box((.8, .24, .04), (.95, -1.5, .235), P('water'), base=True, bev=0); return m
+
+
+def pond():
+    """오리 연못 3 × 3"""
+    m = Model(); PAL.setdefault('lily', dict(col='#6fae52')); wob = lambda a, z: .09 * math.sin(a * 2 + 1) + .05 * math.sin(a * 5); rn = random.Random(5)
+    m.lathe([(0, .05), (1.12, .05), (1.2, .0)], (0, 0, 0), P('water'), wob=wob, seg=48); PAL.setdefault('waterL', dict(col='#a5e0f2')); m.ring(.62, .02, (-.2, .1, .05), P('waterL'), seg=40, a0=20, a1=150, n=6); m.ring(.86, .02, (0, 0, .05), P('waterL'), seg=40, a0=200, a1=300, n=6)
+    n = 19
+    for i in range(n): a = i * 6.28318 / n; r = 1.22 + wob(a, 0); k = rn.uniform(.17, .25); m.ball((k, k * .85, k * .7), (r * math.cos(a), r * math.sin(a), .07), P('stone'), rot=(0, 0, math.degrees(a)))
+    for x, y, r in ((.55, .5, .2), (.72, .1, .14), (-.65, -.55, .17)): m.cyl(r, .025, (x, y, .05), P('lily'), seg=24, bev=0)
+    m.ball((.09, .09, .07), (.55, .5, .11), P('blossom')); hen(m, (-.15, -.15, -.02), 25, 1.15, True); hen(m, (.35, -.5, -.02), 25, .7, True); hen(m, (.62, -.32, -.02), 25, .7, True)
+    for x, y in ((-1.1, .75), (-1.25, .5), (-.9, .95)): m.cyl(.025, .75, (x, y, 0), P('leafD'), seg=6, bev=0); m.ball((.055, .055, .15), (x, y, .8), P('woodD'))
+    return m

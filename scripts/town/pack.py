@@ -5,7 +5,7 @@ from PIL import Image
 SRC, OUT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 PPU = 112
 SH = {'sail': (6, 3, 1.87), 'junho': (8, 4, .5), 'joan': (8, 4, .5), 'rabbit': (8, 4, .5)}
-UP = {'townhall': 2.05, 'cafe': 1.5, 'yarnshop': 1.9, 'windmill': 1.4, 'house1': .7, 'house2': 1.1, 'house3': 1.8, 'fountain': .5, 'market': .6, 'wheat': .2, 'tree1': .8, 'tree2': .8, 'blossom': .9, 'pine': .8, 'bush': .2, 'bench': .2, 'lamp': .6, 'boat': 1.3}
+UP = {'townhall': 2.05, 'cafe': 1.5, 'yarnshop': 1.9, 'windmill': 1.4, 'house1': .7, 'house2': 1.1, 'house3': 1.8, 'fountain': .5, 'market': .6, 'wheat': .2, 'tree1': .8, 'tree2': .8, 'blossom': .9, 'pine': .8, 'bush': .2, 'bench': .2, 'lamp': .6, 'boat': 1.3, 'pen': .3, 'pond': .2}
 
 
 def shadow(im, C, R):
@@ -18,6 +18,7 @@ def shadow(im, C, R):
 
 def grade(im):
     """선명하고 따뜻하게: 살짝 S 곡선 + 채도"""
+    if os.environ.get('TOON') == '1': return im.convert('RGBA')
     im = im.convert('RGBA'); a = im.getchannel('A'); x = np.arange(256) / 255; c = np.clip(x + .10 * np.sin((x - .5) * 2 * np.pi) * .5 + .015, 0, 1)
     rgb = im.convert('RGB').point([int(v * 255) for v in c] * 3); g = np.asarray(rgb, np.float32); l = g @ np.array([.3, .59, .11], np.float32)
     g = np.clip(l[..., None] + (g - l[..., None]) * 1.13, 0, 255).astype(np.uint8); o = Image.fromarray(g); o.putalpha(a); return o

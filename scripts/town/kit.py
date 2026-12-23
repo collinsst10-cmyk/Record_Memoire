@@ -1,10 +1,12 @@
 """도시 그래픽 견본 도구 — Blender(bpy · Cycles)로 건물을 빚어 비스듬히 내려다본 그림(스프라이트)으로 굽는다.
 좌표: x 오른쪽 아래 · y 오른쪽 위 · z 위. 1 = 도시 한 칸. 화면에 보이는 벽은 -y(왼쪽 아래) 와 +x(오른쪽 아래).
 """
-import math, random
+import math, os, random
 import bpy, bmesh
 from mathutils import Matrix, Vector, Euler
 
+TOON = os.environ.get('TOON') == '1'   # 그림 느낌(외곽선 + 두 단계 색)으로 굽기
+GROUND = 99    # 그림자만 남길 바닥의 재질 번호
 ELEV = 40                      # 내려다보는 각도
 SY = math.sin(math.radians(ELEV))   # 바닥 1 이 화면 세로로 줄어드는 비율
 SZ = math.cos(math.radians(ELEV))   # 높이 1 이 화면 세로로 줄어드는 비율
@@ -17,12 +19,24 @@ def lin(h):
 
 
 _mats = {}
+NOLINE = {'#8fb046', '#fffdf2', '#ffd640', '#f26d7f', '#b79ae6'}   # 풀 · 작은 들꽃: 선을 그리지 않는 색
+
+
+def flat(key, col, isl):
+    """그림 느낌 재질: 얼룩 없는 색 하나. isl 이 있으면 조각마다 세 가지 밝기 중 하나"""
+    m = bpy.data.materials.new(col); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear()
+    o = N.new('ShaderNodeOutputMaterial'); d = N.new('ShaderNodeBsdfDiffuse'); L.new(d.outputs[0], o.inputs[0]); d.inputs[0].default_value = lin(col); m.pass_index = len(_mats) + (300 if col in NOLINE else 100)
+    if isl:
+        g = N.new('ShaderNodeNewGeometry'); r = N.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; L.new(g.outputs['Random Per Island'], r.inputs[0]); L.new(r.outputs[0], d.inputs[0])
+        c = lin(col); k = min(isl, .2) * .75; e = r.color_ramp.elements; e[0].color = tuple(x * (1 - k) for x in c[:3]) + (1,); e[1].position = .3; e[1].color = c; e = e.new(.75); e.color = tuple(min(1, x * (1 + k)) for x in c[:3]) + (1,)
+    _mats[key] = m; return m
 
 
 def mat(col, rough=.65, var=.10, hue=.012, isl=.0, edge=.45, scale=3.5, dirt=.55, metal=0, emit=0, coat=0, bump=0, bscale=30, sss=0):
     """손으로 칠한 듯한 재질: 얼룩(var) · 조각마다 다른 색(isl) · 밝은 모서리(edge) · 틈의 그늘(dirt)"""
     key = (col, rough, var, hue, isl, edge, scale, dirt, metal, emit, coat, bump, bscale, sss)
     if key in _mats: return _mats[key]
+    if TOON: return flat(key, col, isl)
     m = bpy.data.materials.new(col); m.use_nodes = True
     nt = m.node_tree; N, L = nt.nodes, nt.links
     b = N['Principled BSDF']; b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
@@ -189,6 +203,7 @@ class Model:
     def shingles(self, f, size, mt, seed=1, thick=.05, over=1.5, round_=True, jit=1, lift=.012):
         """곡면 f(s, t) (s 처마 따라 0~1 · t 처마 0 → 용마루 1) 위에 기와를 한 장씩 겹쳐 얹음. size=(너비, 길이)"""
         rn = random.Random(seed); w0, l0 = size
+        if TOON: w0, l0, thick, jit = w0 * 1.55, l0 * 1.5, thick * 1.1, jit * .6
         F = lambda s, t: Vector(f(s, t))
         L = sum((F(.5, (i + 1) / 20) - F(.5, i / 20)).length for i in range(20)); rows = max(2, round(L / l0))
         for j in range(rows):
@@ -244,6 +259,14 @@ def scene(samples=48):
     L.new(tc.outputs['Generated'], sp.inputs[0]); L.new(sp.outputs['Z'], r.inputs[0]); L.new(r.outputs[0], bg.inputs[0])
     r.color_ramp.elements[0].color = lin('#d8c9a8'); r.color_ramp.elements[1].color = lin('#9cc4f2'); r.color_ramp.elements[1].position = .7
     bg.inputs[1].default_value = .78
+    if TOON:
+        bg.inputs[1].default_value = 0; c.use_denoising = False; c.samples = 12; c.use_adaptive_sampling = False; c.max_bounces = 0; c.pixel_filter_type = 'BOX'; c.filter_width = 1
+        v = s.view_layers[0]
+        for k in ('diffuse_color', 'diffuse_direct', 'normal', 'z', 'material_index'): setattr(v, 'use_pass_' + k, True)
+        s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE'; s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; s.render.image_settings.color_depth = '32'
+        l = bpy.data.lights.new('s', 'SUN'); l.energy = math.pi; l.angle = .01; o = bpy.data.objects.new('s', l); o.rotation_euler = Vector((.52, .46, -1.35)).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o)
+        return s
+
     def sun(d, e, col, ang):
         l = bpy.data.lights.new('s', 'SUN'); l.energy = e; l.color = lin(col)[:3]; l.angle = math.radians(ang)
         o = bpy.data.objects.new('s', l); o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o)
@@ -254,7 +277,8 @@ def scene(samples=48):
 
 def catcher(size=40, z=0):
     me = bpy.data.meshes.new('c'); me.from_pydata([(-size, -size, z), (size, -size, z), (size, size, z), (-size, size, z)], [], [(0, 1, 2, 3)])
-    o = bpy.data.objects.new('c', me); bpy.context.scene.collection.objects.link(o); o.is_shadow_catcher = True
+    o = bpy.data.objects.new('c', me); bpy.context.scene.collection.objects.link(o); o.is_shadow_catcher = not TOON
+    if TOON: m = flat('ground', '#ffffff', 0); m.pass_index = GROUND; me.materials.append(m); return o
     me.materials.append(mat('#8f9a78', edge=0, dirt=0, var=0))
     return o
 
@@ -268,6 +292,9 @@ def shoot(path, ppu, w, h, center=(0, 0), z=0):
     R = Vector((1, 1, 0)).normalized(); U = d.cross(R)
     if U.z < 0: U = -U
     o.location = d * 120 + R * center[0] + U * center[1]; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    s.render.resolution_x, s.render.resolution_y = w, h; s.render.resolution_percentage = 100; s.render.filepath = path
+    k = 2 if TOON else 1; out = path
+    if TOON: path = path[:-4] + '.exr'
+    s.render.resolution_x, s.render.resolution_y = w * k, h * k; s.render.resolution_percentage = 100; s.render.filepath = path
     bpy.ops.render.render(write_still=True)
     bpy.data.objects.remove(o)
+    if TOON: import toon; toon.paint(path, out); os.remove(path)

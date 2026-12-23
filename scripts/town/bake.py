@@ -5,6 +5,7 @@ PPU = 112
 ONE = {   # 이름: (모형, 너비, 높이(칸), 위로 옮김)
     'townhall': ('townhall()', 7.6, 8.8, 2.05), 'cafe': ('cafe()', 6.6, 6.4, 1.5), 'yarnshop': ('yarnshop()', 6.2, 6.8, 1.9), 'windmill': ('windmill(0,"body")', 5.4, 5.8, 1.4),
     'house1': ('house1()', 4, 3.8, .7), 'house2': ('house2()', 5.4, 5.2, 1.1), 'house3': ('house3()', 6.4, 6.8, 1.8), 'fountain': ('fountain()', 4.4, 3.6, .5), 'market': ('market()', 5, 4, .6), 'wheat': ('wheat()', 3.6, 2.8, .2),
+    'pen': ('pen()', 6, 4.6, .3), 'pond': ('pond()', 4.4, 3.4, .2),
     'tree1': ('tree(0,1)', 4, 3.4, .8), 'tree2': ('tree(0,2,"leafD")', 4, 3.4, .8), 'blossom': ('tree(1,5,"blossom")', 4, 3.6, .9), 'pine': ('pine(1)', 4, 3.4, .8), 'bush': ('bush(2,"flR")', 2, 1.6, .2), 'bench': ('bench()', 2.2, 1.6, .2), 'lamp': ('lamp()', 2.8, 2.4, .6), 'boat': ('boat()', 5, 5.2, 1.3),
     **{'i_' + k: (f'icon("{k}")', 1.5, 1.5, 0) for k in ('coin', 'wood', 'star', 'hammer', 'map')},
     'cob1': ('cobble(1)', 1.7, 1.2, 0), 'cob2': ('cobble(2)', 1.7, 1.2, 0), 'cob3': ('cobble(3)', 1.7, 1.2, 0),

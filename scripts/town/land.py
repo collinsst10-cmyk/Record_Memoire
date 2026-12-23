@@ -17,6 +17,10 @@ def height(x, y):
     return h
 
 
+def flatten(nt, c):
+    d = nt.nodes.new('ShaderNodeBsdfDiffuse'); o = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]; nt.links.new(c, d.inputs[0]); nt.links.new(d.outputs[0], o.inputs[0])
+
+
 def terrain():
     bm = bmesh.new(); S, n = 46, 460; st = 2 * S / n
     V = [[bm.verts.new((-S + i * st, -S + j * st, height(-S + i * st, -S + j * st))) for i in range(n + 1)] for j in range(n + 1)]
@@ -52,6 +56,10 @@ def terrain():
     up = geo.outputs['Normal']; s2 = N.new('ShaderNodeSeparateXYZ'); L.new(up, s2.inputs[0])
     cliff = mix(ramp(ns(2.2, 5), .35, .65), '#a5846a', '#c7a98a'); c = mix(ramp(s2.outputs[2], .82, .6), grass, cliff)
     c = mix(ramp(z, -1.15, -1.5), c, '#ecd59c')
+    if kit.TOON:   # 그림 느낌: 얼룩 두 가지와 옅은 바둑판만
+        step = lambda v, t: mt('GREATER_THAN', v, t)
+        g = mix(step(ns(.45, 2), .56), '#b4cb62', '#a7c156'); g = mix(mt('MULTIPLY', mt('MULTIPLY', chk, ins), .5), g, '#bfd36f'); g = mix(mt('MULTIPLY', mt('SUBTRACT', 1, ins), .55), g, '#93b355')
+        c = mix(mt('LESS_THAN', s2.outputs[2], .72), g, '#c49a72'); c = mix(mt('LESS_THAN', z, -1.25), c, '#f3dfae'); m.pass_index = 201; flatten(nt, c)
     L.new(c, b.inputs['Base Color']); bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .06; L.new(ns(9, 5), bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     me.materials.append(m); o = bpy.data.objects.new('land', me); bpy.context.scene.collection.objects.link(o)
 
@@ -73,6 +81,10 @@ def sea():
     r = N.new('ShaderNodeValToRGB'); L.new(dv.outputs[0], r.inputs[0]); e = r.color_ramp.elements
     e[0].position, e[0].color = .0, lin('#ffffff'); e[1].position, e[1].color = 1, lin('#1b6fb5')
     for p, c in ((.105, '#f4feff'), (.125, '#74dfe2'), (.17, '#58d3dc'), (.182, '#d8fbfb'), (.194, '#4fcbd9'), (.27, '#35b4d6'), (.283, '#8fe3ee'), (.294, '#2fadd3'), (.5, '#2490ca')): k = e.new(p); k.color = lin(c)
+    if kit.TOON:
+        r.color_ramp.interpolation = 'CONSTANT'; m.pass_index = 202
+        for x, c in zip(sorted(e, key=lambda k: k.position), ('#ffffff', '#ffffff', '#a8e2ee', '#8bd4ea', '#ddf6fa', '#7ccbe8', '#6cc0e4', '#c4ecf6', '#62b9e2', '#58b0de', '#4fa6d8')): x.color = lin(c)
+        flatten(nt, r.outputs[0])
     L.new(r.outputs[0], b.inputs['Base Color']); w = N.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 1.7; w.inputs['Detail'].default_value = 3; L.new(geo.outputs['Position'], w.inputs['Vector'])
     bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .2; L.new(w.outputs[0], bp.inputs['Height']); L.new(bp.outputs[0], b.inputs['Normal'])
     me.materials.append(m); o = bpy.data.objects.new('sea', me); bpy.context.scene.collection.objects.link(o)
@@ -86,16 +98,18 @@ def inst(lib, at, rz, s):
 def tuft(seed):
     m = Model(); rn = random.Random(seed)
     for i in range(9):
-        a = rn.uniform(0, 6.28); l = rn.uniform(.12, .24); b = Vector((rn.uniform(-.08, .08), rn.uniform(-.08, .08), 0)); m.tube([b, b + Vector((math.cos(a) * l * .2, math.sin(a) * l * .2, l * .6)), b + Vector((math.cos(a) * l * .55, math.sin(a) * l * .55, l))], .02, models.P('leaf'), n=4, taper=lambda t: 1 - .85 * t)
+        a = rn.uniform(0, 6.28); l = rn.uniform(.12, .24); b = Vector((rn.uniform(-.08, .08), rn.uniform(-.08, .08), 0)); m.tube([b, b + Vector((math.cos(a) * l * .2, math.sin(a) * l * .2, l * .6)), b + Vector((math.cos(a) * l * .55, math.sin(a) * l * .55, l))], .02, models.P('tuft' if kit.TOON else 'leaf'), n=4, taper=lambda t: 1 - .85 * t)
     return m
 
 
 def flower(col, seed):
+    yc = 'flY' if col != 'flY' else 'orangeF'
+    if kit.TOON: yc = 'fY' if col != 'flY' else 'fR'; col = col.replace('fl', 'f')
     m = Model(); rn = random.Random(seed)
     for i in range(5):
-        x, y, h = rn.uniform(-.22, .22), rn.uniform(-.22, .22), rn.uniform(.1, .2); m.cyl(.012, h, (x, y, 0), models.P('leafD'), seg=5, bev=0)
+        x, y, h = rn.uniform(-.22, .22), rn.uniform(-.22, .22), rn.uniform(.1, .2); m.cyl(.012, h, (x, y, 0), models.P('tuft' if kit.TOON else 'leafD'), seg=5, bev=0)
         for k in range(5): a = k * 1.2566; m.ball((.042, .042, .02), (x + .042 * math.cos(a), y + .042 * math.sin(a), h), models.P(col), sub=1)
-        m.ball((.026, .026, .022), (x, y, h + .015), models.P('flY' if col != 'flY' else 'orangeF'), sub=1)
+        m.ball((.026, .026, .022), (x, y, h + .015), models.P(yc), sub=1)
     return m
 
 
