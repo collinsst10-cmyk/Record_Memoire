@@ -133,6 +133,9 @@ JJ.events = (function () {
   function onDay(d) { return inRange(d, d); }
   function thisWeek(at) { const w = weekInfo(at || today()); return { ...w, events: inRange(w.start, w.end) }; }
 
+  // C. STUDIO 에서 보낸 일정 — 여기서는 보기만, 고치기 · 지우기는 C. STUDIO 에서 (docs/STUDIO_LINK.md)
+  const fromStudio = (e) => String(e?.id || "").startsWith("cs-");
+
   function whoLabel(who) {
     const p = JJ.config.people || ["", ""];
     return who === "p1" ? p[0] : who === "p2" ? p[1] : "함께";
@@ -210,7 +213,7 @@ JJ.events = (function () {
 
   return {
     all, get, inRange, onDay, thisWeek, weekInfo, weekStart, addDays, weekday,
-    whoLabel, timeLabel, creatorName, validate, add, update, remove, refresh,
+    whoLabel, timeLabel, creatorName, fromStudio, validate, add, update, remove, refresh,
     attachCloud, syncState: () => sync, LIMITS,
   };
 })();

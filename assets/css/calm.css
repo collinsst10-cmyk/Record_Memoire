@@ -567,6 +567,18 @@ button.cell { width: 100%; border: 0; font: inherit; color: inherit; text-align:
 .storage-panel { padding: clamp(18px, 4vw, 32px); }
 .storage-panel h2 { color: var(--navy); margin-block-end: var(--sp-3); }
 .storage-panel p + p { margin-block-start: var(--sp-2); }
+/* 관리자 › C. STUDIO 연동 (admin-studio.js) */
+.studio-link { display: grid; gap: var(--sp-4); }
+.studio-link h2 { margin: 0; }
+.studio-link p + p { margin: 0; }
+.studio-link__flow { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.studio-link__flow strong { color: var(--navy); font-weight: var(--fw-5); }
+.studio-link__who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.studio-link .seg__item { border: 0; font: inherit; }
+.studio-link .seg__item:not(.is-active) { background: none; }
+.studio-link__key { display: grid; gap: var(--sp-3); padding: var(--sp-4); border: 1px solid var(--c-line); border-radius: var(--calm-radius); }
+.studio-link__key code { overflow-wrap: anywhere; user-select: all; font-family: inherit; color: var(--navy); }
+.studio-link__actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .storage-panel__status { font-weight: var(--fw-5); color: var(--navy); }
 @media (max-width: 880px) {
   .site-header .logo__img { height: 40px; }
