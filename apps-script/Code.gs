@@ -2360,8 +2360,8 @@ var CapitalCore = (function () {
     playsPerTurn: 3,          // 한 턴에 쓸 수 있는 장수 (0~3)
     handLimit: 8,             // 턴 끝 손패 한도 — 넘으면 골라서 버림
     setsToWin: 3,             // 다른 색 완성 세트 수
-    defenseMs: 5000,          // 대인 공격 · 재방어 창 (서버 시계, 「받기」를 누르면 바로 끝)
-    // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(5초) → 유예 → RESOLVED
+    defenseMs: 10000,         // 대인 공격 · 재방어 창 (서버 시계, 「받기」를 누르면 바로 끝 · 5 → 10초 사용자 2026-12-23)
+    // 방어 프로토콜 (Part 1.5): ATTACK → PREPARING(받는 기기가 방어 화면 준비 → ACK) → DEFENDING(10초) → 유예 → RESOLVED
     ackMaxMs: 2000,           // ACK 를 기다리는 최대 시간 — 넘으면 서버가 그 시각에 강제로 시작
     graceMs: 300,             // 통신 지연 유예 (서버 수신 시각 기준, 이 동안 결과 공개 보류) — 상한 500
     viewLog: 20,              // 화면에 보내는 최근 이벤트 수 (전체 기록은 logKeep)
@@ -2958,7 +2958,7 @@ var CapitalCore = (function () {
   function inHand(st, seat, id) { return st.hands[seat].indexOf(id) >= 0; }
 
   /* ---------- 공격 · 방어 창 (Part 1.5 프로토콜) ----------
-   * 창 하나: openedAt(공격 · 이전 창 결과 시각) → ACK 를 받거나 ackBy 가 되면 startAt → endAt = startAt + 5초
+   * 창 하나: openedAt(공격 · 이전 창 결과 시각) → ACK 를 받거나 ackBy 가 되면 startAt → endAt = startAt + 10초
    *   → closeAt = endAt + 유예(graceMs). 응답은 서버가 받은 시각이 closeAt 전이면 인정(기기 클릭 시각은 쓰지 않음).
    *   결과는 closeAt 에 정해지고, 다음 창(재방어)은 그 시각부터. 요청이 늦게 와도 결과 · 시각은 같음. */
   function grace() { return Math.max(0, Math.min(500, RULES.graceMs)); }

@@ -3,7 +3,7 @@
  * MÉMOIRE CAPITAL 규칙 엔진 시험 (가짜 시계 · 두 계정 모의 경기)
  *   node scripts/test-capital.js
  * 확인: 카드 112장 구성 · 덱 보존 · 손패/덱 비공개 · 선공 동시 선택 · 명령 중복 · 버전 충돌 · 재접속(저장 → 다시 읽기)
- *       · 방어 창 5초(조기 응답 · 카드 유무와 무관) · 응답 비공개 · 재방어 · 최종 판정 전 자산 이동 없음 · 모의 경기 끝까지
+ *       · 방어 창 10초(조기 응답 · 카드 유무와 무관) · 응답 비공개 · 재방어 · 최종 판정 전 자산 이동 없음 · 모의 경기 끝까지
  */
 const C = require("../assets/js/capital-core.js");
 const assert = require("assert");
@@ -285,7 +285,7 @@ ok("차례 시계는 공격 · 지불 동안 멈추고, 끝나면 적어도 15�
   assert.strictEqual(t.seat, 0);
   assert.ok(t.deadline >= s.now() + C.RULES.resumeMinMs, "다시 갈 때 15초 이상");
 });
-ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
+ok("방어 창 10초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
   const s = debtGame({ joanNo: 1 });
   const before = stripVol(G(s, J));
   const w = before.pending.window;
@@ -310,11 +310,11 @@ ok("방어 창 5초(+유예): 조기 응답해도 결과 공개 전 공격자 �
   assert.strictEqual(after.pending.window.openedAt, w.closeAt, "재방어 창은 첫 판정 시각부터");
   ack(s, J);
   const w2 = G(s, J).pending.window;
-  assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 5초");
+  assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 10초");
   assert.ok(after.log.some((e) => e.type === "defenseResult" && e.answer === "no"));
 });
 
-ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그때서야 지불 요청", () => {
+ok("방어 카드가 없어도 같은 10초 · 만료 = 미응답 수락 · 그때서야 지불 요청", () => {
   const s = debtGame({ joanNo: 0 });
   const w = G(s, J).pending.window;
   assert.strictEqual(w.endAt - w.startAt, D);
@@ -327,7 +327,7 @@ ok("방어 카드가 없어도 같은 5초 · 만료 = 미응답 수락 · 그�
   assert.ok(g2.log.some((e) => e.type === "defenseResult" && e.auto === true));
 });
 
-ok("「받기」를 누르면 5초를 기다리지 않고 바로 판정 · 두 번 눌러도 한 번만 · 그 뒤 응답은 거절", () => {
+ok("「받기」를 누르면 10초를 기다리지 않고 바로 판정 · 두 번 눌러도 한 번만 · 그 뒤 응답은 거절", () => {
   const s = debtGame({ joanNo: 1 });
   s.add(10);
   const acc = { op: "cmd", cid: "acc", cmd: { t: "respond", answer: "accept", win: G(s, O).pending.win } };
@@ -397,7 +397,7 @@ ok("지불: 은행 먼저 · 모자라면 거절 · 잔돈 없음(초과 지불 
 });
 
 // ---------- Part 1.5: 방어 프로토콜 ----------
-ok("ACK 지연 100/300/500/1000/2000ms · 누락: 시작 = ACK 받은 서버 시각(최대 2초), 방어 시간은 늘 5초", () => {
+ok("ACK 지연 100/300/500/1000/2000ms · 누락: 시작 = ACK 받은 서버 시각(최대 2초), 방어 시간은 늘 10초", () => {
   for (const delay of [100, 300, 500, 1000, 2000, 2500, null]) {
     const s = debtGame({ joanNo: 0, noAck: true });
     assert.strictEqual(G(s, J).pending.window.state, "preparing");
@@ -761,7 +761,7 @@ ok("철거: 미완성 세트의 부동산 한 장 → 버린 덱 · 완성 세�
   const g0 = st(s), dCard = g0.field[1][0].cards[0], fCard = g0.field[1][1].cards[0], hotel = g0.field[1][1].hotel, house = g0.field[1][1].house;
   assert.strictEqual(cmd(s, J, { t: "play", card: d1, as: "action", take: fCard }).error, "bad_move", "완성 세트의 부동산은 못 부숨");
   assert.ok(!cmd(s, J, { t: "play", card: d1, as: "action", take: dCard }).error);
-  assert.strictEqual(st(s).pending.kind, "defense", "대인 공격 → 5초 방어 창");
+  assert.strictEqual(st(s).pending.kind, "defense", "대인 공격 → 10초 방어 창");
   assert.ok(!ack(s, O).error);
   s.at(T0 + ACK + D + GR + 50); s.call(J, { op: "state" });
   let g = st(s);
