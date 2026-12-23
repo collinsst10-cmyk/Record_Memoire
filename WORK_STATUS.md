@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #259, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-meu43g | **v6.14.2** AI 추천 도안 검산 · 다듬기 + 새 옷 13개(765개): `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `ai-charts.json` | 46b73c0 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md 맨 아래 |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-4w72vp | **v6.14.1** 주얼 컬렉터 손맛: 실제 녹음 효과음(jewel-fx.js) · 날아가는 보석 · 카드 · +점수 · 내 차례 띠 · 한마디 말풍선(온라인 `memoire-game/jewel-emo`) · 컴퓨터 한마디 · 하나 더 표시 · 끝 화면(전적 · 장면 · 보석비) · 배경음악(캐피탈 곡 목록 공유) | 06480ef | jewel 파일만 | 판정 · 저장 구조 그대로. handoff/HANDOFF_FROM_CLAUDE_20261223_jewel-fx.md |
 | Claude | 병합 · 배포 (PR #257, 사용자 2026-12-22 「도안, 농장, 컬렉터 모두 배포」) | claude/project-thread-meu43g | **v6.14.0** 조안코안 › 도안 보기 「AI 추천」 762개: `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `assets/data/knit/`, `knit-patterns.js`(두 목록 전환) | 20b23fd | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md |
 | Claude | 배포 완료 (PR #256) | claude/project-thread-4w72vp | **v6.13.0** 주얼 컬렉터를 스플렌더식 2~4명 게임으로 새로(사용자 「주얼 컬렉터 부분 모두 바꿔 · 3~4명까지」): 새 `jewel-engine.js` · `jewel-bot.js` · `jewel-sync.js` · `views/jewel.js` · `jewel.css` · `assets/jewel/img/` · `scripts/test-jewel.js`, `router.js` · `playroom.js` 한 줄, `index.html` · `config.js` · `check.sh` | origin/main 20b23fd (v6.12.0) | 없음(ChatGPT 의 `assets/jewel/index.html` 은 그대로 두고 링크만 바꿈) | handoff/HANDOFF_FROM_CLAUDE_20261222_jewel.md |

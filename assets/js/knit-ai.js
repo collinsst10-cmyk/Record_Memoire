@@ -10,7 +10,7 @@
  * 조안이가 올린 도안(드라이브)과 섞지 않음 — 숫자 · 목록에 더하지 말 것. 저장하는 것은 「담기」를 눌렀을 때뿐.
  */
 (function () {
-  const V = "20261222-ai1";
+  const V = "20261223-ai2";
   const FILES = ["knit-ai-scrub", "knit-ai-wear", "knit-ai-old", "knit-ai-art"];
   const esc = (v) => JJ.esc(v == null ? "" : String(v));
   const store = { get(k) { try { return JSON.parse(localStorage.getItem("jj.knit.ai." + k) || "null"); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem("jj.knit.ai." + k, JSON.stringify(v)); } catch (e) {} } };
@@ -32,8 +32,8 @@
   const FACE = { acc: "방울 비니", pic: "꼬마 곰", filet: "귀 쫑긋 토끼" }; // 분류 칸의 그림(이름으로)
   const SUBS = {
     scrub: ["동물 얼굴", "과일 · 먹거리", "꽃", "하트 · 별", "계절", "동물 모양", "물건 · 옷", "그림 네모", "기본", "행주"],
-    wear: ["스웨터", "가디건", "조끼", "치마 · 바지", "케이프 · 숄"],
-    baby: ["스웨터", "가디건", "조끼", "치마 · 바지", "모자", "양말 · 장갑", "담요", "케이프 · 숄", "소품"],
+    wear: ["스웨터", "가디건", "조끼", "원피스", "치마 · 바지", "케이프 · 숄"],
+    baby: ["스웨터", "가디건", "조끼", "원피스", "치마 · 바지", "모자", "양말 · 장갑", "담요", "케이프 · 숄", "소품"],
     acc: ["모자", "목도리", "양말 · 장갑", "집 · 가방"],
     pic: ["동물", "꽃", "과일", "나무", "사람", "집", "물건", "띠", "무늬", "글자"],
     filet: ["동물", "꽃", "과일", "물건", "무늬", "띠", "글자"],
@@ -247,7 +247,7 @@
   const keptAs = (x, d) => JJ.knit.patterns().find((p) => p.name === titleOf(x, d) && String(p.source || "").startsWith(TAG));
   // 작품 종류: 이름이 맞는 종류 → 없으면 「기타」 → 첫 종류
   function catFor(x) {
-    const cs = JJ.knit.cats(), want = [x.g === "scrub" ? "수세미" : "", ...(x.c === "집 · 가방" ? [["bag", "net"].includes(x.pic.t) ? "가방" : "소품"] : (x.c || "").split(" · ")), { baby: "아기", wear: "옷", acc: "소품" }[x.g] || "", /스웨터|가디건|조끼|치마|케이프/.test(x.c) ? "의류" : "", "소품", "기타"].filter(Boolean);
+    const cs = JJ.knit.cats(), want = [x.g === "scrub" ? "수세미" : "", ...(x.c === "집 · 가방" ? [["bag", "net"].includes(x.pic.t) ? "가방" : "소품"] : (x.c || "").split(" · ")), { baby: "아기", wear: "옷", acc: "소품" }[x.g] || "", /스웨터|가디건|조끼|원피스|치마|케이프/.test(x.c) ? "의류" : "", "소품", "기타"].filter(Boolean);
     for (const w of want) { const c = cs.find((y) => y.name.includes(w)); if (c) return c.id; }
     return (cs[0] || {}).id || "";
   }

@@ -241,7 +241,8 @@
       flush();
       const s = ds > 1 ? `앞단 끝에서 사슬 ${ds + 1}코를 더 떠서 ${ds}코 늘리고 시작` : ds === 1 ? "첫 코에 2코" : ds === -1 ? "처음 2코 모아뜨기" : ds < -1 ? `처음 ${-ds}코는 빼뜨기로 지나가기` : "";
       const e = de > 2 ? `끝에서 기초 짧은뜨기로 ${de}코 늘리기` : de === 2 ? "마지막 코에 3코" : de === 1 ? "마지막 코에 2코" : de === -1 ? "마지막 2코 모아뜨기" : de < -1 ? `마지막 ${-de}코는 뜨지 않고 돌리기` : "";
-      xs.push(`${no}단: ${[s, e].filter(Boolean).join(", ")} → ${w}코${c}`);
+      const n = prev[1] - prev[0] + 1; // 한 코에서 3코로 · 3코에서 한 코로 바뀔 때는 양끝이 같은 코라 따로 적음
+      xs.push(`${no}단: ${n === 1 && ds === 1 && de === 1 ? "한 코에 3코" : n === 3 && ds === -1 && de === -1 ? "3코 모아뜨기" : [s, e].filter(Boolean).join(", ")} → ${w}코${c}`);
       prev = [a, z];
     });
     flush();
@@ -265,7 +266,7 @@
     (o.extra || []).forEach((e) => steps.push(e));
     steps.push({ h: "두 장 잇기", xs: [`두 장을 안쪽끼리 맞대고 ${o.join || main} 실로 가장자리를 함께 주워 짧은뜨기로 한 바퀴 돌아요. 옆선은 한 단에 1코, 뾰족한 모서리에는 3코씩 떠요.`, hang()] });
     const pal = [...new Set([...used, main, ...(o.join ? [o.join] : []), ...(o.cols || [])])];
-    out.push({ id: "s-" + o.id, n: o.n, g: "scrub", c: o.c, craft: "코바늘", lv: many ? 2 : 1, sz: `약 ${Math.round((W - 2) * 0.55 + 1)} × ${Math.round(H * 0.55 + 1)}cm`, colors: pal.map((x) => [x, col(x)]), need: NEED(pal), gauge: "짧은뜨기 18코 · 18단이 약 10cm", steps, tips: many ? ["색이 바뀌는 코의 마지막 고리를 뺄 때 다음 색 실로 바꿔 걸면 경계가 깔끔해요."] : [],
+    out.push({ id: "s-" + o.id, n: o.n, g: "scrub", c: o.c, craft: "코바늘", lv: many ? 2 : 1, sz: `약 ${Math.round((W - 2) * 0.55 + 1)} × ${Math.round(H * 0.55 + 1)}cm`, colors: pal.map((x) => [x, col(x)]), need: NEED(pal), gauge: "짧은뜨기 18코 · 18단이 약 10cm", steps, tips: ["단을 시작할 때마다 사슬 1코를 세워요. 이 사슬은 코 수에 넣지 않아요.", ...(many ? ["색 이름 옆 숫자는 뜨는 순서대로 적은 코 수예요. 그림에서는 홀수 단을 오른쪽부터, 짝수 단을 왼쪽부터 읽어요.", "색이 바뀌는 코의 마지막 고리를 뺄 때 다음 색 실로 바꿔 걸면 경계가 깔끔해요."] : [])],
       chart: { g: g.slice().reverse().map((r) => r.map((v) => (v ? used.indexOf(v) + 1 : 0))), pal: used.map(col), names: used }, voidBlank: true, pic: { k: "chart" } });
   }
   const seq = (...xs) => xs.flatMap((x) => (Array.isArray(x) ? Array(x[1]).fill(x[0]) : [x]));
