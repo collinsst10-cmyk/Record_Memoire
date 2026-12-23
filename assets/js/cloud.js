@@ -181,6 +181,11 @@ JJ.cloud = (function () {
     if (keepers) keepSoon(); else clearTimeout(keepT);
   }
 
+  // 눈에 보이는 버튼은 우리 화면(.gate__google)이 그리고, 구글이 만든 진짜 버튼을 그 위에 투명하게 겹침.
+  // 누르는 것은 항상 구글 버튼이라 인증 과정은 그대로이고, 이름 · 이메일이 든 「○○ 계정 사용」 모양도 화면에 나오지 않음
+  const GSI_MIN = 200, GSI_MAX = 400;   // 구글이 받아 주는 버튼 너비
+  const GOOGLE_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
   // 로그인 화면(덮개)을 띄우고, 로그인되면 덮개를 닫고 resolve
   // 작성 중이던 화면은 덮개 아래에 그대로 남아 있어 내용이 사라지지 않습니다.
   function signIn(notice) {
@@ -200,12 +205,12 @@ JJ.cloud = (function () {
         const button = document.getElementById("gsi-button");
         let width = 0;
         const fitButton = () => {
-          const available = Math.min(400, button.clientWidth);
-          if (available <= 0 || available === width) return;
+          const available = Math.max(GSI_MIN, Math.min(GSI_MAX, Math.floor(button.clientWidth)));
+          if (!button.clientWidth || available === width) return;
           width = available;
           button.replaceChildren();
           google.accounts.id.renderButton(button, {
-            theme: "outline", size: "large", shape: "pill", text: "continue_with", locale: "ko", width: String(width),
+            theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "ko", width: String(width),
           });
         };
         fitButton();
@@ -239,6 +244,8 @@ JJ.cloud = (function () {
   /* ---------- 잠금 화면 ---------- */
   let booting = false;
   let gateButtonObserver;
+  let themeBefore = null;   // 덮개를 닫을 때 되돌릴 상태 표시줄 색
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
 
   function stopGateButtonObserver() {
     gateButtonObserver?.disconnect();
@@ -249,6 +256,7 @@ JJ.cloud = (function () {
     stopGateButtonObserver();
     const el = document.getElementById("gate");
     document.body.classList.remove("is-locked");
+    if (themeMeta && themeBefore !== null) { themeMeta.content = themeBefore; themeBefore = null; }
     if (!el) return;
 
     // 다시 잠기는 경우에도 이전 덮개가 새 접속 화면을 가로막지 않게 합니다.
@@ -263,7 +271,7 @@ JJ.cloud = (function () {
   }
 
   const GATE_NOTICES = {
-    expired: "로그인 시간이 지났어요. Google 계정으로 다시 로그인해 주세요.",
+    expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
     reauth: "계정을 다시 확인해 주세요.",
     forbidden: "접근 권한이 없는 계정이에요. 등록된 Google 계정으로 로그인해 주세요.",
     google: "Google 로그인을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
@@ -274,37 +282,43 @@ JJ.cloud = (function () {
   function renderGate({ loading, notice, retry, switchAccount } = {}) {
     stopGateButtonObserver();
     document.body.classList.add("is-locked");
+    if (themeMeta && themeBefore === null) { themeBefore = themeMeta.content; themeMeta.content = "#31588F"; }   // 하늘 맨 위 색
     let el = document.getElementById("gate");
     if (!el) {
       el = document.createElement("div");
       el.id = "gate";
       el.className = "gate-overlay";
+      // 하늘은 그림, 구름만 영상. 안내 글을 다시 그려도 구름이 끊기지 않게 한 번만 넣음
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const sky = `assets/img/login/sky-${matchMedia("(orientation: portrait)").matches ? "tall" : "wide"}`;
+      el.innerHTML = `
+        <div class="gate__sky" aria-hidden="true">
+          <div class="gate__stage">
+            <img src="${sky}.webp" alt="">
+            <video muted loop playsinline disablepictureinpicture tabindex="-1" ${still ? 'preload="none"' : "autoplay"}><source src="${sky}.mp4" type="video/mp4"></video>
+          </div>
+        </div>
+        <div class="gate-host"></div>`;
       document.body.appendChild(el);
     }
     const message = GATE_NOTICES[notice];
     const messageRole = notice === "expired" || notice === "reauth" ? "status" : "alert";
-    el.innerHTML = `
+    // 줄은 문장 사이에서만 바뀜
+    const lines = (message || "").replace(/\. /g, ".\n").split("\n").map((t) => `<span>${JJ.esc(t)}</span>`).join(" ");
+    el.querySelector(".gate-host").innerHTML = `
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
         <div class="gate__brand">
-          <p class="gate__signature" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
-          <p class="gate__wordmark" lang="fr">MÉMOIRE</p>
-          <p class="gate__subtitle" lang="en">OUR LITTLE ARCHIVE</p>
-          <span class="gate__ornament" aria-hidden="true">✦</span>
+          <p class="gate__names" id="gate-description" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
+          <h1 class="gate__title" id="gate-title" lang="fr" tabindex="-1">Mémoire</h1>
         </div>
-        <div class="gate__card">
-          <span class="gate__stamp" aria-hidden="true"></span>
-          <h1 class="gate__title" id="gate-title" lang="en" tabindex="-1">Welcome</h1>
-          <p class="gate__desc" id="gate-description">두 사람의 작은 아카이브에 오신 것을 환영해요.</p>
-          <div class="gate__auth">
-            ${message ? `<p class="gate__msg" role="${messageRole}">${JJ.esc(message)}</p>` : ""}
-            ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
-              : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
-              : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
-              : '<div id="gsi-button" class="gate__button"></div>'}
-          </div>
-          ${notice === "forbidden" ? "" : '<p class="gate__access">등록된 Google 계정으로만 이용할 수 있어요.</p>'}
-          <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
+        <div class="gate__auth">
+          ${message ? `<p class="gate__msg" role="${messageRole}">${lines}</p>` : ""}
+          ${loading ? `<div class="gate__loading" role="status"><span class="gate__spinner" aria-hidden="true"></span><span>${JJ.esc(loading)}</span></div>`
+            : retry ? '<button class="gate__action" type="button" data-retry>다시 시도</button>'
+            : switchAccount ? '<button class="gate__action" type="button" data-switch>다른 계정으로 로그인</button>'
+            : `<div class="gate__google"><span class="gate__google-face" aria-hidden="true">${GOOGLE_LOGO}<span>Google 계정으로 로그인</span></span><div id="gsi-button" class="gate__gsi"></div></div>`}
         </div>
+        <p class="gate__ver" lang="en">${JJ.esc(JJ.config.siteName)} · v${JJ.esc(JJ.config.version)}</p>
       </section>`;
     if (!loading) el.querySelector("#gate-title").focus({ preventScroll: true });
   }

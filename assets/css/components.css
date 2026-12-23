@@ -457,14 +457,6 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 
 /* 접속 화면: 전체 사진 위에 브랜드와 인증 카드를 배치 */
 @font-face {
-  font-family: "Mémoire Signature";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../fonts/login/great-vibes.woff2") format("woff2");
-}
-
-@font-face {
   font-family: "Mémoire Serif";
   font-style: normal;
   font-weight: 500 600;
@@ -472,23 +464,15 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   src: url("../fonts/login/cormorant.woff2") format("woff2");
 }
 
-@font-face {
-  font-family: "Mémoire Serif";
-  font-style: italic;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../fonts/login/cormorant-italic.woff2") format("woff2");
-}
-
+/* 접속 화면 = 하늘 풍경 (사용자 요청 2026-12-23 「그냥 하늘 풍경으로 해줘. 버튼부분도 세련되게」, v6.15.4)
+   화면 가득한 구름 위 하늘 영상(sky-wide · sky-tall) 위에 이름과 버튼만. 영상 만들기: scripts/login/ */
 .gate-overlay {
-  --gate-photo: url("../img/login/memoire-login-desktop.webp");
-  --gate-stamp-position: 44% 25%;
   position: fixed;
   inset: 0;
   z-index: 45;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--gate-bg) var(--gate-photo) 50% 65% / cover no-repeat;
+  background: var(--gate-bg);
   color: var(--gate-ink);
   animation: gate-appear var(--motion-content) var(--motion-ease);
 }
@@ -498,233 +482,142 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   animation: gate-leave var(--motion-exit) var(--motion-ease) forwards;
 }
 
+.gate__sky { position: fixed; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+/* 그림 비율(16:9)대로 화면을 덮음 */
+.gate__stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 177.8cqh);
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+.gate__stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 하늘의 색 번짐은 영상으로 압축하면 띠가 생기므로 그림을 쓰고, 영상은 수평선(68%) 아래 구름만 보임 */
+.gate__stage > video {
+  -webkit-mask-image: linear-gradient(transparent 66%, #000 70%);
+  mask-image: linear-gradient(transparent 66%, #000 70%);
+}
+.gate__stage > video::-webkit-media-controls-start-playback-button { display: none; }
+
+.gate-host { position: relative; min-height: 100%; display: grid; }
+/* 이름과 버튼은 하늘 가운데, 버전은 구름 위 맨 아래 */
 .gate {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  grid-template-rows: minmax(0, 23fr) auto auto minmax(0, 40fr);
   justify-items: center;
   min-height: 100%;
-  padding: max(var(--sp-5), env(safe-area-inset-top)) max(var(--sp-5), env(safe-area-inset-right))
-    max(var(--sp-5), env(safe-area-inset-bottom)) max(var(--sp-5), env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) max(var(--sp-4), env(safe-area-inset-right))
+    max(clamp(.75rem, 3vh, 2rem), env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
   text-align: center;
 }
 
-.gate__brand {
-  align-self: start;
-  max-width: 100%;
-  padding: clamp(2rem, 12vh, 8rem) var(--sp-2) 0;
-  text-shadow: 0 1px 16px var(--gate-ivory);
-}
+.gate__brand { grid-row: 2; }
 
-.gate__signature {
-  font-family: "Mémoire Signature", cursive;
-  font-weight: var(--fw-4);
-  font-size: clamp(2rem, 3.8vw, 4.25rem);
-  line-height: 1.1;
-}
+.gate__names, .gate__title, .gate__ver { font-family: "Mémoire Serif", var(--font-names); }
 
-.gate__wordmark {
-  margin-top: .23em;
-  padding-inline-start: .12em;
-  font-family: "Mémoire Serif", var(--font-names);
-  font-size: clamp(2.625rem, 5.4vw, 6rem);
+.gate__names {
+  font-size: clamp(1.125rem, 1.5vw, 1.625rem);
   font-weight: var(--fw-5);
-  letter-spacing: .12em;
-  line-height: .96;
-}
-
-.gate__subtitle {
-  margin-top: .4em;
-  font-family: "Mémoire Serif", var(--font-names);
-  font-weight: var(--fw-6);
-  font-size: clamp(.7rem, 1.4vw, 1.15rem);
-  letter-spacing: .24em;
-}
-
-.gate__ornament {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--sp-2);
-  margin-top: var(--sp-4);
-  color: var(--gate-gold);
+  letter-spacing: .08em;
   line-height: 1;
-}
-
-.gate__ornament::before, .gate__ornament::after {
-  content: "";
-  width: clamp(1.5rem, 4vw, 3.25rem);
-  height: 1px;
-  background: var(--gate-line);
-}
-
-.gate .gate__card {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  gap: var(--sp-4);
-  width: min(90%, 39rem);
-  min-height: min(76vh, 44rem);
-  margin: 0;
-  padding: clamp(3.5rem, 6vw, 6rem) clamp(1.25rem, 3vw, 3.5rem);
-  border: 1px solid var(--gate-glass-border);
-  border-radius: clamp(1.375rem, 3vw, 3rem);
-  background: var(--gate-glass-fallback);
-  box-shadow: var(--gate-shadow);
-}
-
-@supports (backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px)) {
-  .gate .gate__card {
-    background: var(--gate-glass);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-}
-
-.gate__stamp {
-  position: absolute;
-  top: clamp(1.25rem, 3vw, 2.75rem);
-  right: clamp(1.5rem, 4vw, 4rem);
-  width: clamp(2.5rem, 6vw, 5rem);
-  aspect-ratio: 4 / 5;
-  border: .24rem solid var(--gate-ivory);
-  background: var(--gate-photo) var(--gate-stamp-position) / 475% auto no-repeat;
-  outline: 1px dashed var(--gate-ivory);
-  box-shadow: 0 2px 6px var(--gate-line);
-  filter: sepia(.5);
-  transform: rotate(-9deg);
-  pointer-events: none;
 }
 
 .gate__title {
+  margin-top: .1em;
   color: var(--gate-ink);
-  font-family: "Mémoire Serif", var(--font-names);
-  font-style: italic;
-  font-size: clamp(3.25rem, 6.5vw, 6rem);
+  font-size: min(10.5vw, 23vh);
   font-weight: var(--fw-5);
-  line-height: 1;
+  letter-spacing: .01em;
+  line-height: 1.05;
 }
-
 .gate__title:focus { outline: none; }
 
-.gate__desc {
-  max-width: 26ch;
-  color: var(--gate-ink);
-  line-height: var(--lh-snug);
-  text-wrap: balance;
-}
-
 .gate__auth {
+  grid-row: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: var(--sp-3);
-  width: min(100%, 25rem);
-  margin-top: var(--sp-3);
+  width: 100%;
+  gap: var(--sp-4);
+  margin-top: clamp(1.25rem, 5.5vh, 3.5rem);
 }
 
-.gate__button, .gate__loading {
+.gate__msg, .gate__loading {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-snug);
+  word-break: keep-all;
+  text-shadow: 0 0 14px var(--gate-shade), 0 0 3px var(--gate-shade);
+}
+.gate__msg span { display: inline-block; }
+
+/* 버튼: 보이는 면(.gate__google-face) 위에 구글의 진짜 버튼을 투명하게 겹침 */
+.gate__google, .gate__action {
+  height: 54px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: #fff;
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: var(--fw-4);
+  box-shadow: 0 14px 34px -14px var(--gate-shade);
+  transition: background-color var(--dur-fast) var(--motion-ease), box-shadow var(--dur-fast) var(--motion-ease);
+}
+.gate__google { position: relative; width: min(304px, 100%); overflow: hidden; }
+.gate__google-face {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 44px;
+  gap: 12px;
+  height: 100%;
+  white-space: nowrap;
 }
-
-.gate__action {
-  width: 100%;
-  min-height: 44px;
-  padding: var(--sp-2) var(--sp-4);
-  border: 1px solid var(--gate-line);
-  border-radius: var(--radius-pill);
-  background: var(--gate-ivory);
-  color: var(--gate-ink);
-  font-weight: var(--fw-5);
-}
-
-.gate__action:hover { border-color: var(--gate-gold); }
-.gate__action:focus-visible { outline-color: var(--gate-gold); }
-.gate__loading { gap: var(--sp-2); font-size: var(--fs-sm); }
-.gate__access { color: var(--gate-muted); font-size: var(--fs-xs); line-height: var(--lh-snug); }
-/* 사이트 버전 — 카드 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
-.gate__ver {
+.gate__google-face svg { width: 20px; height: 20px; flex: none; }
+/* 구글 버튼(높이 40px)이 54px 면을 빈틈없이 덮게 키움 */
+.gate__gsi {
   position: absolute;
-  left: 0; right: 0;
-  bottom: clamp(1rem, 2.4vw, 1.75rem);
-  margin: 0;
-  font-family: "Mémoire Serif", var(--font-names);
-  font-size: .75rem;
-  letter-spacing: .14em;
-  color: var(--gate-muted);
-  opacity: .72;
-  text-align: center;
-  pointer-events: none;
+  inset: 0 0 auto;
+  height: 40px;
+  overflow: hidden;
+  opacity: .001;
+  transform: scaleY(1.4);
+  transform-origin: 0 0;
 }
+.gate__action { padding: 0 var(--sp-6); }
+.gate__google:hover, .gate__action:hover { background: var(--cloud-puff); }
+.gate__google:active, .gate__action:active { background: var(--buttercup-sky); }
+.gate__google:focus-within, .gate__action:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 
-.gate__msg {
-  max-width: 100%;
-  padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--gate-line);
-  border-radius: var(--radius-md);
-  background: var(--gate-ivory);
-  color: var(--gate-ink);
-  font-size: var(--fs-sm);
-  line-height: var(--lh-snug);
+.gate__loading { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); height: 54px; }
+
+/* 사이트 버전 — 아래쪽에 작게 (사용자 요청 2026-12-05). 값은 config.js 의 version 한 곳 */
+.gate__ver {
+  grid-row: 4;
+  align-self: end;
+  font-size: .875rem;
+  letter-spacing: .08em;
+  color: var(--navy);
 }
 
 .gate__spinner {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
-  border: 2px solid var(--gate-line);
-  border-top-color: var(--gate-gold);
+  border: 1.5px solid var(--gate-line);
+  border-top-color: var(--gate-ink);
   border-radius: 50%;
   animation: gate-spin var(--motion-page) linear infinite;
 }
 
-@media (max-width: 720px), (max-width: 900px) and (orientation: portrait) {
-  .gate-overlay {
-    --gate-photo: url("../img/login/memoire-login-mobile.webp");
-    --gate-stamp-position: 93% 40%;
-    background-position: 50% 66%;
+/* 휴대폰 세로: 이름은 위쪽 하늘, 버튼은 엄지가 닿는 노을 자리(구름 바로 위) */
+@media (orientation: portrait) {
+  .gate__stage { width: max(100cqw, 46.154cqh); aspect-ratio: 6 / 13; }
+  .gate__stage > video {
+    -webkit-mask-image: linear-gradient(transparent 72%, #000 76%);
+    mask-image: linear-gradient(transparent 72%, #000 76%);
   }
-
-  .gate {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    gap: clamp(1rem, 4vh, 2.5rem);
-    padding: max(clamp(2.25rem, 10vh, 6.5rem), env(safe-area-inset-top))
-      max(var(--sp-4), env(safe-area-inset-right)) max(var(--sp-5), env(safe-area-inset-bottom))
-      max(var(--sp-4), env(safe-area-inset-left));
-  }
-
-  .gate__brand { padding: 0; }
-  .gate__signature { font-size: clamp(1.9rem, 8vw, 3.2rem); }
-  .gate__wordmark { font-size: clamp(2.6rem, 12vw, 5.2rem); }
-  .gate__subtitle { font-size: clamp(.7rem, 3.2vw, 1rem); }
-  .gate__ornament { margin-top: var(--sp-3); }
-
-  .gate .gate__card {
-    width: min(100%, 29rem);
-    min-height: 0;
-    gap: var(--sp-3);
-    padding: clamp(1.6rem, 5vw, 2.5rem) clamp(.8rem, 4vw, 1.75rem);
-  }
-
-  .gate__stamp { top: .8rem; right: 1.15rem; width: 1.85rem; }
-  .gate__ver { position: static; margin-top: calc(var(--sp-1) * -1); font-size: .6875rem; }
-  .gate__title { font-size: clamp(3rem, 12vw, 4.5rem); }
-  .gate__desc { font-size: var(--fs-sm); }
-  .gate__auth { margin-top: var(--sp-2); }
-}
-
-@media (max-height: 550px) {
-  .gate { padding-top: max(var(--sp-4), env(safe-area-inset-top)); gap: var(--sp-3); }
-  .gate .gate__card { padding-block: var(--sp-5); }
-  .gate__stamp { display: none; }
-  .gate__ver { position: static; }
+  .gate { grid-template-rows: minmax(0, 21fr) auto minmax(0, 1fr) auto; grid-template-rows: 20dvh auto minmax(0, 1fr) 27dvh; }
+  .gate__title { font-size: min(21vw, 13vh); }
+  .gate__auth { grid-row: 3; align-self: end; margin-top: var(--sp-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
