@@ -23,6 +23,7 @@
 .kn-room__tools .kn-dd:hover { background: #F4EDDC; }
 .kn-room__tools .kn-dd.is-set { background: #EEF1E6; }
 .kn-room__tools .kn-search { width: 160px; height: 38px; margin-left: 8px; font-size: .875rem; }
+@media (max-width: 640px) { .kn-room__tools .kn-search { flex: 1 1 100%; width: 100%; margin-left: 0; height: 42px; } }
 .kn-room .kn-grid { grid-template-columns: repeat(auto-fill, minmax(max(230px, 22%), 1fr)); }
 .kn-room .kn-card__meta, .kn-sec .kn-card__meta { justify-content: flex-start; gap: 0; }
 .kn-card__meta > span + span::before { content: "·"; margin: 0 6px; color: #C9BEA2; }

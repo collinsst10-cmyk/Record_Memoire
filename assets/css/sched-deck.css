@@ -575,7 +575,7 @@ html.is-sched-deck .fab { display: none; }
 
   /* ② 고른 날(위, 필요한 만큼) · 다가오는 일정(남은 높이, 안에서 스크롤) */
   .sd-sec--day .sd-two { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-  .sched-deck .sd-two .day-detail { flex: none; display: flex; flex-direction: column; max-height: 46%; min-height: 0; }
+  .sched-deck .sd-two .day-detail { flex: none; display: flex; flex-direction: column; max-height: 58%; min-height: 0; }
   .sched-deck .day-detail .agenda-panel__heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
   .sched-deck .day-detail .overline { display: none; }
   .sched-deck .day-detail .day-detail__title { margin: 0; font-size: 1.25rem; }

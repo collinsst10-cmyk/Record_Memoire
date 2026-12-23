@@ -38,7 +38,7 @@ JJ.knitChallenges = (function () {
     if (p.done) return `${dot(p.doneAt)} 달성`;
     if (p.ended) return "기간이 끝났어요";
     const n = D().isDay(c.end) ? D().dayNo(c.end) - D().dayNo(D().today()) : null;
-    return n == null ? "" : n === 0 ? "오늘까지" : `${num(n)}일 남음`;
+    return n == null ? "" : n === 0 ? "오늘까지" : `${num(n)}일\u00a0남음`;
   }
   const addText = (c) => (c.type === "habit" ? "실천 기록 추가" : "완성 기록 추가");
   function goalText(c) {
@@ -64,12 +64,12 @@ JJ.knitChallenges = (function () {
   /* ---------- 목록 ---------- */
   function card(c) {
     const p = D().progress(c), last = p.records[p.records.length - 1], w = c.type === "piece" && c.workId && D().work(c.workId);
-    const sub = [term(c), stateText(c, p)].filter(Boolean).join(" · ");
+    const sub = JJ.ui.midDots([term(c), stateText(c, p)]);
     return `<li class="kc-card" data-flip="${esc(c.id)}" data-seen="${esc(c.id)}" data-n="${p.value}">
       <a class="kc-card__art" href="${href(c.id)}" tabindex="-1" aria-hidden="true">${A().img(c.art)}</a>
       <div class="kc-card__main">
         <h2><a href="${href(c.id)}">${esc(c.name)}</a></h2>
-        <p class="kc-card__term">${esc(sub)}</p>
+        <p class="kc-card__term">${sub}</p>
         <div class="kc-card__num"><p>${numbers(c, p)}</p>${p.rate != null && c.type !== "piece" ? `<em>${p.rate}%</em>` : ""}</div>
         ${bar(c, p)}
         <p class="kc-card__last">${c.type === "piece" ? esc(goalText(c)) : last ? `최근 기록 ${dot(last.date)} · ${esc(recText(c, last))}` : esc(goalText(c)) || "아직 기록이 없어요."}</p>
@@ -166,7 +166,7 @@ JJ.knitChallenges = (function () {
       <a class="kc-back" href="#/knit/challenges">뜨개 챌린지</a>
       <header class="kc-top">
         <div class="kc-top__art">${A().img(c.art)}</div>
-        <div class="kc-top__main"><p class="kc-top__kick">${esc(typeName(c.type))}${goalText(c) && c.type === "habit" ? ` · ${esc(goalText(c))}` : ""}</p><h1>${esc(c.name)}</h1><p class="kc-top__term">${esc([term(c), stateText(c, p)].filter(Boolean).join(" · "))}</p>${c.note ? `<p class="kc-top__note kn-pre">${esc(c.note)}</p>` : ""}</div>
+        <div class="kc-top__main"><p class="kc-top__kick">${esc(typeName(c.type))}${goalText(c) && c.type === "habit" ? ` · ${esc(goalText(c))}` : ""}</p><h1>${esc(c.name)}</h1><p class="kc-top__term">${JJ.ui.midDots([term(c), stateText(c, p)])}</p>${c.note ? `<p class="kc-top__note kn-pre">${esc(c.note)}</p>` : ""}</div>
         <div class="kc-top__side"><dl class="kc-nums">${stats}</dl>${bar(c, p)}</div>
       </header>
       <div class="kc-acts"><div>${p.done ? `<button class="kn-btn" type="button" data-cmedal>기념 카드</button>` : ""}<button class="kn-btn" type="button" data-cagain>다시 도전하기</button></div>

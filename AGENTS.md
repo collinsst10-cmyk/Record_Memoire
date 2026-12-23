@@ -54,6 +54,7 @@ scripts/build-artifact.sh  Claude 아티팩트 미리보기용 단일 파일 묶
 - 화면 문구는 한국어, 코드 주석도 한국어. 아직 안 되는 기능을 된 것처럼 쓰지 않기.
 - **스크립트 버전 표시**: `index.html` 에서 고친 JS 파일은 `src="assets/js/파일.js?v=날짜-요약"` 처럼 `?v=` 값을 바꿔 브라우저 캐시를 피합니다.
   (`scripts/build-artifact.sh` 는 `?v=` 를 떼고 묶으므로 그대로 두면 됨)
+- **게임 파일은 게임을 열 때만 받음 (2026-12-23)**: 놀이 공간의 게임 JS · CSS 는 `index.html` 에 `<script type="text/plain" data-lazy src=…>` · `<link rel="lazy" data-lazy href=…>` 로 적음 — 첫 화면을 가볍게(`lazy.js` 가 놀이 공간 · 게임 주소에서 순서대로 불러옴). 새 게임 파일도 같은 모양으로 적고, 새 게임 화면 이름은 `lazy.js` 의 `VIEWS` 에 추가. 다른 메뉴에서도 쓰는 파일(대전 신청 알림 `capital-net` · `-fb` · `-alert` · `-push`, `playroom`)은 그대로 둠.
 - 브라우저 `alert/confirm/prompt` 사용 금지 → 삭제는 "두 번 눌러 삭제" 패턴, 알림은 `JJ.toast()`.
 
 ## 4-1. 사이트 버전 (사용자 요청 2026-12-04)

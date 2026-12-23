@@ -9,7 +9,7 @@
   --cq-bronze: #A9764A; --cq-silver: #9AA7B5; --cq-lav: #9A8FC2;
   --cq-mat: #F3F1EB; --cf-line: #E4E0D6; --cf-sub: #66758A; --cf-card: #FFFFFF;
 }
-.cf--find, .cf--map { padding-bottom: 20px; }
+.cf--find, .cf--map { margin-top: -12px; padding-top: 0; padding-bottom: 20px; }   /* 영역별 화면(다른 탭)과 탭 줄 높이를 맞춤 — 탭을 바꿀 때 위아래로 움직이던 것 */
 .cq-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 14px; font-size: 1.25rem; font-weight: var(--fw-4); line-height: 1.3; color: var(--navy); }
 .cq-h small { font-size: .9375rem; font-weight: var(--fw-3); color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .cf-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }

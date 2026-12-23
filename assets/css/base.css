@@ -23,6 +23,7 @@ body {
   font-synthesis: none;       /* 가짜 볼드·기울임 금지 */
   line-height: var(--lh-base);
   word-break: keep-all;
+  text-wrap: pretty;   /* 마지막 줄에 낱말 하나만 남지 않게 (지원하는 브라우저만) */
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

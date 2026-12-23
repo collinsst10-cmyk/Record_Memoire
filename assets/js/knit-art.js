@@ -108,13 +108,31 @@ JJ.knitArt = (function () {
     cache.set(id, url);
     return url;
   }
-  // o: { i 몇 번째(색 · 그림을 번갈아), color, alt }
+  /* 스와치는 한 장 그리는 데 오래 걸려(휴대폰에서 메뉴가 늦게 열리던 이유) 빈 그림으로 먼저 화면을 띄우고, 한가할 때 한 장씩 그려 채움 */
+  const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+  const waiting = new Map();
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(f, 50);
+  function paintNext() {
+    const [id, [stitch, color]] = waiting.entries().next().value;
+    const url = swatch(stitch, color);
+    waiting.delete(id);
+    document.querySelectorAll("img[data-swatch]").forEach((el) => { if (el.dataset.swatch === id) { el.src = url; el.removeAttribute("data-swatch"); } });
+    if (waiting.size) idle(paintNext);
+  }
+  function later(stitch, color) {
+    const id = stitch + color;
+    if (!waiting.size) idle(paintNext);
+    waiting.set(id, [stitch, color]);
+    return `${EMPTY}" data-swatch="${id}`;
+  }
+  // 그림 주소(이미 속성에 넣을 수 있는 글자) — o: { i 몇 번째(색 · 그림을 번갈아), color, alt }
   function src(key, o = {}) {
     const k = kind(key), i = o.i || 0;
     if (READY[k[0]]) return `${DIR}${k[0]}-${(i % READY[k[0]]) + 1}.webp?v=${VER}`;
-    return swatch(k[3], o.color || PASTEL[(o.i == null ? KINDS.indexOf(k) : i) % PASTEL.length]);
+    const color = o.color || PASTEL[(o.i == null ? KINDS.indexOf(k) : i) % PASTEL.length];
+    return cache.get(k[3] + color) || later(k[3], JJ.esc(color));
   }
-  const img = (key, o = {}) => `<img class="ka" src="${JJ.esc(src(key, o))}" alt="${JJ.esc(o.alt || "")}" draggable="false">`;
+  const img = (key, o = {}) => `<img class="ka" src="${src(key, o)}" alt="${JJ.esc(o.alt || "")}" draggable="false">`;
 
   return { KINDS: KINDS.map(([key, name]) => ({ key, name })), name: (k) => kind(k)[1], of, forCat, suggest, colorOf, img, ready: (k) => !!READY[kind(k)[0]] };
 })();

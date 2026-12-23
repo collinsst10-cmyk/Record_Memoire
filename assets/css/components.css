@@ -899,3 +899,8 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
   .profile__btn:has(.profile__badge:not([hidden])) { width: auto; padding: 0 2px; }
   .profile__btn:has(.profile__badge:not([hidden])) .profile__name { display: inline; max-width: 4.5em; }
 }
+
+/* 「날짜 · 장소 · 횟수」 한 줄 (JJ.ui.midDots) — 조각 안에서는 줄이 바뀌지 않고, 줄이 바뀌면 줄 앞의 「·」는 가려짐 */
+.mid-dots { display: flex; flex-wrap: wrap; margin-left: -18px; clip-path: inset(0 0 0 18px); }
+.mid-dots > span { white-space: nowrap; }
+.mid-dots > span::before { content: "·"; display: inline-block; width: 18px; text-align: center; }

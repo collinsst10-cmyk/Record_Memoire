@@ -27,10 +27,10 @@ JJ.date = (function () {
     const d = parse(iso);
     return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
   }
-  // 2025. 11. 08
+  // 2025. 11. 08 — 칸이 좁아도 날짜 가운데서 줄이 바뀌지 않게 끊기지 않는 빈칸(\u00a0)을 씀
   function dot(iso) {
     const d = parse(iso);
-    return `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, "0")}. ${String(d.getDate()).padStart(2, "0")}`;
+    return `${d.getFullYear()}.\u00a0${String(d.getMonth() + 1).padStart(2, "0")}.\u00a0${String(d.getDate()).padStart(2, "0")}`;
   }
   // 11월 8일 토요일
   function monthDay(iso, withWeekday) {

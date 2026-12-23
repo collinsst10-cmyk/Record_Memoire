@@ -407,7 +407,7 @@ JJ.food = (function () {
         ${visitsHtml(x)}<div class="fd-item__side">${stBtn(x)}<span class="fd-item__acts"><button class="fd-mini" type="button" data-fd-edit="${esc(x.id)}">수정</button><button class="fd-mini" type="button" data-fd-del="${esc(x.id)}">삭제</button></span></div>
       </li>`).join("")}</ul>${anyG}`;
   }
-  const md = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${m}. ${d}.`; };
+  const md = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${m}.\u00a0${d}.`; }; // 날짜 가운데서 줄이 바뀌지 않게
 
   function layersHtml() {
     const s = st(), known = new Set(anchors().filter((a) => a.pos).map((a) => a.kind)); // 관광지 · 숙소는 위치를 이미 아는 것이 있을 때만 (새로 찾지 않음)

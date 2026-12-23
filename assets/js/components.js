@@ -181,5 +181,8 @@ JJ.ui = (function () {
     return `<span class="role-badge role-badge--${kind}${o.className ? " " + o.className : ""}"><span class="role-badge__text">${label}</span></span>`;
   }
 
-  return { photo, heroPhoto, badge, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
+  /* 「·」로 이은 짧은 정보 한 줄 — 글자(이스케이프 전) 배열을 받음, 모양은 components.css 의 .mid-dots */
+  const midDots = (xs) => `<span class="mid-dots">${xs.filter(Boolean).map((x) => `<span>${JJ.esc(x)}</span>`).join("")}</span>`;
+
+  return { photo, heroPhoto, badge, midDots, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
 })();

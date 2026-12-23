@@ -416,3 +416,6 @@ a.tag::after { content: ""; position: absolute; inset: -10px -6px; }
 
 /* ---------- Paperlogy 굵기 위계: 큰 제목은 가볍게 ---------- */
 .page-head__title, .detail__title, .featured__title { font-weight: var(--fw-3); letter-spacing: -0.015em; }
+
+/* 좁은 화면의 타임라인은 한 줄이라 점이 왼쪽 선 위에 (위 「TIMELINE」의 데스크톱 위치가 날짜 글자를 덮던 것) */
+@media (max-width: 880px) { .tl-item::before { left: 0; } }

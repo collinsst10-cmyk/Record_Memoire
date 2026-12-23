@@ -51,7 +51,7 @@ JJ.honeymoon = (function () {
 
   /* ---------- 작은 도우미 ---------- */
   const dnum = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
-  const md = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${m}. ${d}.`; };
+  const md = (iso) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${m}.\u00a0${d}.`; }; // 날짜 가운데서 줄이 바뀌지 않게
   const wday = (iso) => WD[new Date(dnum(iso) * 86400000).getUTCDay()];
   const won = (n) => (n == null || n === "" || !isFinite(n) ? "—" : `${Math.round(n).toLocaleString("ko-KR")}원`);
   const today = () => JJ.anniv.todayISO();

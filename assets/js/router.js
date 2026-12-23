@@ -130,6 +130,13 @@ JJ.router = (function () {
     const params = { ...m.params, query };
     const root = document.getElementById("main");
 
+    // 게임 화면은 파일을 받은 뒤에 그림 (lazy.js) — 그동안 다른 메뉴로 갔으면 그리지 않음
+    if (JJ.lazy && JJ.lazy.needs(m.view)) {
+      const want = shown, slow = setTimeout(() => JJ.toast("게임을 불러오고 있어요."), 600);
+      JJ.lazy.load().then(() => { if (location.hash === want) render(); }, (e) => JJ.toast(e.message)).finally(() => clearTimeout(slow));
+      return;
+    }
+
     // 이전 화면 → 새 화면을 부드럽게 잇는다(motion.js). 메뉴가 바뀌면 통째로, 같은 메뉴 안에서는 바뀐 요소만
     JJ.motion.swap(root, () => draw(m, params, path, root), { skip: !current, full: !!current && current.name !== m.view });
   }

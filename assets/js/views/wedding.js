@@ -202,7 +202,7 @@
     const card = (lab, v, sub) => `<div class="wed-sum"><span class="wed-stat__lab">${lab}</span><strong>${v}</strong>${sub ? `<span class="wed-stat__sub">${sub}</span>` : ""}</div>`;
     const gifts = g.gift[0] + g.gift[1];
     const sums = `<div class="wed-sums">
-      ${card("예상 인원", `${JJ.num(g.people[0] + g.people[1])}명`, "불참으로 표시한 사람은 빼고")}
+      ${card("예상 인원", `${JJ.num(g.people[0] + g.people[1])}명`, "불참 제외")}
       ${card(sideName(0), `${JJ.num(g.people[0])}명`, "")}${card(sideName(1), `${JJ.num(g.people[1])}명`, "")}
       ${card("청첩장 전달", `${g.invited} / ${g.rows}`, `참석 확정 ${JJ.num(g.yes)}명`)}
       ${gifts ? card("축의금", won(gifts), `${sideName(0)} ${won(g.gift[0])} · ${sideName(1)} ${won(g.gift[1])}`) : ""}

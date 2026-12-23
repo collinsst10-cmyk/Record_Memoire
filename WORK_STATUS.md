@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #262, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-xfc5n5 | **v6.14.5** 사이트 전체 점검: 줄 바꿈 · 정렬 · 카드 선, 게임 파일은 열 때만 받기(`lazy.js` · `index.html` · `router.js`), 조안코안 빨리 열기 | 46b73c0 | `index.html` 게임 줄(PR #258) | handoff/HANDOFF_FROM_CLAUDE_20261223_site-check.md |
 | Claude | 병합 · 배포 (PR #259, 사용자 2026-12-23 「다섯 개 모두 배포」) | claude/project-thread-meu43g | **v6.14.2** AI 추천 도안 검산 · 다듬기 + 새 옷 13개(765개): `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `ai-charts.json` | 46b73c0 | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md 맨 아래 |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-4w72vp | **v6.14.3** 주얼 컬렉터 손맛: 실제 녹음 효과음(jewel-fx.js) · 날아가는 보석 · 카드 · +점수 · 내 차례 띠 · 한마디 말풍선(온라인 `memoire-game/jewel-emo`) · 컴퓨터 한마디 · 하나 더 표시 · 끝 화면(전적 · 장면 · 보석비) · 배경음악(캐피탈 곡 목록 공유) | 06480ef | jewel 파일만 | 판정 · 저장 구조 그대로. handoff/HANDOFF_FROM_CLAUDE_20261223_jewel-fx.md |
 | Claude | 병합 · 배포 (PR #257, 사용자 2026-12-22 「도안, 농장, 컬렉터 모두 배포」) | claude/project-thread-meu43g | **v6.14.0** 조안코안 › 도안 보기 「AI 추천」 762개: `knit-ai*.js` · `views/knit-ai.js` · `knit-ai.css` · `assets/data/knit/`, `knit-patterns.js`(두 목록 전환) | 20b23fd | 없음 | handoff/HANDOFF_FROM_CLAUDE_20261222_knit-ai.md |
