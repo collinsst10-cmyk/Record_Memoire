@@ -8,11 +8,12 @@
  *   컴퓨터 차례는 판을 보고 있는 휴대폰이 대신 둠 — 같은 상태면 같은 수라 두 대가 동시에 둬도 한 번만 저장(m.n 확인).
  * 이 기기(한 기기로 함께 · 혼자 연습): localStorage `jj.jewel.local` — 서버에 아무것도 보내지 않음
  * 로컬 미리보기(?preview)는 온라인도 localStorage(`jj.jewel.online`) — 탭 두 개(?preview&as=0 · as=1)로 시험
+ * 감정 표현(온라인만, 2026-12-22 밤): `memoire-game/jewel-emo` = { by: 자리, i: 말 번호, at } 한 칸을 덮어씀 — 판 · 전적과 따로, 저장할 것 없음
  */
 window.JJ = window.JJ || {};
 JJ.jewelSync = (function () {
   const E = JJ.jewelEngine, G = JJ.gameSync;
-  const KEY = { local: "jj.jewel.local", online: "jj.jewel.online" };
+  const KEY = { local: "jj.jewel.local", online: "jj.jewel.online", emo: "jj.jewel.emo" };
   const HIST = 30;
 
   const parse = (room) => { if (!room || !room.s) return null; try { const s = JSON.parse(room.s); return s && s.v === 1 ? s : null; } catch (e) { return null; } };
@@ -33,7 +34,9 @@ JJ.jewelSync = (function () {
   function open(o) {
     const lkey = o.mode === "online" ? KEY.online : KEY.local;
     const useLocal = o.mode === "local" || G.local;
-    let room = null, ref = null, dead = false, skew = 0, offs = [], busy = false;
+    let room = null, ref = null, emoRef = null, dead = false, skew = 0, offs = [], busy = false;
+    // 감정 표현 받기: 6초보다 오래된 것(들어오기 전 것)은 무시
+    const gotEmo = (v) => { if (v && o.onEmote && Math.abs(now() - (v.at || 0)) < 6000) o.onEmote(v.by, v.i); };
     const now = () => Date.now() + skew;
 
     function got(r, fresh) {
@@ -89,6 +92,8 @@ JJ.jewelSync = (function () {
     if (useLocal) {
       const h = (e) => { if (e.key === lkey) { try { got(JSON.parse(e.newValue || "null"), true); } catch (er) {} } };
       window.addEventListener("storage", h); offs.push(() => window.removeEventListener("storage", h));
+      const he = (e) => { if (e.key === KEY.emo && o.mode === "online") { try { gotEmo(JSON.parse(e.newValue || "null")); } catch (er) {} } };
+      window.addEventListener("storage", he); offs.push(() => window.removeEventListener("storage", he));
       setTimeout(() => { if (dead) return; let r = null; try { r = JSON.parse(localStorage.getItem(lkey) || "null"); } catch (e) {} got(r, false); o.onOnline && o.onOnline(o.mode === "online" ? new URLSearchParams(location.search).get("on") === "1" : true); }, 0);
     } else {
       G.boot().then(() => {
@@ -99,13 +104,21 @@ JJ.jewelSync = (function () {
         on(db.ref(".info/serverTimeOffset"), (v) => { skew = v || 0; });
         ref = rootRef.child("jewel");
         on(ref, (v) => { got(v, !first); first = false; });
+        emoRef = rootRef.child("jewel-emo"); on(emoRef, gotEmo);
         const mine = rootRef.child("jewel-online/p" + o.who);
         on(db.ref(".info/connected"), (v) => { if (v) mine.onDisconnect().remove().then(() => { if (!dead) mine.set(Date.now()); }); });
         on(rootRef.child("jewel-online/p" + (1 - o.who)), (v) => o.onOnline && o.onOnline(!!v));
         offs.push(() => { mine.onDisconnect().cancel(); mine.remove(); });
       }).catch((e) => { if (!dead) o.onError(e); });
     }
-    return { send, start, now, close() { dead = true; clearTimeout(botT); offs.forEach((f) => f()); } };
+    // 감정 표현 보내기(온라인만 — 한 기기 · 혼자는 화면에서 바로 보여 줌). 실패해도 판에는 영향 없음
+    function emote(by, i) {
+      const v = { by, i, at: now() };
+      if (o.mode !== "online") return Promise.resolve();
+      if (useLocal) { try { localStorage.setItem(KEY.emo, JSON.stringify(v)); } catch (e) {} return Promise.resolve(); }
+      return emoRef ? emoRef.set(v).catch(() => {}) : Promise.resolve();
+    }
+    return { send, start, now, emote, close() { dead = true; clearTimeout(botT); offs.forEach((f) => f()); } };
   }
 
   // 이 기기에 남아 있는 판(한 기기 · 혼자) — 놀이 첫 화면의 「이어 하기」

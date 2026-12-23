@@ -44,7 +44,7 @@ JJ.views.knitAi = (function () {
     function how() {
       let n = 0; const total = d.steps.reduce((s, y) => s + y.xs.length, 0);
       return `<p class="kai-prog"><b data-dn>${done.size}</b> / ${total}줄<small>다 뜬 줄을 누르면 표시돼요.</small>${done.size ? '<button type="button" class="kn-link" data-wipe>처음부터</button>' : ""}</p>
-        ${d.steps.map((s) => `<section class="kai-step"><h2>${esc(s.h)}</h2><ol>${s.xs.map((t) => { const i = n++; return `<li><button type="button" data-ln="${i}" aria-pressed="${done.has(i)}"><i aria-hidden="true"></i><span>${esc(t)}</span></button></li>`; }).join("")}</ol></section>`).join("")}
+        ${d.steps.map((s) => `<section class="kai-step"><h2>${esc(s.h)}</h2><ol>${s.xs.map((t) => { const i = n++; return `<li><button type="button" data-ln="${i}" aria-pressed="${done.has(i)}"><i aria-hidden="true"></i><span>${esc(t).replace(/→ ?((?:[가-힣]+ )?\d[\d,]*코)/g, "<b>→ $1</b>")}</span></button></li>`; }).join("")}</ol></section>`).join("")}
         ${(d.tips || []).map((t) => `<p class="kai-tip">${esc(t)}</p>`).join("")}`;
     }
     const chartHtml = () => `<div class="kai-stage" data-stage tabindex="0" aria-label="${esc(x.n)} 칸 그림"><div data-hold></div></div><div class="kai-zoom" role="group" aria-label="확대 · 축소"><button type="button" data-z="-1" aria-label="축소">${svg('<path d="M5 12h14"/>')}</button><button type="button" data-z="0">맞춤</button><button type="button" data-z="1" aria-label="확대">${svg('<path d="M12 5v14M5 12h14"/>')}</button></div>`;
