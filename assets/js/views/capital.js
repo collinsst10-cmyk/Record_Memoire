@@ -857,8 +857,8 @@
       banks(c.value);
     }
     if (c.kind === "action") {
-      const oppOpen = g.field[op].filter((x) => !x.complete), crack = !!K().stageRule(g, "crack");
-      const canTake = crack ? g.field[op].length : oppOpen.length, canGive = crack ? g.field[me].length : g.field[me].filter((x) => !x.complete).length;
+      const oppOpen = g.field[op].filter((x) => !x.complete);
+      const canTake = oppOpen.length, canGive = g.field[me].filter((x) => !x.complete).length;
       if (c.act === "draw2" && g.economy?.remaining == null) out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
       // 강탈 · 맞교환 = 판에서 카드를 직접 눌러 고름(aim) — 경우의 수만큼 선택지를 늘어놓지 않음(사용자 2026-12-20 「선택지가 우루루 · 내 부동산이랑 상대 부동산을 클릭해서」)
@@ -1071,7 +1071,7 @@
       ${stageLines(i).map((x) => `<li>${x}</li>`).join("")}<li>채권 · 생일은 $${R.levy[i]} 더 내고, 그만큼은 은행으로</li></ul></div>`;
     return `<div class="cap-srules">${row(1, "둘이 합쳐 3세트")}${row(2, "합쳐 6세트 · 한 명이 4세트")}</div>`;
   }
-  const stageLines = (i) => [`차례마다 $${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[i]}%를 은행에`].concat(i === 2 ? [`한 턴에 ${K().RULES.stagePlays[2]}번 · 완성 세트도 강탈 · 맞교환`] : []);
+  const stageLines = (i) => [`차례마다 $${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[i]}%를 은행에`].concat(i === 2 ? [`한 턴에 행동 ${K().RULES.stagePlays[2]}번`] : []);
   function openVault(seat) {
     const g = G(), d = S.layer.querySelector("[data-dlg]");
     if (!g || !d) return;
@@ -2052,7 +2052,7 @@
    * 판 가운데 띠: 고른 카드 그림 · 취소. 손패의 다른 카드 · 턴종료를 누르면 그만둠. */
   function aimOk(g, id, mine) {
     const gr = g.field[mine ? g.me : 1 - g.me].find((x) => x.cards.includes(id));
-    return !!gr && (!gr.complete || (S.aim.act !== "raze" && !!K().stageRule(g, "crack")));   // 과열기에는 완성 세트도 강탈 · 맞교환
+    return !!gr && !gr.complete;   // 완성 세트는 어느 단계에서도 못 고름(사용자 2026-12-23)
   }
   function aimStart(cmd, pre) {
     S.aim = Object.assign({ id: cmd.card, act: cmd.act, give: null, take: null }, pre || {});

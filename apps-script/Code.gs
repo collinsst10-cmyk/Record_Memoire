@@ -2399,7 +2399,6 @@ var CapitalCore = (function () {
     // 장기전 단계 [성장기, 호황기, 과열기] — 시작 조건은 advance()(둘이 합친 세트 수). 규칙은 두 사람에게 똑같이:
     // 뒤처진 사람에게 이점을 주지 않고(사용자 2026-12-22 「어드밴티지를 주면 안 된다」), 단계가 오를수록 판이 크게 움직여 언제든 뒤집힐 수 있게.
     stagePlays: [3, 3, 4],              // 한 턴에 쓸 수 있는 장수
-    crack: [false, false, true],        // 완성 세트에서도 강탈 · 맞교환할 수 있음
     bankOver: 10, bankPct: [0, 30, 40], // 차례를 시작할 때 bankOver 를 넘는 돈에서 중앙은행이 떼는 비율(%, 올림) — 인프라를 완성했으면 안 냄
     levy: [0, 1, 2],                    // 채권 회수 · 생일을 낼 때 더 내는 돈 — 받는 사람은 원래 금액만, 늘어난 만큼은 중앙은행(현금에서만)
     cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
@@ -3303,12 +3302,12 @@ var CapitalCore = (function () {
     if (act === 'debt' || act === 'bday') action.amount = c.amount;
     else if (act === 'steal') {
       var tg = groupOf(st, opp, cmd.take);
-      if (!tg || (complete(tg) && !stageRule(st, 'crack'))) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
+      if (!tg || complete(tg)) fail('bad_move', '상대의 미완성 세트에서 한 장을 골라요.');
       action.take = cmd.take;
     } else if (act === 'swap') {
       var mine = groupOf(st, seat, cmd.give), theirs = groupOf(st, opp, cmd.take);
-      if (!mine || (complete(mine) && !stageRule(st, 'crack'))) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
-      if (!theirs || (complete(theirs) && !stageRule(st, 'crack'))) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
+      if (!mine || complete(mine)) fail('bad_move', '내 미완성 세트에서 줄 카드를 골라요.');
+      if (!theirs || complete(theirs)) fail('bad_move', '상대 미완성 세트에서 받을 카드를 골라요.');
       action.give = cmd.give; action.take = cmd.take;
     } else if (act === 'buyout') {
       var gb = findGroup(st, opp, cmd.group);

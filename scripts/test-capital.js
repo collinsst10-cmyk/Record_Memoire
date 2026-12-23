@@ -970,8 +970,8 @@ ok("장기전 마지막 턴 · 둘 다 5세트면 점수, 세트가 깨지면 �
     end(1);assert.strictEqual(g.phase,"play");
     if(kind==="both") for(const c of "FGHIJ") set(b,c);
     if(kind==="broken"){
-      const id=take(c=>c.act==="steal");g.hands[b].push(id);
-      C.apply(g,b,{t:"play",as:"action",card:id,take:g.field[a][0].cards[0]},2);C.tick(g,30000);
+      const id=take(c=>c.act==="buyout");g.hands[b].push(id);
+      C.apply(g,b,{t:"play",as:"action",card:id,group:g.field[a][0].id},2);C.tick(g,30000);
     }
     end(30001);
     assert.strictEqual(g.phase,kind==="both"?"over":"play");
@@ -1201,7 +1201,7 @@ ok("중앙은행 · 차례 시작 회수를 양쪽에 공개, 공항 분리, 정
   f.set(f.a,"I");f.g.economy.cash=[5,5];f.end();
   assert.ok(!f.g.turn.reserve);
 });
-ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · 완성 세트 강탈",()=>{
+ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · 완성 세트는 과열기에도 강탈 · 맞교환 불가",()=>{
   for(const stage of [0,1,2]) for(const ahead of [true,false]){
     const {g,a,b,take,set}=longFixture();
     g.economy.stage=stage;
@@ -1216,11 +1216,8 @@ ok("LONG · 단계 규칙은 두 사람에게 똑같이 — 과열기 4번 · �
     g.economy.stage=stage;set(b,"A");set(a,"B");
     const id=take(c=>c.act===act);g.hands[a].push(id);
     const cmd={t:"play",as:"action",card:id,take:g.field[b][0].cards[0],give:g.field[a][0].cards[0]};
-    if(stage===1){ assert.throws(()=>C.apply(g,a,cmd,1),/미완성/);continue; }
-    C.apply(g,a,cmd,1);C.tick(g,30000);
-    assert.ok(g.field[a].some(x=>x.cards.includes(cmd.take)));
-    assert.strictEqual(C.view(g,a,30001).sets[b].length,0);
-    assert.ok(C.census(g).ok);
+    assert.throws(()=>C.apply(g,a,cmd,1),/미완성/);
+    assert.strictEqual(C.view(g,a,2).sets[b].length,1);
   }
 });
 ok("LONG · 도시 7종 제한 · 파괴 · 받은 8종째 카드는 손패로",()=>{
