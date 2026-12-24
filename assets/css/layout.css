@@ -264,17 +264,21 @@ body.is-locked .jj-topedge { display: none; } /* 로그인 화면은 사진 배�
 dialog .jj-topedge { --jj-edge: #F8F4EF; } /* 칸 세기 창(맨 위 대화상자 안) */
 
 
-/* ---------- 글자 로고 (사용자 요청 2026-12-19 「세련되고 미니멀하게」) ----------
-   이름은 홈 표지 이름과 같은 --font-names(Cormorant Garamond), 부제는 Paperlogy.
-   장식(넝쿨 · 별 · 구분선) 없음 — 다시 그림 로고로 되돌리려면 index.html 의 .logo 안을 예전 <img> 로 */
-.wordmark { display: grid; gap: 5px; line-height: 1; color: var(--navy); white-space: nowrap; }
-.wordmark__name { font-family: var(--font-names); font-weight: 500; font-size: 28px; letter-spacing: .01em; }
-.wordmark__name i { font-style: normal; color: #B08A3E; }
-.wordmark__sub { font-family: var(--font-sans); font-weight: var(--fw-4); font-size: 9.5px; letter-spacing: .32em; color: var(--c-muted); }
+/* ---------- 로고 (사용자 요청 2026-12-24 「우리 로고 바꾸자, 앱 이름 부분 디자인도」) ----------
+   그려 만든 「Mémoire」 글자(assets/img/brand/memoire.svg) + 작은 JUNHO & JOAN. 글꼴로 다시 쓰지 말 것 */
+.wordmark { display: grid; justify-items: start; gap: 7px; line-height: 1; white-space: nowrap; }
+.wordmark__img { display: block; width: auto; height: 28px; }
+.wordmark__sub { font-family: var(--font-sans); font-weight: var(--fw-4); font-size: 10px; letter-spacing: .585em; color: var(--c-muted); }
+/* 메뉴가 두 줄이 되는 너비: 맨 위 가장자리 막대(.jj-topedge 8px)에 닿지 않게 낮춤 */
+@media (min-width: 881px) and (max-width: 1180px) {
+  html:not([data-ipad]) .wordmark { gap: 5px; padding-top: 10px; }
+  html:not([data-ipad]) .wordmark__img { height: 25px; }
+  html:not([data-ipad]) .wordmark__sub { font-size: 9px; }
+}
 @media (max-width: 880px) {
-  .wordmark { gap: 4px; }
-  .wordmark__name { font-size: 24px; }
-  .wordmark__sub { font-size: 8.5px; letter-spacing: .28em; }
+  .wordmark { gap: 6px; }
+  .wordmark__img { height: 25px; }
+  .wordmark__sub { font-size: 9px; }
 }
 
 /* ---------- 꼬리말: 단정하게 (사용자 「하단 너무 구려. 세련되게」 2026-12-19, v6.0.3) ----------
@@ -283,8 +287,8 @@ dialog .jj-topedge { --jj-edge: #F8F4EF; } /* 칸 세기 창(맨 위 대화상�
 .site-footer { background: var(--c-bg); border-top: 1px solid var(--c-line); }
 .site-footer::before { content: none; }
 .site-footer__inner { align-items: end; gap: var(--sp-5) var(--sp-7); padding-block: 56px 28px; }
-.site-footer__title { font-family: var(--font-names); font-weight: 500; font-size: 1.75rem; letter-spacing: .01em; line-height: 1; }
-.site-footer__title i { font-style: normal; color: #B08A3E; }
+.site-footer__title { line-height: 1; }
+.site-footer__title img { display: block; width: auto; height: 30px; }
 .site-footer__desc { margin-top: 10px; font-size: .8125rem; color: var(--c-muted); }
 .site-footer__nav { gap: 6px 22px; font-size: .8125rem; color: var(--c-muted); }
 .site-footer__nav a { transition: color var(--dur-fast) var(--ease); }

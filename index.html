@@ -9,18 +9,18 @@
   <script src="assets/js/device.js?v=20261208-landscape"></script>
 
   <!-- 파비콘 (assets/img/favicon/README.md) — 그림을 바꾸면 ?v= 도 바꿔 브라우저 캐시를 피함 -->
-  <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="assets/img/favicon/favicon.ico?v=20261129">
-  <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon/favicon-16x16.png?v=20261129">
-  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon/favicon-32x32.png?v=20261129">
-  <link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon/favicon-48x48.png?v=20261129">
+  <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="assets/img/favicon/favicon.ico?v=20261224">
+  <link rel="icon" type="image/png" sizes="16x16" href="assets/img/favicon/favicon-16x16.png?v=20261224">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/img/favicon/favicon-32x32.png?v=20261224">
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/img/favicon/favicon-48x48.png?v=20261224">
 
-  <!-- 홈 화면 앱(PWA): assets/manifest.webmanifest, 아이콘은 assets/img/pwa/ (사용자 제공 JJ 그림 · README).
+  <!-- 홈 화면 앱(PWA): assets/manifest.webmanifest, 아이콘은 assets/img/pwa/ (README).
        서비스 워커는 없음 — 배포가 index.html · assets/ 만 올려서 루트에 둘 수 없음(설치에는 필요 없음) -->
-  <link rel="manifest" href="assets/manifest.webmanifest?v=20261204">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/pwa/apple-touch-icon.png?v=20261204">
+  <link rel="manifest" href="assets/manifest.webmanifest?v=20261224">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/pwa/apple-touch-icon.png?v=20261224">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Record JJ">
+  <meta name="apple-mobile-web-app-title" content="Mémoire">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <!-- Typography: Paperlogy 1~9 (assets/css/fonts.css). 네트워크가 없으면 시스템 글꼴로 대체됩니다. -->
@@ -36,8 +36,8 @@
   <link rel="stylesheet" href="assets/css/fonts.css">
   <link rel="stylesheet" href="assets/css/tokens.css?v=20261223-login4">
   <link rel="stylesheet" href="assets/css/base.css?v=20261223-check">
-  <link rel="stylesheet" href="assets/css/layout.css?v=20261219-white">
-  <link rel="stylesheet" href="assets/css/components.css?v=20261223-login4">
+  <link rel="stylesheet" href="assets/css/layout.css?v=20261224-logo">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261224-logo">
   <link rel="stylesheet" href="assets/css/pages.css?v=20261223-check">
   <link rel="stylesheet" href="assets/css/decor.css?v=20261223-login4">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261219-white">
@@ -115,10 +115,9 @@
   <!-- 공통 헤더: 브랜드와 메뉴 -->
   <header class="site-header" id="site-header">
     <div class="container site-header__inner">
-      <!-- 로고 그림 (사용자 제공, 투명 배경 · assets/img/brand/README.md) -->
-      <a class="logo" href="#/" aria-label="Junho & Joan — Our Little Archive 홈">
-        <!-- 글자 로고 (사용자 요청 2026-12-19 「세련되고 미니멀하게」) — 예전 필기체 그림 logo-junho-joan.webp 은 보관 -->
-        <span class="wordmark" aria-hidden="true"><span class="wordmark__name">Junho <i>&amp;</i> Joan</span><span class="wordmark__sub">OUR LITTLE ARCHIVE</span></span>
+      <!-- 로고 (사용자 요청 2026-12-24, assets/img/brand/README.md) -->
+      <a class="logo" href="#/" aria-label="Mémoire — Junho & Joan 홈">
+        <span class="wordmark" aria-hidden="true"><img class="wordmark__img" src="assets/img/brand/memoire.svg?v=20261224" alt="" width="1474" height="290"><span class="wordmark__sub">JUNHO &amp; JOAN</span></span>
       </a>
 
       <nav class="site-nav" aria-label="주요 메뉴">
@@ -236,7 +235,7 @@
   <footer class="site-footer">
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
-        <p class="site-footer__title">Junho <i>&amp;</i> Joan</p>
+        <p class="site-footer__title"><img src="assets/img/brand/memoire.svg?v=20261224" alt="Mémoire" width="1474" height="290" loading="lazy"></p>
         <p class="site-footer__desc">두 사람의 시간을 천천히 기록하는 프라이빗 아카이브</p>
       </div>
       <nav class="site-footer__nav" aria-label="하단 메뉴">
@@ -325,7 +324,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261224-phone3"></script>
+  <script src="assets/js/config.js?v=20261224-phone4"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -364,7 +363,7 @@
   <script src="assets/js/tradition.js?v=20261224-tradition"></script>
   <script src="assets/js/wedding.js?v=20261214-lighter"></script>
   <script src="assets/js/cover.js?v=20261214-lighter"></script>
-  <script src="assets/js/cloud.js?v=20261224-tradition"></script>
+  <script src="assets/js/cloud.js?v=20261224-logo"></script>
   <script src="assets/js/photo-box.js?v=20261224-tradition"></script>
   <script src="assets/js/components.js?v=20261224-phone"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
@@ -464,6 +463,6 @@
   <script src="assets/js/lazy.js?v=20261223-check"></script>
   <script src="assets/js/router.js?v=20261224-phone3"></script>
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
-  <script src="assets/js/nav-menu.js?v=20261224-phone3"></script></body>
+  <script src="assets/js/nav-menu.js?v=20261224-phone4"></script></body>
 </html>
 

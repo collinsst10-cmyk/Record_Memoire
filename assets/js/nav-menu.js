@@ -31,6 +31,7 @@
     if (!h || !(h.saving() || h.dirty())) glide(i, true);
   }));
   document.addEventListener("jj:route", () => glide(real(), true));
+  glide(real());   // 첫 화면은 이 파일보다 먼저 그려져 있을 수 있음 (알림이 이미 지나감)
 
   /* ---------- 전체 메뉴 시트 ---------- */
   const sheet = document.getElementById("menu-sheet");
