@@ -7,7 +7,7 @@
 .cj-banner { position: absolute; left: 0; right: 0; top: 38%; display: grid; place-items: center; animation: cj-band var(--cj-ms, 1500ms) both; }
 .cj-banner::before { content: none; }
 /* 알림 = 명패 그림(lux/plaque-me 금 날개 · plaque-op 붉은 청동). 화면을 가로지르는 띠로 되돌리지 말 것 */
-.cj-banner__in { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6em; box-sizing: border-box; height: clamp(58px, 18vh, 112px); min-width: clamp(210px, 64vh, 400px); padding: .3em clamp(44px, 13vh, 82px) 0; border-style: solid; border-width: 0; background: none; color: var(--cloud-puff); white-space: nowrap; animation: cj-band-in var(--cj-ms, 1500ms) both; }
+.cj-banner__in { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6em; box-sizing: border-box; height: clamp(58px, 18vh, 112px); min-width: clamp(210px, 64vh, 400px); padding: .75em clamp(44px, 13vh, 82px) 0; border-style: solid; border-width: 0; background: none; color: var(--cloud-puff); white-space: nowrap; animation: cj-band-in var(--cj-ms, 1500ms) both; }
 .cj-banner__in::before { content: ""; position: absolute; inset: 0; z-index: -1; border: solid transparent; border-width: 0 clamp(40px, 12vh, 74px); border-image: url("../img/capital/lux/plaque-me.webp") 0 200 fill / 1 / 0 stretch; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .7)); }
 .cj-banner.is-op .cj-banner__in::before { border-image-source: url("../img/capital/lux/plaque-op.webp"); border-image-slice: 0 170 fill; }
 .cj-banner__in b { color: #FFFDF6; font-size: clamp(18px, 5.4vh, 33px); font-weight: 700; letter-spacing: .04em; }
@@ -53,7 +53,7 @@
 .cj-vs__in strong { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(26px, 10vh, 54px); letter-spacing: .08em; color: #F3CD4E; animation: cj-pop 300ms 250ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p { position: relative; display: grid; justify-items: center; gap: 6px; animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p + strong + .cj-vs__p { animation-name: cj-vs-r; }
-.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 3px #FFF, 0 10px 24px rgba(0, 0, 0, .4); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
+.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 2px #3A240C, 0 0 0 7px #D9A94A, 0 0 0 9px #6B4513, 0 0 26px 10px rgba(255, 200, 100, .28), 0 14px 26px rgba(0, 0, 0, .6); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
 .cj-vs__p.is-me i { background: var(--dewy-blue); }
 .cj-vs__p b { position: absolute; top: 100%; margin-top: 6px; color: #FFFDF6; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(20px, 7vh, 36px); font-variant-numeric: lining-nums; animation: cj-pop 300ms 600ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p em { position: absolute; top: -12px; padding: 1px 12px; border-radius: 999px; background: #F3CD4E; color: var(--navy); font-style: normal; font-size: clamp(11px, 3.4vh, 15px); animation: cj-pop 300ms 1050ms cubic-bezier(.2, .8, .3, 1) both; }

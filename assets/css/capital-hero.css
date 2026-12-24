@@ -52,7 +52,7 @@
   .cap-play.is-map .cap-play__main { overflow-x: visible; }
   .cap-play.is-map .cap-play__main::before, .cap-play.is-map .cap-play__main::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: env(safe-area-inset-left, 0px); background: linear-gradient(90deg, rgba(10, 5, 2, .5), transparent 70%, rgba(10, 5, 2, .45)), url("../img/capital/lux/side.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; }
   .cap-play.is-map .cap-play__main::after { right: auto; left: 100%; width: env(safe-area-inset-right, 0px); transform: scaleX(-1); }
-  .cap-play.is-map .cap-play__main > :is(.cap-duel, .cap-offer) { left: calc(-1 * env(safe-area-inset-left, 0px)); right: calc(-1 * env(safe-area-inset-right, 0px)); }
+  .cap-play.is-map .cap-play__main > :is(.cap-duel, .cap-offer, .cap-over) { left: calc(-1 * env(safe-area-inset-left, 0px)); right: calc(-1 * env(safe-area-inset-right, 0px)); }
   .cj > .cap-amb { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); }
 }
 
@@ -218,3 +218,6 @@
 .cap-amb.is-flash { animation: cap-amb-flash 1400ms ease-out both; }
 .cap-amb-pile { position: absolute; left: 12%; top: 27%; width: 2px; height: 2px; pointer-events: none; }
 @keyframes cap-amb-flash { 0% { opacity: 0; } 18% { opacity: 1; } 45% { opacity: .75; } 100% { opacity: 0; } }
+
+/* 짧은 알림(「토끼 수락」)은 상대 얼굴을 덮지 않게 가운데 선 왼쪽 위로 */
+.cap-play.is-map .cap-flash { top: calc(var(--line) - 8.5svh); left: calc(17.5 * var(--u)); transform: none; }
