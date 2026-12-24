@@ -58,27 +58,19 @@
 .cap-play.is-map .cap-end__f--a { color: #2E1D05; text-shadow: 0 1px 0 rgba(255, 244, 205, .7); }
 .cap-play.is-map .cap-end__f .cap-end__rv, .cap-play.is-map .cap-end__f--a::after, .cap-play.is-map .cap-end__f--b::after { display: none; }
 
-/* ---------- 덱 = 틀에 판 나무 상자 안의 카드 더미(사용자 2026-12-24 「덱 부분이 어색 · 조잡」) ----------
-   --dn = 남은 비율(capital.js) → 더미 옆면 두께(--dt)가 줄어듦. 장수는 더미 위 큰 숫자, 「덱 · 장」 글자는 화면 읽기용(aria-label)만 */
+/* ---------- 덱 = 비스듬히 내려다본 카드 더미(사용자 2026-12-24 「덱 스타일은 다른 상업용 게임 잘한거」) ----------
+   lux/deck.webp = 여섯 칸(빈 상자 → 가득), --dk(0~5, capital.js)로 두께를 고름. 장수는 아래 작은 명찰, 「덱 · 장」 글자는 화면 읽기용(aria-label)만 */
 .cap-play.is-map .cap-deck {
-  --dw: calc(var(--pw) * 1.1); --dt: calc(var(--dw) * (.03 + .19 * var(--dn, 1)));
-  display: block; width: var(--dw); aspect-ratio: 2 / 3; background: url("../img/capital/lux/tray.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6));
+  --dw: calc(var(--pw) * 1.42);
+  display: block; width: var(--dw); aspect-ratio: 244 / 300; background: url("../img/capital/lux/deck.webp") calc(var(--dk, 5) * 20%) 0 / 600% 100% no-repeat; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .6));
 }
-.cap-play.is-map .cap-deck::before {   /* 더미 옆면(종이 결) */
-  content: ""; position: absolute; left: 17%; right: 17%; bottom: 13%; height: calc(var(--dt) + 5px); border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 12%, transparent 85%, rgba(0, 0, 0, .4)), repeating-linear-gradient(#F3E9D0 0 1px, #B3A382 1px 1.6px);
-  box-shadow: 0 3px 5px rgba(0, 0, 0, .75);
-}
-.cap-play.is-map .cap-deck__ico {
-  position: absolute; left: 17%; right: 17%; bottom: calc(13% + var(--dt)); display: block; width: auto; aspect-ratio: 2 / 3; border-radius: 3px;
-  background: url("../img/capital/card-back.webp") center / cover; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .7), inset 0 0 0 .5px rgba(233, 223, 198, .4);
-}
+.cap-play.is-map .cap-deck__ico { position: absolute; left: 13%; right: 13%; top: 4%; display: block; width: auto; aspect-ratio: 2 / 3; }   /* 카드가 날아 나오는 자리(보이지 않음) */
 .cap-play.is-map .cap-deck__ico svg { display: none; }
-.cap-play.is-map .cap-deck__n { position: absolute; left: 0; right: 0; bottom: 24%; z-index: 1; text-align: center; font-size: 0; }
+.cap-play.is-map .cap-deck__n { position: absolute; left: 0; right: 0; bottom: -10%; z-index: 1; text-align: center; font-size: 0; }
 .cap-play.is-map .cap-deck b {
-  font: 700 calc(var(--pw) * .5) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: .17em #0D1A17; paint-order: stroke fill; text-shadow: none;
+  display: inline-block; min-width: 1.5em; padding: .1em .4em .14em; box-sizing: border-box; border-radius: 99px; background: linear-gradient(#22344F, #101B2E); box-shadow: 0 0 0 1.5px #C99A45, 0 2px 4px rgba(0, 0, 0, .7);
+  font: 700 calc(var(--pw) * .32) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #FFE9AE; text-shadow: none;
 }
-.cap-play.is-map .cap-deck.is-empty::before, .cap-play.is-map .cap-deck.is-empty .cap-deck__ico { visibility: hidden; }
 
 /* ---------- 고르기 단추: 금화 · 색 에나멜 ---------- */
 .cap-play.is-map .cap-pick__tok:not(.is-card) .cap-pick__face {

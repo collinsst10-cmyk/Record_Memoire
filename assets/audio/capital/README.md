@@ -55,7 +55,3 @@ v6.4.2 다섯 곡 · v6.7.5 스물일곱 곡은 원본 그대로 끝까지(자�
 | Impact Sounds | impactWood_heavy_000/002 → `wood-heavy-1~2` · impactWood_medium_000/002 → `wood-1~2` · impactMetal_light_001 → `metal` · impactSoft_heavy_000 → `thud` · impactWood_light_000/002 → `knock-1~2` · impactPunch_medium_003 → `stamp` · impactPlate_light_000 → `ching` · impactBell_heavy_003 → `bell` |
 | Interface Sounds | glass_001 → `glass` · tick_002 → `tick` · pluck_001 → `pluck` · error_004 → `error` · glass_004 → `sparkle` |
 | Music Jingles (Pizzicato) | PIZZI02 → `jingle-set` · PIZZI15 → `jingle-win` · PIZZI01 → `jingle-lose` · PIZZI05 → `jingle-warn` · PIZZI04 → `jingle-start` |
-
-## 말풍선 목소리 (2026-12-24)
-
-`voice/{junho,joan}-{0..7}.mp3` — 감정 표현 8개를 읽는 짧은 목소리. 힉스필드의 Inworld TTS 로 만든 합성 음성(남자 Seojun · 여자 Minji)이며 실제 두 사람 목소리가 아님. 번호는 `capital-juice.js` 의 `EMOTES` 순서 — 문구를 바꾸면 소리도 같이 바꿀 것.

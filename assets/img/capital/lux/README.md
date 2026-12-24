@@ -10,4 +10,5 @@
 - `logo` 제목 · `city-wide` · `city-tall` 대기 화면 · 승패 화면 배경 · `seat` 사람 카드 · `frame` 컴퓨터 상대 테두리 · `crest` 승패 문장
 - 단계 전환: `boom-city` · `heat-city`(전환 배경) · `stage-boom` · `stage-heat`(문장)
 - 중앙은행 회수: `bank-hall`(배경) · `vault-open`(열린 금고) · `vault-door`(닫힌 문, 왼쪽 경첩으로 회전)
-- `tray` 덱 상자(안쪽 네이비 벨벳) — 카드 더미는 CSS 로 그림
+- `deck` 비스듬히 내려다본 카드 더미 여섯 칸(빈 상자 → 가득, `card-back.webp` 를 three.js 로 찍은 것) · `tile-me` · `tile-op` 기록 타일 테(파랑 = 나 · 빨강 = 상대)
+- `tray` 예전 덱 상자(지금은 안 씀)

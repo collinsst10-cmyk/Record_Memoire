@@ -413,9 +413,17 @@
     return out;
   }
   // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
+  //   그림 = 카드 전체가 아니라 그림만 네모 칸에(사용자 2026-12-24 「다른 상업용 게임 잘한거」 — 하스스톤식). 은행에 넣은 카드 = 금화 + 금액, 임대료 = 도시 그림 + 작은 금화
+  function histPic(e) {
+    const C = JJ.capitalCards, c = card(e.card);
+    if (e.type === "bank" || c.kind === "cash") return `<s class="is-coin"><b>$${c.value}</b></s>`;
+    const d = c.kind === "prop" || c.kind === "action" ? C.design(K(), e.card).asset : null;
+    const k = e.color || (c.colors && c.colors !== "*" ? c.colors[0] : null);
+    const src = d || (k ? C.cover(k) : null);
+    return `${src ? `<img src="${src}" alt="" draggable="false">` : `<s class="is-coin"></s>`}${c.kind === "rent" ? `<i class="cap-hist__rent"></i>` : ""}`;
+  }
   function histHtml(g) {
-    // 썸네일 = 카드 그림 부분만 정사각에 가깝게(번호 배지가 카드 금액과 겹치지 않게 — 사용자 2026-12-20 「순서랑 카드 달러랑 다 겹치고」)
-    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</span></li>`).join("")}</ol>
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 3).map((e) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${histPic(e)}</span></li>`).join("")}</ol>
       <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
@@ -678,7 +686,7 @@
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
         ${endBtn(g, myTurn && !p)}${fuse}
-        <span class="cap-deck cap-pile${g.deckCount ? "" : " is-empty"}" data-deck style="--dn:${Math.min(1, g.deckCount / (g.deckSize || 110)).toFixed(3)}" aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
+        <span class="cap-deck cap-pile${g.deckCount ? "" : " is-empty"}" data-deck style="--dk:${g.deckCount ? Math.max(1, Math.min(5, Math.ceil(5 * g.deckCount / (g.deckSize || 110)))) : 0}" aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
         ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>

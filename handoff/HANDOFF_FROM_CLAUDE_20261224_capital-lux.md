@@ -14,6 +14,6 @@
 
 ## 덱 · 공항 · 인프라 3장 (같은 PR, **서버 배포 필요** — capital-core 가 바뀜: Apps Script + Functions)
 - 인프라 3장 세트, 기본형 4장 · 장기전 5장(`capital-core.js` `INFRA_MORE` · `oldInfra` · `groupRow`). 전에 시작한 판(`infra3` 없음)은 2장 세트 그대로. 새 그림 `utility-03`(컨테이너 항만) · `-04`(고속철도).
-- 인천(가운데 관제탑 터미널) · 하네다(붉은 달 앞 비행기) 새 그림 — 둘이 비슷해 보인다는 사용자 의견.
-- 덱: `lux/tray.webp` 상자 + 남은 장수에 따라 얇아지는 더미(`--dn`).
-- 마주 보는 판(`capital-hero.css`, 마지막에 로드): 얼굴 액자 = `.cap-stat` 그대로 모양만 바꿈 · 판 그림 `lux/board-*` · 말풍선 목소리 `assets/audio/capital/voice/`. AGENTS.md 「CAPITAL 마주 보는 판」 참고.
+- 인천(가운데 관제탑 터미널) · 하네다(도쿄만 활주로에 내리는 비행기 — 붉은 달 그림은 「판타지」라 바꿈) 새 그림 — 둘이 비슷해 보인다는 사용자 의견.
+- 덱: `lux/deck.webp` 여섯 칸, 남은 장수에 따라 두께를 고름(`--dk`). 기록: 왼쪽 세로 그림 타일 3장(`histPic`).
+- 마주 보는 판(`capital-hero.css`, 마지막에 로드): 얼굴 액자 = `.cap-stat` 그대로 모양만 바꿈 · 판 그림 `lux/board-*`. AGENTS.md 「CAPITAL 마주 보는 판」 참고.
