@@ -15,6 +15,7 @@
  *        eats.json         맛집탐방 (맛집 · 방문 기록 · 사람별 평가)
  *        diary.json        일기장 (하루 한 사람 한 편의 일기)
  *        gallery.json      우리의 앨범 (앨범 · 사진 한 장씩)
+ *        tradition.json    가족 전통 (연말 가족사진 — 해마다 한 기록 · 사진 한 장씩)
  *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
  *        photobox.json     사진저장(공용 사진 보관함) 목록
  *        knit.json         조안코안 (뜨개 작품 · 작품 종류 · 도안 · 정리본)
@@ -72,7 +73,7 @@ function doPost(e) {
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -92,6 +93,10 @@ function doPost(e) {
       case 'diaryBulk':    return json_({ ok: true, diary: diaryBulk_(p, user) });
       case 'galleryGet':   return json_({ ok: true, gallery: readGallery_() });
       case 'galleryBulk':  return json_({ ok: true, gallery: galleryBulk_(p, user) });
+      case 'traditionGet':    return json_({ ok: true, tradition: readTradition_() });
+      case 'traditionBulk':   return json_({ ok: true, tradition: traditionBulk_(p, user) });
+      case 'traditionPart':   return json_(traditionPart_(p));
+      case 'traditionUpload': return json_(traditionUpload_(p, user));
       case 'weddingGet':   return json_({ ok: true, wedding: readWedding_() });
       case 'weddingBulk':  return json_({ ok: true, wedding: weddingBulk_(p, user) });
       case 'boxGet':       return json_({ ok: true, ...boxView_(), drive: boxDrive_() });
@@ -1451,6 +1456,198 @@ function galleryBulk_(p, user) {
     return doc;
   } finally {
     lock.releaseLock();
+  }
+}
+
+
+/* ---------------------------------------------------------
+ * 가족 전통 (FAMILY TRADITION) — 드라이브 「Record JJ/tradition.json」 에 따로 저장 (traditionVersion 1, 2026-12-24)
+ *   { version: 1, items: { traditions, portraits, photos } }
+ *   - traditions: 전통 하나의 설정 { id: 'portrait', base(기준 사진 id) } — 전통이 늘면 id 가 다른 항목을 더하면 됨
+ *   - portraits: 한 해 = 기록 하나 { id: 'fp-2026', year, cover(대표 사진 id), takenAt, place, people[], story, milestones, shot(촬영을 마침), createdAt }
+ *     id 가 연도로 정해져 두 사람이 동시에 등록해도 한 해에 하나만 생김
+ *   - photos: 사진 한 장 = 항목 하나 { id: 'ft-…', pid: 'fp-2026', orig(원본), view(화면용 2048px), thumb(목록용 480px), name, type, size, viewSize, thumbSize, w, h, hash, taken, order, at }
+ *     사진 항목은 traditionUpload 로만 생김. 파일은 비공개 photos/ 폴더 — 로그인한 두 사람만 api('photos') 로 받음
+ *   - 한 해의 기록을 지우면 그해 사진도 함께. 목록에서 빠진 파일은 휴지통으로(30일 안에 복구 가능). 대표 사진을 바꾸는 것으로는 아무 파일도 지우지 않음
+ *   - 15MB 가 넘는 원본은 8MB 조각(traditionPart)으로 나눠 저장하고 사진 항목의 parts 에 차례대로 적음 — 열 때 브라우저가 이음
+ *   - 촬영 일정은 여기 두지 않고 일정관리의 일정(id 'ft-portrait-2026') 하나만 씀
+ * --------------------------------------------------------- */
+var TRADITION_COLLS_ = ['traditions', 'portraits', 'photos'];
+
+function getTraditionFile_() {
+  const id = props_().getProperty('TRADITION_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('tradition.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('tradition.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('TRADITION_ID', file.getId());
+  return file;
+}
+
+function readTradition_() {
+  let doc;
+  try {
+    doc = JSON.parse(getTraditionFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'tradition.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  TRADITION_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+function writeTradition_(doc, now) {
+  doc.version = 1;
+  doc.updatedAt = now;
+  const text = JSON.stringify(doc);
+  if (text.length > 8000000) throw codeError_('bad_request', '가족 전통 자료가 너무 커요.');
+  getTraditionFile_().setContent(text);
+}
+
+function traditionFileIds_(doc) {
+  const ids = new Set();
+  doc.items.photos.forEach(function (p) { [p.orig, p.view, p.thumb].concat(p.parts || []).forEach(function (id) { if (id) ids.add(String(id)); }); });
+  return ids;
+}
+
+function traditionYear_(pid) {
+  const m = /^fp-(\d{4})$/.exec(String(pid || ''));
+  if (!m || Number(m[1]) < 2026 || Number(m[1]) > 2200) throw codeError_('bad_request', '연도를 확인해 주세요.');
+  return Number(m[1]);
+}
+
+// p: { ops: [{ coll, item, edit? } | { coll: 'portraits'|'photos', id, del: true }] }
+function traditionBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 200) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const isDate = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')); };
+  const str = function (v, n) { return String(v == null ? '' : v).trim().slice(0, n); };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readTradition_(), before = traditionFileIds_(doc), now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || TRADITION_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) {
+        if (o.coll === 'traditions') throw codeError_('bad_request', '지울 수 없는 항목이에요.');
+        const id = String(o.id || '');
+        doc.items[o.coll] = list.filter(function (x) { return x.id !== id; });
+        if (o.coll === 'portraits') doc.items.photos = doc.items.photos.filter(function (x) { return x.pid !== id; });
+        return;
+      }
+      const raw = o.item || {}, id = String(raw.id || ''), item = { id: id };
+      const i = list.findIndex(function (x) { return x.id === id; });
+      if (o.coll === 'traditions') {
+        if (!/^[a-z][a-z-]{1,29}$/.test(id)) throw codeError_('bad_request', '항목 정보를 확인해 주세요.');
+        if ('base' in raw) item.base = str(raw.base, 60);
+      } else if (o.coll === 'portraits') {
+        item.year = traditionYear_(id);
+        if ('cover' in raw) item.cover = str(raw.cover, 60);
+        if ('takenAt' in raw) item.takenAt = isDate(raw.takenAt) ? raw.takenAt : '';
+        if ('place' in raw) item.place = str(raw.place, 60);
+        if ('people' in raw) item.people = (Array.isArray(raw.people) ? raw.people : []).slice(0, 40).map(function (x) { return str(x, 20); }).filter(Boolean);
+        if ('story' in raw) item.story = str(raw.story, 4000);
+        if ('milestones' in raw) item.milestones = str(raw.milestones, 1000);
+        if ('shot' in raw) item.shot = !!raw.shot;
+      } else {
+        if (i < 0) return; // 사진은 traditionUpload 로만 생김 — 그사이 지워진 사진은 되살리지 않음
+        if (typeof raw.order === 'number' && isFinite(raw.order)) item.order = raw.order; // 순서만 고칠 수 있음(파일 id 는 바꾸지 못함)
+      }
+      item.updatedAt = now; item.updatedBy = user.email;
+      if (i >= 0) list[i] = Object.assign({}, list[i], item);
+      else if (!o.edit) { item.createdAt = now; item.createdBy = user.email; list.push(item); }
+    });
+    writeTradition_(doc, now);
+    const after = traditionFileIds_(doc);
+    const gone = Array.from(before).filter(function (id) { return !after.has(id); });
+    if (gone.length) trashFiles_(gone);
+    return doc;
+  } finally { lock.releaseLock(); }
+}
+
+// 15MB 가 넘는 원본의 한 조각. 이름에 사진 hash 를 적어 두어 다시 보내면 이미 있는 조각을 씀
+function traditionPartName_(hash, no, of) { return 'family-portrait-part-' + hash + '-' + no + 'of' + of; }
+function traditionPart_(p) {
+  const int = function (v, max) { return typeof v === 'number' && Math.floor(v) === v && v >= 1 && v <= max; };
+  if (!p || !/^[a-f0-9]{64}$/.test(String(p.hash || '')) || !int(p.of, 13) || !int(p.no, p.of) || !int(p.size, 8388608) || typeof p.data !== 'string' || p.data.length > 11200000) throw codeError_('bad_request', '사진 정보를 확인해 주세요.');
+  const folder = getPhotosFolder_(), name = traditionPartName_(p.hash, p.no, p.of), used = traditionFileIds_(readTradition_()), it = folder.getFilesByName(name);
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed() && f.getSize() === p.size && !used.has(f.getId())) return { ok: true, id: f.getId() }; }
+  if (p.no === 1) { // 올리다 그만둔 지 이틀이 넘은 조각은 휴지통으로
+    const left = [], olds = folder.searchFiles('title contains "family-portrait-part-" and trashed = false');
+    for (let i = 0; i < 200 && olds.hasNext(); i++) { const f = olds.next(); if (!used.has(f.getId()) && /^family-portrait-part-/.test(f.getName()) && Date.now() - f.getDateCreated().getTime() > 2 * 86400000) left.push(f.getId()); }
+    trashFiles_(left);
+  }
+  const bytes = Utilities.base64Decode(p.data);
+  if (bytes.length !== p.size) throw codeError_('bad_file', '사진이 온전히 전송되지 않았어요.');
+  const drive = boxDrive_(true);
+  if (drive && drive.limit && drive.used != null && drive.limit - drive.used < bytes.length + 20 * 1024 * 1024) throw codeError_('quota', '드라이브 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.');
+  const f = folder.createFile(Utilities.newBlob(bytes, 'application/octet-stream', name));
+  if (f.getSize() !== p.size) { trashFiles_([f.getId()]); throw codeError_('server_error', '사진이 온전히 저장되지 않았어요.'); }
+  return { ok: true, id: f.getId() };
+}
+
+// 사진 한 장: 원본 · 화면용 · 목록용 세 파일을 만들고 목록에 올림. 같은 id · 같은 해의 같은 사진(hash)이면 새로 만들지 않음(응답을 못 받아 다시 보내도 한 번만)
+function traditionUpload_(p, user) {
+  const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/heic': 'heic' };
+  if (!p || !/^ft-[\w-]{1,50}$/.test(String(p.id || '')) || !/^[a-f0-9]{64}$/.test(String(p.hash || ''))) throw codeError_('bad_request', '사진 정보를 확인해 주세요.');
+  const year = traditionYear_(p.pid);
+  if (!Object.prototype.hasOwnProperty.call(types, p.type)) throw codeError_('bad_file', '지원하지 않는 사진 형식이에요.');
+  const side = function (v) { return typeof v === 'number' && v >= 1 && v <= 100000 && Math.floor(v) === v; };
+  if (!side(p.w) || !side(p.h)) throw codeError_('bad_request', '사진 크기를 확인해 주세요.');
+  const parts = Array.isArray(p.parts) ? p.parts.map(String) : null;
+  if (parts && (parts.length < 2 || parts.length > 13)) throw codeError_('bad_request', '사진 정보를 확인해 주세요.');
+  (parts ? [] : [['data', 22000000]]).concat([['view', 6000000], ['thumb', 1500000]]).forEach(function (x) {
+    if (typeof p[x[0]] !== 'string' || !p[x[0]] || p[x[0]].length > x[1]) throw codeError_('bad_file', '사진이 비었거나 너무 커요.');
+  });
+  const same = function (doc) { return doc.items.photos.find(function (x) { return x.id === p.id || (x.pid === p.pid && x.hash === p.hash); }); };
+  const already = readTradition_(), old = same(already);
+  const spare = function (doc) { if (!parts) return; const used = traditionFileIds_(doc); trashFiles_(parts.filter(function (id, i) { return !used.has(id) && isPart(id, i); })); }; // 겹친 사진의 남은 조각 정리
+  const isPart = function (id, i) { try { const f = DriveApp.getFileById(id); return !f.isTrashed() && f.getName() === traditionPartName_(p.hash, i + 1, parts.length); } catch (e) { return false; } };
+  if (old) { spare(already); return { ok: true, photo: old, dup: old.id !== p.id, tradition: already }; }
+  let size = 0; // 조각으로 온 원본: 우리가 만든 이 사진의 조각이 차례대로 다 있는지 확인
+  if (parts) {
+    if (!parts.every(isPart)) throw codeError_('bad_request', '원본 조각을 찾지 못했어요. 다시 올려 주세요.');
+    size = parts.reduce(function (n, id) { return n + DriveApp.getFileById(id).getSize(); }, 0);
+    if (size !== p.size) throw codeError_('bad_file', '원본이 온전히 전송되지 않았어요. 다시 올려 주세요.');
+  }
+  const bytes = (parts ? [p.view, p.thumb] : [p.data, p.view, p.thumb]).map(function (b) { return Utilities.base64Decode(b); });
+  const drive = boxDrive_(true), need = bytes.reduce(function (n, b) { return n + b.length; }, 0);
+  if (drive && drive.limit && drive.used != null && drive.limit - drive.used < need + 20 * 1024 * 1024) throw codeError_('quota', '드라이브 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.');
+  const folder = getPhotosFolder_(), made = [];
+  const undo = function () { trashFiles_(made.map(function (f) { return f.getId(); })); };
+  try {
+    const base = 'family-portrait-' + year + '-' + Utilities.getUuid().slice(0, 8);
+    (parts ? [] : [[p.type, '.' + types[p.type]]]).concat([['image/jpeg', '_v.jpg'], ['image/jpeg', '_s.jpg']]).forEach(function (x, i) {
+      const f = folder.createFile(Utilities.newBlob(bytes[i], x[0], base + x[1]));
+      made.push(f);
+      if (f.getSize() !== bytes[i].length) throw codeError_('server_error', '사진이 온전히 저장되지 않았어요.');
+    });
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const doc = readTradition_(), twin = same(doc), now = new Date().toISOString();
+      if (twin) { undo(); spare(doc); return { ok: true, photo: twin, dup: twin.id !== p.id, tradition: doc }; }
+      if (doc.items.photos.length >= 10000) throw codeError_('bad_request', '사진이 너무 많아요.');
+      if (!doc.items.portraits.some(function (x) { return x.id === p.pid; })) doc.items.portraits.push({ id: p.pid, year: year, createdAt: now, createdBy: user.email });
+      const photo = {
+        id: p.id, pid: p.pid, orig: parts ? parts[0] : made[0].getId(), view: made[made.length - 2].getId(), thumb: made[made.length - 1].getId(),
+        name: String(p.name || '').slice(0, 150), type: p.type, size: parts ? size : bytes[0].length, viewSize: bytes[bytes.length - 2].length, thumbSize: bytes[bytes.length - 1].length,
+        w: p.w, h: p.h, hash: p.hash, taken: /^\d{4}-\d{2}-\d{2}$/.test(String(p.taken || '')) ? p.taken : '',
+        order: typeof p.order === 'number' && isFinite(p.order) ? p.order : Date.now(), at: now, createdBy: user.email,
+      };
+      if (parts) photo.parts = parts; // 나눠 저장한 원본 (열 때 이음)
+      if (p.reduced) photo.reduced = true; // 원본이 너무 커서 줄인 사진
+      doc.items.photos.push(photo);
+      writeTradition_(doc, now);
+      return { ok: true, photo: photo, dup: false, tradition: doc };
+    } finally { lock.releaseLock(); }
+  } catch (e) {
+    let listed = true; // 목록 저장까지 끝났는지 다시 확인하고, 남지 않은 파일만 정리
+    try { listed = readTradition_().items.photos.some(function (x) { return x.id === p.id; }); } catch (z) {}
+    if (!listed) undo();
+    throw e;
   }
 }
 

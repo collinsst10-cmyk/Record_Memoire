@@ -33,6 +33,8 @@ JJ.router = (function () {
     { path: "/family/:tab",    view: "family" },
     { path: "/family/story/:id", view: "familyStory" },
     { path: "/wedding",        view: "wedding" },
+    { path: "/tradition",      view: "tradition" },   // FAMILY TRADITION — 가족 전통 (2026-12-24)
+    { path: "/tradition/:tab", view: "tradition" },
     { path: "/diary",          view: "diary" },
     { path: "/diary/:tab",     view: "diary" },
     { path: "/diary/:tab/:part", view: "diary" },   // 달력의 달(2026-12) · 하루 페이지(day/2026-12-05)
