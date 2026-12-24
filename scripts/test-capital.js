@@ -285,7 +285,7 @@ ok("차례 시계는 공격 · 지불 동안 멈추고, 끝나면 적어도 15�
   assert.strictEqual(t.seat, 0);
   assert.ok(t.deadline >= s.now() + C.RULES.resumeMinMs, "다시 갈 때 15초 이상");
 });
-ok("방어 창 10초(+유예): 조기 응답해도 결과 공개 전 공격자 화면 · ver · 손패 수가 그대로 (응답 비공개)", () => {
+ok("「막기」를 누르면 10초를 기다리지 않고 바로 판정 → 곧바로 공격자에게 같은 10초 재방어 창", () => {
   const s = debtGame({ joanNo: 1 });
   const before = stripVol(G(s, J));
   const w = before.pending.window;
@@ -296,18 +296,12 @@ ok("방어 창 10초(+유예): 조기 응답해도 결과 공개 전 공격자 �
   const no = st(s).hands[1].find((id) => card(id).act === "no");
   const r = s.call(O, { op: "cmd", cid: "r1", cmd: { t: "respond", answer: "no", card: no, win: G(s, O).pending.win } });
   assert.ok(!r.error, r.message);
-  assert.strictEqual(G(s, O).pending.window.answer, "no"); // 본인에게는 보임
-  s.at(w.closeAt - 1); // 유예가 끝나기 1ms 전
-  const mid = stripVol(G(s, J));
-  assert.deepStrictEqual(mid, before, "결과 공개 전 공격자 화면에 응답 흔적이 있음");
-  assert.strictEqual(JSON.stringify(G(s, J)).includes('"answer"'), false);
   assert.strictEqual(G(s, J).bank[1].length, 1, "최종 판정 전 자산 이동");
-  s.add(1);
   const after = G(s, J);
   assert.strictEqual(after.pending.kind, "defense");
   assert.strictEqual(after.pending.window.by, 0, "재방어 창은 공격자에게");
   assert.strictEqual(after.pending.window.state, "preparing");
-  assert.strictEqual(after.pending.window.openedAt, w.closeAt, "재방어 창은 첫 판정 시각부터");
+  assert.strictEqual(after.pending.window.openedAt, s.now(), "재방어 창은 누른 시각부터");
   ack(s, J);
   const w2 = G(s, J).pending.window;
   assert.strictEqual(w2.endAt - w2.startAt, D, "재방어도 같은 10초");
@@ -343,7 +337,6 @@ ok("재방어도 「받기」면 바로 끝 → 거래거부 한 번이면 공�
   const s = debtGame({ joanNo: 1, junhoNo: 1 });
   const no = st(s).hands[1].find((id) => card(id).act === "no");
   s.call(O, { op: "cmd", cid: "b1", cmd: { t: "respond", answer: "no", card: no } });
-  s.at(G(s, J).pending.window.closeAt);
   ack(s, J); s.add(20);
   assert.ok(!s.call(J, { op: "cmd", cid: "b2", cmd: { t: "respond", answer: "accept" } }).error);
   const g = G(s, O);
@@ -355,18 +348,13 @@ ok("재방어 반복: 거래거부 ↔ 거래거부 → 최종 판정 후에만 
   const s = debtGame({ joanNo: 2, junhoNo: 1 });
   const nos1 = st(s).hands[1].filter((id) => card(id).act === "no");
   const nos0 = st(s).hands[0].filter((id) => card(id).act === "no");
-  const close = () => G(s, J).pending.window.closeAt;
   s.call(O, { op: "cmd", cid: "n1", cmd: { t: "respond", answer: "no", card: nos1[0] } });
-  s.at(close());
   ack(s, J);
   s.call(J, { op: "cmd", cid: "n2", cmd: { t: "respond", answer: "no", card: nos0[0] } });
-  s.at(close());
   assert.strictEqual(G(s, O).pending.window.by, 1);
   ack(s, O);
   s.call(O, { op: "cmd", cid: "n3", cmd: { t: "respond", answer: "no", card: nos1[1] } });
-  s.at(close() - 1);
-  assert.strictEqual(G(s, J).bank[1].length, 1);
-  s.at(close()); // 조안 두 번째 거래거부 확정 → 준호 창(카드 없음, ACK 도 없음)
+  assert.strictEqual(G(s, J).bank[1].length, 1); // 조안 두 번째 거래거부 확정 → 준호 창(카드 없음, ACK 도 없음)
   s.add(ACK + D + GR); // ACK 없으면 2초 뒤 강제 시작 → 미응답 = 수락 → 거래거부 3번(홀수) → 공격 취소
   const g = G(s, J);
   assert.strictEqual(g.pending, null);
@@ -423,8 +411,8 @@ ok("ACK · 응답 중복은 한 번만 · 다른 사람의 ACK 는 무시 · 응
   s2.add(400);
   const no = st(s2).hands[1].find((id) => card(id).act === "no");
   assert.ok(!s2.call(O, { op: "cmd", cid: "q1", cmd: { t: "respond", answer: "no", card: no } }).error);
-  assert.strictEqual(s2.call(O, { op: "cmd", cid: "q2", cmd: { t: "respond", answer: "accept" } }).error, "already");
-  assert.strictEqual(G(s2, J).pending.window.startAt, T0 + 400);
+  assert.strictEqual(s2.call(O, { op: "cmd", cid: "q2", cmd: { t: "respond", answer: "accept" } }).error, "not_turn");   // 이미 판정돼 공격자 창
+  assert.ok(G(s2, J).log.some((e) => e.type === "defenseStart" && e.startAt === T0 + 400));
 });
 
 ok("마감 직전 입력: 서버 수신이 마감+유예 전이면 인정, 지연돼 그 뒤 도착하면 거절 (기기 클릭 시각은 안 믿음)", () => {
@@ -495,12 +483,10 @@ ok("저장 분리: 공개(pub)에는 손패 · 덱 · 난수 · 응답이 없고
   s.call(O, { op: "cmd", cid: "z", cmd: { t: "respond", answer: "no", card: no } });
   const doc = s.raw(), sp = C.split(doc, s.now()), raw = doc.room.game;
   const pub = JSON.stringify(sp.pub);
-  assert.ok(!/"hand"|"deck"|"rng"|"hands"|"resp"|"answer"|"cids"/.test(pub));
+  assert.ok(!/"hand"|"deck"|"rng"|"hands"|"resp"|"cids"/.test(pub));
   const handIn = (txt, ids) => ids.some((id) => new RegExp(`"hand":\\[[^\\]]*\\b${id}\\b`).test(txt));
   assert.ok(!handIn(JSON.stringify(sp.priv[J.email]), raw.hands[1].filter((id) => !raw.hands[0].includes(id))));
   assert.deepStrictEqual(sp.priv[O.email].hand, raw.hands[1]);
-  assert.strictEqual(sp.priv[O.email].answer, "no");
-  assert.strictEqual(sp.priv[J.email].answer, undefined);
   // pub + priv 를 합치면 예전 화면과 같음
   assert.deepStrictEqual(C.assemble(sp.pub, sp.priv[O.email], O, s.now()), C.roomView(doc, O, s.now()));
 });
@@ -1266,18 +1252,38 @@ ok("LONG · 도시 7종 제한 · 파괴 · 받은 8종째 카드는 손패로",
   const cg=C.create([J,O],5,0,"c","classic");
   assert.ok(C.roomFor(cg,0,"Z"));
 });
+ok("이미 완성한 도시는 한 묶음 더 못 놓음 — 손 · 와일드 옮기기는 거절, 은행은 됨, 뺏은 카드 · 인수한 세트는 손패로",()=>{
+  const {g,a,b,take,set}=longFixture();
+  const put=(s,k,id)=>g.field[s].push({id:"q"+s+k,color:k,cards:[id],house:null,hotel:null,long2:true,shortSet:true});
+  set(a,"A");
+  const w=take(c=>c.kind==="wild"&&c.colors==="AB"); g.hands[a].push(w);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1),/이미 완성한 도시/);
+  C.apply(g,a,{t:"play",as:"prop",card:w,color:"B"},1);
+  assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A"},2),/이미 완성한 도시/);
+  // 인수: 모으던 같은 도시 카드는 손패로, 세트는 판에
+  g.turn.plays=0; set(b,"C");
+  const mineC=take(c=>c.kind==="prop"&&c.color==="C"); 
+  if(mineC!=null) put(a,"C",mineC);
+  const buy=take(c=>c.act==="buyout"); g.hands[a].push(buy);
+  const gid=g.field[b].find(x=>x.color==="C").id;
+  C.apply(g,a,{t:"play",as:"action",card:buy,group:gid},3); C.tick(g,30000);
+  assert.strictEqual(g.field[a].filter(x=>x.color==="C").length,1);
+  assert.ok(C.doneCity(g,a,"C"));
+  if(mineC!=null) assert.ok(g.hands[a].includes(mineC));
+  assert.ok(C.census(g).ok);
+});
 ok("LONG · 같은 색 둘째 묶음도 한 칸 — 판에는 7묶음까지",()=>{
   const {g,a,take,set}=longFixture();
   set(a,"A");
   ["B","C","D","E","F","G"].forEach(k=>{ const id=take(c=>c.kind==="prop"&&c.color===k); g.field[a].push({id:"o"+k,color:k,cards:[id],house:null,hotel:null,long2:true,shortSet:true}); });
   assert.strictEqual(g.field[a].length,7);
-  // A 세트는 완성 → 같은 색 와일드는 새 묶음이 되므로 막힘
+  // A 세트는 완성 → 같은 색 와일드는 못 놓음
   const w=take(c=>c.kind==="wild"&&c.colors==="AB"); g.hands[a].push(w);
   assert.ok(!C.roomFor(g,a,"A",card(w)));
-  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1),/7칸/);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A"},1),/이미 완성한 도시/);
   // 완성 세트 위로 끌어다 놓아도(group) 끼워 넣을 수 없음 · 거절된 명령은 판을 바꾸지 않음
   const full=g.field[a].find(x=>x.color==="A").id, before=JSON.stringify([g.field,g.hands,g.turn.plays]);
-  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A",group:full},1),/7칸/);
+  assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"A",group:full},1),/이미 완성한 도시/);
   assert.throws(()=>C.apply(g,a,{t:"play",as:"prop",card:w,color:"B",group:full},1),/다른 색/);
   assert.strictEqual(JSON.stringify([g.field,g.hands,g.turn.plays]),before);
   C.apply(g,a,{t:"play",as:"prop",card:w,color:"B"},1);   // 미완성 B 에는 들어감
@@ -1285,7 +1291,7 @@ ok("LONG · 같은 색 둘째 묶음도 한 칸 — 판에는 7묶음까지",()=
   assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A",group:"oB"},2),/다른 색/);
   assert.strictEqual(JSON.stringify(g.field),mid);
   assert.strictEqual(g.field[a].length,7);
-  assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A"},2),/7칸/);
+  assert.throws(()=>C.apply(g,a,{t:"arrange",card:w,color:"A"},2),/이미 완성한 도시/);
   assert.strictEqual(g.field[a].length,7);
 });
 ok("세트가 깨져 갈라진 같은 색 묶음은 하나로 합쳐짐",()=>{

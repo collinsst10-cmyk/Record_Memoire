@@ -22,7 +22,7 @@ void main(){
   float side=exp(-max(d,0.)*mix(3.9,4.2,h));
   float edge=smoothstep(.6,1.25,length((u-.5)*vec2(1.9,1.5)));
   float x=clamp(side*(mix(.66,.6,h)+mix(.13,.26,h)*fold)+edge*(.16+.14*fold)+(f-.4)*.12+.03,0.,1.);
-  vec3 g=pal(x,vec3(.043,.062,.150),vec3(.170,.115,.235),vec3(.560,.330,.190),vec3(.960,.740,.400));
+  vec3 g=pal(x,vec3(.035,.075,.170),vec3(.095,.150,.270),vec3(.520,.400,.190),vec3(1.,.860,.520));
   vec3 e=pal(x,vec3(.058,.030,.096),vec3(.250,.036,.150),vec3(.720,.110,.120),vec3(1.,.500,.200));
   vec3 c=mix(g,e,h);
   c+=(n2(gl_FragCoord.xy+fract(t))-.5)/200.;

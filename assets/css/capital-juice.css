@@ -276,3 +276,85 @@
 .cj-vs__p u { margin-top: clamp(4px, 2.4vh, 16px); text-decoration: none; font-family: "Gowun Batang", serif; font-size: clamp(14px, 4.6vh, 22px); }
 .cj-vs__p em { z-index: 1; }
 .cap-play:has(.cj-vs) :is(.cap-offer, .cap-flash) { visibility: hidden; }
+
+/* ---------- 턴 종료(사용자 2026-12-24 「턴이 끝났다는 느낌을 확실히」) — capital-juice.js endTurn ---------- */
+.cj-endturn, .cj-endturn .cj-myturn__in::before { animation-duration: 1300ms; }
+.cj-endturn .cj-myturn__in::before { background: radial-gradient(closest-side, rgba(10, 16, 30, .75), rgba(10, 16, 30, .3) 60%, transparent); }
+.cj-endturn .cj-myturn__plate { width: clamp(240px, 80vh, 520px); background-image: url("../img/capital/lux/plaque-op.webp"); animation: cj-endturn 1300ms cubic-bezier(.2, .9, .3, 1) both; }
+.cj-endturn .cj-myturn__plate b { color: #FFF3D6; text-shadow: 0 2px 0 #3A1710, 0 0 12px rgba(0, 0, 0, .6); }
+@keyframes cj-endturn { 0% { opacity: 0; transform: scale(1.9); } 13% { opacity: 1; transform: scale(.95); } 20% { transform: scale(1.02); } 26%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-9vh) scale(.82); } }
+.cj-endburst { position: absolute; width: 0; height: 0; pointer-events: none; }
+.cj-endburst s { position: absolute; left: calc(var(--w) / -2); top: calc(var(--h) / -2); width: var(--w); height: var(--h); border-radius: 99px; box-shadow: 0 0 0 3px #FFE9A8, 0 0 22px 6px rgba(255, 196, 80, .9), inset 0 0 18px rgba(255, 236, 180, .9); animation: cj-endring 620ms cubic-bezier(.1, .7, .3, 1) both; }
+.cj-endburst s + s { animation-delay: 110ms; animation-duration: 700ms; }
+@keyframes cj-endring { 0% { opacity: 1; scale: .9; } 100% { opacity: 0; scale: 1.9 1.35; } }
+.cj-endburst i { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); border-radius: 50%; background: #FFF3C4; box-shadow: 0 0 8px 3px rgba(255, 180, 60, .9); animation: cj-endspark 640ms cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes cj-endspark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
+.cj-ember { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #FFFBE6, #FFD98A 45%, rgba(255, 160, 50, 0)); box-shadow: 0 0 16px 5px rgba(255, 178, 66, .75); }
+.cj-lit { position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50% 50% 8% 8% / 40% 40% 6% 6%; box-shadow: 0 0 0 3px #FFE9A8, 0 0 34px 12px rgba(255, 200, 90, .85); animation: cj-lit 900ms ease-out both; }
+@keyframes cj-lit { 0% { opacity: 0; scale: .8; } 18% { opacity: 1; scale: 1.04; } 100% { opacity: 0; scale: 1.28; } }
+/* 상대 차례 동안 내 손패는 어둡게 쉬고 있음 — 내 차례가 되면 바로 밝아짐 */
+.cap-play.is-map:has(.cap-end.is-theirs) .cap-hand .cap-card { filter: brightness(.62) saturate(.75); transition: filter 420ms ease; }
+@media (prefers-reduced-motion: reduce) { .cj-endturn .cj-myturn__plate { animation: cj-band 1300ms both; } }
+
+/* ---------- 도시 완성 컷신(사용자 2026-12-24) — capital-juice.js scene. 그 자리에서 풍경이 열렸다가 진열 칸으로 닫힘 ---------- */
+.cap-play > .cj-scene { position: absolute; inset: 0; z-index: 140; overflow: hidden; background: #0A1020; cursor: pointer; clip-path: circle(0 at var(--at)); animation: cj-iris var(--ms) both; }
+@keyframes cj-iris {
+  0% { clip-path: circle(0 at var(--at)); animation-timing-function: cubic-bezier(.5, 0, .2, 1); }
+  17%, 86% { clip-path: circle(125% at var(--at)); }
+  87% { clip-path: circle(125% at var(--to)); animation-timing-function: cubic-bezier(.6, 0, .7, .4); }
+  100% { clip-path: circle(0 at var(--to)); }
+}
+.cj-scene > u { position: absolute; inset: 0; animation: cj-scene-pan var(--ms) cubic-bezier(.15, .6, .3, 1) both; }
+.cj-scene > u > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+@keyframes cj-scene-pan { from { transform: scale(1.32); filter: brightness(1.7); } 22% { filter: brightness(1); } to { transform: scale(1.02); filter: brightness(1); } }
+.cj-scene__shade { position: absolute; inset: 0; background: linear-gradient(transparent 26%, rgba(8, 12, 26, .3) 48%, rgba(8, 12, 26, .88) 92%); animation: cj-scene-rise var(--ms) both; }
+.cj-scene__in { position: absolute; left: 0; right: 0; bottom: 7%; display: grid; justify-items: center; color: #FFF6DC; }
+.cj-scene__in small { font: 600 clamp(13px, 4.2vh, 24px) / 1.2 Paperlogy, sans-serif; letter-spacing: .3em; text-indent: .3em; color: #FFE6A4; text-shadow: 0 1px 6px #000; animation: cj-scene-rise var(--ms) both; }
+.cj-scene__in > b { font: 700 clamp(48px, 19vh, 128px) / 1.16 Paperlogy, sans-serif; letter-spacing: .08em; text-indent: .08em; color: transparent; background: linear-gradient(#FFFDF0 22%, #FFE08C 54%, #E9A53A 86%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 rgba(40, 18, 4, .75)) drop-shadow(0 6px 22px rgba(0, 0, 0, .7)); animation: cj-scene-name var(--ms) cubic-bezier(.16, .9, .3, 1) both; }
+.cj-scene__in > span { display: flex; gap: clamp(8px, 2.6vh, 18px); margin-top: 1.2vh; animation: cj-scene-rise var(--ms) both; }
+.cj-scene__in > span > i { position: relative; width: clamp(38px, 13.5vh, 84px); aspect-ratio: 1; border-radius: 50%; background: rgba(8, 14, 30, .72); box-shadow: inset 0 0 0 2px rgba(233, 199, 120, .55), 0 3px 8px rgba(0, 0, 0, .6); }
+.cj-scene__in > span > i.is-on { background: linear-gradient(135deg, #FFF0B8, #C08A2C 55%, #F3D47C); box-shadow: 0 0 0 1px #4A3010, 0 4px 10px rgba(0, 0, 0, .7); }
+.cj-scene__in > span img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: cover; border-radius: 50%; }
+.cj-scene__in > span > i.is-new { animation: cj-scene-stamp 460ms cubic-bezier(.6, 0, .9, .5) 780ms both; }
+.cj-scene__in > span > i.is-new::after { content: ""; position: absolute; inset: -6%; border-radius: 50%; box-shadow: 0 0 0 3px #FFF1C0, 0 0 26px 10px rgba(255, 205, 100, .9); animation: cj-lit 1100ms ease-out 1170ms both; }
+@keyframes cj-scene-stamp { 0% { opacity: 0; transform: scale(3.4) rotate(-14deg); } 40% { opacity: 1; } 84% { transform: scale(.9); animation-timing-function: ease-out; } 100% { transform: none; } }
+@keyframes cj-scene-rise { 0%, 14% { opacity: 0; } 24%, 84% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes cj-scene-name { 0%, 13% { opacity: 0; transform: translateY(24%) scale(.9); } 27%, 84% { opacity: 1; transform: none; } 90%, 100% { opacity: 0; } }
+.cj-scene.is-op > u > img { filter: saturate(.8) brightness(.86); }
+
+/* ---------- 매치포인트(사용자 2026-12-24) ---------- */
+.cj-match { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; z-index: 3; }
+.cj-match > i { position: absolute; inset: 0; background: radial-gradient(60% 75% at 50% 45%, rgba(20, 8, 4, .55), rgba(6, 4, 8, .93)); animation: cj-band 2500ms both; }
+.cj-match > img { position: relative; width: clamp(130px, 50vh, 330px); filter: drop-shadow(0 0 26px rgba(255, 190, 80, .6)) drop-shadow(0 12px 16px rgba(0, 0, 0, .7)); animation: cj-match-crest 2500ms both; }
+.cj-match > b { position: relative; margin-top: -.12em; font: 700 clamp(36px, 14.5vh, 98px) / 1.2 Paperlogy, sans-serif; letter-spacing: .06em; text-indent: .06em; color: transparent; background: linear-gradient(#FFFBEA 20%, #FFE08C 52%, #E9A53A 86%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 rgba(40, 14, 2, .8)); animation: cj-match-text 2500ms both; }
+.cj-match.is-op > b { background-image: linear-gradient(#FFF1E4 20%, #FF9E78 52%, #D8321E 88%); }
+.cj-match > em { position: relative; font: 600 clamp(14px, 4.4vh, 26px) / 1.3 Paperlogy, sans-serif; color: #FFF6DC; text-shadow: 0 2px 8px #000; animation: cj-match-text 2500ms both; }
+@keyframes cj-match-crest { 0%, 11% { opacity: 0; transform: scale(3); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 25.5% { opacity: 1; transform: scale(.92); animation-timing-function: ease-out; } 31% { transform: scale(1.04); } 37%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-8vh) scale(.8); } }
+@keyframes cj-match-text { 0%, 25% { opacity: 0; transform: scale(1.25); } 34%, 84% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* 매치포인트 동안 판: 마지막 빈 칸이 부르듯 빛나고 · 그 사람 액자가 달아오르고 · 가운데 글자가 커짐 · 상대 매치포인트면 화면 가장자리가 붉게 뜀 */
+.cap-play.is-map.is-mp-me .cap-stat--me .cap-stat__bar i:last-child:not(.is-on), .cap-play.is-map.is-mp-op .cap-stat--op .cap-stat__bar i:last-child:not(.is-on) { animation: cj-mp-slot 1.3s ease-in-out infinite; }
+@keyframes cj-mp-slot { 0%, 100% { box-shadow: inset 0 0 0 2px #E9C778, 0 0 4px 0 rgba(255, 205, 100, .4); } 50% { box-shadow: inset 0 0 0 2.5px #FFF3C4, inset 0 0 14px rgba(255, 215, 120, .8), 0 0 18px 6px rgba(255, 205, 100, .95); } }
+.cap-play.is-map.is-mp-me .cap-stat--me::before, .cap-play.is-map.is-mp-op .cap-stat--op::before { opacity: 1; animation: cj-mp-aura 1.3s ease-in-out infinite; }
+.cap-play.is-map.is-mp-op .cap-stat--op::before { background: radial-gradient(closest-side, rgba(255, 96, 60, .95), rgba(225, 40, 30, .4) 62%, transparent); }
+@keyframes cj-mp-aura { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: 1; scale: 1.1; } }
+.cap-play.is-map:is(.is-mp-me, .is-mp-op) .cap-tbl__line span { font-size: 1.45em; font-weight: 700; color: #FFE7A2; text-shadow: 0 0 12px rgba(255, 200, 90, .9), 0 2px 3px #000; }
+.cap-play.is-map.is-mp-op .cap-tbl__line span { color: #FFC2A8; text-shadow: 0 0 12px rgba(255, 80, 50, .95), 0 2px 3px #000; }
+.cap-play.is-mp-op > .cj::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 clamp(30px, 11vh, 80px) rgba(190, 30, 24, .75); animation: cj-mp-edge 1.3s ease-in-out infinite; }
+.cap-play.is-mp-me > .cj::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 clamp(26px, 9vh, 70px) rgba(255, 196, 84, .6); animation: cj-mp-edge 1.3s ease-in-out infinite; }
+@keyframes cj-mp-edge { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  .cap-play > .cj-scene, .cj-scene *, .cj-match * { animation: none !important; clip-path: none; }
+  .cj-scene__in > span > i.is-new::after { display: none; }
+  .cap-play.is-map .cap-stat::before, .cap-play.is-map .cap-stat__bar i, .cap-play > .cj::after { animation: none !important; }
+}
+
+/* ---------- 부드러운 전환(사용자 2026-12-24 「뚝뚝 끊기는 느낌보다 부드럽게」) ---------- */
+.cap-play > .cap-leave { position: absolute; inset: 0; z-index: 60; background: none; pointer-events: none; }
+.cap-leave > * { pointer-events: none !important; }
+.cap-leave::before, .cap-leave::after { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .cap-play .cap-play__main > .cap-flash { animation: cj-in 260ms cubic-bezier(.2, .8, .3, 1); }
+  .cap-play .cap-play__main > .cap-aim { animation: cj-in 220ms cubic-bezier(.2, .8, .3, 1); }
+  .cap-tok { transition: opacity 200ms ease; }
+}
+@keyframes cj-in { from { opacity: 0; translate: 0 10px; } }

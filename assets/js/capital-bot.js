@@ -139,7 +139,7 @@ var CapitalBot = (function () {
       if (act === 'buyout') v.field[op].forEach(function (g) {
         if (!full(v, g)) return;
         var th = v.field[op].filter(function (x) { return x !== g; }), mi = copy(v.field[me]);
-        if (C.slotFree(v, me)) mi.push(g);
+        if (!C.doneCity(v, me, g.color)) { mi = mi.filter(function (x) { return x.color !== g.color; }); if (mi.length < v.field[me].length || C.slotFree(v, me)) mi.push(g); }
         attack(gain(v, lv, mi, th) + 2, hold * 0.6, { t: 'play', card: id, as: 'action', group: g.id }, 'buyout');
       });
       if (act === 'demolish' && !C.firstShield(v, op)) v.field[op].forEach(function (g) {
@@ -149,7 +149,7 @@ var CapitalBot = (function () {
       });
     });
     // 장기전 7종 제한: 손에 놓을 곳 없는 부동산이 있으면 가장 값 없는 도시를 파괴해 자리를 냄
-    if (v.mode === 'long' && v.hand.some(function (id) { var c = card(id); return c.kind === 'prop' && !C.placeable(v, me, c); })) v.field[me].forEach(function (g) {
+    if (v.mode === 'long' && !C.slotFree(v, me) && v.hand.some(function (id) { var c = card(id); return c.kind === 'prop' && !C.doneCity(v, me, c.color) && !C.placeable(v, me, c); })) v.field[me].forEach(function (g) {
       if (full(v, g) || g.cards.length > 1) return;
       var rest = v.field[me].filter(function (x) { return x !== g; });
       add(board(v, rest) - board(v, v.field[me]) + 2, { t: 'raze', group: g.id }, 'raze');

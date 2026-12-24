@@ -134,6 +134,34 @@
     const p = play(), end = p && p.querySelector(".cap-end");
     if (end && !calm()) end.animate([{ filter: "none" }, { filter: "brightness(1.6) drop-shadow(0 0 16px rgba(243,205,78,.95))", offset: 0.3 }, { filter: "brightness(1.25) drop-shadow(0 0 10px rgba(243,205,78,.7))", offset: 0.6 }, { filter: "none" }], { duration: 1400, delay: 500, easing: "ease-in-out" });
   }
+  /* 턴 종료(사용자 2026-12-24 「턴이 끝났다는 느낌을 확실히 · 효과음」): 누르는 순간 명판에서 금빛이 터지고
+   * 불씨가 상대 얼굴로 날아가 켜짐(차례가 건너감) + 가운데 「턴 종료」 문장. 내 손패가 어두워지는 것은 CSS(.cap-end.is-theirs) */
+  let endAt = 0;
+  function endTurn(g) {
+    endAt = Date.now();
+    const op = g.players[1 - g.me], ends = g.economy && (g.economy.last != null || g.economy.remaining != null);   // 이 턴으로 경기가 끝날 수도 있으면 다음 차례를 말하지 않음
+    put("cj-myturn cj-endturn", `<span class="cj-myturn__in"><span class="cj-myturn__plate"><b>턴 종료</b>${op && !ends ? `<em>${esc(op.name)} 차례로</em>` : ""}</span></span>`, 1300);
+    sound("endturn"); buzz([18, 40, 26]);
+    const a = rectOf(".cap-end"), b = rectOf(".cap-stat--op .cap-hero__fr"), l = layer();
+    if (!a || !b || !l || calm()) return;
+    const lr = l.getBoundingClientRect(), ax = a.left - lr.left + a.width / 2, ay = a.top - lr.top + a.height / 2, bx = b.left - lr.left + b.width / 2, by = b.top - lr.top + b.height / 2;
+    put("cj-endburst", Array.from({ length: 14 }, (_, i) => `<i style="--a:${(i / 14 * 360 + Math.random() * 16).toFixed(0)}deg;--d:${(a.height * (0.55 + Math.random() * 0.5)).toFixed(0)}px;--s:${(3 + Math.random() * 4).toFixed(1)}px"></i>`).join("") + "<s></s><s></s>", 900, `left:${ax}px;top:${ay}px;--w:${a.width}px;--h:${a.height}px`);
+    shake(0.55);
+    // 불씨 + 꼬리: 판 안쪽으로 휘어 상대 얼굴로
+    const cx = (ax + bx) / 2 - (ax - bx) * 0.05, cy = Math.max(ay, by) + 10, F = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12, u = 1 - t; F.push([u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by]); }
+    for (let k = 0; k < 9; k++) {
+      const d = document.createElement("i");
+      d.className = "cj-ember"; l.appendChild(d);
+      const s = 1 - k * 0.09;
+      d.animate(F.map(([x, y], i) => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s})`, opacity: i === 0 ? 0 : 1 - k * 0.1 })), { duration: 520, delay: 150 + k * 17, easing: "cubic-bezier(.5, 0, .6, 1)", fill: "both" }).onfinish = () => d.remove();
+    }
+    setTimeout(() => {
+      put("cj-lit", "", 900, `left:${bx}px;top:${by}px;width:${b.width}px;height:${b.height}px`);
+      const pic = play() && play().querySelector(".cap-stat--op .cap-stat__who");
+      if (pic) pic.animate([{ filter: "none", scale: "1" }, { filter: "brightness(1.55)", scale: "1.07", offset: 0.25 }, { filter: "none", scale: "1" }], { duration: 560, easing: "ease-out" });
+    }, 660);
+  }
   /* 상대가 뽑을 때: 뒷면 카드가 덱 칸에서 나와 상대 얼굴 옆 큰 뒷면 줄 끝에 한 장씩 꽂힘 — 꽂힐 때까지 그 장은 비워 둠 */
   function oppDraw(n) {
     const p = play(), a = rectOf(".cap-deck__ico") || rectOf(".cap-deck"), l = layer();
@@ -343,7 +371,7 @@
       case "firstReveal": versus(g, e); break;
       case "turn":
         if (e.seat === me) myTurn(e.n);
-        else banner({ t: `${g.players[e.seat] ? g.players[e.seat].name : "상대"} 차례`, cls: "is-op is-quiet", ms: 900 });
+        else if (Date.now() - endAt > 4000) endTurn(g);   // 시간이 다 돼 저절로 넘어감 — 단추를 눌렀으면 그때 이미 보여 줌
         break;
       case "draw":
         if (e.seat !== me) oppDraw(e.n || 1);
@@ -365,7 +393,7 @@
         break;
       case "bank": {
         const v = K().CARDS[e.card].value, now = K().balance(g, e.seat);
-        float(`${side(g, e.seat)} [data-bank]`, `+$${v}`);
+        later(e.seat === me ? 0 : 1100, () => float(`${side(g, e.seat)} [data-bank]`, `+$${v}`));
         if (g.economy) roll(`${side(g, e.seat)} .cap-stat__cash b`, now - v, now);
         break;
       }
@@ -380,7 +408,7 @@
         later(1150, () => slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2));
         break;
       case "lastTurn":   // 장기전: 5세트를 채워도 상대 한 턴을 기다림(판이 끝나는 순간의 띠보다 먼저)
-        slam("마지막 턴", e.seat === me ? "이번만 지키면 승리" : "지금 뒤집어야 해요", e.seat === me ? "gain" : "hurt", 2.2);
+        later(SCENE_MS + 300, () => slam("마지막 턴", e.seat === me ? "이번만 지키면 승리" : "지금 뒤집어야 해요", e.seat === me ? "gain" : "hurt", 2.2));
         break;
       case "raze":
         slam("도시 파괴", e.color ? K().COLORS[e.color].name : "", "", 1.2);
@@ -413,10 +441,57 @@
   window.addEventListener("capital:fx", onFx);
 
   /* ---------- 세트 완성 알아채기 (화면이 판을 그릴 때마다) ---------- */
+  // 도시 완성 컷신 (사용자 2026-12-24 「도시 완성했을때 더 성취감 있게 · 컷신같은 느낌」):
+  // 방금 완성한 메달 자리에서 그 도시의 풍경이 화면 가득 열림 → 천천히 뒤로 물러나며 도시 이름 → 모은 도시 줄에 새 메달이 쿵 · 금가루 → 진열 칸으로 빨려 들어가며 닫힘.
+  // 누르면 바로 닫힘(기다리게 하지 않음). 그림 assets/img/capital/scene/ — 한 장 남은 도시가 생기면 미리 받아 둠.
+  let answering = false;   // 막을지 고르는 동안(10초)에는 컷신이 화면을 가리지 않음
+  const SCENE_MS = 3300, SCENE_OP = 2300;
+  const sceneArt = (c) => `assets/img/capital/scene/${JJ.capitalCards.slug(c)}.webp`;
+  const warm = {};
+  function preload(g) {
+    if (!JJ.capitalCards || !JJ.capitalCards.slug) return;
+    g.field.forEach((f) => f.forEach((x) => { if (x.color && !x.complete && !warm[x.color]) { const im = warm[x.color] = new Image(); im.src = sceneArt(x.color); } }));
+  }
+  function scene(g, s, c, name, who, next) {
+    const l = play();
+    if (!l || !JJ.capitalCards.slug) return;
+    amb("city", 200);
+    const mine = s === g.me, ms = mine ? SCENE_MS : SCENE_OP, need = K().modeOf(g).setsToWin, cs = g.sets[s].slice(0, need);
+    const L = l.getBoundingClientRect(), at = rectOf(`${mine ? ".cap-mine" : ".cap-opp"} .cap-grp[data-c="${c}"]`), to = rectOf(`${mine ? ".cap-stat--me" : ".cap-stat--op"} .cap-stat__bar i:nth-child(${Math.max(1, cs.indexOf(c) + 1)})`);
+    const P = (r) => (r ? `${(r.left - L.left + r.width / 2).toFixed(0)}px ${(r.top - L.top + r.height / 2).toFixed(0)}px` : "50% 50%");
+    l.querySelectorAll(":scope > .cj-scene").forEach((x) => x.remove());
+    const el = document.createElement("div");
+    el.className = `cj-scene${mine ? "" : " is-op"}`; el.setAttribute("role", "status");
+    el.setAttribute("style", `--ms:${ms}ms;--at:${P(at)};--to:${P(to)}`);
+    el.innerHTML = `<u><img src="${sceneArt(c)}" alt=""></u><i class="cj-scene__shade"></i><div class="cj-scene__in"><small>${mine ? "도시 완성" : `${esc(who)} · 도시 완성`}</small><b>${esc(name)}</b><span>${Array.from({ length: need }, (_, i) => cs[i] ? `<i class="is-on${cs[i] === c ? " is-new" : ""}"><img src="${esc(JJ.capitalCards.cover(cs[i]))}" alt=""></i>` : "<i></i>").join("")}</span></div>`;
+    l.appendChild(el);
+    sound(mine ? "scene" : "warn"); if (mine) buzz([20, 60, 20]);
+    const end = () => { if (el.isConnected) { el.remove(); if (next) next(); } };
+    if (calm()) { setTimeout(end, 1600); return; }
+    if (mine) {
+      if (JJ.capitalFx && JJ.capitalFx.burst) JJ.capitalFx.burst(el, "boom", { at: 1150, x: 0.5, y: 0.74, n: 120, rain: 60, life: ms - 100 });
+      setTimeout(() => { if (el.isConnected) { shake(1); buzz([40, 30, 70]); } }, 1150);
+    }
+    const t = setTimeout(end, ms);
+    el.addEventListener("click", (ev) => { ev.stopPropagation(); clearTimeout(t); el.style.pointerEvents = "none"; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish = end; });
+  }
+  // 매치포인트 (사용자 2026-12-24 「더 매치포인트 느낌 나게」): 북소리 두 번에 판이 어두워지고 문장이 내려꽂힘. 그 뒤로는 CSS(.is-mp-me · .is-mp-op)가 긴장감을 이어 감
+  function matchPoint(g, s, who) {
+    if (!play()) return;
+    const mine = s === g.me;
+    const el = put(`cj-match${mine ? "" : " is-op"}`, `<i></i><img src="assets/img/capital/lux/crest-mp.webp" alt=""><b>매치포인트</b><em>${mine ? "도시 하나만 더 완성하면 승리" : `${esc(who)}, 도시 하나만 남았어요`}</em>`, 2500);
+    sound("match"); buzz([40, 260, 40, 280, 120]);
+    if (calm() || !el) return;
+    if (JJ.capitalFx && JJ.capitalFx.burst) JJ.capitalFx.burst(el, mine ? "boom" : "heat", { at: 640, x: 0.5, y: 0.4, n: 90, rain: 0, life: 2300 });
+    setTimeout(() => shake(1.8), 640);
+  }
   function see(g) {
     if (!g || !g.sets) { seen = null; return; }
     const now = [g.sets[0].slice(), g.sets[1].slice()];
     const pl = play(), near = K().modeOf(g).setsToWin - 1, live = g.phase === "play";
+    if (live) preload(g);
+    answering = !!(g.pending && g.pending.kind === "defense" && (g.pending.window ? g.pending.window.by : g.pending.to) === g.me);
+    if (answering && pl) pl.querySelectorAll(".cj-scene, .cj-match").forEach((x) => x.remove());
     if (pl) { layer(); pl.classList.toggle("is-mp-me", live && now[g.me].length === near); pl.classList.toggle("is-mp-op", live && now[1 - g.me].length === near); }
     const look = !!(pl && g.phase === "over" && endView && endView.id === g.id && endView.stage === "board");
     if (pl) { pl.classList.toggle("is-gameset", look); pl.classList.toggle("is-gs-me", look && g.winner === g.me); pl.classList.toggle("is-gs-op", look && g.winner !== g.me); }
@@ -428,15 +503,10 @@
       const fresh = now[s].filter((c) => prev[s].indexOf(c) < 0);
       if (!fresh.length) return;
       const mine = s === g.me, name = K().COLORS[fresh[0]].name, left = need - now[s].length;
-      amb("city", 200);   // 도시를 완성하면 판 오른쪽 위 도시에 불이 켜짐
       fresh.forEach((c) => ring(`${mine ? ".cap-mine" : ".cap-opp"} .cap-grp.is-full[data-c="${c}"]`, "gold"));   // 손맛 v6.7.4: 세트 완성 금빛 고리
       const who = g.players[s] ? g.players[s].name : "";
-      banner({
-        c: fresh[0], cls: mine ? "is-set" : "is-set is-op", snd: mine ? "" : "warn", ms: 1700,
-        t: left === 1 ? "MATCH POINT" : mine ? `${name} 세트 완성` : `${who} · ${name} 세트 완성`,
-        s: left === 1 ? (mine ? `${name} 완성 · 승리까지 한 세트!` : `${who} ${name} 완성 · 한 세트 남았어요`) : "",
-      });
-      if (!mine && left === 1) buzz([30, 60, 30]);
+      const wait = mine ? 420 : 1150;   // 카드가 자리에 앉은 다음에(상대 카드는 손에서 날아오는 시간만큼 더)
+      setTimeout(() => { if (!answering) scene(g, s, fresh[0], name, who, left === 1 ? () => { if (!answering) matchPoint(g, s, who); } : null); }, calm() ? 0 : wait);
     });
   }
 
@@ -525,7 +595,7 @@
     EMOTES,
     bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
-    see, overHtml, land,
+    see, overHtml, land, endTurn,
     faceOf,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
   };

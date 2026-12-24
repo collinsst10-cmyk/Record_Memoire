@@ -142,6 +142,14 @@
     land: (b) => { hit(PLACE, 0.6, 0, 0.92, b); hit("thud", 0.16, 0, 1.35, b); },   // 손패에 묵직하게 착지
     grab: (b) => hit("grab", 0.28, 0, 1.3, b),                                   // 손패 카드를 집음
     clunk: (b) => { hit(HEAVY, 0.55, 0, 0.8, b); hit("latch", 0.45, 0.02, 0.85, b); },   // 턴 종료 명판 누름: 묵직한 철컥
+    // 턴 종료(사용자 2026-12-24 「턴이 끝났다는 느낌을 확실히」): 자물쇠가 잠기는 철컥 + 묵직한 쿵 → 건너가는 휙 → 상대 쪽에서 낮은 종
+    endturn: (b) => { hit(HEAVY, 0.85, 0, 0.72, b); hit("latch", 0.7, 0.03, 0.8, b); hit("thud", 0.5, 0.05, 0.7, b); hit("metal", 0.22, 0.06, 0.7, b); hit(SLIDE, 0.5, 0.2, 0.7, b); hit("bell", 0.5, 0.64, 0.72, b); hit(WOOD, 0.35, 0.64, 0.8, b); },
+    // 도시 완성 컷신: 문이 열리는 휙 → 울리는 종 · 현판 쿵 → 징글 · 동전 / 매치포인트: 낮은 북 두 번 → 종
+    scene: (b) => { hit(SLIDE, 0.6, 0, 0.6, b); hit("bell", 0.6, 0.25, 1, b); hit("jingle-set", 0.8, 0.5, 1, b); hit(HEAVY, 0.9, 1.15, 0.75, b); hit("metal", 0.3, 1.16, 0.9, b); hit("bell", 0.45, 1.2, 1.35, b); hit(CHIPS, 0.4, 1.35, 1.1, b); hit("coins-in", 0.4, 1.5, 1, b); },
+    match: (b) => { hit("thud", 0.9, 0, 0.6, b); hit(HEAVY, 0.7, 0, 0.6, b); hit("thud", 0.9, 0.3, 0.6, b); hit(HEAVY, 1, 0.62, 0.62, b); hit("metal", 0.4, 0.63, 0.7, b); hit("bell", 0.7, 0.66, 0.6, b); },
+    // 받을 카드 고르기 · 풀기
+    keep: (b) => { hit(PLACE, 0.8, 0, 0.95, b); hit(CLINK, 0.3, 0.02, 1.2, b); hit("glass", 0.32, 0.05, 1.12, b); },
+    unkeep: (b) => { hit(SLIDE, 0.5, 0, 0.8, b); hit(PLACE, 0.35, 0.08, 0.8, b); },
     coinTick: (b) => hit(CLINK, 0.22, 0, 1.2 + Math.random() * 0.15, b),          // 동전 하나 도착: 짤랑
     impact: (b) => { hit("thud", 0.5, 0, 0.85, b); hit(HEAVY, 0.28, 0, 1.15, b); },   // 공격이 명판에 맞음
   };
@@ -185,7 +193,7 @@
     reserveBell: "turn", reserveMetal: "coin",
     steal: "release", build: "place", block: "coin", hit: "nope", bank: "coin", pay: "coin", payIn1: "coin", payIn2: "coin", payOut1: "coin", payOut2: "coin",
     plaque: "place", start: "turn", pop: "pick", warn: "lose", reshuffle: "pick", cash: "coin", bankOp: "coin",
-    whoosh: "release", land: "place", grab: "pick", clunk: "place", coinTick: "coin", impact: "nope" };
+    whoosh: "release", land: "place", grab: "pick", clunk: "place", coinTick: "coin", impact: "nope", endturn: "turn", scene: "set", match: "warn", keep: "place", unkeep: "release" };
 
   // 같은 소리가 한꺼번에 겹치지 않게(다시 그리기 · 이벤트가 같이 올 때)
   const last = {};
