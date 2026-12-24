@@ -104,9 +104,28 @@ button.site-nav__link {
 
 .menu-sheet__grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-top: 10px; }
 .menu-sheet__item { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0; border-radius: 14px; font-size: .75rem; text-align: center; white-space: nowrap; letter-spacing: -.01em; }
+/* 메뉴 아이콘(index.html 의 #mi-…, <use> 안은 바깥 선택자가 닿지 않아 클래스 하나로만): mi-b 몸 · d 안쪽 선 · f 안쪽 면 · n 네이비 면 · y/yl 버터 · t 비껴 깔린 버터 · l 바깥 선 */
+.mi-set { position: absolute; }
+.icon.mi { stroke: none; fill: none; --mi-b: #fff; --mi-u: #fff; --mi-d: var(--navy); --mi-t: var(--buttercup-sky); }
+[class^="mi-"] { stroke-linecap: round; stroke-linejoin: round; transition: fill 200ms var(--motion-ease), stroke 200ms var(--motion-ease); }
+.mi-t { fill: var(--mi-t); }
+.mi-b { fill: var(--mi-b); stroke: var(--navy); stroke-width: 1.5; }
+.mi-u { fill: var(--mi-u); stroke: var(--navy); stroke-width: 1.5; }
+.mi-p { fill: #fff; stroke: var(--navy); stroke-width: 1.5; }
+.mi-n { fill: var(--navy); }
+.mi-l { fill: none; stroke: var(--navy); stroke-width: 1.6; }
+.mi-d { fill: none; stroke: var(--mi-d); stroke-width: 1.4; }
+.mi-g { fill: none; stroke: #fff; stroke-width: 1.4; }
+.mi-f, .mi-f > * { fill: var(--mi-d); }
+.mi-k, .mi-k > * { fill: var(--navy); }
+.mi-y { fill: var(--sunwashed); }
+.mi-yl { fill: var(--sunwashed); stroke: var(--navy); stroke-width: 1.4; }
+.mi-h { fill: #fff; stroke: #fff; stroke-width: 4; }
+.is-tab .icon.mi { --mi-u: var(--cloud-puff); --mi-b: var(--navy); --mi-d: var(--cloud-puff); --mi-t: var(--sunwashed); }
+.menu-sheet__item .icon.mi { padding: 9px; }
 .menu-sheet__item .icon { width: 44px; height: 44px; padding: 11px; box-sizing: border-box; border-radius: 50%; background: var(--calm-sunk, #F4F4F1); color: var(--navy); }
 .menu-sheet a.menu-sheet__item.is-active { color: var(--navy); font-weight: var(--fw-5); }
-.menu-sheet__item.is-active .icon { background: var(--navy); color: var(--cloud-puff); }
+.menu-sheet__item.is-active .icon { background: var(--buttercup-sky); }
 
 /* 시트는 아래에서 올라오고 안의 칸은 차례로 (공통 팝업의 작은 확대 대신) */
 dialog.menu-sheet { opacity: 1; scale: 1; translate: 0 calc(100% + 24px); transition: translate 340ms var(--motion-ease), display 340ms allow-discrete, overlay 340ms allow-discrete; }
@@ -131,7 +150,8 @@ dialog.menu-sheet.is-drag { transition: none; }
 
 /* ---------- 모바일 하단 탭바: 아래에 띄운 둥근 막대 (사용자 2026-12-24 「하단메뉴 재정비하자」 · 화면 폭 네모 막대는 「네모진거는 너무 별로」) ----------
    「가운데 메인 버튼 하나, 누르면 여러 메뉴 · 좌우로 2개씩 일정, 기록, PLAY, 여행」 — 가운데(.tabbar__main)는 로고 버튼으로 전체 메뉴를 엶.
-   기록 · 여행은 누르면 위로 작은 고르기(.tabbar__pop)가 뜸. 네이비 알약은 아이콘 뒤에만, 몇 번째 칸인지는 nav-menu.js 의 --tab
+   기록 · 여행은 누르면 위로 작은 고르기(.tabbar__pop)가 뜸. 칸에는 아이콘만(이름은 화면 읽기용 — 사용자 「아래 설명하는 글은 없애」). 고른 칸은 아이콘이 네이비로 채워지고
+   금빛 점(.tabbar__glider)이 그 아래로 미끄러짐, 몇 번째 칸인지는 nav-menu.js 의 --tab
    막대 높이 = --tabbar-h, 비워 두는 자리 = --tabbar-h + 8px + 아래 안전 영역 — 본문 · 영역 높이 계산(--pg-bottom · --sd-gap-bottom)과 같은 값이라 함께 바꿀 것 */
 @media (max-width: 880px) {
   nav.tabbar {
@@ -164,13 +184,13 @@ dialog.menu-sheet.is-drag { transition: none; }
   }
   .tabbar__glider {
     position: absolute;
-    top: 8px; left: var(--side);
+    top: 51px; left: var(--side);
     width: calc((100% - 2 * var(--side) - var(--mid)) / 4);
-    height: 30px;
+    height: 5px;
     transform: translateX(calc(var(--tab, 0) * 100% + clamp(0, var(--tab, 0) - 2, 1) * (var(--mid) - 100%)));
     transition: transform 360ms var(--motion-ease), opacity var(--motion-menu) var(--motion-ease);
   }
-  .tabbar__glider::before { content: ""; position: absolute; inset: 0 auto; left: 50%; width: 48px; margin-left: -24px; border-radius: 15px; background: var(--navy); }
+  .tabbar__glider::before { content: ""; position: absolute; inset: 0 auto; left: 50%; width: 5px; margin-left: -2.5px; border-radius: 50%; background: #E3B23C; }
   nav.tabbar:not([data-on]) .tabbar__glider { opacity: 0; }
   nav.tabbar .tabbar__item {
     flex: 1 1 0;
@@ -178,7 +198,7 @@ dialog.menu-sheet.is-drag { transition: none; }
     justify-content: flex-start;
     gap: 5px;
     min-width: 0; min-height: 0;
-    padding: 8px 0 0; border: 0;
+    padding: 13px 0 0; border: 0;
     background: none; box-shadow: none;
     font: inherit;
     font-size: 0.6875rem;
@@ -189,7 +209,8 @@ dialog.menu-sheet.is-drag { transition: none; }
     cursor: pointer;
     transition: color var(--motion-menu) var(--motion-ease);
   }
-  nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 22px; height: 22px; margin: 4px 0; padding: 0; background: none; box-shadow: none; transition: color var(--motion-menu) var(--motion-ease); }
+  nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transition: scale 200ms var(--motion-ease); }
+  nav.tabbar .tabbar__item:active .icon { scale: .92; }
   .tabbar__main { flex: 0 0 var(--mid); position: relative; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .tabbar__main img { position: absolute; left: 50%; top: -16px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; box-shadow: 0 8px 16px -6px rgba(31, 58, 95, 0.5); transition: scale 160ms var(--motion-ease); }
   .tabbar__main:active img { scale: .94; }
@@ -207,21 +228,12 @@ dialog.menu-sheet.is-drag { transition: none; }
   .tabbar__pop[hidden] { display: none; opacity: 0; translate: 0 14px; }
   @starting-style { .tabbar__pop:not([hidden]) { opacity: 0; translate: 0 14px; } }
   .tabbar__pop a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 12px 0 8px; border-radius: 999px; color: var(--navy); font-size: 1rem; font-weight: var(--fw-4); text-decoration: none; -webkit-tap-highlight-color: transparent; }
-  .tabbar__pop a .icon { box-sizing: border-box; width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: #F5F8FC; }
+  .tabbar__pop a .icon { width: 34px; height: 34px; margin: 0 2px 0 4px; }
   .tabbar__pop a.is-active { background: var(--buttercup-sky); }
-  .tabbar__pop a.is-active .icon { background: #fff; }
-  nav.tabbar .tabbar__item.is-tab { color: var(--navy); font-weight: var(--fw-5); }
-  nav.tabbar .tabbar__item.is-tab .icon { color: var(--cloud-puff, #FFF7D6); }
 }
 @media (max-width: 359px) {
   nav.tabbar { --side: 4px; --mid: 78px; --out: 10px; }
-  nav.tabbar .tabbar__item { font-size: 0.625rem; letter-spacing: -.05em; }
   .menu-sheet__quick button, .menu-sheet__item { font-size: .6875rem; letter-spacing: -.04em; }
-}
-@media (max-width: 880px) and (prefers-reduced-motion: no-preference) {
-  /* 고른 아이콘은 선이 한 번 그려짐 */
-  nav.tabbar .is-tab.is-draw .icon :is(path, rect, circle) { stroke-dasharray: 1; animation: tab-draw 520ms var(--motion-ease) backwards; }
-  @keyframes tab-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }
 @media (prefers-reduced-motion: reduce) { .tabbar__pop, .tabbar__scrim, .tabbar__main img, .tabbar__glider, nav.tabbar .tabbar__item { transition: none !important; } }
 
