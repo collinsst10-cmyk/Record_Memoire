@@ -161,7 +161,8 @@ html.is-sched-deck .fab { display: none; }
   /* 스냅 범위도 탭바 위까지 — 긴 영역의 끝(찾기 버튼 등)이 탭바 뒤에 숨지 않게 */
   html.is-sched-deck { scroll-padding-bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px)); }
   .sd-sec { padding-block: 10px 16px; justify-content: flex-start; }
-  .sd-sec--day { padding-bottom: 52px; }
+  .sd-sec--day { padding-bottom: 52px; background: linear-gradient(180deg, transparent, rgba(255, 242, 178, 0.3) 72px, rgba(255, 242, 178, 0.18)); }   /* 위는 바탕색 — 달력 아래로 노란 띠가 비치지 않게 */
+  .sd-sec--cal { scroll-margin-top: 48px; }   /* 첫 영역은 늘 맨 위 0 에서 멈춤 — 아이폰에서 몇 px 내려가 달 이동 단추가 머리 줄에 붙던 것 */
   .sd-cal { gap: 8px; }
 
   /* 머리: 첫 줄 ← 2026년 12월 →, 둘째 줄 [월간 주간 목록] · 오늘 · + */

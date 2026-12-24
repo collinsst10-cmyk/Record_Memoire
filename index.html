@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang&amp;text=0123456789.%20~()%EC%9B%94%ED%99%94%EC%88%98%EB%AA%A9%EA%B8%88%ED%86%A0%EC%9D%BC%EA%B8%B0%EA%B0%84%EB%AF%B8%EC%A0%95%EC%97%AC%ED%96%89%EA%B9%8C%EC%A7%80%EC%A4%91%EC%A2%85%EB%A3%8C&amp;display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&amp;text=0123456789%3A%20~()%2B%EC%8B%9C%EA%B0%84%EB%AF%B8%EC%A0%95%EC%9D%BC&amp;display=swap">
   <link rel="stylesheet" href="assets/css/fonts.css">
-  <link rel="stylesheet" href="assets/css/tokens.css?v=20261223-login4">
+  <link rel="stylesheet" href="assets/css/tokens.css?v=20261224-tab6">
   <link rel="stylesheet" href="assets/css/base.css?v=20261223-check">
   <link rel="stylesheet" href="assets/css/layout.css?v=20261224-logo">
   <link rel="stylesheet" href="assets/css/components.css?v=20261224-logo">
@@ -42,8 +42,8 @@
   <link rel="stylesheet" href="assets/css/decor.css?v=20261223-login4">
   <link rel="stylesheet" href="assets/css/riviera.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/calm.css?v=20261223-login4">
-  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261224-phone3">
-  <link rel="stylesheet" href="assets/css/home-deck.css?v=20261224-phone3">
+  <link rel="stylesheet" href="assets/css/nav-menu.css?v=20261224-tab7">
+  <link rel="stylesheet" href="assets/css/home-deck.css?v=20261224-tab5">
   <link rel="stylesheet" href="assets/css/travel.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/places.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/overview.css?v=20261219-white">
@@ -58,7 +58,7 @@
   <link rel="stylesheet" href="assets/css/overlay.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/maji.css?v=20261223-check">
   <link rel="stylesheet" href="assets/css/schedule.css?v=20261219-white">
-  <link rel="stylesheet" href="assets/css/sched-deck.css?v=20261223-check">
+  <link rel="stylesheet" href="assets/css/sched-deck.css?v=20261224-tab5">
   <link rel="stylesheet" href="assets/css/cover.css?v=compact2">
   <link rel="stylesheet" href="assets/css/cafes.css?v=20261219-white">
   <link rel="stylesheet" href="assets/css/cafe-quest.css?v=20261223-check">
@@ -97,7 +97,7 @@
   <link rel="stylesheet" href="assets/css/motion.css?v=20261129-motion">
   <link rel="stylesheet" href="assets/css/ipad.css?v=20261206-live-ipad">
   <link rel="stylesheet" href="assets/css/knit-desk.css?v=20261223-check">
-  <link rel="stylesheet" href="assets/css/joancoan-tokens.css?v=20261208-jc-batch01">
+  <link rel="stylesheet" href="assets/css/joancoan-tokens.css?v=20261224-tab6">
   <link rel="stylesheet" href="assets/css/joancoan-components.css?v=20261208-jc-batch01">
   <link rel="stylesheet" href="assets/css/joancoan-count.css?v=20261214-knit-fix">
   <link rel="stylesheet" href="assets/css/knit-time.css?v=20261212-knit-time-end">
@@ -257,40 +257,28 @@
 
   <!-- 모바일 전용: 하단 탭바 — 홈 · 일정 · 일기 · 여행 · 조안코안 · 놀이 공간 + 「전체」(사용자 요청 2026-12-05: 조안코안 · 여행은 바로 보이게, 떠 있는 알약 모양). 나머지 메뉴는 전체 메뉴 시트(nav-menu.js) -->
   <nav class="tabbar" aria-label="주요 메뉴">
+    <i class="tabbar__scrim" aria-hidden="true"></i>
     <i class="tabbar__glider" aria-hidden="true"></i>
-    <a class="tabbar__item" href="#/" data-nav="home" data-nav-group="memories timeline albums" aria-label="홈">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
-      <span>홈</span>
-    </a>
-    <a class="tabbar__item" href="#/schedule" data-nav="schedule" aria-label="일정">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>
-      <span>일정</span>
-    </a>
-    <a class="tabbar__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story" aria-label="일기">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg>
-      <span>일기</span>
-    </a>
-    <a class="tabbar__item" href="#/trips" data-nav="trips" aria-label="여행">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg>
-      <span>여행</span>
-    </a>
-    <a class="tabbar__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos" aria-label="조안코안">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg>
-      <span>조안코안</span>
-    </a>
-    <a class="tabbar__item" href="#/playroom" data-nav="playroom" data-nav-group="play game" aria-label="놀이 공간"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-12 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-linecap="round" stroke-width="2.5" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></g></svg><span>놀이</span></a>
-    <button class="tabbar__item" type="button" data-nav="more" data-nav-group="family-overview family-stories family-album maji tradition-home tradition-portrait cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits wedding admin" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>
-      <span>전체</span>
-    </button>
+    <a class="tabbar__item" href="#/schedule" data-nav="schedule"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg><span>일정</span></a>
+    <button class="tabbar__item" type="button" data-pop="record" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story family-overview family-stories family-album maji" aria-expanded="false" aria-controls="tab-pop-record"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg><span>기록</span></button>
+    <button class="tabbar__main" type="button" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet"><img src="assets/img/brand/app-icon.svg?v=20261224-logo" alt=""></button>
+    <a class="tabbar__item" href="#/playroom" data-nav="playroom" data-nav-group="play game"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-12 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-linecap="round" stroke-width="2.5" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></g></svg><span>놀이</span></a>
+    <button class="tabbar__item" type="button" data-pop="travel" data-nav="trips" data-nav-group="cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits" aria-expanded="false" aria-controls="tab-pop-travel"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg><span>여행</span></button>
+    <div class="tabbar__pop tabbar__pop--record" id="tab-pop-record" data-pop-of="record" role="group" aria-label="기록" hidden>
+      <a href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg><span>일기</span></a>
+      <a href="#/story" data-nav="story"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14.5" rx="2.5"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3.5-3.5 4.5 4"/></svg><span>앨범</span></a>
+      <a href="#/family" data-nav="family-overview" data-nav-group="family-stories family-album maji"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.3"/><path d="M3 19.5c0-3.4 2.3-6 5.5-6s5.5 2.6 5.5 6M14.6 14.4c3.4-1.1 6.4 1.2 6.4 4.6"/></svg><span>가족</span></a>
+    </div>
+    <div class="tabbar__pop tabbar__pop--travel" id="tab-pop-travel" data-pop-of="travel" role="group" aria-label="여행" hidden>
+      <a href="#/trips" data-nav="trips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg><span>계획</span></a>
+      <a href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-find cafes-wish cafes-visits cafes-map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h11.5V14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16.5 11H18a2.3 2.3 0 0 1 0 4.6h-1.8M8.5 3.5v3M13 3.5v3"/></svg><span>카페</span></a>
+      <a href="#/eats" data-nav="eats-overview" data-nav-group="eats-wish eats-visited eats-visits"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v6.5M4.5 3.5v4a2.5 2.5 0 0 0 5 0v-4M7 10v10.5M17 20.5V3.5c-2.2 1-3.5 3.5-3.5 7v3h3.5"/></svg><span>맛집</span></a>
+    </div>
   </nav>
 
-  <!-- 모바일 전용: 전체 메뉴 시트 (탭바의 「전체」로 열림) -->
+  <!-- 모바일 전용: 전체 메뉴 시트 (탭바 가운데 메인 버튼으로 열림) -->
   <dialog class="menu-sheet" id="menu-sheet" tabindex="-1" aria-labelledby="menu-sheet-title">
-    <div class="menu-sheet__head">
-      <h2 class="menu-sheet__title" id="menu-sheet-title">전체 메뉴</h2>
-      <button class="icon-btn menu-sheet__close" type="button" data-menu-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    </div>
+    <div class="menu-sheet__head"><h2 class="visually-hidden" id="menu-sheet-title">전체 메뉴</h2></div>
     <!-- 바로 쓰기: 그 메뉴로 가서 등록 창까지 엶 (nav-menu.js 의 QUICK) -->
     <div class="menu-sheet__quick" role="group" aria-label="바로 쓰기">
       <button type="button" data-quick="schedule"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></svg><span>일정 등록</span></button>
@@ -300,20 +288,20 @@
     </div>
     <!-- 탭바에 없는 메뉴: 수채화 카드 -->
     <div class="menu-sheet__cards">
+      <a class="menu-sheet__card" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos">조안코안<img src="assets/img/knit/deco/yarn.webp" alt="" loading="lazy" decoding="async"></a>
       <a class="menu-sheet__card" href="#/family" data-nav="family-overview" data-nav-group="family-stories family-album maji">가족일기<img src="assets/img/scene/family.webp" alt="" loading="lazy" decoding="async"></a>
       <a class="menu-sheet__card" href="#/wedding" data-nav="wedding">결혼준비<img src="assets/img/scene/wedding.webp" alt="" loading="lazy" decoding="async"></a>
-      <a class="menu-sheet__card" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-find cafes-wish cafes-visits cafes-map">카페탐방<img src="assets/img/menu/cafe.webp" alt="" loading="lazy" decoding="async"></a>
-      <a class="menu-sheet__card" href="#/eats" data-nav="eats-overview" data-nav-group="eats-wish eats-visited eats-visits">맛집탐방<img src="assets/img/menu/western.webp" alt="" loading="lazy" decoding="async"></a>
-      <a class="menu-sheet__card menu-sheet__card--wide" href="#/tradition" data-nav="tradition-home" data-nav-group="tradition-portrait"><span>FAMILY TRADITION<small>해마다 이어 가는 가족 전통</small></span><img src="assets/img/scene/album.webp" alt="" loading="lazy" decoding="async"></a>
+      <a class="menu-sheet__card menu-sheet__card--en" href="#/tradition" data-nav="tradition-home" data-nav-group="tradition-portrait">FAMILY<br>TRADITION<img src="assets/img/scene/album.webp" alt="" loading="lazy" decoding="async"></a>
     </div>
     <div class="menu-sheet__grid">
+      <a class="menu-sheet__item" href="#/" data-nav="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>홈</span></a>
       <a class="menu-sheet__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5ZM9 8h6.5M9 11.5h6.5M9 15h4"/></svg><span>일기</span></a>
-      <a class="menu-sheet__item" href="#/trips" data-nav="trips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg><span>여행</span></a>
-      <a class="menu-sheet__item" href="#/knit" data-nav="knit-overview" data-nav-group="knit-works knit-wish knit-challenges knit-patterns knit-photos"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="12" r="7.5"/><path d="M5 8c4 .5 8 4 9.5 10.5M8.5 5c4.5 1 8 4.5 9.5 9.5M4 14.5c2.5 0 5 1.7 6 5M17 17c1 2.5 2.5 3 4.5 2.5"/></svg><span>조안코안</span></a>
-      <a class="menu-sheet__item" href="#/playroom" data-nav="playroom"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-12 12 12)"><rect x="4" y="4" width="16" height="16" rx="4"/><path stroke-linecap="round" stroke-width="2.5" d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/></g></svg><span>놀이 공간</span></a>
-      <a class="menu-sheet__item" href="#/play" data-nav="play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/></svg><span>캐피탈 딜</span></a>
+      <a class="menu-sheet__item" href="#/trips" data-nav="trips"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7.5" width="16" height="12" rx="2"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M4 12.5h16"/></svg><span>여행계획</span></a>
+      <a class="menu-sheet__item" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-find cafes-wish cafes-visits cafes-map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h11.5V14a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16.5 11H18a2.3 2.3 0 0 1 0 4.6h-1.8M8.5 3.5v3M13 3.5v3"/></svg><span>카페</span></a>
+      <a class="menu-sheet__item" href="#/eats" data-nav="eats-overview" data-nav-group="eats-wish eats-visited eats-visits"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v6.5M4.5 3.5v4a2.5 2.5 0 0 0 5 0v-4M7 10v10.5M17 20.5V3.5c-2.2 1-3.5 3.5-3.5 7v3h3.5"/></svg><span>맛집</span></a>
       <a class="menu-sheet__item" href="#/admin" data-nav="admin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>관리자</span></a>
     </div>
+    <div class="menu-sheet__foot"><button class="menu-sheet__close" type="button" data-menu-close aria-label="닫기"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   </dialog>
 
   <!-- 모바일 전용: 어디서든 바로 기록할 수 있는 버튼 (탭바 위에 뜸) -->
@@ -324,7 +312,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261224-phone4"></script>
+  <script src="assets/js/config.js?v=20261224-tab5"></script>
   <script src="assets/js/update-check.js?v=20261208-update"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -338,7 +326,7 @@
   <script src="assets/js/travel-seed.js?v=20261128-honeymoon"></script>
   <script src="assets/js/spots.js?v=20261130-eu"></script>
   <script src="assets/js/travel.js?v=20261214-lighter"></script>
-  <script src="assets/js/maps-config.js?v=20261220-v636-bgm"></script>
+  <script src="assets/js/maps-config.js?v=20261224-tab5"></script>
   <script src="assets/js/maps.js?v=20261129-over"></script>
   <script src="assets/js/gplaces.js?v=20261129-art"></script>
   <script src="assets/js/cafe-quest.js?v=20261214-lighter"></script>
@@ -369,7 +357,7 @@
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/deck.js?v=20261205-speed"></script>
   <script src="assets/js/page-deck.js?v=20261205-tripdeck"></script>
-  <script src="assets/js/phone-fx.js?v=20261224-phone3"></script>
+  <script src="assets/js/phone-fx.js?v=20261224-tab5"></script>
   <script src="assets/js/swipe-tabs.js?v=20261224-phone3"></script>
   <script src="assets/js/views/home.js?v=20261224-tradition"></script>
   <script src="assets/js/views/memories.js?v=20261128-profile"></script>
@@ -420,7 +408,7 @@
   <script src="assets/js/views/tradition.js?v=20261224-tradition"></script>
   <script src="assets/js/views/wedding.js?v=20261224-phone"></script>
   <!-- game-config.js 는 처음부터 받음(data-lazy 금지) — capital-net · capital-push 가 시작할 때 이 값으로 접속 방식을 정함 -->
-  <script src="assets/js/game-config.js?v=20261220-v636-bgm"></script>
+  <script src="assets/js/game-config.js?v=20261224-tab5"></script>
   <script type="text/plain" data-lazy src="assets/js/game-engine.js?v=20261219-v5-game"></script>
   <script type="text/plain" data-lazy src="assets/js/game-sync.js?v=20261223-v6111"></script>
   <script type="text/plain" data-lazy src="assets/js/views/game.js?v=20261219-v5-game"></script>
@@ -443,7 +431,7 @@
   <script type="text/plain" data-lazy src="assets/js/capital-bot.js?v=20261224-6186"></script>
   <script type="text/plain" data-lazy src="assets/js/capital-aura.js?v=20261224-6186"></script>
   <script type="text/plain" data-lazy src="assets/js/capital-fx.js?v=20261224-6186"></script>
-  <script src="assets/js/capital-config.js?v=20261220-v636-bgm"></script>
+  <script src="assets/js/capital-config.js?v=20261224-tab5"></script>
   <script src="assets/js/capital-fb.js?v=20261219-v602-lobby"></script>
   <script src="assets/js/capital-net.js?v=20261222-v68-solo"></script>
   <script type="text/plain" data-lazy src="assets/js/capital-solo.js?v=20261223-v6153-take"></script>
@@ -463,6 +451,6 @@
   <script src="assets/js/lazy.js?v=20261223-check"></script>
   <script src="assets/js/router.js?v=20261224-phone3"></script>
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
-  <script src="assets/js/nav-menu.js?v=20261224-phone4"></script></body>
+  <script src="assets/js/nav-menu.js?v=20261224-tab5"></script></body>
 </html>
 

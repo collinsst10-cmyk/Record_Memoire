@@ -16,8 +16,8 @@ JJ.phoneFx = (function () {
 
   /* ---------- 1) 방향 ---------- */
   // 화면 → 탭바 칸 순서 (없는 화면은 「전체」 칸 = 6)
-  const ORDER = { home: 0, memories: 0, memoryDetail: 0, timeline: 0, albums: 0, albumDetail: 0, record: 0, schedule: 1, diary: 2, story: 2, trips: 3, knit: 4, knitPattern: 4, knitAi: 4, playroom: 5, capital: 5, game: 5, farm: 5, jewel: 5 };
-  const spot = (v) => (v in ORDER ? ORDER[v] : 6);
+  const ORDER = { schedule: 0, diary: 1, story: 1, family: 1, familyStory: 1, maji: 1, playroom: 3, capital: 3, game: 3, farm: 3, jewel: 3, trips: 4, cafes: 4, eats: 4, eatPlace: 4 };
+  const spot = (v) => (v in ORDER ? ORDER[v] : 2);
   const depth = (p) => p.split("/").filter(Boolean).length;
   function way(a, b) {
     if (!a || !on()) return 0;
@@ -148,7 +148,7 @@ JJ.phoneFx = (function () {
   };
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "touch" || !on() || !(e.target instanceof Element) || playing()) return;
-    const el = e.target.closest("#main :is(a, button), .tabbar__item, .menu-sheet :is(a, button), .fab, dialog.sm button");
+    const el = e.target.closest("#main :is(a, button), .tabbar__item, .tabbar__pop a, .menu-sheet :is(a, button), .fab, dialog.sm button");
     if (!el || el.closest("dialog.kq, .kp-desk, .jj-map, [draggable='true'], [data-pg-tabs]") || getComputedStyle(el).display === "inline" || el.disabled) return;
     const w = el.offsetWidth;
     if (!w) return;
