@@ -292,18 +292,18 @@
       const field = (name, text, attrs) => `<div class="sm-f"><label class="sm-lab" for="fam-${name}">${text}</label><input class="sm-in" id="fam-${name}" name="${name}" value="${esc(x[name])}" autocomplete="off" ${attrs || ""}></div>`;
       const snapshot = () => JSON.stringify([f.title.value, f.date.value, f.place.value, f.body.value, f.star.checked, cat, [...who], f.who.value]);
       const onFamily = () => { if (cat && !D().cats().some((c) => c.id === cat)) { const now = s && D().story(s.id); cat = now ? D().cat(now.catId).id : ""; } form.querySelector("[data-catchips]").innerHTML = catChips(); };
-      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? "이야기 쓰기" : "이야기 수정")}
+      const d = openDlg(`<form class="sm-box" novalidate>${head(isNew ? "이야기 쓰기" : "이야기 수정", "<span data-day></span>")}
         <div class="sm-body fam-form">
           <div>
-            <div class="sm-f"><label class="sm-lab" for="fam-body">이야기</label><textarea class="sm-in fam-text" id="fam-body" name="body" maxlength="10000">${esc(x.body)}</textarea></div>
-            <div class="sm-f"><span class="sm-lab">사진</span><div class="fam-ups" data-pics></div></div>
+            <div class="sm-f fam-f-body"><label class="sm-lab" for="fam-body">이야기</label><textarea class="sm-in fam-text" id="fam-body" name="body" maxlength="10000">${esc(x.body)}</textarea></div>
+            <div class="sm-f fam-f-pics"><span class="sm-lab">사진</span><div class="fam-ups" data-pics></div></div>
           </div>
           <div>
             ${field("title", '제목 <em class="fam-req">필수</em>', 'maxlength="80"')}
             <div class="fam-two">${field("date", '날짜 <em class="fam-req">필수</em>', `type="date" max="${today}"`)}${field("place", "장소", 'maxlength="80"')}</div>
-            <div class="sm-f"><label class="sm-lab" for="fam-who">함께한 사람</label><div class="sm-types" data-whochips role="group" aria-label="함께한 사람">${whoChips()}</div>
+            <div class="sm-f fam-f-who"><label class="sm-lab" for="fam-who">함께한 사람</label><div class="sm-types" data-whochips role="group" aria-label="함께한 사람">${whoChips()}</div>
               <div class="fam-add"><input class="sm-in" id="fam-who" name="who" maxlength="60" placeholder="이름 입력" autocomplete="off"><button class="sm-btn" type="button" data-who-add>추가</button></div></div>
-            <div class="sm-f"><div class="sm-row"><span class="sm-lab">분류</span><button class="fam-link" type="button" data-cats>분류 관리</button></div><div data-catchips>${catChips()}</div></div>
+            <div class="sm-f fam-f-cat"><div class="sm-row"><span class="sm-lab">분류</span><button class="fam-link" type="button" data-cats>분류 관리</button></div><div data-catchips>${catChips()}</div></div>
             <label class="sm-tbd fam-star"><input type="checkbox" name="star"${x.star ? " checked" : ""}>주요 추억으로 남기기</label>
           </div>
         </div>
@@ -320,7 +320,10 @@
       document.addEventListener("jj:family", onFamily);
       if (isNew) f.date.value = today;
       const first = snapshot();
-      if (isNew) f.title.focus();
+      if (isNew && matchMedia("(pointer: fine)").matches) f.title.focus(); // 휴대폰은 열자마자 키보드가 화면을 가리지 않게
+      // 머리에 몇 년 몇 월 며칠의 이야기인지
+      const day = () => { form.querySelector("[data-day]").textContent = /^\d{4}-/.test(f.date.value) ? `${JJ.date.long(f.date.value)}의 이야기` : ""; };
+      f.date.addEventListener("change", day); day();
       function addWho() {
         const xs = f.who.value.split(/[,·]/).map((n) => n.trim().slice(0, 20)).filter(Boolean);
         xs.forEach((n) => { if (who.size >= MAX_PEOPLE) return; if (!names.includes(n)) names.push(n); who.add(n); });

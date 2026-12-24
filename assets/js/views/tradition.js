@@ -14,7 +14,7 @@
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 사진을 올릴 수 없어요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
   const TABS = [["home", "HOME", "#/tradition"], ["portrait", "FAMILY PORTRAIT", "#/tradition/portrait"]];
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const I = { prev: svg("M14.5 6 8.5 12l6 6"), next: svg("m9.5 6 6 6-6 6"), up: svg("M12 16V5M7.5 9.5 12 5l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"), down: svg("M12 5v11M7.5 11.5 12 16l4.5-4.5M5 20h14"), x: svg("M6 6l12 12M18 6 6 18"), plus: svg("M12 5v14M5 12h14") };
+  const I = { prev: svg("M14.5 6 8.5 12l6 6"), next: svg("m9.5 6 6 6-6 6"), up: svg("M12 16V5M7.5 9.5 12 5l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"), down: svg("M12 5v11M7.5 11.5 12 16l4.5-4.5M5 20h14"), x: svg("M6 6l12 12M18 6 6 18"), plus: svg("M12 5v14M5 12h14"), cam: svg("M4 8.5h3.2L8.8 6h6.4l1.6 2.5H20v10H4zM12 10.2a3.1 3.1 0 1 0 0 6.2 3.1 3.1 0 0 0 0-6.2") };
   const yearHref = (y) => `#/tradition/portrait?year=${y}`;
 
   /* ---------- 조각 ---------- */
@@ -34,7 +34,14 @@
   const dday = (d) => { const n = JJ.date.diffDays(d); return n > 0 ? `D-${n}` : n === 0 ? "오늘" : ""; };
   const nth = () => T().thisYear() - T().START + 1;
   const loading = () => !T().known() && T().syncState() !== "error" && T().syncState() !== "unsupported" && !T().photoYears().length;
-  const emptyFrame = (y) => `<div class="ft-blank">${JJ.ui.scene("family")}<p class="ft-blank__y">${y}</p>${loading() ? "<p>가족사진을 불러오고 있어요.</p>" : `<p>올해의 가족사진을 기다리고 있어요.</p>${btn(`data-edit="${y}"`, `${I.up}사진 등록`, "ft-btn--navy")}`}</div>`;
+  // 몇 년도의 기록인지 — 어느 화면에서든 같은 모양으로 크게
+  const yearH = (y, tag = "h2") => `<${tag} class="ft-year"><b>${y}</b><span>년 가족사진</span></${tag}>`;
+  // 사진을 고르거나 찍으면 그해의 기록 창이 열리며 바로 올라감 (손가락 화면). 마우스 화면은 기록 창에서 고르거나 끌어다 놓음
+  const touch = () => matchMedia("(pointer: coarse)").matches;
+  const pickers = (y) => (touch() && T().ready()
+    ? `<div class="ft-acts ft-pickers"><label class="ft-btn ft-btn--navy">${I.up}사진 고르기<input type="file" accept="${JJ.knitM.accept}" multiple data-add="${y}"></label><label class="ft-btn">${I.cam}지금 촬영<input type="file" accept="image/*" capture="environment" data-add="${y}"></label></div>`
+    : btn(`data-edit="${y}"`, `${I.up}사진 등록`, "ft-btn--navy"));
+  const emptyFrame = (y) => `<div class="ft-blank">${JJ.ui.scene("family")}${yearH(y, "p")}${loading() ? "<p>가족사진을 불러오고 있어요.</p>" : `<p>${y === T().thisYear() ? "올해" : `${y}년`}의 가족사진을 기다리고 있어요.</p>${pickers(y)}`}</div>`;
   const tabs = (on) => `<div class="container menu-tabs ft-tabs" data-menu-tabs data-pg-tabs><nav class="fam-tabs" aria-label="가족 전통 메뉴">${TABS.map(([k, l, h]) => `<a class="fam-tab${k === on ? " is-active" : ""}" href="${h}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}<i class="fam-tabs__line" aria-hidden="true"></i></nav></div><p class="fam-sync" data-sync role="status">${SYNC[T().syncState()] || ""}</p>`;
 
   /* ---------- HOME ---------- */
@@ -44,7 +51,8 @@
     const y = T().thisYear(), c = T().coverOf(y), py = T().planYear(), next = T().plan(py), st = T().status(y);
     const recent = T().photoYears().filter((x) => x !== y).slice(-3).reverse();
     const nextOn = next && T().status(py) !== "shot" && next.date >= JJ.anniv.todayISO();
-    return `<div class="ft-home">
+    return `<div class="ft-home${c ? " has-pic" : ""}">
+      ${c ? `<div class="ft-home__year">${yearH(y)}</div>` : ""}
       <div class="ft-home__pic">${c ? frame(c, `href="${yearHref(y)}" aria-label="${y}년 가족사진 보기"`, "a") : emptyFrame(y)}</div>
       <div class="ft-home__side">
         <header><h1 class="ft-brand">Family Tradition</h1><p class="ft-est">EST. ${T().START}</p></header>
@@ -69,14 +77,14 @@
     const ys = T().years(), i = ys.indexOf(year), c = T().coverOf(year), r = T().portrait(year), day = T().dayOf(year), n = T().photosOf(year).length;
     const step = (d, icon, label) => { const to = ys[i + d]; return `<button class="ft-step" type="button" ${to ? `data-year="${to}"` : "disabled"} aria-label="${label}${to ? ` ${to}년` : ""}">${icon}</button>`; };
     return `<section class="pg-sec ft-pg ft-pg--stage" data-pg-sec="사진">
-      <header class="ft-top"><div><h1 class="ft-title">Our Family, Through the Years</h1><p class="ft-sub">같은 가족, 달라지는 시간.</p></div>
-        ${c || r ? btn(`data-edit="${year}"`, c ? "수정" : `${I.up}사진 등록`, c ? "" : "ft-btn--navy") : ""}</header>
+      <header class="ft-top"><div><p class="ft-eyebrow">Our Family, Through the Years</p>${c || year !== T().thisYear() ? yearH(year, "h1") : ""}</div>
+        ${c || r ? btn(`data-edit="${year}"`, c ? "사진 추가 · 수정" : "기록 수정") : ""}</header>
       <div class="ft-stage" data-swipe data-no-swipe>
         ${step(-1, I.prev, "이전 해")}
-        <div class="ft-stage__pic" data-flip="y${year}">${c ? frame(c, `data-view="${esc(c.id)}" aria-label="${year}년 대표 사진 크게 보기"`) : year === T().thisYear() ? emptyFrame(year) : `<div class="ft-blank"><p class="ft-blank__y">${year}</p>${btn(`data-edit="${year}"`, `${I.up}사진 등록`, "ft-btn--navy")}</div>`}</div>
+        <div class="ft-stage__pic" data-flip="y${year}">${c ? frame(c, `data-view="${esc(c.id)}" aria-label="${year}년 대표 사진 크게 보기"`) : emptyFrame(year)}</div>
         ${step(1, I.next, "다음 해")}
       </div>
-      <p class="ft-cap"><b>${year}</b>${dotted([day && JJ.date.dot(day), esc(r && r.place), n > 1 && `사진 ${n}장`])}</p>
+      <p class="ft-cap">${dotted([day && JJ.date.long(day), esc(r && r.place), n > 1 && `사진 ${n}장`])}</p>
       <nav class="ft-line" aria-label="연도 고르기" data-line>${ys.map((y) => { const p = T().coverOf(y); return `<button type="button" data-year="${y}"${y === year ? ' class="is-active" aria-current="true"' : ""}><span class="ft-mini">${p ? img(p, "") : ""}</span><span>${y}</span></button>`; }).join("")}</nav>
     </section>`;
   }
@@ -84,7 +92,7 @@
     const r = T().portrait(year) || {}, ps = T().photosOf(year), who = people(r), day = T().dayOf(year);
     if (!ps.length && !r.story && !r.milestones && !who) return "";
     return `<section class="pg-sec ft-pg ft-pg--story" data-pg-sec="그해의 이야기">
-      <header class="ft-top"><div><h2 class="ft-title">${year}</h2><p class="ft-sub ft-dots">${dotted([day && JJ.date.long(day), esc(r.place)])}</p></div>
+      <header class="ft-top"><div><h2 class="ft-year"><b>${year}</b><span>년의 이야기</span></h2><p class="ft-sub ft-dots">${dotted([day && JJ.date.long(day), esc(r.place)])}</p></div>
         <div class="ft-acts">${ps.length ? btn(`data-zip="${year}"`, `${I.down}<span>모두 내려받기</span>`) : ""}${btn(`data-edit="${year}"`, "수정")}</div></header>
       <div class="ft-story${ps.length ? "" : " is-text"}">
         <div class="ft-story__text">
@@ -110,7 +118,7 @@
     const STEPS = [["plan", "촬영 예정"], ["shot", "촬영 완료"], ["done", "사진 등록 완료"]], at = STEPS.findIndex(([k]) => k === st);
     const ref = (p, name) => `<figure class="ft-ref"><div class="ft-ref__pic${lines ? " is-lines" : ""}">${frame(p, `data-view="${esc(p.id)}" aria-label="${name} 크게 보기"`)}</div><figcaption><b>${name}</b><span>${T().yearOf(p)}</span></figcaption></figure>`;
     const same = base && last && base.id === last.id;
-    return `<section class="pg-sec ft-pg ft-pg--prep" data-pg-sec="촬영 준비" id="ft-prep"><header class="ft-top"><div><h2 class="ft-title">${y} 촬영 준비</h2></div>${base ? btn(`data-lines aria-pressed="${lines}"`, "구도선") : ""}</header>
+    return `<section class="pg-sec ft-pg ft-pg--prep" data-pg-sec="촬영 준비" id="ft-prep"><header class="ft-top"><div><h2 class="ft-year"><b>${y}</b><span>년 촬영 준비</span></h2></div>${base ? btn(`data-lines aria-pressed="${lines}"`, "구도선") : ""}</header>
       <div class="ft-prep${base ? "" : " is-solo"}">
         <div class="ft-plan">
           <ol class="ft-steps">${STEPS.map(([, l], i) => `<li class="${i < at ? "is-past" : i === at ? "is-now" : ""}"${i === at ? ' aria-current="step"' : ""}>${l}</li>`).join("")}</ol>
@@ -132,7 +140,7 @@
     const y = T().yearOf(first);
     let xs = T().photosOf(y), at = xs.findIndex((p) => p.id === id), arm = 0, zoomed = "", turn = 0;
     const dlg = JJ.overlay.dialog("ga-view ft-view", "ft-view-t", `<div class="jj-topedge" aria-hidden="true"></div>
-      <div class="ga-view__top"><p class="ga-view__no" data-no aria-live="polite"></p><h2 class="ga-view__t" id="ft-view-t">${y}</h2><button class="ga-view__x" type="button" data-close aria-label="닫기">${I.x}</button></div>
+      <div class="ga-view__top"><p class="ga-view__no" data-no aria-live="polite"></p><h2 class="ga-view__t" id="ft-view-t"><b>${y}</b>년 가족사진</h2><button class="ga-view__x" type="button" data-close aria-label="닫기">${I.x}</button></div>
       <div class="ga-view__stage" data-stage><button class="ga-view__nav ga-view__nav--prev" type="button" data-step="-1" aria-label="이전 사진">${I.prev}</button><div class="ga-view__pic" data-pic></div><button class="ga-view__nav" style="right:10px" type="button" data-step="1" aria-label="다음 사진">${I.next}</button></div>
       <div class="ga-view__bar"><div class="ga-view__info"><p class="ga-view__when" data-when></p></div><div class="ga-view__acts"><button type="button" data-zoom>확대</button><button type="button" data-cover></button><button type="button" data-base></button><button type="button" data-save>원본 저장</button><button type="button" data-del>삭제</button></div></div>`);
     const $ = (q) => dlg.querySelector(q), pic = $("[data-pic]");
@@ -222,14 +230,15 @@
   }
 
   /* ---------- 팝업: 사진 등록 · 기록 ---------- */
-  function editRecord(kit, y0) {
+  function editRecord(kit, y0, files) {
     let y = y0, sel = "", saving = false, people = [], base = "", autoDay = "", arm = 0;
     const now = T().thisYear(), opts = [];
     for (let k = now; k >= T().START; k--) opts.push(k);
-    const d = kit.openDlg(`<form class="sm-box ft-form" novalidate>${JJ.knitUI.head("가족사진 기록")}<div class="sm-body">
+    const d = kit.openDlg(`<form class="sm-box ft-form" novalidate>${JJ.knitUI.head(`${y0}년 가족사진`)}<div class="sm-body">
         <div class="ft-form__pics">
-          <label class="ft-form__y"><span class="fam-sr">연도</span><select class="ft-sel" name="year">${opts.map((k) => `<option value="${k}"${k === y ? " selected" : ""}>${k}</option>`).join("")}</select></label>
+          <label class="ft-form__y"${opts.length < 2 ? " hidden" : ""}><span>몇 년도 사진인가요?</span><select class="ft-sel" name="year">${opts.map((k) => `<option value="${k}"${k === y ? " selected" : ""}>${k}년</option>`).join("")}</select></label>
           <div data-pics></div>
+          <p class="ft-warn" role="status" data-warn hidden></p>
         </div>
         <div class="ft-form__text">
           <div class="ft-two"><div class="sm-f"><label class="sm-lab" for="ft-d">촬영 날짜</label><input class="sm-in" id="ft-d" type="date" name="takenAt"></div>
@@ -239,9 +248,9 @@
           <div class="sm-f"><label class="sm-lab" for="ft-m">가족의 변화 · 특별한 일 <span class="ft-opt">선택</span></label><textarea class="sm-in sm-memo" id="ft-m" name="milestones" maxlength="1000"></textarea></div>
         </div></div>
       <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
-        <div class="sm-acts" data-acts><button class="sm-btn ft-del" type="button" data-delask>기록 삭제</button><button class="sm-btn" type="button" data-close>닫기</button><button class="sm-btn sm-btn--save" type="submit">저장</button></div>
+        <div class="sm-acts" data-acts><button class="sm-btn ft-del" type="button" data-delask>기록 삭제</button><button class="sm-btn" type="button" data-close>닫기</button><button class="sm-btn sm-btn--save" type="submit" data-ok>저장</button></div>
         <div class="sm-acts" data-ask="del" hidden><button class="sm-btn" type="button" data-keep>그대로 두기</button><button class="sm-btn sm-btn--leave" type="button" data-delok>삭제</button></div>
-      </div></form>`, { cls: "ft-dlg", dirty: () => !saving && state() !== base, onClose: () => { clearTimeout(arm); off(); } });
+      </div></form>`, { cls: "ft-dlg kn-dlg--wide", dirty: () => !saving && state() !== base, onClose: () => { clearTimeout(arm); off(); } });
     const dlg = d.dlg, form = dlg.querySelector("form"), f = form.elements, pics = form.querySelector("[data-pics]"), err = form.querySelector("[data-err]");
     const state = () => JSON.stringify([f.takenAt.value, f.place.value.trim(), people, f.who.value.trim(), f.story.value.trim(), f.milestones.value.trim()]);
     function who() {
@@ -249,7 +258,16 @@
       form.querySelector("[data-who]").innerHTML = people.map((x, i) => `<button type="button" data-out="${i}" aria-label="${esc(x)} 빼기">${esc(x)}${I.x}</button>`).join("");
       form.querySelector("[data-known]").innerHTML = known.map((x) => `<button type="button" data-in="${esc(x)}">+ ${esc(x)}</button>`).join("");
     }
+    // 고른 해와 촬영일의 해가 다르면 알려 줌 (연말 사진을 이듬해 1 · 2월에 찍은 것은 괜찮음)
+    function warn() {
+      const other = [f.takenAt.value, ...T().photosOf(y).map((p) => p.taken)].find((t) => t && Number(t.slice(0, 4)) !== y && !(Number(t.slice(0, 4)) === y + 1 && Number(t.slice(5, 7)) < 3));
+      const el = form.querySelector("[data-warn]");
+      el.hidden = !other;
+      el.textContent = other ? `${other.slice(0, 4)}년에 찍은 사진이에요. ${y}년 기록이 맞는지 확인해 주세요.` : "";
+    }
     function fill() {
+      form.querySelector(".sm-head h2").textContent = `${y}년 가족사진`;
+      form.querySelector("[data-ok]").textContent = `${y}년 기록 저장`;
       const r = T().portrait(y) || {}, e = T().plan(y);
       f.takenAt.value = T().dayOf(y) || (e && e.date <= JJ.anniv.todayISO() ? e.date : "");
       f.place.value = r.place || (e && e.place) || "";
@@ -268,15 +286,16 @@
       if (!ps.some((p) => p.id === sel)) sel = "";
       const i = ps.findIndex((p) => p.id === sel), tot = up.length, bad = up.filter((u) => u.state === "fail").length;
       const pick = (cls, text) => `<label class="${cls}">${I.up}<span>${text}</span><input type="file" accept="${JJ.knitM.accept}" multiple data-file aria-label="사진 고르기"></label>`;
-      const cam = matchMedia("(pointer: coarse)").matches ? `<label class="ft-btn">지금 촬영<input type="file" accept="image/*" capture="environment" data-file aria-label="카메라로 촬영"></label>` : "";
+      const cam = touch() ? `<label class="ft-btn">${I.cam}지금 촬영<input type="file" accept="image/*" capture="environment" data-file aria-label="카메라로 촬영"></label>` : "";
       pics.innerHTML = !ps.length && !tot
         ? `<div class="ft-drop">${pick("ft-drop__in", matchMedia("(pointer: fine)").matches ? "사진을 끌어다 놓거나 눌러서 고르기" : "사진 고르기")}${cam}</div>`
         : `<ul class="ft-tiles" role="list">${ps.map((p, k) => `<li><button type="button" class="ft-tile${p.id === sel ? " is-on" : ""}" data-pick="${esc(p.id)}" aria-pressed="${p.id === sel}" aria-label="${k + 1}번째 사진${c.id === p.id ? " · 대표" : ""}">${img(p, "")}${c.id === p.id ? "<em>대표</em>" : ""}</button></li>`).join("")}
           ${up.map((u) => `<li><div class="ft-tile is-up is-${u.state}"><img src="${esc(u.url)}" alt="">${u.state === "fail" ? `<span class="ft-tile__f"><button type="button" data-retry="${u.id}">다시</button><button type="button" data-drop="${u.id}">빼기</button></span>` : `<span class="ft-tile__s">${{ wait: "기다리는 중", work: "준비하는 중", send: u.pct ? `올리는 중 ${u.pct}%` : "올리는 중" }[u.state]}</span>`}</div></li>`).join("")}
-          <li>${pick("ft-tile ft-tile--add", "추가")}</li></ul>
-          ${tot ? `<p class="ft-prog" role="status">${bad ? `${bad}장을 올리지 못했어요.` : `사진 ${tot}장을 올리고 있어요.`}</p>` : ""}
+          <li>${pick("ft-tile ft-tile--add", "추가")}</li></ul>${cam ? `<div class="ft-more-cam">${cam}</div>` : ""}
+          ${tot ? `<p class="ft-prog" role="status">${bad ? `${bad}장을 올리지 못했어요.` : `${y}년에 사진 ${tot}장을 올리고 있어요.`}</p>` : ""}
           ${sel ? `<div class="ft-tools"><button type="button" data-t="cover"${c.id === sel ? " disabled" : ""}>대표로</button><button type="button" data-t="-1"${i ? "" : " disabled"}>앞으로</button><button type="button" data-t="1"${i < ps.length - 1 ? "" : " disabled"}>뒤로</button><button type="button" data-t="save">원본 저장</button><button type="button" data-t="del">삭제</button></div>` : tot ? "" : `<p class="ft-hint">사진을 누르면 대표 사진 · 순서를 바꿀 수 있어요.</p>`}`;
       JJ.cloud.hydrate(pics);
+      warn();
       form.querySelector("[data-delask]").hidden = !T().portrait(y) || !!tot;
       // 날짜를 직접 적지 않았으면 사진에 적힌 촬영일을 넣어 둠
       if (f.takenAt.value === autoDay && !(T().portrait(y) || {}).takenAt && T().dayOf(y) && T().dayOf(y) !== autoDay) { autoDay = f.takenAt.value = T().dayOf(y); f.takenAt.dispatchEvent(new Event("change", { bubbles: true })); base = JSON.stringify([autoDay, ...JSON.parse(base).slice(1)]); }
@@ -292,7 +311,7 @@
       y = to; fill();
     });
     form.addEventListener("input", () => { err.textContent = ""; });
-    form.addEventListener("change", (e) => { if (!e.target.matches("[data-file]")) return; if (e.target.files.length) T().add(y, e.target.files); e.target.value = ""; });
+    form.addEventListener("change", (e) => { if (!e.target.matches("[data-file]")) { warn(); return; } if (e.target.files.length) T().add(y, e.target.files); e.target.value = ""; });
     form.addEventListener("dragover", (e) => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); form.classList.add("is-drag"); } });
     form.addEventListener("dragleave", (e) => { if (!form.contains(e.relatedTarget)) form.classList.remove("is-drag"); });
     form.addEventListener("drop", (e) => { e.preventDefault(); form.classList.remove("is-drag"); if (e.dataTransfer.files.length) T().add(y, e.dataTransfer.files); });
@@ -324,10 +343,11 @@
       try { T().send([{ coll: "portraits", item, edit: had }]); } catch (z) { err.textContent = z.message || "저장하지 못했어요."; return; }
       saving = true;
       d.close(true);
-      JJ.toast("가족사진 기록을 저장했어요.");
+      JJ.toast(`${y}년 가족사진 기록을 저장했어요.`);
       if (JJ.views.tradition.showYear) JJ.views.tradition.showYear(y);
     });
     fill();
+    if (files && files.length) T().add(y, files);
   }
 
   /* ---------- 팝업: 촬영 일정 (일정관리에 함께 등록) ---------- */
@@ -335,7 +355,7 @@
     const e0 = T().plan(y) || {};
     let saving = false;
     const L = JJ.events.LIMITS;
-    const d = kit.openDlg(`<form class="sm-box" novalidate>${JJ.knitUI.head(`${y} 가족사진 촬영`, "일정관리에도 함께 표시돼요")}<div class="sm-body">
+    const d = kit.openDlg(`<form class="sm-box" novalidate>${JJ.knitUI.head(`${y}년 가족사진 촬영`, "일정관리에도 함께 표시돼요")}<div class="sm-body">
         <div class="ft-two"><div class="sm-f"><label class="sm-lab" for="ft-pd">날짜</label><input class="sm-in" id="ft-pd" type="date" name="date" value="${esc(e0.date || "")}"></div>
         <div class="sm-f"><label class="sm-lab" for="ft-pt">시간 <span class="ft-opt">선택</span></label><input class="sm-in" id="ft-pt" type="time" name="time" value="${esc(e0.time || "")}"></div></div>
         <div class="sm-f"><label class="sm-lab" for="ft-pp">장소</label><input class="sm-in" id="ft-pp" name="place" maxlength="${L.place}" value="${esc(e0.place || "")}" autocomplete="off"></div>
@@ -419,7 +439,13 @@
         else if (s.shot) { const y = Number(s.shot), on = T().status(y) !== "shot"; T().send([{ coll: "portraits", item: { id: T().pidOf(y), year: y, shot: on } }]); }
         else if ("lines" in s) { lines = !lines; draw(); }
       }
-      function onChange(e) { const k = e.target.dataset.cmp; if (!k) return; if (k === "a") cmpA = Number(e.target.value); else cmpB = Number(e.target.value); draw(); }
+      // 해를 넘겨 올리는 연말 사진: 모두 지난해에 찍은 사진이면 지난해 기록으로 엶
+      async function openWith(y, xs) {
+        const ts = await Promise.all(xs.map((x) => JJ.photoBox.takenAt(x).catch(() => "")));
+        if (y > T().START && ts.every((x) => String(x || "").startsWith(`${y - 1}-`))) y--;
+        if (alive) editRecord(kit, y, xs);
+      }
+      function onChange(e) { const t = e.target; if (t.dataset.add) { const xs = [...t.files]; t.value = ""; if (xs.length) openWith(Number(t.dataset.add), xs); return; } const k = e.target.dataset.cmp; if (!k) return; if (k === "a") cmpA = Number(e.target.value); else cmpB = Number(e.target.value); draw(); }
       // 사진을 옆으로 밀면 앞뒤 해로
       let at = null;
       const stepYear = (d) => { const ys = T().years(), to = ys[ys.indexOf(year) + d]; if (to) show(to); };

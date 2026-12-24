@@ -43,10 +43,16 @@
   .ga .ga-empty { min-height: 0; padding: 12px 12px 16px; box-shadow: none; }
   .ga-empty p { word-break: keep-all; text-wrap: balance; }
 
-  /* ---------- 가족일기 › 이야기 쓰기: 한 줄로, 제목 · 날짜 먼저 ---------- */
-  .fam-form { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .fam-form > :last-child { order: -1; }
-  .fam-form .fam-two { margin: 14px 0; align-items: end; }
+  /* ---------- 가족일기 › 이야기 쓰기: 한 줄로 — 제목 · 날짜 · 사진 · 이야기 먼저, 나머지는 아래 ---------- */
+  .fam-form:not(.dy-form) { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
+  .fam-form:not(.dy-form) > div { display: contents; }
+  .fam-form:not(.dy-form) :is(.sm-f, .fam-two, .fam-star) { margin: 0; }
+  .fam-form .fam-two { order: 1; align-items: end; }
+  .fam-form .fam-f-pics { order: 2; } .fam-form .fam-f-body { order: 3; } .fam-form .fam-f-who { order: 4; } .fam-form .fam-f-cat { order: 5; } .fam-form .fam-star { order: 6; }
+  .fam-form:not(.dy-form) .fam-up--add:only-child { grid-column: 1 / -1; aspect-ratio: auto; height: 84px; }
+  .fam-form .fam-add :is(.sm-in, .sm-btn) { height: 46px; min-height: 46px; }
+  /* 키보드 위 반투명 띠 뒤로 뒤쪽 화면이 비치지 않게 */
+  .kn-dlg.is-kb { box-shadow: 0 60vh 0 #fff; }
   .fam-form .fam-text.sm-in { height: 200px; }
   .fam-form .fam-ups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
