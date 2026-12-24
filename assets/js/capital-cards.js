@@ -1,5 +1,5 @@
 /**
- * MÉMOIRE CAPITAL — 카드 112장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
+ * MÉMOIRE CAPITAL — 카드 113장 화면 자료 · 에셋 매핑(단일 manifest) (2026-12-19)
  *   부동산 28장 · 액션 10종 · 돈 6종(money/) = 사용자 제공 그림(cards.json · actions.json) / 와일드 · 만능 와일드 · 임대료 · 만능 임대료 · 뒷면 = 코드로 그림
  *   design(core, id) · manifest(core) — 같은 디자인의 중복 카드는 같은 key(에셋 하나). 그림이 아직 없는 칸은 slot + ready:false.
  * ---------------------------------------------------------
@@ -40,7 +40,7 @@
     I: { group: "airport", title: "AIRPORT", color: "black", value: 2, rents: [1, 2, 3, 4], provisional: true,
          cards: [["airport-01", "인천공항"], ["airport-02", "샤를 드골 공항"], ["airport-03", "하네다공항"], ["airport-04", "취리히공항"]] },
     J: { group: "utility", title: "INFRA", color: "white", value: 2, rents: [1, 2], provisional: true,
-         cards: [["utility-01", "수력 발전소"], ["utility-02", "풍력 발전소"]] },
+         cards: [["utility-01", "수력 발전소"], ["utility-02", "풍력 발전소"], ["utility-03", "컨테이너 항만"]] },
   };
   // 액션: 엔진 효과 id → 화면 자료 (원본 assets/data/capital/actions.json)
   var ACTIONS = {
@@ -107,14 +107,14 @@
     core.CARDS.forEach(function (c, id) {
       if (c.kind !== "prop") return;
       var s = SETS[c.color], i = seen[c.color] = (seen[c.color] == null ? 0 : seen[c.color] + 1);
-      var x = s && s.cards[i];
+      var x = s && s.cards[c.extra ? 2 : i];   // extra = 나중에 더한 인프라 한 장(2026-12-24)
       if (c.tile != null) {
         var landmark = ["벨베데레 궁전","빈사의 사자상","카사 밀라","산탄젤로성","시부야 교차로","노트르담 대성당","광화문","브루클린 다리","공항 관제탑","태양광 발전소","세인트 폴 대성당","미래 박물관"][c.tile];
         cache[id] = { key:c.color, set:s, id:"long-"+c.tile, title:s.title, landmark:landmark, img:tint("long-"+c.tile,".jpg"), card:null, rents:core.rents({economy:true},c.color), i:i };
         return;
       }
       if (!x) return;
-      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: tint(x[0], c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + ".webp", rents: s.rents, i: i };
+      cache[id] = { key: c.color, set: s, id: x[0], title: s.title, landmark: x[1], img: tint(x[0], c.color > "J" ? ".jpg" : ".webp"), card: c.color > "J" ? null : IMG + "card/" + x[0] + (TINT[x[0]] ? "-" + TINT[x[0]] : "") + ".webp", rents: s.rents, i: i };
     });
     return cache;
   }
@@ -123,8 +123,8 @@
     return a ? { act: c.act, art: a.art, name: a.name, bank: a.bank, badge: a.badge, icon: a.icon, hint: a.hint, desc: a.desc, img: a.art ? ACT_IMG + a.art + ".webp" : null, card: a.art && c.act !== "guard" ? ACT_IMG + "card/" + (a.cardArt || a.art) + ".webp" + (a.v ? "?v=" + a.v : "") : null } : null;
   }
   // 세트의 대표 그림(와일드 · 렌트 반쪽에 씀) = 그 세트 첫 장
-  // 공항 = 청록 · 인프라 = 올리브로 다시 칠한 그림(사용자 2026-12-22) — 원본은 그대로 두고 -teal · -olive 파일을 씀
-  var TINT = { "airport-01": "teal", "airport-02": "teal", "airport-03": "teal", "airport-04": "teal", "long-8": "teal", "utility-01": "olive", "utility-02": "olive", "long-9": "olive" };
+  // 공항 = 검은 밤 + 금빛 불빛 · 인프라 = 흰 눈 + 주황 새 그림(사용자 2026-12-24 「색이 다른 거랑 너무 유사해서 헷갈림」) — 다른 도시가 안 쓰는 검정 · 흰색이라 한눈에 구분
+  var TINT = { "airport-01": "night", "airport-02": "night", "airport-03": "night", "airport-04": "night", "long-8": "night", "utility-01": "snow", "utility-02": "snow", "utility-03": "snow", "long-9": "snow" };
   function tint(name, ext) { return IMG + name + (TINT[name] ? "-" + TINT[name] + ".webp" : ext); }
   function longArt(n) { return tint("long-" + n, ".jpg"); }
   function cover(k) { var s = SETS[k]; return s ? tint(s.cards[0][0], k > "J" ? ".jpg" : ".webp") : null; }
