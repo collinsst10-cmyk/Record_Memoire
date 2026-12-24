@@ -48,6 +48,12 @@
 
 @media (max-height: 520px) {
   .cap-play.is-map { --u: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 100); background: #38210F; }
+  /* 노치 · 홈 막대 쪽 빈 곳 = 나무 옆판(lux/side.webp). 막기 대결 · 카드 고르기의 어두운 막은 화면 끝까지 */
+  .cap-play.is-map .cap-play__main { overflow-x: visible; }
+  .cap-play.is-map .cap-play__main::before, .cap-play.is-map .cap-play__main::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: env(safe-area-inset-left, 0px); background: linear-gradient(90deg, rgba(10, 5, 2, .5), transparent 70%, rgba(10, 5, 2, .45)), url("../img/capital/lux/side.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  .cap-play.is-map .cap-play__main::after { right: auto; left: 100%; width: env(safe-area-inset-right, 0px); transform: scaleX(-1); }
+  .cap-play.is-map .cap-play__main > :is(.cap-duel, .cap-offer) { left: calc(-1 * env(safe-area-inset-left, 0px)); right: calc(-1 * env(safe-area-inset-right, 0px)); }
+  .cj > .cap-amb { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); }
 }
 
 /* ---------- 판 둘레 그림 ---------- */
@@ -171,19 +177,18 @@
 .cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar i:not(.is-on) { background: radial-gradient(circle at 50% 35%, #0A1226, #18284A); box-shadow: inset 0 0 0 max(1.5px, calc(var(--s) * .05)) rgba(176, 141, 73, .5), inset 0 2px 5px rgba(0, 0, 0, .8); }
 .cap-play.is-map .cap-stat--op .cap-stat__who b { bottom: auto; top: calc(var(--zun) - .8svh); }
 
-/* ---------- 보험 = 면역: 얼굴이 금빛으로 물들고 빛줄기가 타오름 ---------- */
+/* ---------- 보험 = 얼굴을 감싸는 푸른 수정 방어막(움직임은 capital-ward.js 의 canvas) — 액자도 같은 빛으로 물듦 ---------- */
 .cap-immune { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; }
 .cap-stat--me .cap-immune { pointer-events: none; }
 .cap-play.is-map .cap-stat .cap-stat__cash { z-index: 2; }
-.cap-immune::before { content: ""; position: absolute; inset: 5% 8% 6%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: radial-gradient(90% 75% at 50% 42%, rgba(255, 220, 110, .04) 30%, rgba(255, 196, 60, .48) 74%, rgba(255, 238, 176, .9)); box-shadow: 0 0 calc(var(--hp) * .1) calc(var(--hp) * .035) rgba(255, 214, 110, .85), inset 0 0 calc(var(--hp) * .09) rgba(255, 246, 206, .95); animation: cap-imm 2.2s ease-in-out infinite; }
-.cap-immune > i { position: absolute; inset: -20% -22% -4%; -webkit-mask: linear-gradient(#000 72%, transparent 97%); mask: linear-gradient(#000 72%, transparent 97%); background: url("../img/capital/lux/immune.webp") center bottom / 100% 100% no-repeat; transform-origin: 50% 100%; animation: cap-imm-rise 2.6s linear infinite; }
-.cap-immune > i + i { scale: -1 1; animation-delay: -1.3s; }
-.cap-immune.is-new { animation: cap-imm-in 900ms ease-out; }
-@keyframes cap-imm { 50% { opacity: .72; } }
-@keyframes cap-imm-rise { 0% { transform: translateY(8%) scaleY(.86); opacity: 0; } 35%, 60% { opacity: .85; } 100% { transform: translateY(-7%) scaleY(1.1); opacity: 0; } }
-@keyframes cap-imm-in { 0% { opacity: 0; filter: brightness(3); } 35% { opacity: 1; filter: brightness(2.4); } 100% { filter: none; } }
-.cj-deflect { position: absolute; translate: -50% -50%; aspect-ratio: 1; background: url("../img/capital/lux/burst.webp") center / contain no-repeat; pointer-events: none; animation: cap-deflect 760ms cubic-bezier(.15, .7, .3, 1) both; }
-@keyframes cap-deflect { 0% { transform: scale(.45); opacity: 0; } 18% { opacity: 1; } 55% { opacity: 1; } 100% { transform: scale(1.25) rotate(8deg); opacity: 0; } }
+.cap-immune::before { content: ""; position: absolute; inset: 5% 8% 6%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: radial-gradient(90% 75% at 50% 42%, rgba(120, 220, 255, 0) 45%, rgba(70, 190, 255, .3) 82%, rgba(190, 245, 255, .7)); box-shadow: 0 0 0 calc(var(--hp) * .018) rgba(150, 240, 255, .95), 0 0 calc(var(--hp) * .13) calc(var(--hp) * .05) rgba(60, 180, 255, .8), inset 0 0 calc(var(--hp) * .08) rgba(170, 240, 255, .9); animation: cap-imm 2.2s ease-in-out infinite; }
+.cap-immune > canvas { position: absolute; left: 50%; top: 50%; width: calc(var(--hp) * 2.5); height: calc(var(--hp) * 2); transform: translate(-50%, -50%); pointer-events: none; }
+.cap-immune.is-new::before { animation: cap-imm-in 900ms ease-out; }
+.cap-ward-out { position: absolute; pointer-events: none; }
+.cap-play.is-map .cap-spot--shield:not(.is-board) .cap-spot__box { translate: calc(-27 * var(--u)) 0; }   /* 막아 낸 카드는 왼쪽에서 — 얼굴 앞 방어막이 깨지는 것을 가리지 않게 */
+.cap-play.is-map .cap-stat__who b { z-index: 2; }
+@keyframes cap-imm { 50% { opacity: .7; } }
+@keyframes cap-imm-in { 0%, 40% { opacity: 0; } 70% { opacity: 1; filter: brightness(1.8); } 100% { filter: none; } }
 
 /* ---------- 주택 = 은 · 호텔 = 금 문장(사용자 2026-12-24 「주택이랑 호텔 부분도 개선」) — 자리는 그대로 메달 오른쪽 위에 나란히 ---------- */
 .cap-play.is-map .cap-bldtok { --b: max(21px, calc(var(--t) * .25)); }
@@ -202,7 +207,7 @@
 .cap-play.is-map .cj-end__in { translate: calc(48 * var(--u)) 0; animation: cap-end-side 2600ms cubic-bezier(.2, .8, .3, 1) both; }   /* 띠가 절반 크기로 줄어 24vw 만큼 */
 @keyframes cap-end-side { 0%, 55% { translate: 0 0; } 100% { translate: calc(48 * var(--u)) 0; } }
 
-@media (prefers-reduced-motion: reduce) { .cap-play.is-map .cap-stat.is-turn::before, .cap-play.is-map .cj-end__in, .cap-immune::before, .cap-immune > i, .cap-immune.is-new, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cap-play.is-map .cap-stat.is-turn::before, .cap-play.is-map .cj-end__in, .cap-immune::before, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: none; } }
 
 /* ---------- 판 그림의 반응: 금고(중앙은행으로 돈이 갈 때) · 도시(세트 완성 · 건물, 완성한 세트가 늘수록 불빛이 짙어짐) ----------
    판 그림을 그 자리만 오려 밝게 겹침 — 메달이 놓이는 가운데에는 아무것도 그리지 않음 */

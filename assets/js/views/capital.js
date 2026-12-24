@@ -352,8 +352,8 @@
   function guardHtml(g, seat) {
     const ids = (g.guard && g.guard[seat]) || [];
     if (!ids.length) return "";
-    // 면역(사용자 2026-12-24 「우산보다 플레이어 부분에 … 면역 느낌」): 얼굴이 금빛으로 물들고 빛줄기가 타오름. 상대 얼굴을 누르면 보험 카드(내 얼굴은 말풍선)
-    return `<button class="cap-immune${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}"${seat === g.me ? ' tabindex="-1"' : ""} aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요"><i></i><i></i></button>`;
+    // 얼굴을 감싸는 푸른 수정 방어막(사용자 2026-12-24 하스스톤 면역 화면을 보여 주며 「방어막 느낌」) — 움직임 · 깨짐 · 사라짐은 capital-ward.js. 상대 얼굴을 누르면 보험 카드(내 얼굴은 말풍선)
+    return `<button class="cap-immune${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}"${seat === g.me ? ' tabindex="-1"' : ""} aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요"><canvas data-ward="${seat}" aria-hidden="true"></canvas></button>`;
   }
 
   /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */
@@ -1565,8 +1565,9 @@
     aimMarks();
     S.seen = S.seenNext; S.wildUp = S.wildNext;
     if (JJ.capitalJuice) JJ.capitalJuice.see(g);   // 세트 완성 알림(capital-juice.js)
+    fitFields();   // 손패 자리(--hmax · left)를 먼저 잡아야 dealIn 이 카드가 꽂힐 자리를 바르게 잼
+    if (JJ.capitalWard) JJ.capitalWard.sync(S.layer, g);   // 보험 방어막
     dealIn();
-    fitFields();
     flipPlay(fl);
     autoPay();
     tickTimer();
@@ -1756,8 +1757,8 @@
         { transform: T(at(1, 0), 1, 0, rot), opacity: 1 },
       ] : [
         // 덱 맨 위에 나타남(뒷면)
-        { transform: T(at(0, 0), k0, B, fr ? 0 : 4), opacity: fr ? 1 : 0, easing: "ease-out" },
-        { transform: T(at(0, 2), k0, B, fr ? 0 : 4), opacity: 1, offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
+        { transform: T(at(0, 0), k0, B, fr ? 0 : 4), easing: "ease-out" },
+        { transform: T(at(0, 2), k0, B, fr ? 0 : 4), offset: 0.06, easing: "cubic-bezier(.5, 0, .9, .5)" },
         // 덱에서 밀려 나옴: 손 쪽으로 조금 · 살짝 들림
         { transform: T(at(0.12, 10), k0 * (fr ? 1.04 : 1.1), B, 1, 8), offset: 0.2, easing: "cubic-bezier(.2, .6, .4, 1)" },
         // 가장 높이: 가까이 다가와 크게 · 옆으로 서며 뒤집히는 중
@@ -1768,7 +1769,9 @@
         { transform: T(at(1, -3), 0.975, 0, rot - 1.2), offset: 0.92, easing: "ease-out" },
         { transform: T(at(1, 0), 1, 0, rot) },
       ];
-      const an = fly.animate(frames, { duration: dur, delay, fill: "both" });
+      // 차례가 올 때까지는 크기 0 으로 숨김 — 투명도를 움직이면 앞뒤 면이 납작해져 글자가 뒤집힌 앞면이 보임
+      if (!lite) fly.style.transform = "scale(0)";
+      const an = fly.animate(frames, { duration: dur, delay, fill: lite ? "both" : "forwards" });
       if (shade) {
         // 판 위 그림자: 높이 없이 판을 따라 감 · 높을수록 크고 옅고 아래로 밀림
         const S2 = (p, s, o, off) => ({ transform: `translate(${p[0].toFixed(1)}px, ${(p[1] + off).toFixed(1)}px) scale(${s.toFixed(3)})`, opacity: o });
@@ -1793,24 +1796,26 @@
       an.oncancel = () => { fly.remove(); if (shade) shade.remove(); };
     });
   }
-  // 손패가 비켜 주기: 새 카드가 없던 때의 자리(가운데 모임)에서 지금 자리로 — 새 카드가 꽂히기 직전에
+  // 손패가 비켜 주기: 새 카드가 없던 때의 자리(얼굴 옆 왼쪽부터 부채꼴)에서 지금 자리로 — 새 카드가 꽂히기 직전에. 겹침은 capital-hero.css 의 .cap-slot 과 같은 셈
   function part(layer, delay) {
     const slots = Array.from(layer.querySelectorAll(".cap-hand .cap-slot")), runs = [];
-    const mid = slots.map((x) => { const r = x.getBoundingClientRect(); return r.left + r.width / 2; });
     const old = slots.map((x, i) => i).filter((i) => !slots[i].querySelector(".is-drawn"));
     if (slots.length < 2 || !old.length) return runs;
-    const step = (mid[mid.length - 1] - mid[0]) / (mid.length - 1), c = (mid[0] + mid[mid.length - 1]) / 2;
+    const cw = slots[0].offsetWidth, hmax = parseFloat(getComputedStyle(slots[0].parentElement).getPropertyValue("--hmax")) || cw * 4;
+    const step = cw + Math.min(cw * -0.4, (hmax - old.length * cw) / Math.max(1, old.length - 1));
     old.forEach((i, j) => {
-      const dx = c + (j - (old.length - 1) / 2) * step - mid[i];
+      const dx = slots[0].offsetLeft + j * step - slots[i].offsetLeft;
       if (Math.abs(dx) > 1) runs.push(slots[i].animate([{ translate: dx.toFixed(1) + "px 0" }, { translate: "0 0" }], { duration: 380, delay, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "backwards" }));
     });
     return runs;
   }
   // 받은 카드 보여 주기 (사용자 2026-12-24 「덱에서 카드 날라오는건 하스스톤 처럼」):
   // 덱에서 뒷면으로 미끄러져 나와 → 뒤집히며 화면 오른쪽 앞으로 크게 다가옴 → 잠깐 멈춰 읽을 시간 → 휙 줄어들며 손패에 꽂힘.
-  // 원래 있던 손패는 가운데로 모여 있다가 카드가 꽂히기 직전에 옆으로 비켜 자리를 만듦. 화면을 누르면 남은 연출이 빨리 끝남(기다리게 하지 않음).
+  // 원래 있던 손패는 모여 있다가 카드가 꽂히기 직전에 옆으로 비켜 자리를 만듦. 화면을 누르면 남은 연출이 빨리 끝남(기다리게 하지 않음).
   function showIn(deck, cards) {
     const d = deck.getBoundingClientRect(), L = S.layer.getBoundingClientRect(), layer = S.layer;
+    const end = layer.querySelector(".cap-end"), eR = end ? end.getBoundingClientRect() : null;
+    const edge = eR && eR.width ? eR.left - L.width * 0.016 : L.left + L.width * 0.86;   // 턴종료 단추를 덮지 않는 오른쪽 끝
     const DUR = 1500, GAP = 760, HOLD = 0.62, k = cards.length, runs = [];
     const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
     const start = 100;
@@ -1820,10 +1825,10 @@
       if (!r.width || !w) return;
       const delay = start + i * GAP, rot = tilt(el.closest(".cap-slot") || el);
       // 크게 보일 때 또렷하도록 처음부터 큰 크기로 그리고 줄여서 씀
-      const H = Math.min(L.height * 0.66, L.width * 0.6, 460), W = H * w / h, kH = h / H, k0 = Math.max(0.12, d.width / W);
+      const H = Math.min(L.height * 0.6, L.width * 0.5, 440), W = H * w / h, kH = h / H, k0 = Math.max(0.12, d.width / W);
       const P0 = [d.left + d.width / 2 - W / 2, d.top + d.height / 2 - H / 2];
       const P1 = [r.left + r.width / 2 - W / 2, r.top + r.height / 2 - H / 2];
-      const V = [L.left + L.width * 0.69 - W / 2, L.top + L.height * 0.45 - H / 2];
+      const V = [edge - W, L.top + L.height * 0.43 - H / 2];   // 덱 바로 위 판 안쪽 — 가운데 메달을 덜 덮음
       const fly = document.createElement("div"), shade = document.createElement("i"), glow = document.createElement("i");
       fly.className = "cap-dealfly is-show"; shade.className = "cap-dealshade"; glow.className = "cap-dealglow";
       [fly, shade, glow].forEach((x) => Object.assign(x.style, { width: W + "px", height: H + "px" }));

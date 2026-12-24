@@ -129,28 +129,42 @@
   }
   /* 차례 시작: 가운데 금빛 문장 「내 차례」 + 턴종료 명판이 한 번 빛남 */
   function myTurn(n) {
-    put("cj-myturn", `<span class="cj-myturn__in"><i class="cj-myturn__rays"></i><span class="cj-myturn__medal"><b>내 차례</b><em>${esc(n)}번째 턴</em></span></span>`, 1500);
+    put("cj-myturn", `<span class="cj-myturn__in"><span class="cj-myturn__plate"><b>내 차례</b><em>${esc(n)}번째 턴</em></span></span>`, 1500);
     buzz(30);
     const p = play(), end = p && p.querySelector(".cap-end");
     if (end && !calm()) end.animate([{ filter: "none" }, { filter: "brightness(1.6) drop-shadow(0 0 16px rgba(243,205,78,.95))", offset: 0.3 }, { filter: "brightness(1.25) drop-shadow(0 0 10px rgba(243,205,78,.7))", offset: 0.6 }, { filter: "none" }], { duration: 1400, delay: 500, easing: "ease-in-out" });
   }
-  /* 상대가 뽑을 때: 카드 뒷면이 덱에서 상대 손패 표시로 날아감 */
+  /* 상대가 뽑을 때: 뒷면 카드가 덱 칸에서 나와 상대 얼굴 옆 큰 뒷면 줄 끝에 한 장씩 꽂힘 — 꽂힐 때까지 그 장은 비워 둠 */
   function oppDraw(n) {
-    const a = rectOf("[data-deck]") || rectOf(".cap-deck"), b = rectOf(".cap-stat--op .cap-stat__hand") || rectOf(".cap-stat--op"), l = layer();
-    if (!a || !b || !l || calm()) return;
-    const lr = l.getBoundingClientRect();
-    for (let i = 0; i < Math.min(n, 5); i++) {
+    const p = play(), a = rectOf(".cap-deck__ico") || rectOf(".cap-deck"), l = layer();
+    const all = p ? Array.from(p.querySelectorAll(".cap-stat--op .cap-stat__hand > i")) : [];
+    const mine = all.slice(-Math.min(n, 5));
+    if (!a || !mine.length || !l || calm()) return;
+    const lr = l.getBoundingClientRect(), DUR = 760;
+    mine.forEach((el, i) => {
+      const w = el.offsetWidth, h = el.offsetHeight, r = el.getBoundingClientRect(), delay = 120 + i * 230;
+      if (!w) return;
+      const x0 = a.left - lr.left + a.width / 2 - w / 2, y0 = a.top - lr.top + a.height / 2 - h / 2;
+      const x1 = r.left - lr.left + r.width / 2 - w / 2, y1 = r.top - lr.top + r.height / 2 - h / 2;
+      let rot = 0; try { const m = new DOMMatrix(getComputedStyle(el).transform); rot = Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (x) {}
       const c = document.createElement("i");
-      c.className = "cj-oback";
+      c.className = "cj-oback"; c.style.width = w + "px"; c.style.height = h + "px";
       l.appendChild(c);
-      const x0 = a.left - lr.left + a.width / 2, y0 = a.top - lr.top + a.height / 2, x1 = b.left - lr.left + b.width / 2, y1 = b.top - lr.top + b.height / 2;
-      const an = c.animate([
-        { transform: `translate(${x0}px, ${y0}px) scale(.5) rotate(10deg)`, opacity: 0 },
-        { transform: `translate(${(x0 + x1) / 2}px, ${Math.min(y0, y1) + 30}px) scale(1) rotate(-8deg)`, opacity: 1, offset: 0.5 },
-        { transform: `translate(${x1}px, ${y1}px) scale(.45) rotate(0deg)`, opacity: 0.3 },
-      ], { duration: 620, delay: 150 + i * 160, easing: "cubic-bezier(0.3, 0, 0.3, 1)", fill: "both" });
-      an.onfinish = () => c.remove();
-    }
+      const T = (x, y, s, z) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s}) rotate(${z.toFixed(1)}deg)`, k0 = a.width / w;
+      const xm = Math.min(x0, x1) + Math.abs(x0 - x1) * 0.25;   // 도시 · 턴종료 위가 아니라 판 안쪽으로 휘어 감
+      c.animate([
+        { transform: T(x0, y0, k0, 0), easing: "cubic-bezier(.4, 0, .7, .6)" },
+        { transform: T(x0 - w * 0.7, y0 - h * 0.35, k0 * 1.25, -8), offset: 0.2, easing: "cubic-bezier(.3, .4, .5, 1)" },
+        { transform: T(xm, (y0 + y1) / 2, 1.25, rot - 14), offset: 0.55, easing: "cubic-bezier(.4, 0, .6, 1)" },
+        { transform: T(x1, y1 + 4, 0.96, rot + 2), offset: 0.92, easing: "ease-out" },
+        { transform: T(x1, y1, 1, rot) },
+      ], { duration: DUR, delay, fill: "both" }).onfinish = () => c.remove();
+      c.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay });
+      el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + DUR, fill: "backwards" });
+      const deck = p.querySelector(".cap-deck");
+      if (deck) deck.animate([{ translate: "0 0" }, { translate: "0 -3px", offset: 0.35 }, { translate: "0 0" }], { duration: 240, delay, easing: "ease-out" });
+      setTimeout(() => sound("whoosh"), delay + DUR * 0.2);
+    });
   }
   // 선공 카드 공개: 두 사람 얼굴이 마주 서고 금액이 뜬 뒤 선공 쪽에 불이 켜짐
   // 얼굴: 준호 · 조안 = 로비와 같은 그림, 컴퓨터 상대 = 그 동물 (없으면 이름만)
@@ -346,11 +360,6 @@
       case "build":
         amb("city", 250);
         break;
-      case "insured": {   // 보험이 공격을 튕겨 냄 → 얼굴에서 금빛 파편(2026-12-24 면역 효과)
-        const el = play() && play().querySelector(side(g, e.seat)), r = el && el.getBoundingClientRect();
-        if (r && !calm()) put("cj-deflect", "", 760, `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${r.height * 1.9}px`);
-        break;
-      }
       case "emote":
         if (e.seat !== me) bubble(g, e.seat, e.k);
         break;
