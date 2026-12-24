@@ -673,7 +673,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
+        <i class="cap-tbl__map"></i><i class="cap-amb is-city" style="--k:${Math.min(1, (g.sets[0].length + g.sets[1].length) / K().modeOf(g).setsToWin).toFixed(2)}"></i><i class="cap-amb-pile"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
         <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -1164,7 +1164,8 @@
   //  1) 세트 사이 간격(--fgap)을 줄이고 2) 같은 세트 겹침(--ovk)을 늘리고 3) 메달 크기(--fit)를 줄임. 크기가 62% 아래로 가면 두 줄이 더 크면 두 줄.
   function fitFields() {
     if (!S || !S.layer) return;
-    const over = (f) => f.scrollWidth - f.clientWidth > 1 || f.scrollHeight - f.clientHeight > 1;
+    const fixed = S.layer.classList.contains("is-map");   // 경기판: 메달 크기는 처음부터 하나(--tok, 사용자 2026-12-24) — 자리가 모자라면 사이만 좁힘
+    const over = (f) => f.scrollWidth - f.clientWidth > 1 || (!fixed && f.scrollHeight - f.clientHeight > 1);
     const shrink = (f, from) => {
       f.style.setProperty("--fit", String(from));
       for (let i = 0; i < 6 && over(f); i++) {
@@ -1192,8 +1193,9 @@
       if (!over(f)) return;
       f.style.setProperty("--fgap", "0.45");
       if (!over(f)) return;
-      f.style.setProperty("--ovk", "1.35");
+      f.style.setProperty("--ovk", fixed ? "1.12" : "1.35");
       if (!over(f)) return;
+      if (fixed) { f.style.setProperty("--fgap", "0.2"); f.style.setProperty("--ovk", "1.6"); return; }
       const one = shrink(f, 1);
       if (one >= 0.62 || f.children.length < 4) return;
       f.classList.add("is-2row");
@@ -1223,6 +1225,7 @@
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
     });
+    if (S.noTravel) return;
     let n = 0;
     S.layer.querySelectorAll(".cap-field .cap-tok").forEach((tk) => {
       const f = tk.querySelector("[data-card]"), was = f && m.cards.get(Number(f.dataset.card));
@@ -1397,6 +1400,7 @@
     S.offset = rv.now - Date.now();
     const g = rv.room && rv.room.game;
     const prev = G();
+    let cast = null;
     S.rv = rv;
     if(g && g.phase!=="over" && (S.autoOpen || prev?.id!==g.id)) {
       S.open=true; S.autoOpen=false;
@@ -1409,6 +1413,7 @@
       if (S.lastSeq >= 0 && fresh.length) {
         JJ.capitalFx.emit(fresh, g, serverNow);
         spotFrom(fresh, g);
+        cast = JJ.capitalAct ? JJ.capitalAct.plan(fresh, g, S.layer, serverNow()) : null;   // 그리기 전에 옛 자리를 잼
         const rev = fresh.find((e) => e.type === "firstReveal");
         if (rev) flash(describe(rev, g), 3200);
         const def = fresh.filter((e) => e.type === "defenseResult" || e.type === "cancelled").pop();
@@ -1430,7 +1435,10 @@
       }
       if (g.pending && g.pending.kind === "pay" && g.pending.from === g.me && S.autoPay !== g.pending.id && S.open) { S.autoPay = g.pending.id; setTimeout(() => S && S.layer && G().pending && openPay(), 0); }
     }
+    S.noTravel = !!(cast && cast.moves);   // 건너가는 메달은 연출 층이 나름
     draw();
+    S.noTravel = false;
+    if (cast) cast.run();
     autoAck(g);
     schedule();
   }
@@ -1443,7 +1451,6 @@
   }
   // 액션 · 임대료 · 와일드 연출: 서버 기록(log)에 새로 생긴 것만, 마지막 한 장만 · 1.5초 넘게 지난 것은 틀지 않음
   const SPOT_MS = 1500;
-  const FX_SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/></svg>';
   // 카드마다 다른 발동 효과(사용자 2026-12-20 「액션카드들에 맞게 효과가 발동하는 느낌」) — fx: 효과 종류, lab: 큰 숫자 한 마디, d: 흐르는 방향(1 = 아래 내 쪽으로)
   function spotFrom(fresh, g) {
     const now = serverNow();
@@ -1457,24 +1464,28 @@
     if (e.type === "attack" && e.act === "rent") { c = e.color; fx = "money"; lab = "$" + e.amount; text = `${who} → ${tg} · ${colorName(e.color)} 임대료 $${e.amount}${e.doubles && e.doubles.length ? " (2배)" : ""}`; }
     else if (e.type === "attack" && e.amount) { fx = e.act === "bday" ? "party" : "stamp"; lab = "$" + e.amount; text = `${who} → ${tg} · ${cname(e.card)} $${e.amount}`; }
     else if (e.type === "attack") { fx = "aim"; text = `${who} → ${tg} · ${cname(e.card)}`; }
-    else if (e.type === "defenseResult") { fx = "shield"; text = `${who} · 거래 거부`; }
-    else if (e.type === "steal") { fx = "snatch"; text = `${who} · ${cname(id)}`; }
-    else if (e.type === "swap") { fx = "swap"; text = `${who} ⇄ ${tg}`; }
+    else if (e.type === "defenseResult") { fx = "shield"; text = ""; }   // 위쪽 알림(flash)이 이미 말해 줌
+    else if (e.type === "steal") { fx = "snatch"; text = `${who} → ${tg} · ${cname(id)} 가져옴`; }
+    else if (e.type === "swap") { fx = "swap"; text = `${cname(e.give)} ⇄ ${cname(e.take)}`; }
     else if (e.type === "buyout") { fx = "sweep"; c = e.color; text = `${who} · ${colorName(e.color)} 세트`; }
     else if (e.type === "build") { fx = "build"; lab = e.act === "hotel" ? "+$4" : "+$3"; }
     else if (e.type === "guard") { fx = "shield"; text = `${who} · 보험`; }
     else if (e.type === "insured") { fx = "shield"; text = `${who}의 보험이 막았어요`; }
     else if (e.type === "demolish") { fx = "stamp"; c = e.color; lab = "철거"; text = `${who} → ${tg} · ${e.building ? (e.building === "hotel" ? "호텔" : "주택") : cname(e.card)} 철거`; }
-    else if (e.type === "auctionResult") { fx = "money"; c = e.color; lab = "$" + e.bids[e.winner]; text = `${who} 낙찰 · ${nameOf(g, 0)} $${e.bids[0]} · ${nameOf(g, 1)} $${e.bids[1]}`; }
+    else if (e.type === "auctionResult") { fx = "gavel"; c = e.color; lab = "$" + e.bids[e.winner]; text = `${who} 낙찰 · ${nameOf(g, 0)} $${e.bids[0]} · ${nameOf(g, 1)} $${e.bids[1]}`; }
     else if (e.type === "action" && e.act === "draw2") { fx = "deal"; lab = "+2"; }
     else if (e.type === "action" && e.act === "double") { fx = "double"; lab = "×2"; }
-    S.spot = { id, text, c, k: e.seq, fx, lab, d: seat === g.me ? 1 : -1 };
+    S.spot = { id, text, c, k: e.seq, fx, lab, act: e.act || e.type, board: ["steal", "swap", "buyout", "demolish"].includes(e.type), d: seat === g.me ? 1 : -1 };
     clearTimeout(S.spotT);
     S.spotT = setTimeout(() => { if (S && S.spot && S.spot.k === e.seq) { S.spot = null; draw(); } }, SPOT_MS);
   }
-  const fxParts = (sp) => `<span class="cap-spot__fx" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}${sp.fx === "shield" ? `<span class="cap-spot__ico">${FX_SHIELD}</span>` : sp.fx === "swap" ? `<span class="cap-spot__ico">${TURN}</span>` : ""}</span>`;
+  const fxParts = (sp) => `<span class="cap-spot__fx" aria-hidden="true">${JJ.capitalAct ? JJ.capitalAct.parts(sp) : ""}</span>`;
+  // 이미 판 위에서 벌어지는 일(강탈 · 교환 · 인수 · 철거)은 카드로 판을 가리지 않고 글 한 줄만
   function spotHtml(sp, top) {
-    return `<div class="cap-spot cap-spot--${sp.fx}${top ? " is-top" : ""}" style="--d:${sp.d}" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms"><span class="cap-spot__card">${fxParts(sp)}${face(sp.id, { tag: "span" })}${sp.lab ? `<b class="cap-spot__lab">${esc(sp.lab)}</b>` : ""}</span><p class="cap-spot__t">${sp.c ? `<i data-c="${sp.c}"></i>` : ""}${esc(sp.text)}</p></div></div>`;
+    const cap = !sp.text ? "" : `<p class="cap-spot__t">${sp.c ? `<i data-c="${sp.c}"></i>` : ""}${esc(sp.text)}</p>`;
+    if (sp.board && sp.fx !== "snatch" && sp.fx !== "swap") return "";   // 인수 · 철거는 큰 글자(capital-juice)가 알려 줌
+    if (sp.board) return `<div class="cap-spot is-board" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms">${cap}</div></div>`;
+    return `<div class="cap-spot cap-spot--${sp.fx}${top ? " is-top" : ""}" style="--d:${sp.d}" aria-hidden="true"><div class="cap-spot__box" style="--spot:${SPOT_MS}ms"><span class="cap-spot__card">${fxParts(sp)}${face(sp.id, { tag: "span" })}${sp.lab ? `<b class="cap-spot__lab">${esc(sp.lab)}</b>` : ""}</span>${cap}</div></div>`;
   }
   function flash(text, ms) {
     S.flash = text;

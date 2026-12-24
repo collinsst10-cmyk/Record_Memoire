@@ -10,8 +10,11 @@
   --board-1: url("../img/capital/lux/board-21-boom.webp"); --board-2: url("../img/capital/lux/board-21-heat.webp");
   --hp-o: 20.5svh; --hp-m: 25svh;                 /* 얼굴 액자 높이: 상대 · 나 */
   --line: 49svh; --hv: 19svh; --cw: 17.5svh; --ch: calc(var(--cw) * 1.5);
-  --tag: clamp(20px, 5svh, 34px); --tok-o: 23svh; --tok-m: 21.5svh;
+  --tag: clamp(20px, 5svh, 34px);
   --sx: 10vw;
+  --ox: 20.5vw; --oy: 21.5svh;                    /* 상대 메달 줄: 왼쪽 위 금고 문 · 금화, 오른쪽 위 도시를 피한 자리(양옆 · 위) */
+  /* 메달 크기는 하나로 고정(사용자 2026-12-24 「놓을수록 작아질 필요없다. 처음부터 크기 정하자」) — 일곱 도시가 다 놓여도 들어가는 크기 */
+  --tmax: 20.5svh; --tok: min(var(--tmax), calc((100vw - 2 * var(--ox)) / 6.2));
   /* 판 그림에 파 놓은 자리(그림과 같은 비율): 기록 칸 n · 턴 종료 e · 덱 d · 진열 칸 t — 가운데 x · y, 너비 w, 높이 h. 판 그림을 바꾸면 여기도 */
   --znx: 5.45vw; --zny: 46svh; --znw: 4.6vw; --znh: 27.5svh;  --zex: 94.3vw; --zey: 52.3svh; --zew: 4.35vw; --zeh: 21.8svh;
   --zdx: 94.2vw; --zdy: 74.4svh; --zdkw: 4.7vw;  --ztx: 35.6vw; --zty: 6.6svh; --ztw2: 18vw; --zth2: 9svh;
@@ -24,16 +27,17 @@
     --board-1: url("../img/capital/lux/board-16-boom.webp"); --board-2: url("../img/capital/lux/board-16-heat.webp");
     --znx: 7.75vw; --zny: 46.8svh; --znw: 5vw; --znh: 25.6svh;  --zex: 92.9vw; --zey: 50.1svh; --zew: 4.9vw; --zeh: 21.8svh;
     --zdx: 92.7vw; --zdy: 73svh; --zdkw: 5vw;  --ztx: 36.1vw; --zty: 7.6svh; --ztw2: 19.5vw; --zth2: 9svh;
+    --ox: 16vw; --oy: 30.5svh; --line: 51.5svh; --tmax: 17svh;
   }
 }
 @media (max-aspect-ratio: 3/2) {
   .cap-play.is-map {
     --board: url("../img/capital/lux/board-4.webp"); --board-m: url("../img/capital/lux/board-4-field.webp");
     --board-1: url("../img/capital/lux/board-4-boom.webp"); --board-2: url("../img/capital/lux/board-4-heat.webp");
-    --hp-o: 18svh; --hp-m: 21svh; --hv: 17svh; --cw: 14svh; --tok-o: 20svh; --tok-m: 20svh; --tag: 30px;
+    --hp-o: 18svh; --hp-m: 21svh; --hv: 17svh; --cw: 14svh; --tag: 30px;
     --znx: 8.5vw; --zny: 45.4svh; --znw: 5.8vw; --znh: 26svh;  --zex: 90.7vw; --zey: 49.8svh; --zew: 6.3vw; --zeh: 23svh;
     --zdx: 90.4vw; --zdy: 70svh; --zdkw: 5.4vw;  --ztx: 34.3vw; --zty: 8.6svh; --ztw2: 11.6vw; --zth2: 8.6svh;
-    --sx: 13vw;
+    --sx: 13vw; --ox: 17.5vw; --oy: 32.5svh; --line: 51.5svh; --tmax: 15svh;
   }
 }
 
@@ -90,10 +94,12 @@
 .cap-play.is-map .cap-stat .cap-stat__hand b { position: absolute; right: -.62em; bottom: -.18em; margin: 0; font: 700 clamp(18px, 5svh, 38px) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: .17em #14233D; paint-order: stroke fill; }
 
 /* ---------- 부동산: 메달을 크게, 임대료는 메달 아래에 겹쳐서 ---------- */
-.cap-play.is-map .cap-opp { top: calc(.8svh + var(--hp-o) + 1px); bottom: calc(100svh - var(--line) + 1.6svh); }
+/* 상대 줄은 금고 · 도시 그림을 덮지 않게 안쪽으로(사용자 2026-12-24 「카드랑 배경을 이렇게 겹쳐버린다고?」) */
+.cap-play.is-map .cap-opp { left: var(--ox); right: var(--ox); top: var(--oy); bottom: calc(100svh - var(--line) + 1.6svh); }
 .cap-play.is-map .cap-mine { top: calc(var(--line) + 1.2svh); bottom: calc(var(--hp-m) - 1.2svh); }
-.cap-play.is-map .cap-field { padding: 5px 4px 3px; gap: 4px calc(clamp(10px, 2vw, 34px) * var(--fgap, 1)); }
-.cap-play.is-map .cap-tok + .cap-tok { margin-left: calc(var(--tw) * -1 * min(.9, var(--ov, .8) * var(--ovk, 1))); }
+.cap-play.is-map .cap-field { margin: -16px; height: calc(100% + 32px); padding: 21px 20px 19px;   /* 바깥 16px 은 금빛이 네모로 잘리지 않게 두는 여유 */ gap: 4px calc(clamp(10px, 2vw, 34px) * var(--fgap, 1)); }
+.cap-play.is-map .cap-tok + .cap-tok { margin-left: calc(var(--tw) * -1 * min(.95, var(--ov, .8) * var(--ovk, 1))); }
+.cap-play.is-map .cap-field .cap-grp { --t: var(--tok); }
 .cap-play.is-map .cap-grp { gap: 0; }
 .cap-play.is-map .cap-grp__tag { position: relative; inset: auto; z-index: 3; height: calc(var(--tag) * min(1, var(--fit, 1) * 1.15)); box-sizing: border-box; margin-top: calc(var(--tag) * -.72); padding: 0 .55em; gap: .34em; font-size: calc(var(--tag) * .52 * min(1, var(--fit, 1) * 1.15)); }
 .cap-play.is-map .cap-grp__tag b { font-size: 1.7em; font-weight: 700; }
@@ -185,3 +191,13 @@
 @keyframes cap-end-side { 0%, 55% { translate: 0 0; } 100% { translate: 48vw 0; } }
 
 @media (prefers-reduced-motion: reduce) { .cap-play.is-map .cap-stat.is-turn::before, .cap-play.is-map .cj-end__in, .cap-immune::before, .cap-immune > i, .cap-immune.is-new, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: none; } }
+
+/* ---------- 판 그림의 반응: 금고(중앙은행으로 돈이 갈 때) · 도시(세트 완성 · 건물, 완성한 세트가 늘수록 불빛이 짙어짐) ----------
+   판 그림을 그 자리만 오려 밝게 겹침 — 메달이 놓이는 가운데에는 아무것도 그리지 않음 */
+.cap-amb { position: absolute; inset: 0; pointer-events: none; background: var(--board) center / 100% 100% no-repeat; mix-blend-mode: screen; }
+.cap-amb.is-city { -webkit-mask: radial-gradient(17% 34% at 90% 20%, #000 55%, transparent); mask: radial-gradient(17% 34% at 90% 20%, #000 55%, transparent); filter: brightness(1.5) saturate(1.5); }
+.cap-amb.is-vault { -webkit-mask: radial-gradient(15% 30% at 11% 24%, #000 45%, transparent); mask: radial-gradient(15% 30% at 11% 24%, #000 45%, transparent); filter: brightness(1.8) saturate(1.3); }
+.cap-tbl > .cap-amb { z-index: -1; opacity: calc(var(--k, 0) * .75); transition: opacity 900ms ease; }
+.cap-amb.is-flash { animation: cap-amb-flash 1400ms ease-out both; }
+.cap-amb-pile { position: absolute; left: 12%; top: 27%; width: 2px; height: 2px; pointer-events: none; }
+@keyframes cap-amb-flash { 0% { opacity: 0; } 18% { opacity: 1; } 45% { opacity: .75; } 100% { opacity: 0; } }

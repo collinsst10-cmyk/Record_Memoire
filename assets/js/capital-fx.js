@@ -99,5 +99,6 @@
     if (!raf) raf = requestAnimationFrame(loop);
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && amb && !raf) raf = requestAnimationFrame(loop); });
-  JJ.capitalFx = { burst, ambient };
+  // capital-net.js 가 먼저 만든 신호 전달(on · emit)에 얹음 — 새로 만들면 emit 이 사라져 판이 다시 그려지지 않음(v6.16.0 오류)
+  JJ.capitalFx = Object.assign(JJ.capitalFx || {}, { burst, ambient });
 })(window.JJ = window.JJ || {});

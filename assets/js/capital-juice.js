@@ -84,6 +84,15 @@
       an.onfinish = () => { c.remove(); sound("coinTick"); };   // 손맛 v6.7.4: 동전이 닿을 때마다 짤랑
     }
   }
+  /* 판 그림이 판의 일에 반응(사용자 2026-12-24 「배경하고 상호작용해야지」): 같은 판 그림을 그 자리만 밝게 겹쳐 번쩍 — vault = 금고 · city = 도시 */
+  function amb(where, delay) {
+    if (!calm()) setTimeout(() => put(`cap-amb is-${where} is-flash`, "", 1500), delay || 0);
+  }
+  // 중앙은행으로 나간 돈: 얼굴의 금화 → 금고 앞 금화 더미
+  function toVault(g, seat, n) {
+    coins(`${side(g, seat)} [data-bank]`, ".cap-amb-pile", Math.max(2, Math.min(8, n)));
+    amb("vault", 480);
+  }
   function rain() {
     const l = layer();
     if (!l || calm()) return;
@@ -309,6 +318,8 @@
     return best[1] >= 1 ? best[0] : PLAIN;
   }
 
+  const later = (ms, fn) => setTimeout(fn, calm() ? 0 : ms);
+  const nm = (g, s) => (g.players[s] ? g.players[s].name : "");
   function onFx(ev) {
     const d = ev.detail || {}, e = d.event || {}, g = d.view, late = d.meta && d.meta.late;
     if (g && g.id) count(g, e);
@@ -325,6 +336,15 @@
         break;
       case "nothingToPay":
         banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
+        break;
+      case "levy":
+        toVault(g, e.seat, e.amount);
+        break;
+      case "fee":
+        amb("vault");   // 금고 장면(showReserve)이 돈을 옮기므로 여기서는 빛만
+        break;
+      case "build":
+        amb("city", 250);
         break;
       case "insured": {   // 보험이 공격을 튕겨 냄 → 얼굴에서 금빛 파편(2026-12-24 면역 효과)
         const el = play() && play().querySelector(side(g, e.seat)), r = el && el.getBoundingClientRect();
@@ -347,8 +367,8 @@
       case "prop":
         if (e.group) setTimeout(() => ring(`[data-grp="${e.group}"] .cap-grp__cards, [data-grp="${e.group}"]`), 30);   // 새 묶음은 그려진 뒤에 자리를 잼
         break;
-      case "buyout":
-        slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2);
+      case "buyout":   // 큰 글자는 사슬이 세트를 끌고 온 뒤에(capital-act.js)
+        later(1150, () => slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2));
         break;
       case "lastTurn":   // 장기전: 5세트를 채워도 상대 한 턴을 기다림(판이 끝나는 순간의 띠보다 먼저)
         slam("마지막 턴", e.seat === me ? "이번만 지키면 승리" : "지금 뒤집어야 해요", e.seat === me ? "gain" : "hurt", 2.2);
@@ -356,8 +376,8 @@
       case "raze":
         slam("도시 파괴", e.color ? K().COLORS[e.color].name : "", "", 1.2);
         break;
-      case "demolish":
-        slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5);
+      case "demolish":   // 철구가 부딪힌 다음에
+        later(560, () => slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", `${e.color ? K().COLORS[e.color].name + " · " : ""}${nm(g, e.seat)} → ${nm(g, e.from)}`, e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5));
         break;
       case "steal":
         if (e.from === me) { shake(1); buzz([30, 30, 50]); }
@@ -399,6 +419,7 @@
       const fresh = now[s].filter((c) => prev[s].indexOf(c) < 0);
       if (!fresh.length) return;
       const mine = s === g.me, name = K().COLORS[fresh[0]].name, left = need - now[s].length;
+      amb("city", 200);   // 도시를 완성하면 판 오른쪽 위 도시에 불이 켜짐
       fresh.forEach((c) => ring(`${mine ? ".cap-mine" : ".cap-opp"} .cap-grp.is-full[data-c="${c}"]`, "gold"));   // 손맛 v6.7.4: 세트 완성 금빛 고리
       const who = g.players[s] ? g.players[s].name : "";
       banner({
