@@ -384,3 +384,7 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
 @media (prefers-reduced-motion: reduce) {
   html.is-home-deck { scroll-behavior: auto; }
 }
+
+/* 이번 주 일정 카드의 연말 가족사진 안내 (12월 · 가족 전통) */
+.home-week__ft { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 14px; border-radius: 10px; background: var(--buttercup-sky); font-size: .875rem; color: var(--navy); }
+.home-week__ft .icon { width: 18px; height: 18px; flex: none; }
