@@ -65,7 +65,7 @@ var CapitalCore = (function () {
     cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
   };
 
-  /* ---------- 카드 (기본 112장 · 장기 147장 · 이전 장기 156장) ---------- */
+  /* ---------- 카드 (기본 114장 · 장기 149장 · 인프라가 2장 세트이던 이전 판 112 · 147장 · 이전 장기 156장) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
     K: {"name":"런던","value":4,"rent":[2,4,7]},
@@ -81,20 +81,25 @@ var CapitalCore = (function () {
     G: { name: '서울', value: 4, rent: [2, 4, 7] },
     H: { name: '뉴욕', value: 4, rent: [3, 8] },
     I: { name: '공항', value: 2, rent: [1, 2, 3, 4], noBuild: true },
-    J: { name: '인프라', value: 2, rent: [1, 2], noBuild: true },
+    J: { name: '인프라', value: 2, rent: [1, 2, 4], noBuild: true },   // 3장 세트(사용자 2026-12-24 「2장 말고 3장으로」, 전 [1, 2])
   };
   var COLOR_KEYS = 'ABCDEFGHIJ'.split('');
   var MODES = {
-    classic: { size:112, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
-    long: { size:147, setsToWin:5, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
+    classic: { size:114, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
+    long: { size:149, setsToWin:5, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
     legacyLong: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
   };
-  MODES.long66 = Object.assign({}, MODES.long, {setsToWin:4});
+  // 인프라가 2장 세트이던 때 시작한 판(infra3 표시가 없음)은 끝날 때까지 그 규칙 그대로
+  var OLD_INFRA = { classic: [1, 2], draft: [1, 4], long: [1, 2, 4] };
+  MODES.classic112 = Object.assign({}, MODES.classic, {size:112});
+  MODES.long147 = Object.assign({}, MODES.long, {size:147});
+  MODES.long66 = Object.assign({}, MODES.long147, {setsToWin:4});
+  function oldInfra(game) { return !!game && !!game.phase && !game.infra3; }
   function modeOf(st) {
-    if (st.mode !== 'long') return MODES.classic;
     var game=st.game || st;
+    if (st.mode !== 'long') return oldInfra(game) ? MODES.classic112 : MODES.classic;
     if(game.economy && !game.economy.draft) return MODES.long66;
-    return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? MODES.long : MODES.legacyLong;
+    return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? (oldInfra(game) ? MODES.long147 : MODES.long) : MODES.legacyLong;
   }
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
   var RENTS = [['GH', 1, 2], ['AB', 1, 2], ['CD', 1, 2], ['IJ', 1, 2], ['EF', 1, 2], ['*', 3, 3]];
@@ -117,11 +122,13 @@ var CapitalCore = (function () {
   ];
   var ATTACKS = { rent: 1, debt: 1, bday: 1, steal: 1, swap: 1, buyout: 1, demolish: 1 };
 
+  var INFRA_MORE = 2;
   var CARDS = (function () {
     var out = [];
     var add = function (c) { c.id = out.length; out.push(c); };
     COLOR_KEYS.forEach(function (k) {
-      for (var i = 0; i < COLORS[k].rent.length; i++) add({ kind: 'prop', color: k, value: COLORS[k].value, name: COLORS[k].name });
+      // 인프라는 여기서 2장만 — 뒤에 더한 카드는 맨 끝에 붙여 이전 판의 카드 번호를 지킴
+      for (var i = 0; i < (k === 'J' ? 2 : COLORS[k].rent.length); i++) add({ kind: 'prop', color: k, value: COLORS[k].value, name: COLORS[k].name });
     });
     WILDS.forEach(function (w) {
       for (var i = 0; i < w[2]; i++) add({ kind: 'wild', colors: w[0], value: w[1], name: w[0] === '*' ? '전색 와일드' : '와일드 ' + w[0] });
@@ -161,11 +168,12 @@ var CapitalCore = (function () {
     actionCopies('steal',3);
     actionCopies('swap',1);
     actionCopies('buyout',1);
+    // 인프라 2장 더(사용자 2026-12-24 「좀 더 자주 나오면」): 기본형 4장 · 장기전 5장
+    for(var x=0;x<INFRA_MORE;x++) add({kind:'prop', color:'J', value:COLORS.J.value, name:COLORS.J.name, infra:x});
     return out;
   })();
   var card = function (id) { return CARDS[id]; };
   var wildFits = function (c, color) { return c.colors === '*' || c.colors.indexOf(color) >= 0; };
-  var setSize = function (color) { return COLORS[color].rent.length; };
 
   /* ---------- 오류 ---------- */
   function fail(code, msg) { var e = new Error(msg); e.code = code; throw e; }
@@ -199,7 +207,7 @@ var CapitalCore = (function () {
   /* ---------- 새 경기 ---------- */
   function create(players, seed, now, id, mode) {
     var st = {
-      birthdayDraw:true, v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
+      birthdayDraw:true, infra3:true, v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
       first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []], guard: [[], []],
       turn: null, pending: null, winner: null, log: [],
@@ -211,7 +219,7 @@ var CapitalCore = (function () {
         recycled:false, remaining:null, history:[], reason:null};
       st.vault = [];
       st.deck = shuffle(st, longDeck());
-    } else st.deck = shuffle(st, CARDS.slice(0,modeOf(st).size).map(function (c) { return c.id; }));
+    } else st.deck = shuffle(st, classicDeck());
     emit(st, now, 'firstOpen', { shown: RULES.firstShown });
     return st;
   }
@@ -226,9 +234,21 @@ var CapitalCore = (function () {
     var row=LONG_RENT[k];
     SHORT_RENT[k]=row.slice(0,-2).concat(row.slice(-1));
   });
+  SHORT_RENT.J=[1,2,5];
   function rents(st, color) {
-    if(st && st.economy && st.economy.draft) return SHORT_RENT[color];
-    return st && st.economy ? LONG_RENT[color] : COLORS[color].rent; }
+    var kind = st && st.economy ? (st.economy.draft ? 'draft' : 'long') : 'classic';
+    if (color === 'J' && oldInfra(st)) return OLD_INFRA[kind];
+    return rentRow(kind, color);
+  }
+  function rentRow(kind, color) { return (kind === 'draft' ? SHORT_RENT[color] : kind === 'long' ? LONG_RENT[color] : COLORS[color].rent); }
+  // 묶음 하나의 임대료 줄 — 묶음에 적힌 표시(long2 · shortSet · infra3)로 정함
+  function groupRow(g) {
+    var kind = g.shortSet ? 'draft' : g.long2 ? 'long' : 'classic';
+    return g.color === 'J' && !g.infra3 ? OLD_INFRA[kind] : rentRow(kind, g.color);
+  }
+  function classicDeck() {
+    return CARDS.filter(function (c) { return c.id < MODES.classic112.size || c.infra != null; }).map(function (c) { return c.id; });
+  }
   function longDeck() {
     var cash = {1:4,2:5,3:5,4:4,5:4,10:2}, rainbowRent = 3, limits={guard:3,draw2:12};
     return CARDS.filter(function(c) {
@@ -408,7 +428,7 @@ var CapitalCore = (function () {
 
   /* ---------- 필드 ---------- */
   function groupRent(g) {
-    var r = g.shortSet ? SHORT_RENT[g.color] : g.long2 ? LONG_RENT[g.color] : COLORS[g.color].rent, n = Math.min(g.cards.length, r.length);
+    var r = groupRow(g), n = Math.min(g.cards.length, r.length);
     if (!n) return 0;
     var base = r[n - 1];
     if (g.house != null) base += RULES.houseBonus;
@@ -416,7 +436,7 @@ var CapitalCore = (function () {
     return base;
   }
   function complete(g) {
-    if (g.cards.length < (g.shortSet ? SHORT_RENT[g.color].length : g.long2 ? LONG_RENT[g.color].length : setSize(g.color))) return false;
+    if (g.cards.length < groupRow(g).length) return false;
     // 장기전도 와일드만 모인 묶음이 완성(사용자 2026-12-21 「서울은 2로」 — 전 v6.6 「일반 부동산 없는 묶음은 완성 불가」). 전색 와일드만은 아래 규칙대로 미완성.
     if (!RULES.rainbowAloneCompletes && g.cards.every(function (id) { return card(id).kind === 'wild' && card(id).colors === '*'; })) return false;
     return true;
@@ -436,6 +456,7 @@ var CapitalCore = (function () {
     var g = joinable(st, seat, color, card(cardId), gid);
     if (!g) { g = { id: 'g' + (++st.gid), color: color, cards: [], house: null, hotel: null }; st.field[seat].push(g); }
     if (st.economy) g.long2=true;
+    if (st.infra3) g.infra3=true;
     if(st.economy && st.economy.draft) g.shortSet=true;
     g.cards.push(cardId);
     return g;
@@ -1152,7 +1173,7 @@ var CapitalCore = (function () {
   function publicGame(st, now) {
     var f = st.first, p = st.pending, revealed = f.firstSeat != null, n = RULES.viewLog;
     var out = {
-      birthdayDraw:!!st.birthdayDraw, mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
+      birthdayDraw:!!st.birthdayDraw, infra3:!!st.infra3, mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
       players: st.players.map(function (x) { return { name: x.name, email: x.email }; }),
       first: { shown: f.values.length, picks: f.picks.slice(), values: revealed ? f.values.slice() : null, firstSeat: revealed ? f.firstSeat : null },
       handCount: [st.hands[0].length, st.hands[1].length],

@@ -1,6 +1,6 @@
 # 캐피탈 딜 디자인 개편 (v6.16.0)
 
-- 브랜치 claude/project-thread-wy0nvl · 기준 54ad6d0 · 상태 PR 대기 · 서버 재배포 필요 없음
+- 브랜치 claude/project-thread-wy0nvl · 기준 54ad6d0 · 상태 PR 대기 · 서버 배포 필요(아래 「덱 · 공항 · 인프라 3장」)
 - 새 `assets/css/capital-lux.css`(capital-map.css 뒤) + `assets/img/capital/lux/`. 카드 앞면 · 배치 · 규칙은 그대로.
 - 되돌리려면 index.html 의 capital-lux.css 한 줄과 로고 · 문장 `<img>`(views/capital.js · capital-juice.js)만 빼면 됨.
 - 시험: check.sh · test-capital · test-capital-bot · test-game-boot 통과, 휴대폰 가로/세로 · 아이패드 가로 · PC 캡처. 실제 기기는 사용자 확인.
@@ -11,3 +11,8 @@
 - 단계 전환 · 그 뒤 판: `stageFx` · `capital-fx.js`(불꽃, 판에서는 양 끝 가장자리만) · 틀 `rim-*`. 카드 뒤에는 그림 · 움직임 없음.
 - 중앙은행 회수: `showReserve` 금고 장면. 서버가 정한 1.5초 · 2.5초 안에서 비율로 움직임(규칙 · 서버 변경 없음).
 
+
+## 덱 · 공항 · 인프라 3장 (같은 PR, **서버 배포 필요** — capital-core 가 바뀜: Apps Script + Functions)
+- 인프라 3장 세트, 기본형 4장 · 장기전 5장(`capital-core.js` `INFRA_MORE` · `oldInfra` · `groupRow`). 전에 시작한 판(`infra3` 없음)은 2장 세트 그대로. 새 그림 `utility-03`(컨테이너 항만) · `-04`(고속철도).
+- 인천(가운데 관제탑 터미널) · 하네다(붉은 달 앞 비행기) 새 그림 — 둘이 비슷해 보인다는 사용자 의견.
+- 덱: `lux/tray.webp` 상자 + 남은 장수에 따라 얇아지는 더미(`--dn`).

@@ -678,7 +678,7 @@
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
         ${endBtn(g, myTurn && !p)}${fuse}
-        <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
+        <span class="cap-deck cap-pile${g.deckCount ? "" : " is-empty"}" data-deck style="--dn:${Math.min(1, g.deckCount / (g.deckSize || 110)).toFixed(3)}" aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
         ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>

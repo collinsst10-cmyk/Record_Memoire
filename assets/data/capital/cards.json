@@ -398,7 +398,8 @@
     "value": 2,
     "rents": [
       1,
-      2
+      2,
+      4
     ],
     "image": "art/utility-01.png",
     "provisional": true
@@ -412,9 +413,40 @@
     "value": 2,
     "rents": [
       1,
-      2
+      2,
+      4
     ],
     "image": "art/utility-02.png",
+    "provisional": true
+  },
+  {
+    "id": "utility-03",
+    "group": "utility",
+    "title": "INFRA",
+    "landmark": "컨테이너 항만",
+    "color": "white",
+    "value": 2,
+    "rents": [
+      1,
+      2,
+      4
+    ],
+    "image": "art/utility-03-snow.webp",
+    "provisional": true
+  },
+  {
+    "id": "utility-04",
+    "group": "utility",
+    "title": "INFRA",
+    "landmark": "고속철도",
+    "color": "white",
+    "value": 2,
+    "rents": [
+      1,
+      2,
+      4
+    ],
+    "image": "art/utility-04-snow.webp",
     "provisional": true
   }
 ]
