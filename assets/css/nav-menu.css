@@ -68,8 +68,8 @@ button.site-nav__link {
 .menu-sheet__head { display: grid; justify-items: center; padding: 10px 0 14px; touch-action: none; }
 .menu-sheet__head::before { content: ""; width: 38px; height: 4px; border-radius: 4px; background: rgba(31, 58, 95, 0.18); }
 /* 닫기: 탭바 가운데 메인 버튼과 같은 자리 · 같은 크기 (연 자리에서 그대로 닫힘) */
-.menu-sheet__foot { display: grid; place-items: center; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
-.menu-sheet__close { display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu-sheet__foot { display: grid; place-items: center; padding: 12px 0 calc(28px + max(8px, env(safe-area-inset-bottom, 0px) - 14px)); }
+.menu-sheet__close { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .menu-sheet__close .icon { width: 24px; height: 24px; }
 .menu-sheet a { color: var(--c-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 
@@ -129,35 +129,48 @@ dialog.menu-sheet.is-drag { transition: none; }
   .menu-tabs .fam-tabs { gap: 22px; overflow-x: auto; scrollbar-width: none; }
 }
 
-/* ---------- 모바일 하단 탭바: 화면 아래에 붙은 막대 (사용자 2026-12-24 「하단메뉴 재정비하자」) ----------
+/* ---------- 모바일 하단 탭바: 아래에 띄운 둥근 막대 (사용자 2026-12-24 「하단메뉴 재정비하자」 · 화면 폭 네모 막대는 「네모진거는 너무 별로」) ----------
    「가운데 메인 버튼 하나, 누르면 여러 메뉴 · 좌우로 2개씩 일정, 기록, PLAY, 여행」 — 가운데(.tabbar__main)는 로고 버튼으로 전체 메뉴를 엶.
    기록 · 여행은 누르면 위로 작은 고르기(.tabbar__pop)가 뜸. 네이비 알약은 아이콘 뒤에만, 몇 번째 칸인지는 nav-menu.js 의 --tab
-   높이 = --tabbar-h + 8px + 아래 안전 영역 — 본문 · 영역 높이 계산(--pg-bottom · --sd-gap-bottom)과 같은 값이라 함께 바꿀 것 */
+   막대 높이 = --tabbar-h, 비워 두는 자리 = --tabbar-h + 8px + 아래 안전 영역 — 본문 · 영역 높이 계산(--pg-bottom · --sd-gap-bottom)과 같은 값이라 함께 바꿀 것 */
 @media (max-width: 880px) {
   nav.tabbar {
-    --side: max(6px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), (100vw - 560px) / 2);
+    --side: 10px;
+    --mid: 84px;   /* 가운데 메인 버튼 칸 */
+    --out: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), (100vw - 460px) / 2);
     display: flex;
     align-items: stretch;
     gap: 0;
-    left: 0; right: 0; bottom: 0;
-    height: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px));
-    padding: 0 var(--side) env(safe-area-inset-bottom, 0px);
-    border-radius: 0;
-    background: #fff;
+    left: var(--out); right: var(--out);
+    bottom: max(8px, env(safe-area-inset-bottom, 0px) - 14px);
+    height: var(--tabbar-h);
+    padding: 0 var(--side);
+    border: 0; border-radius: 999px;
+    background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    box-shadow: 0 -1px 0 rgba(31, 58, 95, 0.1);
+    box-shadow: none;
     contain: layout style;
+  }
+  /* 흰 면은 따로 — 고르기를 열 때 어두운 막이 막대 뒤로 깔리게.
+     가운데는 메인 버튼을 감싸는 부드러운 골(사용자 레퍼런스 2026-12-24): 132px 그림 한 조각 + 양옆 흰 면, 그림자는 모양을 따라감 */
+  nav.tabbar::before {
+    content: ""; display: block; position: absolute; inset: 0; z-index: -1; width: auto; height: auto; border-radius: inherit;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='62' viewBox='0 0 132 62'%3E%3Cpath fill='%23fff' d='M0 0H14.4A18 18 0 0 1 31.9 13.9A35 35 0 0 0 100.1 13.9A18 18 0 0 1 117.6 0H132V62H0Z'/%3E%3C/svg%3E") 50% 0 / 132px 100% no-repeat,
+      linear-gradient(#fff, #fff) 0 0 / calc(50% - 65px) 100% no-repeat,
+      linear-gradient(#fff, #fff) 100% 0 / calc(50% - 65px) 100% no-repeat;
+    filter: drop-shadow(0 0 .75px rgba(31, 58, 95, 0.4)) drop-shadow(0 8px 12px rgba(31, 58, 95, 0.18));
   }
   .tabbar__glider {
     position: absolute;
-    top: 6px; left: var(--side);
-    width: calc((100% - 2 * var(--side)) / 5);
+    top: 8px; left: var(--side);
+    width: calc((100% - 2 * var(--side) - var(--mid)) / 4);
     height: 30px;
-    transform: translateX(calc(var(--tab, 0) * 100%));
+    transform: translateX(calc(var(--tab, 0) * 100% + clamp(0, var(--tab, 0) - 2, 1) * (var(--mid) - 100%)));
     transition: transform 360ms var(--motion-ease), opacity var(--motion-menu) var(--motion-ease);
   }
-  .tabbar__glider::before { content: ""; position: absolute; inset: 0 auto; left: 50%; width: 52px; margin-left: -26px; border-radius: 15px; background: var(--navy); }
+  .tabbar__glider::before { content: ""; position: absolute; inset: 0 auto; left: 50%; width: 48px; margin-left: -24px; border-radius: 15px; background: var(--navy); }
   nav.tabbar:not([data-on]) .tabbar__glider { opacity: 0; }
   nav.tabbar .tabbar__item {
     flex: 1 1 0;
@@ -165,7 +178,7 @@ dialog.menu-sheet.is-drag { transition: none; }
     justify-content: flex-start;
     gap: 5px;
     min-width: 0; min-height: 0;
-    padding: 6px 0 0; border: 0;
+    padding: 8px 0 0; border: 0;
     background: none; box-shadow: none;
     font: inherit;
     font-size: 0.6875rem;
@@ -177,23 +190,24 @@ dialog.menu-sheet.is-drag { transition: none; }
     transition: color var(--motion-menu) var(--motion-ease);
   }
   nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 22px; height: 22px; margin: 4px 0; padding: 0; background: none; box-shadow: none; transition: color var(--motion-menu) var(--motion-ease); }
-  .tabbar__main { flex: 1 1 0; position: relative; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tabbar__main img { position: absolute; left: 50%; top: -16px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 10px 20px -8px rgba(31, 58, 95, 0.55); transition: scale 160ms var(--motion-ease); }
+  .tabbar__main { flex: 0 0 var(--mid); position: relative; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tabbar__main img { position: absolute; left: 50%; top: -22px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; box-shadow: 0 8px 16px -6px rgba(31, 58, 95, 0.5); transition: scale 160ms var(--motion-ease); }
+  .tabbar__main span { position: absolute; inset: auto 0 8px; color: #5B6B81; font: var(--fw-4) 0.6875rem/1 var(--font-sans, inherit); letter-spacing: -.02em; }
   .tabbar__main:active img { scale: .94; }
   /* 기록 · 여행: 칸 위로 뜨는 고르기 */
-  .tabbar__scrim { position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: rgba(31, 58, 95, 0.18); opacity: 0; pointer-events: none; transition: opacity 200ms var(--motion-ease); }
+  .tabbar__scrim { position: absolute; inset: -100vh -50vw -60px; z-index: -2; background: rgba(31, 58, 95, 0.18); opacity: 0; pointer-events: none; transition: opacity 200ms var(--motion-ease); }
   nav.tabbar.is-pop .tabbar__scrim { opacity: 1; pointer-events: auto; }
   .tabbar__pop {
-    position: absolute; bottom: calc(100% + 28px); width: 176px;   /* 메인 버튼이 막대 위로 올라온 만큼 띄움 */
+    position: absolute; bottom: calc(100% + 32px); width: 176px;   /* 메인 버튼이 막대 위로 올라온 만큼 띄움 */
     padding: 8px;
-    border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.08), 0 18px 36px -14px rgba(31, 58, 95, 0.45);
+    border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.08), 0 18px 36px -14px rgba(31, 58, 95, 0.45);
     transition: opacity 200ms var(--motion-ease), translate 240ms var(--motion-ease), display 240ms allow-discrete;
   }
-  .tabbar__pop--record { left: calc(var(--side) + 8px); }
-  .tabbar__pop--travel { right: calc(var(--side) + 8px); }
+  .tabbar__pop--record { left: 0; }
+  .tabbar__pop--travel { right: 0; }
   .tabbar__pop[hidden] { display: none; opacity: 0; translate: 0 14px; }
   @starting-style { .tabbar__pop:not([hidden]) { opacity: 0; translate: 0 14px; } }
-  .tabbar__pop a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 12px 0 8px; border-radius: 15px; color: var(--navy); font-size: 1rem; font-weight: var(--fw-4); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .tabbar__pop a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 12px 0 8px; border-radius: 999px; color: var(--navy); font-size: 1rem; font-weight: var(--fw-4); text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .tabbar__pop a .icon { box-sizing: border-box; width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: #F5F8FC; }
   .tabbar__pop a.is-active { background: var(--buttercup-sky); }
   .tabbar__pop a.is-active .icon { background: #fff; }
@@ -201,7 +215,7 @@ dialog.menu-sheet.is-drag { transition: none; }
   nav.tabbar .tabbar__item.is-tab .icon { color: var(--cloud-puff, #FFF7D6); }
 }
 @media (max-width: 359px) {
-  nav.tabbar { --side: 2px; }
+  nav.tabbar { --side: 4px; --mid: 78px; --out: 10px; }
   nav.tabbar .tabbar__item { font-size: 0.625rem; letter-spacing: -.05em; }
   .menu-sheet__quick button, .menu-sheet__item { font-size: .6875rem; letter-spacing: -.04em; }
 }
