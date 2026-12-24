@@ -10,12 +10,13 @@ function server() {
     return folders[id] || (folders[id] = {
       getId: () => id, isTrashed: () => false,
       createFile(a, text) {
-        const f = { id: "file_" + ++n, name: a.name || a, type: a.type || "application/json", body: a.bytes ? Buffer.from(a.bytes) : Buffer.from(text), trashed: false };
-        const api = { getId: () => f.id, isTrashed: () => f.trashed, setTrashed(v) { f.trashed = v; }, getSize: () => f.body.length, getParents: () => iter([folders[id]]), setContent(t) { f.body = Buffer.from(t); }, getBlob: () => ({ getContentType: () => f.type, getBytes: () => f.body, getDataAsString: () => f.body.toString("utf8") }) };
+        const f = { id: "file_" + ++n, name: a.name || a, type: a.type || "application/json", body: a.bytes ? Buffer.from(a.bytes) : Buffer.from(text), trashed: false, at: new Date() };
+        const api = { getId: () => f.id, getName: () => f.name, getDateCreated: () => f.at, isTrashed: () => f.trashed, setTrashed(v) { f.trashed = v; }, getSize: () => f.body.length, getParents: () => iter([folders[id]]), setContent(t) { f.body = Buffer.from(t); }, getBlob: () => ({ getContentType: () => f.type, getBytes: () => f.body, getDataAsString: () => f.body.toString("utf8") }) };
         files.set(f.id, { ...f, api, raw: f });
         return api;
       },
       getFilesByName: (nm) => iter([...files.values()].filter((x) => x.raw.name === nm && !x.raw.trashed).map((x) => x.api)),
+      searchFiles: () => iter([...files.values()].filter((x) => x.raw.name.startsWith("family-portrait-part-") && !x.raw.trashed).map((x) => x.api)),
       getFoldersByName: (nm) => iter([]), createFolder: (nm) => folder(nm),
     });
   }
@@ -76,6 +77,20 @@ if (require.main === module) {
   call("traditionBulk", { ops: [{ coll: "photos", id: "ft-a", del: true }] }); assert.equal(live(), 3);
   r = call("traditionBulk", { ops: [{ coll: "portraits", id: "fp-2026", del: true }, { coll: "portraits", item: { id: "fp-2026", story: "늦게 온 글" }, edit: true }] });
   assert.equal(r.tradition.items.portraits.length + r.tradition.items.photos.length, 0); assert.equal(live(), 0);
+
+  // 큰 원본: 조각으로 올리고 이어 받음. 다시 보내면 있는 조각을 쓰고, 남의 파일 · 빠진 조각 · 틀린 크기는 거절
+  const H = hash("d"), part = (no, t, token) => call("traditionPart", { hash: H, no, of: 2, size: t.length, data: b(t) }, token);
+  assert.equal(part(1, "AAAA", "").code, "auth"); assert.equal(part(1, "AAAA", outsider).code, "forbidden"); assert.equal(call("traditionPart", { hash: H, no: 3, of: 2, size: 1, data: b("x") }).code, "bad_request");
+  const p1 = part(1, "AAAA").id, p2 = part(2, "BB").id;
+  assert.equal(part(1, "AAAA").id, p1); assert.equal(live(), 2);
+  const big = (ids, size, id = "ft-d") => up(id, "d", { data: undefined, parts: ids, size });
+  assert.equal(big([p2, p1], 6).code, "bad_request"); assert.equal(big([p1, a.orig], 6).code, "bad_request"); assert.equal(big([p1, p2], 7).code, "bad_file"); assert.equal(live(), 2);
+  r = big([p1, p2], 6);
+  assert.deepEqual([r.ok, r.photo.parts, r.photo.size], [true, [p1, p2], 6]); assert.equal(live(), 4);
+  assert(big([p1, p2], 6).ok); assert.equal(live(), 4);
+  assert.equal(big([part(1, "AAAA").id, part(2, "BB").id], 6, "ft-d2").dup, true); assert.equal(live(), 4, "겹친 사진의 조각은 정리");
+  call("traditionBulk", { ops: [{ coll: "photos", id: "ft-d", del: true }] }); assert.equal(live(), 0);
+  S.files.get(part(2, "BB").id).raw.at = new Date(Date.now() - 3 * 86400000); part(1, "AAAA"); assert.equal(live(), 1, "버려진 조각은 이틀 뒤 정리");
 
   // 내려받는 사본: 위치만 비우고 크기 · 날짜 · 나머지 바이트는 그대로
   const ctx = vm.createContext({ window: { addEventListener() {} }, localStorage: { getItem: () => null, setItem() {} }, document: {}, TextEncoder, Blob, DataView, Uint8Array, Uint32Array, ArrayBuffer });

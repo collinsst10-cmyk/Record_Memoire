@@ -15,7 +15,7 @@
 window.JJ = window.JJ || {};
 
 JJ.photoBox = (function () {
-  const MB = 1024 * 1024, KEEP = 15 * MB, BIG = 4096, VIEW = 2048, THUMB = 480, LOW = 500 * MB;
+  const MB = 1024 * 1024, KEEP = 15 * MB, BIG = 4096, VIEW = 2048, THUMB = 480, LOW = 500 * MB, WHOLE = 100 * MB;
   const OK = { "image/jpeg": 1, "image/png": 1, "image/webp": 1, "image/gif": 1 };
   const KEY = "jj.photobox.v1"; // 미리보기 모드에서만
   const emit = (n, d) => document.dispatchEvent(new CustomEvent(n, { detail: d }));
@@ -121,7 +121,7 @@ JJ.photoBox = (function () {
     return out;
   }
   const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(fail("bad_file", "사진을 읽지 못했어요.")); r.readAsDataURL(blob); });
-  // o.heic: HEIC 원본을 바꾸지 않고 그대로 둠(가족 전통 — 화면용 · 목록용만 JPG)
+  // o.whole(가족 전통): HEIC 도 원본 그대로, 15MB 가 넘으면 줄이지 않고 out.big 에 파일을 그대로 넘김(부르는 쪽이 나눠 올림)
   async function prepare(file, hash, o = {}) {
     let src = file, im;
     if (isHeic(file)) { try { src = await JJ.knitM.fromHeic(file); } catch (e) { throw fail("bad_file", e.message); } }
@@ -129,7 +129,8 @@ JJ.photoBox = (function () {
     try {
       const view = draw(im, VIEW, 0.86), thumb = draw(im, THUMB, 0.8);
       const out = { name: file.name.slice(0, 150), hash, takenAt: await takenAt(file), w: im.width, h: im.height, view: view.url, thumb: thumb.url };
-      if (o.heic && isHeic(file) && file.size <= KEEP) { out.type = "image/heic"; out.data = await b64(file); }
+      const type = isHeic(file) ? "image/heic" : file.type;
+      if (o.whole && (isHeic(file) || OK[type]) && (file.size <= KEEP || (JJ.cloud.enabled && file.size <= WHOLE))) { out.type = type; if (file.size <= KEEP) out.data = await b64(file); else out.big = file; }
       else if (OK[src.type] && src.size <= KEEP) { out.type = src.type; out.data = await b64(src); }
       else { const big = draw(im, BIG, 0.92); out.type = "image/jpeg"; out.data = big.url.split(",")[1]; out.w = big.w; out.h = big.h; out.reduced = true; }
       return out;
@@ -285,6 +286,18 @@ JJ.photoBox = (function () {
   // 원본 → Blob (필요할 때만 받고 남겨 두지 않음). onPart(0~1)
   async function original(p, onPart) {
     if (p.src) return (await fetch(p.src)).blob();
+    if (p.parts) { // 나눠 올린 큰 원본: 차례로 받아 하나로 이음
+      const xs = [];
+      for (const id of p.parts) {
+        const r = await api("photos", { ids: [id] }), url = (r.photos || {})[id];
+        if (!url) throw fail("no_file", "원본 사진을 불러오지 못했어요.");
+        xs.push(await (await fetch(url)).blob());
+        if (onPart) onPart(xs.length / p.parts.length);
+      }
+      const whole = new Blob(xs, { type: p.type });
+      if (whole.size !== p.size) throw fail("no_file", "원본 사진이 온전하지 않아요. 다시 시도해 주세요.");
+      return whole;
+    }
     const r = await api("photos", { ids: [p.orig] }, onPart && p.size ? (n) => onPart(Math.min(1, n / (p.size * 1.34))) : null);
     const url = (r.photos || {})[p.orig];
     if (!url) throw fail("no_file", "원본 사진을 불러오지 못했어요.");

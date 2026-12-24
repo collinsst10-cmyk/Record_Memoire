@@ -168,12 +168,26 @@ JJ.tradition = (function () {
     upEmit();
     pump();
   }
-  async function sendPhoto(payload) {
+  const PART = 8 * 1024 * 1024;
+  async function send1(action, payload) {
     for (let i = 0; ; i++) {
-      try { return await Promise.race([api("traditionUpload", payload), pause(150000).then(() => { throw Object.assign(new Error("응답이 오래 걸려요. 연결을 확인해 주세요."), { code: "network" }); })]); }
+      try { return await Promise.race([api(action, payload), pause(150000).then(() => { throw Object.assign(new Error("응답이 오래 걸려요. 연결을 확인해 주세요."), { code: "network" }); })]); }
       catch (e) { if (i >= 2 || !["network", "server_error"].includes(e.code)) throw e; await pause(1500 * (i + 1)); } // 같은 id 로 다시 보내므로 두 번 저장되지 않음
     }
   }
+  // 15MB 가 넘는 원본은 8MB 씩 나눠 먼저 올림. 다시 올릴 때 이미 올라간 조각은 서버가 그대로 씀
+  async function sendParts(x, hash) {
+    const n = Math.ceil(x.file.size / PART), ids = [];
+    for (let i = 0; i < n; i++) {
+      x.pct = Math.round((i / n) * 100);
+      upEmit();
+      const blob = x.file.slice(i * PART, (i + 1) * PART);
+      ids.push((await send1("traditionPart", { hash, no: i + 1, of: n, size: blob.size, data: await b64(blob) })).id);
+    }
+    x.pct = 100;
+    return ids;
+  }
+  const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(new Error("사진을 읽지 못했어요.")); r.readAsDataURL(blob); });
   async function pump() {
     if (upBusy) return;
     upBusy = true;
@@ -185,13 +199,14 @@ JJ.tradition = (function () {
         const pid = pidOf(x.year), hash = await JJ.photoBox.sha(x.file);
         if (photosOf(x.year).some((p) => p.hash === hash)) same++;
         else {
-          const d = await JJ.photoBox.prepare(x.file, hash, { heic: true });
+          const d = await JJ.photoBox.prepare(x.file, hash, { whole: true });
           const taken = (d.takenAt || "").slice(0, 10);
           x.state = "send";
           upEmit();
           let ph;
           if (api) {
-            const r = await sendPhoto({ id: x.id, pid, hash, name: d.name, type: d.type, w: d.w, h: d.h, taken, order: x.order, reduced: !!d.reduced, data: d.data, view: d.view.split(",")[1], thumb: d.thumb.split(",")[1] });
+            const parts = d.big ? await sendParts(x, hash) : null;
+            const r = await send1("traditionUpload", { id: x.id, pid, hash, name: d.name, type: d.type, w: d.w, h: d.h, taken, order: x.order, reduced: !!d.reduced, ...(parts ? { parts, size: x.file.size } : { data: d.data }), view: d.view.split(",")[1], thumb: d.thumb.split(",")[1] });
             if (!r.photo || !r.photo.view) throw new Error("저장됐는지 확인하지 못했어요.");
             ph = r.photo;
             if (r.dup) same++;
@@ -211,7 +226,7 @@ JJ.tradition = (function () {
     upBusy = false;
     const bad = ups.filter((u) => u.state === "fail");
     if (bad.length) JJ.toast(`사진 ${bad.length}장을 올리지 못했어요. ${bad[0].err}`);
-    else if (small) JJ.toast(`15MB가 넘는 사진 ${small}장은 긴 변 4096px로 줄여 저장했어요.`);
+    else if (small) JJ.toast(`100MB가 넘는 사진 ${small}장은 긴 변 4096px로 줄여 저장했어요.`);
     else if (same) JJ.toast(`이미 올린 사진 ${same}장은 건너뛰었어요.`);
   }
   const upsOf = (year) => ups.filter((u) => u.year === year);
