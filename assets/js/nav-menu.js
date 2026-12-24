@@ -1,6 +1,7 @@
 /**
  * 휴대폰 하단 메뉴 · 전체 메뉴 시트. 모양은 nav-menu.css
- *  1) 탭바: 네이비 알약(.tabbar__glider) 하나가 누른 칸으로 미끄러짐 — 누르는 순간 움직이고, 화면이 바뀐 뒤 실제 메뉴에 맞춤
+ *  1) 탭바: 일정 · 기록 | 메인 버튼 | PLAY · 여행 (사용자 지정 2026-12-24). 네이비 알약(.tabbar__glider) 하나가 누른 칸으로 미끄러짐 —
+ *     누르는 순간 움직이고, 화면이 바뀐 뒤 실제 메뉴에 맞춤. 기록 · 여행(data-pop)은 이동 대신 위로 작은 고르기를 엶
  *  2) 전체 메뉴 시트(사용자 요청 2026-12-05, 새 모양 2026-12-24): 메뉴를 고르거나 · 닫기 · 바깥(어두운 부분) · Esc · 화면 이동 ·
  *     머리를 잡고 아래로 끌면 닫음. 「바로 쓰기」는 그 메뉴로 가서 등록 창까지 엶(QUICK)
  *     아이패드(html[data-ipad])는 탭바가 없으므로 머리 줄의 「전체」 단추로도 엶 (2026-12-14) — 여는 단추가 여럿
@@ -19,18 +20,37 @@
     else {
       const g = bar.querySelector(".tabbar__glider");
       if (first) g.style.transition = "none";   // 처음 켤 때 · 표시가 없던 화면에서는 그 자리에서 바로
-      bar.style.setProperty("--tab", i);
+      bar.style.setProperty("--tab", i > 1 ? i + 1 : i);   // 가운데 메인 버튼 자리는 건너뜀
       bar.setAttribute("data-on", "");
       if (first) { g.getBoundingClientRect(); g.style.transition = ""; }
     }
     tabs.forEach((t, k) => { t.classList.toggle("is-tab", k === i); t.classList.toggle("is-draw", k === i && !!draw); });
   }
   const real = () => tabs.findIndex((t) => t.classList.contains("is-active"));
-  tabs.forEach((t, i) => t.addEventListener("click", (e) => { if (t.hasAttribute("data-menu-open") || e.defaultPrevented) return;
+  tabs.forEach((t, i) => t.addEventListener("click", (e) => { if (t.dataset.pop) return pop(t.dataset.pop === popped ? "" : t.dataset.pop);
+    pop("");
+    if (e.defaultPrevented) return;
     const h = JJ.router && JJ.router.hold;   // 작성 중이면 옮길지 물어보므로 아직 움직이지 않음
     if (!h || !(h.saving() || h.dirty())) glide(i, true);
   }));
-  document.addEventListener("jj:route", () => glide(real(), true));
+
+  // 기록 · 여행 고르기: 고르거나 · 바깥 · Esc · 같은 칸을 다시 누르면 닫힘
+  let popped = "";
+  function pop(k) {
+    if (!bar || k === popped) return;
+    popped = k;
+    bar.classList.toggle("is-pop", !!k);
+    bar.querySelectorAll("[data-pop-of]").forEach((el) => { el.hidden = el.dataset.popOf !== k; });
+    glide(k ? tabs.findIndex((t) => t.dataset.pop === k) : real(), !!k);   // 연 칸에 알약, 닫으면 지금 메뉴로
+    tabs.forEach((t) => { if (t.dataset.pop) t.setAttribute("aria-expanded", String(t.dataset.pop === k)); });
+  }
+  bar && bar.addEventListener("click", (e) => { if (e.target.closest(".tabbar__scrim, .tabbar__pop a, .tabbar__main")) pop(""); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !popped) return;
+    const t = tabs.find((x) => x.dataset.pop === popped);
+    pop(""); t.focus();
+  });
+  document.addEventListener("jj:route", () => { pop(""); glide(real(), true); });
   glide(real());   // 첫 화면은 이 파일보다 먼저 그려져 있을 수 있음 (알림이 이미 지나감)
 
   /* ---------- 전체 메뉴 시트 ---------- */

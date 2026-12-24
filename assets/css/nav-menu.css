@@ -45,30 +45,32 @@ button.site-nav__link {
 .nav-drop__menu.nav-mega a.is-active { color: var(--navy); }
 
 /* ---------- 전체 메뉴 시트 (2026-12-24 새로) ----------
-   바로 쓰기 네 칸 → 탭바에 없는 메뉴는 수채화 카드 → 나머지는 작은 아이콘 한 줄. 휴대폰 · 아이패드가 같이 씀
+   바로 쓰기 네 칸 → 자주 안 가는 메뉴는 수채화 카드 → 작은 아이콘 한 줄 → 닫기(메인 버튼과 같은 자리). 휴대폰 · 아이패드가 같이 씀
    아래에서 올라오고, 손잡이 · 머리를 잡고 아래로 끌면 닫힘(nav-menu.js). 새 메뉴는 카드 한 장 또는 아이콘 한 칸 */
 .menu-sheet {
   position: fixed;
-  inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+  inset: auto 0 0;
   width: auto;
   max-width: 560px;
-  max-height: min(88dvh, 760px);
+  max-height: 92dvh;
   margin: 0 auto;
-  padding: 0 16px 14px;
+  padding: 0 16px;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   border: 0;
-  border-radius: 28px;
+  border-radius: 28px 28px 0 0;
   background: var(--calm-surface, #FFFFFF);
   color: var(--c-ink);
-  box-shadow: 0 1px 1px rgba(31, 58, 95, 0.04), 0 24px 48px -18px rgba(31, 58, 95, 0.45);
-}
+  }
 .menu-sheet:focus { outline: none; }
 .menu-sheet::backdrop { background: rgba(31, 58, 95, 0.32); }
-.menu-sheet__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-top: 8px; margin-bottom: 8px; touch-action: none; }
-.menu-sheet__head::before { content: ""; grid-column: 1 / -1; justify-self: center; width: 38px; height: 4px; margin-bottom: 4px; border-radius: 4px; background: rgba(31, 58, 95, 0.18); }
-.menu-sheet__title { font-size: var(--fs-lg); font-weight: var(--fw-4); color: var(--navy); }
+.menu-sheet__head { display: grid; justify-items: center; padding: 10px 0 14px; touch-action: none; }
+.menu-sheet__head::before { content: ""; width: 38px; height: 4px; border-radius: 4px; background: rgba(31, 58, 95, 0.18); }
+/* 닫기: 탭바 가운데 메인 버튼과 같은 자리 · 같은 크기 (연 자리에서 그대로 닫힘) */
+.menu-sheet__foot { display: grid; place-items: center; padding: 12px 0 calc(14px + env(safe-area-inset-bottom, 0px)); }
+.menu-sheet__close { display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.menu-sheet__close .icon { width: 24px; height: 24px; }
 .menu-sheet a { color: var(--c-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
 
 .menu-sheet__quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -90,11 +92,13 @@ button.site-nav__link {
 .menu-sheet__card--wide { grid-column: 1 / -1; min-height: 72px; display: flex; align-items: center; }
 .menu-sheet__card--wide small { display: block; margin-top: 3px; font-size: .75rem; font-weight: var(--fw-3); opacity: .75; }
 .menu-sheet__card--wide img { right: 12px; height: 64px; }
+.menu-sheet__card--en { font-size: .875rem; line-height: 1.35; }
+.menu-sheet__card--en img { height: 60px; }
 @media (max-height: 620px) { /* 작은 폰에서도 한 화면에 */
   .menu-sheet__card { min-height: 76px; padding: 11px 12px; }
   .menu-sheet__card img { height: 46px; }
-  .menu-sheet__card--wide { min-height: 60px; }
-  .menu-sheet__card--wide img { height: 52px; }
+  .menu-sheet__card--en img { height: 40px; }
+  .menu-sheet__quick button { min-height: 62px; }
 }
 .menu-sheet__card.is-active { box-shadow: inset 0 0 0 1.5px var(--navy); }
 
@@ -125,60 +129,79 @@ dialog.menu-sheet.is-drag { transition: none; }
   .menu-tabs .fam-tabs { gap: 22px; overflow-x: auto; scrollbar-width: none; }
 }
 
-/* ---------- 모바일 하단 탭바: 떠 있는 알약 (2026-12-24 손질) ----------
-   예전에는 고른 칸만 이름이 보여 나머지 여섯 아이콘이 무엇인지 알기 어려웠음 → 일곱 칸 모두 아이콘 + 이름, 너비는 늘 같음.
-   지금 메뉴는 네이비 알약(아이콘 + 이름)이고, 알약(.tabbar__glider) 하나가 누른 칸으로 미끄러짐 — 몇 번째 칸인지는 nav-menu.js 의 --tab
-   높이는 --tabbar-h 그대로(본문 · 영역 높이 계산이 이 값을 씀) */
+/* ---------- 모바일 하단 탭바: 화면 아래에 붙은 막대 (사용자 2026-12-24 「하단메뉴 재정비하자」) ----------
+   「가운데 메인 버튼 하나, 누르면 여러 메뉴 · 좌우로 2개씩 일정, 기록, PLAY, 여행」 — 가운데(.tabbar__main)는 로고 버튼으로 전체 메뉴를 엶.
+   기록 · 여행은 누르면 위로 작은 고르기(.tabbar__pop)가 뜸. 네이비 알약은 아이콘 뒤에만, 몇 번째 칸인지는 nav-menu.js 의 --tab
+   높이 = --tabbar-h + 8px + 아래 안전 영역 — 본문 · 영역 높이 계산(--pg-bottom · --sd-gap-bottom)과 같은 값이라 함께 바꿀 것 */
 @media (max-width: 880px) {
   nav.tabbar {
-    --pad: 6px;
+    --side: max(6px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), (100vw - 560px) / 2);
     display: flex;
     align-items: stretch;
     gap: 0;
-    left: 10px; right: 10px;
-    max-width: 560px;
-    margin-inline: auto;
-    padding: var(--pad);
-    border-radius: 24px;
-    background: rgba(255, 255, 255, 0.86);
-    -webkit-backdrop-filter: blur(20px) saturate(1.4);
-    backdrop-filter: blur(20px) saturate(1.4);
-    box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.08), 0 14px 32px -14px rgba(31, 58, 95, 0.42);
+    left: 0; right: 0; bottom: 0;
+    height: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--side) env(safe-area-inset-bottom, 0px);
+    border-radius: 0;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 -1px 0 rgba(31, 58, 95, 0.1);
     contain: layout style;
   }
   .tabbar__glider {
     position: absolute;
-    top: var(--pad); bottom: var(--pad); left: var(--pad);
-    width: calc((100% - 2 * var(--pad)) / 7);
-    border-radius: 18px;
-    background: var(--navy);
-    box-shadow: 0 8px 16px -10px rgba(31, 58, 95, 0.8);
+    top: 6px; left: var(--side);
+    width: calc((100% - 2 * var(--side)) / 5);
+    height: 30px;
     transform: translateX(calc(var(--tab, 0) * 100%));
     transition: transform 360ms var(--motion-ease), opacity var(--motion-menu) var(--motion-ease);
   }
+  .tabbar__glider::before { content: ""; position: absolute; inset: 0 auto; left: 50%; width: 52px; margin-left: -26px; border-radius: 15px; background: var(--navy); }
   nav.tabbar:not([data-on]) .tabbar__glider { opacity: 0; }
   nav.tabbar .tabbar__item {
     flex: 1 1 0;
     flex-direction: column;
-    justify-content: center;
-    gap: 4px;
+    justify-content: flex-start;
+    gap: 5px;
     min-width: 0; min-height: 0;
-    padding: 0; border: 0;
+    padding: 6px 0 0; border: 0;
     background: none; box-shadow: none;
     font: inherit;
     font-size: 0.6875rem;
     font-weight: var(--fw-4);
     line-height: 1;
     letter-spacing: -.02em;
-    color: #4A5C74;
+    color: #5B6B81;
     cursor: pointer;
     transition: color var(--motion-menu) var(--motion-ease);
   }
-  nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 22px; height: 22px; padding: 0; background: none; box-shadow: none; }
-  nav.tabbar .tabbar__item.is-tab { color: var(--cloud-puff, #FFF7D6); font-weight: var(--fw-5); }
+  nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 22px; height: 22px; margin: 4px 0; padding: 0; background: none; box-shadow: none; transition: color var(--motion-menu) var(--motion-ease); }
+  .tabbar__main { flex: 1 1 0; position: relative; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tabbar__main img { position: absolute; left: 50%; top: -16px; width: 60px; height: 60px; margin-left: -30px; border-radius: 50%; box-shadow: 0 0 0 4px #fff, 0 10px 20px -8px rgba(31, 58, 95, 0.55); transition: scale 160ms var(--motion-ease); }
+  .tabbar__main:active img { scale: .94; }
+  /* 기록 · 여행: 칸 위로 뜨는 고르기 */
+  .tabbar__scrim { position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: rgba(31, 58, 95, 0.18); opacity: 0; pointer-events: none; transition: opacity 200ms var(--motion-ease); }
+  nav.tabbar.is-pop .tabbar__scrim { opacity: 1; pointer-events: auto; }
+  .tabbar__pop {
+    position: absolute; bottom: calc(100% + 28px); width: 176px;   /* 메인 버튼이 막대 위로 올라온 만큼 띄움 */
+    padding: 8px;
+    border-radius: 22px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.08), 0 18px 36px -14px rgba(31, 58, 95, 0.45);
+    transition: opacity 200ms var(--motion-ease), translate 240ms var(--motion-ease), display 240ms allow-discrete;
+  }
+  .tabbar__pop--record { left: calc(var(--side) + 8px); }
+  .tabbar__pop--travel { right: calc(var(--side) + 8px); }
+  .tabbar__pop[hidden] { display: none; opacity: 0; translate: 0 14px; }
+  @starting-style { .tabbar__pop:not([hidden]) { opacity: 0; translate: 0 14px; } }
+  .tabbar__pop a { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 12px 0 8px; border-radius: 15px; color: var(--navy); font-size: 1rem; font-weight: var(--fw-4); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .tabbar__pop a .icon { box-sizing: border-box; width: 36px; height: 36px; padding: 8px; border-radius: 50%; background: #F5F8FC; }
+  .tabbar__pop a.is-active { background: var(--buttercup-sky); }
+  .tabbar__pop a.is-active .icon { background: #fff; }
+  nav.tabbar .tabbar__item.is-tab { color: var(--navy); font-weight: var(--fw-5); }
+  nav.tabbar .tabbar__item.is-tab .icon { color: var(--cloud-puff, #FFF7D6); }
 }
 @media (max-width: 359px) {
-  nav.tabbar { left: 6px; right: 6px; --pad: 4px; }
+  nav.tabbar { --side: 2px; }
   nav.tabbar .tabbar__item { font-size: 0.625rem; letter-spacing: -.05em; }
   .menu-sheet__quick button, .menu-sheet__item { font-size: .6875rem; letter-spacing: -.04em; }
 }
@@ -187,7 +210,7 @@ dialog.menu-sheet.is-drag { transition: none; }
   nav.tabbar .is-tab.is-draw .icon :is(path, rect, circle) { stroke-dasharray: 1; animation: tab-draw 520ms var(--motion-ease) backwards; }
   @keyframes tab-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }
-@media (prefers-reduced-motion: reduce) { .tabbar__glider, nav.tabbar .tabbar__item { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tabbar__pop, .tabbar__scrim, .tabbar__main img, .tabbar__glider, nav.tabbar .tabbar__item { transition: none !important; } }
 
 /* 아이패드 가로(2026-12-14): 탭바가 없으니 머리 줄 「전체」로 같은 전체 메뉴 시트를 엶 (881px 이상이어도 보임) */
 html[data-ipad] .menu-sheet[open] { display: block; }

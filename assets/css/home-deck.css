@@ -301,6 +301,8 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
   .home-deck { --home-gap-bottom: calc(var(--tabbar-h) + 8px + env(safe-area-inset-bottom, 0px)); }
   .home-sec { padding-block: 16px 52px; justify-content: flex-start; }
   .home-sec:last-child { padding-bottom: 20px; }
+  .home-sec:first-child { scroll-margin-top: 48px; }   /* 첫 영역은 늘 맨 위 0 에서 멈춤 (sched-deck.css 와 같음) */
+  .home-sec:nth-child(even) { background: linear-gradient(180deg, transparent, rgba(255, 242, 178, 0.38) 72px, rgba(255, 242, 178, 0.18)); }   /* 탭바 위로 노란 띠가 비치지 않게 */
   .home-dots { right: 4px; gap: 2px; }
   .home-dots__item { width: 20px; height: 22px; }
   .home-dots__item::before { width: 6px; height: 6px; }
@@ -336,7 +338,7 @@ html.is-home-deck .home-sec.is-seen [data-reveal] { opacity: 1; transform: none;
   .home-recent__grid { grid-template-columns: minmax(0, 1fr); }
   .home-recent__item .photo { height: min(56vw, calc(var(--home-sec-h) - 300px)); }
   .home-next span { display: none; }   /* 화살표만 */
-  .home-next { bottom: 6px; }
+  .home-next { bottom: 18px; }   /* 탭바 가운데 메인 버튼에 닿지 않게 */
   .home-recent__more { margin-top: var(--sp-3); }
   /* 우리의 날들: D+ 카드는 한 줄 띠로 */
   .home-dday { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-4); row-gap: 2px; align-items: center; }

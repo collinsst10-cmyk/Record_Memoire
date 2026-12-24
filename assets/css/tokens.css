@@ -151,7 +151,7 @@
 @media (max-width: 880px) {
   :root {
     --header-h: 60px;
-    --tabbar-h: 64px;
+    --tabbar-h: 50px;
     --stripe-w: 12px;
   }
 }
