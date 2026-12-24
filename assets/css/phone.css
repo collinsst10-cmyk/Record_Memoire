@@ -22,7 +22,7 @@
   html.is-page-deck :is(.fam-tabs, .eat-tabs) { gap: 22px; overflow-x: auto; scrollbar-width: none; }
   html.is-page-deck :is(.fam-tabs, .eat-tabs)::-webkit-scrollbar { display: none; }
   /* 아이폰은 16px 보다 작은 입력 칸을 누르면 화면을 확대함 */
-  :is(.fam-search, .eat-search, .kn-search, .ef-body :is(input, textarea)) { font-size: 16px; }
+  :is(.fam-search, .eat-search, .kn-search.kn-search, .kn-room__tools .kn-search, .ef-body :is(input, textarea)) { font-size: 16px; }
   /* 글자 크기는 그대로 두고 누르는 자리만 넓힘 */
   :is(.fam-link, .eat-link, .fam-sec__head > a, .eat-sec__head > a, .wed-check, .wed-cell-btn, .wed-pill) { position: relative; }
   :is(.fam-link, .eat-link, .fam-sec__head > a, .eat-sec__head > a, .wed-check, .wed-cell-btn, .wed-pill)::before { content: ""; position: absolute; inset: -11px -8px; }
