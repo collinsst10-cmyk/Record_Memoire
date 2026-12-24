@@ -61,6 +61,7 @@ JS
 # 7) MÉMOIRE CAPITAL: 서버(Code.gs) 안 규칙 엔진 복사본이 원본과 같은지 + 규칙 시험(가짜 시계)
 node scripts/sync-capital.mjs --check || err "Code.gs 의 MÉMOIRE CAPITAL 엔진 복사본이 원본과 다름 (node scripts/sync-capital.mjs)"
 node scripts/test-capital.js >/tmp/capital.txt 2>&1 || err "MÉMOIRE CAPITAL 시험 실패 $(tail -5 /tmp/capital.txt | tr '\n' ' ')"
+node scripts/test-capital2.js >/tmp/capital2.txt 2>&1 || err "캐피탈 딜 2 규칙 시험 실패 $(tail -5 /tmp/capital2.txt | tr '\n' ' ')"
 node functions/test/judge.test.js >/tmp/capital-fn.txt 2>&1 || err "MÉMOIRE CAPITAL 유료 판정(functions) 시험 실패 $(tail -5 /tmp/capital-fn.txt | tr '\n' ' ')"
 node --check functions/index.js || err "functions/index.js 문법 오류"
 
