@@ -5,15 +5,17 @@
 
 /* ---- 순간 알림 띠: 내 차례 · 세트 완성 ---- */
 .cj-banner { position: absolute; left: 0; right: 0; top: 38%; display: grid; place-items: center; animation: cj-band var(--cj-ms, 1500ms) both; }
-.cj-banner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: clamp(46px, 14vh, 84px); transform: translateY(-50%); background: linear-gradient(90deg, transparent, rgba(31, 58, 95, .86) 22%, rgba(31, 58, 95, .86) 78%, transparent); }
-.cj-banner__in { position: relative; display: inline-flex; align-items: center; gap: 12px; color: var(--cloud-puff); white-space: nowrap; animation: cj-band-in var(--cj-ms, 1500ms) both; }
-.cj-banner__in b { color: #FFFDF6; font-size: clamp(20px, 6.4vh, 38px); font-weight: 700; letter-spacing: .04em; }
+.cj-banner::before { content: none; }
+/* 알림 = 명패 그림(lux/plaque-me 금 날개 · plaque-op 붉은 청동). 화면을 가로지르는 띠로 되돌리지 말 것 */
+.cj-banner__in { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6em; box-sizing: border-box; height: clamp(58px, 18vh, 112px); min-width: clamp(210px, 64vh, 400px); padding: .75em clamp(44px, 13vh, 82px) 0; border-style: solid; border-width: 0; background: none; color: var(--cloud-puff); white-space: nowrap; animation: cj-band-in var(--cj-ms, 1500ms) both; }
+.cj-banner__in::before { content: ""; position: absolute; inset: 0; z-index: -1; border: solid transparent; border-width: 0 clamp(40px, 12vh, 74px); border-image: url("../img/capital/lux/plaque-me.webp") 0 200 fill / 1 / 0 stretch; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .7)); }
+.cj-banner.is-op .cj-banner__in::before { border-image-source: url("../img/capital/lux/plaque-op.webp"); border-image-slice: 0 170 fill; }
+.cj-banner__in b { color: #FFFDF6; font-size: clamp(18px, 5.4vh, 33px); font-weight: 700; letter-spacing: .04em; }
 .cj-banner__in em { font-style: normal; font-size: clamp(12px, 3.4vh, 18px); color: #F3CD4E; }
 .cj-banner__in i { width: clamp(22px, 7vh, 40px); aspect-ratio: 1; border-radius: 50%; background: var(--cap-c); box-shadow: 0 0 0 2px #FFF, 0 0 0 4px #D9B24A, 0 0 18px rgba(243, 205, 78, .8); }
 .cj-banner.is-turn .cj-banner__in b { color: #F3CD4E; }
 .cj-banner.is-pay .cj-banner__in b { color: #F3CD4E; font-family: "Cormorant Garamond", "Gowun Batang", serif; font-variant-numeric: lining-nums; }
 .cj-banner.is-pay.is-op .cj-banner__in b { color: #FFB4A2; }
-.cj-banner.is-op::before { background: linear-gradient(90deg, transparent, rgba(74, 31, 51, .84) 22%, rgba(74, 31, 51, .84) 78%, transparent); }
 @keyframes cj-band { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cj-band-in { 0% { transform: translateX(-36px); } 14% { transform: none; } 84% { transform: none; } 100% { transform: translateX(28px); } }
 
@@ -51,7 +53,7 @@
 .cj-vs__in strong { font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(26px, 10vh, 54px); letter-spacing: .08em; color: #F3CD4E; animation: cj-pop 300ms 250ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p { position: relative; display: grid; justify-items: center; gap: 6px; animation: cj-vs-l 420ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p + strong + .cj-vs__p { animation-name: cj-vs-r; }
-.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 3px #FFF, 0 10px 24px rgba(0, 0, 0, .4); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
+.cj-vs__p i { display: grid; place-items: center; width: clamp(54px, 20vh, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--sunwashed); color: var(--navy); font-style: normal; font-size: clamp(16px, 5.4vh, 26px); box-shadow: 0 0 0 2px #3A240C, 0 0 0 7px #D9A94A, 0 0 0 9px #6B4513, 0 0 26px 10px rgba(255, 200, 100, .28), 0 14px 26px rgba(0, 0, 0, .6); transition: box-shadow 300ms 1000ms, transform 300ms 1000ms, opacity 300ms 1000ms; }
 .cj-vs__p.is-me i { background: var(--dewy-blue); }
 .cj-vs__p b { position: absolute; top: 100%; margin-top: 6px; color: #FFFDF6; font-family: "Cormorant Garamond", serif; font-weight: 600; font-size: clamp(20px, 7vh, 36px); font-variant-numeric: lining-nums; animation: cj-pop 300ms 600ms cubic-bezier(.2, .8, .3, 1) both; }
 .cj-vs__p em { position: absolute; top: -12px; padding: 1px 12px; border-radius: 999px; background: #F3CD4E; color: var(--navy); font-style: normal; font-size: clamp(11px, 3.4vh, 15px); animation: cj-pop 300ms 1050ms cubic-bezier(.2, .8, .3, 1) both; }
@@ -202,19 +204,20 @@
 
 /* ---- 차례 시작 · 한 방 강조 (사용자 2026-12-20 「1, 2, 3번 넣어줘」) ---- */
 /* 상대 차례는 조용한 띠 한 줄 */
-.cj-banner.is-quiet::before { height: clamp(34px, 10vh, 56px); opacity: .8; }
+.cj-banner.is-quiet .cj-banner__in { height: clamp(46px, 13vh, 80px); min-width: clamp(180px, 52vh, 320px); padding-top: 0; }
 .cj-banner.is-quiet .cj-banner__in b { font-size: clamp(16px, 5vh, 26px); color: #FFE3D8; }
 /* 내 차례: 가운데 금빛 문장 — 빛살이 돌고 문장이 「쿵」 내려앉음 */
 .cj-myturn { position: absolute; inset: 0; display: grid; place-items: center; animation: cj-band 1500ms both; }
 .cj-myturn__in { position: relative; display: grid; place-items: center; }
-.cj-myturn__rays { position: absolute; width: clamp(220px, 70vh, 380px); aspect-ratio: 1; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(243, 205, 78, .38) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); animation: cj-rays 1500ms linear both; }
-.cj-myturn__medal { position: relative; display: grid; place-items: center; gap: 2px; width: clamp(130px, 40vh, 210px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2E4E7A, #1F3A5F 60%, #142844); box-shadow: 0 0 0 4px #F3CD4E, 0 0 0 7px #8A6418, 0 0 0 9px rgba(243, 205, 78, .6), 0 0 40px 10px rgba(243, 205, 78, .55), 0 18px 40px rgba(0, 0, 0, .5); animation: cj-medal-in 1500ms cubic-bezier(.2, .9, .3, 1.2) both; align-content: center; }
-.cj-myturn__medal b { color: #F3CD4E; font-size: clamp(24px, 8vh, 42px); font-weight: 700; letter-spacing: .02em; text-shadow: 0 2px 0 #6B4A10, 0 0 14px rgba(243, 205, 78, .6); }
-.cj-myturn__medal em { font-style: normal; color: var(--cloud-puff); font-size: clamp(11px, 3.2vh, 16px); opacity: .9; }
+/* 내 차례 = 금 날개 명패가 묵직하게 내려앉음 */
+.cj-myturn__in::before { content: ""; position: absolute; inset: -60% -12%; background: radial-gradient(closest-side, rgba(255, 214, 120, .6), rgba(255, 190, 80, .18) 55%, transparent); animation: cj-band 1500ms both; }
+.cj-myturn__plate { position: relative; display: grid; align-content: center; justify-items: center; gap: .1em; box-sizing: border-box; width: clamp(280px, 96vh, 620px); aspect-ratio: 1000 / 302; padding-top: 4.4%; line-height: 1.12; background: url("../img/capital/lux/plaque-me.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 14px 20px rgba(0, 0, 0, .7)); animation: cj-medal-in 1500ms cubic-bezier(.2, .9, .3, 1.1) both; }
+.cj-myturn__plate b { color: #F3CD4E; font-size: clamp(24px, 8vh, 42px); font-weight: 700; letter-spacing: .02em; text-shadow: 0 2px 0 #6B4A10, 0 0 14px rgba(243, 205, 78, .6); }
+.cj-myturn__plate em { font-style: normal; color: var(--cloud-puff); font-size: clamp(11px, 3.2vh, 16px); opacity: .9; }
 @keyframes cj-rays { from { rotate: 0deg; scale: .6; } 20% { scale: 1.05; } to { rotate: 40deg; scale: 1; } }
 @keyframes cj-medal-in { 0% { transform: scale(2.2); opacity: 0; } 16% { transform: scale(.92); opacity: 1; } 24% { transform: scale(1.04); } 32%, 82% { transform: none; opacity: 1; } 100% { transform: scale(.9) translateY(-10px); opacity: 0; } }
 /* 상대가 뽑은 카드 뒷면 */
-.cj-oback { position: absolute; left: -15px; top: -22px; width: 30px; height: 44px; border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover, #1E4A3A; box-shadow: 0 0 0 1px rgba(243, 205, 78, .7), 0 6px 12px rgba(0, 0, 0, .45); will-change: transform; }
+.cj-oback { position: absolute; left: 0; top: 0; border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover, #1E4A3A; box-shadow: 0 0 0 1px rgba(233, 223, 198, .6), 0 8px 14px rgba(0, 0, 0, .55); will-change: transform; }
 /* 한 방: 가운데 큰 글자가 쾅 + 가장자리 번쩍 */
 .cj-slam { position: absolute; inset: 0; display: grid; place-items: center; }
 .cj-slam__in { display: grid; justify-items: center; gap: 4px; animation: cj-slam 1700ms cubic-bezier(.2, .9, .3, 1) both; }
@@ -225,10 +228,10 @@
 .cj-slam__in em { font-style: normal; padding: 3px 14px; border-radius: 999px; background: rgba(20, 40, 68, .88); color: var(--cloud-puff); font-size: clamp(12px, 3.4vh, 17px); white-space: nowrap; box-shadow: inset 0 0 0 1px rgba(243, 205, 78, .45); }
 @keyframes cj-slam { 0% { transform: scale(3); opacity: 0; } 12% { transform: scale(.88); opacity: 1; } 20% { transform: scale(1.06); } 28%, 80% { transform: none; opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
 .cj-hurt, .cj-gainfx { position: absolute; inset: 0; animation: cj-edge 800ms ease-out both; }
-.cj-hurt { box-shadow: inset 0 0 0 4px rgba(255, 90, 60, .9), inset 0 0 90px 30px rgba(200, 40, 20, .55); }
-.cj-gainfx { box-shadow: inset 0 0 0 3px rgba(243, 205, 78, .9), inset 0 0 80px 24px rgba(243, 205, 78, .4); }
+.cj-hurt { box-shadow: inset 0 0 90px 30px rgba(200, 40, 20, .55); }
+.cj-gainfx { box-shadow: inset 0 0 80px 24px rgba(243, 205, 78, .4); }
 @keyframes cj-edge { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .cj-myturn__rays, .cj-myturn__medal, .cj-slam__in { animation: cj-band 1500ms both; } }
+@media (prefers-reduced-motion: reduce) { .cj-myturn__plate, .cj-slam__in { animation: cj-band 1500ms both; } }
 .cj-slam::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(10, 20, 36, .62), transparent 75%); animation: cj-band 1700ms both; }
 .cj-slam__in { position: relative; }
 .cj-slam__in b { paint-order: stroke fill; -webkit-text-stroke-width: 6px; }
