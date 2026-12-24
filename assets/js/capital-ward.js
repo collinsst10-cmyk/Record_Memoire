@@ -1,22 +1,26 @@
 /* =========================================================
  * CAPITAL DEAL — 보험 방어막 (사용자 2026-12-24 「이런식으로 방어막 느낌이 나게」 「생기있게 지켜준다는 느낌이 계속 · 소멸하거나 파괴되는 이펙트도」)
- * 얼굴을 감싸는 각진 푸른 수정막. 깔려 있는 동안 계속 살아 움직임(면이 번갈아 빛남 · 테두리 전류 · 도는 불빛 · 떠다니는 빛 알갱이 · 퍼지는 물결).
+ * 얼굴 액자의 테두리에만 두르는 각진 푸른 수정 띠(「테두리에만 방어막이 있으면 됨」 — 얼굴 · 이름 · 손패는 덮지 않음). 깔려 있는 동안 계속 살아 움직임(면이 번갈아 빛남 · 테두리 전류 · 도는 불빛 · 떠다니는 빛 알갱이 · 퍼지는 물결).
  *  - 깔 때: 조각이 하나씩 모여 닫힘  - 막아 낼 때(insured): 번쩍 → 금이 가고 조각으로 깨져 흩어짐  - 다음 내 차례에 끝날 때: 조각이 위로 풀려 빛으로 사라짐
  * 그림 파일 없이 canvas 한 장. 화면(views/capital.js)이 .cap-immune 안에 canvas[data-ward] 를 그리고 매번 sync 를 부름. 규칙 · 판정과 무관.
  * ========================================================= */
 (function (JJ) {
   "use strict";
-  const N = 12, TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
+  const N = 18, TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const wards = {};   // 자리(0 · 1) → { c 캔버스, born, motes, spin }
   let gone = [], raf = 0, last = 0;
 
-  // 막의 꼭짓점: 가로로 긴 12각형(1 = 얼굴 높이). 안쪽 고리는 반 칸 어긋나 세모 면을 만듦
+  // 띠의 꼭짓점(1 = 얼굴 높이): 위는 둥글고 아래는 네모난 아치 액자를 따라감. 안쪽 고리는 액자 바로 바깥, 반 칸 어긋나 세모 면을 만듦
+  const arch = (a, w, h) => {
+    const c = Math.cos(a), s = Math.sin(a), e = s < 0 ? 2.3 : 7, r = Math.pow(Math.pow(Math.abs(c), e) + Math.pow(Math.abs(s), e), -1 / e);
+    return [c * r * w, s * r * h];
+  };
   const OUT = [], IN = [];
   for (let i = 0; i < N; i++) {
-    const a = (i / N) * TAU, b = ((i + 0.5) / N) * TAU, k = i % (N / 2) === 0 ? 1.07 : i % 2 ? 0.97 : 1;
-    OUT.push([Math.cos(a) * 0.92 * k, Math.sin(a) * 0.7 * k]);
-    IN.push([Math.cos(b) * 0.7, Math.sin(b) * 0.535]);
+    const a = -Math.PI / 2 + (i / N) * TAU, k = i % 3 === 0 ? 1.07 : 0.985;
+    OUT.push(arch(a, 0.475 * k, 0.565 * k));
+    IN.push(arch(a + (0.5 / N) * TAU, 0.372, 0.462));
   }
   const FACETS = [];
   for (let i = 0; i < N; i++) {
@@ -28,15 +32,15 @@
 
   function tri(x, f, F, lit, al) {
     const g = x.createLinearGradient(f[0][0] * F, f[0][1] * F, f[2][0] * F, f[2][1] * F);
-    g.addColorStop(0, `rgba(170,238,255,${(0.2 + lit * 0.62) * al})`);
-    g.addColorStop(1, `rgba(38,110,230,${(0.13 + lit * 0.26) * al})`);
+    g.addColorStop(0, `rgba(170,238,255,${(0.34 + lit * 0.6) * al})`);
+    g.addColorStop(1, `rgba(38,110,230,${(0.3 + lit * 0.3) * al})`);
     x.fillStyle = g;
     x.beginPath(); x.moveTo(f[0][0] * F, f[0][1] * F); x.lineTo(f[1][0] * F, f[1][1] * F); x.lineTo(f[2][0] * F, f[2][1] * F); x.closePath(); x.fill();
   }
   // 빛나는 선: 넓고 옅게 → 가늘고 밝게 세 번(그림자 흐림보다 훨씬 가벼움)
   function glow(x, F, al, k) {
     x.lineJoin = x.lineCap = "round";
-    [[0.075, "40,130,255", 0.2], [0.032, "80,200,255", 0.5], [0.012, "225,252,255", 0.95]].forEach((s) => {
+    [[0.06, "40,130,255", 0.24], [0.026, "80,200,255", 0.5], [0.01, "225,252,255", 0.95]].forEach((s) => {
       x.lineWidth = Math.max(0.8, s[0] * F * (k || 1)); x.strokeStyle = `rgba(${s[1]},${s[2] * al})`; x.stroke();
     });
   }
@@ -63,10 +67,6 @@
     const p = Math.min(1, w.age / 0.75), done = Math.min(1, w.age / 1.1), flash = Math.max(0, 1 - Math.abs(w.age - 0.75) / 0.35);
     const breath = 1 + Math.sin(t * 1.9) * 0.014;
     x.scale(breath, breath);
-    // 안쪽 푸른 안개: 가운데(얼굴)는 비움
-    const hz = x.createRadialGradient(0, 0, F * 0.28, 0, 0, F * 0.86);
-    hz.addColorStop(0, "rgba(40,120,255,0)"); hz.addColorStop(0.7, `rgba(46,130,255,${(0.2 + 0.06 * Math.sin(t * 2.3)) * done})`); hz.addColorStop(1, "rgba(80,190,255,0)");
-    x.fillStyle = hz; x.beginPath(); OUT.forEach((v, i) => (i ? x.lineTo(v[0] * F, v[1] * F) : x.moveTo(v[0] * F, v[1] * F))); x.closePath(); x.fill();
     // 면: 빛이 한 바퀴 돌며 훑고, 저마다 가끔 반짝
     FACETS.forEach((f, i) => {
       const q = Math.min(1, Math.max(0, p * 1.7 - (i / FACETS.length) * 0.7));
@@ -77,20 +77,21 @@
       tri(x, f, F, Math.min(1, sweep * 0.85 + tw * 0.7 + flash), q);
       x.restore();
     });
-    // 퍼지는 물결: 얼굴에서 테두리까지
+    // 퍼지는 물결: 테두리에서 바깥으로 살짝
     const rp = (t % 2.8) / 1.5;
-    if (rp < 1 && done === 1) { x.save(); x.scale(0.45 + rp * 0.55, 0.45 + rp * 0.55); wire(x, OUT, F, 0, 0, 0, 1); x.lineWidth = F * 0.02; x.strokeStyle = `rgba(150,230,255,${0.42 * Math.sin(rp * Math.PI)})`; x.stroke(); x.restore(); }
+    if (rp < 1 && done === 1) { x.save(); x.scale(1 + rp * 0.16, 1 + rp * 0.16); wire(x, OUT, F, 0, 0, 0, 1); x.lineWidth = F * 0.02; x.strokeStyle = `rgba(150,230,255,${0.42 * Math.sin(rp * Math.PI)})`; x.stroke(); x.restore(); }
     // 안쪽 뼈대 · 바깥 테두리(전류 두 줄)
     x.beginPath();
     FACETS.forEach((f, i) => { if (i % 2 === 0 && i / FACETS.length < p) { x.moveTo(f[0][0] * F, f[0][1] * F); x.lineTo(f[2][0] * F, f[2][1] * F); x.lineTo(f[1][0] * F, f[1][1] * F); } });
     x.lineWidth = Math.max(0.6, F * 0.007); x.strokeStyle = "rgba(170,235,255,.42)"; x.stroke();
     const jt = Math.floor(t * 16) / 16;
     wire(x, OUT, F, 0.012, jt, 1, p); glow(x, F, 0.95);
-    wire(x, OUT, F, 0.045, jt * 0.8, 5, p); glow(x, F, 0.4, 0.55);
+    wire(x, OUT, F, 0.04, jt * 0.8, 5, p); glow(x, F, 0.4, 0.55);
+    wire(x, IN, F, 0, 0, 0, p); glow(x, F, 0.5, 0.5);
     // 테두리를 도는 불빛 둘 + 꼬리
-    if (done === 1) for (let s = 0; s < 2; s++) for (let j = 0; j < 7; j++) { const v = along(t * 0.13 + s * 0.5 - j * 0.011); dot(x, v[0] * F, v[1] * F, F * (0.13 - j * 0.014), 0.9 - j * 0.12); }
+    if (done === 1) for (let s = 0; s < 2; s++) for (let j = 0; j < 7; j++) { const v = along(t * 0.13 + s * 0.5 - j * 0.011); dot(x, v[0] * F, v[1] * F, F * (0.1 - j * 0.011), 0.9 - j * 0.12); }
     // 떠오르는 빛 알갱이
-    if (w.motes.length < 11 && Math.random() < dt * 6) { const a = R(0, TAU), r = R(0.6, 0.95); w.motes.push({ x: Math.cos(a) * 0.86 * r, y: Math.sin(a) * 0.62 * r, v: R(0.05, 0.14), r: R(0.014, 0.034), t: 0, l: R(1.4, 2.8) }); }
+    if (w.motes.length < 11 && Math.random() < dt * 6) { const v = along(Math.random()), r = R(0.94, 1.12); w.motes.push({ x: v[0] * r, y: v[1] * r, v: R(0.05, 0.14), r: R(0.014, 0.034), t: 0, l: R(1.4, 2.8) }); }
     w.motes = w.motes.filter((m) => { m.t += dt; m.y -= m.v * dt; const q = m.t / m.l; if (q >= 1) return false; dot(x, (m.x + Math.sin(t * 2 + m.l * 9) * 0.014) * F, m.y * F, m.r * F * 1.7, Math.sin(q * Math.PI)); return true; });
   }
 
@@ -111,7 +112,8 @@
         bits.push({ p: L.map((v) => [v[0] * k, v[1] * k]), x: f.m[0] + (hit ? R(-0.06, 0.06) : 0), y: f.m[1] + (hit ? R(-0.06, 0.06) : 0), vx: Math.cos(f.a) * sp + R(-0.3, 0.3) * (hit ? 1 : 0.1), vy: Math.sin(f.a) * sp * 0.8 - (hit ? R(0, 0.5) : R(0.22, 0.5)), r: 0, vr: hit ? R(-9, 9) : R(-0.8, 0.8), l: hit ? R(0.7, 1.25) : R(0.8, 1.5), w: hit ? 0 : ((f.m[1] + 0.7) / 1.4) * 0.5, s: R(0, TAU) });
       }
     });
-    const cracks = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * TAU + R(-0.2, 0.2); let r = 0.1; const l = [[Math.cos(a) * 0.1, Math.sin(a) * 0.08]]; while (r < 0.9) { r += R(0.14, 0.24); const b = a + R(-0.22, 0.22); l.push([Math.cos(b) * r, Math.sin(b) * r * 0.76]); } return l; });
+    // 금: 띠를 가로질러 안에서 밖으로(얼굴 위로는 가지 않음)
+    const cracks = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU + R(-0.15, 0.15); return [0, 0.35, 0.65, 1.1].map((u) => arch(a + (u ? R(-0.09, 0.09) : 0), 0.372 + u * 0.12, 0.462 + u * 0.12)); });
     gone.push({ c, F, d, W, H, hit, t: 0, bits, cracks });
     run();
   }
@@ -130,10 +132,10 @@
     }
     const t = o.hit ? o.t - HIT : o.t;
     if (o.hit) {
-      if (t < 0.45) {   // 터지는 빛 + 각진 충격파
+      if (t < 0.45) {   // 각진 충격파 두 겹
         const q = t / 0.45;
-        dot(x, 0, 0, F * (0.9 + q * 1.1), (1 - q) * 0.95, "120,220,255");
-        x.save(); x.scale(1 + q * 0.95, 1 + q * 0.95); wire(x, OUT, F, 0.01, 0, 0, 1); glow(x, F, (1 - q) * 0.9, 1 - q * 0.6); x.restore();
+        x.save(); x.scale(1 + q * 0.95, 1 + q * 0.95); wire(x, OUT, F, 0.01, 0, 0, 1); glow(x, F, (1 - q) * 0.9, 1.6 - q); x.restore();
+        x.save(); x.scale(1 + q * 0.45, 1 + q * 0.45); wire(x, OUT, F, 0.05, o.t * 6, 4, 1); glow(x, F, (1 - q) * 0.8, 1.2); x.restore();
       }
     } else if (t < 0.7) { wire(x, OUT, F, 0.05, Math.floor(t * 20) / 20, 3, 1); glow(x, F, (1 - t / 0.7) * 0.8, 0.8); }
     let on = false;
