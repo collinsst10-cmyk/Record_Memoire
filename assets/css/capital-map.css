@@ -881,15 +881,19 @@
 /* ---------- 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21, views/capital.js 의 draftIn · draftOut) ----------
  * 펼쳐짐 · 손패로 날아감은 JS(.cap-dealfly 재사용). 여기는 고를 때 「톡」 튀어 오르며 금빛 고리가 퍼지는 것 · 체크 표시 튀어나옴 · 흐려짐 전환만.
  * 배치 · 크기 · 버튼은 그대로. */
-.cap-offer.is-draft > div > .cap-card { transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .3s ease; }
+.cap-offer > div > .cap-card { transition: transform .22s cubic-bezier(.2, .9, .3, 1.2), opacity .25s ease, filter .25s ease; }
+.cap-offer > div > .cap-card.is-kept { transform: translateY(-2.5dvh) scale(1.05); z-index: 2; box-shadow: 0 0 0 4px #ffe197, 0 0 30px 4px #ffd357b0, 0 18px 26px rgba(0, 0, 0, .6); }
+.cap-offer > div > .is-muted { opacity: 1; filter: brightness(.42) saturate(.6); transform: scale(.94); }
+.cap-offer .is-kept::after { right: -10px; top: -10px; bottom: auto; z-index: 3; width: 36px; height: 36px; font-size: 22px; line-height: 36px; box-shadow: 0 0 0 3px #142e4f, 0 4px 10px rgba(0, 0, 0, .6); }
 @media (prefers-reduced-motion: no-preference) {
-  .cap-offer.is-draft > div > .cap-card.is-kept { animation: cap-keep-pop .5s cubic-bezier(.2, .9, .3, 1.25), cap-keep-glow 1.5s ease-in-out .5s infinite alternate; }
-  .cap-offer.is-draft .is-kept::after { animation: cap-check-pop .34s cubic-bezier(.2, .9, .3, 1.5) .06s both; }
+  .cap-offer > div > .cap-card.is-kept { animation: cap-keep-pop .5s cubic-bezier(.2, .9, .3, 1.25), cap-keep-glow 1.5s ease-in-out .5s infinite alternate; }
+  .cap-offer .is-kept::after { animation: cap-check-pop .34s cubic-bezier(.2, .9, .3, 1.5) .06s both; }
 }
 @keyframes cap-keep-pop {
   0% { scale: 1; box-shadow: 0 0 0 3px #ffe197, 0 0 0 0 rgba(255, 225, 151, .95), 0 0 22px #ffd35770; }
-  35% { scale: 1.07; }
-  100% { scale: 1; box-shadow: 0 0 0 3px #ffe197, 0 0 0 26px rgba(255, 225, 151, 0), 0 0 22px #ffd35770; }
+  20% { scale: .93; }
+  50% { scale: 1.1; }
+  100% { scale: 1; box-shadow: 0 0 0 4px #ffe197, 0 0 0 26px rgba(255, 225, 151, 0), 0 0 22px #ffd35770; }
 }
 @keyframes cap-check-pop { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
 /* 단계 전환 글자가 떠 있는 동안은 고르기 카드를 숨겼다가, 끝나면 덱에서 펼쳐짐 */
@@ -928,7 +932,7 @@
  * 갈색 · 와인색 가죽으로 되돌리지 말 것. 흐름은 capital-aura.js 가 작은 캔버스에 그려 부드럽게 늘림 — 못 그리는 기기는 아래 배경색 그대로. */
 .cap-tbl__aura::before, .cap-tbl__aura::after { display: none; }
 .cap-tbl__aura > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.4s cubic-bezier(.4, 0, .2, 1); }
-.cap-play.is-map[data-tone="1"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% -20%, #a8622f, transparent 80%), #10142c; }
+.cap-play.is-map[data-tone="1"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% -20%, #c79a45, transparent 80%), #0d1a34; }
 .cap-play.is-map[data-tone="2"] .cap-tbl__aura > canvas { opacity: 1; background: radial-gradient(90% 70% at 50% 120%, #b02a24, transparent 80%), #150a1e; }
 .cap-tbl__aura > s { position: absolute; z-index: 2; inset: var(--st); border-radius: calc(var(--st) * 1.4); border: max(1px, .22svh) dashed rgba(255, 220, 140, .6); opacity: 0; transition: opacity 1.4s ease; }
 .cap-play.is-map:is([data-tone="1"], [data-tone="2"]) .cap-tbl__aura > s { opacity: 1; }

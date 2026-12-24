@@ -15,3 +15,4 @@
 - `end-in` 턴종료 금 단추 · `immune` 보험 = 면역 빛줄기 · `burst` 보험이 공격을 튕기는 순간
 - `tray` 예전 덱 상자(지금은 안 씀)
 - `plaque-me.webp` · `plaque-op.webp` 알림 명패(내 차례 · 받은 돈 / 상대 차례 · 낸 돈), `side.webp` 휴대폰 노치 쪽 나무 옆판 (힉스필드, v6.18.5)
+- `side-boom` · `side-heat` 황금기 · 과열기 옆판, `crest-mp` 매치포인트 문장, 도시 완성 컷신 그림은 `../scene/` (모두 힉스필드, v6.18.6)

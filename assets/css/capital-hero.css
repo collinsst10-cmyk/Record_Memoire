@@ -18,8 +18,8 @@
   --tmax: 20.5svh; --tok: min(var(--tmax), calc((calc(100 * var(--u)) - 2 * var(--ox)) / 6.2));
   /* 판 그림에 파 놓은 자리(그림과 같은 비율): 기록 칸 n · 턴 종료 e · 덱 d · 진열 칸 t — 가운데 x · y, 너비 w, 높이 h. 판 그림을 바꾸면 여기도 */
   --znx: calc(5.45 * var(--u)); --zny: 46svh; --znw: calc(4.6 * var(--u)); --znh: 27.5svh;  --zex: calc(94.3 * var(--u)); --zey: 52.3svh; --zew: calc(4.35 * var(--u)); --zeh: 21.8svh;
-  --zdx: calc(94.2 * var(--u)); --zdy: 74.4svh; --zdkw: calc(4.7 * var(--u));  --ztx: calc(35.6 * var(--u)); --zty: 6.6svh; --ztw2: calc(18 * var(--u)); --zth2: 9svh;
-  --zux: calc(37 * var(--u)); --zuy: 9.4svh; --zuw: calc(15.2 * var(--u)); --zuh: 7.6svh; --zun: 15.8svh;   /* 상대 얼굴 왼쪽 진열 칸 u(이름은 그 아래 n) */
+  --zdx: calc(94.2 * var(--u)); --zdy: 74.4svh; --zdkw: calc(4.7 * var(--u));  --ztx: calc(32.4 * var(--u)); --zty: 6.6svh; --ztw2: calc(18 * var(--u)); --zth2: 9svh;
+  --zux: calc(34.3 * var(--u)); --zuy: 9.2svh; --zuw: calc(17.1 * var(--u)); --zuh: 8.6svh; --zun: 17svh;   /* 상대 얼굴 왼쪽 진열 칸 u(이름은 그 아래 n) — 휴대폰에서는 내 칸과 같은 크기(사용자 2026-12-24) */
   /* 기록 = 쓴 카드를 작게 포갠 더미: 카드 너비 hcw, 뒤 카드가 드러나는 높이 hstep */
   --hcw: min(calc(var(--znw) * .94), calc(var(--znh) * .37)); --hstep: calc((var(--znh) - var(--hcw) * 1.5) / 2.15);
   --pw: var(--zew); --pht: var(--zeh);
@@ -29,8 +29,8 @@
     --board: url("../img/capital/lux/board-16.webp"); --board-m: url("../img/capital/lux/board-16-field.webp");
     --board-1: url("../img/capital/lux/board-16-boom.webp"); --board-2: url("../img/capital/lux/board-16-heat.webp");
     --znx: calc(7.75 * var(--u)); --zny: 46.8svh; --znw: calc(5 * var(--u)); --znh: 25.6svh;  --zex: calc(92.9 * var(--u)); --zey: 50.1svh; --zew: calc(4.9 * var(--u)); --zeh: 21.8svh;
-    --zdx: calc(92.7 * var(--u)); --zdy: 73svh; --zdkw: calc(5 * var(--u));  --ztx: calc(36.1 * var(--u)); --zty: 7.6svh; --ztw2: calc(19.5 * var(--u)); --zth2: 9svh;
-    --zux: calc(36.4 * var(--u)); --zuy: 11.4svh; --zuw: calc(14 * var(--u)); --zuh: 6.6svh; --zun: 18.6svh;
+    --zdx: calc(92.7 * var(--u)); --zdy: 73svh; --zdkw: calc(5 * var(--u));  --ztx: calc(31.5 * var(--u)); --zty: 7.6svh; --ztw2: calc(19.5 * var(--u)); --zth2: 9svh;
+    --zux: calc(35.2 * var(--u)); --zuy: 10.7svh; --zuw: calc(13.4 * var(--u)); --zuh: 6.3svh; --zun: 19.2svh;
     --ox: calc(16 * var(--u)); --oy: 30.5svh; --line: 51.5svh; --tmax: 17svh;
   }
 }
@@ -41,7 +41,7 @@
     --hp-o: 18svh; --hp-m: 21svh; --hv: 17svh; --cw: 14svh; --tag: 30px;
     --znx: calc(8.5 * var(--u)); --zny: 45.4svh; --znw: calc(5.8 * var(--u)); --znh: 26svh;  --zex: calc(90.7 * var(--u)); --zey: 49.8svh; --zew: calc(6.3 * var(--u)); --zeh: 23svh;
     --zdx: calc(90.4 * var(--u)); --zdy: 70svh; --zdkw: calc(5.4 * var(--u));  --ztx: calc(34.3 * var(--u)); --zty: 8.6svh; --ztw2: calc(11.6 * var(--u)); --zth2: 8.6svh;
-    --zux: calc(39.8 * var(--u)); --zuy: 10.5svh; --zuw: calc(7.2 * var(--u)); --zuh: 5.4svh; --zun: 17.6svh;
+    --zux: calc(39.4 * var(--u)); --zuy: 9.7svh; --zuw: calc(6.7 * var(--u)); --zuh: 5svh; --zun: 18.2svh;
     --sx: calc(13 * var(--u)); --ox: calc(17.5 * var(--u)); --oy: 32.5svh; --line: 51.5svh; --tmax: 15svh;
   }
 }
@@ -50,7 +50,10 @@
   .cap-play.is-map { --u: calc((100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) / 100); background: #38210F; }
   /* 노치 · 홈 막대 쪽 빈 곳 = 나무 옆판(lux/side.webp). 막기 대결 · 카드 고르기의 어두운 막은 화면 끝까지 */
   .cap-play.is-map .cap-play__main { overflow-x: visible; }
-  .cap-play.is-map .cap-play__main::before, .cap-play.is-map .cap-play__main::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: env(safe-area-inset-left, 0px); background: linear-gradient(90deg, rgba(10, 5, 2, .5), transparent 70%, rgba(10, 5, 2, .45)), url("../img/capital/lux/side.webp") 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  .cap-play.is-map .cap-play__main::before, .cap-play.is-map .cap-play__main::after { content: ""; position: absolute; top: 0; bottom: 0; right: 100%; width: env(safe-area-inset-left, 0px); background: linear-gradient(90deg, rgba(10, 5, 2, .5), transparent 70%, rgba(10, 5, 2, .45)), var(--side) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+  .cap-play.is-map { --side: url("../img/capital/lux/side.webp"); }
+  .cap-play.is-map[data-tone="1"] { --side: url("../img/capital/lux/side-boom.webp"); }
+  .cap-play.is-map[data-tone="2"] { --side: url("../img/capital/lux/side-heat.webp"); }
   .cap-play.is-map .cap-play__main::after { right: auto; left: 100%; width: env(safe-area-inset-right, 0px); transform: scaleX(-1); }
   .cap-play.is-map .cap-play__main > :is(.cap-duel, .cap-offer, .cap-over) { left: calc(-1 * env(safe-area-inset-left, 0px)); right: calc(-1 * env(safe-area-inset-right, 0px)); }
   .cj > .cap-amb { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); }
@@ -104,7 +107,7 @@
 
 /* ---------- 상대 손패 = 얼굴 옆에 매달린 큰 뒷면 ---------- */
 .cap-play.is-map .cap-stat .cap-stat__hand { --bw: clamp(38px, 11.5svh, 88px); position: absolute; left: calc(100% + var(--hp) * .27); top: -3.4svh; display: flex; gap: 0; height: auto; margin: 0; padding: 0; border: 0; font-size: 0; }
-.cap-stat__hand > i { flex: none; width: var(--bw); aspect-ratio: 2 / 3; margin-left: calc(var(--bw) * (-1 + min(.52, 2.35 / max(1, var(--hc) - 1)))); border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover; box-shadow: 0 0 0 1px rgba(233, 223, 198, .5), -2px 2px 5px rgba(0, 0, 0, .65); transform-origin: 50% -60%; transform: rotate(calc(var(--d) * -3deg)); }
+.cap-stat__hand > i { flex: none; width: var(--bw); aspect-ratio: 2 / 3; margin-left: calc(var(--bw) * (-1 + min(.52, 2.35 / max(1, var(--hc) - 1)))); border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover; box-shadow: 0 0 0 1px rgba(233, 223, 198, .5), -2px 2px 5px rgba(0, 0, 0, .65); transform-origin: 50% -60%; transform: rotate(calc(var(--d) * -3deg)); transition: margin 340ms cubic-bezier(.3, 0, .2, 1), transform 340ms cubic-bezier(.3, 0, .2, 1); }
 .cap-stat__hand > i:first-child { margin-left: 0; }
 .cap-play.is-map .cap-stat .cap-stat__hand b { position: absolute; right: -.62em; bottom: -.18em; margin: 0; font: 700 clamp(18px, 5svh, 38px) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: .17em #14233D; paint-order: stroke fill; }
 
@@ -171,7 +174,7 @@
 
 /* 상대 얼굴 왼쪽도 같은 진열 칸(사용자 2026-12-24 「상대방 왼쪽도 배경이랑 맞게」) — 이름은 칸 아래, 내 쪽을 위아래로 뒤집은 자리 */
 .cap-play.is-map .cap-stat.cap-stat--op .cap-stat__win { right: auto; left: calc(var(--zux) - calc(50 * var(--u)) + 50%); top: calc(var(--zuy) - .8svh); bottom: auto; width: var(--zuw); height: var(--zuh); display: grid; grid-template-columns: 100%; align-items: center; transform: translate(-50%, -50%); }
-.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar { --s: min(calc(var(--zuh) * 1.12), calc(var(--zuw) / 3.1)); justify-content: space-evenly; align-items: center; gap: 0; width: 100%; }
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar { --s: min(calc(var(--zuh) * 1.16), calc(var(--zuw) / 3.05)); justify-content: space-evenly; align-items: center; gap: 0; width: 100%; }
 .cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar.is-long { --s: min(calc(var(--zuh) * 1.12), calc(var(--zuw) / 5.1)); }
 .cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar i { width: var(--s); }
 .cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar i:not(.is-on) { background: radial-gradient(circle at 50% 35%, #0A1226, #18284A); box-shadow: inset 0 0 0 max(1.5px, calc(var(--s) * .05)) rgba(176, 141, 73, .5), inset 0 2px 5px rgba(0, 0, 0, .8); }
@@ -212,8 +215,8 @@
 /* ---------- 판 그림의 반응: 금고(중앙은행으로 돈이 갈 때) · 도시(세트 완성 · 건물, 완성한 세트가 늘수록 불빛이 짙어짐) ----------
    판 그림을 그 자리만 오려 밝게 겹침 — 메달이 놓이는 가운데에는 아무것도 그리지 않음 */
 .cap-amb { position: absolute; inset: 0; pointer-events: none; background: var(--board) center / 100% 100% no-repeat; mix-blend-mode: screen; }
-.cap-amb.is-city { -webkit-mask: radial-gradient(17% 34% at 90% 20%, #000 55%, transparent); mask: radial-gradient(17% 34% at 90% 20%, #000 55%, transparent); filter: brightness(1.5) saturate(1.5); }
-.cap-amb.is-vault { -webkit-mask: radial-gradient(15% 30% at 11% 24%, #000 45%, transparent); mask: radial-gradient(15% 30% at 11% 24%, #000 45%, transparent); filter: brightness(1.8) saturate(1.3); }
+.cap-amb.is-city { -webkit-mask: radial-gradient(17% 34% at 90% 20%, #000 30%, transparent); mask: radial-gradient(17% 34% at 90% 20%, #000 30%, transparent); filter: contrast(1.9) brightness(1.15); }
+.cap-amb.is-vault { -webkit-mask: radial-gradient(15% 30% at 11% 24%, #000 25%, transparent); mask: radial-gradient(15% 30% at 11% 24%, #000 25%, transparent); filter: contrast(1.9) brightness(1.3); }
 .cap-tbl > .cap-amb { z-index: -1; opacity: calc(var(--k, 0) * .75); transition: opacity 900ms ease; }
 .cap-amb.is-flash { animation: cap-amb-flash 1400ms ease-out both; }
 .cap-amb-pile { position: absolute; left: 12%; top: 27%; width: 2px; height: 2px; pointer-events: none; }

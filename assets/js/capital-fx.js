@@ -79,7 +79,7 @@
     const dt = Math.min(0.08, (now - seen) / 1000), h = fit(amb, 1), w = amb.width, x = amb.getContext("2d"), heat = tone === "2", kind = heat ? "heat" : "boom";
     seen = now;
     if (!h || !w) return;
-    if (pts.length < (heat ? 16 : 11) && Math.random() < 0.08) {
+    if (pts.length < (heat ? 16 : 26) && Math.random() < (heat ? 0.08 : 0.16)) {
       const left = Math.random() < 0.5;
       pts.push({ u: left ? R(0.004, 0.075) : R(0.925, 0.996), v: heat ? R(0.75, 1.02) : R(-0.02, 0.6), s: heat ? R(-0.13, -0.06) : R(0.02, 0.045), r: R(0.005, 0.012), life: heat ? R(3, 6) : R(5, 9), t: 0, k: R(1, 3), hot: Math.random() < 0.4 });
     }

@@ -172,7 +172,7 @@
     SETS: SETS,
     ACTIONS: ACTIONS,
     MONEY: MONEY, moneyArt: moneyArt, WILD: WILD, ALL_WILD: ALL_WILD, RENT: RENT, ALL_RENT: ALL_RENT, BACK: BACK,
-    cover: cover, longArt: longArt, design: design, manifest: manifest, wild: wild, rent: rent,
+    cover: cover, slug: slug, longArt: longArt, design: design, manifest: manifest, wild: wild, rent: rent,
     action: action,
     // 화면에 보일 카드 이름: 액션은 그림 카드 이름(적대적 인수 …), 나머지는 엔진 이름
     name: function (core, id) {

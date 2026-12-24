@@ -337,7 +337,7 @@
     const on = !mine ? otherOnline() : null;
     const hc = g.handCount[seat];
     // 상대 손패 = 뒷면을 장 수만큼 부채로 + 숫자 — 장 수가 바뀌면 숫자가 톡 튐
-    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" style="--hc:${hc}" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장">${Array.from({ length: hc }, (_, i) => `<i style="--d:${i - (hc - 1) / 2}"></i>`).join("")}<b>${hc}</b></span>`;
+    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" style="--hc:${hc}" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장">${Array.from({ length: hc }, (_, i) => `<i style="--d:${i - (hc - 1) / 2}"></i>`).join("")}</span>`;
     const name = nameOf(g, seat), f = JJ.capitalJuice && JJ.capitalJuice.faceOf(name);
     const pic = `<span class="cap-hero__pic ${f ? f.cls : ""}${mine ? " is-blue" : ""}">${f ? `<img src="${esc(f.src)}" alt="" draggable="false">` : ""}</span><i class="cap-hero__fr"></i>`;
     return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}${turn ? " is-turn" : ""}">
@@ -395,7 +395,7 @@
       case "arrange": return `${n(e.seat)} 와일드를 ${colorName(e.color)}로`;
       case "lastTurn": return `${n(e.seat)} ${K().modeOf(g).setsToWin}세트 완성 · ${n(1 - e.seat)}의 마지막 턴`;
       case "raze": return `${n(e.seat)} ${colorName(e.color)} 파괴`;
-      case "toHand": return `${n(e.seat)} 판 7칸이 다 차서 ${cn(e.card)} 손패로`;
+      case "toHand": return `${n(e.seat)} ${e.done ? "이미 완성한 도시라" : "판 7칸이 다 차서"} ${cn(e.card)} 손패로`;
       case "buildingsMoved": return `세트가 깨져 건물이 은행으로`;
       case "win": return `${n(e.seat)} 승리!${e.byResign ? " (상대 기권)" : ""}`;
       case "resign": return `${n(e.seat)} 기권`;
@@ -653,7 +653,7 @@
     const t = g.turn, myTurn = t && t.seat === me && g.phase === "play";
     const p = g.pending;
     const ended = g.phase === "over";
-    const near=g.economy?.draft && !ended ? g.sets.filter(x=>x.length===4).length : 0;
+    const near=!ended && g.phase==="play" ? g.sets.filter(x=>x.length===K().modeOf(g).setsToWin-1).length : 0;
     const per = (t && t.max) || K().RULES.playsPerTurn || 3;
     // 남은 행동 = 턴 종료 위 황동 램프 3개(지금 차례인 사람의 남은 수만 켜짐) — 세트 진행(현황판)과 다른 정보
     const lamps = g.phase === "play" && t ? `<span class="cap-lamps${myTurn ? "" : " is-theirs"}" role="img" aria-label="${myTurn ? "내" : esc(nameOf(g, op))} 남은 행동 ${t.left}/${per}">${Array.from({ length: per }, (_, i) => `<i${i < t.left ? ' class="is-on"' : ""}></i>`).join("")}</span>` : "";
@@ -666,7 +666,7 @@
     return `
       <div class="cap-tbl" aria-hidden="true">
         <i class="cap-tbl__map"></i><i class="cap-amb is-city" style="--k:${Math.min(1, (g.sets[0].length + g.sets[1].length) / K().modeOf(g).setsToWin).toFixed(2)}"></i><i class="cap-amb-pile"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
-        <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
+        <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && !(g.economy && g.economy.remaining!=null) ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
       </div>
@@ -705,7 +705,10 @@
   const FUSE_MS = 20000;
   function endBtn(g, mine) {
     const now = Date.now();
-    if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; snd(mine ? "turn" : "plaque"); }   // 내 차례 = 명판 쿵 + 띵
+    // 내가 「턴종료」를 눌렀으면 서버 답을 기다리지 않고 바로 뒤집음(소리 · 연출은 capital-juice.js 의 endTurn)
+    const sent = S.endSent && S.endSent.id === g.id && S.endSent.n === g.turn.n && now - S.endSent.at < 8000;
+    if (mine && sent) mine = false;
+    if (S.endWas != null && S.endWas !== mine) { S.endFlip = now + 650; if (mine) snd("turn"); else if (!sent) snd("plaque"); }   // 내 차례 = 명판 쿵 + 띵
     S.endWas = mine;
     const flip = S.endFlip && now < S.endFlip;
     const ready = mine && (g.turn.left <= 0 || !!(S.hint && S.hint.ver === g.ver && S.hint.end));
@@ -761,8 +764,8 @@
       const picked=S.keep.includes(id);
       return face(id,{attr:` data-offer="${id}" aria-pressed="${picked}"${mine?"":" disabled"}`,cls: picked?"is-kept":ready?"is-muted":""});
     }).join("");
-    if(peek) return `<section class="cap-offer is-draft is-peek" aria-label="${title}"><button type="button" class="cap-offer__back" data-peek>카드 고르기로 돌아가기 · <span data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</span></button></section>`;
-    return `<section class="cap-offer${opening?"":" is-draft"}" aria-label="${title}">
+    if(peek) return `<section class="cap-offer is-draft is-peek" data-ov="offer-${key}" aria-label="${title}"><button type="button" class="cap-offer__back" data-peek>카드 고르기로 돌아가기 · <span data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</span></button></section>`;
+    return `<section class="cap-offer${opening?" is-opening":" is-draft"}" data-ov="offer-${key}" aria-label="${title}">
       <h3>${opening?esc(nameOf(g,g.first.firstSeat))+" 선공 · ":""}${mine?title+" "+need+"장 선택":esc(nameOf(g,p.by))+" 선택 중"} <small data-offer-time>${Math.max(0,Math.ceil((p.deadline-serverNow())/1000))}초</small></h3>
       <div>${row}</div>
       ${mine && !opening ? `<p class="cap-offer__btns"><button type="button" class="cap-offer__peek" data-peek>내 패 보기</button><button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button></p>` : mine?`<button type="button" class="cap-confirm" data-keep ${ready?"":"disabled"}>확정 · ${S.keep.length}/${need}</button>`:""}
@@ -1199,10 +1202,88 @@
     S.layer.classList.remove("is-measuring");
   }
   // 부드러운 재배치(FLIP): 다시 그리기 전 자리를 재 두고, 바뀐 만큼 거꾸로 옮겼다가 제자리로 — 세트 묶음 · 기록 카드
+  // 사라지는 창(카드 고르기 · 공격 · 알림 · 겨누기)은 뚝 끊기지 않고 스르르 물러남 (사용자 2026-12-24 「뚝뚝 끊기는 느낌보다 부드럽게」)
+  const LEAVE = ".cap-offer, .cap-duel, .cap-flash, .cap-aim";
+  function leaveFirst() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return [];
+    return Array.from(S.layer.querySelectorAll(".cap-play__main > :is(" + LEAVE + ")")).map((el) => ({ el, up: el.parentNode, was: el.className, html: el.cloneNode(true) }));
+  }
+  function leaveRun(list) {
+    list.forEach(({ el, up, was, html }) => {
+      if (el.isConnected && el.className.split(" ")[0] === was.split(" ")[0]) return;
+      if (up.querySelector(":scope > ." + was.split(" ")[0]) || !up.isConnected) return;
+      html.removeAttribute("data-ov"); html.setAttribute("aria-hidden", "true"); html.classList.add("is-leaving"); html.inert = true;
+      html.querySelectorAll("[data-offer]").forEach((x) => { x.removeAttribute("data-offer"); if (S.draftFrom || S.openOut) x.style.visibility = "hidden"; });
+      S.leave = S.leave || new Set(); S.leave.add(html);
+      // 다시 그릴 때 morph 가 지우지 않도록 판 옆(연출 층)에 얹음
+      let box = S.layer.querySelector(":scope > .cap-leave");
+      if (!box) { box = document.createElement("div"); box.className = "cap-play__main cap-leave"; S.layer.appendChild(box); }
+      box.appendChild(html);
+      html.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out", fill: "forwards" }).onfinish = () => html.remove();
+    });
+  }
+  // 상대가 카드를 냄 (사용자 2026-12-24 「상대방 카드가 그냥 없어진다기보다 카드를 냈다는 느낌」):
+  // 손에서 한 장이 뽑혀 나와 → 판 가운데로 오며 앞면으로 뒤집히고(잠깐 멈춰 읽을 시간) → 도시 자리 · 가진 돈으로 내려놓임. 액션 카드는 가운데에서 그대로 발동(cap-spot)
+  function oppFirst(fresh, g) {
+    S.oppPlay = null;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !S.layer) return;
+    const now = serverNow(), op = 1 - g.me;
+    const e = fresh.filter((x) => x.seat === op && x.card != null && ["prop", "bank", "attack", "action", "build", "guard"].includes(x.type) && now - (x.t || 0) < 1500).pop();
+    const backs = S.layer.querySelectorAll(".cap-stat--op .cap-stat__hand > i");
+    if (!e || !backs.length) return;
+    const el = backs[Math.floor(backs.length / 2)], r = el.getBoundingClientRect();
+    S.oppPlay = { e, x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth };
+  }
+  const OPP_IN = 460, OPP_HOLD = 330, OPP_OUT = 340;
+  function oppRun(g) {
+    const o = S.oppPlay; S.oppPlay = null;
+    if (!o) return;
+    const e = o.e, L = S.layer.getBoundingClientRect(), spot = e.type !== "prop" && e.type !== "bank";
+    const sc = spot && S.layer.querySelector(".cap-spot__card");
+    const duel = spot && !sc && S.layer.querySelector(".cap-duel .cap-card");
+    const goal = sc || duel;
+    if (spot && !goal) return;
+    const gr = goal && goal.getBoundingClientRect();
+    const h = gr && gr.height > 40 ? (sc ? goal.offsetHeight : gr.height) : L.height * 0.46, w = h * 2 / 3;
+    const cx = gr && !sc ? gr.left + gr.width / 2 : L.left + L.width / 2, cy = gr && !sc ? gr.top + gr.height / 2 : L.top + L.height * 0.45;
+    const fly = document.createElement("div");
+    fly.className = "cap-dealfly is-show"; fly.setAttribute("aria-hidden", "true");
+    Object.assign(fly.style, { width: w + "px", height: h + "px", transform: "scale(0)" });
+    fly.innerHTML = back("cap-dealfly__back") + face(e.card, { tag: "span", cls: "cap-dealfly__front" });
+    fly.lastElementChild.style.setProperty("--ch", h + "px");
+    S.layer.appendChild(fly);
+    const T = (x, y, k, ry, rz) => `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px) perspective(1100px) scale(${k.toFixed(3)}) rotateY(${ry}deg) rotate(${rz}deg)`;
+    const k0 = o.w / w, total = spot ? OPP_IN : OPP_IN + OPP_HOLD + OPP_OUT;
+    const F = [
+      { transform: T(o.x, o.y, k0, 180, 0), easing: "cubic-bezier(.3, 0, .6, 1)" },
+      { transform: T(o.x, o.y + h * 0.16, k0 * 1.18, 180, -4), offset: 130 / total, easing: "cubic-bezier(.4, 0, .5, 1)" },   // 손에서 뽑혀 나옴
+      { transform: T((o.x + cx) / 2, (o.y + cy) / 2, (1 + k0) / 2 + 0.08, 92, -3), offset: 290 / total, easing: "cubic-bezier(.2, .6, .3, 1)" },
+      { transform: T(cx, cy, spot ? 1 : 1.04, 0, 0), offset: OPP_IN / total },
+    ];
+    let land = null;
+    if (!spot) {
+      const tok = e.type === "prop" && S.layer.querySelector(`.cap-opp .cap-tok [data-card="${e.card}"]`);
+      land = tok ? tok.closest(".cap-tok") : S.layer.querySelector(".cap-stat--op [data-bank]");
+      const t = land && land.getBoundingClientRect();
+      F.push({ transform: T(cx, cy, 1, 0, 0), offset: (OPP_IN + OPP_HOLD) / total, easing: "cubic-bezier(.5, 0, .8, .5)" });
+      F.push({ transform: T(t ? t.left + t.width / 2 : cx, t ? t.top + t.height / 2 : L.top, t ? t.height / h : 0.2, 0, tok ? 0 : 10) });
+      if (tok) land.animate([{ opacity: 0 }, { opacity: 0 }], { duration: total - 20 });
+    } else goal.animate([{ opacity: 0 }, { opacity: 0 }], { duration: total });
+    snd("whoosh");
+    setTimeout(() => S && S.layer && snd("pick"), 290);
+    const a = fly.animate(F, { duration: total, fill: "both" });
+    a.onfinish = () => {
+      fly.remove();
+      if (!S || !S.layer || spot) return;
+      snd(e.type === "bank" ? "coin" : "place");
+      if (land && land.isConnected) { land.animate([{ filter: "brightness(1.7)" }, { filter: "none" }], { duration: 380 }); if (JJ.capitalJuice && JJ.capitalJuice.land) JJ.capitalJuice.land(land.getBoundingClientRect()); }
+    };
+    a.oncancel = () => fly.remove();
+  }
   function flipFirst() {
     if (!S || !S.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
     const m = new Map();
-    S.layer.querySelectorAll(".cap-grp[data-grp], .cap-hist li[data-hist]").forEach((el) => m.set(el, el.getBoundingClientRect()));
+    S.layer.querySelectorAll(".cap-grp[data-grp], .cap-hist li[data-hist], .cap-hand .cap-slot").forEach((el) => m.set(el, el.getBoundingClientRect()));
     // 부동산 한 장 한 장의 자리와 쪽(내 판 · 상대 판) — 맞교환 · 강탈 · 인수로 쪽이 바뀐 카드는 건너가는 전환(travel)
     m.cards = new Map();
     S.layer.querySelectorAll(".cap-field .cap-tok").forEach((tk) => {
@@ -1213,8 +1294,9 @@
   }
   function flipPlay(m) {
     if (!m) return;
+    const drawn = S.layer.querySelector(".cap-hand .is-drawn");   // 새 카드가 오는 때는 part() 가 자리를 비켜 줌
     m.forEach((r0, el) => {
-      if (!el.isConnected || !el.animate) return;
+      if (!el.isConnected || !el.animate || (drawn && el.classList.contains("cap-slot"))) return;
       const r = el.getBoundingClientRect(), dx = r0.left - r.left, dy = r0.top - r.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.25, 1, 0.5, 1)" });
@@ -1335,6 +1417,7 @@
       apply(rv);
     } catch (e) {
       if(name==="accept" || name==="invite") releaseScreen();
+      S.endSent = null;   // 턴종료가 거절되면 명판을 되돌림
       if (e.code === "conflict") JJ.toast("화면이 바뀌어서 다시 불러왔어요.");
       else JJ.toast(e.message || "처리하지 못했어요.");
       if (e.view) apply(e.view); else refresh();
@@ -1348,7 +1431,7 @@
           const g = S && G();
           if (!g) return;
           const mine = g.phase === "play" && g.turn && g.turn.seat === g.me && !g.pending;
-          if ((next.t === "end" || next.t === "play") && !mine) { S.queue = []; draw(); return; }   // 그 사이 차례가 넘어갔으면 버림
+          if ((next.t === "end" || next.t === "play") && !mine) { S.queue = []; S.endSent = null; draw(); return; }   // 그 사이 차례가 넘어갔으면 버림
           send(next);
         }, 0);
       }
@@ -1407,6 +1490,7 @@
       if (S.lastSeq >= 0 && fresh.length) {
         JJ.capitalFx.emit(fresh, g, serverNow);
         spotFrom(fresh, g);
+        oppFirst(fresh, g);
         cast = JJ.capitalAct ? JJ.capitalAct.plan(fresh, g, S.layer, serverNow()) : null;   // 그리기 전에 옛 자리를 잼
         const rev = fresh.find((e) => e.type === "firstReveal");
         if (rev) flash(describe(rev, g), 3200);
@@ -1432,6 +1516,7 @@
     S.noTravel = !!(cast && cast.moves);   // 건너가는 메달은 연출 층이 나름
     draw();
     S.noTravel = false;
+    if (S.layer) oppRun(g); else S.oppPlay = null;
     if (cast) cast.run();
     autoAck(g);
     schedule();
@@ -1488,7 +1573,7 @@
   }
   // 화면을 통째로 바꾸지 않고 달라진 곳만 고침 (사용자 2026-12-19 「도중도중 깜빡깜빡」 — 그림 · 카드가 매번 새로 만들어져 깜빡였음)
   // 같은 카드 · 묶음은 data-card · data-grp · data-bank 로 짝을 지어 그대로 두고, 속성 · 글자만 바꿈
-  const KEY_ATTRS = ["data-hist", "data-slot", "data-card", "data-grp", "data-bank", "data-pick"];
+  const KEY_ATTRS = ["data-ov", "data-hist", "data-slot", "data-card", "data-grp", "data-bank", "data-pick"];
   const keyOf = (n) => { if (n.nodeType !== 1) return null; for (const a of KEY_ATTRS) if (n.hasAttribute(a)) return n.tagName + a + n.getAttribute(a); return null; };
   function morph(box, html) {
     const tpl = document.createElement("template");
@@ -1559,8 +1644,9 @@
     if (g.economy && JJ.capitalAura) JJ.capitalAura.run(S.layer);
     if (g.economy && JJ.capitalFx) JJ.capitalFx.ambient(S.layer);
     S.layer.classList.toggle("is-aim", !!S.aim);
-    const fl = flipFirst();
+    const fl = flipFirst(), gone = leaveFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
+    leaveRun(gone);
     if (S.drag && S.drag.aimEl && S.drag.aimEl.isConnected) S.drag.aimEl.classList.add("is-aimed");   // 다시 그려도 과녁 표시 유지
     aimMarks();
     S.seen = S.seenNext; S.wildUp = S.wildNext;
@@ -1614,19 +1700,26 @@
   // 고른 두 장은 그 자리에서 손패로 날아감(dealIn 이 S.draftFrom 의 자리를 시작점으로 씀). 고르기 · 버튼 배치는 그대로.
   function draftIn() {
     const g=G(), p=g?.pending;
-    if(!S?.layer || !p || p.kind!=="draft" || S.reserveNode || S.stageNode) return;
+    if(!S?.layer || !p || (p.kind!=="draft" && p.kind!=="opening") || S.reserveNode || S.stageNode) return;
     const key=[g.id,p.kind,p.by,p.deadline].join("/");
     if(S.draftInKey===key) return;
     S.draftInKey=key;
     if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // 차례 문장(또는 선공 대결)이 먼저 → 그 문장이 물러나며 판이 어두워지고 → 덱에서 한 장씩 (사용자 2026-12-24 「카드 고르는 상황일 때 날라오는 효과 · 전환 제대로」)
+    const rv=g.log.find(e=>e.type==="firstReveal"), lead=p.kind==="opening" ? (rv ? Math.min(2300,Math.max(0,rv.t+2300-serverNow())) : 0) : 720;
+    const box=S.layer.querySelector(".cap-offer:not(.is-peek)");
+    if(box) {
+      box.animate([{opacity:0},{opacity:1}],{duration:380,delay:lead,easing:"ease-out",fill:"backwards"});
+      box.querySelectorAll("h3, .cap-offer__btns, :scope > .cap-confirm").forEach((x,i)=>x.animate([{opacity:0,translate:i?"0 14px":"0 -14px"},{opacity:1,translate:"0 0"}],{duration:360,delay:lead+(i?1050:160),easing:"cubic-bezier(.2,.8,.3,1)",fill:"backwards"}));
+    }
     const deck=S.layer.querySelector(".cap-deck__ico, .cap-deck__stack, .cap-deck");
-    const slots=Array.from(S.layer.querySelectorAll(".cap-offer.is-draft > div > :is(.cap-card,.cap-back)"));
+    const slots=Array.from(S.layer.querySelectorAll(".cap-offer > div > :is(.cap-card,.cap-back)"));
     if(!deck || !slots.length) return;
     const d=deck.getBoundingClientRect();
     slots.forEach((el,i)=>{
       const r=el.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
       if(!r.width || !w) return;
-      const own=el.classList.contains("cap-card"), delay=90+i*230, dur=own?920:620;
+      const own=el.classList.contains("cap-card"), delay=lead+140+i*210, dur=own?860:620;
       const x0=d.left+d.width/2-w/2, y0=d.top+d.height/2-h/2, x1=r.left+r.width/2-w/2, y1=r.top+r.height/2-h/2;
       const k0=Math.max(.2,Math.min(1,d.width/w));
       // 사용자 2026-12-21 「날라오는 것만 해도 충분 · 날라와서 또 한 바퀴 도니깐 별로」 — 앉은 뒤에는 돌지 않음.
@@ -1679,12 +1772,14 @@
     setTimeout(()=>b.remove(),1000);
     el.animate([{filter:"brightness(1.7) saturate(1.2)"},{filter:"none"}],{duration:420,easing:"ease-out"});
   }
-  function draftOut(keep) {
+  function draftOut(keep, kind) {
     if(!S?.layer || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    S.draftFrom={t:Date.now(),rects:{}};
-    S.layer.querySelectorAll(".cap-offer.is-draft [data-offer]").forEach(el=>{
+    const from={t:Date.now(),rects:{}};
+    if(kind==="draft") S.draftFrom=from;
+    S.openOut=true; setTimeout(()=>{ if(S) S.openOut=false; },4000);
+    S.layer.querySelectorAll(".cap-offer [data-offer]").forEach(el=>{
       const id=Number(el.dataset.offer), r=el.getBoundingClientRect();
-      if(keep.includes(id)) { S.draftFrom.rects[id]=r; return; }
+      if(keep.includes(id)) { from.rects[id]=r; return; }
       const ghost=el.cloneNode(true);
       ghost.removeAttribute("data-offer"); ghost.classList.remove("is-muted"); ghost.setAttribute("aria-hidden","true");
       Object.assign(ghost.style,{position:"fixed",left:r.left+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",margin:"0",zIndex:"997",pointerEvents:"none",opacity:getComputedStyle(el).opacity});
@@ -2049,16 +2144,22 @@
       if(S.busy || !p?.cards || p.by!==g.me) return;
       const need=p.kind==="opening"?1:2;
       if(offer.hasAttribute("data-keep")){
-        if(S.keep.length===need) { if(p.kind==="draft") draftOut(S.keep); send({t:"choose",cards:S.keep.slice()},offer); }
+        if(S.keep.length===need) { draftOut(S.keep, p.kind); send({t:"choose",cards:S.keep.slice()},offer); }
         return;
       }
       const id=Number(offer.dataset.offer);
       if(!p.cards.includes(id)) return;
-      if(S.keep.includes(id)) S.keep=S.keep.filter(i=>i!==id);
-      else if(need===1) S.keep=[id];
-      else if(S.keep.length<need) { S.keep.push(id); if(p.kind==="draft") pickBurst(offer); }
-      else return;
-      snd("pick"); draw(); return;
+      // 한 번 더 누르면 풀림 · 다 골랐는데 다른 카드를 누르면 도리도리(사용자 2026-12-24 「한번 더 누르면 선택 해제 · 선택하는 느낌이 확실히」)
+      const calm=matchMedia("(prefers-reduced-motion: reduce)").matches, off=S.keep.includes(id);
+      if(off) S.keep=S.keep.filter(i=>i!==id);
+      else if(need===1) { S.keep=[id]; pickBurst(offer); }
+      else if(S.keep.length<need) { S.keep.push(id); pickBurst(offer); }
+      else { snd("nope"); if(!calm) offer.animate([0,-7,6,-4,3,0].map(x=>({translate:x+"px 0"})),{duration:260}); return; }
+      try { if (navigator.vibrate) navigator.vibrate(off?8:[16,30,12]); } catch (x) {}
+      snd(off?"unkeep":"keep"); draw();
+      const el=S.layer.querySelector(`[data-offer="${id}"]`);
+      if(off && el && !calm) el.animate([{translate:"0 -3dvh",scale:"1.06",filter:"brightness(1.15)"},{translate:"0 5px",scale:".965",filter:"brightness(.8)",offset:.55},{translate:"0 0",scale:"1",filter:"none"}],{duration:300,easing:"ease-out"});
+      return;
     }
     // 톱니 메뉴: 톱니로 열고 닫음 · 메뉴 밖을 누르면 닫힘(그 누르기는 그대로 처리)
     if (S && e.target.closest("[data-menu]")) { S.menu = !S.menu; snd("pick"); draw(); return; }
@@ -2162,9 +2263,9 @@
       if (S.discard) {
         if (S.discard.size !== extra) { JJ.toast(`${extra}장을 골라 주세요.`); return; }
         const ds = Array.from(S.discard); S.discard = null;
-        return send({ t: "end", discard: ds }, t);
+        return endGo(g, { t: "end", discard: ds });
       }
-      return send({ t: "end" }, t);
+      return endGo(g, { t: "end" });
     }
     const id = t.dataset.card != null ? Number(t.dataset.card) : null;
     if (id == null || !g || g.phase !== "play") return;
@@ -2279,11 +2380,19 @@
       <div class="cap-ask__row"><button class="cap-ask__no" type="button" data-raze-no>취소</button><button class="cap-ask__yes" type="button" data-raze-yes="${esc(gid)}">파괴하기</button></div></div>`;
     if (!d.open) d.showModal();
   }
+  const colorsOf = (c, g) => c.kind === "prop" ? [c.color] : c.colors === "*" ? K().modeOf(g).colors : c.colors.split("");
+  function endGo(g, cmd) {
+    S.endSent = { id: g.id, n: g.turn.n, at: Date.now() };
+    if (JJ.capitalJuice) JJ.capitalJuice.endTurn(g);
+    const r = send(cmd);
+    draw();
+    return r;
+  }
   // 손패 카드 누르기 = 쓸 수 있는 선택 창
   function handSheet(id) {
     const g = G(), full = (card(id).kind === "prop" || card(id).kind === "wild") && !K().placeable(g, g.me, card(id));
     const list = choices(id);
-    if (full && canRaze(g)) list.push(["도시 파괴하고 놓기", { t: "raze", card: id }]);
+    if (full && canRaze(g) && !K().slotFree(g, g.me) && colorsOf(card(id), g).some((k) => !K().doneCity(g, g.me, k))) list.push(["도시 파괴하고 놓기", { t: "raze", card: id }]);
     openSheet(`${cname(id)} · $${card(id).value}`, list, `${g.turn.left}장 더 쓸 수 있어요`, id);
   }
 
