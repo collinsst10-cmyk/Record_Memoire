@@ -145,6 +145,18 @@ JJ.jewelFx = (function () {
     if (!el || calm()) return;
     el.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 300, delay: delay || 0, easing: "ease-out" });
   }
+  // 빛 알갱이가 사방으로 튐(카드가 내려앉은 자리)
+  function burst(layer, target, color, n) {
+    if (!layer || !target || calm()) return;
+    const c = mid(target.getBoundingClientRect());
+    for (let i = 0; i < (n || 8); i++) {
+      const el = document.createElement("i"), a = (i / n) * Math.PI * 2 + Math.random() * 0.6, d = 26 + Math.random() * (n > 10 ? 70 : 34);
+      el.className = "jw-spk"; el.style.cssText = `left:${c.x}px;top:${c.y}px;--c:${color}`;
+      layer.appendChild(el);
+      el.animate([{ transform: "translate(-50%,-50%) scale(1.2)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity: 0 }],
+        { duration: 480 + Math.random() * 320, easing: "cubic-bezier(.1,.7,.3,1)", fill: "both" }).onfinish = () => el.remove();
+    }
+  }
   // 말풍선(감정 표현) — target 근처에 2.6초
   function bubble(layer, target, text, below) {
     if (!layer || !target) return;
@@ -170,7 +182,7 @@ JJ.jewelFx = (function () {
   }
 
   return {
-    play, fly, pop, bump, bubble, count, calm,
+    play, fly, pop, bump, burst, bubble, count, calm,
     on: () => on,
     toggle() { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} if (on) { armed = true; wake(); play("tap"); } return on; },
     // 감정 표현 말(고정 8개 — 자유 입력 없음)
