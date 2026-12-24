@@ -68,7 +68,7 @@ button.site-nav__link {
 .menu-sheet__head { display: grid; justify-items: center; padding: 10px 0 14px; touch-action: none; }
 .menu-sheet__head::before { content: ""; width: 38px; height: 4px; border-radius: 4px; background: rgba(31, 58, 95, 0.18); }
 /* 닫기: 탭바 가운데 메인 버튼과 같은 자리 · 같은 크기 (연 자리에서 그대로 닫힘) */
-.menu-sheet__foot { display: grid; place-items: center; padding: 12px 0 calc(28px + max(8px, env(safe-area-inset-bottom, 0px) - 14px)); }
+.menu-sheet__foot { display: grid; place-items: center; padding: 12px 0 calc(22px + max(8px, env(safe-area-inset-bottom, 0px) - 14px)); }
 .menu-sheet__close { display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .menu-sheet__close .icon { width: 24px; height: 24px; }
 .menu-sheet a { color: var(--c-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
@@ -157,7 +157,7 @@ dialog.menu-sheet.is-drag { transition: none; }
   nav.tabbar::before {
     content: ""; display: block; position: absolute; inset: 0; z-index: -1; width: auto; height: auto; border-radius: inherit;
     background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='62' viewBox='0 0 132 62'%3E%3Cpath fill='%23fff' d='M0 0H14.4A18 18 0 0 1 31.9 13.9A35 35 0 0 0 100.1 13.9A18 18 0 0 1 117.6 0H132V62H0Z'/%3E%3C/svg%3E") 50% 0 / 132px 100% no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='62' viewBox='0 0 132 62'%3E%3Cpath fill='%23fff' d='M0 0H13.3A18 18 0 0 1 31.2 16A35 35 0 0 0 100.8 16A18 18 0 0 1 118.7 0H132V62H0Z'/%3E%3C/svg%3E") 50% 0 / 132px 100% no-repeat,
       linear-gradient(#fff, #fff) 0 0 / calc(50% - 65px) 100% no-repeat,
       linear-gradient(#fff, #fff) 100% 0 / calc(50% - 65px) 100% no-repeat;
     filter: drop-shadow(0 0 .75px rgba(31, 58, 95, 0.4)) drop-shadow(0 8px 12px rgba(31, 58, 95, 0.18));
@@ -191,14 +191,13 @@ dialog.menu-sheet.is-drag { transition: none; }
   }
   nav.tabbar .tabbar__item .icon, nav.tabbar .tabbar__item.is-active .icon { flex: none; width: 22px; height: 22px; margin: 4px 0; padding: 0; background: none; box-shadow: none; transition: color var(--motion-menu) var(--motion-ease); }
   .tabbar__main { flex: 0 0 var(--mid); position: relative; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .tabbar__main img { position: absolute; left: 50%; top: -22px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; box-shadow: 0 8px 16px -6px rgba(31, 58, 95, 0.5); transition: scale 160ms var(--motion-ease); }
-  .tabbar__main span { position: absolute; inset: auto 0 8px; color: #5B6B81; font: var(--fw-4) 0.6875rem/1 var(--font-sans, inherit); letter-spacing: -.02em; }
+  .tabbar__main img { position: absolute; left: 50%; top: -16px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; box-shadow: 0 8px 16px -6px rgba(31, 58, 95, 0.5); transition: scale 160ms var(--motion-ease); }
   .tabbar__main:active img { scale: .94; }
   /* 기록 · 여행: 칸 위로 뜨는 고르기 */
   .tabbar__scrim { position: absolute; inset: -100vh -50vw -60px; z-index: -2; background: rgba(31, 58, 95, 0.18); opacity: 0; pointer-events: none; transition: opacity 200ms var(--motion-ease); }
   nav.tabbar.is-pop .tabbar__scrim { opacity: 1; pointer-events: auto; }
   .tabbar__pop {
-    position: absolute; bottom: calc(100% + 32px); width: 176px;   /* 메인 버튼이 막대 위로 올라온 만큼 띄움 */
+    position: absolute; bottom: calc(100% + 26px); width: 176px;   /* 메인 버튼이 막대 위로 올라온 만큼 띄움 */
     padding: 8px;
     border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px rgba(31, 58, 95, 0.08), 0 18px 36px -14px rgba(31, 58, 95, 0.45);
     transition: opacity 200ms var(--motion-ease), translate 240ms var(--motion-ease), display 240ms allow-discrete;
