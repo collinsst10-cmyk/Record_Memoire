@@ -43,23 +43,6 @@
   .ga .ga-empty { min-height: 0; padding: 12px 12px 16px; box-shadow: none; }
   .ga-empty p { word-break: keep-all; text-wrap: balance; }
 
-  /* ---------- 전체 메뉴 시트: 한 화면에 ---------- */
-  .menu-sheet[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 16px 12px; }
-  .menu-sheet > :is(.menu-sheet__head, .menu-sheet__group, .menu-sheet__admin) { grid-column: 1 / -1; }
-  .menu-sheet__head { margin-bottom: 0; }
-  .menu-sheet__group { padding: 8px 0 6px; }
-  /* 둘씩 있는 묶음은 반 칸 — 우리의 기록 | 준비 · 취미 / 함께 다니기 / 놀이 | 관리자 */
-  .menu-sheet > :is(.menu-sheet__group:not(:nth-of-type(2)), .menu-sheet__admin) { grid-column: span 1; }
-  .menu-sheet__group:not(:nth-of-type(2)) .menu-sheet__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .menu-sheet__group:nth-of-type(1) + .menu-sheet__group { border-block: 1px solid var(--c-line); }
-  .menu-sheet__group:nth-of-type(2) { order: 1; }
-  .menu-sheet__group:nth-of-type(3) { border-top: 0; }
-  .menu-sheet__group:nth-of-type(4) { order: 2; border-top: 0; }
-  .menu-sheet > .menu-sheet__admin { order: 3; align-self: center; margin: 14px 0 0 8px; }
-  .menu-sheet__label { margin-bottom: 4px; }
-  .menu-sheet__item { min-height: 70px; padding: 6px 2px; gap: 5px; }
-  .menu-sheet__item .icon { width: 42px; height: 42px; padding: 10px; box-sizing: border-box; }
-
   /* ---------- 가족일기 › 이야기 쓰기: 한 줄로, 제목 · 날짜 먼저 ---------- */
   .fam-form { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .fam-form > :last-child { order: -1; }
@@ -160,4 +143,36 @@
   .record { padding-top: 0; }
   .dropzone { min-height: 220px; }
   .dropzone p { word-break: keep-all; text-wrap: balance; }
+
+  /* ---------- 2026-12-24 휴대폰 개편 ---------- */
+  /* 영역으로 나누지 않은 화면(추억 · 관리자)도 탭바 뒤로 글이 비치지 않게 */
+  html:not(.is-page-deck, .is-home-deck, .is-sched-deck) body:not(.is-recording, .is-locked) .site-main:not(:has(.capital, .cap, .jw, .fm, .gm))::after {
+    content: ""; position: fixed; inset: auto 0 0; z-index: 39; height: calc(var(--tabbar-h) + 22px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--c-bg) 22px); pointer-events: none;
+  }
+  /* 조안코안 탭: 여섯 이름이 붙어 보이던 것 → 간격을 두고 옆으로 밀기 (지금 탭은 swipe-tabs.js 가 가운데로) */
+  .kn-tabs.kn-tabs { gap: 20px; justify-content: flex-start; overflow-x: auto; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+  .kn-tabs .kn-tab { flex: none; font-size: 1rem; }
+  .kn-tabs::after { content: ""; flex: 0 0 8px; }
+  .kn-tabs::-webkit-scrollbar { display: none; }
+  /* 카페탐방 첫 영역: 위가 비지 않게 위에서부터 */
+  .cf-pg--hero { justify-content: flex-start; }
+  .cf-pg--hero .cq-level { padding-block: 26px; }
+  /* 맛집탐방 머리: 다른 메뉴와 같은 크기 */
+  .eat-pg > .eat-head { flex-direction: row; align-items: center; gap: 8px; }
+  .eat-head h1 { font-size: 1.75rem; }
+  .eat-head__acts > * { padding-inline: 13px; }
+  @media (max-width: 359px) { .eat-pg > .eat-head { flex-wrap: wrap; } }
+  /* 추억 목록: 거르기 줄과 첫 사진 사이 빈 자리 */
+  .toolbar { margin-bottom: 18px; padding-bottom: 14px; }
+  .eat-head p { display: none; }
+  /* 관리자 메뉴 줄: 상자 대신 옆으로 미는 줄 */
+  .admin-nav { box-shadow: none; border: 0; background: none; padding-block: 0; }
+  .admin-nav__item.is-active { border-radius: 12px; box-shadow: none; }
+  /* HOME › 최근 추억: 세 장을 옆으로 넘겨 봄 (다음 장이 살짝 보임) */
+  .home-recent__grid { display: flex; gap: 12px; margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .home-recent__grid::-webkit-scrollbar { display: none; }
+  .home-recent__item, .home-recent__item:nth-child(n + 2) { display: block; flex: 0 0 86%; scroll-snap-align: start; }
+  .home-recent__item:only-child { flex-basis: 100%; }
+  .home-recent__item .photo { height: calc(var(--home-sec-h) - 330px); max-height: 380px; }
 }

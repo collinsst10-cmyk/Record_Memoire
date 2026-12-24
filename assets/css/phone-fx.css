@@ -1,0 +1,39 @@
+/* =========================================================
+   휴대폰 화면 전환 · 작은 효과 (사용자 요청 2026-12-24) — assets/js/phone-fx.js 와 한 쌍. 880px 이하만
+   ========================================================= */
+.fx-fly { position: fixed; z-index: 5; max-width: none; margin: 0; object-fit: cover; pointer-events: none; }
+.fx-burst { position: fixed; z-index: 2500; width: 0; height: 0; pointer-events: none; }
+.fx-burst i { position: absolute; left: -3px; top: -3px; border-radius: 50%; }
+.fx-burst b { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 2px solid var(--sunwashed); border-radius: 50%; }
+
+@media (max-width: 880px) {
+  .site-main { overflow-x: clip; }   /* 옆에서 들어오는 화면이 가로 스크롤을 만들지 않게 (clip 은 붙어 있는 탭 줄을 깨지 않음) */
+
+  /* 알림: 탭바 위로 떠오르고, 마친 일이면 체크가 그려짐 */
+  .toast { width: max-content; bottom: calc(var(--tabbar-h) + 20px + env(safe-area-inset-bottom, 0px)); padding: 12px 20px; word-break: keep-all; text-wrap: balance; transform: translate(-50%, 24px) scale(.96); }
+  .toast.is-visible { transform: translate(-50%, 0) scale(1); }
+  .toast.is-ok { padding-left: 46px; }
+  .toast.is-ok::before { content: ""; position: absolute; left: 15px; top: 50%; width: 22px; height: 22px; margin-top: -11px; border-radius: 50%; background: var(--sunwashed); }
+  .toast.is-ok::after { content: ""; position: absolute; left: 22px; top: 50%; width: 7px; height: 11px; margin-top: -8px; border: solid var(--navy); border-width: 0 2px 2px 0; transform: rotate(45deg); clip-path: inset(-2px); }
+}
+
+@media (max-width: 880px) and (prefers-reduced-motion: no-preference) {
+  .toast.is-ok.is-visible::after { animation: fx-check 320ms 160ms var(--motion-ease) backwards; }
+  @keyframes fx-check { from { clip-path: inset(-2px 100% -2px -2px); } }
+
+  /* 등록 창은 조금 더 아래에서 올라옴 */
+  .sm { translate: -50% calc(-50% + 36px); }
+
+  /* 영역을 넘길 때: 손가락을 따라 다음 영역이 떠오르고 지나간 영역은 옅어짐 (iOS 26 부터, 지원하지 않으면 예전처럼 그대로)
+     화면에 고정되는 조각을 품은 영역은 뺌 — 움직이는 상자 안에서는 고정 위치가 어긋남 */
+  @supports (animation-timeline: view()) {
+    :is(.pg-sec, .home-sec, .sd-sec):not(.cap, .gm, :is(.cap, .gm, .jw, .fm) *):not(:has(.is-full, .fd-sheet, .fd-dock, .bp-undo)) { view-timeline: --fx-sec block; }
+    :is(.pg-sec, .home-sec, .sd-sec):not(.cap, .gm, :is(.cap, .gm, .jw, .fm) *):not(:has(.is-full, .fd-sheet, .fd-dock, .bp-undo)) > * {
+      animation: fx-in linear both, fx-out linear both;
+      animation-timeline: --fx-sec, --fx-sec;
+      animation-range: entry 15% entry 100%, exit 0% exit 85%;
+    }
+    @keyframes fx-in { from { opacity: 0; translate: 0 36px; } }
+    @keyframes fx-out { to { opacity: 0; translate: 0 -24px; } }
+  }
+}
