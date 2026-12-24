@@ -150,6 +150,9 @@ JJ.views.home = {
     const sub = left.length ? `남은 일정 ${left.length}개`
       : w.events.length ? "이번 주 일정을 모두 마쳤어요" : "아직 등록된 일정이 없어요";
     const MAX = 5;
+    // 12월인데 올해 가족사진이 아직이면 한 줄 (가족 전통 · tradition.js 의 yearEnd)
+    const ft = JJ.tradition.yearEnd();
+    const ftText = ft && (ft.status === "shot" ? "촬영한 가족사진을 올려 주세요" : ft.plan ? `${ft.year} 가족사진 촬영 ${JJ.date.monthDay(ft.plan.date)}` : `${ft.year} 가족사진을 남겨 볼까요`);
     const maji = JJ.views.maji && JJ.views.maji.homeLink ? JJ.views.maji.homeLink() : "";
     return `
       <article class="home-card home-week" aria-label="${esc(w.label)} 일정">
@@ -174,6 +177,7 @@ JJ.views.home = {
         </ul>
         ${w.events.length > MAX ? `<p class="home-week__more">외 ${w.events.length - MAX}개</p>` : ""}`
         : `<p class="home-week__empty">이번 주는 아직 비어 있어요.</p>`}
+        ${ft ? `<a class="home-week__ft" href="#/tradition/portrait">${esc(ftText)} ${icon("arrow")}</a>` : ""}
         <div class="home-week__foot">
           <a class="link-arrow" href="#/schedule">${w.events.length ? "일정 보기" : "일정 추가하기"} ${icon("arrow")}</a>
           ${maji ? `<span class="home-week__maji">${maji}</span>` : ""}
@@ -207,6 +211,11 @@ JJ.views.home = {
     // 다른 사람이 일정을 바꾸면 이번 주 일정도 새로
     const onEvents = () => JJ.router.render();
     document.addEventListener("jj:events", onEvents);
+    // 가족사진 안내가 생기거나 바뀔 때만 다시
+    const ftKey = () => JSON.stringify(JJ.tradition.yearEnd());
+    let ft = ftKey();
+    const onFt = () => { if (ftKey() !== ft) { ft = ftKey(); JJ.router.render(); } };
+    ["jj:tradition", "jj:tradition-sync"].forEach((n) => document.addEventListener(n, onFt));
 
     const footer = document.querySelector(".site-footer");
     const wasHidden = footer ? footer.hidden : false;
@@ -215,6 +224,7 @@ JJ.views.home = {
       stopCover();
       stopDeck();
       document.removeEventListener("jj:events", onEvents);
+      ["jj:tradition", "jj:tradition-sync"].forEach((n) => document.removeEventListener(n, onFt));
       if (footer) footer.hidden = wasHidden;
     };
   },

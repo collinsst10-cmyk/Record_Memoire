@@ -55,6 +55,8 @@
   .menu-sheet__group:nth-of-type(2) { order: 1; }
   .menu-sheet__group:nth-of-type(3) { border-top: 0; }
   .menu-sheet__group:nth-of-type(4) { order: 2; border-top: 0; }
+  /* FAMILY TRADITION 은 놀이 옆 반 칸, 관리자는 맨 아래 한 줄 (2026-12-24) */
+  .menu-sheet > .menu-sheet__group--ft { order: 2; border-top: 0; }
   .menu-sheet > .menu-sheet__admin { order: 3; align-self: center; margin: 14px 0 0 8px; }
   .menu-sheet__label { margin-bottom: 4px; }
   .menu-sheet__item { min-height: 70px; padding: 6px 2px; gap: 5px; }

@@ -76,5 +76,8 @@ node scripts/test-knit-ai.js >/tmp/knit-ai.txt 2>&1 || err "AI 추천 도안 시
 # 10) C. STUDIO 일정 연동: 연결 키 · 고른 일정만 · 겹침 막기
 node scripts/test-studio-link.js >/tmp/studio.txt 2>&1 || err "C. STUDIO 연동 시험 실패 $(tail -5 /tmp/studio.txt | tr '\n' ' ')"
 
+# 11) 가족 전통: 서버 저장 · 권한 · 사진 정리, 내려받는 사본의 위치 정보 비우기 · 묶음 파일
+node scripts/test-tradition.js >/tmp/tradition.txt 2>&1 || err "가족 전통 시험 실패 $(tail -5 /tmp/tradition.txt | tr '\n' ' ')"
+
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail

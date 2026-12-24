@@ -169,11 +169,12 @@ JJ.events = (function () {
       memo: String(input.memo || "").trim().slice(0, LIMITS.memo),
     };
   }
-  function add(input) {
+  // id: 정해진 이름으로 등록할 때만 (가족 전통의 촬영 일정 — 한 해에 하나)
+  function add(input, id) {
     const err = validate(input);
     if (err) throw Object.assign(new Error(err.message), { field: err.field });
     const me = JJ.cloud && JJ.cloud.user && JJ.cloud.user();
-    const e = { id: (input.maji ? "maji-" : "e") + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "", createdByName: ((me && me.name) || "").trim().slice(0, 40) };
+    const e = { id: id || (input.maji ? "maji-" : "e") + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fromInput(input), createdBy: (me && me.email) || "", createdByName: ((me && me.name) || "").trim().slice(0, 40) };
     list.push(e);
     saveLocal(); changed();
     send("eventSave", { event: e });
