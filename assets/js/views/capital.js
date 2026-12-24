@@ -415,17 +415,9 @@
     return out;
   }
   // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
-  //   그림 = 카드 전체가 아니라 그림만 네모 칸에(사용자 2026-12-24 「다른 상업용 게임 잘한거」 — 하스스톤식). 은행에 넣은 카드 = 금화 + 금액, 임대료 = 도시 그림 + 작은 금화
-  function histPic(e) {
-    const C = JJ.capitalCards, c = card(e.card);
-    if (e.type === "bank" || c.kind === "cash") return `<s class="is-coin"><b>$${c.value}</b></s>`;
-    const d = c.kind === "prop" || c.kind === "action" ? C.design(K(), e.card).asset : null;
-    const k = e.color || (c.colors && c.colors !== "*" ? c.colors[0] : null);
-    const src = d || (k ? C.cover(k) : null);
-    return `${src ? `<img src="${src}" alt="" draggable="false">` : `<s class="is-coin"></s>`}${c.kind === "rent" ? `<i class="cap-hist__rent"></i>` : ""}`;
-  }
+  //   쓴 카드를 그대로 작게(사용자 2026-12-24 「카드 쓴거 그냥 작게해서 보여주기로 했잖아」) — 오래된 것부터 포개서 맨 앞이 가장 최근
   function histHtml(g) {
-    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 3).map((e) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${histPic(e)}</span></li>`).join("")}</ol>
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 3).reverse().map((e) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${face(e.card, { cls: "cap-card--hist" })}</span></li>`).join("")}</ol>
       <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
