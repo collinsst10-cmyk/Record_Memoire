@@ -416,5 +416,19 @@
     ],
     "image": "art/utility-02.png",
     "provisional": true
+  },
+  {
+    "id": "utility-03",
+    "group": "utility",
+    "title": "INFRA",
+    "landmark": "컨테이너 항만",
+    "color": "white",
+    "value": 2,
+    "rents": [
+      1,
+      2
+    ],
+    "image": "art/utility-03-snow.webp",
+    "provisional": true
   }
 ]

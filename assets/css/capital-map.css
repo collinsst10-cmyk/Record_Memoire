@@ -693,7 +693,7 @@
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line { color:var(--brass-hi); opacity:1; font-family:Paperlogy,sans-serif; letter-spacing:.13em; }
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::before,
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::after { background:var(--brass); }
-.cap-play.is-map[data-stage]:not([data-stage=""]) :is(.cap-stat,.cap-end) { outline:1px solid var(--brass-hi); outline-offset:-2px; }
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-end { outline:1px solid var(--brass-hi); outline-offset:-2px; }
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__fr { outline:1px solid var(--brass); }
 
 /* 공개 카드 단독 확대. 양쪽 안전 영역을 대칭으로 남겨 카드 중심을 고정한다. */
@@ -748,40 +748,36 @@
 
 /* 중앙은행 정산은 판 위에 놓고 두 현금 명판은 그대로 둔다. */
 .is-assessing :is(.cap-offer,.cap-clock,.cap-fuse,.cap-flash,.cap-spot) { visibility:hidden; }
+/* 중앙은행 금고 장면(사용자 2026-12-24 개편) — 움직임은 views/capital.js 의 showReserve, 그림은 lux/{bank-hall,vault-open,vault-door,coin} */
 .cap-play .cap-reserve {
-  position:absolute; inset:0; z-index:105; isolation:isolate;
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  background:radial-gradient(ellipse at center,#19354eed 5%,#051120bd 80%);
-  color:#ffefca; gap:min(2dvh,14px); font:500 clamp(13px,4dvh,22px)/1.2 Paperlogy,sans-serif;
-  font-variant-numeric:tabular-nums; text-align:center;
+  position: absolute; inset: 0; z-index: 105; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: min(2.6svh, 18px);
+  background: radial-gradient(60% 75% at 50% 52%, transparent 45%, rgba(4, 9, 20, .5)), url("../img/capital/lux/bank-hall.webp") center / cover no-repeat, #0a1220;
+  color: #fff6dd; font: 500 clamp(13px, 3.7svh, 21px)/1.25 Paperlogy, sans-serif; font-variant-numeric: tabular-nums; text-align: center;
 }
-.cap-reserve > header { font:inherit; color:#ffe2a2; letter-spacing:.06em; }
-.cap-reserve > img {
-  display:block; width:min(48vw,72dvh,480px); aspect-ratio:16/9; object-fit:contain;
-  filter:drop-shadow(0 9px 14px #0007);
+.cap-reserve > header { display: grid; gap: .3em; font: inherit; text-shadow: 0 2px 8px rgba(0, 0, 0, .8); }
+.cap-reserve > header b { font-weight: 600; font-size: .78em; letter-spacing: .24em; text-indent: .24em; color: #e9c76a; }
+.cap-reserve > header span { font-size: 1.18em; font-weight: 600; }
+.cap-reserve > section { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: clamp(10px, 3vw, 44px); width: min(100%, 1180px); padding: 0 16px; box-sizing: border-box; }
+.cap-safe { position: relative; width: min(62svh, 36vw, 560px); aspect-ratio: 1; filter: drop-shadow(0 18px 26px rgba(0, 0, 0, .75)); }
+.cap-safe > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.cap-safe > i { position: absolute; inset: -32%; background: radial-gradient(closest-side, rgba(255, 214, 120, .62), rgba(255, 190, 80, .2) 55%, transparent); mix-blend-mode: screen; opacity: 0; }
+.cap-safe > .cap-safe__door { inset: 1%; width: 98%; height: 98%; transform-origin: 3% 50%; backface-visibility: hidden; }
+.cap-safe__purse { display: grid; justify-items: center; gap: .3em; padding: .9em 1.2em 1em; min-width: 8em; }
+.cap-safe__purse.is-foe { justify-self: end; } .cap-safe__purse.is-me { justify-self: start; }
+.cap-safe__purse {
+  border-style: solid; border-color: transparent; border-width: 0; border-image: url("../img/capital/lux/plate.webp") 40 48 fill / 22px 26px stretch;
 }
-.cap-reserve > section { display:flex; gap:3vw; }
-.cap-reserve > section > div {
-  display:flex; align-items:center; gap:.8em; padding:.55em 1em;
-  background:#10253cf2; border:1px solid #dbb976; border-radius:16px;
-}
-.cap-reserve strong { color:#ffb495; font-size:1.6em; }
-.cap-reserve small { color:#f5f2ec; font-size:.87em; }
-.cap-reserve > i {
-  position:absolute; display:grid; place-items:center; width:1.65em; height:1.65em;
-  margin:-.825em; border-radius:50%; border:2px solid #ffe397;
-  color:#80490c; background:linear-gradient(135deg,#fff5b2,#f2b440 65%,#bd7920);
-  box-shadow:0 0 12px #ffd563bc,inset 0 0 0 1px #ad651c; font-style:normal; font-weight:800;
-}
-@media (prefers-reduced-motion:no-preference) {
-  .cap-reserve > img { animation:bank-arrive .22s ease-out; }
-  .cap-reserve.is-entry > img { animation-duration:.4s; }
-  .cap-reserve > img.is-paid { animation:bank-shine .38s ease-out; }
-  @keyframes bank-arrive { from { opacity:0; filter:brightness(1.6); } }
-  @keyframes bank-shine { 45% { filter:brightness(1.25) drop-shadow(0 0 18px #ffcf5f); } }
-}
-@media (max-width:640px) {
-  .cap-reserve > section > div { gap:.45em; padding:.45em .65em; }
+.cap-safe__purse > b { display: flex; align-items: center; gap: .2em; font-weight: 600; font-size: 2.3em; line-height: 1; color: #ffe9ae; }
+.cap-safe__purse > b img { width: .95em; height: .95em; }
+.cap-safe__purse > b em { font-style: normal; min-width: 1.15em; text-align: left; }
+.cap-safe__purse > strong { font-weight: 700; font-size: 2.1em; line-height: 1.05; color: #ff8a6b; text-shadow: 0 0 14px rgba(255, 70, 40, .55), 0 2px 3px rgba(0, 0, 0, .7); transform: rotate(-5deg); }
+.cap-safe__coin { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
+.cap-reserve small { color: #f5f2ec; font-size: .87em; text-shadow: 0 1px 4px #000; }
+.cap-sparks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .cap-play .cap-reserve { animation: cap-bank-in .2s ease-out; }
+  @keyframes cap-bank-in { from { opacity: 0; } }
 }
 
 /* ---------- 장기전 단계 전환 · 단계별 판 빛 (사용자 2026-12-21, views/capital.js 의 stageFx · data-tone) ----------
@@ -821,40 +817,63 @@
 /* 느린 심장 박동: 두 번 뛰고 쉼(가볍게) */
 @keyframes cap-heat-beat { 0% { opacity: .7; } 10% { opacity: 1; } 20% { opacity: .78; } 30% { opacity: 1; } 55%, 100% { opacity: .7; } }
 
-/* 전환(약 2.5초): 도시 그림이 화면 가득 — 어두운 도시에 불이 켜지듯 밝아지며 천천히 물러나고, 빈 하늘에 단계 이름만 크게 → 판으로 스르르 이어짐.
- * 사용자 2026-12-22 「아래 위로 줄 생기는 게 너무 조잡 · 올드」 → 가로 띠 · 줄 · 빛 고리 · 글자 스침 없음(되돌리지 말 것). 그림은 여기서만 —
- * 「게임판 배경에 넣으면 가독성이 무너진다」(같은 날) → 판에는 도시 그림을 깔지 않고 위의 빛만. 그림 board/city-{boom,heat}.webp. */
+/* 전환(3.4초, 사용자 2026-12-24 「상업용 수준으로 고퀄로 · 더 몰입이 되게」): 어두운 도시로 천천히 빨려 들어감 → 단계 문장이 내려꽂히며 번쩍 + 불꽃(capital-fx.js)
+ * → 단계 이름 · 달라진 점 두 줄 → 판이 드러나며 새 틀이 달아오름. 가로 띠 · 줄 · 빛 고리 · 글자 스침 없음(사용자 2026-12-22 「줄 생기는 게 조잡 · 올드」).
+ * 도시 그림은 여기서만 — 판 뒤에 깔지 않음(「가독성이 무너진다」). 그림 lux/{boom,heat}-city · stage-{boom,heat}. */
 .cap-play .cap-stagefx {
-  --fx-top: #fffaf0; --fx-end: #f3cd7c; --fx-glow: rgba(255, 196, 96, .45);
+  --fx-top: #fffbea; --fx-mid: #ffe08c; --fx-end: #e9a53a; --fx-glow: rgba(255, 190, 80, .55); --fx-lit: rgba(255, 214, 130, .85);
   position: absolute; inset: 0; z-index: 108; pointer-events: none; overflow: hidden; background: #060b16;
   animation: cap-stage-show 3.4s linear both;
 }
-.cap-play .cap-stagefx.is-s2 { --fx-top: #fff4ee; --fx-end: #ff9a78; --fx-glow: rgba(255, 74, 40, .5); background: #0d0405; }
-.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/board/city-boom.webp") center 70% / cover no-repeat; animation: cap-stage-city 3.4s cubic-bezier(.16, .8, .3, 1) both; }
-.cap-stagefx.is-s2 > u { background-image: url("../img/capital/board/city-heat.webp"); }
-.cap-stagefx > u::after { content: ""; position: absolute; inset: 0; background: #050914; animation: cap-stage-light 3.4s ease-out both; }
+.cap-play .cap-stagefx.is-s2 { --fx-top: #fff3e2; --fx-mid: #ffb066; --fx-end: #f0431f; --fx-glow: rgba(255, 60, 20, .6); --fx-lit: rgba(255, 96, 40, .8); background: #0d0405; }
+.cap-stagefx > u { position: absolute; inset: 0; background: url("../img/capital/lux/boom-city.webp") center 60% / cover no-repeat; animation: cap-stage-city 3.4s cubic-bezier(.2, .6, .3, 1) both; }
+.cap-stagefx.is-s2 > u { background-image: url("../img/capital/lux/heat-city.webp"); }
+.cap-stagefx__light { position: absolute; inset: 0; background: radial-gradient(75% 70% at 50% 62%, rgba(4, 7, 16, .5), rgba(4, 7, 16, .08) 62%, rgba(4, 7, 16, .5)); }
+.cap-stagefx__light::after { content: ""; position: absolute; inset: 0; background: #04070f; animation: cap-stage-light 3.4s ease-out both; }
+.cap-stagefx__flash { position: absolute; left: 50%; top: 31%; width: 170svh; height: 170svh; margin: -85svh 0 0 -85svh; background: radial-gradient(closest-side, #fffdf0, var(--fx-lit) 16%, transparent 68%); mix-blend-mode: screen; animation: cap-stage-flash 3.4s linear both; }
+.cap-stagefx__crest { position: absolute; left: 50%; top: 31%; width: 47svh; height: 47svh; margin: -23.5svh 0 0 -23.5svh; filter: drop-shadow(0 0 26px var(--fx-glow)) drop-shadow(0 14px 18px rgba(0, 0, 0, .65)); animation: cap-stage-crest 3.4s linear both; }
 .cap-stagefx > b {
-  position: absolute; left: 0; right: 0; top: 33%; text-align: center; white-space: nowrap;
-  font: 700 clamp(48px, 18svh, 148px)/1.2 Paperlogy, sans-serif; letter-spacing: .06em; text-indent: .06em; margin-top: -.6em;
-  color: transparent; background: linear-gradient(var(--fx-top) 30%, var(--fx-end) 82%); -webkit-background-clip: text; background-clip: text;
-  filter: drop-shadow(0 0 28px var(--fx-glow)); animation: cap-stage-name 3.4s cubic-bezier(.16, .9, .3, 1) both;
+  position: absolute; left: 0; right: 0; top: 63%; text-align: center; white-space: nowrap;
+  font: 700 clamp(44px, 16svh, 136px)/1.2 Paperlogy, sans-serif; letter-spacing: .12em; text-indent: .12em; margin-top: -.6em;
+  color: transparent; background: linear-gradient(var(--fx-top) 22%, var(--fx-mid) 52%, var(--fx-end) 84%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 3px 0 rgba(30, 12, 2, .7)) drop-shadow(0 0 24px var(--fx-glow)); animation: cap-stage-name 3.4s cubic-bezier(.16, .9, .3, 1) both;
 }
+.cap-stagefx.is-s0 > b { top: 45%; }
 /* 무엇이 달라졌는지 두 줄(사용자 2026-12-22 「전환이 게임 전개에 영향을 못 준다」) */
 .cap-stagefx > p {
-  position: absolute; left: 0; right: 0; top: calc(33% + clamp(34px, 12svh, 100px)); margin: 0; display: grid; justify-items: center; gap: .45em; padding: 0 16px;
-  font: 600 clamp(15px, 4.4svh, 27px)/1.35 Paperlogy, sans-serif; color: #fff; text-align: center; text-shadow: 0 2px 10px rgb(0 0 0 / .85), 0 0 2px rgb(0 0 0 / .7);
-  animation: cap-stage-name 3.4s cubic-bezier(.16, .9, .3, 1) both;
+  position: absolute; left: 0; right: 0; top: calc(63% + clamp(30px, 10.5svh, 90px)); margin: 0; display: grid; justify-items: center; gap: .4em; padding: 0 16px;
+  font: 600 clamp(15px, 4.3svh, 27px)/1.35 Paperlogy, sans-serif; color: #fff; text-align: center; text-shadow: 0 2px 10px rgb(0 0 0 / .9), 0 0 3px rgb(0 0 0 / .8);
+  animation: cap-stage-lines 3.4s ease-out both;
 }
-.cap-stagefx > p span + span { color: var(--fx-end); }
-@keyframes cap-stage-show { 0% { opacity: 0; } 10%, 78% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cap-stage-city { from { transform: scale(1.14); } to { transform: scale(1); } }
-@keyframes cap-stage-light { 0%, 8% { opacity: .82; } 42%, 100% { opacity: 0; } }
-@keyframes cap-stage-name { 0%, 14% { opacity: 0; transform: scale(1.18); } 40%, 68% { opacity: 1; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(1); } }
+.cap-stagefx > p span + span { color: var(--fx-mid); }
+@keyframes cap-stage-show { 0% { opacity: 0; } 7%, 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes cap-stage-city { from { transform: scale(1.02); } to { transform: scale(1.16); } }
+@keyframes cap-stage-light { 0%, 6% { opacity: .8; } 18% { opacity: .7; } 24%, 100% { opacity: 0; } }
+@keyframes cap-stage-flash { 0%, 17% { opacity: 0; transform: scale(.3); } 20% { opacity: 1; transform: scale(.8); } 42% { opacity: .22; transform: scale(1); } 84%, 100% { opacity: .1; transform: scale(1); } }
+@keyframes cap-stage-crest {
+  0%, 7% { opacity: 0; transform: scale(2.6); animation-timing-function: cubic-bezier(.6, 0, .9, .5); }
+  18.5% { opacity: 1; transform: scale(.93); animation-timing-function: ease-out; }
+  23% { transform: scale(1.03); } 28%, 80% { opacity: 1; transform: scale(1); animation-timing-function: ease-in; } 98%, 100% { opacity: 0; transform: scale(1.35); }
+}
+@keyframes cap-stage-name { 0%, 20% { opacity: 0; transform: translateY(18%) scale(.94); } 32%, 84% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
+@keyframes cap-stage-lines { 0%, 30% { opacity: 0; transform: translateY(10px); } 41%, 84% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cap-play .cap-stagefx { animation-duration: 2.4s; }
-  .cap-stagefx > u, .cap-stagefx > u::after, .cap-stagefx > b, .cap-stagefx > p { animation: none; }
-  .cap-stagefx > u::after { display: none; }
+  .cap-play .cap-stagefx { animation: none; }
+  .cap-stagefx > u, .cap-stagefx > b, .cap-stagefx > p, .cap-stagefx__crest { animation: none; }
+  .cap-stagefx__light::after, .cap-stagefx__flash { display: none; }
 }
+/* 단계가 바뀐 뒤의 판: 가죽은 그대로 두고 틀만 바뀜 — 호황기 = 흑단 + 황금 모서리, 과열기 = 그을린 쇠 + 달아오른 틈. 카드 뒤는 늘 차분하게 */
+.cap-play.is-map .cap-tbl__rim {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+  background: var(--board-1) center / 100% 100% no-repeat;
+}
+.cap-play.is-map .cap-tbl__rim.is-s2 { background-image: var(--board-2); }
+.cap-play.is-map[data-tone="1"] .cap-tbl__rim.is-s1, .cap-play.is-map[data-tone="2"] .cap-tbl__rim.is-s2 { opacity: 1; }
+.cap-tbl__embers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .cap-play.is-map[data-tone="2"] .cap-tbl__rim.is-s2 { animation: cap-rim-heat 3.2s ease-in-out 1.6s infinite; }
+}
+@keyframes cap-rim-heat { 50% { opacity: .8; } }
 /* 전환 동안 판 가운데 단계 글자(.cap-tbl__line)는 숨김 — 큰 글자 하나만 보이게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」) */
 .cap-play.is-map .cap-tbl__line { transition: opacity .25s ease; }
 .cap-play.is-map.is-staging .cap-tbl__line { opacity: 0 !important; }
@@ -899,9 +918,6 @@
 .cap-offer.is-peek { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; align-content: start; padding-top: calc(var(--line) - 21px); }
 .cap-offer__back { border: 0; padding: 0 26px; min-height: 42px; border-radius: 24px; font-weight: 700; color: #142e4f; background: #ffdf8d; box-shadow: 0 6px 18px rgba(0, 0, 0, .45), 0 0 0 3px rgba(255, 223, 141, .3); cursor: pointer; font-variant-numeric: tabular-nums; }
 .cap-offer__back span { color: inherit; margin: 0; }
-
-/* 장기전 인프라 메달 테두리도 다른 도시처럼 제 색(올리브)으로 — 사용자 「공항 인프라 색 달리하자」 */
-.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-grp[data-c="J"]:not(.is-full) .cap-tok:not(.is-wild) { box-shadow: 0 0 0 max(2px, calc(var(--t) * .028)) var(--cap-c), 0 0 0 max(3px, calc(var(--t) * .04)) rgba(12, 20, 36, .7); }
 
 /* 단계 전환이 도는 2.5초 동안은 「카드 2장 선택」 창을 통째로 비워 도시 그림 · 단계 글자를 가리지 않게 — 끝나면 draftIn 과 함께 나타남 */
 .cap-play.is-map .cap-offer.is-draft { transition: opacity .3s ease; }
