@@ -17,13 +17,13 @@
   const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "채권 회수", bday: "생일 축하", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "완성 세트 +$4", auction: "덱 부동산 입찰", guard: "다음 내 턴 전까지 첫 공격 1회 방어", demolish: "부동산 · 건물 부수기" };
   /* 건물 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 3D 모형은 판과 따로 놀아 뺌)
    * 금빛 황동 동전(CSS) 위에 집 · 호텔 실루엣을 새김(아래 SVG). ChatGPT 그림 assets/img/capital/buildings/pin-house.webp ·
-   * pin-hotel.webp 가 있으면 그것을 씀 — 요청서 프로젝트 파일 capital/buildings/ChatGPT-그림요청-황동핀.md */
+   * pin-hotel.webp 를 쓰다가 새 판에 맞춘 badge-house(은) · badge-hotel(금)로 바꿈(사용자 2026-12-24) */
   const BLD_SVG = {
     house: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 3.6 11.4h2.3V19.6h4.4v-4.6h3.4v4.6h4.4v-8.2h2.3l-3-2.6V5.4h-2.2v1.5z"/></svg>`,
     hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.2V7.4h12v12.8h-4.3v-3.4h-3.4v3.4zM5 7.4 12 3.6l7 3.8z"/><path class="cap-bldtok__win" d="M8.2 9.4h2v1.7h-2zm5.6 0h2v1.7h-2zm-5.6 3.2h2v1.7h-2zm5.6 0h2v1.7h-2z"/></svg>`,
   };
-  const BLD_IMG = {};
-  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/pin-${k}.webp`; });
+  const BLD_IMG = {};   // 처음부터 그림으로 — 못 받으면 그때만 위 SVG 로
+  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onerror = () => { delete BLD_IMG[k]; }; im.src = BLD_IMG[k] = `assets/img/capital/buildings/badge-${k}.webp`; });
   const bldArt = (k) => BLD_IMG[k] ? `<img class="cap-bldtok__img" src="${BLD_IMG[k]}" alt="" decoding="async" draggable="false">` : BLD_SVG[k];
   const REASON = { rent: "임대료", debt: "채권 회수", bday: "생일 축하", auction: "경매 낙찰" };
 
@@ -331,7 +331,8 @@
   //  2026-12-24 「가운데 우리 캐릭터 · 서로 마주보게」: 현황판 = 얼굴 액자(capital-hero.css) — 얼굴(내 얼굴을 누르면 말풍선) · 이름 · 세트 · 금화(누르면 은행 내역), 상대는 손패 뒷면 장 수만큼
   function statHtml(g, seat, mine) {
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().modeOf(g).setsToWin;
-    const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
+    // 완성 세트 칸 = 그 도시 그림이 든 금화(내 것은 판에 파 놓은 진열 칸 안에 크게)
+    const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}">${i < n ? `<img src="${esc(CC().cover(g.sets[seat][i]))}" alt="" draggable="false">` : ""}</i>`).join("");
     const turn = g.phase === "play" && g.turn && g.turn.seat === seat;
     const on = !mine ? otherOnline() : null;
     const hc = g.handCount[seat];
@@ -351,7 +352,8 @@
   function guardHtml(g, seat) {
     const ids = (g.guard && g.guard[seat]) || [];
     if (!ids.length) return "";
-    return `<button class="cap-stat__guard${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}" aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요">${ICON.umbrella}</button>`;
+    // 면역(사용자 2026-12-24 「우산보다 플레이어 부분에 … 면역 느낌」): 얼굴이 금빛으로 물들고 빛줄기가 타오름. 상대 얼굴을 누르면 보험 카드(내 얼굴은 말풍선)
+    return `<button class="cap-immune${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}"${seat === g.me ? ' tabindex="-1"' : ""} aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요"><i></i><i></i></button>`;
   }
 
   /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */

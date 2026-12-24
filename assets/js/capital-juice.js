@@ -326,6 +326,11 @@
       case "nothingToPay":
         banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
         break;
+      case "insured": {   // 보험이 공격을 튕겨 냄 → 얼굴에서 금빛 파편(2026-12-24 면역 효과)
+        const el = play() && play().querySelector(side(g, e.seat)), r = el && el.getBoundingClientRect();
+        if (r && !calm()) put("cj-deflect", "", 760, `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${r.height * 1.9}px`);
+        break;
+      }
       case "emote":
         if (e.seat !== me) bubble(g, e.seat, e.k);
         break;

@@ -16,4 +16,5 @@
 - 인프라 카드만 덱에 한 장 더(기본형 3장 · 장기전 4장), 세트는 그대로 2장(`capital-core.js` `sizeOf` · `extra`). 전에 시작한 판(`infra3` 없음)은 예전 장수. 새 그림 `utility-03`(컨테이너 항만). 안 쓰는 그림: `art/utility-04-snow` · `art/card/utility-04-snow` · `lux/tray`(지워도 됨).
 - 인천(가운데 관제탑 터미널) · 하네다(도쿄만 활주로에 내리는 비행기 — 붉은 달 그림은 「판타지」라 바꿈) 새 그림 — 둘이 비슷해 보인다는 사용자 의견.
 - 덱: `lux/deck.webp` 여섯 칸, 남은 장수에 따라 두께를 고름(`--dk`). 기록: 왼쪽 세로 그림 타일 3장(`histPic`).
+- 판 그림에 기록 · 턴종료 · 덱 · 완성 도시 칸을 파 넣음(자리 변수 `--z*`, 판 그림을 바꾸면 같이 고칠 것). 보험 = 우산 대신 얼굴의 면역 빛(`.cap-immune`), 건물 = `badge-house`(은) · `badge-hotel`(금).
 - 마주 보는 판(`capital-hero.css`, 마지막에 로드): 얼굴 액자 = `.cap-stat` 그대로 모양만 바꿈 · 판 그림 `lux/board-*`. AGENTS.md 「CAPITAL 마주 보는 판」 참고.
