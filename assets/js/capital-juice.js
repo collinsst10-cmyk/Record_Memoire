@@ -318,6 +318,8 @@
     return best[1] >= 1 ? best[0] : PLAIN;
   }
 
+  const later = (ms, fn) => setTimeout(fn, calm() ? 0 : ms);
+  const nm = (g, s) => (g.players[s] ? g.players[s].name : "");
   function onFx(ev) {
     const d = ev.detail || {}, e = d.event || {}, g = d.view, late = d.meta && d.meta.late;
     if (g && g.id) count(g, e);
@@ -365,8 +367,8 @@
       case "prop":
         if (e.group) setTimeout(() => ring(`[data-grp="${e.group}"] .cap-grp__cards, [data-grp="${e.group}"]`), 30);   // 새 묶음은 그려진 뒤에 자리를 잼
         break;
-      case "buyout":
-        slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2);
+      case "buyout":   // 큰 글자는 사슬이 세트를 끌고 온 뒤에(capital-act.js)
+        later(1150, () => slam(e.from === me ? "세트를 잃었어요" : e.seat === me ? "세트 인수!" : "세트 인수", e.color ? K().COLORS[e.color].name : "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 2));
         break;
       case "lastTurn":   // 장기전: 5세트를 채워도 상대 한 턴을 기다림(판이 끝나는 순간의 띠보다 먼저)
         slam("마지막 턴", e.seat === me ? "이번만 지키면 승리" : "지금 뒤집어야 해요", e.seat === me ? "gain" : "hurt", 2.2);
@@ -374,8 +376,8 @@
       case "raze":
         slam("도시 파괴", e.color ? K().COLORS[e.color].name : "", "", 1.2);
         break;
-      case "demolish":
-        slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", "", e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5);
+      case "demolish":   // 철구가 부딪힌 다음에
+        later(560, () => slam(e.building ? (e.building === "hotel" ? "호텔 철거!" : "주택 철거!") : "철거!", `${e.color ? K().COLORS[e.color].name + " · " : ""}${nm(g, e.seat)} → ${nm(g, e.from)}`, e.from === me ? "hurt" : e.seat === me ? "gain" : "", 1.5));
         break;
       case "steal":
         if (e.from === me) { shake(1); buzz([30, 30, 50]); }
