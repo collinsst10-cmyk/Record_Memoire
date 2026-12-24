@@ -870,7 +870,8 @@
       banks(c.value);
     }
     if (c.kind === "action") {
-      const oppOpen = g.field[op].filter((x) => !x.complete);
+      const shield = K().firstShield(g, op) && g.field[op].length > 0;   // 선공 첫 차례: 상대의 시작 부동산은 못 건드림
+      const oppOpen = shield ? [] : g.field[op].filter((x) => !x.complete);
       const canTake = oppOpen.length, canGive = g.field[me].filter((x) => !x.complete).length;
       if (c.act === "draw2" && g.economy?.remaining == null) out.push(["2장 더 뽑기", { t: "play", card: id, as: "action" }]);
       if (c.act === "debt" || c.act === "bday") out.push([`${nameOf(g, op)}에게 $${c.amount} 청구`, { t: "play", card: id, as: "action" }]);
@@ -886,6 +887,7 @@
       }
       if (c.act === "no") out.push(["상대 공격을 받을 때 써요", null]);
       if (c.act === "double") out.push(["렌트 카드를 누르면 함께 쓸 수 있어요", null]);
+      if (shield && ["steal", "swap", "demolish"].includes(c.act)) out.push(["첫 차례에는 상대 부동산을 못 건드려요", null]);
       if (out.length === 0) out.push(["지금 쓸 대상이 없어요", null]);
       banks(c.value);
     }

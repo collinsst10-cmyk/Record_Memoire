@@ -18,6 +18,7 @@
   /* 판 그림에 파 놓은 자리(그림과 같은 비율): 기록 칸 n · 턴 종료 e · 덱 d · 진열 칸 t — 가운데 x · y, 너비 w, 높이 h. 판 그림을 바꾸면 여기도 */
   --znx: 5.45vw; --zny: 46svh; --znw: 4.6vw; --znh: 27.5svh;  --zex: 94.3vw; --zey: 52.3svh; --zew: 4.35vw; --zeh: 21.8svh;
   --zdx: 94.2vw; --zdy: 74.4svh; --zdkw: 4.7vw;  --ztx: 35.6vw; --zty: 6.6svh; --ztw2: 18vw; --zth2: 9svh;
+  --zux: 37vw; --zuy: 9.4svh; --zuw: 15.2vw; --zuh: 7.6svh; --zun: 15.8svh;   /* 상대 얼굴 왼쪽 진열 칸 u(이름은 그 아래 n) */
   --hw2: min(var(--znw), calc(var(--znh) / 3));   /* 기록 타일 한 변 */
   --pw: var(--zew); --pht: var(--zeh);
 }
@@ -27,6 +28,7 @@
     --board-1: url("../img/capital/lux/board-16-boom.webp"); --board-2: url("../img/capital/lux/board-16-heat.webp");
     --znx: 7.75vw; --zny: 46.8svh; --znw: 5vw; --znh: 25.6svh;  --zex: 92.9vw; --zey: 50.1svh; --zew: 4.9vw; --zeh: 21.8svh;
     --zdx: 92.7vw; --zdy: 73svh; --zdkw: 5vw;  --ztx: 36.1vw; --zty: 7.6svh; --ztw2: 19.5vw; --zth2: 9svh;
+    --zux: 36.4vw; --zuy: 11.4svh; --zuw: 14vw; --zuh: 6.6svh; --zun: 18.6svh;
     --ox: 16vw; --oy: 30.5svh; --line: 51.5svh; --tmax: 17svh;
   }
 }
@@ -37,6 +39,7 @@
     --hp-o: 18svh; --hp-m: 21svh; --hv: 17svh; --cw: 14svh; --tag: 30px;
     --znx: 8.5vw; --zny: 45.4svh; --znw: 5.8vw; --znh: 26svh;  --zex: 90.7vw; --zey: 49.8svh; --zew: 6.3vw; --zeh: 23svh;
     --zdx: 90.4vw; --zdy: 70svh; --zdkw: 5.4vw;  --ztx: 34.3vw; --zty: 8.6svh; --ztw2: 11.6vw; --zth2: 8.6svh;
+    --zux: 39.8vw; --zuy: 10.5svh; --zuw: 7.2vw; --zuh: 5.4svh; --zun: 17.6svh;
     --sx: 13vw; --ox: 17.5vw; --oy: 32.5svh; --line: 51.5svh; --tmax: 15svh;
   }
 }
@@ -158,6 +161,14 @@
 .cap-play.is-map .cap-stat .cap-stat__bar i.is-on { position: relative; overflow: hidden; background: linear-gradient(135deg, #FFF0B8, #C08A2C 55%, #F3D47C); box-shadow: 0 0 0 1px #4A3010, 0 3px 5px rgba(0, 0, 0, .7), 0 0 10px 1px rgba(255, 215, 110, .55); }
 .cap-stat__bar i.is-on > img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; border-radius: 50%; }
 .cap-play.is-map .cap-stat--me .cap-stat__who b { bottom: calc(var(--zty) + var(--zth2) + 4.4svh); }
+
+/* 상대 얼굴 왼쪽도 같은 진열 칸(사용자 2026-12-24 「상대방 왼쪽도 배경이랑 맞게」) — 이름은 칸 아래, 내 쪽을 위아래로 뒤집은 자리 */
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__win { right: auto; left: calc(var(--zux) - 50vw + 50%); top: calc(var(--zuy) - .8svh); bottom: auto; width: var(--zuw); height: var(--zuh); display: grid; grid-template-columns: 100%; align-items: center; transform: translate(-50%, -50%); }
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar { --s: min(calc(var(--zuh) * 1.12), calc(var(--zuw) / 3.1)); justify-content: space-evenly; align-items: center; gap: 0; width: 100%; }
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar.is-long { --s: min(calc(var(--zuh) * 1.12), calc(var(--zuw) / 5.1)); }
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar i { width: var(--s); }
+.cap-play.is-map .cap-stat.cap-stat--op .cap-stat__bar i:not(.is-on) { background: radial-gradient(circle at 50% 35%, #0A1226, #18284A); box-shadow: inset 0 0 0 max(1.5px, calc(var(--s) * .05)) rgba(176, 141, 73, .5), inset 0 2px 5px rgba(0, 0, 0, .8); }
+.cap-play.is-map .cap-stat--op .cap-stat__who b { bottom: auto; top: calc(var(--zun) - .8svh); }
 
 /* ---------- 보험 = 면역: 얼굴이 금빛으로 물들고 빛줄기가 타오름 ---------- */
 .cap-immune { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; }

@@ -11,6 +11,6 @@
 - 단계 전환: `boom-city` · `heat-city`(전환 배경) · `stage-boom` · `stage-heat`(문장)
 - 중앙은행 회수: `bank-hall`(배경) · `vault-open`(열린 금고) · `vault-door`(닫힌 문, 왼쪽 경첩으로 회전)
 - `deck` 비스듬히 내려다본 카드 더미 여섯 칸(빈 상자 → 가득, `card-back.webp` 를 three.js 로 찍은 것) · `tile-me` · `tile-op` 기록 타일 테(파랑 = 나 · 빨강 = 상대)
-- `board-*` 의 틀에는 기록 칸(왼쪽) · 턴종료 자리와 덱 칸(오른쪽) · 완성 도시 진열 칸(아래)이 파여 있음 — 자리는 `capital-hero.css` 의 `--zn* --ze* --zd* --zt*`(화면 %)
+- `board-*` 의 틀에는 기록 칸(왼쪽) · 턴종료 자리와 덱 칸(오른쪽) · 완성 도시 진열 칸(아래 = 나 · 위 = 상대)이 파여 있음 — 자리는 `capital-hero.css` 의 `--zn* --ze* --zd* --zt* --zu*`(화면 %)
 - `end-in` 턴종료 금 단추 · `immune` 보험 = 면역 빛줄기 · `burst` 보험이 공격을 튕기는 순간
 - `tray` 예전 덱 상자(지금은 안 씀)

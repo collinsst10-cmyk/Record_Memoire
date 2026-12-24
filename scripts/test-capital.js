@@ -185,7 +185,7 @@ function scenario(setup) {
   g.hands = [[], []];
   setup({ g, take });
   g.deck = all.filter((id) => !g.hands[0].includes(id) && !g.hands[1].includes(id) && !g.bank[0].includes(id) && !g.bank[1].includes(id) && !g.field.flat().some((x) => x.cards.includes(id) || x.house === id || x.hotel === id) && !(g.guard || [[], []]).flat().includes(id));
-  g.turn = { seat: 0, plays: 0, n: 1 };
+  g.turn = { seat: 0, plays: 0, n: 3 };
   g.ver += 1;
   assert.ok(C.census(g).ok, "시나리오 카드 수");
   s.call(J, { op: "state" });
@@ -1312,6 +1312,37 @@ ok("LONG · 8종째 세트를 매수하면 카드는 손패, 건물은 은행",(
   assert.ok(cards.every(id=>g.hands[a].includes(id)));
   assert.ok(!g.field[a].some(x=>x.color==="K"));
   assert.strictEqual(C.balance(g,a),cash+card(house).value);
+  assert.ok(C.census(g).ok);
+});
+ok("선공 첫 차례: 후공의 시작 부동산은 강탈 · 맞교환 · 철거 · 지불로 못 가져감, 다음 차례부터는 가능",()=>{
+  const make=(act)=>{
+    const g=C.create([J,O],17,0,"first","long");
+    C.apply(g,0,{t:"pick",slot:0},1);C.apply(g,1,{t:"pick",slot:1},2);
+    let now=3;
+    while(g.pending){ now=Math.max(now,g.pending.deadline); C.tick(g,now); }
+    const a=g.turn.seat,b=1-a;
+    g.economy.cash=[0,0];
+    g.deck.push(...g.hands[0],...g.hands[1],...g.discard);g.hands=[[],[]];g.discard=[];   // 상대 손에 거래거부가 없게
+    const id=g.deck.splice(g.deck.findIndex(i=>card(i).act===act),1)[0];
+    g.hands[a].push(id);
+    return {g,a,b,id,now};
+  };
+  for(const act of ["steal","swap"]){
+    const {g,a,b,id,now}=make(act), take=g.field[b][0].cards[0], cmd={t:"play",as:"action",card:id,take,give:g.field[a][0].cards[0]};
+    assert.strictEqual(g.turn.n,1);
+    const before=JSON.stringify([g.field,g.hands,g.turn.plays]);
+    assert.throws(()=>C.apply(g,a,cmd,now),e=>e.code==="first_turn");
+    assert.strictEqual(JSON.stringify([g.field,g.hands,g.turn.plays]),before);
+    g.turn.n=3;
+    C.apply(g,a,cmd,now); C.tick(g,now+30000);
+    assert.ok(!g.field[b].some(x=>x.cards.includes(take)));
+    assert.ok(C.census(g).ok);
+  }
+  const {g,a,b,id,now}=make("debt"), take=g.field[b][0].cards[0];
+  C.apply(g,a,{t:"play",as:"action",card:id},now); C.tick(g,now+30000);
+  assert.ok(g.field[b][0].cards.includes(take));
+  assert.ok(g.log.some(e=>e.type==="nothingToPay"));
+  assert.ok(!g.pending);
   assert.ok(C.census(g).ok);
 });
 console.log("전체 통과",pass);
