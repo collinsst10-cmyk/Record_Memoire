@@ -140,7 +140,9 @@ JJ.router = (function () {
     }
 
     // 이전 화면 → 새 화면을 부드럽게 잇는다(motion.js). 메뉴가 바뀌면 통째로, 같은 메뉴 안에서는 바뀐 요소만
-    JJ.motion.swap(root, () => draw(m, params, path, root), { skip: !current, full: !!current && current.name !== m.view });
+    const full = !!current && current.name !== m.view, fx = JJ.phoneFx, told = fx ? fx.take() : 0; // 휴대폰: 옆에서 들어오는 방향(phone-fx.js)
+    const way = !fx || !current ? 0 : told || (full ? fx.way({ view: current.name, path: current.path }, { view: m.view, path }) : 0);
+    JJ.motion.swap(root, () => draw(m, params, path, root), { skip: !current, full, way });
   }
 
   function draw(m, params, path, root) {

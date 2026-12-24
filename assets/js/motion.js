@@ -6,6 +6,7 @@
  *       · 선택 표시(is-active · aria-current …): 배경이 미끄러짐      · 버튼 문구가 바뀌면 너비 변화
  *       · 높이가 바뀐 상자: 옛 높이 → 새 높이 (푸터 · 아래 콘텐츠는 저절로 따라 움직임, 끝나면 auto)
  *       full: true 면 화면 자체가 바뀐 것(메인 메뉴) → 통째로 교차 페이드
+ *       way: ±1 (휴대폰, phone-fx.js) 이면 오른쪽(1) · 왼쪽(-1)에서 들어옴 — full 이 아니면 탭 줄만 이어 그리고 영역은 통째로
  *   JJ.motion.resize(el, fn)  화면을 다시 그리지 않고 el 안의 일부를 열고 닫을 때(hidden 등)
  *   JJ.motion.slide(oldEl, newEl, from)  다시 그리지 않는 메뉴(헤더 · 탭바)의 선택 표시 이동
  *   JJ.motion.ms(이름)  tokens.css 의 --motion-이름 (ms 숫자, 움직임 줄이기면 0)
@@ -194,6 +195,11 @@ JJ.motion = (function () {
       // 기기의 합성(GPU)으로 돌아감. 높이 전환은 하지 않음(매 장면 화면 전체를 다시 배치해 버벅였음, 2026-12-05)
       // 옛 화면은 바로 내리고(잔상을 만들면 옛 화면 전체를 다시 계산 · 배치해야 함) 새 화면만 살며시 — 「페이드 스루」
       ctx.enters.push(...root.children[0].children);
+    } else if (opt.way && st.tabs.length) {
+      // 같은 메뉴의 옆 탭: 탭 줄의 선택 표시만 미끄러지고, 영역은 옆에서 들어옴 (요소마다 비교하지 않음)
+      walk(st, into, st.tabs, [...root.querySelectorAll("[data-pg-tabs]")], ctx);
+      ctx.exits.length = 0;
+      ctx.enters.push(...root.querySelectorAll("[data-pg-sec]"));
     } else walk(st, into, st.kids, [...root.children], ctx);
 
     // 1) 최종 크기를 한 번에 재고
@@ -225,10 +231,10 @@ JJ.motion = (function () {
     st.dialogs.forEach((x) => { if (!x.d.isConnected) ghostDialog(run, x); });
     marks(run, st, ctx);
     moves.forEach(([n, x, y]) => play(run, n, { translate: [`${x}px ${y}px`, "0px 0px"] }, "move"));
-    const by = token("shift") || "6px";
+    const by = opt.way ? `${opt.way * 44}px 0` : `0 ${token("shift") || "6px"}`;
     enters.forEach((n) => {
       const still = n.matches(FIXED) || n.querySelector(FIXED) || getComputedStyle(n).position === "fixed";
-      play(run, n, [still ? { opacity: 0, offset: 0 } : { opacity: 0, translate: `0 ${by}`, offset: 0 }], opt.full ? "page" : "content");
+      play(run, n, [still ? { opacity: 0, offset: 0 } : { opacity: 0, translate: by, offset: 0 }], opt.full || opt.way ? "page" : "content");
     });
     rows.concat(ctx.fades).forEach((n) => play(run, n, [{ opacity: 0, offset: 0 }], "content"));
     ctx.texts.forEach((n) => play(run, n, [{ color: "transparent", offset: 0 }], "content"));
@@ -407,6 +413,7 @@ JJ.motion = (function () {
     if (depth || opt.skip || !root || !root.isConnected || !can()) return fn();
     const st = opt.full ? captureLite(root) : capture(root);
     if (!st) { stop(root); return fn(); }
+    st.tabs = opt.way && !opt.full ? [...root.querySelectorAll("[data-pg-tabs]")] : [];
     const m = main(), keep = m ? m.style.minHeight : "";
     if (m) m.style.minHeight = `${m.offsetHeight}px`; // 비워지는 순간 스크롤 위치가 튀지 않게
     stop(root);
