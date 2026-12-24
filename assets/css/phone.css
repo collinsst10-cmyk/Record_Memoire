@@ -1,0 +1,163 @@
+/* =========================================================
+   휴대폰 다듬기 (사용자 요청 2026-12-24 「전반적으로 개선 · 특히 모바일」) — 여러 메뉴에 걸친 것만, 맨 마지막에 로드
+   조안코안 · 카페탐방 · 여행계획의 큰 배치는 각자 *-mobile.css 에 있음. 놀이 공간 · 게임 규칙은 여기 넣지 말 것
+   빈 화면 그림(.scene)만 모든 화면 공통이고 나머지는 880px 이하
+   ========================================================= */
+.scene { display: block; width: min(220px, 56%); height: auto; }
+.wed-hero > .scene { display: none; }
+.ov-sec > .scene, .hm-pg--intro .scene { margin: 12px auto 0; }
+.hm-pg--intro .scene + .hm-empty { text-align: center; }
+.cf-empty:has(> .cf-art) { text-align: center; word-break: keep-all; text-wrap: balance; }
+.cf-art { display: block; margin: 0 auto 10px; }
+
+@media (max-width: 880px) {
+  /* ---------- 공통 ---------- */
+  /* 아래에 영역이 더 있음을 보여 주는 작은 점 (누르는 것이 아니라 표시만 — 화면은 손가락으로 밀어 넘김) */
+  .pg-dots:not([hidden]) { display: flex; right: 0; top: calc(var(--pg-top) + var(--pg-h) / 2); gap: 6px; width: 14px; align-items: center; pointer-events: none; }
+  .pg-dots__item { width: 6px; height: auto; }
+  .pg-dots__item::before, .pg-dots__item[aria-current="true"]::before { width: 5px; height: 5px; border-radius: 5px; }
+  .pg-dots__item[aria-current="true"]::before { height: 16px; }
+  .pg-dots__label { display: none; }
+  /* 탭 줄 간격을 메뉴마다 같게 */
+  html.is-page-deck :is(.fam-tabs, .eat-tabs) { gap: 22px; overflow-x: auto; scrollbar-width: none; }
+  html.is-page-deck :is(.fam-tabs, .eat-tabs)::-webkit-scrollbar { display: none; }
+  /* 아이폰은 16px 보다 작은 입력 칸을 누르면 화면을 확대함 */
+  :is(.fam-search, .eat-search, .kn-search.kn-search, .kn-room__tools .kn-search, .ef-body :is(input, textarea)) { font-size: 16px; }
+  /* 글자 크기는 그대로 두고 누르는 자리만 넓힘 */
+  :is(.fam-link, .eat-link, .fam-sec__head > a, .eat-sec__head > a, .wed-check, .wed-cell-btn, .wed-pill) { position: relative; }
+  :is(.fam-link, .eat-link, .fam-sec__head > a, .eat-sec__head > a, .wed-check, .wed-cell-btn, .wed-pill)::before { content: ""; position: absolute; inset: -11px -8px; }
+  .eat-visit__acts { gap: 26px; }
+  :is(.fam-up, .eat-up) button { min-height: 34px; }
+
+  /* 제목 줄과 내용 사이 빈 자리 */
+  .pg-sec > :is(.fam-bar, .eat-bar, .fam-sec__head, .eat-sec__head) { margin-bottom: 0; }
+  .pg-sec > .fam-sec__head, .pg-sec > .eat-sec__head { min-height: 36px; }
+
+  /* 손가락으로 연 팝업의 닫기 단추에 키보드용 테두리가 생기던 것 */
+  @media (hover: none) { .sm .sm-x:focus-visible { outline: 0; } }
+
+  /* 빈 화면: 그림 · 글 · 단추가 한 덩어리로, 영역 가운데 */
+  .pg-sec > :is(.fam-empty, .eat-empty, .ga-empty), .pg-sec [data-list] > .eat-empty { min-height: min(400px, calc(var(--pg-h) - 130px)); box-sizing: border-box; padding: 24px 20px; box-shadow: none; }
+  :is(.fam-empty, .eat-empty) p { text-align: center; line-height: 1.7; text-wrap: balance; word-break: keep-all; }
+  :is(.fam-empty, .eat-empty) { font-size: 1rem; }
+  .ga .ga-empty { min-height: 0; padding: 12px 12px 16px; box-shadow: none; }
+  .ga-empty p { word-break: keep-all; text-wrap: balance; }
+
+  /* ---------- 전체 메뉴 시트: 한 화면에 ---------- */
+  .menu-sheet[open] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 16px 12px; }
+  .menu-sheet > :is(.menu-sheet__head, .menu-sheet__group, .menu-sheet__admin) { grid-column: 1 / -1; }
+  .menu-sheet__head { margin-bottom: 0; }
+  .menu-sheet__group { padding: 8px 0 6px; }
+  /* 둘씩 있는 묶음은 반 칸 — 우리의 기록 | 준비 · 취미 / 함께 다니기 / 놀이 | 관리자 */
+  .menu-sheet > :is(.menu-sheet__group:not(:nth-of-type(2)), .menu-sheet__admin) { grid-column: span 1; }
+  .menu-sheet__group:not(:nth-of-type(2)) .menu-sheet__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu-sheet__group:nth-of-type(1) + .menu-sheet__group { border-block: 1px solid var(--c-line); }
+  .menu-sheet__group:nth-of-type(2) { order: 1; }
+  .menu-sheet__group:nth-of-type(3) { border-top: 0; }
+  .menu-sheet__group:nth-of-type(4) { order: 2; border-top: 0; }
+  .menu-sheet > .menu-sheet__admin { order: 3; align-self: center; margin: 14px 0 0 8px; }
+  .menu-sheet__label { margin-bottom: 4px; }
+  .menu-sheet__item { min-height: 70px; padding: 6px 2px; gap: 5px; }
+  .menu-sheet__item .icon { width: 42px; height: 42px; padding: 10px; box-sizing: border-box; }
+
+  /* ---------- 가족일기 › 이야기 쓰기: 한 줄로, 제목 · 날짜 먼저 ---------- */
+  .fam-form { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fam-form > :last-child { order: -1; }
+  .fam-form .fam-two { margin: 14px 0; align-items: end; }
+  .fam-form .fam-text.sm-in { height: 200px; }
+  .fam-form .fam-ups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* ---------- 일기 › 기록 현황 ---------- */
+  .dy-pg--stats .dy-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-radius: 16px; background: var(--c-surface); box-shadow: var(--shadow-card); }
+  .dy-pg--stats .dy-stats li { align-items: center; justify-content: space-between; padding: 10px 4px; border-radius: 0; background: none; box-shadow: none; text-align: center; }
+  .dy-pg--stats .dy-stats li + li { border-left: 1px solid var(--c-line); }
+  .dy-pg--stats .dy-stats small { width: min-content; min-width: 4.2em; font-size: .75rem; line-height: 1.4; word-break: keep-all; }
+  .dy-pg--stats .dy-stats strong { font-size: 1.375rem; }
+  .dy-late { margin-top: 10px; padding: 12px 12px 14px; }
+  .dy-late h3 { padding-inline: 4px; }
+  .dy-late__day a { min-height: 38px; }
+  .dy-late .dy-sum__moods { padding-inline: 4px; }
+
+  /* ---------- 맛집탐방 ---------- */
+  .eat-visit { grid-template-columns: 96px minmax(0, 1fr); gap: 8px 14px; padding: 14px; }
+  .eat-visit__pic { grid-area: 1 / 1 / span 2; aspect-ratio: 1; }
+  .eat-visit__text { display: contents; }
+  .eat-visit__text > .eat-meta { grid-area: 1 / 2; align-self: end; row-gap: 4px; }
+  .eat-visit__text > .eat-visit__name { grid-area: 2 / 2; align-self: start; }
+  .eat-visit__text > :not(.eat-meta, .eat-visit__name), .eat-visit__acts { grid-column: 1 / -1; }
+  .eat-visit__acts { justify-content: flex-end; padding: 6px 4px 4px; }
+  .eat-item { display: flex; flex-direction: column; }
+  .eat-item > .eat-card { flex: 1 1 auto; }
+  .eat-item > .eat-quick { position: static; min-height: 40px; margin-top: 10px; box-shadow: var(--shadow-card); } /* 그림을 가리지 않게 카드 아래로 */
+  .eat-dlg .eat-two .sm-f + .sm-f { margin-top: 0; }
+  .eat-dlg .eat-hint + .sm-f, .eat-dlg .eat-hint { margin-bottom: 10px; }
+  .eat-grid { gap: 22px 14px; }
+  .eat-card { gap: 4px; }
+
+  /* ---------- 결혼준비 ---------- */
+  .wed-pg--hero { justify-content: flex-start; padding-top: 14px; }
+  .wed-pg--hero .wed-hero { flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px 20px 22px; text-align: center; }
+  .wed-hero > .scene { display: block; width: auto; height: clamp(100px, 20svh, 190px); }
+  .wed-hero__dday { order: 1; width: auto; height: auto; flex-direction: row; align-items: baseline; gap: 8px; padding: 6px 18px; border-radius: 999px; box-shadow: none; }
+  .wed-hero__dday strong { margin: 0; font-size: 1.5rem; }
+  .wed-hero__text { order: 2; }
+  .wed-hero h1 { font-size: 1.5rem; word-break: keep-all; text-wrap: balance; }
+  .wed-hero__place { font-size: .9375rem; word-break: keep-all; text-wrap: balance; }
+  .wed-hero__acts { margin-top: 16px; }
+  .wed-kick { color: var(--c-accent); }
+  .wed-pg > .wed-stats { gap: 10px; }
+  .wed-pg .wed-stat { gap: 6px; padding: 14px 18px; }
+  .wed-pg .wed-stat strong { font-size: 1.5rem; }
+  .wed-dlg .wed-form { gap: 14px; }
+  .wed-dlg .wed-form .sm-f + .sm-f { margin-top: 0; }
+  /* 분류별 금액: 이름 · 금액 한 줄, 막대는 그 아래 */
+  .wed-hbars li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .wed-hbars .wed-bar { grid-area: 2 / 1 / auto / -1; }
+  .wed-hbars strong { grid-area: 1 / 2; }
+  /* 예산 · 하객 표: 옆으로 밀지 않게 한 줄 = 카드 한 칸 (칸 이름은 data-l) */
+  .wed-table-wrap { overflow: visible; }
+  .wed-table, .wed-table :is(tbody, tfoot) { display: block; }
+  .wed-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .wed-table tr { display: grid; border-top: 1px solid var(--c-line); }
+  .wed-table > tbody:first-of-type > tr:first-child { border-top: 0; }
+  .wed-table :is(th, td), .wed-table td:first-child { min-width: 0; padding: 0; border: 0; text-align: left; }
+  .wed-table td:empty { display: none; }
+  .wed-table:not(.wed-table--guests) tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 12px 16px; font-size: .875rem; }
+  .wed-table:not(.wed-table--guests) td[data-l]::before { content: attr(data-l); display: block; font-size: .75rem; color: var(--c-muted); }
+  .wed-table:not(.wed-table--guests) :is(tbody tr:not(.wed-tsub) > td:first-child, tfoot th) { grid-area: 1 / 1 / auto / span 2; font-size: 1rem; }
+  .wed-table:not(.wed-table--guests) td[data-l="남음"] { grid-area: 1 / 3; text-align: right; font-size: 1rem; color: var(--navy); }
+  .wed-table:not(.wed-table--guests) td[data-l="결제"] { grid-area: 3 / 3; text-align: right; color: var(--c-ink-soft); }
+  .wed-table:not(.wed-table--guests) td[data-l="결제"]::before { display: inline; content: "결제 "; }
+  .wed-table:not(.wed-table--guests) tbody tr:not(.wed-tsub) > td:last-child { grid-area: 3 / 1 / auto / span 2; color: var(--c-ink-soft); }
+  .wed-table .wed-tsub { grid-template-columns: minmax(0, 1fr) auto !important; align-items: baseline; padding-block: 9px !important; background: #FFF9E2; border-radius: 0; }
+  .wed-table .wed-tsub :is(th, td) { padding: 0; background: none; }
+  .wed-table .wed-tsub td:not([data-l]) { display: none; }
+  .wed-table .wed-tsub td[data-l]::before { display: inline !important; content: "예상 " !important; }
+  .wed-table > tbody:first-of-type > .wed-tsub { border-radius: 18px 18px 0 0; }
+  .wed-table--guests tr { grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 12px 14px; font-size: .875rem; color: var(--c-ink-soft); }
+  .wed-table--guests td:nth-child(1) { grid-area: 1 / 1 / auto / span 4; font-size: 1.0625rem; }
+  .wed-table--guests td:nth-child(5) { grid-area: 1 / 5; }
+  .wed-table--guests td:nth-child(6) { grid-area: 1 / 6; }
+  .wed-table--guests td:nth-child(2) { grid-area: 2 / 1; }
+  .wed-table--guests td:nth-child(3) { grid-area: 2 / 2; }
+  .wed-table--guests td:nth-child(4) { grid-area: 2 / 3; }
+  .wed-table--guests .wed-gn::after { content: "명"; }
+  .wed-table--guests td:nth-child(7) { grid-area: 2 / 5 / auto / span 2; text-align: right !important; }
+  .wed-table--guests td.wed-tmemo { grid-area: 3 / 1 / auto / -1; max-width: none; }
+  .wed-table--guests td.wed-tmemo:empty { display: none; }
+  .wed-pill { min-height: 32px; }
+  .wed-cell-btn { max-width: 100%; overflow-wrap: anywhere; }
+
+  /* ---------- 여행계획: 영역의 옆 여백이 2px 로 줄어 내용이 테두리에 붙던 것 · 카드끼리 붙던 것 ---------- */
+  .fd .pg-sec.fd-box { margin-inline: 0; padding-inline: 14px; }
+  /* 옆으로 미는 메뉴 줄: 글자가 뚝 잘리지 않고 옅어지게 */
+  html.is-page-deck .hm-slim--deck .hm-slim__secs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent); }
+  .hm .pg-sec > .pk-stats, .hm .pg-sec > .pk-stat--main { margin-bottom: 12px; }
+
+  /* 새로운 추억 기록하기: 위쪽 빈 자리를 줄여 사진 칸이 첫 화면에 */
+  .record__head { gap: 8px; margin-bottom: 18px; }
+  .record__head .page-head__title { font-size: 1.625rem; }
+  .record { padding-top: 0; }
+  .dropzone { min-height: 220px; }
+  .dropzone p { word-break: keep-all; text-wrap: balance; }
+}

@@ -47,7 +47,7 @@
   }
   const grid = (xs, wide) => `<ul class="fam-grid${wide ? " fam-grid--wide" : ""}" role="list">${xs.map((s) => card(s, wide)).join("")}</ul>`;
   const addBtn = `<button class="fam-btn fam-btn--navy" type="button" data-add>+ 이야기 쓰기</button>`;
-  const empty = (text, btn) => `<div class="fam-empty"><p>${text}</p>${btn || ""}</div>`;
+  const empty = (text, btn) => `<div class="fam-empty">${text.startsWith("찾는") ? "" : JJ.ui.scene("family")}<p>${text}</p>${btn || ""}</div>`;
   const more = (n, total) => (total > n ? `<div class="fam-more"><button class="fam-btn" type="button" data-more>더 보기</button></div>` : "");
   const dd = (key, name, text, set) => `<button class="fam-dd${set ? " is-set" : ""}" type="button" data-dd="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}"><span>${esc(text)}</span></button>`;
   // 원래 비율 그대로 줄을 맞춘 사진들

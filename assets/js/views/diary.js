@@ -13,7 +13,7 @@
   const TABS = [["overview", "전체개요"], ["calendar", "달력"], ["list", "모아보기"]];
   const SYNC = { unsupported: "서버 업데이트 전이라 지금은 이 기기에만 보관돼요.", error: "드라이브에 연결하지 못했어요. 변경 내용은 이 기기에 두었다가 다시 보내요.", saving: "드라이브에 저장하고 있어요." };
   const MAX_TAGS = 10, RECENT = 6, PAGE = 20;
-  const WEEK = ["월", "화", "수", "목", "금", "토", "일"];
+  const WEEK = ["일", "월", "화", "수", "목", "금", "토"]; // 일요일 시작 — 사이트 달력 공통
   // 쓰기 막막할 때 보이는 오늘의 물음 (날짜마다 하나, 본문 칸의 안내 글로만 — 저장하지 않음)
   const ASK = ["오늘 가장 오래 기억하고 싶은 순간은?", "오늘 서로에게 고마웠던 일은?", "오늘 처음 해 본 일이 있나요?", "오늘 가장 많이 웃은 때는?",
     "오늘 먹은 것 중 가장 맛있었던 건?", "요즘 자주 생각나는 사람은?", "오늘 하루를 한 문장으로 적는다면?", "오늘 아쉬웠던 일과 내일 바라는 일은?",
@@ -59,7 +59,7 @@
   }
   const cover = (e) => (e.photos || []).find((p) => p.id === e.cover) || (e.photos || [])[0] || null;
   const ratio = (p) => (p.w > 0 && p.h > 0 ? Math.min(2.4, Math.max(0.5, p.w / p.h)) : 1.5);
-  const empty = (text, btn) => `<div class="fam-empty"><p>${text}</p>${btn || ""}</div>`;
+  const empty = (text, btn) => `<div class="fam-empty">${text.startsWith("찾는") ? "" : JJ.ui.scene("diary")}<p>${text}</p>${btn || ""}</div>`;
   const writeBtn = (date, n, text, cls) => `<button class="fam-btn${cls ? " " + cls : ""}" type="button" data-write="${n}" data-date="${esc(date)}">${text}</button>`;
   const writeToday = () => { const m = D().me(), t = todayISO(); return writeBtn(t, m < 0 ? 0 : m, "+ 오늘 일기 쓰기", "fam-btn--navy"); };
 
@@ -72,6 +72,22 @@
       <span class="dy-brief__body" style="--lines:${lines || 3}">${esc(e.body)}</span>
       ${p ? `<span class="dy-brief__pic">${img(p, "")}${(e.photos || []).length > 1 ? `<em>${e.photos.length}</em>` : ""}</span>` : ""}
     </a>`;
+  }
+
+  // 최근 네 주: 하루에 점 두 개(준호 · 조안) + 그동안의 기분 — 저장하지 않고 계산만
+  function lately(t) {
+    const from = JJ.date.addDays(t, -21 - JJ.date.parse(t).getDay());
+    const cells = Array.from({ length: 28 }, (_, i) => JJ.date.addDays(from, i)).map((d) => {
+      if (d > t) return `<li class="dy-late__day is-future" aria-hidden="true"></li>`;
+      const xs = D().onDay(d), no = Number(d.slice(8));
+      const inner = `<span>${no === 1 || d === from ? `${Number(d.slice(5, 7))}/${no}` : no}</span><span class="dy-late__dots">${xs.map((e) => `<i class="dy-dot dy-dot--p${e.who}" aria-hidden="true"></i>`).join("")}</span>`;
+      return `<li class="dy-late__day${d === t ? " is-today" : ""}${xs.length ? " has-diary" : ""}"><a href="${dayHref(d)}" aria-label="${esc(JJ.date.monthDay(d, true))}${xs.length ? ` 일기 ${xs.length}편` : ""}">${inner}</a></li>`;
+    }).join("");
+    const span = D().entries().filter((e) => e.date >= from && e.date <= t);
+    const moods = D().MOODS.map(([k, name]) => [k, name, span.filter((e) => e.mood === k).length]).filter((x) => x[2]);
+    return `<div class="dy-late"><h3>최근 4주</h3>
+      <ol class="dy-late__week" aria-hidden="true">${WEEK.map((w) => `<li>${w}</li>`).join("")}</ol><ol class="dy-late__grid" role="list">${cells}</ol>
+      ${moods.length ? `<p class="dy-sum__moods">${moods.map(([k, name, n]) => `<span class="dy-mood"><i class="dy-dot dy-dot--${k}" aria-hidden="true"></i>${esc(name)} ${n}</span>`).join("")}</p>` : ""}</div>`;
   }
 
   /* ---------- 전체개요 ---------- */
@@ -103,7 +119,7 @@
         <div class="dy-pair">${page(0)}${page(1)}</div>
       </section>
       ${all.length ? "" : `<p class="dy-hint">있었던 일을 하루 한 편씩 적어 보세요. 같은 날 두 사람이 쓴 일기는 하루 페이지에 나란히 보여요.</p>`}</div>
-      ${stats || ago ? `<div class="pg-sec dy-pg dy-pg--stats" data-pg-sec="기록 현황">${stats ? `<section class="fam-sec dy-stats-sec"><div class="fam-sec__head"><h2>우리의 기록</h2></div>${stats}</section>` : ""}${ago}</div>` : ""}
+      ${stats || ago ? `<div class="pg-sec dy-pg dy-pg--stats" data-pg-sec="기록 현황">${stats ? `<section class="fam-sec dy-stats-sec"><div class="fam-sec__head"><h2>우리의 기록</h2></div>${stats}${lately(t)}</section>` : ""}${ago}</div>` : ""}
       ${rec ? `<div class="pg-sec dy-pg" data-pg-sec="최근 일기">${rec}</div>` : ""}`;
   }
 
@@ -121,7 +137,7 @@
     const t = todayISO(), ym = isYm(part) ? part : ymOf(t);
     const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)) - 1;
     const first = new Date(y, m, 1), last = new Date(y, m + 1, 0).getDate();
-    const lead = (first.getDay() + 6) % 7; // 월요일 시작
+    const lead = first.getDay(); // 일요일 시작
     const shift = (k) => JJ.date.toISO(new Date(y, m + k, 1)).slice(0, 7);
     const inMonth = D().entries().filter((e) => ymOf(e.date) === ym);
     const cells = [];

@@ -31,7 +31,7 @@
   const filter = { taskShow: "open", taskWho: "", venCat: "", guestSide: "", guestGroup: "", q: "" };
 
   /* ---------- 공통 조각 ---------- */
-  const empty = (text, btns) => `<div class="fam-empty wed-empty"><p>${text}</p>${btns ? `<div class="wed-empty__acts">${btns}</div>` : ""}</div>`;
+  const empty = (text, btns) => `<div class="fam-empty wed-empty">${btns && btns.includes("fam-link") ? "" : JJ.ui.scene("wedding")}<p>${text}</p>${btns ? `<div class="wed-empty__acts">${btns}</div>` : ""}</div>`;
   const btn = (attr, text, navy) => `<button class="fam-btn${navy ? " fam-btn--navy" : ""}" type="button" ${attr}>${text}</button>`;
   const dd = (key, name, text, set) => `<button class="fam-dd${set ? " is-set" : ""}" type="button" data-dd="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}"><span>${esc(text)}</span></button>`;
   const seg = (key, xs, on) => `<div class="wed-seg" role="group">${xs.map(([v, t]) => `<button type="button" data-seg="${key}" data-v="${esc(v)}" aria-pressed="${v === on}">${esc(t)}</button>`).join("")}</div>`;
@@ -43,6 +43,7 @@
     const i = W().info(), d = W().dday();
     const when = i.date ? `${JJ.date.long(i.date)} ${JJ.date.weekday(i.date)}${i.time ? ` ${esc(i.time)}` : ""}` : "";
     return `<section class="wed-hero">
+      ${JJ.ui.scene("wedding")}
       <div class="wed-hero__text">
         <p class="wed-kick">OUR WEDDING</p>
         <h1>${i.date ? when : "결혼준비"}</h1>
@@ -140,12 +141,12 @@
     const plan = (c) => num(c.amount) || num(c.budget);
     const rows = W().CATS.map((cat) => ({ cat, list: xs.filter((c) => (c.cat || "etc") === cat.id) })).filter((g) => g.list.length).map(({ cat, list }) => {
       const sub = list.reduce((a, c) => ({ b: a.b + num(c.budget), m: a.m + num(c.amount), p: a.p + num(c.paid) }), { b: 0, m: 0, p: 0 });
-      return `<tbody data-flip="cg-${cat.id}"><tr class="wed-tsub"><th scope="rowgroup" colspan="2">${esc(cat.name)}</th><td>${sub.b ? won(sub.b) : ""}</td><td>${sub.m ? won(sub.m) : ""}</td><td>${sub.p ? won(sub.p) : ""}</td><td></td><td></td></tr>
+      return `<tbody data-flip="cg-${cat.id}"><tr class="wed-tsub"><th scope="rowgroup" colspan="2">${esc(cat.name)}</th><td data-l="예상">${sub.b ? won(sub.b) : ""}</td><td>${sub.m ? won(sub.m) : ""}</td><td>${sub.p ? won(sub.p) : ""}</td><td></td><td></td></tr>
         ${list.map((c) => { const left = Math.max(0, plan(c) - num(c.paid)); return `<tr data-flip="c-${esc(c.id)}">
           <td><button class="wed-cell-btn" type="button" data-cost="${esc(c.id)}">${esc(c.name)}</button>${c.memo ? `<small class="wed-tmemo">${esc(c.memo)}</small>` : ""}</td>
-          <td>${esc(W().payer(c.payer || "both").name)}</td>
-          <td>${num(c.budget) ? won(c.budget) : "—"}</td><td>${num(c.amount) ? won(c.amount) : "—"}</td><td>${num(c.paid) ? won(c.paid) : "—"}</td>
-          <td>${left ? won(left) : plan(c) ? `<span class="wed-paid">완료</span>` : "—"}</td>
+          <td data-l="결제">${esc(W().payer(c.payer || "both").name)}</td>
+          <td data-l="예상">${num(c.budget) ? won(c.budget) : "—"}</td><td data-l="확정">${num(c.amount) ? won(c.amount) : "—"}</td><td data-l="지급">${num(c.paid) ? won(c.paid) : "—"}</td>
+          <td data-l="남음">${left ? won(left) : plan(c) ? `<span class="wed-paid">완료</span>` : "—"}</td>
           <td>${c.due ? `${JJ.date.dot(c.due)}${left ? ` <span class="wed-due${c.due < today() ? " is-late" : ""}">${dueText(c.due)}</span>` : ""}` : ""}</td></tr>`; }).join("")}</tbody>`;
     }).join("");
     const by = W().costBy("payer"), max = Math.max(1, ...by.values());
@@ -156,7 +157,7 @@
       <div class="wed-table-wrap"><table class="wed-table">
         <thead><tr><th scope="col">항목</th><th scope="col">결제</th><th scope="col">예상</th><th scope="col">확정 · 계약</th><th scope="col">지급</th><th scope="col">남은 금액</th><th scope="col">잔금일</th></tr></thead>
         ${rows}
-        <tfoot><tr><th scope="row" colspan="2">합계</th><td>${won(s.budget)}</td><td>${won(s.amount)}</td><td>${won(s.paid)}</td><td>${won(s.left)}</td><td></td></tr></tfoot>
+        <tfoot><tr><th scope="row" colspan="2">합계</th><td data-l="예상">${won(s.budget)}</td><td data-l="확정">${won(s.amount)}</td><td data-l="지급">${won(s.paid)}</td><td data-l="남음">${won(s.left)}</td><td></td></tr></tfoot>
       </table></div></div>
       <div class="pg-sec wed-pg" data-pg-sec="분류 · 결제"><div class="wed-two wed-two--even">
         <section class="wed-box"><div class="fam-sec__head"><h2>분류별</h2></div><ul class="wed-hbars" role="list">${cats}</ul></section>
@@ -213,7 +214,7 @@
       <td><button class="wed-cell-btn" type="button" data-guest="${esc(x.id)}">${esc(x.name)}</button></td>
       <td><span class="wed-side wed-side--${x.side === 1 ? 1 : 0}">${esc(sideName(x.side === 1 ? 1 : 0))}</span></td>
       <td>${esc(W().group(x.group).name)}</td>
-      <td class="wed-num">${JJ.num(Math.max(1, num(x.count) || 1))}</td>
+      <td class="wed-num wed-gn">${JJ.num(Math.max(1, num(x.count) || 1))}</td>
       <td><button class="wed-pill wed-pill--${esc(x.invite || "none")}" type="button" data-gpick="invite" data-id="${esc(x.id)}" aria-haspopup="listbox" aria-label="${esc(x.name)} 청첩장">${esc(W().invite(x.invite || "none").name)}</button></td>
       <td><button class="wed-pill wed-pill--${esc(x.attend || "tbd")}" type="button" data-gpick="attend" data-id="${esc(x.id)}" aria-haspopup="listbox" aria-label="${esc(x.name)} 참석">${esc(W().attend(x.attend || "tbd").name)}</button></td>
       <td class="wed-num">${num(x.gift) ? won(x.gift) : ""}</td>

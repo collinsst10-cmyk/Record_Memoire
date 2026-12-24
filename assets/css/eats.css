@@ -52,9 +52,10 @@
 .eat-star b { font-weight: var(--fw-6); }
 .eat-pic { position: relative; display: block; overflow: hidden; border-radius: 14px; background: var(--buttercup-sky); }
 .eat-pic img, .eat-place__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--dur-slow) var(--ease), transform .6s var(--motion-ease); }
-/* 사진이 없을 때: 크림 바탕 위 접시 */
-.eat-plate { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(160deg, var(--c-surface), var(--buttercup-sky)); }
-.eat-plate > span { display: grid; place-items: center; width: min(52%, 150px); aspect-ratio: 1; border: 1px solid var(--c-line-strong); border-radius: 50%; background: var(--c-surface); box-shadow: inset 0 0 0 10px var(--c-bg), 0 8px 22px rgba(31, 58, 95, .08); font-size: .9375rem; color: var(--navy); text-align: center; }
+/* 사진이 없을 때: 음식 종류 수채화 */
+.eat-plate { position: absolute; inset: 0; display: grid; grid-template-rows: 100%; place-items: center; background: #FBF9F2; }
+.eat-plate .eat-art { position: static; width: auto; height: 84%; min-height: 0; aspect-ratio: 1; object-fit: contain; }
+.eat-empty .eat-art { width: 132px; height: 132px; margin-bottom: -4px; }
 .eat-love { position: absolute; left: 10px; top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(31, 58, 95, .88); font-size: .75rem; color: var(--cloud-puff); }
 .eat-menus { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .eat-menus li { padding: 3px 10px; border-radius: 8px; background: var(--buttercup-sky); font-size: .8125rem; color: var(--c-ink); }
@@ -122,7 +123,6 @@
 .eat-visit__pic { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: var(--buttercup-sky); }
 .eat-visit__pic button { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .eat-visit__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.eat-visit__pic .eat-plate > span { width: 58%; font-size: .8125rem; box-shadow: inset 0 0 0 7px var(--c-bg); }
 .eat-visit__n { position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(31, 58, 95, .82); font-size: .75rem; color: var(--cloud-puff); }
 .eat-visit__text { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 2px; }
 .eat-visit__name { font-size: 1.1875rem; font-weight: var(--fw-4); color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -46,8 +46,10 @@
   const coverOf = (v) => (v.photos || []).find((p) => p.id === v.cover) || (v.photos || [])[0] || null;
   // 맛집의 대표 사진: 가장 최근 방문의 대표 사진
   function placeCover(id) { for (const v of D().visits(id)) { const c = coverOf(v); if (c) return c; } return null; }
-  // 사진이 없으면 음식 종류를 접시 모양으로
-  const plate = (p) => `<span class="eat-plate"><span>${esc(D().kind(p.kind).name)}</span></span>`;
+  // 사진이 없으면 음식 종류의 수채화 (assets/img/menu/, 종류 이름은 카드의 이름표가 이미 말해 줌)
+  const ART = { korean: "korean", meat: "yakiniku", seafood: "seafood", japanese: "sushi", chinese: "chinese", western: "western", asian: "curry", snack: "snack", noodle: "ramen", pub: "izakaya", etc: "food" };
+  const art = (kind) => `<img class="eat-art" src="assets/img/menu/${ART[D().kind(kind).id] || "food"}.webp" alt="" loading="lazy" decoding="async">`;
+  const plate = (p) => `<span class="eat-plate">${art(p.kind)}</span>`;
   const meta = (xs) => xs.filter(Boolean).map((x) => `<span>${x}</span>`).join("");
   const againText = (a) => (a === true ? "다시 갈래요" : a === false ? "한 번이면 충분" : "");
 
@@ -92,7 +94,7 @@
 
   const addPlaceBtn = (navy) => `<button class="eat-btn${navy ? " eat-btn--navy" : ""}" type="button" data-add-place>+ 맛집 추가</button>`;
   const addVisitBtn = (navy) => `<button class="eat-btn${navy ? " eat-btn--navy" : ""}" type="button" data-add-visit>+ 방문 기록</button>`;
-  const empty = (text, btns) => `<div class="eat-empty"><p>${text}</p>${btns ? `<div class="eat-empty__acts">${btns}</div>` : ""}</div>`;
+  const empty = (text, btns) => `<div class="eat-empty">${btns && btns.includes("data-reset") ? "" : art("korean")}<p>${text}</p>${btns ? `<div class="eat-empty__acts">${btns}</div>` : ""}</div>`;
   const more = (n, total) => (total > n ? `<div class="eat-more"><button class="eat-btn" type="button" data-more>더 보기</button></div>` : "");
   const dd = (key, name, text, set) => `<button class="eat-dd${set ? " is-set" : ""}" type="button" data-dd="${key}" aria-haspopup="listbox" aria-expanded="false" aria-label="${name}"><span>${esc(text)}</span></button>`;
 

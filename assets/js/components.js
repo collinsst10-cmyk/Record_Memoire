@@ -170,6 +170,9 @@ JJ.ui = (function () {
       </div>`;
   }
 
+  /* 빈 화면의 수채화 한 장 — assets/img/scene/<이름>.webp (diary · album · family · wedding · trip). 꾸밈이라 글로는 읽지 않음 */
+  const scene = (name) => `<img class="scene" src="assets/img/scene/${name}.webp" alt="" loading="lazy" decoding="async">`;
+
   /* 배지(Badge) — 사용자 정체성 표시 (관리자 권한과 무관)
      가는 이중 테두리의 작은 알약 + 실제 텍스트 (사용자 요청 2026-12-19 「촌스럽다」 → 금빛 장식 프레임을 걷어냄).
      종류는 BADGES 에 한 줄 추가하면 늘릴 수 있음. 색은 CSS 변수(--bd-*)로만 다름 (components.css 「배지」) */
@@ -184,5 +187,5 @@ JJ.ui = (function () {
   /* 「·」로 이은 짧은 정보 한 줄 — 글자(이스케이프 전) 배열을 받음, 모양은 components.css 의 .mid-dots */
   const midDots = (xs) => `<span class="mid-dots">${xs.filter(Boolean).map((x) => `<span>${JJ.esc(x)}</span>`).join("")}</span>`;
 
-  return { photo, heroPhoto, badge, midDots, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
+  return { photo, heroPhoto, badge, scene, midDots, meta, memoryCard, albumCard, sectionHead, pageHead, empty };
 })();

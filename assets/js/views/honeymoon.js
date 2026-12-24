@@ -308,7 +308,7 @@ JJ.honeymoon = (function () {
           </div>
           ${dday ? `<p class="ov-dday"><span>${dday[0]}</span><strong>${dday[1]}</strong></p>` : ""}
         </div>
-        ${ovCities(stays) || `<p class="hm-empty">여행장소에서 ${isKR() ? "지역을" : "도시를"} 추가하면 사진이 보여요.</p>`}
+        ${ovCities(stays) || `${JJ.ui.scene("trip")}<p class="hm-empty">여행장소에서 ${isKR() ? "지역을" : "도시를"} 추가하면 사진이 보여요.</p>`}
       </section>`, "hm-pg--intro")}
       ${pg("일정 · 예산", `${ovSchedule(i, stays)}${ovBudget()}`, "hm-pg--ovrest")}
       <dialog class="hm-event-dialog ov-dialog" data-travel-detail data-dismiss-backdrop aria-labelledby="hm-detail-title"></dialog>
