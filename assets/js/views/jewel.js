@@ -3,7 +3,7 @@
  * (사용자 요청 2026-12-22 「스플렌더 게임 규칙을 기반으로 게임성 있게 모두 바꿔 · 조안이랑 재밌게 · 3~4명까지」)
  * ---------------------------------------------------------
  * 규칙 jewel-engine.js · 컴퓨터 jewel-bot.js · 저장/잇기 jewel-sync.js. 이 파일은 그리기와 누르기만.
- * 화면 전체를 덮는 층(.jw — 농장과 같은 방식). 모양은 jewel.css
+ * 화면 전체를 덮는 층(.jw — 농장과 같은 방식). 배치는 jewel.css · 연출 jewel-fx.css · 그림과 마감은 jewel-lux.css(그림 assets/jewel/lux/)
  * 하는 방법: ① 둘이서 각자 휴대폰(준호 · 조안 + 컴퓨터 0~2) ② 한 기기로 함께(2~4명 · 사람/컴퓨터 섞어서) ③ 혼자 연습(컴퓨터 1~3)
  */
 window.JJ = window.JJ || {};
@@ -11,7 +11,9 @@ JJ.views = JJ.views || {};
 JJ.views.jewel = (function () {
   const E = JJ.jewelEngine, BOT = JJ.jewelBot, V = "?v=20261222-jewel2";
   const esc = (v) => JJ.esc(String(v == null ? "" : v));
-  const IMG = "assets/jewel/img/";
+  const IMG = "assets/jewel/img/", LUX = "assets/jewel/lux/";
+  // 카드 그림: 단계 · 색마다 두 장(같은 색이 나란히 있어도 덜 겹치게 카드 번호로 번갈아)
+  const artOf = (id) => `${LUX}art-${E.CARDS[id].t}-${E.CARDS[id].c}-${Number(id.slice(-1)) % 2}.webp`;
   const gemImg = (c, cls) => `<img class="${cls || "jw-gi"}" src="${IMG}gem-${c}.webp${V}" alt="" draggable="false">`;
   const NAMES = E.COLORS;
   const FACES = { rabbit: "assets/img/capital/faces/rabbit.webp", raccoon: "assets/img/capital/faces/raccoon.webp", owl: "assets/img/capital/faces/owl.webp" };
@@ -32,6 +34,7 @@ JJ.views.jewel = (function () {
   const FX = JJ.jewelFx;
   const sound = { get on() { return FX.on(); }, play: (k, o) => FX.play(k, o) };
   const BGM = () => (JJ.capitalSound && JJ.capitalSound.bgm) || null;
+  const GLOW = ["#EAF3FF", "#6FA2FF", "#5FE3A1", "#FF7B80", "#C9CEDA", "#FFE08A"]; // 보석 색 빛 알갱이
   // 컴퓨터가 가끔 하는 말(고정 — 판을 보는 기기에서만 보임)
   const BOT_SAY = { nice: ["오, 멋진데요!", "그 카드 노렸는데…", "흠흠, 잘하시네요"], self: ["모셔 왔어요!", "제 차례 잘 썼죠?", "후후"], end: ["한 판 더 해요!", "재밌었어요"] };
   const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
@@ -43,8 +46,8 @@ JJ.views.jewel = (function () {
     const c = E.CARDS[id];
     const cost = c.cost.map((v, k) => (v ? `<i class="jw-cost g${k}"><b>${v}</b></i>` : "")).join("");
     const tag = o.tag || "button";
-    return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="jw-card t${c.t} g${c.c}${o.cls ? " " + o.cls : ""}" data-card="${id}" aria-label="${NAMES[c.c]} 카드 ${c.p}점">
-      <span class="jw-card__art" style="background-image:url(${IMG}art-${c.t}-${c.c}.webp${V})"></span>
+    return `<${tag} ${tag === "button" ? 'type="button"' : ""} class="jw-card t${c.t} g${c.c}${c.cost.filter(Boolean).length > 3 ? " is-c4" : ""}${o.cls ? " " + o.cls : ""}" data-card="${id}" aria-label="${NAMES[c.c]} 카드 ${c.p}점">
+      <span class="jw-card__art" style="background-image:url(${artOf(id)})"></span><span class="jw-card__frame" aria-hidden="true"></span>
       <span class="jw-card__top"><b class="jw-card__pt">${c.p || ""}</b>${gemImg(c.c, "jw-card__gem")}</span>
       <span class="jw-card__cost">${cost}</span></${tag}>`;
   }
@@ -54,7 +57,7 @@ JJ.views.jewel = (function () {
     const p = E.PAT[id];
     const need = p.need.map((v, k) => (v ? `<i class="jw-need g${k}"><b>${v}</b></i>` : "")).join("");
     return `<${o && o.btn ? 'button type="button"' : "span"} class="jw-pat${o && o.cls ? " " + o.cls : ""}" data-pat="${id}" aria-label="${esc(p.name)} 3점">
-      <span class="jw-pat__face" style="background-image:url(${IMG}art-2-${p.face}.webp${V})"></span>
+      <span class="jw-pat__face" style="background-image:url(${LUX}pat-${id.slice(1)}.webp)"></span><span class="jw-pat__frame" aria-hidden="true"></span>
       <b class="jw-pat__pt">3</b><span class="jw-pat__need">${need}</span></${o && o.btn ? "button" : "span"}>`;
   }
   function face(p, cls) {
@@ -69,25 +72,25 @@ JJ.views.jewel = (function () {
     let me = seatOf(), net = null, S = null, H = [], mode = "", online = false, dead = false;
     let fresh = [], sel = [], view = "home", setup = null, curtain = null, lastSeen = null, banT = 0, endShown = "";
     document.documentElement.classList.add("is-jewel");
-    document.documentElement.style.setProperty("--jj-edge", "#1E3457"); // 아이폰 맨 위 막대를 판 색으로
+    document.documentElement.style.setProperty("--jj-edge", "#1A1210"); // 아이폰 맨 위 막대를 판 테두리(호두나무) 색으로
     if (JJ.cloud.keepAlive) JJ.cloud.keepAlive(true);
 
     /* ===== 첫 화면 ===== */
     function home() {
       view = "home"; closeNet(); { const B = BGM(); if (B) B.want(false); }
       const saved = JJ.jewelSync.localSaved();
-      const arts = [0, 1, 2, 3, 4].map((c) => `<span style="background-image:url(${IMG}art-3-${c}.webp${V})"></span>`).join("");
+      const ppl = [0, 1].map((k) => face({ kind: "human", who: k, name: people[k] }, "jw-face")).join("");
+      const lights = [[12, 62], [22, 78], [31, 66], [38, 74], [17, 72], [27, 58], [8, 80]].map(([x, y], k) => `<i style="--x:${x};--y:${y};--d:${k * 0.55}s"></i>`).join("");
       box.innerHTML = `<div class="jw-home">
         <a class="jw-x jw-home__back" href="#/playroom" aria-label="놀이 공간으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
-        <div class="jw-home__hero"><div class="jw-home__arts" aria-hidden="true">${arts}</div>
-          <p class="jw-home__k">MÉMOIRE · JEWEL COLLECTOR</p><h1 class="jw-home__t">주얼 컬렉터</h1>
-          <div class="jw-home__gems" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((c) => gemImg(c)).join("")}</div></div>
+        <div class="jw-home__lights" aria-hidden="true">${lights}</div>
+        <h1 class="jw-home__logo"><img src="${LUX}logo.webp" width="1000" height="394" alt="주얼 컬렉터"></h1>
         <div class="jw-home__modes">
-          <button type="button" class="jw-mode is-main" data-go="online"><b>둘이서 · 각자 휴대폰</b><span>${esc(people.join(" · "))}${me == null ? "" : ""} · 컴퓨터를 더해 3~4명도</span></button>
-          <button type="button" class="jw-mode" data-go="table"><b>한 기기로 함께</b><span>가족 · 친구 2~4명이 돌려 가며${saved && saved.phase !== "end" ? " · 이어 하기" : ""}</span></button>
-          <button type="button" class="jw-mode" data-go="solo"><b>혼자 연습</b><span>토끼 · 너구리 · 부엉이와 한 판</span></button>
+          <button type="button" class="jw-mode is-main" data-go="online"><span class="jw-mode__ic">${ppl}</span><b>둘이서 · 각자 휴대폰</b><span>컴퓨터를 더해 3~4명도</span></button>
+          <button type="button" class="jw-mode" data-go="table"><span class="jw-mode__ic is-gem">${gemImg(1)}${gemImg(3)}</span><b>한 기기로 함께</b><span>${saved && saved.phase !== "end" ? "하던 판 이어 하기" : "2~4명이 돌려 가며"}</span></button>
+          <button type="button" class="jw-mode" data-go="solo"><span class="jw-mode__ic">${[FACES.rabbit, FACES.owl].map((f) => `<img class="jw-face" src="${f}" alt="">`).join("")}</span><b>혼자 연습</b><span>토끼 · 너구리 · 부엉이와 한 판</span></button>
         </div>
-        <div class="jw-home__foot"><button type="button" class="jw-link" data-go="rules">규칙 보기</button>${H.length ? "" : ""}</div>
+        <div class="jw-home__foot"><button type="button" class="jw-link" data-go="rules">규칙 보기</button></div>
       </div>`;
     }
 
@@ -191,7 +194,7 @@ JJ.views.jewel = (function () {
       const tLine = S.phase === "end" ? "판이 끝났어요" : myTurn() ? (S.phase === "discard" ? "보석을 10개로 맞춰 주세요" : S.phase === "patron" ? "찾아온 귀빈을 골라 주세요" : "내 차례예요") : turnP.kind === "bot" ? `${esc(jo(who(S.turn), "이", "가"))} 고르는 중` : `${esc(turnP.name)} 차례`;
       const bank = [0, 1, 2, 3, 4, 5].map((c) => {
         const n = S.bank[c], picked = sel.filter((x) => x === c).length;
-        return `<button type="button" class="jw-tok g${c}${picked ? " is-pick" : ""}${n ? "" : " is-out"}" data-gem="${c}" aria-label="${NAMES[c]} ${n}개"${c === 5 ? " data-goldtip" : ""}>
+        return `<button type="button" class="jw-tok g${c}${picked ? " is-pick" : ""}${n ? "" : " is-out"}" data-gem="${c}" style="--n:${Math.min(n, 5)}" aria-label="${NAMES[c]} ${n}개"${c === 5 ? " data-goldtip" : ""}>
           ${gemImg(c)}<b class="jw-tok__n">${n}</b>${picked ? `<i class="jw-tok__p">${picked}</i>` : ""}</button>`;
       }).join("");
       const rows = [2, 1, 0].map((t) => `<div class="jw-row3" data-tier="${t + 1}">${backHtml(t + 1, S.decks[t].length)}${S.market[t].map((id) => cardHtml(id, { cls: buyCls(mine, id) + (fresh.indexOf(id) >= 0 ? " is-fresh" : "") })).join("")}</div>`).join("");
@@ -228,11 +231,12 @@ JJ.views.jewel = (function () {
         const avail = Hh - top - gap;
         cw = Math.min((avail - 2 * gap) / 3 / 1.39, (W - meW - 4 * gap - 3 * 1.6 * gap) / (4.55 + 0.62 + 0.86), (avail - 4 * gap) / (5 * 0.86), 170);
         pl.style.gridTemplateColumns = `auto auto auto ${Math.floor(meW)}px`;
+        box.style.setProperty("--mew", Math.floor(meW) + "px");
         box.style.setProperty("--tok", Math.floor(Math.min(cw * 0.62, (avail - 5 * 0.8 * gap) / 6, 76)) + "px");
-        box.style.setProperty("--rw", Math.floor(Math.min((meW - 24 - 12) / 3, cw * 0.95)) + "px");
+        box.style.setProperty("--rw", Math.floor(Math.min((meW - (Hh > 660 && W > 940 ? 50 : 36) - 12) / 3, cw * 0.95)) + "px");
       } else {
         cw = Math.min((W - 4 * gap) / 4.55, 130);
-        const fixed = top + 70 + 170 + 5 * gap; // 위 · 귀빈 · 내 자리
+        const fixed = top + $(".jw-pats").offsetHeight + $(".jw-me").offsetHeight + 6 * gap; // 위 · 귀빈 · 내 자리(실제 높이)
         cw = Math.min(cw, (Hh - fixed) / (3 * 1.39 + 0.62));
         pl.style.gridTemplateColumns = "";
         box.style.setProperty("--tok", Math.floor(Math.min(cw * 0.62, (W - 5 * gap) / 6)) + "px");
@@ -251,7 +255,7 @@ JJ.views.jewel = (function () {
     function nearPat(p, id) { const b = E.bonus(p), left = E.PAT[id].need.reduce((s, v, k) => s + Math.max(0, v - b[k]), 0); return left <= 2 ? "is-near" : ""; }
     function bonusRow(p) {
       const b = E.bonus(p);
-      return [0, 1, 2, 3, 4, 5].map((c) => `<span class="jw-hold g${c}"><span class="jw-hold__card">${c < 5 ? b[c] : ""}</span>${gemImg(c, "jw-hold__gem")}<b>${p.gems[c]}</b></span>`).join("");
+      return [0, 1, 2, 3, 4, 5].map((c) => `<span class="jw-hold g${c}${(c < 5 ? b[c] : 0) + p.gems[c] ? "" : " is-none"}"><span class="jw-hold__card">${c < 5 ? b[c] : ""}</span>${gemImg(c, "jw-hold__gem")}<b>${p.gems[c]}</b></span>`).join("");
     }
     function oppHtml(k) {
       const p = S.players[k];
@@ -350,8 +354,8 @@ JJ.views.jewel = (function () {
       const bankEl = (c) => box.querySelector(`.jw-tok[data-gem="${c}"]`);
       if (m.k === "take") m.g.forEach((c, i) => gemFly(c, g.tok[c], spot(k, c), i));
       if (m.k === "buy" && g.card) {
-        const c = E.CARDS[m.id].c, to = spot(k, c);
-        if (to) FX.fly(L, g.cardHtml, g.card, to.getBoundingClientRect(), { cls: "is-card", lift: 50, pop: 1.12, dur: 560, done: () => FX.bump(to) });
+        const c = E.CARDS[m.id].c, to = spot(k, c), big = E.CARDS[m.id].p >= 3;
+        if (to) FX.fly(L, g.cardHtml, g.card, to.getBoundingClientRect(), big ? { cls: "is-card is-hero", lift: 40, pop: 2.1, dur: 980, done: () => { FX.bump(to); FX.burst(L, to, GLOW[c], 16); } } : { cls: "is-card", lift: 50, pop: 1.12, dur: 560, done: () => { FX.bump(to); FX.burst(L, to, GLOW[c], 7); } });
         // 낸 보석은 은행으로
         let i = 0;
         [0, 1, 2, 3, 4, 5].forEach((cc) => { for (let n = Math.max(0, P0.gems[cc] - P1.gems[cc]); n > 0 && i < 8; n--, i++) { const from = spot(k, cc); if (from) gemFly(cc, from.getBoundingClientRect(), bankEl(cc), i + 2, true); } });
@@ -391,7 +395,7 @@ JJ.views.jewel = (function () {
     function patronPop(k, pid) {
       const p = E.PAT[pid];
       const el = document.createElement("div"); el.className = "jw-visit";
-      el.innerHTML = `<div class="jw-visit__in">${patHtml(pid, { cls: "is-big" })}<p><b>${esc(p.name)}</b></p><p class="jw-sub">${esc(jo(who(k), "을", "를"))} 찾아왔어요 · +3점</p></div>`;
+      el.innerHTML = `<span class="jw-rays" aria-hidden="true"></span><div class="jw-visit__in">${patHtml(pid, { cls: "is-big" })}<p class="jw-visit__nm"><b>${esc(p.name)}</b></p><p class="jw-sub">${esc(jo(who(k), "을", "를"))} 찾아왔어요 · +3점</p></div>`;
       box.appendChild(el); sound.play("patron");
       setTimeout(() => el.classList.add("is-out"), 1900); setTimeout(() => el.remove(), 2400);
     }
@@ -478,7 +482,7 @@ JJ.views.jewel = (function () {
       const best = S.players.map((p, k) => ({ k, id: p.cards.slice().sort((a, b) => E.CARDS[b].p - E.CARDS[a].p)[0] })).filter((x) => x.id && E.CARDS[x.id].p).sort((a, b) => E.CARDS[b.id].p - E.CARDS[a.id].p)[0];
       const patTop = S.players.map((p, k) => ({ k, n: p.pats.length })).sort((a, b) => b.n - a.n)[0];
       const scenes = [best ? `가장 큰 카드 <b>${esc(who(best.k))}</b> ${gemImg(E.CARDS[best.id].c, "jw-ti")}${E.CARDS[best.id].p}점` : "", patTop && patTop.n ? `귀빈을 가장 많이 <b>${esc(who(patTop.k))}</b> ${patTop.n}분` : ""].filter(Boolean);
-      dlg(`<div class="jw-end${iWon ? " is-win" : ""}">${iWon && S.quit == null ? '<span class="jw-end__rays" aria-hidden="true"></span>' : ""}<p class="jw-home__k">GAME SET</p><h3>${winTxt}</h3>${vs}
+      dlg(`<div class="jw-end${iWon ? " is-win" : ""}">${iWon && S.quit == null ? '<span class="jw-end__rays" aria-hidden="true"></span>' : ""}<div class="jw-end__crest${S.quit != null ? " is-quiet" : ""}">${S.quit == null ? `<img src="${LUX}crest.webp" width="800" height="584" alt="">` : ""}<h3>${winTxt}</h3></div>${vs}
         <ol class="jw-end__list">${ranks.map((r, n) => `<li class="${S.winners.indexOf(r.k) >= 0 ? "is-win" : ""}"><span class="jw-end__no">${n + 1}</span>${face(r.p, "jw-face")}<span class="jw-end__nm">${esc(who(r.k))}</span>
           <span class="jw-end__bar">${[0, 1, 2, 3, 4].map((c) => `<i class="g${c}">${E.bonus(r.p)[c]}</i>`).join("")}</span><span class="jw-sub">카드 ${r.n} · 귀빈 ${r.p.pats.length}</span><b><span data-cnt="${r.pt}">0</span><small>점</small></b></li>`).join("")}</ol>
         ${scenes.length ? `<p class="jw-end__scene">${scenes.join("<i>·</i>")}</p>` : ""}
