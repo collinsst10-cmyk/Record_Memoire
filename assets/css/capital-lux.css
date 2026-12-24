@@ -208,3 +208,11 @@
 .cap-tunes__row.is-on, .cap-tunes__it.is-on, .cap-tunes__off.is-off { background: linear-gradient(#FFEDB0, #E3B850); color: #2E1D05; }
 .cap-tunes__row .cap-tunes__it.is-on { background: none; }
 .cap-tunes__x { border-color: #A98443; color: #F3D68C; }
+
+/* ---------- 받은 카드 크게 보여 주기 (사용자 2026-12-24 「하스스톤 처럼」, views/capital.js 의 showIn) ---------- */
+/* 로비의 「뒤로」 단추(.cap-back)와 이름이 겹쳐 숨겨지던 날아오는 카드 뒷면을 다시 보이게 */
+.cap-dealfly > .cap-dealfly__back { display: block; }
+.cap-dealfly.is-show > * { border-radius: 4.5% / 3% !important; }
+.cap-dealfly.is-show .cap-dealfly__front { box-shadow: 0 0 0 2px rgba(243, 214, 140, .9), 0 24px 44px -12px rgba(0, 0, 0, .8); }
+.cap-dealglow { position: fixed; left: 0; top: 0; z-index: 997; pointer-events: none; will-change: transform, opacity; }
+.cap-dealglow::before { content: ""; position: absolute; inset: -34% -46%; background: radial-gradient(closest-side, rgba(255, 224, 150, .75), rgba(255, 196, 96, .26) 52%, transparent); }

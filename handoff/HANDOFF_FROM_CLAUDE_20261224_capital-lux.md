@@ -4,3 +4,10 @@
 - 새 `assets/css/capital-lux.css`(capital-map.css 뒤) + `assets/img/capital/lux/`. 카드 앞면 · 배치 · 규칙은 그대로.
 - 되돌리려면 index.html 의 capital-lux.css 한 줄과 로고 · 문장 `<img>`(views/capital.js · capital-juice.js)만 빼면 됨.
 - 시험: check.sh · test-capital · test-capital-bot · test-game-boot 통과, 휴대폰 가로/세로 · 아이패드 가로 · PC 캡처. 실제 기기는 사용자 확인.
+
+## 추가 요청 네 가지 (같은 PR)
+- 카드 받기: `views/capital.js` `showIn`(기본전 · 크게 보여 준 뒤 손패로) · `draftIn`(장기전 고르기 자리로 한 번 뒤집히며) · `part`(손패가 비켜 줌).
+- 공항 · 인프라: 새 그림 `art/*-night` · `*-snow`(카드 앞면 `art/card/` 포함), 색은 장기전도 검정 · 흰색. 청록 · 올리브 그림은 지움.
+- 단계 전환 · 그 뒤 판: `stageFx` · `capital-fx.js`(불꽃, 판에서는 양 끝 가장자리만) · 틀 `rim-*`. 카드 뒤에는 그림 · 움직임 없음.
+- 중앙은행 회수: `showReserve` 금고 장면. 서버가 정한 1.5초 · 2.5초 안에서 비율로 움직임(규칙 · 서버 변경 없음).
+
