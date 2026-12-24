@@ -1,0 +1,187 @@
+/* =========================================================
+ * 캐피탈 딜 — 마주 보는 판 (사용자 2026-12-24 「가운데 우리 캐릭터 놔두고 서로 마주보게」 「하스스톤처럼 주변 꾸밈」)
+ * 상대 얼굴 = 위 가운데 · 내 얼굴 = 아래 가운데(누르면 말풍선), 둘레 = 금고 · 도시 · 여행가방 그림 한 장(화면 비율마다 lux/board-21 · 16 · 4).
+ * 현황판(.cap-stat)을 그대로 얼굴 액자로 바꾼 것 — 돈 · 세트 · 보험 · 끌어 놓기 자리 · 돈 연출은 예전 그대로 동작.
+ * 내 손패 = 얼굴 오른쪽에 모아 쥔 부채, 상대 손패 = 얼굴 오른쪽에 큰 뒷면, 기록 = 왼쪽 가장자리 세로 칸.
+ * capital-lux.css 뒤, 맨 마지막에 로드.
+ * ========================================================= */
+.cap-play.is-map {
+  --board: url("../img/capital/lux/board-21.webp"); --board-m: url("../img/capital/lux/board-21-field.webp");
+  --board-1: url("../img/capital/lux/board-21-boom.webp"); --board-2: url("../img/capital/lux/board-21-heat.webp");
+  --hp-o: 20.5svh; --hp-m: 25svh;                 /* 얼굴 액자 높이: 상대 · 나 */
+  --line: 49svh; --hv: 19svh; --cw: 17.5svh; --ch: calc(var(--cw) * 1.5);
+  --tag: clamp(20px, 5svh, 34px); --tok-o: 23svh; --tok-m: 21.5svh;
+  --sx: 10vw;
+  /* 판 그림에 파 놓은 자리(그림과 같은 비율): 기록 칸 n · 턴 종료 e · 덱 d · 진열 칸 t — 가운데 x · y, 너비 w, 높이 h. 판 그림을 바꾸면 여기도 */
+  --znx: 5.45vw; --zny: 46svh; --znw: 4.6vw; --znh: 27.5svh;  --zex: 94.3vw; --zey: 52.3svh; --zew: 4.35vw; --zeh: 21.8svh;
+  --zdx: 94.2vw; --zdy: 74.4svh; --zdkw: 4.7vw;  --ztx: 35.6vw; --zty: 6.6svh; --ztw2: 18vw; --zth2: 9svh;
+  --hw2: min(var(--znw), calc(var(--znh) / 3));   /* 기록 타일 한 변 */
+  --pw: var(--zew); --pht: var(--zeh);
+}
+@media (max-aspect-ratio: 2/1) {
+  .cap-play.is-map {
+    --board: url("../img/capital/lux/board-16.webp"); --board-m: url("../img/capital/lux/board-16-field.webp");
+    --board-1: url("../img/capital/lux/board-16-boom.webp"); --board-2: url("../img/capital/lux/board-16-heat.webp");
+    --znx: 7.75vw; --zny: 46.8svh; --znw: 5vw; --znh: 25.6svh;  --zex: 92.9vw; --zey: 50.1svh; --zew: 4.9vw; --zeh: 21.8svh;
+    --zdx: 92.7vw; --zdy: 73svh; --zdkw: 5vw;  --ztx: 36.1vw; --zty: 7.6svh; --ztw2: 19.5vw; --zth2: 9svh;
+  }
+}
+@media (max-aspect-ratio: 3/2) {
+  .cap-play.is-map {
+    --board: url("../img/capital/lux/board-4.webp"); --board-m: url("../img/capital/lux/board-4-field.webp");
+    --board-1: url("../img/capital/lux/board-4-boom.webp"); --board-2: url("../img/capital/lux/board-4-heat.webp");
+    --hp-o: 18svh; --hp-m: 21svh; --hv: 17svh; --cw: 14svh; --tok-o: 20svh; --tok-m: 20svh; --tag: 30px;
+    --znx: 8.5vw; --zny: 45.4svh; --znw: 5.8vw; --znh: 26svh;  --zex: 90.7vw; --zey: 49.8svh; --zew: 6.3vw; --zeh: 23svh;
+    --zdx: 90.4vw; --zdy: 70svh; --zdkw: 5.4vw;  --ztx: 34.3vw; --zty: 8.6svh; --ztw2: 11.6vw; --zth2: 8.6svh;
+    --sx: 13vw;
+  }
+}
+
+/* ---------- 판 둘레 그림 ---------- */
+.cap-play.is-map .cap-tbl { isolation: isolate; }
+.cap-play.is-map .cap-tbl__map { z-index: -2; border: 0; background: #14233D var(--board) center / 100% 100% no-repeat; inset: 0; border-radius: 0; box-shadow: none; }
+.cap-play.is-map .cap-tbl__rim { z-index: -1; }
+.cap-play.is-map .cap-tbl > .cap-tbl__aura { inset: 0; border-radius: 0; -webkit-mask: var(--board-m) center / 100% 100% no-repeat; mask: var(--board-m) center / 100% 100% no-repeat; }
+.cap-play.is-map .cap-tbl__aura > s { display: none; }
+.cap-play.is-map .cap-tbl::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(56% 56% at 50% 48%, rgba(120, 160, 220, .1), transparent 72%); }
+.cap-play.is-map .cap-tbl__line { left: var(--sx); right: var(--sx); }
+
+/* ---------- 얼굴 액자 ---------- */
+.cap-play.is-map .cap-stat, .cap-play.is-map .cap-stat.is-turn {
+  --hp: var(--hp-m); left: 50%; right: auto; top: auto; bottom: -1.2svh; display: block; width: calc(var(--hp) * .84); min-width: 0; height: var(--hp); padding: 0;
+  transform: translateX(-50%); z-index: 8; background: none; border: 0; border-image: none; border-radius: 0; box-shadow: none; animation: none; font-size: calc(var(--hp) * .14);
+}
+.cap-play.is-map .cap-stat.cap-stat--op { --hp: var(--hp-o); top: .8svh; bottom: auto; z-index: 6; }
+.cap-play.is-map .cap-stat .cap-stat__who { position: absolute; inset: 0; display: block; min-height: 0; margin: 0; padding: 0; border-radius: 0; }
+.cap-play.is-map .cap-stat__who[data-emote-open]::after { display: none; }
+.cap-play.is-map .cap-stat__who[data-emote-open]:is(:active, :focus-visible) { box-shadow: none; }
+.cap-play.is-map .cap-stat__who[data-emote-open]:focus-visible .cap-hero__fr { filter: drop-shadow(0 0 5px #F3CD4E); }
+.cap-hero__pic { position: absolute; inset: 6% 9% 7%; overflow: hidden; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: radial-gradient(circle at 50% 30%, #FBE08F, #C79B45 85%); box-shadow: inset 0 0 12px rgba(0, 0, 0, .55); }
+.cap-hero__pic.is-blue { background: radial-gradient(circle at 50% 30%, #B9D3F0, #5F87B5 85%); }
+.cap-hero__pic img { position: absolute; left: -16%; top: 3%; width: 132%; max-width: none; height: auto; pointer-events: none; }
+.cap-hero__pic.is-foe img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.cap-hero__fr { position: absolute; inset: 0; background: url("../img/capital/lux/hero.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); pointer-events: none; }
+.cap-play.is-map .cap-stat__who[data-emote-open]:active .cap-hero__pic img { transform: scale(1.05); }
+/* 지금 차례 = 액자 둘레에 금빛 */
+.cap-play.is-map .cap-stat::before { content: ""; position: absolute; inset: -14% -20%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 221, 130, .95), rgba(255, 205, 100, .4) 62%, transparent); opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
+.cap-play.is-map .cap-stat.is-turn::before { opacity: 1; animation: cap-hero-turn 2.8s ease-in-out infinite; }
+@keyframes cap-hero-turn { 50% { opacity: .6; } }
+/* 이름 · 세트 = 액자 왼쪽 */
+.cap-play.is-map .cap-stat__who b { position: absolute; right: calc(100% + .5em); bottom: 44%; font: 700 clamp(14px, 3.7svh, 28px) / 1 "Gowun Batang", serif; letter-spacing: .02em; color: #FBF0D2; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, .7); }
+.cap-play.is-map .cap-stat__who .cap-stat__on { position: absolute; left: 12%; top: 16%; width: max(9px, 1.7svh); height: max(9px, 1.7svh); }
+.cap-play.is-map .cap-stat .cap-stat__win { position: absolute; right: calc(100% + 12px); bottom: 14%; display: block; }
+.cap-play.is-map .cap-stat__win em { display: none; }
+.cap-play.is-map .cap-stat .cap-stat__bar { display: flex; gap: max(3px, .7svh); }
+.cap-play.is-map .cap-stat .cap-stat__bar i, .cap-play.is-map .cap-stat .cap-stat__bar.is-long i { width: clamp(15px, 3.7svh, 30px); height: auto; min-height: 0; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #1B2A47, #070D1B); box-shadow: inset 0 0 0 1.5px #B08D49, 0 1px 3px rgba(0, 0, 0, .7); }
+.cap-play.is-map .cap-stat .cap-stat__bar i.is-on { background: url("../img/capital/lux/coin-blank.webp") center / 112% no-repeat; box-shadow: 0 0 9px 2px rgba(255, 215, 110, .75); }
+/* 가진 돈 = 액자 오른쪽 아래 금화 + 큰 숫자 */
+.cap-play.is-map .cap-stat .cap-stat__cash { position: absolute; right: -27%; bottom: 3%; display: grid; place-items: center; width: calc(var(--hp) * .43); aspect-ratio: 1; padding: 0; background: url("../img/capital/lux/coin-blank.webp") center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .75)); }
+.cap-play.is-map .cap-stat .cap-stat__cash::before { display: none; }
+.cap-play.is-map .cap-stat .cap-stat__cash b { font: 700 calc(var(--hp) * .28) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: .17em #2A1804; paint-order: stroke fill; text-shadow: none; }
+.cap-play.is-map.is-dragging .cap-stat.is-drop-ok { outline: 0; border-radius: 0; }
+.cap-play.is-map.is-dragging .cap-stat.is-drop-ok::before { opacity: .8; }
+.cap-play.is-map.is-dragging .cap-stat.is-drop-hover { background: none; }
+.cap-play.is-map.is-dragging .cap-stat.is-drop-hover::before { opacity: 1; animation: none; scale: 1.12; }
+
+/* ---------- 상대 손패 = 얼굴 옆에 매달린 큰 뒷면 ---------- */
+.cap-play.is-map .cap-stat .cap-stat__hand { --bw: clamp(38px, 11.5svh, 88px); position: absolute; left: calc(100% + var(--hp) * .27); top: -3.4svh; display: flex; gap: 0; height: auto; margin: 0; padding: 0; border: 0; font-size: 0; }
+.cap-stat__hand > i { flex: none; width: var(--bw); aspect-ratio: 2 / 3; margin-left: calc(var(--bw) * (-1 + min(.52, 2.9 / max(1, var(--hc) - 1)))); border-radius: 4px; background: url("../img/capital/card-back.webp") center / cover; box-shadow: 0 0 0 1px rgba(233, 223, 198, .5), -2px 2px 5px rgba(0, 0, 0, .65); transform-origin: 50% -60%; transform: rotate(calc(var(--d) * -3deg)); }
+.cap-stat__hand > i:first-child { margin-left: 0; }
+.cap-play.is-map .cap-stat .cap-stat__hand b { position: absolute; right: -.62em; bottom: -.18em; margin: 0; font: 700 clamp(18px, 5svh, 38px) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #fff; -webkit-text-stroke: .17em #14233D; paint-order: stroke fill; }
+
+/* ---------- 부동산: 메달을 크게, 임대료는 메달 아래에 겹쳐서 ---------- */
+.cap-play.is-map .cap-opp { top: calc(.8svh + var(--hp-o) + 1px); bottom: calc(100svh - var(--line) + 1.6svh); }
+.cap-play.is-map .cap-mine { top: calc(var(--line) + 1.2svh); bottom: calc(var(--hp-m) - 1.2svh); }
+.cap-play.is-map .cap-field { padding: 5px 4px 3px; gap: 4px calc(clamp(10px, 2vw, 34px) * var(--fgap, 1)); }
+.cap-play.is-map .cap-tok + .cap-tok { margin-left: calc(var(--tw) * -1 * min(.9, var(--ov, .8) * var(--ovk, 1))); }
+.cap-play.is-map .cap-grp { gap: 0; }
+.cap-play.is-map .cap-grp__tag { position: relative; inset: auto; z-index: 3; height: calc(var(--tag) * min(1, var(--fit, 1) * 1.15)); box-sizing: border-box; margin-top: calc(var(--tag) * -.72); padding: 0 .55em; gap: .34em; font-size: calc(var(--tag) * .52 * min(1, var(--fit, 1) * 1.15)); }
+.cap-play.is-map .cap-grp__tag b { font-size: 1.7em; font-weight: 700; }
+
+/* ---------- 내 손패 = 얼굴 오른쪽에 모아 쥔 부채 ---------- */
+.cap-play.is-map .cap-hand { justify-content: flex-start; }
+.cap-play.is-map .cap-slot { margin-left: min(calc(var(--cw) * -.4), calc((var(--hmax) - var(--n) * var(--cw)) / max(1, var(--n) - 1))); transform: rotate(calc(var(--d) * 3deg)) translateY(calc(var(--d) * var(--d) * .22svh)); }
+@media (hover: hover) {
+  .cap-play.is-map .cap-slot:hover { transform: translateY(-46%) scale(1.35); }
+}
+@media (hover: none) {
+  .cap-play.is-map .cap-slot:hover { transform: rotate(calc(var(--d) * 3deg)) translateY(calc(var(--d) * var(--d) * .22svh)); }
+  .cap-play.is-map .cap-slot:active { transform: translateY(-46%) scale(1.4); }
+}
+
+/* ---------- 기록 = 판 왼쪽 틀에 파 놓은 칸 안에(사용자 2026-12-24 「배경이랑 안 맞물린다」) ----------
+   칸 · 황동 테는 판 그림에 있음 — 여기서는 그림 타일 세 장만. 얇은 파란 테 = 내가 냄 · 붉은 테 = 상대가 냄, 위가 가장 최근 */
+.cap-play.is-map .cap-histbox {
+  left: calc(var(--znx) - var(--znw) / 2); right: auto; top: var(--zny); bottom: auto; transform: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0;
+  width: var(--znw); height: var(--znh); padding: 0; border: 0; border-image: none; border-radius: 0; background: none; box-shadow: none;
+}
+.cap-play.is-map .cap-hist { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; width: 100%; height: 100%; gap: 0; }
+.cap-play.is-map .cap-hist li { width: var(--hw2); height: var(--hw2); padding: calc(var(--hw2) * .03); box-sizing: border-box; }
+.cap-play.is-map .cap-hist li .cap-hist__pic, .cap-play.is-map .cap-hist li:first-child .cap-hist__pic { width: 100%; height: 100%; overflow: hidden; border-radius: 9%; background: #0F1B30; box-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
+.cap-hist__pic::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 max(1.5px, calc(var(--hw2) * .05)) #C8403A, inset 0 0 calc(var(--hw2) * .16) rgba(0, 0, 0, .6); }
+.is-me > .cap-hist__pic::after { box-shadow: inset 0 0 0 max(1.5px, calc(var(--hw2) * .05)) #4C8FDC, inset 0 0 calc(var(--hw2) * .16) rgba(0, 0, 0, .6); }
+.cap-play.is-map .cap-hist li:nth-child(2) .cap-hist__pic { filter: brightness(.94); }
+.cap-play.is-map .cap-hist li:nth-child(3) .cap-hist__pic { filter: brightness(.85); }
+.cap-hist__pic > img, .cap-hist__pic > s { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cap-hist__pic > s { display: grid; place-items: center; background: url("../img/capital/lux/coin-blank.webp") center / 84% no-repeat, radial-gradient(circle, #35537E, #0F1B30 80%); text-decoration: none; }
+.cap-hist__pic > s > b { font: 700 calc(var(--hw2) * .31) / 1 "Cormorant Garamond", serif; font-variant-numeric: lining-nums; color: #3A2407; text-shadow: 0 1px 0 rgba(255, 244, 205, .7); }
+.cap-hist__rent { position: absolute; z-index: 1; right: 4%; bottom: 4%; width: 44%; height: 44%; background: url("../img/capital/lux/coin.webp") center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.cap-play.is-map .cap-histbox__all { flex: none; width: 100%; position: relative; height: 14px; margin-top: .6svh; }
+.cap-play.is-map .cap-histbox__all::after { content: ""; position: absolute; inset: -4px -10px -16px; }
+
+/* ---------- 턴 종료 = 판 오른쪽 틀에 파 놓은 자리에 끼운 금 단추, 덱 = 그 아래 칸(사용자 2026-12-24 「배경하고 맞물리게 녹아들게」) ---------- */
+.cap-play.is-map .cap-side { left: calc(var(--zex) - var(--zew) / 2); right: auto; top: var(--zey); width: var(--zew); }
+.cap-play.is-map .cap-end { border-radius: 99px; filter: none; }
+.cap-play.is-map .cap-end::after { content: ""; position: absolute; inset: -6px -8px; }
+.cap-play.is-map .cap-end__f, .cap-play.is-map .cap-end__f--a, .cap-play.is-map .cap-end__f--b { border-radius: 99px; background: url("../img/capital/lux/end-in.webp") 0 0 / 100% 100% no-repeat; box-shadow: none; }
+.cap-play.is-map .cap-end__f--b { filter: saturate(.15) brightness(.5); color: #F4EBD6; text-shadow: 0 1px 2px #000; }
+.cap-play.is-map .cap-end.is-mine { filter: drop-shadow(0 0 6px rgba(255, 214, 120, .45)); }
+.cap-play.is-map .cap-end.is-ready, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: cap-end-glow 1.8s ease-in-out infinite; }
+@keyframes cap-end-glow { 0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 214, 120, .5)); } 50% { filter: drop-shadow(0 0 12px rgba(255, 226, 150, 1)) brightness(1.1); } }
+.cap-play.is-map .cap-end:not(:disabled):active { filter: brightness(.85); }
+.cap-play.is-map .cap-side__top { bottom: calc(var(--zeh) * .5 + 1.4svh); }
+.cap-play.is-map .cap-deck { left: calc(var(--zdx) - var(--zex) + var(--zew) / 2); top: calc(var(--zdy) - var(--zey)); width: var(--zdkw); aspect-ratio: 300 / 434; transform: translate(-50%, -54%); }
+
+/* ---------- 내 얼굴 왼쪽 = 완성한 도시를 세워 두는 진열 칸(사용자 2026-12-24 「플레이어 왼편이 너무 비어보이는데」) ---------- */
+.cap-play.is-map .cap-stat.cap-stat--me .cap-stat__win { right: auto; left: calc(var(--ztx) - 50vw + 50%); bottom: calc(var(--zty) + 1.2svh); height: var(--zth2); display: grid; grid-template-columns: 100%; align-items: center; width: var(--ztw2); transform: translateX(-50%); }
+.cap-play.is-map .cap-stat--me .cap-stat__bar { justify-content: space-evenly; align-items: flex-end; gap: 0; width: 100%; }
+.cap-play.is-map .cap-stat.cap-stat--me .cap-stat__bar { --s: min(calc(var(--zth2) * 1.16), calc(var(--ztw2) / 3.05)); }
+.cap-play.is-map .cap-stat.cap-stat--me .cap-stat__bar.is-long { --s: min(calc(var(--zth2) * 1.16), calc(var(--ztw2) / 5.1)); }
+.cap-play.is-map .cap-stat.cap-stat--me .cap-stat__bar i { width: var(--s); }
+.cap-play.is-map .cap-stat.cap-stat--me .cap-stat__bar i:not(.is-on) { background: radial-gradient(circle at 50% 35%, #0A1226, #18284A); box-shadow: inset 0 0 0 max(1.5px, calc(var(--s) * .05)) rgba(176, 141, 73, .5), inset 0 2px 5px rgba(0, 0, 0, .8); }
+.cap-play.is-map .cap-stat .cap-stat__bar i.is-on { position: relative; overflow: hidden; background: linear-gradient(135deg, #FFF0B8, #C08A2C 55%, #F3D47C); box-shadow: 0 0 0 1px #4A3010, 0 3px 5px rgba(0, 0, 0, .7), 0 0 10px 1px rgba(255, 215, 110, .55); }
+.cap-stat__bar i.is-on > img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: cover; border-radius: 50%; }
+.cap-play.is-map .cap-stat--me .cap-stat__who b { bottom: calc(var(--zty) + var(--zth2) + 4.4svh); }
+
+/* ---------- 보험 = 면역: 얼굴이 금빛으로 물들고 빛줄기가 타오름 ---------- */
+.cap-immune { position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: pointer; }
+.cap-stat--me .cap-immune { pointer-events: none; }
+.cap-play.is-map .cap-stat .cap-stat__cash { z-index: 2; }
+.cap-immune::before { content: ""; position: absolute; inset: 5% 8% 6%; border-radius: 50% 50% 0 0 / 40% 40% 0 0; background: radial-gradient(90% 75% at 50% 42%, rgba(255, 220, 110, .04) 30%, rgba(255, 196, 60, .48) 74%, rgba(255, 238, 176, .9)); box-shadow: 0 0 calc(var(--hp) * .1) calc(var(--hp) * .035) rgba(255, 214, 110, .85), inset 0 0 calc(var(--hp) * .09) rgba(255, 246, 206, .95); animation: cap-imm 2.2s ease-in-out infinite; }
+.cap-immune > i { position: absolute; inset: -20% -22% -4%; -webkit-mask: linear-gradient(#000 72%, transparent 97%); mask: linear-gradient(#000 72%, transparent 97%); background: url("../img/capital/lux/immune.webp") center bottom / 100% 100% no-repeat; transform-origin: 50% 100%; animation: cap-imm-rise 2.6s linear infinite; }
+.cap-immune > i + i { scale: -1 1; animation-delay: -1.3s; }
+.cap-immune.is-new { animation: cap-imm-in 900ms ease-out; }
+@keyframes cap-imm { 50% { opacity: .72; } }
+@keyframes cap-imm-rise { 0% { transform: translateY(8%) scaleY(.86); opacity: 0; } 35%, 60% { opacity: .85; } 100% { transform: translateY(-7%) scaleY(1.1); opacity: 0; } }
+@keyframes cap-imm-in { 0% { opacity: 0; filter: brightness(3); } 35% { opacity: 1; filter: brightness(2.4); } 100% { filter: none; } }
+.cj-deflect { position: absolute; translate: -50% -50%; aspect-ratio: 1; background: url("../img/capital/lux/burst.webp") center / contain no-repeat; pointer-events: none; animation: cap-deflect 760ms cubic-bezier(.15, .7, .3, 1) both; }
+@keyframes cap-deflect { 0% { transform: scale(.45); opacity: 0; } 18% { opacity: 1; } 55% { opacity: 1; } 100% { transform: scale(1.25) rotate(8deg); opacity: 0; } }
+
+/* ---------- 주택 = 은 · 호텔 = 금 문장(사용자 2026-12-24 「주택이랑 호텔 부분도 개선」) — 자리는 그대로 메달 오른쪽 위에 나란히 ---------- */
+.cap-play.is-map .cap-bldtok { --b: max(21px, calc(var(--t) * .25)); }
+.cap-play.is-map .cap-bldtok .cap-bldtok__img { filter: none; }
+.cap-play.is-map .cap-bldtok--house .cap-bldtok__img { filter: brightness(1.28); }
+.cap-play.is-map .cap-bldtok__coin:has(.cap-bldtok__img) { box-shadow: 0 2px 4px rgba(0, 0, 0, .75); }
+.cap-play.is-map .cap-bldtok--hotel::before { inset: -22%; }
+
+/* ---------- 말풍선 = 얼굴 왼쪽에서(꼬리는 얼굴 쪽) · 고르는 창은 두 줄 ---------- */
+.cap-play.is-map .cj-say { border-radius: 16px 4px 16px 16px; transform-origin: right center; font-size: clamp(16px, 5vh, 26px); }
+.cap-play.is-map .cj-say.is-me { border-radius: 16px 16px 4px 16px; }
+.cap-play.is-map .cj-tray { grid-template-columns: repeat(4, auto); }
+
+/* ---------- 판이 끝났을 때: GAME SET 띠 · 결과 보기는 두 얼굴을 가리지 않게 오른쪽으로 ---------- */
+.cap-play.is-map .cj-end__go { left: 74%; }
+.cap-play.is-map .cj-end__in { translate: 48vw 0; animation: cap-end-side 2600ms cubic-bezier(.2, .8, .3, 1) both; }   /* 띠가 절반 크기로 줄어 24vw 만큼 */
+@keyframes cap-end-side { 0%, 55% { translate: 0 0; } 100% { translate: 48vw 0; } }
+
+@media (prefers-reduced-motion: reduce) { .cap-play.is-map .cap-stat.is-turn::before, .cap-play.is-map .cj-end__in, .cap-immune::before, .cap-immune > i, .cap-immune.is-new, .cap-play.is-map .cap-end.is-ready:not(:disabled) { animation: none; } }
