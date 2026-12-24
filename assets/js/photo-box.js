@@ -121,15 +121,17 @@ JJ.photoBox = (function () {
     return out;
   }
   const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = () => no(fail("bad_file", "사진을 읽지 못했어요.")); r.readAsDataURL(blob); });
-  async function prepare(file, hash) {
+  // o.heic: HEIC 원본을 바꾸지 않고 그대로 둠(가족 전통 — 화면용 · 목록용만 JPG)
+  async function prepare(file, hash, o = {}) {
     let src = file, im;
     if (isHeic(file)) { try { src = await JJ.knitM.fromHeic(file); } catch (e) { throw fail("bad_file", e.message); } }
     try { im = await decode(src); } catch (e) { throw fail("bad_file", `${file.name}: 사진을 읽지 못했어요. 지원하지 않는 형식이거나 손상된 파일이에요.`); }
     try {
       const view = draw(im, VIEW, 0.86), thumb = draw(im, THUMB, 0.8);
       const out = { name: file.name.slice(0, 150), hash, takenAt: await takenAt(file), w: im.width, h: im.height, view: view.url, thumb: thumb.url };
-      if (OK[src.type] && src.size <= KEEP) { out.type = src.type; out.data = await b64(src); }
-      else { const big = draw(im, BIG, 0.92); out.type = "image/jpeg"; out.data = big.url.split(",")[1]; out.w = big.w; out.h = big.h; }
+      if (o.heic && isHeic(file) && file.size <= KEEP) { out.type = "image/heic"; out.data = await b64(file); }
+      else if (OK[src.type] && src.size <= KEEP) { out.type = src.type; out.data = await b64(src); }
+      else { const big = draw(im, BIG, 0.92); out.type = "image/jpeg"; out.data = big.url.split(",")[1]; out.w = big.w; out.h = big.h; out.reduced = true; }
       return out;
     } finally { if (im.close) im.close(); }
   }
@@ -306,5 +308,5 @@ JJ.photoBox = (function () {
     return { look() { root.querySelectorAll("img[data-lazy-id]:not([data-drive-id])").forEach((el) => io.observe(el)); }, stop: () => io.disconnect() };
   }
 
-  return { takenAt, attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, cells, pct, creep, deleteMs, busy, remove, original, download, thumb, lazy, _mock };
+  return { takenAt, attachCloud, refresh, ready, known, syncState: () => sync, list: () => photos, get, ref, alive, addSource, uses, bytes, drive: () => drive, LOW, add, retry, forget, resumeLeft, dropLeft, stat, cells, pct, creep, deleteMs, busy, remove, original, download, thumb, lazy, prepare, sha, accepts, _mock };
 })();
