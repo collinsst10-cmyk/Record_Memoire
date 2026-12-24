@@ -309,7 +309,7 @@ JJ.cloud = (function () {
       <section class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" aria-describedby="gate-description">
         <div class="gate__brand">
           <p class="gate__names" id="gate-description" lang="en">${JJ.esc(JJ.config.peopleEn.join(" & "))}</p>
-          <h1 class="gate__title" id="gate-title" lang="fr" tabindex="-1">Mémoire</h1>
+          <h1 class="gate__title" id="gate-title" lang="fr" tabindex="-1"><img src="assets/img/brand/memoire-light.svg?v=20261224" alt="Mémoire" width="1474" height="290"></h1>
         </div>
         <div class="gate__auth">
           ${message ? `<p class="gate__msg" role="${messageRole}">${lines}</p>` : ""}
