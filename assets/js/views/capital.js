@@ -222,7 +222,7 @@
     return gs.map((gr) => {
       const size = K().rents(g,gr.color).length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
       const pips = Array.from({ length: size }, (_, i) => `<i${i < have ? ' class="is-on"' : ""}></i>`).join("");
-      const ov = n <= 1 ? 0 : g.economy ? .87 : n === 2 ? 0.52 : n === 3 ? 0.6 : 0.66;   // 여러 장이면 더 겹침
+      const ov = n <= 1 ? 0 : n === 2 ? 0.78 : n === 3 ? 0.82 : 0.85;   // 바짝 겹침 — 장수만 알 수 있게(사용자 2026-12-24 「조금은 좁혀서 · 지면 확보」)
       const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, mine ? "set" : null);   // 상대 세트는 손맛 층의 경고음(warn)
       // 타격감(사용자 2026-12-20 「카드 꺼낼 때 타격감 · 2,3장 쌓이면 팍 파팍」): 새 카드가 놓인 묶음은 장수만큼 세게 — 1장 쿵 · 2장 팍 · 3장부터 파팍
       const fresh = S && S.seen && S.seen.ready && gr.cards.some((id) => !S.seen["f" + seat + ":" + id]);
@@ -328,19 +328,19 @@
   }
 
   // 현황판(사용자 2026-12-20 「상태창 · 몇 달러 · 승리 진행률」 → 2026-12-20 지도판 개편): 네이비 가죽 명판 + 황동 테
-  //  [이름] [보유금액 골드 캡슐(누르면 은행 내역)] [세트 진행 3칸] [n/3] — 상대는 오른쪽에 「손패 카드 그림」(뒷면 아이콘 · 장 수만큼, 글자 숫자 없음)
-  //  지금 차례인 사람의 명판은 황동 테가 은은히 빛남(is-turn). 아바타 동그라미는 뺌.
-  const HAND_ICO = '<svg viewBox="0 0 28 22" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="15" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11" y="2.5" width="11" height="15" rx="1.6" transform="rotate(7 16.5 10)"/></svg>';
+  //  2026-12-24 「가운데 우리 캐릭터 · 서로 마주보게」: 현황판 = 얼굴 액자(capital-hero.css) — 얼굴(내 얼굴을 누르면 말풍선) · 이름 · 세트 · 금화(누르면 은행 내역), 상대는 손패 뒷면 장 수만큼
   function statHtml(g, seat, mine) {
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().modeOf(g).setsToWin;
     const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
     const turn = g.phase === "play" && g.turn && g.turn.seat === seat;
     const on = !mine ? otherOnline() : null;
     const hc = g.handCount[seat];
-    // 상대 손패 = 시안대로 「| 카드 그림 n장」 — 장 수가 바뀌면 숫자가 톡 튐
-    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장"><span class="cap-stat__hico">${HAND_ICO}</span><b>${hc}</b>장</span>`;
+    // 상대 손패 = 뒷면을 장 수만큼 부채로 + 숫자 — 장 수가 바뀌면 숫자가 톡 튐
+    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" style="--hc:${hc}" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장">${Array.from({ length: hc }, (_, i) => `<i style="--d:${i - (hc - 1) / 2}"></i>`).join("")}<b>${hc}</b></span>`;
+    const name = nameOf(g, seat), f = JJ.capitalJuice && JJ.capitalJuice.faceOf(name);
+    const pic = `<span class="cap-hero__pic ${f ? f.cls : ""}${mine ? " is-blue" : ""}">${f ? `<img src="${esc(f.src)}" alt="" draggable="false">` : ""}</span><i class="cap-hero__fr"></i>`;
     return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}${turn ? " is-turn" : ""}">
-      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><b>${esc(nameOf(g, seat))}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
+      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}>${pic}<b>${esc(name)}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${K().balance(g,seat)}"><small>$</small><b>${K().balance(g,seat)}</b></button>
       <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar${need >= 4 ? " is-long" : ""}">${segs}</span><em>${n}<small>/${need}</small></em></span>
       ${guardHtml(g, seat)}${hand}
@@ -1164,18 +1164,14 @@
       }
       return Number(f.style.getPropertyValue("--fit"));
     };
-    // 손패 자리: 왼쪽 기록함 오른쪽 ~ 오른쪽 아래 내 현황판 왼쪽 사이 가운데 — 넓은 화면은 화면 가운데 그대로, 좁으면 그 사이로 비켜 남는 너비만큼 겹침
-    const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand"), box = S.layer.querySelector(".cap-histbox");
-    if (meP && hand && S.layer.classList.contains("is-map")) {
-      const r = meP.getBoundingClientRect(), W = S.layer.clientWidth;
-      const L = box ? box.getBoundingClientRect().right + 16 : 16, R = r.left - 16;
-      if (r.width) {
-        const half = Math.min(W / 2 - L, R - W / 2);   // 화면 가운데 기준으로 양쪽이 들어가는 폭
-        const slots = hand.querySelectorAll(".cap-slot"), cw = slots.length ? slots[0].getBoundingClientRect().width : 0;
-        const wide = half * 2 >= slots.length * cw * 0.94 || half * 2 >= (R - L) * 0.86;   // 가운데에서도 카드가 거의 안 겹치면 화면 가운데
-        hand.style.left = wide ? (W / 2 - half) + "px" : L + "px";
-        hand.style.right = wide ? (W / 2 - half) + "px" : (W - R) + "px";
-        hand.style.setProperty("--hmax", Math.max(160, Math.round(wide ? half * 2 : R - L)) + "px");
+    // 손패 자리: 내 얼굴 액자의 금화 오른쪽 ~ 판 오른쪽 끝 — 모아 쥔 부채, 자리가 모자라면 더 겹침(--hmax)
+    const coin = S.layer.querySelector(".cap-stat--me .cap-stat__cash"), hand = S.layer.querySelector(".cap-hand"), main = hand && hand.parentElement;
+    if (coin && hand && S.layer.classList.contains("is-map")) {
+      const c = coin.getBoundingClientRect(), m = main.getBoundingClientRect();
+      if (c.width) {
+        const sl = hand.querySelector(".cap-slot"), L = c.right - m.left + 14, R = 14 + (sl ? sl.offsetWidth * .3 : 0);   // 오른쪽 = 기울어진 마지막 카드 몫
+        hand.style.left = L + "px"; hand.style.right = R + "px";
+        hand.style.setProperty("--hmax", Math.max(140, Math.round(m.width - L - R)) + "px");
       }
     }
     // 재는 동안은 메달의 튀는 움직임(쿵 · 팍 · 세트 완성 빛)을 멈춤 — 커진 순간을 넘침으로 잘못 재서 메달이 작아지던 문제
@@ -1866,7 +1862,7 @@
   }
   // 차례 남은 시간 (v6.1) — 마지막 5초는 내 차례일 때 째깍 소리
   // 단계 전환 · 중앙은행 장면 그림(assets/img/capital/lux/) — 장기전에서 미리 받아 둠
-  const STAGE_ART=["boom-city","heat-city","stage-boom","stage-heat","rim-boom","rim-heat","bank-hall","vault-open","vault-door","coin"];
+  const STAGE_ART=["boom-city","heat-city","stage-boom","stage-heat","bank-hall","vault-open","vault-door","coin"];
   function stopReserve() {
     if(!S?.reserveNode) return;
     cancelAnimationFrame(S.reserveFrame);

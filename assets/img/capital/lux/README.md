@@ -3,10 +3,11 @@
 힉스필드로 글 설명만 넣어 만든 그림을 잘라 webp 로 줄인 것. 쓰는 곳은 `assets/css/capital-lux.css`(로고 · 문장은 `views/capital.js` · `capital-juice.js`).
 카드 앞면(도시 · 액션 · 돈 · 임대료 · 와일드)은 여기 없음.
 
-- `board` 판 전체(호두나무 틀 + 황동 모서리 + 네이비 가죽) · `panel` 창 · `plate` 네이비 단추/현황판 · `btn` 금 단추 — 모두 9조각(border-image)
+- `board-21` · `board-16` · `board-4` 판 전체(금고 · 도시 · 여행가방 둘레, 휴대폰 가로 · PC · 아이패드 비율), `-boom` · `-heat` 는 호황기 · 과열기, `-field` 는 가운데 네이비 자리 마스크 · `hero` 얼굴 액자 — `capital-hero.css`
+- `panel` 창 · `plate` 네이비 단추/현황판 · `btn` 금 단추 — 모두 9조각(border-image)
 - `ring` 도시 색을 입히는 메달 테(회색 원본) · `ring-gold` 완성 세트 메달 테
 - `end` 턴종료 명판 · `coin` · `coin-blank` 금화 · `token` 색을 입히는 동그란 단추 · `round` 톱니 단추
 - `logo` 제목 · `city-wide` · `city-tall` 대기 화면 · 승패 화면 배경 · `seat` 사람 카드 · `frame` 컴퓨터 상대 테두리 · `crest` 승패 문장
-- 단계 전환: `boom-city` · `heat-city`(전환 배경) · `stage-boom` · `stage-heat`(문장) · `rim-boom` · `rim-heat`(그 뒤 판 틀, board 와 같은 9조각 137px, 가운데는 투명)
+- 단계 전환: `boom-city` · `heat-city`(전환 배경) · `stage-boom` · `stage-heat`(문장)
 - 중앙은행 회수: `bank-hall`(배경) · `vault-open`(열린 금고) · `vault-door`(닫힌 문, 왼쪽 경첩으로 회전)
 - `tray` 덱 상자(안쪽 네이비 벨벳) — 카드 더미는 CSS 로 그림

@@ -693,7 +693,7 @@
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line { color:var(--brass-hi); opacity:1; font-family:Paperlogy,sans-serif; letter-spacing:.13em; }
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::before,
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__line::after { background:var(--brass); }
-.cap-play.is-map[data-stage]:not([data-stage=""]) :is(.cap-stat,.cap-end) { outline:1px solid var(--brass-hi); outline-offset:-2px; }
+.cap-play.is-map[data-stage]:not([data-stage=""]) .cap-end { outline:1px solid var(--brass-hi); outline-offset:-2px; }
 .cap-play.is-map[data-stage]:not([data-stage=""]) .cap-tbl__fr { outline:1px solid var(--brass); }
 
 /* 공개 카드 단독 확대. 양쪽 안전 영역을 대칭으로 남겨 카드 중심을 고정한다. */
@@ -865,9 +865,9 @@
 /* 단계가 바뀐 뒤의 판: 가죽은 그대로 두고 틀만 바뀜 — 호황기 = 흑단 + 황금 모서리, 과열기 = 그을린 쇠 + 달아오른 틈. 카드 뒤는 늘 차분하게 */
 .cap-play.is-map .cap-tbl__rim {
   position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
-  border: calc(var(--fr) * 2.11) solid transparent; border-image: url("../img/capital/lux/rim-boom.webp") 137 stretch; box-sizing: border-box;
+  background: var(--board-1) center / 100% 100% no-repeat;
 }
-.cap-play.is-map .cap-tbl__rim.is-s2 { border-image-source: url("../img/capital/lux/rim-heat.webp"); }
+.cap-play.is-map .cap-tbl__rim.is-s2 { background-image: var(--board-2); }
 .cap-play.is-map[data-tone="1"] .cap-tbl__rim.is-s1, .cap-play.is-map[data-tone="2"] .cap-tbl__rim.is-s2 { opacity: 1; }
 .cap-tbl__embers { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {

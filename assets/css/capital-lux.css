@@ -9,17 +9,7 @@
   --lux-gold-text: linear-gradient(180deg, #FFF3C9, #EBC766 55%, #C6963A);
 }
 
-/* ---------- 판: 호두나무 틀 + 황동 모서리 + 네이비 가죽 (한 장을 9조각으로 — 화면 비율이 달라도 모서리는 그대로) ---------- */
-.cap-play.is-map .cap-tbl__map {
-  inset: 0; border-radius: 0; box-sizing: border-box; background: #1a273b; box-shadow: none;
-  border: calc(var(--fr) * 2.11) solid transparent; border-image: url("../img/capital/lux/board.webp") 137 fill stretch;
-}
-.cap-play.is-map .cap-tbl__map::before, .cap-play.is-map .cap-tbl__fr, .cap-play.is-map .cap-tbl__cn { display: none; }
-/* 가운데로 모이는 조명 — 카드가 놓인 곳을 밝히고 가장자리는 가라앉힘 */
-.cap-play.is-map .cap-tbl::after {
-  content: ""; position: absolute; inset: var(--fr); pointer-events: none;
-  background: radial-gradient(62% 58% at 50% 45%, rgba(120, 160, 220, .13), transparent 70%), radial-gradient(120% 105% at 50% 48%, transparent 58%, rgba(3, 7, 16, .5));
-}
+.cap-play.is-map .cap-tbl__map::before, .cap-play.is-map .cap-tbl__fr, .cap-play.is-map .cap-tbl__cn { display: none; }   /* 판 그림은 capital-hero.css */
 
 /* ---------- 부동산 메달: 도시 색 금속 테(은색 테 그림에 도시 색을 입힘) · 완성 세트 = 월계 금테 ---------- */
 .cap-tok__ring { display: none; }

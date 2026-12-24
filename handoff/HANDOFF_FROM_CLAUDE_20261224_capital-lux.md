@@ -1,7 +1,7 @@
 # 캐피탈 딜 디자인 개편 (v6.16.0)
 
 - 브랜치 claude/project-thread-wy0nvl · 기준 54ad6d0 · 상태 PR 대기 · 서버 배포 필요(아래 「덱 · 공항 · 인프라 3장」)
-- 새 `assets/css/capital-lux.css`(capital-map.css 뒤) + `assets/img/capital/lux/`. 카드 앞면 · 배치 · 규칙은 그대로.
+- 새 `assets/css/capital-lux.css`(capital-map.css 뒤) + `assets/img/capital/lux/`. 도시 · 액션 카드 앞면은 그대로.
 - 되돌리려면 index.html 의 capital-lux.css 한 줄과 로고 · 문장 `<img>`(views/capital.js · capital-juice.js)만 빼면 됨.
 - 시험: check.sh · test-capital · test-capital-bot · test-game-boot 통과, 휴대폰 가로/세로 · 아이패드 가로 · PC 캡처. 실제 기기는 사용자 확인.
 
@@ -16,3 +16,4 @@
 - 인프라 3장 세트, 기본형 4장 · 장기전 5장(`capital-core.js` `INFRA_MORE` · `oldInfra` · `groupRow`). 전에 시작한 판(`infra3` 없음)은 2장 세트 그대로. 새 그림 `utility-03`(컨테이너 항만) · `-04`(고속철도).
 - 인천(가운데 관제탑 터미널) · 하네다(붉은 달 앞 비행기) 새 그림 — 둘이 비슷해 보인다는 사용자 의견.
 - 덱: `lux/tray.webp` 상자 + 남은 장수에 따라 얇아지는 더미(`--dn`).
+- 마주 보는 판(`capital-hero.css`, 마지막에 로드): 얼굴 액자 = `.cap-stat` 그대로 모양만 바꿈 · 판 그림 `lux/board-*` · 말풍선 목소리 `assets/audio/capital/voice/`. AGENTS.md 「CAPITAL 마주 보는 판」 참고.

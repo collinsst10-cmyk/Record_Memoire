@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-wy0nvl | **v6.16.0** 캐피탈 딜 디자인 개편(틀 · 단추 · 메달 테 · 로고 · 대기 · 승패 화면): 인프라 3장 세트(`capital-core.js` + 복사본, 서버 배포 포함) · 새 `capital-lux.css` · `assets/img/capital/lux/` | 54ad6d0 | capital 화면 CSS | handoff/HANDOFF_FROM_CLAUDE_20261224_capital-lux.md |
+| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-wy0nvl | **v6.16.0** 캐피탈 딜 디자인 개편(마주 보는 얼굴 판 `capital-hero.css` · 말풍선 목소리 · 틀 · 단추 · 메달 테 · 로고 · 대기 · 승패 화면): 인프라 3장 세트(`capital-core.js` + 복사본, 서버 배포 포함) · 새 `capital-lux.css` · `assets/img/capital/lux/` | 54ad6d0 | capital 화면 CSS | handoff/HANDOFF_FROM_CLAUDE_20261224_capital-lux.md |
 | Claude | 병합 · 배포 (PR #264, 사용자 2026-12-23 「배포해」) | claude/project-thread-opzvvw | **v6.15.4** 로그인 화면 새 디자인(하늘 풍경 영상 `assets/img/login/`, 만들기 `scripts/login/`) · 구글 로고 버튼(진짜 버튼을 투명하게 겹침): `cloud.js`(renderGate · signIn), `components.css` 「접속 화면」, `tokens.css` · `decor.css` · `calm.css` | 1c58b16 | cloud.js 로그인 화면 부분 | 규칙은 AGENTS.md 「접속 화면」. 실제 로그인 확인은 준호 |
 | Claude | 병합 · 배포 (PR #266, 사용자 2026-12-23 「배포」) | claude/project-thread-ca3byj | **v6.15.3** 캐피탈 딜 「받기」를 누르면 바로 판정 · 고르는 시간 5 → 10초 · 과열기에도 완성 세트 강탈 · 맞교환 불가: `capital-core.js` + 복사본(서버 · Functions 배포 포함) · `test-capital.js` |
 | Claude | 병합 · 배포 (PR #267, 사용자 2026-12-23 「배포」) | claude/project-thread-mb87qc | **v6.15.2** PLAY 휴대폰 한 화면: 놀이 공간 카드 셋이 높이를 나눔(`playroom.*`), 주얼 컬렉터 첫 화면 · 판 고르기 · 규칙 두 쪽 넘기기(`views/jewel.js` · `jewel.css`), 추억 부자 첫 화면(`game.css`), 캐피탈 딜 혼자 하기 얼굴(`capital.css`) | 55ce86d | PR #264(버전 번호 · `index.html`) | 게임이 4개를 넘으면 놀이 공간에 영역을 하나 더. 경기판 배치는 그대로 |

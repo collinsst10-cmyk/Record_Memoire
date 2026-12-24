@@ -175,9 +175,15 @@
     const mine = seat === g.me;
     const l = layer();
     l.querySelectorAll(`.cj-say[data-seat="${seat}"]`).forEach((x) => x.remove());
-    const el = put("cj-say" + (mine ? " is-me" : ""), esc(text), 2600, mine ? `left:${r.left + 8}px;bottom:${innerHeight - r.top + 8}px` : `left:${r.left + 8}px;top:${r.bottom + 8}px`);
+    const el = put("cj-say" + (mine ? " is-me" : ""), esc(text), 2600, `right:${innerWidth - r.left + 4}px;${mine ? `bottom:${innerHeight - r.top - r.height * .4}px` : `top:${r.top + r.height * .45}px`}`);   // 얼굴 왼쪽에서 말함
     if (el) el.dataset.seat = seat;
     sound("pop");
+    if (JJ.capitalSound && JJ.capitalSound.say) JJ.capitalSound.say(voiceOf(g, seat), k);   // 말풍선 읽어 주기(사용자 2026-12-24)
+  }
+  // 목소리: 조안 = 여자 · 준호 = 남자, 컴퓨터 상대는 같은 녹음을 높게 · 낮게
+  function voiceOf(g, seat) {
+    const f = faceOf(g.players[seat] ? g.players[seat].name : ""), m = f && /faces\/(\w+)/.exec(f.src), n = m ? m[1] : "junho";
+    return { joan: ["joan", 1], rabbit: ["joan", 1.3], raccoon: ["junho", 1.25], owl: ["junho", 0.84] }[n] || ["junho", 1];
   }
   function closeTray() { const l = play() && play().querySelector(".cj-tray"); if (l) l.remove(); }
   function openTray() {
@@ -190,7 +196,7 @@
     el.className = "cj-tray"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", "감정 표현");
     el.innerHTML = EMOTES.map((t, i) => `<button type="button" role="menuitem" data-emote="${i}" style="--i:${i}">${esc(t)}</button>`).join("");
     l.appendChild(el);
-    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left))}px`; el.style.top = `${Math.max(8, r.top - el.offsetHeight - 8)}px`;
+    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left + r.width / 2 - el.offsetWidth / 2))}px`; el.style.top = `${Math.max(8, r.top - el.offsetHeight - 8)}px`;
     sound("pick");
   }
   function onDocClick(e) {
@@ -491,6 +497,7 @@
     bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
     see, overHtml, land,
+    faceOf,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
   };
 })();

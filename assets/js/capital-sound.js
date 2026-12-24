@@ -379,9 +379,25 @@
     },
   };
 
+  /* ---------- 말풍선 읽어 주기 (사용자 2026-12-24 「가능하면 그 말풍선을 읽어줘」) ----------
+   * assets/audio/capital/voice/{joan,junho}-{0..7}.mp3 (번호 = capital-juice.js EMOTES 순서), 처음 말할 때 받아 두고 「소리」를 끄면 조용함 */
+  const SAY = {};
+  function say(v, k) {
+    if (!on || !ac()) return;
+    const n = `${v[0]}-${k}`;
+    SAY[n] = SAY[n] || fetch(DIR.replace(/sfx\/$/, "voice/") + n + ".mp3").then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)));
+    SAY[n].then((b) => {
+      if (!on) return;
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = b; src.playbackRate.value = v[1] || 1; g.gain.value = 0.95;
+      src.connect(g).connect(master); src.start(ctx.currentTime + 0.08);
+    }).catch(() => { delete SAY[n]; });
+  }
+
   window.JJ = window.JJ || {};
   JJ.capitalSound = {
-    play, bgm,
+    play, bgm, say,
     on: () => on,
     toggle() { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} if (on) { wake(); play("coin"); } return on; },
   };
