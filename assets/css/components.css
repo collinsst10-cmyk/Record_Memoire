@@ -514,7 +514,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 
 .gate__brand { grid-row: 2; }
 
-.gate__names, .gate__title, .gate__ver { font-family: "Mémoire Serif", var(--font-names); }
+.gate__names, .gate__ver { font-family: "Mémoire Serif", var(--font-names); }
 
 .gate__names {
   font-size: clamp(1.125rem, 1.5vw, 1.625rem);
@@ -524,13 +524,10 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
 }
 
 .gate__title {
-  margin-top: .1em;
-  color: var(--gate-ink);
-  font-size: min(10.5vw, 23vh);
-  font-weight: var(--fw-5);
-  letter-spacing: .01em;
-  line-height: 1.05;
+  margin-top: clamp(1rem, 2.6vh, 1.75rem);
+  line-height: 1;
 }
+.gate__title img { display: block; width: min(40vw, 86vh); height: auto; }
 .gate__title:focus { outline: none; }
 
 .gate__auth {
@@ -616,7 +613,7 @@ body.is-locked :is(.skip-link, .site-header, .site-main, .site-footer, .tabbar, 
     mask-image: linear-gradient(transparent 72%, #000 76%);
   }
   .gate { grid-template-rows: minmax(0, 21fr) auto minmax(0, 1fr) auto; grid-template-rows: 20dvh auto minmax(0, 1fr) 27dvh; }
-  .gate__title { font-size: min(21vw, 13vh); }
+  .gate__title img { width: min(76vw, 48vh); }
   .gate__auth { grid-row: 3; align-self: end; margin-top: var(--sp-4); }
 }
 
