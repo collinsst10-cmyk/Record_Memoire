@@ -65,7 +65,7 @@ var CapitalCore = (function () {
     cityMax: 7,               // 장기전만: 한 사람 판에 놓이는 도시 묶음 수(같은 색 둘째 묶음도 한 칸) — 손에서 놓을 때는 막고, 받은 카드는 판 대신 손패로
   };
 
-  /* ---------- 카드 (기본 112장 · 장기 147장 · 이전 장기 156장) ---------- */
+  /* ---------- 카드 (기본 113장 · 장기 148장 · 인프라를 한 장 더하기 전에 시작한 판 112 · 147장 · 이전 장기 156장) ---------- */
   // 도시 = 색 A~J: 가치 · 보유 장수별 임대료(마지막 칸 = 완성, 그 장수만큼 발행)
   var COLORS = {
     K: {"name":"런던","value":4,"rent":[2,4,7]},
@@ -85,8 +85,8 @@ var CapitalCore = (function () {
   };
   var COLOR_KEYS = 'ABCDEFGHIJ'.split('');
   var MODES = {
-    classic: { size:112, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
-    long: { size:147, setsToWin:5, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
+    classic: { size:113, setsToWin:3, handStart:5, handLimit:8, colors:COLOR_KEYS },
+    long: { size:148, setsToWin:5, handStart:5, handLimit:9, colors:COLOR_KEYS.concat(['K','N']) },
     legacyLong: { size:156, setsToWin:5, handStart:7, handLimit:9, colors:COLOR_KEYS.concat(['K','L','M','N']) }
   };
   MODES.long66 = Object.assign({}, MODES.long, {setsToWin:4});
@@ -96,6 +96,8 @@ var CapitalCore = (function () {
     if(game.economy && !game.economy.draft) return MODES.long66;
     return st.economy || (!st.phase && !st.game) || (st.game && st.game.economy) ? MODES.long : MODES.legacyLong;
   }
+  // 덱 장수 — infra3 표시(인프라 3장)가 없는 판은 인프라를 한 장 더하기 전에 시작한 판
+  function sizeOf(st) { var m = modeOf(st); return m.size - (st.infra3 || m === MODES.legacyLong ? 0 : 1); }
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
   var RENTS = [['GH', 1, 2], ['AB', 1, 2], ['CD', 1, 2], ['IJ', 1, 2], ['EF', 1, 2], ['*', 3, 3]];
   var CASH = [[1, 6], [2, 5], [3, 3], [4, 3], [5, 2], [10, 1]];
@@ -161,6 +163,8 @@ var CapitalCore = (function () {
     actionCopies('steal',3);
     actionCopies('swap',1);
     actionCopies('buyout',1);
+    // 인프라 한 장 더(사용자 2026-12-24 「2장이면 완성되는데 출현빈도를 조금만 높이자」): 덱에 기본형 3장 · 장기전 4장, 세트는 그대로 2장. 맨 끝에 붙여 이전 판의 카드 번호를 지킴
+    add({kind:'prop', color:'J', value:COLORS.J.value, name:COLORS.J.name, extra:true});
     return out;
   })();
   var card = function (id) { return CARDS[id]; };
@@ -199,7 +203,7 @@ var CapitalCore = (function () {
   /* ---------- 새 경기 ---------- */
   function create(players, seed, now, id, mode) {
     var st = {
-      birthdayDraw:true, v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
+      birthdayDraw:true, infra3:true, v: 1, mode: mode === "long" ? "long" : "classic", id: id || ('g' + now.toString(36)), phase: 'first', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
       first: null, deck: [], discard: [], hands: [[], []], bank: [[], []], field: [[], []], guard: [[], []],
       turn: null, pending: null, winner: null, log: [],
@@ -211,7 +215,7 @@ var CapitalCore = (function () {
         recycled:false, remaining:null, history:[], reason:null};
       st.vault = [];
       st.deck = shuffle(st, longDeck());
-    } else st.deck = shuffle(st, CARDS.slice(0,modeOf(st).size).map(function (c) { return c.id; }));
+    } else st.deck = shuffle(st, CARDS.filter(function (c) { return c.id < 112 || c.extra; }).map(function (c) { return c.id; }));
     emit(st, now, 'firstOpen', { shown: RULES.firstShown });
     return st;
   }
@@ -1152,7 +1156,7 @@ var CapitalCore = (function () {
   function publicGame(st, now) {
     var f = st.first, p = st.pending, revealed = f.firstSeat != null, n = RULES.viewLog;
     var out = {
-      birthdayDraw:!!st.birthdayDraw, mode:st.mode || 'classic', deckSize:st.mode ? modeOf(st).size : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
+      birthdayDraw:!!st.birthdayDraw, mode:st.mode || 'classic', deckSize:st.mode ? sizeOf(st) : 110, id: st.id || null, ver: st.ver, phase: st.phase, seq: st.seq,
       players: st.players.map(function (x) { return { name: x.name, email: x.email }; }),
       first: { shown: f.values.length, picks: f.picks.slice(), values: revealed ? f.values.slice() : null, firstSeat: revealed ? f.firstSeat : null },
       handCount: [st.hands[0].length, st.hands[1].length],
@@ -1234,7 +1238,7 @@ var CapitalCore = (function () {
     });
     var seen = {};
     for (var i = 0; i < all.length; i++) { if (seen[all[i]]) return { ok: false, dup: all[i] }; seen[all[i]] = 1; }
-    return { ok: all.length === (st.mode ? modeOf(st).size : 110), n: all.length };
+    return { ok: all.length === (st.mode ? sizeOf(st) : 110), n: all.length };
   }
 
   /* =========================================================

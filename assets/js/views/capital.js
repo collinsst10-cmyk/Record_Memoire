@@ -17,13 +17,13 @@
   const ACT_DESC = { buyout: "완성 세트 인수", steal: "미완성 1장 강탈", swap: "미완성 1장 맞교환", no: "공격 막기", debt: "채권 회수", bday: "생일 축하", draw2: "2장 더 뽑기", double: "렌트와 함께 ×2", house: "완성 세트 +$3", hotel: "완성 세트 +$4", auction: "덱 부동산 입찰", guard: "다음 내 턴 전까지 첫 공격 1회 방어", demolish: "부동산 · 건물 부수기" };
   /* 건물 = 황동 핀 (사용자 2026-12-20 「1번 황동 핀으로」 — 3D 모형은 판과 따로 놀아 뺌)
    * 금빛 황동 동전(CSS) 위에 집 · 호텔 실루엣을 새김(아래 SVG). ChatGPT 그림 assets/img/capital/buildings/pin-house.webp ·
-   * pin-hotel.webp 가 있으면 그것을 씀 — 요청서 프로젝트 파일 capital/buildings/ChatGPT-그림요청-황동핀.md */
+   * pin-hotel.webp 를 쓰다가 새 판에 맞춘 badge-house(은) · badge-hotel(금)로 바꿈(사용자 2026-12-24) */
   const BLD_SVG = {
     house: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 3.6 11.4h2.3V19.6h4.4v-4.6h3.4v4.6h4.4v-8.2h2.3l-3-2.6V5.4h-2.2v1.5z"/></svg>`,
     hotel: `<svg class="cap-bldtok__svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20.2V7.4h12v12.8h-4.3v-3.4h-3.4v3.4zM5 7.4 12 3.6l7 3.8z"/><path class="cap-bldtok__win" d="M8.2 9.4h2v1.7h-2zm5.6 0h2v1.7h-2zm-5.6 3.2h2v1.7h-2zm5.6 0h2v1.7h-2z"/></svg>`,
   };
-  const BLD_IMG = {};
-  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onload = () => { BLD_IMG[k] = im.src; }; im.src = `assets/img/capital/buildings/pin-${k}.webp`; });
+  const BLD_IMG = {};   // 처음부터 그림으로 — 못 받으면 그때만 위 SVG 로
+  ["house", "hotel"].forEach((k) => { const im = new Image(); im.onerror = () => { delete BLD_IMG[k]; }; im.src = BLD_IMG[k] = `assets/img/capital/buildings/badge-${k}.webp`; });
   const bldArt = (k) => BLD_IMG[k] ? `<img class="cap-bldtok__img" src="${BLD_IMG[k]}" alt="" decoding="async" draggable="false">` : BLD_SVG[k];
   const REASON = { rent: "임대료", debt: "채권 회수", bday: "생일 축하", auction: "경매 낙찰" };
 
@@ -222,7 +222,7 @@
     return gs.map((gr) => {
       const size = K().rents(g,gr.color).length, have = Math.min(gr.cards.length, size), n = gr.cards.length;
       const pips = Array.from({ length: size }, (_, i) => `<i${i < have ? ' class="is-on"' : ""}></i>`).join("");
-      const ov = n <= 1 ? 0 : g.economy ? .87 : n === 2 ? 0.52 : n === 3 ? 0.6 : 0.66;   // 여러 장이면 더 겹침
+      const ov = n <= 1 ? 0 : n === 2 ? 0.78 : n === 3 ? 0.82 : 0.85;   // 바짝 겹침 — 장수만 알 수 있게(사용자 2026-12-24 「조금은 좁혀서 · 지면 확보」)
       const won = gr.complete && live("full:" + seat + ":" + gr.id, 1700, mine ? "set" : null);   // 상대 세트는 손맛 층의 경고음(warn)
       // 타격감(사용자 2026-12-20 「카드 꺼낼 때 타격감 · 2,3장 쌓이면 팍 파팍」): 새 카드가 놓인 묶음은 장수만큼 세게 — 1장 쿵 · 2장 팍 · 3장부터 파팍
       const fresh = S && S.seen && S.seen.ready && gr.cards.some((id) => !S.seen["f" + seat + ":" + id]);
@@ -233,7 +233,7 @@
       const tok = (id, i) => {
         const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
-        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
+        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false"><i class="cap-tok__ring" aria-hidden="true"></i>` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
       // 건물 = 황동 핀: 메달 위 테두리에 꽂힘, 지을 때 위에서 「탁」 박히고 금빛 번쩍 (사용자 2026-12-20 「1번 황동 핀으로」)
       const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
@@ -328,19 +328,20 @@
   }
 
   // 현황판(사용자 2026-12-20 「상태창 · 몇 달러 · 승리 진행률」 → 2026-12-20 지도판 개편): 네이비 가죽 명판 + 황동 테
-  //  [이름] [보유금액 골드 캡슐(누르면 은행 내역)] [세트 진행 3칸] [n/3] — 상대는 오른쪽에 「손패 카드 그림」(뒷면 아이콘 · 장 수만큼, 글자 숫자 없음)
-  //  지금 차례인 사람의 명판은 황동 테가 은은히 빛남(is-turn). 아바타 동그라미는 뺌.
-  const HAND_ICO = '<svg viewBox="0 0 28 22" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="15" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11" y="2.5" width="11" height="15" rx="1.6" transform="rotate(7 16.5 10)"/></svg>';
+  //  2026-12-24 「가운데 우리 캐릭터 · 서로 마주보게」: 현황판 = 얼굴 액자(capital-hero.css) — 얼굴(내 얼굴을 누르면 말풍선) · 이름 · 세트 · 금화(누르면 은행 내역), 상대는 손패 뒷면 장 수만큼
   function statHtml(g, seat, mine) {
     const ids = g.bank[seat], n = g.sets[seat].length, need = K().modeOf(g).setsToWin;
-    const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
+    // 완성 세트 칸 = 그 도시 그림이 든 금화(내 것은 판에 파 놓은 진열 칸 안에 크게)
+    const segs = Array.from({ length: need }, (_, i) => `<i class="${i < n ? "is-on" : ""}">${i < n ? `<img src="${esc(CC().cover(g.sets[seat][i]))}" alt="" draggable="false">` : ""}</i>`).join("");
     const turn = g.phase === "play" && g.turn && g.turn.seat === seat;
     const on = !mine ? otherOnline() : null;
     const hc = g.handCount[seat];
-    // 상대 손패 = 시안대로 「| 카드 그림 n장」 — 장 수가 바뀌면 숫자가 톡 튐
-    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장"><span class="cap-stat__hico">${HAND_ICO}</span><b>${hc}</b>장</span>`;
+    // 상대 손패 = 뒷면을 장 수만큼 부채로 + 숫자 — 장 수가 바뀌면 숫자가 톡 튐
+    const hand = mine ? "" : `<span class="cap-stat__hand${live("ohc:" + seat + ":" + hc, 650) ? " is-bump" : ""}" style="--hc:${hc}" role="img" aria-label="${esc(nameOf(g, seat))} 손패 ${hc}장">${Array.from({ length: hc }, (_, i) => `<i style="--d:${i - (hc - 1) / 2}"></i>`).join("")}<b>${hc}</b></span>`;
+    const name = nameOf(g, seat), f = JJ.capitalJuice && JJ.capitalJuice.faceOf(name);
+    const pic = `<span class="cap-hero__pic ${f ? f.cls : ""}${mine ? " is-blue" : ""}">${f ? `<img src="${esc(f.src)}" alt="" draggable="false">` : ""}</span><i class="cap-hero__fr"></i>`;
     return `<div class="cap-stat ${mine ? "cap-stat--me" : "cap-stat--op"}${n >= need - 1 && n < need ? " is-close" : ""}${turn ? " is-turn" : ""}">
-      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}><b>${esc(nameOf(g, seat))}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
+      <span class="cap-stat__who"${mine && g.phase !== "over" && JJ.capitalJuice ? JJ.capitalJuice.avatarAttr : ""}>${pic}<b>${esc(name)}</b>${on == null ? "" : `<i class="cap-stat__on${on ? " is-on" : ""}" title="${on ? "접속 중" : "자리 비움"}"></i>`}</span>
       <button class="cap-bank cap-stat__cash" type="button" data-bank="${seat}" aria-label="가진 돈 $${K().balance(g,seat)}"><small>$</small><b>${K().balance(g,seat)}</b></button>
       <span class="cap-stat__win" role="img" aria-label="승리까지 완성 세트 ${n}/${need}"><span class="cap-stat__bar${need >= 4 ? " is-long" : ""}">${segs}</span><em>${n}<small>/${need}</small></em></span>
       ${guardHtml(g, seat)}${hand}
@@ -351,7 +352,8 @@
   function guardHtml(g, seat) {
     const ids = (g.guard && g.guard[seat]) || [];
     if (!ids.length) return "";
-    return `<button class="cap-stat__guard${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}" aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요">${ICON.umbrella}</button>`;
+    // 면역(사용자 2026-12-24 「우산보다 플레이어 부분에 … 면역 느낌」): 얼굴이 금빛으로 물들고 빛줄기가 타오름. 상대 얼굴을 누르면 보험 카드(내 얼굴은 말풍선)
+    return `<button class="cap-immune${live("grd:" + seat + ":" + ids[0], 900) ? " is-new" : ""}" type="button" data-guard="${ids[0]}"${seat === g.me ? ' tabindex="-1"' : ""} aria-label="${esc(nameOf(g, seat))} 보험 깔림 — 다음 내 턴 전까지 첫 공격을 한 번 막아요"><i></i><i></i></button>`;
   }
 
   /* ---------- 글자 알림(연출 이벤트 → 한 줄) ---------- */
@@ -413,9 +415,17 @@
     return out;
   }
   // 기록 수납함(지도판 개편): 왼쪽 나무 틀 안 · 게임판 세로 가운데, 최근 4장(낮은 화면 3장) 위가 가장 최근 · 번호 배지. 맨 아래 「전체 기록」
+  //   그림 = 카드 전체가 아니라 그림만 네모 칸에(사용자 2026-12-24 「다른 상업용 게임 잘한거」 — 하스스톤식). 은행에 넣은 카드 = 금화 + 금액, 임대료 = 도시 그림 + 작은 금화
+  function histPic(e) {
+    const C = JJ.capitalCards, c = card(e.card);
+    if (e.type === "bank" || c.kind === "cash") return `<s class="is-coin"><b>$${c.value}</b></s>`;
+    const d = c.kind === "prop" || c.kind === "action" ? C.design(K(), e.card).asset : null;
+    const k = e.color || (c.colors && c.colors !== "*" ? c.colors[0] : null);
+    const src = d || (k ? C.cover(k) : null);
+    return `${src ? `<img src="${src}" alt="" draggable="false">` : `<s class="is-coin"></s>`}${c.kind === "rent" ? `<i class="cap-hist__rent"></i>` : ""}`;
+  }
   function histHtml(g) {
-    // 썸네일 = 카드 그림 부분만 정사각에 가깝게(번호 배지가 카드 금액과 겹치지 않게 — 사용자 2026-12-20 「순서랑 카드 달러랑 다 겹치고」)
-    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 4).map((e, i) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${face(e.card, { tag: "span", cls: "cap-card--hist", color: e.color })}</span></li>`).join("")}</ol>
+    return `<div class="cap-histbox"><ol class="cap-hist" aria-label="최근에 낸 카드">${histItems(g).slice(0, 3).map((e) => `<li class="${e.seat === g.me ? "is-me" : "is-op"}" data-hist="${e.seq}"><span class="cap-hist__pic">${histPic(e)}</span></li>`).join("")}</ol>
       <button class="cap-histbox__all" type="button" data-hist-all aria-label="전체 기록 보기"><i></i><i></i><i></i></button></div>`;
   }
 
@@ -469,7 +479,7 @@
     const ppl = (JJ.config && JJ.config.people) || [];
     const face = (name) => (ppl[0] && name.indexOf(ppl[0]) >= 0 ? "junho" : ppl[1] && name.indexOf(ppl[1]) >= 0 ? "joan" : "");
     const seat = (name, cls, state, x, mine) => `<div class="cap-seat ${cls}">
-        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
+        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i><b class="cap-seat__bar">${esc(name)}</b>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
         <b class="cap-seat__name">${esc(name)}</b>
         <span class="cap-seat__st">${state}</span>
         ${winsHtml(x)}
@@ -495,6 +505,8 @@
     return { k: "", t: "", b: "" };
   }
 
+  // 제목 그림(v6.16.0 · 힉스필드) — 대기 · 로딩 화면 공통
+  const LOGO = `<img class="cap-logo" src="assets/img/capital/lux/logo.webp" width="1000" height="539" alt="CAPITAL DEAL" decoding="async">`;
   /* ---------- 로비 ---------- */
   const modeKey = "jj.capital.matchMode";
   function selectedMode() {
@@ -525,7 +537,7 @@
     const btn = live ? `<div class="cap-row"><button class="btn cap-go" type="button" data-open-play>이어서 하기</button><button class="btn cap-go cap-go--ghost" type="button" data-solo-start>새로 시작</button></div>`
       : `<button class="btn cap-go" type="button" data-solo-start>시작</button>`;
     return `<div class="cap-lobby"><div class="cap-table cap-match cap-solo">
-        <p class="cap-table__state" role="status">${live ? "하던 판이 있어요" : "누구와 둘까요?"}</p>
+        ${LOGO}<p class="cap-table__state" role="status">${live ? "하던 판이 있어요" : "누구와 둘까요?"}</p>
         <div class="cap-seats cap-foes" role="group" aria-label="컴퓨터 상대">${seats}</div>
         <div class="cap-match__body">${mode}${btn}</div></div>
       <div class="cap-lobby__foot"><div class="cap-lobby__row"><a class="cap-demo-link is-tab" href="#/play"><span aria-hidden="true">‹</span> 둘이 하기</a><a class="cap-demo-link" href="#/play/demo">둘러보기 판 <span aria-hidden="true">›</span></a></div></div></div>`;
@@ -551,7 +563,7 @@
     // 5초가 넘으면 서버(Apps Script)가 깨어나는 중이라는 한 줄이 이어서 나타남 — CSS 지연만, 진행률은 지어내지 않음
     if (!rv) return `<div class="cap-lobby"><div class="cap-table is-loading" role="status" aria-live="polite"><div class="cap-load">
         <span class="cap-load__deck" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<span class="cap-back cap-load__c" style="--i:${i}"></span>`).join("")}</span>
-        <p class="cap-load__brand">MÉMOIRE <i>CAPITAL</i></p>
+        ${LOGO}
         <p class="cap-load__msg">테이블을 준비하고 있어요<span class="cap-load__dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
         <p class="cap-load__slow">처음 열 때는 서버가 깨어나느라 몇 초 더 걸려요</p>
       </div></div>${emuBar}</div>`;
@@ -561,6 +573,7 @@
     const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
     return `<div class="cap-lobby">
       <div class="cap-table cap-match" data-state="${m.k}">
+        ${LOGO}
         <p class="cap-table__state" role="status" aria-live="polite">${esc(m.t)}</p>
         ${seatsHtml(r)}
         <div class="cap-match__body">${modeBar(r)}${m.b}</div>
@@ -660,7 +673,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i>` : ""}
+        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
         <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -675,7 +688,7 @@
       <div class="cap-side">
         <span class="cap-side__top">${lamps}${clk}</span>
         ${endBtn(g, myTurn && !p)}${fuse}
-        <span class="cap-deck cap-pile" data-deck aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
+        <span class="cap-deck cap-pile${g.deckCount ? "" : " is-empty"}" data-deck style="--dk:${g.deckCount ? Math.max(1, Math.min(5, Math.ceil(5 * g.deckCount / (g.deckSize || 110)))) : 0}" aria-label="덱 ${g.deckCount}장 남음"><span class="cap-deck__ico">${DECK_ICO}</span><span class="cap-deck__n">덱 <b>${g.deckCount}</b>장</span></span>
         ${S.discard ? `<button class="cap-end2" type="button" data-discard-cancel>버리기 취소</button>` : ""}
         <ol class="cap-log sr-only" aria-live="polite">${log.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       </div>
@@ -1161,18 +1174,14 @@
       }
       return Number(f.style.getPropertyValue("--fit"));
     };
-    // 손패 자리: 왼쪽 기록함 오른쪽 ~ 오른쪽 아래 내 현황판 왼쪽 사이 가운데 — 넓은 화면은 화면 가운데 그대로, 좁으면 그 사이로 비켜 남는 너비만큼 겹침
-    const meP = S.layer.querySelector(".cap-stat--me"), hand = S.layer.querySelector(".cap-hand"), box = S.layer.querySelector(".cap-histbox");
-    if (meP && hand && S.layer.classList.contains("is-map")) {
-      const r = meP.getBoundingClientRect(), W = S.layer.clientWidth;
-      const L = box ? box.getBoundingClientRect().right + 16 : 16, R = r.left - 16;
-      if (r.width) {
-        const half = Math.min(W / 2 - L, R - W / 2);   // 화면 가운데 기준으로 양쪽이 들어가는 폭
-        const slots = hand.querySelectorAll(".cap-slot"), cw = slots.length ? slots[0].getBoundingClientRect().width : 0;
-        const wide = half * 2 >= slots.length * cw * 0.94 || half * 2 >= (R - L) * 0.86;   // 가운데에서도 카드가 거의 안 겹치면 화면 가운데
-        hand.style.left = wide ? (W / 2 - half) + "px" : L + "px";
-        hand.style.right = wide ? (W / 2 - half) + "px" : (W - R) + "px";
-        hand.style.setProperty("--hmax", Math.max(160, Math.round(wide ? half * 2 : R - L)) + "px");
+    // 손패 자리: 내 얼굴 액자의 금화 오른쪽 ~ 판 오른쪽 끝 — 모아 쥔 부채, 자리가 모자라면 더 겹침(--hmax)
+    const coin = S.layer.querySelector(".cap-stat--me .cap-stat__cash"), hand = S.layer.querySelector(".cap-hand"), main = hand && hand.parentElement;
+    if (coin && hand && S.layer.classList.contains("is-map")) {
+      const c = coin.getBoundingClientRect(), m = main.getBoundingClientRect();
+      if (c.width) {
+        const sl = hand.querySelector(".cap-slot"), L = c.right - m.left + 14, R = 14 + (sl ? sl.offsetWidth * .3 : 0);   // 오른쪽 = 기울어진 마지막 카드 몫
+        hand.style.left = L + "px"; hand.style.right = R + "px";
+        hand.style.setProperty("--hmax", Math.max(140, Math.round(m.width - L - R)) + "px");
       }
     }
     // 재는 동안은 메달의 튀는 움직임(쿵 · 팍 · 세트 완성 빛)을 멈춤 — 커진 순간을 넘침으로 잘못 재서 메달이 작아지던 문제
@@ -1517,7 +1526,7 @@
     const want = !!(g && S.open);
     document.documentElement.classList.toggle("is-capital-play", want);
     if (!want) { stopReserve(); if (S.layer) { S.layer.remove(); S.layer = null; } return; }
-    if (g.economy && !S.bankArt) { S.bankArt=new Image(); S.bankArt.src=BANK_ART; S.cityArt=["boom","heat"].map((k)=>{ const im=new Image(); im.src=`assets/img/capital/board/city-${k}.webp`; return im; }); }
+    if (g.economy && !S.bankArt) { S.bankArt=STAGE_ART.map((k)=>{ const im=new Image(); im.src=`assets/img/capital/lux/${k}.webp`; return im; }); }
     if (!S.layer) {
       S.layer = document.createElement("div");
       S.layer.className = "cap-play is-map";
@@ -1543,6 +1552,7 @@
     else if (S.tone==null || (S.stageQ==null && !S.stageNode)) S.tone=g.economy.stage;
     S.layer.dataset.tone=S.tone==null ? "" : String(S.tone);
     if (g.economy && JJ.capitalAura) JJ.capitalAura.run(S.layer);
+    if (g.economy && JJ.capitalFx) JJ.capitalFx.ambient(S.layer);
     S.layer.classList.toggle("is-aim", !!S.aim);
     const fl = flipFirst();
     morph(S.layer.querySelector(".cap-play__main"), playHtml());
@@ -1571,13 +1581,26 @@
     const node=S.stageNode=document.createElement("div");
     node.className="cap-stagefx is-s"+stage;
     node.setAttribute("role","status");
-    const name=["성장기","호황기","과열기"][stage];
-    // 무엇이 달라졌는지 두 줄
-    node.innerHTML=`${stage ? "<u></u>" : ""}<b>${name}</b>${stage ? `<p>${stageLines(stage).reverse().map((x)=>`<span>${x}</span>`).join("")}</p>` : ""}`;
+    const name=["성장기","호황기","과열기"][stage], kind=stage===2?"heat":"boom";
+    // 도시(뒤) → 빛 → 문장이 내려꽂히며 불꽃 → 단계 이름 → 무엇이 달라졌는지 두 줄
+    node.innerHTML=`${stage ? `<u></u><i class="cap-stagefx__light"></i><i class="cap-stagefx__flash"></i><img class="cap-stagefx__crest" src="assets/img/capital/lux/stage-${kind}.webp" alt="">` : ""}<b>${name}</b>${stage ? `<p>${stageLines(stage).reverse().map((x)=>`<span>${x}</span>`).join("")}</p>` : ""}`;
     S.layer.appendChild(node);
     S.layer.classList.add("is-staging");   // 판 가운데 단계 글자를 잠시 숨겨 큰 글자와 겹치지 않게(사용자 「배경 과열기랑 등장 과열기랑 겹친다」)
-    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); if (JJ.capitalAura) JJ.capitalAura.run(S.layer); },reduced?0:700);
-    S.stageT2=setTimeout(()=>{ if(S!==state) return; node.remove(); if(S.stageNode===node) { S.stageNode=null; S.layer?.classList.remove("is-staging"); draftIn(); } },reduced?2400:3400);
+    if (stage) {
+      snd("reserveBell");
+      if (JJ.capitalFx) JJ.capitalFx.burst(node, kind, { at: 640, y: 0.3 });
+      if (!reduced) setTimeout(()=>{ if(S===state && node.isConnected){ snd("reserveMetal"); snd("land"); try { if (navigator.vibrate) navigator.vibrate(stage===2?[40,40,60]:30); } catch (e) {} } }, 620);
+    }
+    S.stageT1=setTimeout(()=>{ if(S!==state || !S.layer) return; S.tone=stage; S.layer.dataset.tone=String(stage); if (JJ.capitalAura) JJ.capitalAura.run(S.layer); if (JJ.capitalFx) JJ.capitalFx.ambient(S.layer); },reduced?0:700);
+    S.stageT2=setTimeout(()=>{
+      if(S!==state) return;
+      node.remove();
+      if(S.stageNode!==node) return;
+      S.stageNode=null; S.layer?.classList.remove("is-staging");
+      // 판이 드러나는 순간 새 틀이 한 번 환하게 달아오름
+      if (stage && !reduced) S.layer?.querySelector(".cap-tbl__rim.is-s"+stage)?.animate([{ filter:"brightness(2.4)" },{ filter:"brightness(1)" }],{ duration:1100, easing:"ease-out" });
+      draftIn();
+    },reduced?2400:3400);
   }
   // 드로우 3장 중 2장 고르기 연출 (사용자 2026-12-21 「드로우할 때 카드 3장이 나오고 2장 선택인데 이펙트가 있음 좋겠다」)
   // 펼쳐짐: 고르기 창이 보이는 순간 덱에서 한 장씩 날아와 자리에 앉음(뒤집기 · 돌기 없음, 상대 화면은 뒷면 그대로).
@@ -1597,29 +1620,44 @@
     slots.forEach((el,i)=>{
       const r=el.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
       if(!r.width || !w) return;
-      const delay=90+i*150, dur=620;
+      const own=el.classList.contains("cap-card"), delay=90+i*230, dur=own?920:620;
       const x0=d.left+d.width/2-w/2, y0=d.top+d.height/2-h/2, x1=r.left+r.width/2-w/2, y1=r.top+r.height/2-h/2;
       const k0=Math.max(.2,Math.min(1,d.width/w));
-      // 사용자 2026-12-21 「날라오는 것만 해도 충분 · 날라와서 또 한 바퀴 도니깐 별로」 — 뒤집기 · 돌기 없이 앞면(상대는 뒷면) 그대로 날아와 앉음
+      // 사용자 2026-12-21 「날라오는 것만 해도 충분 · 날라와서 또 한 바퀴 도니깐 별로」 — 앉은 뒤에는 돌지 않음.
+      // 2026-12-24 「하스스톤 처럼」 — 내 카드는 덱에서 뒷면으로 나와 날아오는 길에 한 번만 뒤집히며 크게 다가왔다가 자리에 탁 내려앉음(상대 것은 뒷면 그대로)
       const fly=document.createElement("div");
       fly.className="cap-dealfly";
       Object.assign(fly.style,{width:w+"px",height:h+"px"});
       const f=el.cloneNode(true);
       f.removeAttribute("data-offer"); f.style.setProperty("--ch",h+"px");
+      if(own){
+        fly.classList.add("is-show"); fly.style.transform="scale(0)";
+        f.classList.add("cap-dealfly__front"); f.insertAdjacentHTML("beforeend",'<i class="cap-dealfly__gloss" aria-hidden="true"><b></b></i>');
+        fly.innerHTML=back("cap-dealfly__back");
+      }
       fly.appendChild(f);
       S.layer.appendChild(fly);
-      const T=(t,up,k)=>`translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px) scale(${k.toFixed(3)})`;
-      const an=fly.animate([
+      const T=(t,up,k,ry,rz,rx)=>`translate(${(x0+(x1-x0)*t).toFixed(1)}px, ${(y0+(y1-y0)*t-up).toFixed(1)}px)${own?" perspective(1100px)":""} scale(${k.toFixed(3)})${own?` rotateX(${rx||0}deg) rotateY(${ry}deg) rotate(${rz}deg)`:""}`;
+      const an=own?fly.animate([
+        {transform:T(0,0,k0,180,0),easing:"ease-out"},
+        {transform:T(.05,8,k0*1.06,180,2),offset:.09,easing:"cubic-bezier(.4,0,.6,.6)"},
+        {transform:T(.5,h*.16,(k0+1.2)/2,96,6,12),offset:.36,easing:"cubic-bezier(.25,.5,.3,1)"},
+        {transform:T(1,h*.07,1.2,0,-2,6),offset:.68,easing:"cubic-bezier(.6,0,.9,.6)"},
+        {transform:T(1,-2,.97,0,.5),offset:.86,easing:"ease-out"},
+        {transform:T(1,0,1,0,0)}
+      ],{duration:dur,delay,fill:"forwards"}):fly.animate([
         {transform:T(0,0,k0),opacity:0},
         {transform:T(.05,6,k0),opacity:1,offset:.1,easing:"cubic-bezier(.3,.5,.4,1)"},
         {transform:T(.6,h*.12,(k0+1)/2+.04),offset:.55,easing:"cubic-bezier(.3,.6,.4,1)"},
         {transform:T(1,0,1)}
       ],{duration:dur,delay,fill:"both"});
+      if(own) f.querySelector(".cap-dealfly__gloss b").animate([{transform:"translateX(-140%) skewX(-18deg)"},{transform:"translateX(-140%) skewX(-18deg)",offset:.5},{transform:"translateX(260%) skewX(-18deg)"}],{duration:dur,delay,fill:"both"});
       deck.animate([{transform:"none"},{transform:"translateY(-3px) scale(1.06)",offset:.35},{transform:"none"}],{duration:240,delay:delay+20,easing:"ease-out"});
       el.animate([{opacity:0},{opacity:0}],{duration:delay+dur});
       setTimeout(()=>snd("whoosh"),delay+dur*.15);
-      setTimeout(()=>snd("land"),delay+dur*.9);
-      an.onfinish=an.oncancel=()=>fly.remove();
+      setTimeout(()=>snd("land"),delay+dur*(own?.84:.9));
+      an.onfinish=()=>{ fly.remove(); if(own && el.isConnected && JJ.capitalJuice && JJ.capitalJuice.land) JJ.capitalJuice.land(el.getBoundingClientRect()); };
+      an.oncancel=()=>fly.remove();
     });
   }
   // 고른 순간: 카드가 번쩍이며 금빛 고리 두 겹과 불꽃 12개가 사방으로 퍼짐(사용자 「카드 선택했을 때 효과를 더 화려하게」)
@@ -1665,10 +1703,14 @@
     if (!deck || !cards.length) return;
     const d = deck.getBoundingClientRect();
     const lite = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+    // 하스스톤처럼(사용자 2026-12-24): 차례에 받는 카드(3장까지)는 화면 앞으로 크게 다가와 앞면을 보여 준 뒤 손패로 꽂힘 — showIn 이 맡음.
+    // 첫 패(4장 이상) · 고르기 창에서 고른 카드 · 저사양은 예전처럼 바로 손패로.
+    if (!lite && cards.length <= 3 && !(S.draftFrom && Date.now() - S.draftFrom.t < 8000)) { showIn(deck, cards); return; }
     const gap = cards.length > 3 ? 150 : 220, dur = lite ? 560 : 880;
     const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
     const from = S.draftFrom && Date.now() - S.draftFrom.t < 8000 ? S.draftFrom.rects : null;   // 고르기 창에서 고른 카드(draftOut)
     S.draftFrom = null;
+    if (from) part(S.layer, 260);
     // 선공 대결 화면(두 얼굴 · 약 2초)이 떠 있는 동안은 첫 패를 돌리지 않음 — 겹쳐서 날아오던 것(v6.8)
     const rv = G().log.find((e) => e.type === "firstReveal"), hold = rv ? Math.min(2300, Math.max(0, rv.t + 2300 - serverNow())) : 0;
     cards.forEach((el, i) => {
@@ -1746,8 +1788,91 @@
       an.oncancel = () => { fly.remove(); if (shade) shade.remove(); };
     });
   }
+  // 손패가 비켜 주기: 새 카드가 없던 때의 자리(가운데 모임)에서 지금 자리로 — 새 카드가 꽂히기 직전에
+  function part(layer, delay) {
+    const slots = Array.from(layer.querySelectorAll(".cap-hand .cap-slot")), runs = [];
+    const mid = slots.map((x) => { const r = x.getBoundingClientRect(); return r.left + r.width / 2; });
+    const old = slots.map((x, i) => i).filter((i) => !slots[i].querySelector(".is-drawn"));
+    if (slots.length < 2 || !old.length) return runs;
+    const step = (mid[mid.length - 1] - mid[0]) / (mid.length - 1), c = (mid[0] + mid[mid.length - 1]) / 2;
+    old.forEach((i, j) => {
+      const dx = c + (j - (old.length - 1) / 2) * step - mid[i];
+      if (Math.abs(dx) > 1) runs.push(slots[i].animate([{ translate: dx.toFixed(1) + "px 0" }, { translate: "0 0" }], { duration: 380, delay, easing: "cubic-bezier(.3, 0, .2, 1)", fill: "backwards" }));
+    });
+    return runs;
+  }
+  // 받은 카드 보여 주기 (사용자 2026-12-24 「덱에서 카드 날라오는건 하스스톤 처럼」):
+  // 덱에서 뒷면으로 미끄러져 나와 → 뒤집히며 화면 오른쪽 앞으로 크게 다가옴 → 잠깐 멈춰 읽을 시간 → 휙 줄어들며 손패에 꽂힘.
+  // 원래 있던 손패는 가운데로 모여 있다가 카드가 꽂히기 직전에 옆으로 비켜 자리를 만듦. 화면을 누르면 남은 연출이 빨리 끝남(기다리게 하지 않음).
+  function showIn(deck, cards) {
+    const d = deck.getBoundingClientRect(), L = S.layer.getBoundingClientRect(), layer = S.layer;
+    const DUR = 1500, GAP = 760, HOLD = 0.62, k = cards.length, runs = [];
+    const tilt = (node) => { try { const m = new DOMMatrix(getComputedStyle(node).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; } catch (e) { return 0; } };
+    const start = 100;
+    runs.push(...part(layer, start + DUR * (HOLD + 0.06)));
+    cards.forEach((el, i) => {
+      const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+      if (!r.width || !w) return;
+      const delay = start + i * GAP, rot = tilt(el.closest(".cap-slot") || el);
+      // 크게 보일 때 또렷하도록 처음부터 큰 크기로 그리고 줄여서 씀
+      const H = Math.min(L.height * 0.66, L.width * 0.6, 460), W = H * w / h, kH = h / H, k0 = Math.max(0.12, d.width / W);
+      const P0 = [d.left + d.width / 2 - W / 2, d.top + d.height / 2 - H / 2];
+      const P1 = [r.left + r.width / 2 - W / 2, r.top + r.height / 2 - H / 2];
+      const V = [L.left + L.width * 0.69 - W / 2, L.top + L.height * 0.45 - H / 2];
+      const fly = document.createElement("div"), shade = document.createElement("i"), glow = document.createElement("i");
+      fly.className = "cap-dealfly is-show"; shade.className = "cap-dealshade"; glow.className = "cap-dealglow";
+      [fly, shade, glow].forEach((x) => Object.assign(x.style, { width: W + "px", height: H + "px" }));
+      const face = el.cloneNode(true);
+      face.classList.remove("is-drawn"); face.classList.add("cap-dealfly__front"); face.setAttribute("aria-hidden", "true");
+      face.style.setProperty("--ch", H + "px"); face.style.setProperty("--cw", W + "px");
+      face.insertAdjacentHTML("beforeend", '<i class="cap-dealfly__gloss" aria-hidden="true"><b></b></i>');
+      fly.innerHTML = back("cap-dealfly__back");
+      fly.appendChild(face);
+      layer.append(shade, glow, fly);
+      const T = (p, s, ry, rz, rx) => `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) perspective(1100px) scale(${s.toFixed(3)}) rotateX(${rx || 0}deg) rotateY(${ry}deg) rotate(${rz.toFixed(1)}deg)`;
+      const mix = (a, b, t, up) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - (up || 0)];
+      const opt = { duration: DUR, delay, fill: "both" };
+      fly.style.transform = "scale(0)";   // 차례가 올 때까지 안 보임. 투명도를 움직이면 앞뒤 면이 납작해져 뒷면이 안 보이므로 쓰지 않음
+      const an = fly.animate([
+        { transform: T(P0, k0, 180, 0), easing: "ease-out" },
+        { transform: T(mix(P0, V, 0.04), k0 * 1.05, 180, 2), offset: 0.05, easing: "cubic-bezier(.35, 0, .6, .6)" },
+        { transform: T(mix(P0, V, 0.5, H * 0.05), (k0 + 1) * 0.5, 100, 5, 10), offset: 0.17, easing: "cubic-bezier(.3, .5, .3, 1)" },
+        { transform: T(V, 1.03, 0, -1.5), offset: 0.33, easing: "ease-out" },
+        { transform: T(V, 1, 0, 0), offset: 0.4, easing: "linear" },
+        { transform: T([V[0], V[1] - 3], 1.012, -5, 0), offset: HOLD, easing: "cubic-bezier(.5, 0, .85, .55)" },
+        { transform: T(mix(V, P1, 0.55, H * 0.07), (1 + kH) * 0.5, 0, rot + 7, 14), offset: 0.8, easing: "cubic-bezier(.3, .35, .5, 1)" },
+        { transform: T([P1[0], P1[1] + 3], kH * 0.95, 0, rot - 1), offset: 0.93, easing: "ease-out" },
+        { transform: T(P1, kH, 0, rot) },
+      ], { duration: DUR, delay, fill: "forwards" });
+      const sh = (p, s, o, off) => ({ transform: `translate(${p[0].toFixed(1)}px, ${(p[1] + off).toFixed(1)}px) scale(${s.toFixed(3)})`, opacity: o });
+      const sa = shade.animate([
+        sh(P0, k0, 0, 2), { ...sh(V, 1.14, 0.75, H * 0.07), offset: 0.35 }, { ...sh(V, 1.14, 0.75, H * 0.07), offset: HOLD, easing: "ease-in" }, { ...sh(P1, kH, 0.4, 4), offset: 0.93 }, sh(P1, kH, 0, 2),
+      ], opt);
+      const at = sh(V, 1, 0, 0).transform;
+      const ga = glow.animate([{ transform: at + " scale(.6)", opacity: 0 }, { transform: at + " scale(.7)", opacity: 0, offset: 0.24 }, { transform: at + " scale(1.12)", opacity: 1, offset: 0.36 }, { transform: at, opacity: 0.6, offset: HOLD }, { transform: at + " scale(.8)", opacity: 0, offset: HOLD + 0.09 }, { transform: at, opacity: 0 }], opt);
+      const la = face.querySelector(".cap-dealfly__gloss b").animate([{ transform: "translateX(-140%) skewX(-18deg)" }, { transform: "translateX(-140%) skewX(-18deg)", offset: 0.32 }, { transform: "translateX(260%) skewX(-18deg)", offset: 0.58 }, { transform: "translateX(260%) skewX(-18deg)" }], opt);
+      const da = deck.animate([{ transform: "none" }, { transform: "translateY(-3px) scale(1.06)", offset: 0.35 }, { transform: "none" }], { duration: 240, delay, easing: "ease-out" });
+      const ha = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + DUR, fill: "backwards" });   // 진짜 카드는 꽂힐 때까지 숨김
+      runs.push(an, sa, ga, la, da, ha);
+      const say = (t, name) => setTimeout(() => { if (an.playState === "running" && an.playbackRate === 1) snd(name); }, delay + DUR * t);
+      say(0.04, "whoosh"); say(HOLD + 0.06, "whoosh");
+      const clear = () => { fly.remove(); shade.remove(); glow.remove(); };
+      an.onfinish = () => {
+        clear(); snd("land");
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+        if (!el.isConnected) return;
+        el.animate([{ filter: "brightness(1.5)" }, { filter: "none" }], { duration: 320 });
+        if (JJ.capitalJuice && JJ.capitalJuice.land) JJ.capitalJuice.land(el.getBoundingClientRect());
+      };
+      an.oncancel = clear;
+    });
+    const hurry = () => runs.forEach((a) => { if (a.playState !== "finished") a.updatePlaybackRate(4); });
+    layer.addEventListener("pointerdown", hurry, { once: true, passive: true });
+    setTimeout(() => layer.removeEventListener("pointerdown", hurry), start + (k - 1) * GAP + DUR);
+  }
   // 차례 남은 시간 (v6.1) — 마지막 5초는 내 차례일 때 째깍 소리
-  const BANK_ART="assets/img/capital/central-bank.webp";
+  // 단계 전환 · 중앙은행 장면 그림(assets/img/capital/lux/) — 장기전에서 미리 받아 둠
+  const STAGE_ART=["boom-city","heat-city","stage-boom","stage-heat","bank-hall","vault-open","vault-door","coin"];
   function stopReserve() {
     if(!S?.reserveNode) return;
     cancelAnimationFrame(S.reserveFrame);
@@ -1770,50 +1895,50 @@
     pane.className="cap-reserve"+(entry?" is-entry":"");
     pane.dataset.until=String(fx.until);
     pane.setAttribute("role","status");
-    const seats=[0,1].filter(i=>fx.amounts[i]>0);
-    const rows=seats.map(i=>`<div><span>${esc(nameOf(g,i))}</span><strong>−${fx.amounts[i]}</strong><span>${fx.before[i]} → $<b data-count="${i}">${fx.before[i]-fx.amounts[i]}</b></span></div>`).join("");
-    pane.innerHTML=`<header>${stages[stage]}${entry?" 진입":""} · ${g.economy.draft?`$${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[stage]}%`:`중앙은행 ${entry?"특별":"정기"} 회수`}</header>
-      <img src="${BANK_ART}" alt="MÉMOIRE CENTRAL BANK">
-      <section>${rows}</section>
+    // 중앙은행 금고(사용자 2026-12-24 「중앙은행에서 돈 뺏기는 것도 개편해」): 금고 문이 열림 → 두 사람 금화가 빨려 들어가며 돈이 줄어듦 → 문이 쾅 닫히고 뺏긴 금액이 찍힘.
+    // 길이는 서버가 정한 회수 시간(정기 1.5초 · 진입 2.5초) 안에서 비율로 — 늦게 들어와도 같은 순간부터 이어짐.
+    const seats=[0,1].filter(i=>fx.amounts[i]>0), mine=g.me===1 ? 1 : 0;
+    const purse=(i)=>`<div class="cap-safe__purse ${i===mine?"is-me":"is-foe"}"><span>${esc(nameOf(g,i))}</span><b><img src="assets/img/capital/lux/coin.webp" alt=""><em data-count="${i}">${fx.before[i]}</em></b><strong>−$${fx.amounts[i]}</strong></div>`;
+    pane.innerHTML=`<header><b>MÉMOIRE CENTRAL BANK</b><span>${stages[stage]}${entry?" 진입":""} · ${g.economy.draft?`$${K().RULES.bankOver} 넘는 돈의 ${K().RULES.bankPct[stage]}%`:`중앙은행 ${entry?"특별":"정기"} 회수`}</span></header>
+      <section>${seats.includes(1-mine)?purse(1-mine):"<i></i>"}<div class="cap-safe"><img src="assets/img/capital/lux/vault-open.webp" alt="중앙은행 금고"><i></i><img class="cap-safe__door" src="assets/img/capital/lux/vault-door.webp" alt=""></div>${seats.includes(mine)?purse(mine):"<i></i>"}</section>
       ${fx.airport?`<small>공항 이용료 별도 · ${esc(nameOf(g,g.turn.seat))} → ${esc(nameOf(g,1-g.turn.seat))} $1</small>`:""}`;
     layer.classList.add("is-assessing");
     main.inert=true;
     layer.appendChild(pane);
-    const picture=pane.querySelector("img");
-    const dest=picture.getBoundingClientRect(), bounds=pane.getBoundingClientRect();
-    const counters=seats.map(i=>{
-      const bank=main.querySelector(`.cap-stat__cash[data-bank="${i}"]`);
-      if(bank && !reduced){
-        const src=bank.getBoundingClientRect();
-        const dx=src.left+src.width/2-dest.left-dest.width/2;
-        const dy=src.top+src.height/2-dest.top-dest.height*.78;
-        const count=Math.min(fx.amounts[i],8);
-        for(let j=0;j<count;j++){
-          const coin=document.createElement("i");
-          coin.textContent="$";
-          coin.style.left=(dest.left+dest.width/2-bounds.left)+"px";
-          coin.style.top=(dest.top+dest.height*.78-bounds.top)+"px";
-          pane.appendChild(coin);
-          const travel=coin.animate([
-            {transform:`translate(${dx}px,${dy}px) scale(.5)`,opacity:0},
-            {transform:`translate(${dx*.8}px,${dy*.8-20}px)`,opacity:1,offset:.2},
-            {transform:`translate(${dx*.42}px,${dy*.42-38}px) rotateY(180deg)`,opacity:1,offset:.6},
-            {transform:"translate(0,0) scale(.4) rotateY(360deg)",opacity:0}
-          ],{duration:fx.duration*.38,delay:fx.duration*(.12+.23*j/count),fill:"both"});
-          travel.currentTime=Math.max(0,fx.duration-left);
+    const D=fx.duration, gone=Math.max(0,D-left), vault=pane.querySelector(".cap-safe"), door=pane.querySelector(".cap-safe__door");
+    const run=(el,frames,opt)=>{ const a=el.animate(frames,Object.assign({duration:D,fill:"both"},opt)); a.currentTime=gone; return a; };
+    const OPEN="perspective(900px) rotateY(-112deg) rotateZ(0deg)", SHUT="perspective(900px) rotateY(0deg) rotateZ(0deg)";
+    if(reduced) door.style.display="none";
+    else {
+      run(vault,[{transform:"scale(.86)",opacity:0},{transform:"scale(1)",opacity:1,offset:.08,easing:"ease-in-out"},{transform:"scale(1.05)",offset:.66,easing:"ease-in"},{transform:"scale(1)",offset:.72},{transform:"translate(-5px,4px) scale(.985)",offset:.74},{transform:"translate(4px,-3px) scale(1.01)",offset:.77},{transform:"none",offset:.81},{transform:"none",opacity:1}]);
+      run(door,[{transform:SHUT},{transform:SHUT,offset:.07,easing:"cubic-bezier(.45,0,.3,1)"},{transform:OPEN,offset:.27},{transform:OPEN,offset:.6,easing:"cubic-bezier(.7,0,.95,.6)"},{transform:SHUT,offset:.72},{transform:SHUT}]);
+      run(vault.querySelector("i"),[{opacity:0},{opacity:0,offset:.1},{opacity:1,offset:.27},{opacity:1,offset:.6},{opacity:0,offset:.72},{opacity:0}]);
+      const vb=vault.getBoundingClientRect(), pb=pane.getBoundingClientRect(), cx=vb.left+vb.width/2-pb.left, cy=vb.top+vb.height/2-pb.top;
+      seats.forEach((i)=>{
+        const card=pane.querySelector(`[data-count="${i}"]`).closest(".cap-safe__purse"), src=card.querySelector("img").getBoundingClientRect();
+        const sx=src.left+src.width/2-pb.left, sy=src.top+src.height/2-pb.top, n=Math.min(12,4+fx.amounts[i]), z=vb.width*.13;
+        for(let j=0;j<n;j++){
+          const c=document.createElement("img"), up=vb.height*(.18+.2*((j*7)%5)/4), ex=cx+(((j*5)%7)/6-.5)*vb.width*.26, ey=cy+(((j*3)%5)/4-.2)*vb.height*.2;
+          c.src="assets/img/capital/lux/coin.webp"; c.alt=""; c.className="cap-safe__coin"; c.style.width=z+"px";
+          pane.appendChild(c);
+          const at=(x,y,k,r)=>`translate(${(x-z/2).toFixed(1)}px,${(y-z/2).toFixed(1)}px) rotateY(${r}deg) scale(${k})`;
+          run(c,[{transform:at(sx,sy,.7,0),opacity:0},{transform:at(sx+(ex-sx)*.08,sy-up*.45,1.15,120),opacity:1,offset:.14},{transform:at(sx+(ex-sx)*.5,(sy+ey)/2-up,1.1,430),offset:.55},{transform:at(ex,ey,.42,720),opacity:1,offset:.94},{transform:at(ex,ey,.3,720),opacity:0}],{duration:D*.27,delay:D*(.25+.12*j/n),easing:"cubic-bezier(.45,.05,.75,.7)"});
         }
-      }
-      return {i,node:pane.querySelector(`[data-count="${i}"]`),bank:bank?.querySelector("b")};
-    });
+        run(card.querySelector("b"),[{transform:"none"},{transform:"none",offset:.26},...[.32,.38,.44,.5,.56].flatMap((o)=>[{transform:"translateX(-2px) scale(1.04)",offset:o},{transform:"translateX(2px)",offset:o+.03}]),{transform:"none",offset:.64},{transform:"none"}]);
+        run(card.querySelector("strong"),[{transform:"scale(2.4) rotate(-10deg)",opacity:0},{transform:"scale(2.4) rotate(-10deg)",opacity:0,offset:.66,easing:"cubic-bezier(.5,0,.9,.6)"},{transform:"scale(.94) rotate(-5deg)",opacity:1,offset:.735},{transform:"scale(1) rotate(-5deg)",opacity:1,offset:.78},{transform:"scale(1) rotate(-5deg)",opacity:1}]);
+      });
+      if(JJ.capitalFx && gone<D*.6) JJ.capitalFx.burst(pane,"boom",{at:D*.72-gone,x:.5,y:cy/pb.height,n:34,rain:0,life:D-gone});
+    }
+    const counters=seats.map(i=>({i,node:pane.querySelector(`[data-count="${i}"]`),bank:main.querySelector(`.cap-stat__cash[data-bank="${i}"]`)?.querySelector("b")}));
     let coins=false, finish=false;
-    if(left>fx.duration*.7) snd("reserveBell");
+    if(left>D*.7) snd("reserveBell");
     function frame(){
       if(S!==state || S.reserveNode!==pane) return;
-      const progress=1-(fx.until-serverNow())/fx.duration;
+      const progress=1-(fx.until-serverNow())/D;
       if(progress>=1) { stopReserve(); draw(); return; }
-      if(!coins && progress>.22){ coins=true; snd("payOut2"); }
-      if(!finish && progress>.68){ finish=true; picture.classList.add("is-paid"); snd("reserveMetal"); }
-      const ratio=reduced?1:Math.max(0,Math.min(1,(progress-.25)/.43));
+      if(!coins && progress>.28){ coins=true; snd("payOut2"); }
+      if(!finish && progress>.71){ finish=true; pane.classList.add("is-shut"); snd("reserveMetal"); snd("land"); }
+      const ratio=reduced?1:Math.max(0,Math.min(1,(progress-.32)/.32));
       for(const {i,node,bank} of counters){
         const amount=fx.before[i]-Math.round(fx.amounts[i]*ratio);
         if(node.textContent!==String(amount)) node.textContent=amount;

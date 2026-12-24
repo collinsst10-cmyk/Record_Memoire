@@ -175,7 +175,7 @@
     const mine = seat === g.me;
     const l = layer();
     l.querySelectorAll(`.cj-say[data-seat="${seat}"]`).forEach((x) => x.remove());
-    const el = put("cj-say" + (mine ? " is-me" : ""), esc(text), 2600, mine ? `left:${r.left + 8}px;bottom:${innerHeight - r.top + 8}px` : `left:${r.left + 8}px;top:${r.bottom + 8}px`);
+    const el = put("cj-say" + (mine ? " is-me" : ""), esc(text), 2600, `right:${innerWidth - r.left + 4}px;${mine ? `bottom:${innerHeight - r.top - r.height * .4}px` : `top:${r.top + r.height * .45}px`}`);   // 얼굴 왼쪽에서 말함
     if (el) el.dataset.seat = seat;
     sound("pop");
   }
@@ -190,7 +190,7 @@
     el.className = "cj-tray"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", "감정 표현");
     el.innerHTML = EMOTES.map((t, i) => `<button type="button" role="menuitem" data-emote="${i}" style="--i:${i}">${esc(t)}</button>`).join("");
     l.appendChild(el);
-    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left))}px`; el.style.top = `${Math.max(8, r.top - el.offsetHeight - 8)}px`;
+    el.style.left = `${Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left + r.width / 2 - el.offsetWidth / 2))}px`; el.style.top = `${Math.max(8, r.top - el.offsetHeight - 8)}px`;
     sound("pick");
   }
   function onDocClick(e) {
@@ -326,6 +326,11 @@
       case "nothingToPay":
         banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
         break;
+      case "insured": {   // 보험이 공격을 튕겨 냄 → 얼굴에서 금빛 파편(2026-12-24 면역 효과)
+        const el = play() && play().querySelector(side(g, e.seat)), r = el && el.getBoundingClientRect();
+        if (r && !calm()) put("cj-deflect", "", 760, `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${r.height * 1.9}px`);
+        break;
+      }
       case "emote":
         if (e.seat !== me) bubble(g, e.seat, e.k);
         break;
@@ -464,7 +469,7 @@
     const mineT = tally && tally.id === g.id, top = mineT && tally.top && tally.top.n >= 3 ? tally.top : null;
     return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
       <div class="cj-over__main">
-        <p class="cj-over__k">CAPITAL DEAL</p>
+        <img class="cj-over__crest" src="assets/img/capital/lux/crest.webp" width="520" height="475" alt="" decoding="async">
         <h2 class="cj-over__t">${w==null?"DRAW":won ? "VICTORY" : "DEFEAT"}</h2>
         <p class="cj-over__s">${w==null?"무승부":esc(name(w))+" 승리"}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
         <p class="cj-over__sum">${esc(sum)}</p>
@@ -491,6 +496,7 @@
     bind(h) { H = h; seen = null; banners.length = 0; bannerBusy = false; endView = null; },
     unbind() { H = null; seen = null; banners.length = 0; },
     see, overHtml, land,
+    faceOf,
     avatarAttr: ' data-emote-open role="button" tabindex="0" aria-label="감정 표현 보내기"',
   };
 })();
