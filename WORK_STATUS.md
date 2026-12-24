@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #270, 사용자 2026-12-24 「배포」) | claude/project-thread-tgvya3 | **v6.18.1** 사이트 전반 휴대폰 다듬기(게임 제외): 새 `phone.css` · `swipe-tabs.js` · `assets/img/scene/`, `knit-mobile.css`(팝업 저장 단추) · `views/` wedding · eats · diary · story · family | 54ad6d0 | PR #268 과 `index.html` · `config.js` · `AGENTS.md` | handoff/HANDOFF_FROM_CLAUDE_20261224_phone-polish.md |
 | Claude | 병합 · 배포 (PR #271, 사용자 2026-12-24 「배포」) | claude/project-thread-026vgn | **v6.18.0** 주얼 컬렉터 디자인 개편(규칙 · 저장 그대로): 새 `jewel-lux.css` · `assets/jewel/lux/`, `views/jewel.js` · `jewel-fx.js`(burst) | 54ad6d0 | #268 과 `config.js` · `index.html` · 이 표 | handoff/HANDOFF_FROM_CLAUDE_20261224_jewel-lux.md |
 | Claude | 병합 · 배포 (PR #269, 사용자 2026-12-24 「배포해」) | claude/project-thread-1m8a08 | **v6.17.0** 놀이 공간(게임 고르는 화면) 개편: 게임 대표 그림 + 제목 로고 카드 — `views/playroom.js` · `playroom.css` · 새 `assets/img/play/`(README), `index.html` · `config.js` | 54ad6d0 (v6.15.4) | PR #268(v6.16.0)과 `config.js` 버전 줄 | 이 표 줄 + `assets/img/play/README.md` |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-wy0nvl | **v6.16.0** 캐피탈 딜 디자인 개편(마주 보는 얼굴 판 `capital-hero.css` · 틀 · 단추 · 메달 테 · 로고 · 대기 · 승패 화면): 인프라 3장 세트(`capital-core.js` + 복사본, 서버 배포 포함) · 새 `capital-lux.css` · `assets/img/capital/lux/` | 54ad6d0 | capital 화면 CSS | handoff/HANDOFF_FROM_CLAUDE_20261224_capital-lux.md |

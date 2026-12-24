@@ -24,6 +24,7 @@ assets/css/
   tokens.css             색 · 글꼴 · 굵기(--fw-1~9) · 간격 토큰  ← 디자인 값은 여기서만
   base / layout / components / pages / decor / riviera.css
   motion.css             공통 모션(팝업 · 접기 · 전환 잔상) — motion.js 와 한 쌍, 맨 마지막에 로드
+  phone.css              휴대폰 다듬기(여러 메뉴 공통 · 맨 마지막 로드, 2026-12-24) — 게임 규칙은 넣지 말 것 · 옆으로 밀어 탭 바꾸기는 js/swipe-tabs.js
   calm.css               차분한 UI 층(마지막에 로드): 부드러운 카드 · 알약 버튼/입력 · 스위치 · 탭 · 진행 막대
 assets/js/
   config.js              이름(people, peopleEn) · 기준일 등

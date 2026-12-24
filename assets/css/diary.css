@@ -236,3 +236,16 @@ html[data-ipad] .dy-pg .dy-cal { flex: 1 1 auto; min-height: 0; display: flex; f
 html[data-ipad] .dy-pg .dy-cal__grid { flex: 1 1 auto; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
 html[data-ipad] .dy-pg .dy-cal__in { min-height: 0; overflow: hidden; }
 html[data-ipad] .dy-pg .dy-sum { margin-top: 0; }
+
+/* ---------- 기록 현황: 최근 4주 (점 = 그날 쓴 사람) · 기분 ---------- */
+.dy-late { margin-top: 18px; padding: 16px 20px 18px; border-radius: 16px; background: var(--c-surface); box-shadow: var(--shadow-card); }
+.dy-late h3 { margin: 0 0 8px; font-size: .9375rem; font-weight: var(--fw-4); color: var(--navy); }
+.dy-late :is(ol) { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.dy-late__week li { padding-bottom: 2px; font-size: .75rem; text-align: center; color: var(--c-muted); }
+.dy-late__day a { text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: 10px; font-size: .8125rem; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.dy-late__day a:hover { background: var(--c-sky); }
+.dy-late__day.has-diary a { color: var(--navy); }
+.dy-late__day.is-today a { background: var(--buttercup-sky); color: var(--navy); }
+.dy-late__dots { display: flex; gap: 3px; height: 7px; }
+.dy-late__dots .dy-dot { width: 7px; height: 7px; margin: 0; }
+.dy-late .dy-sum__moods { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; }
