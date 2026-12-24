@@ -1,16 +1,16 @@
 /** 캐피탈 딜 2 규칙 시험 — node scripts/test-capital2.js (가짜 시계) */
 const assert = require("assert"), C = require("../assets/js/capital2-core.js");
-const id = (f, n = 0) => C.CARDS.filter(f)[n].id, prop = (k, n) => id((c) => c.kind === "prop" && c.color === k, n), act = (a, n) => id((c) => c.act === a, n), rent = (k) => id((c) => c.kind === "rent" && c.colors === k);
+const id = (f, n = 0) => C.CARDS.filter(f)[n].id, prop = (k, n) => id((c) => c.kind === "prop" && c.color === k, n), trap = (k, n) => id((c) => c.trap === k, n), act = (a, n) => id((c) => c.act === a, n), rent = (k) => id((c) => c.kind === "rent" && c.colors === k);
 let now, count = 0;
 // 두 사람 손 · 판을 원하는 대로 놓은 경기(0번 자리 차례). 남은 카드는 모두 덱에
 function game(o = {}) {
   now = 1e6;
   const st = C.create([{ email: "a" }, { email: "b" }], 7, now, "t");
   st.first = 0; st.heroes = o.heroes || ["detective", "banker"]; st.phase = "play";
-  st.turn = { seat: 0, n: 1, plays: 0, extra: 0, freeProp: false, trade: false, coin: false, deadline: now + C.RULES.turnMs };
-  st.hands = (o.hands || [[], []]).map((h) => h.slice()); st.cash = (o.cash || [0, 0]).slice(); st.news = o.news || null;
+  st.turn = { seat: 0, n: 1, plays: 0, extra: 0, freeProp: false, trade: false, coin: false, dark: false, sprung: false, deadline: now + C.RULES.turnMs };
+  st.hands = (o.hands || [[], []]).map((h) => h.slice()); st.cash = (o.cash || [0, 0]).slice(); st.news = o.news || null; st.traps = (o.traps || [[], []]).map((h) => h.slice());
   st.field = (o.field || [[], []]).map((f, s) => f.map((cards, i) => ({ id: `s${s}${i}`, color: C.CARDS[cards[0]].color, cards: cards.slice(), house: null, hotel: null })));
-  const used = new Set([...st.hands.flat(), ...st.field.flat().flatMap((g) => g.cards)]);
+  const used = new Set([...st.hands.flat(), ...st.traps.flat(), ...st.field.flat().flatMap((g) => g.cards)]);
   st.deck = C.CARDS.map((c) => c.id).filter((x) => !used.has(x));
   return st;
 }
@@ -20,7 +20,7 @@ const no = (st, s, cmd, code) => assert.throws(() => C.apply(st, s, cmd, (now +=
 const wait = (st, ms) => { C.tick(st, (now += ms)); assert(C.census(st).ok); };
 const test = (name, f) => { try { f(); count++; } catch (e) { console.error("✗ " + name); throw e; } };
 
-test("카드 113장", () => assert.equal(C.CARDS.length, 113));
+test("카드 121장", () => assert.equal(C.CARDS.length, 121));
 test("인물을 고르면 5장씩, 먼저 하는 사람은 첫 차례에 1장", () => {
   const st = C.create([{ email: "a" }, { email: "b" }], 3, 1e6, "x");
   assert.equal(new Set(st.offers.flat()).size, 6);
@@ -50,16 +50,43 @@ test("돈은 딱 그만큼, 모자라면 도시 카드로", () => {
   go(st, 1, { t: "pay", cards: [prop("G")] });
   assert.equal(st.field[0][0].cards[0], prop("G"));
 });
-test("역습: 돈은 같은 금액, 빼앗기는 고른 한 장 — 다시 막을 수 있음", () => {
-  let st = game({ hands: [[act("debt")], [act("counter")]], cash: [6, 6] });
-  go(st, 0, { t: "play", card: act("debt"), as: "action" }); go(st, 1, { t: "respond", answer: "counter", card: act("counter") });
-  wait(st, 10400); assert.equal(st.pending.target, 0); go(st, 0, { t: "respond", answer: "accept" });
-  assert.deepEqual(st.cash, [1, 11]);
-  st = game({ hands: [[act("steal"), act("no")], [act("counter")]], field: [[[prop("E")]], [[prop("F")]]] });
+test("함정: 상대에게는 장수만, 두 장까지, 안개 낀 밤에는 행동 없이", () => {
+  const st = game({ hands: [[trap("bait"), trap("tax"), trap("dark")], []] });
+  go(st, 0, { t: "play", card: trap("bait"), as: "trap" }); go(st, 0, { t: "play", card: trap("tax"), as: "trap" });
+  assert.equal(st.turn.plays, 2); no(st, 0, { t: "play", card: trap("dark"), as: "trap" }, "bad_move");
+  const v = C.view(st, 1, now); assert.equal(v.traps[0], null); assert.equal(v.trapCount[0], 2);
+  assert(!JSON.stringify(v.log).includes('"card"')); assert.equal(C.view(st, 0, now).traps[0].length, 2);
+  const f = game({ news: "fog", hands: [[trap("bait")], []] }); go(f, 0, { t: "play", card: trap("bait"), as: "trap" }); assert.equal(f.turn.plays, 0);
+});
+test("함정 6종이 터지는 때", () => {
+  let st = game({ hands: [[act("steal")], []], traps: [[], [trap("bait")]], field: [[[prop("E")]], [[prop("F")]]] });
   go(st, 0, { t: "play", card: act("steal"), as: "action", take: prop("F") });
-  go(st, 1, { t: "respond", answer: "counter", card: act("counter"), take: prop("E") }); wait(st, 10400);
-  go(st, 0, { t: "respond", answer: "no", card: act("no") }); wait(st, 10400); go(st, 1, { t: "respond", answer: "accept" });
-  assert.equal(st.pending, null); assert.equal(st.field[0][0].cards[0], prop("E")); assert.equal(st.field[1][0].cards[0], prop("F"));
+  assert.equal(st.pending, null); assert.equal(st.field[0].length, 0); assert.equal(st.field[1].length, 2);
+  st = game({ hands: [[act("debt")], []], traps: [[], [trap("mirror")]], cash: [9, 9] });
+  go(st, 0, { t: "play", card: act("debt"), as: "action" }); assert.equal(st.pending.target, 0);
+  go(st, 0, { t: "respond", answer: "accept" }); assert.deepEqual(st.cash, [4, 14]);
+  st = game({ hands: [[act("draw2")], []], traps: [[], [trap("tap")]] });
+  go(st, 0, { t: "play", card: act("draw2"), as: "action" }); assert.deepEqual(st.hands.map((h) => h.length), [0, 2]);
+  st = game({ hands: [[act("debt")], []], traps: [[], [trap("fake")]] });
+  go(st, 0, { t: "play", card: act("debt"), as: "bank" }); assert.deepEqual(st.cash, [0, 3]);
+  st = game({ hands: [[prop("H", 1)], []], traps: [[], [trap("tax")]], cash: [9, 0], field: [[[prop("H")]], []] });
+  go(st, 0, { t: "play", card: prop("H", 1), as: "prop" }); go(st, 0, { t: "respond", answer: "accept" });
+  assert.deepEqual(st.cash, [4, 5]); assert.equal(C.view(st, 0, now).sets[0].length, 1);
+  st = game({ hands: [[prop("A"), prop("C"), prop("E")], []], traps: [[], [trap("dark")]] });
+  go(st, 0, { t: "play", card: prop("A"), as: "prop" }); assert.equal(C.view(st, 0, now).turn.left, 2);
+  go(st, 0, { t: "play", card: prop("C"), as: "prop" }); assert.equal(C.view(st, 0, now).turn.left, 0);
+  no(st, 0, { t: "play", card: prop("E"), as: "prop" }, "no_plays"); go(st, 0, { t: "end" });
+});
+test("한 행동에 함정 하나, 내 차례에는 내 함정이 터지지 않음, 잠입으로 없애기", () => {
+  let st = game({ hands: [[prop("A"), act("debt")], []], traps: [[], [trap("fake"), trap("dark")]] });
+  go(st, 0, { t: "play", card: prop("A"), as: "prop" }); go(st, 0, { t: "play", card: act("debt"), as: "bank" });
+  assert.deepEqual(st.traps[1], [trap("dark")]); assert.equal(C.view(st, 0, now).turn.left, 1);
+  st = game({ hands: [[act("debt")], []], traps: [[trap("fake")], []] });
+  go(st, 0, { t: "play", card: act("debt"), as: "bank" }); assert.equal(st.traps[0].length, 1);
+  st = game({ hands: [[act("spy")], []], traps: [[], [trap("fake"), trap("dark")]] });
+  go(st, 0, { t: "play", card: act("spy"), as: "action", on: "trap" }); go(st, 1, { t: "respond", answer: "accept" });
+  assert.deepEqual(C.view(st, 0, now).pending.cards, [trap("fake"), trap("dark")]);
+  go(st, 0, { t: "choose", x: trap("dark") }); assert.deepEqual(st.traps[1], [trap("fake")]);
 });
 test("도시 능력", () => {
   let st = game({ field: [[set("H")], []] }); assert.equal(C.view(st, 0, now).turn.max, 4);

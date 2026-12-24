@@ -2,11 +2,13 @@
  * 캐피탈 딜 2 — 규칙 엔진 (초안, 2026-12-24)
  * ---------------------------------------------------------
  * 1편(capital-core.js)과 따로 도는 새 게임. 1편의 상태 · 카드 · 저장은 건드리지 않음.
+ * 컨셉 = 1960 첩보전, 핵심은 함정카드(사용자 2026-12-24). 도시는 1편에 없는 곳만.
+ * 함정(trap): 뒤집어 깔아 두면 상대에게는 장수만 보이고, 상대가 조건에 맞는 행동을 하는 순간 저절로 터짐(한 행동에 하나, 먼저 깐 것부터).
  * 새 규칙: 도시를 완성하면 켜지는 능력(power) · 한 바퀴마다 바뀌는 신문(news) · 한 판에 한 번 쓰는 인물 특기(hero)
  *        · 돈은 카드가 아니라 금액(넣은 카드는 버린 더미로 돌아가고, 낼 때는 딱 그만큼) · 마지막 차례.
  * 1편과 같은 약속: 판정은 이 파일에서만, 시간은 부르는 쪽이 넘기는 now(서버 시계), 밖으로는 view() 만 내보냄(상대 손패 · 덱 순서 비공개).
  * 두 사람에게 늘 같은 규칙 — 뒤진 사람에게만 주는 이점은 넣지 않음.
- * 도시 · 인물 이름은 테마가 정해지면 바꿈(키 A~J 와 능력은 그대로). 시험: node scripts/test-capital2.js
+ * 시험: node scripts/test-capital2.js
  */
 var Capital2Core = (function () {
   'use strict';
@@ -15,7 +17,7 @@ var Capital2Core = (function () {
     handStart: 5, drawPerTurn: 2, drawEmptyHand: 5, firstDraw: 1, playsPerTurn: 3, handLimit: 8, setsToWin: 3,
     defenseMs: 10000, ackMaxMs: 2000, graceMs: 300,
     turnMs: 60000, resumeMinMs: 15000, chooseMs: 15000, payMs: 60000, staleMs: 10000,
-    houseBonus: 3, hotelBonus: 4, maxDoubles: 1, guardMax: 1,
+    houseBonus: 3, hotelBonus: 4, maxDoubles: 1, trapMax: 2, taxAmount: 5, darkAfter: 2,
     crashOver: 10, crashPct: 30,          // 증시 폭락: crashOver 를 넘는 돈의 crashPct %(올림)
     safePct: 50, safeMax: 6,              // 금고털이: 상대 돈의 절반(올림), 최대 safeMax
     income: 1, coinWin: 3, coinLose: 1, trainRent: 1, buildPower: 2,
@@ -23,38 +25,41 @@ var Capital2Core = (function () {
     logKeep: 80, viewLog: 20,
   };
 
-  /* ---------- 카드 113장 ---------- */
+  /* ---------- 카드 121장 ---------- */
   var COLORS = {
-    A: { name: '하바나', value: 1, rent: [1, 2], power: 'income' },
-    B: { name: '카이로', value: 1, rent: [1, 2, 3], power: 'fort' },
+    A: { name: '리스본', value: 1, rent: [1, 2], power: 'income' },
+    B: { name: '카사블랑카', value: 1, rent: [1, 2, 3], power: 'fort' },
     C: { name: '이스탄불', value: 2, rent: [1, 2, 4], power: 'trade' },
     D: { name: '몬테카를로', value: 2, rent: [1, 3, 5], power: 'coin' },
-    E: { name: '상하이', value: 3, rent: [2, 3, 6], power: 'draw' },
-    F: { name: '파리', value: 3, rent: [2, 4, 6], power: 'freeprop' },
-    G: { name: '시카고', value: 4, rent: [2, 4, 7], power: 'build' },
-    H: { name: '뉴욕', value: 4, rent: [3, 8], power: 'plays' },
-    I: { name: '특급열차', value: 2, rent: [1, 2, 3, 4], power: 'train', noBuild: true },
-    J: { name: '여객선', value: 2, rent: [1, 2], power: 'cargo', noBuild: true },
+    E: { name: '홍콩', value: 3, rent: [2, 3, 6], power: 'draw' },
+    F: { name: '하바나', value: 3, rent: [2, 4, 6], power: 'freeprop' },
+    G: { name: '프라하', value: 4, rent: [2, 4, 7], power: 'build' },
+    H: { name: '베를린', value: 4, rent: [3, 8], power: 'plays' },
+    I: { name: '야간열차', value: 2, rent: [1, 2, 3, 4], power: 'train', noBuild: true },
+    J: { name: '잠수함', value: 2, rent: [1, 2], power: 'cargo', noBuild: true },
   };
   var COLOR_KEYS = Object.keys(COLORS);
   var WILDS = [['GH', 4, 1], ['AB', 1, 1], ['CD', 2, 2], ['GI', 4, 1], ['BI', 4, 1], ['IJ', 2, 1], ['EF', 3, 2], ['*', 0, 2]];
   var RENTS = [['GH', 1, 2], ['AB', 1, 2], ['CD', 1, 2], ['IJ', 1, 2], ['EF', 1, 2], ['*', 3, 3]];
   var CASH = [[1, 6], [2, 5], [3, 3], [4, 3], [5, 2], [10, 1]];
   var ACTIONS = [
-    ['buyout', '적대적 인수', 2, 5], ['steal', '기습 매입', 3, 3], ['swap', '맞교환', 2, 3], ['no', '거래 거부', 3, 4],
-    ['counter', '역습', 2, 4], ['guard', '보험', 2, 3], ['safe', '금고털이', 2, 3], ['spy', '스파이', 2, 3],
-    ['debt', '빚 독촉', 3, 3], ['bday', '축하 파티', 3, 2], ['double', '임대료 2배', 2, 1],
-    ['house', '주택', 3, 3], ['hotel', '호텔', 2, 4], ['draw2', '전보', 9, 1],
+    ['buyout', '거점 접수', 2, 5], ['steal', '요원 포섭', 3, 3], ['swap', '스파이 교환', 2, 3], ['no', '작전 취소', 3, 4],
+    ['safe', '금고털이', 2, 3], ['spy', '잠입', 2, 3],
+    ['debt', '협박 편지', 3, 3], ['bday', '대사관 파티', 3, 2], ['double', '이중 장부', 2, 1],
+    ['house', '안가', 3, 3], ['hotel', '본부', 2, 4], ['draw2', '암호 전문', 9, 1],
   ];
+  // 상대의 어떤 행동에 터지는지는 spring() 을 부르는 곳에서
+  var TRAPS = { bait: '가짜 서류 가방', mirror: '이중 첩자', tap: '도청기', fake: '위조 지폐', tax: '검문소', dark: '연막탄' };
+  var TRAP_N = 2, TRAP_VALUE = 2;
   var AMOUNT = { debt: 5, bday: 2 };
   var NEWS = {
-    boom: '증시 대호황', crash: '증시 폭락', holiday: '은행 휴업', build: '건설 붐',
-    police: '대도 수배령', expo: '만국 박람회', strike: '철도와 항구 파업', night: '밤샘 영업',
+    boom: '암시장 호황', crash: '화폐 개혁', holiday: '계좌 동결', build: '안가 확보령', police: '국경 검문 강화',
+    expo: '기밀 유출', strike: '교통망 봉쇄', night: '작전 개시', fog: '안개 낀 밤',
   };
   var HEROES = {
-    detective: '탐정', banker: '은행가', architect: '건축가', actress: '배우', gambler: '도박사', reporter: '기자',
+    detective: '암호 해독가', banker: '자금책', architect: '본부장', actress: '변장의 명수', gambler: '도박사', reporter: '통신원',
   };
-  var FREE_HOTEL = -1;                    // 건축가가 지은 호텔(카드 없음)
+  var FREE_HOTEL = -1;                    // 본부장이 지은 본부(카드 없음)
 
   var CARDS = (function () {
     var out = [], add = function (n, c) { for (var i = 0; i < n; i++) out.push(Object.assign({ id: out.length }, c, c.kind === 'prop' ? { tile: i } : null)); };
@@ -63,6 +68,7 @@ var Capital2Core = (function () {
     RENTS.forEach(function (r) { add(r[2], { kind: 'rent', colors: r[0], value: r[1], name: '임대료' }); });
     CASH.forEach(function (c) { add(c[1], { kind: 'cash', value: c[0], name: '$' + c[0] }); });
     ACTIONS.forEach(function (a) { add(a[2], { kind: 'action', act: a[0], value: a[3], name: a[1] }); });
+    Object.keys(TRAPS).forEach(function (k) { add(TRAP_N, { kind: 'trap', trap: k, value: TRAP_VALUE, name: TRAPS[k] }); });
     return out;
   })();
   function card(id) { return CARDS[id]; }
@@ -95,7 +101,7 @@ var Capital2Core = (function () {
     var st = {
       v: 1, id: id || 'c' + now.toString(36), phase: 'hero', ver: 1, pv: [0, 0], seq: 0, rng: seed >>> 0, gid: 0, startedAt: now,
       players: players.map(function (p) { return { email: p.email, name: p.name || p.email }; }),
-      deck: [], discard: [], hands: [[], []], cash: [0, 0], field: [[], []], guard: [[], []],
+      deck: [], discard: [], hands: [[], []], cash: [0, 0], field: [[], []], traps: [[], []],
       heroes: [null, null], offers: null, heroUsed: [false, false], heroDeadline: now + RULES.chooseMs,
       news: null, nextNews: null, newsDeck: [], first: null, turn: null, pending: null, last: null, winner: null, reason: null, log: [],
     };
@@ -161,13 +167,14 @@ var Capital2Core = (function () {
   }
   function playsMax(st) {
     var s = st.turn.seat;
+    if (st.turn.dark) return st.turn.plays;      // 연막탄: 남은 행동이 사라짐
     return RULES.playsPerTurn + (has(st, s, 'plays') ? 1 : 0) + (st.news === 'night' ? 1 : 0) + (st.turn.extra || 0);
   }
   function handLimit(st, seat) { return has(st, seat, 'cargo') ? 99 : RULES.handLimit; }
   // 이 카드를 내면 행동을 쓰는지
   function isFree(st, kind) {
     if (kind === 'prop') return !st.turn.freeProp && has(st, st.turn.seat, 'freeprop');
-    return kind === 'build' && st.news === 'build';
+    return (kind === 'build' && st.news === 'build') || (kind === 'trap' && st.news === 'fog');
   }
   function banned(st, act) {
     return st.news === 'holiday' ? act === 'debt' || act === 'bday' : st.news === 'police' ? act === 'steal' || act === 'safe' : false;
@@ -214,8 +221,7 @@ var Capital2Core = (function () {
   function startTurn(st, seat, now) {
     var n = (st.turn ? st.turn.n : 0) + 1;
     if (n > 1 && n % 2 === 1) publish(st, now);          // 두 사람이 한 차례씩 마칠 때마다
-    if (st.guard[seat].length) { var x = st.guard[seat].pop(); st.discard.push(x); emit(st, now, 'guardExpired', { seat: seat, card: x }); }
-    st.turn = { seat: seat, n: n, plays: 0, extra: 0, freeProp: false, trade: false, coin: false, deadline: now + RULES.turnMs };
+    st.turn = { seat: seat, n: n, plays: 0, extra: 0, freeProp: false, trade: false, coin: false, dark: false, sprung: false, deadline: now + RULES.turnMs };
     emit(st, now, 'turn', { seat: seat, n: n });
     tidy(st, 0, now); tidy(st, 1, now);
     if (st.news === 'crash') {
@@ -274,15 +280,41 @@ var Capital2Core = (function () {
     st.hands[seat].splice(i, 1);
   }
 
+  /* ---------- 함정 ---------- */
+  function spring(st, owner, kind, now) {
+    if (st.turn.sprung || st.turn.seat === owner) return false;
+    var id = st.traps[owner].filter(function (x) { return card(x).trap === kind; })[0];
+    if (id == null) return false;
+    st.traps[owner].splice(st.traps[owner].indexOf(id), 1); st.discard.push(id);
+    st.turn.sprung = true;
+    emit(st, now, 'trap', { seat: owner, target: 1 - owner, trap: kind, card: id });
+    return true;
+  }
+  // 가짜 서류 가방: 공격한 사람의 미완성 도시에서 가장 비싼 한 장
+  function baited(st, owner, now) {
+    var from = 1 - owner, best = null;
+    st.field[from].forEach(function (g) { if (!complete(g)) g.cards.forEach(function (id) { if (best == null || card(id).value > card(best).value) best = id; }); });
+    if (best == null) return;
+    var g = groupOf(st, from, best);
+    g.cards.splice(g.cards.indexOf(best), 1);
+    place(st, owner, best, g.color);
+    emit(st, now, 'steal', { seat: owner, from: from, take: best });
+    tidy(st, 0, now); tidy(st, 1, now);
+    checkLast(st, now);
+  }
+  // 도시가 하나 늘었으면 검문소
+  function taxed(st, seat, before, now) {
+    if (fullColors(st, seat).length > before && spring(st, 1 - seat, 'tax', now)) attack(st, 1 - seat, { type: 'trap', trap: 'tax', amount: RULES.taxAmount }, now);
+  }
+
   /* ---------- 공격 · 방어 창 (1편과 같은 순서: 준비 확인 → 10초 → 유예 → 판정) ---------- */
   function attack(st, seat, action, now) {
     var tg = 1 - seat;
     emit(st, now, 'attack', Object.assign({ seat: seat, target: tg }, action));
-    if (st.guard[tg].length) {
-      var g = st.guard[tg].pop();
-      st.discard.push(g);
-      emit(st, now, 'insured', { seat: tg, card: g });
-      return;
+    // 함정이 부른 돈(type: trap)에는 다시 함정이 터지지 않음 — 작전 취소로만 막음
+    if (action.type !== 'trap') {
+      if (action.amount != null && spring(st, tg, 'mirror', now)) { attack(st, tg, { type: 'trap', trap: 'mirror', amount: action.amount }, now); return; }
+      if ((action.take != null || action.group) && spring(st, tg, 'bait', now)) { baited(st, tg, now); return; }
     }
     st.pending = { kind: 'defense', id: 'a' + st.seq, attacker: seat, target: tg, action: action, nos: 0, n: 0, w: null };
     openWindow(st, tg, now);
@@ -308,36 +340,21 @@ var Capital2Core = (function () {
     var a = p.action, isTarget = seat === p.target;
     if (cmd.answer === 'no') {
       if (!inHand(st, seat, cmd.card) || card(cmd.card).act !== 'no') fail('bad_move', '거래 거부 카드가 없어요.');
-    } else if (cmd.answer === 'counter') {
-      if (!isTarget || !inHand(st, seat, cmd.card) || card(cmd.card).act !== 'counter') fail('bad_move', '역습 카드를 쓸 수 없어요.');
-      if (a.amount == null && cmd.take != null) {
-        var g = groupOf(st, p.attacker, cmd.take);
-        if (!g || complete(g)) fail('bad_move', '상대 미완성 도시에서 한 장을 골라요.');
-      }
     } else if (cmd.answer === 'skill') {
       if (!isTarget || a.amount == null || st.heroes[seat] !== 'banker' || st.heroUsed[seat]) fail('bad_move', '지금은 특기를 쓸 수 없어요.');
     } else if (cmd.answer !== 'accept') fail('bad_move', '응답을 골라 주세요.');
     if (w.startAt == null) { startWindow(st, now); st.ver++; }
-    w.resp = { a: cmd.answer, card: cmd.card, take: cmd.take };
+    w.resp = { a: cmd.answer, card: cmd.card };
     st.pv[seat]++;
     if (cmd.answer === 'accept') { w.endAt = w.closeAt = now; tick(st, now); }
   }
   function closeWindow(st, at) {
     var p = st.pending, w = p.w, r = w.resp || { a: 'accept', auto: true };
-    emit(st, at, 'defenseResult', { by: w.by, answer: r.a, card: r.a === 'no' || r.a === 'counter' ? r.card : null, auto: !!r.auto });
+    emit(st, at, 'defenseResult', { by: w.by, answer: r.a, card: r.a === 'no' ? r.card : null, auto: !!r.auto });
     if (r.a === 'no') {
       take(st, w.by, r.card); st.discard.push(r.card);
       p.nos++;
       openWindow(st, 1 - w.by, at);
-      return;
-    }
-    if (r.a === 'counter') {
-      // 원래 공격은 사라지고, 같은 공격이 상대에게 — 돈이면 같은 금액, 빼앗는 공격이면 고른 한 장
-      take(st, w.by, r.card); st.discard.push(r.card);
-      st.pending = null;
-      if (p.action.amount != null) attack(st, w.by, { type: 'counter', amount: p.action.amount, card: r.card }, at);
-      else if (r.take != null) attack(st, w.by, { type: 'steal', take: r.take, card: r.card }, at);
-      else emit(st, at, 'cancelled', { seat: p.attacker, act: p.action.type });
       return;
     }
     st.pending = null;
@@ -369,6 +386,9 @@ var Capital2Core = (function () {
       g = findGroup(st, tg, a.group);
       st.field[tg].splice(st.field[tg].indexOf(g), 1);
       st.field[att].push(g);
+    } else if (a.type === 'spy' && a.on === 'trap') {
+      openPeek(st, att, 'trap', st.traps[tg].slice(), now);
+      return;
     } else if (a.type === 'spy') {
       openPeek(st, att, 'spy', shuffle(st, st.hands[tg].slice()).slice(0, RULES.spyCards), now);
       return;
@@ -404,7 +424,7 @@ var Capital2Core = (function () {
     checkLast(st, now);
   }
 
-  /* ---------- 엿보기 창: 스파이(가져오기) · 탐정(버리게) · 기자(지금 신문 바꾸기) ---------- */
+  /* ---------- 엿보기 창: 잠입(가져오기 · 함정 없애기) · 암호 해독가(손패와 함정에서 하나 버리게) · 통신원(지금 속보 바꾸기) ---------- */
   function openPeek(st, by, mode, cards, now) {
     if (!cards.length) return;
     st.pending = { kind: 'peek', by: by, mode: mode, cards: cards, deadline: now + RULES.chooseMs };
@@ -422,6 +442,8 @@ var Capital2Core = (function () {
       draw(st, seat, RULES.reporterDraw, now);
       return;
     }
+    var ti = st.traps[1 - seat].indexOf(x);
+    if (ti >= 0) { st.traps[1 - seat].splice(ti, 1); st.discard.push(x); emit(st, now, 'trapOut', { seat: seat, card: x }); return; }
     take(st, 1 - seat, x);
     if (p.mode === 'spy') { st.hands[seat].push(x); emit(st, now, 'spied', { seat: seat }, { seat: seat, card: x }); }
     else { st.discard.push(x); emit(st, now, 'forced', { seat: seat, card: x }); }
@@ -432,10 +454,10 @@ var Capital2Core = (function () {
   function skill(st, seat, cmd, now) {
     var h = st.heroes[seat];
     if (st.heroUsed[seat]) fail('already', '특기는 한 판에 한 번만 쓸 수 있어요.');
-    if (h === 'banker') fail('bad_phase', '은행가의 특기는 돈을 내야 할 때 써요.');
+    if (h === 'banker') fail('bad_phase', '자금책의 특기는 돈을 내야 할 때 써요.');
     if (h === 'detective') {
-      if (!st.hands[1 - seat].length) fail('bad_move', '상대 손패가 비어 있어요.');
-      useHero(st, seat, now); openPeek(st, seat, 'detective', st.hands[1 - seat].slice(), now);
+      if (!st.hands[1 - seat].length && !st.traps[1 - seat].length) fail('bad_move', '상대 손패가 비어 있어요.');
+      useHero(st, seat, now); openPeek(st, seat, 'detective', st.traps[1 - seat].concat(st.hands[1 - seat]), now);
     } else if (h === 'architect') {
       var g = findGroup(st, seat, cmd.group);
       if (!g || !complete(g) || COLORS[g.color].noBuild || g.hotel != null) fail('bad_move', '호텔이 없는 완성 도시를 골라요.');
@@ -472,8 +494,10 @@ var Capital2Core = (function () {
     if (!c || !inHand(st, seat, id)) fail('bad_move', '손에 없는 카드예요.');
     if (cmd.as === 'bank') {
       if (c.kind === 'prop' || c.kind === 'wild') fail('bad_move', '도시 카드는 은행에 넣을 수 없어요.');
-      usePlays(st, 1); take(st, seat, id); deposit(st, seat, id);
-      emit(st, now, 'bank', { seat: seat, card: id });
+      usePlays(st, 1); take(st, seat, id);
+      var to = spring(st, opp, 'fake', now) ? opp : seat;
+      deposit(st, to, id);
+      emit(st, now, 'bank', { seat: to, by: seat, card: id });
       return;
     }
     if (cmd.as === 'prop') {
@@ -481,9 +505,19 @@ var Capital2Core = (function () {
       if ((c.kind !== 'prop' && c.kind !== 'wild') || colorsOf(c).indexOf(color) < 0) fail('bad_move', '그 색으로 놓을 수 없어요.');
       if (isFree(st, 'prop')) st.turn.freeProp = true; else usePlays(st, 1);
       take(st, seat, id);
+      x = fullColors(st, seat).length;
       g = place(st, seat, id, color, cmd.group);
       emit(st, now, 'prop', { seat: seat, card: id, color: color, group: g.id });
       checkLast(st, now);
+      taxed(st, seat, x, now);
+      return;
+    }
+    if (cmd.as === 'trap') {
+      if (c.kind !== 'trap') fail('bad_move', '함정 카드가 아니에요.');
+      if (st.traps[seat].length >= RULES.trapMax) fail('bad_move', '함정은 ' + RULES.trapMax + '장까지 깔 수 있어요.');
+      if (!isFree(st, 'trap')) usePlays(st, 1);
+      take(st, seat, id); st.traps[seat].push(id);
+      emit(st, now, 'trapSet', { seat: seat }, { seat: seat, card: id });
       return;
     }
     if (cmd.as !== 'action') fail('bad_move', '카드를 쓰는 방법을 골라 주세요.');
@@ -491,18 +525,12 @@ var Capital2Core = (function () {
     if (c.kind !== 'action') fail('bad_move', '액션 카드가 아니에요.');
     var act = c.act, action = { type: act, card: id };
     if (banned(st, act)) fail('banned', '「' + NEWS[st.news] + '」 동안에는 쓸 수 없어요.');
-    if (act === 'no' || act === 'counter') fail('bad_move', '상대 공격을 받을 때 쓰는 카드예요.');
+    if (act === 'no') fail('bad_move', '상대 공격을 받을 때 쓰는 카드예요.');
     if (act === 'double') fail('bad_move', '임대료와 함께 써요.');
     if (act === 'draw2') {
       usePlays(st, 1); take(st, seat, id); st.discard.push(id);
       emit(st, now, 'action', { seat: seat, card: id });
-      draw(st, seat, 2, now);
-      return;
-    }
-    if (act === 'guard') {
-      if (st.guard[seat].length >= RULES.guardMax) fail('bad_move', '보험은 한 장만 깔아 둘 수 있어요.');
-      usePlays(st, 1); take(st, seat, id); st.guard[seat].push(id);
-      emit(st, now, 'guard', { seat: seat, card: id });
+      draw(st, spring(st, opp, 'tap', now) ? opp : seat, 2, now);
       return;
     }
     if (act === 'house' || act === 'hotel') {
@@ -517,6 +545,9 @@ var Capital2Core = (function () {
     else if (act === 'safe') {
       action.amount = Math.min(RULES.safeMax, Math.ceil(st.cash[opp] * RULES.safePct / 100));
       if (!action.amount) fail('bad_move', '상대에게 돈이 없어요.');
+    } else if (act === 'spy' && cmd.on === 'trap') {
+      if (!st.traps[opp].length) fail('bad_move', '깔린 함정이 없어요.');
+      action.on = 'trap';
     } else if (act === 'spy') { if (!st.hands[opp].length) fail('bad_move', '상대 손패가 비어 있어요.'); }
     else if (act === 'steal' || act === 'swap') {
       x = groupOf(st, opp, cmd.take);
@@ -549,11 +580,13 @@ var Capital2Core = (function () {
   function arrange(st, seat, cmd, now) {
     var c = card(cmd.card), g = c && c.kind === 'wild' ? groupOf(st, seat, cmd.card) : null;
     if (!g || colorsOf(c).indexOf(cmd.color) < 0) fail('bad_move', '그 색으로 옮길 수 없어요.');
+    var before = fullColors(st, seat).length;
     g.cards.splice(g.cards.indexOf(cmd.card), 1);
     place(st, seat, cmd.card, cmd.color, cmd.group);
     tidy(st, seat, now);
     emit(st, now, 'arrange', { seat: seat, card: cmd.card, color: cmd.color });
     checkLast(st, now);
+    taxed(st, seat, before, now);
   }
   function endTurn(st, seat, ds, now, auto) {
     var extra = st.hands[seat].length - handLimit(st, seat);
@@ -626,8 +659,12 @@ var Capital2Core = (function () {
     } else {
       if (p) fail('wait', '진행 중인 일이 끝날 때까지 기다려요.');
       if (st.turn.seat !== seat) fail('not_turn', '상대 차례예요.');
-      if (cmd.t === 'play') play(st, seat, cmd, now);
-      else if (cmd.t === 'arrange') arrange(st, seat, cmd, now);
+      st.turn.sprung = false;
+      if (cmd.t === 'play') {
+        var used = st.turn.plays;
+        play(st, seat, cmd, now);
+        if (used < RULES.darkAfter && st.turn.plays >= RULES.darkAfter && spring(st, 1 - seat, 'dark', now)) st.turn.dark = true;
+      } else if (cmd.t === 'arrange') arrange(st, seat, cmd, now);
       else if (cmd.t === 'skill') skill(st, seat, cmd, now);
       else if (cmd.t === 'power') power(st, seat, cmd, now);
       else if (cmd.t === 'end') endTurn(st, seat, cmd.discard, now);
@@ -656,7 +693,7 @@ var Capital2Core = (function () {
       offer: st.phase === 'hero' ? st.offers[seat].slice() : null, heroUsed: st.heroUsed.slice(),
       hand: st.hands[seat].slice(), handCount: [st.hands[0].length, st.hands[1].length], deckCount: st.deck.length,
       discardTop: st.discard.length ? st.discard[st.discard.length - 1] : null,
-      cash: st.cash.slice(), guard: [st.guard[0].slice(), st.guard[1].slice()],
+      cash: st.cash.slice(), traps: [0, 1].map(function (s) { return s === seat ? st.traps[s].slice() : null; }), trapCount: [st.traps[0].length, st.traps[1].length],
       field: [0, 1].map(function (s) { return st.field[s].map(function (g) { return { id: g.id, color: g.color, cards: g.cards.slice(), house: g.house, hotel: g.hotel, complete: complete(g), rent: rentOf(st, s, g) }; }); }),
       sets: [fullColors(st, 0), fullColors(st, 1)],
       news: st.news, nextNews: st.nextNews, last: st.last,
@@ -671,7 +708,7 @@ var Capital2Core = (function () {
   }
   // 카드가 없어지거나 두 장이 되지 않았는지(시험 · 저장 전 확인)
   function census(st) {
-    var all = [].concat(st.deck, st.discard, st.hands[0], st.hands[1], st.guard[0], st.guard[1]);
+    var all = [].concat(st.deck, st.discard, st.hands[0], st.hands[1], st.traps[0], st.traps[1]);
     st.field[0].concat(st.field[1]).forEach(function (g) {
       all = all.concat(g.cards);
       [g.house, g.hotel].forEach(function (b) { if (b != null && b !== FREE_HOTEL) all.push(b); });
@@ -679,7 +716,7 @@ var Capital2Core = (function () {
     return { ok: all.length === CARDS.length && new Set(all).size === all.length, n: all.length };
   }
 
-  return { RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, NEWS: NEWS, HEROES: HEROES, create: create, apply: apply, tick: tick, due: due, view: view, census: census,
+  return { RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, NEWS: NEWS, TRAPS: TRAPS, HEROES: HEROES, create: create, apply: apply, tick: tick, due: due, view: view, census: census,
     colorsOf: colorsOf, isRainbow: isRainbow, size: size, complete: complete, has: has, rentOf: rentOf, isFree: isFree, banned: banned, handLimit: handLimit };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Capital2Core;

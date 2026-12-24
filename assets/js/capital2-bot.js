@@ -11,7 +11,8 @@ var Capital2Bot = (function () {
     normal: { name: '보통', noise: 6, deny: 0.3, block: 7, slip: 0.15, hold: 0.8 },
     hard: { name: '어려움', noise: 0, deny: 0.9, block: 3.5, slip: 0, hold: 0.5 },
   };
-  var HOLD = { no: 8, counter: 7, buyout: 8, steal: 4, swap: 3, spy: 2, safe: 2.4, debt: 2.4, bday: 1.6, draw2: 1.5, 'double': 2.5, house: 3, hotel: 3.4, guard: 2.4 };
+  var HOLD = { no: 8, buyout: 8, steal: 4, swap: 3, spy: 2, safe: 2.4, debt: 2.4, bday: 1.6, draw2: 1.5, 'double': 2.5, house: 3, hotel: 3.4 };
+  var TRAP = { bait: 5.5, mirror: 5.5, tap: 4.5, fake: 4, tax: 5, dark: 4.5 };
   // 완성 도시의 능력이 주는 값(판 점수에 더함)
   var POWER = { income: 1.5, fort: 1.5, trade: 1.5, coin: 1.5, draw: 5, freeprop: 2.5, build: 1.5, plays: 5, train: 2, cargo: 0.5 };
 
@@ -62,10 +63,10 @@ var Capital2Bot = (function () {
   }
 
   function moves(v, lv) {
-    var me = v.me, op = 1 - me, out = [], left = v.turn.left, cash = v.cash[me], insured = v.guard[op].length > 0;
-    var p = insured ? 0.12 : v.handCount[op] ? 0.85 : 1, crowded = v.hand.length - left > C.handLimit(v, me) - 2 ? 0.45 : 1;
+    var me = v.me, op = 1 - me, out = [], left = v.turn.left, cash = v.cash[me], risk = v.trapCount[op];
+    var p = (v.handCount[op] ? 0.85 : 1) * (1 - 0.1 * risk), crowded = v.hand.length - left > C.handLimit(v, me) - 2 ? 0.45 : 1;
     var add = function (s, cmd, free) { if (free || left > 0) out.push({ s: s, cmd: cmd }); };
-    var atk = function (g, hold, cmd) { if (g > 0) add(g * p + (insured ? 1.6 : 0) - hold * (insured ? 0.6 : 1), cmd); };
+    var atk = function (g, hold, cmd) { if (g > 0) add(g * p - hold, cmd); };
     v.hand.forEach(function (id) {
       var c = card(id), act = c.act, hold = (c.kind === 'action' ? HOLD[act] : c.kind === 'rent' ? 1.6 : 0) * crowded * lv.hold;
       if (c.kind === 'prop' || c.kind === 'wild') {
@@ -76,25 +77,29 @@ var Capital2Bot = (function () {
         });
         return;
       }
-      add(money(cash + c.value) - money(cash) + 0.3 - hold, { t: 'play', card: id, as: 'bank' });
+      if (c.kind === 'trap') {
+        if (v.traps[me].length < C.RULES.trapMax) add(TRAP[c.trap] * (v.traps[me].some(function (x) { return card(x).trap === c.trap; }) ? 0.7 : 1) - (left < 2 ? 0 : 1), { t: 'play', card: id, as: 'trap' }, C.isFree(v, 'trap'));
+        hold = 2;
+      }
+      add((money(cash + c.value) - money(cash)) * (1 - 0.06 * risk) + 0.3 - hold, { t: 'play', card: id, as: 'bank' });
       if (c.kind === 'rent') {
         var dbl = v.hand.filter(function (x) { return card(x).act === 'double'; })[0];
         C.colorsOf(c).forEach(function (k) {
           var r = Math.max.apply(null, [0].concat(v.field[me].filter(function (g) { return g.color === k; }).map(function (g) { return C.rentOf(v, me, g); })));
           if (!r) return;
           atk(hit(v, lv, r), hold, { t: 'play', card: id, as: 'action', color: k });
-          if (dbl != null && left >= 2 && r >= 3 && !insured) atk(hit(v, lv, r * 2), hold + 2.5 * crowded, { t: 'play', card: id, as: 'action', color: k, doubles: [dbl] });
+          if (dbl != null && left >= 2 && r >= 3) atk(hit(v, lv, r * 2), hold + 2.5 * crowded, { t: 'play', card: id, as: 'action', color: k, doubles: [dbl] });
         });
         return;
       }
       if (c.kind !== 'action' || C.banned(v, act)) return;
       var cmd = { t: 'play', card: id, as: 'action' }, b;
-      if (act === 'draw2') add(5.5, cmd);
+      if (act === 'draw2') add(5.5 - 0.5 * risk, cmd);
       if (act === 'debt') atk(hit(v, lv, 5), hold, cmd);
       if (act === 'bday') atk(hit(v, lv, 2) + 2, hold, cmd);
       if (act === 'safe' && v.cash[op]) atk(hit(v, lv, Math.min(C.RULES.safeMax, Math.ceil(v.cash[op] * C.RULES.safePct / 100))), hold, cmd);
       if (act === 'spy' && v.handCount[op]) atk(3 + Math.min(3, v.handCount[op]) * 0.8, hold, cmd);
-      if (act === 'guard' && !v.guard[me].length) add(1.2 + v.sets[me].length * 2.2 - hold * 0.4, cmd);
+      if (act === 'spy' && risk) atk(2.2 + risk * 2, hold, Object.assign({ on: 'trap' }, cmd));
       if (act === 'house' || act === 'hotel') v.field[me].forEach(function (g) {
         if (C.complete(g) && !C.COLORS[g.color].noBuild && g[act] == null) add(4.2 - hold * 0.3, Object.assign({ group: g.id }, cmd), C.isFree(v, 'build'));
       });
@@ -128,6 +133,7 @@ var Capital2Bot = (function () {
     var c = card(id);
     if (c.kind === 'cash') return c.value * 0.7;
     if (c.kind === 'rent') return 2.6;
+    if (c.kind === 'trap') return TRAP[c.trap] * 0.7;
     if (c.kind === 'action') return HOLD[c.act];
     return Math.max.apply(null, C.colorsOf(c).map(function (k) { return gain(v, lv, put(copy(v.field[v.me]), id, k), null); })) + (c.kind === 'wild' ? 2 : 0);
   }
@@ -182,10 +188,7 @@ var Capital2Bot = (function () {
       var r = { t: 'respond', win: p.win, answer: 'accept' };
       if (s < lv.block) return r;
       if (p.target === me && p.action.amount >= 5 && v.heroes[me] === 'banker' && !v.heroUsed[me]) { r.answer = 'skill'; return r; }
-      var ct = p.target === me ? of('counter') : null, t = ct != null && p.action.amount == null ? bestTake(v, lv) : null;
-      if (ct != null && (p.action.amount != null || t)) { r.answer = 'counter'; r.card = ct; if (t) r.take = t.x; return r; }
       if (of('no') != null) { r.answer = 'no'; r.card = of('no'); }
-      else if (ct != null) { r.answer = 'counter'; r.card = ct; }
       return r;
     }
     if (v.turn.seat !== me) return null;
