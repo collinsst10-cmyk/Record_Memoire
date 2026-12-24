@@ -84,6 +84,15 @@
       an.onfinish = () => { c.remove(); sound("coinTick"); };   // 손맛 v6.7.4: 동전이 닿을 때마다 짤랑
     }
   }
+  /* 판 그림이 판의 일에 반응(사용자 2026-12-24 「배경하고 상호작용해야지」): 같은 판 그림을 그 자리만 밝게 겹쳐 번쩍 — vault = 금고 · city = 도시 */
+  function amb(where, delay) {
+    if (!calm()) setTimeout(() => put(`cap-amb is-${where} is-flash`, "", 1500), delay || 0);
+  }
+  // 중앙은행으로 나간 돈: 얼굴의 금화 → 금고 앞 금화 더미
+  function toVault(g, seat, n) {
+    coins(`${side(g, seat)} [data-bank]`, ".cap-amb-pile", Math.max(2, Math.min(8, n)));
+    amb("vault", 480);
+  }
   function rain() {
     const l = layer();
     if (!l || calm()) return;
@@ -326,6 +335,15 @@
       case "nothingToPay":
         banner({ t: "낼 자산이 없어요", s: g.players[e.seat] ? g.players[e.seat].name : "", ms: 1300 });
         break;
+      case "levy":
+        toVault(g, e.seat, e.amount);
+        break;
+      case "fee":
+        amb("vault");   // 금고 장면(showReserve)이 돈을 옮기므로 여기서는 빛만
+        break;
+      case "build":
+        amb("city", 250);
+        break;
       case "insured": {   // 보험이 공격을 튕겨 냄 → 얼굴에서 금빛 파편(2026-12-24 면역 효과)
         const el = play() && play().querySelector(side(g, e.seat)), r = el && el.getBoundingClientRect();
         if (r && !calm()) put("cj-deflect", "", 760, `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;width:${r.height * 1.9}px`);
@@ -399,6 +417,7 @@
       const fresh = now[s].filter((c) => prev[s].indexOf(c) < 0);
       if (!fresh.length) return;
       const mine = s === g.me, name = K().COLORS[fresh[0]].name, left = need - now[s].length;
+      amb("city", 200);   // 도시를 완성하면 판 오른쪽 위 도시에 불이 켜짐
       fresh.forEach((c) => ring(`${mine ? ".cap-mine" : ".cap-opp"} .cap-grp.is-full[data-c="${c}"]`, "gold"));   // 손맛 v6.7.4: 세트 완성 금빛 고리
       const who = g.players[s] ? g.players[s].name : "";
       banner({

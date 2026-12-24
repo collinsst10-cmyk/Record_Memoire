@@ -673,7 +673,7 @@
     const c = S.conn, warn = c && (c.takenOver || !c.connected);
     return `
       <div class="cap-tbl" aria-hidden="true">
-        <i class="cap-tbl__map"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
+        <i class="cap-tbl__map"></i><i class="cap-amb is-city" style="--k:${Math.min(1, (g.sets[0].length + g.sets[1].length) / K().modeOf(g).setsToWin).toFixed(2)}"></i><i class="cap-amb-pile"></i>${g.economy ? `<i class="cap-tbl__aura"><canvas width="384" height="192" data-aura></canvas><s></s></i><i class="cap-tbl__rim is-s1"></i><i class="cap-tbl__rim is-s2"></i><canvas class="cap-tbl__embers" data-embers></canvas>` : ""}
         <i class="cap-tbl__line"><span>${g.economy && last5(g)!=null && g.economy.remaining==null ? "LAST TURN" : near && g.economy.remaining==null ? (near===2?"DOUBLE MATCH POINT":"MATCH POINT") : g.economy ? (g.economy.remaining!=null ? "FINAL ROUND · "+g.economy.remaining+"턴" : stages[g.economy.stage]) : "CAPITAL DEAL"}</span></i>
         <i class="cap-tbl__fr cap-tbl__fr--t"></i><i class="cap-tbl__fr cap-tbl__fr--b"></i><i class="cap-tbl__fr cap-tbl__fr--l"></i><i class="cap-tbl__fr cap-tbl__fr--r"></i>
         <i class="cap-tbl__cn is-tl"></i><i class="cap-tbl__cn is-tr"></i><i class="cap-tbl__cn is-bl"></i><i class="cap-tbl__cn is-br"></i>
@@ -1164,7 +1164,8 @@
   //  1) 세트 사이 간격(--fgap)을 줄이고 2) 같은 세트 겹침(--ovk)을 늘리고 3) 메달 크기(--fit)를 줄임. 크기가 62% 아래로 가면 두 줄이 더 크면 두 줄.
   function fitFields() {
     if (!S || !S.layer) return;
-    const over = (f) => f.scrollWidth - f.clientWidth > 1 || f.scrollHeight - f.clientHeight > 1;
+    const fixed = S.layer.classList.contains("is-map");   // 경기판: 메달 크기는 처음부터 하나(--tok, 사용자 2026-12-24) — 자리가 모자라면 사이만 좁힘
+    const over = (f) => f.scrollWidth - f.clientWidth > 1 || (!fixed && f.scrollHeight - f.clientHeight > 1);
     const shrink = (f, from) => {
       f.style.setProperty("--fit", String(from));
       for (let i = 0; i < 6 && over(f); i++) {
@@ -1192,8 +1193,9 @@
       if (!over(f)) return;
       f.style.setProperty("--fgap", "0.45");
       if (!over(f)) return;
-      f.style.setProperty("--ovk", "1.35");
+      f.style.setProperty("--ovk", fixed ? "1.12" : "1.35");
       if (!over(f)) return;
+      if (fixed) { f.style.setProperty("--fgap", "0.2"); f.style.setProperty("--ovk", "1.6"); return; }
       const one = shrink(f, 1);
       if (one >= 0.62 || f.children.length < 4) return;
       f.classList.add("is-2row");
