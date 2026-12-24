@@ -101,7 +101,7 @@
   }
   function listHtml() {
     const as = G().albums();
-    if (!as.length) return `<div class="ga-empty"><p class="ga-empty__t">첫 앨범을 만들어 볼까요?</p><p>여행 · 데이트 · 계절처럼 묶고 싶은 이름으로 앨범을 만들고, 찍은 사진을 올려요.</p><button class="ga-btn ga-btn--navy" type="button" data-new>${plus}새 앨범 만들기</button></div>`;
+    if (!as.length) return `<div class="ga-empty">${JJ.ui.scene("album")}<p class="ga-empty__t">첫 앨범을 만들어 볼까요?</p><p>여행 · 데이트 · 계절처럼 묶고 싶은 이름으로 앨범을 만들고, 찍은 사진을 올려요.</p><button class="ga-btn ga-btn--navy" type="button" data-new>${plus}새 앨범 만들기</button></div>`;
     return `<ul class="ga-albums" role="list">${as.map(albumCard).join("")}<li><button class="ga-card ga-card--new" type="button" data-new><span class="ga-card__pic">${plus}</span><span class="ga-card__body"><span class="ga-card__title">새 앨범</span></span></button></li></ul>`;
   }
   const headMeta = () => { const n = G().albums().length, m = G().count(); return n ? `앨범 ${n}개 · 사진 ${m}장` : "찍은 사진을 앨범으로 모아요"; };
@@ -216,9 +216,9 @@
   function editAlbum(kit, a) {
     const isNew = !a, n = a ? G().info(a).n : 0;
     let saving = false;
-    const d = kit.openDlg(`${JJ.knitUI.head(isNew ? "새 앨범" : "앨범 고치기")}<form class="sm-body ga-form" novalidate>
+    const d = kit.openDlg(`<form class="sm-box ga-form" novalidate>${JJ.knitUI.head(isNew ? "새 앨범" : "앨범 고치기")}<div class="sm-body">
         <div class="sm-f"><label class="sm-lab" for="ga-title">앨범 이름 <em class="fam-req">필수</em></label><input class="sm-in" id="ga-title" name="title" maxlength="40" value="${esc(a ? a.title : "")}" placeholder="예: 2026 제주 여행, 우리의 겨울" autocomplete="off"></div>
-        <div class="sm-f"><label class="sm-lab" for="ga-note">한 줄 설명</label><input class="sm-in" id="ga-note" name="note" maxlength="120" value="${esc(a ? a.note || "" : "")}" placeholder="비워 두어도 돼요" autocomplete="off"></div>
+        <div class="sm-f"><label class="sm-lab" for="ga-note">한 줄 설명</label><input class="sm-in" id="ga-note" name="note" maxlength="120" value="${esc(a ? a.note || "" : "")}" placeholder="비워 두어도 돼요" autocomplete="off"></div></div>
         <div class="sm-foot"><p class="sm-err" role="alert" data-err></p>
           <div class="sm-acts" data-acts>${isNew ? "" : `<button class="sm-btn ga-del" type="button" data-delask>앨범 삭제</button>`}<button class="sm-btn" type="button" data-close>취소</button><button class="sm-btn sm-btn--save" type="submit">${isNew ? "만들기" : "저장"}</button></div>
           <div class="sm-acts" data-ask="del" hidden><button class="sm-btn" type="button" data-keep>그대로 두기</button><button class="sm-btn sm-btn--leave" type="button" data-delok>${n ? `사진 ${n}장과 함께 삭제` : "삭제"}</button></div>

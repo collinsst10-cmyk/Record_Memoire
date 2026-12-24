@@ -112,7 +112,7 @@ JJ.views.cafes = (function () {
           ${seg("wf-status", [["all", "전체"], ["todo", "미방문"], ["done", "방문 완료"]], wishSt.status)}
           <select class="cq-in cq-in--sort" data-wf-sort aria-label="정렬">${SORTS.map(([k, l]) => `<option value="${k}"${k === wishSt.sort ? " selected" : ""}>${l}</option>`).join("")}</select>
         </div>` : ""}
-        ${xs.length ? `<ul class="cq-cards" role="list">${xs.map(wishCard).join("")}</ul>` : empty(all.length ? "조건에 맞는 카페가 없어요." : '아직 등록한 카페가 없어요. <a class="cf-link" href="#/cafes/find">카페 찾기</a>에서 함께 가보고 싶은 카페를 모아 보세요.')}`;
+        ${xs.length ? `<ul class="cq-cards" role="list">${xs.map(wishCard).join("")}</ul>` : empty(all.length ? "조건에 맞는 카페가 없어요." : '<img class="cf-art" src="assets/img/menu/cafe.webp" alt="" width="132" height="132">아직 등록한 카페가 없어요. <a class="cf-link" href="#/cafes/find">카페 찾기</a>에서 함께 가보고 싶은 카페를 모아 보세요.')}`;
     },
     visits() {
       const xs = D().visits();

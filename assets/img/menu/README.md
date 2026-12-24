@@ -6,3 +6,4 @@
 - 파일 이름 = `assets/js/menu-art.js` 의 키 (기타 맛집 `food` · 기타 카페 `cafe` · 디저트 카페 `dessertcafe` · 브런치 카페 `brunchcafe`)
 - 그림 한 장이 약 170~220px. 더 큰 원본을 받으면 같은 이름으로 바꾸고 `VER` 를 올림
 - 새 메뉴: 그림을 넣고 `LIST` 한 줄 + `READY` 에 키 추가 (`READY` 에 없는 키는 메뉴 이름 칸으로 보임)
+- 2026-12-24 추가 다섯 장(korean · seafood · chinese · western · snack): 힉스필드로 만듦(사용자 승인). 맛집탐방(#eats)에서 사진이 없는 맛집의 음식 종류 그림(`views/eats.js` 의 `ART`)
