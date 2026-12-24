@@ -71,11 +71,11 @@ var CapitalBot = (function () {
   // 낼 돈 amount 를 seat 가 물면 얼마나 아픈가(돈 + 모자라면 부동산)
   function hurt(v, seat, amount) {
     var cash = C.balance(v, seat), pay = Math.min(cash, amount), s = money(v, cash) - money(v, cash - pay), short = amount - pay;
-    if (short > 0 && v.field[seat].length) s += 3 + short * 1.6;
+    if (short > 0 && v.field[seat].length && !C.firstShield(v, seat)) s += 3 + short * 1.6;
     return s;
   }
   function takeable(v, seat, amount) {
-    var cash = C.balance(v, seat), props = v.field[seat].reduce(function (n, g) { return n + g.cards.reduce(function (m, id) { return m + card(id).value; }, 0); }, 0);
+    var cash = C.balance(v, seat), props = C.firstShield(v, seat) ? 0 : v.field[seat].reduce(function (n, g) { return n + g.cards.reduce(function (m, id) { return m + card(id).value; }, 0); }, 0);
     return Math.min(amount, cash + props);
   }
   function hit(v, lv, amount) {
@@ -126,6 +126,7 @@ var CapitalBot = (function () {
       if (act === 'house' || act === 'hotel') v.field[me].forEach(function (g) {
         if (full(v, g) && !C.COLORS[g.color].noBuild && g[act] == null) add(3.6 + rentOf(v, g) * 0.15 - hold * 0.3, { t: 'play', card: id, as: 'action', group: g.id }, 'build');
       });
+      if (C.firstShield(v, op)) theirOpen = [];   // 선공 첫 차례에는 상대 부동산을 못 건드림
       if (act === 'steal') theirOpen.forEach(function (g) { g.cards.forEach(function (x) {
         var th = copy(v.field[op]), k = pull(th, x), mi = canPut(v, me, k, card(x)) ? put(v, copy(v.field[me]), x, k) : null;
         attack(gain(v, lv, mi, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'steal');
@@ -141,7 +142,7 @@ var CapitalBot = (function () {
         if (C.slotFree(v, me)) mi.push(g);
         attack(gain(v, lv, mi, th) + 2, hold * 0.6, { t: 'play', card: id, as: 'action', group: g.id }, 'buyout');
       });
-      if (act === 'demolish') v.field[op].forEach(function (g) {
+      if (act === 'demolish' && !C.firstShield(v, op)) v.field[op].forEach(function (g) {
         if (g.house != null || g.hotel != null) attack(2 + lv.deny * 3, hold, { t: 'play', card: id, as: 'action', group: g.id }, 'demolish');
         if (full(v, g)) return;
         g.cards.forEach(function (x) { var th = copy(v.field[op]); pull(th, x); attack(gain(v, lv, null, th), hold, { t: 'play', card: id, as: 'action', take: x }, 'demolish'); });

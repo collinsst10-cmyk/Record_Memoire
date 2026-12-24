@@ -565,10 +565,15 @@ var CapitalCore = (function () {
     emit(st, now, 'raze', { seat: seat, group: g.id, color: g.color, cards: ids });
   }
 
+  /* ---------- 첫 차례 보호 (사용자 2026-12-24 「첫판의 선공이 후공에게 주어진 부동산 바로 뺏는 상황은 막아줘」) ----------
+   * 선공의 첫 차례(turn.n 1)에는 후공 앞의 부동산을 강탈 · 맞교환 · 철거할 수 없고, 임대료 · 청구를 못 내도 부동산으로 물지 않음 */
+  function firstShield(st, seat) { return !!(st.turn && st.turn.n === 1 && st.turn.seat !== seat); }
+
   /* ---------- 지불 자산 ---------- */
   // 은행 카드 · 필드 카드(전색 와일드 제외) · 건물
   function assets(st, seat) {
     var bank = st.bank[seat].slice(), field = [];
+    if (firstShield(st, seat)) return { bank: bank, field: field };
     st.field[seat].forEach(function (g) {
       g.cards.forEach(function (id) {
         var c = card(id);
@@ -964,6 +969,7 @@ var CapitalCore = (function () {
       return;
     }
     var action = { type: act, card: id };
+    if ((act === 'steal' || act === 'swap' || act === 'demolish') && firstShield(st, opp)) fail('first_turn', '첫 차례에는 상대의 시작 부동산을 건드릴 수 없어요.');
     if (act === 'debt' || act === 'bday') action.amount = c.amount;
     else if (act === 'steal') {
       var tg = groupOf(st, opp, cmd.take);
@@ -1392,7 +1398,7 @@ var CapitalCore = (function () {
   }
 
   return {
-    rents:rents, balance:balance, fee:fee, score:score, MODES: MODES, modeOf:modeOf, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
+    rents:rents, balance:balance, fee:fee, score:score, MODES: MODES, modeOf:modeOf, firstShield: firstShield, RULES: RULES, COLORS: COLORS, COLOR_KEYS: COLOR_KEYS, CARDS: CARDS, ACTIONS: ACTIONS, ATTACKS: ATTACKS,
     cityTypes: cityTypes, roomFor: roomFor, slotFree: slotFree, placeable: placeable,
     create: create, apply: apply, tick: tick, view: view, census: census, assets: assets,
     levy: levy, tax: tax, stageRule: stageRule, groupRent: groupRent, complete: complete, handle: handle, roomView: roomView,
