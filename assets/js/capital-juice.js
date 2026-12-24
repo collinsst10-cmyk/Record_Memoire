@@ -464,7 +464,7 @@
     const mineT = tally && tally.id === g.id, top = mineT && tally.top && tally.top.n >= 3 ? tally.top : null;
     return `<div class="cap-over cj-over ${won ? "is-win" : "is-lose"}${endView && endView.id === g.id && endView.fresh ? " is-fresh" : ""}">${won ? '<i class="cj-over__rays" aria-hidden="true"></i>' : ""}<div class="cj-over__box">
       <div class="cj-over__main">
-        <p class="cj-over__k">CAPITAL DEAL</p>
+        <img class="cj-over__crest" src="assets/img/capital/lux/crest.webp" width="520" height="475" alt="" decoding="async">
         <h2 class="cj-over__t">${w==null?"DRAW":won ? "VICTORY" : "DEFEAT"}</h2>
         <p class="cj-over__s">${w==null?"무승부":esc(name(w))+" 승리"}${streak >= 2 ? `<b class="cj-over__streak">${streak}연승</b>` : ""}</p>
         <p class="cj-over__sum">${esc(sum)}</p>

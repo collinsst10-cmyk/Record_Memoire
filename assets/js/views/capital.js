@@ -233,7 +233,7 @@
       const tok = (id, i) => {
         const c = card(id), p = c.kind === "prop" && CC() ? CC().of(K(), id) : null;
         const src = p ? p.img : CC() && CC().cover ? CC().cover(gr.color) : null;   // 와일드는 지금 색 도시의 그림
-        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false">` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
+        return `<span class="cap-tok${c.kind === "wild" ? " is-wild" : ""}${src ? " has-art" : ""}${live("tk:" + seat + ":" + id, 950) ? " is-new" : ""}" style="--i:${i}">${src ? `<img class="cap-tok__art" src="${esc(src)}" alt="" decoding="async" draggable="false"><i class="cap-tok__ring" aria-hidden="true"></i>` : ""}${face(id, { cls: "cap-card--fld" + isNew("f" + seat, id), bare: !!src, color: gr.color, turn: turned(id, gr.color), attr: mine && c.kind === "wild" ? ' data-wild="1"' : "" })}</span>`;
       };
       // 건물 = 황동 핀: 메달 위 테두리에 꽂힘, 지을 때 위에서 「탁」 박히고 금빛 번쩍 (사용자 2026-12-20 「1번 황동 핀으로」)
       const bld = (kind, id, name) => id == null ? "" : `<span class="cap-bldtok cap-bldtok--${kind}${live("bld:" + gr.id + ":" + kind, 1300) ? " is-drop" : ""}" title="${name}" role="img" aria-label="${name}"><i class="cap-bldtok__ring" aria-hidden="true"></i><span class="cap-bldtok__coin">${bldArt(kind)}</span></span>`;
@@ -469,7 +469,7 @@
     const ppl = (JJ.config && JJ.config.people) || [];
     const face = (name) => (ppl[0] && name.indexOf(ppl[0]) >= 0 ? "junho" : ppl[1] && name.indexOf(ppl[1]) >= 0 ? "joan" : "");
     const seat = (name, cls, state, x, mine) => `<div class="cap-seat ${cls}">
-        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
+        <span class="cap-seat__card" aria-hidden="true"><i class="cap-seat__pip">${esc(name.slice(0, 1))}</i><span class="cap-seat__av${face(name) ? " has-face" : ""}">${face(name) ? `<img src="assets/img/capital/faces/${face(name)}.webp?v=2" alt="" decoding="async" onerror="this.parentNode.classList.remove('has-face');this.remove()">` : ""}<b>${esc(name.slice(0, 1))}</b><i></i></span><i class="cap-seat__pip is-rot">${esc(name.slice(0, 1))}</i><b class="cap-seat__bar">${esc(name)}</b>${mine ? `<em class="cap-seat__me">나</em>` : ""}</span>
         <b class="cap-seat__name">${esc(name)}</b>
         <span class="cap-seat__st">${state}</span>
         ${winsHtml(x)}
@@ -495,6 +495,8 @@
     return { k: "", t: "", b: "" };
   }
 
+  // 제목 그림(v6.16.0 · 힉스필드) — 대기 · 로딩 화면 공통
+  const LOGO = `<img class="cap-logo" src="assets/img/capital/lux/logo.webp" width="1000" height="539" alt="CAPITAL DEAL" decoding="async">`;
   /* ---------- 로비 ---------- */
   const modeKey = "jj.capital.matchMode";
   function selectedMode() {
@@ -525,7 +527,7 @@
     const btn = live ? `<div class="cap-row"><button class="btn cap-go" type="button" data-open-play>이어서 하기</button><button class="btn cap-go cap-go--ghost" type="button" data-solo-start>새로 시작</button></div>`
       : `<button class="btn cap-go" type="button" data-solo-start>시작</button>`;
     return `<div class="cap-lobby"><div class="cap-table cap-match cap-solo">
-        <p class="cap-table__state" role="status">${live ? "하던 판이 있어요" : "누구와 둘까요?"}</p>
+        ${LOGO}<p class="cap-table__state" role="status">${live ? "하던 판이 있어요" : "누구와 둘까요?"}</p>
         <div class="cap-seats cap-foes" role="group" aria-label="컴퓨터 상대">${seats}</div>
         <div class="cap-match__body">${mode}${btn}</div></div>
       <div class="cap-lobby__foot"><div class="cap-lobby__row"><a class="cap-demo-link is-tab" href="#/play"><span aria-hidden="true">‹</span> 둘이 하기</a><a class="cap-demo-link" href="#/play/demo">둘러보기 판 <span aria-hidden="true">›</span></a></div></div></div>`;
@@ -551,7 +553,7 @@
     // 5초가 넘으면 서버(Apps Script)가 깨어나는 중이라는 한 줄이 이어서 나타남 — CSS 지연만, 진행률은 지어내지 않음
     if (!rv) return `<div class="cap-lobby"><div class="cap-table is-loading" role="status" aria-live="polite"><div class="cap-load">
         <span class="cap-load__deck" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<span class="cap-back cap-load__c" style="--i:${i}"></span>`).join("")}</span>
-        <p class="cap-load__brand">MÉMOIRE <i>CAPITAL</i></p>
+        ${LOGO}
         <p class="cap-load__msg">테이블을 준비하고 있어요<span class="cap-load__dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
         <p class="cap-load__slow">처음 열 때는 서버가 깨어나느라 몇 초 더 걸려요</p>
       </div></div>${emuBar}</div>`;
@@ -561,6 +563,7 @@
     const past = (rv.past || []).filter((x) => x.result === "win").slice(-5).reverse();
     return `<div class="cap-lobby">
       <div class="cap-table cap-match" data-state="${m.k}">
+        ${LOGO}
         <p class="cap-table__state" role="status" aria-live="polite">${esc(m.t)}</p>
         ${seatsHtml(r)}
         <div class="cap-match__body">${modeBar(r)}${m.b}</div>
