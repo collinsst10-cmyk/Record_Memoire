@@ -24,7 +24,7 @@
   const cover = (s, q) => `<article class="cs ta">${head(s, q, `${esc(place(q.t))} 통행료를 막아 줄까요?`)}<div class="ta__c">${CM.cards.front(q.have, "cf--s")}<div class="ta__l">${row("통행료", M(q.amt), "is-short")}${row("팀원 현금", M(s.players[q.from].cash))}</div></div><div class="two"><button class="bt" data-m="coverNo">아껴 두기</button><button class="bt bt--go" data-m="coverYes">대신 쓰기</button></div><span class="clk"></span></article>`;
   const debt = (s) => { const o = G.aidOffer(s)[0]; return o ? `<button class="bt" data-m="helpAid">팀원에게 ${M(o.amt)} 부탁</button>` : ""; };
   // 팀원의 답을 기다리는 동안의 한 줄
-  function waiting(s) { const q = s.pend; return q && (q.k === "aid" || q.k === "cover") ? `${esc(s.players[q.seat].name)}의 답을 기다리는 중` : ""; }
+  function waiting(s) { const q = s.pend; return q && (q.k === "aid" || q.k === "cover") ? `${esc(s.players[q.seat].name)} 답 기다리는 중` : ""; }
   // 끝 화면: 팀 총자산
   function totals(s, w) { if (!s.opt.team) return ""; const sum = (t) => w.worth.reduce((a, v, k) => a + (s.players[k].team === t ? v : 0), 0); return `<div class="tt">${[0, 1].map((t) => `<span class="tm--${TEAMS[t].cls}${w.teams.includes(t) ? " is-win" : ""}"><b>${name(t)}</b>${M(sum(t))}</span>`).join("")}</div>`; }
 
