@@ -72,13 +72,13 @@
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
-      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥 전체가 주인 색, 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
+      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥에 주인 색 테두리(그룹 색을 덮지 않음), 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
       T.forEach((t) => {
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
         if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) paint(-e + BAND, e, mix(c, "#ffffff", .1), mix(c, "#ffffff", .38)); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && !shown(t)) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv], A.BUILD_ANCHOR); });
