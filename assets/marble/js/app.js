@@ -113,7 +113,7 @@
     async stay(e) { D.players[e.p].rest++; mid.innerHTML = ""; scene.clearDice(); note(e.p, "더블이 아니라서 더 쉬어요"); await sleep(300); },
     async checkout(e) { D.players[e.p].rest = 0; drawPlates(); note(e.p, { pay: "체크아웃하고 출발해요", double: "더블! 리조트에서 나와요", ticket: "탈출권으로 리조트에서 나와요" }[e.how] || "푹 쉬고 무료로 출발해요"); },
     async ticket(e) { D.players[e.p].fly = true; drawPlates(); toast("다음 차례에 원하는 곳으로 날아가요."); await sleep(700); },
-    async olympics(e) { D.oly = [{ t: e.t, until: 0 }]; note(e.p, `${pname(e.t)} 올림픽 개최`); snd("landmark", .5); await near(e.t, `${pname(e.t)} 올림픽 · 통행료 ×${E.olympics.rate}`, "OLYMPICS", "#e0563f", async () => { scene.redraw(D); scene.fireworks(e.t); }); },
+    async olympics(e) { scene.olyHold(); D.oly = [{ t: e.t, until: 0 }]; note(e.p, `${pname(e.t)} 올림픽 개최`); snd("landmark", .5); await near(e.t, `${pname(e.t)} 올림픽 · 통행료 ×${E.olympics.rate}`, "올림픽 개최", "#1f5fd0", async () => { scene.redraw(D); await scene.relay(e.t); scene.fireworks(e.t); }); },
     async sell(e) { cash(e.p, e.amt); delete D.own[e.t]; scene.redraw(D); snd("card", .5); const [x, y] = scene.tileXY(e.t); scene.puff(x, y, "#fff", 10, 1.4); scene.float(x, y - scene.unit() * .4, "+" + M(e.amt), "#2f7d4f"); note(e.p, `${pname(e.t)} 매각`); await sleep(420); },
     async bankrupt(e) { // 크게: 캐릭터가 빛을 잃고, 판에서는 땅이 하나씩 사라짐
       const p = D.players[e.p], quit = e.why === "quit", list = G.tilesOf(D, e.p); snd("lose", .5); note(e.p, quit ? "여행을 마침" : "파산");

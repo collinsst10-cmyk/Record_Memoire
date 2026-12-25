@@ -1,4 +1,4 @@
-# CREW MARBLE 선공 카드 고르기 (v7.4.6)
+# CREW MARBLE 선공 카드 고르기 (v7.4.7)
 
 - 요청(2026-12-26): 선공을 정할 때 직접 던지거나 고르게. 저절로 굴러가던 주사위 대결을 카드 고르기로 바꿈.
 - 규칙 `order.js` 의 `deal`, 화면 `draw.js` · `css/draw.css`, 온라인은 `room.js` 의 `draw`(고르는 중, status 는 lobby) → `pick`. 설명은 `docs/marble/ONLINE.md` 3번.
