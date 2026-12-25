@@ -106,15 +106,13 @@
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
-      aurora(q, x, y, s, now) { // 밤하늘 한 조각 + 천천히 흐르는 오로라 커튼
-        const r = s * .47, yy = y - s * .3; q.save(); q.beginPath(); q.ellipse(x, yy, r * .92, r, 0, 0, 7); q.clip();
-        let gr = q.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, "rgba(12,28,66,.96)"); gr.addColorStop(.6, "rgba(16,38,84,.8)"); gr.addColorStop(1, "rgba(20,48,96,0)"); q.fillStyle = gr; q.fillRect(x - r, yy - r, r * 2, r * 2);
-        q.fillStyle = "#fff"; for (let i = 0; i < 16; i++) { q.globalAlpha = .25 + .5 * Math.abs(Math.sin(now / 900 + i)); q.fillRect(x + (seeded(i, 1) - .5) * r * 1.5, yy - r * .8 + seeded(i, 2) * r, 1.2, 1.2); }
-        q.globalCompositeOperation = "lighter"; const N = 26;
-        [["60,255,170", 0, 1], ["90,220,255", 1.9, .75], ["190,120,255", 3.7, .6]].forEach(([c, ph, am]) => {
-          for (let i = 0; i < N; i++) {
-            const u = i / (N - 1), t = now / 2600, wv = Math.sin(u * 5 + t + ph) * .16 + Math.sin(u * 11 - t * 1.4 + ph) * .05, bx = x + (u - .5) * r * 1.7, by = yy - r * .2 + wv * r - ph * r * .05, h = r * (.42 + .2 * Math.sin(u * 8 + t * 2 + ph)), a = am * .6 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(u * 14 + t * 3 + ph));
-            if (a <= 0) continue; const l = q.createLinearGradient(0, by, 0, by - h); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(.14, `rgba(${c},${a})`); l.addColorStop(1, `rgba(${c},0)`); q.fillStyle = l; q.fillRect(bx, by - h, r * 1.7 / N * 1.9, h);
+      aurora(q, x, y, s, now) { // 봉우리 뒤에서 피어올라 산 위로 흐르는 오로라 리본 셋(밤하늘 판 없음 — 옆 칸을 가리지 않게 받침 너비 안에서만)
+        q.save(); const t = now / 2600, W = s * .62, n = Math.max(40, Math.round(W / 1.5)), dx = W / n;
+        [["28,214,140", "70,120,255", 0, 1.25, -.31, .42], ["40,232,190", "150,80,240", 2.2, 1.05, -.38, .34], ["110,240,130", "225,80,190", 4.3, .8, -.27, .3]].forEach(([lo, hi, ph, am, by0, len]) => {
+          for (let i = 0; i < n; i++) {
+            const u = i / (n - 1), edge = Math.pow(Math.sin(u * Math.PI), .8), by = y + s * (by0 + Math.sin(u * 5.2 + t * .8 + ph) * .045 + Math.sin(u * 11 - t * 1.2 + ph) * .014), ray = .72 + .28 * Math.sin(u * 38 + t * 1.8 + Math.sin(u * 13 + ph) * 2.4), h = s * len * (.7 + .3 * ray) * (.55 + .45 * edge), a = Math.min(.95, am * edge * ray * (.62 + .38 * Math.sin(u * 6 - t * .9 + ph * 2)));
+            if (a < .01) continue; const g = q.createLinearGradient(0, by + s * .012, 0, by - h);
+            g.addColorStop(0, `rgba(${lo},0)`); g.addColorStop(.08, `rgba(${lo},${a})`); g.addColorStop(.35, `rgba(${lo},${a * .68})`); g.addColorStop(.68, `rgba(${hi},${a * .5})`); g.addColorStop(1, `rgba(${hi},0)`); q.fillStyle = g; q.fillRect(x - s * .04 - W / 2 + i * dx, by - h, dx + .35, h + s * .012);
           }
         }); q.restore();
       },
