@@ -62,8 +62,9 @@
     const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
+      { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
-        q.save(); q.shadowColor = "rgba(20,40,70,.35)"; q.shadowBlur = .5 * U * dpr; q.shadowOffsetY = .25 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
+        q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
       T.forEach((t) => {
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], hw = t.w / 2 - .05, e = DEEP / 2 - .05;
@@ -147,8 +148,16 @@
       const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.9;
       q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py, U * .24, U * .13, 0, 0, 7); q.fill();
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
-      stand(q, "t:" + k + (v.back ? "b" : "f"), v.x, v.y, span, { z: v.z || 0, sx: v.flip ? -1 : 1, alpha: v.alpha });
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, "t:" + k + (v.back ? "b" : "f"), v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
       if (cur && !v.moving) { const yy = py - U * 1.12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
+    }
+    // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
+    const INNER = H - DEEP;
+    function sea(q, now) {
+      if (still) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
+      for (let i = 0; i < 3; i++) { const u = ((now / 46000 + i / 3) % 1) * 2.6 - 1.3, [x, y] = pt(u * INNER * 1.2, (seeded(i, 5) - .5) * INNER * 1.3 - u * INNER * .4), r = U * (2.1 + i * .5), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(16,52,104,.17)"); gr.addColorStop(1, "rgba(16,52,104,0)"); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1, .5); q.translate(-x, -y); q.fillRect(x - r, y - r, r * 2, r * 2); q.restore(); }
+      q.fillStyle = "#fff"; for (let i = 0; i < 54; i++) { const tw = Math.sin(now / 620 + i * 2.4); if (tw < .15) continue; const [x, y] = pt((seeded(i, 1) - .5) * INNER * 1.9 + Math.sin(now / 5000 + i) * .08, (seeded(i, 2) - .5) * INNER * 1.9), w = U * (.07 + seeded(i, 3) * .1) * tw; q.globalAlpha = (tw - .15) * .75; q.beginPath(); q.ellipse(x, y, w, Math.max(.6, U * .012), 0, 0, 7); q.fill(); }
+      q.restore(); q.globalAlpha = 1;
     }
     function frame(now) {
       raf = 0; const busy = anims.size || floats.length || bits.length;
@@ -156,6 +165,7 @@
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
+      sea(g, now);
       if (picks) T.forEach((t) => { // 고를 수 있는 칸은 환하게, 나머지는 어둡게
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
@@ -182,7 +192,7 @@
     function setView(s) { view = s; tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
     async function hop(k, from, steps, onStep) {
       const v = tokens[k]; v.moving = true; const ms = steps > 8 ? 170 : 215;
-      for (let n = 1; n <= steps; n++) { const i = (from + n) % 40, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); await tween(ms, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * .42; }); v.z = 0; onStep && onStep(i); }
+      for (let n = 1; n <= steps; n++) { const i = (from + n) % 40, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); await tween(ms, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * .42; }); v.z = 0; puff(...pt(v.x, v.y), "#fff", 3, .45); onStep && onStep(i); }
       v.moving = false; ask();
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, to); v.moving = true; await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
