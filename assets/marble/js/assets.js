@@ -49,7 +49,6 @@
     pawn: (char) => `characters/${char}/token.webp` + V, // 판 위의 말. 사람 구분은 받침 둘레의 자리 색 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
-    token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 },
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 256 },

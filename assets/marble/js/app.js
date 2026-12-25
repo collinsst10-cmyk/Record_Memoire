@@ -84,7 +84,7 @@
     async block(e) { D.players[e.p].card = null; drawPlates(); HUD.shield(e.p); snd("good", .5); note(e.p, `${esc(cardName(e.id))} 사용: ${esc(cardName(e.by))} 막음`); await banner(`<small>${esc(name(e.p))}</small>${esc(josaRo(cardName(e.id)))} 막았어요`, "#2f8f6b", 1100); },
     async fall(e) { const [x, y] = scene.tileXY(e.t); D.own[e.t].lv = e.lv; snd("build", .6); scene.puff(x, y, "#d9c6a0", 14, 1.6); scene.redraw(D); scene.pop(e.t); scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#b8503f"); note(e.p, `${esc(josa(pname(e.t), "이", "가"))} ${E.levels[e.lv]}${e.lv === 0 ? "만 남음" : "로"}`); await sleep(850); },
     async fizzle(e) { toast(`${cardName(e.id)}: 고를 수 있는 도시가 없어요.`); await sleep(900); },
-    async reshuffle() { note(null, "찬스카드를 다시 섞었어요"); snd("card", .5); await sleep(300); },
+    async reshuffle(e) { scene.restack(e.c); note(null, "찬스카드를 다시 섞었어요"); snd("card", .5); await sleep(300); },
     async nocard() { toast("남은 찬스카드가 없어요."); await sleep(600); },
     async nocity(e) { toast("아직 내 도시가 없어서 그냥 지나가요."); await sleep(800); },
     async nofare(e) { toast("항공권을 살 돈이 모자라 주사위를 굴려요."); await sleep(700); },
