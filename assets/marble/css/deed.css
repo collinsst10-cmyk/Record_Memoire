@@ -47,8 +47,8 @@ label.bs__i:has(:checked) { background: linear-gradient(#fffdf4, #fff0c4); box-s
 .gr__l { margin: -.2em 0 0; color: #6a7789; font-size: .94em; text-align: center; }
 
 /* ---------- 금액: 통행료(기대 수익)와 낼 돈을 나눔 ---------- */
-.pay { display: flex; align-items: stretch; min-height: 3.6em; border-radius: .8em; background: #f1ead9; font-variant-numeric: tabular-nums; white-space: nowrap; } .pay p { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; margin: 0; padding: .3em .7em; line-height: 1.2; } .pay p + p:not(.pay__t + p) { box-shadow: inset 1px 0 #17325a1c; }
-.pay small { font-size: .88em; color: #5e6c80; } .pay b { font-size: 1.32em; font-weight: 700; } .pay em { font-style: normal; font-size: .82em; font-weight: 600; color: #1f7a4a; }
+.pay { display: flex; align-items: stretch; min-height: 3.6em; border-radius: .8em; background: #f1ead9; font-variant-numeric: tabular-nums; white-space: nowrap; } .pay p { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; padding: .3em .7em; line-height: 1.2; text-align: center; } .pay p + p:not(.pay__t + p) { box-shadow: inset 1px 0 #17325a1c; }
+.pay small { font-size: .88em; color: #5e6c80; } .pay b { font-size: 1.32em; font-weight: 700; }
 .pay .pay__t { flex: 1.25; border-radius: .8em; background: var(--navy); } .pay__t small { color: #c9d7e8; } .pay__t b { color: #fff; font-size: 1.75em; line-height: 1.1; } .pay__t s { color: #c9d7e8; font-size: .56em; opacity: .85; } .pay.is-new .pay__t b, .pay.is-new .pay__c b, .pay.is-new .pay__l b { animation: payup .26s cubic-bezier(.25, 1.6, .45, 1); } @keyframes payup { from { transform: translateY(.35em); opacity: .2; } }
 .pay__c b { color: #b5472d; } .pay.is-short .pay__l b { color: #b5472d; } .pay.is-info p { flex: 1; }
 
