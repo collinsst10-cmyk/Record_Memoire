@@ -1,19 +1,20 @@
 /* CREW MARBLE — 무대: 구름 지나기 · 시선 · 큰 장면 · 첫 로딩. 움직임은 js/stage.js 와 한 쌍 */
 #board { transition: filter .25s, transform .5s cubic-bezier(.2, .85, .25, 1); transform-origin: 0 0; } #board.is-cam { transition: filter .25s; will-change: transform; }
 /* 말을 따라가는 동안: 판에 붙어 보이던 명패 · 숫자는 잠깐 비킴 */
-#mid .sum { transition: opacity .25s; } .is-cam :is(#pot, #valert) { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
+#mid .sum { transition: opacity .25s; } .is-cam #pot { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
 /* 구름 지나기 */
 .sky, .fog { position: fixed; inset: 0; z-index: 70; overflow: hidden; } .sky > i, .fog { background: radial-gradient(90% 80% at 50% 45%, #fffef9 0, #eef7fd 60%, #cfe8f7 100%); } .sky > i { position: absolute; inset: 0; }
 .sky img { position: absolute; max-width: none; will-change: transform, opacity; }
 /* 칸으로 시선: 판과 현황판 사이에 끼는 어둠 */
 .look { position: fixed; inset: 0; background: radial-gradient(circle at calc(var(--x) + var(--tx, 0px)) calc(var(--y) + var(--ty, 0px)), #0a183400 0, #0a183400 var(--r), rgb(10 24 52 / var(--al)) calc(var(--r) * 2.4)); animation: lookin .35s both; } @keyframes lookin { from { opacity: 0; } }
 .look--p { background: #0a183480; pointer-events: none; } .look.is-out { opacity: 0; transition: opacity .3s; animation: none; }
-#pot, #valert, #log { transition: opacity .25s; } .is-look #pot, .is-look #valert, .is-look #log { opacity: 0; }
+#pot, #log { transition: opacity .25s; } .is-look #pot, .is-look #log { opacity: 0; }
 .mtitle { position: fixed; z-index: 31; left: 50%; bottom: 9%; translate: -50% 0; min-width: 9em; padding: .4em 2.2em .5em; white-space: nowrap; display: grid; justify-items: center; color: #fff; text-align: center; pointer-events: none; font-size: clamp(22px, 6.6vh, 56px); line-height: 1.12; font-weight: 700; background: linear-gradient(90deg, #0b1d3a00, #0b1d3ae0 18% 82%, #0b1d3a00); animation: mtin .4s cubic-bezier(.2, 1.2, .4, 1) both; } .mtitle small { font-size: max(.4em, 13px); letter-spacing: .42em; margin-right: -.42em; color: #ffe08a; } .mtitle.is-out { opacity: 0; transition: opacity .25s; animation: none; }
 @keyframes mtin { from { opacity: 0; clip-path: inset(0 46%); } to { clip-path: inset(0); } }
 /* 현황판 비추기 */
-.star { position: fixed; z-index: 29; pointer-events: none; } .star i { position: absolute; inset: -7px; border-radius: 20px; box-shadow: 0 0 0 3px #ffd54a, 0 0 26px 8px #ffd54acc, inset 0 0 18px #ffd54a99; animation: starin .5s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes starin { from { opacity: 0; scale: 1.35; } }
-.star b { position: absolute; left: 0; top: calc(100% + 16px); padding: .24em 1em .3em; border-radius: 99px; white-space: nowrap; font-size: clamp(15px, 3.6vh, 26px); color: #452b00; background: linear-gradient(#fff0a8, #ffcf44 55%, #f2a51c); box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f66; animation: starin .45s .12s cubic-bezier(.2, 1.6, .4, 1) both; } .star.is-low b { top: auto; bottom: calc(100% + 16px); } .star.is-right b { left: auto; right: 0; } .star.is-out { opacity: 0; transition: opacity .3s; }
+/* 이름을 star 로 되돌리지 말 것: marble.css 의 밤하늘 별(.star)과 겹쳐 현황판을 흰 타원이 덮었음 */
+.lit { position: fixed; z-index: 29; pointer-events: none; } .lit i { position: absolute; inset: -7px; border-radius: 20px; box-shadow: 0 0 0 3px #ffd54a, 0 0 26px 8px #ffd54acc, inset 0 0 18px #ffd54a99; animation: starin .5s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes starin { from { opacity: 0; scale: 1.35; } }
+.lit b { position: absolute; left: 0; top: calc(100% + 16px); padding: .24em 1em .3em; border-radius: 99px; white-space: nowrap; font-size: clamp(15px, 3.6vh, 26px); color: #452b00; background: linear-gradient(#fff0a8, #ffcf44 55%, #f2a51c); box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f66; animation: starin .45s .12s cubic-bezier(.2, 1.6, .4, 1) both; } .lit.is-low b { top: auto; bottom: calc(100% + 16px); } .lit.is-right b { left: auto; right: 0; } .lit.is-out { opacity: 0; transition: opacity .3s; }
 /* 큰 장면 */
 .big { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; cursor: pointer; background: radial-gradient(70% 90% at 62% 50%, color-mix(in srgb, var(--c) 34%, #0a1834b8) 0, #0a1834d9 70%); animation: lookin .3s both; } .big.is-out { opacity: 0; transition: opacity .28s; }
 .big__ray { position: absolute; left: 62%; top: 50%; width: 170vmax; height: 170vmax; margin: -85vmax; background: repeating-conic-gradient(#ffffff1c 0 7deg, #fff0 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, #0000 58%); mask: radial-gradient(circle, #000 0, #0000 58%); animation: ray 24s linear infinite; } @keyframes ray { to { rotate: 1turn; } }
@@ -29,7 +30,7 @@
 .boot__f img { position: absolute; left: calc(var(--p, 0) * 100%); top: 50%; width: 58px; translate: -50% -58%; filter: drop-shadow(0 5px 5px #0c223f66); transition: left .35s; animation: bobp 1.3s ease-in-out infinite; } @keyframes bobp { 50% { margin-top: -5px; rotate: -3deg; } } .boot b { color: #fff; text-shadow: 0 1px 4px #050f22, 0 0 10px #0b2a50; }
 .boot.is-loop .boot__f { overflow: hidden; } .boot.is-loop .boot__f img { animation: loopp 1.9s linear infinite; } @keyframes loopp { from { left: -14%; } to { left: 114%; } } .boot.is-loop .boot__f i { left: 0; right: 0; background: #ffffff66; }
 #layer.is-end .end { animation: endin .5s .45s cubic-bezier(.2, 1.1, .35, 1) both; } @keyframes endin { from { opacity: 0; transform: translateX(8vw); } } #layer.is-end .end__r > div { animation: rise .35s calc(.7s + var(--k, 0) * .12s) both; } #layer.is-end .end__r > div:nth-child(2) { --k: 1; } #layer.is-end .end__r > div:nth-child(3) { --k: 2; } #layer.is-end .end__r > div:nth-child(4) { --k: 3; } #layer.is-end > .vic { animation: none; } #layer.is-end .vic img { animation-delay: .5s; }
-@media (prefers-reduced-motion: reduce) { .big *, .boot__f img, .mtitle, .star i, .star b, #layer.is-end .end, #layer.is-end .end__r > div { animation: none; } #board { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .big *, .boot__f img, .mtitle, .lit i, .lit b, #layer.is-end .end, #layer.is-end .end__r > div { animation: none; } #board { transition: none; } }
 /* 바꿔 끼우는 그림(js/assets.js 의 POSES · WORDS). 글꼴 대신 들어가는 입체 글자 */
 .big__t .word { height: clamp(64px, 25vh, 210px); max-width: 100%; object-fit: contain; animation: slam .42s .3s cubic-bezier(.2, 1.5, .4, 1) both; } .is-broke.is-posed .big__who { height: min(122vh, 72vw); bottom: -4vh; left: calc(var(--sl, 0px) - 3vw); filter: saturate(.8) brightness(.94) drop-shadow(0 12px 18px #050f2288); animation: whoin .6s .05s both; }
 .logo .word { height: 2.3em; max-width: 86vw; object-fit: contain; } .logo.is-art { filter: drop-shadow(0 .1em .16em #050f2288); }
