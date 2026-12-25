@@ -28,7 +28,7 @@
 
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
-      const list = { center: "board/center.webp" + (A.V || "?v=16") }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
+      const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       A.SEATS.forEach((s, i) => { list["t:" + i + "f"] = A.token(i, false); list["t:" + i + "b"] = A.token(i, true); });
       Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray });
       const ks = Object.keys(list); let n = 0;
