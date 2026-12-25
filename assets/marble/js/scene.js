@@ -170,16 +170,6 @@
       await tween(620, () => {}); litO[to] = performance.now(); olyHeld = false; burst(x, y, "#ffd54a", 18); ask();
     }
     // 이기기 직전(js/alert.js): 막아야 할 칸이 붉게 숨 쉬고, 그 위에 느낌표 표지가 떠 있음
-    let danger = []; const alarm = (a) => { if (a.join() !== danger.join()) { danger = a.slice(); ask(); } }; // [[칸, 내 것인가]]
-    function spark(px, py, list) { // 현황판에서 그 칸으로 빛이 날아감. (px, py) = 화면 좌표
-      const b = cv.getBoundingClientRect(), x0 = px - b.left, y0 = py - b.top; list.forEach((i, n) => { const [x, y] = pt(...T[i].c); push(720, (q, u) => { const v0 = ease(u); for (let k = 7; k >= 0; k--) { const v = Math.max(0, v0 - k * .03); beam(q, x0 + (x - x0) * v, y0 + (y - y0) * v - Math.sin(v * Math.PI) * U * 1.5, U * (.7 - k * .06), (1 - k / 8) * .9); } q.globalAlpha = 1; }, 350 + n * 120); });
-    }
-    function dangerTile(q, t, own, now) { const u = calm() ? .7 : .5 + .5 * Math.sin(now / 230); q.save(); TILE(q, t, -.04); q.fillStyle = own ? "#ffb91f" : "#e3261a"; q.globalAlpha = .28 + .4 * u; q.fill(); q.strokeStyle = "#fff3c4"; q.lineWidth = U * .07; q.globalAlpha = .55 + .45 * u; q.stroke(); q.restore(); }
-    function dangerPin(q, t, own, now) {
-      const [x, y0] = pt(...miniAt(t)), o = view && view.own[t.i], r = U * .36, up = tokens.some((v) => v.at === t.i && !v.hide), y = y0 - U * (o && o.lv ? 2.1 : up ? 1.75 : .85) - (calm() ? 0 : Math.abs(Math.sin(now / 300)) * U * .22);
-      q.save(); q.lineJoin = "round"; q.beginPath(); q.arc(x, y, r, Math.PI * .8, Math.PI * 2.2); q.lineTo(x, y + r * 1.75); q.closePath(); q.shadowColor = "#4a0d0a99"; q.shadowBlur = 8 * dpr; q.shadowOffsetY = 2 * dpr; q.fillStyle = own ? "#e79a17" : "#d92d20"; q.fill(); q.shadowColor = "transparent"; q.strokeStyle = "#ffe08a"; q.lineWidth = Math.max(1.5, U * .06); q.stroke();
-      q.fillStyle = "#fff"; q.beginPath(); q.moveTo(x - r * .17, y - r * .62); q.lineTo(x + r * .17, y - r * .62); q.lineTo(x + r * .1, y + r * .18); q.lineTo(x - r * .1, y + r * .18); q.fill(); q.beginPath(); q.arc(x, y + r * .45, r * .15, 0, 7); q.fill(); q.restore();
-    }
     // 컬러 독점의 노란 테두리. 인기 여행지 · 올림픽과 겹치면 그 안쪽(이름 띠를 뺀 바닥)으로 들여 모두 보이게
     function crown(q, t, now) { const deep = hotAt(t.i) || olyAt(t.i), e = deep ? .2 : .03, lo = -DEEP / 2 + (deep ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, lo, DEEP / 2 - e); q.stroke(); q.restore(); }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
@@ -314,12 +304,12 @@
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
       if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
-      if (view && view.phase !== "end") danger.forEach(([i, own]) => dangerTile(g, T[i], own, now)); links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
+      links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
       T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).forEach((e) => drawMini(g, e[1], now));
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => drawToken(g, e[1], now)); // 말은 늘 위에(찾기 쉽게)
-      plaques(g); if (view && view.phase !== "end" && !picks) danger.forEach(([i, own]) => dangerPin(g, T[i], own, now));
+      plaques(g);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (planeAt) { const s = planeAt.s * U, p = pre("plane", s); if (p) { g.save(); g.translate(planeAt.x, planeAt.y); if (planeAt.flip) g.scale(-1, 1); g.rotate(planeAt.r || 0); g.drawImage(p, -s / 2, -s / 2, s, s); g.restore(); } }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
@@ -489,7 +479,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, alarm, spark, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
