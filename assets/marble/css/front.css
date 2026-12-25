@@ -34,7 +34,7 @@
 @media (max-height: 520px) and (max-width: 780px) { .lb__s:has(.kick) > .ct { padding: 5px; gap: 0; font-size: 0; } .lb__s:has(.kick) > .ct .ci { width: 15px; height: 15px; } }
 
 /* 게임 중 창: 설정 · 음성 · 캐릭터 설명 · 부동산 모아 보기 · 방어카드 · 리조트 · 팀 부탁 · 레벨업 · 가운데 물음 · 팀 신호 */
-.set, .cs:not(.mc), #layer .cs--rs, .bk, #bar, .sig__l { background: var(--panel); box-shadow: var(--edge), var(--sh-2); color: var(--nv-ink); } .cs.mc { box-shadow: var(--edge), var(--sh-2); }
+.set, .cs, #layer .cs--rs, .bk, #bar, .sig__l { background: var(--panel); box-shadow: var(--edge), var(--sh-2); color: var(--nv-ink); }
 :is(.set, .cs, .bk) h2 { color: var(--nv-ink); } .cs header small, .cx > div > small, .bk header p, .bk__e, .set .cr, .set__c, .vp p, .vp__x { color: var(--nv-sub); }
 :is(#vp, #layer .set) .bt.bt--no:not(.bt--go) { color: #ffab9e; }
 .set .tg:not([aria-pressed="true"]) { background: #ffffff3d; } .vo input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); } .vo input::-moz-range-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); }
