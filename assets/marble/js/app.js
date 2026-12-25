@@ -3,7 +3,7 @@
  * D = 화면에 보이는 중인 상태(연출이 끝난 데까지), S = 실제 최신 상태. 새 연출은 EV 에 한 줄
  */
 (function (root) {
-  const CM = root.CM, G = CM.engine, P = CM.places, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, C = CM.cards, esc = C.esc, snd = (...a) => CM.sound.play(...a);
+  const CM = root.CM, G = CM.engine, P = CM.places, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, C = CM.cards, H = CM.holdings, esc = C.esc, snd = (...a) => CM.sound.play(...a);
   const $ = (q, r = document) => r.querySelector(q), hud = $("#hud"), mid = $("#mid"), layer = $("#layer"), bar = $("#bar"), home = $("#home"), say = $("#say"), logEl = $("#log"), plates = $("#plates");
   const pref = Object.assign({ cine: "all", speed: 1 }, JSON.parse(localStorage.getItem("cm.pref") || "{}")), keepPref = () => localStorage.setItem("cm.pref", JSON.stringify(pref));
   const clone = (v) => JSON.parse(JSON.stringify(v)), sleep = (ms) => new Promise((k) => setTimeout(k, ms / pref.speed));
@@ -34,6 +34,8 @@
   function shut() { layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   function clearUI() { shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = null; }
   const short = () => pref.cine === "off";
+  // 산 땅의 카드를 보여 주고 그 사람 현황판으로. 연출 끄기면 잠깐 쉬기만
+  const deal = (e) => short() ? sleep(400) : H.got(D, e, { to: plateXY(e.p), ms: (pref.cine === "short" ? 700 : 1200) / pref.speed });
   async function film(o, key) { // 같은 장소는 처음만. 짧게 = 큰 연출만 짧게
     if (short() || (key && seenPlace.has(key))) return false; if (key) seenPlace.add(key);
     if (pref.cine === "short" && o.kind === "visit") return false; await C.cine(Object.assign({}, o, { ms: (pref.cine === "short" ? .6 : 1) * o.ms / pref.speed })); return true;
@@ -57,15 +59,16 @@
     },
     async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `진해에서 월급 ${M(e.amt)}`); await sleep(520); cash(e.p, e.amt); },
     async pay(e) {
+      if (e.why === "toll" && e.to != null && !short()) H.toll(D, e, 1150 / pref.speed); // 낸 도시의 카드
       const a = scene.tokenXY(e.p), to = e.to != null ? plateXY(e.to) : scene.center(), n = Math.min(18, 5 + Math.round(e.amt / 40)); snd("pay", .55); cash(e.p, -e.amt); scene.float(...a, "−" + M(e.amt), "#c4392f");
       await scene.coins(...a, ...to, n); if (e.to != null) { cash(e.to, e.amt); snd("coin", .45); }
       const w = { toll: `${e.to != null ? esc(name(e.to)) + "에게 " : ""}통행료`, tax: "세금", airport: "항공 이용료", resort: "조기 퇴실비", chance: "카드 비용" }[e.why] || ""; note(e.p, `${w} ${M(e.amt)}`); await sleep(220);
     },
     async short(e) { note(e.p, `${M(e.amt)}이 모자라 땅을 팔아야 해요`); },
     async poor(e) { note(e.p, `${pname(e.t)}: 살 돈이 모자라요`); toast("살 돈이 모자라 지나가요."); await sleep(500); },
-    async buy(e) { D.own[e.t] = { o: e.p, lv: e.lv }; cash(e.p, -e.amt); snd("buy", .7); scene.redraw(D); scene.pop(e.t); const [x, y] = scene.tileXY(e.t); scene.burst(x, y - scene.unit() * .4, color(e.p)); note(e.p, `${pname(e.t)} 구매${e.lv ? " · " + E.levels[e.lv] : ""}`); await sleep(e.lv ? 450 : 650); if (e.lv) await raise(e); },
+    async buy(e) { D.own[e.t] = { o: e.p, lv: e.lv }; cash(e.p, -e.amt); snd("buy", .7); scene.redraw(D); scene.pop(e.t); const [x, y] = scene.tileXY(e.t); scene.burst(x, y - scene.unit() * .4, color(e.p)); note(e.p, `${pname(e.t)} 구매${e.lv ? " · " + E.levels[e.lv] : ""}`); await sleep(260); await deal(e); if (e.lv) await raise(e); },
     async build(e) { cash(e.p, -e.amt); D.own[e.t].lv = e.lv; note(e.p, `${pname(e.t)}에 ${E.levels[e.lv]}`); await raise(e); },
-    async acquire(e) { const [x, y] = scene.tileXY(e.t); snd("pay", .55); cash(e.p, -e.amt); await scene.coins(x, y, ...plateXY(e.to), 14); cash(e.to, e.amt); D.own[e.t].o = e.p; scene.redraw(D); scene.pop(e.t); scene.burst(x, y, color(e.p)); snd("buy", .7); note(e.p, `${josa(pname(e.t), "을", "를")} ${M(e.amt)}에 인수`); await sleep(650); },
+    async acquire(e) { const [x, y] = scene.tileXY(e.t); snd("pay", .55); cash(e.p, -e.amt); await scene.coins(x, y, ...plateXY(e.to), 14); cash(e.to, e.amt); D.own[e.t].o = e.p; scene.redraw(D); scene.pop(e.t); scene.burst(x, y, color(e.p)); snd("buy", .7); note(e.p, `${josa(pname(e.t), "을", "를")} ${M(e.amt)}에 인수`); await sleep(260); await deal(e); },
     async mono(e) { const t = G.groupTiles(e.g).map((x) => x.i); scene.redraw(D); scene.glow(t); snd("mono", .6); await banner(`<small>${esc(P.GROUPS[e.g].name)} 그룹 · 통행료 ×${E.monopoly.rate}</small>컬러 독점!`, P.GROUPS[e.g].color, 1500); note(e.p, `${P.GROUPS[e.g].name} 컬러 독점`); },
     async friend(e) { toast("같은 팀 땅이라 무료예요."); await sleep(500); },
     async visit(e) { D.visits[e.t] = e.c; scene.redraw(D); const [x, y] = scene.tileXY(e.t); scene.float(x, y - scene.unit(), "다음 통행료 " + M(G.toll(D, e.t)), "#b5472d", 200); },
@@ -153,6 +156,13 @@
     }
     if (running || !layer.hidden) return; snd("card", .35); open(C.deed(D, i, "info", null, net && net.mine != null && net.mine >= 0 ? net.mine : D.turn), "is-deed is-info");
   }
+  // 현황판을 누르면 그 사람의 부동산, 그 안의 카드를 누르면 자세히(닫으면 부동산으로)
+  const showBook = (k) => { open(H.book(D, k), "is-info is-book"); H.fit(); bookOf = k; }; let bookOf = null;
+  plates.addEventListener("click", (ev) => { const p = ev.target.closest(".pl"); if (!p || !D || running || !layer.hidden) return; snd("card", .35); showBook(+p.dataset.k); });
+  layer.addEventListener("click", (ev) => {
+    const t = ev.target.closest("[data-tile]"); if (t) { ev.stopPropagation(); snd("card", .35); const k = bookOf; open(C.deed(D, +t.dataset.tile, "info", null, k), "is-deed is-info is-from"); bookOf = k; return; }
+    if (layer.classList.contains("is-from") && (ev.target === layer || ev.target.closest("[data-x]"))) { ev.stopPropagation(); showBook(bookOf); }
+  });
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (ev.target === layer && layer.classList.contains("is-info")) return shut(); if (!b) return;
     if ("x" in b.dataset) { shut(); return decide(); }
