@@ -27,7 +27,7 @@
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
-      Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); });
+      Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
       Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
@@ -72,13 +72,13 @@
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
-      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥 전체가 주인 색, 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
+      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥에 주인 색 테두리(그룹 색을 덮지 않음), 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
       T.forEach((t) => {
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
         if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) paint(-e + BAND, e, mix(c, "#ffffff", .1), mix(c, "#ffffff", .38)); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && !shown(t)) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv], A.BUILD_ANCHOR); });
@@ -176,11 +176,11 @@
     }
     const CHARS = Object.keys(CM.characters.CHARS);
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 2.3, R = span * U;
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.6, R = span * U;
       q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py + R * .035, R * .2, R * .085, 0, 0, 7); q.fill();
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
       const [, ry] = pt(v.x, v.y, v.z || 0); q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1, U * .03); q.globalAlpha = v.alpha == null ? 1 : v.alpha; q.beginPath(); q.ellipse(px, ry + R * .018, R * .205, R * .085, 0, 0, 7); q.fill(); q.stroke(); q.globalAlpha = 1; // 자리 색 고리(같은 캐릭터를 골라도 구분됨)
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, "c:" + ((view && view.players[k] && view.players[k].char) || CHARS[k]), v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
+      const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
       if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
@@ -219,7 +219,7 @@
     function tween(ms, f) { return new Promise((ok) => { if (still) ms = Math.min(ms, 120); const d = ms / speed; let t0 = null; const end = () => { anims.delete(a); clearTimeout(tm); f(1); ok(); }; const a = (now) => { if (t0 == null) t0 = now; const u = Math.min(1, (now - t0) / d); if (u >= 1) end(); else f(u); }; const tm = setTimeout(end, d + 400); anims.add(a); ask(); }); }
 
     /* ---------- 말 ---------- */
-    const SPOT = [[-.29, .02], [.29, .02], [-.29, -.56], [.29, -.56]];
+    const SPOT = [[-.27, .5], [.27, .5], [-.27, .02], [.27, .02]]; // 이름 띠(칸 안쪽)를 밟지 않게 바깥쪽 두 줄
     function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) { view = s; tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
