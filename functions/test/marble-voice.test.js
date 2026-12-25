@@ -2,7 +2,8 @@
 const A = require("assert"), { handle } = require("../marble/room.js"), V = require("../marble/voice.js");
 let node = null, now = 1.8e12, n = 1, lost = null; const ALL = { mode: "all" };
 const run = (uid, p, pol) => { now += 100; const r = handle(node, uid, p, now, 31 + n++, pol); if (r.node !== undefined) { node = r.node; lost = r.lost; } return r; }, R = () => JSON.parse(node.j);
-const fill = (pol, com) => { node = null; run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u, i) => (com && i === 2 ? run("a", { op: "com", seat: 3 }) : (run(u, { op: "join", name: u }), run("a", { op: "let", uid: u, yes: true }), 0))); ["b", "c", "d"].forEach((u, i) => { if (!(com && i === 2)) run(u, { op: "ready", on: true }); }); run("a", { op: "start" }, pol); };
+const pickAll = () => JSON.parse(node.j).seats.forEach((x, k) => { if (x && x.uid) run(x.uid, { op: "pick", card: k }); }); // 선공 카드
+const fill = (pol, com) => { node = null; run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u, i) => (com && i === 2 ? run("a", { op: "com", seat: 3 }) : (run(u, { op: "join", name: u }), run("a", { op: "let", uid: u, yes: true }), 0))); ["b", "c", "d"].forEach((u, i) => { if (!(com && i === 2)) run(u, { op: "ready", on: true }); }); run("a", { op: "start" }, pol); pickAll(); };
 fill(ALL); A.deepEqual(node.v, { a: "b", b: "r", c: "b", d: "r" });                                   // 자리 0 · 2 = BLUE, 1 · 3 = RED
 A.ok(!JSON.parse(node.j).v);
 fill({ mode: "off", who: { a: { ok: true }, c: { ok: true } } }); A.equal(node.v, undefined);          // 모두 끔
@@ -26,9 +27,9 @@ room(ALL, false); A.equal(node.v, undefined); run("a", { op: "set", opt: { team:
 room({ mode: "off" }); A.equal(node.v, undefined); room({ mode: "pick", who: { b: { ok: true }, d: { ok: true } } }); A.deepEqual(node.v, { b: "r", d: "r" });
 room(ALL); run("b", { op: "ready", on: true }); A.equal(Object.keys(node.v).length, 4); run("a", { op: "swap", a: 0, b: 1 }, ALL); A.deepEqual(node.v, { a: "r", b: "b", c: "b", d: "r" }); A.deepEqual(lost.map((x) => x.join()).sort(), ["b,a", "r,b"]);
 run("d", { op: "leave" }); A.deepEqual(node.v, { b: "b", c: "b" }); A.deepEqual(lost.map((x) => x.join()).sort(), ["r,a", "r,d"]); run("a", { op: "kick", seat: 2 }); A.equal(node.v, undefined);
-room(ALL); ["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); A.deepEqual(lost, []); A.equal(Object.keys(node.v).length, 4); // 시작해도 끊기지 않음
+room(ALL); ["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); pickAll(); A.deepEqual(lost, []); A.equal(Object.keys(node.v).length, 4); // 시작해도 끊기지 않음
 room(ALL); node = V.report(node, "a", {}, now).node; A.deepEqual(node.v, { b: "r", d: "r" }); run("a", { op: "swap", a: 0, b: 1 }, ALL); run("a", { op: "swap", a: 2, b: 3 }, ALL); A.ok(!node.v.a && !node.v.c && node.v.b && node.v.d); // 신고한 둘은 편을 바꿔도
-["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); A.deepEqual(Object.keys(node.v).sort(), ["b", "d"]); // 시작해도 다시 안 켜짐
+["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); pickAll(); A.deepEqual(Object.keys(node.v).sort(), ["b", "d"]); // 시작해도 다시 안 켜짐
 // 선생님이 정하기 전의 처음 값: 운영 off · 시험 서버만 다르게, 선생님이 정하면 그 값
 const db = (v) => ({ ref: () => ({ get: async () => ({ val: () => v }) }) });
 (async () => {
