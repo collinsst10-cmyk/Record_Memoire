@@ -30,7 +30,7 @@
     async function prepare(step) {
       const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -120,46 +120,39 @@
     }
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
     const hotNow = () => hotHeld || (view && view.hot && view.hot.t) || [], hotAt = (i) => hotNow().includes(i);
-    // 인기 여행지 = 칸 테두리를 따라 흐르는 불길(사용자 결정 2026-12-26 「그 칸의 테두리에 효과」 — 칸 위에 불꽃 그림을 세우지 말 것). 건물 · 이름 · 말보다 먼저 그려 가리지 않음
-    const HEAT = [[205, 28, 10], [255, 92, 16], [255, 168, 44], [255, 238, 170]], heat = (v) => { const x = Math.max(0, Math.min(2.999, v * 3)), n = Math.floor(x), f = x - n; return `rgb(${HEAT[n].map((c, k) => Math.round(c + (HEAT[n + 1][k] - c) * f))})`; };
-    function hotEdge(q, t, now) {
-      const move = !calm(), s = move ? now / 1000 : 1.3, on = lit[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - lit[t.i]) / 520), a = t.w / 2 - .025, b = DEEP / 2 - .025, len = 4 * (a + b), N = 112;
-      // 둘레 위의 점: 이름 띠 쪽 왼 모서리에서 시작해 한 바퀴. 셋째 값 1 = 이름 띠 쪽 변
-      const spot = (u) => { let d = (u % 1) * len; if (d < 2 * a) return [-a + d, -b, 1]; d -= 2 * a; if (d < 2 * b) return [a, -b + d, 0]; d -= 2 * b; if (d < 2 * a) return [a - d, b, 0]; d -= 2 * a; return [-a, b - d, 0]; };
-      const ring = Array.from({ length: N + 1 }, (_, n) => { const [x, y, inner] = spot(n / N); return [...pt(...at(t, x, y)), inner]; }), lived = (n) => Math.abs((n + .5) / N - .5) * 2 >= 1 - on; // 불이 한 모서리에서 양옆으로 번져 이어짐
-      const wave = (n) => { const u = n / N * 6.283; return .46 + .3 * Math.sin(u * 3 - s * 4.2) + .16 * Math.sin(u * 7 - s * 6.6 + t.i) + .1 * Math.sin(u * 11 + s * 5.1); };
-      const line = (n) => { q.moveTo(ring[n][0], ring[n][1]); q.lineTo(ring[n + 1][0], ring[n + 1][1]); }, all = () => { q.beginPath(); for (let n = 0; n < N; n++) if (lived(n)) line(n); q.stroke(); };
-      q.save(); q.lineCap = "round"; q.lineJoin = "round"; q.strokeStyle = "#ff4a10";
-      [[.62, .1], [.4, .17], [.25, .34]].forEach(([w, o]) => { q.globalAlpha = o * (move ? .85 + .15 * Math.sin(s * 3 + t.i) : 1); q.lineWidth = U * w; all(); });
-      // 혀처럼 위로 솟는 작은 불길. 이름 띠 쪽은 낮게
-      for (let n = 0; n < N; n += 3) {
-        if (!lived(n)) continue; const [x, y, inner] = ring[n], f = .5 + .5 * Math.sin(s * (5 + seeded(t.i, n) * 5) + seeded(n, t.i) * 6.28), h = U * (inner ? .09 : .17 + .15 * seeded(n, 3)) * (.55 + .6 * f), w = U * .075, bend = U * .05 * Math.sin(s * 4 + n);
-        [["#ef3b0c", 1], ["#ffb13a", .58]].forEach(([c, k]) => { q.fillStyle = c; q.globalAlpha = .92; q.beginPath(); q.moveTo(x - w * k, y); q.quadraticCurveTo(x - w * k, y - h * .5 * k, x + bend * k, y - h * k); q.quadraticCurveTo(x + w * k, y - h * .5 * k, x + w * k, y); q.fill(); });
+    // 칸 테두리에 그림 띠를 두름(사용자 제작 그림). 네 변마다 띠를 기울여 붙이므로 불길은 늘 화면 위로 솟음. 뒤쪽 변부터 그림. frame = 몇 번째 장, shift = 흐르는 만큼(마디), tall = 높이(U), on = 켜진 만큼 0~1
+    function wrap(q, t, im, { frame = 0, shift = 0, tall, on = 1, e = .03 }) {
+      if (!im) return; const G = CM.assets.edge, a = t.w / 2 - e, b = DEEP / 2 - e, len = 4 * (a + b), step = len / Math.round(len / 1.25), sx0 = frame % 4 * G.w, sy0 = Math.floor(frame / 4) * G.h, soft = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const C = [[-a, -b], [a, -b], [a, b], [-a, b]], P = C.map((v) => pt(...at(t, ...v))), xs = P.map((v) => v[0]), tips = [xs.indexOf(Math.min(...xs)), xs.indexOf(Math.max(...xs))], sides = []; let d0 = 0;
+      for (let k = 0; k < 4; k++) { const m = (k + 1) % 4, L = k % 2 ? 2 * b : 2 * a; sides.push({ L, d0, A: P[k], B: P[m], a: C[k], b: C[m], tip: [tips.includes(k), tips.includes(m)], y: P[k][1] + P[m][1] }); d0 += L; }
+      for (const S of sides.sort((m, n) => m.y - n.y)) {
+        const { L } = S, X = (S.B[0] - S.A[0]) / L, Y = (S.B[1] - S.A[1]) / L; // 이름 띠 위에서는 낮게(글자를 가리지 않음), 화면 왼쪽 · 오른쪽 끝 모서리에서는 잦아들게(띠가 잘린 듯 보이지 않음)
+        const high = (d) => { const aw = S.a[1] + (S.b[1] - S.a[1]) * d / L; return (.36 + .64 * soft((aw + DEEP / 2 - BAND + .1) / .3)) * (S.tip[0] ? .3 + .7 * soft(d / .4) : 1) * (S.tip[1] ? .3 + .7 * soft((L - d) / .4) : 1); };
+        for (let d = 0; d < L - 1e-6;) {
+          const u = ((S.d0 + d) / step + shift + 64) % 1; let w = Math.min(L - d, (1 - u) * step + 1e-9, .3); if (Math.abs(high(d) - high(d + w)) + Math.abs(high(d) - high(d + w / 2)) > .01) w = Math.min(w, .035);
+          if (Math.abs((S.d0 + d + w / 2) / len - .5) * 2 >= 1 - on) { const sw = w / step * G.w, x = S.A[0] + X * d, y = S.A[1] + Y * d; q.save(); q.transform(X * step / G.w, Y * step / G.w, 0, U * tall * high(d + w / 2) / G.base, x, y); q.drawImage(im, sx0 + Math.min(u * G.w, G.w - sw), sy0, sw, G.h, 0, -G.base, sw + .35, G.h); q.restore(); }
+          d += w;
+        }
       }
-      q.globalAlpha = 1; q.lineWidth = Math.max(2.4, U * .115); q.strokeStyle = "#e8380c"; all(); q.lineWidth = Math.max(1.8, U * .085); q.lineCap = "butt"; for (let n = 0; n < N; n++) if (lived(n)) { q.strokeStyle = heat(wave(n)); q.beginPath(); line(n); q.stroke(); }
-      q.restore();
+    }
+    const edgePath = (q, t, e) => { const a = t.w / 2 - e, b = DEEP / 2 - e; q.beginPath(); [[-a, -b], [a, -b], [a, b], [-a, b]].forEach((v, n) => { const p = pt(...at(t, ...v)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); };
+    // 인기 여행지 = 칸 테두리를 따라 타오르는 불길(사용자 결정 2026-12-26 「그 칸의 테두리에 효과」 — 칸 위에 불꽃 그림을 세우지 말 것). 건물 · 이름 · 말보다 먼저 그려 가리지 않음
+    function hotEdge(q, t, now) {
+      const move = !calm(), on = lit[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - lit[t.i]) / 520);
+      q.save(); q.lineJoin = "round"; edgePath(q, t, .03); q.strokeStyle = "#ff4a10"; [[.5, .1], [.26, .22], [.12, .8]].forEach(([w, o]) => { q.globalAlpha = o * on; q.lineWidth = U * w; q.stroke(); }); q.globalAlpha = 1;
+      wrap(q, t, img.hotEdge, { frame: move ? Math.floor(now / 75 + t.i * 5) % CM.assets.edge.n : 0, shift: t.i * .37, tall: .62, on }); q.restore();
     }
     // 발표 때 날아가는 불꽃(사용자 제작 그림). (x, y) = 가운데, s = 높이
     function fire(q, x, y, s) {
       const im = img.hot; if (!im) return; const w = s * im.width / im.height, a = q.globalAlpha, g = q.createRadialGradient(x, y, 0, x, y, s * .8); g.addColorStop(0, "#ff9a3dcc"); g.addColorStop(1, "#ff5a1f00");
       q.save(); q.globalAlpha = a * .6; q.fillStyle = g; q.fillRect(x - s, y - s, s * 2, s * 2); q.globalAlpha = a; q.drawImage(im, 0, 0, im.width, im.height * .82, x - w / 2, y - s / 2, w, s * .82); q.restore();
     }
-    // 올림픽 개최지 = 칸 테두리: 파란 띠 + 금색 선 위를 성화 봉송처럼 두 줄기 금빛이 돎(사용자 「이거 맞나」 2026-12-26 — 칸에 성화 그림을 세우지 말 것, 오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 빛의 막은 빼고, 파란 띠 뒤로 불길이 솟음
+    // 올림픽 개최지 = 칸 테두리를 도는 파란빛 · 금빛 띠(사용자 제작 그림 — 칸에 성화 그림을 세우지 말 것, 오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 불길 앞에 낮게
     let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
     function olyEdge(q, t, now) {
-      const move = !calm(), both = hotAt(t.i), e = .03, lo = -DEEP / 2 + e, a = t.w / 2 - e, hi = DEEP / 2 - e, w = 2 * a, h = hi - lo, len = 2 * (w + h), on = litO[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 620);
-      const spot = (u) => { let d = (((u % 1) + 1) % 1) * len; if (d < w) return pt(...at(t, -a + d, lo)); d -= w; if (d < h) return pt(...at(t, a, lo + d)); d -= h; if (d < w) return pt(...at(t, a - d, hi)); return pt(...at(t, -a, hi - (d - w))); };
-      const N = 96, ring = Array.from({ length: N + 1 }, (_, n) => spot(n / N)), path = () => { q.beginPath(); ring.slice(0, Math.ceil(on * N) + 1).forEach(([x, y], n) => (n ? q.lineTo(x, y) : q.moveTo(x, y))); if (on === 1) q.closePath(); };
-      q.save(); q.lineCap = q.lineJoin = "round";
-      // 테두리에서 위로 오르는 빛의 막(파랑 → 투명). 뾰족한 불길과 달리 고르게 일렁임
-      const up = (n) => U * (.34 + (move ? .1 * Math.sin(n / N * 18.85 - now / 520) : 0)); if (!both) for (let n = 0; n < Math.floor(on * N); n++) { const [x1, y1] = ring[n], [x2, y2] = ring[n + 1], h1 = up(n), h2 = up(n + 1), gr = q.createLinearGradient(0, y1, 0, y1 - U * .44); gr.addColorStop(0, "#3f95ffd9"); gr.addColorStop(.45, "#7cc0ff66"); gr.addColorStop(1, "#bfe2ff00"); q.fillStyle = gr; q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.lineTo(x2, y2 - h2); q.lineTo(x1, y1 - h1); q.fill(); }
-      path();
-      [["#4d9bff", .55, both ? 0 : .16], ["#4d9bff", .34, both ? 0 : .3], ["#0f3fae", .19, 1], ["#2f86ff", .14, 1], ["#ffe08a", .055, 1]].forEach(([c, lw, o]) => { q.strokeStyle = c; q.globalAlpha = o; q.lineWidth = Math.max(lw < .05 ? 1 : 0, U * lw); q.stroke(); });
-      if (move && on === 1) for (let k = 0; k < 2; k++) { // 달리는 빛: 꼬리는 가늘고 흐리게, 머리는 희게
-        const u = now / 3600 + k / 2, M = 16; for (let n = 0; n < M; n++) { const v = (n + 1) / M, p = spot(u - (1 - n / M) * .17), p2 = spot(u - (1 - v) * .17); q.globalAlpha = v * v; q.strokeStyle = v > .8 ? "#fffbe6" : "#ffc93c"; q.lineWidth = U * (.05 + .11 * v); q.beginPath(); q.moveTo(...p); q.lineTo(...p2); q.stroke(); }
-        beam(q, ...spot(u), U * .42, 1);
-      }
-      q.restore();
+      const move = !calm(), both = hotAt(t.i), on = litO[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 620);
+      q.save(); q.lineJoin = "round"; edgePath(q, t, .03); [["#4d9bff", .5, both ? 0 : .16], ["#1d5fe0", .2, .9], ["#ffe08a", .06, 1]].forEach(([c, w, o]) => { q.strokeStyle = c; q.globalAlpha = o * on; q.lineWidth = U * w; q.stroke(); }); q.globalAlpha = 1;
+      wrap(q, t, img.olyEdge, { shift: move ? -now / 2600 % 1 : 0, tall: (both ? .5 : .72) * (move ? 1 + .1 * Math.sin(now / 700) : 1), on }); q.restore();
     }
     function beam(q, x, y, s, al) { const gr = q.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, "#fffdf0"); gr.addColorStop(.25, "#ffe58acc"); gr.addColorStop(1, "#ffb52a00"); q.globalAlpha = al; q.fillStyle = gr; q.fillRect(x - s, y - s, s * 2, s * 2); }
     // 개최: 올림픽 경기장에서 금빛이 날아와 닿으면 테두리가 한 바퀴 켜짐. olyHold() → 화면이 다가간 뒤 relay()

@@ -10,3 +10,4 @@
 - 확인: 시험 5묶음 통과, 휴대폰 가로 · 태블릿 가로 크기 브라우저 화면. **실제 휴대폰에서는 아직 확인 안 함.**
 - 올림픽 개최지도 칸 테두리(v7.4.3, `scene.js` 의 `olyEdge` · `relay` · `olyHold`): 파란 띠 + 금색 선 + 도는 금빛 두 줄기. 예전 성화 그림(`torch`)은 지움, 오륜 마크는 상표라 쓰지 않음. HOT CITY 와 겹치면 파란 띠 뒤로 불길이 솟음. 독점 테두리(`crown`)는 이제 건물보다 먼저 그림.
 - 승리 직전 표시(`js/alert.js` · `css/feel.css` 5절): 그 사람 현황판에 붙는 작은 이름표(`.hp__v`)에 승리 종류만(「라인 승리 직전」). 막을 칸 이름 · 판 위 표지 · 판을 덮는 띠는 넣지 말 것(사용자). 현황판을 비추는 효과의 클래스는 `.lit`(`.star` 는 밤하늘 별과 겹침).
+- HOT CITY · 올림픽 테두리 그림(사용자 제작 `hot-edge-v1` · `olympic-edge-v1`, 원본은 프로젝트 파일 `crew-marble/assets/originals/`)은 `scripts/marble/edgeart.py` 로 구움 → `effects/hot-edge.webp`(12장) · `olympic-edge.webp`, 두르는 코드는 `scene.js` 의 `wrap`. 이름 띠 위에서는 불길을 낮춤.
