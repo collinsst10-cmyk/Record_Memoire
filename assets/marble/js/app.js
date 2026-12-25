@@ -63,9 +63,9 @@
       const cut = short() ? null : () => CM.flight({ from: G.idOf(from), to: G.idOf(e.to), name: [pname(from), pname(e.to)], en: P.get(G.idOf(e.to)).en || "", face: CM.assets.face(e.p, p.char), color: color(e.p), pay: pay ? M(pay.amt) : "", ms: (pay ? 4000 : 3000) / rate() });
       let paid; await scene.fly(e.p, e.to, () => snd("fly", .6), cut, () => { if (pay) { early = pay.n; CM.sound.event(pay); paid = EV.salary(pay); } }); await paid; // START 위에서 월급을 받음
     },
-    async land(e) { // 칸이 눌리며 빛나고, 그다음에 창이 열림. 처음 만난 관광지만 풍경을 보여 줌
+    async land(e) { // 칸이 눌리며 빛나고, 그다음에 창이 열림. 처음 만난 도시 · 관광지는 도착 장면(도시는 더 짧게)
       const id = G.idOf(e.t), p = P.get(id); scene.focus(e.t); scene.press(e.t); await sleep(420);
-      if (p.type === "nature" || p.type === "premium") await film({ id, kind: "visit", sub: p.mark, ms: id === "lofoten" ? 3600 : 2400 }, id);
+      if (P.buyable(id)) await film({ id, kind: "visit", ms: p.type === "city" ? 1700 : 2300 }, id);
     },
     async level(e) { D.players[e.p].laps = e.lap - 1; drawPlates(); HUD.level(e.p); const p = D.players[e.p], c = CH.CHARS[p.char], own = net.mine == null ? p.kind !== "com" : net.mine === e.p; snd("good", .5); note(e.p, `${c.name} Lv.${e.lv} · ${c.ability} ${CH.show(p.char, e.lv)}`); if (own && !short()) { X.level(p, e, 1500 / pref.speed); ST.star(e.p, 1500 / pref.speed); await sleep(1300); } },
     async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); const fly = scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `${e.lap - 1}바퀴 완주 · 월급 ${M(e.amt)}${e.extra ? ` (기본 ${M(e.amt - e.extra)} + 투자자 ${M(e.extra)})` : ""}`); if (e.extra) scene.float(x, y - scene.unit() * 1.1, `투자자 +${M(e.extra)}`, CH.CHARS.investor.color, 150); await fly; snd("coinBig", .4); D.players[e.p].laps = e.lap - 1; cash(e.p, e.amt, "월급"); await sleep(260); },
@@ -79,8 +79,8 @@
     async short(e) { note(e.p, `${M(e.amt)}이 모자라 땅을 팔아야 해요`); },
     async poor(e) { note(e.p, `${pname(e.t)}: 살 돈이 모자라요`); toast("살 돈이 모자라 지나가요."); await sleep(500); },
     // 돈 · 소유권(D)을 먼저 함께 바꾸고 → 창 안의 연출 → 판의 깃발 → 건물 → 현황판(drawPlates). 독점은 다음 사건(mono)
-    async buy(e) { const [x, y] = scene.tileXY(e.t); D.own[e.t] = { o: e.p, lv: 0, paid: e.amt }; cash(e.p, -e.amt); note(e.p, `${pname(e.t)} 구매${e.lv ? " · " + E.levels[e.lv] : ""}`); const w = await bought(e); if (!w) { await scene.coins(...plateXY(e.p), x, y, 7, 480); snd("buy", .7); } saved(e); scene.redraw(D); scene.pop(e.t); scene.press(e.t); scene.burst(x, y - scene.unit() * .4, color(e.p)); await sleep(w ? 320 : 260); if (!w) await deal(e); if (e.lv) { D.own[e.t].lv = e.lv; await raise(e); } drawPlates(); },
-    async build(e) { D.own[e.t].paid = (D.own[e.t].paid || 0) + e.amt; /* 단계는 raise 에서 올림 — 창이 열린 동안 판에 새 건물이 먼저 보이지 않게 */ cash(e.p, -e.amt); note(e.p, `${pname(e.t)}에 ${E.levels[e.lv]}`); if (!await bought(e)) await scene.coins(...plateXY(e.p), ...scene.tileXY(e.t), 7, 480); if (e.lv < 4) saved(e); await raise(e); if (e.lv === 4) saved(e); drawPlates(); },
+    async buy(e) { const [x, y] = scene.tileXY(e.t); D.own[e.t] = { o: e.p, lv: 0, paid: e.amt }; cash(e.p, -e.amt); note(e.p, `${pname(e.t)} 구매${e.lv ? " · " + E.levels[e.lv] : ""}`); const w = await bought(e); if (!w) { await scene.coins(...plateXY(e.p), x, y, 7, 480); snd("buy", .7); } saved(e); const sight = P.get(G.idOf(e.t)).type !== "city" && !short(); scene.redraw(D); if (sight) await CM.slam({ t: e.t, id: G.idOf(e.t), color: color(e.p), k: cutK(), snd }); else scene.pop(e.t); scene.press(e.t); scene.burst(x, y - scene.unit() * .4, color(e.p)); await sleep(sight ? 180 : w ? 320 : 260); if (!w) await deal(e); if (e.lv) { D.own[e.t].lv = e.lv; await raise(e); } drawPlates(); },
+    async build(e) { const was = G.toll(D, e.t); D.own[e.t].paid = (D.own[e.t].paid || 0) + e.amt; /* 단계는 raise 에서 올림 — 창이 열린 동안 판에 새 건물이 먼저 보이지 않게 */ cash(e.p, -e.amt); note(e.p, `${pname(e.t)}에 ${E.levels[e.lv]}`); if (!await bought(e)) await scene.coins(...plateXY(e.p), ...scene.tileXY(e.t), 7, 480); if (e.lv < 4) saved(e); await raise(e, was); if (e.lv === 4) saved(e); drawPlates(); },
     async acquire(e) { const [x, y] = scene.tileXY(e.t); D.own[e.t].o = e.p; D.own[e.t].paid = e.amt; cash(e.p, -e.amt); note(e.p, `${josa(pname(e.t), "을", "를")} ${M(e.amt)}에 인수`); const w = await bought(e); snd("pay", .55); await scene.coins(x, y, ...plateXY(e.to), 14); cash(e.to, e.amt); scene.redraw(D); scene.pop(e.t); scene.burst(x, y, color(e.p)); if (!w) snd("buy", .7); await sleep(260); if (!w) await deal(e); drawPlates(); },
     async mono(e) { // 크게: 이긴 캐릭터 + 그 색 도시 카드가 펼쳐짐
       const list = G.groupTiles(e.g), g = P.GROUPS[e.g], p = D.players[e.p]; scene.redraw(D); scene.glow(list.map((x) => x.i)); snd("mono", .6); note(e.p, `${g.name} 컬러 독점`);
@@ -149,9 +149,13 @@
     const [x, y] = scene.tileXY(t), u = scene.unit(); if (short()) { await act(); return sleep(500); }
     const back = ST.look(x, y - u * .5, { r: u * 2.2, zoom: 1.6 }); scene.fade(t, .3); /* 칸에 선 말이 가리지 않게 */ await sleep(300); await act(); const off = ST.title(small, esc(text), col); await sleep(pref.cine === "short" ? 700 : 1250); off(); back(); scene.fade(t, 1); await sleep(220);
   }
-  async function raise(e) { // 건물이 올라감 · 랜드마크는 하늘에서 내려와 놓임
+  const cutK = () => (pref.cine === "short" ? .6 : 1) / pref.speed / (D.players[D.turn].kind === "com" ? 1.4 : 1); // 큰 장면의 길이 배율
+  async function raise(e, was) { // 건물이 올라감 · 랜드마크는 하늘에서 떨어져 놓임
     const [x, y] = scene.tileXY(e.t), toll = () => scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#24406b"); D.own[e.t].lv = e.lv;
-    if (e.lv === 4 && !short()) { await near(e.t, `${P.get(G.idOf(e.t)).mark} 완성`, "LANDMARK", color(e.p), async () => { scene.redraw(D); await scene.landmark(e.t); snd("landmark", .6); snd("build", .7); ST.shake(9); scene.fireworks(e.t); }); toll(); return sleep(350); }
+    if (e.lv === 4 && !short()) { // 하늘에서 미니어처가 떨어져 쾅 박히는 장면(js/slam.js)
+      const p = D.players[e.p], id = G.idOf(e.t); scene.redraw(D); await CM.slam({ t: e.t, id, big: true, color: color(e.p), face: p.char && A.portrait(p.char), place: `${esc(pname(e.t))} · ${esc(P.get(id).mark)}`, was: was && M(was), now: M(G.toll(D, e.t)), k: cutK(), snd });
+      scene.fireworks(e.t); toll(); return sleep(550);
+    }
     if (e.lv === 4) snd("landmark", .6); snd("build", .7); scene.redraw(D); scene.pop(e.t); scene.puff(x, y, "#f3e6cc", 12, 1.5); toll(); await sleep(750);
   }
 
