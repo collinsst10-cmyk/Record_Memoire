@@ -35,3 +35,7 @@
 /* 다가간 칸의 이름(올림픽 · 랜드마크): 띠 없이 글자만 */
 .mtitle { background: none; filter: drop-shadow(0 .06em 0 #071631); } .mtitle b { color: #ffe08a; -webkit-text-stroke: .22em #0e2650; paint-order: stroke fill; } .mtitle small { letter-spacing: .1em; margin: 0; color: #fff; -webkit-text-stroke: .28em #0e2650; paint-order: stroke fill; }
 @media (prefers-reduced-motion: reduce) { .shout *, .stamp, .tn__d i { animation: none; } }
+
+/* 버전 글자(js/fresh.js): 첫 화면 오른쪽 아래 · 설정 창 맨 아래 */
+#home:has(.hm)::after { content: var(--ver, ""); position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: 8px; font-size: 13px; color: #fff; text-shadow: 0 0 4px #0b2a50, 0 1px 4px #0b2a50; }
+.set::after { content: var(--ver, ""); font-size: .8em; opacity: .7; text-align: center; }
