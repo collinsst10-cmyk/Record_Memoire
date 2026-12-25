@@ -91,7 +91,7 @@ ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", ()
     while (s.phase !== "end") {
       A.ok(++k < 3000); const q = s.pend; let m = G.fallback(s);
       if (q && q.lv && r() < .8) { const a = q.lv.filter((x) => x.cost <= s.players[s.turn].cash); m = { k: q.k, lv: a[Math.floor(r() * a.length)].lv }; }
-      else if (q && q.k === "acquire" && r() < .3) m = { k: "acquire" };
+      else if (q && q.k === "acquire" && q.can && r() < .3) m = { k: "acquire" };
       else if (q && q.k === "fly") m = { k: "fly", t: (s.players[s.turn].pos + 1 + Math.floor(r() * 39)) % 40 };
       s = G.apply(s, s.turn, m, { rnd: r, now: 0 });
       s.players.forEach((p) => A.ok(p.cash >= 0 && Number.isInteger(p.cash))); A.ok(s.phase !== "ask" || s.pend);

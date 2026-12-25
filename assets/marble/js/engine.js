@@ -86,7 +86,7 @@
     const s = {
       v: 1, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
       opt: { rounds: opt.rounds == null ? E.rounds : opt.rounds, team: !!opt.team, win: opt.win || {}, timer: !!opt.timer },
-      players: ps.map((p, i) => ({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: E.startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, shield: 0, away: 0 })),
+      players: ps.map((p, i) => ({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: E.startCash, kind: p.kind === "com" ? "com" : "human", pos: 0, laps: 0, alive: true, rest: 0, fly: false, shield: 0, away: 0 })),
       own: {}, visits: {}, x2: {}, oly: [], bag: [], turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
     const cities = TILES.filter((t) => t.type === "city").map((t) => t.i);
