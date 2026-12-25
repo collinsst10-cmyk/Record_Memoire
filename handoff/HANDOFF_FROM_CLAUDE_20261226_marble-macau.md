@@ -1,4 +1,4 @@
-# CREW MARBLE 마카오 홀짝 (v7.4.6)
+# CREW MARBLE 마카오 홀짝 (v7.4.9)
 - 등불 맞히기 화면을 주사위 두 개의 홀짝으로 바꿈. 확률 1/2 · 금액 · 2/4/8배 · 온라인 서버 코드는 그대로(`pick` · `lit` 0 = 홀, 1 = 짝).
 - 화면 `assets/marble/js/macau.js` · `css/macau.css`, 배경 `board/macau-stage.webp`(사용자 제작, 원본은 프로젝트 파일 `crew-marble/assets/originals/macau-stage-v1.png`).
 - 주사위 눈은 `faces(경기 id, 기록 번호, lit)` 로 정함 → 서버가 눈을 보내지 않아도 두 화면이 같음. 시험 `scripts/test-marble-crew.js`.

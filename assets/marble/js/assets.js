@@ -55,9 +55,10 @@
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, macauTile: "board/macau-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, taxTile: "board/tax-tile.webp" + V, deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
-    hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 칸 위의 불꽃 · 발표 문장
+    hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
+    edge: { hot: "effects/hot-edge.webp" + V, oly: "effects/olympic-edge.webp" + V, w: 288, h: 176, base: 138, n: 12 }, // 칸 테두리 불길(4x3, 12장) · 올림픽 빛 띠. 사용자 그림, scripts/marble/edgeart.py
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
-    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 256 },
+    plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 },
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;

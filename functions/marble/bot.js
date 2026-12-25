@@ -145,7 +145,8 @@
     if (q.k === "resort") {
       if (q.ticket) return { k: "resort", how: "ticket" }; if (me.cash < q.fee) return { k: "resort", how: "roll" };
       const v = L.smart ? A.rollValue(null, 0) + A.pay * .15 : BUY.some((t) => !s.own[t.i] && G.price(t.i) < me.cash) ? 150 : 0; // 나가서 얻을 것 (머물면 1/6 로 나감)
-      return { k: "resort", how: wob(v) * .8 > q.fee ? "pay" : "roll" };
+      let lost = 0; for (let n = q.nth; n <= E.resort.maxTurns; n++) lost += Math.pow(5 / 6, n - q.nth + 1); // 내지 않으면 놓칠 차례 수의 기댓값(무료로 나갈 때까지)
+      return { k: "resort", how: wob(v) * .54 * lost > q.fee ? "pay" : "roll" };
     }
     if (q.k === "olympics") return { k: "olympics", t: top(q.tiles, A.hostGain)[1] };
     if (q.k === "fly") {

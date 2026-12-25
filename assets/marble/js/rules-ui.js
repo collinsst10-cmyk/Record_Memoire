@@ -14,12 +14,16 @@
     const b = el.querySelector(".roll"); let t0 = 0, raf = 0, aim = null, over = false;
     const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창
     const paint = () => { const u = ((performance.now() - t0) % SWEEP) / SWEEP, v = u < .5 ? u * 2 : 2 - u * 2; aim = 2 + Math.min(10, Math.floor(v * 11)); el.style.setProperty("--p", v.toFixed(3)); raf = requestAnimationFrame(paint); };
-    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) b.setPointerCapture(e.pointerId); el.classList.add("is-hold"); paint(); };
-    const up = () => { if (!t0 || over) return; cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; off(); done(tap ? null : aim); };
-    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; el.classList.remove("is-hold"); el.style.removeProperty("--p"); };
-    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(); } };
+    // 누른 채 단추 밖으로 빼면(손가락 흔들림은 EDGE 만큼 봐 줌) 막대가 비고, 그대로 떼면 취소 · 다시 단추 위로 오면 처음부터 차오름(사용자 2026-12-26)
+    const EDGE = 18; let pid = null, box = null, away = false;
+    const inside = (e) => e.clientX >= box.left - EDGE && e.clientX <= box.right + EDGE && e.clientY >= box.top - EDGE && e.clientY <= box.bottom + EDGE;
+    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); };
+    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
+    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
+    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); done(tap ? null : aim); };
+    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(e); } };
     const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
-    b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", cancel); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
+    b.addEventListener("pointerdown", down); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", (e) => { if (e.pointerId === pid) cancel(); }); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
     b.addEventListener("click", (e) => { if (e.detail === 0 && !t0 && !over) { over = true; off(); done(null); } }); // 화면 읽기 도구의 누르기
     return () => { cancelAnimationFrame(raf); over = true; off(); };
   }
@@ -34,8 +38,8 @@
     tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y - scene.unit() * .62 + "px"; tag.innerHTML = `<small>환급금</small>${M(s.pot)}`; // 국세청 칸 바로 안쪽 바다에, 꼬리가 칸을 가리킴
   }
   function resort(s, q, img) {
-    const p = s.players[s.turn], left = E.resort.maxTurns - q.nth;
-    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${left > 0 ? `${left + 1}번 안에 못 나가면 무료` : "이번에 못 나가면 다음 차례에 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
+    const p = s.players[s.turn], free = E.resort.maxTurns + 1; // 무료로 나가는 차례
+    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${free - q.nth > 1 ? `못 나가도 ${free}번째 차례에는 무료` : "못 나가도 다음 차례에는 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
   }
   // 끝난 뒤 컴퓨터 성향 공개
   const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");
