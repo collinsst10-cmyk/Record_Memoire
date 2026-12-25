@@ -51,6 +51,7 @@
     face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     aurora: "effects/aurora.webp" + V,
+    hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 칸 위의 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 192 },
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
