@@ -48,3 +48,4 @@ body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #r
 @media (max-height: 520px) and (max-width: 780px) { body:has(.sig) #hud #log { right: calc(var(--sr) + 66px); } }
 
 .hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
+body .hm a.hm__b { color: #fff; }

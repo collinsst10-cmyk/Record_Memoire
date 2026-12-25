@@ -80,11 +80,11 @@
 #mid .gg .roll::after { right: .45em; background-position: 80% 0; transform: rotate(7deg); top: -.45em; }
 #mid .gg.is-hold .roll { transform: translateY(.2em) scale(.97); }
 #mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
-/* 라운드 · 남은 시간은 판 안쪽 바다 맨 위의 작은 명패, 설정 톱니는 오른쪽 위 구석(사용자 「위치 애매한데」 2026-12-26). 색은 tokens.css 값(없으면 같은 값) */
+/* 라운드 · 남은 시간은 판 안쪽 바다 맨 위의 작은 명패, 설정 톱니는 오른쪽 위(현황판이 있으면 그 옆) (사용자 「위치 애매한데」 2026-12-26). 색은 tokens.css 값(없으면 같은 값) */
 body #hud #top { display: contents; background: none; box-shadow: none; }
 body #hud #round { position: absolute; left: var(--mx); top: calc(var(--my) - var(--u) * 2.55); transform: translate(-50%, -50%); padding: .28em .95em; border-radius: 99px; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); color: var(--nv-ink, #fff8e8); box-shadow: var(--sh-1, 2px 4px 10px #0a1c3a66); font-size: clamp(11px, calc(var(--u) * .3), 17px); letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
 body #hud #gear { position: absolute; right: calc(var(--sr) + 2px); top: calc(var(--st) + 2px); width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--nv-ink, #fff8e8); z-index: 3; } /* 누르는 자리 44px, 보이는 크기 30px. 오른쪽 위 구석(사용자 「꼭 저기 있어야 되나?」) */
-body .hp--tl, body .hp--tr { top: calc(var(--st) + max(var(--hy, 14px) + .7em, 52px)); } /* 톱니 아래로(양쪽 위 현황판을 같은 높이로) */
+body #hud:has(.hp--tr) #gear { right: calc(var(--sr) + var(--hx, 14px) + var(--hp, 1em) * 17.6); } /* 오른쪽 위에 현황판이 있으면 그 왼쪽 옆. 현황판을 톱니 아래로 내리면 뒤쪽 줄의 말 머리를 가림 */
 body #hud #gear::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); opacity: .72; }
 body #hud #gear:active { transform: scale(.94); } body #hud #gear:is(:hover, :focus-visible)::before { opacity: 1; }
 body #hud #gear svg { width: 16px; position: relative; }

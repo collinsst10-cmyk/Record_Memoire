@@ -45,8 +45,8 @@
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     portrait(id) { const a = `characters/${id}/portrait`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
-    PAWN_BACK: ["investor", "traveler", "strategist"], pawnBack: (char) => `characters/${char}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
-    PAWN_SPAN: { architect: 1.28 }, PAWN_ANCHOR: { architect: [.5, .83] }, // 2등신 그림은 머리가 커서 조금 작게(없으면 1.4), 발끝 자리. 건축가 뒷모습은 2등신 그림이 오면 PAWN_BACK 에
+    PAWN_BACK: ["architect", "investor", "traveler", "strategist"], pawnBack: (char) => `characters/${char}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
+    PAWN_SPAN: { architect: 1.28, investor: 1.28, traveler: 1.28, strategist: 1.28 }, PAWN_ANCHOR: { architect: [.5, .83], investor: [.5, .83], traveler: [.5, .83], strategist: [.5, .83] }, // 네 명 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
     // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
     POSES: { joy: [], sad: [] }, pose(char, k) { return this.POSES[k].includes(char) ? `characters/${char}/${k}.webp` + V : this.full(char); }, // joy = 독점 · 승리 · 시상대, sad = 파산
     WORDS: [], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win
