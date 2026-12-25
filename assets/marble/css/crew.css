@@ -1,6 +1,6 @@
 /* CREW MARBLE — 캐릭터 · 인기 여행지 · 마카오(js/crew-ui.js). polish.css · rules.css 다음에 읽음 */
 .ci { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .fl { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.18em; }
-.ca { display: grid; place-items: center; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--k) 45%, #fff), var(--k)); color: #fff; overflow: hidden; } .ca .ci { width: 46%; height: auto; stroke-width: 1.5; filter: drop-shadow(0 2px 3px #0003); } .ca img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.ca { display: grid; place-items: center; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--k) 45%, #fff), var(--k)); color: #fff; overflow: hidden; } .ca .ci { width: 46%; height: auto; stroke-width: 1.5; filter: drop-shadow(0 2px 3px #0003); } .ca.is-pic { grid-template: 100% / 100%; } .ca img { min-height: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 
 /* 고르기 */
 .st.cp { width: min(62em, 100%); } .cp h2 { display: flex; align-items: center; justify-content: center; gap: .45em; } .cp h2 i { width: .7em; height: .7em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c); }
