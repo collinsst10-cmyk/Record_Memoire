@@ -135,6 +135,15 @@ jobs:
           project="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).project_id)' "$key")"
           node functions/test/judge.test.js
           (cd functions && npm ci --omit=dev)
+          # CREW MARBLE 데이터베이스(없으면 만들고 규칙을 올림). 기본 데이터베이스는 건드리지 않음 (사용자 승인 2026-12-26)
+          if [[ -f scripts/marble/live-db.mjs ]]; then
+            db="$project-marble"
+            node scripts/marble/live-db.mjs "$RUNNER_TEMP/marble-db" "$db"
+            fb() { npx --yes firebase-tools@16 "$@" --project "$project" --non-interactive; }
+            fb database:instances:list --location asia-southeast1 | tee "$RUNNER_TEMP/db.txt" >/dev/null
+            grep -qE "(^|[^a-z0-9-])$db([^a-z0-9-]|$)" "$RUNNER_TEMP/db.txt" || fb database:instances:create "$db" --location asia-southeast1
+            (cd "$RUNNER_TEMP/marble-db" && fb deploy --only database)
+          fi
           npx --yes firebase-tools@16 deploy --only functions --project "$project" --non-interactive --force
           rm -f "$key"
           echo "CAPITAL 판정 함수 배포됨 ($project)" >> "$GITHUB_STEP_SUMMARY"

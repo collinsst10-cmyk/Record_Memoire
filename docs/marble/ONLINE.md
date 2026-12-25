@@ -21,7 +21,7 @@
 ## 운영에서 켜기 (2026-12-26 준비, 사용자 「배포」 전)
 - 화면: PLAY 카드 → `assets/marble/index.html` → 「놀이 공간으로」. 온라인은 사이트 로그인(`jj.idToken`)을 Firebase 에 넘김. 없거나 오래됐으면 로그인하러 가기 안내.
 - 함수 `marble`: `deploy.yml` 이 `functions/` 가 바뀌면 캐피탈 딜 함수와 함께 올림. 허용된 두 사람만 — 목록은 캐피탈 딜이 받아 둔 `capital/game/allowed` 를 읽음(저장소에 이메일 없음, 목록이 없으면 아무도 못 씀).
-- 데이터베이스 `memoire-f8872-marble`(다른 게임과 따로)와 규칙(`database.rules.json` 의 `marble`): **아직 없음**. `deploy.yml` 은 데이터베이스를 배포하지 않으므로 방법을 사용자가 고름.
+- 데이터베이스 `memoire-f8872-marble`(다른 게임과 따로): 사용자 선택 2026-12-26 「배포 때 자동으로 켜기」 → `deploy.yml` 의 함수 단계가 없으면 만들고 규칙(`database.rules.json` 의 `marble`, `scripts/marble/live-db.mjs`)을 올림. 이 단계가 실패하면 사이트도 올라가지 않음.
 - 한 번에 방 하나. 열린 방이 있는데 새로 만들면 방 번호를 알려 줌. 지인 3~4인은 시험 주소에서.
 
 ## 끊김 · 대신 두기
