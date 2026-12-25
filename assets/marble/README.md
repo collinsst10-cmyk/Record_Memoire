@@ -29,15 +29,8 @@
 ## 그림 규격
 미니어처 640×640 투명 WebP(바닥 중심 50% · 82%, 최종 도시는 받침 너비 448 · 중심 (320, 440)) · 카드 800×1200 · 컷신은 카드 그림을 같이 씀(영상 · 별도 그림 없음, 움직임은 `cards.js` 의 `cine` 이 코드로 얹음) · 찬스카드 `chance/{id}/art.webp` 800×1200. 말 · 주사위 · 표시 · 건물(양식 네 묶음 asia · europe · medi · modern, 도시 배정은 `assets.js` 의 `BUILD_SETS`)은 사용자가 만들지 않고 Blender 코드가 최종. 임시 그림과 이 그림들은 `scripts/marble/bake.py`(Blender) → `webp.py` 로 다시 구움. 주의: `webp.py` 를 이름 없이 돌리면 최종 그림도 덮어씀.
 
-## 온라인 (운영에서는 꺼짐 · 시험 서버에서만 켜짐)
-방 흐름 · 시험 서버 · 끊김 · 기록 · 비용은 `docs/marble/ONLINE.md`.
-방 하나 = Realtime Database `marble/rooms/{6자리}` = `{ m: 들어온 사람, j: 방과 게임 상태, x: 컴퓨터 성향(읽기 막음, 끝나면 공개), t: 팀전의 편 { uid: "b" 또는 "r" }, at }`. 쓰기는 서버 함수 `marble`(`functions/marble`)만, 수 하나에 트랜잭션 한 번. 말 이동 · 연출은 저장하지 않고 `s.log` 로 각 화면이 재생. 접속 표시는 `marble/on/{방}/{사람}`. 우리 팀만 보는 자료는 `marble/team/{방}/{b 또는 r}/`(빠른 신호 = `sig`, 규칙이 `t` 로 막음).
-
-켜는 순서:
-1. Firebase 콘솔 › Authentication › 로그인 방법 › **익명** 사용 설정
-2. Realtime Database 규칙에 `database.rules.json` 의 `marble` 부분만 붙여 게시(기존 규칙은 그대로)
-3. 함수 배포(deploy.yml 이 `functions/` 변경을 올림)
-4. `config.js` 의 `online: true` + `index.html` 의 `config.js?v=` 올리기
+## 온라인
+운영은 사이트의 구글 로그인을 넘겨 쓰고 허용된 두 사람만(`config.js` 의 `google` · 함수의 `two`), 시험 서버는 손님 로그인. 운영에서 필요한 것 · 비용은 `docs/marble/ONLINE.md` 「운영에서 켜기」.
 
 개발 확인: 에뮬레이터(auth 9099 · database 9000 · functions 5001, 프로젝트 `demo-marble`)를 켜고 `http://localhost:8765/assets/marble/?emu`. 규칙을 `demo-marble` 이름공간에도 넣어야 함.
 
