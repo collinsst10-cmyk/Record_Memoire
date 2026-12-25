@@ -31,7 +31,7 @@
     async function prepare(step) {
       const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, lawn: A.lawn, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
@@ -39,21 +39,27 @@
     }
     /* 칸을 꽉 채우는 도시 · 관광지(사용자 2026-12-26 「꽉찬 느낌보다 튀어나오는 느낌」): 정사각 받침의 앞쪽 테두리 · 옆면을 잘라 내고, 바닥을 칸 기울기(35도)에 맞춘 뒤, 이름 띠까지 남는 자리를 그 도시의 앞쪽 땅으로 이어 칠함.
        PLOT: 원본 그림(640)에서 받침 윗면의 뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half, 칸 안의 땅 크기 w x d(칸 단위), size = 만든 그림 한 변 */
-    const PLOT = (() => { const inset = .045, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset - .015; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
+    const PLOT = (() => { const inset = .062, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
     const lot = (t) => !t.corner && P.buyable(t.id), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
-    function plot(t) {
-      const im = img["m:" + t.id]; if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = (PLOT.d - PLOT.w) / PLOT.w, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
-      const put = () => q.drawImage(im, dx, 0, 640, 640 * fy), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
+    // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half). 토지는 흰 받침 안쪽 잔디만 씀
+    const LAWN = { top: 356, bot: 541, half: 185 };
+    function plot(t, im = img["m:" + t.id], from = PLOT) {
+      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = (PLOT.d - PLOT.w) / PLOT.w, m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
       // 남는 땅: 앞 가장자리를 거울처럼 접어 바깥으로 STRETCH 배 늘임. e = 이름 띠 쪽(f = -1 왼쪽 아래, 1 오른쪽 아래)
       const ex = f * hx, ey = hy, STRETCH = 2.5, sx = bx + f * hx, sy = by - hy; q.save(); poly([[bx, by], [sx, sy], [sx + ex * ext, sy + ey * ext], [bx + ex * ext, by + ey * ext]]); q.clip();
       // 바탕 u = (f*hx, -hy) 는 그대로, e = (ex, ey) 는 -STRETCH 배
       const ux = f * hx, uy = -hy, det = ux * ey - ex * uy, a = (ux * ey + STRETCH * ex * uy) / det, b = (uy * ey + STRETCH * ey * uy) / det, cc = (-ux * ex - STRETCH * ex * ux) / det, dd = (-uy * ex - STRETCH * ey * ux) / det;
       q.transform(a, b, cc, dd, bx - a * bx - cc * by, by - b * bx - dd * by); put(); q.restore();
-      q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore(); return c;
+      q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore();
+      // 땅의 모서리를 판의 칸처럼 둥글림(뒤쪽 가장자리 위로 솟은 건물은 그대로)
+      const o = document.createElement("canvas"); o.width = o.height = size; const w = o.getContext("2d"), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
+      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
     }
     const wait = {};
-    function bld(id, lv, seat) { const src = A.building(id, lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
+    function bld(id, lv, seat) { const src = A.cut(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
+    const landKey = (t) => { const b = bld(t.id, 0), k = "g:" + (t.a[1] ? "a" : "b"); if (!(k in img) && img[b]) img[k] = plot(t, img[b], LAWN); return k; }; // 칸을 꽉 채운 토지
     // 화면 크기에 맞춰 미리 줄여 둔 그림(매 장면 큰 그림을 줄이지 않게) · 그림자
     function pre(k, size) {
       const px = Math.max(8, Math.round(size * dpr)), key = k + "@" + px; if (small[key]) return small[key];
@@ -84,7 +90,15 @@
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
     const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
     const shown = (t) => { if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
-    const bldAt = (t) => at(t, 0, .27); // 건물 단계(토지 포함)는 이름 띠 위쪽 바닥에
+    // 산 칸의 마당: 칸 가장자리는 주인 색, 그 안에 가는 돌 테두리를 두르고 땅을 앉힘. 토지 · 작은 건물 · 랜드마크가 모두 같은 자리 · 같은 모서리를 씀
+    function yard(q, t, lawn) {
+      const w = PLOT.w * 100, h = PLOT.d * 100, c = DEEP / 2 - .035 - PLOT.inset - PLOT.d / 2;
+      plane(q, t, 0, c, (q) => {
+        const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -h / 2 - g, w + g * 2, h + g * 2, r); };
+        q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill();
+        if (lawn && img.lawn) { q.save(); box(0, 7); q.clip(); q.drawImage(img.lawn, -w / 2, -h / 2, w, h); q.restore(); }
+      });
+    }
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
@@ -102,16 +116,16 @@
           paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
-      if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t)) return; if (!o.lv) shadow(q, bld(t.id, 0, o.o), ...bldAt(t), LAND, A.BUILD_ANCHOR); else for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
+      if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t)) return; if (o.lv) for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
     /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 나란히 섬(앞에서 뒤로 에어비앤비 · 부티크 · 그랜드 — 뒤가 높아 서로 가리지 않음).
        4 = 랜드마크: 작은 건물이 사라지고(raze) 도시 미니어처가 등장. 단계를 건너뛰어 지어도 그 단계까지 모두 섬 */
-    const LAND = 1.72, SMALL = [[0, -.1, .98], [0, .31, .98], [0, .71, 1.06]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
+    const SMALL = [[0, -.1, .98], [0, .31, .98], [0, .71, 1.06]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
     function smalls(q, t, o, n, now) {
       const t0 = pulse[t.i], rz = razing[t.i];
       for (let k = n - 1; k >= 0; k--) { const [al, aw, sp] = SMALL[k]; let z = 0, sx = 1, sy = 1;
@@ -217,6 +231,7 @@
         q.fillStyle = "#fff"; for (let i = 0; i < 10; i++) { const t = (now / 3600 + seeded(i, 7)) % 1; q.globalAlpha = .9 * Math.sin(t * Math.PI); q.beginPath(); q.arc(x + (seeded(i, 8) - .5) * s * .45 + Math.sin(t * 5 + i) * s * .02, y - s * .5 + t * s * .5, s * .007 + .4, 0, 7); q.fill(); } q.globalAlpha = 1;
       },
     };
+    const mark = (q, t, o, now) => flag(q, ...pt(...at(t, -t.w / 2 + .17, -.28)), A.SEATS[o.o].color, now); // 주인 깃발: 돌 테두리 안쪽에 꽂음
     function drawMini(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art : span) * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
@@ -224,7 +239,7 @@
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
       }
       if (!shown(t)) {
-        if (o && lv) smalls(q, t, o, lv, now); else if (o) { had[t.i] = 0; const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, 0, o.o), ...bldAt(t), LAND, { z: d, anchor: A.BUILD_ANCHOR }); }
+        if (o && lv) smalls(q, t, o, lv, now); else if (o) { had[t.i] = 0; const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, landKey(t), ...miniAt(t), PLOT.span, { z: d, anchor: PLOT.anchor }); mark(q, t, o, now); }
         return;
       }
       if (razing[t.i]) return smalls(q, t, o, razing[t.i].n, now); if (lv === 4 && !(falling && falling.t === t)) had[t.i] = 3;
@@ -232,7 +247,7 @@
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } const fu = falling && falling.t === t ? (now - falling.t0) / falling.ms : 1; stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx, sy, z: fu < 1 ? 7 * (1 - Math.max(0, fu) * Math.max(0, fu)) : 0 }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
-      if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
+      if (o) mark(q, t, o, now);
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
