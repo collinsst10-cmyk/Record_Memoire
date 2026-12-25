@@ -242,18 +242,42 @@
 
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
     /* ---------- 크기 · 누르기 ---------- */
+    const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     // pad: 화면 가장자리에서 비워 둘 px { l, r, t, b }
     function resize(pad = {}) {
       const r = cv.getBoundingClientRect(); if (!r.width) return; W = r.width; HH = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
-      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U = Math.min(w / 18.75, h / 12.35);
-      cx = l + w / 2; cy = t + h / 2 + U * .16; for (const k in small) delete small[k]; dirty = true; ask();
+      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U0 = Math.min(w / 18.75, h / 12.35);
+      cx0 = l + w / 2; cy0 = t + h / 2 + U0 * .16; applyView();
+    }
+    /* 두 손가락 확대 · 끌어 옮기기(휴대폰에서 칸을 크게 보기). 확대 값은 저장하지 않고, 「전체 보기」로 돌아옴 */
+    let U0 = 1, cx0 = 0, cy0 = 0, zoom = 1, pan = [0, 0];
+    function applyView(keep) {
+      zoom = Math.max(1, Math.min(2.4, zoom)); const mx = (zoom - 1) * W * .55, my = (zoom - 1) * HH * .6; pan = [Math.max(-mx, Math.min(mx, pan[0])), Math.max(-my, Math.min(my, pan[1]))];
+      U = U0 * zoom; cx = cx0 + pan[0]; cy = cy0 + pan[1]; if (!keep || Object.keys(small).length > 400) for (const k in small) delete small[k];
+      dirty = true; ask(); cv.dispatchEvent(new CustomEvent("cm:zoom", { detail: zoom }));
+    }
+    function zoomAt(z, x, y) { z = Math.round(Math.max(1, Math.min(2.4, z)) * 20) / 20; const k = z / zoom; pan = [x - cx0 - (x - cx) * k, y - cy0 - (y - cy) * k]; zoom = z; applyView(true); }
+    const resetView = () => { zoom = 1; pan = [0, 0]; applyView(); };
+    {
+      const pts = new Map(); let g0 = null, moved = false;
+      const mid = () => { const [a, b] = [...pts.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; };
+      cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, xy(e)); moved = false; if (pts.size === 2) g0 = { ...mid(), z: zoom }; else if (pts.size === 1) g0 = { p: xy(e), pan: [...pan] }; });
+      cv.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, xy(e));
+        if (pts.size === 2 && g0 && g0.d) { const m = mid(); moved = true; zoomAt(g0.z * m.d / g0.d, m.x, m.y); }
+        else if (pts.size === 1 && zoom > 1 && g0 && g0.p) { const p = xy(e), dx = p[0] - g0.p[0], dy = p[1] - g0.p[1]; if (moved || Math.hypot(dx, dy) > 8) { moved = true; pan = [g0.pan[0] + dx, g0.pan[1] + dy]; applyView(true); } }
+      });
+      const up = (e) => { pts.delete(e.pointerId); g0 = pts.size === 1 ? { p: [...pts.values()][0], pan: [...pan] } : null; if (!pts.size && moved) { for (const k in small) delete small[k]; dirty = true; ask(); setTimeout(() => { moved = false; }, 0); } };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+      cv.addEventListener("click", (e) => { if (moved) e.stopImmediatePropagation(); }, true);
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), ...xy(e)); if (zoom === 1) resetView(); }, { passive: false });
+      cv.addEventListener("cm:reset", resetView);
     }
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
-    const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) onTile(i, !!picks && picks.includes(i)); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
     return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
-      pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
+      pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
   CM.money = (n) => (Math.abs(n) >= 10000 ? `${Math.floor(n / 10000)}억${n % 10000 ? " " + (n % 10000).toLocaleString("ko-KR") + "만" : ""}` : n.toLocaleString("ko-KR") + "만");
