@@ -103,7 +103,17 @@
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
   const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
-  const pickCard = (id) => `<div class="ch ch--new ch--${CM.chance.get(id).grade}"><div class="ch__in">${back(CM.chance.get(id).grade)}${front(id, "is-back")}</div></div>`;
+  // 뽑은 카드: 두께 있는 3D(css/card3d.css). 옆면은 테를 여러 장 겹쳐 만듦
+  const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
+  function pickCard(id) {
+    const c = CM.chance.get(id), im = A.chance(id);
+    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div></div></div>`;
+  }
+  // 카드 기울이기: 손가락 · 마우스가 있는 쪽으로
+  document.addEventListener("pointermove", (e) => {
+    const t = !reduce && document.querySelector(".c3 .c3__t"); if (!t) return; const u = e.clientX / innerWidth - .5, v = e.clientY / innerHeight - .5;
+    t.style.setProperty("--ry", (u * 26).toFixed(1) + "deg"); t.style.setProperty("--rx", (-v * 20).toFixed(1) + "deg");
+  }, { passive: true });
   const chance = (c) => pickCard(c.id);
 
   /* ---------- 시네마틱 ---------- */
