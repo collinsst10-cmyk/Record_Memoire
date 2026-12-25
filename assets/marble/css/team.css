@@ -3,8 +3,8 @@
 .tm--tb { --t: var(--team-b); } .tm--tr { --t: var(--team-r); }
 em.tm, .pl__b b em.tm { padding: .1em .5em; border-radius: 99px; background: var(--t); color: #fff; font-style: normal; font-size: .78em; font-weight: 700; letter-spacing: .04em; box-shadow: 0 0 0 1.5px #fff; text-shadow: none; }
 .pl.has-team .pl__a::after { content: ""; position: absolute; inset: auto 0 0; height: .55em; background: var(--t); border-radius: 0 0 14px 14px; } .pl.is-tb { --t: var(--team-b); } .pl.is-tr { --t: var(--team-r); }
-.nm em.tm { flex: none; margin-left: auto; } .nm button.tmb { flex: none; padding: 0; border: 0; background: none; cursor: pointer; min-height: 40px; }
-.end__r em.tm { margin-left: .4em; width: auto; height: auto; line-height: 1.5; font-size: .72em; }
+.nm em.tm { flex: none; margin-left: auto; } .nm:has(em.tm) { gap: 6px; padding-right: 8px; } .nm:has(em.tm) .kd { padding-inline: 9px; } .nm > b { white-space: nowrap; } .nm button.tmb { flex: none; padding: 0; border: 0; background: none; cursor: pointer; min-height: 40px; }
+.end__r div em.tm { margin-left: .4em; color: #fff; width: auto; height: auto; line-height: 1.5; font-size: .72em; }
 /* 부탁 창 */
 .ta { width: min(430px, 92vw); padding: 0 0 16px; overflow: hidden; text-align: center; }
 .ta header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; margin: 0; background: var(--t); color: #fff; text-align: left; } .ta header small { color: #ffffffd9; } .ta header h2 { margin: 0; color: #fff; font-size: 1.25rem; word-break: keep-all; }
@@ -24,3 +24,6 @@ em.tm, .pl__b b em.tm { padding: .1em .5em; border-radius: 99px; background: var
 .sb { position: fixed; z-index: 7; padding: 8px 14px; border-radius: 16px; background: #fff; color: #24406b; font-weight: 700; box-shadow: 0 6px 18px #0c223f59; pointer-events: none; animation: sb .22s ease-out; } .sb.is-up { transform: translateY(-100%); } @keyframes sb { from { opacity: 0; } }
 @media (max-height: 520px) { .ta { display: grid; grid-template-columns: 1fr 1.35fr; width: min(620px, 94vw); padding-bottom: 12px; } .ta header, .ta .two, .ta p, .ta .clk, .ta__c { grid-column: 1 / -1; } .ta header { padding: 8px 16px; } .ta__f { width: 42px; height: 42px; } .ta__m { align-self: center; } .ta__l { gap: 1px; margin: 6px 18px 8px 0; } .ta__c { padding: 8px 20px 0; } .ta__c .cf { max-height: 34vh; } .tt { margin: 0 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .sb { animation: none; } }
+/* 좁은 자리: 설정 화면의 편은 줄 위쪽 가장자리에, 빚 갚기 단추 셋은 글자만큼 */
+.nm > em.tm { position: absolute; top: -9px; right: 12px; } .nm:has(> em.tm) { position: relative; }
+#bar .two:has(> :nth-child(3)) { display: flex; gap: 8px; } #bar .two:has(> :nth-child(3)) .bt { flex: 1 1 auto; padding-inline: 14px; white-space: nowrap; }
