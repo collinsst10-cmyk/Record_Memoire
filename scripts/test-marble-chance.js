@@ -3,7 +3,7 @@ const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), C = require(D + "chance.js"), G = require(D + "engine.js");
 let n = 0; const ok = (name, f) => { try { f(); } catch (e) { console.error("실패: " + name); throw e; } n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }, NOW = 1000;
-const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED", deck: "draft" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; return s; };
+const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED", deck: "draft" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; s.hot = { t: [], next: 1e9 }; return s; };
 const seat = (s) => G.actor(s), go = (s, m, r) => G.apply(s, seat(s), m, { rnd: r || G.rng(1), now: NOW });
 const put = (s, o, id, lv = 0) => { s.own[B.at[id]] = { o, lv }; };
 const total = (s) => s.deck.draw.length + s.deck.used.length + s.players.filter((p) => p.card).length + (s.pend && s.pend.k === "keep" ? 1 : 0);

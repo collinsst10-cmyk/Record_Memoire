@@ -9,13 +9,13 @@
   const E = node ? require("./economy.js") : root.CM.economy;
   const die = (rnd) => 1 + Math.floor(rnd() * 6);
   const combos = (sum) => [1, 2, 3, 4, 5, 6].filter((a) => sum - a >= 1 && sum - a <= 6).map((a) => [a, sum - a]);
-  function roll(rnd, aim) {
-    if (aim != null && rnd() < E.dice.control) { const c = combos(aim); return c[Math.floor(rnd() * c.length)]; }
+  function roll(rnd, aim, control) { // control: 전략가처럼 보정이 다른 사람의 확률(없으면 기본)
+    if (aim != null && rnd() < (control == null ? E.dice.control : control)) { const c = combos(aim); return c[Math.floor(rnd() * c.length)]; }
     return [die(rnd), die(rnd)];
   }
   // 목표를 정했을 때의 실제 확률: { sum: { 2..12 }, dbl: { 합: 더블로 그 합이 나올 확률 }, double: 더블 전체 }
-  function odds(aim) {
-    const c = aim == null ? 0 : E.dice.control, sum = {}, dbl = {}; let double = 0;
+  function odds(aim, control) {
+    const c = aim == null ? 0 : control == null ? E.dice.control : control, sum = {}, dbl = {}; let double = 0;
     for (let n = 2; n <= 12; n++) {
       const k = combos(n).length, even = n % 2 === 0; sum[n] = (1 - c) * k / 36 + (n === aim ? c : 0);
       dbl[n] = even ? (1 - c) / 36 + (n === aim ? c / k : 0) : 0; double += dbl[n];

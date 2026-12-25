@@ -4,7 +4,7 @@ const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D +
 let n = 0; const ok = (name, f) => { f(); n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }; // 주사위 눈을 정해 둠
 const NOW = 1000;
-const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; return s; };
+const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; s.hot = { t: [], next: 1e9 }; return s; };
 const go = (s, m, r) => G.apply(s, s.turn, m, { rnd: r || G.rng(1), now: NOW });
 const put = (s, seat, id, lv = 0) => { s.own[B.at[id]] = { o: seat, lv }; };
 const at = (s, id, d1 = 1, d2 = 2) => { s.players[s.turn].pos = (B.at[id] - d1 - d2 + 40) % 40; return go(s, { k: "roll" }, dice(d1, d2)); }; // 그 칸에 도착
@@ -82,8 +82,7 @@ ok("국세청: 현금 10% 납부와 전액 환급이 번갈아", () => {
   let s = game(3); s.players[0].cash = 2000; put(s, 0, "rome", 4); s = at(s, "tax"); A.equal(s.players[0].cash, 1800); A.equal(s.pot, 200); s = at(s, "tax"); A.equal(s.players[1].cash, 1700); A.equal(s.pot, 0); s = at(s, "tax"); A.equal(s.pot, 150);
   s = at(s, "tax"); A.equal(s.players[0].cash, 1950); s = game(); s.players[0].cash = 0; s = at(s, "tax"); A.equal(s.pot, 0); A.equal(s.players[0].alive, true); // 자기가 낸 세금도 돌려받음 · 0이면 0
 });
-ok("마카오는 규칙이 정해질 때까지 돈이 오가지 않음 · 시험용 찬스카드", () => {
-  let s = at(game(), "casino"); A.equal(s.players[0].cash, 1500); A.equal(s.turn, 1); A.equal(P.get("casino").name, "마카오"); E.macau.mode = "bonus"; s = go(at(game(), "casino"), { k: "casino" }, dice(3, 4)); E.macau.mode = "visit"; A.equal(s.players[0].cash, 1600);
+ok("시험용 찬스카드", () => {
   C.TEST.forEach((c) => { let q = game(); put(q, 0, "rome"); q.deck.draw = [c.id]; q.players[0].pos = 0; q = go(q, { k: "roll" }, dice(1, 2)); A.ok(q.log.some((e) => e.k === "chance" && e.id === c.id)); });
 });
 ok("주사위 컨트롤: 30% 보정 확률 · 더블 확률 · 잘못된 목표", () => {

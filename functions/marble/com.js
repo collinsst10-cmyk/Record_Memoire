@@ -19,8 +19,10 @@
     // 승리까지 남은 칸 수마다의 값(만원) — 0칸이면 바로 이김
     near: [9000, 1600, 600, 260, 110, 45, 15],
     visit: 1 / 7,          // 한 바퀴에 어떤 칸에 설 확률(주사위 두 개 평균 7칸)
+    lapTurns: 5.5,         // 한 바퀴에 걸리는 라운드 수의 어림
     asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
     square: { chance: 60, resort: -70, airport: 130, start: 0 }, // 특수 칸에 서는 값의 어림(만원)
+    macau: { rich: 8, join: .6, on: [.45, .25] }, // 마카오: 거는 돈의 몇 배가 있어야 하나 · 참가 확률 · 한 번 · 두 번 맞힌 뒤 이어 갈 확률
     again: 90,             // 더블로 한 번 더 굴리는 값의 어림
   };
   if (typeof module === "object" && module.exports) module.exports = X;
