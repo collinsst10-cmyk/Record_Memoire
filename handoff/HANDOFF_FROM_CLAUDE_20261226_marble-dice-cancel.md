@@ -1,4 +1,4 @@
-# CREW MARBLE 주사위 취소 · 오로라 움직임 (v7.4.1)
+# CREW MARBLE 주사위 취소 · 오로라 움직임 (v7.4.2)
 
 - 주사위: `rules-ui.js` 의 `gauge`. 누른 채 단추에서 18px 넘게 벗어나면 `.gg.is-away`(막대가 비고 「손을 떼면 취소」), 떼면 취소, 다시 들어오면 처음부터 차오름. 모양은 `feel.css`.
 - 오로라: 새 `js/aurora.js`(`CM.aurora.draw`)가 사용자가 만든 `effects/aurora.webp` 를 흔들어 그림. 판의 로포텐과 로포텐 장면(`cards.js`)이 같이 씀. 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림.
