@@ -9,7 +9,7 @@ for f in sorted(os.listdir(src)):
     folder, _, rest = n.partition('-')
     if n == 'board': out = 'board/board'
     elif folder in ('cities', 'attractions', 'corners', 'specials'): i, _, k = rest.rpartition('-'); out = f'{folder}/{i}/{k}'
-    elif folder == 'buildings': out = f'buildings/default/{rest}'
+    elif folder == 'buildings': st, _, r = rest.partition('-'); out = f'buildings/{st}/{r}'
     else: out = f'{folder}/{rest}'
     p = f'{dst}/{out}.webp'; os.makedirs(os.path.dirname(p), exist_ok=True)
     Image.open(f'{src}/{f}').save(p, quality=90 if n == 'board' else 88, alpha_quality=92, method=6)

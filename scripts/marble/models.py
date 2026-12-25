@@ -438,16 +438,106 @@ def chance():
 
 # ---------- 건물(주인 색) · 말 ----------
 OWN = ['#3d7fd6', '#e2574c', '#35a56f', '#f0a92e']   # assets.js 의 SEAT 색과 같게
-def villa(c):
-    m = F(0); m.box((.5, .42, .28), (0, 0, 0), cream(), base=True, bev=.02); m.prism([(-.31, 0), (.31, 0), (0, .3)], .56, (.28, 0, .27), mat(c, var=.05, coat=.3), rot=(90, 0, -90), bev=.02); m.box((.09, .02, .16), (-.08, -.215, 0), wood(), base=True); m.box((.1, .02, .1), (.12, -.215, .15), glass()); m.box((.02, .12, .1), (.255, 0, .15), glass()); m.box((.07, .07, .16), (.12, .1, .42), stone(), base=True); return m
-def building(c):
-    m = F(0); m.box((.42, .42, .72), (0, 0, 0), cream(), base=True, bev=.02)
-    for a in (0, 90): m.push(rot=(0, 0, a)); windows(m, .36, 5, 3, .1, .7, -.212, glass(), (.08, .08)); m.pop()
-    m.box((.47, .47, .07), (0, 0, .7), mat(c, var=.04, coat=.3), base=True); m.box((.45, .45, .05), (0, 0, 0), mat(c, var=.04), base=True); m.box((.16, .16, .1), (.05, .05, .77), stone(), base=True); return m
-def hotel(c):
-    m = F(0); k = mat(c, var=.04, coat=.4); m.box((.6, .5, .3), (0, 0, 0), cream(), base=True, bev=.02); m.box((.46, .4, .75), (0, .03, .3), cream(), base=True, bev=.02)
-    for a, y, o in ((0, -.172, 0), (90, -.232, 0)): m.push(rot=(0, 0, a)); m.push((0 if a == 0 else .03, 0, 0)); windows(m, .38, 5, 4, .36, 1.0, y, glass('#ffdf8e'), (.055, .075)); m.pop(); m.pop()
-    m.box((.64, .54, .05), (0, 0, .28), k, base=True); m.box((.5, .44, .06), (0, .03, 1.03), k, base=True); hip(m, .4, .34, .16, (0, .03, 1.08), k, .03, 0); m.cyl(.012, .16, (0, .03, 1.22), gold(), bev=0); m.box((.24, .1, .02), (0, -.29, .17), k); m.box((.12, .02, .15), (0, -.252, 0), glass('#ffdf8e'), base=True); windows(m, .56, 1, 5, .16, .26, -.252, glass('#ffdf8e'), (.05, .07)); return m
+# 나라별 건물 네 묶음(asia · europe · medi · modern) x 세 단계. 지붕 · 띠 = 주인 색, 앞면은 -y 와 +x
+own = lambda c: mat(c, var=.05, coat=.35)
+lamp = lambda: glass('#ffdf8e')
+def _faces(m, f):
+    """같은 모양을 보이는 두 면(-y, +x)에"""
+    for a in (0, 90): m.push(rot=(0, 0, a)); f(); m.pop()
+def _arch(m, x, y, w, h, mt, z=0):
+    m.prism([(-w / 2, 0), (w / 2, 0)] + [(w / 2 * C(R(a)), h - w / 2 + w / 2 * S(R(a))) for a in range(0, 181, 20)], .014, (x, y, z), mt, rot=(90, 0, 0), bev=0)
+def _bush(m, *p):
+    for x, y, s in p: m.ball(.05 * s, (x, y, .035 * s), leaf(), lump=.35, seed=x * 9 + y * 5)
+
+
+def asia(lv, c):
+    m = F(0); k, w, p = own(c), wood('#8a5634'), W('#fbf3e2')
+    def tier(d, z, h, over=.075, rh=.13, n=3):
+        m.box((d, d * .86, h), (0, 0, z), p, base=True, bev=.01)
+        def f(e, q):
+            for i in range(n + 1): m.box((.018, .018, h), ((i / n - .5) * (e - .018), -q / 2, z), w, base=True, bev=.003)
+            m.box((e, .018, .018), (0, -q / 2, z + h * .72), w, bev=.003); windows(m, e, 1, n, z + h * .12, z + h * .72, -q / 2 - .004, lamp(), (e / n * .55, h * .4))
+        f(d, d * .86); m.push(rot=(0, 0, 90)); f(d * .86, d); m.pop(); hip(m, d, d * .86, rh, (0, 0, z + h), k, over, .035, .35)
+    if lv == 1:
+        m.box((.6, .54, .05), (0, 0, 0), stone(), base=True, bev=.012); tier(.44, .05, .2, .09, .21); m.box((.1, .02, .15), (0, -.198, .05), w, base=True); m.cyl(.022, .045, (.14, -.24, .15), mat('#f2b632', emit=.2), bev=.008, seg=12); _bush(m, (-.25, -.24, .9), (.26, .2, 1))
+    elif lv == 2:
+        m.box((.56, .5, .05), (0, 0, 0), stone(), base=True, bev=.012); tier(.44, .05, .2); tier(.36, .32, .16); tier(.27, .54, .14, .08, .19, 2); m.cyl(.012, .1, (0, 0, .85), gold(), bev=0)
+    else:
+        m.box((.7, .62, .06), (0, 0, 0), stone(), base=True, bev=.012); tier(.58, .06, .2, .08, .12, 5); tier(.46, .34, .18, .075, .11, 4); tier(.38, .59, .16, .07, .1, 3); tier(.3, .82, .15, .085, .22, 3); m.lathe([(.022, 0), (.03, .03), (.012, .06), (.02, .09), (0, .16)], (0, 0, 1.17), gold(), seg=12)
+        for x in (-.16, .16): m.cyl(.024, .05, (x, -.3, .17), mat('#f2b632', emit=.2), bev=.008, seg=12)
+    return m
+
+
+def europe(lv, c):
+    m = F(0); k, p, t = own(c), W('#f6e6c8'), W('#fffaf0')
+    def mansard(w, d, h, z, n):
+        m.box((w + .05, d + .05, .03), (0, 0, z), t, base=True, bev=.008); m.box((w, d, h), (0, 0, z + .03), k, base=True, bev=.012, taper=.72); m.box((w * .74, d * .74, .02), (0, 0, z + .03 + h), t, base=True, bev=.006)
+        def f(e, q):
+            for i in range(n): x = (i - (n - 1) / 2) * e * .8 / n; m.box((.07, .07, .09), (x, -q / 2 + .035, z + .05), t, base=True, bev=.006); m.box((.04, .012, .06), (x, -q / 2 - .004, z + .1), lamp(), bev=.004); m.prism([(-.045, 0), (.045, 0), (0, .035)], .075, (x, -q / 2 + .072, z + .14), k, rot=(90, 0, 0), bev=.004)
+        f(w, d); m.push(rot=(0, 0, 90)); f(d, w); m.pop()
+    if lv == 1:
+        m.box((.42, .42, .3), (0, 0, 0), p, base=True, bev=.012); m.prism([(-.25, 0), (.25, 0), (0, .34)], .5, (0, .25, .29), k, rot=(90, 0, 0), bev=.012); m.prism([(-.2, 0), (.2, 0), (0, .27)], .02, (0, -.2, .3), p, rot=(90, 0, 0), bev=0)
+        b = wood('#7a4a2c')
+        for a in (0, 90):
+            m.push(rot=(0, 0, a))
+            for x in (-.2, -.07, .07, .2): m.box((.02, .016, .3), (x, -.213, 0), b, base=True, bev=.003)
+            for z in (.01, .15, .285): m.box((.42, .016, .02), (0, -.213, z), b, bev=.003)
+            m.box((.07, .016, .09), (.135, -.214, .22), lamp(), bev=.004); m.box((.07, .016, .09), (-.135, -.214, .22), lamp(), bev=.004); m.pop()
+        m.box((.02, .02, .22), (0, -.222, .3), b, base=True, bev=.003); m.box((.09, .02, .14), (0, -.216, 0), wood('#a34a38'), base=True); m.box((.07, .07, .2), (.12, .1, .44), tile('#b8654a'), base=True); _bush(m, (-.24, -.23, .9), (.25, .18, .9), (.24, -.22, .8))
+    elif lv == 2:
+        m.box((.46, .46, .6), (0, 0, 0), p, base=True, bev=.012); m.box((.48, .48, .025), (0, 0, .17), t, base=True, bev=.006)
+        _faces(m, lambda: (windows(m, .42, 2, 4, .2, .58, -.232, glass('#7fb2d8'), (.05, .1)), [m.box((.42, .03, .012), (0, -.243, z), dark(), bev=.003) for z in (.23, .42)], [_arch(m, x, -.232, .08, .13, lamp()) for x in (-.14, 0, .14)], m.box((.42, .06, .012), (0, -.25, .155), k, rot=(14, 0, 0), bev=.003)))
+        mansard(.46, .46, .2, .6, 3); m.box((.05, .1, .1), (.09, .1, .84), tile('#b8654a'), base=True)
+    else:
+        m.box((.66, .6, .5), (0, 0, 0), p, base=True, bev=.012); m.box((.68, .62, .025), (0, 0, .17), t, base=True, bev=.006)
+        def f(e, y): windows(m, e, 2, 6, .2, .48, y, glass('#7fb2d8'), (.045, .085)); [_arch(m, (i - 2) * e / 5.6, y, .075, .13, lamp()) for i in range(5)]
+        f(.6, -.302); m.push(rot=(0, 0, 90)); f(.54, -.332); m.pop(); mansard(.66, .6, .15, .5, 4)
+        m.box((.34, .34, .4), (0, .02, .66), p, base=True, bev=.01); m.push((0, .02, 0)); _faces(m, lambda: windows(m, .32, 2, 3, .7, 1.04, -.172, lamp(), (.05, .1))); m.pop(); m.box((.38, .38, .03), (0, .02, 1.05), t, base=True, bev=.008); m.lathe([(.18, 0), (.185, .05), (.15, .14), (.09, .2), (.05, .22), (.05, .27), (0, .31)], (0, .02, 1.08), k, seg=28); m.cyl(.01, .16, (0, .02, 1.37), gold(), bev=0)
+        for x, y in ((-.31, -.28), (.31, -.28), (.31, .28)): m.cyl(.075, .62, (x, y, 0), t, seg=20, bev=.006); m.cyl(.092, .22, (x, y, .62), k, top=.004, seg=20, bev=0); m.ball(.014, (x, y, .85), gold())
+    return m
+
+
+def medi(lv, c):
+    m = F(0); k, w = own(c), W('#fffaf0'); blue = lambda: glass('#5d9cc8')
+    def low(x, y, d, e, z): hip(m, d, e, .11, (x, y, z), k, .04, 0, .4)
+    if lv == 1:
+        m.box((.5, .46, .22), (0, 0, 0), w, base=True, bev=.03, seg=3); m.box((.28, .28, .16), (-.08, .07, .21), w, base=True, bev=.03, seg=3); dome(m, .115, (-.08, .07, .365), k, 1.05); m.ball(.016, (-.08, .07, .495), gold())
+        _arch(m, -.1, -.232, .1, .16, k); _arch(m, .1, -.232, .06, .09, blue(), .07); m.push(rot=(0, 0, 90)); _arch(m, .02, -.252, .07, .1, blue(), .07); m.pop(); m.box((.17, .15, .02), (.14, -.13, .3), k, rot=(6, 0, 0), bev=.005); [m.box((.012, .012, .09), (.14 + a * .07, -.19, .21), wood(), base=True, bev=0) for a in (-1, 1)]
+        for x, y in ((-.2, -.27), (.3, .1)): m.cyl(.024, .04, (x, y, 0), tile(), top=.03, seg=12, bev=0); m.ball(.036, (x, y, .065), leaf('#d86f9c'), lump=.4)
+    elif lv == 2:
+        m.box((.48, .48, .3), (0, 0, 0), W('#fbe3bd'), base=True, bev=.016); m.box((.42, .42, .3), (0, .02, .3), W('#fbe3bd'), base=True, bev=.016); m.box((.5, .5, .025), (0, 0, .295), w, base=True, bev=.006); low(0, .02, .42, .42, .6)
+        _faces(m, lambda: [_arch(m, x, -.243, .105, .2, lamp()) for x in (-.15, 0, .15)])
+        def f(y): windows(m, .4, 1, 3, .37, .56, y, blue(), (.06, .11)); [m.box((.022, .014, .12), ((i - 1) * .4 / 3 + s * .044, y - .003, .465), k, bev=.003) for i in range(3) for s in (-1, 1)]
+        f(-.192); m.push(rot=(0, 0, 90)); m.push((.02, 0, 0)); f(-.212); m.pop(); m.pop(); m.box((.15, .15, .2), (.02, .05, .62), W('#fbe3bd'), base=True, bev=.01); low(.02, .05, .15, .15, .82)
+    else:
+        m.box((.68, .62, .28), (0, 0, 0), W('#fbe3bd'), base=True, bev=.016); m.box((.71, .65, .03), (0, 0, .275), w, base=True, bev=.006); m.box((.52, .5, .44), (.04, .03, .3), W('#fbe3bd'), base=True, bev=.016); low(.04, .03, .52, .5, .74)
+        def g(e, y): [_arch(m, (i - 2) * e / 5, y, .09, .19, lamp()) for i in range(5)]
+        g(.64, -.313); m.push(rot=(0, 0, 90)); g(.58, -.343); m.pop()
+        m.push((.04, .03, 0)); windows(m, .48, 2, 4, .34, .72, -.253, blue(), (.055, .1)); m.push(rot=(0, 0, 90)); windows(m, .46, 2, 4, .34, .72, -.263, blue(), (.055, .1)); m.pop(); m.pop()
+        m.box((.2, .2, .95), (-.21, -.17, .28), W('#f3cf9c'), base=True, bev=.012); m.push((-.21, -.17, 0)); _faces(m, lambda: (_arch(m, 0, -.103, .1, .16, lamp(), 1.0), windows(m, .1, 2, 1, .62, .94, -.103, blue(), (.045, .09)))); m.box((.24, .24, .03), (0, 0, .95), w, base=True, bev=.006); m.pop(); low(-.21, -.17, .2, .2, 1.23); m.cyl(.009, .12, (-.21, -.17, 1.32), gold(), bev=0)
+        dome(m, .11, (.13, .1, .86), k, 1.05); m.ball(.015, (.13, .1, .985), gold())
+    return m
+
+
+def modern(lv, c):
+    m = F(0); k, w, g = own(c), W('#fbf7ee'), glass('#79b8e0')
+    if lv == 1:
+        m.box((.56, .5, .03), (0, 0, 0), stone(), base=True, bev=.01); m.box((.4, .34, .19), (.04, .06, .03), g, base=True, bev=.008); m.box((.12, .36, .2), (-.12, .06, .03), wood('#b07a48'), base=True, bev=.008); m.box((.52, .46, .035), (.02, .02, .22), w, base=True, bev=.01); m.box((.32, .3, .16), (.07, .06, .255), g, base=True, bev=.008); m.box((.1, .31, .16), (-.06, .06, .255), w, base=True, bev=.008); m.box((.46, .4, .045), (.04, .03, .415), k, base=True, bev=.012); m.box((.24, .1, .012), (.12, -.17, .028), water(), base=True, bev=.004); m.box((.12, .09, .03), (.05, .08, .46), dark(), rot=(16, 0, 0), bev=.004); _bush(m, (-.23, -.2, 1), (-.13, -.21, .7))
+    elif lv == 2:
+        m.box((.42, .42, .67), (0, 0, 0), g, base=True, bev=.008)
+        for i in range(5):
+            z = .13 + i * .135; m.box((.5, .5, .035), (0, 0, z), k if i in (0, 4) else w, base=True, bev=.012)
+            if 0 < i < 4: _faces(m, lambda: (m.box((.46, .012, .035), (0, -.236, z + .05), glass('#cfeaf5'), bev=.003), m.ball(.026, (.13 if i % 2 else -.1, -.215, z + .06), leaf(), lump=.35, seed=i)))
+        m.box((.18, .16, .09), (.06, .07, .7), w, base=True, bev=.01); m.box((.22, .2, .025), (.06, .07, .79), k, base=True, bev=.008)
+        for x, y in ((-.15, -.15), (-.05, -.17), (.17, -.13)): m.ball(.038, (x, y, .72), leaf(), lump=.35, seed=x)
+    else:
+        m.box((.64, .58, .16), (0, 0, 0), lamp(), base=True, bev=.01); m.box((.68, .62, .035), (0, 0, .16), k, base=True, bev=.012); m.box((.44, .42, .6), (.02, .02, .19), g, base=True, bev=.012); m.box((.32, .3, .42), (.04, .04, .78), g, base=True, bev=.012)
+        for z in [.27 + i * .085 for i in range(6)]: m.box((.455, .435, .018), (.02, .02, z), w, base=True, bev=.004)
+        for z in [.86 + i * .085 for i in range(4)]: m.box((.335, .315, .018), (.04, .04, z), w, base=True, bev=.004)
+        m.box((.47, .45, .035), (.02, .02, .775), k, base=True, bev=.01); m.box((.35, .33, .035), (.04, .04, 1.19), k, base=True, bev=.01); m.box((.06, .06, 1.12), (-.19, -.18, .1), k, base=True, bev=.012); m.cyl(.055, .05, (.04, .04, 1.225), w, seg=20, bev=.006); m.cyl(.012, .22, (.04, .04, 1.27), gold(), bev=0, top=.003); [m.ball(.034, (x, y, .215), leaf(), lump=.35, seed=x) for x, y in ((.28, -.24), (.29, -.1), (.05, -.26))]
+    return m
+
+
 def traveler(seat, back):
     """여행자 말 — 색 외투 · 모자가 다른 네 사람(특정 인물 아님)"""
     c = OWN[seat]; m = F(45 if not back else 225); skin, coat, hair = mat('#f6cfa8', sss=.1, var=.02, rough=.5), mat(c, var=.05, rough=.6), mat(['#4a332a', '#2f2a33', '#8a5836', '#3a2a24'][seat], var=.08); w = white()

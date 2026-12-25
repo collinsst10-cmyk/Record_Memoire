@@ -10,9 +10,7 @@
   const KIND = {
     miniature: { name: "게임판 미니어처", size: [640, 640], ratio: 1, max: 400e3, type: /webp|png/, alpha: true, guide: "Image · 1:1 · 2K · 배경 Transparent · PNG. 받은 그림은 640 × 640 투명 WebP 로 바꿔 넣어요." },
     card: { name: "소유권 카드", size: [800, 1200], ratio: 2 / 3, max: 600e3, type: /webp|png|jpeg/, guide: "Image · 2:3 · 2K · 배경 있음 · PNG. 글자는 게임이 얹으니 그림에는 글자를 넣지 않아요. 800 × 1200 WebP." },
-    scene: { name: "컷신 그림", size: [1600, 900], ratio: 16 / 9, max: 700e3, type: /webp|png|jpeg/, guide: "Image · 16:9 · 2K · 배경 있음 · PNG. 영상은 만들지 않아요. 움직임과 글자는 게임이 얹어요. 1600 × 900 WebP." },
     chance: { name: "찬스카드", size: [800, 1200], ratio: 2 / 3, max: 600e3, type: /webp|png|jpeg/, guide: "Image · 2:3 · 2K · 배경 있음 · PNG. 제목 · 금액 · 테두리는 게임이 얹으니 그림에는 글자를 넣지 않아요. 800 × 1200 WebP." },
-    play: { name: "캐릭터 · 건물 · 효과", size: [640, 640], ratio: 1, max: 400e3, type: /webp|png/, alpha: true, guide: "Image · 1:1 · 2K · 배경 Transparent · PNG." },
   };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   let list = [], my = read("cm.studio", {}), files = {}, pick = null, f = { kind: "", st: "", q: "" };
@@ -79,6 +77,6 @@
   app.addEventListener("input", (e) => { const k = { fk: "kind", fs: "st", fq: "q" }[e.target.id]; if (k) { f[k] = e.target.value.trim(); show(false); } if (e.target.id === "apply") { localStorage.setItem("cm.studio.apply", e.target.checked ? "1" : "0"); say(e.target.checked ? "이 기기의 게임에서만 새 그림이 보여요." : "원래 그림으로 돌아가요."); } });
   (async () => {
     if (!allowed()) { app.innerHTML = `<div class="lock"><h1>개발자 전용 화면이에요</h1><p>Memoire에 로그인한 기기에서 열어 주세요.</p><a href="./">게임으로 가기</a></div>`; return; }
-    list = (await (await fetch("data/studio.json", { cache: "no-cache" })).json()).assets; try { await load(); } catch (e) {} const n = now()[0] || list[0]; pick = n && n.id; show();
+    list = (await (await fetch("data/studio.json", { cache: "no-cache" })).json()).assets.filter((a) => KIND[a.kind]); try { await load(); } catch (e) {} const n = now()[0] || list[0]; pick = n && n.id; show();
   })();
 })();
