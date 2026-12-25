@@ -15,7 +15,7 @@
  */
 const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js");
 const Voice = require("./voice.js"), { score } = require("./score.js");
-const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 7 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
+const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
 const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const clean = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10);
 
