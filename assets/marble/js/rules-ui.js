@@ -28,10 +28,10 @@
     if (!s.limit) return `${s.round}라운드`; if (s.last || s.phase === "end") return "마지막 라운드";
     const v = Math.max(0, Math.ceil((s.limit - now) / 1000)); return `${s.round}라운드 · ${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
   }
-  // 국세청 칸 위의 보관금 이름표
+  // 국세청에 쌓인 지폐 뭉치(scene.js heap)의 금액: 말이 도착했을 때만 숫자로. 평소에는 칸을 누르면 설명 창에 나옴
   let tag = null; function pot(scene, s) {
     if (!tag) { tag = document.createElement("div"); tag.id = "pot"; document.getElementById("hud").prepend(tag); }
-    tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y - scene.unit() * .62 + "px"; tag.innerHTML = `<small>환급금</small>${M(s.pot)}`; // 국세청 칸 바로 안쪽 바다에, 꼬리가 칸을 가리킴
+    tag.hidden = !s.pot || !scene.here(CM.board.at.tax); if (tag.hidden) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y + scene.unit() * .95 + "px"; tag.innerHTML = `<small>쌓인 세금</small>${M(s.pot)}`;
   }
   function resort(s, q, img) {
     const p = s.players[s.turn], free = E.resort.maxTurns + 1; // 무료로 나가는 차례

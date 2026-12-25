@@ -30,7 +30,7 @@
     async function prepare(step) {
       const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -189,7 +189,21 @@
         q.fillStyle = "#fff"; for (let i = 0; i < 10; i++) { const t = (now / 3600 + seeded(i, 7)) % 1; q.globalAlpha = .9 * Math.sin(t * Math.PI); q.beginPath(); q.arc(x + (seeded(i, 8) - .5) * s * .45 + Math.sin(t * 5 + i) * s * .02, y - s * .5 + t * s * .5, s * .007 + .4, 0, 7); q.fill(); } q.globalAlpha = 1;
       },
     };
+    // 국세청에 모인 세금 = 칸 위에 쌓인 원화 뭉치(사용자 2026-12-26 「금화말고 원화니깐. 원화 뭉치가 쌓이면 좋겠는데」 — 떠 있는 말풍선을 다시 넣지 말 것). 많을수록 높게. 도착하면 청사 앞으로 비켜 쌓임
+    // 두 뭉치씩 나란히 한 층, 층마다 방향을 엇갈려 쌓음. 다섯 뭉치부터는 두 더미. 뭉치 하나 = 약 35만
+    const WAD = { l: .6, w: .29, h: .126, cell: 1.9 / 1.62 }; let heapN = 0, wadIm = null; // cell: 그림 한 칸이 뭉치 길이의 몇 배인지(scripts/marble/cash.py)
+    function heap(q, t) {
+      const pot = view && view.phase !== "end" ? view.pot || 0 : 0, goal = pot ? Math.max(1, Math.min(16, Math.round(pot / 35))) : 0; if (!pot && !heapN || !img.cashStack) return; heapN += Math.sign(goal - heapN) * Math.min(.34, Math.abs(goal - heapN)); if (heapN !== goal) ask(); const n = Math.ceil(heapN); if (!n) return;
+      const w = U * WAD.l * WAD.cell, px = Math.ceil(w * dpr); if (!wadIm || wadIm.height !== px) { wadIm = document.createElement("canvas"); wadIm.width = px * 2; wadIm.height = px; const c = wadIm.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(img.cashStack, 0, 0, 400, 200, 0, 0, px * 2, px); }
+      const al0 = shown(t) ? -t.w * .13 : 0, aw0 = .27, two = n > 4, along = t.d[0] * t.d[1] === 0 && Math.abs(t.d[0]) > 0 ? 0 : 1, L = [];
+      for (let k = 0; k < n; k++) { const tower = two ? (Math.floor(k / 2) % 2 ? -1 : 1) : 0, layer = two ? Math.floor(k / 4) : Math.floor(k / 2), s = k % 2 ? 1 : -1, turn = layer % 2, jx = (seeded(k, 3) - .5) * .05, jy = (seeded(k, 5) - .5) * .05; L.push({ al: al0 + (turn ? s * WAD.w * .52 : 0) + jx, aw: aw0 + tower * .31 + (turn ? 0 : s * WAD.w * .52) + jy, turn, layer }); }
+      q.save(); q.fillStyle = "#0b1a3350"; q.beginPath(); const e = (al, aw) => q.lineTo(...pt(...at(t, al0 + al, aw0 + aw))), a = .36, b = two ? .68 : .36; [[-a, -b], [a, -b], [a, b], [-a, b]].forEach((v) => e(...v)); q.closePath(); q.fill();
+      L.map((b) => ({ b, p: pt(...at(t, b.al, b.aw), b.layer * WAD.h + WAD.h / 2) })).sort((m, k) => m.b.layer - k.b.layer || pt(...at(t, m.b.al, m.b.aw))[1] - pt(...at(t, k.b.al, k.b.aw))[1]).forEach(({ b, p }) => { const f = b.turn ? along : 1 - along; q.drawImage(wadIm, f * px, 0, px, px, p[0] - w / 2, p[1] - w / 2, w, w); }); q.restore();
+    }
     function drawMini(q, t, now) {
+      if (P.get(t.id).type === "tax") { drawFlat(q, t, now); return heap(q, t); } drawFlat(q, t, now);
+    }
+    function drawFlat(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t, lv), [px, py] = pt(x, y), s = span * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
         if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
@@ -472,7 +486,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
