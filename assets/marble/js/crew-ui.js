@@ -36,7 +36,7 @@
     return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
   }
   const pct = (v) => Math.round(v * 100) + "%";
-  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위 목표 숫자를 맞힐 확률이 올라가요. 리조트 탈출 주사위에는 쓰이지 않아요." };
+  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "관광객", olympics: "올림픽" };
