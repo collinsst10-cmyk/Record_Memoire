@@ -10,7 +10,7 @@
     architect: '<path d="M3.5 17.5h17M5 17.5v-2.2a7 7 0 0 1 14 0v2.2M10 8.8V5.5h4v3.3"/>', investor: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V5.5h6V8M3.5 13h17M12 12v2.4"/>',
     traveler: '<path d="M4 8h3.6L9 5.8h6L16.4 8H20v10.5H4z"/><circle cx="12" cy="13" r="3.2"/>', strategist: '<circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z"/>',
   };
-  const icon = (id) => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>`, FLAME = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.6 3.6-1 5.2-2.7 7.2C8 11.400 6 13 6 16a6 6 0 0 0 12 0c0-2.600-1.200-4.400-2.400-5.900-.3 1.300-1 2.200-2 2.600.8-3.700.6-7.300-1-10.700z" fill="#ff7a1f"/><path d="M12 21a3.300 3.300 0 0 1-3.300-3.300c0-2 1.700-3 2.600-5 .4 1.500 4 2.800 4 5.200A3.200 3.200 0 0 1 12 21z" fill="#ffe066"/></svg>';
+  const icon = (id) => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>`;
   const art = (id, full) => { const src = (full && A.full(id)) || A.portrait(id); return `<span class="ca${src ? " is-pic" : ""}" style="--k:${CH.CHARS[id].color}">${src ? `<img src="${src}" alt="">` : icon(id)}</span>`; };
 
   /* ---------- 고르기 ---------- */
@@ -58,7 +58,7 @@
     root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => { el.remove(); if (up === el) up = null; }, 300); }, ms); return el;
   }
   const also = (t) => { if (!up || !up.isConnected || up.classList.contains("is-out")) return false; const x = document.createElement("span"); x.className = "lu__a"; x.textContent = t; up.lastElementChild.append(x); return true; };
-  function hot(names, first, ms) { const el = document.createElement("div"); el.className = "hc"; el.style.setProperty("--ms", ms + "ms"); el.innerHTML = `<small>${first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요"}</small><strong>${FLAME}HOT CITY${FLAME}</strong><div>${names.map((n, i) => `<b style="--i:${i}">${esc(n)}</b>`).join("")}</div><span>통행료 +${E.hot.rate - 1}배 · ${E.hot.every}라운드 동안</span>`; root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 300); }, ms); }
+  function hot(names, first, ms) { const el = document.createElement("div"); el.className = "hc"; el.style.setProperty("--ms", ms + "ms"); el.innerHTML = `<i class="hc__e"><img src="${CM.assets.hot.emblem}" alt=""><u>×${E.hot.rate}</u></i><div class="hc__t"><small>${first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요"}</small><strong>HOT CITY</strong><div>${names.map((n, i) => `<b style="--i:${i}">${esc(n)}</b>`).join("")}</div><span>${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배</span></div>`; root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 300); }, ms); }
 
   /* ---------- 마카오: 야경 속 두 등불 가운데 불이 켜질 쪽을 맞힘 ---------- */
   const seeded = (i) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };

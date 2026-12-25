@@ -30,7 +30,7 @@
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -118,9 +118,17 @@
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
     }
-    const hotXY = (t) => pt(...at(t, t.w / 2 - .22, -.3)); // 불꽃 자리: 깃발 맞은편 모서리(빈 터 · 건물 · 랜드마크 모두 같은 곳)
+    const hotXY = (t) => pt(...at(t, t.w / 2 - .3, -.26)); // 불꽃 자리: 깃발 맞은편 모서리(빈 터 · 건물 · 랜드마크 모두 같은 곳)
     const hotAt = (i) => !!(view && view.hot && view.hot.t.includes(i));
-    function fire(q, x, y, s) { [["#ff7a1f", 1], ["#ffe066", .55]].forEach(([c, k]) => { q.fillStyle = c; q.beginPath(); q.moveTo(x + s * .04 * k, y - s * k); q.bezierCurveTo(x + s * .1 * k, y - s * .62 * k, x + s * .4 * k, y - s * .5 * k, x + s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x + s * .32 * k, y + s * .04 * k, x - s * .32 * k, y + s * .04 * k, x - s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x - s * .38 * k, y - s * .5 * k, x - s * .02 * k, y - s * .6 * k, x + s * .04 * k, y - s * k); q.fill(); }); } // (x, y) = 불꽃 아래 가운데
+    // 인기 여행지 불꽃(사용자 제작 그림). (x, y) = 받침 바닥 가운데, s = 높이. 받침은 가만히 있고 불길만 일렁임 + 뒤의 붉은 빛 · 떠오르는 불티
+    function fire(q, x, y, s, now, i = 0) {
+      const im = img.hot; if (!im) return; const w = s * im.width / im.height, cut = .8, live = now != null && !still, t = (now || 0) / 1000 + i * 1.7, sway = live ? Math.sin(t * 5.2) * .5 + Math.sin(t * 8.7) * .5 : 0, g = q.createRadialGradient(x, y - s * .42, 0, x, y - s * .42, s * .8);
+      q.save(); const al = q.globalAlpha; q.globalAlpha = al * (.62 + sway * .12); g.addColorStop(0, "#ff9a3dcc"); g.addColorStop(1, "#ff5a1f00"); q.fillStyle = g; q.fillRect(x - s * .8, y - s * 1.22, s * 1.6, s * 1.6); q.globalAlpha = al;
+      const base = y - s * (1 - cut), h = s * cut * (1 + sway * .045); q.drawImage(im, 0, im.height * cut, im.width, im.height * (1 - cut), x - w / 2, base, w, s * (1 - cut));
+      q.transform(1, 0, -sway * .05, 1, sway * .05 * base, 0); q.drawImage(im, 0, 0, im.width, im.height * cut + 1, x - w / 2, base - h, w, h + s / im.height); q.restore();
+      if (live) for (let k = 0; k < 3; k++) { const u = (t * .55 + k / 3) % 1; q.save(); q.globalAlpha = al * Math.sin(u * Math.PI); q.fillStyle = "#ffd76a"; q.beginPath(); q.arc(x + Math.sin(t * 2 + k * 2.4) * w * .34, y - s * (.55 + u * .75), s * .028 * (1.4 - u), 0, 7); q.fill(); q.restore(); }
+    }
+    const HOTH = 1.08, hotMark = (q, t, now) => fire(q, ...hotXY(t), U * HOTH, now, t.i);
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
@@ -155,7 +163,7 @@
       if (!shown(t)) {
         if (o) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv], { z: d, anchor: A.BUILD_ANCHOR }); }
         if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (hotAt(t.i)) fire(q, ...hotXY(t), U * .5 * (1 + .1 * Math.sin(now / 130 + t.i)));
+        if (hotAt(t.i)) hotMark(q, t, now);
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
         return;
       }
@@ -167,7 +175,7 @@
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
         if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (hotAt(t.i)) { const k = 1 + .1 * Math.sin(now / 130 + t.i); fire(q, ...hotXY(t), U * .5 * k); }
+        if (hotAt(t.i)) hotMark(q, t, now);
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
       }
     }
@@ -184,7 +192,7 @@
     async function hot(from, to) {
       from.forEach((i) => { const [x, y] = hotXY(T[i]); puff(x, y - U * .2, "#8b8f98", 7, .9); }); const [mx, my] = pt(0, 0);
       push(1300 / speed, (q, u) => { q.globalAlpha = .34 * Math.sin(u * Math.PI); q.fillStyle = "#3a0f16"; q.fillRect(0, 0, W, HH); q.globalAlpha = 1; });
-      to.forEach((i, n) => { const [x, ty] = hotXY(T[i]); push(620 / speed, (q, u) => { const e = ease(u); for (let k = 5; k >= 0; k--) { const v = Math.max(0, e - k * .035); q.globalAlpha = (1 - k / 6) * .9; fire(q, mx + (x - mx) * v, my + (ty - my) * v - Math.sin(v * Math.PI) * U * 1.8, U * (.85 - k * .1)); } q.globalAlpha = 1; }, n * 150 / speed); setTimeout(() => burst(x, ty, "#ff8a2b", 18), (620 + n * 150) / speed); });
+      to.forEach((i, n) => { const [x, ty] = hotXY(T[i]); push(620 / speed, (q, u) => { const e = ease(u); for (let k = 5; k >= 0; k--) { const v = Math.max(0, e - k * .035); q.globalAlpha = (1 - k / 6) * .9; fire(q, mx + (x - mx) * v, my + (ty - my) * v - Math.sin(v * Math.PI) * U * 1.8, U * (1.3 + (HOTH - 1.3) * v) * (1 - k * .1)); } q.globalAlpha = 1; }, n * 150 / speed); setTimeout(() => burst(x, ty, "#ff8a2b", 18), (620 + n * 150) / speed); });
       glow(to); await tween(980, () => {});
     }
     const CHARS = Object.keys(CM.characters.CHARS);
