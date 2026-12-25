@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 미니어처가 게임판에 쾅! (2026-12-26, 사용자 「랜드마크 건설! 하는 표현 · 미니어처가 보드판에 쾅하고 등장」)
  *   big(랜드마크, 3.3초)  칸으로 다가감 → 과녁 빛 → 하늘에서 떨어짐 → 쾅(잠깐 멈춤 · 번쩍 · 흔들림 · 금 · 먼지) → 캐릭터 → 「랜드마크 / 건설!」 → 통행료
- *   작게(산 관광지, 1초)  살짝 다가감 → 떨어짐 → 쿵 → 바로 돌아옴
+ *   작게(산 관광지, 1.3초)  살짝 다가감 → 떨어짐 → 쿵 → 바로 돌아옴
  * 미니어처는 화면 위 그림(.slam__m)으로 떨어지고, 끝나면 판의 그 칸 자리 · 크기로 줄며 판 그림과 바뀜. 누르면 넘어감(stage.js 의 wait · skip)
  * o = { t 칸, big, color, who 캐릭터 그림, place, was · now 통행료 글, k 길이 배율(1 = 보통), snd(이름, 크기, 높이) }
  */
@@ -16,8 +16,8 @@
   CM.slam = async function (o) {
     const ST = CM.stage, scene = ST.scene, big = !!o.big; if (still.matches || D.hidden) { scene.redraw(); scene.pop(o.t); return; }
     ST.free(true); scene.hideMini(o.t); if (big) scene.raze(o.t); /* 서 있던 작은 건물이 먼저 톡톡 사라짐(약 0.4초) → 빈 칸에 떨어짐 */ scene.fade(o.t, .25);
-    const b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? Math.min(4.4, H * .8 / b.s) : 1.55, ax = big ? W * .7 : b.x + (W / 2 - b.x) * .45, ay = big ? H * .74 : b.y + (H * .56 - b.y) * .55, size = b.s * z * (big ? 1.12 : 1.08);
-    const LEN = big ? 3300 : 1050, HIT = big ? 760 : 430, ms = LEN * o.k, rate = 1 / o.k, el = D.createElement("div");
+    const b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? Math.min(4.4, H * .8 / b.s) : Math.max(1.6, Math.min(3, H * .46 / b.s)), ax = W * (big ? .7 : .5), ay = H * (big ? .74 : .64), size = b.s * z * (big ? 1.12 : 1.08);
+    const LEN = big ? 3300 : 1350, HIT = big ? 760 : 520, ms = LEN * o.k, rate = 1 / o.k, el = D.createElement("div");
     el.className = `slam${big ? " is-big" : ""}`; el.style.cssText = `--x:${ax}px;--y:${ay}px;--m:${size}px;--mx:${-b.anchor[0] * 100}%;--my:${-b.anchor[1] * 100}%;--ox:${b.anchor[0] * 100}%;--oy:${b.anchor[1] * 100}%;--c:${o.color};--hit:${HIT / 1000}s`;
     el.innerHTML = `<i class="slam__dark"></i><i class="slam__beam"></i><div class="slam__s">${big ? `<i class="slam__ray"></i>` : ""}<i class="slam__aim"></i><i class="slam__sh"></i><svg class="slam__crack" viewBox="0 0 200 200" preserveAspectRatio="none">${crack()}</svg><i class="slam__ring"></i><i class="slam__ring slam__ring--2"></i><div class="slam__m"><img src="${b.src}" alt=""></div><div class="slam__dust">${dust(big ? 18 : 12)}</div></div>`
       + (big ? `${boom(56, 22, 1.05, "#ffd54a")}${boom(90, 18, 1.25, "#ff8d7a")}${boom(76, 12, 1.5, "#7fd6ff")}${boom(60, 46, 1.85, "#9be88b")}${boom(93, 48, 2.1, "#ffe9a8")}${conf(24)}${o.who ? `<img class="slam__who" src="${o.who}" alt="">` : ""}<div class="slam__t"><small>${o.place}</small><b>랜드마크</b><em>건설!</em>${o.now ? `<span>통행료 ${o.was ? `<s>${o.was}</s>` : ""}<strong>${o.now}</strong></span>` : ""}</div>` : "") + `<i class="slam__flash"></i>`;

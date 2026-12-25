@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-kud7b1 | **v7.4.4** CREW MARBLE 도착 장면 · 랜드마크 「쾅!」 장면: 새 `slam.js/.css` · `visit.css`, `cards.js`(cine) · `scene.js`(miniBox · hideMini) · `app.js`(land · buy · build · raise) | e2b1ead + PR #306 | PR #300 · #302~#305 와 `app.js` · `scene.js` · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-arrive-slam.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-chance-3d | CREW MARBLE 찬스카드 입체감(v7.4.1): 새 `assets/marble/css/card3d.css` · `cards.js`(pickCard · 기울이기) · `scene.js`(drawFly 두께) | fcf830b | 연출 스레드의 `scene.js` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-chance-3d.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-small-buildings-1798239167 | **v7.4.2** CREW MARBLE 건물 단계 = 작은 건물이 하나씩 늘어남 · 랜드마크 때 사라짐: `scene.js`(smalls · raze · landmark 첫 줄) · `app.js`(build 한 줄) | fcf830b | PR #305 와 `?v=` · 버전 줄, 컷신 스레드의 landmark | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-small-buildings.md |
 | Claude | PR 대기 | claude/project-thread-60t8m5 | CREW MARBLE 첫 화면 · 대기실 판 재질, 승리 화면: 새 `assets/marble/css/front.css` · `victory.css` · `app.js`(result) · `result.js` | 58fafd1 | 통합 브랜치(claude/project-thread-3qw36t) 위 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-front-victory.md |
