@@ -57,7 +57,7 @@
     aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, macauTile: "board/macau-tile.webp" + V, taxTile: "board/tax-tile.webp" + V, deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 칸 위의 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
-    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 256 },
+    plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.44, .54], "plane-back": [.44, .65] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 },
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;
