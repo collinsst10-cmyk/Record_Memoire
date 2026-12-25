@@ -38,10 +38,10 @@
   const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city";
-    const tags = !P.buyable(id) ? "" : [own ? `<b class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</b>` : "", CM.crewUI.tolls(s, i)].join("");
-    const title = `<div class="tags"><small style="--g:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</small>${tags}</div><h2>${esc(p.name)}</h2><p>${esc(p.mark)}</p>`;
+    const who = `<p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p>`;
+    const title = `<h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2>${who}`;
     if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r"><header><div>${title}</div></header><p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
-    const head = `<header><div>${title}</div>${group(s, i)}</header>`;
+    const head = `<header><div>${title}</div>${group(s, i)}</header>${CM.crewUI.tolls(s, i)}`, less = G.cutsOn(s, i).reduce((v, c) => v * (1 - c.off), 1);
     const sel = city && (mode === "buy" || mode === "build") && q && q.lv, can = sel ? ready(q, me) : [], help = q && (mode === "buy" || mode === "build") ? G.aidOffer(s) : [], pick = can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const first = pick && help.find((x) => x.lv === pick.lv), go = (m, t) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}">${t}</button>`);
     let rows = "", cap = "통행료";
@@ -49,7 +49,7 @@
       cap = `<span>${sel ? "낼 돈" : "비용"}</span><span>통행료</span>`;
       rows = E.levels.map((n, lv) => {
         const r = sel && sel.find((x) => x.lv === lv), cur = o && o.lv === lv, lock = sel && !r && lv > (o ? o.lv : -1), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid, done = o && lv < o.lv;
-        const t = G.toll(s, i, lv, o ? o.o : seat == null ? 0 : seat), c = r ? CM.crewUI.price(r) : M(lv ? G.buildCost(i, lv) : G.price(i));
+        const t = Math.round(G.toll(s, i, lv, o ? o.o : seat == null ? 0 : seat) * less), c = r ? CM.crewUI.price(r) : M(lv ? G.buildCost(i, lv) : G.price(i));
         const pic = lv === 0 ? `<i class="dr__land" style="--g:${grp.color}"></i>` : `<img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, o ? o.o : seat || 0)}" alt="">`;
         const inner = `<span class="dr__pic" data-lv="${lv}">${pic}</span><span class="dr__n">${esc(n)}${cur ? "<small>지금</small>" : lock ? `<small>${E.unlockLap[lv]}바퀴째부터</small>` : aid ? `<small class="is-aid">팀원 지원 ${M(aid.amt)}</small>` : dim ? "<small>돈이 모자라요</small>" : ""}</span><span class="dr__c">${lock || cur || done ? "" : (r && o ? "+" : "") + c}</span><b class="dr__t">${M(t)}</b>`;
         return r ? `<label class="dr${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" data-cost="${r.cost}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="dr${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
