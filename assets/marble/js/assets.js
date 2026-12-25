@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=18";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=19";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
@@ -48,8 +48,8 @@
     PAWN_BACK: ["architect", "investor", "traveler", "strategist"], pawnBack: (char) => `characters/${char}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
     PAWN_SPAN: { architect: 1.28, investor: 1.28, traveler: 1.28, strategist: 1.28 }, PAWN_ANCHOR: { architect: [.5, .83], investor: [.5, .83], traveler: [.5, .83], strategist: [.5, .83] }, // 네 명 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
     // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
-    POSES: { joy: [], sad: [] }, pose(char, k) { return this.POSES[k].includes(char) ? `characters/${char}/${k}.webp` + V : this.full(char); }, // joy = 독점 · 승리 · 시상대, sad = 파산
-    WORDS: [], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win
+    POSES: { joy: ["architect", "investor", "traveler", "strategist"], sad: ["architect", "investor", "traveler", "strategist"] }, pose(char, k) { return this.POSES[k].includes(char) ? `characters/${char}/${k}.webp` + V : this.full(char); }, // joy = 독점 · 승리 · 시상대, sad = 파산
+    WORDS: ["logo", "mono", "broke", "win", "alert"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
     logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
     pawn: (char) => `characters/${char}/token.webp` + V, // 판 위의 말. 사람 구분은 받침 둘레의 자리 색 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)

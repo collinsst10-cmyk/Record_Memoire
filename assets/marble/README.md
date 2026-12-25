@@ -44,7 +44,7 @@
 - **미니어처가 서는 때(사용자 결정 2026-12-26)**: 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만 미니어처가 보임(`scene.js` 의 `shown`). 그 전에는 점선 빈 터 + 이름표, 1~3단계 건물은 칸 가운데에 크게. 소유 · 건물이 사라지면 같은 기준으로 저절로 내려감.
 - **무대(연출의 크기 · 화면 전환)**: `js/stage.js` · `css/stage.css`. 작게(1초 안쪽: 구매 · 월급 · 통행료, 판은 그대로) = scene.js 의 효과만 / 중간(1.5초쯤: 레벨업 · 랜드마크 · 올림픽 · 1위 탈환) = `look`(칸으로 다가감) · `star`(현황판) / 크게(2~3초: 독점 · 파산 · 승리) = `big`. 새 연출은 이 셋 가운데 골라 `EV` 에 한 줄. 화면 바꾸기는 `CM.stage.through(바꿀 일, "down" 또는 "up")`(구름), 첫 로딩은 `boot`. 기다림은 꼭 `sleep`(= `stage.wait`)으로 — 판을 눌러 넘기기가 이걸로 됨. 구름 그림은 `scripts/marble/clouds.py`.
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
-- **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 적기 전에는 full.webp · 글꼴.
+- **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
 - **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
 - **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).
 - **플레이어 현황판**: `css/hud.css` — 큰 초상화 액자 + 이름 띠 + 큰 보유 금액(모양만, 내용은 app.js 의 drawPlates). 파산 위기(보유 200만 미만)는 feel.js 가 `is-danger` 를 붙임.

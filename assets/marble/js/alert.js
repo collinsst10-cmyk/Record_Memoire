@@ -32,7 +32,7 @@
   }
   function big(s, a) { // 새로 생긴 순간에만 큰 띠
     const b = D.createElement("div"); b.className = "valert"; b.style.setProperty("--c", CM.assets.SEATS[s.players.findIndex((p) => p.team === a.side)].color);
-    b.innerHTML = `<small>VICTORY ALERT</small><b>${esc(who(s, a.side))}</b><span>${a.text}</span>`; D.body.append(b); setTimeout(() => b.remove(), 2300);
+    b.innerHTML = `${CM.assets.word("alert", "VICTORY ALERT") || "<small>VICTORY ALERT</small>"}<b>${esc(who(s, a.side))}</b><span>${a.text}</span>`; D.body.append(b); setTimeout(() => b.remove(), 2300);
     if (CM.sound) { if (CM.sound.mood) CM.sound.mood("final"); CM.sound.play("alert", .6); } CM.app.scene.glow(a.need);
   }
   function check() {
