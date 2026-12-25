@@ -45,3 +45,5 @@
 - **글꼴**: 사용자 선택 2026-12-26 「곧은 글꼴 (도현)」 — Do Hyeon + Bebas Neue(쉼표도 Bebas Neue, `--face` 맨 앞 Comma 를 지우지 말 것).
 
 - 2026-12-26 판 가운데 비우기: 주사위 조작은 판 가운데 활 모양 세기 막대 + 타원 단추(사용자 레퍼런스, `feel.css` 의 `#mid .gg`), 굴릴 차례에만 보임. 그래픽 품질(낮음 · 보통 · 높음)은 `localStorage cm.gfx`, 설정 창 줄은 `feel.js`, 그리기는 `scene.js` 의 `gfx` · `calm()`. 빠른 연출 설정과 별개.
+
+- 2026-12-26 판 가운데 = 사용자가 만든 나침반 바다 `board/center.webp`(원본 `crew-marble/assets/originals/center-compass-v1.png`), `scene.js` 의 `middle()` 이 판 그림의 세계지도 위에 깔음. 모서리 네 칸 이름은 `plaques()`.
