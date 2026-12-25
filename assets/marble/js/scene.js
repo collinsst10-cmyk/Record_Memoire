@@ -257,6 +257,16 @@
       await tween(420, () => {}); hotHeld = null; ask();
     }
     const CHARS = Object.keys(CM.characters.CHARS);
+    // 지금 차례인 말 위의 표시: 그 사람 색 보석이 금테를 두르고 천천히 돎(납작한 세모 화살표를 다시 넣지 말 것 — 사용자 「화살표가 조잡하다」 2026-12-26). r = 반너비
+    function gem(q, x, y, r, col, now) {
+      const N = 6, a0 = still ? .3 : now / 900, up = -r * 1.05, dn = r * 1.75, ry = r * .34, P0 = (i) => { const a = a0 + i * Math.PI * 2 / N; return [x + Math.cos(a) * r, y + Math.sin(a) * ry, a]; };
+      q.save(); q.lineJoin = "round"; const gl = q.createRadialGradient(x, y + r * .3, 0, x, y + r * .3, r * 2.6); gl.addColorStop(0, "#fff3c0b3"); gl.addColorStop(1, "#ffd45a00"); q.fillStyle = gl; q.fillRect(x - r * 3, y - r * 3, r * 6, r * 6.6);
+      q.fillStyle = q.strokeStyle = "#0b1a36"; q.lineWidth = r * .34; q.beginPath(); q.moveTo(x, y + up); q.lineTo(x + r, y); q.lineTo(x, y + dn); q.lineTo(x - r, y); q.closePath(); q.fill(); q.stroke();
+      for (let i = 0; i < N; i++) { const A1 = P0(i), B1 = P0(i + 1), m = (A1[2] + B1[2]) / 2; if (Math.sin(m) <= -.02) continue; const l = .5 - .5 * Math.cos(m - .5); // 앞을 보는 면만, 빛은 왼쪽 위
+        [[up, .3 + .6 * l, 0], [dn, .5 * l, .42 * (1 - l)]].forEach(([z, w, d]) => { q.fillStyle = q.strokeStyle = w >= d ? mix(col, "#ffffff", w) : mix(col, "#0b1a36", d); q.lineWidth = .6; q.beginPath(); q.moveTo(A1[0], A1[1]); q.lineTo(B1[0], B1[1]); q.lineTo(x, y + z); q.closePath(); q.fill(); q.stroke(); }); }
+      const gd = q.createLinearGradient(x - r, 0, x + r, 0); gd.addColorStop(0, "#fff2bd"); gd.addColorStop(.45, "#ffd25a"); gd.addColorStop(1, "#a8701a"); q.strokeStyle = gd; q.lineWidth = r * .24; q.lineCap = "round"; q.beginPath(); q.ellipse(x, y, r * 1.04, ry, 0, 0, Math.PI); q.stroke();
+      q.fillStyle = "#fff"; q.globalAlpha = .9; q.beginPath(); q.ellipse(x - r * .34, y - r * .36, r * .13, r * .24, .6, 0, 7); q.fill(); q.restore();
+    }
     function drawToken(q, k, now) {
       const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v) * (v.s == null ? 1 : v.s), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, bh = U * .075 * sc, c = A.SEATS[k].color; // 크기는 1.6(너무 큼)과 1.1(너무 작음) 사이(사용자 2026-12-26)
       q.fillStyle = "rgba(12,26,52,.3)"; q.beginPath(); q.ellipse(px + br * .32, py + br * .2, br * 1.12, br * .47, 0, 0, 7); q.fill(); // 빛은 왼쪽 위 → 그림자는 오른쪽 아래
@@ -266,7 +276,7 @@
       q.fillStyle = c; q.beginPath(); q.ellipse(px, ry, br, br * .41, 0, 0, 7); q.fill(); q.strokeStyle = mix(c, "#ffffff", .6); q.lineWidth = Math.max(1, U * .035); q.stroke();
       q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(px + br * .1, ry + br * .03, br * .6, br * .22, 0, 0, 7); q.fill(); q.globalAlpha = 1; // 발밑 그림자
       const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
-      if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
+      if (cur && !v.moving) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;

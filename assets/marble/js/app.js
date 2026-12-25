@@ -27,7 +27,7 @@
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   async function banner(html, col, ms = 900) { const b = document.createElement("div"); b.className = "ban"; b.style.setProperty("--c", col || "#24406b"); b.innerHTML = html; document.body.append(b); await sleep(ms); b.classList.add("is-out"); setTimeout(() => b.remove(), 260); }
-  function open(html, cls = "") { document.querySelectorAll(".lu").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
+  function open(html, cls = "") { document.querySelectorAll(".lvup").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
   function shut() { if (!layer.hidden) snd("close", .3); layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   const setting = () => !layer.hidden && !!$(".set", layer); // 설정 창은 다른 사람이 두어도 닫히지 않음. 닫으면 decide
   function clearUI() { if (ungauge) { ungauge(); ungauge = null; } if (!setting() && !BUY.held && !MC.keep(S, mine())) shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
@@ -67,9 +67,13 @@
       const id = G.idOf(e.t), p = P.get(id); scene.focus(e.t); scene.press(e.t); await sleep(420);
       if (P.buyable(id)) await film({ id, kind: "visit", ms: p.type === "city" ? 1700 : 2300 }, id);
     },
-    async level(e) { D.players[e.p].laps = e.lap - 1; drawPlates(); HUD.level(e.p); const p = D.players[e.p], c = CH.CHARS[p.char], own = net.mine == null ? p.kind !== "com" : net.mine === e.p; snd("good", .5); note(e.p, `${c.name} Lv.${e.lv} · ${c.ability} ${CH.show(p.char, e.lv)}`); if (own && !short()) { X.level(p, e, 1500 / pref.speed); ST.star(e.p, 1500 / pref.speed); await sleep(1300); } },
+    async level(e) { // 내 레벨 업은 한 장면(js/levelup.js), 다른 사람은 현황판만 빛남. 같은 때 풀린 건물도 여기서 함께 보여 줌
+      D.players[e.p].laps = e.lap - 1; drawPlates(); HUD.level(e.p); const p = D.players[e.p], c = CH.CHARS[p.char], own = net.mine == null ? p.kind !== "com" : net.mine === e.p, u = S.log.find((x) => x.n === e.n + 1 && x.k === "unlock" && x.p === e.p);
+      snd("good", .5); note(e.p, `${c.name} Lv.${e.lv} · ${c.ability} ${CH.show(p.char, e.lv)}`); if (!own || short()) return;
+      if (u) { told = u.n; note(e.p, `${E.levels[u.lv]} 건설 가능`); } await CM.levelup({ char: p.char, lv: e.lv, seat: e.p, build: u ? u.lv : 0, rate: 1 / rate() });
+    },
     async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); const fly = scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `${e.lap - 1}바퀴 완주 · 월급 ${M(e.amt)}${e.extra ? ` (기본 ${M(e.amt - e.extra)} + 투자자 ${M(e.extra)})` : ""}`); if (e.extra) scene.float(x, y - scene.unit() * 1.1, `투자자 +${M(e.extra)}`, CH.CHARS.investor.color, 150); await fly; snd("coinBig", .4); D.players[e.p].laps = e.lap - 1; cash(e.p, e.amt, "월급"); await sleep(260); },
-    async unlock(e) { snd("good", .45); note(e.p, `${E.levels[e.lv]} 건설 가능`); if (X.also(`${E.levels[e.lv]} 건설 가능`)) return sleep(1150); if (net.mine == null ? D.players[e.p].kind !== "com" : net.mine === e.p) await banner(`<small>${e.lap}바퀴째</small>${esc(josa(E.levels[e.lv], "을", "를"))} 지을 수 있어요`, color(e.p), 1100); },
+    async unlock(e) { snd("good", .45); note(e.p, `${E.levels[e.lv]} 건설 가능`); if (net.mine == null ? D.players[e.p].kind !== "com" : net.mine === e.p) await banner(`<small>${e.lap}바퀴째</small>${esc(josa(E.levels[e.lv], "을", "를"))} 지을 수 있어요`, color(e.p), 1100); },
     async pay(e) {
       if (e.why === "toll" && e.to != null && !short()) H.toll(D, e, 1150 / rate()); // 낸 도시의 카드
       const a = scene.tokenXY(e.p), to = e.to != null ? plateXY(e.to) : scene.center(), n = Math.min(18, 5 + Math.round(e.amt / 40)); snd("pay", .55); scene.float(...a, "−" + M(e.amt), "#c4392f"); const fly = scene.coins(...a, ...to, n), what = e.why === "toll" ? "통행료" : "";
@@ -169,12 +173,12 @@
       if (s.seq <= 3) { D = clone(s); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
     }, "down")).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
   }
-  let early = 0;
+  let early = 0, told = 0;
   async function pump() {
     if (running || entering) return; running = true; HUD.time(null); const g = gen; clearUI();
     while (S && g === gen) {
       if (S.log.length && S.log[0].n > seen + 1) { jumpTo(S); break; } // 놓친 일이 많으면 지금 모습으로 바로
-      const e = S.log.find((x) => x.n > seen); if (!e) break; seen = e.n; if (e.n === early) continue; // 비행 중 START 에서 이미 보여 준 월급
+      const e = S.log.find((x) => x.n > seen); if (!e) break; seen = e.n; if (e.n === early || e.n === told) continue; // 비행 중 START 에서 보여 준 월급 · 레벨 업 장면에서 보여 준 건물
       if (document.hidden) { jumpTo(S); break; }
       if (BUY.held && !BUY.KINDS[e.k]) { BUY.drop(); shut(); }
       if (!STAY[e.k]) ST.free(); ST.next(true); try { CM.sound.event(e); if (EV[e.k]) await EV[e.k](e); } catch (x) { console.error("연출", e.k, x); }
