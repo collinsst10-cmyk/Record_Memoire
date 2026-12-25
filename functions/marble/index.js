@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE 판정 서버 — callable `marble` 한 번 = Realtime Database 트랜잭션 한 번 (캐피탈 딜과 같은 방식 · 데이터는 marble/ 아래에만)
- * build({ url, rooms, voice }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md), voice 선생님이 정하기 전의 팀 음성 처음 값(off | pick | all, 없으면 off)
+ * build({ url, rooms, voice, two }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md), two 사이트에 로그인할 수 있는 두 사람만(캐피탈 딜이 받아 둔 허용 목록 capital/game/allowed 를 읽음 · 목록이 없으면 아무도 못 씀), voice 선생님이 정하기 전의 팀 음성 처음 값(off | pick | all, 없으면 off)
  * 사람 구분은 Firebase 로그인 uid(이름 · 이메일을 저장하지 않음). 방은 하루가 지나면 새 방을 만들 때 지움
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -18,16 +18,21 @@ const LIVE = { lobby: 20 * 60000, play: 40 * 60000, end: 5 * 60000 }; // 방을 
 const VOICE = ["let", "swap", "set", "again", "start"]; // 팀 음성을 새로 허락할 수 있는 요청(그 밖에는 있던 허락이 줄기만 함)
 const no = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
 
+let list = null; // 허용 목록 { v, at } — 10분에 한 번만 읽음
+async function two(tok) {
+  if (!list || Date.now() - list.at > 600000) { const t = (await getDatabase().ref("capital/game/allowed").get()).val(); if (!t) no("forbidden", "참가자 목록을 읽지 못했어요."); list = { v: JSON.parse(t).map((x) => String(x).toLowerCase()), at: Date.now() }; }
+  if (!tok.email || tok.email_verified !== true || !list.v.includes(String(tok.email).toLowerCase())) no("forbidden", "준호 · 조안만 온라인 방을 쓸 수 있어요.");
+}
 async function sweep(db, now) { // 오래된 방 치우기(새 방을 만들 때 최대 20개)
   const old = await db.ref("marble/rooms").orderByChild("at").endAt(now - STALE).limitToFirst(20).get();
   const up = {}; old.forEach((r) => { up["rooms/" + r.key] = null; up["on/" + r.key] = null; up["team/" + r.key] = null; });
   if (Object.keys(up).length) await db.ref("marble").update(up);
 }
 // 지금 쓰는 방이 한도만큼 있으면 새로 만들지 않음. 내가 들어 있는 방이면 그 방 번호를 돌려줌
-async function room4(db, uid, now, max) {
+async function room4(db, uid, now, max, tell) {
   let mine = null; const busy = []; (await db.ref("marble/rooms").orderByChild("at").startAt(now - LIVE.play).get()).forEach((x) => { const v = x.val(), r = JSON.parse(v.j); if (now - v.at > LIVE[r.status]) return; if (v.m && v.m[uid] && r.status !== "end") mine = x.key; else busy.push(x.key); });
-  const n = mine ? 0 : (await Promise.all(busy.map((k) => db.ref("marble/on/" + k).get()))).filter((x) => x.exists()).length; // 아무도 접속해 있지 않은 방은 세지 않음
-  if (!mine && n >= max) no("busy", "지금 열린 방이 있어요. 그 방의 초대 링크로 들어와 주세요."); return mine;
+  const now4 = mine ? [] : (await Promise.all(busy.map((k) => db.ref("marble/on/" + k).get()))).filter((x) => x.exists()), n = now4.length; // 아무도 접속해 있지 않은 방은 세지 않음
+  if (!mine && n >= max) no("busy", tell ? `이미 열린 방이 있어요. 방 번호 ${now4[0].key}로 들어가 주세요.` : "지금 열린 방이 있어요. 그 방의 초대 링크로 들어와 주세요."); return mine;
 }
 async function once(ref, uid, p, s, policy) {
   let out = null, bad = null;
@@ -51,9 +56,10 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
   const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요해요.");
   const p = Object.assign({}, req.data), db = env.url ? getDatabaseWithUrl(env.url) : getDatabase(); delete p.gone;
   try {
+    if (env.two) await two(req.auth.token);
     if (/^t\./.test(p.op)) return Object.assign({ ok: true, now: Date.now() }, await Voice.teacher(db, uid, p, Date.now(), env.voice)); // 선생님 화면(teacher.html)
     if (p.op === "create") {
-      const now = Date.now(); await sweep(db, now); const mine = await room4(db, uid, now, env.rooms || +process.env.MARBLE_ROOMS || 1); if (mine) return { ok: true, code: mine, now: Date.now() };
+      const now = Date.now(); await sweep(db, now); const mine = await room4(db, uid, now, env.rooms || +process.env.MARBLE_ROOMS || 1, env.two); if (mine) return { ok: true, code: mine, now: Date.now() };
       for (let i = 0; i < 5; i++) {
         const code = newCode(rng(seed()));
         try { const o = await run(db, code, uid, Object.assign({}, p, { code }), seed()); return { ok: true, code, rev: o.room.rev, now: Date.now() }; } catch (e) { if (e.code !== "exists") throw e; }
@@ -70,4 +76,3 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
   } catch (e) { throw err(e); }
 });
 exports.build = build;
-exports.marble = build();

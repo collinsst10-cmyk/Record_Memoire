@@ -13,7 +13,7 @@ cp("assets/marble", "public/assets/marble"); cp("assets/js/game-config.js", "pub
 ["studio.html", "js/studio.js", "css/studio.css", "data"].forEach((f) => fs.rmSync(path.join(out, "public/assets/marble", f), { recursive: true, force: true }));
 fs.appendFileSync(path.join(out, "public/assets/marble/js/config.js"), `
 // 시험판 설정(alpha.mjs 가 붙임)
-Object.assign(CM.config, { online: true, fn: "marbleAlpha", env: "PRIVATE ALPHA", build: "${sha}", firebase: Object.assign({}, CM.config.firebase, { databaseURL: "${url}" }) });
+Object.assign(CM.config, { online: true, google: false, fn: "marbleAlpha", env: "PRIVATE ALPHA", build: "${sha}", firebase: Object.assign({}, CM.config.firebase, { databaseURL: "${url}" }) });
 `);
 w("public/index.html", `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>CREW MARBLE</title><script>location.replace("assets/marble/index.html" + location.search)</script>`);
 

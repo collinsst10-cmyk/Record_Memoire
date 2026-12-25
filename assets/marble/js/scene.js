@@ -385,10 +385,10 @@
 
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
     /* ---------- 크기 · 누르기 ---------- */
-    const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const xy = (e) => { const r = cv.getBoundingClientRect(); const k = cv.offsetWidth / (r.width || 1); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }; // 판 그림이 커져 있어도 맞는 자리
     // pad: 화면 가장자리에서 비워 둘 px { l, r, t, b }
     function resize(pad = {}) {
-      const r = cv.getBoundingClientRect(); if (!r.width) return; W = r.width; HH = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
+      W = cv.offsetWidth || W; HH = cv.offsetHeight || HH; if (!cv.offsetWidth) return; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
       const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U0 = Math.min(w / 18.75, h / 12.35);
       cx0 = l + w / 2; cy0 = t + h / 2 + U0 * .16; applyView();
     }
