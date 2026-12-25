@@ -54,7 +54,7 @@ ok("자연 관광지 1 · 1.8 · 3배, 프리미엄은 낸 방문만큼", () => 
   delete s.own[B.at.lofoten]; const r = B.at.ryokan; put(s, 0, "ryokan"); s = at(s, "ryokan"); A.ok(!s.visits[r]); // 주인 방문은 세지 않음
   s.turn = 1; s.phase = "roll"; s = at(s, "ryokan"); A.equal(s.players[1].cash, 1350); A.equal(s.visits[r], 1); A.equal(G.toll(s, r), 225); A.equal(s.pend, null);
   s.visits[r] = 9; A.equal(G.toll(s, r), 600);
-  s.turn = 1; s.phase = "roll"; s.players[1].shield = 1; s = at(s, "ryokan"); s = go(s, { k: "toll", shield: true }); A.equal(s.visits[r], 9); // 면제권을 쓰면 성장하지 않음
+  s.turn = 1; s.phase = "roll"; s.players[1].card = "angel"; s = at(s, "ryokan"); s = go(s, { k: "toll", card: true }); A.equal(s.visits[r], 9); // 천사를 쓰면 성장하지 않음
 });
 ok("리조트: 요금 · 더블 · 탈출권 · 세 번 머문 뒤 무료, 숙박 중 수입", () => {
   const rest = (laps = 0) => { const s = at(game(), "resort"); s.turn = 0; s.players[0].laps = laps; s.phase = "ask"; s.pend = { k: "resort", fee: G.resortFee(s, 0), nth: 1, ticket: false }; return s; };
@@ -85,9 +85,6 @@ ok("공항: 도착하면 끝, 다음 차례에 출국 · 바퀴별 항공권 · 
 ok("국세청: 현금 10% 납부와 전액 환급이 번갈아", () => {
   let s = game(3); s.players[0].cash = 2000; put(s, 0, "rome", 4); s = at(s, "tax"); A.equal(s.players[0].cash, 1800); A.equal(s.pot, 200); s = at(s, "tax"); A.equal(s.players[1].cash, 1700); A.equal(s.pot, 0); s = at(s, "tax"); A.equal(s.pot, 150);
   s = at(s, "tax"); A.equal(s.players[0].cash, 1950); s = game(); s.players[0].cash = 0; s = at(s, "tax"); A.equal(s.pot, 0); A.equal(s.players[0].alive, true); // 자기가 낸 세금도 돌려받음 · 0이면 0
-});
-ok("시험용 찬스카드", () => {
-  C.TEST.forEach((c) => { let q = game(); put(q, 0, "rome"); q.deck.draw = [c.id]; q.players[0].pos = 0; q = go(q, { k: "roll" }, dice(1, 2)); A.ok(q.log.some((e) => e.k === "chance" && e.id === c.id)); });
 });
 ok("주사위 컨트롤: 30% 보정 확률 · 더블 확률 · 잘못된 목표", () => {
   const want = { 2: 31.94, 3: 33.89, 4: 35.83, 5: 37.78, 6: 39.72, 7: 41.67, 8: 39.72, 9: 37.78, 10: 35.83, 11: 33.89, 12: 31.94 }, r = G.rng(5), N = 60000;
@@ -130,7 +127,7 @@ ok("카드로 줄어든 통행료 · 쿠폰 · 소유권 바꾸기", () => {
 ok("컴퓨터: 고른 수가 늘 규칙에 맞음 · 덱을 보지 않음 · 사람과 같은 돈 · 성향이 상태에 없음", () => {
   A.deepEqual(Object.keys(W.LEVELS), ["normal", "smart"]); A.equal(Object.keys(W.STYLES).length, 4);
   for (let seed = 1; seed <= 6; seed++) {
-    const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)); let s = G.create({ players: ["smart", "normal", "smart", "normal"].map((level) => ({ kind: "com", level })), mode: "QUICK", deck: seed % 2 ? "test" : "draft" }, r, 0), k = 0; s.players.forEach((p) => A.equal(p.cash, 1500)); st.forEach((v) => A.ok(!JSON.stringify(s).includes(v)));
+    const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)); let s = G.create({ players: ["smart", "normal", "smart", "normal"].map((level) => ({ kind: "com", level })), mode: "QUICK" }, r, 0), k = 0; s.players.forEach((p) => A.equal(p.cash, 1500)); st.forEach((v) => A.ok(!JSON.stringify(s).includes(v)));
     while (s.phase !== "end") { A.ok(++k < 3000); const seat = G.actor(s), x = BOT.choose(s, seat, s.players[seat].level, st[seat], G.rng(k)), blind = Object.assign({}, s, { deck: null, log: null }); A.deepEqual(BOT.choose(blind, seat, s.players[seat].level, st[seat], G.rng(k)), x); s = G.apply(s, seat, x, { rnd: r, now: k * 6000 }); s.players.forEach((p) => A.ok(p.cash >= 0 && Number.isInteger(p.cash))); A.ok(s.oly.length <= 1); }
   }
 });
@@ -148,7 +145,7 @@ ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", ()
       if (q && q.lv && r() < .8) { const a = q.lv.filter((x) => x.cost <= s.players[s.turn].cash); m = { k: q.k, lv: a[Math.floor(r() * a.length)].lv }; }
       else if (q && q.k === "acquire" && q.can && r() < .3) m = { k: "acquire" };
       else if (q && q.k === "fly") m = { k: "fly", t: (s.players[s.turn].pos + 1 + Math.floor(r() * 39)) % 40 };
-      s = G.apply(s, s.turn, m, { rnd: r, now: k * 9000 });
+      s = G.apply(s, G.actor(s), m, { rnd: r, now: k * 9000 });
       s.players.forEach((p) => A.ok(p.cash >= 0 && Number.isInteger(p.cash))); A.ok(s.phase !== "ask" || s.pend);
     }
   }

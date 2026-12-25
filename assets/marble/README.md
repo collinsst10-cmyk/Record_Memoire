@@ -11,7 +11,7 @@
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · 레벨업 · HOT CITY · 마카오 화면 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
 | `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
-| `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터와 미확정 규칙 `RULES` · 덱과 효과 진행 (`docs/marble/CHANCE.md`). 지금 게임은 시험용 10장(`DECK`) |
+| `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
 | `team.js` · `team-ui.js` · `css/team.css` | 2대2 팀전: 자금 지원 · 팀원 방어 규칙 / 창 · 팀 이름표 · 빠른 신호(시험 `node scripts/test-marble-team.js`) |
 | `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |

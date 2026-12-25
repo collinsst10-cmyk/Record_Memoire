@@ -10,9 +10,9 @@
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  function saved() { const s = read(KEY); return s && s.v === 4 && s.phase !== "end" ? s : null; }
+  function saved() { const s = read(KEY); return s && s.v === 5 && s.phase !== "end" ? s : null; }
   function local(o) {
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false }, G.rng(seed()), Date.now());
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
     // 컴퓨터 성향은 상태와 따로 보관하고, 끝나면 s.styles 로 공개
     const sk = read(KEY + ".styles"), styles = sk && sk.id === s.id ? sk.v : B.styles(s.players.length, G.rng(seed())); localStorage.setItem(KEY + ".styles", JSON.stringify({ id: s.id, v: styles }));

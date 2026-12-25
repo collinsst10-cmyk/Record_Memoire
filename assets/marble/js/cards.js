@@ -67,7 +67,7 @@
       buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy", cost == null ? "구매하기" : GO.buy(cost))}`,
       build: `<button class="bt" data-m="pass">그대로 두기</button>${go("build", cost == null ? "짓기" : GO.build(cost))}`,
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
-      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card || me.shield ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && !q.card && !me.shield ? "" : `<button class="bt bt--go" data-m="${q && q.card ? "tollCard" : "guard"}">${q && q.card ? esc(CM.chance.face(q.card).title) + (q.less ? " 쓰고 " + M(q.less) : " 쓰기") : "면제권 쓰기"}</button>`}`,
+      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}`,
     }[mode];
     const line = cost != null && me.cash != null ? purse(me.cash, cost) : mode === "info" && !city ? `<div class="dp"><span>땅값 <b>${M(G.price(i))}</b></span></div>` : "";
     return `<article class="deed is-${mode}" data-cash="${me.cash || 0}">${poster(id)}<div class="deed__r">${head}<div class="dt"><div class="dt__h${city ? "" : " dt__h--2"}">${cap}</div>${rows}</div>${off}${line}<footer>${foot}</footer></div></article>`;
@@ -86,10 +86,10 @@
   const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
   // 찬스카드 24종: 그림(assets.js 의 chance) 위에 이름 · 효과를 게임이 그림. 그림이 없으면 무늬만 있는 임시 바탕
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
-  const front = (id, cls = "") => { const c = CM.chance.face(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
+  const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
   const pickCard = (id) => `<div class="ch ch--new ch--${CM.chance.get(id).grade}"><div class="ch__in">${back(CM.chance.get(id).grade)}${front(id, "is-back")}</div></div>`;
-  const chance = (c) => !c.test ? pickCard(c.id) : `<div class="ch" data-tone="${c.tone}"><div class="ch__in"><div class="ch__b"><i></i><b>CHANCE</b><span>?</span></div><div class="ch__f"><small>찬스카드</small><svg viewBox="0 0 24 24"><path d="${ICON[c.tone] || ICON.good}"/></svg><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div>`;
+  const chance = (c) => pickCard(c.id);
 
   /* ---------- 시네마틱 ---------- */
   const el = document.getElementById("cine"); let stop = null;

@@ -38,7 +38,7 @@
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
     monopoly: { rate: 2 },
     hot: { count: 3, every: 5, rate: 2, repeat: true },   // [확정] 인기 여행지(hot.js): 도시 수 · 다시 뽑는 라운드 간격([초기값]) · 배율 · repeat 직전 도시도 다시 뽑힐 수 있음
-    x2: { rate: 2 },                                      // 시험용 찬스카드(관광객)로 붙는 배율
+    x2: { rate: 2 },                                      // 지금은 붙이는 카드가 없음(s.x2 는 늘 비어 있음)
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
 

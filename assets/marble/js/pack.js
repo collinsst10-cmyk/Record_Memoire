@@ -8,7 +8,7 @@
 (function (root) {
   const node = typeof module === "object" && module.exports, need = (n) => (node ? require("./" + n + ".js") : root.CM[n]);
   const E = need("economy"), CH = need("characters"), C = need("chance");
-  const read = () => JSON.stringify({ economy: E, chars: CH.CHARS, charRule: CH.RULE, cards: C.CARDS, cardRules: C.RULES });
+  const read = () => JSON.stringify({ economy: E, chars: CH.CHARS, charRule: CH.RULE, cards: C.CARDS });
   const plain = (v) => v && typeof v === "object" && !Array.isArray(v);
   function put(to, from) { // 다른 파일이 들고 있는 객체 그대로 안의 값만 바꿈(함수는 남음)
     if (Array.isArray(to)) { to.splice(0, to.length, ...from); return; }
@@ -19,7 +19,7 @@
   const base = read(), ver = mark(base), known = { [ver]: base }; let now = ver;
   function use(v) {
     v = v || ver; if (v === now) return; const t = known[v]; if (!t) throw Object.assign(new Error("이 경기의 규칙 버전을 불러와야 해요."), { code: "need", ver: v });
-    const o = JSON.parse(t); put(E, o.economy); put(CH.CHARS, o.chars); put(CH.RULE, o.charRule); put(C.CARDS, o.cards); put(C.RULES, o.cardRules); now = v;
+    const o = JSON.parse(t); put(E, o.economy); put(CH.CHARS, o.chars); put(CH.RULE, o.charRule); put(C.CARDS, o.cards); now = v;
   }
   function learn(v, text) { if (mark(String(text)) !== v) throw Object.assign(new Error("규칙 버전이 맞지 않아요."), { code: "badver" }); known[v] = text; }
   const X = { ver, base, use, learn, has: (v) => !!known[v], get now() { return now; } };

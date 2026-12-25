@@ -6,12 +6,9 @@
 window.CM = window.CM || {};
 CM.config = {
   online: false,
-  deck: undefined, // 찬스카드 덱(비우면 chance.js 의 DECK)
   region: "asia-southeast1",
   firebase: (window.JJ_GAME || {}).firebase || null,
 };
-// 개발용: 로컬 주소에서 ?cards=draft 를 붙이면 만들어 둔 새 찬스카드만 제안값으로 섞어 봄
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get("cards") === "draft") CM.config.deck = "draft";
 // 개발용: 로컬 주소에서 ?emu 를 붙이면 Firebase 에뮬레이터로 연결
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu")) {
   CM.config = { online: true, emu: true, region: "asia-southeast1", firebase: { apiKey: "demo", projectId: "demo-marble", databaseURL: "http://127.0.0.1:9000?ns=demo-marble" } };

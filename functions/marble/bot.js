@@ -135,7 +135,7 @@
     }
     if (q.k === "acquire") { const cost = q.canLess ? q.less : q.can ? q.cost : 0; return cost && wob(A.takeOver(q.t, cost)) > 0 ? { k: "acquire", card: !!q.canLess } : { k: "pass" }; }
     if (q.k === "toll") {
-      if (me.shield) return { k: "toll", shield: true }; if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
+      if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
     if (q.k === "aid") return { k: "aid", ok: L.smart ? A.aidWorth(q) > 0 : me.cash - q.amt >= W.team.keep[q.why] };
@@ -158,7 +158,8 @@
     if (q.k === "guard") return { k: "guard", use: q.for === seat || G.toll(s, q.x.t) >= W.team.cover[level] || s.own[q.x.t].lv >= 3 }; // 팀원 대신은 지킬 만한 도시일 때만
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }
     if (q.k === "target") { // 통행료가 크고 주인이 이기는 데 필요한 도시부터
-      const hurt = (m) => G.toll(s, m.t) * (1 + (L.smart ? A.goals(s, s.own[m.t].o) / 800 : 0)) - (m.mine == null ? 0 : G.toll(s, m.mine)); return top(G.chanceMoves(s), hurt)[1];
+      const area = (t) => (q.pick === "group" ? q.tiles.filter((i) => G.place(i).group === G.place(t).group) : [t]), late = q.card !== "earthquake" && q.card !== "alien-invasion"; // 통행료를 줄이거나 빼앗는 카드는 이미 줄어든 도시의 값을 낮게 봄
+      const hurt = (m) => area(m.t).reduce((a, i) => a + (late ? G.due(s, i) : G.toll(s, i)) * (1 + (L.smart ? A.goals(s, s.own[i].o) / 800 : 0)), 0) - (m.mine == null ? 0 : G.due(s, m.mine)) + (q.card === "forced-takeover" ? A.takeOver(m.t, G.due(s, m.t)) : 0); return top(G.chanceMoves(s), hurt)[1];
     }
     return G.fallback(s);
   }
