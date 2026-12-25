@@ -28,7 +28,7 @@
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       A.SEATS.forEach((s, i) => { list["t:" + i + "f"] = A.token(i, false); list["t:" + i + "b"] = A.token(i, true); });
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -75,10 +75,10 @@
       // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥 전체가 주인 색, 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
       T.forEach((t) => {
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
-        const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); };
+        // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
+        const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
         if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; paint(-e + BAND, e, c ? mix(c, "#ffffff", .1) : "#fffdf6", c ? mix(c, "#ffffff", .38) : "#f3ead4"); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
-        q.strokeStyle = "rgba(255,255,255,.55)"; q.lineWidth = Math.max(1, U * .022); quad(q, t, -hw + .015, hw - .015, -e + .015, e - .015); q.stroke();
+        else { const c = o && A.SEATS[o.o].color; if (c) paint(-e + BAND, e, mix(c, "#ffffff", .1), mix(c, "#ffffff", .38)); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv] * BUP); });
@@ -112,15 +112,10 @@
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
-      aurora(q, x, y, s, now) { // 봉우리 뒤에서 피어올라 산 위로 흐르는 오로라 리본 셋(밤하늘 판 없음 — 옆 칸을 가리지 않게 받침 너비 안에서만)
-        q.save(); const t = now / 2600, W = s * .62, n = Math.max(40, Math.round(W / 1.5)), dx = W / n;
-        [["28,214,140", "70,120,255", 0, 1.25, -.31, .42], ["40,232,190", "150,80,240", 2.2, 1.05, -.38, .34], ["110,240,130", "225,80,190", 4.3, .8, -.27, .3]].forEach(([lo, hi, ph, am, by0, len]) => {
-          for (let i = 0; i < n; i++) {
-            const u = i / (n - 1), edge = Math.pow(Math.sin(u * Math.PI), .8), by = y + s * (by0 + Math.sin(u * 5.2 + t * .8 + ph) * .045 + Math.sin(u * 11 - t * 1.2 + ph) * .014), ray = .72 + .28 * Math.sin(u * 38 + t * 1.8 + Math.sin(u * 13 + ph) * 2.4), h = s * len * (.7 + .3 * ray) * (.55 + .45 * edge), a = Math.min(.95, am * edge * ray * (.62 + .38 * Math.sin(u * 6 - t * .9 + ph * 2)));
-            if (a < .01) continue; const g = q.createLinearGradient(0, by + s * .012, 0, by - h);
-            g.addColorStop(0, `rgba(${lo},0)`); g.addColorStop(.08, `rgba(${lo},${a})`); g.addColorStop(.35, `rgba(${lo},${a * .68})`); g.addColorStop(.68, `rgba(${hi},${a * .5})`); g.addColorStop(1, `rgba(${hi},0)`); q.fillStyle = g; q.fillRect(x - s * .04 - W / 2 + i * dx, by - h, dx + .35, h + s * .012);
-          }
-        }); q.restore();
+      aurora(q, x, y, s, now) { // 봉우리 뒤에서 일렁이는 오로라 그림: 세로로 잘게 나눠 물결처럼 오르내리고 빛줄기가 번갈아 밝아짐
+        const im = img.aurora; if (!im) return; const t = now / 1500, w = s * .92, h = w * im.height / im.width, n = 48, sw = im.width / n, dw = w / n, x0 = x - w / 2, y0 = y - s * .36 - h * .62; q.save();
+        for (let i = 0; i < n; i++) { const u = i / n; q.globalAlpha = .8 + .2 * Math.sin(u * 9 - t * 1.3); const k = 1 + .07 * Math.sin(u * 7 + t); q.drawImage(im, i * sw, 0, sw, im.height, x0 + i * dw, y0 + h * (1 - k) + Math.sin(u * 5.5 - t) * h * .045, dw + .4, h * k); }
+        q.restore();
       },
     };
     const FXF = { // 미니어처 앞
@@ -166,7 +161,7 @@
       if (cur && !v.moving) { const yy = py - U * 1.12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
-    const INNER = H - DEEP;
+    const INNER = H - DEEP - .35;
     function sea(q, now) {
       if (still) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       for (let i = 0; i < 3; i++) { const u = ((now / 46000 + i / 3) % 1) * 2.6 - 1.3, [x, y] = pt(u * INNER * 1.2, (seeded(i, 5) - .5) * INNER * 1.3 - u * INNER * .4), r = U * (2.1 + i * .5), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(16,52,104,.17)"); gr.addColorStop(1, "rgba(16,52,104,0)"); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1, .5); q.translate(-x, -y); q.fillRect(x - r, y - r, r * 2, r * 2); q.restore(); }
