@@ -15,7 +15,7 @@
 
   CM.slam = async function (o) {
     const ST = CM.stage, scene = ST.scene, big = !!o.big; if (still.matches || D.hidden) { scene.redraw(); scene.pop(o.t); return; }
-    ST.free(true); scene.hideMini(o.t); scene.fade(o.t, .25);
+    ST.free(true); scene.hideMini(o.t); if (big) scene.raze(o.t); /* 서 있던 작은 건물이 먼저 톡톡 사라짐(약 0.4초) → 빈 칸에 떨어짐 */ scene.fade(o.t, .25);
     const b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? Math.min(4.4, H * .8 / b.s) : 1.55, ax = big ? W * .7 : b.x + (W / 2 - b.x) * .45, ay = big ? H * .74 : b.y + (H * .56 - b.y) * .55, size = b.s * z * (big ? 1.12 : 1.08);
     const LEN = big ? 3300 : 1050, HIT = big ? 760 : 430, ms = LEN * o.k, rate = 1 / o.k, el = D.createElement("div");
     el.className = `slam${big ? " is-big" : ""}`; el.style.cssText = `--x:${ax}px;--y:${ay}px;--m:${size}px;--mx:${-b.anchor[0] * 100}%;--my:${-b.anchor[1] * 100}%;--ox:${b.anchor[0] * 100}%;--oy:${b.anchor[1] * 100}%;--c:${o.color};--hit:${HIT / 1000}s`;
