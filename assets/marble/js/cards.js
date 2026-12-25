@@ -50,7 +50,7 @@
       rows = E.levels.map((n, lv) => {
         const r = sel && sel.find((x) => x.lv === lv), cur = o && o.lv === lv, lock = sel && !r && lv > (o ? o.lv : -1), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid, done = o && lv < o.lv;
         const t = Math.round(G.toll(s, i, lv, o ? o.o : seat == null ? 0 : seat) * less), c = r ? CM.crewUI.price(r) : M(lv ? G.buildCost(i, lv) : G.price(i));
-        const pic = lv === 0 ? `<i class="dr__land" style="--g:${grp.color}"></i>` : `<img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, o ? o.o : seat || 0)}" alt="">`;
+        const pic = `<img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, o ? o.o : seat || 0)}" alt="">`;
         const inner = `<span class="dr__pic" data-lv="${lv}">${pic}</span><span class="dr__n">${esc(n)}${cur ? "<small>지금</small>" : lock ? `<small>${E.unlockLap[lv]}바퀴째부터</small>` : aid ? `<small class="is-aid">팀원 지원 ${M(aid.amt)}</small>` : dim ? "<small>돈이 모자라요</small>" : ""}</span><span class="dr__c">${lock || cur || done ? "" : (r && o ? "+" : "") + c}</span><b class="dr__t">${M(t)}</b>`;
         return r ? `<label class="dr${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" data-cost="${r.cost}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="dr${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("");
