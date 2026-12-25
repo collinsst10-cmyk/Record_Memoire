@@ -189,14 +189,14 @@
     }
     const CHARS = Object.keys(CM.characters.CHARS);
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.1, R = span * U, br = U * .27, bh = U * .075, c = A.SEATS[k].color; // 말 키는 호텔의 절반쯤(사용자 「아직 너무 큼」 2026-12-26). 받침 크기는 말 키와 따로 고정
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, bh = U * .075 * sc, c = A.SEATS[k].color; // 크기는 1.6(너무 큼)과 1.1(너무 작음) 사이(사용자 2026-12-26)
       q.fillStyle = "rgba(12,26,52,.3)"; q.beginPath(); q.ellipse(px + br * .32, py + br * .2, br * 1.12, br * .47, 0, 0, 7); q.fill(); // 빛은 왼쪽 위 → 그림자는 오른쪽 아래
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
       const [, ry] = pt(v.x, v.y, v.z || 0); q.globalAlpha = v.alpha == null ? 1 : v.alpha; // 두께가 있는 자리 색 원형 받침(같은 캐릭터를 골라도 구분됨): 옆면 → 윗면 → 밝은 테
       q.fillStyle = mix(c, "#0c1a34", .42); q.beginPath(); q.ellipse(px, ry + bh, br, br * .41, 0, 0, Math.PI); q.lineTo(px - br, ry); q.ellipse(px, ry, br, br * .41, 0, Math.PI, 0, true); q.closePath(); q.fill();
       q.fillStyle = c; q.beginPath(); q.ellipse(px, ry, br, br * .41, 0, 0, 7); q.fill(); q.strokeStyle = mix(c, "#ffffff", .6); q.lineWidth = Math.max(1, U * .035); q.stroke();
       q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(px + br * .1, ry + br * .03, br * .6, br * .22, 0, 0, 7); q.fill(); q.globalAlpha = 1; // 발밑 그림자
-      const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
@@ -278,26 +278,41 @@
     function rush(v) { rushing = v; if (v) [...ends].forEach((f) => f()); }
 
     /* ---------- 말 ---------- */
-    const SPOT = [[-.27, .5], [.27, .5], [-.27, .02], [.27, .02]]; // 이름 띠(칸 안쪽)를 밟지 않게 바깥쪽 두 줄
-    function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
+    // 말이 서는 자리. 혼자면 이름 띠를 뺀 바닥 한가운데, 건물 · 미니어처가 있으면 그 앞, 둘 이상이면 나눠 섬. [칸 방향, 안쪽 방향]
+    const SPOT = { 1: [[0, 0]], 2: [[-.25, .06], [.25, -.06]], 3: [[-.27, .16], [.27, .16], [0, -.14]], 4: [[-.27, .2], [.27, .2], [-.27, -.16], [.27, -.16]] };
+    const CORNER = [[.8, -.07], [-.8, -.07], [.42, .02], [-.42, .02]]; // 모서리: 미니어처 양옆(화면 방향, 단위 U). 명패를 가리지 않는 높이
+    const mates = (k, i) => tokens.filter((v, n) => n !== k && v.at === i && !v.hide).length + 1;
+    function rest(k, i) {
+      const t = T[i], n = mates(k, i), m = tokens.slice(0, k).filter((v) => v.at === i && !v.hide).length;
+      if (t.corner) { const [sx, sy] = CORNER[m % 4], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
+      const s = SPOT[Math.min(4, n)][m % 4] || [0, 0], full = (view && view.own[i]) || (shown(t) && !FLAT[P.get(t.id).type]) || POPUP[P.get(t.id).type]; return at(t, s[0], s[1] + (full ? n > 2 ? .1 : .02 : .29));
+    }
+    const snug = (v) => (T[v.at] && !T[v.at].corner && tokens.filter((x) => x.at === v.at && !x.hide).length > 1 ? .84 : 1); // 한 칸에 여럿이면 조금 작게
+    // 누가 오고 가거나 건물이 서면, 서 있는 말들이 알맞은 자리로 살짝 비켜섬
+    function settle() {
+      tokens.forEach((v, k) => { if (v.moving || v.hide || v.at == null) return; const [x1, y1] = rest(k, v.at), x0 = v.x, y0 = v.y, to = x1 + "," + y1; if (v.to === to || Math.abs(x1 - x0) + Math.abs(y1 - y0) < .01) return; v.to = to; tween(240, (u) => { if (v.moving || v.to !== to) return; const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; if (u >= 1) v.to = null; }); });
+    }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
-    function setView(s) { view = s; deckN = deckOf(s); tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
+    function setView(s) {
+      const old = tokens; view = s; deckN = deckOf(s); tokens = s.players.map((p) => ({ x: 0, y: 0, at: p.pos, hide: !p.alive }));
+      tokens.forEach((v, k) => { const d = T[v.at].d, o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } face(v, d[0], d[1]); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
+    }
     // 한 칸 = 웅크림(앞 착지의 눌림이 펴짐) → 뛰기 → 착지. 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌. v.sq 1 = 가장 눌린 모습
     async function hop(k, from, steps, onStep) {
-      const v = tokens[k]; v.moving = true; const ms = steps > 8 ? 180 : 215;
+      const v = tokens[k]; v.moving = true; v.at = null; settle(); const ms = steps > 8 ? 180 : 215;
       for (let n = 1; n <= steps; n++) {
-        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0);
+        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
         await tween(ms * slow, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; });
         v.z = 0; v.sq = 1; if (!rushing) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .45 : .8); onStep && onStep(i, left);
       }
       tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
     }
-    async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, to); v.moving = true; await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
+    async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
     async function fly(k, to) { // 비행기를 타고 목적지로
-      const v = tokens[k], a = pt(v.x, v.y), [x1, y1] = rest(k, to), b = pt(x1, y1), flip = b[0] < a[0], top = Math.min(a[1], b[1]) - U * 3.4; v.hide = true;
+      const v = tokens[k], a = pt(v.x, v.y), [x1, y1] = rest(k, to), b = pt(x1, y1), flip = b[0] < a[0], top = Math.min(a[1], b[1]) - U * 3.4; v.hide = true; v.at = null; settle();
       const p = (u) => { const w = 1 - u; return [w * w * w * a[0] + 3 * w * w * u * (a[0] + (b[0] - a[0]) * .15) + 3 * w * u * u * (a[0] + (b[0] - a[0]) * .85) + u * u * u * b[0], w * w * w * (a[1] - U * .4) + 3 * w * w * u * top + 3 * w * u * u * top + u * u * u * (b[1] - U * .4)]; };
       await tween(1700, (u) => { const e = ease(u), q = p(e), n = p(Math.min(1, e + .01)), an = Math.atan2(n[1] - q[1], Math.abs(n[0] - q[0]) + .001); planeAt = { x: q[0], y: q[1], s: 1.6 + 1.2 * Math.sin(u * Math.PI), flip, r: Math.max(-.9, Math.min(.7, an - .35)) }; if (Math.random() < .5) puff(q[0] - (flip ? -1 : 1) * U * .5, q[1], "#fff", 1, .5); });
-      planeAt = null; v.hide = false; v.x = x1; v.y = y1; const d = T[to].d; face(v, d[0], d[1]); burst(b[0], b[1], "#fff");
+      planeAt = null; v.hide = false; v.at = to; [v.x, v.y] = rest(k, to); settle(); const d = T[to].d; face(v, d[0], d[1]); burst(b[0], b[1], "#fff");
     }
 
     /* ---------- 찬스카드 더미 ----------
@@ -396,7 +411,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
