@@ -43,6 +43,22 @@
         ".indexOn": ["at"],
         "$code": { ".write": false, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
       },
+      "team": {
+        "$code": {
+          "$side": {
+            "sig": {
+              ".read": "auth != null && root.child('marble/rooms/' + $code + '/t/' + auth.uid).val() == $side",
+              "$uid": {
+                ".write": "auth != null && auth.uid == $uid && root.child('marble/rooms/' + $code + '/t/' + auth.uid).val() == $side && newData.exists() && (!data.exists() || now - data.child('at').val() > 1500)",
+                ".validate": "newData.hasChildren(['k', 'at'])",
+                "k": { ".validate": "newData.isString() && newData.val().matches(/^(fund|guard|buy|mono|danger|nice)$/)" },
+                "at": { ".validate": "newData.val() == now" },
+                "$other": { ".validate": false }
+              }
+            }
+          }
+        }
+      },
       "on": {
         "$code": {
           ".read": "auth != null && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true",

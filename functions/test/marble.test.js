@@ -25,4 +25,10 @@ A.equal(code(() => run("b", { op: "char", char: "wizard" })), "rule"); run("a", 
 run("a", { op: "start" }); { const c = R().game.players.map((x) => x.char); A.deepEqual(c.slice(0, 2), ["traveler", "traveler"]); A.ok(c.every(Boolean)); A.equal(code(() => run("a", { op: "char", char: "investor" })), "started"); } const G = require("../marble/engine.js"), W = require("../marble/com.js"); A.deepEqual(Object.keys(node.x), ["2", "3"]); Object.values(node.x).forEach((v) => { A.ok(W.STYLES[v]); A.ok(!node.j.replace(/"char":"\w+"/g, "").includes(v)); });
 for (let i = 0; i < 1500 && R().status === "play"; i++) { const g = R().game, k = G.actor(g); if (G.isCom(g)) { A.equal(code(() => act("a", { k: "timeout" })), "early"); now += 60000; act("b", { k: "timeout" }); } else act(["a", "b"][k], G.fallback(g)); A.ok(R().game.seq > g.seq); A.ok(R().game.log[0].n <= g.seq + 1); }
 A.equal(R().status, "end"); A.deepEqual(Object.keys(R().styles), ["2", "3"]); run("a", { op: "again" }); A.equal(R().seats[2].com, "smart"); A.equal(R().styles, undefined); A.equal(node.x, undefined); run("a", { op: "leave" }); A.equal(R().host, "b"); run("b", { op: "leave" }); A.equal(node, null);
+// 팀전: 방장만 편을 바꾸고, 시작하면 누가 어느 편인지 t 에(대기실 · 나간 사람은 없음)
+run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u) => run(u, { op: "join" })); A.equal(node.t, undefined);
+A.equal(code(() => run("b", { op: "swap", a: 0, b: 1 })), "forbidden"); A.equal(code(() => run("a", { op: "swap", a: 0, b: 7 })), "rule"); run("a", { op: "swap", a: 1, b: 2 });
+run("a", { op: "start" }); A.deepEqual(node.t, { a: "b", c: "r", b: "b", d: "r" }); A.equal(code(() => run("a", { op: "swap", a: 0, b: 1 })), "forbidden");
+run("d", { op: "leave" }); A.deepEqual(node.t, { a: "b", c: "r", b: "b" }); A.equal(R().status, "play"); run("c", { op: "leave" }); A.equal(R().status, "end"); A.deepEqual(R().game.win.teams, [0]); A.deepEqual(node.t, { a: "b", b: "b" });
+run("a", { op: "again" }); A.equal(node.t, undefined); run("a", { op: "leave" }); run("b", { op: "leave" }); A.equal(node, null);
 console.log("CREW MARBLE 방 판정 시험 통과");
