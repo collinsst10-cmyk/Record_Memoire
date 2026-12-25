@@ -8,7 +8,7 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
-| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · 레벨업 · HOT CITY · 마카오 화면 |
+| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · HOT CITY · 마카오 화면 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
 | `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
 | `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
@@ -39,6 +39,7 @@
 - **무대(연출의 크기 · 화면 전환)**: `js/stage.js` · `css/stage.css`. 작게(1초 안쪽: 구매 · 월급 · 통행료, 판은 그대로) = scene.js 의 효과만 / 중간(1.5초쯤: 레벨업 · 랜드마크 · 올림픽 · 1위 탈환) = `look`(칸으로 다가감) · `star`(현황판) / 크게(2~3초: 독점 · 파산 · 승리) = `big`. 새 연출은 이 셋 가운데 골라 `EV` 에 한 줄. 화면 바꾸기는 `CM.stage.through(바꿀 일, "down" 또는 "up")`(구름), 첫 로딩은 `boot`. 기다림은 꼭 `sleep`(= `stage.wait`)으로 — 판을 눌러 넘기기가 이걸로 됨. 구름 그림은 `scripts/marble/clouds.py`.
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(팀전이면 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
+- **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.
 - **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
 - **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
 - **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).

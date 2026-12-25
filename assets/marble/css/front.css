@@ -40,8 +40,7 @@
 :is(#vp, #layer .set) .bt.bt--no:not(.bt--go) { color: #ffab9e; }
 .set .tg:not([aria-pressed="true"]) { background: #ffffff3d; } .vo input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); } .vo input::-moz-range-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); }
 .vp .vp__s { color: var(--nv-sub); } .vp .vp__s.is-on { color: #8be3b0; } .vp .vp__s:is(.is-fail, .is-re) { color: #ffab9e; }
-.cx h2 b, .lu strong, .lu span em { color: color-mix(in srgb, var(--k) 38%, #fff); } .cx p, .cx .cx__v { color: var(--nv-ink); }
-.lu { background: var(--panel); box-shadow: inset 0 0 0 2px var(--k), var(--sh-2); color: var(--nv-ink); } .lu small { color: var(--nv-sub); } .lu .lu__a { background: #ffffff24; }
+.cx h2 b { color: color-mix(in srgb, var(--k) 38%, #fff); } .cx p, .cx .cx__v { color: var(--nv-ink); }
 .sig__b { background: var(--panel); box-shadow: var(--edge), var(--sh-1); color: var(--nv-ink); }
 .chip { background: #ffffff1f; color: var(--nv-ink); }
 

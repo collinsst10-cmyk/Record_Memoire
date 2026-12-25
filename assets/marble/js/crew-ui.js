@@ -50,14 +50,7 @@
   const why = (s, i) => G.effects(s, i).map((x) => FXN[x.k]).join(" + ");
 
   /* ---------- 연출 ---------- */
-  const root2 = document.body; let up = null;
-  // 레벨업: 진행을 막지 않고 위에 떠 있다 사라짐. 같은 때 풀린 건물은 아래 한 줄로(also)
-  function level(p, e, ms) {
-    if (up) up.remove(); const c = CH.CHARS[p.char], el = (up = document.createElement("div")); el.className = "lu"; el.style.setProperty("--k", c.color); el.style.setProperty("--ms", ms + "ms");
-    el.innerHTML = `${art(p.char)}<div><small>${esc(p.name)} · ${c.name}</small><strong>레벨 업 <em>Lv.${e.lv}</em></strong><span>${c.ability} <s>${CH.show(p.char, e.lv - 1)}</s> <em>${CH.show(p.char, e.lv)}</em></span></div>`;
-    root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => { el.remove(); if (up === el) up = null; }, 300); }, ms); return el;
-  }
-  const also = (t) => { if (!up || !up.isConnected || up.classList.contains("is-out")) return false; const x = document.createElement("span"); x.className = "lu__a"; x.textContent = t; up.lastElementChild.append(x); return true; };
+  const root2 = document.body;
   function hot(names, first, ms) { const el = document.createElement("div"); el.className = "hc"; el.style.setProperty("--ms", ms + "ms"); el.innerHTML = `<i class="hc__e"><img src="${CM.assets.hot.emblem}" alt=""><u>×${E.hot.rate}</u></i><div class="hc__t"><small>${first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요"}</small><strong>HOT CITY</strong><div>${names.map((n, i) => `<b style="--i:${i}">${esc(n)}</b>`).join("")}</div><span>${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배</span></div>`; root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 300); }, ms); }
 
   /* ---------- 마카오: 야경 속 두 등불 가운데 불이 켜질 쪽을 맞힘 ---------- */
@@ -73,5 +66,5 @@
     const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
     b.forEach((x, k) => x.classList.toggle("is-lit", k === e.lit)); const m = layer.querySelector(".mc__m"); layer.querySelector(".mc").classList.add(e.ok ? "is-ok" : "is-no"); m.innerHTML = e.ok ? `<strong>맞혔어요!</strong><span><b>${M(e.win)}</b>이 됐어요</span>` : `<strong>아쉬워요</strong><span>건 돈 <b>${M(e.lost)}</b>을 잃었어요</span>`; snd(e.ok ? "good" : "bad", .55); await sleep(e.ok ? 850 : 1200);
   }
-  CM.crewUI = { picker, tag, plate, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
+  CM.crewUI = { picker, tag, plate, info, tolls, why, hot, macau, macauShow, icon, pct };
 })(globalThis);
