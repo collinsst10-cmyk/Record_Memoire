@@ -64,7 +64,7 @@ ok("올림픽 · 공항 · 국세청 · 카지노 · 찬스", () => {
   s = at(game(), "airport"); A.equal(s.pend.k, "fly"); s = go(s, { k: "fly", t: B.at.osaka }); A.equal(s.players[0].cash, 1500 - 50 + 300); A.equal(s.pend.k, "buy"); A.equal(s.pend.t, B.at.osaka);
   s = game(); put(s, 0, "rome", 1); s = at(s, "tax"); A.equal(s.players[0].cash, 1500 - Math.round(570 * .05));
   s = at(game(), "casino"); s = go(s, { k: "casino" }, dice(3, 4)); A.equal(s.players[0].cash, 1600);
-  C.CARDS.forEach((c, i) => { let q = game(); put(q, 0, "rome"); q.bag = [c.id]; q.players[0].pos = 0; q = go(q, { k: "roll" }, dice(1, 2)); A.ok(q.log.some((e) => e.k === "chance" && e.id === c.id)); });
+  C.TEST.forEach((c, i) => { let q = game(); put(q, 0, "rome"); q.deck.draw = [c.id]; q.players[0].pos = 0; q = go(q, { k: "roll" }, dice(1, 2)); A.ok(q.log.some((e) => e.k === "chance" && e.id === c.id)); });
 });
 ok("더블 추가 턴 · 3연속 더블은 리조트", () => {
   let s = game(); s.players[0].pos = 6; put(s, 0, "singapore", 4); s = go(s, { k: "roll" }, dice(1, 1)); A.equal(s.turn, 0); A.equal(s.phase, "roll");

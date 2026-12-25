@@ -10,12 +10,12 @@
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  function saved() { const s = read(KEY); return s && s.v === 1 && s.phase !== "end" ? s : null; }
+  function saved() { const s = read(KEY); return s && s.v === 2 && s.phase !== "end" ? s : null; }
   function local(o) {
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
     const keep = () => localStorage.setItem(KEY, JSON.stringify(s)); keep();
     setTimeout(() => o.onState(s, null), 0);
-    return { mine: null, now: () => Date.now(), async send(m) { s = G.apply(s, m.k === "quit" ? m.seat : s.turn, m, { rnd: G.rng(seed()), now: Date.now() }); keep(); o.onState(s, null); }, leave() { }, close() { } };
+    return { mine: null, now: () => Date.now(), async send(m) { s = G.apply(s, m.k === "quit" ? m.seat : G.actor(s), m, { rnd: G.rng(seed()), now: Date.now() }); keep(); o.onState(s, null); }, leave() { }, close() { } };
   }
 
   let boot = null;
@@ -53,7 +53,7 @@
       close() { dead = true; clearTimeout(tm); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
     };
     // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
-    function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === g.turn ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
+    function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
     ref.on("value", (v) => {
       if (dead) return; if (!v.val()) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방이 닫혔어요."); }
       room = JSON.parse(v.val()); if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
