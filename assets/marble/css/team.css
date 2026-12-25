@@ -15,7 +15,6 @@ em.tm, .pl__b b em.tm { padding: .1em .5em; border-radius: 99px; background: var
 .ta p { margin: 0 20px 10px; color: #c4392f; } .ta .two { margin: 0 18px; } .ta .clk { display: block; min-height: 1.2em; margin-top: 6px; } .ta .clk:empty { display: none; }
 .ta.is-sos { box-shadow: 0 0 0 4px #e2493a, 0 24px 60px #0c223f80; }
 .ta__c { display: flex; align-items: center; gap: 8px; padding: 14px 20px 0; } .ta__c .ta__l { flex: 1; margin: 0 0 12px; }
-.dr__n small.is-aid { color: #b06a00; font-weight: 700; } .deed footer .bt { white-space: nowrap; }
 /* 끝 화면 팀 합계 */
 .tt { display: flex; justify-content: center; gap: 10px; margin: 2px 0 10px; } .tt span { padding: 5px 14px; border-radius: 12px; background: color-mix(in srgb, var(--t) 12%, #fff); color: #24406b; } .tt b { margin-right: 8px; color: var(--t); } .tt .is-win { box-shadow: 0 0 0 2.5px var(--t); }
 /* 빠른 신호 */
