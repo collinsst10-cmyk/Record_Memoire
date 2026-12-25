@@ -123,8 +123,8 @@
       own: {}, visits: {}, x2: {}, hot: HOT.open(CITIES, rnd), oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
     s.turn = s.first = Math.floor(rnd() * ps.length);
-    if (opt.duel) { s.order = opt.duel.order.slice(); s.turn = s.first = s.order[0]; } // 선공 대결(order.js). 없으면 자리 순서대로
-    log(s, "begin", Object.assign({ first: s.first, hot: s.hot.t }, opt.duel ? { rolls: opt.duel.rolls, order: s.order } : {}));
+    if (opt.duel) { s.order = opt.duel.order.slice(); s.turn = s.first = s.order[0]; } // 선공 카드(order.js). 없으면 자리 순서대로
+    log(s, "begin", Object.assign({ first: s.first, hot: s.hot.t }, opt.duel || {}));
     log(s, "turn", { p: s.turn });
     arm(s, now); return s;
   }
