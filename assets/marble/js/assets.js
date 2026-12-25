@@ -12,6 +12,7 @@
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   const READY = new Set([
+    ...["architect", "investor", "traveler", "strategist"].flatMap((c) => ["portrait", "full", "token"].map((f) => `characters/${c}/${f}`)),
     ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/uyuni/mini","attractions/lofoten/mini","attractions/ryokan/mini","attractions/universal-studios/mini","attractions/disneyland/mini","corners/resort/mini","corners/olympics/mini","corners/start/mini","corners/airport/mini","specials/tax/mini","cities/rome/mini","attractions/jungfrau/mini","specials/casino/mini","attractions/grand-canyon/mini",
     // 소유권 카드 그림 28장(컷신에도 씀)
     ...("attractions/disneyland attractions/grand-canyon attractions/jungfrau attractions/lofoten attractions/ryokan attractions/universal-studios attractions/uyuni cities/amsterdam cities/athens cities/barcelona cities/berlin cities/dubai cities/istanbul cities/kyoto cities/london cities/lucerne cities/new-york cities/osaka cities/paris cities/prague cities/rome cities/santorini cities/shanghai cities/singapore cities/sydney cities/taipei cities/tokyo cities/vienna").split(" ").map((d) => d + "/card"),
@@ -44,6 +45,10 @@
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
     building: (id, lv, seat) => `buildings/${CITY_SET[id] || "modern"}/${BUILD[lv]}-${seat}.webp` + V,
+    portrait(id) { const a = `characters/${id}/portrait`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
+    full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
+    pawn: (char) => `characters/${char}/token.webp` + V, // 판 위의 말. 사람 구분은 받침 둘레의 자리 색 고리(scene.js)
+    face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 160 },

@@ -10,7 +10,7 @@
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  function saved() { const s = read(KEY); return s && s.v === 3 && s.phase !== "end" ? s : null; }
+  function saved() { const s = read(KEY); return s && s.v === 4 && s.phase !== "end" ? s : null; }
   function local(o) {
     let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음

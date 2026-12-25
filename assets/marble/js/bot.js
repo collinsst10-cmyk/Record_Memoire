@@ -27,7 +27,9 @@
 
     /* ---------- 한 바퀴에 받을 통행료 ---------- */
     const taste = (i, lv) => (isCity(i) ? (lv ? T.build : 1) : T.sight) * late;
-    const income = (v, k, fans) => { let sum = 0; for (const i of G.tilesOf(v, k)) sum += G.toll(v, i) * taste(i, v.own[i].lv); return sum * W.visit * fans; };
+    const cool = Object.assign({}, s.hot, { t: [] }), warm = Math.min(1, Math.max(0, s.hot.next - s.round) / Math.max(1, laps * W.lapTurns)); // 인기 여행지는 다시 뽑힐 때까지만이라 내다보는 기간 가운데 그만큼만 셈
+    const lasting = (v, i) => { const t = G.toll(v, i); if (!G.isHot(v, i)) return t; const c = G.toll(Object.assign({}, v, { hot: cool }), i); return c + (t - c) * warm; };
+    const income = (v, k, fans) => { let sum = 0; for (const i of G.tilesOf(v, k)) sum += lasting(v, i) * taste(i, v.own[i].lv); return sum * W.visit * fans; };
     const base = income(s, seat, foes.length);
 
     /* ---------- 승리까지 남은 칸 ---------- */
@@ -63,7 +65,8 @@
       for (const v of allTolls) if (v > cash) r += W.visit * .7 * (v - cash);                                          // 이번 바퀴 안에 만날 큰 통행료
       const wealth = G.worth(s, seat) || 1; return r * T.risk * L.risk * (r > wealth * .5 ? 1.6 : 1);
     }
-    const now = risk(me.cash), pain = (cost) => cost * (1 - W.asset) * .55 * spend + risk(me.cash - cost) - now;
+    const wage = G.salaryOf(s, seat, lap + 1), pay = wage.base + wage.extra + (lap < TOP ? 60 : 0), refill = wage.base / (wage.base + wage.extra); // refill: 월급이 많은 만큼 쓴 돈이 빨리 채워짐(투자자)
+    const now = risk(me.cash), pain = (cost) => cost * (1 - W.asset) * .55 * spend * refill + risk(me.cash - cost) - now;
 
     /* ---------- 수마다 점수 ---------- */
     const buyAt = (i, lv, cost) => gain(withOwn(s, i, seat, lv), i, null) - pain(cost);
@@ -89,10 +92,9 @@
       else v = W.square[t] || 0;
       return (memo[i] = v);
     }
-    const pay = E.at(E.salary, E.salaryAt === "before" ? lap : lap + 1) + (lap < TOP ? 60 : 0);
     const go = (n) => landing((me.pos + n) % N) + (me.pos + n >= N ? pay : 0);
     function rollValue(aim, dbl) { // 목표를 aim 으로 했을 때의 기댓값
-      const o = D.odds(aim); let v = 0; for (let n = 2; n <= 12; n++) v += (o.sum[n] - (dbl === 2 ? o.dbl[n] : 0)) * go(n);
+      const o = D.odds(aim, G.control(s, seat)); let v = 0; for (let n = 2; n <= 12; n++) v += (o.sum[n] - (dbl === 2 ? o.dbl[n] : 0)) * go(n);
       return v + o.double * (dbl === 2 ? W.square.resort : W.again);
     }
     function sell(q) { // 받는 돈에 견주어 덜 아까운 것부터, 다 고른 뒤 없어도 되는 것은 뺌
@@ -127,6 +129,9 @@
     if (q.k === "fly") {
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
+    }
+    if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 등불 확률은 볼 수 없음
+      const rich = me.cash >= q.bet * W.macau.rich, more = q.step ? rnd() < W.macau.on[q.step - 1] : rich && rnd() < W.macau.join; return more ? { k: "casino", pick: rnd() < .5 ? 0 : 1 } : { k: "pass" };
     }
     if (q.k === "guard") return { k: "guard", use: true };
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }

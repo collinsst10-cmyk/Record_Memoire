@@ -9,7 +9,7 @@
 
   /* 주사위 게이지: 누르는 동안 막대가 차올랐다 내려가고(2~12), 놓은 자리가 목표 — 숫자는 보여 주지 않음. 짧게 톡 누르면 목표 없이 보통 주사위 */
   const DIE = (x, r, pips) => `<g transform="translate(${x} 0) rotate(${r} 15 15)"><rect width="30" height="30" rx="7"/>${pips.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.7"/>`).join("")}</g>`;
-  const gaugeHtml = (c) => `<div class="gg" style="--c:${c}"><button class="roll" aria-label="주사위 굴리기. 꾹 눌렀다 놓으면 세기를 고를 수 있어요"><svg viewBox="-4 -6 72 44" aria-hidden="true">${DIE(0, -9, [[8, 8], [15, 15], [22, 22]])}${DIE(34, 8, [[8, 8], [22, 8], [15, 15], [8, 22], [22, 22]])}</svg></button><div class="gg__bar" aria-hidden="true"><i></i></div></div>`; // 숫자는 보이지 않음 — 감으로 맞춤(사용자 2026-12-26)
+  const gaugeHtml = (c, top = "") => `<div class="gg" style="--c:${c}">${top}<button class="roll" aria-label="주사위 굴리기. 꾹 눌렀다 놓으면 세기를 고를 수 있어요"><svg viewBox="-4 -6 72 44" aria-hidden="true">${DIE(0, -9, [[8, 8], [15, 15], [22, 22]])}${DIE(34, 8, [[8, 8], [22, 8], [15, 15], [8, 22], [22, 22]])}</svg></button><div class="gg__bar" aria-hidden="true"><i></i></div></div>`; // 숫자는 보이지 않음 — 감으로 맞춤(사용자 2026-12-26)
   function gauge(el, done) {
     const b = el.querySelector(".roll"); let t0 = 0, raf = 0, aim = null, over = false;
     const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창
