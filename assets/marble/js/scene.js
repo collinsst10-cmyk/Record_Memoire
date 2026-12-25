@@ -109,7 +109,7 @@
       if (b) { const [p0, p1, p2] = [[0, 0], [1, 0], [0, 1]].map(([u, v]) => pt(...at(t, u, v))), xs = p1[0] < p0[0] ? -1 : 1, flip = (xs * (p1[0] - p0[0])) * (p2[1] - p0[1]) - (xs * (p1[1] - p0[1])) * (p2[0] - p0[0]) < 0, [r1, r2] = flip ? [.39, .14] : [.14, .39]; // 뒤집힌 면은 줄 순서를 바꿔야 위에서 아래로 읽힘
         plane(q, t, 0, -e + r1, (q) => text(q, a, 0, f1, "#fff", line)); plane(q, t, 0, -e + r2, (q) => text(q, b, 0, f1, "#fff", line)); }
       else plane(q, t, 0, -e + .26, (q) => text(q, a, 1, f1, "#fff", line));
-      if (own) plane(q, t, 0, -e + .74, (q) => { const m = money(G.toll(view, t.i)), fm = fit(m, 27), w = Math.min(room + 4, [...m].length * fm * .7 + fm); q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, 0, 0, w, fm * 1.3); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 2.5; q.stroke(); text(q, m, 1, fm, "#fff"); });
+      if (own && here(t)) plane(q, t, 0, -e + .74, (q) => { const m = money(G.toll(view, t.i)), fm = fit(m, 27), w = Math.min(room + 4, [...m].length * fm * .7 + fm); q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, 0, 0, w, fm * 1.3); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 2.5; q.stroke(); text(q, m, 1, fm, "#fff"); });
       if (x2) { const fs = Math.max(8, Math.min(13, U * .19)), [bx, by] = pt(...at(t, 0, e - .2), .25); q.font = font(fs, 800); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#d4403e"; pill(q, bx, by - fs * .6, fs * 1.9, fs * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by - fs * .6 + .5); }
     }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
