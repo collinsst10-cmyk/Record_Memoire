@@ -40,7 +40,7 @@
     for (let i = 0; i < n; i++) {
       const c = D.createElement("i"), w = (Math.random() - .5) * u * 1.1, h = (Math.random() - .5) * u * .8, b = bow * (.85 + Math.random() * .3), qx = mx + nx * b, qy = my + ny * b, F = []; c.className = "cn"; box.append(c);
       for (let s = 0; s <= 10; s++) { const v = s / 10, r = 1 - v, sp = Math.sin(v * Math.PI); F.push({ transform: `translate(${r * r * x0 + 2 * r * v * qx + v * v * x1 + w * sp}px, ${r * r * y0 + 2 * r * v * qy + v * v * y1 + h * sp}px) rotate(${(i * 47) % 70 - 35 + v * 60}deg) scale(${.7 + .5 * sp})`, opacity: v < .1 ? v * 10 : 1 }); }
-      c.animate([{ backgroundPositionX: "0%" }, { backgroundPositionX: "106.667%" }], { duration: 620 + (i % 4) * 80, delay: -i * 130, iterations: Infinity, easing: "steps(16)" }); const a = c.animate(F, { duration: T, delay: i * 60 / X.rate(), easing: "cubic-bezier(.45, .05, .55, .95)", fill: "both" }); a.onfinish = () => { c.remove(); if (i % 3 === 0) { const g = D.createElement("i"); g.className = "gl"; g.style.cssText = `left:${x1}px;top:${y1}px`; box.append(g); } };
+      c.animate([{ backgroundPositionX: "0%" }, { backgroundPositionX: "106.667%" }], { duration: 620 + (i % 4) * 80, delay: -i * 130, iterations: Infinity, easing: "steps(16)" }); const a = c.animate(F, { duration: T, delay: i * 60 / X.rate(), easing: "cubic-bezier(.45, .05, .55, .95)", fill: "both" }); a.onfinish = () => { c.remove(); };
     }
     setTimeout(() => box.remove(), T + n * 60 + 700); return wait(T);
   }
