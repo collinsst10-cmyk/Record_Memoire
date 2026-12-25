@@ -24,6 +24,15 @@
     return { mine: null, now: () => Date.now(), async send(m) { step(m.k === "quit" ? m.seat : G.actor(s), m); }, async com() { const k = G.actor(s); if (G.isCom(s)) step(k, B.choose(s, k, s.players[k].level, styles[k], G.rng(seed()))); }, leave() { }, close() { } };
   }
 
+  // 운영: 사이트의 구글 로그인을 그대로 넘겨 씀(다른 게임과 같음). 로그인하지 않았거나 다른 계정이면 code "login"
+  async function google(auth) {
+    const t = localStorage.getItem("jj.idToken"); let p = null; try { p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) {}
+    const no = () => Object.assign(new Error("온라인은 사이트에 로그인한 뒤에 할 수 있어요."), { code: "login" }); if (!p || !p.email) throw no();
+    const u = auth.currentUser; if (u && !u.isAnonymous && u.email === p.email) return;
+    if (!(p.exp * 1000 > Date.now() + 30000)) throw no();
+    await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)).catch((e) => { throw /network/.test(e.code || "") ? new Error("게임 서버에 연결하지 못했어요.") : no(); });
+  }
+
   let boot = null;
   function script(src) { return new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("게임 서버 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")); document.head.append(e); }); }
   function connect() {
@@ -31,10 +40,11 @@
     boot = (async () => {
       const C = CM.config; if (!C.online || !C.firebase) throw new Error("온라인은 아직 준비 중이에요.");
       for (const f of ["app", "auth", "database", "functions"]) await script(`${CM.sdk || SDK}firebase-${f}-compat.js`);
-      const app = firebase.initializeApp(C.firebase, "crew-marble"), auth = app.auth(), db = app.database(), fn = app.functions(C.region);
-      if (C.emu) { auth.useEmulator("http://127.0.0.1:9099"); fn.useEmulator("127.0.0.1", 5001); }
+      const app = firebase.apps.find((a) => a.name === "crew-marble") || firebase.initializeApp(C.firebase, "crew-marble"), auth = app.auth(), db = app.database(), fn = app.functions(C.region);
+      if (C.emu && !app.emu) { app.emu = true; auth.useEmulator("http://127.0.0.1:9099"); fn.useEmulator("127.0.0.1", 5001); }
       await new Promise((ok) => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
-      if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
+      if (C.google) await google(auth);
+      else if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
       let skew = 0; db.ref(".info/serverTimeOffset").on("value", (v) => { skew = v.val() || 0; });
       const call = fn.httpsCallable(C.fn || "marble", { timeout: 20000 });
       const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message.replace(/ \[\d+\]$/, "")); x.code = c; throw x; } };

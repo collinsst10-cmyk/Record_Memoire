@@ -46,3 +46,7 @@ body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #r
 .pay .pay__t b { white-space: nowrap; } @media (max-height: 520px) { .pay .pay__t b { font-size: 1.4em; } .pay .pay__t { flex: 1.4; } .pay p { padding-inline: .55em; } }
 @media (max-height: 520px) and (max-width: 780px) { .lb__s > i { width: 2.3em; height: 2.3em; } .lb__s b { font-size: .9em; } .lb__s:not(.is-empty) { column-gap: .35em; padding-inline: .45em; } .lb__s:has(.kick) { padding-right: 2em; } .lb__s .kc > * { padding-inline: .5em; } }
 @media (max-height: 520px) and (max-width: 780px) { body:has(.sig) #hud #log { right: calc(var(--sr) + 66px); } }
+
+.hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
+body .hm a.hm__b { color: #fff; }
+@media (max-height: 520px) and (max-width: 780px) { body #hud:has(.hp--tr) #gear { right: calc(var(--sr) + 2px); top: 43%; } } /* 좁은 휴대폰 4인: 위쪽 알림 띠와 겹치지 않게 */

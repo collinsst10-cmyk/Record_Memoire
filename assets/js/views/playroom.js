@@ -19,9 +19,9 @@ JJ.views.playroom = (function () {
     { id: "jewel", href: "#/jewel", name: "주얼 컬렉터",
       line: "보석을 모아 카드를 사고, 모은 카드로 더 큰 보물을 사는 카드 게임", tags: ["1~4명", "한 기기도 가능"] },
     { id: "marble", href: "assets/marble/index.html", name: "CREW MARBLE",
-      line: "세계 40칸을 돌며 도시를 사고 랜드마크를 세우는 보드게임", tags: ["2~4명", "한 기기로 함께"] },
+      line: "세계 40칸을 돌며 도시를 사고 랜드마크를 세우는 보드게임", tags: ["2~4명", "각자 휴대폰"] },
   ];
-  const V = "?v=20261225";
+  const V = "?v=20261226";
   const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.4-6.4a.8.8 0 0 0 0-1.4L9.2 4.9a.8.8 0 0 0-1.2.7z"/></svg>';
 
   function card(g) {

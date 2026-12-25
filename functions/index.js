@@ -52,4 +52,5 @@ exports.capital = onCall({ cors: true }, async (req) => {
 });
 
 // CREW MARBLE(세계 여행 보드게임) 판정 — 데이터 · 규칙은 marble/ 아래에 따로 (functions/marble)
-exports.marble = require("./marble/index.js").marble;
+// 데이터베이스는 다른 게임과 나눔 · 사이트에 로그인할 수 있는 두 사람만. 에뮬레이터는 기본 데이터베이스(MARBLE_TWO 를 주면 두 사람 확인도)
+exports.marble = require("./marble/index.js").build(process.env.FUNCTIONS_EMULATOR === "true" ? { two: !!process.env.MARBLE_TWO } : { url: "https://memoire-f8872-marble.asia-southeast1.firebasedatabase.app", two: true });
