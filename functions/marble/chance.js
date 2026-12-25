@@ -12,7 +12,8 @@
   const RULES = {
     qty: { v: null, draft: true, q: "이동 · 일반 공격 · 방어 카드의 장수(아래 qtyDraft)" },
     payment: { v: null, draft: { title: "수하물 초과 요금", amt: 150 }, q: "비용 지불 카드의 이름과 금액" },
-    moveStart: { v: null, draft: { salary: true }, q: "이동카드로 START 를 지나거나 도착할 때 월급과 바퀴 수" },
+    hometown: { v: { salary: true }, q: "고향 방문의 월급과 바퀴 수(확정 2026-12-25 통합 지시서 8절)" },
+    moveStart: { v: null, draft: { salary: true }, q: "고향 방문 말고 다른 이동카드로 START 를 지날 때 월급과 바퀴 수" },
     noOlympics: { v: null, draft: "square", q: "올림픽이 열리지 않았을 때 올림픽 관광(square 올림픽 칸으로)" },
     noTarget: { v: null, draft: "discard", q: "고를 대상이 없을 때(discard 효과 없이 버림)" },
     tourist: { v: null, draft: "immune", q: "자연 · 프리미엄 관광지가 공격을 받는지(immune 모두 면역)" },
@@ -31,7 +32,7 @@
     { id: "tax-collection", grade: N, kind: "move", title: "세금 징수", text: "국세청으로 이동해요.", qty: null, qtyDraft: 1, fx: { k: "go", to: "tax" } },
     { id: "world-tour", grade: N, kind: "move", title: "세계여행", text: "인천국제공항으로 이동해요.", qty: null, qtyDraft: 2, fx: { k: "go", to: "airport" } },
     { id: "resort-visit", grade: N, kind: "move", title: "리조트 방문", text: "리조트로 이동해요.", qty: null, qtyDraft: 2, fx: { k: "go", to: "resort" } },
-    { id: "hometown", grade: N, kind: "move", title: "고향 방문", text: "진해 START로 이동해요.", qty: null, qtyDraft: 2, fx: { k: "go", to: "start" } },
+    { id: "hometown", grade: N, kind: "move", title: "고향 방문", text: "진해 START로 이동해요.", qty: null, qtyDraft: 2, fx: { k: "go", to: "start", rule: "hometown" } },
 
     { id: "payment", grade: N, kind: "fee", title: "비용 지불", text: "비용을 내요.", qty: 3, fx: { k: "fee" } }, // 이름 · 금액은 RULES.payment
 
