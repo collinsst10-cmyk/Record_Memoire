@@ -83,7 +83,8 @@
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
     const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
-    const shown = (t) => { if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
+    let bare = -1; // 쾅 떨어지는 동안(js/slam.js) 비워 둘 칸
+    const shown = (t) => { if (bare === t.i) return false; if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     const bldAt = (t) => at(t, 0, .27); // 건물 단계(토지 포함)는 이름 띠 위쪽 바닥에
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
@@ -105,7 +106,7 @@
         else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
-      if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t)) return; if (!o.lv) shadow(q, bld(t.id, 0, o.o), ...bldAt(t), LAND, A.BUILD_ANCHOR); else for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
+      if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t) || bare === t.i) return; if (!o.lv) shadow(q, bld(t.id, 0, o.o), ...bldAt(t), LAND, A.BUILD_ANCHOR); else for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
@@ -223,14 +224,15 @@
         if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
       }
+      if (bare === t.i) { if (razing[t.i]) smalls(q, t, o, razing[t.i].n, now); return; }
       if (!shown(t)) {
         if (o && lv) smalls(q, t, o, lv, now); else if (o) { had[t.i] = 0; const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, 0, o.o), ...bldAt(t), LAND, { z: d, anchor: A.BUILD_ANCHOR }); }
         return;
       }
-      if (razing[t.i]) return smalls(q, t, o, razing[t.i].n, now); if (lv === 4 && !(falling && falling.t === t)) had[t.i] = 3;
+      if (lv === 4) had[t.i] = 3;
       if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
-      else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } const fu = falling && falling.t === t ? (now - falling.t0) / falling.ms : 1; stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx, sy, z: fu < 1 ? 7 * (1 - Math.max(0, fu) * Math.max(0, fu)) : 0 }); }
+      else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx, sy }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
     }
@@ -313,15 +315,9 @@
       q.save(); TILE(q, t, -.02); q.save(); q.clip(); q.fillStyle = "#16304f"; q.fill(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(base, 0, Math.round(d * dpr)); q.restore(); q.globalAlpha = al * .5; q.fillStyle = "#ffe27a"; q.fill();
       q.globalAlpha = 1 - u; q.strokeStyle = "#ffcf33"; q.lineWidth = U * .09 * (1 - u) + 1; TILE(q, t, u * .55); q.stroke(); q.restore();
     }
-    // 랜드마크가 하늘에서 내려와 놓임: 내려오는 빛기둥 + 그림자, 놓인 뒤 번지는 충격 고리
-    let falling = null;
-    function drawFall(q, now) {
-      const u = (now - falling.t0) / falling.ms, t = falling.t, [x, y] = pt(...miniAt(t)); if (u >= 2.6) { falling = null; return; }
-      const a = u < 1 ? Math.min(1, u * 2) : Math.max(0, 1 - (u - 1) / 1.6), w = U * (1.05 + .1 * Math.sin(now / 90)), gr = q.createLinearGradient(0, y - U * 9, 0, y); gr.addColorStop(0, "rgba(255,240,180,0)"); gr.addColorStop(1, "rgba(255,228,130,.85)");
-      q.save(); q.globalAlpha = a; q.fillStyle = gr; q.beginPath(); q.moveTo(x - w * .7, y - U * 9); q.lineTo(x + w * .7, y - U * 9); q.lineTo(x + w, y); q.ellipse(x, y, w, w * SY, 0, 0, Math.PI); q.closePath(); q.fill(); q.restore();
-      if (u > 1) { const v = (u - 1) / 1.6; [0, .22].forEach((z) => { const r = Math.max(0, v - z); if (!r) return; q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = Math.max(0, 1 - r * 1.3); q.strokeStyle = z ? "#fff" : "#ffd54a"; q.lineWidth = U * .16 * (1 - r); q.beginPath(); q.arc(0, 0, U * (.8 + r * 3.4), 0, 7); q.stroke(); q.restore(); }); }
-    }
-    async function landmark(i) { await raze(i); delete razing[i]; falling = { t: T[i], t0: performance.now(), ms: 460 / speed }; dirty = true; await tween(460, () => {}); if (falling) falling.t0 = Math.min(falling.t0, performance.now() - falling.ms); const [x, y] = pt(...miniAt(T[i])); puff(x, y, "#f3e6cc", 9, 1.3); burst(x, y - U * .5, "#ffd54a", 24); }
+    // 미니어처가 놓일 자리(화면 px): 받침 가운데 x · y, 그림 한 변 s, 판에 놓이는 그 그림 img. 그동안 칸은 hideMini(i) 로 비우고 hideMini(-1) 로 되돌림
+    function miniBox(i) { const t = T[i], [x, y] = pt(...miniAt(t)); return { x, y, s: miniSpan(t) * U, img: img[lotKey(t)], anchor: miniAnchor(t) }; }
+    function hideMini(i) { if (i < 0) delete razing[bare]; bare = i; dirty = true; ask(); }
     function fade(i, al) { tokens.forEach((v, k) => { if (view.players[k] && view.players[k].pos === i) v.alpha = al < 1 ? al : null; }); ask(); }
     /* ---------- 칸 고르기 ----------
        고를 수 없는 곳과 배경은 어둡게, 고를 수 있는 칸은 표시 없이 원래 색 그대로. 가리키거나 고른 칸만 떠오름(사용자 「지금 표시도 너무 조잡하다」 2026-12-26 — 칸마다 테두리 · 노란 막 · 화살표를 다시 넣지 말 것). 그동안 인기 여행지 불길 · 독점 테두리는 쉼
@@ -392,7 +388,7 @@
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
       middle(g); sea(g, now); if (view && view.phase !== "end") { drawDeck(g); drawClock(g); }
-      Object.keys(pressed).forEach((i) => drawPress(g, T[i], now)); if (falling) drawFall(g, now, 0);
+      Object.keys(pressed).forEach((i) => drawPress(g, T[i], now));
       const minis = T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]), on = choosing(now);
       if (!on) {
         if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
@@ -578,7 +574,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
       pop(i) { const n = Math.min(3, view && view.own[i] ? view.own[i].lv : 0), h = had[i] || 0; grow[i] = h === n ? 0 : Math.min(h, n); pulse[i] = performance.now(); dirty = true; ask(); }, pick(a, o) { picks = a; opt = o || {}; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
