@@ -60,8 +60,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 3.35 : lv === 4 ? 2.45 : 1.9);
-    const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
+    const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 2.9 : lv === 4 ? 1.95 : 1.7); // 받침이 이름 띠를 뺀 아이보리 면 안에 들어오는 크기(사용자 「이름 때문에 미니어처가 가린다」 2026-12-26) — 키우면 이름 띠에 잘림
+    const miniAt = (t) => (t.corner ? at(t, 0, .12) : at(t, 0, .36));
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
