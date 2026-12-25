@@ -50,3 +50,6 @@ exports.capital = onCall({ cors: true }, async (req) => {
   }
   return { ok: true, capital: out.view, dup: out.dup, live: true, notify: out.notify, serverTime: Date.now() };
 });
+
+// CREW MARBLE(세계 여행 보드게임) 판정 — 데이터 · 규칙은 marble/ 아래에 따로 (functions/marble)
+exports.marble = require("./marble/index.js").marble;

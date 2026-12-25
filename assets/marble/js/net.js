@@ -1,0 +1,68 @@
+/**
+ * CREW MARBLE — 판 잇기. 화면(app.js)은 어느 쪽이든 같은 모양으로 씀:
+ *   { mine: 내 자리 | null(한 기기), send(수), leave(), now() } · onState(상태, 방)
+ * local  : 한 기기로 함께(2~4명). 규칙을 이 브라우저에서 돌리고 localStorage 에 저장 — 새로고침해도 이어짐
+ * online : 방 번호로 각자 기기. 서버 함수 `marble` 이 판정하고 화면은 marble/rooms/{방} 한 곳만 구독
+ *   쓰기 = 수 하나에 서버 트랜잭션 한 번(말 위치 · 연출은 보내지 않음), 접속 표시는 들어올 때 한 번 · 나갈 때 한 번
+ */
+(function (root) {
+  const CM = root.CM, G = CM.engine, KEY = "cm.local", ROOM = "cm.room", SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";
+  const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+
+  function saved() { const s = read(KEY); return s && s.v === 1 && s.phase !== "end" ? s : null; }
+  function local(o) {
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false }, G.rng(seed()), Date.now());
+    const keep = () => localStorage.setItem(KEY, JSON.stringify(s)); keep();
+    setTimeout(() => o.onState(s, null), 0);
+    return { mine: null, now: () => Date.now(), async send(m) { s = G.apply(s, m.k === "quit" ? m.seat : s.turn, m, { rnd: G.rng(seed()), now: Date.now() }); keep(); o.onState(s, null); }, leave() { }, close() { } };
+  }
+
+  let boot = null;
+  function script(src) { return new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("게임 서버 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")); document.head.append(e); }); }
+  function connect() {
+    if (boot) return boot;
+    boot = (async () => {
+      const C = CM.config; if (!C.online || !C.firebase) throw new Error("온라인은 아직 준비 중이에요.");
+      for (const f of ["app", "auth", "database", "functions"]) await script(`${CM.sdk || SDK}firebase-${f}-compat.js`);
+      const app = firebase.initializeApp(C.firebase, "crew-marble"), auth = app.auth(), db = app.database(), fn = app.functions(C.region);
+      if (C.emu) { auth.useEmulator("http://127.0.0.1:9099"); fn.useEmulator("127.0.0.1", 5001); }
+      await new Promise((ok) => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
+      if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
+      let skew = 0; db.ref(".info/serverTimeOffset").on("value", (v) => { skew = v.val() || 0; });
+      const call = fn.httpsCallable("marble", { timeout: 20000 });
+      const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message.replace(/ \[\d+\]$/, "")); x.code = c; throw x; } };
+      return { uid: auth.currentUser.uid, db, ask, now: () => Date.now() + skew };
+    })();
+    boot.catch(() => { boot = null; }); return boot;
+  }
+  // o: { code(없으면 새 방), name, opt, onRoom(방, 접속한 uid 들), onState(판, 방), onLost(이유), onLink(연결됨?) }
+  async function online(o) {
+    const F = await connect();
+    const r = o.code ? await F.ask({ op: "join", code: o.code, name: o.name }) : await F.ask({ op: "create", name: o.name, opt: o.opt });
+    const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0;
+    localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, at: Date.now() }));
+    const X = {
+      code, uid: F.uid, now: F.now, db: F.db, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
+      ask: (d) => F.ask(Object.assign({ code }, d)),
+      async send(m) { // 답이 오기 전에 또 누르면 무시 · 같은 요청은 cid 로 한 번만
+        if (busy) return; const d = { op: "act", m, rev: room.game.rev, cid: F.uid.slice(0, 6) + Date.now().toString(36) }; busy = true;
+        try { await X.ask(d); } catch (e) { if (e.code === "stale") return; if (/internal|unavailable|deadline/.test(e.code)) { await new Promise((k) => setTimeout(k, 900)); try { await X.ask(d); } catch (e2) { if (e2.code !== "stale") throw e2; } } else throw e; } finally { busy = null; }
+      },
+      async leave() { X.close(); localStorage.removeItem(ROOM); try { await F.ask({ op: "leave", code }); } catch (e) {} },
+      close() { dead = true; clearTimeout(tm); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
+    };
+    // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
+    function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === g.turn ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
+    ref.on("value", (v) => {
+      if (dead) return; if (!v.val()) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방이 닫혔어요."); }
+      room = JSON.parse(v.val()); if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
+      o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
+    }, () => { if (!dead) { X.close(); o.onLost("방을 볼 수 없어요."); } });
+    on.on("value", (v) => { here = v.val() || {}; if (room && !dead) o.onRoom(room, here); }, () => {});
+    const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });
+    return X;
+  }
+  const lastRoom = () => { const r = read(ROOM); return r && Date.now() - r.at < 20 * 3600e3 ? r : null; };
+  CM.net = { local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
+})(globalThis);

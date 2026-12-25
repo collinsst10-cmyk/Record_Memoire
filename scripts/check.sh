@@ -79,5 +79,11 @@ node scripts/test-studio-link.js >/tmp/studio.txt 2>&1 || err "C. STUDIO 연동 
 # 11) 가족 전통: 서버 저장 · 권한 · 사진 정리, 내려받는 사본의 위치 정보 비우기 · 묶음 파일
 node scripts/test-tradition.js >/tmp/tradition.txt 2>&1 || err "가족 전통 시험 실패 $(tail -5 /tmp/tradition.txt | tr '\n' ' ')"
 
+# 12) CREW MARBLE: 규칙 · 방 판정 · 서버 복사본
+for f in assets/marble/js/*.js functions/marble/*.js; do node --check "$f" 2>/tmp/err.txt || err "문법 오류: $f $(head -3 /tmp/err.txt | tr '\n' ' ')"; done
+node scripts/sync-marble.mjs --check || err "functions/marble 의 규칙 복사본이 원본과 다름 (node scripts/sync-marble.mjs)"
+node scripts/test-marble.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 규칙 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
+node functions/test/marble.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 방 판정 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
+
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail

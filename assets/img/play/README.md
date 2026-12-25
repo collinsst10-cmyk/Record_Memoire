@@ -7,3 +7,5 @@
 - `id-logo.webp` — 제목 로고
 
 농장 그림은 `assets/farm/cover.webp` 를 견본으로 넣어 인형 · 작물 모습을 맞춤. 그림을 바꾸면 `playroom.js` 의 `V` 도 바꿀 것.
+
+`marble-*` 는 CREW MARBLE 임시 그림(게임의 임시 미니어처를 합성한 것) — 최종 그림이 나오면 바꿈.
