@@ -79,8 +79,8 @@
   const perk = (s, seat, kind) => CH.rate(s.players[seat].char, lapOf(s, seat), kind);
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control")).toFixed(4);
-  // 그 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로)
-  function salaryOf(s, seat, lap) { const base = E.at(E.salary, E.salaryAt === "before" ? lap - 1 : lap); return { base, extra: won(base * CH.rate(s.players[seat].char, lap, "salary")) }; }
+  // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
+  function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(E.salary, row); return { base, extra: won(base * CH.rate(s.players[seat].char, row, "salary")) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 할인하지 않음
   function quote(s, seat, i, from, lv) {
     const base = invested(i, lv) - (from < 0 ? 0 : invested(i, from)), off = isCity(i) ? won((base - (from < 0 ? price(i) : 0)) * perk(s, seat, "build")) : won(base * perk(s, seat, "sight"));
@@ -182,9 +182,9 @@
 
   // 월급 + 바퀴 수 + 건설 단계 해금(한 묶음 — 출발점을 지나는 모든 길이 여기로)
   function salary(s, seat) {
-    const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, { base, extra } = salaryOf(s, seat, lap), amt = base + extra; // 바퀴 수 → 레벨 → 월급 순서
-    if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
+    const p = s.players[seat], was = lapOf(s, seat); p.laps++; const lap = was + 1, { base, extra } = salaryOf(s, seat, lap), amt = base + extra; // 마친 바퀴의 월급 → 레벨 → 건물 해금
     give(s, seat, amt); log(s, "salary", Object.assign({ p: seat, amt, lap }, extra ? { extra } : {}));
+    if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     const lv = E.unlockLap.lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
   }
   // 앞으로 steps 칸. 출발점을 지나거나 도착하면 월급 한 번

@@ -13,11 +13,11 @@ ok("레벨은 바퀴차로, 최대 4 · 능력 값", () => {
   ["architect", "investor", "traveler"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.strategist.grow, [.05, .07, .09, .11]);
   A.equal(CH.show("strategist", 4), "+11%p"); A.equal(CH.show("architect", 2), "−12%"); A.equal(CH.show("investor", 3), "+14%"); A.equal(game([null, "없는것"]).players[1].char, null);
 });
-ok("투자자 월급 표 · 바퀴 수 → 레벨 → 월급 순서 · 한 번만", () => {
-  const s = game(["investor", "architect"]); A.deepEqual([1, 2, 3, 4, 5, 9].map((l) => { const w = G.salaryOf(s, 0, l); return w.base + w.extra; }), [330, 448, 684, 928, 1160, 1160]);
-  A.deepEqual(G.salaryOf(s, 1, 4), { base: 800, extra: 0 });
-  const x = at(s, "start"); A.equal(x.players[0].cash, 1948); const k = x.log.map((e) => e.k).filter((v) => ["level", "salary", "unlock"].includes(v)); A.deepEqual(k, ["level", "salary", "unlock"]); A.equal(x.log.find((e) => e.k === "salary").extra, 48);
-  let y = game(["investor", "architect"]); y.players[0].laps = 3; y = at(y, "start"); A.ok(!y.log.some((e) => e.k === "level")); A.equal(y.players[0].cash, 2660); // 최대 레벨 뒤에는 오르지 않음
+ok("투자자 월급 표 · 마친 바퀴의 월급 → 레벨 → 해금 순서 · 한 번만", () => {
+  const s = game(["investor", "architect"]); A.deepEqual([2, 3, 4, 5, 6, 9].map((l) => { const w = G.salaryOf(s, 0, l); return w.base + w.extra; }), [330, 448, 684, 928, 1160, 1160]);
+  A.deepEqual(G.salaryOf(s, 1, 5), { base: 800, extra: 0 });
+  const x = at(s, "start"); A.equal(x.players[0].cash, 1830); const k = x.log.map((e) => e.k).filter((v) => ["level", "salary", "unlock"].includes(v)); A.deepEqual(k, ["salary", "level", "unlock"]); A.equal(x.log.find((e) => e.k === "salary").extra, 30);
+  let y = game(["investor", "architect"]); y.players[0].laps = 3; y = at(y, "start"); A.ok(!y.log.some((e) => e.k === "level")); A.equal(y.players[0].cash, 2428); // 최대 레벨 뒤에는 오르지 않음
 });
 ok("건축가: 건설비만 할인(땅값 · 인수 제외), 통행료 · 단계는 그대로", () => {
   let s = game(["architect", "investor"]); s.players[0].laps = 3; s = at(s, "new-york"); const q = s.pend.lv; A.deepEqual(q.map((x) => x.cost), [600, 600 + 252, 600 + 504, 600 + 1008, 600 + 1512]); A.equal(q[0].off, undefined); A.deepEqual([q[4].base, q[4].off], [2400, 288]);
