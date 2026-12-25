@@ -5,14 +5,21 @@
  */
 (function (root) {
   const X = {
-    // ── 확정 (2026-12-25 경제 지시서) ──
-    salary: 300,                       // 출발점 통과 · 도착 월급
+    // 표시: [확정] 사용자 결정 · [초기값] 시험 뒤 사용자 승인으로만 바꿈 · [미정] 판이 돌아가게 넣어 둔 임시 처리(docs/marble/RULES.md)
+    // ── [확정] 2026-12-25 통합 지시서 ──
+    // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
+    salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
+    salaryAt: "before",                // [확정 2026-12-26] 방금 돈 바퀴의 월급: START 에 처음 도착하거나 지나면 1바퀴 = 300 (after 면 오른 바퀴차의 월급, 첫 월급 400)
+    resortFee: [50, 100, 200, 300, 300],
+    airFare: [20, 30, 40, 50, 50],
+    at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
     startCash: 1500,                   // 초기 자금
     levels: ["토지", "에어비앤비", "부티크 호텔", "그랜드 호텔", "랜드마크"],
     levelsEn: ["LAND", "AIRBNB", "BOUTIQUE HOTEL", "GRAND HOTEL", "LANDMARK"],
     unlockLap: [1, 1, 2, 3, 4],        // 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
 
-    // ── 초기 밸런스 적용안 (시험 뒤 바뀔 수 있음) ──
+    // ── [초기값] ──
+    rounding: "round",                 // [미정] 소수점: round 반올림 | floor 내림 | ceil 올림 — 모든 금액이 이 한 곳을 따름
     price: {
       shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200,
       tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300,
@@ -23,28 +30,31 @@
     },
     build: [0, .5, 1, 2, 3],           // 누적 건설비 = 토지 가격 × 배율
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
-    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 총투자액의 150% · 랜드마크와 관광지는 인수 불가. TODO buildAfter(인수 뒤 바로 건설)는 미확정
+    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 총투자액의 150% · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
     sellRate: .5,                      // 매각 = 총투자액의 절반
-    bankruptToCreditor: true,          // TODO 미확정: 파산하면 남은 돈(매각 대금 포함)을 받을 사람에게
+    bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
 
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
     monopoly: { rate: 2 },
-    x2: { count: 3, rate: 2, rounds: 0 },                 // TODO 미확정: 시작할 때 고르는 도시 수 · 지속 라운드(0 = 끝까지)
-    olympics: { rate: 2, rounds: 5, single: true, noCity: "skip" }, // TODO 미확정: 지속 라운드 · 한 곳만 개최 · 도시가 없으면 그냥 지나감
+    x2: { count: 3, rate: 2, rounds: 0 },                 // [미정] 랜덤 도시: 시작할 때 고르는 수 · 지속 라운드(0 = 끝까지)
+    olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
 
-    nature: { toll: { uyuni: 100, "grand-canyon": 140, jungfrau: 180, lofoten: 220 }, growth: [1, 1.8, 3, 5] },     // 같은 사람이 가진 곳 수에 따라
-    premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {}, resetOnSell: false }, // TODO 미확정 resetOnSell: 팔리거나 파산하면 방문 수를 0으로 할지 · 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
+    nature: { toll: { uyuni: 100, "grand-canyon": 140, jungfrau: 180, lofoten: 220 }, growth: [1, 1.8, 3] },        // 같은 사람이 가진 곳 수에 따라 · 4곳이면 관광지 독점 승리
+    premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {}, resetOnSell: false }, // [미정] resetOnSell: 팔리거나 파산하면 방문 수를 0으로 할지 · 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
 
-    resort: { earlyFee: 30, endsDouble: true },           // 조기 퇴실 30만원. TODO endsDouble: 더블로 도착해도 추가 턴 없음(미확정)
-    airport: { fee: 50, when: "now", salaryOnPass: true, allowStay: true }, // 이용료 50만원. TODO 미확정: when now 바로 이동 | next 다음 턴에 이동, 출발점을 지나면 월급
-    tax: { rate: .05, include: { cash: false, land: true, building: true } },  // 부동산 총투자액의 5%
-    casino: { reward: { 2: 40, 3: 50, 4: 60, 5: 80, 6: 100, 7: 100, 8: 110, 9: 130, 10: 150, 11: 170, 12: 200 } }, // 무료 · 잃는 돈 없음: 주사위 합마다 받는 돈(최대 200)
-    dice: { doublesLimit: 3, onLimit: "resort" },         // TODO 미확정: 더블 3번째는 리조트로(end 로 바꾸면 턴만 끝남)
+    // 리조트: 도착하면 턴 끝(확정). 내 차례마다 요금 · 탈출권 · 더블(보통 주사위) 중 하나, 3턴 머물면 무료
+    //   [미정] freeOn: next 세 번 실패한 다음 차례에 무료로 출발 | third 세 번째 실패한 그 자리에서 그 눈만큼 출발 · doubleAgain: 더블로 나온 뒤 한 번 더 굴릴지
+    resort: { maxTurns: 3, freeOn: "next", doubleAgain: false },
+    airport: { allowStay: true },                         // 도착하면 턴 끝, 다음 차례에 출국(확정). [미정] allowStay: 안 타고 주사위를 굴려도 되는지
+    tax: { rate: .1 },                                    // [확정] 보관금이 없으면 보유 현금의 10% 를 내서 보관, 있으면 전액 환급
+    // [미정] 마카오: visit 구경만(돈이 오가지 않음) | bonus 예전 무료 주사위 보너스(reward 표)
+    macau: { mode: "visit", reward: { 2: 40, 3: 50, 4: 60, 5: 80, 6: 100, 7: 100, 8: 110, 9: 130, 10: 150, 11: 170, 12: 200 } },
+    dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
 
-    turnSeconds: 60, awaySeconds: 6,                      // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게
-    rounds: 30,                                           // TODO 미확정: 제한 라운드(방 만들 때 고름)
-    roundChoices: [15, 20, 30, 0],                        // 0 = 제한 없음
+    turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
+    modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
+    mode: "STANDARD",
     players: { min: 2, max: 4 },
   };
   if (typeof module === "object" && module.exports) module.exports = X;

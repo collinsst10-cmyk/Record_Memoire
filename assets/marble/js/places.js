@@ -6,13 +6,13 @@
  */
 (function (root) {
   const BRAND_SAFE = false;
-  // 색 그룹 = 컬러 독점 단위 (TODO: 색은 조정 가능)
+  // 색 그룹 = 컬러 독점 단위 · 구성과 색은 확정(2026-12-26 지시서 3절), 색은 읽기 쉽게 미세 조정 가능
   const GROUPS = {
-    a1: { name: "노랑", color: "#E3AE35" }, a2: { name: "주황", color: "#E67F43" },
-    b1: { name: "분홍", color: "#DD7FA6" }, b2: { name: "보라", color: "#8F72C9" },
-    c1: { name: "연두", color: "#84AB45" }, c2: { name: "밤색", color: "#A2714A" },
-    d1: { name: "하늘", color: "#4C9ADB" }, d2: { name: "남색", color: "#3A569F" },
-    nature: { name: "자연 관광지", color: "#1FA39B" }, premium: { name: "프리미엄 관광지", color: "#D4403E" },
+    a1: { name: "갈색", color: "#926443" }, a2: { name: "하늘색", color: "#55ACD8" },
+    b1: { name: "분홍색", color: "#D66C9E" }, b2: { name: "주황색", color: "#E99A43" },
+    c1: { name: "빨간색", color: "#D54A4A" }, c2: { name: "노란색", color: "#D9BA38" },
+    d1: { name: "초록색", color: "#42966A" }, d2: { name: "파란색", color: "#405AB3" },
+    nature: { name: "자연 관광지", color: "#1FA39B" }, premium: { name: "프리미엄 관광지", color: "#B8862B" },
   };
   const city = (group, name, en, mark) => ({ type: "city", group, name, en, mark });
   const PLACES = {
@@ -35,12 +35,12 @@
     "universal-studios": { type: "premium", group: "premium", name: "유니버설 스튜디오", short: "유니버설", en: "UNIVERSAL STUDIOS", mark: "회전하는 지구본", safe: { name: "스튜디오 파크", short: "스튜디오", en: "STUDIO PARK" } },
     disneyland: { type: "premium", group: "premium", name: "디즈니랜드", en: "DISNEYLAND", mark: "동화 속 성", safe: { name: "동화의 성", en: "FAIRYTALE PARK" } },
 
-    start: { type: "start", name: "진해", en: "START", mark: "벚꽃과 기차" },
+    start: { type: "start", name: "START", en: "START", mark: "벚꽃과 기차" },
     resort: { type: "resort", name: "리조트", en: "RESORT", mark: "고급 휴양지" },
     olympics: { type: "olympics", name: "올림픽", en: "OLYMPICS", mark: "경기장과 성화" },
     airport: { type: "airport", name: "인천국제공항", en: "AIRPORT", mark: "세계로 가는 비행기" },
-    casino: { type: "casino", name: "카지노", en: "CASINO", mark: "무료 주사위 놀이" },
-    tax: { type: "tax", name: "국세청", en: "TAX", mark: "보유 자산 세금" },
+    casino: { type: "casino", name: "마카오", en: "MACAU", mark: "황금빛 야경의 도시" },
+    tax: { type: "tax", name: "국세청", en: "TAX", mark: "세금과 연말정산" },
     chance: { type: "chance", name: "찬스카드", en: "CHANCE", mark: "무슨 일이 생길까" },
   };
   const get = (id) => { const p = PLACES[id]; return BRAND_SAFE && p.safe ? Object.assign({}, p, p.safe) : p; };

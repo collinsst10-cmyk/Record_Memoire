@@ -118,6 +118,9 @@
       if (q.k === "target") { const by = (a, d) => a.slice().sort((x, y) => d * (h.toll(s, y) - h.toll(s, x)))[0]; return { k: "target", t: by(q.tiles, 1), mine: q.mine ? by(q.mine, -1) : undefined }; }
       return null;
     }
+    // 보관한 카드를 쓸 수 있는지 · 쓰기(버린 더미로). use: resort · toll · acquire
+    const holds = (s, seat, use) => { const p = s.players[seat]; return !!p.card && (C.get(p.card).use || []).includes(use); };
+    function spend(s, seat) { const p = s.players[seat], id = p.card; toss(s, id); p.card = null; h.log(s, "usecard", { p: seat, id }); return id; }
     // 파산 · 나가기: 가진 카드와 고르던 카드를 버린 더미로
     function release(s, seat) { const p = s.players[seat], q = s.pend; if (p.card) { toss(s, p.card); p.card = null; } if (q && q.k === "keep" && seat === s.turn) { toss(s, q.card); s.pend = null; } }
     // 다른 사람이 나간 뒤에도 묻던 일을 이어 감
@@ -125,7 +128,7 @@
       const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive) next(s, q.x); return; }
       if (q.k === "target") { s.pend = null; play(s, { id: q.card, seat: s.turn, blocked: [] }); }
     }
-    return { FX, ACT, ready, open, draw, moves, fallback, release, resume };
+    return { FX, ACT, ready, open, draw, moves, fallback, release, resume, holds, spend };
   }
   const X = { make };
   if (node) module.exports = X;

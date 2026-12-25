@@ -1,0 +1,61 @@
+/* CREW MARBLE — 손맛 층: 단추 누르는 느낌 · 창과 화면 전환 · 작은 효과. 움직임은 js/feel.js 와 한 쌍. 규칙 · 배치는 건드리지 않음 */
+/* 1) 단추: 떠 있다가 → 꾹 눌려 들어가고 → 통 하고 돌아옴 */
+.bt, .roll, .ib, .row, .nm .kd, button.nm { position: relative; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform .16s cubic-bezier(.3, 1.7, .5, 1), box-shadow .16s, filter .16s; }
+.bt, .roll, .ib { overflow: hidden; }
+@media (hover: hover) { .bt:hover:not(:disabled), .ib:hover { transform: translateY(-2px); filter: brightness(1.04); } .roll:hover { filter: brightness(1.05); } }
+.bt.is-down, .bt:active:not(:disabled) { transform: translateY(4px) scale(.975); transition-duration: .05s; filter: brightness(.96); box-shadow: inset 0 0 0 1.5px #c9b88c, inset 0 3px 6px #0c223f2e, 0 0 0 #0000; }
+.bt--go.is-down, .bt--go:active:not(:disabled) { box-shadow: inset 0 0 0 1.5px #a96d0c, inset 0 4px 7px #7a4d0066, 0 0 0 #0000; }
+.roll.is-down, .roll:active { transform: translateY(6px) scale(.97); transition-duration: .05s; animation: none; }
+.ib.is-down, .ib:active { transform: scale(.88); transition-duration: .05s; }
+.row.is-down, label.row:active, button.row:active, .nm .kd:active, button.nm:active { transform: scale(.975); transition-duration: .05s; filter: brightness(.96); }
+.bt:disabled { filter: grayscale(.5); opacity: .6; }
+.bt.is-pop, .roll.is-pop { animation: btpop .32s cubic-bezier(.3, 1.8, .5, 1); } @keyframes btpop { 0% { transform: translateY(4px) scale(.96); } 60% { transform: translateY(-2px) scale(1.03); } }
+/* 누른 자리에서 번지는 물결 */
+.rip { position: absolute; left: var(--x); top: var(--y); width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: radial-gradient(circle, #fff 0, #fffc 30%, #fff0 70%); pointer-events: none; animation: rip .5s ease-out forwards; mix-blend-mode: soft-light; } @keyframes rip { from { transform: scale(0); opacity: .95; } to { transform: scale(1); opacity: 0; } }
+/* 주요 단추에 가끔 지나가는 윤 */
+.bt--go::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, #fff0 40%, #fff9 50%, #fff0 60%); background-size: 250% 100%; background-position: 130% 0; animation: sheen 3.6s ease-in-out infinite; pointer-events: none; } @keyframes sheen { 0%, 62% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
+.bt--go:disabled::after { display: none; }
+
+/* 2) 창: 뒤가 어두워지며 통 하고 열리고, 닫힐 때는 작아지며 사라짐 */
+#layer { animation: veil .22s both; } @keyframes veil { from { background-color: #12305500; } }
+#layer > * { animation: open .34s cubic-bezier(.25, 1.45, .45, 1) both; } @keyframes open { from { opacity: 0; transform: translateY(26px) scale(.9); } 60% { opacity: 1; } }
+#layer > .fete { animation: none; }
+#layer.is-out { pointer-events: none; animation: veilout .19s both; } #layer.is-out > * { animation: shut .19s ease-in both; } #layer.is-out > .fete { display: none; }
+@keyframes shut { to { opacity: 0; transform: translateY(14px) scale(.93); } } @keyframes veilout { from { background-color: #12305533; } to { background-color: #12305500; } }
+/* 창 안의 줄 · 단추는 차례로 */
+#layer .deed footer .bt, #layer .cs .bt, #layer .set .bt, #layer .end .bt { animation: rise .3s .12s both; } #layer .cs .bt + .bt, #layer .deed footer .bt + .bt { animation-delay: .18s; }
+@keyframes rise { from { opacity: 0; translate: 0 10px; } }
+
+/* 3) 화면 전환: 첫 화면 ↔ 게임판 */
+#home:not([hidden]) > * { animation: homein .45s cubic-bezier(.2, .9, .3, 1) both; } @keyframes homein { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+#hud.is-in .pl { animation: plin .5s cubic-bezier(.25, 1.4, .45, 1) both; } #hud.is-in .pl:nth-child(2) { animation-delay: .07s; } #hud.is-in .pl:nth-child(3) { animation-delay: .14s; } #hud.is-in .pl:nth-child(4) { animation-delay: .21s; }
+@keyframes plin { from { opacity: 0; scale: .7; } }
+#hud.is-in #top { animation: rise .4s .2s both; }
+.wipe { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff0 0, #fff0 var(--r, 0%), #fffdf2 calc(var(--r, 0%) + 12%), #bfe3fb 100%); animation: wipe .7s cubic-bezier(.5, 0, .2, 1) forwards; } @property --r { syntax: "<percentage>"; inherits: false; initial-value: 0%; } @keyframes wipe { from { --r: -12%; } to { --r: 120%; opacity: 1; } }
+
+/* 4) 작은 효과: 돈이 바뀌면 숫자가 튐 · 주사위 합 · 띠 · 굴리기 단추 등장 */
+.pl strong.is-up { animation: cashup .5s cubic-bezier(.3, 1.8, .5, 1); color: #1d8a55; } .pl strong.is-dn { animation: cashdn .45s; color: #c4452f; }
+@keyframes cashup { 40% { scale: 1.28; } } @keyframes cashdn { 20% { translate: -3px 0; } 40% { translate: 3px 0; scale: .92; } 60% { translate: -2px 0; } 80% { translate: 2px 0; } }
+#mid .roll, #mid .gg, #mid .tn { animation: midin .34s cubic-bezier(.25, 1.5, .45, 1) both; } @keyframes midin { from { opacity: 0; transform: translateY(14px) scale(.85); } }
+#mid .sum { animation: sumin .42s cubic-bezier(.2, 1.9, .4, 1) both; } @keyframes sumin { from { opacity: 0; scale: 2.2; } }
+.ban { animation: banin .36s cubic-bezier(.2, 1.3, .4, 1) both; } @keyframes banin { from { opacity: 0; clip-path: inset(0 50%); letter-spacing: .3em; } to { clip-path: inset(0 0); } }
+#bar:not([hidden]) { animation: rise .3s both; }
+@media (prefers-reduced-motion: reduce) { .rip, .wipe, .bt--go::after { display: none; } }
+
+/* 5) VICTORY ALERT(js/alert.js): 위 가운데 작은 알림 + 새로 생긴 순간의 큰 띠 */
+#valert { position: absolute; left: 50%; top: calc(var(--st) + 10px); translate: -50% 0; display: grid; gap: 4px; justify-items: center; pointer-events: none; }
+#valert p { margin: 0; display: flex; align-items: center; gap: .5em; padding: .22em .9em .26em .3em; border-radius: 99px; font-size: .86em; font-weight: 700; color: #fff; white-space: nowrap; background: linear-gradient(#d8483a, #a8261f); box-shadow: 0 0 0 2px #fff, 0 4px 10px #0c223f66; animation: vpulse 1.2s ease-in-out infinite; }
+#valert p b { padding: .1em .7em; border-radius: 99px; background: var(--c); box-shadow: inset 0 0 0 1.5px #ffffff88; } @keyframes vpulse { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #e2493a55, 0 4px 10px #0c223f66; } }
+.valert { position: fixed; z-index: 31; left: 0; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: .1em; padding: .5em 1em .6em; color: #fff; text-align: center; pointer-events: none; background: linear-gradient(90deg, #a8261f00, #a8261fee 20% 80%, #a8261f00); animation: valert 2.3s both; text-shadow: 0 2px 4px #4a0d0a; }
+.valert::before, .valert::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ffd04a00, #ffd04a 20% 80%, #ffd04a00); } .valert::before { top: 0; } .valert::after { bottom: 0; }
+.valert small { font-size: clamp(12px, 2.4vh, 20px); font-weight: 700; letter-spacing: .5em; color: #ffe27a; } .valert b { font-size: clamp(22px, 5.4vh, 48px); font-weight: 700; line-height: 1.1; } .valert b::after { content: ""; display: block; } .valert span { font-size: clamp(14px, 3vh, 26px); font-weight: 600; }
+@keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 12% { opacity: 1; clip-path: inset(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-height: 520px) { #valert { top: 4px; } #valert p { font-size: .78em; } }
+/* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
+.end__m { margin: -.35em 0 0; font-size: .82em; font-weight: 600; color: #6b7a92; text-align: center; }
+.end__r .end__n { margin-left: auto; display: flex; gap: .4em; text-decoration: none; font-size: .74em; font-weight: 600; color: #5b6b85; white-space: nowrap; } .end__r .end__n + span { margin-left: .9em; min-width: 5.2em; text-align: right; }
+.end__n span { margin: 0; padding: .15em .6em; border-radius: 99px; background: #eef2f8; } .end__n b { color: var(--navy); } .end__n .is-lm { background: #fff1c4; color: #8a5a06; }
+/* 두 손가락 확대: 판은 브라우저 확대 대신 직접 받음 · 확대 중에는 가운데 단추를 흐리게 */
+#board { touch-action: none; }
+#zreset { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: auto; padding: .45em 1.1em; border-radius: 99px; font: 700 clamp(13px, calc(var(--u) * .3), 17px) / 1.2 inherit; color: #fff; background: #1f3a5fe6; box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; pointer-events: auto; z-index: 3; }
+#zreset[hidden] { display: none; }

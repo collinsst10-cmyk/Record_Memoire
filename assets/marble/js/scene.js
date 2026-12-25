@@ -14,7 +14,7 @@
   });
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];
-  const font = (px, w = 700) => `${w} ${px}px Paperlogy, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+  const FACE = getComputedStyle(document.documentElement).getPropertyValue("--face").trim() || "sans-serif", font = (px, w = 700) => `${w} ${px}px ${FACE}`; // 글꼴은 marble.css 의 --face 한 곳
   const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { console.warn("그림 없음", src); ok(null); }; im.src = src; });
   const ease = (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -28,7 +28,7 @@
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       A.SEATS.forEach((s, i) => { list["t:" + i + "f"] = A.token(i, false); list["t:" + i + "b"] = A.token(i, true); });
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -60,63 +60,62 @@
     /* ---------- 바닥 ---------- */
     const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 3.35 : lv === 4 ? 2.45 : 1.9);
     const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
+    // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
+    // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
+    const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
+    const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
+    const shown = (t) => { if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
+    const bldAt = (t) => at(t, 0, .2), BUP = 1.45; // 미니어처가 없는 도시의 건물은 칸 가운데에 크게
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
+      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥 전체가 주인 색, 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
       T.forEach((t) => {
-        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], hw = t.w / 2 - .05, e = DEEP / 2 - .05;
-        if (grp) {
-          q.fillStyle = grp.color; q.globalAlpha = .13; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1;
-          quad(q, t, -hw, hw, -e, -e + .5); q.fill(); q.fillStyle = "rgba(255,255,255,.35)"; quad(q, t, -hw, hw, -e + .5, -e + .53); q.fill();
-          if (o) { // 주인: 칸 전체 옅은 색 + 안쪽 굵은 테두리
-            q.fillStyle = A.SEATS[o.o].color; q.globalAlpha = .3; quad(q, t, -hw, hw, -e + .53, e); q.fill(); q.globalAlpha = 1;
-            q.strokeStyle = A.SEATS[o.o].color; q.lineWidth = Math.max(2, U * .055); q.lineJoin = "round"; quad(q, t, -hw + .05, hw - .05, -e + .56, e - .05); q.stroke();
-          }
-        } else if (!t.corner) { q.fillStyle = p.type === "chance" ? "#f2c94c" : p.type === "tax" ? "#b9b3a4" : "#a72c44"; q.globalAlpha = .16; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1; }
+        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
+        // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
+        const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
+        if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
+        else { const c = o && A.SEATS[o.o].color; if (c) paint(-e + BAND, e, mix(c, "#ffffff", .1), mix(c, "#ffffff", .38)); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
-      T.forEach((t) => { const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
-      if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...at(t, .16, -.2), BSPAN[o.lv]); });
+      T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
+      if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv] * BUP); });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
     const BSPAN = [0, 1.05, 1.15, 1.2];
     const money = (n) => (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
-    function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2; let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
-      const [x, y0] = pt(...at(t, 0, t.corner ? -.78 : -.66)), words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
-      q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; q.font = font(fs, 700);
-      if (!big && !t.corner) { // 작은 화면: 이웃 이름표와 겹치지 않게 한 줄(주인 색 바탕 + 통행료)
-        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 ? f * 1.5 : 0), l = x - full / 2;
-        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = "#ffffffc0"; q.lineWidth = .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
-        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } return;
-      }
-      const nw = q.measureText(words).width, room = U * (t.corner ? 2.2 : 1.42); if (nw > room) fs = Math.max(8.5, fs * room / nw); q.font = font(fs, 700); const w0 = q.measureText(words).width, y = own ? y0 - fs * .55 : y0;
-      q.strokeStyle = edge; q.lineWidth = fs * .32; q.strokeText(words, x, y); q.fillStyle = "#fff"; q.fillText(words, x, y);
-      let ew = 0;
-      if (own) { const f2 = fs * (big ? .95 : 1), txt = money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
-      if (x2) { const f = fs * .92, bx = x + w0 / 2 + f * .75, by = y - f * .75; q.font = font(f, 800); q.fillStyle = "#d4403e"; pill(q, bx, by, f * 1.9, f * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by + .5); }
+    // 칸 바닥에 눕힌 글자: 판에 인쇄한 것처럼 칸의 방향 · 기울기를 따라감(화면에 띄운 이름표가 아님). 단위 1 = 판의 1/100칸
+    function plane(q, t, al, aw, draw) {
+      const [ox, oy] = pt(...at(t, al, aw)), [ax, ay] = pt(...at(t, al + 1, aw)), [bx, by] = pt(...at(t, al, aw + 1)); let xx = ax - ox, xy = ay - oy, yx = bx - ox, yy = by - oy;
+      if (xx < 0) { xx = -xx; xy = -xy; } if (xx * yy - xy * yx < 0) { yx = -yx; yy = -yy; } // 글자가 왼쪽에서 오른쪽으로, 뒤집히지 않게
+      q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
     }
-    const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    const BAND = .58, NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; // 판 위에서만 쓰는 짧은 이름
+    // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
+    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
+    function label(q, t) {
+      const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
+      if (p.type !== "chance") {
+        const s = NAME[t.id] || p.name, n = [...s].length;
+        if (t.corner) plane(q, t, 0, -e + .27, (q) => { q.fillStyle = "#1f3f73"; q.fillRect(-DEEP * 50 + 3.5, -27, DEEP * 100 - 7, 54); ink(q, s, 1, 39); });
+        else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
+      }
+      if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
+    }
+    const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
     /* ---------- 매 장면 ---------- */
     function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
-      aurora(q, x, y, s, now) { // 밤하늘 한 조각 + 천천히 흐르는 오로라 커튼
-        const r = s * .47, yy = y - s * .3; q.save(); q.beginPath(); q.ellipse(x, yy, r * .92, r, 0, 0, 7); q.clip();
-        let gr = q.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, "rgba(12,28,66,.96)"); gr.addColorStop(.6, "rgba(16,38,84,.8)"); gr.addColorStop(1, "rgba(20,48,96,0)"); q.fillStyle = gr; q.fillRect(x - r, yy - r, r * 2, r * 2);
-        q.fillStyle = "#fff"; for (let i = 0; i < 16; i++) { q.globalAlpha = .25 + .5 * Math.abs(Math.sin(now / 900 + i)); q.fillRect(x + (seeded(i, 1) - .5) * r * 1.5, yy - r * .8 + seeded(i, 2) * r, 1.2, 1.2); }
-        q.globalCompositeOperation = "lighter"; const N = 26;
-        [["60,255,170", 0, 1], ["90,220,255", 1.9, .75], ["190,120,255", 3.7, .6]].forEach(([c, ph, am]) => {
-          for (let i = 0; i < N; i++) {
-            const u = i / (N - 1), t = now / 2600, wv = Math.sin(u * 5 + t + ph) * .16 + Math.sin(u * 11 - t * 1.4 + ph) * .05, bx = x + (u - .5) * r * 1.7, by = yy - r * .2 + wv * r - ph * r * .05, h = r * (.42 + .2 * Math.sin(u * 8 + t * 2 + ph)), a = am * .6 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(u * 14 + t * 3 + ph));
-            if (a <= 0) continue; const l = q.createLinearGradient(0, by, 0, by - h); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(.14, `rgba(${c},${a})`); l.addColorStop(1, `rgba(${c},0)`); q.fillStyle = l; q.fillRect(bx, by - h, r * 1.7 / N * 1.9, h);
-          }
-        }); q.restore();
+      aurora(q, x, y, s, now) { // 봉우리 뒤에서 일렁이는 오로라 그림: 세로로 잘게 나눠 물결처럼 오르내리고 빛줄기가 번갈아 밝아짐
+        const im = img.aurora; if (!im) return; const t = now / 1500, w = s * .92, h = w * im.height / im.width, n = 48, sw = im.width / n, dw = w / n, x0 = x - w / 2, y0 = y - s * .36 - h * .62; q.save();
+        for (let i = 0; i < n; i++) { const u = i / n; q.globalAlpha = .8 + .2 * Math.sin(u * 9 - t * 1.3); const k = 1 + .07 * Math.sin(u * 7 + t); q.drawImage(im, i * sw, 0, sw, im.height, x0 + i * dw, y0 + h * (1 - k) + Math.sin(u * 5.5 - t) * h * .045, dw + .4, h * k); }
+        q.restore();
       },
     };
     const FXF = { // 미니어처 앞
@@ -132,12 +131,22 @@
     };
     function drawMini(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t, lv), [px, py] = pt(x, y), s = span * U;
+      if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
+        if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
+        q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
+      }
+      if (!shown(t)) {
+        if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv] * BUP, { z: d }); }
+        if (o && !lv) flag(q, ...pt(...at(t, 0, .22)), A.SEATS[o.o].color, now);
+        if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
+        if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
+        return;
+      }
       if (lv === 4) { const r = U * .62; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = "#e8b93c"; q.lineWidth = U * .06; q.shadowColor = "#ffd65a"; q.shadowBlur = (8 + 5 * Math.sin(now / 500)) * dpr; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.restore(); }
       if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
-      if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; stand(q, bld(t.id, lv, o.o), ...at(t, .16, -.2), BSPAN[lv], { z: d }); }
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
         if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
@@ -152,7 +161,7 @@
       if (cur && !v.moving) { const yy = py - U * 1.12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
-    const INNER = H - DEEP;
+    const INNER = H - DEEP - .35;
     function sea(q, now) {
       if (still) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       for (let i = 0; i < 3; i++) { const u = ((now / 46000 + i / 3) % 1) * 2.6 - 1.3, [x, y] = pt(u * INNER * 1.2, (seeded(i, 5) - .5) * INNER * 1.3 - u * INNER * .4), r = U * (2.1 + i * .5), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(16,52,104,.17)"); gr.addColorStop(1, "rgba(16,52,104,0)"); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1, .5); q.translate(-x, -y); q.fillRect(x - r, y - r, r * 2, r * 2); q.restore(); }
@@ -205,11 +214,11 @@
 
     /* ---------- 주사위 ---------- */
     function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
-    function drawDice(now) { const s = U * 1.75; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${.32 - d.h * .05})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * (.34 - d.h * .03), s * .17, 0, 0, 7); g.fill(); dieAt(d.f, d.x, d.y - d.h * U, s); }); }
+    function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${.32 - d.h * .05})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * (.34 - d.h * .03), s * .17, 0, 0, 7); g.fill(); dieAt(d.f, d.x, d.y - d.h * U, s); }); }
     async function dice(d) {
-      const c = pt(0, 0), from = [cx, cy + U * 3.4]; let i0 = Math.floor(Math.random() * 12), i1 = i0 + 5;
+      const c = pt(0, 0), from = [cx, cy + U * 3.4]; let i0 = Math.floor(Math.random() * 24), i1 = i0 + 9;
       const to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]];
-      await tween(1000, (u) => { diceAt = d.map((v, k) => { const e = 1 - Math.pow(1 - u, 2.2), b = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 2.4, f = u > .93 ? v - 1 : 6 + Math.floor((k ? i1 : i0) + u * (1.6 - u) * 26) % 12; return { x: from[0] + (to[k][0] - from[0]) * e, y: from[1] + (to[k][1] - from[1]) * e, h: b, f }; }); });
+      await tween(1000, (u) => { diceAt = d.map((v, k) => { const e = 1 - Math.pow(1 - u, 2.2), b = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 2.4, f = u > .93 ? v - 1 : 6 + Math.floor((k ? i1 : i0) + u * (1.6 - u) * 40) % 24; return { x: from[0] + (to[k][0] - from[0]) * e, y: from[1] + (to[k][1] - from[1]) * e, h: b, f }; }); });
       await tween(420, () => {});
     }
     const clearDice = () => { diceAt = null; ask(); };
@@ -228,18 +237,42 @@
 
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
     /* ---------- 크기 · 누르기 ---------- */
+    const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     // pad: 화면 가장자리에서 비워 둘 px { l, r, t, b }
     function resize(pad = {}) {
       const r = cv.getBoundingClientRect(); if (!r.width) return; W = r.width; HH = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
-      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U = Math.min(w / 18.75, h / 12.35);
-      cx = l + w / 2; cy = t + h / 2 + U * .16; for (const k in small) delete small[k]; dirty = true; ask();
+      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U0 = Math.min(w / 18.75, h / 12.35);
+      cx0 = l + w / 2; cy0 = t + h / 2 + U0 * .16; applyView();
+    }
+    /* 두 손가락 확대 · 끌어 옮기기(휴대폰에서 칸을 크게 보기). 확대 값은 저장하지 않고, 「전체 보기」로 돌아옴 */
+    let U0 = 1, cx0 = 0, cy0 = 0, zoom = 1, pan = [0, 0];
+    function applyView(keep) {
+      zoom = Math.max(1, Math.min(2.4, zoom)); const mx = (zoom - 1) * W * .55, my = (zoom - 1) * HH * .6; pan = [Math.max(-mx, Math.min(mx, pan[0])), Math.max(-my, Math.min(my, pan[1]))];
+      U = U0 * zoom; cx = cx0 + pan[0]; cy = cy0 + pan[1]; if (!keep || Object.keys(small).length > 400) for (const k in small) delete small[k];
+      dirty = true; ask(); cv.dispatchEvent(new CustomEvent("cm:zoom", { detail: zoom }));
+    }
+    function zoomAt(z, x, y) { z = Math.round(Math.max(1, Math.min(2.4, z)) * 20) / 20; const k = z / zoom; pan = [x - cx0 - (x - cx) * k, y - cy0 - (y - cy) * k]; zoom = z; applyView(true); }
+    const resetView = () => { zoom = 1; pan = [0, 0]; applyView(); };
+    {
+      const pts = new Map(); let g0 = null, moved = false;
+      const mid = () => { const [a, b] = [...pts.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) }; };
+      cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, xy(e)); moved = false; if (pts.size === 2) g0 = { ...mid(), z: zoom }; else if (pts.size === 1) g0 = { p: xy(e), pan: [...pan] }; });
+      cv.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, xy(e));
+        if (pts.size === 2 && g0 && g0.d) { const m = mid(); moved = true; zoomAt(g0.z * m.d / g0.d, m.x, m.y); }
+        else if (pts.size === 1 && zoom > 1 && g0 && g0.p) { const p = xy(e), dx = p[0] - g0.p[0], dy = p[1] - g0.p[1]; if (moved || Math.hypot(dx, dy) > 8) { moved = true; pan = [g0.pan[0] + dx, g0.pan[1] + dy]; applyView(true); } }
+      });
+      const up = (e) => { pts.delete(e.pointerId); g0 = pts.size === 1 ? { p: [...pts.values()][0], pan: [...pan] } : null; if (!pts.size && moved) { for (const k in small) delete small[k]; dirty = true; ask(); setTimeout(() => { moved = false; }, 0); } };
+      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+      cv.addEventListener("click", (e) => { if (moved) e.stopImmediatePropagation(); }, true);
+      cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), ...xy(e)); if (zoom === 1) resetView(); }, { passive: false });
+      cv.addEventListener("cm:reset", resetView);
     }
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
-    const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) onTile(i, !!picks && picks.includes(i)); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
     return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
-      pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
+      pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
   CM.money = (n) => (Math.abs(n) >= 10000 ? `${Math.floor(n / 10000)}억${n % 10000 ? " " + (n % 10000).toLocaleString("ko-KR") + "만" : ""}` : n.toLocaleString("ko-KR") + "만");

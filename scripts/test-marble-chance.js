@@ -3,7 +3,7 @@ const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), C = require(D + "chance.js"), G = require(D + "engine.js");
 let n = 0; const ok = (name, f) => { try { f(); } catch (e) { console.error("실패: " + name); throw e; } n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }, NOW = 1000;
-const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), rounds: 0, deck: "draft" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; return s; };
+const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED", deck: "draft" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; return s; };
 const seat = (s) => G.actor(s), go = (s, m, r) => G.apply(s, seat(s), m, { rnd: r || G.rng(1), now: NOW });
 const put = (s, o, id, lv = 0) => { s.own[B.at[id]] = { o, lv }; };
 const total = (s) => s.deck.draw.length + s.deck.used.length + s.players.filter((p) => p.card).length + (s.pend && s.pend.k === "keep" ? 1 : 0);
@@ -66,8 +66,8 @@ ok("고르거나 사려는 중에 다른 사람이 나가도 이어짐", () => {
 });
 ok("아무 수나 두어도 카드 수가 변하지 않고 멈추지 않음", () => {
   for (let seed = 1; seed <= 8; seed++) {
-    const r = G.rng(seed); let s = G.create({ players: [{}, {}, {}], rounds: 30, deck: "draft" }, r, 0), k = 0; const all = total(s);
-    while (s.phase !== "end") { A.ok(++k < 4000); const mv = G.chanceMoves(s), q = s.pend; let m = mv ? mv[Math.floor(r() * mv.length)] : G.fallback(s); if (q && q.lv) m = { k: q.k, lv: q.lv.filter((x) => x.cost <= s.players[s.turn].cash).pop().lv }; s = G.apply(s, G.actor(s), m, { rnd: r, now: 0 }); A.equal(total(s), all); s.players.forEach((p) => A.ok(p.cash >= 0)); }
+    const r = G.rng(seed); let s = G.create({ players: [{}, {}, {}], mode: "STANDARD", deck: "draft" }, r, 0), k = 0; const all = total(s);
+    while (s.phase !== "end") { A.ok(++k < 4000); const mv = G.chanceMoves(s), q = s.pend; let m = mv ? mv[Math.floor(r() * mv.length)] : G.fallback(s); if (q && q.lv) m = { k: q.k, lv: q.lv.filter((x) => x.cost <= s.players[s.turn].cash).pop().lv }; s = G.apply(s, G.actor(s), m, { rnd: r, now: k * 9000 }); A.equal(total(s), all); s.players.forEach((p) => A.ok(p.cash >= 0)); }
   }
 });
 console.log(`CREW MARBLE 찬스카드 시험 ${n}개 통과`);
