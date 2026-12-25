@@ -104,8 +104,8 @@ ok("주사위 컨트롤: 30% 보정 확률 · 더블 확률 · 잘못된 목표"
   [1, 13, 2.5, "7", NaN].forEach((aim) => A.throws(() => go(game(), { k: "roll", aim }))); const s = go(game(), { k: "roll", aim: 9 }, (() => { const v = [.1, .5]; return () => (v.length ? v.shift() : .5); })()); const e = s.log.find((x) => x.k === "dice"); A.equal(e.hit, true); A.equal(e.d[0] + e.d[1], 9);
 });
 ok("더블 추가 턴 · 3연속 더블은 리조트", () => {
-  let s = game(); s.players[0].pos = 6; put(s, 0, "singapore", 4); s = go(s, { k: "roll" }, dice(1, 1)); A.equal(s.turn, 0); A.equal(s.phase, "roll");
-  s.dbl = 2; s = go(s, { k: "roll" }, dice(5, 5)); A.equal(s.players[0].pos, 10); A.equal(s.turn, 1);
+  let s = game(); s.players[0].pos = B.at.singapore - 2; put(s, 0, "singapore", 4); s = go(s, { k: "roll" }, dice(1, 1)); A.equal(s.turn, 0); A.equal(s.phase, "roll");
+  s.dbl = 2; s = go(s, { k: "roll" }, dice(5, 5)); A.equal(s.players[0].pos, B.at.resort); A.equal(s.turn, 1);
 });
 ok("부족하면 매각 · 다 팔아도 부족하면 파산 · 승리", () => {
   let s = game(3); s.players[0].cash = 50; put(s, 0, "rome"); put(s, 1, "berlin", 1); s = at(s, "berlin"); A.equal(s.pend.k, "debt"); A.throws(() => go(s, { k: "debt", tiles: [] }));

@@ -13,7 +13,7 @@
     b1: { name: "분홍색", color: "#D66C9E" }, b2: { name: "주황색", color: "#E99A43" },
     c1: { name: "빨간색", color: "#D54A4A" }, c2: { name: "노란색", color: "#D9BA38" },
     d1: { name: "초록색", color: "#42966A" }, d2: { name: "파란색", color: "#405AB3" },
-    nature: { name: "자연 관광지", color: "#1FA39B" }, premium: { name: "프리미엄 관광지", color: "#B8862B" },
+    nature: { name: "자연 관광지", color: "#0891A0" }, premium: { name: "프리미엄 관광지", color: "#7B52B8" },
   };
   const city = (group, name, en, mark) => ({ type: "city", group, name, en, mark });
   const PLACES = {

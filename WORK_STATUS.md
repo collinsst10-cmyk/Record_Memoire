@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-ground-fit-1798241682 | **v7.4.15** CREW MARBLE 땅 · 건물 · 말 · 물건이 바닥판과 어우러지게: `scene.js`(yard · plot · landKey) · `assets.js`(cut · lawn) · 새 그림 `buildings/cut-*.webp` · `board/lawn.webp` | main 3d34b31 | scene.js 를 고치는 PR | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-ground-fit.md |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-ground-fit-1798241682 | **v7.4.15** CREW MARBLE 땅 · 건물 · 말 · 물건이 바닥판과 어우러지게 · 관광지 칸 구분 · 같은 색 도시 연이어(`board.js` 칸 순서, 상태 v6): `scene.js`(yard · plot · landKey) · `assets.js`(cut · lawn) · 새 그림 `buildings/cut-*.webp` · `board/lawn.webp` | main 3d34b31 | scene.js 를 고치는 PR | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-ground-fit.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-4j0uup | **v7.4.14** CREW MARBLE 상태 알림 다시 만들기 · 원화 지폐 뭉치 · 국세청 더미: 새 `pop.js` `pop.css` `effects/cash*.webp` · `app.js`(EV 문구) · `scene.js`(heap) | 3d34b31 | 레벨 업 · 월급 줄은 #311 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | 병합 · 배포 (PR #311, 사용자 2026-12-26 「배포해」) | claude/marble-levelup-179824085530557 | **v7.4.12** CREW MARBLE 레벨 업 장면: 상자 창(`.lu`)을 없애고 `js/levelup.js` · `css/levelup.css` 로 · 차례인 말 위 표시를 보석으로(`scene.js` gem) | bde24b1 | 없음 | 실제 휴대폰 확인 전. 설명은 `assets/marble/README.md` 「레벨 업 장면」 |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-gmb4ki | CREW MARBLE 선공 카드 고르기(v7.4.11): `order.js` · 새 `draw.js` `draw.css` · `app.js`(onState · startLocal · onRoom) · `lobby.js`(주사위 대결 삭제) · `functions/marble/room.js`(draw · pick) | fcf830b | `engine.js` 는 begin 기록 한 줄만(밸런스 스레드와 겹침 주의) | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-draw.md |

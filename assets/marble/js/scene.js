@@ -92,14 +92,29 @@
     let bare = -1; // 쾅 떨어지는 동안(js/slam.js) 비워 둘 칸
     const shown = (t) => { if (bare === t.i) return false; if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     // 산 칸의 마당: 칸 가장자리는 주인 색, 그 안에 가는 돌 테두리를 두르고 땅을 앉힘. 토지 · 작은 건물 · 랜드마크가 모두 같은 자리 · 같은 모서리를 씀
-    function yard(q, t, lawn) {
+    function yard(q, t, lawn, rim) {
       const w = PLOT.w * 100, h = PLOT.d * 100, c = DEEP / 2 - .035 - PLOT.inset - PLOT.d / 2;
       plane(q, t, 0, c, (q) => {
         const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -h / 2 - g, w + g * 2, h + g * 2, r); };
-        q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill();
+        q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = rim; box(2.2, 9); q.fill();
         if (lawn && img.lawn) { q.save(); box(0, 7); q.clip(); q.drawImage(img.lawn, -w / 2, -h / 2, w, h); q.restore(); }
       });
     }
+    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 바닥 전체가 물들고 무늬가 새겨짐 + 이름 띠에 금줄. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
+    const SIGHT = { nature: ["#8fdccb", "#d9f5ec", "#12776f"], premium: ["#c9b3f0", "#efe6fd", "#5b3a99"] };
+    function sight(q, t, type, owned) {
+      const [c0, c1, line] = SIGHT[type], w = (t.w - .07) * 100, b = BAND * 100, h = (DEEP - .07) * 100 - b;
+      if (!owned) plane(q, t, 0, BAND / 2, (q) => {
+        q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); const g = q.createRadialGradient(0, 0, 10, 0, 0, h * .62); g.addColorStop(0, c1); g.addColorStop(1, c0);
+        q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = g; q.fillRect(-w / 2, -h / 2, w, h); q.restore();
+        q.strokeStyle = "#d9a53a"; q.lineWidth = 2.8; q.beginPath(); q.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 6); q.stroke(); q.fillStyle = line; q.globalAlpha = .8; MARKS[type](q);
+      });
+      plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
+    }
+    const MARKS = {
+      nature(q) { q.beginPath(); q.moveTo(-32, 20); q.lineTo(-9, -20); q.lineTo(4, 2); q.lineTo(13, -10); q.lineTo(32, 20); q.closePath(); q.fill(); q.fillStyle = "#fff"; q.globalAlpha = .95; q.beginPath(); q.moveTo(-9, -20); q.lineTo(-17, -6); q.lineTo(-11, -9); q.lineTo(-7, -4); q.lineTo(-2, -8); q.closePath(); q.fill(); },
+      premium(q) { q.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 12 : 28; q.lineTo(Math.cos(a) * r, Math.sin(a) * r); } q.closePath(); q.fill(); },
+    };
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
@@ -117,19 +132,20 @@
           paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0, SIGHT[p.type] ? "#e8b84a" : "#f3ead6"); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); if (SIGHT[p.type]) sight(q, t, p.type, !!o); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t) || bare === t.i) return; if (o.lv) for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
-    /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 나란히 섬(앞에서 뒤로 에어비앤비 · 부티크 · 그랜드 — 뒤가 높아 서로 가리지 않음).
+    /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 삼각형으로 섬(앞줄에 에어비앤비 · 부티크 나란히, 뒤 가운데에 그랜드 — 세로 한 줄로 되돌리지 말 것, 사용자 「세로로 표현하는 방법 밖에 없나」).
        4 = 랜드마크: 작은 건물이 사라지고(raze) 도시 미니어처가 등장. 단계를 건너뛰어 지어도 그 단계까지 모두 섬 */
-    const SMALL = [[0, -.1, .98], [0, .31, .98], [0, .71, 1.06]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
+    const SMALL = [[-.2, -.08, .88], [.22, .06, .88], [0, .56, 1.2]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
     function smalls(q, t, o, n, now) {
       const t0 = pulse[t.i], rz = razing[t.i];
-      for (let k = n - 1; k >= 0; k--) { const [al, aw, sp] = SMALL[k], w = sway(t.i, now - k * 45); let z = 0, sx = 1 - w * .5, sy = 1 + w;
+      for (const k of SMALL.map((v, k) => [pt(...at(t, v[0], v[1]))[1], k]).slice(0, n).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { // 화면 뒤쪽부터
+        const [al, aw, sp] = SMALL[k], w = sway(t.i, now - k * 45); let z = 0, sx = 1 - w * .5, sy = 1 + w;
         if (rz) { const u = Math.min(1, Math.max(0, (now - rz.t0 - (n - 1 - k) * rz.gap) / rz.ms)); if (u >= 1) continue; sx = 1 + .25 * Math.sin(u * Math.PI) - u * u; sy = 1 + .2 * Math.sin(u * Math.PI) - u * u; }
         else if (t0 && k >= (grow[t.i] || 0)) { const u = (now - t0 - (k - (grow[t.i] || 0)) * 150) / 380; if (u < 0) continue; if (u < 1) z = 1.5 * (1 - u * u); else if (u < 1.6) { const v = (u - 1) / .6; sy = 1 - .22 * Math.sin(v * Math.PI) * (1 - v); sx = 1 + .14 * Math.sin(v * Math.PI) * (1 - v); } }
         stand(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, { z, sx, sy, anchor: A.BUILD_ANCHOR }); }
