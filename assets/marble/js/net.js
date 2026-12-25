@@ -12,7 +12,7 @@
 
   function saved() { const s = read(KEY); return s && s.v === 1 && s.phase !== "end" ? s : null; }
   function local(o) {
-    let s = o.resume ? saved() : G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false }, G.rng(seed()), Date.now());
     const keep = () => localStorage.setItem(KEY, JSON.stringify(s)); keep();
     setTimeout(() => o.onState(s, null), 0);
     return { mine: null, now: () => Date.now(), async send(m) { s = G.apply(s, m.k === "quit" ? m.seat : s.turn, m, { rnd: G.rng(seed()), now: Date.now() }); keep(); o.onState(s, null); }, leave() { }, close() { } };

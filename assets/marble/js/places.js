@@ -1,6 +1,7 @@
 /**
  * CREW MARBLE — 도시 · 관광지 · 특수 칸 자료(이름 · 랜드마크 · 색 그룹)
  * type: city 일반 도시 | nature 자연 관광지 | premium 프리미엄 관광지 | 그 밖은 특수 칸
+ * short: 작은 화면 게임판에 쓰는 짧은 이름
  * 브랜드 이름: BRAND_SAFE 를 true 로 바꾸면 safe 이름으로 표시(공개 배포 전 사용 권리 검토용 — 규칙 · 그림 경로는 그대로)
  */
 (function (root) {
@@ -25,13 +26,13 @@
     lucerne: city("d2", "루체른", "LUCERNE", "카펠교"), santorini: city("d2", "산토리니", "SANTORINI", "이아 마을과 푸른 지붕"), "new-york": city("d2", "뉴욕", "NEW YORK", "자유의 여신상"),
 
     uyuni: { type: "nature", group: "nature", name: "우유니", en: "UYUNI", mark: "하늘을 비추는 소금사막" },
-    "grand-canyon": { type: "nature", group: "nature", name: "그랜드캐니언", en: "GRAND CANYON", mark: "거대한 붉은 협곡" },
+    "grand-canyon": { type: "nature", group: "nature", name: "그랜드캐니언", short: "캐니언", en: "GRAND CANYON", mark: "거대한 붉은 협곡" },
     jungfrau: { type: "nature", group: "nature", name: "융프라우", en: "JUNGFRAU", mark: "설산과 산악열차" },
     lofoten: { type: "nature", group: "nature", name: "로포텐", en: "LOFOTEN", mark: "오로라와 붉은 어촌 마을" },
 
     // 료칸 · 놀이공원의 지역은 정하지 않음(특정 지점에 묶이지 않게)
-    ryokan: { type: "premium", group: "premium", name: "일본 료칸", en: "RYOKAN", mark: "전통 온천 숙소" },
-    "universal-studios": { type: "premium", group: "premium", name: "유니버설 스튜디오", en: "UNIVERSAL STUDIOS", mark: "회전하는 지구본", safe: { name: "스튜디오 파크", en: "STUDIO PARK" } },
+    ryokan: { type: "premium", group: "premium", name: "일본 료칸", short: "료칸", en: "RYOKAN", mark: "전통 온천 숙소" },
+    "universal-studios": { type: "premium", group: "premium", name: "유니버설 스튜디오", short: "유니버설", en: "UNIVERSAL STUDIOS", mark: "회전하는 지구본", safe: { name: "스튜디오 파크", short: "스튜디오", en: "STUDIO PARK" } },
     disneyland: { type: "premium", group: "premium", name: "디즈니랜드", en: "DISNEYLAND", mark: "동화 속 성", safe: { name: "동화의 성", en: "FAIRYTALE PARK" } },
 
     start: { type: "start", name: "진해", en: "START", mark: "벚꽃과 기차" },

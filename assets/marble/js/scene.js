@@ -20,7 +20,7 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function create(cv, onTile) {
-    const g = cv.getContext("2d"); let U = 60, cx = 0, cy = 0, W = 0, HH = 0, dpr = 1, view = null, base = null, dirty = true, picks = null, hover = -1, raf = 0, last = 0, speed = 1;
+    const g = cv.getContext("2d"); let U = 60, cx = 0, cy = 0, W = 0, HH = 0, dpr = 1, view = null, base = null, tags = null, dirty = true, picks = null, hover = -1, raf = 0, last = 0, speed = 1;
     const img = {}, small = {}, anims = new Set(), floats = [], bits = []; let tokens = [], planeAt = null, diceAt = null, focus = null, pulse = {};
     const pt = (x, y, z = 0) => [cx + (x + y) * K * U, cy + (x - y) * K * SY * U - z * SZ * U];
 
@@ -78,40 +78,41 @@
       });
       T.forEach((t) => { const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...at(t, .16, -.2), BSPAN[o.lv]); });
-      T.forEach((t) => label(q, t));
+      // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
+      if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
     const BSPAN = [0, 1.05, 1.15, 1.2];
     const money = (n) => (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
     function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, fs = Math.max(8.5, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
-      const [x, y] = pt(...at(t, 0, t.corner ? -.78 : -.66)); q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round";
-      const words = t.id === "chance" ? "찬스" : p.name;
-      const draw = (s, yy, f, fill, edge) => { q.font = font(f, 700); q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(s, x, yy); q.fillStyle = fill; q.fillText(s, x, yy); };
-      const edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
-      if (!P.buyable(t.id)) return draw(words, y, fs, "#fff", edge);
-      const amt = o ? G.toll(view, t.i) : null;
-      if (!o) return draw(words, y, fs, "#fff", edge);
-      const f2 = big ? fs * .88 : fs * .92, txt = big ? money(amt) : words + " " + money(amt), col = shadeOf(A.SEATS[o.o].color);
-      q.font = font(f2, 700); const w = q.measureText(txt).width + f2, h = f2 * 1.45, yy = big ? y + fs * 1.12 : y;
-      if (big) draw(words, y - fs * .12, fs, "#fff", edge);
-      q.fillStyle = col; pill(q, x, yy, w, h); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5);
+      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2; let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
+      const [x, y0] = pt(...at(t, 0, t.corner ? -.78 : -.66)), words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
+      q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; q.font = font(fs, 700);
+      if (!big && !t.corner) { // 작은 화면: 이웃 이름표와 겹치지 않게 한 줄(주인 색 바탕 + 통행료)
+        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 ? f * 1.5 : 0), l = x - full / 2;
+        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = "#ffffffc0"; q.lineWidth = .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
+        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } return;
+      }
+      const nw = q.measureText(words).width, room = U * (t.corner ? 2.2 : 1.42); if (nw > room) fs = Math.max(8.5, fs * room / nw); q.font = font(fs, 700); const w0 = q.measureText(words).width, y = own ? y0 - fs * .55 : y0;
+      q.strokeStyle = edge; q.lineWidth = fs * .32; q.strokeText(words, x, y); q.fillStyle = "#fff"; q.fillText(words, x, y);
+      let ew = 0;
+      if (own) { const f2 = fs * (big ? .95 : 1), txt = money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
+      if (x2) { const f = fs * .92, bx = x + w0 / 2 + f * .75, by = y - f * .75; q.font = font(f, 800); q.fillStyle = "#d4403e"; pill(q, bx, by, f * 1.9, f * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by + .5); }
     }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
     /* ---------- 매 장면 ---------- */
-    function badge(q, x, y, txt, col, now, i) { const r = U * .2, yy = y - Math.sin(now / 420 + i) * U * .03; q.save(); q.shadowColor = "rgba(20,30,60,.4)"; q.shadowBlur = 4 * dpr; q.fillStyle = col; pill(q, x, yy, r * 2.3, r * 1.7, r * .5); q.fill(); q.restore(); q.strokeStyle = "#fff"; q.lineWidth = 1.5; pill(q, x, yy, r * 2.3, r * 1.7, r * .5); q.stroke(); q.fillStyle = "#fff"; q.font = font(r * 1.25, 800); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(txt, x, yy + .5); }
     function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
       aurora(q, x, y, s, now) { // 밤하늘 한 조각 + 천천히 흐르는 오로라 커튼
         const r = s * .47, yy = y - s * .3; q.save(); q.beginPath(); q.ellipse(x, yy, r * .92, r, 0, 0, 7); q.clip();
-        let gr = q.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, "rgba(12,28,66,.96)"); gr.addColorStop(.72, "rgba(16,38,84,.86)"); gr.addColorStop(1, "rgba(20,48,96,0)"); q.fillStyle = gr; q.fillRect(x - r, yy - r, r * 2, r * 2);
+        let gr = q.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, "rgba(12,28,66,.96)"); gr.addColorStop(.6, "rgba(16,38,84,.8)"); gr.addColorStop(1, "rgba(20,48,96,0)"); q.fillStyle = gr; q.fillRect(x - r, yy - r, r * 2, r * 2);
         q.fillStyle = "#fff"; for (let i = 0; i < 16; i++) { q.globalAlpha = .25 + .5 * Math.abs(Math.sin(now / 900 + i)); q.fillRect(x + (seeded(i, 1) - .5) * r * 1.5, yy - r * .8 + seeded(i, 2) * r, 1.2, 1.2); }
         q.globalCompositeOperation = "lighter"; const N = 26;
         [["60,255,170", 0, 1], ["90,220,255", 1.9, .75], ["190,120,255", 3.7, .6]].forEach(([c, ph, am]) => {
           for (let i = 0; i < N; i++) {
-            const u = i / (N - 1), t = now / 2600, wv = Math.sin(u * 5 + t + ph) * .16 + Math.sin(u * 11 - t * 1.4 + ph) * .05, bx = x + (u - .5) * r * 1.7, by = yy - r * .2 + wv * r - ph * r * .05, h = r * (.42 + .2 * Math.sin(u * 8 + t * 2 + ph)), a = am * .34 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(u * 14 + t * 3 + ph));
+            const u = i / (N - 1), t = now / 2600, wv = Math.sin(u * 5 + t + ph) * .16 + Math.sin(u * 11 - t * 1.4 + ph) * .05, bx = x + (u - .5) * r * 1.7, by = yy - r * .2 + wv * r - ph * r * .05, h = r * (.42 + .2 * Math.sin(u * 8 + t * 2 + ph)), a = am * .6 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(u * 14 + t * 3 + ph));
             if (a <= 0) continue; const l = q.createLinearGradient(0, by, 0, by - h); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(.14, `rgba(${c},${a})`); l.addColorStop(1, `rgba(${c},0)`); q.fillStyle = l; q.fillRect(bx, by - h, r * 1.7 / N * 1.9, h);
           }
         }); q.restore();
@@ -138,7 +139,6 @@
       if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; stand(q, bld(t.id, lv, o.o), ...at(t, .16, -.2), BSPAN[lv], { z: d }); }
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
-        const top = py - s * .74 - U * .1; if (t.i in view.x2) badge(q, px + U * .26, py - U * .95, "×2", "#d4403e", now, t.i);
         if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
       }
@@ -156,10 +156,14 @@
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
-      if (picks) picks.forEach((i) => { const t = T[i]; g.save(); g.fillStyle = i === hover ? "#ffd54a" : "#fff"; g.globalAlpha = i === hover ? .65 : .3 + .2 * Math.sin(now / 260); quad(g, t, -t.w / 2 + .04, t.w / 2 - .04, -DEEP / 2 + .04, DEEP / 2 - .04); g.fill(); g.globalAlpha = 1; g.strokeStyle = "#f0b429"; g.lineWidth = 2; g.stroke(); g.restore(); });
+      if (picks) T.forEach((t) => { // 고를 수 있는 칸은 환하게, 나머지는 어둡게
+        const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
+      });
       if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
-      const list = T.map((t) => { const [x, y] = miniAt(t); return [x - y, () => drawMini(g, t, now)]; }); tokens.forEach((v, k) => list.push([v.x - v.y + .02 + (v.z ? .3 : 0), () => drawToken(g, k, now)]));
-      list.sort((a, b) => a[0] - b[0]).forEach((e) => e[1]());
+      T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).forEach((e) => drawMini(g, e[1], now));
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
+      if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
+      tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => drawToken(g, e[1], now)); // 말은 늘 위에(찾기 쉽게)
       if (diceAt) drawDice(now);
       if (planeAt) { const s = planeAt.s * U, p = pre("plane", s); if (p) { g.save(); g.translate(planeAt.x, planeAt.y); if (planeAt.flip) g.scale(-1, 1); g.rotate(planeAt.r || 0); g.drawImage(p, -s / 2, -s / 2, s, s); g.restore(); } }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
@@ -172,7 +176,7 @@
     function tween(ms, f) { return new Promise((ok) => { if (still) ms = Math.min(ms, 120); const d = ms / speed; let t0 = null; const end = () => { anims.delete(a); clearTimeout(tm); f(1); ok(); }; const a = (now) => { if (t0 == null) t0 = now; const u = Math.min(1, (now - t0) / d); if (u >= 1) end(); else f(u); }; const tm = setTimeout(end, d + 400); anims.add(a); ask(); }); }
 
     /* ---------- 말 ---------- */
-    const SPOT = [[-.18, -.3], [.18, -.3], [-.18, -.62], [.18, -.62]];
+    const SPOT = [[-.2, -.1], [.2, -.1], [-.2, -.4], [.2, -.4]];
     function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) { view = s; tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
@@ -218,7 +222,7 @@
     function resize(pad = {}) {
       const r = cv.getBoundingClientRect(); if (!r.width) return; W = r.width; HH = r.height; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
       const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; U = Math.min(w / 18.75, h / 12.35);
-      cx = l + w / 2; cy = t + h / 2 + U * .45; for (const k in small) delete small[k]; dirty = true; ask();
+      cx = l + w / 2; cy = t + h / 2 + U * .16; for (const k in small) delete small[k]; dirty = true; ask();
     }
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
