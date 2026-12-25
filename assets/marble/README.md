@@ -9,6 +9,7 @@
 | `chance.js` · `victory.js` | 찬스카드(시험용 10장) · 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
+| `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
 | `assets.js` | 그림 주소. 최종 그림은 파일을 넣고 `READY` 에 id |
 | `studio.js` (`studio.html`) | 개발자 전용 ASSET STUDIO |
