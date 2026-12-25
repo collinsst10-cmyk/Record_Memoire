@@ -79,8 +79,9 @@
 #mid .gg.is-hold .roll::after { opacity: 1; }
 #mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
 /* 라운드 · 남은 시간은 판 위의 탁상시계(scene.js drawClock)에 씀. 여기 글자는 화면 읽기용
-   설정 톱니는 왼쪽 아래(내) 현황판의 오른쪽 위 안쪽에 금색 아이콘(사용자 「라운드 부분이랑 설정 버튼 부분 어떻게 개선이 안되나」 2026-12-26). 누르는 자리는 44px */
+   설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(사용자 「설정버튼은 우측 중간에 놔두자」 2026-12-26). 팀전이면 톱니가 위, 빠른 신호(.sig)가 아래. 자리 --edge · --side-a(혼자) · --side-b · --side-c(둘일 때 위 · 아래)는 app.js 의 fit 이 판 끝을 재어 정함. 누르는 자리 44px */
 #top { display: contents; } #round { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#hud #gear { position: absolute; z-index: 3; left: calc(var(--sl) * .42 + var(--hx, 14px) + 15.6em - 22px); bottom: calc(var(--sb) + var(--hy, 14px) + 4.15em - 22px); width: 44px; height: 44px; font-size: var(--hp, 1em); border: 0; background: none; box-shadow: none; color: var(--gd-1, #ffe08a); }
-#hud #gear svg { width: 1.3em; opacity: .9; filter: drop-shadow(0 1px 1px #06122acc); transition: rotate .25s, opacity .2s; } #hud #gear:is(:hover, :focus-visible) svg { opacity: 1; rotate: 30deg; } #hud #gear:active svg { rotate: 60deg; }
-.hp--bl .hp__n { max-width: calc(100% - .9em); } .hp--bl .hp__x .hp__c { top: 2em; } /* 톱니와 겹치지 않게 */
+#hud #gear { position: absolute; z-index: 3; right: var(--edge, 0px); top: var(--side-a, 50%); translate: 0 -50%; width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--gd-1, #ffe08a); } body:has(.sig) #hud #gear { top: var(--side-b, 40%); }
+#hud #gear::before, .sig .sig__b::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); box-shadow: var(--sh-1, 2px 4px 10px #0a1c3a66); }
+#hud #gear svg { position: relative; width: 20px; transition: rotate .25s; } #hud #gear:is(:hover, :focus-visible) svg { rotate: 30deg; } #hud #gear:active svg { rotate: 60deg; }
+body .sig { right: var(--edge, 0px); top: var(--side-c, 60%); } .sig .sig__b { position: relative; width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--gd-1, #ffe08a); } .sig .sig__b svg { position: relative; width: 20px; } @media (max-height: 520px) { body:has(.sig) #hud #log { right: calc(var(--edge, 0px) + 54px); } }

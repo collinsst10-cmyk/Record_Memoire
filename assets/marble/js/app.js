@@ -335,6 +335,9 @@
   function fit() { // 노치 · 작은 화면 여백을 뺀 자리에 판 전체를 맞춤
     const c = getComputedStyle(document.documentElement), v = (k) => parseFloat(c.getPropertyValue(k)) || 0; scene.resize({ l: v("--sl"), r: v("--sr"), t: v("--st") + 4, b: v("--sb") + 4 });
     const [x, y] = scene.center(); document.documentElement.style.setProperty("--u", scene.unit() + "px"); document.documentElement.style.setProperty("--mx", x + "px"); document.documentElement.style.setProperty("--my", y + "px"); if (D) U.pot(scene, D);
+    // 오른쪽 가장자리의 단추(설정 · 빠른 신호) 자리: 판 끝과 화면 끝 사이가 넉넉하면 세로 가운데, 판이 너비를 다 쓰면(아이패드) 판 끝을 비켜 위 · 아래로
+    const u = scene.unit(), edge = v("--sr") + (v("--sr") ? 0 : 4), room = innerWidth - edge - (x + u * 9.35), slim = room < 34, up = slim ? Math.max(24, (44 - room) * .58 + u * .75 + 20) : 0, set = (k, n) => document.documentElement.style.setProperty(k, n + "px");
+    set("--edge", edge); set("--side-a", y - up); set("--side-b", y - Math.max(up, 25)); set("--side-c", y + (slim ? up + u * .7 : 25));
   }
   (async () => {
     ST.mode = () => pref.cine; await Promise.all([A.local(), ST.first()]); scene = ST.scene = CM.scene.create($("#board"), onTile); scene.speed(pref.speed);
