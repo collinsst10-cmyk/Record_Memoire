@@ -4,18 +4,17 @@
  *   room(방, 접속) 온라인: 저마다 자기 화면에서 고름(먼저 누른 사람이 가짐). 방이 바뀔 때마다 부르면 됨
  *   reveal(판, begin 사건, 쉬기) 고르던 화면이 떠 있으면 이어서 뒤집고 첫 사람을 보여 줌. 없으면(중간에 들어옴) null
  *   shut() 치우기
- * 그림은 모두 게임에 있는 것: 바다 지도 board/center · 뒷면 chance/back-normal · 앞면 도시 카드 · 순위 메달 rank/ · 기뻐하는 캐릭터
+ * 그림: 바다 지도 board/center · 카드 뒷면 board/order-back · 앞면 board/order-1~6(번호까지 구운 그림, scripts/marble/orderart.py) · 순위 메달 rank/ · 기뻐하는 캐릭터
  */
 (function (root) {
   const CM = root.CM, D = document, esc = CM.cards.esc, A = CM.assets, N = CM.order.SIZE, color = (k) => A.SEATS[k].color, snd = (...a) => CM.sound.play(...a), nap = (ms) => new Promise((k) => setTimeout(k, ms));
-  const ART = ["paris", "osaka", "santorini", "new-york", "sydney", "london"], RULE = "번호가 가장 작은 사람이 먼저 출발해요"; // 카드 번호 1~6 의 그림
-  const BACK = "board/order-back.webp"; // 전용 뒷면(사용자 그림 · 투명 바탕 · 금테까지 그려짐). 비우면 찬스카드 뒷면에 흰 테두리
+  const FRONT = (n) => `board/order-${n}.webp`, RULE = "번호가 가장 작은 사람이 먼저 출발해요"; // 1 파리 · 2 오사카 · 3 산토리니 · 4 뉴욕 · 5 시드니 · 6 런던
   let el = null, tick = 0, tap = null, who = [], sides = false;
   const q = (s) => el.querySelector(s), card = (c) => q(`[data-pick="${c}"]`), text = (s, t) => { const e = q(s); if (e.textContent !== t) e.textContent = t; };
   // ps = [{ name, char, com }]
   function open(ps, team) {
-    shut(); who = ps; sides = team; el = D.createElement("div"); el.className = "draw"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "선공 정하기"); ART.forEach((id) => { new Image().src = A.card(id); });
-    el.innerHTML = `<header><i></i><div><h2 aria-live="polite"></h2><p>${RULE}</p></div></header><div class="draw__c">${Array.from({ length: N }, (_, c) => `<button data-pick="${c}" style="--i:${c}" aria-label="${c + 1}번째 카드"><span class="draw__f"><span class="draw__b${BACK ? " is-art" : ""}"><img src="${BACK || A.chance("back-normal")}" alt=""></span><span class="draw__n"></span></span><span class="draw__o"></span></button>`).join("")}</div>`;
+    shut(); who = ps; sides = team; el = D.createElement("div"); el.className = "draw"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "선공 정하기"); for (let n = 1; n <= N; n++) new Image().src = FRONT(n);
+    el.innerHTML = `<header><i></i><div><h2 aria-live="polite"></h2><p>${RULE}</p></div></header><div class="draw__c">${Array.from({ length: N }, (_, c) => `<button data-pick="${c}" style="--i:${c}" aria-label="${c + 1}번째 카드"><span class="draw__f"><span class="draw__b"><img src="board/order-back.webp" alt=""></span><span class="draw__n"></span></span><span class="draw__o"></span></button>`).join("")}</div>`;
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (b && !b.disabled && tap) tap(+b.dataset.pick); });
     D.body.append(el); snd("card", .5);
   }
@@ -45,7 +44,7 @@
   }
 
   /* ---------- 뒤집기: 큰 번호부터, 먼저 출발할 사람이 마지막 → 첫 사람 장면 ---------- */
-  const front = (n) => `<img src="${A.card(ART[n - 1])}" alt=""><b>${n}</b>`;
+  const front = (n) => `<img src="${FRONT(n)}" alt="${n}번">`;
   // 첫 사람 카드가 열린 순간: 빛이 터지고 금가루가 튐(그림 없이 CSS)
   function burst(b) {
     const x = D.createElement("i"), P = 34; x.className = "draw__x";
