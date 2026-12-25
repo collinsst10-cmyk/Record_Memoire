@@ -14,12 +14,16 @@
     const b = el.querySelector(".roll"); let t0 = 0, raf = 0, aim = null, over = false;
     const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창
     const paint = () => { const u = ((performance.now() - t0) % SWEEP) / SWEEP, v = u < .5 ? u * 2 : 2 - u * 2; aim = 2 + Math.min(10, Math.floor(v * 11)); el.style.setProperty("--p", v.toFixed(3)); raf = requestAnimationFrame(paint); };
-    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) b.setPointerCapture(e.pointerId); el.classList.add("is-hold"); paint(); };
-    const up = () => { if (!t0 || over) return; cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; off(); done(tap ? null : aim); };
-    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; el.classList.remove("is-hold"); el.style.removeProperty("--p"); };
-    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(); } };
+    // 누른 채 단추 밖으로 빼면(손가락 흔들림은 EDGE 만큼 봐 줌) 막대가 비고, 그대로 떼면 취소 · 다시 단추 위로 오면 처음부터 차오름(사용자 2026-12-26)
+    const EDGE = 18; let pid = null, box = null, away = false;
+    const inside = (e) => e.clientX >= box.left - EDGE && e.clientX <= box.right + EDGE && e.clientY >= box.top - EDGE && e.clientY <= box.bottom + EDGE;
+    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); };
+    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
+    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
+    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); done(tap ? null : aim); };
+    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(e); } };
     const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
-    b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", cancel); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
+    b.addEventListener("pointerdown", down); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", (e) => { if (e.pointerId === pid) cancel(); }); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
     b.addEventListener("click", (e) => { if (e.detail === 0 && !t0 && !over) { over = true; off(); done(null); } }); // 화면 읽기 도구의 누르기
     return () => { cancelAnimationFrame(raf); over = true; off(); };
   }
