@@ -24,9 +24,9 @@
     return () => { cancelAnimationFrame(raf); over = true; off(); };
   }
 
-  function clock(s, now) { // 머리의 남은 시간
+  function clock(s, now) { // 머리: 지금 라운드 · 남은 시간. 시간 제한이 없으면 라운드만(라운드 수로 끝나는 규칙은 없음)
     if (!s.limit) return `${s.round}라운드`; if (s.last || s.phase === "end") return "마지막 라운드";
-    const v = Math.max(0, Math.ceil((s.limit - now) / 1000)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+    const v = Math.max(0, Math.ceil((s.limit - now) / 1000)); return `${s.round}라운드 · ${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
   }
   // 국세청 칸 위의 보관금 이름표
   let tag = null; function pot(scene, s) {
