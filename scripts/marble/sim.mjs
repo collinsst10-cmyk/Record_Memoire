@@ -19,14 +19,18 @@ function play(o, n) { // 한 판
   let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team }, rnd, now), seen = 0, turns = 0;
   const who = ch.map(() => ({ save: 0, wage: 0, marks: 0, aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, out: false, lv: 1, sightAt: [] })), hot = { got: ch.map(() => 0), n: 0, mc: [0, 0, 0] };
   const tm = { ask: {}, yes: {}, sum: 0, cover: [0, 0], guard: 0, mono: 0, share: 0, out: [] };
-  const r = { tm, level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0] };
+  const r = { tm, level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0],
+    byTile: {}, seen: {}, use: {}, block: 0, guard: 0, held: 0, why2: {} }; // byTile 칸마다 통행료 수입 · seen 나온 찬스카드 · use 쓴 보관 카드 · guard 공격을 막을지 물은 수 · block 막은 수
   while (s.phase !== "end") {
     if (turns > o.cap) { r.stuck = true; break; }
     const seat = G.actor(s), m = B.choose(s, seat, level[seat], st[seat], mind), flying = m.k === "fly", was = s.players[seat].laps;
     const s0 = s; s = G.apply(s, seat, m, { rnd, now });
     if (m.k === "resort" && m.how in r.resort) r.resort[m.how]++;
     if (flying && s.players[seat].laps > was) r.flyPay++;
+    if (m.k === "guard") { r.guard++; if (m.use) r.block++; }
     for (const e of s.log) { if (e.n <= seen) continue; seen = e.n;
+      if (e.k === "pay" && e.why === "toll") { const k2 = G.idOf(e.t); r.byTile[k2] = r.byTile[k2] || [0, 0]; r.byTile[k2][0]++; r.byTile[k2][1] += e.amt; }
+      else if (e.k === "chance") r.seen[e.id] = (r.seen[e.id] || 0) + 1; else if (e.k === "hold") r.held++; else if (e.k === "usecard" || e.k === "cover") r.use[e.id] = (r.use[e.id] || 0) + 1; else if (e.k === "fizzle") r.why2.fizzle = (r.why2.fizzle || 0) + 1; else if (e.k === "forcesell" || e.k === "seize" || e.k === "swap") r.why2[e.k] = (r.why2[e.k] || 0) + 1;
       if (e.k === "turn") { turns++; now += o.sec * 1000; } else if (e.k === "pay" && e.why === "toll") { r.toll.push(e.amt); if (G.isHot(s0, e.t) && s0.own[e.t]) { hot.n++; hot.got[e.to] += e.amt; } }
       else if (e.k === "dice" && !e.resort) { r.rolls++; if (e.dbl) r.dbl++; if (e.aim != null) { r.aim++; if (e.hit) r.hit++; } } else if (e.k === "toomany") r.three++;
       else if (e.k === "ticket") r.tick++; else if (e.k === "fly") r.fly++; else if (e.k === "refund") r.refund.push(e.amt); else if (e.k === "acquire") r.acq++; else if (e.k === "bankrupt") { r.bank++; r.out.push(G.lapOf(s, e.p)); }
@@ -39,6 +43,7 @@ function play(o, n) { // 한 판
     const live = s.players.filter((p) => p.alive), lap = Math.min(...live.map((p) => p.laps)) + 1; // 모두 그 바퀴에 들어온 순간의 돈
     if (lap <= LAPS && !r.laps[lap]) { const w = live.map((p) => G.worth(s, s.players.indexOf(p))); r.laps[lap] = { cash: live.reduce((a, p) => a + p.cash, 0), live: live.length, min: Math.min(...live.map((p) => p.cash)), gap: Math.max(...w) / Math.max(1, w.reduce((a, b) => a + b, 0) / w.length) }; }
   }
+  { const nat = G.TILES.filter((x) => x.type === "nature"), side = (i) => s.own[i] && s.players[s.own[i].o].team, c = {}; nat.forEach((x) => { const t = side(x.i); if (t != null) c[t] = (c[t] || 0) + 1; }); r.nature = Math.max(0, ...Object.values(c)); r.visit = G.TILES.filter((x) => x.type === "premium").map((x) => s.visits[x.i] || 0); }
   r.turns = turns; r.min = now / 60000; r.lap = Math.max(...s.players.map((p) => p.laps)) + 1; r.win = r.stuck ? [] : s.win.seats; r.why = r.stuck ? "멈춤" : s.win.why;
   r.end = s.players.map((p, i) => [p.cash, G.worth(s, i), G.tilesOf(s, i).filter((t) => P.PLACES[G.idOf(t)].type !== "city").length]); return r;
 }
@@ -51,6 +56,7 @@ export async function run(o) {
   const parts = await Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, no) => { const w = new Worker(new URL(import.meta.url), { workerData: { o, a: k * size, b: Math.min(o.games, (k + 1) * size) } }); w.on("message", ok); w.on("error", no); })));
   return sum(parts.flat(), o);
 }
+const mid = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pc = (a, b) => (b ? +(a / b * 100).toFixed(1) : 0), rd = (v, d = 0) => +v.toFixed(d);
 function team(g) { // 2대2 팀전만: 부탁한 수와 승인된 수(판당), 공동 독점, 팀원이 파산한 뒤
   const W2 = { buy: "구매", build: "건설", toll: "통행료", broke: "파산 위기" }, add = (f) => g.reduce((a, r) => a + f(r), 0), n = g.length, won = (t) => pc(add((r) => (r.win.some((x) => x % 2 === t) ? 1 / new Set(r.win.map((x) => x % 2)).size : 0)), n), lone = g.filter((r) => { const x = r.tm.out[0]; return x != null; });
@@ -68,10 +74,11 @@ function sum(g, o) {
   const color = g.filter((r) => r.why === "color"), inc = g.map((r) => { const t = r.hot.got.reduce((a, b) => a + b, 0); return t ? Math.max(...r.hot.got) / t : 0; }).filter(Boolean), topw = g.filter((r) => Math.max(...r.hot.got) > 0 && r.win.length === 1);
   const hot = { "HOT 통행료(판당 번)": rd(avg(g.map((r) => r.hot.n)), 2), "HOT 수입(판당)": rd(avg(g.map((r) => S(r.hot.got, (x) => x)))), "가장 많이 번 사람의 몫": pc(avg(inc), 1), "가장 많이 번 사람이 이긴 판": pc(topw.filter((r) => r.hot.got[r.win[0]] === Math.max(...r.hot.got)).length, topw.length), 마카오참가: rd(avg(g.map((r) => r.hot.mc[0])), 2), "마카오 손익(한 번)": rd(S(g, (r) => r.hot.mc[1]) / Math.max(1, S(g, (r) => r.hot.mc[0])), 1) };
   const early = { "컬러 승리 평균 바퀴": rd(avg(color.map((r) => r.lap)), 1), "평균 분": rd(avg(color.map((r) => r.min)), 1), "3바퀴 안(전체 판 중)": pc(color.filter((r) => r.lap <= 3).length, g.length), "5바퀴 안(전체 판 중)": pc(color.filter((r) => r.lap <= 5).length, g.length) };
+  const per = (f) => { const o2 = {}; g.forEach((r) => Object.entries(f(r)).forEach(([k, v]) => { o2[k] = (o2[k] || 0) + v; })); return Object.fromEntries(Object.entries(o2).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, rd(v / g.length, 2)])); };
   const need = Object.keys(E.price); const q = (p) => t[Math.floor(t.length * p)] || 0;
   return {
     조건: { 판: g.length, 시드: o.seed, 인원: o.players, 난이도: o.levels.join(","), 모드: o.mode, "한 턴(초)": o.sec, 바꾼설정: o.set },
-    경기: { 평균턴: rd(avg(g.map((r) => r.turns))), 평균분: rd(avg(g.map((r) => r.min)), 1), 평균바퀴: rd(avg(g.map((r) => r.lap)), 1), 멈춤: g.filter((r) => r.stuck).length },
+    경기: { 평균턴: rd(avg(g.map((r) => r.turns))), 중앙턴: mid(g.map((r) => r.turns)), "중앙 예상 분": rd(mid(g.map((r) => r.min)), 1), 평균분: rd(avg(g.map((r) => r.min)), 1), 평균바퀴: rd(avg(g.map((r) => r.lap)), 1), 멈춤: g.filter((r) => r.stuck).length, 비정상종료율: pc(g.filter((r) => r.stuck).length, g.length) },
     승리유형: Object.fromEntries(Object.entries(why).map(([k, v]) => [V.RULES[k] ? V.RULES[k].name : k, pc(v, g.length)])),
     ...(o.team ? { 팀전: team(g) } : {}),
     난이도별승률: tally((r, i) => r.level[i]), 성향별승률: tally((r, i) => W.STYLES[r.st[i]].name), 순서별승률: tally((r, i) => (i - r.first + r.level.length) % r.level.length + 1 + "번째"),
@@ -84,6 +91,9 @@ function sum(g, o) {
     파산: { "한 명이라도(판)": pc(g.filter((r) => r.bank).length, g.length), "사람 기준": pc(c("bank"), g.length * o.players), 평균파산바퀴: rd(avg(all((r) => r.out)), 1) },
     끝날때: { 평균현금: rd(avg(all((r) => r.end.map((x) => x[0])))), 평균자산: rd(avg(all((r) => r.end.map((x) => x[1])))) },
     캐릭터: crew, 인기여행지: hot, 컬러승리: early,
+    관광지: { "한 편이 가진 자연관광지(끝날 때) 0 · 1 · 2 · 3 · 4곳": [0, 1, 2, 3, 4].map((k) => pc(g.filter((r) => r.nature === k).length, g.length)).join(" · "), "프리미엄 방문 수(끝날 때 평균)": rd(avg(all((r) => r.visit)), 2) },
+    찬스카드: { "나온 카드(판당)": rd(avg(g.map((r) => S(Object.values(r.seen), (x) => x))), 1), "카드별(판당)": per((r) => r.seen), "보관(판당)": rd(c("held") / g.length, 2), "쓴 보관 카드(판당)": per((r) => r.use), "공격 막기(막음/물음)": c("block") + " / " + c("guard"), "막은 비율": pc(c("block"), c("guard")), "결과(판당)": per((r) => r.why2) },
+    도시별통행료: Object.fromEntries(need.map((k) => { const a = g.reduce((x, r) => (r.byTile[k] ? [x[0] + r.byTile[k][0], x[1] + r.byTile[k][1]] : x), [0, 0]); return [P.get(k).name, `판당 ${rd(a[1] / g.length)} (${rd(a[0] / g.length, 2)}번)`]; })),
     구매율: Object.fromEntries(need.map((k) => [P.get(k).name, pc(buys[k] || 0, g.length)])),
   };
 }
