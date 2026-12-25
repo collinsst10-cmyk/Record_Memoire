@@ -9,3 +9,10 @@
 .end__r div:nth-child(1) em { background-image: url(../rank/1.webp); } .end__r div:nth-child(2) em { background-image: url(../rank/2.webp); } .end__r div:nth-child(3) em { background-image: url(../rank/3.webp); }
 @media (max-height: 520px) { #layer.is-end .end { padding-block: .8em; } .end__r em { font-size: .92em; } }
 @media (prefers-reduced-motion: reduce) { .vic img { animation: none; } }
+
+/* 순위표: 현황판과 같은 남색 판 + 얇은 금색 선(css/tokens.css). 이긴 줄만 금색 선으로 도드라지고, 금색으로 채우는 것은 누를 단추 하나 */
+#layer.is-end .end { border-radius: 18px; background: var(--panel); box-shadow: var(--edge), var(--sh-2); color: var(--nv-ink); }
+#layer.is-end .end > small { color: var(--gd-1); } #layer.is-end .end h2 { color: var(--nv-ink); } #layer.is-end .end__m { color: var(--nv-sub); }
+#layer.is-end .end__r div { background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; color: var(--nv-ink); } #layer.is-end .end__r .is-win { background: linear-gradient(90deg, #ffe08a3d, #ffe08a14); box-shadow: inset 0 0 0 1.5px var(--gd-line); }
+#layer.is-end .end__r span { color: var(--nv-ink); } #layer.is-end .end__r .is-win > span:last-child { color: var(--gd-1); } #layer.is-end .end__r .end__n, #layer.is-end .end__r .end__n span { background: none; color: var(--nv-sub); } #layer.is-end .end__r .end__n b { color: var(--nv-ink); }
+#layer.is-end .end .bt:not(.bt--go) { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent); text-shadow: none; }

@@ -47,6 +47,10 @@
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     PAWN_BACK: ["investor", "traveler", "strategist"], pawnBack: (char) => `characters/${char}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
     PAWN_SPAN: { architect: 1.28 }, PAWN_ANCHOR: { architect: [.5, .83] }, // 2등신 그림은 머리가 커서 조금 작게(없으면 1.4), 발끝 자리. 건축가 뒷모습은 2등신 그림이 오면 PAWN_BACK 에
+    // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
+    POSES: { joy: [], sad: [] }, pose(char, k) { return this.POSES[k].includes(char) ? `characters/${char}/${k}.webp` + V : this.full(char); }, // joy = 독점 · 승리 · 시상대, sad = 파산
+    WORDS: [], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win
+    logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
     pawn: (char) => `characters/${char}/token.webp` + V, // 판 위의 말. 사람 구분은 받침 둘레의 자리 색 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호

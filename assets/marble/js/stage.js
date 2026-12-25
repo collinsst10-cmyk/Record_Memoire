@@ -46,10 +46,23 @@
 
   /* ---------- 중간: 칸 · 현황판으로 시선 ---------- */
   function shake(px) { if (!still.matches && px > .5) cv.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? px * .35 * v : 0}px ${px * v}px` })), { duration: 250, easing: "ease-out" }); }
+  // 판 그림을 옮기고 키움(화면 px). 판을 다시 그리지 않고 그림째 움직여 가벼움
+  const view = (x, y, z, tx, ty) => { cv.style.transform = `translate(${x * (1 - z) + tx}px, ${y * (1 - z) + ty}px) scale(${z})`; };
+  // 말 따라가기: at() = 말 자리. 부드럽게 다가가며 따라가다 free() 를 부르면 전체 판으로
+  let cam = null;
+  function follow(at, zoom) {
+    if (off() || D.hidden || (X.scene && X.scene.zoom() > 1.01)) return; const old = cam, c = cam = old || { x: innerWidth / 2, y: innerHeight * .52, z: 1, tx: 0, ty: 0 }; c.at = at; c.to = zoom; if (old) return;
+    cv.classList.add("is-cam"); D.body.classList.add("is-cam"); let last = performance.now();
+    const go = (now) => {
+      if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (c.to - c.z) * k;
+      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .62 * p; c.ty = (innerHeight * .5 - c.y) * .62 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
+    }; requestAnimationFrame(go);
+  }
+  function free(now) { if (!cam) return; cam = null; D.body.classList.remove("is-cam"); cv.classList.remove("is-cam"); if (now) { cv.style.transition = "none"; cv.style.transform = ""; void cv.offsetWidth; cv.style.transition = ""; } else { void cv.offsetWidth; cv.style.transform = ""; } }
   // 칸(x, y)으로 다가가며 둘레를 어둡게. 돌려받은 함수를 부르면 원래대로
   function look(x, y, o = {}) {
-    if (off()) return () => {}; const e = D.createElement("div"); e.className = "look"; e.style.cssText = `--x:${x}px;--y:${y}px;--r:${o.r || 160}px;--al:${o.dark || .6}`; cv.after(e); D.body.classList.add("is-look");
-    const z = o.zoom || 1.35, tx = (innerWidth / 2 - x) * .45, ty = (innerHeight * .52 - y) * .55; cv.style.transformOrigin = `${x}px ${y}px`; cv.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; e.style.setProperty("--tx", tx + "px"); e.style.setProperty("--ty", ty + "px");
+    if (off()) return () => {}; free(); const e = D.createElement("div"); e.className = "look"; e.style.cssText = `--x:${x}px;--y:${y}px;--r:${o.r || 160}px;--al:${o.dark || .6}`; cv.after(e); D.body.classList.add("is-look");
+    const tx = (innerWidth / 2 - x) * .45, ty = (innerHeight * .52 - y) * .55; view(x, y, o.zoom || 1.35, tx, ty); e.style.setProperty("--tx", tx + "px"); e.style.setProperty("--ty", ty + "px");
     let done = false; return () => { if (done) return; done = true; e.classList.add("is-out"); cv.style.transform = ""; D.body.classList.remove("is-look"); setTimeout(() => e.remove(), 320); };
   }
   function star(k, ms = 1500, tag = "") { // 현황판 하나를 비춤(기다리지 않아도 됨)
@@ -62,20 +75,20 @@
   /* ---------- 크게: 한 장면 ---------- */
   // o = { kind: mono | broke | win, color, small, title, line, who: 전신 그림, cards: [그림], ms }
   async function big(o) {
-    const k = X.mode() === "short" ? .5 : 1, el = add(`big is-${o.kind}`, `<i class="big__ray"></i>${o.who ? `<img class="big__who" src="${o.who}" alt="">` : ""}${o.cards && o.cards.length ? `<div class="big__cards" style="--n:${o.cards.length}">${o.cards.map((c, i) => `<figure style="--i:${i}"><img src="${c.src}"${c.mini ? ' class="is-mini"' : ""} alt=""><figcaption>${c.name}</figcaption></figure>`).join("")}</div>` : ""}${o.kind === "broke" ? Array.from({ length: 12 }, (_, i) => `<i class="big__c" style="--x:${8 + (i * 37) % 62}%;--d:${(i * 7) % 9 / 12}s;--r:${(i * 83) % 360}deg"></i>`).join("") : ""}<div class="big__t"><small>${o.small || ""}</small><b>${o.title}</b>${o.line ? `<span>${o.line}</span>` : ""}</div>`);
+    const k = X.mode() === "short" ? .5 : 1, el = add(`big is-${o.kind}${o.pose ? " is-posed" : ""}`, `<i class="big__ray"></i>${o.who ? `<img class="big__who" src="${o.who}" alt="">` : ""}${o.cards && o.cards.length ? `<div class="big__cards" style="--n:${o.cards.length}">${o.cards.map((c, i) => `<figure style="--i:${i}"><img src="${c.src}"${c.mini ? ' class="is-mini"' : ""} alt=""><figcaption>${c.name}</figcaption></figure>`).join("")}</div>` : ""}${o.kind === "broke" ? Array.from({ length: 12 }, (_, i) => `<i class="big__c" style="--x:${8 + (i * 37) % 62}%;--d:${(i * 7) % 9 / 12}s;--r:${(i * 83) % 360}deg"></i>`).join("") : ""}<div class="big__t"><small>${o.small || ""}</small>${CM.assets.word(o.kind, o.title) || `<b>${o.title}</b>`}${o.line ? `<span>${o.line}</span>` : ""}</div>`);
     el.style.setProperty("--c", o.color); if (CM.sound) CM.sound.hold("scene", true); await X.wait((o.ms || 2600) * k); if (CM.sound) CM.sound.hold("scene", false);
     el.classList.add("is-out"); setTimeout(() => el.remove(), 300); await X.wait(160);
   }
 
   /* ---------- 첫 로딩: 비행기가 날아가는 진행 막대 ---------- */
-  X.boot = (t, p) => `<div class="boot${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}><h1 class="logo"><span>CREW</span><span>MARBLE</span></h1><div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>${t}</b></div>`;
+  X.boot = (t, p) => `<div class="boot${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>${t}</b></div>`;
   X.progress = (p) => { const b = D.querySelector(".boot"); if (b) b.style.setProperty("--p", p); };
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작
   X.clouds = () => Promise.all([0, 1, 2].map((n) => get(`effects/cloud-${n}.webp`)));
-  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && get(CM.assets.full(c))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
+  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
   addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500); });
-  CM.stage = Object.assign(X, { through, shake, look, star, title, big, get busy() { return !!going; } });
+  CM.stage = Object.assign(X, { through, shake, follow, free, look, star, title, big, get busy() { return !!going; } });
 })(globalThis);
