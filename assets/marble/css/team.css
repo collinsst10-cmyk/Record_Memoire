@@ -12,7 +12,7 @@ em.tm { padding: .1em .5em; border-radius: 99px; background: var(--t); color: #f
 .ta__m { padding: 12px 0 4px; } .ta__m small { display: block; color: #5c6b80; } .ta__m strong { font-size: 2.1rem; line-height: 1.15; color: var(--navy, #24406b); }
 .ta__l { display: grid; gap: 6px; margin: 6px 20px 12px; } .ta__l div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 2px; border-bottom: 1px solid #24406b1f; } .ta__l span { color: #5c6b80; } .ta__l b { color: #24406b; font-weight: 700; } .ta__l .is-short b { color: #c4392f; }
 .ta .dots { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; } .ta .dots i { width: 10px; height: 10px; border-radius: 50%; background: #24406b26; } .ta .dots .is-on { background: #f2a51c; }
-.ta p { margin: 0 20px 10px; color: #c4392f; } .ta .two { margin: 0 18px; } .ta .clk { display: block; min-height: 1.2em; margin-top: 6px; } .ta .clk:empty { display: none; }
+.ta > p { margin: 0 20px 10px; color: #c4392f; } .ta .two { margin: 0 18px; } .ta .clk { display: block; min-height: 1.2em; margin-top: 6px; } .ta .clk:empty { display: none; }
 .ta.is-sos { box-shadow: 0 0 0 4px #e2493a, 0 24px 60px #0c223f80; }
 .ta__c { display: flex; align-items: center; gap: 8px; padding: 14px 20px 0; } .ta__c .ta__l { flex: 1; margin: 0 0 12px; }
 /* 끝 화면 팀 합계 */
@@ -21,7 +21,7 @@ em.tm { padding: .1em .5em; border-radius: 99px; background: var(--t); color: #f
 .sig { position: fixed; z-index: 6; right: calc(var(--sr, 0px) + 12px); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; pointer-events: auto; } .sig__b { width: 46px; height: 46px; } .sig__b:disabled { opacity: .45; }
 .sig__l { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 16px; background: #fffdf6f2; box-shadow: 0 8px 24px #0c223f59; } .sig__l[hidden] { display: none; } .sig__l .bt { min-height: 44px; padding: 0 12px; font-size: .92rem; white-space: nowrap; }
 .sb { position: fixed; z-index: 7; padding: 8px 14px; border-radius: 16px; background: #fff; color: #24406b; font-weight: 700; box-shadow: 0 6px 18px #0c223f59; pointer-events: none; animation: sb .22s ease-out; } .sb.is-up { transform: translateY(-100%); } @keyframes sb { from { opacity: 0; } }
-@media (max-height: 520px) { .ta { display: grid; grid-template-columns: 1fr 1.35fr; width: min(620px, 94vw); padding-bottom: 12px; } .ta header, .ta .two, .ta p, .ta .clk, .ta__c { grid-column: 1 / -1; } .ta header { padding: 8px 16px; } .ta__f { width: 42px; height: 42px; } .ta__m { align-self: center; } .ta__l { gap: 1px; margin: 6px 18px 8px 0; } .ta__c { padding: 8px 20px 0; } .ta__c .cf { max-height: 34vh; } .tt { margin: 0 0 4px; } }
+@media (max-height: 520px) { .ta { display: grid; grid-template-columns: 1fr 1.35fr; width: min(620px, 94vw); padding-bottom: 12px; } .ta header, .ta .two, .ta > p, .ta .clk, .ta__c { grid-column: 1 / -1; } .ta header { padding: 8px 16px; } .ta__f { width: 42px; height: 42px; } .ta__m { align-self: center; } .ta__l { gap: 1px; margin: 6px 18px 8px 0; } .ta__c { padding: 8px 20px 0; } .ta__c .cf--s { width: 23vh; flex: none; } .tt { margin: 0 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .sb { animation: none; } }
 /* 좁은 자리: 설정 화면의 편은 줄 위쪽 가장자리에, 빚 갚기 단추 셋은 글자만큼 */
 .nm > em.tm { position: absolute; top: -11px; right: 12px; } .nm > .tmb { position: absolute; top: -21px; right: 4px; min-height: 0; padding: 10px 8px 12px; } .nm > .tmb em::after { content: " ⇄"; } .nm:has(> em.tm, > .tmb) { position: relative; }

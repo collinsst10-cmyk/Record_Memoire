@@ -35,7 +35,7 @@
   }
   function resort(s, q, img) {
     const p = s.players[s.turn], left = E.resort.maxTurns - q.nth;
-    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${left > 0 ? `${left + 1}번 안에 못 나가면 무료` : "이번에 못 나가면 다음 차례에 무료"}</small></button><button class="bt bt--go" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
+    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${left > 0 ? `${left + 1}번 안에 못 나가면 무료` : "이번에 못 나가면 다음 차례에 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
   }
   // 끝난 뒤 컴퓨터 성향 공개
   const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");
