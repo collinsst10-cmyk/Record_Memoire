@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-w92mc3 | CREW MARBLE 음악 3곡 · 효과음 46개 · 아나운서: `assets/marble/js/sound.js` · `sound-ui.js` · `css/sound.css` · `audio/` · `scripts/marble/sound.py`, `app.js` 는 부르는 줄만 | #285 (1f9a6c8) | `app.js` · `index.html` 의 ?v= | #283 → #284 → #285 다음에 병합. 출처는 assets/marble/audio/README.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-0117w0 | **v7.4.0** 새 게임 CREW MARBLE 1단계: 새 `assets/marble/` · `functions/marble/` · `scripts/marble/`, `playroom.js/.css` · `database.rules.json` · `functions/index.js`(한 줄) · `check.sh` | 33c503a | `config.js` · `index.html` | handoff/HANDOFF_FROM_CLAUDE_20261225_crew-marble.md |
 | Claude | PR 대기 (284 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-pzmpo7 | CREW MARBLE 규칙 통합: `assets/marble/js/` 규칙 파일 전부 · 새 `dice` `com` `bot` `rules-ui` · `functions/marble/` · `database.rules.json`(marble 읽기 자리) | 8a364b5 | #283 · #284 위에 쌓음 | handoff/HANDOFF_FROM_CLAUDE_20261225_marble-rules.md |
 | Claude | PR 대기 (283 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-av4smq | CREW MARBLE 찬스카드 PHASE 1: `assets/marble/js/chance.js` · 새 `chance-fx.js` · `engine.js` · `app.js` · `cards.js` | 018ed73 | `marble.css` · `check.sh` | handoff/HANDOFF_FROM_CLAUDE_20261225_marble-chance.md |
