@@ -38,17 +38,19 @@
 #bar:not([hidden]) { animation: rise .3s both; }
 @media (prefers-reduced-motion: reduce) { .rip, .bt--go::after { display: none; } }
 
-/* 5) VICTORY ALERT(js/alert.js): 위 가운데 작은 알림 + 새로 생긴 순간의 큰 띠 */
-#valert { position: absolute; left: 50%; top: calc(var(--st) + 10px); translate: -50% 0; display: grid; gap: 4px; justify-items: center; pointer-events: none; }
-#valert p { margin: 0; display: flex; align-items: center; gap: .5em; padding: .22em .9em .26em .3em; border-radius: 99px; font-size: .86em; font-weight: 700; color: #fff; white-space: nowrap; background: linear-gradient(#d8483a, #a8261f); box-shadow: 0 0 0 2px #fff, 0 4px 10px #0c223f66; animation: vpulse 1.2s ease-in-out infinite; }
-#valert p b { padding: .1em .7em; border-radius: 99px; background: var(--c); box-shadow: inset 0 0 0 1.5px #ffffff88; } @keyframes vpulse { 50% { box-shadow: 0 0 0 2px #fff, 0 0 0 6px #e2493a55, 0 4px 10px #0c223f66; } }
-.valert { position: fixed; z-index: 31; left: 0; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: .1em; padding: .5em 1em .6em; color: #fff; text-align: center; pointer-events: none; background: linear-gradient(90deg, #a8261f00, #a8261fee 20% 80%, #a8261f00); animation: valert 2.3s both; text-shadow: 0 2px 4px #4a0d0a; }
+/* 5) VICTORY ALERT(js/alert.js): 새로 생긴 순간의 가운데 큰 띠 + 위 가운데에 남는 띠(사용자 「표시가 너무 작다」 2026-12-26 — 다시 작은 알약으로 줄이지 말 것) */
+#valert { position: absolute; z-index: 6; left: 50%; top: calc(var(--st) + 10px); translate: -50% 0; display: grid; gap: 6px; justify-items: center; pointer-events: none; font-size: clamp(17px, min(2.05vw, 4.6vh), 34px); }
+#hud #valert p { margin: 0; display: flex; align-items: center; gap: .55em; padding: .34em 1em .4em .42em; border-radius: .6em; font-size: 1em; font-weight: 700; line-height: 1.2; color: #fff; white-space: nowrap; background: linear-gradient(#e04a38, #a3211b); box-shadow: 0 0 0 1.5px var(--gd-1, #ffe08a), 0 6px 18px #4a0d0a80; animation: vpulse 1.2s ease-in-out infinite, vdrop .45s cubic-bezier(.3, 1.5, .5, 1); }
+#valert p b { max-width: 7em; overflow: hidden; text-overflow: ellipsis; padding: .12em .6em .16em; border-radius: .4em; background: var(--c); box-shadow: inset 0 0 0 1.5px #ffffff88; } #valert.is-two { font-size: clamp(15px, min(1.7vw, 3.7vh), 27px); }
+@keyframes vpulse { 50% { box-shadow: 0 0 0 1.5px var(--gd-1, #ffe08a), 0 0 0 .34em #ff5a4566, 0 6px 18px #4a0d0a80; } } @keyframes vdrop { from { transform: translateY(-1.6em) scale(1.25); opacity: 0; } }
+.valert { position: fixed; z-index: 31; left: 0; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: .1em; padding: 1.4vh 1em 1.8vh; color: #fff; text-align: center; pointer-events: none; background: linear-gradient(90deg, #a8261f00, #a8261ff2 16% 84%, #a8261f00); animation: valert 3s both; text-shadow: 0 2px 4px #4a0d0a; }
 .valert::before, .valert::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ffd04a00, #ffd04a 20% 80%, #ffd04a00); } .valert::before { top: 0; } .valert::after { bottom: 0; }
-.valert small { font-size: clamp(12px, 2.4vh, 20px); font-weight: 700; letter-spacing: .5em; color: #ffe27a; } .valert b { font-size: clamp(22px, 5.4vh, 48px); font-weight: 700; line-height: 1.1; } .valert b::after { content: ""; display: block; } .valert span { font-size: clamp(14px, 3vh, 26px); font-weight: 600; }
-.valert:has(.word) { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 1.6em; } .valert:has(.word) b { align-self: end; justify-self: start; } .valert:has(.word) span { align-self: start; justify-self: start; }
-.valert .word { grid-row: 1 / 3; height: clamp(72px, 24vh, 170px); filter: drop-shadow(0 .2em .3em #4a0d0a99); }
-@keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 12% { opacity: 1; clip-path: inset(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
-@media (max-height: 520px) { #valert { top: 4px; } #valert p { font-size: .78em; } }
+.valert small { font-size: clamp(12px, 2.4vh, 20px); font-weight: 700; letter-spacing: .5em; color: #ffe27a; } .valert b { font-size: clamp(20px, 5.2vh, 52px); font-weight: 700; line-height: 1.15; white-space: nowrap; } .valert b em { font-style: normal; font-size: .82em; color: #ffd9cf; } .valert span { font-size: clamp(26px, min(4.4vw, 8.4vh), 84px); font-weight: 700; line-height: 1.15; color: #ffe27a; white-space: nowrap; }
+.valert:has(.word) { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 3vw; } .valert:has(.word) b { align-self: end; justify-self: start; } .valert:has(.word) span { align-self: start; justify-self: start; }
+.valert .word { grid-row: 1 / 3; height: clamp(84px, 27vh, 260px); filter: drop-shadow(0 .2em .3em #4a0d0a99); }
+@keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 9% { opacity: 1; clip-path: inset(0); } 90% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-height: 520px) { #valert { top: 4px; } } @media (max-width: 780px) and (max-height: 520px) { #hud #valert p { flex-direction: column; gap: .2em; padding: .3em .8em .36em; } #valert p b { font-size: .8em; } } /* 좁은 휴대폰: 위 두 현황판 사이에 두 줄로 */
+@media (prefers-reduced-motion: reduce) { #hud #valert p { animation: none; } }
 /* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
 .end__r .end__n { margin-left: auto; display: flex; gap: .4em; text-decoration: none; font-size: .74em; font-weight: 600; color: #5b6b85; white-space: nowrap; } .end__r .end__n + span { margin-left: .9em; min-width: 5.2em; text-align: right; }
 .end__n span { margin: 0; padding: .15em .6em; border-radius: 99px; background: #eef2f8; } .end__n b { color: var(--navy); } .end__n .is-lm { background: #fff1c4; color: #8a5a06; }

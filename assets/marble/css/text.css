@@ -10,7 +10,6 @@
 .is-l .hp__r { left: -.45em; } .is-r .hp__r { right: -.45em; }
 
 /* 라운드 명패 · 환급금 · 독점 알림 */
-#hud #valert p { font-size: .86em; }
 
 /* 창 */
 .set:has(.cr[open]) { overflow-y: auto; } .cr { font-size: .86em; }

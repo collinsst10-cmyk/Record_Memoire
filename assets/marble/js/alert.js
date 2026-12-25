@@ -22,21 +22,23 @@
   }
   const who = (s, t) => { const a = s.players.filter((p) => p.team === t); return s.opt.team ? (a.length > 1 ? a.map((p) => p.name).join(" · ") : a[0].name) : a[0].name; };
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let seen = {}, chip = null, timer = 0, glowT = 0;
-  function show(s, list) {
+  let seen = {}, chip = null, timer = 0;
+  const seat = (s, a) => `--c:${CM.assets.SEATS[s.players.findIndex((p) => p.team === a.side)].color}`, nm = (i) => P.get(B.TILES[i].id).name;
+  const left = (need) => (need.length === 1 ? `${nm(need[0])}만 차지하면 승리` : need.length === 2 && (nm(need[0]) + nm(need[1])).length < 9 ? `${nm(need[0])} · ${nm(need[1])} 중 한 곳이면 승리` : `${need.length}곳 중 한 곳이면 승리`); // 어디를 막아야 하는지까지 한 줄로
+  function show(s, list) { // 위에 남는 띠: 편마다 한 줄(이기는 길이 여럿이면 합침)
     if (!chip) { chip = D.createElement("div"); chip.id = "valert"; chip.setAttribute("aria-live", "polite"); D.getElementById("hud").append(chip); }
-    chip.hidden = !list.length; if (!list.length) { clearInterval(glowT); glowT = 0; if (CM.sound && CM.sound.mood) CM.sound.mood(null); return; }
-    chip.innerHTML = list.slice(0, 2).map((a) => `<p style="--c:${CM.assets.SEATS[s.players.findIndex((p) => p.team === a.side)].color}"><b>${esc(who(s, a.side))}</b>${a.text}</p>`).join("");
-    const all = [...new Set(list.flatMap((a) => a.need))], scene = CM.app.scene;
-    clearInterval(glowT); glowT = setInterval(() => { if (CM.app.S && !D.getElementById("hud").hidden && D.getElementById("layer").hidden && !CM.app.busy) scene.glow(all); }, 4200);
+    const all = [...new Set(list.flatMap((a) => a.need))]; CM.app.scene.alarm(all);
+    chip.hidden = !list.length; if (!list.length) { chip.innerHTML = ""; if (CM.sound && CM.sound.mood) CM.sound.mood(null); return; }
+    const h = [...new Set(list.map((a) => a.side))].slice(0, 2).map((t) => { const a = list.filter((x) => x.side === t); return `<p style="${seat(s, a[0])}"><b>${esc(who(s, t))}</b><span>${left([...new Set(a.flatMap((x) => x.need))])}</span></p>`; }).join("");
+    if (chip.dataset.v !== h) { chip.dataset.v = h; chip.innerHTML = h; } chip.classList.toggle("is-two", chip.children.length > 1);
   }
-  function big(s, a) { // 새로 생긴 순간에만 큰 띠
-    const b = D.createElement("div"); b.className = "valert"; b.style.setProperty("--c", CM.assets.SEATS[s.players.findIndex((p) => p.team === a.side)].color);
-    b.innerHTML = `${CM.assets.word("alert", "VICTORY ALERT") || "<small>VICTORY ALERT</small>"}<b>${esc(who(s, a.side))}</b><span>${a.text}</span>`; D.body.append(b); setTimeout(() => b.remove(), 2300);
+  function big(s, a) { // 새로 생긴 순간에만 가운데 큰 띠
+    const b = D.createElement("div"); b.className = "valert"; b.style.cssText = seat(s, a);
+    b.innerHTML = `${CM.assets.word("alert", "VICTORY ALERT") || "<small>VICTORY ALERT</small>"}<b>${esc(who(s, a.side))} <em>${a.text}</em></b><span>${left(a.need)}</span>`; D.body.append(b); setTimeout(() => b.remove(), 3000);
     if (CM.sound) { if (CM.sound.mood) CM.sound.mood("final"); CM.sound.play("alert", .6); } CM.app.scene.glow(a.need);
   }
   function check() {
-    const s = CM.app && CM.app.S; if (!s || s.phase === "end") { seen = {}; if (chip) chip.hidden = true; clearInterval(glowT); glowT = 0; return; }
+    const s = CM.app && CM.app.S; if (!s || s.phase === "end") { seen = {}; if (chip) { chip.hidden = true; chip.innerHTML = chip.dataset.v = ""; } if (CM.app) CM.app.scene.alarm([]); return; }
     const list = scan(s), now = {}; list.forEach((a) => { now[a.side + a.kind + a.need.join(",")] = a; });
     const fresh = Object.keys(now).filter((k) => !seen[k]); seen = now; show(s, list); if (fresh.length) big(s, now[fresh[0]]);
   }
