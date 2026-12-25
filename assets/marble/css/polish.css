@@ -48,9 +48,6 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 .deed, .cs, .set, .end, .st { box-shadow: 0 0 0 3px #fff8e2, 0 0 0 5.5px var(--gold), 0 0 0 7px #8f5a0566, 0 30px 70px #050f22a6; }
 .deed { --h: min(560px, 100vh - 36px); background: linear-gradient(#fffef9, #fbf2da); } .cs, .set, .end { max-height: calc(100vh - 36px); }
 .deed h2 { color: var(--navy); letter-spacing: -.01em; }
-.who { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, #fff); } .who.is-free { box-shadow: inset 0 0 0 1.5px #e3d8b8; }
-.row:not(.row--h):nth-child(odd) { background: #f7efd9; } .row.is-cur { background: linear-gradient(#ffe9a6, #ffdb7a) !important; box-shadow: inset 0 0 0 1.5px #d9a43a; } .row .t { color: var(--navy); }
-label.row { background: #fff !important; box-shadow: inset 0 0 0 1.5px #dccfa9; } label.row:has(:checked) { box-shadow: inset 0 0 0 3px var(--gold), 0 3px 8px #d9a43a55; }
 .cs h2, .set h2, .st h2 { color: var(--navy); }
 
 /* 승리 화면 */
