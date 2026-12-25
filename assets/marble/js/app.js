@@ -27,7 +27,7 @@
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   async function banner(html, col, ms = 900) { const b = document.createElement("div"); b.className = "ban"; b.style.setProperty("--c", col || "#24406b"); b.innerHTML = html; document.body.append(b); await sleep(ms); b.classList.add("is-out"); setTimeout(() => b.remove(), 260); }
-  function open(html, cls = "") { document.querySelectorAll(".lu").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
+  function open(html, cls = "") { document.querySelectorAll(".lvup").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
   function shut() { if (!layer.hidden) snd("close", .3); layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   const setting = () => !layer.hidden && !!$(".set", layer); // 설정 창은 다른 사람이 두어도 닫히지 않음. 닫으면 decide
   function clearUI() { if (ungauge) { ungauge(); ungauge = null; } if (!setting() && !BUY.held && !MC.keep(S, mine())) shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
