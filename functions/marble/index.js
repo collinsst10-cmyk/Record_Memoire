@@ -26,6 +26,7 @@ async function run(ref, uid, p, s, policy) {
     return out.node === undefined ? cur : out.node;
   }, undefined, false);
   if (bad) throw bad;
+  if (out.node === null) await getDatabase().ref("marble/team/" + ref.key).remove(); // 방이 없어지면 팀 자료도
   return out;
 }
 exports.marble = onCall({ cors: true, maxInstances: 2, memory: "256MiB" }, async (req) => {

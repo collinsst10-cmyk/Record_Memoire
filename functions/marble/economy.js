@@ -9,7 +9,7 @@
     // ── [확정] 2026-12-25 통합 지시서 ──
     // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
     salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
-    salaryAt: "before",                // [확정 2026-12-26] 방금 돈 바퀴의 월급: START 에 처음 도착하거나 지나면 1바퀴 = 300 (after 면 오른 바퀴차의 월급, 첫 월급 400)
+    salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴 = 300) | after: 새로 들어서는 바퀴의 월급(첫 월급 400)
     resortFee: [50, 100, 200, 300, 300],
     airFare: [20, 30, 40, 50, 50],
     at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
@@ -31,12 +31,14 @@
     build: [0, .5, 1, 2, 3],           // 누적 건설비 = 토지 가격 × 배율
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
     acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 총투자액의 150% · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
+    basis: { asset: "paid", sell: "paid", acquire: "paid" }, // [확정] 할인받은 땅의 값: paid 실제로 들인 돈 | base 원래 가격 (총자산 · 매각 · 인수)
     sellRate: .5,                      // 매각 = 총투자액의 절반
     bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
 
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
     monopoly: { rate: 2 },
-    x2: { count: 3, rate: 2, rounds: 0 },                 // [미정] 랜덤 도시: 시작할 때 고르는 수 · 지속 라운드(0 = 끝까지)
+    hot: { count: 3, every: 5, rate: 2, repeat: true },   // [확정] 인기 여행지(hot.js): 도시 수 · 다시 뽑는 라운드 간격([초기값]) · 배율 · repeat 직전 도시도 다시 뽑힐 수 있음
+    x2: { rate: 2 },                                      // 시험용 찬스카드(관광객)로 붙는 배율
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
 
@@ -48,11 +50,13 @@
     resort: { maxTurns: 3, freeOn: "next", doubleAgain: false },
     airport: { allowStay: true },                         // 도착하면 턴 끝, 다음 차례에 출국(확정). [미정] allowStay: 안 타고 주사위를 굴려도 되는지
     tax: { rate: .1 },                                    // [확정] 보관금이 없으면 보유 현금의 10% 를 내서 보관, 있으면 전액 환급
-    // [미정] 마카오: visit 구경만(돈이 오가지 않음) | bonus 예전 무료 주사위 보너스(reward 표)
-    macau: { mode: "visit", reward: { 2: 40, 3: 50, 4: 60, 5: 80, 6: 100, 7: 100, 8: 110, 9: 130, 10: 150, 11: 170, 12: 200 } },
+    // [확정] 마카오: 내 현금을 걸고 두 등불 가운데 불이 켜질 쪽을 맞힘. 단계마다 성공 확률 chance, 최대 3번, 맞히면 건 돈의 mult 배를 받고 멈추거나 이어서 도전, 틀리면 건 돈을 잃음
+    macau: { chance: .5, mult: [2, 4, 8], stake: [30, 40, 60, 80, 100] }, // [초기값] stake: 바퀴차별 거는 돈
     dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
 
     turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
+    // 2대2 팀전(team.js). [확정] 지원 · 방어 방식, [초기값] aidUses 한 사람이 경기에서 지원할 수 있는 횟수 · aidMax 한 번의 최대 금액 · answerSeconds 부탁에 답할 시간 · guardCards 팀원 대신 쓸 수 있는 방어카드
+    team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
     modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
     mode: "STANDARD",
     players: { min: 2, max: 4 },

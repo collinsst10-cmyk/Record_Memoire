@@ -78,8 +78,10 @@
       h.ask(s, Object.assign({ k: "target", card: x.id }, a));
     }
     const canBlock = (s, seat) => { const p = s.players[seat]; return p.alive && p.card && (C.get(p.card).use || []).includes("attack"); };
+    // 물을 차례 [도시 주인, 카드를 쓸 사람]: 주인들이 먼저, 그다음 팀원이 대신(팀전). 막은 주인은 다시 묻지 않음
+    const line = (s, all) => { const o = [...new Set(all.map((i) => s.own[i].o))]; return o.map((k) => [k, k]).concat(o.map((k) => [k, h.mateOf(s, k)]).filter((a) => a[1] != null)); };
     function next(s, x) { // 막을 수 있는 다음 사람에게 묻고, 없으면 효과
-      while (x.wait.length) { const seat = x.wait.shift(); if (canBlock(s, seat)) return h.ask(s, { k: "guard", seat, card: x.id, have: s.players[seat].card, x }); }
+      while (x.wait.length) { const [who, seat] = x.wait.shift(); if (!x.blocked.includes(who) && s.players[who].alive && canBlock(s, seat)) return h.ask(s, { k: "guard", seat, for: who, card: x.id, have: s.players[seat].card, x }); }
       s.pend = null; fxOf(x.id).run(s, x);
     }
     const ACT = {
@@ -89,11 +91,11 @@
         if (a.pick === "pair" && !a.mine.includes(m.mine)) bad("바꿀 내 도시를 골라 주세요.");
         const x = { id: q.card, seat: s.turn, t: m.t, mine: a.pick === "pair" ? m.mine : null, blocked: [] }, all = hits(s, s.turn, fx, m.t);
         h.log(s, "aim", { p: s.turn, id: q.card, t: m.t, tiles: all });
-        x.wait = fx.harm ? [...new Set(all.map((i) => s.own[i].o))] : []; next(s, x);
+        x.wait = fx.harm ? line(s, all) : []; next(s, x);
       },
       guard(s, m) {
         const q = s.pend, x = q.x, p = s.players[q.seat];
-        if (m.use) { toss(s, p.card); h.log(s, "block", { p: q.seat, id: p.card, by: x.id, t: x.t }); p.card = null; x.blocked.push(q.seat); }
+        if (m.use) { toss(s, p.card); h.log(s, "block", { p: q.seat, id: p.card, by: x.id, t: x.t, for: q.for }); p.card = null; x.blocked.push(q.for); }
         next(s, x);
       },
       keep(s, m) {
@@ -113,7 +115,7 @@
     function fallback(s) {
       const q = s.pend;
       if (q.k === "keep") return { k: "keep", swap: false };
-      if (q.k === "guard") return { k: "guard", use: R(s, "guard").onTimeout === "use" };
+      if (q.k === "guard") return { k: "guard", use: q.for === q.seat && R(s, "guard").onTimeout === "use" }; // 팀원 카드는 답이 없으면 쓰지 않음
       if (q.k === "target") { const by = (a, d) => a.slice().sort((x, y) => d * (h.toll(s, y) - h.toll(s, x)))[0]; return { k: "target", t: by(q.tiles, 1), mine: q.mine ? by(q.mine, -1) : undefined }; }
       return null;
     }
@@ -124,7 +126,7 @@
     function release(s, seat) { const p = s.players[seat], q = s.pend; if (p.card) { toss(s, p.card); p.card = null; } if (q && q.k === "keep" && seat === s.turn) { toss(s, q.card); s.pend = null; } }
     // 다른 사람이 나간 뒤에도 묻던 일을 이어 감
     function resume(s) {
-      const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive) next(s, q.x); return; }
+      const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive || !s.players[q.for].alive) next(s, q.x); return; }
       if (q.k === "target") { s.pend = null; play(s, { id: q.card, seat: s.turn, blocked: [] }); }
     }
     return { FX, ACT, ready, open, draw, moves, fallback, release, resume, holds, spend };

@@ -8,7 +8,7 @@
   const LEVELS = ["human", "normal", "smart"], levelName = (k) => (k === "human" ? "사람" : W.LEVELS[k].name);
 
   /* 주사위 게이지: 누르는 동안 2~12 를 오가고, 놓은 자리가 목표. 짧게 톡 누르면 목표 없이 보통 주사위 */
-  const gaugeHtml = (c) => `<div class="gg" style="--c:${c}"><div class="gg__m" aria-hidden="true">${Array.from({ length: 11 }, (_, k) => `<i data-n="${k + 2}">${k + 2}</i>`).join("")}</div><button class="roll">꾹 눌러 굴리기</button></div>`;
+  const gaugeHtml = (c, top = "") => `<div class="gg" style="--c:${c}">${top}<div class="gg__m" aria-hidden="true">${Array.from({ length: 11 }, (_, k) => `<i data-n="${k + 2}">${k + 2}</i>`).join("")}</div><button class="roll">꾹 눌러 굴리기</button></div>`;
   function gauge(el, done) {
     const b = el.querySelector(".roll"), cells = [...el.querySelectorAll("[data-n]")]; let t0 = 0, raf = 0, aim = null, over = false;
     const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창

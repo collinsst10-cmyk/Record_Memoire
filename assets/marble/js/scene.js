@@ -78,6 +78,7 @@
             q.fillStyle = A.SEATS[o.o].color; q.globalAlpha = .3; quad(q, t, -hw, hw, -e + .53, e); q.fill(); q.globalAlpha = 1;
             q.strokeStyle = A.SEATS[o.o].color; q.lineWidth = Math.max(2, U * .055); q.lineJoin = "round"; quad(q, t, -hw + .05, hw - .05, -e + .56, e - .05); q.stroke();
           }
+          if (p.type === "premium") { q.strokeStyle = "#e3b33a"; q.lineWidth = Math.max(2.5, U * .07); q.lineJoin = "round"; quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); q.strokeStyle = "#fff6cf"; q.lineWidth = Math.max(.8, U * .018); quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); }
         } else if (!t.corner) { q.fillStyle = p.type === "chance" ? "#f2c94c" : p.type === "tax" ? "#b9b3a4" : "#a72c44"; q.globalAlpha = .16; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1; }
       });
       T.forEach((t) => { if (shown(t)) return; const [x, y] = pt(...miniAt(t)), c = P.get(t.id).group ? P.GROUPS[P.get(t.id).group].color : "#8a7a55"; q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.34)"; q.beginPath(); q.arc(0, 0, U * .5, 0, 7); q.fill(); q.setLineDash([U * .1, U * .09]); q.lineWidth = Math.max(1.2, U * .035); q.strokeStyle = c; q.globalAlpha = .7; q.stroke(); q.restore(); }); // 빈 터
@@ -89,20 +90,23 @@
     const BSPAN = [0, 1.05, 1.15, 1.2];
     const money = (n) => (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
     function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2; let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
+      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2, hot = hotAt(t.i); let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
       const [x, y0] = pt(...at(t, 0, t.corner ? -.78 : -.66)), words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
       q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; q.font = font(fs, 700);
       if (!big && !t.corner) { // 작은 화면: 이웃 이름표와 겹치지 않게 한 줄(주인 색 바탕 + 통행료)
-        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 ? f * 1.5 : 0), l = x - full / 2;
-        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = "#ffffffc0"; q.lineWidth = .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
-        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } return;
+        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 || hot ? f * 1.5 : 0), l = x - full / 2;
+        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = G.monopoly(view, t.i) ? "#ffd54a" : "#ffffffc0"; q.lineWidth = G.monopoly(view, t.i) ? 2 : .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
+        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } else if (hot) fire(q, l + w + f * .85, y0 + f * .55, f * 1.5); return;
       }
       const nw = q.measureText(words).width, room = U * (t.corner ? 2.2 : 1.42); if (nw > room) fs = Math.max(8.5, fs * room / nw); q.font = font(fs, 700); const w0 = q.measureText(words).width, y = own ? y0 - fs * .55 : y0;
       q.strokeStyle = edge; q.lineWidth = fs * .32; q.strokeText(words, x, y); q.fillStyle = "#fff"; q.fillText(words, x, y);
-      let ew = 0;
-      if (own) { const f2 = fs * (big ? .95 : 1), txt = money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
+      if (own) { const f2 = fs * (big ? .95 : 1), mono = G.monopoly(view, t.i), txt = (mono ? "★ " : "") + money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = mono ? "#ffd54a" : "#fff"; q.lineWidth = mono ? 2.4 : 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
       if (x2) { const f = fs * .92, bx = x + w0 / 2 + f * .75, by = y - f * .75; q.font = font(f, 800); q.fillStyle = "#d4403e"; pill(q, bx, by, f * 1.9, f * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by + .5); }
+      if (hot) { const f = Math.max(8, fs * .72), by = y - fs * 1.12, tx = "HOT CITY"; q.font = font(f, 800); const w = q.measureText(tx).width, full = w + f * 2; q.fillStyle = "#c93a1c"; pill(q, x, by, full, f * 1.5); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); fire(q, x - full / 2 + f * .95, by + f * .58, f * 1.3); q.fillStyle = "#fff"; q.textAlign = "center"; q.fillText(tx, x + f * .55, by + .5); }
     }
+    const hotXY = (t) => pt(...at(t, t.w / 2 - .22, -.3)); // 불꽃 자리: 깃발 맞은편 모서리(빈 터 · 건물 · 랜드마크 모두 같은 곳)
+    const hotAt = (i) => !!(view && view.hot && view.hot.t.includes(i));
+    function fire(q, x, y, s) { [["#ff7a1f", 1], ["#ffe066", .55]].forEach(([c, k]) => { q.fillStyle = c; q.beginPath(); q.moveTo(x + s * .04 * k, y - s * k); q.bezierCurveTo(x + s * .1 * k, y - s * .62 * k, x + s * .4 * k, y - s * .5 * k, x + s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x + s * .32 * k, y + s * .04 * k, x - s * .32 * k, y + s * .04 * k, x - s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x - s * .38 * k, y - s * .5 * k, x - s * .02 * k, y - s * .6 * k, x + s * .04 * k, y - s * k); q.fill(); }); } // (x, y) = 불꽃 아래 가운데
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
     /* ---------- 매 장면 ---------- */
@@ -138,6 +142,7 @@
         if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv] * BUP, { z: d }); }
         if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
         if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
+        if (hotAt(t.i)) fire(q, ...hotXY(t), U * .5 * (1 + .1 * Math.sin(now / 130 + t.i)));
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
         return;
       }
@@ -149,8 +154,25 @@
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
         if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
+        if (hotAt(t.i)) { const k = 1 + .1 * Math.sin(now / 130 + t.i); fire(q, ...hotXY(t), U * .5 * k); }
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
       }
+    }
+    // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
+    const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
+    function links(q, now) {
+      if (!view || !view.own) return; for (const g in GROUP) {
+        const a = GROUP[g]; if (!G.monopoly(view, a[0].i)) continue; const off = (t) => pt(t.c[0] + t.o[0] * (DEEP / 2 + .1), t.c[1] + t.o[1] * (DEEP / 2 + .1)), A0 = off(a[0]), A1 = off(a[a.length - 1]), col = P.GROUPS[g].color; q.save(); q.lineCap = "round";
+        [["#fff", .2], ["#e8b93c", .15], [col, .09]].forEach(([c, w]) => { q.strokeStyle = c; q.lineWidth = Math.max(1.5, U * w); q.beginPath(); q.moveTo(...A0); q.lineTo(...A1); q.stroke(); });
+        if (!still) { const u = (now / 1700) % 1, x = A0[0] + (A1[0] - A0[0]) * u, y = A0[1] + (A1[1] - A0[1]) * u; q.fillStyle = "#fffbe0"; q.shadowColor = "#ffd54a"; q.shadowBlur = 12 * dpr; q.globalAlpha = Math.sin(u * Math.PI); q.beginPath(); q.arc(x, y, U * .08, 0, 7); q.fill(); } q.restore();
+      }
+    }
+    // 인기 여행지가 바뀔 때: 옛 도시의 불꽃이 연기로 꺼지고, 판 가운데에서 새 도시로 불꽃이 날아감
+    async function hot(from, to) {
+      from.forEach((i) => { const [x, y] = hotXY(T[i]); puff(x, y - U * .2, "#8b8f98", 7, .9); }); const [mx, my] = pt(0, 0);
+      push(1300 / speed, (q, u) => { q.globalAlpha = .34 * Math.sin(u * Math.PI); q.fillStyle = "#3a0f16"; q.fillRect(0, 0, W, HH); q.globalAlpha = 1; });
+      to.forEach((i, n) => { const [x, ty] = hotXY(T[i]); push(620 / speed, (q, u) => { const e = ease(u); for (let k = 5; k >= 0; k--) { const v = Math.max(0, e - k * .035); q.globalAlpha = (1 - k / 6) * .9; fire(q, mx + (x - mx) * v, my + (ty - my) * v - Math.sin(v * Math.PI) * U * 1.8, U * (.85 - k * .1)); } q.globalAlpha = 1; }, n * 150 / speed); setTimeout(() => burst(x, ty, "#ff8a2b", 18), (620 + n * 150) / speed); });
+      glow(to); await tween(980, () => {});
     }
     function drawToken(q, k, now) {
       const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.9;
@@ -178,6 +200,7 @@
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
       if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
+      links(g, now);
       T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).forEach((e) => drawMini(g, e[1], now));
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
@@ -246,7 +269,7 @@
     const xy = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) onTile(i, !!picks && picks.includes(i)); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };

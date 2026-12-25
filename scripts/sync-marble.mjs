@@ -1,6 +1,6 @@
 // CREW MARBLE: 규칙 파일(assets/marble/js)을 판정 서버(functions/marble)로 복사. --check 는 같은지만 확인
 import fs from "node:fs";
-const F = ["board", "places", "economy", "chance", "chance-fx", "victory", "dice", "engine", "com", "bot"], check = process.argv.includes("--check");
+const F = ["board", "places", "economy", "chance", "chance-fx", "victory", "dice", "characters", "hot", "team", "engine", "com", "bot"], check = process.argv.includes("--check");
 let bad = 0;
 for (const f of F) {
   const src = fs.readFileSync(`assets/marble/js/${f}.js`, "utf8"), to = `functions/marble/${f}.js`;

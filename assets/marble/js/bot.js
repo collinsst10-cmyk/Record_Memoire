@@ -20,14 +20,18 @@
   const rivals = (s, seat) => s.players.map((p, k) => k).filter((k) => s.players[k].alive && G.teamOf(s, k) !== G.teamOf(s, seat));
 
   function make(s, seat, level, style) {
-    const L = W.LEVELS[level] || W.LEVELS.normal, T = W.STYLES[style] || W.STYLES.builder, me = s.players[seat], lap = G.lapOf(s, seat), foes = rivals(s, seat);
+    const L = W.LEVELS[level] || W.LEVELS.normal, T = W.STYLES[style] || W.STYLES.builder, me = s.players[seat], lap = G.lapOf(s, seat), foes = rivals(s, seat), mate = G.mateOf(s, seat);
+    const reps = foes.filter((k, n) => foes.findIndex((x) => G.teamOf(s, x) === G.teamOf(s, k)) === n); // 상대 편마다 한 명(팀전은 두 사람의 목표가 같음)
     const early = lap <= 3, spend = early ? T.spend : 1, late = early ? 1 : T.late || 1;
     const dist = D.odds(null);
     let laps = L.laps; if (L.smart && s.limit) { const left = Math.max(0, s.limit - s.seen) / 60000, turns = left * 3 / s.players.filter((p) => p.alive).length; laps = Math.max(.5, Math.min(L.laps, turns / 5)); } // 남은 시간이 짧으면 본전을 찾기 어려움
 
     /* ---------- 한 바퀴에 받을 통행료 ---------- */
     const taste = (i, lv) => (isCity(i) ? (lv ? T.build : 1) : T.sight) * late;
-    const income = (v, k, fans) => { let sum = 0; for (const i of G.tilesOf(v, k)) sum += G.toll(v, i) * taste(i, v.own[i].lv); return sum * W.visit * fans; };
+    const cool = Object.assign({}, s.hot, { t: [] }), warm = Math.min(1, Math.max(0, s.hot.next - s.round) / Math.max(1, laps * W.lapTurns)); // 인기 여행지는 다시 뽑힐 때까지만이라 내다보는 기간 가운데 그만큼만 셈
+    const lasting = (v, i) => { const t = G.toll(v, i); if (!G.isHot(v, i)) return t; const c = G.toll(Object.assign({}, v, { hot: cool }), i); return c + (t - c) * warm; };
+    const earn = (v, k, fans) => { let sum = 0; for (const i of G.tilesOf(v, k)) sum += lasting(v, i) * taste(i, v.own[i].lv); return sum * W.visit * fans; };
+    const income = (v, k, fans) => earn(v, k, fans) + (mate != null && k === seat ? earn(v, mate, fans) * L.mate : 0); // 팀전: 팀원 땅의 수입이 느는 것도 셈
     const base = income(s, seat, foes.length);
 
     /* ---------- 승리까지 남은 칸 ---------- */
@@ -41,14 +45,14 @@
       const c = COLORS.map((g) => lack(v, k, g)).sort((a, b) => a - b), line = Math.min(...LINES.map((g) => lack(v, k, g)));
       const val = (n) => W.near[n] || 0; return val(c[0] + c[1] + c[2]) + val(lack(v, k, NATURE)) + val(line);
     }
-    const mine = goals(s, seat), theirs = L.smart ? foes.map((k) => goals(s, k)) : null;
+    const mine = goals(s, seat), theirs = L.smart ? reps.map((k) => goals(s, k)) : null;
     // 칸 i 가 seat 것이 되는 판 v 의 값(돈 부담은 뺀 것)
     function gain(v, i, was) {
       let g = (income(v, seat, foes.length) - base) * laps + (goals(v, seat) - mine) * L.win * T.mono;
-      if (L.smart) foes.forEach((k, n) => { // 막지 않으면 상대가 얻을 것(빈 땅) · 잃을 것(인수)
-        const d = was == null ? goals(withOwn(s, i, k, 0), k) - theirs[n] : theirs[n] - goals(v, k); if (d > 0) g += d * L.deny * T.mono / (was == null ? 2 * foes.length : 1);
+      if (L.smart) reps.forEach((k, n) => { // 막지 않으면 상대가 얻을 것(빈 땅) · 잃을 것(인수)
+        const d = was == null ? goals(withOwn(s, i, k, 0), k) - theirs[n] : theirs[n] - goals(v, k); if (d > 0) g += d * L.deny * T.mono / (was == null ? 2 * reps.length : 1);
       }); else if (was == null && isCity(i)) { // 보통: 상대가 한 칸만 남긴 색이면 막음
-        const g2 = G.groupTiles(G.place(i).group).filter((t) => t.i !== i); if (g2.every((t) => s.own[t.i] && foes.includes(s.own[t.i].o)) && new Set(g2.map((t) => s.own[t.i].o)).size === 1) g += G.price(i) * L.deny;
+        const g2 = G.groupTiles(G.place(i).group).filter((t) => t.i !== i); if (g2.every((t) => s.own[t.i] && foes.includes(s.own[t.i].o)) && new Set(g2.map((t) => G.teamOf(s, s.own[t.i].o))).size === 1) g += G.price(i) * L.deny;
       }
       return g;
     }
@@ -63,7 +67,8 @@
       for (const v of allTolls) if (v > cash) r += W.visit * .7 * (v - cash);                                          // 이번 바퀴 안에 만날 큰 통행료
       const wealth = G.worth(s, seat) || 1; return r * T.risk * L.risk * (r > wealth * .5 ? 1.6 : 1);
     }
-    const now = risk(me.cash), pain = (cost) => cost * (1 - W.asset) * .55 * spend + risk(me.cash - cost) - now;
+    const wage = G.salaryOf(s, seat, lap + 1), pay = wage.base + wage.extra + (lap < TOP ? 60 : 0), refill = wage.base / (wage.base + wage.extra); // refill: 월급이 많은 만큼 쓴 돈이 빨리 채워짐(투자자)
+    const now = risk(me.cash), pain = (cost) => cost * (1 - W.asset) * .55 * spend * refill + risk(me.cash - cost) - now;
 
     /* ---------- 수마다 점수 ---------- */
     const buyAt = (i, lv, cost) => gain(withOwn(s, i, seat, lv), i, null) - pain(cost);
@@ -89,10 +94,9 @@
       else v = W.square[t] || 0;
       return (memo[i] = v);
     }
-    const pay = E.at(E.salary, E.salaryAt === "before" ? lap : lap + 1) + (lap < TOP ? 60 : 0);
     const go = (n) => landing((me.pos + n) % N) + (me.pos + n >= N ? pay : 0);
     function rollValue(aim, dbl) { // 목표를 aim 으로 했을 때의 기댓값
-      const o = D.odds(aim); let v = 0; for (let n = 2; n <= 12; n++) v += (o.sum[n] - (dbl === 2 ? o.dbl[n] : 0)) * go(n);
+      const o = D.odds(aim, G.control(s, seat)); let v = 0; for (let n = 2; n <= 12; n++) v += (o.sum[n] - (dbl === 2 ? o.dbl[n] : 0)) * go(n);
       return v + o.double * (dbl === 2 ? W.square.resort : W.again);
     }
     function sell(q) { // 받는 돈에 견주어 덜 아까운 것부터, 다 고른 뒤 없어도 되는 것은 뺌
@@ -102,7 +106,19 @@
       for (const x of pick.slice()) if (have - x.v >= q.amt) { have -= x.v; pick.splice(pick.indexOf(x), 1); }
       return pick.map((x) => x.i);
     }
-    return { L, T, me, foes, bestLevel, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
+    /* ---------- 팀원 돕기 ---------- */
+    const lose = (k) => (base - income(sellAll(s, G.tilesOf(s, k)), seat, foes.length)) * laps + Math.max(0, mine - goals(sellAll(s, G.tilesOf(s, k)), seat)) * L.win; // k 의 땅이 모두 사라지면 잃는 것
+    function aidWorth(q) { // 지원했을 때 팀이 얻는 것 − 내 돈이 줄어드는 부담
+      const left = G.aidsLeft(s, seat) === 1 && q.why !== "broke" ? W.team.last : 0, cost = pain(q.amt) + left;
+      if (q.why === "broke") return W.team.alive + lose(q.from) - cost;
+      if (q.why === "toll") return q.amt * .9 - cost; // 팀원이 땅을 반값에 팔지 않아도 됨
+      return gain(withOwn(s, q.t, q.from, q.lv), q.t, q.why === "build" ? q.from : null) - (q.total - q.amt) * .3 - cost;
+    }
+    function wish(offers, best, from, t) { // 지원을 받아 사거나 지을 때: 혼자 할 때보다 확실히 나으면 그 단계
+      const ok = offers.filter((x) => !L.smart || s.players[mate].cash - x.amt >= 200).map((x) => [gain(withOwn(s, t, seat, x.lv), t, from < 0 ? null : seat) - pain(me.cash) - x.amt * .5, x.lv]).sort((a, b) => b[0] - a[0])[0];
+      return ok && ok[0] > Math.max(0, best) + L.ask ? ok[1] : null;
+    }
+    return { L, T, me, foes, mate, aidWorth, wish, bestLevel, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
   }
 
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
@@ -113,10 +129,17 @@
       if (rnd() < L.slip) aim += rnd() < .5 ? -1 : 1; return { k: "roll", aim: Math.max(2, Math.min(12, aim)) };
     }
     if (q.k === "buy" || q.k === "build") {
-      const from = q.k === "buy" ? -1 : s.own[q.t].lv, b = A.bestLevel(q.t, q.lv.map((x) => Object.assign({}, x)), from); return b[1] == null || wob(b[0]) <= 0 ? { k: "pass" } : { k: q.k, lv: b[1] };
+      const from = q.k === "buy" ? -1 : s.own[q.t].lv, b = A.bestLevel(q.t, q.lv.map((x) => Object.assign({}, x)), from), of = G.aidOffer(s), lv = of.length ? A.wish(of, b[0], from, q.t) : null; if (lv != null) return { k: "helpAid", lv };
+      return b[1] == null || wob(b[0]) <= 0 ? { k: "pass" } : { k: q.k, lv: b[1] };
     }
     if (q.k === "acquire") { const cost = q.canLess ? q.less : q.can ? q.cost : 0; return cost && wob(A.takeOver(q.t, cost)) > 0 ? { k: "acquire", card: !!q.canLess } : { k: "pass" }; }
-    if (q.k === "toll") return me.shield ? { k: "toll", shield: true } : { k: "toll", card: q.amt - q.less >= 100 || q.amt > me.cash };
+    if (q.k === "toll") {
+      if (me.shield) return { k: "toll", shield: true }; if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
+      return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
+    }
+    if (q.k === "aid") return { k: "aid", ok: L.smart ? A.aidWorth(q) > 0 : me.cash - q.amt >= W.team.keep[q.why] };
+    if (q.k === "cover") return { k: "cover", use: q.amt >= W.team.cover[level] || q.amt > s.players[q.from].cash };
+    if (q.k === "debt" && G.aidOffer(s).some((x) => !L.smart || s.players[A.mate].cash - x.amt >= 200)) return { k: "helpAid" };
     if (q.k === "debt") return { k: "debt", tiles: A.sell(q) };
     if (q.k === "resort") {
       if (q.ticket) return { k: "resort", how: "ticket" }; if (me.cash < q.fee) return { k: "resort", how: "roll" };
@@ -128,7 +151,10 @@
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
     }
-    if (q.k === "guard") return { k: "guard", use: true };
+    if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 등불 확률은 볼 수 없음
+      const rich = me.cash >= q.bet * W.macau.rich, more = q.step ? rnd() < W.macau.on[q.step - 1] : rich && rnd() < W.macau.join; return more ? { k: "casino", pick: rnd() < .5 ? 0 : 1 } : { k: "pass" };
+    }
+    if (q.k === "guard") return { k: "guard", use: q.for === seat || G.toll(s, q.x.t) >= W.team.cover[level] || s.own[q.x.t].lv >= 3 }; // 팀원 대신은 지킬 만한 도시일 때만
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }
     if (q.k === "target") { // 통행료가 크고 주인이 이기는 데 필요한 도시부터
       const hurt = (m) => G.toll(s, m.t) * (1 + (L.smart ? A.goals(s, s.own[m.t].o) / 800 : 0)) - (m.mine == null ? 0 : G.toll(s, m.mine)); return top(G.chanceMoves(s), hurt)[1];

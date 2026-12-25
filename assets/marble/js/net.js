@@ -10,7 +10,7 @@
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  function saved() { const s = read(KEY); return s && s.v === 3 && s.phase !== "end" ? s : null; }
+  function saved() { const s = read(KEY); return s && s.v === 4 && s.phase !== "end" ? s : null; }
   function local(o) {
     let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
@@ -53,15 +53,22 @@
         if (busy) return; const d = { op: "act", m, rev: room.game.rev, cid: F.uid.slice(0, 6) + Date.now().toString(36) }; busy = true;
         try { await X.ask(d); } catch (e) { if (e.code === "stale") return; if (/internal|unavailable|deadline/.test(e.code)) { await new Promise((k) => setTimeout(k, 900)); try { await X.ask(d); } catch (e2) { if (e2.code !== "stale") throw e2; } } else throw e; } finally { busy = null; }
       },
+      // 빠른 신호: 팀만 읽는 자리(marble/team/{방}/{b|r}/sig/{사람})에 마지막 신호 하나. 서버 함수를 부르지 않음
+      signal: (id) => (team ? F.db.ref(`marble/team/${code}/${team}/sig/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }) : Promise.resolve()),
       async leave() { X.close(); localStorage.removeItem(ROOM); try { await F.ask({ op: "leave", code }); } catch (e) {} },
-      close() { dead = true; clearTimeout(tm); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
+      close() { dead = true; clearTimeout(tm); hear(null); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
     };
+    let team = null, sig = null; const since = F.now();
+    function hear(t) { // 팀전이 시작되면 우리 팀 신호를 듣고, 끝나면 그만
+      if (t === team) return; if (sig) sig.off(); team = t; sig = t && F.db.ref(`marble/team/${code}/${t}/sig`); if (!sig) return;
+      const got = (v) => { const x = v.val(), k = room.seats.findIndex((a) => a && a.uid === v.key); if (x && x.at > since - 3000 && F.now() - x.at < 8000 && k >= 0 && o.onSignal) o.onSignal(k, x.k); }; sig.on("child_added", got, () => {}); sig.on("child_changed", got, () => {});
+    }
     // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
     function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
     ref.on("value", (v) => {
       if (dead) return; if (!v.val()) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방이 닫혔어요."); }
       room = JSON.parse(v.val()); if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
-      o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
+      hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
     }, () => { if (!dead) { X.close(); o.onLost("방을 볼 수 없어요."); } });
     on.on("value", (v) => { here = v.val() || {}; if (room && !dead) o.onRoom(room, here); }, () => {});
     const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });
