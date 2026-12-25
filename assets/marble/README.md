@@ -16,6 +16,8 @@
 | `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
+| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 선공 대결 · 경기 기록 |
+| `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
@@ -27,7 +29,8 @@
 ## 그림 규격
 미니어처 640×640 투명 WebP(바닥 중심 50% · 82%, 최종 도시는 받침 너비 448 · 중심 (320, 440)) · 카드 800×1200 · 컷신은 카드 그림을 같이 씀(영상 · 별도 그림 없음, 움직임은 `cards.js` 의 `cine` 이 코드로 얹음) · 찬스카드 `chance/{id}/art.webp` 800×1200. 말 · 주사위 · 표시 · 건물(양식 네 묶음 asia · europe · medi · modern, 도시 배정은 `assets.js` 의 `BUILD_SETS`)은 사용자가 만들지 않고 Blender 코드가 최종. 임시 그림과 이 그림들은 `scripts/marble/bake.py`(Blender) → `webp.py` 로 다시 구움. 주의: `webp.py` 를 이름 없이 돌리면 최종 그림도 덮어씀.
 
-## 온라인 (지금 꺼짐)
+## 온라인 (운영에서는 꺼짐 · 시험 서버에서만 켜짐)
+방 흐름 · 시험 서버 · 끊김 · 기록 · 비용은 `docs/marble/ONLINE.md`.
 방 하나 = Realtime Database `marble/rooms/{6자리}` = `{ m: 들어온 사람, j: 방과 게임 상태, x: 컴퓨터 성향(읽기 막음, 끝나면 공개), t: 팀전의 편 { uid: "b" 또는 "r" }, at }`. 쓰기는 서버 함수 `marble`(`functions/marble`)만, 수 하나에 트랜잭션 한 번. 말 이동 · 연출은 저장하지 않고 `s.log` 로 각 화면이 재생. 접속 표시는 `marble/on/{방}/{사람}`. 우리 팀만 보는 자료는 `marble/team/{방}/{b 또는 r}/`(빠른 신호 = `sig`, 규칙이 `t` 로 막음).
 
 켜는 순서:
