@@ -48,14 +48,14 @@
   function shake(px) { if (!still.matches && px > .5) cv.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? px * .35 * v : 0}px ${px * v}px` })), { duration: 250, easing: "ease-out" }); }
   // 판 그림을 옮기고 키움(화면 px). 판을 다시 그리지 않고 그림째 움직여 가벼움
   const view = (x, y, z, tx, ty) => { cv.style.transform = `translate(${x * (1 - z) + tx}px, ${y * (1 - z) + ty}px) scale(${z})`; };
-  // 말 따라가기: at() = 말 자리. 부드럽게 다가가며 따라가다 free() 를 부르면 전체 판으로
+  // 말 따라가기: at() = 말 자리. 두 번 걸러 부드럽게 다가가며 따라가다 free() 를 부르면 전체 판으로
   let cam = null;
   function follow(at, zoom) {
-    if (off() || D.hidden || (X.scene && X.scene.zoom() > 1.01)) return; const old = cam, c = cam = old || { x: innerWidth / 2, y: innerHeight * .52, z: 1, tx: 0, ty: 0 }; c.at = at; c.to = zoom; if (old) return;
+    if (off() || D.hidden || (X.scene && X.scene.zoom() > 1.01)) return; const old = cam, c = cam = old || { x: innerWidth / 2, y: innerHeight * .52, z: 1, tx: 0, ty: 0, a: innerWidth / 2, b: innerHeight * .52 }; c.at = at; c.to = zoom; if (old) return;
     cv.classList.add("is-cam"); D.body.classList.add("is-cam"); let last = performance.now();
     const go = (now) => {
-      if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (c.to - c.z) * k;
-      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .62 * p; c.ty = (innerHeight * .5 - c.y) * .62 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
+      if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.a += (x - c.a) * k; c.b += (y - c.b) * k; c.x += (c.a - c.x) * k; c.y += (c.b - c.y) * k; c.z += (c.to - c.z) * k;
+      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .5 * p; c.ty = (innerHeight * .5 - c.y) * .5 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
     }; requestAnimationFrame(go);
   }
   function free(now) { if (!cam) return; cam = null; D.body.classList.remove("is-cam"); cv.classList.remove("is-cam"); if (now) { cv.style.transition = "none"; cv.style.transform = ""; void cv.offsetWidth; cv.style.transition = ""; } else { void cv.offsetWidth; cv.style.transform = ""; } }
