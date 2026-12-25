@@ -31,3 +31,5 @@
 4. `config.js` 의 `online: true` + `index.html` 의 `config.js?v=` 올리기
 
 개발 확인: 에뮬레이터(auth 9099 · database 9000 · functions 5001, 프로젝트 `demo-marble`)를 켜고 `http://localhost:8765/assets/marble/?emu`. 규칙을 `demo-marble` 이름공간에도 넣어야 함.
+
+- **미니어처가 서는 때(사용자 결정 2026-12-26)**: 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만 미니어처가 보임(`scene.js` 의 `shown`). 그 전에는 점선 빈 터 + 이름표, 1~3단계 건물은 칸 가운데에 크게. 소유 · 건물이 사라지면 같은 기준으로 저절로 내려감.
