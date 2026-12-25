@@ -116,7 +116,8 @@
       own: {}, visits: {}, x2: {}, hot: HOT.open(CITIES, rnd), oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(opt.deck || C.DECK), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
     s.turn = s.first = Math.floor(rnd() * ps.length);
-    log(s, "begin", { first: s.first, hot: s.hot.t });
+    if (opt.duel) { s.order = opt.duel.order.slice(); s.turn = s.first = s.order[0]; } // 선공 대결(order.js). 없으면 자리 순서대로
+    log(s, "begin", Object.assign({ first: s.first, hot: s.hot.t }, opt.duel ? { rolls: opt.duel.rolls, order: s.order } : {}));
     log(s, "turn", { p: s.turn });
     arm(s, now); return s;
   }
@@ -129,11 +130,12 @@
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
     else if (p.fly) { p.fly = false; const fee = airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, stay: E.airport.allowStay }); else log(s, "nofare", { p: s.turn }); }
   }
+  const after = (s, i) => (s.order ? s.order[(s.order.indexOf(i) + 1) % s.order.length] : (i + 1) % s.players.length); // 다음 차례 자리
   function nextTurn(s) {
     if (s.phase === "end") return;
     let i = s.turn;
     do {
-      i = (i + 1) % s.players.length;
+      i = after(s, i);
       if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); }
     } while (!s.players[i].alive);
     if (judge(s)) return;
@@ -414,7 +416,7 @@
     } else {
       if (m.k === "timeout") {
         if (!s.due || now < s.due) bad("아직 시간이 남았어요.", "early");
-        seat = actor(s); s.players[seat].away++; m = fallback(s); log(s, "auto", { p: seat });
+        seat = actor(s); s.players[seat].away++; m = o.auto || fallback(s); log(s, "auto", { p: seat });
       } else { if (seat !== actor(s)) bad("아직 내 차례가 아니에요.", "turn"); s.players[seat].away = 0; }
       s.draw = (x) => F.draw(x, rnd, (y, f) => CHANCE[f.k](y, f, rnd));
       if (m.k === "roll") ACT.roll(s, m, rnd);

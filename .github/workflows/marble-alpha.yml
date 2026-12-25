@@ -1,0 +1,44 @@
+# CREW MARBLE 시험 서버(PRIVATE ALPHA)만 배포. 운영 배포는 deploy.yml 그대로 (사용자 승인 2026-12-26 「지금 Firebase 안에 따로」)
+# 시험 브랜치에 올라오면 시험용 데이터베이스 · 함수 marbleAlpha · 시험 주소만 바뀜. 구성은 scripts/marble/alpha.mjs
+name: CREW MARBLE Alpha
+on:
+  push:
+    branches: ['claude/project-thread-3qw36t']
+    paths: ['assets/marble/**', 'functions/marble/**', 'functions/package*.json', 'database.rules.json', 'scripts/marble/alpha*', '.github/workflows/marble-alpha.yml']
+permissions:
+  contents: read
+concurrency:
+  group: marble-alpha
+  cancel-in-progress: false
+jobs:
+  alpha:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 시험
+        run: |
+          set -euo pipefail
+          node scripts/sync-marble.mjs --check
+          for f in scripts/test-marble.js scripts/test-marble-chance.js scripts/test-marble-crew.js scripts/test-marble-team.js functions/test/marble.test.js functions/test/marble-voice.test.js; do node "$f"; done
+      - name: 배포
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          [[ -n "$FIREBASE_SERVICE_ACCOUNT" ]] || { echo "::error::FIREBASE_SERVICE_ACCOUNT 비밀값이 없음"; exit 1; }
+          key="$RUNNER_TEMP/firebase-sa.json"; printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"; trap 'rm -f "$key"' EXIT
+          export GOOGLE_APPLICATION_CREDENTIALS="$key"
+          node scripts/marble/alpha.mjs "$RUNNER_TEMP/alpha"
+          cd "$RUNNER_TEMP/alpha"; source env.sh
+          (cd functions && npm ci --omit=dev)
+          node "$GITHUB_WORKSPACE/scripts/marble/alpha-login.cjs" "$PROJECT" "$PWD/functions"
+          fb() { npx --yes firebase-tools@16 "$@" --project "$PROJECT" --non-interactive; }
+          fb database:instances:list --location "$REGION" | grep -q "$DB" || fb database:instances:create "$DB" --location "$REGION"
+          fb hosting:sites:get "$SITE" >/dev/null 2>&1 || fb hosting:sites:create "$SITE"
+          fb deploy --only database,functions,hosting --force
+          echo "시험판 https://$SITE.web.app (${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"

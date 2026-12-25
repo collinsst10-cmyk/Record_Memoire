@@ -39,10 +39,12 @@
       }
     },
     "marble": {
+      "cfg": { "$ver": { ".read": "auth != null", ".write": false } },
+      "log": { "$uid": { ".read": "auth != null && auth.uid == $uid", ".write": false, ".indexOn": ["at"] } },
       "admin": { "reports": { ".indexOn": ["at"] } },
       "rooms": {
         ".indexOn": ["at"],
-        "$code": { ".write": false, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
+        "$code": { ".write": false, "w": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
       },
       "team": {
         "$code": {
