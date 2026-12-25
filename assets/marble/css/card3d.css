@@ -1,0 +1,48 @@
+/* CREW MARBLE — 찬스카드 입체(2026-12-26). 테두리 · 그림 · 이름판을 서로 다른 높이에 놓은 진짜 3D(js/cards.js 의 pickCard · tilt)
+   --d 카드 두께의 절반 · --w 테두리 너비. 기울임(--rx · --ry)은 손가락 · 마우스를 따라감. 납작해지므로 3D 안쪽 요소에 filter · overflow · opacity 를 쓰지 말 것 */
+.c3 { --d: 10px; --w: 5.4cqw; --m1: #fffdf6; --m2: #f1e6cb; --m3: #cdb98c; --e: #a08a5c; --ln: #c9962f; --ink2: #24406b; position: relative; width: min(290px, 56vh); aspect-ratio: 2 / 3; perspective: 900px; container-type: inline-size; }
+.c3--gold { --m1: #ffe9a3; --m2: #dca232; --m3: #9a6413; --e: #8a5710; --ln: #fff3c8; --ink2: #8a5a06; }
+.c3 .c3__t, .c3 .ch__in, .c3 .c3__f { position: absolute; inset: 0; width: auto; height: auto; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+.c3 .c3__t { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .18s ease-out; }
+.c3 .c3__f { transform: rotateY(180deg); }
+.c3 .ch__in > *, .c3 .c3__f > * { position: absolute; inset: 0; border-radius: 7cqw; box-sizing: border-box; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* 두께: 가운데가 뚫린 테를 1px 남짓씩 겹침 — 바깥은 카드 옆면, 안쪽은 그림이 들어앉은 턱 */
+.c3 .c3__e { border: var(--w) solid var(--e); transform: translateZ(calc(var(--z) * var(--d))); -webkit-backface-visibility: visible; backface-visibility: visible; }
+.c3 .c3__e:nth-child(3n) { border-color: color-mix(in srgb, var(--e) 78%, #fff); }
+/* 뒷면 */
+.c3 .ch__b { transform: translateZ(var(--d)); border: 0; overflow: hidden; box-shadow: inset 0 0 0 1.2cqw var(--ln), inset 0 1.6cqw 1.6cqw #ffffff59, inset 0 -2.4cqw 2.4cqw #0000004d; }
+.c3 .ch__b::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inherit; background: linear-gradient(115deg, #fff0 30%, #ffffff4d 46%, #fff0 60%); }
+/* 앞면: 바닥의 그림 → 솟은 테 → 가장 높은 이름판 */
+.c3 .c3__a { inset: calc(var(--w) * .8); border-radius: 3cqw; overflow: hidden; background: radial-gradient(circle at 50% 34%, #ffffff40, #fff0 60%), var(--k); transform: translateZ(calc(var(--d) * -.35)); }
+.c3__a > img, .c3__a > svg { position: absolute; left: 0; top: 0; width: 100%; } .c3__a > img { height: 100%; object-fit: cover; object-position: top; } .c3__a > svg { left: 29%; top: 14%; width: 42%; fill: none; stroke: #fff; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+.c3__a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 3cqw 4cqw #050f22a6, inset 2.4cqw 0 3.4cqw #050f2273, inset -1.4cqw 0 2.6cqw #050f2259; }
+.c3 .c3__r { padding: var(--w); transform: translateZ(var(--d)); background: linear-gradient(135deg, var(--m1), var(--m2) 32%, var(--m3) 52%, var(--m2) 66%, var(--m1) 84%, var(--m2)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.c3 .c3__l { transform: translateZ(calc(var(--d) + .6px)); box-shadow: inset 0 0 0 .5cqw #ffffff73, inset 0 0 0 1.3cqw #0000001f; } .c3__l::after { content: ""; position: absolute; inset: calc(var(--w) - .9cqw); border-radius: 2.6cqw; box-shadow: 0 0 0 .5cqw var(--ln), 0 0 0 1.1cqw #00000040; }
+.c3 .c3__p { inset: auto 4.6cqw 6cqw; min-height: 33cqw; display: grid; align-content: center; padding: 3.6cqw 5cqw 4.4cqw; border-radius: 4cqw; transform: translateZ(calc(var(--d) * 2.5)); text-align: center; color: #1c3557; background: linear-gradient(#fffdf5, #f3e6c4); box-shadow: inset 0 .7cqw 0 #fff, inset 0 0 0 .6cqw var(--ln), 0 1.6cqw 0 var(--e), 0 5cqw 6cqw #050f2299; }
+.c3__p small { font-size: max(11px, 5cqw); font-weight: 600; color: var(--ink2); } .c3__p h3 { margin: .06em 0 .1em; font-size: 10.6cqw; line-height: 1.15; } .c3__p p { margin: 0; font-size: 6.6cqw; line-height: 1.3; word-break: keep-all; text-wrap: balance; }
+.cf-k { --k: #2f8f6b; } .cf-k[data-kind="move"] { --k: #3a7fc0; } .cf-k[data-kind="fee"] { --k: #a8704a; } .cf-k[data-kind="attack"] { --k: #b8503f; } .cf-k[data-kind="defend"] { --k: #5b62ab; }
+/* 유리처럼 스치는 빛 */
+.c3 .c3__g { transform: translateZ(calc(var(--d) + 1.2px)); background: linear-gradient(112deg, #fff0 38%, #ffffff80 48%, #ffffff26 54%, #fff0 62%) 130% 0 / 260% 100% no-repeat; pointer-events: none; }
+
+/* 바닥 그림자 · 황금 카드 뒤의 빛살 */
+.c3__s { position: absolute; left: 6%; right: 6%; bottom: -7%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, #020a1ab3, #020a1a00); animation: c3s 5.2s ease-in-out infinite; }
+.c3__y { position: absolute; inset: -34%; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(#ffd96b8c 0 7deg, #ffd96b00 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 30%, #0000); mask: radial-gradient(closest-side, #000 30%, #0000); } .is-flip .c3__y { opacity: 1; transition: opacity .5s .35s; animation: c3y 26s linear infinite; }
+
+.c3 .ch__in, .c3.is-flip .ch__in { transition: none; transform: rotateX(8deg) rotateY(-16deg); animation: c3in .42s cubic-bezier(.2, .9, .3, 1) both; }
+.c3.is-flip .ch__in { transform: rotateX(5deg) rotateY(166deg); animation: c3flip .82s cubic-bezier(.35, .1, .25, 1) both, c3sway 5.2s .82s ease-in-out infinite; }
+.c3.is-flip .c3__g { animation: c3g 5.2s .5s ease-in-out infinite; }
+@keyframes c3in { from { transform: translateY(6%) scale(.8) rotateX(30deg) rotateY(14deg); } }
+@keyframes c3flip { from { transform: rotateX(8deg) rotateY(-16deg); } 22% { transform: translateZ(40px) rotateX(10deg) rotateY(-34deg); } 70% { transform: translateZ(90px) rotateX(-4deg) rotateY(176deg) rotateZ(-2deg); } to { transform: rotateX(5deg) rotateY(166deg); } }
+@keyframes c3sway { 0%, 100% { transform: rotateX(5deg) rotateY(166deg); } 50% { transform: translateY(-1.6%) rotateX(-3deg) rotateY(194deg); } }
+@keyframes c3g { 0%, 12% { background-position: 130% 0; } 46%, 100% { background-position: -40% 0; } }
+@keyframes c3s { 50% { transform: scale(.9); opacity: .75; } } @keyframes c3y { to { transform: rotate(1turn); } }
+
+/* 방어카드 고르는 창의 작은 카드: 같은 테 · 들어앉은 그림 · 솟은 이름판(그림자만으로) */
+.cf--s { --m1: #fffdf6; --m2: #f1e6cb; --m3: #c0aa7a; --ln: #c9962f; box-shadow: 0 1px 0 1px var(--m3), 0 5px 0 0 var(--m3), 0 12px 18px #020a1a80; transform: perspective(700px) rotateX(5deg) rotateY(-7deg); } figure + figure .cf--s { transform: perspective(700px) rotateX(5deg) rotateY(7deg); }
+.cf--s.cf--gold { --m1: #ffe9a3; --m2: #dca232; --m3: #9a6413; --ln: #fff3c8; }
+.cf--s::after, .cf--s.cf--gold::after { padding: 5cqw; box-shadow: none; background: linear-gradient(135deg, var(--m1), var(--m2) 34%, var(--m3) 54%, var(--m2) 72%, var(--m1)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.cf--s::before { content: ""; position: absolute; inset: 5cqw; z-index: 1; border-radius: 3cqw; box-shadow: 0 0 0 1px var(--ln), inset 0 3cqw 4cqw #050f2299, inset 2cqw 0 3cqw #050f2266; pointer-events: none; }
+.cf--s .cf__t { z-index: 3; inset: auto 2.5cqw 3cqw; border-radius: 4cqw; background: linear-gradient(#fffdf5, #f3e6c4); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px var(--ln), 0 2px 0 var(--m3), 0 5px 8px #050f2299; }
+
+@media (prefers-reduced-motion: reduce) { .c3 .ch__in, .c3.is-flip .ch__in, .c3 .c3__g, .c3__s, .c3__y { animation: none !important; } }
