@@ -27,8 +27,8 @@
    "name": "타이베이",
    "subject": "타이베이 101",
    "path": "assets/marble/cities/taipei/mini.webp",
-   "status": "수정 필요",
-   "prompt": "A miniature of the Taipei 101 skyscraper in Taiwan as a board game piece.\n\nUse the attached reference image only for its rendering style: the same material, edge softness, level of simplification, camera angle, light direction and color warmth. Do not copy its subject, shape or structural details such as lattice, cross braces or ladder-like legs.\n\nSubject: the full tower with a tapered lower section, then eight stacked segments that each flare outward toward the top like a bamboo stem, a smaller stepped crown and a short sturdy spire. The glass is soft jade blue green with a few wide simplified window bands, with small gold ornaments at the segment corners. Proportions are a little shorter and thicker than the real tower. There is no podium building and no other base, plate or ground under it.\n\nStyle: premium 3D toy miniature render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified proportions, clean sculpted detail that stays readable when the picture is shrunk to 50 pixels tall. Soft matte finish with a gentle satin highlight, warm refined colors.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down about 35 degrees, so the left and right faces are equally visible and the vertical lines stay vertical.\n\nLight: one large soft warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion on the model itself.\n\nFraming: a single object, centered, complete from top to bottom, filling about 85 percent of the frame height with empty space on every side. Fully transparent background. No cast shadow on the ground.\n\nExclude: text, letters, numbers, logos, watermark, people, cars, trees, flags, clouds, fireworks, mountains, other buildings, round or square display base, night lighting, photorealistic grime, tiny window grid, cropped edges.",
+   "status": "제작 중",
+   "prompt": "A rich miniature city diorama of Taipei as a board game piece, with the Taipei 101 skyscraper as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: Taipei 101 stands at the center, by far the tallest and largest object, faithful to the real tower. A tapered lower section, then eight stacked segments that each flare outward toward the top like a bamboo stem, a smaller stepped crown and a sturdy spire. Jade blue green glass with a few wide simplified window bands and small gold ornaments at the segment corners. The tower is a little thicker than the real one.\n\nAround the hero, much lower and simpler: the white Chiang Kai-shek Memorial Hall with its deep blue two-tiered octagonal roof on the left, and a grand Chinese palace style hotel with red columns and a golden tiled roof on the right. Between them, one simple low modern block in warm beige. In front, a fresh green park with a pale path and a few round trees, and along the front edge a narrow strip of turquoise river with one small red and white boat.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the spire to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, fireworks, text, letters, numbers, logos, watermark, people, flags, lanterns, photorealistic grime, tiny window grid, more than four buildings, cropped edges.",
    "settings": {
     "tool": "Image",
     "model": "Nano Banana 3",
@@ -46,7 +46,7 @@
    "name": "오사카",
    "subject": "오사카성",
    "path": "assets/marble/cities/osaka/mini.webp",
-   "status": "프롬프트 준비",
+   "status": "제작 중",
    "prompt": "A rich miniature city diorama of Osaka as a board game piece, with Osaka Castle as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: the main tower of Osaka Castle stands at the center, by far the tallest and largest object, faithful to the real castle. White plaster walls, five visible tiers of sweeping jade green roofs with curved triangular gables, gold ornaments on the roof ridges, and a black top floor with gold decoration. It stands on a high sloped stone foundation made of large grey blocks.\n\nAround the hero, much lower and simpler: one small white castle turret with a dark grey tiled roof on the left, one white castle gate with a dark grey tiled roof on the right, and a low stone wall between them. In front, a few round pink cherry blossom trees and green pines, and along the front edge a narrow turquoise moat with one small red arched wooden bridge.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the spire to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, text, letters, numbers, logos, watermark, people, flags, lanterns, modern skyscrapers, photorealistic grime, tiny roof tile detail, more than four buildings, cropped edges.",
    "settings": {
     "tool": "Image",
@@ -65,8 +65,8 @@
    "name": "교토",
    "subject": "청수사",
    "path": "assets/marble/cities/kyoto/mini.webp",
-   "status": "수정 필요",
-   "prompt": "A miniature of the Kiyomizu-dera temple main hall in Kyoto, Japan as a board game piece.\n\nUse the attached reference image only for its rendering style: the same material, edge softness, level of simplification, camera angle, light direction and color warmth. Do not copy its subject, shape or structural details such as lattice, cross braces or ladder-like legs.\n\nSubject: the wooden main hall with one very large, gently curved hipped roof in warm dark brown bark, and its famous wide open wooden terrace projecting from the front. The terrace is held up by a tall grid of thick wooden pillars and cross beams, simplified into a few sturdy posts with visible openings. Warm cedar brown wood, cream wall panels and small vermilion red accents along the railing. The back of the hall rests on a low simple stone footing the same size as the building. There is no other base, plate, hill or ground under it.\n\nStyle: premium 3D toy miniature render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified proportions, clean sculpted detail that stays readable when the picture is shrunk to 50 pixels tall. Soft matte finish with a gentle satin highlight, warm refined colors.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down about 35 degrees, so the left and right faces are equally visible and the vertical lines stay vertical.\n\nLight: one large soft warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion on the model itself.\n\nFraming: a single object, centered, complete from top to bottom, with its longest dimension filling about 85 percent of the frame and empty space on every side. Fully transparent background. No cast shadow on the ground.\n\nExclude: text, letters, numbers, logos, watermark, people, cars, trees, cherry blossoms, maple leaves, lanterns, flags, clouds, pagoda, other buildings, round or square display base, night lighting, photorealistic grime, tiny roof texture, thin wire-like detail, cropped edges.",
+   "status": "제작 중",
+   "prompt": "A rich miniature city diorama of Kyoto as a board game piece, with the Kiyomizu-dera temple main hall as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: the main hall of Kiyomizu-dera stands at the center and is the largest object, faithful to the real temple. One very large, gently curved hipped roof in warm brown cypress bark, and the famous wide open wooden terrace projecting from the front of the hall. The terrace is held up by a tall grid of thick wooden pillars and cross beams, simplified into sturdy posts with visible openings. Warm cedar wood and cream wall panels. The hall sits on a small green hillside so the terrace stands high above the ground in front.\n\nAround the hero, smaller and simpler: one vermilion red three-storied pagoda behind it on the left, and one vermilion red temple gate with a dark roof on the right, both lower than the main hall roof. A few round trees in bright autumn red, orange and soft cherry pink. Along the front edge, a small turquoise stream with a few smooth stones and one tiny stone bridge.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the roof to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, text, letters, numbers, logos, watermark, people, flags, lanterns, modern buildings, photorealistic grime, tiny roof texture, more than three buildings, cropped edges.",
    "settings": {
     "tool": "Image",
     "model": "Nano Banana 3",
@@ -84,8 +84,8 @@
    "name": "싱가포르",
    "subject": "마리나 베이 샌즈",
    "path": "assets/marble/cities/singapore/mini.webp",
-   "status": "수정 필요",
-   "prompt": "A miniature of the Marina Bay Sands hotel in Singapore as a board game piece.\n\nUse the attached reference image only for its rendering style: the same material, edge softness, level of simplification, camera angle, light direction and color warmth. Do not copy its subject, shape or structural details such as lattice, cross braces or ladder-like legs.\n\nSubject: three separate thick hotel towers standing side by side in a row, each one slightly splayed and wider at the foot with a gentle curve, and one long boat-shaped sky deck resting across the tops of all three towers and extending past the last tower at one end. The towers are warm ivory white with wide simplified bands of soft aqua blue glass. The sky deck is pale silver with a turquoise pool strip and a simple low green garden strip on top. The towers are a little shorter and thicker than the real ones. There is no podium and no other base, plate or ground under them.\n\nStyle: premium 3D toy miniature render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified proportions, clean sculpted detail that stays readable when the picture is shrunk to 50 pixels tall. Soft matte finish with a gentle satin highlight, warm refined colors.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down about 35 degrees, so the left and right faces are equally visible and the vertical lines stay vertical.\n\nLight: one large soft warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion on the model itself.\n\nFraming: a single object, centered, complete from top to bottom, with its longest dimension filling about 85 percent of the frame and empty space on every side. Fully transparent background. No cast shadow on the ground.\n\nExclude: text, letters, numbers, logos, watermark, people, cars, boats, palm trees, water, flags, clouds, other buildings, round or square display base, night lighting, photorealistic grime, tiny window grid, cropped edges.",
+   "status": "프롬프트 준비",
+   "prompt": "A rich miniature city diorama of Singapore as a board game piece, with the Marina Bay Sands hotel as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: Marina Bay Sands stands across the center and is by far the largest object, faithful to the real hotel. Three separate thick towers stand side by side in a row, each gently curved and wider at the foot, and one long boat-shaped sky deck rests across the tops of all three towers and extends past the last tower at one end. Ivory white towers with wide simplified bands of bright aqua blue glass. The sky deck is pale silver with a turquoise pool strip and a low green garden strip on top. The towers are a little shorter and thicker than the real ones.\n\nAround the hero, much lower and simpler: the white lotus-shaped ArtScience Museum in front of it on the left, and two purple and green Supertrees with wide branching crowns on the right. In front, a pale waterfront promenade with a few round tropical trees, and along the front edge a strip of turquoise bay with the small white Merlion statue on a little pier, a lion head with a fish body and a thin arc of water from its mouth.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the sky deck to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, text, letters, numbers, logos, watermark, people, flags, other skyscrapers, photorealistic grime, tiny window grid, thin wire-like detail, cropped edges.",
    "settings": {
     "tool": "Image",
     "model": "Nano Banana 3",
@@ -103,7 +103,17 @@
    "name": "도쿄",
    "subject": "도쿄타워",
    "path": "assets/marble/cities/tokyo/mini.webp",
-   "status": "제작 대기"
+   "status": "프롬프트 준비",
+   "prompt": "A rich miniature city diorama of Tokyo as a board game piece, with Tokyo Tower as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: Tokyo Tower stands at the center, by far the tallest and largest object, faithful to the real tower. Four splayed legs with arches between them, bright orange red and white painted sections alternating toward the top, one large white two-storey main observation deck at about the middle, one small white upper deck, and a sturdy antenna on top. Its steel lattice is simplified into thick clean cross braces with visible openings. A small low white building sits between the four legs.\n\nAround the hero, much lower and simpler: the long red brick Tokyo Station building with white stripes and grey domed roofs behind it on the left, and the vermilion red five-storied pagoda of Senso-ji temple on the right. Between them, two simple low modern blocks in soft blue glass and warm white. In front, a fresh green park with a pale path and a few round pink cherry blossom trees, and along the front edge a narrow strip of turquoise river with one small red and white boat.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the spire to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, Mount Fuji, text, letters, numbers, logos, watermark, people, flags, lanterns, photorealistic grime, thin wire-like detail, more than five buildings, cropped edges.",
+   "settings": {
+    "tool": "Image",
+    "model": "Nano Banana 3",
+    "aspect": "1:1",
+    "resolution": "2K",
+    "background": "Transparent",
+    "format": "PNG"
+   },
+   "reference": "cities/shanghai/mini"
   },
   {
    "id": "cities/istanbul/mini",
@@ -202,7 +212,7 @@
    "name": "파리",
    "subject": "에펠탑",
    "path": "assets/marble/cities/paris/mini.webp",
-   "status": "프롬프트 준비",
+   "status": "제작 중",
    "prompt": "A rich miniature city diorama of Paris as a board game piece, with the Eiffel Tower as the hero.\n\nUse the attached reference image only for its style: the same material, slab shape and size, camera angle, light direction and position in the frame. Use fewer, larger and more colorful buildings than the reference, and a warm ivory cream slab instead of grey. Do not copy its buildings or layout.\n\nHero: the Eiffel Tower stands at the center, by far the tallest and largest object, with four curved legs, large arches between the legs, three viewing platforms and a slim top with a short antenna. Its iron lattice is simplified into thick clean cross braces with visible openings. Warm bronze brown with soft golden highlights.\n\nAround the hero, much lower and simpler: one small Arc de Triomphe behind it on the left, and three elegant cream Haussmann apartment buildings with blue grey mansard roofs behind it on the right. In front, a fresh green lawn with a pale path and a few round trees, and along the front edge a narrow strip of turquoise river with one low stone arch bridge and one small white boat.\n\nStyle: premium 3D toy diorama render, like a high-end collectible board game piece. Smooth painted resin with softly rounded edges, slightly chunky simplified buildings, crisp clean detail, bright cheerful saturated colors, soft satin highlights and a few tiny warm glowing windows. Luxurious and lively, never cluttered.\n\nBase: everything stands on one thin square slab with softly rounded corners, in warm ivory cream, no thicker than a coin. In the picture the slab appears as a flat diamond with one corner pointing toward the viewer and one corner pointing to each side.\n\nCamera: true isometric view, orthographic with no perspective distortion, camera turned 45 degrees and looking down from above at about 35 degrees, so roofs and the top of the slab are clearly visible and vertical lines stay vertical.\n\nLight: soft bright daylight, one large warm key light from the upper left, gentle cool fill from the right, soft ambient occlusion between the buildings.\n\nFraming: the whole diorama centered and complete from the top of the spire to the front corner of the slab, filling about 85 percent of the frame with empty space on every side. Fully transparent background. No cast shadow outside the slab.\n\nExclude: night sky, clouds, text, letters, numbers, logos, watermark, people, flags, modern skyscrapers, photorealistic grime, thin wire-like detail, more than five buildings, cropped edges.",
    "settings": {
     "tool": "Image",
@@ -701,300 +711,536 @@
    "status": "제작 대기"
   },
   {
-   "id": "specials/chance/card",
+   "id": "chance/travel-grant/art",
    "priority": 3,
-   "kind": "card",
-   "name": "찬스카드 일러스트",
-   "subject": "카드 목록 확정 뒤",
-   "path": "assets/marble/specials/chance/card.webp",
+   "kind": "chance",
+   "name": "여행 지원금",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/travel-grant/art.webp",
+   "status": "프롬프트 준비",
+   "prompt": "An illustration for a board game chance card about receiving a travel grant. Joyful, fresh and optimistic.\n\nScene: the exact moment a stylish young woman opens a large cream envelope at a bright airport window. Several plain banknotes with simple abstract patterns fly up out of the envelope toward the viewer, together with a blank boarding pass. She looks up with a bright, delighted smile, one hand holding the envelope and the other reaching for a flying banknote, her coral red scarf lifting in the breeze. She wears a cream travel coat over a navy outfit. Beside her stands a golden yellow suitcase with plain colorful stickers. Behind the window, a white airplane takes off into a turquoise sky with a large sunny yellow sun and soft radiating rays. Seen from a slightly low angle.\n\nStyle: modern editorial illustration, about 80 percent, blended with classic pop art, about 20 percent. Flat layered color shapes with confident graphic design, thin clean dark navy contour lines of even weight, two-step cel shading, a subtle paper grain and fine halftone dots only in the shadows and background. Sophisticated and contemporary, like the cover of a premium travel magazine.\n\nPeople: stylish adults with natural proportions about seven heads tall, slightly elongated limbs, simple elegant faces with small clean features and clear expressions, expressive hands.\n\nPalette: deep navy, warm coral red, golden yellow, turquoise, cream and a little soft pink. Rich but balanced.\n\nComposition: vertical card illustration, full bleed to every edge, dynamic perspective, one clear focal point that stays readable at small size. Keep all faces, hands and key objects within the upper 70 percent and a little away from the outer edges. Keep the bottom 30 percent simple and calm.\n\nExclude: text, letters, numbers, currency symbols, logos, brand names, watermark, card frame, border, speech bubbles, sound effect words, photorealism, 3D render, watercolor, anime or chibi style, thick black outlines, childish cartoon look, neon glow, sad or disappointed people, real currency designs, clutter, cropped face, extra fingers.",
+   "settings": {
+    "tool": "Image",
+    "model": "Nano Banana 3",
+    "aspect": "2:3",
+    "resolution": "2K",
+    "background": "기본(투명 아님)",
+    "format": "PNG"
+   },
+   "reference": null
+  },
+  {
+   "id": "chance/jackpot/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "JACKPOT",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/jackpot/art.webp",
+   "status": "프롬프트 준비",
+   "prompt": "An illustration for the rarest golden chance card in a board game, the moment of a giant jackpot. Explosive, triumphant and luxurious.\n\nUse the attached reference image as the exact style guide: the same illustrator, line weight, face style, body proportions, shading, paper grain, halftone and color palette. Do not copy its scene, character or pose.\n\nScene: the exact moment a huge round golden vault door swings open and a wave of plain gold coins and plain banknotes bursts out toward the viewer. In front of the vault, a stylish man in a navy suit with a coral red tie is lifted off his feet by the wave of coins, arms wide open, laughing with amazement, one shoe flying off. Bold golden yellow light rays spread from inside the vault across a deep navy background, with a few large coins very close to the viewer for strong depth. Dramatic low angle, strong diagonal movement.\n\nStyle: modern editorial illustration, about 80 percent, blended with classic pop art, about 20 percent. Flat layered color shapes with confident graphic design, thin clean dark navy contour lines of even weight, two-step cel shading, a subtle paper grain and fine halftone dots only in the shadows and background. Sophisticated and contemporary, like the cover of a premium travel magazine.\n\nPeople: stylish adults with natural proportions about seven heads tall, slightly elongated limbs, simple elegant faces with small clean features and clear expressions, expressive hands.\n\nPalette: deep navy, warm coral red, golden yellow, turquoise, cream and a little soft pink. Rich but balanced.\n\nComposition: vertical card illustration, full bleed to every edge, dynamic perspective, one clear focal point that stays readable at small size. Keep all faces, hands and key objects within the upper 70 percent and a little away from the outer edges. Keep the bottom 30 percent simple and calm.\n\nExclude: text, letters, numbers, currency symbols, logos, brand names, watermark, card frame, border, speech bubbles, sound effect words, photorealism, 3D render, watercolor, anime or chibi style, thick black outlines, childish cartoon look, neon glow, slot machines, dice, playing cards, casino tables, weapons, robbers, masks, real currency designs, frightened people, cropped face, extra fingers.",
+   "settings": {
+    "tool": "Image",
+    "model": "Nano Banana 3",
+    "aspect": "2:3",
+    "resolution": "2K",
+    "background": "기본(투명 아님)",
+    "format": "PNG"
+   },
+   "reference": "chance/travel-grant/art"
+  },
+  {
+   "id": "chance/foreign-investment/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "해외 투자 유치",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/foreign-investment/art.webp",
    "status": "제작 대기"
   },
   {
-   "id": "specials/chance/back",
+   "id": "chance/global-investment/art",
    "priority": 3,
-   "kind": "card",
-   "name": "찬스카드 뒷면",
-   "subject": "",
-   "path": "assets/marble/specials/chance/back.webp",
+   "kind": "chance",
+   "name": "글로벌 투자 유치",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/global-investment/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/olympic-tour/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "올림픽 관광",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/olympic-tour/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/olympic-host/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "올림픽 개최",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/olympic-host/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/tax-collection/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "세금 징수",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/tax-collection/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/world-tour/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "세계여행",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/world-tour/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/resort-visit/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "리조트 방문",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/resort-visit/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/hometown/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "고향 방문",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/hometown/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/payment/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "비용 지불(이름 미정)",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/payment/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/earthquake/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "지진",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/earthquake/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/blackout/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "정전",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/blackout/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/yellow-dust/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "황사",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/yellow-dust/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/epidemic/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "전염병",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/epidemic/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/discount-coupon/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "할인쿠폰",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/discount-coupon/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/shield/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "방패",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/shield/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/resort-escape/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "리조트 탈출권",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/resort-escape/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/takeover-coupon/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "인수할인 쿠폰",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/takeover-coupon/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/alien-invasion/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "외계인 침공",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/alien-invasion/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/city-swap/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "도시 교환",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/city-swap/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/forced-sale/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "강제 매각",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/forced-sale/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/forced-takeover/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "강제 인수",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/forced-takeover/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/angel/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "천사",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/angel/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/back-normal/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "일반찬스 뒷면",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/back-normal/art.webp",
+   "status": "제작 대기"
+  },
+  {
+   "id": "chance/back-gold/art",
+   "priority": 3,
+   "kind": "chance",
+   "name": "황금찬스 뒷면",
+   "subject": "기준 두 장 승인 전에는 나머지를 만들지 않음",
+   "path": "assets/marble/chance/back-gold/art.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/shanghai/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "상하이",
    "subject": "동방명주",
-   "path": "assets/marble/cities/shanghai/cine.mp4",
+   "path": "assets/marble/cities/shanghai/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/taipei/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "타이베이",
    "subject": "타이베이 101",
-   "path": "assets/marble/cities/taipei/cine.mp4",
+   "path": "assets/marble/cities/taipei/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/osaka/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "오사카",
    "subject": "오사카성",
-   "path": "assets/marble/cities/osaka/cine.mp4",
+   "path": "assets/marble/cities/osaka/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/kyoto/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "교토",
    "subject": "청수사",
-   "path": "assets/marble/cities/kyoto/cine.mp4",
+   "path": "assets/marble/cities/kyoto/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/singapore/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "싱가포르",
    "subject": "마리나 베이 샌즈",
-   "path": "assets/marble/cities/singapore/cine.mp4",
+   "path": "assets/marble/cities/singapore/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/tokyo/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "도쿄",
    "subject": "도쿄타워",
-   "path": "assets/marble/cities/tokyo/cine.mp4",
+   "path": "assets/marble/cities/tokyo/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/istanbul/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "이스탄불",
    "subject": "아야 소피아",
-   "path": "assets/marble/cities/istanbul/cine.mp4",
+   "path": "assets/marble/cities/istanbul/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/athens/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "아테네",
    "subject": "파르테논 신전",
-   "path": "assets/marble/cities/athens/cine.mp4",
+   "path": "assets/marble/cities/athens/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/dubai/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "두바이",
    "subject": "부르즈 할리파",
-   "path": "assets/marble/cities/dubai/cine.mp4",
+   "path": "assets/marble/cities/dubai/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/sydney/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "시드니",
    "subject": "오페라하우스",
-   "path": "assets/marble/cities/sydney/cine.mp4",
+   "path": "assets/marble/cities/sydney/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/prague/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "프라하",
    "subject": "틴 성당",
-   "path": "assets/marble/cities/prague/cine.mp4",
+   "path": "assets/marble/cities/prague/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/vienna/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "비엔나",
    "subject": "쇤브룬 궁전",
-   "path": "assets/marble/cities/vienna/cine.mp4",
+   "path": "assets/marble/cities/vienna/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/berlin/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "베를린",
    "subject": "브란덴부르크 문",
-   "path": "assets/marble/cities/berlin/cine.mp4",
+   "path": "assets/marble/cities/berlin/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/rome/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "로마",
    "subject": "콜로세움",
-   "path": "assets/marble/cities/rome/cine.mp4",
+   "path": "assets/marble/cities/rome/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/barcelona/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "바르셀로나",
    "subject": "사그라다 파밀리아",
-   "path": "assets/marble/cities/barcelona/cine.mp4",
+   "path": "assets/marble/cities/barcelona/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/amsterdam/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "암스테르담",
    "subject": "데 호이어 풍차와 운하",
-   "path": "assets/marble/cities/amsterdam/cine.mp4",
+   "path": "assets/marble/cities/amsterdam/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/paris/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "파리",
    "subject": "에펠탑",
-   "path": "assets/marble/cities/paris/cine.mp4",
+   "path": "assets/marble/cities/paris/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/london/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "런던",
    "subject": "빅벤",
-   "path": "assets/marble/cities/london/cine.mp4",
+   "path": "assets/marble/cities/london/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/lucerne/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "루체른",
    "subject": "카펠교",
-   "path": "assets/marble/cities/lucerne/cine.mp4",
+   "path": "assets/marble/cities/lucerne/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/santorini/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "산토리니",
    "subject": "이아 마을과 푸른 지붕",
-   "path": "assets/marble/cities/santorini/cine.mp4",
+   "path": "assets/marble/cities/santorini/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "cities/new-york/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "뉴욕",
    "subject": "자유의 여신상",
-   "path": "assets/marble/cities/new-york/cine.mp4",
+   "path": "assets/marble/cities/new-york/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/uyuni/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "우유니",
    "subject": "하늘을 반사하는 소금사막",
-   "path": "assets/marble/attractions/uyuni/cine.mp4",
+   "path": "assets/marble/attractions/uyuni/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/grand-canyon/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "그랜드캐니언",
    "subject": "붉은 협곡",
-   "path": "assets/marble/attractions/grand-canyon/cine.mp4",
+   "path": "assets/marble/attractions/grand-canyon/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/jungfrau/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "융프라우",
    "subject": "설산과 산악열차",
-   "path": "assets/marble/attractions/jungfrau/cine.mp4",
+   "path": "assets/marble/attractions/jungfrau/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/lofoten/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "로포텐",
    "subject": "오로라와 붉은 어촌 마을",
-   "path": "assets/marble/attractions/lofoten/cine.mp4",
+   "path": "assets/marble/attractions/lofoten/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/ryokan/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "일본 료칸",
    "subject": "전통 온천 숙소",
-   "path": "assets/marble/attractions/ryokan/cine.mp4",
+   "path": "assets/marble/attractions/ryokan/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/universal-studios/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "유니버설 스튜디오",
    "subject": "회전하는 지구본",
-   "path": "assets/marble/attractions/universal-studios/cine.mp4",
+   "path": "assets/marble/attractions/universal-studios/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "attractions/disneyland/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "디즈니랜드",
    "subject": "동화 속 성",
-   "path": "assets/marble/attractions/disneyland/cine.mp4",
+   "path": "assets/marble/attractions/disneyland/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "corners/resort/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "리조트",
    "subject": "고급 휴양지",
-   "path": "assets/marble/corners/resort/cine.mp4",
+   "path": "assets/marble/corners/resort/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "corners/olympics/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "올림픽",
    "subject": "경기장과 성화",
-   "path": "assets/marble/corners/olympics/cine.mp4",
+   "path": "assets/marble/corners/olympics/cine.webp",
    "status": "제작 대기"
   },
   {
    "id": "corners/airport/cine",
    "priority": 4,
-   "kind": "cinematic",
+   "kind": "scene",
    "name": "인천국제공항",
    "subject": "비행기와 터미널",
-   "path": "assets/marble/corners/airport/cine.mp4",
+   "path": "assets/marble/corners/airport/cine.webp",
    "status": "제작 대기"
   }
  ]

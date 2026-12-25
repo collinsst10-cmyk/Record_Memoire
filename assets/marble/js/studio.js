@@ -10,7 +10,8 @@
   const KIND = {
     miniature: { name: "게임판 미니어처", size: [640, 640], ratio: 1, max: 400e3, type: /webp|png/, alpha: true, guide: "Image · 1:1 · 2K · 배경 Transparent · PNG. 받은 그림은 640 × 640 투명 WebP 로 바꿔 넣어요." },
     card: { name: "소유권 카드", size: [800, 1200], ratio: 2 / 3, max: 600e3, type: /webp|png|jpeg/, guide: "Image · 2:3 · 2K · 배경 있음 · PNG. 글자는 게임이 얹으니 그림에는 글자를 넣지 않아요. 800 × 1200 WebP." },
-    cinematic: { name: "시네마틱", size: [1920, 1080], ratio: 16 / 9, max: 4e6, type: /mp4/, video: true, guide: "Video · 16:9 · 1080p · 4~6초 · 소리 없음. MP4 4MB 이하." },
+    scene: { name: "컷신 그림", size: [1600, 900], ratio: 16 / 9, max: 700e3, type: /webp|png|jpeg/, guide: "Image · 16:9 · 2K · 배경 있음 · PNG. 영상은 만들지 않아요. 움직임과 글자는 게임이 얹어요. 1600 × 900 WebP." },
+    chance: { name: "찬스카드", size: [800, 1200], ratio: 2 / 3, max: 600e3, type: /webp|png|jpeg/, guide: "Image · 2:3 · 2K · 배경 있음 · PNG. 제목 · 금액 · 테두리는 게임이 얹으니 그림에는 글자를 넣지 않아요. 800 × 1200 WebP." },
     play: { name: "캐릭터 · 건물 · 효과", size: [640, 640], ratio: 1, max: 400e3, type: /webp|png/, alpha: true, guide: "Image · 1:1 · 2K · 배경 Transparent · PNG." },
   };
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
@@ -25,19 +26,18 @@
   async function put(row) { const d = await A.db(); return new Promise((ok, no) => { const t = d.transaction("files", "readwrite"); row.blob ? t.objectStore("files").put(row) : t.objectStore("files").delete(row.id); t.oncomplete = ok; t.onerror = () => no(t.error); }); }
   async function load() { Object.values(files).forEach((x) => URL.revokeObjectURL(x.url)); files = {}; (await A.files()).forEach((x) => { files[x.id] = Object.assign({ url: URL.createObjectURL(x.blob) }, x); }); }
 
-  // 파일 검사: 형식 · 크기 · 비율 · 용량 · 투명 배경
+  // 파일 검사: 형식 · 크기 · 비율 · 투명 배경
   async function check(a, blob) {
-    const K = KIND[a.kind], out = [], add = (ok, t) => out.push({ ok, t }); add(K.type.test(blob.type), `형식 ${blob.type.split("/")[1] || "알 수 없음"}`); if (K.video) add(blob.size <= K.max, `용량 ${mb(blob.size)} (기준 ${mb(K.max)} 이하)`);
+    const K = KIND[a.kind], out = [], add = (ok, t) => out.push({ ok, t }); add(K.type.test(blob.type), `형식 ${blob.type.split("/")[1] || "알 수 없음"}`);
     const url = URL.createObjectURL(blob);
     try {
-      if (K.video) { const v = document.createElement("video"); v.preload = "metadata"; v.src = url; await new Promise((ok, no) => { v.onloadedmetadata = ok; v.onerror = no; }); add(Math.abs(v.videoWidth / v.videoHeight - K.ratio) < .02, `${v.videoWidth} × ${v.videoHeight}`); add(v.duration >= 3.5 && v.duration <= 6.5, `${v.duration.toFixed(1)}초 (기준 4~6초)`); }
-      else { const im = await createImageBitmap(blob); add(Math.abs(im.width / im.height - K.ratio) < .02, `비율 ${im.width} × ${im.height}`); add(im.width >= K.size[0], `해상도 (기준 ${K.size.join(" × ")} 이상)`); if (K.alpha) { const c = document.createElement("canvas"); c.width = c.height = 32; const q = c.getContext("2d"); q.drawImage(im, 0, 0, 32, 32); const p = [0, 31, 992, 1023].map((i) => q.getImageData(i % 32, i >> 5, 1, 1).data[3]); add(p.every((x) => x < 20), "투명 배경"); } }
+      const im = await createImageBitmap(blob); add(Math.abs(im.width / im.height - K.ratio) < .02, `비율 ${im.width} × ${im.height}`); add(im.width >= K.size[0], `해상도 (기준 ${K.size.join(" × ")} 이상)`); if (K.alpha) { const c = document.createElement("canvas"); c.width = c.height = 32; const q = c.getContext("2d"); q.drawImage(im, 0, 0, 32, 32); const p = [0, 31, 992, 1023].map((i) => q.getImageData(i % 32, i >> 5, 1, 1).data[3]); add(p.every((x) => x < 20), "투명 배경"); }
     } catch (e) { add(false, "파일을 열 수 없어요"); }
     URL.revokeObjectURL(url); return out;
   }
   // 게임용으로 맞추기. 미니어처: 여백을 잘라 받침 가운데가 가로 50% · 세로 82%(도시는 받침 너비 448 · 가운데 (320, 440)) 에 오게(받침은 45도 · 35도로 본 정사각형이라 폭으로 가운데를 구함)
   async function fit(a, blob) {
-    const K = KIND[a.kind]; if (K.video) return blob; const im = await createImageBitmap(blob), [W, H] = K.size, c = document.createElement("canvas"); c.width = W; c.height = H; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+    const K = KIND[a.kind]; const im = await createImageBitmap(blob), [W, H] = K.size, c = document.createElement("canvas"); c.width = W; c.height = H; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
     if (K.alpha) {
       const t = document.createElement("canvas"), n = 512; t.width = t.height = n; const z = t.getContext("2d", { willReadFrequently: true }); z.drawImage(im, 0, 0, n, n); const d = z.getImageData(0, 0, n, n).data; let x0 = n, x1 = 0, y0 = n, y1 = 0;
       for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -58,14 +58,14 @@
   }
   function one() {
     const a = list.find((x) => x.id === pick), box = $("#one"); if (!a) { box.innerHTML = ""; return; } const K = KIND[a.kind], x = files[a.id], src = cur(a), s = a.settings, m = my[a.id] || {};
-    box.innerHTML = `<div class="pv ${K.alpha ? "is-a" : ""}">${src ? (K.video ? `<video src="${src}" controls loop muted playsinline></video>` : `<img src="${src}" alt="">`) : "<p>아직 그림이 없어요</p>"}<small>${x ? "이 기기에 넣은 파일" : ready(a) ? "게임에 들어간 최종 그림" : src ? "지금은 임시 그림" : ""}</small></div>
+    box.innerHTML = `<div class="pv ${K.alpha ? "is-a" : ""}">${src ? `<img src="${src}" alt="">` : "<p>아직 그림이 없어요</p>"}<small>${x ? "이 기기에 넣은 파일" : ready(a) ? "게임에 들어간 최종 그림" : src ? "지금은 임시 그림" : ""}</small></div>
       <div class="dt"><h2>${esc(a.name)}</h2><p>${K.name} · ${esc(a.subject)}</p><div class="ss">${ST.slice(0, 6).map((t) => `<button data-st="${t}" aria-pressed="${st(a) === t}" ${ready(a) ? "disabled" : ""}>${t}</button>`).join("")}</div>
-      <h3>파일</h3><p class="path">${esc(a.path)}</p><div class="fl"><label class="bt">${x ? "다른 파일로 바꾸기" : "파일 넣기"}<input type="file" id="file" accept="${K.video ? "video/mp4" : "image/png,image/webp,image/jpeg"}" hidden></label>${x ? `<button id="get">게임용 파일 받기</button><button id="del">빼기</button>` : ""}</div>${x ? `<ul>${x.checks.map((c) => `<li class="${c.ok ? "ok" : "no"}">${esc(c.t)}</li>`).join("")}</ul>` : ""}
+      <h3>파일</h3><p class="path">${esc(a.path)}</p><div class="fl"><label class="bt">${x ? "다른 파일로 바꾸기" : "파일 넣기"}<input type="file" id="file" accept="image/png,image/webp,image/jpeg" hidden></label>${x ? `<button id="get">게임용 파일 받기</button><button id="del">빼기</button>` : ""}</div>${x ? `<ul>${x.checks.map((c) => `<li class="${c.ok ? "ok" : "no"}">${esc(c.t)}</li>`).join("")}</ul>` : ""}
       <h3>Higgsfield 설정</h3><p>${s ? esc([s.tool, s.model, s.aspect, s.resolution, "배경 " + s.background, s.format].filter(Boolean).join(" · ")) : K.guide}</p>${a.reference ? `<p>참고 이미지: ${/^https:/.test(a.reference) ? `<a href="${esc(a.reference)}" target="_blank" rel="noopener">열기</a>` : esc(a.reference)}</p>` : ""}
       <h3>영문 프롬프트 ${a.prompt ? `<button data-copy="${a.id}">복사</button>` : ""}</h3>${a.prompt ? `<pre>${esc(a.prompt)}</pre>` : "<p>차례가 되면 준비돼요.</p>"}
       <h3>수정 요청 · 메모</h3><textarea id="note" rows="3" placeholder="다시 만들 때 고칠 점">${esc(m.note)}</textarea></div>`;
     $("#note").onchange = (e) => set(a, { note: e.target.value });
-    $("#file").onchange = async (e) => { const raw = e.target.files[0]; if (!raw) return; try { const checks = await check(a, raw), blob = await fit(a, raw); await put({ id: a.id, blob, name: raw.name, at: Date.now(), checks: checks.concat(K.video ? [] : [{ ok: blob.size <= K.max, t: `게임용 ${K.size.join(" × ")} · ${mb(blob.size)}` }]) }); set(a, { st: "검토 필요" }); await load(); say("파일을 넣었어요."); show(); } catch (x) { say("이 파일은 열 수 없어요."); } };
+    $("#file").onchange = async (e) => { const raw = e.target.files[0]; if (!raw) return; try { const checks = await check(a, raw), blob = await fit(a, raw); await put({ id: a.id, blob, name: raw.name, at: Date.now(), checks: checks.concat([{ ok: blob.size <= K.max, t: `게임용 ${K.size.join(" × ")} · ${mb(blob.size)}` }]) }); set(a, { st: "검토 필요" }); await load(); say("파일을 넣었어요."); show(); } catch (x) { say("이 파일은 열 수 없어요."); } };
     if (x) { $("#del").onclick = async () => { await put({ id: a.id }); await load(); show(); }; $("#get").onclick = () => { const l = document.createElement("a"); l.href = x.url; l.download = a.id.replace(/\//g, "-") + "." + (x.blob.type.split("/")[1] || "webp"); l.click(); }; }
   }
   let tm; function say(t) { let e = document.getElementById("say"); if (!e) { e = document.createElement("div"); e.id = "say"; e.setAttribute("role", "status"); document.body.append(e); } e.textContent = t; e.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { e.className = ""; }, 2200); }
