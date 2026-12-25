@@ -116,6 +116,7 @@
     const hotAt = (i) => !!(view && view.hot && view.hot.t.includes(i));
     function fire(q, x, y, s) { [["#ff7a1f", 1], ["#ffe066", .55]].forEach(([c, k]) => { q.fillStyle = c; q.beginPath(); q.moveTo(x + s * .04 * k, y - s * k); q.bezierCurveTo(x + s * .1 * k, y - s * .62 * k, x + s * .4 * k, y - s * .5 * k, x + s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x + s * .32 * k, y + s * .04 * k, x - s * .32 * k, y + s * .04 * k, x - s * .36 * k, y - s * .24 * k); q.bezierCurveTo(x - s * .38 * k, y - s * .5 * k, x - s * .02 * k, y - s * .6 * k, x + s * .04 * k, y - s * k); q.fill(); }); } // (x, y) = 불꽃 아래 가운데
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
     /* ---------- 매 장면 ---------- */
     function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
@@ -188,10 +189,13 @@
     }
     const CHARS = Object.keys(CM.characters.CHARS);
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.6, R = span * U;
-      q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py + R * .035, R * .2, R * .085, 0, 0, 7); q.fill();
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.1, R = span * U, br = U * .27, bh = U * .075, c = A.SEATS[k].color; // 말 키는 호텔의 절반쯤(사용자 「아직 너무 큼」 2026-12-26). 받침 크기는 말 키와 따로 고정
+      q.fillStyle = "rgba(12,26,52,.3)"; q.beginPath(); q.ellipse(px + br * .32, py + br * .2, br * 1.12, br * .47, 0, 0, 7); q.fill(); // 빛은 왼쪽 위 → 그림자는 오른쪽 아래
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
-      const [, ry] = pt(v.x, v.y, v.z || 0); q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1, U * .03); q.globalAlpha = v.alpha == null ? 1 : v.alpha; q.beginPath(); q.ellipse(px, ry + R * .018, R * .205, R * .085, 0, 0, 7); q.fill(); q.stroke(); q.globalAlpha = 1; // 자리 색 고리(같은 캐릭터를 골라도 구분됨)
+      const [, ry] = pt(v.x, v.y, v.z || 0); q.globalAlpha = v.alpha == null ? 1 : v.alpha; // 두께가 있는 자리 색 원형 받침(같은 캐릭터를 골라도 구분됨): 옆면 → 윗면 → 밝은 테
+      q.fillStyle = mix(c, "#0c1a34", .42); q.beginPath(); q.ellipse(px, ry + bh, br, br * .41, 0, 0, Math.PI); q.lineTo(px - br, ry); q.ellipse(px, ry, br, br * .41, 0, Math.PI, 0, true); q.closePath(); q.fill();
+      q.fillStyle = c; q.beginPath(); q.ellipse(px, ry, br, br * .41, 0, 0, 7); q.fill(); q.strokeStyle = mix(c, "#ffffff", .6); q.lineWidth = Math.max(1, U * .035); q.stroke();
+      q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(px + br * .1, ry + br * .03, br * .6, br * .22, 0, 0, 7); q.fill(); q.globalAlpha = 1; // 발밑 그림자
       const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
       if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
