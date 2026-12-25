@@ -9,6 +9,7 @@
  * 순서 보장: 요청마다 rev(화면이 본 게임 번호)와 cid(요청 번호) — 늦은 요청은 stale, 같은 요청 두 번은 한 번만
  */
 const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js");
+const Voice = require("./voice.js");
 const MAX = E.players.max, STALE = 24 * 3600 * 1000;
 const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const clean = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10);
@@ -29,9 +30,11 @@ const seatOf = (r, uid) => r.seats.findIndex((x) => x && x.uid === uid);
 
 /**
  * @param node 지금 방(없으면 null) @param uid 로그인한 사람 @param p { op, code, name, opt, m, rev, cid } @param seed 32비트 씨앗
- * @returns { node: 새 방(null 이면 지움 · undefined 면 바뀐 것 없음), room }
+ * @returns { node: 새 방(null 이면 지움 · undefined 면 바뀐 것 없음), room, lost: 음성 허락이 사라진 [팀, uid] }
+ * @param policy 음성 설정(게임을 시작할 때만 넘김, voice.js)
  */
-function handle(node, uid, p, now, seed) {
+function handle(node, uid, p, now, seed, policy) { const o = judge(node, uid, p, now, seed); return o.node === undefined ? o : Object.assign(o, Voice.attach(node, o.node, policy)); }
+function judge(node, uid, p, now, seed) {
   const rnd = G.rng(seed);
   if (p.op === "create") {
     if (node && now - (node.at || 0) < STALE) fail("exists", "다시 시도해 주세요.");

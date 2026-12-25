@@ -1,0 +1,13 @@
+/* CREW MARBLE 선생님 화면(teacher.html) */
+:root { --ink: #1c3557; --line: #e3dcc6; --go: #23844f; --no: #b23a2c; }
+* { box-sizing: border-box; } body { margin: 0; background: #f7f4ea; color: var(--ink); font: 400 16px/1.55 Paperlogy, sans-serif; word-break: keep-all; }
+header, main { max-width: 920px; margin: 0 auto; padding: 0 20px; } header { display: flex; align-items: center; justify-content: space-between; padding-top: 20px; } h1 { font-size: 1.6rem; font-weight: 700; margin: 0; } h2 { font-size: 1.12rem; font-weight: 700; margin: 0 0 10px; }
+main { display: grid; gap: 14px; padding-block: 16px 60px; } section { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+button { font: inherit; font-weight: 600; color: inherit; min-height: 44px; padding: 0 16px; border-radius: 11px; border: 1px solid #cdbf9b; background: #fff; cursor: pointer; } button:disabled { opacity: .5; }
+.sg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .sg button { padding: 10px 8px; line-height: 1.35; } .sg small { display: block; font-weight: 400; color: #5b6f8a; } .sg [aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); } .sg [aria-pressed="true"] small { color: #cfdbea; }
+.row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: 0; } .row > div { flex: 1; min-width: 0; } .row b { font-weight: 600; } .row small { display: block; color: #5b6f8a; }
+.row .ok { color: var(--go); } .row .no { color: var(--no); } .row button { flex: none; min-width: 92px; } button.no { color: var(--no); border-color: #dfb0a8; }
+.team { display: inline-block; font-size: .8rem; font-weight: 700; padding: 1px 9px; border-radius: 99px; color: #fff; margin-left: 6px; } .team.b { background: #2f6fc4; } .team.r { background: #c4452f; }
+.wait, .none { color: #5b6f8a; margin: 0; } code { user-select: all; background: #f1ecdb; padding: 2px 8px; border-radius: 6px; overflow-wrap: anywhere; } ol { margin: 0; padding-left: 1.3em; }
+#say { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 99px; background: var(--ink); color: #fff; } #say:empty { display: none; }
+@media (max-width: 560px) { .sg { grid-template-columns: 1fr; } header, main { padding-inline: 14px; } }
