@@ -16,8 +16,9 @@
   /* ---------- 고르기 ---------- */
   // o: { who, color, sel, by: [[캐릭터, 색, 이름]] 이미 고른 사람 } — 같은 캐릭터를 함께 골라도 됨
   const pickHtml = (o) => `<section class="st cp" style="--c:${o.color}"><h2><i></i>${esc(o.who)}의 캐릭터</h2><div class="cp__g">${IDS.map((id) => { const c = CH.CHARS[id], by = o.by.filter((x) => x[0] === id); return `<button class="cc" data-char="${id}" aria-pressed="${o.sel === id}" style="--k:${c.color}">${art(id, true)}<span class="cc__b"><small>${c.en}</small><b>${c.name}</b><em>${c.field}</em><span class="cc__v">${c.ability}<strong>${CH.show(id, 1)}<i>→</i>${CH.show(id, CH.MAX)}</strong></span><span class="cc__t">${c.text}</span></span>${by.length ? `<span class="cc__w">${by.map((x) => `<i style="background:${x[1]}">${esc(x[2])}</i>`).join("")}</span>` : ""}</button>`; }).join("")}</div><div class="two"><button class="bt" data-cp="back">뒤로</button><button class="bt bt--go" data-cp="ok" ${o.sel ? "" : "disabled"}>${o.sel ? CH.CHARS[o.sel].name + "로 결정" : "캐릭터를 골라 주세요"}</button></div></section>`;
+  // 고를 때는 다시 그리지 않고 표시만 바꿈(새로 그리면 창 여는 효과가 되풀이됨)
   function picker(show, o, done, back) {
-    const draw = () => { show(pickHtml(o)); const h = document.querySelector(".cp"); h.querySelectorAll("[data-char]").forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; draw(); }; }); h.querySelector('[data-cp="back"]').onclick = back; h.querySelector('[data-cp="ok"]').onclick = () => done(o.sel); };
+    const draw = () => { show(pickHtml(o)); const h = document.querySelector(".cp"); h.querySelectorAll("[data-char]").forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; h.querySelectorAll("[data-char]").forEach((x) => x.setAttribute("aria-pressed", x === b)); const k = h.querySelector('[data-cp="ok"]'); k.disabled = false; k.textContent = CH.CHARS[o.sel].name + "로 결정"; }; }); h.querySelector('[data-cp="back"]').onclick = back; h.querySelector('[data-cp="ok"]').onclick = () => done(o.sel); };
     draw();
   }
   const tag = (id) => (id ? `<span class="ct" style="--k:${CH.CHARS[id].color}">${icon(id)}${CH.CHARS[id].name}</span>` : `<span class="ct is-none">캐릭터 고르기</span>`);

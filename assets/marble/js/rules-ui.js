@@ -11,11 +11,12 @@
   const gaugeHtml = (c, top = "") => `<div class="gg" style="--c:${c}">${top}<div class="gg__m" aria-hidden="true">${Array.from({ length: 11 }, (_, k) => `<i data-n="${k + 2}">${k + 2}</i>`).join("")}</div><button class="roll">꾹 눌러 굴리기</button></div>`;
   function gauge(el, done) {
     const b = el.querySelector(".roll"), cells = [...el.querySelectorAll("[data-n]")]; let t0 = 0, raf = 0, aim = null, over = false;
+    const free = () => { const l = document.getElementById("layer"); return l.hidden || l.classList.contains("is-out"); }; // is-out: 닫히는 모습만 남은 창
     const paint = () => { const u = ((performance.now() - t0) % SWEEP) / SWEEP, v = u < .5 ? u * 2 : 2 - u * 2; aim = 2 + Math.min(10, Math.floor(v * 11)); cells.forEach((c) => c.classList.toggle("is-on", +c.dataset.n === aim)); raf = requestAnimationFrame(paint); };
     const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) b.setPointerCapture(e.pointerId); el.classList.add("is-hold"); paint(); };
     const up = () => { if (!t0 || over) return; cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; off(); done(tap ? null : aim); };
     const cancel = () => { cancelAnimationFrame(raf); t0 = 0; el.classList.remove("is-hold"); cells.forEach((c) => c.classList.remove("is-on")); };
-    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && document.getElementById("layer").hidden && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(); } };
+    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(); } };
     const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
     b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", cancel); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
     b.addEventListener("click", (e) => { if (e.detail === 0 && !t0 && !over) { over = true; off(); done(null); } }); // 화면 읽기 도구의 누르기
