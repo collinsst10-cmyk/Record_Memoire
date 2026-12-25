@@ -1,10 +1,10 @@
 /* CREW MARBLE — 새 규칙의 조작 조각(js/rules-ui.js): 주사위 게이지 · 보관금 이름표 · 리조트 창 · 컴퓨터 자리 */
-.gg { display: grid; justify-items: center; gap: .55em; pointer-events: auto; }
-.gg__m { display: flex; gap: 3px; padding: 5px; border-radius: 99px; background: #fffdf6; box-shadow: 0 4px 14px #1c355740; }
-.gg__m i { width: clamp(20px, calc(var(--u) * .42), 34px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 700; font-size: clamp(11px, calc(var(--u) * .2), 16px); color: #60718a; font-variant-numeric: tabular-nums; }
-.gg__m i.is-on { background: var(--c); color: #fff; box-shadow: 0 0 0 3px #fff, 0 3px 8px #1c355755; }
-.gg .roll { touch-action: none; } .gg.is-hold .roll { animation: none; transform: translateY(2px); }
-.sum.is-hit::after { content: "목표 성공!"; display: block; margin-top: .3em; font-size: .34em; -webkit-text-stroke: .2em var(--ink); color: #ffd766; }
+.gg { display: grid; justify-items: center; gap: .7em; pointer-events: auto; }
+.gg .roll { touch-action: none; width: 5.6em; height: 5.6em; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.gg .roll::before { content: none; } .gg .roll svg { width: 72%; overflow: visible; filter: drop-shadow(0 2px 0 #b0730f); } .gg .roll rect { fill: #fffdf6; } .gg .roll circle { fill: #24406b; }
+.gg__bar { width: 11em; height: 1em; padding: 3px; border-radius: 99px; background: #14294a; box-shadow: 0 0 0 2px #fff, 0 4px 12px #0c223f55; opacity: .55; transition: opacity .15s; }
+.gg__bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); min-width: .7em; border-radius: 99px; background: linear-gradient(90deg, #5fd0ff, #6fe08a 35%, #ffd84a 68%, #ff6a4a) 0 / 11em 100%; }
+.gg.is-hold .gg__bar { opacity: 1; } .gg.is-hold .roll { animation: none; transform: translateY(3px) scale(.96); }
 #pot { position: absolute; transform: translate(22%, 95%); padding: .2em .8em .3em; border-radius: 10px; background: #2f7d4f; color: #fff; font-weight: 700; text-align: center; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 9px #1c355755; pointer-events: none; font-variant-numeric: tabular-nums; }
 #pot small { display: block; font-size: .7em; font-weight: 600; } #pot::after { content: ""; position: absolute; left: 10px; bottom: 100%; border: 6px solid transparent; border-bottom-color: #2f7d4f; border-top: 0; }
 .rs { display: flex; gap: 8px; } .rs .bt { flex: 1; padding-inline: .6em; } .cs--rs:has([data-m="restCard"]) { width: min(38em, 100%); }
