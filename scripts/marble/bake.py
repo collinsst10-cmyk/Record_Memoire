@@ -29,9 +29,15 @@ def die(out):
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for n in sys.argv[2:] or [*ONE, 'effects/dice', 'board']:
+    for n in sys.argv[2:] or [*ONE, 'effects/dice', 'globe', 'board']:
         t = time.time()
         if n == 'effects/dice': die(out); continue
+        if n == 'globe':   # 지구본 돌기 24장(6 x 4, 한 장 256)
+            from PIL import Image
+            W = Image.new('RGBA', (256 * 6, 256 * 4))
+            for k in range(24):
+                kit.scene(16); Q.globe_park(k * 15).build(); kit.shoot('/tmp/globe1.png', 128, 256, 256, (0, .64)); W.paste(Image.open('/tmp/globe1.png'), (k % 6 * 256, k // 6 * 256))
+            W.save(f'{out}/attractions-universal-studios-spin.png'); continue
         if n == 'board': kit.scene(24); Q.board().build(); kit.shoot(f'{out}/board.png', 150, 2880, 1760, (0, -.12)); continue
         big = int(os.environ.get('PX', PX)); kit.scene(int(os.environ.get('SPP', 40))); ONE[n]().build(); ppu = big / SPAN
         kit.shoot(f"{out}/{n.replace('/', '-')}.png", ppu, big, big, (0, .32 * SPAN)); print(n, round(time.time() - t), flush=True)

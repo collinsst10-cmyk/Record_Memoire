@@ -33,7 +33,7 @@
     tollStack: "add", tollCap: 4,
 
     nature: { toll: { uyuni: 100, "grand-canyon": 140, jungfrau: 180, lofoten: 220 }, growth: [1, 1.8, 3, 5] },     // 같은 사람이 가진 곳 수에 따라
-    premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {} }, // 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
+    premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {}, resetOnSell: false }, // TODO 미확정 resetOnSell: 팔리거나 파산하면 방문 수를 0으로 할지 · 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
 
     resort: { earlyFee: 30, endsDouble: true },           // 조기 퇴실 30만원. TODO endsDouble: 더블로 도착해도 추가 턴 없음(미확정)
     airport: { fee: 50, when: "now", salaryOnPass: true, allowStay: true }, // 이용료 50만원. TODO 미확정: when now 바로 이동 | next 다음 턴에 이동, 출발점을 지나면 월급

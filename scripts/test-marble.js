@@ -36,6 +36,9 @@ ok("통행료를 낸 뒤 인수(150%) · 돈이 모자라면 단추만 꺼짐", 
   s = go(s, { k: "acquire" }); A.equal(s.own[B.at.paris].o, 1); A.equal(s.own[B.at.paris].lv, 1); A.equal(s.players[1].cash, 235); A.equal(s.players[0].cash, 1500 + 230 + 1035);
   s = game(); put(s, 0, "paris", 2); s.turn = 1; s = at(s, "paris"); A.equal(s.pend.can, false); A.throws(() => go(s, { k: "acquire" })); A.equal(go(s, { k: "pass" }).turn, 0);
 });
+ok("살 때 보여 주는 통행료는 산 뒤의 값과 같음(독점 완성 포함)", () => {
+  let s = game(); put(s, 0, "paris"); s = at(s, "london"); const v = s.pend.lv[0].toll; A.equal(v, 196); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, B.at.london), v);
+});
 ok("특수 효과는 합산 · 최대 4배", () => {
   const s = game(); put(s, 0, "shanghai"); const b = G.toll(s, 1); A.equal(b, 20); put(s, 0, "taipei"); A.equal(G.toll(s, 1), b * 2);
   s.x2[1] = 0; A.equal(G.toll(s, 1), b * 3); s.oly = [{ t: 1, until: 9 }]; A.equal(G.toll(s, 1), b * 4);

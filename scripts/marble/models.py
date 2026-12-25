@@ -314,7 +314,7 @@ def jungfrau():
         m.sheet(f(lambda a, b: 0), 26, 26, .02, r, ang=25); m.sheet(f(lambda a, b: .022 if z(a, b) > h * (.42 + .16 * noise.noise(Vector((a * 14, b * 14, sd)))) else -.05), 40, 40, .01, snow(), ang=40)
     peak(-.06, .12, .34, 1.12, 1); peak(.24, .16, .22, .72, 2); peak(-.3, .06, .18, .56, 4)
     m.tube([(.42 * C(R(a)), .42 * S(R(a)) * .98, .1) for a in range(-150, 20, 10)], .012, wood('#7a5638')); m.tube([(.42 * C(R(a)), .42 * S(R(a)) * .98, .06) for a in range(-150, 20, 10)], .02, stone())
-    for a, c in ((-62, '#d8433f'), (-42, '#d8433f'), (-22, '#d8433f')): m.push((.42 * C(R(a)), .41 * S(R(a)), .11), (0, 0, a + 90)); m.box((.13, .07, .075), (0, 0, 0), mat(c, var=.02, coat=.5), base=True, bev=.012); m.box((.11, .074, .028), (0, 0, .045), glass('#dff0fa')); m.box((.12, .06, .012), (0, 0, .073), white(), base=True); m.pop()
+    # 열차는 화면 코드(scene.js 의 train 효과)가 움직이며 그림
     for x, y in ((-.2, -.26), (-.1, -.32), (.05, -.27), (-.32, -.2), (.16, -.2)): pine(m, x, y, .85)
     m.box((.12, .1, .07), (-.02, -.18, .05), wood('#9a6238'), base=True); m.prism([(-.08, 0), (.08, 0), (0, .06)], .13, (-.02, -.115, .12), tile('#7d4a30'), rot=(90, 0, 0)); return m
 def lofoten():
@@ -336,10 +336,10 @@ def ryokan():
     for x, y, s, c in ((-.34, -.14, 1.1, '#f2a8bf'), (.4, .1, 1, '#d9503a'), (-.22, -.32, .6, '#6fa850')): tree(m, x, y, s, c)
     for x in (-.2, .3): m.cyl(.012, .1, (x, -.06, .05), stone(), bev=0); m.box((.05, .05, .045), (x, -.06, .15), mat('#ffd98a', emit=.6, var=0), base=True); m.cyl(.045, .03, (x, -.06, .195), stone(), top=.01, seg=4, rot=(0, 0, 45))
     return m
-def globe_park(turn=None):
+def globe_park(turn=0):
     """글자 · 상표 없는 지구본 놀이공원"""
     m = F(0); disc(m, W('#d9cdb8'), .48); m.cyl(.34, .05, (0, 0, .05), white()); m.cyl(.3, .02, (0, 0, .09), water()); m.cyl(.09, .16, (0, 0, .08), gold(), top=.05); m.ball(.34, (0, 0, .56), mat('#2f86c9', rough=.25, coat=.7, var=.04), sub=5)
-    import json, os; g = json.load(open(os.path.join(os.path.dirname(__file__), 'land.json'))); a = mat('#7fc06a', var=.08); o = -20
+    import json, os; g = json.load(open(os.path.join(os.path.dirname(__file__), 'land.json'))); a = mat('#7fc06a', var=.08); o = -20 + turn
     import bmesh; from mathutils import Vector
     for ring in g:
         if len(ring) < 7: continue

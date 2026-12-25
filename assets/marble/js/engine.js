@@ -43,7 +43,8 @@
   }
   // lv · seat 을 주면 「지으면 얼마」 미리 보기
   function toll(s, i, lv, seat) {
-    const o = s.own[i], L = lv == null ? (o ? o.lv : 0) : lv, who = seat == null ? (o ? o.o : null) : seat, type = place(i).type;
+    if (seat != null) return toll(Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv: lv || 0 } }) }), i); // 산 뒤의 모습으로 계산(독점 완성까지)
+    const o = s.own[i], L = o ? o.lv : 0, who = o ? o.o : null, type = place(i).type;
     if (type === "nature") {
       const n = who == null ? 1 : tilesOf(s, who).filter((t) => place(t).type === "nature" && t !== i).length + 1;
       return Math.round(E.nature.toll[idOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1]);
@@ -146,7 +147,8 @@
     if (after === "roll") { s.phase = "roll"; return; }
     done(s);
   }
-  function clearTiles(s, seat) { tilesOf(s, seat).forEach((i) => { delete s.own[i]; s.oly = s.oly.filter((x) => x.t !== i); }); }
+  function free(s, i) { delete s.own[i]; if (E.premium.resetOnSell) delete s.visits[i]; } // 주인 없는 땅으로
+  function clearTiles(s, seat) { tilesOf(s, seat).forEach((i) => { free(s, i); s.oly = s.oly.filter((x) => x.t !== i); }); }
   function bankrupt(s, seat, to, why) {
     const p = s.players[seat]; let left = p.cash + tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0);
     clearTiles(s, seat); p.cash = 0; p.alive = false; p.rest = 0; p.fly = false; s.pend = null;
@@ -292,7 +294,7 @@
       const q = s.pend, a = [...new Set(m.tiles || [])]; if (!a.length || a.some((i) => !s.own[i] || s.own[i].o !== s.turn)) bad("팔 수 없는 땅이에요.");
       const sum = a.reduce((x, i) => x + sellValue(s, i), 0);
       if (me(s).cash + sum < q.amt) bad("아직 모자라요. 더 골라 주세요.");
-      a.forEach((i) => { const v = sellValue(s, i); give(s, s.turn, v); delete s.own[i]; s.oly = s.oly.filter((x) => x.t !== i); log(s, "sell", { p: s.turn, t: i, amt: v }); });
+      a.forEach((i) => { const v = sellValue(s, i); give(s, s.turn, v); free(s, i); s.oly = s.oly.filter((x) => x.t !== i); log(s, "sell", { p: s.turn, t: i, amt: v }); });
       pay(s, s.turn, q.to, q.amt, q.why, q.after);
     },
     resort(s, m) {
