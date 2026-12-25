@@ -11,8 +11,6 @@ for i, c in enumerate(Q.OWN):
         for lv, n in enumerate(('airbnb', 'boutique-hotel', 'grand-hotel'), 1): ONE[f'buildings/{st}-{n}-{i}'] = lambda st=st, lv=lv, c=c: getattr(Q, st)(lv, c)
     for v in ('front', 'back'): ONE[f'characters/{i}-{v}'] = lambda i=i, v=v: Q.traveler(i, v == 'back')
 UP = {1: (0, 0, 0), 2: (-90, 0, 0), 3: (0, -90, 0), 4: (0, 90, 0), 5: (90, 0, 0), 6: (180, 0, 0)}
-def plane(): m = Q.Model(); Q.plane(m, (0, 0, .5), (0, 0, 0), 2.2); return m
-ONE['effects/plane'] = plane
 
 
 def die(out):
