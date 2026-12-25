@@ -39,6 +39,7 @@
       }
     },
     "marble": {
+      "admin": { "reports": { ".indexOn": ["at"] } },
       "rooms": {
         ".indexOn": ["at"],
         "$code": { ".write": false, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }

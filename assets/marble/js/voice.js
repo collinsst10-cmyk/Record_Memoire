@@ -67,7 +67,7 @@
   function onTeam(map) {
     L.map = map; const p = map[L.mate]; if (p && p.mic && !me && !said) { said = true; toast(`${L.name} 님이 팀 음성을 켰어요.`); }
     if (!me) return paint();
-    if (!p) { if (peer && !tGone) tGone = setTimeout(() => { tGone = 0; if (me && L && !L.map[L.mate]) { peer = null; hang(); set("wait"); } }, T.gone); return paint(); } // 신호만 잠깐 끊긴 것이면 통화는 그대로
+    if (!p) { if (peer && !tGone) tGone = setTimeout(gone, T.gone); return paint(); } // 신호만 잠깐 끊긴 것이면 통화는 그대로
     clearTimeout(tGone); tGone = 0;
     if (p.sid !== peer) { hang(); peer = p.sid; doneN = 0; seenAgain = p.again || 0; tries = 0; if (caller()) dial(); else set("dial"); }
     const s = p.sig && p.sig.to === me.sid ? p.sig : null;
@@ -77,6 +77,7 @@
     } else if (s && s.t === "offer" && s.n !== doneN) { doneN = s.n; answer(s); }
     paint();
   }
+  function gone() { tGone = 0; if (!me || !L || L.map[L.mate]) return; if (pc && pc.connectionState === "connected") { tGone = setTimeout(gone, T.gone); return; } peer = null; hang(); set("wait"); }
   function make() {
     hang(); const c = pc = new RTCPeerConnection({ iceServers: STUN }); dialAt = Date.now(); if (st !== "re") set("dial");
     c.ontrack = (e) => { if (pc === c) play(new MediaStream([e.track])); };
@@ -96,7 +97,7 @@
     try { await c.setRemoteDescription({ type: "offer", sdp: s.sdp }); const t = c.getTransceivers()[0]; t.direction = "sendrecv"; c.out = t.sender; if (mic) await c.out.replaceTrack(mic); await c.setLocalDescription(await c.createAnswer()); await gathered(c); if (pc !== c || !me) return; me.sig = { to, t: "answer", n: s.n, sdp: c.localDescription.sdp }; put(); } catch (e) { if (pc === c) again(); }
   }
   function again() { // 점점 천천히 다시 걸고, 여러 번 안 되면 멈춤(누르면 다시)
-    if (!me || tRetry) return; hang(); if (!peer) return set("wait"); if (++tries > T.tries) return set("fail");
+    if (!me || tRetry) return; hang(); if (!peer || !L.map[L.mate]) { peer = null; return set("wait"); } if (++tries > T.tries) return set("fail");
     set("re"); const at = Date.now(); tRetry = setTimeout(() => { tRetry = 0; if (!me || !peer || dialAt > at) return; if (caller()) dial(); else { me.again = (me.again || 0) + 1; put(); clearTimeout(tDial); tDial = setTimeout(() => { if (!pc || pc.connectionState !== "connected") again(); }, T.dial); } }, Math.min(15000, 1000 * 2 ** (tries - 1)) + (caller() ? 0 : 1500));
   }
   function hang() { clearTimeout(tDial); clearTimeout(tRetry); tRetry = 0; talkMate = 0; const c = pc; pc = null; if (c) { c.ontrack = c.onconnectionstatechange = null; c.close(); } if (gain) { gain.src.disconnect(); gain = null; } if (audio) audio.srcObject = null; }
