@@ -60,6 +60,9 @@
     /* ---------- 바닥 ---------- */
     const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 3.35 : lv === 4 ? 2.45 : 1.9);
     const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
+    // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
+    const shown = (t) => { if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
+    const bldAt = (t) => at(t, 0, .2), BUP = 1.45; // 미니어처가 없는 도시의 건물은 칸 가운데에 크게
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
@@ -78,8 +81,9 @@
           if (p.type === "premium") { q.strokeStyle = "#e3b33a"; q.lineWidth = Math.max(2.5, U * .07); q.lineJoin = "round"; quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); q.strokeStyle = "#fff6cf"; q.lineWidth = Math.max(.8, U * .018); quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); }
         } else if (!t.corner) { q.fillStyle = p.type === "chance" ? "#f2c94c" : p.type === "tax" ? "#b9b3a4" : "#a72c44"; q.globalAlpha = .16; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1; }
       });
-      T.forEach((t) => { const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
-      if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...at(t, .16, -.2), BSPAN[o.lv]); });
+      T.forEach((t) => { if (shown(t)) return; const [x, y] = pt(...miniAt(t)), c = P.get(t.id).group ? P.GROUPS[P.get(t.id).group].color : "#8a7a55"; q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.34)"; q.beginPath(); q.arc(0, 0, U * .5, 0, 7); q.fill(); q.setLineDash([U * .1, U * .09]); q.lineWidth = Math.max(1.2, U * .035); q.strokeStyle = c; q.globalAlpha = .7; q.stroke(); q.restore(); }); // 빈 터
+      T.forEach((t) => { if (!shown(t)) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
+      if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv] * BUP); });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
@@ -109,15 +113,13 @@
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
-      aurora(q, x, y, s, now) { // 밤하늘 한 조각 + 천천히 흐르는 오로라 커튼
-        const r = s * .47, yy = y - s * .3; q.save(); q.beginPath(); q.ellipse(x, yy, r * .92, r, 0, 0, 7); q.clip();
-        let gr = q.createRadialGradient(x, yy, 0, x, yy, r); gr.addColorStop(0, "rgba(12,28,66,.96)"); gr.addColorStop(.6, "rgba(16,38,84,.8)"); gr.addColorStop(1, "rgba(20,48,96,0)"); q.fillStyle = gr; q.fillRect(x - r, yy - r, r * 2, r * 2);
-        q.fillStyle = "#fff"; for (let i = 0; i < 16; i++) { q.globalAlpha = .25 + .5 * Math.abs(Math.sin(now / 900 + i)); q.fillRect(x + (seeded(i, 1) - .5) * r * 1.5, yy - r * .8 + seeded(i, 2) * r, 1.2, 1.2); }
-        q.globalCompositeOperation = "lighter"; const N = 26;
-        [["60,255,170", 0, 1], ["90,220,255", 1.9, .75], ["190,120,255", 3.7, .6]].forEach(([c, ph, am]) => {
-          for (let i = 0; i < N; i++) {
-            const u = i / (N - 1), t = now / 2600, wv = Math.sin(u * 5 + t + ph) * .16 + Math.sin(u * 11 - t * 1.4 + ph) * .05, bx = x + (u - .5) * r * 1.7, by = yy - r * .2 + wv * r - ph * r * .05, h = r * (.42 + .2 * Math.sin(u * 8 + t * 2 + ph)), a = am * .6 * Math.sin(u * Math.PI) * (.6 + .4 * Math.sin(u * 14 + t * 3 + ph));
-            if (a <= 0) continue; const l = q.createLinearGradient(0, by, 0, by - h); l.addColorStop(0, `rgba(${c},0)`); l.addColorStop(.14, `rgba(${c},${a})`); l.addColorStop(1, `rgba(${c},0)`); q.fillStyle = l; q.fillRect(bx, by - h, r * 1.7 / N * 1.9, h);
+      aurora(q, x, y, s, now) { // 봉우리 뒤에서 피어올라 산 위로 흐르는 오로라 리본 셋(밤하늘 판 없음 — 옆 칸을 가리지 않게 받침 너비 안에서만)
+        q.save(); const t = now / 2600, W = s * .62, n = Math.max(40, Math.round(W / 1.5)), dx = W / n;
+        [["28,214,140", "70,120,255", 0, 1.25, -.31, .42], ["40,232,190", "150,80,240", 2.2, 1.05, -.38, .34], ["110,240,130", "225,80,190", 4.3, .8, -.27, .3]].forEach(([lo, hi, ph, am, by0, len]) => {
+          for (let i = 0; i < n; i++) {
+            const u = i / (n - 1), edge = Math.pow(Math.sin(u * Math.PI), .8), by = y + s * (by0 + Math.sin(u * 5.2 + t * .8 + ph) * .045 + Math.sin(u * 11 - t * 1.2 + ph) * .014), ray = .72 + .28 * Math.sin(u * 38 + t * 1.8 + Math.sin(u * 13 + ph) * 2.4), h = s * len * (.7 + .3 * ray) * (.55 + .45 * edge), a = Math.min(.95, am * edge * ray * (.62 + .38 * Math.sin(u * 6 - t * .9 + ph * 2)));
+            if (a < .01) continue; const g = q.createLinearGradient(0, by + s * .012, 0, by - h);
+            g.addColorStop(0, `rgba(${lo},0)`); g.addColorStop(.08, `rgba(${lo},${a})`); g.addColorStop(.35, `rgba(${lo},${a * .68})`); g.addColorStop(.68, `rgba(${hi},${a * .5})`); g.addColorStop(1, `rgba(${hi},0)`); q.fillStyle = g; q.fillRect(x - s * .04 - W / 2 + i * dx, by - h, dx + .35, h + s * .012);
           }
         }); q.restore();
       },
@@ -135,12 +137,18 @@
     };
     function drawMini(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t, lv), [px, py] = pt(x, y), s = span * U;
+      if (!shown(t)) {
+        if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv] * BUP, { z: d }); }
+        if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
+        if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
+        if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
+        return;
+      }
       if (lv === 4) { const r = U * .62; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = "#e8b93c"; q.lineWidth = U * .06; q.shadowColor = "#ffd65a"; q.shadowBlur = (8 + 5 * Math.sin(now / 500)) * dpr; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.restore(); }
       if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
-      if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; stand(q, bld(t.id, lv, o.o), ...at(t, .16, -.2), BSPAN[lv], { z: d }); }
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
         if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
