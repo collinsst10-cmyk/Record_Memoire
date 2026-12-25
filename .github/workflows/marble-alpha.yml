@@ -4,7 +4,7 @@ name: CREW MARBLE Alpha
 on:
   push:
     branches: ['claude/project-thread-3qw36t']
-    paths: ['assets/marble/**', 'functions/marble/**', 'functions/package*.json', 'database.rules.json', 'scripts/marble/alpha*', '.github/workflows/marble-alpha.yml']
+    paths: ['assets/marble/**', 'scripts/test-marble*', 'functions/marble/**', 'functions/package*.json', 'database.rules.json', 'scripts/marble/alpha*', '.github/workflows/marble-alpha.yml']
 permissions:
   contents: read
 concurrency:
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/sync-marble.mjs --check
-          for f in scripts/test-marble.js scripts/test-marble-chance.js scripts/test-marble-crew.js scripts/test-marble-team.js functions/test/marble.test.js functions/test/marble-voice.test.js; do node "$f"; done
+          for f in scripts/test-marble*.js functions/test/marble*.js; do node "$f"; done
       - name: 배포
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

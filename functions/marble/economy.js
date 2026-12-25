@@ -32,7 +32,7 @@
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
     acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
     // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
-    //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. [미정] swap: 도시 교환 뒤 취득원가 — land 땅을 따라감 | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
+    //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. swap: 도시 교환 뒤 취득원가 — land 땅을 따라감(사용자 확정 2026-12-26) | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
     basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },
     sellRate: .5,                      // 매각 대금 = 매각 기준가의 절반(은행 매각 · 강제 매각)
     bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
