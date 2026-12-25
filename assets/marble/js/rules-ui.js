@@ -38,8 +38,8 @@
     tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y - scene.unit() * .62 + "px"; tag.innerHTML = `<small>환급금</small>${M(s.pot)}`; // 국세청 칸 바로 안쪽 바다에, 꼬리가 칸을 가리킴
   }
   function resort(s, q, img) {
-    const p = s.players[s.turn], left = E.resort.maxTurns - q.nth;
-    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${left > 0 ? `${left + 1}번 안에 못 나가면 무료` : "이번에 못 나가면 다음 차례에 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
+    const p = s.players[s.turn], free = E.resort.maxTurns + 1; // 무료로 나가는 차례
+    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${free - q.nth > 1 ? `못 나가도 ${free}번째 차례에는 무료` : "못 나가도 다음 차례에는 무료"}</small></button><button class="bt${q.ticket ? "" : " bt--go"}" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
   }
   // 끝난 뒤 컴퓨터 성향 공개
   const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");

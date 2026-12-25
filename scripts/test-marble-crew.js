@@ -1,6 +1,7 @@
 // CREW MARBLE 캐릭터 · 인기 여행지 · 마카오 시험 — node scripts/test-marble-crew.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), G = require(D + "engine.js"), DI = require(D + "dice.js"), CH = require(D + "characters.js"), HOT = require(D + "hot.js"), BOT = require(D + "bot.js"); BOT.strict = true;
+E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { f(); n++; };
 const seq = (...v) => () => (v.length ? v.shift() : .01), dice = (...v) => seq(...v.map((x) => (x - .5) / 6)), NOW = 1000;
 const game = (chars, o = {}) => { const s = G.create(Object.assign({ players: chars.map((char, i) => ({ name: "P" + i, char })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.hot = { t: [], next: 1e9 }; return s; };
