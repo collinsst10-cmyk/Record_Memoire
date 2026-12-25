@@ -46,6 +46,8 @@
 .valert { position: fixed; z-index: 31; left: 0; right: 0; top: 50%; translate: 0 -50%; display: grid; justify-items: center; gap: .1em; padding: .5em 1em .6em; color: #fff; text-align: center; pointer-events: none; background: linear-gradient(90deg, #a8261f00, #a8261fee 20% 80%, #a8261f00); animation: valert 2.3s both; text-shadow: 0 2px 4px #4a0d0a; }
 .valert::before, .valert::after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #ffd04a00, #ffd04a 20% 80%, #ffd04a00); } .valert::before { top: 0; } .valert::after { bottom: 0; }
 .valert small { font-size: clamp(12px, 2.4vh, 20px); font-weight: 700; letter-spacing: .5em; color: #ffe27a; } .valert b { font-size: clamp(22px, 5.4vh, 48px); font-weight: 700; line-height: 1.1; } .valert b::after { content: ""; display: block; } .valert span { font-size: clamp(14px, 3vh, 26px); font-weight: 600; }
+.valert:has(.word) { grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 1.6em; } .valert:has(.word) b { align-self: end; justify-self: start; } .valert:has(.word) span { align-self: start; justify-self: start; }
+.valert .word { grid-row: 1 / 3; height: clamp(72px, 24vh, 170px); filter: drop-shadow(0 .2em .3em #4a0d0a99); }
 @keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 12% { opacity: 1; clip-path: inset(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-height: 520px) { #valert { top: 4px; } #valert p { font-size: .78em; } }
 /* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
