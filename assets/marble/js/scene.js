@@ -27,7 +27,7 @@
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
-      A.SEATS.forEach((s, i) => { list["t:" + i + "f"] = A.token(i, false); list["t:" + i + "b"] = A.token(i, true); });
+      Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); });
       Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
@@ -61,7 +61,10 @@
     const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 3.35 : lv === 4 ? 2.45 : 1.9);
     const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
-    const shown = (t) => { if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
+    // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
+    const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#e8a91c"], tax: ["%", "#7d8794"], casino: ["★", "#c4452f"] }, rise = {};
+    const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
+    const shown = (t) => { if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     const bldAt = (t) => at(t, 0, .2), BUP = 1.45; // 미니어처가 없는 도시의 건물은 칸 가운데에 크게
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
@@ -81,28 +84,33 @@
           if (p.type === "premium") { q.strokeStyle = "#e3b33a"; q.lineWidth = Math.max(2.5, U * .07); q.lineJoin = "round"; quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); q.strokeStyle = "#fff6cf"; q.lineWidth = Math.max(.8, U * .018); quad(q, t, -hw - .02, hw + .02, -e - .02, e + .02); q.stroke(); }
         } else if (!t.corner) { q.fillStyle = p.type === "chance" ? "#f2c94c" : p.type === "tax" ? "#b9b3a4" : "#a72c44"; q.globalAlpha = .16; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1; }
       });
-      T.forEach((t) => { if (shown(t)) return; const [x, y] = pt(...miniAt(t)), c = P.get(t.id).group ? P.GROUPS[P.get(t.id).group].color : "#8a7a55"; q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.34)"; q.beginPath(); q.arc(0, 0, U * .5, 0, 7); q.fill(); q.setLineDash([U * .1, U * .09]); q.lineWidth = Math.max(1.2, U * .035); q.strokeStyle = c; q.globalAlpha = .7; q.stroke(); q.restore(); }); // 빈 터
-      T.forEach((t) => { if (!shown(t)) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
+      T.forEach((t) => { const f = FLAT[P.get(t.id).type]; if (!f) return; const [x, y] = pt(...miniAt(t)); q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.55)"; q.beginPath(); q.arc(0, 0, U * .4, 0, 7); q.fill(); q.lineWidth = Math.max(1.5, U * .05); q.strokeStyle = f[1]; q.stroke(); q.fillStyle = f[1]; q.font = font(U * .52, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(f[0], 0, U * .03); q.restore(); }); // 미니어처가 없는 특수 칸의 바닥 표시
+      T.forEach((t) => { if (shown(t) || !P.buyable(t.id)) return; const [x, y] = pt(...miniAt(t)), c = P.get(t.id).group ? P.GROUPS[P.get(t.id).group].color : "#8a7a55"; q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.34)"; q.beginPath(); q.arc(0, 0, U * .5, 0, 7); q.fill(); q.setLineDash([U * .1, U * .09]); q.lineWidth = Math.max(1.2, U * .035); q.strokeStyle = c; q.globalAlpha = .7; q.stroke(); q.restore(); }); // 빈 터
+      T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv] * BUP); });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
     const BSPAN = [0, 1.05, 1.15, 1.2];
     const money = (n) => (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
+    // 칸 바닥에 눕힌 글자: 판에 인쇄한 것처럼 칸의 방향 · 기울기를 따라감(화면에 띄운 이름표가 아님). 단위 1 = 판의 1/100칸
+    function plane(q, t, al, aw, draw) {
+      const [ox, oy] = pt(...at(t, al, aw)), [ax, ay] = pt(...at(t, al + 1, aw)), [bx, by] = pt(...at(t, al, aw + 1)); let xx = ax - ox, xy = ay - oy, yx = bx - ox, yy = by - oy;
+      if (xx < 0) { xx = -xx; xy = -xy; } if (xx * yy - xy * yx < 0) { yx = -yx; yy = -yy; } // 글자가 왼쪽에서 오른쪽으로, 뒤집히지 않게
+      q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
+    }
     function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2, hot = hotAt(t.i); let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
-      const [x, y0] = pt(...at(t, 0, t.corner ? -.78 : -.66)), words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
-      q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; q.font = font(fs, 700);
-      if (!big && !t.corner) { // 작은 화면: 이웃 이름표와 겹치지 않게 한 줄(주인 색 바탕 + 통행료)
-        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 || hot ? f * 1.5 : 0), l = x - full / 2;
-        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = G.monopoly(view, t.i) ? "#ffd54a" : "#ffffffc0"; q.lineWidth = G.monopoly(view, t.i) ? 2 : .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
-        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } else if (hot) fire(q, l + w + f * .85, y0 + f * .55, f * 1.5); return;
-      }
-      const nw = q.measureText(words).width, room = U * (t.corner ? 2.2 : 1.42); if (nw > room) fs = Math.max(8.5, fs * room / nw); q.font = font(fs, 700); const w0 = q.measureText(words).width, y = own ? y0 - fs * .55 : y0;
-      q.strokeStyle = edge; q.lineWidth = fs * .32; q.strokeText(words, x, y); q.fillStyle = "#fff"; q.fillText(words, x, y);
-      if (own) { const f2 = fs * (big ? .95 : 1), mono = G.monopoly(view, t.i), txt = (mono ? "★ " : "") + money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = mono ? "#ffd54a" : "#fff"; q.lineWidth = mono ? 2.4 : 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
-      if (x2) { const f = fs * .92, bx = x + w0 / 2 + f * .75, by = y - f * .75; q.font = font(f, 800); q.fillStyle = "#d4403e"; pill(q, bx, by, f * 1.9, f * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by + .5); }
-      if (hot) { const f = Math.max(8, fs * .72), by = y - fs * 1.12, tx = "HOT CITY"; q.font = font(f, 800); const w = q.measureText(tx).width, full = w + f * 2; q.fillStyle = "#c93a1c"; pill(q, x, by, full, f * 1.5); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); fire(q, x - full / 2 + f * .95, by + f * .58, f * 1.3); q.fillStyle = "#fff"; q.textAlign = "center"; q.fillText(tx, x + f * .55, by + .5); }
+      const p = P.get(t.id), o = view && view.own[t.i], own = P.buyable(t.id) && o, x2 = view && t.i in view.x2, e = DEEP / 2 - .05;
+      const words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : t.id === "casino" ? "마카오" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b", room = (t.corner ? DEEP : 1) * 100 - 10;
+      const text = (q, s, y, px, fill, line) => { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; if (line) { q.strokeStyle = line; q.lineWidth = px * .3; q.strokeText(s, 0, y); } q.fillStyle = fill; q.fillText(s, 0, y); };
+      const fit = (s, max) => Math.min(max, room / Math.max(1, [...s].length) * 1.02);
+      // 이름: 색 띠 위(가까운 쪽 가장자리). 길면 두 줄, 주인이 있으면 한 줄로 줄이고 아래에 통행료
+      let a = words, b = ""; if ([...words].length > 4 && !t.corner) { const cs = [...(words.includes(" ") ? words : words)], sp = words.indexOf(" "), k = sp > 0 ? sp : Math.ceil(cs.length / 2); a = cs.slice(0, k).join("").trim(); b = cs.slice(k).join("").trim(); }
+      const f1 = b ? Math.min(fit(a, 25), fit(b, 25)) : fit(a, t.corner ? 44 : 36), line = p.group ? edge : "#24406b";
+      if (b) { const [p0, p1, p2] = [[0, 0], [1, 0], [0, 1]].map(([u, v]) => pt(...at(t, u, v))), xs = p1[0] < p0[0] ? -1 : 1, flip = (xs * (p1[0] - p0[0])) * (p2[1] - p0[1]) - (xs * (p1[1] - p0[1])) * (p2[0] - p0[0]) < 0, [r1, r2] = flip ? [.39, .14] : [.14, .39]; // 뒤집힌 면은 줄 순서를 바꿔야 위에서 아래로 읽힘
+        plane(q, t, 0, -e + r1, (q) => text(q, a, 0, f1, "#fff", line)); plane(q, t, 0, -e + r2, (q) => text(q, b, 0, f1, "#fff", line)); }
+      else plane(q, t, 0, -e + .26, (q) => text(q, a, 1, f1, "#fff", line));
+      if (x2) { const fs = Math.max(8, Math.min(13, U * .19)), [bx, by] = pt(...at(t, 0, e - .2), .25); q.font = font(fs, 800); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#d4403e"; pill(q, bx, by - fs * .6, fs * 1.9, fs * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by - fs * .6 + .5); }
     }
     const hotXY = (t) => pt(...at(t, t.w / 2 - .22, -.3)); // 불꽃 자리: 깃발 맞은편 모서리(빈 터 · 건물 · 랜드마크 모두 같은 곳)
     const hotAt = (i) => !!(view && view.hot && view.hot.t.includes(i));
@@ -138,6 +146,10 @@
     };
     function drawMini(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t, lv), [px, py] = pt(x, y), s = span * U;
+      if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
+        if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
+        q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
+      }
       if (!shown(t)) {
         if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv] * BUP, { z: d }); }
         if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
@@ -174,12 +186,14 @@
       to.forEach((i, n) => { const [x, ty] = hotXY(T[i]); push(620 / speed, (q, u) => { const e = ease(u); for (let k = 5; k >= 0; k--) { const v = Math.max(0, e - k * .035); q.globalAlpha = (1 - k / 6) * .9; fire(q, mx + (x - mx) * v, my + (ty - my) * v - Math.sin(v * Math.PI) * U * 1.8, U * (.85 - k * .1)); } q.globalAlpha = 1; }, n * 150 / speed); setTimeout(() => burst(x, ty, "#ff8a2b", 18), (620 + n * 150) / speed); });
       glow(to); await tween(980, () => {});
     }
+    const CHARS = Object.keys(CM.characters.CHARS);
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.9;
-      q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py, U * .24, U * .13, 0, 0, 7); q.fill();
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 2.3, R = span * U;
+      q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py + R * .035, R * .2, R * .085, 0, 0, 7); q.fill();
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, "t:" + k + (v.back ? "b" : "f"), v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
-      if (cur && !v.moving) { const yy = py - U * 1.12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
+      const [, ry] = pt(v.x, v.y, v.z || 0); q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1, U * .03); q.globalAlpha = v.alpha == null ? 1 : v.alpha; q.beginPath(); q.ellipse(px, ry + R * .018, R * .205, R * .085, 0, 0, 7); q.fill(); q.stroke(); q.globalAlpha = 1; // 자리 색 고리(같은 캐릭터를 골라도 구분됨)
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, "c:" + ((view && view.players[k] && view.players[k].char) || CHARS[k]), v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
+      if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP;
@@ -217,7 +231,7 @@
     function tween(ms, f) { return new Promise((ok) => { if (still) ms = Math.min(ms, 120); const d = ms / speed; let t0 = null; const end = () => { anims.delete(a); clearTimeout(tm); f(1); ok(); }; const a = (now) => { if (t0 == null) t0 = now; const u = Math.min(1, (now - t0) / d); if (u >= 1) end(); else f(u); }; const tm = setTimeout(end, d + 400); anims.add(a); ask(); }); }
 
     /* ---------- 말 ---------- */
-    const SPOT = [[-.2, -.1], [.2, -.1], [-.2, -.4], [.2, -.4]];
+    const SPOT = [[-.29, .02], [.29, .02], [-.29, -.56], [.29, -.56]];
     function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) { view = s; tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
