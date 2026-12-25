@@ -30,7 +30,7 @@
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       A.SEATS.forEach((s, i) => { list["t:" + i + "f"] = A.token(i, false); list["t:" + i + "b"] = A.token(i, true); });
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, stack: A.deck.stack, tray: A.deck.tray });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -81,6 +81,9 @@
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
         if (t.corner) return;
         if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
+        const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
+          paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
+        }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
         else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
