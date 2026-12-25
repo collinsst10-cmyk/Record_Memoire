@@ -5,11 +5,12 @@
  * [확정 2026-12-26] 팀전은 컬러 · 관광지 · 라인 · 총자산 모두 두 사람 것을 합쳐 셈. 파산한 팀원도 이긴 편에 함께 들어감
  */
 (function (root) {
+  const E = typeof module === "object" && module.exports ? require("./economy.js") : root.CM.economy;
   const BUY = ["city", "nature", "premium"];
   const holds = (h, t, a) => a.length > 0 && a.every((x) => h.owner(x.i) === t);
   const RULES = {
     bankrupt: { name: "마지막 생존", check: (s, h) => (h.sides.length === 1 ? h.sides[0] : null) },
-    color: { name: "컬러 독점", cfg: { groups: 3 }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
+    color: { name: "컬러 독점", cfg: { groups: E.win.colorGroups }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
     tour: { name: "관광지 독점", check: (s, h) => h.sides.find((t) => holds(h, t, h.tiles.filter((x) => x.type === "nature"))) ?? null },
     line: { name: "라인 독점", check: (s, h) => h.sides.find((t) => [0, 1, 2, 3].some((side) => holds(h, t, h.tiles.filter((x) => x.side === side && BUY.includes(x.type))))) ?? null },
     asset: { name: "자산 승리", // 시간이 끝난 라운드 뒤: 총자산 → 현금 → 랜드마크 수 → 소유 지역 수 → 공동 승리

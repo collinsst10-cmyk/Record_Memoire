@@ -20,7 +20,9 @@
     visit: 1 / 7,          // 한 바퀴에 어떤 칸에 설 확률(주사위 두 개 평균 7칸)
     // 팀전(사람 팀원에게도 같은 기준). 위 LEVELS 의 mate 팀원 수입을 내 것에 견주어 보는 비율 · ask 지원을 부탁할 만큼 더 이로워야 하는 정도(만원)
     //   normal 은 지원한 뒤 남길 돈(keep)만 보고, smart 는 팀의 이득과 내 위험을 견줌 · alive 팀원이 살아남는 값 · last 마지막 지원을 아끼는 값 · cover 천사 카드를 쓸 만한 통행료
-    team: { keep: { broke: 100, toll: 300, buy: 500, build: 500 }, alive: 800, last: 150, cover: { normal: 100, smart: 250 } },
+    team: { keep: { broke: 100, toll: 300, buy: 500, build: 500 }, alive: 800, last: 150, cover: { normal: 100, smart: 250 }, spare: 200 }, // spare: SMART 는 도와준 뒤 팀원에게 이만큼은 남을 때만 부탁
+    reserveMax: 900,       // NORMAL 이 남겨 두려는 현금의 상한
+    hurt: 800,             // SMART 가 공격할 때 상대의 독점 가까움을 통행료에 견주는 단위
     lapTurns: 5.5,         // 한 바퀴에 걸리는 라운드 수의 어림
     asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
     square: { chance: 60, resort: -70, airport: 130, start: 0 }, // 특수 칸에 서는 값의 어림(만원)

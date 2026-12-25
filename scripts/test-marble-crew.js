@@ -30,9 +30,9 @@ ok("여행가: 관광지 구매만 할인", () => {
   A.deepEqual([0, 1, 2, 3, 7].map((l) => cost("disneyland", l)), [480, 456, 432, 408, 408]); A.equal(cost("uyuni", 0), 200); A.equal(cost("paris", 3), 460);
   let s = at(game(["traveler", "investor"]), "uyuni"); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, i("uyuni")), 100); A.equal(s.own[i("uyuni")].paid, 200);
 });
-ok("실제 들인 돈이 총자산 · 매각 · 인수의 기준, 바로 되팔아도 이익이 없음", () => {
+ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치), 바로 되팔아도 이익이 없음", () => {
   let s = game(["architect", "investor"]); s.players[0].laps = 3; s.players[0].cash = 5000; s = go(at(s, "new-york"), { k: "buy", lv: 4 }); const t = i("new-york"); A.equal(G.worth(s, 0), 5000); A.equal(G.sellValue(s, t), 1056); A.equal(G.valueOf(s, t, "asset"), 2112);
-  s = game(["architect", "investor"]); s.players[0].laps = 1; s = go(at(s, "paris"), { k: "buy", lv: 2 }); const p = s.own[i("paris")].paid; A.equal(p, 460 + 460 - 55); s.players[1].cash = 5000; s = at(s, "paris"); A.equal(s.pend.cost, Math.round(p * 1.5)); s = go(s, { k: "acquire" }); A.equal(s.own[i("paris")].paid, p); A.equal(s.own[i("paris")].o, 1);
+  s = game(["architect", "investor"]); s.players[0].laps = 1; s = go(at(s, "paris"), { k: "buy", lv: 2 }); const p = s.own[i("paris")].paid; A.equal(p, 460 + 460 - 55); s.players[1].cash = 5000; s = at(s, "paris"); A.equal(s.pend.cost, 1380); s = go(s, { k: "acquire" }); A.equal(s.own[i("paris")].paid, 1380); A.equal(s.own[i("paris")].o, 1);
   Object.keys(CH.CHARS).forEach((c) => { for (let l = 0; l < 6; l++) G.TILES.filter((x) => P.buyable(x.id)).forEach((x) => { const g = game([c, null]); g.players[0].laps = l; g.players[0].cash = 1e5; const r = at(g, x.id); r.pend.lv.forEach((v) => { const z = go(r, { k: "buy", lv: v.lv }); A.ok(Number.isInteger(v.cost)); A.ok(G.sellValue(z, x.i) < v.cost); A.ok(G.acquireCost(z, x.i) >= v.cost); }); }); });
 });
 ok("전략가: 33 · 35 · 37 · 39% 보정, 리조트에는 적용하지 않음", () => {

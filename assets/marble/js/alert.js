@@ -4,13 +4,13 @@
  * 팀전은 같은 편(players[].team)을 합쳐 셈. 같은 알림은 상태가 바뀔 때 한 번만
  */
 (function (root) {
-  const CM = root.CM, P = CM.places, B = CM.board, D = document, BUY = ["city", "nature", "premium"], NEED = 3; // 컬러 독점 승리에 필요한 그룹 수(victory.js 의 color.cfg.groups 가 있으면 그 값)
+  const CM = root.CM, P = CM.places, B = CM.board, D = document, BUY = ["city", "nature", "premium"]; 
   const tiles = B.TILES.map((t) => Object.assign({ type: P.get(t.id).type, group: P.get(t.id).group }, t)).filter((t) => BUY.includes(t.type));
   const byGroup = {}; tiles.filter((t) => t.type === "city").forEach((t) => (byGroup[t.group] = byGroup[t.group] || []).push(t));
   const nature = tiles.filter((t) => t.type === "nature"), lines = [0, 1, 2, 3].map((s) => tiles.filter((t) => t.side === s));
   function scan(s) { // → [{ side, kind, text, need: [칸] }]
     const side = (i) => (s.own[i] && s.players[s.own[i].o].alive ? s.players[s.own[i].o].team : null), sides = [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))], out = [];
-    const need = (CM.victory && CM.victory.RULES.color && CM.victory.RULES.color.cfg && CM.victory.RULES.color.cfg.groups) || NEED;
+    const need = CM.economy.win.colorGroups;
     const miss = (a, t) => a.filter((x) => side(x.i) !== t);
     sides.forEach((t) => {
       const gs = Object.values(byGroup), full = gs.filter((a) => !miss(a, t).length).length, one = gs.filter((a) => miss(a, t).length === 1);
