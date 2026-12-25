@@ -15,7 +15,7 @@
   X.wait = (ms) => new Promise((ok) => { if (rush) return ok(); const end = () => { clearTimeout(t); waits.delete(end); ok(); }, t = setTimeout(end, ms); waits.add(end); });
   X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
   X.next = (on) => { live = on; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
-  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look"))) X.skip(); });
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look, .slam"))) X.skip(); });
 
   /* ---------- 구름 지나기 ----------
      구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */
@@ -90,5 +90,5 @@
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
   addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500); });
-  CM.stage = Object.assign(X, { through, shake, follow, free, look, star, title, big, get busy() { return !!going; } });
+  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, big, get busy() { return !!going; } });
 })(globalThis);
