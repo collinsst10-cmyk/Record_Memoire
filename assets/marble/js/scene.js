@@ -211,7 +211,8 @@
       q.save(); q.globalAlpha = a; q.fillStyle = gr; q.beginPath(); q.moveTo(x - w * .7, y - U * 9); q.lineTo(x + w * .7, y - U * 9); q.lineTo(x + w, y); q.ellipse(x, y, w, w * SY, 0, 0, Math.PI); q.closePath(); q.fill(); q.restore();
       if (u > 1) { const v = (u - 1) / 1.6; [0, .22].forEach((z) => { const r = Math.max(0, v - z); if (!r) return; q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = Math.max(0, 1 - r * 1.3); q.strokeStyle = z ? "#fff" : "#ffd54a"; q.lineWidth = U * .16 * (1 - r); q.beginPath(); q.arc(0, 0, U * (.8 + r * 3.4), 0, 7); q.stroke(); q.restore(); }); }
     }
-    async function landmark(i) { falling = { t: T[i], t0: performance.now(), ms: 460 / speed }; dirty = true; await tween(460, () => {}); if (falling) falling.t0 = Math.min(falling.t0, performance.now() - falling.ms); const [x, y] = pt(...miniAt(T[i])); puff(x, y, "#f3e6cc", 16, 1.9); burst(x, y - U * .5, "#ffd54a", 24); }
+    async function landmark(i) { falling = { t: T[i], t0: performance.now(), ms: 460 / speed }; dirty = true; await tween(460, () => {}); if (falling) falling.t0 = Math.min(falling.t0, performance.now() - falling.ms); const [x, y] = pt(...miniAt(T[i])); puff(x, y, "#f3e6cc", 9, 1.3); burst(x, y - U * .5, "#ffd54a", 24); }
+    function fade(i, al) { tokens.forEach((v, k) => { if (view.players[k] && view.players[k].pos === i) v.alpha = al < 1 ? al : null; }); ask(); }
     function frame(now) {
       raf = 0; const busy = anims.size || floats.length || bits.length;
       if (!busy && !dirty && now - last < 40) return ask(); last = now;
@@ -358,7 +359,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, ring, landmark, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
