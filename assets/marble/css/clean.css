@@ -1,33 +1,8 @@
-/* CREW MARBLE — 화면 위의 판을 한 겹으로: 플레이어 현황판 · 라운드와 설정(소유권 창은 deed.css). 다른 CSS 다음, 맨 마지막에 읽힘
-   규칙: 테두리는 겹치지 않고 그림자 하나, 색은 얼굴 바탕과 작은 표시에만, 글자는 흰 바탕에 네이비 */
-
-/* ---------- 플레이어 현황판 ---------- */
-.pl, .pl.is-on { transform: none; filter: none; animation: none; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #0c223f4d; }
-.pl { transition: box-shadow .2s; }
-#hud .pl__a, .pl.is-on .pl__a { width: auto; height: auto; min-height: 4.4em; aspect-ratio: auto; flex: 0 0 4.2em; border-radius: 14px 0 0 14px; background: color-mix(in srgb, var(--c) 78%, #fff); box-shadow: none; animation: none; }
-#hud .pl__a img.is-face { position: absolute; inset: 0; }
-#hud .pl .pl__b { align-self: stretch; align-content: center; min-width: 8.6em; margin: 0; padding: .4em .9em .45em .75em; border-radius: 0 14px 14px 0; background: none; box-shadow: none; overflow: visible; }
-#hud .pl .pl__b > b { margin: 0; padding: 0; gap: .4em; background: none; color: #4a5c74; font-size: .9em; font-weight: 600; text-shadow: none; }
-#hud .pl .pl__b em.com { background: #e8edf4; color: #4a5c74; box-shadow: none; letter-spacing: 0; }
-.pl strong { font-size: 1.6em; line-height: 1.15; } .pl strong::before { display: none; }
-.pl small { font-size: .8em; color: #5e7088; }
-#hud .pl .cb { margin-top: .25em; padding: .1em .55em .1em .3em; border-radius: 6px; }
-.pl--tr, .pl--br { flex-direction: row-reverse; } #hud .pl--tr .pl__a, #hud .pl--br .pl__a { border-radius: 0 14px 14px 0; } #hud .pl--tr .pl__b, #hud .pl--br .pl__b { padding: .4em .75em .45em .9em; border-radius: 14px 0 0 14px; } .pl--tr .cb, .pl--br .cb { justify-self: end; }
-/* 차례: 노란 테두리 한 줄 + 얼굴 아래 글자 */
-.pl.is-on { box-shadow: 0 0 0 4px #ffc933, 0 6px 18px #0c223f59; }
-#hud .pl.is-on::after { inset: auto auto 0 0; width: 4.2em; box-sizing: border-box; padding: .12em 0 .16em; border-radius: 0 0 0 14px; background: #ffc933; color: #3d2a00; box-shadow: none; font-size: 1em; line-height: 1.25; text-align: center; } #hud .pl--tr.is-on::after, #hud .pl--br.is-on::after { left: auto; right: 0; border-radius: 0 0 14px; }
-.pl.is-danger { box-shadow: 0 0 0 3px #e2493a, 0 4px 14px #0c223f4d; } .pl.is-danger .pl__b { animation: none; }
-.pl.is-out .pl__a { background: #a9b2bd; }
-.pl.has-team .pl__a::after { display: none; } .pl.has-team { border-top: 5px solid var(--t); }
-/* 판 밖에 붙는 표시: 독점한 그룹 · 쉬는 중 · 가진 카드 */
-#hud .pl .pl__s { left: 0; gap: 5px; } #hud .pl--tr .pl__s, #hud .pl--br .pl__s { left: auto; right: 0; } #hud .pl--tl .pl__s, #hud .pl--tr .pl__s { top: calc(100% + 8px); } #hud .pl--bl .pl__s, #hud .pl--br .pl__s { bottom: calc(100% + 8px); }
-#hud .pl .pl__s i { padding: .2em .6em .24em; border-radius: 7px; box-shadow: 0 2px 6px #0c223f40; color: #fff; font-size: .82em; text-shadow: none; }
+/* CREW MARBLE — 화면 위의 판을 한 겹으로: 라운드와 설정(현황판은 plate.css, 소유권 창은 deed.css). 다른 CSS 다음에 읽힘
+   규칙: 테두리는 겹치지 않고 그림자 하나, 글자는 흰 바탕에 네이비 */
 
 /* ---------- 라운드 · 설정 ---------- */
 #hud #top { gap: 0; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #0c223f4d; }
 #hud #round { padding: 0 .9em 0 1em; background: none; box-shadow: none; color: var(--navy); font-size: 1.05em; letter-spacing: 0; white-space: nowrap; }
 #hud #gear { width: 46px; height: 44px; border-radius: 0 14px 14px 0; background: none; box-shadow: inset 1px 0 #24406b26; color: var(--navy); } #hud #gear svg { width: 21px; }
 
-@media (max-height: 520px) {
-  #hud .pl__a, .pl.is-on .pl__a { flex-basis: 3.7em; min-height: 3.9em; } #hud .pl.is-on::after { width: 3.7em; } #hud .pl .pl__b { min-width: 7.4em; padding-block: .3em .35em; } .pl strong { font-size: 1.45em; }
-}
