@@ -392,8 +392,11 @@
       put(clockT[0], r * .42, -r * .2, "#c3d2e8"); put(clockT[1], r * .64, r * .4, clockT[2] ? "#ffa07a" : "#fff8e8"); q.restore();
     }
     function drawFly(q) { // 누운 카드 → 세운 카드: 가로 · 세로 두 축을 이어서 바꿈. 카드 그림은 찬스 칸 그림의 가운데 카드
-      const im = img.chance; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al; q.shadowColor = "rgba(8,24,54,.4)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .12 * dpr;
-      q.transform(a[0], a[1], b[0], b[1], x, y); q.beginPath(); q.roundRect(-.5, -.5, 1, 1, [.07]); q.fill(); q.shadowColor = "transparent"; q.clip(); q.drawImage(im, im.width * .147, im.height * .217, im.width * .706, im.height * .564, -.5, -.5, 1, 1); q.restore();
+      const im = img.chance; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al;
+      const slab = (d) => { q.save(); q.transform(a[0], a[1], b[0], b[1], x, y + d); q.beginPath(); q.roundRect(-.5, -.5, 1, 1, [.07]); q.restore(); }, th = U * .13; // 두께: 옆면을 아래로 겹쳐 그림
+      q.shadowColor = "rgba(8,24,54,.5)"; q.shadowBlur = U * .4 * dpr; q.shadowOffsetY = U * .3 * dpr; q.fillStyle = "#c9bfa6"; slab(th); q.fill(); q.shadowColor = "transparent";
+      for (let d = th; d > 0; d -= 1) { q.fillStyle = Math.round(d) % 2 ? "#fffaf0" : "#cfc4a8"; slab(d); q.fill(); }
+      q.transform(a[0], a[1], b[0], b[1], x, y); q.beginPath(); q.roundRect(-.5, -.5, 1, 1, [.07]); q.clip(); q.drawImage(im, im.width * .147, im.height * .217, im.width * .706, im.height * .564, -.5, -.5, 1, 1); q.restore();
     }
     async function drawCard() {
       resetView(); const s = DECK.size * U, [x0, y0] = deckXY(), yy = y0 - s * .125 + deckDrop(), h = Math.min(HH * .5, U * 5), a0 = [.305 * s, .176 * s], b0 = [-.444 * s, .315 * s], a1 = [h * .66, 0], b1 = [0, h]; deckN = Math.max(0, deckN - 1);
