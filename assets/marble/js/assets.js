@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=12";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=13";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
@@ -23,10 +23,8 @@
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
   const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/ryokan"]);
 
-  // 건물 그림 묶음(나라별 건축 양식 · 주인 색 4벌, scripts/marble/models.py 에서 구움): buildings/{묶음}/{이름}-{자리}.webp. 도시를 다른 묶음으로 옮기려면 아래 한 줄만
-  const BUILD_SETS = { asia: "shanghai taipei osaka kyoto tokyo", europe: "prague vienna berlin amsterdam paris london lucerne", medi: "istanbul athens rome barcelona santorini", modern: "singapore dubai sydney new-york" };
-  const CITY_SET = {}; Object.entries(BUILD_SETS).forEach(([k, v]) => v.split(" ").forEach((c) => { CITY_SET[c] = k; }));
-  const BUILD = ["", "airbnb", "boutique-hotel", "grand-hotel"];
+  // 건물 단계 그림(모든 도시 공통 한 벌 · 주인 색 4벌, scripts/marble/buildart.py 로 구움): buildings/{이름}-{자리}.webp. 받침 자리는 도시 미니어처와 같음
+  const BUILD = ["land", "airbnb", "boutique-hotel", "grand-hotel"];
 
   const SEATS = [ // 자리마다 색 · 말
     { name: "파랑", color: "#3d7fd6" }, { name: "빨강", color: "#e2574c" }, { name: "초록", color: "#35a56f" }, { name: "노랑", color: "#e79a1f" },
@@ -34,12 +32,12 @@
   const over = {}; // 에셋 id → blob 주소(ASSET STUDIO 미리 적용)
   const url = (id, f) => over[id] || f + V;
   const X = {
-    dir, READY, SEATS, over,
+    dir, READY, SEATS, over, BUILD_ANCHOR: CITY_ANCHOR,
     mini(id) { const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
-    building: (id, lv, seat) => `buildings/${CITY_SET[id] || "modern"}/${BUILD[lv]}-${seat}.webp` + V,
+    building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     aurora: "effects/aurora.webp" + V,
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
