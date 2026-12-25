@@ -1,7 +1,7 @@
 /* CREW MARBLE — 무대: 구름 지나기 · 시선 · 큰 장면 · 첫 로딩. 움직임은 js/stage.js 와 한 쌍 */
 #board { transition: filter .25s, transform .5s cubic-bezier(.2, .85, .25, 1); transform-origin: 0 0; } #board.is-cam { transition: filter .25s; will-change: transform; }
 /* 말을 따라가는 동안: 판에 붙어 보이던 명패 · 숫자는 잠깐 비킴 */
-#round, #mid .sum { transition: opacity .25s; } .is-cam :is(#round, #pot, #valert), .is-look #round { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
+#mid .sum { transition: opacity .25s; } .is-cam :is(#pot, #valert) { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
 /* 구름 지나기 */
 .sky, .fog { position: fixed; inset: 0; z-index: 70; overflow: hidden; } .sky > i, .fog { background: radial-gradient(90% 80% at 50% 45%, #fffef9 0, #eef7fd 60%, #cfe8f7 100%); } .sky > i { position: absolute; inset: 0; }
 .sky img { position: absolute; max-width: none; will-change: transform, opacity; }

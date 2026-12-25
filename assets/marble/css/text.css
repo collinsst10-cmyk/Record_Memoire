@@ -10,7 +10,7 @@
 .is-l .hp__r { left: -.45em; } .is-r .hp__r { right: -.45em; }
 
 /* 라운드 명패 · 환급금 · 독점 알림 */
-body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #round small { font-size: .86em; } #hud #pot small { font-size: .82em; } #hud #valert p { font-size: .86em; }
+#hud #pot small { font-size: .82em; } #hud #valert p { font-size: .86em; }
 
 /* 창 */
 .set:has(.cr[open]) { overflow-y: auto; } .cr { font-size: .86em; }
@@ -49,5 +49,4 @@ body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #r
 
 .hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
 body .hm a.hm__b { color: #fff; }
-@media (max-height: 520px) and (max-width: 780px) { body #hud:has(.hp--tr) #gear { right: calc(var(--sr) + 2px); top: 43%; } } /* 좁은 휴대폰 4인: 위쪽 알림 띠와 겹치지 않게 */
 @media (max-height: 520px) { #layer.is-end .end .word { height: 42px; margin: calc(-.8em - 12px) 0 -4px; } #layer.is-end .end { gap: .35em; padding-bottom: .7em; } } /* 낮은 휴대폰: 승리 글자가 화면 위로 잘리지 않게 */

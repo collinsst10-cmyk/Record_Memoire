@@ -13,7 +13,6 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 .bt--go { background: linear-gradient(#ffe48f, #f6b72f 62%, #eda21a); box-shadow: inset 0 0 0 1.5px #c98a12, inset 0 2px 0 #fff5cc, 0 4px 0 #a96d0c, 0 8px 16px #0c223f33; color: #452b00; text-shadow: 0 1px 0 #ffe9a8; }
 .bt:active { transform: translateY(3px); box-shadow: inset 0 0 0 1.5px #c9b88c, 0 0 0 #0000; }
 .ib { background: radial-gradient(circle at 35% 28%, #fff, #f3e7c6); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--gold), 0 5px 12px #0c223f40; }
-#round { background: linear-gradient(#21447a, var(--navy)); color: #ffe9a8; font-weight: 700; letter-spacing: .02em; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--gold), 0 5px 12px #0c223f40; padding: .4em 1.1em; }
 
 
 

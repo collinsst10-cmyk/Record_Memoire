@@ -20,7 +20,8 @@
     HUD.draw(D, { corners: corners(D.players.length), mine: net ? net.mine : null, calm: pref.cine === "off", rate: rate(), voice: CM.voice.badge, off: (k) => !!(room && room.seats[k] && (!room.seats[k].uid || !here[room.seats[k].uid])) });
     roundText(net ? net.now() : Date.now()); U.pot(scene, D);
   }
-  const roundText = (now) => { const a = U.clock(D, now).split(" · "); $("#round").innerHTML = a.length > 1 ? `<small>${a[0]}</small>${a[1]}` : a[0]; }; // 「4라운드 · 39:58」이면 두 줄
+  const roundText = (now) => { const t = U.clock(D, now), a = t.split(" · "), end = D.last || D.phase === "end"; $("#round").textContent = t; // 판 위의 시계에 두 줄로. 마지막 5분은 시간 색만 바뀜
+    if (a[1]) scene.clock(a[0], a[1], D.limit - now < 3e5); else if (end && D.limit) scene.clock("마지막", "라운드", true); else scene.clock("라운드", String(D.round), false); };
   const plateXY = HUD.spot;
   function cash(k, n, label) { D.players[k].cash += n; HUD.cash(D, k, n, label); }
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
