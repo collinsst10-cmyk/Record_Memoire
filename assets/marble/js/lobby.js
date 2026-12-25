@@ -4,7 +4,7 @@
  *   o = { net, show, home, send(보낼 것), toast, exit, char(캐릭터 고르기), name(자리) }
  */
 (function (root) {
-  const CM = root.CM, esc = CM.cards.esc, A = CM.assets, U = CM.rulesUI, TU = CM.teamUI, X = CM.crewUI, color = (k) => A.SEATS[k].color, face = (k) => `<i><img src="${A.token(k, false)}" alt=""></i>`;
+  const CM = root.CM, esc = CM.cards.esc, A = CM.assets, U = CM.rulesUI, TU = CM.teamUI, X = CM.crewUI, color = (k) => A.SEATS[k].color, face = (k, c) => `<i>${A.face(k, c)}</i>`;
   const link = (code) => location.origin + location.pathname + "?room=" + code;
   async function invite(code, toast) {
     const url = link(code); if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { return await navigator.share({ title: "CREW MARBLE", text: `CREW MARBLE 같이 해요. 방 번호 ${code}`, url }); } catch (e) { if (e.name === "AbortError") return; } }
@@ -17,7 +17,7 @@
     const x = r.seats[k], team = r.opt.team, side = team ? TU.badge(k % 2) : "";
     if (!x) return `<div class="lb__s is-empty${team ? TU.side(k % 2) : ""}">${side}${host ? `<button class="lb__add" data-com="${k}">컴퓨터 넣기</button>` : "<span>빈자리</span>"}</div>`;
     const mine = x.uid === me, on = x.com || h[x.uid], st = x.com ? "" : !on ? `<em class="is-off">연결 끊김</em>` : x.uid === r.host ? "<em>방장</em>" : x.ready ? `<em class="is-ok">준비 완료</em>` : `<em class="is-no">준비 전</em>`;
-    return `<div class="lb__s${mine ? " is-me" : ""}${team ? TU.side(k % 2) : ""}" style="--c:${color(k)}">${face(k)}<div><b>${esc(x.name)}</b>${st}</div>${x.com ? (host ? `<button class="kd is-com" data-com="${k}" aria-label="난이도 바꾸기">${U.levelName(x.com)}</button>` : `<span class="kd is-com">${U.levelName(x.com)}</span>`) : mine ? `<button class="kc" id="lChar">${X.tag(x.char)}</button>` : x.char ? X.tag(x.char) : ""}${team && host ? `<button class="lb__sw" data-side="${k}" aria-label="편 바꾸기">${side}</button>` : side}${host && !mine ? `<button class="kick" data-kick="${k}" aria-label="내보내기">×</button>` : ""}</div>`;
+    return `<div class="lb__s${mine ? " is-me" : ""}${team ? TU.side(k % 2) : ""}" style="--c:${color(k)}">${face(k, x.char)}<div><b>${esc(x.name)}</b>${st}</div>${x.com ? (host ? `<button class="kd is-com" data-com="${k}" aria-label="난이도 바꾸기">${U.levelName(x.com)}</button>` : `<span class="kd is-com">${U.levelName(x.com)}</span>`) : mine ? `<button class="kc" id="lChar">${X.tag(x.char)}</button>` : x.char ? X.tag(x.char) : ""}${team && host ? `<button class="lb__sw" data-side="${k}" aria-label="편 바꾸기">${side}</button>` : side}${host && !mine ? `<button class="kick" data-kick="${k}" aria-label="내보내기">×</button>` : ""}</div>`;
   }
   // 시작하지 못하는 까닭(없으면 빈 글자)
   function why(r) {
@@ -64,7 +64,7 @@
   const die = (n) => `<i class="dd">${Array.from({ length: 9 }, (_, i) => `<u${PIP[n].includes(i) ? ' class="on"' : ""}></u>`).join("")}</i>`;
   async function duel(s, e, sleep, snd) {
     const b = document.createElement("div"), n = s.players.length, box = (k) => b.querySelector(`[data-s="${k}"]`), cut = e.rolls.slice(0, 3); // 같은 합이 길게 이어지면 세 번까지만 보여 줌
-    b.className = "duel"; b.innerHTML = `<h2>선공 정하기</h2><div>${s.players.map((p, k) => `<section data-s="${k}" style="--c:${color(k)}">${face(k)}<b>${esc(p.name)}</b>${s.opt.team ? TU.badge(p.team) : ""}<p></p><em></em></section>`).join("")}</div>`; b.style.setProperty("--n", n); document.body.append(b); await sleep(450);
+    b.className = "duel"; b.innerHTML = `<h2>선공 정하기</h2><div>${s.players.map((p, k) => `<section data-s="${k}" style="--c:${color(k)}">${face(k, p.char)}<b>${esc(p.name)}</b>${s.opt.team ? TU.badge(p.team) : ""}<p></p><em></em></section>`).join("")}</div>`; b.style.setProperty("--n", n); document.body.append(b); await sleep(450);
     for (const [i, r] of cut.entries()) {
       const ks = Object.keys(r).map(Number); if (i) { b.querySelector("h2").textContent = "같은 합끼리 한 번 더"; s.players.forEach((_, k) => box(k).classList.toggle("is-dim", !ks.includes(k))); await sleep(500); }
       ks.forEach((k) => { const x = box(k); x.querySelector("p").innerHTML = die(r[k][0]) + die(r[k][1]); x.querySelector("em").textContent = ""; x.classList.remove("is-roll"); void x.offsetWidth; x.classList.add("is-roll"); }); snd("dice", .7); await sleep(620);

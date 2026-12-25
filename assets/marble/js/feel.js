@@ -39,4 +39,6 @@
     p.classList.toggle("is-danger", v != null && v < DANGER && !p.classList.contains("is-out")); // 파산 위기: 붉은 테두리
     if (calm || o == null || v == null || o === v) return; s.classList.add(v > o ? "is-up" : "is-dn"); setTimeout(() => s.classList.remove("is-up", "is-dn"), 520);
   })).observe(plates, { childList: true, subtree: true, characterData: true });
+  /* 확대했을 때만 보이는 「전체 보기」 단추(scene.js 의 두 손가락 확대) */
+  { const cv = document.getElementById("board"), hud = document.getElementById("hud"); if (cv && hud) { const b = document.createElement("button"); b.id = "zreset"; b.className = "ib"; b.hidden = true; b.textContent = "전체 보기"; hud.append(b); b.onclick = () => cv.dispatchEvent(new CustomEvent("cm:reset")); cv.addEventListener("cm:zoom", (e) => { b.hidden = !(e.detail > 1.01); document.body.classList.toggle("is-zoom", e.detail > 1.01); }); } }
 })(globalThis);

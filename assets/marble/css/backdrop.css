@@ -1,0 +1,5 @@
+/* CREW MARBLE — 배경(2026-12-26 「전체 배경 부분 다듬자」). polish.css 의 하늘을 대신함. 그림은 사용자 제작(board/sky.webp), 가운데 지도는 board.webp 에 구워 둠(scripts/marble/backdrop.py) */
+body { background: #4aa9cd url(../board/sky.webp) 50% 15% / cover no-repeat; }
+/* 그림 위로 천천히 지나가는 엷은 구름(글자보다 뒤, 판보다 뒤) */
+body::before { opacity: .26; background: radial-gradient(9% 5% at 30% 17%, #fff 0, #fff0 72%), radial-gradient(6% 3.4% at 35% 20%, #fff 0, #fff0 72%), radial-gradient(8% 4% at 58% 11%, #ffffffc0 0, #fff0 72%), radial-gradient(10% 5% at 86% 24%, #fff 0, #fff0 72%); }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }

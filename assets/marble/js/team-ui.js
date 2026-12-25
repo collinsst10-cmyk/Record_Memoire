@@ -8,7 +8,7 @@
   const name = (t) => TEAMS[t].name, color = (t) => getComputedStyle(document.documentElement).getPropertyValue("--team-" + "br"[t]).trim();
   const badge = (t) => `<em class="tm tm--${TEAMS[t].cls}">${name(t)}</em>`, side = (t) => ` has-team is-${TEAMS[t].cls}`;
   const place = (i) => P.get(G.idOf(i)).name, WHY = { buy: (q) => `${place(q.t)} 구매`, build: (q) => `${place(q.t)} 건설`, toll: (q) => `${place(q.t)} 통행료`, broke: () => "파산 위기" };
-  const face = (s, k) => `<span class="ta__f" style="--c:${A.SEATS[k].color}"><img src="${A.token(k, false)}" alt=""></span>`;
+  const face = (s, k) => `<span class="ta__f" style="--c:${A.SEATS[k].color}">${A.face(k, s.players[k].char)}</span>`;
   const row = (t, v, cls = "") => `<div class="${cls}"><span>${t}</span><b>${v}</b></div>`;
   const head = (s, q, t) => `<header class="tm--${TEAMS[s.players[q.seat].team].cls}">${face(s, q.from)}<div><small>${esc(s.players[q.from].name)} → ${esc(s.players[q.seat].name)}</small><h2>${t}</h2></div></header>`;
 

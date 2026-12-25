@@ -29,8 +29,10 @@
   const price = (i) => E.price[idOf(i)] || 0;
   const buildCost = (i, lv) => won(price(i) * E.build[lv]);                 // 그 단계까지의 누적 건설비
   const invested = (i, lv) => price(i) + buildCost(i, lv);                  // 토지 + 건물에 들인 돈
-  // 실제로 들인 땅값 + 건설비(own[칸].paid)는 늘 따로 저장하고, 인수 · 교환으로 주인이 바뀌면 그대로 따라감(인수 비용은 넣지 않음). 어느 쪽을 값으로 볼지는 E.basis 한 곳(asset 총자산 · sell 매각 · acquire 인수)
-  const valueOf = (s, i, use) => { const o = s.own[i]; return E.basis[use] === "paid" && o.paid != null ? o.paid : invested(i, o.lv); };
+  // 부동산의 값 셋: 기본 가치 invested(땅값 + 단계) · 취득원가 own[칸].paid(지금 주인이 사고 짓고 인수하며 낸 돈, 통행료는 넣지 않음) · 매각 기준가(둘 중 낮은 값). 어디에 무엇을 쓰는지는 E.basis
+  //   저장하는 것은 paid 하나뿐, 나머지는 늘 계산
+  const VALUE = { base: (b) => b, paid: (b, p) => p, min: (b, p) => Math.min(b, p) };
+  const valueOf = (s, i, use) => { const o = s.own[i], b = invested(i, o.lv); return VALUE[E.basis[use]](b, o.paid == null ? b : o.paid); };
   const sellValue = (s, i) => won(valueOf(s, i, "sell") * E.sellRate);
   const teamOf = (s, seat) => s.players[seat].team;
   const tilesOf = (s, seat) => Object.keys(s.own).map(Number).filter((i) => s.own[i].o === seat);
@@ -71,6 +73,12 @@
   // 카드로 줄어든 통행료: 배율을 모두 합산한 금액에 마지막으로 곱함. s.cuts = [{ id 카드, tiles, off 줄어드는 비율, once 한 번 쓰면 끝, until 라운드(0 = 계속) }]
   const cutsOn = (s, i) => s.cuts.filter((c) => c.tiles.includes(i));
   const due = (s, i) => won(cutsOn(s, i).reduce((v, c) => v * (1 - c.off), toll(s, i)));
+  // 파산 위험(검토용 · 화면은 아직 E.danger.cash 만 씀): 다음에 두 주사위로 갈 수 있는 칸의 통행료를 보고 { sell 다 팔면 받을 돈, most 가장 큰 통행료, short 현금으로 못 낼 확률, out 다 팔아도 못 내 파산할 확률 }
+  function risk(s, seat) {
+    const p = s.players[seat], sell = tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0), o = D.odds(null).sum, r = { sell, most: 0, short: 0, out: 0 };
+    for (let n = 2; n <= 12; n++) { const i = (p.pos + n) % N, w = s.own[i]; if (!w || teamOf(s, w.o) === teamOf(s, seat)) continue; const d = due(s, i); r.most = Math.max(r.most, d); if (d > p.cash) r.short += o[n]; if (d > p.cash + sell) r.out += o[n]; }
+    return r;
+  }
   const worth = (s, seat) => s.players[seat].cash + tilesOf(s, seat).reduce((a, i) => a + valueOf(s, i, "asset"), 0);
   const lapOf = (s, seat) => s.players[seat].laps + 1;                      // 바퀴차(시작 = 1)
   const taxOf = (s, seat) => Math.min(s.players[seat].cash, won(s.players[seat].cash * E.tax.rate));
@@ -249,9 +257,11 @@
   }
   function own(s, i, seat, lv, paid) { const was = monopoly(s, i); s.own[i] = { o: seat, lv, paid }; moved(s, i); if (!was && monopoly(s, i)) log(s, "mono", { p: seat, g: place(i).group }); }
 
-  // 소유권 바꾸기(찬스카드 공용): seat 이 null 이면 주인 없는 땅. paid 를 주면 새 주인이 치른 값. 건물 단계는 그대로 · 독점과 승리는 수가 끝날 때 다시 판정
+  // 소유권 바꾸기(찬스카드 공용): seat 이 null 이면 주인 없는 땅. 건물 단계는 그대로 · 독점과 승리는 수가 끝날 때 다시 판정
+  //   paid: 새 주인이 실제로 낸 돈(강제 인수). 없으면 앞 주인의 취득원가 그대로
   function transfer(s, i, seat, paid) { const o = s.own[i] || { lv: 0, paid: 0 }; if (seat == null) free(s, i); else own(s, i, seat, o.lv, paid == null ? o.paid : paid); }
-  function swap(s, a, b) { const p = s.own[a].o, q = s.own[b].o; transfer(s, a, q); transfer(s, b, p); } // 두 칸의 주인 맞바꾸기
+  // 두 칸의 주인 맞바꾸기(도시 교환). 오간 돈이 없어 취득원가를 어떻게 할지는 E.basis.swap 한 곳
+  function swap(s, a, b) { const x = Object.assign({}, s.own[a]), y = Object.assign({}, s.own[b]), mine = E.basis.swap === "owner"; transfer(s, a, y.o, mine ? y.paid : x.paid); transfer(s, b, x.o, mine ? x.paid : y.paid); }
   // 올림픽 개최(도착 · 찬스카드 공용): 전체에서 한 곳뿐이라 예전 개최지는 끝남
   function host(s, t) { const from = s.oly.length ? s.oly[0].t : null; s.oly = [{ t, until: E.olympics.rounds ? s.round + E.olympics.rounds : 0 }]; log(s, "olympics", { p: s.turn, t, from }); }
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
@@ -311,7 +321,7 @@
       if (m.card) F.spend(s, s.turn);
       me(s).cash -= cost; give(s, q.to, cost); s.pend = null;
       log(s, "acquire", { p: s.turn, t: q.t, to: q.to, amt: cost });
-      const { lv, paid } = s.own[q.t]; own(s, q.t, s.turn, lv, paid);
+      const lv = s.own[q.t].lv; own(s, q.t, s.turn, lv, cost); // 취득원가 = 인수자가 실제로 낸 돈
       const next = E.acquire.buildAfter ? levels(s, q.t, s.turn, lv) : [];
       if (next.length && T.reach(s, s.turn) >= next[0].cost) return ask(s, { k: "build", t: q.t, lv: next });
       done(s);
@@ -416,7 +426,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, taxOf, lapOf, resortFee, airFare, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, levels, place, idOf, TILES, N, groupTiles };
+  const X = { create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, levels, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

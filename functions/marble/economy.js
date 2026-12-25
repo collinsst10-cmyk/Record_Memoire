@@ -30,9 +30,11 @@
     },
     build: [0, .5, 1, 2, 3],           // 누적 건설비 = 토지 가격 × 배율
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
-    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 총투자액의 150% · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
-    basis: { asset: "paid", sell: "paid", acquire: "paid" }, // [확정] 할인받은 땅의 값: paid 실제로 들인 돈 | base 원래 가격 (총자산 · 매각 · 인수)
-    sellRate: .5,                      // 매각 = 총투자액의 절반
+    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
+    // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
+    //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. [미정] swap: 도시 교환 뒤 취득원가 — land 땅을 따라감 | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
+    basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },
+    sellRate: .5,                      // 매각 대금 = 매각 기준가의 절반(은행 매각 · 강제 매각)
     bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
 
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
@@ -57,6 +59,10 @@
     turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
     // 2대2 팀전(team.js). [확정] 지원 · 방어 방식, [초기값] aidUses 한 사람이 경기에서 지원할 수 있는 횟수 · aidMax 한 번의 최대 금액 · answerSeconds 부탁에 답할 시간 · guardCards 팀원 대신 쓸 수 있는 방어카드
     team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
+    win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
+    // [확정] 캐릭터 능력(characters.js): 레벨마다의 값. 최대 레벨 = 칸 수
+    grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.03, .05, .07, .09] },
+    danger: { cash: 200 },                                // [초기값] 파산 위기 표시: 현금이 이보다 적으면
     modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
     mode: "STANDARD",
     players: { min: 2, max: 4 },
