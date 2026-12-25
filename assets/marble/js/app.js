@@ -30,7 +30,7 @@
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   async function banner(html, col, ms = 900) { const b = document.createElement("div"); b.className = "ban"; b.style.setProperty("--c", col || "#24406b"); b.innerHTML = html; document.body.append(b); await sleep(ms); b.classList.add("is-out"); setTimeout(() => b.remove(), 260); }
-  function open(html, cls = "") { layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
+  function open(html, cls = "") { document.querySelectorAll(".lu").forEach((x) => x.remove()); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
   function shut() { layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   function clearUI() { if (ungauge) { ungauge(); ungauge = null; } shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
   const short = () => pref.cine === "off";
@@ -42,7 +42,7 @@
   /* ---------- 일어난 일 연출 ---------- */
   const EV = {
     async begin(e) { await banner(`<small>CREW MARBLE</small>${esc(josa(name(e.first), "이", "가"))} 먼저 출발해요`, color(e.first), 1400); await trend([], e.hot, true); },
-    async hot(e) { D.hot = { t: e.to, next: e.next }; await trend(e.from, e.to, false); },
+    async hot(e) { if (!layer.hidden) shut(); D.hot = { t: e.to, next: e.next }; await trend(e.from, e.to, false); },
     async turn(e) { D.turn = e.p; D.phase = "roll"; D.players[e.p].fly = false; scene.speed(rate()); scene.clearDice(); scene.focus(null); scene.redraw(D); drawPlates(); snd("turn", .22); if (net.mine === e.p) await banner("내 차례예요", color(e.p), 650); },
     async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); },
     async lastround() { D.last = true; drawPlates(); note(null, "시간이 다 됐어요. 이번 라운드까지만 해요"); await banner("<small>시간 종료</small>마지막 라운드", "#c4452f", 1300); },

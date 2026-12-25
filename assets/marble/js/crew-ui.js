@@ -27,7 +27,7 @@
     const p = s.players[k]; if (!p.char || !p.alive) return ""; const c = CH.CHARS[p.char], lv = G.levelOf(s, k);
     return `<button class="cb" data-crew="${k}" style="--k:${c.color}" aria-label="${c.name} 레벨 ${lv}, ${c.ability} ${CH.show(p.char, lv)}">${icon(p.char)}<b>Lv.${lv}</b><span>${CH.show(p.char, lv)}</span></button>`;
   }
-  const monos = (s, k) => [...new Set(G.tilesOf(s, k).filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group))].map((g) => `<i class="mg" style="--g:${P.GROUPS[g].color}">★ ${esc(P.GROUPS[g].name)}</i>`);
+  const monos = (s, k) => [...new Set(G.tilesOf(s, k).filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group))].map((g) => `<i class="mg" style="--g:${P.GROUPS[g].color}">★ ${esc(P.GROUPS[g].name[0])}<span>${esc(P.GROUPS[g].name.slice(1))}</span></i>`);
   function info(s, k) {
     const p = s.players[k], c = CH.CHARS[p.char], lv = G.levelOf(s, k);
     return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)} · ${c.en}</small><h2>${c.name} <b>Lv.${lv}</b></h2><p>${WHERE[c.kind]}</p><div class="cx__l">${c.grow.map((v, i) => `<span class="${i + 1 === lv ? "is-on" : ""}"><small>${i + 1}바퀴${i + 1 === CH.MAX ? "부터" : ""}</small><b>Lv.${i + 1}</b>${CH.show(p.char, i + 1)}</span>`).join("")}</div>${c.kind === "control" ? `<p class="cx__n">지금 목표 보정 확률 ${pct(G.control(s, k))} (기본 ${pct(E.dice.control)})</p>` : ""}<button class="bt" data-x>닫기</button></div></article>`;
