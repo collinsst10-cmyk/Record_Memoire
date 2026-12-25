@@ -302,11 +302,11 @@
     const outline = (p, t) => { [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], i) => { const [x, y] = pt(...at(t, a * (t.w / 2 - .02), b * (DEEP / 2 - .02))); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); };
     // 가는 길: 고른 칸까지 이어지는 점선. 비행이면 하늘로 떠올랐다 내려오는 길 + 작은 비행기
     function trace(q, now, from, to) {
-      if (!way || way.to !== to || way.from !== from) way = { from, to, t0: now, r: route(T[from].c, T[to].c, opt.jet ? 1 : .4) }; const u = still ? 1 : Math.min(1, (now - way.t0) / 320), n = Math.max(2, Math.round(44 * ease(u))); if (u < 1) keep = true;
+      if (!way || way.to !== to || way.from !== from) way = { from, to, t0: now, r: opt.jet ? path(from, to, 1) : route(T[from].c, T[to].c, .4) }; const u = still ? 1 : Math.min(1, (now - way.t0) / 320), n = Math.max(2, Math.round(44 * ease(u))); if (u < 1) keep = true;
       const line = (z) => { q.beginPath(); for (let k = 0; k <= n; k++) { const e = way.r(k / 44), p = pt(e.x, e.y, z ? e.z : 0); k ? q.lineTo(...p) : q.moveTo(...p); } };
       q.save(); q.lineCap = "round"; if (opt.jet) { q.strokeStyle = "rgba(3,10,26,.35)"; q.lineWidth = U * .1; line(0); q.stroke(); }
       q.setLineDash([U * .16, U * .2]); q.lineDashOffset = still ? 0 : -now / 40; q.strokeStyle = "#0b1f45"; q.lineWidth = Math.max(3.4, U * .13); q.globalAlpha = .55; line(1); q.stroke(); q.globalAlpha = 1; q.strokeStyle = "#ffe9ae"; q.lineWidth = Math.max(1.8, U * .065); line(1); q.stroke(); q.restore();
-      if (opt.jet && u > .5) drawJet(q, { r: way.r, u: .5, s: 1.6 * Math.min(1, (u - .5) * 4), a: 1 });
+      if (opt.jet && u > .5) drawJet(q, { r: way.r, u: way.r.legs ? .3 : .5, s: 1.2 * Math.min(1, (u - .5) * 4), a: 1 });
     }
 
     /* ---------- 비행기 ----------
@@ -317,8 +317,14 @@
       const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, side = nx * (a[0] + b[0]) + ny * (a[1] + b[1]) > .01 ? -1 : 1, bend = Math.min(1.3, L * .12) * side * k, top = Math.min(2.7, 1 + L * .16) * k;
       return (u) => { const s = Math.sin(u * Math.PI), v = Math.max(0, Math.min(1, (u - .06) / .88)); return { x: a[0] + dx * u + nx * bend * s, y: a[1] + dy * u + ny * bend * s, z: top * Math.pow(Math.sin(v * Math.PI), 1.25), f: Math.sin(v * Math.PI) }; };
     }
+    // START 를 거쳐 가는 길: u = .5 에서 START 바로 위를 지남. 앞뒤 두 길로 나눠 기수 방향을 정함(legs)
+    function via(a, m, b) {
+      const c = [2 * m[0] - (a[0] + b[0]) / 2, 2 * m[1] - (a[1] + b[1]) / 2], f = (u) => { const w = 1 - u, v = Math.max(0, Math.min(1, (u - .05) / .9)), s = Math.sin(v * Math.PI); return { x: w * w * a[0] + 2 * w * u * c[0] + u * u * b[0], y: w * w * a[1] + 2 * w * u * c[1] + u * u * b[1], z: 1.05 * Math.pow(s, .8), f: s }; };
+      f.legs = [a, m, b]; return f;
+    }
+    const START = 0, passes = (from, to) => from != null && to > START && to < from, path = (from, to, k) => (passes(from, to) ? via(T[from].c, T[START].c, T[to].c) : route(T[from].c, T[to].c, k)); // 한 바퀴를 넘겨 START 를 지나는 비행인지
     function jetPose(j) {
-      const e = j.r(j.u), p = j.r(Math.max(0, j.u - .02)), n = j.r(Math.min(1, j.u + .02)), A0 = j.r(0), B0 = j.r(1), way2 = (a, b, z) => { const s = pt(a.x, a.y, a.z * z), t = pt(b.x, b.y, b.z * z); return [t[0] - s[0], t[1] - s[1]]; };
+      const g3 = j.r.legs, leg = g3 && (j.u < .5 ? 0 : 1), o3 = (p) => ({ x: p[0], y: p[1], z: 0 }), e = j.r(j.u), p = j.r(Math.max(0, j.u - .02)), n = j.r(Math.min(1, j.u + .02)), A0 = g3 ? o3(g3[leg]) : j.r(0), B0 = g3 ? o3(g3[leg + 1]) : j.r(1), way2 = (a, b, z) => { const s = pt(a.x, a.y, a.z * z), t = pt(b.x, b.y, b.z * z); return [t[0] - s[0], t[1] - s[1]]; };
       const [wx, wy] = way2(A0, B0, 0), flip = wx < -.5, back = wy < -.5, [dx, dy] = way2(p, n, .55), an = Math.atan2(dy, flip ? -dx : dx), rot = Math.max(-.6, Math.min(.6, an - (back ? -NOSE : NOSE))); return { e, flip, back, rot, at: pt(e.x, e.y, e.z + .12) };
     }
     function drawJet(q, j = jet) {
@@ -396,13 +402,16 @@
       tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
-    async function fly(k, to, onAir) { // 비행기가 활주로에 서고 → 말이 올라타고 → 떠올라 날아가 → 내려서 도착 칸에 섬
-      const v = tokens[k], a = [v.x, v.y], from = v.at, b = T[to].c, start = from != null ? T[from].c : a, r = route(start, b), L = Math.hypot(b[0] - start[0], b[1] - start[1]), arc = (u) => Math.sin(u * Math.PI);
-      v.moving = true; jet = { r, u: 0, s: 0, a: 0, trail: 0 }; await tween(260, (u) => { const e = ease(u); jet.a = e; jet.s = 2.2 * (.7 + .3 * e); });
+    async function fly(k, to, onAir, cut, onStart) { // cut = 이륙과 착륙 사이에 끼우는 비행 장면(js/flight.js). 없으면 판 위로 끝까지 날아감. onStart = START 위를 지나는 순간
+      // 비행기가 활주로에 서고 → 말이 올라타고 → 떠올라 날아가 → 내려서 도착 칸에 섬
+      const v = tokens[k], a = [v.x, v.y], from = v.at, b = T[to].c, start = from != null ? T[from].c : a, r = from != null ? path(from, to, 1) : route(start, b), hop = r.legs, L = Math.hypot(b[0] - start[0], b[1] - start[1]), arc = (u) => Math.sin(u * Math.PI);
+      v.moving = true; jet = { r, u: 0, s: 0, a: 0, trail: 0 }; await tween(260, (u) => { const e = ease(u); jet.a = e; jet.s = 1.6 * (.7 + .3 * e); });
       await tween(360, (u) => { v.x = a[0] + (start[0] - a[0]) * u; v.y = a[1] + (start[1] - a[1]) * u; v.z = arc(u) * .75 + .15 * u; v.s = 1 - .75 * u * u; }); v.hide = true; v.at = null; settle(); onAir && onAir();
-      await tween(Math.min(2300, 1300 + L * 62), (u) => { jet.u = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); jet.trail = Math.min(1, (1 - u) * 5); });
+      if (cut) { await tween(720, (u) => { jet.u = .34 * u * u; jet.trail = 1; }); await cut(); if (hop && onStart) onStart(); const go = hop ? .5 : .34; await tween(hop ? 1250 : 820, (u) => { jet.u = 1 - go * (1 - u) * (1 - u) * (hop ? 1 + u * .6 : 1); jet.trail = Math.min(1, (1 - u) * 3); }); }
+      else if (hop) { await tween(1000, (u) => { jet.u = .5 * u * u * (2 - u); jet.trail = 1; }); onStart && onStart(); await tween(1300, (u) => { jet.u = 1 - .5 * (1 - u) * (1 - u) * (1 + u); jet.trail = Math.min(1, (1 - u) * 5); }); }
+      else await tween(Math.min(2300, 1300 + L * 62), (u) => { jet.u = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); jet.trail = Math.min(1, (1 - u) * 5); });
       const [px, py] = pt(...b); puff(px, py, "#fff", 8, .8); v.hide = false; v.at = to; const [x1, y1] = rest(k, to), d = T[to].d; face(v, d[0], d[1]); settle();
-      await tween(380, (u) => { v.x = b[0] + (x1 - b[0]) * u; v.y = b[1] + (y1 - b[1]) * u; v.z = arc(u) * .7 + .15 * (1 - u); v.s = .25 + .75 * Math.min(1, u * 1.4); jet.a = 1 - ease(u); jet.s = 2.2 * (1 - .25 * ease(u)); }); jet = null; v.z = 0; v.s = null; v.moving = false; ask();
+      await tween(380, (u) => { v.x = b[0] + (x1 - b[0]) * u; v.y = b[1] + (y1 - b[1]) * u; v.z = arc(u) * .7 + .15 * (1 - u); v.s = .25 + .75 * Math.min(1, u * 1.4); jet.a = 1 - ease(u); jet.s = 1.6 * (1 - .25 * ease(u)); }); jet = null; v.z = 0; v.s = null; v.moving = false; ask();
     }
 
 
