@@ -1,0 +1,11 @@
+/* 설정 창의 소리 막대 · 출처 */
+.vo input { flex: 1; min-width: 0; height: 34px; margin: 0; background: none; -webkit-appearance: none; appearance: none; touch-action: pan-y; cursor: pointer; }
+.vo span { min-width: 4.6em; text-align: left; } .vo b { width: 2.2em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.vo input::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, #f0a92c calc(var(--v) * 100%), #cfc6ac 0); }
+.vo input::-moz-range-track { height: 10px; border-radius: 99px; background: linear-gradient(90deg, #f0a92c calc(var(--v) * 100%), #cfc6ac 0); }
+.vo input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(40, 30, 10, .4); }
+.vo input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(40, 30, 10, .4); }
+.cr { order: 2; font-size: .82em; color: #6b5f4c; } .cr summary { cursor: pointer; padding: 6px 0; } .cr p { margin: 4px 0; line-height: 1.6; }
+@media (max-height: 520px) { /* 휴대폰 가로: 두 줄로 나눠 스크롤 없이 */
+  .set:has(.vo) { width: min(46em, 100%); grid-template-columns: 1fr 1fr; column-gap: 2em; overflow-y: auto; } .set:has(.vo) > :is(h2, .set__c, .two, .cr) { grid-column: 1 / -1; }
+}

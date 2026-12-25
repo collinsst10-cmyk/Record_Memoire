@@ -1,0 +1,65 @@
+/* CREW MARBLE — 소유권 창(구매 · 건설 · 인수 · 통행료 · 자세히). cards.js 의 deed() 와 한 쌍, polish.css 다음에 읽힘
+   크기는 모두 창 높이(--h)에서 나온 글자 크기(em) 하나를 따름 → 휴대폰 · 태블릿에서 같은 비율. 포스터 2:3 그대로, 창 너비의 약 37%
+   색: 남색 틀 + 얇은 금색 선, 안쪽만 아이보리. 금색 면은 고른 단계와 지금 누를 단추에만. 틀의 색 · 선 · 그림자는 아래 --d-* 네 줄에서만 */
+.deed { --h: min(560px, 100vh - 28px, (100vw - var(--sl) - var(--sr) - 28px) * .55); --h: min(560px, 100dvh - 28px, (100vw - var(--sl) - var(--sr) - 28px) * .55); --gold3: #e0a528;
+  --d-frame: var(--panel, linear-gradient(135deg, #234a80, #0f2546)); --d-line: var(--gd-line, #d9b15a); --d-in: linear-gradient(135deg, var(--iv-1, #fffdf6), var(--iv-2, #f6eedb)); --d-shade: var(--sh-2, 8px 14px 36px #0a1c3a80); /* 빛은 왼쪽 위 → 그림자는 오른쪽 아래 */
+  position: relative; height: var(--h); padding: .5em; font-size: calc(var(--h) / 28.8); border-radius: 1.3em; background: var(--d-frame); box-shadow: inset 0 0 0 1.5px var(--d-line), var(--d-shade); }
+.deed > .po { border-radius: .9em 0 0 .9em; }
+.deed__r { width: 32.6em; max-width: none; gap: .5em; padding: .75em 1.05em .8em; border-radius: 0 .9em .9em 0; background: var(--d-in); color: var(--navy); }
+.deed .clk { position: absolute; z-index: 4; left: 1em; top: 1em; padding: .1em .7em; border-radius: 99px; background: #fff; color: #b23a2c; font-size: 1.1em; } .deed .clk:empty { display: none; }
+
+/* ---------- 이름 · 그룹 현황 ---------- */
+.deed header { display: flex; align-items: flex-start; justify-content: space-between; gap: .8em; } .deed header > div:first-child { flex: 1; min-width: 0; }
+.deed header h2 { display: flex; align-items: baseline; gap: .45em; margin: 0; font-size: 1.95em; line-height: 1.2; white-space: nowrap; } .deed header h2 small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; border-radius: 0; background: none; color: #6a7789; font-size: .5em; font-weight: 500; }
+.deed .deed__w { display: flex; align-items: center; flex-wrap: wrap; gap: .1em .6em; margin: .3em 0 0; color: #33475f; font-size: 1.04em; white-space: nowrap; } .deed__w span { display: flex; align-items: center; gap: .4em; } .deed__w span::before { content: ""; width: .8em; height: .8em; border-radius: 3px; background: var(--c); } .deed .deed__w .is-who::before { margin: 0; border-radius: 50%; }
+.dn { padding: .08em .6em .1em; border-radius: .5em; background: #e9edf3; color: var(--navy); font-weight: 700; } .dn.is-full { background: var(--navy); color: #fff; }
+/* 같은 그룹 카드: 주인 색 테두리와 얼굴 · 지금 칸은 남색 테로 조금 크게 · 주인 없음은 점선 */
+.dg { display: flex; align-items: flex-start; gap: .5em; flex: none; padding: .15em .15em .5em; }
+.dg > span { position: relative; width: 2.95em; height: 3.75em; border-radius: .5em; box-shadow: 0 0 0 .18em var(--c); } .dg > span > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: inherit; }
+.dg .is-free { box-shadow: none; outline: .13em dashed #a9a391; outline-offset: .06em; } .dg .is-free:not(.is-here) > img { filter: saturate(.35); opacity: .55; }
+.dg .is-here { width: 3.35em; height: 4.2em; margin-top: -.1em; } .dg .is-here::after { content: ""; position: absolute; inset: -.26em; border: .2em solid var(--navy); border-radius: .75em; } .dg .is-here.is-free { outline: 0; }
+.dg i { position: absolute; z-index: 1; right: -.45em; bottom: -.45em; width: 1.6em; height: 1.6em; overflow: hidden; border-radius: 50%; background: color-mix(in srgb, var(--c) 35%, #fff); box-shadow: 0 0 0 .15em var(--c); } .dg i .is-seat { display: grid; place-items: center; height: 100%; font-size: .9em; }
+
+/* ---------- 통행료가 달라지는 까닭(crew-ui.js 의 tolls) ---------- */
+.fx { display: flex; align-items: center; gap: 1em; padding: .22em .3em .24em .85em; border-radius: .6em; background: #e9edf3; color: #33475f; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.fx span { display: flex; align-items: baseline; gap: .4em; } .deed .fx small { font-size: .95em; } .fx b { font-weight: 700; color: #1f7a4a; } .fx i { font-style: normal; font-size: .86em; color: #6a7789; } .fx .fx-cut b { color: #c23b2b; }
+.fx .fx-all { margin-left: auto; padding: .05em .7em .08em; border-radius: .45em; background: var(--navy); color: #fff; } .fx .fx-all b { color: #fff; font-size: 1.12em; }
+
+/* ---------- 건설 단계 ---------- */
+.bs { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .45em; font-variant-numeric: tabular-nums; }
+.bs__i { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; border-radius: .8em; background: #fff; box-shadow: inset 0 0 0 1.5px #17325a24; text-align: center; white-space: nowrap; overflow: hidden; }
+.bs__i input { position: absolute; opacity: 0; } label.bs__i { cursor: pointer; transition: transform .16s cubic-bezier(.3, 1.7, .5, 1), box-shadow .16s; } label.bs__i:active { transform: scale(.97); }
+.bs__p { flex: 1; min-height: 0; align-self: stretch; display: grid; place-items: center; overflow: hidden; } .bs__p img { height: 100%; width: 100%; min-height: 0; object-fit: contain; transform-origin: 50% var(--y); transform: translateY(calc(50% - var(--y))) scale(var(--z)); }
+.bs__p[data-lv="0"] { --y: 56%; --z: 1.24; } .bs__p[data-lv="1"] { --y: 57%; --z: 1.28; } .bs__p[data-lv="2"] { --y: 52%; --z: 1.2; } .bs__p[data-lv="3"] { --y: 48%; --z: 1.12; } .bs__p[data-lv="4"] { --y: 50%; --z: 1.16; } /* 그림마다 건물이 놓인 높이 · 크기가 달라 가운데로 맞춤 */
+.bs__i:has(> .bs__k) .bs__p { margin-top: 1.05em; }
+.bs__n { font-size: 1em; font-weight: 600; line-height: 1.25; } .bs__c { font-size: 1.14em; font-weight: 700; line-height: 1.25; min-height: 1.25em; } .deed s { opacity: .55; font-size: .76em; margin-right: .25em; } .bs__c.is-off { color: #1f7a4a; } /* 캐릭터 할인이 들어간 값 — 원래 값은 고르면 금액 띠에 */
+.bs__t { align-self: stretch; margin-top: .2em; padding: .16em 0 .24em; background: #e9edf3; font-size: 1.14em; font-weight: 700; line-height: 1.15; } .bs__i.is-cur .bs__t { margin: .2em 1.5px 1.5px; border-radius: 0 0 .6em .6em; } .bs__t small { display: block; font-size: .72em; font-weight: 500; color: #55657a; }
+.bs__k { position: absolute; z-index: 1; left: .3em; top: .3em; display: flex; align-items: center; gap: .25em; padding: .1em .5em .12em; border-radius: .5em; background: #5b6a80; color: #fff; font-size: .86em; font-style: normal; font-weight: 600; } .bs__k .lk { width: 1em; height: 1em; } .bs__k.is-aid { background: #b06a00; } .bs__k.is-no { background: #b5472d; }
+.bs__i.is-lock { background: #f3efe5; box-shadow: none; } .bs__i.is-lock .bs__p { filter: grayscale(1); opacity: .5; } .bs__i.is-lock .bs__n, .bs__i.is-lock .bs__c, .bs__i.is-lock .bs__t { color: #6a7789; } .bs__i.is-lock .bs__t { background: #e8e4d9; }
+.bs__i.is-dim { cursor: default; background: #f8f4ea; } .bs__i.is-dim .bs__p { opacity: .55; } .bs__i.is-dim .bs__c { color: #b5472d; } .bs__i.is-done { background: #f3efe5; box-shadow: none; } .bs__i.is-done > * { opacity: .5; }
+.bs__i.is-cur { background: #eaf1f9; box-shadow: inset 0 0 0 1.5px #86a7cc; } .bs__i.is-cur .bs__k { background: #2f6299; }
+label.bs__i:has(:checked) { background: linear-gradient(#fffdf4, #fff0c4); box-shadow: inset 0 0 0 .2em var(--gold3), 0 .3em .8em #b97f1440; } label.bs__i:has(:checked) .bs__t { margin-inline: .16em; background: var(--navy); color: #fff; } label.bs__i:has(:checked) .bs__t { border-radius: 0 0 .55em .55em; margin-bottom: .16em; } label.bs__i:has(:checked) .bs__t small { color: #d7e2f0; } label.bs__i:has(:checked) .bs__p img { animation: bsup .38s cubic-bezier(.25, 1.6, .45, 1); } label.bs__i:has(:focus-visible) { outline: 3px solid #2f7fd0; }
+@keyframes bsup { from { transform: translateY(calc(50% - var(--y) + 14%)) scale(calc(var(--z) * .84)); } }
+/* 관광지: 계단처럼 오르는 통행료 */
+.gr { flex: 1; min-height: 0; display: flex; gap: .45em; font-variant-numeric: tabular-nums; } .gr > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .15em; padding-top: .3em; line-height: 1.25; white-space: nowrap; }
+.gr i { position: relative; flex: 1; min-height: 0; width: 72%; } .gr i::before { content: ""; position: absolute; inset: auto 0 0; height: var(--h); border-radius: .4em .4em 0 0; background: color-mix(in srgb, var(--g) 38%, #fff); } .gr b { font-weight: 700; } .gr span { align-self: stretch; padding: .15em 0; border-radius: .45em; background: #e9edf3; text-align: center; }
+.gr .is-at { border-radius: .7em; } .gr .is-at i::before { background: var(--g); } .gr .is-at span { background: var(--navy); color: #fff; } .gr .is-at b { font-size: 1.2em; } .gr .is-win i::before { background: var(--navy); }
+.gr__l { margin: -.2em 0 0; color: #6a7789; font-size: .94em; text-align: center; }
+
+/* ---------- 금액: 통행료(기대 수익)와 낼 돈을 나눔 ---------- */
+.pay { display: flex; align-items: stretch; min-height: 3.6em; border-radius: .8em; background: #f1ead9; font-variant-numeric: tabular-nums; white-space: nowrap; } .pay p { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; margin: 0; padding: .3em .7em; line-height: 1.2; } .pay p + p:not(.pay__t + p) { box-shadow: inset 1px 0 #17325a1c; }
+.pay small { font-size: .88em; color: #5e6c80; } .pay b { font-size: 1.32em; font-weight: 700; } .pay em { font-style: normal; font-size: .82em; font-weight: 600; color: #1f7a4a; }
+.pay .pay__t { flex: 1.25; border-radius: .8em; background: var(--navy); } .pay__t small { color: #c9d7e8; } .pay__t b { color: #fff; font-size: 1.75em; line-height: 1.1; } .pay__t s { color: #c9d7e8; font-size: .56em; opacity: .85; } .pay.is-new .pay__t b, .pay.is-new .pay__c b, .pay.is-new .pay__l b { animation: payup .26s cubic-bezier(.25, 1.6, .45, 1); } @keyframes payup { from { transform: translateY(.35em); opacity: .2; } }
+.pay__c b { color: #b5472d; } .pay.is-short .pay__l b { color: #b5472d; } .pay.is-info p { flex: 1; }
+
+/* ---------- 단추: 얇은 입체 ---------- */
+.deed footer { margin: 0; display: flex; gap: .6em; } .deed footer .bt { flex: 1; min-height: max(44px, 3.3em); padding-inline: .6em; border-radius: .85em; font-size: 1.1em; white-space: nowrap; background: #fff; box-shadow: inset 0 0 0 1.5px #17325a33; color: var(--navy); }
+.deed footer .bt--go { flex: 1.9; background: linear-gradient(#ffdc7c, #f3b636); box-shadow: inset 0 1px 0 #fff3c4, 0 2px 0 #b97f14, 0 5px 12px #b97f1433; color: #452b00; } .deed.is-toll footer .bt { flex: 1; } .deed footer .bt.is-down, .deed footer .bt:active:not(:disabled) { transform: translateY(2px) scale(.985); box-shadow: inset 0 2px 5px #0c223f33; }
+.deed__txt { flex: 1; display: grid; place-content: center; padding: 1em 1.4em; border-radius: .9em; background: #f1ead9; font-size: 1.3em; font-weight: 600; line-height: 1.6; text-align: center; }
+
+/* ---------- 산 순간(js/buy.js): 돈이 줄고 → 도장 → 카드가 현황판으로 ---------- */
+.deed.is-busy { pointer-events: none; } .deed.is-busy footer .bt { animation: none !important; } .deed.is-busy footer .bt:not(.is-hit) { opacity: .45; } .deed .bt.is-hit { opacity: 1; filter: none; } .deed .bt.is-ok { background: linear-gradient(#3f9a6c, #2f7d4f); color: #fff; text-shadow: none; box-shadow: none; }
+.deed.is-paid .pay__l { border-radius: .8em; background: #fff; box-shadow: 0 0 0 .15em #3f9a6c !important; } .pay p { transition: opacity .2s; } .deed.is-paid .pay p:not(.pay__l):not(.pay__t) { opacity: .4; }
+.sold { position: absolute; z-index: 5; left: 50%; top: 40%; padding: .3em .8em; border: .16em solid #fff; border-radius: .6em; background: var(--c); color: #fff; font-size: 2em; font-weight: 700; white-space: nowrap; transform: translate(-50%, -50%) rotate(-10deg); box-shadow: 0 .3em .8em #0007; }
+.card-fly { position: fixed; z-index: 26; margin: 0; pointer-events: none; will-change: transform; filter: drop-shadow(0 12px 20px #050f2280); } .card-fly .po { border-radius: 1em; }
+#layer.is-flown .po { visibility: hidden; }

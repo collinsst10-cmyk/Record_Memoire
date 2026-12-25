@@ -1,0 +1,50 @@
+/* CREW MARBLE — 첫 화면 · 방 고르기 · 대기실 · 선공 대결 · 경기 기록 · 설정과 게임 중 창의 판(2026-12-26). 구매 창 안쪽(deed.css)만 아이보리. 모양 · 배치는 각 파일 그대로, 여기서는 재질만 현황판과 같게(css/tokens.css)
+   남색 판 + 얇은 금색 선, 금색으로 채우는 것은 지금 누를 단추(.bt--go) 하나. 고른 칸은 아이보리 */
+.hm nav, #home .st, #live, .duel section { background: var(--panel); box-shadow: var(--edge), var(--sh-2); color: var(--nv-ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
+#home .st h2, #home .st h3, .lb__n, .rc__n b { color: var(--nv-ink); }
+:is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt:not(.bt--go), .lb__w .bt.bt--go { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent), inset 2px 2px 0 0 #ffffff14; text-shadow: none; }
+:is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt:not(.bt--go):active { background: #0a1c3a66; box-shadow: inset 0 0 0 1px var(--gd-line), inset 0 3px 6px #050f2280; }
+#home .lb__w .bt.bt--go { background: var(--iv-1); color: var(--nv-2); }
+.hm__b { padding: .5em 1.1em; min-height: 40px; display: inline-grid; place-items: center; border-radius: 99px; background: #0f2546cc; box-shadow: var(--edge); color: var(--nv-ink); font-weight: 600; text-decoration: none; }
+
+/* 고르는 칸 · 이름 칸 */
+:is(#home, .set) .sg { background: #0a1c3a99; box-shadow: inset 0 0 0 1px #ffffff1f; } :is(#home, .set) .sg button { color: var(--nv-sub); } :is(#home, .set) .sg [aria-pressed="true"] { background: var(--iv-1); color: var(--nv-2); opacity: 1; }
+#home .nm, #home .lb__s:not(.is-empty) { background: color-mix(in srgb, var(--c, #89a) 20%, #0f2546cc); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c, #89a) 70%, #fff); color: var(--nv-ink); } #home .lb__s.is-me { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--c) 75%, #fff); }
+#home .nm input::placeholder, #home .cd input::placeholder { color: var(--nv-sub); opacity: 1; } #home .cd { background: #0a1c3a80; box-shadow: inset 0 0 0 1px var(--gd-line); }
+#home .nm .kd:not(.is-com) { background: #ffffff1f; box-shadow: inset 0 0 0 1px #ffffff59; color: var(--nv-ink); } #home .kd.is-com { background: #0a1c3a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 60%, transparent); color: var(--gd-1); }
+
+/* 캐릭터 고르기 */
+#home .cc { background: #0a1c3a99; box-shadow: 0 0 0 1px #ffffff40; } #home .cc[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--nv-2), 0 0 0 5px var(--gd-1); } .cc__b { color: var(--nv-sub); } .cc__b b { color: var(--nv-ink); }
+#home .cp__d p { color: var(--nv-ink); } #home .cp__d p small { color: var(--nv-sub); } :is(#home, #layer) .lv { background: #0a1c3a99; } :is(#home, #layer) .lv li { color: var(--nv-ink); } :is(#home, #layer) .lv small { color: var(--nv-sub); } :is(#home, #layer) .lv .is-on small { color: #fff; }
+
+/* 대기실 */
+.lb__l { border-color: #ffffff26; } .lb__l > small, .lb .opt > span, .lb__t, .st.lb--w > small, .lb__s em:not(.tm), .lb__s .kick { color: var(--nv-sub); }
+.lb__s em.is-ok { color: #8be3b0; } .lb__s em.is-no { color: #ffcb7d; } .lb__s em.is-off { color: #ffab9e; }
+#home .lb__s.is-empty { background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff40; color: var(--nv-sub); } #home .lb__add { color: var(--nv-ink); }
+.lb__w p { background: #ffffff1a; box-shadow: inset 0 0 0 1px var(--gd-line); } .lb__o { border-color: #ffffff26; border-top-color: var(--gd-1); } #live small { color: var(--nv-sub); }
+.duel section { box-shadow: inset 0 0 0 2.5px var(--c), var(--sh-2); }
+
+/* 경기 기록 */
+.st.rc { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); } .rc__n, .rc li, .rc dl div { border-color: #ffffff26; } .rc__n, .rc__0, .rc li > b, .rc li small, .rc h3 { color: var(--nv-sub); } .rc li.is-win > b { color: #8be3b0; }
+
+/* 아직 누를 수 없는 단추는 금색을 뺌 */
+:is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt--go:disabled { background: #ffffff0f; box-shadow: inset 0 0 0 1px #ffffff33; color: var(--nv-sub); text-shadow: none; filter: none; opacity: 1; }
+
+/* 낮고 좁은 휴대폰: 네 명 고르기가 화면 안에 · 대기실 이름 칸의 상태 글자가 캐릭터 표에 가리지 않게(그림만 남김) */
+@media (max-height: 400px) { #home .st:not(.lb, .cp, .rc) { gap: .38em; padding-block: .55em .65em; } }
+@media (max-height: 520px) and (max-width: 780px) { .lb__s:has(.kick) > .ct { padding: 5px; gap: 0; font-size: 0; } .lb__s:has(.kick) > .ct .ci { width: 15px; height: 15px; } }
+
+/* 게임 중 창: 설정 · 음성 · 캐릭터 설명 · 부동산 모아 보기 · 방어카드 · 리조트 · 팀 부탁 · 레벨업 · 가운데 물음 · 팀 신호 */
+.set, .cs:not(.mc), #layer .cs--rs, .bk, #bar, .sig__l { background: var(--panel); box-shadow: var(--edge), var(--sh-2); color: var(--nv-ink); } .cs.mc { box-shadow: var(--edge), var(--sh-2); }
+:is(.set, .cs, .bk) h2 { color: var(--nv-ink); } .cs header small, .cx > div > small, .bk header p, .bk__e, .set .cr, .set__c, .vp p, .vp__x { color: var(--nv-sub); }
+:is(#vp, #layer .set) .bt.bt--no:not(.bt--go) { color: #ffab9e; }
+.set .tg:not([aria-pressed="true"]) { background: #ffffff3d; } .vo input::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); } .vo input::-moz-range-track { background: linear-gradient(90deg, var(--gd-2) calc(var(--v) * 100%), #ffffff3d 0); }
+.vp .vp__s { color: var(--nv-sub); } .vp .vp__s.is-on { color: #8be3b0; } .vp .vp__s:is(.is-fail, .is-re) { color: #ffab9e; }
+.cx h2 b, .lu strong, .lu span em { color: color-mix(in srgb, var(--k) 38%, #fff); } .cx p, .cx .cx__v { color: var(--nv-ink); }
+.lu { background: var(--panel); box-shadow: inset 0 0 0 2px var(--k), var(--sh-2); color: var(--nv-ink); } .lu small { color: var(--nv-sub); } .lu .lu__a { background: #ffffff24; }
+.sig__b { background: var(--panel); box-shadow: var(--edge), var(--sh-1); color: var(--nv-ink); }
+.chip { background: #ffffff1f; color: var(--nv-ink); }
+
+.bk section { background: color-mix(in srgb, var(--g) 24%, #0f2546cc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 65%, #fff); } .bk section.is-full { box-shadow: 0 0 0 2px var(--gd-1); } .bk h3 b { color: #ffcb7d; } .bk .is-full h3 b, .bk__n b { color: var(--gd-1); } .is-no .bk__n { color: var(--nv-sub); } .is-no .po { opacity: .45; }
+
+.ta__m small, .ta__l span { color: var(--nv-sub); } .ta__m strong { color: var(--gd-1); } .ta__l b { color: var(--nv-ink); } .ta__l .is-short b, .ta > p { color: #ffab9e; } .ta__l div { border-color: #ffffff26; } .ta .dots i { background: #ffffff33; } .ta.is-sos { box-shadow: 0 0 0 3px #e2493a, var(--sh-2); }

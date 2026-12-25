@@ -1,0 +1,22 @@
+/* CREW MARBLE — 승리 화면(2026-12-26, 사용자 제작 배경 board/victory.webp · 순위 배지 rank/1~4.webp). 왼쪽 시상대에 이긴 캐릭터, 오른쪽에 순위표. result.js 가 .vic 을 넣음 */
+#layer.is-end { --w: max(100vw, 177.8vh); --h: calc(var(--w) * .5625); background: #14204a; justify-items: end; padding-right: calc(var(--sr) + 3vw); }
+#layer.is-end::before { display: none; }
+#layer > .vic { position: absolute; width: var(--w); height: var(--h); left: calc((100vw - var(--w)) * .3); top: calc((100vh - var(--h)) * .72); background: url(../board/victory.webp) 0 0 / 100% 100%; animation: none; }
+.vic img { position: absolute; left: calc(25.2% + var(--i) * 14.5%); bottom: 19%; height: calc(65% - (var(--n) - 1) * 4%); translate: -50% 0; animation: vicin .6s .15s cubic-bezier(.3, 1.4, .5, 1) both; } .vic img.is-pawn { bottom: 11%; }
+@keyframes vicin { from { opacity: 0; transform: translateY(-14%); } }
+/* 오른쪽: 큰 「승리!」 → 이긴 사람과 방법 한 줄 → 순위표. 글자는 순위표가 쓰고 남은 높이만큼 커지고, 줄이 많으면(네 명 · 팀전) 알아서 줄어듦 */
+#layer.is-end .end { z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: .55em; width: min(37em, 57vw); height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; padding: 0; background: none; box-shadow: none; color: var(--nv-ink); }
+.end__h { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; } #layer.is-end .end__h h2 { flex: 0 1 min(44vh, 25vw); min-height: 56px; width: 100%; margin: 0; display: grid; place-items: center; font-size: 3em; line-height: 1; color: var(--gd-1); }
+.end__h .word { width: 100%; height: 100%; min-height: 0; object-fit: contain; filter: drop-shadow(0 .1em .14em #050f22b3); animation: slam .42s .8s cubic-bezier(.2, 1.5, .4, 1) both; }
+.end__h p { flex: none; display: flex; align-items: baseline; justify-content: center; gap: .6em; max-width: 100%; margin: .1em 0 0; white-space: nowrap; text-shadow: 0 1px 2px #050f22, 0 2px 10px #050f22; } .end__h p b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.7em; font-weight: 700; } .end__h p span { flex: none; font-size: 1.1em; font-weight: 600; color: var(--gd-1); }
+.end__b { flex: none; display: grid; gap: .6em; padding: 1em 1.2em 1.1em; border-radius: 18px; background: var(--panel); box-shadow: var(--edge), var(--sh-2); }
+.end__r em { flex: none; display: grid; place-items: center; width: 2.7em; height: 2.7em; margin: -.3em -.1em -.25em -.6em; padding-top: .38em; background: url(../rank/4.webp) 50% / contain no-repeat; font-size: 1em; font-weight: 700; } #layer .end__r em, #layer .end__r .is-win em { color: #fff; }
+.end__r div:nth-child(1) em { background-image: url(../rank/1.webp); } .end__r div:nth-child(2) em { background-image: url(../rank/2.webp); } .end__r div:nth-child(3) em { background-image: url(../rank/3.webp); }
+@media (min-height: 700px) { .end__h p { font-size: 1.25em; margin-block: .2em; } }
+@media (max-height: 520px) { #layer.is-end .end { gap: .35em; } .end__b { gap: .4em; padding: .65em .85em .75em; } .end__h p b { font-size: 1.5em; } .end__r em { font-size: .92em; } }
+@media (prefers-reduced-motion: reduce) { .vic img, .end__h .word { animation: none; } }
+
+/* 순위표: 현황판과 같은 남색 판 + 얇은 금색 선(css/tokens.css). 이긴 줄만 금색 선으로 도드라지고, 금색으로 채우는 것은 누를 단추 하나 */
+#layer.is-end .end__r div { background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff1c; color: var(--nv-ink); } #layer.is-end .end__r .is-win { background: linear-gradient(90deg, #ffe08a3d, #ffe08a14); box-shadow: inset 0 0 0 1.5px var(--gd-line); }
+#layer.is-end .end__r span { color: var(--nv-ink); } #layer.is-end .end__r .is-win > span:last-child { color: var(--gd-1); } #layer.is-end .end__r .end__n, #layer.is-end .end__r .end__n span { background: none; color: var(--nv-sub); } #layer.is-end .end__r .end__n b { color: var(--nv-ink); }
+#layer.is-end .end .bt:not(.bt--go) { background: #ffffff14; color: var(--nv-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 70%, transparent); text-shadow: none; }

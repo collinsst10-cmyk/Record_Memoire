@@ -1,0 +1,61 @@
+# CREW MARBLE — 세계 여행 보드게임 (1단계)
+
+사이트와 떨어진 독립 페이지(`assets/marble/index.html`). Memoire 데이터 · 로그인 · 디자인 파일을 쓰지 않아 폴더째 다른 프로젝트로 옮길 수 있음(글꼴 `fonts.css` 만 빌려 씀).
+
+| 파일(js/) | 하는 일 |
+| --- | --- |
+| `board.js` | 40칸 순서 · `places.js` 이름 · 색 그룹 · 브랜드 이름 스위치 `BRAND_SAFE` |
+| `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
+| `dice.js` | 주사위와 목표 숫자 보정 |
+| `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
+| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · 레벨업 · HOT CITY · 마카오 화면 |
+| `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
+| `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
+| `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
+| `team.js` · `team-ui.js` · `css/team.css` | 2대2 팀전: 자금 지원 · 팀원 방어 규칙 / 창 · 팀 이름표 · 빠른 신호(시험 `node scripts/test-marble-team.js`) |
+| `victory.js` | 승리 조건 |
+| `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
+| `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
+| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 선공 대결 · 경기 기록 |
+| `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
+| `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
+| `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
+| `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
+| `assets.js` | 그림 주소. 최종 그림은 파일을 넣고 `READY` 에 id |
+| `voice.js` (`css/voice.css`) | 팀 음성(2:2 팀전 · 온라인). 화면에는 `badge(자리)` · `setting()` · `sync(net, 방)` 세 조각만, 말하는 동안 window 이벤트 `cm:talk` |
+| `teacher.js` (`teacher.html`) | 선생님 화면: 음성 켜고 끄기 · 학생마다 허락 · 신고. 설명은 `docs/marble/VOICE.md` |
+| `studio.js` (`studio.html`) | 개발자 전용 ASSET STUDIO |
+
+## 그림 규격
+미니어처 640×640 투명 WebP(바닥 중심 50% · 82%, 최종 도시는 받침 너비 448 · 중심 (320, 440)) · 카드 800×1200 · 컷신은 카드 그림을 같이 씀(영상 · 별도 그림 없음, 움직임은 `cards.js` 의 `cine` 이 코드로 얹음) · 찬스카드 `chance/{id}/art.webp` 800×1200. 말 · 주사위 · 표시 · 건물(양식 네 묶음 asia · europe · medi · modern, 도시 배정은 `assets.js` 의 `BUILD_SETS`)은 사용자가 만들지 않고 Blender 코드가 최종. 임시 그림과 이 그림들은 `scripts/marble/bake.py`(Blender) → `webp.py` 로 다시 구움. 주의: `webp.py` 를 이름 없이 돌리면 최종 그림도 덮어씀.
+
+## 온라인
+운영은 사이트의 구글 로그인을 넘겨 쓰고 허용된 두 사람만(`config.js` 의 `google` · 함수의 `two`), 시험 서버는 손님 로그인. 운영에서 필요한 것 · 비용은 `docs/marble/ONLINE.md` 「운영에서 켜기」.
+방 하나 = Realtime Database `marble/rooms/{6자리}` = `{ m: 들어온 사람, j: 방과 게임 상태, x: 컴퓨터 성향(읽기 막음, 끝나면 공개), t: 팀전의 편 { uid: "b" 또는 "r" }, at }`. 쓰기는 서버 함수 `marble`(`functions/marble`)만, 수 하나에 트랜잭션 한 번. 말 이동 · 연출은 저장하지 않고 `s.log` 로 각 화면이 재생. 접속 표시는 `marble/on/{방}/{사람}`. 우리 팀만 보는 자료는 `marble/team/{방}/{b 또는 r}/`(빠른 신호 = `sig`, 규칙이 `t` 로 막음).
+
+개발 확인: 에뮬레이터(auth 9099 · database 9000 · functions 5001, 프로젝트 `demo-marble`)를 켜고 `http://localhost:8765/assets/marble/?emu`. 규칙을 `demo-marble` 이름공간에도 넣어야 함.
+
+- **미니어처가 서는 때(사용자 결정 2026-12-26)**: 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만 미니어처가 보임(`scene.js` 의 `shown`). 그 전에는 점선 빈 터 + 이름표, 1~3단계 건물은 칸 가운데에 크게. 소유 · 건물이 사라지면 같은 기준으로 저절로 내려감.
+- **무대(연출의 크기 · 화면 전환)**: `js/stage.js` · `css/stage.css`. 작게(1초 안쪽: 구매 · 월급 · 통행료, 판은 그대로) = scene.js 의 효과만 / 중간(1.5초쯤: 레벨업 · 랜드마크 · 올림픽 · 1위 탈환) = `look`(칸으로 다가감) · `star`(현황판) / 크게(2~3초: 독점 · 파산 · 승리) = `big`. 새 연출은 이 셋 가운데 골라 `EV` 에 한 줄. 화면 바꾸기는 `CM.stage.through(바꿀 일, "down" 또는 "up")`(구름), 첫 로딩은 `boot`. 기다림은 꼭 `sleep`(= `stage.wait`)으로 — 판을 눌러 넘기기가 이걸로 됨. 구름 그림은 `scripts/marble/clouds.py`.
+- **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
+- **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(팀전이면 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
+- **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
+- **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
+- **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).
+- **플레이어 현황판**: `css/hud.css` — 큰 초상화 액자 + 이름 띠 + 큰 보유 금액(모양만, 내용은 app.js 의 drawPlates). 파산 위기(보유 200만 미만)는 feel.js 가 `is-danger` 를 붙임.
+- **VICTORY ALERT**: `js/alert.js` — 한 곳만 더 가지면 이기는 편이 생기는 순간에만 큰 띠 + 위 가운데 작은 알림 + 필요한 칸 반짝임. 소유만 보고 셈(판정은 victory.js), 팀전은 같은 편 합산. `CM.sound.mood("final")` 이 있으면 부름.
+- **부동산이 아닌 칸(사용자 결정 2026-12-26)**: 찬스는 미니어처 없이 바닥 표시만, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 미니어처가 솟아오름(`scene.js` 의 `POPUP` · `FLAT` · `here`). 출발 · 리조트 · 올림픽 · 공항은 늘 보임.
+- **칸 글자**: 이름 · 통행료는 화면에 띄운 이름표가 아니라 칸 바닥에 눕혀 그림(`scene.js` 의 `plane` · `label`, 색 띠 위 이름 · 그 안쪽에 주인 색 통행료). 다시 수평 이름표로 되돌리지 말 것(사용자 「글자가 부자연스럽다」 2026-12-26).
+- **통행료 숫자**: 판에는 띄우지 않음(사용자 「가격을 띄워두고 가독성 떨어지게 할거야?」 2026-12-26). 금액은 칸을 누르거나 도착했을 때 카드, 현황판을 눌러 보는 보유 목록에서.
+- **통행료 숫자**: 판에는 띄우지 않음(사용자 「가격을 띄워두고 가독성 떨어지게 할거야?」 2026-12-26). 금액은 칸을 누르거나 도착했을 때 카드, 현황판을 눌러 보는 보유 목록에서.
+- **배경**: `board/sky.webp` · `css/backdrop.css` · 판에 구운 세계 지도(`scripts/marble/backdrop.py`, 랜드마크 그림 스레드 패치). bake.py 로 판을 다시 구우면 backdrop.py 도 다시 돌릴 것.
+- **주사위 조작**: 둥근 주사위 단추 + 숫자 없는 세기 막대(꾹 누르면 차올랐다 내려감, 감으로 맞춤 · 사용자 2026-12-26 「주사위의 수 굳이 안나오게 · 감으로」). 코드는 규칙 PR 의 `rules-ui.js` · `rules.css`, 「목표 성공!」 글자도 뺌 — 숫자 줄을 다시 넣지 말 것.
+- **주사위 그림**: 진주빛 몸 + 금테 두른 남색 에나멜 눈(1 은 루비), `effects/dice.webp` 6 x 5 칸 · 한 칸 192(첫 줄 1~6, 아래 24장 구르는 모습) — `scripts/marble/bake.py` 의 `die` · `models.py` 의 `die3`.
+- **칸 표시 · 글꼴**: 소유권 카드 스레드의 board-font.patch(점선 · 윤곽선 없앰, 주인 땅은 바닥 전체 주인 색, 글꼴 `--face` · `--show`). 글꼴은 사용자가 고르는 중.
+- **경기 결과 보탬**: `js/result.js`(app.js 밖에서 얹음) — 진행 라운드, 사람마다 지역 수 · 랜드마크 수. 경기 시간 · 하이라이트 · 칭호는 경기 기록(이벤트)이 생긴 뒤에.
+- **확대**: 판을 두 손가락으로 벌리면 확대(최대 2.4배), 확대한 채 한 손가락으로 끌어 옮김, PC 는 휠. 「전체 보기」 단추로 돌아옴(`scene.js` 의 `applyView` · `zoomAt`, 단추는 feel.js). 값은 저장하지 않음.
+- **글꼴**: 사용자 선택 2026-12-26 「곧은 글꼴 (도현)」 — Do Hyeon + Bebas Neue(쉼표도 Bebas Neue, `--face` 맨 앞 Comma 를 지우지 말 것).
+
+- 2026-12-26 판 가운데 비우기: 주사위 조작은 판 가운데 활 모양 세기 막대 + 타원 단추(사용자 레퍼런스, `feel.css` 의 `#mid .gg`), 굴릴 차례에만 보임. 그래픽 품질(낮음 · 보통 · 높음)은 `localStorage cm.gfx`, 설정 창 줄은 `feel.js`, 그리기는 `scene.js` 의 `gfx` · `calm()`. 빠른 연출 설정과 별개.
+
+- 2026-12-26 판 가운데 = 사용자가 만든 나침반 바다 `board/center.webp`(원본 `crew-marble/assets/originals/center-compass-v1.png`), `scene.js` 의 `middle()` 이 판 그림의 세계지도 위에 깔음. 모서리 네 칸 이름은 `plaques()`.

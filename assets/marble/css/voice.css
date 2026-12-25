@@ -1,0 +1,16 @@
+/* CREW MARBLE 팀 음성 — 사람 판 옆 표시(.vc) · 음성 창(#vp) */
+.hp .vc, .vc-at .vc { --v: #8794a6; position: absolute; z-index: 4; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: var(--v); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 3px 7px #0c223f66; }
+.vc::before { content: ""; position: absolute; border-radius: 50%; } /* 누르는 넓이 48px, 화면 안쪽으로 넓힘 */
+.vc-at .vc { left: -8px; bottom: -8px; width: 30px; height: 30px; } .vc-at .vc::before { inset: -16px -16px -2px -2px; } .vc-at .vc svg { width: 18px; } /* 대기실: 얼굴 바깥쪽 아래 모서리 */
+.vc svg { position: relative; width: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.vc.is-on { --v: #23844f; } .vc.is-hear { --v: #3a7fc0; } .vc.is-mute { --v: #5d6472; } .vc.is-cut { --v: #c4452f; } .vc.is-busy { --v: #b97f14; }
+.vc__w { display: none; gap: 2.5px; align-items: center; height: 17px; position: relative; } .vc__w i { width: 3.5px; height: 100%; border-radius: 3px; background: #fff; animation: vcw .5s ease-in-out infinite alternate; } .vc__w i:nth-child(2) { animation-delay: -.3s; } .vc__w i:nth-child(3) { animation-delay: -.15s; }
+.vc.is-talk svg { display: none; } .vc.is-talk .vc__w { display: flex; }
+@keyframes vcw { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+#vp { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 10px calc(var(--sr, 0px) + 10px) 10px calc(var(--sl, 0px) + 10px); background: #0c223f73; }
+.vp { width: min(24em, 100%); text-align: left; overflow: auto; } .vp header { display: flex; align-items: center; justify-content: space-between; } .vp p { line-height: 1.55; text-wrap: pretty; word-break: keep-all; }
+.vp__x { width: 44px; height: 44px; margin: -8px -10px -8px 0; font-size: 1.7em; line-height: 1; color: #5b6f8a; }
+.vp__s { font-weight: 600; color: #40607f; } .vp__s.is-on { color: #23844f; } .vp__s.is-fail, .vp__s.is-re { color: #b23a2c; }
+.vp input[type="range"] { width: 11em; height: 34px; accent-color: #35a56f; } .vp__r { display: grid; gap: 8px; } .vc-set { min-height: 38px; } .vp .two { margin-top: .5em; }
+@media (max-height: 520px) { .vp { gap: .5em; } .vc svg { width: 16px; } .vc__w { height: 14px; gap: 2px; } .vc__w i { width: 3px; } }
+@media (prefers-reduced-motion: reduce) { .vc__w i { animation: none; } }

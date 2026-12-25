@@ -1,0 +1,65 @@
+/* CREW MARBLE — 마감 층(2026-12-25 「힉스필드 안 써도 되게 디자인 개선」). marble.css 다음에 읽음. 배치는 그대로 두고 하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습만 덮음. 그림 파일을 쓰지 않음 */
+:root { --navy: #17325a; --gold2: #f5c445; }
+
+/* 하늘: 위는 짙은 파랑, 아래로 밝아지는 구름 위. 해는 왼쪽 위(미니어처의 빛 방향) */
+body { background: radial-gradient(60% 46% at 16% 0, #fff7d2 0, #fff7d200 70%), radial-gradient(120% 70% at 50% 108%, #fdf3df 0, #cfeaf7 34%, #cfeaf700 70%), linear-gradient(#3f8fd9 0, #6eb4e9 34%, #a9d9f3 68%, #dff2fa 100%); }
+body::before { inset: -6% -60% -6% -10%; opacity: .95; animation: sky 120s linear infinite alternate; will-change: transform;
+  background: radial-gradient(9% 5% at 8% 20%, #fff 0, #fff0 72%), radial-gradient(6% 3.4% at 13% 23%, #fff 0, #fff0 72%), radial-gradient(11% 5% at 46% 9%, #ffffffd0 0, #fff0 72%), radial-gradient(7% 4% at 52% 12%, #fff 0, #fff0 72%), radial-gradient(10% 5% at 86% 30%, #fff 0, #fff0 72%), radial-gradient(7% 3.6% at 80% 33%, #ffffffd8 0, #fff0 72%), radial-gradient(13% 6% at 28% 86%, #fff 0, #fff0 72%), radial-gradient(9% 5% at 36% 90%, #fff 0, #fff0 72%), radial-gradient(14% 7% at 70% 94%, #fff 0, #fff0 72%), radial-gradient(8% 4% at 62% 78%, #ffffffb0 0, #fff0 72%); }
+@keyframes sky { to { transform: translateX(-22%); } }
+body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.78) saturate(.9); }
+
+/* 단추 */
+.bt { border-radius: 14px; font-weight: 700; background: linear-gradient(#fff, #f6efdd); box-shadow: inset 0 0 0 1.5px #d6c69c, inset 0 2px 0 #fff, 0 3px 0 #c9b88c, 0 6px 12px #0c223f1f; }
+.bt--go { background: linear-gradient(#ffe48f, #f6b72f 62%, #eda21a); box-shadow: inset 0 0 0 1.5px #c98a12, inset 0 2px 0 #fff5cc, 0 4px 0 #a96d0c, 0 8px 16px #0c223f33; color: #452b00; text-shadow: 0 1px 0 #ffe9a8; }
+.bt:active { transform: translateY(3px); box-shadow: inset 0 0 0 1.5px #c9b88c, 0 0 0 #0000; }
+.ib { background: radial-gradient(circle at 35% 28%, #fff, #f3e7c6); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--gold), 0 5px 12px #0c223f40; }
+
+
+
+#log p { background: #17325acc; color: #fff; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+/* 판 가운데: 차례 리본 · 주사위 단추 */
+.tn { position: relative; text-shadow: 0 1px 2px #0c223f66; box-shadow: 0 0 0 2.5px #fff, 0 6px 14px #0c223f55, inset 0 -.25em .4em #0c223f2e, inset 0 .12em 0 #ffffff55; }
+.roll { display: flex; align-items: center; gap: .5em; padding: .5em 1.5em .5em 1.15em; background: linear-gradient(#fff0a8, #ffcf44 45%, #f2a51c); box-shadow: inset 0 0 0 2px #c98a12, inset 0 .14em 0 2px #fff7d3, 0 6px 0 #a96d0c, 0 0 0 4px #fff, 0 14px 26px #0c223f66; text-shadow: 0 1px 0 #ffeeb0; }
+.roll::before { content: ""; width: 1.05em; height: 1.05em; border-radius: .24em; flex: none; rotate: -12deg; background: radial-gradient(circle at 28% 28%, #d1503f 0 .1em, #0000 .11em), radial-gradient(circle at 50% 50%, #d1503f 0 .1em, #0000 .11em), radial-gradient(circle at 72% 72%, #d1503f 0 .1em, #0000 .11em), linear-gradient(#fff, #f1e6cb); box-shadow: 0 0 0 1.5px #a96d0c, 0 .12em 0 1.5px #a96d0c; }
+@keyframes breathe { 50% { box-shadow: inset 0 0 0 2px #c98a12, inset 0 .14em 0 2px #fff7d3, 0 6px 0 #a96d0c, 0 0 0 4px #fff, 0 0 0 13px #ffd76650, 0 14px 26px #0c223f66; } }
+.roll:active { transform: translateY(5px); box-shadow: inset 0 0 0 2px #c98a12, 0 1px 0 #a96d0c, 0 0 0 4px #fff; animation: none; }
+.sum { color: #fff7d6; -webkit-text-stroke: .17em var(--navy); filter: drop-shadow(0 .07em 0 var(--gold)) drop-shadow(0 .14em .12em #0c223f66); }
+#bar { background: linear-gradient(#fffef8, #fbf0d4); box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--gold), 0 14px 30px #0c223f66; border-radius: 20px; }
+.ban { font-size: clamp(24px, 6vh, 54px); padding: .5em 1em .6em; background: linear-gradient(90deg, #0000, color-mix(in srgb, var(--c) 92%, #000) 20% 80%, #0000); border-block: 3px solid #ffffffb0; text-shadow: 0 .06em 0 #0c223f66, 0 .1em .3em #0c223f66; }
+#say { background: linear-gradient(#21447a, var(--navy)); box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; }
+
+/* 창: 어두운 무대 + 금테 */
+#layer { background: radial-gradient(circle at 50% 46%, #17325a59 0, #0b1d3ab8 100%); }
+.deed, .cs, .set, .end, .st { box-shadow: 0 0 0 3px #fff8e2, 0 0 0 5.5px var(--gold), 0 0 0 7px #8f5a0566, 0 30px 70px #050f22a6; }
+.deed { --h: min(560px, 100vh - 36px); background: linear-gradient(#fffef9, #fbf2da); } .cs, .set, .end { max-height: calc(100vh - 36px); }
+.deed h2 { color: var(--navy); letter-spacing: -.01em; }
+.cs h2, .set h2, .st h2 { color: var(--navy); }
+
+/* 승리 화면 */
+#layer.is-end { background: radial-gradient(circle at 50% 30%, #2b5a9c 0, #0b1d3a 75%); overflow: hidden; }
+#layer.is-end::before { content: ""; position: absolute; left: 50%; top: 30%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(#ffe9a81f 0 7deg, #0000 7deg 15deg); -webkit-mask: radial-gradient(#000 0, #0000 46%); mask: radial-gradient(#000 0, #0000 46%); animation: spin 80s linear infinite; }
+#layer > .fete { position: absolute; top: -4%; left: calc(var(--x) * 1%); width: 9px; height: 15px; border-radius: 2px; background: var(--k); animation: fall calc(3.2s + var(--d) * .4s) calc(var(--d) * -1s) linear infinite; pointer-events: none; }
+.end { position: relative; width: min(35em, 100%); gap: .7em; padding-top: 1.1em; background: linear-gradient(#fffef9, #fbf0d4); overflow: visible; }
+.end__r div { background: #fff; box-shadow: inset 0 0 0 1.5px #e3d8b8; padding: .25em 1em; } .end__r .is-win { background: linear-gradient(#fff3c2, #ffe08a); box-shadow: inset 0 0 0 2.5px var(--gold); } .end__r em { font-weight: 700; color: #8a7a55; } .end__r .is-win em { color: #a96d0c; } .end__r i { box-shadow: 0 0 0 2.5px var(--c); } .end__r span { font-weight: 700; color: var(--navy); }
+
+/* 첫 화면 */
+#home { background: radial-gradient(circle at 50% 42%, #17325a14 0, #0b1d3a9e 100%); }
+.hm { position: relative; gap: 1.2em; } .hm__k { font-weight: 700; letter-spacing: .5em; margin-right: -.5em; color: #ffe9a8; text-shadow: 0 2px 6px #050f22; font-size: clamp(11px, 2.1vh, 17px); }
+.logo { position: relative; filter: drop-shadow(0 .055em 0 var(--gold2)) drop-shadow(0 .1em 0 #8f5a05) drop-shadow(0 .2em .22em #050f2299); animation: bob 5s ease-in-out infinite; } @keyframes bob { 50% { translate: 0 -1.2%; } }
+.hm nav { padding: 14px; border-radius: 22px; background: #fffdf6e6; box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--gold), 0 20px 44px #050f2299; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); } .hm nav .bt { min-height: 52px; }
+.hm__p { color: #e6f1fb; text-shadow: 0 1px 4px #050f22; } .hm__b { color: #fff; font-weight: 600; text-shadow: 0 1px 4px #050f22; }
+.boot b { color: #fff; text-shadow: 0 1px 4px #050f22; } .boot i { height: 10px; box-shadow: 0 0 0 2px #fff, 0 4px 10px #050f2266; }
+#turnme { background: linear-gradient(#3f8fd9, #a9d9f3); color: #fff; }
+
+@media (max-height: 520px) { .end__r { gap: 3px; } .end__r div { padding-block: 0; } .end__r i { width: 2.1em; height: 2.1em; } .hm nav { padding: 9px; } .hm nav .bt { min-height: 44px; } }
+
+/* 새 규칙의 조작 조각(rules.css 가 뒤에 읽히므로 #hud · #layer 를 붙여 덮음) */
+#layer .cs--rs { position: relative; overflow: visible; padding-top: 5em; margin-top: 5em; background: linear-gradient(#e6f6fb 0, #fffef9 42%, #fbf0d4); }
+#layer .cs--rs img { position: absolute; left: 50%; top: -15.2em; width: 20em; max-width: none; margin: 0 0 0 -10em; filter: drop-shadow(0 10px 10px #050f2259); animation: bob 4s ease-in-out infinite; pointer-events: none; }
+#layer .cs--rs header small { display: inline-block; padding: .15em .9em; border-radius: 99px; background: #1f9bb5; color: #fff; }
+#layer .rs .bt { min-height: 58px; }
+
+#home .nm .kd.is-com { background: linear-gradient(#21447a, var(--navy)); color: #ffe9a8; }
+@media (max-height: 520px) { #layer .cs--rs { padding-top: 3.2em; margin-top: 2.6em; } #layer .cs--rs img { width: 13em; margin-left: -6.5em; top: -10.6em; } #layer .rs .bt { min-height: 48px; } #hud .gg { gap: .45em; } }
+

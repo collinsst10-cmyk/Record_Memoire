@@ -1,0 +1,64 @@
+// CREW MARBLE 캐릭터 · 인기 여행지 · 마카오 시험 — node scripts/test-marble-crew.js
+const A = require("assert"), D = "../assets/marble/js/";
+const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), G = require(D + "engine.js"), DI = require(D + "dice.js"), CH = require(D + "characters.js"), HOT = require(D + "hot.js"), BOT = require(D + "bot.js"); BOT.strict = true;
+let n = 0; const ok = (name, f) => { f(); n++; };
+const seq = (...v) => () => (v.length ? v.shift() : .01), dice = (...v) => seq(...v.map((x) => (x - .5) / 6)), NOW = 1000;
+const game = (chars, o = {}) => { const s = G.create(Object.assign({ players: chars.map((char, i) => ({ name: "P" + i, char })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.hot = { t: [], next: 1e9 }; return s; };
+const go = (s, m, r) => G.apply(s, G.actor(s), m, { rnd: r || G.rng(1), now: NOW });
+const at = (s, id, r) => { s.players[s.turn].pos = (B.at[id] - 3 + 40) % 40; return go(s, { k: "roll" }, r || dice(1, 2)); };
+const put = (s, seat, id, lv = 0) => { s.own[B.at[id]] = { o: seat, lv }; }, i = (id) => B.at[id];
+
+ok("레벨은 바퀴차로, 최대 4 · 능력 값", () => {
+  A.deepEqual([1, 2, 3, 4, 5, 9].map(CH.level), [1, 2, 3, 4, 4, 4]);
+  ["architect", "investor"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.traveler.grow, [.20, .24, .28, .32]); A.deepEqual(CH.CHARS.strategist.grow, [.03, .05, .07, .09]);
+  A.equal(CH.show("strategist", 4), "+9%p"); A.equal(CH.show("architect", 2), "−12%"); A.equal(CH.show("investor", 3), "+14%"); A.equal(game([null, "없는것"]).players[1].char, null);
+});
+ok("투자자 월급 표 · 마친 바퀴의 월급 → 레벨 → 해금 순서 · 한 번만", () => {
+  const s = game(["investor", "architect"]); A.deepEqual([2, 3, 4, 5, 6, 9].map((l) => { const w = G.salaryOf(s, 0, l); return w.base + w.extra; }), [330, 448, 684, 928, 1160, 1160]);
+  A.deepEqual(G.salaryOf(s, 1, 5), { base: 800, extra: 0 });
+  const x = at(s, "start"); A.equal(x.players[0].cash, 1830); const k = x.log.map((e) => e.k).filter((v) => ["level", "salary", "unlock"].includes(v)); A.deepEqual(k, ["salary", "level", "unlock"]); A.equal(x.log.find((e) => e.k === "salary").extra, 30);
+  let y = game(["investor", "architect"]); y.players[0].laps = 3; y = at(y, "start"); A.ok(!y.log.some((e) => e.k === "level")); A.equal(y.players[0].cash, 2428); // 최대 레벨 뒤에는 오르지 않음
+});
+ok("건축가: 건설비만 할인(땅값 · 인수 제외), 통행료 · 단계는 그대로", () => {
+  let s = game(["architect", "investor"]); s.players[0].laps = 3; s = at(s, "new-york"); const q = s.pend.lv; A.deepEqual(q.map((x) => x.cost), [600, 600 + 252, 600 + 504, 600 + 1008, 600 + 1512]); A.equal(q[0].off, undefined); A.deepEqual([q[4].base, q[4].off], [2400, 288]);
+  A.equal(q[4].toll, 2100); s.players[0].cash = 5000; s = go(s, { k: "buy", lv: 2 }); const o = s.own[i("new-york")]; A.equal(o.paid, 1104); A.equal(s.players[0].cash, 5000 - 1104); A.equal(G.toll(s, i("new-york")), 600);
+  s.turn = 0; s.phase = "roll"; s = at(s, "new-york"); A.deepEqual(s.pend.lv.map((x) => x.cost), [504, 1008]); s = go(s, { k: "build", lv: 4 }); A.equal(s.own[i("new-york")].paid, 2112); // 차액에도 한 번만
+  s = game(["architect", "investor"]); put(s, 1, "paris", 1); s = at(s, "paris"); A.equal(s.pend.cost, 1035); s = game(["architect", "investor"]); s = at(s, "uyuni"); A.equal(s.pend.lv[0].cost, 250);
+});
+ok("여행가: 관광지 구매만 할인", () => {
+  const cost = (id, laps) => { const s = game(["traveler", "investor"]); s.players[0].laps = laps; return at(s, id).pend.lv[0].cost; };
+  A.deepEqual([0, 1, 2, 3, 7].map((l) => cost("disneyland", l)), [480, 456, 432, 408, 408]); A.equal(cost("uyuni", 0), 200); A.equal(cost("paris", 3), 460);
+  let s = at(game(["traveler", "investor"]), "uyuni"); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, i("uyuni")), 100); A.equal(s.own[i("uyuni")].paid, 200);
+});
+ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치), 바로 되팔아도 이익이 없음", () => {
+  let s = game(["architect", "investor"]); s.players[0].laps = 3; s.players[0].cash = 5000; s = go(at(s, "new-york"), { k: "buy", lv: 4 }); const t = i("new-york"); A.equal(G.worth(s, 0), 5000); A.equal(G.sellValue(s, t), 1056); A.equal(G.valueOf(s, t, "asset"), 2112);
+  s = game(["architect", "investor"]); s.players[0].laps = 1; s = go(at(s, "paris"), { k: "buy", lv: 2 }); const p = s.own[i("paris")].paid; A.equal(p, 460 + 460 - 55); s.players[1].cash = 5000; s = at(s, "paris"); A.equal(s.pend.cost, 1380); s = go(s, { k: "acquire" }); A.equal(s.own[i("paris")].paid, 1380); A.equal(s.own[i("paris")].o, 1);
+  Object.keys(CH.CHARS).forEach((c) => { for (let l = 0; l < 6; l++) G.TILES.filter((x) => P.buyable(x.id)).forEach((x) => { const g = game([c, null]); g.players[0].laps = l; g.players[0].cash = 1e5; const r = at(g, x.id); r.pend.lv.forEach((v) => { const z = go(r, { k: "buy", lv: v.lv }); A.ok(Number.isInteger(v.cost)); A.ok(G.sellValue(z, x.i) < v.cost); A.ok(G.acquireCost(z, x.i) >= v.cost); }); }); });
+});
+ok("전략가: 33 · 35 · 37 · 39% 보정, 리조트에는 적용하지 않음", () => {
+  const s = game(["strategist", "architect"]); A.deepEqual([0, 1, 2, 3, 8].map((l) => { s.players[0].laps = l; return G.control(s, 0); }), [.33, .35, .37, .39, .39]); A.equal(G.control(s, 1), .3);
+  A.equal((DI.odds(7, .41).sum[7] * 100).toFixed(2), "50.83"); A.equal((DI.odds(2, .41).double * 100).toFixed(1), "50.8");
+  const hit = (c) => { const g = game([c, null]); return go(g, { k: "roll", aim: 9 }, seq(.32, .2, .2, .2)).log.find((e) => e.k === "dice").hit; }; A.equal(hit("strategist"), true); A.equal(hit("architect"), false);
+  let q = game(["strategist", null]); q.players[0].laps = 3; q.players[0].pos = 10; q.players[0].rest = 1; q.phase = "ask"; q.pend = { k: "resort", fee: 300, nth: 1, ticket: false }; const r = G.rng(3); let dbl = 0; const N = 20000; for (let k = 0; k < N; k++) if (go(q, { k: "resort", how: "roll", aim: 2 }, r).log.some((e) => e.k === "checkout")) dbl++; A.ok(Math.abs(dbl / N - 1 / 6) < .01, dbl / N);
+});
+ok("인기 여행지: 시작할 때 일반 도시 3곳, 5라운드마다 한 번, 더블은 라운드가 아님", () => {
+  const seen = new Set(), r = G.rng(11); let same = 0; for (let k = 0; k < 3000; k++) { const s = G.create({ players: [{}, {}] }, r, NOW); A.equal(new Set(s.hot.t).size, 3); s.hot.t.forEach((t) => { A.equal(G.place(t).type, "city"); seen.add(t); }); const h = JSON.parse(JSON.stringify(s.hot)), x = HOT.turn(h, 6, [...G.TILES.filter((t) => t.type === "city").map((t) => t.i)], r); if (x.to.some((t) => x.from.includes(t))) same++; } A.equal(seen.size, 21); A.ok(Math.abs(same / 3000 - .386) < .04); // 직전 도시도 다시 뽑힐 수 있음
+  let s = game(["architect", "investor"]); s.hot = { t: [1], next: 6 }; const mv = () => { s.players[s.turn].pos = 7; s.phase = "roll"; s.pend = null; s = at(s, "resort"); s.players.forEach((p) => { p.rest = 0; }); s.phase = "roll"; s.pend = null; };
+  let c = 0, last = 0; for (let k = 0; k < 30; k++) { mv(); s.log.forEach((e) => { if (e.n > last) { last = e.n; if (e.k === "hot") { c++; A.equal((s.round - 1) % 5, 0); } } }); } A.equal(s.round, 16); A.equal(c, 3); A.equal(s.hot.next, 21);
+  s = game(["architect", "investor"]); s.hot = { t: [1], next: 2 }; s.turn = 1; s.players[1].pos = 7; const a = JSON.stringify(go(s, { k: "roll" }, G.rng(9)).hot), b = JSON.stringify(go(s, { k: "roll" }, G.rng(9)).hot); A.equal(a, b); // 같은 씨앗이면 같은 결과(서버 재시도)
+});
+ok("통행료: HOT 2 · +독점 3 · +올림픽 3 · 모두 4배, 랜드마크 · 주인 바뀜에도 유지", () => {
+  const s = game([null, null]), t = i("paris"), T = () => G.toll(s, t); put(s, 0, "paris"); A.equal(T(), 92); s.hot.t = [t]; A.equal(T(), 184); s.oly = [{ t, until: 0 }]; A.equal(T(), 276); put(s, 0, "london"); A.equal(T(), 368); s.oly = []; A.equal(T(), 276); A.deepEqual(G.effects(s, t).map((x) => x.k), ["mono", "hot"]);
+  put(s, 1, "paris", 4); A.equal(T(), 1610 * 2); s.hot.t.push(i("uyuni")); put(s, 0, "uyuni"); A.equal(G.toll(s, i("uyuni")), 100); // 관광지에는 붙지 않음
+});
+ok("마카오: 현금을 걸고 2 · 4 · 8배, 틀리면 잃고, 멈추면 받음", () => {
+  const s = at(game([null, null]), "casino"); A.deepEqual(s.pend, { k: "casino", bet: 30, step: 0, win: 0 }); A.equal(go(s, { k: "pass" }).players[0].cash, 1500);
+  let x = go(s, { k: "casino", pick: 0 }, seq(.9)); A.equal(x.players[0].cash, 1470); A.equal(x.turn, 1); x = go(s, { k: "casino", pick: 1 }, seq(.1)); A.equal(x.players[0].cash, 1470); A.equal(x.pend.win, 60); A.equal(go(x, { k: "pass" }).players[0].cash, 1530);
+  let y = go(x, { k: "casino", pick: 1 }, seq(.1)); A.equal(go(y, { k: "pass" }).players[0].cash, 1590); A.equal(go(y, { k: "casino", pick: 0 }, seq(.9)).players[0].cash, 1470); y = go(y, { k: "casino", pick: 1 }, seq(.1)); A.equal(y.players[0].cash, 1710); A.equal(y.turn, 1);
+  A.throws(() => go(s, { k: "casino" })); A.equal(G.fallback(s).k, "pass"); const z = game([null, null]); z.players[0].cash = 20; A.equal(at(z, "casino").turn, 1); [30, 40, 60, 80, 100, 100].forEach((b, l) => { const g = game([null, null]); g.players[0].laps = l; A.equal(at(g, "casino").pend.bet, b); });
+});
+ok("자리 채우기 · 컴퓨터는 같은 값만 봄", () => {
+  A.deepEqual(CH.fill(["traveler", "traveler"], G.rng(1)), ["traveler", "traveler"]); A.equal(new Set(CH.fill([null, null, null, null], G.rng(2))).size, 4);
+  for (let k = 0; k < 6; k++) { const r = G.rng(k), chars = CH.fill([null, null, null, null], r); let s = G.create({ players: chars.map((char, j) => ({ kind: "com", level: j % 2 ? "smart" : "normal", char })) }, r, NOW); const lv = [1, 1, 1, 1]; let t = 0; while (s.phase !== "end" && t++ < 4000) { const seat = G.actor(s); s = G.apply(s, seat, BOT.choose(s, seat, s.players[seat].level, "builder", r), { rnd: r, now: NOW + t * 9000 }); s.players.forEach((p, j) => { const v = G.levelOf(s, j); A.ok(v >= lv[j]); lv[j] = v; A.ok(p.cash >= 0 && Number.isInteger(p.cash)); }); A.equal(s.rnd, undefined); } A.equal(s.phase, "end"); }
+});
+console.log(`CREW MARBLE 캐릭터 시험 ${n}개 통과`);

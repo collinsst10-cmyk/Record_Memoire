@@ -1,0 +1,72 @@
+// 복사본 — 고치지 말 것. 원본: assets/marble/js/economy.js · node scripts/sync-marble.mjs
+/**
+ * CREW MARBLE — 경제 · 규칙 숫자를 모아 둔 곳 (단위: 만원)
+ * 확정값 · 초기 밸런스 적용안 · 미확정(TODO)을 나눠 적음. 도시마다 숫자를 따로 박지 않고 토지 가격 × 배율로만 계산
+ */
+(function (root) {
+  const X = {
+    // 표시: [확정] 사용자 결정 · [초기값] 시험 뒤 사용자 승인으로만 바꿈 · [미정] 판이 돌아가게 넣어 둔 임시 처리(docs/marble/RULES.md)
+    // ── [확정] 2026-12-25 통합 지시서 ──
+    // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
+    salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
+    salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴 = 300) | after: 새로 들어서는 바퀴의 월급(첫 월급 400)
+    resortFee: [50, 100, 200, 300, 300],
+    airFare: [20, 30, 40, 50, 50],
+    at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
+    startCash: 1500,                   // 초기 자금
+    levels: ["토지", "에어비앤비", "부티크 호텔", "그랜드 호텔", "랜드마크"],
+    levelsEn: ["LAND", "AIRBNB", "BOUTIQUE HOTEL", "GRAND HOTEL", "LANDMARK"],
+    unlockLap: [1, 1, 2, 3, 4],        // 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
+
+    // ── [초기값] ──
+    rounding: "round",                 // [미정] 소수점: round 반올림 | floor 내림 | ceil 올림 — 모든 금액이 이 한 곳을 따름
+    price: {
+      shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200,
+      tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300,
+      prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420,
+      paris: 460, london: 490, lucerne: 520, santorini: 560, "new-york": 600,
+      uyuni: 250, "grand-canyon": 350, jungfrau: 450, lofoten: 550,
+      ryokan: 300, "universal-studios": 400, disneyland: 600,
+    },
+    build: [0, .5, 1, 2, 3],           // 누적 건설비 = 토지 가격 × 배율
+    toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
+    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
+    // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
+    //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. swap: 도시 교환 뒤 취득원가 — land 땅을 따라감(사용자 확정 2026-12-26) | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
+    basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },
+    sellRate: .5,                      // 매각 대금 = 매각 기준가의 절반(은행 매각 · 강제 매각)
+    bankrupt: { toCreditor: true, sellFirst: true }, // [확정] 땅은 주인 없는 상태로, 남은 현금은 받을 사람에게. [미정] sellFirst: 남은 현금에 매각 대금을 넣을지
+
+    // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
+    monopoly: { rate: 2 },
+    hot: { count: 3, every: 5, rate: 2, repeat: true },   // [확정] 인기 여행지(hot.js): 도시 수 · 다시 뽑는 라운드 간격([초기값]) · 배율 · repeat 직전 도시도 다시 뽑힐 수 있음
+    x2: { rate: 2 },                                      // 지금은 붙이는 카드가 없음(s.x2 는 늘 비어 있음)
+    olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
+    tollStack: "add", tollCap: 4,
+
+    nature: { toll: { uyuni: 100, "grand-canyon": 140, jungfrau: 180, lofoten: 220 }, growth: [1, 1.8, 3] },        // 같은 사람이 가진 곳 수에 따라 · 4곳이면 관광지 독점 승리
+    premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {}, resetOnSell: false }, // [미정] resetOnSell: 팔리거나 파산하면 방문 수를 0으로 할지 · 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
+
+    // 리조트: 도착하면 턴 끝(확정). 내 차례마다 요금 · 탈출권 · 더블(보통 주사위) 중 하나, 3턴 머물면 무료
+    //   [미정] freeOn: next 세 번 실패한 다음 차례에 무료로 출발 | third 세 번째 실패한 그 자리에서 그 눈만큼 출발 · doubleAgain: 더블로 나온 뒤 한 번 더 굴릴지
+    resort: { maxTurns: 3, freeOn: "next", doubleAgain: false },
+    airport: { allowStay: true },                         // 도착하면 턴 끝, 다음 차례에 출국(확정). [미정] allowStay: 안 타고 주사위를 굴려도 되는지
+    tax: { rate: .1 },                                    // [확정] 보관금이 없으면 보유 현금의 10% 를 내서 보관, 있으면 전액 환급
+    // [확정] 마카오: 내 현금을 걸고 두 등불 가운데 불이 켜질 쪽을 맞힘. 단계마다 성공 확률 chance, 최대 3번, 맞히면 건 돈의 mult 배를 받고 멈추거나 이어서 도전, 틀리면 건 돈을 잃음
+    macau: { chance: .5, mult: [2, 4, 8], stake: [30, 40, 60, 80, 100] }, // [초기값] stake: 바퀴차별 거는 돈
+    dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
+
+    turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
+    // 2대2 팀전(team.js). [확정] 지원 · 방어 방식, [초기값] aidUses 한 사람이 경기에서 지원할 수 있는 횟수 · aidMax 한 번의 최대 금액 · answerSeconds 부탁에 답할 시간 · guardCards 팀원 대신 쓸 수 있는 방어카드
+    team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
+    win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
+    // [확정] 캐릭터 능력(characters.js): 레벨마다의 값. 최대 레벨 = 칸 수
+    grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.03, .05, .07, .09] },
+    danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
+    modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
+    mode: "STANDARD",
+    players: { min: 2, max: 4 },
+  };
+  if (typeof module === "object" && module.exports) module.exports = X;
+  (root.CM = root.CM || {}).economy = X;
+})(typeof globalThis !== "undefined" ? globalThis : this);

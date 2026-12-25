@@ -37,6 +37,57 @@
           }
         }
       }
+    },
+    "marble": {
+      "cfg": { "$ver": { ".read": "auth != null", ".write": false } },
+      "log": { "$uid": { ".read": "auth != null && auth.uid == $uid", ".write": false, ".indexOn": ["at"] } },
+      "admin": { "reports": { ".indexOn": ["at"] } },
+      "rooms": {
+        ".indexOn": ["at"],
+        "$code": { ".write": false, "w": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
+      },
+      "team": {
+        "$code": {
+          "$side": {
+            "voice": {
+              ".read": "auth != null && root.child('marble/rooms/' + $code + '/v/' + auth.uid).val() == $side",
+              "$uid": {
+                ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('marble/rooms/' + $code + '/v/' + auth.uid).val() == $side)",
+                ".validate": "newData.hasChildren(['sid', 'mic', 'at'])",
+                "sid": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                "mic": { ".validate": "newData.isBoolean()" },
+                "at": { ".validate": "newData.isNumber()" },
+                "again": { ".validate": "newData.isNumber()" },
+                "sig": {
+                  ".validate": "newData.hasChildren(['to', 't', 'n', 'sdp'])",
+                  "to": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                  "t": { ".validate": "newData.val() == 'offer' || newData.val() == 'answer'" },
+                  "n": { ".validate": "newData.isNumber()" },
+                  "sdp": { ".validate": "newData.isString() && newData.val().length < 12000" },
+                  "$other": { ".validate": false }
+                },
+                "$other": { ".validate": false }
+              }
+            },
+            "sig": {
+              ".read": "auth != null && root.child('marble/rooms/' + $code + '/t/' + auth.uid).val() == $side",
+              "$uid": {
+                ".write": "auth != null && auth.uid == $uid && root.child('marble/rooms/' + $code + '/t/' + auth.uid).val() == $side && newData.exists() && (!data.exists() || now - data.child('at').val() > 1500)",
+                ".validate": "newData.hasChildren(['k', 'at'])",
+                "k": { ".validate": "newData.isString() && newData.val().matches(/^(fund|guard|buy|mono|danger|nice)$/)" },
+                "at": { ".validate": "newData.val() == now" },
+                "$other": { ".validate": false }
+              }
+            }
+          }
+        }
+      },
+      "on": {
+        "$code": {
+          ".read": "auth != null && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true",
+          "$uid": { ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true)", ".validate": "newData.val() == true" }
+        }
+      }
     }
   }
 }

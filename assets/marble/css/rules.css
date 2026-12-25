@@ -1,0 +1,11 @@
+/* CREW MARBLE — 새 규칙의 조작 조각(js/rules-ui.js): 주사위 게이지 · 보관금 이름표 · 리조트 창 · 컴퓨터 자리 */
+.gg { display: grid; justify-items: center; gap: .7em; pointer-events: auto; }
+.gg .roll { touch-action: none; width: 5.6em; height: 5.6em; min-width: 0; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.gg .roll::before { content: none; } .gg .roll svg { width: 72%; overflow: visible; filter: drop-shadow(0 2px 0 #b0730f); } .gg .roll rect { fill: #fffdf6; } .gg .roll circle { fill: #24406b; }
+.gg__bar { width: 11em; height: 1em; padding: 3px; border-radius: 99px; background: #14294a; box-shadow: 0 0 0 2px #fff, 0 4px 12px #0c223f55; opacity: .55; transition: opacity .15s; }
+.gg__bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); min-width: .7em; border-radius: 99px; background: linear-gradient(90deg, #5fd0ff, #6fe08a 35%, #ffd84a 68%, #ff6a4a) 0 / 11em 100%; }
+.gg.is-hold .gg__bar { opacity: 1; } .gg.is-hold .roll { animation: none; transform: translateY(3px) scale(.96); }
+.rs { display: flex; gap: 8px; } .rs .bt { flex: 1; padding-inline: .6em; } .cs--rs:has([data-m="restCard"]) { width: min(38em, 100%); }
+.nm .kd { flex: none; min-height: 34px; padding: 0 .8em; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1.5px #cdbf9b; font-size: .86em; font-weight: 600; } .nm .kd.is-com { background: #24406b; color: #fff; box-shadow: none; }
+button.nm.is-empty { width: 100%; justify-content: center; }
+.end__r .sty { margin-left: .2em; color: #5e7088; font-weight: 600; }
