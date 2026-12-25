@@ -5,21 +5,23 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=3";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=4";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   const READY = new Set([
-    ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/lofoten/mini","attractions/grand-canyon/mini",
+    ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/uyuni/mini","attractions/lofoten/mini","attractions/grand-canyon/mini",
+    // 소유권 카드 그림 28장(컷신에도 씀)
+    ...("attractions/disneyland attractions/grand-canyon attractions/jungfrau attractions/lofoten attractions/ryokan attractions/universal-studios attractions/uyuni cities/amsterdam cities/athens cities/barcelona cities/berlin cities/dubai cities/istanbul cities/kyoto cities/london cities/lucerne cities/new-york cities/osaka cities/paris cities/prague cities/rome cities/santorini cities/shanghai cities/singapore cities/sydney cities/taipei cities/tokyo cities/vienna").split(" ").map((d) => d + "/card"),
   ]);
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
   // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에)
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
-  const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/uyuni", "attractions/ryokan"]);
+  const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/ryokan"]);
 
   // 건물 그림 묶음(나라별 건축 양식 · 주인 색 4벌, scripts/marble/models.py 에서 구움): buildings/{묶음}/{이름}-{자리}.webp. 도시를 다른 묶음으로 옮기려면 아래 한 줄만
   const BUILD_SETS = { asia: "shanghai taipei osaka kyoto tokyo", europe: "prague vienna berlin amsterdam paris london lucerne", medi: "istanbul athens rome barcelona santorini", modern: "singapore dubai sydney new-york" };
