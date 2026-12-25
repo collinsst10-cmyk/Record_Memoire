@@ -25,5 +25,5 @@ em.tm, .pl__b b em.tm { padding: .1em .5em; border-radius: 99px; background: var
 @media (max-height: 520px) { .ta { display: grid; grid-template-columns: 1fr 1.35fr; width: min(620px, 94vw); padding-bottom: 12px; } .ta header, .ta .two, .ta p, .ta .clk, .ta__c { grid-column: 1 / -1; } .ta header { padding: 8px 16px; } .ta__f { width: 42px; height: 42px; } .ta__m { align-self: center; } .ta__l { gap: 1px; margin: 6px 18px 8px 0; } .ta__c { padding: 8px 20px 0; } .ta__c .cf { max-height: 34vh; } .tt { margin: 0 0 4px; } }
 @media (prefers-reduced-motion: reduce) { .sb { animation: none; } }
 /* 좁은 자리: 설정 화면의 편은 줄 위쪽 가장자리에, 빚 갚기 단추 셋은 글자만큼 */
-.nm > em.tm { position: absolute; top: -9px; right: 12px; } .nm:has(> em.tm) { position: relative; }
-#bar .two:has(> :nth-child(3)) { display: flex; gap: 8px; } #bar .two:has(> :nth-child(3)) .bt { flex: 1 1 auto; padding-inline: 14px; white-space: nowrap; }
+.nm > em.tm { position: absolute; top: -11px; right: 12px; } .nm > .tmb { position: absolute; top: -21px; right: 4px; min-height: 0; padding: 10px 8px 12px; } .nm > .tmb em::after { content: " ⇄"; } .nm:has(> em.tm, > .tmb) { position: relative; }
+#bar:has(.two > :nth-child(3)) { max-width: min(94vw, 560px); width: max-content; } #bar .two:has(> :nth-child(3)) { display: flex; gap: 8px; } #bar .two:has(> :nth-child(3)) .bt { flex: 1 1 auto; padding-inline: 14px; white-space: nowrap; }

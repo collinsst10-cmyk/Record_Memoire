@@ -257,7 +257,7 @@
     try { net = await CM.net.online({ code, name: nm, opt: { mode: last.mode }, onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("tick", .5); }, onLost: (t) => { sigOn = false; TU.stop(); toast(t); gen++; running = false; net = null; room = null; S = D = null; clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { toast(e.message); if (e.code === "noroom" || e.code === "started") CM.net.forget(); menu(); }
   }
   function onRoom(r, h) {
-    room = r; here = h; if (!net) return; if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } picking = false; if (D && !running) drawPlates(); return; }
+    room = r; here = h; if (!net) return; if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
     if (S) { gen++; running = false; S = D = null; clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); }
     if (sigOn) { sigOn = false; TU.stop(); }
     if (picking) return; const host = net.host, n = r.seats.filter(Boolean).length;
