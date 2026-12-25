@@ -92,20 +92,25 @@
     }
     const BSPAN = [0, 1.05, 1.15, 1.2];
     const money = (n) => (n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 2 : 0).replace(/0+$/, "").replace(/\.$/, "") + "억" : n.toLocaleString("ko-KR") + "만");
+    // 칸 바닥에 눕힌 글자: 판에 인쇄한 것처럼 칸의 방향 · 기울기를 따라감(화면에 띄운 이름표가 아님). 단위 1 = 판의 1/100칸
+    function plane(q, t, al, aw, draw) {
+      const [ox, oy] = pt(...at(t, al, aw)), [ax, ay] = pt(...at(t, al + 1, aw)), [bx, by] = pt(...at(t, al, aw + 1)); let xx = ax - ox, xy = ay - oy, yx = bx - ox, yy = by - oy;
+      if (xx < 0) { xx = -xx; xy = -xy; } if (xx * yy - xy * yx < 0) { yx = -yx; yy = -yy; } // 글자가 왼쪽에서 오른쪽으로, 뒤집히지 않게
+      q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
+    }
     function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], big = U >= 46, own = P.buyable(t.id) && o, x2 = view && t.i in view.x2; let fs = Math.max(9, Math.min(15, U * .2)) * (t.corner ? 1.1 : 1);
-      const [x, y0] = pt(...at(t, 0, t.corner ? -.78 : -.66)), words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b";
-      q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; q.font = font(fs, 700);
-      if (!big && !t.corner) { // 작은 화면: 이웃 이름표와 겹치지 않게 한 줄(주인 색 바탕 + 통행료)
-        const f = Math.max(8, U * .27), nm = p.short || words, txt = own ? nm + " " + money(G.toll(view, t.i)).replace("만", "") : nm; q.font = font(f, 700); const w = Math.min(q.measureText(txt).width, U * 2.1), full = w + (x2 ? f * 1.5 : 0), l = x - full / 2;
-        if (own) { q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, y0, full + f * .8, f * 1.35); q.fill(); q.strokeStyle = "#ffffffc0"; q.lineWidth = .8; q.stroke(); } else { q.strokeStyle = edge; q.lineWidth = f * .3; q.strokeText(txt, l + w / 2, y0, w); }
-        q.fillStyle = "#fff"; q.fillText(txt, l + w / 2, y0 + .5, w); if (x2) { q.fillStyle = "#e0342f"; pill(q, l + w + f * .85, y0, f * 1.55, f * 1.15); q.fill(); q.fillStyle = "#fff"; q.font = font(f * .92, 800); q.fillText("×2", l + w + f * .85, y0 + .5); } return;
-      }
-      const nw = q.measureText(words).width, room = U * (t.corner ? 2.2 : 1.42); if (nw > room) fs = Math.max(8.5, fs * room / nw); q.font = font(fs, 700); const w0 = q.measureText(words).width, y = own ? y0 - fs * .55 : y0;
-      q.strokeStyle = edge; q.lineWidth = fs * .32; q.strokeText(words, x, y); q.fillStyle = "#fff"; q.fillText(words, x, y);
-      let ew = 0;
-      if (own) { const f2 = fs * (big ? .95 : 1), txt = money(G.toll(view, t.i)); q.font = font(f2, 700); const w = q.measureText(txt).width + f2 * .9, yy = y + fs * 1.18; q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, x, yy, w, f2 * 1.35); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1; q.stroke(); q.fillStyle = "#fff"; q.fillText(txt, x, yy + .5); }
-      if (x2) { const f = fs * .92, bx = x + w0 / 2 + f * .75, by = y - f * .75; q.font = font(f, 800); q.fillStyle = "#d4403e"; pill(q, bx, by, f * 1.9, f * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by + .5); }
+      const p = P.get(t.id), o = view && view.own[t.i], own = P.buyable(t.id) && o, x2 = view && t.i in view.x2, e = DEEP / 2 - .05;
+      const words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : t.id === "casino" ? "마카오" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b", room = (t.corner ? DEEP : 1) * 100 - 10;
+      const text = (q, s, y, px, fill, line) => { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; if (line) { q.strokeStyle = line; q.lineWidth = px * .3; q.strokeText(s, 0, y); } q.fillStyle = fill; q.fillText(s, 0, y); };
+      const fit = (s, max) => Math.min(max, room / Math.max(1, [...s].length) * 1.02);
+      // 이름: 색 띠 위(가까운 쪽 가장자리). 길면 두 줄, 주인이 있으면 한 줄로 줄이고 아래에 통행료
+      let a = words, b = ""; if ([...words].length > 4 && !t.corner) { const cs = [...(words.includes(" ") ? words : words)], sp = words.indexOf(" "), k = sp > 0 ? sp : Math.ceil(cs.length / 2); a = cs.slice(0, k).join("").trim(); b = cs.slice(k).join("").trim(); }
+      const f1 = b ? Math.min(fit(a, 25), fit(b, 25)) : fit(a, t.corner ? 44 : 36), line = p.group ? edge : "#24406b";
+      if (b) { const [p0, p1, p2] = [[0, 0], [1, 0], [0, 1]].map(([u, v]) => pt(...at(t, u, v))), xs = p1[0] < p0[0] ? -1 : 1, flip = (xs * (p1[0] - p0[0])) * (p2[1] - p0[1]) - (xs * (p1[1] - p0[1])) * (p2[0] - p0[0]) < 0, [r1, r2] = flip ? [.39, .14] : [.14, .39]; // 뒤집힌 면은 줄 순서를 바꿔야 위에서 아래로 읽힘
+        plane(q, t, 0, -e + r1, (q) => text(q, a, 0, f1, "#fff", line)); plane(q, t, 0, -e + r2, (q) => text(q, b, 0, f1, "#fff", line)); }
+      else plane(q, t, 0, -e + .26, (q) => text(q, a, 1, f1, "#fff", line));
+      if (own) plane(q, t, 0, -e + .74, (q) => { const m = money(G.toll(view, t.i)), fm = fit(m, 27), w = Math.min(room + 4, [...m].length * fm * .7 + fm); q.fillStyle = shadeOf(A.SEATS[o.o].color); pill(q, 0, 0, w, fm * 1.3); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 2.5; q.stroke(); text(q, m, 1, fm, "#fff"); });
+      if (x2) { const fs = Math.max(8, Math.min(13, U * .19)), [bx, by] = pt(...at(t, 0, e - .2), .25); q.font = font(fs, 800); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#d4403e"; pill(q, bx, by - fs * .6, fs * 1.9, fs * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by - fs * .6 + .5); }
     }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
