@@ -1,0 +1,27 @@
+/**
+ * CREW MARBLE — 컴퓨터 상대의 판단 가중치만 모아 둔 곳 (판단 방법은 bot.js). 모두 [초기값]
+ * 난이도(얼마나 잘 따지나)와 성향(무엇을 좋아하나)은 따로. 돈 · 주사위 확률 · 규칙은 사람과 똑같고 여기서도 바꾸지 않음
+ */
+(function (root) {
+  const X = {
+    LEVELS: {
+      // laps 내다보는 바퀴 수 · noise 점수 흔들림 · risk 파산 위험 · win 내 독점 · deny 상대 독점 방해 · slip 게이지를 놓치는 비율(한 칸 옆) — 사람처럼 늘 정확하지는 않음
+      normal: { name: "NORMAL", laps: 2.2, noise: .16, reserve: .9, win: .55, deny: .3, acquire: .75, slip: .5, smart: false },
+      smart: { name: "SMART", laps: 3.4, noise: 0, risk: 1.1, win: 1, deny: .9, acquire: 1, slip: .3, smart: true },
+    },
+    STYLES: {
+      builder: { name: "개발형", en: "DEVELOPER", build: 1.3, sight: 1, mono: 1, risk: .85, spend: 1 },
+      investor: { name: "투자형", en: "INVESTOR", build: 1.05, sight: 1, mono: 1, risk: 1.35, spend: 1.1, late: 1.25 }, // spend: 3바퀴차까지 돈을 아낌 · late: 4바퀴차부터 투자
+      tourist: { name: "관광형", en: "TRAVELER", build: .95, sight: 1.45, mono: .9, risk: 1, spend: 1 },
+      monopolist: { name: "독점형", en: "MONOPOLIST", build: 1, sight: 1, mono: 1.5, risk: 1, spend: 1 },
+    },
+    // 승리까지 남은 칸 수마다의 값(만원) — 0칸이면 바로 이김
+    near: [9000, 1600, 600, 260, 110, 45, 15],
+    visit: 1 / 7,          // 한 바퀴에 어떤 칸에 설 확률(주사위 두 개 평균 7칸)
+    asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
+    square: { chance: 60, resort: -70, airport: 130, start: 0 }, // 특수 칸에 서는 값의 어림(만원)
+    again: 90,             // 더블로 한 번 더 굴리는 값의 어림
+  };
+  if (typeof module === "object" && module.exports) module.exports = X;
+  (root.CM = root.CM || {}).com = X;
+})(typeof globalThis !== "undefined" ? globalThis : this);

@@ -6,16 +6,20 @@
  *   쓰기 = 수 하나에 서버 트랜잭션 한 번(말 위치 · 연출은 보내지 않음), 접속 표시는 들어올 때 한 번 · 나갈 때 한 번
  */
 (function (root) {
-  const CM = root.CM, G = CM.engine, KEY = "cm.local", ROOM = "cm.room", SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";
+  const CM = root.CM, G = CM.engine, B = CM.bot, KEY = "cm.local", ROOM = "cm.room", SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
-  function saved() { const s = read(KEY); return s && s.v === 2 && s.phase !== "end" ? s : null; }
+  function saved() { const s = read(KEY); return s && s.v === 3 && s.phase !== "end" ? s : null; }
   function local(o) {
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, rounds: o.rounds, win: o.win, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, deck: CM.config.deck }, G.rng(seed()), Date.now());
+    if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
+    // 컴퓨터 성향은 상태와 따로 보관하고, 끝나면 s.styles 로 공개
+    const sk = read(KEY + ".styles"), styles = sk && sk.id === s.id ? sk.v : B.styles(s.players.length, G.rng(seed())); localStorage.setItem(KEY + ".styles", JSON.stringify({ id: s.id, v: styles }));
+    const step = (seat, m) => { s = G.apply(s, seat, m, { rnd: G.rng(seed()), now: Date.now() }); if (s.phase === "end") s.styles = styles; keep(); o.onState(s, null); };
     const keep = () => localStorage.setItem(KEY, JSON.stringify(s)); keep();
     setTimeout(() => o.onState(s, null), 0);
-    return { mine: null, now: () => Date.now(), async send(m) { s = G.apply(s, m.k === "quit" ? m.seat : G.actor(s), m, { rnd: G.rng(seed()), now: Date.now() }); keep(); o.onState(s, null); }, leave() { }, close() { } };
+    return { mine: null, now: () => Date.now(), async send(m) { step(m.k === "quit" ? m.seat : G.actor(s), m); }, async com() { const k = G.actor(s); if (G.isCom(s)) step(k, B.choose(s, k, s.players[k].level, styles[k], G.rng(seed()))); }, leave() { }, close() { } };
   }
 
   let boot = null;

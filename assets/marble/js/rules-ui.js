@@ -1,0 +1,43 @@
+/**
+ * CREW MARBLE — 새 규칙의 조작 조각: 주사위 게이지 · 남은 시간 · 국세청 보관금 · 리조트 창 · 컴퓨터 자리 · 끝난 뒤 성향
+ * 규칙은 여기 없음(engine.js). app.js 가 부르고, 모양은 css/rules.css
+ */
+(function (root) {
+  const CM = root.CM, G = CM.engine, E = CM.economy, W = CM.com, M = CM.money, P = CM.places;
+  const MODES = { QUICK: "20분", STANDARD: "40분", LONG: "60분", UNLIMITED: "제한 없음" }, SWEEP = 1500; // 게이지가 2에서 12까지 갔다가 돌아오는 시간(ms)
+  const LEVELS = ["human", "normal", "smart"], levelName = (k) => (k === "human" ? "사람" : W.LEVELS[k].name);
+
+  /* 주사위 게이지: 누르는 동안 2~12 를 오가고, 놓은 자리가 목표. 짧게 톡 누르면 목표 없이 보통 주사위 */
+  const gaugeHtml = (c) => `<div class="gg" style="--c:${c}"><div class="gg__m" aria-hidden="true">${Array.from({ length: 11 }, (_, k) => `<i data-n="${k + 2}">${k + 2}</i>`).join("")}</div><button class="roll">꾹 눌러 굴리기</button></div>`;
+  function gauge(el, done) {
+    const b = el.querySelector(".roll"), cells = [...el.querySelectorAll("[data-n]")]; let t0 = 0, raf = 0, aim = null, over = false;
+    const paint = () => { const u = ((performance.now() - t0) % SWEEP) / SWEEP, v = u < .5 ? u * 2 : 2 - u * 2; aim = 2 + Math.min(10, Math.floor(v * 11)); cells.forEach((c) => c.classList.toggle("is-on", +c.dataset.n === aim)); raf = requestAnimationFrame(paint); };
+    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) b.setPointerCapture(e.pointerId); el.classList.add("is-hold"); paint(); };
+    const up = () => { if (!t0 || over) return; cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; off(); done(tap ? null : aim); };
+    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; el.classList.remove("is-hold"); cells.forEach((c) => c.classList.remove("is-on")); };
+    const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && document.getElementById("layer").hidden && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(); } };
+    const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
+    b.addEventListener("pointerdown", down); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", cancel); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
+    b.addEventListener("click", (e) => { if (e.detail === 0 && !t0 && !over) { over = true; off(); done(null); } }); // 화면 읽기 도구의 누르기
+    return () => { cancelAnimationFrame(raf); over = true; off(); };
+  }
+
+  function clock(s, now) { // 머리의 남은 시간
+    if (!s.limit) return `${s.round}라운드`; if (s.last || s.phase === "end") return "마지막 라운드";
+    const v = Math.max(0, Math.ceil((s.limit - now) / 1000)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`;
+  }
+  // 국세청 칸 위의 보관금 이름표
+  let tag = null; function pot(scene, s) {
+    if (!tag) { tag = document.createElement("div"); tag.id = "pot"; document.getElementById("hud").prepend(tag); }
+    tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y + "px"; tag.innerHTML = `<small>연말정산 환급금</small>${M(s.pot)}`;
+  }
+  function resort(s, q, img) {
+    const p = s.players[s.turn], left = E.resort.maxTurns - q.nth;
+    return `<article class="cs cs--rs"><img src="${img}" alt=""><header><small>리조트 ${q.nth}번째 차례</small><h2>어떻게 나갈까요?</h2></header><div class="rs"><button class="bt" data-m="restRoll">더블에 도전<small>${left > 0 ? `${left + 1}번 안에 못 나가면 무료` : "이번에 못 나가면 다음 차례에 무료"}</small></button><button class="bt bt--go" data-m="restPay" ${p.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발<small>바로 주사위를 굴려요</small></button>${q.ticket ? `<button class="bt bt--go" data-m="restCard">탈출권 쓰기<small>무료로 출발</small></button>` : ""}</div></article>`;
+  }
+  // 끝난 뒤 컴퓨터 성향 공개
+  const style = (s, styles, k) => (styles && styles[k] && s.players[k].kind === "com" ? `<small class="sty">${W.LEVELS[s.players[k].level].name} · ${W.STYLES[styles[k]].name}</small>` : "");
+  const badge = (p) => (p.kind === "com" ? `<em class="com">${W.LEVELS[p.level].name}</em>` : "");
+  const next = (k) => LEVELS[(LEVELS.indexOf(k) + 1) % LEVELS.length];
+  CM.rulesUI = { MODES, gaugeHtml, gauge, clock, pot, resort, style, badge, next, levelName };
+})(globalThis);

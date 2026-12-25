@@ -1,19 +1,24 @@
 // 복사본 — 고치지 말 것. 원본: assets/marble/js/victory.js · node scripts/sync-marble.mjs
 /**
- * CREW MARBLE — 승리 조건. TODO: 독점 승리의 정확한 기준은 미확정이라 기본은 꺼 둠(방 만들 때 시험용으로 켤 수 있음)
- * 새 조건 = RULES 에 하나. check(s, h, cfg) → 이긴 편(team) 번호 또는 null
- *   h: { sides(살아 있는 편 목록), ownedBy(편, 칸 조건) → 가진 칸 수, tiles, groups(편) → 독점한 색 그룹 수, worth(편) }
+ * CREW MARBLE — 승리 조건 (2026-12-25 통합 지시서로 확정 · 모든 모드에서 늘 켜짐). 건물 단계는 보지 않음
+ * 새 조건 = RULES 에 하나. check(s, h, cfg) → 이긴 편 번호 · 공동 승리면 편 번호 목록 · 아직이면 null. 위에서부터 봄
+ *   h: { sides(살아 있는 편 — 지금 차례인 편이 먼저), owner(칸) → 편, tiles, groups(편) → 독점한 색 그룹 수, worth · cash · marks(랜드마크 수) · tilesOf(칸 수) (편) }
+ * [미정] 팀전에서 컬러 독점은 한 사람이 모은 그룹만, 라인 · 관광지는 같은 편을 합쳐 셈
  */
 (function (root) {
+  const BUY = ["city", "nature", "premium"];
+  const holds = (h, t, a) => a.length > 0 && a.every((x) => h.owner(x.i) === t);
   const RULES = {
-    bankrupt: { name: "상대 모두 파산", on: true, fixed: true, check: (s, h) => (h.sides.length === 1 ? h.sides[0] : null) },
-    color: { name: "컬러 독점", on: false, cfg: { groups: 3 }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
-    line: { name: "라인 독점", on: false, cfg: { types: ["city", "nature", "premium"] }, // 한 면의 살 수 있는 칸을 모두
-      check: (s, h, c) => h.sides.find((t) => [0, 1, 2, 3].some((side) => { const a = h.tiles.filter((x) => x.side === side && c.types.includes(x.type)); return a.length && a.every((x) => h.owner(x.i) === t); })) ?? null },
-    tour: { name: "관광지 독점", on: false, cfg: { types: ["nature"] },
-      check: (s, h, c) => h.sides.find((t) => h.tiles.filter((x) => c.types.includes(x.type)).every((x) => h.owner(x.i) === t)) ?? null },
-    rounds: { name: "제한 라운드 뒤 자산 비교", on: true, fixed: true,
-      check: (s, h) => { if (!s.opt.rounds || s.round <= s.opt.rounds) return null; return h.sides.slice().sort((a, b) => h.worth(b) - h.worth(a))[0]; } },
+    bankrupt: { name: "마지막 생존", check: (s, h) => (h.sides.length === 1 ? h.sides[0] : null) },
+    color: { name: "컬러 독점", cfg: { groups: 3 }, check: (s, h, c) => h.sides.find((t) => h.groups(t) >= c.groups) ?? null },
+    tour: { name: "관광지 독점", check: (s, h) => h.sides.find((t) => holds(h, t, h.tiles.filter((x) => x.type === "nature"))) ?? null },
+    line: { name: "라인 독점", check: (s, h) => h.sides.find((t) => [0, 1, 2, 3].some((side) => holds(h, t, h.tiles.filter((x) => x.side === side && BUY.includes(x.type))))) ?? null },
+    asset: { name: "자산 승리", // 시간이 끝난 라운드 뒤: 총자산 → 현금 → 랜드마크 수 → 소유 지역 수 → 공동 승리
+      check(s, h) {
+        if (!s.over) return null; let a = h.sides.slice();
+        for (const f of [h.worth, h.cash, h.marks, h.tilesOf]) { const top = Math.max(...a.map(f)); a = a.filter((t) => f(t) === top); }
+        return a;
+      } },
   };
   const X = { RULES };
   if (typeof module === "object" && module.exports) module.exports = X;

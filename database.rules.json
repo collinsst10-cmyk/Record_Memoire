@@ -41,7 +41,7 @@
     "marble": {
       "rooms": {
         ".indexOn": ["at"],
-        "$code": { ".read": "auth != null && (!data.exists() || data.child('m/' + auth.uid).val() == true)", ".write": false }
+        "$code": { ".write": false, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
       },
       "on": {
         "$code": {

@@ -40,8 +40,8 @@
     resort: { type: "resort", name: "리조트", en: "RESORT", mark: "고급 휴양지" },
     olympics: { type: "olympics", name: "올림픽", en: "OLYMPICS", mark: "경기장과 성화" },
     airport: { type: "airport", name: "인천국제공항", en: "AIRPORT", mark: "세계로 가는 비행기" },
-    casino: { type: "casino", name: "카지노", en: "CASINO", mark: "무료 주사위 놀이" },
-    tax: { type: "tax", name: "국세청", en: "TAX", mark: "보유 자산 세금" },
+    casino: { type: "casino", name: "마카오", en: "MACAU", mark: "황금빛 야경의 도시" },
+    tax: { type: "tax", name: "국세청", en: "TAX", mark: "세금과 연말정산" },
     chance: { type: "chance", name: "찬스카드", en: "CHANCE", mark: "무슨 일이 생길까" },
   };
   const get = (id) => { const p = PLACES[id]; return BRAND_SAFE && p.safe ? Object.assign({}, p, p.safe) : p; };
