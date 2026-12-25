@@ -153,7 +153,7 @@
       if (lv === 4) { const r = U * .62; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = "#e8b93c"; q.lineWidth = U * .06; q.shadowColor = "#ffd65a"; q.shadowBlur = (8 + 5 * Math.sin(now / 500)) * dpr; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.restore(); }
       if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
-      else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy }); }
+      else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } const fu = falling && falling.t === t ? (now - falling.t0) / falling.ms : 1; stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy, z: fu < 1 ? 7 * (1 - Math.max(0, fu) * Math.max(0, fu)) : 0 }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
       if (view) {
@@ -184,7 +184,7 @@
       q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py + R * .035, R * .2, R * .085, 0, 0, 7); q.fill();
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
       const [, ry] = pt(v.x, v.y, v.z || 0); q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1, U * .03); q.globalAlpha = v.alpha == null ? 1 : v.alpha; q.beginPath(); q.ellipse(px, ry + R * .018, R * .205, R * .085, 0, 0, 7); q.fill(); q.stroke(); q.globalAlpha = 1; // 자리 색 고리(같은 캐릭터를 골라도 구분됨)
-      const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5), sy: 1 + st, alpha: v.alpha }); // 뛸 때 살짝 길어짐
+      const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
@@ -195,6 +195,23 @@
       q.fillStyle = "#fff"; for (let i = 0; i < 54; i++) { const tw = Math.sin(now / 620 + i * 2.4); if (tw < .15) continue; const [x, y] = pt((seeded(i, 1) - .5) * INNER * 1.9 + Math.sin(now / 5000 + i) * .08, (seeded(i, 2) - .5) * INNER * 1.9), w = U * (.07 + seeded(i, 3) * .1) * tw; q.globalAlpha = (tw - .15) * .75; q.beginPath(); q.ellipse(x, y, w, Math.max(.6, U * .012), 0, 0, 7); q.fill(); }
       q.restore(); q.globalAlpha = 1;
     }
+    // 도착한 칸: 바닥이 눌렸다가 올라오며 금빛 테두리가 번짐
+    const pressed = {}, TILE = (q, t, out = 0) => quad(q, t, -t.w / 2 - out, t.w / 2 + out, -DEEP / 2 - out, DEEP / 2 + out);
+    function drawPress(q, t, now) {
+      const u = (now - pressed[t.i]) / 620; if (u >= 1) return void delete pressed[t.i]; if (u < 0) return;
+      const d = U * .13 * (u < .16 ? u / .16 : Math.pow(1 - (u - .16) / .84, 2) * Math.cos((u - .16) * 7)), al = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+      q.save(); TILE(q, t, -.02); q.save(); q.clip(); q.fillStyle = "#16304f"; q.fill(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(base, 0, Math.round(d * dpr)); q.restore(); q.globalAlpha = al * .5; q.fillStyle = "#ffe27a"; q.fill();
+      q.globalAlpha = 1 - u; q.strokeStyle = "#ffcf33"; q.lineWidth = U * .09 * (1 - u) + 1; TILE(q, t, u * .55); q.stroke(); q.restore();
+    }
+    // 랜드마크가 하늘에서 내려와 놓임: 내려오는 빛기둥 + 그림자, 놓인 뒤 번지는 충격 고리
+    let falling = null;
+    function drawFall(q, now) {
+      const u = (now - falling.t0) / falling.ms, t = falling.t, [x, y] = pt(...miniAt(t)); if (u >= 2.6) { falling = null; return; }
+      const a = u < 1 ? Math.min(1, u * 2) : Math.max(0, 1 - (u - 1) / 1.6), w = U * (1.05 + .1 * Math.sin(now / 90)), gr = q.createLinearGradient(0, y - U * 9, 0, y); gr.addColorStop(0, "rgba(255,240,180,0)"); gr.addColorStop(1, "rgba(255,228,130,.85)");
+      q.save(); q.globalAlpha = a; q.fillStyle = gr; q.beginPath(); q.moveTo(x - w * .7, y - U * 9); q.lineTo(x + w * .7, y - U * 9); q.lineTo(x + w, y); q.ellipse(x, y, w, w * SY, 0, 0, Math.PI); q.closePath(); q.fill(); q.restore();
+      if (u > 1) { const v = (u - 1) / 1.6; [0, .22].forEach((z) => { const r = Math.max(0, v - z); if (!r) return; q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = Math.max(0, 1 - r * 1.3); q.strokeStyle = z ? "#fff" : "#ffd54a"; q.lineWidth = U * .16 * (1 - r); q.beginPath(); q.arc(0, 0, U * (.8 + r * 3.4), 0, 7); q.stroke(); q.restore(); }); }
+    }
+    async function landmark(i) { falling = { t: T[i], t0: performance.now(), ms: 460 / speed }; dirty = true; await tween(460, () => {}); if (falling) falling.t0 = Math.min(falling.t0, performance.now() - falling.ms); const [x, y] = pt(...miniAt(T[i])); puff(x, y, "#f3e6cc", 16, 1.9); burst(x, y - U * .5, "#ffd54a", 24); }
     function frame(now) {
       raf = 0; const busy = anims.size || floats.length || bits.length;
       if (!busy && !dirty && now - last < 40) return ask(); last = now;
@@ -202,6 +219,7 @@
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
       sea(g, now); if (view && view.phase !== "end") drawDeck(g);
+      Object.keys(pressed).forEach((i) => drawPress(g, T[i], now)); if (falling) drawFall(g, now, 0);
       if (picks) T.forEach((t) => { // 고를 수 있는 칸은 환하게, 나머지는 어둡게
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
@@ -221,17 +239,24 @@
     function ask() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
     document.addEventListener("visibilitychange", ask);
     // t: 0 → 1. 배속(speed)을 따름. 화면이 숨으면 바로 끝까지
-    function tween(ms, f) { return new Promise((ok) => { if (still) ms = Math.min(ms, 120); const d = ms / speed; let t0 = null; const end = () => { anims.delete(a); clearTimeout(tm); f(1); ok(); }; const a = (now) => { if (t0 == null) t0 = now; const u = Math.min(1, (now - t0) / d); if (u >= 1) end(); else f(u); }; const tm = setTimeout(end, d + 400); anims.add(a); ask(); }); }
+    let rushing = false; const ends = new Set(); // rush: 화면을 눌러 넘길 때 지금 움직임을 모두 끝까지(stage.js)
+    function tween(ms, f) { if (rushing) { f(1); ask(); return Promise.resolve(); } return new Promise((ok) => { if (still) ms = Math.min(ms, 120); const d = ms / speed; let t0 = null; const end = () => { anims.delete(a); ends.delete(end); clearTimeout(tm); f(1); ok(); }; const a = (now) => { if (t0 == null) t0 = now; const u = Math.min(1, (now - t0) / d); if (u >= 1) end(); else f(u); }; const tm = setTimeout(end, d + 400); anims.add(a); ends.add(end); ask(); }); }
+    function rush(v) { rushing = v; if (v) [...ends].forEach((f) => f()); }
 
     /* ---------- 말 ---------- */
     const SPOT = [[-.27, .5], [.27, .5], [-.27, .02], [.27, .02]]; // 이름 띠(칸 안쪽)를 밟지 않게 바깥쪽 두 줄
     function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) { view = s; deckN = deckOf(s); tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
+    // 한 칸 = 웅크림(앞 착지의 눌림이 펴짐) → 뛰기 → 착지. 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌. v.sq 1 = 가장 눌린 모습
     async function hop(k, from, steps, onStep) {
-      const v = tokens[k]; v.moving = true; const ms = steps > 8 ? 170 : 215;
-      for (let n = 1; n <= steps; n++) { const i = (from + n) % 40, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); await tween(ms, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * .42; }); v.z = 0; puff(...pt(v.x, v.y), "#fff", 3, .45); onStep && onStep(i); }
-      v.moving = false; ask();
+      const v = tokens[k]; v.moving = true; const ms = steps > 8 ? 180 : 215;
+      for (let n = 1; n <= steps; n++) {
+        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0);
+        await tween(ms * slow, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; });
+        v.z = 0; v.sq = 1; if (!rushing) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .45 : .8); onStep && onStep(i, left);
+      }
+      tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, to); v.moving = true; await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
     async function fly(k, to) { // 비행기를 타고 목적지로
@@ -265,23 +290,33 @@
 
     /* ---------- 주사위 ---------- */
     function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
-    function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${.32 - d.h * .05})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * (.34 - d.h * .03), s * .17, 0, 0, 7); g.fill(); dieAt(d.f, d.x, d.y - d.h * U, s); }); }
-    async function dice(d) {
-      const c = pt(0, 0), from = [cx, cy + U * 3.4]; let i0 = Math.floor(Math.random() * 24), i1 = i0 + 9;
-      const to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]];
-      await tween(1000, (u) => { diceAt = d.map((v, k) => { const e = 1 - Math.pow(1 - u, 2.2), b = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 2.4, f = u > .93 ? v - 1 : 6 + Math.floor((k ? i1 : i0) + u * (1.6 - u) * 40) % 24; return { x: from[0] + (to[k][0] - from[0]) * e, y: from[1] + (to[k][1] - from[1]) * e, h: b, f }; }); });
-      await tween(420, () => {});
+    function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${Math.max(.08, .32 - d.h * .07)})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * Math.max(.16, .34 - d.h * .03), s * Math.max(.08, .17 - d.h * .015), 0, 0, 7); g.fill(); g.save(); g.translate(d.x, d.y - d.h * U); if (d.r) g.rotate(d.r); const q = d.q || 0; g.translate(0, s * .3); g.scale(1 + q * .14, 1 - q * .18); g.translate(0, -s * .3); dieAt(d.f, 0, 0, s); g.restore(); }); }
+    // 떠올랐다가 떨어져 두 번 튀고 멈춤. from = 던지는 자리(화면 px), onHit(몇 번째 닿음 0~2, 주사위) = 소리 · 흔들림
+    const FLY = [[0, 430, 2.7, 0, .74], [430, 710, 1.15, .74, .94], [710, 880, .36, .94, 1]]; // 시작, 끝 ms, 높이, 자리 시작 → 끝
+    async function dice(d, o = {}) {
+      const c = pt(0, 0), a = o.from ? [c[0] + (o.from[0] - c[0]) * .8, c[1] + (o.from[1] - c[1]) * .8] : [cx, cy + U * 3.4], to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]], i0 = d.map(() => Math.floor(Math.random() * 24)), way = d.map(() => (Math.random() < .5 ? -1 : 1)), n = d.map(() => 0);
+      await tween(1200, (u) => {
+        diceAt = d.map((v, k) => {
+          const t = Math.max(0, u * 1200 - k * 75), s = FLY.find((x) => t < x[1]); while (n[k] < 3 && t >= FLY[n[k]][1]) { const h = n[k]++; if (!rushing || (h === 2 && !k)) { if (!rushing) puff(to[k][0], to[k][1] + U * .55, "#fff", 5 - h, .9 - h * .25); o.onHit && o.onHit(h, k); } }
+          if (!s) { const w = Math.max(0, 1 - (t - 880) / 240); return { x: to[k][0], y: to[k][1], h: 0, f: v - 1, r: way[k] * .2 * w * w * Math.cos((t - 880) / 34), q: w * w * .7 }; } // 멈춘 뒤 살짝 기우뚱
+          const m = (t - s[0]) / (s[1] - s[0]), e = s[3] + (s[4] - s[3]) * (s[0] ? m : 1 - Math.pow(1 - m, 1.5)); return { x: a[0] + (to[k][0] - a[0]) * e, y: a[1] + (to[k][1] - a[1]) * e, h: Math.sin(m * Math.PI) * s[2] + (s[0] ? 0 : (1 - m) * .8), f: 6 + Math.floor(i0[k] + 34 * (1 - Math.pow(1 - t / 880, 1.8))) % 24, q: s[0] && m < .25 ? 1 - m * 4 : 0 };
+        });
+      });
     }
+    function ring(x, y, col = "#ffd54a", r = 1.6) { push(560, (q, u) => { q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = 1 - u; q.strokeStyle = col; q.lineWidth = U * .13 * (1 - u) + 1; q.beginPath(); q.arc(0, 0, U * r * (.5 + u * .8), 0, 7); q.stroke(); q.restore(); }); }
     const clearDice = () => { diceAt = null; ask(); };
 
     /* ---------- 효과 ---------- */
     const push = (ms, draw, delay = 0) => { if (still) return; bits.push({ t0: performance.now() + delay, ms: ms, draw }); ask(); };
     function puff(x, y, col, n = 6, sz = 1) { if (gfx === "low") n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const a = Math.random() * 7, r = U * (.1 + Math.random() * .2) * sz; push(520, (q, u) => { q.globalAlpha = (1 - u) * .8; q.fillStyle = col; q.beginPath(); q.arc(x + Math.cos(a) * r * 2 * u, y + Math.sin(a) * r * u, r * (.5 + u * .6), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
     function burst(x, y, col = "#ffd54a", n = 16) { if (gfx === "low") n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * .3, r = U * (.7 + Math.random() * .8), s = U * (.05 + Math.random() * .06), c = i % 3 ? col : "#fff"; push(720, (q, u) => { const e = 1 - Math.pow(1 - u, 3); q.globalAlpha = 1 - u * u; q.fillStyle = c; q.beginPath(); q.arc(x + Math.cos(a) * r * e, y + Math.sin(a) * r * e * .8 + u * u * U * .4, s * (1 - u * .5), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
-    function coins(x0, y0, x1, y1, n = 9) { // 금화가 줄지어 날아감
-      for (let i = 0; i < n; i++) { const ox = (Math.random() - .5) * U * .7, oy = (Math.random() - .5) * U * .4, r = Math.max(6, U * .13), hh = U * (1 + Math.random()); push(720 / speed, (q, u) => { const e = ease(u), x = x0 + ox * (1 - e) + (x1 - x0) * e, y = y0 + oy * (1 - e) + (y1 - y0) * e - Math.sin(u * Math.PI) * hh, w = Math.abs(Math.cos(u * 9 + i)) * .75 + .25; q.fillStyle = "#c78a17"; q.beginPath(); q.ellipse(x, y + r * .14, r * w, r, 0, 0, 7); q.fill(); q.fillStyle = "#ffd04a"; q.beginPath(); q.ellipse(x, y, r * w, r, 0, 0, 7); q.fill(); q.strokeStyle = "#fff0b0"; q.lineWidth = 1.2; q.beginPath(); q.ellipse(x, y, r * w * .68, r * .68, 0, 0, 7); q.stroke(); }, i * 45 / speed); }
-      return new Promise((ok) => setTimeout(ok, (still ? 60 : 720 + n * 45) / speed));
+    // 금화가 줄지어 날아감. 첫 금화가 닿는 순간 끝난 것으로 알려 줌(그때 숫자를 바꿈), 나머지는 이어서 도착
+    function coins(x0, y0, x1, y1, n = 9, ms = 620) {
+      if (rushing) return Promise.resolve();
+      for (let i = 0; i < n; i++) { const ox = (Math.random() - .5) * U * .7, oy = (Math.random() - .5) * U * .4, r = Math.max(6, U * .13), hh = U * (1 + Math.random()); let hit = false; push(ms / speed, (q, u) => { if (u > .92 && !hit) { hit = true; if (i % 3 === 0) spark(x1, y1); } const e = ease(u), x = x0 + ox * (1 - e) + (x1 - x0) * e, y = y0 + oy * (1 - e) + (y1 - y0) * e - Math.sin(u * Math.PI) * hh, w = Math.abs(Math.cos(u * 9 + i)) * .75 + .25; q.fillStyle = "#c78a17"; q.beginPath(); q.ellipse(x, y + r * .14, r * w, r, 0, 0, 7); q.fill(); q.fillStyle = "#ffd04a"; q.beginPath(); q.ellipse(x, y, r * w, r, 0, 0, 7); q.fill(); q.strokeStyle = "#fff0b0"; q.lineWidth = 1.2; q.beginPath(); q.ellipse(x, y, r * w * .68, r * .68, 0, 0, 7); q.stroke(); }, i * 38 / speed); }
+      return tween(ms, () => {});
     }
+    function spark(x, y) { for (let i = 0; i < 5; i++) { const a = Math.random() * 7, r = U * (.4 + Math.random() * .5); push(300, (q, u) => { q.globalAlpha = 1 - u; q.fillStyle = "#fff3b0"; q.beginPath(); q.arc(x + Math.cos(a) * r * u, y + Math.sin(a) * r * u, U * .05 * (1 - u) + 1, 0, 7); q.fill(); q.globalAlpha = 1; }); } }
     function fireworks(i) { const [x, y] = tileXY(i); ["#ff6b5e", "#ffd54a", "#5fc7ff", "#8be07a"].forEach((c, k) => setTimeout(() => burst(x + (seeded(k, 1) - .5) * U * 2.4, y - U * (1.2 + seeded(k, 2) * 1.3), c, 20), k * 190)); }
     function glow(list) { list.forEach((i, n) => push(1500, (q, u) => { const t = T[i]; q.save(); q.globalAlpha = Math.sin(u * Math.PI); q.fillStyle = "#ffe27a"; quad(q, t, -t.w / 2 + .02, t.w / 2 - .02, -DEEP / 2 + .02, DEEP / 2 - .02); q.globalCompositeOperation = "soft-light"; q.fill(); q.globalCompositeOperation = "source-over"; q.strokeStyle = "#ffcf33"; q.shadowColor = "#ffcf33"; q.shadowBlur = 18 * dpr; q.lineWidth = 4; q.stroke(); q.restore(); }, n * 130)); }
     function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color, size: Math.max(15, U * .42), t0: performance.now() + delay }); ask(); }
@@ -323,7 +358,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, drawCard, restack, dice, clearDice, ring, landmark, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };

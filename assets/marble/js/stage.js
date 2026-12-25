@@ -1,0 +1,81 @@
+/**
+ * CREW MARBLE — 무대: 화면 전환(구름) · 큰 순간 세 단계 · 눌러서 넘기기 · 첫 로딩
+ *   작게(1초 안쪽)  scene.js 의 효과만. 판은 그대로
+ *   중간(1.5초쯤)   look(칸으로 다가감) · star(현황판을 비춤) + title
+ *   크게(2~3초)     big(판을 어둡게 덮는 한 장면): 독점 · 파산 · 승리 직전
+ * 규칙 · 상태는 모름. 부르는 것은 app.js, 모양은 css/stage.css. 연출 설정(모두 · 짧게 · 끄기)은 app.js 가 mode 에 넣음
+ */
+(function (root) {
+  const CM = root.CM, D = document, cv = D.getElementById("board"), hud = D.getElementById("hud"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  const X = { mode: () => "all", scene: null }, off = () => still.matches || X.mode() === "off", add = (cls, html = "", at = D.body) => { const e = D.createElement("div"); e.className = cls; e.innerHTML = html; at.append(e); return e; };
+
+  /* ---------- 기다림 · 넘기기 ---------- */
+  // 연출이 도는 동안 판이나 빈 곳을 누르면 지금 일어난 일 하나를 바로 끝까지. 다음 일은 다시 보통 빠르기
+  let rush = false, live = false; const waits = new Set();
+  X.wait = (ms) => new Promise((ok) => { if (rush) return ok(); const end = () => { clearTimeout(t); waits.delete(end); ok(); }, t = setTimeout(end, ms); waits.add(end); });
+  X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
+  X.next = (on) => { live = on; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look"))) X.skip(); });
+
+  /* ---------- 구름 지나기 ----------
+     구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */
+  const SKY = [[0, -8, 62, 78], [1, 40, 70, 74], [2, 58, -6, 70], [0, 66, 38, 60], [1, -22, 18, 66], [2, 16, 28, 82], [0, 24, -16, 58]]; // 그림, 왼쪽 vw, 위 vh, 너비 vw
+  let going = null;
+  function through(swap, dir = "down") {
+    if (going) return going.then(() => through(swap, dir));
+    return (going = pass(swap, dir).finally(() => { going = null; }));
+  }
+  const nap = (ms) => new Promise((k) => setTimeout(k, ms));
+  async function pass(swap, dir) {
+    if (D.hidden) return void (await swap());
+    if (off()) { const f = add("fog"); f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: "both" }); await nap(140); await swap(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); await nap(120); setTimeout(() => f.remove(), 100); return; }
+    const up = dir === "up", k = X.mode() === "short" ? .7 : 1, IN = 520 * k, OUT = 760 * k;
+    const w = add("sky", "<i></i>" + SKY.map(([n, x, y, s]) => `<img src="effects/cloud-${n}.webp" alt="" style="left:${x}vw;top:${y}vh;width:${s}vw">`).join("")), fog = w.firstChild, cl = [...w.querySelectorAll("img")];
+    if (CM.sound) CM.sound.play("fly", .45, up ? 1.1 : .85);
+    const from = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .5}vw, -130vh) scale(1.15)` : `translate(${dx * 1.7 + Math.sign(dx || 1) * 40}vw, ${dy * .8 + 60}vh) scale(.7)`; };
+    const to = (i) => { const [, x, y, s] = SKY[i], dx = x + s / 2 - 50, dy = y + 20 - 50; return up ? `translate(${dx * .6}vw, 135vh) scale(1.25)` : `translate(${dx * 2.4 + Math.sign(dx || 1) * 45}vw, ${dy * 1.5}vh) scale(2.1)`; };
+    cl.forEach((c, i) => c.animate([{ transform: from(i), opacity: .5 }, { transform: "none", opacity: 1 }], { duration: IN - i * 22, delay: i * 22, easing: "cubic-bezier(.3, .1, .3, 1)", fill: "both" }));
+    fog.animate([{ opacity: 0 }, { opacity: .25, offset: .45 }, { opacity: 1 }], { duration: IN, fill: "both" });
+    await nap(IN + 20); await swap(); await nap(60);
+    cl.forEach((c, i) => c.animate([{ transform: "none", opacity: 1 }, { transform: to(i), opacity: up ? 1 : 0 }], { duration: OUT - 60 + i * 10, easing: "cubic-bezier(.5, 0, .75, .5)", fill: "both" }));
+    fog.animate([{ opacity: 1 }, { opacity: .3, offset: .45 }, { opacity: 0 }], { duration: OUT * .8, fill: "both" }); w.style.pointerEvents = "none";
+    const see = D.getElementById("layer"), hero = up && !see.hidden ? see.querySelector(".vic") : cv; // 내려가면 판이 다가오고, 올라가면 승리 화면이 자리 잡음
+    if (hero) hero.animate(up ? [{ scale: 1.14, translate: "0 -5%" }, { scale: 1, translate: "0 0" }] : [{ scale: .74 }, { scale: 1 }], { duration: OUT + 200, easing: "cubic-bezier(.15, .75, .25, 1)" });
+    await nap(OUT - 160 * k); setTimeout(() => w.remove(), 220);
+  }
+
+  /* ---------- 중간: 칸 · 현황판으로 시선 ---------- */
+  function shake(px) { if (!still.matches && px > .5) cv.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? px * .35 * v : 0}px ${px * v}px` })), { duration: 250, easing: "ease-out" }); }
+  // 칸(x, y)으로 다가가며 둘레를 어둡게. 돌려받은 함수를 부르면 원래대로
+  function look(x, y, o = {}) {
+    if (off()) return () => {}; const e = D.createElement("div"); e.className = "look"; e.style.cssText = `--x:${x}px;--y:${y}px;--r:${o.r || 160}px;--al:${o.dark || .6}`; cv.after(e); D.body.classList.add("is-look");
+    const z = o.zoom || 1.35, tx = (innerWidth / 2 - x) * .45, ty = (innerHeight * .52 - y) * .55; cv.style.transformOrigin = `${x}px ${y}px`; cv.style.transform = `translate(${tx}px, ${ty}px) scale(${z})`; e.style.setProperty("--tx", tx + "px"); e.style.setProperty("--ty", ty + "px");
+    let done = false; return () => { if (done) return; done = true; e.classList.add("is-out"); cv.style.transform = ""; D.body.classList.remove("is-look"); setTimeout(() => e.remove(), 320); };
+  }
+  function star(k, ms = 1500, tag = "") { // 현황판 하나를 비춤(기다리지 않아도 됨)
+    const p = hud.querySelector(`#plates [data-k="${k}"]`); if (!p || off()) return X.wait(200); const r = p.getBoundingClientRect(), dim = D.createElement("div"); dim.className = "look look--p"; cv.after(dim);
+    const b = add("star", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
+    const end = () => { dim.classList.add("is-out"); b.classList.add("is-out"); setTimeout(() => { dim.remove(); b.remove(); }, 320); }; return X.wait(ms).then(end);
+  }
+  function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
+
+  /* ---------- 크게: 한 장면 ---------- */
+  // o = { kind: mono | broke | win, color, small, title, line, who: 전신 그림, cards: [그림], ms }
+  async function big(o) {
+    const k = X.mode() === "short" ? .5 : 1, el = add(`big is-${o.kind}`, `<i class="big__ray"></i>${o.who ? `<img class="big__who" src="${o.who}" alt="">` : ""}${o.cards && o.cards.length ? `<div class="big__cards" style="--n:${o.cards.length}">${o.cards.map((c, i) => `<figure style="--i:${i}"><img src="${c.src}"${c.mini ? ' class="is-mini"' : ""} alt=""><figcaption>${c.name}</figcaption></figure>`).join("")}</div>` : ""}${o.kind === "broke" ? Array.from({ length: 12 }, (_, i) => `<i class="big__c" style="--x:${8 + (i * 37) % 62}%;--d:${(i * 7) % 9 / 12}s;--r:${(i * 83) % 360}deg"></i>`).join("") : ""}<div class="big__t"><small>${o.small || ""}</small><b>${o.title}</b>${o.line ? `<span>${o.line}</span>` : ""}</div>`);
+    el.style.setProperty("--c", o.color); if (CM.sound) CM.sound.hold("scene", true); await X.wait((o.ms || 2600) * k); if (CM.sound) CM.sound.hold("scene", false);
+    el.classList.add("is-out"); setTimeout(() => el.remove(), 300); await X.wait(160);
+  }
+
+  /* ---------- 첫 로딩: 비행기가 날아가는 진행 막대 ---------- */
+  X.boot = (t, p) => `<div class="boot${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}><h1 class="logo"><span>CREW</span><span>MARBLE</span></h1><div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>${t}</b></div>`;
+  X.progress = (p) => { const b = D.querySelector(".boot"); if (b) b.style.setProperty("--p", p); };
+  const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
+  X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작
+  X.clouds = () => Promise.all([0, 1, 2].map((n) => get(`effects/cloud-${n}.webp`)));
+  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && get(CM.assets.full(c))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
+
+  // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500, "1위 탈환"); });
+  CM.stage = Object.assign(X, { through, shake, look, star, title, big, get busy() { return !!going; } });
+})(globalThis);
