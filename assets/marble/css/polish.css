@@ -58,10 +58,6 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 @media (max-height: 520px) { .end { gap: .4em; padding-top: .7em; } .end__w { margin-top: 0; } .end__w i { width: 3.2em; height: 3.2em; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--gold2); } .end__w svg { width: 2.4em; margin-bottom: -.75em; } .end h2 { font-size: 1.35em; } .end__r { gap: 3px; } .end__r div { padding-block: 0; } .end__r i { width: 2.1em; height: 2.1em; } .hm nav { padding: 9px; } .hm nav .bt { min-height: 44px; } }
 
 /* 새 규칙의 조작 조각(rules.css 가 뒤에 읽히므로 #hud · #layer 를 붙여 덮음) */
-#hud #pot { padding: .25em .9em .35em 2.3em; border-radius: 99px; color: #452b00; background: linear-gradient(#fff0a8, #ffcf44 55%, #f2a51c); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #a96d0c, 0 6px 14px #0c223f66; animation: potb 2.4s ease-in-out infinite; }
-#hud #pot::before { content: ""; position: absolute; left: .45em; top: 50%; width: 1.5em; height: 1.5em; margin-top: -.75em; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3b0 0 18%, #ffd04a 40%, #e19f15 100%); box-shadow: 0 0 0 2px #a96d0c, inset 0 0 0 3px #f5c445, inset 0 0 0 4.5px #c98a12; }
-#hud #pot::after { left: 18px; border-bottom-color: #a96d0c; } #hud #pot small { color: #7a4d00; }
-@keyframes potb { 50% { margin-top: -4px; } }
 #layer .cs--rs { position: relative; overflow: visible; padding-top: 5em; margin-top: 5em; background: linear-gradient(#e6f6fb 0, #fffef9 42%, #fbf0d4); }
 #layer .cs--rs img { position: absolute; left: 50%; top: -15.2em; width: 20em; max-width: none; margin: 0 0 0 -10em; filter: drop-shadow(0 10px 10px #050f2259); animation: bob 4s ease-in-out infinite; pointer-events: none; }
 #layer .cs--rs header small { display: inline-block; padding: .15em .9em; border-radius: 99px; background: #1f9bb5; color: #fff; }

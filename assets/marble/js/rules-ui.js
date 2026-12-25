@@ -31,7 +31,7 @@
   // 국세청 칸 위의 보관금 이름표
   let tag = null; function pot(scene, s) {
     if (!tag) { tag = document.createElement("div"); tag.id = "pot"; document.getElementById("hud").prepend(tag); }
-    tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y + "px"; tag.innerHTML = `<small>연말정산 환급금</small>${M(s.pot)}`;
+    tag.hidden = !s.pot; if (!s.pot) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y - scene.unit() * .62 + "px"; tag.innerHTML = `<small>환급금</small>${M(s.pot)}`; // 국세청 칸 바로 안쪽 바다에, 꼬리가 칸을 가리킴
   }
   function resort(s, q, img) {
     const p = s.players[s.turn], left = E.resort.maxTurns - q.nth;

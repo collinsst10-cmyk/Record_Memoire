@@ -39,7 +39,7 @@
       const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && CM.chance.get(p.card), pic = card && A.chance(p.card);
       put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span><span>${PIN}${tiles.length}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
       const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad);
-      const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "YOUR TURN" : "차례"], bad && ["bad", "파산 위기"], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
+      const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
       put(q(k, ".hp__s"), tag.map(([c, t]) => `<i class="${c}">${t}</i>`).join(""));
       const vc = opt.voice(k), had = el.querySelector(".vc"); if (had && !vc) had.remove(); else if (vc && !had) el.insertAdjacentHTML("beforeend", vc);
       el.setAttribute("aria-label", `${p.name}${v.rank ? `, ${v.rank}위` : ""}, ${p.alive ? `현금 ${M(p.cash)}, 총자산 ${M(G.worth(s, k))}, ${tiles.length}곳` : "파산"} · 부동산 보기`);
@@ -75,14 +75,14 @@
       const v = view[k]; if (!v || v.rank === n) return; const was = v.rank, e = q(k, ".hp__r"); v.rank = n; e.hidden = !n; if (!n) return;
       e.className = `hp__r is-${n}`; e.innerHTML = `<img src="${A.rank(n)}" alt=""><b>${n}</b>`; e.firstChild.onerror = (x) => { x.target.outerHTML = medal(n); }; if (quiet || !was || calm()) return;
       if (n > was) return flash(e, "is-fall", 420);
-      if (n === 1) { flash(e, "is-crown", 1100); flash(at(k), "is-top", 1300); pop(k, "1위 탈환", "is-first", 1900); sound = "gold"; first = first || { seat: k, from: was, to: n }; } else { flash(e, "is-rise", 620); pop(k, "RANK UP", "is-rank"); sound = sound || "good"; }
+      if (n === 1) { flash(e, "is-crown", 1100); flash(at(k), "is-top", 1300); pop(k, "1위 탈환", "is-first", 1900); sound = "gold"; first = first || { seat: k, from: was, to: n }; } else { flash(e, "is-rise", 620); pop(k, "순위 상승", "is-rank"); sound = sound || "good"; }
     });
     if (sound) CM.sound.play(sound, sound === "gold" ? .5 : .3, 1.15);
     if (first) root.dispatchEvent(new CustomEvent("cm:rank", { detail: first })); // 1위가 바뀜 — 현황판 밖의 연출이 받아 씀(팀전은 한 번만)
   }
 
   /* ---------- 레벨 · 방어카드 · 파산 ---------- */
-  function level(k) { flash(at(k), "is-level", 1500); flash(q(k, ".hp__l"), "is-new", 900); pop(k, "LEVEL UP", "is-rank"); }
+  function level(k) { flash(at(k), "is-level", 1500); flash(q(k, ".hp__l"), "is-new", 900); pop(k, "레벨 업", "is-rank"); }
   function shield(k) { flash(at(k), "is-shield", 1300); }
   function card(k) { flash(q(k, ".hp__c"), "is-new", 700); }
 
