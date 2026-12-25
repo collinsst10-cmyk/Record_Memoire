@@ -40,6 +40,6 @@
     const list = scan(s), now = {}; list.forEach((a) => { now[a.side + a.kind + a.need.join(",")] = a; });
     const fresh = Object.keys(now).filter((k) => !seen[k]); seen = now; show(s, list); if (fresh.length) big(s, now[fresh[0]]);
   }
-  const plates = D.getElementById("plates"); if (plates) new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(check, 350); }).observe(plates, { childList: true });
+  D.addEventListener("cm:plates", () => { clearTimeout(timer); timer = setTimeout(check, 350); }); // 현황판을 고칠 때마다(hud.js)
   CM.alert = { scan, check };
 })(globalThis);
