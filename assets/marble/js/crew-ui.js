@@ -73,5 +73,5 @@
     const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
     b.forEach((x, k) => x.classList.toggle("is-lit", k === e.lit)); const m = layer.querySelector(".mc__m"); layer.querySelector(".mc").classList.add(e.ok ? "is-ok" : "is-no"); m.innerHTML = e.ok ? `<strong>맞혔어요!</strong><span><b>${M(e.win)}</b>이 됐어요</span>` : `<strong>아쉬워요</strong><span>건 돈 <b>${M(e.lost)}</b>을 잃었어요</span>`; snd(e.ok ? "good" : "bad", .55); await sleep(e.ok ? 850 : 1200);
   }
-  CM.crewUI = { picker, tag, plate, info, price, offNote, tolls, why, level, also, hot, macau, macauShow, icon, pct };
+  CM.crewUI = { picker, tag, plate, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
 })(globalThis);
