@@ -11,7 +11,7 @@
   const CM = root.CM, DIR = "audio/", V = "?v=1", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
   // 이름 → [파일(여럿이면 번갈아), 크기]. 크기는 자주 나는 소리일수록 작게
   const SFX = {
-    press: ["press", .5], release: ["release", .35], tap: ["tap", .5], open: ["open", .5], close: ["close", .4],
+    press: ["press", .5], release: ["release", .35], tap: ["tap", .5], tick: ["tap", .5], open: ["open", .5], close: ["close", .4],
     dice: [["dice-1", "dice-2"], 1.1], shake: ["shake", .8], double: ["double", .8], hit: ["hit", .9], hop: [["hop-1", "hop-2", "hop-3"], 1.5], arrive: ["arrive", .5], turn: ["turn", .8],
     coin: [["coin-1", "coin-2"], 1.2], coinBig: ["coin-big", 1.2], pay: ["pay", 1], payBig: ["pay-big", 1], salary: ["salary", .9], tax: ["tax", 1.3], refund: ["refund", 1.1],
     buy: ["buy", .9], build: ["build", .9], landmark: ["landmark", 1.1], fall: ["fall", .9], mono: ["mono", 1],
@@ -108,7 +108,7 @@
     let hot = s.last || left < 60000 || (s.pend && s.pend.k === "debt"); try { hot = hot || near(s); } catch (e) {}
     if (hot) tight = Date.now(); want = tight && Date.now() - tight < KEEP ? "final" : late ? "compete" : "tour"; tune();
   }
-  setInterval(() => { const s = CM.app && CM.app.S; if (s && s.phase !== "end" && ctx && !document.hidden && !CM.app.busy) state(s); }, 5000); // 남은 시간은 상태가 안 바뀌어도 흐름
+  setInterval(() => { if (ctx && !document.hidden) session(); /* 팀 음성이 마이크를 끄면 소리 설정이 처음 값으로 돌아가므로 다시 맞춤 */ const s = CM.app && CM.app.S; if (s && s.phase !== "end" && ctx && !document.hidden && !CM.app.busy) state(s); }, 5000); // 남은 시간은 상태가 안 바뀌어도 흐름
 
   /* ---------- 일어난 일 → 소리 ---------- */
   const big = (e) => e.amt >= 300, gold = (e) => { try { return CM.chance.face(e.id).grade === "gold"; } catch (x) { return false; } };
