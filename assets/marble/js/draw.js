@@ -9,7 +9,7 @@
 (function (root) {
   const CM = root.CM, D = document, esc = CM.cards.esc, A = CM.assets, N = CM.order.SIZE, color = (k) => A.SEATS[k].color, snd = (...a) => CM.sound.play(...a), nap = (ms) => new Promise((k) => setTimeout(k, ms));
   const ART = ["paris", "osaka", "santorini", "new-york", "sydney", "london"], RULE = "번호가 가장 작은 사람이 먼저 출발해요"; // 카드 번호 1~6 의 그림
-  const BACK = ""; // 전용 뒷면 그림(투명 바탕 · 테두리까지 그려진 2:3, order-card-back)이 오면 파일을 넣고 주소를 적음. 비어 있으면 찬스카드 뒷면에 흰 테두리
+  const BACK = "board/order-back.webp"; // 전용 뒷면(사용자 그림 · 투명 바탕 · 금테까지 그려짐). 비우면 찬스카드 뒷면에 흰 테두리
   let el = null, tick = 0, tap = null, who = [], sides = false;
   const q = (s) => el.querySelector(s), card = (c) => q(`[data-pick="${c}"]`), text = (s, t) => { const e = q(s); if (e.textContent !== t) e.textContent = t; };
   // ps = [{ name, char, com }]
