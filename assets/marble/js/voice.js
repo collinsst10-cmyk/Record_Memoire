@@ -140,7 +140,7 @@
   const seat = (k) => `<span class="vc-at" data-vseat="${k}">${badge(k)}</span>`;
   function paint() {
     document.querySelectorAll("[data-vseat]").forEach((el) => { const h = badge(+el.dataset.vseat); if (el.innerHTML !== h) el.innerHTML = h; });
-    document.querySelectorAll("#plates .pl[data-k]").forEach((el) => { const k = +el.dataset.k, o = el.querySelector(".vc"), h = badge(k); if (o && !h) o.remove(); else if (h) { if (!o) el.insertAdjacentHTML("beforeend", h); else if (o.outerHTML !== h) o.outerHTML = h; } });
+    document.querySelectorAll("#plates .hp[data-k]").forEach((el) => { const k = +el.dataset.k, o = el.querySelector(".vc"), h = badge(k); if (o && !h) o.remove(); else if (h) { if (!o) el.insertAdjacentHTML("beforeend", h); else if (o.outerHTML !== h) o.outerHTML = h; } });
     panel();
   }
   function paintTalk() { document.querySelectorAll(".vc[data-vk]").forEach((b) => b.classList.toggle("is-talk", b.classList.contains("is-on") && talking(b.dataset.vc === "me" ? talkMe : talkMate))); }

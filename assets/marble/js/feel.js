@@ -1,5 +1,5 @@
 /**
- * CREW MARBLE — 손맛: 단추 누르는 느낌(눌림 · 물결 · 딸깍 소리 · 진동) · 창 닫힘 · 화면 전환 · 돈 숫자 튐
+ * CREW MARBLE — 손맛: 단추 누르는 느낌(눌림 · 물결 · 딸깍 소리 · 진동) · 창 닫힘 · 화면 전환
  * 규칙 · 화면 코드(app.js)는 건드리지 않고 밖에서 지켜보며 얹음. 모양은 css/feel.css
  */
 (function (root) {
@@ -32,13 +32,6 @@
   const hud = D.getElementById("hud"); let first = true;
   if (hud && !calm) new MutationObserver(() => { if (first) { first = false; if (hud.hidden) return; } if (!hud.hidden) { hud.classList.add("is-in"); setTimeout(() => hud.classList.remove("is-in"), 900); } const w = D.createElement("div"); w.className = "wipe"; D.body.append(w); setTimeout(() => w.remove(), 720); }).observe(hud, { attributes: true, attributeFilter: ["hidden"] });
 
-  // 돈이 바뀌면 숫자가 튐(오르면 초록, 내리면 빨강)
-  const plates = D.getElementById("plates"), was = {}, num = (t) => { const m = String(t).replace(/,/g, "").match(/-?\d+(\.\d+)?/g); return m ? m.reduce((a, v, k) => a + parseFloat(v) * (k === 0 && m.length > 1 ? 10000 : 1), 0) : null; };
-  if (plates) new MutationObserver(() => plates.querySelectorAll(".pl").forEach((p) => {
-    const k = p.dataset.k, s = p.querySelector("[data-cash]"); if (!s) return; const v = num(s.textContent), o = was[k]; was[k] = v;
-    const g = CM.app && CM.app.D; p.classList.toggle("is-danger", !!g && g.phase !== "end" && !!g.players[k] && g.players[k].alive && CM.engine.risk(g, +k).out > CM.economy.danger.out); // 파산 위기: 붉은 테두리(보이는 판 D 로 계산)
-    if (calm || o == null || v == null || o === v) return; s.classList.add(v > o ? "is-up" : "is-dn"); setTimeout(() => s.classList.remove("is-up", "is-dn"), 520);
-  })).observe(plates, { childList: true, subtree: true, characterData: true });
   /* 확대했을 때만 보이는 「전체 보기」 단추(scene.js 의 두 손가락 확대) */
   { const cv = document.getElementById("board"), hud = document.getElementById("hud"); if (cv && hud) { const b = document.createElement("button"); b.id = "zreset"; b.className = "ib"; b.hidden = true; b.textContent = "전체 보기"; hud.append(b); b.onclick = () => cv.dispatchEvent(new CustomEvent("cm:reset")); cv.addEventListener("cm:zoom", (e) => { b.hidden = !(e.detail > 1.01); document.body.classList.toggle("is-zoom", e.detail > 1.01); }); } }
   /* 그래픽 품질: 설정 창에 한 줄 얹음(낮음 · 보통 · 높음). 이 기기에만 저장, 판 그리기(scene.js)와 배경 움직임에만 영향 */

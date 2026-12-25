@@ -26,12 +26,11 @@
   }
   const tag = (id) => (id ? `<span class="ct" style="--k:${CH.CHARS[id].color}">${icon(id)}${CH.CHARS[id].name}</span>` : `<span class="ct is-none">캐릭터 고르기</span>`);
 
-  /* ---------- 사람 판 ---------- */
+  /* ---------- 부동산 창 머리의 캐릭터 단추 · 설명 창 ---------- */
   function plate(s, k) {
     const p = s.players[k]; if (!p.char || !p.alive) return ""; const c = CH.CHARS[p.char], lv = G.levelOf(s, k);
-    return `<button class="cb" data-crew="${k}" style="--k:${c.color}" aria-label="${c.name} 레벨 ${lv}, ${c.ability} ${CH.show(p.char, lv)}">${icon(p.char)}<b>Lv.${lv}</b><span>${CH.show(p.char, lv)}</span></button>`;
+    return `<button class="cb" data-crew="${k}" style="--k:${c.color}" aria-label="${c.name} 레벨 ${lv}, ${c.ability} ${CH.show(p.char, lv)}">${icon(p.char)}<b>${c.name} Lv.${lv}</b><span>${c.ability} ${CH.show(p.char, lv)}</span></button>`;
   }
-  const monos = (s, k) => [...new Set(G.tilesOf(s, k).filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group))].map((g) => `<i class="mg" style="--g:${P.GROUPS[g].color}">★ ${esc(P.GROUPS[g].name[0])}<span>${esc(P.GROUPS[g].name.slice(1))}</span></i>`);
   function info(s, k) {
     const p = s.players[k], c = CH.CHARS[p.char], lv = G.levelOf(s, k);
     return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
@@ -74,5 +73,5 @@
     const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
     b.forEach((x, k) => x.classList.toggle("is-lit", k === e.lit)); const m = layer.querySelector(".mc__m"); layer.querySelector(".mc").classList.add(e.ok ? "is-ok" : "is-no"); m.innerHTML = e.ok ? `<strong>맞혔어요!</strong><span><b>${M(e.win)}</b>이 됐어요</span>` : `<strong>아쉬워요</strong><span>건 돈 <b>${M(e.lost)}</b>을 잃었어요</span>`; snd(e.ok ? "good" : "bad", .55); await sleep(e.ok ? 850 : 1200);
   }
-  CM.crewUI = { picker, tag, plate, monos, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
+  CM.crewUI = { picker, tag, plate, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
 })(globalThis);
