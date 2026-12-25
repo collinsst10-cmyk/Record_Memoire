@@ -18,6 +18,10 @@
 .cc__w { position: absolute; left: 6px; top: 6px; display: flex; flex-wrap: wrap; gap: 4px; } .cc__w i { font-style: normal; color: #fff; font-size: .84em; font-weight: 600; padding: .12em .6em; border-radius: 99px; box-shadow: 0 0 0 1.5px #fff; }
 .ct { display: inline-flex; align-items: center; gap: .3em; flex: none; padding: .22em .7em .22em .45em; border-radius: 99px; background: var(--k); color: #fff; font-size: .82em; font-weight: 600; } .ct.is-none { padding-left: .7em; background: #fff; color: #24406b; box-shadow: inset 0 0 0 1.5px #cdbf9b; } button.kc { flex: none; min-height: 40px; display: grid; align-items: center; background: none; padding: 0; }
 
+/* 얼굴(assets.js 의 face): 현황판 · 부동산 창 · 방 · 승리 화면이 같이 씀 */
+#hud .pl__a img.is-face, i > img.is-face { display: block; width: 100%; height: 100%; margin: 0; object-fit: cover; object-position: 50% 0; } #layer i > img.is-face, #home i > img.is-face { width: 100%; margin: 0; }
+i > .is-seat { font-style: normal; display: grid; place-items: center; width: 100%; height: 100%; background: var(--c); color: #fff; font-weight: 700; }
+
 /* 사람 판 */
 .cb { position: relative; display: inline-flex; align-items: center; gap: .3em; min-height: 0; padding: .14em .6em .14em .35em; margin-top: .12em; justify-self: start; border-radius: 99px; background: var(--kd); color: #fff; font-size: .82em; font-weight: 600; pointer-events: auto; font-variant-numeric: tabular-nums; } .cb::after { content: ""; position: absolute; inset: -9px -6px; } .pl .pl__b .cb b { display: inline; margin: 0; padding: 0; background: none; text-shadow: none; color: inherit; font-size: 1em; font-weight: 700; } .cb .ci { width: 1.35em; height: 1.35em; }
 .pl .pl__s i.mg { background: var(--g); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #d9a531; text-shadow: 0 1px 1px #0006; }

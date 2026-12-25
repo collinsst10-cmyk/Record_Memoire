@@ -72,12 +72,6 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 @media (max-height: 520px) { .pl { padding: .25em .9em .25em .35em; } .pl.is-on { transform: scale(1.04); } .end { gap: .4em; padding-top: .7em; } .end__w { margin-top: 0; } .end__w i { width: 3.2em; height: 3.2em; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--gold2); } .end__w svg { width: 2.4em; margin-bottom: -.75em; } .end h2 { font-size: 1.35em; } .end__r { gap: 3px; } .end__r div { padding-block: 0; } .end__r i { width: 2.1em; height: 2.1em; } .hm nav { padding: 9px; } .hm nav .bt { min-height: 44px; } }
 
 /* 새 규칙의 조작 조각(rules.css 가 뒤에 읽히므로 #hud · #layer 를 붙여 덮음) */
-#hud .gg { gap: .7em; }
-#hud .gg__m { gap: 2px; padding: 5px 7px; background: linear-gradient(#21447a, var(--navy)); box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--gold), 0 8px 18px #0c223f66, inset 0 2px 5px #050f2299; }
-#hud .gg__m i { color: #a9c1e4; transition: transform .08s; } #hud .gg__m i[data-n="7"] { color: #ffe9a8; }
-#hud .gg__m i.is-on { color: #452b00; background: radial-gradient(circle at 36% 28%, #fff7c9, #ffd04a 55%, #eda21a); box-shadow: 0 0 0 2px #fff, 0 0 12px 4px #ffd766aa; transform: scale(1.32); z-index: 1; }
-#hud .gg.is-hold .roll { transform: translateY(5px); box-shadow: inset 0 0 0 2px #c98a12, 0 1px 0 #a96d0c, 0 0 0 4px #fff, 0 0 0 12px #ffd76666; }
-#hud .sum.is-hit::after { color: #ffe27a; -webkit-text-stroke: .22em var(--navy); letter-spacing: .04em; }
 #hud #pot { padding: .25em .9em .35em 2.3em; border-radius: 99px; color: #452b00; background: linear-gradient(#fff0a8, #ffcf44 55%, #f2a51c); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #a96d0c, 0 6px 14px #0c223f66; animation: potb 2.4s ease-in-out infinite; }
 #hud #pot::before { content: ""; position: absolute; left: .45em; top: 50%; width: 1.5em; height: 1.5em; margin-top: -.75em; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff3b0 0 18%, #ffd04a 40%, #e19f15 100%); box-shadow: 0 0 0 2px #a96d0c, inset 0 0 0 3px #f5c445, inset 0 0 0 4.5px #c98a12; }
 #hud #pot::after { left: 18px; border-bottom-color: #a96d0c; } #hud #pot small { color: #7a4d00; }
@@ -89,3 +83,4 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 .pl .pl__b em.com { background: linear-gradient(#21447a, var(--navy)); color: #ffe9a8; letter-spacing: .03em; }
 #home .nm .kd.is-com { background: linear-gradient(#21447a, var(--navy)); color: #ffe9a8; }
 @media (max-height: 520px) { #layer .cs--rs { padding-top: 3.2em; margin-top: 2.6em; } #layer .cs--rs img { width: 13em; margin-left: -6.5em; top: -10.6em; } #layer .rs .bt { min-height: 48px; } #hud .gg { gap: .45em; } }
+
