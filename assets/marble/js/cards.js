@@ -118,19 +118,11 @@
 
   /* ---------- 시네마틱 ---------- */
   const el = document.getElementById("cine"); let stop = null;
-  function aurora(cv) { // 화면 가득한 오로라 커튼(WebGL 없이 — 작은 캔버스에 그려 부드럽게 키움)
-    const W = cv.width = 384, H = cv.height = 216, q = cv.getContext("2d"); let raf = 0;
-    // 커튼 한 겹 = [아래 빛깔, 위 빛깔, 위상, 세기, 아래 끝 높이, 길이]
-    const L = [["96,255,170", "80,120,255", 0, 1, 128, 104], ["70,240,214", "150,90,255", 2.1, .8, 104, 88], ["120,255,150", "255,90,190", 4.2, .7, 82, 74]];
-    (function f(now) {
-      q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, W, H); q.globalCompositeOperation = "lighter"; const t = now / 3000;
-      L.forEach(([lo, hi, ph, am, by, len]) => { for (let x = -4; x < W; x += 2) {
-        const u = x / W, y = by + Math.sin(u * 5.2 + t * .8 + ph) * 22 + Math.sin(u * 12 - t * 1.3 + ph) * 8, ray = .62 + .38 * Math.sin(u * 74 + t * 2.2 + Math.sin(u * 21 + ph) * 3), band = Math.pow(.5 + .5 * Math.sin(u * 7.3 - t * .9 + ph * 2), 1.2), h = len * (.6 + .4 * ray), a = am * .5 * (.18 + .82 * band) * ray;
-        const g = q.createLinearGradient(0, y + 5, 0, y - h); g.addColorStop(0, `rgba(${lo},0)`); g.addColorStop(.07, `rgba(${lo},${a})`); g.addColorStop(.3, `rgba(${lo},${a * .5})`); g.addColorStop(.62, `rgba(${hi},${a * .34})`); g.addColorStop(1, `rgba(${hi},0)`); q.fillStyle = g; q.fillRect(x, y - h, 2.6, h + 5);
-      } });
-      raf = reduce ? 0 : requestAnimationFrame(f);
-    })(performance.now());
-    return () => cancelAnimationFrame(raf);
+  function aurora(cv) { // 화면 위쪽 가득한 오로라 커튼: 사용자가 만든 그림을 js/aurora.js 가 흔들어 줌
+    const W = cv.width = 640, H = cv.height = 288, q = cv.getContext("2d"), im = new Image(); let raf = 0; im.src = A.aurora;
+    const f = (now) => { q.clearRect(0, 0, W, H); CM.aurora.draw(q, im, -W * .05, -W * .13, W * .8, now / 1000, 420); raf = reduce || document.body.classList.contains("gfx-low") ? 0 : requestAnimationFrame(f); };
+    im.onload = () => { if (raf >= 0) f(performance.now()); };
+    return () => { cancelAnimationFrame(raf); raf = -1; im.onload = null; };
   }
   const dots = (n, cls) => Array.from({ length: n }, (_, i) => `<i class="${cls}" style="--x:${(i * 61) % 100};--y:${(i * 37) % 59};--d:${((i * 37) % 50) / 10}s;--s:${.5 + (i % 5) * .18}"></i>`).join("");
   /* 컷신은 영상 없이 그림 한 장 + 코드: 세로 카드 그림은 흐린 배경 + 오른쪽 큰 창으로 천천히 훑음 · 다가가는 카메라 · 빛줄기 · 오로라 · 꽃잎 · 색종이. 그림이 없으면 미니어처로 합성한 장면

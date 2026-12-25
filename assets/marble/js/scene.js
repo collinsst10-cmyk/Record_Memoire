@@ -204,11 +204,7 @@
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
-      aurora(q, x, y, s, now) { // 봉우리 뒤에서 일렁이는 오로라 그림: 세로로 잘게 나눠 물결처럼 오르내리고 빛줄기가 번갈아 밝아짐
-        const im = img.aurora; if (!im) return; const t = now / 1500, w = s * .92, h = w * im.height / im.width, n = 48, sw = im.width / n, dw = w / n, x0 = x - w / 2, y0 = y - s * .36 - h * .62; q.save();
-        for (let i = 0; i < n; i++) { const u = i / n; q.globalAlpha = .8 + .2 * Math.sin(u * 9 - t * 1.3); const k = 1 + .07 * Math.sin(u * 7 + t); q.drawImage(im, i * sw, 0, sw, im.height, x0 + i * dw, y0 + h * (1 - k) + Math.sin(u * 5.5 - t) * h * .045, dw + .4, h * k); }
-        q.restore();
-      },
+      aurora(q, x, y, s, now) { const im = img.aurora; if (!im) return; const w = s * 1.3; CM.aurora.draw(q, im, x - w / 2, y - s * .33 - w * im.height / im.width * .84, w, calm() ? 1.2 : now / 1000); }, // 봉우리 뒤에서 커튼처럼 일렁이는 오로라(js/aurora.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
     };
     const FXF = { // 미니어처 앞
       petals(q, x, y, s, now) { q.fillStyle = "#ffc3d6"; for (let i = 0; i < 9; i++) { const t = (now / 5200 + seeded(i, 3)) % 1; q.globalAlpha = Math.sin(t * Math.PI); q.beginPath(); q.ellipse(x + (seeded(i, 4) - .5) * s * .6 + Math.sin(t * 6 + i) * s * .04, y - s * .38 + t * s * .42, s * .011, s * .007, t * 6 + i, 0, 7); q.fill(); } q.globalAlpha = 1; },
