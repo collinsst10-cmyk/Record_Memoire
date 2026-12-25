@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (285 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-ubz5z2 | CREW MARBLE 캐릭터 4종 · HOT CITY · 마카오: 새 `characters.js` `hot.js` `crew-ui.js` `crew.css` · `engine.js` `bot.js` `scene.js` `app.js` · `functions/marble/` | 798f870 | #283 · #285 와 같은 파일 | docs/marble/RULES.md · handoff/HANDOFF_FROM_CLAUDE_20261226_marble-crew.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-0117w0 | **v7.4.0** 새 게임 CREW MARBLE 1단계: 새 `assets/marble/` · `functions/marble/` · `scripts/marble/`, `playroom.js/.css` · `database.rules.json` · `functions/index.js`(한 줄) · `check.sh` | 33c503a | `config.js` · `index.html` | handoff/HANDOFF_FROM_CLAUDE_20261225_crew-marble.md |
 | Claude | PR 대기 (284 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-pzmpo7 | CREW MARBLE 규칙 통합: `assets/marble/js/` 규칙 파일 전부 · 새 `dice` `com` `bot` `rules-ui` · `functions/marble/` · `database.rules.json`(marble 읽기 자리) | 8a364b5 | #283 · #284 위에 쌓음 | handoff/HANDOFF_FROM_CLAUDE_20261225_marble-rules.md |
 | Claude | PR 대기 (283 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-av4smq | CREW MARBLE 찬스카드 PHASE 1: `assets/marble/js/chance.js` · 새 `chance-fx.js` · `engine.js` · `app.js` · `cards.js` | 018ed73 | `marble.css` · `check.sh` | handoff/HANDOFF_FROM_CLAUDE_20261225_marble-chance.md |

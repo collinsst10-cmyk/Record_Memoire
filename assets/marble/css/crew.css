@@ -21,7 +21,7 @@
 .cx__l { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: .8em; } .cx__l span { display: grid; justify-items: center; padding: .4em .1em; border-radius: 10px; background: #fff; font-weight: 600; font-size: .9em; } .cx__l small { font-size: .74em; color: #6a7b90; } .cx__l .is-on { background: var(--k); color: #fff; } .cx__l .is-on small { color: #fff; } .cx .bt { width: 100%; }
 
 /* 소유권 카드 */
-.deed .n { white-space: nowrap; } .deed .n s { opacity: .55; font-size: .82em; margin-right: .15em; } .off { display: flex; align-items: center; gap: .35em; margin: .35em 0 0; padding: .3em .7em; border-radius: 10px; background: color-mix(in srgb, var(--k) 15%, #fff); color: color-mix(in srgb, var(--k) 62%, #14233c); font-size: .86em; font-weight: 600; }
+.dr__c { white-space: nowrap; } .deed s { opacity: .55; font-size: .82em; margin-right: .15em; } .off { display: flex; align-items: center; gap: .35em; margin: .35em 0 0; padding: .3em .7em; border-radius: 10px; background: color-mix(in srgb, var(--k) 15%, #fff); color: color-mix(in srgb, var(--k) 62%, #14233c); font-size: .86em; font-weight: 600; }
 .tags { flex-wrap: wrap; } .tags .fx-hot { background: #c93a1c; color: #fff; } .tags .fx-all { background: #24406b; color: #fff; }
 
 /* 레벨업 · 인기 여행지 */
@@ -45,3 +45,4 @@ body:has(.pl--br) #log { bottom: calc(var(--sb) + 7.6em + 14px); } /* 네 번째
   body:has(.pl--br) #log { bottom: calc(var(--sb) + 82px); } .mc__s { height: 4.6em; } .cs.mc { padding-bottom: .6em; } .cs.mc h2 { font-size: 1.5em; } .mc__l { margin-top: .5em; } .mc__l li { padding: .15em 0; } .mc__m { margin-top: .35em; } .mc__g { margin: 0 0 .3em; } .lp svg { width: 2.9em; } .cx .ca { min-height: 9em; }
 }
 @media (prefers-reduced-motion: reduce) { .lu, .hc, .lu .ca, .lu b em, .hc div b { animation: none; } }
+@media (min-height: 521px) { .dr__c s { display: block; margin: 0; line-height: 1.1; } }
