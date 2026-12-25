@@ -30,7 +30,7 @@
     async function prepare(step) {
       const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -100,7 +100,7 @@
       if (xx < 0) { xx = -xx; xy = -xy; } if (xx * yy - xy * yx < 0) { yx = -yx; yy = -yy; } // 글자가 왼쪽에서 오른쪽으로, 뒤집히지 않게
       q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
     }
-    const BAND = .58, NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; // 판 위에서만 쓰는 짧은 이름
+    const BAND = .58, NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
     // 모서리 칸 이름: 칸 아래쪽 꼭짓점 가까이에 정면을 보는 작은 명패(남색 + 얇은 금색 선, 네 칸 모두 같은 크기). 말 · 미니어처 위에 그림
@@ -120,37 +120,55 @@
     }
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
     const hotNow = () => hotHeld || (view && view.hot && view.hot.t) || [], hotAt = (i) => hotNow().includes(i);
-    // 인기 여행지 = 칸 테두리를 따라 흐르는 불길(사용자 결정 2026-12-26 「그 칸의 테두리에 효과」 — 칸 위에 불꽃 그림을 세우지 말 것). 건물 · 이름 · 말보다 먼저 그려 가리지 않음
-    const HEAT = [[205, 28, 10], [255, 92, 16], [255, 168, 44], [255, 238, 170]], heat = (v) => { const x = Math.max(0, Math.min(2.999, v * 3)), n = Math.floor(x), f = x - n; return `rgb(${HEAT[n].map((c, k) => Math.round(c + (HEAT[n + 1][k] - c) * f))})`; };
-    function hotEdge(q, t, now) {
-      const move = !calm(), s = move ? now / 1000 : 1.3, on = lit[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - lit[t.i]) / 520), a = t.w / 2 - .025, b = DEEP / 2 - .025, len = 4 * (a + b), N = 112;
-      // 둘레 위의 점: 이름 띠 쪽 왼 모서리에서 시작해 한 바퀴. 셋째 값 1 = 이름 띠 쪽 변
-      const spot = (u) => { let d = (u % 1) * len; if (d < 2 * a) return [-a + d, -b, 1]; d -= 2 * a; if (d < 2 * b) return [a, -b + d, 0]; d -= 2 * b; if (d < 2 * a) return [a - d, b, 0]; d -= 2 * a; return [-a, b - d, 0]; };
-      const ring = Array.from({ length: N + 1 }, (_, n) => { const [x, y, inner] = spot(n / N); return [...pt(...at(t, x, y)), inner]; }), lived = (n) => Math.abs((n + .5) / N - .5) * 2 >= 1 - on; // 불이 한 모서리에서 양옆으로 번져 이어짐
-      const wave = (n) => { const u = n / N * 6.283; return .46 + .3 * Math.sin(u * 3 - s * 4.2) + .16 * Math.sin(u * 7 - s * 6.6 + t.i) + .1 * Math.sin(u * 11 + s * 5.1); };
-      const line = (n) => { q.moveTo(ring[n][0], ring[n][1]); q.lineTo(ring[n + 1][0], ring[n + 1][1]); }, all = () => { q.beginPath(); for (let n = 0; n < N; n++) if (lived(n)) line(n); q.stroke(); };
-      q.save(); q.lineCap = "round"; q.lineJoin = "round"; q.strokeStyle = "#ff4a10";
-      [[.62, .1], [.4, .17], [.25, .34]].forEach(([w, o]) => { q.globalAlpha = o * (move ? .85 + .15 * Math.sin(s * 3 + t.i) : 1); q.lineWidth = U * w; all(); });
-      // 혀처럼 위로 솟는 작은 불길. 이름 띠 쪽은 낮게
-      for (let n = 0; n < N; n += 3) {
-        if (!lived(n)) continue; const [x, y, inner] = ring[n], f = .5 + .5 * Math.sin(s * (5 + seeded(t.i, n) * 5) + seeded(n, t.i) * 6.28), h = U * (inner ? .09 : .17 + .15 * seeded(n, 3)) * (.55 + .6 * f), w = U * .075, bend = U * .05 * Math.sin(s * 4 + n);
-        [["#ef3b0c", 1], ["#ffb13a", .58]].forEach(([c, k]) => { q.fillStyle = c; q.globalAlpha = .92; q.beginPath(); q.moveTo(x - w * k, y); q.quadraticCurveTo(x - w * k, y - h * .5 * k, x + bend * k, y - h * k); q.quadraticCurveTo(x + w * k, y - h * .5 * k, x + w * k, y); q.fill(); });
+    // 칸 테두리에 그림 띠를 두름(사용자 제작 그림). 네 변마다 띠를 기울여 붙이므로 불길은 늘 화면 위로 솟음. 뒤쪽 변부터 그림. frame = 몇 번째 장, shift = 흐르는 만큼(마디), tall = 높이(U), on = 켜진 만큼 0~1
+    function wrap(q, t, im, { frame = 0, shift = 0, tall, on = 1, e = .03 }) {
+      if (!im) return; const G = CM.assets.edge, a = t.w / 2 - e, b = DEEP / 2 - e, len = 4 * (a + b), step = len / Math.round(len / 1.25), sx0 = frame % 4 * G.w, sy0 = Math.floor(frame / 4) * G.h, soft = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const C = [[-a, -b], [a, -b], [a, b], [-a, b]], P = C.map((v) => pt(...at(t, ...v))), xs = P.map((v) => v[0]), tips = [xs.indexOf(Math.min(...xs)), xs.indexOf(Math.max(...xs))], sides = []; let d0 = 0;
+      for (let k = 0; k < 4; k++) { const m = (k + 1) % 4, L = k % 2 ? 2 * b : 2 * a; sides.push({ L, d0, A: P[k], B: P[m], a: C[k], b: C[m], tip: [tips.includes(k), tips.includes(m)], y: P[k][1] + P[m][1] }); d0 += L; }
+      for (const S of sides.sort((m, n) => m.y - n.y)) {
+        const { L } = S, X = (S.B[0] - S.A[0]) / L, Y = (S.B[1] - S.A[1]) / L; // 이름 띠 위에서는 낮게(글자를 가리지 않음), 화면 왼쪽 · 오른쪽 끝 모서리에서는 잦아들게(띠가 잘린 듯 보이지 않음)
+        const high = (d) => { const aw = S.a[1] + (S.b[1] - S.a[1]) * d / L; return (.36 + .64 * soft((aw + DEEP / 2 - BAND + .1) / .3)) * (S.tip[0] ? .3 + .7 * soft(d / .4) : 1) * (S.tip[1] ? .3 + .7 * soft((L - d) / .4) : 1); };
+        for (let d = 0; d < L - 1e-6;) {
+          const u = ((S.d0 + d) / step + shift + 64) % 1; let w = Math.min(L - d, (1 - u) * step + 1e-9, .3); if (Math.abs(high(d) - high(d + w)) + Math.abs(high(d) - high(d + w / 2)) > .01) w = Math.min(w, .035);
+          if (Math.abs((S.d0 + d + w / 2) / len - .5) * 2 >= 1 - on) { const sw = w / step * G.w, x = S.A[0] + X * d, y = S.A[1] + Y * d; q.save(); q.transform(X * step / G.w, Y * step / G.w, 0, U * tall * high(d + w / 2) / G.base, x, y); q.drawImage(im, sx0 + Math.min(u * G.w, G.w - sw), sy0, sw, G.h, 0, -G.base, sw + .35, G.h); q.restore(); }
+          d += w;
+        }
       }
-      q.globalAlpha = 1; q.lineWidth = Math.max(2.4, U * .115); q.strokeStyle = "#e8380c"; all(); q.lineWidth = Math.max(1.8, U * .085); q.lineCap = "butt"; for (let n = 0; n < N; n++) if (lived(n)) { q.strokeStyle = heat(wave(n)); q.beginPath(); line(n); q.stroke(); }
-      q.restore();
+    }
+    const edgePath = (q, t, e) => { const a = t.w / 2 - e, b = DEEP / 2 - e; q.beginPath(); [[-a, -b], [a, -b], [a, b], [-a, b]].forEach((v, n) => { const p = pt(...at(t, ...v)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); };
+    // 인기 여행지 = 칸 테두리를 따라 타오르는 불길(사용자 결정 2026-12-26 「그 칸의 테두리에 효과」 — 칸 위에 불꽃 그림을 세우지 말 것). 건물 · 이름 · 말보다 먼저 그려 가리지 않음
+    function hotEdge(q, t, now) {
+      const move = !calm(), on = lit[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - lit[t.i]) / 520);
+      q.save(); q.lineJoin = "round"; edgePath(q, t, .03); q.strokeStyle = "#ff4a10"; [[.5, .1], [.26, .22], [.12, .8]].forEach(([w, o]) => { q.globalAlpha = o * on; q.lineWidth = U * w; q.stroke(); }); q.globalAlpha = 1;
+      wrap(q, t, img.hotEdge, { frame: move ? Math.floor(now / 75 + t.i * 5) % CM.assets.edge.n : 0, shift: t.i * .37, tall: .62, on }); q.restore();
     }
     // 발표 때 날아가는 불꽃(사용자 제작 그림). (x, y) = 가운데, s = 높이
     function fire(q, x, y, s) {
       const im = img.hot; if (!im) return; const w = s * im.width / im.height, a = q.globalAlpha, g = q.createRadialGradient(x, y, 0, x, y, s * .8); g.addColorStop(0, "#ff9a3dcc"); g.addColorStop(1, "#ff5a1f00");
       q.save(); q.globalAlpha = a * .6; q.fillStyle = g; q.fillRect(x - s, y - s, s * 2, s * 2); q.globalAlpha = a; q.drawImage(im, 0, 0, im.width, im.height * .82, x - w / 2, y - s / 2, w, s * .82); q.restore();
     }
-    // 컬러 독점의 노란 테두리. 인기 여행지와 겹치면 불길 안쪽(이름 띠를 뺀 바닥)으로 들여 둘 다 보이게
-    function crown(q, t, now) { const e = hotAt(t.i) ? .2 : .03, a = -DEEP / 2 + (hotAt(t.i) ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, a, DEEP / 2 - e); q.stroke(); q.restore(); }
+    // 올림픽 개최지 = 칸 테두리를 도는 파란빛 · 금빛 띠(사용자 제작 그림 — 칸에 성화 그림을 세우지 말 것, 오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 불길 앞에 낮게
+    let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
+    function olyEdge(q, t, now) {
+      const move = !calm(), both = hotAt(t.i), on = litO[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 620);
+      q.save(); q.lineJoin = "round"; edgePath(q, t, .03); [["#4d9bff", .5, both ? 0 : .16], ["#1d5fe0", .2, .9], ["#ffe08a", .06, 1]].forEach(([c, w, o]) => { q.strokeStyle = c; q.globalAlpha = o * on; q.lineWidth = U * w; q.stroke(); }); q.globalAlpha = 1;
+      wrap(q, t, img.olyEdge, { shift: move ? -now / 2600 % 1 : 0, tall: (both ? .5 : .72) * (move ? 1 + .1 * Math.sin(now / 700) : 1), on }); q.restore();
+    }
+    function beam(q, x, y, s, al) { const gr = q.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, "#fffdf0"); gr.addColorStop(.25, "#ffe58acc"); gr.addColorStop(1, "#ffb52a00"); q.globalAlpha = al; q.fillStyle = gr; q.fillRect(x - s, y - s, s * 2, s * 2); }
+    // 개최: 올림픽 경기장에서 금빛이 날아와 닿으면 테두리가 한 바퀴 켜짐. olyHold() → 화면이 다가간 뒤 relay()
+    const olyHold = () => { olyHeld = true; ask(); };
+    async function relay(to) {
+      const c = T.find((t) => P.get(t.id).type === "olympics"), [x0, y0] = pt(...c.c), [x, y] = pt(...T[to].c);
+      push(620 / speed, (q, u) => { const v0 = ease(u); for (let k = 7; k >= 0; k--) { const v = Math.max(0, v0 - k * .03); beam(q, x0 + (x - x0) * v, y0 + (y - y0) * v - Math.sin(v * Math.PI) * U * 1.8, U * (.7 - k * .06), (1 - k / 8) * .9); } q.globalAlpha = 1; });
+      await tween(620, () => {}); litO[to] = performance.now(); olyHeld = false; burst(x, y, "#ffd54a", 18); ask();
+    }
+    // 이기기 직전(js/alert.js): 막아야 할 칸이 붉게 숨 쉬고, 그 위에 느낌표 표지가 떠 있음
+    // 컬러 독점의 노란 테두리. 인기 여행지 · 올림픽과 겹치면 그 안쪽(이름 띠를 뺀 바닥)으로 들여 모두 보이게
+    function crown(q, t, now) { const deep = hotAt(t.i) || olyAt(t.i), e = deep ? .2 : .03, lo = -DEEP / 2 + (deep ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, lo, DEEP / 2 - e); q.stroke(); q.restore(); }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
     /* ---------- 매 장면 ---------- */
-    function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
@@ -179,8 +197,6 @@
       }
       if (!shown(t)) {
         if (o) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv], { z: d, anchor: A.BUILD_ANCHOR }); }
-        if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (o && G.monopoly(view, t.i)) crown(q, t, now);
         return;
       }
       if (lv === 4) { const r = U * .62; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = "#e8b93c"; q.lineWidth = U * .06; q.shadowColor = "#ffd65a"; q.shadowBlur = (8 + 5 * Math.sin(now / 500)) * dpr; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.restore(); }
@@ -189,10 +205,6 @@
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } const fu = falling && falling.t === t ? (now - falling.t0) / falling.ms : 1; stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy, z: fu < 1 ? 7 * (1 - Math.max(0, fu) * Math.max(0, fu)) : 0 }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
-      if (view) {
-        if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (o && G.monopoly(view, t.i)) crown(q, t, now);
-      }
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
@@ -285,7 +297,7 @@
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
       if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
-      links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now));
+      links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
       T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).forEach((e) => drawMini(g, e[1], now));
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
@@ -327,7 +339,7 @@
     }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) {
-      hotHeld = null;
+      hotHeld = null; olyHeld = false;
       const old = tokens; view = s; deckN = deckOf(s); tokens = s.players.map((p) => ({ x: 0, y: 0, at: p.pos, hide: !p.alive }));
       tokens.forEach((v, k) => { const d = T[v.at].d, o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } face(v, d[0], d[1]); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
     }
@@ -460,7 +472,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
