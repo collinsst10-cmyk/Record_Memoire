@@ -47,8 +47,6 @@
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 160 },
-    // 소리: 사이트가 이미 가진 실제 녹음(Kenney CC0, assets/audio/capital/README.md)을 함께 씀. 바꾸려면 audio/ 에 넣고 주소만 고침
-    sound: Object.fromEntries(Object.entries({ dice: "chips-2", hop: "place-2", buy: "stamp", build: "wood-heavy-1", coin: "coins-in", pay: "coins-out", card: "slide-2", flip: "paper", good: "sparkle", bad: "jingle-warn", mono: "jingle-set", win: "jingle-win", lose: "jingle-lose", turn: "bell", tap: "tick", fly: "fan", landmark: "jingle-start" }).map(([k, f]) => [k, "../audio/capital/sfx/" + f + ".mp3"])),
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;

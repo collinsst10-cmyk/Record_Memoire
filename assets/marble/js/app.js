@@ -30,8 +30,8 @@
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   async function banner(html, col, ms = 900) { const b = document.createElement("div"); b.className = "ban"; b.style.setProperty("--c", col || "#24406b"); b.innerHTML = html; document.body.append(b); await sleep(ms); b.classList.add("is-out"); setTimeout(() => b.remove(), 260); }
-  function open(html, cls = "") { layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
-  function shut() { layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
+  function open(html, cls = "") { if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
+  function shut() { if (!layer.hidden) snd("close", .3); layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   function clearUI() { if (ungauge) { ungauge(); ungauge = null; } shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
   const short = () => pref.cine === "off";
   async function film(o, key) { // 같은 장소는 처음만. 짧게 = 큰 연출만 짧게
@@ -118,7 +118,7 @@
   function jumpTo(s) { D = clone(s); seen = s.seq; scene.clearDice(); scene.focus(null); scene.setView(D); drawPlates(); clearUI(); }
   function onState(s) {
     const fresh = !S || S.id !== s.id; S = s; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play");
-    if (fresh) { logs = []; logEl.innerHTML = ""; seenPlace = new Set(["start"]); shut(); if (s.seq <= 3) { D = clone(s); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); fit(); } else { jumpTo(s); fit(); return decide(); } }
+    if (fresh) { logs = []; logEl.innerHTML = ""; seenPlace = new Set(["start"]); shut(); if (s.seq <= 3) { D = clone(s); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); fit(); } else { jumpTo(s); fit(); CM.sound.state(D); return decide(); } CM.sound.state(D); }
     pump();
   }
   async function pump() {
@@ -127,10 +127,10 @@
       if (S.log.length && S.log[0].n > seen + 1) { jumpTo(S); break; } // 놓친 일이 많으면 지금 모습으로 바로
       const e = S.log.find((x) => x.n > seen); if (!e) break; seen = e.n;
       if (document.hidden) { jumpTo(S); break; }
-      try { if (EV[e.k]) await EV[e.k](e); } catch (x) { console.error("연출", e.k, x); }
+      try { CM.sound.event(e); if (EV[e.k]) await EV[e.k](e); } catch (x) { console.error("연출", e.k, x); }
     }
-    running = false; if (!S || g !== gen) return;
-    D = clone(S); scene.setView(D); drawPlates(); decide();
+    running = false; CM.sound.event({}); if (!S || g !== gen) return;
+    D = clone(S); scene.setView(D); drawPlates(); CM.sound.state(D); decide();
   }
   async function act(m) {
     if (busy) return; busy = true; snd("tap", .4); clearUI();
@@ -179,7 +179,7 @@
       if (k === "fly") { const o = S.own[i], t = o && S.players[o.o].team !== S.players[S.turn].team ? ` · 통행료 ${M(G.due(S, i))}` : ""; return ask(`<b>${esc(pname(i))}</b>${t}`, `${S.pend.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : ""}<button class="bt bt--go" data-m="fly">${esc(josaRo(pname(i)))} 출발</button>`); }
       if (k === "olympics") { const n = clone(S); n.oly = [{ t: i, until: 0 }]; return ask(`<b>${esc(pname(i))}</b> 통행료 ${M(G.toll(S, i))} → ${M(G.toll(n, i))}`, `<button class="bt bt--go" data-m="olympics">여기서 열기</button>`); }
     }
-    if (running || !layer.hidden) return; snd("card", .35); open(C.deed(D, i, "info", null, net && net.mine != null && net.mine >= 0 ? net.mine : D.turn), "is-deed is-info");
+    if (running || !layer.hidden) return; open(C.deed(D, i, "info", null, net && net.mine != null && net.mine >= 0 ? net.mine : D.turn), "is-deed is-info");
   }
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (ev.target === layer && layer.classList.contains("is-info")) return shut(); if (!b) return;
@@ -195,17 +195,17 @@
 
   /* ---------- 끝 ---------- */
   function ending() {
-    const w = S.win, r = S.players.map((p, k) => k).sort((a, b) => (w.seats.includes(b) - w.seats.includes(a)) || w.worth[b] - w.worth[a]), won = net.mine == null || w.seats.includes(net.mine); snd(won ? "win" : "lose", .6);
+    const w = S.win, r = S.players.map((p, k) => k).sort((a, b) => (w.seats.includes(b) - w.seats.includes(a)) || w.worth[b] - w.worth[a]), won = net.mine == null ? w.seats.some((k) => S.players[k].kind !== "com") : w.seats.includes(net.mine); CM.sound.finish(won, w.teams.length > 1); snd(won ? "win" : "lose", .6);
     const fete = Array.from({ length: 36 }, (_, i) => `<i class="fete" style="--x:${(i * 61) % 100};--d:${((i * 37) % 32) / 10};--k:${["#ffd54a", "#ff6b5e", "#5fc7ff", "#8be07a", "#fff"][i % 5]}"></i>`).join("");
     open(`${fete}<article class="end"><div class="end__w"><svg viewBox="0 0 64 44"><path d="M4 40 2 12l15 12L32 3l15 21 15-12-2 28Z" fill="#f5c445" stroke="#a96d0c" stroke-width="3" stroke-linejoin="round"/><circle cx="32" cy="29" r="4" fill="#e2574c"/><circle cx="16" cy="31" r="3" fill="#5fc7ff"/><circle cx="48" cy="31" r="3" fill="#5fc7ff"/></svg>${w.seats.map((k) => `<i style="--c:${color(k)}"><img src="${A.token(k, false)}" alt=""></i>`).join("")}</div><small>${esc(V.RULES[w.why].name)}</small><h2>${esc(w.seats.map((k) => S.players[k].name).join(" · "))} ${w.teams.length > 1 ? "공동 승리" : "승리"}!</h2><div class="end__r">${r.map((k, n) => `<div class="${w.seats.includes(k) ? "is-win" : ""}" style="--c:${color(k)}"><em>${n + 1}</em><i><img src="${A.token(k, false)}" alt=""></i><b>${esc(S.players[k].name)}${U.style(S, S.styles || (room && room.styles), k)}</b><span>${S.players[k].alive ? M(w.worth[k]) : "파산"}</span></div>`).join("")}</div><div class="two"><button class="bt" id="goHome">첫 화면으로</button>${!room || net.host ? `<button class="bt bt--go" id="goAgain">한 판 더</button>` : ""}</div></article>`, "is-end");
     $("#goHome").onclick = exit; if ($("#goAgain")) $("#goAgain").onclick = async () => { if (room) { try { await net.ask({ op: "again" }); } catch (e) { toast(e.message); } } else startLocal(last); };
   }
-  async function exit() { gen++; running = false; const n = net; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); if (n) await n.leave(); menu(); }
+  async function exit() { gen++; CM.sound.state(null); running = false; const n = net; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); if (n) await n.leave(); menu(); }
 
   /* ---------- 설정 ---------- */
   $("#gear").onclick = () => {
-    const live = S && S.phase !== "end"; open(`<article class="set"><h2>설정</h2>${room ? `<p class="set__c">방 번호 <b>${room.code}</b></p>` : ""}<div class="opt"><span>소리</span><button class="tg" id="oSnd" aria-pressed="${CM.sound.on}"></button></div><div class="opt"><span>연출</span>${seg("cine", [["all", "모두"], ["short", "짧게"], ["off", "끄기"]], pref.cine)}</div><div class="opt"><span>빠르기</span>${seg("speed", [[1, "보통"], [1.6, "빠르게"]], pref.speed)}</div><div class="two">${live ? `<button class="bt bt--no" id="oOut">${room ? "기권하고 나가기" : "이 판 끝내기"}</button>` : ""}<button class="bt bt--go" data-x>닫기</button></div></article>`, "is-info");
-    $("#oSnd").onclick = (e) => { e.target.setAttribute("aria-pressed", CM.sound.toggle()); };
+    const live = S && S.phase !== "end"; open(`<article class="set"><h2>설정</h2>${room ? `<p class="set__c">방 번호 <b>${room.code}</b></p>` : ""}<div class="opt"><span>소리</span><button class="tg" id="oSnd" aria-pressed="${CM.sound.on}" aria-label="소리 켜고 끄기"></button></div>${CM.soundUI.rows()}<div class="opt"><span>연출</span>${seg("cine", [["all", "모두"], ["short", "짧게"], ["off", "끄기"]], pref.cine)}</div><div class="opt"><span>빠르기</span>${seg("speed", [[1, "보통"], [1.6, "빠르게"]], pref.speed)}</div><div class="two">${live ? `<button class="bt bt--no" id="oOut">${room ? "기권하고 나가기" : "이 판 끝내기"}</button>` : ""}<button class="bt bt--go" data-x>닫기</button></div></article>`, "is-info");
+    $("#oSnd").onclick = (e) => { e.target.setAttribute("aria-pressed", CM.sound.toggle()); }; CM.soundUI.bind(layer);
     if (live) twice($("#oOut"), "한 번 더 누르면 나가요", () => { if (!room) localStorage.removeItem("cm.local"); exit(); });
   };
   const seg = (k, a, v) => `<div class="sg" data-seg="${k}">${a.map(([x, t]) => `<button data-v="${x}" aria-pressed="${String(x) === String(v)}">${t}</button>`).join("")}</div>`;
@@ -240,7 +240,7 @@
   }
   async function go(code, nm) {
     show(`<div class="boot"><i></i><b>방에 연결하는 중</b></div>`); gen++; running = false; S = D = null;
-    try { net = await CM.net.online({ code, name: nm, opt: { mode: last.mode }, onRoom, onState, onLost: (t) => { toast(t); gen++; running = false; net = null; room = null; S = D = null; clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { toast(e.message); if (e.code === "noroom" || e.code === "started") CM.net.forget(); menu(); }
+    try { net = await CM.net.online({ code, name: nm, opt: { mode: last.mode }, onRoom, onState, onLost: (t) => { toast(t); gen++; CM.sound.state(null); running = false; net = null; room = null; S = D = null; clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { toast(e.message); if (e.code === "noroom" || e.code === "started") CM.net.forget(); menu(); }
   }
   function onRoom(r, h) {
     room = r; here = h; if (!net) return; if (r.status !== "lobby") { if (D && !running) drawPlates(); return; }

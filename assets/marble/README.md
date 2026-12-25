@@ -1,6 +1,6 @@
 # CREW MARBLE — 세계 여행 보드게임 (1단계)
 
-사이트와 떨어진 독립 페이지(`assets/marble/index.html`). Memoire 데이터 · 로그인 · 디자인 파일을 쓰지 않아 폴더째 다른 프로젝트로 옮길 수 있음(글꼴 `fonts.css` · 효과음 `assets/audio/capital/sfx` 만 빌려 씀).
+사이트와 떨어진 독립 페이지(`assets/marble/index.html`). Memoire 데이터 · 로그인 · 디자인 파일을 쓰지 않아 폴더째 다른 프로젝트로 옮길 수 있음(글꼴 `fonts.css` 만 빌려 씀).
 
 | 파일(js/) | 하는 일 |
 | --- | --- |
@@ -13,6 +13,7 @@
 | `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
+| `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
 | `assets.js` | 그림 주소. 최종 그림은 파일을 넣고 `READY` 에 id |
