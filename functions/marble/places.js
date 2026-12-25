@@ -7,13 +7,13 @@
  */
 (function (root) {
   const BRAND_SAFE = false;
-  // 색 그룹 = 컬러 독점 단위 (TODO: 색은 조정 가능)
+  // 색 그룹 = 컬러 독점 단위 · 구성과 색은 확정(2026-12-26 지시서 3절), 색은 읽기 쉽게 미세 조정 가능
   const GROUPS = {
-    a1: { name: "노랑", color: "#E3AE35" }, a2: { name: "주황", color: "#E67F43" },
-    b1: { name: "분홍", color: "#DD7FA6" }, b2: { name: "보라", color: "#8F72C9" },
-    c1: { name: "연두", color: "#84AB45" }, c2: { name: "밤색", color: "#A2714A" },
-    d1: { name: "하늘", color: "#4C9ADB" }, d2: { name: "남색", color: "#3A569F" },
-    nature: { name: "자연 관광지", color: "#1FA39B" }, premium: { name: "프리미엄 관광지", color: "#D4403E" },
+    a1: { name: "갈색", color: "#926443" }, a2: { name: "하늘색", color: "#55ACD8" },
+    b1: { name: "분홍색", color: "#D66C9E" }, b2: { name: "주황색", color: "#E99A43" },
+    c1: { name: "빨간색", color: "#D54A4A" }, c2: { name: "노란색", color: "#D9BA38" },
+    d1: { name: "초록색", color: "#42966A" }, d2: { name: "파란색", color: "#405AB3" },
+    nature: { name: "자연 관광지", color: "#1FA39B" }, premium: { name: "프리미엄 관광지", color: "#B8862B" },
   };
   const city = (group, name, en, mark) => ({ type: "city", group, name, en, mark });
   const PLACES = {

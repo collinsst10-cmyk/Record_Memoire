@@ -5,10 +5,13 @@
 | 파일(js/) | 하는 일 |
 | --- | --- |
 | `board.js` | 40칸 순서 · `places.js` 이름 · 색 그룹 · 브랜드 이름 스위치 `BRAND_SAFE` |
-| `economy.js` | **모든 숫자**. `TODO` 가 붙은 값은 임시 |
+| `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
+| `dice.js` | 주사위와 목표 숫자 보정 |
+| `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
+| `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
 | `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터와 미확정 규칙 `RULES` · 덱과 효과 진행 (`docs/marble/CHANCE.md`). 지금 게임은 시험용 10장(`DECK`) |
 | `victory.js` | 승리 조건 |
-| `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js` |
+| `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
@@ -19,7 +22,7 @@
 미니어처 640×640 투명 WebP(바닥 중심 50% · 82%, 최종 도시는 받침 너비 448 · 중심 (320, 440)) · 카드 800×1200 · 컷신은 카드 그림을 같이 씀(영상 · 별도 그림 없음, 움직임은 `cards.js` 의 `cine` 이 코드로 얹음) · 찬스카드 `chance/{id}/art.webp` 800×1200. 말 · 주사위 · 표시 · 건물(양식 네 묶음 asia · europe · medi · modern, 도시 배정은 `assets.js` 의 `BUILD_SETS`)은 사용자가 만들지 않고 Blender 코드가 최종. 임시 그림과 이 그림들은 `scripts/marble/bake.py`(Blender) → `webp.py` 로 다시 구움. 주의: `webp.py` 를 이름 없이 돌리면 최종 그림도 덮어씀.
 
 ## 온라인 (지금 꺼짐)
-방 하나 = Realtime Database `marble/rooms/{6자리}` = `{ m: 들어온 사람, j: 방과 게임 상태, at }`. 쓰기는 서버 함수 `marble`(`functions/marble`)만, 수 하나에 트랜잭션 한 번. 말 이동 · 연출은 저장하지 않고 `s.log` 로 각 화면이 재생. 접속 표시는 `marble/on/{방}/{사람}`.
+방 하나 = Realtime Database `marble/rooms/{6자리}` = `{ m: 들어온 사람, j: 방과 게임 상태, x: 컴퓨터 성향(읽기 막음, 끝나면 공개), at }`. 쓰기는 서버 함수 `marble`(`functions/marble`)만, 수 하나에 트랜잭션 한 번. 말 이동 · 연출은 저장하지 않고 `s.log` 로 각 화면이 재생. 접속 표시는 `marble/on/{방}/{사람}`.
 
 켜는 순서:
 1. Firebase 콘솔 › Authentication › 로그인 방법 › **익명** 사용 설정

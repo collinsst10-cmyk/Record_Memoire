@@ -147,7 +147,7 @@
     if (q.k === "acquire") { if (!q.can && !q.canLess) return act({ k: "pass" }); return open(C.deed(S, q.t, "acquire", q, S.turn), "is-deed"); }
     if (q.k === "toll") return open(C.deed(S, q.t, "toll", q, S.turn), "is-deed");
     if (q.k === "casino") return open(casinoHtml(true));
-    if (q.k === "resort") return open(`<article class="cs cs--rs"><img src="${A.mini("resort").src}" alt=""><header><small>리조트</small><h2>하루 더 쉬어 갈까요?</h2></header><div class="two"><button class="bt" data-m="checkout" ${me.cash < q.fee ? "disabled" : ""}>${M(q.fee)} 내고 출발</button><button class="bt bt--go" data-m="stay">무료로 하루 더</button></div></article>`);
+    if (q.k === "resort") return open(U.resort(S, q, A.mini("resort").src));
     if (q.k === "olympics") { scene.pick(q.tiles); return ask("올림픽을 열 도시를 골라 주세요", ""); }
     if (q.k === "fly") { scene.pick(G.TILES.map((t) => t.i).filter((i) => i !== me.pos)); return ask(`어디로 떠날까요? 항공권 ${M(q.fee)}`, q.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : ""); }
     if (q.k === "debt") return debt();
