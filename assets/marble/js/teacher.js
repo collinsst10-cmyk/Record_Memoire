@@ -16,7 +16,7 @@
     await new Promise((ok) => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
     if (!auth.currentUser) { const t = localStorage.getItem("jj.idToken"); if (t) await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)).catch(() => {}); }
     if (!auth.currentUser) return stop(`<h2>먼저 로그인해 주세요</h2><p><a href="../../index.html">Mémoire</a>에서 구글로 로그인한 뒤 이 화면을 다시 열어 주세요.</p>`);
-    uid = auth.currentUser.uid; const f = fn.httpsCallable("marble", { timeout: 20000 }); call = async (d) => (await f(d)).data;
+    uid = auth.currentUser.uid; const f = fn.httpsCallable(C.fn || "marble", { timeout: 20000 }); call = async (d) => (await f(d)).data;
   } catch (e) { return stop(`<h2>연결하지 못했어요</h2><p class="none">${esc(e.message)}</p>`); }
   const when = (t) => new Date(t).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
   async function go(d) {

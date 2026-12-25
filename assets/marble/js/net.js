@@ -6,13 +6,15 @@
  *   쓰기 = 수 하나에 서버 트랜잭션 한 번(말 위치 · 연출은 보내지 않음), 접속 표시는 들어올 때 한 번 · 나갈 때 한 번
  */
 (function (root) {
-  const CM = root.CM, G = CM.engine, B = CM.bot, KEY = "cm.local", ROOM = "cm.room", SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";
+  const CM = root.CM, G = CM.engine, B = CM.bot, K = CM.pack, KEY = "cm.local", ROOM = "cm.room", SDK = "https://cdn.jsdelivr.net/npm/firebase@13.5.1/";
   const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
 
   function saved() { const s = read(KEY); return s && s.v === 5 && s.phase !== "end" ? s : null; }
   function local(o) {
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false }, G.rng(seed()), Date.now());
+    const vk = KEY + ".rule", vr = o.resume && read(vk); K.use(null); if (vr && vr.ver !== K.ver) { try { K.learn(vr.ver, vr.text); K.use(vr.ver); } catch (e) {} } // 이어서 하는 판은 시작할 때의 숫자로
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, duel: CM.order.duel(o.players.length, o.team, G.rng(seed())) }, G.rng(seed()), Date.now());
+    if (!o.resume) localStorage.setItem(vk, JSON.stringify({ ver: K.ver, text: K.base }));
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
     // 컴퓨터 성향은 상태와 따로 보관하고, 끝나면 s.styles 로 공개
     const sk = read(KEY + ".styles"), styles = sk && sk.id === s.id ? sk.v : B.styles(s.players.length, G.rng(seed())); localStorage.setItem(KEY + ".styles", JSON.stringify({ id: s.id, v: styles }));
@@ -34,17 +36,26 @@
       await new Promise((ok) => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
       if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
       let skew = 0; db.ref(".info/serverTimeOffset").on("value", (v) => { skew = v.val() || 0; });
-      const call = fn.httpsCallable("marble", { timeout: 20000 });
+      const call = fn.httpsCallable(C.fn || "marble", { timeout: 20000 });
       const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message.replace(/ \[\d+\]$/, "")); x.code = c; throw x; } };
       return { uid: auth.currentUser.uid, db, ask, now: () => Date.now() + skew };
     })();
     boot.catch(() => { boot = null; }); return boot;
   }
-  // o: { code(없으면 새 방), name, opt, onRoom(방, 접속한 uid 들), onState(판, 방), onLost(이유), onLink(연결됨?) }
+  // 기다리는 중: 방장이 받으면(내 표시가 사라지면) 풀리고, 거절하면 refused
+  function knock(F, code, o) {
+    return new Promise((ok, no) => {
+      const ref = F.db.ref(`marble/rooms/${code}/w/${F.uid}`), off = () => ref.off(), out = (c, t) => { off(); no(Object.assign(new Error(t), { code: c })); };
+      o.onWait(code, () => { out("cancel", ""); F.ask({ op: "leave", code }).catch(() => {}); });
+      ref.on("value", (v) => { if (v.val() === "no") out("refused", "방장이 받지 않았어요."); else if (!v.val()) { off(); ok(); } }, () => out("lost", "방을 볼 수 없어요."));
+    });
+  }
+  // o: { code(없으면 새 방), name, opt, onWait(방 번호, 그만두기), onRoom(방, 접속한 uid 들), onState(판, 방), onLost(이유), onLink(연결됨?) }
   async function online(o) {
     const F = await connect();
     const r = o.code ? await F.ask({ op: "join", code: o.code, name: o.name }) : await F.ask({ op: "create", name: o.name, opt: o.opt });
-    const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0;
+    if (r.wait) await knock(F, r.code, o);
+    const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0, cut = false;
     localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, at: Date.now() }));
     const X = {
       code, uid: F.uid, now: F.now, db: F.db, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
@@ -56,7 +67,7 @@
       // 빠른 신호: 팀만 읽는 자리(marble/team/{방}/{b|r}/sig/{사람})에 마지막 신호 하나. 서버 함수를 부르지 않음
       signal: (id) => (team ? F.db.ref(`marble/team/${code}/${team}/sig/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }) : Promise.resolve()),
       async leave() { X.close(); localStorage.removeItem(ROOM); try { await F.ask({ op: "leave", code }); } catch (e) {} },
-      close() { dead = true; clearTimeout(tm); hear(null); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
+      close() { dead = true; K.use(null); document.removeEventListener("visibilitychange", seen); clearTimeout(tm); hear(null); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
     };
     let team = null, sig = null; const since = F.now();
     function hear(t) { // 팀전이 시작되면 우리 팀 신호를 듣고, 끝나면 그만
@@ -65,15 +76,23 @@
     }
     // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
     function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
-    ref.on("value", (v) => {
+    // 이 경기를 시작한 때의 숫자로 맞춤(서버 배포가 바뀌어도). 대기실이면 지금 숫자
+    async function rule(r) { const ver = r.status === "lobby" ? null : r.ver; if (ver && !K.has(ver)) K.learn(ver, (await F.db.ref("marble/cfg/" + ver).get()).val()); if (!dead) K.use(ver); }
+    // 끊겼다가 돌아왔거나 다른 앱에서 돌아오면 컴퓨터 대행을 끝냄
+    const back = () => { const p = room && room.status === "play" && room.game.players[X.mine]; if (!dead && p && p.alive && p.away) X.ask({ op: "back" }).catch(() => {}); }, seen = () => { if (!document.hidden) back(); };
+    document.addEventListener("visibilitychange", seen);
+    ref.on("value", async (v) => {
       if (dead) return; if (!v.val()) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방이 닫혔어요."); }
-      room = JSON.parse(v.val()); if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
+      const next = JSON.parse(v.val()); if (next.status !== "lobby" && next.ver && !K.has(next.ver)) { try { await rule(next); } catch (e) { X.close(); return o.onLost("경기 규칙을 불러오지 못했어요. 다시 들어와 주세요."); } if (dead || (room && room.rev > next.rev)) return; } else rule(next);
+      room = next; if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
       hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
     }, () => { if (!dead) { X.close(); o.onLost("방을 볼 수 없어요."); } });
     on.on("value", (v) => { here = v.val() || {}; if (room && !dead) o.onRoom(room, here); }, () => {});
-    const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });
+    const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (!v.val()) cut = true; else if (cut) { cut = false; back(); } if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });
     return X;
   }
   const lastRoom = () => { const r = read(ROOM); return r && Date.now() - r.at < 20 * 3600e3 ? r : null; };
-  CM.net = { local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
+  // 내 경기 기록(최근 200판) — 온라인을 쓰지 않는 곳이면 빈 목록
+  async function records() { if (!CM.config.online) return []; const F = await connect(), a = []; (await F.db.ref("marble/log/" + F.uid).orderByChild("at").limitToLast(200).get()).forEach((x) => { a.push(x.val()); }); return a; }
+  CM.net = { records, local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
 })(globalThis);

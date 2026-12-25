@@ -24,7 +24,8 @@ async function sweep(db, now) { // 오래된 방 치우기(새 방을 만들 때
 }
 // 지금 쓰는 방이 한도만큼 있으면 새로 만들지 않음. 내가 들어 있는 방이면 그 방 번호를 돌려줌
 async function room4(db, uid, now, max) {
-  let n = 0, mine = null; (await db.ref("marble/rooms").orderByChild("at").startAt(now - LIVE.play).get()).forEach((x) => { const v = x.val(), r = JSON.parse(v.j); if (now - v.at > LIVE[r.status]) return; if (v.m && v.m[uid] && r.status !== "end") mine = x.key; n++; });
+  let mine = null; const busy = []; (await db.ref("marble/rooms").orderByChild("at").startAt(now - LIVE.play).get()).forEach((x) => { const v = x.val(), r = JSON.parse(v.j); if (now - v.at > LIVE[r.status]) return; if (v.m && v.m[uid] && r.status !== "end") mine = x.key; else busy.push(x.key); });
+  const n = mine ? 0 : (await Promise.all(busy.map((k) => db.ref("marble/on/" + k).get()))).filter((x) => x.exists()).length; // 아무도 접속해 있지 않은 방은 세지 않음
   if (!mine && n >= max) no("busy", "지금 열린 방이 있어요. 그 방의 초대 링크로 들어와 주세요."); return mine;
 }
 async function once(ref, uid, p, s, policy) {
