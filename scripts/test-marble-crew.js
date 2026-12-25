@@ -57,6 +57,11 @@ ok("마카오: 현금을 걸고 2 · 4 · 8배, 틀리면 잃고, 멈추면 받�
   let y = go(x, { k: "casino", pick: 1 }, seq(.1)); A.equal(go(y, { k: "pass" }).players[0].cash, 1590); A.equal(go(y, { k: "casino", pick: 0 }, seq(.9)).players[0].cash, 1470); y = go(y, { k: "casino", pick: 1 }, seq(.1)); A.equal(y.players[0].cash, 1710); A.equal(y.turn, 1);
   A.throws(() => go(s, { k: "casino" })); A.equal(G.fallback(s).k, "pass"); const z = game([null, null]); z.players[0].cash = 20; A.equal(at(z, "casino").turn, 1); [30, 40, 60, 80, 100, 100].forEach((b, l) => { const g = game([null, null]); g.players[0].laps = l; A.equal(at(g, "casino").pend.bet, b); });
 });
+ok("마카오 주사위: 눈의 홀짝이 결과와 같고, 어느 화면에서나 같은 눈, 진짜 주사위처럼 고름", () => {
+  const { faces, PAIRS } = require("../assets/marble/js/macau.js"), c = {}, N = 72000; A.deepEqual(PAIRS.map((x) => x.length), [18, 18]);
+  for (let k = 0; k < N; k++) { const lit = k % 2, v = faces("g" + (k >> 6), k & 63, lit); A.equal((v[0] + v[1]) % 2 ? 0 : 1, lit); A.deepEqual(v, faces("g" + (k >> 6), k & 63, lit)); c[v] = (c[v] || 0) + 1; }
+  A.equal(Object.keys(c).length, 36); Object.values(c).forEach((n) => A.ok(Math.abs(n - N / 36) < N / 36 * .12, "눈이 치우침 " + n));
+});
 ok("자리 채우기 · 컴퓨터는 같은 값만 봄", () => {
   A.deepEqual(CH.fill(["traveler", "traveler"], G.rng(1)), ["traveler", "traveler"]); A.equal(new Set(CH.fill([null, null, null, null], G.rng(2))).size, 4);
   for (let k = 0; k < 6; k++) { const r = G.rng(k), chars = CH.fill([null, null, null, null], r); let s = G.create({ players: chars.map((char, j) => ({ kind: "com", level: j % 2 ? "smart" : "normal", char })) }, r, NOW); const lv = [1, 1, 1, 1]; let t = 0; while (s.phase !== "end" && t++ < 4000) { const seat = G.actor(s); s = G.apply(s, seat, BOT.choose(s, seat, s.players[seat].level, "builder", r), { rnd: r, now: NOW + t * 9000 }); s.players.forEach((p, j) => { const v = G.levelOf(s, j); A.ok(v >= lv[j]); lv[j] = v; A.ok(p.cash >= 0 && Number.isInteger(p.cash)); }); A.equal(s.rnd, undefined); } A.equal(s.phase, "end"); }
