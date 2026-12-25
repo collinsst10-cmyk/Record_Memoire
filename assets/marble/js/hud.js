@@ -4,14 +4,14 @@
  *  cash   돈이 바뀜: 숫자가 이어서 올라가고 내려감 + 금액 이름표
  *  settle 한 거래가 다 끝난 뒤에만 순위를 다시 매김(가운데 계산에서 순위가 흔들리지 않게)
  *  time   남은 시간 막대(온라인만). 끝나는 시각만 받아 브라우저가 스스로 줄임
- * 모양은 css/plate.css. 순위 배지 그림은 assets.js 의 rank(n) — 그림이 없으면 여기의 임시 배지, 숫자는 늘 코드가 얹음
+ * 모양은 css/plate.css. 순위 배지 그림은 assets.js 의 rank(n) — 그림을 못 받으면 여기의 코드 배지, 숫자는 늘 코드가 얹음
  */
 (function (root) {
   const CM = root.CM, G = CM.engine, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, CH = CM.characters, P = CM.places, D = document, esc = CM.cards.esc, box = D.getElementById("plates");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, calm = () => still || opt.calm;
   const svg = (d, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const PIN = svg('<path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.6" fill="#132b50"/>', "is-pin"), MONO = svg('<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>', "is-mono");
-  // 임시 순위 배지: 1 금 왕관 · 2 은 · 3 동 · 4 회색. 가운데 남색 자리에 숫자
+  // 그림을 못 받았을 때의 순위 배지: 1 금 왕관 · 2 은 · 3 동 · 4 회색. 가운데 남색 자리에 숫자
   const METAL = [["#fff2b8", "#f1b530", "#9a640c"], ["#ffffff", "#b9c5d3", "#66758a"], ["#ffd9b5", "#cd8347", "#77401a"], ["#c3ccd6", "#75818f", "#3b4552"]];
   const medal = (n) => { const [a, b, c] = METAL[n - 1], id = "rk" + n; return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${n === 1 ? `<path d="M6 25 3.5 8.5l10.5 7L24 3l10 12.5 10.5-7L42 25z" fill="url(#${id})" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="5" r="2.6" fill="${a}" stroke="${c}"/>` : ""}<circle cx="24" cy="29" r="16.5" fill="url(#${id})" stroke="${c}" stroke-width="1.6"/><circle cx="24" cy="29" r="11.5" fill="#132b50" stroke="${c}" stroke-width="1.2"/><path d="M12.5 22.5a13.5 13.5 0 0 1 10-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg>`; };
   const unit = (v) => M(v).replace(/([억만])/g, "<small>$1</small>");
@@ -73,7 +73,7 @@
     s = st; let sound = "", first = null; const list = ranks(s);
     list.forEach((n, k) => {
       const v = view[k]; if (!v || v.rank === n) return; const was = v.rank, e = q(k, ".hp__r"); v.rank = n; e.hidden = !n; if (!n) return;
-      const src = A.rank(n); e.className = `hp__r is-${n}`; e.innerHTML = `${src ? `<img src="${src}" alt="">` : medal(n)}<b>${n}</b>`; if (quiet || !was || calm()) return;
+      e.className = `hp__r is-${n}`; e.innerHTML = `<img src="${A.rank(n)}" alt=""><b>${n}</b>`; e.firstChild.onerror = (x) => { x.target.outerHTML = medal(n); }; if (quiet || !was || calm()) return;
       if (n > was) return flash(e, "is-fall", 420);
       if (n === 1) { flash(e, "is-crown", 1100); flash(at(k), "is-top", 1300); pop(k, "1위 탈환", "is-first", 1900); sound = "gold"; first = first || { seat: k, from: was, to: n }; } else { flash(e, "is-rise", 620); pop(k, "RANK UP", "is-rank"); sound = sound || "good"; }
     });
