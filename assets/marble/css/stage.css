@@ -1,14 +1,14 @@
 /* CREW MARBLE — 무대: 구름 지나기 · 시선 · 큰 장면 · 첫 로딩. 움직임은 js/stage.js 와 한 쌍 */
 #board { transition: filter .25s, transform .5s cubic-bezier(.2, .85, .25, 1); transform-origin: 0 0; } #board.is-cam { transition: filter .25s; will-change: transform; }
 /* 말을 따라가는 동안: 판에 붙어 보이던 명패 · 숫자는 잠깐 비킴 */
-#mid .sum { transition: opacity .25s; } .is-cam :is(#pot, #valert) { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
+#mid .sum { transition: opacity .25s; } .is-cam #pot { opacity: 0 !important; } .is-cam #mid .sum { opacity: 0; }
 /* 구름 지나기 */
 .sky, .fog { position: fixed; inset: 0; z-index: 70; overflow: hidden; } .sky > i, .fog { background: radial-gradient(90% 80% at 50% 45%, #fffef9 0, #eef7fd 60%, #cfe8f7 100%); } .sky > i { position: absolute; inset: 0; }
 .sky img { position: absolute; max-width: none; will-change: transform, opacity; }
 /* 칸으로 시선: 판과 현황판 사이에 끼는 어둠 */
 .look { position: fixed; inset: 0; background: radial-gradient(circle at calc(var(--x) + var(--tx, 0px)) calc(var(--y) + var(--ty, 0px)), #0a183400 0, #0a183400 var(--r), rgb(10 24 52 / var(--al)) calc(var(--r) * 2.4)); animation: lookin .35s both; } @keyframes lookin { from { opacity: 0; } }
 .look--p { background: #0a183480; pointer-events: none; } .look.is-out { opacity: 0; transition: opacity .3s; animation: none; }
-#pot, #valert, #log { transition: opacity .25s; } .is-look #pot, .is-look #valert, .is-look #log { opacity: 0; }
+#pot, #log { transition: opacity .25s; } .is-look #pot, .is-look #log { opacity: 0; }
 .mtitle { position: fixed; z-index: 31; left: 50%; bottom: 9%; translate: -50% 0; min-width: 9em; padding: .4em 2.2em .5em; white-space: nowrap; display: grid; justify-items: center; color: #fff; text-align: center; pointer-events: none; font-size: clamp(22px, 6.6vh, 56px); line-height: 1.12; font-weight: 700; background: linear-gradient(90deg, #0b1d3a00, #0b1d3ae0 18% 82%, #0b1d3a00); animation: mtin .4s cubic-bezier(.2, 1.2, .4, 1) both; } .mtitle small { font-size: max(.4em, 13px); letter-spacing: .42em; margin-right: -.42em; color: #ffe08a; } .mtitle.is-out { opacity: 0; transition: opacity .25s; animation: none; }
 @keyframes mtin { from { opacity: 0; clip-path: inset(0 46%); } to { clip-path: inset(0); } }
 /* 현황판 비추기 */

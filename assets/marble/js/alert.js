@@ -1,5 +1,5 @@
 /**
- * CREW MARBLE — VICTORY ALERT(독점 임박): 한 곳만 더 가지면 이기는 편이 생기는 순간에만 알림 + 필요한 칸을 판에서 강조
+ * CREW MARBLE — 승리 직전 표시: 한 곳만 더 가지면 이기는 편의 현황판에 이름표 + 필요한 칸을 판에서 강조
  * 규칙을 정하지 않음 — 승리 판정은 victory.js. 여기서는 지금 상태(CM.app.S)의 소유만 보고 「한 곳 남음」을 셈. 저장 없음
  * 팀전은 같은 편(players[].team)을 합쳐 셈. 같은 알림은 상태가 바뀔 때 한 번만
  */
@@ -20,27 +20,26 @@
     });
     return out;
   }
-  const who = (s, t) => { const a = s.players.filter((p) => p.team === t); return s.opt.team ? (a.length > 1 ? a.map((p) => p.name).join(" · ") : a[0].name) : a[0].name; };
-  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  let seen = {}, chip = null, timer = 0;
-  const seat = (s, a) => `--c:${CM.assets.SEATS[s.players.findIndex((p) => p.team === a.side)].color}`, nm = (i) => P.get(B.TILES[i].id).name;
-  const left = (need) => (need.length === 1 ? `${nm(need[0])}만 차지하면 승리` : need.length === 2 && (nm(need[0]) + nm(need[1])).length < 9 ? `${nm(need[0])} · ${nm(need[1])} 중 한 곳이면 승리` : `${need.length}곳 중 한 곳이면 승리`); // 어디를 막아야 하는지까지 한 줄로
-  function show(s, list) { // 위에 남는 띠: 편마다 한 줄(이기는 길이 여럿이면 합침)
-    if (!chip) { chip = D.createElement("div"); chip.id = "valert"; chip.setAttribute("aria-live", "polite"); D.getElementById("hud").append(chip); }
-    const all = [...new Set(list.flatMap((a) => a.need))]; CM.app.scene.alarm(all);
-    chip.hidden = !list.length; if (!list.length) { chip.innerHTML = ""; if (CM.sound && CM.sound.mood) CM.sound.mood(null); return; }
-    const h = [...new Set(list.map((a) => a.side))].slice(0, 2).map((t) => { const a = list.filter((x) => x.side === t); return `<p style="${seat(s, a[0])}"><b>${esc(who(s, t))}</b><span>${left([...new Set(a.flatMap((x) => x.need))])}</span></p>`; }).join("");
-    if (chip.dataset.v !== h) { chip.dataset.v = h; chip.innerHTML = h; } chip.classList.toggle("is-two", chip.children.length > 1);
-  }
-  function big(s, a) { // 새로 생긴 순간에만 가운데 큰 띠
-    const b = D.createElement("div"); b.className = "valert"; b.style.cssText = seat(s, a);
-    b.innerHTML = `${CM.assets.word("alert", "VICTORY ALERT") || "<small>VICTORY ALERT</small>"}<b>${esc(who(s, a.side))} <em>${a.text}</em></b><span>${left(a.need)}</span>`; D.body.append(b); setTimeout(() => b.remove(), 3000);
-    if (CM.sound) { if (CM.sound.mood) CM.sound.mood("final"); CM.sound.play("alert", .6); } CM.app.scene.glow(a.need);
+  let seen = {}, timer = 0, marked = [];
+  const nm = (i) => CM.scene.NAME[B.TILES[i].id] || P.get(B.TILES[i].id).name, plate = (k) => D.querySelector(`#plates [data-k="${k}"]`);
+  const PIN = CM.assets.alertPin ? `<img src="${CM.assets.alertPin}" alt="">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3.4c0 3.9-1.5 6.2-4.2 6.8A5 5 0 0 1 13 14.4V17h3.2v3H7.8v-3H11v-2.6a5 5 0 0 1-3.2-2.6C5.1 11.2 3.6 8.9 3.6 5H7zm0 4H5.7c.2 1.2.6 2 1.3 2.5zm10 0v2.5c.7-.5 1.1-1.3 1.3-2.5z"/></svg>';
+  // 판을 가리지 않음(사용자 2026-12-26 「보드판이 가리면 안될텐데」 「4명이면 이상한데」): 가운데 · 위쪽 띠 대신 그 사람 현황판에 붙는 이름표 + 판의 그 칸. 넷이 함께 떠도 자리가 겹치지 않음. 내 것은 금색, 상대 것은 붉은색
+  function show(s, list, fresh) {
+    const me = CM.app.net && CM.app.net.mine, mine = (t) => me != null && s.players[me] && s.players[me].team === t, needs = (t) => [...new Set(list.filter((a) => a.side === t).flatMap((a) => a.need))];
+    CM.app.scene.alarm([...new Set(list.flatMap((a) => a.need))].map((i) => [i, list.filter((a) => a.need.includes(i)).every((a) => mine(a.side))]));
+    s.players.forEach((p, k) => {
+      const el = plate(k); if (!el) return; const n = p.alive ? needs(p.team) : [], old = el.querySelector(".hp__v"); el.classList.toggle("is-near", !!n.length); el.classList.toggle("is-mynear", !!n.length && mine(p.team)); if (!n.length) { if (old) old.remove(); return; }
+      const names = n.map(nm), h = `${PIN}<small>승리까지</small><b>${names.length === 1 || (names.length === 2 && names.join("").length < 7) ? names.join(" · ") : n.length + "곳 중 1곳"}</b>`;
+      const v = old || D.createElement("div"); if (!old) { v.className = "hp__v"; el.append(v); } if (v.dataset.v !== h) { v.dataset.v = h; v.innerHTML = h; }
+      if (fresh.some((a) => a.side === p.team)) { v.classList.remove("is-new"); void v.offsetWidth; v.classList.add("is-new"); const r = el.querySelector(".hp__o").getBoundingClientRect(); CM.app.scene.spark(r.left + r.width / 2, r.top + r.height / 2, n); }
+    });
+    if (!list.length && marked.length && CM.sound && CM.sound.mood) CM.sound.mood(null); marked = list;
+    if (fresh.length && CM.sound) { if (CM.sound.mood) CM.sound.mood("final"); CM.sound.play("alert", .6); }
   }
   function check() {
-    const s = CM.app && CM.app.S; if (!s || s.phase === "end") { seen = {}; if (chip) { chip.hidden = true; chip.innerHTML = chip.dataset.v = ""; } if (CM.app) CM.app.scene.alarm([]); return; }
+    const s = CM.app && CM.app.S; if (!s) { seen = {}; return; } if (s.phase === "end") { seen = {}; return show(s, [], []); }
     const list = scan(s), now = {}; list.forEach((a) => { now[a.side + a.kind + a.need.join(",")] = a; });
-    const fresh = Object.keys(now).filter((k) => !seen[k]); seen = now; show(s, list); if (fresh.length) big(s, now[fresh[0]]);
+    const fresh = Object.keys(now).filter((k) => !seen[k]).map((k) => now[k]); seen = now; show(s, list, fresh);
   }
   D.addEventListener("cm:plates", () => { clearTimeout(timer); timer = setTimeout(check, 350); }); // 현황판을 고칠 때마다(hud.js)
   CM.alert = { scan, check };
