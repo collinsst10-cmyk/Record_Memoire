@@ -33,10 +33,10 @@
   if (hud && !calm) new MutationObserver(() => { if (first) { first = false; if (hud.hidden) return; } if (!hud.hidden) { hud.classList.add("is-in"); setTimeout(() => hud.classList.remove("is-in"), 900); } const w = D.createElement("div"); w.className = "wipe"; D.body.append(w); setTimeout(() => w.remove(), 720); }).observe(hud, { attributes: true, attributeFilter: ["hidden"] });
 
   // 돈이 바뀌면 숫자가 튐(오르면 초록, 내리면 빨강)
-  const plates = D.getElementById("plates"), was = {}, DANGER = CM.economy.danger.cash, num = (t) => { const m = String(t).replace(/,/g, "").match(/-?\d+(\.\d+)?/g); return m ? m.reduce((a, v, k) => a + parseFloat(v) * (k === 0 && m.length > 1 ? 10000 : 1), 0) : null; };
+  const plates = D.getElementById("plates"), was = {}, num = (t) => { const m = String(t).replace(/,/g, "").match(/-?\d+(\.\d+)?/g); return m ? m.reduce((a, v, k) => a + parseFloat(v) * (k === 0 && m.length > 1 ? 10000 : 1), 0) : null; };
   if (plates) new MutationObserver(() => plates.querySelectorAll(".pl").forEach((p) => {
     const k = p.dataset.k, s = p.querySelector("[data-cash]"); if (!s) return; const v = num(s.textContent), o = was[k]; was[k] = v;
-    p.classList.toggle("is-danger", v != null && v < DANGER && !p.classList.contains("is-out")); // 파산 위기: 붉은 테두리
+    const g = CM.app && CM.app.D; p.classList.toggle("is-danger", !!g && g.phase !== "end" && !!g.players[k] && g.players[k].alive && CM.engine.risk(g, +k).out > CM.economy.danger.out); // 파산 위기: 붉은 테두리(보이는 판 D 로 계산)
     if (calm || o == null || v == null || o === v) return; s.classList.add(v > o ? "is-up" : "is-dn"); setTimeout(() => s.classList.remove("is-up", "is-dn"), 520);
   })).observe(plates, { childList: true, subtree: true, characterData: true });
   /* 확대했을 때만 보이는 「전체 보기」 단추(scene.js 의 두 손가락 확대) */

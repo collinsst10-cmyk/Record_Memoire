@@ -16,7 +16,7 @@
     { id: "tax-collection", grade: N, kind: "move", title: "세금 징수", text: "국세청으로 이동해요.", qty: 1, fx: { k: "go", to: "tax" } },
     { id: "world-tour", grade: N, kind: "move", title: "세계여행", text: "인천국제공항으로 이동해요.", qty: 2, fx: { k: "go", to: "airport" } },
     { id: "resort-visit", grade: N, kind: "move", title: "리조트 방문", text: "리조트로 이동해요.", qty: 2, fx: { k: "go", to: "resort" } },
-    { id: "hometown", grade: N, kind: "move", title: "고향 방문", text: "진해 START로 이동해요.", qty: 2, fx: { k: "go", to: "start" } },
+    { id: "hometown", grade: N, kind: "move", title: "고향 방문", text: "START로 이동해요.", qty: 2, fx: { k: "go", to: "start" } },
 
     { id: "payment", grade: N, kind: "fee", title: "수하물 초과 요금", text: "150만원을 내요.", qty: 3, fx: { k: "fee", n: 150 } },
 

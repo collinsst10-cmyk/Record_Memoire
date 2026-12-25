@@ -16,7 +16,7 @@
   function body(rows, team) {
     const a = rows.filter((x) => !!x.team === team).sort((p, q) => q.at - p.at), s = sum(a); if (!a.length) return `<p class="rc__0">아직 끝낸 ${team ? "팀전" : "개인전"}이 없어요</p>`;
     const list = (t, v) => (v.length ? `<section><h3>${t}</h3><dl>${v.join("")}</dl></section>` : ""), one = (n, v) => `<div><dt>${esc(n)}</dt><dd>${v}</dd></div>`;
-    return `<div class="rc__n"><p><b>${s.n}</b>경기</p><p><b>${s.w}</b>승</p><p><b>${s.l}</b>패</p><p><b>${pct(s.w, s.n)}</b>승률</p><p><b>${s.avg || "–"}</b>평균 분</p></div><div class="rc__c"><section><h3>최근 경기</h3><ul>${a.slice(0, 20).map(row).join("")}</ul></section><div>${list("함께한 팀원", s.mate.map((v) => one(v.name, `${v.w}승 ${v.n - v.w}패`)))}${list("상대 전적", s.vs.map((v) => one(v.name, `${v.w}승 ${v.l}패`)))}${list("이긴 방법", s.why.map(([k, n]) => one(WHY(k), n + "번")))}</div></div>`;
+    return `<div class="rc__n"><p><b>${s.n}</b>경기</p><p><b>${s.w}</b>승</p><p><b>${s.l}</b>패</p><p><b>${pct(s.w, s.n)}</b>승률</p><p><b>${s.avg || "–"}</b>평균 시간(분)</p></div><div class="rc__c"><section><h3>최근 경기</h3><ul>${a.slice(0, 20).map(row).join("")}</ul></section><div>${list("함께한 팀원", s.mate.map((v) => one(v.name, `${v.w}승 ${v.n - v.w}패`)))}${list("상대 전적", s.vs.map((v) => one(v.name, `${v.w}승 ${v.l}패`)))}${list("이긴 방법", s.why.map(([k, n]) => one(WHY(k), n + "번")))}</div></div>`;
   }
   // show(html) 첫 화면 자리에 그리기, back() 첫 화면으로, get() → 기록 배열
   async function open(o, team) {

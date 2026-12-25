@@ -30,7 +30,7 @@
       <div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), r.opt.mode, host)}</div><div class="opt"><span>방식</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], r.opt.team ? "1" : "0", host)}</div></div>
       <div class="lb__r"><div class="lb__g">${[0, 1, 2, 3].map((k) => seat(r, h, k, host, net.uid)).join("")}</div>
       ${wait.length ? `<div class="lb__w">${wait.map((v) => `<p><span><b>${esc(v.name)}</b> 님이 들어오고 싶어 해요</span>${host ? `<button class="bt" data-no="${esc(v.uid)}">거절</button><button class="bt bt--go" data-yes="${esc(v.uid)}">받기</button>` : ""}</p>`).join("")}</div>` : ""}
-      <p class="lb__t">${esc(gone ? "방장의 연결이 끊겼어요" : host ? stop || "모두 준비됐어요" : stop || "방장이 시작하기를 기다려요")}</p>
+      <p class="lb__t">${esc(gone ? "방장의 연결이 끊겼어요" : host ? stop || "모두 준비됐어요" : !me.ready ? "준비되면 눌러 주세요" : stop || "방장이 시작하기를 기다려요")}</p>
       <div class="two"><button class="bt" id="lOut">나가기</button>${gone ? `<button class="bt" id="lClaim">방장 이어받기</button>` : ""}${host ? `<button class="bt bt--go" id="lGo" ${stop ? "disabled" : ""}>시작하기</button>` : `<button class="bt ${me.ready ? "" : "bt--go"}" id="lReady">${me.ready ? "준비 취소" : "준비 완료"}</button>`}</div></div>`;
     const old = o.home.querySelector(".lb:not(.lb--w)"); if (old && !o.home.hidden) old.innerHTML = html; else o.show(`<section class="st lb">${html}</section>`);
     const box = o.home.querySelector(".lb"), on = (q, f) => box.querySelectorAll(q).forEach((b) => { b.onclick = () => f(b); }), once = (d) => (b) => { b.disabled = true; o.send(d).finally(() => { b.disabled = false; }); };

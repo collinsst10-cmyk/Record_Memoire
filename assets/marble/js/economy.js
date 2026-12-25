@@ -61,7 +61,7 @@
     win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
     // [확정] 캐릭터 능력(characters.js): 레벨마다의 값. 최대 레벨 = 칸 수
     grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.03, .05, .07, .09] },
-    danger: { cash: 200 },                                // [초기값] 파산 위기 표시: 현금이 이보다 적으면
+    danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
     mode: "STANDARD",
     players: { min: 2, max: 4 },

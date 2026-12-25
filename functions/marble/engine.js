@@ -73,7 +73,7 @@
   // 카드로 줄어든 통행료: 배율을 모두 합산한 금액에 마지막으로 곱함. s.cuts = [{ id 카드, tiles, off 줄어드는 비율, once 한 번 쓰면 끝, until 라운드(0 = 계속) }]
   const cutsOn = (s, i) => s.cuts.filter((c) => c.tiles.includes(i));
   const due = (s, i) => won(cutsOn(s, i).reduce((v, c) => v * (1 - c.off), toll(s, i)));
-  // 파산 위험(검토용 · 화면은 아직 E.danger.cash 만 씀): 다음에 두 주사위로 갈 수 있는 칸의 통행료를 보고 { sell 다 팔면 받을 돈, most 가장 큰 통행료, short 현금으로 못 낼 확률, out 다 팔아도 못 내 파산할 확률 }
+  // 파산 위험(화면의 붉은 테두리는 out 이 E.danger.out 보다 클 때): 다음에 두 주사위로 갈 수 있는 칸의 통행료를 보고 { sell 다 팔면 받을 돈, most 가장 큰 통행료, short 현금으로 못 낼 확률, out 다 팔아도 못 내 파산할 확률 }
   function risk(s, seat) {
     const p = s.players[seat], sell = tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0), o = D.odds(null).sum, r = { sell, most: 0, short: 0, out: 0 };
     for (let n = 2; n <= 12; n++) { const i = (p.pos + n) % N, w = s.own[i]; if (!w || teamOf(s, w.o) === teamOf(s, seat)) continue; const d = due(s, i); r.most = Math.max(r.most, d); if (d > p.cash) r.short += o[n]; if (d > p.cash + sell) r.out += o[n]; }
