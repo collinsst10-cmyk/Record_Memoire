@@ -8,12 +8,12 @@
   // 단추: 누르는 순간 눌림 + 물결 + 딸깍, 떼면 통 하고 돌아옴
   D.addEventListener("pointerdown", (e) => {
     const b = e.target.closest && e.target.closest(PRESS); if (!b || b.disabled) return;
-    b.classList.add("is-down"); tick(8); if (root.CM && CM.sound) CM.sound.play("card", .14, 1.6);
+    b.classList.add("is-down"); tick(8); if (root.CM && CM.sound) CM.sound.play("press", .5);
     if (calm || !b.matches(".bt, .roll, .ib")) return;
     const r = b.getBoundingClientRect(), i = D.createElement("i"); i.className = "rip"; i.style.setProperty("--x", e.clientX - r.left + "px"); i.style.setProperty("--y", e.clientY - r.top + "px"); i.style.setProperty("--d", Math.max(r.width, r.height) * 2.2 + "px");
     b.append(i); setTimeout(() => i.remove(), 520);
   }, { passive: true });
-  const up = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (!calm && b.matches(".bt, .roll")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
+  const up = () => D.querySelectorAll(".is-down").forEach((b) => { b.classList.remove("is-down"); if (root.CM && CM.sound) CM.sound.play("release", .5); if (!calm && b.matches(".bt, .roll")) { b.classList.add("is-pop"); setTimeout(() => b.classList.remove("is-pop"), 330); } });
   ["pointerup", "pointercancel", "blur"].forEach((k) => addEventListener(k, up, { passive: true }));
 
   // 창이 닫힐 때: 사라지기 직전 모습을 잠깐 남겨 작아지며 사라지게
