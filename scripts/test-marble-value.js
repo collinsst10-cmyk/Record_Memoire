@@ -1,6 +1,7 @@
 // CREW MARBLE 부동산의 값 셋(기본 가치 · 취득원가 · 매각 기준가) 시험 — node scripts/test-marble-value.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), G = require(D + "engine.js");
+E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { try { f(); n++; } catch (e) { console.error("실패: " + name); throw e; } };
 const seq = (...v) => () => (v.length ? v.shift() : .01), dice = (...v) => seq(...v.map((x) => (x - .5) / 6)), NOW = 1000, i = (id) => B.at[id];
 const game = (chars = [null, null], cash = 1e5) => { const s = G.create({ players: chars.map((char, k) => ({ name: "P" + k, char })), mode: "UNLIMITED" }, G.rng(7), NOW); s.turn = s.first = 0; s.hot = { t: [], next: 1e9 }; s.players.forEach((p) => { p.cash = cash; p.laps = 3; }); return s; };

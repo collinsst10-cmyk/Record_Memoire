@@ -46,6 +46,11 @@
 
   /* ---------- 뒤집기: 큰 번호부터, 먼저 출발할 사람이 마지막 → 첫 사람 장면 ---------- */
   const front = (n) => `<img src="${A.card(ART[n - 1])}" alt=""><b>${n}</b>`;
+  // 첫 사람 카드가 열린 순간: 빛이 터지고 금가루가 튐(그림 없이 CSS)
+  function burst(b) {
+    const x = D.createElement("i"), P = 34; x.className = "draw__x";
+    x.innerHTML = "<s></s>" + Array.from({ length: P }, (_, i) => `<u style="--a:${(i * 360 / P + Math.random() * 12).toFixed(0)}deg;--d:${(.75 + Math.random() * .75).toFixed(2)};--z:${(.06 + Math.random() * .08).toFixed(3)};--l:${(Math.random() * .09).toFixed(2)}s"></u>`).join(""); b.append(x);
+  }
   function reveal(s, e, sleep) {
     if (!el || !e || !e.deck) { shut(); return null; } const me = el; clearInterval(tick); tap = null; who = s.players; el.classList.add("is-wait", "is-open"); turn(null);
     return (async () => {
@@ -53,7 +58,7 @@
       e.deck.forEach((n, c) => { card(c).querySelector(".draw__n").innerHTML = front(n); }); text("h2", "카드를 뒤집어요"); await sleep(650);
       const flip = (c) => { card(c).classList.add("is-flip"); card(c).setAttribute("aria-label", `${e.deck[c]}번`); };
       for (const [i, k] of ks.entries()) { if (el !== me) return; const last = i === ks.length - 1; if (last) await sleep(300); flip(e.picks[k]); snd("flip", .7, 1 + i * .06); await sleep(last ? 700 : 480); }
-      if (el !== me) return; const f = e.order[0], p = s.players[f]; card(e.picks[f]).classList.add("is-first"); await sleep(420); if (el !== me) return;
+      if (el !== me) return; const f = e.order[0], p = s.players[f]; card(e.picks[f]).classList.add("is-first"); burst(card(e.picks[f])); snd("coin", .5); await sleep(850); if (el !== me) return;
       const w = D.createElement("div"); w.className = "draw__w"; w.style.setProperty("--c", color(f));
       w.innerHTML = `<i class="draw__ray"></i><div class="draw__hero"><span class="draw__n">${front(e.deck[e.picks[f]])}</span>${p.char ? `<img src="${A.pose(p.char, "joy")}" alt="">` : ""}</div><div class="draw__r"><h2><small>${esc(p.name)}</small>먼저 출발!</h2><ol>${e.order.map((k, i) => `<li style="--i:${i}"><em style="background-image:url(${A.rank(i + 1)})">${i + 1}</em><i style="--c:${color(k)}">${A.face(k, s.players[k].char)}</i><b>${esc(s.players[k].name)}</b>${s.opt.team ? CM.teamUI.badge(k % 2) : ""}</li>`).join("")}</ol></div>`;
       await Promise.race([Promise.all([...w.querySelectorAll("img")].map((im) => im.decode().catch(() => {}))), nap(800)]); if (el !== me) return; el.classList.add("is-win"); el.append(w); snd("good", .6); await sleep(2300);
