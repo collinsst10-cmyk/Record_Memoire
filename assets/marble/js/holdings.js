@@ -54,7 +54,7 @@
     const p = s.players[seat], own = G.tilesOf(s, seat), gs = Object.keys(P.GROUPS).map((g) => [g, count(s, g, seat)]).filter(([, c]) => c.mine.length);
     gs.sort((a, b) => b[1].full - a[1].full || b[1].mine.length / b[1].all.length - a[1].mine.length / a[1].all.length); // 완성 · 완성에 가까운 순
     const full = gs.filter(([, c]) => c.full).length;
-    return `<article class="bk" style="--c:${color(seat)}"><header><i><img src="${A.token(seat, false)}" alt=""></i><h2>${esc(p.name)}의 부동산</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p><button class="bt" data-x>닫기</button></header>${gs.length
+    return `<article class="bk" style="--c:${color(seat)}"><header><i>${A.face(seat, p.char)}</i><h2>${esc(p.name)}의 부동산</h2><p>${own.length}곳${full ? ` · 완성 ${full}` : ""}</p><button class="bt" data-x>닫기</button></header>${gs.length
       ? `<div class="bk__g">${gs.map(([g, c]) => `<section class="${c.full ? "is-full" : ""}" style="--g:${P.GROUPS[g].color}"><h3>${title(g, c.city)}<b>${c.full ? "완성!" : `${c.mine.length}/${c.all.length}`}</b></h3><div>${c.all.map((i) => item(s, i, seat)).join("")}</div></section>`).join("")}</div>`
       : `<p class="bk__e">아직 가진 부동산이 없어요</p>`}</article>`;
   }
