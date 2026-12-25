@@ -41,9 +41,11 @@
        PLOT: 원본 그림(640)에서 받침 윗면의 뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half, 칸 안의 땅 크기 w x d(칸 단위), size = 만든 그림 한 변 */
     const PLOT = (() => { const inset = .045, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset - .015; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
-    const lot = (t) => !t.corner && P.buyable(t.id), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
+    // 모서리 네 칸: 앞쪽 한 변에 이름 띠(남색 + 금색 글자)를 깔고, 남는 땅을 꽉 채움. lie = 이름 띠가 놓이는 방향(공항만 오른쪽 아래, 나머지는 왼쪽 아래)
+    const CB = .56, CW = DEEP - .07 - CB - .06, CD = DEEP - .07 - .06, lie = (t) => Object.assign({}, t, t.id === "airport" ? { d: [0, 1], a: [-1, 0] } : { d: [1, 0], a: [0, 1] });
+    const lot = (t) => t.corner || P.buyable(t.id), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     function plot(t) {
-      const im = img["m:" + t.id]; if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = (PLOT.d - PLOT.w) / PLOT.w, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      const im = img["m:" + t.id]; if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.corner ? (t.id === "airport" ? -1 : 1) : t.a[1] ? -1 : 1, ext = t.corner ? (CD - CW) / CW : (PLOT.d - PLOT.w) / PLOT.w, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, dx, 0, 640, 640 * fy), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
       // 남는 땅: 앞 가장자리를 거울처럼 접어 바깥으로 STRETCH 배 늘임. e = 이름 띠 쪽(f = -1 왼쪽 아래, 1 오른쪽 아래)
       const ex = f * hx, ey = hy, STRETCH = 2.5, sx = bx + f * hx, sy = by - hy; q.save(); poly([[bx, by], [sx, sy], [sx + ex * ext, sy + ey * ext], [bx + ex * ext, by + ey * ext]]); q.clip();
@@ -77,8 +79,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span : A.mini(t.id).scale * (t.corner ? 3.0 : 1.7)), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PLOT.w / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
+    const miniSpan = (t) => (lot(t) ? PLOT.span * (t.corner ? CW / PLOT.w : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const miniAt = (t) => { if (t.corner) { const far = DEEP / 2 - .035 - .03 - CW / 2; return [t.c[0] - far, t.c[1] + far]; } if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PLOT.w / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
@@ -96,7 +98,7 @@
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
-        if (t.corner) return;
+        if (t.corner) return plane(q, lie(t), 0, -DEEP / 2 + .035 + CB / 2, (q) => { const w = DEEP * 100 - 10, h = CB * 100, g = q.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, "#24497f"); g.addColorStop(1, "#12294f"); q.fillStyle = g; pill(q, 0, 0, w, h, 7); q.fill(); q.strokeStyle = "#e0b75e"; q.lineWidth = 2.6; pill(q, 0, 0, w - 10, h - 10, 4); q.stroke(); });
         if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
         const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
           paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
@@ -135,17 +137,13 @@
     const NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
-    // 모서리 칸 이름: 칸 아래쪽 꼭짓점 가까이에 정면을 보는 작은 명패(남색 + 얇은 금색 선, 네 칸 모두 같은 크기). 말 · 미니어처 위에 그림
-    function plaques(q) {
-      T.forEach((t) => { if (!t.corner) return; const s = NAME[t.id] || P.get(t.id).name, [x, y0] = pt(t.c[0], t.c[1]), y = y0 + U * .36, w = U * 1.5, h = U * .42, gr = q.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-        gr.addColorStop(0, "#234a80"); gr.addColorStop(1, "#0f2546"); q.save(); q.shadowColor = "rgba(10,28,58,.45)"; q.shadowBlur = U * .12; q.shadowOffsetX = U * .03; q.shadowOffsetY = U * .06; q.fillStyle = gr; pill(q, x, y, w, h); q.fill(); q.restore();
-        q.strokeStyle = "#d9b15a"; q.lineWidth = Math.max(1, U * .028); pill(q, x, y, w, h); q.stroke(); q.fillStyle = "#fff8e8"; q.font = font(U * .27, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(s, x, y + U * .015, w - U * .3); });
-    }
+    // 모서리 이름: 바닥 띠 위에 눕힌 금색 글자(사용자가 견본 1번을 고름 2026-12-26 — 화면에 뜬 명패로 되돌리지 말 것)
+    function gold(q, s, px, gap) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; if ("letterSpacing" in q) q.letterSpacing = gap + "px"; const x = "letterSpacing" in q ? gap / 2 : 0, g = q.createLinearGradient(0, -px / 2, 0, px / 2); g.addColorStop(0, "#fff3c8"); g.addColorStop(.5, "#ffd877"); g.addColorStop(1, "#d99f2f"); q.fillStyle = "rgba(3,10,28,.75)"; q.fillText(s, x, px * .1); q.fillStyle = g; q.fillText(s, x, px * .03); if ("letterSpacing" in q) q.letterSpacing = "0px"; }
     function label(q, t) {
       const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name, n = [...s].length;
-        if (t.corner) return; // 모서리 네 칸은 비스듬한 띠 대신 똑바로 선 명패(plaques) — 사용자 「글자 부분 너무 어색」 2026-12-26
+        if (t.corner) return plane(q, lie(t), 0, -DEEP / 2 + .035 + CB / 2, (q) => gold(q, s, 41, n < 5 ? 5 : 1));
         else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
@@ -222,7 +220,7 @@
       },
     };
     function drawMini(q, t, now) {
-      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art : span) * U;
+      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * span / PLOT.span : span) * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
         if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
@@ -334,7 +332,7 @@
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => drawToken(g, e[1], now)); // 말은 늘 위에(찾기 쉽게)
-      plaques(g);
+     
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (planeAt) { const s = planeAt.s * U, p = pre("plane", s); if (p) { g.save(); g.translate(planeAt.x, planeAt.y); if (planeAt.flip) g.scale(-1, 1); g.rotate(planeAt.r || 0); g.drawImage(p, -s / 2, -s / 2, s, s); g.restore(); } }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
