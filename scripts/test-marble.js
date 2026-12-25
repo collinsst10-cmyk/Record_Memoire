@@ -1,6 +1,7 @@
 // CREW MARBLE 배치 · 규칙 시험 — node scripts/test-marble.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), C = require(D + "chance.js"), G = require(D + "engine.js"), DI = require(D + "dice.js"), BOT = require(D + "bot.js"), W = require(D + "com.js"); BOT.strict = true;
+const PAIR = E.pair; E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { f(); n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }; // 주사위 눈을 정해 둠
 const NOW = 1000;
@@ -159,5 +160,14 @@ ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", ()
       s.players.forEach((p) => A.ok(p.cash >= 0 && Number.isInteger(p.cash))); A.ok(s.phase !== "ask" || s.pend);
     }
   }
+});
+ok("1:1 은 시작 2,000 · 월급 +200, 세 명부터와 두 명만 남은 경기는 그대로", () => {
+  E.pair = PAIR;
+  try {
+    let s = game(); A.deepEqual(s.players.map((p) => p.cash), [2000, 2000]); A.deepEqual([0, 1, 2, 3, 4, 7].map((l) => G.salaryOf(s, 0, l + 2).base), [500, 600, 800, 1000, 1200, 1200]);
+    s = at(s, "start"); A.equal(s.players[0].cash, 2500);
+    s = game(3); A.equal(s.players[0].cash, 1500); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, 300);
+    A.equal(game(4, { team: true }).players[0].cash, 1500);
+  } finally { E.pair = null; }
 });
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);
