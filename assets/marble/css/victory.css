@@ -1,0 +1,11 @@
+/* CREW MARBLE — 승리 화면(2026-12-26, 사용자 제작 배경 board/victory.webp · 순위 배지 rank/1~4.webp). 왼쪽 시상대에 이긴 캐릭터, 오른쪽에 순위표. result.js 가 .vic 을 넣음 */
+#layer.is-end { --w: max(100vw, 177.8vh); --h: calc(var(--w) * .5625); background: #14204a; justify-items: end; padding-right: calc(var(--sr) + 3vw); }
+#layer.is-end::before { display: none; }
+#layer > .vic { position: absolute; width: var(--w); height: var(--h); left: calc((100vw - var(--w)) * .3); top: calc((100vh - var(--h)) * .72); background: url(../board/victory.webp) 0 0 / 100% 100%; animation: none; }
+.vic img { position: absolute; left: calc(25.2% + var(--i) * 14.5%); bottom: 19%; height: calc(65% - (var(--n) - 1) * 4%); translate: -50% 0; animation: vicin .6s .15s cubic-bezier(.3, 1.4, .5, 1) both; } .vic img.is-pawn { bottom: 11%; }
+@keyframes vicin { from { opacity: 0; transform: translateY(-14%); } }
+#layer.is-end .end { width: min(35em, 53vw); padding-top: 1.1em; z-index: 1; } #layer.is-end .end__w { display: none; }
+.end__r em { flex: none; display: grid; place-items: center; width: 2.7em; height: 2.7em; margin: -.3em -.1em -.25em -.6em; padding-top: .38em; background: url(../rank/4.webp) 50% / contain no-repeat; font-size: 1em; font-weight: 700; } #layer .end__r em, #layer .end__r .is-win em { color: #fff; }
+.end__r div:nth-child(1) em { background-image: url(../rank/1.webp); } .end__r div:nth-child(2) em { background-image: url(../rank/2.webp); } .end__r div:nth-child(3) em { background-image: url(../rank/3.webp); }
+@media (max-height: 520px) { #layer.is-end .end { padding-block: .8em; } .end__r em { font-size: .92em; } }
+@media (prefers-reduced-motion: reduce) { .vic img { animation: none; } }

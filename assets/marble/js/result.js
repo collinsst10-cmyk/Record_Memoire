@@ -11,5 +11,11 @@
     [...end.querySelectorAll(".end__r > div")].forEach((row, i) => { const k = order[i]; if (k == null) return; const u = D.createElement("u"); u.className = "end__n"; u.innerHTML = `<span>지역 <b>${n(k)}</b></span>${lm(k) ? `<span class="is-lm">랜드마크 <b>${lm(k)}</b></span>` : ""}`; row.insertBefore(u, row.lastElementChild); });
     const h = end.querySelector("h2"); if (h && s.round) { const m = D.createElement("p"); m.className = "end__m"; m.textContent = `${s.round}라운드 진행`; h.after(m); }
   }
-  new MutationObserver(fill).observe(layer, { childList: true, subtree: true });
+  // 시상대: 배경 그림(board/victory.webp)의 빈 단 위에 이긴 사람의 캐릭터를 세움(함께 이기면 나란히). 자리 · 크기는 css/victory.css
+  function podium() {
+    const s = CM.app && CM.app.S; if (!layer.classList.contains("is-end") || !s || !s.win || layer.querySelector(".vic")) return;
+    const v = D.createElement("div"), n = s.win.seats.length; v.className = "vic"; v.style.setProperty("--n", n); v.setAttribute("aria-hidden", "true");
+    v.innerHTML = s.win.seats.map((k, i) => `<img src="${s.players[k].char ? `characters/${s.players[k].char}/full.webp` : CM.assets.token(k, false)}" alt="" style="--i:${i - (n - 1) / 2}"${s.players[k].char ? "" : ' class="is-pawn"'}>`).join(""); layer.prepend(v);
+  }
+  new MutationObserver(() => { podium(); fill(); }).observe(layer, { childList: true, subtree: true });
 })(typeof globalThis !== "undefined" ? globalThis : this);

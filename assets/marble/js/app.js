@@ -73,7 +73,7 @@
     async friend(e) { toast("같은 팀 땅이라 무료예요."); await sleep(500); },
     async visit(e) { D.visits[e.t] = e.c; scene.redraw(D); const [x, y] = scene.tileXY(e.t); scene.float(x, y - scene.unit(), "다음 통행료 " + M(G.toll(D, e.t)), "#b5472d", 200); },
     async gain(e) { snd("coin", .45); const c = scene.center(); await scene.coins(...c, ...plateXY(e.p), 8); cash(e.p, e.amt); },
-    async chance(e) { const c = CM.chance.get(e.id); snd("card", .6); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); b.classList.add("is-flip"); snd("flip", .7); setTimeout(() => snd(c.tone === "bad" ? "bad" : "good", .4), 350); await Promise.race([sleep(2700), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
+    async chance(e) { const c = CM.chance.get(e.id); snd("card", .6); await scene.drawCard(); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); b.classList.add("is-flip"); snd("flip", .7); setTimeout(() => snd(c.tone === "bad" ? "bad" : "good", .4), 350); await Promise.race([sleep(2700), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
     async shield(e) { D.players[e.p].shield++; drawPlates(); await sleep(250); },
     async boost(e) { D.x2[e.t] = 1e9; scene.redraw(D); scene.glow([e.t]); snd("good", .5); await banner(`<small>관광객이 몰려요</small>${esc(pname(e.t))} 통행료 2배`, "#c4452f", 1200); note(e.p, `${pname(e.t)} 통행료 2배`); },
     async nocity(e) { toast("아직 내 도시가 없어서 그냥 지나가요."); await sleep(800); },

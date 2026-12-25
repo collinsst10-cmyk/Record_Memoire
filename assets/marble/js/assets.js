@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=13";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=14";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
@@ -39,9 +39,9 @@
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
-    aurora: "effects/aurora.webp" + V,
+    aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 },
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
-    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 192 },
+    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 256 },
     // 소리: 사이트가 이미 가진 실제 녹음(Kenney CC0, assets/audio/capital/README.md)을 함께 씀. 바꾸려면 audio/ 에 넣고 주소만 고침
     sound: Object.fromEntries(Object.entries({ dice: "chips-2", hop: "place-2", buy: "stamp", build: "wood-heavy-1", coin: "coins-in", pay: "coins-out", card: "slide-2", flip: "paper", good: "sparkle", bad: "jingle-warn", mono: "jingle-set", win: "jingle-win", lose: "jingle-lose", turn: "bell", tap: "tick", fly: "fan", landmark: "jingle-start" }).map(([k, f]) => [k, "../audio/capital/sfx/" + f + ".mp3"])),
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
