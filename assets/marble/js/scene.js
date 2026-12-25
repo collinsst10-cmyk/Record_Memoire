@@ -14,7 +14,7 @@
   });
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];
-  const font = (px, w = 700) => `${w} ${px}px Paperlogy, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+  const FACE = getComputedStyle(document.documentElement).getPropertyValue("--face").trim() || "sans-serif", font = (px, w = 700) => `${w} ${px}px ${FACE}`; // 글꼴은 marble.css 의 --face 한 곳
   const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { console.warn("그림 없음", src); ok(null); }; im.src = src; });
   const ease = (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,7 +62,7 @@
     const miniAt = (t) => (t.corner ? at(t, 0, .05) : at(t, 0, .38));
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
-    const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#e8a91c"], tax: ["%", "#7d8794"], casino: ["★", "#c4452f"] }, rise = {};
+    const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
     const here = (t) => !!view && view.phase !== "end" && view.players[view.turn] && view.players[view.turn].alive && view.players[view.turn].pos === t.i;
     const shown = (t) => { if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     const bldAt = (t) => at(t, 0, .2), BUP = 1.45; // 미니어처가 없는 도시의 건물은 칸 가운데에 크게
@@ -72,19 +72,14 @@
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
+      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥 전체가 주인 색, 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
       T.forEach((t) => {
-        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], hw = t.w / 2 - .05, e = DEEP / 2 - .05;
-        if (grp) {
-          q.fillStyle = grp.color; q.globalAlpha = .13; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1;
-          quad(q, t, -hw, hw, -e, -e + .5); q.fill(); q.fillStyle = "rgba(255,255,255,.35)"; quad(q, t, -hw, hw, -e + .5, -e + .53); q.fill();
-          if (o) { // 주인: 칸 전체 옅은 색 + 안쪽 굵은 테두리
-            q.fillStyle = A.SEATS[o.o].color; q.globalAlpha = .3; quad(q, t, -hw, hw, -e + .53, e); q.fill(); q.globalAlpha = 1;
-            q.strokeStyle = A.SEATS[o.o].color; q.lineWidth = Math.max(2, U * .055); q.lineJoin = "round"; quad(q, t, -hw + .05, hw - .05, -e + .56, e - .05); q.stroke();
-          }
-        } else if (!t.corner) { q.fillStyle = p.type === "chance" ? "#f2c94c" : p.type === "tax" ? "#b9b3a4" : "#a72c44"; q.globalAlpha = .16; quad(q, t, -hw, hw, -e, e); q.fill(); q.globalAlpha = 1; }
+        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
+        const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); };
+        if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
+        else { const c = o && A.SEATS[o.o].color; paint(-e + BAND, e, c ? mix(c, "#ffffff", .1) : "#fffdf6", c ? mix(c, "#ffffff", .38) : "#f3ead4"); paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        q.strokeStyle = "rgba(255,255,255,.55)"; q.lineWidth = Math.max(1, U * .022); quad(q, t, -hw + .015, hw - .015, -e + .015, e - .015); q.stroke();
       });
-      T.forEach((t) => { const f = FLAT[P.get(t.id).type]; if (!f) return; const [x, y] = pt(...miniAt(t)); q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.55)"; q.beginPath(); q.arc(0, 0, U * .4, 0, 7); q.fill(); q.lineWidth = Math.max(1.5, U * .05); q.strokeStyle = f[1]; q.stroke(); q.fillStyle = f[1]; q.font = font(U * .52, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(f[0], 0, U * .03); q.restore(); }); // 미니어처가 없는 특수 칸의 바닥 표시
-      T.forEach((t) => { if (shown(t) || !P.buyable(t.id)) return; const [x, y] = pt(...miniAt(t)), c = P.get(t.id).group ? P.GROUPS[P.get(t.id).group].color : "#8a7a55"; q.save(); q.translate(x, y); q.scale(1, SY); q.fillStyle = "rgba(255,255,255,.34)"; q.beginPath(); q.arc(0, 0, U * .5, 0, 7); q.fill(); q.setLineDash([U * .1, U * .09]); q.lineWidth = Math.max(1.2, U * .035); q.strokeStyle = c; q.globalAlpha = .7; q.stroke(); q.restore(); }); // 빈 터
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (o && o.lv && o.lv < 4) shadow(q, bld(t.id, o.lv, o.o), ...bldAt(t), BSPAN[o.lv] * BUP); });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
@@ -98,20 +93,19 @@
       if (xx < 0) { xx = -xx; xy = -xy; } if (xx * yy - xy * yx < 0) { yx = -yx; yy = -yy; } // 글자가 왼쪽에서 오른쪽으로, 뒤집히지 않게
       q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
     }
+    const BAND = .58, NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; // 판 위에서만 쓰는 짧은 이름
+    // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
+    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
     function label(q, t) {
-      const p = P.get(t.id), o = view && view.own[t.i], own = P.buyable(t.id) && o, x2 = view && t.i in view.x2, e = DEEP / 2 - .05;
-      const words = t.id === "chance" ? "찬스" : t.id === "airport" ? "인천공항" : t.id === "casino" ? "마카오" : p.name, edge = p.group ? shadeOf(P.GROUPS[p.group].color) : "#24406b", room = (t.corner ? DEEP : 1) * 100 - 10;
-      const text = (q, s, y, px, fill, line) => { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.lineJoin = "round"; if (line) { q.strokeStyle = line; q.lineWidth = px * .3; q.strokeText(s, 0, y); } q.fillStyle = fill; q.fillText(s, 0, y); };
-      const fit = (s, max) => Math.min(max, room / Math.max(1, [...s].length) * 1.02);
-      // 이름: 색 띠 위(가까운 쪽 가장자리). 길면 두 줄, 주인이 있으면 한 줄로 줄이고 아래에 통행료
-      let a = words, b = ""; if ([...words].length > 4 && !t.corner) { const cs = [...(words.includes(" ") ? words : words)], sp = words.indexOf(" "), k = sp > 0 ? sp : Math.ceil(cs.length / 2); a = cs.slice(0, k).join("").trim(); b = cs.slice(k).join("").trim(); }
-      const f1 = b ? Math.min(fit(a, 25), fit(b, 25)) : fit(a, t.corner ? 44 : 36), line = p.group ? edge : "#24406b";
-      if (b) { const [p0, p1, p2] = [[0, 0], [1, 0], [0, 1]].map(([u, v]) => pt(...at(t, u, v))), xs = p1[0] < p0[0] ? -1 : 1, flip = (xs * (p1[0] - p0[0])) * (p2[1] - p0[1]) - (xs * (p1[1] - p0[1])) * (p2[0] - p0[0]) < 0, [r1, r2] = flip ? [.39, .14] : [.14, .39]; // 뒤집힌 면은 줄 순서를 바꿔야 위에서 아래로 읽힘
-        plane(q, t, 0, -e + r1, (q) => text(q, a, 0, f1, "#fff", line)); plane(q, t, 0, -e + r2, (q) => text(q, b, 0, f1, "#fff", line)); }
-      else plane(q, t, 0, -e + .26, (q) => text(q, a, 1, f1, "#fff", line));
-      if (x2) { const fs = Math.max(8, Math.min(13, U * .19)), [bx, by] = pt(...at(t, 0, e - .2), .25); q.font = font(fs, 800); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#d4403e"; pill(q, bx, by - fs * .6, fs * 1.9, fs * 1.4); q.fill(); q.strokeStyle = "#fff"; q.lineWidth = 1.2; q.stroke(); q.fillStyle = "#fff"; q.fillText("×2", bx, by - fs * .6 + .5); }
+      const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
+      if (p.type !== "chance") {
+        const s = NAME[t.id] || p.name, n = [...s].length;
+        if (t.corner) plane(q, t, 0, -e + .27, (q) => { q.fillStyle = "#1f3f73"; q.fillRect(-DEEP * 50 + 3.5, -27, DEEP * 100 - 7, 54); ink(q, s, 1, 39); });
+        else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
+      }
+      if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
     }
-    const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
     /* ---------- 매 장면 ---------- */
     function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
@@ -148,7 +142,7 @@
       }
       if (!shown(t)) {
         if (o && lv && lv < 4) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv] * BUP, { z: d }); }
-        if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
+        if (o && !lv) flag(q, ...pt(...at(t, 0, .22)), A.SEATS[o.o].color, now);
         if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
         if (o && G.monopoly(view, t.i)) { q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); q.stroke(); q.restore(); }
         return;
@@ -225,11 +219,11 @@
 
     /* ---------- 주사위 ---------- */
     function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
-    function drawDice(now) { const s = U * 1.75; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${.32 - d.h * .05})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * (.34 - d.h * .03), s * .17, 0, 0, 7); g.fill(); dieAt(d.f, d.x, d.y - d.h * U, s); }); }
+    function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${.32 - d.h * .05})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * (.34 - d.h * .03), s * .17, 0, 0, 7); g.fill(); dieAt(d.f, d.x, d.y - d.h * U, s); }); }
     async function dice(d) {
-      const c = pt(0, 0), from = [cx, cy + U * 3.4]; let i0 = Math.floor(Math.random() * 12), i1 = i0 + 5;
+      const c = pt(0, 0), from = [cx, cy + U * 3.4]; let i0 = Math.floor(Math.random() * 24), i1 = i0 + 9;
       const to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]];
-      await tween(1000, (u) => { diceAt = d.map((v, k) => { const e = 1 - Math.pow(1 - u, 2.2), b = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 2.4, f = u > .93 ? v - 1 : 6 + Math.floor((k ? i1 : i0) + u * (1.6 - u) * 26) % 12; return { x: from[0] + (to[k][0] - from[0]) * e, y: from[1] + (to[k][1] - from[1]) * e, h: b, f }; }); });
+      await tween(1000, (u) => { diceAt = d.map((v, k) => { const e = 1 - Math.pow(1 - u, 2.2), b = Math.abs(Math.cos(u * Math.PI * 2.5)) * (1 - u) * 2.4, f = u > .93 ? v - 1 : 6 + Math.floor((k ? i1 : i0) + u * (1.6 - u) * 40) % 24; return { x: from[0] + (to[k][0] - from[0]) * e, y: from[1] + (to[k][1] - from[1]) * e, h: b, f }; }); });
       await tween(420, () => {});
     }
     const clearDice = () => { diceAt = null; ask(); };
