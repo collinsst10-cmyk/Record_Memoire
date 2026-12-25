@@ -28,7 +28,7 @@
 
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
-      const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
+      const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
       Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, stack: A.deck.stack, tray: A.deck.tray });
       const ks = Object.keys(list); let n = 0;
@@ -209,11 +209,12 @@
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
-    // 판 가운데 그림(시안): map = 판 그림의 세계지도 그대로, compass = 깊은 바다 + 금빛 나침반, emblem = 남색 판 + 금빛 로고, calm = 지도를 가라앉힘
-    let midKind = "map"; try { midKind = new URLSearchParams(location.search).get("mid") || localStorage.getItem("cm.mid") || "map"; } catch (e) {}
+    // 판 가운데 그림: art = 사용자가 만든 나침반 바다(board/center.webp, 위에서 본 정사각형 그림의 가운데 마름모를 판 바닥에 눕힘 · 나침반 N 이 화면 위쪽), 아래는 주소 ?mid= 로만 보는 시안. map = 판 그림의 세계지도 그대로, compass = 깊은 바다 + 금빛 나침반, emblem = 남색 판 + 금빛 로고, calm = 지도를 가라앉힘
+    let midKind = "art"; try { midKind = new URLSearchParams(location.search).get("mid") || localStorage.getItem("cm.mid") || "art"; } catch (e) {}
     function middle(q) {
       if (midKind === "map") return; const R = (H - DEEP - .12) * Math.SQRT2, dia = (r) => { q.beginPath(); q.moveTo(-r, 0); q.lineTo(0, -r); q.lineTo(r, 0); q.lineTo(0, r); q.closePath(); };
       q.save(); q.transform(U, 0, 0, SY * U, cx, cy); // 판 바닥 평면(가로세로는 화면 방향 그대로)
+      if (midKind === "art") { if (img.center) { q.save(); dia(R); q.clip(); q.drawImage(img.center, -R, -R, R * 2, R * 2); q.restore(); q.strokeStyle = "rgba(217,177,90,.75)"; q.lineWidth = .04; q.lineJoin = "round"; dia(R - .02); q.stroke(); } q.restore(); return; }
       if (midKind === "calm") { dia(R); q.fillStyle = "rgba(15,48,96,.5)"; q.fill(); q.restore(); return; }
       const gr = q.createRadialGradient(0, -R * .2, R * .1, 0, 0, R); if (midKind === "emblem") { gr.addColorStop(0, "#2a5490"); gr.addColorStop(1, "#0f2546"); } else { gr.addColorStop(0, "#3fa6d8"); gr.addColorStop(.55, "#1f78b8"); gr.addColorStop(1, "#125a98"); }
       dia(R); q.fillStyle = gr; q.fill(); q.lineJoin = "round"; q.strokeStyle = "#d9b15a"; q.lineWidth = .05; dia(R - .28); q.stroke(); q.lineWidth = .02; q.globalAlpha = .7; dia(R - .42); q.stroke(); q.globalAlpha = 1;

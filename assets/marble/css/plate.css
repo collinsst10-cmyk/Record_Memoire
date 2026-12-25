@@ -67,5 +67,4 @@
 
 @media (min-height: 700px) { :root { --hp: 1.3em; --hx: 20px; --hy: 20px; } }
 @media (max-height: 520px) { :root { --hx: 8px; --hy: 12px; } .hp .vc { width: 26px; height: 26px; } }
-@media (max-height: 520px) and (max-width: 780px) { .hp--tr { top: calc(var(--st) + 56px); } #hud #top { right: calc(var(--sr) + var(--hx)); } }
 @media (prefers-reduced-motion: reduce) { .hp, .hp * { animation: none !important; } .hp__u { opacity: 1; } }
