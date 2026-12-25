@@ -48,6 +48,11 @@ ok("공격을 받은 사람에게 물음: 막기 · 받기, 남의 응답은 거
   x = G.apply(s, 1, { k: "quit" }, { rnd: G.rng(1), now: NOW }); A.equal(x.phase, "roll"); A.equal(x.turn, 2); A.equal(total(x), all);
   x = G.apply(s, 0, { k: "quit" }, { rnd: G.rng(1), now: NOW }); A.equal(x.phase, "roll"); A.equal(x.turn, 1); A.equal(x.own[B.at.paris].lv, 3); A.equal(total(x), all);
 });
+ok("올림픽 개최: 내 일반 도시만(랜드마크 가능) · 무료 · 도시가 없으면 버림 / 고향 방문은 확정 규칙", () => {
+  let s = game(); put(s, 0, "rome", 4); put(s, 0, "uyuni"); put(s, 1, "paris"); s = drawn(s, "olympic-host"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.paris }));
+  s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.players[0].cash, 1500); A.equal(s.turn, 1);
+  s = drawn(game(), "olympic-host"); A.equal(has(s, "fizzle").length, 1); A.equal(s.turn, 1); A.equal(C.rule("hometown", "main").salary, true);
+});
 ok("할인쿠폰은 공격을 막지 못함", () => { let s = game(); put(s, 1, "paris", 1); s.players[1].card = "discount-coupon"; s = go(drawn(s, "earthquake"), { k: "target", t: B.at.paris }); A.equal(s.own[B.at.paris].lv, 0); });
 ok("고르는 대상: 지역 · 교환 · 감소 카드의 랜드마크 예외 · 같은 편 제외", () => {
   const s = game(4, { team: true }), aim = (k) => G.chanceFx[k].aim(s, 0), id = (a) => a.map((i) => G.idOf(i)).sort();

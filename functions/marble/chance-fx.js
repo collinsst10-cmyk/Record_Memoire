@@ -27,16 +27,19 @@
     const FX = {
       gain: { run(s, x) { const n = C.get(x.id).fx.n; h.give(s, x.seat, n); h.log(s, "gain", { p: x.seat, amt: n, why: "chance" }); h.done(s); } },
       fee: { needs: ["payment"], run(s, x) { h.pay(s, x.seat, null, R(s, "payment").amt, "chance"); } },
-      go: { needs: ["moveStart"], run(s, x) { h.goto(s, C.get(x.id).fx.to, R(s, "moveStart").salary); } },
+      go: { needs: ["hometown", "moveStart"], run(s, x) { const fx = C.get(x.id).fx; h.goto(s, fx.to, R(s, fx.rule || "moveStart").salary); } },
       hold: { run(s, x) { // 방어카드: 비어 있으면 보관, 있으면 유지할지 바꿀지
         const p = s.players[x.seat]; if (!p.card) { p.card = x.id; h.log(s, "hold", { p: x.seat, id: x.id }); return h.done(s); }
         h.ask(s, { k: "keep", card: x.id, have: p.card });
+      } },
+      olympicHost: { needs: ["noTarget"], run(s, x) { // 올림픽 칸과 같은 개최(pend.k = olympics)로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
+        const mine = h.tilesOf(s, x.seat).filter(h.isCity); if (mine.length) return h.ask(s, { k: "olympics", tiles: mine });
+        R(s, "noTarget"); h.log(s, "fizzle", { p: x.seat, id: x.id }); h.done(s);
       } },
       drop: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: tile(built), run(s, x) { fall(s, x, [x.t]); } },
 
       // 아래는 고르는 대상까지만. 미확정 규칙을 정한 뒤 run 을 만듦
       olympicTour: { needs: ["noOlympics", "moveStart"] },
-      olympicHost: { needs: ["noTarget"] },
       tollOnce: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: tile(any) },
       tollGroup: { needs: ["epidemic", "noTarget", "tourist", "guard"], harm: true, aim: group(any) },
       dropGroup: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: group(built) },
