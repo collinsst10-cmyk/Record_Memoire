@@ -58,7 +58,8 @@
 #mid .gg { --ga: 40deg; --gr: 9em; position: relative; display: flex; flex-direction: column; align-items: center; gap: .35em; font-size: clamp(11px, calc(var(--u) * .3), 22px); }
 #mid .gg__bar { order: -1; position: relative; width: 12.6em; height: 4.515em; padding: 0; border: 0; border-radius: 0; background: url(../ui/dice-gauge.webp?v=1) center / 100% 100% no-repeat; box-shadow: none; opacity: 1; overflow: visible; pointer-events: none; filter: drop-shadow(0 .25em .3em #0b1a3380); } /* 사용자가 만든 빈 틀(1200x430). 홈은 중심 (600, 787) · 반지름 680 인 원호, 양 끝 별 x = 100 · 1100 */
 #mid .gg__bar::before { content: none; }
-#mid .gg__bar::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from -47.3deg at 50% 183%, #ff9f43, #ffd54a calc(var(--p, 0) * 94.6deg - 4deg), #fffbe6 calc(var(--p, 0) * 94.6deg), #0000 0); -webkit-mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: .95; } /* 차오르는 빛: 홈 모양으로만 보이게 가림 */
+#mid .gg__bar::after { --e: calc(9.7deg + var(--p, 0) * 94.6deg + max(0, var(--p, 0) - .95) * 194deg); content: ""; position: absolute; inset: 0; background: conic-gradient(from -57deg at 50% 183%, #ff9f43 9.7deg, #ffd54a calc(var(--e) - 4deg), #fffbe6 var(--e), #0000 0); -webkit-mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0; } /* 차오르는 빛: 홈 모양으로만 보이게 가림. 별(±47.3도) 바깥의 둥근 끝까지 채우려고 -57도에서 시작하고, --e = 빛의 끝 */
+#mid .gg.is-hold .gg__bar::after { opacity: .95; }
 #mid .gg__bar i { display: block; position: absolute; left: 50%; top: 8.264em; width: 0; height: 0; background: none; opacity: 0; transform: rotate(calc(var(--p, 0) * 94.6deg - 47.3deg)) translateY(-7.14em); transition: opacity var(--cm-fast, .12s); }
 #mid .gg__bar i::before { content: ""; position: absolute; left: -2.2em; top: -2.2em; width: 4.4em; height: 4.4em; border-radius: 50%; background: radial-gradient(closest-side, #fff 22%, #fff6c0 38%, #ffd54acc 58%, #ffd54a00 82%); animation: gg-glint .5s ease-in-out infinite alternate; }
 @keyframes gg-glint { to { transform: scale(1.18); } }
@@ -72,6 +73,10 @@
 #mid .gg.is-hold .roll { transform: translateY(.22em) scale(.965); }
 #mid .gg.is-hold .roll::before { filter: drop-shadow(0 .08em .1em #06122a8c) brightness(1.08); }
 #mid .gg.is-hold .roll::after { opacity: 1; }
+#mid .gg .roll { touch-action: none; } /* 끌어도 화면이 밀리지 않고 「밖으로 빼면 취소」가 되게 */
+#mid .gg.is-away .roll { transform: none; animation: none; }
+#mid .gg.is-away .roll::before { filter: drop-shadow(0 .3em .25em #06122a8c) saturate(.35) brightness(.82); }
+#mid .gg.is-away .gg__bar { filter: saturate(.35) brightness(.82); }
 #mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
 /* 라운드 · 남은 시간은 판 위의 탁상시계(scene.js drawClock)에 씀. 여기 글자는 화면 읽기용
    설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(사용자 「설정버튼은 우측 중간에 놔두자」 2026-12-26). 팀전이면 톱니가 위, 빠른 신호(.sig)가 아래. 자리 --side-x · --side-a(혼자) · --side-b · --side-c(둘일 때 위 · 아래)는 app.js 의 fit 이 판 끝을 재어 정함. 누르는 자리 44px */
