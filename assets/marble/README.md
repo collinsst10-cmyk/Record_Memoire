@@ -6,7 +6,8 @@
 | --- | --- |
 | `board.js` | 40칸 순서 · `places.js` 이름 · 색 그룹 · 브랜드 이름 스위치 `BRAND_SAFE` |
 | `economy.js` | **모든 숫자**. `TODO` 가 붙은 값은 임시 |
-| `chance.js` · `victory.js` | 찬스카드(시험용 10장) · 승리 조건 |
+| `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터와 미확정 규칙 `RULES` · 덱과 효과 진행 (`docs/marble/CHANCE.md`). 지금 게임은 시험용 10장(`DECK`) |
+| `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |

@@ -56,8 +56,13 @@
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요.", airport: `이용료 ${M(E.airport.fee)}원을 내면 원하는 곳으로 날아가요.`, tax: `보유 자산의 ${E.tax.rate * 100}%를 세금으로 내요.`,
     casino: `주사위 두 개를 무료로 던져요. 합에 따라 ${M(Math.min(...Object.values(R)))}~${M(Math.max(...Object.values(R)))}원을 받고, 잃는 돈은 없어요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };
-  const ICON = { good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
-  const chance = (c) => `<div class="ch" data-tone="${c.tone}"><div class="ch__in"><div class="ch__b"><i></i><b>CHANCE</b><span>?</span></div><div class="ch__f"><small>찬스카드</small><svg viewBox="0 0 24 24"><path d="${ICON[c.tone] || ICON.good}"/></svg><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div>`;
+  const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
+  // 찬스카드 24종: 그림(assets.js 의 chance) 위에 이름 · 효과를 게임이 그림. 그림이 없으면 무늬만 있는 임시 바탕
+  const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
+  const front = (id, cls = "") => { const c = CM.chance.face(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
+  const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
+  const pickCard = (id) => `<div class="ch ch--new ch--${CM.chance.get(id).grade}"><div class="ch__in">${back(CM.chance.get(id).grade)}${front(id, "is-back")}</div></div>`;
+  const chance = (c) => !c.test ? pickCard(c.id) : `<div class="ch" data-tone="${c.tone}"><div class="ch__in"><div class="ch__b"><i></i><b>CHANCE</b><span>?</span></div><div class="ch__f"><small>찬스카드</small><svg viewBox="0 0 24 24"><path d="${ICON[c.tone] || ICON.good}"/></svg><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div>`;
 
   /* ---------- 시네마틱 ---------- */
   const el = document.getElementById("cine"); let stop = null;
@@ -89,5 +94,5 @@
       stop = end; el.addEventListener("click", end); const tm = setTimeout(end, o.ms);
     });
   }
-  CM.cards = { poster, deed, chance, cine, esc, SPECIAL };
+  CM.cards = { poster, deed, chance, front, cine, esc, SPECIAL };
 })(globalThis);

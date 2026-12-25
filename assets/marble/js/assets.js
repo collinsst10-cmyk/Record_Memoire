@@ -37,6 +37,7 @@
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? url(v, v + ".webp") : null; },
+    chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
     building(id, lv, seat) { const s = BUILD_SETS[CITY_SET[id]] || BUILD_SETS.default; const a = `buildings/${CITY_SET[id] || "default"}/${BUILD[lv]}/mini`; return over[a] || READY.has(a) ? url(a, a + ".webp") : s.path(BUILD[lv], seat) + V; },
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
