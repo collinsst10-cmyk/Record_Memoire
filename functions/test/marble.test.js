@@ -39,6 +39,7 @@ A.equal(R().status, "end"); A.deepEqual(Object.keys(R().styles), ["2", "3"]); ru
 run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u) => join(u)); A.equal(node.t, undefined);
 A.equal(code(() => run("b", { op: "swap", a: 0, b: 1 })), "forbidden"); A.equal(code(() => run("a", { op: "swap", a: 0, b: 7 })), "rule"); run("a", { op: "swap", a: 1, b: 2 });
 start(); A.deepEqual(node.t, { a: "b", c: "r", b: "b", d: "r" }); A.equal(code(() => run("a", { op: "swap", a: 0, b: 1 })), "forbidden");
+{ const r = R(), b = JSON.parse(JSON.stringify(node)); r.game.players[0].alive = false; r.game.turn = 1; b.j = JSON.stringify(r); const o = handle(b, "c", { op: "act", m: { k: "quit" }, rev: r.game.rev }, now, 5); A.equal(o.node.t.a, "b"); } // 파산한 팀원도 팀 신호 · 음성은 계속
 run("d", { op: "leave" }); A.deepEqual(node.t, { a: "b", c: "r", b: "b" }); A.equal(R().status, "play"); run("c", { op: "leave" }); A.equal(R().status, "end"); A.deepEqual(R().game.win.teams, [0]); A.deepEqual(node.t, { a: "b", b: "b" });
 run("a", { op: "again" }); A.equal(node.t, undefined); run("a", { op: "leave" }); run("b", { op: "leave" }); A.equal(node, null);
 // 선공 대결: 높은 순서대로, 같은 합만 다시, 팀전은 번갈아
