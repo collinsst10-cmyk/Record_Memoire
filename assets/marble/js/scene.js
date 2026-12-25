@@ -18,6 +18,8 @@
   const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { console.warn("그림 없음", src); ok(null); }; im.src = src; });
   const ease = (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // 그래픽 품질(설정 창, 이 기기에만 저장): low = 환경 움직임 끔 · 입자 절반, std = 기본, high = 랜드마크 반짝임 추가. 규칙 · 결과와는 무관
+  let gfx = "std"; try { gfx = localStorage.getItem("cm.gfx") || "std"; } catch (e) {} const calm = () => still || gfx === "low";
 
   function create(cv, onTile) {
     const g = cv.getContext("2d"); let U = 60, cx = 0, cy = 0, W = 0, HH = 0, dpr = 1, view = null, base = null, tags = null, dirty = true, picks = null, hover = -1, raf = 0, last = 0, speed = 1;
@@ -28,7 +30,7 @@
     async function prepare(step) {
       const list = {}; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora });
+      Object.assign(list, { board: A.board.src, plane: A.plane, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, stack: A.deck.stack, tray: A.deck.tray });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
@@ -77,7 +79,9 @@
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
-        if (t.corner) return; if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
+        if (t.corner) return;
+        if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
+        if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
         else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, mix(c, "#ffffff", .62), mix(c, "#ffffff", .78)); q.save(); q.lineJoin = "round"; q.lineWidth = Math.max(2, U * .11); q.strokeStyle = c; quad(q, t, -hw + .07, hw - .07, -e + BAND + .07, e - .07); q.stroke(); q.lineWidth = Math.max(1, U * .03); q.strokeStyle = "rgba(255,255,255,.75)"; quad(q, t, -hw + .15, hw - .15, -e + BAND + .15, e - .15); q.stroke(); q.restore(); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; const m = A.mini(t.id), lv = view && view.own[t.i] ? view.own[t.i].lv : 0; shadow(q, "m:" + t.id, ...miniAt(t), miniSpan(t, lv), m.anchor); });
@@ -186,7 +190,7 @@
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
     function sea(q, now) {
-      if (still) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
+      if (calm()) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       for (let i = 0; i < 3; i++) { const u = ((now / 46000 + i / 3) % 1) * 2.6 - 1.3, [x, y] = pt(u * INNER * 1.2, (seeded(i, 5) - .5) * INNER * 1.3 - u * INNER * .4), r = U * (2.1 + i * .5), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(16,52,104,.17)"); gr.addColorStop(1, "rgba(16,52,104,0)"); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1, .5); q.translate(-x, -y); q.fillRect(x - r, y - r, r * 2, r * 2); q.restore(); }
       q.fillStyle = "#fff"; for (let i = 0; i < 54; i++) { const tw = Math.sin(now / 620 + i * 2.4); if (tw < .15) continue; const [x, y] = pt((seeded(i, 1) - .5) * INNER * 1.9 + Math.sin(now / 5000 + i) * .08, (seeded(i, 2) - .5) * INNER * 1.9), w = U * (.07 + seeded(i, 3) * .1) * tw; q.globalAlpha = (tw - .15) * .75; q.beginPath(); q.ellipse(x, y, w, Math.max(.6, U * .012), 0, 0, 7); q.fill(); }
       q.restore(); q.globalAlpha = 1;
@@ -197,7 +201,7 @@
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
-      sea(g, now);
+      sea(g, now); if (view && view.phase !== "end") drawDeck(g);
       if (picks) T.forEach((t) => { // 고를 수 있는 칸은 환하게, 나머지는 어둡게
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
@@ -207,11 +211,12 @@
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => drawToken(g, e[1], now)); // 말은 늘 위에(찾기 쉽게)
-      if (diceAt) drawDice(now);
+      if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (planeAt) { const s = planeAt.s * U, p = pre("plane", s); if (p) { g.save(); g.translate(planeAt.x, planeAt.y); if (planeAt.flip) g.scale(-1, 1); g.rotate(planeAt.r || 0); g.drawImage(p, -s / 2, -s / 2, s, s); g.restore(); } }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
       for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i], u = (now - f.t0) / 1500; if (u >= 1) { floats.splice(i, 1); continue; } if (u < 0) continue; g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.font = font(f.size, 800); g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#fff"; g.lineWidth = f.size * .28; const y = f.y - ease(Math.min(1, u * 1.6)) * U * .7; g.strokeText(f.text, f.x, y); g.fillStyle = f.color; g.fillText(f.text, f.x, y); g.globalAlpha = 1; }
-      if (!still || anims.size || floats.length || bits.length || dirty) ask();
+      if (gfx === "high" && view && !still) T.forEach((t) => { const o = view.own[t.i]; if (!o || o.lv < 4) return; const [x, y] = pt(...miniAt(t)); for (let k = 0; k < 3; k++) { const u = ((now / 1700 + seeded(t.i, k)) % 1), a = Math.sin(u * Math.PI), sx = x + (seeded(t.i, k + 5) - .5) * U * 1.3, sy = y - U * (.5 + seeded(t.i, k + 9) * 1.2), r = U * .09 * a; g.globalAlpha = a * .9; g.fillStyle = "#fff6c8"; g.beginPath(); g.moveTo(sx, sy - r * 2); g.quadraticCurveTo(sx, sy, sx + r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy + r * 2); g.quadraticCurveTo(sx, sy, sx - r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy - r * 2); g.fill(); } g.globalAlpha = 1; });
+      if (!calm() || anims.size || floats.length || bits.length || dirty) ask();
     }
     function ask() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
     document.addEventListener("visibilitychange", ask);
@@ -222,7 +227,7 @@
     const SPOT = [[-.27, .5], [.27, .5], [-.27, .02], [.27, .02]]; // 이름 띠(칸 안쪽)를 밟지 않게 바깥쪽 두 줄
     function rest(k, i) { const t = T[i], s = SPOT[k], m = t.corner ? 1.9 : 1; return at(t, s[0] * m, s[1] * (t.corner ? .9 : 1) + (t.corner ? -.05 : 0)); }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
-    function setView(s) { view = s; tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
+    function setView(s) { view = s; deckN = deckOf(s); tokens.length = 0; s.players.forEach((p, k) => { const [x, y] = rest(k, p.pos), d = T[p.pos].d; const v = { x, y, hide: !p.alive }; face(v, d[0], d[1]); tokens.push(v); }); dirty = true; ask(); }
     async function hop(k, from, steps, onStep) {
       const v = tokens[k]; v.moving = true; const ms = steps > 8 ? 170 : 215;
       for (let n = 1; n <= steps; n++) { const i = (from + n) % 40, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); await tween(ms, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * .42; }); v.z = 0; puff(...pt(v.x, v.y), "#fff", 3, .45); onStep && onStep(i); }
@@ -235,6 +240,28 @@
       await tween(1700, (u) => { const e = ease(u), q = p(e), n = p(Math.min(1, e + .01)), an = Math.atan2(n[1] - q[1], Math.abs(n[0] - q[0]) + .001); planeAt = { x: q[0], y: q[1], s: 1.6 + 1.2 * Math.sin(u * Math.PI), flip, r: Math.max(-.9, Math.min(.7, an - .35)) }; if (Math.random() < .5) puff(q[0] - (flip ? -1 : 1) * U * .5, q[1], "#fff", 1, .5); });
       planeAt = null; v.hide = false; v.x = x1; v.y = y1; const d = T[to].d; face(v, d[0], d[1]); burst(b[0], b[1], "#fff");
     }
+
+    /* ---------- 찬스카드 더미 ----------
+       바다 왼쪽에 놓인 더미. 남은 장수만큼만 높고(묶음 그림을 내린 뒤 받침에 닿는 선 아래를 자름), 뽑으면 맨 위 카드가 떠올라 화면 가운데로 옴. 그림은 scripts/marble/deckart.py */
+    const DECK = { at: [-3.6, -.05], size: 2.25, drop: 325, base: [[240, 1290], [290, 1330], [490, 1456], [800, 1652], [840, 1673], [890, 1685], [950, 1673], [1010, 1636], [1240, 1474], [1600, 1219], [1760, 1115], [1808, 1078]] };
+    let deckN = A.deck.full, cardAt = null;
+    const deckXY = () => [cx + DECK.at[0] * U, cy + DECK.at[1] * U], deckOf = (s) => (s.deck && s.deck.draw ? s.deck.draw.length : A.deck.full);
+    const deckDrop = () => (1 - Math.min(1, deckN / A.deck.full)) * DECK.drop / 2048 * DECK.size * U;
+    function drawDeck(q) {
+      const s = DECK.size * U, [x, y] = deckXY(), l = x - s / 2, t = y - s * .53, tray = pre("tray", s), top = pre("stack", s); if (!tray || !top) return;
+      q.save(); q.shadowColor = "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(tray, l, t, s, s); q.restore(); if (deckN < .5) return;
+      q.save(); q.beginPath(); q.moveTo(l, t - s); DECK.base.forEach(([a, b], i) => { if (!i) q.lineTo(l + a / 2048 * s, t - s); q.lineTo(l + a / 2048 * s, t + b / 2048 * s); }); q.lineTo(l + DECK.base[DECK.base.length - 1][0] / 2048 * s, t - s); q.closePath(); q.clip(); q.drawImage(top, l, t + deckDrop(), s, s); q.restore();
+    }
+    function drawFly(q) { // 누운 카드 → 세운 카드: 가로 · 세로 두 축을 이어서 바꿈. 카드 그림은 찬스 칸 그림의 가운데 카드
+      const im = img.chance; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al; q.shadowColor = "rgba(8,24,54,.4)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .12 * dpr;
+      q.transform(a[0], a[1], b[0], b[1], x, y); q.beginPath(); q.roundRect(-.5, -.5, 1, 1, [.07]); q.fill(); q.shadowColor = "transparent"; q.clip(); q.drawImage(im, im.width * .147, im.height * .217, im.width * .706, im.height * .564, -.5, -.5, 1, 1); q.restore();
+    }
+    async function drawCard() {
+      resetView(); const s = DECK.size * U, [x0, y0] = deckXY(), yy = y0 - s * .125 + deckDrop(), h = Math.min(HH * .5, U * 5), a0 = [.305 * s, .176 * s], b0 = [-.444 * s, .315 * s], a1 = [h * .66, 0], b1 = [0, h]; deckN = Math.max(0, deckN - 1);
+      await tween(640, (u) => { const e = ease(u), m = (p, q) => [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e], [x, y] = m([x0, yy], [cx, HH / 2]); cardAt = { x, y: y - Math.sin(u * Math.PI) * U * .9, a: m(a0, a1), b: m(b0, b1), al: 1 }; });
+      cardAt = null; ask();
+    }
+    async function restack(n) { const a = deckN; await tween(700, (u) => { deckN = a + (n - a) * ease(u); }); }
 
     /* ---------- 주사위 ---------- */
     function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
@@ -249,8 +276,8 @@
 
     /* ---------- 효과 ---------- */
     const push = (ms, draw, delay = 0) => { if (still) return; bits.push({ t0: performance.now() + delay, ms: ms, draw }); ask(); };
-    function puff(x, y, col, n = 6, sz = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, r = U * (.1 + Math.random() * .2) * sz; push(520, (q, u) => { q.globalAlpha = (1 - u) * .8; q.fillStyle = col; q.beginPath(); q.arc(x + Math.cos(a) * r * 2 * u, y + Math.sin(a) * r * u, r * (.5 + u * .6), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
-    function burst(x, y, col = "#ffd54a", n = 16) { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * .3, r = U * (.7 + Math.random() * .8), s = U * (.05 + Math.random() * .06), c = i % 3 ? col : "#fff"; push(720, (q, u) => { const e = 1 - Math.pow(1 - u, 3); q.globalAlpha = 1 - u * u; q.fillStyle = c; q.beginPath(); q.arc(x + Math.cos(a) * r * e, y + Math.sin(a) * r * e * .8 + u * u * U * .4, s * (1 - u * .5), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
+    function puff(x, y, col, n = 6, sz = 1) { if (gfx === "low") n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const a = Math.random() * 7, r = U * (.1 + Math.random() * .2) * sz; push(520, (q, u) => { q.globalAlpha = (1 - u) * .8; q.fillStyle = col; q.beginPath(); q.arc(x + Math.cos(a) * r * 2 * u, y + Math.sin(a) * r * u, r * (.5 + u * .6), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
+    function burst(x, y, col = "#ffd54a", n = 16) { if (gfx === "low") n = Math.ceil(n / 2); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * .3, r = U * (.7 + Math.random() * .8), s = U * (.05 + Math.random() * .06), c = i % 3 ? col : "#fff"; push(720, (q, u) => { const e = 1 - Math.pow(1 - u, 3); q.globalAlpha = 1 - u * u; q.fillStyle = c; q.beginPath(); q.arc(x + Math.cos(a) * r * e, y + Math.sin(a) * r * e * .8 + u * u * U * .4, s * (1 - u * .5), 0, 7); q.fill(); q.globalAlpha = 1; }); } }
     function coins(x0, y0, x1, y1, n = 9) { // 금화가 줄지어 날아감
       for (let i = 0; i < n; i++) { const ox = (Math.random() - .5) * U * .7, oy = (Math.random() - .5) * U * .4, r = Math.max(6, U * .13), hh = U * (1 + Math.random()); push(720 / speed, (q, u) => { const e = ease(u), x = x0 + ox * (1 - e) + (x1 - x0) * e, y = y0 + oy * (1 - e) + (y1 - y0) * e - Math.sin(u * Math.PI) * hh, w = Math.abs(Math.cos(u * 9 + i)) * .75 + .25; q.fillStyle = "#c78a17"; q.beginPath(); q.ellipse(x, y + r * .14, r * w, r, 0, 0, 7); q.fill(); q.fillStyle = "#ffd04a"; q.beginPath(); q.ellipse(x, y, r * w, r, 0, 0, 7); q.fill(); q.strokeStyle = "#fff0b0"; q.lineWidth = 1.2; q.beginPath(); q.ellipse(x, y, r * w * .68, r * .68, 0, 0, 7); q.stroke(); }, i * 45 / speed); }
       return new Promise((ok) => setTimeout(ok, (still ? 60 : 720 + n * 45) / speed));
@@ -291,11 +318,12 @@
       cv.addEventListener("click", (e) => { if (moved) e.stopImmediatePropagation(); }, true);
       cv.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), ...xy(e)); if (zoom === 1) resetView(); }, { passive: false });
       cv.addEventListener("cm:reset", resetView);
+      cv.addEventListener("cm:gfx", (e) => { gfx = e.detail; dirty = true; ask(); });
     }
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
-    cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) onTile(i, !!picks && picks.includes(i)); });
+    cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, hot, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; dirty = true; ask(); }, hop, slide, fly, drawCard, restack, hot, dice, clearDice, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };

@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=13";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=14";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
@@ -50,9 +50,9 @@
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
-    aurora: "effects/aurora.webp" + V,
+    aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 },
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
-    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 192 },
+    plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 256 },
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;

@@ -57,3 +57,22 @@
 #board { touch-action: none; }
 #zreset { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: auto; padding: .45em 1.1em; border-radius: 99px; font: 700 clamp(13px, calc(var(--u) * .3), 17px) / 1.2 inherit; color: #fff; background: #1f3a5fe6; box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; pointer-events: auto; z-index: 3; }
 #zreset[hidden] { display: none; }
+.gfx-low::before, .gfx-low::after, .gfx-low #sky { animation: none !important; }
+/* 주사위 조작(사용자 레퍼런스 2026-12-26): 판 가운데에 활 모양 세기 막대 + 그 아래 타원 단추. 굴릴 차례에만 보이고, 숫자는 없음. 꾹 누르면 막대가 차오르고 끝에 빛 */
+#mid:has(.roll) { left: calc(var(--mx) + var(--u) * 1.1); top: calc(var(--my) + var(--u) * .5); }
+#mid:has(.roll) .tn { display: none; }
+#mid .gg { --ga: 40deg; --gr: 9em; position: relative; display: flex; flex-direction: column; align-items: center; gap: .35em; font-size: clamp(11px, calc(var(--u) * .3), 22px); }
+#mid .gg__bar { order: -1; position: relative; width: 12.6em; height: 4.1em; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; opacity: 1; overflow: visible; pointer-events: none; filter: drop-shadow(0 .25em .3em #0b1a3380); }
+#mid .gg__bar::before, #mid .gg__bar::after { content: ""; position: absolute; left: 50%; top: .3em; width: calc(var(--gr) * 2); height: calc(var(--gr) * 2); margin-left: calc(var(--gr) * -1); border-radius: 50%; clip-path: inset(0 0 calc(100% - 4.6em) 0); }
+#mid .gg__bar::before { background: conic-gradient(from calc(var(--ga) * -1 - 1.2deg), #f6d27a, #b98a2e calc(var(--ga) * 2 + 2.4deg), #0000 0); -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 1.36em), #000 calc(100% - 1.36em + 1px)); mask: radial-gradient(farthest-side, #0000 calc(100% - 1.36em), #000 calc(100% - 1.36em + 1px)); }
+#mid .gg__bar::after { top: .48em; width: calc(var(--gr) * 2 - .36em); height: calc(var(--gr) * 2 - .36em); margin-left: calc(var(--gr) * -1 + .18em);
+  background: repeating-conic-gradient(from calc(var(--ga) * -1), #0000 0 calc(var(--ga) / 5 - .5deg), #ffffff38 0 calc(var(--ga) / 5)), conic-gradient(from calc(var(--ga) * -1), #ffb347, #ffe08a calc(var(--p, 0) * var(--ga) * 2 - 3deg), #fffbe6 calc(var(--p, 0) * var(--ga) * 2), #14294a 0 calc(var(--ga) * 2), #0000 0);
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 1em), #000 calc(100% - 1em + 1px)); mask: radial-gradient(farthest-side, #0000 calc(100% - 1em), #000 calc(100% - 1em + 1px)); }
+#mid .gg__bar i { display: block; position: absolute; left: 50%; top: calc(.3em + var(--gr)); width: 0; height: 0; background: none; opacity: 0; transform: rotate(calc(var(--p, 0) * var(--ga) * 2 - var(--ga))) translateY(calc(var(--gr) * -1 + .68em)); transition: opacity var(--cm-fast, .12s); }
+#mid .gg__bar i::before { content: ""; position: absolute; left: -1.9em; top: -1.9em; width: 3.8em; height: 3.8em; border-radius: 50%; background: radial-gradient(closest-side, #fff, #fff3b0 28%, #ffd54ab0 52%, #ffd54a00 72%); }
+#mid .gg__bar i::after { content: ""; position: absolute; left: -2.6em; top: -.09em; width: 5.2em; height: .18em; border-radius: 1em; background: linear-gradient(90deg, #fff0, #fff, #fff0); box-shadow: 0 0 .5em #fff3b0; }
+#mid .gg.is-hold .gg__bar i { opacity: 1; }
+#mid .gg .roll { width: 8.2em; height: 3.9em; border-radius: 50%; }
+#mid .gg .roll svg { width: 3.6em; height: auto; }
+#mid .gg.is-hold .roll { transform: translateY(.2em) scale(.97); }
+#mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }

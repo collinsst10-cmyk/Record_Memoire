@@ -34,4 +34,10 @@
 
   /* 확대했을 때만 보이는 「전체 보기」 단추(scene.js 의 두 손가락 확대) */
   { const cv = document.getElementById("board"), hud = document.getElementById("hud"); if (cv && hud) { const b = document.createElement("button"); b.id = "zreset"; b.className = "ib"; b.hidden = true; b.textContent = "전체 보기"; hud.append(b); b.onclick = () => cv.dispatchEvent(new CustomEvent("cm:reset")); cv.addEventListener("cm:zoom", (e) => { b.hidden = !(e.detail > 1.01); document.body.classList.toggle("is-zoom", e.detail > 1.01); }); } }
+  /* 그래픽 품질: 설정 창에 한 줄 얹음(낮음 · 보통 · 높음). 이 기기에만 저장, 판 그리기(scene.js)와 배경 움직임에만 영향 */
+  { const cv = document.getElementById("board"), layer = document.getElementById("layer"), get = () => { try { return localStorage.getItem("cm.gfx") || "std"; } catch (e) { return "std"; } }, mark = () => { document.body.classList.toggle("gfx-low", get() === "low"); };
+    mark(); if (cv && layer && window.MutationObserver) {
+      new MutationObserver(() => { const set = layer.querySelector(".set:not([data-gfx-on])"); if (!set) return; set.dataset.gfxOn = "1"; const row = document.createElement("div"); row.className = "opt"; row.innerHTML = `<span>그래픽</span><div class="sg" data-gfx>${[["low", "낮음"], ["std", "보통"], ["high", "높음"]].map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === get()}">${t}</button>`).join("")}</div>`; const two = set.querySelector(".two"); two ? set.insertBefore(row, two) : set.append(row); }).observe(layer, { childList: true, subtree: true });
+      layer.addEventListener("click", (e) => { const b = e.target.closest("[data-gfx] button"); if (!b) return; try { localStorage.setItem("cm.gfx", b.dataset.v); } catch (err) {} [...b.parentNode.children].forEach((x) => x.setAttribute("aria-pressed", x === b)); mark(); cv.dispatchEvent(new CustomEvent("cm:gfx", { detail: b.dataset.v })); });
+    } }
 })(globalThis);
