@@ -71,10 +71,12 @@
   background: repeating-conic-gradient(from calc(var(--ga) * -1), #0000 0 calc(var(--ga) / 5 - .5deg), #ffffff38 0 calc(var(--ga) / 5)), conic-gradient(from calc(var(--ga) * -1), #ffb347, #ffe08a calc(var(--p, 0) * var(--ga) * 2 - 3deg), #fffbe6 calc(var(--p, 0) * var(--ga) * 2), #14294a 0 calc(var(--ga) * 2), #0000 0);
   -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - 1em), #000 calc(100% - 1em + 1px)); mask: radial-gradient(farthest-side, #0000 calc(100% - 1em), #000 calc(100% - 1em + 1px)); }
 #mid .gg__bar i { display: block; position: absolute; left: 50%; top: calc(.3em + var(--gr)); width: 0; height: 0; background: none; opacity: 0; transform: rotate(calc(var(--p, 0) * var(--ga) * 2 - var(--ga))) translateY(calc(var(--gr) * -1 + .68em)); transition: opacity var(--cm-fast, .12s); }
-#mid .gg__bar i::before { content: ""; position: absolute; left: -1.9em; top: -1.9em; width: 3.8em; height: 3.8em; border-radius: 50%; background: radial-gradient(closest-side, #fff, #fff3b0 28%, #ffd54ab0 52%, #ffd54a00 72%); }
+#mid .gg__bar i::before { content: ""; position: absolute; left: -2.4em; top: -2.4em; width: 4.8em; height: 4.8em; border-radius: 50%; background: radial-gradient(closest-side, #fff 22%, #fff6c0 38%, #ffd54acc 58%, #ffd54a00 82%); animation: gg-glint .5s ease-in-out infinite alternate; }
+@keyframes gg-glint { to { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { #mid .gg__bar i::before { animation: none; } }
 #mid .gg__bar i::after { content: ""; position: absolute; left: -2.6em; top: -.09em; width: 5.2em; height: .18em; border-radius: 1em; background: linear-gradient(90deg, #fff0, #fff, #fff0); box-shadow: 0 0 .5em #fff3b0; }
 #mid .gg.is-hold .gg__bar i { opacity: 1; }
-#mid .gg .roll { width: 8.2em; height: 3.9em; border-radius: 50%; }
+#mid .gg .roll { width: 8.2em; height: 3.9em; border-radius: 50%; border: 1px solid var(--gd-line, #d9b15a); outline: 0; background: linear-gradient(var(--gd-1, #ffe08a), var(--gd-2, #efa921)); box-shadow: inset 1px 2px 0 #fff8, inset 0 -.3em 0 #c9860f, 0 .28em 0 #8a5a08, var(--sh-1, 2px 4px 10px #0a1c3a66); }
 #mid .gg .roll svg { width: 3.6em; height: auto; }
 #mid .gg.is-hold .roll { transform: translateY(.2em) scale(.97); }
 #mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
