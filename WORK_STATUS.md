@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 병합 · 배포 (PR #302, 사용자 2026-12-26 「배포」) | claude/project-thread-vikao0 | **v7.4.2** CREW MARBLE 모서리에서 화면이 크게 움직이던 것 줄임 · 모서리에 선 말 자리(혼자면 가운데): `scene.js`(tokenCam · hop 시간 · CORNER · snug) · `stage.js`(follow) · `app.js`(chase) | fcf830b | #300 과 버전 · index.html | 실제 휴대폰 확인 전 |
+| Claude | 병합 · 배포 (PR #302, 사용자 2026-12-26 「배포」) | claude/project-thread-vikao0 | **v7.4.3** CREW MARBLE 모서리에서 화면이 크게 움직이던 것 줄임 · 모서리에 선 말 자리(혼자면 가운데): `scene.js`(tokenCam · hop 시간 · CORNER · snug) · `stage.js`(follow) · `app.js`(chase) | fcf830b | #300 과 버전 · index.html | 실제 휴대폰 확인 전 |
+| Claude | 완료 (PR #300, 사용자 「배포」) | claude/project-thread-60t8m5 | CREW MARBLE 구매 창 돈 네 칸 가운데 정렬 · 「낼 돈」 할인 표시 뺌(v7.4.2): `assets/marble/js/cards.js`(money) · `css/deed.css` · `text.css` | fcf830b | 없음 | 할인 전 값 · 할인 줄을 다시 넣지 말 것(사용자 2026-12-26) |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-chance-3d | CREW MARBLE 찬스카드 입체감(v7.4.1): 새 `assets/marble/css/card3d.css` · `cards.js`(pickCard · 기울이기) · `scene.js`(drawFly 두께) | fcf830b | 연출 스레드의 `scene.js` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-chance-3d.md |
 | Claude | PR 대기 | claude/project-thread-60t8m5 | CREW MARBLE 첫 화면 · 대기실 판 재질, 승리 화면: 새 `assets/marble/css/front.css` · `victory.css` · `app.js`(result) · `result.js` | 58fafd1 | 통합 브랜치(claude/project-thread-3qw36t) 위 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-front-victory.md |
 | Claude | PR 대기 (통합 브랜치 3qw36t 에 합침 · 사용자 「배포」 후) | claude/project-thread-vikao0 | CREW MARBLE 연출 · 화면 전환: 새 `stage.js/.css` · `effects/cloud-*` · `scene.js`(말 · 주사위 · 동전 · 랜드마크) · `app.js`(EV · onState · ending) | 975ac7d + #283 · #292 · #293 | `app.js` · `scene.js` | 규칙 · 서버 그대로. 도시 첫 방문 전체 화면 장면은 뺌(관광지만). 설명은 marble README 「무대」 |
