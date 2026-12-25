@@ -1,4 +1,4 @@
-/* CREW MARBLE — 캐릭터 · 인기 여행지 · 마카오(js/crew-ui.js). polish.css · rules.css 다음에 읽음 */
+/* CREW MARBLE — 캐릭터 · 인기 여행지(js/crew-ui.js). polish.css · rules.css 다음에 읽음 */
 .ci { width: 1.4em; height: 1.4em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; } .fl { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.18em; }
 .ca { display: grid; place-items: center; background: radial-gradient(circle at 38% 26%, color-mix(in srgb, var(--k) 45%, #fff), var(--k)); color: #fff; overflow: hidden; } .ca .ci { width: 46%; height: auto; stroke-width: 1.5; filter: drop-shadow(0 2px 3px #0003); } .ca.is-pic { grid-template: 100% / 100%; } .ca img { min-height: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 
@@ -37,18 +37,10 @@ i > .is-seat { font-style: normal; display: grid; place-items: center; width: 10
 .hc__t { display: grid; justify-items: start; gap: .3em; } .hc small, .hc span { font-size: 1em; font-weight: 600; color: var(--nv-sub); } .hc strong { font-size: 2.1em; font-weight: 700; letter-spacing: .02em; line-height: 1.05; color: var(--gd-1); } .hc__t div { display: flex; gap: .45em; margin: .15em 0; } .hc__t b { font-size: 1.15em; padding: .22em .8em .26em; border-radius: 9px; background: #b93a2b; color: #fff; font-weight: 700; animation: num .4s calc(.25s + var(--i) * .16s) both; }
 .gg__c { padding: .18em .8em; border-radius: 99px; background: #24406b; color: #fff; font-size: .84em; font-weight: 600; } .gg__c.is-up { background: var(--k); } .sum.is-crew::after { content: "전략 성공!"; }
 
-/* 마카오: 왼쪽 야경 위에 배수 사다리, 오른쪽에 물음과 등불 */
-.cs.mc { display: grid; grid-template-columns: 13em 1fr; gap: 0; width: min(40em, 100%); padding: 0; overflow: hidden; background: #211b4d; color: #fff; }
-.mc__s { position: relative; display: grid; align-content: space-between; padding: 1em; background: radial-gradient(circle at 50% 100%, #b0527c 0, #4a2f78 42%, #17143c 100%); } .mc__c { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .8; } .cs.mc h2 { position: relative; margin: 0; font-size: 1.9em; font-weight: 800; letter-spacing: .08em; text-indent: .08em; color: #fff3c4; text-shadow: 0 0 6px #ff5fa8, 0 0 18px #ff5fa8; }
-.mc__l { position: relative; display: flex; flex-direction: column-reverse; gap: 6px; list-style: none; margin: 0; padding: 0; } .mc__l li { display: flex; justify-content: space-between; align-items: center; padding: .45em .9em; border-radius: 12px; background: #17143ce6; font-variant-numeric: tabular-nums; } .mc__l small { font-size: 1em; font-weight: 600; } .mc__l b { font-size: 1.15em; font-weight: 700; } .mc__l .is-now { box-shadow: 0 0 0 2.5px #ffd766; color: #ffe08a; } .mc__l .is-done { background: #ffd766; color: #3d2608; }
-.mc__r { display: grid; align-content: center; gap: .9em; padding: 1.3em 1.4em; } .mc__m { display: grid; gap: .15em; margin: 0; word-break: keep-all; } .mc__m strong { font-size: 1.35em; font-weight: 700; } .mc__m span { font-size: 1.05em; } .mc__m b { color: #ffd766; font-weight: 700; }
-.mc__g { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .lp { display: grid; justify-items: center; gap: .3em; padding: .8em .5em .6em; border-radius: 16px; background: #ffffff17; box-shadow: inset 0 0 0 2px #ffffff4d; color: #fff; font-weight: 700; font-size: 1.05em; } .lp svg { width: 4.6em; } .lp .glow { fill: #a63d45; transition: fill .1s; } .lp:not(:disabled):hover { background: #ffffff2b; } .lp.is-pick { box-shadow: inset 0 0 0 3px #ffd766; } .lp:disabled { opacity: 1; } .lp.is-lit .glow { fill: #ffcf4a; } .lp.is-lit svg { filter: drop-shadow(0 0 14px #ffb52e); }
-.cs.mc .bt { width: 100%; margin: 0; color: #24406b; } .cs.mc.is-show .bt { visibility: hidden; }
-
 @media (max-height: 520px) {
   .st.cp { width: 100%; gap: .55em; padding: .7em 1em; } .cp__g { gap: 9px; } .cc .ca { height: 30vh; } .cc__b { padding: .3em .2em .4em; line-height: 1.2; } .cp__d { min-height: 3em; } .lv li { padding: .25em .2em; } .cp .bt { min-height: 44px; }
     .hc { padding: .6em 1.4em .6em .8em; }
-  .mc__s { padding: .8em; } .cs.mc h2 { font-size: 1.6em; } .mc__r { gap: .7em; padding: .9em 1.1em; } .lp { padding: .5em .4em .4em; } .lp svg { width: 3.7em; } .cx .ca { min-height: 14em; }
+  .cx .ca { min-height: 14em; }
 }
 @media (prefers-reduced-motion: reduce) { .hc, .hc__e, .hc__t b { animation: none; } }
 @media (min-height: 521px) { .dr__c s { display: block; margin: 0; line-height: 1.1; } }

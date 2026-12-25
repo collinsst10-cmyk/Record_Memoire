@@ -8,7 +8,8 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
-| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · HOT CITY · 마카오 화면 |
+| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · HOT CITY 화면 |
+| `macau.js` · `css/macau.css` | 마카오 홀짝: 결과는 엔진의 `lit`(0 홀 · 1 짝), 주사위 눈은 경기 id + 기록 번호로 정해 모든 화면에서 같음 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
 | `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
 | `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
