@@ -2,7 +2,4 @@
    규칙: 테두리는 겹치지 않고 그림자 하나, 글자는 흰 바탕에 네이비 */
 
 /* ---------- 라운드 · 설정 ---------- */
-#hud #top { gap: 0; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px #0c223f4d; }
-#hud #round { padding: 0 .9em 0 1em; background: none; box-shadow: none; color: var(--navy); font-size: 1.05em; letter-spacing: 0; white-space: nowrap; }
-#hud #gear { width: 46px; height: 44px; border-radius: 0 14px 14px 0; background: none; box-shadow: inset 1px 0 #24406b26; color: var(--navy); } #hud #gear svg { width: 21px; }
 

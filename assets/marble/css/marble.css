@@ -34,7 +34,6 @@ small { font-size: .82em; }
 /* 화면 위 조각(사람 현황판은 css/plate.css) */
 #hud { position: fixed; inset: 0; pointer-events: none; } #hud > * { pointer-events: auto; } #plates { pointer-events: none; }
 
-#top { position: absolute; right: calc(var(--sr) + 12px); top: calc(var(--st) + 12px); display: flex; align-items: center; gap: 10px; } #round { padding: .35em .9em; border-radius: 99px; background: #fffdf6cc; font-weight: 600; font-variant-numeric: tabular-nums; }
 #log { position: absolute; right: calc(var(--sr) + 14px); bottom: calc(var(--sb) + 14px); text-align: left; font-size: .88em; display: grid; gap: .15em; max-width: 17em; pointer-events: none; }
 #log p { display: flex; align-items: center; gap: .5em; padding: .15em .7em; border-radius: 9px; background: #fffdf6b8; } #log p:not(:last-child) { opacity: .62; } #log i { width: .65em; height: .65em; border-radius: 50%; flex: none; }
 
@@ -110,7 +109,7 @@ small { font-size: .82em; }
 @media (max-height: 520px) {
   :root { --f: 12.5px; }
 
-  #top { right: calc(var(--sr) + 6px); top: 4px; } #round { font-size: .92em; } #log { right: calc(var(--sr) + 6px); bottom: 6px; font-size: .84em; max-width: 13em; } #log p:first-child:nth-last-child(3) { display: none; }
+  #log { right: calc(var(--sr) + 6px); bottom: 6px; font-size: .84em; max-width: 13em; } #log p:first-child:nth-last-child(3) { display: none; }
   .deed__r { width: 25em; padding: .8em 1em; gap: .35em; } .deed h2 { font-size: 1.4em; margin: 0; } .cs, .set, .end { padding: .9em 1.2em; gap: .55em; width: 36em; } .cs__d i { width: 5em; height: 5em; } .cs--rs img { width: 9em; }
   .st { gap: .55em; padding: .9em 1.2em; } .hm { gap: .7em; } .hm nav { gap: 7px; } .hm__b { padding: 0; }
 }

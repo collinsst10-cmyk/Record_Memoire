@@ -10,7 +10,7 @@
 .is-l .hp__r { left: -.45em; } .is-r .hp__r { right: -.45em; }
 
 /* 라운드 명패 · 환급금 · 독점 알림 */
-body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #round small { font-size: .86em; } #hud #pot small { font-size: .82em; } #hud #valert p { font-size: .86em; }
+#hud #valert p { font-size: .86em; }
 
 /* 창 */
 .set:has(.cr[open]) { overflow-y: auto; } .cr { font-size: .86em; }
@@ -29,10 +29,9 @@ body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #r
 .hp__x .hp__c { top: 1.5em; right: -.4em; } .is-r .hp__x .hp__c { left: -.4em; } .hp__c img { height: 2.3em; } /* 큰 금액과 겹치지 않게 판 끝에 걸침 */
 .deed .pay small, .ch .cf__t small { font-size: max(11px, .8em); }
 @media (max-height: 520px) { #layer.is-end .end__r div { gap: .45em; padding-inline: .8em; } .cg .cf--s { width: min(10em, 31vh); } .cg { padding-block: .7em; } }
-@media (max-height: 520px) and (max-width: 780px) { .sig { top: 57%; } #hud #pot { translate: -1.2em 0; } .cg__c { gap: .6em; } .cg .cf--s { width: 28vh; } }
+@media (max-height: 520px) and (max-width: 780px) { .sig { top: 57%; } .cg__c { gap: .6em; } .cg .cf--s { width: 28vh; } }
 #mid .gg__c { font-size: max(11.5px, 1em); } .deed .pay em, .deed .pay i { font-size: max(11px, .8em); }
-@media (max-height: 520px) { #hud #pot { translate: -1.6em .3em; } }
-@media (max-height: 520px) and (max-width: 780px) { #hud #pot { translate: -3.6em .3em; } .deed .pay b { font-size: 1.15em; } .cg .cf--s .cf__t p { font-size: 11px; line-height: 1.25; } .cg .cf--s .cf__t { padding-inline: 2cqw; } }
+@media (max-height: 520px) and (max-width: 780px) { .deed .pay b { font-size: 1.15em; } .cg .cf--s .cf__t p { font-size: 11px; line-height: 1.25; } .cg .cf--s .cf__t { padding-inline: 2cqw; } }
 .hp--bl:has(.hp__g:not([hidden])) .hp__s, .hp--br:has(.hp__g:not([hidden])) .hp__s { bottom: calc(5.6em + .15em); } .hp--bl .hp__s, .hp--br .hp__s { bottom: calc(5.2em + .15em); }
 #layer.is-end .end__r div { min-height: 0; }
 
@@ -49,4 +48,3 @@ body #hud #round { font-size: clamp(13px, calc(var(--u) * .34), 18px); } #hud #r
 
 .hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
 body .hm a.hm__b { color: #fff; }
-@media (max-height: 520px) and (max-width: 780px) { body #hud:has(.hp--tr) #gear { right: calc(var(--sr) + 2px); top: 43%; } } /* 좁은 휴대폰 4인: 위쪽 알림 띠와 겹치지 않게 */
