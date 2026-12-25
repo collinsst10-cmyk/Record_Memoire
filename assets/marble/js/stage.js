@@ -76,6 +76,6 @@
   let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && get(CM.assets.full(c))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
-  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500, "1위 탈환"); });
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500); });
   CM.stage = Object.assign(X, { through, shake, look, star, title, big, get busy() { return !!going; } });
 })(globalThis);

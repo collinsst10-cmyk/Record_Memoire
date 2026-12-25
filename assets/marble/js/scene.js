@@ -183,10 +183,13 @@
     }
     const CHARS = Object.keys(CM.characters.CHARS);
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.6, R = span * U;
-      q.fillStyle = "rgba(20,35,65,.28)"; q.beginPath(); q.ellipse(px + 2, py + R * .035, R * .2, R * .085, 0, 0, 7); q.fill();
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", span = 1.1, R = span * U, br = U * .27, bh = U * .075, c = A.SEATS[k].color; // 말 키는 호텔의 절반쯤(사용자 「아직 너무 큼」 2026-12-26). 받침 크기는 말 키와 따로 고정
+      q.fillStyle = "rgba(12,26,52,.3)"; q.beginPath(); q.ellipse(px + br * .32, py + br * .2, br * 1.12, br * .47, 0, 0, 7); q.fill(); // 빛은 왼쪽 위 → 그림자는 오른쪽 아래
       if (cur) { const u = (now / 1100) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = A.SEATS[k].color; q.globalAlpha = 1 - u; q.lineWidth = U * .06; q.beginPath(); q.arc(0, 0, U * (.26 + u * .34), 0, 7); q.stroke(); q.restore(); }
-      const [, ry] = pt(v.x, v.y, v.z || 0); q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = Math.max(1, U * .03); q.globalAlpha = v.alpha == null ? 1 : v.alpha; q.beginPath(); q.ellipse(px, ry + R * .018, R * .205, R * .085, 0, 0, 7); q.fill(); q.stroke(); q.globalAlpha = 1; // 자리 색 고리(같은 캐릭터를 골라도 구분됨)
+      const [, ry] = pt(v.x, v.y, v.z || 0); q.globalAlpha = v.alpha == null ? 1 : v.alpha; // 두께가 있는 자리 색 원형 받침(같은 캐릭터를 골라도 구분됨): 옆면 → 윗면 → 밝은 테
+      q.fillStyle = mix(c, "#0c1a34", .42); q.beginPath(); q.ellipse(px, ry + bh, br, br * .41, 0, 0, Math.PI); q.lineTo(px - br, ry); q.ellipse(px, ry, br, br * .41, 0, Math.PI, 0, true); q.closePath(); q.fill();
+      q.fillStyle = c; q.beginPath(); q.ellipse(px, ry, br, br * .41, 0, 0, 7); q.fill(); q.strokeStyle = mix(c, "#ffffff", .6); q.lineWidth = Math.max(1, U * .035); q.stroke();
+      q.fillStyle = "rgba(12,26,52,.22)"; q.beginPath(); q.ellipse(px + br * .1, ry + br * .03, br * .6, br * .22, 0, 0, 7); q.fill(); q.globalAlpha = 1; // 발밑 그림자
       const st = Math.min(.16, (v.z || 0) * .22); const ch = (view && view.players[k] && view.players[k].char) || CHARS[k]; stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (cur && !v.moving) { const yy = py - R * .8 - U * .12 - Math.abs(Math.sin(now / 330)) * U * .1; q.fillStyle = A.SEATS[k].color; q.strokeStyle = "#fff"; q.lineWidth = 1.6; q.beginPath(); q.moveTo(px - U * .13, yy); q.lineTo(px + U * .13, yy); q.lineTo(px, yy + U * .17); q.closePath(); q.fill(); q.stroke(); }
     }
@@ -295,17 +298,21 @@
     /* ---------- 주사위 ---------- */
     function dieAt(f, x, y, s) { const z = A.dice.size, im = img.dice; if (im) g.drawImage(im, f % 6 * z, Math.floor(f / 6) * z, z, z, x - s / 2, y - s / 2, s, s); }
     function drawDice(now) { const s = U * 2; diceAt.forEach((d) => { g.fillStyle = `rgba(15,35,65,${Math.max(.08, .32 - d.h * .07)})`; g.beginPath(); g.ellipse(d.x + d.h * U * .12, d.y + s * .3, s * Math.max(.16, .34 - d.h * .03), s * Math.max(.08, .17 - d.h * .015), 0, 0, 7); g.fill(); g.save(); g.translate(d.x, d.y - d.h * U); if (d.r) g.rotate(d.r); const q = d.q || 0; g.translate(0, s * .3); g.scale(1 + q * .14, 1 - q * .18); g.translate(0, -s * .3); dieAt(d.f, 0, 0, s); g.restore(); }); }
-    // 떠올랐다가 떨어져 두 번 튀고 멈춤. from = 던지는 자리(화면 px), onHit(몇 번째 닿음 0~2, 주사위) = 소리 · 흔들림
+    // 떠올랐다가 떨어져 두 번 튀고 멈춤. pow 0~1 = 던진 세기(높이 · 먼지만 달라짐, 결과와 시간은 같음), from = 던지는 자리(화면 px), onHit(몇 번째 닿음 0~2, 주사위) = 소리 · 흔들림
     const FLY = [[0, 430, 2.7, 0, .74], [430, 710, 1.15, .74, .94], [710, 880, .36, .94, 1]]; // 시작, 끝 ms, 높이, 자리 시작 → 끝
     async function dice(d, o = {}) {
-      const c = pt(0, 0), a = o.from ? [c[0] + (o.from[0] - c[0]) * .8, c[1] + (o.from[1] - c[1]) * .8] : [cx, cy + U * 3.4], to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]], i0 = d.map(() => Math.floor(Math.random() * 24)), way = d.map(() => (Math.random() < .5 ? -1 : 1)), n = d.map(() => 0);
+      const pw = o.pow == null ? .5 : o.pow, hi = .7 + pw * .7, c = pt(0, 0), a = o.from ? [c[0] + (o.from[0] - c[0]) * .8, c[1] + (o.from[1] - c[1]) * .8] : [cx, cy + U * 3.4], to = [[c[0] - U * 1.05, c[1] - U * .25], [c[0] + U * 1.05, c[1] + U * .2]], i0 = d.map(() => Math.floor(Math.random() * 24)), way = d.map(() => (Math.random() < .5 ? -1 : 1)), n = d.map(() => 0);
       await tween(1200, (u) => {
         diceAt = d.map((v, k) => {
-          const t = Math.max(0, u * 1200 - k * 75), s = FLY.find((x) => t < x[1]); while (n[k] < 3 && t >= FLY[n[k]][1]) { const h = n[k]++; if (!rushing || (h === 2 && !k)) { if (!rushing) puff(to[k][0], to[k][1] + U * .55, "#fff", 5 - h, .9 - h * .25); o.onHit && o.onHit(h, k); } }
+          const t = Math.max(0, u * 1200 - k * 75), s = FLY.find((x) => t < x[1]); while (n[k] < 3 && t >= FLY[n[k]][1]) { const h = n[k]++; if (!rushing || (h === 2 && !k)) { if (!rushing) dust(to[k][0], to[k][1] + U * .55, (1 - h * .32) * (.55 + pw * .8)); o.onHit && o.onHit(h, k); } }
           if (!s) { const w = Math.max(0, 1 - (t - 880) / 240); return { x: to[k][0], y: to[k][1], h: 0, f: v - 1, r: way[k] * .2 * w * w * Math.cos((t - 880) / 34), q: w * w * .7 }; } // 멈춘 뒤 살짝 기우뚱
-          const m = (t - s[0]) / (s[1] - s[0]), e = s[3] + (s[4] - s[3]) * (s[0] ? m : 1 - Math.pow(1 - m, 1.5)); return { x: a[0] + (to[k][0] - a[0]) * e, y: a[1] + (to[k][1] - a[1]) * e, h: Math.sin(m * Math.PI) * s[2] + (s[0] ? 0 : (1 - m) * .8), f: 6 + Math.floor(i0[k] + 34 * (1 - Math.pow(1 - t / 880, 1.8))) % 24, q: s[0] && m < .25 ? 1 - m * 4 : 0 };
+          const m = (t - s[0]) / (s[1] - s[0]), e = s[3] + (s[4] - s[3]) * (s[0] ? m : 1 - Math.pow(1 - m, 1.5)); return { x: a[0] + (to[k][0] - a[0]) * e, y: a[1] + (to[k][1] - a[1]) * e, h: Math.sin(m * Math.PI) * s[2] * hi + (s[0] ? 0 : (1 - m) * .8), f: 6 + Math.floor(i0[k] + 34 * (1 - Math.pow(1 - t / 880, 1.8))) % 24, q: s[0] && m < .25 ? 1 - m * 4 : 0 };
         });
       });
+    }
+    // 착지 먼지: 바닥을 따라 옆으로 퍼지며 옅어짐. k = 세기
+    function dust(x, y, k) {
+      const n = Math.round((gfx === "low" ? 5 : 11) * k); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + Math.random() * .5, far = U * (.7 + Math.random() * .6) * k, r = U * (.1 + Math.random() * .12) * (.6 + k * .5); push(420 + 200 * k, (q, u) => { const e = 1 - (1 - u) * (1 - u); q.globalAlpha = (1 - u) * .62; q.fillStyle = i % 3 ? "#fff6e2" : "#e9d9b8"; q.beginPath(); q.arc(x + Math.cos(a) * far * e, y + Math.sin(a) * far * e * .45 - U * .16 * k * e, r * (.6 + u * .9), 0, 7); q.fill(); q.globalAlpha = 1; }); }
     }
     function ring(x, y, col = "#ffd54a", r = 1.6) { push(560, (q, u) => { q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = 1 - u; q.strokeStyle = col; q.lineWidth = U * .13 * (1 - u) + 1; q.beginPath(); q.arc(0, 0, U * r * (.5 + u * .8), 0, 7); q.stroke(); q.restore(); }); }
     const clearDice = () => { diceAt = null; ask(); };
