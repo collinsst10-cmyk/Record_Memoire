@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-balance-179823936913893 | **v7.4.4** CREW MARBLE 밸런스: 리조트 비용 20% 낮춤 · 세 번째 차례 무료 — `economy.js` `bot.js` `rules-ui.js` `cards.js` · `functions/marble/` | fcf830b | `assets/marble/index.html` 의 `?v=` · `config.js` 버전 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-balance.md |
 | Claude | PR 대기 | claude/project-thread-60t8m5 | CREW MARBLE 첫 화면 · 대기실 판 재질, 승리 화면: 새 `assets/marble/css/front.css` · `victory.css` · `app.js`(result) · `result.js` | 58fafd1 | 통합 브랜치(claude/project-thread-3qw36t) 위 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-front-victory.md |
 | Claude | PR 대기 (통합 브랜치 3qw36t 에 합침 · 사용자 「배포」 후) | claude/project-thread-vikao0 | CREW MARBLE 연출 · 화면 전환: 새 `stage.js/.css` · `effects/cloud-*` · `scene.js`(말 · 주사위 · 동전 · 랜드마크) · `app.js`(EV · onState · ending) | 975ac7d + #283 · #292 · #293 | `app.js` · `scene.js` | 규칙 · 서버 그대로. 도시 첫 방문 전체 화면 장면은 뺌(관광지만). 설명은 marble README 「무대」 |
 | Claude | PR 대기 | claude/project-thread-60t8m5 | CREW MARBLE 도시 구매 창 개편 · 산 순간 연출: `assets/marble/js/cards.js`(deed) · 새 `buy.js` · `css/deed.css`, `app.js`(buy · build · acquire) | ec101fb | 통합 브랜치(claude/project-thread-3qw36t) 위. 연출 · 현황판 스레드와 app.js 공유 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-buy-window.md |

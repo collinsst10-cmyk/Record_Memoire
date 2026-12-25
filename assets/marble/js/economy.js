@@ -9,7 +9,7 @@
     // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
     salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
     salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴 = 300) | after: 새로 들어서는 바퀴의 월급(첫 월급 400)
-    resortFee: [50, 100, 200, 300, 300],
+    resortFee: [40, 80, 160, 240, 240], // [확정 2026-12-26] 「조금만 더 낮추고」 → 50·100·200·300·300 에서 20% 낮춤
     airFare: [20, 30, 40, 50, 50],
     at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
     startCash: 1500,                   // 초기 자금
@@ -46,9 +46,9 @@
     nature: { toll: { uyuni: 100, "grand-canyon": 140, jungfrau: 180, lofoten: 220 }, growth: [1, 1.8, 3] },        // 같은 사람이 가진 곳 수에 따라 · 4곳이면 관광지 독점 승리
     premium: { toll: { ryokan: 150, "universal-studios": 200, disneyland: 300 }, growth: [1, 1.5, 2, 2.5, 3, 4], growthById: {}, resetOnSell: false }, // [미정] resetOnSell: 팔리거나 파산하면 방문 수를 0으로 할지 · 통행료를 낸 방문 수에 따라(다음 방문부터) · 주인 방문은 세지 않음
 
-    // 리조트: 도착하면 턴 끝(확정). 내 차례마다 요금 · 탈출권 · 더블(보통 주사위) 중 하나, 3턴 머물면 무료
-    //   [미정] freeOn: next 세 번 실패한 다음 차례에 무료로 출발 | third 세 번째 실패한 그 자리에서 그 눈만큼 출발 · doubleAgain: 더블로 나온 뒤 한 번 더 굴릴지
-    resort: { maxTurns: 3, freeOn: "next", doubleAgain: false },
+    // 리조트: 도착하면 턴 끝(확정). 내 차례마다 요금 · 탈출권 · 더블(보통 주사위) 중 하나, 세 번째 차례에는 더블이 아니어도 무료로 출발(확정 2026-12-26)
+    //   maxTurns: 더블에 도전하거나 요금을 낼 수 있는 차례 수(2 → 세 번째 차례는 무료) · freeOn: next 다 실패한 다음 차례에 무료로 평소처럼 굴림 | third 마지막으로 실패한 그 눈만큼 바로 출발 · [미정] doubleAgain: 더블로 나온 뒤 한 번 더 굴릴지
+    resort: { maxTurns: 2, freeOn: "next", doubleAgain: false },
     airport: { allowStay: true },                         // 도착하면 턴 끝, 다음 차례에 출국(확정). [미정] allowStay: 안 타고 주사위를 굴려도 되는지
     tax: { rate: .1 },                                    // [확정] 보관금이 없으면 보유 현금의 10% 를 내서 보관, 있으면 전액 환급
     // [확정] 마카오: 내 현금을 걸고 두 등불 가운데 불이 켜질 쪽을 맞힘. 단계마다 성공 확률 chance, 최대 3번, 맞히면 건 돈의 mult 배를 받고 멈추거나 이어서 도전, 틀리면 건 돈을 잃음
