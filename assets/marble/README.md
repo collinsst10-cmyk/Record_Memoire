@@ -19,6 +19,8 @@
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
 | `assets.js` | 그림 주소. 최종 그림은 파일을 넣고 `READY` 에 id |
+| `voice.js` (`css/voice.css`) | 팀 음성(2:2 팀전 · 온라인). 화면에는 `badge(자리)` · `setting()` · `sync(net, 방)` 세 조각만, 말하는 동안 window 이벤트 `cm:talk` |
+| `teacher.js` (`teacher.html`) | 선생님 화면: 음성 켜고 끄기 · 학생마다 허락 · 신고. 설명은 `docs/marble/VOICE.md` |
 | `studio.js` (`studio.html`) | 개발자 전용 ASSET STUDIO |
 
 ## 그림 규격

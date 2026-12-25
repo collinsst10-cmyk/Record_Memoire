@@ -39,13 +39,34 @@
       }
     },
     "marble": {
+      "admin": { "reports": { ".indexOn": ["at"] } },
       "rooms": {
         ".indexOn": ["at"],
-        "$code": { ".write": false, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
+        "$code": { ".write": false, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
       },
       "team": {
         "$code": {
           "$side": {
+            "voice": {
+              ".read": "auth != null && root.child('marble/rooms/' + $code + '/v/' + auth.uid).val() == $side",
+              "$uid": {
+                ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('marble/rooms/' + $code + '/v/' + auth.uid).val() == $side)",
+                ".validate": "newData.hasChildren(['sid', 'mic', 'at'])",
+                "sid": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                "mic": { ".validate": "newData.isBoolean()" },
+                "at": { ".validate": "newData.isNumber()" },
+                "again": { ".validate": "newData.isNumber()" },
+                "sig": {
+                  ".validate": "newData.hasChildren(['to', 't', 'n', 'sdp'])",
+                  "to": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                  "t": { ".validate": "newData.val() == 'offer' || newData.val() == 'answer'" },
+                  "n": { ".validate": "newData.isNumber()" },
+                  "sdp": { ".validate": "newData.isString() && newData.val().length < 12000" },
+                  "$other": { ".validate": false }
+                },
+                "$other": { ".validate": false }
+              }
+            },
             "sig": {
               ".read": "auth != null && root.child('marble/rooms/' + $code + '/t/' + auth.uid).val() == $side",
               "$uid": {

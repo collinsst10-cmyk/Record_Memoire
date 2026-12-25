@@ -87,6 +87,7 @@ node scripts/test-marble-crew.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 캐�
 node scripts/test-marble-team.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 팀전 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 node scripts/test-marble-chance.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 찬스카드 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 node functions/test/marble.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 방 판정 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
+node functions/test/marble-voice.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 팀 음성 허락 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail
