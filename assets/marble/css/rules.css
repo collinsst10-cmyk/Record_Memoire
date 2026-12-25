@@ -5,8 +5,8 @@
 .gg__m i.is-on { background: var(--c); color: #fff; box-shadow: 0 0 0 3px #fff, 0 3px 8px #1c355755; }
 .gg .roll { touch-action: none; } .gg.is-hold .roll { animation: none; transform: translateY(2px); }
 .sum.is-hit::after { content: "목표 성공!"; display: block; margin-top: .3em; font-size: .34em; -webkit-text-stroke: .2em var(--ink); color: #ffd766; }
-#pot { position: absolute; transform: translate(-50%, -165%); padding: .2em .8em .3em; border-radius: 10px; background: #2f7d4f; color: #fff; font-weight: 700; text-align: center; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 9px #1c355755; pointer-events: none; font-variant-numeric: tabular-nums; }
-#pot small { display: block; font-size: .7em; font-weight: 600; } #pot::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -6px; border: 6px solid transparent; border-top-color: #2f7d4f; border-bottom: 0; }
+#pot { position: absolute; transform: translate(22%, 95%); padding: .2em .8em .3em; border-radius: 10px; background: #2f7d4f; color: #fff; font-weight: 700; text-align: center; line-height: 1.2; white-space: nowrap; box-shadow: 0 3px 9px #1c355755; pointer-events: none; font-variant-numeric: tabular-nums; }
+#pot small { display: block; font-size: .7em; font-weight: 600; } #pot::after { content: ""; position: absolute; left: 10px; bottom: 100%; border: 6px solid transparent; border-bottom-color: #2f7d4f; border-top: 0; }
 .rs { display: flex; gap: 8px; } .rs .bt { flex: 1; padding-inline: .6em; } .cs--rs:has([data-m="restCard"]) { width: min(38em, 100%); }
 .pl em.com { background: #24406b; color: #fff; } .nm .kd { flex: none; min-height: 34px; padding: 0 .8em; border-radius: 9px; background: #fff; box-shadow: inset 0 0 0 1.5px #cdbf9b; font-size: .86em; font-weight: 600; } .nm .kd.is-com { background: #24406b; color: #fff; box-shadow: none; }
 button.nm.is-empty { width: 100%; justify-content: center; }

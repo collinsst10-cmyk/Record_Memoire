@@ -20,6 +20,10 @@ ok("40칸 · 면마다 10칸 · 종류별 수", () => {
   const range = [[100, 200], [220, 300], [320, 420], [460, 600]];
   B.TILES.forEach((t) => { if (P.PLACES[t.id].type === "city") A.ok(E.price[t.id] >= range[t.side][0] && E.price[t.id] <= range[t.side][1], t.id); });
 });
+ok("컬러 그룹 8개: 색 · 도시 · 토지 가격 합계(2026-12-26 지시서 3절)", () => {
+  const m = {}; B.TILES.forEach((t) => { const p = P.PLACES[t.id]; if (p.type === "city") { const g = m[P.GROUPS[p.group].color] = m[P.GROUPS[p.group].color] || [[], 0]; g[0].push(p.name); g[1] += E.price[t.id]; } });
+  A.deepEqual(m, { "#926443": [["상하이", "타이베이"], 220], "#55ACD8": [["오사카", "교토", "싱가포르"], 500], "#D66C9E": [["도쿄", "이스탄불"], 460], "#E99A43": [["아테네", "두바이", "시드니"], 840], "#D54A4A": [["프라하", "비엔나", "베를린"], 1020], "#D9BA38": [["로마", "바르셀로나", "암스테르담"], 1200], "#42966A": [["파리", "런던"], 950], "#405AB3": [["루체른", "산토리니", "뉴욕"], 1680] });
+});
 ok("바퀴별 월급 · 바퀴 수 · 해금이 한 번에, 시작할 때는 없음", () => {
   A.equal(game().players[0].cash, 1500);
   [400, 600, 800, 1000, 1000, 1000].forEach((amt, k) => { let s = game(); s.players[0].laps = k; s.players[0].pos = 38; s = go(s, { k: "roll" }, dice(1, 2)); A.equal(s.players[0].cash, 1500 + amt); A.equal(s.log.filter((e) => e.k === "salary").length, 1); A.equal(G.lapOf(s, 0), k + 2); A.equal(s.log.filter((e) => e.k === "unlock").length, k < 3 ? 1 : 0); });
