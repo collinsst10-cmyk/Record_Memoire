@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (문서만 · 사이트 변화 없음) | claude/project-thread-mkumfi | CREW MARBLE 기획 통합 · 경제와 컴퓨터 상대 설계: 새 `docs/marble/PLAN.md` · `DESIGN.md`. 게임 코드 `assets/marble/` 는 claude/project-thread-0117w0 | d138e8d | 이 표만 | 다음 할 일은 DESIGN.md 7장, 미정 규칙은 PLAN.md 5장 |
 | Claude | 사용자 「배포」 승인 → 병합 · 배포 (PR #280) | claude/tabbar-icons-179812270315887 | **v7.3.1** 하단 메뉴 아이콘 새로 그림 · 아래 글자 없앰 — `index.html`(`#mi-…`) · `nav-menu.css/.js` | 33c503a | `index.html` · `config.js` | AGENTS.md 「휴대폰 하단 메뉴」 |
 | Claude | 배포 완료 (PR #279) | claude/phone-tabbar-17981210293522 | **v7.2.0** 휴대폰 하단 메뉴 재정비: 가운데 메인 버튼 + 일정 · 기록 · PLAY · 여행 — `index.html` 탭바 · 전체 메뉴 시트, `nav-menu.css/.js`, `tokens.css`(`--tabbar-h`), `phone-fx.js`(ORDER) · `sched-deck.css` · `home-deck.css` | a7505e5 | `index.html` · `config.js` | AGENTS.md 「휴대폰 하단 메뉴」 |
 | Claude | 병합 · 배포 (PR #277, 사용자 2026-12-24 「로고와 휴대폰 개편 모두 배포」) | claude/project-thread-sy2lyf | **v7.1.0** 휴대폰 개편: 하단 메뉴 · 전체 메뉴 시트(`nav-menu.css/.js` · `index.html`), 화면 전환 · 효과(새 `phone-fx.js/.css`, `motion.js` · `router.js` · `swipe-tabs.js`), `phone.css` · `home-deck.css` | 8679969 | `index.html` · `phone.css` · `config.js` · `router.js` | handoff/HANDOFF_FROM_CLAUDE_20261224_phone-revamp.md |
