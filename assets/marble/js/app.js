@@ -57,7 +57,7 @@
       if (p.type === "chance" || p.type === "tax" || p.type === "casino") return;
       const big = p.type === "nature" || p.type === "premium"; if (await film({ id, kind: "visit", sub: big ? p.mark : p.mark, ms: id === "lofoten" ? 3600 : big ? 2400 : p.type === "city" ? 1500 : 1700 }, id)) return; await sleep(180);
     },
-    async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `진해에서 월급 ${M(e.amt)}`); await sleep(520); cash(e.p, e.amt); },
+    async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `START에서 월급 ${M(e.amt)}`); await sleep(520); cash(e.p, e.amt); },
     async pay(e) {
       if (e.why === "toll" && e.to != null && !short()) H.toll(D, e, 1150 / pref.speed); // 낸 도시의 카드
       const a = scene.tokenXY(e.p), to = e.to != null ? plateXY(e.to) : scene.center(), n = Math.min(18, 5 + Math.round(e.amt / 40)); snd("pay", .55); cash(e.p, -e.amt); scene.float(...a, "−" + M(e.amt), "#c4392f");
