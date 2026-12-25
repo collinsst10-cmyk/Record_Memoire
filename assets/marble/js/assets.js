@@ -58,7 +58,7 @@
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
     edge: { hot: "effects/hot-edge.webp" + V, oly: "effects/olympic-edge.webp" + V, w: 288, h: 176, base: 138, n: 12 }, // 칸 테두리 불길(4x3, 12장) · 올림픽 빛 띠. 사용자 그림, scripts/marble/edgeart.py
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
-    plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 },
+    plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 }, diceFace: "effects/dice-face.webp" + V, cash: "effects/cash.webp" + V, cashStack: "effects/cash-stack.webp" + V,
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {
       if (localStorage.getItem("cm.studio.apply") !== "1") return;

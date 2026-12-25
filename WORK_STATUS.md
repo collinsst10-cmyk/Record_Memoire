@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-macau-throw | **v7.4.13** CREW MARBLE 마카오 주사위 던지기 · 원화 뭉치 연출: 새 `assets/marble/js/macau-fx.js` · `effects/cash*.webp` · `dice-face.webp`, `macau.js/.css` | a84e750 | 현황판 스레드의 `assets.js`(cash) · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | 병합 · 배포 (PR #310, 사용자 2026-12-26 「배포」) | claude/project-thread-516vzx | **v7.4.10** CREW MARBLE 마카오를 주사위 홀짝 화면으로: 새 `assets/marble/js/macau.js` · `css/macau.css` · `board/macau-stage.webp`, `crew-ui.js/.css` 의 등불 삭제, `app.js`(부르는 줄) | 3bb4eef | 열린 마블 PR 과 `index.html` · `config.js` 버전 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-kud7b1 | **v7.4.9** CREW MARBLE 도착 장면(여행 책상 · 엽서) · 랜드마크 「쾅!」 장면(전용 무대): 새 `slam.js/.css` · `visit.css`, `cards.js`(visit) · `scene.js`(miniBox · hideMini) · `app.js`(land · buy · build · raise) · `scripts/marble/cineart.py` | 9c1f46b + PR #306 | PR #304 · #309 · #310 과 `app.js` · `scene.js` · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-arrive-slam.md |
 | Claude | 병합 · 배포 (PR #309, 사용자 2026-12-26 「배포」) | claude/marble-pick-179824024312090 | **v7.4.8** CREW MARBLE 칸 고르는 화면 · 비행기: `scene.js`(pick · spotlight · fly) · `app.js`(aim · onTile) · 새 `css/pick.css` · `js/flight.js`(비행 장면) · `effects/plane*.webp` | 3bb4eef | #303 · #306 · #308 과 `scene.js` · `app.js` · 버전 | 전체 화면 출발 장면(cine depart)은 쓰지 않음. 실제 휴대폰 확인 전 |
