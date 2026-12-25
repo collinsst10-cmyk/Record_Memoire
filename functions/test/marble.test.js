@@ -2,9 +2,10 @@
 const A = require("assert"), { handle } = require("../marble/room.js");
 let node = null, now = 1.8e12, n = 1;
 const run = (uid, p) => { now += 100; const r = handle(node, uid, p, now, 77 + n++); if (r.node !== undefined) node = r.node; return r; };
-// 들어오기 = 신청 + 방장이 받기, 시작 = 모두 준비 + 방장이 시작
+// 들어오기 = 신청 + 방장이 받기, 시작 = 모두 준비 + 방장이 시작(deal) + 저마다 선공 카드 고르기
 const join = (uid, x) => { run(uid, Object.assign({ op: "join" }, x)); run(R().host, { op: "let", uid, yes: true }); };
-const start = () => { const r = R(); r.seats.forEach((x) => { if (x && x.uid && x.uid !== r.host) run(x.uid, { op: "ready", on: true }); }); run(r.host, { op: "start" }); };
+const deal = () => { const r = R(); r.seats.forEach((x) => { if (x && x.uid && x.uid !== r.host) run(x.uid, { op: "ready", on: true }); }); run(r.host, { op: "start" }); };
+const start = () => { deal(); R().seats.forEach((x, k) => { if (x && x.uid) run(x.uid, { op: "pick", card: k }); }); };
 const code = (f) => { try { f(); } catch (e) { return e.code; } return null; };
 const R = () => JSON.parse(node.j), act = (uid, m, x) => run(uid, Object.assign({ op: "act", m, rev: R().game.rev }, x));
 run("a", { op: "create", code: "123456", name: "가<b>", opt: { mode: "FOREVER", win: { tour: 1 } } });
@@ -42,10 +43,15 @@ start(); A.deepEqual(node.t, { a: "b", c: "r", b: "b", d: "r" }); A.equal(code((
 { const r = R(), b = JSON.parse(JSON.stringify(node)); r.game.players[0].alive = false; r.game.turn = 1; b.j = JSON.stringify(r); const o = handle(b, "c", { op: "act", m: { k: "quit" }, rev: r.game.rev }, now, 5); A.equal(o.node.t.a, "b"); } // 파산한 팀원도 팀 신호 · 음성은 계속
 run("d", { op: "leave" }); A.deepEqual(node.t, { a: "b", c: "r", b: "b" }); A.equal(R().status, "play"); run("c", { op: "leave" }); A.equal(R().status, "end"); A.deepEqual(R().game.win.teams, [0]); A.deepEqual(node.t, { a: "b", b: "b" });
 run("a", { op: "again" }); A.equal(node.t, undefined); run("a", { op: "leave" }); run("b", { op: "leave" }); A.equal(node, null);
-// 선공 대결: 높은 순서대로, 같은 합만 다시, 팀전은 번갈아
-{ const { duel } = require("../marble/order.js"); let tie = 0; for (let i = 1; i < 400; i++) for (const [n, t] of [[2, false], [3, false], [4, false], [4, true]]) {
-  const d = duel(n, t, G.rng(i * 7 + n)), one = d.rolls[0], sum = (k) => one[k][0] + one[k][1]; A.deepEqual(d.order.slice().sort(), [0, 1, 2, 3].slice(0, n)); if (d.rolls.length > 1) tie++;
-  A.equal(sum(d.order[0]), Math.max(...Object.keys(one).map(sum))); if (t) A.ok(d.order.every((k, j) => k % 2 === d.order[j % 2] % 2) && d.order[0] % 2 !== d.order[1] % 2); else d.order.forEach((k, j) => { if (j) A.ok(sum(d.order[j - 1]) >= sum(k)); }); } A.ok(tie > 50); }
+// 선공 카드: 번호가 작은 사람부터, 겹치지 않음, 고른 카드 그대로, 팀전은 번갈아, 치우치지 않음
+{ const { deal: D, SIZE } = require("../marble/order.js"), first = [0, 0, 0, 0]; for (let i = 1; i < 4000; i++) for (const [n, t] of [[2, false], [3, false], [4, false], [4, true]]) {
+  const d = D(n, t, G.rng(i * 7919 + n), { 0: 5, 1: 2 }), num = (k) => d.deck[d.picks[k]]; A.equal(d.picks[0], 5); A.equal(d.picks[1], 2); A.equal(new Set(Object.values(d.picks)).size, n); A.deepEqual(d.deck.slice().sort(), [1, 2, 3, 4, 5, 6].slice(0, SIZE)); A.deepEqual(d.order.slice().sort(), [0, 1, 2, 3].slice(0, n));
+  A.equal(num(d.order[0]), Math.min(...d.order.map(num))); if (t) A.ok(d.order.every((k, j) => k % 2 === d.order[j % 2] % 2) && d.order[0] % 2 !== d.order[1] % 2); else d.order.forEach((k, j) => { if (j) A.ok(num(d.order[j - 1]) < num(k)); }); if (n === 4 && !t) first[d.order[0]]++; } first.forEach((v) => A.ok(Math.abs(v / 3999 - .25) < .03, first)); }
+// 온라인 선공 카드: 고르는 동안 번호는 방에 없음, 먼저 고른 사람이 가짐, 시간이 지나면 나머지는 무작위, 나가면 대기실로
+run("a", { op: "create", code: "123456", name: "가" }); join("b"); run("a", { op: "com", seat: 2 }); deal(); { const r = R(); A.equal(r.status, "lobby"); A.equal(r.game, null); A.deepEqual(r.draw.picks, {}); A.ok(!/deck|order/.test(node.j)); }
+A.equal(code(() => run("e", { op: "join" })), "started"); A.equal(code(() => run("a", { op: "kick", seat: 1 })), "started"); A.equal(code(() => run("a", { op: "pick", card: 6 })), "rule"); run("a", { op: "pick", card: 4 }); A.equal(code(() => run("b", { op: "pick", card: 4 })), "rule"); A.equal(run("a", { op: "pick", card: 1 }).node, undefined); A.equal(code(() => run("b", { op: "pick", auto: true })), "early");
+now += 16000; run("b", { op: "pick", auto: true }); { const e = R().game.log.find((x) => x.k === "begin"); A.equal(R().status, "play"); A.equal(R().draw, undefined); A.equal(e.picks[0], 4); A.equal(Object.keys(e.picks).length, 3); A.deepEqual(R().game.order, e.order); } A.equal(run("a", { op: "pick", auto: true }).node, undefined);
+run("a", { op: "stop", yes: true }); run("b", { op: "stop", yes: true }); deal(); run("a", { op: "pick", card: 0 }); run("b", { op: "leave" }); A.equal(R().draw, undefined); A.equal(R().status, "lobby"); A.equal(R().seats[1], null); run("a", { op: "leave" }); A.equal(node, null);
 // 끝까지: 기록은 끝난 순간 한 번, 자리를 비우면 컴퓨터가 대신, 돌아오면 본인
 run("a", { op: "create", code: "123456", name: "준호" }); join("b", { name: "조안" }); start(); A.deepEqual(R().game.log[0].order, R().game.order); A.equal(R().game.turn, R().game.order[0]);
 { const off = "ab"[G.actor(R().game)], on = off === "a" ? "b" : "a"; const skip = () => { now += 200000; return act(on, { k: "timeout" }); }; skip(); A.equal(R().game.players["ab".indexOf(off)].away, 1);
