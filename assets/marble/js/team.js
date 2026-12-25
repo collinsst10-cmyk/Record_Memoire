@@ -75,7 +75,7 @@
       const q = s.pend, b = q.back; h.log(s, "nohelp", { p: q.seat, to: q.from, what: q.k, why: q.why });
       if (q.why === "broke") { s.pend = null; return h.bankrupt(s, q.from, b.to, b.why); }
       s.phase = "ask"; s.pend = b;
-      if (b.k === "toll" && !b.card && !me(s).shield) h.pay(s, s.turn, b.to, b.amt, "toll", "acquire"); // 다른 방법이 없으면 바로 냄
+      if (b.k === "toll" && !b.card) h.pay(s, s.turn, b.to, b.amt, "toll", "acquire"); // 다른 방법이 없으면 바로 냄
     }
     // 차례가 아닌 사람(seat)이 나갔을 때
     function left(s, seat) {

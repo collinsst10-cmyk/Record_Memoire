@@ -36,7 +36,7 @@
     "universal-studios": { type: "premium", group: "premium", name: "유니버설 스튜디오", short: "유니버설", en: "UNIVERSAL STUDIOS", mark: "회전하는 지구본", safe: { name: "스튜디오 파크", short: "스튜디오", en: "STUDIO PARK" } },
     disneyland: { type: "premium", group: "premium", name: "디즈니랜드", en: "DISNEYLAND", mark: "동화 속 성", safe: { name: "동화의 성", en: "FAIRYTALE PARK" } },
 
-    start: { type: "start", name: "진해", en: "START", mark: "벚꽃과 기차" },
+    start: { type: "start", name: "START", en: "START", mark: "벚꽃과 기차" },
     resort: { type: "resort", name: "리조트", en: "RESORT", mark: "고급 휴양지" },
     olympics: { type: "olympics", name: "올림픽", en: "OLYMPICS", mark: "경기장과 성화" },
     airport: { type: "airport", name: "인천국제공항", en: "AIRPORT", mark: "세계로 가는 비행기" },

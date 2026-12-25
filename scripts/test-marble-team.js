@@ -83,12 +83,12 @@ ok("통행료 방어: 팀원의 천사만, 카드는 쓰고 버림, 막은 뒤 �
   A.throws(() => go(start("angel"), { k: "toll", card: true })); // 팀원 카드를 내 것처럼 쓸 수 없음
 });
 ok("공격 방어: 주인이 먼저, 없거나 안 쓰면 팀원이 대신. 같은 공격에 두 장 쓰지 않음", () => {
-  const quake = (a, b) => { let s = game({ deck: "draft" }); put(s, 1, "berlin", 2); s.players[1].card = a; s.players[3].card = b; s.deck.draw = ["earthquake"]; s.players[0].pos = 0; s = G.apply(s, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); return go(s, { k: "target", t: B.at.berlin }); };
+  const quake = (a, b) => { let s = game(); put(s, 1, "berlin", 2); s.players[1].card = a; s.players[3].card = b; s.deck.draw = ["earthquake"]; s.players[0].pos = 0; s = G.apply(s, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); return go(s, { k: "target", t: B.at.berlin }); };
   const lv = (s) => s.own[B.at.berlin].lv; let s = quake(null, "shield"); A.equal(G.actor(s), 3); A.equal(s.pend.for, 1); const y = go(s, { k: "guard", use: true }); A.equal(lv(y), 2); A.equal(y.players[3].card, null); A.equal(lv(go(s, { k: "guard", use: false })), 1); A.equal(G.fallback(s).use, false);
   s = quake("shield", "angel"); A.equal(G.actor(s), 1); const z = go(s, { k: "guard", use: true }); A.equal(z.turn, 1); A.equal(z.players[3].card, "angel"); A.equal(lv(z), 2);
   s = go(s, { k: "guard", use: false }); A.equal(G.actor(s), 3); A.equal(lv(go(s, { k: "guard", use: true })), 2);
   A.equal(lv(quake(null, "discount-coupon")), 1);
-  let t = game({ deck: "draft" }); put(t, 2, "berlin", 2); t.deck.draw = ["earthquake"]; t.players[0].pos = 0; t = G.apply(t, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); A.equal(has(t, "fizzle").length, 1); // 팀원 도시는 공격할 수 없음
+  let t = game(); put(t, 2, "berlin", 2); t.deck.draw = ["earthquake"]; t.players[0].pos = 0; t = G.apply(t, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); A.equal(has(t, "fizzle").length, 1); // 팀원 도시는 공격할 수 없음
 });
 ok("부탁하는 중에 나가기: 팀원이 나가면 거절로, 땅 주인이 나가면 없던 일로", () => {
   let s = game(); s.players[0].cash = 300; s = go(at(s, "paris"), { k: "helpAid", lv: 0 }); let x = go(s, { k: "quit" }, 2); A.equal(x.pend.k, "buy"); A.equal(G.actor(x), 0); x = go(s, { k: "quit" }, 0); A.equal(x.turn, 1); A.equal(x.pend, null);
@@ -106,7 +106,7 @@ ok("컴퓨터 넷이 끝까지: 규칙에 맞는 수만 · 지원 · 방어가 �
   const seen = {};
   for (let seed = 1; seed <= 24; seed++) {
     const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)), lv = seed % 3 === 0 ? ["smart", "normal", "smart", "normal"] : seed % 3 === 1 ? Array(4).fill("smart") : Array(4).fill("normal");
-    let s = G.create({ players: lv.map((level) => ({ kind: "com", level })), team: true, mode: "STANDARD", deck: "draft" }, r, 0), k = 0, last = 0;
+    let s = G.create({ players: lv.map((level) => ({ kind: "com", level })), team: true, mode: "STANDARD" }, r, 0), k = 0, last = 0;
     while (s.phase !== "end") {
       A.ok(++k < 4000); const seat = G.actor(s), m = BOT.choose(s, seat, lv[seat], st[seat], G.rng(k)), sum = cash(s).reduce((a, b) => a + b, 0), was = s;
       A.deepEqual(BOT.choose(Object.assign({}, s, { deck: null }), seat, lv[seat], st[seat], G.rng(k)), m);

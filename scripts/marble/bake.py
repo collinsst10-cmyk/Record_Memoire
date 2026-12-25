@@ -16,16 +16,15 @@ ONE['effects/plane'] = plane
 
 
 def die(out):
-    """주사위 그림 한 장: 위 줄 1~6 눈, 아래 두 줄 구르는 모습 12장"""
-    kit.scene(32); w, up = 1.3, 0
-    for k in range(18):
-        r, c = divmod(k, 6); X, Y = (c - 2.5) * w, (1 - r) * w / kit.SY
-        from mathutils import Euler, Matrix
+    """주사위 그림 한 장(6 x 5, 한 칸 192): 첫 줄 1~6 눈, 아래 네 줄 구르는 모습 24장"""
+    kit.scene(40); w = 1.3
+    from mathutils import Euler
+    for k in range(30):
+        r, c = divmod(k, 6); X, Y = (c - 2.5) * w, (2 - r) * w / kit.SY
         for o in (Q.die3(UP[k + 1]) if r == 0 else Q.die3()).build():
-            if r == 0: o.rotation_euler = (0, 0, math.radians(0))
-            else: t = (k - 6) / 12 * 2 * math.pi; o.rotation_euler = Euler((t, t * 2, .4), 'XYZ')
+            if r: t = (k - 6) / 24 * 2 * math.pi; o.rotation_euler = Euler((t, t * 2, .4 + t), 'XYZ')
             o.location = ((X - Y) * .7071, (X + Y) * .7071, 0)
-    kit.shoot(f'{out}/effects-dice.png', 160 / w, 960, 480)
+    kit.shoot(f'{out}/effects-dice.png', 192 / w, 1152, 960)
 
 
 if __name__ == '__main__':

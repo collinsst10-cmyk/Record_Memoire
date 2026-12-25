@@ -43,7 +43,13 @@
   const price = (x) => (x.off ? `<s>${M(x.base)}</s> ${M(x.cost)}` : M(x.cost));
   function offNote(s, seat, q) { const r = q && q.lv && q.lv.find((x) => x.off), p = s.players[seat]; if (!r || !p || !p.char) return ""; const c = CH.CHARS[p.char]; return `<p class="off" style="--k:${c.color}">${icon(p.char)}${c.name} ${c.ability} ${CH.show(p.char, G.levelOf(s, seat))}${c.kind === "build" ? " · 땅값은 그대로" : ` · ${M(r.off)} 절약`}</p>`; }
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "관광객", olympics: "올림픽" };
-  function tolls(s, i) { const a = G.effects(s, i); if (!a.length) return ""; const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)); return `${a.map((x) => `<b class="fx-${x.k}">${x.k === "hot" ? FLAME : ""}${FXN[x.k]} +${x.rate - 1}배${x.left > 0 && x.left < 1e6 ? ` · ${x.left}라운드 남음` : ""}</b>`).join("")}<b class="fx-all">통행료 ×${all}</b>`; }
+  // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
+  function tolls(s, i) {
+    const a = G.effects(s, i), cuts = G.cutsOn(s, i); if (!a.length && !cuts.length) return "";
+    const cell = (k, name, v, left) => `<span class="fx-${k}"><small>${name}</small><b>${v}</b>${left ? `<i>${left}</i>` : ""}</span>`;
+    const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * cuts.reduce((v, c) => v * (1 - c.off), 1);
+    return `<div class="fx">${a.map((x) => cell(x.k, FXN[x.k], `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${cuts.map((c) => { const d = CM.chance.get(c.id); return cell("cut", d.title, `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
+  }
   const why = (s, i) => G.effects(s, i).map((x) => FXN[x.k]).join(" + ");
 
   /* ---------- 연출 ---------- */

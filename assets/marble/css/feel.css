@@ -51,3 +51,11 @@
 .valert small { font-size: clamp(12px, 2.4vh, 20px); font-weight: 700; letter-spacing: .5em; color: #ffe27a; } .valert b { font-size: clamp(22px, 5.4vh, 48px); font-weight: 700; line-height: 1.1; } .valert b::after { content: ""; display: block; } .valert span { font-size: clamp(14px, 3vh, 26px); font-weight: 600; }
 @keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 12% { opacity: 1; clip-path: inset(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-height: 520px) { #valert { top: 4px; } #valert p { font-size: .78em; } }
+/* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
+.end__m { margin: -.35em 0 0; font-size: .82em; font-weight: 600; color: #6b7a92; text-align: center; }
+.end__r .end__n { margin-left: auto; display: flex; gap: .4em; text-decoration: none; font-size: .74em; font-weight: 600; color: #5b6b85; white-space: nowrap; } .end__r .end__n + span { margin-left: .9em; min-width: 5.2em; text-align: right; }
+.end__n span { margin: 0; padding: .15em .6em; border-radius: 99px; background: #eef2f8; } .end__n b { color: var(--navy); } .end__n .is-lm { background: #fff1c4; color: #8a5a06; }
+/* 두 손가락 확대: 판은 브라우저 확대 대신 직접 받음 · 확대 중에는 가운데 단추를 흐리게 */
+#board { touch-action: none; }
+#zreset { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: auto; padding: .45em 1.1em; border-radius: 99px; font: 700 clamp(13px, calc(var(--u) * .3), 17px) / 1.2 inherit; color: #fff; background: #1f3a5fe6; box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; pointer-events: auto; z-index: 3; }
+#zreset[hidden] { display: none; }

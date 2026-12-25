@@ -3,7 +3,7 @@
  *   node scripts/marble/sim.mjs --games 1000 --seed 1 --players 4 --levels smart,normal --mode STANDARD --sec 18
  *   --levels 자리 순서대로(모자라면 되풀이). 판마다 자리를 돌려 앉혀 선공 효과를 뺌 · --styles random | 이름 목록 · --out 파일(JSON)
  *   --chars random(판마다 섞어 앉힘) | none | 이름 목록(자리마다) · 캐릭터 숫자는 --set char.architect.grow=[...] 
- *   --team 1 2대2 팀전(자리 0 · 2 대 1 · 3. --levels smart,normal 이면 편마다 난이도가 다름) · --deck draft 만들어 둔 새 찬스카드(방어카드 시험)
+ *   --team 1 2대2 팀전(자리 0 · 2 대 1 · 3. --levels smart,normal 이면 편마다 난이도가 다름)
  *   --set 설정을 잠깐 바꿔 보기(파일은 그대로): --set salary=[300,400,600,800,1500] · 점으로 안쪽 값: dice.control=0
  * 시간은 가상: 한 턴 = --sec 초(사람이 하는 속도의 어림)로 셈
  */
@@ -16,7 +16,7 @@ function play(o, n) { // 한 판
   const rnd = G.rng(o.seed * 1e6 + n), mind = G.rng(o.seed * 1e6 + n + 5e8), k = o.players, shift = n % k;
   const level = Array.from({ length: k }, (_, i) => o.levels[(i + shift) % k % o.levels.length]), st = o.styles ? Array.from({ length: k }, (_, i) => o.styles[(i + shift) % k % o.styles.length]) : B.styles(k, mind);
   let ch = o.chars === "none" ? Array(k).fill(null) : o.chars ? Array.from({ length: k }, (_, i) => o.chars[(i + shift) % k % o.chars.length]) : CH.fill(Array(k).fill(null), mind);
-  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team, deck: o.deck || undefined }, rnd, now), seen = 0, turns = 0;
+  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team }, rnd, now), seen = 0, turns = 0;
   const who = ch.map(() => ({ save: 0, wage: 0, marks: 0, aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, out: false, lv: 1, sightAt: [] })), hot = { got: ch.map(() => 0), n: 0, mc: [0, 0, 0] };
   const tm = { ask: {}, yes: {}, sum: 0, cover: [0, 0], guard: 0, mono: 0, share: 0, out: [] };
   const r = { tm, level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0] };

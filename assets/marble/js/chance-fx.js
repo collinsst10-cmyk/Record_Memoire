@@ -4,7 +4,7 @@
  * 덱: s.deck = { draw: 남은 카드, used: 버린 카드 }. 남은 카드 중 하나를 뽑는 순간에 무작위로 고름 —
  *   미리 섞은 유한 덱과 확률이 똑같으면서 「다음 카드」가 어디에도 저장되지 않아 아무도(컴퓨터 상대 포함) 볼 수 없음
  * 카드는 뽑자마자 버린 더미로 가고, 방어카드만 players[].card 로(사람마다 한 장) → 어떤 순간에도 모든 카드의 합이 같음
- * 새 효과 = FX 에 하나 { needs: 필요한 RULES, aim?: 고를 수 있는 것, harm?: 공격(방어를 물음), run(s, x) }. run 이 없으면 아직 만들지 않은 효과(덱에 들어가지 않음)
+ * 새 효과 = FX 에 하나 { aim?: 고를 수 있는 것(없으면 효과 없이 버림), harm?: 공격(방어를 물음), run(s, x) }
  *   x = { id, seat 뽑은 사람, t 고른 칸, mine 내 도시(교환), blocked: [막은 자리] }. run 은 끝에 h.done(s) 또는 h.walk · h.pay 처럼 이어지는 것을 부름
  */
 (function (root) {
@@ -12,9 +12,9 @@
   const C = node ? require("./chance.js") : root.CM.chance;
 
   function make(h) {
-    const bad = h.bad, R = (s, k) => C.rule(k, s.opt.deck);
+    const bad = h.bad;
     /* ---------- 고를 수 있는 대상 ---------- */
-    const TOP = 4; // 랜드마크: 파괴 · 교환 · 매각 · 인수 면역(확정)
+    const TOP = 4; // 랜드마크: 파괴 · 교환 · 매각 · 인수 면역. 관광지는 모든 공격에 면역(rivals 가 일반 도시만 고름)
     const rivals = (s, seat, ok) => h.TILES.map((t) => t.i).filter((i) => h.isCity(i) && s.own[i] && h.teamOf(s, s.own[i].o) !== h.teamOf(s, seat) && ok(s.own[i].lv));
     const built = (lv) => lv > 0 && lv < TOP, notTop = (lv) => lv < TOP, any = () => true;
     const tile = (ok) => (s, seat) => ({ pick: "tile", tiles: rivals(s, seat, ok) });
@@ -23,39 +23,46 @@
     // 고른 칸이 가리키는 칸들
     const hits = (s, seat, fx, t) => { const a = fx.aim(s, seat); return a.pick === "group" ? a.tiles.filter((i) => h.place(i).group === h.place(t).group) : [t]; };
 
+    const fxOf = (id) => C.get(id).fx, hitBy = (s, x) => hits(s, x.seat, FX[fxOf(x.id).k], x.t).filter((i) => s.own[i] && !x.blocked.includes(s.own[i].o)); // 막은 사람의 도시는 뺌(고르는 사이 나간 사람의 땅도)
+
     const FX = {
-      gain: { run(s, x) { const n = C.get(x.id).fx.n; h.give(s, x.seat, n); h.log(s, "gain", { p: x.seat, amt: n, why: "chance" }); h.done(s); } },
-      fee: { needs: ["payment"], run(s, x) { h.pay(s, x.seat, null, R(s, "payment").amt, "chance"); } },
-      go: { needs: ["hometown", "moveStart"], run(s, x) { const fx = C.get(x.id).fx; h.goto(s, fx.to, R(s, fx.rule || "moveStart").salary); } },
+      gain: { run(s, x) { const n = fxOf(x.id).n; h.give(s, x.seat, n); h.log(s, "gain", { p: x.seat, amt: n, why: "chance" }); h.done(s); } },
+      fee: { run(s, x) { h.pay(s, x.seat, null, fxOf(x.id).n, "chance"); } },
+      go: { run(s, x) { h.goto(s, fxOf(x.id).to); } }, // 앞으로 이동 · START 를 지나거나 도착하면 월급 한 번 · 중간 칸은 지나가기만
       hold: { run(s, x) { // 방어카드: 비어 있으면 보관, 있으면 유지할지 바꿀지
         const p = s.players[x.seat]; if (!p.card) { p.card = x.id; h.log(s, "hold", { p: x.seat, id: x.id }); return h.done(s); }
         h.ask(s, { k: "keep", card: x.id, have: p.card });
       } },
-      olympicHost: { needs: ["noTarget"], run(s, x) { // 올림픽 칸과 같은 개최(pend.k = olympics)로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
-        const mine = h.tilesOf(s, x.seat).filter(h.isCity); if (mine.length) return h.ask(s, { k: "olympics", tiles: mine });
-        R(s, "noTarget"); h.log(s, "fizzle", { p: x.seat, id: x.id }); h.done(s);
-      } },
-      drop: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: tile(built), run(s, x) { fall(s, x, [x.t]); } },
+      olympicTour: { run(s) { h.goto(s, s.oly.length ? h.TILES[s.oly[0].t].id : "olympics"); } }, // 개최 도시로(도착 효과 그대로), 없으면 올림픽 칸으로 가서 개최
+      olympicHost: { aim: (s, seat) => ({ tiles: h.tilesOf(s, seat).filter(h.isCity) }), run(s, x) { h.ask(s, { k: "olympics", tiles: this.aim(s, x.seat).tiles }); }, direct: true }, // 올림픽 칸과 같은 개최로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
 
-      // 아래는 고르는 대상까지만. 미확정 규칙을 정한 뒤 run 을 만듦
-      olympicTour: { needs: ["noOlympics", "moveStart"] },
-      tollOnce: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: tile(any) },
-      tollGroup: { needs: ["epidemic", "noTarget", "tourist", "guard"], harm: true, aim: group(any) },
-      dropGroup: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: group(built) },
-      swap: { needs: ["noTarget", "tourist", "guard"], harm: true, aim: pair },
-      sell: { needs: ["forcedSale", "noTarget", "tourist", "guard"], harm: true, aim: tile(notTop) },
-      seize: { needs: ["forcedTakeover", "noTarget", "tourist", "guard"], harm: true, aim: tile(notTop) },
+      // 공격. 통행료 감소는 도시에 붙고(주인이 바뀌어도 남음) 랜드마크에도 걸림
+      drop: { harm: true, aim: tile(built), run: fall }, dropGroup: { harm: true, aim: group(built), run: fall },
+      tollOnce: { harm: true, aim: tile(any), run: slump }, tollGroup: { harm: true, aim: group(any), run: slump },
+      swap: { harm: true, aim: pair, run(s, x) {
+        if (!hitBy(s, x).length) return h.done(s);
+        const who = s.own[x.t].o; h.log(s, "swap", { p: x.seat, to: who, t: x.t, mine: x.mine }); h.swap(s, x.t, x.mine); h.done(s);
+      } },
+      sell: { harm: true, aim: tile(notTop), run(s, x) { // 주인이 매각가를 받고 주인 없는 땅으로
+        if (!hitBy(s, x).length) return h.done(s);
+        const who = s.own[x.t].o, amt = h.sellValue(s, x.t); h.give(s, who, amt); h.log(s, "forcesell", { p: x.seat, to: who, t: x.t, amt }); h.transfer(s, x.t, null); h.done(s);
+      } },
+      // 지금 통행료(감소 포함)를 주인에게 주고 건물째 가져옴. 낼 수 있는 도시만 고를 수 있고, 붙어 있던 한 번짜리 감소는 쓰이지 않음
+      seize: { harm: true, aim: (s, seat) => ({ pick: "tile", tiles: rivals(s, seat, notTop).filter((i) => s.players[seat].cash >= h.due(s, i)) }), run(s, x) {
+        if (!hitBy(s, x).length) return h.done(s);
+        const who = s.own[x.t].o, amt = h.due(s, x.t); h.give(s, x.seat, -amt); h.give(s, who, amt); h.log(s, "seize", { p: x.seat, to: who, t: x.t, amt }); h.transfer(s, x.t, x.seat, amt); h.done(s);
+      } },
     };
-    const fxOf = (id) => FX[C.get(id).fx.k];
-    const ready = (c) => !!(FX[c.fx.k] && FX[c.fx.k].run);
-    // 건물 한 단계 내리기(막은 사람의 도시는 그대로)
-    function fall(s, x, tiles) {
-      tiles.forEach((i) => { const o = s.own[i]; if (!o || !built(o.lv) || x.blocked.includes(o.o)) return; o.lv--; h.log(s, "fall", { p: x.seat, t: i, lv: o.lv, id: x.id }); });
-      h.done(s);
+    // 건물 한 단계 내리기
+    function fall(s, x) { hitBy(s, x).forEach((i) => { const o = s.own[i]; o.lv--; h.log(s, "fall", { p: x.seat, t: i, lv: o.lv, id: x.id }); }); h.done(s); }
+    // 통행료 줄이기: rounds 가 있으면 이번 라운드의 남은 차례 + 다음 rounds 라운드 전체, 없으면 다음에 상대가 낼 통행료 한 번
+    function slump(s, x) {
+      const f = fxOf(x.id), tiles = hitBy(s, x), until = f.rounds ? s.round + f.rounds + 1 : 0; if (!tiles.length) return h.done(s);
+      const cut = { id: x.id, tiles, off: f.off, once: !f.rounds, until }; s.cuts.push(cut); h.log(s, "slump", Object.assign({ p: x.seat }, cut)); h.done(s);
     }
 
     /* ---------- 덱 ---------- */
-    const open = (deck) => ({ draw: C.list(deck, ready), used: [] });
+    const open = () => ({ draw: C.list(), used: [] });
     function take(s, rnd) {
       const d = s.deck; if (!d.draw.length) { d.draw = d.used; d.used = []; h.log(s, "reshuffle", { c: d.draw.length }); }
       return d.draw.length ? d.draw.splice(Math.floor(rnd() * d.draw.length), 1)[0] : null; // 모두 보관 중이면 없음
@@ -63,18 +70,17 @@
     const toss = (s, id) => { s.deck.used.push(id); };
 
     /* ---------- 진행 ---------- */
-    function draw(s, rnd, legacy) {
+    function draw(s, rnd) {
       const id = take(s, rnd); if (!id) { h.log(s, "nocard", { p: s.turn }); return h.done(s); }
       const c = C.get(id); h.log(s, "chance", { p: s.turn, id });
-      if (c.test) { toss(s, id); return legacy(s, c.fx, rnd); }
       if (c.fx.k !== "hold") toss(s, id);
       play(s, { id, seat: s.turn, blocked: [] });
     }
     function play(s, x) {
-      const fx = fxOf(x.id); if (!fx || !fx.run) bad("아직 쓸 수 없는 카드예요.");
-      if (!fx.aim) return fx.run(s, x);
+      const fx = FX[fxOf(x.id).k]; if (!fx.aim) return fx.run(s, x);
       const a = fx.aim(s, x.seat);
-      if (!a.tiles.length) { R(s, "noTarget"); h.log(s, "fizzle", { p: x.seat, id: x.id }); return h.done(s); }
+      if (!a.tiles.length) { h.log(s, "fizzle", { p: x.seat, id: x.id }); return h.done(s); }
+      if (fx.direct) return fx.run(s, x);
       h.ask(s, Object.assign({ k: "target", card: x.id }, a));
     }
     const canBlock = (s, seat) => { const p = s.players[seat]; return p.alive && p.card && (C.get(p.card).use || []).includes("attack"); };
@@ -82,11 +88,11 @@
     const line = (s, all) => { const o = [...new Set(all.map((i) => s.own[i].o))]; return o.map((k) => [k, k]).concat(o.map((k) => [k, h.mateOf(s, k)]).filter((a) => a[1] != null)); };
     function next(s, x) { // 막을 수 있는 다음 사람에게 묻고, 없으면 효과
       while (x.wait.length) { const [who, seat] = x.wait.shift(); if (!x.blocked.includes(who) && s.players[who].alive && canBlock(s, seat)) return h.ask(s, { k: "guard", seat, for: who, card: x.id, have: s.players[seat].card, x }); }
-      s.pend = null; fxOf(x.id).run(s, x);
+      s.pend = null; FX[fxOf(x.id).k].run(s, x);
     }
     const ACT = {
       target(s, m) {
-        const q = s.pend, fx = fxOf(q.card), a = fx.aim(s, s.turn);
+        const q = s.pend, fx = FX[fxOf(q.card).k], a = fx.aim(s, s.turn);
         if (!a.tiles.includes(m.t)) bad("고를 수 없는 도시예요.");
         if (a.pick === "pair" && !a.mine.includes(m.mine)) bad("바꿀 내 도시를 골라 주세요.");
         const x = { id: q.card, seat: s.turn, t: m.t, mine: a.pick === "pair" ? m.mine : null, blocked: [] }, all = hits(s, s.turn, fx, m.t);
@@ -111,11 +117,11 @@
       if (q.k === "target") return q.pick === "pair" ? q.mine.flatMap((mine) => q.tiles.map((t) => ({ k: "target", mine, t }))) : q.tiles.map((t) => ({ k: "target", t }));
       return null;
     }
-    // 시간이 지났을 때: 카드는 그대로 두고, 공격은 통행료가 가장 큰 곳, 방어는 RULES.guard
+    // 시간이 지났을 때: 방어카드는 쓰지 않고 그대로 둠, 공격은 통행료가 가장 큰 곳
     function fallback(s) {
       const q = s.pend;
       if (q.k === "keep") return { k: "keep", swap: false };
-      if (q.k === "guard") return { k: "guard", use: q.for === q.seat && R(s, "guard").onTimeout === "use" }; // 팀원 카드는 답이 없으면 쓰지 않음
+      if (q.k === "guard") return { k: "guard", use: false };
       if (q.k === "target") { const by = (a, d) => a.slice().sort((x, y) => d * (h.toll(s, y) - h.toll(s, x)))[0]; return { k: "target", t: by(q.tiles, 1), mine: q.mine ? by(q.mine, -1) : undefined }; }
       return null;
     }
@@ -129,7 +135,7 @@
       const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive || !s.players[q.for].alive) next(s, q.x); return; }
       if (q.k === "target") { s.pend = null; play(s, { id: q.card, seat: s.turn, blocked: [] }); }
     }
-    return { FX, ACT, ready, open, draw, moves, fallback, release, resume, holds, spend };
+    return { FX, ACT, open, draw, moves, fallback, release, resume, holds, spend };
   }
   const X = { make };
   if (node) module.exports = X;

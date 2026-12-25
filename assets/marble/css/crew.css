@@ -29,7 +29,6 @@ i > .is-seat { font-style: normal; display: grid; place-items: center; width: 10
 
 /* 소유권 카드 */
 .dr__c { white-space: nowrap; } .deed s { opacity: .55; font-size: .82em; margin-right: .15em; } .off { display: flex; align-items: center; gap: .35em; margin: .35em 0 0; padding: .3em .7em; border-radius: 10px; background: color-mix(in srgb, var(--k) 15%, #fff); color: color-mix(in srgb, var(--k) 62%, #14233c); font-size: .86em; font-weight: 600; }
-.tags { flex-wrap: wrap; } .tags .fx-hot { background: #c93a1c; color: #fff; } .tags .fx-all { background: #24406b; color: #fff; }
 
 /* 레벨업 · 인기 여행지 */
 .lu { position: fixed; z-index: 46; left: 50%; top: 50%; display: flex; align-items: center; gap: 1em; min-width: 19em; padding: .8em 1.5em .8em .9em; border-radius: 22px; background: linear-gradient(#fffef8, #fbf0d4); box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--k), 0 0 60px color-mix(in srgb, var(--k) 70%, #fff), 0 20px 40px #0c223f66; transform: translate(-50%, -50%); animation: lu .34s cubic-bezier(.2, .8, .3, 1) both; pointer-events: none; color: #24406b; }
