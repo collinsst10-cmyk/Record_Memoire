@@ -308,14 +308,19 @@
     /* ---------- 말 ---------- */
     // 말이 서는 자리. 혼자면 이름 띠를 뺀 바닥 한가운데, 건물 · 미니어처가 있으면 그 앞, 둘 이상이면 나눠 섬. [칸 방향, 안쪽 방향]
     const SPOT = { 1: [[0, 0]], 2: [[-.25, .06], [.25, -.06]], 3: [[-.27, .16], [.27, .16], [0, -.14]], 4: [[-.27, .2], [.27, .2], [-.27, -.16], [.27, -.16]] };
-    const CORNER = [[.8, -.07], [-.8, -.07], [.42, .02], [-.42, .02]]; // 모서리: 미니어처 양옆(화면 방향, 단위 U). 명패를 가리지 않는 높이
+    // 모서리(화면 방향, 단위 U): 혼자면 한가운데, 다른 말이 오면 같은 간격으로 나눠 섬(사용자 「혼자 있을때는 가운데 … 다른 말이 오면 적절하게 서로 위치 맞춰야」 2026-12-26). 받침이 명패를 가리지 않는 높이
+    const CORNER = { 1: [[0, 0]], 2: [[-.4, 0], [.4, 0]], 3: [[-.62, -.05], [.62, -.05], [0, .02]], 4: [[-.72, -.12], [.72, -.12], [-.25, .02], [.25, .02]] }, CSIZE = [1, 1, .94, .88, .84];
     const mates = (k, i) => tokens.filter((v, n) => n !== k && v.at === i && !v.hide).length + 1;
     function rest(k, i) {
       const t = T[i], n = mates(k, i), m = tokens.slice(0, k).filter((v) => v.at === i && !v.hide).length;
-      if (t.corner) { const [sx, sy] = CORNER[m % 4], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
+      if (t.corner) { const [sx, sy] = CORNER[Math.min(4, n)][m % 4] || [0, 0], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
       const s = SPOT[Math.min(4, n)][m % 4] || [0, 0], full = (view && view.own[i]) || (shown(t) && !FLAT[P.get(t.id).type]) || POPUP[P.get(t.id).type]; return at(t, s[0], s[1] + (full ? n > 2 ? .1 : .02 : .29));
     }
-    const snug = (v) => (T[v.at] && !T[v.at].corner && tokens.filter((x) => x.at === v.at && !x.hide).length > 1 ? .84 : 1); // 한 칸에 여럿이면 조금 작게
+    // 한 칸에 여럿이면 조금 작게. 누가 오가면 크기도 자리처럼 서서히 바뀜
+    function snug(v) {
+      const n = v.at == null ? 1 : tokens.filter((x) => x.at === v.at && !x.hide).length, to = n < 2 ? 1 : T[v.at].corner ? CSIZE[Math.min(4, n)] : .84;
+      if (v.size == null || still || Math.abs(to - v.size) < .004) return v.size = to; ask(); return v.size += (to - v.size) * .2;
+    }
     // 누가 오고 가거나 건물이 서면, 서 있는 말들이 알맞은 자리로 살짝 비켜섬
     function settle() {
       tokens.forEach((v, k) => { if (v.moving || v.hide || v.at == null) return; const [x1, y1] = rest(k, v.at), x0 = v.x, y0 = v.y, to = x1 + "," + y1; if (v.to === to || Math.abs(x1 - x0) + Math.abs(y1 - y0) < .01) return; v.to = to; tween(240, (u) => { if (v.moving || v.to !== to) return; const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; if (u >= 1) v.to = null; }); });
@@ -330,8 +335,8 @@
     async function hop(k, from, steps, onStep) {
       const v = tokens[k]; v.moving = true; v.at = null; settle(); const ms = steps > 8 ? 180 : 215;
       for (let n = 1; n <= steps; n++) {
-        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
-        await tween(ms * slow, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; });
+        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); long = Math.max(1, Math.min(1.4, Math.hypot(x1 - x0, y1 - y0))); face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
+        await tween(ms * slow * long, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; }); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘려 빠르기를 맞춤
         v.z = 0; v.sq = 1; if (!rushing) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .45 : .8); onStep && onStep(i, left);
       }
       tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
@@ -417,6 +422,8 @@
     function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color, size: Math.max(15, U * .42), t0: performance.now() + delay }); ask(); }
 
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
+    // 따라가는 화면이 볼 자리: 네모난 길을 둥글게 깎아 모서리에서 방향이 꺾이지 않게 함(사용자 「모서리 지나갈때 너무 크게 움직임」 2026-12-26)
+    const tokenCam = (k) => { const v = tokens[k]; if (!v) return [cx, cy]; const f = Math.max(Math.abs(v.x), Math.abs(v.y)) / (Math.hypot(v.x, v.y) || 1); return pt(v.x * f, v.y * f, .7); };
     /* ---------- 크기 · 누르기 ---------- */
     const xy = (e) => { const r = cv.getBoundingClientRect(); const k = cv.offsetWidth / (r.width || 1); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }; // 판 그림이 커져 있어도 맞는 자리
     // pad: 화면 가장자리에서 비워 둘 px { l, r, t, b }
@@ -453,7 +460,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY, tokenCam,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
