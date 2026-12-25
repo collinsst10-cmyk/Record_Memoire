@@ -25,32 +25,57 @@
   // 포스터 한 장(이름 포함)
   function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${(P.GROUPS[p.group] || { color: "#24406b" }).color}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
 
-  /* 소유권 카드. mode: info | buy | build | acquire | toll · q: 지금 고를 것(engine 의 pend) */
+  /* 소유권 카드. mode: info | buy | build | acquire | toll · q: 지금 고를 것(engine 의 pend)
+     오른쪽 칸: 이름 · 같은 그룹 카드 → 단계 줄(남는 높이를 나눠 가짐) → 내 돈이 얼마 남는지 → 단추 */
+  const ready = (q, me) => q.lv.filter((x) => me.cash >= x.cost);
+  // 같은 그룹 작은 카드: 가진 사람 색 테두리, 주인이 없으면 흐리게
+  function group(s, i) {
+    const g = G.place(i).group, all = G.TILES.map((t) => t.i).filter((x) => G.place(x).group === g);
+    return `<div class="dg">${all.map((x) => { const o = s.own[x], c = A.card(G.idOf(x)) || A.mini(G.idOf(x)).src; return `<img class="${o ? "is-own" : ""}${x === i ? " is-here" : ""}" style="--c:${o ? A.SEATS[o.o].color : "#cdbf97"}" src="${c}" alt="${esc(G.place(x).name)}${o ? " · " + esc(s.players[o.o].name) : ""}" title="${esc(G.place(x).name)}">`; }).join("")}</div>`;
+  }
+  // 낼 돈과 남는 돈
+  const purse = (cash, cost) => `<div class="dp${cash < cost ? " is-short" : ""}"><span>내 돈 <b>${M(cash)}</b></span><i></i><span>${cash < cost ? `모자란 돈 <b>${M(cost - cash)}</b>` : `남는 돈 <b>${M(cash - cost)}</b>`}</span></div>`;
+  const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기` };
   function deed(s, i, mode, q, seat) {
-    const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", head = `<header><small style="--g:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</small><h2>${esc(p.name)}</h2><p>${esc(p.mark)}</p></header>`;
-    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head}<p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
-    const who = own ? `<div class="who" style="--c:${A.SEATS[o.o].color}"><i></i>${esc(own.name)}<span>${esc(city ? E.levels[o.lv] : "소유")}</span></div>` : `<div class="who is-free">주인이 없어요</div>`;
-    let rows = "";
+    const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city";
+    const tags = !P.buyable(id) ? "" : [own ? `<b class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</b>` : "", ...[o && G.monopoly(s, i) ? "컬러 독점" : "", G.hasX2(s, i) ? "통행료 ×2" + (s.x2[i] ? ` · ${s.x2[i] - s.round}라운드` : "") : "", G.hosting(s, i) ? "올림픽 개최 중" : ""].filter(Boolean).map((t) => `<b>${t}</b>`)].join("");
+    const title = `<div class="tags"><small style="--g:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</small>${tags}</div><h2>${esc(p.name)}</h2><p>${esc(p.mark)}</p>`;
+    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r"><header><div>${title}</div></header><p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
+    const head = `<header><div>${title}</div>${group(s, i)}</header>`;
+    const sel = city && (mode === "buy" || mode === "build") && q && q.lv, can = sel ? ready(q, me) : [], pick = can.length ? can[mode === "build" ? can.length - 1 : 0] : null;
+    let rows = "", cap = "통행료";
     if (city) {
-      const sel = q && q.lv, st = E.levels.map((n, lv) => {
-        const r = sel && q.lv.find((x) => x.lv === lv), cur = o && o.lv === lv, lock = sel && !r && lv > (o ? o.lv : -1), dim = r && me.cash < r.cost;
+      cap = `<span>${sel ? "낼 돈" : "비용"}</span><span>통행료</span>`;
+      rows = E.levels.map((n, lv) => {
+        const r = sel && sel.find((x) => x.lv === lv), cur = o && o.lv === lv, lock = sel && !r && lv > (o ? o.lv : -1), dim = r && me.cash < r.cost, done = o && lv < o.lv;
         const t = G.toll(s, i, lv, o ? o.o : seat == null ? 0 : seat), c = r ? r.cost : lv ? G.buildCost(i, lv) : G.price(i);
-        const inner = `<span class="lv"><i class="ic ic-${lv}"></i>${esc(n)}</span><span class="n">${lock ? `${E.unlockLap[lv]}바퀴째부터` : (r && o ? "+" : "") + M(c)}</span><span class="n t">${M(t)}</span>`;
-        return r ? `<label class="row${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" ${dim ? "disabled" : ""}>${inner}</label>` : `<div class="row${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}">${inner}</div>`;
+        const pic = lv === 0 ? `<i class="dr__land" style="--g:${grp.color}"></i>` : `<img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, o ? o.o : seat || 0)}" alt="">`;
+        const inner = `<span class="dr__pic" data-lv="${lv}">${pic}</span><span class="dr__n">${esc(n)}${cur ? "<small>지금</small>" : lock ? `<small>${E.unlockLap[lv]}바퀴째부터</small>` : dim ? "<small>돈이 모자라요</small>" : ""}</span><span class="dr__c">${lock || cur || done ? "" : (r && o ? "+" : "") + M(c)}</span><b class="dr__t">${M(t)}</b>`;
+        return r ? `<label class="dr${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" data-cost="${r.cost}"${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="dr${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("");
-      rows = `<div class="row row--h"><span>단계</span><span class="n">${sel ? "낼 돈" : "비용"}</span><span class="n t">통행료</span></div>${st}`;
-    } else if (p.type === "nature") rows = `<div class="row row--h"><span>가진 자연 관광지</span><span class="n t">통행료</span></div>` + E.nature.growth.map((g, k) => { const n = o ? G.tilesOf(s, o.o).filter((x) => G.place(x).type === "nature").length : 0; return `<div class="row${n === k + 1 ? " is-cur" : ""}"><span>${k + 1}곳</span><span class="n t">${M(Math.round(E.nature.toll[id] * g))}</span></div>`; }).join("");
-    else { const g = E.premium.growthById[id] || E.premium.growth, v = G.premiumStage(s, i); rows = `<div class="row row--h"><span>통행료를 받은 횟수</span><span class="n t">통행료</span></div>` + g.map((x, k) => `<div class="row${o && v === k ? " is-cur" : ""}"><span>${k}번${k === g.length - 1 ? " 이상" : ""}</span><span class="n t">${M(Math.round(E.premium.toll[id] * x))}</span></div>`).join(""); }
-    const tags = [o && G.monopoly(s, i) ? "컬러 독점" : "", G.hasX2(s, i) ? "통행료 ×2" + (s.x2[i] ? ` · ${s.x2[i] - s.round}라운드` : "") : "", G.hosting(s, i) ? "올림픽 개최 중" : ""].filter(Boolean).map((t) => `<b>${t}</b>`).join("");
+    } else {
+      const nat = p.type === "nature", g = nat ? E.nature.growth : E.premium.growthById[id] || E.premium.growth, base = (nat ? E.nature : E.premium).toll[id], top = Math.max(...g);
+      const at = !o ? -1 : nat ? G.tilesOf(s, o.o).filter((x) => G.place(x).type === "nature").length - 1 : G.premiumStage(s, i);
+      cap = `<span class="is-l">${nat ? "가진 자연 관광지" : "통행료를 받은 횟수"}</span><span>통행료</span>`;
+      rows = g.map((x, k) => `<div class="dr dr--bar${at === k ? " is-cur" : ""}"><span class="dr__n">${nat ? k + 1 + "곳" : k + "번" + (k === g.length - 1 ? " 이상" : "")}</span><i class="dr__bar" style="--w:${(x / top * 100).toFixed(0)}%;--g:${grp.color}"></i><b class="dr__t">${M(Math.round(base * x))}</b></div>`).join("");
+    }
+    const cost = !q ? null : mode === "buy" || mode === "build" ? (city ? pick && pick.cost : G.price(i)) : mode === "acquire" ? q.cost || 0 : mode === "toll" ? q.amt || 0 : null;
     const foot = {
       info: `<button class="bt" data-x>닫기</button>`,
-      buy: `<button class="bt" data-m="pass">지나가기</button><button class="bt bt--go" data-m="buy">구매하기</button>`,
-      build: `<button class="bt" data-m="pass">그대로 두기</button><button class="bt bt--go" data-m="build">짓기</button>`,
-      acquire: `<button class="bt" data-m="pass">지나가기</button><button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`,
-      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button><button class="bt bt--go" data-m="guard">면제권 쓰기</button>`,
+      buy: `<button class="bt" data-m="pass">지나가기</button><button class="bt bt--go" data-m="buy">${cost == null ? "구매하기" : GO.buy(cost)}</button>`,
+      build: `<button class="bt" data-m="pass">그대로 두기</button><button class="bt bt--go" data-m="build">${cost == null ? "짓기" : GO.build(cost)}</button>`,
+      acquire: `<button class="bt" data-m="pass">지나가기</button><button class="bt bt--go" data-m="acquire">${M(cost || 0)}에 인수하기</button>`,
+      toll: `<button class="bt" data-m="toll">통행료 ${M(cost || 0)} 내기</button><button class="bt bt--go" data-m="guard">면제권 쓰기</button>`,
     }[mode];
-    return `<article class="deed is-${mode}">${poster(id)}<div class="deed__r">${head}${who}${tags ? `<div class="tags">${tags}</div>` : ""}<div class="rows${city ? "" : " rows--2"}">${rows}</div>${city ? "" : `<p class="deed__p">땅값 <b>${M(G.price(i))}</b></p>`}<footer>${foot}</footer></div></article>`;
+    const line = cost != null && me.cash != null ? purse(me.cash, cost) : mode === "info" && !city ? `<div class="dp"><span>땅값 <b>${M(G.price(i))}</b></span></div>` : "";
+    return `<article class="deed is-${mode}" data-cash="${me.cash || 0}">${poster(id)}<div class="deed__r">${head}<div class="dt"><div class="dt__h${city ? "" : " dt__h--2"}">${cap}</div>${rows}</div>${line}<footer>${foot}</footer></div></article>`;
   }
+  // 단계를 바꾸면 남는 돈과 단추 글자도 함께
+  document.addEventListener("change", (e) => {
+    const r = e.target.closest && e.target.closest(".deed input[name=lv]"); if (!r) return;
+    const d = r.closest(".deed"), c = +r.dataset.cost, b = d.querySelector(".bt--go"), p = d.querySelector(".dp"), cash = +d.dataset.cash;
+    if (GO[b.dataset.m]) b.textContent = GO[b.dataset.m](c); if (p) p.outerHTML = purse(cash, c);
+  });
   const R = E.casino.reward, SPECIAL = {
     start: `지나거나 도착하면 월급 ${M(E.salary)}원을 받아요.`, resort: `도착하면 무료로 쉬어요. 다음 차례에 하루 더 쉬거나 ${M(E.resort.earlyFee)}원을 내고 바로 떠날 수 있어요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요.", airport: `이용료 ${M(E.airport.fee)}원을 내면 원하는 곳으로 날아가요.`, tax: `보유 자산의 ${E.tax.rate * 100}%를 세금으로 내요.`,
