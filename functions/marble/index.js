@@ -14,7 +14,7 @@ const seed = () => crypto.randomBytes(4).readUInt32BE(0);
 
 async function sweep(db, now) { // 오래된 방 치우기(새 방을 만들 때 최대 20개)
   const old = await db.ref("marble/rooms").orderByChild("at").endAt(now - STALE).limitToFirst(20).get();
-  const up = {}; old.forEach((r) => { up["rooms/" + r.key] = null; up["on/" + r.key] = null; });
+  const up = {}; old.forEach((r) => { up["rooms/" + r.key] = null; up["on/" + r.key] = null; up["team/" + r.key] = null; });
   if (Object.keys(up).length) await db.ref("marble").update(up);
 }
 async function run(ref, uid, p, s) {
@@ -25,6 +25,7 @@ async function run(ref, uid, p, s) {
     return out.node === undefined ? cur : out.node;
   }, undefined, false);
   if (bad) throw bad;
+  if (out.node === null) await getDatabase().ref("marble/team/" + ref.key).remove(); // 방이 없어지면 팀 자료도
   return out;
 }
 exports.marble = onCall({ cors: true, maxInstances: 2, memory: "256MiB" }, async (req) => {

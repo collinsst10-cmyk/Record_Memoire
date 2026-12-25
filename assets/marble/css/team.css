@@ -1,0 +1,26 @@
+/* CREW MARBLE — 2대2 팀전(js/team-ui.js). 팀 색은 아래 두 변수뿐: 컬러 그룹의 파랑 · 빨강과 헷갈리지 않게 늘 글자(BLUE · RED)와 함께 */
+:root { --team-b: #1f62d0; --team-r: #d2293f; }
+.tm--tb { --t: var(--team-b); } .tm--tr { --t: var(--team-r); }
+em.tm, .pl__b b em.tm { padding: .1em .5em; border-radius: 99px; background: var(--t); color: #fff; font-style: normal; font-size: .78em; font-weight: 700; letter-spacing: .04em; box-shadow: 0 0 0 1.5px #fff; text-shadow: none; }
+.pl.has-team .pl__a::after { content: ""; position: absolute; inset: auto 0 0; height: .55em; background: var(--t); border-radius: 0 0 14px 14px; } .pl.is-tb { --t: var(--team-b); } .pl.is-tr { --t: var(--team-r); }
+.nm em.tm { flex: none; margin-left: auto; } .nm button.tmb { flex: none; padding: 0; border: 0; background: none; cursor: pointer; min-height: 40px; }
+.end__r em.tm { margin-left: .4em; width: auto; height: auto; line-height: 1.5; font-size: .72em; }
+/* 부탁 창 */
+.ta { width: min(430px, 92vw); padding: 0 0 16px; overflow: hidden; text-align: center; }
+.ta header { display: flex; align-items: center; gap: 12px; padding: 12px 18px; margin: 0; background: var(--t); color: #fff; text-align: left; } .ta header small { color: #ffffffd9; } .ta header h2 { margin: 0; color: #fff; font-size: 1.25rem; word-break: keep-all; }
+.ta__f { flex: none; width: 52px; height: 52px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--c) 40%, #fff); box-shadow: 0 0 0 2.5px #fff; } .ta__f img { width: 200%; margin: -52% 0 0 -50%; }
+.ta__m { padding: 12px 0 4px; } .ta__m small { display: block; color: #5c6b80; } .ta__m strong { font-size: 2.1rem; line-height: 1.15; color: var(--navy, #24406b); }
+.ta__l { display: grid; gap: 6px; margin: 6px 20px 12px; } .ta__l div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 2px; border-bottom: 1px solid #24406b1f; } .ta__l span { color: #5c6b80; } .ta__l b { color: #24406b; font-weight: 700; } .ta__l .is-short b { color: #c4392f; }
+.ta .dots { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; } .ta .dots i { width: 10px; height: 10px; border-radius: 50%; background: #24406b26; } .ta .dots .is-on { background: #f2a51c; }
+.ta p { margin: 0 20px 10px; color: #c4392f; } .ta .two { margin: 0 18px; } .ta .clk { display: block; min-height: 1.2em; margin-top: 6px; } .ta .clk:empty { display: none; }
+.ta.is-sos { box-shadow: 0 0 0 4px #e2493a, 0 24px 60px #0c223f80; }
+.ta__c { display: flex; align-items: center; gap: 8px; padding: 14px 20px 0; } .ta__c .ta__l { flex: 1; margin: 0 0 12px; }
+.dr__n small.is-aid { color: #b06a00; font-weight: 700; } .deed footer .bt { white-space: nowrap; }
+/* 끝 화면 팀 합계 */
+.tt { display: flex; justify-content: center; gap: 10px; margin: 2px 0 10px; } .tt span { padding: 5px 14px; border-radius: 12px; background: color-mix(in srgb, var(--t) 12%, #fff); color: #24406b; } .tt b { margin-right: 8px; color: var(--t); } .tt .is-win { box-shadow: 0 0 0 2.5px var(--t); }
+/* 빠른 신호 */
+.sig { position: fixed; z-index: 6; right: calc(var(--sr, 0px) + 12px); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; pointer-events: auto; } .sig__b { width: 46px; height: 46px; } .sig__b:disabled { opacity: .45; }
+.sig__l { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 16px; background: #fffdf6f2; box-shadow: 0 8px 24px #0c223f59; } .sig__l[hidden] { display: none; } .sig__l .bt { min-height: 44px; padding: 0 12px; font-size: .92rem; white-space: nowrap; }
+.sb { position: fixed; z-index: 7; padding: 8px 14px; border-radius: 16px; background: #fff; color: #24406b; font-weight: 700; box-shadow: 0 6px 18px #0c223f59; pointer-events: none; animation: sb .22s ease-out; } .sb.is-up { transform: translateY(-100%); } @keyframes sb { from { opacity: 0; } }
+@media (max-height: 520px) { .ta { display: grid; grid-template-columns: 1fr 1.35fr; width: min(620px, 94vw); padding-bottom: 12px; } .ta header, .ta .two, .ta p, .ta .clk, .ta__c { grid-column: 1 / -1; } .ta header { padding: 8px 16px; } .ta__f { width: 42px; height: 42px; } .ta__m { align-self: center; } .ta__l { gap: 1px; margin: 6px 18px 8px 0; } .ta__c { padding: 8px 20px 0; } .ta__c .cf { max-height: 34vh; } .tt { margin: 0 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .sb { animation: none; } }

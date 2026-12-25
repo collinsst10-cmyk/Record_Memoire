@@ -10,7 +10,7 @@
 (function (root) {
   const node = typeof module === "object" && module.exports;
   const need = (n) => (node ? require("./" + n + ".js") : root.CM[n.replace(/-(.)/g, (m, c) => c.toUpperCase())]);
-  const B = need("board"), P = need("places"), E = need("economy"), C = need("chance"), CF = need("chance-fx"), V = need("victory"), D = need("dice"), CH = need("characters"), HOT = need("hot");
+  const B = need("board"), P = need("places"), E = need("economy"), C = need("chance"), CF = need("chance-fx"), V = need("victory"), D = need("dice"), CH = need("characters"), HOT = need("hot"), TM = need("team");
   const N = B.SIZE, KEEP = 80;
   const place = (i) => P.PLACES[B.TILES[i].id];
   const idOf = (i) => B.TILES[i].id;
@@ -34,9 +34,10 @@
   const teamOf = (s, seat) => s.players[seat].team;
   const tilesOf = (s, seat) => Object.keys(s.own).map(Number).filter((i) => s.own[i].o === seat);
   const groupTiles = (g) => TILES.filter((t) => t.group === g);
-  function monopoly(s, i) { // 같은 색 도시를 한 사람이 모두
+  const sideTiles = (s, seat) => Object.keys(s.own).map(Number).filter((i) => teamOf(s, s.own[i].o) === teamOf(s, seat)); // 같은 편이 가진 칸(개인전은 자기 것)
+  function monopoly(s, i) { // 같은 색 도시를 한 편이 모두(팀전은 두 사람 것을 합쳐서)
     const o = s.own[i]; if (!o || !isCity(i)) return false;
-    return groupTiles(place(i).group).every((t) => s.own[t.i] && s.own[t.i].o === o.o);
+    return groupTiles(place(i).group).every((t) => s.own[t.i] && teamOf(s, s.own[t.i].o) === teamOf(s, o.o));
   }
   const hasX2 = (s, i) => i in s.x2, isHot = (s, i) => s.hot.t.includes(i);
   const hosting = (s, i) => s.oly.some((x) => x.t === i);
@@ -50,7 +51,7 @@
     if (seat != null) return toll(Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv: lv || 0 } }) }), i); // 산 뒤의 모습으로 계산(독점 완성까지)
     const o = s.own[i], L = o ? o.lv : 0, who = o ? o.o : null, type = place(i).type;
     if (type === "nature") {
-      const n = who == null ? 1 : tilesOf(s, who).filter((t) => place(t).type === "nature" && t !== i).length + 1;
+      const n = who == null ? 1 : sideTiles(s, who).filter((t) => place(t).type === "nature" && t !== i).length + 1;
       return won(E.nature.toll[idOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1]);
     }
     if (type === "premium") { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return won(E.premium.toll[idOf(i)] * g[premiumStage(s, i)]); }
@@ -110,7 +111,7 @@
     const s = {
       v: 4, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
       opt: { mode, team: !!opt.team, timer: !!opt.timer, deck: opt.deck || C.DECK },
-      players: ps.map((p, i) => Object.assign({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: E.startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, shield: 0, card: null, away: 0, char: CH.has(p.char) ? p.char : null }, com(p))),
+      players: ps.map((p, i) => Object.assign({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: E.startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, shield: 0, card: null, away: 0, char: CH.has(p.char) ? p.char : null }, opt.team ? { aids: E.team.aidUses } : {}, com(p))),
       own: {}, visits: {}, x2: {}, hot: HOT.open(CITIES, rnd), oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(opt.deck || C.DECK), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
     s.turn = s.first = Math.floor(rnd() * ps.length);
@@ -118,7 +119,8 @@
     log(s, "turn", { p: s.turn });
     arm(s, now); return s;
   }
-  function arm(s, now) { s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : E.turnSeconds) * 1000 : 0; }
+  const help = (s) => !!s.pend && (s.pend.k === "aid" || s.pend.k === "cover"); // 팀원의 답을 기다리는 중
+  function arm(s, now) { s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
     const p = me(s); s.dbl = 0; s.again = false; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
@@ -148,7 +150,7 @@
   const ask = (s, pend) => { s.phase = "ask"; s.pend = pend; };
 
   // 돈 내기. 모자라면 팔 것을 고르게 하고(debt), 다 팔아도 모자라면 파산. after: 낸 뒤 이어질 일
-  function pay(s, seat, to, amt, why, after) {
+  function pay(s, seat, to, amt, why, after, asked) { // asked: 팀원에게 이미 부탁한 것(team.js)
     const p = s.players[seat];
     if (amt <= 0) return cont(s, after);
     if (p.cash >= amt) {
@@ -156,7 +158,9 @@
       log(s, "pay", { p: seat, to, amt, why, t: p.pos }); return cont(s, after);
     }
     const can = p.cash + tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0);
-    if (can >= amt) { log(s, "short", { p: seat, amt, why }); return ask(s, { k: "debt", amt, to, why, after }); }
+    const debt = Object.assign({ k: "debt", amt, to, why, after }, asked ? { asked } : {});
+    if (can >= amt) { log(s, "short", { p: seat, amt, why }); return ask(s, debt); }
+    if (T.rescue(s, seat, can, debt)) return;
     bankrupt(s, seat, to, why);
   }
   function cont(s, after) {
@@ -218,19 +222,19 @@
     const seat = s.turn, o = s.own[i];
     if (!o) {
       const lv = levels(s, i, seat, -1);
-      if (me(s).cash < lv[0].cost) { log(s, "poor", { p: seat, t: i }); return done(s); }
+      if (T.reach(s, seat) < lv[0].cost) { log(s, "poor", { p: seat, t: i }); return done(s); }
       return ask(s, { k: "buy", t: i, lv });
     }
     if (o.o === seat) {
       const lv = isCity(i) ? levels(s, i, seat, o.lv) : [];
-      if (!lv.length || me(s).cash < lv[0].cost) return done(s);
+      if (!lv.length || T.reach(s, seat) < lv[0].cost) return done(s);
       return ask(s, { k: "build", t: i, lv });
     }
     if (teamOf(s, o.o) === teamOf(s, seat)) { log(s, "friend", { p: seat, t: i }); return done(s); } // 같은 편 땅은 무료
     const amt = due(s, i), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt, ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
     if (amt <= 0) return offerAcquire(s); // 낸 돈이 없으면 방문 수도 오르지 않음
     const card = F.holds(s, seat, "toll") ? me(s).card : null;
-    if (me(s).shield || card) return ask(s, { k: "toll", t: i, amt, to: o.o, card, less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
+    if (me(s).shield || card || T.canCover(s, seat) != null) return ask(s, { k: "toll", t: i, amt, to: o.o, card, less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
     pay(s, seat, o.o, amt, "toll", "acquire");
   }
   function visit(s, i) { s.visits[i] = (s.visits[i] || 0) + 1; log(s, "visit", { t: i, c: s.visits[i] }); }
@@ -249,7 +253,8 @@
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
   function goto(s, id, pays) { walk(s, ((B.at[id] - me(s).pos + N) % N) || N, "jump", pays); }
   // 찬스카드 24종은 chance-fx.js. 아래 CHANCE 는 시험용 카드(chance.js 의 TEST)만
-  const F = CF.make({ log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, host, transfer, due, won, TILES, bad });
+  const F = CF.make({ log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, host, transfer, due, won, TILES, bad, mateOf: (s, seat) => T.mateOf(s, seat) });
+  const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
   const CHANCE = {
     cash(s, f) { if (f.n >= 0) { give(s, s.turn, f.n); log(s, "gain", { p: s.turn, amt: f.n, why: "chance" }); done(s); } else pay(s, s.turn, null, -f.n, "chance"); },
     go(s, f) { goto(s, f.to); },
@@ -268,7 +273,7 @@
     const seats = (t) => s.players.map((p, i) => i).filter((i) => s.players[i].team === t && s.players[i].alive);
     const h = {
       sides: live, tiles: TILES, owner: (i) => (s.own[i] ? teamOf(s, s.own[i].o) : null),
-      groups: (t) => Object.keys(P.GROUPS).filter((g) => { const a = groupTiles(g); return a[0].type === "city" && seats(t).some((q) => a.every((x) => s.own[x.i] && s.own[x.i].o === q)); }).length,
+      groups: (t) => Object.keys(P.GROUPS).filter((g) => { const a = groupTiles(g); return a[0].type === "city" && a.every((x) => s.own[x.i] && teamOf(s, s.own[x.i].o) === t); }).length,
       worth: (t) => seats(t).reduce((a, i) => a + worth(s, i), 0), cash: (t) => seats(t).reduce((a, i) => a + s.players[i].cash, 0),
       marks: (t) => seats(t).flatMap((i) => tilesOf(s, i)).filter((i) => s.own[i].lv === 4).length, tilesOf: (t) => seats(t).flatMap((i) => tilesOf(s, i)).length,
     };
@@ -315,7 +320,7 @@
       log(s, "acquire", { p: s.turn, t: q.t, to: q.to, amt: cost });
       const { lv, paid } = s.own[q.t]; own(s, q.t, s.turn, lv, paid);
       const next = E.acquire.buildAfter ? levels(s, q.t, s.turn, lv) : [];
-      if (next.length && me(s).cash >= next[0].cost) return ask(s, { k: "build", t: q.t, lv: next });
+      if (next.length && T.reach(s, s.turn) >= next[0].cost) return ask(s, { k: "build", t: q.t, lv: next });
       done(s);
     },
     toll(s, m) {
@@ -364,7 +369,8 @@
     },
   };
   function prize(s, amt, step) { give(s, s.turn, amt); log(s, "prize", { p: s.turn, amt, step }); done(s); }
-  Object.assign(ACT, F.ACT);
+  Object.assign(ACT, F.ACT, T.ACT);
+  const HELP = { helpAid: 1, helpGuard: 1 }; // 고르던 창(pend)을 둔 채 팀원에게 부탁하는 수
   const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1 };
   function pass(s) {
     const q = s.pend; if (!q || !PASS[q.k] || (q.k === "fly" && !q.stay)) bad("그냥 지나갈 수 없어요.");
@@ -375,8 +381,8 @@
   // 시간이 지났을 때 대신 두는 수(가장 무난한 것)
   function fallback(s) {
     if (s.phase === "roll") return { k: "roll" };
-    const q = s.pend, f = F.fallback(s); if (f) return f;
-    if (q.k === "toll") return me(s).shield ? { k: "toll", shield: true } : { k: "toll", card: true };
+    const q = s.pend, f = F.fallback(s) || T.fallback(s); if (f) return f;
+    if (q.k === "toll") return me(s).shield ? { k: "toll", shield: true } : { k: "toll", card: !!q.card };
     if (q.k === "resort") return { k: "resort", how: q.ticket ? "ticket" : "roll" };
     if (q.k === "olympics") return { k: "olympics", t: q.tiles.slice().sort((a, b) => toll(s, b) - toll(s, a))[0] };
     if (q.k === "fly" && !q.stay) return { k: "fly", t: (me(s).pos + 1) % N };
@@ -390,7 +396,7 @@
 
   // 차례가 아닌 사람이 나갔을 때 묻던 일 마무리
   function left(s, seat) {
-    const q = s.pend; if (!q) return done(s);
+    const q = s.pend; if (!q) return done(s); if (help(s)) return T.left(s, seat);
     if (q.k === "acquire" || q.k === "toll") { if (q.to === seat) { s.pend = null; done(s); } return; }
     if (q.k === "debt") { if (q.to === seat) q.to = null; return; }
     F.resume(s);
@@ -412,14 +418,14 @@
       s.draw = (x) => F.draw(x, rnd, (y, f) => CHANCE[f.k](y, f, rnd));
       if (m.k === "roll") ACT.roll(s, m, rnd);
       else if (m.k === "pass") pass(s);
-      else { if (!s.pend || s.pend.k !== m.k || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd); }
+      else { if (!s.pend || (s.pend.k !== m.k && !HELP[m.k]) || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd); }
       delete s.draw;
       if (s.phase !== "end") judge(s);
     }
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, taxOf, lapOf, resortFee, airFare, teamOf, tilesOf, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, levels, place, idOf, TILES, N, groupTiles };
+  const X = { create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, taxOf, lapOf, resortFee, airFare, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, levels, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

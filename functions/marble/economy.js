@@ -55,6 +55,8 @@
     dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
 
     turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
+    // 2대2 팀전(team.js). [확정] 지원 · 방어 방식, [초기값] aidUses 한 사람이 경기에서 지원할 수 있는 횟수 · aidMax 한 번의 최대 금액 · answerSeconds 부탁에 답할 시간 · guardCards 팀원 대신 쓸 수 있는 방어카드
+    team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
     modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
     mode: "STANDARD",
     players: { min: 2, max: 4 },

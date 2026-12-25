@@ -3,6 +3,7 @@
  *   node scripts/marble/sim.mjs --games 1000 --seed 1 --players 4 --levels smart,normal --mode STANDARD --sec 18
  *   --levels 자리 순서대로(모자라면 되풀이). 판마다 자리를 돌려 앉혀 선공 효과를 뺌 · --styles random | 이름 목록 · --out 파일(JSON)
  *   --chars random(판마다 섞어 앉힘) | none | 이름 목록(자리마다) · 캐릭터 숫자는 --set char.architect.grow=[...] 
+ *   --team 1 2대2 팀전(자리 0 · 2 대 1 · 3. --levels smart,normal 이면 편마다 난이도가 다름) · --deck draft 만들어 둔 새 찬스카드(방어카드 시험)
  *   --set 설정을 잠깐 바꿔 보기(파일은 그대로): --set salary=[300,400,600,800,1500] · 점으로 안쪽 값: dice.control=0
  * 시간은 가상: 한 턴 = --sec 초(사람이 하는 속도의 어림)로 셈
  */
@@ -15,9 +16,10 @@ function play(o, n) { // 한 판
   const rnd = G.rng(o.seed * 1e6 + n), mind = G.rng(o.seed * 1e6 + n + 5e8), k = o.players, shift = n % k;
   const level = Array.from({ length: k }, (_, i) => o.levels[(i + shift) % k % o.levels.length]), st = o.styles ? Array.from({ length: k }, (_, i) => o.styles[(i + shift) % k % o.styles.length]) : B.styles(k, mind);
   let ch = o.chars === "none" ? Array(k).fill(null) : o.chars ? Array.from({ length: k }, (_, i) => o.chars[(i + shift) % k % o.chars.length]) : CH.fill(Array(k).fill(null), mind);
-  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: o.team }, rnd, now), seen = 0, turns = 0;
+  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team, deck: o.deck || undefined }, rnd, now), seen = 0, turns = 0;
   const who = ch.map(() => ({ save: 0, wage: 0, marks: 0, aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, out: false, lv: 1, sightAt: [] })), hot = { got: ch.map(() => 0), n: 0, mc: [0, 0, 0] };
-  const r = { level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0] };
+  const tm = { ask: {}, yes: {}, sum: 0, cover: [0, 0], guard: 0, mono: 0, share: 0, out: [] };
+  const r = { tm, level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0] };
   while (s.phase !== "end") {
     if (turns > o.cap) { r.stuck = true; break; }
     const seat = G.actor(s), m = B.choose(s, seat, level[seat], st[seat], mind), flying = m.k === "fly", was = s.players[seat].laps;
@@ -30,6 +32,8 @@ function play(o, n) { // 한 판
       else if (e.k === "ticket") r.tick++; else if (e.k === "fly") r.fly++; else if (e.k === "refund") r.refund.push(e.amt); else if (e.k === "acquire") r.acq++; else if (e.k === "bankrupt") { r.bank++; r.out.push(G.lapOf(s, e.p)); }
       else if (e.k === "buy" || e.k === "build") { if (e.k === "buy") r.buy[G.idOf(e.t)] = 1; r.lv[e.lv]++; r.build += e.amt; if (e.lv === 4) r.marks++; }
       else if (e.k === "salary") r.salary += e.amt; else if (e.k === "casino") { if (e.bet) { hot.mc[0]++; hot.mc[1] -= e.bet; } } else if (e.k === "prize") hot.mc[1] += e.amt;
+      if (o.team) { if (e.k === "aidask") tm.ask[e.why] = (tm.ask[e.why] || 0) + 1; else if (e.k === "aid") { tm.yes[e.why] = (tm.yes[e.why] || 0) + 1; tm.sum += e.amt; } else if (e.k === "coverask") tm.cover[0]++; else if (e.k === "cover") tm.cover[1]++; else if (e.k === "block" && e.for !== e.p) tm.guard++;
+        else if (e.k === "mono") { tm.mono++; if (new Set(G.groupTiles(e.g).map((t) => s.own[t.i] && s.own[t.i].o)).size > 1) tm.share++; if (tm.at == null) tm.at = s.round; } else if (e.k === "bankrupt") tm.out.push(e.p); }
       const w = who[e.p]; if (e.k === "salary") w.wage += e.extra || 0; else if (e.k === "level") w.lv = e.lv; else if (e.k === "bankrupt") w.out = true; else if (e.k === "toomany") w.three++; else if (e.k === "buy" || e.k === "build") { w.save += e.off || 0; if (e.lv === 4) w.marks++; if (P.PLACES[G.idOf(e.t)].type !== "city") w.sightAt.push(s.players[e.p].laps + 1); } else if (e.k === "dice" && !e.resort) { w.rolls++; if (e.dbl) w.dbl++; if (e.aim != null) { w.aim++; if (e.hit) w.hit++; } }
     }
     const live = s.players.filter((p) => p.alive), lap = Math.min(...live.map((p) => p.laps)) + 1; // 모두 그 바퀴에 들어온 순간의 돈
@@ -48,8 +52,13 @@ export async function run(o) {
   return sum(parts.flat(), o);
 }
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0), pc = (a, b) => (b ? +(a / b * 100).toFixed(1) : 0), rd = (v, d = 0) => +v.toFixed(d);
+function team(g) { // 2대2 팀전만: 부탁한 수와 승인된 수(판당), 공동 독점, 팀원이 파산한 뒤
+  const W2 = { buy: "구매", build: "건설", toll: "통행료", broke: "파산 위기" }, add = (f) => g.reduce((a, r) => a + f(r), 0), n = g.length, won = (t) => pc(add((r) => (r.win.some((x) => x % 2 === t) ? 1 / new Set(r.win.map((x) => x % 2)).size : 0)), n), lone = g.filter((r) => { const x = r.tm.out[0]; return x != null; });
+  return { "BLUE · RED 승률": won(0) + " · " + won(1), 먼저시작한편승률: pc(add((r) => (r.win.some((x) => x % 2 === r.first % 2) ? 1 / new Set(r.win.map((x) => x % 2)).size : 0)), n), "지원(판당 승인/부탁)": Object.fromEntries(Object.entries(W2).map(([k, v]) => [v, rd(add((r) => r.tm.yes[k] || 0) / n, 2) + " / " + rd(add((r) => r.tm.ask[k] || 0) / n, 2)])), "지원 횟수(판당)": rd(add((r) => Object.values(r.tm.yes).reduce((a, b) => a + b, 0)) / n, 2), "지원금 평균": rd(add((r) => r.tm.sum) / Math.max(1, add((r) => Object.values(r.tm.yes).reduce((a, b) => a + b, 0)))), "지원을 한 번이라도 쓴 판": pc(add((r) => (r.tm.sum ? 1 : 0)), n),
+    "통행료 대신 막기(판당 사용/부탁)": rd(add((r) => r.tm.cover[1]) / n, 2) + " / " + rd(add((r) => r.tm.cover[0]) / n, 2), "공격 대신 막기(판당)": rd(add((r) => r.tm.guard) / n, 2), "컬러 독점(판당)": rd(add((r) => r.tm.mono) / n, 2), "그중 두 사람이 합친 것": pc(add((r) => r.tm.share), add((r) => r.tm.mono)), "첫 독점 라운드": rd(avg(g.filter((r) => r.tm.at != null).map((r) => r.tm.at)), 1), "한 명이 먼저 파산한 편의 승률": pc(lone.filter((r) => r.win.some((x) => x % 2 === r.tm.out[0] % 2)).length, lone.length) };
+}
 function sum(g, o) {
-  const tally = (f) => { const c = {}; g.forEach((r) => r.level.forEach((_, i) => { const k = f(r, i); c[k] = c[k] || [0, 0]; c[k][1]++; if (r.win.includes(i)) c[k][0] += 1 / r.win.length; })); return Object.fromEntries(Object.entries(c).sort().map(([k, v]) => [k, pc(...v)])); };
+  const tally = (f) => { const c = {}; g.forEach((r) => r.level.forEach((_, i) => { const k = f(r, i); c[k] = c[k] || [0, 0]; c[k][1]++; if (r.win.includes(i)) c[k][0] += 1 / (o.team ? new Set(r.win.map((x) => x % 2)).size : r.win.length); })); return Object.fromEntries(Object.entries(c).sort().map(([k, v]) => [k, pc(...v)])); };
   const all = (f) => g.flatMap(f), t = all((r) => r.toll).sort((a, b) => a - b), why = {}; g.forEach((r) => { why[r.why] = (why[r.why] || 0) + 1; });
   const laps = {}; for (let l = 1; l <= LAPS; l++) { const a = g.map((r) => r.laps[l]).filter(Boolean); if (a.length >= g.length * .1) laps[l] = { 판: a.length, 통화량: rd(avg(a.map((x) => x.cash))), 평균현금: rd(avg(a.map((x) => x.cash / x.live))), 가장적은현금: rd(avg(a.map((x) => x.min))), "1등자산(평균의 배)": rd(avg(a.map((x) => x.gap)), 2) }; }
   const rs = g.reduce((a, r) => [a[0] + r.resort.pay, a[1] + r.resort.roll], [0, 0]), c = (k) => g.reduce((a, r) => a + r[k], 0), buys = {}; g.forEach((r) => Object.keys(r.buy).forEach((k) => { buys[k] = (buys[k] || 0) + 1; }));
@@ -64,6 +73,7 @@ function sum(g, o) {
     조건: { 판: g.length, 시드: o.seed, 인원: o.players, 난이도: o.levels.join(","), 모드: o.mode, "한 턴(초)": o.sec, 바꾼설정: o.set },
     경기: { 평균턴: rd(avg(g.map((r) => r.turns))), 평균분: rd(avg(g.map((r) => r.min)), 1), 평균바퀴: rd(avg(g.map((r) => r.lap)), 1), 멈춤: g.filter((r) => r.stuck).length },
     승리유형: Object.fromEntries(Object.entries(why).map(([k, v]) => [V.RULES[k] ? V.RULES[k].name : k, pc(v, g.length)])),
+    ...(o.team ? { 팀전: team(g) } : {}),
     난이도별승률: tally((r, i) => r.level[i]), 성향별승률: tally((r, i) => W.STYLES[r.st[i]].name), 순서별승률: tally((r, i) => (i - r.first + r.level.length) % r.level.length + 1 + "번째"),
     바퀴별돈: laps, 돈흐름: { 판당월급: rd(avg(g.map((r) => r.salary))), 판당구매건설: rd(avg(g.map((r) => r.build))), 판당통행료: rd(avg(g.map((r) => r.toll.reduce((a, b) => a + b, 0)))) },
     통행료: { 횟수: rd(t.length / g.length, 1), 평균: rd(avg(t)), 상위10: q(.9), 상위1: q(.99), 최대: t[t.length - 1] || 0 },

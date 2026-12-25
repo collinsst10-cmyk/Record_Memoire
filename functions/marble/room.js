@@ -2,6 +2,7 @@
  * CREW MARBLE 방 · 판정 (순수 함수 — 시험하기 쉽게 index.js 에서 떼어 둠)
  * ---------------------------------------------------------
  * 방 하나 = marble/rooms/{방 번호} = { m: { uid: true }(볼 수 있는 사람), j: 방 JSON 글자, x: 비공개, at }
+ *   t = { uid: "b" | "r" } 팀전이 시작된 뒤 어느 편인지(서버만 씀) — marble/team/{방}/{b|r}/ 아래 팀만 보는 자료(빠른 신호 등)를 규칙이 이 값으로 막음
  *   x = { 자리: 컴퓨터 성향 } 는 규칙에서 아무도 못 읽음(끝나면 j 의 styles 로 공개)
  *   j = { code, host, status: lobby | play | end, rev, opt: { mode, team }, seats: [{ uid, name, char } | { com: 난이도, name } | null] x 4, game, cid: { uid: 마지막 요청 번호 } }
  * 화면은 방을 읽기만 하고(규칙에서 쓰기 금지) 모든 변경은 handle() 한 곳에서. 주사위 · 카드는 서버 씨앗으로 뽑음
@@ -66,6 +67,11 @@ function handle(node, uid, p, now, seed) {
       if (r.status !== "lobby") fail("started", "이미 시작했어요.");
       if (!CH.has(p.char) || (!CH.RULE.dup && r.seats.some((x, k) => x && k !== seat && x.char === p.char))) fail("rule", "고를 수 없는 캐릭터예요.");
       r.seats[seat].char = p.char; break;
+    case "swap": { // 두 자리 바꾸기 = 편 바꾸기(자리 0 · 2 BLUE, 1 · 3 RED)
+      if (!host || r.status !== "lobby") fail("forbidden", "지금은 할 수 없어요.");
+      const ok = (k) => Number.isInteger(k) && k >= 0 && k < MAX; if (!ok(p.a) || !ok(p.b)) fail("rule", "바꿀 수 없는 자리예요.");
+      [r.seats[p.a], r.seats[p.b]] = [r.seats[p.b], r.seats[p.a]]; break;
+    }
     case "kick":
       if (!host || r.status !== "lobby") fail("forbidden", "지금은 할 수 없어요.");
       if (p.seat === seat || !r.seats[p.seat]) fail("rule", "내보낼 수 없어요.");
@@ -101,6 +107,7 @@ function handle(node, uid, p, now, seed) {
 }
 function pack(r, now, style) {
   r.rev++; const m = {}; r.seats.forEach((x) => { if (x && x.uid) m[x.uid] = true; });
-  return { node: Object.assign({ m, j: JSON.stringify(r), at: now }, style && Object.keys(style).length ? { x: style } : {}), room: r };
+  const t = {}; if (r.game && r.game.opt.team) r.seats.forEach((x, k) => { if (x && x.uid) t[x.uid] = "br"[r.game.players[k].team]; });
+  return { node: Object.assign({ m, j: JSON.stringify(r), at: now }, Object.keys(t).length ? { t } : {}, style && Object.keys(style).length ? { x: style } : {}), room: r };
 }
 module.exports = { handle, newCode, STALE };
