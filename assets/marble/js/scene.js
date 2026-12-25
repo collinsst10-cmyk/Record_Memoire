@@ -144,13 +144,37 @@
       const im = img.hot; if (!im) return; const w = s * im.width / im.height, a = q.globalAlpha, g = q.createRadialGradient(x, y, 0, x, y, s * .8); g.addColorStop(0, "#ff9a3dcc"); g.addColorStop(1, "#ff5a1f00");
       q.save(); q.globalAlpha = a * .6; q.fillStyle = g; q.fillRect(x - s, y - s, s * 2, s * 2); q.globalAlpha = a; q.drawImage(im, 0, 0, im.width, im.height * .82, x - w / 2, y - s / 2, w, s * .82); q.restore();
     }
-    // 컬러 독점의 노란 테두리. 인기 여행지와 겹치면 불길 안쪽(이름 띠를 뺀 바닥)으로 들여 둘 다 보이게
-    function crown(q, t, now) { const e = hotAt(t.i) ? .2 : .03, a = -DEEP / 2 + (hotAt(t.i) ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, a, DEEP / 2 - e); q.stroke(); q.restore(); }
+    // 올림픽 개최지 = 칸 테두리: 파란 띠 + 금색 선 위를 성화 봉송처럼 두 줄기 금빛이 돎(사용자 「이거 맞나」 2026-12-26 — 칸에 성화 그림을 세우지 말 것, 오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 빛의 막은 빼고, 파란 띠 뒤로 불길이 솟음
+    let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
+    function olyEdge(q, t, now) {
+      const move = !calm(), both = hotAt(t.i), e = .03, lo = -DEEP / 2 + e, a = t.w / 2 - e, hi = DEEP / 2 - e, w = 2 * a, h = hi - lo, len = 2 * (w + h), on = litO[t.i] == null || !move ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 620);
+      const spot = (u) => { let d = (((u % 1) + 1) % 1) * len; if (d < w) return pt(...at(t, -a + d, lo)); d -= w; if (d < h) return pt(...at(t, a, lo + d)); d -= h; if (d < w) return pt(...at(t, a - d, hi)); return pt(...at(t, -a, hi - (d - w))); };
+      const N = 96, ring = Array.from({ length: N + 1 }, (_, n) => spot(n / N)), path = () => { q.beginPath(); ring.slice(0, Math.ceil(on * N) + 1).forEach(([x, y], n) => (n ? q.lineTo(x, y) : q.moveTo(x, y))); if (on === 1) q.closePath(); };
+      q.save(); q.lineCap = q.lineJoin = "round";
+      // 테두리에서 위로 오르는 빛의 막(파랑 → 투명). 뾰족한 불길과 달리 고르게 일렁임
+      const up = (n) => U * (.34 + (move ? .1 * Math.sin(n / N * 18.85 - now / 520) : 0)); if (!both) for (let n = 0; n < Math.floor(on * N); n++) { const [x1, y1] = ring[n], [x2, y2] = ring[n + 1], h1 = up(n), h2 = up(n + 1), gr = q.createLinearGradient(0, y1, 0, y1 - U * .44); gr.addColorStop(0, "#3f95ffd9"); gr.addColorStop(.45, "#7cc0ff66"); gr.addColorStop(1, "#bfe2ff00"); q.fillStyle = gr; q.beginPath(); q.moveTo(x1, y1); q.lineTo(x2, y2); q.lineTo(x2, y2 - h2); q.lineTo(x1, y1 - h1); q.fill(); }
+      path();
+      [["#4d9bff", .55, both ? 0 : .16], ["#4d9bff", .34, both ? 0 : .3], ["#0f3fae", .19, 1], ["#2f86ff", .14, 1], ["#ffe08a", .055, 1]].forEach(([c, lw, o]) => { q.strokeStyle = c; q.globalAlpha = o; q.lineWidth = Math.max(lw < .05 ? 1 : 0, U * lw); q.stroke(); });
+      if (move && on === 1) for (let k = 0; k < 2; k++) { // 달리는 빛: 꼬리는 가늘고 흐리게, 머리는 희게
+        const u = now / 3600 + k / 2, M = 16; for (let n = 0; n < M; n++) { const v = (n + 1) / M, p = spot(u - (1 - n / M) * .17), p2 = spot(u - (1 - v) * .17); q.globalAlpha = v * v; q.strokeStyle = v > .8 ? "#fffbe6" : "#ffc93c"; q.lineWidth = U * (.05 + .11 * v); q.beginPath(); q.moveTo(...p); q.lineTo(...p2); q.stroke(); }
+        beam(q, ...spot(u), U * .42, 1);
+      }
+      q.restore();
+    }
+    function beam(q, x, y, s, al) { const gr = q.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, "#fffdf0"); gr.addColorStop(.25, "#ffe58acc"); gr.addColorStop(1, "#ffb52a00"); q.globalAlpha = al; q.fillStyle = gr; q.fillRect(x - s, y - s, s * 2, s * 2); }
+    // 개최: 올림픽 경기장에서 금빛이 날아와 닿으면 테두리가 한 바퀴 켜짐. olyHold() → 화면이 다가간 뒤 relay()
+    const olyHold = () => { olyHeld = true; ask(); };
+    async function relay(to) {
+      const c = T.find((t) => P.get(t.id).type === "olympics"), [x0, y0] = pt(...c.c), [x, y] = pt(...T[to].c);
+      push(620 / speed, (q, u) => { const v0 = ease(u); for (let k = 7; k >= 0; k--) { const v = Math.max(0, v0 - k * .03); beam(q, x0 + (x - x0) * v, y0 + (y - y0) * v - Math.sin(v * Math.PI) * U * 1.8, U * (.7 - k * .06), (1 - k / 8) * .9); } q.globalAlpha = 1; });
+      await tween(620, () => {}); litO[to] = performance.now(); olyHeld = false; burst(x, y, "#ffd54a", 18); ask();
+    }
+    // 컬러 독점의 노란 테두리. 인기 여행지 · 올림픽과 겹치면 그 안쪽(이름 띠를 뺀 바닥)으로 들여 모두 보이게
+    function crown(q, t, now) { const deep = hotAt(t.i) || olyAt(t.i), e = deep ? .2 : .03, lo = -DEEP / 2 + (deep ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, lo, DEEP / 2 - e); q.stroke(); q.restore(); }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
 
     /* ---------- 매 장면 ---------- */
-    function torch(q, x, y, now) { q.fillStyle = "#d9a531"; q.beginPath(); q.moveTo(x - U * .07, y); q.lineTo(x + U * .07, y); q.lineTo(x + U * .025, y + U * .3); q.lineTo(x - U * .025, y + U * .3); q.fill(); for (const [c, s, d] of [["#ff7a1f", 1, 0], ["#ffd23e", .6, 90]]) { const f = 1 + .12 * Math.sin((now + d) / 90); q.fillStyle = c; q.beginPath(); q.moveTo(x, y - U * .34 * s * f); q.quadraticCurveTo(x + U * .16 * s, y - U * .08, x, y); q.quadraticCurveTo(x - U * .16 * s, y - U * .08, x, y - U * .34 * s * f); q.fill(); } }
     function flag(q, x, y, col, now) { q.strokeStyle = "#7b6a4c"; q.lineWidth = Math.max(1, U * .03); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - U * .52); q.stroke(); const w = U * .3, h = U * .19, s = Math.sin(now / 300 + x) * U * .025; q.fillStyle = col; q.beginPath(); q.moveTo(x, y - U * .52); q.quadraticCurveTo(x + w * .5, y - U * .52 - s, x + w, y - U * .52 + s + h * .2); q.lineTo(x + w * .8, y - U * .52 + h * .6); q.lineTo(x + w, y - U * .52 + h + s); q.quadraticCurveTo(x + w * .5, y - U * .52 + h - s, x, y - U * .52 + h); q.fill(); q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = .8; q.stroke(); }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
@@ -179,8 +203,6 @@
       }
       if (!shown(t)) {
         if (o) { const u = pulse[t.i] ? Math.min(1, (now - pulse[t.i]) / 520) : 1, d = u < 1 ? Math.pow(1 - u, 2) * 1.6 : 0; if (u >= 1) delete pulse[t.i]; stand(q, bld(t.id, lv, o.o), ...bldAt(t), BSPAN[lv], { z: d, anchor: A.BUILD_ANCHOR }); }
-        if (view && view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (o && G.monopoly(view, t.i)) crown(q, t, now);
         return;
       }
       if (lv === 4) { const r = U * .62; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = "#e8b93c"; q.lineWidth = U * .06; q.shadowColor = "#ffd65a"; q.shadowBlur = (8 + 5 * Math.sin(now / 500)) * dpr; q.beginPath(); q.arc(0, 0, r, 0, 7); q.stroke(); q.restore(); }
@@ -189,10 +211,6 @@
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } const fu = falling && falling.t === t ? (now - falling.t0) / falling.ms : 1; stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx, sy, z: fu < 1 ? 7 * (1 - Math.max(0, fu) * Math.max(0, fu)) : 0 }); }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
       if (o) flag(q, ...pt(...at(t, -t.w / 2 + .17, -.34)), A.SEATS[o.o].color, now);
-      if (view) {
-        if (view.oly.some((v) => v.t === t.i)) torch(q, px - U * .34, py - U * .72, now);
-        if (o && G.monopoly(view, t.i)) crown(q, t, now);
-      }
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
@@ -285,7 +303,7 @@
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
       });
       if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
-      links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now));
+      links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
       T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).forEach((e) => drawMini(g, e[1], now));
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
@@ -322,7 +340,7 @@
     }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
     function setView(s) {
-      hotHeld = null;
+      hotHeld = null; olyHeld = false;
       const old = tokens; view = s; deckN = deckOf(s); tokens = s.players.map((p) => ({ x: 0, y: 0, at: p.pos, hide: !p.alive }));
       tokens.forEach((v, k) => { const d = T[v.at].d, o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } face(v, d[0], d[1]); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
     }
@@ -450,7 +468,7 @@
     function hit(x, y) { const u = (x - cx) / (K * U), v = (y - cy) / (K * SY * U), X = (u + v) / 2, Y = (u - v) / 2; for (const t of T) { const dx = X - t.c[0], dy = Y - t.c[1], al = dx * t.d[0] + dy * t.d[1], aw = dx * t.a[0] + dy * t.a[1]; if (Math.abs(al) <= t.w / 2 && Math.abs(aw) <= DEEP / 2) return t.i; } return -1; }
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 ? "pointer" : ""; ask(); } });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
+    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, landmark, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, tokenXY,
       pop(i) { pulse[i] = performance.now(); dirty = true; ask(); }, pick(a) { picks = a; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
