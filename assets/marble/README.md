@@ -8,7 +8,7 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
-| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · 레벨업 · HOT CITY 화면 |
+| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · HOT CITY 화면 |
 | `macau-fx.js` | 마카오 연출(canvas): 던지는 주사위(정해진 눈에서 거꾸로 셈) · 쌓이는 원화 뭉치 · 불꽃 |
 | `macau.js` · `css/macau.css` | 마카오 홀짝: 결과는 엔진의 `lit`(0 홀 · 1 짝), 주사위 눈은 경기 id + 기록 번호로 정해 모든 화면에서 같음 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
@@ -18,7 +18,8 @@
 | `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
-| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 선공 대결 · 경기 기록 |
+| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 경기 기록 |
+| `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
@@ -44,6 +45,7 @@
 - **비행기**: `scene.fly` — 말이 선 칸에서 타고 이륙 → 비행 장면(`js/flight.js` · `css/flight.css`, 영상 없이 그림 + 움직임, 누르면 넘어감, 연출을 끄면 판 위로만) → 도착 칸에 착륙. START 를 지나는 비행은 고르는 길 · 장면 · 판 모두 START 를 거치고, 월급은 START 위에서 받음(`path` · `onStart`, app.js 의 `early` = 이미 보여 준 월급). 그림은 사용자가 만든 `effects/plane.webp`(앞모습, 오른쪽 아래로) · `plane-back.webp`(뒷모습, 오른쪽 위로) 두 장이고 왼쪽은 뒤집어 씀. 굽는 도구 `scripts/marble/planeart.py`, 몸통 가운데 자리는 `assets.js` 의 `PLANE_AT`.
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(팀전이면 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
+- **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.
 - **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
 - **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
 - **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).

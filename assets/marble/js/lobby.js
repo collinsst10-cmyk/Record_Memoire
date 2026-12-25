@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 온라인 대기실 화면과 경기 중 알림 띠. 판정은 모두 서버(functions/marble/room.js), 여기는 보여 주고 보내기만
- *   draw(o, 방, 접속) 대기실 · live(o, 방) 경기 중 띠(대신 두는 중 · 그만두기 묻기 · 방장 이어받기) · wait(o, 방 번호, 그만) 방장이 받아 주기를 기다림 · duel(...) 선공 대결
+ *   draw(o, 방, 접속) 대기실 · live(o, 방) 경기 중 띠(대신 두는 중 · 그만두기 묻기 · 방장 이어받기) · wait(o, 방 번호, 그만) 방장이 받아 주기를 기다림
  *   o = { net, show, home, send(보낼 것), toast, exit, char(캐릭터 고르기), name(자리) }
  */
 (function (root) {
@@ -59,19 +59,5 @@
     strip.querySelectorAll("[data-l]").forEach((b) => { b.onclick = () => { b.disabled = true; o.send(b.dataset.l === "back" ? { op: "back" } : { op: "stop", yes: b.dataset.l === "yes" }).finally(() => { b.disabled = false; }); }; });
   }
 
-  /* ---------- 선공 대결: 서버가 정한 눈을 순서대로 보여 줌 ---------- */
-  const PIP = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  const die = (n) => `<i class="dd">${Array.from({ length: 9 }, (_, i) => `<u${PIP[n].includes(i) ? ' class="on"' : ""}></u>`).join("")}</i>`;
-  async function duel(s, e, sleep, snd) {
-    const b = document.createElement("div"), n = s.players.length, box = (k) => b.querySelector(`[data-s="${k}"]`), cut = e.rolls.slice(0, 3); // 같은 합이 길게 이어지면 세 번까지만 보여 줌
-    b.className = "duel"; b.innerHTML = `<h2>선공 정하기</h2><div>${s.players.map((p, k) => `<section data-s="${k}" style="--c:${color(k)}">${face(k, p.char)}<b>${esc(p.name)}</b>${s.opt.team ? TU.badge(p.team) : ""}<p></p><em class="sm"></em></section>`).join("")}</div>`; b.style.setProperty("--n", n); document.body.append(b); await sleep(450);
-    for (const [i, r] of cut.entries()) {
-      const ks = Object.keys(r).map(Number); if (i) { b.querySelector("h2").textContent = "같은 합끼리 한 번 더"; s.players.forEach((_, k) => box(k).classList.toggle("is-dim", !ks.includes(k))); await sleep(500); }
-      ks.forEach((k) => { const x = box(k); x.querySelector("p").innerHTML = die(r[k][0]) + die(r[k][1]); x.querySelector(".sm").textContent = ""; x.classList.remove("is-roll"); void x.offsetWidth; x.classList.add("is-roll"); }); snd("dice", .7); await sleep(620);
-      ks.forEach((k) => { box(k).querySelector(".sm").textContent = r[k][0] + r[k][1]; }); await sleep(650);
-    }
-    b.querySelector("h2").textContent = s.players[e.order[0]].name + " 먼저 출발!"; s.players.forEach((_, k) => box(k).classList.remove("is-dim"));
-    e.order.forEach((k, i) => { const x = box(k); x.classList.toggle("is-first", !i); x.insertAdjacentHTML("beforeend", `<strong>${i + 1}</strong>`); }); snd("good", .5); await sleep(1500); b.classList.add("is-out"); setTimeout(() => b.remove(), 260);
-  }
-  CM.lobby = { draw, wait, live, duel, invite };
+  CM.lobby = { draw, wait, live, invite };
 })(globalThis);

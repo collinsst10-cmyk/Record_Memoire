@@ -20,7 +20,6 @@
 /* 승리 화면의 순위 줄 */
 .end__r div em.tm { flex: none; display: inline-block; width: auto; height: auto; margin: 0 0 0 .5em; padding: .1em .7em .14em; font-size: max(11.5px, .8em); line-height: 1.4; } #layer.is-end .end__r div em.tm--tb { background: var(--team-b); } #layer.is-end .end__r div em.tm--tr { background: var(--team-r); }
 .end__r u, .end__r u b { font-size: max(11px, .86em); }
-.duel h2 { margin-bottom: .35em; }
 #layer.is-end .end__r div { gap: .6em; } #layer.is-end .end__r div > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .end__r .end__n + span { min-width: 4.4em; margin-left: .4em; }
 .end__r .end__n, .end__r .end__n b { font-size: 12px; } .bk h2 { font-size: 18px; }
 #layer .deed .bs small, #layer .deed .bs em, #layer .deed .fx i { font-size: max(11px, .78em); }
