@@ -308,14 +308,19 @@
     /* ---------- 말 ---------- */
     // 말이 서는 자리. 혼자면 이름 띠를 뺀 바닥 한가운데, 건물 · 미니어처가 있으면 그 앞, 둘 이상이면 나눠 섬. [칸 방향, 안쪽 방향]
     const SPOT = { 1: [[0, 0]], 2: [[-.25, .06], [.25, -.06]], 3: [[-.27, .16], [.27, .16], [0, -.14]], 4: [[-.27, .2], [.27, .2], [-.27, -.16], [.27, -.16]] };
-    const CORNER = [[.8, -.07], [-.8, -.07], [.42, .02], [-.42, .02]]; // 모서리: 미니어처 양옆(화면 방향, 단위 U). 명패를 가리지 않는 높이
+    // 모서리(화면 방향, 단위 U): 혼자면 한가운데, 다른 말이 오면 같은 간격으로 나눠 섬(사용자 「혼자 있을때는 가운데 … 다른 말이 오면 적절하게 서로 위치 맞춰야」 2026-12-26). 받침이 명패를 가리지 않는 높이
+    const CORNER = { 1: [[0, 0]], 2: [[-.4, 0], [.4, 0]], 3: [[-.62, -.05], [.62, -.05], [0, .02]], 4: [[-.72, -.12], [.72, -.12], [-.25, .02], [.25, .02]] }, CSIZE = [1, 1, .94, .88, .84];
     const mates = (k, i) => tokens.filter((v, n) => n !== k && v.at === i && !v.hide).length + 1;
     function rest(k, i) {
       const t = T[i], n = mates(k, i), m = tokens.slice(0, k).filter((v) => v.at === i && !v.hide).length;
-      if (t.corner) { const [sx, sy] = CORNER[m % 4], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
+      if (t.corner) { const [sx, sy] = CORNER[Math.min(4, n)][m % 4] || [0, 0], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
       const s = SPOT[Math.min(4, n)][m % 4] || [0, 0], full = (view && view.own[i]) || (shown(t) && !FLAT[P.get(t.id).type]) || POPUP[P.get(t.id).type]; return at(t, s[0], s[1] + (full ? n > 2 ? .1 : .02 : .29));
     }
-    const snug = (v) => (T[v.at] && !T[v.at].corner && tokens.filter((x) => x.at === v.at && !x.hide).length > 1 ? .84 : 1); // 한 칸에 여럿이면 조금 작게
+    // 한 칸에 여럿이면 조금 작게. 누가 오가면 크기도 자리처럼 서서히 바뀜
+    function snug(v) {
+      const n = v.at == null ? 1 : tokens.filter((x) => x.at === v.at && !x.hide).length, to = n < 2 ? 1 : T[v.at].corner ? CSIZE[Math.min(4, n)] : .84;
+      if (v.size == null || still || Math.abs(to - v.size) < .004) return v.size = to; ask(); return v.size += (to - v.size) * .2;
+    }
     // 누가 오고 가거나 건물이 서면, 서 있는 말들이 알맞은 자리로 살짝 비켜섬
     function settle() {
       tokens.forEach((v, k) => { if (v.moving || v.hide || v.at == null) return; const [x1, y1] = rest(k, v.at), x0 = v.x, y0 = v.y, to = x1 + "," + y1; if (v.to === to || Math.abs(x1 - x0) + Math.abs(y1 - y0) < .01) return; v.to = to; tween(240, (u) => { if (v.moving || v.to !== to) return; const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; if (u >= 1) v.to = null; }); });
