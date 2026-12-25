@@ -60,8 +60,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 2.9 : lv === 4 ? 1.95 : 1.7); // 받침이 이름 띠를 뺀 아이보리 면 안에 들어오는 크기(사용자 「이름 때문에 미니어처가 가린다」 2026-12-26) — 키우면 이름 띠에 잘림
-    const miniAt = (t) => (t.corner ? at(t, 0, .12) : at(t, 0, .36));
+    const miniSpan = (t, lv) => A.mini(t.id).scale * (t.corner ? 3.0 : lv === 4 ? 1.95 : 1.7); // 받침이 이름 띠를 뺀 아이보리 면 안에 들어오는 크기(사용자 「이름 때문에 미니어처가 가린다」 2026-12-26) — 키우면 이름 띠에 잘림
+    const miniAt = (t) => (t.corner ? at(t, 0, 0) : at(t, 0, .36));
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["%", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, rise = {};
@@ -103,11 +103,17 @@
     const BAND = .58, NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; // 판 위에서만 쓰는 짧은 이름
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
+    // 모서리 칸 이름: 칸 아래쪽 꼭짓점 가까이에 정면을 보는 작은 명패(남색 + 얇은 금색 선, 네 칸 모두 같은 크기). 말 · 미니어처 위에 그림
+    function plaques(q) {
+      T.forEach((t) => { if (!t.corner) return; const s = NAME[t.id] || P.get(t.id).name, [x, y0] = pt(t.c[0], t.c[1]), y = y0 + U * .36, w = U * 1.5, h = U * .42, gr = q.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+        gr.addColorStop(0, "#234a80"); gr.addColorStop(1, "#0f2546"); q.save(); q.shadowColor = "rgba(10,28,58,.45)"; q.shadowBlur = U * .12; q.shadowOffsetX = U * .03; q.shadowOffsetY = U * .06; q.fillStyle = gr; pill(q, x, y, w, h); q.fill(); q.restore();
+        q.strokeStyle = "#d9b15a"; q.lineWidth = Math.max(1, U * .028); pill(q, x, y, w, h); q.stroke(); q.fillStyle = "#fff8e8"; q.font = font(U * .27, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(s, x, y + U * .015, w - U * .3); });
+    }
     function label(q, t) {
       const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name, n = [...s].length;
-        if (t.corner) plane(q, t, 0, -e + .27, (q) => { q.fillStyle = "#1f3f73"; q.fillRect(-DEEP * 50 + 3.5, -27, DEEP * 100 - 7, 54); ink(q, s, 1, 39); });
+        if (t.corner) return; // 모서리 네 칸은 비스듬한 띠 대신 똑바로 선 명패(plaques) — 사용자 「글자 부분 너무 어색」 2026-12-26
         else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
@@ -195,6 +201,26 @@
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
+    // 판 가운데 그림(시안): map = 판 그림의 세계지도 그대로, compass = 깊은 바다 + 금빛 나침반, emblem = 남색 판 + 금빛 로고, calm = 지도를 가라앉힘
+    let midKind = "map"; try { midKind = new URLSearchParams(location.search).get("mid") || localStorage.getItem("cm.mid") || "map"; } catch (e) {}
+    function middle(q) {
+      if (midKind === "map") return; const R = (H - DEEP - .12) * Math.SQRT2, dia = (r) => { q.beginPath(); q.moveTo(-r, 0); q.lineTo(0, -r); q.lineTo(r, 0); q.lineTo(0, r); q.closePath(); };
+      q.save(); q.transform(U, 0, 0, SY * U, cx, cy); // 판 바닥 평면(가로세로는 화면 방향 그대로)
+      if (midKind === "calm") { dia(R); q.fillStyle = "rgba(15,48,96,.5)"; q.fill(); q.restore(); return; }
+      const gr = q.createRadialGradient(0, -R * .2, R * .1, 0, 0, R); if (midKind === "emblem") { gr.addColorStop(0, "#2a5490"); gr.addColorStop(1, "#0f2546"); } else { gr.addColorStop(0, "#3fa6d8"); gr.addColorStop(.55, "#1f78b8"); gr.addColorStop(1, "#125a98"); }
+      dia(R); q.fillStyle = gr; q.fill(); q.lineJoin = "round"; q.strokeStyle = "#d9b15a"; q.lineWidth = .05; dia(R - .28); q.stroke(); q.lineWidth = .02; q.globalAlpha = .7; dia(R - .42); q.stroke(); q.globalAlpha = 1;
+      if (midKind === "compass") {
+        const r = 3.1; q.strokeStyle = "#f3d98c"; [[r, .05, .9], [r * .86, .02, .6], [r * .5, .02, .5]].forEach(([a, w, al]) => { q.globalAlpha = al; q.lineWidth = w; q.beginPath(); q.arc(0, 0, a, 0, 7); q.stroke(); });
+        q.globalAlpha = .55; q.lineWidth = .025; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r0 = i % 4 ? r * .92 : r * .86; q.beginPath(); q.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); q.lineTo(Math.cos(a) * r, Math.sin(a) * r); q.stroke(); } q.globalAlpha = 1;
+        const star = (len, wd, rot, c1, c2) => { for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2, ax = Math.cos(a), ay = Math.sin(a), bx = Math.cos(a + Math.PI / 4) * wd, by = Math.sin(a + Math.PI / 4) * wd, dx = Math.cos(a - Math.PI / 4) * wd, dy = Math.sin(a - Math.PI / 4) * wd; q.fillStyle = c1; q.beginPath(); q.moveTo(0, 0); q.lineTo(bx, by); q.lineTo(ax * len, ay * len); q.closePath(); q.fill(); q.fillStyle = c2; q.beginPath(); q.moveTo(0, 0); q.lineTo(dx, dy); q.lineTo(ax * len, ay * len); q.closePath(); q.fill(); } };
+        star(r * .62, .36, Math.PI / 4, "#e9c46a", "#b98a2e"); star(r * .98, .5, 0, "#fff3c4", "#d9a93a"); q.fillStyle = "#0f2546"; q.beginPath(); q.arc(0, 0, .2, 0, 7); q.fill(); q.fillStyle = "#f3d98c"; q.beginPath(); q.arc(0, 0, .1, 0, 7); q.fill();
+        q.fillStyle = "#fff3c4"; q.font = `700 .62px "Bebas Neue", "Do Hyeon", sans-serif`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillText("N", 0, -r - .5);
+      } else {
+        q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#f3d98c"; q.font = `400 1.9px "Bebas Neue", "Do Hyeon", sans-serif`; q.fillText("CREW MARBLE", 0, .1, R * 1.25);
+        q.font = `400 .5px "Bebas Neue", "Do Hyeon", sans-serif`; q.globalAlpha = .8; q.fillText("W O R L D   T O U R", 0, -1.35); q.globalAlpha = 1; q.strokeStyle = "#d9b15a"; q.lineWidth = .04; [[-1, 1.25], [1, 1.25]].forEach(([sx, y]) => { q.beginPath(); q.moveTo(sx * .5, y); q.lineTo(sx * 3, y); q.stroke(); }); q.beginPath(); q.arc(0, 1.25, .12, 0, 7); q.fill();
+      }
+      q.restore();
+    }
     function sea(q, now) {
       if (calm()) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       for (let i = 0; i < 3; i++) { const u = ((now / 46000 + i / 3) % 1) * 2.6 - 1.3, [x, y] = pt(u * INNER * 1.2, (seeded(i, 5) - .5) * INNER * 1.3 - u * INNER * .4), r = U * (2.1 + i * .5), gr = q.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(16,52,104,.17)"); gr.addColorStop(1, "rgba(16,52,104,0)"); q.fillStyle = gr; q.save(); q.translate(x, y); q.scale(1, .5); q.translate(-x, -y); q.fillRect(x - r, y - r, r * 2, r * 2); q.restore(); }
@@ -225,7 +251,7 @@
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
-      sea(g, now); if (view && view.phase !== "end") drawDeck(g);
+      middle(g); sea(g, now); if (view && view.phase !== "end") drawDeck(g);
       Object.keys(pressed).forEach((i) => drawPress(g, T[i], now)); if (falling) drawFall(g, now, 0);
       if (picks) T.forEach((t) => { // 고를 수 있는 칸은 환하게, 나머지는 어둡게
         const on = picks.includes(t.i); g.save(); quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.fillStyle = on ? (t.i === hover ? "#ffb91f" : "#ffe27a") : "#16304f"; g.globalAlpha = on ? (t.i === hover ? .9 : .5 + .25 * Math.sin(now / 260)) : .42; g.fill(); if (on) { g.globalAlpha = 1; g.strokeStyle = "#f0a51c"; g.lineWidth = Math.max(2, U * .05); g.stroke(); } g.restore();
@@ -236,6 +262,7 @@
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tags, 0, 0); g.restore();
       if (picks && picks.length <= 12) picks.forEach((i) => { const [x, y] = pt(...miniAt(T[i])), yy = y - U * (1.5 + .12 * Math.sin(now / 200 + i)); g.fillStyle = "#ffcf33"; g.strokeStyle = "#7a4d00"; g.lineWidth = 2; g.lineJoin = "round"; g.beginPath(); g.moveTo(x - U * .24, yy - U * .3); g.lineTo(x + U * .24, yy - U * .3); g.lineTo(x, yy); g.closePath(); g.stroke(); g.fill(); });
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => drawToken(g, e[1], now)); // 말은 늘 위에(찾기 쉽게)
+      plaques(g);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (planeAt) { const s = planeAt.s * U, p = pre("plane", s); if (p) { g.save(); g.translate(planeAt.x, planeAt.y); if (planeAt.flip) g.scale(-1, 1); g.rotate(planeAt.r || 0); g.drawImage(p, -s / 2, -s / 2, s, s); g.restore(); } }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
