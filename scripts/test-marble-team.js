@@ -19,6 +19,10 @@ ok("팀원 땅은 무료 · 인수 불가 · 방문 수도 안 오름", () => {
   let s = game(); put(s, 2, "paris", 2); s = at(s, "paris"); A.deepEqual(cash(s), [1500, 1500, 1500, 1500]); A.equal(s.turn, 1); A.equal(s.pend, null); A.equal(has(s, "friend").length, 1);
   s = game(); put(s, 2, "ryokan"); s = at(s, "ryokan"); A.ok(!s.visits[B.at.ryokan]); s = at(s, "ryokan"); A.equal(s.players[1].cash, 1350); A.equal(s.visits[B.at.ryokan], 1);
 });
+ok("정전 · 황사: 팀원이 방문하면 쓰지 않고, 상대가 방문할 때 쓰임", () => {
+  let s = game(), t = B.at.berlin; put(s, 2, "berlin", 1); s.cuts = [{ id: "blackout", tiles: [t], off: 1, once: true, until: 0 }];
+  s = at(s, "berlin"); A.equal(s.cuts.length, 1); A.equal(s.turn, 1); s = at(s, "berlin"); if (s.pend && s.pend.k === "toll") s = go(s, { k: "toll" }); A.equal(s.cuts.length, 0); A.equal(s.players[1].cash, 1500);
+});
 ok("공동 컬러 독점: 두 사람 도시를 합쳐 그룹 전체 통행료 2배, 상대가 섞이면 아님", () => {
   const s = game(); put(s, 0, "osaka"); put(s, 0, "singapore"); const a = G.toll(s, B.at.osaka); put(s, 2, "kyoto"); grp("a2").forEach((id) => A.ok(G.monopoly(s, B.at[id]))); A.equal(G.toll(s, B.at.osaka), a * 2); A.equal(G.toll(s, B.at.kyoto), 64);
   put(s, 1, "kyoto"); A.ok(!G.monopoly(s, B.at.osaka)); A.equal(G.toll(s, B.at.osaka), a);
