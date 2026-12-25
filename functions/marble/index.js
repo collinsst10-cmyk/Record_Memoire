@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE 판정 서버 — callable `marble` 한 번 = Realtime Database 트랜잭션 한 번 (캐피탈 딜과 같은 방식 · 데이터는 marble/ 아래에만)
- * build({ url, rooms }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md)
+ * build({ url, rooms, voice }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md), voice 선생님이 정하기 전의 팀 음성 처음 값(off | pick | all, 없으면 off)
  * 사람 구분은 Firebase 로그인 uid(이름 · 이메일을 저장하지 않음). 방은 하루가 지나면 새 방을 만들 때 지움
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -15,6 +15,7 @@ const err = (e) => { if (!e.code) console.error("marble 판정 오류", e); retu
 const seed = () => crypto.randomBytes(4).readUInt32BE(0);
 
 const LIVE = { lobby: 20 * 60000, play: 40 * 60000, end: 5 * 60000 }; // 방을 「쓰는 중」으로 보는 시간(마지막으로 바뀐 뒤)
+const VOICE = ["let", "swap", "set", "again", "start"]; // 팀 음성을 새로 허락할 수 있는 요청(그 밖에는 있던 허락이 줄기만 함)
 const no = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
 
 async function sweep(db, now) { // 오래된 방 치우기(새 방을 만들 때 최대 20개)
@@ -50,7 +51,7 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
   const uid = req.auth && req.auth.uid; if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요해요.");
   const p = Object.assign({}, req.data), db = env.url ? getDatabaseWithUrl(env.url) : getDatabase(); delete p.gone;
   try {
-    if (/^t\./.test(p.op)) return Object.assign({ ok: true, now: Date.now() }, await Voice.teacher(db, uid, p, Date.now())); // 선생님 화면(teacher.html)
+    if (/^t\./.test(p.op)) return Object.assign({ ok: true, now: Date.now() }, await Voice.teacher(db, uid, p, Date.now(), env.voice)); // 선생님 화면(teacher.html)
     if (p.op === "create") {
       const now = Date.now(); await sweep(db, now); const mine = await room4(db, uid, now, env.rooms || +process.env.MARBLE_ROOMS || 1); if (mine) return { ok: true, code: mine, now: Date.now() };
       for (let i = 0; i < 5; i++) {
@@ -63,8 +64,8 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
     if (p.op === "report") { await Voice.sendReport(db, uid, { code, why: p.why }, Date.now()); return { ok: true, code, now: Date.now() }; }
     if (p.op === "claim") { const [on, j] = await Promise.all([db.ref("marble/on/" + code).get(), db.ref(`marble/rooms/${code}/j`).get()]); p.gone = j.exists() && !(on.val() || {})[JSON.parse(j.val()).host]; }
     if (p.op === "start") { const c = db.ref("marble/cfg/" + Pack.ver); if (!(await c.get()).exists()) await c.set(Pack.base); } // 이 경기의 숫자를 남겨 둠(배포가 바뀌어도 끝까지)
-    const policy = p.op === "start" ? await Voice.readPolicy(db) : null, o = await run(db, code, uid, p, seed(), policy);
-    await Voice.drop(db, code, o.lost); if (policy) await Voice.settle(db, code, policy);
+    const policy = VOICE.includes(p.op) ? await Voice.readPolicy(db, env.voice) : null, o = await run(db, code, uid, p, seed(), policy);
+    await Voice.drop(db, code, o.lost); if (policy) await Voice.settle(db, code, policy, env.voice);
     return Object.assign({ ok: true, code, rev: o.room ? o.room.rev : 0, now: Date.now() }, o.wait ? { wait: true } : {}); // 새 판은 구독으로 받음(두 번 내려받지 않게)
   } catch (e) { throw err(e); }
 });

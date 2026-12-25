@@ -42,7 +42,7 @@ const seatOf = (r, uid) => r.seats.findIndex((x) => x && x.uid === uid);
 /**
  * @param node 지금 방(없으면 null) @param uid 로그인한 사람 @param p { op, code, name, opt, m, rev, cid } @param seed 32비트 씨앗
  * @returns { node: 새 방(null 이면 지움 · undefined 면 바뀐 것 없음), room, lost: 음성 허락이 사라진 [팀, uid], score: 방금 끝난 경기의 기록 }
- * @param policy 음성 설정(게임을 시작할 때만 넘김, voice.js)
+ * @param policy 음성 설정(사람 · 편이 바뀔 때와 시작할 때만 넘김, voice.js)
  */
 function handle(node, uid, p, now, seed, policy) { const o = judge(node, uid, p, now, seed); return o.node === undefined ? o : Object.assign(o, Voice.attach(node, o.node, policy)); }
 function judge(node, uid, p, now, seed) {

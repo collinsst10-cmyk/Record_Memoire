@@ -1,9 +1,10 @@
 /* CREW MARBLE 팀 음성 — 사람 판 옆 표시(.vc) · 음성 창(#vp) */
-.pl .vc { --v: #8794a6; position: absolute; z-index: 4; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: var(--v); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 3px 7px #0c223f66; }
+.pl .vc, .vc-at .vc { --v: #8794a6; position: absolute; z-index: 4; width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; pointer-events: auto; background: var(--v); color: #fff; box-shadow: 0 0 0 2.5px #fff, 0 3px 7px #0c223f66; }
 .vc::before { content: ""; position: absolute; border-radius: 50%; } /* 누르는 넓이 48px, 화면 안쪽으로 넓힘 */
 /* 초상화의 바깥쪽 모서리: 아래 자리는 아래, 위 자리는 위(차례 · 상태 이름표와 겹치지 않는 곳) */
 .pl--bl .vc, .pl--tl .vc { left: -5px; } .pl--br .vc, .pl--tr .vc { right: -5px; } .pl--bl .vc, .pl--br .vc { bottom: -5px; } .pl--tl .vc { top: -5px; } .pl--tr .vc { top: 7px; } /* 오른쪽 위는 설정 단추와 떨어지게 */
 .pl--bl .vc::before { inset: -14px -14px -2px -2px; } .pl--br .vc::before { inset: -14px -2px -2px -14px; } .pl--tl .vc::before { inset: -2px -14px -14px -2px; } .pl--tr .vc::before { inset: -2px -2px -14px -14px; }
+.vc-at .vc { left: -8px; bottom: -8px; width: 30px; height: 30px; } .vc-at .vc::before { inset: -16px -16px -2px -2px; } .vc-at .vc svg { width: 18px; } /* 대기실: 얼굴 바깥쪽 아래 모서리 */
 .vc svg { position: relative; width: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .vc.is-on { --v: #23844f; } .vc.is-hear { --v: #3a7fc0; } .vc.is-mute { --v: #5d6472; } .vc.is-cut { --v: #c4452f; } .vc.is-busy { --v: #b97f14; }
 .vc__w { display: none; gap: 2.5px; align-items: center; height: 17px; position: relative; } .vc__w i { width: 3.5px; height: 100%; border-radius: 3px; background: #fff; animation: vcw .5s ease-in-out infinite alternate; } .vc__w i:nth-child(2) { animation-delay: -.3s; } .vc__w i:nth-child(3) { animation-delay: -.15s; }

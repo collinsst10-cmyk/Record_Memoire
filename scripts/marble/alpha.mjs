@@ -22,7 +22,7 @@ w("public/index.html", `<!doctype html><meta charset="utf-8"><meta name="robots"
 w("functions/index.js", `const { setGlobalOptions } = require("firebase-functions/v2");
 const { initializeApp } = require("firebase-admin/app");
 initializeApp(); setGlobalOptions({ region: "${REGION}", maxInstances: 2, memory: "256MiB" });
-exports.marbleAlpha = require("./marble/index.js").build({ url: "${url}", rooms: 1 });
+exports.marbleAlpha = require("./marble/index.js").build({ url: "${url}", rooms: 1, voice: "all" });
 `);
 
 // 규칙은 marble 부분만
