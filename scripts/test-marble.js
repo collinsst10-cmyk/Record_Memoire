@@ -24,6 +24,16 @@ ok("컬러 그룹 8개: 색 · 도시 · 토지 가격 합계(2026-12-26 지시�
   const m = {}; B.TILES.forEach((t) => { const p = P.PLACES[t.id]; if (p.type === "city") { const g = m[P.GROUPS[p.group].color] = m[P.GROUPS[p.group].color] || [[], 0]; g[0].push(p.name); g[1] += E.price[t.id]; } });
   A.deepEqual(m, { "#926443": [["상하이", "타이베이"], 220], "#55ACD8": [["오사카", "교토", "싱가포르"], 500], "#D66C9E": [["도쿄", "이스탄불"], 460], "#E99A43": [["아테네", "두바이", "시드니"], 840], "#D54A4A": [["프라하", "비엔나", "베를린"], 1020], "#D9BA38": [["로마", "바르셀로나", "암스테르담"], 1200], "#42966A": [["파리", "런던"], 950], "#405AB3": [["루체른", "산토리니", "뉴욕"], 1680] });
 });
+ok("컬러 그룹 이름 · 도시(최종 지시서 22절 표)와 독점 판정이 같은 자료", () => {
+  const T = { 갈색: ["shanghai", "taipei"], 하늘색: ["osaka", "kyoto", "singapore"], 분홍색: ["tokyo", "istanbul"], 주황색: ["athens", "dubai", "sydney"], 빨간색: ["prague", "vienna", "berlin"], 노란색: ["rome", "barcelona", "amsterdam"], 초록색: ["paris", "london"], 파란색: ["lucerne", "santorini", "new-york"] };
+  A.equal(Object.values(T).flat().length, 21); A.equal(B.TILES.filter((t) => P.PLACES[t.id].type === "city").length, 21);
+  Object.entries(T).forEach(([name, ids]) => {
+    ids.forEach((id) => A.equal(P.GROUPS[P.PLACES[id].group].name, name, id)); A.deepEqual(G.groupTiles(P.PLACES[ids[0]].group).map((t) => t.id).sort(), ids.slice().sort());
+    const s = game(), base = ids.map((id) => { s.own[B.at[id]] = { o: 0, lv: 0 }; return id; }); base.forEach((id) => A.ok(G.monopoly(s, B.at[id]), id)); // 다 가지면 독점
+    base.forEach((id) => { s.own[B.at[id]].o = 1; base.forEach((x) => A.ok(!G.monopoly(s, B.at[x]), x)); s.own[B.at[id]].o = 0; }); // 한 곳이라도 남의 것이면 아님
+  });
+  Object.values(P.PLACES).filter((p) => p.type !== "city" && p.group).forEach((p) => A.ok(!(P.GROUPS[p.group].name in T), p.name)); // 관광지는 따로
+});
 ok("바퀴별 월급 · 바퀴 수 · 해금이 한 번에, 시작할 때는 없음", () => {
   A.equal(game().players[0].cash, 1500);
   [300, 400, 600, 800, 1000, 1000].forEach((amt, k) => { let s = game(); s.players[0].laps = k; s.players[0].pos = 38; s = go(s, { k: "roll" }, dice(1, 2)); A.equal(s.players[0].cash, 1500 + amt); A.equal(s.log.filter((e) => e.k === "salary").length, 1); A.equal(G.lapOf(s, 0), k + 2); A.equal(s.log.filter((e) => e.k === "unlock").length, k < 3 ? 1 : 0); });
