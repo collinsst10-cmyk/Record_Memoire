@@ -100,6 +100,7 @@
   }
   const clock = () => (CM.app && CM.app.net ? CM.app.net.now() : Date.now());
   function state(s) { // 처음에는 WORLD TOUR → 중반부터 COMPETITION → 승부 직전 · 파산 위기 · 마지막 1분에 FINAL MOMENT
+    if (!s || s.phase === "end") forced = null; // 판이 끝나거나 나가면 붙잡아 둔 음악을 놓음(승리 임박 알림이 켜진 채 끝날 수 있음)
     if (!s) { game = null; late = false; tight = 0; want = "tour"; return tune(); }
     if (game !== s.id) { game = s.id; late = false; tight = 0; } if (s.phase === "end") { want = null; return tune(); }
     const left = s.limit ? s.limit - clock() : Infinity, all = (CM.economy.modes[s.opt && s.opt.mode] || 0) * 60000, sold = Object.keys(s.own).length;
