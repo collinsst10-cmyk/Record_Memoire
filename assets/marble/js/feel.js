@@ -28,9 +28,9 @@
     }
   }).observe(layer, { attributes: true, attributeFilter: ["hidden"], childList: true });
 
-  // 첫 화면 ↔ 게임판: 가운데에서 열리는 하늘
-  const hud = D.getElementById("hud"); let first = true;
-  if (hud && !calm) new MutationObserver(() => { if (first) { first = false; if (hud.hidden) return; } if (!hud.hidden) { hud.classList.add("is-in"); setTimeout(() => hud.classList.remove("is-in"), 900); } const w = D.createElement("div"); w.className = "wipe"; D.body.append(w); setTimeout(() => w.remove(), 720); }).observe(hud, { attributes: true, attributeFilter: ["hidden"] });
+  // 게임판이 나타날 때 현황판이 차례로 들어옴(화면을 덮는 구름은 js/stage.js)
+  const hud = D.getElementById("hud");
+  if (hud && !calm) new MutationObserver(() => { if (!hud.hidden) { hud.classList.add("is-in"); setTimeout(() => hud.classList.remove("is-in"), 1300); } }).observe(hud, { attributes: true, attributeFilter: ["hidden"] });
 
   /* 확대했을 때만 보이는 「전체 보기」 단추(scene.js 의 두 손가락 확대) */
   { const cv = document.getElementById("board"), hud = document.getElementById("hud"); if (cv && hud) { const b = document.createElement("button"); b.id = "zreset"; b.className = "ib"; b.hidden = true; b.textContent = "전체 보기"; hud.append(b); b.onclick = () => cv.dispatchEvent(new CustomEvent("cm:reset")); cv.addEventListener("cm:zoom", (e) => { b.hidden = !(e.detail > 1.01); document.body.classList.toggle("is-zoom", e.detail > 1.01); }); } }

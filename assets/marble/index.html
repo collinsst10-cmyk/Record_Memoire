@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="css/tokens.css?v=1"><!-- 판 · 단추 · 창의 공통 재질 값 -->
 <link rel="stylesheet" href="css/marble.css?v=5">
+<link rel="preload" as="image" href="board/title.webp" media="(min-aspect-ratio: 8/5)"><link rel="preload" as="image" href="board/title-tall.webp" media="(max-aspect-ratio: 8/5)"><!-- 대표 그림부터 받음 -->
 </head>
 <body>
 <link rel="stylesheet" href="css/polish.css?v=8"><!-- 마감 층: marble.css 다음에 읽혀야 함 -->
@@ -19,14 +20,15 @@
 <link rel="stylesheet" href="css/rules.css?v=4">
 <link rel="stylesheet" href="css/sound.css?v=1">
 <link rel="stylesheet" href="css/holdings.css?v=2"><!-- 가진 부동산 카드 -->
-<link rel="stylesheet" href="css/crew.css?v=6">
-<link rel="stylesheet" href="css/team.css?v=2"><!-- 2대2 팀전 -->
-<link rel="stylesheet" href="css/feel.css?v=11"><!-- 손맛 층: 단추 누르는 느낌 · 창 전환 · 효과(js/feel.js) -->
+<link rel="stylesheet" href="css/crew.css?v=8">
+<link rel="stylesheet" href="css/team.css?v=4"><!-- 2대2 팀전 -->
+<link rel="stylesheet" href="css/feel.css?v=12"><!-- 손맛 층: 단추 누르는 느낌 · 창 전환 · 효과(js/feel.js) -->
 <link rel="stylesheet" href="css/voice.css?v=3">
 <link rel="stylesheet" href="css/lobby.css?v=2"><!-- 대기실 · 선공 대결 · 경기 기록 -->
 <link rel="stylesheet" href="css/clean.css?v=3"><!-- 라운드 · 설정 -->
 <link rel="stylesheet" href="css/plate.css?v=1"><!-- 플레이어 현황판(js/hud.js): 맨 마지막에 읽힘 -->
 <link rel="stylesheet" href="css/victory.css?v=1"><!-- 승리 화면: 시상대 + 순위표 -->
+<link rel="stylesheet" href="css/stage.css?v=1"><!-- 구름 전환 · 큰 순간 · 첫 로딩(js/stage.js) -->
 <link rel="stylesheet" href="css/text.css?v=1"><!-- 글자 크기 · 칸 넘침: 맨 마지막에 읽힘 -->
 <canvas id="board" aria-label="CREW MARBLE 게임판"></canvas>
 <div id="hud" hidden>
@@ -39,7 +41,7 @@
 <div id="say" aria-live="polite"></div>
 <div id="layer" hidden></div>
 <div id="cine" hidden></div>
-<div id="home"><div class="boot"><i></i><b>세계를 펼치는 중</b></div></div>
+<div id="home"><div class="boot" style="--p:.02"><h1 class="logo"><span>CREW</span><span>MARBLE</span></h1><div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>세계를 펼치는 중</b></div></div>
 <div id="turnme"><svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="48" rx="5"/><path d="M50 40a20 20 0 0 1-14 16M36 56l7-6m-7 6 8 3"/></svg><b>휴대폰을 가로로 돌려 주세요</b></div>
 <script src="../js/game-config.js"></script>
 <script src="js/board.js?v=1"></script>
@@ -58,14 +60,14 @@
 <script src="js/bot.js?v=6"></script>
 <script src="js/pack.js?v=1"></script>
 <script src="js/config.js?v=6"></script>
-<script src="js/assets.js?v=19"></script>
-<script src="js/scene.js?v=16"></script>
+<script src="js/assets.js?v=20"></script>
+<script src="js/scene.js?v=18"></script>
 <script src="js/net.js?v=10"></script>
 <script src="js/sound.js?v=4"></script>
 <script src="js/sound-ui.js?v=3"></script>
 <script src="js/cards.js?v=14"></script>
-<script src="js/crew-ui.js?v=5"></script>
-<script src="js/team-ui.js?v=1"></script>
+<script src="js/crew-ui.js?v=7"></script>
+<script src="js/team-ui.js?v=4"></script>
 <script src="js/rules-ui.js?v=6"></script>
 <script src="js/hud.js?v=2"></script>
 <script src="js/holdings.js?v=6"></script>
@@ -73,9 +75,10 @@
 <script src="js/lobby.js?v=2"></script>
 <script src="js/records.js?v=2"></script>
 <script src="js/buy.js?v=1"></script>
-<script src="js/app.js?v=22"></script>
-<script src="js/feel.js?v=10"></script>
+<script src="js/stage.js?v=1"></script>
+<script src="js/app.js?v=24"></script>
+<script src="js/feel.js?v=11"></script>
 <script src="js/alert.js?v=2"></script>
-<script src="js/result.js?v=4"></script>
+<script src="js/result.js?v=5"></script>
 </body>
 </html>

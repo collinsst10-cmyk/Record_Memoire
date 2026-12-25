@@ -27,10 +27,9 @@
 @keyframes rise { from { opacity: 0; translate: 0 10px; } }
 
 /* 3) 화면 전환: 첫 화면 ↔ 게임판 */
-#home:not([hidden]) > * { animation: homein .45s cubic-bezier(.2, .9, .3, 1) both; } @keyframes homein { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+#home:not([hidden]) > :not(.boot) { animation: homein .45s cubic-bezier(.2, .9, .3, 1) both; } @keyframes homein { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 
 #hud.is-in #top { animation: rise .4s .2s both; }
-.wipe { position: fixed; inset: 0; z-index: 60; pointer-events: none; background: radial-gradient(circle at 50% 50%, #fff0 0, #fff0 var(--r, 0%), #fffdf2 calc(var(--r, 0%) + 12%), #bfe3fb 100%); animation: wipe .7s cubic-bezier(.5, 0, .2, 1) forwards; } @property --r { syntax: "<percentage>"; inherits: false; initial-value: 0%; } @keyframes wipe { from { --r: -12%; } to { --r: 120%; opacity: 1; } }
 
 /* 4) 작은 효과: 돈이 바뀌면 숫자가 튐 · 주사위 합 · 띠 · 굴리기 단추 등장 */
 
@@ -38,7 +37,7 @@
 #mid .sum { animation: sumin .42s cubic-bezier(.2, 1.9, .4, 1) both; } @keyframes sumin { from { opacity: 0; scale: 2.2; } }
 .ban { animation: banin .36s cubic-bezier(.2, 1.3, .4, 1) both; } @keyframes banin { from { opacity: 0; clip-path: inset(0 50%); letter-spacing: .3em; } to { clip-path: inset(0 0); } }
 #bar:not([hidden]) { animation: rise .3s both; }
-@media (prefers-reduced-motion: reduce) { .rip, .wipe, .bt--go::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rip, .bt--go::after { display: none; } }
 
 /* 5) VICTORY ALERT(js/alert.js): 위 가운데 작은 알림 + 새로 생긴 순간의 큰 띠 */
 #valert { position: absolute; left: 50%; top: calc(var(--st) + 10px); translate: -50% 0; display: grid; gap: 4px; justify-items: center; pointer-events: none; }
