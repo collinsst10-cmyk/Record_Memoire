@@ -42,9 +42,6 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 #layer.is-end::before { content: ""; position: absolute; left: 50%; top: 30%; width: 240vmax; height: 240vmax; margin: -120vmax; background: repeating-conic-gradient(#ffe9a81f 0 7deg, #0000 7deg 15deg); -webkit-mask: radial-gradient(#000 0, #0000 46%); mask: radial-gradient(#000 0, #0000 46%); animation: spin 80s linear infinite; }
 #layer > .fete { position: absolute; top: -4%; left: calc(var(--x) * 1%); width: 9px; height: 15px; border-radius: 2px; background: var(--k); animation: fall calc(3.2s + var(--d) * .4s) calc(var(--d) * -1s) linear infinite; pointer-events: none; }
 .end { position: relative; width: min(35em, 100%); gap: .7em; padding-top: 1.1em; background: linear-gradient(#fffef9, #fbf0d4); overflow: visible; }
-.end__w { display: grid; justify-items: center; gap: .1em; margin-top: -4.6em; } .end__w i { position: relative; width: 7em; height: 7em; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 40% 30%, #fff, color-mix(in srgb, var(--c) 45%, #fff)); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold2), 0 0 0 10px #a96d0c, 0 10px 24px #050f2299; animation: pop .5s .15s cubic-bezier(.3, 1.6, .5, 1) both; } .end__w img { width: 230%; margin: -78% 0 0 -65%; display: block; }
-.end__w svg { width: 4.4em; margin-bottom: -1.1em; position: relative; z-index: 1; filter: drop-shadow(0 3px 3px #050f2280); animation: crown .6s .5s cubic-bezier(.3, 1.6, .5, 1) both; } @keyframes crown { from { opacity: 0; transform: translateY(-2em) rotate(-20deg); } }
-.end > small { font-weight: 700; color: #a96d0c; letter-spacing: .04em; } .end h2 { font-size: 2em; color: var(--navy); }
 .end__r div { background: #fff; box-shadow: inset 0 0 0 1.5px #e3d8b8; padding: .25em 1em; } .end__r .is-win { background: linear-gradient(#fff3c2, #ffe08a); box-shadow: inset 0 0 0 2.5px var(--gold); } .end__r em { font-weight: 700; color: #8a7a55; } .end__r .is-win em { color: #a96d0c; } .end__r i { box-shadow: 0 0 0 2.5px var(--c); } .end__r span { font-weight: 700; color: var(--navy); }
 
 /* 첫 화면 */
@@ -56,7 +53,7 @@ body.is-modal #board, body:not(.is-play) #board { filter: blur(6px) brightness(.
 .boot b { color: #fff; text-shadow: 0 1px 4px #050f22; } .boot i { height: 10px; box-shadow: 0 0 0 2px #fff, 0 4px 10px #050f2266; }
 #turnme { background: linear-gradient(#3f8fd9, #a9d9f3); color: #fff; }
 
-@media (max-height: 520px) { .end { gap: .4em; padding-top: .7em; } .end__w { margin-top: 0; } .end__w i { width: 3.2em; height: 3.2em; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--gold2); } .end__w svg { width: 2.4em; margin-bottom: -.75em; } .end h2 { font-size: 1.35em; } .end__r { gap: 3px; } .end__r div { padding-block: 0; } .end__r i { width: 2.1em; height: 2.1em; } .hm nav { padding: 9px; } .hm nav .bt { min-height: 44px; } }
+@media (max-height: 520px) { .end__r { gap: 3px; } .end__r div { padding-block: 0; } .end__r i { width: 2.1em; height: 2.1em; } .hm nav { padding: 9px; } .hm nav .bt { min-height: 44px; } }
 
 /* 새 규칙의 조작 조각(rules.css 가 뒤에 읽히므로 #hud · #layer 를 붙여 덮음) */
 #hud #pot { padding: .25em .9em .35em 2.3em; border-radius: 99px; color: #452b00; background: linear-gradient(#fff0a8, #ffcf44 55%, #f2a51c); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #a96d0c, 0 6px 14px #0c223f66; animation: potb 2.4s ease-in-out infinite; }

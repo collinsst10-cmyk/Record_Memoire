@@ -33,4 +33,3 @@
 /* 바꿔 끼우는 그림(js/assets.js 의 POSES · WORDS). 글꼴 대신 들어가는 입체 글자 */
 .big__t .word { height: clamp(64px, 25vh, 210px); max-width: 100%; object-fit: contain; animation: slam .42s .3s cubic-bezier(.2, 1.5, .4, 1) both; } .is-broke.is-posed .big__who { height: min(122vh, 72vw); bottom: -4vh; left: calc(var(--sl, 0px) - 3vw); filter: saturate(.8) brightness(.94) drop-shadow(0 12px 18px #050f2288); animation: whoin .6s .05s both; }
 .logo .word { height: 2.3em; max-width: 86vw; object-fit: contain; } .logo.is-art { filter: drop-shadow(0 .1em .16em #050f2288); }
-#layer.is-end .end .word { justify-self: center; height: clamp(56px, 18vh, 120px); margin: calc(clamp(56px, 18vh, 120px) * -.62 - .8em) 0 0; animation: slam .42s .8s cubic-bezier(.2, 1.5, .4, 1) both; }

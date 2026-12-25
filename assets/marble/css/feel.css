@@ -51,7 +51,6 @@
 @keyframes valert { 0% { opacity: 0; clip-path: inset(48% 0); } 12% { opacity: 1; clip-path: inset(0); } 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (max-height: 520px) { #valert { top: 4px; } #valert p { font-size: .78em; } }
 /* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
-.end__m { margin: -.35em 0 0; font-size: .82em; font-weight: 600; color: #6b7a92; text-align: center; }
 .end__r .end__n { margin-left: auto; display: flex; gap: .4em; text-decoration: none; font-size: .74em; font-weight: 600; color: #5b6b85; white-space: nowrap; } .end__r .end__n + span { margin-left: .9em; min-width: 5.2em; text-align: right; }
 .end__n span { margin: 0; padding: .15em .6em; border-radius: 99px; background: #eef2f8; } .end__n b { color: var(--navy); } .end__n .is-lm { background: #fff1c4; color: #8a5a06; }
 /* 두 손가락 확대: 판은 브라우저 확대 대신 직접 받음 · 확대 중에는 가운데 단추를 흐리게 */
