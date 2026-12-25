@@ -59,3 +59,14 @@
 #board { touch-action: none; }
 #zreset { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: auto; padding: .45em 1.1em; border-radius: 99px; font: 700 clamp(13px, calc(var(--u) * .3), 17px) / 1.2 inherit; color: #fff; background: #1f3a5fe6; box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; pointer-events: auto; z-index: 3; }
 #zreset[hidden] { display: none; }
+.gfx-low::before, .gfx-low::after, .gfx-low #sky { animation: none !important; }
+/* 판 가운데 비우기(사용자 승인 2026-12-26): 주사위 단추는 오른쪽 아래 현황판과 판 사이 바다로, 세기 막대는 단추 둘레 고리. 차례는 현황판이 알려 주므로 가운데 이름표는 뺌 */
+#mid:has(.roll) { left: auto; top: auto; right: calc(var(--notch, 0px) + env(safe-area-inset-right) + 20px); bottom: calc(env(safe-area-inset-bottom) + clamp(86px, 12vh, 140px)); transform: none; }
+#mid:has(.roll) .tn { display: none; }
+#mid .gg { position: relative; gap: 0; }
+#mid .gg .roll { width: clamp(56px, 4.2em, 96px); height: clamp(56px, 4.2em, 96px); }
+#mid .gg__bar { position: absolute; inset: -.62em; width: auto; height: auto; padding: 0; border-radius: 50%; opacity: 1; pointer-events: none; box-shadow: none;
+  background: conic-gradient(from 180deg, #5fd0ff, #6fe08a calc(var(--p, 0) * 126deg), #ffd84a calc(var(--p, 0) * 245deg), #ff6a4a calc(var(--p, 0) * 360deg), #14294acc 0);
+  -webkit-mask: radial-gradient(farthest-side, #0000 calc(100% - .5em), #000 calc(100% - .5em + 1px)); mask: radial-gradient(farthest-side, #0000 calc(100% - .5em), #000 calc(100% - .5em + 1px)); }
+#mid .gg__bar i { display: none; }
+#mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
