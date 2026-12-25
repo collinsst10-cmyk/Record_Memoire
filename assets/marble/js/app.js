@@ -20,7 +20,8 @@
     HUD.draw(D, { corners: corners(D.players.length), mine: net ? net.mine : null, calm: pref.cine === "off", rate: rate(), voice: CM.voice.badge, off: (k) => !!(room && room.seats[k] && (!room.seats[k].uid || !here[room.seats[k].uid])) });
     roundText(net ? net.now() : Date.now()); U.pot(scene, D);
   }
-  const roundText = (now) => { const a = U.clock(D, now).split(" · "); $("#round").innerHTML = a.length > 1 ? `<small>${a[0]}</small>${a[1]}` : a[0]; }; // 「4라운드 · 39:58」이면 두 줄
+  const roundText = (now) => { const t = U.clock(D, now), a = t.split(" · "), end = D.last || D.phase === "end"; $("#round").textContent = t; // 판 위의 시계에 두 줄로. 마지막 5분은 시간 색만 바뀜
+    if (a[1]) scene.clock(a[0], a[1], D.limit - now < 3e5); else if (end && D.limit) scene.clock("마지막", "라운드", true); else scene.clock("라운드", String(D.round), false); };
   const plateXY = HUD.spot;
   function cash(k, n, label) { D.players[k].cash += n; HUD.cash(D, k, n, label); }
   let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
@@ -63,7 +64,7 @@
       if (p.type === "nature" || p.type === "premium") await film({ id, kind: "visit", sub: p.mark, ms: id === "lofoten" ? 3600 : 2400 }, id);
     },
     async level(e) { D.players[e.p].laps = e.lap - 1; drawPlates(); HUD.level(e.p); const p = D.players[e.p], c = CH.CHARS[p.char], own = net.mine == null ? p.kind !== "com" : net.mine === e.p; snd("good", .5); note(e.p, `${c.name} Lv.${e.lv} · ${c.ability} ${CH.show(p.char, e.lv)}`); if (own && !short()) { X.level(p, e, 1500 / pref.speed); ST.star(e.p, 1500 / pref.speed); await sleep(1300); } },
-    async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); const fly = scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `${e.lap - 1}바퀴 완주 · 월급 ${M(e.amt)}${e.extra ? ` (기본 ${M(e.amt - e.extra)} + 투자자 ${M(e.extra)})` : ""}`); if (e.extra) scene.float(x, y - scene.unit() * 1.1, `투자자 +${M(e.extra)}`, CH.CHARS.investor.color, 150); await fly; snd("coinBig", .4); D.players[e.p].laps = e.lap - 1; cash(e.p, e.amt, "SALARY"); await sleep(260); },
+    async salary(e) { const [x, y] = scene.tileXY(0); scene.burst(x, y - scene.unit() * .5, "#ffb7cf"); snd("coin", .5); const fly = scene.coins(x, y, ...plateXY(e.p), 10); note(e.p, `${e.lap - 1}바퀴 완주 · 월급 ${M(e.amt)}${e.extra ? ` (기본 ${M(e.amt - e.extra)} + 투자자 ${M(e.extra)})` : ""}`); if (e.extra) scene.float(x, y - scene.unit() * 1.1, `투자자 +${M(e.extra)}`, CH.CHARS.investor.color, 150); await fly; snd("coinBig", .4); D.players[e.p].laps = e.lap - 1; cash(e.p, e.amt, "월급"); await sleep(260); },
     async unlock(e) { snd("good", .45); note(e.p, `${E.levels[e.lv]} 건설 가능`); if (X.also(`${E.levels[e.lv]} 건설 가능`)) return sleep(1150); if (net.mine == null ? D.players[e.p].kind !== "com" : net.mine === e.p) await banner(`<small>${e.lap}바퀴째</small>${esc(josa(E.levels[e.lv], "을", "를"))} 지을 수 있어요`, color(e.p), 1100); },
     async pay(e) {
       if (e.why === "toll" && e.to != null && !short()) H.toll(D, e, 1150 / rate()); // 낸 도시의 카드
@@ -134,7 +135,7 @@
   };
   function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.amt + e.off)} − 할인 ${M(e.off)} = ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감
-    const ms = pref.cine === "off" ? 900 : first ? 1600 : 1800; note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); X.hot(to.map(pname), first, ms / pref.speed); await scene.hot(from, to); scene.redraw(D); await sleep(Math.max(200, ms - 1000));
+    const ms = pref.cine === "off" ? 700 : first ? 1300 : 1500; scene.hotHold(from); note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); X.hot(to.map(pname), first, ms / pref.speed); await sleep(ms * rate() / pref.speed); await scene.hot(from, to); // 발표 창이 걷히면 불꽃이 세 칸으로 날아감
   }
   // 중간 크기: 그 칸으로 다가가 1.5초쯤. act 가 칸에서 일어나는 일
   // 말 따라가기: 내 차례는 가까이, 상대 · 컴퓨터 차례는 살짝. 설정 「화면 따라가기」에서 내 차례만 · 끄기
@@ -334,6 +335,9 @@
   function fit() { // 노치 · 작은 화면 여백을 뺀 자리에 판 전체를 맞춤
     const c = getComputedStyle(document.documentElement), v = (k) => parseFloat(c.getPropertyValue(k)) || 0; scene.resize({ l: v("--sl"), r: v("--sr"), t: v("--st") + 4, b: v("--sb") + 4 });
     const [x, y] = scene.center(); document.documentElement.style.setProperty("--u", scene.unit() + "px"); document.documentElement.style.setProperty("--mx", x + "px"); document.documentElement.style.setProperty("--my", y + "px"); if (D) U.pot(scene, D);
+    // 오른쪽 가장자리의 단추(설정 · 빠른 신호) 자리: 판 끝과 화면 끝 사이가 넉넉하면 세로 가운데, 판이 너비를 다 쓰면(아이패드) 판 끝을 비켜 위 · 아래로
+    const u = scene.unit(), edge = v("--sr") + (v("--sr") ? 0 : 4), room = innerWidth - edge - (x + u * 9.35), slim = room < 34, up = slim ? Math.max(24, (44 - room) * .58 + u * .75 + 20) : 0, set = (k, n) => document.documentElement.style.setProperty(k, n + "px");
+    set("--edge", edge); set("--side-a", y - up); set("--side-b", y - Math.max(up, 25)); set("--side-c", y + (slim ? up + u * .7 : 25));
   }
   (async () => {
     ST.mode = () => pref.cine; await Promise.all([A.local(), ST.first()]); scene = ST.scene = CM.scene.create($("#board"), onTile); scene.speed(pref.speed);

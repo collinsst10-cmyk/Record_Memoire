@@ -29,7 +29,6 @@
 /* 3) 화면 전환: 첫 화면 ↔ 게임판 */
 #home:not([hidden]) > :not(.boot) { animation: homein .45s cubic-bezier(.2, .9, .3, 1) both; } @keyframes homein { from { opacity: 0; transform: translateY(18px) scale(.97); } }
 
-#hud.is-in #top { animation: rise .4s .2s both; }
 
 /* 4) 작은 효과: 돈이 바뀌면 숫자가 튐 · 주사위 합 · 띠 · 굴리기 단추 등장 */
 
@@ -79,11 +78,10 @@
 #mid .gg.is-hold .roll::before { filter: drop-shadow(0 .08em .1em #06122a8c) brightness(1.08); }
 #mid .gg.is-hold .roll::after { opacity: 1; }
 #mid > .roll { font-size: clamp(13px, calc(var(--u) * .34), 22px); padding: .5em 1.1em .5em .9em; }
-/* 라운드 · 남은 시간은 판 안쪽 바다 맨 위의 작은 명패, 설정 톱니는 오른쪽 위(현황판이 있으면 그 옆) (사용자 「위치 애매한데」 2026-12-26). 색은 tokens.css 값(없으면 같은 값) */
-body #hud #top { display: contents; background: none; box-shadow: none; }
-body #hud #round { position: absolute; left: var(--mx); top: calc(var(--my) - var(--u) * 2.55); transform: translate(-50%, -50%); padding: .28em .95em; border-radius: 99px; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); color: var(--nv-ink, #fff8e8); box-shadow: var(--sh-1, 2px 4px 10px #0a1c3a66); font-size: clamp(11px, calc(var(--u) * .3), 17px); letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
-body #hud #gear { position: absolute; right: calc(var(--sr) + 2px); top: calc(var(--st) + 2px); width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--nv-ink, #fff8e8); z-index: 3; } /* 누르는 자리 44px, 보이는 크기 30px. 오른쪽 위 구석(사용자 「꼭 저기 있어야 되나?」) */
-body #hud:has(.hp--tr) #gear { right: calc(var(--sr) + var(--hx, 14px) + var(--hp, 1em) * 17.6); } /* 오른쪽 위에 현황판이 있으면 그 왼쪽 옆. 현황판을 톱니 아래로 내리면 뒤쪽 줄의 말 머리를 가림 */
-body #hud #gear::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); opacity: .72; }
-body #hud #gear:active { transform: scale(.94); } body #hud #gear:is(:hover, :focus-visible)::before { opacity: 1; }
-body #hud #gear svg { width: 16px; position: relative; }
+/* 라운드 · 남은 시간은 판 위의 탁상시계(scene.js drawClock)에 씀. 여기 글자는 화면 읽기용
+   설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(사용자 「설정버튼은 우측 중간에 놔두자」 2026-12-26). 팀전이면 톱니가 위, 빠른 신호(.sig)가 아래. 자리 --edge · --side-a(혼자) · --side-b · --side-c(둘일 때 위 · 아래)는 app.js 의 fit 이 판 끝을 재어 정함. 누르는 자리 44px */
+#top { display: contents; } #round { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#hud #gear { position: absolute; z-index: 3; right: var(--edge, 0px); top: var(--side-a, 50%); translate: 0 -50%; width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--gd-1, #ffe08a); } body:has(.sig) #hud #gear { top: var(--side-b, 40%); }
+#hud #gear::before, .sig .sig__b::before { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid var(--gd-line, #d9b15a); background: linear-gradient(var(--nv-1, #234a80), var(--nv-2, #0f2546)); box-shadow: var(--sh-1, 2px 4px 10px #0a1c3a66); }
+#hud #gear svg { position: relative; width: 20px; transition: rotate .25s; } #hud #gear:is(:hover, :focus-visible) svg { rotate: 30deg; } #hud #gear:active svg { rotate: 60deg; }
+body .sig { right: var(--edge, 0px); top: var(--side-c, 60%); } .sig .sig__b { position: relative; width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--gd-1, #ffe08a); } .sig .sig__b svg { position: relative; width: 20px; } @media (max-height: 520px) { body:has(.sig) #hud #log { right: calc(var(--edge, 0px) + 54px); } }

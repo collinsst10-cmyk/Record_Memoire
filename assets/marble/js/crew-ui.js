@@ -54,7 +54,7 @@
   // 레벨업: 진행을 막지 않고 위에 떠 있다 사라짐. 같은 때 풀린 건물은 아래 한 줄로(also)
   function level(p, e, ms) {
     if (up) up.remove(); const c = CH.CHARS[p.char], el = (up = document.createElement("div")); el.className = "lu"; el.style.setProperty("--k", c.color); el.style.setProperty("--ms", ms + "ms");
-    el.innerHTML = `${art(p.char)}<div><small>${esc(p.name)} · ${c.name}</small><strong>LEVEL UP <em>Lv.${e.lv}</em></strong><span>${c.ability} <s>${CH.show(p.char, e.lv - 1)}</s> <em>${CH.show(p.char, e.lv)}</em></span></div>`;
+    el.innerHTML = `${art(p.char)}<div><small>${esc(p.name)} · ${c.name}</small><strong>레벨 업 <em>Lv.${e.lv}</em></strong><span>${c.ability} <s>${CH.show(p.char, e.lv - 1)}</s> <em>${CH.show(p.char, e.lv)}</em></span></div>`;
     root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => { el.remove(); if (up === el) up = null; }, 300); }, ms); return el;
   }
   const also = (t) => { if (!up || !up.isConnected || up.classList.contains("is-out")) return false; const x = document.createElement("span"); x.className = "lu__a"; x.textContent = t; up.lastElementChild.append(x); return true; };
@@ -67,7 +67,7 @@
   function macau(s, q, mode) { // mode: ask 고르기 | show 연출
     const mult = E.macau.mult, on = mode === "ask";
     const head = !on ? "어느 쪽에 불이 켜질까요?" : q.step ? "맞혔어요! 더 도전할까요?" : "불이 켜질 등불을 맞혀요", sub = `${on && q.step ? "또 맞히면" : "맞히면"} <b>${M(q.bet * mult[q.step])}</b>, 틀리면 ${q.step ? "0원" : `건 돈 ${M(q.bet)}을 잃어요`}`;
-    return `<article class="cs mc${on ? "" : " is-show"}"><div class="mc__s">${city()}<h2>MACAU</h2><ol class="mc__l">${mult.map((m, i) => `<li class="${i < q.step ? "is-done" : i === q.step ? "is-now" : ""}"><small>${m}배</small><b>${M(q.bet * m)}</b></li>`).join("")}</ol></div><div class="mc__r"><p class="mc__m"><strong>${head}</strong><span>${sub}</span></p><div class="mc__g">${[0, 1].map((k) => `<button class="lp" ${on ? `data-lamp="${k}"` : "disabled"} aria-label="${k ? "오른쪽" : "왼쪽"} 등불">${LAMP}<span>${k ? "오른쪽" : "왼쪽"}</span></button>`).join("")}</div><button class="bt${on && q.step ? " bt--go" : ""}" ${on ? 'data-m="pass"' : "disabled"}>${on && q.step ? `${M(q.win)} 받고 멈추기` : "야경만 보고 지나가기"}</button></div></article>`;
+    return `<article class="cs mc${on ? "" : " is-show"}"><div class="mc__s">${city()}<h2>마카오</h2><ol class="mc__l">${mult.map((m, i) => `<li class="${i < q.step ? "is-done" : i === q.step ? "is-now" : ""}"><small>${m}배</small><b>${M(q.bet * m)}</b></li>`).join("")}</ol></div><div class="mc__r"><p class="mc__m"><strong>${head}</strong><span>${sub}</span></p><div class="mc__g">${[0, 1].map((k) => `<button class="lp" ${on ? `data-lamp="${k}"` : "disabled"} aria-label="${k ? "오른쪽" : "왼쪽"} 등불">${LAMP}<span>${k ? "오른쪽" : "왼쪽"}</span></button>`).join("")}</div><button class="bt${on && q.step ? " bt--go" : ""}" ${on ? 'data-m="pass"' : "disabled"}>${on && q.step ? `${M(q.win)} 받고 멈추기` : "야경만 보고 지나가기"}</button></div></article>`;
   }
   async function macauShow(layer, e, sleep, snd) { // 두 등불이 번갈아 깜빡이다 한쪽에 켜짐
     const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
