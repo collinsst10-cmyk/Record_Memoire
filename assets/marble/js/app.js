@@ -3,13 +3,13 @@
  * D = 화면에 보이는 중인 상태(연출이 끝난 데까지), S = 실제 최신 상태. 새 연출은 EV 에 한 줄
  */
 (function (root) {
-  const CM = root.CM, G = CM.engine, P = CM.places, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, C = CM.cards, U = CM.rulesUI, H = CM.holdings, X = CM.crewUI, TU = CM.teamUI, L = CM.lobby, BUY = CM.buy, MC = CM.macau, HUD = CM.hud, POP = CM.pop, ST = CM.stage, CH = CM.characters, esc = C.esc, snd = (...a) => CM.sound.play(...a);
+  const CM = root.CM, G = CM.engine, P = CM.places, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, C = CM.cards, U = CM.rulesUI, H = CM.holdings, X = CM.crewUI, TU = CM.teamUI, L = CM.lobby, DR = CM.draw, BUY = CM.buy, MC = CM.macau, HUD = CM.hud, POP = CM.pop, ST = CM.stage, CH = CM.characters, esc = C.esc, snd = (...a) => CM.sound.play(...a);
   const $ = (q, r = document) => r.querySelector(q), hud = $("#hud"), mid = $("#mid"), layer = $("#layer"), bar = $("#bar"), home = $("#home"), say = $("#say"), logEl = $("#log"), plates = $("#plates");
   const pref = Object.assign({ cine: "all", speed: 1, cam: "all" }, JSON.parse(localStorage.getItem("cm.pref") || "{}")), keepPref = () => localStorage.setItem("cm.pref", JSON.stringify(pref));
   const clone = (v) => JSON.parse(JSON.stringify(v)), rate = () => pref.speed * ({ short: 1.25, off: 1.6 }[pref.cine] || 1) * (D && D.players[D.turn] && D.players[D.turn].kind === "com" ? 1.5 : 1), sleep = (ms) => ST.wait(ms / rate()); // 컴퓨터 차례는 조금 빠르게
   const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 ? (c % 28 ? a : b) : /[0-9a-z]$/i.test(w) ? a + "(" + b + ")" : b); };
   const josaRo = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00, k = c % 28; return w + (c >= 0 && c < 11172 && k && k !== 8 ? "으로" : "로"); };
-  let scene, S = null, D = null, seen = 0, running = false, net = null, room = null, here = {}, busy = false, sold = new Set(), choice = null, swapMine = null, seenPlace = new Set(), linked = true, gen = 0, ungauge = null, entering = false, finale = null, closing = false;
+  let scene, S = null, D = null, seen = 0, running = false, net = null, room = null, here = {}, busy = false, sold = new Set(), choice = null, swapMine = null, seenPlace = new Set(), linked = true, gen = 0, ungauge = null, entering = false, finale = null, closing = false, drawn = 0;
   const name = (k) => D.players[k].name, pname = (i) => P.get(G.idOf(i)).name, color = (k) => A.SEATS[k].color;
   const mine = () => !!S && !G.isCom(S) && (net.mine == null || net.mine === G.actor(S));
 
@@ -44,7 +44,7 @@
 
   /* ---------- 일어난 일 연출 ---------- */
   const EV = {
-    async begin(e) { if (e.rolls) await L.duel(D, e, sleep, snd); else await shout("출발!", { icon: "flag", sub: `${esc(name(e.first))} 먼저`, color: color(e.first), ms: 1300 }); await trend([], e.hot, true); },
+    async begin(e) { if (e.n !== drawn) await shout("출발!", { icon: "flag", sub: `${esc(name(e.first))} 먼저`, color: color(e.first), ms: 1300 }); await trend([], e.hot, true); },
     async hot(e) { if (!layer.hidden) shut(); D.hot = { t: e.to, next: e.next }; await trend(e.from, e.to, false); },
     async turn(e) { HUD.settle(D); D.turn = e.p; D.phase = "roll"; D.players[e.p].fly = false; scene.speed(rate()); scene.clearDice(); scene.focus(null); scene.redraw(D); drawPlates(); snd("turn", .22); if (net.mine === e.p) await shout("내 차례!", { icon: "dice", color: color(e.p), ms: 700 }); },
     async round(e) { D.round = e.r; drawPlates(); Object.keys(D.x2).forEach((i) => { if (D.x2[i] && D.x2[i] <= e.r) delete D.x2[i]; }); D.oly = D.oly.filter((x) => !x.until || x.until > e.r); D.cuts = D.cuts.filter((c) => !c.until || c.until > e.r); scene.redraw(D); },
@@ -165,11 +165,11 @@
   function jumpTo(s) { ST.free(true); BUY.drop(); MC.drop(); D = clone(s); seen = s.seq; scene.clearDice(); scene.focus(null); scene.setView(D); drawPlates(); HUD.settle(D, true); clearUI(); }
   function onState(s) {
     const fresh = !S || S.id !== s.id; S = s; if (!fresh) return entering ? undefined : pump(); // 구름을 지나는 동안 온 것은 도착한 뒤에
-    const g = gen; entering = true;
-    ST.through(() => {
+    const g = gen, first = s.log.find((e) => e.k === "begin"), show = DR.reveal(s, first, (ms) => new Promise((k) => setTimeout(k, ms / (pref.speed * (short() ? 1.8 : 1))))); entering = true; drawn = show ? first.n : 0; // 고르던 카드를 뒤집은 뒤에 구름을 지나 판으로
+    Promise.resolve(show).then(() => g === gen && ST.through(() => {
       if (g !== gen) return; home.hidden = true; hud.hidden = false; document.body.classList.add("is-play"); logs = []; logEl.innerHTML = ""; seenPlace = new Set(["start"]); shut();
       if (s.seq <= 3) { D = clone(s); D.phase = "roll"; seen = 0; scene.setView(D); drawPlates(); } else { jumpTo(S); if (S.phase === "end") finale = S.id; } fit(); CM.sound.state(D);
-    }, "down").then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
+    }, "down")).then(() => { if (g !== gen) return; entering = false; if (S) pump(); });
   }
   let early = 0;
   async function pump() {
@@ -305,7 +305,7 @@
   const show = (h, cls = "") => { home.hidden = false; home.className = cls; home.innerHTML = h; };
   const tap = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
   function menu() {
-    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
+    DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
     show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav>${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</section>`);
     tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click());
   }
@@ -326,7 +326,11 @@
     const o = last; while (k < o.n && o.kinds[k] !== "human") k++; if (k >= o.n) return startLocal(o);
     X.picker(show, { who: o.names[k], color: color(k), sel: o.chars[k], by }, (id) => { o.chars[k] = id; crew(k + 1, by.concat([[id, color(k), o.names[k]]])); }, () => { const p = by.length ? o.names.findIndex((n, i) => i < k && o.kinds[i] === "human" && color(i) === by[by.length - 1][1]) : -1; if (p < 0) setup(); else crew(p, by.slice(0, -1)); });
   }
-  function startLocal(o) { localStorage.setItem("cm.setup", JSON.stringify(o)); gen++; running = entering = false; S = null; room = null; const ch = CH.fill(o.chars.slice(0, o.n).map((c, k) => (o.kinds[k] === "human" ? c : null)), Math.random); net = CM.net.local({ players: o.names.slice(0, o.n).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), team: o.n === 4 && o.team, mode: o.mode, onState }); }
+  async function startLocal(o) {
+    localStorage.setItem("cm.setup", JSON.stringify(o)); const ch = CH.fill(o.chars.slice(0, o.n).map((c, k) => (o.kinds[k] === "human" ? c : null)), Math.random), team = o.n === 4 && o.team;
+    const players = o.names.slice(0, o.n).map((name, k) => Object.assign({ char: ch[k] }, o.kinds[k] === "human" ? { name } : { name: "컴퓨터 " + (k + 1), kind: "com", level: o.kinds[k] })), picks = await DR.local(players, team); if (!picks) return;
+    gen++; running = entering = false; S = null; room = null; net = CM.net.local({ players, team, picks, mode: o.mode, onState });
+  }
 
   /* ---------- 온라인 ---------- */
   function who(code) {
@@ -345,9 +349,10 @@
     try { net = await CM.net.online({ code, name: nm, opt: { mode: last.mode }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("tick", .5); }, onLost: (t) => { L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel"].includes(e.code)) CM.net.forget(); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])room=\d+&?/, "$1").replace(/[?&]$/, "")); menu(); }
   }
   function onRoom(r, h) {
-    const from = room && room.status; room = r; here = h; if (!net) return; L.live({ net, send }, r); if (from === "play" && r.status === "lobby") toast("모두 그만두기로 해서 대기실로 돌아왔어요."); if (from === "end" && r.status === "lobby") toast("한 판 더!"); CM.voice.sync(net, r); if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
+    const from = room && room.status, drew = !!(room && room.draw); room = r; here = h; if (!net) return; L.live({ net, send }, r); if (from === "play" && r.status === "lobby") toast("모두 그만두기로 해서 대기실로 돌아왔어요."); if (from === "end" && r.status === "lobby") toast("한 판 더!"); CM.voice.sync(net, r); if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
     if (S) { gen++; running = entering = false; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); }
     if (sigOn) { sigOn = false; TU.stop(); }
+    if (r.draw) { picking = false; return DR.room(r, net, toast); } DR.shut(); if (drew) toast("나간 사람이 있어 대기실로 돌아왔어요.");
     if (!picking) L.draw({ net, show, home, send, toast, exit, char }, r, h);
   }
   const send = (d) => (net ? net.ask(d).catch((e) => toast(e.message)) : Promise.resolve());

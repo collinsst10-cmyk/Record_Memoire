@@ -13,7 +13,7 @@
   function saved() { const s = read(KEY); return s && s.v === 5 && s.phase !== "end" ? s : null; }
   function local(o) {
     const vk = KEY + ".rule", vr = o.resume && read(vk); K.use(null); if (vr && vr.ver !== K.ver) { try { K.learn(vr.ver, vr.text); K.use(vr.ver); } catch (e) {} } // 이어서 하는 판은 시작할 때의 숫자로
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, duel: CM.order.duel(o.players.length, o.team, G.rng(seed())) }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, duel: CM.order.deal(o.players.length, o.team, G.rng(seed()), o.picks) }, G.rng(seed()), Date.now());
     if (!o.resume) localStorage.setItem(vk, JSON.stringify({ ver: K.ver, text: K.base }));
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
     // 컴퓨터 성향은 상태와 따로 보관하고, 끝나면 s.styles 로 공개
@@ -68,7 +68,7 @@
     const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0, cut = false;
     localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, at: Date.now() }));
     const X = {
-      code, uid: F.uid, now: F.now, db: F.db, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
+      code, uid: F.uid, now: F.now, db: F.db, get last() { return room; }, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
       ask: (d) => F.ask(Object.assign({ code }, d)),
       async send(m) { // 답이 오기 전에 또 누르면 무시 · 같은 요청은 cid 로 한 번만
         if (busy) return; const d = { op: "act", m, rev: room.game.rev, cid: F.uid.slice(0, 6) + Date.now().toString(36) }; busy = true;
