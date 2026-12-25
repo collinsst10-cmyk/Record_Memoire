@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 | claude/project-thread-60t8m5 | CREW MARBLE 도시 구매 창 개편 · 산 순간 연출: `assets/marble/js/cards.js`(deed) · 새 `buy.js` · `css/deed.css`, `app.js`(buy · build · acquire) | ec101fb | 통합 브랜치(claude/project-thread-3qw36t) 위. 연출 · 현황판 스레드와 app.js 공유 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-buy-window.md |
 | Claude | 진행 중 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-3qw36t | CREW MARBLE **통합 브랜치**(#283~#289 모두) + 온라인 대기실 · 선공 대결 · 재접속 · 다시 플레이 · 경기 기록: 새 `lobby.js/.css` · `functions/marble/` `room.js` `index.js`, `net.js` · `app.js` 온라인 부분 | #283~#289 | `app.js` · `net.js` · `room.js` | docs/marble/ONLINE.md |
 | Claude | PR 대기 (285 다음에 병합 · 사용자 「배포」 후) | claude/project-thread-djl24y | CREW MARBLE 팀 음성: 새 `voice.js/.css` · `teacher.*` · `functions/marble/voice.js`, `room.js`(handle 감싸기) · `index.js` · `app.js`(다섯 곳) · `database.rules.json`(marble/team · admin) | 1f9a6c8 | #283 · #285 위에 쌓음 · 팀전 PR 과 `room.js` · 규칙 | docs/marble/VOICE.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-w92mc3 | CREW MARBLE 음악 3곡 · 효과음 46개 · 아나운서: `assets/marble/js/sound.js` · `sound-ui.js` · `css/sound.css` · `audio/` · `scripts/marble/sound.py`, `app.js` 는 부르는 줄만 | #285 (1f9a6c8) | `app.js` · `index.html` 의 ?v= | #283 → #284 → #285 다음에 병합. 출처는 assets/marble/audio/README.md |

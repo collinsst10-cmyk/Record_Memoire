@@ -26,57 +26,72 @@
   function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${(P.GROUPS[p.group] || { color: "#24406b" }).color}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
 
   /* 소유권 카드. mode: info | buy | build | acquire | toll · q: 지금 고를 것(engine 의 pend)
-     오른쪽 칸: 이름 · 같은 그룹 카드 → 단계 줄(남는 높이를 나눠 가짐) → 내 돈이 얼마 남는지 → 단추 */
-  const ready = (q, me) => q.lv.filter((x) => me.cash >= x.cost);
-  // 같은 그룹 작은 카드: 가진 사람 색 테두리, 주인이 없으면 흐리게
+     왼쪽 포스터 | 오른쪽: 이름 · 그룹 현황 → 건설 단계 칸(.bs) → 낼 돈과 통행료(.pay) → 단추. 모양은 css/deed.css
+     금액은 모두 engine.js 의 정산 함수(pend 의 cost · quote · due)에서 읽음 — 여기서 따로 계산하지 않음 */
+  const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
+  const sideHas = (s, x, seat) => !!s.own[x] && G.teamOf(s, s.own[x].o) === G.teamOf(s, seat);
+  // 사거나 지은 뒤의 판(예상 통행료 · 독점 미리 보기)
+  const then = (s, i, seat, lv) => Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o: seat, lv } }) });
+  // 같은 그룹 카드: 가진 사람 얼굴 · 색, 지금 칸은 금테, 주인이 없으면 점선
   function group(s, i) {
-    const g = G.place(i).group, all = G.TILES.map((t) => t.i).filter((x) => G.place(x).group === g);
-    return `<div class="dg">${all.map((x) => { const o = s.own[x], c = A.card(G.idOf(x)) || A.mini(G.idOf(x)).src; return `<img class="${o ? "is-own" : ""}${x === i ? " is-here" : ""}" style="--c:${o ? A.SEATS[o.o].color : "#cdbf97"}" src="${c}" alt="${esc(G.place(x).name)}${o ? " · " + esc(s.players[o.o].name) : ""}" title="${esc(G.place(x).name)}">`; }).join("")}</div>`;
+    return `<div class="dg">${G.groupTiles(G.place(i).group).map(({ i: x }) => { const o = s.own[x], w = o && s.players[o.o], n = esc(G.place(x).name); return `<span class="${o ? "is-own" : "is-free"}${x === i ? " is-here" : ""}" style="--c:${o ? A.SEATS[o.o].color : "#b9b3a2"}" title="${n}"><img src="${A.card(G.idOf(x)) || A.mini(G.idOf(x)).src}" alt="${n} · ${w ? esc(w.name) : "주인 없음"}">${w ? `<i>${A.face(o.o, w.char)}</i>` : ""}</span>`; }).join("")}</div>`;
   }
-  // 낼 돈과 남는 돈
-  const purse = (cash, cost) => `<div class="dp${cash < cost ? " is-short" : ""}"><span>내 돈 <b>${M(cash)}</b></span><i></i><span>${cash < cost ? `모자란 돈 <b>${M(cost - cash)}</b>` : `남는 돈 <b>${M(cash - cost)}</b>`}</span></div>`;
+  // 그룹 현황 1 / 3. 사면(인수하면) 완성되는 순간은 금색으로
+  function progress(s, i, mode, seat) {
+    const p = G.place(i), o = s.own[i]; if (p.type === "premium") return "";
+    const t = G.groupTiles(p.group).map((x) => x.i), gain = mode === "buy" || mode === "acquire", who = o && !gain ? o.o : seat; if (who == null || !s.players[who]) return "";
+    const x = p.type === "city" ? " ×" + E.monopoly.rate : "", n = t.filter((x) => sideHas(s, x, who)).length, full = n === t.length, will = gain && n + (sideHas(s, i, who) ? 0 : 1) === t.length;
+    return `<b class="dn${full || will ? " is-full" : ""}">${full ? "독점 완성" + x : mode === "acquire" && will ? "인수하면 독점" + x : `${n} / ${t.length}${will ? ` · 사면 ${p.type === "nature" ? "승리" : "독점" + x}` : ""}`}</b>`;
+  }
+  /* 금액 띠. x = { cost 낼 돈, base 할인 전 값, toll 통행료, name 낼 돈의 이름, was 지금 통행료 } — 고른 단계가 바뀌면 다시 그림 */
+  function money(cash, x) {
+    const less = cash - x.cost, off = x.base && x.base > x.cost;
+    return `<div class="pay${less < 0 ? " is-short" : ""}">${x.toll == null ? "" : `<p class="pay__t"><small>${x.tname || "예상 통행료"}</small><b>${x.was != null && x.was !== x.toll ? `<s>${M(x.was)}</s>` : ""}${M(x.toll)}</b></p>`}<p><small>내 돈</small><b data-purse>${M(cash)}</b></p><p class="pay__c"><small>${x.name}</small><b>${off ? `<s>${M(x.base)}</s>` : ""}${M(x.cost)}</b>${off ? `<em>${x.offBy || "할인"} −${M(x.base - x.cost)}</em>` : ""}</p><p class="pay__l"><small>${less < 0 ? "모자란 돈" : "남는 돈"}</small><b>${M(Math.abs(less))}</b></p></div>`;
+  }
   const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
   function deed(s, i, mode, q, seat) {
-    const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city";
-    const who = `<p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p>`;
-    const title = `<h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2>${who}`;
-    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r"><header><div>${title}</div></header><p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
-    const head = `<header><div>${title}</div>${group(s, i)}</header>${CM.crewUI.tolls(s, i)}`, less = G.cutsOn(s, i).reduce((v, c) => v * (1 - c.off), 1);
-    const sel = city && (mode === "buy" || mode === "build") && q && q.lv, can = sel ? ready(q, me) : [], help = q && (mode === "buy" || mode === "build") ? G.aidOffer(s) : [], pick = can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
-    const first = pick && help.find((x) => x.lv === pick.lv), go = (m, t) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}">${t}</button>`);
-    let rows = "", cap = "통행료";
+    const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
+    const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
+    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}<p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
+    const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
+    const by = me.char && CM.characters.CHARS[me.char], offBy = by ? by.name + " 할인" : "", view = seat == null || !s.players[seat] ? 0 : seat, lvNow = o ? o.lv : -1;
+    const seen = (lv) => { const w = own && !gain ? o.o : view; return G.due(then(s, i, w, lv), i); }; // 그 단계의 통행료(독점 · 인기 · 카드 효과까지)
+    const at0 = gain ? then(s, i, view, Math.max(0, lvNow)) : s, why = G.cutsOn(at0, i).length || G.effects(at0, i).some((x) => x.k !== "mono") ? CM.crewUI.tolls(at0, i) : ""; // 독점뿐이면 이름 아래 표시로 충분
+    let rows = "";
     if (city) {
-      cap = `<span>${sel ? "낼 돈" : "비용"}</span><span>통행료</span>`;
-      rows = E.levels.map((n, lv) => {
-        const r = sel && sel.find((x) => x.lv === lv), cur = o && o.lv === lv, lock = sel && !r && lv > (o ? o.lv : -1), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid, done = o && lv < o.lv;
-        const t = Math.round(G.toll(s, i, lv, o ? o.o : seat == null ? 0 : seat) * less), c = r ? CM.crewUI.price(r) : M(lv ? G.buildCost(i, lv) : G.price(i));
-        const pic = `<img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, o ? o.o : seat || 0)}" alt="">`;
-        const inner = `<span class="dr__pic" data-lv="${lv}">${pic}</span><span class="dr__n">${esc(n)}${cur ? "<small>지금</small>" : lock ? `<small>${E.unlockLap[lv]}바퀴째부터</small>` : aid ? `<small class="is-aid">팀원 지원 ${M(aid.amt)}</small>` : dim ? "<small>돈이 모자라요</small>" : ""}</span><span class="dr__c">${lock || cur || done ? "" : (r && o ? "+" : "") + c}</span><b class="dr__t">${M(t)}</b>`;
-        return r ? `<label class="dr${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" data-cost="${r.cost}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="dr${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
-      }).join("");
-    } else {
-      const nat = p.type === "nature", g = nat ? E.nature.growth : E.premium.growthById[id] || E.premium.growth, base = (nat ? E.nature : E.premium).toll[id], top = Math.max(...g);
-      const at = !o ? -1 : nat ? G.sideTiles(s, o.o).filter((x) => G.place(x).type === "nature").length - 1 : G.premiumStage(s, i);
-      cap = `<span class="is-l">${nat ? (s.opt && s.opt.team ? "팀이 가진 자연 관광지" : "가진 자연 관광지") : "통행료를 받은 횟수"}</span><span>통행료</span>`;
-      rows = g.map((x, k) => `<div class="dr dr--bar${at === k ? " is-cur" : ""}"><span class="dr__n">${nat ? k + 1 + "곳" : k + "번" + (k === g.length - 1 ? " 이상" : "")}</span><i class="dr__bar" style="--w:${(x / top * 100).toFixed(0)}%;--g:${grp.color}"></i><b class="dr__t">${M(Math.round(base * x))}</b></div>`).join("") + (nat ? `<div class="dr dr--bar"><span class="dr__n">${g.length + 1}곳</span><i></i><b class="dr__t">바로 승리</b></div>` : "");
+      rows = `<div class="bs">${E.levels.map((n, lv) => {
+        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, lock = !cur && !done && !r && (make || mode === "acquire") && G.lapOf(s, view) < E.unlockLap[lv], aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
+        const c = r || (cur || done ? null : make || mode === "acquire" ? G.quote(s, view, i, lvNow, lv) : { cost: G.invested(i, lv) - (o ? G.invested(i, lvNow) : 0) }), t = seen(lv);
+        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${E.unlockLap[lv]}바퀴</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
+        const inner = `${tag}<span class="bs__p" data-lv="${lv}"><img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, own && !gain ? o.o : view)}" alt=""></span><b class="bs__n">${esc(n)}</b><span class="bs__c${c && c.off ? " is-off" : ""}">${c ? `${o ? "+" : ""}${M(c.cost)}` : ""}</span><span class="bs__t"><small>통행료</small>${M(t)}</span>`;
+        return r ? `<label class="bs__i${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" aria-label="${esc(n)}" data-cost="${r.cost}" data-base="${r.base || r.cost}" data-toll="${t}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="bs__i${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
+      }).join("")}</div>`;
+    } else { // 관광지: 계단처럼 오르는 통행료. 지금 단계(살 때는 사고 나면 받을 단계)를 표시
+      const nat = p.type === "nature", g = nat ? E.nature.growth : E.premium.growthById[id] || E.premium.growth, base = (nat ? E.nature : E.premium).toll[id], top = Math.max(...g), z = own ? s : then(s, i, view, 0);
+      const at = nat ? G.sideTiles(z, z.own[i].o).filter((x) => G.place(x).type === "nature").length - 1 : G.premiumStage(z, i);
+      rows = `<div class="gr" style="--g:${grp.color}">${g.map((x, k) => `<div class="${k === at ? "is-at" : ""}"><b>${M(Math.round(base * x))}</b><i style="--h:${(x / top * 100).toFixed(0)}%"></i><span>${nat ? k + 1 + "곳" : k + "번" + (k === g.length - 1 ? "+" : "")}</span></div>`).join("")}${nat ? `<div class="is-win"><b>승리</b><i style="--h:100%"></i><span>${g.length + 1}곳</span></div>` : ""}</div><p class="gr__l">${nat ? (s.opt && s.opt.team ? "팀이 가진 자연 관광지가 늘수록" : "가진 자연 관광지가 늘수록") : "통행료를 받을 때마다"} 올라요</p>`;
     }
-    const cost = !q ? null : mode === "buy" || mode === "build" ? (city ? pick && pick.cost : q.lv[0].cost) : mode === "acquire" ? (q.can || !q.canLess ? q.cost || 0 : q.less) : mode === "toll" ? q.amt || 0 : null;
-    const off = mode === "buy" || mode === "build" ? CM.crewUI.offNote(s, seat, q) : "";
+    const less = q && mode === "acquire" && !q.can && q.canLess, now = make ? pick || (q && q.lv[0]) : null;
+    const pay = !q || me.cash == null ? (mode === "info" ? `<div class="pay is-info">${o ? `<p class="pay__t"><small>지금 통행료</small><b>${M(G.due(s, i))}</b></p><p><small>취득한 값</small><b>${M(o.paid == null ? G.invested(i, o.lv) : o.paid)}</b></p>` : `<p class="pay__t"><small>${city ? "땅 통행료" : "통행료"}</small><b>${M(seen(0))}</b></p><p><small>땅값</small><b>${M(G.price(i))}</b></p>`}</div>` : "")
+      : now ? money(me.cash, { cost: now.cost, base: now.base, offBy, toll: seen(now.lv), was: mode === "build" ? G.due(s, i) : null, name: "낼 돈" })
+      : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, base: less ? q.cost : 0, offBy: "쿠폰", toll: seen(o.lv), name: "인수 비용" })
+      : mode === "toll" ? money(me.cash, { cost: q.amt || 0, name: "통행료" }) : "";
+    const first = pick && help.find((x) => x.lv === pick.lv), go = (m) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}" ${pick ? "" : "disabled"}>${pick ? GO[m](pick.cost) : "돈이 모자라요"}</button>`);
     const foot = {
       info: `<button class="bt" data-x>닫기</button>`,
-      buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy", cost == null ? "구매하기" : GO.buy(cost))}`,
-      build: `<button class="bt" data-m="pass">그대로 두기</button>${go("build", cost == null ? "짓기" : GO.build(cost))}`,
+      buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy")}`,
+      build: `<button class="bt" data-m="pass">그대로 두기</button>${go("build")}`,
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
       toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}`,
     }[mode];
-    const line = cost != null && me.cash != null ? purse(me.cash, cost) : mode === "info" && !city ? `<div class="dp"><span>땅값 <b>${M(G.price(i))}</b></span></div>` : "";
-    return `<article class="deed is-${mode}" data-cash="${me.cash || 0}">${poster(id)}<div class="deed__r">${head}<div class="dt"><div class="dt__h${city ? "" : " dt__h--2"}">${cap}</div>${rows}</div>${off}${line}<footer>${foot}</footer></div></article>`;
+    return `<article class="deed is-${mode}" data-cash="${me.cash || 0}" data-off="${esc(offBy)}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
   }
-  // 단계를 바꾸면 남는 돈과 단추 글자도 함께
+  // 단계를 바꾸면 낼 돈 · 남는 돈 · 통행료와 단추 글자가 함께 바뀜
   document.addEventListener("change", (e) => {
     const r = e.target.closest && e.target.closest(".deed input[name=lv]"); if (!r) return;
-    const d = r.closest(".deed"), c = +r.dataset.cost, b = d.querySelector(".bt--go"), p = d.querySelector(".dp"), cash = +d.dataset.cash;
-    if (GO[b.dataset.m]) { b.dataset.m = r.dataset.aid ? "helpAid" : d.classList.contains("is-build") ? "build" : "buy"; b.textContent = GO[b.dataset.m](r.dataset.aid ? +r.dataset.aid : c); } if (p) p.outerHTML = purse(cash, c);
+    const d = r.closest(".deed"), c = +r.dataset.cost, b = d.querySelector(".bt--go"), p = d.querySelector(".pay");
+    b.dataset.m = r.dataset.aid ? "helpAid" : d.classList.contains("is-build") ? "build" : "buy"; b.textContent = GO[b.dataset.m](r.dataset.aid ? +r.dataset.aid : c);
+    p.outerHTML = money(+d.dataset.cash, { cost: c, base: +r.dataset.base, offBy: d.dataset.off, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
     start: `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(E.salary)}이에요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)})을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns}번 쉬면 무료로 나가요.`,
@@ -121,5 +136,5 @@
       stop = end; el.addEventListener("click", end); const tm = setTimeout(end, o.ms);
     });
   }
-  CM.cards = { poster, deed, chance, front, cine, esc, SPECIAL };
+  CM.cards = { poster, deed, group, progress, chance, front, cine, esc, SPECIAL };
 })(globalThis);

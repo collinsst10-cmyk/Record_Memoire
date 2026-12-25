@@ -1,4 +1,4 @@
-/* CREW MARBLE — 화면 위의 판을 한 겹으로: 플레이어 현황판 · 라운드와 설정 · 소유권 창 위쪽. 다른 CSS 다음, 맨 마지막에 읽힘
+/* CREW MARBLE — 화면 위의 판을 한 겹으로: 플레이어 현황판 · 라운드와 설정(소유권 창은 deed.css). 다른 CSS 다음, 맨 마지막에 읽힘
    규칙: 테두리는 겹치지 않고 그림자 하나, 색은 얼굴 바탕과 작은 표시에만, 글자는 흰 바탕에 네이비 */
 
 /* ---------- 플레이어 현황판 ---------- */
@@ -28,16 +28,6 @@
 #hud #round { padding: 0 .9em 0 1em; background: none; box-shadow: none; color: var(--navy); font-size: 1.05em; letter-spacing: 0; white-space: nowrap; }
 #hud #gear { width: 46px; height: 44px; border-radius: 0 14px 14px 0; background: none; box-shadow: inset 1px 0 #24406b26; color: var(--navy); } #hud #gear svg { width: 21px; }
 
-/* ---------- 소유권 창 위쪽: 이름 → 그룹 · 주인 → 통행료가 달라지는 까닭 ---------- */
-.deed header > div:first-child { min-width: 0; }
-.deed header h2 { display: flex; align-items: baseline; gap: .4em; margin: 0; font-size: 1.75em; line-height: 1.15; white-space: nowrap; } .deed header h2 small { display: inline; padding: 0; background: none; color: #5e7088; font-size: .56em; font-weight: 500; }
-.deed .deed__w { display: flex; gap: 1em; margin: .2em 0 0; color: #33475f; font-size: .95em; white-space: nowrap; } .deed__w span { display: flex; align-items: center; gap: .4em; } .deed__w span::before { content: ""; width: .75em; height: .75em; border-radius: 3px; background: var(--c); } .deed .deed__w .is-who { padding: 0; margin: 0; background: none; color: inherit; } .deed__w .is-who::before { margin: 0; border-radius: 50%; }
-.fx { display: flex; border-radius: 11px; background: #eef2f7; overflow: hidden; color: #33475f; }
-.fx span { flex: 1 1 auto; display: grid; justify-items: center; align-content: start; padding: .3em .45em .35em; line-height: 1.2; white-space: nowrap; } .fx span + span { box-shadow: inset 1px 0 #24406b1f; }
-.deed .fx small { font-size: .8em; } .fx b { font-size: 1.1em; font-weight: 700; color: #1f7a4a; } .fx i { font-style: normal; font-size: .74em; color: #5e7088; } .fx .fx-cut b { color: #c23b2b; }
-.fx .fx-all { flex: 0 0 auto; min-width: 4.6em; align-content: center; background: var(--navy); color: #fff; } .fx .fx-all b { color: #fff; font-size: 1.3em; }
-
 @media (max-height: 520px) {
   #hud .pl__a, .pl.is-on .pl__a { flex-basis: 3.7em; min-height: 3.9em; } #hud .pl.is-on::after { width: 3.7em; } #hud .pl .pl__b { min-width: 7.4em; padding-block: .3em .35em; } .pl strong { font-size: 1.45em; }
-  .deed header h2 { font-size: 1.5em; }
 }

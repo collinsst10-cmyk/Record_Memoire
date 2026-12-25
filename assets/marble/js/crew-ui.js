@@ -39,9 +39,7 @@
   const pct = (v) => Math.round(v * 100) + "%";
   const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위 목표 숫자를 맞힐 확률이 올라가요. 리조트 탈출 주사위에는 쓰이지 않아요." };
 
-  /* ---------- 할인 · 통행료 안내(소유권 카드) ---------- */
-  const price = (x) => (x.off ? `<s>${M(x.base)}</s> ${M(x.cost)}` : M(x.cost));
-  function offNote(s, seat, q) { const r = q && q.lv && q.lv.find((x) => x.off), p = s.players[seat]; if (!r || !p || !p.char) return ""; const c = CH.CHARS[p.char]; return `<p class="off" style="--k:${c.color}">${icon(p.char)}${c.name} ${c.ability} ${CH.show(p.char, G.levelOf(s, seat))}${c.kind === "build" ? " · 땅값은 그대로" : ` · ${M(r.off)} 절약`}</p>`; }
+  /* ---------- 통행료 안내(소유권 카드) ---------- */
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "관광객", olympics: "올림픽" };
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
@@ -76,5 +74,5 @@
     const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
     b.forEach((x, k) => x.classList.toggle("is-lit", k === e.lit)); const m = layer.querySelector(".mc__m"); layer.querySelector(".mc").classList.add(e.ok ? "is-ok" : "is-no"); m.innerHTML = e.ok ? `<strong>맞혔어요!</strong><span><b>${M(e.win)}</b>이 됐어요</span>` : `<strong>아쉬워요</strong><span>건 돈 <b>${M(e.lost)}</b>을 잃었어요</span>`; snd(e.ok ? "good" : "bad", .55); await sleep(e.ok ? 850 : 1200);
   }
-  CM.crewUI = { picker, tag, plate, monos, info, price, offNote, tolls, why, level, also, hot, macau, macauShow, icon, pct };
+  CM.crewUI = { picker, tag, plate, monos, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
 })(globalThis);
