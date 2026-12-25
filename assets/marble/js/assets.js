@@ -13,6 +13,9 @@
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   const READY = new Set([
     "cities/shanghai/mini",
+    // 찬스카드 26장(앞 24 · 뒤 2). 뽑힌 카드만 불러옴
+    ...("travel-grant foreign-investment olympic-tour olympic-host tax-collection world-tour resort-visit hometown payment earthquake blackout yellow-dust epidemic discount-coupon shield resort-escape takeover-coupon "
+      + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
   ]);
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
