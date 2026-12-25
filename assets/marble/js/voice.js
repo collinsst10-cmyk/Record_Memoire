@@ -46,20 +46,21 @@
     tStat = setInterval(stat, 250);
   }
   function leave() { micOff(true); hang(); clearInterval(tStat); clearTimeout(tGone); tGone = 0; peer = null; if (me) { me = null; if (L && L.mine) { L.mine.onDisconnect().cancel().catch(() => {}); L.mine.remove().catch(() => {}); } } talkMe = talkMate = 0; duck(); set("off"); }
+  const session = (t) => { if (navigator.audioSession) try { navigator.audioSession.type = t; } catch (e) {} };
   async function micOn() {
     if (mic || micBusy) return; join(); if (!me) return; const X = me; micBusy = true; why = ""; paint();
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: "none" };
-      if (navigator.audioSession) try { navigator.audioSession.type = "play-and-record"; } catch (e) {}
+      session("play-and-record");
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
       if (me !== X) { s.getTracks().forEach((t) => t.stop()); return; }
       mic = s.getAudioTracks()[0]; mic.onended = () => { if (mic) { micOff(); toast("마이크가 꺼졌어요."); } };
       me.mic = true; send(); put();
     } catch (e) {
       if (me === X) { why = { NotAllowedError: "마이크를 쓰려면 브라우저 설정에서 허용해 주세요. 지금은 듣기만 할 수 있어요.", NotFoundError: "마이크를 찾지 못했어요. 지금은 듣기만 할 수 있어요.", NotReadableError: "다른 앱이 마이크를 쓰고 있어요. 지금은 듣기만 할 수 있어요.", none: "이 브라우저는 마이크를 쓸 수 없어요." }[e && e.name] || "마이크를 켜지 못했어요."; open = "panel"; }
-    } finally { micBusy = false; paint(); }
+    } finally { micBusy = false; if (!mic) session("auto"); paint(); } // 거부 · 도중에 끊음: 아이폰의 통화용 소리 설정을 되돌림
   }
-  function micOff(quiet) { const t = mic; mic = null; talkMe = 0; if (t) { t.onended = null; t.stop(); if (navigator.audioSession) try { navigator.audioSession.type = "auto"; } catch (e) {} } send(); if (me && me.mic) { me.mic = false; if (!quiet) put(); } paint(); }
+  function micOff(quiet) { const t = mic; mic = null; talkMe = 0; if (t) { t.onended = null; t.stop(); session("auto"); } send(); if (me && me.mic) { me.mic = false; if (!quiet) put(); } paint(); }
   const send = () => { if (pc && pc.out) pc.out.replaceTrack(mic).catch(() => {}); };
 
   /* ---------- 잇기 ---------- */
