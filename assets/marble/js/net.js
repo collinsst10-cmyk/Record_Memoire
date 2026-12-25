@@ -31,7 +31,7 @@
       if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
       let skew = 0; db.ref(".info/serverTimeOffset").on("value", (v) => { skew = v.val() || 0; });
       const call = fn.httpsCallable("marble", { timeout: 20000 });
-      const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message); x.code = c; throw x; } };
+      const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message.replace(/ \[\d+\]$/, "")); x.code = c; throw x; } };
       return { uid: auth.currentUser.uid, db, ask, now: () => Date.now() + skew };
     })();
     boot.catch(() => { boot = null; }); return boot;
@@ -43,7 +43,7 @@
     const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0;
     localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, at: Date.now() }));
     const X = {
-      code, uid: F.uid, now: F.now, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
+      code, uid: F.uid, now: F.now, db: F.db, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
       ask: (d) => F.ask(Object.assign({ code }, d)),
       async send(m) { // 답이 오기 전에 또 누르면 무시 · 같은 요청은 cid 로 한 번만
         if (busy) return; const d = { op: "act", m, rev: room.game.rev, cid: F.uid.slice(0, 6) + Date.now().toString(36) }; busy = true;

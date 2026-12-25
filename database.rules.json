@@ -37,6 +37,18 @@
           }
         }
       }
+    },
+    "marble": {
+      "rooms": {
+        ".indexOn": ["at"],
+        "$code": { ".read": "auth != null && (!data.exists() || data.child('m/' + auth.uid).val() == true)", ".write": false }
+      },
+      "on": {
+        "$code": {
+          ".read": "auth != null && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true",
+          "$uid": { ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true)", ".validate": "newData.val() == true" }
+        }
+      }
     }
   }
 }

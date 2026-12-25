@@ -11,5 +11,5 @@ CM.config = {
 };
 // 개발용: 로컬 주소에서 ?emu 를 붙이면 Firebase 에뮬레이터로 연결
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has("emu")) {
-  CM.config = { online: true, emu: true, region: "asia-southeast1", firebase: { apiKey: "demo", projectId: "demo-marble", databaseURL: "http://127.0.0.1:9000?ns=demo-marble-default-rtdb" } };
+  CM.config = { online: true, emu: true, region: "asia-southeast1", firebase: { apiKey: "demo", projectId: "demo-marble", databaseURL: "http://127.0.0.1:9000?ns=demo-marble" } };
 }

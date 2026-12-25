@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 그림 연결표. 게임 규칙 · 화면 코드는 여기서 돌려주는 주소만 씀 → 그림을 바꿀 때 이 파일만 고침
- * 규격(README.md): 미니어처 640x640 투명 WebP, 바닥 중심이 가로 50% · 세로 82% / 카드 그림 800x1200 / 시네마틱 1600x900 · mp4
+ * 규격(README.md): 미니어처 640x640 투명 WebP, 바닥 중심이 가로 50% · 세로 82%(최종 도시 그림은 받침 너비 448 · 가운데 (320, 440)) / 카드 그림 800x1200 / 시네마틱 1600x900 · mp4
  * 최종 그림이 오면: 같은 자리에 파일을 넣고 READY 에 id 를 적음(카드 · 시네마틱은 READY 에 있을 때만 불러옴)
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
@@ -12,16 +12,17 @@
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   const READY = new Set([
-    // "cities/paris/mini", "cities/paris/card", "cities/paris/cine"
+    "cities/shanghai/mini",
   ]);
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
+  const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
   // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에)
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
   const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/uyuni", "attractions/ryokan"]);
 
-  // 건물 그림 묶음: 기본 하나 + 도시별 지정(나라별 건축 양식). seat: true 면 주인 색 4벌(임시 그림)
-  const BUILD_SETS = { default: { path: (n, seat) => `buildings/default/${n}-${seat}.webp`, seat: true } };
+  // 건물 그림 묶음: 기본 하나 + 도시별 지정(나라별 건축 양식). 최종 그림은 buildings/{묶음}/{이름}/mini.webp 한 벌, 임시 그림만 주인 색 4벌
+  const BUILD_SETS = { default: { path: (n, seat) => `buildings/default/${n}-${seat}.webp` } };
   const CITY_SET = {};                                 // 예: { osaka: "japan" }
   const BUILD = ["", "airbnb", "boutique-hotel", "grand-hotel"];
 
@@ -32,11 +33,11 @@
   const url = (id, f) => over[id] || f + V;
   const X = {
     dir, READY, SEATS, over,
-    mini(id) { const a = dir(id) + "/mini", t = TUNE[a] || {}; return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || [.5, .82], scale: t.scale || 1, fx: over[a] || READY.has(a) ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
+    mini(id) { const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin && P[id].type === "city" ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     cine(id) { const v = dir(id) + "/cine"; if (over[v]) return { video: over[v] }; return READY.has(v) ? { video: v + ".mp4" + V, image: v + ".webp" + V } : null; },
-    building(id, lv, seat) { const s = BUILD_SETS[CITY_SET[id]] || BUILD_SETS.default; const a = `buildings/${CITY_SET[id] || "default"}/${BUILD[lv]}`; return url(a, s.path(BUILD[lv], seat)); },
+    building(id, lv, seat) { const s = BUILD_SETS[CITY_SET[id]] || BUILD_SETS.default; const a = `buildings/${CITY_SET[id] || "default"}/${BUILD[lv]}/mini`; return over[a] || READY.has(a) ? url(a, a + ".webp") : s.path(BUILD[lv], seat) + V; },
     token: (seat, back) => `characters/${seat}-${back ? "back" : "front"}.webp` + V,
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, dice: { src: "effects/dice.webp" + V, size: 160 },

@@ -1,4 +1,4 @@
-"""구운 PNG → assets/marble/ 의 WebP. 사용: python webp.py <bake.py 결과 폴더> [이름…]"""
+"""구운 PNG → assets/marble/ 의 WebP. 최종 그림이 들어온 이름(assets.js READY)은 덮어쓰지 않게 이름을 골라 실행. 사용: python webp.py <bake.py 결과 폴더> [이름…]"""
 import sys, os
 from PIL import Image
 src = sys.argv[1]; dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/marble')

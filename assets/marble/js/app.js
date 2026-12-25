@@ -231,7 +231,7 @@
     await A.local(); scene = CM.scene.create($("#board"), onTile); scene.speed(pref.speed);
     await scene.prepare((p) => { const b = $(".boot i"); if (b) b.style.setProperty("--p", p); });
     fit(); addEventListener("resize", fit); scene.setView({ players: [], own: {}, visits: {}, x2: {}, oly: [], phase: "end", round: 1 });
-    CM.app = { get S() { return S; }, get busy() { return running; }, scene, load(s) { gen++; running = false; S = null; room = null; clearUI(); net = CM.net.local({ state: s, onState }); } }; // load: 개발 확인용
+    CM.app = { get S() { return S; }, get busy() { return running; }, get net() { return net; }, scene, load(s) { gen++; running = false; S = null; room = null; clearUI(); net = CM.net.local({ state: s, onState }); } }; // load: 개발 확인용
     const j = new URLSearchParams(location.search).get("room"); if (j && CM.config.online) who(j); else menu();
   })();
 })(globalThis);
