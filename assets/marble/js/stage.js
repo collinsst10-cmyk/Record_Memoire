@@ -67,7 +67,7 @@
   }
   function star(k, ms = 1500, tag = "") { // 현황판 하나를 비춤(기다리지 않아도 됨)
     const p = hud.querySelector(`#plates [data-k="${k}"]`); if (!p || off()) return X.wait(200); const r = p.getBoundingClientRect(), dim = D.createElement("div"); dim.className = "look look--p"; cv.after(dim);
-    const b = add("star", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
+    const b = add("lit", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
     const end = () => { dim.classList.add("is-out"); b.classList.add("is-out"); setTimeout(() => { dim.remove(); b.remove(); }, 320); }; return X.wait(ms).then(end);
   }
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
@@ -89,6 +89,6 @@
   let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
-  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500); });
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .lit")) star(d.seat, 1500); });
   CM.stage = Object.assign(X, { through, shake, follow, free, look, star, title, big, get busy() { return !!going; } });
 })(globalThis);
