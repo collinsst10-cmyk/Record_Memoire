@@ -41,11 +41,12 @@
        PLOT: 원본 그림(640)에서 받침 윗면의 뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half, 칸 안의 땅 크기 w x d(칸 단위), size = 만든 그림 한 변 */
     const PLOT = (() => { const inset = .062, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
-    const lot = (t) => !t.corner && P.buyable(t.id), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
+    const CW = DEEP - .035 * 2 - PLOT.inset * 2, CK = CW / PLOT.w; // 모서리 칸의 땅 한 변 · 도시 칸에 견준 배율
+    const lot = (t) => t.corner || P.buyable(t.id), lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half). 토지는 흰 받침 안쪽 잔디만 씀
     const LAWN = { top: 356, bot: 541, half: 185 };
     function plot(t, im = img["m:" + t.id], from = PLOT) {
-      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = (PLOT.d - PLOT.w) / PLOT.w, m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PLOT.w) / PLOT.w, m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
       // 남는 땅: 앞 가장자리를 거울처럼 접어 바깥으로 STRETCH 배 늘임. e = 이름 띠 쪽(f = -1 왼쪽 아래, 1 오른쪽 아래)
       const ex = f * hx, ey = hy, STRETCH = 2.5, sx = bx + f * hx, sy = by - hy; q.save(); poly([[bx, by], [sx, sy], [sx + ex * ext, sy + ey * ext], [bx + ex * ext, by + ey * ext]]); q.clip();
@@ -55,7 +56,7 @@
       q.save(); poly([[0, 0], [size, 0], [size, by - (size - bx) * SY], [bx, by + .8], [0, by - bx * SY]]); q.clip(); put(); q.restore();
       // 땅의 모서리를 판의 칸처럼 둥글림(뒤쪽 가장자리 위로 솟은 건물은 그대로)
       const o = document.createElement("canvas"); o.width = o.height = size; const w = o.getContext("2d"), ty = by - 2 * hy, up = (x) => ty + Math.abs(x - bx) * SY; w.beginPath(); w.moveTo(0, 0); w.lineTo(size, 0); w.lineTo(size, up(size)); w.lineTo(bx, ty); w.lineTo(0, up(0)); w.fill();
-      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
+      w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
     }
     const wait = {};
     function bld(id, lv, seat) { const src = A.cut(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
@@ -83,7 +84,7 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span : A.mini(t.id).scale * (t.corner ? 3.0 : 1.7)), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const miniSpan = (t) => (lot(t) ? PLOT.span * (t.corner ? CK : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
     const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PLOT.w / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
@@ -93,7 +94,7 @@
     const shown = (t) => { if (bare === t.i) return false; if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     // 산 칸의 마당: 칸 가장자리는 주인 색, 그 안에 가는 돌 테두리를 두르고 땅을 앉힘. 토지 · 작은 건물 · 랜드마크가 모두 같은 자리 · 같은 모서리를 씀
     function yard(q, t, lawn) {
-      const w = PLOT.w * 100, h = PLOT.d * 100, c = DEEP / 2 - .035 - PLOT.inset - PLOT.d / 2;
+      const w = (t.corner ? CW : PLOT.w) * 100, h = (t.corner ? CW : PLOT.d) * 100, c = t.corner ? 0 : DEEP / 2 - .035 - PLOT.inset - PLOT.d / 2;
       plane(q, t, 0, c, (q) => {
         const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -h / 2 - g, w + g * 2, h + g * 2, r); };
         q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill();
@@ -111,7 +112,7 @@
         const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
-        if (t.corner) return;
+        if (t.corner) return yard(q, t);
         if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
         const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
           paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
@@ -151,8 +152,9 @@
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
     // 모서리 칸 이름: 칸 아래쪽 꼭짓점 가까이에 정면을 보는 작은 명패(남색 + 얇은 금색 선, 네 칸 모두 같은 크기). 말 · 미니어처 위에 그림
+    const SIGN = { start: 1, airport: 1 }; // 그림 안에 간판이 있어 명패를 그리지 않는 칸
     function plaques(q, only) {
-      T.forEach((t) => { if (!t.corner || (only && !only(t))) return; const s = NAME[t.id] || P.get(t.id).name, [x, y0] = pt(t.c[0], t.c[1]), y = y0 + U * .36 - rise0(t.i), w = U * 1.5, h = U * .42, gr = q.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+      T.forEach((t) => { if (!t.corner || SIGN[t.id] || (only && !only(t))) return; const s = NAME[t.id] || P.get(t.id).name, [x, y0] = pt(t.c[0], t.c[1]), y = y0 + U * .36 - rise0(t.i), w = U * 1.5, h = U * .42, gr = q.createLinearGradient(0, y - h / 2, 0, y + h / 2);
         gr.addColorStop(0, "#234a80"); gr.addColorStop(1, "#0f2546"); q.save(); q.shadowColor = "rgba(10,28,58,.45)"; q.shadowBlur = U * .12; q.shadowOffsetX = U * .03; q.shadowOffsetY = U * .06; q.fillStyle = gr; pill(q, x, y, w, h); q.fill(); q.restore();
         q.strokeStyle = "#d9b15a"; q.lineWidth = Math.max(1, U * .028); pill(q, x, y, w, h); q.stroke(); q.fillStyle = "#fff8e8"; q.font = font(U * .27, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(s, x, y + U * .015, w - U * .3); });
     }
@@ -234,7 +236,7 @@
     };
     const mark = (q, t, o, now) => flag(q, ...pt(...at(t, -t.w / 2 + .17, -.28)), A.SEATS[o.o].color, now); // 주인 깃발: 돌 테두리 안쪽에 꽂음
     function drawMini(q, t, now) {
-      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art : span) * U;
+      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * (t.corner ? CK : 1) : span) * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
         if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
@@ -421,7 +423,7 @@
     // 말이 서는 자리. 혼자면 이름 띠를 뺀 바닥 한가운데, 건물 · 미니어처가 있으면 그 앞, 둘 이상이면 나눠 섬. [칸 방향, 안쪽 방향]
     const SPOT = { 1: [[0, 0]], 2: [[-.25, .06], [.25, -.06]], 3: [[-.27, .16], [.27, .16], [0, -.14]], 4: [[-.27, .2], [.27, .2], [-.27, -.16], [.27, -.16]] };
     // 모서리(화면 방향, 단위 U): 혼자면 한가운데, 다른 말이 오면 같은 간격으로 나눠 섬(사용자 「혼자 있을때는 가운데 … 다른 말이 오면 적절하게 서로 위치 맞춰야」 2026-12-26). 받침이 명패를 가리지 않는 높이
-    const CORNER = { 1: [[0, 0]], 2: [[-.4, 0], [.4, 0]], 3: [[-.62, -.05], [.62, -.05], [0, .02]], 4: [[-.72, -.12], [.72, -.12], [-.25, .02], [.25, .02]] }, CSIZE = [1, 1, .94, .88, .84];
+    const CORNER = { 1: [[0, .27]], 2: [[-.36, .2], [.36, .2]], 3: [[-.6, .02], [.6, .02], [0, .3]], 4: [[-.74, -.06], [.74, -.06], [-.27, .24], [.27, .24]] }, CSIZE = [1, 1, .94, .88, .84];
     const mates = (k, i) => tokens.filter((v, n) => n !== k && v.at === i && !v.hide).length + 1;
     function rest(k, i) {
       const t = T[i], n = mates(k, i), m = tokens.slice(0, k).filter((v) => v.at === i && !v.hide).length;
