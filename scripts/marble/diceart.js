@@ -1,7 +1,8 @@
 // 힉스필드로 만든 주사위 한 면(눈 하나) → effects/dice.webp 6 x 5 칸(한 칸 256: 첫 줄 1~6, 아래 24장 구르는 모습). 마주 보는 면의 합은 7.
-// 사용: node diceart.js <dice-1.png> <나올 png>   (Playwright · assets/vendor/three 사용, webp 로는 webp.py 나 Pillow 로 바꿈)
+// 세 번째 경로를 주면 여섯 면만 펼친 그림(192px 칸 6개, 모서리 둥글게 → effects/dice-face.webp, 마카오에서 던지는 주사위가 씀)도 만듦
+// 사용: node diceart.js <dice-1.png> <나올 png> [면 png]   (Playwright · assets/vendor/three 사용, webp 로는 webp.py 나 Pillow 로 바꿈)
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), http = require("http");
-const root = path.join(__dirname, "../.."), [src, out] = process.argv.slice(2);
+const root = path.join(__dirname, "../.."), [src, out, flat] = process.argv.slice(2);
 const page = `<body style="margin:0"><script type="module">
 import * as T from "/assets/vendor/three/three.module.min.js";
 const im = new Image(); im.src = "/face"; await im.decode();
@@ -21,9 +22,11 @@ const C = 256, w = 1 / .485 / 2, cam = new T.OrthographicCamera(-w, w, w, -w, .1
 const gl = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); gl.setSize(C * 3, C * 3, false); const o = document.createElement("canvas"); o.width = C * 6; o.height = C * 5; const g = o.getContext("2d"); g.imageSmoothingQuality = "high";
 const H = Math.PI / 2, UP = [[0, 0, 0], [-H, 0, 0], [0, 0, H], [0, 0, -H], [H, 0, 0], [2 * H, 0, 0]];
 for (let k = 0; k < 30; k++) { if (k < 6) cube.rotation.set(...UP[k]); else { const t = (k - 6) / 24 * 2 * Math.PI; cube.rotation.set(t, .4 + t, t * 2); } gl.render(sc, cam); g.drawImage(gl.domElement, k % 6 * C, (k / 6 | 0) * C, C, C); }
-window.done = o.toDataURL("image/png");
+const F = 192, fc = document.createElement("canvas"); fc.width = F * 6; fc.height = F; const fg = fc.getContext("2d"); fg.imageSmoothingQuality = "high";
+for (let n = 1; n < 7; n++) { fg.save(); fg.beginPath(); fg.roundRect((n - 1) * F, 0, F, F, F * .11); fg.clip(); fg.drawImage(face(n).image, (n - 1) * F, 0, F, F); fg.restore(); }
+window.flat = fc.toDataURL("image/png"); window.done = o.toDataURL("image/png");
 </script>`;
 const srv = http.createServer((q, s) => { const u = q.url.split("?")[0]; if (u === "/") { s.setHeader("content-type", "text/html"); return s.end(page); } if (u === "/face") return s.end(fs.readFileSync(src)); s.setHeader("content-type", "text/javascript"); s.end(fs.readFileSync(path.join(root, u))); }).listen(0, async () => {
   const b = await chromium.launch(), p = await b.newPage(); p.on("pageerror", (e) => console.log(e.message)); await p.goto("http://localhost:" + srv.address().port); await p.waitForFunction(() => window.done, null, { timeout: 60000 });
-  fs.writeFileSync(out, Buffer.from((await p.evaluate(() => window.done)).split(",")[1], "base64")); await b.close(); srv.close();
+  fs.writeFileSync(out, Buffer.from((await p.evaluate(() => window.done)).split(",")[1], "base64")); if (flat) fs.writeFileSync(flat, Buffer.from((await p.evaluate(() => window.flat)).split(",")[1], "base64")); await b.close(); srv.close();
 });
