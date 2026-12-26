@@ -5,7 +5,7 @@ const CITY = {
   prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 490, lucerne: 520, santorini: 560, "new-york": 600,
 };
 module.exports = (E) => {
-  const names = ["startCash", "salary", "pair", "build", "toll", "unlockLap", "price", "acquire"], keep = {}; names.forEach((k) => { keep[k] = E[k]; });
-  Object.assign(E, { startCash: 1500, salary: [300, 400, 600, 800, 1000], pair: null, build: [0, .5, 1, 2, 3], toll: [.2, .5, 1, 2, 3.5], unlockLap: [1, 1, 2, 3, 4], price: Object.assign({}, E.price, CITY), acquire: Object.assign({}, E.acquire, { rate: 1.5 }) });
+  const names = ["startCash", "salary", "pair", "build", "toll", "unlockLap", "price", "acquire", "landmarkAfter", "startBuild", "homeCure", "resort"], keep = {}; names.forEach((k) => { keep[k] = E[k]; });
+  Object.assign(E, { startCash: 1500, salary: [300, 400, 600, 800, 1000], pair: null, build: [0, .5, 1, 2, 3], toll: [.2, .5, 1, 2, 3.5], unlockLap: [1, 1, 2, 3, 4], price: Object.assign({}, E.price, CITY), acquire: Object.assign({}, E.acquire, { rate: 1.5 }), landmarkAfter: 0, startBuild: false, homeCure: false, resort: Object.assign({}, E.resort, { feeStep: null }) }); // 뒤에 더한 규칙(랜드마크 순서 · START 개발 · 내 땅 해제 · 요금 줄이기)은 끄고, 따로 시험함
   return () => Object.assign(E, keep);
 };
