@@ -56,7 +56,7 @@
     macau: { chance: .5, mult: [2, 4, 8], stake: [30, 40, 60, 80, 100] }, // [초기값] stake: 바퀴차별 거는 돈
     dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
 
-    turnSeconds: 60, awaySeconds: 6, comShowSeconds: 5,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간(사람 시간에 더함)
+    turnSeconds: 60, awaySeconds: 6, comShowSeconds: 9, moveShowSeconds: 7,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간 · 주사위를 던진 뒤 말이 도착할 때까지(둘 다 사람 시간에 더함, tempo.js 와 함께 볼 것)
     // 2대2 팀전(team.js). [확정] 지원 · 방어 방식, [초기값] aidUses 한 사람이 경기에서 지원할 수 있는 횟수 · aidMax 한 번의 최대 금액 · answerSeconds 부탁에 답할 시간 · guardCards 팀원 대신 쓸 수 있는 방어카드
     team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
     win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
