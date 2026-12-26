@@ -148,7 +148,7 @@
     async cut(e) { D.cuts = D.cuts.filter((c) => !(c.once && c.tiles.includes(e.t))); scene.redraw(D); note(e.p, `${pname(e.t)} 통행료 ${M(e.from)} → ${M(e.amt)}`); await sleep(400); },
     async casino(e) { if (e.bet) { cash(e.p, -e.bet); note(e.p, `마카오에 ${M(e.bet)} 걸기`); } await MC.play(D, e, { open, shut, sleep, snd, rate: rate(), mine: D.players[e.p].kind !== "com" && (net.mine == null || net.mine === e.p) }); if (!e.ok) note(e.p, `마카오에서 ${M(e.lost)} 잃음`); },
     async prize(e) { snd("coin", .55); const [x, y] = scene.tileXY(CM.board.at.casino); scene.burst(x, y, "#ffd766"); await scene.coins(x, y, ...plateXY(e.p), 14); cash(e.p, e.amt); note(e.p, `마카오 ${e.step}단계 성공 · ${M(e.amt)}`); await sleep(300); },
-    async rest(e) { D.players[e.p].rest = 1; drawPlates(); snd("good", .35); note(e.p, "리조트에서 휴식"); stamp(e.p, "휴식!", pic("resort"), "blue"); await sleep(600); },
+    async rest(e) { D.players[e.p].rest = 1; drawPlates(); snd("good", .35); note(e.p, "리조트에 발이 묶임"); stamp(e.p, "발 묶임!", pic("resort"), "red"); await sleep(600); },
     async stay(e) { D.players[e.p].rest++; mid.innerHTML = ""; scene.clearDice(); note(e.p, "더블 실패 · 더 쉬기"); stamp(e.p, "더 쉬기", pic("resort"), "red"); await sleep(600); },
     async checkout(e) { D.players[e.p].rest = 0; drawPlates(); const w = { pay: "체크아웃!", double: "더블 탈출!", ticket: "탈출권 사용!" }[e.how] || "무료 탈출!"; note(e.p, `리조트 · ${w}`); stamp(e.p, w, pic("resort"), "green"); await sleep(500); },
     async ticket(e) { D.players[e.p].fly = true; drawPlates(); stamp(e.p, "탑승 준비!", pic("airport"), "blue"); await sleep(700); },
@@ -192,11 +192,11 @@
     if (short() || !list.length) return null; const u = scene.unit(), P0 = list.map((i) => scene.tileXY(i)), m = (k) => P0.reduce((a, p) => a + p[k], 0) / P0.length, far = Math.max(...P0.map((p) => Math.hypot(p[0] - m(0), p[1] - m(1)))), off = ST.look(m(0), m(1) - u * .5, { r: u * 2.9 + far, zoom: far > u ? 1.35 : 1.75, dark: .25 }); list.forEach((i) => scene.fade(i, .25)); return () => { off(); list.forEach((i) => scene.fade(i, 1)); };
   }
   // 모서리 네 칸 도착: 칸으로 다가가 칸이 반응 → 화면을 채우는 도착 장면(js/corner.js) → 이어지는 일(월급 · 휴식 · 올림픽 고르기 · 항공권). 컴퓨터 차례는 다가가기만
-  const LINES = { start: "한 바퀴 완주! 월급을 받아요", resort: "느긋하게 쉬어 가요", olympics: "올림픽을 열 도시를 골라요", airport: "다음 차례에 어디든 날아가요" }; let greeted = 0, cornerSeen = {};
+  const LINES = { start: "한 바퀴 완주! 월급을 받아요", resort: "꼼짝없이 발이 묶였어요. 더블이면 탈출!", olympics: "올림픽을 열 도시를 골라요", airport: "다음 차례에 어디든 날아가요" }; let greeted = 0, cornerSeen = {};
   async function corner(e) {
     const id = G.idOf(e.t), p = P.get(id); if (e.n === greeted || !LINES[id] || short()) return; greeted = e.n;
     const [x, y] = scene.tileXY(e.t), u = scene.unit(), com = D.players[e.p].kind === "com", k = `${e.p}:${id}`, again = cornerSeen[k], back = ST.look(x, y - u * .5, { r: u * 2.6, zoom: com ? 1.3 : 1.7, dark: .35 }); cornerSeen[k] = true; scene.glow([e.t]); scene.press(e.t);
-    await sleep(com ? TP.cornerCom : 520); if (!com) { await CM.corner({ id, name: esc(p.name === p.en ? "출발역" : p.name), en: p.en, who: A.pose(D.players[e.p].char || "architect", "joy"), line: id === "olympics" && !G.tilesOf(S, e.p).some((i) => P.get(G.idOf(i)).type === "city") ? "도시가 생기면 올림픽을 열 수 있어요" : LINES[id], from: [x + (innerWidth / 2 - x) * .45, y - u * .5 + (innerHeight * .52 - y + u * .5) * .55], ms: (again ? TP.cornerAgain : TP.corner) * cutK(), rate: 1 / cutK(), snd }); } back();
+    await sleep(com ? TP.cornerCom : 520); if (!com) { await CM.corner({ id, title: esc(CM.scene.NAME[id] || p.name), small: id === "start" ? "출발역" : "", who: A.pose(D.players[e.p].char || "architect", id === "resort" ? "sad" : "joy"), line: id === "olympics" && !G.tilesOf(S, e.p).some((i) => P.get(G.idOf(i)).type === "city") ? "도시가 생기면 올림픽을 열 수 있어요" : LINES[id], from: [x + (innerWidth / 2 - x) * .45, y - u * .5 + (innerHeight * .52 - y + u * .5) * .55], ms: (again ? TP.cornerAgain : TP.corner) * cutK(), rate: 1 / cutK(), snd }); } back();
   }
   const cutK = () => (pref.cine === "short" ? .6 : 1) / pref.speed / (D.players[D.turn].kind === "com" ? TP.com : 1); // 큰 장면의 길이 배율
   // START 를 지나는 이동이면, 말이 START 를 밟는 순간 월급 장면을 시작(말은 계속 감). 인자 없이 부르면 장면이 끝날 때까지 기다림
@@ -281,7 +281,7 @@
   }
   // 칸 고르는 창: 처음에는 물음 한 줄, 칸을 가리키면 그 칸의 이름 · 주인 · 금액. 마우스는 가리키면 바로 보이고 누르면 결정, 손가락은 한 번 눌러 고르고 한 번 더(또는 단추) 눌러 결정
   const asking = (small, big, sub = "") => `<small class="pk__k">${small}</small><b class="pk__q">${big}</b>${sub ? `<small class="pk__k">${sub}</small>` : ""}`;
-  const ABOUT = { start: "월급을 받는 곳", chance: "찬스카드 한 장", casino: "현금을 걸고 도전", tax: "세금을 내는 곳", resort: "쉬어 가는 곳", olympics: "내 도시에 올림픽 열기", airport: "다음 여행을 떠나는 곳" };
+  const ABOUT = { start: "월급을 받는 곳", chance: "찬스카드 한 장", casino: "현금을 걸고 도전", tax: "세금을 내는 곳", resort: "발이 묶이는 곳", olympics: "내 도시에 올림픽 열기", airport: "다음 여행을 떠나는 곳" };
   function spot(i, line) {
     const id = G.idOf(i), p = P.get(id), o = S.own[i], w = o && S.players[o.o], ours = w && w.team === S.players[S.turn].team, buy = P.buyable(id), sale = !o && buy, n = buy ? (o ? G.due(S, i) : G.price(i)) : 0, tag = p.type === "city" && [o && G.monopoly(S, i) && "독점", G.isHot(S, i) && "인기 여행지"].filter(Boolean).join(" · ");
     return `<div class="pk" style="--g:${p.group ? P.GROUPS[p.group].color : "#d9b15a"}"><img src="${A.mini(id).src}" alt=""><div><b>${esc(p.name)}</b>${buy ? `<span${w ? ` style="--c:${color(o.o)}"` : ""} class="pk__o${w ? " is-own" : ""}">${w ? `${o.o === S.turn ? "내 땅" : esc(w.name)}${p.type === "city" ? " · " + E.levels[o.lv] : ""}` : "주인 없음"}</span>` : ""}${line ? `<span class="pk__v">${line}</span>` : buy ? `<span class="pk__v${w && !ours ? " is-pay" : ""}">${sale ? "땅값" : "통행료"} <b>${M(n)}</b>${tag ? `<i>${tag}</i>` : ""}</span>` : `<span class="pk__v">${ABOUT[p.type] || ""}</span>`}</div></div>`;
