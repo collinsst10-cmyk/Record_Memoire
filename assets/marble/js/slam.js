@@ -16,16 +16,17 @@
   // 미니어처 그림에서 꼭대기가 시작되는 높이(0~1). 탑의 높이에 맞춰 화면에 꽉 차게 키우려고 봄
   async function tip(src) { const im = new Image(), n = 48, c = D.createElement("canvas"); im.src = src; try { await im.decode(); c.width = c.height = n; const q = c.getContext("2d"); q.drawImage(im, 0, 0, n, n); const a = q.getImageData(0, 0, n, n).data; for (let i = 3; i < a.length; i += 4) if (a[i] > 14) return Math.max(0, (i >> 2) / n / n - .035); /* 가는 첨탑 끝 여유 */ } catch (e) { /* 못 읽으면 가장 높은 탑으로 봄 */ } return .04; }
 
+  const ready = () => ["landmark", "build"].forEach((k) => { const i = D.createElement("template"); i.innerHTML = A.word(k, ""); new Image().src = i.content.firstChild.src; }); // 글자 그림(사용자 제작)을 떨어지는 동안 미리 받음
   CM.slam = async function (o) {
     const ST = CM.stage, scene = ST.scene, big = !!o.big; if (still.matches || D.hidden) { scene.redraw(); scene.pop(o.t); return; }
     ST.free(true); scene.hideMini(o.t); if (big) scene.raze(o.t); /* 서 있던 작은 건물이 먼저 톡톡 사라짐(약 0.4초) */ scene.fade(o.t, .25);
-    const top = big ? await tip(A.mini(o.id).src) : 0, b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? 1.9 : Math.max(1.6, Math.min(3, H * .46 / b.s)), bx = W * .5, by = H * (big ? .56 : .64);
+    if (big) ready(); const top = big ? await tip(A.mini(o.id).src) : 0, b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? 1.9 : Math.max(1.6, Math.min(3, H * .46 / b.s)), bx = W * .5, by = H * (big ? .56 : .64);
     const sw = Math.max(W, H * 16 / 9), sh = sw * 9 / 16, sx = (W - sw) * STAGE.at, sy = Math.max(H - sh, (H - sh) * .1), m = A.mini(o.id); // 무대 그림이 화면을 채우는 크기 · 자리
     const ax = big ? sx + sw * STAGE.x : bx, ay = big ? sy + sh * STAGE.y : by, an = big ? m.anchor : b.anchor, size = big ? Math.min(sw * STAGE.w * .8 / BASE, (ay - H * .03) / (an[1] - top)) : b.s * z /* 높은 탑도 화면 위로 잘리지 않게 */, base = size * (big ? BASE : .62);
     const LEN = big ? 3600 : 1350, HIT = big ? 1050 : 520, ms = LEN * o.k, rate = 1 / o.k, el = D.createElement("div");
     el.className = `slam${big ? " is-big" : ""}`; el.style.cssText = `--x:${ax}px;--y:${ay}px;--m:${size}px;--w:${base}px;--mx:${-an[0] * 100}%;--my:${-an[1] * 100}%;--ox:${an[0] * 100}%;--oy:${an[1] * 100}%;--c:${o.color};--hit:${HIT / 1000}s`;
     el.innerHTML = `<div class="slam__s">${big ? `<img class="slam__bg" src="board/landmark-stage.webp" alt="" style="left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px">` : `<i class="slam__dark"></i>`}<i class="slam__beam"></i><i class="slam__sh"></i>${burst("back")}${dust("back")}<div class="slam__m">${big ? `<img src="${m.src}" alt="">` : "<canvas></canvas>"}</div>${burst("front")}${dust("front")}</div>`
-      + (big ? `${conf(26)}<div class="slam__t"><small>${o.face ? `<img src="${o.face}" alt="">` : ""}${o.place}</small><b>랜드마크</b><em>건설!</em>${o.now ? `<span>통행료 ${o.was ? `<s>${o.was}</s>` : ""}<strong>${o.now}</strong></span>` : ""}</div>` : "") + `<i class="slam__flash"></i>`;
+      + (big ? `${conf(26)}<div class="slam__t"><small>${o.face ? `<img src="${o.face}" alt="">` : ""}${o.place}</small><b>${A.word("landmark", "랜드마크")}</b><em>${A.word("build", "건설!")}</em>${o.now ? `<span>통행료 ${o.was ? `<s>${o.was}</s>` : ""}<strong>${o.now}</strong></span>` : ""}</div>` : "") + `<i class="slam__flash"></i>`;
     const pic = el.querySelector(".slam__m canvas"); if (pic && b.img) { pic.width = b.img.width; pic.height = b.img.height; pic.getContext("2d").drawImage(b.img, 0, 0); } // 판에 놓일 그림 그대로
     D.body.append(el); D.body.classList.add("is-look"); if (big) D.body.classList.add("is-slam"); ST.view(b.x, b.y, z, bx - b.x, by - b.y);
     el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate; });
