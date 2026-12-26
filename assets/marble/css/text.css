@@ -33,14 +33,10 @@
 #layer.is-end .end__r div { min-height: 0; }
 
 /* 대기실 자리: 윗줄은 이름만, 아랫줄에 상태 · 캐릭터 */
-.lb__s:not(.is-empty) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: .5em; row-gap: 0; align-content: center; padding-right: .7em; } .lb__s:has(.kick) { padding-right: 2.4em; }
-.lb__s:not(.is-empty) > i { grid-row: 1 / 3; } .lb__s:not(.is-empty) > div { display: contents; } .lb__s > div > b { grid-column: 2 / -1; grid-row: 1; } .lb__s > div > em { grid-column: 2; grid-row: 2; white-space: nowrap; }
-.lb__s > .kc, .lb__s > .kd, .lb__s > .ct, .lb__s > .vc { grid-row: 2; justify-self: end; } .lb__s > .kc { margin-block: -9px; } .lb__s .kd { min-height: 30px; } button.kd.is-com { position: relative; } button.kd.is-com::after { content: ""; position: absolute; inset: -8px -4px; }
 .deed .pay s { font-size: max(11px, .7em); }
 @media (max-height: 520px) and (max-width: 780px) { #layer.is-end .end__n { display: none; } #layer.is-end .end__r i { width: 1.8em; height: 1.8em; } #layer.is-end .end__r .end__n + span { margin-left: auto; } }
 @media (max-height: 520px) { .cg .cf--s .cf__t p { font-size: max(11px, 9cqw); } }
 .pay .pay__t b { white-space: nowrap; } @media (max-height: 520px) { .pay .pay__t b { font-size: 1.4em; } .pay .pay__t { flex: 1.4; } .pay p { padding-inline: .55em; } }
-@media (max-height: 520px) and (max-width: 780px) { .lb__s > i { width: 2.3em; height: 2.3em; } .lb__s b { font-size: .9em; } .lb__s:not(.is-empty) { column-gap: .35em; padding-inline: .45em; } .lb__s:has(.kick) { padding-right: 2em; } .lb__s .kc > * { padding-inline: .5em; } }
 
 .hm__n { margin: 0; color: #fff; text-align: center; text-shadow: 0 1px 4px #050f22; } .hm nav a.bt { text-decoration: none; }
 body .hm a.hm__b { color: #fff; }
