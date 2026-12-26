@@ -49,10 +49,10 @@
   const money = (k) => put(q(k, ".hp__m"), s.players[k].alive ? unit(Math.round(view[k].cash)) : "파산");
 
   /* ---------- 돈 ---------- */
-  function cash(st, k, n, label) {
+  function cash(st, k, n, label, dur = CM.tempo.count) {
     s = st; const v = view[k]; if (!v || !n) return; const p = s.players[k], from = v.cash, to = (v.aim = p.cash), el = at(k); draw(s);
     cancelAnimationFrame(v.raf); if (calm()) { v.cash = to; money(k); } else {
-      const t0 = performance.now(), ms = 620 / (opt.rate || 1); v.cash = from; money(k);
+      const t0 = performance.now(), ms = dur / (opt.rate || 1); v.cash = from; money(k);
       const step = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); v.cash = from + (to - from) * (1 - Math.pow(1 - u, 3)); money(k); if (u < 1) v.raf = requestAnimationFrame(step); }; v.raf = requestAnimationFrame(step);
       flash(el, n > 0 ? "is-gain" : "is-pay", 640);
     }
