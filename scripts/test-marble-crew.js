@@ -52,11 +52,16 @@ ok("통행료: HOT 2 · +독점 3 · +올림픽 3 · 모두 4배, 랜드마크 �
   const s = game([null, null]), t = i("paris"), T = () => G.toll(s, t); put(s, 0, "paris"); A.equal(T(), 92); s.hot.t = [t]; A.equal(T(), 184); s.oly = [{ t, until: 0 }]; A.equal(T(), 276); put(s, 0, "london"); A.equal(T(), 368); s.oly = []; A.equal(T(), 276); A.deepEqual(G.effects(s, t).map((x) => x.k), ["mono", "hot"]);
   put(s, 1, "paris", 4); A.equal(T(), 1610 * 2); s.hot.t.push(i("uyuni")); put(s, 0, "uyuni"); A.equal(G.toll(s, i("uyuni")), 100); // 관광지에는 붙지 않음
 });
-ok("마카오: 현금을 걸고 2 · 4 · 8배, 틀리면 잃고, 멈추면 받음", () => {
-  const s = at(game([null, null]), "casino"); A.deepEqual(s.pend, { k: "casino", bet: 30, step: 0, win: 0 }); A.equal(go(s, { k: "pass" }).players[0].cash, 1500);
-  let x = go(s, { k: "casino", pick: 0 }, seq(.9)); A.equal(x.players[0].cash, 1470); A.equal(x.turn, 1); x = go(s, { k: "casino", pick: 1 }, seq(.1)); A.equal(x.players[0].cash, 1470); A.equal(x.pend.win, 60); A.equal(go(x, { k: "pass" }).players[0].cash, 1530);
-  let y = go(x, { k: "casino", pick: 1 }, seq(.1)); A.equal(go(y, { k: "pass" }).players[0].cash, 1590); A.equal(go(y, { k: "casino", pick: 0 }, seq(.9)).players[0].cash, 1470); y = go(y, { k: "casino", pick: 1 }, seq(.1)); A.equal(y.players[0].cash, 1710); A.equal(y.turn, 1);
-  A.throws(() => go(s, { k: "casino" })); A.equal(G.fallback(s).k, "pass"); const z = game([null, null]); z.players[0].cash = 20; A.equal(at(z, "casino").turn, 1); [30, 40, 60, 80, 100, 100].forEach((b, l) => { const g = game([null, null]); g.players[0].laps = l; A.equal(at(g, "casino").pend.bet, b); });
+ok("마카오: 판돈을 고르고 2 · 4 · 8배, 틀리면 잃고, 멈추면 받음", () => {
+  const s = at(game([null, null]), "casino"); s.players[0].cash = 1500; s.pend.bets = [100, 300, 1000]; const c = (g) => g.players[0].cash, bet = (g, b, r) => go(g, { k: "casino", pick: 1, bet: b }, seq(r)), more = (g, r) => go(g, { k: "casino", pick: 0 }, seq(r));
+  A.deepEqual(s.pend, { k: "casino", bets: [100, 300, 1000], bet: 100, step: 0, win: 0 }); A.equal(c(go(s, { k: "pass" })), 1500);
+  A.equal(c(bet(s, 300, .9)), 1200); A.equal(bet(s, 300, .9).turn, 1); A.equal(c(bet(s, undefined, .9)), 1400); // 판돈을 안 보내면 가장 작은 것
+  const x = bet(s, 1000, .1); A.equal(c(x), 500); A.deepEqual(x.pend, { k: "casino", bet: 1000, step: 1, win: 2000 }); A.equal(c(go(x, { k: "pass" })), 2500);
+  const y = more(x, .1); A.equal(c(go(y, { k: "pass" })), 4500); A.equal(c(more(y, .9)), 500); const z = more(y, .1); A.equal(c(z), 8500); A.equal(z.turn, 1);
+  [50, 0, -100, 2000, "300", NaN].forEach((b) => A.throws(() => bet(s, b, .1))); A.throws(() => go(s, { k: "casino" })); A.equal(G.fallback(s).k, "pass");
+  const land = (cash) => { const g = game([null, null]); g.players[0].cash = cash; return at(g, "casino"); }; A.equal(land(99).turn, 1); A.deepEqual(land(100).pend.bets, [100]); A.deepEqual(land(250).pend.bets, [100, 250]); A.deepEqual(land(300).pend.bets, [100, 300]); A.deepEqual(land(400).pend.bets, [100, 300, 400]); A.deepEqual(land(9000).pend.bets, [100, 300, 500]); A.equal(c(go(land(250), { k: "casino", pick: 0, bet: 250 }, seq(.9))), 0);
+  const was = E.pair, two = game([null, null]), three = game([null, null, null]); two.players[0].cash = three.players[0].cash = 9000; E.pair = { stake: [100, 300, 1000] }; // 1:1 만 1,000 까지
+  try { A.deepEqual(at(two, "casino").pend.bets, [100, 300, 1000]); A.deepEqual(at(three, "casino").pend.bets, [100, 300, 500]); } finally { E.pair = was; }
 });
 ok("마카오 주사위: 눈의 홀짝이 결과와 같고, 어느 화면에서나 같은 눈, 진짜 주사위처럼 고름", () => {
   const { faces, PAIRS } = require("../assets/marble/js/macau.js"), c = {}, N = 72000; A.deepEqual(PAIRS.map((x) => x.length), [18, 18]);
