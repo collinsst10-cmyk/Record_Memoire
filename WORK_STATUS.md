@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-gauge-speed-1798244694 | **v7.4.24** CREW MARBLE 주사위 세기 바 1.5배 빠르게(왕복 1.5초 → 1초): `rules-ui.js` SWEEP 한 줄. 화면 조작만, 확률 · 판정 그대로 | main | 버전 줄 | 실제 휴대폰 확인 안 함 |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-gauge-speed-1798244694 | **v7.4.25** CREW MARBLE 주사위 세기 바 1.5배 빠르게(왕복 1.5초 → 1초): `rules-ui.js` SWEEP 한 줄. 화면 조작만, 확률 · 판정 그대로 | main | 버전 줄 | 실제 휴대폰 확인 안 함 |
+| Claude | 병합 · 배포 (PR #323, 사용자 2026-12-26 「배포」) | claude/marble-gold-rays-1798244110 | **v7.4.24** CREW MARBLE 금빛 빛살 그림(사용자 제작): 새 `effects/rays.webp` · `scripts/marble/raysart.py` · `levelup.css` `stage.css` `draw.css` | main(#318) | 위 CSS | 실제 휴대폰 확인 안 함 |
 | Claude | 병합 · 배포 (PR #321, 사용자 2026-12-26 「배포해」) | claude/marble-words-1798243721 | **v7.4.23** CREW MARBLE 큰 알림 글자: 「더블!」 · 「방어 성공!」 은 사용자 그림(`words/double · block.webp`), 둥근 아이콘과 빛살을 빼고 글자만 · 나머지는 같은 금색(`pop.css` · 새 글꼴 `fonts/black-han-sans.woff2`) | 1fb040a | #314 와 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-macau-jackpot | **v7.4.22** CREW MARBLE 마카오 8배에 「잭팟!」 글자 그림: `board/macau-jackpot.webp`, `macau.js/.css` `assets.js` | 431a4c3 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | 병합 · 배포 (PR #318, 사용자 2026-12-26 「314, 318 배포」) | claude/marble-macau-art | **v7.4.20** CREW MARBLE 마카오 홀 · 짝 버튼과 2 · 4 · 8배 글자를 사용자 그림으로 (PR #314 위에 쌓음): `board/macau-buttons.webp` · `macau-words.webp`, `macau.js/.css` `assets.js` | 6fbb7b7 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
