@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #327, 사용자 2026-12-26 「배포」) | claude/marble-gauge-speed-1798244694 | **v7.4.28** CREW MARBLE 주사위 세기 바 1.5배 빠르게(왕복 1.5초 → 1초): `rules-ui.js` SWEEP 한 줄. 화면 조작만, 확률 · 판정 그대로 | main | 버전 줄 | 실제 휴대폰 확인 안 함 |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-arrive-time-17982445211935 | **v7.4.27** CREW MARBLE 도시 · 관광지 도착 장면이 더 오래 머묾(도시 1.9 → 3.3초 · 관광지 2.5 → 4.1초, 여는 속도는 그대로): `assets/marble/js/tempo.js` · `cards.js` · `css/visit.css` | 6c7161e | 버전 번호 · `index.html` ?v= | 완료 |
 | Claude | 병합 · 배포 (PR #324, 사용자 2026-12-26 「배포」) | claude/project-thread-kud7b1 | **v7.4.26** CREW MARBLE 컬러 독점 · 파산 · 승리 장면: 새 `assets/marble/js/moment.js` · `css/moment.css`, `stage.js/.css`(옛 `big` 삭제) · `app.js` · `result.js` · `victory.css` · `tempo.js` | 431a4c3 | 버전 번호 · `index.html` ?v= | 완료. 독점 · 파산 배경은 사용자 그림 · `handoff/HANDOFF_FROM_CLAUDE_20261226_marble-moments.md` |
 | Claude | 병합 · 배포 (PR #325, 사용자 2026-12-26 「325 배포」) | claude/marble-macau-rays | **v7.4.25** CREW MARBLE 마카오 빛살을 사용자 그림(`effects/rays.webp`, PR #323 과 같은 파일)으로: `macau.css` | dfbffae | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
