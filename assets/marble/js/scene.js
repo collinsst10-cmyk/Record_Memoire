@@ -73,7 +73,7 @@
     // 바닥 (x, y) 에 그림 세우기. span = 그림 한 변이 몇 칸
     function stand(q, k, x, y, span, o = {}) {
       const size = span * U, s = pre(k, size); if (!s) return; const an = o.anchor || [.5, .82], [px, py] = pt(x, y, o.z || 0);
-      q.save(); q.translate(px, py); if (o.alpha != null) q.globalAlpha = o.alpha; if (o.sx) q.scale(o.sx, o.sy || 1); q.drawImage(s, -size * an[0], -size * an[1], size, size); if (dark) { q.globalAlpha *= dark; q.drawImage(shade(k, size), -size * an[0], -size * an[1], size, size); } q.restore();
+      q.save(); q.translate(px, py); if (o.alpha != null) q.globalAlpha = o.alpha; if (o.rot) q.rotate(o.rot); if (o.sx) q.scale(o.sx, o.sy || 1); q.drawImage(s, -size * an[0], -size * an[1], size, size); if (dark) { q.globalAlpha *= dark; q.drawImage(shade(k, size), -size * an[0], -size * an[1], size, size); } q.restore();
     }
     function shadow(q, k, x, y, span, an = [.5, .82], al = .2) {
       const size = span * U, s = shade(k, size); if (!s) return; const [px, py] = pt(x, y);
@@ -347,7 +347,7 @@
       { const key = v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
         if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
@@ -551,24 +551,39 @@
       const old = tokens; view = s; deckN = deckOf(s); tokens = s.players.map((p) => ({ x: 0, y: 0, at: p.pos, hide: !p.alive }));
       tokens.forEach((v, k) => { const o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } home(v); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
     }
-    // 한 칸 = 웅크림(앞 착지의 눌림이 펴짐) → 뛰기 → 착지. 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌. v.sq 1 = 가장 눌린 모습
-    async function hop(k, from, steps, onStep) {
-      const v = tokens[k]; v.moving = true; v.at = null; settle(); const ms = steps > 8 ? TP.hopFar : TP.hop;
-      for (let n = 1; n <= steps; n++) {
-        const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); long = Math.max(1, Math.min(1.4, Math.hypot(x1 - x0, y1 - y0))); face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
-        await tween(ms * slow * long, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; }); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘려 빠르기를 맞춤
-        v.z = 0; v.sq = 1; if (!rushing) { const [sx, sy] = pt(v.x, v.y); puff(sx, sy, "#fff", left ? 3 : 8, left ? .45 : .8); step(i, sx, sy, !left); } onStep && onStep(i, left);
-      }
-      tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; turn(v); ask();
+    /* 걷기: 여러 칸을 끊지 않고 한 번에 이어 감(사용자 「말 움직임 더 자연스럽게」 2026-12-26). 칸마다 멈췄다 다시 뛰게 만들지 말 것
+       길 = 칸 가운데를 잇는 곧은 줄(LANE) — 건물 · 다른 말이 있는 칸을 지날 때 옆으로 비틀거리지 않음. 발이 닿을 때 느려지고 떠 있을 때 빨라지되 0 이 되지는 않음 */
+    const LANE = .1, lane = (i) => at(T[i], 0, LANE);
+    function via(i) { const t = T[i]; if (!t.corner) return lane(i); const a = (i + 39) % 40, p = lane(a), n = lane((i + 1) % 40); return Math.abs(T[a].c[0] - t.c[0]) < .01 ? [p[0], n[1]] : [n[0], p[1]]; } // 모서리는 두 줄이 만나는 점
+    // 걷는 방향이 바뀌면 그림을 툭 바꾸지 않고 몸을 돌림. 그림이 가장 좁을 때 앞 · 뒷모습을 바꿈
+    function veer(v, dx, dy, ms) {
+      const o = { back: v.back, flip: v.flip }; face(o, dx, dy); if (o.back === v.back && o.flip === v.flip) return; const id = v.veer = {};
+      tween(ms, (u) => { if (v.veer !== id) return; if (u >= .5) { v.back = o.back; v.flip = o.flip; } v.tw = u >= 1 ? 1 : Math.max(.3, Math.abs(Math.cos(u * Math.PI))); });
     }
+    // o = { ms(n) 그 칸에 걸리는 시간, high(n) 뛰는 높이, ready 출발 전 웅크림, dust(n) 먼지 크기, foot(칸, x, y, 끝) }
+    async function walk(k, from, steps, onStep, o) {
+      const v = tokens[k]; v.moving = true; v.at = null; settle(); if (!v.tw) v.tw = 1;
+      const P0 = [[v.x, v.y]], end = [0]; for (let n = 1; n <= steps; n++) P0.push(n < steps ? via((from + n) % 40) : rest(k, (from + n) % 40));
+      const dir = (n) => [P0[n][0] - P0[n - 1][0], P0[n][1] - P0[n - 1][1]]; for (let n = 1; n <= steps; n++) end.push(end[n - 1] + o.ms(n) * Math.max(1, Math.min(1.4, Math.hypot(...dir(n))))); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘림
+      veer(v, ...dir(1), o.ready + 60); await tween(o.ready, (u) => { v.sq = Math.sin(u * Math.PI / 2) * .8; });
+      let n = 0; const all = end[steps], go = (m) => { n = m; if (m > 1) veer(v, ...dir(m), 190); if (m === steps) { v.at = (from + m) % 40; settle(); } };
+      const land = (m) => { const i = (from + m) % 40, last = m === steps; [v.x, v.y] = P0[m]; v.z = 0; if (!rushing) { const [sx, sy] = pt(v.x, v.y), d = o.dust(m); if (d) puff(sx, sy, "#fff", last ? 8 : 3, d); if (o.foot) o.foot(i, sx, sy, last); } onStep && onStep(i, steps - m); };
+      go(1);
+      await tween(all, (w) => {
+        const now = w * all; while (n <= steps && (now >= end[n] || w >= 1)) { land(n); if (n === steps) { n++; return; } go(n + 1); } if (n > steps) return;
+        const u = (now - end[n - 1]) / (end[n] - end[n - 1]), g = n === steps ? .3 : .5, e = u - g * Math.sin(u * 2 * Math.PI) / (2 * Math.PI), [x0, y0] = P0[n - 1], [dx, dy] = dir(n);
+        v.x = x0 + dx * e; v.y = y0 + dy * e; v.z = 4 * u * (1 - u) * o.high(n);
+        const a = Math.max(0, 1 - u / .2), b = n === steps ? 0 : Math.max(0, 1 - (1 - u) / .1); v.sq = (n === 1 ? .8 : .5) * a * a + .5 * b * b; // 닿기 직전부터 눌리고 차오르며 펴짐
+        const s = Math.sign(dx + dy) || 1, soft = Math.min(1, now / 220) * Math.min(1, (all - now) / 260); v.rot = (s * .05 + (n % 2 ? 1 : -1) * Math.sin(u * Math.PI) * .045) * soft; // 가는 쪽으로 살짝 기울고, 한 걸음마다 좌우로 뒤뚱
+      });
+      v.rot = 0; v.moving = false; v.veer = null; v.tw = 1; tween(340, (u) => { if (!v.moving) v.sq = u >= 1 ? 0 : (1 - u) * (1 - u) * Math.cos(u * 9); }); tween(170, () => {}).then(() => { if (!v.moving) turn(v); }); ask(); // 내려앉은 다음에 앞을 봄
+    }
+    // 주사위로 갈 때: 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌
+    const hop = (k, from, steps, onStep) => walk(k, from, steps, onStep, { ready: 150, ms: (n) => (steps > 8 ? TP.hopFar : TP.hop) * (steps < 3 ? 1.25 : n === steps ? 1.6 : n === steps - 1 ? 1.25 : n === 1 ? 1.12 : 1), high: (n) => (n === steps ? .72 : n === steps - 1 ? .5 : .38), dust: (n) => (n === steps ? .8 : .45), foot: step });
     // 카드로 멀리 갈 때: 낮고 빠른 걸음으로 끝까지 달림. 한 바퀴(40칸)가 5초쯤(tempo.js), 처음과 끝은 천천히
-    async function run(k, from, steps, onStep) {
-      const v = tokens[k]; v.moving = true; v.at = null; settle(); const W = (n) => 1 + 1.6 * Math.pow(1 - Math.min(1, (n - 1) / 3), 2) + 1.8 * Math.pow(1 - Math.min(1, (steps - n) / 4), 2); let sum = 0; for (let n = 1; n <= steps; n++) sum += W(n); const T0 = Math.min(TP.runMax, 500 + steps * TP.runStep);
-      for (let n = 1; n <= steps; n++) {
-        const i = (from + n) % 40, left = steps - n, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i), h = left ? .26 : .6; face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
-        await tween(T0 * W(n) / sum, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * h; }); v.z = 0; if (!rushing && (n % 2 || !left)) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .5 : .8); onStep && onStep(i, left);
-      }
-      v.sq = 1; tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; turn(v); ask();
+    function run(k, from, steps, onStep) {
+      const W = (n) => 1 + 1.6 * Math.pow(1 - Math.min(1, (n - 1) / 3), 2) + 1.8 * Math.pow(1 - Math.min(1, (steps - n) / 4), 2); let sum = 0; for (let n = 1; n <= steps; n++) sum += W(n); const T0 = Math.min(TP.runMax, 500 + steps * TP.runStep);
+      return walk(k, from, steps, onStep, { ready: 160, ms: (n) => T0 * W(n) / sum, high: (n) => (n < steps ? .26 : .6), dust: (n) => (n === steps ? .8 : n % 2 ? .5 : 0) });
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; turn(v); }
     async function fly(k, to, onAir, cut, onStart) { // cut = 이륙과 착륙 사이에 끼우는 비행 장면(js/flight.js). 없으면 판 위로 끝까지 날아감. onStart = START 위를 지나는 순간
