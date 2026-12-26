@@ -62,14 +62,14 @@
     async move(e) { let n = 0; const paid = payday(e); D.players[e.p].pos = e.to; chase(e.p); await scene.hop(e.p, e.from, e.steps, (i, left) => { n++; paid(i); if (left) snd("hop", .32, .94 + Math.min(n, 12) * .022); else { snd("hop", .55, .82); ST.shake(2); } }); await sleep(TP.arrive); mid.innerHTML = ""; scene.clearDice(); await paid(); },
     // 카드로 이동: 말이 판을 직접 달려감(같은 칸이면 한 바퀴 — 사용자 「말이 직접 한바퀴 도는 모습을 보여줘」 2026-12-26). 리조트로 끌려가는 이동(steps 0)만 날아감
     async jump(e) {
-      const paid = payday(e); D.players[e.p].pos = e.to; let n = 0; if (!e.steps) { snd("fly", .5); await scene.slide(e.p, e.to); }
+      const paid = payday(e); D.players[e.p].pos = e.to; let n = 0; ST.next(false); /* 카드를 닫으며 한 번 더 누른 것 때문에 이동이 통째로 건너뛰어지지 않게 */ if (!e.steps) { snd("fly", .5); await scene.slide(e.p, e.to); }
       else await scene.run(e.p, e.from, e.steps, (i, left) => { paid(i); if (!left) { snd("hop", .55, .82); ST.shake(2); } else if (++n % 2) snd("hop", .22, .94 + Math.min(n, 20) * .018); });
-      await sleep(TP.arrive); mid.innerHTML = ""; scene.clearDice(); await paid();
+      ST.next(true); await sleep(TP.arrive); mid.innerHTML = ""; scene.clearDice(); await paid();
     },
-    async fly(e) { // 판에서 이륙 → 비행 장면 → 판에 착륙. 연출을 끄면 판 위로만
+    async fly(e) { // 판에서 이륙 → 비행 장면 → 말을 태운 비행기가 칸을 하나씩 지나 착륙. 연출을 끄면 비행 장면만 빠짐
       const p = D.players[e.p], from = e.from, pay = S.log.find((x) => x.n > e.n && x.n <= e.n + 2 && x.k === "salary" && x.p === e.p); p.pos = e.to; note(e.p, `${pname(e.to)}행 비행기 탑승`);
       const cut = short() ? null : () => CM.flight({ from: G.idOf(from), to: G.idOf(e.to), name: [pname(from), pname(e.to)], en: P.get(G.idOf(e.to)).en || "", face: CM.assets.face(e.p, p.char), color: color(e.p), pay: pay ? M(pay.amt) : "", ms: (pay ? 4000 : 3000) / rate() });
-      let paid; const get = () => { if (pay && !paid) { early = pay.n; CM.sound.event(pay); paid = EV.salary(pay); } }; await scene.fly(e.p, e.to, () => snd("fly", .6), cut, () => { if (e.to) get(); }); get(); await paid; // START 위에서 월급을 받음. START 에 내리면 내린 뒤에
+      let paid; const get = () => { if (pay && !paid) { early = pay.n; CM.sound.event(pay); paid = EV.salary(pay); } }; ST.next(false); let n = 0; await scene.fly(e.p, e.to, () => snd("fly", .6), cut, (i, left) => { if (!i && left) get(); if (left && ++n % 2) snd("hop", .16, 1.1 + Math.min(n, 20) * .018); }); ST.next(true); get(); await paid; // START 위에서 월급을 받음. START 에 내리면 내린 뒤에
     },
     async land(e) { // 칸이 눌리며 빛나고, 그다음에 창이 열림. 처음 만난 도시 · 관광지는 도착 장면(도시는 더 짧게)
       const id = G.idOf(e.t), p = P.get(id); scene.focus(e.t); scene.press(e.t); await sleep(TP.land);
