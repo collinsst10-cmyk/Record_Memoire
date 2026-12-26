@@ -28,23 +28,11 @@ for name, k in KEEP.items():
         a.putalpha(Image.fromarray(np.minimum(np.array(a.getchannel("A")), np.array(m))))
         a.save(os.path.join(B, f"cut-{name}-{seat}.webp"), quality=88, method=6)
 
-# 잔디: 토지 그림의 윗면을 바로 편 뒤 깨끗한 곳만 접어 이어 붙임. 디딤돌은 마당 가운데로
+# 잔디: 토지 그림의 윗면을 바로 편 뒤 깨끗한 곳만 접어 이어 붙임(디딤돌은 건물과 이어지지 않아 뺌)
 S = 560
 land = Image.open(os.path.join(B, "land-0.webp")).convert("RGB")
 flat = land.transform((S, S), Image.AFFINE, (HALF / S, -HALF / S, CX, HALF / 2 / S, HALF / 2 / S, CY - HALF / 2), Image.BICUBIC)
 p = flat.crop((290, 120, 510, 500)); W, H = 440, 640
 out = Image.new("RGB", (W, H)); two = Image.new("RGB", (W, 380)); two.paste(p, (0, 0)); two.paste(ImageOps.mirror(p), (220, 0))
 out.paste(two, (0, 0)); out.paste(ImageOps.flip(two), (0, 380))
-st = flat.crop((196, 326, 296, 520)); sm = Image.new("L", st.size, 0); d = ImageDraw.Draw(sm)
-for y0, y1 in ((10, 70), (70, 128), (128, 192)):
-    d.rounded_rectangle((8, y0, 92, y1), 24, fill=255)
-sm = sm.filter(ImageFilter.GaussianBlur(4))
-for y in (20, 214, 408):
-    out.paste(st, (W // 2 - 50, y), sm)
 out.save(os.path.join(R, "board", "lawn.webp"), quality=84, method=6)
-
-# 토지: 큰 깃발을 지우고 울타리 · 나무 · 잔디만 남김(주인 표시는 다른 칸과 같은 작은 깃발을 코드가 꽂음)
-a = np.array(Image.open(os.path.join(B, "land-0.webp")).convert("RGBA"))
-a[:322, 215:] = 0
-a[322:456, 306:334] = a[322:456, 336:364][:, ::-1]
-Image.fromarray(a).save(os.path.join(B, "cut-land.webp"), quality=88, method=6)

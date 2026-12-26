@@ -213,7 +213,7 @@
     if (e.lv === 4) snd("landmark", .6); scene.redraw(D);
     // 작은 건물은 하나씩: 내려앉아 쿵 → 다음 건물. 다 서면 통행료를 띄우고 잠깐 바라봄
     const near = short() ? null : ST.look(x, y - scene.unit() * .4, { r: scene.unit() * 2.6, zoom: 1.5, dark: .35 }); if (near) scene.fade(e.t, 0); // 다가가서 봄(칸에 선 말은 건물을 가려 잠깐 숨김)
-    await scene.grow(e.t, (k) => { snd("build", .7, 1 + k * .08); scene.puff(x, y, "#f3e6cc", 9, 1.2); if (!near) ST.shake(1.5); }, near ? 380 : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
+    await scene.grow(e.t, (k) => { snd("build", .9, .92 + k * .1); ST.shake(near ? 4 : 2); }, near ? 380 : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
   }
 
   /* ---------- 진행 ---------- */
