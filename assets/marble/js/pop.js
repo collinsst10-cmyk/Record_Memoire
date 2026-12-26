@@ -33,7 +33,7 @@
     if (!still.matches) el.animate([{ translate: "0 0" }, { translate: "0 3px", offset: .3 }, { translate: "0 -1px", offset: .6 }, { translate: "0 0" }], { duration: 260, delay: 130 });
   }
   // 돈(원화 뭉치): 화면 자리에서 화면 자리로. 가운데에서 바깥쪽으로 휜 길
-  function coins(x0, y0, x1, y1, n = 9, ms = 620) {
+  function coins(x0, y0, x1, y1, n = 9, ms = CM.tempo.coins) {
     if (D.hidden || still.matches) return wait(80); n = Math.max(3, Math.round(n * .6)); const css = getComputedStyle(D.documentElement), cx = parseFloat(css.getPropertyValue("--mx")) || innerWidth / 2, cy = parseFloat(css.getPropertyValue("--my")) || innerHeight / 2, u = parseFloat(css.getPropertyValue("--u")) || 40;
     const T = Math.max(ms, 640) / X.rate(), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; let nx = -dy / len, ny = dx / len; const side = (mx - cx) * nx + (my - cy) * ny; if (Math.abs(side) < u ? ny > 0 : side < 0) { nx = -nx; ny = -ny; } // 가운데를 지나는 길이면 위쪽으로
     const bow = len * (Math.abs(side) < u * 2 ? .52 : .26), size = Math.max(34, u * .96), box = D.createElement("div"); box.className = "coins"; box.style.setProperty("--s", size + "px"); D.body.append(box);
