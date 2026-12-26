@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-60t8m5 | CREW MARBLE 대기실 다시 디자인: `assets/marble/js/lobby.js` · `css/lobby.css` · `text.css` · `front.css` · `voice.css` | 1fb040a | `text.css` · `front.css` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-lobby.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-strategist-17982419035067 | **v7.4.17** CREW MARBLE 올림픽 안 열기 · 리조트 비용 올림 · 「전략가 보정」 글 뺌 — `engine.js` `bot.js` `economy.js` `app.js` `characters.js` `crew-ui.js` · `functions/marble/` | 3d34b31 | `assets/marble/index.html` 의 `?v=` · `config.js` 버전 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-olympics-skip.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-tempo-1798242479 | **v7.4.16** CREW MARBLE 경기 박자 늦추기(새 `js/tempo.js`) · 건물 하나씩 · 월급 연출(새 `js/wage.js` `css/wage.css`) · 카드 이동은 말이 달려감: `app.js` `scene.js` `hud.js` `pop.js` `economy.js`(온라인 보여 주는 시간) `functions/marble/room.js` | 085a10f | #313 · #314 · #315 와 `app.js` · `scene.js` · 버전 줄 | 실제 휴대폰 · 온라인 두 대 확인 안 함 |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-4j0uup | **v7.4.14** CREW MARBLE 상태 알림 다시 만들기 · 원화 지폐 뭉치 · 국세청 더미: 새 `pop.js` `pop.css` `effects/cash*.webp` · `app.js`(EV 문구) · `scene.js`(heap) | 3d34b31 | 레벨 업 · 월급 줄은 #311 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
