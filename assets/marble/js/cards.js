@@ -60,9 +60,9 @@
     let rows = "";
     if (city) {
       rows = `<div class="bs">${E.levels.map((n, lv) => {
-        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, lock = !cur && !done && !r && (make || mode === "acquire") && G.lapOf(s, view) < E.unlockLap[lv], aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
+        const r = make && q && q.lv.find((x) => x.lv === lv), cur = lv === lvNow, done = lv < lvNow, late = G.lapOf(s, view) < E.unlockLap[lv], lock = !cur && !done && !r && (make || mode === "acquire") && (late || !G.ready(lvNow, lv)), aid = r && help.find((x) => x.lv === lv), dim = r && me.cash < r.cost && !aid;
         const c = r || (cur || done ? null : make || mode === "acquire" ? G.quote(s, view, i, lvNow, lv) : { cost: G.invested(i, lv) - (o ? G.invested(i, lvNow) : 0) }), t = seen(lv);
-        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${E.unlockLap[lv]}바퀴</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
+        const tag = cur ? `<em class="bs__k">지금</em>` : lock ? `<em class="bs__k">${LOCK}${G.ready(lvNow, lv) ? E.unlockLap[lv] + "바퀴" : "그랜드 먼저"}</em>` : aid ? `<em class="bs__k is-aid">지원 ${M(aid.amt)}</em>` : dim ? `<em class="bs__k is-no">${M(r.cost - me.cash)} 부족</em>` : "";
         const inner = `${tag}<span class="bs__p" data-lv="${lv}"><img src="${lv === 4 ? A.mini(id).src : A.building(id, lv, own && !gain ? o.o : view)}" alt=""></span><b class="bs__n">${esc(n)}</b><span class="bs__c${c && c.off ? " is-off" : ""}">${c ? `${o ? "+" : ""}${M(c.cost)}` : ""}</span><span class="bs__t"><small>통행료</small>${M(t)}</span>`;
         return r ? `<label class="bs__i${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" aria-label="${esc(n)}" data-cost="${r.cost}" data-toll="${t}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="bs__i${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("")}</div>`;
@@ -94,7 +94,7 @@
     p.outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
-    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)})을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
+    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요. 딱 도착하면 내 도시 하나를 골라 한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     casino: `황금빛 야경의 도시예요. 바퀴 수에 따라 ${span(E.macau.stake)}을 걸고 주사위 두 개의 합이 홀인지 짝인지 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있고, 틀리면 건 돈을 잃어요. 안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };

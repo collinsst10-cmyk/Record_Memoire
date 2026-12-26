@@ -121,6 +121,9 @@
     async fizzle(e) { note(e.p, `${esc(cardName(e.id))} · 대상 없음`); stamp(e.p, "대상 없음", cardPic(e.id), "red"); await sleep(800); },
     async reshuffle(e) { note(null, "찬스카드 섞기"); snd("card", .5); await scene.restack(e.c); },
     async nocard() { stamp(D.turn, "카드 없음", "card", "red"); await sleep(600); },
+    async cure(e) { // 내 땅에 돌아와 불리한 효과가 풀림(정전 · 황사 · 전염병)
+      D.cuts = D.cuts.map((c) => Object.assign({}, c, { tiles: e.ids.includes(c.id) ? c.tiles.filter((i) => i !== e.t) : c.tiles })).filter((c) => c.tiles.length); scene.redraw(D); snd("good", .5); scene.press(e.t);
+      const [x, y] = scene.tileXY(e.t), what = e.ids.map((id) => esc(cardName(id))).join(" · "); scene.burst(x, y - scene.unit() * .4, color(e.p)); scene.float(x, y - scene.unit(), "통행료 " + M(G.due(D, e.t)), "#24406b"); note(e.p, `${esc(pname(e.t))} ${what} 해제`); stamp(e.p, `${what} 해제!`, "star", "green"); await sleep(700); },
     async nocity(e) { stamp(e.p == null ? D.turn : e.p, "내 도시 없음", "home", "red"); await sleep(700); },
     async nofare(e) { stamp(e.p == null ? D.turn : e.p, "항공권 부족!", pic("airport"), "red"); await sleep(700); },
     async tax(e) { snd("bad", .4); if (!e.amt) { stamp(e.p, "세금 0원!", pic("tax"), "green"); return sleep(700); } const told = shout("세금!", { sub: `현금의 ${E.tax.rate * 100}%`, ms: 1100 }); await sleep(350); await scene.coins(...plateXY(e.p), ...scene.tileXY(CM.board.at.tax), 10); D.pot = e.amt; cash(e.p, -e.amt, "세금"); drawPlates(); note(e.p, `세금 ${M(e.amt)}`); await told; },
@@ -249,7 +252,7 @@
     if (q.k === "toll") return open(C.deed(S, q.t, "toll", q, S.turn), "is-deed");
     if (q.k === "casino") return MC.ask(S, q, open);
     if (q.k === "resort") return open(U.resort(S, q, A.mini("resort").src));
-    if (q.k === "olympics" || q.k === "fly") return place();
+    if (q.k === "olympics" || q.k === "fly" || q.k === "develop") return place();
     if (q.k === "debt") return debt();
     if (q.k === "aid" || q.k === "cover") return open(TU[q.k](S, q));
     if (q.k === "target") return aim();
@@ -275,11 +278,18 @@
   }
   const wage = () => { const w = G.salaryOf(S, S.turn, G.lapOf(S, S.turn) + 1); return w.base + w.extra; }; // 이번에 START 를 지나면 받을 월급
   const aimAt = (i) => { if (choice === i || running || !mine()) return; choice = i; snd("tick", .18); return S.pend.k === "target" ? aim() : place(); };
-  function place() { // 비행기 행선지 · 올림픽 개최지
+  function place() { // 비행기 행선지 · 올림픽 개최지 · START 에서 올릴 도시
+    if (S.pend.k === "develop") return grow();
     const q = S.pend, fly = q.k === "fly", here = S.players[S.turn].pos, no = fly && q.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : q.skip ? `<button class="bt" data-m="pass">이번엔 안 열기</button>` : ""; scene.pick(fly ? G.TILES.map((t) => t.i).filter((i) => i !== here) : q.tiles, { sel: choice == null ? [] : [choice], from: fly ? here : null, jet: fly, aim: aimAt });
     if (choice == null) return ask(fly ? asking("인천국제공항", "어디로 떠날까요?", q.fee ? `항공권 ${M(q.fee)}` : "") : asking("올림픽", "어느 도시에서 열까요?"), no);
     if (fly) return ask(spot(choice) + (choice < here ? `<small class="pk__s">${choice ? "START 경유" : "START 도착"} · 월급 <b>+${M(wage())}</b></small>` : ""), `${no}<button class="bt bt--go" data-m="fly">${q.fee ? `${M(q.fee)} 내고 출발` : "출발"}</button>`);
     const n = clone(S); n.oly = [{ t: choice, until: 0 }]; ask(spot(choice, `통행료 ${M(G.toll(S, choice))} → <b>${M(G.toll(n, choice))}</b>`), `${no}<button class="bt bt--go" data-m="olympics">여기서 열기</button>`);
+  }
+  function grow() {
+    const q = S.pend, no = `<button class="bt" data-m="pass">그대로 두기</button>`; scene.pick(q.tiles, { sel: choice == null ? [] : [choice], aim: aimAt });
+    if (choice == null) return ask(asking("START 도착", "어느 도시를 올릴까요?", "한 곳을 한 단계 개발해요"), no);
+    const x = q.list.find((a) => a.t === choice), n = clone(S); n.own[choice].lv = x.lv;
+    ask(spot(choice, `${E.levels[x.lv]} · 통행료 ${M(G.due(S, choice))} → <b>${M(G.due(n, choice))}</b>`), `${no}<button class="bt bt--go" data-m="develop">${M(x.cost)}에 짓기</button>`);
   }
   function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; }
   function debt() { // 팔 땅 고르기
@@ -293,7 +303,7 @@
       if (k === "debt") { sold.has(i) ? sold.delete(i) : sold.add(i); return debt(); }
       if (k === "target" && S.pend.pick === "pair" && swapMine == null) { swapMine = i; choice = null; return aim(); }
       if (choice !== i && !(k === "target" && S.pend.pick === "group" && choice != null && region(choice).includes(i))) return aimAt(i);
-      return act({ fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, target: { k: "target", t: choice, mine: swapMine } }[k]);
+      return act({ fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, target: { k: "target", t: choice, mine: swapMine } }[k]);
     }
     if (running || !layer.hidden) return; open(C.deed(D, i, "info", null, net && net.mine != null && net.mine >= 0 ? net.mine : D.turn), "is-deed is-info");
   }
@@ -311,7 +321,7 @@
     if (b.dataset.crew) { if ((layer.hidden || layer.classList.contains("is-book")) && !running && D) open(X.info(D, +b.dataset.crew), "is-info"); return; } if (b.dataset.odd) return act({ k: "casino", pick: +b.dataset.odd }); /* 0 홀 · 1 짝 */
     const m = b.dataset.m; if (!m || BUY.held || b.closest(".is-busy")) return; const lv = layer.querySelector("input:checked");
     if ((m === "buy" || m === "build") && P.get(G.idOf(S.pend.t)).type === "city") { if (!lv) return toast("단계를 골라 주세요."); return act({ k: m, lv: +lv.value }); }
-    const T = { pass: { k: "pass" }, buy: { k: "buy", lv: 0 }, acquire: { k: "acquire" }, toll: { k: "toll" }, tollCard: { k: "toll", card: true }, acquireCard: { k: "acquire", card: true }, restRoll: { k: "resort", how: "roll" }, restPay: { k: "resort", how: "pay" }, restCard: { k: "resort", how: "ticket" }, fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, debt: { k: "debt", tiles: [...sold] }, target: { k: "target", t: choice, mine: swapMine }, guardYes: { k: "guard", use: true }, guardNo: { k: "guard", use: false }, keep: { k: "keep", swap: false }, swap: { k: "keep", swap: true }, helpAid: { k: "helpAid", lv: lv ? +lv.value : S.pend && S.pend.k === "debt" ? undefined : 0 }, helpGuard: { k: "helpGuard" }, aidYes: { k: "aid", ok: true }, aidNo: { k: "aid", ok: false }, coverYes: { k: "cover", use: true }, coverNo: { k: "cover", use: false } };
+    const T = { pass: { k: "pass" }, buy: { k: "buy", lv: 0 }, acquire: { k: "acquire" }, toll: { k: "toll" }, tollCard: { k: "toll", card: true }, acquireCard: { k: "acquire", card: true }, restRoll: { k: "resort", how: "roll" }, restPay: { k: "resort", how: "pay" }, restCard: { k: "resort", how: "ticket" }, fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, debt: { k: "debt", tiles: [...sold] }, target: { k: "target", t: choice, mine: swapMine }, guardYes: { k: "guard", use: true }, guardNo: { k: "guard", use: false }, keep: { k: "keep", swap: false }, swap: { k: "keep", swap: true }, helpAid: { k: "helpAid", lv: lv ? +lv.value : S.pend && S.pend.k === "debt" ? undefined : 0 }, helpGuard: { k: "helpGuard" }, aidYes: { k: "aid", ok: true }, aidNo: { k: "aid", ok: false }, coverYes: { k: "cover", use: true }, coverNo: { k: "cover", use: false } };
     if (m === "unpick") { choice = swapMine = null; scene.focus(null); return aim(); } act(T[m]);
   });
   addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !/INPUT|BUTTON/.test(document.activeElement.tagName)) { const b = $(".bt--go:not(:disabled)", layer); if (b) { e.preventDefault(); b.click(); } } if (e.key === "Escape" && layer.classList.contains("is-info")) { shut(); decide(); } });

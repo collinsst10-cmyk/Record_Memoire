@@ -185,8 +185,25 @@ ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 �
   const two = game(), three = game(3); [two, three].forEach((s) => put(s, 1, "paris", 1)); const same = G.acquireCost(three, i); A.equal(G.acquireCost(two, i), same);
   E.pair.acquireRate = 2; try { A.equal(G.acquireCost(two, i), G.invested(i, 1) * 2); A.equal(G.acquireCost(three, i), same); } finally { delete E.pair.acquireRate; }
 });
-ok("건물 해금: 시작부터 부티크 호텔, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크", () => {
-  const top = (laps) => { const s = game(); s.players[0].cash = 1e5; s.players[0].laps = laps; return Math.max(...at(s, "paris").pend.lv.map((x) => x.lv)); };
-  A.deepEqual([0, 1, 2, 3].map(top), [2, 3, 4, 4]);
+ok("건물 해금: 시작부터 부티크 호텔, 한 바퀴 뒤 그랜드 호텔 · 랜드마크는 그랜드 호텔이 선 도시에 다음 기회에", () => {
+  const i = B.at.paris, make = (laps, own) => { const s = game(); s.players[0].cash = 1e5; s.players[0].laps = laps; if (own) put(s, ...own); return at(s, "paris"); }, top = (s) => (s.pend ? Math.max(...s.pend.lv.map((x) => x.lv)) : null);
+  A.deepEqual([0, 1, 2, 3].map((l) => top(make(l))), [2, 3, 3, 3]); A.equal(top(make(5, [0, "paris", 2])), 3); A.equal(top(make(1, [0, "paris", 3])), null); A.deepEqual(make(2, [0, "paris", 3]).pend.lv.map((x) => x.lv), [4]);
+  const g = go(make(5, [0, "paris", 0]), { k: "build", lv: 3 }); A.equal(g.own[i].lv, 3); A.ok(!g.pend || g.pend.k !== "build"); // 같은 차례에 이어서 짓지 못함
+  const q = go(make(5, [1, "paris", 2]), { k: "acquire" }); A.deepEqual(q.pend.lv.map((x) => x.lv), [3]); // 인수 뒤에도 같음
+});
+ok("START 에 딱 도착하면 내 도시 하나를 한 단계 · 지나가기만 하면 묻지 않음 · 안 해도 됨", () => {
+  const set = (f) => { const s = game(); s.players[0].laps = 3; put(s, 0, "paris", 3); put(s, 0, "osaka", 0); put(s, 0, "rome", 4); put(s, 0, "ryokan"); put(s, 1, "london", 1); if (f) f(s); return s; };
+  let s = at(set(), "start"); A.equal(s.pend.k, "develop"); A.deepEqual(s.pend.tiles.slice().sort((a, b) => a - b), [B.at.osaka, B.at.paris].sort((a, b) => a - b)); // 다 지은 도시 · 관광지 · 남의 도시는 빠짐
+  const x = s.pend.list.find((a) => a.t === B.at.osaka), cash = s.players[0].cash, d = go(s, { k: "develop", t: x.t }); A.equal(x.lv, 1); A.equal(d.own[x.t].lv, 1); A.equal(d.players[0].cash, cash - x.cost); A.ok(x.cost > 0);
+  A.equal(go(s, { k: "develop", t: B.at.paris }).own[B.at.paris].lv, 4); A.throws(() => go(s, { k: "develop", t: B.at.london })); A.equal(go(s, { k: "pass" }).players[0].cash, cash); A.deepEqual(G.fallback(s), { k: "pass" });
+  s = at(game(), "start"); A.ok(!s.pend); s = at(set((v) => { v.players[0].cash = 0; v.own = { [B.at["new-york"]]: { o: 0, lv: 3 } }; v.players[0].laps = 0; }), "start"); A.ok(!s.pend); // 도시가 없거나 아직 안 풀렸으면 바로 끝
+});
+ok("내 땅에 도착하면 그 칸의 불리한 효과만 풀리고 이어서 개발", () => {
+  const p = B.at.paris, l = B.at.london, set = (o) => { const s = game(); s.players[0].cash = 5000; put(s, o, "paris", 1); put(s, o, "london", 1); s.oly = [{ t: p, until: 0 }]; s.cuts = [{ id: "epidemic", tiles: [p, l], off: .5, once: false, until: 9 }, { id: "blackout", tiles: [p], off: 1, once: true, until: 0 }]; return s; };
+  let s = at(set(0), "paris"); A.deepEqual(s.cuts.map((c) => [c.id, c.tiles]), [["epidemic", [l]]]); A.equal(G.due(s, p), G.toll(s, p)); A.equal(s.oly[0].t, p); A.equal(s.pend.k, "build"); A.deepEqual(s.log.find((e) => e.k === "cure").ids, ["epidemic", "blackout"]);
+  s = at(set(1), "paris"); A.ok(!s.log.some((e) => e.k === "cure")); // 남의 땅에서는 그대로
+});
+ok("리조트 요금: 첫 차례 그대로 → 두 번째 절반 → 세 번째 무료", () => {
+  const s = game(); A.deepEqual([1, 2].map((n) => G.resortFee(s, 0, n)), [E.resortFee[0], E.resortFee[0] / 2]);
 });
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);
