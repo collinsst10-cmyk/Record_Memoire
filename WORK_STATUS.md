@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #331, 사용자 2026-12-26 「배포」) | claude/marble-sight-tiles-1798245859 | **v7.4.35** CREW MARBLE 관광지 칸 바닥을 사용자 그림으로: `board/nature-tile · theme-tile.webp`(굽기 `scripts/marble/tileart.py`) · `scene.js`(sight · floor) · `assets.js` | main 3f7d1e8 | 버전 줄 | 실제 휴대폰 확인 안 함 |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-chance-fx | **v7.4.34** CREW MARBLE 찬스카드 판 위 연출: 새 `assets/marble/js/chance-show.js` · `effects/chance/` · `scripts/marble/chanceart.py`, `app.js`(찬스 사건들 · closer) · `scene.js`(card · fell) · `tempo.js`(chance) · `pop.js` · `card3d.css` | 5bdce4d | app.js · scene.js · index.html 이 다른 CREW MARBLE PR 과 겹침 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-chance-fx.md |
 | Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-com-turn | **v7.4.33** CREW MARBLE 컴퓨터 차례를 사람처럼: 새 `comshow.js` · `comshow.css`(주사위 단추 누르기 · 살지 고민), 시간은 `tempo.js` com…. 온라인에서 컴퓨터가 먼저면 시작 모습부터 재생(`opening`). 서버는 컴퓨터 차례를 보는 시간 9 → 13초(`comShowSeconds`)만. 판단 · 확률 그대로 | main | `app.js` pump · 버전 줄 | 실제 두 기기 온라인 확인 안 함 |
 | Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-corner-arrive-17982447124893 | **v7.4.31** CREW MARBLE 모서리 네 칸(START · 리조트 · 올림픽 · 인천공항) 도착 장면: 새 `assets/marble/js/corner.js` · `css/corner.css` · `corners/*/scene.webp`, `app.js` · `stage.js` · `tempo.js` | a824eaa | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-corner-arrive.md |
