@@ -20,6 +20,7 @@
     build: 560, buildGap: 420, built: 1100, // 건물 하나가 내려앉는 시간 · 다음 건물까지 · 다 지은 모습을 보는 시간
     after: { buy: 450, build: 250, acquire: 600, pay: 500, salary: 350, prize: 400, tax: 300, refund: 400, move: 0 }, // 이 일이 끝난 뒤의 쉼
     scene: { mono: 3800, broke: 3600, win: 1700 }, // 결정적 순간(js/moment.js): 컬러 독점 · 파산 · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
+    chance: { quake: 1650, ufoIn: 620, ufoNext: 420, abduct: 1050, dark: 1000, dust: 1250, germ: 1300, guard: 1500, swap: 1350, plant: 900, pull: 620, sell: 1150, rain: 1000, jackpot: 2200, keep: 620, use: 1050 }, // 찬스카드 효과가 판에서 벌어지는 시간(js/chance-show.js): 지진 · 비행접시 등장 · 다음 칸으로 · 끌어올림 · 정전 · 황사 · 전염병 · 막기 · 교환 · 깃발 꽂기 · 뽑기 · 매각 · 돈 · JACKPOT · 카드 보관 · 카드 쓰기
     mine: 700,                             // 「내 차례!」
     turn: 350                              // 다음 사람에게 넘어가기 전
   };
