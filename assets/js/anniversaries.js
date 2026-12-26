@@ -85,6 +85,20 @@ JJ.anniv = (function () {
     document.dispatchEvent(new CustomEvent("jj:anniv-sync", { detail: { state: s } }));
   }
   // pre: cloud.boot 가 한 번 불러온 설정 { settings } 또는 { error } — 없으면 직접 불러옴
+  // 지난번 기록으로 먼저 열 때 (cloud.js): 보여 주기만 하고 서버에는 보내지 않음(api 없음).
+  // 그 사이 고친 것은 새 기록이 오면 attachCloud 가 그 위에 얹어 보냄 — 옛 목록 전체를 올려 상대가 바꾼 것을 덮지 않게
+  let shownBase = null;
+  function showSaved(remote) {
+    list = (remote || []).filter((a) => a && a.id && isValidISO(a.date));
+    if (!list.length) list = defaults();
+    ensurePrimary();
+    shownBase = JSON.parse(JSON.stringify(list));
+  }
+  function mergeShown(remote) {
+    const base = shownBase, mine = list;
+    shownBase = null;
+    return base ? JJ.mergeById(base, mine, remote) : remote;
+  }
   async function attachCloud(apiFn, pre) {
     api = apiFn;
     try {
@@ -93,9 +107,11 @@ JJ.anniv = (function () {
       const remote = data.settings && Array.isArray(data.settings.anniversaries) ? data.settings.anniversaries : null;
       setSync("drive");
       if (remote && remote.length) {
-        list = remote.filter((a) => a && a.id && isValidISO(a.date));
+        const clean = remote.filter((a) => a && a.id && isValidISO(a.date));
+        list = mergeShown(clean);
         ensurePrimary();
         try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {}
+        if (list !== clean) push();
       } else {
         push(); // 드라이브에 아직 없으면 지금 목록을 처음으로 올림
       }
@@ -201,7 +217,7 @@ JJ.anniv = (function () {
   return {
     all, primary, get, add, update, remove, setPrimary, validate,
     elapsed, milestones, isValidISO, todayISO, format, refresh, startAutoRefresh,
-    attachCloud, syncState: () => sync,
+    attachCloud, showSaved, syncState: () => sync,
     MAX_NAME,
   };
 })();

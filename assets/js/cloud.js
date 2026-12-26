@@ -228,6 +228,8 @@ JJ.cloud = (function () {
   }
 
   function signOut() {
+    clearTimeout(resaveT);
+    dropSaved();
     const cleanKnit = JJ.knitDoc?.clearCache(user?.email?.toLowerCase());
     clearToken();
     try { if (window.google && google.accounts) google.accounts.id.disableAutoSelect(); } catch (e) {}
@@ -344,6 +346,118 @@ JJ.cloud = (function () {
     return n;
   }
 
+  /* ---------- 지난번 기록 먼저 보여 주기 (2026-12-26 사용자 「접속이 점점 느려지는듯」) ----------
+   * 추억 목록 · 설정을 이 브라우저에 한 벌 남겨, 다음 접속은 서버를 기다리지 않고 바로 연 뒤 뒤에서 새로 받음.
+   * 로그인 잠금은 그대로: 유효한 로그인이 있고 그 이메일의 사본일 때만 씀. 다른 계정으로 로그인 · 로그아웃 · 권한 없음이면 지움. */
+  const SAVED_KEY = "jj.saved";
+  function dropSaved() { try { localStorage.removeItem(SAVED_KEY); } catch (e) {} }
+  function readSaved() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVED_KEY) || "null");
+      if (s && user?.email && s.email === user.email && Array.isArray(s.data?.memories) && s.data.settings) return s.data;
+    } catch (e) {}
+    dropSaved();
+    return null;
+  }
+  // 받는 사이에 로그아웃했거나(다른 탭 포함) 계정이 바뀌었으면 남기지 않음
+  function writeSaved(email, data) {
+    try {
+      if (!email || user?.email !== email || !localStorage.getItem(TOKEN_KEY)) return;
+      localStorage.setItem(SAVED_KEY, JSON.stringify({ email, data }));
+    } catch (e) { dropSaved(); }
+  }
+  // 이번 접속에서 고친 것도 사본에 반영 — 다음에 열 때 방금 남긴 기록이 잠깐 사라져 보이지 않게
+  let resaveT = 0;
+  function resaveSoon() {
+    clearTimeout(resaveT);
+    resaveT = setTimeout(() => {
+      try { if (!user || !localStorage.getItem(SAVED_KEY)) return; } catch (e) { return; }
+      const data = readSaved();
+      if (!data) return;
+      data.memories = JJ.data.memories;
+      Object.assign(data.settings, { events: JJ.events.all(), anniversaries: JJ.anniv.all(), trips: JJ.trips.all() });
+      writeSaved(user.email, data);
+    }, 300);
+  }
+
+  // 추억 목록 + 설정(기념일 · 일정 · 여행 · 대문 사진)을 한 번에. 'boot' 를 모르는 예전 서버면 두 번에 나눠 받음
+  async function fetchAll() {
+    try {
+      const d = await api("boot");
+      return { ...d, settings: d.settings || {} };
+    } catch (e) {
+      if (e.code !== "bad_request") throw e;
+      const [pre, d] = await Promise.all([api("settings"), api("list")]);
+      return { ...pre, settings: pre.settings || {}, memories: d.memories };
+    }
+  }
+
+  // 받은(또는 남겨 둔) 기록으로 화면을 엶
+  async function open(data, old) {
+    JJ.data.memories = data.memories.map(normalize);
+    JJ.cover.load(data);
+    if (old) {
+      JJ.anniv.showSaved(data.settings.anniversaries);
+      JJ.trips.showSaved(data.settings.trips);
+    } else {
+      await JJ.anniv.attachCloud(api, data);
+      await JJ.trips.attachCloud(api, data);
+    }
+    const events = JJ.events.attachCloud(api, data);
+    if (!old) await events;
+    // 나머지 메뉴는 기다리지 않고 뒤에서 불러옴
+    ["travel", "cafes", "gplaces", "family", "diary", "gallery", "tradition", "wedding", "photoBox", "knit"].forEach((k) => JJ[k].attachCloud(api, data));
+    ["jj:events", "jj:anniv", "jj:trips"].forEach((n) => document.addEventListener(n, resaveSoon));
+    booting = false;
+    hideGate();
+    document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
+  }
+
+  // 지난번 기록으로 연 뒤 새 기록을 받아 바꿔 끼움. 연결이 안 되면 될 때까지 가끔 다시 시도
+  let memSeq = 0;   // 추억을 저장 · 삭제할 때마다 커짐
+  let viewName = "";
+  document.addEventListener("jj:route", (e) => { viewName = e.detail.view; });
+  const VERSION = /Version$|^cafeSearch$/;
+  const versions = (d) => JSON.stringify(Object.keys(d).filter((k) => VERSION.test(k)).sort().map((k) => [k, d[k]]));
+  const busyHere = () => document.querySelector("dialog[open]") || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || JJ.router.hold;
+  async function catchUp(old) {
+    const email = user.email;
+    let told = false;
+    for (let wait = 5000; ; wait = Math.min(wait * 2, 60000)) {
+      const mem = memSeq, sent = JJ.events.sent();
+      let data;
+      try { data = await fetchAll(); } catch (e) {
+        if (e.code === "forbidden") { dropSaved(); clearToken(); location.reload(); return; }
+        if (e.code === "auth") {
+          await signIn("reauth");
+        } else {
+          if (!told) { told = true; JJ.toast("지난번 기록을 보여 드리고 있어요. 연결되면 새로 불러올게요."); }
+          await new Promise((r) => setTimeout(r, wait));
+        }
+        if (user && user.email !== email) { dropSaved(); location.reload(); return; }
+        continue;
+      }
+      if (user?.email !== email) { dropSaved(); location.reload(); return; }   // 받는 사이 다른 계정으로 로그인함
+      if (mem !== memSeq) { wait = 2500; continue; }   // 받는 사이 추억을 저장 · 삭제함 → 받은 목록이 옛것일 수 있음
+      writeSaved(email, data);
+      // 서버가 새 기능을 갖췄으면 저장소들을 처음부터 다시 붙임 (사본을 새로 남겼으므로 바로 열림)
+      if (versions(data) !== versions(old) && !busyHere()) { location.reload(); return; }
+      const look = () => JSON.stringify([JJ.data.memories, JJ.anniv.all(), JJ.trips.all()]);
+      const before = look(), cover = JSON.stringify(old.settings.cover);
+      JJ.data.memories = data.memories.map(normalize);
+      JJ.cover.load(data);
+      await JJ.anniv.attachCloud(api, data);
+      await JJ.trips.attachCloud(api, data);
+      JJ.events.fresh(data, sent);   // 일정 화면은 jj:events 를 듣고 스스로 다시 그림
+      resaveSoon();
+      const changed = before !== look() || cover !== JSON.stringify(data.settings.cover);
+      if (changed && FRESH_VIEWS.includes(viewName) && !busyHere()) JJ.router.render();
+      return;
+    }
+  }
+  // 새 기록이 오면 다시 그릴 화면 — 이 기록을 보여 주는 화면만(쓰던 양식 · 게임은 건드리지 않음)
+  const FRESH_VIEWS = ["home", "memories", "memoryDetail", "timeline", "albums", "albumDetail", "trips"];
+
   async function boot() {
     if (!enabled) return;
     booting = true;
@@ -354,34 +468,18 @@ JJ.cloud = (function () {
     if (restored !== true) await signIn(restored || undefined);
     for (;;) {
       try {
+        const saved = readSaved();
+        if (saved) { await open(saved, true); catchUp(saved); return; }
         renderGate({ loading: "드라이브에서 기록을 불러오고 있어요." });
-        // 관리자 설정(기념일 · 여행 계획)도 드라이브에서 — 한 번만 불러와 나눠 줌. 추억 목록과 동시에 요청(차례로 기다리지 않음)
-        const preP = api("settings").then((d) => ({ ...d, settings: d.settings || {} }), (e) => ({ error: e }));
-        const data = await api("list");
-        JJ.data.memories = data.memories.map(normalize);
-        const pre = await preP;
-        JJ.cover.load(pre);
-        await JJ.anniv.attachCloud(api, pre);
-        await JJ.trips.attachCloud(api, pre);
-        await JJ.events.attachCloud(api, pre);
-        JJ.travel.attachCloud(api, pre); // 여행 관리(신혼여행) — 기다리지 않고 뒤에서 불러옴
-        JJ.cafes.attachCloud(api, pre);  // 카페탐방 — 기다리지 않고 뒤에서 불러옴
-        JJ.gplaces.attachCloud(api, pre); // Google Maps 사용량(서버 집계)
-        JJ.family.attachCloud(api, pre); // 가족일기 — 기다리지 않고 뒤에서 불러옴
-        JJ.diary.attachCloud(api, pre);  // 일기장 — 기다리지 않고 뒤에서 불러옴
-        JJ.gallery.attachCloud(api, pre); // 우리의 앨범 — 기다리지 않고 뒤에서 불러옴
-        JJ.tradition.attachCloud(api, pre); // 가족 전통 — 기다리지 않고 뒤에서 불러옴
-        JJ.wedding.attachCloud(api, pre); // 결혼준비 — 기다리지 않고 뒤에서 불러옴
-        JJ.photoBox.attachCloud(api, pre); // 조안코안 사진등록 — 기다리지 않고 뒤에서 불러옴
-        JJ.knit.attachCloud(api, pre);   // 조안코안 — 기다리지 않고 뒤에서 불러옴
-        booting = false;
-        hideGate();
-        document.dispatchEvent(new CustomEvent("jj:auth", { detail: { user } }));
+        const data = await fetchAll();
+        writeSaved(user.email, data);
+        await open(data);
         return;
       } catch (e) {
         if (e.code === "auth") { await signIn(e.message.includes("만료") ? "expired" : "reauth"); continue; }
         if (e.code === "forbidden") {
           clearToken();
+          dropSaved();
           try { google.accounts.id.disableAutoSelect(); } catch (x) {}
           await new Promise((resolve) => {
             renderGate({ notice: "forbidden", switchAccount: true });
@@ -400,10 +498,14 @@ JJ.cloud = (function () {
 
   async function saveMemory(memory) {
     const data = await api("save", { memory });
+    memSeq++;
+    resaveSoon();
     return upsertLocal(data.memory);
   }
   async function deleteMemory(id) {
     await api("delete", { id });
+    memSeq++;
+    resaveSoon();
     JJ.data.memories = JJ.data.memories.filter((m) => m.id !== id);
   }
 

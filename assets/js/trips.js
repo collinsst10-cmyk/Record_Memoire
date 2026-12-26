@@ -70,6 +70,18 @@ JJ.trips = (function () {
   let pushing = Promise.resolve();
   const setSync = (s) => { sync = s; document.dispatchEvent(new CustomEvent("jj:trips-sync", { detail: { state: s } })); };
 
+  // 지난번 기록으로 먼저 열 때 (cloud.js): 보여 주기만 하고 서버에는 보내지 않음(api 없음).
+  // 그 사이 고친 것은 새 기록이 오면 attachCloud 가 그 위에 얹어 보냄 — 옛 목록 전체를 올려 상대가 바꾼 것을 덮지 않게
+  let shownBase = null;
+  function showSaved(remote) {
+    list = remote || [];
+    shownBase = JSON.parse(JSON.stringify(list));
+  }
+  function mergeShown(remote) {
+    const base = shownBase, mine = list;
+    shownBase = null;
+    return base ? JJ.mergeById(base, mine, remote) : remote;
+  }
   async function attachCloud(apiFn, pre) {
     api = apiFn;
     try {
@@ -80,8 +92,9 @@ JJ.trips = (function () {
       if (!planSupported && list.some((t) => t.plan)) { setSync("unsupported"); return; }
       setSync("drive");
       if (remote) {
-        list = remote;
+        list = mergeShown(remote);
         saveLocal();
+        if (list !== remote) push();
       } else {
         list = list.filter((t) => !t.sample); // 예시는 버림
         saveLocal();
@@ -181,6 +194,6 @@ JJ.trips = (function () {
 
   return {
     all, get, upcoming, past, next, status, add, update, remove, toggleItem, validate,
-    attachCloud, syncState: () => sync, LIMITS,
+    attachCloud, showSaved, syncState: () => sync, LIMITS,
   };
 })();

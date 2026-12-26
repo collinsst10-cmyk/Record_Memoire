@@ -68,12 +68,14 @@ function doPost(e) {
       case 'majiUpload': return json_({ok:true, file:majiUpload_(p)});
       case 'me':     return json_({ ok: true, user: user });
       case 'list':   return json_({ ok: true, memories: readMemories_() });
+      // 접속할 때 한 번에: 추억 목록 + 설정 (같은 파일이라 한 번만 읽음)
+      case 'boot': { const doc = readDoc_(); return json_(Object.assign(settingsView_(doc), { memories: doc.memories })); }
       case 'save':   return json_({ ok: true, memory: saveMemory_(p.memory, user) });
       case 'delete': return json_({ ok: true, deleted: deleteMemory_(p.id) });
       case 'upload': return json_({ ok: true, photo: uploadPhoto_(p) });
       case 'photos': return json_({ ok: true, photos: readPhotos_(p.ids) });
       case 'discard': return json_({ ok: true, discarded: trashFiles_(p.ids) });
-      case 'settings':     return json_({ ok: true, settings: readDoc_().settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 });
+      case 'settings':     return json_(settingsView_(readDoc_()));
       case 'gmapsUsage':   return json_({ ok: true, usage: gmapsView_(gmapsState_()) });
       case 'gmapsUse':     return json_(gmapsUse_(p));
       case 'gmapsWarn':    return json_({ ok: true, first: gmapsWarn_(p, user) });
@@ -202,6 +204,11 @@ function readDoc_() {
 function writeDoc_(doc) {
   doc.updatedAt = new Date().toISOString();
   getDataFile_().setContent(JSON.stringify(doc, null, 2));
+}
+
+// 설정 + 서버가 지원하는 기능 번호 ('settings' · 'boot' 공통)
+function settingsView_(doc) {
+  return { ok: true, settings: doc.settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 };
 }
 
 function readMemories_() { return readDoc_().memories; }
