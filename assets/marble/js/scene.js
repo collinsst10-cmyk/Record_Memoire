@@ -118,7 +118,7 @@
       for (let k = n - 1; k >= 0; k--) { const [al, aw, sp] = SMALL[k]; let z = 0, sx = 1, sy = 1;
         if (rz) { const u = Math.min(1, Math.max(0, (now - rz.t0 - (n - 1 - k) * rz.gap) / rz.ms)); if (u >= 1) continue; sx = 1 + .25 * Math.sin(u * Math.PI) - u * u; sy = 1 + .2 * Math.sin(u * Math.PI) - u * u; }
         else if (t0 && k >= (grow[t.i] || 0)) { const u = (now - t0 - (k - (grow[t.i] || 0)) * (TP.build + TP.buildGap) / speed) / (TP.build / speed); if (u < 0) continue; if (u < 1) z = 1.5 * (1 - u * u); else if (u < 1.6) { const v = (u - 1) / .6; sy = 1 - .22 * Math.sin(v * Math.PI) * (1 - v); sx = 1 + .14 * Math.sin(v * Math.PI) * (1 - v); } }
-        stand(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, { z, sx, sy, anchor: A.BUILD_ANCHOR }); }
+        const put = () => stand(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, { z, sx, sy, anchor: A.BUILD_ANCHOR }); if (!card || !card.pose(q, t.i, k, n, ...pt(...at(t, al, aw)), put)) put(); }
       if (t0 && now - t0 > ((n - (grow[t.i] || 0)) * (TP.build + TP.buildGap) + 380) / speed) delete pulse[t.i]; if (!pulse[t.i] && !rz) had[t.i] = n;
     }
     // 랜드마크를 놓기 바로 앞: 서 있던 작은 건물이 뒤에서부터 톡톡 사라짐. 끝나면 칸이 비어 있고, 이어서 미니어처가 등장. 아무것도 없었으면 바로 끝남
@@ -407,7 +407,7 @@
       if (!on) {
         if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
         links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
-        minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0);
+        if (card) card.floor(g, now); minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g);
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
@@ -557,6 +557,7 @@
     function glow(list) { list.forEach((i, n) => push(1500, (q, u) => { const t = T[i]; q.save(); q.globalAlpha = Math.sin(u * Math.PI); q.fillStyle = "#ffe27a"; quad(q, t, -t.w / 2 + .02, t.w / 2 - .02, -DEEP / 2 + .02, DEEP / 2 - .02); q.globalCompositeOperation = "soft-light"; q.fill(); q.globalCompositeOperation = "source-over"; q.strokeStyle = "#ffcf33"; q.shadowColor = "#ffcf33"; q.shadowBlur = 18 * dpr; q.lineWidth = 4; q.stroke(); q.restore(); }, n * 130)); }
     function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color, size: Math.max(15, U * .42), t0: performance.now() + delay }); ask(); }
 
+    const card = CM.chanceShow ? CM.chanceShow.make({ pt, at, quad, tween, ask, mix, T, DEEP, BAND, seats: A.SEATS, U: () => U, view: () => view, still, calm, low: () => gfx === "low" }) : null; // 스튜디오에는 없음
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
     // 따라가는 화면이 볼 자리: 네모난 길을 둥글게 깎아 모서리에서 방향이 꺾이지 않게 함(사용자 「모서리 지나갈때 너무 크게 움직임」 2026-12-26)
     const tokenCam = (k) => { const v = tokens[k]; if (!v) return [cx, cy]; const f = Math.max(Math.abs(v.x), Math.abs(v.y)) / (Math.hypot(v.x, v.y) || 1); return pt(v.x * f, v.y * f, .7); };
@@ -597,7 +598,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { card, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(3, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(3, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; if (first) await tween(first, () => {});
         for (let j = 0; j < k; j++) { await tween(TP.build, () => {}); hit(j); await tween(j < k - 1 ? TP.buildGap : 200, () => {}); }

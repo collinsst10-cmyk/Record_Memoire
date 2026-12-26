@@ -27,7 +27,7 @@
 
 /* 바닥 그림자 · 황금 카드 뒤의 빛살 */
 .c3__s { position: absolute; left: 6%; right: 6%; bottom: -7%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, #020a1ab3, #020a1a00); animation: c3s 5.2s ease-in-out infinite; }
-.c3__y { position: absolute; inset: -34%; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(#ffd96b8c 0 7deg, #ffd96b00 7deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 30%, #0000); mask: radial-gradient(closest-side, #000 30%, #0000); } .is-flip .c3__y { opacity: 1; transition: opacity .5s .35s; animation: c3y 26s linear infinite; }
+.c3__y { position: absolute; left: 50%; top: 50%; width: 240%; aspect-ratio: 1; margin: -120% 0 0 -120%; opacity: 0; background: url(../effects/rays.webp?v=1) center / 100% 100% no-repeat; /* 사용자 그림 */ } .is-flip .c3__y { opacity: 1; transition: opacity .5s .35s; animation: c3y 26s linear infinite; }
 
 .c3 .ch__in, .c3.is-flip .ch__in { transition: none; transform: rotateX(8deg) rotateY(-16deg); animation: c3in .42s cubic-bezier(.2, .9, .3, 1) both; }
 .c3.is-flip .ch__in { transform: rotateX(5deg) rotateY(166deg); animation: c3flip .82s cubic-bezier(.35, .1, .25, 1) both, c3sway 5.2s .82s ease-in-out infinite; }
@@ -44,5 +44,8 @@
 .cf--s::after, .cf--s.cf--gold::after { padding: 5cqw; box-shadow: none; background: linear-gradient(135deg, var(--m1), var(--m2) 34%, var(--m3) 54%, var(--m2) 72%, var(--m1)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .cf--s::before { content: ""; position: absolute; inset: 5cqw; z-index: 1; border-radius: 3cqw; box-shadow: 0 0 0 1px var(--ln), inset 0 3cqw 4cqw #050f2299, inset 2cqw 0 3cqw #050f2266; pointer-events: none; }
 .cf--s .cf__t { z-index: 3; inset: auto 2.5cqw 3cqw; border-radius: 4cqw; background: linear-gradient(#fffdf5, #f3e6c4); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px var(--ln), 0 2px 0 var(--m3), 0 5px 8px #050f2299; }
+
+/* 현황판과 판 사이를 오가는 방어카드(js/chance-show.js 의 fly) */
+.cfly { position: fixed; z-index: 45; left: 0; top: 0; width: min(150px, 34vh); pointer-events: none; will-change: transform; } .cfly > * { width: 100%; margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .c3 .ch__in, .c3.is-flip .ch__in, .c3 .c3__g, .c3__s, .c3__y { animation: none !important; } }
