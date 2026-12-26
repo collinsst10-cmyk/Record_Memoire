@@ -21,7 +21,7 @@
     const mult = E.macau.mult, now = q.step ? q.bet * mult[q.step - 1] : q.bet;
     const step = (k, n, m) => `<li class="t${k} ${k < q.step ? "is-done" : k === q.step ? "is-at" : k === q.step + 1 ? "is-next" : ""}"><i>${m ? m + "배" : "건 돈"}</i><b>${M(n)}</b></li>`;
     const pick = (k) => `<button class="mc__k mc__k--${k}" ${on ? `data-odd="${k}"` : "disabled"} aria-label="${WORD[k]}, 합이 ${k ? "짝수" : "홀수"}"></button>`;
-    return `<article class="mc" data-lv="${q.step}" style="--bg:url(${new URL(A.macauStage, location.href)});--dice:url(${new URL(A.dice.src, location.href)});--btn:url(${new URL(A.macauButtons, location.href)});--wd:url(${new URL(A.macauWords, location.href)})"><header><p class="mc__n">마카오 홀짝${who ? ` · ${esc(who)}` : ""}</p><p class="mc__m" aria-live="polite">${head}</p></header>
+    return `<article class="mc" data-lv="${q.step}" style="--bg:url(${new URL(A.macauStage, location.href)});--dice:url(${new URL(A.dice.src, location.href)});--btn:url(${new URL(A.macauButtons, location.href)});--wd:url(${new URL(A.macauWords, location.href)});--jp:url(${new URL(A.macauJackpot, location.href)})"><header><p class="mc__n">마카오 홀짝${who ? ` · ${esc(who)}` : ""}</p><p class="mc__m" aria-live="polite">${head}</p></header>
       <ol class="mc__l">${step(0, q.bet)}${mult.map((m, i) => step(i + 1, q.bet * m, m)).join("")}</ol>
       <div class="mc__t">${pick(0)}<div class="mc__d"><div class="mc__o"><i style="${face(20)}"></i><i style="${face(12)}"></i></div><p class="mc__p"><small>${on && !q.step ? "걸 돈" : "지금 걸린 돈"}</small><b>${M(now)}</b></p></div>${pick(1)}</div>
       <footer>${on ? `<button class="bt${q.step ? " bt--go" : ""}" data-m="pass">${q.step ? `${M(q.win)} 받기` : "패스"}</button>${q.step ? "" : `<small>가진 돈 ${M(cash)}</small>`}` : ""}</footer><span class="clk"></span></article>`;
@@ -42,12 +42,13 @@
   // 닫지 않고 둘 때. 이어서 물어볼 차례가 아니면 next 를 버림
   function keep(s, mine) { if (next && !(mine && s && s.pend && s.pend.k === "casino")) next = false; return !!held || next; }
 
-  const LAST = [null, 1300, 1900, 3300], SND = [null, [["good", .5], ["coin", .5]], [["gold", .6], ["coinBig", .6]], [["win", .7], ["coinBig", .8], ["firework", .6, 450], ["firework", .6, 1050]]];
+  const JACK = 1000, LAST = [null, 1300, 1900, 3900], SND = [null, [["good", .5], ["coin", .5]], [["gold", .6], ["coinBig", .6]], [["win", .7], ["coinBig", .8], ["firework", .6, 450], ["firework", .6, 1050]]];
   const pot = (s, e) => `${s.id}:${s.lap || 0}:${e.lost}:${e.p}`, jolt = (a, px) => a.animate([0, 1, -.7, .4, -.2, 0].map((y) => ({ translate: `0 ${(y * px).toFixed(1)}px` })), { duration: 240 });
   // 맞힌 순간: 단계(1~3)가 오를수록 글자 · 빛살 · 돈 · 흔들림 · 소리가 커짐. 돈와 불꽃은 macau-fx.js
   function boom(a, lv, m, won, k, snd) {
-    const w = document.createElement("div"); w.className = `mc__w w${lv}`; w.innerHTML = `<u></u><u></u><strong role="img" aria-label="${m}배!"></strong><em>${M(still ? won : won / 2)}</em>`; a.append(w); a.classList.add("is-boom"); a.dataset.lv = lv;
+    const w = document.createElement("div"); w.className = `mc__w w${lv}`; w.innerHTML = `<u></u><u></u><strong role="img" aria-label="${m}배!"></strong>${lv === 3 ? `<b role="img" aria-label="잭팟!"></b>` : ""}<em>${M(still ? won : won / 2)}</em>`; a.append(w); a.classList.add("is-boom"); a.dataset.lv = lv;
     SND[lv].forEach(([n, v, t]) => (t ? setTimeout(() => a.isConnected && snd(n, v), t / k) : snd(n, v))); FX.boom(lv, k, () => snd("coin", .22, .9 + Math.random() * .3)); if (still) return; jolt(a, lv * 6);
+    if (lv === 3) setTimeout(() => { if (a.isConnected) { jolt(a, 20); snd("coinBig", .8); } }, JACK / k); // 8배!가 비켜서고 「잭팟!」이 떨어지는 때(css 의 mcjack)
     const t0 = performance.now(), el = w.querySelector("em"), ms = [0, 450, 700, 1300][lv] / k; (function f() { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = M(u < 1 ? Math.round(won * (1 + 1 - (1 - u) ** 3) / 20) * 10 : won); if (u < 1 && el.isConnected) requestAnimationFrame(f); else el.classList.add("is-end"); })();
   }
   const tap = (a) => new Promise((ok) => a.addEventListener("click", ok, { once: true })); // 누르면 그 장면만 넘어감
