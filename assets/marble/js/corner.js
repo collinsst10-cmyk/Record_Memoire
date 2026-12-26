@@ -3,7 +3,7 @@
  * 영상 없이 배경 그림 한 장 + 움직임. 말이 선 칸에서 장면이 동그랗게 열리고, 곳마다 다르게 도착함
  *   START 벚꽃이 흩날리고 기차 불이 켜짐 / 리조트 물결이 화면을 덮었다가 빠짐 / 올림픽 성화에 불이 붙음 / 인천공항 비행기가 머리 위로 지나가고 이름이 안내판처럼 넘어감
  * 규칙 · 상태는 모름. 부르는 것은 app.js 의 corner, 모양은 css/corner.css, 길이는 js/tempo.js. 누르면 넘어감(stage.js)
- *   o = { id, name, en, line, who: 캐릭터 그림, from: [화면 x, y], ms: 머무는 시간, rate: 빠르기, snd }
+ *   o = { id, title: 큰 이름(판 위 간판과 같게, 영어로 바꾸지 말 것 — 사용자 2026-12-26), small: 그 위 작은 글자(없으면 뺌), line, who: 캐릭터 그림, from: [화면 x, y], ms: 머무는 시간, rate: 빠르기, snd }
  */
 (function (root) {
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -27,8 +27,8 @@
   async function corner(o) {
     const ST = CM.stage, a = ART[o.id]; if (!a || still.matches || D.hidden) return;
     const W = innerWidth, H = innerHeight, w = a.whole ? H * 1.03 * 16 / 9 : Math.max(W, H * 16 / 9), h = w * 9 / 16, l = w < W ? W - w : (W - w) * .82, t = (H - h) * .5, el = D.createElement("div"); el.className = `cv is-${o.id}${a.src ? "" : " is-temp"}`;
-    el.style.cssText = `--fx:${o.from[0]}px;--fy:${o.from[1]}px;--x:${l + w * a.x}px;--y:${t + h * a.y}px;--fx0:${l + w * a.x}px;--fy0:${t + h * a.y}px;--w:${w}px;--cx:${l + w * a.cx}px;--cy:${t + h * a.cy}px;--ch:${h * .53}px;--ms:${o.ms * o.rate}ms;--n:${o.en.length}`;
-    el.innerHTML = `<div class="cv__s"><div class="cv__bg">${a.src ? `${w < W ? `<img src="${a.src}" alt="" style="left:0;top:${t}px;width:${W}px;height:${h}px">` : ""}<img${w < W ? ' class="is-soft"' : ""} src="${a.src}" alt="" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">` : `<img class="cv__mini" src="${CM.assets.mini(o.id).src}" alt="">`}</div>${FX[o.id]()}<i class="cv__shade"></i>${a.src && o.who ? `<i class="cv__foot"></i><img class="cv__who" src="${o.who}" alt="">` : ""}</div><div class="cv__t"><small>${o.name}</small><b aria-label="${o.en}">${[...o.en].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("")}</b><span>${o.line}</span></div>`;
+    el.style.cssText = `--fx:${o.from[0]}px;--fy:${o.from[1]}px;--x:${l + w * a.x}px;--y:${t + h * a.y}px;--fx0:${l + w * a.x}px;--fy0:${t + h * a.y}px;--w:${w}px;--cx:${l + w * a.cx}px;--cy:${t + h * a.cy}px;--ch:${h * .53}px;--ms:${o.ms * o.rate}ms;--n:${o.title.length}`;
+    el.innerHTML = `<div class="cv__s"><div class="cv__bg">${a.src ? `${w < W ? `<img src="${a.src}" alt="" style="left:0;top:${t}px;width:${W}px;height:${h}px">` : ""}<img${w < W ? ' class="is-soft"' : ""} src="${a.src}" alt="" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">` : `<img class="cv__mini" src="${CM.assets.mini(o.id).src}" alt="">`}</div>${FX[o.id]()}<i class="cv__shade"></i>${a.src && o.who ? `<i class="cv__foot"></i><img class="cv__who" src="${o.who}" alt="">` : ""}</div><div class="cv__t${/[가-힣]/.test(o.title) ? " is-ko" : ""}">${o.small ? `<small>${o.small}</small>` : ""}<b aria-label="${o.title}">${[...o.title].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("")}</b><span>${o.line}</span></div>`;
     await Promise.race([Promise.all([...el.querySelectorAll("img")].map((im) => im.decode().catch(() => {}))), new Promise((k) => setTimeout(k, 500))]);
     D.body.append(el); el.getAnimations({ subtree: true }).forEach((v) => { v.playbackRate = o.rate; });
     const jobs = SND[o.id].map(([ms, k, v]) => setTimeout(() => o.snd(k, v), ms / o.rate));

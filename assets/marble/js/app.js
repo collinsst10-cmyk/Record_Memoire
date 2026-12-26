@@ -196,7 +196,7 @@
   async function corner(e) {
     const id = G.idOf(e.t), p = P.get(id); if (e.n === greeted || !LINES[id] || short()) return; greeted = e.n;
     const [x, y] = scene.tileXY(e.t), u = scene.unit(), com = D.players[e.p].kind === "com", k = `${e.p}:${id}`, again = cornerSeen[k], back = ST.look(x, y - u * .5, { r: u * 2.6, zoom: com ? 1.3 : 1.7, dark: .35 }); cornerSeen[k] = true; scene.glow([e.t]); scene.press(e.t);
-    await sleep(com ? TP.cornerCom : 520); if (!com) { await CM.corner({ id, name: esc(p.name === p.en ? "출발역" : p.name), en: p.en, who: A.pose(D.players[e.p].char || "architect", "joy"), line: id === "olympics" && !G.tilesOf(S, e.p).some((i) => P.get(G.idOf(i)).type === "city") ? "도시가 생기면 올림픽을 열 수 있어요" : LINES[id], from: [x + (innerWidth / 2 - x) * .45, y - u * .5 + (innerHeight * .52 - y + u * .5) * .55], ms: (again ? TP.cornerAgain : TP.corner) * cutK(), rate: 1 / cutK(), snd }); } back();
+    await sleep(com ? TP.cornerCom : 520); if (!com) { await CM.corner({ id, title: esc(CM.scene.NAME[id] || p.name), small: id === "start" ? "출발역" : "", who: A.pose(D.players[e.p].char || "architect", "joy"), line: id === "olympics" && !G.tilesOf(S, e.p).some((i) => P.get(G.idOf(i)).type === "city") ? "도시가 생기면 올림픽을 열 수 있어요" : LINES[id], from: [x + (innerWidth / 2 - x) * .45, y - u * .5 + (innerHeight * .52 - y + u * .5) * .55], ms: (again ? TP.cornerAgain : TP.corner) * cutK(), rate: 1 / cutK(), snd }); } back();
   }
   const cutK = () => (pref.cine === "short" ? .6 : 1) / pref.speed / (D.players[D.turn].kind === "com" ? TP.com : 1); // 큰 장면의 길이 배율
   // START 를 지나는 이동이면, 말이 START 를 밟는 순간 월급 장면을 시작(말은 계속 감). 인자 없이 부르면 장면이 끝날 때까지 기다림
