@@ -16,3 +16,4 @@
 - 국세청 환급금 = 칸 위에 쌓이는 지폐 뭉치(`scene.js` 의 `heap`, 약 35만에 한 뭉치 · 최대 16). 떠 있는 말풍선 금지. 금액은 도착했을 때(`#pot`)와 칸을 눌렀을 때(`cards.js` 의 `.potn`)만. 그림은 `scripts/marble/cash.py`(실제 지폐 도안 · 인물 없음).
 - 배포 뒤 옛 화면이 남던 문제: `js/fresh.js` 가 서버의 index.html 파일 목록과 견주어 첫 화면에서만 새로 고침. 버전 글자(`--ver`)는 첫 화면 · 설정 창.
 - 원화 뭉치 그림은 사용자 제작(won-stack-v1 · won-fly-v1) → `scripts/marble/cashart.py` 로 굽기. `cash.py`(임시 그림)를 다시 실행하면 덮어쓰니 주의.
+- 큰 알림(`CM.pop.shout`) 글자: 그림이 있는 말은 `pop.js` 의 `ART` 한 줄. 없는 말은 글꼴 Black Han Sans — 새 말을 넣으면 `scripts/marble/showfont.py` 를 다시 실행(빠진 글자는 도현으로 보임).

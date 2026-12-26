@@ -23,10 +23,13 @@
   const art = (i) => (i ? `<span class="md">${ICON[i] || `<img src="${i}" alt="">`}</span>` : ""), wait = (ms) => CM.stage.wait(ms);
   const word = (t) => `<b aria-label="${t.replace(/"/g, "")}">${[...t].map((c, i) => (c === " " ? "<s></s>" : `<i data-t="${c}" style="--i:${i}">${c}</i>`)).join("")}</b>`;
 
+  const ART = { "더블!": "double", "방어 성공!": "block" }, pic = (t) => (ART[t] ? `<img class="wd" src="${CM.assets.art(ART[t])}" alt="${t}">` : word(t)); // 사용자가 만든 글자 그림. 없는 말은 같은 느낌의 글자(css/pop.css)
+  setTimeout(() => Object.values(ART).forEach((k) => { new Image().src = CM.assets.art(k); }), 3000); if (D.fonts) D.fonts.load('40px "Black Han Sans"', "더블").catch(() => {});
+
   // { icon, sub, tone: gold | red | green | blue, color(사람 색), ms }. 진행을 ms 만큼 기다림
   async function shout(t, o = {}) {
     D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout is-${o.tone || "gold"}${t.length > 6 ? " is-long" : ""}`; if (o.color) e.style.setProperty("--k", o.color);
-    e.setAttribute("role", "status"); e.innerHTML = `<u></u>${o.sub ? `<small>${o.sub}</small>` : ""}<div>${art(o.icon)}${word(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
+    e.setAttribute("role", "status"); e.innerHTML = `<u></u>${o.sub ? `<small>${o.sub}</small>` : ""}<div>${art(o.icon)}${pic(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
   }
   function stamp(k, t, o = {}) {
     const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return; el.querySelectorAll(".stamp").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `stamp is-${o.tone || "gold"}`; e.innerHTML = `${art(o.icon)}<b>${t}</b>`; el.append(e); setTimeout(() => e.remove(), 1700);

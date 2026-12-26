@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-words-1798243721 | **v7.4.20** CREW MARBLE 큰 알림 글자: 「더블!」 · 「방어 성공!」 은 사용자 그림(`words/double · block.webp`), 나머지는 같은 금속 느낌(`pop.css` · 새 글꼴 `fonts/black-han-sans.woff2`) | 1fb040a | #314 와 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | 병합 · 배포 (PR #317, 사용자 2026-12-26 「배포」) | claude/marble-won-art-1798242847 | **v7.4.18** CREW MARBLE 원화 뭉치를 사용자 그림으로: `effects/cash.webp` · `cash-stack.webp`(굽기 `scripts/marble/cashart.py`) · `pop.js`(크기) | 085a10f | #314 와 `cash*.webp`(이쪽 것을 남길 것) | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | 병합 · 배포 (PR #312, 사용자 2026-12-26 「배포」) | claude/project-thread-4j0uup | **v7.4.14** CREW MARBLE 상태 알림 다시 만들기 · 원화 지폐 뭉치 · 국세청 더미: 새 `pop.js` `pop.css` `effects/cash*.webp` · `app.js`(EV 문구) · `scene.js`(heap) | 3d34b31 | 레벨 업 · 월급 줄은 #311 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-strategist-17982419035067 | **v7.4.17** CREW MARBLE 올림픽 안 열기 · 리조트 비용 올림 · 「전략가 보정」 글 뺌 — `engine.js` `bot.js` `economy.js` `app.js` `characters.js` `crew-ui.js` · `functions/marble/` | 3d34b31 | `assets/marble/index.html` 의 `?v=` · `config.js` 버전 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-olympics-skip.md |
