@@ -23,7 +23,7 @@
       <path d="M0 236Q50 214 100 228T200 220V300H0Z" fill="${k[2]}" opacity=".55"/><path d="M0 252Q60 236 120 250T200 244V300H0Z" fill="${k[2]}"/></svg><img class="po__mini" src="${m.src}" alt="">`;
   }
   // 포스터 한 장(이름 포함)
-  function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${(P.GROUPS[p.group] || { color: "#24406b" }).color}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
+  function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${((g) => g.deep || g.color)(P.GROUPS[p.group] || { color: "#24406b" })}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
 
   /* 소유권 카드. mode: info | buy | build | acquire | toll · q: 지금 고를 것(engine 의 pend)
      왼쪽 포스터 | 오른쪽: 이름 · 그룹 현황 → 건설 단계 칸(.bs) → 낼 돈과 통행료(.pay) → 단추. 모양은 css/deed.css
