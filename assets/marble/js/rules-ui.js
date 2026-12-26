@@ -4,7 +4,7 @@
  */
 (function (root) {
   const CM = root.CM, G = CM.engine, E = CM.economy, W = CM.com, M = CM.money, P = CM.places;
-  const MODES = { QUICK: "20분", STANDARD: "40분", LONG: "60분", UNLIMITED: "제한 없음" }, SWEEP = 1500; // 게이지가 2에서 12까지 갔다가 돌아오는 시간(ms)
+  const MODES = { QUICK: "20분", STANDARD: "40분", LONG: "60분", UNLIMITED: "제한 없음" }, SWEEP = 1000; // 게이지가 2에서 12까지 갔다가 돌아오는 시간(ms). 1500 은 너무 쉬움(사용자 2026-12-26)
   const LEVELS = ["human", "normal", "smart"], levelName = (k) => (k === "human" ? "사람" : W.LEVELS[k].name);
 
   /* 주사위 게이지: 누르는 동안 막대가 차올랐다 내려가고(2~12), 놓은 자리가 목표 — 숫자는 보여 주지 않음. 짧게 톡 누르면 목표 없이 보통 주사위 */
