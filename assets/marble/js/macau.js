@@ -20,8 +20,8 @@
   function html(q, on, head, cash, who) {
     const mult = E.macau.mult, now = q.step ? q.bet * mult[q.step - 1] : q.bet;
     const step = (k, n, m) => `<li class="t${k} ${k < q.step ? "is-done" : k === q.step ? "is-at" : k === q.step + 1 ? "is-next" : ""}"><i>${m ? m + "배" : "건 돈"}</i><b>${M(n)}</b></li>`;
-    const pick = (k) => `<button class="mc__k mc__k--${k}" ${on ? `data-odd="${k}"` : "disabled"} aria-label="${WORD[k]}, 합이 ${k ? "짝수" : "홀수"}"><b>${WORD[k]}</b></button>`;
-    return `<article class="mc" data-lv="${q.step}" style="--bg:url(${new URL(A.macauStage, location.href)});--dice:url(${new URL(A.dice.src, location.href)})"><header><p class="mc__n">마카오 홀짝${who ? ` · ${esc(who)}` : ""}</p><p class="mc__m" aria-live="polite">${head}</p></header>
+    const pick = (k) => `<button class="mc__k mc__k--${k}" ${on ? `data-odd="${k}"` : "disabled"} aria-label="${WORD[k]}, 합이 ${k ? "짝수" : "홀수"}"></button>`;
+    return `<article class="mc" data-lv="${q.step}" style="--bg:url(${new URL(A.macauStage, location.href)});--dice:url(${new URL(A.dice.src, location.href)});--btn:url(${new URL(A.macauButtons, location.href)})"><header><p class="mc__n">마카오 홀짝${who ? ` · ${esc(who)}` : ""}</p><p class="mc__m" aria-live="polite">${head}</p></header>
       <ol class="mc__l">${step(0, q.bet)}${mult.map((m, i) => step(i + 1, q.bet * m, m)).join("")}</ol>
       <div class="mc__t">${pick(0)}<div class="mc__d"><div class="mc__o"><i style="${face(20)}"></i><i style="${face(12)}"></i></div><p class="mc__p"><small>${on && !q.step ? "걸 돈" : "지금 걸린 돈"}</small><b>${M(now)}</b></p></div>${pick(1)}</div>
       <footer>${on ? `<button class="bt${q.step ? " bt--go" : ""}" data-m="pass">${q.step ? `${M(q.win)} 받기` : "패스"}</button>${q.step ? "" : `<small>가진 돈 ${M(cash)}</small>`}` : ""}</footer><span class="clk"></span></article>`;
