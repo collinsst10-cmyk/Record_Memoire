@@ -37,13 +37,13 @@
   const url = (id, f) => over[id] || f + V;
   const X = {
     dir, READY, SEATS, over, 
-    PIECE: { span: 2.4, anchor: [.5, .74] }, // 건물 말 그림 한 변 = 바닥 한 변의 몇 배 · 바닥 가운데(scripts/marble/pieceart.py)
+    PIECE: { span: 2.32, anchor: [.5, .7008] }, // 판 위 건물 그림 한 변 = 바닥(마당) 한 변의 몇 배 · 바닥 가운데(scripts/marble/yardart.py)
     mini(id) { const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
-    piece: (lv, seat) => `buildings/piece-${lv}-${seat}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 주인 색 건물 말 · 마당 잔디(scripts/marble/yardart.py)
+    piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${seat}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     portrait(id) { const a = `characters/${id}/portrait`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
