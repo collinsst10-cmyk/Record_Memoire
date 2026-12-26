@@ -16,6 +16,7 @@
     coins: 780, count: 900,                // 돈이 날아가는 시간 · 숫자가 바뀌는 시간
     build: 560, buildGap: 420, built: 1100, // 건물 하나가 내려앉는 시간 · 다음 건물까지 · 다 지은 모습을 보는 시간
     after: { buy: 450, build: 250, acquire: 600, pay: 500, salary: 350, prize: 400, tax: 300, refund: 400, move: 0 }, // 이 일이 끝난 뒤의 쉼
+    scene: { mono: 3800, broke: 3600, win: 1700 }, // 결정적 순간(js/moment.js): 컬러 독점 · 파산 · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
     mine: 700,                             // 「내 차례!」
     turn: 350                              // 다음 사람에게 넘어가기 전
   };

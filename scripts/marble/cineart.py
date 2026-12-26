@@ -1,5 +1,5 @@
 """CREW MARBLE 도착 · 랜드마크 장면 그림 굽기 (사용자가 만든 원본 → 게임용 webp)
-사용: python scripts/marble/cineart.py <원본 폴더>   원본: landmark-stage-v1.png · arrive-desk-v1.png · impact-burst-v1.png · impact-dust-v1.png
+사용: python scripts/marble/cineart.py <원본 폴더>   원본: landmark-stage-v1.png · arrive-desk-v1.png · impact-burst-v1.png · impact-dust-v1.png · mono-stage-v1.png · broke-stage-v1.png
 - 충격 빛은 검은 배경의 밝기를 투명도로 바꿈(색은 나눠서 되살림) → 어떤 바탕에도 얹을 수 있음
 """
 import sys
@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 
 src, out = Path(sys.argv[1]), Path(__file__).resolve().parents[2] / "assets/marble"
-for name, to in (("landmark-stage", "board/landmark-stage.webp"), ("arrive-desk", "board/arrive-desk.webp")):
+for name, to in (("landmark-stage", "board/landmark-stage.webp"), ("arrive-desk", "board/arrive-desk.webp"), ("mono-stage", "board/mono-stage.webp"), ("broke-stage", "board/broke-stage.webp")):
     Image.open(src / f"{name}-v1.png").convert("RGB").resize((1920, 1080), Image.LANCZOS).save(out / to, quality=84, method=6)
 im = np.asarray(Image.open(src / "impact-burst-v1.png").convert("RGB").resize((1440, 810), Image.LANCZOS)).astype(np.float32)
 a = np.clip((im.max(2) - 14) / 241, 0, 1)

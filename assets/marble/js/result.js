@@ -15,7 +15,7 @@
     const s = CM.app && CM.app.S; if (!layer.classList.contains("is-end") || !s || !s.win || layer.querySelector(".vic")) return;
     const v = D.createElement("div"), n = s.win.seats.length; v.className = "vic"; v.style.setProperty("--n", n); v.setAttribute("aria-hidden", "true");
     const who = (k) => s.players[k].char || (CM.characters ? Object.keys(CM.characters.CHARS)[k % 4] : ""); /* 캐릭터를 고르지 않았어도 네 캐릭터 가운데 하나(판 위의 말과 같은 순서). 옛 임시 말은 캐릭터가 없는 #283 단독 화면에서만 */
-    v.innerHTML = s.win.seats.map((k, i) => `<img src="${CM.assets.pose ? CM.assets.pose(who(k), "joy") || `characters/${who(k)}/full.webp` : `characters/${who(k)}/full.webp`}" alt="" style="--i:${i - (n - 1) / 2}">`).join(""); layer.prepend(v);
+    v.innerHTML = s.win.seats.map((k, i) => `<img src="${CM.assets.pose ? CM.assets.pose(who(k), "joy") || `characters/${who(k)}/full.webp` : `characters/${who(k)}/full.webp`}" alt="" style="--i:${i - (n - 1) / 2}">`).join(""); layer.prepend(v); if (CM.moment) CM.moment.land(v);
   }
   new MutationObserver(() => { podium(); fill(); }).observe(layer, { childList: true, subtree: true });
 })(typeof globalThis !== "undefined" ? globalThis : this);
