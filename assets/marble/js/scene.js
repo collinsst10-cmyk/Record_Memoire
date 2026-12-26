@@ -187,11 +187,11 @@
     const NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
     // 눕힌 글자 한 줄(? · ×2): 가운데 정렬, 흰 글자 + 옅은 그늘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); }
-    // 칸 이름: 모두 같은 왼쪽 여백에서 시작하고 글자 높이도 같음(사용자 2026-12-26 「이거 왜 시작점이 다르냐 다들」 — 가운데 정렬 · 글자 수마다 다른 크기로 되돌리지 말 것). 긴 이름만 가로를 좁힘
-    const NAME_PX = 33, NAME_X = -42, NAME_W = 85;
+    // 칸 이름: 글자가 실제로 칠해지는 자리를 재어 띠의 한가운데(사용자 2026-12-26 「부동산들 글자가 가운대 정렬이 아님」). 글자 높이는 모두 같고 긴 이름만 가로를 좁힘
+    const NAME_PX = 33, NAME_W = 85;
     function title(q, s, [dark, d, col]) {
-      q.font = font(NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft || 0, w = l + (m.actualBoundingBoxRight || m.width);
-      q.save(); q.translate(NAME_X, 1); q.scale(Math.min(.92, NAME_W / w), 1); q.fillStyle = dark; q.fillText(s, l, d); q.fillStyle = col; q.fillText(s, l, 0); q.restore();
+      q.font = font(NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
+      q.save(); q.scale(Math.min(.92, NAME_W / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore();
     }
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
     const tone = (p) => { const g = P.GROUPS[p.group], sight = p.type === "nature" || p.type === "premium"; return sight ? ["rgba(0,0,0,.5)", 2.2, "#ffdf85"] : g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
@@ -479,6 +479,18 @@
     }
     function jetShade(q) { const o = jetPose(jet), s = jet.s * U * .9, k = o.back && img["plane-back"] ? "plane-back" : "plane", c = A.PLANE_AT[k], im = shade(k, s), [x, y] = pt(o.e.x, o.e.y); if (!im || s < 2) return; q.save(); q.globalAlpha = jet.a * (.34 - .16 * o.e.f); q.translate(x, y + U * .06); q.scale((o.flip ? -1 : 1) * (1 - .2 * o.e.f), .72 * (1 - .2 * o.e.f)); q.rotate(o.rot); q.drawImage(im, -s * c[0], -s * c[1], s, s); q.restore(); }
     const SEAT = { deck: [.16, .4], clock: [.45, .27], turn: -.72 }; // 물건 그림에서 바다에 닿는 자리(세로 치우침 · 반너비)
+    // 칸 위로 떠오르는 금액: 말을 따라가며 판이 커져도 화면에서는 늘 같은 크기, 현황판 뒤로 들어가지 않게 안쪽으로 밀어 넣음
+    function drawFloats(now) {
+      const r = cv.getBoundingClientRect(), z = r.width / W || 1, gap = 8;
+      for (let i = floats.length - 1; i >= 0; i--) {
+        const f = floats[i], u = (now - f.t0) / 1500; if (u >= 1) { floats.splice(i, 1); continue; } if (u < 0) continue;
+        g.font = font(f.size / z, 800); const half = g.measureText(f.text).width * z / 2 + f.size * .13, up = ease(Math.min(1, u * 1.6)) * U0 * .7;
+        let x = r.left + f.x * z, y = Math.max(f.size, r.top + f.y * z - up), lo = gap, hi = innerWidth - gap;
+        f.plates.forEach((p) => { if (y + f.size * .7 < p.top || y - f.size * .7 > p.bottom) return; if (p.left + p.right < innerWidth) lo = Math.max(lo, p.right + gap); else hi = Math.min(hi, p.left - gap); });
+        x = hi - lo > half * 2 ? Math.max(lo + half, Math.min(hi - half, x)) : (lo + hi) / 2; x = (x - r.left) / z; y = (y - r.top) / z;
+        g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#0e2650"; g.lineWidth = f.size / z * .26; /* 큰 알림과 같은 짙은 테두리 + 밝은 글자 */ g.strokeText(f.text, x, y); g.fillStyle = f.color; g.fillText(f.text, x, y); g.globalAlpha = 1;
+      }
+    }
     function frame(now) {
       raf = 0; const busy = anims.size || floats.length || bits.length || keep; 
       if (!busy && !dirty && now - last < 40) return ask(); last = now; keep = false;
@@ -499,7 +511,7 @@
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet) drawJet(g);
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
-      for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i], u = (now - f.t0) / 1500; if (u >= 1) { floats.splice(i, 1); continue; } if (u < 0) continue; g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.font = font(f.size, 800); g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#0e2650"; g.lineWidth = f.size * .26; /* 큰 알림과 같은 짙은 테두리 + 밝은 글자 */ const y = f.y - ease(Math.min(1, u * 1.6)) * U * .7; g.strokeText(f.text, f.x, y); g.fillStyle = f.color; g.fillText(f.text, f.x, y); g.globalAlpha = 1; }
+      if (floats.length) drawFloats(now);
       if (gfx === "high" && view && !still) T.forEach((t) => { const o = view.own[t.i]; if (!o || o.lv < 4) return; const [x, y] = pt(...miniAt(t)); for (let k = 0; k < 3; k++) { const u = ((now / 1700 + seeded(t.i, k)) % 1), a = Math.sin(u * Math.PI), sx = x + (seeded(t.i, k + 5) - .5) * U * 1.3, sy = y - U * (.5 + seeded(t.i, k + 9) * 1.2), r = U * .09 * a; g.globalAlpha = a * .9; g.fillStyle = "#fff6c8"; g.beginPath(); g.moveTo(sx, sy - r * 2); g.quadraticCurveTo(sx, sy, sx + r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy + r * 2); g.quadraticCurveTo(sx, sy, sx - r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy - r * 2); g.fill(); } g.globalAlpha = 1; });
       if (!calm() || anims.size || floats.length || bits.length || dirty || keep) ask();
     }
@@ -642,7 +654,7 @@
     function spark(x, y) { for (let i = 0; i < 5; i++) { const a = Math.random() * 7, r = U * (.4 + Math.random() * .5); push(300, (q, u) => { q.globalAlpha = 1 - u; q.fillStyle = "#fff3b0"; q.beginPath(); q.arc(x + Math.cos(a) * r * u, y + Math.sin(a) * r * u, U * .05 * (1 - u) + 1, 0, 7); q.fill(); q.globalAlpha = 1; }); } }
     function fireworks(i) { const [x, y] = tileXY(i); ["#ff6b5e", "#ffd54a", "#5fc7ff", "#8be07a"].forEach((c, k) => setTimeout(() => burst(x + (seeded(k, 1) - .5) * U * 2.4, y - U * (1.2 + seeded(k, 2) * 1.3), c, 20), k * 190)); }
     function glow(list) { list.forEach((i, n) => push(1500, (q, u) => { const t = T[i]; q.save(); q.globalAlpha = Math.sin(u * Math.PI); q.fillStyle = "#ffe27a"; quad(q, t, -t.w / 2 + .02, t.w / 2 - .02, -DEEP / 2 + .02, DEEP / 2 - .02); q.globalCompositeOperation = "soft-light"; q.fill(); q.globalCompositeOperation = "source-over"; q.strokeStyle = "#ffcf33"; q.shadowColor = "#ffcf33"; q.shadowBlur = 18 * dpr; q.lineWidth = 4; q.stroke(); q.restore(); }, n * 130)); }
-    function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color: color[0] === "#" && color.length === 7 ? mix(color, "#ffffff", .62) : color, size: Math.max(15, U * .42), t0: performance.now() + delay }); ask(); }
+    function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color: color[0] === "#" && color.length === 7 ? mix(color, "#ffffff", .62) : color, size: Math.max(15, U0 * .42), plates: [...document.querySelectorAll("#plates .hp__b, #plates .hp")].map((e) => e.getBoundingClientRect()), t0: performance.now() + delay }); ask(); }
 
     const card = CM.chanceShow ? CM.chanceShow.make({ pt, at, quad, tween, ask, mix, T, DEEP, BAND, seats: A.SEATS, U: () => U, view: () => view, still, calm, low: () => gfx === "low" }) : null; // 스튜디오에는 없음
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
@@ -653,8 +665,8 @@
     // pad: 화면 가장자리에서 비워 둘 px { l, r, t, b }
     function resize(pad = {}) {
       W = cv.offsetWidth || W; HH = cv.offsetHeight || HH; if (!cv.offsetWidth) return; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(HH * dpr);
-      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b; tall = HH < 520 && W < 780 ? 11.8 : 11.25; // 세로로 담는 길이: 성화대 끝(위 5.85) ~ START 칸 끝(아래 5.4). 납작한 화면에서는 판의 아래 옆면이 화면 끝에 걸침(칸 · 모서리 그림은 다 보임), 좁은 휴대폰은 현황판과 겹치지 않게 조금 작게
-      U0 = Math.min(w / 18.75, h / tall); cx0 = l + w / 2; cy0 = t + U0 * 5.85 + (h - U0 * 11.25) / 2; applyView();
+      const l = pad.l || 0, rr = pad.r || 0, t = pad.t || 0, b = pad.b || 0, w = W - l - rr, h = HH - t - b, phone = HH < 520, top = phone ? 5.92 : 5.85, tall = phone ? (W < 780 ? 11.5 : 10.86) : 11.25; // 세로로 담는 길이: 올림픽 글자 끝(위) ~ START 칸 끝(아래). 휴대폰은 세로가 모자라 판이 작아지므로 아래 옆면을 화면 밖으로 보내고 꽉 채움(사용자 2026-12-26 「화면이 좀 작은 감이 아직 있다」 — 여백을 되돌리지 말 것, 칸 · 모서리 그림은 다 보임), 좁은 휴대폰은 현황판과 겹치지 않게 조금 작게
+      U0 = Math.min(w / 18.75, h / tall); cx0 = l + w / 2; cy0 = t + U0 * top + (h - U0 * (phone ? tall : 11.25)) / 2; applyView();
     }
     /* 두 손가락 확대 · 끌어 옮기기(휴대폰에서 칸을 크게 보기). 확대 값은 저장하지 않고, 「전체 보기」로 돌아옴 */
     let U0 = 1, cx0 = 0, cy0 = 0, zoom = 1, pan = [0, 0];
