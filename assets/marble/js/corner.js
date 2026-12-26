@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 모서리 네 칸 도착 장면: START · 리조트 · 올림픽 · 인천공항(사용자 「모서리에 도착했을 때도 뭔가 도착한 느낌」 「도착했다라는 컷신」 2026-12-26)
  * 영상 없이 배경 그림 한 장 + 움직임. 말이 선 칸에서 장면이 동그랗게 열리고, 곳마다 다르게 도착함
- *   START 벚꽃이 흩날리고 기차 불이 켜짐 / 리조트 물결이 화면을 덮었다가 빠짐 / 올림픽 성화에 불이 붙음 / 인천공항 비행기가 머리 위로 지나가고 이름이 안내판처럼 넘어감
+ *   START 벚꽃이 흩날리고 기차 불이 켜짐 / 리조트 물결이 화면을 덮었다가 빠지고 발이 묶여 풀이 죽음(불리한 칸이라 기쁜 포즈 · 폴짝 뛰기 금지 — 사용자 2026-12-26 「리조트에 도착하는데 왜 좋아하냐」) / 올림픽 성화에 불이 붙음 / 인천공항 비행기가 머리 위로 지나가고 이름이 안내판처럼 넘어감
  * 규칙 · 상태는 모름. 부르는 것은 app.js 의 corner, 모양은 css/corner.css, 길이는 js/tempo.js. 누르면 넘어감(stage.js)
  *   o = { id, title: 큰 이름(판 위 간판과 같게, 영어로 바꾸지 말 것 — 사용자 2026-12-26), small: 그 위 작은 글자(없으면 뺌), line, who: 캐릭터 그림, from: [화면 x, y], ms: 머무는 시간, rate: 빠르기, snd }
  */
@@ -22,7 +22,7 @@
     olympics: () => `<i class="cv__beam"></i><i class="cv__beam is-r"></i><i class="cv__fire"></i>${dot("cv__ember", 26)}${dot("cv__cam", 12)}`,
     airport: () => `<i class="cv__run"></i><img class="cv__plane" src="effects/plane.webp" alt="">`
   };
-  const SND = { start: [[150, "fly", .3], [620, "good", .5]], resort: [[60, "waves", .7]], olympics: [[420, "olympics", .55], [900, "firework", .4]], airport: [[80, "plane", .75], [1150, "press", .5]] };
+  const SND = { start: [[150, "fly", .3], [620, "good", .5]], resort: [[60, "waves", .7], [1500, "bad", .5]], olympics: [[420, "olympics", .55], [900, "firework", .4]], airport: [[80, "plane", .75], [1150, "press", .5]] };
 
   async function corner(o) {
     const ST = CM.stage, a = ART[o.id]; if (!a || still.matches || D.hidden) return;
