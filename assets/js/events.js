@@ -108,6 +108,7 @@ JJ.events = (function () {
         const res = await api(action, payload);
         remote = res.events;
         pending.shift();
+        sent++; // 이 저장보다 먼저 읽은 목록(fresh)은 옛것
         persistQueue();
         overlay(remote);
       }
@@ -117,8 +118,16 @@ JJ.events = (function () {
       setSync("error");
     } finally { syncing = false; }
   }
+  // 지난번 기록으로 먼저 연 뒤(cloud.js) 새 기록이 왔을 때. 그 사이 일정을 고치거나 저장이 끝났으면(sent) 받은 것이 옛것일 수 있어 다시 읽음
+  let sent = 0;
+  function fresh(pre, mark) {
+    if (syncing || pending.length || sent !== mark || pre?.eventsVersion !== 1) { refresh(); return; }
+    overlay(pre.settings?.events || []);
+    setSync("drive");
+  }
   function send(action, payload) {
     if (!api) return;
+    sent++;
     pending.push({ action, payload: JSON.parse(JSON.stringify(payload)) });
     try { persistQueue(); } catch (e) { JJ.toast("이 기기에 재시도 목록을 보관할 수 없어요."); }
     refresh();
@@ -215,7 +224,7 @@ JJ.events = (function () {
   return {
     all, get, inRange, onDay, thisWeek, weekInfo, weekStart, addDays, weekday,
     whoLabel, timeLabel, creatorName, fromStudio, validate, add, update, remove, refresh,
-    attachCloud, syncState: () => sync, LIMITS,
+    attachCloud, fresh, sent: () => sent, syncState: () => sync, LIMITS,
   };
 })();
 
