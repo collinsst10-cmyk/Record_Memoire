@@ -6,7 +6,7 @@
  */
 (function (root) {
   const CM = root.CM, D = document, A = CM.assets, CH = CM.characters, E = CM.economy;
-  const NAME = { build: "건설비", salary: "월급", sight: "관광지 가격", control: "주사위 적중" }, TIME = [0, 0, 2300, 2500, 3000];
+  const NAME = { build: "건설비", salary: "월급", sight: "관광지 가격", control: "주사위 적중" }, LEN = [0, 0, 2300, 2500, 3000] /* css/levelup.css 가 적힌 길이. 실제 길이는 tempo.js 의 level */;
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   async function levelup(o) {
     if (D.hidden) return; const c = CH.CHARS[o.char], top = o.lv >= CH.MAX, who = A.pose(o.char, "joy"), house = !o.build ? "" : o.build > 3 ? A.mini("paris").src : A.building(null, o.build, o.seat);
@@ -18,8 +18,9 @@
       <div class="lvup__b"><div class="lvup__l"><p class="lvup__n"><small>Lv.</small><span><img src="${num(o.lv - 1)}" alt=""><img src="${num(o.lv)}" alt="${o.lv}"></span></p><p class="lvup__a">${NAME[c.kind]} <b>${CH.show(o.char, o.lv)}</b></p></div>
       ${house ? `<figure class="lvup__c"><i></i><img src="${house}" alt=""><img src="${house}" alt=""><figcaption>${E.levels[o.build]}</figcaption></figure>` : ""}</div></div>`;
     D.body.append(el); let over; const tap = new Promise((k) => { over = k; }); el.addEventListener("click", (e) => { e.stopPropagation(); over(); });
-    if (top) setTimeout(() => el.isConnected && CM.stage.shake(7), 420);
-    await Promise.race([CM.stage.wait((TIME[o.lv] || 2300) * o.rate), tap]); el.classList.add("is-out"); setTimeout(() => el.remove(), 300);
+    const ms = (CM.tempo.level[o.lv] || CM.tempo.level[2]) * o.rate, k = ms / (LEN[o.lv] || LEN[2]); el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = 1 / k; });
+    if (top) setTimeout(() => el.isConnected && CM.stage.shake(7), 420 * k);
+    await Promise.race([CM.stage.wait(ms), tap]); el.classList.add("is-out"); setTimeout(() => el.remove(), 300);
   }
   CM.levelup = levelup;
 })(globalThis);

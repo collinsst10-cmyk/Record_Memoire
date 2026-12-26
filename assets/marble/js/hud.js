@@ -26,11 +26,11 @@
   /* ---------- 그리기 ---------- */
   function shell(p, k) {
     const c = CH.CHARS[p.char], side = /l$/.test(opt.corners[k]) ? "l" : "r", job = [c && c.name, p.kind === "com" && !s.opt.team && CM.com.LEVELS[p.level].name].filter(Boolean).join(" · ");
-    return `<div class="hp hp--${opt.corners[k]} is-${side}${s.opt.team ? CM.teamUI.side(p.team) : ""}" data-k="${k}" role="button" tabindex="0" style="--c:${A.SEATS[k].color}"><div class="hp__p"><div class="hp__n"><b>${esc(p.name)}</b>${p.name.length > 5 ? "" : `<span>${esc(job)}</span>`}</div><div class="hp__m" data-cash></div><div class="hp__x"></div><div class="hp__g" hidden><i></i></div></div><div class="hp__o"><span class="hp__f">${A.face(k, p.char)}</span><em class="hp__l"></em><span class="hp__r" hidden></span></div><div class="hp__s"></div></div>`;
+    return `<div class="hp hp--${opt.corners[k]} is-${side}${s.opt.team ? CM.teamUI.side(p.team) : ""}" data-k="${k}" role="button" tabindex="0" style="--c:${A.SEATS[k].color}"><div class="hp__p"><div class="hp__n">${opt.me === k ? `<i class="hp__me">나</i>` : ""}<b>${esc(p.name)}</b>${p.name.length > 5 ? "" : `<span>${esc(job)}</span>`}</div><div class="hp__m" data-cash></div><div class="hp__x"></div><div class="hp__g" hidden><i></i></div></div><div class="hp__o"><span class="hp__f">${A.face(k, p.char)}</span><em class="hp__l"></em><span class="hp__r" hidden></span></div><div class="hp__s"></div></div>`;
   }
   // o: { corners 자리마다 모서리, mine 내 자리(한 기기면 null), off(k) 연결 끊김, voice(k) 음성 표시, calm 연출 끄기, rate 빠르기 }
   function draw(st, o) {
-    s = st; if (o) opt = o; const now = [s.id, opt.corners, s.players.map((p) => [p.name, p.char, p.kind])].map((x) => JSON.stringify(x)).join();
+    s = st; if (o) opt = o; const now = [s.id, opt.me, opt.corners, s.players.map((p) => [p.name, p.char, p.kind])].map((x) => JSON.stringify(x)).join();
     if (now !== key) { key = now; box.innerHTML = s.players.map(shell).join(""); view = [...box.children].map((el, k) => ({ el, cash: s.players[k].cash, aim: s.players[k].cash, rank: 0 })); s.players.forEach((_, k) => money(k)); settle(s, true); }
     s.players.forEach((p, k) => {
       const el = at(k), v = view[k], tiles = G.tilesOf(s, k), on = s.turn === k && s.phase !== "end" && p.alive, mine = opt.mine == null ? p.kind !== "com" : opt.mine === k;

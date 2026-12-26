@@ -86,16 +86,18 @@
       };
       return worth(i) - (from != null && s.own[from] && !foes.includes(s.own[from].o) ? worth(from) : 0);
     }
+    const grow = (x) => bestLevel(x.t, [x], s.own[x.t].lv)[0]; // START 에서 그 도시를 한 단계 올리면
     const memo = {};
     // 그 칸에 서면 얼마나 이로운가(주사위 목표 · 공항 · 리조트가 같이 씀)
     function landing(i) {
       if (i in memo) return memo[i]; const t = type(i), o = s.own[i]; let v = 0;
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
-        else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] : 0;
+        else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) : 0;
         else if (foes.includes(o.o)) { const c = G.due(s, i); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
       else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);
+      else if (t === "start" && E.startBuild) v = Math.max(0, ...G.growable(s, seat).map(grow));
       else v = W.square[t] || 0;
       return (memo[i] = v);
     }
@@ -123,7 +125,7 @@
       const ok = offers.filter((x) => !L.smart || s.players[mate].cash - x.amt >= W.team.spare).map((x) => [gain(withOwn(s, t, seat, x.lv), t, from < 0 ? null : seat) - pain(me.cash) - x.amt * .5, x.lv]).sort((a, b) => b[0] - a[0])[0];
       return ok && ok[0] > Math.max(0, best) + L.ask ? ok[1] : null;
     }
-    return { L, T, me, foes, mate, aidWorth, wish, bestLevel, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
+    return { L, T, me, foes, mate, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
   }
 
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
@@ -149,10 +151,12 @@
     if (q.k === "resort") {
       if (q.ticket) return { k: "resort", how: "ticket" }; if (me.cash < q.fee) return { k: "resort", how: "roll" };
       const v = L.smart ? A.rollValue(null, 0) + A.pay * .15 : BUY.some((t) => !s.own[t.i] && G.price(t.i) < me.cash) ? A.pay * .5 : 0; // 나가서 얻을 것 (머물면 1/6 로 나감)
-      let lost = 0; for (let n = q.nth; n <= E.resort.maxTurns; n++) lost += Math.pow(5 / 6, n - q.nth + 1); // 내지 않으면 놓칠 차례 수의 기댓값(무료로 나갈 때까지)
-      return { k: "resort", how: wob(v) * .54 * lost > q.fee ? "pay" : "roll" };
+      const turn = Math.max(0, wob(v)) * .54; let wait = 0; // 한 차례를 놓치는 값 · 내지 않고 더블에 도전할 때의 손해(다음 차례에 싸진 요금을 내거나 무료로 나가는 것까지)
+      for (let n = E.resort.maxTurns; n >= q.nth; n--) wait = 5 / 6 * (turn + (n < E.resort.maxTurns ? Math.min(G.resortFee(s, seat, n + 1), wait) : 0));
+      return { k: "resort", how: wait > q.fee ? "pay" : "roll" };
     }
     if (q.k === "olympics") { const b = top(q.tiles, A.hostGain); return q.skip && b[0] <= 0 ? { k: "pass" } : { k: "olympics", t: b[1] }; }
+    if (q.k === "develop") { const b = top(q.list, A.grow); return b[0] <= 0 ? { k: "pass" } : { k: "develop", t: b[1].t }; }
     if (q.k === "fly") {
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
