@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-com-turn | **v7.4.33** CREW MARBLE 컴퓨터 차례를 사람처럼: 새 `comshow.js` · `comshow.css`(주사위 단추 누르기 · 살지 고민), 시간은 `tempo.js` com…. 온라인에서 컴퓨터가 먼저면 시작 모습부터 재생(`opening`). 서버는 컴퓨터 차례를 보는 시간 9 → 13초(`comShowSeconds`)만. 판단 · 확률 그대로 | main | `app.js` pump · 버전 줄 | 실제 두 기기 온라인 확인 안 함 |
 | Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-corner-arrive-17982447124893 | **v7.4.31** CREW MARBLE 모서리 네 칸(START · 리조트 · 올림픽 · 인천공항) 도착 장면: 새 `assets/marble/js/corner.js` · `css/corner.css` · `corners/*/scene.webp`, `app.js` · `stage.js` · `tempo.js` | a824eaa | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-corner-arrive.md |
 | Claude | 병합 · 배포 (PR #313, 사용자 2026-12-26 「배포」) | claude/marble-ground-fit-1798241682 | **v7.4.29** CREW MARBLE 땅 · 건물 · 말 · 물건이 바닥판과 어우러지게 · 모서리 간판 그림 · 칸 색 · 관광지 칸 구분과 특수 효과(새 `js/sights.js`) · 같은 색 도시 연이어(`board.js` 칸 순서, 상태 v6): `scene.js`(yard · plot · landKey) · `assets.js`(cut · lawn) · 새 그림 `buildings/cut-*.webp` · `board/lawn.webp` | main 3d34b31 | scene.js 를 고치는 PR | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-ground-fit.md |
 | Claude | 병합 · 배포 (PR #327, 사용자 2026-12-26 「배포」) | claude/marble-gauge-speed-1798244694 | **v7.4.28** CREW MARBLE 주사위 세기 바 1.5배 빠르게(왕복 1.5초 → 1초): `rules-ui.js` SWEEP 한 줄. 화면 조작만, 확률 · 판정 그대로 | main | 버전 줄 | 실제 휴대폰 확인 안 함 |
