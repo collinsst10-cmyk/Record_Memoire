@@ -23,7 +23,7 @@
       <path d="M0 236Q50 214 100 228T200 220V300H0Z" fill="${k[2]}" opacity=".55"/><path d="M0 252Q60 236 120 250T200 244V300H0Z" fill="${k[2]}"/></svg><img class="po__mini" src="${m.src}" alt="">`;
   }
   // 포스터 한 장(이름 포함)
-  function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${(P.GROUPS[p.group] || { color: "#24406b" }).color}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
+  function poster(id) { const p = P.get(id), n = p.en.length; return `<div class="po" style="--g:${((g) => g.deep || g.color)(P.GROUPS[p.group] || { color: "#24406b" })}">${art(id)}<div class="po__t"><b style="--n:${Math.max(6, n)}">${esc(p.en)}</b><span>${esc(p.name)}</span></div><i class="po__f"></i></div>`; }
 
   /* 소유권 카드. mode: info | buy | build | acquire | toll · q: 지금 고를 것(engine 의 pend)
      왼쪽 포스터 | 오른쪽: 이름 · 그룹 현황 → 건설 단계 칸(.bs) → 낼 돈과 통행료(.pay) → 단추. 모양은 css/deed.css
@@ -130,7 +130,7 @@
      o: { id, kind: visit | buy | landmark | olympics | depart, title, sub, color, ms } — 누르면 넘어감 */
   const stamp = (en) => `<svg class="vs__stamp" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="vsArc" d="M100 100m-67 0a67 67 0 1 1 134 0a67 67 0 1 1 -134 0"/></defs><g fill="none" stroke="currentColor"><circle cx="100" cy="100" r="93" stroke-width="6"/><circle cx="100" cy="100" r="54" stroke-width="3"/></g><g fill="currentColor"><text textLength="404" lengthAdjust="spacing"><textPath href="#vsArc">${esc(en)} ★ CREW MARBLE ★ </textPath></text><path transform="translate(100 100) rotate(45) scale(2.9) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.500z"/></g></svg>`;
   const long = (t) => Math.max(6, ...t.split(" ").map((w) => w.length)); // 가장 긴 낱말 길이 — 글자 크기를 맞춤
-  const LEN = { city: 1700, sight: 2300 }; // css/visit.css 의 시각표 길이. 빠르기 · 짧게 설정이면 통째로 빨라짐
+  const LEN = { city: "visitCity", sight: "visitSight" }, OPEN = .9; // 머무는 시간은 tempo.js. 시간을 늘려도 여는 움직임은 같은 속도(OPEN)로 끝나고 완성된 모습이 더 오래 남음. 빠르기 설정이면 통째로 빨라짐
   const PETAL = ["osaka", "kyoto"], visit = (o, c, p) => `<img class="vs__desk" src="board/arrive-desk.webp" alt=""><div class="vs__post"><i class="vs__back"></i><div class="vs__card"><div class="vs__pic"><img src="${c.src}" alt="">${o.id === "lofoten" ? "<canvas></canvas>" : ""}${o.id === "jungfrau" || o.id === "ryokan" ? dots(24, "snow") : PETAL.includes(o.id) ? dots(16, "petal") : ""}<i class="vs__shine"></i></div>${stamp(p.en)}</div></div><div class="vs__t" style="--n:${long(p.en)}"><small>${esc(p.mark)}</small><b>${esc(p.en).replace(" ", "<br>")}</b><span>${esc(p.name)}</span></div>`;
   function cine(o) {
     if (stop) stop();
@@ -138,9 +138,9 @@
       const c = A.cine(o.id), p = P.get(o.id), k = sky(o.id, 0) || ["#4e93cf", "#fbe9c6", "#24406b"], m = A.mini(o.id), night = o.id === "lofoten", mirror = o.id === "uyuni"; let off = null, dead = false;
       el.className = `cine is-${o.kind}${night ? " is-night" : ""}${mirror ? " is-mirror" : ""}${c ? " is-pic" + (c.tall ? " is-tall" : "") : ""}`; el.style.cssText = `--a:${k[0]};--b:${k[1]};--g:${k[2]};--c:${o.color || "#f2c14e"};--ms:${o.ms}ms`; el.hidden = false;
       const own = o.kind === "visit" && c && c.tall ? (p.type === "city" ? "city" : "sight") : null;
-      if (own) { el.className = `cine vs is-${own}`; el.style.setProperty("--ms", LEN[own] + "ms"); el.innerHTML = visit(o, c, p); } else
+      if (own) { el.className = `cine vs is-${own}`; el.style.setProperty("--ms", CM.tempo[LEN[own]] * OPEN + "ms"); el.innerHTML = visit(o, c, p); } else
       el.innerHTML = (c ? `<img class="cine__pic" src="${c.src}" alt="">${c.tall ? `<div class="cine__win"><img src="${c.src}" alt=""></div>` : ""}${night ? "<canvas></canvas>" : `<div class="cine__glow"></div>`}` : `<div class="cine__sky"></div>${night ? "<canvas></canvas>" + dots(46, "star") : `<div class="cine__rays"></div><div class="cine__cl"></div><div class="cine__cl cine__cl--2"></div>`}<div class="cine__sea"></div>${mirror ? `<img class="cine__ref" src="${m.src}" alt="">` : ""}<img class="cine__mini" src="${m.src}" alt="">`) + `${o.id === "jungfrau" ? dots(34, "snow") : o.id === "start" ? dots(24, "petal") : ""}${o.kind === "depart" ? `<img class="cine__plane" src="${A.plane}" alt="">` : ""}${o.kind === "landmark" || o.kind === "olympics" ? dots(30, "conf") : ""}<div class="cine__t"><small>${esc(o.sub || "")}</small><b>${esc(o.title || p.en)}</b><span>${esc(o.line || p.name)}</span></div>`;
-      if (own && el.getAnimations) el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = LEN[own] / o.ms; });
+      if (own && el.getAnimations) el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = OPEN * CM.tempo[LEN[own]] / o.ms; });
       const cv = el.querySelector("canvas"); if (cv) off = aurora(cv);
       const end = () => { if (dead) return; dead = true; stop = null; clearTimeout(tm); el.removeEventListener("click", end); el.classList.add("is-out"); setTimeout(() => { off && off(); if (!stop) { el.hidden = true; el.innerHTML = ""; } ok(); }, 260); };
       stop = end; el.addEventListener("click", end); const tm = setTimeout(end, o.ms);

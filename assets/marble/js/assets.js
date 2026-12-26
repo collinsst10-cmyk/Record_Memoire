@@ -5,7 +5,7 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=24";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=27";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
@@ -23,9 +23,9 @@
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
-  // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에)
+  // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에). 관광지마다의 특수 효과는 sights.js
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
-  const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/ryokan"]);
+  const KEEP_FX = new Set(["attractions/lofoten", "corners/start"]);
 
   // 건물 단계 그림(모든 도시 공통 한 벌 · 주인 색 4벌, scripts/marble/buildart.py 로 구움): buildings/{이름}-{자리}.webp. 받침 자리는 도시 미니어처와 같음
   const BUILD = ["land", "airbnb", "boutique-hotel", "grand-hotel"];
@@ -42,6 +42,7 @@
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
+    cut: (lv, seat) => (lv ? `buildings/cut-${BUILD[lv]}-${seat}.webp` : "buildings/cut-land.webp") + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 토지 · 건물 · 칸을 덮는 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     portrait(id) { const a = `characters/${id}/portrait`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
