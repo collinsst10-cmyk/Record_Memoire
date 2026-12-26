@@ -19,7 +19,7 @@
   const art = (i) => (i ? `<span class="md">${ICON[i] || `<img src="${i}" alt="">`}</span>` : ""), wait = (ms) => CM.stage.wait(ms);
   const word = (t) => `<b aria-label="${t.replace(/"/g, "")}">${[...t].map((c, i) => (c === " " ? "<s></s>" : `<i data-t="${c}" style="--i:${i}">${c}</i>`)).join("")}</b>`;
 
-  const ART = { "더블!": "double", "방어 성공!": "block", "컬러 독점!": "mono" }, pic = (t) => (ART[t] ? `<img class="wd" src="${CM.assets.art(ART[t])}" alt="${t}">` : word(t)); // 사용자가 만든 글자 그림. 없는 말은 같은 느낌의 글자(css/pop.css)
+  const ART = { "더블!": "double", "방어 성공!": "block", "컬러 독점!": "mono", "내 차례!": "turn", "도시 교환!": "swap", "세금!": "tax", "마지막 라운드!": "last" }, pic = (t) => (ART[t] ? `<img class="wd" src="${CM.assets.art(ART[t])}" alt="${t}">` : word(t)); // 사용자가 만든 글자 그림. 없는 말은 같은 느낌의 글자(css/pop.css)
   setTimeout(() => Object.values(ART).forEach((k) => { new Image().src = CM.assets.art(k); }), 3000); if (D.fonts) D.fonts.load('40px "Black Han Sans"', "더블").catch(() => {});
 
   // 글자 하나 + 짧은 설명 한 줄만(둥근 아이콘 · 빛살을 다시 넣지 말 것 — 사용자 2026-12-26 「조잡해」). 색은 모두 금색.
