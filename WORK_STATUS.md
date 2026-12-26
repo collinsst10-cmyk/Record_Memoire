@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #336, 사용자 2026-12-26 「334, 336 배포」) | claude/marble-walk-1798248644 | **v8.0.2** CREW MARBLE 말 걷기를 자연스럽게: `scene.js` 의 hop · run 을 `walk` 하나로(칸마다 멈춤 없음 · 곧은 길 · 몸을 돌려 방향 바꾸기). 규칙 그대로 | main | `scene.js` 말 부분 · 버전 줄 | 실제 휴대폰 확인 안 함 |
 | Claude | 병합 · 배포 (PR #334, 사용자 2026-12-26 「334, 336 배포」) | claude/marble-corner-korean-1798248562 | **v8.0.1** CREW MARBLE 모서리 도착 장면 큰 글자를 판 위 이름과 같은 한글로, 리조트는 풀 죽은 모습으로: `assets/marble/js/corner.js` · `css/corner.css` · `app.js` 한 줄 | 13982b6 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-corner-arrive.md |
 | Claude | 병합 · 배포 (PR #333, 사용자 2026-12-26 「배포」) | claude/version-8-1798248244 | **v8.0.0** 사이트 버전만 올림(CREW MARBLE 추가): `config.js` · `index.html` ?v= · AGENTS.md 버전 규칙 한 줄 | main | 버전 줄(다음 작업은 v8.0.1 부터) | 화면 변화 없음 |
 | Claude | 병합 · 배포 (PR #335, 사용자 2026-12-26 「배포」) | claude/marble-label-center-1798248543 | **v7.4.36** CREW MARBLE 칸 이름을 띠 한가운데로, 휴대폰에서 판 약 10% 크게, 떠오르는 금액 글자는 확대해도 같은 크기, 아이폰에서 가끔 화면이 눌리던 오류(크기가 늦게 바뀌면 다시 잼): `scene.js`(title · drawFloats · resize) · `app.js` · `plate.css` | 13982b6 | 낮음 | 인수인계: `handoff/HANDOFF_FROM_CLAUDE_20261226_marble-ground-fit.md` |
