@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (사용자 「배포」 후) | claude/version-8-1798248244 | **v8.0.0** 사이트 버전만 올림(CREW MARBLE 추가): `config.js` · `index.html` ?v= · AGENTS.md 버전 규칙 한 줄 | main | 버전 줄(다음 작업은 v8.0.1 부터) | 화면 변화 없음 |
+| Claude | 병합 · 배포 (PR #333, 사용자 2026-12-26 「배포」) | claude/version-8-1798248244 | **v8.0.0** 사이트 버전만 올림(CREW MARBLE 추가): `config.js` · `index.html` ?v= · AGENTS.md 버전 규칙 한 줄 | main | 버전 줄(다음 작업은 v8.0.1 부터) | 화면 변화 없음 |
+| Claude | 병합 · 배포 (PR #335, 사용자 2026-12-26 「배포」) | claude/marble-label-center-1798248543 | **v7.4.36** CREW MARBLE 칸 이름을 띠 한가운데로, 휴대폰에서 판 약 10% 크게, 떠오르는 금액 글자는 확대해도 같은 크기, 아이폰에서 가끔 화면이 눌리던 오류(크기가 늦게 바뀌면 다시 잼): `scene.js`(title · drawFloats · resize) · `app.js` · `plate.css` | 13982b6 | 낮음 | 인수인계: `handoff/HANDOFF_FROM_CLAUDE_20261226_marble-ground-fit.md` |
 | Claude | 병합 · 배포 (PR #331, 사용자 2026-12-26 「배포」) | claude/marble-sight-tiles-1798245859 | **v7.4.35** CREW MARBLE 관광지 칸 바닥을 사용자 그림으로: `board/nature-tile · theme-tile.webp`(굽기 `scripts/marble/tileart.py`) · `scene.js`(sight · floor) · `assets.js` | main 3f7d1e8 | 버전 줄 | 실제 휴대폰 확인 안 함 |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-chance-fx | **v7.4.34** CREW MARBLE 찬스카드 판 위 연출: 새 `assets/marble/js/chance-show.js` · `effects/chance/` · `scripts/marble/chanceart.py`, `app.js`(찬스 사건들 · closer) · `scene.js`(card · fell) · `tempo.js`(chance) · `pop.js` · `card3d.css` | 5bdce4d | app.js · scene.js · index.html 이 다른 CREW MARBLE PR 과 겹침 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-chance-fx.md |
 | Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-com-turn | **v7.4.33** CREW MARBLE 컴퓨터 차례를 사람처럼: 새 `comshow.js` · `comshow.css`(주사위 단추 누르기 · 살지 고민), 시간은 `tempo.js` com…. 온라인에서 컴퓨터가 먼저면 시작 모습부터 재생(`opening`). 서버는 컴퓨터 차례를 보는 시간 9 → 13초(`comShowSeconds`)만. 판단 · 확률 그대로 | main | `app.js` pump · 버전 줄 | 실제 두 기기 온라인 확인 안 함 |
