@@ -9,14 +9,14 @@
   const CM = root.CM, A = CM.assets, TAU = Math.PI * 2, Q = Math.PI / 2, RAD = Math.PI / 180, S2 = Math.SQRT1_2, SE = Math.sin(35 * RAD), CE = Math.cos(35 * RAD);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, now = () => performance.now(), mix = (a, b, u) => a + (b - a) * u, lim = (x) => Math.max(0, Math.min(1, x));
   const img = {}, load = (k, src) => { if (!img[k]) { img[k] = new Image(); img[k].src = src; } return img[k]; }, ready = (i) => i && i.complete && i.naturalWidth;
-  let host = null, cb, cf, b, f, W = 0, H = 0, em = 14, dpr = 1, low = false, jobs = [], pot = [], plan = [], going = 0, dirty = true, gen = 0;
+  let host = null, cb, cf, b, f, W = 0, H = 0, em = 14, dpr = 1, low = false, jobs = [], pot = [], plan = [], going = 0, dirty = true, gen = 0, many = 1; // many 판돈 크기에 따른 뭉치 수의 배
 
   /* ---------- 틀 ---------- */
-  function mount(a, seed, lv) {
+  function mount(a, seed, lv, big = many) {
     if (!cb) { [cb, cf] = ["mc__cb", "mc__cf"].map((c) => { const e = document.createElement("canvas"); e.className = c; e.setAttribute("aria-hidden", "true"); return e; }); b = cb.getContext("2d"); f = cf.getContext("2d"); addEventListener("resize", () => { if (host && host.isConnected) { size(); lay(); } }); }
     load("cash", A.cash); load("face", A.diceFace); load("stack", A.cashStack).onload = () => { dirty = true; kick(); };
     try { low = localStorage.getItem("cm.gfx") === "low"; } catch (e) { low = false; }
-    const fresh = host !== a || !cb.isConnected; host = a; cb.style.backgroundImage = ""; a.prepend(cb); a.append(cf); if (fresh) stop();
+    if (big !== many) { many = big; mount.key = null; } const fresh = host !== a || !cb.isConnected; host = a; cb.style.backgroundImage = ""; a.prepend(cb); a.append(cf); if (fresh) stop();
     size(); if (fresh || mount.key !== seed) { mount.key = seed; lay(seed, lv); } else if (lv != null && pot.length !== plan.filter((c) => c.lv <= lv).length) { pot = plan.filter((c) => c.lv <= lv); dirty = true; } kick();
   }
   function size() {
@@ -44,7 +44,7 @@
   function lay(seed = mount.key, lv = pot.length ? Math.max(...pot.map((c) => c.lv)) : 0) {
     let h = 7; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193); const R = () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h = Math.imul(h ^ (h >>> 12), 0x297a2d39); return ((h ^= h >>> 15) >>> 0) / 4294967296; }, G = () => (R() + R() + R() - 1.5) / 1.5;
     const T = table(), r = rad(); plan = [];
-    COUNT.forEach((n, l) => { for (let i = 0; i < (low ? n * .55 : n); i++) {
+    COUNT.forEach((n, l) => { for (let i = 0; i < n * many * (low ? .55 : 1); i++) {
       const side = i % 2 ? 1 : -1, far = l && R() < [0, .15, .35, .55][l]; let x, y;
       if (far) { x = l === 3 && R() < .55 ? side * (.2 + R() * .42) : side * (.45 + R() * .3); y = l === 3 ? -.75 + R() * 1.6 : .55 + R() * .35; } else { x = side * (.79 + G() * (.05 + l * .025)); y = .02 + G() * (.16 + l * .1); }
       const m = Math.hypot(x, y); if (m > .9) { x *= .9 / m; y *= .9 / m; }
@@ -117,10 +117,10 @@
   // els 자리 둘 · v 눈 둘 · lv 단계 · side 던지는 쪽(-1 왼쪽, 1 오른쪽) · on(이름, 세기) 소리와 화면
   function roll(els, v, lv, side, k, on) {
     return new Promise((ok) => {
-      const g = gen, L = els[0].offsetWidth / 2.2, d = side < 0 ? [0, 0, -1] : [-1, 0, 0], turn = side < 0 ? (a) => rx(a) : (a) => rz(-a), tense = [0, .16, .5, .95][lv], last = side < 0 ? 1 : 0; let left = 2; // 나아가는 쪽 주사위가 나중에 섬
+      const g = gen, L = els[0].offsetWidth / 2.2, d = side < 0 ? [0, 0, -1] : [-1, 0, 0], turn = side < 0 ? (a) => rx(a) : (a) => rz(-a), tense = [0, .16, .5, .95][lv], last = side < 0 ? els.length - 1 : 0; let left = els.length; // 나아가는 쪽 주사위가 나중에 섬
       els.forEach((el, i) => {
         const o = offs(el), X = o[0] + el.offsetLeft + el.offsetWidth / 2, Y = o[1] + el.offsetTop + el.offsetHeight / 2, late = i === last, D = late ? .1 : 0, T = [.46, .8, 1.0, 1.2, late ? 1.5 + tense : 1.42].map((t) => t), all = T[4] + .2, w = [470 + i * 60, 200 + i * 25, 100], far = [1.6, .95 + i * .1];
-        const sx = W / 2 + side * W * .3 + (i ? 1 : -1) * L * .7, sy = H + L * 1.6; let step = 0;
+        const sx = W / 2 + side * W * .3 + (els.length < 2 ? 0 : i ? 1 : -1) * L * .7, sy = H + L * 1.6; let step = 0;
         const at = (t) => {
           let ph, rest, hop = 0, yaw = 0, s, x, y; const seg = (a, c) => (t - a) / (c - a);
           if (t < T[0]) { const u = lim(t / T[0]); ph = 180 + w[2] + w[1] + w[0] * (1 - u); rest = 2 + far[1] + far[0]; yaw = mix(230, 70, u); hop = 4 * u * (1 - u) * 2.5; } else if (t < T[1]) { const u = seg(T[0], T[1]); ph = 180 + w[2] + w[1] * (1 - u); rest = 2 + far[1] + far[0] * (1 - u); yaw = mix(70, 22, u); hop = 4 * u * (1 - u) * 1.15; } else if (t < T[2]) { const u = seg(T[1], T[2]); ph = 180 + w[2] * (1 - u); rest = 2 + far[1] * (1 - u); yaw = mix(22, 0, u); hop = 4 * u * (1 - u) * .32; }
