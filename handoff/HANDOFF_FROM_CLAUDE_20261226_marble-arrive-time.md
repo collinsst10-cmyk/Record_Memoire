@@ -1,4 +1,4 @@
-# CREW MARBLE 도착 장면 시간 (v7.4.23) — Claude
+# CREW MARBLE 도착 장면 시간 (v7.4.27) — Claude
 
 - 사용자 「도시 컷신 등장하는 시간 좀 더 늘려」 「즐길 틈이 없노」 → 도시 1.9 → 3.3초, 관광지 2.5 → 4.1초. 시간은 `tempo.js` 의 `visitCity` · `visitSight` 에서만 바꿈.
 - 여는 움직임은 약 1.1초로 그대로이고 완성된 모습이 머무는 시간만 늘어남(`cards.js` 의 `OPEN`).
