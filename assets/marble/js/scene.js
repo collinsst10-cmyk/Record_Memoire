@@ -169,16 +169,22 @@
       q.save(); q.transform(xx / 100, xy / 100, yx / 100, yy / 100, ox, oy); draw(q); q.restore();
     }
     const NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
-    // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
-    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0, col = "#fff") { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = col; q.fillText(s, 0, y); q.restore(); }
+    // 눕힌 글자 한 줄(? · ×2): 가운데 정렬, 흰 글자 + 옅은 그늘
+    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); }
+    // 칸 이름: 모두 같은 왼쪽 여백에서 시작하고 글자 높이도 같음(사용자 2026-12-26 「이거 왜 시작점이 다르냐 다들」 — 가운데 정렬 · 글자 수마다 다른 크기로 되돌리지 말 것). 긴 이름만 가로를 좁힘
+    const NAME_PX = 33, NAME_X = -42, NAME_W = 85;
+    function title(q, s, [dark, d, col]) {
+      q.font = font(NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft || 0, w = l + (m.actualBoundingBoxRight || m.width);
+      q.save(); q.translate(NAME_X, 1); q.scale(Math.min(.92, NAME_W / w), 1); q.fillStyle = dark; q.fillText(s, l, d); q.fillStyle = col; q.fillText(s, l, 0); q.restore();
+    }
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
     const tone = (p) => { const g = P.GROUPS[p.group], sight = p.type === "nature" || p.type === "premium"; return sight ? ["rgba(0,0,0,.5)", 2.2, "#ffdf85"] : g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
       if (p.type !== "chance") {
-        const s = NAME[t.id] || p.name, n = [...s].length;
+        const s = NAME[t.id] || p.name;
         if (t.corner) return; // 이름은 그림 안 간판
-        else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, ...tone(p).slice(0, 2), 88, tone(p)[2]));
+        else plane(q, t, 0, -e + BAND / 2, (q) => title(q, s, tone(p)));
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
     }
@@ -318,12 +324,14 @@
       const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v) * (v.s == null ? 1 : v.s), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, c = A.SEATS[k].color; // 크기는 1.6(너무 큼)과 1.1(너무 작음) 사이(사용자 2026-12-26)
       // 자리 색 고리는 판에 그려 넣은 것처럼 바닥 기울기(SY)대로 눕고, 뛰어도 바닥에 남음. 두꺼운 받침 · 따로 놀던 납작한 원은 다시 넣지 말 것(사용자 「배경이랑 … 따로 노는게 아니고」 2026-12-26)
       const z = v.z || 0, far = 1 / (1 + z * .55), al = v.alpha == null ? 1 : v.alpha, disc = (k) => { q.beginPath(); q.ellipse(px, py, br * k, br * k * SY, 0, 0, 7); };
-      if (cur) { const u = (now / 1300) % 1; q.save(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
+      // 서 있는 동안 퍼지는 고리와 그림자는 그 칸 바닥 안에서만(옆 칸 · 이름 띠로 넘지 않음)
+      const inside = () => { const t = v.at != null && !v.moving && T[v.at]; if (!t) return; const a = t.w / 2 - .035, b = DEEP / 2 - .035, lo = t.corner ? -b : -b + BAND; q.beginPath(); [[-a, lo], [a, lo], [a, b], [-a, b]].forEach((c, n) => { const p = pt(...at(t, ...c)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip(); };
+      if (cur) { const u = (now / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
       q.save(); q.globalAlpha = al * far; disc(1.02); q.fillStyle = mix(c, "#ffffff", .12); q.globalAlpha = al * far * .34; q.fill(); q.globalAlpha = al * far; q.lineWidth = U * .062 * sc; q.strokeStyle = "rgba(12,26,52,.35)"; q.translate(0, U * .018); q.stroke(); q.translate(0, -U * .018); q.strokeStyle = c; q.stroke(); disc(1.12); q.lineWidth = Math.max(1, U * .024); q.strokeStyle = "rgba(255,255,255,.9)"; q.stroke(); q.restore();
       { const key = v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
-        if (im) { q.save(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.4, -.14, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
+        if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
@@ -383,8 +391,9 @@
     function drawPress(q, t, now) {
       const u = (now - pressed[t.i]) / 620; if (u >= 1) return void delete pressed[t.i]; if (u < 0) return;
       const d = U * .13 * (u < .16 ? u / .16 : Math.pow(1 - (u - .16) / .84, 2) * Math.cos((u - .16) * 7)), al = Math.sin(Math.min(1, u * 1.15) * Math.PI);
+      // 노란 테두리는 칸 안쪽으로 모임(밖으로 번지면 옆 칸을 덮음 — 사용자 「칸에서 벗어나면 안되지」)
       q.save(); TILE(q, t, -.02); q.save(); q.clip(); q.fillStyle = "#16304f"; q.fill(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(base, 0, Math.round(d * dpr)); q.restore(); q.globalAlpha = al * .5; q.fillStyle = "#ffe27a"; q.fill();
-      q.globalAlpha = 1 - u; q.strokeStyle = "#ffcf33"; q.lineWidth = U * .09 * (1 - u) + 1; TILE(q, t, u * .55); q.stroke(); q.restore();
+      q.globalAlpha = 1 - u; q.strokeStyle = "#ffcf33"; q.lineWidth = U * .09 * (1 - u) + 1; TILE(q, t, -.05 - u * .3); q.stroke(); q.restore();
     }
     // 미니어처가 놓일 자리(화면 px): 받침 가운데 x · y, 그림 한 변 s, 판에 놓이는 그 그림 img. 그동안 칸은 hideMini(i) 로 비우고 hideMini(-1) 로 되돌림
     function miniBox(i) { const t = T[i], [x, y] = pt(...miniAt(t)); return { x, y, s: miniSpan(t) * U, img: img[lotKey(t)], anchor: miniAnchor(t) }; }
@@ -485,19 +494,19 @@
     function rush(v) { rushing = v; if (v) [...ends].forEach((f) => f()); }
 
     /* ---------- 말 ---------- */
-    // 말이 서는 자리. 혼자면 이름 띠를 뺀 바닥 한가운데, 건물 · 미니어처가 있으면 그 앞, 둘 이상이면 나눠 섬. [칸 방향, 안쪽 방향]
-    const SPOT = { 1: [[0, 0]], 2: [[-.25, .06], [.25, -.06]], 3: [[-.27, .16], [.27, .16], [0, -.14]], 4: [[-.27, .2], [.27, .2], [-.27, -.16], [.27, -.16]] };
+    // 말이 서는 자리 [칸 방향, 안쪽 방향]. 발밑 고리(반지름 약 .34 × 크기)가 칸 폭 안에 들고 이름 띠도 밟지 않아야 함(사용자 「칸에서 벗어나면 안되지」 2026-12-26). 칸이 좁고 길어서 둘은 앞뒤로, 셋은 엇갈려, 넷은 2x2. SIZE = 그때의 말 크기
+    const SPOT = { 1: [[0, .3]], 2: [[0, -.02], [0, .6]], 3: [[-.2, -.06], [.2, .28], [-.2, .62]], 4: [[-.23, .02], [.23, .02], [-.23, .52], [.23, .52]] }, SIZE = [1, 1, .84, .74, .66];
     // 모서리(화면 방향, 단위 U): 혼자면 한가운데, 다른 말이 오면 같은 간격으로 나눠 섬(사용자 「혼자 있을때는 가운데 … 다른 말이 오면 적절하게 서로 위치 맞춰야」 2026-12-26). 간판이 뒤쪽 높은 곳에 있어 살짝 앞에 서고, 여럿이면 칸을 판의 기울기대로 네 등분한 자리의 한가운데(사용자 「2x2 … 아래 배경판이랑 어울리게 서야지」). Q = 칸 가운데에서 그 자리까지
     const Q = .4, QX = Q * 2 * K, QY = Q * 2 * K * SY, CORNER = { 1: [[0, .2]], 2: [[-QX, .08], [QX, .08]], 3: [[-QX, .08], [QX, .08], [0, QY + .08]], 4: [[0, .1 - QY], [-QX, .1], [QX, .1], [0, QY + .1]] }, CSIZE = [1, 1, .94, .88, .82];
     const mates = (k, i) => tokens.filter((v, n) => n !== k && v.at === i && !v.hide).length + 1;
     function rest(k, i) {
       const t = T[i], n = mates(k, i), m = tokens.slice(0, k).filter((v) => v.at === i && !v.hide).length;
       if (t.corner) { const [sx, sy] = CORNER[Math.min(4, n)][m % 4] || [0, 0], a = sx / K, b = sy / (K * SY); return [t.c[0] + (a + b) / 2, t.c[1] + (a - b) / 2]; }
-      const s = SPOT[Math.min(4, n)][m % 4] || [0, 0], full = (view && view.own[i]) || (shown(t) && !FLAT[P.get(t.id).type]) || POPUP[P.get(t.id).type]; return at(t, s[0], s[1] + (full ? n > 2 ? .1 : .02 : .29));
+      const s = SPOT[Math.min(4, n)][m % 4] || [0, 0], full = (view && view.own[i]) || (shown(t) && !FLAT[P.get(t.id).type]) || POPUP[P.get(t.id).type]; return at(t, s[0], full && n < 2 ? .02 : s[1]); // 건물이 있는 칸에 혼자면 건물 앞
     }
     // 한 칸에 여럿이면 조금 작게. 누가 오가면 크기도 자리처럼 서서히 바뀜
     function snug(v) {
-      const n = v.at == null ? 1 : tokens.filter((x) => x.at === v.at && !x.hide).length, to = n < 2 ? 1 : T[v.at].corner ? CSIZE[Math.min(4, n)] : .84;
+      const n = v.at == null ? 1 : tokens.filter((x) => x.at === v.at && !x.hide).length, to = n < 2 ? 1 : (T[v.at].corner ? CSIZE : SIZE)[Math.min(4, n)];
       if (v.size == null || still || Math.abs(to - v.size) < .004) return v.size = to; ask(); return v.size += (to - v.size) * .2;
     }
     // 누가 오고 가거나 건물이 서면, 서 있는 말들이 알맞은 자리로 살짝 비켜섬
@@ -505,10 +514,13 @@
       tokens.forEach((v, k) => { if (v.moving || v.hide || v.at == null) return; const [x1, y1] = rest(k, v.at), x0 = v.x, y0 = v.y, to = x1 + "," + y1; if (v.to === to || Math.abs(x1 - x0) + Math.abs(y1 - y0) < .01) return; v.to = to; tween(240, (u) => { if (v.moving || v.to !== to) return; const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; if (u >= 1) v.to = null; }); });
     }
     function face(v, dx, dy) { const sx = dx + dy, sy = dx - dy; if (Math.abs(sx) < .01 && Math.abs(sy) < .01) return; v.back = sy < -.01; v.flip = sx < 0; }
+    // 멈춰 서면 늘 앞모습으로 판 안쪽을 봄(사용자 「뒷모습만 보여주고 있으니깐 이상한데」 2026-12-26). 뒷모습은 화면 위쪽으로 가는 동안에만. turn = 걸어온 방향에서 그 자리로 살짝 돌아섬
+    function home(v) { v.back = false; v.flip = v.x + v.y > .01; }
+    function turn(v) { const flip = v.x + v.y > .01; if (!v.back && v.flip === flip) return; tween(260, (u) => { if (v.moving) { v.tw = 1; return; } if (u >= .5) home(v); v.tw = Math.max(.12, Math.abs(Math.cos(u * Math.PI))); }); }
     function setView(s) {
       hotHeld = null; olyHeld = false;
       const old = tokens; view = s; deckN = deckOf(s); tokens = s.players.map((p) => ({ x: 0, y: 0, at: p.pos, hide: !p.alive }));
-      tokens.forEach((v, k) => { const d = T[v.at].d, o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } face(v, d[0], d[1]); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
+      tokens.forEach((v, k) => { const o = old[k]; [v.x, v.y] = rest(k, v.at); if (o && !o.hide && o.at === v.at && old.length === tokens.length) { v.x = o.x; v.y = o.y; } home(v); }); settle(); dirty = true; ask(); // 같은 칸이면 서 있던 자리에서 이어짐
     }
     // 한 칸 = 웅크림(앞 착지의 눌림이 펴짐) → 뛰기 → 착지. 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌. v.sq 1 = 가장 눌린 모습
     async function hop(k, from, steps, onStep) {
@@ -518,7 +530,7 @@
         await tween(ms * slow * long, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; }); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘려 빠르기를 맞춤
         v.z = 0; v.sq = 1; if (!rushing) { const [sx, sy] = pt(v.x, v.y); puff(sx, sy, "#fff", left ? 3 : 8, left ? .45 : .8); step(i, sx, sy, !left); } onStep && onStep(i, left);
       }
-      tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
+      tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; turn(v); ask();
     }
     // 카드로 멀리 갈 때: 낮고 빠른 걸음으로 끝까지 달림. 한 바퀴(40칸)가 5초쯤(tempo.js), 처음과 끝은 천천히
     async function run(k, from, steps, onStep) {
@@ -527,9 +539,9 @@
         const i = (from + n) % 40, left = steps - n, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i), h = left ? .26 : .6; face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
         await tween(T0 * W(n) / sum, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * h; }); v.z = 0; if (!rushing && (n % 2 || !left)) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .5 : .8); onStep && onStep(i, left);
       }
-      v.sq = 1; tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
+      v.sq = 1; tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; turn(v); ask();
     }
-    async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
+    async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; turn(v); }
     async function fly(k, to, onAir, cut, onStart) { // cut = 이륙과 착륙 사이에 끼우는 비행 장면(js/flight.js). 없으면 판 위로 끝까지 날아감. onStart = START 위를 지나는 순간
       // 비행기가 활주로에 서고 → 말이 올라타고 → 떠올라 날아가 → 내려서 도착 칸에 섬
       const v = tokens[k], a = [v.x, v.y], from = v.at, b = T[to].c, start = from != null ? T[from].c : a, r = from != null ? path(from, to, 1) : route(start, b), hop = r.legs, L = Math.hypot(b[0] - start[0], b[1] - start[1]), arc = (u) => Math.sin(u * Math.PI);
@@ -538,7 +550,7 @@
       if (cut) { await tween(720, (u) => { jet.u = .34 * u * u; jet.trail = 1; }); await cut(); if (hop && onStart) onStart(); const go = hop ? .5 : .34; await tween(hop ? 1250 : 820, (u) => { jet.u = 1 - go * (1 - u) * (1 - u) * (hop ? 1 + u * .6 : 1); jet.trail = Math.min(1, (1 - u) * 3); }); }
       else if (hop) { await tween(1000, (u) => { jet.u = .5 * u * u * (2 - u); jet.trail = 1; }); onStart && onStart(); await tween(1300, (u) => { jet.u = 1 - .5 * (1 - u) * (1 - u) * (1 + u); jet.trail = Math.min(1, (1 - u) * 5); }); }
       else await tween(Math.min(2300, 1300 + L * 62), (u) => { jet.u = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u); jet.trail = Math.min(1, (1 - u) * 5); });
-      const [px, py] = pt(...b); puff(px, py, "#fff", 8, .8); step(to, px, py, true); v.hide = false; v.at = to; const [x1, y1] = rest(k, to), d = T[to].d; face(v, d[0], d[1]); settle();
+      const [px, py] = pt(...b); puff(px, py, "#fff", 8, .8); step(to, px, py, true); v.hide = false; v.at = to; const [x1, y1] = rest(k, to); home(v); settle();
       await tween(380, (u) => { v.x = b[0] + (x1 - b[0]) * u; v.y = b[1] + (y1 - b[1]) * u; v.z = arc(u) * .7 + .15 * (1 - u); v.s = .25 + .75 * Math.min(1, u * 1.4); jet.a = 1 - ease(u); jet.s = 1.6 * (1 - .25 * ease(u)); }); jet = null; v.z = 0; v.s = null; v.moving = false; ask();
     }
 
