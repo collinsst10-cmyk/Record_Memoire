@@ -2,7 +2,7 @@
  * CREW MARBLE — 무대: 화면 전환(구름) · 큰 순간 세 단계 · 눌러서 넘기기 · 첫 로딩
  *   작게(1초 안쪽)  scene.js 의 효과만. 판은 그대로
  *   중간(1.5초쯤)   look(칸으로 다가감) · star(현황판을 비춤) + title
- *   크게(2~3초)     big(판을 어둡게 덮는 한 장면): 독점 · 파산 · 승리 직전
+ *   크게(2~3초)     한 장면(js/moment.js · slam.js): 독점 · 파산 · 랜드마크
  * 규칙 · 상태는 모름. 부르는 것은 app.js, 모양은 css/stage.css. 연출 설정(모두 · 짧게 · 끄기)은 app.js 가 mode 에 넣음
  */
 (function (root) {
@@ -15,7 +15,7 @@
   X.wait = (ms) => new Promise((ok) => { if (rush) return ok(); const end = () => { clearTimeout(t); waits.delete(end); ok(); }, t = setTimeout(end, ms); waits.add(end); });
   X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
   X.next = (on) => { live = on; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
-  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look, .slam"))) X.skip(); });
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".mm, .look, .slam"))) X.skip(); });
 
   /* ---------- 구름 지나기 ----------
      구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */
@@ -72,23 +72,15 @@
   }
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
 
-  /* ---------- 크게: 한 장면 ---------- */
-  // o = { kind: mono | broke | win, color, small, title, line, who: 전신 그림, cards: [그림], ms }
-  async function big(o) {
-    const k = X.mode() === "short" ? .5 : 1, el = add(`big is-${o.kind}${o.pose ? " is-posed" : ""}`, `<i class="big__ray"></i>${o.who ? `<img class="big__who" src="${o.who}" alt="">` : ""}${o.cards && o.cards.length ? `<div class="big__cards" style="--n:${o.cards.length}">${o.cards.map((c, i) => `<figure style="--i:${i}"><img src="${c.src}"${c.mini ? ' class="is-mini"' : ""} alt=""><figcaption>${c.name}</figcaption></figure>`).join("")}</div>` : ""}${o.kind === "broke" ? Array.from({ length: 12 }, (_, i) => `<i class="big__c" style="--x:${8 + (i * 37) % 62}%;--d:${(i * 7) % 9 / 12}s;--r:${(i * 83) % 360}deg"></i>`).join("") : ""}<div class="big__t"><small>${o.small || ""}${o.kind === "win" && CM.assets.WORDS.includes("win") ? ` · ${o.title}` : ""}</small>${CM.assets.word(o.kind, o.kind === "win" ? "승리!" : o.title) || `<b>${o.title}</b>`}${o.line ? `<span>${o.line}</span>` : ""}</div>`);
-    el.style.setProperty("--c", o.color); if (CM.sound) CM.sound.hold("scene", true); await X.wait((o.ms || 2600) * k); if (CM.sound) CM.sound.hold("scene", false);
-    el.classList.add("is-out"); setTimeout(() => el.remove(), 300); await X.wait(160);
-  }
-
   /* ---------- 첫 로딩: 비행기가 날아가는 진행 막대 ---------- */
   X.boot = (t, p) => `<div class="boot${p == null ? " is-loop" : ""}"${p == null ? "" : ` style="--p:${p}"`}>${CM.assets.logo()}<div class="boot__f"><i></i><img src="effects/plane.webp" alt=""></div><b>${t}</b></div>`;
   X.progress = (p) => { const b = D.querySelector(".boot"); if (b) b.style.setProperty("--p", p); };
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작
   X.clouds = () => Promise.all([0, 1, 2].map((n) => get(`effects/cloud-${n}.webp`)));
-  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); ["board/landmark-stage", "board/arrive-desk", "effects/impact", "effects/impact-dust"].forEach((n) => get(n + ".webp")); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
+  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); Object.values(CM.moment.art).forEach((a) => get(a.src)); ["board/landmark-stage", "board/arrive-desk", "effects/impact", "effects/impact-dust"].forEach((n) => get(n + ".webp")); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
-  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .lit")) star(d.seat, 1500); });
-  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, big, get busy() { return !!going; } });
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".mm, .sky, .lit")) star(d.seat, 1500); });
+  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, get busy() { return !!going; } });
 })(globalThis);
