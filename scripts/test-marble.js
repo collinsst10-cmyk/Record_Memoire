@@ -156,8 +156,8 @@ ok("차례 아닌 사람 · 시간 전 자동 진행 · 같은 수 두 번은 �
 });
 real();
 ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커지고, 통행료는 들인 돈을 넘지 않음", () => {
-  const up = (a) => a.every((v, k) => !k || v >= a[k - 1]); [E.salary, E.pair.salary, E.toll, E.build].forEach((a) => A.ok(up(a)));
-  E.toll.forEach((v, k) => A.ok(v < 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
+  const up = (a) => a.every((v, k) => !k || v >= a[k - 1]); [E.salary, E.pair.salary, E.toll, E.pair.toll, E.build].forEach((a) => A.ok(up(a)));
+  E.toll.forEach((v, k) => A.ok(v <= 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
 });
 ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", () => {
   for (let seed = 1; seed <= 12; seed++) {
@@ -178,5 +178,15 @@ ok("1:1 은 pair 의 시작 돈 · 월급, 세 명부터와 두 명만 남은 �
   s = at(s, "start"); A.equal(s.players[0].cash, pr.startCash + pr.salary[0]);
   s = game(3); A.equal(s.players[0].cash, E.startCash); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, E.salary[0]);
   A.equal(game(4, { team: true }).players[0].cash, E.startCash);
+});
+ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
+  const i = B.at.paris, base = E.price.paris, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
+  A.equal(put4(game()), Math.round(base * E.pair.toll[4])); A.equal(put4(game(3)), Math.round(base * E.toll[4]));
+  const two = game(), three = game(3); [two, three].forEach((s) => put(s, 1, "paris", 1)); const same = G.acquireCost(three, i); A.equal(G.acquireCost(two, i), same);
+  E.pair.acquireRate = 2; try { A.equal(G.acquireCost(two, i), G.invested(i, 1) * 2); A.equal(G.acquireCost(three, i), same); } finally { delete E.pair.acquireRate; }
+});
+ok("건물 해금: 시작부터 부티크 호텔, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크", () => {
+  const top = (laps) => { const s = game(); s.players[0].cash = 1e5; s.players[0].laps = laps; return Math.max(...at(s, "paris").pend.lv.map((x) => x.lv)); };
+  A.deepEqual([0, 1, 2, 3].map(top), [2, 3, 4, 4]);
 });
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);
