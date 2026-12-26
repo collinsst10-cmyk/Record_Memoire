@@ -231,7 +231,7 @@
       if (s.pot > 0) { const amt = s.pot; s.pot = 0; give(s, seat, amt); log(s, "refund", { p: seat, amt }); return done(s); }
       const amt = taxOf(s, seat); p.cash -= amt; s.pot += amt; log(s, "tax", { p: seat, amt }); return done(s);
     }
-    if (t === "casino") { const bet = E.at(E.macau.stake, lapOf(s, seat)); if (p.cash < bet) { log(s, "nobet", { p: seat, bet }); return done(s); } return ask(s, { k: "casino", bet, step: 0, win: 0 }); }
+    if (t === "casino") { const K = purse(s.players.length).stake || E.macau.stake; if (p.cash < K[0]) { log(s, "nobet", { p: seat, bet: K[0] }); return done(s); } return ask(s, { k: "casino", bets: [...new Set(K.map((v) => Math.min(v, p.cash)))], bet: K[0], step: 0, win: 0 }); }
     if (t === "chance") return s.draw(s);
     if (t === "start" && E.startBuild) { const list = growable(s, seat); if (list.length) return ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); }
     done(s);
@@ -375,9 +375,9 @@
       if (q.fee) { p.cash -= q.fee; log(s, "pay", { p: s.turn, to: null, amt: q.fee, why: "airport", t: here }); }
       s.pend = null; walk(s, (m.t - here + N) % N, "fly"); // 출발점을 지나면 월급 · 바퀴 수 · 해금 모두
     },
-    casino(s, m, rnd) { // pick: 0 왼쪽 · 1 오른쪽 등불. 그만두기는 pass. step 맞힌 횟수 · win 지금 멈추면 받을 돈
-      const q = s.pend, M = E.macau; if (m.pick !== 0 && m.pick !== 1) bad("등불을 골라 주세요.");
-      if (!q.step) { if (me(s).cash < q.bet) bad("돈이 모자라요."); me(s).cash -= q.bet; }
+    casino(s, m, rnd) { // pick: 0 홀 · 1 짝. bet: 첫 판에만, 고른 판돈(bets 가운데 하나, 없으면 가장 작은 것). 그만두기는 pass. step 맞힌 횟수 · win 지금 멈추면 받을 돈
+      const q = s.pend, M = E.macau; if (m.pick !== 0 && m.pick !== 1) bad("홀이나 짝을 골라 주세요.");
+      if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); me(s).cash -= q.bet; }
       const ok = rnd() < M.chance, step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
       log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet }); s.pend = null;
       if (!ok) return done(s);

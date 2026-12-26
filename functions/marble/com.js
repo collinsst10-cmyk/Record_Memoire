@@ -27,7 +27,7 @@
     lapTurns: 5.5,         // 한 바퀴에 걸리는 라운드 수의 어림
     asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
     square: { chance: 60, resort: -70, airport: 130, start: 0 }, // 특수 칸에 서는 값의 어림(만원)
-    macau: { rich: 8, join: .6, on: [.45, .25] }, // 마카오: 거는 돈의 몇 배가 있어야 하나 · 참가 확률 · 한 번 · 두 번 맞힌 뒤 이어 갈 확률
+    macau: { rich: 4, join: .7, on: [.5, .3] }, // 마카오: 판돈의 몇 배가 있어야 거나(걸 수 있는 판돈 가운데 고르게) · 참가 확률 · 한 번 · 두 번 맞힌 뒤 이어 갈 확률
     again: 90,             // 더블로 한 번 더 굴리는 값의 어림
   };
   if (typeof module === "object" && module.exports) module.exports = X;

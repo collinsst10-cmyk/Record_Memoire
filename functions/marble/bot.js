@@ -161,8 +161,9 @@
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
     }
-    if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 등불 확률은 볼 수 없음
-      const rich = me.cash >= q.bet * W.macau.rich, more = q.step ? rnd() < W.macau.on[q.step - 1] : rich && rnd() < W.macau.join; return more ? { k: "casino", pick: rnd() < .5 ? 0 : 1 } : { k: "pass" };
+    if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 결과는 미리 볼 수 없음
+      const can = q.step ? [] : (q.bets || [q.bet]).filter((b) => me.cash >= b * W.macau.rich), more = q.step ? rnd() < W.macau.on[q.step - 1] : can.length && rnd() < W.macau.join; if (!more) return { k: "pass" };
+      const pick = rnd() < .5 ? 0 : 1; return q.step ? { k: "casino", pick } : { k: "casino", pick, bet: can[Math.floor(rnd() * can.length)] };
     }
     if (q.k === "guard") return { k: "guard", use: q.for === seat || G.toll(s, q.x.t) >= W.team.cover[level] || s.own[q.x.t].lv >= 3 }; // 팀원 대신은 지킬 만한 도시일 때만
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }

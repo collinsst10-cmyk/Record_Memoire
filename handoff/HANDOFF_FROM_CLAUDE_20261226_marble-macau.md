@@ -16,3 +16,7 @@
 - 홀 · 짝 버튼(`board/macau-buttons.webp`)과 2 · 4 · 8배 글자(`board/macau-words.webp`)는 사용자가 만든 그림. `scripts/marble/macauart.py` 에 원본 폴더(프로젝트 파일 `crew-marble/assets/originals/`)를 주면 다시 구움. 그림 위에 코드 글자를 얹지 말 것.
 - v7.4.22: 8배는 1초 뒤 옆으로 비켜서고 「잭팟!」(`board/macau-jackpot.webp`)이 떨어짐. 떨어지는 시각은 `macau.js` 의 `JACK` 과 `macau.css` 의 `mcjack` 을 같이 고칠 것.
 - v7.4.25: 글자 뒤 빛살도 사용자 그림(`effects/rays.webp`). 단계별 크기 · 진하기는 `macau.css` 의 `--r` · `--o`(8배에서 더 진하게 하면 화면이 뿌예짐).
+
+## v8.0.9 (2026-12-27) 어른 취향으로 개편
+- 사용자 「도파민이 약함, 초등학생 용이 아니니깐 개편해봐」. 처음에 판돈을 고르고(`pend.bets`, 답은 `{ k: "casino", pick, bet }`), 확률 1/2 · 2/4/8배는 그대로.
+- 첫 주사위는 빨리 보여 주고 둘째는 덮개를 밀어 들춰 봄(`macau.js` 의 `peek`). 앞뒤 장면은 짧게 유지할 것. 판돈 값은 [초기값].
