@@ -7,10 +7,10 @@
  */
 (function (root) {
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)");
-  // 배경 그림과 무대 윗면의 가운데 x · y, 윗면 너비 w(그림 크기에 대한 비율). flip = 좌우 뒤집어 씀. 그림을 바꾸면 여기만 맞춤
+  // 배경 그림과 무대 윗면의 가운데 x · y, 윗면 너비 w(그림 크기에 대한 비율). 그림을 바꾸면 여기만 맞춤(굽기 scripts/marble/cineart.py)
   const ART = {
-    mono: { src: "board/victory.webp", flip: true, x: .748, y: .752, w: .33, temp: true },
-    broke: { src: "board/victory.webp", flip: true, x: .748, y: .752, w: .33, temp: true },
+    mono: { src: "board/mono-stage.webp", x: .73, y: .715, w: .37 },
+    broke: { src: "board/broke-stage.webp", x: .745, y: .765, w: .31 },
   };
   const LEN = { mono: 3800, broke: 3600 }, HIT = { mono: 1500, broke: 700 }; // css/moment.css 가 이 길이에 맞춰 적혀 있음. HIT = 캐릭터가 무대에 닿는 순간
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join("");
@@ -22,11 +22,11 @@
     const ST = CM.stage, a = ART[o.kind], W = innerWidth, H = innerHeight; if (D.hidden) return ST.wait(700); if (still.matches) return CM.pop.shout(o.title, { icon: o.kind === "mono" ? "star" : "empty", sub: o.line || o.small, ...(o.kind === "mono" ? { color: o.color } : { tone: "red" }), ms: 1300 }); // 움직임 줄이기면 글자만
     const sw = Math.max(W, H * 1.06 * 16 / 9) /* 흔들려도 위가 비지 않게 조금 크게 */, sh = sw * 9 / 16, sx = (W - sw) * .82, sy = (H - sh) * .8, x = sx + sw * a.x, y = sy + sh * a.y, w = sw * a.w, rate = LEN[o.kind] / o.ms, mono = o.kind === "mono";
     const n = (o.cards || []).length, ch = Math.min((y - H * .05) * .74, w * .92), cw = ch * 2 / 3, room = W - x - cw * .66, gap = Math.min(cw * .94, w * (n > 2 ? .5 : .84), room / Math.max(1, (n - 1) / 2)), left = x - (n ? (n - 1) / 2 * gap + cw * .72 : w * .5); // 카드 높이 · 너비 · 간격, 글자가 쓸 수 있는 오른쪽 끝
-    const el = D.createElement("div"); el.className = `mm is-${o.kind}${a.temp ? " is-temp" : ""}`;
+    const el = D.createElement("div"); el.className = `mm is-${o.kind}`;
     el.style.cssText = `--x:${x}px;--y:${y}px;--w:${w}px;--who:${Math.min(y - H * .04, w * 1.25) / .89}px;--ch:${ch}px;--cw:${cw}px;--left:${left}px;--c:${o.color};--hit:${HIT[o.kind] / 1000}s`;
-    el.innerHTML = `<div class="mm__s"><img class="mm__bg" src="${a.src}" alt="" style="left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px;${a.flip ? "scale:-1 1;" : ""}"><i class="mm__tone"></i><i class="mm__beam"></i>`
+    el.innerHTML = `<div class="mm__s"><img class="mm__bg" src="${a.src}" alt="" style="left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px;"><i class="mm__tone"></i><i class="mm__beam"></i>`
       + (o.cards || []).map((c, i) => { const p = i - (n - 1) / 2; return `<figure style="--i:${i};--px:${p * gap}px;--py:${Math.abs(p) * ch * .05}px;--r:${p * 5}deg;--up:${n > 2 && !p ? -ch * .16 : 0}px"><img src="${c.src}"${c.mini ? ' class="is-mini"' : ""} alt="">${c.mini ? `<figcaption>${c.name}</figcaption>` : ""}</figure>`; }).join("")
-      + (mono ? blast("back") : "") + `<i class="mm__sh"></i><img class="mm__who" src="${o.who}" alt="">` + (mono ? blast("front") + many(18, (i) => `<i class="mm__sp" style="--sx:${(i * 41) % 100 - 50};--z:${.5 + (i * 29) % 10 / 9};--d:${(i * 17) % 20 / 10}s"></i>`) : `<i class="mm__rain"></i><i class="mm__rain is-near"></i>` + many(11, (i) => `<i class="mm__won" style="--sx:${(i % 2 ? 1 : -1) * (24 + (i * 7) % 22)};--ex:${18 + (i * 23) % 50};--ey:${-30 - (i * 31) % 70};--z:${.7 + (i * 7) % 6 / 10};--d:${.55 + i * .13}s"></i>`))
+      + (mono ? blast("back") : "") + `<i class="mm__sh"></i><img class="mm__who" src="${o.who}" alt="">` + (mono ? blast("front") + many(18, (i) => `<i class="mm__sp" style="--sx:${(i * 41) % 100 - 50};--z:${.5 + (i * 29) % 10 / 9};--d:${(i * 17) % 20 / 10}s"></i>`) : `<i class="mm__rain"></i><i class="mm__rain is-near"></i>` + many(11, (i) => `<i class="mm__won" style="--sx:${(i % 2 ? 1 : -1) * (24 + (i * 7) % 22)};--ex:${i % 2 ? 18 + (i * 23) % 50 : -14 - (i * 23) % 34};--ey:${-30 - (i * 31) % 70};--z:${.7 + (i * 7) % 6 / 10};--d:${.55 + i * .13}s"></i>`))
       + `</div>${mono ? many(22, (i) => `<i class="conf" style="--x:${(i * 61) % 100};--y:0;--d:${((i * 37) % 50) / 10}s;--s:${.5 + (i % 5) * .18}"></i>`) : ""}<div class="mm__t"><small>${o.small}</small>${CM.assets.word(o.kind, o.title) || `<b>${o.title}</b>`}${o.line ? `<span>${o.line}</span>` : ""}</div><i class="mm__flash"></i>`;
     const snd = o.snd, at = (t, f) => setTimeout(f, t / rate), jobs = mono
       ? [...(o.cards || []).map((c, i) => at(520 + i * 230, () => snd("card", .6, 1 + i * .1))), at(1240, () => snd("fly", .35, .8)), at(HIT.mono, () => { snd("landmark", .7); snd("hit", .5, .85); buzz(50); }), at(1950, () => snd("press", .7, .7)), at(2050, () => snd("firework", .45))]
