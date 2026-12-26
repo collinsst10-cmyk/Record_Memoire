@@ -4,7 +4,7 @@
  *   o = { net, show, home, send(보낼 것), toast, exit, char(캐릭터 고르기), name(자리) }
  */
 (function (root) {
-  const CM = root.CM, esc = CM.cards.esc, A = CM.assets, U = CM.rulesUI, TU = CM.teamUI, X = CM.crewUI, color = (k) => A.SEATS[k].color, face = (k, c) => `<i>${A.face(k, c)}</i>`;
+  const CM = root.CM, esc = CM.cards.esc, A = CM.assets, U = CM.rulesUI, TU = CM.teamUI, X = CM.crewUI, CH = CM.characters.CHARS, color = (k) => A.SEATS[k].color;
   const link = (code) => location.origin + location.pathname + "?room=" + code;
   async function invite(code, toast) {
     const url = link(code); if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { return await navigator.share({ title: "CREW MARBLE", text: `CREW MARBLE 같이 해요. 방 번호 ${code}`, url }); } catch (e) { if (e.name === "AbortError") return; } }
@@ -13,11 +13,17 @@
   const seg = (k, a, v, on) => `<div class="sg" data-set="${k}">${a.map(([x, t]) => `<button data-v="${x}" aria-pressed="${String(x) === String(v)}" ${on ? "" : "disabled"}>${t}</button>`).join("")}</div>`;
 
   /* ---------- 대기실 ---------- */
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, SWAP = svg("M4 8h15l-4-4M20 16H5l4 4"), PLUS = svg("M12 5v14M5 12h14"), SHARE = svg("M12 15V4M8 7.5 12 3.5l4 4M5 12v7.5h14V12"), BACK = svg("M15 5l-7 7 7 7"), EDIT = svg("M9 5l7 7-7 7");
+  const SHAPE = ["architect", "investor", "strategist", "traveler"]; // 아직 고르지 않은 자리에 비치는 그림자
+  // 자리 하나 = 세로 카드: 위에 상태 · 편 · 내보내기, 가운데 캐릭터 전신, 아래 이름과 단추 한 줄(네 자리가 같은 높이)
   function seat(r, h, k, host, me) {
-    const x = r.seats[k], team = r.opt.team, side = team ? TU.badge(k % 2) : "";
-    if (!x) return `<div class="lb__s is-empty${team ? TU.side(k % 2) : ""}">${side}${host ? `<button class="lb__add" data-com="${k}">컴퓨터 넣기</button>` : "<span>빈자리</span>"}</div>`;
+    const x = r.seats[k], team = r.opt.team, cls = `lb__s${team ? TU.side(k % 2) : ""}`, side = team ? TU.badge(k % 2) : "", at = `style="--c:${color(k)}"`;
+    const pic = (id, no) => `<span class="lb__p${no ? " is-shape" : ""}"><img src="${A.full(id) || A.portrait(id)}" alt="">${x && no ? "<b>?</b>" : ""}</span>`;
+    if (!x) return `<div class="${cls} is-empty" ${at}>${pic(SHAPE[k], true)}${host ? `<button class="lb__add" data-com="${k}"><i>${PLUS}</i>컴퓨터 넣기</button>` : `<span class="lb__add">빈자리</span>`}</div>`;
     const mine = x.uid === me, on = x.com || h[x.uid], st = x.com ? "" : !on ? `<em class="is-off">연결 끊김</em>` : x.uid === r.host ? "<em>방장</em>" : x.ready ? `<em class="is-ok">준비 완료</em>` : `<em class="is-no">준비 전</em>`;
-    return `<div class="lb__s${mine ? " is-me" : ""}${team ? TU.side(k % 2) : ""}" style="--c:${color(k)}">${face(k, x.char)}<div><b>${esc(x.name)}</b>${st}</div>${x.uid ? CM.voice.seat(k) : ""}${x.com ? (host ? `<button class="kd is-com" data-com="${k}" aria-label="난이도 바꾸기">${U.levelName(x.com)}</button>` : `<span class="kd is-com">${U.levelName(x.com)}</span>`) : mine ? `<button class="kc" id="lChar">${X.tag(x.char)}</button>` : x.char ? X.tag(x.char) : ""}${team && host ? `<button class="lb__sw" data-side="${k}" aria-label="편 바꾸기">${side}</button>` : side}${host && !mine ? `<button class="kick" data-kick="${k}" aria-label="내보내기">×</button>` : ""}</div>`;
+    const act = x.com ? (host ? `<button class="lb__a" data-com="${k}" aria-label="난이도 바꾸기">${U.levelName(x.com)}${SWAP}</button>` : `<span class="lb__a">${U.levelName(x.com)}</span>`)
+      : mine ? `<button class="lb__a${x.char ? "" : " is-pick"}" id="lChar">${x.char ? X.icon(x.char) + CH[x.char].name : "캐릭터 고르기"}${EDIT}</button>` : `<span class="lb__a">${x.char ? X.icon(x.char) + CH[x.char].name : "고르는 중"}</span>`;
+    return `<div class="${cls}${mine ? " is-me" : ""}" ${at}>${pic(x.char || SHAPE[k], !x.char)}<div class="lb__k">${st}${side}</div>${x.uid ? CM.voice.seat(k) : ""}${host && !mine ? `<button class="kick" data-kick="${k}" aria-label="내보내기">×</button>` : ""}${team && host ? `<button class="lb__sw" data-side="${k}" aria-label="편 바꾸기">${SWAP}</button>` : ""}<div class="lb__b"><b>${esc(x.name)}</b>${act}</div></div>`;
   }
   // 시작하지 못하는 까닭(없으면 빈 글자)
   function why(r) {
@@ -26,13 +32,12 @@
   }
   function draw(o, r, h) {
     const net = o.net, host = net.host, me = r.seats[net.mine], stop = why(r), gone = !host && !h[r.host], wait = r.wait || [];
-    const html = `<div class="lb__l"><small>방 번호</small><b class="lb__n">${r.code.slice(0, 3)} ${r.code.slice(3)}</b><button class="bt" id="lInvite">초대 링크 보내기</button>
-      <div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), r.opt.mode, host)}</div><div class="opt"><span>방식</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], r.opt.team ? "1" : "0", host)}</div></div>
-      <div class="lb__r"><div class="lb__g">${[0, 1, 2, 3].map((k) => seat(r, h, k, host, net.uid)).join("")}</div>
-      ${wait.length ? `<div class="lb__w">${wait.map((v) => `<p><span><b>${esc(v.name)}</b> 님이 들어오고 싶어 해요</span>${host ? `<button class="bt" data-no="${esc(v.uid)}">거절</button><button class="bt bt--go" data-yes="${esc(v.uid)}">받기</button>` : ""}</p>`).join("")}</div>` : ""}
-      <p class="lb__t">${esc(gone ? "방장의 연결이 끊겼어요" : host ? stop || "모두 준비됐어요" : !me.ready ? "준비되면 눌러 주세요" : stop || "방장이 시작하기를 기다려요")}</p>
-      <div class="two"><button class="bt" id="lOut">나가기</button>${gone ? `<button class="bt" id="lClaim">방장 이어받기</button>` : ""}${host ? `<button class="bt bt--go" id="lGo" ${stop ? "disabled" : ""}>시작하기</button>` : `<button class="bt ${me.ready ? "" : "bt--go"}" id="lReady">${me.ready ? "준비 취소" : "준비 완료"}</button>`}</div></div>`;
-    const old = o.home.querySelector(".lb:not(.lb--w)"); if (old && !o.home.hidden) old.innerHTML = html; else o.show(`<section class="st lb">${html}</section>`);
+    const word = gone ? "방장의 연결이 끊겼어요" : host ? stop : me.ready ? stop || "방장이 시작하기를 기다려요" : "", v = wait[0], team = r.opt.team, MODE = Object.entries(U.MODES), TEAM = [["0", "개인전"], ["1", "2:2 팀전"]], t = team ? "1" : "0";
+    const ask = v ? `<p class="lb__w"><span><b>${esc(v.name)}</b> 님이 들어오고 싶어 해요${wait.length > 1 ? ` <small>+${wait.length - 1}</small>` : ""}</span>${host ? `<button class="bt" data-no="${esc(v.uid)}">거절</button><button class="bt" data-yes="${esc(v.uid)}">받기</button>` : ""}</p>` : "";
+    const html = `<header><button class="lb__x" id="lOut">${BACK}나가기</button><div class="lb__c"><small>방 번호</small><b class="lb__n">${r.code.slice(0, 3)} ${r.code.slice(3)}</b><button id="lInvite">${SHARE}초대</button></div>${ask || `<p class="lb__t" aria-live="polite">${esc(word)}</p>`}</header>
+      <div class="lb__g${team ? " is-team" : ""}">${(team ? [0, 2, 1, 3] : [0, 1, 2, 3]).map((k) => seat(r, h, k, host, net.uid)).join("")}${team ? "<i>VS</i>" : ""}</div>
+      <footer>${host ? seg("mode", MODE, r.opt.mode, true) + seg("team", TEAM, t, true) : `<p class="lb__o2"><span>${U.MODES[r.opt.mode] || ""}</span><span>${TEAM[+t][1]}</span></p>`}${gone ? `<button class="bt bt--go" id="lClaim">방장 이어받기</button>` : host ? `<button class="bt bt--go" id="lGo" ${stop ? "disabled" : ""}>시작하기</button>` : `<button class="bt ${me.ready ? "" : "bt--go"}" id="lReady">${me.ready ? "준비 취소" : "준비 완료"}</button>`}</footer>`;
+    const old = o.home.querySelector(".lb--r"); if (old && !o.home.hidden) old.innerHTML = html; else o.show(`<section class="st lb lb--r">${html}</section>`);
     const box = o.home.querySelector(".lb"), on = (q, f) => box.querySelectorAll(q).forEach((b) => { b.onclick = () => f(b); }), once = (d) => (b) => { b.disabled = true; o.send(d).finally(() => { b.disabled = false; }); };
     on("#lInvite", () => invite(r.code, o.toast)); on("#lOut", o.exit); on("#lChar", o.char); on("#lGo", once({ op: "start" })); on("#lReady", once({ op: "ready", on: !me.ready })); on("#lClaim", once({ op: "claim" }));
     on("[data-yes]", (b) => once({ op: "let", uid: b.dataset.yes, yes: true })(b)); on("[data-no]", (b) => once({ op: "let", uid: b.dataset.no, yes: false })(b));
