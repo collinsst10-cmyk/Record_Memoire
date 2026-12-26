@@ -9,7 +9,7 @@
     // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
     salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
     salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴 = 300) | after: 새로 들어서는 바퀴의 월급(첫 월급 400)
-    resortFee: [40, 80, 160, 240, 240], // [확정 2026-12-26] 「조금만 더 낮추고」 → 50·100·200·300·300 에서 20% 낮춤
+    resortFee: [100, 150, 200, 300, 400], // [확정 2026-12-26] 「너무 싸다 탈출하는게」 → 카드에서 고른 금액(그 전 40·80·160·240·240)
     airFare: [20, 30, 40, 50, 50],
     at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
     startCash: 1500,                   // 초기 자금(3 · 4명, 팀전)
@@ -61,7 +61,7 @@
     team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
     win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
     // [확정] 캐릭터 능력(characters.js): 레벨마다의 값. 최대 레벨 = 칸 수
-    grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.03, .05, .07, .09] },
+    grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.02, .04, .05, .07] },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
     mode: "STANDARD",
