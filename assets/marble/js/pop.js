@@ -9,11 +9,7 @@
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)"), X = { rate: () => 1 };
   const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ICON = {
-    dice: svg('<path fill-rule="evenodd" d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 3.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zm8 0a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zm-4 4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zm-4 4a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zm8 0a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z"/>'),
-    flag: svg('<path d="M5 2h2.4v20H5zM8.5 3.5h11L16.5 8l3 4.5h-11z"/>'),
     clock: svg('<path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.3 4.5v6.3l4.6 2.7 1.3-2.2-3.3-1.9V6.5z"/>'),
-    shield: svg('<path d="M12 2l8 3v6.5c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5V5z"/>'),
-    swap: svg('<path d="M4 7h10V3.5L20.5 9 14 14.5V11H4zM20 17H10v3.5L3.5 15"/>'),
     hammer: svg('<path d="M12.5 2.5l6 6-2.1 2.1-1-.5-2.7 2.7 8 7.4-2.3 2.3-7.5-8-2.7 2.7.5 1-2.1 2.1-5.5-5.5L3.2 12.7l1 .5L9.9 7.5l-.5-1z"/>'),
     empty: svg('<path fill-rule="evenodd" d="M4 5h14v2.5h3v12H4A2.5 2.5 0 0 1 1.5 17V7.5A2.5 2.5 0 0 1 4 5zm12.5 7a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z"/>'),
     card: svg('<path fill-rule="evenodd" d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 5l-3 5 3 5 3-5z"/>'),
@@ -23,13 +19,14 @@
   const art = (i) => (i ? `<span class="md">${ICON[i] || `<img src="${i}" alt="">`}</span>` : ""), wait = (ms) => CM.stage.wait(ms);
   const word = (t) => `<b aria-label="${t.replace(/"/g, "")}">${[...t].map((c, i) => (c === " " ? "<s></s>" : `<i data-t="${c}" style="--i:${i}">${c}</i>`)).join("")}</b>`;
 
-  const ART = { "더블!": "double", "방어 성공!": "block" }, pic = (t) => (ART[t] ? `<img class="wd" src="${CM.assets.art(ART[t])}" alt="${t}">` : word(t)); // 사용자가 만든 글자 그림. 없는 말은 같은 느낌의 글자(css/pop.css)
+  const ART = { "더블!": "double", "방어 성공!": "block", "컬러 독점!": "mono" }, pic = (t) => (ART[t] ? `<img class="wd" src="${CM.assets.art(ART[t])}" alt="${t}">` : word(t)); // 사용자가 만든 글자 그림. 없는 말은 같은 느낌의 글자(css/pop.css)
   setTimeout(() => Object.values(ART).forEach((k) => { new Image().src = CM.assets.art(k); }), 3000); if (D.fonts) D.fonts.load('40px "Black Han Sans"', "더블").catch(() => {});
 
-  // { word: 낱말 그림(assets.js 의 WORDS)이 위, 글은 그 아래, icon, sub, tone: gold | red | green | blue, color(사람 색), ms }. 진행을 ms 만큼 기다림
+  // 글자 하나 + 짧은 설명 한 줄만(둥근 아이콘 · 빛살을 다시 넣지 말 것 — 사용자 2026-12-26 「조잡해」). 색은 모두 금색.
+  // { word: 낱말 그림(assets.js 의 WORDS)이 위, 글은 그 아래, sub, small: 자주 뜨는 말은 작게, ms }. 진행을 ms 만큼 기다림
   async function shout(t, o = {}) {
-    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout is-${o.tone || "gold"}${t.length > 6 ? " is-long" : ""}${o.word ? " is-word" : ""}`; if (o.color) e.style.setProperty("--k", o.color);
-    e.setAttribute("role", "status"); e.innerHTML = `<u></u>${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : art(o.icon)}${pic(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
+    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout${t.length > 5 ? " is-long" : ""}${o.word ? " is-word" : ""}${o.small ? " is-small" : ""}`;
+    e.setAttribute("role", "status"); e.innerHTML = `${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : ""}${pic(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
   }
   function stamp(k, t, o = {}) {
     const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return; el.querySelectorAll(".stamp").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `stamp is-${o.tone || "gold"}`; e.innerHTML = `${art(o.icon)}<b>${t}</b>`; el.append(e); setTimeout(() => e.remove(), 1700);
