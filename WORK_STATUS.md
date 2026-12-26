@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-pawn-size-1798303366 | **v8.0.10** CREW MARBLE 말을 약 16% 크게(발밑 고리는 칸 안에 그대로): `assets.js` PAWN_SPAN | ec2eeeb | 낮음 | 마카오 PR #344(v8.0.9) 다음에 병합 |
 | Claude | 병합 · 배포 (PR #341, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-my-pawn-1798301964 | **v8.0.8** CREW MARBLE 내 말 · 내 땅 구분: 내 말 위 「나」 · 산 칸 전체를 주인 색 · 칸마다 주인 깃발(내 것은 「나」) · 현황판 「나」: `scene.js`(badge · deedOf · flag · me) · `app.js` meSeat · `hud.js` · `plate.css` | ace1a8c | scene.js 만 겹칠 수 있음 | 한 기기에서 여럿이 하면 「나」 없음. 잔디 바닥 그림(`A.lawn`)은 이제 안 씀 |
 | Claude | 병합 · 배포 (PR #343, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-pace-1798301739 | **v8.0.7** CREW MARBLE 장면 줄이기: 도착 장면(엽서 · 모서리) 삭제, 큰 장면 길이는 `tempo.js` 한 곳에서 | ace1a8c | `app.js` land · salary · rest · ticket (열린 PR #341 과 버전 줄) | handoff/HANDOFF_FROM_CLAUDE_20261227_marble-pace.md |
 | Claude | PR 대기 (「배포」 확인) | claude/project-thread-pzmpo7 | **v8.0.5** CREW MARBLE 밸런스 전반 조정: `economy.js` 시작 돈 · 월급 · 땅값 · 건설비 · 통행료 · 인수 · 해금, 1:1 숫자는 `pair` 로 따로(`engine.js` 의 `rule`), 규칙 시험은 `scripts/marble/fixed-numbers.js` 고정 숫자로 | 8981287 | `economy.js` · 버전 줄 | 결과 표 `docs/marble/RULES.md` 「자동 대전 7」. 실제 두 사람 플레이 확인은 사용자 |
