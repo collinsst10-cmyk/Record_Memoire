@@ -105,7 +105,7 @@ ok("개인전에는 부탁이 없음", () => {
 });
 ok("컴퓨터 넷이 끝까지: 규칙에 맞는 수만 · 지원 · 방어가 실제로 일어남 · 돈이 새지 않음 · 덱을 보지 않음", () => {
   const seen = {};
-  for (let seed = 1; seed <= 24; seed++) {
+  for (let seed = 1; seed <= 48; seed++) { // 팀원 방어는 드물게 나와 넉넉히
     const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)), lv = seed % 3 === 0 ? ["smart", "normal", "smart", "normal"] : seed % 3 === 1 ? Array(4).fill("smart") : Array(4).fill("normal");
     let s = G.create({ players: lv.map((level) => ({ kind: "com", level })), team: true, mode: "STANDARD" }, r, 0), k = 0, last = 0;
     while (s.phase !== "end") {

@@ -216,7 +216,7 @@
     if (t === "olympics") {
       const mine = tilesOf(s, seat).filter(isCity);
       if (!mine.length) { log(s, "nocity", { p: seat }); return done(s); }
-      return ask(s, { k: "olympics", tiles: mine });
+      return ask(s, { k: "olympics", tiles: mine, skip: true }); // skip: 안 열어도 됨(칸에 도착했을 때만). 올림픽 개최 카드는 꼭 고름
     }
     if (t === "airport") {
       p.fly = true; s.again = false; log(s, "ticket", { p: seat }); return done(s);
@@ -372,9 +372,9 @@
   function prize(s, amt, step) { give(s, s.turn, amt); log(s, "prize", { p: s.turn, amt, step }); done(s); }
   Object.assign(ACT, F.ACT, T.ACT);
   const HELP = { helpAid: 1, helpGuard: 1 }; // 고르던 창(pend)을 둔 채 팀원에게 부탁하는 수
-  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1 };
+  const PASS = { buy: 1, build: 1, acquire: 1, fly: 1, casino: 1, olympics: 1 };
   function pass(s) {
-    const q = s.pend; if (!q || !PASS[q.k] || (q.k === "fly" && !q.stay)) bad("그냥 지나갈 수 없어요.");
+    const q = s.pend; if (!q || !PASS[q.k] || (q.k === "fly" && !q.stay) || (q.k === "olympics" && !q.skip)) bad("그냥 지나갈 수 없어요.");
     s.pend = null; if (q.k === "casino" && q.step) return prize(s, q.win, q.step); log(s, "pass", { p: s.turn, what: q.k });
     if (q.k === "fly") { s.phase = "roll"; return; }
     done(s);

@@ -11,3 +11,6 @@
 - 주사위는 진짜 정육면체를 돌려 그림(`effects/dice-face.webp`, `scripts/marble/diceart.js` 셋째 인자). 끝 눈에서 거꾸로 셈하므로 결과와 두 화면은 그대로 같음. 걸린 돈이 클수록 마지막 모서리에서 오래 멈칫함.
 - 돈은 게임 전체와 같은 `effects/cash.webp` · `cash-stack.webp`(`scripts/marble/cash.py`, 사용자 그림으로 바뀌어도 칸 배치는 그대로). 단계마다 탁자에 쌓이고 틀리면 쓸려 나감(`COUNT`).
 - 화면을 누르면 그 장면만 넘어감. 닫힐 때 앞 질문 화면이 잠깐 비치던 것도 고침(`close`).
+
+## 버튼 · 글자 그림 (v7.4.19, PR #314 위에 쌓음)
+- 홀 · 짝 버튼(`board/macau-buttons.webp`)과 2 · 4 · 8배 글자(`board/macau-words.webp`)는 사용자가 만든 그림. `scripts/marble/macauart.py` 에 원본 폴더(프로젝트 파일 `crew-marble/assets/originals/`)를 주면 다시 구움. 그림 위에 코드 글자를 얹지 말 것.
