@@ -146,11 +146,12 @@ function judge(node, uid, p, now, seed) {
     }
     case "act": {
       if (r.status !== "play") fail("rule", "진행 중인 게임이 아니에요.");
-      if (p.rev !== r.game.rev) fail("stale", "방금 판이 바뀌었어요.");
+      if (p.rev !== r.game.rev) fail("stale", "방금 판이 바뀌었어요."); const seq0 = r.game.seq;
       if (p.m && p.m.k === "timeout" && G.isCom(r.game)) { if (now < r.game.due) fail("early", "아직 시간이 남았어요."); } else {
         const g = r.game, auto = p.m && p.m.k === "timeout" && g.due && now >= g.due ? proxy(g, G.actor(g), G.rng(Math.floor(rnd() * 4294967296))) : null;
         try { r.game = G.apply(g, seat, p.m, { rnd, now, auto }); } catch (e) { if (!auto) throw e; r.game = G.apply(g, seat, p.m, { rnd, now }); }
       }
+      if (r.game.due && p.m && r.game.log.some((e) => e.k === "dice" && e.n > seq0)) r.game.due += E.moveShowSeconds * 1000; // 말이 도착할 때까지 보는 시간은 고르는 시간에서 빼지 않음
       drive(r, style, rnd, now);
       if (r.game.phase === "end") r.status = "end";
       break;

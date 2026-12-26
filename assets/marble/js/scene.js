@@ -4,7 +4,7 @@
  * 칸 배치는 board.js, 그림 주소는 assets.js 에서만 가져옴
  */
 (function (root) {
-  const CM = root.CM, B = CM.board, P = CM.places, G = CM.engine, A = CM.assets;
+  const CM = root.CM, B = CM.board, P = CM.places, G = CM.engine, A = CM.assets, TP = CM.tempo;
   const SIDE = 12.8, DEEP = 1.9, H = SIDE / 2, K = Math.SQRT1_2, SY = Math.sin(35 * Math.PI / 180), SZ = Math.cos(35 * Math.PI / 180);
   const DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]], OUT = [[0, -1], [-1, 0], [0, 1], [1, 0]], AWAY = [[0, 1], [-1, 0], [0, 1], [-1, 0]];
   // 칸마다: 가운데 c, 진행 방향 d, 바깥 o, 화면 안쪽(먼 쪽) a, 너비 w
@@ -148,9 +148,9 @@
       for (const k of SMALL.map((v, k) => [pt(...at(t, v[0], v[1]))[1], k]).slice(0, n).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { // 화면 뒤쪽부터
         const [al, aw, sp] = SMALL[k], w = sway(t.i, now - k * 45); let z = 0, sx = 1 - w * .5, sy = 1 + w;
         if (rz) { const u = Math.min(1, Math.max(0, (now - rz.t0 - (n - 1 - k) * rz.gap) / rz.ms)); if (u >= 1) continue; sx = 1 + .25 * Math.sin(u * Math.PI) - u * u; sy = 1 + .2 * Math.sin(u * Math.PI) - u * u; }
-        else if (t0 && k >= (grow[t.i] || 0)) { const u = (now - t0 - (k - (grow[t.i] || 0)) * 150) / 380; if (u < 0) continue; if (u < 1) z = 1.5 * (1 - u * u); else if (u < 1.6) { const v = (u - 1) / .6; sy = 1 - .22 * Math.sin(v * Math.PI) * (1 - v); sx = 1 + .14 * Math.sin(v * Math.PI) * (1 - v); } }
+        else if (t0 && k >= (grow[t.i] || 0)) { const u = (now - t0 - (k - (grow[t.i] || 0)) * (TP.build + TP.buildGap) / speed) / (TP.build / speed); if (u < 0) continue; if (u < 1) z = 1.5 * (1 - u * u); else if (u < 1.6) { const v = (u - 1) / .6; sy = 1 - .22 * Math.sin(v * Math.PI) * (1 - v); sx = 1 + .14 * Math.sin(v * Math.PI) * (1 - v); } }
         stand(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, { z, sx, sy, anchor: A.BUILD_ANCHOR }); }
-      if (t0 && now - t0 > 940) delete pulse[t.i]; if (!pulse[t.i] && !rz) had[t.i] = n;
+      if (t0 && now - t0 > ((n - (grow[t.i] || 0)) * (TP.build + TP.buildGap) + 380) / speed) delete pulse[t.i]; if (!pulse[t.i] && !rz) had[t.i] = n;
     }
     // 랜드마크를 놓기 바로 앞: 서 있던 작은 건물이 뒤에서부터 톡톡 사라짐. 끝나면 칸이 비어 있고, 이어서 미니어처가 등장. 아무것도 없었으면 바로 끝남
     async function raze(i) {
@@ -318,7 +318,7 @@
         if (im) { q.save(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.4, -.14, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
       const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha }); // 뛸 때 살짝 길어지고 착지하면 눌림
-      if (cur && !v.moving && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
+      if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
@@ -506,13 +506,22 @@
     }
     // 한 칸 = 웅크림(앞 착지의 눌림이 펴짐) → 뛰기 → 착지. 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌. v.sq 1 = 가장 눌린 모습
     async function hop(k, from, steps, onStep) {
-      const v = tokens[k]; v.moving = true; v.at = null; settle(); const ms = steps > 8 ? 180 : 215;
+      const v = tokens[k]; v.moving = true; v.at = null; settle(); const ms = steps > 8 ? TP.hopFar : TP.hop;
       for (let n = 1; n <= steps; n++) {
         const i = (from + n) % 40, left = steps - n, slow = steps < 3 ? 1.2 : left === 0 ? 1.6 : left === 1 ? 1.25 : 1, high = left === 0 ? .72 : left === 1 ? .52 : .42, g0 = n === 1 ? .34 : .2, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i); long = Math.max(1, Math.min(1.4, Math.hypot(x1 - x0, y1 - y0))); face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
         await tween(ms * slow * long, (u) => { const a = u < g0 ? 0 : (u - g0) / (1 - g0); v.sq = a ? 0 : n === 1 ? Math.sin(u / g0 * Math.PI) : 1 - u / g0; v.x = x0 + (x1 - x0) * a; v.y = y0 + (y1 - y0) * a; v.z = Math.sin(a * Math.PI) * high; }); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘려 빠르기를 맞춤
         v.z = 0; v.sq = 1; if (!rushing) { const [sx, sy] = pt(v.x, v.y); puff(sx, sy, "#fff", left ? 3 : 8, left ? .45 : .8); step(i, sx, sy, !left); } onStep && onStep(i, left);
       }
       tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
+    }
+    // 카드로 멀리 갈 때: 낮고 빠른 걸음으로 끝까지 달림. 한 바퀴(40칸)가 5초쯤(tempo.js), 처음과 끝은 천천히
+    async function run(k, from, steps, onStep) {
+      const v = tokens[k]; v.moving = true; v.at = null; settle(); const W = (n) => 1 + 1.6 * Math.pow(1 - Math.min(1, (n - 1) / 3), 2) + 1.8 * Math.pow(1 - Math.min(1, (steps - n) / 4), 2); let sum = 0; for (let n = 1; n <= steps; n++) sum += W(n); const T0 = Math.min(TP.runMax, 500 + steps * TP.runStep);
+      for (let n = 1; n <= steps; n++) {
+        const i = (from + n) % 40, left = steps - n, [x0, y0] = [v.x, v.y], [x1, y1] = rest(k, i), h = left ? .26 : .6; face(v, x1 - x0, y1 - y0); if (!left) { v.at = i; settle(); }
+        await tween(T0 * W(n) / sum, (u) => { v.x = x0 + (x1 - x0) * u; v.y = y0 + (y1 - y0) * u; v.z = Math.sin(u * Math.PI) * h; }); v.z = 0; if (!rushing && (n % 2 || !left)) puff(...pt(v.x, v.y), "#fff", left ? 3 : 8, left ? .5 : .8); onStep && onStep(i, left);
+      }
+      v.sq = 1; tween(300, (u) => { v.sq = u >= 1 ? 0 : (1 - u) * Math.cos(u * 11); }); v.moving = false; ask();
     }
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; const d = T[to].d; face(v, d[0], d[1]); }
     async function fly(k, to, onAir, cut, onStart) { // cut = 이륙과 착륙 사이에 끼우는 비행 장면(js/flight.js). 없으면 판 위로 끝까지 날아감. onStart = START 위를 지나는 순간
@@ -640,7 +649,12 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { prepare, resize, setView, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press(i) { if (still) return; pressed[i] = performance.now(); ask(); }, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+      async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
+        const h = had[i] || 0, n = Math.min(3, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; if (first) await tween(first, () => {});
+        for (let j = 0; j < k; j++) { await tween(TP.build, () => {}); hit(j); await tween(j < k - 1 ? TP.buildGap : 200, () => {}); }
+        if (rushing && pulse[i]) { delete pulse[i]; dirty = true; ask(); }
+      },
       pop(i) { const n = Math.min(3, view && view.own[i] ? view.own[i].lv : 0), h = had[i] || 0; grow[i] = h === n ? 0 : Math.min(h, n); pulse[i] = performance.now(); dirty = true; ask(); }, pick(a, o) { picks = a; opt = o || {}; ask(); }, focus(i) { focus = i; ask(); }, speed(v) { speed = v; }, unit: () => U, center: () => [cx, cy], resetView, zoom: () => zoom, wait: (ms) => tween(ms, () => {}), hide(k) { if (tokens[k]) tokens[k].hide = true; ask(); } };
   }
   CM.scene = { create };
