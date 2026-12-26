@@ -7,11 +7,11 @@
  */
 (function (root) {
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)");
-  // 배경 그림(없으면 미니어처를 크게 세운 임시 장면), 빛나는 곳의 자리 x · y, 캐릭터가 내려서는 바닥 cx · cy(그림 크기에 대한 비율). 그림을 바꾸면 여기만 맞춤
+  // 배경 그림(없으면 미니어처를 크게 세운 임시 장면), 빛나는 곳의 자리 x · y, 캐릭터가 내려서는 바닥 cx · cy(그림 크기에 대한 비율). whole = 위아래를 자르지 않음(성화와 바닥이 모두 보여야 하는 곳, 모자란 왼쪽은 같은 그림을 늘여 채움). 그림을 바꾸면 여기만 맞춤
   const ART = {
     start: { src: "corners/start/scene.webp", x: .632, y: .49, cx: .865, cy: .85 },
     resort: { src: "corners/resort/scene.webp", x: .1, y: .42, cx: .82, cy: .85 },
-    olympics: { src: "", x: .74, y: .24, cx: .82, cy: .85 },
+    olympics: { src: "corners/olympics/scene.webp", x: .852, y: .17, cx: .655, cy: .935, whole: true },
     airport: { src: "corners/airport/scene.webp", x: .7, y: .6, cx: .8, cy: .85 }
   };
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(""), dot = (cls, n) => many(n, (i) => `<i class="${cls}" style="--x:${(i * 61.8) % 100};--y:${(i * 38.2 + 7) % 100};--z:${.5 + (i * 29) % 10 / 10};--d:${(i * 17) % 20 / 10}s"></i>`);
@@ -26,9 +26,9 @@
 
   async function corner(o) {
     const ST = CM.stage, a = ART[o.id]; if (!a || still.matches || D.hidden) return;
-    const W = innerWidth, H = innerHeight, w = Math.max(W, H * 16 / 9), h = w * 9 / 16, l = (W - w) * .82, t = (H - h) * .5, el = D.createElement("div"); el.className = `cv is-${o.id}${a.src ? "" : " is-temp"}`;
-    el.style.cssText = `--fx:${o.from[0]}px;--fy:${o.from[1]}px;--x:${l + w * a.x}px;--y:${t + h * a.y}px;--w:${w}px;--cx:${l + w * a.cx}px;--cy:${t + h * a.cy}px;--ch:${h * .53}px;--ms:${o.ms * o.rate}ms;--n:${o.en.length}`;
-    el.innerHTML = `<div class="cv__s"><div class="cv__bg">${a.src ? `<img src="${a.src}" alt="" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">` : `<img class="cv__mini" src="${CM.assets.mini(o.id).src}" alt="">`}</div>${FX[o.id]()}<i class="cv__shade"></i>${a.src && o.who ? `<i class="cv__foot"></i><img class="cv__who" src="${o.who}" alt="">` : ""}</div><div class="cv__t"><small>${o.name}</small><b aria-label="${o.en}">${[...o.en].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("")}</b><span>${o.line}</span></div>`;
+    const W = innerWidth, H = innerHeight, w = a.whole ? H * 1.03 * 16 / 9 : Math.max(W, H * 16 / 9), h = w * 9 / 16, l = w < W ? W - w : (W - w) * .82, t = (H - h) * .5, el = D.createElement("div"); el.className = `cv is-${o.id}${a.src ? "" : " is-temp"}`;
+    el.style.cssText = `--fx:${o.from[0]}px;--fy:${o.from[1]}px;--x:${l + w * a.x}px;--y:${t + h * a.y}px;--fx0:${l + w * a.x}px;--fy0:${t + h * a.y}px;--w:${w}px;--cx:${l + w * a.cx}px;--cy:${t + h * a.cy}px;--ch:${h * .53}px;--ms:${o.ms * o.rate}ms;--n:${o.en.length}`;
+    el.innerHTML = `<div class="cv__s"><div class="cv__bg">${a.src ? `${w < W ? `<img src="${a.src}" alt="" style="left:0;top:${t}px;width:${W}px;height:${h}px">` : ""}<img${w < W ? ' class="is-soft"' : ""} src="${a.src}" alt="" style="left:${l}px;top:${t}px;width:${w}px;height:${h}px">` : `<img class="cv__mini" src="${CM.assets.mini(o.id).src}" alt="">`}</div>${FX[o.id]()}<i class="cv__shade"></i>${a.src && o.who ? `<i class="cv__foot"></i><img class="cv__who" src="${o.who}" alt="">` : ""}</div><div class="cv__t"><small>${o.name}</small><b aria-label="${o.en}">${[...o.en].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("")}</b><span>${o.line}</span></div>`;
     await Promise.race([Promise.all([...el.querySelectorAll("img")].map((im) => im.decode().catch(() => {}))), new Promise((k) => setTimeout(k, 500))]);
     D.body.append(el); el.getAnimations({ subtree: true }).forEach((v) => { v.playbackRate = o.rate; });
     const jobs = SND[o.id].map(([ms, k, v]) => setTimeout(() => o.snd(k, v), ms / o.rate));
