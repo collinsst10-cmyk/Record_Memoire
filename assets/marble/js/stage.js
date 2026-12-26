@@ -55,7 +55,8 @@
     cv.classList.add("is-cam"); D.body.classList.add("is-cam"); let last = performance.now();
     const go = (now) => {
       if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.a += (x - c.a) * k; c.b += (y - c.b) * k; c.x += (c.a - c.x) * k; c.y += (c.b - c.y) * k; c.z += (c.to - c.z) * k;
-      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .5 * p; c.ty = (innerHeight * .5 - c.y) * .5 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
+      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .5 * p; c.ty = (innerHeight * .5 - c.y) * .5 * p;
+      const z = c.z - 1, keep = (v, lo, hi) => Math.max(Math.min(lo, 0), Math.min(Math.max(hi, 0), v)); c.tx = keep(c.tx, (c.x - innerWidth) * z, c.x * z); c.ty = keep(c.ty, (c.y - innerHeight) * z, c.y * z); /* 판 그림의 끝이 화면 안으로 들어와 잘려 보이지 않게 */ view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
     }; requestAnimationFrame(go);
   }
   function free(now) { if (!cam) return; cam = null; D.body.classList.remove("is-cam"); cv.classList.remove("is-cam"); if (now) { cv.style.transition = "none"; cv.style.transform = ""; void cv.offsetWidth; cv.style.transition = ""; } else { void cv.offsetWidth; cv.style.transform = ""; } }
