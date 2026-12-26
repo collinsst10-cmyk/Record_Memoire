@@ -2,6 +2,7 @@
 /* 굵기는 하나뿐이라 100~900 으로 적어 가짜 볼드가 덧씌워지지 않게 함 */
 /* 도현의 쉼표는 마침표처럼 보여(1,500 → 1.500) 쉼표만 Bebas Neue 에서 가져옴 */
 @font-face { font-family: "Comma"; src: url("../fonts/bebas-neue.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+2C; }
+@font-face { font-family: "Black Han Sans"; src: url("../fonts/black-han-sans.woff2") format("woff2"); font-display: swap; } /* 큰 알림 글자만. 글자 추리기 scripts/marble/showfont.py */
 @font-face { font-family: "Do Hyeon Latin"; src: url("../fonts/do-hyeon-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Do Hyeon"; src: url("../fonts/do-hyeon.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Bebas Neue"; src: url("../fonts/bebas-neue.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
