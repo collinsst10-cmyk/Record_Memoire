@@ -159,7 +159,7 @@
   // 말 따라가기: 내 차례는 가까이, 상대 · 컴퓨터 차례는 살짝. 설정 「화면 따라가기」에서 내 차례만 · 끄기
   function chase(k) { const own = net.mine == null ? D.players[k].kind !== "com" : net.mine === k; if (pref.cam === "off" || (pref.cam === "mine" && !own)) return; ST.follow(() => scene.tokenCam(k), own ? pref.cine === "short" ? 1.3 : 1.45 : D.players[k].kind === "com" ? 1.26 : 1.18); }
   const act1 = (e) => !!(e && D && !short() && pref.cine !== "off" && D.players[e.p] && D.players[e.p].kind === "com"); // 컴퓨터가 두는 모습(js/comshow.js)을 보여 줄 때
-  const csOpt = { sleep, snd, rate, T: TP, side: (t) => { const v = (scene.tileXY(t)[0] - scene.center()[0]) / scene.unit(); return Math.abs(v) < 1.5 ? 0 : v < 0 ? 1.9 : -1.9; } }, COM = { turn: 1, dice: 1, buy: 1, build: 1, acquire: 1, pass: 1 };
+  const csOpt = { sleep, snd, rate, T: TP, side: (t) => { const a = scene.tileXY(t), c = scene.center(), u = scene.unit(), f = (v, m) => (Math.abs(v) < 1 ? 0 : v < 0 ? m : -m); return [f((a[0] - c[0]) / u, 2.8), f((a[1] - c[1]) / u, 1.3)]; } }, COM = { turn: 1, dice: 1, buy: 1, build: 1, acquire: 1, pass: 1 };
   const STAY = { move: 1, land: 1, trend: 1 }; // 이 일 동안은 다가간 채로. 다른 일이 시작되거나 창 없이 고를 때가 되면 전체 판으로
   async function near(t, text, small, col, act) {
     const [x, y] = scene.tileXY(t), u = scene.unit(); if (short()) { await act(); return sleep(500); }

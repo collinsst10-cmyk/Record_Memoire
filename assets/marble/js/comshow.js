@@ -35,7 +35,7 @@
   async function think(s, e, o) {
     const q = asked(s, e), p = s.players[e.p], id = G.idOf(q.t), T = o.T, img = A.card(id) || A.mini(id).src, other = q.hit === 0 ? 1 : q.hit - 1;
     const box = put("is-com", `<div class="cm">${who(p, e.p, `<span class="cw__d">${[0, 1, 2].map((i) => `<i style="--i:${i}"></i>`).join("")}</span>`)}<div class="ct"><img src="${img}" alt=""><div><small>${esc(G.place(q.t).name)}</small><h3>${q.q}</h3><p>${q.list.map((x) => `<span>${esc(x)}</span>`).join("")}</p></div></div></div>`), b = box.querySelectorAll(".ct span"), look = (i) => b.forEach((x, k) => x.classList.toggle("is-look", k === i));
-    const dx = o.side(q.t); if (dx) box.style.translate = `calc(var(--u) * ${dx}) 0`; // 말이 선 칸을 가리지 않게 반대쪽으로
+    const [dx, dy] = o.side(q.t); box.style.translate = `calc(var(--u) * ${dx}) calc(var(--u) * ${dy})`; // 말이 선 칸을 가리지 않게 반대쪽으로
     await o.sleep(T.comThink * .36); look(other); o.snd("tick", .3); await o.sleep(T.comThink * .34); look(q.hit); o.snd("tick", .3); await o.sleep(T.comThink * .3);
     b[q.hit].classList.add("is-hit"); box.classList.add("is-done"); o.snd("tap", .45); await o.sleep(T.comPick); drop(box);
   }
