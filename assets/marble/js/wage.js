@@ -18,7 +18,7 @@
       c.animate(F, { duration: (UP + FLY) / o.rate, delay: i * gap / o.rate, fill: "both" }).onfinish = () => { c.remove(); land(); if (i % 4 === 2) o.snd("coin", .3, 1 + i * .02); };
     }
     const all = UP + FLY + n * gap; setTimeout(() => box.remove(), all / o.rate + 700);
-    const word = o.big ? CM.pop.shout(`월급 +${o.amt}`, { icon: "coin", sub: o.extra ? `투자자 보너스 +${o.extra} 포함` : `${o.lap}바퀴 완주`, ms: Math.max(1450, all) }) : wait(all * .8); await word; if (!paid) land(); // 눌러서 넘기면 돈은 바로
+    const word = o.big ? CM.pop.shout(`+${o.amt}`, { word: "payday", sub: o.extra ? `투자자 보너스 +${o.extra} 포함` : `${o.lap}바퀴 완주`, ms: Math.max(1450, all) }) : wait(all * .8); await word; if (!paid) land(); // 눌러서 넘기면 돈은 바로
   }
   CM.wage = wage;
 })(globalThis);
