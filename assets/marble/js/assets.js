@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 그림 연결표. 게임 규칙 · 화면 코드는 여기서 돌려주는 주소만 씀 → 그림을 바꿀 때 이 파일만 고침
- * 규격(README.md): 미니어처 640x640 투명 WebP, 바닥 중심이 가로 50% · 세로 82%(최종 도시 그림은 받침 너비 448 · 가운데 (320, 440)) / 카드 그림 800x1200 / 컷신은 소유권 카드 그림을 같이 씀(cine.webp 1600x900 이 있으면 그것 먼저, 영상 없음 — 움직임은 cards.js 의 cine)
+ * 규격(README.md): 미니어처 640x640 투명 WebP, 바닥 중심이 가로 50% · 세로 82%(최종 도시 그림은 받침 너비 448 · 가운데 (320, 440)) / 카드 그림 800x1200
  * 최종 그림이 오면: 같은 자리에 파일을 넣고 READY 에 id 를 적음(카드 · 시네마틱은 READY 에 있을 때만 불러옴)
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
@@ -41,7 +41,6 @@
     mini(id) { const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
-    cine(id) { const v = dir(id) + "/cine"; return over[v] || READY.has(v) ? { src: url(v, v + ".webp") } : X.card(id) ? { src: X.card(id), tall: true } : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
     piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${seat}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
