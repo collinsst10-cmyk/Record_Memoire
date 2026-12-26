@@ -67,6 +67,8 @@
 #mid .gg__bar i::after { content: ""; position: absolute; left: -2.6em; top: -.09em; width: 5.2em; height: .18em; border-radius: 1em; background: linear-gradient(90deg, #fff0, #fff, #fff0); box-shadow: 0 0 .5em #fff3b0; }
 #mid .gg.is-hold .gg__bar i { opacity: 1; }
 #mid .gg .roll { position: relative; width: 8.1em; height: 4.67em; padding: 0; border: 0; border-radius: 2.335em; outline: 0; background: none; box-shadow: none; overflow: visible; } /* 사용자가 만든 주사위 단추 그림(900x557, 단추는 810x467 알약 모양) */
+#mid .gg::before { content: ""; position: absolute; z-index: -1; left: calc(50% - 4.3em); bottom: -.3em; width: 8.6em; height: 4.9em; border-radius: 2.5em; border: 1.5px solid #fff; opacity: 0; pointer-events: none; animation: gg-sea 4.2s ease-out infinite; } @keyframes gg-sea { 0% { transform: scale(1); opacity: 0; } 14% { opacity: .5; } 100% { transform: scale(1.13, 1.2); opacity: 0; } } /* 바다에 놓인 단추 둘레의 잔물결(카드 더미 · 시계는 scene.js 의 ripple) */
+@media (prefers-reduced-motion: reduce) { #mid .gg::before { animation: none; } }
 #mid .gg .roll svg { display: none; }
 #mid .gg .roll::before { content: ""; rotate: none; border-radius: 0; box-shadow: none; position: absolute; left: -.45em; top: -.45em; width: 9em; height: 5.57em; background: url(../ui/dice-button.webp?v=1) center / 100% 100% no-repeat; filter: drop-shadow(0 .3em .25em #06122a8c); transition: filter .12s; }
 #mid .gg .roll::after { content: ""; position: absolute; inset: -.1em; border-radius: 2.5em; box-shadow: 0 0 0 .1em #fff6c0, 0 0 1.2em .25em #ffd54acc; opacity: 0; transition: opacity .12s; pointer-events: none; }

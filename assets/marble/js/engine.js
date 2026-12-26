@@ -118,7 +118,7 @@
     if (opt.team && ps.length !== 4) bad("2:2 팀전은 4명이 필요해요.");
     const mode = opt.mode in E.modes ? opt.mode : E.mode, com = (p) => (p.kind === "com" ? { kind: "com", level: p.level === "smart" ? "smart" : "normal" } : { kind: "human" }); // 컴퓨터의 성향은 상태에 넣지 않음(모두가 보는 값)
     const s = {
-      v: 5, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
+      v: 6, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
       opt: { mode, team: !!opt.team, timer: !!opt.timer },
       players: ps.map((p, i) => Object.assign({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: purse(ps.length).startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, card: null, away: 0, char: CH.has(p.char) ? p.char : null }, opt.team ? { aids: E.team.aidUses } : {}, com(p))),
       own: {}, visits: {}, x2: {}, hot: HOT.open(CITIES, rnd), oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
