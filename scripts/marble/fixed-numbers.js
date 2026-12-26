@@ -1,0 +1,11 @@
+// CREW MARBLE 규칙 시험용 고정 숫자. 밸런스 숫자(economy.js)를 바꿔도 규칙 시험의 계산 예가 흔들리지 않게 함
+// const real = require("./marble/fixed-numbers.js")(E) → 고정 숫자로 바꾸고, real() 을 부르면 게임의 실제 숫자로 되돌림
+const CITY = {
+  shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200, tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300,
+  prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420, paris: 460, london: 490, lucerne: 520, santorini: 560, "new-york": 600,
+};
+module.exports = (E) => {
+  const names = ["startCash", "salary", "pair", "build", "toll", "unlockLap", "price", "acquire"], keep = {}; names.forEach((k) => { keep[k] = E[k]; });
+  Object.assign(E, { startCash: 1500, salary: [300, 400, 600, 800, 1000], pair: null, build: [0, .5, 1, 2, 3], toll: [.2, .5, 1, 2, 3.5], unlockLap: [1, 1, 2, 3, 4], price: Object.assign({}, E.price, CITY), acquire: Object.assign({}, E.acquire, { rate: 1.5 }) });
+  return () => Object.assign(E, keep);
+};

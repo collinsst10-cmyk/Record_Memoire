@@ -8,30 +8,34 @@
     // 표시: [확정] 사용자 결정 · [초기값] 시험 뒤 사용자 승인으로만 바꿈 · [미정] 판이 돌아가게 넣어 둔 임시 처리(docs/marble/RULES.md)
     // ── [확정] 2026-12-25 통합 지시서 ──
     // 바퀴차(시작 = 1)마다 다른 값: at(목록, 바퀴차). 목록 끝 값이 상한
-    salary: [300, 400, 600, 800, 1000], // START 통과 · 도착 월급
-    salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴 = 300) | after: 새로 들어서는 바퀴의 월급(첫 월급 400)
+    salary: [400, 600, 800, 900, 1000], // [2026-12-26 전반 조정, 그 전 300·400·600·800·1000] START 통과 · 도착 월급
+    salaryAt: "before",                // [확정 2026-12-26] before: 방금 마친 바퀴의 월급(첫 도착 = 1바퀴의 월급) | after: 새로 들어서는 바퀴의 월급
     resortFee: [100, 150, 200, 300, 400], // [확정 2026-12-26] 「너무 싸다 탈출하는게」 → 카드에서 고른 금액(그 전 40·80·160·240·240)
     airFare: [20, 30, 40, 50, 50],
     at: (list, lap) => list[Math.min(Math.max(lap, 1), list.length) - 1],
-    startCash: 1500,                   // 초기 자금(3 · 4명, 팀전)
-    pair: { startCash: 2000, salary: [500, 600, 800, 1000, 1200] }, // [확정 2026-12-26] 1:1(두 명으로 시작한 경기)에서만: 「1:1에서 돈이 너무 없다」 → 초기 자금 +500 · 월급 바퀴마다 +200
+    startCash: 2000,                   // 초기 자금(3 · 4명, 팀전). 그 전 1500
+    // 1:1(두 명으로 시작한 경기)에서만 쓰는 숫자 — 여기 없는 것은 위아래의 공통 숫자(사용자 2026-12-27 「1:1일때랑 여러명일때랑 규칙을 다르게」)
+    //   돈은 넉넉하게: 사용자 「1:1 에서는 부동산을 많이 사는 재미」 「너무 고민하게는 하지마 충분히 살 수 있어야해」 2026-12-27
+    //   toll: 상대가 한 명뿐이라 통행료가 한 사람에게 몰리므로 완만하게 · acquireRate(인수 배율)도 넣을 수 있음
+    pair: { startCash: 3000, salary: [1000, 1200, 1200, 1200, 1200], toll: [.2, .4, .8, 1.6, 3.2] },
     levels: ["토지", "에어비앤비", "부티크 호텔", "그랜드 호텔", "랜드마크"],
     levelsEn: ["LAND", "AIRBNB", "BOUTIQUE HOTEL", "GRAND HOTEL", "LANDMARK"],
-    unlockLap: [1, 1, 2, 3, 4],        // 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
+    unlockLap: [1, 1, 1, 2, 3],        // [확정 2026-12-26] 시작부터 부티크 호텔까지, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크. 단계마다 풀리는 바퀴차(사람마다 따로 · 시작 = 1바퀴차) · 아래 단계를 건너뛰어도 됨 · 올릴 때는 차액만
 
     // ── [초기값] ──
     rounding: "round",                 // [미정] 소수점: round 반올림 | floor 내림 | ceil 올림 — 모든 금액이 이 한 곳을 따름
     price: {
-      shanghai: 100, taipei: 120, osaka: 140, kyoto: 160, singapore: 200,
-      tokyo: 220, istanbul: 240, athens: 260, dubai: 280, sydney: 300,
-      prague: 320, vienna: 340, berlin: 360, rome: 380, barcelona: 400, amsterdam: 420,
-      paris: 460, london: 490, lucerne: 520, santorini: 560, "new-york": 600,
+      // 도시는 2026-12-26 「도시 사는게 너무 비싸던데」 → 약 20% 낮춤(그 전 상하이 100 ~ 뉴욕 600)
+      shanghai: 80, taipei: 100, osaka: 110, kyoto: 130, singapore: 160,
+      tokyo: 180, istanbul: 190, athens: 210, dubai: 220, sydney: 240,
+      prague: 260, vienna: 270, berlin: 290, rome: 300, barcelona: 320, amsterdam: 340,
+      paris: 370, london: 390, lucerne: 420, santorini: 450, "new-york": 480,
       uyuni: 250, "grand-canyon": 350, jungfrau: 450, lofoten: 550,
       ryokan: 300, "universal-studios": 400, disneyland: 600,
     },
-    build: [0, .5, 1, 2, 3],           // 누적 건설비 = 토지 가격 × 배율
+    build: [0, .4, .8, 1.5, 2.5],           // 누적 건설비 = 토지 가격 × 배율
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = 토지 가격 × 배율
-    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
+    acquire: { enabled: true, rate: 1.2, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 120%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
     // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
     //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. swap: 도시 교환 뒤 취득원가 — land 땅을 따라감(사용자 확정 2026-12-26) | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
     basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },

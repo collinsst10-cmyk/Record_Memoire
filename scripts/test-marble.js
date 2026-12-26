@@ -1,7 +1,7 @@
 // CREW MARBLE 배치 · 규칙 시험 — node scripts/test-marble.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), C = require(D + "chance.js"), G = require(D + "engine.js"), DI = require(D + "dice.js"), BOT = require(D + "bot.js"), W = require(D + "com.js"); BOT.strict = true;
-const PAIR = E.pair; E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
+const real = require("./marble/fixed-numbers.js")(E); // 규칙 시험은 고정 숫자로 — 게임의 실제 숫자는 아래 real() 뒤에서
 let n = 0; const ok = (name, f) => { f(); n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }; // 주사위 눈을 정해 둠
 const NOW = 1000;
@@ -154,6 +154,11 @@ ok("차례 아닌 사람 · 시간 전 자동 진행 · 같은 수 두 번은 �
   const t = G.apply(s, 1, { k: "timeout" }, { rnd: G.rng(1), now: NOW + 61000 }); A.equal(t.players[0].away, 1);
   s = at(s, "paris"); const b = go(s, { k: "buy", lv: 0 }); A.throws(() => G.apply(b, 0, { k: "buy", lv: 0 }, { rnd: G.rng(1), now: NOW }));
 });
+real();
+ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커지고, 통행료는 들인 돈을 넘지 않음", () => {
+  const up = (a) => a.every((v, k) => !k || v >= a[k - 1]); [E.salary, E.pair.salary, E.toll, E.pair.toll, E.build].forEach((a) => A.ok(up(a)));
+  E.toll.forEach((v, k) => A.ok(v <= 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
+});
 ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", () => {
   for (let seed = 1; seed <= 12; seed++) {
     const r = G.rng(seed); let s = G.create({ players: [{}, {}, {}].slice(0, 2 + (seed % 2)), mode: "STANDARD" }, r, 0), k = 0;
@@ -167,13 +172,21 @@ ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", ()
     }
   }
 });
-ok("1:1 은 시작 2,000 · 월급 +200, 세 명부터와 두 명만 남은 경기는 그대로", () => {
-  E.pair = PAIR;
-  try {
-    let s = game(); A.deepEqual(s.players.map((p) => p.cash), [2000, 2000]); A.deepEqual([0, 1, 2, 3, 4, 7].map((l) => G.salaryOf(s, 0, l + 2).base), [500, 600, 800, 1000, 1200, 1200]);
-    s = at(s, "start"); A.equal(s.players[0].cash, 2500);
-    s = game(3); A.equal(s.players[0].cash, 1500); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, 300);
-    A.equal(game(4, { team: true }).players[0].cash, 1500);
-  } finally { E.pair = null; }
+ok("1:1 은 pair 의 시작 돈 · 월급, 세 명부터와 두 명만 남은 경기는 공통 숫자", () => {
+  const pr = E.pair;
+  let s = game(); A.deepEqual(s.players.map((p) => p.cash), [pr.startCash, pr.startCash]); A.deepEqual([0, 1, 2, 3, 4, 7].map((l) => G.salaryOf(s, 0, l + 2).base), pr.salary.concat(pr.salary[4]));
+  s = at(s, "start"); A.equal(s.players[0].cash, pr.startCash + pr.salary[0]);
+  s = game(3); A.equal(s.players[0].cash, E.startCash); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, E.salary[0]);
+  A.equal(game(4, { team: true }).players[0].cash, E.startCash);
+});
+ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
+  const i = B.at.paris, base = E.price.paris, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
+  A.equal(put4(game()), Math.round(base * E.pair.toll[4])); A.equal(put4(game(3)), Math.round(base * E.toll[4]));
+  const two = game(), three = game(3); [two, three].forEach((s) => put(s, 1, "paris", 1)); const same = G.acquireCost(three, i); A.equal(G.acquireCost(two, i), same);
+  E.pair.acquireRate = 2; try { A.equal(G.acquireCost(two, i), G.invested(i, 1) * 2); A.equal(G.acquireCost(three, i), same); } finally { delete E.pair.acquireRate; }
+});
+ok("건물 해금: 시작부터 부티크 호텔, 한 바퀴 뒤 그랜드 호텔, 두 바퀴 뒤 랜드마크", () => {
+  const top = (laps) => { const s = game(); s.players[0].cash = 1e5; s.players[0].laps = laps; return Math.max(...at(s, "paris").pend.lv.map((x) => x.lv)); };
+  A.deepEqual([0, 1, 2, 3].map(top), [2, 3, 4, 4]);
 });
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);

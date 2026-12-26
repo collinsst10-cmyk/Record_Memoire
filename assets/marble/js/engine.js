@@ -58,7 +58,7 @@
     }
     if (type === "premium") { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return won(E.premium.toll[idOf(i)] * g[premiumStage(s, i)]); }
     if (type !== "city") return 0;
-    return won(won(price(i) * E.toll[L]) * stack(effects(s, i).map((x) => x.rate)));
+    return won(won(price(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)));
   }
   // 도시에 걸린 통행료 효과(계산과 화면의 상세 안내가 같은 목록을 씀)
   function effects(s, i) {
@@ -82,12 +82,13 @@
   const lapOf = (s, seat) => s.players[seat].laps + 1;                      // 바퀴차(시작 = 1)
   const taxOf = (s, seat) => Math.min(s.players[seat].cash, won(s.players[seat].cash * E.tax.rate));
   const resortFee = (s, seat) => E.at(E.resortFee, lapOf(s, seat)), airFare = (s, seat) => E.at(E.airFare, lapOf(s, seat));
-  const acquireCost = (s, i) => won(valueOf(s, i, "acquire") * E.acquire.rate);
+  const acquireCost = (s, i) => won(valueOf(s, i, "acquire") * (purse(s.players.length).acquireRate || E.acquire.rate));
   // 캐릭터 능력(characters.js). 값은 캐릭터 id 와 바퀴차로만 계산
   const perk = (s, seat, kind) => CH.rate(s.players[seat].char, lapOf(s, seat), kind);
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control")).toFixed(4);
   // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
+  const rule = (s, k) => purse(s.players.length)[k] || E[k];               // 1:1 에 따로 정한 숫자가 있으면 그것, 없으면 공통
   const purse = (n) => (n === 2 && E.pair) || E; // 시작한 사람 수로 정함(중간에 파산해 두 명이 남아도 그대로) · pair 가 없는 예전 규칙 버전도 됨
   function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(purse(s.players.length).salary, row); return { base, extra: won(base * CH.rate(s.players[seat].char, row, "salary")) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 할인하지 않음

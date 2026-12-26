@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (「배포」 확인) | claude/project-thread-pzmpo7 | **v8.0.5** CREW MARBLE 밸런스 전반 조정: `economy.js` 시작 돈 · 월급 · 땅값 · 건설비 · 통행료 · 인수 · 해금, 1:1 숫자는 `pair` 로 따로(`engine.js` 의 `rule`), 규칙 시험은 `scripts/marble/fixed-numbers.js` 고정 숫자로 | 8981287 | `economy.js` · 버전 줄 | 결과 표 `docs/marble/RULES.md` 「자동 대전 7」. 실제 두 사람 플레이 확인은 사용자 |
 | Claude | 병합 · 배포 (PR #339, 사용자 2026-12-26 「배포해」) | claude/marble-pass-tiles | **v8.0.4** CREW MARBLE 비행기 · 찬스카드 이동 때 말이 칸을 지나감: `scene.js`(fly · lapWay · over) · `app.js`(jump · fly) · `tempo.js` | 8d0537a | `scene.js` · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-pass-tiles.md |
 | Claude | PR 대기 (「배포」 확인) | claude/marble-build-drop-1798248968 | CREW MARBLE 건물(기존 그림 그대로): 칸마다 정해진 자리 · 하나씩 떨어져 박힘 (v8.0.3) | 533be8b | `assets/marble/js/scene.js` · `assets.js` · `app.js`(raise) | 실제 휴대폰 확인은 준호 |
 | Claude | 병합 · 배포 (PR #336, 사용자 2026-12-26 「334, 336 배포」) | claude/marble-walk-1798248644 | **v8.0.2** CREW MARBLE 말 걷기를 자연스럽게: `scene.js` 의 hop · run 을 `walk` 하나로(칸마다 멈춤 없음 · 곧은 길 · 몸을 돌려 방향 바꾸기). 규칙 그대로 | main | `scene.js` 말 부분 · 버전 줄 | 실제 휴대폰 확인 안 함 |

@@ -1,7 +1,7 @@
 // CREW MARBLE 찬스카드 시험 — node scripts/test-marble-chance.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), C = require(D + "chance.js"), G = require(D + "engine.js");
-require(D + "economy.js").pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
+require("./marble/fixed-numbers.js")(require(D + "economy.js")); // 규칙 시험은 고정 숫자로(실제 숫자는 test-marble.js 에서 따로)
 let n = 0; const ok = (name, f) => { try { f(); } catch (e) { console.error("실패: " + name); throw e; } n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }, NOW = 1000;
 const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; s.hot = { t: [], next: 1e9 }; return s; };
