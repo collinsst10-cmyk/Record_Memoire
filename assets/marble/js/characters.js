@@ -11,7 +11,7 @@
     architect: { name: "건축가", en: "ARCHITECT", field: "도시 개발", ability: "건설비 할인", kind: "build", grow: E.grow.architect, color: "#E8874E", text: "건물을 싸게 올려 통행료를 빨리 키워요." },
     investor: { name: "투자자", en: "INVESTOR", field: "현금 관리", ability: "월급 증가", kind: "salary", grow: E.grow.investor, color: "#8A4F86", text: "월급을 더 받아 넉넉한 현금으로 버텨요." },
     traveler: { name: "여행가", en: "TRAVELER", field: "관광지 투자", ability: "관광지 할인", kind: "sight", grow: E.grow.traveler, color: "#1F9C93", text: "관광지를 싸게 사서 네 곳 독점을 노려요." },
-    strategist: { name: "전략가", en: "STRATEGIST", field: "주사위 컨트롤", ability: "목표 보정", kind: "control", grow: E.grow.strategist, point: true, color: "#4E56B0", text: "원하는 숫자를 더 잘 맞혀 골라서 도착해요." },
+    strategist: { name: "전략가", en: "STRATEGIST", field: "주사위 컨트롤", ability: "원하는 숫자 확률", kind: "control", grow: E.grow.strategist, point: true, color: "#4E56B0", text: "원하는 숫자를 더 잘 맞혀 골라서 도착해요." },
   };
   const RULE = {
     dup: true, // [확정] 한 판에서 같은 캐릭터를 여러 명이 고를 수 있음
