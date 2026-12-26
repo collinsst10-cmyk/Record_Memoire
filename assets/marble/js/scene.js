@@ -93,14 +93,29 @@
     let bare = -1; // 쾅 떨어지는 동안(js/slam.js) 비워 둘 칸
     const shown = (t) => { if (bare === t.i) return false; if (P.get(t.id).type === "chance") return false; if (POPUP[P.get(t.id).type]) return here(t); if (!P.buyable(t.id)) return true; const o = view && view.own[t.i]; return !!o && (P.get(t.id).type !== "city" || o.lv === 4); };
     // 산 칸의 마당: 칸 가장자리는 주인 색, 그 안에 가는 돌 테두리를 두르고 땅을 앉힘. 토지 · 작은 건물 · 랜드마크가 모두 같은 자리 · 같은 모서리를 씀
-    function yard(q, t, lawn) {
+    function yard(q, t, lawn, rim = "#f3ead6") {
       const w = (t.corner ? CW : PLOT.w) * 100, h = (t.corner ? CW : PLOT.d) * 100, c = t.corner ? 0 : DEEP / 2 - .035 - PLOT.inset - PLOT.d / 2;
       plane(q, t, 0, c, (q) => {
         const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -h / 2 - g, w + g * 2, h + g * 2, r); };
-        q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill();
+        q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = rim; box(2.2, 9); q.fill();
         if (lawn && img.lawn) { q.save(); box(0, 7); q.clip(); q.drawImage(img.lawn, -w / 2, -h / 2, w, h); q.restore(); }
       });
     }
+    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 바닥 전체가 물들고 무늬가 새겨짐 + 이름 띠에 금줄. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
+    const SIGHT = { nature: ["#8fdccb", "#d9f5ec", "#12776f"], premium: ["#c9b3f0", "#efe6fd", "#5b3a99"] };
+    function sight(q, t, type, owned) {
+      const [c0, c1, line] = SIGHT[type], w = (t.w - .07) * 100, b = BAND * 100, h = (DEEP - .07) * 100 - b;
+      if (!owned) plane(q, t, 0, BAND / 2, (q) => {
+        q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); const g = q.createRadialGradient(0, 0, 10, 0, 0, h * .62); g.addColorStop(0, c1); g.addColorStop(1, c0);
+        q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = g; q.fillRect(-w / 2, -h / 2, w, h); q.restore();
+        q.strokeStyle = "#d9a53a"; q.lineWidth = 2.8; q.beginPath(); q.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 6); q.stroke(); q.fillStyle = line; q.globalAlpha = .8; MARKS[type](q);
+      });
+      plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
+    }
+    const MARKS = {
+      nature(q) { q.beginPath(); q.moveTo(-32, 20); q.lineTo(-9, -20); q.lineTo(4, 2); q.lineTo(13, -10); q.lineTo(32, 20); q.closePath(); q.fill(); q.fillStyle = "#fff"; q.globalAlpha = .95; q.beginPath(); q.moveTo(-9, -20); q.lineTo(-17, -6); q.lineTo(-11, -9); q.lineTo(-7, -4); q.lineTo(-2, -8); q.closePath(); q.fill(); },
+      premium(q) { q.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 12 : 28; q.lineTo(Math.cos(a) * r, Math.sin(a) * r); } q.closePath(); q.fill(); },
+    };
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
@@ -118,19 +133,20 @@
           paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0, SIGHT[p.type] ? "#e8b84a" : "#f3ead6"); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); if (SIGHT[p.type]) sight(q, t, p.type, !!o); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t) || bare === t.i) return; if (o.lv) for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
       if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
     }
-    /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 나란히 섬(앞에서 뒤로 에어비앤비 · 부티크 · 그랜드 — 뒤가 높아 서로 가리지 않음).
+    /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 삼각형으로 섬(앞줄에 에어비앤비 · 부티크 나란히, 뒤 가운데에 그랜드 — 세로 한 줄로 되돌리지 말 것, 사용자 「세로로 표현하는 방법 밖에 없나」).
        4 = 랜드마크: 작은 건물이 사라지고(raze) 도시 미니어처가 등장. 단계를 건너뛰어 지어도 그 단계까지 모두 섬 */
-    const SMALL = [[0, -.1, .98], [0, .31, .98], [0, .71, 1.06]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
+    const SMALL = [[-.2, -.08, .88], [.22, .06, .88], [0, .56, 1.2]], had = {}, grow = {}, razing = {}; // SMALL = [칸 방향, 안쪽 방향, 그림 한 변], had = 지금 서 있는 수, grow = 이 수부터 새로 내려옴
     function smalls(q, t, o, n, now) {
       const t0 = pulse[t.i], rz = razing[t.i];
-      for (let k = n - 1; k >= 0; k--) { const [al, aw, sp] = SMALL[k], w = sway(t.i, now - k * 45); let z = 0, sx = 1 - w * .5, sy = 1 + w;
+      for (const k of SMALL.map((v, k) => [pt(...at(t, v[0], v[1]))[1], k]).slice(0, n).sort((a, b) => a[0] - b[0]).map((v) => v[1])) { // 화면 뒤쪽부터
+        const [al, aw, sp] = SMALL[k], w = sway(t.i, now - k * 45); let z = 0, sx = 1 - w * .5, sy = 1 + w;
         if (rz) { const u = Math.min(1, Math.max(0, (now - rz.t0 - (n - 1 - k) * rz.gap) / rz.ms)); if (u >= 1) continue; sx = 1 + .25 * Math.sin(u * Math.PI) - u * u; sy = 1 + .2 * Math.sin(u * Math.PI) - u * u; }
         else if (t0 && k >= (grow[t.i] || 0)) { const u = (now - t0 - (k - (grow[t.i] || 0)) * 150) / 380; if (u < 0) continue; if (u < 1) z = 1.5 * (1 - u * u); else if (u < 1.6) { const v = (u - 1) / .6; sy = 1 - .22 * Math.sin(v * Math.PI) * (1 - v); sx = 1 + .14 * Math.sin(v * Math.PI) * (1 - v); } }
         stand(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, { z, sx, sy, anchor: A.BUILD_ANCHOR }); }
@@ -151,18 +167,12 @@
     const NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
-    // 모서리 칸 이름: 칸 아래쪽 꼭짓점 가까이에 정면을 보는 작은 명패(남색 + 얇은 금색 선, 네 칸 모두 같은 크기). 말 · 미니어처 위에 그림
-    const SIGN = { start: 1, airport: 1, resort: 1, olympics: 1 }; // 그림 안에 간판이 있어 명패를 그리지 않는 칸
-    function plaques(q, only) {
-      T.forEach((t) => { if (!t.corner || SIGN[t.id] || (only && !only(t))) return; const s = NAME[t.id] || P.get(t.id).name, [x, y0] = pt(t.c[0], t.c[1]), y = y0 + U * .36 - rise0(t.i), w = U * 1.5, h = U * .42, gr = q.createLinearGradient(0, y - h / 2, 0, y + h / 2);
-        gr.addColorStop(0, "#234a80"); gr.addColorStop(1, "#0f2546"); q.save(); q.shadowColor = "rgba(10,28,58,.45)"; q.shadowBlur = U * .12; q.shadowOffsetX = U * .03; q.shadowOffsetY = U * .06; q.fillStyle = gr; pill(q, x, y, w, h); q.fill(); q.restore();
-        q.strokeStyle = "#d9b15a"; q.lineWidth = Math.max(1, U * .028); pill(q, x, y, w, h); q.stroke(); q.fillStyle = "#fff8e8"; q.font = font(U * .27, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillText(s, x, y + U * .015, w - U * .3); });
-    }
+    // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
     function label(q, t) {
       const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name, n = [...s].length;
-        if (t.corner) return; // 모서리 네 칸은 비스듬한 띠 대신 똑바로 선 명패(plaques) — 사용자 「글자 부분 너무 어색」 2026-12-26
+        if (t.corner) return; // 이름은 그림 안 간판
         else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
@@ -388,7 +398,7 @@
     }
     let keep = false; // 바닥은 그대로 두고 다음 장면만 바로 이어 그림
     function spotlight(q, now, minis, on) {
-      const raw = (t) => lifts[t.i] || 0; minis.filter((t) => !on.has(t.i)).forEach((t) => drawMini(q, t, now)); stamp(tags, 0); plaques(q, (t) => !on.has(t.i));
+      const raw = (t) => lifts[t.i] || 0; minis.filter((t) => !on.has(t.i)).forEach((t) => drawMini(q, t, now)); stamp(tags, 0);
       q.save(); q.globalAlpha = .52 * veil; q.fillStyle = "#071430"; const hole = new Path2D(); hole.rect(-9, -9, W + 18, HH + 18); on.forEach((i) => outline(hole, T[i])); q.fill(hole, "evenodd"); q.restore();
       const flat = minis.filter((t) => on.has(t.i) && !raw(t)), high = minis.filter((t) => on.has(t.i) && raw(t)); flat.forEach((t) => drawMini(q, t, now));
       q.save(); const names = new Path2D(); flat.forEach((t) => outline(names, t)); q.clip(names); stamp(tags, 0); q.restore();
@@ -453,7 +463,7 @@
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g);
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
-      if (!on) clouds(g, now); plaques(g, on ? (t) => on.has(t.i) : null);
+      if (!on) clouds(g, now);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet) drawJet(g);
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
