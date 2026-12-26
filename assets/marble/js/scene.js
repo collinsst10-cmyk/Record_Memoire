@@ -31,7 +31,7 @@
     async function prepare(step) {
       const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, lawn: A.lawn, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, lawn: A.lawn, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, "s:nature": A.natureTile, "s:premium": A.themeTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
@@ -101,25 +101,18 @@
         if (lawn && img.lawn) { q.save(); box(0, 7); q.clip(); q.drawImage(img.lawn, -w / 2, -h / 2, w, h); q.restore(); }
       });
     }
-    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 바닥 전체가 물들고 무늬가 새겨짐 + 남색 이름 띠에 금줄 · 금색 글자. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
+    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 에나멜 바닥 그림 + 남색 이름 띠에 금줄 · 금색 글자. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
     // 이름 띠: 곱하기로 물들이면 도자기 빛에 색이 탁해져 서로 비슷해 보임 → 색을 그대로 덮고 위쪽에 옅은 빛만
     function band(q, t, col) {
       const w = (t.w - .07) * 100, b = BAND * 100; plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = col; q.beginPath(); q.roundRect(-w / 2, -b / 2, w, b, 4); q.fill(); const g = q.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.1)"); q.fillStyle = g; q.fill(); });
     }
-    const SIGHT = { nature: ["#8fdccb", "#d9f5ec", "#12776f"], premium: ["#c9b3f0", "#efe6fd", "#5b3a99"] };
+    const SIGHT = { nature: 1, premium: 1 };
     function sight(q, t, type, owned) {
-      const [c0, c1, line] = SIGHT[type], w = (t.w - .07) * 100, b = BAND * 100, h = (DEEP - .07) * 100 - b;
-      if (!owned) plane(q, t, 0, BAND / 2, (q) => {
-        q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); const g = q.createRadialGradient(0, 0, 10, 0, 0, h * .62); g.addColorStop(0, c1); g.addColorStop(1, c0);
-        q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = g; q.fillRect(-w / 2, -h / 2, w, h); q.restore();
-        q.strokeStyle = "#d9a53a"; q.lineWidth = 2.8; q.beginPath(); q.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 6); q.stroke(); q.fillStyle = line; q.globalAlpha = .8; MARKS[type](q);
-      });
-      band(q, t, "#10264d"); plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
+      if (!owned && img["s:" + type]) floor(q, t, img["s:" + type]); // 산 · 입장권 에나멜 바닥(사용자 제작, board/nature-tile · theme-tile.webp)
+      const w = (t.w - .07) * 100, b = BAND * 100; band(q, t, "#10264d"); plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
     }
-    const MARKS = {
-      nature(q) { q.beginPath(); q.moveTo(-32, 20); q.lineTo(-9, -20); q.lineTo(4, 2); q.lineTo(13, -10); q.lineTo(32, 20); q.closePath(); q.fill(); q.fillStyle = "#fff"; q.globalAlpha = .95; q.beginPath(); q.moveTo(-9, -20); q.lineTo(-17, -6); q.lineTo(-11, -9); q.lineTo(-7, -4); q.lineTo(-2, -8); q.closePath(); q.fill(); },
-      premium(q) { q.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 12 : 28; q.lineTo(Math.cos(a) * r, Math.sin(a) * r); } q.closePath(); q.fill(); },
-    };
+    // 이름 띠를 뺀 바닥에 그림을 깖
+    function floor(q, t, art) { plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); }
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
@@ -134,7 +127,7 @@
         if (t.corner) return yard(q, t);
         if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
         const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
-          band(q, t, "#3b424f"); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
+          band(q, t, "#3b424f"); floor(q, t, art); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
         else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0, SIGHT[p.type] ? "#e8b84a" : "#f3ead6"); } if (SIGHT[p.type]) sight(q, t, p.type, !!o); else { if (!o) paint(-e + BAND, e, mix(grp.color, "#ffffff", .62), mix(grp.color, "#ffffff", .86)); band(q, t, grp.color); } }
