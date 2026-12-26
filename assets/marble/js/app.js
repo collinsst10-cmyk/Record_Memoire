@@ -100,7 +100,7 @@
       const list = G.groupTiles(e.g), g = P.GROUPS[e.g], p = D.players[e.p]; scene.redraw(D); scene.glow(list.map((x) => x.i)); snd("mono", .6); note(e.p, `${g.name} 컬러 독점`);
       if (short()) return shout("컬러 독점!", { icon: "star", sub: `${esc(g.name)} · 통행료 ×${E.monopoly.rate}`, color: g.color, ms: 900 });
       if (S.win && S.win.why === "color") return sleep(600); // 바로 이기는 독점은 승리 장면에서 한 번만
-      await sleep(420); await ST.big({ kind: "mono", color: g.color, small: `${esc(name(e.p))} · ${esc(g.name)} 그룹`, title: "컬러 독점!", line: `통행료 ×${E.monopoly.rate}`, who: p.char && A.pose(p.char, "joy"), ms: 2600 / pref.speed, cards: list.map((t) => ({ src: A.card(t.id) || A.mini(t.id).src, mini: !A.card(t.id), name: esc(pname(t.i)) })) });
+      await sleep(420); await CM.moment({ kind: "mono", color: g.color, small: `${esc(name(e.p))} · ${esc(g.name)} 그룹`, title: "컬러 독점!", line: `통행료 ×${E.monopoly.rate}`, who: A.pose(p.char || "architect", "joy"), ms: TP.scene.mono * cutK(), snd, cards: list.map((t) => ({ src: A.card(t.id) || A.mini(t.id).src, mini: !A.card(t.id), name: esc(pname(t.i)) })) });
     },
     async friend(e) { stamp(e.p, "팀이라 무료!", "star", "green"); await sleep(600); },
     async visit(e) { D.visits[e.t] = e.c; scene.redraw(D); const [x, y] = scene.tileXY(e.t); scene.float(x, y - scene.unit(), "다음 통행료 " + M(G.toll(D, e.t)), "#b5472d", 200); },
@@ -136,7 +136,7 @@
     async bankrupt(e) { // 크게: 캐릭터가 빛을 잃고, 판에서는 땅이 하나씩 사라짐
       const p = D.players[e.p], quit = e.why === "quit", list = G.tilesOf(D, e.p); snd("lose", .5); note(e.p, quit ? "여행을 마침" : "파산");
       if (quit || short()) await shout(quit ? "여행 종료" : "파산!", { icon: quit ? "flag" : "empty", sub: esc(name(e.p)), tone: quit ? "blue" : "red", ms: 1300 });
-      else await ST.big({ kind: "broke", color: "#5d6472", small: esc(name(e.p)), title: "파산", line: e.to != null && e.amt ? `남은 ${M(e.amt)}은 ${esc(name(e.to))}에게` : "", who: p.char && A.pose(p.char, "sad"), pose: A.POSES.sad.includes(p.char), ms: 2400 / pref.speed });
+      else await CM.moment({ kind: "broke", color: "#5d6472", small: esc(name(e.p)), title: "파산", line: e.to != null && e.amt ? `남은 ${M(e.amt)}은 ${esc(name(e.to))}에게` : "", who: A.pose(p.char || "architect", "sad"), ms: TP.scene.broke * cutK(), snd });
       list.forEach((i) => { delete D.own[i]; const [x, y] = scene.tileXY(i); scene.puff(x, y, "#fff", 6, 1.2); }); p.cash = 0; p.alive = false; if (e.to != null && e.amt) cash(e.to, e.amt); scene.hide(e.p); scene.redraw(D); drawPlates(); await sleep(420);
     },
     async quit() {}, async auto(e) { const com = S.players[e.p].away > 1; note(e.p, com ? "컴퓨터 대행 중" : "시간 초과 · 자동 진행"); if (!com) stamp(e.p, "시간 초과!", "clock", "red"); }, async pass(e) { if (e.what === "olympics") note(e.p, "올림픽을 열지 않음"); },
@@ -148,7 +148,7 @@
     async win(e) { // 이긴 땅이 빛난 뒤 구름을 지나 승리 화면으로(ending)
       scene.clearDice(); scene.focus(null); const w = S.win; if (!w || short() || e.why === "bankrupt") return;
       const mineT = G.TILES.filter((t) => D.own[t.i] && w.seats.includes(D.own[t.i].o)), pick = { color: (t) => G.monopoly(D, t.i), tour: (t) => G.place(t.i).type === "nature", line: (t) => G.TILES.filter((x) => x.side === t.side && P.buyable(x.id)).every((x) => D.own[x.i] && w.seats.includes(D.own[x.i].o)) }[e.why];
-      scene.glow(mineT.filter(pick || (() => true)).map((t) => t.i)); snd("gold", .6); await ST.big({ kind: "win", color: color(w.seats[0]), small: esc(w.seats.map((k) => S.players[k].name).join(" · ")), title: V.RULES[e.why].name, line: { color: `컬러 그룹 ${E.win.colorGroups}곳 완성`, tour: "자연 관광지 모두 완성", line: "한 줄 모두 완성", asset: "총자산 1위" }[e.why], ms: 1900 / pref.speed });
+      scene.glow(mineT.filter(pick || (() => true)).map((t) => t.i)); snd("gold", .6); const off = ST.title(esc(w.seats.map((k) => S.players[k].name).join(" · ")), { color: `컬러 그룹 ${E.win.colorGroups}곳 완성!`, tour: "자연 관광지 모두 완성!", line: "한 줄 모두 완성!", asset: "총자산 1위!" }[e.why] || esc(V.RULES[e.why].name), color(w.seats[0])); await sleep(TP.scene.win * cutK()); off();
     },
   };
   function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.amt + e.off)} − 할인 ${M(e.off)} = ${M(e.amt)}`); }

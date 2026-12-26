@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-kud7b1 | **v7.4.22** CREW MARBLE 컬러 독점 · 파산 · 승리 장면: 새 `assets/marble/js/moment.js` · `css/moment.css`, `stage.js/.css`(옛 `big` 삭제) · `app.js` · `result.js` · `victory.css` · `tempo.js` | 431a4c3 | 버전 번호 · `index.html` ?v= | 완료. 독점 · 파산 배경은 임시(사용자 그림이 오면 `ART` 교체) · `handoff/HANDOFF_FROM_CLAUDE_20261226_marble-moments.md` |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-macau-art | **v7.4.20** CREW MARBLE 마카오 홀 · 짝 버튼과 2 · 4 · 8배 글자를 사용자 그림으로 (PR #314 위에 쌓음): `board/macau-buttons.webp` · `macau-words.webp`, `macau.js/.css` `assets.js` | 6fbb7b7 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-macau-throw | **v7.4.19** CREW MARBLE 마카오 주사위 던지기 · 원화 뭉치 연출: 새 `assets/marble/js/macau-fx.js` · `effects/dice-face.webp`, `macau.js/.css` | 085a10f | 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-word-art-1798243533 | **v7.4.19** CREW MARBLE 큰 글자 그림 「랜드마크 건설!」 · 「월급날!」(사용자 제작): `words/landmark · build · payday.webp` · `slam.js/.css` · `pop.js/.css`(shout 의 `word`) · `wage.js` · `assets.js`(WORDS) | main(#317) | `pop.js` · `assets.js` WORDS(다른 큰 글자 작업) | 실제 휴대폰 확인 안 함 |
