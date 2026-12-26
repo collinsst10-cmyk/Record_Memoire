@@ -23,9 +23,9 @@
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)
-  // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에)
+  // 임시 그림에만 얹는 움직임(최종 그림이 오면 READY 로 저절로 꺼짐 — 계속 쓰려면 KEEP_FX 에). 관광지마다의 특수 효과는 sights.js
   const FX = { "attractions/lofoten": "aurora", "attractions/jungfrau": "train", "attractions/uyuni": "mirror", "attractions/universal-studios": "spin", "corners/start": "petals", "attractions/ryokan": "steam" };
-  const KEEP_FX = new Set(["attractions/lofoten", "corners/start", "attractions/ryokan"]);
+  const KEEP_FX = new Set(["attractions/lofoten", "corners/start"]);
 
   // 건물 단계 그림(모든 도시 공통 한 벌 · 주인 색 4벌, scripts/marble/buildart.py 로 구움): buildings/{이름}-{자리}.webp. 받침 자리는 도시 미니어처와 같음
   const BUILD = ["land", "airbnb", "boutique-hotel", "grand-hotel"];

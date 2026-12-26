@@ -101,7 +101,11 @@
         if (lawn && img.lawn) { q.save(); box(0, 7); q.clip(); q.drawImage(img.lawn, -w / 2, -h / 2, w, h); q.restore(); }
       });
     }
-    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 바닥 전체가 물들고 무늬가 새겨짐 + 이름 띠에 금줄. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
+    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 바닥 전체가 물들고 무늬가 새겨짐 + 남색 이름 띠에 금줄 · 금색 글자. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
+    // 이름 띠: 곱하기로 물들이면 도자기 빛에 색이 탁해져 서로 비슷해 보임 → 색을 그대로 덮고 위쪽에 옅은 빛만
+    function band(q, t, col) {
+      const w = (t.w - .07) * 100, b = BAND * 100; plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = col; q.beginPath(); q.roundRect(-w / 2, -b / 2, w, b, 4); q.fill(); const g = q.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.1)"); q.fillStyle = g; q.fill(); });
+    }
     const SIGHT = { nature: ["#8fdccb", "#d9f5ec", "#12776f"], premium: ["#c9b3f0", "#efe6fd", "#5b3a99"] };
     function sight(q, t, type, owned) {
       const [c0, c1, line] = SIGHT[type], w = (t.w - .07) * 100, b = BAND * 100, h = (DEEP - .07) * 100 - b;
@@ -110,7 +114,7 @@
         q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = g; q.fillRect(-w / 2, -h / 2, w, h); q.restore();
         q.strokeStyle = "#d9a53a"; q.lineWidth = 2.8; q.beginPath(); q.roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12, 6); q.stroke(); q.fillStyle = line; q.globalAlpha = .8; MARKS[type](q);
       });
-      plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
+      band(q, t, "#10264d"); plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
     }
     const MARKS = {
       nature(q) { q.beginPath(); q.moveTo(-32, 20); q.lineTo(-9, -20); q.lineTo(4, 2); q.lineTo(13, -10); q.lineTo(32, 20); q.closePath(); q.fill(); q.fillStyle = "#fff"; q.globalAlpha = .95; q.beginPath(); q.moveTo(-9, -20); q.lineTo(-17, -6); q.lineTo(-11, -9); q.lineTo(-7, -4); q.lineTo(-2, -8); q.closePath(); q.fill(); },
@@ -130,10 +134,10 @@
         if (t.corner) return yard(q, t);
         if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
         const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
-          paint(-e, -e + BAND, f[2], f[2]); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
+          band(q, t, "#3b424f"); plane(q, t, 0, BAND / 2, (q) => { const w = hw * 200, h = (e * 2 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0, SIGHT[p.type] ? "#e8b84a" : "#f3ead6"); } paint(-e, -e + BAND, mix(grp.color, "#000000", .12), grp.color); if (SIGHT[p.type]) sight(q, t, p.type, !!o); }
+        else { const c = o && A.SEATS[o.o].color; if (c) { paint(-e + BAND, e, c, mix(c, "#ffffff", .18)); yard(q, t, !shown(t) && o.lv > 0, SIGHT[p.type] ? "#e8b84a" : "#f3ead6"); } if (SIGHT[p.type]) sight(q, t, p.type, !!o); else { if (!o) paint(-e + BAND, e, mix(grp.color, "#ffffff", .62), mix(grp.color, "#ffffff", .86)); band(q, t, grp.color); } }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
       if (view) T.forEach((t) => { const o = view.own[t.i]; if (!o || shown(t) || bare === t.i) return; if (o.lv) for (let k = 0; k < o.lv; k++) { const [al, aw, sp] = SMALL[k]; shadow(q, bld(t.id, k + 1, o.o), ...at(t, al, aw), sp, A.BUILD_ANCHOR); } });
@@ -166,14 +170,15 @@
     }
     const NAME = { "universal-studios": "유니버설", "grand-canyon": "캐니언", ryokan: "료칸", disneyland: "디즈니", casino: "마카오", airport: "인천공항" }; CM.scene.NAME = NAME; // 판 위와 승리 직전 이름표에서 쓰는 짧은 이름
     // 눕힌 글자 한 줄: 윤곽선 없이 흰 글자 + 옅은 그늘. 칸보다 길면 가로만 살짝 좁힘
-    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); q.restore(); }
+    function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2, room = 0, col = "#fff") { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; const w = q.measureText(s).width; q.save(); if (room && w > room) q.scale(room / w, 1); q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = col; q.fillText(s, 0, y); q.restore(); }
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
+    const tone = (p) => { const g = P.GROUPS[p.group], sight = p.type === "nature" || p.type === "premium"; return sight ? ["rgba(0,0,0,.5)", 2.2, "#ffdf85"] : g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name, n = [...s].length;
         if (t.corner) return; // 이름은 그림 안 간판
-        else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, undefined, undefined, 88));
+        else plane(q, t, 0, -e + BAND / 2, (q) => ink(q, s, 1, n <= 3 ? 36 : n === 4 ? 31 : 28, ...tone(p).slice(0, 2), 88, tone(p)[2]));
       }
       if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
     }
@@ -271,10 +276,11 @@
         return;
       }
       if (lv === 4) had[t.i] = 3;
-      if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now);
+      const spark = (f) => { if (!f) return; q.save(); f(q, px, py, s * 1.15, calm() ? 1.7 + t.i : now / 1000 + t.i * 3); q.restore(); }; // 관광지 특수 효과(js/sights.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
+      if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now); spark(CM.sights.back[t.id]);
       if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } { const w = sway(t.i, now); stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx: sx * (1 - w * .3), sy: sy * (1 + w * .6) }); } }
-      if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now);
+      if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now); spark(CM.sights.front[t.id]);
       if (o) mark(q, t, o, now);
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)

@@ -9,7 +9,7 @@
     { id: "asia",    name: "아시아 여행",   tiles: ["start", "shanghai", "taipei", "chance", "ryokan", "osaka", "kyoto", "singapore", "casino", "uyuni"] },
     { id: "world",   name: "세계 여행",     tiles: ["resort", "tokyo", "istanbul", "chance", "universal-studios", "athens", "dubai", "sydney", "chance", "grand-canyon"] },
     { id: "europe",  name: "유럽 여행",     tiles: ["olympics", "prague", "vienna", "berlin", "chance", "jungfrau", "rome", "barcelona", "amsterdam", "chance"] },
-    { id: "premium", name: "프리미엄 여행", tiles: ["airport", "paris", "london", "chance", "disneyland", "lofoten", "tax", "lucerne", "santorini", "new-york"] },
+    { id: "premium", name: "프리미엄 여행", tiles: ["airport", "paris", "london", "chance", "disneyland", "tax", "lofoten", "lucerne", "santorini", "new-york"] },
   ];
   // 칸 번호(0~39) → { i, id, side, corner }
   const TILES = SIDES.flatMap((s, side) => s.tiles.map((id, k) => ({ i: side * 10 + k, id, side, k, corner: k === 0 })));
