@@ -23,10 +23,10 @@
   const art = (i) => (i ? `<span class="md">${ICON[i] || `<img src="${i}" alt="">`}</span>` : ""), wait = (ms) => CM.stage.wait(ms);
   const word = (t) => `<b aria-label="${t.replace(/"/g, "")}">${[...t].map((c, i) => (c === " " ? "<s></s>" : `<i data-t="${c}" style="--i:${i}">${c}</i>`)).join("")}</b>`;
 
-  // { icon, sub, tone: gold | red | green | blue, color(사람 색), ms }. 진행을 ms 만큼 기다림
+  // { word: 낱말 그림(assets.js 의 WORDS)이 위, 글은 그 아래, icon, sub, tone: gold | red | green | blue, color(사람 색), ms }. 진행을 ms 만큼 기다림
   async function shout(t, o = {}) {
-    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout is-${o.tone || "gold"}${t.length > 6 ? " is-long" : ""}`; if (o.color) e.style.setProperty("--k", o.color);
-    e.setAttribute("role", "status"); e.innerHTML = `<u></u>${o.sub ? `<small>${o.sub}</small>` : ""}<div>${art(o.icon)}${word(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
+    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout is-${o.tone || "gold"}${t.length > 6 ? " is-long" : ""}${o.word ? " is-word" : ""}`; if (o.color) e.style.setProperty("--k", o.color);
+    e.setAttribute("role", "status"); e.innerHTML = `<u></u>${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : art(o.icon)}${word(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
   }
   function stamp(k, t, o = {}) {
     const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return; el.querySelectorAll(".stamp").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `stamp is-${o.tone || "gold"}`; e.innerHTML = `${art(o.icon)}<b>${t}</b>`; el.append(e); setTimeout(() => e.remove(), 1700);

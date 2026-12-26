@@ -46,6 +46,7 @@
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(팀전이면 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
 - **경기의 박자(사용자 2026-12-26 「게임 진행이 너무 빨라 … 즐길 틈이 없다」)**: 말 한 칸 · 도착 뒤 쉼 · 건물 하나씩 · 돈 · 다음 차례까지의 시간은 모두 `js/tempo.js` 한 표. 다시 빠르게 붙이지 말 것. 크게 늘리면 온라인 시간(`economy.js` 의 `moveShowSeconds` · `comShowSeconds`)도 함께.
+- **낱말 그림**: `words/*.webp`(사용자 제작, 자르기 `scripts/marble/wordfile.py`)는 `assets.js` 의 WORDS 에 적고 `CM.assets.word(이름, 글)` 또는 `CM.pop.shout(금액, { word: 이름 })` 로 씀. 금액은 늘 코드 글자.
 - **월급 · 카드 이동**: 월급은 START 에서 원화 뭉치가 솟아 현황판으로(`js/wage.js`), 카드로 옮길 때는 말이 판을 직접 달려감(`scene.run`) — 건너뛰지 말 것. START 를 밟는 순간 월급이 시작되고 말은 계속 감(app.js `payday`).
 - **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.
 - **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
