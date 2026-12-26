@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 미니어처가 쾅! (2026-12-26, 사용자 「랜드마크 건설! 하는 표현 · 미니어처가 보드판에 쾅하고 등장」 「뒤가 어색하다 · 쾅 이펙트도 별로」 → 무대와 충격 빛은 사용자가 만든 그림)
- *   big(랜드마크, 3.6초)  칸으로 다가가며 작은 건물이 사라짐 → 전용 무대(board/landmark-stage)로 바뀜 → 하늘에서 떨어짐 → 쾅(눌림 · 충격 빛 · 먼지구름 · 흔들림) → 「랜드마크 / 건설!」 → 통행료 → 판의 그 칸에 놓여 있음
- *   작게(산 관광지, 1.3초)  판에서 살짝 다가감 → 떨어짐 → 쿵 → 바로 돌아옴
+ *   big(랜드마크, 2.3초)  칸으로 다가가며 작은 건물이 사라짐 → 전용 무대(board/landmark-stage)로 바뀜 → 하늘에서 떨어짐 → 쾅(눌림 · 충격 빛 · 먼지구름 · 흔들림) → 「랜드마크 / 건설!」 → 통행료 → 판의 그 칸에 놓여 있음
+ *   작게(산 관광지, 1초)  판에서 살짝 다가감 → 떨어짐 → 쿵 → 바로 돌아옴
  * 충격 빛(effects/impact)은 뒤쪽 절반을 미니어처 뒤, 앞쪽 절반을 앞에 겹침. 누르면 넘어감(stage.js 의 wait · skip)
  * o = { t 칸, id 장소, big, color, face 지은 사람 얼굴, place, was · now 통행료 글, k 길이 배율(1 = 보통), snd(이름, 크기, 높이) }
  */
@@ -23,14 +23,14 @@
     if (big) ready(); const top = big ? await tip(A.mini(o.id).src) : 0, b = scene.miniBox(o.t), W = innerWidth, H = innerHeight, z = big ? 1.9 : Math.max(1.6, Math.min(3, H * .46 / b.s)), bx = W * .5, by = H * (big ? .56 : .64);
     const sw = Math.max(W, H * 16 / 9), sh = sw * 9 / 16, sx = (W - sw) * STAGE.at, sy = Math.max(H - sh, (H - sh) * .1), m = A.mini(o.id); // 무대 그림이 화면을 채우는 크기 · 자리
     const ax = big ? sx + sw * STAGE.x : bx, ay = big ? sy + sh * STAGE.y : by, an = big ? m.anchor : b.anchor, size = big ? Math.min(sw * STAGE.w * .8 / BASE, (ay - H * .03) / (an[1] - top)) : b.s * z /* 높은 탑도 화면 위로 잘리지 않게 */, base = size * (big ? BASE : .62);
-    const LEN = big ? 3600 : 1350, HIT = big ? 1050 : 520, ms = LEN * o.k, rate = 1 / o.k, el = D.createElement("div");
+    const LEN = big ? 3600 : 1350, HIT = big ? 1050 : 520, /* css/slam.css 가 적힌 길이. 실제 길이는 tempo.js 의 scene 이고 움직임이 그만큼 빨라짐 */ k = o.k * CM.tempo.scene[big ? "landmark" : "sight"] / LEN, ms = LEN * k, rate = 1 / k, el = D.createElement("div");
     el.className = `slam${big ? " is-big" : ""}`; el.style.cssText = `--x:${ax}px;--y:${ay}px;--m:${size}px;--w:${base}px;--mx:${-an[0] * 100}%;--my:${-an[1] * 100}%;--ox:${an[0] * 100}%;--oy:${an[1] * 100}%;--c:${o.color};--hit:${HIT / 1000}s`;
     el.innerHTML = `<div class="slam__s">${big ? `<img class="slam__bg" src="board/landmark-stage.webp" alt="" style="left:${sx}px;top:${sy}px;width:${sw}px;height:${sh}px">` : `<i class="slam__dark"></i>`}<i class="slam__beam"></i><i class="slam__sh"></i>${burst("back")}${dust("back")}<div class="slam__m">${big ? `<img src="${m.src}" alt="">` : "<canvas></canvas>"}</div>${burst("front")}${dust("front")}</div>`
       + (big ? `${conf(26)}<div class="slam__t"><small>${o.face ? `<img src="${o.face}" alt="">` : ""}${o.place}</small><b>${A.word("landmark", "랜드마크")}</b><em>${A.word("build", "건설!")}</em>${o.now ? `<span>통행료 ${o.was ? `<s>${o.was}</s>` : ""}<strong>${o.now}</strong></span>` : ""}</div>` : "") + `<i class="slam__flash"></i>`;
     const pic = el.querySelector(".slam__m canvas"); if (pic && b.img) { pic.width = b.img.width; pic.height = b.img.height; pic.getContext("2d").drawImage(b.img, 0, 0); } // 판에 놓일 그림 그대로
     D.body.append(el); D.body.classList.add("is-look"); if (big) D.body.classList.add("is-slam"); ST.view(b.x, b.y, z, bx - b.x, by - b.y);
     el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate; });
-    const at = (t, f) => setTimeout(f, t * o.k), jobs = [
+    const at = (t, f) => setTimeout(f, t * k), jobs = [
       at(big ? 560 : 40, () => o.snd("fly", big ? .4 : .25, .7)),
       at(HIT, () => { o.snd("landmark", big ? .75 : .3); o.snd("hit", big ? .6 : .4, .8); if (navigator.vibrate) try { navigator.vibrate(big ? 60 : 25); } catch (e) { /* 진동 없는 기기 */ } }),
     ].concat(big ? [at(1350, () => o.snd("firework", .45)), at(1680, () => o.snd("press", .7, .7))] : []);
