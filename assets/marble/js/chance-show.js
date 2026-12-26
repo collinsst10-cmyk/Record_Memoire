@@ -5,11 +5,11 @@
  * make(s) 는 scene.js 가 자기 그리기 함수(s)를 넘겨 한 번 부름 → floor(건물 아래) · over(건물 위) · pose(건물 하나의 흔들림)를 매 장면 부르고, 나머지는 app.js 가 부름
  * 길이는 js/tempo.js 의 chance. 모두 s.tween 으로 흘러 화면을 누르면 넘어가고 빠르기 설정을 따름
  * 금지(사용자): 화면을 가로지르는 띠 · 납작한 아이콘과 화살표 · 끊긴 줄무늬 빛살 · 둥근 흰 빛 · 금화
- * 사용자가 만든 그림이 들어오면 ART 에 주소만 적음(없으면 코드로 그린 모양), 굽기 scripts/marble/chanceart.py
+ * 비행접시 · 방패 · 갈라진 땅 · 날개는 사용자가 만든 그림(ART), 굽기 scripts/marble/chanceart.py
  */
 (function (root) {
   const CM = root.CM, TP = CM.tempo, D = document;
-  const ART = { ufo: "effects/chance/ufo.webp", shield: "effects/chance/shield.webp", wings: null }; // effects/chance/*.webp, 정사각형 · 투명 바탕
+  const ART = { ufo: "effects/chance/ufo.webp", shield: "effects/chance/shield.webp", crack: "effects/chance/crack.webp", wings: "effects/chance/wings.webp" }; // 정사각형 · 투명 바탕, 그림이 칸을 꽉 채움
   const im = {}, get = (k, src) => { if (im[k]) return im[k].complete && im[k].naturalWidth ? im[k] : null; im[k] = new Image(); im[k].src = src; return null; };
   const clamp = (v) => Math.max(0, Math.min(1, v)), part = (u, a, b) => clamp((u - a) / (b - a)), out = (v) => 1 - Math.pow(1 - v, 3), io = (v) => (v < .5 ? 2 * v * v : 1 - 2 * (1 - v) * (1 - v)), arc = (v) => Math.sin(clamp(v) * Math.PI);
   const rnd = (i, k) => { const v = Math.sin(i * 91.7 + k * 263.3) * 43758.5453; return v - Math.floor(v); }, many = (n, f) => { for (let i = 0; i < n; i++) f(i); };
@@ -33,14 +33,15 @@
     // 천이 나부끼는 큰 깃발. (x, y) = 깃대 아래, h = 높이, tip = 기울기
     function flag(q, x, y, h, col, now, tip = 0, al = 1) {
       q.save(); q.translate(x, y); q.rotate(tip); q.globalAlpha = al; const w = h * .62, c = h * .4, f = (v) => Math.sin(now / 130 - v * 5) * h * .045 * v; let g = q.createLinearGradient(-h * .03, 0, h * .03, 0); g.addColorStop(0, "#fff0bd"); g.addColorStop(.5, "#d9a43a"); g.addColorStop(1, "#8a5c14"); q.fillStyle = g; q.fillRect(-h * .025, -h, h * .05, h); q.beginPath(); q.arc(0, -h, h * .05, 0, 7); q.fill();
-      const N = 14; for (let n = 0; n < N; n++) { const a = n / N, b = (n + 1.15) / N, l = Math.cos(now / 130 - a * 5); q.fillStyle = s.mix(col, l > 0 ? "#ffffff" : "#0b1a36", Math.abs(l) * .3); q.beginPath(); q.moveTo(a * w, -h * .96 + f(a)); q.lineTo(b * w, -h * .96 + f(b)); q.lineTo(b * w, -h * .96 + c + f(b)); q.lineTo(a * w, -h * .96 + c + f(a)); q.fill(); } q.restore();
+      const c1 = q.createLinearGradient(0, 0, w, 0); for (let n = 0; n <= 10; n++) { const l = Math.cos(now / 130 - n / 2); c1.addColorStop(n / 10, s.mix(col, l > 0 ? "#ffffff" : "#0b1a36", Math.abs(l) * .3)); } // 천의 굽이를 따라 밝고 어두움
+      q.fillStyle = c1; q.beginPath(); for (let n = 0; n <= 12; n++) q.lineTo(n / 12 * w, -h * .96 + f(n / 12)); for (let n = 12; n >= 0; n--) q.lineTo(n / 12 * w, -h * .96 + c + f(n / 12)); q.closePath(); q.fill(); q.restore();
     }
     const bundle = (q, x, y, z, n, turn, al = 1) => { const a = get("cash", CM.assets.cash); if (!a) return; const f = ((Math.floor(n) % 16) + 16) % 16, c = a.width / 16; q.save(); q.globalAlpha = al; q.translate(x, y); q.rotate(turn); q.drawImage(a, f * c, 0, c, a.height, -z / 2, -z / 2, z, z); q.restore(); };
 
     /* ---------- 끝날 때까지 칸에 머무는 것: 정전 · 황사 · 전염병(view.cuts) ---------- */
     const STAY = {
       blackout(q, i, v, now) { // 어둠이 내려앉고, 이따금 불이 들어오려다 꺼짐
-        const [x, y] = mid(i), r = U(), k = (now / 2600 + rnd(i, 1)) % 1, blink = !s.calm() && (k > .93 && k < .955 || k > .97 && k < .98) ? .35 : 1, g = q.createRadialGradient(x, y - r * .35, r * .1, x, y - r * .35, r * 1.05); ground(q, i, "#07122b", .6 * v * blink);
+        const [x, y] = mid(i), r = U(), k = (now / 2600 + rnd(i, 1)) % 1, blink = !s.calm() && (k > .93 && k < .955 || k > .97 && k < .98) ? .35 : 1, g = q.createRadialGradient(x, y - r * .22, r * .1, x, y - r * .22, r * .7); ground(q, i, "#07122b", .6 * v * blink);
         g.addColorStop(0, "#07122be6"); g.addColorStop(.62, "#07122b8c"); g.addColorStop(1, "#07122b00"); q.globalAlpha = .8 * v * blink; q.fillStyle = g; q.fillRect(x - r * 1.1, y - r * 1.4, r * 2.2, r * 2.1); q.globalAlpha = 1;
         if (blink < 1 && v > .6) { q.strokeStyle = "#ffe27a"; q.lineWidth = Math.max(1, r * .03); q.lineJoin = "round"; q.beginPath(); const a = rnd(Math.floor(now / 2600), i) * 1.2 - .6; many(5, (n) => q.lineTo(x + a * r + (n % 2 ? .09 : -.04) * r, y - r * (.75 - n * .13))); q.stroke(); }
       },
@@ -62,13 +63,9 @@
     }
 
     /* ---------- 지진 ---------- */
-    // 가운데에서 다섯 갈래로 갈라짐: 끝으로 갈수록 가늘고, 빛을 받는 쪽 모서리가 밝음
-    function crack(q, i, c) {
-      const t = T[i], w = t.w / 2 - .06, r = U(); q.save(); q.lineJoin = "round"; q.globalAlpha = c.a;
-      many(5, (n) => { const a = n * 1.257 + rnd(i, n) * .7, P = [[0, .22]]; many(5, (k) => { const d = (k + 1) * .19, b = a + (rnd(n * 7 + k, i) - .5) * 1.1; P.push([Math.max(-w, Math.min(w, Math.cos(b) * d * 1.05)), Math.max(-DEEP / 2 + BAND + .04, Math.min(DEEP / 2 - .06, .22 + Math.sin(b) * d))]); });
-        const Q = P.map((p) => pt(...at(t, ...p))), L = c.g * 5, half = (k) => r * .062 * (1 - k / 5.4), side = (sg) => Q.filter((_, k) => k <= Math.ceil(L)).map((p, k, a) => { const e = k > L ? L - k + 1 : 1, b = a[Math.max(0, k - 1)], x = b[0] + (p[0] - b[0]) * e, y = b[1] + (p[1] - b[1]) * e; return [x, y + sg * half(k) * .8]; });
-        const line = (dy) => { q.beginPath(); side(-1).forEach((p) => q.lineTo(p[0], p[1] + dy)); side(1).reverse().forEach((p) => q.lineTo(p[0], p[1] + dy)); q.closePath(); };
-        q.fillStyle = q.strokeStyle = "#f2dfb4"; q.lineWidth = r * .02; line(r * .022); q.fill(); q.stroke(); q.fillStyle = q.strokeStyle = "#3a2616"; q.lineWidth = r * .012; line(0); q.fill(); q.stroke(); }); q.restore();
+    function crack(q, i, c) { // 위에서 본 그림을 칸 바닥에 눕힘. 가운데에서 자라며 칸 밖으로는 나가지 않음
+      const a = get("crack", ART.crack), t = T[i]; if (!a || !c.g) return; const z = .8 * (.35 + .65 * c.g), o = pt(...at(t, 0, .22)), x = pt(...at(t, z, .22)), y = pt(...at(t, 0, .22 + z)); quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + BAND, DEEP / 2 - .03);
+      q.save(); q.clip(); q.globalAlpha = c.a * Math.min(1, c.g * 3); q.transform(x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]); q.drawImage(a, -1, -1, 2, 2); q.restore();
     }
     async function quake(i, hit) { // 흔들리다 갈라지고 → 맨 위 단계 건물이 땅속으로 내려앉음
       const c = cracks[i] = { g: 0, a: 1 }, ms = TP.chance.quake; let sank = false; const p = poses[i] = { x: 0, down: 0, tip: 0 };
@@ -80,11 +77,7 @@
       const r = U(), { x, y, a, i, beam } = ufo, w = r * 1.15; if (beam > 0 && i != null) { // 빛기둥: 접시 아래에서 칸 바닥까지, 가장자리로 갈수록 옅게
         const [bx, by] = mid(i); many(4, (n) => { const k = 1 - n * .2, g = q.createLinearGradient(0, y, 0, by); g.addColorStop(0, "#9dffd8"); g.addColorStop(1, "#4fe0b833"); q.globalAlpha = beam * .2; q.fillStyle = g; q.beginPath(); q.moveTo(x - w * .26 * k, y + w * .1); q.lineTo(x + w * .26 * k, y + w * .1); q.lineTo(bx + r * .62 * k, by); q.ellipse(bx, by, r * .62 * k, r * .3 * k, 0, 0, Math.PI); q.closePath(); q.fill(); });
         q.strokeStyle = "#c9ffe9"; q.lineWidth = Math.max(1, r * .025); many(3, (n) => { const v = 1 - (now / 900 + n / 3) % 1, px = bx + (x - bx) * (1 - v), py = by + (y - by) * (1 - v); q.globalAlpha = beam * .7 * v; q.beginPath(); q.ellipse(px, py, r * (.26 + .34 * v), r * (.1 + .18 * v), 0, 0, 7); q.stroke(); }); }
-      q.globalAlpha = a; const art = ART.ufo && get("ufo", ART.ufo); if (art) { q.drawImage(art, x - w * 1.08, y - w * 1.08, w * 2.16, w * 2.16); q.globalAlpha = 1; return; }
-      const E = (dy, rx, ry, f) => { q.fillStyle = f; q.beginPath(); q.ellipse(x, y + dy * w, rx * w, ry * w, 0, 0, 7); q.fill(); }, L = (a0, b, c0) => { const g = q.createLinearGradient(x - w, y - w * .3, x + w * .8, y + w * .3); g.addColorStop(0, a0); g.addColorStop(.5, b); g.addColorStop(1, c0); return g; };
-      E(.13, .62, .2, L("#7d8ca8", "#3d4a68", "#1b2440")); E(.17, .27, .085, "#c8ffe8"); E(.03, 1, .3, L("#b9c6da", "#66748f", "#2a3452")); E(-.03, 1, .29, L("#ffffff", "#b4c0d6", "#5e6b8a")); E(-.07, .72, .19, L("#dfe8f5", "#8d9bb6", "#46526f"));
-      const g = q.createRadialGradient(x - w * .14, y - w * .36, 0, x, y - w * .16, w * .46); g.addColorStop(0, "#f2fffb"); g.addColorStop(.35, "#7fe3cf"); g.addColorStop(1, "#1c6f78"); q.fillStyle = g; q.beginPath(); q.ellipse(x, y - w * .1, w * .4, w * .1, 0, 0, Math.PI); q.ellipse(x, y - w * .1, w * .4, w * .36, 0, Math.PI, Math.PI * 2); q.fill();
-      many(9, (n) => { const b = Math.PI * (n + .5) / 9, px = x + Math.cos(b) * w * .87, py = y + w * .0 + Math.sin(b) * w * .235, on = (Math.floor(now / 130) + n) % 3 === 0; q.fillStyle = on ? "#fff3a8" : "#e79a3c"; q.beginPath(); q.ellipse(px, py, w * .05, w * .034, 0, 0, 7); q.fill(); }); q.globalAlpha = 1;
+      const art = get("ufo", ART.ufo); if (art) { q.globalAlpha = a; q.drawImage(art, x - w * 1.08, y - w * 1.08, w * 2.16, w * 2.16); q.globalAlpha = 1; }
     }
     const above = (i) => { const [x, y] = mid(i); return [x, Math.max(U() * .75, y - U() * 2.35)]; };
     async function abduct(i, hit) { // 비행접시가 다가와 맨 위 단계 건물을 빛기둥으로 끌어올림
@@ -102,25 +95,17 @@
     }
 
     /* ---------- 방어 ---------- */
-    function shieldPath(q, z) { q.beginPath(); q.moveTo(0, -z * .62); q.bezierCurveTo(z * .2, -z * .5, z * .38, -z * .46, z * .5, -z * .46); q.bezierCurveTo(z * .53, z * .06, z * .36, z * .42, 0, z * .66); q.bezierCurveTo(-z * .36, z * .42, -z * .53, z * .06, -z * .5, -z * .46); q.bezierCurveTo(-z * .38, -z * .46, -z * .2, -z * .5, 0, -z * .62); q.closePath(); }
-    function shield(q, x, y, z, turn, shine) {
-      const art = ART.shield && get("shield", ART.shield); q.save(); q.translate(x, y); q.scale(Math.cos(turn), 1); if (art) { q.drawImage(art, -z * .7, -z * .7, z * 1.4, z * 1.4); q.restore(); return; }
-      const g = (a, b, c) => { const v = q.createLinearGradient(-z * .5, -z * .6, z * .45, z * .55); v.addColorStop(0, a); v.addColorStop(.5, b); v.addColorStop(1, c); return v; };
-      for (let n = 9; n > 0; n--) { q.save(); q.translate(n * z * .013, n * z * .009); shieldPath(q, z); q.fillStyle = n > 6 ? "#1b2747" : "#56647f"; q.fill(); q.restore(); } // 두께
-      shieldPath(q, z); q.fillStyle = g("#ffffff", "#aebbd0", "#5d6b87"); q.fill(); shieldPath(q, z * .87); q.fillStyle = "#13294f"; q.fill(); shieldPath(q, z * .83); q.fillStyle = g("#6fb4ff", "#2467c9", "#0f3278"); q.fill();
-      q.save(); shieldPath(q, z * .83); q.clip(); q.fillStyle = "#04153a40"; q.fillRect(0, -z, z, z * 2); q.fillStyle = "#ffffff40"; q.fillRect(-z * .012, -z, z * .024, z * 2); const sx = (shine * 2.4 - 1.2) * z; q.transform(1, 0, -.45, 1, 0, 0); q.fillStyle = "#ffffff66"; q.fillRect(sx, -z, z * .16, z * 2); q.fillStyle = "#ffffff33"; q.fillRect(sx + z * .21, -z, z * .05, z * 2); q.restore(); q.restore();
-    }
-    function wings(q, x, y, z, open, al) { // 깃털이 세 겹으로 펼쳐지는 흰 날개
-      const art = ART.wings && get("wings", ART.wings); q.save(); q.globalAlpha = al; if (art) { const w = z * 2.4 * (.45 + .55 * open); q.drawImage(art, x - w / 2, y - w / 2, w, w); q.restore(); return; }
-      [-1, 1].forEach((sd) => { q.save(); q.translate(x + sd * z * .1, y); q.scale(sd, 1); [[9, 1.18, "#c7d8ee"], [8, .86, "#dfeaf8"], [7, .54, "#ffffff"]].forEach(([n, len, dark]) => { for (let k = 0; k < n; k++) { const v = k / (n - 1), a = 1.15 - (.25 + open * 2) * (1 - v * .72) + v * .25, L = z * len * (1 - v * .42); q.save(); q.translate(z * .34 * (1 - v) * open, -z * .18 * (1 - v) * open + v * z * .12); q.rotate(a); const g = q.createLinearGradient(0, 0, L, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(1, dark); q.fillStyle = g; q.strokeStyle = "#8fa9cb80"; q.lineWidth = Math.max(.6, z * .008); q.beginPath(); q.moveTo(0, -z * .05); q.bezierCurveTo(L * .4, -z * .13, L * .86, -z * .1, L, z * .01); q.bezierCurveTo(L * .8, z * .1, L * .35, z * .1, 0, z * .05); q.closePath(); q.fill(); q.stroke(); q.restore(); } }); q.restore(); }); q.restore();
+    function shield(q, x, y, z, turn) { const a = get("shield", ART.shield); if (!a) return; q.save(); q.translate(x, y); q.scale(Math.cos(turn), 1); q.drawImage(a, -z * .66, -z * .66, z * 1.32, z * 1.32); q.restore(); }
+    function wings(q, x, y, z, open) { // 왼쪽 · 오른쪽 날개가 가운데를 축으로 펼쳐짐
+      const a = get("wings", ART.wings); if (!a) return; const h = a.width / 2, w = z * 1.2; [-1, 1].forEach((sd) => { q.save(); q.translate(x, y); q.rotate(sd * (1 - open) * .75); q.scale(.25 + .75 * open, .8 + .2 * open); q.drawImage(a, sd < 0 ? 0 : h, 0, h, a.height, sd < 0 ? -w : 0, -w, w, w * 2); q.restore(); });
     }
     // 날아온 기운이 방패 · 날개에 부딪혀 튕겨 나감. id = shield | angel
     function guard(i, id, hit) {
       let done = false; const angel = id === "angel";
       return show(TP.chance.guard, (q, u) => {
         const [x0, y0] = mid(i), r = U(), x = x0, y = y0 - r * .5, inn = out(part(u, 0, .24)), off = 1 - part(u, .86, 1), k = part(u, .38, .62), back = arc(k) * (1 - k) * r * .16; if (u > .38 && !done) { done = true; hit(); }
-        q.save(); q.globalAlpha = Math.min(1, inn * 2) * off; if (angel) wings(q, x, y - r * .1 - back, r * 1.25, inn * (1 + .06 * Math.sin(u * 14)), Math.min(1, inn * 2) * off); else shield(q, x + back, y - (1 - inn) * r * 1.6 + back * .5, r * 1.5 * (1 + (1 - inn) * .3), (1 - inn) * 1.2 - .16, part(u, .5, .82)); q.restore();
-        const s0 = [x - r * 3.2, y - r * 2.4], tail = (a, b, fade) => many(12, (n) => { const v = n / 12, px = a[0] + (b[0] - a[0]) * v, py = a[1] + (b[1] - a[1]) * v, z = r * .2 * (1 - v), g = q.createRadialGradient(px, py, 0, px, py, z * 1.7); g.addColorStop(0, n < 3 ? "#ffd98a" : "#ff7a3a"); g.addColorStop(.5, "#d93a2acc"); g.addColorStop(1, "#7a122000"); q.globalAlpha = (1 - v) * fade; q.fillStyle = g; q.fillRect(px - z * 2, py - z * 2, z * 4, z * 4); });
+        q.save(); q.globalAlpha = Math.min(1, inn * 2) * off; if (angel) wings(q, x, y - r * .1 - back, r * 1.35, inn * (1 - .05 * arc(k))); else shield(q, x + back, y - (1 - inn) * r * 1.6 + back * .5, r * 1.5 * (1 + (1 - inn) * .3), (1 - inn) * 1.2); q.restore();
+        const s0 = [x - r * 3.2, y - r * 2.4], tail = (a, b, fade) => many(12, (n) => { const v = n / 12, px = a[0] + (b[0] - a[0]) * v, py = a[1] + (b[1] - a[1]) * v, z = r * .13 * (1 - v), g = q.createRadialGradient(px, py, 0, px, py, z * 1.7); g.addColorStop(0, n < 3 ? "#ffd98a" : "#ff7a3a"); g.addColorStop(.5, "#d93a2acc"); g.addColorStop(1, "#7a122000"); q.globalAlpha = (1 - v) * fade; q.fillStyle = g; q.fillRect(px - z * 2, py - z * 2, z * 4, z * 4); });
         const f = part(u, .16, .38), hx = x - r * .28, hy = y - r * .2; if (f > 0 && f < 1) { const v = f * f, p = [s0[0] + (hx - s0[0]) * v, s0[1] + (hy - s0[1]) * v]; tail(p, [p[0] - r * .9, p[1] - r * .65], 1); }
         const b = part(u, .38, .66); if (b > 0 && b < 1) { const p = [hx - r * 2.2 * b, hy - r * 1.2 * b + r * 2.4 * b * b]; tail(p, [p[0] + r * .5 * (1 - b), p[1] + r * .3 * (1 - b)], 1 - b); many2(16, (n) => { const a = 2.4 + rnd(n, 1) * 2.9, d = r * (.5 + rnd(n, 2) * 1.2) * out(b); q.globalAlpha = 1 - b; q.strokeStyle = n % 3 ? angel ? "#fff1b8" : "#bfe2ff" : "#ffb35a"; q.lineWidth = r * .035 * (1 - b) + .5; q.beginPath(); q.moveTo(hx + Math.cos(a) * d, hy + Math.sin(a) * d); q.lineTo(hx + Math.cos(a) * d * .72, hy + Math.sin(a) * d * .72); q.stroke(); }); }
         q.globalAlpha = 1;
@@ -147,7 +132,7 @@
 
     /* ---------- 돈 ---------- */
     function rain(at0, n, wide, ms) { // 원화 뭉치가 쏟아져 튀어 오르고 쌓임. at0 = 닿는 자리(화면 px), wide = 퍼지는 너비(U)
-      return show(ms, (q, u) => { const r = U(); many(n, (k) => { const a = rnd(k, 1), v = part(u, a * .55, a * .55 + .34), x = at0[0] + (rnd(k, 2) - .5) * r * wide, y1 = at0[1] + (rnd(k, 3) - .35) * r * wide * .28, z = r * (.62 + rnd(k, 4) * .34), b = part(u, a * .55 + .34, a * .55 + .5); if (v <= 0) return; const y = v < 1 ? y1 - (1 - v * v) * (r * 5 + at0[1] * .4) : y1 - arc(b) * r * .22; bundle(q, x, y, z, v < 1 ? v * 26 + k : k, (rnd(k, 5) - .5) * 1.2 + (1 - v) * 2, 1 - part(u, .92, 1)); }); });
+      return show(ms, (q, u) => { const r = U(); many(n, (k) => { const a = rnd(k, 1), v = part(u, a * .55, a * .55 + .34), x = at0[0] + (rnd(k, 2) - .5) * r * wide, y1 = at0[1] + (rnd(k, 3) - .35) * r * wide * .28, z = r * (.86 + rnd(k, 4) * .4), b = part(u, a * .55 + .34, a * .55 + .5); if (v <= 0) return; const y = v < 1 ? y1 - (1 - v * v) * (r * 5 + at0[1] * .4) : y1 - arc(b) * r * .22; bundle(q, x, y, z, v < 1 ? v * 26 + k : k, (rnd(k, 5) - .5) * 1.2 + (1 - v) * 2, 1 - part(u, .92, 1)); }); });
     }
 
     /* ---------- scene.js 가 매 장면 부르는 것 ---------- */
@@ -163,7 +148,7 @@
         if (p.tip) { q.translate(x, y); q.rotate(p.tip); q.translate(-x, -y); } draw(); q.restore(); return true;
       },
       done(i) { delete poses[i]; }, reset() { shows.clear(); [poses, cracks, mood].forEach((o) => { for (const k in o) delete o[k]; }); ufo = null; },
-      quake, abduct, leave, strike, guard, swap, plant, pull, rain, warm() { many(3, (n) => get("c" + n, `effects/cloud-${n}.webp`)); get("cash", CM.assets.cash); Object.keys(ART).forEach((k) => ART[k] && get(k, ART[k])); }, warmCard: (src) => src && get("k:" + src, src),
+      quake, abduct, leave, strike, guard, swap, plant, pull, rain, warm() { many(3, (n) => get("c" + n, `effects/cloud-${n}.webp`)); get("cash", CM.assets.cash); Object.keys(ART).forEach((k) => get(k, ART[k])); }, warmCard: (src) => src && get("k:" + src, src),
     };
   }
   // 보관하거나 쓴 카드가 현황판과 판 사이를 오감. html = 작은 카드(cards.js 의 front), from · to = 화면 자리. use 면 크게 보인 뒤 접히며 사라짐

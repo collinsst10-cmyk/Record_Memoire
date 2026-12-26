@@ -23,7 +23,7 @@ ok("40칸 · 면마다 10칸 · 종류별 수", () => {
 });
 ok("컬러 그룹 8개: 색 · 도시 · 토지 가격 합계(2026-12-26 지시서 3절)", () => {
   const m = {}; B.TILES.forEach((t) => { const p = P.PLACES[t.id]; if (p.type === "city") { const g = m[P.GROUPS[p.group].color] = m[P.GROUPS[p.group].color] || [[], 0]; g[0].push(p.name); g[1] += E.price[t.id]; } });
-  A.deepEqual(m, { "#926443": [["상하이", "타이베이"], 220], "#55ACD8": [["오사카", "교토", "싱가포르"], 500], "#D66C9E": [["도쿄", "이스탄불"], 460], "#E99A43": [["아테네", "두바이", "시드니"], 840], "#D54A4A": [["프라하", "비엔나", "베를린"], 1020], "#D9BA38": [["로마", "바르셀로나", "암스테르담"], 1200], "#42966A": [["파리", "런던"], 950], "#405AB3": [["루체른", "산토리니", "뉴욕"], 1680] });
+  A.deepEqual(m, { "#7B4526": [["상하이", "타이베이"], 220], "#35BDF2": [["오사카", "교토", "싱가포르"], 500], "#F2559F": [["도쿄", "이스탄불"], 460], "#FF7A12": [["아테네", "두바이", "시드니"], 840], "#D91E2E": [["프라하", "비엔나", "베를린"], 1020], "#FFD91A": [["로마", "바르셀로나", "암스테르담"], 1200], "#12994A": [["파리", "런던"], 950], "#2340D0": [["루체른", "산토리니", "뉴욕"], 1680] });
 });
 ok("컬러 그룹 이름 · 도시(최종 지시서 22절 표)와 독점 판정이 같은 자료", () => {
   const T = { 갈색: ["shanghai", "taipei"], 하늘색: ["osaka", "kyoto", "singapore"], 분홍색: ["tokyo", "istanbul"], 주황색: ["athens", "dubai", "sydney"], 빨간색: ["prague", "vienna", "berlin"], 노란색: ["rome", "barcelona", "amsterdam"], 초록색: ["paris", "london"], 파란색: ["lucerne", "santorini", "new-york"] };
@@ -110,8 +110,8 @@ ok("주사위 컨트롤: 30% 보정 확률 · 더블 확률 · 잘못된 목표"
   [1, 13, 2.5, "7", NaN].forEach((aim) => A.throws(() => go(game(), { k: "roll", aim }))); const s = go(game(), { k: "roll", aim: 9 }, (() => { const v = [.1, .5]; return () => (v.length ? v.shift() : .5); })()); const e = s.log.find((x) => x.k === "dice"); A.equal(e.hit, true); A.equal(e.d[0] + e.d[1], 9);
 });
 ok("더블 추가 턴 · 3연속 더블은 리조트", () => {
-  let s = game(); s.players[0].pos = 6; put(s, 0, "singapore", 4); s = go(s, { k: "roll" }, dice(1, 1)); A.equal(s.turn, 0); A.equal(s.phase, "roll");
-  s.dbl = 2; s = go(s, { k: "roll" }, dice(5, 5)); A.equal(s.players[0].pos, 10); A.equal(s.turn, 1);
+  let s = game(); s.players[0].pos = B.at.singapore - 2; put(s, 0, "singapore", 4); s = go(s, { k: "roll" }, dice(1, 1)); A.equal(s.turn, 0); A.equal(s.phase, "roll");
+  s.dbl = 2; s = go(s, { k: "roll" }, dice(5, 5)); A.equal(s.players[0].pos, B.at.resort); A.equal(s.turn, 1);
 });
 ok("부족하면 매각 · 다 팔아도 부족하면 파산 · 승리", () => {
   let s = game(3); s.players[0].cash = 50; put(s, 0, "rome"); put(s, 1, "berlin", 1); s = at(s, "berlin"); A.equal(s.pend.k, "debt"); A.throws(() => go(s, { k: "debt", tiles: [] }));
