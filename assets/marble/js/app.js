@@ -139,7 +139,7 @@
       else await ST.big({ kind: "broke", color: "#5d6472", small: esc(name(e.p)), title: "파산", line: e.to != null && e.amt ? `남은 ${M(e.amt)}은 ${esc(name(e.to))}에게` : "", who: p.char && A.pose(p.char, "sad"), pose: A.POSES.sad.includes(p.char), ms: 2400 / pref.speed });
       list.forEach((i) => { delete D.own[i]; const [x, y] = scene.tileXY(i); scene.puff(x, y, "#fff", 6, 1.2); }); p.cash = 0; p.alive = false; if (e.to != null && e.amt) cash(e.to, e.amt); scene.hide(e.p); scene.redraw(D); drawPlates(); await sleep(420);
     },
-    async quit() {}, async auto(e) { const com = S.players[e.p].away > 1; note(e.p, com ? "컴퓨터 대행 중" : "시간 초과 · 자동 진행"); if (!com) stamp(e.p, "시간 초과!", "clock", "red"); }, async pass() {},
+    async quit() {}, async auto(e) { const com = S.players[e.p].away > 1; note(e.p, com ? "컴퓨터 대행 중" : "시간 초과 · 자동 진행"); if (!com) stamp(e.p, "시간 초과!", "clock", "red"); }, async pass(e) { if (e.what === "olympics") note(e.p, "올림픽을 열지 않음"); },
     async aidask(e) { note(e.p, `${esc(name(e.to))}에게 ${M(e.amt)} 지원 부탁`); await sleep(350); },
     async aid(e) { const p = D.players[e.p]; p.aids = e.left; cash(e.p, -e.amt); snd("pay", .5); await scene.coins(...plateXY(e.p), ...plateXY(e.to), 12); cash(e.to, e.amt); snd("good", .5); note(e.p, `${esc(name(e.to))}에게 ${M(e.amt)} 지원 · ${e.left}번 남음`); stamp(e.p, "지원 출동!", "star", "green"); await sleep(900); },
     async coverask(e) { note(e.p, `${esc(name(e.to))}에게 방어 부탁`); await sleep(350); },
@@ -220,7 +220,7 @@
     const q = S.pend, me = S.players[S.turn], nm = esc(me.name);
     if (net.com && G.isCom(S)) { wait(TU.waiting(S) || `${nm} 차례`); const g = gen, r = S.rev; return void setTimeout(() => { if (g === gen && S && S.rev === r && net && net.com) net.com().catch((e) => toast(e.message)); }, 650 / pref.speed); }
     if (!mine()) { if (q && q.seat != null) { if (TU.waiting(S)) return wait(TU.waiting(S)); return wait(`${esc(S.players[q.seat].name)} 방어 고민 중`, q.seat); } return wait(S.phase === "roll" ? `${nm} 차례` : `${nm} 고민 중`); }
-    if (S.phase === "roll") { mid.className = ""; mid.innerHTML = `<div class="tn" style="--c:${color(S.turn)}">${nm} 차례</div>${U.gaugeHtml(color(S.turn), me.char === "strategist" ? `<span class="gg__c is-up" style="--k:${CH.CHARS.strategist.color}">전략가 목표 보정 ${X.pct(G.control(S, S.turn))}</span>` : "")}<span class="clk"></span>`; ungauge = U.gauge($(".gg", mid), (aim) => act(aim == null ? { k: "roll" } : { k: "roll", aim })); return; }
+    if (S.phase === "roll") { mid.className = ""; mid.innerHTML = `<div class="tn" style="--c:${color(S.turn)}">${nm} 차례</div>${U.gaugeHtml(color(S.turn))}<span class="clk"></span>`; ungauge = U.gauge($(".gg", mid), (aim) => act(aim == null ? { k: "roll" } : { k: "roll", aim })); return; }
     if (q.k === "buy" || q.k === "build") { open(C.deed(S, q.t, q.k, q, S.turn), "is-deed"); return; }
     if (q.k === "acquire") { if (!q.can && !q.canLess) return act({ k: "pass" }); return open(C.deed(S, q.t, "acquire", q, S.turn), "is-deed"); }
     if (q.k === "toll") return open(C.deed(S, q.t, "toll", q, S.turn), "is-deed");
@@ -253,10 +253,10 @@
   const wage = () => { const w = G.salaryOf(S, S.turn, G.lapOf(S, S.turn) + 1); return w.base + w.extra; }; // 이번에 START 를 지나면 받을 월급
   const aimAt = (i) => { if (choice === i || running || !mine()) return; choice = i; snd("tick", .18); return S.pend.k === "target" ? aim() : place(); };
   function place() { // 비행기 행선지 · 올림픽 개최지
-    const q = S.pend, fly = q.k === "fly", here = S.players[S.turn].pos, no = fly && q.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : ""; scene.pick(fly ? G.TILES.map((t) => t.i).filter((i) => i !== here) : q.tiles, { sel: choice == null ? [] : [choice], from: fly ? here : null, jet: fly, aim: aimAt });
+    const q = S.pend, fly = q.k === "fly", here = S.players[S.turn].pos, no = fly && q.stay ? `<button class="bt" data-m="pass">안 탈래요</button>` : q.skip ? `<button class="bt" data-m="pass">이번엔 안 열기</button>` : ""; scene.pick(fly ? G.TILES.map((t) => t.i).filter((i) => i !== here) : q.tiles, { sel: choice == null ? [] : [choice], from: fly ? here : null, jet: fly, aim: aimAt });
     if (choice == null) return ask(fly ? asking("인천국제공항", "어디로 떠날까요?", q.fee ? `항공권 ${M(q.fee)}` : "") : asking("올림픽", "어느 도시에서 열까요?"), no);
     if (fly) return ask(spot(choice) + (choice < here ? `<small class="pk__s">${choice ? "START 경유" : "START 도착"} · 월급 <b>+${M(wage())}</b></small>` : ""), `${no}<button class="bt bt--go" data-m="fly">${q.fee ? `${M(q.fee)} 내고 출발` : "출발"}</button>`);
-    const n = clone(S); n.oly = [{ t: choice, until: 0 }]; ask(spot(choice, `통행료 ${M(G.toll(S, choice))} → <b>${M(G.toll(n, choice))}</b>`), `<button class="bt bt--go" data-m="olympics">여기서 열기</button>`);
+    const n = clone(S); n.oly = [{ t: choice, until: 0 }]; ask(spot(choice, `통행료 ${M(G.toll(S, choice))} → <b>${M(G.toll(n, choice))}</b>`), `${no}<button class="bt bt--go" data-m="olympics">여기서 열기</button>`);
   }
   function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; }
   function debt() { // 팔 땅 고르기

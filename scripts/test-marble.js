@@ -69,14 +69,20 @@ ok("자연 관광지 1 · 1.8 · 3배, 프리미엄은 낸 방문만큼", () => 
 });
 ok("리조트: 요금 · 더블 · 탈출권 · 세 번째 차례에 무료, 숙박 중 수입", () => {
   const rest = (laps = 0) => { const s = at(game(), "resort"); s.turn = 0; s.players[0].laps = laps; s.phase = "ask"; s.pend = { k: "resort", fee: G.resortFee(s, 0), nth: 1, ticket: false }; return s; };
-  let s = at(game(), "resort"); A.equal(s.players[0].rest, 1); A.equal(s.turn, 1); put(s, 0, "paris"); s = go(at(s, "paris"), { k: "pass" }); A.equal(s.players[0].cash, 1592); A.deepEqual(s.pend, { k: "resort", fee: 40, nth: 1, ticket: false });
-  [40, 80, 160, 240, 240].forEach((fee, k) => { const x = go(rest(k), { k: "resort", how: "pay" }); A.equal(x.players[0].cash, 1500 - fee); A.equal(x.phase, "roll"); A.equal(x.turn, 0); A.equal(x.players[0].rest, 0); });
+  let s = at(game(), "resort"); A.equal(s.players[0].rest, 1); A.equal(s.turn, 1); put(s, 0, "paris"); s = go(at(s, "paris"), { k: "pass" }); A.equal(s.players[0].cash, 1592); A.deepEqual(s.pend, { k: "resort", fee: 100, nth: 1, ticket: false });
+  [100, 150, 200, 300, 400].forEach((fee, k) => { const x = go(rest(k), { k: "resort", how: "pay" }); A.equal(x.players[0].cash, 1500 - fee); A.equal(x.phase, "roll"); A.equal(x.turn, 0); A.equal(x.players[0].rest, 0); });
   let x = go(rest(), { k: "resort", how: "roll", aim: 2 }, dice(3, 3)); A.equal(x.players[0].pos, 16); A.equal(x.players[0].rest, 0); A.equal(x.again, false); // 더블이면 그 눈만큼 · 목표 숫자는 무시
   x = rest(); for (let k = 2; k <= 3; k++) { x = go(x, { k: "resort", how: "roll" }, dice(1, 2)); A.equal(x.players[0].rest, k); A.equal(x.players[0].pos, 10); x = at(x, "start"); A.equal(x.turn, 0); }
   A.equal(x.phase, "roll"); A.equal(x.players[0].rest, 0); A.equal(x.players[0].cash, 1500);
   x = rest(); x.players[0].cash = 10; A.throws(() => go(x, { k: "resort", how: "pay" })); A.throws(() => go(x, { k: "resort", how: "ticket" })); A.throws(() => go(x, { k: "resort", stay: true }));
   x = rest(); x.players[0].card = "resort-escape"; x.pend.ticket = true; x = go(x, { k: "resort", how: "ticket" }); A.equal(x.phase, "roll"); A.equal(x.players[0].card, null); A.ok(x.deck.used.includes("resort-escape"));
   s = game(); s.players[0].pos = 6; s = go(s, { k: "roll" }, dice(2, 2)); A.equal(s.turn, 1); // 더블로 도착해도 턴이 끝남
+});
+ok("올림픽: 안 열어도 됨 — 비용 없이 차례가 넘어가고 열려 있던 올림픽은 그대로, 컴퓨터는 손해면 안 엶", () => {
+  let s = game(); put(s, 0, "rome", 4); put(s, 0, "shanghai"); put(s, 1, "berlin"); s.oly = [{ t: B.at.berlin, until: 0 }]; s = at(s, "olympics"); const x = go(s, { k: "pass" });
+  A.equal(x.turn, 1); A.equal(x.players[0].cash, s.players[0].cash); A.ok(G.hosting(x, B.at.berlin)); A.equal(x.log[x.log.length - 1].k === "turn" || x.log.some((e) => e.k === "pass" && e.what === "olympics"), true);
+  A.equal(G.fallback(s).t, B.at.rome); A.equal(BOT.choose(s, 0, "smart", "balance", G.rng(1)).t, B.at.rome);
+  s = game(); put(s, 0, "rome", 4); s.oly = [{ t: B.at.rome, until: 0 }]; s = at(s, "olympics"); ["smart", "normal"].forEach((l) => A.equal(BOT.choose(s, 0, l, "balance", G.rng(1)).k, "pass"));
 });
 ok("올림픽: 전체에서 한 곳, 새로 열 때까지, 도시만", () => {
   let s = at(game(), "olympics"); A.equal(s.turn, 1);
