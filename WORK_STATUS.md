@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-arrive-time-17982445211935 | **v7.4.27** CREW MARBLE 도시 · 관광지 도착 장면이 더 오래 머묾(도시 1.9 → 3.3초 · 관광지 2.5 → 4.1초, 여는 속도는 그대로): `assets/marble/js/tempo.js` · `cards.js` · `css/visit.css` | 6c7161e | 버전 번호 · `index.html` ?v= | 완료 |
+| Claude | 병합 · 배포 (사용자 2026-12-26 「세 가지 다 되면 바로 배포해」) | claude/marble-corner-arrive-17982447124893 | **v7.4.31** CREW MARBLE 모서리 네 칸(START · 리조트 · 올림픽 · 인천공항) 도착 장면: 새 `assets/marble/js/corner.js` · `css/corner.css` · `corners/*/scene.webp`, `app.js` · `stage.js` · `tempo.js` | a824eaa | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-corner-arrive.md |
+| Claude | 병합 · 배포 (PR #326, 사용자 2026-12-26 「배포」) | claude/marble-arrive-time-17982445211935 | **v7.4.27** CREW MARBLE 도시 · 관광지 도착 장면이 더 오래 머묾(도시 1.9 → 3.3초 · 관광지 2.5 → 4.1초, 여는 속도는 그대로): `assets/marble/js/tempo.js` · `cards.js` · `css/visit.css` | 6c7161e | 버전 번호 · `index.html` ?v= | 완료 |
 | Claude | 병합 · 배포 (PR #324, 사용자 2026-12-26 「배포」) | claude/project-thread-kud7b1 | **v7.4.26** CREW MARBLE 컬러 독점 · 파산 · 승리 장면: 새 `assets/marble/js/moment.js` · `css/moment.css`, `stage.js/.css`(옛 `big` 삭제) · `app.js` · `result.js` · `victory.css` · `tempo.js` | 431a4c3 | 버전 번호 · `index.html` ?v= | 완료. 독점 · 파산 배경은 사용자 그림 · `handoff/HANDOFF_FROM_CLAUDE_20261226_marble-moments.md` |
 | Claude | 병합 · 배포 (PR #325, 사용자 2026-12-26 「325 배포」) | claude/marble-macau-rays | **v7.4.25** CREW MARBLE 마카오 빛살을 사용자 그림(`effects/rays.webp`, PR #323 과 같은 파일)으로: `macau.css` | dfbffae | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | 병합 · 배포 (PR #322, 사용자 2026-12-26 「배포해」) | claude/marble-macau-jackpot | **v7.4.22** CREW MARBLE 마카오 8배에 「잭팟!」 글자 그림: `board/macau-jackpot.webp`, `macau.js/.css` `assets.js` | 431a4c3 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
