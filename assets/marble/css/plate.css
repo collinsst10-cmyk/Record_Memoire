@@ -4,7 +4,7 @@
 .hp { --gold: #ffc933; --end: var(--nv-1); position: absolute; display: flex; align-items: flex-end; font-size: var(--hp, 1em); color: var(--nv-ink); line-height: 1.2; cursor: pointer; pointer-events: auto; }
 .hp:focus-visible { outline: 3px solid #ffd04a; outline-offset: 4px; border-radius: 14px; }
 .hp.is-r { flex-direction: row; } .hp.is-l { flex-direction: row-reverse; }
-/* 노치는 세로 가운데에 있어 모서리의 현황판은 옆 여백을 다 비우지 않음(그만큼 판을 크게) */ .hp--bl, .hp--tl { left: calc(var(--sl) * .42 + var(--hx, 14px)); } .hp--br, .hp--tr { right: calc(var(--sr) * .42 + var(--hx, 14px)); } .hp--bl, .hp--br { bottom: calc(var(--sb) + var(--hy, 14px)); } .hp--tl, .hp--tr { top: calc(var(--st) + var(--hy, 14px) + .7em); }
+/* 노치는 세로 가운데에 있어 모서리의 현황판은 옆 여백을 다 비우지 않음(그만큼 판을 크게) */ .hp--bl, .hp--tl { left: calc(var(--sl) * .42 + var(--hx, 14px)); } .hp--br, .hp--tr { right: calc(var(--sr) * .42 + var(--hx, 14px)); } .hp--bl, .hp--br { bottom: calc(var(--sb) + var(--hy, 14px)); } @media (max-height: 520px) { .hp--bl, .hp--br { bottom: calc(var(--sb) * .4 + var(--hy, 14px)); } } .hp--tl, .hp--tr { top: calc(var(--st) + var(--hy, 14px) + .7em); }
 
 /* 판: 안쪽 끝이 비스듬한 네이비. 끝의 얇은 띠 = 자기 색(팀전은 팀 색) */
 .hp__p { position: relative; width: 14em; height: 5em; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: .06em; }
