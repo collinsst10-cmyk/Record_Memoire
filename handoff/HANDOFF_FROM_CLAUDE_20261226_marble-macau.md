@@ -14,3 +14,4 @@
 
 ## 버튼 · 글자 그림 (v7.4.20, PR #314 위에 쌓음)
 - 홀 · 짝 버튼(`board/macau-buttons.webp`)과 2 · 4 · 8배 글자(`board/macau-words.webp`)는 사용자가 만든 그림. `scripts/marble/macauart.py` 에 원본 폴더(프로젝트 파일 `crew-marble/assets/originals/`)를 주면 다시 구움. 그림 위에 코드 글자를 얹지 말 것.
+- v7.4.22: 8배는 1초 뒤 옆으로 비켜서고 「잭팟!」(`board/macau-jackpot.webp`)이 떨어짐. 떨어지는 시각은 `macau.js` 의 `JACK` 과 `macau.css` 의 `mcjack` 을 같이 고칠 것.

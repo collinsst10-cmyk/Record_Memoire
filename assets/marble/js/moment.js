@@ -19,7 +19,7 @@
 
   /** o = { kind, color, small, title, line, who: 캐릭터 그림, cards: [{ src, mini, name }], ms, snd } */
   async function moment(o) {
-    const ST = CM.stage, a = ART[o.kind], W = innerWidth, H = innerHeight; if (D.hidden) return ST.wait(700); if (still.matches) return CM.pop.shout(o.title, { icon: o.kind === "mono" ? "star" : "empty", sub: o.line || o.small, ...(o.kind === "mono" ? { color: o.color } : { tone: "red" }), ms: 1300 }); // 움직임 줄이기면 글자만
+    const ST = CM.stage, a = ART[o.kind], W = innerWidth, H = innerHeight; if (D.hidden) return ST.wait(700); if (still.matches) return CM.pop.shout(o.title, { sub: o.line || o.small, ms: 1300 }); // 움직임 줄이기면 글자만
     const sw = Math.max(W, H * 1.06 * 16 / 9) /* 흔들려도 위가 비지 않게 조금 크게 */, sh = sw * 9 / 16, sx = (W - sw) * .82, sy = (H - sh) * .8, x = sx + sw * a.x, y = sy + sh * a.y, w = sw * a.w, rate = LEN[o.kind] / o.ms, mono = o.kind === "mono";
     const n = (o.cards || []).length, ch = Math.min((y - H * .05) * .74, w * .92), cw = ch * 2 / 3, room = W - x - cw * .66, gap = Math.min(cw * .94, w * (n > 2 ? .5 : .84), room / Math.max(1, (n - 1) / 2)), left = x - (n ? (n - 1) / 2 * gap + cw * .72 : w * .5); // 카드 높이 · 너비 · 간격, 글자가 쓸 수 있는 오른쪽 끝
     const el = D.createElement("div"); el.className = `mm is-${o.kind}`;
