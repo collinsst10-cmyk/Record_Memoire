@@ -36,11 +36,11 @@
   function coins(x0, y0, x1, y1, n = 9, ms = CM.tempo.coins) {
     if (D.hidden || still.matches) return wait(80); n = Math.max(3, Math.round(n * .6)); const css = getComputedStyle(D.documentElement), cx = parseFloat(css.getPropertyValue("--mx")) || innerWidth / 2, cy = parseFloat(css.getPropertyValue("--my")) || innerHeight / 2, u = parseFloat(css.getPropertyValue("--u")) || 40;
     const T = Math.max(ms, 640) / X.rate(), dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy) || 1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2; let nx = -dy / len, ny = dx / len; const side = (mx - cx) * nx + (my - cy) * ny; if (Math.abs(side) < u ? ny > 0 : side < 0) { nx = -nx; ny = -ny; } // 가운데를 지나는 길이면 위쪽으로
-    const bow = len * (Math.abs(side) < u * 2 ? .52 : .26), size = Math.max(28, u * .78), box = D.createElement("div"); box.className = "coins"; box.style.setProperty("--s", size + "px"); D.body.append(box);
+    const bow = len * (Math.abs(side) < u * 2 ? .52 : .26), size = Math.max(34, u * .96), box = D.createElement("div"); box.className = "coins"; box.style.setProperty("--s", size + "px"); D.body.append(box);
     for (let i = 0; i < n; i++) {
       const c = D.createElement("i"), w = (Math.random() - .5) * u * 1.1, h = (Math.random() - .5) * u * .8, b = bow * (.85 + Math.random() * .3), qx = mx + nx * b, qy = my + ny * b, F = []; c.className = "cn"; box.append(c);
       for (let s = 0; s <= 10; s++) { const v = s / 10, r = 1 - v, sp = Math.sin(v * Math.PI); F.push({ transform: `translate(${r * r * x0 + 2 * r * v * qx + v * v * x1 + w * sp}px, ${r * r * y0 + 2 * r * v * qy + v * v * y1 + h * sp}px) rotate(${(i * 47) % 70 - 35 + v * 60}deg) scale(${.7 + .5 * sp})`, opacity: v < .1 ? v * 10 : 1 }); }
-      c.animate([{ backgroundPositionX: "0%" }, { backgroundPositionX: "106.667%" }], { duration: 620 + (i % 4) * 80, delay: -i * 130, iterations: Infinity, easing: "steps(16)" }); const a = c.animate(F, { duration: T, delay: i * 60 / X.rate(), easing: "cubic-bezier(.45, .05, .55, .95)", fill: "both" }); a.onfinish = () => { c.remove(); if (i % 3 === 0) { const g = D.createElement("i"); g.className = "gl"; g.style.cssText = `left:${x1}px;top:${y1}px`; box.append(g); } };
+      c.animate([{ backgroundPositionX: "0%" }, { backgroundPositionX: "106.667%" }], { duration: 620 + (i % 4) * 80, delay: -i * 130, iterations: Infinity, easing: "steps(16)" }); const a = c.animate(F, { duration: T, delay: i * 60 / X.rate(), easing: "cubic-bezier(.45, .05, .55, .95)", fill: "both" }); a.onfinish = () => { c.remove(); };
     }
     setTimeout(() => box.remove(), T + n * 60 + 700); return wait(T);
   }

@@ -15,7 +15,7 @@
       const c = D.createElement("i"), a = (i * .618 % 1 - .5) * 2, px = x0 + a * u * 2.7, py = y0 - u * (2 + (i * .382 % 1) * 1.7), F = [], N = 14, k = UP / (UP + FLY); c.className = "cn"; box.append(c);
       for (let s = 0; s <= N; s++) { const t = s / N; let x, y, z; if (t < k) { const v = t / k, e = 1 - Math.pow(1 - v, 2.4); x = x0 + (px - x0) * e; y = y0 + (py - y0) * e; z = .45 + .75 * e; } else { const v = (t - k) / (1 - k), e = v * v * (1.6 - .6 * v); x = px + (x1 - px) * e; y = py + (y1 - py) * e - Math.sin(e * Math.PI) * u * .9; z = 1.2 - .55 * e; } F.push({ transform: `translate(${x}px, ${y}px) rotate(${a * 40 + t * 80 * side}deg) scale(${z})`, opacity: s ? 1 : 0 }); }
       c.animate([{ backgroundPositionX: "0%" }, { backgroundPositionX: "106.667%" }], { duration: 560 + (i % 4) * 90, delay: -i * 130, iterations: Infinity, easing: "steps(16)" });
-      c.animate(F, { duration: (UP + FLY) / o.rate, delay: i * gap / o.rate, fill: "both" }).onfinish = () => { c.remove(); land(); if (i % 2 === 0) { const g = D.createElement("i"); g.className = "gl"; g.style.cssText = `left:${x1}px;top:${y1}px`; box.append(g); } if (i % 4 === 2) o.snd("coin", .3, 1 + i * .02); };
+      c.animate(F, { duration: (UP + FLY) / o.rate, delay: i * gap / o.rate, fill: "both" }).onfinish = () => { c.remove(); land(); if (i % 4 === 2) o.snd("coin", .3, 1 + i * .02); };
     }
     const all = UP + FLY + n * gap; setTimeout(() => box.remove(), all / o.rate + 700);
     const word = o.big ? CM.pop.shout(`월급 +${o.amt}`, { icon: "coin", sub: o.extra ? `투자자 보너스 +${o.extra} 포함` : `${o.lap}바퀴 완주`, ms: Math.max(1450, all) }) : wait(all * .8); await word; if (!paid) land(); // 눌러서 넘기면 돈은 바로
