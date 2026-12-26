@@ -18,4 +18,4 @@
 - 원화 뭉치 그림은 사용자 제작(won-stack-v1 · won-fly-v1) → `scripts/marble/cashart.py` 로 굽기. `cash.py`(임시 그림)를 다시 실행하면 덮어쓰니 주의.
 - 큰 알림(`CM.pop.shout`) 글자: 그림이 있는 말은 `pop.js` 의 `ART` 한 줄. 없는 말은 글꼴 Black Han Sans — 새 말을 넣으면 `scripts/marble/showfont.py` 를 다시 실행(빠진 글자는 도현으로 보임).
 
-- v7.4.22 큰 알림: 둥근 아이콘 · 빛살 없음(사용자 「조잡해」, 다시 넣지 말 것). 글자 하나 + 설명 한 줄, 모두 금색, 뒤만 은은하게 어둡게. 「컬러 독점!」은 `words/mono.webp`. 새 글자 그림이 오면 `pop.js` 의 `ART` 에 한 줄.
+- v7.4.23 큰 알림: 둥근 아이콘 · 빛살 없음(사용자 「조잡해」, 다시 넣지 말 것). 글자 하나 + 설명 한 줄, 모두 금색, 뒤만 은은하게 어둡게. 「컬러 독점!」은 `words/mono.webp`. 새 글자 그림이 오면 `pop.js` 의 `ART` 에 한 줄.

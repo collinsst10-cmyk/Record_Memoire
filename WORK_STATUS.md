@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 병합 · 배포 (PR #321, 사용자 2026-12-26 「배포해」) | claude/marble-words-1798243721 | **v7.4.22** CREW MARBLE 큰 알림 글자: 「더블!」 · 「방어 성공!」 은 사용자 그림(`words/double · block.webp`), 둥근 아이콘과 빛살을 빼고 글자만 · 나머지는 같은 금색(`pop.css` · 새 글꼴 `fonts/black-han-sans.woff2`) | 1fb040a | #314 와 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
+| Claude | 병합 · 배포 (PR #321, 사용자 2026-12-26 「배포해」) | claude/marble-words-1798243721 | **v7.4.23** CREW MARBLE 큰 알림 글자: 「더블!」 · 「방어 성공!」 은 사용자 그림(`words/double · block.webp`), 둥근 아이콘과 빛살을 빼고 글자만 · 나머지는 같은 금색(`pop.css` · 새 글꼴 `fonts/black-han-sans.woff2`) | 1fb040a | #314 와 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | PR 대기 (사용자 「배포」 후) | claude/marble-macau-jackpot | **v7.4.22** CREW MARBLE 마카오 8배에 「잭팟!」 글자 그림: `board/macau-jackpot.webp`, `macau.js/.css` `assets.js` | 431a4c3 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | 병합 · 배포 (PR #318, 사용자 2026-12-26 「314, 318 배포」) | claude/marble-macau-art | **v7.4.20** CREW MARBLE 마카오 홀 · 짝 버튼과 2 · 4 · 8배 글자를 사용자 그림으로 (PR #314 위에 쌓음): `board/macau-buttons.webp` · `macau-words.webp`, `macau.js/.css` `assets.js` | 6fbb7b7 | 버전 · `?v=` | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
 | Claude | 병합 · 배포 (PR #318, 사용자 2026-12-26 「314, 318 배포」) | claude/marble-macau-throw | **v7.4.19** CREW MARBLE 마카오 주사위 던지기 · 원화 뭉치 연출: 새 `assets/marble/js/macau-fx.js` · `effects/dice-face.webp`, `macau.js/.css` | 085a10f | 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-macau.md |
