@@ -73,6 +73,9 @@ node scripts/test-jewel.js >/tmp/jewel.txt 2>&1 || err "주얼 컬렉터 규칙 
 # 9) 조안코안 AI 추천 도안: 치수 · 게이지마다 코 수 계산, 칸 그림 자료
 node scripts/test-knit-ai.js >/tmp/knit-ai.txt 2>&1 || err "AI 추천 도안 시험 실패 $(tail -5 /tmp/knit-ai.txt | tr '\n' ' ')"
 
+# 9-1) 접속: 추억 + 설정 한 번에 받기, 지난번 기록 위에 고친 것 얹기
+node scripts/test-boot.js >/tmp/boot.txt 2>&1 || err "접속 시험 실패 $(tail -5 /tmp/boot.txt | tr '\n' ' ')"
+
 # 10) C. STUDIO 일정 연동: 연결 키 · 고른 일정만 · 겹침 막기
 node scripts/test-studio-link.js >/tmp/studio.txt 2>&1 || err "C. STUDIO 연동 시험 실패 $(tail -5 /tmp/studio.txt | tr '\n' ' ')"
 

@@ -98,6 +98,17 @@ JJ.icon = function (name) {
  * 화면 코드는 JJ.data 를 직접 읽지 않고 반드시 store 를 거칩니다.
  * 추후 실제 DB/API 를 붙일 때 이 객체만 교체하면 됩니다.
  */
+// 같은 출발점(base)에서 내가 고친 것(mine)만 새로 받은 목록(remote) 위에 얹음 — 항목마다 id 로 비교. 고친 것이 없으면 remote 그대로
+JJ.mergeById = function (base, mine, remote) {
+  const was = new Map(base.map((x) => [x.id, JSON.stringify(x)])), now = new Map(mine.map((x) => [x.id, x]));
+  const edits = mine.filter((x) => was.get(x.id) !== JSON.stringify(x)), gone = base.filter((x) => !now.has(x.id));
+  if (!edits.length && !gone.length) return remote;
+  const out = new Map(remote.map((x) => [x.id, x]));
+  gone.forEach((x) => out.delete(x.id));
+  edits.forEach((x) => out.set(x.id, x));
+  return [...out.values()];
+};
+
 JJ.store = (function () {
   const byDateDesc = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
 
