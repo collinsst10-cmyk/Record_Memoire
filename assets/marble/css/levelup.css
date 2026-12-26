@@ -23,7 +23,7 @@
 .lvup__c figcaption { left: 50%; bottom: -1vh; translate: -50% 0; padding: .1em .8em .16em; border-radius: 99px; color: #3d2a00; background: linear-gradient(var(--gd-1), var(--gd-2)); font-size: clamp(12px, min(3.9vh, 2.2vw), 24px); white-space: nowrap; animation: lvup .3s 1.6s both; }
 /* 단계 */
 .lvup.is-t3 .lvup__o { animation-iteration-count: 2; } .lvup.is-t3 { --ra: .95; }
-.lvup.is-t4 { background: radial-gradient(90vw 120vh at var(--x) 56%, #ffd45cf2 0, #c8842ce6 38%, #4b2a4fe6 74%, #1a1c44f2); } .lvup.is-t4 { --ra: 1; } .lvup.is-t4 .lvup__r { filter: brightness(1.12); } .lvup.is-t4 .lvup__o { animation-iteration-count: 3; } .lvup.is-t4 .lvup__h { height: min(52vh, 30vw); } .lvup.is-t4 .lvup__s { animation-iteration-count: 2; }
+.lvup.is-t4 { background: radial-gradient(90vw 120vh at var(--x) 56%, #f0b23cf2 0, #b86f1fee 38%, #4b2a4fe6 74%, #1a1c44f2); } .lvup.is-t4 { --ra: .8; } .lvup.is-t4 .lvup__r::after { opacity: .18; } .lvup.is-t4 .lvup__g { opacity: .85; } .lvup.is-t4 .lvup__o { animation-iteration-count: 3; } .lvup.is-t4 .lvup__h { height: min(52vh, 30vw); } .lvup.is-t4 .lvup__s { animation-iteration-count: 2; }
 /* 아이패드: 세로가 넉넉해 캐릭터를 너비에 맞춤 */
 @media (max-aspect-ratio: 3/2) { .lvup__w { height: 88vh; bottom: -6vh; } }
 @media (prefers-reduced-motion: reduce) { .lvup *, .lvup { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
