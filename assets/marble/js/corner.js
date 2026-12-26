@@ -9,7 +9,7 @@
   const CM = root.CM, D = document, still = matchMedia("(prefers-reduced-motion: reduce)");
   // 배경 그림(없으면 미니어처를 크게 세운 임시 장면), 빛나는 곳의 자리 x · y, 캐릭터가 내려서는 바닥 cx · cy(그림 크기에 대한 비율). 그림을 바꾸면 여기만 맞춤
   const ART = {
-    start: { src: "", x: .74, y: .6, cx: .82, cy: .85 },
+    start: { src: "corners/start/scene.webp", x: .632, y: .49, cx: .865, cy: .85 },
     resort: { src: "corners/resort/scene.webp", x: .1, y: .42, cx: .82, cy: .85 },
     olympics: { src: "", x: .74, y: .24, cx: .82, cy: .85 },
     airport: { src: "corners/airport/scene.webp", x: .7, y: .6, cx: .8, cy: .85 }

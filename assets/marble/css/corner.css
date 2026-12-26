@@ -36,3 +36,4 @@
 /* 그림이 온 곳 */
 .is-resort:not(.is-temp) .cv__shade { background: linear-gradient(90deg, #0b3a55c2 0, #0b3a5585 34%, #0b3a5500 60%); } .is-resort:not(.is-temp) .cv__glint { left: calc(var(--x) * .46%); }
 .is-airport:not(.is-temp) .cv__shade { background: linear-gradient(90deg, #07112699 0, #07112655 36%, #07112600 58%); } .is-airport:not(.is-temp) .cv__run { display: none; }
+.is-start:not(.is-temp) .cv__shade { background: linear-gradient(90deg, #0f1c3ab8 0, #0f1c3a75 36%, #0f1c3a00 58%); } .is-start:not(.is-temp) .cv__sun { width: calc(var(--w) * .42); animation-name: cvhead; } @keyframes cvhead { from { opacity: 0; scale: .1; } 14% { opacity: 1; scale: .8; } 22% { opacity: .25; } 40% { opacity: 1; scale: 1.15; } to { opacity: .7; scale: 1; } } /* 전조등이 깜빡 하고 켜짐 */
