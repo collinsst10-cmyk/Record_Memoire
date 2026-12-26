@@ -122,7 +122,7 @@
     async fall(e) { // 지진: 갈라지고 내려앉음 · 외계인 침공: 비행접시가 칸마다 들러 끌어올림
       const alien = e.id === "alien-invasion", more = alien && S.log.some((x) => x.n === e.n + 1 && x.k === "fall"); if (!eye) { eye = closer(alien ? aimed : [e.t]); if (eye) await sleep(260); }
       const [x, y] = scene.tileXY(e.t); await scene.card[alien ? "abduct" : "quake"](e.t, () => snd("build", alien ? .3 : .6, alien ? 1.4 : 1)); D.own[e.t].lv = e.lv; scene.fell(e.t); scene.redraw(D);
-      scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#b8503f"); note(e.p, `${esc(josa(pname(e.t), "이", "가"))} ${E.levels[e.lv]}${e.lv === 0 ? "만 남음" : "로"}`); if (more) return;
+      scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#e0573c"); note(e.p, `${esc(josa(pname(e.t), "이", "가"))} ${E.levels[e.lv]}${e.lv === 0 ? "만 남음" : "로"}`); if (more) return;
       if (alien) await scene.card.leave(); await sleep(alien ? 350 : 700); blinkEye(); },
     async fizzle(e) { note(e.p, `${esc(cardName(e.id))} · 대상 없음`); stamp(e.p, "대상 없음", cardPic(e.id), "red"); await sleep(800); },
     async reshuffle(e) { note(null, "찬스카드 섞기"); snd("card", .5); await scene.restack(e.c); },
@@ -135,7 +135,7 @@
     async usecard(e) { const from = plateXY(e.p); D.players[e.p].card = null; drawPlates(); snd("good", .45); note(e.p, `${esc(cardName(e.id))} 사용`); if (short()) { stamp(e.p, "카드 사용!", cardPic(e.id), "blue"); return sleep(600); } await CM.chanceShow.fly(C.front(e.id, "cf--s"), from, [innerWidth / 2, innerHeight / 2], true); },
     async slump(e) { // 정전 · 황사 · 전염병: 덮친 뒤 풀릴 때까지 그 칸에 머묾(D.cuts)
       const off = closer(e.tiles); if (off) await sleep(260); D.cuts.push({ id: e.id, tiles: e.tiles, off: e.off, once: e.once, until: e.until }); snd("bad", .45); const hit = scene.card.strike(e.id, e.tiles); scene.redraw(D); await hit;
-      e.tiles.forEach((i, n) => { const [x, y] = scene.tileXY(i); scene.float(x, y - scene.unit() * .9, `통행료 ${M(G.due(D, i))}`, "#b8503f", n * 120); }); note(e.p, `${e.tiles.map(pname).join(", ")} 통행료 ${e.off === 1 ? "면제" : "절반"} · ${e.once ? "다음 한 번" : CM.chance.get(e.id).fx.rounds + "라운드"}`); await sleep(1000); if (off) off(); },
+      e.tiles.forEach((i, n) => { const [x, y] = scene.tileXY(i); scene.float(x, y - scene.unit() * .9, e.off === 1 ? "통행료 면제" : `통행료 ${M(G.due(D, i))}`, "#e0573c", n * 120); }); note(e.p, `${e.tiles.map(pname).join(", ")} 통행료 ${e.off === 1 ? "면제" : "절반"} · ${e.once ? "다음 한 번" : CM.chance.get(e.id).fx.rounds + "라운드"}`); await sleep(1000); if (off) off(); },
     async swap(e) { // 두 도시의 깃발과 카드가 서로 자리를 바꿈
       const [x, y] = scene.tileXY(e.mine), [a, b] = scene.tileXY(e.t), pic2 = (i) => A.card(G.idOf(i)); scene.focus(null); [e.mine, e.t].forEach((i) => scene.card.warmCard(pic2(i))); snd("flip", .7); setTimeout(() => snd("fly", .3, 1.2), 200); await scene.card.swap(e.mine, e.t, { seat: e.p, card: pic2(e.mine) }, { seat: e.to, card: pic2(e.t) });
       [D.own[e.mine].o, D.own[e.t].o] = [e.to, e.p]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout("도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },

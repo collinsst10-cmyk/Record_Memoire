@@ -39,11 +39,11 @@
     const bundle = (q, x, y, z, n, turn, al = 1) => { const a = get("cash", CM.assets.cash); if (!a) return; const f = ((Math.floor(n) % 16) + 16) % 16, c = a.width / 16; q.save(); q.globalAlpha = al; q.translate(x, y); q.rotate(turn); q.drawImage(a, f * c, 0, c, a.height, -z / 2, -z / 2, z, z); q.restore(); };
 
     /* ---------- 끝날 때까지 칸에 머무는 것: 정전 · 황사 · 전염병(view.cuts) ---------- */
+    const flick = {}, blink = (i, now) => { const k = (now / 2600 + rnd(i, 1)) % 1; return !s.calm() && (k > .93 && k < .955 || k > .97 && k < .98); };
+    const dark = (i, now) => { if (flick[i] != null) return flick[i]; const m = mood["blackout:" + i]; return m ? m.v * (blink(i, now) ? .3 : .78) : 0; };
     const STAY = {
-      blackout(q, i, v, now) { // 어둠이 내려앉고, 이따금 불이 들어오려다 꺼짐
-        const [x, y] = mid(i), r = U(), k = (now / 2600 + rnd(i, 1)) % 1, blink = !s.calm() && (k > .93 && k < .955 || k > .97 && k < .98) ? .35 : 1, g = q.createRadialGradient(x, y - r * .22, r * .1, x, y - r * .22, r * .7); ground(q, i, "#07122b", .6 * v * blink);
-        g.addColorStop(0, "#07122be6"); g.addColorStop(.62, "#07122b8c"); g.addColorStop(1, "#07122b00"); q.globalAlpha = .8 * v * blink; q.fillStyle = g; q.fillRect(x - r * 1.1, y - r * 1.4, r * 2.2, r * 2.1); q.globalAlpha = 1;
-        if (blink < 1 && v > .6) { q.strokeStyle = "#ffe27a"; q.lineWidth = Math.max(1, r * .03); q.lineJoin = "round"; q.beginPath(); const a = rnd(Math.floor(now / 2600), i) * 1.2 - .6; many(5, (n) => q.lineTo(x + a * r + (n % 2 ? .09 : -.04) * r, y - r * (.75 - n * .13))); q.stroke(); }
+      blackout(q, i, v, now) { // 어둠은 dark 가 칸과 건물에 직접 입힘. 여기서는 불이 들어오려다 꺼질 때의 불꽃만
+        if (!blink(i, now) || v < .6) return; const [x, y] = mid(i), r = U(), a = rnd(Math.floor(now / 2600), i) * 1.2 - .6; q.strokeStyle = "#ffe27a"; q.lineWidth = Math.max(1, r * .03); q.lineJoin = "round"; q.beginPath(); many(5, (n) => q.lineTo(x + a * r + (n % 2 ? .09 : -.04) * r, y - r * (.75 - n * .13))); q.stroke();
       },
       "yellow-dust"(q, i, v, now) { // 누런 먼지가 한쪽으로 흐름
         const [x, y] = mid(i), r = U(); ground(q, i, "#c99a45", .42 * v);
@@ -91,7 +91,7 @@
     async function strike(id, tiles) { // 그 뒤에는 stay 가 이어받음
       if (id === "yellow-dust") return show(TP.chance.dust, (q, u) => tiles.forEach((i) => { const [x, y] = mid(i), r = U(); many2(9, (n) => { const v = clamp(u * 1.5 - rnd(n, 1) * .45); puff(q, n % 3, n % 2 ? "#dcae54" : "#b98736", x + (v * 2 - 1) * r * 2.3, y - r * (rnd(n, 2) * 1.3 - .25) - arc(v) * r * .2, r * (1.1 + rnd(n, 3) * .7), .85 * arc(v)); }); }));
       if (id === "epidemic") return show(TP.chance.germ, (q, u) => { const [x0, y0] = mid(tiles[0]); tiles.forEach((i, m) => { const [x, y] = mid(i), r = U(); many2(6, (n) => { const v = part(u, m * .12, .7 + m * .12), a = n / 6 * 6.28, e = out(v); puff(q, n % 3, n % 2 ? "#86c25c" : "#4b9a66", x0 + (x - x0) * e + Math.cos(a) * r * .8 * e, y0 + (y - y0) * e + Math.sin(a) * r * .34 * e - r * .2, r * (.5 + e * .8), .8 * arc(v)); }); }); });
-      return show(TP.chance.dark, (q, u) => tiles.forEach((i) => { const on = [[0, .1], [.18, .24], [.32, .36], [.44, 1]].some(([a, b]) => u >= a && u < b); if (on) ground(q, i, "#07122b", .55); if (u < .44) { const [x, y] = mid(i), r = U(); q.fillStyle = "#ffe27a"; many2(10, (n) => { const v = (u / .44 * 1.6 + rnd(n, 1)) % 1, a = rnd(n, 2) * 6.28; q.globalAlpha = 1 - v; q.beginPath(); q.arc(x + Math.cos(a) * r * .6 * v, y - r * .6 + Math.sin(a) * r * .3 * v + v * v * r * .7, r * .035 * (1 - v * .6), 0, 7); q.fill(); }); q.globalAlpha = 1; } }));
+      return show(TP.chance.dark, (q, u) => tiles.forEach((i) => { const on = [[0, .1], [.18, .24], [.32, .36], [.44, 1]].some(([a, b]) => u >= a && u < b); flick[i] = on ? .78 : 0; if (u < .44) { const [x, y] = mid(i), r = U(); q.fillStyle = "#ffe27a"; many2(10, (n) => { const v = (u / .44 * 1.6 + rnd(n, 1)) % 1, a = rnd(n, 2) * 6.28; q.globalAlpha = 1 - v; q.beginPath(); q.arc(x + Math.cos(a) * r * .6 * v, y - r * .6 + Math.sin(a) * r * .3 * v + v * v * r * .7, r * .035 * (1 - v * .6), 0, 7); q.fill(); }); q.globalAlpha = 1; } })).then(() => tiles.forEach((i) => { delete flick[i]; }));
     }
 
     /* ---------- 방어 ---------- */
@@ -147,7 +147,7 @@
         if (p.up) { q.globalAlpha = 1 - part(p.up, .82, 1); const [ux, uy] = [ufo ? ufo.x : x, ufo ? ufo.y : y - r * 2.3], z = 1 - .72 * p.up; q.translate((ux - x) * p.up, (uy - y + r * .25) * p.up); q.translate(x, y); q.scale(z, z); q.translate(-x, -y); }
         if (p.tip) { q.translate(x, y); q.rotate(p.tip); q.translate(-x, -y); } draw(); q.restore(); return true;
       },
-      done(i) { delete poses[i]; }, reset() { shows.clear(); [poses, cracks, mood].forEach((o) => { for (const k in o) delete o[k]; }); ufo = null; },
+      dark, ground, done(i) { delete poses[i]; }, reset() { shows.clear(); [poses, cracks, mood, flick].forEach((o) => { for (const k in o) delete o[k]; }); ufo = null; },
       quake, abduct, leave, strike, guard, swap, plant, pull, rain, warm() { many(3, (n) => get("c" + n, `effects/cloud-${n}.webp`)); get("cash", CM.assets.cash); Object.keys(ART).forEach((k) => get(k, ART[k])); }, warmCard: (src) => src && get("k:" + src, src),
     };
   }
