@@ -33,7 +33,8 @@
 /* 4) 작은 효과: 돈이 바뀌면 숫자가 튐 · 주사위 합 · 띠 · 굴리기 단추 등장 */
 
 #mid .roll, #mid .gg, #mid .tn { animation: midin .34s cubic-bezier(.25, 1.5, .45, 1) both; } @keyframes midin { from { opacity: 0; transform: translateY(14px) scale(.85); } }
-#mid .sum { animation: sumin .42s cubic-bezier(.2, 1.9, .4, 1) both; } @keyframes sumin { from { opacity: 0; scale: 2.2; } }
+/* 주사위 합: 크게 떨어져 「팍」 찍히고 살짝 눌렸다 멈춤 */
+#mid .sum { font-size: clamp(76px, calc(var(--u) * 3.3), 220px); -webkit-text-stroke-width: .095em; margin-top: 0; translate: 0 calc(var(--u) * -2.3); /* 주사위를 가리지 않게 바로 위 */ animation: sumin .36s cubic-bezier(.3, 0, .3, 1) both; } @keyframes sumin { 0% { opacity: 0; scale: 3; } 45% { opacity: 1; scale: .86; } 70% { scale: 1.08; } 100% { scale: 1; } }
 .ban { animation: banin .36s cubic-bezier(.2, 1.3, .4, 1) both; } @keyframes banin { from { opacity: 0; clip-path: inset(0 50%); letter-spacing: .3em; } to { clip-path: inset(0 0); } }
 #bar:not([hidden]) { animation: rise .3s both; }
 @media (prefers-reduced-motion: reduce) { .rip, .bt--go::after { display: none; } }

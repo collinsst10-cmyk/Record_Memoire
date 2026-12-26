@@ -597,7 +597,7 @@
       const P0 = [[v.x, v.y]], end = [0]; for (let n = 1; n <= steps; n++) P0.push(n < steps ? via((from + n) % 40) : rest(k, (from + n) % 40));
       const dir = (n) => [P0[n][0] - P0[n - 1][0], P0[n][1] - P0[n - 1][1]]; for (let n = 1; n <= steps; n++) end.push(end[n - 1] + o.ms(n) * Math.max(1, Math.min(1.4, Math.hypot(...dir(n))))); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘림
       veer(v, ...dir(1), o.ready + 60); await tween(o.ready, (u) => { v.sq = Math.sin(u * Math.PI / 2) * .8; });
-      let n = 0; const all = end[steps], go = (m) => { n = m; if (m > 1) veer(v, ...dir(m), 190); if (m === steps) { v.at = (from + m) % 40; settle(); } };
+      let n = 0; const all = end[steps], go = (m) => { n = m; if (m > 1) veer(v, ...dir(m), 160); if (m === steps) { v.at = (from + m) % 40; settle(); } };
       const land = (m) => { const i = (from + m) % 40, last = m === steps; [v.x, v.y] = P0[m]; v.z = 0; if (!rushing) { const [sx, sy] = pt(v.x, v.y), d = o.dust(m); if (d) puff(sx, sy, "#fff", last ? 8 : 3, d); if (o.foot) o.foot(i, sx, sy, last); } onStep && onStep(i, steps - m); };
       go(1);
       await tween(all, (w) => {
@@ -609,8 +609,8 @@
       });
       v.rot = 0; v.moving = false; v.veer = null; v.tw = 1; tween(340, (u) => { if (!v.moving) v.sq = u >= 1 ? 0 : (1 - u) * (1 - u) * Math.cos(u * 9); }); tween(170, () => {}).then(() => { if (!v.moving) turn(v); }); ask(); // 내려앉은 다음에 앞을 봄
     }
-    // 주사위로 갈 때: 마지막 두 칸은 느리고 높게 뛰어 긴장감을 줌
-    const hop = (k, from, steps, onStep) => walk(k, from, steps, onStep, { ready: 150, ms: (n) => (steps > 8 ? TP.hopFar : TP.hop) * (steps < 3 ? 1.25 : n === steps ? 1.6 : n === steps - 1 ? 1.25 : n === 1 ? 1.12 : 1), high: (n) => (n === steps ? .72 : n === steps - 1 ? .5 : .38), dust: (n) => (n === steps ? .8 : .45), foot: step });
+    // 주사위로 갈 때: 앞쪽은 낮고 빠르게, 마지막 세 칸은 점점 느리고 높게 뛰어 긴장감을 줌(시간은 tempo.js)
+    const hop = (k, from, steps, onStep) => walk(k, from, steps, onStep, { ready: 120, ms: (n) => TP.hopEnd[steps - n] || (steps > 8 ? TP.hopFar : TP.hop) * (n === 1 ? 1.25 : 1), high: (n) => [.72, .5, .38][steps - n] || .3, dust: (n) => (n === steps ? .8 : .45), foot: step });
     // 카드로 멀리 갈 때: 낮고 빠른 걸음으로 끝까지 달림. 한 바퀴(40칸)가 5초쯤(tempo.js), 처음과 끝은 천천히
     function run(k, from, steps, onStep) {
       const W = (n) => 1 + 1.6 * Math.pow(1 - Math.min(1, (n - 1) / 3), 2) + 1.8 * Math.pow(1 - Math.min(1, (steps - n) / 4), 2); let sum = 0; for (let n = 1; n <= steps; n++) sum += W(n); const T0 = Math.min(TP.runMax, 500 + steps * TP.runStep);
