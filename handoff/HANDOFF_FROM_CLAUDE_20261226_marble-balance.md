@@ -1,5 +1,4 @@
-# CREW MARBLE 밸런스 · 리조트 (2026-12-26, Claude)
-- 사용자 「리조트 비용 조금만 더 낮추고. 세번째에는 빠져나가게 하자」: 비용 50/100/200/300/300 → 40/80/160/240/240, `resort.maxTurns` 3 → 2(두 번 못 나가면 세 번째 차례는 무료로 평소처럼 굴림).
-- 컴퓨터는 놓칠 차례 수의 기댓값으로 낼지 정함(`bot.js` resort).
-- 「1:1에서 돈이 너무 없다」: 사용자가 카드에서 「1:1 돈만 늘리기」 선택 → `economy.js` 의 `pair`(시작 2,000 · 월급 500~1,200). 통행료 · 관광지 값 · 전략가는 바꾸지 않기로 함.
-- 규칙 파일은 `functions/marble/` 복사본이 온라인 판정을 하므로 사이트와 함께 서버도 배포해야 함.
+# CREW MARBLE 밸런스 전반 조정 (v8.0.5)
+- 바뀐 숫자는 `assets/marble/js/economy.js` 의 `startCash` · `salary` · `pair` · `build` · `toll` · `acquire.rate` 뿐. 서버 복사본은 `node scripts/sync-marble.mjs`.
+- 규칙 시험 다섯 개는 `scripts/marble/fixed-numbers.js` 의 고정 숫자로 계산을 확인하므로, 밸런스 숫자를 바꿔도 깨지지 않음. 실제 숫자 확인은 `test-marble.js` 끝부분.
+- 전후 비교: `docs/marble/RULES.md` 「자동 대전 7」. 진행 중이던 경기는 시작할 때의 숫자를 그대로 씀(`pack.js`).
