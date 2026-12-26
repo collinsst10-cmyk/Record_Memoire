@@ -78,9 +78,13 @@
       return best;
     }
     const takeOver = (i, cost) => gain(withOwn(s, i, seat, s.own[i].lv), i, s.own[i].o) * L.acquire - pain(cost) - (cost - G.invested(i, s.own[i].lv)) * .5;
-    function hostGain(i) { // 올림픽을 열면 늘어날 수입
-      const v = Object.assign({}, s, { oly: [{ t: i, until: 0 }] }), d = G.toll(v, i) - G.toll(s, i); if (!L.smart) return d;
-      let soon = 0; for (const k of foes) { const n = (i - s.players[k].pos + N) % N; soon += dist.sum[n] || 0; } return d * (soon + W.visit * laps * foes.length);
+    function hostGain(i) { // 올림픽을 열면 늘어날 수입 − 이미 우리 편 도시에서 열리고 있었으면 잃을 수입
+      const from = s.oly.length ? s.oly[0].t : null, none = Object.assign({}, s, { oly: [] });
+      const worth = (t) => { // 올림픽이 그 도시에 있을 때 더 버는 돈
+        const d = G.toll(Object.assign({}, s, { oly: [{ t, until: 0 }] }), t) - G.toll(none, t); if (!L.smart) return d;
+        let soon = 0; for (const k of foes) { const n = (t - s.players[k].pos + N) % N; soon += dist.sum[n] || 0; } return d * (soon + W.visit * laps * foes.length);
+      };
+      return worth(i) - (from != null && s.own[from] && !foes.includes(s.own[from].o) ? worth(from) : 0);
     }
     const memo = {};
     // 그 칸에 서면 얼마나 이로운가(주사위 목표 · 공항 · 리조트가 같이 씀)
@@ -144,10 +148,11 @@
     if (q.k === "debt") return { k: "debt", tiles: A.sell(q) };
     if (q.k === "resort") {
       if (q.ticket) return { k: "resort", how: "ticket" }; if (me.cash < q.fee) return { k: "resort", how: "roll" };
-      const v = L.smart ? A.rollValue(null, 0) + A.pay * .15 : BUY.some((t) => !s.own[t.i] && G.price(t.i) < me.cash) ? 150 : 0; // 나가서 얻을 것 (머물면 1/6 로 나감)
-      return { k: "resort", how: wob(v) * .8 > q.fee ? "pay" : "roll" };
+      const v = L.smart ? A.rollValue(null, 0) + A.pay * .15 : BUY.some((t) => !s.own[t.i] && G.price(t.i) < me.cash) ? A.pay * .5 : 0; // 나가서 얻을 것 (머물면 1/6 로 나감)
+      let lost = 0; for (let n = q.nth; n <= E.resort.maxTurns; n++) lost += Math.pow(5 / 6, n - q.nth + 1); // 내지 않으면 놓칠 차례 수의 기댓값(무료로 나갈 때까지)
+      return { k: "resort", how: wob(v) * .54 * lost > q.fee ? "pay" : "roll" };
     }
-    if (q.k === "olympics") return { k: "olympics", t: top(q.tiles, A.hostGain)[1] };
+    if (q.k === "olympics") { const b = top(q.tiles, A.hostGain); return q.skip && b[0] <= 0 ? { k: "pass" } : { k: "olympics", t: b[1] }; }
     if (q.k === "fly") {
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };

@@ -52,7 +52,7 @@
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
     const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
-    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}<p class="deed__txt">${esc(SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
+    if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(p.type === "start" ? SPECIAL.start(s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
     const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const view = seat == null || !s.players[seat] ? 0 : seat, lvNow = o ? o.lv : -1;
     const seen = (lv) => { const w = own && !gain ? o.o : view; return G.due(then(s, i, w, lv), i); }; // 그 단계의 통행료(독점 · 인기 · 카드 효과까지)
@@ -94,9 +94,9 @@
     p.outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
-    start: `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(E.salary)}이에요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)})을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns}번 쉬면 무료로 나가요.`,
+    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)})을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
-    casino: `황금빛 야경의 도시예요. 바퀴 수에 따라 ${span(E.macau.stake)}을 걸고 두 등불 가운데 불이 켜질 쪽을 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있고, 틀리면 건 돈을 잃어요. 안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
+    casino: `황금빛 야경의 도시예요. 바퀴 수에 따라 ${span(E.macau.stake)}을 걸고 주사위 두 개의 합이 홀인지 짝인지 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있고, 틀리면 건 돈을 잃어요. 안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };
   const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
   // 찬스카드 24종: 그림(assets.js 의 chance) 위에 이름 · 효과를 게임이 그림. 그림이 없으면 무늬만 있는 임시 바탕
@@ -118,29 +118,29 @@
 
   /* ---------- 시네마틱 ---------- */
   const el = document.getElementById("cine"); let stop = null;
-  function aurora(cv) { // 화면 가득한 오로라 커튼(WebGL 없이 — 작은 캔버스에 그려 부드럽게 키움)
-    const W = cv.width = 384, H = cv.height = 216, q = cv.getContext("2d"); let raf = 0;
-    // 커튼 한 겹 = [아래 빛깔, 위 빛깔, 위상, 세기, 아래 끝 높이, 길이]
-    const L = [["96,255,170", "80,120,255", 0, 1, 128, 104], ["70,240,214", "150,90,255", 2.1, .8, 104, 88], ["120,255,150", "255,90,190", 4.2, .7, 82, 74]];
-    (function f(now) {
-      q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, W, H); q.globalCompositeOperation = "lighter"; const t = now / 3000;
-      L.forEach(([lo, hi, ph, am, by, len]) => { for (let x = -4; x < W; x += 2) {
-        const u = x / W, y = by + Math.sin(u * 5.2 + t * .8 + ph) * 22 + Math.sin(u * 12 - t * 1.3 + ph) * 8, ray = .62 + .38 * Math.sin(u * 74 + t * 2.2 + Math.sin(u * 21 + ph) * 3), band = Math.pow(.5 + .5 * Math.sin(u * 7.3 - t * .9 + ph * 2), 1.2), h = len * (.6 + .4 * ray), a = am * .5 * (.18 + .82 * band) * ray;
-        const g = q.createLinearGradient(0, y + 5, 0, y - h); g.addColorStop(0, `rgba(${lo},0)`); g.addColorStop(.07, `rgba(${lo},${a})`); g.addColorStop(.3, `rgba(${lo},${a * .5})`); g.addColorStop(.62, `rgba(${hi},${a * .34})`); g.addColorStop(1, `rgba(${hi},0)`); q.fillStyle = g; q.fillRect(x, y - h, 2.6, h + 5);
-      } });
-      raf = reduce ? 0 : requestAnimationFrame(f);
-    })(performance.now());
-    return () => cancelAnimationFrame(raf);
+  function aurora(cv) { // 화면 위쪽 가득한 오로라 커튼: 사용자가 만든 그림을 js/aurora.js 가 흔들어 줌
+    const W = cv.width = 640, H = cv.height = 288, q = cv.getContext("2d"), im = new Image(); let raf = 0; im.src = A.aurora;
+    const f = (now) => { q.clearRect(0, 0, W, H); CM.aurora.draw(q, im, -W * .05, -W * .13, W * .8, now / 1000, 420); raf = reduce || document.body.classList.contains("gfx-low") ? 0 : requestAnimationFrame(f); };
+    im.onload = () => { if (raf >= 0) f(performance.now()); };
+    return () => { cancelAnimationFrame(raf); raf = -1; im.onload = null; };
   }
   const dots = (n, cls) => Array.from({ length: n }, (_, i) => `<i class="${cls}" style="--x:${(i * 61) % 100};--y:${(i * 37) % 59};--d:${((i * 37) % 50) / 10}s;--s:${.5 + (i % 5) * .18}"></i>`).join("");
   /* 컷신은 영상 없이 그림 한 장 + 코드: 세로 카드 그림은 흐린 배경 + 오른쪽 큰 창으로 천천히 훑음 · 다가가는 카메라 · 빛줄기 · 오로라 · 꽃잎 · 색종이. 그림이 없으면 미니어처로 합성한 장면
+     도착(visit)은 따로: 왼쪽 남색 판에 이름 · 가운데에 도착한 사람의 캐릭터 · 오른쪽에 비스듬히 자른 카드 그림이 훑어 내려가고 도장이 찍힘(css/visit.css)
      o: { id, kind: visit | buy | landmark | olympics | depart, title, sub, color, ms } — 누르면 넘어감 */
+  const stamp = (en) => `<svg class="vs__stamp" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="vsArc" d="M100 100m-67 0a67 67 0 1 1 134 0a67 67 0 1 1 -134 0"/></defs><g fill="none" stroke="currentColor"><circle cx="100" cy="100" r="93" stroke-width="6"/><circle cx="100" cy="100" r="54" stroke-width="3"/></g><g fill="currentColor"><text textLength="404" lengthAdjust="spacing"><textPath href="#vsArc">${esc(en)} ★ CREW MARBLE ★ </textPath></text><path transform="translate(100 100) rotate(45) scale(2.9) translate(-12 -12)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.500z"/></g></svg>`;
+  const long = (t) => Math.max(6, ...t.split(" ").map((w) => w.length)); // 가장 긴 낱말 길이 — 글자 크기를 맞춤
+  const LEN = { city: 1700, sight: 2300 }; // css/visit.css 의 시각표 길이. 빠르기 · 짧게 설정이면 통째로 빨라짐
+  const PETAL = ["osaka", "kyoto"], visit = (o, c, p) => `<img class="vs__desk" src="board/arrive-desk.webp" alt=""><div class="vs__post"><i class="vs__back"></i><div class="vs__card"><div class="vs__pic"><img src="${c.src}" alt="">${o.id === "lofoten" ? "<canvas></canvas>" : ""}${o.id === "jungfrau" || o.id === "ryokan" ? dots(24, "snow") : PETAL.includes(o.id) ? dots(16, "petal") : ""}<i class="vs__shine"></i></div>${stamp(p.en)}</div></div><div class="vs__t" style="--n:${long(p.en)}"><small>${esc(p.mark)}</small><b>${esc(p.en).replace(" ", "<br>")}</b><span>${esc(p.name)}</span></div>`;
   function cine(o) {
     if (stop) stop();
     return new Promise((ok) => {
       const c = A.cine(o.id), p = P.get(o.id), k = sky(o.id, 0) || ["#4e93cf", "#fbe9c6", "#24406b"], m = A.mini(o.id), night = o.id === "lofoten", mirror = o.id === "uyuni"; let off = null, dead = false;
       el.className = `cine is-${o.kind}${night ? " is-night" : ""}${mirror ? " is-mirror" : ""}${c ? " is-pic" + (c.tall ? " is-tall" : "") : ""}`; el.style.cssText = `--a:${k[0]};--b:${k[1]};--g:${k[2]};--c:${o.color || "#f2c14e"};--ms:${o.ms}ms`; el.hidden = false;
+      const own = o.kind === "visit" && c && c.tall ? (p.type === "city" ? "city" : "sight") : null;
+      if (own) { el.className = `cine vs is-${own}`; el.style.setProperty("--ms", LEN[own] + "ms"); el.innerHTML = visit(o, c, p); } else
       el.innerHTML = (c ? `<img class="cine__pic" src="${c.src}" alt="">${c.tall ? `<div class="cine__win"><img src="${c.src}" alt=""></div>` : ""}${night ? "<canvas></canvas>" : `<div class="cine__glow"></div>`}` : `<div class="cine__sky"></div>${night ? "<canvas></canvas>" + dots(46, "star") : `<div class="cine__rays"></div><div class="cine__cl"></div><div class="cine__cl cine__cl--2"></div>`}<div class="cine__sea"></div>${mirror ? `<img class="cine__ref" src="${m.src}" alt="">` : ""}<img class="cine__mini" src="${m.src}" alt="">`) + `${o.id === "jungfrau" ? dots(34, "snow") : o.id === "start" ? dots(24, "petal") : ""}${o.kind === "depart" ? `<img class="cine__plane" src="${A.plane}" alt="">` : ""}${o.kind === "landmark" || o.kind === "olympics" ? dots(30, "conf") : ""}<div class="cine__t"><small>${esc(o.sub || "")}</small><b>${esc(o.title || p.en)}</b><span>${esc(o.line || p.name)}</span></div>`;
+      if (own && el.getAnimations) el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = LEN[own] / o.ms; });
       const cv = el.querySelector("canvas"); if (cv) off = aurora(cv);
       const end = () => { if (dead) return; dead = true; stop = null; clearTimeout(tm); el.removeEventListener("click", end); el.classList.add("is-out"); setTimeout(() => { off && off(); if (!stop) { el.hidden = true; el.innerHTML = ""; } ok(); }, 260); };
       stop = end; el.addEventListener("click", end); const tm = setTimeout(end, o.ms);

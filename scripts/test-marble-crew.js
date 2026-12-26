@@ -1,6 +1,7 @@
 // CREW MARBLE 캐릭터 · 인기 여행지 · 마카오 시험 — node scripts/test-marble-crew.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), G = require(D + "engine.js"), DI = require(D + "dice.js"), CH = require(D + "characters.js"), HOT = require(D + "hot.js"), BOT = require(D + "bot.js"); BOT.strict = true;
+E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { f(); n++; };
 const seq = (...v) => () => (v.length ? v.shift() : .01), dice = (...v) => seq(...v.map((x) => (x - .5) / 6)), NOW = 1000;
 const game = (chars, o = {}) => { const s = G.create(Object.assign({ players: chars.map((char, i) => ({ name: "P" + i, char })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.hot = { t: [], next: 1e9 }; return s; };
@@ -10,8 +11,8 @@ const put = (s, seat, id, lv = 0) => { s.own[B.at[id]] = { o: seat, lv }; }, i =
 
 ok("레벨은 바퀴차로, 최대 4 · 능력 값", () => {
   A.deepEqual([1, 2, 3, 4, 5, 9].map(CH.level), [1, 2, 3, 4, 4, 4]);
-  ["architect", "investor"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.traveler.grow, [.20, .24, .28, .32]); A.deepEqual(CH.CHARS.strategist.grow, [.03, .05, .07, .09]);
-  A.equal(CH.show("strategist", 4), "+9%p"); A.equal(CH.show("architect", 2), "−12%"); A.equal(CH.show("investor", 3), "+14%"); A.equal(game([null, "없는것"]).players[1].char, null);
+  ["architect", "investor"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.traveler.grow, [.20, .24, .28, .32]); A.deepEqual(CH.CHARS.strategist.grow, [.02, .04, .05, .07]);
+  A.equal(CH.show("strategist", 4), "+7%p"); A.equal(CH.show("architect", 2), "−12%"); A.equal(CH.show("investor", 3), "+14%"); A.equal(game([null, "없는것"]).players[1].char, null);
 });
 ok("투자자 월급 표 · 마친 바퀴의 월급 → 레벨 → 해금 순서 · 한 번만", () => {
   const s = game(["investor", "architect"]); A.deepEqual([2, 3, 4, 5, 6, 9].map((l) => { const w = G.salaryOf(s, 0, l); return w.base + w.extra; }), [330, 448, 684, 928, 1160, 1160]);
@@ -35,10 +36,10 @@ ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치),
   s = game(["architect", "investor"]); s.players[0].laps = 1; s = go(at(s, "paris"), { k: "buy", lv: 2 }); const p = s.own[i("paris")].paid; A.equal(p, 460 + 460 - 55); s.players[1].cash = 5000; s = at(s, "paris"); A.equal(s.pend.cost, 1380); s = go(s, { k: "acquire" }); A.equal(s.own[i("paris")].paid, 1380); A.equal(s.own[i("paris")].o, 1);
   Object.keys(CH.CHARS).forEach((c) => { for (let l = 0; l < 6; l++) G.TILES.filter((x) => P.buyable(x.id)).forEach((x) => { const g = game([c, null]); g.players[0].laps = l; g.players[0].cash = 1e5; const r = at(g, x.id); r.pend.lv.forEach((v) => { const z = go(r, { k: "buy", lv: v.lv }); A.ok(Number.isInteger(v.cost)); A.ok(G.sellValue(z, x.i) < v.cost); A.ok(G.acquireCost(z, x.i) >= v.cost); }); }); });
 });
-ok("전략가: 33 · 35 · 37 · 39% 보정, 리조트에는 적용하지 않음", () => {
-  const s = game(["strategist", "architect"]); A.deepEqual([0, 1, 2, 3, 8].map((l) => { s.players[0].laps = l; return G.control(s, 0); }), [.33, .35, .37, .39, .39]); A.equal(G.control(s, 1), .3);
+ok("전략가: 32 · 34 · 35 · 37% 보정, 리조트에는 적용하지 않음", () => {
+  const s = game(["strategist", "architect"]); A.deepEqual([0, 1, 2, 3, 8].map((l) => { s.players[0].laps = l; return G.control(s, 0); }), [.32, .34, .35, .37, .37]); A.equal(G.control(s, 1), .3);
   A.equal((DI.odds(7, .41).sum[7] * 100).toFixed(2), "50.83"); A.equal((DI.odds(2, .41).double * 100).toFixed(1), "50.8");
-  const hit = (c) => { const g = game([c, null]); return go(g, { k: "roll", aim: 9 }, seq(.32, .2, .2, .2)).log.find((e) => e.k === "dice").hit; }; A.equal(hit("strategist"), true); A.equal(hit("architect"), false);
+  const hit = (c) => { const g = game([c, null]); return go(g, { k: "roll", aim: 9 }, seq(.31, .2, .2, .2)).log.find((e) => e.k === "dice").hit; }; A.equal(hit("strategist"), true); A.equal(hit("architect"), false);
   let q = game(["strategist", null]); q.players[0].laps = 3; q.players[0].pos = 10; q.players[0].rest = 1; q.phase = "ask"; q.pend = { k: "resort", fee: 300, nth: 1, ticket: false }; const r = G.rng(3); let dbl = 0; const N = 20000; for (let k = 0; k < N; k++) if (go(q, { k: "resort", how: "roll", aim: 2 }, r).log.some((e) => e.k === "checkout")) dbl++; A.ok(Math.abs(dbl / N - 1 / 6) < .01, dbl / N);
 });
 ok("인기 여행지: 시작할 때 일반 도시 3곳, 5라운드마다 한 번, 더블은 라운드가 아님", () => {
@@ -56,6 +57,11 @@ ok("마카오: 현금을 걸고 2 · 4 · 8배, 틀리면 잃고, 멈추면 받�
   let x = go(s, { k: "casino", pick: 0 }, seq(.9)); A.equal(x.players[0].cash, 1470); A.equal(x.turn, 1); x = go(s, { k: "casino", pick: 1 }, seq(.1)); A.equal(x.players[0].cash, 1470); A.equal(x.pend.win, 60); A.equal(go(x, { k: "pass" }).players[0].cash, 1530);
   let y = go(x, { k: "casino", pick: 1 }, seq(.1)); A.equal(go(y, { k: "pass" }).players[0].cash, 1590); A.equal(go(y, { k: "casino", pick: 0 }, seq(.9)).players[0].cash, 1470); y = go(y, { k: "casino", pick: 1 }, seq(.1)); A.equal(y.players[0].cash, 1710); A.equal(y.turn, 1);
   A.throws(() => go(s, { k: "casino" })); A.equal(G.fallback(s).k, "pass"); const z = game([null, null]); z.players[0].cash = 20; A.equal(at(z, "casino").turn, 1); [30, 40, 60, 80, 100, 100].forEach((b, l) => { const g = game([null, null]); g.players[0].laps = l; A.equal(at(g, "casino").pend.bet, b); });
+});
+ok("마카오 주사위: 눈의 홀짝이 결과와 같고, 어느 화면에서나 같은 눈, 진짜 주사위처럼 고름", () => {
+  const { faces, PAIRS } = require("../assets/marble/js/macau.js"), c = {}, N = 72000; A.deepEqual(PAIRS.map((x) => x.length), [18, 18]);
+  for (let k = 0; k < N; k++) { const lit = k % 2, v = faces("g" + (k >> 6), k & 63, lit); A.equal((v[0] + v[1]) % 2 ? 0 : 1, lit); A.deepEqual(v, faces("g" + (k >> 6), k & 63, lit)); c[v] = (c[v] || 0) + 1; }
+  A.equal(Object.keys(c).length, 36); Object.values(c).forEach((n) => A.ok(Math.abs(n - N / 36) < N / 36 * .12, "눈이 치우침 " + n));
 });
 ok("자리 채우기 · 컴퓨터는 같은 값만 봄", () => {
   A.deepEqual(CH.fill(["traveler", "traveler"], G.rng(1)), ["traveler", "traveler"]); A.equal(new Set(CH.fill([null, null, null, null], G.rng(2))).size, 4);

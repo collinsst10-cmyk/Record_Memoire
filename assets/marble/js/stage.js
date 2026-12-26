@@ -15,7 +15,7 @@
   X.wait = (ms) => new Promise((ok) => { if (rush) return ok(); const end = () => { clearTimeout(t); waits.delete(end); ok(); }, t = setTimeout(end, ms); waits.add(end); });
   X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
   X.next = (on) => { live = on; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
-  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look"))) X.skip(); });
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".big, .look, .slam"))) X.skip(); });
 
   /* ---------- 구름 지나기 ----------
      구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */
@@ -48,14 +48,14 @@
   function shake(px) { if (!still.matches && px > .5) cv.animate([0, 1, -.62, .34, -.16, 0].map((v, i) => ({ translate: `${i % 2 ? px * .35 * v : 0}px ${px * v}px` })), { duration: 250, easing: "ease-out" }); }
   // 판 그림을 옮기고 키움(화면 px). 판을 다시 그리지 않고 그림째 움직여 가벼움
   const view = (x, y, z, tx, ty) => { cv.style.transform = `translate(${x * (1 - z) + tx}px, ${y * (1 - z) + ty}px) scale(${z})`; };
-  // 말 따라가기: at() = 말 자리. 부드럽게 다가가며 따라가다 free() 를 부르면 전체 판으로
+  // 말 따라가기: at() = 말 자리. 두 번 걸러 부드럽게 다가가며 따라가다 free() 를 부르면 전체 판으로
   let cam = null;
   function follow(at, zoom) {
-    if (off() || D.hidden || (X.scene && X.scene.zoom() > 1.01)) return; const old = cam, c = cam = old || { x: innerWidth / 2, y: innerHeight * .52, z: 1, tx: 0, ty: 0 }; c.at = at; c.to = zoom; if (old) return;
+    if (off() || D.hidden || (X.scene && X.scene.zoom() > 1.01)) return; const old = cam, c = cam = old || { x: innerWidth / 2, y: innerHeight * .52, z: 1, tx: 0, ty: 0, a: innerWidth / 2, b: innerHeight * .52 }; c.at = at; c.to = zoom; if (old) return;
     cv.classList.add("is-cam"); D.body.classList.add("is-cam"); let last = performance.now();
     const go = (now) => {
-      if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (c.to - c.z) * k;
-      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .62 * p; c.ty = (innerHeight * .5 - c.y) * .62 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
+      if (cam !== c) return; const dt = Math.min(60, now - last), k = 1 - Math.exp(-dt / 190), [x, y] = c.at(); last = now; c.a += (x - c.a) * k; c.b += (y - c.b) * k; c.x += (c.a - c.x) * k; c.y += (c.b - c.y) * k; c.z += (c.to - c.z) * k;
+      const p = (c.z - 1) / Math.max(.01, c.to - 1); c.tx = (innerWidth / 2 - c.x) * .5 * p; c.ty = (innerHeight * .5 - c.y) * .5 * p; view(c.x, c.y, c.z, c.tx, c.ty); requestAnimationFrame(go);
     }; requestAnimationFrame(go);
   }
   function free(now) { if (!cam) return; cam = null; D.body.classList.remove("is-cam"); cv.classList.remove("is-cam"); if (now) { cv.style.transition = "none"; cv.style.transform = ""; void cv.offsetWidth; cv.style.transition = ""; } else { void cv.offsetWidth; cv.style.transform = ""; } }
@@ -67,7 +67,7 @@
   }
   function star(k, ms = 1500, tag = "") { // 현황판 하나를 비춤(기다리지 않아도 됨)
     const p = hud.querySelector(`#plates [data-k="${k}"]`); if (!p || off()) return X.wait(200); const r = p.getBoundingClientRect(), dim = D.createElement("div"); dim.className = "look look--p"; cv.after(dim);
-    const b = add("star", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
+    const b = add("lit", `<i></i>${tag ? `<b>${tag}</b>` : ""}`); b.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${CM.assets.SEATS[k].color}`; b.classList.toggle("is-low", r.top > innerHeight / 2); b.classList.toggle("is-right", r.left > innerWidth / 2);
     const end = () => { dim.classList.add("is-out"); b.classList.add("is-out"); setTimeout(() => { dim.remove(); b.remove(); }, 320); }; return X.wait(ms).then(end);
   }
   function title(small, text, color) { const t = add("mtitle", `<small>${small}</small><b>${text}</b>`); t.style.setProperty("--c", color); return () => { t.classList.add("is-out"); setTimeout(() => t.remove(), 300); }; }
@@ -86,9 +86,9 @@
   const get = (src) => { const im = new Image(); im.src = src; return im.decode ? im.decode().catch(() => {}) : Promise.resolve(); };
   X.first = () => { const u = getComputedStyle(D.getElementById("home")).backgroundImage.match(/url\("?([^")]+title[^")]*)"?\)/); return Promise.race([u ? get(u[1]) : 0, nap(2500)]); }; // 대표 그림이 먼저 보인 뒤에 게임 그림을 받기 시작
   X.clouds = () => Promise.all([0, 1, 2].map((n) => get(`effects/cloud-${n}.webp`)));
-  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
+  let warm = false; X.warm = () => { if (warm) return; warm = true; const go = () => { get("board/victory.webp"); ["board/landmark-stage", "board/arrive-desk", "effects/impact", "effects/impact-dust"].forEach((n) => get(n + ".webp")); [1, 2, 3, 4].forEach((n) => get(`rank/${n}.webp`)); Object.keys(CM.characters.CHARS).forEach((c) => CM.assets.full(c) && ["joy", "sad"].forEach((k) => get(CM.assets.pose(c, k)))); }; (root.requestIdleCallback || ((f) => setTimeout(f, 1200)))(go, { timeout: 4000 }); }; // 첫 화면이 뜬 뒤 한가할 때
 
   // 1위가 바뀌면(현황판 쪽에서 보내는 cm:rank) 그 현황판을 잠깐 비춤. 진행을 멈추지 않음
-  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .star")) star(d.seat, 1500); });
-  CM.stage = Object.assign(X, { through, shake, follow, free, look, star, title, big, get busy() { return !!going; } });
+  addEventListener("cm:rank", (e) => { const d = e.detail || {}; if (d.to === 1 && d.from > 1 && !D.querySelector(".big, .sky, .lit")) star(d.seat, 1500); });
+  CM.stage = Object.assign(X, { through, shake, follow, free, view, look, star, title, big, get busy() { return !!going; } });
 })(globalThis);

@@ -1,6 +1,7 @@
 // CREW MARBLE 찬스카드 시험 — node scripts/test-marble-chance.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), C = require(D + "chance.js"), G = require(D + "engine.js");
+require(D + "economy.js").pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { try { f(); } catch (e) { console.error("실패: " + name); throw e; } n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }, NOW = 1000;
 const game = (k = 2, o = {}) => { const s = G.create(Object.assign({ players: Array.from({ length: k }, (_, i) => ({ name: "P" + i })), mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.x2 = {}; s.hot = { t: [], next: 1e9 }; return s; };
@@ -47,7 +48,8 @@ ok("공격을 받은 사람에게 물음: 막기 · 받기, 남의 응답은 거
   x = G.apply(s, 0, { k: "quit" }, { rnd: G.rng(1), now: NOW }); A.equal(x.phase, "roll"); A.equal(x.turn, 1); A.equal(x.own[B.at.paris].lv, 3); A.equal(total(x), all);
 });
 ok("올림픽 개최: 내 일반 도시만(랜드마크 가능) · 무료 · 도시가 없으면 버림", () => {
-  let s = game(); put(s, 0, "rome", 4); put(s, 0, "uyuni"); put(s, 1, "paris"); s = drawn(s, "olympic-host"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.paris }));
+  let s = game(); put(s, 0, "rome", 4); put(s, 0, "uyuni"); put(s, 1, "paris"); s = drawn(s, "olympic-host"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.paris })); A.throws(() => go(s, { k: "pass" })); // 카드로 열 때는 꼭 고름
+ 
   s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.players[0].cash, 1500); A.equal(s.turn, 1);
   s = drawn(game(), "olympic-host"); A.equal(has(s, "fizzle").length, 1); A.equal(s.turn, 1);
 });

@@ -39,7 +39,7 @@
       const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && CM.chance.get(p.card), pic = card && A.chance(p.card);
       put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span><span>${PIN}${tiles.length}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
       const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad);
-      const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
+      const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : p.kind !== "com" && opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
       put(q(k, ".hp__s"), tag.map(([c, t]) => `<i class="${c}">${t}</i>`).join(""));
       const vc = opt.voice(k), had = el.querySelector(".vc"); if (had && !vc) had.remove(); else if (vc && !had) el.insertAdjacentHTML("beforeend", vc);
       el.setAttribute("aria-label", `${p.name}${v.rank ? `, ${v.rank}위` : ""}, ${p.alive ? `현금 ${M(p.cash)}, 총자산 ${M(G.worth(s, k))}, ${tiles.length}곳` : "파산"} · 부동산 보기`);
@@ -49,10 +49,10 @@
   const money = (k) => put(q(k, ".hp__m"), s.players[k].alive ? unit(Math.round(view[k].cash)) : "파산");
 
   /* ---------- 돈 ---------- */
-  function cash(st, k, n, label) {
+  function cash(st, k, n, label, dur = CM.tempo.count) {
     s = st; const v = view[k]; if (!v || !n) return; const p = s.players[k], from = v.cash, to = (v.aim = p.cash), el = at(k); draw(s);
     cancelAnimationFrame(v.raf); if (calm()) { v.cash = to; money(k); } else {
-      const t0 = performance.now(), ms = 620 / (opt.rate || 1); v.cash = from; money(k);
+      const t0 = performance.now(), ms = dur / (opt.rate || 1); v.cash = from; money(k);
       const step = (t) => { const u = Math.min(1, Math.max(0, (t - t0) / ms)); v.cash = from + (to - from) * (1 - Math.pow(1 - u, 3)); money(k); if (u < 1) v.raf = requestAnimationFrame(step); }; v.raf = requestAnimationFrame(step);
       flash(el, n > 0 ? "is-gain" : "is-pay", 640);
     }

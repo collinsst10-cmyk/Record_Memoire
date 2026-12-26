@@ -4,7 +4,14 @@
 - 순위는 한 거래가 다 끝난 뒤(`HUD.settle`)에만 다시 매김. 견주는 차례는 `victory.js` 의 자산 승리 규칙을 그대로 씀. 1위가 바뀌면 window 에 `cm:rank` { seat, from, to }.
 - 순위 배지 그림은 `rank/1~4.webp`(보드게임 스레드 패치 dice-title-chance.patch 에 들어 있음). 없으면 코드로 그린 배지가 대신 나옴.
 - HOT CITY 불꽃 · 발표 문장은 사용자 그림(`effects/hot-flame.webp` · `hot-emblem.webp`, 굽기 `scripts/marble/hotart.py`)은 발표 때만 씀. 판 위 표시는 칸 테두리를 도는 불길(`scene.js` 의 `hotEdge`, 저사양 · 움직임 줄이기면 멈춘 테두리), 발표가 끝나면 불꽃이 날아가 붙음(`hot` · `hotHold`). 독점 노랑 테두리(`crown`)는 HOT CITY 와 겹치면 안쪽으로 들어감.
-- 떠 있는 알림(차례 · 환급금 · 안내 줄 · 띠 · 레벨 업)의 모양은 `css/notice.css` 하나(맨 마지막에 읽힘). 환급금은 국세청 칸 안쪽 바다에 둠(`rules-ui.js` 의 `pot`).
+- 떠 있는 알림(차례 · 환급금 · 안내 줄 · 띠 · 레벨 업)의 모양은 `css/notice.css` 하나(맨 마지막에 읽힘). 환급금은 아래 v7.4.14 처럼 지폐 더미로.
 - 공통 재질 값(남색 · 금색 선 · 그림자)은 `css/tokens.css` 에서만 고침. 금색으로 채우는 것은 지금 누를 단추 하나.
 - 파산 위기 표시 = `G.risk().out > E.danger.out`(사용자 결정). 서버를 더 읽거나 쓰지 않음.
 - 확인: 시험 5묶음 통과, 휴대폰 가로 · 태블릿 가로 크기 브라우저 화면. **실제 휴대폰에서는 아직 확인 안 함.**
+- 올림픽 개최지도 칸 테두리(v7.4.3, `scene.js` 의 `olyEdge` · `relay` · `olyHold`): 파란 띠 + 금색 선 + 도는 금빛 두 줄기. 예전 성화 그림(`torch`)은 지움, 오륜 마크는 상표라 쓰지 않음. HOT CITY 와 겹치면 파란 띠 뒤로 불길이 솟음. 독점 테두리(`crown`)는 이제 건물보다 먼저 그림.
+- 승리 직전 표시(`js/alert.js` · `css/feel.css` 5절): 그 사람 현황판에 붙는 작은 이름표(`.hp__v`)에 승리 종류만(「라인 승리 직전」). 막을 칸 이름 · 판 위 표지 · 판을 덮는 띠는 넣지 말 것(사용자). 현황판을 비추는 효과의 클래스는 `.lit`(`.star` 는 밤하늘 별과 겹침).
+- HOT CITY · 올림픽 테두리 그림(사용자 제작 `hot-edge-v1` · `olympic-edge-v1`, 원본은 프로젝트 파일 `crew-marble/assets/originals/`)은 `scripts/marble/edgeart.py` 로 구움 → `effects/hot-edge.webp`(12장) · `olympic-edge.webp`, 두르는 코드는 `scene.js` 의 `wrap`. 이름 띠 위에서는 불길을 낮춤.
+- **v7.4.14 상태 알림**(`js/pop.js` · `css/pop.css`): 판을 가로지르는 띠와 설명 문장 대신 `shout`(가운데 바다 위 큰 글자 + 메달) · `stamp`(현황판에 찍히는 도장) · `coins`(날아가는 원화 뭉치). 새 알림은 두세 단어로, 이 셋 중 하나로. 띠(`banner`)를 되살리지 말 것(사용자). 레벨 업 · START 월급 줄은 연출 스레드 몫이라 안 고침.
+- 돈은 실제로 가는 곳으로 날아감: 통행료 · 인수 = 받는 사람 현황판, 항공권 · 리조트 = 그 칸, 세금 = 국세청. 판 가운데를 피해 휘어 감.
+- 국세청 환급금 = 칸 위에 쌓이는 지폐 뭉치(`scene.js` 의 `heap`, 약 35만에 한 뭉치 · 최대 16). 떠 있는 말풍선 금지. 금액은 도착했을 때(`#pot`)와 칸을 눌렀을 때(`cards.js` 의 `.potn`)만. 그림은 `scripts/marble/cash.py`(실제 지폐 도안 · 인물 없음).
+- 배포 뒤 옛 화면이 남던 문제: `js/fresh.js` 가 서버의 index.html 파일 목록과 견주어 첫 화면에서만 새로 고침. 버전 글자(`--ver`)는 첫 화면 · 설정 창.

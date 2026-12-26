@@ -1,5 +1,5 @@
 /**
- * CREW MARBLE — 캐릭터 · 인기 여행지 · 마카오의 화면 조각. 규칙과 숫자는 characters.js · hot.js · engine.js · economy.js 에서만 읽음
+ * CREW MARBLE — 캐릭터 · 인기 여행지의 화면 조각. 규칙과 숫자는 characters.js · hot.js · engine.js · economy.js 에서만 읽음
  * app.js 가 부르고 모양은 css/crew.css. 캐릭터 그림(assets.js 의 portrait · full)이 없으면 색 바탕 + 도구 아이콘으로 임시 표시
  */
 (function (root) {
@@ -36,7 +36,7 @@
     return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
   }
   const pct = (v) => Math.round(v * 100) + "%";
-  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위 목표 숫자를 맞힐 확률이 올라가요. 리조트 탈출 주사위에는 쓰이지 않아요." };
+  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "관광객", olympics: "올림픽" };
@@ -50,28 +50,7 @@
   const why = (s, i) => G.effects(s, i).map((x) => FXN[x.k]).join(" + ");
 
   /* ---------- 연출 ---------- */
-  const root2 = document.body; let up = null;
-  // 레벨업: 진행을 막지 않고 위에 떠 있다 사라짐. 같은 때 풀린 건물은 아래 한 줄로(also)
-  function level(p, e, ms) {
-    if (up) up.remove(); const c = CH.CHARS[p.char], el = (up = document.createElement("div")); el.className = "lu"; el.style.setProperty("--k", c.color); el.style.setProperty("--ms", ms + "ms");
-    el.innerHTML = `${art(p.char)}<div><small>${esc(p.name)} · ${c.name}</small><strong>레벨 업 <em>Lv.${e.lv}</em></strong><span>${c.ability} <s>${CH.show(p.char, e.lv - 1)}</s> <em>${CH.show(p.char, e.lv)}</em></span></div>`;
-    root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => { el.remove(); if (up === el) up = null; }, 300); }, ms); return el;
-  }
-  const also = (t) => { if (!up || !up.isConnected || up.classList.contains("is-out")) return false; const x = document.createElement("span"); x.className = "lu__a"; x.textContent = t; up.lastElementChild.append(x); return true; };
+  const root2 = document.body;
   function hot(names, first, ms) { const el = document.createElement("div"); el.className = "hc"; el.style.setProperty("--ms", ms + "ms"); el.innerHTML = `<i class="hc__e"><img src="${CM.assets.hot.emblem}" alt=""><u>×${E.hot.rate}</u></i><div class="hc__t"><small>${first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요"}</small><strong>HOT CITY</strong><div>${names.map((n, i) => `<b style="--i:${i}">${esc(n)}</b>`).join("")}</div><span>${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배</span></div>`; root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 300); }, ms); }
-
-  /* ---------- 마카오: 야경 속 두 등불 가운데 불이 켜질 쪽을 맞힘 ---------- */
-  const seeded = (i) => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
-  const city = () => { let h = "", w = ""; for (let i = 0; i < 26; i++) { const x = i * 16 - 6, t = 26 + seeded(i) * 58 + (i === 12 ? 44 : 0), c = i % 3 ? "#3b3485" : "#5b4488"; h += `<path d="M${x} 150V${150 - t}h14V150z" fill="${c}"/>`; if (i === 12) h += `<path d="M${x - 5} ${152 - t}q12-10 24 0l-5 7h-14z" fill="#e8b93c"/><path d="M${x + 7} ${148 - t}v-16" stroke="#ffd766" stroke-width="2"/>`; for (let j = 0; j < 7; j++) if (seeded(i * 9 + j) > .45) w += `<rect x="${x + 3 + (j % 2) * 5}" y="${156 - t + Math.floor(j / 2) * 9}" width="3" height="4" rx=".6"/>`; } return `<svg class="mc__c" viewBox="0 0 400 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${h}<g fill="#ffd766">${w}</g><path d="M0 150h400v20H0z" fill="#17143c"/><g stroke="#ffcf5a" stroke-opacity=".5" stroke-width="1.4">${Array.from({ length: 30 }, (_, i) => `<path d="M${seeded(i + 60) * 400} ${153 + seeded(i + 90) * 14}h${6 + seeded(i) * 16}"/>`).join("")}</g></svg>`; };
-  const LAMP = '<svg viewBox="0 0 60 84" aria-hidden="true"><path d="M30 0v10" stroke="#c99b3b" stroke-width="3"/><path class="glow" d="M10 18h40q8 22 0 44H10q-8-22 0-44z"/><path d="M20 18q-5 22 0 44M30 18v44M40 18q5 22 0 44" stroke="#0003" stroke-width="1.500" fill="none"/><path d="M14 10h32v9H14zM14 61h32v8H14z" fill="#d9a531"/><path d="M30 69v13M24 69v9M36 69v9" stroke="#d9a531" stroke-width="2.200"/></svg>';
-  function macau(s, q, mode) { // mode: ask 고르기 | show 연출
-    const mult = E.macau.mult, on = mode === "ask";
-    const head = !on ? "어느 쪽에 불이 켜질까요?" : q.step ? "맞혔어요! 더 도전할까요?" : "불이 켜질 등불을 맞혀요", sub = `${on && q.step ? "또 맞히면" : "맞히면"} <b>${M(q.bet * mult[q.step])}</b>, 틀리면 ${q.step ? "0원" : `건 돈 ${M(q.bet)}을 잃어요`}`;
-    return `<article class="cs mc${on ? "" : " is-show"}"><div class="mc__s">${city()}<h2>마카오</h2><ol class="mc__l">${mult.map((m, i) => `<li class="${i < q.step ? "is-done" : i === q.step ? "is-now" : ""}"><small>${m}배</small><b>${M(q.bet * m)}</b></li>`).join("")}</ol></div><div class="mc__r"><p class="mc__m"><strong>${head}</strong><span>${sub}</span></p><div class="mc__g">${[0, 1].map((k) => `<button class="lp" ${on ? `data-lamp="${k}"` : "disabled"} aria-label="${k ? "오른쪽" : "왼쪽"} 등불">${LAMP}<span>${k ? "오른쪽" : "왼쪽"}</span></button>`).join("")}</div><button class="bt${on && q.step ? " bt--go" : ""}" ${on ? 'data-m="pass"' : "disabled"}>${on && q.step ? `${M(q.win)} 받고 멈추기` : "야경만 보고 지나가기"}</button></div></article>`;
-  }
-  async function macauShow(layer, e, sleep, snd) { // 두 등불이 번갈아 깜빡이다 한쪽에 켜짐
-    const b = [...layer.querySelectorAll(".lp")]; b[e.pick].classList.add("is-pick"); for (let n = 0; n < (still ? 1 : 7); n++) { b.forEach((x, k) => x.classList.toggle("is-lit", k === n % 2)); snd("tick", .35, 1 + n * .05); await sleep(95 + n * 18); }
-    b.forEach((x, k) => x.classList.toggle("is-lit", k === e.lit)); const m = layer.querySelector(".mc__m"); layer.querySelector(".mc").classList.add(e.ok ? "is-ok" : "is-no"); m.innerHTML = e.ok ? `<strong>맞혔어요!</strong><span><b>${M(e.win)}</b>이 됐어요</span>` : `<strong>아쉬워요</strong><span>건 돈 <b>${M(e.lost)}</b>을 잃었어요</span>`; snd(e.ok ? "good" : "bad", .55); await sleep(e.ok ? 850 : 1200);
-  }
-  CM.crewUI = { picker, tag, plate, info, tolls, why, level, also, hot, macau, macauShow, icon, pct };
+  CM.crewUI = { picker, tag, plate, info, tolls, why, hot, icon, pct };
 })(globalThis);

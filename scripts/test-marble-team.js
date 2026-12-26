@@ -1,6 +1,7 @@
 // CREW MARBLE 2대2 팀전 시험 — node scripts/test-marble-team.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js"); BOT.strict = true;
+E.pair = null; // 규칙 시험은 공통 숫자(시작 1,500)로 — 1:1 숫자는 test-marble.js 에서 따로
 let n = 0; const ok = (name, f) => { try { f(); } catch (e) { console.log("실패: " + name); throw e; } n++; };
 const dice = (...v) => { const a = v.slice(); return () => (a.length ? (a.shift() - .5) / 6 : .01); }, NOW = 1000;
 const game = (o = {}) => { const s = G.create(Object.assign({ players: [0, 1, 2, 3].map((i) => ({ name: "P" + i })), team: true, mode: "UNLIMITED" }, o), G.rng(7), NOW); s.turn = s.first = 0; s.hot = { t: [], next: 1e9 }; return s; };
@@ -104,7 +105,7 @@ ok("개인전에는 부탁이 없음", () => {
 });
 ok("컴퓨터 넷이 끝까지: 규칙에 맞는 수만 · 지원 · 방어가 실제로 일어남 · 돈이 새지 않음 · 덱을 보지 않음", () => {
   const seen = {};
-  for (let seed = 1; seed <= 24; seed++) {
+  for (let seed = 1; seed <= 48; seed++) { // 팀원 방어는 드물게 나와 넉넉히
     const r = G.rng(seed), st = BOT.styles(4, G.rng(seed + 50)), lv = seed % 3 === 0 ? ["smart", "normal", "smart", "normal"] : seed % 3 === 1 ? Array(4).fill("smart") : Array(4).fill("normal");
     let s = G.create({ players: lv.map((level) => ({ kind: "com", level })), team: true, mode: "STANDARD" }, r, 0), k = 0, last = 0;
     while (s.phase !== "end") {

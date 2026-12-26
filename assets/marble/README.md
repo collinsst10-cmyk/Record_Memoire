@@ -8,7 +8,8 @@
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
-| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · 레벨업 · HOT CITY · 마카오 화면 |
+| `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 · HOT CITY 화면 |
+| `macau.js` · `css/macau.css` | 마카오 홀짝: 결과는 엔진의 `lit`(0 홀 · 1 짝), 주사위 눈은 경기 id + 기록 번호로 정해 모든 화면에서 같음 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
 | `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
 | `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
@@ -16,7 +17,8 @@
 | `victory.js` | 승리 조건 |
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
-| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 선공 대결 · 경기 기록 |
+| `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 경기 기록 |
+| `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
@@ -36,9 +38,15 @@
 개발 확인: 에뮬레이터(auth 9099 · database 9000 · functions 5001, 프로젝트 `demo-marble`)를 켜고 `http://localhost:8765/assets/marble/?emu`. 규칙을 `demo-marble` 이름공간에도 넣어야 함.
 
 - **미니어처가 서는 때(사용자 결정 2026-12-26)**: 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만 미니어처가 보임(`scene.js` 의 `shown`). 그 전에는 점선 빈 터 + 이름표, 1~3단계 건물은 칸 가운데에 크게. 소유 · 건물이 사라지면 같은 기준으로 저절로 내려감.
-- **무대(연출의 크기 · 화면 전환)**: `js/stage.js` · `css/stage.css`. 작게(1초 안쪽: 구매 · 월급 · 통행료, 판은 그대로) = scene.js 의 효과만 / 중간(1.5초쯤: 레벨업 · 랜드마크 · 올림픽 · 1위 탈환) = `look`(칸으로 다가감) · `star`(현황판) / 크게(2~3초: 독점 · 파산 · 승리) = `big`. 새 연출은 이 셋 가운데 골라 `EV` 에 한 줄. 화면 바꾸기는 `CM.stage.through(바꿀 일, "down" 또는 "up")`(구름), 첫 로딩은 `boot`. 기다림은 꼭 `sleep`(= `stage.wait`)으로 — 판을 눌러 넘기기가 이걸로 됨. 구름 그림은 `scripts/marble/clouds.py`.
-- **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
+- **무대(연출의 크기 · 화면 전환)**: `js/stage.js` · `css/stage.css`. 작게(1초 안쪽: 구매 · 월급 · 통행료, 판은 그대로) = scene.js 의 효과만 / 중간(1.5초쯤: 레벨업 · 올림픽 · 1위 탈환) = `look`(칸으로 다가감) · `star`(현황판) / 크게(2~3초: 독점 · 파산 · 승리) = `big`. 새 연출은 이 셋 가운데 골라 `EV` 에 한 줄. 화면 바꾸기는 `CM.stage.through(바꿀 일, "down" 또는 "up")`(구름), 첫 로딩은 `boot`. 기다림은 꼭 `sleep`(= `stage.wait`)으로 — 판을 눌러 넘기기가 이걸로 됨. 구름 그림은 `scripts/marble/clouds.py`.
+- **도착 장면 · 쾅 장면(사용자 2026-12-26 「도시나 관광지 도착했을 때」 「랜드마크 건설! · 보드판에 쾅」)**: 처음 도착한 도시(1.9초) · 관광지(2.5초) = `cards.js` 의 `visit` · `css/visit.css`(여행 책상 위 엽서 + 여권 도장, 캐릭터는 넣지 않음 — 사용자 「어색하다」). 랜드마크 건설(3.6초, 전용 무대 그림) · 관광지 구매(1.35초, 판 위에서, 글자 없이) = `CM.slam`(`js/slam.js` · `css/slam.css`): `scene.raze` 로 작은 건물이 사라짐 → 무대가 나타나고 미니어처가 떨어져 쾅 → 판의 그 칸으로 줄어듦. 그동안 판의 칸은 `scene.hideMini(칸)` 으로 비움. 확대한 게임판을 배경으로 쓰지 말 것(흐릿함). 그림 넷(사용자가 힉스필드에서 만듦)은 `scripts/marble/cineart.py` 로 굽는다: `board/landmark-stage` · `board/arrive-desk` · `effects/impact`(충격 빛) · `effects/impact-dust`(먼지). 모두 누르면 넘어가고, 설정 「짧게」면 랜드마크 · 구매는 짧게, 도착은 건너뜀, 「끄기」면 모두 안 나옴. 영상은 쓰지 않음.
+- **칸 고르기**(항공 · 올림픽 · 매각 · 전염병 · 도시 교환): `scene.pick(칸들, { sel, from, keep, jet, aim })` · `app.js` 의 `aim` · `css/pick.css`. 고를 수 없는 곳과 배경만 어둡게 하고 고를 수 있는 칸은 원래 색 그대로 — 칸마다 테두리 · 노란 막을 다시 넣지 말 것. 겨눈 칸만 떠오르고, 정보 카드가 뜨고, 한 번 누르면 고르고 같은 칸을 다시 누르거나 단추를 누르면 확정(마우스는 겨눈 칸을 바로 클릭).
+- **비행기**: `scene.fly` — 말이 선 칸에서 타고 이륙 → 비행 장면(`js/flight.js` · `css/flight.css`, 영상 없이 그림 + 움직임, 누르면 넘어감, 연출을 끄면 판 위로만) → 도착 칸에 착륙. START 를 지나는 비행은 고르는 길 · 장면 · 판 모두 START 를 거치고, 월급은 START 위에서 받음(`path` · `onStart`, app.js 의 `early` = 이미 보여 준 월급). 그림은 사용자가 만든 `effects/plane.webp`(앞모습, 오른쪽 아래로) · `plane-back.webp`(뒷모습, 오른쪽 위로) 두 장이고 왼쪽은 뒤집어 씀. 굽는 도구 `scripts/marble/planeart.py`, 몸통 가운데 자리는 `assets.js` 의 `PLANE_AT`.
+- **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정 톱니는 화면 오른쪽 가장자리의 세로 가운데(팀전이면 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
+- **경기의 박자(사용자 2026-12-26 「게임 진행이 너무 빨라 … 즐길 틈이 없다」)**: 말 한 칸 · 도착 뒤 쉼 · 건물 하나씩 · 돈 · 다음 차례까지의 시간은 모두 `js/tempo.js` 한 표. 다시 빠르게 붙이지 말 것. 크게 늘리면 온라인 시간(`economy.js` 의 `moveShowSeconds` · `comShowSeconds`)도 함께.
+- **월급 · 카드 이동**: 월급은 START 에서 원화 뭉치가 솟아 현황판으로(`js/wage.js`), 카드로 옮길 때는 말이 판을 직접 달려감(`scene.run`) — 건너뛰지 말 것. START 를 밟는 순간 월급이 시작되고 말은 계속 감(app.js `payday`).
+- **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.
 - **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
 - **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
 - **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).
