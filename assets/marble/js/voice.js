@@ -1,12 +1,12 @@
 /**
- * CREW MARBLE — 팀 음성(2:2 팀전 · 온라인에서만). 같은 팀 두 기기를 직접 잇는 WebRTC 통화
+ * CREW MARBLE — 음성대화(온라인에서만): 2:2 팀전의 같은 팀 두 사람, 또는 사람이 둘뿐인 개인전(1:1)의 두 사람. 두 기기를 직접 잇는 WebRTC 통화
  * ---------------------------------------------------------
- * 소리는 두 기기 사이로만 가고 어디에도 저장 · 분석하지 않음. Firebase 에는 연결 정보(marble/team/{방}/{b|r}/voice/{uid})만 씀
+ * 소리는 두 기기 사이로만 가고 어디에도 저장 · 분석하지 않음. Firebase 에는 연결 정보(marble/team/{방}/{b|r|p}/voice/{uid}, p 는 1:1)만 씀
  * 누가 쓸 수 있는지는 서버가 정함(rooms/{방}/v, functions/marble/voice.js) — 허락이 사라지면 양쪽에서 끊음
  * 내 자리에는 나만 씀: { sid 접속 번호, mic 켜짐, at, again 다시 걸어 달라는 횟수, sig: { to 상대 sid, t offer|answer, n 차례, sdp } }
  *   uid 가 앞선 쪽이 겁. 끊기면 새 차례(n)로 처음부터 다시 걺. 게임 진행과 따로 돌아서 음성이 안 돼도 게임은 그대로
  * 마이크는 처음에 꺼짐. 끄면 마이크를 아예 놓아서 기기의 마이크 표시도 꺼짐. 마이크 없이 듣기만도 됨
- * 팀전으로 정한 대기실에서도 미리 이어 볼 수 있고, 시작하면 끊기지 않고 이어짐. 편 · 자리가 바뀌면 끊음
+ * 대기실에서도 미리 이어 볼 수 있고, 시작하면 끊기지 않고 이어짐. 편 · 자리가 바뀌면 끊음
  * 화면: badge(자리) 를 사람 판에, seat(자리) 를 대기실 자리에, setting() 을 설정 창에 넣고 방이 바뀔 때 sync(). 말하는 동안 window 에 cm:talk { on } (배경음악 낮추기용)
  */
 (function (root) {
@@ -19,23 +19,23 @@
   let tDial = 0, tRetry = 0, tGone = 0, tStat = 0, talkMe = 0, talkMate = 0, ducked = false, open = "", said = false;
 
   /* ---------- 자리 ---------- */
-  // r 방 상태 · net 온라인 연결. 같은 팀에 사람이 있을 때만 자리를 엶
+  // r 방 상태 · net 온라인 연결. 이야기할 사람이 한 명 있을 때만 자리를 엶(서버의 sideOf 와 같은 기준)
   function sync(net, r) {
-    let key = "", k = -1, m = -1; const wait = r && r.status === "lobby", team = (i) => (wait ? i % 2 : r.game.players[i].team); // 대기실의 편은 자리 번호로
-    if (net && net.db && r && (wait ? r.opt.team : r.status === "play" && r.game && r.game.opt.team)) {
+    let key = "", k = -1, m = -1; const wait = !!r && r.status === "lobby", two = !!r && !(r.game || r).opt.team, team = (i) => (two ? "p" : wait ? i % 2 : r.game.players[i].team); // 대기실의 편은 자리 번호로
+    if (net && net.db && r && (wait || (r.status === "play" && r.game)) && (!two || r.seats.filter((x) => x && x.uid).length === 2)) {
       k = r.seats.findIndex((x) => x && x.uid === net.uid); m = k < 0 ? -1 : r.seats.findIndex((x, i) => i !== k && x && x.uid && team(i) === team(k));
       if (m >= 0) key = [r.code, team(k), r.seats[m].uid].join("/");
     }
     if (key && L && key === L.key) { const moved = L.k !== k || L.wait !== wait; Object.assign(L, { k, m, wait }); if (moved) paint(); return; }
     if (key === (L ? L.key : "")) return; close(); if (!key) return;
-    const X = L = { key, net, k, m, wait, uid: net.uid, mate: r.seats[m].uid, name: r.seats[m].name, side: null, map: {} };
+    const X = L = { key, net, k, m, wait, two, uid: net.uid, mate: r.seats[m].uid, name: r.seats[m].name, side: null, map: {} };
     X.grant = net.db.ref(`marble/rooms/${r.code}/v/${net.uid}`); X.code = r.code;
     X.grant.on("value", (v) => { if (L === X) granted(v.val()); }, () => { if (L === X) granted(null); });
     X.link = net.db.ref(".info/connected"); X.link.on("value", (v) => { if (L === X && v.val() && me) put(); });
   }
   function granted(side) {
     if (side === L.side) return; const had = L.side, was = !!me; if (had) { leave(); L.team.off(); L.team = null; } L.side = side || null; L.map = {};
-    if (had && !side) { open = ""; if (!L.wait) toast("팀 음성이 꺼졌어요. 게임은 계속할 수 있어요."); else if (was) toast("팀 음성이 꺼졌어요."); }
+    if (had && !side) { open = ""; if (!L.wait) toast(word() + "가 꺼졌어요. 게임은 계속할 수 있어요."); else if (was) toast(word() + "가 꺼졌어요."); }
     if (side) { const X = L; X.team = X.net.db.ref(`marble/team/${X.code}/${side}/voice`); X.mine = X.team.child(X.uid); X.team.on("value", (v) => { if (L === X && X.side === side) onTeam(v.val() || {}); }, () => {}); }
     paint();
   }
@@ -68,7 +68,7 @@
   /* ---------- 잇기 ---------- */
   const caller = () => L.uid < L.mate;
   function onTeam(map) {
-    L.map = map; const p = map[L.mate]; if (p && p.mic && !me && !said) { said = true; toast(`${L.name} 님이 팀 음성을 켰어요.`); }
+    L.map = map; const p = map[L.mate]; if (p && p.mic && !me && !said) { said = true; toast(`${L.name} 님이 ${word()}를 켰어요.`); }
     if (!me) return paint();
     if (!p) { if (peer && !tGone) tGone = setTimeout(gone, T.gone); return paint(); } // 신호만 잠깐 끊긴 것이면 통화는 그대로
     clearTimeout(tGone); tGone = 0;
@@ -127,10 +127,10 @@
   const wave = `<span class="vc__w" aria-hidden="true"><i></i><i></i><i></i></span>`;
   // 자리마다 [모양, 그림, 읽는 말]
   function look(k) {
-    const bad = me && (st === "re" || st === "fail"), p = L.map[L.mate];
+    const bad = me && (st === "re" || st === "fail"), p = L.map[L.mate], nm = L.two ? "상대" : "팀원";
     if (k === L.k) return mic ? ["on", I.mic, "내 마이크 켜짐, 누르면 끄기"] : micBusy ? ["busy", I.mic, "마이크 켜는 중"] : ["off", I.off, "내 마이크 꺼짐, 누르면 켜기"];
-    if (bad) return ["cut", I.cut, st === "re" ? "팀원과 다시 잇는 중" : "팀원과 연결 끊김"]; if (me && pref.muted) return ["mute", I.mute, "팀원 소리 꺼 둠"];
-    return p && p.mic ? ["on", I.mic, "팀원 마이크 켜짐"] : p ? ["hear", I.hear, "팀원은 듣는 중"] : ["off", I.off, "팀원 음성 꺼짐"];
+    if (bad) return ["cut", I.cut, st === "re" ? nm + "와 다시 잇는 중" : nm + "와 연결 끊김"]; if (me && pref.muted) return ["mute", I.mute, nm + " 소리 꺼 둠"];
+    return p && p.mic ? ["on", I.mic, nm + " 마이크 켜짐"] : p ? ["hear", I.hear, nm + " 듣는 중"] : ["off", I.off, nm + " 음성 꺼짐"];
   }
   function badge(k) {
     if (!L || !L.side || (k !== L.k && k !== L.m)) return ""; const [c, i, t] = look(k), talk = talking(k === L.k ? talkMe : talkMate) && c === "on";
@@ -144,17 +144,18 @@
     panel();
   }
   function paintTalk() { document.querySelectorAll(".vc[data-vk]").forEach((b) => b.classList.toggle("is-talk", b.classList.contains("is-on") && talking(b.dataset.vc === "me" ? talkMe : talkMate))); }
-  const setting = () => (L && L.side ? `<div class="opt"><span>팀 음성</span><button class="bt vc-set" data-vc="panel">${mic ? "마이크 켜짐" : me ? "듣기만" : "꺼짐"}</button></div>` : "");
+  const setting = () => (L && L.side ? `<div class="opt"><span>${word()}</span><button class="bt vc-set" data-vc="panel">${mic ? "마이크 켜짐" : me ? "듣기만" : "꺼짐"}</button></div>` : "");
   let box = null, drawn = "";
   const say = () => why || { off: "아직 켜지 않았어요", wait: `${L.name} 님이 켜면 바로 이어져요`, dial: "잇는 중이에요", on: "이어졌어요", re: "끊겨서 다시 잇는 중이에요", fail: "직접 연결이 안 돼요. 둘이 같은 와이파이인지 확인해 주세요." }[st];
   function panel() {
     if (!open || !L || !L.side) { if (box) { box.remove(); box = null; drawn = ""; } return; }
     const nm = esc(L.name), head = (t) => `<header><h2>${t}</h2><button class="vp__x" data-vc="close" aria-label="닫기">×</button></header>`;
-    const h = open === "hello" ? `${head("팀 음성")}<p>${nm} 님과 둘이서만 이야기해요. 상대 팀은 들을 수 없고, 소리는 녹음되지 않아요.</p><div class="two"><button class="bt" data-vc="listen">듣기만</button><button class="bt bt--go" data-vc="start">마이크 켜기</button></div>`
-      : open === "report" ? `${head("팀 음성 신고")}<p>선생님에게 알리고, ${nm} 님과의 음성을 끝내요.</p><div class="vp__r"><button class="bt" data-vc="why" data-why="bad">나쁜 말을 해요</button><button class="bt" data-vc="why" data-why="noise">시끄러운 소리를 내요</button><button class="bt" data-vc="why" data-why="etc">다른 문제가 있어요</button></div>`
-      : `${head("팀 음성")}<p class="vp__s is-${why ? "fail" : st}" role="status">${esc(say())}</p><div class="opt"><span>내 마이크</span><button class="tg" data-vc="me" aria-pressed="${!!mic}" aria-label="내 마이크"></button></div><div class="opt"><span>${nm} 음량</span><input type="range" min="0" max="100" step="5" value="${Math.round(pref.vol * 100)}" data-vol aria-label="${nm} 음량"></div><div class="opt"><span>${nm} 소리 끄기</span><button class="tg" data-vc="mute" aria-pressed="${pref.muted}" aria-label="${nm} 소리 끄기"></button></div><div class="two">${me ? `<button class="bt bt--no" data-vc="report">신고</button>${st === "fail" ? `<button class="bt bt--go" data-vc="redo">다시 잇기</button>` : `<button class="bt" data-vc="end">음성 끊기</button>`}` : `<button class="bt" data-vc="listen">듣기만 켜기</button>`}</div>`;
-    if (h === drawn) return; drawn = h; if (!box) { box = document.createElement("div"); box.id = "vp"; document.body.append(box); } box.innerHTML = `<section class="set vp" role="dialog" aria-label="팀 음성">${h}</section>`;
+    const h = open === "hello" ? `${head(word())}<p>${nm} 님과 둘이서만 이야기해요. ${L.two ? "" : "상대 팀은 들을 수 없고, "}소리는 녹음되지 않아요.</p><div class="two"><button class="bt" data-vc="listen">듣기만</button><button class="bt bt--go" data-vc="start">마이크 켜기</button></div>`
+      : open === "report" ? `${head(word() + " 신고")}<p>선생님에게 알리고, ${nm} 님과의 음성을 끝내요.</p><div class="vp__r"><button class="bt" data-vc="why" data-why="bad">나쁜 말을 해요</button><button class="bt" data-vc="why" data-why="noise">시끄러운 소리를 내요</button><button class="bt" data-vc="why" data-why="etc">다른 문제가 있어요</button></div>`
+      : `${head(word())}<p class="vp__s is-${why ? "fail" : st}" role="status">${esc(say())}</p><div class="opt"><span>내 마이크</span><button class="tg" data-vc="me" aria-pressed="${!!mic}" aria-label="내 마이크"></button></div><div class="opt"><span>${nm} 음량</span><input type="range" min="0" max="100" step="5" value="${Math.round(pref.vol * 100)}" data-vol aria-label="${nm} 음량"></div><div class="opt"><span>${nm} 소리 끄기</span><button class="tg" data-vc="mute" aria-pressed="${pref.muted}" aria-label="${nm} 소리 끄기"></button></div><div class="two">${me ? `${CM.config.google ? "" : `<button class="bt bt--no" data-vc="report">신고</button>`}${st === "fail" ? `<button class="bt bt--go" data-vc="redo">다시 잇기</button>` : `<button class="bt" data-vc="end">음성 끊기</button>`}` : `<button class="bt" data-vc="listen">듣기만 켜기</button>`}</div>`;
+    if (h === drawn) return; drawn = h; if (!box) { box = document.createElement("div"); box.id = "vp"; document.body.append(box); } box.innerHTML = `<section class="set vp" role="dialog" aria-label="${word()}">${h}</section>`;
   }
+  const word = () => (L && L.two ? "음성대화" : "팀 음성대화"); // 사이트(두 사람만)에는 신고가 없음
   let tToast = 0; function toast(t) { const e = document.getElementById("say"); e.textContent = t; e.className = "is-on"; clearTimeout(tToast); tToast = setTimeout(() => { e.className = ""; }, 2600); }
   const view = (v) => { open = v; panel(); };
   const DO = {
@@ -168,7 +169,7 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-vc]"); if (b) { e.stopPropagation(); if (L) DO[b.dataset.vc](b); } else if (e.target === box) DO.close(); }, true);
   document.addEventListener("input", (e) => { if ("vol" in e.target.dataset) { pref.vol = e.target.value / 100; pref.muted = false; keep(); level(); const t = box && box.querySelector('[data-vc="mute"]'); if (t) t.setAttribute("aria-pressed", "false"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) DO.close(); });
-  function set(s) { if (st === s) return; st = s; if (s === "fail" && me) toast(L && L.wait ? "팀 음성이 끊겼어요." : "팀 음성이 끊겼어요. 게임은 계속할 수 있어요."); paint(); }
+  function set(s) { if (st === s) return; st = s; if (s === "fail" && me) toast(word() + (L && L.wait ? "가 끊겼어요." : "가 끊겼어요. 게임은 계속할 수 있어요.")); paint(); }
   addEventListener("pagehide", () => { if (me) leave(); });
   CM.voice = { sync, badge, seat, setting, stop: close, get state() { return { st, mic: !!mic, side: L && L.side, conn: pc && pc.connectionState, tries, talkMe: talking(talkMe), talkMate: talking(talkMate), ducked }; } };
 })(globalThis);
