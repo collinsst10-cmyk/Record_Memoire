@@ -20,3 +20,11 @@ small, #pot small { font-size: max(11px, .82em); }
 }
 .deed header h2 small { font-size: max(11px, .5em); } .deed .fx small { font-size: max(11px, .95em); } .deed .gr__l { font-size: max(11px, .94em); }
 .bs__i.is-lock .bs__k { left: .2em; right: .2em; justify-content: center; gap: .12em; padding-inline: 0; letter-spacing: -.05em; } .bs__i.is-lock .bs__k .lk { width: .85em; } /* 「그랜드 먼저」 끝 글자가 잘리던 것 */
+
+/* 휴대폰: 첫 화면에 단추가 늘어도(상대 방 둘 · 하던 방 + 이어서 하기) 한 줄에 둘씩 놓아 한 화면에 */
+@media (max-height: 520px) {
+  .hm nav:has(#mOpen > :nth-child(2)), .hm nav:has(#mBack ~ #mResume) { width: min(27em, 60vw); }
+  #mOpen:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm nav:has(#mBack ~ #mResume) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm nav:has(#mBack ~ #mResume) > #mOpen { grid-column: 1 / -1; } .hm nav:has(#mBack ~ #mResume) > :is(#mBack, #mResume) { min-width: 0; padding-inline: .5em; overflow: hidden; } .hm nav:has(#mBack ~ #mResume) .bt { padding-inline: .4em; } .hm:has(#mBack ~ #mResume) .hm__k { display: none; }
+  .hm nav:has(#mBack ~ #mResume) small { overflow: hidden; text-overflow: ellipsis; }
+}
