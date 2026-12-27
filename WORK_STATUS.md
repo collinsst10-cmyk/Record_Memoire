@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #345, 사용자 2026-12-27 「배포」) | claude/marble-pawn-size-1798303366 | **v8.0.10** CREW MARBLE 말을 약 16% 크게(발밑 고리는 칸 안에 그대로): `assets.js` PAWN_SPAN | ec2eeeb | 낮음 | 마카오 PR #344(v8.0.9) 다음에 병합 |
 | Claude | 병합 · 배포 (PR #344, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-macau-thrill | **v8.0.9** CREW MARBLE 마카오 개편: 판돈 고르기 · 둘째 주사위 들춰 보기 · 앞뒤 빠르게. `macau.js/.css` `macau-fx.js`, `economy.js` 의 macau · pair.stake, `engine.js` 의 casino, `bot.js` `com.js` | ace1a8c | 2026-12-27 |
 | Claude | 병합 · 배포 (PR #341, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-my-pawn-1798301964 | **v8.0.8** CREW MARBLE 내 말 · 내 땅 구분: 내 말 위 「나」 · 산 칸 전체를 주인 색 · 칸마다 주인 깃발(내 것은 「나」) · 현황판 「나」: `scene.js`(badge · deedOf · flag · me) · `app.js` meSeat · `hud.js` · `plate.css` | ace1a8c | scene.js 만 겹칠 수 있음 | 한 기기에서 여럿이 하면 「나」 없음. 잔디 바닥 그림(`A.lawn`)은 이제 안 씀 |
 | Claude | 병합 · 배포 (PR #343, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-pace-1798301739 | **v8.0.7** CREW MARBLE 장면 줄이기: 도착 장면(엽서 · 모서리) 삭제, 큰 장면 길이는 `tempo.js` 한 곳에서 | ace1a8c | `app.js` land · salary · rest · ticket (열린 PR #341 과 버전 줄) | handoff/HANDOFF_FROM_CLAUDE_20261227_marble-pace.md |
