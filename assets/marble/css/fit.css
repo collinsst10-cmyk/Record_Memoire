@@ -1,0 +1,30 @@
+/* CREW MARBLE — 휴대폰에서 누르기 · 읽기 편한 크기: 맨 마지막에 읽힘. 기준 = 애플 화면 지침(누르는 곳 44 × 44 이상, 글자 11 이상, 단추는 화면 안에) */
+/* 보이는 모양은 그대로 두고 누르는 자리만 넓힘 */
+.sg button, .nm .kd, .set .tg, .cr summary { position: relative; }
+.sg button::before, .nm .kd::before, .set .tg::before, .cr summary::before { content: ""; position: absolute; }
+.sg button { min-width: 44px; } .sg button::before { inset: -3px 0; }
+.nm .kd { min-width: 44px; } .nm .kd::before { inset: -5px 0; }
+.set .tg::before { inset: -5px 0; } .cr summary::before { inset: -14px 0 -2px; }
+.vo input { height: 44px; margin-block: -3px; }
+#bar .bt, .hm__b { min-height: 44px; }
+
+/* 작은 설명 글자 */
+small, #pot small { font-size: max(11px, .82em); }
+
+/* 사파리 주소창이 보여 화면이 아주 낮을 때: 단추가 모두 화면 안에. 그래도 모자라면 창 안에서 밀어 봄 */
+@media (max-height: 365px) {
+  #home { padding-block: 6px; }
+  #home .hm { gap: .35em; } .hm nav { gap: 5px; padding: 7px; }
+  #home .st:not(.lb, .cp, .rc) { gap: .3em; padding-block: .3em .5em; max-height: calc(100dvh - 12px); overflow-y: auto; } #home .st:not(.lb, .cp, .rc) h2 { font-size: 1.2em; }
+  #home .st:not(.lb, .cp, .rc) .nm { min-height: 44px; padding-block: 0; } #home .nms { gap: 5px 8px; }
+}
+.deed header h2 small { font-size: max(11px, .5em); } .deed .fx small { font-size: max(11px, .95em); } .deed .gr__l { font-size: max(11px, .94em); }
+.bs__i.is-lock .bs__k { left: .2em; right: .2em; justify-content: center; gap: .12em; padding-inline: 0; letter-spacing: -.05em; } .bs__i.is-lock .bs__k .lk { width: .85em; } /* 「그랜드 먼저」 끝 글자가 잘리던 것 */
+
+/* 휴대폰: 첫 화면에 단추가 늘어도(상대 방 둘 · 하던 방 + 이어서 하기) 한 줄에 둘씩 놓아 한 화면에 */
+@media (max-height: 520px) {
+  .hm nav:has(#mOpen > :nth-child(2)), .hm nav:has(#mBack ~ #mResume) { width: min(27em, 60vw); }
+  #mOpen:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm nav:has(#mBack ~ #mResume) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm nav:has(#mBack ~ #mResume) > #mOpen { grid-column: 1 / -1; } .hm nav:has(#mBack ~ #mResume) > :is(#mBack, #mResume) { min-width: 0; padding-inline: .5em; overflow: hidden; } .hm nav:has(#mBack ~ #mResume) .bt { padding-inline: .4em; } .hm:has(#mBack ~ #mResume) .hm__k { display: none; }
+  .hm nav:has(#mBack ~ #mResume) small { overflow: hidden; text-overflow: ellipsis; }
+}

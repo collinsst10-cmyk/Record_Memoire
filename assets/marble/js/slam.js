@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 미니어처가 쾅! (2026-12-26, 사용자 「랜드마크 건설! 하는 표현 · 미니어처가 보드판에 쾅하고 등장」 「뒤가 어색하다 · 쾅 이펙트도 별로」 → 무대와 충격 빛은 사용자가 만든 그림)
- *   big(랜드마크, 2.3초)  칸으로 다가가며 작은 건물이 사라짐 → 전용 무대(board/landmark-stage)로 바뀜 → 하늘에서 떨어짐 → 쾅(눌림 · 충격 빛 · 먼지구름 · 흔들림) → 「랜드마크 / 건설!」 → 통행료 → 판의 그 칸에 놓여 있음
+ *   big(랜드마크, 1.75초)  칸으로 다가가며 작은 건물이 사라짐 → 전용 무대(board/landmark-stage)로 바뀜 → 하늘에서 떨어짐 → 쾅(눌림 · 충격 빛 · 먼지구름 · 흔들림) → 「랜드마크 / 건설!」 → 통행료 → 판의 그 칸에 놓여 있음
  *   작게(산 관광지, 1초)  판에서 살짝 다가감 → 떨어짐 → 쿵 → 바로 돌아옴
  * 충격 빛(effects/impact)은 뒤쪽 절반을 미니어처 뒤, 앞쪽 절반을 앞에 겹침. 누르면 넘어감(stage.js 의 wait · skip)
  * o = { t 칸, id 장소, big, color, face 지은 사람 얼굴, place, was · now 통행료 글, k 길이 배율(1 = 보통), snd(이름, 크기, 높이) }
@@ -36,7 +36,7 @@
     ].concat(big ? [at(1350, () => o.snd("firework", .45)), at(1680, () => o.snd("press", .7, .7))] : []);
     await ST.wait(ms); jobs.forEach(clearTimeout);
     el.classList.add("is-out"); D.body.classList.remove("is-look", "is-slam"); cv.style.transform = "";
-    if (big) { scene.hideMini(-1); scene.fade(o.t, 1); await ST.wait(380); el.remove(); return; } // 무대가 걷히면 판의 그 칸에 놓여 있음
+    if (big) { scene.hideMini(-1); scene.fade(o.t, 1); await ST.wait(300); el.remove(); return; } // 무대가 걷히면 판의 그 칸에 놓여 있음
     // 작게: 판으로 돌아가며 미니어처도 제자리로
     const f = el.querySelector(".slam__m");
     f.getAnimations({ subtree: true }).forEach((a) => { try { a.finish(); } catch (e) { a.cancel(); } });

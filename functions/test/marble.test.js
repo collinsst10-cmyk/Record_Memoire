@@ -66,4 +66,7 @@ run("a", { op: "again" }); join("b"); A.equal(code(() => run("b", { op: "claim" 
 // 규칙 버전: 진행 중인 경기는 시작할 때의 숫자로
 { const K = require("../marble/pack.js"), E = require("../marble/economy.js"); start(); const o = JSON.parse(K.base); o.economy.salary = [1, 1, 1, 1, 1]; const j = JSON.parse(node.j), t = JSON.stringify(o); const old = j.ver; let miss = null; j.ver = "rnew"; node.j = JSON.stringify(j); try { run("a", { op: "back" }); } catch (e) { miss = e; } A.equal(miss.code, "need"); A.equal(miss.ver, "rnew"); A.throws(() => K.learn("rnew", t));
   const crypt = (() => { const m = require("fs").readFileSync(require.resolve("../marble/pack.js"), "utf8").match(/function mark[^\n]+/)[0]; return new Function(m + "; return mark")(); })(); K.learn(crypt(t), t); K.use(crypt(t)); A.equal(E.salary[0], 1); A.equal(typeof E.at, "function"); K.use(old); A.notEqual(E.salary[0], 1); }
+// 두 사람만 쓰는 운영(free): 방장이 받지 않아도 바로 앉고, 첫 화면 목록에는 들어갈 수 있는 방만
+{ const { listing: L } = require("../marble/room.js"); node = null; run("a", { op: "create", code: "123456", name: "준호" }); A.deepEqual(L(R()), { n: "준호", c: 1 }); run("b", { op: "join", name: "조안", free: true }); A.equal(R().seats[1].name, "조안"); A.equal(R().wait.length, 0); A.deepEqual(L(R()), { n: "준호", c: 2 });
+  run("a", { op: "com", seat: 2 }); run("a", { op: "com", seat: 3 }); A.equal(L(R()), null); A.equal(code(() => run("c", { op: "join", free: true })), "full"); run("a", { op: "kick", seat: 3 }); A.ok(L(R())); deal(); A.equal(L(R()), null); A.equal(L(null), null); }
 console.log("CREW MARBLE 방 판정 시험 통과");
