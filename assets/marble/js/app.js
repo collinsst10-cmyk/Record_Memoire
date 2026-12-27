@@ -39,7 +39,7 @@
   // 내가 고른 구매 창에서 이어지는 연출(buy.js). 창이 없으면(컴퓨터 · 다른 사람) false
   // 「역전!」: 1위가 바뀌면(현황판이 cm:rank 를 보냄) 가운데에 한 번. 초반에는 1위가 자주 바뀌므로 3라운드부터
   let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) overtake = shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
-  const bought = (e) => BUY.play(D, e, { to: plateXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) / rate(), snd, shut });
+  const bought = (e) => BUY.play(D, e, { to: plateXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
 
   /* ---------- 일어난 일 연출 ---------- */
   const EV = {
@@ -201,12 +201,12 @@
     const [x, y] = scene.tileXY(e.t), toll = () => scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#24406b"); D.own[e.t].lv = e.lv;
     if (e.lv === 4 && !short()) { // 하늘에서 미니어처가 떨어져 쾅 박히는 장면(js/slam.js)
       const p = D.players[e.p], id = G.idOf(e.t); scene.redraw(D); await CM.slam({ t: e.t, id, big: true, color: color(e.p), face: p.char && A.portrait(p.char), place: `${esc(pname(e.t))} · ${esc(P.get(id).mark)}`, was: was && M(was), now: M(G.toll(D, e.t)), k: cutK(), snd });
-      scene.fireworks(e.t); toll(); return sleep(300);
+      scene.fireworks(e.t); toll(); return sleep(200);
     }
     if (e.lv === 4) snd("landmark", .6); scene.redraw(D);
     // 작은 건물은 하나씩: 내려앉아 쿵 → 다음 건물. 다 서면 통행료를 띄우고 잠깐 바라봄
     const near = short() ? null : ST.look(x, y - scene.unit() * .4, { r: scene.unit() * 2.6, zoom: 1.5, dark: .35 }); if (near) scene.fade(e.t, 0); // 다가가서 봄(칸에 선 말은 건물을 가려 잠깐 숨김)
-    await scene.grow(e.t, (k) => { snd("build", .9, .92 + k * .1); ST.shake(near ? 4 : 2); }, near ? 380 : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
+    await scene.grow(e.t, (k) => { snd("build", .9, .92 + k * .1); ST.shake(near ? 4 : 2); }, near ? TP.buildLook : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
   }
 
   /* ---------- 진행 ---------- */
