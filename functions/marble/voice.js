@@ -1,21 +1,22 @@
 /**
- * CREW MARBLE 팀 음성 — 누가 음성을 쓸 수 있는지(서버만 정함). 소리는 여기로 오지 않음
+ * CREW MARBLE 음성(팀전의 같은 편 · 사람이 둘뿐인 개인전의 두 사람) — 누가 음성을 쓸 수 있는지(서버만 정함). 소리는 여기로 오지 않음
  * ---------------------------------------------------------
- * marble/rooms/{방}/v = { uid: "b" | "r" }  음성이 허락된 사람과 그 팀. 데이터베이스 규칙이 이 값으로 연결 정보 자리(marble/team/{방}/{b|r}/voice)를 막음
- *   팀전으로 정한 대기실에서도 나옴(미리 이어 보기). 편은 자리 번호로: 0 · 2 BLUE, 1 · 3 RED. 시작하면 그대로 이어지고 게임이 끝나면 사라짐
+ * marble/rooms/{방}/v = { uid: "b" | "r" | "p" }  음성이 허락된 사람과 그 팀(p 는 1:1). 데이터베이스 규칙이 이 값으로 연결 정보 자리(marble/team/{방}/{b|r|p}/voice)를 막음
+ *   팀전으로 정한 대기실에서도 나옴(미리 이어 보기). 편은 자리 번호로: 0 · 2 BLUE, 1 · 3 RED. 개인전은 사람이 딱 둘일 때만(컴퓨터는 세지 않음, 셋이 되면 끊김). 시작하면 그대로 이어지고 게임이 끝나면 사라짐
  * marble/rooms/{방}/vs = { "uid|uid": true } 신고로 음성을 멈춘 두 사람(아무도 못 읽음). 다음에 게임이 끝날 때까지 — 편을 바꾸거나 새로 시작해도 그대로
  * marble/admin/teachers/{uid} = true        선생님(Firebase 콘솔에서 직접 적음)
- * marble/admin/voice = { mode: off | pick | all, who: { uid: { ok, n: 별명 } } }  처음 값은 off(시험 서버만 build({ voice }) 로 다르게)
+ * marble/admin/voice = { mode: off | pick | all, who: { uid: { ok, n: 별명 } } }  처음 값은 off(두 사람만 쓰는 운영과 시험 서버는 build({ voice }) 로 켜 둠)
  *   off 모두 끔 · pick 허락한 학생만 · all 막은 학생만 빼고 모두
  * marble/admin/reports/{번호} = { at, code, by, byN, who, whoN, why }  신고(30일 뒤 지움 · 소리는 없음)
  */
-const SIDES = ["b", "r"], MODES = ["off", "pick", "all"], WHY = ["bad", "noise", "etc"], KEEP = 30 * 24 * 3600 * 1000;
+const SIDES = ["b", "r", "p"], MODES = ["off", "pick", "all"], WHY = ["bad", "noise", "etc"], KEEP = 30 * 24 * 3600 * 1000;
 
 const allowed = (pol, uid) => { const m = pol && pol.mode, w = pol && pol.who && pol.who[uid]; return m === "all" ? !(w && w.ok === false) : m === "pick" ? !!(w && w.ok === true) : false; };
-const sideOf = (r, uid) => { const k = r.seats.findIndex((x) => x && x.uid === uid); return k < 0 ? null : r.game ? (r.game.opt.team ? SIDES[r.game.players[k].team] || null : null) : r.opt.team ? SIDES[k % 2] : null; };
+const people = (r) => r.seats.filter((x) => x && x.uid).length;
+const sideOf = (r, uid) => { const k = r.seats.findIndex((x) => x && x.uid === uid); return k < 0 ? null : !(r.game || r).opt.team ? (people(r) === 2 ? "p" : null) : SIDES[r.game ? r.game.players[k].team : k % 2] || null; };
 const pair = (us) => us.slice().sort().join("|");
 
-/** 지금 방에서 음성을 쓸 수 있는 사람. ok(uid) = 허락됐는지. 한 팀에 두 사람이 있어야 켜짐(컴퓨터 팀원뿐이면 없음) */
+/** 지금 방에서 음성을 쓸 수 있는 사람. ok(uid) = 허락됐는지. 이야기할 두 사람이 있어야 켜짐(컴퓨터 팀원뿐이면 없음) */
 function grants(r, stop, ok) {
   const v = {}; if (r.status !== "play" && r.status !== "lobby") return v;
   for (const side of SIDES) { const us = r.seats.filter((x) => x && x.uid && sideOf(r, x.uid) === side && ok(x.uid)).map((x) => x.uid); if (us.length > 1 && !(stop && stop[pair(us)])) us.forEach((u) => { v[u] = side; }); }
