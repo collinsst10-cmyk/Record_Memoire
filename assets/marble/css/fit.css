@@ -19,4 +19,4 @@ small, #pot small { font-size: max(11px, .82em); }
   #home .st:not(.lb, .cp, .rc) .nm { min-height: 44px; padding-block: 0; } #home .nms { gap: 5px 8px; }
 }
 .deed header h2 small { font-size: max(11px, .5em); } .deed .fx small { font-size: max(11px, .95em); } .deed .gr__l { font-size: max(11px, .94em); }
-.bs__i.is-lock .bs__k { left: .2em; right: .2em; justify-content: center; padding-inline: 0; } /* 「그랜드 먼저」 끝 글자가 잘리던 것 */
+.bs__i.is-lock .bs__k { left: .2em; right: .2em; justify-content: center; gap: .12em; padding-inline: 0; letter-spacing: -.05em; } .bs__i.is-lock .bs__k .lk { width: .85em; } /* 「그랜드 먼저」 끝 글자가 잘리던 것 */
