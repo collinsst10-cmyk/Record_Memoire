@@ -179,9 +179,21 @@ ok("1:1 은 pair 의 시작 돈 · 월급, 세 명부터와 두 명만 남은 �
   s = game(3); A.equal(s.players[0].cash, E.startCash); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, E.salary[0]);
   A.equal(game(4, { team: true }).players[0].cash, E.startCash);
 });
+ok("앞쪽 두 면 도시도 매섭게: 첫 도시와 마지막 도시의 통행료 차이가 땅값 차이보다 작고, 관광지는 땅값의 60% 이상", () => {
+  [2, 3].forEach((n) => { const s = game(n); s.hot.t = []; [0, 1, 2, 3, 4].forEach((l) => { const T = (id) => G.toll(s, B.at[id], l, 0); A.ok(T("shanghai") > 0 && T("shanghai") < T("new-york")); A.ok(T("new-york") / T("shanghai") < E.price["new-york"] / E.price.shanghai / 2); A.equal(T("shanghai") % 10, 0); }); });
+  [E.nature.toll, E.premium.toll].forEach((o) => Object.keys(o).forEach((id) => A.ok(o[id] >= E.price[id] * .6 && o[id] < E.price[id], id)));
+});
+ok("마카오 역전 찬스: 총자산이 1위의 70% 이하면 칩 3배, 잃는 것은 건 돈만, 팀전은 팀끼리 비교", () => {
+  const C = E.macau.chase, at2 = (cash) => { const s = game(cash.length, { team: cash.length === 4 }); cash.forEach((c, i) => { s.players[i].cash = c; }); return at(s, "casino"); }, hit = { rnd: () => .1, now: NOW }, miss = { rnd: () => .9, now: NOW };
+  A.equal(at2([800, 1000]).pend.up, undefined); const s = at2([700, 1000]); A.equal(s.pend.up, C.rate); A.deepEqual(s.pend.bets, [300, 700]); A.equal(s.pend.bet, 300);
+  const w = G.apply(s, 0, { k: "casino", pick: 0, bet: 300 }, hit); A.equal(w.pend.win, 300 * C.rate * 2); A.equal(w.pend.up, C.rate); A.equal(G.apply(w, 0, { k: "pass" }, hit).players[0].cash, 400 + 300 * C.rate * 2);
+  A.equal(G.apply(w, 0, { k: "casino", pick: 0 }, hit).pend.win, 300 * C.rate * 4); const l = G.apply(s, 0, { k: "casino", pick: 0, bet: 300 }, miss); A.equal(l.players[0].cash, 400); A.equal(l.log.filter((e) => e.k === "casino").pop().up, C.rate);
+  A.equal(at2([99, 1000]).turn, 1); A.deepEqual(at2([150, 1000]).pend.bets, [150]);
+  const team = at2([100, 1000, 3000, 1000]); A.equal(team.pend.up, team.players[0].team === team.players[2].team ? undefined : C.rate);
+});
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
-  const i = B.at.paris, base = E.price.paris, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
-  A.equal(put4(game()), Math.round(base * E.pair.toll[4])); A.equal(put4(game(3)), Math.round(base * E.toll[4]));
+  const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
+  A.equal(put4(game()), ten(base * E.pair.toll[4])); A.equal(put4(game(3)), ten(base * E.toll[4]));
   const two = game(), three = game(3); [two, three].forEach((s) => put(s, 1, "paris", 1)); const same = G.acquireCost(three, i); A.equal(G.acquireCost(two, i), same);
   E.pair.acquireRate = 2; try { A.equal(G.acquireCost(two, i), G.invested(i, 1) * 2); A.equal(G.acquireCost(three, i), same); } finally { delete E.pair.acquireRate; }
 });
