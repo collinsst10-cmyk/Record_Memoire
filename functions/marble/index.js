@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE 판정 서버 — callable `marble` 한 번 = Realtime Database 트랜잭션 한 번 (캐피탈 딜과 같은 방식 · 데이터는 marble/ 아래에만)
- * build({ url, rooms, voice, two }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md), two 사이트에 로그인할 수 있는 두 사람만(캐피탈 딜이 받아 둔 허용 목록 capital/game/allowed 를 읽음 · 목록이 없으면 아무도 못 씀), voice 선생님이 정하기 전의 팀 음성 처음 값(off | pick | all, 없으면 off)
+ * build({ url, rooms, voice, two }) 로 환경마다 함수를 따로 만듦: url 그 환경의 데이터베이스(없으면 기본), rooms 한꺼번에 열 수 있는 방 수(docs/marble/ONLINE.md), two 사이트에 로그인할 수 있는 두 사람만(캐피탈 딜이 받아 둔 허용 목록 capital/game/allowed 를 읽음 · 목록이 없으면 아무도 못 씀), voice 선생님이 정하기 전의 음성 처음 값(off | pick | all, 없으면 off)
  * 사람 구분은 Firebase 로그인 uid(이름 · 이메일을 저장하지 않음). 방은 하루가 지나면 새 방을 만들 때 지움
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
@@ -15,7 +15,7 @@ const err = (e) => { if (!e.code) console.error("marble 판정 오류", e); retu
 const seed = () => crypto.randomBytes(4).readUInt32BE(0);
 
 const LIVE = { lobby: 20 * 60000, play: 40 * 60000, end: 5 * 60000 }; // 방을 「쓰는 중」으로 보는 시간(마지막으로 바뀐 뒤)
-const VOICE = ["let", "swap", "set", "again", "start"]; // 팀 음성을 새로 허락할 수 있는 요청(그 밖에는 있던 허락이 줄기만 함)
+const VOICE = ["join", "let", "leave", "kick", "swap", "set", "again", "start"]; // 음성을 새로 허락할 수 있는 요청(그 밖에는 있던 허락이 줄기만 함)
 const no = (code, msg) => { throw Object.assign(new Error(msg), { code }); };
 
 let list = null; // 허용 목록 { v, at } — 10분에 한 번만 읽음
