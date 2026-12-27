@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #352, 사용자 2026-12-28 「352 배포」) | claude/marble-lands-1798387623 | **v8.0.18** CREW MARBLE 현황판을 누르면 가진 땅만 작은 칸으로 한 화면에, 상대 차례에도 바로 열림: `holdings.js/.css` `app.js` · 새 `board/lands.webp` | cb71f28 | `app.js` · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | 병합 · 배포 (PR #350, 사용자 2026-12-28 「350 배포」) | claude/marble-build-speed-1798386213 | **v8.0.17** CREW MARBLE 건설 연출 빠르게(`tempo.js` buildCard · buildLook · build · buildGap · built · scene.landmark), #343 에서 지워진 랜드마크 글자 움직임(vsstamp) 되살림(`slam.css`) | cb71f28 | `assets/marble/index.html` ?v= 줄 | 규칙 · 모양 변경 없음, 실제 휴대폰 확인 전 |
 | Claude | 병합 · 배포 (PR #347, 사용자 2026-12-28 「347 배포」) | claude/project-thread-eb61wf | **v8.0.16** CREW MARBLE 휴대폰 화면을 애플 기준으로: 누르는 자리 44 · 글자 11 이상 · 낮은 화면(사파리)에서 단추 안 잘림은 새 `css/fit.css` 한 파일(맨 마지막에 읽힘), 「쌓인 세금」이 현황판을 비킴 `rules-ui.js` pot | cb71f28 | `assets/marble/index.html` · 버전 줄 | 실제 아이폰 확인은 준호 |
 | Claude | 병합 · 배포 (PR #351, 사용자 2026-12-28 「351 배포」) | claude/project-thread-3qw36t | **v8.0.15** CREW MARBLE 상대가 만든 방이 첫 화면에 뜨고 누르면 바로 앉기(운영의 두 사람만): `net.js` watch · `app.js` rooms · `functions/marble` listing · free · hello, 데이터베이스 규칙 `marble/open` · `pal` | cb71f28 | #349(음성) 의 `index.js` VOICE 한 줄 · 버전 줄 | 두 화면(에뮬레이터) 확인, 실제 휴대폰은 준호. `docs/marble/ONLINE.md` |

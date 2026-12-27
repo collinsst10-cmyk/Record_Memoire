@@ -42,6 +42,6 @@
 .sig__b { background: var(--panel); box-shadow: var(--edge), var(--sh-1); color: var(--nv-ink); }
 .chip { background: #ffffff1f; color: var(--nv-ink); }
 
-.bk section { background: color-mix(in srgb, var(--g) 24%, #0f2546cc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 65%, #fff); } .bk section.is-full { box-shadow: 0 0 0 2px var(--gd-1); } .bk h3 b { color: #ffcb7d; } .bk .is-full h3 b, .bk__n b { color: var(--gd-1); } .is-no .bk__n { color: var(--nv-sub); } .is-no .po { opacity: .45; }
+.bk section { background: color-mix(in srgb, var(--g) 24%, #0f2546cc); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 65%, #fff); } .bk section.is-full { box-shadow: 0 0 0 2px var(--gd-1); } .bk h3 b { color: #ffcb7d; } .bk .is-full h3 b { color: var(--gd-1); }
 
 .ta__m small, .ta__l span { color: var(--nv-sub); } .ta__m strong { color: var(--gd-1); } .ta__l b { color: var(--nv-ink); } .ta__l .is-short b, .ta > p { color: #ffab9e; } .ta__l div { border-color: #ffffff26; } .ta .dots i { background: #ffffff33; } .ta.is-sos { box-shadow: 0 0 0 3px #e2493a, var(--sh-2); }
