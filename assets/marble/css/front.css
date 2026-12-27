@@ -6,6 +6,10 @@
 :is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt:not(.bt--go):active { background: #0a1c3a66; box-shadow: inset 0 0 0 1px var(--gd-line), inset 0 3px 6px #050f2280; }
 .hm__b { padding: .5em 1.1em; min-height: 40px; display: inline-grid; place-items: center; border-radius: 99px; background: #0f2546cc; box-shadow: var(--edge); color: var(--nv-ink); font-weight: 600; text-decoration: none; }
 
+/* 상대가 만든 방(app.js rooms) */
+#mOpen { display: grid; gap: inherit; } #mOpen:empty { display: none; } .hm nav .hm__r b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hm__l { display: grid; place-items: center; min-height: 44px; color: var(--gd-1); font-weight: 600; font-size: .95em; text-align: center; }
+@media (max-height: 520px) { .has-top .logo { font-size: min(32px, 8.4vh); } } /* 한 줄 늘어도 휴대폰 가로 한 화면에 */
+
 /* 고르는 칸 · 이름 칸 */
 :is(#home, .set) .sg { background: #0a1c3a99; box-shadow: inset 0 0 0 1px #ffffff1f; } :is(#home, .set) .sg button { color: var(--nv-sub); } :is(#home, .set) .sg [aria-pressed="true"] { background: var(--iv-1); color: var(--nv-2); opacity: 1; }
 #home .nm { background: color-mix(in srgb, var(--c, #89a) 20%, #0f2546cc); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c, #89a) 70%, #fff); color: var(--nv-ink); }
