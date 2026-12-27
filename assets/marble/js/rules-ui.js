@@ -36,6 +36,8 @@
   let tag = null; function pot(scene, s) {
     if (!tag) { tag = document.createElement("div"); tag.id = "pot"; document.getElementById("hud").prepend(tag); }
     tag.hidden = !s.pot || !scene.here(CM.board.at.tax); if (tag.hidden) return; const [x, y] = scene.tileXY(CM.board.at.tax); tag.style.left = x + "px"; tag.style.top = y + scene.unit() * .95 + "px"; tag.innerHTML = `<small>쌓인 세금</small>${M(s.pot)}`;
+    const br = document.querySelector("#plates .hp--br"), q = br && br.getBoundingClientRect(), r = tag.getBoundingClientRect(); // 휴대폰에서는 오른쪽 아래 현황판과 겹쳐서 그 바로 위 · 칸 옆으로 비킴
+    if (q && r.right > q.left - 4 && r.bottom > q.top - 4 && r.top < q.bottom) { const c = br.querySelector(".hp__s"), e = c && c.offsetWidth ? c.getBoundingClientRect().left - 6 : innerWidth; /* 「내 차례」 이름표도 비킴 */ tag.style.left = Math.min(x + scene.unit() * .75, e - r.width) + "px"; tag.style.top = q.top - r.height - 4 + "px"; }
   }
   function resort(s, q, img) {
     const p = s.players[s.turn], free = E.resort.maxTurns + 1; // 무료로 나가는 차례
