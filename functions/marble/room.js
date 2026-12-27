@@ -7,7 +7,7 @@
  *   j = { code, host, status: lobby | play | end, rev, opt: { mode, team }, seats: [{ uid, name, char, ready } | { com: 난이도, name } | null] x 4, wait: [{ uid, name }], game, cid: { uid: 마지막 요청 번호 },
  *         경기 중: ids 자리마다 시작한 사람, t0 시작 시각, ver 규칙 버전(pack.js), odd 기권이 있었는지, stop 그만두기 투표 { at, by, ok: [자리] }, ops · out 사용량
  *         시작을 누르면 먼저 draw { at, due, picks: { 자리: 카드 } }(status 는 아직 lobby) 에서 선공 카드를 고르고, 다 고르면 game 이 생김. 누가 나가면 대기실로 }
- * 대기실: 새로 온 사람은 방장이 받아야 자리에 앉음. 방 설정 · 참가자가 바뀌면 준비가 모두 풀림. 방장은 시작을 누르는 것이 준비
+ * 대기실: 새로 온 사람은 방장이 받아야 자리에 앉음(free = 허용된 두 사람만 쓰는 운영에서는 바로 앉음, 서버가 넣음). 방 설정 · 참가자가 바뀌면 준비가 모두 풀림. 방장은 시작을 누르는 것이 준비
  * 화면은 방을 읽기만 하고(규칙에서 쓰기 금지) 모든 변경은 handle() 한 곳에서. 주사위 · 카드는 서버 씨앗으로 뽑음
  * 컴퓨터 차례는 서버가 같은 트랜잭션에서 이어서 둠(drive). 한 번에 너무 길면 멈추고, 화면이 시간이 지났다고 알리면(timeout) 이어 감 → 방장이 나가도 계속됨
  * 자리 비움: 처음 시간을 넘기면 가장 무난한 수, 이어서 또 비우면 컴퓨터(NORMAL)가 대신 둠. 방어카드는 대신 쓰지 않음. 돌아오면(back · 다시 접속) 그 수부터 본인
@@ -60,8 +60,9 @@ function judge(node, uid, p, now, seed) {
   if (p.op === "join") {
     if (seat >= 0) return back(r, seat, now) ? pack2() : { room: r }; // 이미 들어온 사람(재접속)
     if (r.status !== "lobby" || r.draw) fail("started", "이미 시작한 방이에요.");
-    if ((r.no || {})[uid] >= 3) fail("refused", "방장이 받지 않았어요.");
+    if (!p.free && (r.no || {})[uid] >= 3) fail("refused", "방장이 받지 않았어요.");
     if (!r.seats.includes(null)) fail("full", "자리가 다 찼어요.");
+    if (p.free) { r.seats[r.seats.indexOf(null)] = { uid, name: clean(p.name) || "여행자" }; r.wait = r.wait.filter((v) => v.uid !== uid); delete w[uid]; unready(r); return pack2(); }
     const name = clean(p.name) || "여행자", x = r.wait.find((v) => v.uid === uid); if (x && x.name === name) return { room: r, wait: true };
     if (!x && r.wait.length >= 6) fail("full", "기다리는 사람이 많아요. 잠시 뒤에 다시 들어와 주세요.");
     if (x) x.name = name; else r.wait.push({ uid, name }); w[uid] = "wait"; const o = pack2(); o.wait = true; return o;
@@ -171,4 +172,6 @@ function pack(r, now, style, w) {
   const t = {}; if (r.game && r.game.opt.team) r.seats.forEach((x, k) => { if (x && x.uid) t[x.uid] = "br"[r.game.players[k].team]; });
   return { node: Object.assign({ m, j: JSON.stringify(r), at: now }, Object.keys(t).length ? { t } : {}, style && Object.keys(style).length ? { x: style } : {}, w && Object.keys(w).length ? { w } : {}), room: r };
 }
-module.exports = { handle, newCode, STALE };
+// 첫 화면에 띄울 방(들어갈 수 있을 때만, 아니면 null) — marble/open/{방 번호}, 허용된 사람만 읽음
+function listing(r) { const h = r && r.seats.find((x) => x && x.uid === r.host); return h && r.status === "lobby" && !r.draw && r.seats.includes(null) ? { n: h.name, c: r.seats.filter(Boolean).length } : null; }
+module.exports = { listing, handle, newCode, STALE };

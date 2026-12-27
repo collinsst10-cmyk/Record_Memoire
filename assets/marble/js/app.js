@@ -362,12 +362,23 @@
   const tap = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
   function menu() {
     DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
-    show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav>${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</section>`);
-    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click());
+    show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav><div id="mOpen"></div>${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</section>`);
+    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click()); rooms();
+  }
+  // 상대가 만든 방: 첫 화면 · 방 고르기 화면에 저절로 뜨고, 누르면 방 번호 · 별명 없이 바로 들어감(사용자 「방 만들면 뜨게해줘. 클릭하면 바로할수있게」 2026-12-28)
+  let rang = "";
+  function rooms() {
+    const box = $("#mOpen"); if (!box) return; const skip = $("#mBack") && CM.net.lastRoom();
+    CM.net.watch((a) => {
+      const el = $("#mOpen"); if (!el) return; const list = a.filter((x) => !skip || x.code !== skip.code).slice(0, 2), key = list.map((x) => x.code).join();
+      el.innerHTML = list.map((x) => `<button class="bt bt--go hm__r" data-room="${esc(x.code)}"><b>${esc(x.n)} 님의 방</b><small>${x.c}명 대기 중 · 눌러서 들어가기</small></button>`).join(""); 
+      const nav = el.parentNode; nav.parentNode.classList.toggle("has-top", !!key); if (key) nav.querySelectorAll(".bt--go:not(.hm__r)").forEach((b) => { b.classList.remove("bt--go"); b.dataset.go = 1; }); else nav.querySelectorAll("[data-go]").forEach((b) => b.classList.add("bt--go")); // 금색은 지금 누를 단추 하나
+      el.querySelectorAll("[data-room]").forEach((b) => { b.onclick = () => go(b.dataset.room, localStorage.getItem("cm.name") || ""); }); if (key && key !== rang) snd("good", .5); rang = key;
+    }).catch((e) => { const el = $("#mOpen"); if (!el || e.code !== "login") return; el.closest(".hm").classList.add("has-top"); el.innerHTML = `<a class="hm__l" href="../../index.html#playroom">로그인하면 상대가 만든 방이 보여요</a>`; });
   }
   function play() { // 어떻게 함께할지
-    show(`<section class="hm">${logo}<nav><button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button><button class="bt" id="mLocal">한 기기로 함께하기</button><button class="bt" id="mHome">뒤로</button></nav></section>`);
-    tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mLocal", setup); tap("mHome", menu);
+    show(`<section class="hm">${logo}<nav><div id="mOpen"></div><button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button><button class="bt" id="mLocal">한 기기로 함께하기</button><button class="bt" id="mHome">뒤로</button></nav></section>`);
+    tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mLocal", setup); tap("mHome", menu); rooms();
   }
   const field = (k) => `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`;
   const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}</div>`;
