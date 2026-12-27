@@ -42,6 +42,7 @@
       "cfg": { "$ver": { ".read": "auth != null", ".write": false } },
       "log": { "$uid": { ".read": "auth != null && auth.uid == $uid", ".write": false, ".indexOn": ["at"] } },
       "admin": { "reports": { ".indexOn": ["at"] } },
+      "open": { ".read": "auth != null && root.child('marble/pal/' + auth.uid).val() == true", ".write": false },
       "rooms": {
         ".indexOn": ["at"],
         "$code": { ".write": false, "w": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "v": { "$uid": { ".read": "auth != null && auth.uid == $uid" } }, "j": { ".read": "auth != null && (!data.exists() || data.parent().child('m/' + auth.uid).val() == true)" } }
@@ -84,7 +85,7 @@
       },
       "on": {
         "$code": {
-          ".read": "auth != null && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true",
+          ".read": "auth != null && (root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true || root.child('marble/pal/' + auth.uid).val() == true)",
           "$uid": { ".write": "auth != null && auth.uid == $uid && (!newData.exists() || root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true)", ".validate": "newData.val() == true" }
         }
       }
