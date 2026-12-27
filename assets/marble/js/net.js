@@ -102,8 +102,19 @@
     const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (!v.val()) cut = true; else if (cut) { cut = false; back(); } if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });
     return X;
   }
+  // 지금 들어갈 수 있는 방(운영의 두 사람만). f([{ code, n: 방장, c: 인원 }]) — 방장이 접속해 있거나 만든 지 10분 안이면 보임(초대하려고 다른 앱에 간 동안에도)
+  let rooms = null, tell = () => {};
+  async function listen() {
+    const F = await connect(), open = F.db.ref("marble/open"), on = {}; let list = {};
+    const out = () => tell(Object.keys(list).filter((c) => (on[c] && on[c].v) || F.now() - list[c].at < 600000).map((c) => Object.assign({ code: c }, list[c])).sort((a, b) => b.at - a.at));
+    const got = (v) => { list = v.val() || {}; Object.keys(on).forEach((c) => { if (!list[c]) { on[c].ref.off("value", on[c].f); delete on[c]; } }); Object.keys(list).forEach((c) => { if (on[c]) return; const o = on[c] = { ref: F.db.ref("marble/on/" + c), v: false }; o.f = o.ref.on("value", (x) => { o.v = x.exists(); out(); }, () => {}); }); out(); };
+    const sub = () => new Promise((ok, no) => open.on("value", (v) => { ok(); got(v); }, (e) => { rooms = null; no(e); }));
+    try { await sub(); } catch (e) { await F.ask({ op: "hello" }); await sub(); } // 이 계정으로 처음이면 서버가 확인한 뒤에 읽힘
+    setInterval(out, 30000); return out;
+  }
+  function watch(f) { tell = f; if (!CM.config.google) return Promise.resolve(); if (!rooms) { rooms = listen(); rooms.catch(() => { rooms = null; }); } return rooms.then((out) => out()); }
   const lastRoom = () => { const r = read(ROOM); return r && Date.now() - r.at < 20 * 3600e3 ? r : null; };
   // 내 경기 기록(최근 200판) — 온라인을 쓰지 않는 곳이면 빈 목록
   async function records() { if (!CM.config.online) return []; const F = await connect(), a = []; (await F.db.ref("marble/log/" + F.uid).orderByChild("at").limitToLast(200).get()).forEach((x) => { a.push(x.val()); }); return a; }
-  CM.net = { records, local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
+  CM.net = { watch, records, local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
 })(globalThis);

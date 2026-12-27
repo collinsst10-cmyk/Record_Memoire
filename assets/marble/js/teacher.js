@@ -26,7 +26,7 @@
     }
   }
   const may = (id) => { const w = D.who[id]; return D.mode === "all" ? !(w && w.ok === false) : D.mode === "pick" ? !!(w && w.ok) : false; };
-  function person(id, n, sub, side) { const ok = may(id), w = D.who[id], set = D.mode === "off" ? !!(w && w.ok) : ok; return `<div class="row"><div><b>${esc(n || "이름 없음")}</b>${side ? `<span class="team ${side}">${side === "b" ? "BLUE" : "RED"}</span>` : ""}<small>${sub || `<span class="${ok ? "ok" : "no"}">${ok ? "음성 쓸 수 있음" : "음성 꺼짐"}</span>`}</small></div><button class="${set ? "no" : ""}" data-who="${esc(id)}" data-n="${esc(n)}" data-ok="${!set}">${set ? "막기" : "허락"}</button></div>`; }
+  function person(id, n, sub, side) { const ok = may(id), w = D.who[id], set = D.mode === "off" ? !!(w && w.ok) : ok; return `<div class="row"><div><b>${esc(n || "이름 없음")}</b>${side === "b" || side === "r" ? `<span class="team ${side}">${side === "b" ? "BLUE" : "RED"}</span>` : ""}<small>${sub || `<span class="${ok ? "ok" : "no"}">${ok ? "음성 쓸 수 있음" : "음성 꺼짐"}</span>`}</small></div><button class="${set ? "no" : ""}" data-who="${esc(id)}" data-n="${esc(n)}" data-ok="${!set}">${set ? "막기" : "허락"}</button></div>`; }
   function draw() {
     $("#again").hidden = false; const now = new Set(D.rooms.flatMap((r) => r.seats.map((s) => s.uid))), rest = Object.keys(D.who).filter((u) => !now.has(u));
     app.innerHTML = `<section><h2>누가 쓸 수 있나요?</h2><div class="sg">${MODES.map(([k, t, s]) => `<button data-mode="${k}" aria-pressed="${D.mode === k}">${t}<small>${s}</small></button>`).join("")}</div></section>
