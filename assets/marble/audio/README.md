@@ -31,3 +31,5 @@
 | Voiceover Pack | https://kenney.nl/assets/voiceover-pack | 아나운서(여자 `이름.mp3` · 남자 `이름-m.mp3`) |
 
 아나운서는 성우가 녹음한 말만 씀. YOUR TURN · DOUBLE · HOT CITY · LANDMARK · GOLDEN CHANCE 는 녹음이 없어서 비워 둠(랜드마크 CONGRATULATIONS, 골든 찬스 POWER UP 으로 대신).
+
+주사위 합 읽기 `voice/num-2~12.mp3`(「둘!」~「열둘!」)는 녹음이 아니라 **AI 로 만든 목소리**(사용자 허락 2026-12-27, 숫자에만). 모델 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice(Apache 2.0, 상업 이용 가능), 목소리 sohee, 한 번에 이어 읽게 한 뒤 숫자마다 잘라 크기를 맞춤.

@@ -3,7 +3,7 @@
  * 화면 코드는 CM.sound.play("이름", 크기, 높이) 만 부르면 됨. 이름은 SFX, 파일은 assets/marble/audio/(출처 README), 굽기는 scripts/marble/sound.py
  *   event(e, view)  일어난 일 하나마다 app.js 가 부름 → 같은 이름이라도 상황에 맞는 소리로 바꾸고(SWAP) 없던 소리를 더함(ADD) · 아나운서
  *   state(s) · mood(이름)  음악은 게임 상태를 보고 스스로 바뀜. mood("final") 로 붙잡고 mood(null) 로 놓음
- *   get · set("bgm" | "sfx" | "voice", 0~1)  이 기기에만 저장 · duck(true/false)  말하는 동안 음악 낮춤(팀 음성은 cm:talk 이벤트)
+ *   get · set("bgm" | "sfx" | "voice" | "num", 0~1)  이 기기에만 저장 · duck(true/false)  말하는 동안 음악 낮춤(팀 음성은 cm:talk 이벤트)
  * 아이폰: 손가락을 뗀 순간에만 소리가 열리고 <audio> 의 음량은 못 바꾸므로 음악도 WebAudio 로 틀어 교차 전환 · 음량을 맞춤
  */
 (function (root) {
@@ -22,11 +22,11 @@
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
   const NEXT = { tour: "compete", compete: "final" }; // 다음에 쓸 곡을 미리 받아 둠
-  const VOICE = ["start", "levelup", "landmark", "gold", "alert", "final", "over", "win", "lose", "tie"];
+  const VOICE = ["start", "levelup", "landmark", "gold", "alert", "final", "over", "win", "lose", "tie"], NUM = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => "num-" + n); // num-2~12 = 주사위 합(「일곱!」)
 
   /* ---------- 저장값 ---------- */
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const vol = Object.assign({ bgm: .5, sfx: .8, voice: 0 }, read("cm.vol", {})); let on = read("cm.sound", 1) !== 0; // 아나운서는 처음엔 꺼 둠(고르는 기능)
+  const vol = Object.assign({ bgm: .5, sfx: .8, voice: 0, num: .9 }, read("cm.vol", {})); let on = read("cm.sound", 1) !== 0; // 아나운서는 처음엔 꺼 둠(고르는 기능)
   const curve = (v) => v * v; // 귀는 제곱으로 들음
 
   /* ---------- 소리 길 ---------- */
@@ -35,9 +35,9 @@
     if (!ctx) {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return; ctx = new C();
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); // 소리가 겹쳐도 찢어지지 않게
-      for (const k of ["bgm", "sfx", "voice"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
-      duckN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(lim); bus.voice.connect(lim);
-      Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.voice) loadVoice();
+      for (const k of ["bgm", "sfx", "voice", "num"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
+      duckN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(lim); bus.voice.connect(lim); bus.num.connect(lim);
+      Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice();
     }
     if (ctx.state !== "running" && !document.hidden) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
     session(); tune();
@@ -50,7 +50,7 @@
   const fetchRaw = (f) => raw[f] || (raw[f] = fetch(DIR + f + ".mp3" + V).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).catch((e) => { delete raw[f]; throw e; }));
   const decode = (b) => new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
   const load = (f) => buf[f] ? Promise.resolve(buf[f]) : wait[f] || (wait[f] = fetchRaw(f).then(decode).then((b) => { buf[f] = b; delete raw[f]; return b; }).finally(() => { delete wait[f]; }));
-  const quiet = (p) => p.catch(() => {}), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k)));
+  const quiet = (p) => p.catch(() => {}), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k))), loadNum = () => NUM.forEach((k) => quiet(load("voice/" + k)));
 
   /* ---------- 효과음 ---------- */
   const last = {}, turnOf = {}; let swap = {};
@@ -64,9 +64,10 @@
 
   /* ---------- 아나운서: 말이 겹치면 뒤에 온 것만 ---------- */
   let mouth = null;
-  function say(k, delay = 0) {
-    if (!ready() || !vol.voice) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
-    const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus.voice); s.start(ctx.currentTime + delay); hold("say", true); s.onended = () => { if (mouth === s) { mouth = null; hold("say", false); } };
+  const count = (n) => say("num-" + n, 0, "num"); // 주사위 합 읽기: 아나운서와 따로 켜고 끔
+  function say(k, delay = 0, way = "voice") {
+    if (!ready() || !vol[way]) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
+    const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); s.onended = () => { if (mouth === s) { mouth = null; hold("say", false); } };
   }
 
   /* ---------- 배경음악 ---------- */
@@ -124,10 +125,10 @@
   function finish(won, tie) { swap = {}; dipFor(3600); say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
 
   CM.sound = {
-    play, say, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
+    play, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },
-    set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
+    set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
     get on() { return on; }, toggle() { on = !on; keep("cm.sound", on ? 1 : 0); if (!on && mouth) { try { mouth.stop(); } catch (e) {} } session(); tune(); return on; },
     get now() { return { bgm: now && now.k, want: target(), level: now && now.g.gain.value, duck: duckN && duckN.gain.value, state: ctx && ctx.state, files: Object.keys(buf) }; }, // 확인용
   };
