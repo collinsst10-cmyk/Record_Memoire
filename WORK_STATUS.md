@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/marble-pair-voice-1798386080 | **v8.0.14** CREW MARBLE 1:1 음성대화: `functions/marble/voice.js`(sideOf 의 p) · `index.js`(VOICE) · `functions/index.js`(voice: all) · `assets/marble/js/voice.js` | cb71f28 | `functions/marble/index.js` · 버전 줄 | docs/marble/VOICE.md |
 | Claude | 병합 · 배포 (PR #346, 사용자 2026-12-27 「345, 346 배포. 1번 목소리로」) | claude/marble-walk-speed-1798302003 | **v8.0.11** CREW MARBLE 말은 앞쪽 빠르게 · 마지막 세 칸 천천히(`tempo.js` hop · hopFar · hopEnd), 주사위 합이 크게 나오며 목소리로 읽음(`app.js` dice · `sound.js` count · `audio/voice/num-*.mp3`, 설정 「숫자 읽기」) | d8ca544 | `scene.js` hop 한 줄 | 목소리는 1번(sohee)으로 확정, 실제 휴대폰 확인 전 |
 | Claude | 병합 · 배포 (PR #345, 사용자 2026-12-27 「배포」) | claude/marble-pawn-size-1798303366 | **v8.0.10** CREW MARBLE 말을 약 16% 크게(발밑 고리는 칸 안에 그대로): `assets.js` PAWN_SPAN | ec2eeeb | 낮음 | 마카오 PR #344(v8.0.9) 다음에 병합 |
 | Claude | 병합 · 배포 (PR #344, 사용자 2026-12-27 「341, 342, 343, 344 배포」) | claude/marble-macau-thrill | **v8.0.9** CREW MARBLE 마카오 개편: 판돈 고르기 · 둘째 주사위 들춰 보기 · 앞뒤 빠르게. `macau.js/.css` `macau-fx.js`, `economy.js` 의 macau · pair.stake, `engine.js` 의 casino, `bot.js` `com.js` | ace1a8c | 2026-12-27 |
