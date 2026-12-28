@@ -176,6 +176,37 @@
 .us .us-q--two > h1 { min-height: 0; font-size: var(--fs-lg); text-align: center; }
 .us-opts--5 { grid-template-columns: repeat(5, minmax(0, 60px)); justify-content: space-between; }
 
+/* ---------- 상담실 (us-room.js) ---------- */
+.us-door { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.us-door p { font-size: var(--fs-md); line-height: var(--lh-snug); color: var(--navy); }
+.us-door .fam-btn { flex: none; min-height: 52px; padding: 0 22px 0 12px; gap: 10px; }
+.us-door img { border-radius: 50%; background: var(--c-surface); }
+.us-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); padding-block: 6px; background: var(--c-bg); }
+.us-bar .us-kinds { align-self: center; }
+.us-bar .us-kinds .seg__item { min-height: 44px; }
+.us--room { max-width: 1040px; }
+.us-ask { align-self: flex-end; display: grid; justify-items: end; gap: 8px; max-width: 80%; }
+.us-ask__who { display: flex; gap: 6px; }
+.us-ask :is(h1, h2) { padding: 14px 20px; border-radius: 20px 4px 20px 20px; background: var(--us-p0); color: var(--navy); font-size: var(--fs-lg); font-weight: var(--fw-4); line-height: 1.4; }
+.us-ask--p1 :is(h1, h2) { background: var(--us-p1); }
+.us-ask--p2 :is(h1, h2) { background: var(--buttercup-sky); }
+.us-say { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; }
+.us-say > img { border-radius: 50%; box-shadow: var(--shadow-card); background: var(--c-surface); }
+.us-say__b { display: grid; gap: 14px; padding: var(--sp-5) var(--sp-6); border-radius: 4px 20px 20px 20px; background: var(--c-surface); box-shadow: var(--shadow-card); font-size: var(--fs-md); line-height: 1.75; }
+.us .us-say__who { color: var(--c-muted); font-size: var(--fs-sm); line-height: 1.3; }
+.us-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px 32px; }
+.us-points--4 { grid-template-columns: 1fr 1fr; }
+.us-points li { display: grid; align-content: start; gap: 6px; padding-top: 14px; border-top: 1px solid var(--c-line); font-size: 1rem; line-height: 1.7; }
+.us-points strong { font-weight: var(--fw-5); color: var(--navy); }
+.us .us-points__fix { padding: 10px 12px; margin-top: 4px; border-radius: 8px; background: var(--c-sky); color: var(--navy); }
+.us-rows { display: grid; gap: 10px; margin: 0; }
+.us-rows dt { color: var(--c-muted); font-size: var(--fs-xs); }
+.us-rows dd { margin: 0; }
+.us-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--navy); }
+.us-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.us-steps b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); font-size: var(--fs-sm); font-weight: var(--fw-4); }
+.us-say blockquote { padding: 14px 18px; border-radius: 10px; background: var(--buttercup-sky); color: var(--navy); }
+
 /* ---------- 휴대폰 ---------- */
 @media (max-width: 880px) {
   .us-pg { justify-content: flex-start; gap: 14px; }
@@ -209,6 +240,17 @@
   .us-boths { grid-template-columns: 1fr; gap: 10px; }
   .us-both { padding: 14px 16px; }
   .us-both p { margin-bottom: 6px; }
+  .us-door { display: grid; }   /* 휴대폰은 제목 바로 아래 넓은 단추 하나 — 작은 화면에서도 바로 보이게 */
+  .us-door p { display: none; }
+  .us-door .fam-btn { min-height: 48px; justify-content: center; }
+  .us-pg:has(> .us-door) > :is(.us-duo, .us-axes) { order: 1; }
+  .us-bar { gap: 8px; }
+  .us-ask { max-width: 90%; gap: 6px; }
+  .us-ask :is(h1, h2) { padding: 11px 16px; font-size: var(--fs-md); }
+  .us-say { grid-template-columns: 1fr; gap: 8px; }
+  .us-say > img { width: 44px; height: 44px; }
+  .us-say__b { gap: 12px; padding: 16px; font-size: 1rem; line-height: 1.7; }
+  .us .us-points { grid-template-columns: 1fr; gap: 16px; }
 }
 @media (max-width: 880px) and (max-height: 740px) {
   .us-intro { gap: 10px; }

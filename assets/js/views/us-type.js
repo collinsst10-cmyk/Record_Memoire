@@ -40,7 +40,7 @@ JJ.usType = (function () {
   const h2 = (t, more = "") => `<header class="fam-head"><h2>${esc(t)}</h2>${more}</header>`;
 
   function solo(who, r) {
-    return sec("내 결과", K().kinds("type") + h2(`${U().call(who)}의 성격 유형`), `<div class="us-duo us-duo--one">${card(who, r)}</div>${scales([[who, r]])}`)
+    return sec("내 결과", K().kinds("type") + h2(`${U().call(who)}의 성격 유형`), `<div class="us-duo us-duo--one">${card(who, r)}</div>${JJ.usRoom.door("typetalk", who, "장점과 단점, 상대에게 보이는 모습까지 상담사가 풀어 드려요.")}${scales([[who, r]])}`)
       + sec("분석", h2("분석"), `<div class="us-cares us-cares--solo">${why(who, r)}</div><p class="us-try"><small>스스로 해 볼 작은 한 가지</small>${esc(T().care(T().score(r.ans)).mine)}</p>${about}${K().foot([who], "typetest")}`);
   }
   function results(r0, r1) {
@@ -55,7 +55,7 @@ JJ.usType = (function () {
       </article>`;
     };
     const together = (a) => `<li class="us-both"><p><strong>${a.label}</strong><span>${a.same ? "닮았어요" : "달라요"}</span>${a.letters.map((k, w) => `<b class="us-num us-num--p${w}">${k}</b>`).join("")}</p>${esc(a.text)}</li>`;
-    return sec("우리 두 사람", `${K().kinds("type")}<header class="fam-head"><h1>${esc(p.title)}</h1></header>`, `<div class="us-duo us-duo--pair">${card(0, r0)}${card(1, r1)}</div><p class="us-sum">${esc(p.sum)}</p>`)
+    return sec("우리 두 사람", `${K().kinds("type")}<header class="fam-head"><h1>${esc(p.title)}</h1></header>`, `<div class="us-duo us-duo--pair">${card(0, r0)}${card(1, r1)}</div>${JJ.usRoom.door("typetalk", Math.max(0, U().me()), p.sum)}`)
       + sec("점수와 분석", h2("점수와 분석", `<p class="us-key">${K().tag(0)}${K().tag(1)}</p>`), `${scales(both)}<div class="us-cares">${why(0, r0)}${why(1, r1)}</div>${about}`)
       + sec("서로에게", h2("서로에게 이렇게 해 주세요"), `<div class="us-cares">${care(1)}${care(0)}</div>`)
       + sec("함께할 때", h2("함께할 때 이렇게 해 보세요"), `<ul class="us-boths" role="list">${p.axes.map(together).join("")}</ul>${K().foot([0, 1], "typetest")}`);

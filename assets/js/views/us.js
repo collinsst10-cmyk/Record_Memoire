@@ -1,7 +1,7 @@
 /**
  * 우리 사이 — 두 사람의 좋은 점을 찾아 주는 검사 (2026-12-28)
  * ---------------------------------------------------------
- * 주소: 애착 유형 #/us (소개 · 결과) · #/us/test?who=0|1 (문항 하나씩), 성격 유형 #/us/type · #/us/typetest?who= (글과 화면은 us16.js · us-type.js). 「우리의 일기」 탭 줄의 마지막 탭(menu-tabs.js)
+ * 주소: 애착 유형 #/us (소개 · 결과) · #/us/test?who=0|1 (문항 하나씩), 성격 유형 #/us/type · #/us/typetest?who= (글과 화면은 us16.js · us-type.js), 상담실 #/us/talk · #/us/typetalk (us-talk.js · us-room.js). 「우리의 일기」 탭 줄의 마지막 탭(menu-tabs.js)
  * 문항 · 유형 글 · 계산은 모두 us.js. 결과는 두 사람이 다 답해야 함께 열림(먼저 한 사람은 자기 결과만)
  * 고른 답 하나하나는 화면에 보여 주지 않음. 답하던 내용은 이 기기에 남겨 이어서 할 수 있음
  */
@@ -115,12 +115,11 @@
     </section>`;
   }
   function solo(who, r) {
-    const t = U().TYPES[U().score(r.ans).type];
     return `<section class="pg-sec us-pg" data-pg-sec="내 결과">
       ${kinds("heart")}
       <header class="fam-head"><h2>${esc(U().call(who))}의 마음</h2></header>
       <div class="us-duo us-duo--solo">${typeCard(who, r)}${map([[who, r]])}</div>
-      <p class="us-try"><small>내가 해 볼 작은 한 가지</small>${esc(t.mine)}</p>
+      ${JJ.usRoom.door("talk", who, "장점과 단점, 왜 그런지까지 상담사가 풀어 드려요.")}
     </section>
     <section class="pg-sec us-pg" data-pg-sec="점수와 분석">
       <header class="fam-head"><h2>점수와 분석</h2></header>
@@ -159,7 +158,7 @@
         ${kinds("heart")}
         <header class="fam-head"><h1>${esc(p.title)}</h1></header>
         <div class="us-duo">${typeCard(0, r0)}${typeCard(1, r1)}${map([[0, r0], [1, r1]])}</div>
-        <p class="us-sum">${esc(p.good)}</p>
+        ${JJ.usRoom.door("talk", Math.max(0, U().me()), p.good)}
       </section>
       <section class="pg-sec us-pg" data-pg-sec="점수와 분석">
         <header class="fam-head"><h2>점수와 분석</h2></header>
@@ -227,14 +226,19 @@
     title: "우리 사이",
     nav: "us",
     render(params) {
-      const kind = params.tab === "typetest" || params.tab === "type" ? "typetest" : "test", T = KINDS[kind];
+      const kind = String(params.tab || "").startsWith("type") ? "typetest" : "test", T = KINDS[kind];
       if (KINDS[params.tab]) {
         const me = U().me(), who = me >= 0 ? me : params.query.who === "1" ? 1 : 0;
         return `<div class="container us us--test"><section class="pg-sec us-pg" data-pg-sec="${esc(U().name(who))}의 검사" data-test="${who}" data-kind="${kind}" data-no-swipe>${T.step(who, draft(who, kind))}</section></div>`;
       }
-      if (params.tab && params.tab !== "type") return null;
+      const talk = params.tab === "talk" || params.tab === "typetalk";
+      if (params.tab && params.tab !== "type" && !talk) return null;
       const V = kind === "test" ? { results, solo } : JJ.usType;
       const rs = [T.latest(0), T.latest(1)], me = U().me(), seer = me >= 0 ? me : fresh;
+      if (talk) {
+        const can = rs[0] && rs[1] ? [0, 1] : seer >= 0 && rs[seer] ? [seer] : [];
+        if (can.length) return JJ.usRoom.room(params.tab, Number(params.query.who) || 0, rs, can);
+      }
       const body = rs[0] && rs[1] ? V.results(rs[0], rs[1]) : (seer >= 0 && rs[seer] ? V.solo(seer, rs[seer]) : "") + intro(rs, kind);
       return `${JJ.menuTabs.strip("diary", "us")}<p class="fam-sync" data-sync role="status">${SYNC[U().syncState()] || ""}</p><div class="container us" data-us>${body}</div>`;
     },
