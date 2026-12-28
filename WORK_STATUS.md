@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 진행 중 · 사용자 「배포」 전 | claude/marble-enamel-design | CREW MARBLE 디자인 「황동과 에나멜」: 새 `assets/marble/css/enamel.css` · `board/center-deep.webp` · `board/sight-*.webp` · `ui/coin.webp`, `app.js` 의 `#gear`(게임 중 설정 = 사이드 메뉴), `scene.js` 의 `sight · flag` | claude/marble-comeback-sights d3118d5 | 추격전 · 소리 브랜치 위에 쌓음(버전 · news 는 그쪽과 함께 올림) | handoff/HANDOFF_FROM_CLAUDE_20261228_marble-enamel.md |
 | Claude | 병합 · 배포 (PR #363, 사용자 2026-12-28 「363 배포」) | claude/marble-seat-color-1798457582 | **v8.3.4** CREW MARBLE 말 · 얼굴 · 장면의 캐릭터 옷을 자리 색으로(`characters/*/seat/`, 굽기 `scripts/marble/seatart.py`, `assets.js` 의 dyed) + 말 둘레 자리 색 테두리(`scene.js` rim) · 겹쳐 서면 머리 위 표시를 뒤 말 위로 | 62073e6 | `scene.js` · `assets.js` | 실제 휴대폰 확인 전. 자리 색을 바꾸면 seatart.py 의 SEATS · CLOTH 도 고쳐 다시 구울 것 |
 | Claude | 「배포」 대기 | claude/project-thread-d47575 | **v8.3.3** CREW MARBLE 업데이트 소식: 새 `assets/marble/js/news.js` · `css/news.css`, 첫 화면 단추(`app.js` menu). 앞으로 게임을 고친 PR 은 `news.js` 의 `LIST` 맨 위에 한두 줄 | 62073e6 | #363(v8.3.2) 과 버전 · `?v=` 줄 | 적는 법은 `news.js` 머리, 실제 휴대폰 확인 전 |
 | Claude | PR #365 대기 (사용자 「배포」 후) | claude/marble-landmark2-1798457959 | **v8.3.3** CREW MARBLE 내 랜드마크에 도착하면 통행료 2배: `economy.js` 의 `x2.home` · engine.js `canX2` · app.js `home` · scene.js `twice` | 62073e6 | #363(v8.3.2)도 scene.js 를 고침 | 실제 휴대폰 확인 전. docs/marble/RULES.md 「자동 대전 14」 |

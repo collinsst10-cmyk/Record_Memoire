@@ -1,0 +1,67 @@
+/* CREW MARBLE — 「황동과 에나멜」 마감(2026-12-28 사용자 확정 「A 황동과 에나멜」, 「조잡해지거나 하면 안됨」). fit.css 바로 앞에서 읽힘
+   규칙 셋: ① 밝은 금은 두 곳뿐 — 지금 누를 단추(.bt--go), 지금 차례인 사람의 현황판 ② 나머지 테두리는 가는 황동 한 줄, 빛은 왼쪽 위 ③ 그림자는 하나
+   재질은 모두 CSS(그림 파일은 동전 하나). 값은 아래 :root 에서만 고침 */
+:root {
+  --nv-1: #28528f; --nv-2: #0c2047; --gd-line: #c9a25a;
+  --rim: linear-gradient(135deg, #f2dca2 0, #c39a4e 26%, #7d5a24 52%, #b98f47 78%, #e6cc8c 100%);              /* 가는 황동 */
+  --rim-on: linear-gradient(135deg, #fffbe0 0, #ffd968 24%, #c9851a 50%, #ffcf57 74%, #fff3bd 100%);            /* 밝은 금: 차례 · 누를 단추 */
+  --enamel: linear-gradient(168deg, #ffffff24 0, #ffffff08 27%, #fff0 28%), radial-gradient(120% 150% at 12% 0, #3566ac 0, #1b3d78 42%, #0c2047 100%); /* 유리질 남색: 위쪽에 윤 한 겹 */
+  --panel: var(--enamel); --edge: inset 0 0 0 1px color-mix(in srgb, var(--gd-line) 75%, transparent), inset 0 1.5px 0 1px #ffffff2e;
+  --sh-1: 0 3px 8px #06122e70; --sh-2: 0 16px 40px #06122e94;
+}
+/* 판 둘레를 한 톤 눌러 게임판이 먼저 보이게 */
+body.is-play #board { background: radial-gradient(72% 82% at 50% 50%, #0000 50%, #0a1f45a6 100%); }
+
+/* ---------- 창 ---------- */
+.set, .cs, #layer .cs--rs, .bk, #bar, .sig__l, .hm nav, #home .st, #live { border: 1.5px solid #0000; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e80, var(--sh-2); }
+.set, .cs, .bk, .hm nav, #home .st { border-radius: 20px; }
+
+/* ---------- 단추 ---------- */
+.bt--go, .deed footer .bt--go { border: 1.5px solid #0000; color: #472c00; text-shadow: 0 1px 0 #fff0b3; background: linear-gradient(#fff9 0, #fff3 46%, #fff0 47%) padding-box, linear-gradient(#ffe48a, #fcc33b 50%, #ef9f1b) padding-box, linear-gradient(135deg, #fff4c4, #b97717 50%, #8a5510) border-box; box-shadow: inset 0 -3px 5px #c26d0a59, 0 3px 0 #8a5510, 0 8px 16px #06122e66; }
+:is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt:not(.bt--go), #layer.is-end .end .bt:not(.bt--go) { background: linear-gradient(#ffffff24 0, #ffffff0a 48%, #fff0 49%), #1a3a72; box-shadow: inset 0 0 0 1px #c9a25a99, inset 0 -3px 6px #06122e66, 0 2px 0 #081838; }
+:is(#home, #live, #bar, #vp, .sig__l, #layer :is(.set, .cs, .bk)) .bt--go:disabled { border-color: #0000; background: #ffffff12; }
+.hm__b { border: 0; background: #0c2047d9; }
+
+/* ---------- 현황판 ---------- */
+.hp { transition: scale .32s cubic-bezier(.3, 1.4, .5, 1); scale: .93; } .hp--bl { transform-origin: 0 100%; } .hp--br { transform-origin: 100% 100%; } .hp--tl { transform-origin: 0 0; } .hp--tr { transform-origin: 100% 0; }
+.hp.is-on { scale: 1; z-index: 2; }
+.hp__p { height: 5.2em; } .is-l .hp__p { padding-bottom: 0; } .is-r .hp__p { padding-bottom: 0; } .hp__p::before, .is-r .hp__p::before { transform: none; border: 1.5px solid #0000; border-radius: 1em; --x: linear-gradient(90deg, color-mix(in oklab, var(--t, var(--c)) 88%, #0c2047) 0, color-mix(in oklab, var(--t, var(--c)) 46%, #0c2047) 34%, #0c204700 82%); background: linear-gradient(#ffffff2b 0, #fff0 52%) padding-box, var(--x) padding-box, linear-gradient(#1b3d78, #0c2047) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e73, var(--sh-1); }
+.is-r .hp__p::before { --x: linear-gradient(270deg, color-mix(in oklab, var(--t, var(--c)) 88%, #0c2047) 0, color-mix(in oklab, var(--t, var(--c)) 46%, #0c2047) 34%, #0c204700 82%); }
+.hp:not(.is-on) .hp__o, .hp:not(.is-on) .hp__p::before { filter: saturate(.86) brightness(.93); }
+.hp.is-on .hp__p::before, .hp.is-on.is-r .hp__p::before { border-width: 3px; background: linear-gradient(#ffffff3b 0, #fff0 52%) padding-box, var(--x) padding-box, linear-gradient(#24509a, #0f2856) padding-box, var(--rim-on) border-box; box-shadow: inset 0 0 0 1px #06122e99, 0 0 1.5em .2em #ffcf57a6, var(--sh-1); }
+.hp__o { width: 5.7em; height: 5.7em; border: .26em solid #0000; background: radial-gradient(circle at 50% 26%, #fff, color-mix(in oklab, var(--c) 48%, #fff) 74%) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 .2em var(--c), inset 0 .35em .5em .1em #06122e4d, var(--sh-1); }
+.hp__f { inset: -1.35em -.12em -.02em; border-radius: 0 0 2.8em 2.8em; }
+.hp.is-on .hp__o { background: radial-gradient(circle at 50% 26%, #fff, color-mix(in oklab, var(--c) 48%, #fff) 74%) padding-box, var(--rim-on) border-box; box-shadow: inset 0 0 0 .2em var(--c), inset 0 .35em .5em .1em #06122e33, 0 0 1.3em .35em #ffcf57b3; }
+.hp__n b { text-shadow: 0 1px 2px #06122e; } .hp__n span { color: #dbe5f5; } .hp__m { text-shadow: 0 .06em .1em #06122ecc; } .hp.is-on .hp__m { color: #ffe9a3; }
+.hp__m::before { content: ""; display: inline-block; width: .78em; height: .78em; margin-right: .18em; vertical-align: -.06em; background: url(../ui/coin.webp?v=1) center / contain no-repeat; } .hp.is-out .hp__m::before { display: none; } .hp:not(.is-on) .hp__m::before { filter: saturate(.7) brightness(.92); }
+.hp.is-pay .hp__m { color: #ffb0a3; } .hp.is-gain .hp__m { color: #a5f0b8; } .hp.is-danger .hp__m { color: #ffb3a5; }
+.hp__x { color: #dbe5f5; } .is-pin { fill: #a9cdf0; }
+.hp__l { background: #0c2047; box-shadow: 0 0 0 1px #c9a25a; font-weight: 600; } .hp.is-on .hp__l { background: linear-gradient(#ffe48a, #f0a624); color: #472c00; box-shadow: 0 0 0 1px #8a5510; }
+.hp__r:not(.is-1) { width: 2.5em; height: 2.5em; top: -.75em; } .is-l .hp__r:not(.is-1) { left: -.7em; } .is-r .hp__r:not(.is-1) { right: -.7em; }
+.hp__s i { padding: .14em .75em .18em; border-radius: 99px; } .hp__s .turn { background: linear-gradient(#ffe48a, #f0a624); color: #472c00; box-shadow: 0 0 0 1px #8a5510, 0 0 .9em #ffcf5780, var(--sh-1); } .hp__s .bad { background: linear-gradient(#e2574a, #b02d22); box-shadow: var(--sh-1); }
+.hp.is-danger .hp__p::before { border-color: #0000; box-shadow: inset 0 0 0 1px #06122e73, 0 0 0 1.5px #ff6a55, var(--sh-1); } .hp.is-on.is-danger .hp__p::before { box-shadow: inset 0 0 0 1px #06122e99, 0 0 1.5em .2em #ffcf57a6, var(--sh-1); }
+
+/* ---------- 구매 창: 안쪽 아이보리는 그대로, 고른 단계만 금 ---------- */
+.deed { border: 1.5px solid #0000; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e80, var(--sh-2); }
+.deed > .po, .deed__r { box-shadow: 0 0 0 1px #7d5a2480; } .bs__i { box-shadow: inset 0 0 0 1px #17325a1f, 0 .15em .35em #7d5a2426; }
+label.bs__i:has(:checked) { border: .2em solid #0000; background: linear-gradient(#fffdf4, #ffeebd) padding-box, var(--rim-on) border-box; box-shadow: 0 .4em 1em #b97f1459; transform: translateY(-.2em); } label.bs__i:has(:checked) .bs__t { margin-inline: 0; margin-bottom: 0; background: linear-gradient(#28528f, #0c2047); }
+
+/* ---------- 사이드 메뉴(게임 중 설정): 오른쪽 가장자리의 작은 손잡이 → 옆에서 밀려 나오는 판(app.js 의 #gear) ---------- */
+#hud #gear { right: 0; width: 44px; height: 60px; color: #f2dca2; } #hud #gear::before { inset: 4px 0 4px auto; width: 26px; border: 1px solid #c9a25a99; border-right: 0; border-radius: 12px 0 0 12px; background: linear-gradient(90deg, #24498a, #0c2047); box-shadow: -2px 3px 8px #06122e59; }
+#hud #gear svg { position: absolute; right: 5px; top: 50%; width: 16px; translate: 0 -50%; rotate: none !important; } #hud #gear:active::before { background: #0c2047; }
+#layer.is-side { place-items: stretch end; padding: 0; } #layer.is-side > .set { width: min(25em, 74vw); max-height: none; height: 100%; padding: calc(var(--st) + .9em) calc(var(--sr) + 1.3em) calc(var(--sb) + .9em) 1.3em; border-width: 0 0 0 1.5px; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; gap: .7em; overflow-y: auto; text-align: left; background: linear-gradient(105deg, #28528f 0, #1a3a72 38%, #0c2047 100%) padding-box, var(--rim) border-box; animation: sidein .26s cubic-bezier(.2, .9, .3, 1) both; }
+#layer.is-side.is-out > .set { animation: sidein .18s ease-in reverse both; } @keyframes sidein { from { transform: translateX(100%); } }
+.set__h { display: flex; align-items: center; justify-content: space-between; margin: -.3em -.5em -.3em 0; flex: none; } .set__h h2 { margin: 0; } .set__h .ib { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--nv-ink); display: grid; place-items: center; } .set__h svg { width: 20px; }
+.is-side .set__k { margin: .5em 0 -.2em; padding-top: .8em; border-top: 1px solid #ffffff24; font-size: .86em; font-weight: 600; color: var(--nv-sub); } .is-side .opt { flex: none; } .is-side .two { position: sticky; z-index: 2; bottom: calc(var(--sb) * -1 - .9em); margin: auto -.3em calc(var(--sb) * -1 - .9em); padding: .7em .3em calc(var(--sb) + .9em); flex: none; background: linear-gradient(#16306200 0, #163062 .7em); } .is-side .set::after { margin: 0; flex: none; }
+@media (prefers-reduced-motion: reduce) { #layer.is-side > .set, #layer.is-side.is-out > .set { animation: none; } .hp { transition: none; } }
+
+/* ---------- 움직임: 짧고 한 번만. 게임을 기다리게 하지 않음 ---------- */
+/* 차례가 오면 현황판 위로 빛이 한 번 스침 */
+.hp__p::after { content: ""; position: absolute; z-index: -1; inset: 3px; border-radius: .8em; background: linear-gradient(105deg, #fff0 42%, #fff8 50%, #fff0 58%) 130% 0 / 260% 100% no-repeat; pointer-events: none; opacity: 0; } .hp.is-on .hp__p::after { animation: hpsheen .8s .16s ease-out both; } @keyframes hpsheen { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -40% 0; } }
+/* 내가 굴릴 때만 주사위 단추가 숨쉬듯 빛남 */
+#mid .gg:not(.is-hold):not(.is-away):not(.is-com) .roll:not(:disabled)::after { opacity: 1; box-shadow: 0 0 0 .1em #ffe9a3, 0 0 1.1em .3em #ffcf5799; animation: rollglow 1.7s ease-in-out infinite alternate; } @keyframes rollglow { from { opacity: .15; } to { opacity: 1; } }
+/* 1등 현상금: 금색은 차례에 양보하고 남색 바탕에 금 글자 */
+.hp__s .hunt { background: #0c2047; color: #ffd968; box-shadow: 0 0 0 1px #ffd968, var(--sh-1); }
+@media (prefers-reduced-motion: reduce) { .hp.is-on .hp__p::after, #mid .gg .roll::after { animation: none !important; } }
+/* 낮은 휴대폰: 첫 화면의 설정 창이 밀지 않고 한 화면에 */
+@media (max-height: 520px) { #layer:not(.is-side) > .set:has(.vo) { width: min(52em, 100%); gap: .28em 2.4em; padding-block: .6em .7em; max-height: calc(100dvh - 12px); } #layer:not(.is-side) > .set:has(.vo) h2 { font-size: 1.35em; } #layer:not(.is-side) > .set:has(.vo) .vo input { height: 38px; } #layer:not(.is-side) > .set:has(.vo) .cr summary { padding: 0; } #layer:not(.is-side) > .set:has(.vo) .two { justify-self: center; width: min(22em, 100%); } #layer:not(.is-side) > .set:has(.vo)::after { grid-column: 1 / -1; order: 3; } }

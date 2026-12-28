@@ -29,9 +29,10 @@
 
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
-      const list = { center: "board/center.webp?v=2" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
+      const list = { center: "board/center-deep.webp?v=1" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, "s:nature": A.natureTile, "s:premium": A.themeTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      const sightArt = Object.fromEntries(Object.keys(P.PLACES).filter((id) => ["nature", "premium"].includes(P.PLACES[id].type)).map((id) => ["s:" + id, `board/sight-${id}.webp?v=1`]));
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, ...sightArt, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
@@ -125,9 +126,11 @@
       const w = (t.w - .07) * 100, b = BAND * 100; plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = col; q.beginPath(); q.roundRect(-w / 2, -b / 2, w, b, 4); q.fill(); const g = q.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.1)"); q.fillStyle = g; q.fill(); });
     }
     const SIGHT = { nature: 1, premium: 1 };
+    // 곳마다 다른 바닥 그림(그 장소의 카드 그림에서 잘라 구움, scripts/marble/sightart.py) — 네 곳 · 세 곳이 한 그림을 나눠 쓰면 안 갈림(사용자 2026-12-28 「관광지들이 눈에 구분이 잘 안됨」). 이름 띠는 자연 = 청록, 테마 = 보라
+    const SIGHT_BAND = { nature: "#0a5a5c", premium: "#5a2b91" };
     function sight(q, t, type, owned) {
-      if (!owned && img["s:" + type]) floor(q, t, img["s:" + type]); // 산 · 입장권 에나멜 바닥(사용자 제작, board/nature-tile · theme-tile.webp)
-      const w = (t.w - .07) * 100, b = BAND * 100; band(q, t, "#10264d"); plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = "#ffd873"; q.fillRect(-w / 2, -b / 2 + 2, w, 2.8); q.fillRect(-w / 2, b / 2 - 4.8, w, 2.8); });
+      if (!owned && img["s:" + t.id]) { floor(q, t, img["s:" + t.id]); plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.strokeStyle = "#f6e2a6"; q.lineWidth = 3; q.beginPath(); q.roundRect(-w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3, 5); q.stroke(); }); }
+      band(q, t, SIGHT_BAND[type]);
     }
     // 이름 띠를 뺀 바닥에 그림을 깖
     function floor(q, t, art) { plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); }
@@ -277,7 +280,7 @@
       const w = U * (my ? .46 : .36), h = U * (my ? .34 : .25), H0 = U * (my ? .78 : .64), s = Math.sin(amb / 300 + x) * U * .02, top = y - H0; q.save(); q.lineJoin = q.lineCap = "round";
       [["#0b1a36", .085], ["#f2e6c4", .04]].forEach(([c, v]) => { q.strokeStyle = c; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       q.beginPath(); q.moveTo(x, top); q.quadraticCurveTo(x + w * .5, top - s, x + w, top + s); q.lineTo(x + w * (my ? 1 : .82), top + h * .5 + s * .5); q.lineTo(x + w, top + h + s); q.quadraticCurveTo(x + w * .5, top + h - s, x, top + h); q.closePath();
-      q.strokeStyle = "#0b1a36"; q.lineWidth = U * .1; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .055; q.stroke(); q.fillStyle = col; q.fill();
+      q.strokeStyle = "#0b1a36"; q.lineWidth = U * (my ? .1 : .06); q.stroke(); if (my) { q.strokeStyle = "#fff"; q.lineWidth = U * .05; q.stroke(); } q.fillStyle = col; q.fill(); q.save(); q.clip(); q.fillStyle = "#ffffff3d"; q.fillRect(x, top - h * .2, w, h * .5); q.restore(); // 흰 줄은 내 깃발만
       if (my) { q.font = font(h * .92, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; q.fillStyle = "#fff"; const m = q.measureText("나"); q.fillText("나", x + w / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, top + h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } q.restore();
     }
     // 주인이 다녀간 랜드마크: 깃발 반대쪽 앞에 세운 금빛 「×2」
