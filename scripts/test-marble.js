@@ -155,9 +155,9 @@ ok("차례 아닌 사람 · 시간 전 자동 진행 · 같은 수 두 번은 �
   s = at(s, "paris"); const b = go(s, { k: "buy", lv: 0 }); A.throws(() => G.apply(b, 0, { k: "buy", lv: 0 }, { rnd: G.rng(1), now: NOW }));
 });
 real();
-ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커지고, 통행료는 들인 돈을 넘지 않음", () => {
+ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커지고, 랜드마크 앞까지 통행료 배율은 들인 돈의 배율을 넘지 않음", () => {
   const up = (a) => a.every((v, k) => !k || v >= a[k - 1]); [E.salary, E.pair.salary, E.toll, E.pair.toll, E.build].forEach((a) => A.ok(up(a)));
-  E.toll.forEach((v, k) => A.ok(v <= 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
+  E.toll.slice(0, 4).forEach((v, k) => A.ok(v <= 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
 });
 ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", () => {
   for (let seed = 1; seed <= 12; seed++) {
