@@ -93,7 +93,7 @@
       if (i in memo) return memo[i]; const t = type(i), o = s.own[i]; let v = 0;
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
-        else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) : 0;
+        else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
         else if (foes.includes(o.o)) { const c = G.due(s, i); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
       else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);

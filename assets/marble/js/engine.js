@@ -44,6 +44,7 @@
     return groupTiles(place(i).group).every((t) => s.own[t.i] && teamOf(s, s.own[t.i].o) === teamOf(s, o.o));
   }
   const hasX2 = (s, i) => i in s.x2, isHot = (s, i) => s.hot.t.includes(i);
+  const canX2 = (s, i) => E.x2.home != null && isCity(i) && s.own[i].lv >= E.x2.home && !hasX2(s, i);
   const hosting = (s, i) => s.oly.some((x) => x.t === i);
   const premiumStage = (s, i) => { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return Math.min(s.visits[i] || 0, g.length - 1); };
   function stack(list) {
@@ -190,7 +191,7 @@
     if (after === "roll") { s.phase = "roll"; return; }
     done(s);
   }
-  function free(s, i) { delete s.own[i]; if (E.premium.resetOnSell) delete s.visits[i]; moved(s, i); } // 주인 없는 땅으로
+  function free(s, i) { delete s.own[i]; delete s.x2[i]; if (E.premium.resetOnSell) delete s.visits[i]; moved(s, i); } // 주인 없는 땅으로
   function moved(s, i) { if (E.olympics.onOwnerChange === "end") s.oly = s.oly.filter((x) => x.t !== i); } // 주인이 바뀐 칸의 올림픽
   function clearTiles(s, seat) { tilesOf(s, seat).forEach((i) => free(s, i)); }
   function bankrupt(s, seat, to, why) {
@@ -253,6 +254,7 @@
     }
     if (o.o === seat) {
       if (E.homeCure) cure(s, i);
+      if (canX2(s, i)) { s.x2[i] = 0; log(s, "home", { p: seat, t: i }); } // 내 랜드마크에 도착: 통행료 2배(0 = 끝나는 라운드 없음)
       const lv = isCity(i) ? levels(s, i, seat, o.lv) : [];
       if (!lv.length || T.reach(s, seat) < lv[0].cost) return done(s);
       return ask(s, { k: "build", t: i, lv });
@@ -276,7 +278,7 @@
     const cost = acquireCost(s, i), card = F.holds(s, s.turn, "acquire") ? me(s).card : null, less = card ? won(cost * (1 - C.get(card).fx.off)) : cost;
     ask(s, { k: "acquire", t: i, cost, to: o.o, can: me(s).cash >= cost, card, less, canLess: !!card && me(s).cash >= less }); // 돈이 모자라면 단추만 꺼 둠
   }
-  function own(s, i, seat, lv, paid) { const was = monopoly(s, i); s.own[i] = { o: seat, lv, paid }; moved(s, i); if (!was && monopoly(s, i)) log(s, "mono", { p: seat, g: place(i).group }); }
+  function own(s, i, seat, lv, paid) { const was = monopoly(s, i), old = s.own[i]; if (old && old.o !== seat) delete s.x2[i]; s.own[i] = { o: seat, lv, paid }; moved(s, i); if (!was && monopoly(s, i)) log(s, "mono", { p: seat, g: place(i).group }); }
 
   // 소유권 바꾸기(찬스카드 공용): seat 이 null 이면 주인 없는 땅. 건물 단계는 그대로 · 독점과 승리는 수가 끝날 때 다시 판정
   //   paid: 새 주인이 실제로 낸 돈(강제 인수). 없으면 앞 주인의 취득원가 그대로
@@ -459,7 +461,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, odds, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

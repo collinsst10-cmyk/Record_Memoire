@@ -60,6 +60,14 @@ ok("특수 효과는 합산 · 최대 4배", () => {
   const s = game(); put(s, 0, "shanghai"); const b = G.toll(s, 1); A.equal(b, 20); put(s, 0, "taipei"); A.equal(G.toll(s, 1), b * 2);
   s.x2[1] = 0; A.equal(G.toll(s, 1), b * 3); s.oly = [{ t: 1, until: 9 }]; A.equal(G.toll(s, 1), b * 4);
 });
+ok("내 랜드마크에 도착하면 통행료 2배: 한 번만 · 랜드마크만 · 합산 최대 4배 · 주인이 바뀌면 끝", () => {
+  E.x2 = { rate: 2, home: 4 }; const i = B.at.paris; let s = game(); put(s, 0, "paris", 3); s = at(s, "paris"); A.ok(!(i in s.x2)); // 그랜드 호텔까지는 없음
+  s = game(); put(s, 0, "paris", 4); const b = G.toll(s, i); s = at(s, "paris"); A.equal(G.toll(s, i), b * 2); A.equal(s.log.filter((e) => e.k === "home").length, 1);
+  s.turn = 0; s.phase = "roll"; s = at(s, "paris"); A.equal(G.toll(s, i), b * 2); A.equal(s.log.filter((e) => e.k === "home").length, 1); s.round += 50; A.equal(G.toll(s, i), b * 2);
+  s.oly = [{ t: i, until: 0 }]; A.equal(G.toll(s, i), b * 3); s.hot.t = [i]; A.equal(G.toll(s, i), b * 4); A.ok(i in s.x2); G.transfer(s, i, null); A.ok(!(i in s.x2));
+  s = game(); put(s, 0, "paris", 4); s.turn = 1; s.players[1].cash = 1e5; s = at(s, "paris"); A.ok(!(i in s.x2)); E.x2 = { rate: 2 }; // 상대가 도착하면 붙지 않음
+  s = game(); put(s, 0, "paris", 4); s = at(s, "paris"); A.ok(!(i in s.x2)); // 예전 규칙 버전의 방
+});
 ok("자연 관광지 1 · 1.8 · 3배, 프리미엄은 낸 방문만큼", () => {
   let s = game(); const u = B.at.uyuni, got = []; ["uyuni", "grand-canyon", "jungfrau", "lofoten"].forEach((id) => { put(s, 0, id); got.push(G.toll(s, u)); }); A.deepEqual(got, [100, 180, 300, 300]);
   delete s.own[B.at.lofoten]; const r = B.at.ryokan; put(s, 0, "ryokan"); s = at(s, "ryokan"); A.ok(!s.visits[r]); // 주인 방문은 세지 않음

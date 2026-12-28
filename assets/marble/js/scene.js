@@ -214,13 +214,12 @@
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
     const tone = (p) => { const g = P.GROUPS[p.group], sight = p.type === "nature" || p.type === "premium"; return sight ? ["rgba(0,0,0,.5)", 2.2, "#ffdf85"] : g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
-      const p = P.get(t.id), x2 = view && t.i in view.x2, e = DEEP / 2 - .035;
+      const p = P.get(t.id), e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name;
         if (t.corner) return; // 이름은 그림 안 간판
         else plane(q, t, 0, -e + BAND / 2, (q) => title(q, s, tone(p)));
       }
-      if (x2) plane(q, t, .2, e - .24, (q) => { q.fillStyle = "#d4403e"; pill(q, 0, 0, 46, 32); q.fill(); ink(q, "×2", 1, 25); });
     }
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
     const hotNow = () => hotHeld || (view && view.hot && view.hot.t) || [], hotAt = (i) => hotNow().includes(i);
@@ -281,6 +280,12 @@
       q.strokeStyle = "#0b1a36"; q.lineWidth = U * .1; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .055; q.stroke(); q.fillStyle = col; q.fill();
       if (my) { q.font = font(h * .92, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; q.fillStyle = "#fff"; const m = q.measureText("나"); q.fillText("나", x + w / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, top + h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); } q.restore();
     }
+    // 주인이 다녀간 랜드마크: 깃발 반대쪽 앞에 세운 금빛 「×2」
+    function twice(q, t) {
+      const [x, y0] = pt(...at(t, t.w / 2 - .04, -.24)), r = U * .26, y = y0 - r * .9; q.save(); q.beginPath(); q.arc(x, y, r, 0, 7); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .11; q.stroke(); q.strokeStyle = "#fff6d8"; q.lineWidth = U * .055; q.stroke();
+      const g = q.createLinearGradient(0, y - r, 0, y + r); g.addColorStop(0, "#ffe07a"); g.addColorStop(1, "#e59a1c"); q.fillStyle = g; q.fill();
+      q.font = font(r * 1.15, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; q.fillStyle = "#3a1d00"; const m = q.measureText("×2"); q.fillText("×2", x + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, y + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); q.restore();
+    }
     const seeded = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const FXB = { // 미니어처 뒤
       aurora(q, x, y, s, now) { const im = img.aurora; if (!im) return; const w = s * 1.3; CM.aurora.draw(q, im, x - w / 2, y - s * .33 - w * im.height / im.width * .84, w, calm() ? 1.2 : now / 1000); }, // 봉우리 뒤에서 커튼처럼 일렁이는 오로라(js/aurora.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
@@ -328,7 +333,7 @@
       if (m.fx === "spin" && img.spin) { const f = Math.floor(amb / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } { const w = sway(t.i, now); stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx: sx * (1 - w * .3), sy: sy * (1 + w * .6) }); } }
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, amb); spark(CM.sights.front[t.id]);
-      if (o) mark(q, t, o, now);
+      if (o) mark(q, t, o, now); if (o && t.i in view.x2) twice(q, t);
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
     const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
