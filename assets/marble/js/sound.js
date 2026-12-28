@@ -34,24 +34,28 @@
   const NEXT = { tour: "compete", compete: "final" }; // 다음에 쓸 곡을 미리 받아 둠
   const VOICE = ["start", "levelup", "landmark", "gold", "alert", "final", "over", "win", "lose", "tie"], NUM = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => "num-" + n); // num-2~12 = 주사위 합(「일곱!」)
 
+  // 진행자(사용자 「더블이면 더블! 이런 소리도 넣고 싶긴한데」 2026-12-28): 큰 순간을 한마디로 외침. 이름 → [큰 말이면 1, 몇 ms 뒤에]. 녹음 파일(voice/cry-이름.mp3)이 생긴 이름을 CRIES 에 적으면 그때부터 받아서 틀고 설정에 줄이 생김(비어 있으면 아무 일 없음)
+  //   큰 말은 하던 말을 끊고 바로, 작은 말은 앞말이 끝나고 REST 뒤에만. 같은 말은 SAME 안에 다시 하지 않음 → 더블이 이어져도 시끄럽지 않게. 대사 목록과 한 판에 나오는 횟수는 docs/marble/SOUND.md
+  const CRIES = [], CRY = { double: [0, 0], landmark: [1, 700], mono: [1, 500], chase: [1, 500], half: [1, 300], allin: [1, 200], jackpot: [1, 300], bankrupt: [1, 600], win: [1, 1200], catch: [0, 250], top: [0, 200], last: [1, 300], begin: [1, 300] }, REST = 3000, SAME = 12000;
+
   /* ---------- 저장값 ---------- */
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const vol = Object.assign({ bgm: .5, sfx: .8, voice: 0, num: .9 }, read("cm.vol", {})); let on = read("cm.sound", 1) !== 0; // 아나운서는 처음엔 꺼 둠(고르는 기능)
+  const vol = Object.assign({ bgm: .5, sfx: .8, voice: 0, num: .9, cry: .9 }, read("cm.vol", {})); let on = read("cm.sound", 1) !== 0; // 아나운서는 처음엔 꺼 둠(고르는 기능)
   const curve = (v) => v * v; // 귀는 제곱으로 들음
 
   /* ---------- 소리 길 ---------- */
-  let ctx = null, bus = {}, duckN = null; const raw = {}, buf = {}, wait = {};
+  let ctx = null, bus = {}, duckN = null, sfxN = null; /* sfxN: 진행자가 말하는 동안 효과음도 살짝 낮춤 */ const raw = {}, buf = {}, wait = {};
   function boot() {
     if (!ctx) {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return; ctx = new C();
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); // 소리가 겹쳐도 찢어지지 않게
-      for (const k of ["bgm", "sfx", "voice", "num"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
-      duckN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(lim); bus.voice.connect(lim); bus.num.connect(lim);
+      for (const k of ["bgm", "sfx", "voice", "num", "cry"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
+      duckN = ctx.createGain(); sfxN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(sfxN).connect(lim); bus.voice.connect(lim); bus.num.connect(lim); bus.cry.connect(lim);
       try { // 울림: 1.1초짜리 방 소리를 만들어 씀(파일 없음)
         const n = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const u = i / n; y += ((Math.random() * 2 - 1) - y) * (.55 - .4 * u); d[i] = y * Math.exp(-5.5 * u) * Math.min(1, i / (ctx.sampleRate * .008)); } }
         const v = ctx.createConvolver(), hp = ctx.createBiquadFilter(); v.buffer = ir; hp.type = "highpass"; hp.frequency.value = 180; bus.room = ctx.createGain(); bus.room.connect(v).connect(hp).connect(bus.sfx);
       } catch (e) { bus.room = null; }
-      Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice();
+      Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice(); if (vol.cry) loadCry();
     }
     if (ctx.state !== "running" && !document.hidden) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
     session(); tune();
@@ -64,7 +68,7 @@
   const fetchRaw = (f) => raw[f] || (raw[f] = fetch(DIR + f + ".mp3" + V).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).catch((e) => { delete raw[f]; throw e; }));
   const decode = (b) => new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
   const load = (f) => buf[f] ? Promise.resolve(buf[f]) : wait[f] || (wait[f] = fetchRaw(f).then(decode).then((b) => { buf[f] = b; delete raw[f]; return b; }).finally(() => { delete wait[f]; }));
-  const quiet = (p) => p.catch(() => {}), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k))), loadNum = () => NUM.forEach((k) => quiet(load("voice/" + k)));
+  const quiet = (p) => p.catch(() => {}), loadVoice = () => VOICE.forEach((k) => quiet(load("voice/" + k))), loadNum = () => NUM.forEach((k) => quiet(load("voice/" + k))), loadCry = () => CRIES.forEach((k) => quiet(load("voice/cry-" + k)));
 
   /* ---------- 효과음 ---------- */
   const last = {}, turnOf = {}; let swap = {};
@@ -91,7 +95,14 @@
   const count = (n) => say("num-" + n, 0, "num"); // 주사위 합 읽기: 아나운서와 따로 켜고 끔
   function say(k, delay = 0, way = "voice") {
     if (!ready() || !vol[way]) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
-    const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); s.onended = () => { if (mouth === s) { mouth = null; hold("say", false); } };
+    const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); if (way === "cry") sfxN.gain.setTargetAtTime(.45, ctx.currentTime + delay, .05);
+    s.onended = () => { if (mouth === s) { mouth = null; hold("say", false); } if (way === "cry") sfxN.gain.setTargetAtTime(1, ctx.currentTime, .18); }; return b.duration + delay;
+  }
+  // 진행자 한마디. 말하면 true(그러면 같은 때의 영어 아나운서는 쉼)
+  let quietAt = 0, cryT = 0; const saidAt = {};
+  function cry(k) {
+    const c = CRY[k], t = Date.now(); if (!c || !CRIES.includes(k) || !vol.cry || !ready() || !buf["voice/cry-" + k]) return false; if (t - (saidAt[k] || 0) < SAME || (!c[0] && t < quietAt + REST)) return false;
+    saidAt[k] = t; quietAt = t + c[1] + buf["voice/cry-" + k].duration * 1000; clearTimeout(cryT); const go = () => say("cry-" + k, 0, "cry"); if (c[1]) cryT = setTimeout(go, c[1]); else go(); return true;
   }
 
   /* ---------- 배경음악 ---------- */
@@ -155,8 +166,9 @@
     short: nope, poor: nope, nofare: nope, nocity: nope, nocard: nope, fizzle: nope, nobet: nope, stay: nope, auto: nope, nohelp: nope, aidask: knock, coverask: knock,
   };
   const SAY = { begin: () => "start", lastround: () => "final", chance: (e) => (gold(e) ? "gold" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "over", level: () => "levelup" };
-  function event(e) { swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4 || (e.k === "chase" && e.on) || (e.k === "casino" && e.all)) dipFor(2600); const w = SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
-  function finish(won, tie) { swap = {}; dipFor(3600); say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
+  const SHOUT = { begin: () => "begin", again: () => "double", lastround: () => "last", mono: () => "mono", chase: (e) => (e.on ? "chase" : ""), catch: (e) => (e.ok ? "catch" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "bankrupt", gain: (e) => (e.amt >= 3000 ? "jackpot" : ""), casino: (e) => (e.all && e.step === 1 ? "allin" : "") };
+  function event(e) { const c = SHOUT[e.k] && SHOUT[e.k](e), told = !!c && cry(c); swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4 || (e.k === "chase" && e.on) || (e.k === "casino" && e.all)) dipFor(2600); const w = !told && SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
+  function finish(won, tie) { swap = {}; dipFor(3600); if (!tie && won && cry("win")) return; say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
 
   // 내 차례가 10초 남으면 1초마다 똑, 마지막 3초는 높게(온라인만 시간이 있음)
   let sec = 0;
@@ -166,10 +178,10 @@
   }, 200);
 
   CM.sound = {
-    play, at, loop, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
+    play, at, loop, say, cry, get cries() { return CRIES.length; }, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },
-    set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
+    set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (k === "cry" && vol.cry && ctx) loadCry(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
     get on() { return on; }, toggle() { on = !on; keep("cm.sound", on ? 1 : 0); if (!on && mouth) { try { mouth.stop(); } catch (e) {} } session(); tune(); return on; },
     get now() { return { bgm: now && now.k, want: target(), level: now && now.g.gain.value, duck: duckN && duckN.gain.value, state: ctx && ctx.state, files: Object.keys(buf) }; }, // 확인용
   };

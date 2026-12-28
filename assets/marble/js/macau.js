@@ -61,7 +61,7 @@
   function boom(a, lv, m, won, k, snd) {
     const w = document.createElement("div"); w.className = `mc__w w${lv}`; w.innerHTML = `<u></u><u></u><strong role="img" aria-label="${m}배!"></strong>${lv === 3 ? `<b role="img" aria-label="잭팟!"></b>` : ""}<em>${M(still ? won : won / 2)}</em>`; a.append(w); a.classList.add("is-boom"); a.dataset.lv = lv;
     SND[lv].forEach(([n, v, t]) => (t ? setTimeout(() => a.isConnected && snd(n, v), t / k) : snd(n, v))); FX.boom(lv, k, () => snd("coin", .22, .9 + Math.random() * .3)); if (still) return; jolt(a, lv * 6);
-    if (lv === 3) setTimeout(() => { if (a.isConnected) { jolt(a, 20); snd("coinBig", .8); } }, JACK / k); // 8배!가 비켜서고 「잭팟!」이 떨어지는 때(css 의 mcjack)
+    if (lv === 3) setTimeout(() => { if (a.isConnected) { CM.sound.cry("jackpot"); jolt(a, 20); snd("coinBig", .8); } }, JACK / k); // 8배!가 비켜서고 「잭팟!」이 떨어지는 때(css 의 mcjack)
     const t0 = performance.now(), el = w.querySelector("em"), ms = [0, 450, 700, 1300][lv] / k; (function f() { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = M(u < 1 ? Math.round(won * (1 + 1 - (1 - u) ** 3) / 20) * 10 : won); if (u < 1 && el.isConnected) requestAnimationFrame(f); else el.classList.add("is-end"); })();
   }
   const tap = (a) => new Promise((ok) => a.addEventListener("click", ok, { once: true })); // 누르면 그 장면만 넘어감
