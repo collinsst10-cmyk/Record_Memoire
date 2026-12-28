@@ -81,3 +81,5 @@ label.bs__i:has(:checked) { border: .2em solid #0000; background: linear-gradien
 #home .cc[aria-pressed="true"] { box-shadow: 0 0 0 2px #0c2047, 0 0 0 4.5px #ffcf57, 0 0 14px 3px #ffcf5780; z-index: 1; } .st.cp .two { justify-self: center; width: min(34em, 100%); } .st.cp .two .bt--go { flex: 1.7; }
 @media (prefers-reduced-motion: reduce) { .cp__i .ca img { animation: none; } }
 @media (orientation: portrait) { #home .st.cp { height: auto; } .cp__m { grid-template-columns: 1fr; } #home .cp__d { height: 15em; } .st.cp .cp__g { grid-auto-rows: 7em; } }
+/* 랜덤이 도는 동안: 단추는 잠기지만 흐려지지 않음 */
+.cp.is-spin .cc:disabled { opacity: 1; filter: none; } .cp.is-spin .two .bt { opacity: 1; filter: none; }

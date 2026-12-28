@@ -27,7 +27,11 @@
   function picker(show, o, done, back) {
     show(pickHtml(o)); const h = document.querySelector(".cp"), d = h.querySelector(".cp__d"), k = h.querySelector('[data-cp="ok"]'), all = h.querySelectorAll("[data-char]");
     all.forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; all.forEach((x) => x.setAttribute("aria-pressed", x === b)); d.style.setProperty("--k", o.sel === ANY ? "#28528f" : CH.CHARS[o.sel].color); d.innerHTML = hero(o.sel); k.disabled = false; k.textContent = okText(o.sel); }; });
-    h.querySelector('[data-cp="back"]').onclick = back; k.onclick = () => done(o.sel === ANY ? IDS[Math.floor(Math.random() * IDS.length)] : o.sel);
+    h.querySelector('[data-cp="back"]').onclick = back; k.onclick = async () => {
+      if (o.sel !== ANY) return done(o.sel); const id = IDS[Math.floor(Math.random() * IDS.length)], cell = (x) => h.querySelector(`[data-char="${x}"]`), wait = (ms) => new Promise((f) => setTimeout(f, ms)); h.querySelectorAll("button").forEach((b) => { b.disabled = true; }); h.classList.add("is-spin");
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (let n = IDS.length * 2 + IDS.indexOf(id), i = 0; i <= n; i++) { const left = n - i; all.forEach((x) => x.setAttribute("aria-pressed", x === cell(IDS[i % IDS.length]))); await wait(left > 5 ? 55 : 55 + (6 - left) * 32); if (!h.isConnected) return; } // 칸을 돌다가 느려지며 멈춤(1.5초쯤)
+      all.forEach((x) => x.setAttribute("aria-pressed", x === cell(id))); d.style.setProperty("--k", CH.CHARS[id].color); d.innerHTML = hero(id); k.textContent = CH.CHARS[id].name + " 당첨!"; await wait(900); if (h.isConnected) done(id);
+    };
   }
   const tag = (id) => (id ? `<span class="ct" style="--k:${CH.CHARS[id].color}">${icon(id)}${CH.CHARS[id].name}</span>` : `<span class="ct is-none">캐릭터 고르기</span>`);
 
