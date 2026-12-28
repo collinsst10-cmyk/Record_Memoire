@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 배포 승인 대기 | claude/project-thread-0xr25w | **v8.2.0** 우리 사이 › 성격 유형(네 글자): 새 `us16.js` · `views/us-type.js`, `us.js` · `views/us.js` · `us.css`, `Code.gs` usBulk 의 types(서버 배포 포함), 기록 고르기에 「우리 사이」 | 4380e61 | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
+| Claude | 배포 승인 대기 | claude/project-thread-0xr25w | **v8.3.0** 우리 사이 › 상담실: 새 `us-talk.js`(글) · `views/us-room.js`, `views/us.js` · `views/us-type.js` 의 「상담 듣기」, `us.css` (서버 변경 없음) | 96d9f45 | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
+| Claude | 병합 · 배포 (PR #360, 사용자 2026-12-28 「360 배포」) | claude/project-thread-0xr25w | **v8.2.0** 우리 사이 › 성격 유형(네 글자): 새 `us16.js` · `views/us-type.js`, `us.js` · `views/us.js` · `us.css`, `Code.gs` usBulk 의 types(서버 배포 포함), 기록 고르기에 「우리 사이」 | 4380e61 | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
 | Claude | 병합 · 배포 (PR #359, 사용자 2026-12-28 「359 배포」) | claude/project-thread-0xr25w | **v8.1.0** 우리 사이(#us): 두 사람 검사 · 결과 — 새 `us.js` · `views/us.js` · `us.css`, `Code.gs` usGet/usBulk(서버 배포 포함) | e9ecafa | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
 | Claude | 병합 · 배포 (PR #358, 사용자 2026-12-28 「완료되면 배포해」) | claude/marble-macau-odds-1798438926 | **v8.0.25** CREW MARBLE 마카오: 2 · 4 · 8배 맞힐 확률 50 · 40 · 30%(`economy.js` 의 `macau.chance`, 화면에 확률 표시) | 5220583 | 실제 휴대폰 확인 전 | docs/marble/RULES.md 마카오 줄 |
 | Claude | 병합 · 배포 (PR #356, 사용자 2026-12-28 「배포해」) | claude/project-thread-htw9j8 | **v8.0.24** 여행계획 휴대폰 전체 점검: `trip-mobile.css` 맨 아래 「2026-12-28 휴대폰 전체 점검」 · `views/honeymoon.js` · `views/food.js` | 7fe24fa | 버전 줄만 | handoff/HANDOFF_FROM_CLAUDE_20261228_trips-phone.md |

@@ -4,7 +4,7 @@ const { server } = require("./test-tradition.js");
 const window = {}, store = {};
 const ctx = vm.createContext({ window, console, CustomEvent: class {}, document: { dispatchEvent() {} }, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } } });
 ctx.JJ = window.JJ = { config: { people: ["준호", "조안"] }, diary: { me: () => -1 }, date: { today: () => 0, toISO: () => "2026-12-28" } };
-["us16", "us"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, `../assets/js/${f}.js`), "utf8"), ctx));
+["us16", "us", "us-talk"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, `../assets/js/${f}.js`), "utf8"), ctx));
 const U = window.JJ.us;
 // 묶음별로 「마음의 정도」를 주면 거꾸로 세는 문항은 뒤집어 답함
 const make = (a, v, us = 4) => Object.fromEntries(U.QUESTIONS.map((q) => { const n = q.set === "a" ? a : q.set === "v" ? v : us; return [q.key, q.flip ? 8 - n : n]; }));
@@ -68,4 +68,10 @@ assert.equal(putT(ty).us.items.types.length, 1);
 assert.equal(putT(ty).us.items.types[0].thanks, undefined);
 for (const bad of [{ ...ty, ans: { q1: 6 } }, { ...ty, who: 3 }, { ...ty, id: "us-p0-2026-12-28" }]) assert.equal(putT(bad).code, "bad_request");
 assert.equal(call("usGet", {}).us.items.results.length, 2, "애착 답은 그대로");
+
+// 상담실 — 모든 유형 · 짝에서 빈칸 없이 이야기가 이어지는지
+const K = window.JJ.usTalk, ends = [[1, 1], [6, 1], [1, 6], [6, 6], [3, 3], [2, 3]].map(([a, v]) => ({ ans: make(a, v, a) })), kinds = Object.keys(T.TYPES).map((t) => ({ ans: like(t) }));
+const sound = (parts, min) => { assert.ok(parts.length >= min); parts.forEach((c) => assert.ok(c.name && c.ask && (c.say.length || c.points), c.name)); assert.ok(!/undefined|NaN|\{[A-Za-z]\}/.test(JSON.stringify(parts)), JSON.stringify(parts)); };
+ends.forEach((x) => { [0, 1].forEach((w) => sound(K.heart(w, x), 6)); ends.forEach((y) => sound(K.heartBoth(x, y), 5)); });
+kinds.concat({ ans: all3 }).forEach((x, i) => { sound(K.nature(i % 2, x, null), 5); ends.forEach((e) => sound(K.nature(1, x, e), 6)); kinds.forEach((y) => sound(K.natureBoth(x, y), 3)); });
 console.log("우리 사이 시험 통과");
