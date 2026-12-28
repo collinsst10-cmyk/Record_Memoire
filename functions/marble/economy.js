@@ -41,7 +41,7 @@
     toll: [.2, .5, 1, 2, 3.5],         // 단계별 기본 통행료 = tollBase × 배율
     // 도시 통행료의 기준 = flat + 땅값 × slope. 「너무 3,4면 쪽에만 통행료가 몰빵이야」 「1,2면 도시들 통행료 좀 올리자」 2026-12-28 → 싼 도시도 무섭게(그 전 땅값 그대로)
     tollBase: { flat: 160, slope: .65, unit: 10 }, // unit: 단계별 통행료를 이 단위로 맞춤
-    acquire: { enabled: true, rate: 1.2, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 120%(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
+    acquire: { enabled: true, rate: 1.5, maxLevel: 3, types: ["city"], buildAfter: true }, // 인수: 기본 가치의 150%(그 전 120%, 「인수비용 좀 더 올려」 2026-12-28)(앞 주인이 얼마에 샀는지와 상관없음 → 되풀이해도 오르지 않음) · 랜드마크와 관광지는 인수 불가. [미정] buildAfter: 인수 뒤 바로 건설
     // [확정 2026-12-26] 부동산의 값은 셋(engine.js): base 기본 가치(땅값 + 단계) | paid 실제 취득원가(지금 주인이 낸 돈) | min 둘 중 낮은 값
     //   asset 총자산 · sell 매각 기준가 · acquire 인수 가격의 기준. swap: 도시 교환 뒤 취득원가 — land 땅을 따라감(사용자 확정 2026-12-26) | owner 저마다 내준 땅의 취득원가를 이어받음(총자산이 그대로)
     basis: { asset: "paid", sell: "min", acquire: "base", swap: "land" },
@@ -66,9 +66,14 @@
     airport: { allowStay: true },                         // 도착하면 턴 끝, 다음 차례에 출국(확정). [미정] allowStay: 안 타고 주사위를 굴려도 되는지
     tax: { rate: .1 },                                    // [확정] 보관금이 없으면 보유 현금의 10% 를 내서 보관, 있으면 전액 환급
     // [확정] 마카오: 판돈을 고르고 주사위 두 개의 합이 홀인지 짝인지 맞힘. 단계마다 성공 확률 chance, 최대 3번, 맞히면 건 돈의 mult 배를 받고 멈추거나 이어서 도전, 틀리면 건 돈을 잃음
-    //   판돈 stake: 가진 돈보다 크면 가진 돈 전부(올인), least 도 없으면 구경만 · chase 역전 찬스: 총자산이 1위의 under 배 이하이면 칩을 rate 배로 쳐 줌(잃는 것은 내가 건 돈만)
+    //   판돈 stake: 가진 돈보다 크면 가진 돈 전부(올인), least 도 없으면 구경만
     //   사용자 「수익을 좀 더 올려 … 역전의 빌미를 마련할 수 있어야지」 2026-12-28. 그 전 판돈 1:1 100 · 300 · 1,000, 3~4명 100 · 300 · 500, 역전 찬스 없음
-    macau: { chance: .5, mult: [2, 4, 8], stake: [300, 1000, 3000], least: 100, chase: { under: .7, rate: 3 } },
+    macau: { chance: .5, mult: [2, 4, 8], stake: [300, 1000, 3000], least: 100 },
+    // 초반 = 누군가 laps 바퀴를 마치기 전. 「잿팍은 초반에 안 뜨게하자. 뜨는순간 게임이 쉬워진다」 2026-12-28: ban 카드는 뽑히지 않고(더미에 남음), 마카오는 steps 번 · 판돈 stake 까지, 역전 찬스도 없음
+    early: { laps: 2, ban: ["jackpot"], steps: 2, stake: 500 },
+    // 역전 찬스: 「후반에 역전 요소가 필요할듯」 2026-12-28 — 초반이 지난 뒤 총자산(팀전은 팀 합)이 1위의 under 배 이하인 동안
+    //   toll 내 도시 통행료 배율(HOT 등과 합산) · chips 마카오에서 건 돈을 칩 몇 배로(잃는 것은 건 돈만) · 찬스 칸에서는 황금카드만
+    luck: { under: .8, toll: 2, chips: 3 },
     dice: { control: .3, doublesLimit: 3, onLimit: "resort" }, // control: 목표 숫자 보정 확률. [미정] 세 번째 더블은 그 눈만큼 가지 않고 바로 리조트로(end 면 턴만 끝남)
 
     turnSeconds: 60, awaySeconds: 6, comShowSeconds: 13, moveShowSeconds: 7,   // 온라인: 고르는 시간 · 자리를 비운 사람은 짧게 · 컴퓨터 턴 하나를 보여 주는 시간 · 주사위를 던진 뒤 말이 도착할 때까지(둘 다 사람 시간에 더함, tempo.js 와 함께 볼 것)

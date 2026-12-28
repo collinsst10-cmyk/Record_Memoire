@@ -19,7 +19,7 @@
   const meSeat = () => { if (net && net.mine != null) return net.mine; const h = D.players.flatMap((p, k) => (p.kind === "com" ? [] : [k])); return h.length === 1 ? h[0] : -1; }; // 이 화면의 「나」. 한 기기에서 여럿이 하면 없음
   function drawPlates() { // 현황판은 hud.js. 여기서는 온라인 · 연출 설정만 넘김
     scene.me(meSeat()); HUD.draw(D, { corners: corners(D.players.length), me: meSeat(), mine: net ? net.mine : null, calm: pref.cine === "off", rate: rate(), voice: CM.voice.badge, off: (k) => !!(room && room.seats[k] && (!room.seats[k].uid || !here[room.seats[k].uid])) });
-    roundText(net ? net.now() : Date.now()); U.pot(scene, D);
+    roundText(net ? net.now() : Date.now()); U.pot(scene, D); H.refresh(D);
   }
   const roundText = (now) => { const t = U.clock(D, now), a = t.split(" · "), end = D.last || D.phase === "end"; $("#round").textContent = t; // 판 위의 시계에 두 줄로. 마지막 5분은 시간 색만 바뀜
     if (a[1]) scene.clock(a[0], a[1], D.limit - now < 3e5); else if (end && D.limit) scene.clock("마지막", "라운드", true); else scene.clock("라운드", String(D.round), false); };
@@ -29,7 +29,7 @@
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   // 알림은 pop.js: shout = 가운데 바다 위 큰 글자, stamp = 그 사람 현황판에 찍는 도장. 말은 짧게(사용자 「뭔가 게임성 있게」 2026-12-26)
   const shout = (w, o) => POP.shout(w, o), stamp = (k, w, icon, tone) => POP.stamp(k, w, { icon, tone }), pic = (id) => A.mini(id).src, cardPic = (id) => A.chance(id) || "card";
-  function open(html, cls = "") { document.querySelectorAll(".lvup").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
+  function open(html, cls = "") { if (cls.includes("is-end") || (cls !== "is-card" && mine())) H.close(); /* 내가 고를 창이 뜨면 부동산 보기는 비킴 */ document.querySelectorAll(".lvup").forEach((x) => x.remove()); if (cls !== "is-card") snd("open", .4); layer.innerHTML = html; layer.className = cls; layer.hidden = false; document.body.classList.add("is-modal"); }
   function shut() { if (!layer.hidden) snd("close", .3); layer.hidden = true; layer.innerHTML = ""; document.body.classList.remove("is-modal"); }
   const setting = () => !layer.hidden && !!$(".set", layer); // 설정 창은 다른 사람이 두어도 닫히지 않음. 닫으면 decide
   function clearUI() { if (ungauge) { ungauge(); ungauge = null; } if (!setting() && !BUY.held && !MC.keep(S, mine())) shut(); bar.hidden = true; bar.innerHTML = ""; mid.innerHTML = ""; mid.className = ""; scene.pick(null); sold.clear(); choice = swapMine = null; }
@@ -38,8 +38,14 @@
   const deal = (e) => short() ? sleep(400) : H.got(D, e, { to: plateXY(e.p), ms: (pref.cine === "short" ? .6 : 1) * TP.got / rate() });
   // 내가 고른 구매 창에서 이어지는 연출(buy.js). 창이 없으면(컴퓨터 · 다른 사람) false
   // 「역전!」: 1위가 바뀌면(현황판이 cm:rank 를 보냄) 가운데에 한 번. 초반에는 1위가 자주 바뀌므로 3라운드부터
+  // 역전 찬스가 켜진 순간 한 번 알림(이어진 동안에는 다시 뜨지 않음)
+  let hope = { id: null, on: "" };
+  async function hopeful() {
+    const on = D.phase === "end" ? [] : D.players.map((p, k) => k).filter((k) => D.players[k].alive && G.lucky(D, k)), was = hope.id === D.id ? hope.on : null, key = on.join(); hope = { id: D.id, on: key }; if (was == null) return;
+    const now = on.filter((k) => !was.split(",").includes(String(k))); if (!now.length) return; now.forEach((k) => { note(k, "역전 찬스 시작"); stamp(k, `통행료 ×${E.luck.toll}`, pic("chance"), "gold"); }); snd("gold", .55); await shout("역전 찬스!", { sub: now.map((k) => esc(name(k))).join(" · "), ms: 1100 });
+  }
   let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) overtake = shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
-  const bought = (e) => BUY.play(D, e, { to: plateXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) / rate(), snd, shut });
+  const bought = (e) => BUY.play(D, e, { to: plateXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
 
   /* ---------- 일어난 일 연출 ---------- */
   const EV = {
@@ -109,7 +115,7 @@
       const [x, y] = scene.tokenXY(e.p), big = e.amt >= 3000, n = big ? 46 : Math.min(26, 7 + Math.round(e.amt / 55)); snd("coin", .45);
       if (!short()) { const word = big && shout("잭팟!", { sub: M(e.amt), ms: TP.chance.jackpot }); if (big) snd("firework", .5); await scene.card.rain(big ? scene.center() : [x, y + scene.unit() * .5], n, big ? 13 : e.amt >= 1000 ? 4.4 : 2.6, big ? TP.chance.jackpot : TP.chance.rain); await word; }
       await scene.coins(...(big ? scene.center() : [x, y]), ...plateXY(e.p), big ? 22 : 8); cash(e.p, e.amt); },
-    async chance(e) { const c = CM.chance.get(e.id); snd("card", .6); await scene.drawCard(); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); await Promise.race([sleep(1500), Promise.all([...b.querySelectorAll("img")].map((im) => im.decode().catch(() => {})))]); /* 그림을 받은 뒤 뒤집기(늦으면 그냥 뒤집음) */ b.classList.add("is-flip"); snd("flip", .7); setTimeout(() => snd(c.kind === "fee" || c.kind === "attack" ? "bad" : "good", .4), 350); await Promise.race([sleep(TP.read), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
+    async chance(e) { const c = CM.chance.get(e.id); if (e.luck) { stamp(e.p, "황금카드!", pic("chance"), "gold"); note(e.p, "역전 찬스 · 황금카드"); snd("gold", .5); await sleep(700); } snd("card", .6); await scene.drawCard(); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); await Promise.race([sleep(1500), Promise.all([...b.querySelectorAll("img")].map((im) => im.decode().catch(() => {})))]); /* 그림을 받은 뒤 뒤집기(늦으면 그냥 뒤집음) */ b.classList.add("is-flip"); snd("flip", .7); setTimeout(() => snd(c.kind === "fee" || c.kind === "attack" ? "bad" : "good", .4), 350); await Promise.race([sleep(TP.read), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
     async hold(e) { const to = plateXY(e.p); if (!short()) { snd("card", .5); await CM.chanceShow.fly(C.front(e.id, "cf--s"), [innerWidth / 2, innerHeight / 2], to); } D.players[e.p].card = e.id; drawPlates(); HUD.card(e.p); snd("good", .4); note(e.p, `방어카드 보관 · ${esc(cardName(e.id))}`); stamp(e.p, "카드 획득!", cardPic(e.id), "blue"); await sleep(600); },
     async kept(e) { note(e.p, `${esc(cardName(e.out))} 버림`); await sleep(200); },
     async aim(e) { aimed = e.tiles; scene.glow(e.tiles); note(e.p, `${esc(cardName(e.id))} → ${e.tiles.map(pname).join(", ")}`); await sleep(650); },
@@ -201,12 +207,12 @@
     const [x, y] = scene.tileXY(e.t), toll = () => scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#24406b"); D.own[e.t].lv = e.lv;
     if (e.lv === 4 && !short()) { // 하늘에서 미니어처가 떨어져 쾅 박히는 장면(js/slam.js)
       const p = D.players[e.p], id = G.idOf(e.t); scene.redraw(D); await CM.slam({ t: e.t, id, big: true, color: color(e.p), face: p.char && A.portrait(p.char), place: `${esc(pname(e.t))} · ${esc(P.get(id).mark)}`, was: was && M(was), now: M(G.toll(D, e.t)), k: cutK(), snd });
-      scene.fireworks(e.t); toll(); return sleep(300);
+      scene.fireworks(e.t); toll(); return sleep(200);
     }
     if (e.lv === 4) snd("landmark", .6); scene.redraw(D);
     // 작은 건물은 하나씩: 내려앉아 쿵 → 다음 건물. 다 서면 통행료를 띄우고 잠깐 바라봄
     const near = short() ? null : ST.look(x, y - scene.unit() * .4, { r: scene.unit() * 2.6, zoom: 1.5, dark: .35 }); if (near) scene.fade(e.t, 0); // 다가가서 봄(칸에 선 말은 건물을 가려 잠깐 숨김)
-    await scene.grow(e.t, (k) => { snd("build", .9, .92 + k * .1); ST.shake(near ? 4 : 2); }, near ? 380 : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
+    await scene.grow(e.t, (k) => { snd("build", .9, .92 + k * .1); ST.shake(near ? 4 : 2); }, near ? TP.buildLook : 0); toll(); await sleep(TP.built); if (near) { near(); scene.fade(e.t, 1); }
   }
 
   /* ---------- 진행 ---------- */
@@ -231,7 +237,7 @@
         if (com && e.k === "dice") await CS.roll(D, e, csOpt); else if (com && CS.has(D, e)) await CS.think(D, e, csOpt); if (com && COM[e.k] && e.k !== "turn" && e.k !== "dice") ST.free(); CM.sound.event(e); if (EV[e.k]) await EV[e.k](e); if (TP.after[e.k]) await sleep(TP.after[e.k]); } catch (x) { console.error("연출", e.k, x); } if (e.k !== "fall") blinkEye();
     }
     ST.next(false); if (g !== gen) return; CM.sound.event({}); if (!S) { running = false; return; }
-    D = clone(S); scene.setView(D); drawPlates(); overtake = null; HUD.settle(D); CM.sound.state(D); if (overtake) await overtake; else if ($(".star")) await ST.wait(1000); /* 1위가 바뀐 것을 본 뒤에 창을 엶 */ if (S && S.pend) await sleep(TP.window);
+    D = clone(S); scene.setView(D); drawPlates(); overtake = null; HUD.settle(D); CM.sound.state(D); if (overtake) await overtake; await hopeful(); if (!overtake && $(".star")) await ST.wait(1000); /* 1위가 바뀐 것을 본 뒤에 창을 엶 */ if (S && S.pend) await sleep(TP.window);
     if (g !== gen) return; running = false; if (S && S.log.some((x) => x.n > seen)) return pump(); if (!BUY.held || BUY.held.rev !== S.rev) decide(); // 산 결과를 기다리는 동안은 창을 그대로 둠
   }
   async function act(m) {
@@ -310,18 +316,16 @@
     }
     if (running || !layer.hidden) return; open(C.deed(D, i, "info", null, net && net.mine != null && net.mine >= 0 ? net.mine : D.turn), "is-deed is-info");
   }
-  // 현황판을 누르면 그 사람의 부동산, 그 안의 카드를 누르면 자세히(닫으면 부동산으로)
-  const showBook = (k) => { open(H.book(D, k), "is-info is-book"); H.fit(); bookOf = k; }; let bookOf = null;
-  plates.addEventListener("click", (ev) => { const p = ev.target.closest(".hp"); if (!p || ev.target.closest(".vc") || !D || running || !layer.hidden) return; snd("card", .35); showBook(+p.dataset.k); });
-  layer.addEventListener("click", (ev) => {
-    const t = ev.target.closest("[data-tile]"); if (t) { ev.stopPropagation(); snd("card", .35); const k = bookOf; open(C.deed(D, +t.dataset.tile, "info", null, k), "is-deed is-info is-from"); bookOf = k; return; }
-    if (layer.classList.contains("is-from") && (ev.target === layer || ev.target.closest("[data-x]"))) { ev.stopPropagation(); showBook(bookOf); }
-  });
+  // 현황판을 누르면 그 사람의 부동산. 상대 차례 · 연출 중에도, 창이 떠 있어도(창 뒤의 현황판 자리를 누르면) 바로 열림
+  const canPeek = () => D && home.hidden && !hud.hidden && (layer.hidden || !/is-(end|mc|card)/.test(layer.className));
+  const peek = (el) => { const p = el && el.closest(".hp"); if (!p || !canPeek()) return false; snd("card", .35); H.peek(D, +p.dataset.k); return true; };
+  plates.addEventListener("click", (ev) => { if (!ev.target.closest(".vc")) peek(ev.target); });
+  layer.addEventListener("click", (ev) => { if (ev.target === layer && document.elementsFromPoint(ev.clientX, ev.clientY).some(peek)) ev.stopPropagation(); });
   document.addEventListener("click", (ev) => {
     const b = ev.target.closest("button"); if (layer.classList.contains("is-out") && layer.contains(ev.target)) return; /* 닫히는 모습만 남은 창 */ if (ev.target === layer && layer.classList.contains("is-info")) { const o = setting(); shut(); return o ? decide() : undefined; } if (!b) return;
     if ("x" in b.dataset) { shut(); return decide(); }
     if (b.dataset.un) { sold.delete(+b.dataset.un); return debt(); } if ("auto" in b.dataset) { sold = new Set(G.fallback(S).tiles); return debt(); }
-    if (b.dataset.crew) { if ((layer.hidden || layer.classList.contains("is-book")) && !running && D) open(X.info(D, +b.dataset.crew), "is-info"); return; } if (b.dataset.odd) return act({ k: "casino", pick: +b.dataset.odd, bet: S.pend && !S.pend.step ? MC.bet : undefined }); /* 0 홀 · 1 짝 */
+    if (b.dataset.crew) { if (layer.hidden && !running && D) open(X.info(D, +b.dataset.crew), "is-info"); return; } if (b.dataset.odd) return act({ k: "casino", pick: +b.dataset.odd, bet: S.pend && !S.pend.step ? MC.bet : undefined }); /* 0 홀 · 1 짝 */
     const m = b.dataset.m; if (!m || BUY.held || b.closest(".is-busy")) return; const lv = layer.querySelector("input:checked");
     if ((m === "buy" || m === "build") && P.get(G.idOf(S.pend.t)).type === "city") { if (!lv) return toast("단계를 골라 주세요."); return act({ k: m, lv: +lv.value }); }
     const T = { pass: { k: "pass" }, buy: { k: "buy", lv: 0 }, acquire: { k: "acquire" }, toll: { k: "toll" }, tollCard: { k: "toll", card: true }, acquireCard: { k: "acquire", card: true }, restRoll: { k: "resort", how: "roll" }, restPay: { k: "resort", how: "pay" }, restCard: { k: "resort", how: "ticket" }, fly: { k: "fly", t: choice }, olympics: { k: "olympics", t: choice }, develop: { k: "develop", t: choice }, debt: { k: "debt", tiles: [...sold] }, target: { k: "target", t: choice, mine: swapMine }, guardYes: { k: "guard", use: true }, guardNo: { k: "guard", use: false }, keep: { k: "keep", swap: false }, swap: { k: "keep", swap: true }, helpAid: { k: "helpAid", lv: lv ? +lv.value : S.pend && S.pend.k === "debt" ? undefined : 0 }, helpGuard: { k: "helpGuard" }, aidYes: { k: "aid", ok: true }, aidNo: { k: "aid", ok: false }, coverYes: { k: "cover", use: true }, coverNo: { k: "cover", use: false } };
@@ -342,7 +346,7 @@
     open(`${fete}<article class="end"><header class="end__h"><h2>${A.word("win", "승리!") || "승리!"}</h2><p><b>${who}</b><span>${w.teams.length > 1 ? "공동 " : ""}${esc(V.RULES[w.why].name)}</span></p></header><div class="end__b">${TU.totals(S, w)}<div class="end__r">${r.map((k, n) => `<div class="${w.seats.includes(k) ? "is-win" : ""}" style="--c:${color(k)}"><em>${n + 1}</em><i>${A.face(k, S.players[k].char)}</i><b>${esc(S.players[k].name)}${S.opt.team ? TU.badge(S.players[k].team) : ""}${U.style(S, S.styles || (room && room.styles), k)}</b><span>${S.players[k].alive ? M(w.worth[k]) : "파산"}</span></div>`).join("")}</div><div class="two"><button class="bt" id="goHome">첫 화면으로</button><button class="bt bt--go" id="goAgain">한 판 더</button></div></div></article>`, "is-end");
     $("#goHome").onclick = exit; if ($("#goAgain")) $("#goAgain").onclick = async () => { if (room) { try { await net.ask({ op: "again" }); } catch (e) { toast(e.message); } } else startLocal(last); };
   }
-  async function exit() { ST.free(); MC.drop(); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up"); else out(); if (n) await n.leave(); }
+  async function exit() { H.close(); ST.free(); MC.drop(); L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); gen++; CM.sound.state(null); running = entering = false; const n = net, board = !hud.hidden; net = null; room = null; S = D = null; const out = () => { shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }; if (board) await ST.through(out, "up"); else out(); if (n) await n.leave(); }
 
   /* ---------- 설정 ---------- */
   $("#gear").onclick = () => {

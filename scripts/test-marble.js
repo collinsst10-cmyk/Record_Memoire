@@ -183,13 +183,27 @@ ok("앞쪽 두 면 도시도 매섭게: 첫 도시와 마지막 도시의 통행
   [2, 3].forEach((n) => { const s = game(n); s.hot.t = []; [0, 1, 2, 3, 4].forEach((l) => { const T = (id) => G.toll(s, B.at[id], l, 0); A.ok(T("shanghai") > 0 && T("shanghai") < T("new-york")); A.ok(T("new-york") / T("shanghai") < E.price["new-york"] / E.price.shanghai / 2); A.equal(T("shanghai") % 10, 0); }); });
   [E.nature.toll, E.premium.toll].forEach((o) => Object.keys(o).forEach((id) => A.ok(o[id] >= E.price[id] * .6 && o[id] < E.price[id], id)));
 });
-ok("마카오 역전 찬스: 총자산이 1위의 70% 이하면 칩 3배, 잃는 것은 건 돈만, 팀전은 팀끼리 비교", () => {
-  const C = E.macau.chase, at2 = (cash) => { const s = game(cash.length, { team: cash.length === 4 }); cash.forEach((c, i) => { s.players[i].cash = c; }); return at(s, "casino"); }, hit = { rnd: () => .1, now: NOW }, miss = { rnd: () => .9, now: NOW };
-  A.equal(at2([800, 1000]).pend.up, undefined); const s = at2([700, 1000]); A.equal(s.pend.up, C.rate); A.deepEqual(s.pend.bets, [300, 700]); A.equal(s.pend.bet, 300);
+ok("마카오 역전 찬스: 총자산이 1위의 80% 이하면 칩 3배, 잃는 것은 건 돈만, 팀전은 팀끼리 비교", () => {
+  const C = { rate: E.luck.chips }, at2 = (cash) => { const s = game(cash.length, { team: cash.length === 4 }); cash.forEach((c, i) => { s.players[i].cash = c; }); s.players[0].laps = E.early.laps; return at(s, "casino"); }, hit = { rnd: () => .1, now: NOW }, miss = { rnd: () => .9, now: NOW };
+  A.equal(at2([850, 1000]).pend.up, undefined); const s = at2([700, 1000]); A.equal(s.pend.up, C.rate); A.deepEqual(s.pend.bets, [300, 700]); A.equal(s.pend.bet, 300);
   const w = G.apply(s, 0, { k: "casino", pick: 0, bet: 300 }, hit); A.equal(w.pend.win, 300 * C.rate * 2); A.equal(w.pend.up, C.rate); A.equal(G.apply(w, 0, { k: "pass" }, hit).players[0].cash, 400 + 300 * C.rate * 2);
   A.equal(G.apply(w, 0, { k: "casino", pick: 0 }, hit).pend.win, 300 * C.rate * 4); const l = G.apply(s, 0, { k: "casino", pick: 0, bet: 300 }, miss); A.equal(l.players[0].cash, 400); A.equal(l.log.filter((e) => e.k === "casino").pop().up, C.rate);
   A.equal(at2([99, 1000]).turn, 1); A.deepEqual(at2([150, 1000]).pend.bets, [150]);
   const team = at2([100, 1000, 3000, 1000]); A.equal(team.pend.up, team.players[0].team === team.players[2].team ? undefined : C.rate);
+});
+ok("초반(누군가 두 바퀴를 마치기 전)에는 JACKPOT 카드가 안 뽑히고 더미에 남으며, 마카오는 4배 · 500만까지", () => {
+  const s = game(), sorted = (d) => d.draw.concat(d.used).sort().join(); A.equal(E.early.laps, 2); s.deck = { draw: ["jackpot"], used: ["travel-grant"] }; const a = at(s, "chance");
+  A.equal(a.log.filter((e) => e.k === "chance").pop().id, "travel-grant"); A.ok(a.deck.draw.includes("jackpot")); A.equal(sorted(a.deck), "jackpot,travel-grant");
+  const only = game(); only.deck = { draw: ["jackpot"], used: [] }; A.equal(at(only, "chance").log.filter((e) => e.k === "nocard").length, 1);
+  const late = game(); late.players[1].laps = 2; late.deck = { draw: ["jackpot"], used: [] }; A.equal(at(late, "chance").log.filter((e) => e.k === "chance").pop().id, "jackpot");
+  const hit = { rnd: () => .1, now: NOW }, c = at(game(), "casino"); A.deepEqual(c.pend.bets, [300, 500]); A.equal(c.pend.max, 2); const one = G.apply(c, 0, { k: "casino", pick: 0, bet: 500 }, hit); A.equal(one.pend.max, 2);
+  const two = G.apply(one, 0, { k: "casino", pick: 0 }, hit); A.equal(two.pend, null); A.equal(two.players[0].cash, E.pair.startCash - 500 + 2000); A.equal(two.turn, 1);
+});
+ok("후반 역전 찬스: 총자산이 1위의 80% 이하면 찬스 칸에서 황금카드만, 더미에 없으면 버린 카드에서", () => {
+  const go2 = (cash, laps, deck) => { const s = game(); s.players[0].cash = cash; s.players[1].cash = 1000; s.players[0].laps = laps; s.deck = deck; return at(s, "chance"); }, last = (s) => s.log.filter((e) => e.k === "chance").pop(), D = () => ({ draw: ["travel-grant", "travel-grant", "jackpot"], used: [] });
+  const a = last(go2(700, 2, D())); A.equal(a.id, "jackpot"); A.equal(a.luck, 1); A.equal(last(go2(700, 2, { draw: ["travel-grant"], used: ["jackpot"] })).id, "jackpot"); A.equal(last(go2(700, 2, { draw: ["travel-grant"], used: [] })).id, "travel-grant");
+  const m = game(), i = B.at.paris; m.players[0].cash = 100; m.players[1].cash = 9000; put(m, 0, "paris", 1); const plain = G.toll(m, i); m.players[0].laps = 2; A.equal(G.toll(m, i), plain * E.luck.toll); A.deepEqual(G.effects(m, i).map((x) => x.k), ["luck"]); put(m, 1, "rome", 1); A.equal(G.effects(m, B.at.rome).length, 0);
+  A.equal(last(go2(700, 1, D())).luck, undefined); A.equal(last(go2(850, 2, D())).luck, undefined);
 });
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
   const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };

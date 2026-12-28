@@ -68,3 +68,6 @@
 @media (prefers-reduced-motion: reduce) { #layer.is-mc > .mc, .mc * { animation: none !important; } }
 /* 역전 찬스: 총자산이 크게 뒤진 사람에게만 뜨는 알약(이름 옆) */
 .mc header:has(.mc__v) { grid-template-columns: auto auto; justify-content: center; } .mc header:has(.mc__v) .mc__m { grid-column: 1 / -1; } .mc__v { padding: .12em 1em .16em; border-radius: 99px; background: linear-gradient(#c21f3c, #7c0a24); box-shadow: inset 0 0 0 1px var(--gd-1); font-size: .95em; font-style: normal; color: #fff6da; }
+/* 이어서 도전: 받기와 도전 두 단추. 도전을 누르기 전에는 홀 · 짝이 쉬고, 누르면 켜짐 */
+.mc[data-dare="ask"] .mc__k { opacity: .5; } .mc[data-dare="on"] .mc__k { animation: mcdare .8s ease-in-out infinite alternate; } @keyframes mcdare { to { scale: 1.05; filter: brightness(1.2); } } .mc[data-dare="ask"] .mc__l .is-next { cursor: pointer; }
+.mc footer .bt--go { font-weight: 700; } .mc__l li.is-lock { animation: none; background: #1a1f3acc; box-shadow: inset 0 0 0 1.5px #8a90ad80; } .mc__l li.is-lock i, .mc__l li.is-lock b { color: #a9aec6; text-shadow: none; } .mc__l .is-lock b { font-size: .95em; } @media (prefers-reduced-motion: reduce) { .mc[data-dare="on"] .mc__k { animation: none; } }
