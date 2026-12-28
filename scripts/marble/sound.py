@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """CREW MARBLE 소리 굽기 — 실제 녹음(Kenney · Freesound 의 CC0 · 퍼블릭 도메인 연주)을 자르고 겹쳐 assets/marble/audio/ 에 mp3 로 저장
   python3 scripts/marble/sound.py <Kenney 묶음을 푼 폴더> [음악 원본 폴더]      (numpy · ffmpeg 필요)
+  python3 scripts/marble/sound.py mix      이미 구운 효과음을 겹쳐 만드는 것(MIX)만 — 원본 묶음 없이도 됨
   묶음 폴더 이름: casino-audio impact-sounds interface-sounds music-jingles rpg-audio sci-fi-sounds ui-audio voiceover-pack · freesound(README 의 번호.mp3)
 새 효과음 = SFX 에 한 줄(겹마다 L(파일, 크기, 시작 초, 높이, …)), 새 곡 = MUSIC 에 한 줄. 출처는 assets/marble/audio/README.md 에 함께 적음
 """
@@ -131,6 +132,25 @@ SFX = {
     "bankrupt": [FS(703247, .6, 0, 1, cut=(0, 1.8), fade=(0, 1.2)), L(C + "chips-collide-3.ogg", .5, .1), L(C + "chips-handle-3.ogg", .4, .25), L(steel(11), .5, .25, .75), FS(619007, .55, .45, .95, cut=(.45, 2.4), fade=(.1, .9)), L(I + "impactSoft_heavy_000.ogg", .7, 0, .8)],
 }
 
+# 이미 구운 효과음(위의 SFX)을 다시 겹쳐 만드는 것. 새 녹음을 쓰지 않으므로 사용권은 겹친 소리와 같음(CC0)
+B = lambda n, *a, **k: L(os.path.join(ROOT, "sfx", n + ".mp3"), *a, **k)
+MIX = {
+    # 추격전 · 올인
+    "chase": [B("thud", .7, 0, .92), B("thud", .75, .24, .98), B("thud", .85, .44, 1.04), B("thud", 1, .62, .85), B("whoosh", .45, .3, .9), B("whistle", .5, .66, 1.04), B("rise", .4, .7, 1.12), B("omen", .35, .62, 1.1)],
+    "chase-end": [B("whoosh", .45, 0, .85), B("free", .7, .1, .94), B("thud", .3, .1, 1.1)],
+    "allin": [B("pay", .7, 0, .88), B("coin-big", .75, .1, .95), B("pay-big", .6, .22, 1.05), B("coin-1", .5, .4, .9), B("thud", 1, .62, .85), B("heart", .5, .98, .95), B("heart", .45, 1.42, .95)],
+    "bounty": [B("stamp", .8), B("pay-big", .8, .06), B("coin-big", .6, .24, 1.04), B("coin-1", .5, .5, 1.1), B("rise", .3, .4)],
+    "catch-top": [B("whoosh", .5, 0, 1.1), B("catch", .95, .08), B("coin-big", .55, .34), B("crown", .5, .42, 1.06, cut=(0, 1.3), fade=(0, .6))],
+    # 결과 화면: 숫자가 올라가는 소리 · 이름표가 붙는 소리
+    "tally": [B("coin-1" if i % 3 else "coin-2", .3 + i * .035, i * .085, .92 + i * .026, cut=(0, .16), fade=(0, .08)) for i in range(13)] + [B("coin-big", .7, 1.12, 1.05), B("hit", .35, 1.12)],
+    "badge": [B("stamp", .7), B("rise", .4, .03, 1.12), B("cure", .22, .05, 1.2, cut=(0, .7), fade=(0, .4))],
+    # 대기실 · 신호
+    "join": [B("open", .5, 0, 1.1), B("myturn", .45, .06, 1.06), B("rise", .35, .1, 1.12)],
+    "leave": [B("close", .7, 0, .92), B("miss", .35, .05, .95)],
+    "ready": [B("stamp", .5, 0, 1.12), B("good", .6, .05, 1.06)],
+    "signal": [B("tap", .5, 0, 1.2), B("turn", .6, 0, 1.33), B("turn", .7, .1, 1.78)],
+}
+
 # 아나운서: 같은 성우가 녹음한 말만(없는 말은 넣지 않음)
 VOICE = {"start": ["ready", "go"], "levelup": ["level_up"], "landmark": ["congratulations"], "gold": ["power_up"], "alert": ["hurry_up"], "final": ["final_round"], "over": ["game_over"], "win": ["you_win"], "lose": ["you_lose"], "tie": ["its_a_tie"]}
 
@@ -205,9 +225,11 @@ def voice(k, parts, who):
 
 
 if __name__ == "__main__":
+    mix = lambda: [encode(render(v), os.path.join(ROOT, "sfx", k + ".mp3"), 96) for k, v in MIX.items()]
+    if KENNEY == "mix": mix(); print("겹친 효과음", len(MIX)); sys.exit()
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda kv: encode(render(kv[1]), os.path.join(ROOT, "sfx", kv[0] + ".mp3"), 96), SFX.items()))
-        list(pool.map(lambda a: voice(*a), [(k, v, w) for k, v in VOICE.items() for w in ("Female", "Male")]))
+        list(pool.map(lambda a: voice(*a), [(k, v, w) for k, v in VOICE.items() for w in ("Female", "Male")])); mix()
         if len(sys.argv) > 2:
             for r in pool.map(lambda kv: music(*kv, sys.argv[2]), MUSIC.items()): print("곡", *r)
-    print("효과음", len(SFX), "· 말", len(VOICE))
+    print("효과음", len(SFX) + len(MIX), "· 말", len(VOICE))

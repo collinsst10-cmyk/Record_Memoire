@@ -1,6 +1,7 @@
 /**
  * CREW MARBLE — 소리: 효과음 · 배경음악 3곡 · 아나운서 (2026-12-26 지시서 PART 6 · 41절)
  * 화면 코드는 CM.sound.play("이름", 크기, 높이) 만 부르면 됨. 이름은 SFX, 파일은 assets/marble/audio/(출처 README), 굽기는 scripts/marble/sound.py
+ *   같은 소리가 되풀이되면 높이 · 크기를 조금씩 다르게(VARY), 큰 장면은 울림(ROOM)을 더하고, 판 위의 일은 그 자리 쪽(왼쪽 · 오른쪽)에서 들림(at)
  *   loop("shake", true/false)  손을 뗄 때까지 되풀이
  *   event(e, view)  일어난 일 하나마다 app.js 가 부름 → 같은 이름이라도 상황에 맞는 소리로 바꾸고(SWAP) 없던 소리를 더함(ADD) · 아나운서
  *   state(s) · mood(이름)  음악은 게임 상태를 보고 스스로 바뀜. mood("final") 로 붙잡고 mood(null) 로 놓음
@@ -23,8 +24,11 @@
     levelup: ["levelup", 1.5], crown: ["crown", 1.4], catch: ["catch", 1.5], miss: ["miss", 1.2], half: ["half", 1.7], hot: ["hot", 1.4], alert: ["alert", 2],
     plane: ["plane", 1.4], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
     heart: ["heart", 2.6], step: ["step", 1.2], step2: ["step2", 1.4], jackpot: ["jackpot", 1.8], sweep: ["sweep", 1.4],
+    chase: ["chase", 1.7], chaseEnd: ["chase-end", 1.2], allin: ["allin", 1.6], bounty: ["bounty", 1.4], catchTop: ["catch-top", 1.7], tally: ["tally", 1.2], badge: ["badge", 1.2], join: ["join", 1.1], leave: ["leave", .9], ready: ["ready", 1], signal: ["signal", 1.1],
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
+  const VARY = { press: .03, release: .03, tap: .03, tick: .03, dice: .05, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, build: .05, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
+  const ROOM = { slam: .3, landmark: .22, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, dice: .06, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
   const NEXT = { tour: "compete", compete: "final" }; // 다음에 쓸 곡을 미리 받아 둠
@@ -43,6 +47,10 @@
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); // 소리가 겹쳐도 찢어지지 않게
       for (const k of ["bgm", "sfx", "voice", "num"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
       duckN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(lim); bus.voice.connect(lim); bus.num.connect(lim);
+      try { // 울림: 1.1초짜리 방 소리를 만들어 씀(파일 없음)
+        const n = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const u = i / n; y += ((Math.random() * 2 - 1) - y) * (.55 - .4 * u); d[i] = y * Math.exp(-5.5 * u) * Math.min(1, i / (ctx.sampleRate * .008)); } }
+        const v = ctx.createConvolver(), hp = ctx.createBiquadFilter(); v.buffer = ir; hp.type = "highpass"; hp.frequency.value = 180; bus.room = ctx.createGain(); bus.room.connect(v).connect(hp).connect(bus.sfx);
+      } catch (e) { bus.room = null; }
       Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice();
     }
     if (ctx.state !== "running" && !document.hidden) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
@@ -61,11 +69,14 @@
   /* ---------- 효과음 ---------- */
   const last = {}, turnOf = {}; let swap = {};
   const ready = () => on && ctx && ctx.state === "running" && !document.hidden;
-  function play(k, v = .5, rate = 1) {
+  let side = 0; const at = (x) => { side = Math.max(-1, Math.min(1, x || 0)) * .6; }; // at(-1 왼쪽 끝 ~ 1 오른쪽 끝): 지금 일이 벌어지는 자리. 0 이면 가운데
+  function play(k, v = .5, rate = 1, pan = null) {
     if (swap[k]) { const s = swap[k]; [k, v, rate] = [s[0], s[1] || v, s[2] || rate]; }
     const x = SFX[k]; if (!x || !ready() || !vol.sfx) return; const t = ctx.currentTime; if (last[k] && t - last[k] < .04) return; last[k] = t; // 같은 소리가 한꺼번에 겹치지 않게
     const f = [].concat(x[0]), n = turnOf[k] = ((turnOf[k] || 0) + 1) % f.length, b = buf["sfx/" + f[n]]; if (!b) return;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v * x[1]; s.connect(g).connect(bus.sfx); s.start();
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; const w = VARY[k] || 0, r = () => Math.random() * 2 - 1; s.playbackRate.value = rate * (1 + r() * w); g.gain.value = v * x[1] * (w ? 1 + r() * .08 : 1); s.connect(g); let out = g;
+    const p = pan == null ? side : Math.max(-1, Math.min(1, pan)) * .6; if (p && ctx.createStereoPanner) { const q = ctx.createStereoPanner(); q.pan.value = p; g.connect(q); out = q; } out.connect(bus.sfx);
+    if (ROOM[k] && bus.room) { const m = ctx.createGain(); m.gain.value = ROOM[k]; out.connect(m).connect(bus.room); } s.start();
   }
 
   // 손을 뗄 때까지 되풀이(주사위를 쥐고 흔드는 동안). loop("shake", true) … loop("shake", false)
@@ -130,9 +141,9 @@
   const FOE = { blackout: "zap", "yellow-dust": "wind", epidemic: "germ" }; // 공격 카드마다 다른 소리
   const SWAP = { // 이 일을 연출하는 동안 이름을 바꿔 냄: [이름, 크기(0 = 부른 크기 그대로), 높이]. 연출이 다 끝나면 app.js 가 event({}) 로 비움
     turn: (e) => (mine(e) ? { turn: ["myturn", .5] } : {}), dice: () => ({ good: ["hit", .6], mono: ["double", .55, 1] }), level: () => ({ good: ["levelup", .6] }), unlock: () => ({ good: ["unlock", .5] }),
-    begin: () => ({ mono: ["hot", .55, 1] }), hot: () => ({ mono: ["hot", .55, 1] }), catch: () => ({ hit: ["catch", .65], gold: OFF, bad: ["miss", .45] }),
+    begin: () => ({ mono: ["hot", .55, 1] }), hot: () => ({ mono: ["hot", .55, 1] }), catch: (e) => ({ hit: e.top ? ["catchTop", .65] : ["catch", .65], gold: OFF, bad: ["miss", .45] }),
     salary: () => ({ coinBig: ["salary", .65] }), fly: () => ({ fly: ["plane", .55] }), home: () => ({ landmark: ["home", .65] }),
-    pay: (e) => (big(e) ? { pay: ["payBig", .7], coin: ["coinBig", .6] } : {}), acquire: (e) => (big(e) ? { pay: ["payBig", .7] } : {}), gain: (e) => (e.amt >= 3000 ? { coin: ["jackpot", .7] } : big(e) ? { coin: ["coinBig", .65] } : {}), sell: () => ({ card: ["coin", .5] }),
+    pay: (e) => (e.top ? { pay: ["bounty", .7], coin: ["coinBig", .6] } : big(e) ? { pay: ["payBig", .7], coin: ["coinBig", .6] } : {}), acquire: (e) => (big(e) ? { pay: ["payBig", .7] } : {}), gain: (e) => (e.amt >= 3000 ? { coin: ["jackpot", .7] } : big(e) ? { coin: ["coinBig", .65] } : {}), sell: () => ({ card: ["coin", .5] }),
     tax: (e) => ({ bad: e.amt ? ["tax", .6] : ["good", .4] }), refund: () => ({ win: ["refund", .7] }), rest: () => ({ bad: ["waves", .55] }), olympics: () => ({ landmark: ["olympics", .6] }), reshuffle: () => ({ card: ["shuffle", .6] }),
     chance: (e) => (gold(e) ? { good: ["gold", .6], bad: ["omen", .75] } : { bad: ["omen", .6] }), block: () => ({ good: ["guard", .65], hit: OFF }), cover: () => ({ good: ["guard", .6] }), cure: () => ({ good: ["cure", .55] }),
     slump: (e) => (FOE[e.id] ? { bad: [FOE[e.id], .6] } : {}), fall: (e) => ({ build: e.id === "alien-invasion" ? ["beam", .5] : ["fall", .65] }), forcesell: () => ({ bad: ["flag", .7] }), seize: () => ({ flip: ["flag", .7], hit: ["thud", .5] }), swap: () => ({ buy: ["stamp", .6] }),
@@ -144,7 +155,7 @@
     short: nope, poor: nope, nofare: nope, nocity: nope, nocard: nope, fizzle: nope, nobet: nope, stay: nope, auto: nope, nohelp: nope, aidask: knock, coverask: knock,
   };
   const SAY = { begin: () => "start", lastround: () => "final", chance: (e) => (gold(e) ? "gold" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "over", level: () => "levelup" };
-  function event(e) { swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4) dipFor(2600); const w = SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
+  function event(e) { swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4 || (e.k === "chase" && e.on) || (e.k === "casino" && e.all)) dipFor(2600); const w = SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
   function finish(won, tie) { swap = {}; dipFor(3600); say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
 
   // 내 차례가 10초 남으면 1초마다 똑, 마지막 3초는 높게(온라인만 시간이 있음)
@@ -155,7 +166,7 @@
   }, 200);
 
   CM.sound = {
-    play, loop, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
+    play, at, loop, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },
     set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },

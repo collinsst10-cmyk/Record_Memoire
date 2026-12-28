@@ -36,7 +36,7 @@
 
 /* 판 밖 이름표: 차례 · 쉬는 중 · 연결 */
 .hp__s { position: absolute; display: flex; gap: .35em; } .is-l .hp__s { left: 5.3em; } .is-r .hp__s { right: 5.3em; flex-direction: row-reverse; } .hp--bl .hp__s, .hp--br .hp__s { bottom: calc(5em + .15em); } .hp--tl .hp__s, .hp--tr .hp__s { top: calc(100% + .4em); }
-.hp__s i { padding: .12em .6em .16em; border-radius: .4em; background: var(--nv-2); color: var(--nv-ink); box-shadow: 0 2px 5px #0a1c3a66; font-style: normal; font-weight: 600; font-size: .84em; white-space: nowrap; } .hp__s .turn { background: var(--iv-1); color: var(--nv-2); box-shadow: 0 0 0 1px var(--gd-line), var(--sh-1); } .hp__s .bad { background: #d23a2b; color: #fff; }
+.hp__s i { padding: .12em .6em .16em; border-radius: .4em; background: var(--nv-2); color: var(--nv-ink); box-shadow: 0 2px 5px #0a1c3a66; font-style: normal; font-weight: 600; font-size: .84em; white-space: nowrap; } .hp__s .turn { background: var(--iv-1); color: var(--nv-2); box-shadow: 0 0 0 1px var(--gd-line), var(--sh-1); } .hp__s .bad { background: #d23a2b; color: #fff; } .hp__s .hunt { background: linear-gradient(#ffe08a, #e0a12b); color: #4a2a02; box-shadow: 0 0 0 1px #fff2c0, 0 0 .7em #ffb93b; }
 
 /* 차례: 금 테 + 초상화 둘레의 은은한 빛. 나머지는 조금 가라앉힘 */
 .hp__p::before, .hp__o { transition: box-shadow .35s, filter .35s; } .hp:not(.is-on) .hp__o, .hp:not(.is-on) .hp__p::before { filter: saturate(.82) brightness(.95); }

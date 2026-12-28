@@ -30,7 +30,13 @@
     const s = r.seats.filter(Boolean); if (r.opt.team && s.length !== 4) return `팀전은 네 명이 필요해요 (${s.length}/4)`; if (s.length < 2) return "두 명부터 시작할 수 있어요";
     const no = s.filter((x) => x.uid && x.uid !== r.host && !x.ready); return no.length ? `${no.map((x) => x.name).join(", ")} 준비를 기다려요` : "";
   }
+  // 들어옴 · 나감 · 준비 · 들어오고 싶어 하는 사람(방장) — 앞서 그린 방과 견주어 소리 하나만
+  let last = null; const hear = (r, host) => {
+    const now = { code: r.code, in: r.seats.map((x) => (x ? x.uid || "com" : "")), ok: r.seats.map((x) => !!(x && x.ready)), wait: (r.wait || []).length }, a = last; last = now; if (!a || a.code !== r.code || !CM.sound) return;
+    const some = (f) => now.in.some((_, k) => f(k)), k = now.wait > a.wait && host ? "knock" : now.in.filter(Boolean).length > a.in.filter(Boolean).length ? "join" : now.in.filter(Boolean).length < a.in.filter(Boolean).length ? "leave" : some((i) => now.ok[i] && !a.ok[i] && now.in[i] === a.in[i]) ? "ready" : ""; if (k) CM.sound.play(k, .55);
+  };
   function draw(o, r, h) {
+    hear(r, o.net.host);
     const net = o.net, host = net.host, me = r.seats[net.mine], stop = why(r), gone = !host && !h[r.host], wait = r.wait || [];
     const word = gone ? "방장의 연결이 끊겼어요" : host ? stop : me.ready ? stop || "방장이 시작하기를 기다려요" : "", v = wait[0], team = r.opt.team, MODE = Object.entries(U.MODES), TEAM = [["0", "개인전"], ["1", "2:2 팀전"]], t = team ? "1" : "0";
     const ask = v ? `<p class="lb__w"><span><b>${esc(v.name)}</b> 님이 들어오고 싶어 해요${wait.length > 1 ? ` <small>+${wait.length - 1}</small>` : ""}</span>${host ? `<button class="bt" data-no="${esc(v.uid)}">거절</button><button class="bt" data-yes="${esc(v.uid)}">받기</button>` : ""}</p>` : "";

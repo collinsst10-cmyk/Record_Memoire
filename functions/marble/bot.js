@@ -59,7 +59,7 @@
     }
 
     /* ---------- 돈이 줄었을 때의 위험 ---------- */
-    const danger = (v, i) => { const o = v.own[i]; return o && foes.includes(o.o) ? G.due(v, i) : 0; };
+    const danger = (v, i) => { const o = v.own[i]; return o && foes.includes(o.o) ? G.fare(v, i, seat) : 0; };
     const ahead = []; for (let n = 1; n <= 12; n++) ahead.push(danger(s, (me.pos + n) % N));
     const calm = ahead.reduce((a, b) => a + b, 0) / 12, allTolls = L.smart ? BUY.map((t) => danger(s, t.i)).filter(Boolean) : null;
     function risk(cash) { // 현금이 cash 만 남았을 때 잃을 것으로 보는 돈
@@ -94,7 +94,7 @@
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
         else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
-        else if (foes.includes(o.o)) { const c = G.due(s, i); v = -c * (c > me.cash ? 1.8 : 1); }
+        else if (foes.includes(o.o)) { const c = G.fare(s, i, seat); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
       else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);
       else if (t === "start" && E.startBuild) v = Math.max(0, ...G.growable(s, seat).map(grow));
@@ -162,6 +162,7 @@
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
     }
     if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 결과는 미리 볼 수 없음
+      if (!q.step && q.all && W.macau.all) { const st = G.standing(s), mineW = (st.find((x) => x[0] === G.teamOf(s, seat)) || [0, 0])[1]; if (st.length > 1 && mineW < st[0][1] * W.macau.behind && rnd() < W.macau.all) return { k: "casino", pick: rnd() < .5 ? 0 : 1, bet: me.cash }; } // 크게 뒤졌으면 올인으로 역전을 노림
       const can = q.step ? [] : (q.bets || [q.bet]).filter((b) => me.cash >= b * W.macau.rich), more = q.step ? rnd() < W.macau.on[q.step - 1] : can.length && rnd() < W.macau.join; if (!more) return { k: "pass" };
       const pick = rnd() < .5 ? 0 : 1; return q.step ? { k: "casino", pick } : { k: "casino", pick, bet: can[Math.floor(rnd() * can.length)] };
     }

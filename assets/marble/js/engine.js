@@ -75,10 +75,13 @@
   // 카드로 줄어든 통행료: 배율을 모두 합산한 금액에 마지막으로 곱함. s.cuts = [{ id 카드, tiles, off 줄어드는 비율, once 한 번 쓰면 끝, until 라운드(0 = 계속) }]
   const cutsOn = (s, i) => s.cuts.filter((c) => c.tiles.includes(i));
   const due = (s, i) => won(cutsOn(s, i).reduce((v, c) => v * (1 - c.off), toll(s, i)));
+  // 그 자리의 사람이 실제로 낼 통행료: 추격전의 1등이면 현상금까지
+  const hunted = (s, seat) => !!E.chase && s.chase != null && teamOf(s, seat) === s.chase;
+  const fare = (s, i, seat) => (hunted(s, seat) ? won(due(s, i) * E.chase.toll) : due(s, i));
   // 파산 위험(화면의 붉은 테두리는 out 이 E.danger.out 보다 클 때): 다음에 두 주사위로 갈 수 있는 칸의 통행료를 보고 { sell 다 팔면 받을 돈, most 가장 큰 통행료, short 현금으로 못 낼 확률, out 다 팔아도 못 내 파산할 확률 }
   function risk(s, seat) {
     const p = s.players[seat], sell = tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0), o = D.odds(null).sum, r = { sell, most: 0, short: 0, out: 0 };
-    for (let n = 2; n <= 12; n++) { const i = (p.pos + n) % N, w = s.own[i]; if (!w || teamOf(s, w.o) === teamOf(s, seat)) continue; const d = due(s, i); r.most = Math.max(r.most, d); if (d > p.cash) r.short += o[n]; if (d > p.cash + sell) r.out += o[n]; }
+    for (let n = 2; n <= 12; n++) { const i = (p.pos + n) % N, w = s.own[i]; if (!w || teamOf(s, w.o) === teamOf(s, seat)) continue; const d = fare(s, i, seat); r.most = Math.max(r.most, d); if (d > p.cash) r.short += o[n]; if (d > p.cash + sell) r.out += o[n]; }
     return r;
   }
   const worth = (s, seat) => s.players[seat].cash + tilesOf(s, seat).reduce((a, i) => a + valueOf(s, i, "asset"), 0);
@@ -155,7 +158,15 @@
       if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); }
     } while (!s.players[i].alive);
     if (judge(s)) return;
-    s.turn = i; startTurn(s);
+    s.turn = i; chase(s); startTurn(s);
+  }
+  // 편마다의 총자산 순위: [[편, 총자산], …] 많은 쪽부터
+  function standing(s) { const m = {}; s.players.forEach((p, k) => { if (p.alive) m[p.team] = (m[p.team] || 0) + worth(s, k); }); return Object.keys(m).map((t) => [+t, m[t]]).sort((a, b) => b[1] - a[1]); }
+  // 추격전 켜고 끄기(economy.js 의 chase). s.chase = 쫓기는 1등 편. 켜져 있는 동안 1등이 바뀌면 끝나고, 새 1등이 on 배를 넘으면 다음 차례에 다시 켜짐
+  function chase(s) {
+    const C1 = E.chase; if (!C1) return; const [a, b] = standing(s); if (!b) return;
+    if (s.chase != null) { if (a[0] === s.chase && a[1] >= b[1] * C1.off) return; const t = s.chase; delete s.chase; return log(s, "chase", { on: false, team: t, flip: a[0] !== t }); }
+    if (late(s) && a[1] >= b[1] * C1.on && a[1] > b[1]) { s.chase = a[0]; log(s, "chase", { on: true, team: a[0] }); }
   }
   function expire(s) {
     Object.keys(s.x2).forEach((i) => { if (s.x2[i] && s.x2[i] <= s.round) delete s.x2[i]; });
@@ -174,7 +185,7 @@
     if (amt <= 0) return cont(s, after);
     if (p.cash >= amt) {
       p.cash -= amt; if (to != null) give(s, to, amt);
-      log(s, "pay", { p: seat, to, amt, why, t: p.pos }); return cont(s, after);
+      log(s, "pay", Object.assign({ p: seat, to, amt, why, t: p.pos }, why === "toll" && hunted(s, seat) ? { top: 1 } : {})); return cont(s, after); // top: 현상금이 붙은 통행료
     }
     const can = p.cash + tilesOf(s, seat).reduce((a, i) => a + sellValue(s, i), 0);
     const debt = Object.assign({ k: "debt", amt, to, why, after }, asked ? { asked } : {});
@@ -219,9 +230,9 @@
   // 따라잡기: 도착한 칸에 상대 말이 있으면 확률로 현금 일부를 가져옴. 가져올 돈이 없으면 아무 일 없음
   function catchUp(s) {
     const C1 = E.catch, seat = s.turn, i = me(s).pos; if (!C1 || C1.except.includes(idOf(i))) return;
-    const to = s.players.map((_, k) => k).filter((k) => s.players[k].alive && s.players[k].pos === i && teamOf(s, k) !== teamOf(s, seat)).sort((a, b) => s.players[b].cash - s.players[a].cash)[0];
+    const to = s.players.map((_, k) => k).filter((k) => s.players[k].alive && s.players[k].pos === i && teamOf(s, k) !== teamOf(s, seat)).sort((a, b) => hunted(s, b) - hunted(s, a) || s.players[b].cash - s.players[a].cash)[0];
     const amt = to == null ? 0 : Math.min(C1.max, won(s.players[to].cash * C1.rate)); if (amt <= 0) return;
-    const ok = s.rnd() < C1.chance; if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", { p: seat, to, amt: ok ? amt : 0, ok, t: i });
+    const top = to != null && hunted(s, to), ok = s.rnd() < (top ? E.chase.catch : C1.chance); if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", Object.assign({ p: seat, to, amt: ok ? amt : 0, ok, t: i }, top ? { top: 1 } : {})); // top: 추격전의 1등을 잡으려 함
   }
   function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
@@ -240,7 +251,7 @@
       if (s.pot > 0) { const amt = s.pot; s.pot = 0; give(s, seat, amt); log(s, "refund", { p: seat, amt }); return done(s); }
       const amt = taxOf(s, seat); p.cash -= amt; s.pot += amt; log(s, "tax", { p: seat, amt }); return done(s);
     }
-    if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, young ? E.early.stake : v)).map((v) => (E.macau.allIn === false ? v : Math.min(v, p.cash))).filter((v) => v <= p.cash))]; if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(young && { max: E.early.steps }) }); }
+    if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, young ? E.early.stake : v)).map((v) => (E.macau.allIn === false ? v : Math.min(v, p.cash))).filter((v) => v <= p.cash))], all = late(s) && E.late.allIn; if (all && !bets.includes(p.cash)) bets.push(p.cash); /* 후반전에는 맨 끝이 올인 */ if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(young && { max: E.early.steps }), ...(all && { all: true }) }); }
     if (t === "chance") return s.draw(s);
     if (t === "start" && E.startBuild) { const list = growable(s, seat); if (list.length) return ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); }
     done(s);
@@ -260,7 +271,7 @@
       return ask(s, { k: "build", t: i, lv });
     }
     if (teamOf(s, o.o) === teamOf(s, seat)) { log(s, "friend", { p: seat, t: i }); return done(s); } // 같은 편 땅은 무료
-    const amt = due(s, i), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt, ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
+    const amt = fare(s, i, seat), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt: due(s, i), ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
     if (amt <= 0) return offerAcquire(s); // 낸 돈이 없으면 방문 수도 오르지 않음
     const card = F.holds(s, seat, "toll") ? me(s).card : null;
     if (card || T.canCover(s, seat) != null) return ask(s, { k: "toll", t: i, amt, to: o.o, card, less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
@@ -392,12 +403,12 @@
     },
     casino(s, m, rnd) { // pick: 0 홀 · 1 짝. bet: 첫 판에만, 고른 판돈(bets 가운데 하나, 없으면 가장 작은 것). 그만두기는 pass. step 맞힌 횟수 · max 초반에 도전할 수 있는 횟수(있을 때만) · win 지금 멈추면 받을 돈
       const q = s.pend, M = E.macau; if (m.pick !== 0 && m.pick !== 1) bad("홀이나 짝을 골라 주세요.");
-      if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); me(s).cash -= q.bet; }
+      if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); if (q.all && me(s).cash === q.bet) q.whole = 1; me(s).cash -= q.bet; } // whole: 올인(화면이 씀)
       const ok = rnd() < odds(q.step), step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
-      log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.max && { max: q.max }) }); s.pend = null;
+      log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, ...(q.whole && { all: 1 }), pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.max && { max: q.max }) }); s.pend = null;
       if (!ok) return done(s);
       if (step >= (q.max || M.mult.length)) return prize(s, win, step);
-      ask(s, { k: "casino", bet: q.bet, step, win, ...(q.max && { max: q.max }) });
+      ask(s, { k: "casino", bet: q.bet, step, win, ...(q.max && { max: q.max }), ...(q.whole && { whole: 1 }) });
     },
   };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
@@ -461,7 +472,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, odds, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
