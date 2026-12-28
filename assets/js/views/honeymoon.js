@@ -36,6 +36,9 @@ JJ.honeymoon = (function () {
   // 하위 메뉴에 보이는 항목 (사용자 요청 2026-11-29: 개요 + 4개). 교통 · 예약 · 노트는 주소로만 열림 — 전체 구조가 정해지면 다시 넣음
   // 하위 메뉴 (사용자 요청 2026-11-29): 전체개요 · 여행장소 · 일정관리 · 예산관리 · 맛집탐방(views/food.js) · 준비물. 주소의 sec 값은 그대로
   const MENU = [["overview", "전체개요"], ["places", "여행장소"], ["schedule", "일정관리"], ["budget", "예산관리"], ["food", "맛집탐방"], ["prep", "준비물"]];
+  // 휴대폰의 짧은 이름 — 여섯 메뉴가 밀지 않아도 한 줄에 다 보이게 (한 줄 메뉴에서만, trip-mobile.css 의 .tl-l · .tl-s)
+  const SHORT = { overview: "개요", places: "장소", schedule: "일정", budget: "예산", food: "맛집", prep: "준비물" };
+  const twoNames = (long, short) => (long === short ? long : `<span class="tl-l">${long}</span><span class="tl-s">${short}</span>`);
   const OWNERS = [["", "미정"], ["groom", "신랑"], ["bride", "신부"], ["both", "공동"]];
   const ownerLabel = (v) => (OWNERS.find(([k]) => k === v) || ["", ""])[1];
   const BUDGET_CATS = ["항공권", "교통", "숙소", "관광 및 티켓", "식비", "쇼핑", "준비물", "예비비", "기타"];
@@ -99,7 +102,7 @@ JJ.honeymoon = (function () {
       return { label: K().label, href: k === "honeymoon" ? "#/trips" : `#/trips?tab=${k}`, on: k === now, trips };
     });
     KIND = now;
-    return JJ.tripNav.html({ deck: deckOn(sec), kind: K().label, name: esc(tripTitle(cur)), period: esc(period(cur.info || {})), info: KIND !== "honeymoon", groups, menu: MENU.map(([k, l]) => [link(k), l, k === sec]) });
+    return JJ.tripNav.html({ deck: deckOn(sec), kind: K().label, name: esc(tripTitle(cur)), period: esc(period(cur.info || {})), info: KIND !== "honeymoon", groups, menu: MENU.map(([k, l]) => [link(k), twoNames(l, SHORT[k]), k === sec]) });
   }
   function tripBar(sec) {
     return `<div class="hm-trips" role="group" aria-label="${K().label} 선택"><div class="hm-trips__list">${hmTrips().map((t) => {
@@ -616,7 +619,7 @@ JJ.honeymoon = (function () {
   // 일별 일정 날짜 줄의 오른쪽: 기상 │ 취침
   function sleepBar(date) {
     const v = sleepOn(date);
-    const one = (k, name, icon, val, own) => `<span class="sl-one">${JJ.tripIcon(icon, 24)}<label><span>${name}</span><input class="sl-in" data-sleep="${k}" data-date="${date}" value="${esc(val)}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${name} 시간 (24시간제)"></label>${k === "bed" && val && tmin(val) < LATE ? "<sup>+1일</sup>" : ""}${own ? `<button class="sl-back" type="button" data-sleep-reset="${k}" data-date="${date}" aria-label="${name} 시간 기본값 복원">기본값 복원</button>` : ""}</span>`;
+    const one = (k, name, icon, val, own) => `<span class="sl-one">${JJ.tripIcon(icon, 24)}<label><span>${name}</span><input class="sl-in" data-sleep="${k}" data-date="${date}" value="${esc(val)}" inputmode="numeric" maxlength="5" placeholder="--:--" autocomplete="off" aria-label="${name} 시간 (24시간제)"></label>${k === "bed" && val && tmin(val) < LATE ? "<sup>+1일</sup>" : ""}${own ? `<button class="sl-back" type="button" data-sleep-reset="${k}" data-date="${date}" aria-label="${name} 시간 기본값 복원">${twoNames("기본값 복원", "복원")}</button>` : ""}</span>`;
     return `<div class="sl-bar" role="group" aria-label="기상 · 취침 시간">${one("wake", "기상", "wake", v.wake, v.ownWake)}<i class="sl-sep" aria-hidden="true"></i>${one("bed", "취침", "bed", v.bed, v.ownBed)}</div>`;
   }
   // 이 날의 밤 · 아침과 겹치는 일정 경고
@@ -820,16 +823,18 @@ JJ.honeymoon = (function () {
           ${tilePlace(x, own || placeName)}
         </button>
       </li>`;
+    // 휴대폰: 왼쪽 시간(시작 · 끝 두 줄) | 이름 · 장소 | 편집 중에는 오른쪽에 순서 단추
+    const time = sp.s === null ? '<i>미정</i>' : `<b>${hhmm(sp.s)}</b>${end === null ? "" : `<i>~ ${hhmm(end)}${end >= 1440 ? " +1일" : ""}</i>`}`;
     return `<li class="hm-tile" data-ev="${esc(x.id)}">
         <button type="button" class="hm-tile__card" data-event-detail="${esc(x.id)}" aria-haspopup="dialog">
-          <span class="hm-tile__time">${esc(label)}</span><strong>${esc(x.title)}</strong>${placeName ? `<span class="hm-tile__info">
+          <span class="hm-tile__time"><span class="visually-hidden">시간 </span>${time}</span><strong>${esc(x.title)}</strong>${placeName ? `<span class="hm-tile__info">
             <span class="hm-tile__place">${PIN}<span>${esc(placeName)}</span></span>
           </span>` : ""}
         </button>
         ${editMode ? `<div class="hm-tile__tools">
-          <button type="button" data-sort-event aria-label="일정 끌어서 정렬">끌기</button>
-          <button type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}"${idx ? "" : " disabled"}>위로</button>
-          <button type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}"${idx < items.length-1 ? "" : " disabled"}>아래로</button>
+          <button type="button" data-sort-event aria-label="일정 끌어서 정렬"><i class="hm-grab" aria-hidden="true"></i></button>
+          <button type="button" data-move="-1" data-coll="schedule" data-id="${esc(x.id)}" aria-label="위로"${idx ? "" : " disabled"}>${icon("up")}</button>
+          <button type="button" data-move="1" data-coll="schedule" data-id="${esc(x.id)}" aria-label="아래로"${idx < items.length-1 ? "" : " disabled"}>${icon("down")}</button>
         </div>` : ""}
       </li>`;
   }
@@ -853,8 +858,8 @@ JJ.honeymoon = (function () {
     cityGroups(days); // 각 날짜에 도시 이름 붙이기
     const pc = isPC(); // PC: 시간순 카드 · 편집은 카드를 눌러 상세 팝업에서 (모바일은 당분간 기존 「일정 편집」 방식)
     const bar2 = `<div class="hm-bar-row hm-sched-bar">
-      <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">일별 일정</a><a class="${view === "route" ? "is-active" : ""}" href="${link("schedule", `&view=route&day=${cur}`)}" role="tab" aria-selected="${view === "route"}">이동경로 및 방법</a><a class="${view === "sleep" ? "is-active" : ""}" href="${link("schedule", `&view=sleep&day=${cur}`)}" role="tab" aria-selected="${view === "sleep"}">수면시간 설정</a></div>
-      <span class="hm-bar-row__end">${view === "sleep" ? "" : view === "route" ? `<button class="hm-schedule-action" type="button" data-rt-add="${cur}">+ 이동경로 추가</button>` : `${pc ? "" : `<button class="hm-schedule-action" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "편집 완료" : "일정 편집"}</button>`}<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">${pc ? "+ 일정 추가" : "일정 추가"}</button>`}</span>
+      <div class="hm-viewtabs l3" role="tablist" aria-label="보기"><a class="${view === "day" ? "is-active" : ""}" href="${link("schedule", `&day=${cur}`)}" role="tab" aria-selected="${view === "day"}">${twoNames("일별 일정", "일정")}</a><a class="${view === "route" ? "is-active" : ""}" href="${link("schedule", `&view=route&day=${cur}`)}" role="tab" aria-selected="${view === "route"}">${twoNames("이동경로 및 방법", "이동경로")}</a><a class="${view === "sleep" ? "is-active" : ""}" href="${link("schedule", `&view=sleep&day=${cur}`)}" role="tab" aria-selected="${view === "sleep"}">${twoNames("수면시간 설정", "수면시간")}</a></div>
+      <span class="hm-bar-row__end">${view === "sleep" ? "" : view === "route" ? `<button class="hm-schedule-action" type="button" data-rt-add="${cur}">${twoNames("+ 이동경로 추가", "+ 추가")}</button>` : `<button class="hm-schedule-action" type="button" data-add="schedule" data-date="${cur}">${twoNames("+ 일정 추가", "+ 추가")}</button>`}</span>
     </div>`;
 
     if (view === "sleep") return pg("수면시간 설정", `${bar2}${sleepView()}`);
@@ -871,7 +876,7 @@ JJ.honeymoon = (function () {
       const items = dayItems(day.date);
       return `<section class="hm-timeline-day">
         <div class="hm-timeline-head"><h3 class="hm-dayhead">${md(day.date)} ${wday(day.date)}요일 <span>${day.dayN}일째 · ${esc(dayCities(day))}</span></h3>
-          ${sleepBar(day.date)}${pc ? "" : `<button class="hm-act" type="button" data-day-detail="${day.date}">당일 메모</button>`}</div>
+          ${sleepBar(day.date)}${pc ? "" : `<span class="hm-dayacts"><button class="hm-act${day.memo ? " has-memo" : ""}" type="button" data-day-detail="${day.date}">메모</button>${items.length > 1 ? `<button class="hm-act" type="button" data-edit-toggle aria-pressed="${editMode}">${editMode ? "완료" : "순서"}</button>` : ""}</span>`}</div>
         ${sleepWarn(day.date)}
         ${items.length ? `<ol class="hm-flow hm-horizontal" data-flow="${day.date}">${items.map((item,i)=>itemHtml(item,i,items)).join("")}</ol>` : '<p class="hm-empty">이 날의 일정이 없어요.</p>'}
       </section>`;
@@ -1259,7 +1264,10 @@ JJ.honeymoon = (function () {
   const spotCount = (c) => { const n = JJ.spots.of(c).length; return n ? ` <span>· ${n}곳</span>` : ""; };
   function spotsHtml(stays) {
     const c = JJ.spots && spotCity(stays);
-    const wrap = (title, body) => `<section class="pl-spots" id="pl-spots" aria-labelledby="pl-spots-t"><h2 class="pl-h" id="pl-spots-t">${title}</h2>${body}</section>`;
+    // 휴대폰: 도시 고르기 줄 — 앞 영역으로 돌아가지 않고 도시를 바꿈
+    const seen = new Set(), cs = stays.filter((s) => s.cityId && !seen.has(s.cityId) && seen.add(s.cityId));
+    const chips = cs.length > 1 ? `<div class="pl-citychips" role="group" aria-label="도시 고르기">${cs.map((s) => `<button type="button" data-seg-pick="${esc(s.id)}" aria-pressed="${!!c && c.id === s.cityId}">${esc(shortKo(s.name))}</button>`).join("")}</div>` : "";
+    const wrap = (title, body) => `<section class="pl-spots" id="pl-spots" aria-labelledby="pl-spots-t"><h2 class="pl-h" id="pl-spots-t">${title}</h2>${chips}${body}</section>`;
     if (!c) return wrap("추천 관광지", `<p class="pl-spots__msg">선택한 여행지에서 도시를 누르면 추천 관광지를 볼 수 있어요.</p>`);
     const name = shortKo(cityName(c)), any = JJ.spots.of(c).length || JJ.spots.canExplore(c) || JJ.spots.state(c) !== "ready";
     return wrap(`${esc(name)} 추천 관광지${spotCount(c)}`, `
@@ -1273,6 +1281,7 @@ JJ.honeymoon = (function () {
     const cities = visitedCities();
     const nCountry = new Set(cities.map((c) => c.country).filter(Boolean)).size;
     const stays = stayList();
+    if (!isPC() && stays.length && !stays.some((s) => s.id === spotSel.stay)) spotSel = { ...spotNone(), stay: stays[0].id }; // 휴대폰: 추천 관광지 영역이 비지 않게 첫 도시부터
     const xs = list("places");
     const fCity = q.cityId || "", fStat = q.st || "";
     const shown = xs.filter((x) => (!fCity || x.cityId === fCity || (!x.cityId && x.city === cityName(cityOf(fCity)))) && (!fStat || x.status === fStat));
@@ -1585,7 +1594,7 @@ JJ.honeymoon = (function () {
       });
     }
     function pickSpotCity(id, keep) { // keep: 이미 골랐으면 그대로 (일정 바 · 더 찾기)
-      if (sorting || (keep && spotSel.stay === id)) return;
+      if (sorting || ((keep || !isPC()) && spotSel.stay === id)) return;
       spotSel = { ...spotNone(), stay: spotSel.stay === id ? "" : id };
       const a = document.activeElement, seg = a && a.dataset && a.dataset.segPick;
       spotRender(seg ? `[data-seg-pick="${CSS.escape(id)}"]` : `[data-spot-stay="${CSS.escape(id)}"]`);
@@ -1705,14 +1714,19 @@ JJ.honeymoon = (function () {
       }
       const d = el.dataset;
       if (d.spotStay) return pickSpotCity(d.spotStay);
-      if (d.segPick) return pickSpotCity(d.segPick, true);
+      if (d.segPick) {
+        pickSpotCity(d.segPick, true);
+        const t = !isPC() && root.querySelector(".hm-pg--spots"); // 휴대폰은 추천 관광지가 다른 영역이라 그리로 데려감
+        if (t) t.scrollIntoView({ behavior: JJ.motion.ms("content") ? "smooth" : "auto", block: "start" });
+        return;
+      }
       if (d.albumGo) return turnAlbum(d.id, Number(d.albumGo));
       if (d.albumAll) return openAlbum(d.albumAll);
       if (d.albumFind) {
         pickSpotCity(d.albumFind, true);
         // 자료를 읽어 목록이 자리를 잡은 뒤 추천 관광지가 화면 위쪽에 오게
         const id = d.albumFind, c = selCity();
-        const go = () => { const t = root.querySelector("#pl-spots"); if (t && spotSel.stay === id) t.scrollIntoView({ behavior: JJ.motion.ms("content") ? "smooth" : "auto", block: "start" }); };
+        const go = () => { const t = root.querySelector(isPC() ? "#pl-spots" : ".hm-pg--spots"); if (t && spotSel.stay === id) t.scrollIntoView({ behavior: JJ.motion.ms("content") ? "smooth" : "auto", block: "start" }); };
         Promise.resolve(c && JJ.spots ? JJ.spots.load(c) : null).then(() => setTimeout(go, JJ.motion.ms("height")));
         return;
       }
