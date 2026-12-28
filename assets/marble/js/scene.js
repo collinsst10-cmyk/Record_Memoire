@@ -32,7 +32,7 @@
       const list = { center: "board/center-deep.webp?v=1" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; });
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
       const sightArt = Object.fromEntries(Object.keys(P.PLACES).filter((id) => ["nature", "premium"].includes(P.PLACES[id].type)).map((id) => ["s:" + id, `board/sight-${id}.webp?v=1`]));
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, "f:casino": A.macauTile, "f:tax": A.taxTile, ...sightArt, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hot: A.hot.flame, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, chanceCard: "board/chance-tile.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, ...sightArt, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
@@ -118,7 +118,7 @@
     function deedOf(q, t, c, my, lawn) {
       const w = t.w * 100, h = (DEEP - .035 - BAND) * 100, box = (g) => { q.beginPath(); q.roundRect(-w / 2 + g, -h / 2 + g, w - g * 2, h - g * 2, 7); };
       plane(q, t, 0, (DEEP - h / 100) / 2, (q) => { if (my) { q.shadowColor = mix(c, "#ffffff", .7); q.shadowBlur = U * .22 * dpr; } q.fillStyle = c; box(0); q.fill(); });
-      yard(q, t, lawn, my ? "#ffffff" : mix(c, "#0b1a36", .22), c, my ? .2 : .38);
+      yard(q, t, lawn, my ? "#ffffff" : SIGHT[P.get(t.id).type] ? P.GROUPS[P.get(t.id).type].color : mix(c, "#0b1a36", .22), c, my ? .2 : .38);
     }
     // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 에나멜 바닥 그림 + 남색 이름 띠에 금줄 · 금색 글자. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
     // 이름 띠: 곱하기로 물들이면 도자기 빛에 색이 탁해져 서로 비슷해 보임 → 색을 그대로 덮고 위쪽에 옅은 빛만
@@ -126,12 +126,8 @@
       const w = (t.w - .07) * 100, b = BAND * 100; plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = col; q.beginPath(); q.roundRect(-w / 2, -b / 2, w, b, 4); q.fill(); const g = q.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.1)"); q.fillStyle = g; q.fill(); });
     }
     const SIGHT = { nature: 1, premium: 1 };
-    // 곳마다 다른 바닥 그림(그 장소의 카드 그림에서 잘라 구움, scripts/marble/sightart.py) — 네 곳 · 세 곳이 한 그림을 나눠 쓰면 안 갈림(사용자 2026-12-28 「관광지들이 눈에 구분이 잘 안됨」). 이름 띠는 자연 = 청록, 테마 = 보라
-    const SIGHT_BAND = { nature: "#0a5a5c", premium: "#5a2b91" };
-    function sight(q, t, type, owned) {
-      if (!owned && img["s:" + t.id]) { floor(q, t, img["s:" + t.id]); plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.strokeStyle = "#f6e2a6"; q.lineWidth = 3; q.beginPath(); q.roundRect(-w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3, 5); q.stroke(); }); }
-      band(q, t, SIGHT_BAND[type]);
-    }
+    // 칸 전체가 묶음 색 한 가지(자연 = 밝은 민트, 테마 = 짙은 보라 — places.js 의 GROUPS) + 윤곽만으로 알아볼 그림 하나(scripts/marble/sightart.py). 풍경 그림 · 방사형 무늬를 다시 깔지 말 것(사용자 2026-12-28 「바닥이 괜히 너무 화려하니 잘 모르겠다」)
+    function sight(q, t, type, owned) { if (!owned && img["s:" + t.id]) floor(q, t, img["s:" + t.id]); band(q, t, P.GROUPS[type].color); }
     // 이름 띠를 뺀 바닥에 그림을 깖
     function floor(q, t, art) { plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); }
     function drawBase() {
@@ -146,8 +142,8 @@
         // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
         const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
         if (t.corner) return yard(q, t);
-        if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 사용자 제작 바닥 그림(board/chance-tile.webp)
-        const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 사용자 제작 바닥 그림(board/macau-tile · tax-tile.webp)
+        if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 카드와 같은 남색 + 물음표만(board/plain-chance.webp, scripts/marble/sightart.py)
+        const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 한 가지 색 바닥(board/plain-macau · plain-tax.webp)
           band(q, t, "#3b424f"); floor(q, t, art); return;
         }
         if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
@@ -215,7 +211,7 @@
       q.save(); q.scale(Math.min(.92, NAME_W / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore();
     }
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
-    const tone = (p) => { const g = P.GROUPS[p.group], sight = p.type === "nature" || p.type === "premium"; return sight ? ["rgba(0,0,0,.5)", 2.2, "#ffdf85"] : g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
+    const tone = (p) => { const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), e = DEEP / 2 - .035;
       if (p.type !== "chance") {
@@ -683,8 +679,8 @@
       q.save(); q.textAlign = "center"; q.textBaseline = "alphabetic"; const put = (t, size, dy, col) => { q.font = font(size, 700); const w = q.measureText(t).width, m = r * 1.56; if (w > m) q.font = font(size * m / w, 700); q.fillStyle = col; q.fillText(t, x, y + dy); };
       put(clockT[0], r * .42, -r * .2, "#c3d2e8"); put(clockT[1], r * .64, r * .4, clockT[2] ? "#ffa07a" : "#fff8e8"); q.restore();
     }
-    function drawFly(q) { // 누운 카드 → 세운 카드: 가로 · 세로 두 축을 이어서 바꿈. 카드 그림은 찬스 칸 그림의 가운데 카드
-      const im = img.chance; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al;
+    function drawFly(q) { // 누운 카드 → 세운 카드: 가로 · 세로 두 축을 이어서 바꿈. 카드 그림은 사용자 제작 찬스 그림(board/chance-tile.webp)의 가운데 카드
+      const im = img.chanceCard; if (!im || !cardAt) return; const { x, y, a, b, al } = cardAt; q.save(); q.globalAlpha = al;
       const slab = (d) => { q.save(); q.transform(a[0], a[1], b[0], b[1], x, y + d); q.beginPath(); q.roundRect(-.5, -.5, 1, 1, [.07]); q.restore(); }, th = U * .13; // 두께: 옆면을 아래로 겹쳐 그림
       q.shadowColor = "rgba(8,24,54,.5)"; q.shadowBlur = U * .4 * dpr; q.shadowOffsetY = U * .3 * dpr; q.fillStyle = "#c9bfa6"; slab(th); q.fill(); q.shadowColor = "transparent";
       for (let d = th; d > 0; d -= 1) { q.fillStyle = Math.round(d) % 2 ? "#fffaf0" : "#cfc4a8"; slab(d); q.fill(); }
