@@ -264,7 +264,7 @@
     /* ---------- 매 장면 ---------- */
     // 주인 깃발: 산 칸마다 꽂힘(건물 · 미니어처 앞). 내 것은 조금 크고 「나」라고 적힘
     function flag(q, x, y, col, now, my) {
-      const w = U * (my ? .46 : .36), h = U * (my ? .34 : .25), H0 = U * (my ? .78 : .64), s = Math.sin(now / 300 + x) * U * .02, top = y - H0; q.save(); q.lineJoin = q.lineCap = "round";
+      const w = U * (my ? .46 : .36), h = U * (my ? .34 : .25), H0 = U * (my ? .78 : .64), s = Math.sin(amb / 300 + x) * U * .02, top = y - H0; q.save(); q.lineJoin = q.lineCap = "round";
       [["#0b1a36", .085], ["#f2e6c4", .04]].forEach(([c, v]) => { q.strokeStyle = c; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       q.beginPath(); q.moveTo(x, top); q.quadraticCurveTo(x + w * .5, top - s, x + w, top + s); q.lineTo(x + w * (my ? 1 : .82), top + h * .5 + s * .5); q.lineTo(x + w, top + h + s); q.quadraticCurveTo(x + w * .5, top + h - s, x, top + h); q.closePath();
       q.strokeStyle = "#0b1a36"; q.lineWidth = U * .1; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .055; q.stroke(); q.fillStyle = col; q.fill();
@@ -312,11 +312,11 @@
         return;
       }
       if (lv === 4) had[t.i] = 3;
-      const spark = (f) => { if (!f) return; q.save(); f(q, px, py, s * 1.15, calm() ? 1.7 + t.i : now / 1000 + t.i * 3); q.restore(); }; // 관광지 특수 효과(js/sights.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
-      if (FXB[m.fx]) FXB[m.fx](q, px, py, s, now); spark(CM.sights.back[t.id]);
-      if (m.fx === "spin" && img.spin) { const f = Math.floor(now / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
+      const spark = (f) => { if (!f) return; q.save(); f(q, px, py, s * 1.15, calm() ? 1.7 + t.i : amb / 1000 + t.i * 3); q.restore(); }; // 관광지 특수 효과(js/sights.js). 그래픽 「낮음」 · 움직임 줄이기면 멈춘 그림
+      if (FXB[m.fx]) FXB[m.fx](q, px, py, s, amb); spark(CM.sights.back[t.id]);
+      if (m.fx === "spin" && img.spin) { const f = Math.floor(amb / 160) % A.spin.frames, z = A.spin.size; q.drawImage(img.spin, f % A.spin.cols * z, Math.floor(f / A.spin.cols) * z, z, z, px - s * m.anchor[0], py - s * m.anchor[1], s, s); }
       else { const pop = pulse[t.i]; let sx = 1, sy = 1; if (pop) { const u = Math.min(1, (now - pop) / 520); if (u >= 1) delete pulse[t.i]; sy = 1 + .28 * Math.sin(u * Math.PI * 2.5) * (1 - u); sx = 1 - .12 * Math.sin(u * Math.PI * 2.5) * (1 - u); } { const w = sway(t.i, now); stand(q, lotKey(t), x, y, span, { anchor: miniAnchor(t), sx: sx * (1 - w * .3), sy: sy * (1 + w * .6) }); } }
-      if (FXF[m.fx]) FXF[m.fx](q, px, py, s, now); spark(CM.sights.front[t.id]);
+      if (FXF[m.fx]) FXF[m.fx](q, px, py, s, amb); spark(CM.sights.front[t.id]);
       if (o) mark(q, t, o, now);
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
@@ -362,17 +362,17 @@
       const z = v.z || 0, far = 1 / (1 + z * .55), al = v.alpha == null ? 1 : v.alpha, disc = (k) => { q.beginPath(); q.ellipse(px, py, br * k, br * k * SY, 0, 0, 7); };
       // 서 있는 동안 퍼지는 고리와 그림자는 그 칸 바닥 안에서만(옆 칸 · 이름 띠로 넘지 않음)
       const inside = () => { const t = v.at != null && !v.moving && T[v.at]; if (!t) return; const a = t.w / 2 - .035, b = DEEP / 2 - .035, lo = t.corner ? -b : -b + BAND; q.beginPath(); [[-a, lo], [a, lo], [a, b], [-a, b]].forEach((c, n) => { const p = pt(...at(t, ...c)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip(); };
-      if (cur) { const u = (now / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
+      if (cur) { const u = (amb / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
       q.save(); q.globalAlpha = al * far; disc(1.02); q.fillStyle = mix(c, "#ffffff", .12); q.globalAlpha = al * far * (my ? .85 : .5); q.fill(); q.globalAlpha = al * far; q.lineWidth = U * (my ? .1 : .08) * sc; q.strokeStyle = "rgba(12,26,52,.35)"; q.translate(0, U * .018); q.stroke(); q.translate(0, -U * .018); q.strokeStyle = c; q.stroke(); disc(1.12); q.lineWidth = Math.max(1, U * (my ? .045 : .024)); q.strokeStyle = my ? "#fff" : "rgba(255,255,255,.9)"; q.stroke(); q.restore();
       { const key = v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
         if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
       const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
       if (my) { // 모서리에 여럿이 서면 뒤에 선 말 · 건물 간판을 가리지 않게 머리 옆 바깥쪽에 작게
-        if (v.alpha != null) return; const cr = v.at != null && !v.moving && T[v.at].corner, dy = z * SZ * U; if (!cr) return badge(q, px, py - dy - R * .8 - U * (.2 + (cur ? .05 * Math.sin(now / 300) : 0)), U * .3, c, cur, now);
-        const mid = pt(...T[v.at].c)[0]; return badge(q, px + (px > mid + 2 ? 1 : -1) * U * .42, py - dy - R * .55, U * .22, c, cur, now);
+        if (v.alpha != null) return; const cr = v.at != null && !v.moving && T[v.at].corner, dy = z * SZ * U; if (!cr) return badge(q, px, py - dy - R * .8 - U * (.2 + (cur ? .05 * Math.sin(amb / 300) : 0)), U * .3, c, cur, amb);
+        const mid = pt(...T[v.at].c)[0]; return badge(q, px + (px > mid + 2 ? 1 : -1) * U * .42, py - dy - R * .55, U * .22, c, cur, amb);
       }
-      if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(now / 420)), U * .19, A.SEATS[k].color, now);
+      if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(amb / 420)), U * .19, A.SEATS[k].color, amb);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
@@ -522,31 +522,39 @@
         g.globalAlpha = u > .7 ? (1 - u) / .3 : 1; g.textAlign = "center"; g.lineJoin = "round"; g.strokeStyle = "#0e2650"; g.lineWidth = f.size / z * .26; /* 큰 알림과 같은 짙은 테두리 + 밝은 글자 */ g.strokeText(f.text, x, y); g.fillStyle = f.color; g.fillText(f.text, x, y); g.globalAlpha = 1;
       }
     }
+    /* 쉬는 판(사용자 2026-12-28 「게임할때마다 폰이 뜨거워지는」): 4초 동안 누르지도 움직이지도 않으면 물결 · 불길 · 구름을 느린 시계(amb)로 천천히 흐르게 하고 판도 초당 8번만 그림. 누르거나 무슨 일이 생기면 바로 원래대로.
+       바탕 장식은 now 대신 amb 를 씀(시계가 끊기지 않아 튀지 않음). 말 · 건물 · 주사위처럼 한 번 일어나는 움직임은 now */
+    const REST = 4000, NAP = 120; let amb = 0, pace = 1, woke = performance.now(), nap = 0, resting = false;
+    function rested(v) { if (v !== resting) document.body.classList.toggle("is-rest", resting = v); }
+    function wake() { if (nap) ask(); else { woke = performance.now(); rested(false); } }
+    ["pointerdown", "pointermove", "keydown", "wheel"].forEach((k) => addEventListener(k, wake, { passive: true, capture: true }));
     function frame(now) {
-      raf = 0; const busy = anims.size || floats.length || bits.length || keep; 
-      if (!busy && !dirty && now - last < 40) return ask(); last = now; keep = false;
+      raf = 0; const busy = anims.size || floats.length || bits.length || keep; if (busy) { woke = now; rested(false); }
+      if (!busy && !dirty && !resting && now - last < 40) return again(); const gap = Math.min(200, Math.max(0, now - last)); last = now; keep = false;
+      if (!busy && now - woke > REST) rested(true); pace += ((resting ? .35 : 1) - pace) * Math.min(1, gap / 500); amb += gap * pace;
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
-      middle(g); sea(g, now); if (view && view.phase !== "end") { const [dx, dy] = deckXY(); ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], now, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], now); drawDeck(g); drawClock(g); }
+      middle(g); sea(g, amb); if (view && view.phase !== "end") { const [dx, dy] = deckXY(); ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], amb, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], amb); drawDeck(g); drawClock(g); }
       Object.keys(pressed).forEach((i) => drawPress(g, T[i], now));
       const minis = T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]), on = choosing(now);
       if (!on) {
         if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
-        links(g, now); hotNow().forEach((i) => hotEdge(g, T[i], now)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], now)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, now)); // 테두리는 모두 건물보다 먼저
+        links(g, amb); hotNow().forEach((i) => hotEdge(g, T[i], amb)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], amb)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, amb)); // 테두리는 모두 건물보다 먼저
         if (card) card.floor(g, now); minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
-      if (!on) clouds(g, now);
+      if (!on) clouds(g, amb);
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet && !jet.ride) drawJet(g);
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
       if (floats.length) drawFloats(now);
-      if (gfx === "high" && view && !still) T.forEach((t) => { const o = view.own[t.i]; if (!o || o.lv < 4) return; const [x, y] = pt(...miniAt(t)); for (let k = 0; k < 3; k++) { const u = ((now / 1700 + seeded(t.i, k)) % 1), a = Math.sin(u * Math.PI), sx = x + (seeded(t.i, k + 5) - .5) * U * 1.3, sy = y - U * (.5 + seeded(t.i, k + 9) * 1.2), r = U * .09 * a; g.globalAlpha = a * .9; g.fillStyle = "#fff6c8"; g.beginPath(); g.moveTo(sx, sy - r * 2); g.quadraticCurveTo(sx, sy, sx + r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy + r * 2); g.quadraticCurveTo(sx, sy, sx - r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy - r * 2); g.fill(); } g.globalAlpha = 1; });
-      if (!calm() || anims.size || floats.length || bits.length || dirty || keep) ask();
+      if (gfx === "high" && view && !still) T.forEach((t) => { const o = view.own[t.i]; if (!o || o.lv < 4) return; const [x, y] = pt(...miniAt(t)); for (let k = 0; k < 3; k++) { const u = ((amb / 1700 + seeded(t.i, k)) % 1), a = Math.sin(u * Math.PI), sx = x + (seeded(t.i, k + 5) - .5) * U * 1.3, sy = y - U * (.5 + seeded(t.i, k + 9) * 1.2), r = U * .09 * a; g.globalAlpha = a * .9; g.fillStyle = "#fff6c8"; g.beginPath(); g.moveTo(sx, sy - r * 2); g.quadraticCurveTo(sx, sy, sx + r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy + r * 2); g.quadraticCurveTo(sx, sy, sx - r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy - r * 2); g.fill(); } g.globalAlpha = 1; });
+      if (anims.size || floats.length || bits.length || dirty || keep) again(); else if (!calm()) { if (resting) nap = setTimeout(() => { nap = 0; again(); }, NAP); else again(); }
     }
-    function ask() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+    function again() { if (nap) { clearTimeout(nap); nap = 0; } if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+    function ask() { woke = performance.now(); rested(false); again(); } // 무슨 일이 생겨 다시 그려야 할 때(쉬던 판도 깨어남). 바탕 장식만 이어 그릴 때는 again
     document.addEventListener("visibilitychange", ask);
     // t: 0 → 1. 배속(speed)을 따름. 화면이 숨으면 바로 끝까지
     let rushing = false; const ends = new Set(); // rush: 화면을 눌러 넘길 때 지금 움직임을 모두 끝까지(stage.js)
@@ -647,7 +655,7 @@
     /* ---------- 탁상시계 ----------
        바다 오른쪽, 카드 더미의 맞은편. 그림은 scripts/marble/clock.py(문자판이 정면을 봄), 라운드 · 남은 시간은 여기서 얹음. 판과 함께 움직이고 커짐 */
     const CLOCK = { at: [3.42, -.24], size: 2.66, face: .443 }; let clockT = ["", "", false]; // 작은 줄, 큰 줄, 곧 끝남
-    function clock(a, b, hot) { if (clockT[0] === a && clockT[1] === b && clockT[2] === hot) return; clockT = [a, b, hot]; ask(); }
+    function clock(a, b, hot) { if (clockT[0] === a && clockT[1] === b && clockT[2] === hot) return; clockT = [a, b, hot]; again(); } // 1초마다 바뀌므로 쉬는 판을 깨우지 않음
     function drawClock(q) {
       const s = CLOCK.size * U, x = cx + CLOCK.at[0] * U, y = cy + CLOCK.at[1] * U, p = pre("clock", s), r = s / 3; if (!p) return;
       q.save(); q.shadowColor = "rgba(8,30,64,.55)"; q.shadowBlur = U * .3 * dpr; q.shadowOffsetY = U * .1 * dpr; q.drawImage(p, x - s / 2, y - s * CLOCK.face, s, s); q.restore(); if (!clockT[1]) return;

@@ -53,6 +53,8 @@
 #zreset { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: auto; height: auto; padding: .45em 1.1em; border-radius: 99px; font: 700 clamp(13px, calc(var(--u) * .3), 17px) / 1.2 inherit; color: #fff; background: #1f3a5fe6; box-shadow: 0 0 0 2px #fff, 0 6px 14px #0c223f55; pointer-events: auto; z-index: 3; }
 #zreset[hidden] { display: none; }
 .gfx-low::before, .gfx-low::after, .gfx-low #sky { animation: none !important; }
+/* 쉬는 판(scene.js 의 resting): 하늘 구름과 단추 둘레 물결도 잠시 멈춤 */
+.is-rest::before, .is-rest::after, .is-rest #sky, .is-rest #mid .gg::before { animation-play-state: paused; }
 /* 주사위 조작(사용자 레퍼런스 2026-12-26): 판 가운데에 활 모양 세기 막대 + 그 아래 타원 단추. 굴릴 차례에만 보이고, 숫자는 없음. 꾹 누르면 막대가 차오르고 끝에 빛 */
 #mid:has(.roll) { left: var(--mx); top: calc(var(--my) + var(--u) * .5); }
 #mid:has(.roll) .tn { display: none; }
@@ -62,7 +64,7 @@
 #mid .gg__bar::after { --e: calc(9.7deg + var(--p, 0) * 94.6deg + max(0, var(--p, 0) - .95) * 194deg); content: ""; position: absolute; inset: 0; background: conic-gradient(from -57deg at 50% 183%, #ff9f43 9.7deg, #ffd54a calc(var(--e) - 4deg), #fffbe6 var(--e), #0000 0); -webkit-mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mask: url(../ui/dice-gauge-mask.webp?v=1) center / 100% 100% no-repeat; mix-blend-mode: screen; opacity: 0; } /* 차오르는 빛: 홈 모양으로만 보이게 가림. 별(±47.3도) 바깥의 둥근 끝까지 채우려고 -57도에서 시작하고, --e = 빛의 끝 */
 #mid .gg.is-hold .gg__bar::after { opacity: .95; }
 #mid .gg__bar i { display: block; position: absolute; left: 50%; top: 8.264em; width: 0; height: 0; background: none; opacity: 0; transform: rotate(calc(var(--p, 0) * 94.6deg - 47.3deg)) translateY(-7.14em); transition: opacity var(--cm-fast, .12s); }
-#mid .gg__bar i::before { content: ""; position: absolute; left: -2.2em; top: -2.2em; width: 4.4em; height: 4.4em; border-radius: 50%; background: radial-gradient(closest-side, #fff 22%, #fff6c0 38%, #ffd54acc 58%, #ffd54a00 82%); animation: gg-glint .5s ease-in-out infinite alternate; }
+#mid .gg__bar i::before { content: ""; position: absolute; left: -2.2em; top: -2.2em; width: 4.4em; height: 4.4em; border-radius: 50%; background: radial-gradient(closest-side, #fff 22%, #fff6c0 38%, #ffd54acc 58%, #ffd54a00 82%); } #mid .gg.is-hold .gg__bar i::before { animation: gg-glint .5s ease-in-out infinite alternate; }
 @keyframes gg-glint { to { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { #mid .gg__bar i::before { animation: none; } }
 #mid .gg__bar i::after { content: ""; position: absolute; left: -2.6em; top: -.09em; width: 5.2em; height: .18em; border-radius: 1em; background: linear-gradient(90deg, #fff0, #fff, #fff0); box-shadow: 0 0 .5em #fff3b0; }

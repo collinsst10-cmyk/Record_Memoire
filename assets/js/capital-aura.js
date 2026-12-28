@@ -29,7 +29,7 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
   let gl = null, cv = null, loc = null, raf = 0, last = 0, heat = 0, t0 = 0;
-  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(JJ.capitalCalm && JJ.capitalCalm.low());   // 그래픽 「낮음」(capital-calm.js)도 멈춘 그림
   const tone = () => { const l = cv && cv.closest(".cap-play"); return l ? l.dataset.tone : ""; };
 
   function setup(canvas) {

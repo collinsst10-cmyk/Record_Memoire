@@ -7,7 +7,7 @@
 (function (JJ) {
   "use strict";
   const N = 18, TAU = Math.PI * 2, R = (a, b) => a + Math.random() * (b - a);
-  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !!(JJ.capitalCalm && JJ.capitalCalm.low());   // 그래픽 「낮음」(capital-calm.js)도 멈춘 그림
   const wards = {};   // 자리(0 · 1) → { c 캔버스, born, motes, spin }
   let gone = [], raf = 0, last = 0;
 
@@ -161,6 +161,8 @@
   function loop(now) {
     raf = 0;
     if (document.hidden) { last = 0; return; }
+    // 늘 떠 있는 막은 초당 30번(사용자 2026-12-28 발열). 막 깔릴 때 · 깨질 때만 화면 속도 그대로
+    if (last && now - last < 30 && !gone.length && !Object.values(wards).some((w) => w.age < 1.5)) { raf = requestAnimationFrame(loop); return; }
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016), t = now / 1000;
     last = now;
     let busy = false;
