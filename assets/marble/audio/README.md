@@ -44,7 +44,7 @@
 | 51751 | UFO Sweep 01.wav | erkanozan | beam |
 | 83482 | ufo landing.wav | mlestn1 | beam |
 | 146932 | Wind Gust | crashoverride6 | wind |
-| 182571 | Short Crowd Cheer.flac | qubodup | half, home, jackpot, landmark, olympics, win |
+| 182571 | Short Crowd Cheer.flac | qubodup | half, home, jackpot, olympics, win |
 | 209578 | Cash Register Purchase | Zott820 | buy, home, refund, salary |
 | 222521 | Cracking Earthquake (cracking soil, cracking stone) | uagadugu | fall |
 | 244583 | A320 tritone chime.wav | nachosose | boarding |
@@ -61,23 +61,22 @@
 | 470710 | traditional stamp.wav | I.fekry | stamp, tax |
 | 486140 | taiko.wav | Anuj_Shrestha1 | attack, half, omen, thud |
 | 507466 | Clean fast Swoosh.aiff | Danjocross | flag, miss |
-| 513694 | impact-stone-heavy.wav | kasparsj | landmark, slam, thud |
+| 513694 | impact-stone-heavy.wav | kasparsj | slam, thud |
 | 538422 | Referee whistle sound.wav | Rosa-Orenes256 | olympics, whistle |
 | 539823 | Bubbles 001.wav | ristooooo1 | germ |
-| 559529 | Cinematic Boom | Rizzard | landmark, slam |
+| 559529 | Cinematic Boom | Rizzard | slam |
 | 567249 | Bricks/Stones/Rocks/Gravel Falling | iwanPlays | fall |
 | 588198 | Fireworks - Pop Pop Crackle | el_boss | firework, olympics, win |
 | 619007 | crowd `oh - - disappointed.mp3 | mrrap4food | bankrupt, lose, sweep |
 | 668355 | single-tick.wav | DeltaCode | count |
 | 683179 | Fireball | NearTheAtmoshphere | hot |
-| 703247 | Big falling debris (crash) | xkeril | bankrupt, landmark, slam |
-| 707864 | Hammer on Wood | L.i.Z.e.L.l.E_+ | build |
+| 703247 | Big falling debris (crash) | xkeril | bankrupt, slam |
 | 719636 | Fast whoosh, bamboo swoosh through air, version 1 | zapsplat.com | attack, catch |
 | 805169 | Jet Flyby 02 | mrspivey | plane |
 | 842173 | Coins Fall on Table Free | AardsReal | catch, coin-big, step |
 | 873133 | Light Metal Deadbolt Lock Unlock | loganzsound | unlock |
 | 877978 | Whoosh Fast Pass-By | Qvantor | whoosh |
-| 878614 | Gem Sparkle | Qvantor | crown, landmark, unlock |
+| 878614 | Gem Sparkle | Qvantor | crown, unlock |
 | 879808 | Service Bell Ding | Qvantor | free, myturn |
 
-효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.
+`dice-1` · `dice-2` · `build` · `landmark` · `drop` · `pop`(랜드마크 장면의 바람 · 불꽃)은 처음 소리 그대로 둠(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28). 굽는 법은 `sound.py` 의 `AS_IS`, 다시 고르게 굽지 말 것. 나머지 효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.

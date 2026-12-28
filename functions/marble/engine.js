@@ -119,7 +119,16 @@
   const growable = (s, seat) => tilesOf(s, seat).filter(isCity).map((t) => Object.assign({ t }, levels(s, t, seat, s.own[t].lv)[0])).filter((x) => x.lv && x.cost <= s.players[seat].cash);
 
   /* ---------- 진행 ---------- */
-  const log = (s, k, d) => { s.log.push(Object.assign({ n: ++s.seq, k }, d)); if (s.log.length > KEEP) s.log.splice(0, s.log.length - KEEP); };
+  // 결과 화면의 명장면(js/result.js)에 쓸 기록: 기록(s.log)은 80개까지만 남아서 큰 것만 따로 모아 둠. earn 의 이름은 "t칸" · grab 은 "p자리"(숫자 이름이면 저장소가 배열로 바꿈)
+  function mark(s, k, d) {
+    const h = s.hi || (s.hi = {}), add = (o, n, v) => { (h[o] || (h[o] = {}))[n] = (h[o][n] || 0) + v; };
+    if (k === "pay" && d.why === "toll" && d.to != null) { if (!h.toll || d.amt > h.toll.amt) h.toll = { p: d.p, to: d.to, t: d.t, amt: d.amt }; add("earn", "t" + d.t, d.amt); }
+    else if (k === "prize") { if (!h.mac || d.amt > h.mac.amt) h.mac = { p: d.p, amt: d.amt }; }
+    else if (k === "catch" && d.ok) add("grab", "p" + d.p, d.amt);
+    else if (k === "chase" && d.on) h.prey = (h.prey || []).filter((t) => t !== d.team).concat(d.team);
+  }
+  const BIG = { pay: 1, prize: 1, catch: 1, chase: 1 };
+  const log = (s, k, d) => { if (BIG[k]) mark(s, k, d); s.log.push(Object.assign({ n: ++s.seq, k }, d)); if (s.log.length > KEEP) s.log.splice(0, s.log.length - KEEP); };
   const me = (s) => s.players[s.turn];
   const actor = (s) => (s.pend && s.pend.seat != null ? s.pend.seat : s.turn); // 지금 고를 사람(공격을 막을지 묻는 동안은 상대)
   const give = (s, seat, n) => { s.players[seat].cash += n; };
@@ -435,8 +444,10 @@
     if (q.k === "olympics") return { k: "olympics", t: q.tiles.slice().sort((a, b) => toll(s, b) - toll(s, a))[0] };
     if (q.k === "fly" && !q.stay) return { k: "fly", t: (me(s).pos + 1) % N };
     if (q.k === "debt") {
-      const a = tilesOf(s, s.turn).sort((x, y) => sellValue(s, x) - sellValue(s, y)), pick = []; let c = me(s).cash;
-      for (const i of a) { if (c >= q.amt) break; pick.push(i); c += sellValue(s, i); }
+      // 덜 아까운 땅부터: 독점이 깨지지 않는 것 → 받는 돈에 견주어 통행료가 적은 것. 다 고른 뒤 없어도 되는 것은 뺌(큰 것부터)
+      const sv = (i) => sellValue(s, i), rank = (i) => (monopoly(s, i) ? 1e6 : 0) + toll(s, i) / Math.max(1, sv(i)), a = tilesOf(s, s.turn).sort((x, y) => rank(x) - rank(y) || sv(x) - sv(y)); let pick = [], c = me(s).cash;
+      for (const i of a) { if (c >= q.amt) break; pick.push(i); c += sv(i); }
+      pick.slice().sort((x, y) => rank(y) - rank(x)).forEach((i) => { if (c - sv(i) >= q.amt) { c -= sv(i); pick = pick.filter((x) => x !== i); } });
       return { k: "debt", tiles: pick };
     }
     return { k: "pass" };
