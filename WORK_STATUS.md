@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 사용자 「배포」 대기 | claude/marble-pace-1798468791 | **v8.5.6** CREW MARBLE 진행 속도 늦춤: `assets/marble/js/tempo.js` 숫자만(주사위 · 도착 · 통행료 뒤 · 차례 넘김 · 컴퓨터 차례). 건설 · 말 걷기 · 컷신 · 규칙 · 서버 변경 없음 |
+| Claude | 사용자 「배포」 대기 | claude/marble-smooth-1798470474 | **v8.5.7** CREW MARBLE 버벅거림: `scene.js` 의 `drawBase`(ground · base · tags 세 겹, 바뀐 것만) · `fxart.js`(시트를 칸별 캔버스로). 목표 2 · 12 의 보정 30 → 10%(`economy.js` 의 `dice.edge`, 온라인 서버도 함께 배포) |
+| Claude | 병합 · 배포(2026-12-28) | claude/marble-pace-1798468791 | **v8.5.6** CREW MARBLE 진행 속도 늦춤: `assets/marble/js/tempo.js` 숫자만(주사위 · 도착 · 통행료 뒤 · 차례 넘김 · 컴퓨터 차례). 건설 · 말 걷기 · 컷신 · 규칙 · 서버 변경 없음 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-xulyta | **v8.5.4** CREW MARBLE 배수 칸 빛: `scene.js` 의 `rim · multGlow · pins`(HOT CITY 불길 · 올림픽 띠 · 그 밖의 배수 금빛, ×2~×4 배지). 규칙 · 숫자 · 서버 변경 없음 |
 | Claude | 병합 · 배포(2026-12-28) | claude/project-thread-xulyta | **v8.5.3** CREW MARBLE 바닥 40칸(`scene.js` 의 `tile` · `scripts/marble/tileset.py`) · 진주 주사위(`diceart.js` · `scripts/marble/dice/`) · 던지기 단추(`dicebutton.py`) · 공항 · 리조트(`cornerart.py`) · 랜덤 직업 · 게임 방법 그림. 규칙 · 숫자 · 서버 변경 없음 |
 | Claude | 병합 · 배포(2026-12-28) | claude/project-thread-3y3x9d | **v8.5.1** CREW MARBLE 전체 점검: 30분 경기(`economy.js` 의 modes, 온라인 서버도 함께 배포) · 새 `css/ease.css` · `app.js`(남은 시간 tick · local · debt) · `menu.js` 지난 일 · `guide.js` · `records.js` · `stage.js` look | d0746d58 (PR #367) | PR #367(v8.5.0) 위에 쌓음 — #367 이 먼저 병합돼야 함 | handoff/HANDOFF_FROM_CLAUDE_20261228_marble-ease.md |

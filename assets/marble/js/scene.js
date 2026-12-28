@@ -23,7 +23,7 @@
   let gfx = "std"; try { gfx = localStorage.getItem("cm.gfx") || "std"; } catch (e) {} const calm = () => still || gfx === "low";
 
   function create(cv, onTile) {
-    const g = cv.getContext("2d"); let U = 60, cx = 0, cy = 0, W = 0, HH = 0, dpr = 1, view = null, base = null, tags = null, dirty = true, picks = null, hover = -1, raf = 0, last = 0, speed = 1;
+    const g = cv.getContext("2d"); let U = 60, cx = 0, cy = 0, W = 0, HH = 0, dpr = 1, view = null, base = null, ground = null, tags = null, dirty = true, picks = null, hover = -1, raf = 0, last = 0, speed = 1;
     const img = {}, small = {}, anims = new Set(), floats = [], bits = []; let tokens = [], jet = null, diceAt = null, focus = null, pulse = {};
     const pt = (x, y, z = 0) => [cx + (x + y) * K * U, cy + (x - y) * K * SY * U - z * SZ * U];
 
@@ -34,6 +34,7 @@
       Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, hotEdge: A.edge.hot, olyEdge: A.edge.oly, chance: A.chanceTile, rim: A.tileRim, chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
+      ["hotEdge", "olyEdge", "spin", "dice", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } if (t.corner) img["n:" + t.id] = plot(t, img["n:" + t.id]); }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
       try { await Promise.all([document.fonts.load(font(12)), document.fonts.load(font(12, 600))]); } catch (e) {}
     }
@@ -127,20 +128,27 @@
       { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }
     }
     const SIGHT = { nature: 1, premium: 1 };
+    /* 판 바탕은 세 겹으로 나눠 바뀐 것만 다시 그림(사용자 「버벅거리는거 개선」 2026-12-29: 차례가 넘어갈 때마다 40칸을 모두 다시 그려 멈칫했음)
+       ground = 아무도 사지 않은 판(크기 · 확대 · 그림이 바뀔 때만), base = 그 위에 산 칸의 테두리와 건물 그림자, tags = 이름표. key 가 같으면 그대로 씀 — 바탕 모양에 새로 영향을 주는 값이 생기면 key 에도 넣을 것 */
+    const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
     function drawBase() {
-      if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
+      const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("");
+      ground = sheet(ground, "ground", land, drawGround);
+      base = sheet(base, "base", land + "|" + me + "|" + T.map((t) => { const o = own[t.i]; return o ? o.o + (o.lv < 4 ? "a" : "b") : "-"; }).join("") + "|" + casts.map((t) => t.i + (img[lotKey(t)] ? "" : "?")).join(), (q) => {
+        q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(ground, 0, 0); q.restore();
+        T.forEach((t) => { const p = place(t.i), o = own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner || !o) return; if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); frameOf(q, t, A.SEATS[o.o].color, o.o === me); });
+        casts.forEach((t) => shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)));
+      });
+      // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
+      tags = sheet(tags, "tags", size + "|" + T.map((t) => (own[t.i] ? 1 : 0)).join("") + document.fonts.status, (l) => T.forEach((t) => label(l, t)));
+    }
+    function drawGround(q) {
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
       T.forEach((t) => { if (t.corner) return; quad(q, t, -t.w / 2 - .02, t.w / 2 + .02, -DEEP / 2 + .01, DEEP / 2 - .01); q.fillStyle = "#16294c"; q.fill(); }); // 칸 사이 홈: 모두 같은 남색(판 그림의 검은 세모 틈을 덮음)
-      T.forEach((t) => {
-        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return yard(q, t);
-        tile(q, t, p); if (o) { if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); frameOf(q, t, A.SEATS[o.o].color, o.o === me); }
-      });
-      T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
-      // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
-      if (!tags) tags = document.createElement("canvas"); tags.width = cv.width; tags.height = cv.height; const l = tags.getContext("2d"); l.setTransform(dpr, 0, 0, dpr, 0, 0); T.forEach((t) => label(l, t));
+      T.forEach((t) => (t.corner ? yard(q, t) : tile(q, t, place(t.i))));
     }
     /* 건물 단계(사용자 2026-12-26 「단계마다 하나씩 조그마한게 쌓여가는 느낌」): 0 = 토지 그림, 1~3 = 작은 건물이 하나씩 늘어 삼각형으로 섬(앞줄에 에어비앤비 · 부티크 나란히, 뒤 가운데에 그랜드 — 세로 한 줄로 되돌리지 말 것, 사용자 「세로로 표현하는 방법 밖에 없나」).
        4 = 랜드마크: 작은 건물이 사라지고(raze) 도시 미니어처가 등장. 단계를 건너뛰어 지어도 그 단계까지 모두 섬 */
@@ -234,7 +242,7 @@
     function rim(q, t, now, [c, core], k, on = 1) {
       const b = calm() ? .75 : .5 + .5 * Math.sin(now / (900 - k * 130) + t.i), w = .34 + k * .13, z = U * 4; q.save(); q.lineJoin = "round";
       q.save(); { const h = DEEP / 2, a = t.w / 2, f = new Path2D(), [mx, my] = pt(...t.c); f.rect(mx - z, my - z, z * 2, z * 2); [[-a, -h], [a, -h], [a, h], [-a, h]].forEach((v, n) => { const p = pt(...at(t, ...v)); n ? f.lineTo(...p) : f.moveTo(...p); }); f.closePath(); q.clip(f, "evenodd"); } // 번지는 빛은 칸 바깥에만(안쪽의 주인 색이 그대로 보이게)
-      edgePath(q, t, 0); q.strokeStyle = c; for (let n = 1; n < 8; n++) { q.globalAlpha = .15 * on * (.65 + .35 * b); q.lineWidth = U * w * 1.7 * n / 7; q.stroke(); } q.restore(); edgePath(q, t, -.01);
+      edgePath(q, t, 0); q.strokeStyle = c; for (let n = 1; n < 6; n++) { q.globalAlpha = .205 * on * (.65 + .35 * b); q.lineWidth = U * w * 1.7 * n / 5; q.stroke(); } q.restore(); edgePath(q, t, -.01);
       q.globalAlpha = on; q.strokeStyle = core; q.lineWidth = U * (.05 + k * .015); q.stroke();
       if (!calm()) { const p = U * (t.w + DEEP) * 1.8; q.lineCap = "round"; q.strokeStyle = "#fff"; q.globalAlpha = on * .95; q.lineWidth = U * (.07 + k * .02); q.setLineDash([p * .09, p * .41]); q.lineDashOffset = -(now / (5200 - k * 700) % 1) * p; q.stroke(); } // 테두리를 따라 도는 빛
       q.restore();
@@ -336,7 +344,7 @@
       if (!view || !view.own) return; for (const g in GROUP) {
         const a = GROUP[g]; if (!G.monopoly(view, a[0].i)) continue; const off = (t) => pt(t.c[0] + t.o[0] * (DEEP / 2 + .1), t.c[1] + t.o[1] * (DEEP / 2 + .1)), A0 = off(a[0]), A1 = off(a[a.length - 1]), col = P.GROUPS[g].color; q.save(); q.lineCap = "round";
         [["#fff", .2], ["#e8b93c", .15], [col, .09]].forEach(([c, w]) => { q.strokeStyle = c; q.lineWidth = Math.max(1.5, U * w); q.beginPath(); q.moveTo(...A0); q.lineTo(...A1); q.stroke(); });
-        if (!still) { const u = (now / 1700) % 1, x = A0[0] + (A1[0] - A0[0]) * u, y = A0[1] + (A1[1] - A0[1]) * u; q.fillStyle = "#fffbe0"; q.shadowColor = "#ffd54a"; q.shadowBlur = 12 * dpr; q.globalAlpha = Math.sin(u * Math.PI); q.beginPath(); q.arc(x, y, U * .08, 0, 7); q.fill(); } q.restore();
+        if (!still) { const u = (now / 1700) % 1, x = A0[0] + (A1[0] - A0[0]) * u, y = A0[1] + (A1[1] - A0[1]) * u; beam(q, x, y, U * .3, Math.sin(u * Math.PI)); } q.restore();
       }
     }
     // 독점까지 한 칸: 한 사람이 같은 색 도시를 한 칸만 남겼고 그 칸이 아직 비어 있으면, 바닥 가운데의 옅은 빛이 숨 쉼. 땅의 색은 덮지 않음(사용자 2026-12-28 「땅의 색을 알아야 컬러 독점을 노리지」)
@@ -560,7 +568,7 @@
       Object.keys(pressed).forEach((i) => drawPress(g, T[i], now));
       const minis = T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]), on = choosing(now);
       if (!on) {
-        if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
+        if (focus != null) { const t = T[focus]; g.save(); g.lineJoin = "round"; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.strokeStyle = "#ffd54a"; g.globalAlpha = .16; [22, 16, 11, 7].forEach((w) => { g.lineWidth = w; g.stroke(); }); g.globalAlpha = 1; g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); g.restore(); /* 번지는 빛은 굵은 줄 여러 겹(shadowBlur 는 매 장면 쓰기에 무거움) */ }
         lure(g, amb); links(g, amb); multGlow(g, amb); // 테두리는 모두 건물보다 먼저
         if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0); pins(g, amb); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
