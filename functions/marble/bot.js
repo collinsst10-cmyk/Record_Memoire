@@ -128,6 +128,7 @@
     return { L, T, me, foes, mate, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
   }
 
+  const CM_CARD = (id) => need("chance").get(id);
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
   function pick(s, seat, level, style, rnd) {
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0])[0];
@@ -167,6 +168,13 @@
       const pick = rnd() < .5 ? 0 : 1; return q.step ? { k: "casino", pick } : { k: "casino", pick, bet: can[Math.floor(rnd() * can.length)] };
     }
     if (q.k === "guard") return { k: "guard", use: q.for === seat || G.toll(s, q.x.t) >= W.team.cover[level] || s.own[q.x.t].lv >= 3 }; // 팀원 대신은 지킬 만한 도시일 때만
+    if (q.k === "omen") { // 점술가: 두 장 가운데 더 이로운 카드
+      const sure = { angel: 600, shield: 180, "discount-coupon": 250, "takeover-coupon": 200, "resort-escape": 60 }, hit = { drop: 200, dropGroup: 500, tollOnce: 120, tollGroup: 160, swap: 500, sell: 500, seize: 600 };
+      const val = (id) => { const f = CM_CARD(id).fx; if (f.k === "gain") return f.n; if (f.k === "fee") return -f.n * 1.1; if (f.k === "hold") return me.card ? Math.max(0, (sure[id] || 0) - (sure[me.card] || 0)) : sure[id] || 0;
+        if (f.k === "go") return A.landing(B.at[f.to]) + (B.at[f.to] <= me.pos ? A.pay : 0); if (f.k === "olympicTour") { const t = s.oly.length ? s.oly[0].t : B.at.olympics; return A.landing(t) + (t <= me.pos ? A.pay : 0); }
+        const a = G.chanceFx[f.k].aim(s, seat); if (!a.tiles.length) return 0; return f.k === "olympicHost" ? Math.max(...a.tiles.map(A.hostGain)) : hit[f.k] || 0; };
+      return { k: "omen", pick: wob(val(q.cards[0])) >= wob(val(q.cards[1])) ? 0 : 1 };
+    }
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }
     if (q.k === "target") { // 통행료가 크고 주인이 이기는 데 필요한 도시부터
       const area = (t) => (q.pick === "group" ? q.tiles.filter((i) => G.place(i).group === G.place(t).group) : [t]), late = q.card !== "earthquake" && q.card !== "alien-invasion"; // 통행료를 줄이거나 빼앗는 카드는 이미 줄어든 도시의 값을 낮게 봄

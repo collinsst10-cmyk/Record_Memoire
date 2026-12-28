@@ -213,9 +213,9 @@ ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 25% 
   s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
 });
 ok("마카오: 배수가 클수록 맞힐 확률이 낮아짐(50 · 40 · 30%), 예전 규칙 버전은 숫자 하나", () => {
-  A.deepEqual([0, 1, 2].map(G.odds), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
+  A.deepEqual([0, 1, 2].map((k) => G.odds(k)), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
   const a = hit(p, .45); A.equal(a.pend.step, 1); A.equal(hit(a, .45).pend, null); const b = hit(a, .35); A.equal(b.pend.step, 2); A.equal(hit(b, .35).log.pop().k !== "prize", true); A.ok(hit(b, .25).log.some((e) => e.k === "prize"));
-  const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map(G.odds), [.5, .5, .5]); E.macau.chance = keep;
+  const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map((k) => G.odds(k)), [.5, .5, .5]); E.macau.chance = keep;
 });
 ok("후반(누군가 세 바퀴를 마친 뒤): 누구나 똑같이 남은 황금카드부터, 뒤진 사람만 받는 것은 없음", () => {
   const go2 = (cash, laps, draw) => { const s = game(); s.players[0].cash = cash; s.players[1].cash = 1000; s.players[0].laps = laps; s.deck = { draw, used: ["jackpot"] }; return at(s, "chance").log.filter((e) => e.k === "chance").pop().id; }, D = () => ["travel-grant", "travel-grant", "global-investment"];
