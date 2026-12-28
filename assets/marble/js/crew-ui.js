@@ -10,6 +10,13 @@
     architect: '<path d="M3.5 17.5h17M5 17.5v-2.2a7 7 0 0 1 14 0v2.2M10 8.8V5.5h4v3.3"/>', investor: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V5.5h6V8M3.5 13h17M12 12v2.4"/>',
     traveler: '<path d="M4 8h3.6L9 5.8h6L16.4 8H20v10.5H4z"/><circle cx="12" cy="13" r="3.2"/>', strategist: '<circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z"/>',
   };
+  // 악수 · 저울 · 왕관 쓴 주사위 · 수정 구슬
+  Object.assign(ICON, {
+    negotiator: '<path d="M2.5 8.5l4-2 5 1.6L16 6.5l5.5 2v7h-2.6l-5 4.2-7-4.7H2.5z"/><path d="M11.5 8.1l-2.7 3.3c1.2 1.5 3 1.2 4.2-.2l5.2 4.3"/>',
+    lawyer: '<path d="M12 4v15.5M7.5 19.5h9M5 7.2h14M5 7.2l-2.7 6.3h5.4zM19 7.2l-2.7 6.3h5.4z"/><path d="M2.3 13.5a2.7 2.2 0 0 0 5.4 0M16.3 13.5a2.7 2.2 0 0 0 5.4 0"/>',
+    gambler: '<rect x="5" y="9.5" width="11" height="11" rx="2.6"/><path d="M8.5 6.5l1.3-3 3 2 3-2 3 2 1.7-1v8.5"/><g fill="currentColor" stroke="none"><circle cx="8.3" cy="12.8" r="1.2"/><circle cx="12.7" cy="17.2" r="1.2"/></g>',
+    fortuneteller: '<circle cx="12" cy="10.5" r="6.8"/><path d="M6.8 19.8h10.4M8 17l-1.2 2.8M16 17l1.2 2.8M9.2 8.6a3.6 3.6 0 0 1 2.8-1.9"/>',
+  });
   ICON.any = '<circle cx="12" cy="8.6" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'; // 아이콘을 아직 안 그린 캐릭터
   const icon = (id) => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || ICON.any}</svg>`;
   const art = (id, full) => { const src = (full && A.full(id)) || A.portrait(id); return `<span class="ca${src ? " is-pic" : ""}" style="--k:${CH.CHARS[id].color}">${src ? `<img src="${src}" alt="">` : icon(id)}</span>`; };
@@ -45,7 +52,8 @@
     return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
   }
   const pct = (v) => Math.round(v * 100) + "%";
-  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요." };
+  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요.",
+    deal: "남의 도시를 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", fee: "내가 내는 통행료만 줄어요. 내 땅이 받는 통행료는 그대로예요.", luck: "마카오에서 맞힐 확률과 상대 말을 따라잡을 확률에 더해져요.", omen: "찬스 칸에서 이 확률로 카드 두 장을 보고 하나를 골라요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "주인 방문", olympics: "올림픽" };

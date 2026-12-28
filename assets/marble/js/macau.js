@@ -15,7 +15,7 @@
   const $ = (q) => layer.querySelector(q), here = () => !layer.hidden && !layer.classList.contains("is-out") && !!$(".mc");
   let held = 0, next = false, run = 0, bet = null; // bet 지금 고른 판돈 · held 누른 뒤 결과를 기다리는 타이머 · next 맞혀서 이어서 물어볼 차례 · run 지금 연출의 번호(다른 경기로 옮기면 앞 연출은 손대지 않음)
   const face = (f) => `background-position:${(f % 6) * 20}% ${Math.floor(f / 6) * 25}%`;
-  const odds = (step) => `${Math.round(CM.engine.odds(step) * 100)}%`;
+  let luck = 0; const odds = (step) => `${Math.round(CM.engine.odds(step, luck) * 100)}%`; // luck 지금 하는 사람이 승부사면 더해지는 확률(q.luck)
   const text = (big, sub) => `<strong>${big}</strong><span>${sub}</span>`;
 
   const TIER = ["가볍게", "세게", "하이롤러", "올인"], tier = (b, all) => { const k = all ? 3 : E.macau.stake.findIndex((v) => b <= v); return k < 0 ? 2 : k; }, SIZE = [.6, 1, 1.5, 2.2], whole = (q, b, cash) => !!(q.all && b === cash) || !!q.whole;
@@ -35,7 +35,7 @@
   function put(open, h) { if (!here()) return open(h, "is-mc"); const t = document.createElement("template"); t.innerHTML = h; const a = $(".mc"); const n = t.content.firstElementChild; a.className = "mc is-same"; a.dataset.lv = n.dataset.lv; delete a.dataset.dare; a.replaceChildren(...n.childNodes); }
   const first = (b, all) => text(all ? "올인! 홀이냐, 짝이냐" : "홀이냐, 짝이냐", `맞힐 확률 <b>${odds(0)}</b> · 맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${all ? "가진 돈을 모두" : M(b)} 잃음`);
   function ask(s, q, open) {
-    next = false; run++; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
+    next = false; run++; luck = q.luck || 0; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
     put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 0원(건 돈 ${M(q.bet)} 잃음)`) : first(now, whole(q, now, cash)), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now, whole(q, now, cash))]);
     if (q.step) $(".mc").dataset.dare = "ask"; // 도전을 누르면 홀 · 짝이 켜짐(바로 홀 · 짝을 눌러도 도전)
     if (!q.step) ask.pick = (b) => { bet = b; const a = $(".mc"); const lv = tier(b, whole(q, b, cash)); $(".mc__m").innerHTML = first(b, lv === 3); a.querySelectorAll("[data-bet]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.bet === b)); a.querySelectorAll(".mc__l li:not(.is-lock) b").forEach((x, i) => { x.textContent = M(b * (i ? E.macau.mult[i - 1] : 1)); }); $(".mc__p b").textContent = M(b); a.dataset.bet = lv; FX.mount(a, `${s.id}:${s.lap || 0}:${b}:${s.turn}`, 0, SIZE[lv]); }; $(".mc").dataset.bet = tier(now, whole(q, now, cash));

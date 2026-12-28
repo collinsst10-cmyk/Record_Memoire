@@ -26,7 +26,7 @@
   // 이 기록이 「고르고 난 결과」면 고를 것들을, 아니면 null
   function asked(s, e) {
     const k = e.k === "pass" ? e.what : e.k, t = e.t != null ? e.t : s.players[e.p].pos, own = s.own[t], yes = e.k !== "pass"; if (!["buy", "build", "acquire"].includes(k)) return null;
-    if (k === "acquire") { if (!own) return null; const c = yes ? e.amt : G.acquireCost(s, t); return c > s.players[e.p].cash ? null : { t, q: "인수할까?", list: ["지나가기", `인수 ${M(c)}`], hit: yes ? 1 : 0 }; }
+    if (k === "acquire") { if (!own) return null; const c = yes ? e.amt : G.takeCost(s, t, e.p); return c > s.players[e.p].cash ? null : { t, q: "인수할까?", list: ["지나가기", `인수 ${M(c)}`], hit: yes ? 1 : 0 }; }
     if (k === "build") return { t, q: "더 지을까?", list: ["그대로 두기", yes ? E.levels[e.lv] : "건물 짓기"], hit: yes ? 1 : 0 };
     const city = G.place(t).type === "city", base = city ? E.levels[0] : "사기"; return { t, q: "살까?", list: ["지나가기", base].concat(yes && e.lv ? [E.levels[e.lv]] : []), hit: yes ? (e.lv ? 2 : 1) : 0 };
   }
