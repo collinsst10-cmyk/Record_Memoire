@@ -275,4 +275,15 @@ ok("내 땅에 도착하면 그 칸의 불리한 효과만 풀리고 이어서 �
 ok("리조트 요금: 첫 차례 그대로 → 두 번째 절반 → 세 번째 무료", () => {
   const s = game(); A.deepEqual([1, 2].map((n) => G.resortFee(s, 0, n)), [E.resortFee[0], E.resortFee[0] / 2]);
 });
+ok("알아서 고르기(땅 팔기): 독점은 되도록 깨지 않고, 필요한 만큼만", () => {
+  const set = (own, cash, amt) => { const s = game(); s.players[0].cash = cash; Object.entries(own).forEach(([id, lv]) => put(s, 0, id, lv)); s.phase = "ask"; s.pend = { k: "debt", amt, to: 1, why: "toll", after: null }; return s; }, pick = (s) => G.fallback(s).tiles;
+  const pair = G.TILES.filter((t) => t.type === "city" && t.group === G.TILES[B.at.shanghai].group), mono = Object.fromEntries(pair.map((t) => [t.id, 1])), s = set({ ...mono, paris: 1 }, 0, 100);
+  A.ok(pair.every((t) => G.monopoly(s, t.i))); A.deepEqual(pick(s), [B.at.paris]); // 싼 상하이 · 타이베이 대신 파리
+  const all = set({ ...mono, paris: 1 }, 0, 1e6); A.equal(pick(all).length, pair.length + 1); // 모자라면 모두
+  const need = set({ osaka: 0, paris: 2, london: 0 }, 50, 60), got = pick(need); A.equal(got.length, 1); A.ok(50 + G.sellValue(need, got[0]) >= 60);
+});
+ok("명장면 기록(s.hi): 가장 큰 통행료 · 땅마다 번 돈 · 마카오 · 따라잡기 · 추격전", () => {
+  let s = game(); s.players[0].cash = 9000; put(s, 1, "paris", 1); s = at(s, "paris"); const e = s.log.find((x) => x.k === "pay"); A.deepEqual(s.hi.toll, { p: 0, to: 1, t: B.at.paris, amt: e.amt }); A.equal(s.hi.earn["t" + B.at.paris], e.amt);
+  const c = game(); c.players[0].cash = 5000; c.players[0].laps = 3; let m = at(c, "casino"); m = G.apply(m, 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .01, now: NOW }); m = G.apply(m, 0, { k: "pass" }, { rnd: () => .5, now: NOW }); A.deepEqual(m.hi.mac, { p: 0, amt: 2000 });
+});
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);

@@ -49,9 +49,6 @@ SFX = {
     "open": [L(R + "bookOpen.ogg", .8, 0, 1.15)],
     "close": [L(R + "bookClose.ogg", .6, 0, 1.2)],
     # 주사위 · 말
-    "dice-1": [L(C + "dice-throw-1.ogg", 1), L(I + "impactWood_light_000.ogg", .4, .02)],
-    "dice-2": [L(C + "dice-throw-3.ogg", 1), L(I + "impactWood_light_002.ogg", .4, .02)],
-    "shake": [L(C + "dice-shake-1.ogg", .9)],
     "double": [L(steel(10), .7, 0, RISE, cut=(0, .13), fade=(0, .05)), L(steel(10), .9, .14, RISE, cut=(0, .13), fade=(0, .05)), L(C + "chips-collide-1.ogg", .3, .02)],
     "hit": [note(.7, 0, 1.26), note(.8, .09, RISE), note(.9, .18, 2), L(U + "glass_004.ogg", .22, .18)],
     "hop-1": [L(C + "chip-lay-1.ogg", .8), L(I + "impactWood_light_001.ogg", .45, 0, 1.1)],
@@ -70,8 +67,6 @@ SFX = {
     "refund": [FS(209578, .8, 0, 1, cut=(0, 1.1), fade=(0, .4)), L(steel(10), .5, .2), L(steel(10), .6, .62, RISE), FS(334969, .45, .5, 1, cut=(1.05, 2.4), fade=(.05, .7))],
     # 땅 · 건물
     "buy": [FS(362624, .9, 0, 1, cut=(0, .18), fade=(0, .05)), L(I + "impactWood_medium_000.ogg", .5), FS(209578, .55, .14, 1.12, cut=(0, .8), fade=(0, .4)), L(steel(8), .3, .24)],
-    "build": [FS(707864, .9, 0, 1.15, cut=(.17, .42), fade=(0, .1)), L(I + "impactWood_heavy_002.ogg", .8, 0), L(I + "impactPlank_medium_002.ogg", .5, .015), L(I + "impactSoft_heavy_000.ogg", .5, 0)],
-    "landmark": impact(0) + [L(steel(10), .55, .3), L(steel(10), .65, .72, RISE), note(.5, 1.14, 1.26), note(.5, 1.14, 2), FS(878614, .3, 1.14), crowd(.5, .35)],
     "fall": [FS(222521, .8, 0, 1.05, cut=(.45, 2.7), fade=(.05, 1.1)), FS(567249, .6, .25, 1, cut=(0, 2), fade=(.05, 1)), L(F + "lowFrequency_explosion_001.ogg", .5, 0, 1.1)],
     "mono": [L(steel(10), .8), L(steel(10), .9, .36, RISE), L(pizz(10), .45, 0, 1), L(pizz(10), .5, .36, RISE), L(C + "chips-stack-5.ogg", .4, .8), note(.5, .78, 1.26), note(.6, .78, 2)],
     # 찬스카드
@@ -132,6 +127,18 @@ SFX = {
     "bankrupt": [FS(703247, .6, 0, 1, cut=(0, 1.8), fade=(0, 1.2)), L(C + "chips-collide-3.ogg", .5, .1), L(C + "chips-handle-3.ogg", .4, .25), L(steel(11), .5, .25, .75), FS(619007, .55, .45, .95, cut=(.45, 2.4), fade=(.1, .9)), L(I + "impactSoft_heavy_000.ogg", .7, 0, .8)],
 }
 
+# 예전 소리 그대로 쓰는 것(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28): 겹치는 법도 굽는 법(finish, even 아님)도 처음 것. drop · pop 은 랜드마크 장면의 바람 소리와 불꽃
+boom0 = lambda at, v=1.0, r=1.0: [L(F + "lowFrequency_explosion_001.ogg", .55 * v, at, 1.5 * r, lp=1400), L(F + "explosionCrunch_002.ogg", .16 * v, at + .05, 1.35 * r, hp=1500, fade=(.01, .5))]
+AS_IS = {
+    "dice-1": [L(C + "dice-throw-1.ogg", 1), L(I + "impactWood_light_000.ogg", .4, .02)],
+    "dice-2": [L(C + "dice-throw-3.ogg", 1), L(I + "impactWood_light_002.ogg", .4, .02)],
+    "shake": [L(C + "dice-shake-1.ogg", .9)],
+    "build": [L(I + "impactWood_heavy_000.ogg", .9), L(I + "impactWood_heavy_002.ogg", .85, .15, 1.06), L(I + "impactWood_heavy_001.ogg", .9, .3, .97), L(I + "impactPlank_medium_002.ogg", .45, .31), L(steel(8), .4, .46, RISE)],
+    "landmark": [L(I + "impactWood_heavy_000.ogg", .8), L(I + "impactWood_heavy_002.ogg", .8, .14), L(F + "lowFrequency_explosion_001.ogg", .5, .3, .9, lp=500), L(steel(10), .75, .34), L(steel(10), .85, .76, RISE), note(.6, 1.18, 1.26), note(.6, 1.18, 2), L(U + "glass_004.ogg", .15, 1.18)] + boom0(1.25, .7),
+    "drop": [L(F + "thrusterFire_001.ogg", .9, 0, .75, cut=(0, 1.9), fade=(1.1, 1.3), lp=2600, hp=90), L(F + "spaceEngineLow_001.ogg", .35, 0, 1.25, cut=(0, 3.1), fade=(1, 1.4)), L(U + "glass_001.ogg", .16, .05, .52), L(U + "glass_001.ogg", .16, .4, .41)],
+    "pop": boom0(0) + boom0(.42, .8, 1.15),
+}
+
 # 이미 구운 효과음(위의 SFX)을 다시 겹쳐 만드는 것. 새 녹음을 쓰지 않으므로 사용권은 겹친 소리와 같음(CC0)
 B = lambda n, *a, **k: L(os.path.join(ROOT, "sfx", n + ".mp3"), *a, **k)
 MIX = {
@@ -171,7 +178,7 @@ def env(n, fade):
     return e
 
 
-def render(layers):
+def render(layers, last=None):
     out = np.zeros(int(SR * 6), np.float32); end = 0
     for l in layers:
         af = ",".join(([f"highpass=f={l['hp']}"] if l["hp"] else []) + ([f"lowpass=f={l['lp']}"] if l["lp"] else [])) or None
@@ -179,7 +186,7 @@ def render(layers):
         if l["cut"]: x = x[int(l["cut"][0] * SR):int(l["cut"][1] * SR)]
         if l["rate"] != 1: x = np.interp(np.arange(0, len(x) - 1, l["rate"]), np.arange(len(x)), x).astype(np.float32)
         x = x * env(len(x), l["fade"]) * l["vol"]; k = int(l["at"] * SR); out[k:k + len(x)] += x; end = max(end, k + len(x))
-    return even(out[:end])
+    return (last or even)(out[:end])
 
 
 def finish(x, peak=.84):
@@ -229,7 +236,8 @@ if __name__ == "__main__":
     if KENNEY == "mix": mix(); print("겹친 효과음", len(MIX)); sys.exit()
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda kv: encode(render(kv[1]), os.path.join(ROOT, "sfx", kv[0] + ".mp3"), 96), SFX.items()))
+        list(pool.map(lambda kv: encode(render(kv[1], finish), os.path.join(ROOT, "sfx", kv[0] + ".mp3"), 96), AS_IS.items()))
         list(pool.map(lambda a: voice(*a), [(k, v, w) for k, v in VOICE.items() for w in ("Female", "Male")])); mix()
         if len(sys.argv) > 2:
             for r in pool.map(lambda kv: music(*kv, sys.argv[2]), MUSIC.items()): print("곡", *r)
-    print("효과음", len(SFX) + len(MIX), "· 말", len(VOICE))
+    print("효과음", len(SFX) + len(AS_IS) + len(MIX), "· 말", len(VOICE))

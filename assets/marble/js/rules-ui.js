@@ -17,16 +17,15 @@
     // 누른 채 단추 밖으로 빼면(손가락 흔들림은 EDGE 만큼 봐 줌) 막대가 비고, 그대로 떼면 취소 · 다시 단추 위로 오면 처음부터 차오름(사용자 2026-12-26)
     const EDGE = 18; let pid = null, box = null, away = false;
     const inside = (e) => e.clientX >= box.left - EDGE && e.clientX <= box.right + EDGE && e.clientY >= box.top - EDGE && e.clientY <= box.bottom + EDGE;
-    const shake = (yes) => CM.sound && CM.sound.loop("shake", yes);
-    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); shake(true); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); };
-    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); shake(!away); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
-    const cancel = () => { cancelAnimationFrame(raf); shake(false); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
-    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); shake(false); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); done(tap ? null : aim); };
+    const down = (e) => { if (over || t0) return; if (e.button) return; t0 = performance.now(); if (e.pointerId != null) { pid = e.pointerId; box = b.getBoundingClientRect(); b.setPointerCapture(pid); } el.classList.add("is-hold"); paint(); };
+    const move = (e) => { if (!t0 || over || e.pointerId !== pid || inside(e) !== away) return; away = !away; cancelAnimationFrame(raf); el.classList.toggle("is-away", away); el.classList.toggle("is-hold", !away); if (away) el.style.removeProperty("--p"); else { t0 = performance.now(); paint(); } };
+    const cancel = () => { cancelAnimationFrame(raf); t0 = 0; pid = null; away = false; el.classList.remove("is-hold", "is-away"); el.style.removeProperty("--p"); };
+    const up = (e) => { if (!t0 || over || (e.pointerId != null ? e.pointerId !== pid : pid != null)) return; if (pid != null && !inside(e)) return cancel(); cancelAnimationFrame(raf); const tap = performance.now() - t0 < 180; t0 = 0; over = true; el.classList.remove("is-away"); off(); done(tap ? null : aim); };
     const kd = (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat && free() && b.isConnected) { e.preventDefault(); down(e); } }, ku = (e) => { if (e.key === " " || e.key === "Enter") { if (t0) e.preventDefault(); up(e); } };
     const off = () => { removeEventListener("keydown", kd); removeEventListener("keyup", ku); };
     b.addEventListener("pointerdown", down); b.addEventListener("pointermove", move); b.addEventListener("pointerup", up); b.addEventListener("pointercancel", (e) => { if (e.pointerId === pid) cancel(); }); b.addEventListener("contextmenu", (e) => e.preventDefault()); addEventListener("keydown", kd); addEventListener("keyup", ku);
     b.addEventListener("click", (e) => { if (e.detail === 0 && !t0 && !over) { over = true; off(); done(null); } }); // 화면 읽기 도구의 누르기
-    return () => { cancelAnimationFrame(raf); if (t0) shake(false); over = true; off(); };
+    return () => { cancelAnimationFrame(raf); over = true; off(); };
   }
 
   function clock(s, now) { // 머리: 지금 라운드 · 남은 시간. 시간 제한이 없으면 라운드만(라운드 수로 끝나는 규칙은 없음)
