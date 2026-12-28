@@ -240,7 +240,7 @@
       if (s.pot > 0) { const amt = s.pot; s.pot = 0; give(s, seat, amt); log(s, "refund", { p: seat, amt }); return done(s); }
       const amt = taxOf(s, seat); p.cash -= amt; s.pot += amt; log(s, "tax", { p: seat, amt }); return done(s);
     }
-    if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, p.cash, young ? E.early.stake : v)))]; if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(young && { max: E.early.steps }) }); }
+    if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, young ? E.early.stake : v)).map((v) => (E.macau.allIn === false ? v : Math.min(v, p.cash))).filter((v) => v <= p.cash))]; if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(young && { max: E.early.steps }) }); }
     if (t === "chance") return s.draw(s);
     if (t === "start" && E.startBuild) { const list = growable(s, seat); if (list.length) return ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); }
     done(s);
