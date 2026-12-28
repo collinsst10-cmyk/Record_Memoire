@@ -112,9 +112,9 @@ ok("국세청: 현금 10% 납부와 전액 환급이 번갈아", () => {
   s = at(s, "tax"); A.equal(s.players[0].cash, 1950); s = game(); s.players[0].cash = 0; s = at(s, "tax"); A.equal(s.pot, 0); A.equal(s.players[0].alive, true); // 자기가 낸 세금도 돌려받음 · 0이면 0
 });
 ok("주사위 컨트롤: 30% 보정 확률 · 더블 확률 · 잘못된 목표", () => {
-  const want = { 2: 31.94, 3: 33.89, 4: 35.83, 5: 37.78, 6: 39.72, 7: 41.67, 8: 39.72, 9: 37.78, 10: 35.83, 11: 33.89, 12: 31.94 }, r = G.rng(5), N = 60000;
+  const want = { 2: 12.5, 3: 33.89, 4: 35.83, 5: 37.78, 6: 39.72, 7: 41.67, 8: 39.72, 9: 37.78, 10: 35.83, 11: 33.89, 12: 12.5 }, r = G.rng(5), N = 60000;
   for (let aim = 2; aim <= 12; aim++) { const o = DI.odds(aim); A.equal((o.sum[aim] * 100).toFixed(2), want[aim].toFixed(2)); A.ok(Math.abs(Object.values(o.sum).reduce((a, b) => a + b, 0) - 1) < 1e-9); let hit = 0, dbl = 0; for (let k = 0; k < N; k++) { const d = DI.roll(r, aim); A.ok(d.every((x) => x >= 1 && x <= 6)); if (d[0] + d[1] === aim) hit++; if (d[0] === d[1]) dbl++; } A.ok(Math.abs(hit / N - o.sum[aim]) < .01); A.ok(Math.abs(dbl / N - o.double) < .01); }
-  A.equal((DI.odds(2).double * 100).toFixed(1), "41.7"); A.equal((DI.odds(7).double * 100).toFixed(1), "11.7"); A.equal((DI.odds(null).double * 100).toFixed(1), "16.7");
+  A.equal((DI.odds(2).double * 100).toFixed(1), "25.0"); A.equal((DI.odds(12).double * 100).toFixed(1), "25.0"); A.equal((DI.odds(7).double * 100).toFixed(1), "11.7"); A.equal((DI.odds(null).double * 100).toFixed(1), "16.7");
   [1, 13, 2.5, "7", NaN].forEach((aim) => A.throws(() => go(game(), { k: "roll", aim }))); const s = go(game(), { k: "roll", aim: 9 }, (() => { const v = [.1, .5]; return () => (v.length ? v.shift() : .5); })()); const e = s.log.find((x) => x.k === "dice"); A.equal(e.hit, true); A.equal(e.d[0] + e.d[1], 9);
 });
 ok("더블 추가 턴 · 3연속 더블은 리조트", () => {

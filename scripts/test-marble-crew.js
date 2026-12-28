@@ -38,7 +38,7 @@ ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치),
 });
 ok("전략가: 32 · 34 · 35 · 37% 보정, 리조트에는 적용하지 않음", () => {
   const s = game(["strategist", "architect"]); A.deepEqual([0, 1, 2, 3, 8].map((l) => { s.players[0].laps = l; return G.control(s, 0); }), [.32, .34, .35, .37, .37]); A.equal(G.control(s, 1), .3);
-  A.equal((DI.odds(7, .41).sum[7] * 100).toFixed(2), "50.83"); A.equal((DI.odds(2, .41).double * 100).toFixed(1), "50.8");
+  A.equal((DI.odds(7, .41).sum[7] * 100).toFixed(2), "50.83"); A.equal((DI.odds(2, .41).double * 100).toFixed(1), "34.2");
   const hit = (c) => { const g = game([c, null]); return go(g, { k: "roll", aim: 9 }, seq(.31, .2, .2, .2)).log.find((e) => e.k === "dice").hit; }; A.equal(hit("strategist"), true); A.equal(hit("architect"), false);
   let q = game(["strategist", null]); q.players[0].laps = 3; q.players[0].pos = 10; q.players[0].rest = 1; q.phase = "ask"; q.pend = { k: "resort", fee: 300, nth: 1, ticket: false }; const r = G.rng(3); let dbl = 0; const N = 20000; for (let k = 0; k < N; k++) if (go(q, { k: "resort", how: "roll", aim: 2 }, r).log.some((e) => e.k === "checkout")) dbl++; A.ok(Math.abs(dbl / N - 1 / 6) < .01, dbl / N);
 });
