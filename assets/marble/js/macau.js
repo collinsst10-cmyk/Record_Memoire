@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 마카오: 주사위 두 개의 합이 홀인지 짝인지 맞히는 화면(모양 css/macau.css, 배경 board/macau-stage.webp 는 사용자 제작)
- * 맞음 · 틀림과 금액은 엔진이 정함(기록 casino 의 lit: 0 홀 · 1 짝). 여기서는 그 결과와 같은 홀짝의 주사위를 보여 주기만 함
- *   눈은 경기 id + 기록 번호로 정해서 모든 사람 화면과 다시 그린 화면에서 같음. 진짜 주사위 두 개처럼 36가지가 고르게 나옴
+ * 맞음 · 틀림과 금액은 엔진이 정함(기록 casino 의 lit: 0 홀 · 1 짝). 맞힐 확률은 배수가 클수록 낮고(economy.js macau.chance), 배수 길과 물음에 늘 적음. 여기서는 그 결과와 같은 홀짝의 주사위를 보여 주기만 함
+ *   눈은 경기 id + 기록 번호로 정해서 모든 사람 화면과 다시 그린 화면에서 같음
  * 판돈은 셋 가운데 고름(엔진의 pend.bets). 첫 주사위는 굴려서 바로 보여 주고, 둘째는 덮개 밑에 두었다가 밀어서 조금씩 들춰 봄(peek) — 결과가 갈리는 이 순간에만 힘을 주고 앞뒤는 짧게
  * ask 고르기 · hold 누른 뒤 창을 둔 채 기다림 · play 굴리기. 이어서 도전하는 동안 내 화면은 닫히지 않음(app.js 의 clearUI 가 keep 을 물어봄)
  */
@@ -15,6 +15,7 @@
   const $ = (q) => layer.querySelector(q), here = () => !layer.hidden && !layer.classList.contains("is-out") && !!$(".mc");
   let held = 0, next = false, run = 0, bet = null; // bet 지금 고른 판돈 · held 누른 뒤 결과를 기다리는 타이머 · next 맞혀서 이어서 물어볼 차례 · run 지금 연출의 번호(다른 경기로 옮기면 앞 연출은 손대지 않음)
   const face = (f) => `background-position:${(f % 6) * 20}% ${Math.floor(f / 6) * 25}%`;
+  const odds = (step) => `${Math.round(CM.engine.odds(step) * 100)}%`;
   const text = (big, sub) => `<strong>${big}</strong><span>${sub}</span>`;
 
   const TIER = ["가볍게", "세게", "하이롤러"], tier = (b) => { const k = E.macau.stake.findIndex((v) => b <= v); return k < 0 ? 2 : k; }, SIZE = [.6, 1, 1.5];
@@ -22,7 +23,7 @@
   // q: { bet 건 돈, step 맞힌 횟수, win 지금 멈추면 받을 돈 } · on = 고를 수 있음 · cash 가진 돈 · who 구경할 때 하는 사람 이름
   function html(q, on, head, cash, who) {
     const mult = E.macau.mult, now = q.step ? q.bet * mult[q.step - 1] : q.bet;
-    const step = (k, n, m) => `<li class="t${k} ${k < q.step ? "is-done" : k === q.step ? "is-at" : k === q.step + 1 ? "is-next" : ""}"><i>${m ? m + "배" : "건 돈"}</i><b>${M(n)}</b></li>`;
+    const step = (k, n, m) => `<li class="t${k} ${k < q.step ? "is-done" : k === q.step ? "is-at" : k === q.step + 1 ? "is-next" : ""}"><i>${m ? m + "배" : "건 돈"}</i><b>${M(n)}</b>${m ? `<small>확률 ${odds(k - 1)}</small>` : ""}</li>`;
     const lock = (k) => `<li class="t${k} is-lock"><i>${mult[k - 1]}배</i><b>${E.early.laps}바퀴 뒤에</b></li>`; // 초반에는 잠김(q.max)
     const pick = (k) => `<button class="mc__k mc__k--${k}" ${on ? `data-odd="${k}"` : "disabled"} aria-label="${WORD[k]}, 합이 ${k ? "짝수" : "홀수"}"></button>`;
     return `<article class="mc" data-lv="${q.step}" style="--bg:url(${new URL(A.macauStage, location.href)});--dice:url(${new URL(A.dice.src, location.href)});--btn:url(${new URL(A.macauButtons, location.href)});--wd:url(${new URL(A.macauWords, location.href)});--jp:url(${new URL(A.macauJackpot, location.href)})"><header><p class="mc__n">마카오 홀짝${who ? ` · ${esc(who)}` : ""}</p><p class="mc__m" aria-live="polite">${head}</p></header>
@@ -32,10 +33,10 @@
   }
   // 이미 떠 있으면 배경은 그대로 두고 안쪽만 바꿈
   function put(open, h) { if (!here()) return open(h, "is-mc"); const t = document.createElement("template"); t.innerHTML = h; const a = $(".mc"); const n = t.content.firstElementChild; a.className = "mc is-same"; a.dataset.lv = n.dataset.lv; delete a.dataset.dare; a.replaceChildren(...n.childNodes); }
-  const first = (b) => text("홀이냐, 짝이냐", `맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${M(b)} 잃음`);
+  const first = (b) => text("홀이냐, 짝이냐", `맞힐 확률 <b>${odds(0)}</b> · 맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${M(b)} 잃음`);
   function ask(s, q, open) {
     next = false; run++; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
-    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 ${M(q.win)} 전부 잃음`) : first(now), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now)]);
+    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 ${M(q.win)} 전부 잃음`) : first(now), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now)]);
     if (q.step) $(".mc").dataset.dare = "ask"; // 도전을 누르면 홀 · 짝이 켜짐(바로 홀 · 짝을 눌러도 도전)
     if (!q.step) ask.pick = (b) => { bet = b; const a = $(".mc"); $(".mc__m").innerHTML = first(b); a.querySelectorAll("[data-bet]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.bet === b)); a.querySelectorAll(".mc__l li:not(.is-lock) b").forEach((x, i) => { x.textContent = M(b * (i ? E.macau.mult[i - 1] : 1)); }); $(".mc__p b").textContent = M(b); a.dataset.bet = tier(b); FX.mount(a, `${s.id}:${s.lap || 0}:${b}:${s.turn}`, 0, SIZE[tier(b)]); }; $(".mc").dataset.bet = tier(now);
   }

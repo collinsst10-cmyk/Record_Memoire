@@ -282,6 +282,7 @@
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
   function goto(s, id, pays) { walk(s, ((B.at[id] - me(s).pos + N) % N) || N, "jump", pays); }
   // 찬스카드 24종은 chance-fx.js
+  const odds = (step) => { const c = [].concat(E.macau.chance); return c[Math.min(step, c.length - 1)]; }; // 마카오에서 step 번 맞힌 뒤 다음 도전을 맞힐 확률(예전 규칙 버전은 숫자 하나)
   // 초반: 누군가 E.early.laps 바퀴를 마치기 전(잭팟이 없음)
   const early = (s) => !!E.early && Math.max(...s.players.map((p) => p.laps)) < E.early.laps;
   // 후반: 누군가 E.late.laps 바퀴를 마친 뒤. 모두에게 똑같이 판이 커짐(지는 사람만 돕지 않음)
@@ -384,7 +385,7 @@
     casino(s, m, rnd) { // pick: 0 홀 · 1 짝. bet: 첫 판에만, 고른 판돈(bets 가운데 하나, 없으면 가장 작은 것). 그만두기는 pass. step 맞힌 횟수 · max 초반에 도전할 수 있는 횟수(있을 때만) · win 지금 멈추면 받을 돈
       const q = s.pend, M = E.macau; if (m.pick !== 0 && m.pick !== 1) bad("홀이나 짝을 골라 주세요.");
       if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); me(s).cash -= q.bet; }
-      const ok = rnd() < M.chance, step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
+      const ok = rnd() < odds(q.step), step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
       log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.max && { max: q.max }) }); s.pend = null;
       if (!ok) return done(s);
       if (step >= (q.max || M.mult.length)) return prize(s, win, step);
@@ -452,7 +453,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
