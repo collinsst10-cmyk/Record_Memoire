@@ -1,7 +1,7 @@
 # 캐릭터 옷을 자리 색으로 물들인 그림을 구움(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」)
-#   python scripts/marble/seatart.py  →  assets/marble/characters/{캐릭터}/seat/{그림}-{자리 0~3}.webp
+#   python scripts/marble/seatart.py [캐릭터 …]  →  assets/marble/characters/{캐릭터}/seat/{그림}-{자리 0~3}.webp
 # 새로 그리지 않고 원본 그림의 겉옷 색만 바꿈: 옷 색에 해당하는 점을 골라 명암은 그대로 두고 자리 색을 입힘. 얼굴 · 머리 · 소품은 원본 그대로.
-import os
+import os, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
@@ -15,6 +15,11 @@ WEAR = {
     'traveler': ((.47, .57, .40, .12), (.42, .60, .16, .08)),  # 청록 점퍼
     'strategist': ((.66, .80, .25, .16), (.635, .85, .13, .10)),  # 보라 코트
     'architect': ((.02, .10, .50, .25), None),                 # 주황 재킷: 살색과 비슷해 아래 SKIN 안은 빼고 고름
+    # 새 직업 넷(그림이 들어오면 구움). 살색 · 머리색과 겹치지 않게 옷 색을 정함: 디자인/새직업-그림문구.md
+    'negotiator': ((.94, 1, .55, .14), (.90, 1, .42, .06)),    # 진홍 조끼
+    'lawyer': ((.34, .47, .35, .10), (.30, .50, .16, .05)),    # 초록 코트
+    'gambler': ((.112, .150, .62, .30), (.100, .165, .45, .14)),  # 겨자색 점퍼
+    'fortuneteller': ((.54, .62, .45, .16), (.51, .645, .22, .08)),  # 파란 망토
 }
 FILES = ('token', 'token-back', 'portrait', 'joy', 'sad')
 # 건축가 그림에서 옷이 아닌 곳(얼굴 · 목 · 손 · 허리띠 아래)
@@ -66,7 +71,8 @@ def dye(a, ms, seat):
 
 
 if __name__ == '__main__':
-    for char in WEAR:
+    for char in sys.argv[1:] or WEAR:  # 뒤에 이름을 적으면 그 캐릭터만
+        if not os.path.exists(f'{ROOT}/{char}/token.webp'): continue  # 아직 그림이 없는 직업
         os.makedirs(f'{ROOT}/{char}/seat', exist_ok=True)
         for name in FILES:
             a = np.asarray(Image.open(f'{ROOT}/{char}/{name}.webp').convert('RGBA')); ms = masks(char, name, a)
