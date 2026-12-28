@@ -18,7 +18,7 @@
 되돌아가는 자리(초)는 `js/sound.js` 의 `BGM`.
 
 ## 효과음 `sfx/` · 아나운서 `voice/`
-제작자 Kenney, 모두 CC0 1.0(각 묶음의 License.txt 로 확인, 2026-12-26). 어느 원본을 겹쳤는지는 `sound.py` 의 `SFX` · `VOICE`.
+아래 표는 제작자 Kenney, 모두 CC0 1.0(각 묶음의 License.txt 로 확인, 2026-12-26). 어느 원본을 겹쳤는지는 `sound.py` 의 `SFX` · `VOICE`.
 
 | 묶음 | 주소 | 쓰는 곳 |
 | --- | --- | --- |
@@ -33,3 +33,51 @@
 아나운서는 성우가 녹음한 말만 씀. YOUR TURN · DOUBLE · HOT CITY · LANDMARK · GOLDEN CHANCE 는 녹음이 없어서 비워 둠(랜드마크 CONGRATULATIONS, 골든 찬스 POWER UP 으로 대신).
 
 주사위 합 읽기 `voice/num-2~12.mp3`(「둘!」~「열둘!」)는 녹음이 아니라 **AI 로 만든 목소리**(사용자 허락 2026-12-27, 숫자에만). 모델 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice(Apache 2.0, 상업 이용 가능), 목소리 sohee, 한 번에 이어 읽게 한 뒤 숫자마다 잘라 크기를 맞춤.
+
+### Freesound 녹음(2026-12-28)
+모두 CC0 1.0 — 녹음마다 `https://freesound.org/s/번호/` 쪽의 사용권 표시를 직접 확인함. 파일은 그 쪽의 미리듣기 mp3(hq)를 `freesound/번호.mp3` 로 받아 씀. AI 로 만들었다고 적힌 녹음은 쓰지 않음.
+
+| 번호 | 제목 | 올린 사람 | 쓰는 효과음 |
+| --- | --- | --- | --- |
+| 18623 | money count.aif | Walter_Odington | tax |
+| 22440 | Single Heartbeat Clean HQ_BeatSmith.wav | Lunardrive | heart |
+| 51751 | UFO Sweep 01.wav | erkanozan | beam |
+| 83482 | ufo landing.wav | mlestn1 | beam |
+| 146932 | Wind Gust | crashoverride6 | wind |
+| 182571 | Short Crowd Cheer.flac | qubodup | half, home, jackpot, landmark, olympics, win |
+| 209578 | Cash Register Purchase | Zott820 | buy, home, refund, salary |
+| 222521 | Cracking Earthquake (cracking soil, cracking stone) | uagadugu | fall |
+| 244583 | A320 tritone chime.wav | nachosose | boarding |
+| 244982 | Wing Flap (Flag Flapping) 5a | ani_music | flag |
+| 265003 | two knocks.wav | sethlind | knock |
+| 334969 | Many Coins Dumped on a Wooden Surface.mp3 | dominictreis | coin-big, jackpot, refund |
+| 361346 | slot machine payout.wav | jack126guy | jackpot, step2 |
+| 361557 | applause006.mp3 | tec_studio | win |
+| 362624 | Stamp | kermite607 | buy |
+| 395378 | MachinePowerOff.flac | Skylar1146 | zap |
+| 397355 | Tada Fanfare A | plasterbrain | crown |
+| 442944 | Ocean Wave | qubodup | waves |
+| 462095 | Sparkling Star 01.wav | LilMati | cure |
+| 470710 | traditional stamp.wav | I.fekry | stamp, tax |
+| 486140 | taiko.wav | Anuj_Shrestha1 | attack, half, omen, thud |
+| 507466 | Clean fast Swoosh.aiff | Danjocross | flag, miss |
+| 513694 | impact-stone-heavy.wav | kasparsj | landmark, slam, thud |
+| 538422 | Referee whistle sound.wav | Rosa-Orenes256 | olympics, whistle |
+| 539823 | Bubbles 001.wav | ristooooo1 | germ |
+| 559529 | Cinematic Boom | Rizzard | landmark, slam |
+| 567249 | Bricks/Stones/Rocks/Gravel Falling | iwanPlays | fall |
+| 588198 | Fireworks - Pop Pop Crackle | el_boss | firework, olympics, win |
+| 619007 | crowd `oh - - disappointed.mp3 | mrrap4food | bankrupt, lose, sweep |
+| 668355 | single-tick.wav | DeltaCode | count |
+| 683179 | Fireball | NearTheAtmoshphere | hot |
+| 703247 | Big falling debris (crash) | xkeril | bankrupt, landmark, slam |
+| 707864 | Hammer on Wood | L.i.Z.e.L.l.E_+ | build |
+| 719636 | Fast whoosh, bamboo swoosh through air, version 1 | zapsplat.com | attack, catch |
+| 805169 | Jet Flyby 02 | mrspivey | plane |
+| 842173 | Coins Fall on Table Free | AardsReal | catch, coin-big, step |
+| 873133 | Light Metal Deadbolt Lock Unlock | loganzsound | unlock |
+| 877978 | Whoosh Fast Pass-By | Qvantor | whoosh |
+| 878614 | Gem Sparkle | Qvantor | crown, landmark, unlock |
+| 879808 | Service Bell Ding | Qvantor | free, myturn |
+
+효과음은 모두 휴대폰 스피커에서 같은 크기로 들리게 구움(`sound.py` 의 `even`). 크고 작음은 `js/sound.js` 의 `SFX` 표에서만 정함.

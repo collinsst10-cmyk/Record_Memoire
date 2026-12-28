@@ -75,9 +75,9 @@
       const v = view[k]; if (!v || v.rank === n) return; const was = v.rank, e = q(k, ".hp__r"); v.rank = n; e.hidden = !n; if (!n) return;
       e.className = `hp__r is-${n}`; e.innerHTML = `<img src="${A.rank(n)}" alt=""><b>${n}</b>`; e.firstChild.onerror = (x) => { x.target.outerHTML = medal(n); }; if (quiet || !was || calm()) return;
       if (n > was) return flash(e, "is-fall", 420);
-      if (n === 1) { flash(e, "is-crown", 1100); flash(at(k), "is-top", 1300); pop(k, "1위 탈환", "is-first", 1900); sound = "gold"; first = first || { seat: k, from: was, to: n }; } else { flash(e, "is-rise", 620); pop(k, "순위 상승", "is-rank"); sound = sound || "good"; }
+      if (n === 1) { flash(e, "is-crown", 1100); flash(at(k), "is-top", 1300); pop(k, "1위 탈환", "is-first", 1900); sound = "crown"; first = first || { seat: k, from: was, to: n }; } else { flash(e, "is-rise", 620); pop(k, "순위 상승", "is-rank"); sound = sound || "rise"; }
     });
-    if (sound) CM.sound.play(sound, sound === "gold" ? .5 : .3, 1.15);
+    if (sound) CM.sound.play(sound, sound === "crown" ? .55 : .4);
     if (first) root.dispatchEvent(new CustomEvent("cm:rank", { detail: first })); // 1위가 바뀜 — 현황판 밖의 연출이 받아 씀(팀전은 한 번만)
   }
 
