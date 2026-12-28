@@ -159,7 +159,7 @@
   const nope = () => play("nope", .45), knock = () => play("knock", .45); // 화면에만 뜨고 소리가 없던 일들
   let ufoAt = 0; const later = (ms, f) => setTimeout(f, ms);
   const ADD = {
-    aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5), toomany: () => play("whistle", .55), checkout: () => play("free", .5),
+    aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5), toomany: () => play("whistle", .55), checkout: () => play("free", .5), cut: () => play("free", .35),
     fall: (e) => later(260, () => { if (e.id !== "alien-invasion") play("quake", .5); else if (Date.now() - ufoAt > 4000) play("ufo", .5); ufoAt = Date.now(); }), // 칸으로 다가간 뒤: 땅이 흔들림 · 비행접시가 나타남(여러 칸이면 처음 한 번) ticket: () => play("boarding", .5), friend: () => play("good", .4), visit: () => play("rise", .3), kept: () => play("card", .4),
     short: nope, poor: nope, nofare: nope, nocity: nope, nocard: nope, fizzle: nope, nobet: nope, stay: nope, auto: nope, nohelp: nope, aidask: knock, coverask: knock,
   };
