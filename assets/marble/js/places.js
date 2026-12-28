@@ -8,13 +8,13 @@
   const BRAND_SAFE = false;
   // 색 그룹 = 컬러 독점 단위 · 구성과 색은 확정(2026-12-26 지시서 3절), 색은 읽기 쉽게 미세 조정 가능
   // 색은 서로 확실히 구분되게(사용자 2026-12-26 「색을 확실히 구분하자」): 도시 여덟 색은 색상 고리에서 멀리 떨어진 값, ink = 그 위 글자색(없으면 흰색), deep = 소유권 카드처럼 남색과 섞는 자리(노랑은 섞으면 풀색이 됨)
-  // 관광지는 도시 색을 쓰지 않음: 판 위에서는 남색 띠 + 금색 글자(scene.js 의 sight), 아래 색은 창 · 목록에서만
+  // 관광지 두 묶음은 칸 전체 · 창 · 목록이 모두 아래 두 색(사용자 2026-12-28 「관광지 부분들 색이 2개 잖아. 그거 확실히 구분되게 해줘」): 자연 = 밝은 민트, 테마 = 짙은 보라. 바닥 그림(scripts/marble/sightart.py)의 색과 같이 고칠 것
   const GROUPS = {
     a1: { name: "갈색", color: "#7B4526" }, a2: { name: "하늘색", color: "#35BDF2", ink: "#0B2447" },
     b1: { name: "분홍색", color: "#F2559F" }, b2: { name: "주황색", color: "#FF7A12" },
     c1: { name: "빨간색", color: "#D91E2E" }, c2: { name: "노란색", color: "#FFD91A", ink: "#3A2B00", deep: "#E08A00" },
     d1: { name: "초록색", color: "#12994A" }, d2: { name: "파란색", color: "#2340D0" },
-    nature: { name: "자연 관광지", color: "#0C6F78" }, premium: { name: "프리미엄 관광지", color: "#5B3A99" },
+    nature: { name: "자연 관광지", color: "#2FD6B8", ink: "#06302B", deep: "#0E8F7E" }, premium: { name: "프리미엄 관광지", color: "#6F2BD0" },
   };
   const city = (group, name, en, mark) => ({ type: "city", group, name, en, mark });
   const PLACES = {
