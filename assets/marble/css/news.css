@@ -1,0 +1,8 @@
+/* CREW MARBLE — 업데이트 소식 창(js/news.js). 판 · 단추 재질은 front.css 의 .set 그대로 */
+.hm__f { display: flex; justify-content: center; gap: 10px; } button.hm__b { border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.set.nw::after { content: none; } .set.nw { width: min(30em, 100%); grid-template-rows: auto minmax(0, 1fr) auto; }
+.nw__l { overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: .9em; text-align: left; outline: 0; }
+.nw h3 { margin: 0 0 .3em; font-size: .9em; font-weight: 600; color: var(--gd-1); }
+.nw ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .42em; }
+.nw li { position: relative; padding-left: .95em; line-height: 1.4; color: var(--nv-ink); word-break: keep-all; } .nw li::before { content: ""; position: absolute; left: .1em; top: .55em; width: .34em; height: .34em; border-radius: 50%; background: var(--gd-2); }
+@media (max-height: 520px) { .set.nw { padding-block: .8em .9em; } .nw__l { gap: .6em; } .nw ul { gap: .3em; } }

@@ -19,6 +19,7 @@
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
 | `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 경기 기록 |
+| `news.js` (`css/news.css`) | 업데이트 소식. **게임을 고친 PR 은 `LIST` 맨 위에 한두 줄 추가**하고 `index.html` 의 `news.js?v=` 를 올림(적는 법은 파일 머리, 시험 `node scripts/test-marble-news.js`) |
 | `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
@@ -54,6 +55,7 @@
 - **낱말 그림**: `words/*.webp`(사용자 제작, 자르기 `scripts/marble/wordfile.py`)는 `assets.js` 의 WORDS 에 적고 `CM.assets.word(이름, 글)` 또는 `CM.pop.shout(금액, { word: 이름 })` 로 씀. 금액은 늘 코드 글자.
 - **월급 · 카드 이동**: 월급은 START 에서 원화 뭉치가 솟아 현황판으로(`js/wage.js`), 카드로 옮길 때는 말이 판을 직접 달려감(`scene.run`) — 건너뛰지 말 것. START 를 밟는 순간 월급이 시작되고 말은 계속 감(app.js `payday`).
 - **레벨 업 장면**: `js/levelup.js` · `css/levelup.css`(내 레벨 업만, 다른 사람은 현황판만 빛남). 같은 때 풀린 건물은 app.js 가 다음 기록(`unlock`)을 미리 찾아 함께 보여 줌. 레벨이 오를수록 `is-t2 · t3 · t4` 로 화려해짐. 글자 그림 `words/levelup.webp` 는 사용자 제작(`scripts/marble/wordfile.py`), 숫자 `lv-1~4.webp` 는 `wordart.py`.
+- **자리 색 옷**: 게임 안의 캐릭터(말 · 얼굴 · joy · sad)는 `characters/{id}/seat/{그림}-{자리}.webp`. 원본 그림을 바꾸면 `python scripts/marble/seatart.py` 로 다시 구움(원본의 겉옷 색만 바꿈)
 - **바꿔 끼우는 그림**: 포즈 `characters/{id}/joy|sad.webp`, 큰 글자 `words/{logo|mono|broke|win|alert}.webp` 를 넣고 `assets.js` 의 `POSES` · `WORDS` 에 이름을 적음. 지금은 모두 들어 있고, 이름을 빼면 full.webp · 글꼴로 돌아감.
 - **말이 서는 자리**: `scene.js` 의 `rest`(혼자 = 바닥 가운데, 건물 앞, 여럿이면 나눔) · `settle`(비켜서기). 크기 · 발끝은 `assets.js` 의 `PAWN_SPAN` · `PAWN_ANCHOR`.
 - **손맛 층**: `css/feel.css` · `js/feel.js` — 단추 눌림 · 물결 · 딸깍, 창 열고 닫힘. app.js 를 고치지 않고 밖에서 지켜보며 얹음(새 단추는 `.bt` · `.roll` · `.ib` 를 쓰면 저절로 적용).
