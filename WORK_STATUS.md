@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포 (PR #356, 사용자 2026-12-28 「배포해」) | claude/project-thread-htw9j8 | **v8.0.24** 여행계획 휴대폰 전체 점검: `trip-mobile.css` 맨 아래 「2026-12-28 휴대폰 전체 점검」 · `views/honeymoon.js` · `views/food.js` | 7fe24fa | 버전 줄만 | handoff/HANDOFF_FROM_CLAUDE_20261228_trips-phone.md |
 | Claude | 병합 · 배포 (PR #357, 사용자 2026-12-28 「크류마블 배포해」) | claude/marble-four-cash-1798437192 | **v8.0.23** CREW MARBLE 3 · 4명 경기 돈 늘리기: 시작 3,000 · 월급 800~1,000 · 큰 건물 통행료(`economy.js` 의 `startCash · salary · toll`), 1:1 그대로 | 7fe24fa | 실제 4명 확인 전 | docs/marble/RULES.md 「자동 대전 12」 |
 | Claude | 병합 · 배포 (PR #355, 사용자 2026-12-28 「역전 수정은 다 되면 바로 배포」) | claude/marble-fair-late-1798435839 | **v8.0.22** CREW MARBLE 「역전 찬스」 없애고 모두에게 같은 「후반전」(`economy.js` 의 `late`) · 1:1 통행료 배율 | 007e0d9 | 실제 두 휴대폰 확인 전 | handoff/HANDOFF_FROM_CLAUDE_20261228_marble-tension.md |
 | Claude | 병합 · 배포 (PR #354, 사용자 2026-12-28 「348, 353, 354 배포」) | claude/project-thread-tn3hzi | **v8.0.21** 게임 발열 줄이기: CREW MARBLE 은 4초 조작이 없으면 초당 8번만 그림(`scene.js` 의 amb · resting — 바탕 장식은 now 대신 amb), 캐피탈은 새 `capital-calm.js/.css`(반짝임 가끔 · 그래픽 낮음) · 방어막 초당 30번 | b12c408 | `scene.js` · 버전 줄 (#348 · #353 과 겹칠 수 있음) | 아이폰 온도 확인은 준호 |
