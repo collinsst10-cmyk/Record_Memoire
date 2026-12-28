@@ -602,6 +602,7 @@
     const snd0 = JJ.capitalSound && JJ.capitalSound.on();
     const bgm = !!(JJ.capitalSound && JJ.capitalSound.bgm && JJ.capitalSound.bgm.on());
     const arm = S.resignArm && Date.now() - S.resignArm < 3000;
+    const lowG = !!(JJ.capitalCalm && JJ.capitalCalm.low());
     return `<div class="cap-menu${S.menu ? " is-open" : ""}">
       ${voiceOn && !S.menu && JJ.capitalVoice ? `<span class="cap-menu__live">${JJ.capitalVoice.html()}</span>` : ""}
       ${S.solo ? (ended ? "" : hintBtn(g)) : S.demo ? demoBar() : net().mode() === "emu" ? `<span class="cap-top__emu">연습 · ${esc(nameOf(g, g.me))}</span>` : ""}
@@ -610,6 +611,7 @@
         <button class="cap-menu__it" type="button" role="menuitem" data-close-play><span class="cap-menu__ic">←</span>나가기<small>대기 화면</small></button>
         <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-music aria-checked="${bgm}"><span class="cap-menu__ic">${MUSIC}</span>배경음악<i class="cap-menu__sw${bgm ? " is-on" : ""}"></i></button>
         <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-sound aria-checked="${snd0 ? "true" : "false"}"><span class="cap-menu__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></span>효과음<i class="cap-menu__sw${snd0 ? " is-on" : ""}"></i></button>
+        <button class="cap-menu__it" type="button" role="menuitemcheckbox" data-lowgfx aria-checked="${lowG}"><span class="cap-menu__ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg></span>그래픽 낮음<i class="cap-menu__sw${lowG ? " is-on" : ""}"></i></button>
         ${S.solo ? "" : `<div class="cap-menu__voice">${JJ.capitalVoice ? JJ.capitalVoice.bar("menu") : ""}</div>`}
         ${connHtml(g)}
         ${ended ? "" : `<button class="cap-menu__it cap-menu__it--resign${arm ? " is-armed" : ""}" type="button" role="menuitem" data-resign><span class="cap-menu__ic">⚑</span>${arm ? "한 번 더 누르면 기권" : "기권"}</button>`}
@@ -1641,6 +1643,7 @@
     if (!g.economy) S.tone=null;
     else if (S.tone==null || (S.stageQ==null && !S.stageNode)) S.tone=g.economy.stage;
     S.layer.dataset.tone=S.tone==null ? "" : String(S.tone);
+    if (JJ.capitalCalm) JJ.capitalCalm.run(S.layer, `${g.id}:${g.phase}:${g.turn ? g.turn.seat : ""}`);   // 반짝임은 가끔만(발열)
     if (g.economy && JJ.capitalAura) JJ.capitalAura.run(S.layer);
     if (g.economy && JJ.capitalFx) JJ.capitalFx.ambient(S.layer);
     S.layer.classList.toggle("is-aim", !!S.aim);
@@ -2170,7 +2173,7 @@
       const f = e.target.closest(".cap-field [data-card]");
       if (f) { aimTap(Number(f.dataset.card), f.closest(".cap-mine") ? "mine" : "opp"); return; }
       if (e.target.closest("[data-hand], [data-end], [data-demo-as], [data-demo-reset]")) aimCancel(true);
-      else if (!e.target.closest(".cap-stat, .cap-bank, [data-hist], [data-hist-all], [data-music], [data-sound], [data-resign], [data-close-play]")) return;
+      else if (!e.target.closest(".cap-stat, .cap-bank, [data-hist], [data-hist-all], [data-music], [data-sound], [data-lowgfx], [data-resign], [data-close-play]")) return;
     }
     // 기록함(작은 카드 · ⋯ 어디든) → 큰 카드 보기
     const hb = S && e.target.closest(".cap-histbox");
@@ -2209,6 +2212,7 @@
     if (t.matches("[data-pick-cancel]")) { cancelPick(t); return; }
     if (t.matches("[data-takeback]")) return op("hello", {}, t);
     if (t.matches("[data-music]")) { openTunes(); return; }
+    if (t.matches("[data-lowgfx]")) { if (JJ.capitalCalm) JJ.capitalCalm.set(!JJ.capitalCalm.low()); snd("pick"); draw(); return; }
     if (t.matches("[data-sound]")) { if (JJ.capitalSound) JJ.capitalSound.toggle(); draw(); return; }
     if (t.matches("[data-resign]")) {
       if (S.resignArm && Date.now() - S.resignArm < 3000) { S.resignArm = 0; S.menu = false; send({ t: "resign" }, t); }
