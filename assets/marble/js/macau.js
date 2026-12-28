@@ -19,7 +19,7 @@
   const text = (big, sub) => `<strong>${big}</strong><span>${sub}</span>`;
 
   const TIER = ["가볍게", "세게", "하이롤러"], tier = (b) => { const k = E.macau.stake.findIndex((v) => b <= v); return k < 0 ? 2 : k; }, SIZE = [.6, 1, 1.5];
-  const chips = (q, cash) => `<div class="mc__s" role="group" aria-label="판돈">${(q.bets || [q.bet]).map((b) => `<button data-bet="${b}" class="s${tier(b)}" aria-pressed="${b === q.bet}"><i>${b === cash ? "올인" : TIER[tier(b)]}</i><b>${M(b)}</b></button>`).join("")}</div>`;
+  const chips = (q, cash) => `<div class="mc__s" role="group" aria-label="판돈">${(q.bets || [q.bet]).map((b) => `<button data-bet="${b}" class="s${tier(b)}" aria-pressed="${b === q.bet}"><i>${b === cash && E.macau.allIn !== false ? "올인" : TIER[tier(b)]}</i><b>${M(b)}</b></button>`).join("")}</div>`;
   // q: { bet 건 돈, step 맞힌 횟수, win 지금 멈추면 받을 돈 } · on = 고를 수 있음 · cash 가진 돈 · who 구경할 때 하는 사람 이름
   function html(q, on, head, cash, who) {
     const mult = E.macau.mult, now = q.step ? q.bet * mult[q.step - 1] : q.bet;
@@ -36,7 +36,7 @@
   const first = (b) => text("홀이냐, 짝이냐", `맞힐 확률 <b>${odds(0)}</b> · 맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${M(b)} 잃음`);
   function ask(s, q, open) {
     next = false; run++; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
-    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 ${M(q.win)} 전부 잃음`) : first(now), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now)]);
+    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 0원(건 돈 ${M(q.bet)} 잃음)`) : first(now), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now)]);
     if (q.step) $(".mc").dataset.dare = "ask"; // 도전을 누르면 홀 · 짝이 켜짐(바로 홀 · 짝을 눌러도 도전)
     if (!q.step) ask.pick = (b) => { bet = b; const a = $(".mc"); $(".mc__m").innerHTML = first(b); a.querySelectorAll("[data-bet]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.bet === b)); a.querySelectorAll(".mc__l li:not(.is-lock) b").forEach((x, i) => { x.textContent = M(b * (i ? E.macau.mult[i - 1] : 1)); }); $(".mc__p b").textContent = M(b); a.dataset.bet = tier(b); FX.mount(a, `${s.id}:${s.lap || 0}:${b}:${s.turn}`, 0, SIZE[tier(b)]); }; $(".mc").dataset.bet = tier(now);
   }
@@ -99,7 +99,7 @@
     if (id !== run) return; FX.stop(); dice.forEach((d, i) => { d.style.cssText = face(v[i] - 1); }); a.classList.remove("is-roll", "is-hold", "is-peek"); if (q) { q.classList.add(e.ok ? "is-win" : "is-lose"); if (navigator.vibrate) navigator.vibrate(e.ok ? [30, 40, 60] : 90); jolt(a, 8); } FX.shine(); // 넘기거나 화면이 느려도 끝 모습은 같음
     $(".mc__p").innerHTML = `<small>${v[0]} + ${v[1]} =</small><b>${sum}</b><em>${WORD[e.lit]}</em>`; $(".mc__p").classList.add("is-sum"); layer.querySelectorAll(".mc__k")[e.lit].classList.add("is-lit"); await o.sleep(q ? 480 : 520); if (q) q.classList.add("is-gone");
     if (id !== run) return; const top = e.ok && e.step === mult.length, last = top || (e.ok && e.step === e.max); a.classList.add(e.ok ? "is-ok" : "is-no"); if (e.ok) boom(a, e.step, mult[e.step - 1], e.win, k, o.snd); else { o.snd("bad", .55); FX.sweep(k); }
-    $(".mc__m").innerHTML = e.ok ? text(top ? "잭팟!" : `${WORD[e.lit]}! 맞혔어요`, `<b>${M(e.win)}</b>${last ? "을 받아요" : "이 됐어요"}`) : text(`${v[0]} + ${v[1]} = ${sum}, ${WORD[e.lit]}`, `<b class="no">−${M(e.step > 1 ? e.lost * mult[e.step - 2] : e.lost)}</b>`);
+    $(".mc__m").innerHTML = e.ok ? text(top ? "잭팟!" : `${WORD[e.lit]}! 맞혔어요`, `<b>${M(e.win)}</b>${last ? "을 받아요" : "이 됐어요"}`) : text(`${v[0]} + ${v[1]} = ${sum}, ${WORD[e.lit]}`, `건 돈 <b class="no">−${M(e.lost)}</b>`);
     if (e.ok) layer.querySelectorAll(".mc__l li").forEach((li, i) => { if (!li.classList.contains("is-lock")) li.className = `t${i} ` + (i < e.step ? "is-done" : i === e.step ? "is-at is-new" : ""); });
     await o.sleep(400); await Promise.race([tap(a), o.sleep((e.ok ? LAST[e.step] : 1100) - 400)]); if (id === run && e.ok && !last && o.mine) next = true; else if (id === run) await close();
   }

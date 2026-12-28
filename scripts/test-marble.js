@@ -188,18 +188,31 @@ ok("초반(누군가 두 바퀴를 마치기 전)에는 JACKPOT 카드가 안 �
   A.equal(a.log.filter((e) => e.k === "chance").pop().id, "travel-grant"); A.ok(a.deck.draw.includes("jackpot")); A.equal(sorted(a.deck), "jackpot,travel-grant");
   const only = game(); only.deck = { draw: ["jackpot"], used: [] }; A.equal(at(only, "chance").log.filter((e) => e.k === "nocard").length, 1);
   const late = game(); late.players[1].laps = 2; late.deck = { draw: ["jackpot"], used: [] }; A.equal(at(late, "chance").log.filter((e) => e.k === "chance").pop().id, "jackpot");
-  const hit = { rnd: () => .1, now: NOW }, c = at(game(), "casino"); A.deepEqual(c.pend.bets, [300, 500]); A.equal(c.pend.max, 2); const one = G.apply(c, 0, { k: "casino", pick: 0, bet: 500 }, hit); A.equal(one.pend.max, 2);
+  const hit = { rnd: () => .1, now: NOW }, c = at(game(), "casino"); A.deepEqual(c.pend.bets, [200, 500]); A.equal(c.pend.max, 2); const one = G.apply(c, 0, { k: "casino", pick: 0, bet: 500 }, hit); A.equal(one.pend.max, 2);
   const two = G.apply(one, 0, { k: "casino", pick: 0 }, hit); A.equal(two.pend, null); A.equal(two.players[0].cash, E.pair.startCash - 500 + 2000); A.equal(two.turn, 1);
+});
+ok("마카오: 몇 번째 도전에서 틀려도 빠져나가는 돈은 처음 건 돈뿐", () => {
+  for (let lose = 0; lose < 3; lose++) { let s = game(); s.players[0].cash = 5000; s.players[0].laps = 3; s = at(s, "casino"); const go1 = (r, bet) => { s = G.apply(s, 0, { k: "casino", pick: 0, bet }, { rnd: () => r, now: NOW }); }; for (let k = 0; k <= lose; k++) go1(k < lose ? .01 : .99, k ? undefined : 1000); A.equal(s.pend, null); A.equal(s.players[0].cash, 4000); A.equal(s.players[1].cash, E.pair.startCash); }
+});
+ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 25% 의 확률로 현금 15%(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
+  const roll = (s, r) => { let k = 0; const q = [.9, .2, r]; return G.apply(s, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); };
+  const set = (cash, n, opt) => { const s = game(n || 2, opt); const to = roll(JSON.parse(JSON.stringify(s)), .99).players[0].pos; s.players.forEach((p, k) => { if (k) { p.pos = to; p.cash = cash[k - 1]; } }); s.players[0].cash = 1000; return s; };
+  const got = (s) => s.log.filter((e) => e.k === "catch"), hit = (s, r) => got(roll(s, r))[0], sum = (s) => s.players.reduce((a, p) => a + p.cash, 0) + s.pot;
+  let s = set([2000]), z = roll(s, .1), e = got(z)[0]; if (!e) throw Error("주사위 순서"); A.deepEqual([e.p, e.to, e.ok, e.amt], [0, 1, true, 300]); A.equal(z.players[1].cash, 1700); A.equal(z.players[0].cash, 1300);
+  e = hit(set([2000]), .3); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
+  s = set([2000]); s.players[1].pos -= 1; A.equal(hit(s, .1), undefined); s = set([2000]); s.players[1].alive = false; A.equal(hit(s, .1), undefined);
+  s = set([2000]); const d = s.players[1].pos; s.players[0].pos = (40 - d) % 40; s.players[1].pos = 0; A.equal(hit(s, .1), undefined);
+  s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
 });
 ok("마카오: 배수가 클수록 맞힐 확률이 낮아짐(50 · 40 · 30%), 예전 규칙 버전은 숫자 하나", () => {
   A.deepEqual([0, 1, 2].map(G.odds), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
   const a = hit(p, .45); A.equal(a.pend.step, 1); A.equal(hit(a, .45).pend, null); const b = hit(a, .35); A.equal(b.pend.step, 2); A.equal(hit(b, .35).log.pop().k !== "prize", true); A.ok(hit(b, .25).log.some((e) => e.k === "prize"));
   const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map(G.odds), [.5, .5, .5]); E.macau.chance = keep;
 });
-ok("후반(누군가 세 바퀴를 마친 뒤): 누구나 똑같이 남은 황금카드부터 · 마카오는 올인까지, 뒤진 사람만 받는 것은 없음", () => {
+ok("후반(누군가 세 바퀴를 마친 뒤): 누구나 똑같이 남은 황금카드부터, 뒤진 사람만 받는 것은 없음", () => {
   const go2 = (cash, laps, draw) => { const s = game(); s.players[0].cash = cash; s.players[1].cash = 1000; s.players[0].laps = laps; s.deck = { draw, used: ["jackpot"] }; return at(s, "chance").log.filter((e) => e.k === "chance").pop().id; }, D = () => ["travel-grant", "travel-grant", "global-investment"];
   [200, 9000].forEach((c) => { for (let k = 0; k < 3; k++) A.equal(go2(c, 3, D()), "global-investment"); A.equal(go2(c, 3, ["travel-grant"]), "travel-grant"); });
-  const bets = (cash, laps) => { const s = game(); s.players[0].cash = cash; s.players[1].laps = laps; return at(s, "casino").pend; }; A.deepEqual(bets(9000, 3).bets, [300, 1000, 9000]); A.deepEqual(bets(9000, 2).bets, [300, 1000, 3000]); A.deepEqual(bets(150, 3).bets, [150]); A.equal(bets(99, 3), null);
+  const bets = (cash, laps) => { const s = game(); s.players[0].cash = cash; s.players[1].laps = laps; return at(s, "casino").pend; }; [2, 3].forEach((l) => A.deepEqual(bets(9000, l).bets, [200, 500, 1000])); A.deepEqual(bets(700, 3).bets, [200, 500]); A.deepEqual(bets(200, 3).bets, [200]); A.equal(bets(199, 3), null);
   const s = game(), i = B.at.paris; s.players[0].cash = 0; s.players[1].cash = 9000; put(s, 0, "paris", 1); const v = G.toll(s, i); s.players[1].laps = 5; A.equal(G.toll(s, i), v);
 });
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
