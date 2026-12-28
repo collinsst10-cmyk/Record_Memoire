@@ -17,8 +17,8 @@
   }
   if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
   const CM = root.CM, esc = CM.cards.esc;
-  // 주제마다 게임에 이미 있는 그림 하나(제목으로 찾으므로 제목을 바꾸면 여기도)
-  const ART = { "이기는 법": "characters/architect/joy.webp", "주사위": "ui/dice-button.webp", "땅과 건물": "buildings/cut-grand-hotel-0.webp", "특별한 칸": "corners/start/mini.webp", "따라잡기": "effects/cash-stack.webp", "후반전": "chance/back-gold/art.webp" };
+  // 주제마다 그림 하나(캡컷 guide-v1.png 한 벌, 주사위는 던지기 단추 그림. 제목으로 찾으므로 제목을 바꾸면 여기도)
+  const ART = { "이기는 법": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
   function show(open) {
     const all = text(CM.economy, CM.money); let at = 0;
     open(`<article class="set gd" data-gfx-on><h2>게임 방법</h2><nav class="gd__t" role="tablist">${all.map(([h], k) => `<button role="tab" data-at="${k}">${esc(h)}</button>`).join("")}</nav><div class="gd__b"></div><div class="two"><button class="bt" data-x>닫기</button><button class="bt bt--go" id="gNext">다음</button></div></article>`, "is-info");
