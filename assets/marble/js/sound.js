@@ -9,7 +9,7 @@
  */
 (function (root) {
   "use strict";
-  const CM = root.CM, DIR = "audio/", V = "?v=2", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
+  const CM = root.CM, DIR = "audio/", V = "?v=3", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
   // 이름 → [파일(여럿이면 번갈아), 크기]. 파일은 모두 같은 크기로 들리게 구워져 있어(sound.py 의 even) 크고 작음은 여기서만 정함
   //   dice · build · landmark · drop · pop 은 예전 소리 그대로(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28) — 다시 굽지 말고, 높이 흔들기(VARY) · 울림(ROOM) · 좌우(PLAIN)도 걸지 않음
   //   단추 < 말 · 차례 < 카드 · 동전 · 알림 < 구매 · 건설 · 월급 < 부딪힘 · 공격 < 독점 · 랜드마크 · 잭팟 < 승리
@@ -19,7 +19,7 @@
     coin: [["coin-1", "coin-2"], 1.25], coinBig: ["coin-big", 1.4], pay: ["pay", 1.15], payBig: ["pay-big", 1.15], salary: ["salary", 1.4], tax: ["tax", 1.3], refund: ["refund", 1.3],
     buy: ["buy", 1.15], build: ["build", .9], landmark: ["landmark", .92], drop: ["drop", .67], pop: ["pop", .59], fall: ["fall", 1.4], mono: ["mono", 1.7], thud: ["thud", 1.4], slam: ["slam", 1.7], stamp: ["stamp", 1.2], home: ["home", 1.4],
     card: [["card-1", "card-2"], 1], flip: ["flip", .8], shuffle: ["shuffle", .85], good: ["good", 1.2], bad: ["bad", 1.4], gold: ["gold", 1.5], attack: ["attack", 1.5], guard: ["guard", 1.4], cure: ["cure", 1.3], flag: ["flag", 1.2],
-    omen: ["omen", 1.4], zap: ["zap", 1.5], wind: ["wind", 1.6], germ: ["germ", 1.5], beam: ["beam", 1.3],
+    omen: ["omen", 1.4], zap: ["zap", 1.5], wind: ["wind", 1.6], germ: ["germ", 1.5], beam: ["beam", 1.3], quake: ["quake", 1.4], ufo: ["ufo", 1.1], ufoOff: ["ufo-off", 1.1],
     nope: ["nope", 1], knock: ["knock", 1.1], rise: ["rise", 1], free: ["free", 1.2], unlock: ["unlock", 1.3], boarding: ["boarding", 1.2], whistle: ["whistle", 1],
     levelup: ["levelup", 1.5], crown: ["crown", 1.4], catch: ["catch", 1.5], miss: ["miss", 1.2], half: ["half", 1.7], hot: ["hot", 1.4], alert: ["alert", 2],
     plane: ["plane", 1.4], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
@@ -28,16 +28,16 @@
     win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
   const VARY = { press: .03, release: .03, tap: .03, tick: .03, hop: .035, arrive: .04, coin: .06, coinBig: .03, pay: .04, card: .05, flip: .04, thud: .04, firework: .1, stamp: .04, count: 0 }; // 높이를 ±이만큼 — 기계처럼 똑같이 되풀이되지 않게
-  const ROOM = { slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
+  const ROOM = { slam: .3, thud: .16, half: .26, chase: .24, allin: .18, mono: .2, olympics: .2, jackpot: .18, crown: .18, gold: .2, fall: .24, firework: .3, levelup: .16, attack: .2, omen: .28, quake: .2, bankrupt: .24, win: .2, lose: .22, catchTop: .16, hot: .18, guard: .18, stamp: .1 }; // 울림으로 보내는 몫(나머지는 울림 없음)
   const PLAIN = { dice: 1, build: 1, landmark: 1, drop: 1, pop: 1 }; // 예전 소리 그대로 가운데에서
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
   const NEXT = { tour: "compete", compete: "final" }; // 다음에 쓸 곡을 미리 받아 둠
   const VOICE = ["start", "levelup", "landmark", "gold", "alert", "final", "over", "win", "lose", "tie"], NUM = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => "num-" + n); // num-2~12 = 주사위 합(「일곱!」)
 
-  // 진행자(사용자 「더블이면 더블! 이런 소리도 넣고 싶긴한데」 2026-12-28): 큰 순간을 한마디로 외침. 이름 → [큰 말이면 1, 몇 ms 뒤에]. 녹음 파일(voice/cry-이름.mp3)이 생긴 이름을 CRIES 에 적으면 그때부터 받아서 틀고 설정에 줄이 생김(비어 있으면 아무 일 없음)
-  //   큰 말은 하던 말을 끊고 바로, 작은 말은 앞말이 끝나고 REST 뒤에만. 같은 말은 SAME 안에 다시 하지 않음 → 더블이 이어져도 시끄럽지 않게. 대사 목록과 한 판에 나오는 횟수는 docs/marble/SOUND.md
-  const CRIES = [], CRY = { double: [0, 0], landmark: [1, 700], mono: [1, 500], chase: [1, 500], half: [1, 300], allin: [1, 200], jackpot: [1, 300], bankrupt: [1, 600], win: [1, 1200], catch: [0, 250], top: [0, 200], last: [1, 300], begin: [1, 300] }, REST = 3000, SAME = 12000;
+  // 진행자(사용자 「더블이면 더블! 이런 소리도 넣고 싶긴한데」 2026-12-28): 큰 순간을 한마디로 외침. 이름 → [큰 말이면 1, 몇 ms 뒤에, 되풀이해도 되면 1]. 녹음 파일(voice/cry-이름.mp3)이 생긴 이름을 CRIES 에 적으면 그때부터 받아서 틀고 설정에 줄이 생김(비어 있으면 아무 일 없음)
+  //   큰 말은 하던 말을 끊고 바로, 작은 말은 앞말이 끝나고 REST 뒤에만. 같은 말은 SAME 안에 다시 하지 않음(더블은 나올 때마다). 「더블!」은 주사위 합을 읽은 바로 뒤 — count 가 부름. 대사 목록과 한 판에 나오는 횟수는 docs/marble/SOUND.md
+  const CRIES = ["double"], CRY = { double: [1, 0, 1], landmark: [1, 700], mono: [1, 500], chase: [1, 500], half: [1, 300], allin: [1, 200], jackpot: [1, 300], bankrupt: [1, 600], win: [1, 1200], catch: [0, 250], top: [0, 200], last: [1, 300], begin: [1, 300] }, REST = 3000, SAME = 12000;
 
   /* ---------- 저장값 ---------- */
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -86,7 +86,9 @@
 
   /* ---------- 아나운서: 말이 겹치면 뒤에 온 것만 ---------- */
   let mouth = null;
-  const count = (n) => say("num-" + n, 0, "num"); // 주사위 합 읽기: 아나운서와 따로 켜고 끔
+  // 주사위 합 읽기: 진행자와 따로 켜고 끔. 더블이면 「여덟!」이 끝나자마자 「더블!」(말이 떠나기 전, tempo.js 의 diceBig 안팎)
+  let dbl = false, dblT = 0; const TAIL = .09; // 숫자 끝의 여운은 겹쳐도 됨(초)
+  function count(n) { const d = say("num-" + n, 0, "num") || 0; clearTimeout(dblT); if (dbl) dblT = setTimeout(() => cry("double"), Math.max(0, d - TAIL) * 1000); dbl = false; }
   function say(k, delay = 0, way = "voice") {
     if (!ready() || !vol[way]) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
     const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); if (way === "cry") sfxN.gain.setTargetAtTime(.45, ctx.currentTime + delay, .05);
@@ -95,7 +97,7 @@
   // 진행자 한마디. 말하면 true(그러면 같은 때의 영어 아나운서는 쉼)
   let quietAt = 0, cryT = 0; const saidAt = {};
   function cry(k) {
-    const c = CRY[k], t = Date.now(); if (!c || !CRIES.includes(k) || !vol.cry || !ready() || !buf["voice/cry-" + k]) return false; if (t - (saidAt[k] || 0) < SAME || (!c[0] && t < quietAt + REST)) return false;
+    const c = CRY[k], t = Date.now(); if (!c || !CRIES.includes(k) || !vol.cry || !ready() || !buf["voice/cry-" + k]) return false; if ((!c[2] && t - (saidAt[k] || 0) < SAME) || (!c[0] && t < quietAt + REST)) return false;
     saidAt[k] = t; quietAt = t + c[1] + buf["voice/cry-" + k].duration * 1000; clearTimeout(cryT); const go = () => say("cry-" + k, 0, "cry"); if (c[1]) cryT = setTimeout(go, c[1]); else go(); return true;
   }
 
@@ -155,13 +157,15 @@
     casino: () => ({ good: ["step", .55], gold: ["step2", .6], win: ["jackpot", .75], bad: ["sweep", .6], hit: ["heart", 0, 1] }), bankrupt: () => ({ lose: ["bankrupt", .6] }),
   };
   const nope = () => play("nope", .45), knock = () => play("knock", .45); // 화면에만 뜨고 소리가 없던 일들
+  let ufoAt = 0; const later = (ms, f) => setTimeout(f, ms);
   const ADD = {
-    aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5), toomany: () => play("whistle", .55), checkout: () => play("free", .5), ticket: () => play("boarding", .5), friend: () => play("good", .4), visit: () => play("rise", .3), kept: () => play("card", .4),
+    aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5), toomany: () => play("whistle", .55), checkout: () => play("free", .5),
+    fall: (e) => later(260, () => { if (e.id !== "alien-invasion") play("quake", .5); else if (Date.now() - ufoAt > 4000) play("ufo", .5); ufoAt = Date.now(); }), // 칸으로 다가간 뒤: 땅이 흔들림 · 비행접시가 나타남(여러 칸이면 처음 한 번) ticket: () => play("boarding", .5), friend: () => play("good", .4), visit: () => play("rise", .3), kept: () => play("card", .4),
     short: nope, poor: nope, nofare: nope, nocity: nope, nocard: nope, fizzle: nope, nobet: nope, stay: nope, auto: nope, nohelp: nope, aidask: knock, coverask: knock,
   };
   const SAY = { begin: () => "start", lastround: () => "final", chance: (e) => (gold(e) ? "gold" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "over", level: () => "levelup" };
-  const SHOUT = { begin: () => "begin", again: () => "double", lastround: () => "last", mono: () => "mono", chase: (e) => (e.on ? "chase" : ""), catch: (e) => (e.ok ? "catch" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "bankrupt", gain: (e) => (e.amt >= 3000 ? "jackpot" : ""), casino: (e) => (e.all && e.step === 1 ? "allin" : "") };
-  function event(e) { const c = SHOUT[e.k] && SHOUT[e.k](e), told = !!c && cry(c); swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4 || (e.k === "chase" && e.on) || (e.k === "casino" && e.all)) dipFor(2600); const w = !told && SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
+  const SHOUT = { begin: () => "begin", lastround: () => "last", mono: () => "mono", chase: (e) => (e.on ? "chase" : ""), catch: (e) => (e.ok ? "catch" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "bankrupt", gain: (e) => (e.amt >= 3000 ? "jackpot" : ""), casino: (e) => (e.all && e.step === 1 ? "allin" : "") };
+  function event(e) { if (e.k === "dice") dbl = !!e.dbl; const c = SHOUT[e.k] && SHOUT[e.k](e), told = !!c && cry(c); swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4 || (e.k === "chase" && e.on) || (e.k === "casino" && e.all)) dipFor(2600); const w = !told && SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
   function finish(won, tie) { swap = {}; dipFor(3600); if (!tie && won && cry("win")) return; say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
 
   // 내 차례가 10초 남으면 1초마다 똑, 마지막 3초는 높게(온라인만 시간이 있음)

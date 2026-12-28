@@ -32,7 +32,7 @@
 
 아나운서는 성우가 녹음한 말만 씀. YOUR TURN · DOUBLE · HOT CITY · LANDMARK · GOLDEN CHANCE 는 녹음이 없어서 비워 둠(랜드마크 CONGRATULATIONS, 골든 찬스 POWER UP 으로 대신).
 
-주사위 합 읽기 `voice/num-2~12.mp3`(「둘!」~「열둘!」)는 녹음이 아니라 **AI 로 만든 목소리**(사용자 허락 2026-12-27, 숫자에만). 모델 Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice(Apache 2.0, 상업 이용 가능), 목소리 sohee, 한 번에 이어 읽게 한 뒤 숫자마다 잘라 크기를 맞춤.
+주사위 합 읽기 `voice/num-2~12.mp3`(「둘!」~「열둘!」)와 `voice/cry-double.mp3`(「더블!」)는 녹음이 아니라 **AI 로 만든 목소리**(사용자 허락 2026-12-27 숫자, 2026-12-28 게임 아나운서 목소리 · 더블). 모델 Qwen3-TTS 1.7B CustomVoice(Apache 2.0), 목소리 ryan(힘찬 캐스터), 한 번에 이어 읽게 한 뒤 낱말마다 잘라 크기를 맞춤.
 
 ### Freesound 녹음(2026-12-28)
 모두 CC0 1.0 — 녹음마다 `https://freesound.org/s/번호/` 쪽의 사용권 표시를 직접 확인함. 파일은 그 쪽의 미리듣기 mp3(hq)를 `freesound/번호.mp3` 로 받아 씀. AI 로 만들었다고 적힌 녹음은 쓰지 않음.
@@ -41,12 +41,12 @@
 | --- | --- | --- | --- |
 | 18623 | money count.aif | Walter_Odington | tax |
 | 22440 | Single Heartbeat Clean HQ_BeatSmith.wav | Lunardrive | heart |
-| 51751 | UFO Sweep 01.wav | erkanozan | beam |
+| 51751 | UFO Sweep 01.wav | erkanozan | beam · ufo · ufo-off |
 | 83482 | ufo landing.wav | mlestn1 | beam |
 | 146932 | Wind Gust | crashoverride6 | wind |
 | 182571 | Short Crowd Cheer.flac | qubodup | half, home, jackpot, olympics, win |
 | 209578 | Cash Register Purchase | Zott820 | buy, home, refund, salary |
-| 222521 | Cracking Earthquake (cracking soil, cracking stone) | uagadugu | fall |
+| 222521 | Cracking Earthquake (cracking soil, cracking stone) | uagadugu | fall · quake |
 | 244583 | A320 tritone chime.wav | nachosose | boarding |
 | 244982 | Wing Flap (Flag Flapping) 5a | ani_music | flag |
 | 265003 | two knocks.wav | sethlind | knock |
@@ -65,7 +65,7 @@
 | 538422 | Referee whistle sound.wav | Rosa-Orenes256 | olympics, whistle |
 | 539823 | Bubbles 001.wav | ristooooo1 | germ |
 | 559529 | Cinematic Boom | Rizzard | slam |
-| 567249 | Bricks/Stones/Rocks/Gravel Falling | iwanPlays | fall |
+| 567249 | Bricks/Stones/Rocks/Gravel Falling | iwanPlays | fall · quake |
 | 588198 | Fireworks - Pop Pop Crackle | el_boss | firework, olympics, win |
 | 619007 | crowd `oh - - disappointed.mp3 | mrrap4food | bankrupt, lose, sweep |
 | 668355 | single-tick.wav | DeltaCode | count |
