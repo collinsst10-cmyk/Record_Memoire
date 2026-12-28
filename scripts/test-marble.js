@@ -213,15 +213,40 @@ ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 25% 
   s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
 });
 ok("마카오: 배수가 클수록 맞힐 확률이 낮아짐(50 · 40 · 30%), 예전 규칙 버전은 숫자 하나", () => {
-  A.deepEqual([0, 1, 2].map(G.odds), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
+  A.deepEqual([0, 1, 2].map((k) => G.odds(k)), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
   const a = hit(p, .45); A.equal(a.pend.step, 1); A.equal(hit(a, .45).pend, null); const b = hit(a, .35); A.equal(b.pend.step, 2); A.equal(hit(b, .35).log.pop().k !== "prize", true); A.ok(hit(b, .25).log.some((e) => e.k === "prize"));
-  const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map(G.odds), [.5, .5, .5]); E.macau.chance = keep;
+  const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map((k) => G.odds(k)), [.5, .5, .5]); E.macau.chance = keep;
 });
 ok("후반(누군가 세 바퀴를 마친 뒤): 누구나 똑같이 남은 황금카드부터, 뒤진 사람만 받는 것은 없음", () => {
   const go2 = (cash, laps, draw) => { const s = game(); s.players[0].cash = cash; s.players[1].cash = 1000; s.players[0].laps = laps; s.deck = { draw, used: ["jackpot"] }; return at(s, "chance").log.filter((e) => e.k === "chance").pop().id; }, D = () => ["travel-grant", "travel-grant", "global-investment"];
   [200, 9000].forEach((c) => { for (let k = 0; k < 3; k++) A.equal(go2(c, 3, D()), "global-investment"); A.equal(go2(c, 3, ["travel-grant"]), "travel-grant"); });
-  const bets = (cash, laps) => { const s = game(); s.players[0].cash = cash; s.players[1].laps = laps; return at(s, "casino").pend; }; [2, 3].forEach((l) => A.deepEqual(bets(9000, l).bets, [200, 500, 1000])); A.deepEqual(bets(700, 3).bets, [200, 500]); A.deepEqual(bets(200, 3).bets, [200]); A.equal(bets(199, 3), null);
+  const bets = (cash, laps) => { const s = game(); s.players[0].cash = cash; s.players[1].laps = laps; return at(s, "casino").pend; }; A.deepEqual(bets(9000, 2).bets, [200, 500, 1000]); A.ok(!bets(9000, 2).all); A.deepEqual(bets(9000, 3).bets, [200, 500, 1000, 9000]); A.ok(bets(9000, 3).all); A.deepEqual(bets(700, 3).bets, [200, 500, 700]); A.deepEqual(bets(700, 2).bets, [200, 500]); A.deepEqual(bets(200, 3).bets, [200]); A.equal(bets(199, 3), null); // 맨 끝 = 올인(후반전부터)
   const s = game(), i = B.at.paris; s.players[0].cash = 0; s.players[1].cash = 9000; put(s, 0, "paris", 1); const v = G.toll(s, i); s.players[1].laps = 5; A.equal(G.toll(s, i), v);
+});
+ok("마카오 올인: 가진 돈을 모두 걸고, 틀리면 0원 · 맞히면 그 두 배 · 기록에 all", () => {
+  const p = () => { const s = game(); s.players[0].cash = 3330; s.players[0].laps = 3; return at(s, "casino"); }, all = (r) => G.apply(p(), 0, { k: "casino", pick: 0, bet: 3330 }, { rnd: () => r, now: NOW });
+  const lose = all(.99), e = lose.log.find((x) => x.k === "casino"); A.equal(lose.players[0].cash, 0); A.ok(lose.players[0].alive); A.deepEqual([e.all, e.lost], [1, 3330]);
+  const win = all(.01); A.equal(win.pend.step, 1); A.equal(G.apply(win, 0, { k: "pass" }, { rnd: () => .5, now: NOW }).players[0].cash, 6660);
+  const s = G.apply(p(), 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .99, now: NOW }); A.ok(!s.log.find((x) => x.k === "casino").all); A.throws(() => G.apply(p(), 0, { k: "casino", pick: 0, bet: 3000 }, { rnd: () => .1, now: NOW }));
+});
+ok("추격전: 후반전에 1등이 2등의 2배 이상이면 켜지고 1.7배 아래면 꺼짐 · 1등이 바뀌면 꺼짐", () => {
+  const K = E.chase; A.deepEqual([K.on, K.off, K.toll, K.catch], [2, 1.7, 1.5, .5]);
+  const turn = (a, b, laps = 3, was) => { const s = game(); s.players[0].cash = a; s.players[1].cash = b; s.players[0].laps = laps; if (was != null) s.chase = was; s.players[0].fly = false; const i = B.at.resort; s.players[0].pos = (i - 3 + 40) % 40; return go(s, { k: "roll" }, dice(1, 2)); };
+  const last = (s) => s.log.filter((e) => e.k === "chase").pop();
+  let s = turn(4000, 2000); A.equal(s.turn, 1); A.equal(s.chase, s.players[0].team); A.ok(last(s).on); A.ok(G.hunted(s, 0) && !G.hunted(s, 1));
+  A.equal(turn(3990, 2000).chase, undefined); A.equal(turn(9000, 2000, 2).chase, undefined); // 2배 못 미침 · 후반전 전
+  s = turn(3400, 2000, 3, 0); A.equal(s.chase, 0); A.equal(last(s), undefined); s = turn(3390, 2000, 3, 0); A.equal(s.chase, undefined); A.deepEqual([last(s).on, last(s).flip], [false, false]);
+  s = turn(2000, 9000, 3, 0); A.equal(s.chase, undefined); A.equal(last(s).flip, true); s = turn(3000, 0); A.equal(s.chase, 0);
+  const four = game(4); four.players.forEach((p, k) => { p.team = k % 2; p.cash = [3000, 1000, 3000, 1000][k]; }); four.players[0].laps = 3; four.players[0].pos = (B.at.resort - 3 + 40) % 40; s = go(four, { k: "roll" }, dice(1, 2)); A.equal(s.chase, 0); A.ok(G.hunted(s, 2) && !G.hunted(s, 1)); // 팀전은 편끼리 합쳐서
+  delete E.chase; try { A.equal(turn(9000, 1000).chase, undefined); } finally { E.chase = K; }
+});
+ok("1등 현상금 · 1등 따라잡기: 쫓기는 1등만 남의 땅에서 1.5배, 따라잡힐 확률 50%", () => {
+  const i = B.at.paris, land = (on) => { const s = game(); s.players[0].cash = 9000; s.players[0].laps = 3; put(s, 1, "paris", 1); if (on != null) s.chase = on; return at(s, "paris"); }, pay = (s) => s.log.find((e) => e.k === "pay");
+  const base = pay(land()), top = pay(land(0)), foe = pay(land(1)); A.equal(top.amt, Math.round(base.amt * 1.5 / 10) * 10); A.equal(top.top, 1); A.equal(foe.amt, base.amt); A.ok(!base.top && !foe.top);
+  const s = game(); put(s, 1, "paris", 1); A.equal(G.fare(s, i, 0), G.due(s, i)); s.chase = 0; A.equal(G.fare(s, i, 0), top.amt);
+  const roll = (g, r) => { let k = 0; const q = [.9, .2, r]; return G.apply(g, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); }, set = (chase) => { const g = game(3), to = roll(JSON.parse(JSON.stringify(g)), .99).players[0].pos; g.players.forEach((p, k) => { p.cash = [1000, 2000, 3000][k]; if (k) p.pos = to; }); if (chase != null) g.chase = chase; return g; }, got = (g) => g.log.find((e) => e.k === "catch");
+  A.equal(got(roll(set(), .4)).ok, false); let e = got(roll(set(1), .4)); A.deepEqual([e.to, e.ok, e.top, e.amt], [1, true, 1, 300]); A.equal(got(roll(set(1), .6)).ok, false); // 여럿이 겹쳐 서 있으면 쫓기는 1등을 먼저
+  e = got(roll(set(0), .4)); A.deepEqual([e.to, e.ok, e.top], [2, false, undefined]); // 1등이 남을 잡을 때는 그대로 25%
 });
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
   const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };
@@ -249,5 +274,16 @@ ok("내 땅에 도착하면 그 칸의 불리한 효과만 풀리고 이어서 �
 });
 ok("리조트 요금: 첫 차례 그대로 → 두 번째 절반 → 세 번째 무료", () => {
   const s = game(); A.deepEqual([1, 2].map((n) => G.resortFee(s, 0, n)), [E.resortFee[0], E.resortFee[0] / 2]);
+});
+ok("알아서 고르기(땅 팔기): 독점은 되도록 깨지 않고, 필요한 만큼만", () => {
+  const set = (own, cash, amt) => { const s = game(); s.players[0].cash = cash; Object.entries(own).forEach(([id, lv]) => put(s, 0, id, lv)); s.phase = "ask"; s.pend = { k: "debt", amt, to: 1, why: "toll", after: null }; return s; }, pick = (s) => G.fallback(s).tiles;
+  const pair = G.TILES.filter((t) => t.type === "city" && t.group === G.TILES[B.at.shanghai].group), mono = Object.fromEntries(pair.map((t) => [t.id, 1])), s = set({ ...mono, paris: 1 }, 0, 100);
+  A.ok(pair.every((t) => G.monopoly(s, t.i))); A.deepEqual(pick(s), [B.at.paris]); // 싼 상하이 · 타이베이 대신 파리
+  const all = set({ ...mono, paris: 1 }, 0, 1e6); A.equal(pick(all).length, pair.length + 1); // 모자라면 모두
+  const need = set({ osaka: 0, paris: 2, london: 0 }, 50, 60), got = pick(need); A.equal(got.length, 1); A.ok(50 + G.sellValue(need, got[0]) >= 60);
+});
+ok("명장면 기록(s.hi): 가장 큰 통행료 · 땅마다 번 돈 · 마카오 · 따라잡기 · 추격전", () => {
+  let s = game(); s.players[0].cash = 9000; put(s, 1, "paris", 1); s = at(s, "paris"); const e = s.log.find((x) => x.k === "pay"); A.deepEqual(s.hi.toll, { p: 0, to: 1, t: B.at.paris, amt: e.amt }); A.equal(s.hi.earn["t" + B.at.paris], e.amt);
+  const c = game(); c.players[0].cash = 5000; c.players[0].laps = 3; let m = at(c, "casino"); m = G.apply(m, 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .01, now: NOW }); m = G.apply(m, 0, { k: "pass" }, { rnd: () => .5, now: NOW }); A.deepEqual(m.hi.mac, { p: 0, amt: 2000 });
 });
 console.log(`CREW MARBLE 규칙 시험 ${n}개 통과`);

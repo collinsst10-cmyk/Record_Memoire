@@ -5,14 +5,16 @@
  * ASSET STUDIO 에서 「내 화면에 적용」한 파일은 이 기기(IndexedDB)에서만 먼저 보임
  */
 (function (root) {
-  const V = "?v=29";                                    // 그림을 바꾸면 올림(브라우저 캐시)
+  const V = "?v=33";                                    // 그림을 바꾸면 올림(브라우저 캐시)
   const P = root.CM.places.PLACES;
   const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
   const dir = (id) => FOLDER[P[id].type] + "/" + id;
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
+  // 아직 그림이 없는 직업은 판 위의 말 · 장면에서 다른 직업의 그림을 빌려 씀(고르기 화면은 아이콘). 그림이 들어오면 DRAWN 에 이름만 옮기면 됨
+  const DRAWN = ["architect", "investor", "traveler", "strategist", "negotiator", "lawyer", "gambler", "fortuneteller"], LEND = {}, body = (c) => (DRAWN.includes(c) ? c : LEND[c] || DRAWN[0]);
   const READY = new Set([
-    ...["architect", "investor", "traveler", "strategist"].flatMap((c) => ["portrait", "full", "token"].map((f) => `characters/${c}/${f}`)),
+    ...DRAWN.flatMap((c) => ["portrait", "full", "token"].map((f) => `characters/${c}/${f}`)),
     ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/uyuni/mini","attractions/lofoten/mini","attractions/ryokan/mini","attractions/universal-studios/mini","attractions/disneyland/mini","corners/resort/mini","corners/olympics/mini","corners/start/mini","corners/airport/mini","specials/tax/mini","cities/rome/mini","attractions/jungfrau/mini","specials/casino/mini","attractions/grand-canyon/mini",
     // 소유권 카드 그림 28장(컷신에도 씀)
     ...("attractions/disneyland attractions/grand-canyon attractions/jungfrau attractions/lofoten attractions/ryokan attractions/universal-studios attractions/uyuni cities/amsterdam cities/athens cities/barcelona cities/berlin cities/dubai cities/istanbul cities/kyoto cities/london cities/lucerne cities/new-york cities/osaka cities/paris cities/prague cities/rome cities/santorini cities/shanghai cities/singapore cities/sydney cities/taipei cities/tokyo cities/vienna").split(" ").map((d) => d + "/card"),
@@ -45,22 +47,21 @@
     piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${seat}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
     building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
-    dyed: (char, f, seat) => `characters/${char}/seat/${f}-${seat}.webp` + V,
-    portrait(id, seat) { const a = `characters/${id}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
+    dyed: (char, f, seat) => `characters/${body(char)}/seat/${f}-${seat}.webp` + V,
+    portrait(id, seat) { if (seat != null) id = body(id); const a = `characters/${id}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
-    PAWN_BACK: ["architect", "investor", "traveler", "strategist"], pawnBack: (char) => `characters/${char}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
-    PAWN_SPAN: { architect: 1.48, investor: 1.48, traveler: 1.48, strategist: 1.48 }, PAWN_ANCHOR: { architect: [.5, .83], investor: [.5, .83], traveler: [.5, .83], strategist: [.5, .83] }, // 네 명 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
+    PAWN_BACK: DRAWN.concat(Object.keys(LEND)), pawnBack: (char) => `characters/${body(char)}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음
+    PAWN_SPAN: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, 1.48])), PAWN_ANCHOR: Object.fromEntries(DRAWN.concat(Object.keys(LEND)).map((c) => [c, [.5, .83]])), // 모두 모두 같은 비율의 2등신 말(발끝 자리 · 앞뒤 크기 같음)
     // 장면마다 바꿔 끼우는 그림. 파일을 넣고 여기에 이름을 적으면 쓰임(없으면 full.webp · 글꼴 그대로)
-    POSES: { joy: ["architect", "investor", "traveler", "strategist"], sad: ["architect", "investor", "traveler", "strategist"] }, pose(char, k, seat) { return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${char}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
+    POSES: { joy: DRAWN, sad: DRAWN }, pose(who, k, seat) { const char = body(who); return !this.POSES[k].includes(char) ? this.full(char) : seat != null ? X.dyed(char, k, seat) : `characters/${char}/${k}.webp` + V; }, // joy = 독점 · 승리 · 시상대, sad = 파산
     WORDS: ["logo", "mono", "broke", "win", "alert", "landmark", "build", "payday"], word(k, text) { return this.WORDS.includes(k) ? `<img class="word word--${k}" src="words/${k}.webp${V}" alt="${text}">` : ""; }, // logo · mono · broke · win · alert
     art: (k) => (k === "jackpot" ? X.macauJackpot : `words/${k}.webp` + V), // 글자 그림 하나의 주소: levelup · lv-1~4(레벨 업 장면)
     logo() { return `<h1 class="logo${this.WORDS.includes("logo") ? " is-art" : ""}">${this.word("logo", "CREW MARBLE") || "<span>CREW</span><span>MARBLE</span>"}</h1>`; },
-    pawn: (char) => `characters/${char}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)
+    pawn: (char) => `characters/${body(char)}/token.webp` + V, // 판 위의 말. 사람 구분은 자리 색 옷(dyed) + 발밑 고리(scene.js)
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
-    face: (seat, char) => (char && X.portrait(char) ? `<img class="is-face" src="${X.portrait(char, seat)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
-    aurora: "effects/aurora.webp" + V, chanceTile: "board/chance-tile.webp" + V, macauTile: "board/macau-tile.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tax-tile.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-stack.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
+    face: (seat, char) => (char && X.portrait(char, seat) ? `<img class="is-face" src="${X.portrait(char, seat)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
+    aurora: "effects/aurora.webp" + V, chanceTile: "board/plain-chance.webp" + V, macauTile: "board/plain-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/plain-tax.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
-    edge: { hot: "effects/hot-edge.webp" + V, oly: "effects/olympic-edge.webp" + V, w: 288, h: 176, base: 138, n: 12 }, // 칸 테두리 불길(4x3, 12장) · 올림픽 빛 띠. 사용자 그림, scripts/marble/edgeart.py
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 }, diceFace: "effects/dice-face.webp" + V,
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기

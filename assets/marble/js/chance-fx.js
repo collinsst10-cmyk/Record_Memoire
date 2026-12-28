@@ -76,6 +76,11 @@
     /* ---------- 진행 ---------- */
     function draw(s, rnd) {
       const id = take(s, rnd); if (!id) { h.log(s, "nocard", { p: s.turn }); return h.done(s); }
+      const see = h.perk ? h.perk(s, s.turn, "omen") : 0, two = see && rnd() < see ? take(s, rnd) : null; // 점술가: 두 장을 보고 하나를 고름
+      if (two) return h.ask(s, { k: "omen", cards: [id, two] });
+      show(s, id);
+    }
+    function show(s, id) {
       const c = C.get(id); h.log(s, "chance", { p: s.turn, id });
       if (c.fx.k !== "hold") toss(s, id);
       play(s, { id, seat: s.turn, blocked: [] });
@@ -95,6 +100,10 @@
       s.pend = null; FX[fxOf(x.id).k].run(s, x);
     }
     const ACT = {
+      omen(s, m) { // 고른 카드가 그대로 펼쳐지고 남은 카드는 버린 더미로
+        const a = s.pend.cards; if (m.pick !== 0 && m.pick !== 1) bad("카드를 한 장 골라 주세요.");
+        s.pend = null; toss(s, a[1 - m.pick]); show(s, a[m.pick]);
+      },
       target(s, m) {
         const q = s.pend, fx = FX[fxOf(q.card).k], a = fx.aim(s, s.turn);
         if (!a.tiles.includes(m.t)) bad("고를 수 없는 도시예요.");
@@ -116,6 +125,7 @@
     // 지금 고를 수 있는 모든 수 — 화면 · 컴퓨터 상대가 같은 목록을 씀
     function moves(s) {
       const q = s.pend; if (!q) return null;
+      if (q.k === "omen") return [{ k: "omen", pick: 0 }, { k: "omen", pick: 1 }];
       if (q.k === "guard") return [{ k: "guard", use: true }, { k: "guard", use: false }];
       if (q.k === "keep") return [{ k: "keep", swap: false }, { k: "keep", swap: true }];
       if (q.k === "target") return q.pick === "pair" ? q.mine.flatMap((mine) => q.tiles.map((t) => ({ k: "target", mine, t }))) : q.tiles.map((t) => ({ k: "target", t }));
@@ -125,6 +135,7 @@
     function fallback(s) {
       const q = s.pend;
       if (q.k === "keep") return { k: "keep", swap: false };
+      if (q.k === "omen") return { k: "omen", pick: C.get(q.cards[0]).kind === "fee" ? 1 : 0 };
       if (q.k === "guard") return { k: "guard", use: false };
       if (q.k === "target") { const by = (a, d) => a.slice().sort((x, y) => d * (h.toll(s, y) - h.toll(s, x)))[0]; return { k: "target", t: by(q.tiles, 1), mine: q.mine ? by(q.mine, -1) : undefined }; }
       return null;
@@ -133,7 +144,7 @@
     const holds = (s, seat, use) => { const p = s.players[seat]; return !!p.card && (C.get(p.card).use || []).includes(use); };
     function spend(s, seat) { const p = s.players[seat], id = p.card; toss(s, id); p.card = null; h.log(s, "usecard", { p: seat, id }); return id; }
     // 파산 · 나가기: 가진 카드와 고르던 카드를 버린 더미로
-    function release(s, seat) { const p = s.players[seat], q = s.pend; if (p.card) { toss(s, p.card); p.card = null; } if (q && q.k === "keep" && seat === s.turn) { toss(s, q.card); s.pend = null; } }
+    function release(s, seat) { const p = s.players[seat], q = s.pend; if (p.card) { toss(s, p.card); p.card = null; } if (q && q.k === "keep" && seat === s.turn) { toss(s, q.card); s.pend = null; } if (q && q.k === "omen" && seat === s.turn) { q.cards.forEach((c) => toss(s, c)); s.pend = null; } }
     // 다른 사람이 나간 뒤에도 묻던 일을 이어 감
     function resume(s) {
       const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive || !s.players[q.for].alive) next(s, q.x); return; }

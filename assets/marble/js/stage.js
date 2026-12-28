@@ -16,7 +16,7 @@
   X.skip = () => { if (!live || rush) return; rush = true; if (X.scene) X.scene.rush(true); [...waits].forEach((f) => f()); };
   X.next = (on) => { live = on; nth++; if (!rush) return; rush = false; if (X.scene) X.scene.rush(false); }; // 일 하나가 시작 · 끝날 때마다 app.js 가 부름
   X.guard = (ms) => { X.next(false); const n = nth; setTimeout(() => { if (n === nth) live = true; }, ms); }; // 창 · 카드를 닫으며 한 번 더 누른 것이 다음 일을 통째로 넘기지 않게 잠깐만 막음
-  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".mm, .look, .slam, .shout, .hc, .lit"))) X.skip(); });
+  D.addEventListener("click", (e) => { if (e.target === cv || e.target === D.body || e.target === D.documentElement || (e.target.closest && e.target.closest(".mm, .cut, .look, .slam, .shout, .lit"))) X.skip(); });
 
   /* ---------- 구름 지나기 ----------
      구름이 모여 화면을 덮으면 swap() 으로 화면을 바꾸고, 다시 갈라짐. down = 판으로 내려감, up = 하늘로 올라감 */

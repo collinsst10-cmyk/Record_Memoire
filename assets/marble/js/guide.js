@@ -1,0 +1,22 @@
+/**
+ * CREW MARBLE — 게임 방법: 첫 화면의 「게임 방법」. 숫자는 모두 economy.js 에서 읽으므로 규칙을 바꾸면 글도 따라 바뀜(문장이 달라지는 규칙이면 여기도 고칠 것)
+ * 창 모양은 업데이트 소식(css/news.css)과 같음. show(open) — open(html, 이름표) 은 app.js 의 창 열기
+ */
+(function (root) {
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  function text(E, M) { // [제목, [한 줄씩]]
+    const L = E.levels, C = E.chase, K = E.catch, up = [1, 2, 3, 4].map((lv) => [L[lv], E.unlockLap[lv] - 1]).filter((x) => x[1] > 0);
+    return [
+      ["이기는 법", ["시간이 끝났을 때 총자산이 가장 많으면 이겨요", "상대가 모두 파산하면 바로 이겨요", `색깔 ${E.win.colorGroups}개, 자연 관광지 4곳, 판의 한 줄을 독점해도 이겨요`]],
+      ["주사위", ["단추를 꾹 눌러 막대를 맞추고 놓으면 원하는 숫자가 더 잘 나와요", "더블이면 한 번 더 굴리고, 세 번 이어지면 리조트에서 쉬어요"]],
+      ["땅과 건물", ["빈 땅은 사고, 내 땅에 다시 오면 건물을 올려요", `한 바퀴 돌 때마다 큰 건물이 풀려요 (${up.map(([n, l]) => `${n} ${l}바퀴`).join(", ")})`, `같은 색을 모두 가지면 통행료가 ${E.monopoly.rate}배예요`, "통행료를 낸 뒤에는 그 도시를 인수할 수 있어요", "관광지는 건물 없이 통행료만 받아요"]],
+      ["특별한 칸", ["START를 지나면 월급을 받고, 딱 도착하면 내 도시 하나를 키워요", "찬스는 카드 한 장, 국세청은 세금, 공항은 원하는 곳으로", `올림픽은 내 도시 한 곳의 통행료를 ${E.olympics.rate}배로 올려요`, `마카오는 홀짝을 맞혀 건 돈의 ${E.macau.mult.join(", ")}배까지 도전해요`]],
+      K && ["따라잡기", [`주사위로 상대 말과 같은 칸에 도착하면 ${pct(K.chance)} 확률로 상대 현금의 ${pct(K.rate)}를 가져와요`]],
+      E.late && ["후반전", [`누군가 ${E.late.laps}바퀴를 돌면 시작돼요`, `황금카드가 먼저 나와요${E.late.allIn ? ". 마카오에서 올인도 할 수 있어요" : ""}`, ...(C ? [`1등이 2등보다 ${C.on}배 이상 앞서면 추격전! 1등은 통행료를 ${C.toll}배 내고, 따라잡힐 확률이 ${pct(C.catch)}가 돼요`] : [])]],
+    ].filter(Boolean);
+  }
+  if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
+  const CM = root.CM, esc = CM.cards.esc;
+  function show(open) { open(`<article class="set nw" data-gfx-on><h2>게임 방법</h2><div class="nw__l" tabindex="0">${text(CM.economy, CM.money).map(([h, a]) => `<section><h3>${esc(h)}</h3><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}</div><div class="two"><button class="bt bt--go" data-x>닫기</button></div></article>`, "is-info"); }
+  CM.guide = { text, show };
+})(typeof globalThis === "object" ? globalThis : this);

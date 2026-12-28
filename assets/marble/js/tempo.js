@@ -8,6 +8,7 @@
   const CM = root.CM || (root.CM = {});
   CM.tempo = {
     com: 1.1,                              // 컴퓨터 차례의 배율(1 = 사람과 같음)
+    crowd: 1.35, out: 1.6,                 // 셋 이상일 때 나와 상관없는 컴퓨터 차례 · 내가 파산한 뒤 구경할 때의 배율(4명 경기는 시간의 63%가 상대 차례였음, 2026-12-28)
     comTurn: 520, comReady: 380, comHold: 700, comLet: 170, // 컴퓨터가 주사위를 굴리는 모습(js/comshow.js): 말을 비춤 · 단추 앞에서 숨 고르기 · 막대가 끝까지 차는 시간 · 놓은 뒤
     comThink: 1150, comPick: 330, comWait: 60, // 살지 고민하는 시간 · 누른 뒤 · 다음 수를 부르기 전(그 밖의 고르기는 650)
     dice: 480, diceBig: 800,               // 주사위가 멈춘 뒤 말이 떠나기 전 · 더블이나 목표 성공(합은 멈추기 0.25초 전에 이미 나와 있음)
@@ -20,10 +21,11 @@
     coins: 780, count: 900,                // 돈이 날아가는 시간 · 숫자가 바뀌는 시간
     buildCard: .6, buildLook: 200, build: 360, buildGap: 70, built: 420, // 건설: 「건설 완료」 카드의 길이 배율(구매 = 1) · 칸으로 다가가는 시간 · 건물 하나가 내려앉는 시간 · 다음 건물까지 · 다 지은 모습을 보는 시간. 건물은 하나씩 팍팍 이어서(사용자 「건물짓는 속도 올려. 너무 루즈해」 2026-12-28)
     after: { buy: 300, build: 80, acquire: 400, pay: 300, salary: 150, prize: 300, tax: 300, refund: 400, move: 0 }, // 이 일이 끝난 뒤의 쉼
-    scene: { landmark: 1750, sight: 950, mono: 2600, broke: 2400, win: 1300 }, // 큰 장면: 랜드마크 · 관광지 구매(js/slam.js) · 컬러 독점 · 파산(js/moment.js) · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
+    scene: { landmark: 1750, sight: 1600, mono: 2600, broke: 2400, win: 1300 }, // 큰 장면: 랜드마크 · 관광지 구매(js/slam.js) · 컬러 독점 · 파산(js/moment.js) · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
     level: [0, 0, 1500, 1700, 2100],       // 레벨 업(js/levelup.js): Lv.2 · 3 · 4
     flight: 2000, flightPay: 2700,         // 비행 장면(js/flight.js) · START 를 지나며 월급까지 받을 때
-    wage: 1200, hot: 1000, near: 850,      // 월급 글자가 떠 있는 시간 · HOT CITY 발표 · 칸으로 다가가 보여 줄 때(올림픽 개최)
+    cut: { hot: 2000, oly: 2100, chase: 2300, again: .68 }, // 짧은 컷신(js/cut.js): 인기 여행지 · 올림픽 개최 · 추격전 시작. again = 한 경기에서 같은 컷신이 두 번째부터는 이만큼만(4명 경기에 모두 14번쯤 나옴)
+    wage: 1200, near: 850,                 // 월급 글자가 떠 있는 시간 · 칸으로 다가가 보여 줄 때
     got: 850, read: 2200,                  // 산 카드를 보여 주는 시간 · 찬스카드 읽는 시간(누르면 닫힘)
     chance: { quake: 1650, ufoIn: 620, ufoNext: 420, abduct: 1050, dark: 1000, dust: 1250, germ: 1300, guard: 1500, swap: 1350, plant: 900, pull: 620, sell: 1150, rain: 1000, jackpot: 2200, keep: 620, use: 1050 }, // 찬스카드 효과가 판에서 벌어지는 시간(js/chance-show.js): 지진 · 비행접시 등장 · 다음 칸으로 · 끌어올림 · 정전 · 황사 · 전염병 · 막기 · 교환 · 깃발 꽂기 · 뽑기 · 매각 · 돈 · JACKPOT · 카드 보관 · 카드 쓰기
     mine: 700,                             // 「내 차례!」

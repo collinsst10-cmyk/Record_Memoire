@@ -2,7 +2,7 @@
  * CREW MARBLE — 마카오: 주사위 두 개의 합이 홀인지 짝인지 맞히는 화면(모양 css/macau.css, 배경 board/macau-stage.webp 는 사용자 제작)
  * 맞음 · 틀림과 금액은 엔진이 정함(기록 casino 의 lit: 0 홀 · 1 짝). 맞힐 확률은 배수가 클수록 낮고(economy.js macau.chance), 배수 길과 물음에 늘 적음. 여기서는 그 결과와 같은 홀짝의 주사위를 보여 주기만 함
  *   눈은 경기 id + 기록 번호로 정해서 모든 사람 화면과 다시 그린 화면에서 같음
- * 판돈은 셋 가운데 고름(엔진의 pend.bets). 첫 주사위는 굴려서 바로 보여 주고, 둘째는 덮개 밑에 두었다가 밀어서 조금씩 들춰 봄(peek) — 결과가 갈리는 이 순간에만 힘을 주고 앞뒤는 짧게
+ * 판돈은 셋 가운데 고름(엔진의 pend.bets). 후반전에는 맨 끝에 올인(pend.all, 기록은 all: 1). 첫 주사위는 굴려서 바로 보여 주고, 둘째는 덮개 밑에 두었다가 밀어서 조금씩 들춰 봄(peek) — 결과가 갈리는 이 순간에만 힘을 주고 앞뒤는 짧게
  * ask 고르기 · hold 누른 뒤 창을 둔 채 기다림 · play 굴리기. 이어서 도전하는 동안 내 화면은 닫히지 않음(app.js 의 clearUI 가 keep 을 물어봄)
  */
 (function (root) {
@@ -15,11 +15,11 @@
   const $ = (q) => layer.querySelector(q), here = () => !layer.hidden && !layer.classList.contains("is-out") && !!$(".mc");
   let held = 0, next = false, run = 0, bet = null; // bet 지금 고른 판돈 · held 누른 뒤 결과를 기다리는 타이머 · next 맞혀서 이어서 물어볼 차례 · run 지금 연출의 번호(다른 경기로 옮기면 앞 연출은 손대지 않음)
   const face = (f) => `background-position:${(f % 6) * 20}% ${Math.floor(f / 6) * 25}%`;
-  const odds = (step) => `${Math.round(CM.engine.odds(step) * 100)}%`;
+  let luck = 0; const odds = (step) => `${Math.round(CM.engine.odds(step, luck) * 100)}%`; // luck 지금 하는 사람이 승부사면 더해지는 확률(q.luck)
   const text = (big, sub) => `<strong>${big}</strong><span>${sub}</span>`;
 
-  const TIER = ["가볍게", "세게", "하이롤러"], tier = (b) => { const k = E.macau.stake.findIndex((v) => b <= v); return k < 0 ? 2 : k; }, SIZE = [.6, 1, 1.5];
-  const chips = (q, cash) => `<div class="mc__s" role="group" aria-label="판돈">${(q.bets || [q.bet]).map((b) => `<button data-bet="${b}" class="s${tier(b)}" aria-pressed="${b === q.bet}"><i>${b === cash && E.macau.allIn !== false ? "올인" : TIER[tier(b)]}</i><b>${M(b)}</b></button>`).join("")}</div>`;
+  const TIER = ["가볍게", "세게", "하이롤러", "올인"], tier = (b, all) => { const k = all ? 3 : E.macau.stake.findIndex((v) => b <= v); return k < 0 ? 2 : k; }, SIZE = [.6, 1, 1.5, 2.2], whole = (q, b, cash) => !!(q.all && b === cash) || !!q.whole;
+  const chips = (q, cash) => `<div class="mc__s" role="group" aria-label="판돈">${(q.bets || [q.bet]).map((b) => `<button data-bet="${b}" class="s${tier(b, whole(q, b, cash))}" aria-pressed="${b === q.bet}"><i>${TIER[tier(b, whole(q, b, cash))]}</i><b>${M(b)}</b></button>`).join("")}</div>`;
   // q: { bet 건 돈, step 맞힌 횟수, win 지금 멈추면 받을 돈 } · on = 고를 수 있음 · cash 가진 돈 · who 구경할 때 하는 사람 이름
   function html(q, on, head, cash, who) {
     const mult = E.macau.mult, now = q.step ? q.bet * mult[q.step - 1] : q.bet;
@@ -33,14 +33,14 @@
   }
   // 이미 떠 있으면 배경은 그대로 두고 안쪽만 바꿈
   function put(open, h) { if (!here()) return open(h, "is-mc"); const t = document.createElement("template"); t.innerHTML = h; const a = $(".mc"); const n = t.content.firstElementChild; a.className = "mc is-same"; a.dataset.lv = n.dataset.lv; delete a.dataset.dare; a.replaceChildren(...n.childNodes); }
-  const first = (b) => text("홀이냐, 짝이냐", `맞힐 확률 <b>${odds(0)}</b> · 맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${M(b)} 잃음`);
+  const first = (b, all) => text(all ? "올인! 홀이냐, 짝이냐" : "홀이냐, 짝이냐", `맞힐 확률 <b>${odds(0)}</b> · 맞히면 <b>${M(b * E.macau.mult[0])}</b> · 틀리면 ${all ? "가진 돈을 모두" : M(b)} 잃음`);
   function ask(s, q, open) {
-    next = false; run++; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
-    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 0원(건 돈 ${M(q.bet)} 잃음)`) : first(now), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now)]);
+    next = false; run++; luck = q.luck || 0; const cash = s.players[s.turn].cash, list = q.bets || [q.bet], key = `${s.id}:${s.lap || 0}:${s.turn}`; if (!q.step) { bet = list.includes(bet) && ask.key === key + s.seq ? bet : list[0]; ask.key = key + s.seq; } const now = q.step ? q.bet : bet;
+    put(open, html({ ...q, bet: now }, true, q.step ? text(`${E.macau.mult[q.step]}배에 도전할까요?`, `맞힐 확률 <b>${odds(q.step)}</b> · 맞히면 <b>${M(q.bet * E.macau.mult[q.step])}</b> · 틀리면 0원(건 돈 ${M(q.bet)} 잃음)`) : first(now, whole(q, now, cash)), cash)); FX.mount($(".mc"), `${s.id}:${s.lap || 0}:${now}:${s.turn}`, q.step, SIZE[tier(now, whole(q, now, cash))]);
     if (q.step) $(".mc").dataset.dare = "ask"; // 도전을 누르면 홀 · 짝이 켜짐(바로 홀 · 짝을 눌러도 도전)
-    if (!q.step) ask.pick = (b) => { bet = b; const a = $(".mc"); $(".mc__m").innerHTML = first(b); a.querySelectorAll("[data-bet]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.bet === b)); a.querySelectorAll(".mc__l li:not(.is-lock) b").forEach((x, i) => { x.textContent = M(b * (i ? E.macau.mult[i - 1] : 1)); }); $(".mc__p b").textContent = M(b); a.dataset.bet = tier(b); FX.mount(a, `${s.id}:${s.lap || 0}:${b}:${s.turn}`, 0, SIZE[tier(b)]); }; $(".mc").dataset.bet = tier(now);
+    if (!q.step) ask.pick = (b) => { bet = b; const a = $(".mc"); const lv = tier(b, whole(q, b, cash)); $(".mc__m").innerHTML = first(b, lv === 3); a.querySelectorAll("[data-bet]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.bet === b)); a.querySelectorAll(".mc__l li:not(.is-lock) b").forEach((x, i) => { x.textContent = M(b * (i ? E.macau.mult[i - 1] : 1)); }); $(".mc__p b").textContent = M(b); a.dataset.bet = lv; FX.mount(a, `${s.id}:${s.lap || 0}:${b}:${s.turn}`, 0, SIZE[lv]); }; $(".mc").dataset.bet = tier(now, whole(q, now, cash));
   }
-  layer.addEventListener("click", (ev) => { const b = ev.target.closest("[data-bet]"); if (b && b.matches("button") && !b.disabled && ask.pick && here()) { CM.sound.play(["coin", "coin", "coinBig"][tier(+b.dataset.bet)], .5); ask.pick(+b.dataset.bet); } });
+  layer.addEventListener("click", (ev) => { const b = ev.target.closest("[data-bet]"); if (b && b.matches("button") && !b.disabled && ask.pick && here()) { CM.sound.play(["coin", "coin", "coinBig", "allin"][+b.className.slice(1)], .5); ask.pick(+b.dataset.bet); } });
   layer.addEventListener("click", (ev) => {
     const a = here() && $(".mc[data-dare=ask]"), b = a && ev.target.closest("[data-dare]:not(.mc), .mc__l .is-next"); if (!b || a.classList.contains("is-hold")) return;
     a.dataset.dare = "on"; CM.sound.play("coinBig", .5); $(".mc__m strong").textContent = "홀이냐, 짝이냐"; $("footer [data-dare]").remove();
@@ -61,7 +61,7 @@
   function boom(a, lv, m, won, k, snd) {
     const w = document.createElement("div"); w.className = `mc__w w${lv}`; w.innerHTML = `<u></u><u></u><strong role="img" aria-label="${m}배!"></strong>${lv === 3 ? `<b role="img" aria-label="잭팟!"></b>` : ""}<em>${M(still ? won : won / 2)}</em>`; a.append(w); a.classList.add("is-boom"); a.dataset.lv = lv;
     SND[lv].forEach(([n, v, t]) => (t ? setTimeout(() => a.isConnected && snd(n, v), t / k) : snd(n, v))); FX.boom(lv, k, () => snd("coin", .22, .9 + Math.random() * .3)); if (still) return; jolt(a, lv * 6);
-    if (lv === 3) setTimeout(() => { if (a.isConnected) { jolt(a, 20); snd("coinBig", .8); } }, JACK / k); // 8배!가 비켜서고 「잭팟!」이 떨어지는 때(css 의 mcjack)
+    if (lv === 3) setTimeout(() => { if (a.isConnected) { CM.sound.cry("jackpot"); jolt(a, 20); snd("coinBig", .8); } }, JACK / k); // 8배!가 비켜서고 「잭팟!」이 떨어지는 때(css 의 mcjack)
     const t0 = performance.now(), el = w.querySelector("em"), ms = [0, 450, 700, 1300][lv] / k; (function f() { const u = Math.min(1, (performance.now() - t0) / ms); el.textContent = M(u < 1 ? Math.round(won * (1 + 1 - (1 - u) ** 3) / 20) * 10 : won); if (u < 1 && el.isConnected) requestAnimationFrame(f); else el.classList.add("is-end"); })();
   }
   const tap = (a) => new Promise((ok) => a.addEventListener("click", ok, { once: true })); // 누르면 그 장면만 넘어감
@@ -88,7 +88,7 @@
   // o: { open, shut, sleep, snd, rate, mine 내가 고른 것 }
   async function play(s, e, o) {
     drop(); const id = run, k = o.rate, mult = E.macau.mult, w = WORD[e.pick], win = e.lost * mult[e.step - 1], v = faces(s.id, e.n, e.lit), sum = v[0] + v[1], close = async () => { FX.freeze(); layer.append(document.createComment("")); await 0; o.shut(); }; // feel.js 가 닫히는 모습을 지금 화면으로 다시 베끼게 함
-    put(o.open, html({ bet: e.lost, max: e.max, step: e.step - 1, win: 0 }, false, text(`${w}에 걸었어요`, `합이 ${e.pick ? "짝수" : "홀수"}면 <b>${M(win)}</b>`), 0, o.mine ? "" : s.players[e.p].name)); mark(e.pick); FX.stop(); FX.mount($(".mc"), pot(s, e), e.step - 1, SIZE[tier(e.lost)]);
+    put(o.open, html({ bet: e.lost, max: e.max, step: e.step - 1, win: 0 }, false, text(e.all && e.step === 1 ? `${w}에 올인!` : `${w}에 걸었어요`, `합이 ${e.pick ? "짝수" : "홀수"}면 <b>${M(win)}</b>`), 0, o.mine ? "" : s.players[e.p].name)); mark(e.pick); FX.stop(); FX.mount($(".mc"), pot(s, e), e.step - 1, SIZE[tier(e.lost, e.all)]);
     const a = $(".mc"), dice = [...a.querySelectorAll(".mc__o i")]; a.classList.add("is-hold"); if (!o.mine) await o.sleep(400); if (id !== run) return; // 구경하는 사람은 무엇을 골랐는지 먼저 봄
     let q = null; if (!still) { // 첫 주사위를 던짐(바로 읽힘) → 둘째는 덮개 밑
       a.style.setProperty("--from", e.n % 2 ? -1 : 1); o.snd("dice", .3, 1.3); a.classList.remove("is-hold"); a.classList.add("is-roll"); dice[0].style.cssText = face(v[0] - 1); dice[1].style.visibility = "hidden";
