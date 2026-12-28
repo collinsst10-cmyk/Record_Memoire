@@ -31,7 +31,7 @@
     async function prepare(step) {
       const list = { center: "board/center-deep.webp?v=1" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; }); ["start", "resort", "olympics", "airport"].forEach((id) => { list["n:" + id] = `board/sign-${id}.webp?v=1`; }); list["m:airport"] = "board/corner-airport.webp?v=1"; // 모서리 간판은 말 위에도 덮음(scripts/marble/cornersign.py)
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, chance: A.chanceTile, rim: A.tileRim, chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       T.forEach((t) => { if (lot(t)) { img["t:" + t.id] = plot(t); delete img["m:" + t.id]; } if (t.corner) img["n:" + t.id] = plot(t, img["n:" + t.id]); }); // 만든 뒤에는 원본을 놓아 메모리를 아낌
@@ -110,37 +110,33 @@
       for (let k = 1; k < 3; k++) put(up * k / 3, (q) => { q.fillStyle = mix(c, "#0b1a36", .42); ring(.4, f); q.fill("evenodd"); });
       put(up, (q) => { q.fillStyle = c; ring(.4, f); q.fill("evenodd"); q.fillStyle = mix(c, "#ffffff", .42); ring(1.2, 3.2); q.fill("evenodd"); if (my) { q.fillStyle = "#ffffff"; ring(f - 3.4, f); q.fill("evenodd"); } });
     }
-    // 관광지 칸(사용자 2026-12-26 「특수 관광지랑 일반도시랑 지금 구분이 안됨」): 도시는 흰 바닥 그대로, 관광지는 에나멜 바닥 그림 + 남색 이름 띠에 금줄 · 금색 글자. 산 뒤에는 금빛 테두리(yard 의 rim)로 남음
-    // 이름 띠: 곱하기로 물들이면 도자기 빛에 색이 탁해져 서로 비슷해 보임 → 색을 그대로 덮고 위쪽에 옅은 빛만
-    function band(q, t, col) {
-      const w = (t.w - .07) * 100, b = BAND * 100; plane(q, t, 0, -DEEP / 2 + .035 + BAND / 2, (q) => { q.fillStyle = col; q.beginPath(); q.roundRect(-w / 2, -b / 2, w, b, 4); q.fill(); const g = q.createLinearGradient(0, -b / 2, 0, b / 2); g.addColorStop(0, "rgba(255,255,255,.16)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.1)"); q.fillStyle = g; q.fill(); });
+    /* 바닥 40칸 한 벌(사용자 2026-12-28 「게임판 바닥칸 들도 다 점검해. 어색한게 한두개가 아니다」): 모든 칸이 같은 순서 — 어두운 홈(틈) → 상아색 옆면 → 에나멜 바닥 → 이름 띠 → 황동 가장자리(board/tile-rim.webp) → 왼쪽 위에서 오는 빛.
+       도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
+    const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f" };
+    const lay = (q, t, dy, draw) => { q.save(); q.translate(0, dy); plane(q, t, 0, 0, draw); q.restore(); }, slab = (q, t, r = FR0) => { q.beginPath(); q.roundRect(-FW(t) / 2, -FH / 2, FW(t), FH, r); };
+    function band(q, col) { const w = 93, b = BAND * 100; q.fillStyle = col; q.fillRect(-w / 2, FH / 2 - b, w, b); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, FH / 2 - b, w, 1.1); }
+    function tile(q, t, p) {
+      const type = P.get(t.id).type, grp = p.group && P.GROUPS[p.group], own = SIGHT[p.type] ? P.GROUPS[p.type].color : null, art = type === "chance" ? img.chance : img["f:" + type], th = U * .075;
+      [["#8f8468", 1], ["#d9ceb3", .8], ["#efe7d3", .5]].forEach(([c, k]) => lay(q, t, th * k, (q) => { slab(q, t); q.fillStyle = c; q.fill(); }));
+      plane(q, t, 0, 0, (q) => {
+        const w = FW(t); slab(q, t); q.save(); q.clip();
+        if (art) q.drawImage(art, -w / 2, -FH / 2, w, FH); else { q.fillStyle = own || (grp ? mix(grp.color, "#ffffff", .7) : (FLAT[type] || ["", "", "#24406b"])[2]); q.fillRect(-w / 2, -FH / 2, w, FH); }
+        if (type !== "chance") { if (!own) band(q, DARK[type] || (grp ? grp.color : "#24406b")); }
+        q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
+      });
+      { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }
     }
     const SIGHT = { nature: 1, premium: 1 };
-    // 칸 전체가 묶음 색 한 가지(자연 = 밝은 민트, 테마 = 짙은 보라 — places.js 의 GROUPS)와 이름만(사용자 2026-12-28 「관광지들 색을 확실히 구분한건 좋은데. 미니어처들 바꾸니깐 별로다」). 산 뒤에는 미니어처가 섬. 사기 전에 풍경 그림 · 납작한 아이콘 · 오려 세운 조각을 다시 넣지 말 것
-    function sight(q, t, type) {
-      const c = P.GROUPS[type].color; plane(q, t, 0, 0, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07) * 100, g = q.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, mix(c, "#0b1a36", .06)); g.addColorStop(1, mix(c, "#ffffff", .2)); q.fillStyle = g; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.fill(); });
-      band(q, t, c);
-    }
-    // 이름 띠를 뺀 바닥에 그림을 깖
-    function floor(q, t, art) { plane(q, t, 0, BAND / 2, (q) => { const w = (t.w - .07) * 100, h = (DEEP - .07 - BAND) * 100; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 6); q.clip(); q.drawImage(art, -w / 2, -h / 2, w, h); }); }
     function drawBase() {
       if (!base) base = document.createElement("canvas"); base.width = cv.width; base.height = cv.height; const q = base.getContext("2d"); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high";
       { const [gx, gy] = pt(0, 0), r = U * 11, gr = q.createRadialGradient(gx, gy, U * 3, gx, gy, r); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); q.fillStyle = gr; q.save(); q.translate(gx, gy); q.scale(1, .62); q.translate(-gx, -gy); q.fillRect(gx - r, gy - r, r * 2, r * 2); q.restore(); } // 판 뒤 환한 빛(하늘에서 판이 도드라지게)
       const b = A.board, s = U / b.ppu; if (img.board) { // 판이 책상 위에 떠 있는 그림자
         q.save(); q.shadowColor = "rgba(8,28,62,.5)"; q.shadowBlur = .9 * U * dpr; q.shadowOffsetY = .45 * U * dpr; q.drawImage(img.board, cx - b.origin[0] * s, cy - b.origin[1] * s, img.board.width * s, img.board.height * s); q.restore();
       }
-      // 칸: 흰 바닥 + 그룹 색 띠. 주인이 있으면 바닥에 주인 색 테두리(그룹 색을 덮지 않음), 특수 칸은 한 가지 색 + 큰 표시(점선 · 겹테두리 없음)
+      T.forEach((t) => { if (t.corner) return; quad(q, t, -t.w / 2 - .02, t.w / 2 + .02, -DEEP / 2 + .01, DEEP / 2 - .01); q.fillStyle = "#16294c"; q.fill(); }); // 칸 사이 홈: 모두 같은 남색(판 그림의 검은 세모 틈을 덮음)
       T.forEach((t) => {
-        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group], f = FLAT[P.get(t.id).type], hw = t.w / 2 - .035, e = DEEP / 2 - .035;
-        // 판 그림의 도자기 칸(둥근 모서리 · 옆면 · 그늘)이 비치도록 곱하기로 물들임
-        const paint = (a0, a1, c0, c1) => { const [x0, y0] = pt(...at(t, 0, a0)), [x1, y1] = pt(...at(t, 0, a1)), gr = q.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); q.save(); q.globalCompositeOperation = "multiply"; q.fillStyle = gr; quad(q, t, -hw, hw, a0, a1); q.fill(); q.restore(); };
-        if (t.corner) return yard(q, t);
-        if (f && f[0] === "?" && img.chance) return plane(q, t, 0, 0, (q) => { const w = hw * 200, h = e * 200; q.beginPath(); q.roundRect(-w / 2, -h / 2, w, h, 7); q.clip(); q.drawImage(img.chance, -w / 2, -h / 2, w, h); }); // 찬스: 카드와 같은 남색 + 물음표만(board/plain-chance.webp, scripts/marble/sightart.py)
-        const art = f && img["f:" + P.get(t.id).type]; if (art) { // 마카오 · 국세청: 이름 띠 + 한 가지 색 바닥(board/plain-macau · plain-tax.webp)
-          band(q, t, "#3b424f"); floor(q, t, art); return;
-        }
-        if (f) { paint(-e, e, f[2], f[1]); const big = f[0] === "?", [x, y] = pt(...at(t, 0, big ? 0 : .3)); q.save(); q.translate(x, y); q.scale(1, .86); ink(q, f[0], U * .03, U * (big ? .98 : .66), "rgba(60,30,0,.3)", U * .05); q.restore(); }
-        else { if (SIGHT[p.type]) sight(q, t, p.type); else { paint(-e + BAND, e, mix(grp.color, "#ffffff", .62), mix(grp.color, "#ffffff", .86)); band(q, t, grp.color); if (o && o.lv < 4) pads(q, t, mix6(grp.color, .35)); } if (o) frameOf(q, t, A.SEATS[o.o].color, o.o === me); }
+        const p = place(t.i), o = view && view.own[t.i], grp = p.group && P.GROUPS[p.group]; if (t.corner) return yard(q, t);
+        tile(q, t, p); if (o) { if (!SIGHT[p.type] && o.lv < 4) pads(q, t, mix6(grp.color, .35)); frameOf(q, t, A.SEATS[o.o].color, o.o === me); }
       });
       T.forEach((t) => { if (!shown(t) || POPUP[P.get(t.id).type]) return; shadow(q, lotKey(t), ...miniAt(t), miniSpan(t), miniAnchor(t)); });
       // 이름표는 따로 한 장 — 미니어처에 가리지 않게 위에 덮음
@@ -198,19 +194,19 @@
     // 눕힌 글자 한 줄(? · ×2): 가운데 정렬, 흰 글자 + 옅은 그늘
     function ink(q, s, y, px, dark = "rgba(10,20,45,.42)", d = 2.2) { q.font = font(px, 700); q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = dark; q.fillText(s, 0, y + d); q.fillStyle = "#fff"; q.fillText(s, 0, y); }
     // 칸 이름: 글자가 실제로 칠해지는 자리를 재어 띠의 한가운데(사용자 2026-12-26 「부동산들 글자가 가운대 정렬이 아님」). 글자 높이는 모두 같고 긴 이름만 가로를 좁힘
-    const NAME_PX = 33, NAME_W = 85;
+    const NAME_PX = 33, NAME_W = 82;
     function title(q, s, [dark, d, col], w = NAME_W) {
       q.font = font(NAME_PX, 700); q.textAlign = "left"; q.textBaseline = "middle"; const m = q.measureText(s), l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight, h = q.measureText("한글"), x = (l - r) / 2, y = (h.actualBoundingBoxAscent - h.actualBoundingBoxDescent) / 2; // 높이는 같은 글자로 재어 이름마다 오르내리지 않게
       q.save(); q.scale(Math.min(.92, w / (l + r)), 1); q.fillStyle = dark; q.fillText(s, x, y + d); q.fillStyle = col; q.fillText(s, x, y); q.restore();
     }
     // 모서리 네 칸의 이름은 그림 안 간판(scripts/marble/signart.py 로 또렷하게 구움) — 바닥 이름판 · 명패를 다시 얹지 말 것
-    const tone = (p) => { const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.45)", 1.6, g.ink] : ["rgba(10,20,45,.5)", 2.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
+    const tone = (p) => { const g = P.GROUPS[p.group]; return g && g.ink ? ["rgba(255,255,255,.35)", .9, g.ink] : ["rgba(10,20,45,.45)", 1.2, "#fff"]; }; // [그늘, 그늘 거리, 글자색]
     function label(q, t) {
       const p = P.get(t.id), e = DEEP / 2 - .035;
       if (p.type !== "chance") {
         const s = NAME[t.id] || p.name;
         if (t.corner) return; // 이름은 그림 안 간판
-        else plane(q, t, 0, -e + BAND / 2, (q) => title(q, s, tone(p), view && view.own[t.i] ? 71 : NAME_W));
+        else { const o = view && view.own[t.i]; plane(q, t, 0, -e + BAND / 2 + (o ? .055 : 0), (q) => { if (o) q.scale(.86, .86); title(q, s, tone(p), NAME_W - (o ? 5 : 0)); }); } // 산 칸은 주인 색 테두리 안쪽의 한가운데, 테두리에 닿지 않게 조금 작게
       }
     }
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
