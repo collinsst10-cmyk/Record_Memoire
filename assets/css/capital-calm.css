@@ -1,4 +1,4 @@
-/* Record JJ — MÉMOIRE CAPITAL 발열 줄이기 (사용자 2026-12-28, v8.0.19) — capital-calm.js 와 한 쌍, 캐피탈 CSS 맨 마지막에 로드
+/* Record JJ — MÉMOIRE CAPITAL 발열 줄이기 (사용자 2026-12-28, v8.0.21) — capital-calm.js 와 한 쌍, 캐피탈 CSS 맨 마지막에 로드
  * 아래 반짝임은 [data-shine] 이 있을 때만 한 번 돌고 멈춤. 늘 도는(infinite) 반짝임을 경기 판에 새로 넣으면 여기에도 한 줄 추가할 것 */
 .cap-play.is-map:not([data-shine]) :is(.cap-stat.is-turn, .cap-end.is-ready),
 .cap-play.is-map:not([data-shine]) .cap-stat.is-turn::before,
