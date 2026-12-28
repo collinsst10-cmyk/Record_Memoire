@@ -20,7 +20,7 @@
     coins: 780, count: 900,                // 돈이 날아가는 시간 · 숫자가 바뀌는 시간
     buildCard: .6, buildLook: 200, build: 360, buildGap: 70, built: 420, // 건설: 「건설 완료」 카드의 길이 배율(구매 = 1) · 칸으로 다가가는 시간 · 건물 하나가 내려앉는 시간 · 다음 건물까지 · 다 지은 모습을 보는 시간. 건물은 하나씩 팍팍 이어서(사용자 「건물짓는 속도 올려. 너무 루즈해」 2026-12-28)
     after: { buy: 300, build: 80, acquire: 400, pay: 300, salary: 150, prize: 300, tax: 300, refund: 400, move: 0 }, // 이 일이 끝난 뒤의 쉼
-    scene: { landmark: 1750, sight: 950, mono: 2600, broke: 2400, win: 1300 }, // 큰 장면: 랜드마크 · 관광지 구매(js/slam.js) · 컬러 독점 · 파산(js/moment.js) · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
+    scene: { landmark: 1750, sight: 1600, mono: 2600, broke: 2400, win: 1300 }, // 큰 장면: 랜드마크 · 관광지 구매(js/slam.js) · 컬러 독점 · 파산(js/moment.js) · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
     level: [0, 0, 1500, 1700, 2100],       // 레벨 업(js/levelup.js): Lv.2 · 3 · 4
     flight: 2000, flightPay: 2700,         // 비행 장면(js/flight.js) · START 를 지나며 월급까지 받을 때
     cut: { hot: 2000, oly: 2100, chase: 2300, again: .68 }, // 짧은 컷신(js/cut.js): 인기 여행지 · 올림픽 개최 · 추격전 시작. again = 한 경기에서 같은 컷신이 두 번째부터는 이만큼만(4명 경기에 모두 14번쯤 나옴)

@@ -1,0 +1,12 @@
+/* CREW MARBLE — 새 효과 그림(캡컷 2026-12-28). 주사위 합 숫자 · 색종이 · 관광지를 산 순간. 그림 굽기: scripts/marble/digitart.py · fxart.py · stageart.py */
+/* 주사위 합: 금속 숫자 그림. 뜨는 때 · 길이는 feel.css 의 sumin 그대로(목소리가 여기에 맞음) */
+#mid .sum.is-art { display: flex; justify-content: center; gap: 0; height: 1em; -webkit-text-stroke: 0; color: transparent; filter: drop-shadow(0 .05em .05em #050f2299); position: relative; isolation: isolate; }
+.dg { display: block; width: .6875em; height: 1em; margin: 0 -.035em; background: url(../effects/digits.webp?v=1) calc(var(--x) * 25%) calc(var(--y) * 100%) / 500% 200% no-repeat; }
+#mid .sum.is-art::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2.5em; aspect-ratio: 1; translate: -50% -50%; z-index: -1; background: url(../effects/fx-light.webp?v=1) 0 0 / 300% 300%; animation: sumglow .62s .12s cubic-bezier(.1, .8, .3, 1) both; } @keyframes sumglow { from { opacity: 0; transform: scale(.3) rotate(-14deg); } 25% { opacity: 1; } to { opacity: 0; transform: scale(1.25) rotate(8deg); } }
+/* 색종이: 금박 · 리본 · 별 */
+.conf, .conf:nth-of-type(n) { width: 22px; height: 22px; border-radius: 0; background: url(../effects/fx-bits.webp?v=1) calc(var(--k, 0) * 33.333%) calc(var(--l, 0) * 33.333%) / 400% 400%; } .conf:nth-of-type(4n + 1) { --k: 1; } .conf:nth-of-type(4n + 2) { --k: 2; --l: 1; } .conf:nth-of-type(4n + 3) { --k: 3; --l: 1; } .conf:nth-of-type(5n) { --l: 2; --k: 0; } .conf:nth-of-type(7n) { --l: 1; --k: 0; }
+/* 관광지를 산 순간(js/slam.js 의 sight): 해 뜨는 전망대에 그 관광지가 내려앉고 그곳만의 효과가 살아남 */
+.slam.is-sight .slam__bg { outline-color: #06263f; transform-origin: 71% 56%; } .slam__sg { position: absolute; inset: 0; width: 100%; height: 100%; animation: fade .3s calc(var(--hit) + .1s) both; }
+.slam.is-sight .slam__t { white-space: normal; max-width: 40vw; } .slam.is-sight .slam__t b { font: 400 min(17vh, 7.4vw) / 1.06 var(--show); word-break: keep-all; background: linear-gradient(#fffdf0 8%, #ffe9a6 46%, #f0b93f 54%, #ffe08a 92%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 .05em 0 #0c223f) drop-shadow(0 .08em .12em #050f22aa); animation-delay: 1.0s; }
+.slam.is-sight .slam__t small { animation-delay: .9s; } .slam.is-sight .slam__t span { animation-delay: 1.35s; } @media (orientation: portrait) { .slam.is-sight .slam__t { max-width: 88vw; top: 20%; } }
+@media (prefers-reduced-motion: reduce) { #mid .sum.is-art::before { display: none; } }
