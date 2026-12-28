@@ -39,7 +39,7 @@
   const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 줘요. 일반 도시와 항공권은 그대로예요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
-  const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "관광객", olympics: "올림픽" };
+  const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "주인 방문", olympics: "올림픽" };
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
     const a = G.effects(s, i), cuts = G.cutsOn(s, i); if (!a.length && !cuts.length) return "";
