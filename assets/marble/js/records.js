@@ -20,10 +20,10 @@
   }
   // show(html) 첫 화면 자리에 그리기, back() 첫 화면으로, get() → 기록 배열
   async function open(o, team) {
-    o.show(`<section class="st rc"><h2>경기 기록</h2><p class="rc__0">불러오는 중</p></section>`); const box = o.home.querySelector(".rc"); let rows = [], bad = "";
-    try { rows = await o.get(); } catch (e) { bad = e.message; }
+    o.show(`<section class="st rc"><h2>경기 기록</h2><p class="rc__0">불러오는 중</p></section>`); const box = o.home.querySelector(".rc"); let rows = [], bad = null;
+    try { rows = await o.get(); } catch (e) { bad = e; }
     if (!box.isConnected) return; if (team == null) team = rows.length > 0 && !!rows.slice().sort((a, b) => b.at - a.at)[0].team;
-    const draw = () => { box.innerHTML = `<header><button class="bt" id="rBack">뒤로</button><h2>경기 기록</h2><div class="sg"><button aria-pressed="${!team}">개인전</button><button aria-pressed="${team}">팀전</button></div></header>${bad ? `<p class="rc__0">${esc(bad)}</p>` : body(rows, team)}`; box.querySelector("#rBack").onclick = o.back; box.querySelectorAll(".sg button").forEach((b, i) => { b.onclick = () => { team = !!i; draw(); }; }); }; draw();
+    const draw = () => { box.innerHTML = `<header><button class="bt" id="rBack">뒤로</button><h2>경기 기록</h2><div class="sg"><button aria-pressed="${!team}">개인전</button><button aria-pressed="${team}">팀전</button></div></header>${bad ? (bad.code === "login" ? `<div class="rc__0 rc__l"><p>로그인하면 온라인에서 끝낸 경기를 볼 수 있어요</p><a class="bt bt--go" href="../../index.html#playroom">로그인하러 가기</a></div>` : `<p class="rc__0">${esc(bad.message)}</p>`) : body(rows, team)}`; box.querySelector("#rBack").onclick = o.back; box.querySelectorAll(".sg button").forEach((b, i) => { b.onclick = () => { team = !!i; draw(); }; }); }; draw();
   }
   CM.records = { open, sum };
 })(globalThis);

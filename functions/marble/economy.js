@@ -91,7 +91,7 @@
     grow: { architect: [.10, .12, .14, .16], investor: [.10, .12, .14, .16], traveler: [.20, .24, .28, .32], strategist: [.02, .04, .05, .07],
       negotiator: [.15, .2, .25, .3], lawyer: [.06, .08, .1, .12], gambler: [.08, .11, .14, .17], fortuneteller: [.5, .7, .85, 1] },
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
-    modes: { QUICK: 20, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음
+    modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
     mode: "STANDARD",
     players: { min: 2, max: 4 },
   };
