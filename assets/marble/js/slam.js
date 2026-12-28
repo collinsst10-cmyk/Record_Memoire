@@ -32,8 +32,8 @@
     el.getAnimations({ subtree: true }).forEach((a) => { a.playbackRate = rate; });
     const at = (t, f) => setTimeout(f, t * k), jobs = [
       at(big ? 560 : 40, () => o.snd("fly", big ? .4 : .25, .7)),
-      at(HIT, () => { o.snd("landmark", big ? .75 : .3); o.snd("hit", big ? .6 : .4, .8); if (navigator.vibrate) try { navigator.vibrate(big ? 60 : 25); } catch (e) { /* 진동 없는 기기 */ } }),
-    ].concat(big ? [at(1350, () => o.snd("firework", .45)), at(1680, () => o.snd("press", .7, .7))] : []);
+      at(HIT, () => { if (big) o.snd("landmark", .75); else o.snd("thud", .5); if (navigator.vibrate) try { navigator.vibrate(big ? 60 : 25); } catch (e) { /* 진동 없는 기기 */ } }),
+    ].concat(big ? [at(1350, () => o.snd("firework", .45)), at(1680, () => o.snd("stamp", .55))] : []);
     await ST.wait(ms); jobs.forEach(clearTimeout);
     el.classList.add("is-out"); D.body.classList.remove("is-look", "is-slam"); cv.style.transform = "";
     if (big) { scene.hideMini(-1); scene.fade(o.t, 1); await ST.wait(300); el.remove(); return; } // 무대가 걷히면 판의 그 칸에 놓여 있음

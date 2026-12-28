@@ -12,7 +12,7 @@
   /* 주사위: o = { sleep, snd, T: 박자표 }. 놓는 자리 = 컴퓨터가 고른 목표(e.aim), 목표가 없으면 톡 */
   async function roll(s, e, o) {
     const p = s.players[e.p], T = o.T, box = put("is-com", `<div class="cm">${who(p, e.p)}${CM.rulesUI.gaugeHtml(A.SEATS[e.p].color)}</div>`), g = box.querySelector(".gg"), b = g.querySelector(".roll"); b.tabIndex = -1; b.disabled = true;
-    await o.sleep(T.comReady); g.classList.add("is-hold"); o.snd("press", .45);
+    await o.sleep(T.comReady); g.classList.add("is-hold"); o.snd("press", .45); if (e.aim != null) CM.sound.loop("shake", true, .22);
     if (e.aim == null) await o.sleep(160);
     else { // 막대는 0 → 끝 → 0 을 오감. 낮은 목표는 한 번 올라갔다 내려올 때 놓아 누르는 시간이 너무 짧지 않게
       const v = (e.aim - 1.5) / 11, w = v < .55 ? 2 - v : v, t0 = performance.now(); let on = true, last = 0;
@@ -20,7 +20,7 @@
       (function paint() { if (!on || !g.isConnected) return; const u = Math.min(1, (performance.now() - t0) / all) * w; g.style.setProperty("--p", (u < 1 ? u : 2 - u).toFixed(3)); requestAnimationFrame(paint); })();
       await wait; g.style.setProperty("--p", v.toFixed(3));
     }
-    g.classList.remove("is-hold"); g.classList.add("is-let"); o.snd("release", .5); await o.sleep(T.comLet); drop(box);
+    CM.sound.loop("shake", false); g.classList.remove("is-hold"); g.classList.add("is-let"); o.snd("release", .5); await o.sleep(T.comLet); drop(box);
   }
 
   // 이 기록이 「고르고 난 결과」면 고를 것들을, 아니면 null

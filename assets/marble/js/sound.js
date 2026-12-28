@@ -1,6 +1,7 @@
 /**
  * CREW MARBLE — 소리: 효과음 · 배경음악 3곡 · 아나운서 (2026-12-26 지시서 PART 6 · 41절)
  * 화면 코드는 CM.sound.play("이름", 크기, 높이) 만 부르면 됨. 이름은 SFX, 파일은 assets/marble/audio/(출처 README), 굽기는 scripts/marble/sound.py
+ *   loop("shake", true/false)  손을 뗄 때까지 되풀이
  *   event(e, view)  일어난 일 하나마다 app.js 가 부름 → 같은 이름이라도 상황에 맞는 소리로 바꾸고(SWAP) 없던 소리를 더함(ADD) · 아나운서
  *   state(s) · mood(이름)  음악은 게임 상태를 보고 스스로 바뀜. mood("final") 로 붙잡고 mood(null) 로 놓음
  *   get · set("bgm" | "sfx" | "voice" | "num", 0~1)  이 기기에만 저장 · duck(true/false)  말하는 동안 음악 낮춤(팀 음성은 cm:talk 이벤트)
@@ -8,16 +9,21 @@
  */
 (function (root) {
   "use strict";
-  const CM = root.CM, DIR = "audio/", V = "?v=1", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
-  // 이름 → [파일(여럿이면 번갈아), 크기]. 크기는 자주 나는 소리일수록 작게
+  const CM = root.CM, DIR = "audio/", V = "?v=2", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
+  // 이름 → [파일(여럿이면 번갈아), 크기]. 파일은 모두 같은 크기로 들리게 구워져 있어(sound.py 의 even) 크고 작음은 여기서만 정함
+  //   단추 < 말 · 차례 < 카드 · 동전 · 알림 < 구매 · 건설 · 월급 < 부딪힘 · 공격 < 독점 · 랜드마크 · 잭팟 < 승리
   const SFX = {
-    press: ["press", .5], release: ["release", .35], tap: ["tap", .5], tick: ["tap", .5], open: ["open", .5], close: ["close", .4],
-    dice: [["dice-1", "dice-2"], 1.1], shake: ["shake", .8], double: ["double", .8], hit: ["hit", .9], hop: [["hop-1", "hop-2", "hop-3"], 1.5], arrive: ["arrive", .5], turn: ["turn", .8],
-    coin: [["coin-1", "coin-2"], 1.2], coinBig: ["coin-big", 1.2], pay: ["pay", 1], payBig: ["pay-big", 1], salary: ["salary", .9], tax: ["tax", 1.3], refund: ["refund", 1.1],
-    buy: ["buy", .9], build: ["build", .9], landmark: ["landmark", 1.1], fall: ["fall", .9], mono: ["mono", 1],
-    card: [["card-1", "card-2"], 1.3], flip: ["flip", 1.2], shuffle: ["shuffle", 1.2], good: ["good", .9], bad: ["bad", .9], gold: ["gold", 1.3], attack: ["attack", 1.2], guard: ["guard", 1.1],
-    levelup: ["levelup", 1], alert: ["alert", .9], plane: ["plane", .8], fly: ["plane", .8], waves: ["waves", 1.2], olympics: ["olympics", 1.2], firework: ["firework", .7],
-    win: ["win", 1.1], lose: ["lose", 1], bankrupt: ["bankrupt", 1.3],
+    press: ["press", .32], release: ["release", .26], tap: ["tap", .55], tick: ["tap", .6], open: ["open", .5], close: ["close", .5], count: ["count", 1],
+    dice: [["dice-1", "dice-2"], .85], shake: ["shake", 1], double: ["double", 1.1], hit: ["hit", 1.2], hop: [["hop-1", "hop-2", "hop-3"], 1.1], arrive: ["arrive", 1], turn: ["turn", 1.3], myturn: ["myturn", 1.2],
+    coin: [["coin-1", "coin-2"], 1.25], coinBig: ["coin-big", 1.4], pay: ["pay", 1.15], payBig: ["pay-big", 1.15], salary: ["salary", 1.4], tax: ["tax", 1.3], refund: ["refund", 1.3],
+    buy: ["buy", 1.15], build: ["build", .9], landmark: ["landmark", 1.7], fall: ["fall", 1.4], mono: ["mono", 1.7], thud: ["thud", 1.4], slam: ["slam", 1.7], stamp: ["stamp", 1.2], home: ["home", 1.4],
+    card: [["card-1", "card-2"], 1], flip: ["flip", .8], shuffle: ["shuffle", .85], good: ["good", 1.2], bad: ["bad", 1.4], gold: ["gold", 1.5], attack: ["attack", 1.5], guard: ["guard", 1.4], cure: ["cure", 1.3], flag: ["flag", 1.2],
+    omen: ["omen", 1.4], zap: ["zap", 1.5], wind: ["wind", 1.6], germ: ["germ", 1.5], beam: ["beam", 1.3],
+    nope: ["nope", 1], knock: ["knock", 1.1], rise: ["rise", 1], free: ["free", 1.2], unlock: ["unlock", 1.3], boarding: ["boarding", 1.2], whistle: ["whistle", 1],
+    levelup: ["levelup", 1.5], crown: ["crown", 1.4], catch: ["catch", 1.5], miss: ["miss", 1.2], half: ["half", 1.7], hot: ["hot", 1.4], alert: ["alert", 2],
+    plane: ["plane", 1.4], fly: ["whoosh", 1.2], waves: ["waves", 1.3], olympics: ["olympics", 1.8], firework: ["firework", 1.3],
+    heart: ["heart", 2.6], step: ["step", 1.2], step2: ["step2", 1.4], jackpot: ["jackpot", 1.8], sweep: ["sweep", 1.4],
+    win: ["win", 2.1], lose: ["lose", 1.6], bankrupt: ["bankrupt", 1.9],
   };
   // 곡: 처음부터 b 까지 가면 a 로 되돌아감(초 — sound.py 가 알려 준 값. 파일 뒤에 여유가 있어 mp3 여백만큼 밀려도 이음매가 안 들림)
   const BGM = { tour: { name: "WORLD TOUR", a: 6.86, b: 117.18, vol: .8 }, compete: { name: "COMPETITION", a: 8.7, b: 100, vol: .85 }, final: { name: "FINAL MOMENT", a: 21.44, b: 59.42, vol: .95 } };
@@ -60,6 +66,13 @@
     const x = SFX[k]; if (!x || !ready() || !vol.sfx) return; const t = ctx.currentTime; if (last[k] && t - last[k] < .04) return; last[k] = t; // 같은 소리가 한꺼번에 겹치지 않게
     const f = [].concat(x[0]), n = turnOf[k] = ((turnOf[k] || 0) + 1) % f.length, b = buf["sfx/" + f[n]]; if (!b) return;
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v * x[1]; s.connect(g).connect(bus.sfx); s.start();
+  }
+
+  // 손을 뗄 때까지 되풀이(주사위를 쥐고 흔드는 동안). loop("shake", true) … loop("shake", false)
+  const loops = {};
+  function loop(k, yes, v = .35) {
+    const o = loops[k]; if (o) { delete loops[k]; const t = ctx.currentTime; o.g.gain.setTargetAtTime(0, t, .025); try { o.s.stop(t + .15); } catch (e) {} } if (!yes || !ready() || !vol.sfx) return;
+    const b = buf["sfx/" + SFX[k][0]]; if (!b) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = .06; s.loopEnd = b.duration - .1; g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(v * SFX[k][1], ctx.currentTime + .08); s.connect(g).connect(bus.sfx); s.start(); loops[k] = { s, g };
   }
 
   /* ---------- 아나운서: 말이 겹치면 뒤에 온 것만 ---------- */
@@ -113,19 +126,36 @@
 
   /* ---------- 일어난 일 → 소리 ---------- */
   const big = (e) => e.amt >= 300, gold = (e) => { try { return CM.chance.face(e.id).grade === "gold"; } catch (x) { return false; } };
-  const SWAP = { // 이 일을 연출하는 동안 이름을 바꿔 냄: [이름, 크기, 높이]. 연출이 다 끝나면 app.js 가 event({}) 로 비움
-    dice: () => ({ good: ["hit", .6], mono: ["double", .55, 1] }), salary: () => ({ coin: ["salary", .6] }), jump: () => ({ fly: ["card", .5, .8] }),
-    pay: (e) => (big(e) ? { pay: ["payBig", .7], coin: ["coinBig", .6] } : {}), acquire: (e) => (big(e) ? { pay: ["payBig", .7] } : {}), gain: (e) => (big(e) ? { coin: ["coinBig", .65] } : {}),
-    tax: () => ({ bad: ["tax", .6] }), refund: () => ({ win: ["refund", .7] }), rest: () => ({ good: ["waves", .5] }), olympics: () => ({ landmark: ["olympics", .6] }), reshuffle: () => ({ card: ["shuffle", .6] }),
-    chance: (e) => (gold(e) ? { good: ["gold", .6] } : {}), block: () => ({ good: ["guard", .65] }), guard: () => ({ good: ["guard", .65] }), fall: () => ({ build: ["fall", .65] }), bankrupt: () => ({ lose: ["bankrupt", .6] }),
+  const mine = (e) => { const a = CM.app, n = a && a.net; return !!n && (n.mine == null ? !!a.S && (a.S.players[e.p] || {}).kind !== "com" : n.mine === e.p); }, OFF = ["", 0]; // OFF: 이 일을 하는 동안 그 소리는 내지 않음(더 맞는 소리가 대신 남)
+  const FOE = { blackout: "zap", "yellow-dust": "wind", epidemic: "germ" }; // 공격 카드마다 다른 소리
+  const SWAP = { // 이 일을 연출하는 동안 이름을 바꿔 냄: [이름, 크기(0 = 부른 크기 그대로), 높이]. 연출이 다 끝나면 app.js 가 event({}) 로 비움
+    turn: (e) => (mine(e) ? { turn: ["myturn", .5] } : {}), dice: () => ({ good: ["hit", .6], mono: ["double", .55, 1] }), level: () => ({ good: ["levelup", .6] }), unlock: () => ({ good: ["unlock", .5] }),
+    begin: () => ({ mono: ["hot", .55, 1] }), hot: () => ({ mono: ["hot", .55, 1] }), catch: () => ({ hit: ["catch", .65], gold: OFF, bad: ["miss", .45] }),
+    salary: () => ({ coinBig: ["salary", .65] }), fly: () => ({ fly: ["plane", .55] }), home: () => ({ landmark: ["home", .65] }),
+    pay: (e) => (big(e) ? { pay: ["payBig", .7], coin: ["coinBig", .6] } : {}), acquire: (e) => (big(e) ? { pay: ["payBig", .7] } : {}), gain: (e) => (e.amt >= 3000 ? { coin: ["jackpot", .7] } : big(e) ? { coin: ["coinBig", .65] } : {}), sell: () => ({ card: ["coin", .5] }),
+    tax: (e) => ({ bad: e.amt ? ["tax", .6] : ["good", .4] }), refund: () => ({ win: ["refund", .7] }), rest: () => ({ bad: ["waves", .55] }), olympics: () => ({ landmark: ["olympics", .6] }), reshuffle: () => ({ card: ["shuffle", .6] }),
+    chance: (e) => (gold(e) ? { good: ["gold", .6], bad: ["omen", .75] } : { bad: ["omen", .6] }), block: () => ({ good: ["guard", .65], hit: OFF }), cover: () => ({ good: ["guard", .6] }), cure: () => ({ good: ["cure", .55] }),
+    slump: (e) => (FOE[e.id] ? { bad: [FOE[e.id], .6] } : {}), fall: (e) => ({ build: e.id === "alien-invasion" ? ["beam", .5] : ["fall", .65] }), forcesell: () => ({ bad: ["flag", .7] }), seize: () => ({ flip: ["flag", .7], hit: ["thud", .5] }), swap: () => ({ buy: ["stamp", .6] }),
+    casino: () => ({ good: ["step", .55], gold: ["step2", .6], win: ["jackpot", .75], bad: ["sweep", .6], hit: ["heart", 0, 1] }), bankrupt: () => ({ lose: ["bankrupt", .6] }),
   };
-  const ADD = { aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5) };
+  const nope = () => play("nope", .45), knock = () => play("knock", .45); // 화면에만 뜨고 소리가 없던 일들
+  const ADD = {
+    aim: () => play("attack", .6), land: () => play("arrive", .4), lastround: () => play("alert", .5), toomany: () => play("whistle", .55), checkout: () => play("free", .5), ticket: () => play("boarding", .5), friend: () => play("good", .4), visit: () => play("rise", .3), kept: () => play("card", .4),
+    short: nope, poor: nope, nofare: nope, nocity: nope, nocard: nope, fizzle: nope, nobet: nope, stay: nope, auto: nope, nohelp: nope, aidask: knock, coverask: knock,
+  };
   const SAY = { begin: () => "start", lastround: () => "final", chance: (e) => (gold(e) ? "gold" : ""), build: (e) => (e.lv === 4 ? "landmark" : ""), buy: (e) => (e.lv === 4 ? "landmark" : ""), bankrupt: () => "over", level: () => "levelup" };
   function event(e) { swap = SWAP[e.k] ? SWAP[e.k](e) : {}; if (ADD[e.k]) ADD[e.k](e); if (/^(mono|olympics|bankrupt)$/.test(e.k) || e.lv === 4) dipFor(2600); const w = SAY[e.k] && SAY[e.k](e); if (w) say(w, e.k === "begin" ? .3 : e.k === "chance" ? 1.1 : .7); }
   function finish(won, tie) { swap = {}; dipFor(3600); say(tie ? "tie" : won ? "win" : "lose", 1.2); } // 승패 소리(win · lose)는 화면이 냄. 음악은 state 가 멈춤
 
+  // 내 차례가 10초 남으면 1초마다 똑, 마지막 3초는 높게(온라인만 시간이 있음)
+  let sec = 0;
+  setInterval(() => {
+    const a = CM.app, s = a && a.S, n = a && a.net; if (!ready() || !s || !s.due || !n || s.phase === "end" || a.busy || n.mine == null || CM.engine.actor(s) !== n.mine) { sec = 0; return; }
+    const left = Math.ceil((s.due - n.now()) / 1000); if (left === sec) return; sec = left; if (left > 0 && left <= 10) play("count", left <= 3 ? .8 : .5, left <= 3 ? 1.25 : 1);
+  }, 200);
+
   CM.sound = {
-    play, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
+    play, loop, say, count, event, state, finish, hold, duck: (v) => hold("talk", v), near, BGM,
     mood(k) { forced = k && BGM[k] ? k : null; tune(); },
     get(k) { return vol[k]; },
     set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
