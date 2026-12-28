@@ -18,7 +18,7 @@
     const w = s.win, order = s.players.map((p, k) => k).sort((a, b) => (w.seats.includes(b) - w.seats.includes(a)) || w.worth[b] - w.worth[a]); // app.js 의 ending 과 같은 순서
     const own = Object.values(s.own || {}), n = (k) => own.filter((o) => o && o.o === k).length, lm = (k) => own.filter((o) => o && o.o === k && o.lv >= 4).length;
     [...end.querySelectorAll(".end__r > div")].forEach((row, i) => { const k = order[i]; if (k == null) return; const u = D.createElement("u"); u.className = "end__n"; u.innerHTML = `<span>지역 <b>${n(k)}</b></span>${lm(k) ? `<span class="is-lm">랜드마크 <b>${lm(k)}</b></span>` : ""}`; row.insertBefore(u, row.lastElementChild); });
-    const a = scenes(s), box = end.querySelector(".end__r"); if (!a.length || !box) return; const x = D.createElement("div"), esc = CM.cards.esc; x.className = "end__x"; x.innerHTML = a.map(([t, n, b], i) => `<p style="--i:${i}"><i>${t}${n ? ` · ${esc(n)}` : ""}</i><b>${esc(b)}</b></p>`).join(""); box.after(x);
+    const a = scenes(s), box = end.querySelector(".end__r"); if (!a.length || !box || (s.opt.team && innerHeight <= 520)) return; /* 팀전은 편 합계 줄이 있어 낮은 화면에 자리가 없음 */ const x = D.createElement("div"), esc = CM.cards.esc; x.className = "end__x"; x.innerHTML = a.map(([t, n, b], i) => `<p style="--i:${i}"><i>${t}${n ? ` · ${esc(n)}` : ""}</i><b>${esc(b)}</b></p>`).join(""); box.after(x);
     a.forEach((_, i) => setTimeout(() => { if (x.isConnected && CM.sound) CM.sound.play("badge", .45, 1 + i * .06); }, 2600 + i * 220)); // 이름표가 나타나는 때(css 의 end__x)
   }
   // 시상대: 배경 그림(board/victory.webp)의 빈 단 위에 이긴 사람의 캐릭터를 세움(함께 이기면 나란히). 자리 · 크기는 css/victory.css
