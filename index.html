@@ -72,6 +72,7 @@
   <link rel="stylesheet" href="assets/css/family.css?v=20261223-check">
   <link rel="stylesheet" href="assets/css/diary.css?v=20261224-phone">
   <link rel="stylesheet" href="assets/css/gallery.css?v=20261219-white">
+  <link rel="stylesheet" href="assets/css/us.css?v=20261228-us">
   <link rel="stylesheet" href="assets/css/tradition.css?v=20261224-year">
   <link rel="stylesheet" href="assets/css/wedding.css?v=20261223-check">
   <link rel="lazy" data-lazy href="assets/css/game.css?v=20261223-playfit">
@@ -126,7 +127,7 @@
           <li data-ipad-nav><a class="site-nav__link" href="#/" data-nav="home">HOME</a></li>
           <li data-ipad-nav><a class="site-nav__link" href="#/schedule" data-nav="schedule">일정관리</a></li>
           <!-- 메뉴 정리 (사용자 요청 2026-12-05): 비슷한 메뉴를 「우리의 기록」「함께 다니기」 두 묶음으로(일기 · 이야기, 가족 · 마지는 한 메뉴로 합침). 하위 화면 바로가기는 펼친 칸에 그대로 -->
-          <li class="nav-drop nav-drop--mega" data-nav-group="diary-overview diary-calendar diary-list story family-overview family-stories family-album maji">
+          <li class="nav-drop nav-drop--mega" data-nav-group="diary-overview diary-calendar diary-list story us family-overview family-stories family-album maji">
             <button class="site-nav__link nav-drop__btn" type="button" aria-expanded="false" aria-controls="nav-drop-records">우리의 기록</button>
             <div class="nav-drop__menu nav-mega" id="nav-drop-records">
               <div class="nav-mega__col">
@@ -134,6 +135,7 @@
                 <a href="#/diary/calendar" data-nav="diary-calendar">달력</a>
                 <a href="#/diary/list" data-nav="diary-list">모아보기</a>
                 <a href="#/story" data-nav="story">앨범</a>
+                <a href="#/us" data-nav="us">우리 사이</a>
               </div>
               <div class="nav-mega__col">
                 <a class="nav-mega__head" href="#/family" data-nav="family-overview">가족일기</a>
@@ -274,7 +276,7 @@
     <i class="tabbar__scrim" aria-hidden="true"></i>
     <i class="tabbar__glider" aria-hidden="true"></i>
     <a class="tabbar__item" href="#/schedule" data-nav="schedule"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-schedule"/></svg><span class="visually-hidden">일정</span></a>
-    <button class="tabbar__item" type="button" data-pop="record" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story family-overview family-stories family-album maji" aria-expanded="false" aria-controls="tab-pop-record"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-diary"/></svg><span class="visually-hidden">기록</span></button>
+    <button class="tabbar__item" type="button" data-pop="record" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story us family-overview family-stories family-album maji" aria-expanded="false" aria-controls="tab-pop-record"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-diary"/></svg><span class="visually-hidden">기록</span></button>
     <button class="tabbar__main" type="button" data-menu-open aria-label="전체 메뉴" aria-haspopup="dialog" aria-controls="menu-sheet"><img src="assets/img/brand/app-icon.svg?v=20261224-logo" alt=""></button>
     <a class="tabbar__item" href="#/playroom" data-nav="playroom" data-nav-group="play game"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-play"/></svg><span class="visually-hidden">놀이</span></a>
     <button class="tabbar__item" type="button" data-pop="travel" data-nav="trips" data-nav-group="cafes-overview cafes-find cafes-wish cafes-visits cafes-map eats-overview eats-wish eats-visited eats-visits" aria-expanded="false" aria-controls="tab-pop-travel"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-travel"/></svg><span class="visually-hidden">여행</span></button>
@@ -309,7 +311,7 @@
     </div>
     <div class="menu-sheet__grid">
       <a class="menu-sheet__item" href="#/" data-nav="home"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-home"/></svg><span>홈</span></a>
-      <a class="menu-sheet__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-diary"/></svg><span>일기</span></a>
+      <a class="menu-sheet__item" href="#/diary" data-nav="diary-overview" data-nav-group="diary-calendar diary-list story us"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-diary"/></svg><span>일기</span></a>
       <a class="menu-sheet__item" href="#/trips" data-nav="trips"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-travel"/></svg><span>여행계획</span></a>
       <a class="menu-sheet__item" href="#/cafes" data-nav="cafes-overview" data-nav-group="cafes-find cafes-wish cafes-visits cafes-map"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-cafe"/></svg><span>카페</span></a>
       <a class="menu-sheet__item" href="#/eats" data-nav="eats-overview" data-nav-group="eats-wish eats-visited eats-visits"><svg class="icon mi" viewBox="0 0 32 32" aria-hidden="true"><use href="#mi-eats"/></svg><span>맛집</span></a>
@@ -326,7 +328,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <!-- 스크립트 순서: 설정 → 데이터 → 유틸 → 클라우드 → 컴포넌트 → 화면 → 라우터 → 앱 -->
-  <script src="assets/js/config.js?v=20261228-v8025"></script>
+  <script src="assets/js/config.js?v=20261228-us"></script>
   <script src="assets/js/update-check.js?v=20261226-fast"></script>
   <script src="assets/js/cloud-config.js"></script>
   <script src="assets/js/data.js"></script>
@@ -361,17 +363,18 @@
   <script src="assets/js/knit-count.js?v=20261214-knit-fix"></script>
   <script src="assets/js/family.js?v=20261214-lighter"></script>
   <script src="assets/js/diary.js?v=20261214-lighter"></script>
+  <script src="assets/js/us.js?v=20261228-us"></script>
   <script src="assets/js/gallery.js?v=20261214-lighter"></script>
   <script src="assets/js/tradition.js?v=20261224-tradition"></script>
   <script src="assets/js/wedding.js?v=20261214-lighter"></script>
   <script src="assets/js/cover.js?v=20261214-lighter"></script>
-  <script src="assets/js/cloud.js?v=20261226-fast"></script>
+  <script src="assets/js/cloud.js?v=20261228-us"></script>
   <script src="assets/js/photo-box.js?v=20261224-tradition"></script>
   <script src="assets/js/components.js?v=20261224-phone"></script>
   <script src="assets/js/decor.js?v=20261128-v5"></script>
   <script src="assets/js/deck.js?v=20261205-speed"></script>
   <script src="assets/js/page-deck.js?v=20261205-tripdeck"></script>
-  <script src="assets/js/phone-fx.js?v=20261224-tab5"></script>
+  <script src="assets/js/phone-fx.js?v=20261228-us"></script>
   <script src="assets/js/swipe-tabs.js?v=20261224-phone3"></script>
   <script src="assets/js/views/home.js?v=20261224-tradition"></script>
   <script src="assets/js/views/memories.js?v=20261128-profile"></script>
@@ -379,7 +382,7 @@
   <script src="assets/js/views/timeline.js?v=editorial-1"></script>
   <script src="assets/js/views/albums.js?v=20261223-check"></script>
   <script src="assets/js/views/album-detail.js"></script>
-  <script src="assets/js/menu-tabs.js?v=20261205-album"></script>
+  <script src="assets/js/menu-tabs.js?v=20261228-us"></script>
   <script src="assets/js/views/story.js?v=20261224-phone"></script>
   <script src="assets/js/views/record.js?v=20261129-motion"></script>
   <script src="assets/js/views/schedule.js?v=20261223-studio-link"></script>
@@ -419,6 +422,7 @@
   <script src="assets/js/views/photos.js?v=20261205-pgdeck"></script>
   <script src="assets/js/views/family.js?v=20261224-year"></script>
   <script src="assets/js/views/diary.js?v=20261224-phone"></script>
+  <script src="assets/js/views/us.js?v=20261228-us"></script>
   <script src="assets/js/views/tradition.js?v=20261224-year"></script>
   <script src="assets/js/views/wedding.js?v=20261224-phone"></script>
   <!-- game-config.js 는 처음부터 받음(data-lazy 금지) — capital-net · capital-push 가 시작할 때 이 값으로 접속 방식을 정함 -->
@@ -464,7 +468,7 @@
   <script src="assets/js/views/not-found.js"></script>
   <script src="assets/js/overlay.js?v=20261129-item-manage"></script>
   <script src="assets/js/lazy.js?v=20261223-check"></script>
-  <script src="assets/js/router.js?v=20261224-phone3"></script>
+  <script src="assets/js/router.js?v=20261228-us"></script>
   <script src="assets/js/app.js?v=20261206-live-ipad"></script>
   <script src="assets/js/nav-menu.js?v=20261224-icons"></script></body>
 </html>
