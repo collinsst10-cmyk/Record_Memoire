@@ -9,7 +9,7 @@
     const h = s.hi || {}, M = CM.money, who = (k) => s.players[k].name, land = (i) => CM.places.get(CM.engine.idOf(i)).name, top = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0], out = [], teams = s.win.teams || [], prey = h.prey || [];
     if (prey.length && teams.length === 1 && prey[0] !== teams[0]) out.push(["대역전승", who(s.win.seats[0]), "추격 성공!"]);
     if (h.toll) out.push(["최고 통행료", who(h.toll.to), `${land(h.toll.t)} ${M(h.toll.amt)}`]);
-    const e = top(h.earn), g = top(h.grab); if (e) { const i = +e[0].slice(1), o = s.own[i]; out.push(["가장 많이 번 땅", o ? who(o.o) : "", `${land(i)} ${M(e[1])}`]); }
+    const e = top(h.earn), g = top(h.grab); if (e && !(h.toll && e[0] === "t" + h.toll.t && e[1] === h.toll.amt)) { const i = +e[0].slice(1), o = s.own[i]; out.push(["가장 많이 번 땅", o ? who(o.o) : "", `${land(i)} ${M(e[1])}`]); }
     if (h.mac && h.mac.amt >= 1000) out.push(["마카오 대박", who(h.mac.p), M(h.mac.amt)]); if (g) out.push(["따라잡기 왕", who(+g[0].slice(1)), M(g[1])]);
     return out.slice(0, 3);
   }
