@@ -60,8 +60,6 @@ label.bs__i:has(:checked) { border: .2em solid #0000; background: linear-gradien
 .hp__p::after { content: ""; position: absolute; z-index: -1; inset: 3px; border-radius: .8em; background: linear-gradient(105deg, #fff0 42%, #fff8 50%, #fff0 58%) 130% 0 / 260% 100% no-repeat; pointer-events: none; opacity: 0; } .hp.is-on .hp__p::after { animation: hpsheen .8s .16s ease-out both; } @keyframes hpsheen { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -40% 0; } }
 /* 내가 굴릴 때만 주사위 단추가 숨쉬듯 빛남 */
 #mid .gg:not(.is-hold):not(.is-away):not(.is-com) .roll:not(:disabled)::after { opacity: 1; box-shadow: 0 0 0 .1em #ffe9a3, 0 0 1.1em .3em #ffcf5799; animation: rollglow 1.7s ease-in-out infinite alternate; } @keyframes rollglow { from { opacity: .15; } to { opacity: 1; } }
-/* 1등 현상금: 금색은 차례에 양보하고 남색 바탕에 금 글자 */
-.hp__s .hunt { background: #0c2047; color: #ffd968; box-shadow: 0 0 0 1px #ffd968, var(--sh-1); }
 @media (prefers-reduced-motion: reduce) { .hp.is-on .hp__p::after, #mid .gg .roll::after { animation: none !important; } }
 /* 낮은 휴대폰: 첫 화면의 설정 창이 밀지 않고 한 화면에 */
 @media (max-height: 520px) { #layer:not(.is-side) > .set:has(.vo) { width: min(52em, 100%); gap: .28em 2.4em; padding-block: .6em .7em; max-height: calc(100dvh - 12px); } #layer:not(.is-side) > .set:has(.vo) h2 { font-size: 1.35em; } #layer:not(.is-side) > .set:has(.vo) .vo input { height: 38px; } #layer:not(.is-side) > .set:has(.vo) .cr summary { padding: 0; } #layer:not(.is-side) > .set:has(.vo) .two { justify-self: center; width: min(22em, 100%); } #layer:not(.is-side) > .set:has(.vo)::after { grid-column: 1 / -1; order: 3; } }
