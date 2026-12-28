@@ -1,0 +1,44 @@
+/**
+ * CREW MARBLE — 업데이트 소식. 배포한 뒤 게임에 처음 들어오면 못 본 소식만 한 번 뜨고, 첫 화면의 「업데이트 소식」에서 지난 것까지 다시 봄
+ * 새 소식 넣기: LIST 맨 위에 한 줄 — [사이트 버전(config.js 의 version), 날짜, [소식 한두 줄]]
+ *   · 하는 사람이 느끼는 변화만, 게임에서 쓰는 말로 짧게(한 줄 34자까지). 파일 이름 · 원인 · 확인 과정은 쓰지 않음. 느낄 수 없는 수정이면 안 넣어도 됨
+ *   · 버전이 다른 작업과 겹쳐 바뀌면 여기 버전도 같이 바꿈. 시험 node scripts/test-marble-news.js
+ */
+(function (root) {
+  const LIST = [
+    ["8.3.1", "2026-12-28", ["상대 말을 따라잡으면 25% 확률로 현금 15%를 가져와요", "마카오 판돈은 1,000만까지, 올인은 없어요"]],
+    ["8.0.25", "2026-12-28", ["마카오는 배수가 클수록 맞히기 어려워요"]],
+    ["8.0.23", "2026-12-28", ["3 · 4명 경기는 돈을 더 넉넉하게 시작해요"]],
+    ["8.0.22", "2026-12-28", ["누군가 세 바퀴를 돌면 후반전! 황금카드가 쏟아져요"]],
+    ["8.0.18", "2026-12-28", ["현황판을 누르면 가진 땅이 한눈에 보여요"]],
+    ["8.0.17", "2026-12-28", ["건물 짓는 장면이 빨라졌어요"]],
+    ["8.0.15", "2026-12-28", ["상대가 만든 방이 첫 화면에 떠요. 누르면 바로 입장"]],
+    ["8.0.14", "2026-12-28", ["둘이서 할 때 음성대화를 할 수 있어요"]],
+    ["8.0.11", "2026-12-27", ["주사위 합을 크게 보여 주고 읽어 줘요"]],
+    ["8.0.9", "2026-12-27", ["마카오에서 판돈을 고르고 둘째 주사위를 들춰 봐요"]],
+    ["8.0.8", "2026-12-27", ["내 말과 내 땅에 「나」 표시가 붙어요"]],
+    ["8.0.6", "2026-12-27", ["랜드마크는 그랜드 호텔 다음에 지을 수 있어요", "START에 딱 도착하면 내 도시 하나를 키울 수 있어요"]],
+  ];
+  if (typeof module === "object" && module.exports) { module.exports = LIST; return; }
+  const CM = root.CM, KEY = "cm.news", MAX = 5, esc = CM.cards.esc, num = (v) => v.split(".").reduce((t, n) => t * 1000 + +n, 0);
+  const read = () => { try { return localStorage.getItem(KEY); } catch (e) { return LIST[0][0]; } }, keep = () => { try { localStorage.setItem(KEY, LIST[0][0]); } catch (e) {} };
+  const known = () => { try { return Object.keys(localStorage).some((k) => k.startsWith("cm.")); } catch (e) { return false; } }; // 전에 해 본 기기인지
+  // 못 본 소식. 이 기능이 처음 생긴 기기는 가장 최근 날짜의 것, 게임이 처음인 기기는 없음
+  function fresh() {
+    const s = read(); if (s) return LIST.filter((x) => num(x[0]) > num(s));
+    if (!known()) { keep(); return []; } return LIST.filter((x) => x[1] === LIST[0][1]);
+  }
+  const day = (d) => { const [, m, n] = d.split("-"); return `${+m}월 ${+n}일`; };
+  // 창 재질은 설정 창(.set)과 같고, data-gfx-on 은 feel.js 가 「그래픽」 줄을 끼우지 않게
+  function html(a, all) {
+    const by = new Map(); let n = 0; a.forEach(([, d, t]) => t.forEach((x) => { if (!all && n++ >= MAX) return; if (!by.has(d)) by.set(d, []); by.get(d).push(x); }));
+    return `<article class="set nw" data-gfx-on><h2>${all ? "업데이트 소식" : "새로워졌어요"}</h2><div class="nw__l" tabindex="0">${[...by].map(([d, t]) => `<section><h3>${day(d)}</h3><ul>${t.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}</div><div class="two">${all ? "" : `<button class="bt" id="nAll">지난 소식</button>`}<button class="bt bt--go" data-x>${all ? "닫기" : "확인"}</button></div></article>`;
+  }
+  // open(html, 이름표) = app.js 의 창 열기. 창을 건드린 뒤에야 본 것으로 적음(새 버전을 받느라 저절로 새로 고쳐지면 다시 뜨게)
+  function show(open, all) {
+    const a = all ? LIST : fresh(); if (!a.length) return; open(html(a, all), "is-info");
+    const layer = root.document.getElementById("layer"), el = layer.querySelector(".nw"); layer.addEventListener("click", keep, { once: true, capture: true });
+    const b = el.querySelector("#nAll"); if (b) b.onclick = () => show(open, true);
+  }
+  CM.news = { LIST, show };
+})(typeof globalThis === "object" ? globalThis : this);
