@@ -139,7 +139,7 @@
       const alien = e.id === "alien-invasion", more = alien && S.log.some((x) => x.n === e.n + 1 && x.k === "fall"); if (!eye) { eye = closer(alien ? aimed : [e.t]); if (eye) await sleep(260); }
       const [x, y] = scene.tileXY(e.t); await scene.card[alien ? "abduct" : "quake"](e.t, () => snd("build", alien ? .3 : .6, alien ? 1.4 : 1)); D.own[e.t].lv = e.lv; scene.fell(e.t); scene.redraw(D);
       scene.float(x, y - scene.unit() * .9, "통행료 " + M(G.toll(D, e.t)), "#e0573c"); note(e.p, `${esc(josa(pname(e.t), "이", "가"))} ${E.levels[e.lv]}${e.lv === 0 ? "만 남음" : "로"}`); if (more) return;
-      if (alien) await scene.card.leave(); await sleep(alien ? 350 : 700); blinkEye(); },
+      if (alien) { snd("ufoOff", .4); await scene.card.leave(); } await sleep(alien ? 350 : 700); blinkEye(); },
     async fizzle(e) { note(e.p, `${esc(cardName(e.id))} · 대상 없음`); stamp(e.p, "대상 없음", cardPic(e.id), "red"); await sleep(800); },
     async reshuffle(e) { note(null, "찬스카드 섞기"); snd("card", .5); await scene.restack(e.c); },
     async nocard() { stamp(D.turn, "카드 없음", "card", "red"); await sleep(600); },
@@ -153,7 +153,7 @@
     async nocity(e) { stamp(e.p == null ? D.turn : e.p, "내 도시 없음", "home", "red"); await sleep(700); },
     async nofare(e) { stamp(e.p == null ? D.turn : e.p, "항공권 부족!", pic("airport"), "red"); await sleep(700); },
     async tax(e) { snd("bad", .4); if (!e.amt) { stamp(e.p, "세금 0원!", pic("tax"), "green"); return sleep(700); } const told = shout("세금!", { sub: `현금의 ${E.tax.rate * 100}%`, ms: 1100 }); await sleep(350); await scene.coins(...plateXY(e.p), ...scene.tileXY(CM.board.at.tax), 10); D.pot = e.amt; cash(e.p, -e.amt, "세금"); drawPlates(); note(e.p, `세금 ${M(e.amt)}`); await told; },
-    async refund(e) { const [x, y] = scene.tileXY(CM.board.at.tax); snd("win", .4); scene.burst(x, y, "#ffd766"); const told = shout(`+${M(e.amt)}`, { sub: "13월의 월급!", ms: 1500 }); await sleep(500); await scene.coins(x, y, ...plateXY(e.p), 18); D.pot = 0; cash(e.p, e.amt, "환급"); drawPlates(); await told; note(e.p, `연말정산 환급 ${M(e.amt)}`); },
+    async refund(e) { const [x, y] = scene.tileXY(CM.board.at.tax); snd("win", .4); scene.burst(x, y, "#ffd766"); const told = shout(`+${M(e.amt)}`, { sub: "13월의 월급!", ms: 1500 }); await sleep(500); await scene.coins(x, y, ...plateXY(e.p), 18); snd("coinBig", .5); D.pot = 0; cash(e.p, e.amt, "환급"); drawPlates(); await told; note(e.p, `연말정산 환급 ${M(e.amt)}`); },
     async nobet(e) { note(e.p, "마카오 구경"); stamp(e.p, "판돈 부족!", pic("casino"), "red"); await sleep(700); },
     async usecard(e) { const from = plateXY(e.p); D.players[e.p].card = null; drawPlates(); snd("good", .45); note(e.p, `${esc(cardName(e.id))} 사용`); if (short()) { stamp(e.p, "카드 사용!", cardPic(e.id), "blue"); return sleep(600); } await CM.chanceShow.fly(C.front(e.id, "cf--s"), from, [innerWidth / 2, innerHeight / 2], true); },
     async slump(e) { // 정전 · 황사 · 전염병: 덮친 뒤 풀릴 때까지 그 칸에 머묾(D.cuts)
@@ -164,7 +164,7 @@
       [D.own[e.mine].o, D.own[e.t].o] = [e.to, e.p]; scene.redraw(D); scene.pop(e.mine); scene.pop(e.t); scene.burst(x, y, color(e.to)); scene.burst(a, b, color(e.p)); snd("buy", .6); drawPlates(); note(e.p, `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))} 교환`); await shout("도시 교환!", { sub: `${esc(pname(e.mine))} ↔ ${esc(pname(e.t))}`, ms: 1300 }); },
     async forcesell(e) { // 깃발이 뽑히고 건물이 내려앉아 빈 땅이 됨 → 매각한 돈이 주인에게
       const [x, y] = scene.tileXY(e.t), off = closer([e.t]); if (off) await sleep(260); await scene.card.pull(e.t, e.to, true, () => snd("bad", .45)); delete D.own[e.t]; scene.fell(e.t); scene.redraw(D); if (off) { await sleep(250); off(); await sleep(200); }
-      await scene.coins(x, y, ...plateXY(e.to), 10); cash(e.to, e.amt); note(e.p, `${esc(name(e.to))}의 ${esc(pname(e.t))} 강제 매각 · ${M(e.amt)}`); await shout("강제 매각!", { sub: `${esc(name(e.to))}의 ${esc(pname(e.t))}`, ms: 1200 }); },
+      await scene.coins(x, y, ...plateXY(e.to), 10); snd("coin", .45); cash(e.to, e.amt); note(e.p, `${esc(name(e.to))}의 ${esc(pname(e.t))} 강제 매각 · ${M(e.amt)}`); await shout("강제 매각!", { sub: `${esc(name(e.to))}의 ${esc(pname(e.t))}`, ms: 1200 }); },
     async seize(e) { // 돈을 건네고 → 옛 깃발이 튕겨 나가고 새 깃발이 꽂힘
       const [x, y] = scene.tileXY(e.t); snd("pay", .55); cash(e.p, -e.amt); if (e.amt) await scene.coins(...plateXY(e.p), ...plateXY(e.to), 14); cash(e.to, e.amt); const off = closer([e.t]); if (off) await sleep(260); await scene.card.pull(e.t, e.to, false, () => snd("flip", .6)); setTimeout(() => snd("hit", .6, .9), TP.chance.plant * .42 / rate());
       D.own[e.t].o = e.p; D.own[e.t].paid = e.amt; await scene.card.plant(e.t, e.p); scene.redraw(D); scene.pop(e.t); scene.burst(x, y, color(e.p)); snd("buy", .7); note(e.p, `${esc(pname(e.t))} 강제 인수 ${M(e.amt)}`); stamp(e.p, "강제 인수!", "hammer", "gold"); await sleep(500); if (off) off(); await deal(e); },
@@ -178,7 +178,7 @@
     async olympics(e) { // 컷신 → 경기장에서 금빛이 날아와 테두리가 켜짐
       scene.olyHold(); D.oly = [{ t: e.t, until: 0 }]; const id = G.idOf(e.t); note(e.p, `${pname(e.t)} 올림픽 개최`); snd("landmark", .5);
       if (short()) await sleep(200); else await CM.cut({ kind: "oly", small: `${name(e.p)}의 개최 도시`, title: [pname(e.t), "올림픽 개최!"], pills: [`${pname(e.t)} 통행료 ${E.olympics.rate}배`], cards: [{ src: A.mini(id).src, name: pname(e.t) }], who: [A.pose(D.players[e.p].char || "architect", "joy", e.p)], ms: cutMs("oly"), beats: [[CM.cut.HIT.oly[0], () => snd("thud", .3)]] });
-      scene.redraw(D); await scene.relay(e.t); scene.fireworks(e.t); await sleep(260);
+      scene.redraw(D); await scene.relay(e.t); snd("firework", .4); scene.fireworks(e.t); await sleep(260);
     },
     async sell(e) { cash(e.p, e.amt); delete D.own[e.t]; delete D.x2[e.t]; scene.redraw(D); snd("card", .5); const [x, y] = scene.tileXY(e.t); scene.puff(x, y, "#fff", 10, 1.4); scene.float(x, y - scene.unit() * .4, "+" + M(e.amt), "#2f7d4f"); note(e.p, `${pname(e.t)} 매각`); await sleep(420); },
     async bankrupt(e) { // 크게: 캐릭터가 빛을 잃고, 판에서는 땅이 하나씩 사라짐

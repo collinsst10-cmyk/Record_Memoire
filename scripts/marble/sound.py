@@ -109,6 +109,9 @@ SFX = {
     "zap": [L(F + "forceField_001.ogg", .4, 0, 1, fade=(0, .2)), FS(395378, .9, .06, 1.1, fade=(.02, .5)), L(I + "impactMetal_heavy_001.ogg", .3, 0, .7)],
     "wind": [FS(146932, .9, 0, 1.15, cut=(1.2, 4.4), fade=(.6, 1.6))],
     "germ": [FS(539823, .9, 0, .9, cut=(.9, 2.9), fade=(.05, .8)), low(.4, .1, .75), low(.4, .3, .71)],
+    "quake": [FS(222521, .9, 0, 1.3, cut=(.5, 2.1), fade=(.12, .6), hp=180), FS(567249, .5, .1, .8, cut=(0, 1), fade=(.2, .5)), L(F + "lowFrequency_explosion_001.ogg", .25, 0, .8, fade=(.3, .5))],  # 무너지기(fall) 전에 땅이 흔들리는 동안
+    "ufo": [FS(51751, .8, 0, .8, cut=(0, 1.1), fade=(.35, .5)), L(F + "spaceEngineLow_001.ogg", .5, 0, 1.2, cut=(0, 1.6), fade=(.3, .8))],
+    "ufo-off": [FS(51751, .8, 0, 1.3, cut=(0, 1.3), fade=(.05, .8)), L(F + "spaceEngineSmall_001.ogg", .35, 0, 1.5, cut=(0, 1.2), fade=(.05, .7))],
     "beam": [FS(83482, .9, 0, 1, fade=(.02, .4)), FS(51751, .35, 0, .85, fade=(.02, .4))],
     # 마카오: 1단계 → 2단계 → 잭팟으로 갈수록 크게, 지면 칩이 쓸려 나감
     "step": [L(steel(8), .5, 0, RISE), FS(842173, .8, .05, 1, cut=(.47, .97), fade=(0, .1)), L(C + "chips-stack-1.ogg", .5, .15)],
@@ -120,7 +123,7 @@ SFX = {
     "alert": [L(I + "impactSoft_heavy_002.ogg", .9, 0, .7), L(pizz(3), .85), L(I + "impactSoft_heavy_002.ogg", .9, .48, .7), L(I + "impactSoft_heavy_002.ogg", 1, .96, .6), L(steel(3), .3)],
     "plane": [FS(805169, .9, 0, 1, cut=(.6, 4), fade=(.35, 1.8))],
     "waves": [FS(442944, .9, 0, 1.15, cut=(1.3, 4.4), fade=(.5, 1.6)), low(.35, .1, 1), low(.4, .32, .84)],
-    "olympics": [FS(538422, .4, 0, 1), L(steel(10), .55, .4), L(steel(10), .65, .82, RISE), note(.5, 1.24, 1.26), note(.5, 1.24, 2), crowd(.55, .75, 2.6)] + boom(1.24) + boom(1.75, .8, 1.12),
+    "olympics": [FS(538422, .4, 0, 1), L(steel(10), .55, .12), L(steel(10), .65, .54, RISE), note(.5, .96, 1.26), note(.5, .96, 2), crowd(.55, .5, 2.6)] + boom(.96) + boom(1.45, .8, 1.12),  # 0.96초 = 컷신(js/cut.js 의 HIT.oly)에서 불꽃이 터지는 때
     "firework": boom(0) + [pops(.35, .8)],
     "win": [L(steel(10), .6), L(steel(10), .7, .42, RISE), L(pizz(10), .4, 0), L(pizz(10), .4, .42, RISE), note(.6, .98), note(.5, .98, 1.26), note(.5, .98, RISE), note(.5, .98, 2), note(.5, 1.2, 2), L(steel(10), .6, 1.4, 2, cut=(0, .13), fade=(0, .06)), note(.6, 1.62), note(.6, 1.62, 1.26), note(.6, 1.62, RISE), note(.7, 1.62, 2), FS(182571, .9, .9, 1, cut=(.55, 3.6), fade=(.3, 1.6)), FS(361557, .5, 1.2, 1, cut=(.2, 3.6), fade=(.4, 1.8)), pops(2.2, .5)] + boom(1.62, .9),
     "lose": [L(steel(11), .45, 0, .89), low(.5, .62, .84), low(.55, .8, .67), FS(619007, .7, .15, 1, cut=(.45, 2.4), fade=(.1, .9))],
