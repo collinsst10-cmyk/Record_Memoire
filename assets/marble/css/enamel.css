@@ -46,14 +46,7 @@ body.is-play #board { background: radial-gradient(72% 82% at 50% 50%, #0000 50%,
 .deed > .po, .deed__r { box-shadow: 0 0 0 1px #7d5a2480; } .bs__i { box-shadow: inset 0 0 0 1px #17325a1f, 0 .15em .35em #7d5a2426; }
 label.bs__i:has(:checked) { border: .2em solid #0000; background: linear-gradient(#fffdf4, #ffeebd) padding-box, var(--rim-on) border-box; box-shadow: 0 .4em 1em #b97f1459; transform: translateY(-.2em); } label.bs__i:has(:checked) .bs__t { margin-inline: 0; margin-bottom: 0; background: linear-gradient(#28528f, #0c2047); }
 
-/* ---------- 사이드 메뉴(게임 중 설정): 오른쪽 가장자리의 작은 손잡이 → 옆에서 밀려 나오는 판(app.js 의 #gear) ---------- */
-#hud #gear { right: 0; width: 44px; height: 60px; color: #f2dca2; } #hud #gear::before { inset: 4px 0 4px auto; width: 26px; border: 1px solid #c9a25a99; border-right: 0; border-radius: 12px 0 0 12px; background: linear-gradient(90deg, #24498a, #0c2047); box-shadow: -2px 3px 8px #06122e59; }
-#hud #gear svg { position: absolute; right: 5px; top: 50%; width: 16px; translate: 0 -50%; rotate: none !important; } #hud #gear:active::before { background: #0c2047; }
-#layer.is-side { place-items: stretch end; padding: 0; } #layer.is-side > .set { width: min(25em, 74vw); max-height: none; height: 100%; padding: calc(var(--st) + .9em) calc(var(--sr) + 1.3em) calc(var(--sb) + .9em) 1.3em; border-width: 0 0 0 1.5px; border-radius: 20px 0 0 20px; display: flex; flex-direction: column; gap: .7em; overflow-y: auto; text-align: left; background: linear-gradient(105deg, #28528f 0, #1a3a72 38%, #0c2047 100%) padding-box, var(--rim) border-box; animation: sidein .26s cubic-bezier(.2, .9, .3, 1) both; }
-#layer.is-side.is-out > .set { animation: sidein .18s ease-in reverse both; } @keyframes sidein { from { transform: translateX(100%); } }
-.set__h { display: flex; align-items: center; justify-content: space-between; margin: -.3em -.5em -.3em 0; flex: none; } .set__h h2 { margin: 0; } .set__h .ib { width: 44px; height: 44px; border: 0; background: none; box-shadow: none; color: var(--nv-ink); display: grid; place-items: center; } .set__h svg { width: 20px; }
-.is-side .set__k { margin: .5em 0 -.2em; padding-top: .8em; border-top: 1px solid #ffffff24; font-size: .86em; font-weight: 600; color: var(--nv-sub); } .is-side .opt { flex: none; } .is-side .two { position: sticky; z-index: 2; bottom: calc(var(--sb) * -1 - .9em); margin: auto -.3em calc(var(--sb) * -1 - .9em); padding: .7em .3em calc(var(--sb) + .9em); flex: none; background: linear-gradient(#16306200 0, #163062 .7em); } .is-side .set::after { margin: 0; flex: none; }
-@media (prefers-reduced-motion: reduce) { #layer.is-side > .set, #layer.is-side.is-out > .set { animation: none; } .hp { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hp { transition: none; } }
 
 /* ---------- 움직임: 짧고 한 번만. 게임을 기다리게 하지 않음 ---------- */
 /* 차례가 오면 현황판 위로 빛이 한 번 스침 */
