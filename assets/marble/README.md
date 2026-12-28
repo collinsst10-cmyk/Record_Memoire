@@ -13,6 +13,7 @@
 | `macau.js` · `css/macau.css` | 마카오 홀짝: 결과는 엔진의 `lit`(0 홀 · 1 짝), 둘째 주사위는 덮개를 밀어 들춰 봄(`peek`, 손대지 않아도 저절로 열림), 주사위 눈은 경기 id + 기록 번호로 정해 모든 화면에서 같음 |
 | `com.js` · `bot.js` | 컴퓨터 난이도 · 성향 숫자 · 판단 |
 | `rules-ui.js` (`css/rules.css`) | 게이지 · 남은 시간 · 환급금 이름표 · 리조트 창 · 컴퓨터 자리 |
+| `ahead.js` | 도착 예고(주사위가 멈추면 도착할 칸이 켜지고 명패가 섬: 빈 땅 값 · 통행료 · 「걸렸다!」) · 돈을 받고 낸 말의 기분(`cheer` · `sulk`). 부르는 곳은 app.js 의 `foresee` |
 | `chance.js` · `chance-fx.js` | 찬스카드 24종 37장 데이터 · 덱과 효과 진행 (`docs/marble/CHANCE.md`) |
 | `team.js` · `team-ui.js` · `css/team.css` | 2대2 팀전: 자금 지원 · 팀원 방어 규칙 / 창 · 팀 이름표 · 빠른 신호(시험 `node scripts/test-marble-team.js`) |
 | `victory.js` | 승리 조건 |
@@ -50,6 +51,7 @@
 - **말 따라가기**: `stage.js` 의 `follow` · `free`. 판을 다시 그리지 않고 그림째 옮김. 볼 자리는 `scene.js` 의 `tokenCam`(네모난 길을 둥글게 깎아 모서리에서 휙 꺾이지 않음). `app.js` 의 `STAY` 에 없는 일이 시작되면 저절로 전체 판으로. 설정 「화면 따라가기」 = `cm.pref.cam`(all · mine · off).
 - **탁상시계**: 라운드 · 남은 시간은 판 위의 시계 그림(`board/clock.webp`, 굽기 `scripts/marble/clock.py`)에 `scene.js` 의 `drawClock` 이 씀. 설정은 오른쪽 가장자리 손잡이(#gear)를 누르면 옆에서 나오는 메뉴 안에 있음(사용자 2026-12-28 「설정은 사이드 메뉴로 넣어둬」, 첫 화면의 설정 단추는 가운데 창 그대로. 팀전이면 손잡이 바로 아래에 팀 신호, 자리는 `app.js` 의 `fit`). 판 크기는 `scene.js` 의 `resize` — 납작한 화면에서는 판의 아래 옆면만 화면 끝에 걸침.
 - **경기의 박자(사용자 2026-12-26 「게임 진행이 너무 빨라 … 즐길 틈이 없다」)**: 말 한 칸 · 도착 뒤 쉼 · 건물 하나씩 · 돈 · 다음 차례까지의 시간은 모두 `js/tempo.js` 한 표. 다시 빠르게 붙이지 말 것. 크게 늘리면 온라인 시간(`economy.js` 의 `moveShowSeconds` · `comShowSeconds`)도 함께.
+- **나와 상관없는 컴퓨터 차례(2026-12-28)**: 셋 이상일 때만 `tempo.js` 의 `crowd` 배로 빠르게, 내가 파산한 뒤에는 `out` 배. 내 땅에 서거나 나와 돈 · 땅이 오가는 일은 원래 박자(`app.js` 의 `pace`).
 - **컴퓨터 차례(사용자 2026-12-26 「일반 플레이어처럼」)**: `js/comshow.js` — 이미 정해진 기록(log)을 보고 단추 누르기 · 고민을 흉내만 냄. 한 기기 · 온라인이 같은 길이라 판단(`bot.js`)에는 손대지 않음. 연출 「짧게」 · 「끄기」면 건너뜀. 온라인 첫 판은 `opening` 으로 START 부터 보여 줌
 - **빛살**: `effects/rays.webp`(사용자 그림, 굽기 `scripts/marble/raysart.py`)를 배경으로 얹거나 mask 로 써서 색을 칠함. 레벨 업은 두 겹을 반대로 돌림. `repeating-conic-gradient` 빛살은 가장자리가 깨져 보이니 새로 만들지 말 것.
 - **낱말 그림**: `words/*.webp`(사용자 제작, 자르기 `scripts/marble/wordfile.py`)는 `assets.js` 의 WORDS 에 적고 `CM.assets.word(이름, 글)` 또는 `CM.pop.shout(금액, { word: 이름 })` 로 씀. 금액은 늘 코드 글자.
