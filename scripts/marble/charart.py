@@ -35,7 +35,7 @@ def split(q):
     """덩어리마다 가운데가 든 칸에 나눠 담음(던진 주사위처럼 떨어진 것도 함께)"""
     H, W = q.shape[:2]; lab, n = nd.label(nd.binary_dilation(q[..., 3] > .3, iterations=2)); size = np.bincount(lab.ravel(), minlength=n + 1); mid = nd.center_of_mass(lab > 0, lab, range(1, n + 1)); out = {}
     for k, name in enumerate(CELLS):
-        r, c = divmod(k, 3); ids = [i + 1 for i, (y, x) in enumerate(mid) if int(y * 2 / H) == r and int(x * 3 / W) == c and size[i + 1] > H * W * 2e-5]
+        r, c = divmod(k, 3); ids = [i + 1 for i, (y, x) in enumerate(mid) if int(y * 2 / H) == r and int(x * 3 / W) == c and size[i + 1] > H * W * 2e-5 and not (y < H * .066 and x < W * .072)]  # 캡컷이 바탕 왼쪽 위에 찍는 Ai 표시는 인물이 아님(원본에는 그대로 둠)
         m = np.isin(lab, ids); ys, xs = np.where(m & (q[..., 3] > .3))
         if not len(ys): raise SystemExit(f'{name} 칸이 비었음')
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; g = q[y0:y1, x0:x1].copy(); g[..., 3] *= m[y0:y1, x0:x1]; out[name] = g
