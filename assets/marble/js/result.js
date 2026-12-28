@@ -9,7 +9,7 @@
     const h = s.hi || {}, M = CM.money, who = (k) => s.players[k].name, land = (i) => CM.places.get(CM.engine.idOf(i)).name, top = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0], out = [], teams = s.win.teams || [], prey = h.prey || [];
     if (prey.length && teams.length === 1 && prey[0] !== teams[0]) out.push(["대역전승", who(s.win.seats[0]), "추격 성공!"]);
     if (h.toll) out.push(["최고 통행료", who(h.toll.to), `${land(h.toll.t)} ${M(h.toll.amt)}`]);
-    const e = top(h.earn), g = top(h.grab); if (e) { const i = +e[0].slice(1), o = s.own[i]; out.push(["가장 많이 번 땅", o ? who(o.o) : "", `${land(i)} ${M(e[1])}`]); }
+    const e = top(h.earn), g = top(h.grab); if (e && !(h.toll && e[0] === "t" + h.toll.t && e[1] === h.toll.amt)) { const i = +e[0].slice(1), o = s.own[i]; out.push(["가장 많이 번 땅", o ? who(o.o) : "", `${land(i)} ${M(e[1])}`]); }
     if (h.mac && h.mac.amt >= 1000) out.push(["마카오 대박", who(h.mac.p), M(h.mac.amt)]); if (g) out.push(["따라잡기 왕", who(+g[0].slice(1)), M(g[1])]);
     return out.slice(0, 3);
   }
@@ -18,7 +18,7 @@
     const w = s.win, order = s.players.map((p, k) => k).sort((a, b) => (w.seats.includes(b) - w.seats.includes(a)) || w.worth[b] - w.worth[a]); // app.js 의 ending 과 같은 순서
     const own = Object.values(s.own || {}), n = (k) => own.filter((o) => o && o.o === k).length, lm = (k) => own.filter((o) => o && o.o === k && o.lv >= 4).length;
     [...end.querySelectorAll(".end__r > div")].forEach((row, i) => { const k = order[i]; if (k == null) return; const u = D.createElement("u"); u.className = "end__n"; u.innerHTML = `<span>지역 <b>${n(k)}</b></span>${lm(k) ? `<span class="is-lm">랜드마크 <b>${lm(k)}</b></span>` : ""}`; row.insertBefore(u, row.lastElementChild); });
-    const a = scenes(s), box = end.querySelector(".end__r"); if (!a.length || !box) return; const x = D.createElement("div"), esc = CM.cards.esc; x.className = "end__x"; x.innerHTML = a.map(([t, n, b], i) => `<p style="--i:${i}"><i>${t}${n ? ` · ${esc(n)}` : ""}</i><b>${esc(b)}</b></p>`).join(""); box.after(x);
+    const a = scenes(s), box = end.querySelector(".end__r"); if (!a.length || !box || (s.opt.team && innerHeight <= 520)) return; /* 팀전은 편 합계 줄이 있어 낮은 화면에 자리가 없음 */ const x = D.createElement("div"), esc = CM.cards.esc; x.className = "end__x"; x.innerHTML = a.map(([t, n, b], i) => `<p style="--i:${i}"><i>${t}${n ? ` · ${esc(n)}` : ""}</i><b>${esc(b)}</b></p>`).join(""); box.after(x);
     a.forEach((_, i) => setTimeout(() => { if (x.isConnected && CM.sound) CM.sound.play("badge", .45, 1 + i * .06); }, 2600 + i * 220)); // 이름표가 나타나는 때(css 의 end__x)
   }
   // 시상대: 배경 그림(board/victory.webp)의 빈 단 위에 이긴 사람의 캐릭터를 세움(함께 이기면 나란히). 자리 · 크기는 css/victory.css

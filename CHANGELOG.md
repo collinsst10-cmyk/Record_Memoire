@@ -1,5 +1,8 @@
 # CHANGELOG
 
+- 2026-12-28 · Claude · claude/marble-comeback-sights — v8.4.0 CREW MARBLE 추격전(1등이 2등의 2배면 현상금 통행료 1.5배 · 따라잡기 50%) · 후반전 마카오 올인 · 내 랜드마크 도착 통행료 2배(#365) · 효과음 전체 개선(주사위 · 건물은 예전 소리) · 게임 방법 안내 · 결과 명장면 · 땅 알아서 고르기 · 인수할 돈이 모자라면 알림 · 디자인 「황동과 에나멜」.
+- 2026-12-28 · Claude · claude/marble-cutscenes — CREW MARBLE 인기 여행지 · 올림픽 · 1등 추격전의 짧은 컷신과 추격전 동안의 1등 표시(배포 전).
+
 - 2026-12-28 · Claude · claude/marble-enamel-design — CREW MARBLE 디자인 「황동과 에나멜」 · 관광지 칸마다 다른 그림 · 게임 중 설정을 사이드 메뉴로(배포 전).
 
 - 2026-12-26 · Claude · claude/marble-pass-tiles — v8.0.4 CREW MARBLE 비행기 · 찬스카드로 이동할 때 말이 칸을 하나씩 빠르게 지나감 · START 를 지나는 비행이 멈추고 순간이동하던 오류(v8.0.2) 고침.

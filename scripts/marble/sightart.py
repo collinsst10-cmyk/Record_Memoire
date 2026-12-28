@@ -1,7 +1,6 @@
-"""찬스 · 마카오 · 국세청 칸의 바닥을 구움 → assets/marble/board/plain-*.webp        python3 scripts/marble/sightart.py   (pip install opencv-python-headless pillow numpy)
-   단색 바닥 + 황동 테를 두른 상아 도자기 표시 하나(찬스의 물음표와 같은 재질). 납작한 아이콘 · 풍경 그림 · 방사형 무늬를 다시 깔지 말 것(사용자 2026-12-28 「바닥이 괜히 너무 화려하니 잘 모르겠다」 「조잡하게?」)
-   관광지 칸에 서는 조각은 pieceart.py"""
-from PIL import Image, ImageDraw, ImageFilter, ImageChops
+"""마카오 · 국세청 칸의 바닥을 구움 → assets/marble/board/plain-macau · plain-tax.webp        python3 scripts/marble/sightart.py   (pip install opencv-python-headless pillow numpy)
+   단색 바닥 + 황동 테를 두른 상아 도자기 표시 하나. 찬스 칸은 chanceset.py"""
+from PIL import Image, ImageDraw, ImageFilter
 from pathlib import Path
 import cv2, math, numpy as np
 R = Path(__file__).resolve().parents[2] / "assets/marble/board"
@@ -29,7 +28,3 @@ def won(d):                                 # 국세청: %
 
 def save(im, name, w=W, h=H): im.resize((w, h), Image.LANCZOS).save(R / f"{name}.webp", quality=90, method=6)
 save(relief(mask(chip), ground("#8c1a2e")), "plain-macau"); save(relief(mask(won), ground("#5d6a7e")), "plain-tax")
-# 찬스: 사용자가 만든 찬스 그림의 물음표만 떼어 카드와 같은 남색 위에
-src = Image.open(R / "chance-tile.webp").convert("RGB").crop((58, 150, 264, 470)); r, g, b = src.split()
-m = ImageChops.subtract(r, b, 1, 70).point(lambda v: min(255, max(0, (v - 20) * 5))); hw, hh = 372, 732; bg = ground("#17407f", hw, hh); k = hw * S * .92 / src.width
-q, m = (x.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS) for x in (src, m.filter(ImageFilter.GaussianBlur(.6)))); bg.paste(q, ((hw * S - q.width) // 2, (hh * S - q.height) // 2), m); save(bg, "plain-chance", hw, hh)

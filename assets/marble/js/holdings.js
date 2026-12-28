@@ -3,6 +3,7 @@
  *  got   땅을 산 · 인수한 순간: 카드 + 주인 색 도장 → 그 사람 현황판으로 날아감(누르면 바로 넘어감)
  *  toll  통행료를 내는 동안: 그 도시 카드 + 금액(진행을 기다리게 하지 않음)
  *  book  현황판을 누르면: 그 사람이 가진 땅만 작은 칸으로 한 화면에(사용자 2026-12-28 「하나하나가 너무 크다」). 모자란 땅은 그룹 이름 옆 점으로만
+ *  spot  현황판을 한 번 누르면 판에서 그 사람 땅만 밝게(5초 · 다른 곳을 누르면 끝), 같은 현황판을 한 번 더 누르면 peek
  *  peek  book 을 게임 창(#layer)과 따로 띄움 — 상대 차례 · 연출 중에도 바로 열리고 진행을 막지 않음
  * 보여 주기만 함 — 상태를 바꾸지 않고, 합계 · 완성 여부는 engine.js 로 계산. 부르는 곳은 app.js
  */
@@ -71,6 +72,15 @@
   }
   addEventListener("resize", fit);
 
+  /* 판에서 보기(사용자 2026-12-28 「누구 땅인지 더 쉽게 볼 수 있는 방안은 없나」): 칸을 고르는 중이거나 가진 땅이 없으면 바로 목록 */
+  let lit = null, off = 0;
+  function dim() { if (!lit) return; clearTimeout(off); lit.scene.solo(null); lit.el.classList.remove("is-spot"); lit = null; }
+  function spot(s, seat, scene) {
+    const own = G.tilesOf(s, seat), el = D.querySelector(`#plates [data-k="${seat}"]`), again = lit && lit.el === el; dim(); if (again || !own.length || !el || scene.picking() || (box && !box.hidden)) return peek(s, seat);
+    lit = { el, scene }; el.classList.add("is-spot"); scene.solo(own); off = setTimeout(dim, 5000);
+  }
+  D.addEventListener("pointerdown", (e) => { if (lit && !(e.target.closest && e.target.closest(".hp"))) dim(); }, true);
+
   /* 바로 보기: 현황판을 누르면 뜨는 창. 안의 땅 · 캐릭터를 누르면 자세히, 닫으면 목록으로, 한 번 더 닫으면 끝 */
   let box = null, who = null, state = null, last = "";
   const render = (html, cls) => { box.className = `peek ${cls}`; box.innerHTML = last = html; fit(); };
@@ -86,7 +96,7 @@
     }
     state = s; who = seat; box.hidden = false; render(book(s, seat), "is-list");
   }
-  function close() { if (box) { box.hidden = true; box.innerHTML = last = ""; } }
+  function close() { dim(); if (box) { box.hidden = true; box.innerHTML = last = ""; } }
   // 보고 있는 동안 땅 주인이 바뀌면 다시 그림
   function refresh(s) { if (!box || box.hidden) return; state = s; if (box.classList.contains("is-list")) { const html = book(s, who); if (html !== last) render(html, "is-list is-still"); } }
   addEventListener("keydown", (e) => { if (e.key === "Escape" && box && !box.hidden) close(); });
@@ -95,5 +105,5 @@
   const plates = D.getElementById("plates");
   if (plates) plates.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); e.target.click(); } });
 
-  CM.holdings = { got, toll, book, fit, peek, close, refresh };
+  CM.holdings = { got, toll, book, fit, peek, spot, dim, close, refresh };
 })(typeof self !== "undefined" ? self : this);

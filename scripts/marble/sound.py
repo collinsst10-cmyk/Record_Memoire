@@ -143,7 +143,7 @@ AS_IS = {
 B = lambda n, *a, **k: L(os.path.join(ROOT, "sfx", n + ".mp3"), *a, **k)
 MIX = {
     # 추격전 · 올인
-    "chase": [B("thud", .7, 0, .92), B("thud", .75, .24, .98), B("thud", .85, .44, 1.04), B("thud", 1, .62, .85), B("whoosh", .45, .3, .9), B("whistle", .5, .66, 1.04), B("rise", .4, .7, 1.12), B("omen", .35, .62, 1.1)],
+    "chase": [B("thud", .55, 0, .92), B("whoosh", .4, .16, 1.0), B("thud", .8, .37, .98), B("whoosh", .4, .48, 1.08), B("thud", .85, .69, 1.04), B("whoosh", .45, .76, .9), B("thud", 1, 1, .85), B("whistle", .5, 1.06, 1.04), B("rise", .4, 1.1, 1.12), B("omen", .35, 1, 1.1)],  # 쿵 셋 = 컷신(js/cut.js 의 HIT.chase)에서 1등 · 쫓는 사람들 · 도장이 닿는 때
     "chase-end": [B("whoosh", .45, 0, .85), B("free", .7, .1, .94), B("thud", .3, .1, 1.1)],
     "allin": [B("pay", .7, 0, .88), B("coin-big", .75, .1, .95), B("pay-big", .6, .22, 1.05), B("coin-1", .5, .4, .9), B("thud", 1, .62, .85), B("heart", .5, .98, .95), B("heart", .45, 1.42, .95)],
     "bounty": [B("stamp", .8), B("pay-big", .8, .06), B("coin-big", .6, .24, 1.04), B("coin-1", .5, .5, 1.1), B("rise", .3, .4)],
