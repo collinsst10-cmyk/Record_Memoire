@@ -333,7 +333,7 @@
   }
   // 현황판을 누르면 그 사람의 부동산. 상대 차례 · 연출 중에도, 창이 떠 있어도(창 뒤의 현황판 자리를 누르면) 바로 열림
   const canPeek = () => D && home.hidden && !hud.hidden && (layer.hidden || !/is-(end|mc|card)/.test(layer.className));
-  const peek = (el) => { const p = el && el.closest(".hp"); if (!p || !canPeek()) return false; snd("card", .35); H.peek(D, +p.dataset.k); return true; };
+  const peek = (el) => { const p = el && el.closest(".hp"); if (!p || !canPeek()) return false; snd("card", .35); H.spot(D, +p.dataset.k, scene); return true; };
   plates.addEventListener("click", (ev) => { if (!ev.target.closest(".vc")) peek(ev.target); });
   layer.addEventListener("click", (ev) => { if (ev.target === layer && document.elementsFromPoint(ev.clientX, ev.clientY).some(peek)) ev.stopPropagation(); });
   document.addEventListener("click", (ev) => {
