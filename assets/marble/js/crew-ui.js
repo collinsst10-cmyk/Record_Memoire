@@ -68,6 +68,5 @@
 
   /* ---------- 연출 ---------- */
   const root2 = document.body;
-  function hot(names, first, ms) { const el = document.createElement("div"); el.className = "hc"; el.style.setProperty("--ms", ms + "ms"); el.innerHTML = `<i class="hc__e"><img src="${CM.assets.hot.emblem}" alt=""><u>×${E.hot.rate}</u></i><div class="hc__t"><small>${first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요"}</small><strong>HOT CITY</strong><div>${names.map((n, i) => `<b style="--i:${i}">${esc(n)}</b>`).join("")}</div><span>${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배</span></div>`; root2.append(el); setTimeout(() => { el.classList.add("is-out"); setTimeout(() => el.remove(), 300); }, ms); }
-  CM.crewUI = { picker, tag, plate, info, tolls, why, hot, icon, pct };
+  CM.crewUI = { picker, tag, plate, info, tolls, why, icon, pct };
 })(globalThis);

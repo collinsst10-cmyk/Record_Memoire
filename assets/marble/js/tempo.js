@@ -23,7 +23,8 @@
     scene: { landmark: 1750, sight: 950, mono: 2600, broke: 2400, win: 1300 }, // 큰 장면: 랜드마크 · 관광지 구매(js/slam.js) · 컬러 독점 · 파산(js/moment.js) · 승리 화면으로 가기 전 이긴 땅을 비추는 시간
     level: [0, 0, 1500, 1700, 2100],       // 레벨 업(js/levelup.js): Lv.2 · 3 · 4
     flight: 2000, flightPay: 2700,         // 비행 장면(js/flight.js) · START 를 지나며 월급까지 받을 때
-    wage: 1200, hot: 1000, near: 850,      // 월급 글자가 떠 있는 시간 · HOT CITY 발표 · 칸으로 다가가 보여 줄 때(올림픽 개최)
+    cut: { hot: 2000, oly: 2100, chase: 2300, again: .68 }, // 짧은 컷신(js/cut.js): 인기 여행지 · 올림픽 개최 · 추격전 시작. again = 한 경기에서 같은 컷신이 두 번째부터는 이만큼만(4명 경기에 모두 14번쯤 나옴)
+    wage: 1200, near: 850,                 // 월급 글자가 떠 있는 시간 · 칸으로 다가가 보여 줄 때
     got: 850, read: 2200,                  // 산 카드를 보여 주는 시간 · 찬스카드 읽는 시간(누르면 닫힘)
     chance: { quake: 1650, ufoIn: 620, ufoNext: 420, abduct: 1050, dark: 1000, dust: 1250, germ: 1300, guard: 1500, swap: 1350, plant: 900, pull: 620, sell: 1150, rain: 1000, jackpot: 2200, keep: 620, use: 1050 }, // 찬스카드 효과가 판에서 벌어지는 시간(js/chance-show.js): 지진 · 비행접시 등장 · 다음 칸으로 · 끌어올림 · 정전 · 황사 · 전염병 · 막기 · 교환 · 깃발 꽂기 · 뽑기 · 매각 · 돈 · JACKPOT · 카드 보관 · 카드 쓰기
     mine: 700,                             // 「내 차례!」
