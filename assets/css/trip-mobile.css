@@ -79,3 +79,253 @@
 }
 
 /* 예산관리 › 지출 분담의 휴대폰 배치는 budget-split.css 의 「휴대폰(≤720px)」 (v3.20) */
+
+/* =========================================================
+   2026-12-28 휴대폰 전체 점검 (사용자 「모바일에 최적화되게 다 점검해서 개선」)
+   - 여섯 메뉴 · 맛집탐방 네 탭이 밀지 않아도 한 줄에 다 보이게 짧은 이름(.tl-s)
+   - 화면마다 위쪽 도구를 줄여 내용이 첫 화면에 나오게
+   ========================================================= */
+.tl-s, .pl-citychips { display: none; }
+.hm .hm-viewtabs :is(.tl-l, .tl-s) { margin: 0; padding: 0; font-size: inherit; color: inherit; }
+@media (max-width: 880px) {
+  .tl-l { display: none; }
+  .tl-s { display: inline; }
+  /* 상자 안 상자를 줄이려고 뺀 여백은 이 값으로 통일 */
+  .hm { --tm-line: rgb(31 58 95 / .12); }
+
+  /* ---------- 위 메뉴 ---------- */
+  html.is-page-deck .hm-slim.hm-slim--deck .hm-slim__in { gap: 6px; }
+  html.is-page-deck .hm-slim.hm-slim--deck .hm-slim__btn { max-width: 104px; min-height: 44px; padding: 0 11px; gap: 6px; }
+  .hm-slim__btn strong { overflow: hidden; text-overflow: ellipsis; }
+  html.is-page-deck .hm-slim.hm-slim--deck .hm-slim__secs { flex: 1 1 0; min-width: 0; justify-content: space-between; gap: 0; -webkit-mask-image: none; mask-image: none; }
+  html.is-page-deck .hm-slim.hm-slim--deck .hm-sec { flex: 1 0 auto; justify-content: center; }
+  html.is-page-deck .hm-slim.hm-slim--deck .hm-sec > span { padding: 6px 5px; font-size: .9375rem; }
+
+  /* ---------- 전체개요 ---------- */
+  .ov-days { padding-bottom: 6px; }
+  .ov-day { padding: 9px 4px; }
+  .ov-day__c { margin-top: 2px; }
+
+  /* ---------- 여행장소 ---------- */
+  .hm .pl-find { margin-bottom: 0; padding: 4px 12px; }
+  .hm .pl-find .pl-h { align-items: center; justify-content: space-between; min-height: 44px; margin: 0 4px; }
+  .hm .pl-find .pl-h::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid #203A59; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform var(--motion-fast, 160ms) ease; }
+  .hm .pl-find__wrap[open] > .pl-h::after { transform: rotate(-135deg); }
+  .hm .pl-find__wrap[open] { padding-bottom: 8px; }
+  .hm .pl-period { margin-bottom: 0; padding: 14px; }
+  .hm .pl-period__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; }
+  .hm .pl-period__dates { font-size: clamp(.9375rem, 4.3vw, 1.125rem); white-space: nowrap; letter-spacing: -.02em; }
+  .hm .pl-period__len { grid-area: 2 / 1; font-size: .9375rem; }
+  .hm .pl-period__head .pl-btn { grid-area: 1 / 2 / span 2; min-height: 44px; font-size: .875rem; }
+  /* 체류 막대: 입국 · 출국은 막대 위 양끝으로 빼서 도시 이름이 잘리지 않게 */
+  .hm .pl-barwrap { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 0; margin-top: 12px; }
+  .hm .pl-bar { grid-area: 2 / 1 / auto / span 2; }
+  .hm .pl-end, .hm .pl-end:last-child { display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 5px; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+  .hm .pl-end:last-child { grid-area: 1 / 2; justify-content: flex-end; }
+  .hm .pl-end :is(span, b) { font-size: .8125rem; }
+  .hm .pl-seg__pick { max-width: calc(100% - 12px); padding: 4px 0; line-height: 1.25; text-align: center; white-space: normal; word-break: keep-all; }
+  .hm .pl-seg__pick b { display: block; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: .8125rem; }
+  .hm .pl-seg__pick em { display: block; font-size: .75rem; }
+  /* 달력: 탭바 뒤로 들어가지 않게 기간 상자 맨 위부터 */
+  .hm .pl-cal { inset: 0 0 auto; z-index: 6; width: auto; padding: 10px 12px; box-shadow: 0 0 0 1px #C9D6E2, 0 18px 40px -16px rgb(32 58 89 / .55); }
+  .hm .pl-cal__d { min-height: 40px; }
+  .hm .pl-cal__grid i { padding: 2px 0; }
+
+  .hm .pl-cities { gap: 12px; }
+  .hm .pl-stop { gap: 8px; padding: 10px; }
+  .hm .pl-stop__bar { height: 44px; }
+  .hm .pl-stop__moves .pl-ic { height: 38px; }
+  .hm .pl-stop__main { gap: 12px; padding: 10px 12px; }
+  .hm .pl-stop__pic { width: 96px; }
+  .hm .pl-stop__pick b { font-size: 1.375rem; }
+  .hm .pl-stop__foot { height: 46px; margin: 0 12px; }
+  .hm .pl-stop__del { height: 40px; }
+  .hm .pl-al__head { flex-wrap: nowrap; min-height: 40px; }
+  .hm .pl-al__t { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .hm .pl-al__tools { flex: 1 1 auto; gap: 4px; margin: 0; }
+  .hm .pl-al__tools [data-album-go="-1"] { margin-left: auto; }
+  .hm .pl-al__btn { height: 40px; padding: 0 11px; }
+  .hm .pl-al__none { padding: 0 0 4px; }
+
+  .hm .pl-citychips { display: flex; gap: 6px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .hm .pl-citychips::-webkit-scrollbar { display: none; }
+  .hm .pl-citychips button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid #E4E0D6; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: .9375rem; color: #203A59; }
+  .hm .pl-citychips button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
+
+  /* 추천 묶음 네 개는 두 칸씩 */
+  .hm .pl-bundles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .hm .pl-bundle { width: 100%; height: 100%; min-height: 52px; padding: 8px 12px; gap: 2px 6px; flex-wrap: wrap; text-align: left; }
+  .hm .pl-bundle b { font-size: .9375rem; line-height: 1.35; word-break: keep-all; }
+  /* 유형 · 테마는 두 줄로 고정하고 옆으로 밀기 — 관광지 카드가 바로 보이게 */
+  .hm .pl-kinds { flex-wrap: nowrap; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .hm .pl-kinds::-webkit-scrollbar { display: none; }
+  .hm .pl-kinds > * { flex: none; }
+  .hm .pl-kind, .hm .pl-add { min-height: 40px; }
+
+  /* ---------- 일정관리 ---------- */
+  /* 날짜 줄은 일정을 내려 봐도 위에 남아 다른 날로 바로 이동 */
+  .hm .hm-cities-strip { position: sticky; top: -14px; z-index: 5; margin: -8px calc(var(--gutter) * -1) 0; padding: 8px var(--gutter); background: var(--c-bg); }
+  .hm .hm-cg { padding: 6px 6px 6px; border-radius: 14px; }
+  .hm .hm-cg__name { padding: 0 6px 3px; line-height: 1.4; }
+  .hm .hm-cg__days { gap: 2px; }
+  .hm .hm-cg .hm-day { flex-basis: 46px; min-width: 46px; min-height: 52px; border-radius: 11px; gap: 0; }
+  .hm .hm-cg .hm-day b { font-size: 1.25rem; }
+  .hm .hm-cg .hm-day span { font-size: .75rem; }
+  .hm .hm-sched-bar { flex-wrap: nowrap; justify-content: space-between; gap: 8px; margin: 0; }
+  .hm .hm-viewtabs a { padding: 0 13px; }
+  .hm .hm-schedule-action { min-width: 0; padding: 0 14px; border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
+  .hm .hm-timeline-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; margin: 0; }
+  .hm .hm-dayhead { margin: 0; font-size: 1.1875rem; }
+  .hm .hm-dayacts { display: flex; }
+  .hm .hm-dayacts .hm-act { min-width: 48px; padding: 0 8px; font-size: .9375rem; }
+  .hm .hm-dayacts .hm-act[aria-pressed="true"] { border-radius: 10px; background: var(--buttercup-sky); color: var(--navy); }
+  .hm .has-memo::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 8px 3px; border-radius: 50%; background: #E3A72F; }
+  .hm .sl-bar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; font-size: .875rem; }
+  .hm .sl-one label { flex: 1; }
+  .hm .sl-one .trip-ic { width: 22px; height: 22px; }
+  .hm .sl-in { min-height: 40px; }
+  .hm .sl-bar .sl-back.sl-back { min-height: 40px; }
+  /* 일정 한 줄: 시간 | 이름 · 장소 | (순서를 바꿀 때) 단추 */
+  .hm .hm-horizontal { gap: 8px; padding: 6px 0 6px 18px; }
+  .hm .hm-tile { flex-direction: row; align-items: stretch; gap: 4px; }
+  .hm .hm-tile::before, .hm .hm-tile:first-child::before, .hm .hm-tile:last-child::before { left: -13px; }
+  .hm .hm-tile::before { bottom: -8px; }
+  .hm .hm-tile::after, .hm .hm-tile:has(.hm-tile__tools)::after { top: calc(50% - 4px); left: -17px; }
+  .hm .hm-tile:has(.hm-tile__tools):first-child::before { top: 50%; }
+  .hm .hm-tile__card { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; align-content: center; gap: 2px 8px; min-height: 54px; padding: 9px 12px; }
+  .hm .hm-tile__time { grid-row: 1 / span 2; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .hm .hm-tile__time b { font-size: 1.0625rem; font-weight: var(--fw-4); color: var(--navy); }
+  .hm .hm-tile__time i { font-style: normal; font-size: .8125rem; color: #71869C; }
+  .hm .hm-tile__card strong { grid-column: 2; font-size: 1.0625rem; font-weight: var(--fw-4); overflow-wrap: anywhere; }
+  .hm .hm-tile__card strong:last-child { grid-row: 1 / span 2; }
+  .hm .hm-tile__info { grid-column: 2; font-size: .875rem; }
+  .hm .hm-tile__tools { flex: none; align-items: center; gap: 0; margin: 0; }
+  .hm .hm-tile__tools button { display: grid; place-items: center; width: 40px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--navy); }
+  .hm .hm-tile__tools button[disabled] { opacity: .28; }
+  .hm .hm-tile__tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .hm-grab { width: 11px; height: 17px; background: radial-gradient(circle, currentColor 1.5px, transparent 1.8px) 0 0 / 5.5px 5.6px; }
+
+  /* 메모 창 */
+  .hm-detail-wrap { padding: 18px 18px 14px; }
+  .hm-detail-wrap .hm-act { min-height: 44px; margin: 10px 8px 0 0; padding: 0 14px; border: 1px solid #E4E0D6; border-radius: 10px; font-size: .9375rem; }
+
+  /* 일정 통계: 그림을 옆으로 붙여 위쪽 빈 자리를 줄임 */
+  .hm .ts-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 8px 14px; }
+  .hm .ts-head__r p { display: none; }
+  .hm .ts-body { gap: 12px; padding: 12px 0; }
+  .hm .ts-body > * + * { padding-top: 12px; }
+  .hm .ts-total { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 0 14px; text-align: left; }
+  .hm .ts-total > svg:first-child, .hm .ts-total > .trip-ic { grid-row: 1 / span 2; width: 52px; height: 52px; }
+
+  .hm .ts-line { display: none; }
+
+  /* ---------- 예산관리 ---------- */
+  .hm .bd-top { gap: 12px; margin-bottom: 0; padding: 16px; }
+  .hm .bd-top__l { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 10px; }
+  .hm .bd-total { margin: 0; font-size: 1.5rem; }
+  .hm .bd-total__none { font-size: 1.125rem; }
+  .hm .bd-top__head { flex-wrap: nowrap; gap: 10px; }
+  .hm .bd-spend { display: block; line-height: 1.5; }
+  .hm .bd-spend > b:first-of-type { display: block; }
+  .hm .bd-spend > .bd-spend__sep { display: none; }
+  .hm .bd-spend > .bd-spend__sep ~ b { font-size: 1rem; }
+  .hm .bd-top__head .bd-btn { flex: none; }
+  .hm .bd-bar--empty { height: auto; min-height: 36px; }
+  .hm .bd-pg--top .bf { margin: 12px 0 0; }
+  .hm .bf__open { gap: 4px; padding: 14px 16px; }
+  .hm .bf__go { justify-self: end; }
+  .hm .bd-ana { padding: 14px 16px; }
+  .hm .bd-donut { width: 160px; }
+  .hm .bd-donut__mid b { font-size: .9375rem; }
+  /* 경비 계획: 합계 · 공동 잔액 · 분류를 세 줄로 줄여 항목이 첫 화면에 */
+  .hm .bp-side__in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 12px 14px 4px; }
+  .hm .bp-side__in > :not(.bp-side__label, .bp-side__total, .bp-side__meta, .bf-mini) { grid-column: 1 / -1; }
+  .hm .bp-side__label { grid-area: 1 / 1; margin: 0; font-size: .875rem; }
+  .hm .bp-side__total { grid-area: 2 / 1; margin: 0; font-size: 1.5rem; }
+  .hm .bp-side__meta { grid-area: 3 / 1; margin: 0; font-size: .8125rem; }
+  .hm .bp-side .bf-mini { grid-area: 1 / 2 / span 3; flex-direction: column; align-items: flex-end; justify-content: center; gap: 0; width: auto; min-height: 56px; margin: 0; }
+  .hm .bp-catwrap { margin-top: 8px; }
+  .hm .bp-main { padding: 12px; }
+  .hm .bp-table { margin-top: 2px; }
+  .hm .bp-grid { gap: 12px; }
+  .hm .bp-head .bp-title { font-size: 1.375rem; }
+  .hm .bp-head { flex-wrap: nowrap; justify-content: space-between; }
+  .hm .bp-row .bp-acts { gap: 6px; }
+  .hm .bp-row .bp-act { min-height: 44px; }
+  .hm .bp-table .bp-st { height: 40px; min-height: 40px; }
+  .hm .bs-note__go { min-height: 40px; }
+  .hm .bs-show__b { min-height: 40px; }
+  .hm .bo-scroll a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; }
+
+  /* ---------- 맛집탐방: 상자 안의 상자를 한 겹 줄임 ---------- */
+  .fd .fd-tabs { width: 100%; box-sizing: border-box; margin-bottom: 0; }
+  .fd .fd-tab { flex: 1 1 0; padding: 0 6px; }
+  .fd .pg-sec.fd-box { padding: 14px 0 16px; border: 0; border-radius: 0; background: none; }
+  .fd .fd-ctrys { gap: 14px; }
+  .fd .fd-ctry__h { margin-bottom: 8px; }
+  .fd .fd-ccs { gap: 8px; }
+  .fd .fd-over__h { margin-bottom: 12px; padding-bottom: 10px; }
+  .fd .fd-over__n { flex-direction: row; align-items: baseline; gap: 6px; }
+  .fd .fd-col__b { max-height: none; padding: 4px 12px; }
+  .fd .fd-col .fd-list { gap: 0; }
+  .fd .fd-col .fd-item { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 10px 0 6px; }
+  .fd .fd-col .fd-item + .fd-item { border-top: 1px solid var(--tm-line); }
+  .fd .fd-cities { padding-bottom: 0; }
+  .fd .fd-city { min-height: 44px; }
+  .fd .fd-bar { margin-top: 0; padding-top: 0; }
+  .fd .fd-filters { margin: 6px 0 8px; }
+  .fd .fd-filters .fd-input { padding: 0 2px 0 8px; }
+  /* 매장 한 곳: 그림 | 이름 · 지역 · 상태 / 단추는 오른쪽 아래 — 이름이 길어도 줄이 흐트러지지 않게 */
+  .fd .fd-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 10px 12px 6px; }
+  .fd .fd-item__open { position: static; width: 100%; min-height: 48px; padding-left: 76px; }
+  .fd .fd-item__cover, .fd .fd-col .fd-item__cover { position: absolute; left: 10px; top: 16px; width: 64px; margin: 0; }
+  .fd .fd-col .fd-item__cover { left: 0; }
+  .fd .fd-item__name { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .fd .fd-item__sub { font-size: .8125rem; }
+  .fd .fd-item__side, .fd .fd-col .fd-item__side { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box; padding-left: 76px; }
+  .fd .fd-item__side .fd-visits { flex: 1 1 auto; max-width: none; }
+  .fd .fd-stbtn { min-height: 44px; }
+  .fd .fd-st { font-size: .8125rem; }
+  .fd .fd-mini { font-size: .8125rem; }
+
+  /* 매장 상세: 화면 전체를 덮는 창 — 예전에는 창의 위쪽(이름 · 닫기)이 메뉴 줄 뒤로 숨었음 */
+  .fd .fd-dock:has(> [data-fd-part="sheet"]:not([hidden])) { position: static; z-index: auto; }
+  .fd .fd-dock > [data-fd-part="sheet"]:not([hidden]) { position: fixed; z-index: 60; inset: calc(env(safe-area-inset-top, 0px) + 12px) 12px calc(env(safe-area-inset-bottom, 0px) + 12px); width: auto; height: auto; min-height: 0; box-shadow: 0 0 0 100vmax rgb(31 58 95 / .32); }
+  .fd .fd-sheet__top { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; }
+  .fd .fd-sheet__art { flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+  .fd .fd-sheet__art .fd-input { flex: 1 1 100%; min-width: 0; width: 100%; max-width: none; }
+
+  /* ---------- 준비물 ---------- */
+  /* 추가 창의 그림: 휴대폰에서는 스티커 한 장 대신 전체 판이 줄어 보이던 것 */
+  .pk-dlg .pk-illustration .pk-sticker-sheet { position: absolute; left: calc(-100% * var(--sticker-x)); top: calc(-100% * var(--sticker-y)); width: 400%; height: 400%; max-width: none; pointer-events: none; }
+  .pk-dlg .pk-illustration svg { grid-area: 1 / 1; }
+  .pk-dlg .pk-illustration:has(img) svg { visibility: hidden; }
+  .hm .pk-owners { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--pk-line); border-radius: 16px; background: var(--pk-card); }
+  .hm .pk-owner { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; padding: 12px; border: 0; border-radius: 0; background: none; }
+  .hm .pk-owner + .pk-owner { border-left: 1px solid var(--pk-hair); }
+  .hm .pk-owner__name { grid-column: 1 / -1; font-size: .9375rem; }
+  .hm .pk-owner__n { order: 1; text-align: right; }
+  .hm .pk-owner__pct { font-size: 1.375rem; }
+  .hm .pk-owner .pk-bar { order: 2; }
+  .hm .pk-tools { flex-wrap: nowrap; gap: 8px; }
+  .hm .pk-tools .pk-seg { flex: 1 1 0; min-width: 0; }
+  .hm .pk-undone { flex: none; gap: 6px; font-size: .875rem; }
+  .hm .pk-undone .switch__track { flex: none; }
+  /* 준비물 한 줄 = 체크 | 이름 | 담당 | 수정 · 삭제 */
+  .hm .pk-item:not(.is-editing) { grid-template-columns: 44px minmax(0, 1fr) auto auto; min-height: 46px; padding: 0; }
+  .hm .pk-item:not(.is-editing) :is(.pk-check, .pk-item__body, .pk-item__meta, .pk-item__acts) { grid-row: 1; }
+  .hm .pk-item__meta { grid-column: 3; }
+  .hm .pk-item__acts { grid-column: 4; }
+  .hm .pk-own { min-width: 0; }
+  .hm .pk-check input { width: 22px; height: 22px; }
+  .hm .pk-check input:checked::after { left: 7px; top: 3px; width: 5px; height: 10px; }
+}
+
+/* 아주 좁은 휴대폰(화면 확대 포함): 넘치는 줄만 두 줄로 */
+@media (max-width: 359px) {
+  .hm .hm-viewtabs a { padding-inline: 10px; }
+  .hm .hm-schedule-action { padding: 0 10px; }
+  .hm .sl-bar { grid-template-columns: minmax(0, 1fr); gap: 4px 0; }
+  .hm .pk-tools { flex-wrap: wrap; }
+  .hm .pk-tools .pk-seg { flex-basis: 100%; }
+}

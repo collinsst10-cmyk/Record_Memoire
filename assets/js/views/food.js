@@ -41,7 +41,7 @@ JJ.food = (function () {
   const EURO = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MC MT NL PT SI SK SM VA".split(" ");
   const label = (arr, k) => (arr.find(([x]) => x === k) || ["", ""])[1];
   const catLabel = (k) => label(CATS, k) || "기타";
-  const TABS = [["over", "개요"], ["search", "맛집 검색"], ["food", "가고 싶은 맛집"], ["cafe", "가고 싶은 카페"]];
+  const TABS = [["over", "개요", "개요"], ["search", "맛집 검색", "검색"], ["food", "가고 싶은 맛집", "맛집"], ["cafe", "가고 싶은 카페", "카페"]]; // 셋째는 휴대폰의 짧은 이름
   const KINDS = { food: ["라멘", "스시", "야키니쿠", "이자카야", "오코노미야키", "한식", "면 요리", "해산물", "브런치", "레스토랑"], cafe: ["커피", "디저트", "베이커리", "브런치", "말차", "젤라토"] };
   const isCafe = (k) => k === "cafe" || k === "dessert" || k === "bakery";
   const people = () => JJ.config.peopleFull || JJ.config.people;
@@ -217,7 +217,7 @@ JJ.food = (function () {
   }
   function tabsHtml() {
     const s = st();
-    return TABS.map(([k, l]) => `<button class="fd-tab${s.tab === k ? " is-active" : ""}" type="button" role="tab" aria-selected="${s.tab === k}" data-fd-tab="${k}">${l}</button>`).join("");
+    return TABS.map(([k, l, s2]) => `<button class="fd-tab${s.tab === k ? " is-active" : ""}" type="button" role="tab" aria-selected="${s.tab === k}" data-fd-tab="${k}">${l === s2 ? l : `<span class="tl-l">${l}</span><span class="tl-s">${s2}</span>`}</button>`).join("");
   }
   const flag = (cc) => (cc && JJ.geo ? JJ.geo.flag(cc) : "");
   const countryName = (cc) => { const c = cc && JJ.geo && JJ.geo.country(cc); return c ? c.ko : cc || ""; };
@@ -360,8 +360,8 @@ JJ.food = (function () {
     if (f.cuisine && !kinds.includes(f.cuisine)) kinds.push(f.cuisine);
     const opts = (xs, v) => xs.map(([k, l]) => `<option value="${esc(k)}"${k === v ? " selected" : ""}>${esc(l)}</option>`).join("");
     return `<select class="fd-input fd-input--sm" data-fd-sort aria-label="정렬">${opts(sorts, s.sort)}</select>
-        <select class="fd-input fd-input--sm" data-fd-filter="status" aria-label="방문 상태">${opts([["", "방문 상태 전체"], ...STATUS], f.status)}</select>
-        <select class="fd-input fd-input--sm" data-fd-filter="cuisine" aria-label="음식 종류">${opts([["", listTab() === "cafe" ? "매장 종류 전체" : "음식 종류 전체"], ...kinds.map((k) => [k, k])], f.cuisine)}</select>`;
+        <select class="fd-input fd-input--sm" data-fd-filter="status" aria-label="방문 상태">${opts([["", "상태 전체"], ...STATUS], f.status)}</select>
+        <select class="fd-input fd-input--sm" data-fd-filter="cuisine" aria-label="음식 종류">${opts([["", "종류 전체"], ...kinds.map((k) => [k, k])], f.cuisine)}</select>`;
   }
   function headHtml() {
     const s = st(), views = [["list", "목록"], ...(live() ? [["map", "지도"]] : []), ["gallery", "갤러리"]];
