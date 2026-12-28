@@ -191,6 +191,16 @@ ok("초반(누군가 두 바퀴를 마치기 전)에는 JACKPOT 카드가 안 �
   const hit = { rnd: () => .1, now: NOW }, c = at(game(), "casino"); A.deepEqual(c.pend.bets, [300, 500]); A.equal(c.pend.max, 2); const one = G.apply(c, 0, { k: "casino", pick: 0, bet: 500 }, hit); A.equal(one.pend.max, 2);
   const two = G.apply(one, 0, { k: "casino", pick: 0 }, hit); A.equal(two.pend, null); A.equal(two.players[0].cash, E.pair.startCash - 500 + 2000); A.equal(two.turn, 1);
 });
+ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 25% 의 확률로 현금 15%(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
+  const roll = (s, r) => { let k = 0; const q = [.9, .2, r]; return G.apply(s, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); };
+  const set = (cash, n, opt) => { const s = game(n || 2, opt); const to = roll(JSON.parse(JSON.stringify(s)), .99).players[0].pos; s.players.forEach((p, k) => { if (k) { p.pos = to; p.cash = cash[k - 1]; } }); s.players[0].cash = 1000; return s; };
+  const got = (s) => s.log.filter((e) => e.k === "catch"), hit = (s, r) => got(roll(s, r))[0], sum = (s) => s.players.reduce((a, p) => a + p.cash, 0) + s.pot;
+  let s = set([2000]), z = roll(s, .1), e = got(z)[0]; if (!e) throw Error("주사위 순서"); A.deepEqual([e.p, e.to, e.ok, e.amt], [0, 1, true, 300]); A.equal(z.players[1].cash, 1700); A.equal(z.players[0].cash, 1300);
+  e = hit(set([2000]), .3); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
+  s = set([2000]); s.players[1].pos -= 1; A.equal(hit(s, .1), undefined); s = set([2000]); s.players[1].alive = false; A.equal(hit(s, .1), undefined);
+  s = set([2000]); const d = s.players[1].pos; s.players[0].pos = (40 - d) % 40; s.players[1].pos = 0; A.equal(hit(s, .1), undefined);
+  s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
+});
 ok("마카오: 배수가 클수록 맞힐 확률이 낮아짐(50 · 40 · 30%), 예전 규칙 버전은 숫자 하나", () => {
   A.deepEqual([0, 1, 2].map(G.odds), [.5, .4, .3]); const s = game(); s.players[0].cash = 9000; s.players[0].laps = 2; const p = at(s, "casino"), hit = (q, r) => G.apply(q, 0, { k: "casino", pick: 0 }, { rnd: () => r, now: NOW });
   const a = hit(p, .45); A.equal(a.pend.step, 1); A.equal(hit(a, .45).pend, null); const b = hit(a, .35); A.equal(b.pend.step, 2); A.equal(hit(b, .35).log.pop().k !== "prize", true); A.ok(hit(b, .25).log.some((e) => e.k === "prize"));

@@ -213,11 +213,18 @@
     const p = me(s), from = p.pos, to = (from + steps) % N, pass = from + steps >= N;
     p.pos = to; log(s, how, { p: s.turn, from, to, steps });
     if (pass && pays !== false) salary(s, s.turn);
-    land(s);
+    land(s, how === "move");
   }
-  function land(s) {
+  // 따라잡기: 도착한 칸에 상대 말이 있으면 확률로 현금 일부를 가져옴. 가져올 돈이 없으면 아무 일 없음
+  function catchUp(s) {
+    const C1 = E.catch, seat = s.turn, i = me(s).pos; if (!C1 || C1.except.includes(idOf(i))) return;
+    const to = s.players.map((_, k) => k).filter((k) => s.players[k].alive && s.players[k].pos === i && teamOf(s, k) !== teamOf(s, seat)).sort((a, b) => s.players[b].cash - s.players[a].cash)[0];
+    const amt = to == null ? 0 : Math.min(C1.max, won(s.players[to].cash * C1.rate)); if (amt <= 0) return;
+    const ok = s.rnd() < C1.chance; if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", { p: seat, to, amt: ok ? amt : 0, ok, t: i });
+  }
+  function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
-    log(s, "land", { p: seat, t: i });
+    log(s, "land", { p: seat, t: i }); if (dice) catchUp(s);
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {

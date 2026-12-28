@@ -79,6 +79,12 @@
     async land(e) { // 칸이 눌리며 빛나고 바로 구매 창 · 올림픽 고르기 …로. 도착만 알리는 전체 화면을 다시 넣지 말 것(사용자 「처음에 드는 컷신 빼고 그냥 바로 주요컷신으로 들어가」 2026-12-27)
       scene.focus(e.t); scene.press(e.t); if (G.TILES[e.t].corner && !short()) { const [x, y] = scene.tileXY(e.t); scene.glow([e.t]); scene.burst(x, y, "#ffd766", 16); } await sleep(TP.land);
     },
+    async catch(e) { // 상대 말을 따라잡음: 돈은 상대 현황판에서 내 현황판으로
+      const [x, y] = scene.tokenXY(e.p), who = esc(name(e.to)); scene.burst(x, y, color(e.p), 18); ST.shake(3);
+      if (!e.ok) { snd("bad", .3); note(e.p, `${who} 따라잡기 · 놓침`); stamp(e.p, "놓쳤다!", "empty", "blue"); return sleep(500); } // 놓치는 일이 더 잦아 작게
+      snd("hit", .6); snd("gold", .45); note(e.p, `${who} 따라잡기 · ${M(e.amt)}`); const cry = shout("잡았다!", { sub: `${who} 현금의 ${Math.round(E.catch.rate * 100)}% · ${M(e.amt)}`, ms: 1500 });
+      cash(e.to, -e.amt, "잡힘"); await scene.coins(...plateXY(e.to), ...plateXY(e.p), Math.min(18, 6 + Math.round(e.amt / 40))); cash(e.p, e.amt, "따라잡기"); snd("coin", .45); await cry;
+    },
     async level(e) { // 내 레벨 업은 한 장면(js/levelup.js), 다른 사람은 현황판만 빛남. 같은 때 풀린 건물도 여기서 함께 보여 줌
       D.players[e.p].laps = e.lap - 1; drawPlates(); HUD.level(e.p); const p = D.players[e.p], c = CH.CHARS[p.char], own = net.mine == null ? p.kind !== "com" : net.mine === e.p, u = S.log.find((x) => x.n === e.n + 1 && x.k === "unlock" && x.p === e.p);
       snd("good", .5); note(e.p, `${c.name} Lv.${e.lv} · ${c.ability} ${CH.show(p.char, e.lv)}`); if (!own || short()) return;
