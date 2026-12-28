@@ -221,20 +221,16 @@
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
     const hotNow = () => hotHeld || (view && view.hot && view.hot.t) || [], hotAt = (i) => hotNow().includes(i);
     const edgePath = (q, t, e) => { const a = t.w / 2 - e, b = DEEP / 2 - e; q.beginPath(); [[-a, -b], [a, -b], [a, b], [-a, b]].forEach((v, n) => { const p = pt(...at(t, ...v)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); };
-    // 인기 여행지 · 올림픽 = 칸 안쪽 테두리를 따라 천천히 도는 가는 빛 + 작은 표지 하나(사용자 2026-12-26 「그 칸의 테두리에 효과」, 2026-12-28 「지금은 조잡해」 — 사진 같은 불길 · 물결 띠나 칸을 넘는 그림을 다시 넣지 말 것)
-    //   c = [바탕 선, 밝은 선, 도는 빛, 바닥에 스미는 빛], e = 칸 끝에서 들어온 만큼, t0 = 켜진 때(막 켜지면 한 바퀴 빠르게 돌고 번쩍)
-    const FXC = { hot: ["#c8420c", "#ff9a3c", "#fff0c8", "#ff6a1a"], oly: ["#8a5a10", "#f0c14e", "#fffef2", "#ffd76a"] };
-    function glide(q, t, now, c, e, t0, slow) {
-      const move = !calm(), age = t0 == null || !move ? 1e9 : performance.now() - t0, on = Math.min(1, age / 460), pop = Math.max(0, 1 - age / 900), a = t.w / 2 - e, b = DEEP / 2 - e, L = [[-a, -b], [a, -b], [a, b], [-a, b], [-a, -b]].map((v) => pt(...at(t, ...v))).reduce((m, p, i, r) => m + (i ? Math.hypot(p[0] - r[i - 1][0], p[1] - r[i - 1][1]) : 0), 0);
-      q.save(); q.lineJoin = "round"; quad(q, t, -t.w / 2 + .02, t.w / 2 - .02, -DEEP / 2 + .02, DEEP / 2 - .02); q.clip(); // 칸 밖으로 새지 않게
-      edgePath(q, t, e); q.strokeStyle = c[3]; [[.62, .13], [.34, .2], [.18, .3]].forEach(([w, o]) => { q.globalAlpha = (o + pop * .3) * on; q.lineWidth = U * w; q.stroke(); });
-      q.globalAlpha = 1; if (on < 1) q.setLineDash([L * on, L]); [[c[0], .105], [c[1], .062]].forEach(([k, w]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * w); q.stroke(); });
-      if (move) { const u = (now / slow + t.i * .37) % 1; q.lineCap = "round"; q.strokeStyle = c[2]; [[.26, .35, .05], [.17, .6, .045], [.08, 1, .05]].forEach(([d, o, w]) => { q.setLineDash([L * d, L * (1 - d)]); q.lineDashOffset = -L * (u - d); q.globalAlpha = o * on; q.lineWidth = Math.max(1, U * w); q.stroke(); }); }
-      if (pop) { q.setLineDash([]); q.globalAlpha = pop * .9; q.strokeStyle = c[2]; q.lineWidth = U * .16; q.stroke(); } q.restore();
+    // 인기 여행지 · 올림픽 = 바닥 가운데에서 번지는 은은한 빛 + 작은 표지(불꽃 · 메달). 테두리는 주인 표시(frameOf)에만 씀 — 주황 · 금빛 선을 두르면 노란 말의 땅과 헷갈림(2026-12-28). 사진 같은 불길 · 물결 띠나 칸을 넘는 그림도 다시 넣지 말 것
+    //   c = [가운데, 번지는 빛], t0 = 켜진 때(막 켜지면 한 번 환하게)
+    const FXC = { hot: ["255,196,92", "255,112,32"], oly: ["255,250,214", "255,205,84"] };
+    function halo(q, t, now, c, t0, slow) {
+      const move = !calm(), age = t0 == null || !move ? 1e9 : performance.now() - t0, on = Math.min(1, age / 360), pop = Math.max(0, 1 - age / 900), b = move ? .5 + .5 * Math.sin(now / slow) : .6;
+      plane(q, t, 0, BAND / 2, (q) => { const e = view && view.own[t.i] ? FR * 100 : 3.5, w = t.w * 50 - e, h = (DEEP - BAND) * 50 - e, R = w * 1.45; q.beginPath(); q.rect(-w, -h, w * 2, h * 2); q.clip(); q.scale(1, h / w); const g = q.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(${c[0]},1)`); g.addColorStop(.3, `rgba(${c[0]},.8)`); g.addColorStop(.7, `rgba(${c[1]},.42)`); g.addColorStop(1, `rgba(${c[1]},.12)`); q.globalAlpha = on * Math.min(1, .6 + .2 * b + pop * .4); q.fillStyle = g; q.fillRect(-w, -w, w * 2, w * 2); });
     }
     // 작은 표지: 칸의 바깥쪽 모서리에 놓인 에나멜 단추(불꽃 · 메달). 둘 다면 나란히. 건물 다음, 말보다 먼저 그림
     function pin(q, t, k, side) {
-      const [x, y] = pt(...at(t, side * (t.w / 2 - .1), -DEEP / 2 + BAND + .2)), r = Math.max(6.5, U * .17), t0 = (k === "hot" ? lit : litO)[t.i], u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 420), z = u < 1 ? 1 + Math.sin(u * Math.PI) * .7 : 1, hot = k === "hot";
+      const [x, y] = pt(...at(t, side * (t.w / 2 - .1), -DEEP / 2 + BAND + .2)), r = Math.max(7.5, U * .21), t0 = (k === "hot" ? lit : litO)[t.i], u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 420), z = u < 1 ? 1 + Math.sin(u * Math.PI) * .7 : 1, hot = k === "hot";
       q.save(); q.translate(x, y); q.scale(z * u, z * u); q.fillStyle = "#06122e66"; q.beginPath(); q.arc(0, r * .16, r * 1.06, 0, 7); q.fill();
       const g0 = q.createLinearGradient(-r, -r, r, r); (hot ? ["#ffe0a0", "#e8641c", "#8f2a06"] : ["#fffbe0", "#e6b23f", "#8a5a10"]).forEach((c, i) => g0.addColorStop(i / 2, c)); q.fillStyle = g0; q.beginPath(); q.arc(0, 0, r, 0, 7); q.fill();
       const g1 = q.createRadialGradient(-r * .25, -r * .35, 0, 0, 0, r * .8); (hot ? ["#ff8a3a", "#c93a0a"] : ["#2b5aa0", "#0c2047"]).forEach((c, i) => g1.addColorStop(i, c)); q.fillStyle = g1; q.beginPath(); q.arc(0, 0, r * .8, 0, 7); q.fill();
@@ -244,11 +240,10 @@
     }
     // 불꽃 한 송이(가운데 0,0 · 키의 절반 h)
     const flame = (q, h) => { q.beginPath(); q.moveTo(h * .08, -h); q.bezierCurveTo(h * .2, -h * .45, h * .78, -h * .25, h * .66, h * .35); q.bezierCurveTo(h * .56, h * .85, h * .2, h, 0, h); q.bezierCurveTo(-h * .42, h, -h * .74, h * .66, -h * .68, h * .2); q.bezierCurveTo(-h * .64, -h * .1, -h * .42, -h * .22, -h * .38, -h * .52); q.bezierCurveTo(-h * .2, -h * .4, -h * .1, -h * .25, -h * .06, -h * .1); q.bezierCurveTo(h * .06, -h * .4, h * .1, -h * .7, h * .08, -h); q.fill(); };
-    const lip = (t) => (view && view.own[t.i] ? FR + .05 : .055); // 산 칸은 주인 테두리 안쪽으로
-    const hotEdge = (q, t, now) => glide(q, t, now, FXC.hot, lip(t), lit[t.i], 4200);
-    // 올림픽 개최지 = 금빛 테두리 + 메달 표지(오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 메달만
+    const hotEdge = (q, t, now) => halo(q, t, now, FXC.hot, lit[t.i], 700);
+    // 올림픽 개최지 = 금빛 + 메달 표지(오륜 마크는 상표라 쓰지 않음). 인기 여행지와 겹치면 빛은 하나만, 메달을 나란히
     let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
-    const olyEdge = (q, t, now) => { if (!hotAt(t.i)) glide(q, t, now, FXC.oly, lip(t), litO[t.i], 5200); }; // 핫플레이스와 겹치면 선은 하나만, 올림픽은 메달 표지로
+    const olyEdge = (q, t, now) => { if (!hotAt(t.i)) halo(q, t, now, FXC.oly, litO[t.i], 900); };
     const pins = (q) => { if (!view || view.phase === "end") return; hotNow().forEach((i) => pin(q, T[i], "hot", -1)); view.oly.forEach((v) => olyAt(v.t) && pin(q, T[v.t], "oly", 1)); };
     function beam(q, x, y, s, al, c = ["#ffe58acc", "#ffb52a00"]) { const gr = q.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, "#fffdf0"); gr.addColorStop(.25, c[0]); gr.addColorStop(1, c[1]); q.globalAlpha = al; q.fillStyle = gr; q.fillRect(x - s, y - s, s * 2, s * 2); }
     // 개최: 올림픽 경기장에서 금빛이 날아와 닿으면 테두리가 한 바퀴 켜짐. olyHold() → 화면이 다가간 뒤 relay()
@@ -259,8 +254,8 @@
       await tween(620, () => {}); litO[to] = performance.now(); olyHeld = false; burst(x, y, "#ffd54a", 18); ask();
     }
     // 이기기 직전(js/alert.js): 막아야 할 칸이 붉게 숨 쉬고, 그 위에 느낌표 표지가 떠 있음
-    // 컬러 독점의 노란 테두리. 인기 여행지 · 올림픽과 겹치면 그 안쪽(이름 띠를 뺀 바닥)으로 들여 모두 보이게
-    function crown(q, t, now) { if (veil) return; const deep = hotAt(t.i) || olyAt(t.i), e = deep ? .3 : .03, lo = -DEEP / 2 + (deep ? BAND + .16 : .03); q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, lo, DEEP / 2 - e); q.stroke(); q.restore(); }
+    // 컬러 독점의 노란 테두리
+    function crown(q, t, now) { if (veil) return; const e = .03, lo = -DEEP / 2 + .03; q.save(); q.globalAlpha = .45 + .35 * Math.sin(now / 380); q.strokeStyle = "#ffd54a"; q.lineWidth = U * .06; quad(q, t, -t.w / 2 + e, t.w / 2 - e, lo, DEEP / 2 - e); q.stroke(); q.restore(); }
     const shadeOf = (h) => { const n = parseInt(h.slice(1), 16), f = (v) => Math.round(v * .62); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
     const mix6 = (a, u) => "#" + [1, 3, 5].map((i) => { const v = parseInt(a.slice(i, i + 2), 16); return Math.round(v + (255 - v) * u).toString(16).padStart(2, "0"); }).join(""); // 흰빛을 섞은 #rrggbb
     const mix = (a, b, u) => { const h = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)), m = h(a), n = h(b); return `rgb(${m.map((v, i) => Math.round(v + (n[i] - v) * u)).join(",")})`; };
@@ -340,7 +335,7 @@
     // 인기 여행지가 바뀔 때: hotHold(옛 도시) 로 옛 불길을 붙여 둔 채 발표 → hot() 에서 옛 불길이 연기로 꺼지고, 가운데의 불꽃이 새 도시로 날아가 테두리에 옮겨붙음
     const hotHold = (from) => { hotHeld = from.slice(); ask(); };
     async function hot(from, to) {
-      from.forEach((i) => { push(420, (q, u) => { q.globalAlpha = 1 - u; edgePath(q, T[i], .055); q.strokeStyle = "#ff9a3c"; q.lineWidth = U * .07 * (1 - u); q.stroke(); q.globalAlpha = 1; }); delete lit[i]; }); hotHeld = []; const [mx, my] = pt(0, 0);
+      from.forEach((i) => delete lit[i]); hotHeld = []; const [mx, my] = pt(0, 0);
       await Promise.all(to.map(async (i, n) => {
         const [x, y] = pt(...T[i].c); await tween(1 + n * 130, () => {});
         push(560 / speed, (q, u) => { const e = ease(u); for (let k = 7; k >= 0; k--) { const v = Math.max(0, e - k * .03); beam(q, mx + (x - mx) * v, my + (y - my) * v - Math.sin(v * Math.PI) * U * 1.5, U * (.62 - k * .05), (1 - k / 8) * .9, ["#ff9a3ccc", "#ff5a1f00"]); } q.globalAlpha = 1; });
