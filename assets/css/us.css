@@ -151,9 +151,36 @@
 .us-wishes input:focus-visible + span { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .us-done { min-height: 52px; justify-content: center; }
 
+/* ---------- 성격 유형 (us-type.js) ---------- */
+.us-kinds { align-self: flex-start; justify-self: center; text-decoration: none; }
+.us .us-kinds .seg__item { min-height: 44px; }
+.us-duo--pair { grid-template-columns: 1fr 1fr; }
+.us-duo--one { grid-template-columns: 1fr; }
+.us .us-code { font-size: var(--fs-2xl); letter-spacing: .06em; line-height: 1.1; }
+.us-axes { display: grid; gap: 22px; }
+.us-axis { display: grid; grid-template-columns: 130px auto 1fr auto; align-items: center; gap: 0 12px; }
+.us-axis strong { font-weight: var(--fw-4); color: var(--navy); }
+.us-axis__end { display: inline-flex; align-items: baseline; gap: 6px; min-width: 52px; font-size: var(--fs-sm); color: var(--c-muted); }
+.us-axis__end:last-child { justify-content: flex-end; }
+.us-axis__end b, .us-means b { font-weight: var(--fw-5); color: var(--navy); }
+.us-means { display: grid; gap: 8px; }
+.us-means li { display: grid; grid-template-columns: 22px 1fr; }
+.us .us-about a { color: inherit; }
+.us-boths { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-4); }
+.us-both { padding: var(--sp-5); border-radius: var(--calm-radius, 12px); background: var(--c-surface); box-shadow: var(--shadow-card); line-height: var(--lh-snug); }
+.us-both p { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.us-both strong { font-weight: var(--fw-4); color: var(--navy); }
+.us-both p span { margin: 0 auto 0 4px; font-size: var(--fs-xs); color: var(--c-muted); }
+.us-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.us-two p { display: grid; place-items: center; min-height: 116px; padding: 14px; border-radius: var(--calm-radius, 12px); background: var(--c-sky); color: var(--navy); font-size: var(--fs-md); line-height: 1.45; text-align: center; text-wrap: balance; }
+.us .us-q--two > h1 { min-height: 0; font-size: var(--fs-lg); text-align: center; }
+.us-opts--5 { grid-template-columns: repeat(5, minmax(0, 60px)); justify-content: space-between; }
+
 /* ---------- 휴대폰 ---------- */
 @media (max-width: 880px) {
   .us-pg { justify-content: flex-start; gap: 14px; }
+  .us-pg:has(> .us-kinds) { gap: 10px; }
+  .us .us-kinds { padding: 2px; }
   .us-pg--intro { justify-content: safe center; }   /* safe: 낮은 화면에서 넘쳐도 위가 잘리지 않게 */
   .us .fam-head { align-items: center; }
   .us .fam-head h1 { font-size: var(--fs-lg); }
@@ -165,23 +192,27 @@
   .us-duo:not(.us-duo--solo) .us-card__top { flex-wrap: wrap; font-size: var(--fs-xs); }
   .us-card h3 { font-size: var(--fs-lg); }
   .us-card__line { font-size: var(--fs-sm); }
-  .us-map__box { height: clamp(132px, 17vh, 190px); }
+  .us-map__box { height: clamp(100px, 12vh, 190px); }
   .us-sum { font-size: 1rem; }
   .us-area { grid-template-columns: 1fr; gap: 10px; }
   .us-cares, .us-thxs, .us-acts { grid-template-columns: 1fr; gap: 10px; }
   .us-scales { grid-template-columns: 1fr; gap: 16px; }
   .us-scale strong { font-size: var(--fs-sm); }
   .us-care { gap: 10px; }
-  .us-dos { display: grid; gap: 8px; }
-.us-dos li { position: relative; padding-left: 26px; color: var(--c-ink); }
-.us-dos li::before { content: ""; position: absolute; left: 4px; top: .32em; width: 10px; height: 5px; border: solid var(--c-accent); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-.us-care blockquote { padding: 12px 14px; font-size: 1rem; }
+  .us-care blockquote { padding: 12px 14px; font-size: 1rem; }
   .us-act { padding: 12px 14px; }
   .us-q { justify-content: safe center; }
+  .us-duo--one { grid-template-columns: 1fr; }
+  .us-axes { gap: 16px; }
+  .us-axis { grid-template-columns: auto 1fr auto; gap: 6px 4px; }
+  .us-axis strong { grid-column: 1 / -1; font-size: var(--fs-sm); }
+  .us-boths { grid-template-columns: 1fr; gap: 10px; }
+  .us-both { padding: 14px 16px; }
+  .us-both p { margin-bottom: 6px; }
 }
 @media (max-width: 880px) and (max-height: 740px) {
   .us-intro { gap: 10px; }
-  .us-intro .scene { max-height: 17vh; }
+  .us-intro .scene { max-height: 12vh; }
   .us-turn { min-height: 60px; padding-block: 6px; }
   .us-q { gap: var(--sp-4); }
 }
