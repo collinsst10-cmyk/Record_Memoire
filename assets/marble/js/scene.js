@@ -548,7 +548,7 @@
       if (!on) {
         if (focus != null) { const t = T[focus]; g.save(); g.strokeStyle = "#fff"; g.shadowColor = "#ffd54a"; g.shadowBlur = 14 * dpr; g.lineWidth = 3; quad(g, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + .03, DEEP / 2 - .03); g.stroke(); g.restore(); }
         lure(g, amb); links(g, amb); hotNow().forEach((i) => hotEdge(g, T[i], amb)); if (view) view.oly.forEach((v) => olyAt(v.t) && olyEdge(g, T[v.t], amb)); if (view && view.own) T.forEach((t) => view.own[t.i] && G.monopoly(view, t.i) && crown(g, t, amb)); // 테두리는 모두 건물보다 먼저
-        if (card) card.floor(g, now); minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0); pins(g); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
+        if (card) card.floor(g, now); if (ahead) ahead.floor(g, now); minis.forEach((t) => drawMini(g, t, now)); stamp(tags, 0); pins(g); if (card) card.over(g, now); // 찬스카드 연출(js/chance-show.js)
       } else spotlight(g, now, minis, on);
       if (jet) jetShade(g); if (jet && jet.ride) drawJet(g); // 말이 타고 있으면 비행기 위에 말을 그림
       tokens.map((v, k) => [v.x - v.y, k]).sort((a, b) => a[0] - b[0]).forEach((e) => { const h = rise0(tokens[e[1]].at); if (h) { g.save(); g.translate(0, -h); } drawToken(g, e[1], now); if (h) g.restore(); }); // 말은 늘 위에(찾기 쉽게)
@@ -557,7 +557,7 @@
       if (diceAt) drawDice(now); if (cardAt) drawFly(g);
       if (jet && !jet.ride) drawJet(g);
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], u = (now - b.t0) / b.ms; if (u >= 1) { bits.splice(i, 1); continue; } if (u < 0) continue; b.draw(g, u, now); }
-      if (floats.length) drawFloats(now);
+      if (floats.length) drawFloats(now); if (ahead && !on) { ahead.over(g, now); if (ahead.busy) keep = true; }
       if (gfx === "high" && view && !still) T.forEach((t) => { const o = view.own[t.i]; if (!o || o.lv < 4) return; const [x, y] = pt(...miniAt(t)); for (let k = 0; k < 3; k++) { const u = ((amb / 1700 + seeded(t.i, k)) % 1), a = Math.sin(u * Math.PI), sx = x + (seeded(t.i, k + 5) - .5) * U * 1.3, sy = y - U * (.5 + seeded(t.i, k + 9) * 1.2), r = U * .09 * a; g.globalAlpha = a * .9; g.fillStyle = "#fff6c8"; g.beginPath(); g.moveTo(sx, sy - r * 2); g.quadraticCurveTo(sx, sy, sx + r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy + r * 2); g.quadraticCurveTo(sx, sy, sx - r * 2, sy); g.quadraticCurveTo(sx, sy, sx, sy - r * 2); g.fill(); } g.globalAlpha = 1; });
       if (anims.size || floats.length || bits.length || dirty || keep) again(); else if (!calm()) { if (resting) nap = setTimeout(() => { nap = 0; again(); }, NAP); else again(); }
     }
@@ -743,6 +743,7 @@
     function float(x, y, text, color, delay = 0) { floats.push({ x, y, text, color: color[0] === "#" && color.length === 7 ? mix(color, "#ffffff", .62) : color, size: Math.max(15, U0 * .42), plates: [...document.querySelectorAll("#plates .hp__b, #plates .hp")].map((e) => e.getBoundingClientRect()), t0: performance.now() + delay }); ask(); }
 
     const card = CM.chanceShow ? CM.chanceShow.make({ pt, at, quad, tween, ask, mix, T, DEEP, BAND, seats: A.SEATS, U: () => U, view: () => view, still, calm, low: () => gfx === "low" }) : null; // 스튜디오에는 없음
+    const ahead = CM.ahead ? CM.ahead.make({ pt, at, via, quad, tween, ask, font, T, DEEP, BAND, SY, seats: A.SEATS, U: () => U, U0: () => U0, center: () => [cx0, cy0], still, token: (k) => tokens[k], box: () => { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, z: r.width / W || 1 }; } }) : null; // 도착 예고 · 말의 기분(js/ahead.js)
     const tileXY = (i) => pt(...at(T[i], 0, 0)), tokenXY = (k) => (tokens[k] ? pt(tokens[k].x, tokens[k].y, .7) : [cx, cy]);
     // 따라가는 화면이 볼 자리: 네모난 길을 둥글게 깎아 모서리에서 방향이 꺾이지 않게 함(사용자 「모서리 지나갈때 너무 크게 움직임」 2026-12-26)
     const tokenCam = (k) => { const v = tokens[k]; if (!v) return [cx, cy]; const f = Math.max(Math.abs(v.x), Math.abs(v.y)) / (Math.hypot(v.x, v.y) || 1); return pt(v.x * f, v.y * f, .7); };
@@ -783,7 +784,7 @@
     cv.addEventListener("click", (e) => { const i = hit(...xy(e)); if (i >= 0) return onTile(i, !!picks && picks.includes(i)); const [x, y] = xy(e), [a, b] = deckXY(), s = DECK.size * U; if (view && Math.hypot((x - a) / (s * .46), (y - b) / (s * .34)) < 1) float(a, b - s * .3, `${Math.round(deckN)}장 남음`, "#1f3f73"); });
     cv.addEventListener("pointermove", (e) => { if (e.pointerType === "touch") return; const i = hit(...xy(e)); if (i !== hover) { hover = i; cv.style.cursor = i >= 0 && (!picks || picks.includes(i)) ? "pointer" : ""; if (picks && picks.includes(i) && opt.aim) opt.aim(i); ask(); } });
     cv.addEventListener("pointerleave", () => { hover = -1; ask(); });
-    return { card, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(3, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
+    return { card, ahead, fell(i) { const o = view && view.own[i]; had[i] = o ? Math.min(3, o.lv) : 0; delete pulse[i]; if (card) card.done(i); dirty = true; ask(); }, prepare, resize, setView, run, redraw(s) { if (s) view = s; settle(); dirty = true; ask(); }, hop, slide, fly, hot, hotHold, relay, olyHold, drawCard, restack, clock, dice, clearDice, ring, miniBox, hideMini, raze, fade, rush, press, burst, coins, fireworks, glow, float, puff, tileXY, here: (i) => here(T[i]), tokenXY, tokenCam,
       async grow(i, hit, first = 0) { // 새로 생긴 작은 건물이 하나씩 내려앉음. hit(몇 번째) = 땅에 닿는 순간, first = 첫 건물까지 기다림(그동안 안 보임)
         const h = had[i] || 0, n = Math.min(3, view && view.own[i] ? view.own[i].lv : 0), k = Math.max(1, n - h); this.pop(i); pulse[i] += first / speed; const t0 = pulse[i], to = (ms) => tween(Math.max(0, t0 + ms / speed - performance.now()) * speed, () => {}); // 그림이 닿는 순간과 먼지 · 소리가 어긋나지 않게 시작 시각을 기준으로 기다림
         for (let j = 0; j < k; j++) { const at0 = j * (TP.build + TP.buildGap) + TP.build; await to(at0 - 16); thud(i, j); hit(j); } await to((k - 1) * (TP.build + TP.buildGap) + TP.build + 120);
