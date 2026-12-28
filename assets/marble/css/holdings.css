@@ -25,3 +25,6 @@
 .bk__i span { min-width: 0; flex: 1; line-height: 1.25; } .bk__i b, .bk__i em { display: block; font-style: normal; white-space: nowrap; } .bk__i b { font-size: 12.5px; font-weight: 600; letter-spacing: -.02em; } .bk__i em { font-size: 12px; color: var(--gd-1); }
 .bk__b { position: absolute; left: 0; bottom: 2px; width: 36px; height: 40px; object-fit: contain; filter: drop-shadow(0 1px 2px #0009); } .bk__b[data-lv="4"] { width: 44px; height: 44px; left: -4px; max-width: none; }
 .bk__e { margin: 26px 0 30px; text-align: center; font-size: 16px; color: #5e7088; }
+/* 판에서 이 사람 땅만 밝게 보는 동안 */
+.hp.is-spot { z-index: 3; } .hp.is-spot::after { content: "한 번 더 누르면 목록"; position: absolute; z-index: 4; left: 50%; translate: -50% 0; padding: .3em .8em; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #ffe9b0; background: #0b1c3de6; box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 70%, #fff); pointer-events: none; }
+.hp--tl.is-spot::after, .hp--tr.is-spot::after { top: calc(100% + 6px); } .hp--bl.is-spot::after, .hp--br.is-spot::after { bottom: calc(100% + 6px); } .hp.is-spot :is(.hp__s, .hp__v) { opacity: 0; }
