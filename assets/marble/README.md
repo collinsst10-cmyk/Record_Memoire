@@ -23,6 +23,7 @@
 | `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
+| `menu.js` (`css/menu.css`) | 게임 중 사이드 메뉴와 손잡이: 앞면(둥근 단추 · 고르는 줄 · 끝내기)과 음량 면. 첫 화면의 설정 창은 `app.js` 의 `#gear` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |
 | `scene.js` · `cards.js` · `app.js` | 판 그리기 · 카드와 컷신 · 진행과 연출(`EV` 한 줄 = 사건 하나) |
 | `assets.js` | 그림 주소. 최종 그림은 파일을 넣고 `READY` 에 id |
