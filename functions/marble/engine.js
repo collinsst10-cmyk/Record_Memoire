@@ -70,7 +70,6 @@
     if (isHot(s, i)) m.push({ k: "hot", rate: E.hot.rate, left: s.hot.next - s.round });
     if (hasX2(s, i)) m.push({ k: "x2", rate: E.x2.rate, left: s.x2[i] ? s.x2[i] - s.round : 0 });
     if (hosting(s, i)) m.push({ k: "olympics", rate: E.olympics.rate });
-    if (E.luck && s.own[i] && lucky(s, s.own[i].o)) m.push({ k: "luck", rate: E.luck.toll });
     return m;
   }
   // 카드로 줄어든 통행료: 배율을 모두 합산한 금액에 마지막으로 곱함. s.cuts = [{ id 카드, tiles, off 줄어드는 비율, once 한 번 쓰면 끝, until 라운드(0 = 계속) }]
@@ -234,7 +233,7 @@
       if (s.pot > 0) { const amt = s.pot; s.pot = 0; give(s, seat, amt); log(s, "refund", { p: seat, amt }); return done(s); }
       const amt = taxOf(s, seat); p.cash -= amt; s.pot += amt; log(s, "tax", { p: seat, amt }); return done(s);
     }
-    if (t === "casino") { const K = purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), up = lucky(s, seat) ? E.luck.chips : 0, bets = [...new Set(K.map((v) => Math.min(v, p.cash, young ? E.early.stake : v)))]; if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(up && { up }), ...(young && { max: E.early.steps }) }); }
+    if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, p.cash, young ? E.early.stake : v)))]; if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(young && { max: E.early.steps }) }); }
     if (t === "chance") return s.draw(s);
     if (t === "start" && E.startBuild) { const list = growable(s, seat); if (list.length) return ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); }
     done(s);
@@ -283,15 +282,11 @@
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
   function goto(s, id, pays) { walk(s, ((B.at[id] - me(s).pos + N) % N) || N, "jump", pays); }
   // 찬스카드 24종은 chance-fx.js
-  // 초반: 누군가 E.early.laps 바퀴를 마치기 전(잭팟 · 역전 찬스가 없음)
+  // 초반: 누군가 E.early.laps 바퀴를 마치기 전(잭팟이 없음)
   const early = (s) => !!E.early && Math.max(...s.players.map((p) => p.laps)) < E.early.laps;
-  // 뒤처짐: 우리 편 총자산이 가장 앞선 편의 under 배 이하
-  function behind(s, seat, under) {
-    const sum = {}; s.players.forEach((p, i) => { if (p.alive) sum[teamOf(s, i)] = (sum[teamOf(s, i)] || 0) + worth(s, i); });
-    return sum[teamOf(s, seat)] <= Math.max(...Object.values(sum)) * under;
-  }
-  const lucky = (s, seat) => !!E.luck && !early(s) && behind(s, seat, E.luck.under); // 역전 찬스: 초반이 지났고 크게 뒤진 사람 — 내 도시 통행료 · 마카오 칩 · 황금카드
-  const F = CF.make({ early, lucky, log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, mateOf: (s, seat) => T.mateOf(s, seat) });
+  // 후반: 누군가 E.late.laps 바퀴를 마친 뒤. 모두에게 똑같이 판이 커짐(지는 사람만 돕지 않음)
+  const late = (s) => !!E.late && Math.max(...s.players.map((p) => p.laps)) >= E.late.laps;
+  const F = CF.make({ early, late, log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
   function judge(s) {
@@ -386,14 +381,14 @@
       if (q.fee) { p.cash -= q.fee; log(s, "pay", { p: s.turn, to: null, amt: q.fee, why: "airport", t: here }); }
       s.pend = null; walk(s, (m.t - here + N) % N, "fly"); // 출발점을 지나면 월급 · 바퀴 수 · 해금 모두
     },
-    casino(s, m, rnd) { // pick: 0 홀 · 1 짝. bet: 첫 판에만, 고른 판돈(bets 가운데 하나, 없으면 가장 작은 것). 그만두기는 pass. step 맞힌 횟수 · up 역전 찬스의 칩 배율 · max 초반에 도전할 수 있는 횟수(둘 다 있을 때만) · win 지금 멈추면 받을 돈
+    casino(s, m, rnd) { // pick: 0 홀 · 1 짝. bet: 첫 판에만, 고른 판돈(bets 가운데 하나, 없으면 가장 작은 것). 그만두기는 pass. step 맞힌 횟수 · max 초반에 도전할 수 있는 횟수(있을 때만) · win 지금 멈추면 받을 돈
       const q = s.pend, M = E.macau; if (m.pick !== 0 && m.pick !== 1) bad("홀이나 짝을 골라 주세요.");
       if (!q.step) { if (m.bet != null) { if (!(q.bets || [q.bet]).includes(m.bet)) bad("걸 수 없는 금액이에요."); q.bet = m.bet; } if (me(s).cash < q.bet) bad("돈이 모자라요."); me(s).cash -= q.bet; }
-      const ok = rnd() < M.chance, step = ok ? q.step + 1 : 0, win = ok ? q.bet * (q.up || 1) * M.mult[step - 1] : 0;
-      log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.up && { up: q.up }), ...(q.max && { max: q.max }) }); s.pend = null;
+      const ok = rnd() < M.chance, step = ok ? q.step + 1 : 0, win = ok ? q.bet * M.mult[step - 1] : 0;
+      log(s, "casino", { p: s.turn, bet: q.step ? 0 : q.bet, pick: m.pick, lit: ok ? m.pick : 1 - m.pick, ok, step: q.step + 1, win, lost: q.bet, ...(q.max && { max: q.max }) }); s.pend = null;
       if (!ok) return done(s);
       if (step >= (q.max || M.mult.length)) return prize(s, win, step);
-      ask(s, { k: "casino", bet: q.bet, step, win, ...(q.up && { up: q.up }), ...(q.max && { max: q.max }) });
+      ask(s, { k: "casino", bet: q.bet, step, win, ...(q.max && { max: q.max }) });
     },
   };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
@@ -457,7 +452,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, lucky, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

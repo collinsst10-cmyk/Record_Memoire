@@ -64,20 +64,20 @@
 
     /* ---------- 덱 ---------- */
     const open = () => ({ draw: C.list(), used: [] });
-    // luck: 황금카드만(뽑을 더미에 없으면 버린 카드에서, 둘 다 없으면 보통처럼). 초반에는 E.early.ban 카드를 빼고 뽑음 — 뺀 카드는 더미에 그대로 남음
-    function take(s, rnd, luck) {
-      const d = s.deck, ban = E.early && h.early(s) ? E.early.ban : [], gold = (id) => C.get(id).grade === "gold" && !ban.includes(id);
+    // 초반에는 E.early.ban 카드를 빼고 뽑음 — 뺀 카드는 더미에 그대로 남음
+    function take(s, rnd) {
+      const d = s.deck, ban = E.early && h.early(s) ? E.early.ban : [], ok = (id) => !ban.includes(id);
       const pull = (from, ok) => { const a = from.map((_, i) => i).filter((i) => ok(from[i])); return a.length ? from.splice(a[Math.floor(rnd() * a.length)], 1)[0] : null; };
-      if (luck) { const id = pull(d.draw, gold) || pull(d.used, gold); if (id) return id; }
-      const ok = (id) => !ban.includes(id); if (!d.draw.some(ok) && d.used.length) { d.draw = d.draw.concat(d.used); d.used = []; h.log(s, "reshuffle", { c: d.draw.length }); }
+      if (E.late && E.late.gold && h.late(s)) { const id = pull(d.draw, (x) => C.get(x).grade === "gold"); if (id) return id; } // 후반: 누구나 남은 황금카드부터(다 나가면 보통처럼)
+      if (!d.draw.some(ok) && d.used.length) { d.draw = d.draw.concat(d.used); d.used = []; h.log(s, "reshuffle", { c: d.draw.length }); }
       return pull(d.draw, ok); // 모두 보관 중이면 없음
     }
     const toss = (s, id) => { s.deck.used.push(id); };
 
     /* ---------- 진행 ---------- */
     function draw(s, rnd) {
-      const luck = !!E.luck && h.lucky(s, s.turn), id = take(s, rnd, luck); if (!id) { h.log(s, "nocard", { p: s.turn }); return h.done(s); }
-      const c = C.get(id); h.log(s, "chance", { p: s.turn, id, ...(luck && { luck: 1 }) });
+      const id = take(s, rnd); if (!id) { h.log(s, "nocard", { p: s.turn }); return h.done(s); }
+      const c = C.get(id); h.log(s, "chance", { p: s.turn, id });
       if (c.fx.k !== "hold") toss(s, id);
       play(s, { id, seat: s.turn, blocked: [] });
     }
