@@ -1,4 +1,4 @@
-# 여행계획 휴대폰 전체 점검 (v8.0.23)
+# 여행계획 휴대폰 전체 점검 (v8.0.24)
 
 - 고친 곳: `assets/css/trip-mobile.css` 맨 아래 묶음(880px 이하만), `views/honeymoon.js`(짧은 이름 `SHORT` · `twoNames`, 일정 한 줄 모양, 추천 관광지 도시 고르기), `views/food.js`(탭 짧은 이름 · 고르기 칸 이름).
 - 휴대폰 짧은 이름은 `.tl-s`, PC 이름은 `.tl-l`. 새 메뉴 · 탭도 `twoNames(긴 이름, 짧은 이름)` 으로.
