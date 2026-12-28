@@ -1,6 +1,6 @@
 /**
  * 우리 사이 › 상담실 화면 (2026-12-28) — 애착 유형 #/us/talk?who=0|1|2 · 성격 유형 #/us/typetalk?who= (2 = 둘이 함께)
- * 가상의 상담사와 마주 앉아 묻고 듣는 모양: 묻는 말 하나 = 영역 하나. 글은 us-talk.js, 틀은 views/us.js 의 JJ.usKit
+ * 가상의 상담사와 마주 앉아 묻고 듣는 모양: 묻는 말 하나 = 영역 하나. 글은 us-talk.js · us-deep.js, 틀은 views/us.js 의 JJ.usKit
  * 볼 수 있는 상담은 결과 화면과 같음 — 두 사람이 다 답했으면 모두, 아니면 답한 자기 것만
  */
 JJ.usRoom = (function () {
@@ -11,7 +11,7 @@ JJ.usRoom = (function () {
   // 묻는 말(오른쪽) → 상담사의 말(왼쪽)
   function part(c, who, i, last) {
     const asker = who === 2 ? `${K().tag(0)}${K().tag(1)}` : K().tag(who);
-    const points = c.points ? `<ul class="us-points${c.points.length === 4 ? " us-points--4" : ""}" role="list">${c.points.map((p) => `<li><strong>${esc(p.t)}</strong><p>${esc(p.x)}</p>${p.fix ? `<p class="us-points__fix"><small>이렇게 해 보세요</small>${esc(p.fix)}</p>` : ""}${p.warn ? `<p class="us-points__fix"><small>짚고 갈 점</small>${esc(p.warn)}</p>` : ""}</li>`).join("")}</ul>` : "";
+    const points = c.points ? `<ul class="us-points${c.points.length === 4 ? " us-points--4" : ""}" role="list">${c.points.map((p) => `<li><strong>${esc(p.t)}</strong>${p.x ? `<p>${esc(p.x)}</p>` : ""}${p.rows ? `<dl class="us-rows">${p.rows.map(([l, x]) => `<div><dt>${esc(l)}</dt><dd>${esc(x)}</dd></div>`).join("")}</dl>` : ""}${p.fix ? `<p class="us-points__fix"><small>이렇게 해 보세요</small>${esc(p.fix)}</p>` : ""}${p.warn ? `<p class="us-points__fix"><small>짚고 갈 점</small>${esc(p.warn)}</p>` : ""}</li>`).join("")}</ul>` : "";
     const steps = c.steps ? `<ol class="us-steps" role="list">${c.steps.map((x, n) => `<li><b>${n + 1}</b>${esc(x)}</li>`).join("")}</ol>` : "";
     return `<section class="pg-sec us-pg us-part" data-pg-sec="${esc(c.name)}">
       <div class="us-ask us-ask--p${who}"><p class="us-ask__who">${asker}</p><${i ? "h2" : "h1"}>${esc(c.ask)}</${i ? "h2" : "h1"}></div>

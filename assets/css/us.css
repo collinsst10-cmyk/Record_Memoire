@@ -199,6 +199,9 @@
 .us-points li { display: grid; align-content: start; gap: 6px; padding-top: 14px; border-top: 1px solid var(--c-line); font-size: 1rem; line-height: 1.7; }
 .us-points strong { font-weight: var(--fw-5); color: var(--navy); }
 .us .us-points__fix { padding: 10px 12px; margin-top: 4px; border-radius: 8px; background: var(--c-sky); color: var(--navy); }
+.us-rows { display: grid; gap: 10px; margin: 0; }
+.us-rows dt { color: var(--c-muted); font-size: var(--fs-xs); }
+.us-rows dd { margin: 0; }
 .us-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; color: var(--navy); }
 .us-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
 .us-steps b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: var(--cloud-puff); font-size: var(--fs-sm); font-weight: var(--fw-4); }

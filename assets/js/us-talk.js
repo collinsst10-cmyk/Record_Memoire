@@ -5,12 +5,13 @@
  * 말투: 다정하게, 하지만 단점은 돌려 말하지 않고 바꾸는 방법까지. 두 사람이 잘 지낸다는 바탕에서 쓰고 다툼을 전제로 하지 말 것(그런 날 이야기는 한 대목만)
  * 답에서 알 수 없는 일(어린 시절 · 실제로 있었던 일)을 아는 척하지 말 것. 두 사람이 따로 들려준 이야기를 여기에 적지 말 것(공개 저장소)
  * {N} = 상담받는 사람, {P} = 상대 (받침이 있으면 「조안이」), 함께하는 글의 {x} {y} {l} {r} 은 us.js · us16.js 와 같음
- * 화면은 views/us-room.js. 결과: 묻는 말 하나 = 영역 하나 { name, ask, say: [문단], points: [{ t, x, fix }], quote }
+ * 속마음 · 일상 장면 · 어디서 왔는지 · 달라지는 길은 us-deep.js. 화면은 views/us-room.js
+ * 결과: 묻는 말 하나 = 영역 하나 { name, ask, say: [문단], points: [{ t, x, fix, warn, rows: [[이름표, 글]] }], steps, quote }
  */
 window.JJ = window.JJ || {};
 
 JJ.usTalk = (function () {
-  const U = () => JJ.us, T = () => JJ.us16;
+  const U = () => JJ.us, T = () => JJ.us16, D = () => JJ.usDeep;
 
   /* ---------- 애착 유형 ----------
    * open: 어떤 사람인지 · good / bad: [제목, 풀이, (바꾸는 방법)] · why: 왜 그럴까 · seen: 상대에게 보이는 모습 · next: 해 볼 일 · bye: 마지막 한마디 */
@@ -184,20 +185,24 @@ JJ.usTalk = (function () {
   /* ---------- 상담 엮기 ---------- */
   const fill = (v, who) => JSON.parse(JSON.stringify(v).replaceAll("{N} 님", `${U().name(who)} 님`).replaceAll("{N}", U().call(who)).replaceAll("{P}", U().call(1 - who)));
   const pts = (list) => list.map(([t, x, fix]) => ({ t, x, fix }));
+  const scenes = (list) => list.map(([t, out, inside, seen]) => ({ t, rows: [["겉으로는", out], ["속으로는", inside], ["{P}에게는", seen]] }));
   const other = (who) => U().call(1 - who);
 
   // 한 사람의 애착 유형 상담
   function heart(who, r) {
-    const s = U().score(r.ans), h = HEART[s.type], names = s.maybe.map((k) => U().TYPES[k].formal), hi = s.facets[0], lo = s.facets[s.facets.length - 1], at = (f) => FACET[U().FACETS.findIndex((x) => x.keys[0] === f.keys[0])];
+    const s = U().score(r.ans), h = HEART[s.type], d = D().HEART[s.type], names = s.maybe.map((k) => U().TYPES[k].formal), hi = s.facets[0], lo = s.facets[s.facets.length - 1], at = (f) => FACET[U().FACETS.findIndex((x) => x.keys[0] === f.keys[0])];
     const edge = s.flat ? "먼저 말씀드릴게요. 거의 모든 문항에 같은 번호를 고르셔서 오늘 이야기는 가볍게만 들어 주세요. 다시 한번 답해 주시면 더 정확히 말씀드릴 수 있어요."
       : names.length > 1 ? "점수가 여러 유형의 한가운데라 오늘 이야기가 다 맞지는 않을 거예요. 맞는 말만 가져가세요."
       : names.length ? `점수가 ${names[0]}과 경계에 있어요. 그러니 ${names[0]}의 모습도 함께 갖고 계실 거예요.` : "";
     return fill([
       { name: "나는 어떤 사람", ask: "저는 어떤 사람이에요?", say: [`어서 오세요, {N} 님. 답을 하나하나 읽어 봤어요. {N} 님은 ${U().TYPES[s.type].formal}이에요. ${edge}`.trim(), ...h.open, hi.off > 0 ? at(hi).hi : `전체로 보면 편안한데, 굳이 하나를 꼽자면 ‘${hi.label}’이 가장 신경 쓰이는 곳이에요. 크지는 않지만 {P}도 알아 두면 좋아요.`] },
+      { name: "겉모습 아래의 마음", ask: "제 속마음은 어떤 거예요?", say: [...d.mind, ...h.why] },
+      { name: "일상에서는", ask: "평소에는 어떤 모습으로 나타나요?", say: ["아마 이런 날이 있을 거예요. 똑같지 않아도 비슷한 장면을 떠올리며 들어 보세요."], points: scenes(d.scenes) },
       { name: "장점", ask: "제 장점은 뭐예요?", say: [lo.off < 0 ? at(lo).lo : `답 가운데 {N} 님이 가장 기댈 만한 힘은 ‘${lo.ease}’이에요. 지금은 작아 보여도 여기서부터 키워 가면 돼요.`], points: pts(h.good) },
       { name: "단점", ask: "단점도 솔직하게 말해 주세요.", say: ["네, 돌려 말하지 않을게요. 나쁜 사람이라는 뜻이 아니라, 알고 있으면 더 좋은 사이가 될 수 있는 곳이에요."], points: pts(h.bad) },
-      { name: "왜 그럴까", ask: "저는 왜 그럴까요?", say: [...h.why, "이 검사로 {N} 님이 지나온 시간까지 알 수는 없어요. 분명한 것은 애착은 굳어진 성격이 아니라서, 좋은 관계 안에서 달라진다는 거예요."] },
       { name: "상대가 느끼는 나", ask: `${other(who)}는 저를 어떻게 느낄까요?`, say: h.seen },
+      { name: "어디서 왔을까", ask: "저는 왜 이런 성향이 됐을까요?", say: [...d.root, "분명한 것은 애착이 평생 굳어 있는 도장이 아니라는 거예요. 새로운 경험이 쌓이면 어른이 된 뒤에도 달라질 수 있어요."] },
+      { name: "달라지는 길", ask: "그럼 저도 달라질 수 있어요?", say: ["네. 다른 사람이 되라는 게 아니라, {N} 님이 쓸 수 있는 방법을 늘리는 거예요. 보통 이런 순서로 가요."], points: pts(d.grow) },
       { name: "앞으로", ask: "더 좋은 사이가 되려면요?", say: ["한꺼번에 바꾸려 하지 마세요. 이 가운데 하나만 골라 2주 동안 해 보세요."], steps: h.next, quote: h.bye },
     ], who);
   }
@@ -210,6 +215,8 @@ JJ.usTalk = (function () {
     const low = list.some((a) => a.avg < 2.5);
     return [
       { name: "우리 두 사람", ask: "저희 두 사람, 어때 보여요?", say: [`두 분 나란히 앉으니 좋네요. ${U().call(0)}는 ${U().TYPES[s[0].type].formal}, ${U().call(1)}는 ${U().TYPES[s[1].type].formal}이에요.`, deep, gift] },
+      { name: "같은 장면, 다른 마음", ask: "저희는 어디서 엇갈려요?", say: ["엇갈린다고 사이가 나쁜 게 아니에요. 같은 장면을 서로 다른 마음으로 지나고 있을 뿐이에요. 상대의 줄을 특히 눈여겨보세요."],
+        points: D().SAME.map(([t, by]) => ({ t, rows: [0, 1].map((w) => [U().name(w), fill([by[s[w].type]], w)[0]]) })) },
       { name: "우리의 강점", ask: "저희가 가장 잘하고 있는 건 뭐예요?", say: [`두 분이 함께 가장 높게 답한 것은 ‘${top.label}’예요. ${AREA[top.key][0]}`, "잘되는 것은 저절로 되는 것처럼 보여서 놓치기 쉬워요. 이건 앞으로도 꼭 지켜 가세요."] },
       { name: "짚고 갈 것", ask: "저희가 조심할 점은요?", say: [watch, `두 분 답에서 가장 낮은 것은 ‘${grow.label}’예요. ${AREA[grow.key][1]}`, ...(gap ? [`그리고 ‘${gap.label}’는 두 분이 꽤 다르게 느끼고 있어요. 누가 맞는지 가리지 말고 “너는 어떤 때 그렇게 느꼈어?” 하고 물어보세요.`] : [])] },
       { name: "혹시 그런 날이 오면", ask: "혹시 부딪히는 날이 오면 어떻게 해요?", say: ["지금 사이가 좋을 때 미리 정해 두는 것이 가장 좋아요.", rough, ...(low ? ["요즘 많이 지치셨다면 둘이서만 애쓰지 말고, 부부 · 커플 상담을 직접 받아 보시는 것도 권해요."] : [])] },
@@ -223,13 +230,17 @@ JJ.usTalk = (function () {
     const s = T().score(r.ans), t = T().about(s.type), n = NATURE[s.type], ls = s.axes.slice().sort((a, b) => b.d - a.d), near = s.near.map((a) => `${a.left}와 ${a.right}`).join(", ");
     const top = ls.slice(0, 3).map((a) => LETTER[a.letter]), has = (k) => s.type.includes(k);
     const edge = s.flat ? "거의 모든 문항에 같은 번호를 고르셔서 오늘 이야기는 가볍게만 들어 주세요." : near ? `${near} 사이에서는 가운데에 가까워서 날에 따라 반대쪽 모습도 나올 거예요.` : "네 글자가 모두 또렷하게 나왔어요.";
-    const c = love && CROSS[U().score(love.ans).type];
+    const d = D().core(s.type), c = love && CROSS[U().score(love.ans).type];
     return fill([
       { name: "나는 어떤 사람", ask: "저는 어떤 성격이에요?", say: [`어서 오세요, {N} 님. {N} 님은 ${s.type}, 별명으로 부르면 ‘${t.nick}’ 같은 분이에요. ${edge}`, n[0], `네 글자 가운데 가장 뚜렷한 것은 ${ls[0].letter}, ${T().LETTERS[ls[0].letter].name} 쪽이에요. ${T().LETTERS[ls[0].letter].is}. {N} 님을 이해하는 첫 번째 열쇠예요.`] },
+      { name: "겉모습 아래의 마음", ask: "제 속마음은 어떤 거예요?", say: d.mind },
+      { name: "일상에서는", ask: "평소에는 어떤 모습으로 나타나요?", say: ["아마 이런 날이 있을 거예요. 똑같지 않아도 비슷한 장면을 떠올리며 들어 보세요."], points: scenes(ls.slice(0, 3).map((a) => D().SCENE[a.letter])) },
       { name: "장점", ask: "제 장점은 뭐예요?", say: [`${t.good[0]}. 그리고 ${t.good[1]}. 이 두 가지는 자신 있게 가지고 계셔도 좋아요.`], points: pts(top.map((l) => l.good)) },
       { name: "단점", ask: "단점도 솔직하게 말해 주세요.", say: [`네, 돌려 말하지 않을게요. ${n[1]}`], points: pts(top.map((l) => l.bad)) },
       { name: "상대가 느끼는 나", ask: `${other(who)}는 저를 어떻게 느낄까요?`, say: top.slice(0, 2).map((l) => l.seen) },
+      { name: "어디서 왔을까", ask: "저는 왜 이런 성격이 됐을까요?", say: D().ROOT },
       ...(c ? [{ name: "두 검사를 겹쳐 보면", ask: "애착 유형과 같이 보면요?", say: [`{N} 님은 사랑할 때는 ${U().TYPES[U().score(love.ans).type].formal}, 평소 성격은 ${s.type}예요. 둘을 겹쳐 보면 한결 또렷해져요.`, c[has("E") ? "E" : "I"], c[has("T") ? "T" : "F"]] }] : []),
+      { name: "달라지는 길", ask: "그럼 저도 달라질 수 있어요?", say: ["네. {N} 님다움을 버리라는 게 아니에요. 가진 것 위에 하나씩 더하면 돼요."], points: pts(d.grow) },
       { name: "앞으로", ask: "더 좋은 사이가 되려면요?", say: ["성격을 바꾸라는 말이 아니에요. 잘 쓰지 않던 쪽을 조금 써 보시라는 거예요. 하나만 골라 2주 동안 해 보세요."], steps: ls.slice(0, 3).map((a) => T().LETTERS[a.letter].mine), quote: "성격은 핑계가 아니라 설명서예요. “나 원래 이래”에서 멈추지 말고 “나는 이러니까 이렇게 해 볼게”까지 가 보세요." },
     ], who);
   }
