@@ -26,31 +26,62 @@
   const tag = (who) => `<span class="us-who us-who--p${who}">${esc(U().name(who))}</span>`;
   const start = (who, text, cls) => `<a class="fam-btn${cls ? " " + cls : ""}" href="#/us/test?who=${who}">${text}</a>`;
 
+  // 유형이 뚜렷한지, 다른 유형과의 경계에 있는지
+  const sure = (s) => (s.flat ? "판정하기 어려워요" : s.maybe.length > 1 ? "여러 유형의 가운데" : s.maybe.length ? `${U().TYPES[s.maybe[0]].formal}과 경계` : "뚜렷해요");
   function typeCard(who, r) {
     const s = U().score(r.ans), t = U().TYPES[s.type];
     return `<article class="us-card us-card--p${who}">
-      <p class="us-card__top">${tag(who)}<span>${esc(t.formal)}${s.near ? "에 가까워요" : ""}</span></p>
-      <h3>${esc(t.nick)}</h3>
+      <p class="us-card__top">${tag(who)}<span>${esc(t.nick)}</span></p>
+      <h3>${esc(t.formal)}</h3>
+      <p class="us-sure${s.flat || s.maybe.length ? "" : " is-sure"}">${esc(sure(s))}</p>
       <p class="us-card__line">${esc(t.line)}</p>
       <ul class="us-good" role="list">${t.good.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
     </article>`;
   }
-  // 마음 지도: 가로 = 회피(오른쪽일수록 혼자 정리), 세로 = 불안(위일수록 확인하고 싶음)
+  // 마음 지도: 가로 = 회피, 세로 = 불안. 칸을 나누는 선 = 유형을 가르는 기준(us.js 의 REF)
+  const at = (n) => ((n - 1) / (U().MAX - 1)) * 100;
   function map(list) {
-    const pos = (n) => 6 + ((n - 1) / 4) * 88;
+    const pos = (n) => Math.min(93, Math.max(7, at(n)));
     const spots = list.map(([who, r]) => ({ who, ...U().score(r.ans) }));
-    const close = spots.length === 2 && Math.abs(spots[0].a - spots[1].a) < .5 && Math.abs(spots[0].v - spots[1].v) < .9;
-    const text = spots.map((s) => `${U().name(s.who)}: ${U().TYPES[s.type].nick}`).join(", ");
-    const T = U().TYPES;
+    const close = spots.length === 2 && Math.abs(spots[0].a - spots[1].a) < 1.2 && Math.abs(spots[0].v - spots[1].v) < .8;
+    const T = U().TYPES, R = U().REF, x = at(R.v.cut), y = at(R.a.cut);
+    const text = spots.map((s) => `${U().name(s.who)} ${T[s.type].formal}`).join(", ");
+    // 두 점이 겹치면 양옆으로 벌림 (왼쪽 사람은 왼쪽으로)
+    const shift = (i) => (close ? (spots[i].v < spots[1 - i].v || (spots[i].v === spots[1 - i].v && !i) ? -20 : 20) : 0);
     return `<figure class="us-map" role="img" aria-label="마음 지도. ${esc(text)}">
-      <span class="us-map__ax us-map__ax--t">자주 확인하고 싶어요</span>
-      <div class="us-map__box">
-        <i class="us-map__q">${T.A.nick}</i><i class="us-map__q">${T.F.nick}</i><i class="us-map__q">${T.S.nick}</i><i class="us-map__q">${T.V.nick}</i>
-        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:${pos(s.a)}%${close ? `;margin-left:${i ? 24 : -24}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
+      <span class="us-map__ax us-map__ax--t">불안이 높아요</span>
+      <div class="us-map__box" style="grid-template:${100 - y}fr ${y}fr / ${x}fr ${100 - x}fr">
+        ${["A", "F", "S", "V"].map((k) => `<i class="us-map__q">${T[k].formal}</i>`).join("")}
+        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:${pos(s.a)}%${close ? `;margin-left:${shift(i)}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
       </div>
-      <span class="us-map__ax us-map__ax--l">같이 풀어요</span><span class="us-map__ax us-map__ax--r">혼자 정리해요</span>
+      <span class="us-map__ax us-map__ax--l">가까움이 편해요</span><span class="us-map__ax us-map__ax--r">회피가 높아요</span>
     </figure>`;
   }
+  /* ---------- 점수와 분석 ---------- */
+  function scales(list) {
+    const row = (k, label, ends) => {
+      const r = U().REF[k], xs = list.map(([who, res]) => [who, U().score(res.ans)[k]]);
+      const same = xs.length === 2 && Math.abs(xs[0][1] - xs[1][1]) < .3;
+      return `<li class="us-scale"><p><strong>${label}</strong><span>${xs.map(([who, n]) => `<b class="us-num us-num--p${who}">${esc(U().name(who))} ${U().num(n)}</b>`).join("")}</span></p>
+        <div class="us-area__bar us-scale__bar" role="img" aria-label="${xs.map(([who, n]) => `${esc(U().name(who))} ${U().num(n)}점`).join(", ")}, 평균 ${U().num(r.cut)}점">
+          <u style="left:${at(r.cut)}%"></u>${xs.map(([who, n], i) => `<b class="us-area__dot us-area__dot--p${who}${same ? (n < xs[1 - i][1] || (n === xs[1 - i][1] && !i) ? " is-left" : " is-right") : ""}" style="left:${at(n)}%"></b>`).join("")}</div>
+        <small class="us-scale__ends"><span>${ends[0]}</span><span style="left:${at(r.cut)}%">평균 ${U().num(r.cut)}</span><span>${ends[1]}</span></small></li>`;
+    };
+    return `<ul class="us-scales" role="list">${row("a", "불안 · 사랑을 잃을까 하는 걱정", ["1 편안해요", "7 걱정돼요"])}${row("v", "회피 · 기대기 불편한 마음", ["1 편안해요", "7 불편해요"])}</ul>`;
+  }
+  function analysis(who, r) {
+    const s = U().score(r.ans), t = U().TYPES[s.type], hi = s.facets[0], lo = s.facets[s.facets.length - 1];
+    const edge = s.flat ? "거의 모든 문항에 같은 번호를 골라서 정확히 보기 어려워요. 다시 한번 답해 보세요."
+      : s.maybe.length > 1 ? "비교하는 기준에 따라 다른 유형으로도 볼 수 있는 가운데 자리예요. 유형 이름보다 점수를 봐 주세요."
+      : s.maybe.length ? `비교하는 기준에 따라 ${U().TYPES[s.maybe[0]].formal}으로도 볼 수 있어요. 두 유형을 함께 봐 주세요.` : "";
+    return `<article class="us-card us-why">
+      <p class="us-card__top">${tag(who)}<strong>${esc(t.formal)}</strong></p>
+      <p>${esc(U().why(s))}${edge ? ` ${esc(edge)}` : ""}</p>
+      <p><small>마음이 힘들 때</small>${esc(t.when)}</p>
+      <dl class="us-facets"><div><dt>${hi.off > 0 ? "가장 두드러진 마음" : "그래도 가장 신경 쓰이는 마음"}</dt><dd>${esc(hi.label)}</dd></div><div><dt>가장 큰 힘</dt><dd>${esc(lo.ease)}</dd></div></dl>
+    </article>`;
+  }
+  const about = `<p class="us-about">유형 문항 36개는 애착 연구에서 쓰는 검사(ECR-R)를 우리말로 옮긴 것이고, 평균은 한국 기혼 직장인 370명을 조사한 연구예요. 유형을 가르는 공식 점수는 없어서 평균을 기준으로 나눴고, 전문가의 진단을 대신하지는 않아요.</p>`;
 
   /* ---------- 소개 (두 사람이 다 답하기 전) ---------- */
   function intro(rs) {
@@ -68,7 +99,7 @@
         <h1>우리 사이</h1>
         <p class="us-lead">서로의 좋은 점을 찾고, 더 다정해지는 방법을 알아보는 검사예요.</p>
         <ul class="us-turns" role="list">${card(0)}${card(1)}</ul>
-        <p class="us-note">${wait || `각자 ${U().QUESTIONS.length}문항, 4분쯤 걸려요.`} 고른 답은 서로에게 보이지 않아요.</p>
+        <p class="us-note">${wait || `각자 ${U().QUESTIONS.length}문항, 7분쯤 걸려요. 정답은 없으니 평소 마음대로 골라 주세요.`} 고른 답은 서로에게 보이지 않아요.</p>
       </div>
     </section>`;
   }
@@ -78,38 +109,50 @@
       <header class="fam-head"><h2>${esc(U().call(who))}의 마음</h2></header>
       <div class="us-duo us-duo--solo">${typeCard(who, r)}${map([[who, r]])}</div>
       <p class="us-try"><small>내가 해 볼 작은 한 가지</small>${esc(t.mine)}</p>
-      ${foot([who])}
+    </section>
+    <section class="pg-sec us-pg" data-pg-sec="점수와 분석">
+      <header class="fam-head"><h2>점수와 분석</h2></header>
+      ${scales([[who, r]])}
+      <div class="us-cares us-cares--solo">${analysis(who, r)}</div>
+      ${about}${foot([who])}
     </section>`;
   }
   const foot = (whos) => {
     const me = U().me(), can = whos.filter((w) => me < 0 || me === w);
-    return `<p class="us-foot"><span>진단이 아니라 요즘의 마음을 비춰 보는 검사예요. 마음은 시간과 관계에 따라 달라져요.</span>${can.map((w) => `<a href="#/us/test?who=${w}">${can.length > 1 ? esc(U().name(w)) + " " : ""}다시 하기</a>`).join("")}</p>`;
+    return `<p class="us-foot"><span>마음은 시간과 관계에 따라 달라져요. 몇 달 뒤 다시 해 보세요.</span>${can.map((w) => `<a href="#/us/test?who=${w}">${can.length > 1 ? esc(U().name(w)) + " " : ""}다시 하기</a>`).join("")}</p>`;
   };
 
   /* ---------- 두 사람의 결과 ---------- */
   function results(r0, r1) {
     const s = [U().score(r0.ans), U().score(r1.ans)], p = U().pair(s[0].type, s[1].type), list = U().areas(s[0], s[1]);
-    const top = list.slice(0, 2), grow = list[list.length - 1], differ = list.filter((a) => a.gap >= 1.5).sort((a, b) => b.gap - a.gap)[0];
-    const pos = (n) => ((n - 1) / 4) * 100;
+    const top = list.slice(0, 2), grow = list[list.length - 1], differ = list.filter((a) => a.gap >= 2).sort((a, b) => b.gap - a.gap)[0];
+    const pos = at;
     const row = (a) => `<li class="us-area${top.includes(a) ? " is-top" : ""}">
         <strong>${esc(a.label)}</strong>
-        <span class="us-area__bar" role="img" aria-label="${[0, 1].map((w) => `${esc(U().name(w))} 5점 중 ${a.by[w]}점`).join(", ")}"><i style="width:${pos(a.avg)}%"></i>${[0, 1].map((w) => `<b class="us-area__dot us-area__dot--p${w}${a.gap < .3 ? " is-same" : ""}" style="left:${pos(a.by[w])}%"></b>`).join("")}</span>
+        <span class="us-area__bar" role="img" aria-label="${[0, 1].map((w) => `${esc(U().name(w))} 7점 중 ${U().num(a.by[w])}점`).join(", ")}"><i style="width:${pos(a.avg)}%"></i>${[0, 1].map((w) => `<b class="us-area__dot us-area__dot--p${w}${a.gap < .4 ? (a.by[w] < a.by[1 - w] || (a.by[w] === a.by[1 - w] && !w) ? " is-left" : " is-right") : ""}" style="left:${pos(a.by[w])}%"></b>`).join("")}</span>
       </li>`;
     const care = (who) => {
       const t = U().TYPES[s[who].type];
       return `<article class="us-care us-care--p${who}">
         <p class="us-card__top">${tag(1 - who)}<span>${esc(U().call(1 - who))}가 ${esc(U().call(who))}에게</span></p>
-        <p>${esc(t.want)}</p>
+        <ul class="us-dos" role="list">${t.dos.concat(s[who].facets[0].tip).map((x) => `<li>${esc(x.replace(/\.$/, ""))}</li>`).join("")}</ul>
         <blockquote>${esc(t.say)}</blockquote>
-        <p class="us-care__mine"><small>${esc(U().call(who))}가 해 볼 작은 한 가지</small>${esc(t.mine)}</p>
+        <p><small>피하면 좋아요</small>${esc(t.dont)}</p>
+        <p class="us-care__mine"><small>${esc(U().call(who))}가 스스로 해 볼 한 가지</small>${esc(t.mine)}</p>
       </article>`;
     };
     const thanks = [r0, r1].map((r, who) => (r.thanks ? `<figure class="us-thx us-thx--p${who}"><figcaption>${tag(who)}</figcaption><blockquote>${esc(r.thanks)}</blockquote></figure>` : "")).join("");
-    const low = list.some((a) => a.avg < 2);
+    const low = list.some((a) => a.avg < 2.5);
     return `<section class="pg-sec us-pg" data-pg-sec="우리 두 사람">
         <header class="fam-head"><h1>${esc(p.title)}</h1></header>
         <div class="us-duo">${typeCard(0, r0)}${typeCard(1, r1)}${map([[0, r0], [1, r1]])}</div>
         <p class="us-sum">${esc(p.good)}</p>
+      </section>
+      <section class="pg-sec us-pg" data-pg-sec="점수와 분석">
+        <header class="fam-head"><h2>점수와 분석</h2></header>
+        ${scales([[0, r0], [1, r1]])}
+        <div class="us-cares">${analysis(0, r0)}${analysis(1, r1)}</div>
+        ${about}
       </section>
       <section class="pg-sec us-pg" data-pg-sec="우리의 힘">
         <header class="fam-head"><h2>우리의 힘</h2><p class="us-key">${tag(0)}${tag(1)}</p></header>
@@ -123,7 +166,7 @@
         </div>
       </section>
       <section class="pg-sec us-pg" data-pg-sec="서로에게">
-        <header class="fam-head"><h2>서로에게 힘이 되는 말</h2></header>
+        <header class="fam-head"><h2>서로에게 이렇게 해 주세요</h2></header>
         <div class="us-cares">${care(1)}${care(0)}</div>
       </section>
       <section class="pg-sec us-pg" data-pg-sec="함께 해요">
@@ -152,7 +195,8 @@
     const qs = U().QUESTIONS, q = qs[d.at], total = qs.length + 1, back = d.at > 0 ? `<button class="us-back" type="button" data-back>이전</button>` : `<a class="us-back" href="#/us">나가기</a>`;
     const bar = `<div class="us-top">${back}<span class="us-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${d.at}" aria-label="진행"><i style="width:${(d.at / total) * 100}%"></i></span><span class="us-top__n">${d.at + 1} / ${total}</span></div>`;
     if (q) return `${bar}<div class="us-q"><h1 id="us-q">${esc(U().fill(q.text, who))}</h1>
-      <div class="us-opts" role="group" aria-labelledby="us-q">${U().SCALE.map((t, i) => `<button class="us-opt${d.ans[q.key] === i + 1 ? " is-on" : ""}" type="button" data-v="${i + 1}" aria-pressed="${d.ans[q.key] === i + 1}">${t}</button>`).join("")}</div></div>`;
+      <div class="us-pick"><div class="us-opts" role="group" aria-labelledby="us-q">${U().SCALE.map((t, i) => `<button class="us-opt${d.ans[q.key] === i + 1 ? " is-on" : ""}" type="button" data-v="${i + 1}" aria-label="${i + 1} ${t}" aria-pressed="${d.ans[q.key] === i + 1}">${i + 1}</button>`).join("")}</div>
+      <p class="us-ends" aria-hidden="true"><span>${U().SCALE[0]}</span><span>${U().SCALE[3]}</span><span>${U().SCALE[6]}</span></p></div></div>`;
     return `${bar}<form class="us-q us-last" data-last>
       <label><h1>요즘 ${esc(U().call(1 - who))}에게 고마웠던 일</h1><textarea class="us-text" name="thanks" maxlength="300" rows="3" placeholder="결과와 함께 ${esc(U().call(1 - who))}에게 전해져요. 비워 두어도 괜찮아요.">${esc(d.thanks)}</textarea></label>
       <fieldset><legend>같이 해 보고 싶은 일</legend><div class="us-wishes">${U().ACTS.map((a) => `<label><input type="radio" name="wish" value="${a.key}"${d.wish === a.key ? " checked" : ""}><span>${esc(a.title)}</span></label>`).join("")}</div></fieldset>
@@ -222,7 +266,7 @@
     }
     function onKey(e) {
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-      if (/^[1-5]$/.test(e.key) && U().QUESTIONS[d.at]) choose(Number(e.key));
+      if (/^[1-7]$/.test(e.key) && U().QUESTIONS[d.at]) choose(Number(e.key));
     }
     function onInput(e) { if (e.target.name === "thanks" || e.target.name === "wish") { d[e.target.name] = e.target.value; keep(who, d); } }
     function onSubmit(e) {

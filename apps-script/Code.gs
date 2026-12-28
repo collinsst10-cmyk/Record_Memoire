@@ -1287,7 +1287,7 @@ function familyBulk_(p, user) {
 /* ---------------------------------------------------------
  * 우리 사이 — 드라이브 「Record JJ/us.json」 에 따로 저장 (usVersion 1)
  *   { version: 1, items: { results, did } }
- *   - results: 한 사람이 한 번 답한 검사 { id: 'us-p0|p1-날짜', who: 0|1, date, ans: { 문항: 1~5 }, thanks, wish }
+ *   - results: 한 사람이 한 번 답한 검사 { id: 'us-p0|p1-날짜', who: 0|1, date, ans: { 문항: 1~7 }, thanks, wish }
  *   - did: 함께 해 본 일 { id: 'ud-키', act, date }
  *   - 점수 · 유형은 저장하지 않음(화면에서 계산). 바뀐 항목만 저장 · 삭제 (잠금 안에서)
  * --------------------------------------------------------- */
@@ -1338,7 +1338,7 @@ function usBulk_(p, user) {
         if (!keys.length || keys.length > 60) throw codeError_('bad_request', '답을 확인해 주세요.');
         keys.forEach(function (k) {
           const v = src.ans[k];
-          if (!/^[a-z]{1,8}\d{1,2}$/.test(k) || [1, 2, 3, 4, 5].indexOf(v) < 0) throw codeError_('bad_request', '답을 확인해 주세요.');
+          if (!/^[a-z]{1,8}\d{1,2}$/.test(k) || [1, 2, 3, 4, 5, 6, 7].indexOf(v) < 0) throw codeError_('bad_request', '답을 확인해 주세요.');
           ans[k] = v;
         });
         item = { id: 'us-p' + src.who + '-' + date, who: src.who, date: date, ans: ans, thanks: String(src.thanks || '').slice(0, 300), wish: String(src.wish || '').slice(0, 20) };
