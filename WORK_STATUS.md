@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR #365 병합 · 배포(2026-12-28) | claude/marble-landmark2-1798457959 | **v8.3.5** CREW MARBLE 내 랜드마크에 도착하면 통행료 2배: `economy.js` 의 `x2.home` · engine.js `canX2` · app.js `home` · scene.js `twice` | 62073e6 | 없음 | 실제 휴대폰 확인 전. docs/marble/RULES.md 「자동 대전 14」 |
 | Claude | 병합 · 배포 (PR #363, 사용자 2026-12-28 「363 배포」) | claude/marble-seat-color-1798457582 | **v8.3.4** CREW MARBLE 말 · 얼굴 · 장면의 캐릭터 옷을 자리 색으로(`characters/*/seat/`, 굽기 `scripts/marble/seatart.py`, `assets.js` 의 dyed) + 말 둘레 자리 색 테두리(`scene.js` rim) · 겹쳐 서면 머리 위 표시를 뒤 말 위로 | 62073e6 | `scene.js` · `assets.js` | 실제 휴대폰 확인 전. 자리 색을 바꾸면 seatart.py 의 SEATS · CLOTH 도 고쳐 다시 구울 것 |
 | Claude | 「배포」 대기 | claude/project-thread-d47575 | **v8.3.3** CREW MARBLE 업데이트 소식: 새 `assets/marble/js/news.js` · `css/news.css`, 첫 화면 단추(`app.js` menu). 앞으로 게임을 고친 PR 은 `news.js` 의 `LIST` 맨 위에 한두 줄 | 62073e6 | #363(v8.3.2) 과 버전 · `?v=` 줄 | 적는 법은 `news.js` 머리, 실제 휴대폰 확인 전 |
 | Claude | PR #362 병합 · 배포(2026-12-28) | claude/marble-catch-1798455809 | **v8.3.1** CREW MARBLE 따라잡기: 상대 말이 있는 칸에 딱 도착하면 25% 로 상대 현금의 15%(`economy.js` 의 `catch` · engine.js `catchUp` · app.js `catch`) · 마카오 판돈 200 · 500 · 1,000, 올인 없음(`macau.stake · allIn`) | 31d15f6 | 실제 휴대폰 확인 전 | docs/marble/RULES.md 「자동 대전 13」 |
