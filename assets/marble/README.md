@@ -19,6 +19,7 @@
 | `engine.js` | 규칙(순수 함수). 고치면 `node scripts/sync-marble.mjs` · 시험 `node scripts/test-marble.js`, 자동 대전 `node scripts/marble/sim.mjs` |
 | `net.js` · `config.js` | 한 기기 / 온라인 방 · 온라인 스위치 |
 | `lobby.js` · `records.js` (`css/lobby.css`) | 온라인 대기실 · 경기 중 띠 · 경기 기록 |
+| `news.js` (`css/news.css`) | 업데이트 소식. **게임을 고친 PR 은 `LIST` 맨 위에 한두 줄 추가**하고 `index.html` 의 `news.js?v=` 를 올림(적는 법은 파일 머리, 시험 `node scripts/test-marble-news.js`) |
 | `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
