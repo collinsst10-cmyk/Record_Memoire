@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (「배포」 확인) | claude/marble-seat-color-1798457582 | **v8.3.2** CREW MARBLE 말 · 얼굴 · 장면의 캐릭터 옷을 자리 색으로(`characters/*/seat/`, 굽기 `scripts/marble/seatart.py`, `assets.js` 의 dyed) + 말 둘레 자리 색 테두리(`scene.js` rim) · 겹쳐 서면 머리 위 표시를 뒤 말 위로 | 62073e6 | `scene.js` · `assets.js` | 실제 휴대폰 확인 전. 자리 색을 바꾸면 seatart.py 의 SEATS · CLOTH 도 고쳐 다시 구울 것 |
 | Claude | PR #362 병합 · 배포(2026-12-28) | claude/marble-catch-1798455809 | **v8.3.1** CREW MARBLE 따라잡기: 상대 말이 있는 칸에 딱 도착하면 25% 로 상대 현금의 15%(`economy.js` 의 `catch` · engine.js `catchUp` · app.js `catch`) · 마카오 판돈 200 · 500 · 1,000, 올인 없음(`macau.stake · allIn`) | 31d15f6 | 실제 휴대폰 확인 전 | docs/marble/RULES.md 「자동 대전 13」 |
 | Claude | 배포 승인 대기 | claude/project-thread-0xr25w | **v8.3.0** 우리 사이 › 상담실: 새 `us-talk.js` · `us-deep.js`(글) · `views/us-room.js`, `views/us.js` · `views/us-type.js` 의 「상담 듣기」, `us.css` (서버 변경 없음) | 96d9f45 | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
 | Claude | 병합 · 배포 (PR #360, 사용자 2026-12-28 「360 배포」) | claude/project-thread-0xr25w | **v8.2.0** 우리 사이 › 성격 유형(네 글자): 새 `us16.js` · `views/us-type.js`, `us.js` · `views/us.js` · `us.css`, `Code.gs` usBulk 의 types(서버 배포 포함), 기록 고르기에 「우리 사이」 | 4380e61 | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |

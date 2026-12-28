@@ -59,6 +59,17 @@
     }
     const wait = {};
     function bld(id, lv, seat) { const src = A.piece(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
+    // 말 둘레에 자리 색 테두리(그림 둘레만 따라가는 선). 머리만 보이게 겹쳐 서도 누구 말인지 보임. 받을 때 한 번만 만듦
+    function rim(im, col, r = 13) {
+      const n = im.naturalWidth, make = () => { const c = document.createElement("canvas"); c.width = c.height = n; return c; }, c = make(), q = c.getContext("2d"); for (let i = 0; i < 24; i++) q.drawImage(im, Math.cos(i * Math.PI / 12) * r, Math.sin(i * Math.PI / 12) * r);
+      q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, n, n); q.globalCompositeOperation = "source-over"; q.drawImage(im, 0, 0); return c;
+    }
+    // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 받는 동안만 원래 옷
+    function pawnKey(ch, k, back) {
+      const has = img["cb:" + ch], b = back && has ? "cb:" : "c:", key = b + ch + ":" + k;
+      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + k; if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im && rim(im, A.SEATS[k].color); dirty = true; ask(); }); });
+      return img[key] ? key : b + ch;
+    }
     // 화면 크기에 맞춰 미리 줄여 둔 그림(매 장면 큰 그림을 줄이지 않게) · 그림자
     function pre(k, size) {
       const px = Math.max(8, Math.round(size * dpr)), key = k + "@" + px; if (small[key]) return small[key];
@@ -364,15 +375,17 @@
       const inside = () => { const t = v.at != null && !v.moving && T[v.at]; if (!t) return; const a = t.w / 2 - .035, b = DEEP / 2 - .035, lo = t.corner ? -b : -b + BAND; q.beginPath(); [[-a, lo], [a, lo], [a, b], [-a, b]].forEach((c, n) => { const p = pt(...at(t, ...c)); n ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip(); };
       if (cur) { const u = (amb / 1300) % 1; q.save(); inside(); q.translate(px, py); q.scale(1, SY); q.strokeStyle = c; q.globalAlpha = (1 - u) * al; q.lineWidth = U * .05; q.beginPath(); q.arc(0, 0, br * (1.05 + u * .75), 0, 7); q.stroke(); q.restore(); }
       q.save(); q.globalAlpha = al * far; disc(1.02); q.fillStyle = mix(c, "#ffffff", .12); q.globalAlpha = al * far * (my ? .85 : .5); q.fill(); q.globalAlpha = al * far; q.lineWidth = U * (my ? .1 : .08) * sc; q.strokeStyle = "rgba(12,26,52,.35)"; q.translate(0, U * .018); q.stroke(); q.translate(0, -U * .018); q.strokeStyle = c; q.stroke(); disc(1.12); q.lineWidth = Math.max(1, U * (my ? .045 : .024)); q.strokeStyle = my ? "#fff" : "rgba(255,255,255,.9)"; q.stroke(); q.restore();
-      { const key = v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
+      const pk = pawnKey(ch, k, v.back); { const key = pk, im = shade(key, R), an = A.PAWN_ANCHOR[ch]; // 건물과 같은 방향으로 눕는 그림자 · 발밑이 닿는 그늘
         if (im) { q.save(); inside(); q.translate(px + z * U * .5, py + z * U * .14); q.globalAlpha = .3 * al * far; q.transform(v.flip ? -.9 : .9, 0, -.3, -.11, 0, 0); q.drawImage(im, -R * an[0], -R * an[1], R, R); q.restore(); }
         q.fillStyle = "rgba(12,26,52,.42)"; q.globalAlpha = al * far; q.beginPath(); q.ellipse(px + br * .08, py - br * .06, br * .66, br * .3, 0, 0, 7); q.fill(); q.globalAlpha = 1; }
-      const st = Math.min(.16, (v.z || 0) * .22); stand(q, v.back && img["cb:" + ch] ? "cb:" + ch : "c:" + ch, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      const st = Math.min(.16, (v.z || 0) * .22); stand(q, pk, v.x, v.y, span, { anchor: A.PAWN_ANCHOR[ch], z: v.z || 0, sx: (v.flip ? -1 : 1) * (v.tw == null ? 1 : v.tw) * (1 - st * .5 + (v.sq || 0) * .17), sy: 1 + st - (v.sq || 0) * .24, alpha: v.alpha, rot: v.rot }); // 뛸 때 살짝 길어지고 착지하면 눌림
+      // 한 칸에 겹쳐 서면 머리 위 표시를 바로 뒤에 선 말의 머리 위로 올려 그 말을 가리지 않게
+      const up = v.at == null || v.moving ? 0 : tokens.reduce((m, o, j) => { if (j === k || o.hide || o.moving || o.at !== v.at) return m; const [ox, oy] = pt(o.x, o.y); return Math.abs(ox - px) < U * .35 ? Math.max(m, py - oy) : m; }, 0);
       if (my) { // 모서리에 여럿이 서면 뒤에 선 말 · 건물 간판을 가리지 않게 머리 옆 바깥쪽에 작게
-        if (v.alpha != null) return; const cr = v.at != null && !v.moving && T[v.at].corner, dy = z * SZ * U; if (!cr) return badge(q, px, py - dy - R * .8 - U * (.2 + (cur ? .05 * Math.sin(amb / 300) : 0)), U * .3, c, cur, amb);
+        if (v.alpha != null) return; const cr = v.at != null && !v.moving && T[v.at].corner, dy = z * SZ * U; if (!cr) return badge(q, px, py - up - dy - R * .8 - U * (.2 + (cur ? .05 * Math.sin(amb / 300) : 0)), U * .3, c, cur, amb);
         const mid = pt(...T[v.at].c)[0]; return badge(q, px + (px > mid + 2 ? 1 : -1) * U * .42, py - dy - R * .55, U * .22, c, cur, amb);
       }
-      if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - R * .8 - U * (.3 + .05 * Math.sin(amb / 420)), U * .19, A.SEATS[k].color, amb);
+      if (cur && !v.moving && v.alpha == null && !(v.at != null && T[v.at].corner)) gem(q, px, py - up - R * .8 - U * (.3 + .05 * Math.sin(amb / 420)), U * .19, A.SEATS[k].color, amb);
     }
     // 가운데 바다: 지나가는 구름 그림자 + 물비늘(판 그림 위에 얹는 움직임)
     const INNER = H - DEEP - .35;
