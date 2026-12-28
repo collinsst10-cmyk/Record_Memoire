@@ -62,7 +62,7 @@
       <span class="us-map__ax us-map__ax--t">불안이 높아요</span>
       <div class="us-map__box" style="grid-template:${100 - y}fr ${y}fr / ${x}fr ${100 - x}fr">
         ${["A", "F", "S", "V"].map((k) => `<i class="us-map__q">${T[k].formal}</i>`).join("")}
-        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:${pos(s.a)}%${close ? `;margin-left:${shift(i)}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
+        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:clamp(25px, ${pos(s.a)}%, calc(100% - 25px))${close ? `;margin-left:${shift(i)}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
       </div>
       <span class="us-map__ax us-map__ax--l">가까움이 편해요</span><span class="us-map__ax us-map__ax--r">회피가 높아요</span>
     </figure>`;
