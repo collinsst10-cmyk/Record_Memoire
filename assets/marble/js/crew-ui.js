@@ -10,19 +10,24 @@
     architect: '<path d="M3.5 17.5h17M5 17.5v-2.2a7 7 0 0 1 14 0v2.2M10 8.8V5.5h4v3.3"/>', investor: '<rect x="3.5" y="8" width="17" height="11" rx="2"/><path d="M9 8V5.5h6V8M3.5 13h17M12 12v2.4"/>',
     traveler: '<path d="M4 8h3.6L9 5.8h6L16.4 8H20v10.5H4z"/><circle cx="12" cy="13" r="3.2"/>', strategist: '<circle cx="12" cy="12" r="8.5"/><path d="M15.6 8.4l-2.2 5-5 2.2 2.2-5z"/>',
   };
-  const icon = (id) => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${ICON[id]}</svg>`;
+  ICON.any = '<circle cx="12" cy="8.6" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>'; // 아이콘을 아직 안 그린 캐릭터
+  const icon = (id) => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || ICON.any}</svg>`;
   const art = (id, full) => { const src = (full && A.full(id)) || A.portrait(id); return `<span class="ca${src ? " is-pic" : ""}" style="--k:${CH.CHARS[id].color}">${src ? `<img src="${src}" alt="">` : icon(id)}</span>`; };
 
   /* ---------- 고르기 ---------- */
   // o: { who, color, sel, by: [[캐릭터, 색, 이름]] 이미 고른 사람 } — 같은 캐릭터를 함께 골라도 됨
   // 고른 캐릭터의 설명과 레벨별 숫자(고르기 · 설명 창이 같이 씀)
   const steps = (id, lv) => `<ol class="lv">${CH.CHARS[id].grow.map((v, i) => `<li class="${i + 1 === lv ? "is-on" : ""}"><small>Lv.${i + 1}</small><b>${CH.show(id, i + 1)}</b></li>`).join("")}</ol>`;
-  const detail = (id) => (id ? `<p style="--k:${CH.CHARS[id].color}">${CH.CHARS[id].text}<small>한 바퀴 돌 때마다 레벨이 올라요</small></p><div style="--k:${CH.CHARS[id].color}">${steps(id)}</div>` : "<p>캐릭터를 누르면 능력을 볼 수 있어요.</p>");
-  const pickHtml = (o) => `<section class="st cp" style="--c:${o.color}"><h2><i></i>${esc(o.who)}의 캐릭터</h2><div class="cp__g">${IDS.map((id) => { const c = CH.CHARS[id], by = o.by.filter((x) => x[0] === id); return `<button class="cc" data-char="${id}" aria-pressed="${o.sel === id}" style="--k:${c.color}">${art(id)}<span class="cc__b"><b>${c.name}</b><span>${c.ability}</span></span>${by.length ? `<span class="cc__w">${by.map((x) => `<i style="background:${x[1]}">${esc(x[2])}</i>`).join("")}</span>` : ""}</button>`; }).join("")}</div><div class="cp__d" aria-live="polite">${detail(o.sel)}</div><div class="two"><button class="bt" data-cp="back">뒤로</button><button class="bt bt--go" data-cp="ok" ${o.sel ? "" : "disabled"}>${o.sel ? CH.CHARS[o.sel].name + "로 결정" : "캐릭터를 골라 주세요"}</button></div></section>`;
+  // 고르기 화면: 왼쪽은 고른 캐릭터를 크게, 오른쪽은 세 칸씩 모든 캐릭터 + 맨 끝 「랜덤」(여덟 명까지 휴대폰 한 화면, 사용자 2026-12-28 「직업 종류 더 다양하게 하고. 랜덤도 넣어줘」). 랜덤은 결정할 때 화면에서 한 명을 뽑아 보통 고르기와 똑같이 보냄
+  const ANY = "random", DICE = '<rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="8.6" r="1.5"/><circle cx="15.4" cy="8.6" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="8.6" cy="15.4" r="1.5"/><circle cx="15.4" cy="15.4" r="1.5"/></g>', die = `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${DICE}</svg>`;
+  const okText = (id) => (id === ANY ? "랜덤으로 결정" : id ? CH.CHARS[id].name + "로 결정" : "캐릭터를 골라 주세요");
+  const hero = (id) => { if (id === ANY || !id) return `<div class="cp__i"><span class="ca is-any">${die}</span></div><div class="cp__t"><h3>${id ? "랜덤" : "누구로 떠날까요?"}</h3><p>${id ? "결정하면 한 명을 뽑아 드려요." : "캐릭터를 누르면 능력을 볼 수 있어요."}</p></div>`; const c = CH.CHARS[id]; return `<div class="cp__i">${art(id, true)}</div><div class="cp__t"><h3>${c.name}<small>${c.ability}</small></h3><p>${c.text}</p>${steps(id)}</div>`; };
+  const pickHtml = (o) => `<section class="st cp" style="--c:${o.color}"><h2><i></i>${esc(o.who)}의 캐릭터</h2><div class="cp__m"><div class="cp__d" aria-live="polite" style="--k:${o.sel && o.sel !== ANY ? CH.CHARS[o.sel].color : "#28528f"}">${hero(o.sel)}</div><div class="cp__g" data-n="${IDS.length + 1}">${IDS.map((id) => { const c = CH.CHARS[id], by = o.by.filter((x) => x[0] === id); return `<button class="cc" data-char="${id}" aria-pressed="${o.sel === id}" aria-label="${c.name}, ${c.ability}" style="--k:${c.color}">${art(id)}<b>${c.name}</b>${by.length ? `<span class="cc__w">${by.map((x) => `<i style="background:${x[1]}">${esc(x[2])}</i>`).join("")}</span>` : ""}</button>`; }).join("")}<button class="cc cc--any" data-char="${ANY}" aria-pressed="${o.sel === ANY}"><span class="ca is-any">${die}</span><b>랜덤</b></button></div></div><div class="two"><button class="bt" data-cp="back">뒤로</button><button class="bt bt--go" data-cp="ok" ${o.sel ? "" : "disabled"}>${okText(o.sel)}</button></div></section>`;
   // 고를 때는 다시 그리지 않고 표시만 바꿈(새로 그리면 창 여는 효과가 되풀이됨)
   function picker(show, o, done, back) {
-    const draw = () => { show(pickHtml(o)); const h = document.querySelector(".cp"); h.querySelectorAll("[data-char]").forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; h.querySelectorAll("[data-char]").forEach((x) => x.setAttribute("aria-pressed", x === b)); h.querySelector(".cp__d").innerHTML = detail(o.sel); const k = h.querySelector('[data-cp="ok"]'); k.disabled = false; k.textContent = CH.CHARS[o.sel].name + "로 결정"; }; }); h.querySelector('[data-cp="back"]').onclick = back; h.querySelector('[data-cp="ok"]').onclick = () => done(o.sel); };
-    draw();
+    show(pickHtml(o)); const h = document.querySelector(".cp"), d = h.querySelector(".cp__d"), k = h.querySelector('[data-cp="ok"]'), all = h.querySelectorAll("[data-char]");
+    all.forEach((b) => { b.onclick = () => { o.sel = b.dataset.char; all.forEach((x) => x.setAttribute("aria-pressed", x === b)); d.style.setProperty("--k", o.sel === ANY ? "#28528f" : CH.CHARS[o.sel].color); d.innerHTML = hero(o.sel); k.disabled = false; k.textContent = okText(o.sel); }; });
+    h.querySelector('[data-cp="back"]').onclick = back; k.onclick = () => done(o.sel === ANY ? IDS[Math.floor(Math.random() * IDS.length)] : o.sel);
   }
   const tag = (id) => (id ? `<span class="ct" style="--k:${CH.CHARS[id].color}">${icon(id)}${CH.CHARS[id].name}</span>` : `<span class="ct is-none">캐릭터 고르기</span>`);
 
