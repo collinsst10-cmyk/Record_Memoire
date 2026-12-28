@@ -14,6 +14,7 @@
  *        family.json       가족일기 (가족 이야기 · 분류)
  *        eats.json         맛집탐방 (맛집 · 방문 기록 · 사람별 평가)
  *        diary.json        일기장 (하루 한 사람 한 편의 일기)
+ *        us.json           우리 사이 (두 사람이 각자 답한 검사)
  *        gallery.json      우리의 앨범 (앨범 · 사진 한 장씩)
  *        tradition.json    가족 전통 (연말 가족사진 — 해마다 한 기록 · 사진 한 장씩)
  *        wedding.json      결혼준비 (예식 정보 · 할 일 · 예산 · 업체 · 하객)
@@ -93,6 +94,8 @@ function doPost(e) {
       case 'familyBulk':   return json_({ ok: true, family: familyBulk_(p, user) });
       case 'diaryGet':     return json_({ ok: true, diary: readDiary_() });
       case 'diaryBulk':    return json_({ ok: true, diary: diaryBulk_(p, user) });
+      case 'usGet':        return json_({ ok: true, us: readUs_() });
+      case 'usBulk':       return json_({ ok: true, us: usBulk_(p, user) });
       case 'galleryGet':   return json_({ ok: true, gallery: readGallery_() });
       case 'galleryBulk':  return json_({ ok: true, gallery: galleryBulk_(p, user) });
       case 'traditionGet':    return json_({ ok: true, tradition: readTradition_() });
@@ -208,7 +211,7 @@ function writeDoc_(doc) {
 
 // 설정 + 서버가 지원하는 기능 번호 ('settings' · 'boot' 공통)
 function settingsView_(doc) {
-  return { ok: true, settings: doc.settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 };
+  return { ok: true, settings: doc.settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, usVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 };
 }
 
 function readMemories_() { return readDoc_().memories; }
@@ -1275,6 +1278,87 @@ function familyBulk_(p, user) {
       const main = getDataFile_().getBlob().getDataAsString('UTF-8');
       trashFiles_(gone.filter(function (id) { return main.indexOf(id) < 0; }));
     }
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ---------------------------------------------------------
+ * 우리 사이 — 드라이브 「Record JJ/us.json」 에 따로 저장 (usVersion 1)
+ *   { version: 1, items: { results, did } }
+ *   - results: 한 사람이 한 번 답한 검사 { id: 'us-p0|p1-날짜', who: 0|1, date, ans: { 문항: 1~5 }, thanks, wish }
+ *   - did: 함께 해 본 일 { id: 'ud-키', act, date }
+ *   - 점수 · 유형은 저장하지 않음(화면에서 계산). 바뀐 항목만 저장 · 삭제 (잠금 안에서)
+ * --------------------------------------------------------- */
+var US_COLLS_ = ['results', 'did'];
+
+function getUsFile_() {
+  const id = props_().getProperty('US_ID');
+  if (id) { try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  const root = getRoot_();
+  const it = root.getFilesByName('us.json');
+  const file = it.hasNext() ? it.next()
+    : root.createFile('us.json', JSON.stringify({ version: 1, items: {} }), 'application/json');
+  props_().setProperty('US_ID', file.getId());
+  return file;
+}
+
+function readUs_() {
+  let doc;
+  try {
+    doc = JSON.parse(getUsFile_().getBlob().getDataAsString('UTF-8') || '{}');
+  } catch (e) {
+    throw codeError_('server_error', 'us.json 파일을 읽을 수 없어요. 드라이브에서 파일 내용을 확인해 주세요.');
+  }
+  if (!doc.items || typeof doc.items !== 'object') doc.items = {};
+  US_COLLS_.forEach(function (c) { if (!Array.isArray(doc.items[c])) doc.items[c] = []; });
+  return doc;
+}
+
+// p: { ops: [{ coll, item } | { coll, id, del: true }] }
+function usBulk_(p, user) {
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  if (ops.length > 20) throw codeError_('bad_request', '한 번에 저장할 수 있는 양을 넘었어요.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const doc = readUs_();
+    const now = new Date().toISOString();
+    ops.forEach(function (o) {
+      if (!o || US_COLLS_.indexOf(o.coll) < 0) throw codeError_('bad_request', '알 수 없는 항목 종류입니다.');
+      const list = doc.items[o.coll];
+      if (o.del) { doc.items[o.coll] = list.filter(function (x) { return x.id !== String(o.id || ''); }); return; }
+      const src = o.item || {}, date = String(src.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw codeError_('bad_request', '날짜를 확인해 주세요.');
+      let item;
+      if (o.coll === 'results') {
+        if (src.who !== 0 && src.who !== 1) throw codeError_('bad_request', '답한 사람을 확인해 주세요.');
+        const ans = {}, keys = Object.keys(src.ans || {});
+        if (!keys.length || keys.length > 60) throw codeError_('bad_request', '답을 확인해 주세요.');
+        keys.forEach(function (k) {
+          const v = src.ans[k];
+          if (!/^[a-z]{1,8}\d{1,2}$/.test(k) || [1, 2, 3, 4, 5].indexOf(v) < 0) throw codeError_('bad_request', '답을 확인해 주세요.');
+          ans[k] = v;
+        });
+        item = { id: 'us-p' + src.who + '-' + date, who: src.who, date: date, ans: ans, thanks: String(src.thanks || '').slice(0, 300), wish: String(src.wish || '').slice(0, 20) };
+      } else {
+        const act = String(src.act || '');
+        if (!/^[a-z]{1,20}$/.test(act)) throw codeError_('bad_request', '해 본 일을 확인해 주세요.');
+        item = { id: 'ud-' + act, act: act, date: date };
+      }
+      if (src.id !== item.id) throw codeError_('bad_request', '검사 정보를 확인해 주세요.');
+      item.updatedAt = now; item.updatedBy = user.email;
+      const i = list.findIndex(function (x) { return x.id === item.id; });
+      if (i >= 0) list[i] = item;
+      else {
+        if (list.length >= 1000) throw codeError_('bad_request', '항목이 너무 많아요.');
+        list.push(item);
+      }
+    });
+    doc.version = 1;
+    doc.updatedAt = now;
+    getUsFile_().setContent(JSON.stringify(doc));
     return doc;
   } finally {
     lock.releaseLock();

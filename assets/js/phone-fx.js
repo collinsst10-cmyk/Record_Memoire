@@ -16,7 +16,7 @@ JJ.phoneFx = (function () {
 
   /* ---------- 1) 방향 ---------- */
   // 화면 → 탭바 칸 순서 (없는 화면은 「전체」 칸 = 6)
-  const ORDER = { schedule: 0, diary: 1, story: 1, family: 1, familyStory: 1, maji: 1, playroom: 3, capital: 3, game: 3, farm: 3, jewel: 3, trips: 4, cafes: 4, eats: 4, eatPlace: 4 };
+  const ORDER = { schedule: 0, diary: 1, story: 1, us: 1, family: 1, familyStory: 1, maji: 1, playroom: 3, capital: 3, game: 3, farm: 3, jewel: 3, trips: 4, cafes: 4, eats: 4, eatPlace: 4 };
   const spot = (v) => (v in ORDER ? ORDER[v] : 2);
   const depth = (p) => p.split("/").filter(Boolean).length;
   function way(a, b) {

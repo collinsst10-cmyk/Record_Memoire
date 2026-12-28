@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 배포 승인 대기 | claude/project-thread-0xr25w | **v8.1.0** 우리 사이(#us): 두 사람 검사 · 결과 — 새 `us.js` · `views/us.js` · `us.css`, `Code.gs` usGet/usBulk(서버 배포 포함) | e9ecafa | 버전 줄 · `index.html` ?v= 줄 | handoff/HANDOFF_FROM_CLAUDE_20261228_us.md |
 | Claude | 병합 · 배포 (PR #358, 사용자 2026-12-28 「완료되면 배포해」) | claude/marble-macau-odds-1798438926 | **v8.0.25** CREW MARBLE 마카오: 2 · 4 · 8배 맞힐 확률 50 · 40 · 30%(`economy.js` 의 `macau.chance`, 화면에 확률 표시) | 5220583 | 실제 휴대폰 확인 전 | docs/marble/RULES.md 마카오 줄 |
 | Claude | 병합 · 배포 (PR #356, 사용자 2026-12-28 「배포해」) | claude/project-thread-htw9j8 | **v8.0.24** 여행계획 휴대폰 전체 점검: `trip-mobile.css` 맨 아래 「2026-12-28 휴대폰 전체 점검」 · `views/honeymoon.js` · `views/food.js` | 7fe24fa | 버전 줄만 | handoff/HANDOFF_FROM_CLAUDE_20261228_trips-phone.md |
 | Claude | 병합 · 배포 (PR #357, 사용자 2026-12-28 「크류마블 배포해」) | claude/marble-four-cash-1798437192 | **v8.0.23** CREW MARBLE 3 · 4명 경기 돈 늘리기: 시작 3,000 · 월급 800~1,000 · 큰 건물 통행료(`economy.js` 의 `startCash · salary · toll`), 1:1 그대로 | 7fe24fa | 실제 4명 확인 전 | docs/marble/RULES.md 「자동 대전 12」 |

@@ -406,7 +406,7 @@ JJ.cloud = (function () {
     const events = JJ.events.attachCloud(api, data);
     if (!old) await events;
     // 나머지 메뉴는 기다리지 않고 뒤에서 불러옴
-    ["travel", "cafes", "gplaces", "family", "diary", "gallery", "tradition", "wedding", "photoBox", "knit"].forEach((k) => JJ[k].attachCloud(api, data));
+    ["travel", "cafes", "gplaces", "family", "diary", "us", "gallery", "tradition", "wedding", "photoBox", "knit"].forEach((k) => JJ[k].attachCloud(api, data));
     ["jj:events", "jj:anniv", "jj:trips"].forEach((n) => document.addEventListener(n, resaveSoon));
     booting = false;
     hideGate();
