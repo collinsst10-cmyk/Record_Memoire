@@ -1,0 +1,35 @@
+/* Record JJ — MÉMOIRE CAPITAL 발열 줄이기 (사용자 2026-12-28, v8.0.19) — capital-calm.js 와 한 쌍, 캐피탈 CSS 맨 마지막에 로드
+ * 아래 반짝임은 [data-shine] 이 있을 때만 한 번 돌고 멈춤. 늘 도는(infinite) 반짝임을 경기 판에 새로 넣으면 여기에도 한 줄 추가할 것 */
+.cap-play.is-map:not([data-shine]) :is(.cap-stat.is-turn, .cap-end.is-ready),
+.cap-play.is-map:not([data-shine]) .cap-stat.is-turn::before,
+.cap-play.is-map:not([data-shine]) .cap-end__f--a::after,
+.cap-play.is-map:not([data-shine]) .cap-grp:is([data-n="3"], [data-n="4"], .is-full):not(.is-won):not(:has(.is-in)) .cap-grp__cards::before,
+.cap-play.is-map:not([data-shine]) .cap-grp.is-full .cap-tok::before,
+.cap-play.is-map:not([data-shine]) .cap-bldtok:not(.is-drop) .cap-bldtok__coin::after,
+.cap-play.is-map:not([data-shine]) .cap-bldtok--hotel::before,
+.cap-play.is-map:not([data-shine]) .cap-bldtok--hotel::after,
+.cap-play.is-map:not([data-shine]) .cap-immune:not(.is-new)::before,
+.cap-play.is-map:not([data-shine]) .cap-tbl__aura::after,
+.cap-play.is-map:not([data-shine]) .cap-tbl__rim.is-s2 { animation: none !important; }
+.cap-play.is-map[data-shine] :is(.cap-stat.is-turn, .cap-end.is-ready),
+.cap-play.is-map[data-shine] .cap-stat.is-turn::before,
+.cap-play.is-map[data-shine] .cap-end__f--a::after,
+.cap-play.is-map[data-shine] .cap-grp:not(.is-won) .cap-grp__cards::before,
+.cap-play.is-map[data-shine] .cap-grp.is-full .cap-tok::before,
+.cap-play.is-map[data-shine] .cap-bldtok__coin::after,
+.cap-play.is-map[data-shine] .cap-bldtok--hotel::before,
+.cap-play.is-map[data-shine] .cap-bldtok--hotel::after,
+.cap-play.is-map[data-shine] .cap-immune::before,
+.cap-play.is-map[data-shine] .cap-tbl__aura::after,
+.cap-play.is-map[data-shine] .cap-tbl__rim.is-s2 { animation-iteration-count: 1 !important; }
+/* 호황기 숨쉬기(9초)는 늘 멈춤 — 흐르는 빛(capital-aura.js)이 이미 있음 */
+.cap-play.is-map .cap-tbl__aura::before { animation: none !important; }
+/* 세트를 막 완성한 빛은 한 번만 */
+.cap-play.is-map .cap-grp.is-won .cap-grp__cards::before { animation: cap-won-flash 700ms ease-out both !important; }
+/* 메달을 훑는 빛: 자리(left) 대신 transform 으로 — 움직이는 동안 화면 배치를 다시 재지 않음 */
+.cap-play.is-map .cap-grp.is-full .cap-tok::before { transform: translateX(0) skewX(-18deg); animation-name: cap-calm-sheen; }
+@keyframes cap-calm-sheen { 0%, 62% { transform: translateX(0) skewX(-18deg); } 100% { transform: translateX(422%) skewX(-18deg); } }
+/* 그래픽 「낮음」: 한 세트 남았을 때의 숨쉬기도 멈춘 빛으로 */
+.cap-play.is-map[data-gfx="low"] :is(.cap-stat__bar i, .cap-stat--me, .cap-stat--op, .cj)::before,
+.cap-play.is-map[data-gfx="low"] > .cj::after,
+.cap-play.is-map[data-gfx="low"] .cap-stat__bar i { animation: none !important; }

@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | PR 대기 (사용자 「배포」 후) | claude/project-thread-tn3hzi | **v8.0.19** 게임 발열 줄이기: CREW MARBLE 은 4초 조작이 없으면 초당 8번만 그림(`scene.js` 의 amb · resting — 바탕 장식은 now 대신 amb), 캐피탈은 새 `capital-calm.js/.css`(반짝임 가끔 · 그래픽 낮음) · 방어막 초당 30번 | b12c408 | `scene.js` · 버전 줄 (#348 · #353 과 겹칠 수 있음) | 아이폰 온도 확인은 준호 |
 | Claude | 병합 · 배포 (PR #352, 사용자 2026-12-28 「352 배포」) | claude/marble-lands-1798387623 | **v8.0.18** CREW MARBLE 현황판을 누르면 가진 땅만 작은 칸으로 한 화면에, 상대 차례에도 바로 열림: `holdings.js/.css` `app.js` · 새 `board/lands.webp` | cb71f28 | `app.js` · 버전 줄 | handoff/HANDOFF_FROM_CLAUDE_20261226_marble-hud.md |
 | Claude | 병합 · 배포 (PR #350, 사용자 2026-12-28 「350 배포」) | claude/marble-build-speed-1798386213 | **v8.0.17** CREW MARBLE 건설 연출 빠르게(`tempo.js` buildCard · buildLook · build · buildGap · built · scene.landmark), #343 에서 지워진 랜드마크 글자 움직임(vsstamp) 되살림(`slam.css`) | cb71f28 | `assets/marble/index.html` ?v= 줄 | 규칙 · 모양 변경 없음, 실제 휴대폰 확인 전 |
 | Claude | 병합 · 배포 (PR #347, 사용자 2026-12-28 「347 배포」) | claude/project-thread-eb61wf | **v8.0.16** CREW MARBLE 휴대폰 화면을 애플 기준으로: 누르는 자리 44 · 글자 11 이상 · 낮은 화면(사파리)에서 단추 안 잘림은 새 `css/fit.css` 한 파일(맨 마지막에 읽힘), 「쌓인 세금」이 현황판을 비킴 `rules-ui.js` pot | cb71f28 | `assets/marble/index.html` · 버전 줄 | 실제 아이폰 확인은 준호 |

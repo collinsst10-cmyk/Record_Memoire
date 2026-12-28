@@ -73,7 +73,7 @@
   function loop(now) {
     raf = 0;
     const layer = amb && amb.closest(".cap-play"), tone = layer && layer.dataset.tone;
-    if (!layer || document.hidden || (tone !== "1" && tone !== "2")) { if (!layer) amb = null; pts = []; return; }
+    if (!layer || document.hidden || low() || (tone !== "1" && tone !== "2")) { if (layer && low()) amb.getContext("2d").clearRect(0, 0, amb.width, amb.height); if (!layer) amb = null; pts = []; return; }
     raf = requestAnimationFrame(loop);
     if (now - seen < 32) return;
     const dt = Math.min(0.08, (now - seen) / 1000), h = fit(amb, 1), w = amb.width, x = amb.getContext("2d"), heat = tone === "2", kind = heat ? "heat" : "boom";
@@ -92,9 +92,10 @@
       paint(x, { x: (p.u + Math.sin(p.t * p.k) * 0.006) * w, y: p.v * h, vx: 0, vy: 0, r: p.r, hot: p.hot }, kind, h, Math.min(1, q * 5) * (1 - q) * (0.7 + 0.3 * Math.sin(p.t * 6 * p.k)));
     }
   }
+  const low = () => !!(JJ.capitalCalm && JJ.capitalCalm.low());   // 그래픽 「낮음」이면 떠다니는 점은 없음
   function ambient(layer) {
     const c = layer.querySelector("canvas[data-embers]");
-    if (!c || still()) return;
+    if (!c || still() || low()) return;
     amb = c;
     if (!raf) raf = requestAnimationFrame(loop);
   }
