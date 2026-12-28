@@ -59,15 +59,10 @@
     }
     const wait = {};
     function bld(id, lv, seat) { const src = A.piece(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
-    // 말 둘레에 자리 색 테두리(그림 둘레만 따라가는 선). 머리만 보이게 겹쳐 서도 누구 말인지 보임. 받을 때 한 번만 만듦
-    function rim(im, col, r = 13) {
-      const n = im.naturalWidth, make = () => { const c = document.createElement("canvas"); c.width = c.height = n; return c; }, c = make(), q = c.getContext("2d"); for (let i = 0; i < 24; i++) q.drawImage(im, Math.cos(i * Math.PI / 12) * r, Math.sin(i * Math.PI / 12) * r);
-      q.globalCompositeOperation = "source-in"; q.fillStyle = col; q.fillRect(0, 0, n, n); q.globalCompositeOperation = "source-over"; q.drawImage(im, 0, 0); return c;
-    }
-    // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 받는 동안만 원래 옷
+    // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 말 둘레에 색 테두리는 두르지 않음(사용자 2026-12-28 「촌스럽게 테두리를 입히지는 마」). 받는 동안만 원래 옷
     function pawnKey(ch, k, back) {
       const has = img["cb:" + ch], b = back && has ? "cb:" : "c:", key = b + ch + ":" + k;
-      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + k; if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im && rim(im, A.SEATS[k].color); dirty = true; ask(); }); });
+      [["c:", "token"], has && ["cb:", "token-back"]].forEach((x) => { if (!x) return; const id = x[0] + ch + ":" + k; if (wait[id]) return; wait[id] = 1; load(A.dyed(ch, x[1], k)).then((im) => { img[id] = im; dirty = true; ask(); }); });
       return img[key] ? key : b + ch;
     }
     // 화면 크기에 맞춰 미리 줄여 둔 그림(매 장면 큰 그림을 줄이지 않게) · 그림자
