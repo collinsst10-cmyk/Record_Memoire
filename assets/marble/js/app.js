@@ -56,7 +56,9 @@
     async chase(e) { // 추격전(economy.js 의 chase): 1등 현상금 · 1등 따라잡기가 켜지고 꺼짐. 켜져 있는 동안 1등 현황판에 「현상금」 이름표(hud.js)
       const who = D.players.filter((p) => p.alive && p.team === e.team).map((p) => esc(p.name)).join(" · "), K = E.chase; if (e.on) D.chase = e.team; else delete D.chase; drawPlates();
       if (!e.on) { note(null, "추격전 끝"); snd("chaseEnd", .5); return shout("추격전 끝!", { small: true, sub: e.flip ? "1등이 바뀌었어요" : "차이가 좁혀졌어요", ms: 1100 }); }
-      note(null, `추격전 · ${who} 통행료 ${K.toll}배`); snd("chase", .65); ST.shake(4); await shout("1등 추격전!", { sub: `${who} · 통행료 ${K.toll}배 · 따라잡힐 확률 ${K.catch * 100}%`, ms: 1900 });
+      note(null, `추격전 · ${who} 통행료 ${K.toll}배`); snd("chase", .65); const top = D.players.map((p, k) => k).filter((k) => D.players[k].alive && G.teamOf(D, k) === e.team);
+      if (short()) return shout("1등 추격전!", { sub: `${who} · 통행료 ${K.toll}배 · 따라잡힐 확률 ${K.catch * 100}%`, ms: 1300 });
+      await CM.cut({ kind: "chase", small: `${who} · 2등보다 ${K.on}배 앞서요`, title: "1등 추격전!", pills: [`1등 통행료 ${K.toll}배`, `따라잡기 확률 ${K.catch * 100}%`], who: top.map((k) => A.portrait(D.players[k].char || "architect", k)), names: who, ms: TP.cut.chase * cutK(), beats: [[540, () => { snd("stamp", .55); ST.shake(5); }]] });
     },
     async lastround() { D.last = true; drawPlates(); note(null, "마지막 라운드"); snd("alert", .5); await shout("마지막 라운드!", { ms: 1400 }); },
     async again(e) { scene.clearDice(); await shout("더블!", { sub: "한 번 더", ms: 850 }); },
@@ -173,7 +175,11 @@
     async stay(e) { D.players[e.p].rest++; mid.innerHTML = ""; scene.clearDice(); note(e.p, "더블 실패 · 더 쉬기"); stamp(e.p, "더 쉬기", pic("resort"), "red"); await sleep(600); },
     async checkout(e) { D.players[e.p].rest = 0; drawPlates(); const w = { pay: "체크아웃!", double: "더블 탈출!", ticket: "탈출권 사용!" }[e.how] || "무료 탈출!"; note(e.p, `리조트 · ${w}`); stamp(e.p, w, pic("resort"), "green"); await sleep(500); },
     async ticket(e) { D.players[e.p].fly = true; drawPlates(); stamp(e.p, "탑승 준비!", pic("airport"), "blue"); await shout("탑승 준비!", { sub: "다음 차례에 어디든", ms: 900 }); },
-    async olympics(e) { scene.olyHold(); D.oly = [{ t: e.t, until: 0 }]; note(e.p, `${pname(e.t)} 올림픽 개최`); snd("landmark", .5); await near(e.t, `${pname(e.t)} 올림픽 · 통행료 ×${E.olympics.rate}`, "올림픽 개최", "#1f5fd0", async () => { scene.redraw(D); await scene.relay(e.t); scene.fireworks(e.t); }); },
+    async olympics(e) { // 컷신 → 경기장에서 금빛이 날아와 테두리가 켜짐
+      scene.olyHold(); D.oly = [{ t: e.t, until: 0 }]; const n = esc(pname(e.t)), id = G.idOf(e.t); note(e.p, `${pname(e.t)} 올림픽 개최`); snd("landmark", .5);
+      if (short()) await sleep(200); else await CM.cut({ kind: "oly", small: `${esc(name(e.p))} · ${n}`, title: "올림픽 개최!", pills: [`${n} 통행료 ${E.olympics.rate}배`], place: A.mini("olympics").src, cards: [{ src: A.card(id) || A.mini(id).src, name: n }], who: [A.pose(D.players[e.p].char || "architect", "joy", e.p)], ms: TP.cut.oly * cutK() });
+      scene.redraw(D); await scene.relay(e.t); scene.fireworks(e.t); await sleep(260);
+    },
     async sell(e) { cash(e.p, e.amt); delete D.own[e.t]; delete D.x2[e.t]; scene.redraw(D); snd("card", .5); const [x, y] = scene.tileXY(e.t); scene.puff(x, y, "#fff", 10, 1.4); scene.float(x, y - scene.unit() * .4, "+" + M(e.amt), "#2f7d4f"); note(e.p, `${pname(e.t)} 매각`); await sleep(420); },
     async bankrupt(e) { // 크게: 캐릭터가 빛을 잃고, 판에서는 땅이 하나씩 사라짐
       const p = D.players[e.p], quit = e.why === "quit", list = G.tilesOf(D, e.p); snd("lose", .5); note(e.p, quit ? "여행을 마침" : "파산");
@@ -195,7 +201,9 @@
   };
   function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.amt + e.off)} − 할인 ${M(e.off)} = ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감
-    const ms = pref.cine === "off" ? 700 : TP.hot; scene.hotHold(from); note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); X.hot(to.map(pname), first, ms / pref.speed); await sleep(ms * rate() / pref.speed); await scene.hot(from, to); // 발표 창이 걷히면 불꽃이 세 칸으로 날아감
+    scene.hotHold(from); note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); const say = [first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요", `${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배`];
+    if (short()) await shout("HOT CITY", { sub: to.map((i) => esc(pname(i))).join(" · "), ms: 900 }); else await CM.cut({ kind: "hot", small: say[0], title: "HOT CITY", pills: [say[1]], cards: to.map((i) => ({ src: A.card(G.idOf(i)) || A.mini(G.idOf(i)).src, name: esc(pname(i)) })), ms: TP.cut.hot * cutK(), beats: to.map((_, i) => [520 + i * 160, () => snd("card", .5, 1 + i * .1)]) });
+    await scene.hot(from, to); // 컷신이 걷히면 주황빛이 세 칸으로 날아가 테두리가 켜짐
   }
   // 중간 크기: 그 칸으로 다가가 1초쯤. act 가 칸에서 일어나는 일
   // 말 따라가기: 내 차례는 가까이, 상대 · 컴퓨터 차례는 살짝. 설정 「화면 따라가기」에서 내 차례만 · 끄기
