@@ -1,7 +1,7 @@
 /**
  * 우리 사이 — 두 사람의 좋은 점을 찾아 주는 검사 (2026-12-28)
  * ---------------------------------------------------------
- * 주소: #/us (소개 · 결과) · #/us/test?who=0|1 (문항 하나씩). 「우리의 일기」 탭 줄의 마지막 탭(menu-tabs.js)
+ * 주소: 애착 유형 #/us (소개 · 결과) · #/us/test?who=0|1 (문항 하나씩), 성격 유형 #/us/type · #/us/typetest?who= (글과 화면은 us16.js · us-type.js). 「우리의 일기」 탭 줄의 마지막 탭(menu-tabs.js)
  * 문항 · 유형 글 · 계산은 모두 us.js. 결과는 두 사람이 다 답해야 함께 열림(먼저 한 사람은 자기 결과만)
  * 고른 답 하나하나는 화면에 보여 주지 않음. 답하던 내용은 이 기기에 남겨 이어서 할 수 있음
  */
@@ -13,18 +13,28 @@
   let fresh = -1;   // 이번에 막 답을 마친 사람 (누구로 로그인했는지 모를 때 자기 결과를 보여 주려고)
   let talk = 0;
 
+  /* ---------- 두 가지 검사 (열쇠 = 문항 화면 주소) ---------- */
+  const KINDS = {
+    test: { home: "/us", key: "jj.us.draft.p", max: 7, qs: () => U().QUESTIONS, step: (who, d) => step(who, d), latest: (who) => U().latest(who), save: (who, d) => U().save(who, d.ans, d.thanks, d.wish),
+      lead: "서로의 좋은 점을 찾고, 더 다정해지는 방법을 알아보는 검사예요.", time: "7분", hint: "평소 마음대로" },
+    typetest: { home: "/us/type", key: "jj.us.draft16.p", max: 5, qs: () => JJ.us16.QUESTIONS, step: (who, d) => JJ.usType.step(who, d), latest: (who) => U().latestType(who), save: (who, d) => U().saveType(who, d.ans),
+      lead: "MBTI처럼 네 글자로 서로의 성격을 알아보는 검사예요.", time: "4분", hint: "평소 모습대로" },
+  };
+  // 두 검사를 오가는 단추 (첫 영역 맨 위)
+  const kinds = (on) => `<nav class="seg us-kinds" aria-label="검사 고르기">${[["heart", "애착 유형", "#/us"], ["type", "성격 유형", "#/us/type"]].map(([k, l, h]) => `<a class="seg__item${k === on ? " is-active" : ""}" href="${h}"${k === on ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>`;
+
   /* ---------- 답하던 내용 (이 기기에만) ---------- */
-  const draftKey = (who) => `jj.us.draft.p${who}`;
-  function draft(who) {
-    try { const d = JSON.parse(localStorage.getItem(draftKey(who)) || "null"); if (d && d.ans) return d; } catch (e) {}
+  const draftKey = (who, kind) => KINDS[kind].key + who;
+  function draft(who, kind) {
+    try { const d = JSON.parse(localStorage.getItem(draftKey(who, kind)) || "null"); if (d && d.ans) return d; } catch (e) {}
     return { at: 0, ans: {}, thanks: "", wish: "" };
   }
-  const keep = (who, d) => { try { localStorage.setItem(draftKey(who), JSON.stringify(d)); } catch (e) {} };
-  const drop = (who) => { try { localStorage.removeItem(draftKey(who)); } catch (e) {} };
+  const keep = (who, kind, d) => { try { localStorage.setItem(draftKey(who, kind), JSON.stringify(d)); } catch (e) {} };
+  const drop = (who, kind) => { try { localStorage.removeItem(draftKey(who, kind)); } catch (e) {} };
 
   /* ---------- 조각 ---------- */
   const tag = (who) => `<span class="us-who us-who--p${who}">${esc(U().name(who))}</span>`;
-  const start = (who, text, cls) => `<a class="fam-btn${cls ? " " + cls : ""}" href="#/us/test?who=${who}">${text}</a>`;
+  const start = (who, kind, text, cls) => `<a class="fam-btn${cls ? " " + cls : ""}" href="#/us/${kind}?who=${who}">${text}</a>`;
 
   // 유형이 뚜렷한지, 다른 유형과의 경계에 있는지
   const sure = (s) => (s.flat ? "판정하기 어려워요" : s.maybe.length > 1 ? "여러 유형의 가운데" : s.maybe.length ? `${U().TYPES[s.maybe[0]].formal}과 경계` : "뚜렷해요");
@@ -52,7 +62,7 @@
       <span class="us-map__ax us-map__ax--t">불안이 높아요</span>
       <div class="us-map__box" style="grid-template:${100 - y}fr ${y}fr / ${x}fr ${100 - x}fr">
         ${["A", "F", "S", "V"].map((k) => `<i class="us-map__q">${T[k].formal}</i>`).join("")}
-        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:${pos(s.a)}%${close ? `;margin-left:${shift(i)}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
+        ${spots.map((s, i) => `<b class="us-map__me us-map__me--p${s.who}" style="left:${pos(s.v)}%;bottom:clamp(25px, ${pos(s.a)}%, calc(100% - 25px))${close ? `;margin-left:${shift(i)}px` : ""}">${esc(U().name(s.who))}</b>`).join("")}
       </div>
       <span class="us-map__ax us-map__ax--l">가까움이 편해요</span><span class="us-map__ax us-map__ax--r">회피가 높아요</span>
     </figure>`;
@@ -84,28 +94,30 @@
   const about = `<p class="us-about">유형 문항 36개는 애착 연구에서 쓰는 검사(ECR-R)를 우리말로 옮긴 것이고, 평균은 한국 기혼 직장인 370명을 조사한 연구예요. 유형을 가르는 공식 점수는 없어서 평균을 기준으로 나눴고, 전문가의 진단을 대신하지는 않아요.</p>`;
 
   /* ---------- 소개 (두 사람이 다 답하기 전) ---------- */
-  function intro(rs) {
-    const me = U().me();
+  function intro(rs, kind) {
+    const me = U().me(), T = KINDS[kind], total = T.qs().length, first = !rs.some((r, w) => r && (me === w || (me < 0 && fresh === w)));
     const card = (who) => {
-      const r = rs[who], d = draft(who), n = Object.keys(d.ans).length, mine = me < 0 || me === who;
+      const r = rs[who], d = draft(who, kind), n = Object.keys(d.ans).length, mine = me < 0 || me === who;
       const state = r ? "답을 마쳤어요" : mine && n ? `${n}개까지 답했어요` : "아직 답하지 않았어요";
       return `<li class="us-turn us-turn--p${who}${r ? " is-done" : ""}">${tag(who)}<span class="us-turn__s">${state}</span>
-        ${!r && mine ? start(who, n ? "이어서 하기" : "시작하기", "fam-btn--navy") : ""}</li>`;
+        ${!r && mine ? start(who, kind, n ? "이어서 하기" : "시작하기", "fam-btn--navy") : ""}</li>`;
     };
     const done = rs.findIndex(Boolean), wait = done < 0 ? "" : `${esc(U().call(1 - done))}까지 답하면 두 사람의 결과가 함께 열려요.`;
     return `<section class="pg-sec us-pg us-pg--intro" data-pg-sec="우리 사이 검사">
       <div class="us-intro">
+        ${first ? kinds(kind === "test" ? "heart" : "type") : ""}
         ${JJ.ui.scene("album")}
         <h1>우리 사이</h1>
-        <p class="us-lead">서로의 좋은 점을 찾고, 더 다정해지는 방법을 알아보는 검사예요.</p>
+        <p class="us-lead">${T.lead}</p>
         <ul class="us-turns" role="list">${card(0)}${card(1)}</ul>
-        <p class="us-note">${wait || `각자 ${U().QUESTIONS.length}문항, 7분쯤 걸려요. 정답은 없으니 평소 마음대로 골라 주세요.`} 고른 답은 서로에게 보이지 않아요.</p>
+        <p class="us-note">${wait || `각자 ${total}문항, ${T.time}쯤 걸려요. 정답은 없으니 ${T.hint} 골라 주세요.`} 고른 답은 서로에게 보이지 않아요.</p>
       </div>
     </section>`;
   }
   function solo(who, r) {
     const t = U().TYPES[U().score(r.ans).type];
     return `<section class="pg-sec us-pg" data-pg-sec="내 결과">
+      ${kinds("heart")}
       <header class="fam-head"><h2>${esc(U().call(who))}의 마음</h2></header>
       <div class="us-duo us-duo--solo">${typeCard(who, r)}${map([[who, r]])}</div>
       <p class="us-try"><small>내가 해 볼 작은 한 가지</small>${esc(t.mine)}</p>
@@ -117,9 +129,9 @@
       ${about}${foot([who])}
     </section>`;
   }
-  const foot = (whos) => {
+  const foot = (whos, kind = "test") => {
     const me = U().me(), can = whos.filter((w) => me < 0 || me === w);
-    return `<p class="us-foot"><span>마음은 시간과 관계에 따라 달라져요. 몇 달 뒤 다시 해 보세요.</span>${can.map((w) => `<a href="#/us/test?who=${w}">${can.length > 1 ? esc(U().name(w)) + " " : ""}다시 하기</a>`).join("")}</p>`;
+    return `<p class="us-foot"><span>${kind === "test" ? "마음은 시간과 관계에 따라 달라져요." : "성격 유형은 그때그때 달라질 수 있어요."} 몇 달 뒤 다시 해 보세요.</span>${can.map((w) => `<a href="#/us/${kind}?who=${w}">${can.length > 1 ? esc(U().name(w)) + " " : ""}다시 하기</a>`).join("")}</p>`;
   };
 
   /* ---------- 두 사람의 결과 ---------- */
@@ -144,6 +156,7 @@
     const thanks = [r0, r1].map((r, who) => (r.thanks ? `<figure class="us-thx us-thx--p${who}"><figcaption>${tag(who)}</figcaption><blockquote>${esc(r.thanks)}</blockquote></figure>` : "")).join("");
     const low = list.some((a) => a.avg < 2.5);
     return `<section class="pg-sec us-pg" data-pg-sec="우리 두 사람">
+        ${kinds("heart")}
         <header class="fam-head"><h1>${esc(p.title)}</h1></header>
         <div class="us-duo">${typeCard(0, r0)}${typeCard(1, r1)}${map([[0, r0], [1, r1]])}</div>
         <p class="us-sum">${esc(p.good)}</p>
@@ -191,30 +204,38 @@
   };
 
   /* ---------- 문항 하나씩 ---------- */
+  function bar(d, total, home = "#/us/type") {
+    const back = d.at > 0 ? `<button class="us-back" type="button" data-back>이전</button>` : `<a class="us-back" href="${home}">나가기</a>`;
+    return `<div class="us-top">${back}<span class="us-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${d.at}" aria-label="진행"><i style="width:${(d.at / total) * 100}%"></i></span><span class="us-top__n">${Math.min(d.at + 1, total)} / ${total}</span></div>`;
+  }
+  const opt = (now, v, label) => `<button class="us-opt${now === v ? " is-on" : ""}" type="button" data-v="${v}" aria-label="${esc(label)}" aria-pressed="${now === v}">${v}</button>`;
   function step(who, d) {
-    const qs = U().QUESTIONS, q = qs[d.at], total = qs.length + 1, back = d.at > 0 ? `<button class="us-back" type="button" data-back>이전</button>` : `<a class="us-back" href="#/us">나가기</a>`;
-    const bar = `<div class="us-top">${back}<span class="us-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${d.at}" aria-label="진행"><i style="width:${(d.at / total) * 100}%"></i></span><span class="us-top__n">${d.at + 1} / ${total}</span></div>`;
-    if (q) return `${bar}<div class="us-q"><h1 id="us-q">${esc(U().fill(q.text, who))}</h1>
-      <div class="us-pick"><div class="us-opts" role="group" aria-labelledby="us-q">${U().SCALE.map((t, i) => `<button class="us-opt${d.ans[q.key] === i + 1 ? " is-on" : ""}" type="button" data-v="${i + 1}" aria-label="${i + 1} ${t}" aria-pressed="${d.ans[q.key] === i + 1}">${i + 1}</button>`).join("")}</div>
+    const qs = U().QUESTIONS, q = qs[d.at], top = bar(d, qs.length + 1, "#/us");
+    if (q) return `${top}<div class="us-q"><h1 id="us-q">${esc(U().fill(q.text, who))}</h1>
+      <div class="us-pick"><div class="us-opts" role="group" aria-labelledby="us-q">${U().SCALE.map((t, i) => opt(d.ans[q.key], i + 1, `${i + 1} ${t}`)).join("")}</div>
       <p class="us-ends" aria-hidden="true"><span>${U().SCALE[0]}</span><span>${U().SCALE[3]}</span><span>${U().SCALE[6]}</span></p></div></div>`;
-    return `${bar}<form class="us-q us-last" data-last>
+    return `${top}<form class="us-q us-last" data-last>
       <label><h1>요즘 ${esc(U().call(1 - who))}에게 고마웠던 일</h1><textarea class="us-text" name="thanks" maxlength="300" rows="3" placeholder="결과와 함께 ${esc(U().call(1 - who))}에게 전해져요. 비워 두어도 괜찮아요.">${esc(d.thanks)}</textarea></label>
       <fieldset><legend>같이 해 보고 싶은 일</legend><div class="us-wishes">${U().ACTS.map((a) => `<label><input type="radio" name="wish" value="${a.key}"${d.wish === a.key ? " checked" : ""}><span>${esc(a.title)}</span></label>`).join("")}</div></fieldset>
       <button class="fam-btn fam-btn--navy us-done" type="submit">결과 보기</button>
     </form>`;
   }
 
+  JJ.usKit = { tag, foot, kinds, bar, opt };   // 성격 유형 화면(us-type.js)이 같이 씀
+
   JJ.views.us = {
     title: "우리 사이",
     nav: "us",
     render(params) {
-      if (params.tab === "test") {
+      const kind = params.tab === "typetest" || params.tab === "type" ? "typetest" : "test", T = KINDS[kind];
+      if (KINDS[params.tab]) {
         const me = U().me(), who = me >= 0 ? me : params.query.who === "1" ? 1 : 0;
-        return `<div class="container us us--test"><section class="pg-sec us-pg" data-pg-sec="${esc(U().name(who))}의 검사" data-test="${who}" data-no-swipe>${step(who, draft(who))}</section></div>`;
+        return `<div class="container us us--test"><section class="pg-sec us-pg" data-pg-sec="${esc(U().name(who))}의 검사" data-test="${who}" data-kind="${kind}" data-no-swipe>${T.step(who, draft(who, kind))}</section></div>`;
       }
-      if (params.tab) return null;
-      const rs = [U().latest(0), U().latest(1)], me = U().me(), seer = me >= 0 ? me : fresh;
-      const body = rs[0] && rs[1] ? results(rs[0], rs[1]) : (seer >= 0 && rs[seer] ? solo(seer, rs[seer]) + intro(rs) : intro(rs));
+      if (params.tab && params.tab !== "type") return null;
+      const V = kind === "test" ? { results, solo } : JJ.usType;
+      const rs = [T.latest(0), T.latest(1)], me = U().me(), seer = me >= 0 ? me : fresh;
+      const body = rs[0] && rs[1] ? V.results(rs[0], rs[1]) : (seer >= 0 && rs[seer] ? V.solo(seer, rs[seer]) : "") + intro(rs, kind);
       return `${JJ.menuTabs.strip("diary", "us")}<p class="fam-sync" data-sync role="status">${SYNC[U().syncState()] || ""}</p><div class="container us" data-us>${body}</div>`;
     },
     mount(root) {
@@ -249,41 +270,41 @@
   }
 
   function mountTest(box) {
-    const who = Number(box.dataset.test), d = draft(who);
+    const who = Number(box.dataset.test), kind = box.dataset.kind, T = KINDS[kind], d = draft(who, kind);
     let timer = 0;
-    const draw = () => { JJ.motion.swap(box, () => { box.innerHTML = step(who, d); }); box.scrollTop = 0; };
+    const draw = () => { JJ.motion.swap(box, () => { box.innerHTML = T.step(who, d); }); box.scrollTop = 0; };
     function choose(v) {
-      const q = U().QUESTIONS[d.at];
+      const q = T.qs()[d.at];
       if (!q || timer) return;   // 넘어가는 사이 두 번 눌리면 다음 문항에 답이 들어가지 않게
       d.ans[q.key] = v;
       box.querySelectorAll("[data-v]").forEach((b) => { const on = Number(b.dataset.v) === v; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", on); });
-      timer = setTimeout(() => { timer = 0; d.at++; keep(who, d); draw(); }, JJ.motion.ms("content"));
+      timer = setTimeout(() => { timer = 0; d.at++; keep(who, kind, d); draw(); }, JJ.motion.ms("content"));
     }
     function onClick(e) {
       const o = e.target.closest("[data-v]");
       if (o) return choose(Number(o.dataset.v));
-      if (e.target.closest("[data-back]") && !timer) { d.at--; keep(who, d); draw(); }
+      if (e.target.closest("[data-back]") && !timer) { d.at--; keep(who, kind, d); draw(); }
     }
     function onKey(e) {
       if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-      if (/^[1-7]$/.test(e.key) && U().QUESTIONS[d.at]) choose(Number(e.key));
+      if (/^[1-7]$/.test(e.key) && Number(e.key) <= T.max && T.qs()[d.at]) choose(Number(e.key));
     }
-    function onInput(e) { if (e.target.name === "thanks" || e.target.name === "wish") { d[e.target.name] = e.target.value; keep(who, d); } }
+    function onInput(e) { if (e.target.name === "thanks" || e.target.name === "wish") { d[e.target.name] = e.target.value; keep(who, kind, d); } }
     function onSubmit(e) {
       e.preventDefault();
-      const miss = U().QUESTIONS.findIndex((q) => !d.ans[q.key]);
+      const miss = T.qs().findIndex((q) => !d.ans[q.key]);
       if (miss >= 0) { d.at = miss; draw(); return; }
-      try { U().save(who, d.ans, d.thanks, d.wish); } catch (err) { JJ.toast(err.message); return; }
-      drop(who);
+      try { T.save(who, d); } catch (err) { JJ.toast(err.message); return; }
+      drop(who, kind);
       fresh = who;
-      JJ.router.go("/us");
+      JJ.router.go(T.home);
     }
     box.addEventListener("click", onClick);
     box.addEventListener("input", onInput);
     box.addEventListener("submit", onSubmit);
     document.addEventListener("keydown", onKey);
     return () => {
-      if (timer) { clearTimeout(timer); d.at++; keep(who, d); }   // 고르자마자 나가도 답은 남김
+      if (timer) { clearTimeout(timer); d.at++; keep(who, kind, d); }   // 고르자마자 나가도 답은 남김
       box.removeEventListener("click", onClick);
       box.removeEventListener("input", onInput);
       box.removeEventListener("submit", onSubmit);

@@ -3,19 +3,20 @@
  * ---------------------------------------------------------
  *   results : 한 사람이 한 번 답한 검사 { id: 'us-p0-2026-12-28', who(0 = config.people[0], 1 = [1]), date, ans: { 문항키: 1~7 }, thanks(고마웠던 일), wish(같이 하고 싶은 일 키) }
  *             같은 날 다시 하면 바뀌고, 다른 날 다시 하면 새로 쌓임 → 화면에는 사람마다 가장 최근 것만
+ *   types   : 성격 유형 답 { id: 'ut-p0-2026-12-28', who, date, ans: { q1: 1~5 … q32 } } — 문항 · 채점은 us16.js
  *   did     : 함께 해 본 일 { id: 'ud-키', act, date }
  *   - 점수 · 유형 · 강점은 저장하지 않고 답에서 계산
  *   - 유형 문항 36개는 성인 애착 연구의 ECR-R(Fraley · Waller · Brennan 2000)을 우리말로 옮긴 것 — 원저자가 비상업 연구에 허락 없이 쓰고 고칠 수 있게 공개함
  *     https://labs.psychology.illinois.edu/~rcfraley/measures/ecrr.htm (a1~a18 = 원문 1~18번, v1~v18 = 19~36번. 뜻 · 거꾸로 세는 문항을 바꾸지 말 것)
  *   - 우리의 힘 10문항 · 별명 · 설명은 새로 쓴 것
  *   - 문항 키(a1 · v1 · thx1 …)와 해 볼 일 키는 저장되므로 바꾸지 말 것(글만 바꾸기)
- * 저장: 드라이브 「Record JJ/us.json」 (서버 usGet / usBulk, usVersion 1), 미리보기는 이 브라우저. 방식은 diary.js 와 같음
+ * 저장: 드라이브 「Record JJ/us.json」 (서버 usGet / usBulk, usVersion 2), 미리보기는 이 브라우저. 방식은 diary.js 와 같음
  */
 window.JJ = window.JJ || {};
 
 JJ.us = (function () {
   const KEY = "jj.us.v1";
-  const COLLS = ["results", "did"];
+  const COLLS = ["results", "did", "types"];
   const copy = (v) => JSON.parse(JSON.stringify(v));
 
   /* ---------- 문항 ----------
@@ -285,6 +286,7 @@ JJ.us = (function () {
   /* ---------- 조회 ---------- */
   const of = (who) => doc.items.results.filter((r) => r.who === who && complete(r.ans)).sort((a, b) => (a.date < b.date ? 1 : -1));
   const latest = (who) => of(who)[0] || null;
+  const latestType = (who) => doc.items.types.filter((r) => r.who === who && JJ.us16.complete(r.ans)).sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null;
   const did = (key) => doc.items.did.find((x) => x.act === key) || null;
   const didCount = () => doc.items.did.length;
   const me = () => JJ.diary.me();   // 로그인한 사람 (모르면 -1)
@@ -292,10 +294,14 @@ JJ.us = (function () {
     const date = JJ.date.toISO(JJ.date.today());
     send([{ coll: "results", item: { id: `us-p${who}-${date}`, who, date, ans, thanks: String(thanks || "").trim().slice(0, 300), wish: act(wish) ? wish : "" } }]);
   }
+  function saveType(who, ans) {
+    const date = JJ.date.toISO(JJ.date.today());
+    send([{ coll: "types", item: { id: `ut-p${who}-${date}`, who, date, ans } }]);
+  }
   function toggle(key) {
     if (did(key)) send([{ coll: "did", id: `ud-${key}`, del: true }]);
     else send([{ coll: "did", item: { id: `ud-${key}`, act: key, date: JJ.date.toISO(JJ.date.today()) } }]);
   }
 
-  return { AREAS, QUESTIONS, SCALE, MAX, REF, FACETS, num, why, TYPES, PAIRS, ACTS, TALKS, name, call, fill, complete, score, pair, areas, plan, act, of, latest, did, didCount, me, save, toggle, attachCloud, refresh, syncState: () => sync };
+  return { AREAS, QUESTIONS, SCALE, MAX, REF, FACETS, num, why, TYPES, PAIRS, ACTS, TALKS, name, call, fill, complete, score, pair, areas, plan, act, of, latest, latestType, saveType, did, didCount, me, save, toggle, attachCloud, refresh, syncState: () => sync };
 })();

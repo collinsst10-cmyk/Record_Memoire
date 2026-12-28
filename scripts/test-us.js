@@ -4,7 +4,7 @@ const { server } = require("./test-tradition.js");
 const window = {}, store = {};
 const ctx = vm.createContext({ window, console, CustomEvent: class {}, document: { dispatchEvent() {} }, localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; } } });
 ctx.JJ = window.JJ = { config: { people: ["준호", "조안"] }, diary: { me: () => -1 }, date: { today: () => 0, toISO: () => "2026-12-28" } };
-vm.runInContext(fs.readFileSync(path.join(__dirname, "../assets/js/us.js"), "utf8"), ctx);
+["us16", "us"].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, `../assets/js/${f}.js`), "utf8"), ctx));
 const U = window.JJ.us;
 // 묶음별로 「마음의 정도」를 주면 거꾸로 세는 문항은 뒤집어 답함
 const make = (a, v, us = 4) => Object.fromEntries(U.QUESTIONS.map((q) => { const n = q.set === "a" ? a : q.set === "v" ? v : us; return [q.key, q.flip ? 8 - n : n]; }));
@@ -44,5 +44,28 @@ for (const bad of [{ ...item, who: 2 }, { ...item, id: "us-p1-2026-12-28" }, { .
 assert.equal(call("usBulk", { ops: [{ coll: "did", item: { id: "ud-hug", act: "hug", date: "2026-12-28" } }] }).us.items.did.length, 1);
 assert.equal(call("usBulk", { ops: [{ coll: "did", id: "ud-hug", del: true }] }).us.items.did.length, 0);
 assert.equal(call("usGet", {}).us.items.results[0].thanks, "더 고마워");
-assert.equal(call("settings", {}).usVersion, 1);
+assert.equal(call("settings", {}).usVersion, 2);
+
+// 성격 유형 (OEJTS 1.2) — 채점식 · 네 글자 · 짝 글 · 서버 저장
+const T = window.JJ.us16, all3 = Object.fromEntries(T.QUESTIONS.map((q) => [q.key, 3]));
+assert.equal(T.QUESTIONS.length, 32);
+assert.equal(T.AXES.flatMap((a) => a.plus.concat(a.minus)).sort((x, y) => x - y).join(), Array.from({ length: 32 }, (_, i) => i + 1).join(), "32문항이 한 번씩 쓰임");
+T.score(all3).axes.forEach((a) => assert.deepEqual([a.n, a.pos, a.near], [24, 50, true]));
+assert.equal(T.score(all3).flat, true);
+// 원하는 유형 쪽으로 끝까지 답하기 (왼쪽 · 오른쪽 글이 채점 방향과 맞는지는 대표 문항으로)
+const like = (type) => { const ans = {}; T.AXES.forEach((a, i) => { const hi = type[i] === a.high; a.plus.forEach((n) => (ans[`q${n}`] = hi ? 5 : 1)); a.minus.forEach((n) => (ans[`q${n}`] = hi ? 1 : 5)); }); return ans; };
+const q = (n) => T.QUESTIONS[n - 1];
+assert.ok(like("ESTJ").q19 === 1 && q(19).left.includes("말을 더 많이") && like("ESTJ").q15 === 5 && q(15).right.includes("신이"));
+assert.ok(like("ENTJ").q24 === 1 && q(24).left.includes("큰 그림") && like("ENTJ").q12 === 5 && q(12).right.includes("미래"));
+assert.ok(like("ESFJ").q30 === 5 && q(30).right.includes("소중") && like("ESFJ").q22 === 1 && q(22).left.includes("마음"));
+assert.ok(like("ESTP").q21 === 5 && q(21).right.includes("미룬") && like("ESTP").q25 === 1 && q(25).left.includes("그때그때"));
+assert.equal(Object.keys(T.TYPES).length, 16);
+const every = Object.keys(T.TYPES).map((t) => { const s = T.score(like(t)); assert.deepEqual([s.type, s.near.length, s.flat], [t, 0, false]); assert.ok(s.axes.every((a) => a.d === 16 && a.pos === (a.letter === a.left ? 0 : 100))); assert.equal(T.care(s).dos.length, 3); return s; });
+every.forEach((x) => every.forEach((y) => assert.ok(!/undefined|[{}]/.test(JSON.stringify([T.pair(x, y).title, T.pair(x, y).sum, T.pair(x, y).axes.map((a) => a.text)])), "짝 글")));
+assert.match(T.pair(T.score(like("ISTJ")), T.score(like("ESTJ"))).axes[0].text, /^조안이는 어울리며, 준호는 혼자/);
+const ty = { id: "ut-p0-2026-12-28", who: 0, date: "2026-12-28", ans: like("INFP") }, putT = (it) => call("usBulk", { ops: [{ coll: "types", item: it }] });
+assert.equal(putT(ty).us.items.types.length, 1);
+assert.equal(putT(ty).us.items.types[0].thanks, undefined);
+for (const bad of [{ ...ty, ans: { q1: 6 } }, { ...ty, who: 3 }, { ...ty, id: "us-p0-2026-12-28" }]) assert.equal(putT(bad).code, "bad_request");
+assert.equal(call("usGet", {}).us.items.results.length, 2, "애착 답은 그대로");
 console.log("우리 사이 시험 통과");

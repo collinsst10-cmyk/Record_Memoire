@@ -211,7 +211,7 @@ function writeDoc_(doc) {
 
 // 설정 + 서버가 지원하는 기능 번호 ('settings' · 'boot' 공통)
 function settingsView_(doc) {
-  return { ok: true, settings: doc.settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, usVersion: 1, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 };
+  return { ok: true, settings: doc.settings || {}, tripPlanVersion: 1, eventsVersion: 1, coverVersion: 1, travelVersion: 6, cafeVersion: 2, cafeSearch: cafeSearchReady_(), knitVersion: 5, familyVersion: 1, weddingVersion: 1, diaryVersion: 1, usVersion: 2, galleryVersion: 1, traditionVersion: 1, gmapsVersion: 1, photoBoxVersion: 1 };
 }
 
 function readMemories_() { return readDoc_().memories; }
@@ -1285,13 +1285,13 @@ function familyBulk_(p, user) {
 }
 
 /* ---------------------------------------------------------
- * 우리 사이 — 드라이브 「Record JJ/us.json」 에 따로 저장 (usVersion 1)
+ * 우리 사이 — 드라이브 「Record JJ/us.json」 에 따로 저장 (usVersion 2 — types = 성격 유형 답)
  *   { version: 1, items: { results, did } }
  *   - results: 한 사람이 한 번 답한 검사 { id: 'us-p0|p1-날짜', who: 0|1, date, ans: { 문항: 1~7 }, thanks, wish }
  *   - did: 함께 해 본 일 { id: 'ud-키', act, date }
  *   - 점수 · 유형은 저장하지 않음(화면에서 계산). 바뀐 항목만 저장 · 삭제 (잠금 안에서)
  * --------------------------------------------------------- */
-var US_COLLS_ = ['results', 'did'];
+var US_COLLS_ = ['results', 'did', 'types'];
 
 function getUsFile_() {
   const id = props_().getProperty('US_ID');
@@ -1332,16 +1332,18 @@ function usBulk_(p, user) {
       const src = o.item || {}, date = String(src.date || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw codeError_('bad_request', '날짜를 확인해 주세요.');
       let item;
-      if (o.coll === 'results') {
+      if (o.coll === 'results' || o.coll === 'types') {
+        const type = o.coll === 'types', max = type ? 5 : 7;
         if (src.who !== 0 && src.who !== 1) throw codeError_('bad_request', '답한 사람을 확인해 주세요.');
         const ans = {}, keys = Object.keys(src.ans || {});
         if (!keys.length || keys.length > 60) throw codeError_('bad_request', '답을 확인해 주세요.');
         keys.forEach(function (k) {
           const v = src.ans[k];
-          if (!/^[a-z]{1,8}\d{1,2}$/.test(k) || [1, 2, 3, 4, 5, 6, 7].indexOf(v) < 0) throw codeError_('bad_request', '답을 확인해 주세요.');
+          if (!/^[a-z]{1,8}\d{1,2}$/.test(k) || [1, 2, 3, 4, 5, 6, 7].indexOf(v) < 0 || v > max) throw codeError_('bad_request', '답을 확인해 주세요.');
           ans[k] = v;
         });
-        item = { id: 'us-p' + src.who + '-' + date, who: src.who, date: date, ans: ans, thanks: String(src.thanks || '').slice(0, 300), wish: String(src.wish || '').slice(0, 20) };
+        item = type ? { id: 'ut-p' + src.who + '-' + date, who: src.who, date: date, ans: ans }
+          : { id: 'us-p' + src.who + '-' + date, who: src.who, date: date, ans: ans, thanks: String(src.thanks || '').slice(0, 300), wish: String(src.wish || '').slice(0, 20) };
       } else {
         const act = String(src.act || '');
         if (!/^[a-z]{1,20}$/.test(act)) throw codeError_('bad_request', '해 본 일을 확인해 주세요.');
