@@ -1,0 +1,38 @@
+/* CREW MARBLE — 보기 편하게(2026-12-28 전체 점검): 남은 시간 · 진행 글 자리 · 지난 일 · 게임 방법 · 경기 기록 로그인 · PC 글자 크기. 맨 마지막에 읽힘 */
+
+/* 남은 시간(온라인, 20초부터): 남색 판에서도 보이게 붉은 알약, 마지막 10초는 깜박임. 자리가 없는 창은 app.js 가 끝에 붙임 */
+.clk:not(:empty), .deed .clk:not(:empty), .mc .clk:not(:empty) { min-height: 0; padding: .1em .75em .14em; border-radius: 99px; background: #c23b2e; color: #fff; font-size: max(14px, 1.15em); font-weight: 700; line-height: 1.35; text-shadow: none; box-shadow: 0 0 0 1.5px #ffe3b0, 0 2px 6px #06122e80; }
+.clk.is-last:not(:empty) { animation: clkhot 1s ease-in-out infinite; } @keyframes clkhot { 50% { background: #f0523f; transform: scale(1.09); } }
+#mid:has(> .clk) { padding-bottom: 2em; } #mid > .clk { position: absolute; bottom: 100%; margin-bottom: .3em; min-height: 0; white-space: nowrap; } /* 주사위 막대 위: 아래에 두면 START 에 선 말과 겹침 */
+.cs { position: relative; } #bar > .clk, .cs > .clk { position: absolute; display: block; width: auto; min-height: 0; right: .7em; top: .6em; } #bar > .clk { top: -1em; right: -.6em; } #bar > .clk:empty, .cs > .clk:empty { display: none; }
+
+/* 진행 글: 휴대폰은 오른쪽에 두면 칸과 메뉴 손잡이에 걸려, 왼쪽 위 현황판과 올림픽 사이의 하늘로 */
+@media (max-height: 520px) {
+  #hud #log, body:has(.hp--br) #hud #log { left: calc(var(--sl) * .42 + var(--hx, 8px) + var(--hp, 13px) * 17.6); right: auto; top: calc(var(--st) + 14px); bottom: auto; width: calc(var(--mx) - var(--u) * 1.15 - (var(--sl) * .42 + var(--hx, 8px) + var(--hp, 13px) * 17.6)); max-width: none; font-size: 12px; line-height: 1.25; }
+  body:not(:has(.hp--tl)) #hud #log { left: calc(var(--sl) + 10px); width: 15em; } #hud #log p { align-items: flex-start; gap: .4em; } #hud #log p i { margin-top: .3em; } #hud #log p:not(:nth-last-child(-n + 2)) { display: none; }
+}
+
+/* 메뉴 › 지난 일 */
+.sm__p--log:not([inert]) { animation: smin .2s ease-out both; } .sm__p--log { max-height: 100%; min-height: 0; height: 0; min-height: 100%; } .sm__k { padding: 0; }
+.sm__o { flex: 1 1 0; min-height: 0; margin: 0; padding: .3em 0 .6em; list-style: none; overflow-y: auto; overscroll-behavior: contain; outline: 0; border-top: 1px solid #06122e99; box-shadow: inset 0 1px 0 #ffffff1a; }
+.sm__o li { display: flex; gap: .55em; padding: .42em .1em; line-height: 1.35; color: var(--nv-ink); border-bottom: 1px solid #ffffff14; } .sm__o li::before { content: ""; flex: none; width: .62em; height: .62em; margin-top: .36em; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px #06122e; }
+.sm__n { margin: auto; color: var(--nv-sub); }
+
+/* 게임 방법: 주제 고르기 줄 + 그림 하나 + 글 */
+.set.gd::after { content: none; } .set.gd { width: min(48em, 100%); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.gd__t { display: flex; padding: 3px; border-radius: 12px; background: #0a1c3a99; box-shadow: inset 0 0 0 1px #ffffff1f; } .gd__t button { flex: 1 1 auto; min-width: 44px; min-height: 40px; padding: 0 .4em; border: 0; border-radius: 9px; background: none; color: var(--nv-sub); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; } .gd__t [aria-selected="true"] { background: var(--iv-1); color: var(--nv-2); }
+.gd__b { display: grid; grid-template-columns: 11em minmax(0, 1fr); align-items: center; gap: 1.6em; height: 12.5em; padding: 0 .6em; } .gd__b img { width: 100%; height: 100%; max-height: 12em; object-fit: contain; filter: drop-shadow(0 .3em .5em #06122e99); }
+.gd__b ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .6em; text-align: left; } .gd__b li { position: relative; padding-left: 1em; line-height: 1.4; color: var(--nv-ink); word-break: keep-all; } .gd__b li::before { content: ""; position: absolute; left: .1em; top: .55em; width: .36em; height: .36em; border-radius: 50%; background: var(--gd-2); }
+
+/* 경기 기록: 로그인 전 */
+.rc__l { display: grid; justify-items: center; gap: 1em; } .rc__l p { margin: 0; color: var(--nv-ink); } .rc__l a.bt { display: grid; place-items: center; padding-inline: 1.6em; text-decoration: none; } .st.rc:has(.rc__l) { height: auto; width: min(36em, 100%); min-height: 15em; }
+
+/* PC: 창과 글자를 화면에 맞게 크게(현황판은 하던 크기 그대로) */
+@media (min-width: 1100px) and (min-height: 700px) {
+  :root { --f: clamp(15px, 2vh, 24px); --hp: calc((1.55vh + 1px) * 1.3); }
+  .deed { --h: min(76vh, 900px, (100vw - 28px) * .55); }
+  #bar { font-size: clamp(16px, 2.1vh, 25px); } #hud #log { font-size: clamp(13px, 1.7vh, 20px); }
+  .hm nav { width: 21em; }
+  #layer.is-end .end { width: min(40em, 57vw); } #layer.is-end .end__r div { min-height: 3em; font-size: 1.12em; } .end__r .end__n, .end__r .end__n b { font-size: max(14px, .86em); } .end__x p { font-size: 1.12em; }
+}
+@media (prefers-reduced-motion: reduce) { .clk.is-last, .sm__p--log { animation: none !important; } }

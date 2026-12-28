@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 게임 방법: 첫 화면의 「게임 방법」. 숫자는 모두 economy.js 에서 읽으므로 규칙을 바꾸면 글도 따라 바뀜(문장이 달라지는 규칙이면 여기도 고칠 것)
- * 창 모양은 업데이트 소식(css/news.css)과 같음. show(open) — open(html, 이름표) 은 app.js 의 창 열기
+ * 주제 하나 = 한 면(그림 + 서너 줄)이라 휴대폰에서도 스크롤 없음. 모양은 css/ease.css. show(open) — open(html, 이름표) 은 app.js 의 창 열기
  */
 (function (root) {
   const pct = (v) => `${Math.round(v * 100)}%`;
@@ -17,6 +17,14 @@
   }
   if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
   const CM = root.CM, esc = CM.cards.esc;
-  function show(open) { open(`<article class="set nw" data-gfx-on><h2>게임 방법</h2><div class="nw__l" tabindex="0">${text(CM.economy, CM.money).map(([h, a]) => `<section><h3>${esc(h)}</h3><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>`).join("")}</div><div class="two"><button class="bt bt--go" data-x>닫기</button></div></article>`, "is-info"); }
+  // 주제마다 게임에 이미 있는 그림 하나(제목으로 찾으므로 제목을 바꾸면 여기도)
+  const ART = { "이기는 법": "characters/architect/joy.webp", "주사위": "ui/dice-button.webp", "땅과 건물": "buildings/cut-grand-hotel-0.webp", "특별한 칸": "corners/start/mini.webp", "따라잡기": "effects/cash-stack.webp", "후반전": "chance/back-gold/art.webp" };
+  function show(open) {
+    const all = text(CM.economy, CM.money); let at = 0;
+    open(`<article class="set gd" data-gfx-on><h2>게임 방법</h2><nav class="gd__t" role="tablist">${all.map(([h], k) => `<button role="tab" data-at="${k}">${esc(h)}</button>`).join("")}</nav><div class="gd__b"></div><div class="two"><button class="bt" data-x>닫기</button><button class="bt bt--go" id="gNext">다음</button></div></article>`, "is-info");
+    const el = root.document.querySelector("#layer .gd"), box = el.querySelector(".gd__b"), tabs = [...el.querySelectorAll("[data-at]")], next = el.querySelector("#gNext");
+    const go = (k) => { at = k; const [h, a] = all[k]; tabs.forEach((b, n) => b.setAttribute("aria-selected", n === k)); next.disabled = k === all.length - 1; box.innerHTML = `<img src="${ART[h] || ART["특별한 칸"]}" alt=""><ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`; };
+    tabs.forEach((b) => { b.onclick = () => go(+b.dataset.at); }); next.onclick = () => go(at + 1); go(0);
+  }
   CM.guide = { text, show };
 })(typeof globalThis === "object" ? globalThis : this);

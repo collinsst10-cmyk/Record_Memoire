@@ -25,7 +25,7 @@
     if (a[1]) scene.clock(a[0], a[1], D.limit - now < 3e5); else if (end && D.limit) scene.clock("마지막", "라운드", true); else scene.clock("라운드", String(D.round), false); };
   const plateXY = HUD.spot;
   function cash(k, n, label) { D.players[k].cash += n; HUD.cash(D, k, n, label); }
-  let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-3); logEl.innerHTML = logs.map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
+  let logs = []; function note(k, t) { logs.push([k, t]); logs = logs.slice(-80); /* 판 위에는 셋까지, 나머지는 메뉴의 「지난 일」 */ logEl.innerHTML = logs.slice(-3).map(([a, b]) => `<p><i style="background:${a == null ? "#8aa0b8" : color(a)}"></i>${b}</p>`).join(""); }
   let tm = 0; function toast(t) { say.textContent = t; say.className = "is-on"; clearTimeout(tm); tm = setTimeout(() => { say.className = ""; }, 2300); }
   // 알림은 pop.js: shout = 가운데 바다 위 큰 글자, stamp = 그 사람 현황판에 찍는 도장. 말은 짧게(사용자 「뭔가 게임성 있게」 2026-12-26)
   const shout = (w, o) => POP.shout(w, o), stamp = (k, w, icon, tone) => POP.stamp(k, w, { icon, tone }), pic = (id) => A.mini(id).src, cardPic = (id) => A.chance(id) || "card";
@@ -199,7 +199,7 @@
       scene.glow(mineT.filter(pick || (() => true)).map((t) => t.i)); snd("gold", .6); const off = ST.title(esc(w.seats.map((k) => S.players[k].name).join(" · ")), { color: `컬러 그룹 ${E.win.colorGroups}곳 완성!`, tour: "자연 관광지 모두 완성!", line: "한 줄 모두 완성!", asset: "총자산 1위!" }[e.why] || esc(V.RULES[e.why].name), color(w.seats[0])); await sleep(TP.scene.win * cutK()); off();
     },
   };
-  function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.amt + e.off)} − 할인 ${M(e.off)} = ${M(e.amt)}`); }
+  function saved(e) { if (!e.off) return; const [x, y] = scene.tileXY(e.t), c = CH.CHARS[D.players[e.p].char]; if (e.k !== "build" || e.lv < 4) scene.float(x, y - scene.unit() * 1.5, `${c.name} 할인 −${M(e.off)}`, c.color, 250); note(e.p, `${M(e.off)} 할인받아 ${M(e.amt)}`); }
   async function trend(from, to, first) { // 인기 여행지가 바뀜: 옛 불꽃이 꺼지고 가운데에서 새 도시로 날아감
     scene.hotHold(from); note(null, `HOT CITY: ${to.map(pname).join(", ")}`); snd("mono", .4, 1.15); scene.redraw(D); const say = [first ? "지금 가장 인기 있는 여행지" : "여행 트렌드가 바뀌었어요", `${E.hot.every}라운드 동안 통행료 ${E.hot.rate}배`];
     if (short()) await shout("HOT CITY", { sub: to.map((i) => esc(pname(i))).join(" · "), ms: 900 }); else await CM.cut({ kind: "hot", small: say[0], title: ["HOT", "CITY"], pills: [say[1]], badge: A.hot.emblem, cards: to.map((i) => ({ src: A.card(G.idOf(i)) || A.mini(G.idOf(i)).src, name: pname(i) })), ms: cutMs("hot"), beats: to.map((_, i) => [CM.cut.HIT.hot[i], () => snd("card", .5, 1 + i * .1)]) });
@@ -340,10 +340,10 @@
     const x = q.list.find((a) => a.t === choice), n = clone(S); n.own[choice].lv = x.lv;
     ask(spot(choice, `${E.levels[x.lv]} · 통행료 ${M(G.due(S, choice))} → <b>${M(G.due(n, choice))}</b>`), `${no}<button class="bt bt--go" data-m="develop">${M(x.cost)}에 짓기</button>`);
   }
-  function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; }
+  function ask(t, btn) { bar.innerHTML = `<span>${t}</span>${btn ? `<div class="two">${btn}</div>` : ""}`; bar.hidden = false; tick(); }
   function debt() { // 팔 땅 고르기
     const q = S.pend, all = G.tilesOf(S, S.turn), have = S.players[S.turn].cash + [...sold].reduce((a, i) => a + G.sellValue(S, i), 0), left = q.amt - have; scene.pick(all, { sel: [...sold] });
-    ask(`${left > 0 ? asking(`낼 돈 ${M(q.amt)}`, `${M(left)} 더 필요해요`, sold.size ? "" : "팔 땅을 골라 주세요") : asking(`낼 돈 ${M(q.amt)}`, "이제 낼 수 있어요")}${sold.size ? `<small>${[...sold].map((i) => `<button class="chip" data-un="${i}">${esc(pname(i))} ${M(G.sellValue(S, i))} ×</button>`).join("")}</small>` : ""}`, `${TU.debt(S)}<button class="bt" data-auto>알아서 고르기</button><button class="bt bt--go" data-m="debt" ${left > 0 ? "disabled" : ""}>팔고 내기</button>`);
+    ask(`${left > 0 ? asking(`낼 돈 ${M(q.amt)}`, `${M(left)} 더 필요해요`, sold.size ? "" : "팔 땅을 골라 주세요") : asking(`낼 돈 ${M(q.amt)}`, "이제 낼 수 있어요", `내고 나면 ${M(-left)} 남아요`)}${sold.size ? `<small>${[...sold].map((i) => `<button class="chip" data-un="${i}">${esc(pname(i))} ${M(G.sellValue(S, i))} ×</button>`).join("")}</small>` : ""}`, `${TU.debt(S)}<button class="bt" data-auto>알아서 고르기</button><button class="bt bt--go" data-m="debt" ${left > 0 ? "disabled" : ""}>팔고 내기</button>`);
   }
   function onTile(i, can) {
     if (home.hidden === false || !D) return;
@@ -372,7 +372,7 @@
     if (m === "unpick") { choice = swapMine = null; scene.focus(null); return aim(); } act(T[m]);
   });
   addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !/INPUT|BUTTON/.test(document.activeElement.tagName)) { const b = $(".bt--go:not(:disabled)", layer); if (b) { e.preventDefault(); b.click(); } } if (e.key === "Escape" && layer.classList.contains("is-info")) { shut(); decide(); } });
-  setInterval(() => { if (D && net && D.limit) roundText(net.now()); const c = $(".clk", layer.hidden ? mid : layer); if (!c || !S || !S.due || !net) return; const n = Math.ceil((S.due - net.now()) / 1000); c.textContent = n <= 20 && n >= 0 ? n + "초" : ""; }, 500);
+  const tick = () => { if (D && net && D.limit) roundText(net.now()); if (!S || !S.due || !net) return; const n = Math.ceil((S.due - net.now()) / 1000), box = !layer.hidden ? $("article", layer) : bar.hidden ? mid : bar; if (!box || (box !== mid && layer.matches(".is-info:not([hidden])"))) return; let c = $(".clk", box); if (!c) { c = document.createElement("span"); c.className = "clk"; box.append(c); } /* 자리를 따로 두지 않은 창에도 */ c.textContent = n <= 20 && n >= 0 ? n + "초" : ""; c.classList.toggle("is-last", n <= 10); }; setInterval(tick, 500);
 
   /* ---------- 끝 ---------- */
   // 처음 끝났을 때는 구름을 지나 승리 화면으로. 다시 열 때(설정을 닫음 · 새로 들어옴)는 바로
@@ -392,7 +392,7 @@
   const setPref = (k, v) => { pref[k] = v; keepPref(); scene.speed(rate()); };
   $("#gear").onclick = () => {
     const live = S && S.phase !== "end";
-    if (!hud.hidden) { const o = { pref, choose: setPref, live, room: !!room, code: room && room.code }; open(CM.menu.html(o), "is-info is-side"); CM.menu.bind(layer, o); } // 게임 중: 옆에서 나오는 메뉴(js/menu.js)
+    if (!hud.hidden) { const o = { pref, choose: setPref, live, room: !!room, code: room && room.code, log: logs.map(([a, b]) => [a == null ? "#8aa0b8" : color(a), b]) }; open(CM.menu.html(o), "is-info is-side"); CM.menu.bind(layer, o); } // 게임 중: 옆에서 나오는 메뉴(js/menu.js)
     else { // 첫 화면: 가운데 창
       open(`<article class="set"><h2>설정</h2>${room ? `<p class="set__c">방 번호 <b>${room.code}</b></p>` : ""}<div class="opt"><span>소리</span><button class="tg" id="oSnd" aria-pressed="${CM.sound.on}" aria-label="소리 켜고 끄기"></button></div>${CM.soundUI.rows()}<div class="opt"><span>연출</span>${seg("cine", [["all", "모두"], ["short", "짧게"], ["off", "끄기"]], pref.cine)}</div><div class="opt"><span>빠르기</span>${seg("speed", [[1, "보통"], [1.6, "빠르게"]], pref.speed)}</div><div class="opt"><span>화면 따라가기</span>${seg("cam", [["all", "모두"], ["mine", "내 차례만"], ["off", "끄기"]], pref.cam)}</div>${CM.voice.setting()}<div class="two">${live && room ? `<button class="bt" id="oStop">그만두자고 묻기</button>` : ""}${live ? `<button class="bt bt--no" id="oOut">${room ? "기권하고 나가기" : "이 판 끝내기"}</button>` : ""}<button class="bt bt--go" data-x>닫기</button></div></article>`, "is-info");
       $("#oSnd").onclick = (e) => { e.target.setAttribute("aria-pressed", CM.sound.toggle()); }; CM.soundUI.bind(layer);
@@ -426,16 +426,19 @@
     }).catch((e) => { const el = $("#mOpen"); if (!el || e.code !== "login") return; el.closest(".hm").classList.add("has-top"); el.innerHTML = `<a class="hm__l" href="../../index.html#playroom">로그인하면 상대가 만든 방이 보여요</a>`; });
   }
   function play() { // 어떻게 함께할지
-    show(`<section class="hm">${logo}<nav><div id="mOpen"></div><button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button><button class="bt" id="mLocal">한 기기로 함께하기</button><button class="bt" id="mHome">뒤로</button></nav></section>`);
-    tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mLocal", setup); tap("mHome", menu); rooms();
+    show(`<section class="hm">${logo}<nav><div id="mOpen"></div><button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button><button class="bt" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
+    tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mSolo", () => local(true)); tap("mLocal", () => local(false)); tap("mHome", menu); rooms();
   }
   const field = (k) => `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`;
   const rules = (o) => `<div class="opt"><span>시간</span>${seg("mode", Object.entries(U.MODES), o.mode)}</div>`;
+  function local(solo) { // 컴퓨터와(나머지 자리는 모두 컴퓨터) · 한 기기로(두 번째 자리는 사람부터, 나머지는 하던 대로)
+    last.solo = solo; last.kinds = last.kinds.map((x, k) => (!k ? "human" : solo ? (x === "human" ? "smart" : x) : k === 1 ? "human" : x)); setup();
+  }
   function setup() {
-    const o = last; show(`<section class="st"><h2>누가 함께하나요?</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
+    const o = last; show(`<section class="st"><h2>${o.solo ? "컴퓨터와 하기" : "누가 함께하나요?"}</h2><div class="opt"><span>인원</span>${seg("n", [[2, "2명"], [3, "3명"], [4, "4명"]], o.n)}</div><div class="nms">${Array.from({ length: o.n }, (_, k) => field(k)).join("")}</div>${rules(o)}${o.n === 4 ? `<div class="opt"><span>편</span>${seg("team", [["0", "개인전"], ["1", "2:2 팀전"]], o.team ? "1" : "0")}</div>` : ""}<div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">여행 시작</button></div></section>`);
     const read = () => home.querySelectorAll("[data-n]").forEach((e) => { last.names[+e.dataset.n] = e.value.trim() || "여행자 " + (+e.dataset.n + 1); });
     home.querySelectorAll("[data-seg] button").forEach((b) => { b.onclick = () => { read(); const k = b.parentNode.dataset.seg; last[k] = k === "team" ? b.dataset.v === "1" : k === "mode" ? b.dataset.v : +b.dataset.v; setup(); }; });
-    home.querySelectorAll("[data-kind]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); read(); const k = +b.dataset.kind; last.kinds[k] = U.next(last.kinds[k]); setup(); }; });
+    home.querySelectorAll("[data-kind]").forEach((b) => { b.onclick = (e) => { e.preventDefault(); read(); const k = +b.dataset.kind; do last.kinds[k] = U.next(last.kinds[k]); while (last.solo && last.kinds[k] === "human"); setup(); }; });
     $("#sBack").onclick = CM.config.online ? play : menu; $("#sGo").onclick = () => { read(); crew(0, []); };
   }
   function crew(k, by) { // 사람마다 차례로 캐릭터 고르기(컴퓨터는 아직 안 나온 캐릭터 가운데 무작위)
