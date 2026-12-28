@@ -38,7 +38,7 @@
       put(q(k, ".hp__l"), p.char && p.alive ? `Lv.${G.levelOf(s, k)}` : "");
       const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && CM.chance.get(p.card), pic = card && A.chance(p.card);
       put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span><span>${PIN}${tiles.length}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
-      const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad); const top = p.alive && s.phase !== "end" && G.hunted(s, k); el.classList.toggle("is-top", top);
+      const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad); const top = p.alive && s.phase !== "end" && G.hunted(s, k); el.classList.toggle("is-prey", top);
       const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], top && ["hunt", `현상금 ×${E.chase.toll}`], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : p.kind !== "com" && opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
       put(q(k, ".hp__s"), tag.map(([c, t]) => `<i class="${c}">${t}</i>`).join(""));
       const vc = opt.voice(k), had = el.querySelector(".vc"); if (had && !vc) had.remove(); else if (vc && !had) el.insertAdjacentHTML("beforeend", vc);
