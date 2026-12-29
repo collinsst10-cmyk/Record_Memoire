@@ -5,7 +5,7 @@
 
 .tkp { position: fixed; z-index: 21; display: grid; gap: 6px; padding: 8px; border-radius: 16px; background: var(--panel); box-shadow: var(--edge), var(--sh-2); animation: tkp .16s ease-out; } @keyframes tkp { from { opacity: 0; scale: .94; } }
 .tkp.is-up { transform-origin: 40px 100%; } .tkp.is-down { transform-origin: 40px 0; } .tkp.is-right { transform-origin: calc(100% - 40px) 50%; }
-.tkp__t { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 3px; border-radius: 13px; background: #06122e66; } .tkp__w { display: grid; grid-template-columns: repeat(4, minmax(100px, 1fr)); gap: 6px; }
+.tkp__t { display: grid; grid-template-columns: repeat(7, auto); gap: 4px; padding: 3px; border-radius: 13px; background: #06122e66; } .tkp__w { display: grid; grid-template-columns: repeat(4, minmax(100px, 1fr)); gap: 6px; }
 .tkp button { min-height: 44px; padding: 0; border: 0; color: var(--nv-ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; transition: scale .12s, opacity .2s; } .tkp button:active { scale: .92; } .tkp button:focus-visible { outline: 3px solid #ffd04a; outline-offset: -2px; }
 .tkp__t button { border-radius: 10px; background: none; color: var(--nv-sub); } .tkp__t [aria-pressed="true"] { background: var(--iv-1); color: var(--nv-2); font-weight: 600; } .tkp__w button { border-radius: 11px; background: #ffffff17; box-shadow: inset 0 0 0 1px #ffffff1f; }
 .tkp.is-rest .tkp__w button { opacity: .4; } @media (hover: hover) { .tkp__w button:hover { background: #ffffff2b; } }
