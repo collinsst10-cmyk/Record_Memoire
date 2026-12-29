@@ -1,8 +1,6 @@
-/* CREW MARBLE — 게임판이 놓인 테이블 · 자리마다 쌓인 돈과 땅 카드(js/piles.js) · 작은 현황판(사용자 2026-12-29 「현황부분을 좀 줄여야하나」). 맨 마지막에 읽힘 */
-:root { --table: url(../board/table-plaza.webp); } /* 배경은 이 줄만 바꾸면 됨. 사용자 제작, 굽기 scripts/marble/tableart.py */
-body.is-play { background: #e6d6b4 var(--table) 50% 50% / cover no-repeat; animation: none; } body.is-play::before { display: none; }
-body.is-play #board { background: radial-gradient(82% 96% at 50% 48%, #0000 62%, #5a3a1233 100%); }
-
+/* CREW MARBLE — 게임판 받침 · 자리마다 쌓인 돈과 땅 카드(js/piles.js) · 작은 현황판(사용자 2026-12-29 「현황부분을 좀 줄여야하나」). 맨 마지막에 읽힘 */
+/* 배경 = 원래 하늘(backdrop.css) + 게임판 받침(board/base.webp, 사용자 제작 — js/scene.js 가 판 밑에 그림). 분수 · 나무 같은 소품을 놓지 말 것(사용자 「뜬금없고」) */
+body.is-play #board { background: none; }
 
 /* 현황판: 땅 개수를 빼고(땅은 카드 더미로 보임) 폭 · 높이를 줄임 */
 .hp__p { width: 12em; height: 4.7em; } .is-l .hp__p { padding: 0 .9em 0 3.1em; } .is-r .hp__p { padding: 0 3.1em 0 .9em; } .hp__o { width: 5.2em; height: 5.2em; }
