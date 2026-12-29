@@ -6,11 +6,13 @@ import sys, numpy as np
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 R = Path(__file__).resolve().parents[2] / "assets/marble"; NAVY = (20, 34, 66); W, GAP, H, FY = 700, 14, .92, 1.147  # FY = 판이 그림을 세로로 늘이는 배율(scene.js PLOT.fy), 그만큼 미리 낮춤
-SET = {"start": ("START", 322, 486, 322, .25), "resort": ("리조트", 206, 298, 206, .285), "olympics": ("올림픽", 320, 266, 320, .285), "airport": ("가덕도 신공항", 444, 306, 326, .25)}  # 글자, 가운데 x, y, 카드에서의 x (640 그림), 크기
+SET = {"start": ("START", 372, 502, 372, .175), "resort": ("리조트", 292, 514, 292, .23), "olympics": ("올림픽", 320, 508, 320, .22), "airport": ("가덕도\n신공항", 350, 508, 350, .2)}  # 글자, 가운데 x, y, 카드에서의 x (640 그림), 크기 — 주인공(기차 · 빌라 · 경기장 · 비행기)을 가리지 않는 칸 앞쪽
 F = ImageFont.truetype(sys.argv[1], 240); F.set_variation_by_axes([W])
 def draw(t, cream):
-    im = Image.new("RGBA" if not cream else "L", (2200, 460)); d = ImageDraw.Draw(im); x = 100
-    for c in t: d.text((x, 230), c, font=F, anchor="lm", fill=255 if cream else NAVY, stroke_width=0 if cream else 25, stroke_fill=255 if cream else NAVY); x += F.getlength(c) * (.7 if c == " " else 1) + GAP
+    im = Image.new("RGBA" if not cream else "L", (2200, 760)); d = ImageDraw.Draw(im); x, y = 100, 230
+    for c in t:
+        if c == "\n": x, y = 100, y + 262; continue
+        d.text((x, y), c, font=F, anchor="lm", fill=255 if cream else NAVY, stroke_width=0 if cream else 25, stroke_fill=255 if cream else NAVY); x += F.getlength(c) * (.7 if c == " " else 1) + GAP
     return im
 for k, (t, cx, cy, mx, z) in SET.items():
     im = draw(t, False); im.paste((255, 252, 238), (0, 0), draw(t, True)); w0 = im.crop(im.getbbox()).convert("RGBa")
