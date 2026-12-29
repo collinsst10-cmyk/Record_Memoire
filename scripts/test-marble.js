@@ -217,15 +217,16 @@ ok("마카오: 배수가 클수록 맞힐 확률이 낮아짐(50 · 40 · 30%), 
   const a = hit(p, .45); A.equal(a.pend.step, 1); A.equal(hit(a, .45).pend, null); const b = hit(a, .35); A.equal(b.pend.step, 2); A.equal(hit(b, .35).log.pop().k !== "prize", true); A.ok(hit(b, .25).log.some((e) => e.k === "prize"));
   const keep = E.macau.chance; E.macau.chance = .5; A.deepEqual([0, 1, 2].map((k) => G.odds(k)), [.5, .5, .5]); E.macau.chance = keep;
 });
-ok("후반(누군가 세 바퀴를 마친 뒤): 누구나 똑같이 남은 황금카드부터, 뒤진 사람만 받는 것은 없음", () => {
+ok("후반(누군가 세 바퀴를 마친 뒤): 황금카드가 더 나오지 않음, 뒤진 사람만 받는 것은 없음", () => {
   const go2 = (cash, laps, draw) => { const s = game(); s.players[0].cash = cash; s.players[1].cash = 1000; s.players[0].laps = laps; s.deck = { draw, used: ["jackpot"] }; return at(s, "chance").log.filter((e) => e.k === "chance").pop().id; }, D = () => ["travel-grant", "travel-grant", "global-investment"];
-  [200, 9000].forEach((c) => { for (let k = 0; k < 3; k++) A.equal(go2(c, 3, D()), "global-investment"); A.equal(go2(c, 3, ["travel-grant"]), "travel-grant"); });
+  [200, 9000].forEach((c) => { A.equal(go2(c, 3, D()), go2(c, 2, D())); A.equal(go2(c, 3, D()), "travel-grant"); A.equal(go2(c, 3, ["travel-grant"]), "travel-grant"); });
   const bets = (cash, laps) => { const s = game(); s.players[0].cash = cash; s.players[1].laps = laps; return at(s, "casino").pend; }; A.deepEqual(bets(9000, 2).bets, [200, 500, 1000]); A.ok(!bets(9000, 2).all); A.deepEqual(bets(9000, 3).bets, [200, 500, 1000, 9000]); A.ok(bets(9000, 3).all); A.deepEqual(bets(700, 3).bets, [200, 500, 700]); A.deepEqual(bets(700, 2).bets, [200, 500]); A.deepEqual(bets(200, 3).bets, [200]); A.equal(bets(199, 3), null); // 맨 끝 = 올인(후반전부터)
   const s = game(), i = B.at.paris; s.players[0].cash = 0; s.players[1].cash = 9000; put(s, 0, "paris", 1); const v = G.toll(s, i); s.players[1].laps = 5; A.equal(G.toll(s, i), v);
 });
 ok("마카오 올인: 가진 돈을 모두 걸고, 틀리면 0원 · 맞히면 그 두 배 · 기록에 all", () => {
   const p = () => { const s = game(); s.players[0].cash = 3330; s.players[0].laps = 3; return at(s, "casino"); }, all = (r) => G.apply(p(), 0, { k: "casino", pick: 0, bet: 3330 }, { rnd: () => r, now: NOW });
   const lose = all(.99), e = lose.log.find((x) => x.k === "casino"); A.equal(lose.players[0].cash, 0); A.ok(lose.players[0].alive); A.deepEqual([e.all, e.lost], [1, 3330]);
+  A.deepEqual([0, 1, 2].map((k) => G.odds(k, 0, true)), [.4, .3, .2]); A.equal(all(.45).pend, null); A.equal(all(.35).pend.step, 1); { const r = G.apply(all(.35), 0, { k: "casino", pick: 0 }, { rnd: () => .35, now: NOW }); A.equal(r.players[0].cash, 0); } A.equal(G.apply(p(), 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .45, now: NOW }).pend.step, 1);
   const win = all(.01); A.equal(win.pend.step, 1); A.equal(G.apply(win, 0, { k: "pass" }, { rnd: () => .5, now: NOW }).players[0].cash, 6660);
   const s = G.apply(p(), 0, { k: "casino", pick: 0, bet: 1000 }, { rnd: () => .99, now: NOW }); A.ok(!s.log.find((x) => x.k === "casino").all); A.throws(() => G.apply(p(), 0, { k: "casino", pick: 0, bet: 3000 }, { rnd: () => .1, now: NOW }));
 });
