@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 병합 · 배포(PR 384, 2026-12-29) | claude/project-thread-xulyta | **v8.7.7** CREW MARBLE 주인 깃발(테두리 대신) · 핫플레이스 · 올림픽 빛 세게: `scene.js` 의 `flag · rim · embers`. 규칙 · 서버 변경 없음 | d60a2034 | PR #383(v8.7.3)과 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자 |
 | Claude | 병합 · 배포(PR 386, 2026-12-29) | claude/marble-voice-button-1798553416 | **v8.7.6** CREW MARBLE 음성대화: 큰 단추(`voice.js` 의 dock · `voice.css` 의 .vcd) · 개인전 3~4명도 함께(`voice.js` 는 사람마다 통화 하나 · `functions/marble/voice.js` · `database.rules.json` 의 voice again · sig 가 상대 uid 별로 바뀜). 서버 · 규칙 배포 있음 | f57c0b2d | 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자. 배포 때 열려 있던 옛 화면은 새로 고쳐야 음성이 이어짐 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-vu4rrj | **v8.7.5** CREW MARBLE 말풍선 말 늘리기: 감정 종류(기쁨 · 속상함 · 놀람 · 긴장) 추가, 7종류 84개 — `js/talk.js` 의 SETS, `css/talk.css` | d60a2034 | — | handoff/HANDOFF_FROM_CLAUDE_20261229_marble-talk.md |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-vlpgdv | **v8.7.3** CREW MARBLE 더블 16.7 → 21.7%: `economy.js` 의 `dice.lift` · `dice.js`(합의 확률은 그대로, 목표 2 · 12 제외) · 후반전 황금카드 먼저 나오기 끔(`late.gold`) · 마카오 올인 확률 −10%p(`macau.allCut`). 온라인 판정 함수도 함께 배포 | d60a203 | 버전 · 소식 줄 | 숫자는 `docs/marble/RULES.md` 「자동 대전 17」 |
