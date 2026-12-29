@@ -1,20 +1,16 @@
-"""모서리 네 칸의 이름(사용자가 만든 글자 한 장 corner-names-v1.png, 2026-12-29 「모서리 부분들 글자들 다시 디자인하자」)
-   python3 scripts/marble/cornername.py <corner-names-v1.png>  →  board/sign-*.webp(판에서 그림 · 말 위에 얹음) · corners/*/mini.webp(카드 · 창에서 쓰는 이름 있는 그림)
+"""모서리 네 칸의 이름: 네 이름 모두 크림 글자 + 가는 금빛 테 + 남색 테 한 모양(사용자 2026-12-29 「그냥 이전 스타일로가자. 색이 너무 다양하고 디자인이 많다」 — 칸마다 다른 색 · 장식 글자로 되돌리지 말 것)
+   python3 scripts/marble/cornername.py <NotoSansKR[wght].ttf>  →  board/sign-*.webp(판에서 그림 · 말 위에 얹음) · corners/*/mini.webp(카드 · 창에서 쓰는 이름 있는 그림). 글꼴(SIL OFL)은 그림으로만 씀
    이름은 뒤 칸을 가리지 않는 자리(START 는 칸 앞쪽)에. 그림만 바뀌면 cornerlow.py 뒤에 이것만 다시"""
 import sys, numpy as np
 from pathlib import Path
-from PIL import Image
-from scipy import ndimage as nd
-R = Path(__file__).resolve().parents[2] / "assets/marble"; src = Image.open(sys.argv[1]).convert("RGBA"); a = np.asarray(src).copy()
-SET = {"start": (322, 476, .27, 322), "resort": (210, 286, .33, 210), "olympics": (314, 262, .34, 314), "airport": (452, 290, .325, 326)}  # 가운데 x, y, 배율, 카드에서의 x (640 그림)
-solid = nd.binary_opening(a[..., 3] > 200, iterations=2); rows = nd.find_objects(nd.label(solid.sum(1) > 3)[0]); assert len(rows) == 4, "네 줄이 아님"
-lab, _ = nd.label(a[..., 3] > 40); a[..., 3] = np.where(nd.binary_dilation(np.isin(lab, [i for i, n in enumerate(np.bincount(lab.ravel())) if i and n > 4000]), iterations=1), a[..., 3], 0)  # 흩어진 점을 지움
-# 휴대폰에서는 흰 테가 회색으로 뭉개짐 → 바깥 남색 테를 흰색으로 바꿔 흰 테를 두껍게, 그 밖에 얇은 남색 테를 새로 두르고 글자색을 밝게
-q = src.width / 1280; f = a[..., :3].astype(float); raw = f.copy(); body = nd.binary_fill_holes(a[..., 3] > 128); f = np.clip((f - f.mean(2, keepdims=True)) * 1.12 + f.mean(2, keepdims=True), 0, 255); f = 255 * (f / 255) ** .84
-dark = f.max(2) < 130; ring = body & (nd.distance_transform_edt(body) < 16 * q) & nd.binary_dilation(dark, iterations=2); f[ring] = 255
-for x0, y0, x1, y1 in [(295, 640, 384, 800), (1074, 955, 1220, 1062)]: b = (slice(int(y0 * q), int(y1 * q)), slice(int(x0 * q), int(x1 * q))); f[b] = raw[b]  # 월계수 · 비행기는 원래 색
-far = nd.distance_transform_edt(~body); g = lambda d: np.clip(d * q - far + .5, 0, 1)[..., None]; col = np.where(body[..., None], f, 255 * g(5) + np.array([16, 32, 74]) * (1 - g(5))); a = np.dstack([col, 255 * g(17)[..., 0]]).round().astype("uint8"); PAD = round(18 * q)
-for (y,), (k, (cx, cy, z, mx)) in zip(rows, SET.items()):
-    z *= 1280 / src.width; c = np.where(solid[y].any(0))[0]; one = a.copy(); lo, hi = [int(v * q) for v in {'start': (0, 332), 'resort': (332, 631), 'olympics': (631, 947), 'airport': (947, 1280)}[k]]; one[:lo, :, 3] = 0; one[hi:, :, 3] = 0; l2, _ = nd.label(one[..., 3] > 0); one[~np.isin(l2, [i for i, n in enumerate(np.bincount(l2.ravel())) if i and n > 12000 * q * q]), 3] = 0; w = Image.fromarray(one[max(0, y.start - PAD):y.stop + PAD, max(0, c.min() - PAD):c.max() + PAD + 1]); w = w.convert("RGBa").resize((round(w.width * z), round(w.height * z)), Image.LANCZOS).convert("RGBA")
+from PIL import Image, ImageDraw, ImageFont
+R = Path(__file__).resolve().parents[2] / "assets/marble"; NAVY, GOLD = (20, 34, 66), (222, 178, 92)
+SET = {"start": ("START", 322, 484, 322), "resort": ("리조트", 206, 293, 206), "olympics": ("올림픽", 320, 262, 320), "airport": ("가덕도 신공항", 440, 302, 326)}  # 글자, 가운데 x, y, 카드에서의 x (640 그림)
+F = ImageFont.truetype(sys.argv[1], 240); F.set_variation_by_axes([800]); Z = {"start": .25, "airport": .245}  # 나머지 둘(세 글자)은 .28
+for k, (t, cx, cy, mx) in SET.items():
+    im = Image.new("RGBA", (1900, 460)); d = ImageDraw.Draw(im); at = dict(xy=(950, 230), text=t, font=F, anchor="mm")
+    d.text(**at, fill=NAVY, stroke_width=24, stroke_fill=NAVY); d.text(**at, fill=GOLD, stroke_width=8, stroke_fill=GOLD)
+    m = Image.new("L", im.size); ImageDraw.Draw(m).text(**at, fill=255, stroke_width=1, stroke_fill=255); g = np.linspace(0, 1, 460)[:, None, None]; c = (np.array([255, 255, 250]) * (1 - g) + np.array([253, 240, 212]) * g) * np.ones((1, 1900, 1)); im.paste(Image.fromarray(c.astype("uint8")), (0, 0), m)
+    w = im.crop(im.getbbox()); z = Z.get(k, .28); w = w.convert("RGBa").resize((round(w.width * z), round(w.height * z)), Image.LANCZOS).convert("RGBA")
     def on(b, x): n = Image.new("RGBA", (640, 640)); n.paste(w, (round(x - w.width / 2), round(cy - w.height / 2))); b.alpha_composite(n); return b
     s = on(Image.new("RGBA", (640, 640)), cx); s.save(R / f"board/sign-{k}.webp", quality=93, method=6); on(Image.open(R / f"board/corner-{k}.webp").convert("RGBA"), mx).save(R / f"corners/{k}/mini.webp", quality=91, method=6); print(k, s.getbbox())
