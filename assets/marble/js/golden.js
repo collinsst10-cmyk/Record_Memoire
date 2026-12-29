@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 황금찬스 열기(사용자 2026-12-29 「황금찬스라는 이펙트가 있어야」 「좀 더 게임성 있게는 안되나」)
  *   덮인 황금카드를 세 번 두드리면 금이 점점 번짐 → 잠깐 멈췄다가 산산조각 → 「황금찬스!」 → 진짜 카드가 돌며 튀어나옴
- *   내 차례만 직접 두드림. 치는 방법은 카드를 톡톡 치는 손 그림으로 알림(첫 번을 치면 사라짐, 글자를 넣지 말 것, 사용자 「두드려!는 너무 오글거리는데」). 두드리지 않아도 조금 뒤 저절로 이어지므로 경기가 멈추지 않음. 상대 · 컴퓨터 차례는 빠르게 저절로
+ *   내 차례만 직접 두드림. 치는 방법은 카드를 톡톡 치는 손 그림과 작은 TAP 글자로 알림(첫 번을 치면 사라짐. 한글로 쓰지 말 것, 사용자 「두드려!는 너무 오글거리는데」). 두드리지 않아도 조금 뒤 저절로 이어지므로 경기가 멈추지 않음. 상대 · 컴퓨터 차례는 빠르게 저절로
  * 결과 · 규칙은 모름(카드는 이미 정해져 있음). 부르는 것은 app.js 의 chance, 시간은 tempo.js 의 golden, 모양은 css/card3d.css 맨 아래
  * 금 · 빛 · 조각은 사용자가 만든 그림(effects/gold-*.webp, 굽는 도구 scripts/marble/goldart.py). 코드로 금을 그리지 말 것(사용자 「조잡한데」)
  * 조각은 한 번만 잘라 두고(작은 캔버스) 옮기기만 함. 매 장면 shadowBlur · clip 을 쓰지 말 것(휴대폰 버벅거림)
@@ -43,7 +43,7 @@
     const T = CM.tempo.golden, say = () => o.shout("황금찬스!", { cls: "is-golden", ms: T.word * o.k }), body = card.querySelector(".c3__t"), face = card.querySelector(".ch__b"); if (still.matches || !body || !face) { o.snd("gold", .7); await say(); return; }
     const [fx, bits] = await Promise.race([load(), o.sleep(900)]) || [], S = sky(fx), box = () => face.getBoundingClientRect(); face.insertAdjacentHTML("beforeend", '<i class="gzk"></i><i class="gzg"></i>');
     let hit = null, at = null, ready = 0; const down = (e) => { if (e.target.closest && e.target.closest("button")) return; at = [e.clientX, e.clientY]; if (hit) { hit(); hit = null; } else ready = Math.min(2, ready + 1); }; // 빠르게 연달아 두드린 것도 셈
-    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><img src="effects/tap-hand.webp?v=1" alt="카드를 쳐서 깨기"></div>`); }
+    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><img src="effects/tap-hand.webp?v=1" alt="카드를 쳐서 깨기"><b>TAP</b></div>`); }
     const done = () => root.removeEventListener("pointerdown", down, true); card.classList.add("is-charge"); card.style.setProperty("--lit", .25); o.snd("rise", .4);
     try {
       for (let n = 1; n <= 3; n++) {
