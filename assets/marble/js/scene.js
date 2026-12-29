@@ -255,7 +255,7 @@
        사용자가 만든 통짜 테두리(effects/frames.webp, scripts/marble/frameart.py — 「테두리 효과 조잡한데. 만들어올테니깐」 2026-12-29)를 칸에 그대로 눕힘: 0 · 1 인기 여행지(잔잔 · 활활), 2 올림픽, 3 그 밖(내 땅 도착 2배 · 찬스카드 2배 · 독점). 띠를 잘라 붙이거나 코드로 줄을 긋지 말 것. */
     const GLOW = { hot: "#ff5a14", oly: "#2f7dff", up: "#ffc83a" }, FRM = { w: 200, h: 384, pad: 36 };
     const causes = (i) => (view && view.phase !== "end" ? G.effects(view, i).filter((x) => (x.k === "hot" ? hotAt(i) : x.k === "olympics" ? olyAt(i) : view.own[i])) : []), timesOf = (l) => { const r = l.map((x) => x.rate), E = CM.economy; return Math.min(E.tollCap, E.tollStack === "add" ? 1 + r.reduce((a, v) => a + v - 1, 0) : E.tollStack === "max" ? Math.max(1, ...r) : r.reduce((a, v) => a * v, 1)); };
-    function framed(q, t, n, al) { // 칸 · 그림마다 한 번만 눕혀 구워 두고 얹음
+    function framed(q, t, n, al, run) { // run = [어디까지 돌았는지 0~1, 빛 뭉치 수, 꼬리 길이, 남은 자리의 밝기] // 칸 · 그림마다 한 번만 눕혀 구워 두고 얹음
       const im = img.frames; if (!im || al <= 0) return; const key = "f" + [t.i, n, dpr], z = U * 2, [mx, my] = pt(...t.c); let s = small[key];
       if (!s) {
         const [w, h] = sizeOf(t), out = .02, a = w / 2 + out, b = h / 2 + out, P0 = (x, y) => pt(...at(t, x, y)), O = P0(0, 0), X = P0(1, 0), Y = P0(0, 1), kx = a * 2 / FRM.w, ky = b * 2 / FRM.h, cw = FRM.w + FRM.pad * 2, ch = FRM.h + FRM.pad * 2;
@@ -263,19 +263,25 @@
         o.transform((X[0] - O[0]) * kx, (X[1] - O[1]) * kx, (Y[0] - O[0]) * ky, (Y[1] - O[1]) * ky, O[0], O[1]); o.drawImage(im, n * cw, 0, cw, ch, -cw / 2, -ch / 2, cw, ch);
         s = small[key] = document.createElement("canvas"); s.width = s.height = big.width / e; const c = s.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(big, 0, 0, s.width, s.height);
       }
+      if (run && s.getContext("2d").createConicGradient) { // 테두리 그림 가운데 달리는 자리만 남김: 빛 · 불길이 칸 둘레를 따라 돎
+        if (!lap) lap = document.createElement("canvas"); if (lap.width !== s.width) lap.width = lap.height = s.width; const c = lap.getContext("2d"), m = s.width / 2, [u, count, tail, low] = run; c.globalCompositeOperation = "copy"; c.drawImage(s, 0, 0); c.globalCompositeOperation = "destination-in";
+        const g = c.createConicGradient(u * 6.2832, m, m); for (let k = 0; k < count; k++) { const a = k / count, w = 1 / count; g.addColorStop(a, `rgba(0,0,0,${low})`); g.addColorStop(a + w * (1 - tail), `rgba(0,0,0,${low})`); g.addColorStop(a + w * .95, "#000"); } g.addColorStop(1, `rgba(0,0,0,${low})`); c.fillStyle = g; c.fillRect(0, 0, lap.width, lap.height); s = lap;
+      }
       q.save(); q.globalAlpha *= Math.min(1, al); q.drawImage(s, mx - z, my - z, z * 2, z * 2); q.restore();
     }
+    let lap = null; // 달리는 빛을 만드는 한 장(모든 칸이 돌려 씀)
     function rim(q, t, now, kind, k, on = 1) { // 빛은 배수만큼 넓게, 숨 쉬듯 밝아짐
       const b = calm() ? .6 : .5 + .5 * Math.sin(now / (900 - k * 130) + t.i); halo(q, t, GLOW[kind], (.34 + k * .13) * (kind === "up" ? 1.6 : 2.3), on * (.6 + .4 * b)); if (kind !== "up") { q.save(); q.globalCompositeOperation = "lighter"; halo(q, t, GLOW[kind], (.34 + k * .13) * 1.3, on * (.35 + .55 * b)); q.restore(); } // 남색 받침 위에서도 빛이 보이게 두 겹(사용자 2026-12-29 「핫플레이스, 올림픽 부분 효과가 사라졌네」)
       const n = kind === "hot" ? 1 : kind === "oly" ? 2 : 3, w = calm() ? .7 : kind === "hot" ? .5 * b + .5 * (.5 + .5 * Math.sin(now / 170 + t.i * 2)) : b;
-      if (n === 1) framed(q, t, 0, on); framed(q, t, n, n === 1 ? on * (.6 + .4 * w) : on); // 불은 잔잔한 장 위에 활활 타는 장이 세졌다 약해졌다
-      q.save(); q.globalCompositeOperation = "lighter"; framed(q, t, n, on * (n === 3 ? .3 * w : .25 + .4 * w)); q.restore(); // 스스로 빛나 보이게 한 번 더 더함
+      /* 움직임(사용자 2026-12-29 「핫플레이스랑 올림픽 효과는 움직였는제」): 불길은 칸 둘레를 따라 번져 돌고, 올림픽은 빛 두 줄기가 달림. 숨만 쉬는 멈춘 테두리로 되돌리지 말 것 */
+      if (n === 1) { framed(q, t, 0, on); framed(q, t, 1, on, calm() ? null : [now / 2300 + t.i * .13, 3, .85, .12]); } else framed(q, t, n, on);
+      q.save(); q.globalCompositeOperation = "lighter"; if (n === 3 || calm()) framed(q, t, n, on * (n === 3 ? .3 * w : .25 + .4 * w)); else { framed(q, t, n, on * (n === 1 ? .55 + .45 * w : 1), [now / (n === 1 ? 2300 : 2700) + t.i * .13, n === 1 ? 3 : 2, n === 1 ? .6 : .5, .06]); if (n === 2) framed(q, t, 2, on, [now / 2700 + t.i * .13, 2, .22, 0]); } q.restore(); // 스스로 빛나 보이게 한 번 더 더함
     }
     // 빛나는 칸에서 피어오르는 불티(인기 여행지) · 금빛 가루(올림픽). 점 하나를 미리 구워 얹기만 함
     let dots = null; function embers(q, now) {
       if (calm()) return; dots = dots || ["#ff7a1c", "#ffd766"].map((c) => { const o = document.createElement("canvas"); o.width = o.height = 48; const x = o.getContext("2d"), g = x.createRadialGradient(24, 24, 0, 24, 24, 24); g.addColorStop(0, "#fffbe6"); g.addColorStop(.22, c); g.addColorStop(1, c + "00"); x.fillStyle = g; x.fillRect(0, 0, 48, 48); return o; });
       q.save(); q.globalCompositeOperation = "lighter"; T.forEach((t) => { const hot = hotAt(t.i); if (!hot && !olyAt(t.i)) return; const [w, h] = sizeOf(t);
-        for (let k = 0; k < 9; k++) { const v = now / (1900 + seeded(k, 4) * 900) + seeded(t.i + k, 2), id = Math.floor(v), u = v - id, e = seeded(id * 9 + k, 6), a = (e - .5) * w, b = k % 3 ? h / 2 : (seeded(id + k, 8) - .5) * h, [x, y] = pt(...(k % 3 ? at(t, a, b) : at(t, (k % 2 ? .5 : -.5) * w, b))), r = U * (.1 + seeded(k, 3) * .09) * (1 - u * .5); q.globalAlpha = Math.sin(Math.PI * Math.min(1, u * 1.15)) * .95; q.drawImage(dots[hot ? 0 : 1], x + Math.sin(u * 5 + k) * U * .08 - r, y - u * U * (.7 + seeded(k, 5) * .5) - r, r * 2, r * 2); } }); q.restore();
+        for (let k = 0; k < 9; k++) { const v = now / (1900 + seeded(k, 4) * 900) + seeded(t.i + k, 2), id = Math.floor(v), u = v - id, e = seeded(id * 9 + k, 6), a = (e - .5) * w, b = k % 3 ? h / 2 : (seeded(id + k, 8) - .5) * h, [x, y] = pt(...(k % 3 ? at(t, a, b) : at(t, (k % 2 ? .5 : -.5) * w, b))), r = U * (.07 + seeded(k, 3) * .06) * (1 - u * .5); q.globalAlpha = Math.sin(Math.PI * Math.min(1, u * 1.15)) * .95; q.drawImage(dots[hot ? 0 : 1], x + Math.sin(u * 5 + k) * U * .08 - r, y - u * U * (.7 + seeded(k, 5) * .5) - r, r * 2, r * 2); } }); q.restore();
     }
     const hotOn = (t) => (lit[t.i] == null || calm() ? 1 : Math.min(1, (performance.now() - lit[t.i]) / 520));
     /* 몇 배인지는 도시 이름 바로 밑 바닥에 글자로만 인쇄(사용자 2026-12-29, 모두의마블 화면을 붙이고 「바닥에 저렇게 표시하고 마는구만」): 네 면 · 빈 땅 · 건물 있는 땅 모두 같은 자리, 이름과 같은 기울기 · 색.
@@ -297,7 +303,9 @@
     function wall(q, t) {
       const hot = hotAt(t.i), oly = !hot && olyAt(t.i), im = img[hot ? "wallHot" : "wallOly"]; if (!(hot || oly) || !im) return; const t0 = (hot ? lit : litO)[t.i], u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 520), e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); if (u < 1) ask();
       const [A0, B0] = [-.465, .465].map((al) => pt(...at(t, al, DEEP / 2 - .02))).sort((a, b) => a[0] - b[0]), h = U * .48 * e, dx = B0[0] - A0[0], dy = B0[1] - A0[1], k = pre(hot ? "wallHot" : "wallOly", dx * 1.6), th = U * .045;
-      const face = (ox, oy, c) => { q.save(); q.transform(dx / 100, dy / 100, 0, h / 100, A0[0] + ox, A0[1] - h + oy); q.drawImage(c ? sil(k, c) : k, 0, 0, 100, 100); q.restore(); }; // 두께도 그림 윤곽(불꽃 · 성화가 솟은 윗선) 그대로
+      const face = (ox, oy, c) => { q.save(); q.transform(dx / 100, dy / 100, 0, h / 100, A0[0] + ox, A0[1] - h + oy); const m = c ? sil(k, c) : k; if (calm()) q.drawImage(m, 0, 0, 100, 100);
+        else for (let n = 0, N = 20, w = m.width / N; n < N; n++) { const v = hot ? 1 + .1 * Math.sin(amb / 210 + n * .75 + t.i) + .07 * Math.sin(amb / 133 - n * 1.3) : 1 + .035 * Math.sin(amb / 260 + n * .5); q.drawImage(m, n * w, 0, w, m.height, n * 100 / N, 100 - 100 * v, 100 / N + .6, 100 * v); } // 불꽃이 너울거림: 세로로 잘라 바닥은 두고 키만 물결치게
+        q.restore(); }; // 두께도 그림 윤곽(불꽃 · 성화가 솟은 윗선) 그대로
       const bx = dy < 0 ? -th : th; for (let n = 3; n > 0; n--) face(bx * n / 3, -th * .6 * n / 3, hot ? "#5a1408" : "#b98524"); face(0, 0);
     }
     function olyFront(q, now) {
