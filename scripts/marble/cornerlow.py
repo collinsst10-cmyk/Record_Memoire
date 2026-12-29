@@ -7,7 +7,7 @@ from PIL import Image, ImageEnhance
 from scipy import ndimage as nd
 R = Path(__file__).resolve().parents[2] / "assets/marble"; HALF, TOP, BOT = 217, 340, 557          # scene.js 의 PLOT 과 같은 윗면
 FACE = {"start": (22, 312, 1258, 985), "resort": (78, 312, 1202, 945)}                             # 받은 그림에서 윗면의 네 꼭짓점(둥근 모서리를 편 자리)
-SIGN = {"start": ((323, 224), (320, 488), .72), "resort": ((206, 257), (206, 300), .9)}             # 글자: 지금 가운데 → 옮길 가운데, 배율
+SIGN = {"start": ((323, 224), (320, 486), .92), "resort": ((206, 257), (206, 297), 1)}             # 글자: 지금 가운데 → 옮길 가운데, 배율
 k = sys.argv[1]; im = Image.open(sys.argv[2]).convert("RGBA"); z = im.width / 1280; l, t, r, b = [v * z for v in (map(float, sys.argv[3:7]) if len(sys.argv) > 6 else FACE[k])]
 a = np.asarray(im).copy(); lab, _ = nd.label(a[..., 3] > 60); s = np.bincount(lab.ravel()); s[0] = 0; keep = nd.binary_dilation(lab == s.argmax(), iterations=2); a[..., 3] = np.where(keep, a[..., 3], 0)  # 배경에 흩어진 점을 지움
 sx, sy = HALF * 2 / (r - l), (BOT - TOP) / (b - t); im = Image.fromarray(a).convert("RGBa").resize((round(im.width * sx), round(im.height * sy)), Image.LANCZOS).convert("RGBA")
