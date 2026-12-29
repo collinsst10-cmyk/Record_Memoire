@@ -80,13 +80,18 @@
       },
       // 빠른 신호: 팀만 읽는 자리(marble/team/{방}/{b|r}/sig/{사람})에 마지막 신호 하나. 서버 함수를 부르지 않음
       signal: (id) => (team ? F.db.ref(`marble/team/${code}/${team}/sig/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }) : Promise.resolve()),
+      // 말풍선: 방에 있는 사람 모두(marble/talk/{방}/{사람}에 마지막 하나). 1:1 · 손님도 씀
+      talk: (id) => F.db.ref(`marble/talk/${code}/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }),
       async leave() { X.close(); localStorage.removeItem(ROOM); try { await F.ask({ op: "leave", code }); } catch (e) {} },
-      close() { dead = true; K.use(null); document.removeEventListener("visibilitychange", seen); clearTimeout(tm); hear(null); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
+      close() { dead = true; K.use(null); document.removeEventListener("visibilitychange", seen); clearTimeout(tm); hear(null); talk.off(); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
     };
-    let team = null, sig = null; const since = F.now();
+    let team = null, sig = null; const since = F.now(), talk = F.db.ref("marble/talk/" + code);
+    // 방금 온 것만 자리 번호로 넘김(다시 들어왔을 때 지난 것이 뜨지 않게)
+    const fresh = (f) => (v) => { const x = v.val(), k = room ? room.seats.findIndex((a) => a && a.uid === v.key) : -1; if (x && x.at > since - 3000 && F.now() - x.at < 8000 && k >= 0 && f) f(k, x.k); };
+    ["child_added", "child_changed"].forEach((t) => talk.on(t, fresh((k, id) => { if (k !== X.mine && o.onTalk) o.onTalk(k, id); }), () => {})); // 내 것은 누른 순간 이미 보임
     function hear(t) { // 팀전이 시작되면 우리 팀 신호를 듣고, 끝나면 그만
       if (t === team) return; if (sig) sig.off(); team = t; sig = t && F.db.ref(`marble/team/${code}/${t}/sig`); if (!sig) return;
-      const got = (v) => { const x = v.val(), k = room.seats.findIndex((a) => a && a.uid === v.key); if (x && x.at > since - 3000 && F.now() - x.at < 8000 && k >= 0 && o.onSignal) o.onSignal(k, x.k); }; sig.on("child_added", got, () => {}); sig.on("child_changed", got, () => {});
+      const got = fresh(o.onSignal); sig.on("child_added", got, () => {}); sig.on("child_changed", got, () => {});
     }
     // 고르는 시간이 지나면 화면마다 조금씩 다른 때에 한 번만 알림(판정은 서버 시계)
     function clock() { clearTimeout(tm); const g = room && room.game; if (!g || room.status !== "play" || !g.due) return; const lag = X.mine === G.actor(g) ? 300 : 1500 + Math.max(0, X.mine) * 1200; tm = setTimeout(() => { const v = room.game; if (!dead && v && v.rev === g.rev) X.ask({ op: "act", m: { k: "timeout" }, rev: g.rev }).catch(() => {}).finally(() => { if (!dead && room.game && room.game.rev === g.rev) tm = setTimeout(clock, 4000); }); }, Math.max(0, g.due - F.now()) + lag); }
