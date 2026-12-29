@@ -32,6 +32,11 @@
     const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return; el.querySelectorAll(".stamp").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `stamp is-${o.tone || "gold"}`; e.innerHTML = `${art(o.icon)}<b>${t}</b>`; el.append(e); setTimeout(() => e.remove(), 1700);
     if (!still.matches) el.animate([{ translate: "0 0" }, { translate: "0 3px", offset: .3 }, { translate: "0 -1px", offset: .6 }, { translate: "0 0" }], { duration: 260, delay: 130 });
   }
+  // 배수 통행료: 그 칸 위에 「2배 · 3배 · 4배」가 크게 쿵(사용자 제작 그림, scripts/marble/multart.py). kind 0 핫플레이스 · 1 올림픽 · 2 그 밖
+  function mult(x, y, k, kind, u) {
+    if (k < 2 || k > 4 || k % 1) return; const w = Math.max(120, u * 3.1), h = w * 100 / 132, e = D.createElement("div"); e.className = "mlt"; e.setAttribute("role", "img"); e.setAttribute("aria-label", `통행료 ${k}배`);
+    e.style.cssText = `width:${w}px;left:${Math.max(w / 2 + 8, Math.min(innerWidth - w / 2 - 8, x))}px;top:${Math.max(h / 2 + 8, y - u * 2.1)}px;background-position:${(k - 2) * 50}% ${kind * 50}%;animation-duration:${1500 / X.rate()}ms`; D.body.append(e); setTimeout(() => e.remove(), 1500 / X.rate());
+  }
   // 돈(원화 뭉치): 화면 자리에서 화면 자리로. 가운데에서 바깥쪽으로 휜 길
   function coins(x0, y0, x1, y1, n = 9, ms = CM.tempo.coins) {
     if (D.hidden || still.matches) return wait(80); n = Math.max(3, Math.round(n * .6)); const css = getComputedStyle(D.documentElement), cx = parseFloat(css.getPropertyValue("--mx")) || innerWidth / 2, cy = parseFloat(css.getPropertyValue("--my")) || innerHeight / 2, u = parseFloat(css.getPropertyValue("--u")) || 40;
@@ -44,5 +49,5 @@
     }
     setTimeout(() => box.remove(), T + n * 60 + 700); return wait(T);
   }
-  CM.pop = Object.assign(X, { shout, stamp, coins, ICON });
+  CM.pop = Object.assign(X, { mult, shout, stamp, coins, ICON });
 })(globalThis);
