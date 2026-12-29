@@ -1,6 +1,6 @@
 /**
  * CREW MARBLE — 말풍선: 내 현황판의 얼굴을 누르면 짧은 말이 뜨고, 하나를 누르면 얼굴 옆에 말풍선으로 모두에게 보임
- *   (사용자 2026-12-29 「음성대화를 못하는경우에도 간단한 의사소통은 할 수 있게. 캐릭터 얼굴 누르면 여러가지 뜨고」 「이모티콘은 빼고. 일반, 놀리기, 응원하기」 — 이모티콘을 다시 넣지 말 것)
+ *   (사용자 2026-12-29 「음성대화를 못하는경우에도 간단한 의사소통은 할 수 있게. 캐릭터 얼굴 누르면 여러가지 뜨고」 「이모티콘은 빼고. 일반, 놀리기, 응원하기」 「이 게임에서 느끼는 감정들을 표현할 수 있어야」 「속상함」 「대박 나면 기분좋은것도」 — 이모티콘을 다시 넣지 말 것)
  *  at     현황판을 고칠 때마다 app.js 가 부름: 내 얼굴에 누르는 자리(.tk)를 얹음. 없는 자리(-1)면 떼어 냄
  *  toggle 고르는 판 열고 닫기   show 말풍선 띄우기(모르는 이름이면 아무 일도 없음)
  * 보내는 것은 net.js 의 talk — 게임 상태 · 판정 서버를 거치지 않고, 저장하지 않음(사람마다 마지막 하나만). 팀에게만 보내는 빠른 신호는 team-ui.js 그대로
@@ -9,9 +9,13 @@
 (function (root) {
   const CM = root.CM, D = document, GAP = 1800; // 이어 보내기까지 쉬는 시간(규칙은 1.5초)
   const SETS = {
-    plain: ["일반", { hi: "안녕!", thanks: "고마워", sorry: "미안해", good: "좋은데?", close: "아깝다!", wait: "잠깐만!", yours: "네 차례야", again: "한 판 더?" }],
-    tease: ["놀리기", { welcome: "어서 와~", back: "또 왔어?", mine: "거기 내 땅인데", toll: "통행료 고마워", wallet: "지갑 괜찮아?", really: "그걸 산다고?", nervous: "긴장했어?", dice: "주사위 탓이지?" }],
-    cheer: ["응원하기", { cando: "할 수 있어!", notyet: "아직 몰라", turnit: "역전 가자!", next: "다음엔 될 거야", doing: "잘하고 있어", nice: "멋진 수였어", lucky: "운이 따르네", hold: "조금만 버텨!" }],
+    plain: ["일반", { hi: "안녕!", thanks: "고마워", sorry: "미안해", okay: "좋아!", nope: "싫어!", good: "좋은데?", close: "아깝다!", wait: "잠깐만!", slowly: "천천히 해", yours: "네 차례야", soon: "금방 올게", again: "한 판 더?" }],
+    joy: ["기쁨", { jackpot: "대박 났다!", yay: "신난다!", feelgood: "기분 최고!", rich: "나 부자다!", mycity: "드디어 내 땅!", asplan: "계획대로야", works: "이게 되네?", luckyme: "오늘 운 좋네", saved: "살았다!", comeback: "역전이다!", dance: "춤추고 싶어", bestday: "최고의 날!" }],
+    sad: ["속상함", { upset: "속상해", cry: "울고 싶다", whyme: "왜 나만?", doomed: "망했다", broke: "돈이 없어", mymoney: "내 돈 어디 갔어", lostcity: "내 땅 돌려줘", unfair: "너무해!", regret: "그때 살걸", mercy: "한 번만 봐줘", comfort: "위로해 줘", hatedice: "주사위 미워" }],
+    wow: ["놀람", { gasp: "헉!", wow: "우와!", noway: "말도 안 돼", forreal: "진짜야?", howmuch: "얼마라고?", double: "또 더블이야?", onehit: "한 방이네", chills: "소름이야", eyes: "내 눈을 의심해", sudden: "갑자기?", twist: "이런 반전이!", respect: "인정!" }],
+    tense: ["긴장", { shaking: "떨린다", please: "제발!", notthere: "거기만은 안 돼", scared: "무서워", heart: "심장 터지겠다", help: "살려 줘~", danger: "나 위험해", cantlook: "못 보겠어", onemore: "한 칸만 더!", thinking: "고민되네", careful: "조심해야지", focus: "집중하자" }],
+    tease: ["놀리기", { welcome: "어서 와~", back: "또 왔어?", mine: "거기 내 땅인데", toll: "통행료 고마워", wallet: "지갑 괜찮아?", really: "그걸 산다고?", nervous: "긴장했어?", dice: "주사위 탓이지?", ahead: "내가 앞서는데?", pricey: "여기 좀 비싸", plan: "속셈 다 보여", caught: "딱 걸렸네" }],
+    cheer: ["응원하기", { cando: "할 수 있어!", notyet: "아직 몰라", turnit: "역전 가자!", next: "다음엔 될 거야", doing: "잘하고 있어", nice: "멋진 수였어", congrats: "축하해!", hold: "조금만 버텨!", almost: "거의 다 왔어", calm: "침착하게!", lucky: "운이 따르네", believe: "너라면 되지" }],
   };
   const WORDS = Object.assign({}, ...Object.values(SETS).map((x) => x[1])), kindOf = (id) => Object.keys(SETS).find((k) => id in SETS[k][1]);
   // 말할 때 얼굴도 함께 움직임
@@ -19,6 +23,10 @@
     plain: [{ translate: "0 0" }, { translate: "0 -6%" }, { translate: "0 0" }],
     tease: [{ rotate: "0deg" }, { rotate: "-6deg" }, { rotate: "6deg" }, { rotate: "-4deg" }, { rotate: "0deg" }],
     cheer: [{ translate: "0 0" }, { translate: "0 -9%" }, { translate: "0 0" }, { translate: "0 -6%" }, { translate: "0 0" }],
+    joy: [{ translate: "0 0" }, { translate: "0 -12%", rotate: "-5deg" }, { translate: "0 0" }, { translate: "0 -12%", rotate: "5deg" }, { translate: "0 0" }],
+    sad: [{ translate: "0 0", rotate: "0deg" }, { translate: "0 7%", rotate: "-5deg", offset: .35 }, { translate: "0 7%", rotate: "-5deg", offset: .7 }, { translate: "0 0", rotate: "0deg" }],
+    wow: [{ scale: 1 }, { scale: 1.14 }, { scale: 1.08 }, { scale: 1 }],
+    tense: [{ translate: "0 0" }, { translate: "-3% 0" }, { translate: "3% 0" }, { translate: "-3% 0" }, { translate: "3% 0" }, { translate: "-2% 0" }, { translate: "0 0" }],
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const MARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7.5L6.5 21.5V17H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><circle cx="7.5" cy="10.5" r="1.5"/><circle cx="12" cy="10.5" r="1.5"/><circle cx="16.5" cy="10.5" r="1.5"/></svg>`;
