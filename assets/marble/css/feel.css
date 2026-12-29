@@ -39,12 +39,6 @@
 #bar:not([hidden]) { animation: rise .3s both; }
 @media (prefers-reduced-motion: reduce) { .rip, .bt--go::after { display: none; } }
 
-/* 5) 승리 직전(js/alert.js): 그 사람 현황판에 붙는 작은 이름표(승리 종류만). 크게 키우거나 판을 덮지 말 것(사용자 2026-12-26) */
-.hp__v { --a: #d93a2a; --b: #9c1c15; position: absolute; z-index: 3; display: flex; align-items: center; gap: .35em; height: 1.75em; padding: 0 .65em 0 .5em; border-radius: .4em; font-size: .9em; white-space: nowrap; color: #fff; background: linear-gradient(var(--a), var(--b)); box-shadow: 0 0 0 1px var(--gd-1, #ffe08a), var(--sh-1); }
-.is-l .hp__v { left: 5.6em; } .is-r .hp__v { right: 5.6em; } .hp--tl .hp__v, .hp--tr .hp__v { top: calc(100% + .4em); } .hp--bl .hp__v, .hp--br .hp__v { bottom: calc(5.2em / .9 + .45em); } .hp--bl:has(.hp__g:not([hidden])) .hp__v, .hp--br:has(.hp__g:not([hidden])) .hp__v { bottom: calc(5.6em / .9 + .45em); }
-.hp__v svg { width: 1.15em; height: 1.15em; fill: var(--gd-1, #ffe08a); } .hp__v b { font-weight: 600; } .is-mynear .hp__v { --a: #ffd45c; --b: #eda726; color: #3d2a00; } .is-mynear .hp__v svg { fill: #7a4a00; }
-.hp--tl.is-near .hp__s, .hp--tr.is-near .hp__s { top: calc(100% + 2.4em); } .hp--bl.is-near .hp__s, .hp--br.is-near .hp__s { bottom: calc(5.2em + 2.4em); } .hp--bl.is-near:has(.hp__g:not([hidden])) .hp__s, .hp--br.is-near:has(.hp__g:not([hidden])) .hp__s { bottom: calc(5.6em + 2.4em); }
-.hp__v.is-new { animation: nearin .9s ease-out both; } @keyframes nearin { 0% { opacity: 0; transform: translateY(-.5em); } 30% { opacity: 1; transform: none; } 55% { filter: brightness(1.5); } 100% { filter: none; } }
 /* 경기 결과 보탬(js/result.js): 라운드 · 지역 수 · 랜드마크 수 */
 .end__r .end__n { margin-left: auto; display: flex; gap: .4em; text-decoration: none; font-size: .74em; font-weight: 600; color: #5b6b85; white-space: nowrap; } .end__r .end__n + span { margin-left: .9em; min-width: 5.2em; text-align: right; }
 .end__n span { margin: 0; padding: .15em .6em; border-radius: 99px; background: #eef2f8; } .end__n b { color: var(--navy); } .end__n .is-lm { background: #fff1c4; color: #8a5a06; }
