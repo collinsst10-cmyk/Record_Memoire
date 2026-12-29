@@ -76,6 +76,7 @@
       q.drawImage(src, 0, 0, px, px); return (small[key] = c);
     }
     function shade(k, size) { const key = "s" + k + "@" + Math.round(size * dpr); if (small[key]) return small[key]; const s = pre(k, size); if (!s) return null; const c = document.createElement("canvas"); c.width = s.width; c.height = s.height; const q = c.getContext("2d"); q.drawImage(s, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = "#1b2b4a"; q.fillRect(0, 0, c.width, c.height); return (small[key] = c); }
+    function sil(im, c) { const m = im.sil || (im.sil = {}); if (m[c]) return m[c]; const o = document.createElement("canvas"); o.width = im.width; o.height = im.height; const q = o.getContext("2d"); q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, o.width, o.height); return (m[c] = o); } // 그림 윤곽을 한 색으로
     let dark = 0; // 정전된 칸: 그림 모양 그대로 어둡게(js/chance-show.js 의 dark)
     // 바닥 (x, y) 에 그림 세우기. span = 그림 한 변이 몇 칸
     function stand(q, k, x, y, span, o = {}) {
@@ -284,7 +285,7 @@
     function wall(q, t) {
       const hot = hotAt(t.i), oly = !hot && olyAt(t.i), im = img[hot ? "wallHot" : "wallOly"]; if (!(hot || oly) || !im) return; const t0 = (hot ? lit : litO)[t.i], u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 520), e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); if (u < 1) ask();
       const [A0, B0] = [-.465, .465].map((al) => pt(...at(t, al, DEEP / 2 - .02))).sort((a, b) => a[0] - b[0]), h = U * .38 * e, dx = B0[0] - A0[0], dy = B0[1] - A0[1], k = pre(hot ? "wallHot" : "wallOly", dx * 1.6), th = U * .07;
-      const face = (ox, oy, c) => { q.save(); q.transform(dx / 100, dy / 100, 0, h / 100, A0[0] + ox, A0[1] - h + oy); if (c) { q.fillStyle = c; q.beginPath(); q.roundRect(0, 0, 100, 100, [{ x: 5, y: 10 }, { x: 5, y: 10 }, 0, 0]); q.fill(); } else q.drawImage(k, 0, 0, 100, 100); q.restore(); };
+      const face = (ox, oy, c) => { q.save(); q.transform(dx / 100, dy / 100, 0, h / 100, A0[0] + ox, A0[1] - h + oy); q.drawImage(c ? sil(k, c) : k, 0, 0, 100, 100); q.restore(); }; // 두께도 그림 윤곽(불꽃 · 성화가 솟은 윗선) 그대로
       const bx = dy < 0 ? -th : th; for (let n = 3; n > 0; n--) face(bx * n / 3, -th * .6 * n / 3, n === 3 ? "#ffe9ae" : "#8a6420"); face(0, 0);
     }
     function olyFront(q, now) {
