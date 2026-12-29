@@ -31,7 +31,7 @@
     async function prepare(step) {
       const list = { center: "board/center-deep.webp?v=1" }; Object.keys(P.PLACES).forEach((id) => { list["m:" + id] = A.mini(id).src; }); ["start", "resort", "olympics", "airport"].forEach((id) => { list["m:" + id] = `board/corner-${id}.webp?v=17`; }); // 모서리 이름은 그림 속 간판(scripts/marble/cornerlow.py)
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
-      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=2", wallOly: "board/wall-oly.webp?v=2", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
+      Object.assign(list, { board: A.board.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
       await Promise.all(ks.map(async (k) => { img[k] = await load(list[k]); step && step(++n / ks.length); }));
       ["spin", "dice", "aurora"].forEach((k) => { const m = img[k]; if (!m || !m.naturalWidth) return; const c = document.createElement("canvas"); c.width = m.naturalWidth; c.height = m.naturalHeight; c.getContext("2d").drawImage(m, 0, 0); img[k] = c; }); // 여러 장을 모은 그림은 캔버스로 바꿔 둠(매 장면 다시 풀지 않게)
@@ -281,12 +281,12 @@
     // 올림픽 개최지 = 파랑 · 금빛 테두리 + 뒤쪽 벽(wall) + 이따금 터지는 작은 폭죽(olyFront). 코드로 그린 만국기 · 물결 띠 · 칸보다 큰 장식으로 되돌리지 말 것. 오륜 마크는 상표라 쓰지 않음
     let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
     const olyOn = (t) => (litO[t.i] == null || calm() ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 900));
-    /* 특별한 칸 뒤의 낮은 벽(사용자 2026-12-29 「이렇게 뒤에 벽 같은거 생기는것도 좋은 방법이네」): 핫플레이스 = 주황, 올림픽 = 파랑. 칸 뒤쪽 변에 칸 너비로 서서 옆 칸을 가리지 않음. 켜질 때 바닥에서 솟음 */
+    /* 특별한 칸 뒤의 낮은 벽(사용자 2026-12-29 「이렇게 뒤에 벽 같은거 생기는것도 좋은 방법이네」): 핫플레이스 = 불꽃, 올림픽 = 성화 · 불꽃놀이(사용자가 만든 그림, scripts/marble/wallart.py). 칸 뒤쪽 변에 칸 너비로 서서 옆 칸을 가리지 않음. .48 은 솟은 장식 끝까지의 높이(몸통 약 .33 — 사용자 「높이를 좀 낮추자」, 더 높이지 말 것). 켜질 때 바닥에서 솟음 */
     function wall(q, t) {
       const hot = hotAt(t.i), oly = !hot && olyAt(t.i), im = img[hot ? "wallHot" : "wallOly"]; if (!(hot || oly) || !im) return; const t0 = (hot ? lit : litO)[t.i], u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 520), e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2); if (u < 1) ask();
-      const [A0, B0] = [-.465, .465].map((al) => pt(...at(t, al, DEEP / 2 - .02))).sort((a, b) => a[0] - b[0]), h = U * .38 * e, dx = B0[0] - A0[0], dy = B0[1] - A0[1], k = pre(hot ? "wallHot" : "wallOly", dx * 1.6), th = U * .07;
+      const [A0, B0] = [-.465, .465].map((al) => pt(...at(t, al, DEEP / 2 - .02))).sort((a, b) => a[0] - b[0]), h = U * .48 * e, dx = B0[0] - A0[0], dy = B0[1] - A0[1], k = pre(hot ? "wallHot" : "wallOly", dx * 1.6), th = U * .045;
       const face = (ox, oy, c) => { q.save(); q.transform(dx / 100, dy / 100, 0, h / 100, A0[0] + ox, A0[1] - h + oy); q.drawImage(c ? sil(k, c) : k, 0, 0, 100, 100); q.restore(); }; // 두께도 그림 윤곽(불꽃 · 성화가 솟은 윗선) 그대로
-      const bx = dy < 0 ? -th : th; for (let n = 3; n > 0; n--) face(bx * n / 3, -th * .6 * n / 3, n === 3 ? "#ffe9ae" : "#8a6420"); face(0, 0);
+      const bx = dy < 0 ? -th : th; for (let n = 3; n > 0; n--) face(bx * n / 3, -th * .6 * n / 3, hot ? "#5a1408" : "#b98524"); face(0, 0);
     }
     function olyFront(q, now) {
       if (calm() || !FX || !FX.has("light")) return; T.forEach((t) => { if (!olyAt(t.i) || olyOn(t) < 1) return; const [x, y] = pt(...t.c);
