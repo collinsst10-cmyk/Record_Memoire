@@ -1,27 +1,16 @@
-# 특별한 칸 뒤에 서는 낮은 벽의 그림(핫플레이스 · 올림픽): 사용자가 만든 그림들을 한 판에 앉힘
-#   python scripts/marble/wallart.py <원본 폴더>  →  assets/marble/board/wall-hot.webp · wall-oly.webp
+# 특별한 칸 뒤에 서는 낮은 벽(핫플레이스 · 올림픽): 사용자가 만든 그림 두 장(투명 배경, 윗선에 불꽃 · 성화가 솟음)
+#   python scripts/marble/wallart.py <wall-hot-v1.png> <wall-oly-v1.png>  →  assets/marble/board/wall-hot.webp · wall-oly.webp
+# 그림은 가로로 길고 칸은 짧음 → 늘리지 않고 건물에 가리는 가운데(CUT)만 줄여 양쪽 장식을 그대로 살림
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
-R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/marble/'); O = sys.argv[1]; W, H, F = 640, 268, 16
-
-
-def panel(name, bg, art, size, at, frame):
-    im = bg.crop((0, int(bg.height * .3), bg.width, int(bg.height * .3 + bg.width * H / W))).resize((W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5)).convert('RGBA'); a = art.copy(); a.thumbnail(size, Image.LANCZOS)
-    for cx in at:  # 가운데는 건물에 가리므로 양쪽에 하나씩
-        x, y = cx - a.width // 2, H // 2 - a.height // 2; glow = Image.new('RGBA', (W, H)); glow.paste((6, 14, 40, 235), (x, y), a); im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(7))); im.alpha_composite(a, (x, y))
-    d = ImageDraw.Draw(im)
-    for k in range(F): c = [int(p + (q - p) * abs(k / (F - 1) * 2 - .7) / 1.3) for p, q in zip(*frame)]; d.rectangle((k, k, W - 1 - k, H - 1 - k), outline=tuple(c) + (255,))
-    m = Image.new('L', (W * 2, H * 2)); ImageDraw.Draw(m).rounded_rectangle((0, 0, W * 2 - 1, H * 2 + 60), 50, fill=255); im.putalpha(m.resize((W, H), Image.LANCZOS)); im.save(R + f'board/wall-{name}.webp', quality=88, method=6); print(name, os.path.getsize(R + f'board/wall-{name}.webp'))
-
-
-def tint(im, a, b, k):  # 밝기에 맞춰 두 색 사이로 물들임
-    f = np.asarray(im.convert('RGB')).astype(float); l = (f.max(2) / 255)[..., None]; t = np.array(a) * (1 - l) + np.array(b) * l; return Image.fromarray(np.clip(f * (1 - k) + t * k, 0, 255).astype('uint8'))
-
-
-oly = Image.open(R + 'board/stage-oly.webp').convert('RGB').crop((860, 0, 1300, 440)); hot = Image.open(R + 'board/stage-hot.webp').convert('RGB').crop((760, 0, 1500, 740))
-src = Image.open(O + '/olympic-arch-v1.png').convert('RGB').resize((1280, 1280)); f = np.asarray(src).astype(float)
-al = np.clip((1 - np.clip((np.minimum(f[..., 0], f[..., 2]) - f[..., 1]) / 255, 0, 1) - .2) / .6, 0, 1); f[..., 0] = np.where(al < .98, np.minimum(f[..., 0], f[..., 1] * 1.5), f[..., 0]); f[..., 2] = np.where(al < .98, np.minimum(f[..., 2], f[..., 1]), f[..., 2])
-wreath = Image.fromarray(np.dstack([f, al * 255]).astype('uint8'), 'RGBA').crop((730, 95, 1190, 595))
-panel('oly', tint(oly, (20, 74, 190), (170, 220, 255), .8), wreath, (230, 220), (145, 495), ((120, 84, 24), (255, 226, 140)))
-panel('hot', tint(hot, (214, 60, 10), (255, 214, 90), .85), Image.open(R + 'effects/hot-emblem.webp').convert('RGBA'), (230, 220), (145, 495), ((120, 84, 24), (255, 226, 140)))
+from PIL import Image, ImageEnhance
+from scipy import ndimage as nd
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/marble/board/'); W, H = 640, 290
+LIFT = {"hot": (1.12, 1.12), "oly": (1.3, 1.5)}  # 작게 줄면 어두워져 진하게 · 밝게
+CUT = {'hot': (.375, .625, .0), 'oly': (.375, .625, .0)}  # 가운데 구간(왼쪽 끝, 오른쪽 끝)과 줄인 뒤의 너비(벽 전체에 대한 비율, 0 = 잘라 이음)
+for name, p in zip(('hot', 'oly'), sys.argv[1:3]):
+    a = np.asarray(Image.open(p).convert('RGBA')).copy(); lab, _ = nd.label(a[..., 3] > 50); s = np.bincount(lab.ravel()); s[0] = 0; keep = nd.binary_dilation(lab == s.argmax(), iterations=10); a[..., 3] = np.where(keep, a[..., 3], 0)  # 배경의 옅은 얼룩을 지움
+    ys, xs = np.where(a[..., 3] > 120); im = Image.fromarray(a).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)); w, h = im.size
+    l, r, m = [round(w * v) for v in CUT[name]]; o = Image.new('RGBA', (l + m + w - r, h)); o.paste(im.crop((0, 0, l, h)), (0, 0)); m and o.paste(im.crop((l, 0, r, h)).resize((m, h), Image.LANCZOS), (l, 0)); o.paste(im.crop((r, 0, w, h)), (l + m, 0))
+    print(name, im.size, o.size, round(o.width / o.height, 2)); o = o.convert('RGBa').resize((W, H), Image.LANCZOS).convert('RGBA'); al = o.getchannel('A'); o = ImageEnhance.Brightness(ImageEnhance.Color(o.convert('RGB')).enhance(LIFT[name][0])).enhance(LIFT[name][1]); o.putalpha(al)
+    o.save(R + f'wall-{name}.webp', quality=90, method=6); print(os.path.getsize(R + f'wall-{name}.webp'))
