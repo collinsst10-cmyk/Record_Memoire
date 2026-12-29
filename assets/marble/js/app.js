@@ -128,7 +128,7 @@
       const [x, y] = scene.tokenXY(e.p), big = e.amt >= 3000, n = big ? 46 : Math.min(26, 7 + Math.round(e.amt / 55)); snd("coin", .45);
       if (!short()) { const word = big && shout("잭팟!", { sub: M(e.amt), ms: TP.chance.jackpot }); if (big) snd("firework", .5); await scene.card.rain(big ? scene.center() : [x, y + scene.unit() * .5], n, big ? 13 : e.amt >= 1000 ? 4.4 : 2.6, big ? TP.chance.jackpot : TP.chance.rain); await word; }
       await scene.coins(...(big ? scene.center() : [x, y]), ...plateXY(e.p), big ? 22 : 8); cash(e.p, e.amt); },
-    async chance(e) { const c = CM.chance.get(e.id); snd("card", .6); await scene.drawCard(); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); await Promise.race([sleep(1500), Promise.all([...b.querySelectorAll("img")].map((im) => im.decode().catch(() => {})))]); /* 그림을 받은 뒤 뒤집기(늦으면 그냥 뒤집음) */ b.classList.add("is-flip"); snd("flip", .7); setTimeout(() => snd(c.kind === "fee" || c.kind === "attack" ? "bad" : "good", .4), 350); await Promise.race([sleep(TP.read), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
+    async chance(e) { const c = CM.chance.get(e.id); snd("card", .6); await scene.drawCard(); open(C.chance(c), "is-card"); await sleep(420); const b = $(".ch", layer); await Promise.race([sleep(1500), Promise.all([...b.querySelectorAll("img")].map((im) => im.decode().catch(() => {})))]); /* 그림을 받은 뒤 뒤집기(늦으면 그냥 뒤집음) */ if (c.grade === "gold" && !short()) await golden(b); b.classList.add("is-flip"); snd("flip", .7); const ill = c.kind === "fee" || c.kind === "attack"; if (ill || c.grade !== "gold" || short()) setTimeout(() => snd(ill ? "bad" : "good", .4), 350); /* 황금찬스의 금빛 소리는 golden 에서 이미 남 */ await Promise.race([sleep(TP.read), new Promise((k) => layer.addEventListener("click", k, { once: true }))]); shut(); note(e.p, `찬스 · ${esc(c.title)}`); await sleep(120); },
     async hold(e) { const to = plateXY(e.p); if (!short()) { snd("card", .5); await CM.chanceShow.fly(C.front(e.id, "cf--s"), [innerWidth / 2, innerHeight / 2], to); } D.players[e.p].card = e.id; drawPlates(); HUD.card(e.p); snd("good", .4); note(e.p, `방어카드 보관 · ${esc(cardName(e.id))}`); stamp(e.p, "카드 획득!", cardPic(e.id), "blue"); await sleep(600); },
     async kept(e) { note(e.p, `${esc(cardName(e.out))} 버림`); await sleep(200); },
     async aim(e) { aimed = e.tiles; scene.glow(e.tiles); note(e.p, `${esc(cardName(e.id))} → ${e.tiles.map(pname).join(", ")}`); await sleep(650); },
@@ -234,6 +234,12 @@
   let eye = null, aimed = []; const blinkEye = () => { if (eye) eye(); eye = null; };
   function closer(list) {
     if (short() || !list.length) return null; const u = scene.unit(), P0 = list.map((i) => scene.tileXY(i)), m = (k) => P0.reduce((a, p) => a + p[k], 0) / P0.length, far = Math.max(...P0.map((p) => Math.hypot(p[0] - m(0), p[1] - m(1)))), off = ST.look(m(0), m(1) - u * .5, { r: u * 2.9 + far, zoom: far > u ? 1.35 : 1.75, dark: .25 }); list.forEach((i) => scene.fade(i, .25)); return () => { off(); list.forEach((i) => scene.fade(i, 1)); };
+  }
+  /* 황금찬스(사용자 「황금찬스 나올때는 황금찬스라는 이펙트가 있어야되는거 아니가」 2026-12-29): 덮인 금빛 카드가 달아오르며 떨림 → 「황금찬스!」 글자가 쿵 · 금가루 → 뒤집기. 다시 빼지 말 것 */
+  let goldSeen = null;
+  async function golden(card) {
+    const g = TP.golden, k = goldSeen === D.id ? g.again : 1; goldSeen = D.id; card.style.setProperty("--ms", g.charge * k / rate() + "ms"); card.classList.add("is-charge"); snd("rise", .55); await sleep(g.charge * k); if (!card.isConnected) return;
+    card.classList.add("is-lit"); snd("gold", .7); snd("slam", .35); ST.shake(5); await shout("황금찬스!", { cls: "is-golden", fx: '<i class="gz gz--r"></i><i class="gz gz--d"></i><i class="gz gz--f"></i>', ms: g.word * k });
   }
   const cutSeen = {}, cutMs = (k) => { const key = D.id + k, again = cutSeen[k] === key; cutSeen[k] = key; return TP.cut[k] * (again ? TP.cut.again : 1) * cutK(); }; // 짧은 컷신: 한 경기에서 두 번째부터는 짧게
   const cutK = () => (pref.cine === "short" ? .6 : 1) / pref.speed / (D.players[D.turn].kind === "com" ? TP.com : 1); // 큰 장면의 길이 배율

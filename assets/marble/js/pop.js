@@ -3,6 +3,7 @@
  *   shout  크게: 판 가운데 바다 위에 큰 글자가 쿵(내 차례 · 더블 · 환급 …). 칸을 덮지 않음
  *   stamp  중간: 그 사람 현황판에 찍히는 도장(휴식 · 방어 · 돈 부족 …). 넷이 함께 떠도 자리가 겹치지 않음
  *   coins  금화가 실제로 돈이 가는 곳까지 날아감. 판 가운데를 지나지 않게 휘어서
+ * shout 의 cls = 모양을 바꾸는 이름, fx = 글자와 함께 넣을 장식(황금찬스)
  * 규칙 · 상태는 모름. 부르는 것은 app.js, 모양은 css/pop.css. 말은 여덟 글자 안쪽으로
  */
 (function (root) {
@@ -25,8 +26,8 @@
   // 글자 하나 + 짧은 설명 한 줄만(둥근 아이콘 · 빛살을 다시 넣지 말 것 — 사용자 2026-12-26 「조잡해」). 색은 모두 금색.
   // { word: 낱말 그림(assets.js 의 WORDS)이 위, 글은 그 아래, sub, small: 자주 뜨는 말은 작게, ms }. 진행을 ms 만큼 기다림
   async function shout(t, o = {}) {
-    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout${t.length > 5 ? " is-long" : ""}${o.word ? " is-word" : ""}${o.small ? " is-small" : ""}`;
-    e.setAttribute("role", "status"); e.innerHTML = `${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : ""}${pic(t)}</div>`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
+    D.querySelectorAll(".shout").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `shout${t.length > 5 ? " is-long" : ""}${o.word ? " is-word" : ""}${o.small ? " is-small" : ""}${o.cls ? " " + o.cls : ""}`;
+    e.setAttribute("role", "status"); e.innerHTML = `${o.sub ? `<small>${o.sub}</small>` : ""}<div>${o.word ? CM.assets.word(o.word, "") : ""}${pic(t)}</div>${o.fx || ""}`; D.body.append(e); await wait((o.ms || 900) / X.rate()); e.classList.add("is-out"); setTimeout(() => e.remove(), 260);
   }
   function stamp(k, t, o = {}) {
     const el = D.querySelector(`#plates [data-k="${k}"]`); if (!el) return; el.querySelectorAll(".stamp").forEach((x) => x.remove()); const e = D.createElement("div"); e.className = `stamp is-${o.tone || "gold"}`; e.innerHTML = `${art(o.icon)}<b>${t}</b>`; el.append(e); setTimeout(() => e.remove(), 1700);
