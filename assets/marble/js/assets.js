@@ -64,6 +64,7 @@
     aurora: "effects/aurora.webp" + V, chanceTile: "board/tile-chance.webp" + V, macauTile: "board/tile-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tile-tax.webp" + V, tileRim: "board/tile-rim.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
+    base: { src: "board/base.webp?v=20261229-base", ppu: 89.25, origin: [1360, 733.1], half: 9.35, back: 1.5, low: .74 }, // 게임판 받침(사용자 제작). half 가운데에서 변까지 칸 수 · back 뒤쪽 두 변을 더 넓힌 칸 수(위쪽 두 자리의 돈 · 카드 자리) · low 판 옆면만큼 아래
     plane: "effects/plane.webp" + V, planeBack: "effects/plane-back.webp" + V, PLANE_AT: { plane: [.57, .55], "plane-back": [.57, .47] }, /* 동체 한가운데 */ dice: { src: "effects/dice.webp" + V, size: 256 }, diceFace: "effects/dice-face.webp" + V,
     // ASSET STUDIO 가 이 기기에 넣어 둔 파일 불러오기
     async local() {

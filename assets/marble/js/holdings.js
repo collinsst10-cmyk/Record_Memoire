@@ -33,7 +33,7 @@
     b.classList.add("is-out");
     if (!still.matches) {
       const r = card.getBoundingClientRect(), x = o.to[0] - r.left - r.width / 2, y = o.to[1] - r.top - r.height / 2;
-      await card.animate([{ transform: "rotate(-3deg)", opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(8deg) scale(.12)`, opacity: .5 }], { duration: 320 * k, easing: "cubic-bezier(.5, 0, .8, .5)", fill: "both" }).finished.catch(() => {});
+      await card.animate([{ transform: "rotate(-3deg)", opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(8deg) scale(${o.to[2] ? (o.to[2] * 1.1) / r.height : .12})`, opacity: o.to[2] ? .95 : .5 }], { duration: 320 * k, easing: "cubic-bezier(.5, 0, .8, .5)", fill: "both" }).finished.catch(() => {});
     }
     b.remove();
   }
