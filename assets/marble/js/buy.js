@@ -34,7 +34,7 @@
     const r = po.getBoundingClientRect(), f = document.createElement("div"); f.className = "card-fly"; f.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;font-size:${getComputedStyle(d).fontSize}`; f.append(po.cloneNode(true)); document.body.append(f);
     d.querySelectorAll("input").forEach((x) => x.toggleAttribute("checked", x.checked)); layer.append(""); layer.classList.add("is-flown"); await Promise.resolve(); o.shut(); // 빈 글자를 넣어 feel.js 가 「닫히는 모습」을 지금 모습으로 기억하게 함
     const x = o.to[0] - r.left - r.width / 2, y = o.to[1] - r.top - r.height / 2;
-    await Promise.race([f.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${x * .35}px, ${y * .2 - 20}px) rotate(5deg) scale(.6)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px, ${y}px) rotate(10deg) scale(.1)`, opacity: .4 }], { duration: 340 * o.k, easing: "cubic-bezier(.45, 0, .7, .6)", fill: "both" }).finished.catch(() => {}), wait(900)]);
+    await Promise.race([f.animate([{ transform: "none", opacity: 1 }, { transform: `translate(${x * .35}px, ${y * .2 - 20}px) rotate(5deg) scale(.6)`, opacity: 1, offset: .45 }, { transform: `translate(${x}px, ${y}px) rotate(10deg) scale(${o.to[2] ? (o.to[2] * 1.1) / r.height : .1})`, opacity: o.to[2] ? .95 : .4 }], { duration: 340 * o.k, easing: "cubic-bezier(.45, 0, .7, .6)", fill: "both" }).finished.catch(() => {}), wait(900)]);
     f.remove(); document.removeEventListener("pointerdown", k); return true;
   }
   CM.buy = { hold, drop, play, KINDS, get held() { return held; } };
