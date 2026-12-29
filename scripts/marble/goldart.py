@@ -41,3 +41,6 @@ glow = np.clip(line + nd.gaussian_filter(line, 9) * 1.5, 0, 1)[..., None]
 col = np.array([255, 178, 46]) * (1 - line[..., None]) + np.array([255, 246, 205]) * line[..., None]
 Image.fromarray(np.dstack([col, glow * 255]).astype("uint8"), "RGBA").save(out + "gold-glow.webp", quality=80, method=6)
 Image.open(f"{src}/gold-shards-v1.png").convert("RGBA").resize((960, 960), Image.LANCZOS).save(out + "gold-shards.webp", quality=88, method=6)
+# 카드를 치라는 표시: 동그라미 안의 TAP · 톡톡 치는 손(사용자 그림)
+for name, box, size in (("tap-ring-v1", (100, 100, 1180, 1180), 480), ("tap-hand-v1", (190, 150, 1200, 1160), 320)):
+    Image.open(f"{src}/{name}.png").convert("RGBA").crop(box).resize((size, size), Image.LANCZOS).save(out + name[:-3] + ".webp", quality=90, method=6)

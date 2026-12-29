@@ -11,7 +11,7 @@
   const CX = .5, CY = .735; let sheet = null; // 금이 시작되는 자리(카드 너비 = 1, 높이 = 1.5)
   const cells = (src, n, list, size) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(list.reduce((m, k) => { const c = D.createElement("canvas"), s = im.width / n; c.width = c.height = size; c.getContext("2d").drawImage(im, (k % n) * s, Math.floor(k / n) * s, s, s, 0, 0, size, size); m[k] = c; return m; }, {})); im.onerror = () => ok(null); im.src = src; });
   const pre = (src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); };
-  const load = () => sheet || (sheet = Promise.all([cells("effects/fx-light.webp?v=1", 3, [0, 1, 2, 7], 320), cells("effects/gold-shards.webp?v=1", 4, [...Array(16).keys()], 240), pre("effects/gold-crack.webp?v=1"), pre("effects/gold-glow.webp?v=1"), pre("effects/tap-hand.webp?v=1"), pre("effects/tap.webp?v=1")]));
+  const load = () => sheet || (sheet = Promise.all([cells("effects/fx-light.webp?v=1", 3, [0, 1, 2, 7], 320), cells("effects/gold-shards.webp?v=1", 4, [...Array(16).keys()], 240), pre("effects/gold-crack.webp?v=1"), pre("effects/gold-glow.webp?v=1"), pre("effects/tap-hand.webp?v=2"), pre("effects/tap-ring.webp?v=1")]));
 
   // 튀어 나가는 조각(사용자 그림 gold-shards.webp 의 4 × 4 칸): [칸, 카드 안의 자리 x · y(너비 = 1), 크기]. 모서리 조각은 제 모서리에서
   const BITS = [[0, .2, .2, .62], [2, .8, .2, .62], [4, .2, 1.3, .62], [7, .8, 1.3, .62], [1, .5, .3, .6], [6, .5, 1.2, .6], [5, .14, .75, .55], [3, .86, .72, .5], [1, .3, .95, .5], [6, .72, .98, .5], [8, .36, .55, .5], [9, .66, .5, .5], [10, .5, .75, .5], [11, .4, .85, .46]];
@@ -43,7 +43,7 @@
     const T = CM.tempo.golden, say = () => o.shout("황금찬스!", { cls: "is-golden", ms: T.word * o.k }), body = card.querySelector(".c3__t"), face = card.querySelector(".ch__b"); if (still.matches || !body || !face) { o.snd("gold", .7); await say(); return; }
     const [fx, bits] = await Promise.race([load(), o.sleep(900)]) || [], S = sky(fx), box = () => face.getBoundingClientRect(); face.insertAdjacentHTML("beforeend", '<i class="gzk"></i><i class="gzg"></i>');
     let hit = null, at = null, ready = 0; const down = (e) => { if (e.target.closest && e.target.closest("button")) return; at = [e.clientX, e.clientY]; if (hit) { hit(); hit = null; } else ready = Math.min(2, ready + 1); }; // 빠르게 연달아 두드린 것도 셈
-    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><b><img src="effects/tap.webp?v=1" alt="TAP"></b><img src="effects/tap-hand.webp?v=1" alt=""></div>`); }
+    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><b><img src="effects/tap-ring.webp?v=1" alt="TAP"></b><img src="effects/tap-hand.webp?v=2" alt=""></div>`); }
     const done = () => root.removeEventListener("pointerdown", down, true); card.classList.add("is-charge"); card.style.setProperty("--lit", .25); o.snd("rise", .4);
     try {
       for (let n = 1; n <= 3; n++) {
