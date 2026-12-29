@@ -107,7 +107,7 @@
   const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
   function pickCard(id) {
     const c = CM.chance.get(id), im = A.chance(id);
-    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div></div></div>`;
+    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i><i class="c3__h"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div></div></div>`;
   }
   // 카드 기울이기: 손가락 · 마우스가 있는 쪽으로
   document.addEventListener("pointermove", (e) => {
