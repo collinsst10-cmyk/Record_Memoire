@@ -104,17 +104,17 @@
       const w = CW * 100; plane(q, t, 0, 0, (q) => { const box = (g, r) => { q.beginPath(); q.roundRect(-w / 2 - g, -w / 2 - g, w + g * 2, w + g * 2, r); }; q.fillStyle = "rgba(20,30,50,.28)"; box(3.4, 10); q.fill(); q.fillStyle = "#f3ead6"; box(2.2, 9); q.fill(); });
     }
     /* 누구 땅인지 = 칸마다 꽂힌 주인 깃발(사용자 2026-12-29 「그냥 저번처럼 깃발로 누구 땅인지 표현하자. 지금은 잘 모르겠다. 대신 깃발 더 눈에 띄게 해줘」). 주인 색 테두리는 없앰 — 빛나는 테두리는 인기 여행지 · 올림픽 · 배수만 쓰므로 다시 두르지 말 것. 바닥 · 이름 띠는 땅의 색 그대로.
-       크고 굵은 깃대 + 흰 테의 주인 색 천, 내 땅은 더 크고 「나」라고 적힘. 산 순간(pulse)에는 위에서 떨어져 박힘 */
-    let me = -1; const FLAG = { gap: .24, aw: .66, left: "uyuni" }; VIVID = ["#2468dc", "#e0322a", "#169a55", "#f0980c"]; // left: 뒤 칸(도쿄)의 이름을 가리지 않게 왼쪽 앞에서 왼쪽으로 날리는 칸. me = 이 화면의 내 자리(-1 = 관전 · 한 기기에서 여럿)
+       흰 테의 주인 색 천(크기는 user 2026-12-29 「깃발이 너무 큰데」 로 약 30% 줄인 값 — 다시 키우지 말 것), 내 땅은 조금 크고 「나」라고 적힘. 산 순간(pulse)에는 위에서 떨어져 박힘 */
+    let me = -1; const FLAG = { gap: .24, aw: .66, left: "uyuni", over: "lofoten" }; VIVID = ["#2468dc", "#e0322a", "#169a55", "#f0980c"]; // over: 오로라에 묻히지 않게 풍경 위에 그리는 칸. left: 뒤 칸(도쿄)의 이름을 가리지 않게 왼쪽 앞에서 왼쪽으로 날리는 칸. me = 이 화면의 내 자리(-1 = 관전 · 한 기기에서 여럿)
     function flag(q, t, seat, now) {
       const my = seat === me, left = t.id === FLAG.left, c = A.SEATS[seat].color, u = pulse[t.i] && !still ? Math.min(1, Math.max(0, (now - pulse[t.i]) / 420)) : 1, z = u < 1 ? (1 - u * u) * 1.5 : 0, al = (pt(...at(t, 1, 0))[0] > pt(...at(t, -1, 0))[0] ? -1 : 1) * (t.w / 2 - FLAG.gap);
-      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (left ? -1 : 1) * U * (my ? .74 : .62), h = U * (my ? .5 : .42), H0 = U * (my ? 1.24 : 1.08), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
-      q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .15, U * .075, 0, 0, 7); q.fill();
-      [["#0b1a36", .13], ["#c9952f", .075], ["#fff0bd", .026]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
+      const [x, y0] = pt(...at(t, al, left ? -.12 : FLAG.aw)), y = y0 - z * U, w = (left ? -1 : 1) * U * (my ? .5 : .42), h = U * (my ? .35 : .29), H0 = U * (my ? .98 : .9), top = y - H0, s = calm() ? 0 : Math.sin(now / 420 + t.i * 1.7) * U * .035; if (u < 1) ask();
+      q.save(); q.lineJoin = q.lineCap = "round"; q.fillStyle = "rgba(8,18,44,.4)"; q.beginPath(); q.ellipse(x + U * .05, y0, U * .11, U * .055, 0, 0, 7); q.fill();
+      [["#0b1a36", .09], ["#c9952f", .052], ["#fff0bd", .02]].forEach(([k, v]) => { q.strokeStyle = k; q.lineWidth = Math.max(1, U * v); q.beginPath(); q.moveTo(x, y); q.lineTo(x, top); q.stroke(); });
       const cloth = () => { q.beginPath(); q.moveTo(x, top); q.bezierCurveTo(x + w * .35, top - U * .05 - s, x + w * .65, top + U * .05 + s, x + w, top + s); q.lineTo(x + w * .84, top + h * .5 + s); q.lineTo(x + w, top + h + s); q.bezierCurveTo(x + w * .65, top + h + U * .05 + s, x + w * .35, top + h - U * .05 - s, x, top + h); q.closePath(); };
-      cloth(); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .15; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .09; q.stroke(); q.fillStyle = VIVID[seat] || c; q.fill();
+      cloth(); q.strokeStyle = "#0b1a36"; q.lineWidth = U * .105; q.stroke(); q.strokeStyle = "#fff"; q.lineWidth = U * .062; q.stroke(); q.fillStyle = VIVID[seat] || c; q.fill();
       const g = q.createLinearGradient(x, 0, x + w, 0); [[0, "rgba(6,16,44,.24)"], [.22, "rgba(255,255,255,.14)"], [.52, "rgba(6,16,44,.16)"], [.8, "rgba(255,255,255,.1)"], [1, "rgba(6,16,44,.1)"]].forEach((v) => g.addColorStop(...v)); q.fillStyle = g; q.fill(); // 천의 주름
-      q.fillStyle = "#0b1a36"; q.beginPath(); q.arc(x, top - U * .05, U * .095, 0, 7); q.fill(); q.fillStyle = "#ffd766"; q.beginPath(); q.arc(x, top - U * .05, U * .065, 0, 7); q.fill();
+      q.fillStyle = "#0b1a36"; q.beginPath(); q.arc(x, top - U * .035, U * .068, 0, 7); q.fill(); q.fillStyle = "#ffd766"; q.beginPath(); q.arc(x, top - U * .035, U * .046, 0, 7); q.fill();
       if (my) { q.font = font(h * .84, 700); q.textAlign = "center"; q.textBaseline = "alphabetic"; const m = q.measureText("나"), tx = x + w * .46 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, ty = top + h / 2 + s * .5 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; q.fillStyle = "rgba(8,18,44,.5)"; q.fillText("나", tx, ty + U * .025); q.fillStyle = "#fff"; q.fillText("나", tx, ty); }
       q.restore();
     }
@@ -346,8 +346,8 @@
       L.map((b) => ({ b, p: pt(...at(t, b.al, b.aw), b.layer * WAD.h + WAD.h / 2) })).sort((m, k) => m.b.layer - k.b.layer || pt(...at(t, m.b.al, m.b.aw))[1] - pt(...at(t, k.b.al, k.b.aw))[1]).forEach(({ b, p }) => { const f = b.turn ? along : 1 - along; q.drawImage(wadIm, f * px, 0, px, px, p[0] - w / 2, p[1] - w / 2, w, w); }); q.restore();
     }
     function drawMini(q, t, now) {
-      if (P.get(t.id).type === "tax") { drawFlat(q, t, now); return heap(q, t); } const o = view && view.own[t.i]; if (o && !(pulse[t.i] > now)) flag(q, t, o.o, now); // 건물보다 먼저 — 미니어처를 가리지 않고 뒤쪽 끝에서 솟음
-      dark = card ? card.dark(t.i, now) : 0; if (dark) card.ground(q, t.i, "#07122b", dark * .75); drawFlat(q, t, now); dark = 0;
+      if (P.get(t.id).type === "tax") { drawFlat(q, t, now); return heap(q, t); } const o = view && view.own[t.i]; const mark = (over) => { if (o && !(pulse[t.i] > now) && over === (t.id === FLAG.over)) flag(q, t, o.o, now); }; mark(false); // 건물보다 먼저 — 미니어처를 가리지 않고 뒤쪽 끝에서 솟음
+      dark = card ? card.dark(t.i, now) : 0; if (dark) card.ground(q, t.i, "#07122b", dark * .75); drawFlat(q, t, now); dark = 0; mark(true);
     }
     function drawFlat(q, t, now) {
       const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * (t.corner ? CK : 1) : span) * U;
