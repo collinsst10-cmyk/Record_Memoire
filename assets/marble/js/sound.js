@@ -9,7 +9,7 @@
  */
 (function (root) {
   "use strict";
-  const CM = root.CM, DIR = "audio/", V = "?v=3", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
+  const CM = root.CM, DIR = "audio/", V = "?v=4", FADE = 2.5, KEEP = 20000; // 음악 교차 전환(초) · 긴장 음악을 적어도 이만큼 유지(ms)
   // 이름 → [파일(여럿이면 번갈아), 크기]. 파일은 모두 같은 크기로 들리게 구워져 있어(sound.py 의 even) 크고 작음은 여기서만 정함
   //   dice · build · landmark · drop · pop 은 예전 소리 그대로(사용자 「주사위 던지는거랑 건물지을때 소리는 이전이 나은데」 2026-12-28) — 다시 굽지 말고, 높이 흔들기(VARY) · 울림(ROOM) · 좌우(PLAIN)도 걸지 않음
   //   단추 < 말 · 차례 < 카드 · 동전 · 알림 < 구매 · 건설 · 월급 < 부딪힘 · 공격 < 독점 · 랜드마크 · 잭팟 < 승리
@@ -37,7 +37,7 @@
 
   // 진행자(사용자 「더블이면 더블! 이런 소리도 넣고 싶긴한데」 2026-12-28): 큰 순간을 한마디로 외침. 이름 → [큰 말이면 1, 몇 ms 뒤에, 되풀이해도 되면 1]. 녹음 파일(voice/cry-이름.mp3)이 생긴 이름을 CRIES 에 적으면 그때부터 받아서 틀고 설정에 줄이 생김(비어 있으면 아무 일 없음)
   //   큰 말은 하던 말을 끊고 바로, 작은 말은 앞말이 끝나고 REST 뒤에만. 같은 말은 SAME 안에 다시 하지 않음(더블은 나올 때마다). 「더블!」은 주사위 합을 읽은 바로 뒤 — count 가 부름. 대사 목록과 한 판에 나오는 횟수는 docs/marble/SOUND.md
-  const CRIES = ["double"], CRY = { double: [1, 0, 1], landmark: [1, 700], mono: [1, 500], chase: [1, 500], half: [1, 300], allin: [1, 200], jackpot: [1, 300], bankrupt: [1, 600], win: [1, 1200], catch: [0, 250], top: [0, 200], last: [1, 300], begin: [1, 300] }, REST = 3000, SAME = 12000;
+  const CRIES = ["double", "landmark", "mono", "chase", "half", "jackpot", "bankrupt", "win", "last", "golden"], CRY = { double: [1, 0, 1], landmark: [1, 700], mono: [1, 500], chase: [1, 500], half: [1, 300], allin: [1, 200], jackpot: [1, 300], bankrupt: [1, 600], win: [1, 1200], catch: [0, 250], top: [0, 200], last: [1, 300], golden: [1, 0], begin: [1, 300] }, REST = 3000, SAME = 12000;
 
   /* ---------- 저장값 ---------- */
   const read = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -87,8 +87,8 @@
   /* ---------- 아나운서: 말이 겹치면 뒤에 온 것만 ---------- */
   let mouth = null;
   // 주사위 합 읽기: 진행자와 따로 켜고 끔. 더블이면 「여덟!」이 끝나자마자 「더블!」(말이 떠나기 전, tempo.js 의 diceBig 안팎)
-  let dbl = false, dblT = 0; const TAIL = .09; // 숫자 끝의 여운은 겹쳐도 됨(초)
-  function count(n) { const d = say("num-" + n, 0, "num") || 0; clearTimeout(dblT); if (dbl) dblT = setTimeout(() => cry("double"), Math.max(0, d - TAIL) * 1000); dbl = false; }
+  let dbl = false; // 더블이면 숫자는 읽지 않고 「더블!」만(사용자 「더블은 숫자 말하지말고 그냥 떠블!」 2026-12-29). 외침을 꺼 두었거나 아직 못 받았으면 숫자를 읽음
+  function count(n) { const d = dbl; dbl = false; if (d && cry("double")) return; say("num-" + n, 0, "num"); }
   function say(k, delay = 0, way = "voice") {
     if (!ready() || !vol[way]) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
     const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); if (way === "cry") sfxN.gain.setTargetAtTime(.45, ctx.currentTime + delay, .05);

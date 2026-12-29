@@ -1,0 +1,40 @@
+/**
+ * CREW MARBLE 초대 링크 + 별명 확인 (에뮬레이터 전용) — 준호 화면이 방을 만들고, 로그인 없는 손님이 링크와 별명만으로 들어와 함께 시작. 손님이 다른 자료를 못 읽고 못 쓰는지도 확인
+ *   에뮬레이터를 MARBLE_TWO=1 로 켜고(docs/marble/ONLINE.md 「개발 확인」) node scripts/marble/invite-check.cjs [찍은 화면을 둘 폴더]. SDK=폴더 를 주면 firebase-*-compat.js 를 그 폴더에서 읽음
+ */
+const { chromium } = require("playwright"), fs = require("fs"), A = require("assert"), path = require("path");
+const URL0 = "http://localhost:8765/assets/marble/?emu&two", DB = "http://127.0.0.1:9000", NS = "?ns=demo-marble", OUT = process.argv[2];
+const own = (p, method, body) => fetch(`${DB}/${p}.json${NS}`, { method, headers: { Authorization: "Bearer owner" }, body: typeof body === "string" ? body : JSON.stringify(body) }).then(async (r) => { A.ok(r.ok, p + " " + (await r.clone().text())); return r.json(); });
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url"), token = (email, sub) => `${b64({ alg: "none" })}.${b64({ sub, email, email_verified: true, iss: "https://accounts.google.com", aud: "x", exp: Math.floor(Date.now() / 1000) + 3600, iat: Math.floor(Date.now() / 1000) })}.`;
+(async () => {
+  const rules = JSON.parse(fs.readFileSync("database.rules.json", "utf8")), two = "auth != null && auth.token.email_verified == true && (auth.token.email == 'junho@test.local' || auth.token.email == 'joan@test.local')";
+  rules.rules["memoire-game"] = { ".read": two, ".write": two }; // 다른 게임 자료의 규칙은 게임_설정_안내.md 와 같은 모양
+  await own(".settings/rules", "PUT", rules); await own("", "PUT", { capital: { game: { allowed: JSON.stringify(["junho@test.local", "joan@test.local"]), pub: "x", server: "x" } }, "memoire-game": { farm: "x" } });
+  const b = await chromium.launch(), bad = [];
+  const open = async (url, o = {}) => {
+    const c = await b.newContext(Object.assign({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, permissions: ["clipboard-read", "clipboard-write"] }, o.ctx));
+    if (process.env.SDK) await c.route(/cdn\.jsdelivr\.net\/npm\/firebase@/, (r) => r.fulfill({ path: path.join(process.env.SDK, path.basename(new URL(r.request().url()).pathname)), contentType: "text/javascript" }));
+    await c.addInitScript((t) => { if (t) localStorage.setItem("jj.idToken", t); localStorage.setItem("cm.pref", '{"cine":"off","speed":8}'); localStorage.setItem("cm.news", "99.0.0"); if (navigator.share) Object.defineProperty(navigator, "share", { value: undefined }); }, o.token || "");
+    const p = await c.newPage(); p.on("pageerror", (e) => bad.push(String(e))); await p.goto(url); return p;
+  };
+  const shot = async (p, n) => { if (OUT) { await p.addStyleTag({ content: ".firebase-emulator-warning { display: none !important }" }); await p.waitForTimeout(700); await p.screenshot({ path: path.join(OUT, n + ".png") }); } };
+  const a = await open(URL0, { token: token("junho@test.local", "111") }); await a.click("#mPlay", { timeout: 40000 }); await a.click("#mMake"); await a.fill("#oName", "준호"); await a.click("#sGo"); await a.waitForSelector(".lb__n");
+  await a.click("#lInvite"); const link = (await a.evaluate(() => navigator.clipboard.readText())).replace("?room", "?emu&two&room"); A.match(link, /room=\d{6}&key=[\w-]{16}$/); const code = /room=(\d+)/.exec(link)[1]; console.log("준호가 방을 만들고 초대 링크를 복사");
+  const port = { ctx: { viewport: { width: 390, height: 844 } } }, [g, w] = await Promise.all([open(link, port), open(link.replace(/key=.{6}/, "key=aaaaaa"))]);
+  await g.waitForSelector("#oName", { timeout: 40000 }); A.equal(await g.isVisible("#oCode"), false); A.equal(await g.isVisible("#turnme"), false); await g.fill("#oName", "외삼촌"); await shot(g, "1-invite-phone");
+  await g.click("#sGo"); await g.setViewportSize({ width: 844, height: 390 }); await g.waitForSelector("#lReady"); A.match(await a.textContent(".lb__g"), /외삼촌/); await shot(g, "2-guest-lobby"); await shot(a, "3-host-lobby"); console.log("손님이 별명만 적고 바로 앉음");
+  await w.fill("#oName", "모르는 사람", { timeout: 40000 }); await w.click("#sGo"); await w.waitForSelector("#mPlay"); A.match(await w.textContent("#say"), /초대 링크가 바뀌었거나/); await w.click("#mPlay"); A.equal(await w.locator("#mMake").count(), 0); A.equal(await w.locator("#mSolo").count(), 1); console.log("열쇠가 틀리면 못 들어오고, 손님에게는 방 만들기가 없음");
+  // 손님 로그인으로 직접 읽고 써 보기(화면을 거치지 않고)
+  const peek = (p) => p.evaluate(async (code) => { const app = firebase.app("crew-marble"), db = app.database(), uid = app.auth().currentUser.uid, jwt = await app.auth().currentUser.getIdToken(), fn = app.functions("asia-southeast1").httpsCallable("marble"), t = (f) => f.then(() => "ok", (e) => e.code || e.message), o = {};
+    for (const k of ["", "capital", "capital/game/pub", "capital/game/allowed", "capital/presence", "memoire-game", "memoire-game/farm", "marble", "marble/rooms", "marble/open", "marble/pal", "marble/log", "marble/admin", `marble/rooms/${code}`, `marble/rooms/${code}/j`, `marble/rooms/${code}/x`, `marble/on/${code}`]) o["r " + k] = await t(db.ref(k || "/").get());
+    for (const k of ["capital/game/pub", "memoire-game/farm", "marble/pal/" + uid, `marble/rooms/${code}/m/${uid}`, `marble/rooms/${code}/j`, "marble/open/x", "marble/admin/teachers/" + uid, "marble/log/" + uid]) o["w " + k.replace(uid, "me")] = await fetch(`http://127.0.0.1:9000/${k}.json?ns=demo-marble&auth=${jwt}`, { method: "PUT", body: "true" }).then(async (r) => (r.ok ? "ok" : (await r.json()).error)); // 화면이 구독 중인 자리라 SDK 로 쓰면 이 화면에 잠깐 비침
+    for (const op of ["create", "hello", "set", "kick", "start", "com", "let", "claim", "swap", "t.get"]) o["f " + op] = await t(fn({ op, code, free: true, guest: false, gone: true, mint: "x", seat: 0 })); o["f capital"] = await t(app.functions("asia-southeast1").httpsCallable("capital")({ op: "get" })); return o; }, code);
+  for (const [who, p, may] of [["들어온 손님", g, [`r marble/rooms/${code}/j`, `r marble/on/${code}`]], ["못 들어온 사람", w, []]]) { const o = await peek(p), ok = Object.keys(o).filter((k) => o[k] === "ok"); A.deepEqual(ok, may, who + " " + JSON.stringify(o)); Object.keys(o).filter((k) => o[k] !== "ok").forEach((k) => A.match(o[k], /denied|unauthenticated/i, k + " " + o[k])); console.log(`${who}: ${Object.keys(o).length}가지 가운데 되는 것 ${ok.length}`); }
+  // 함께 시작 → 새로고침 → 이어서
+  await g.click("#lReady"); await a.click("#lGo:not(:disabled)"); await Promise.all([a.click('[data-pick="1"]:not(:disabled)', { timeout: 20000 }), g.click('[data-pick="4"]:not(:disabled)', { timeout: 20000 })]); await Promise.all([a, g].map((p) => p.waitForFunction(() => CM.app.S, null, { timeout: 20000 })));
+  const step = (p) => p.evaluate(async () => { const X = CM.app, S = X.S; if (!S || !X.net || CM.engine.actor(S) !== X.net.mine) return 0; try { await X.net.send(CM.bot.choose(S, X.net.mine, "normal", Object.keys(CM.com.STYLES)[0], Math.random)); return 1; } catch (e) { return 0; } }); let n = [0, 0]; for (let i = 0; i < 60 && Math.min(...n) < 4; i++) { n[0] += await step(a); n[1] += await step(g); await a.waitForTimeout(150); } A.ok(Math.min(...n) >= 4, "수 " + n); await g.reload(); await g.waitForFunction(() => CM.app && CM.app.S, null, { timeout: 40000 }); await shot(g, "4-play"); console.log("함께 두고(" + n + ") 새로고침해도 이어짐");
+  // 그만두고 대기실 → 내보내면 옛 링크로 못 들어옴
+  await a.evaluate(() => CM.app.net.ask({ op: "stop", yes: true })); await g.evaluate(() => CM.app.net.ask({ op: "stop", yes: true })); await a.click('[data-kick="1"], [data-kick="0"]', { timeout: 20000 }); await g.waitForSelector("#mPlay"); await shot(g, "5-guest-menu"); await g.goto(link); await g.waitForSelector("#mPlay", { timeout: 40000 }); /* 하던 방이라 별명을 묻지 않고 바로 두드려 봄 */ A.match(await g.textContent("#say"), /초대 링크가 바뀌었거나/); console.log("내보낸 손님은 옛 링크로 못 들어옴");
+  // 조안은 목록에서 그대로
+  const j = await open(URL0, { token: token("joan@test.local", "222") }); await j.click(`[data-room="${code}"]`, { timeout: 40000 }); await j.waitForSelector("#lReady"); console.log("조안은 예전처럼 첫 화면에서 바로 들어감"); A.equal(bad.join(" | "), ""); await b.close(); console.log("초대 링크 확인 통과");
+})().catch((e) => { console.error(e); process.exit(1); });
