@@ -7,6 +7,7 @@
  *   uid 가 앞선 쪽이 겁. 끊기면 새 차례(n)로 처음부터 다시 걺. 게임 진행과 따로 돌아서 음성이 안 돼도 게임은 그대로
  * 마이크는 처음에 꺼짐. 끄면 마이크를 아예 놓아서 기기의 마이크 표시도 꺼짐. 마이크 없이 듣기만도 됨
  * 대기실에서도 미리 이어 볼 수 있고, 시작하면 끊기지 않고 이어짐. 편 · 자리가 바뀌면 끊음
+ * 큰 단추 dock(): 게임 중에는 메뉴 손잡이 위, 대기실에서는 아래 줄(사용자 2026-12-29 「음성 대화 기능 안보인다 버튼 다시 복구」 — 얼굴 옆 작은 표시만 남기지 말 것). 지금 쓸 수 없으면 흐리게 두고 누르면 까닭을 알림
  * 화면: badge(자리) 를 사람 판에, seat(자리) 를 대기실 자리에, setting() 을 설정 창에 넣고 방이 바뀔 때 sync(). 말하는 동안 window 에 cm:talk { on } (배경음악 낮추기용)
  */
 (function (root) {
@@ -15,12 +16,16 @@
   const pref = Object.assign({ vol: 1, muted: false, told: false }, JSON.parse(localStorage.getItem("cm.voice") || "{}")), keep = () => localStorage.setItem("cm.voice", JSON.stringify(pref));
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, "0")).join("");
   // L 이 판의 음성 자리 · me 내가 올린 연결 정보 · st: off | wait(팀원 기다림) | dial | on | re(다시 잇는 중) | fail
-  let L = null, me = null, st = "off", peer = null, pc = null, n = 0, doneN = 0, seenAgain = 0, tries = 0, dialAt = 0, mic = null, micBusy = false, audio = null, gain = null, ctx = null, why = "";
+  let R = null, L = null, me = null, st = "off", peer = null, pc = null, n = 0, doneN = 0, seenAgain = 0, tries = 0, dialAt = 0, mic = null, micBusy = false, audio = null, gain = null, ctx = null, why = "";
   let tDial = 0, tRetry = 0, tGone = 0, tStat = 0, talkMe = 0, talkMate = 0, ducked = false, open = "", said = false;
 
   /* ---------- 자리 ---------- */
   // r 방 상태 · net 온라인 연결. 이야기할 사람이 한 명 있을 때만 자리를 엶(서버의 sideOf 와 같은 기준)
   function sync(net, r) {
+    R = net && net.db && r && (r.status === "lobby" || (r.status === "play" && r.game)) ? { wait: r.status === "lobby", team: !!(r.game || r).opt.team, n: r.seats.filter((x) => x && x.uid).length } : null; // 지금 방에 있는 사람 수(쓸 수 없는 까닭을 알려 주려고)
+    tie(net, r); dock();
+  }
+  function tie(net, r) {
     let key = "", k = -1, m = -1; const wait = !!r && r.status === "lobby", two = !!r && !(r.game || r).opt.team, team = (i) => (two ? "p" : wait ? i % 2 : r.game.players[i].team); // 대기실의 편은 자리 번호로
     if (net && net.db && r && (wait || (r.status === "play" && r.game)) && (!two || r.seats.filter((x) => x && x.uid).length === 2)) {
       k = r.seats.findIndex((x) => x && x.uid === net.uid); m = k < 0 ? -1 : r.seats.findIndex((x, i) => i !== k && x && x.uid && team(i) === team(k));
@@ -39,7 +44,7 @@
     if (side) { const X = L; X.team = X.net.db.ref(`marble/team/${X.code}/${side}/voice`); X.mine = X.team.child(X.uid); X.team.on("value", (v) => { if (L === X && X.side === side) onTeam(v.val() || {}); }, () => {}); }
     paint();
   }
-  function close() { if (!L) return; leave(); if (L.team) L.team.off(); L.grant.off(); L.link.off(); L = null; open = ""; said = false; paint(); }
+  function close() { R = null; if (!L) return dock(); leave(); if (L.team) L.team.off(); L.grant.off(); L.link.off(); L = null; open = ""; said = false; paint(); }
   function put() { const X = L; if (!X || !X.mine || !me) return; X.mine.onDisconnect().remove().catch(() => {}); X.mine.set(Object.assign({}, me, { at: X.net.now() })).catch(() => {}); }
 
   /* ---------- 켜고 끄기 ---------- */
@@ -138,7 +143,16 @@
   }
   // 대기실 자리에 넣는 칸. 허락되면 저절로 단추가 나타나고, 아니면 비어 있음(position: relative 인 자리 안에 넣을 것)
   const seat = (k) => `<span class="vc-at" data-vseat="${k}">${badge(k)}</span>`;
+  const none = () => (!R || R.team || L ? "" : R.n > 2 ? "음성대화는 두 명이 할 때만 쓸 수 있어요" : R.wait && R.n < 2 ? "상대가 들어오면 음성대화를 켤 수 있어요" : "");
+  function big() { // 큰 단추 하나. 누르면 내 마이크 켜고 끄기
+    const no = none(); if (no) return `<button class="vcd is-none" data-vc="no" aria-label="${no}">${I.off}<b>음성대화</b></button>`; if (!L || !L.side) return "";
+    const [c, i, t] = look(L.k), bad = me && (st === "re" || st === "fail"), p = L.map[L.mate], call = !me && p && p.mic;
+    return `<button class="vcd is-${bad ? "cut" : c}${call ? " is-call" : ""}" data-vc="${bad ? "panel" : "me"}" aria-label="${bad ? say() : t}">${bad ? I.cut : i}<b>${bad ? "연결 끊김" : mic ? "마이크 켜짐" : me ? "듣기만" : "음성대화"}</b></button>`;
+  }
+  const slot = () => `<span class="vcd-at" data-vdock>${big()}</span>`;
+  function dock() { const h = big(); document.querySelectorAll("[data-vdock]").forEach((el) => { if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }); }
   function paint() {
+    dock();
     document.querySelectorAll("[data-vseat]").forEach((el) => { const h = badge(+el.dataset.vseat); if (el.innerHTML !== h) el.innerHTML = h; });
     document.querySelectorAll("#plates .hp[data-k]").forEach((el) => { const k = +el.dataset.k, o = el.querySelector(".vc"), h = badge(k); if (o && !h) o.remove(); else if (h) { if (!o) el.insertAdjacentHTML("beforeend", h); else if (o.outerHTML !== h) o.outerHTML = h; } });
     panel();
@@ -166,10 +180,10 @@
     async why(b) { const X = L; b.disabled = true; try { await X.net.ask({ op: "report", why: b.dataset.why }); leave(); view(""); toast("선생님에게 알렸어요."); } catch (e) { b.disabled = false; toast(e.message); } },
   };
   // 게임 화면의 누르기 처리보다 먼저 받아서 카드 · 창을 건드리지 않게 함
-  document.addEventListener("click", (e) => { const b = e.target.closest("[data-vc]"); if (b) { e.stopPropagation(); if (L) DO[b.dataset.vc](b); } else if (e.target === box) DO.close(); }, true);
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-vc]"); if (b) { e.stopPropagation(); if (b.dataset.vc === "no") toast(b.getAttribute("aria-label")); else if (L) DO[b.dataset.vc](b); } else if (e.target === box) DO.close(); }, true);
   document.addEventListener("input", (e) => { if ("vol" in e.target.dataset) { pref.vol = e.target.value / 100; pref.muted = false; keep(); level(); const t = box && box.querySelector('[data-vc="mute"]'); if (t) t.setAttribute("aria-pressed", "false"); } });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) DO.close(); });
   function set(s) { if (st === s) return; st = s; if (s === "fail" && me) toast(word() + (L && L.wait ? "가 끊겼어요." : "가 끊겼어요. 게임은 계속할 수 있어요.")); paint(); }
   addEventListener("pagehide", () => { if (me) leave(); });
-  CM.voice = { sync, badge, seat, setting, stop: close, get state() { return { st, mic: !!mic, side: L && L.side, conn: pc && pc.connectionState, tries, talkMe: talking(talkMe), talkMate: talking(talkMate), ducked }; } };
+  CM.voice = { sync, badge, seat, dock: slot, setting, stop: close, get state() { return { st, mic: !!mic, side: L && L.side, conn: pc && pc.connectionState, tries, talkMe: talking(talkMe), talkMate: talking(talkMate), ducked }; } };
 })(globalThis);

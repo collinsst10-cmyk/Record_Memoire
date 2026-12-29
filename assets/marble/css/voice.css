@@ -7,6 +7,17 @@
 .vc__w { display: none; gap: 2.5px; align-items: center; height: 17px; position: relative; } .vc__w i { width: 3.5px; height: 100%; border-radius: 3px; background: #fff; animation: vcw .5s ease-in-out infinite alternate; } .vc__w i:nth-child(2) { animation-delay: -.3s; } .vc__w i:nth-child(3) { animation-delay: -.15s; }
 .vc.is-talk svg { display: none; } .vc.is-talk .vc__w { display: flex; }
 @keyframes vcw { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+/* 큰 음성 단추(.vcd): 게임 중에는 메뉴 손잡이(#gear) 바로 위에 같은 모양, 대기실에서는 아래 줄의 글자 단추 */
+.vcd-at { display: contents; }
+.vcd { color: #f2dca2; font-weight: 600; } .vcd svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .vcd b { font-weight: inherit; white-space: nowrap; }
+#hud .vcd { position: absolute; z-index: 3; right: calc(var(--side-x, 4px) - 4px); top: calc(var(--side-a, 50%) - 62px); translate: 0 -50%; width: 52px; height: 56px; padding: 0; border: 0; background: none; pointer-events: auto; } body:has(.sig) #hud .vcd { top: calc(var(--side-b, 40%) - 54px); }
+#hud .vcd::before { content: ""; position: absolute; inset: 4px 4px 4px 8px; border: 2px solid #0000; border-radius: 11px; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e, 0 0 0 1px #06122e8c, var(--sh-1); } #hud .vcd:active::before { filter: brightness(.85); }
+#hud .vcd svg { position: absolute; left: 19px; top: 9px; width: 22px; } #hud .vcd b { position: absolute; left: 8px; right: 4px; bottom: 9px; text-align: center; font-size: 0; line-height: 1; } #hud .vcd b::after { content: "음성"; font-size: 11px; }
+#home .lb--r footer .vcd { flex: none; display: flex; align-items: center; gap: .4em; min-height: 44px; padding: 0 1em; border-radius: 1em; background: var(--nv-1); box-shadow: inset 0 0 0 1.5px var(--gd-line); color: var(--gd-1); } .lb--r .vcd svg { width: 20px; }
+.vcd.is-on { color: #fff; } #hud .vcd.is-on::before { background: linear-gradient(#2f9c60, #1d6e43) padding-box, var(--rim-on) border-box; } #home .lb--r footer .vcd.is-on { background: #23844f; color: #fff; }
+.vcd.is-cut { color: #ffb4a6; } .vcd.is-none { opacity: .55; }
+#hud .vcd.is-call::before, #home .lb--r footer .vcd.is-call { animation: vcall 1.2s ease-in-out infinite; } @keyframes vcall { 50% { box-shadow: 0 0 0 3px #ffd45a, 0 0 14px 4px #ffd45a99; } }
+@media (prefers-reduced-motion: reduce) { .vcd.is-call, #hud .vcd.is-call::before { animation: none !important; } }
 #vp { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 10px calc(var(--sr, 0px) + 10px) 10px calc(var(--sl, 0px) + 10px); background: #0c223f73; }
 .vp { width: min(24em, 100%); text-align: left; overflow: auto; } .vp header { display: flex; align-items: center; justify-content: space-between; } .vp p { line-height: 1.55; text-wrap: pretty; word-break: keep-all; }
 .vp__x { width: 44px; height: 44px; margin: -8px -10px -8px 0; font-size: 1.7em; line-height: 1; color: #5b6f8a; }
