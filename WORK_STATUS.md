@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 사용자 「배포」 대기 | claude/marble-golden-1798524999 | **v8.5.9** CREW MARBLE 황금찬스 연출: `js/golden.js`(내 차례는 세 번 두드려 깨기) · `card3d.css` 맨 아래 · `tempo.js` 의 `golden`. 규칙 · 서버 변경 없음(v8.5.8 = PR 375) |
+| Claude | 사용자 「배포」 대기 | claude/marble-voxcpm-voice | **v8.5.10** CREW MARBLE 아나운서 다시 더빙(VoxCPM2): `audio/voice/num-*` · `cry-*`, `sound.js` 의 CRIES. 규칙 · 서버 변경 없음 | 3145e300 | #376(황금찬스) 과 소식 · 버전 줄만 겹침 | — |
+| Claude | 병합 · 배포(2026-12-29) | claude/marble-golden-1798524999 | **v8.5.9** CREW MARBLE 황금찬스 연출: `js/golden.js`(내 차례는 세 번 두드려 깨기) · `card3d.css` 맨 아래 · `tempo.js` 의 `golden`. 규칙 · 서버 변경 없음(v8.5.8 = PR 375) |
 | Claude | 병합 · 배포(2026-12-29) | claude/marble-smooth-1798470474 | **v8.5.7** CREW MARBLE 버벅거림: `scene.js` 의 `drawBase`(ground · base · tags 세 겹, 바뀐 것만) · `fxart.js`(시트를 칸별 캔버스로). 목표 2 · 12 의 보정 30 → 10%(`economy.js` 의 `dice.edge`, 온라인 서버도 함께 배포) |
 | Claude | 병합 · 배포(2026-12-28) | claude/marble-pace-1798468791 | **v8.5.6** CREW MARBLE 진행 속도 늦춤: `assets/marble/js/tempo.js` 숫자만(주사위 · 도착 · 통행료 뒤 · 차례 넘김 · 컴퓨터 차례). 건설 · 말 걷기 · 컷신 · 규칙 · 서버 변경 없음 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-xulyta | **v8.5.4** CREW MARBLE 배수 칸 빛: `scene.js` 의 `rim · multGlow · pins`(HOT CITY 불길 · 올림픽 띠 · 그 밖의 배수 금빛, ×2~×4 배지). 규칙 · 숫자 · 서버 변경 없음 |
