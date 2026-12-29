@@ -60,12 +60,13 @@
 .c3[data-hit] .gzk { opacity: 1; } .c3[data-hit="2"] .gzk { background-position: 0 50%; } .c3[data-hit="3"] .gzk { background-position: 0 100%; } .c3[data-hit="2"] .gzg { opacity: .28; } .c3[data-hit="3"] .gzg, .c3.is-held .gzg { opacity: 1; }
 .c3.is-born .gzk, .c3.is-born .gzg, .c3.is-born .gzt { display: none; }
 .gzc { position: fixed; z-index: 29; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; pointer-events: none; }
-/* 카드를 톡톡 치는 손(effects/tap-hand.webp: Microsoft Fluent Emoji, MIT)과 닿는 순간 퍼지는 고리. 한 번 치면 사라짐. 글자는 작은 TAP 만 */
-.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .15s; } .gzt i { position: absolute; left: 50%; top: 49%; width: 60%; aspect-ratio: 1; margin: -30%; border-radius: 50%; box-shadow: 0 0 0 4px #fffbe6, 0 0 18px 4px #ffe88a, inset 0 0 18px 2px #ffe88a; animation: gzt .72s linear infinite both; }
-.gzt img { position: absolute; left: 50%; top: 49%; width: 54%; margin: -2% 0 0 -24%; transform-origin: 44% 4%; filter: drop-shadow(0 5px 6px #3a1e0099); animation: gzn .72s ease-in-out infinite both; }
-.gzt b { position: absolute; left: 50%; bottom: 8.5%; translate: -50% 0; font-size: 12cqw; line-height: 1; letter-spacing: .14em; margin-right: -.14em; color: #fff8dc; -webkit-text-stroke: .22em #6b3d08; paint-order: stroke fill; animation: gza .72s ease-in-out infinite both; } @keyframes gza { 0%, 100% { scale: 1; } 38% { scale: 1.1; } }
+/* 물음표의 점 자리에 얹은 동그라미 안의 TAP(effects/tap.webp, 글꼴 Fredoka · OFL)과 옆에서 톡톡 치는 작은 손(effects/tap-hand.webp: Microsoft Fluent Emoji, MIT). 치는 순간 고리가 퍼지고, 한 번 치면 모두 사라짐 */
+.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .15s; } .gzt i, .gzt b { position: absolute; left: 49.5%; top: 74%; width: 37%; aspect-ratio: 1; margin: -18.5%; border-radius: 50%; }
+.gzt b { display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #a45f10e6, #5e2e02eb); box-shadow: 0 0 0 .8cqw #fff3c4, 0 0 0 1.5cqw #a8650f, 0 0 5cqw #ffe07a, inset 0 1.4cqw 2.6cqw #2d140099; animation: gza .72s ease-in-out infinite both; } .gzt b img { width: 74%; }
+.gzt i { box-shadow: 0 0 0 .9cqw #fffbe6, 0 0 5cqw 1cqw #ffe88a; animation: gzt .72s linear infinite both; }
+.gzt > img { position: absolute; left: 50%; top: 74%; width: 27%; margin: 9% 0 0 3%; transform-origin: 39% 6%; filter: drop-shadow(0 3px 4px #3a1e0099); animation: gzn .72s ease-in-out infinite both; }
 .c3[data-hit] .gzt, .c3.is-broken .gzt { opacity: 0; }
-@keyframes gzt { 0%, 30% { opacity: 0; scale: .15; } 38% { opacity: 1; scale: .3; } 90%, 100% { opacity: 0; scale: 1.15; } } @keyframes gzn { 0%, 100% { transform: translate(26%, 22%) rotate(-14deg) scale(1.1); } 32% { transform: translate(0, 0) rotate(-24deg) scale(.96); } 44% { transform: translate(1%, 1%) rotate(-24deg) scale(.96); } }
+@keyframes gza { 0%, 24%, 60%, 100% { scale: 1; } 36% { scale: .93; } } @keyframes gzt { 0%, 32% { opacity: 0; scale: 1; } 38% { opacity: .9; scale: 1; } 90%, 100% { opacity: 0; scale: 1.75; } } @keyframes gzn { 0%, 100% { transform: translate(26%, 22%) rotate(-14deg) scale(1.1); } 32%, 42% { transform: translate(0, 0) rotate(-24deg) scale(.96); } }
 .c3--gold .c3__p small { justify-self: center; padding: .1em .75em .14em; border-radius: 9em; color: #5a3703; background: linear-gradient(#ffe9a3, #e5aa36); box-shadow: inset 0 0 0 1px #fff3c8, 0 0 0 1px #9a6413; }
 .shout.is-golden { --f1: #fff6c4; --f2: #ffd23f; --f3: #fffbe0; --f4: #f0a412; --f5: #ffdc62; left: 50%; top: 50%; font-size: clamp(48px, min(27vh, 13vw), 180px); }
 .shout.is-golden::before { inset: -.35em -.7em; background: radial-gradient(closest-side, #2a1600b3, #2a160073 55%, #2a160000); }
