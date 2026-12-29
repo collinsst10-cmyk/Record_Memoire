@@ -1,6 +1,6 @@
 # CREW MARBLE 진행자 목소리
 
-코드는 `assets/marble/js/sound.js` 의 CRIES · CRY · SHOUT. 녹음 파일이 생기면 `assets/marble/audio/voice/cry-이름.mp3` 로 넣고 CRIES 에 이름을 적으면 켜짐. 지금은 「더블!」만 켜져 있음.
+코드는 `assets/marble/js/sound.js` 의 CRIES · CRY · SHOUT. 녹음 파일이 생기면 `assets/marble/audio/voice/cry-이름.mp3` 로 넣고 CRIES 에 이름을 적으면 켜짐. 2026-12-29 부터 double · landmark · mono · chase · half · jackpot · bankrupt · win · last · golden 이 켜져 있음(목소리는 VoxCPM2 한 사람).
 
 - 말은 짧게, 1초 안팎. 「더블!」만 콜린스가 정한 말이고 나머지는 제안이에요.
 - 횟수는 컴퓨터끼리 돌린 자동 대전 평균이에요 (1:1 300판, 4명 120판).
@@ -9,14 +9,14 @@
 
 | 이름 | 순간 | 대사 | 1:1 한 판 | 4명 한 판 |
 | --- | --- | --- | --- | --- |
-| double | 더블이 나와 한 번 더 굴림 | 더블! | 11번 | 23번 |
-| landmark | 랜드마크를 지음 | 랜드마크! | 5.6번 | 11.6번 |
+| double | 더블이 나와 한 번 더 굴림 | 와! 더블! (웃음) | 11번 | 23번 |
+| landmark | 랜드마크를 지음 | 랜드마크 완성! | 5.6번 | 11.6번 |
 | mono | 컬러 독점 | 독점! | 3.2번 | 4.2번 |
 | chase | 1등 추격전이 켜짐 | 1등을 잡아라! | 0.9번 | 1번 |
 | half | 후반전 시작 | 후반전 시작! | 1번 | 1번 |
 | allin | 마카오에서 올인 | 올인! | 드묾 | 드묾 |
 | jackpot | 잭팟 카드, 마카오 8배 | 잭팟! | 0.4번 | 0.7번 |
-| bankrupt | 파산 | 파산! | 0.4번 | 1.4번 |
+| bankrupt | 파산 | 아이고, 파산! | 0.4번 | 1.4번 |
 | win | 승리 | 승리! | 1번 | 1번 |
 
 ## 있으면 재미있는 순간
