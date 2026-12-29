@@ -15,7 +15,7 @@
   const rnd = (i, k) => { const v = Math.sin(i * 91.7 + k * 263.3) * 43758.5453; return v - Math.floor(v); }, many = (n, f) => { for (let i = 0; i < n; i++) f(i); };
 
   function make(s) {
-    const { pt, at, quad, tween, T, seats } = s, shows = new Set(), poses = {}, cracks = {}, mood = {}, DEEP = s.DEEP, BAND = s.BAND; let ufo = null;
+    const { pt, at, shape, tween, T, seats } = s, shows = new Set(), poses = {}, cracks = {}, mood = {}; let ufo = null;
     const U = () => s.U(), mid = (i, z = 0) => pt(...at(T[i], 0, .24), z), many2 = (n, f) => many(s.low() ? Math.ceil(n / 2) : n, f);
     // 시간 u(0~1)에 맞춰 그리는 그림 하나. 아래(floor) · 위(over)
     const show = (ms, draw, under) => { const v = { u: 0, draw, under }; shows.add(v); return tween(ms, (u) => { v.u = u; }).then(() => { shows.delete(v); s.ask(); }); };
@@ -28,7 +28,7 @@
     }
     const puff = (q, n, tint, x, y, w, al) => { const c = cloud(n, tint); if (!c || al <= .01) return; q.globalAlpha = al; const h = w * c.height / c.width; q.drawImage(c, x - w / 2, y - h / 2, w, h); q.globalAlpha = 1; };
     const dirt = (q, i, u, k = 1) => { const [x, y] = mid(i), r = U(); if (u <= 0 || u >= 1) return; many2(6, (n) => { const a = n / 6 * 6.28 + .4, e = out(u); puff(q, n % 3, "#b89668", x + Math.cos(a) * r * .75 * e * k, y + Math.sin(a) * r * .34 * e * k - r * .25 * e, r * (.5 + .7 * e) * k, .8 * (1 - u) * Math.min(1, u * 8)); }); };
-    const ground = (q, i, col, al) => { const t = T[i]; q.globalAlpha = al; q.fillStyle = col; quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + BAND, DEEP / 2 - .03); q.fill(); q.globalAlpha = 1; };
+    const ground = (q, i, col, al) => { const t = T[i]; q.globalAlpha = al; q.fillStyle = col; shape(q, t, 0, { bed: true }); q.fill(); q.globalAlpha = 1; };
     function rocks(q, i, u) { if (u <= 0 || u >= 1) return; const [x, y] = mid(i), r = U(); many2(12, (n) => { const a = rnd(n, 1) * 6.28, d = r * (.35 + rnd(n, 2) * .75), h = r * (.5 + rnd(n, 3) * .9), z = r * (.05 + rnd(n, 4) * .07), px = x + Math.cos(a) * d * u, py = y + Math.sin(a) * d * .5 * u - 4 * h * u * (1 - u); q.save(); q.translate(px, py); q.rotate(u * 7 * (n % 2 ? 1 : -1) + n); q.globalAlpha = Math.min(1, (1 - u) * 3); q.fillStyle = "#8c7355"; q.beginPath(); q.moveTo(-z, -z * .5); q.lineTo(z * .2, -z); q.lineTo(z, 0); q.lineTo(z * .3, z * .9); q.lineTo(-z * .8, z * .5); q.fill(); q.fillStyle = "#cdb48c"; q.beginPath(); q.moveTo(-z, -z * .5); q.lineTo(z * .2, -z); q.lineTo(z, 0); q.lineTo(0, z * .05); q.fill(); q.restore(); }); }
     // 천이 나부끼는 큰 깃발. (x, y) = 깃대 아래, h = 높이, tip = 기울기
     function flag(q, x, y, h, col, now, tip = 0, al = 1) {
@@ -64,7 +64,7 @@
 
     /* ---------- 지진 ---------- */
     function crack(q, i, c) { // 위에서 본 그림을 칸 바닥에 눕힘. 가운데에서 자라며 칸 밖으로는 나가지 않음
-      const a = get("crack", ART.crack), t = T[i]; if (!a || !c.g) return; const z = .8 * (.35 + .65 * c.g), o = pt(...at(t, 0, .22)), x = pt(...at(t, z, .22)), y = pt(...at(t, 0, .22 + z)); quad(q, t, -t.w / 2 + .03, t.w / 2 - .03, -DEEP / 2 + BAND, DEEP / 2 - .03);
+      const a = get("crack", ART.crack), t = T[i]; if (!a || !c.g) return; const z = .8 * (.35 + .65 * c.g), o = pt(...at(t, 0, .22)), x = pt(...at(t, z, .22)), y = pt(...at(t, 0, .22 + z)); shape(q, t, 0, { bed: true });
       q.save(); q.clip(); q.globalAlpha = c.a * Math.min(1, c.g * 3); q.transform(x[0] - o[0], x[1] - o[1], y[0] - o[0], y[1] - o[1], o[0], o[1]); q.drawImage(a, -1, -1, 2, 2); q.restore();
     }
     async function quake(i, hit) { // 흔들리다 갈라지고 → 맨 위 단계 건물이 땅속으로 내려앉음

@@ -19,7 +19,8 @@
 
   const FX = () => CM.fxart, pic = (q, i, x, y, s, o) => !!(FX() && FX().draw(q, "sight", i, x, y, s, o)), lit = (q, i, x, y, s, o) => !!(FX() && FX().draw(q, "light", i, x, y, s, o)); // 효과 그림(js/fxart.js). 아직 안 받았으면 false → 예전 모양
   const back = {
-    uyuni(q, x, y, s, t) { // 소금사막 위로 걸린 무지개
+    uyuni(q, x, y, s0, t, big) { // 소금사막 위로 걸린 무지개. 판에서는 칸 안에 들게 작게(뒤 칸 「도쿄」 이름을 덮었음, 사용자 2026-12-29 「도쿄가 매번 잘 안보임」)
+      const s = big ? s0 : s0 * .5; if (!big) y -= s0 * .02;
       if (pic(q, 0, x, y - s * .2, s * .92, { a: .86 + .14 * sin(t * .8) })) return; const r = s * .35, w = s * .019, al = .8 + .2 * sin(t * .8); q.save(); q.lineWidth = w * 1.25;
       ["#ff5f6d", "#ffa23f", "#ffe45c", "#5fd68a", "#54b4ff", "#a184f5"].forEach((c, i) => { q.strokeStyle = c; q.globalAlpha = al; q.beginPath(); q.arc(x, y - s * .02, r - i * w, PI * 1.04, PI * 1.96); q.stroke(); }); q.restore();
     },

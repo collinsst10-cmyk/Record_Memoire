@@ -13,7 +13,7 @@
     { id: "olympic-tour", grade: N, kind: "move", title: "올림픽 관광", text: "올림픽 개최 도시로 이동해요.", qty: 1, fx: { k: "olympicTour" } },
     { id: "olympic-host", grade: N, kind: "move", title: "올림픽 개최", text: "내 도시에 올림픽을 열어요.", qty: 2, fx: { k: "olympicHost" } },
     { id: "tax-collection", grade: N, kind: "move", title: "세금 징수", text: "국세청으로 이동해요.", qty: 1, fx: { k: "go", to: "tax" } },
-    { id: "world-tour", grade: N, kind: "move", title: "세계여행", text: "인천국제공항으로 이동해요.", qty: 2, fx: { k: "go", to: "airport" } },
+    { id: "world-tour", grade: N, kind: "move", title: "세계여행", text: "가덕도 신공항으로 이동해요.", qty: 2, fx: { k: "go", to: "airport" } },
     { id: "resort-visit", grade: N, kind: "move", title: "리조트 방문", text: "리조트로 이동해요.", qty: 2, fx: { k: "go", to: "resort" } },
     { id: "hometown", grade: N, kind: "move", title: "고향 방문", text: "START로 이동해요.", qty: 2, fx: { k: "go", to: "start" } },
 
