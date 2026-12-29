@@ -35,7 +35,7 @@ body.is-play #board { background: radial-gradient(72% 82% at 50% 50%, #0000 50%,
 .hp__n b { text-shadow: 0 1px 2px #06122e; } .hp__n span { color: #dbe5f5; } .hp__m { text-shadow: 0 .06em .1em #06122ecc; } .hp.is-on .hp__m { color: #ffe9a3; }
 .hp__m::before { content: ""; display: inline-block; width: .78em; height: .78em; margin-right: .18em; vertical-align: -.06em; background: url(../ui/coin.webp?v=1) center / contain no-repeat; } .hp.is-out .hp__m::before { display: none; } .hp:not(.is-on) .hp__m::before { filter: saturate(.7) brightness(.92); }
 .hp.is-pay .hp__m { color: #ffb0a3; } .hp.is-gain .hp__m { color: #a5f0b8; } .hp.is-danger .hp__m { color: #ffb3a5; }
-.hp__x { color: #dbe5f5; } .is-pin { fill: #a9cdf0; }
+.hp__x { color: #dbe5f5; }
 .hp__l { background: #0c2047; box-shadow: 0 0 0 1px #c9a25a; font-weight: 600; } .hp.is-on .hp__l { background: linear-gradient(#ffe48a, #f0a624); color: #472c00; box-shadow: 0 0 0 1px #8a5510; }
 .hp__r:not(.is-1) { width: 2.5em; height: 2.5em; top: -.75em; } .is-l .hp__r:not(.is-1) { left: -.7em; } .is-r .hp__r:not(.is-1) { right: -.7em; }
 .hp__s i { padding: .14em .75em .18em; border-radius: 99px; } .hp__s .turn { background: linear-gradient(#ffe48a, #f0a624); color: #472c00; box-shadow: 0 0 0 1px #8a5510, 0 0 .9em #ffcf5780, var(--sh-1); } .hp__s .bad { background: linear-gradient(#e2574a, #b02d22); box-shadow: var(--sh-1); }

@@ -10,7 +10,7 @@
   const CM = root.CM, G = CM.engine, E = CM.economy, V = CM.victory, A = CM.assets, M = CM.money, CH = CM.characters, P = CM.places, D = document, esc = CM.cards.esc, box = D.getElementById("plates");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, calm = () => still || opt.calm;
   const svg = (d, c = "") => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const PIN = svg('<path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.6" fill="#132b50"/>', "is-pin"), MONO = svg('<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>', "is-mono");
+  const MONO = svg('<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"/>', "is-mono");
   // 그림을 못 받았을 때의 순위 배지: 1 금 왕관 · 2 은 · 3 동 · 4 회색. 가운데 남색 자리에 숫자
   const METAL = [["#fff2b8", "#f1b530", "#9a640c"], ["#ffffff", "#b9c5d3", "#66758a"], ["#ffd9b5", "#cd8347", "#77401a"], ["#c3ccd6", "#75818f", "#3b4552"]];
   const medal = (n) => { const [a, b, c] = METAL[n - 1], id = "rk" + n; return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${n === 1 ? `<path d="M6 25 3.5 8.5l10.5 7L24 3l10 12.5 10.5-7L42 25z" fill="url(#${id})" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="5" r="2.6" fill="${a}" stroke="${c}"/>` : ""}<circle cx="24" cy="29" r="16.5" fill="url(#${id})" stroke="${c}" stroke-width="1.6"/><circle cx="24" cy="29" r="11.5" fill="#132b50" stroke="${c}" stroke-width="1.2"/><path d="M12.5 22.5a13.5 13.5 0 0 1 10-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg>`; };
@@ -37,14 +37,14 @@
       el.classList.toggle("is-on", on); el.classList.toggle("is-out", !p.alive); if (v.aim !== p.cash || !p.alive) { v.aim = v.cash = p.cash; cancelAnimationFrame(v.raf); money(k); }
       put(q(k, ".hp__l"), p.char && p.alive ? `Lv.${G.levelOf(s, k)}` : "");
       const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && CM.chance.get(p.card), pic = card && A.chance(p.card);
-      put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span><span>${PIN}${tiles.length}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
+      put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
       const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad); const top = p.alive && s.phase !== "end" && G.hunted(s, k); el.classList.toggle("is-prey", top);
       const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], top && ["hunt", `현상금 ×${E.chase.toll}`], p.rest && ["", "리조트"], p.fly && ["", "출국 대기"], p.alive && p.away ? ["", "컴퓨터 대행"] : p.kind !== "com" && opt.off(k) && ["", "연결 끊김"]].filter(Boolean);
       put(q(k, ".hp__s"), tag.map(([c, t]) => `<i class="${c}">${t}</i>`).join(""));
       const vc = opt.voice(k), had = el.querySelector(".vc"); if (had && !vc) had.remove(); else if (vc && !had) el.insertAdjacentHTML("beforeend", vc);
       el.setAttribute("aria-label", `${p.name}${v.rank ? `, ${v.rank}위` : ""}, ${p.alive ? `현금 ${M(p.cash)}, 총자산 ${M(G.worth(s, k))}, ${tiles.length}곳` : "파산"} · 부동산 보기`);
     });
-    D.dispatchEvent(new Event("cm:plates"));
+    D.dispatchEvent(new CustomEvent("cm:plates", { detail: { s, box } })); // 받는 곳: alert.js(승리 직전) · piles.js(쌓인 돈 · 땅 카드)
   }
   const money = (k) => put(q(k, ".hp__m"), s.players[k].alive ? unit(Math.round(view[k].cash)) : "파산");
 

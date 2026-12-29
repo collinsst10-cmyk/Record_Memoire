@@ -18,7 +18,7 @@
 /* 「나」: 판 위 내 말의 표시(scene.js badge)와 같은 모양 · 같은 색 */ .hp__me { flex: none; display: grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--c); border: .13em solid #fff; color: #fff; font-size: .86em; font-style: normal; line-height: 1; }
 .hp__m { font-size: 1.75em; line-height: 1.05; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; transform-origin: 0 60%; } .is-r .hp__m { transform-origin: 100% 60%; } .hp__m small { margin-left: .06em; font-size: .62em; }
 .hp__x { display: flex; align-items: center; gap: .65em; height: 1.25em; font-size: .88em; color: #cfdaea; white-space: nowrap; font-variant-numeric: tabular-nums; } .hp__x > span { display: flex; align-items: center; gap: .18em; }
-.hp__w::before { content: "총"; margin-right: .1em; color: #9fb2cd; } .hp__x svg { width: 1.05em; height: 1.05em; } .is-pin { fill: #8fc4f2; } .is-mono { fill: #ffd766; }
+.hp__w::before { content: "총"; margin-right: .1em; color: #9fb2cd; } .hp__x svg { width: 1.05em; height: 1.05em; } .is-mono { fill: #ffd766; }
 .hp__x .hp__c { position: absolute; top: 1.75em; right: 1.25em; } .is-r .hp__x .hp__c { right: auto; left: 1.25em; } .hp__c img { height: 2.7em; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .2em; box-shadow: 0 0 0 1.5px var(--nv-ink), 0 2px 4px #0006; rotate: 5deg; }
 
 /* 초상화: 자기 색 테, 머리는 테 위로 조금 나옴 */
