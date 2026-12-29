@@ -5,7 +5,8 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 사용자 「배포」 대기 | claude/project-thread-vu4rrj | **v8.7.2** CREW MARBLE 말풍선: 새 `js/talk.js` · `css/talk.css`, `app.js`(drawPlates · peek · go) · `net.js` 의 talk, 데이터베이스 규칙 `marble/talk`(함수와 함께 배포됨) | b7af5124 | — | handoff/HANDOFF_FROM_CLAUDE_20261229_marble-talk.md |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-vu4rrj | **v8.7.4** CREW MARBLE 말풍선 말 늘리기: 감정 종류(기쁨 · 속상함 · 놀람 · 긴장) 추가, 7종류 84개 — `js/talk.js` 의 SETS, `css/talk.css` | d60a2034 | — | handoff/HANDOFF_FROM_CLAUDE_20261229_marble-talk.md |
+| Claude | 병합 · 배포(PR 381) | claude/project-thread-vu4rrj | **v8.7.2** CREW MARBLE 말풍선: 새 `js/talk.js` · `css/talk.css`, `app.js`(drawPlates · peek · go) · `net.js` 의 talk, 데이터베이스 규칙 `marble/talk`(함수와 함께 배포됨) | b7af5124 | — | handoff/HANDOFF_FROM_CLAUDE_20261229_marble-talk.md |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-xulyta | **v8.7.1** CREW MARBLE 뒤쪽 벽 새 그림: `scene.js` 의 `wall · sil` · `board/wall-hot · wall-oly.webp`(`scripts/marble/wallart.py`). 규칙 · 서버 변경 없음 | 0a4e19a0 | 없음 | 완료 — 실제 휴대폰 확인은 사용자 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-1eq1z1 | **v8.7.0** CREW MARBLE 남색 받침 · 쌓이는 돈과 땅 카드(모으면 금빛) · 작은 현황판: 새 `js/piles.js` · `css/table.css` · `board/base.webp`, `hud.js`(땅 개수 뺌) · `scene.js` 판 그림자. 규칙 · 서버 변경 없음 | b7af512 | 현황판 CSS 를 고치면 `table.css` 도 볼 것 | `handoff/HANDOFF_FROM_CLAUDE_20261229_marble-table.md` |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-7cpq80 | **v8.6.2** CREW MARBLE 승리 직전: `js/alert.js` · 새 `css/match.css`(feel.css 에서 옮김) · `app.js` turn 한 줄 · `tempo.js` match. 규칙 · 서버 변경 없음 | aea52d3a | PR #375(v8.6.1)와 버전 · 소식 · `index.html` ?v= 줄 | #375 다음에 병합하면 번호가 이어짐 |
