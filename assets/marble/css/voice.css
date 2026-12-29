@@ -21,7 +21,8 @@
 #vp { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 10px calc(var(--sr, 0px) + 10px) 10px calc(var(--sl, 0px) + 10px); background: #0c223f73; }
 .vp { width: min(24em, 100%); text-align: left; overflow: auto; } .vp header { display: flex; align-items: center; justify-content: space-between; } .vp p { line-height: 1.55; text-wrap: pretty; word-break: keep-all; }
 .vp__x { width: 44px; height: 44px; margin: -8px -10px -8px 0; font-size: 1.7em; line-height: 1; color: #5b6f8a; }
-.vp__s { font-weight: 600; color: #40607f; } .vp__s.is-on { color: #23844f; } .vp__s.is-fail, .vp__s.is-re { color: #b23a2c; }
+.vp__s { font-weight: 600; color: #b9c8de; } .vp__s.is-on { color: #7fe0a6; } .vp__s.is-fail, .vp__s.is-re { color: #ffab9e; }
+.vp__l { display: grid; gap: .35em; margin: 0; padding: 0; list-style: none; } .vp__l li { display: flex; justify-content: space-between; gap: 1em; } .vp__l b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vp__l span { flex: none; font-weight: 600; color: #b9c8de; } .vp__l .is-on span { color: #7fe0a6; } .vp__l :is(.is-re, .is-fail) span { color: #ffab9e; }
 .vp input[type="range"] { width: 11em; height: 34px; accent-color: #35a56f; } .vp__r { display: grid; gap: 8px; } .vc-set { min-height: 38px; } .vp .two { margin-top: .5em; }
 @media (max-height: 520px) { .vp { gap: .5em; } .vc svg { width: 16px; } .vc__w { height: 14px; gap: 2px; } .vc__w i { width: 3px; } }
 @media (prefers-reduced-motion: reduce) { .vc__w i { animation: none; } }

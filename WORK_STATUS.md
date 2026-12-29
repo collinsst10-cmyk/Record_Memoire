@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 사용자 「배포」 대기 | claude/marble-voice-button-1798553416 | **v8.7.4** CREW MARBLE 음성대화 큰 단추: `voice.js` 의 dock(게임 중 메뉴 손잡이 위 · 대기실 아래 줄) · `voice.css` 의 .vcd · `lobby.js` 한 곳. 규칙 · 서버 변경 없음 | f57c0b2d | 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자. 셋 이상은 음성을 쓸 수 없어 흐리게 두고 까닭만 알림 |
+| Claude | 사용자 「배포」 대기 | claude/marble-voice-button-1798553416 | **v8.7.4** CREW MARBLE 음성대화: 큰 단추(`voice.js` 의 dock · `voice.css` 의 .vcd) · 개인전 3~4명도 함께(`voice.js` 는 사람마다 통화 하나 · `functions/marble/voice.js` · `database.rules.json` 의 voice again · sig 가 상대 uid 별로 바뀜). 서버 · 규칙 배포 있음 | f57c0b2d | 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자. 배포 때 열려 있던 옛 화면은 새로 고쳐야 음성이 이어짐 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-vlpgdv | **v8.7.3** CREW MARBLE 더블 16.7 → 21.7%: `economy.js` 의 `dice.lift` · `dice.js`(합의 확률은 그대로, 목표 2 · 12 제외) · 후반전 황금카드 먼저 나오기 끔(`late.gold`) · 마카오 올인 확률 −10%p(`macau.allCut`). 온라인 판정 함수도 함께 배포 | d60a203 | 버전 · 소식 줄 | 숫자는 `docs/marble/RULES.md` 「자동 대전 17」 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-vu4rrj | **v8.7.2** CREW MARBLE 말풍선: 새 `js/talk.js` · `css/talk.css`, `app.js`(drawPlates · peek · go) · `net.js` 의 talk, 데이터베이스 규칙 `marble/talk`(함수와 함께 배포됨) | b7af5124 | — | handoff/HANDOFF_FROM_CLAUDE_20261229_marble-talk.md |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-xulyta | **v8.7.1** CREW MARBLE 뒤쪽 벽 새 그림: `scene.js` 의 `wall · sil` · `board/wall-hot · wall-oly.webp`(`scripts/marble/wallart.py`). 규칙 · 서버 변경 없음 | 0a4e19a0 | 없음 | 완료 — 실제 휴대폰 확인은 사용자 |

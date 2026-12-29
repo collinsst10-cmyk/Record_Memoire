@@ -1,9 +1,9 @@
 /**
- * CREW MARBLE 음성(팀전의 같은 편 · 사람이 둘뿐인 개인전의 두 사람) — 누가 음성을 쓸 수 있는지(서버만 정함). 소리는 여기로 오지 않음
+ * CREW MARBLE 음성(팀전의 같은 편 · 개인전은 방에 있는 사람 모두) — 누가 음성을 쓸 수 있는지(서버만 정함). 소리는 여기로 오지 않음
  * ---------------------------------------------------------
- * marble/rooms/{방}/v = { uid: "b" | "r" | "p" }  음성이 허락된 사람과 그 팀(p 는 1:1). 데이터베이스 규칙이 이 값으로 연결 정보 자리(marble/team/{방}/{b|r|p}/voice)를 막음
- *   팀전으로 정한 대기실에서도 나옴(미리 이어 보기). 편은 자리 번호로: 0 · 2 BLUE, 1 · 3 RED. 개인전은 사람이 딱 둘일 때만(컴퓨터는 세지 않음, 셋이 되면 끊김). 시작하면 그대로 이어지고 게임이 끝나면 사라짐
- * marble/rooms/{방}/vs = { "uid|uid": true } 신고로 음성을 멈춘 두 사람(아무도 못 읽음). 다음에 게임이 끝날 때까지 — 편을 바꾸거나 새로 시작해도 그대로
+ * marble/rooms/{방}/v = { uid: "b" | "r" | "p" }  음성이 허락된 사람과 그 팀(p 는 개인전). 데이터베이스 규칙이 이 값으로 연결 정보 자리(marble/team/{방}/{b|r|p}/voice)를 막음
+ *   팀전으로 정한 대기실에서도 나옴(미리 이어 보기). 편은 자리 번호로: 0 · 2 BLUE, 1 · 3 RED. 개인전은 사람이 둘에서 넷일 때 모두 함께(컴퓨터는 세지 않음, 사용자 2026-12-29 「셋이상할때도 음성 가능하게 해줘」). 시작하면 그대로 이어지고 게임이 끝나면 사라짐
+ * marble/rooms/{방}/vs = { "uid|uid": true } 신고로 음성을 멈춘 두 사람(아무도 못 읽음, 셋 이상이면 이 둘만 빠지고 나머지는 이어짐). 다음에 게임이 끝날 때까지 — 편을 바꾸거나 새로 시작해도 그대로
  * marble/admin/teachers/{uid} = true        선생님(Firebase 콘솔에서 직접 적음)
  * marble/admin/voice = { mode: off | pick | all, who: { uid: { ok, n: 별명 } } }  처음 값은 off(두 사람만 쓰는 운영과 시험 서버는 build({ voice }) 로 켜 둠)
  *   off 모두 끔 · pick 허락한 학생만 · all 막은 학생만 빼고 모두
@@ -13,13 +13,13 @@ const SIDES = ["b", "r", "p"], MODES = ["off", "pick", "all"], WHY = ["bad", "no
 
 const allowed = (pol, uid) => { const m = pol && pol.mode, w = pol && pol.who && pol.who[uid]; return m === "all" ? !(w && w.ok === false) : m === "pick" ? !!(w && w.ok === true) : false; };
 const people = (r) => r.seats.filter((x) => x && x.uid).length;
-const sideOf = (r, uid) => { const k = r.seats.findIndex((x) => x && x.uid === uid); return k < 0 ? null : !(r.game || r).opt.team ? (people(r) === 2 ? "p" : null) : SIDES[r.game ? r.game.players[k].team : k % 2] || null; };
+const sideOf = (r, uid) => { const k = r.seats.findIndex((x) => x && x.uid === uid); return k < 0 ? null : !(r.game || r).opt.team ? (people(r) > 1 ? "p" : null) : SIDES[r.game ? r.game.players[k].team : k % 2] || null; };
 const pair = (us) => us.slice().sort().join("|");
 
 /** 지금 방에서 음성을 쓸 수 있는 사람. ok(uid) = 허락됐는지. 이야기할 두 사람이 있어야 켜짐(컴퓨터 팀원뿐이면 없음) */
 function grants(r, stop, ok) {
   const v = {}; if (r.status !== "play" && r.status !== "lobby") return v;
-  for (const side of SIDES) { const us = r.seats.filter((x) => x && x.uid && sideOf(r, x.uid) === side && ok(x.uid)).map((x) => x.uid); if (us.length > 1 && !(stop && stop[pair(us)])) us.forEach((u) => { v[u] = side; }); }
+  for (const side of SIDES) { const all = r.seats.filter((x) => x && x.uid && sideOf(r, x.uid) === side && ok(x.uid)).map((x) => x.uid), us = all.filter((u) => !all.some((w) => w !== u && stop && stop[pair([u, w])])); if (us.length > 1) us.forEach((u) => { v[u] = side; }); }
   return v;
 }
 /** 방이 바뀐 뒤 음성 자리를 이어 붙임. pol 이 있으면(대기실에서 사람 · 편이 바뀜 · 게임 시작 · 설정 변경) 새로 정하고, 없으면 있던 사람 가운데 남은 사람만 */
@@ -32,11 +32,11 @@ function attach(old, node, pol, stopPair) {
 }
 const lostOf = (a, b) => Object.keys(a || {}).filter((u) => b[u] !== a[u]).map((u) => [a[u], u]);
 
-/** 신고: 같은 팀 사람만. 두 사람의 음성은 게임이 끝날 때까지 멈춤 */
+/** 신고: 함께 이야기하는 사람만(셋 이상이면 p.who 로 누구인지). 두 사람의 음성은 게임이 끝날 때까지 멈춤 */
 function report(node, uid, p, now) {
   const no = (m) => { throw Object.assign(new Error(m), { code: "rule" }); }; if (!node) no("그런 방이 없어요.");
   const r = JSON.parse(node.j), side = node.v && node.v[uid]; if (!side) no("지금은 신고할 음성이 없어요.");
-  const nameOf = (u) => (r.seats.find((x) => x && x.uid === u) || {}).name || "", who = Object.keys(node.v).find((u) => u !== uid && node.v[u] === side); if (!who) no("신고할 팀원이 없어요.");
+  const nameOf = (u) => (r.seats.find((x) => x && x.uid === u) || {}).name || "", mates = Object.keys(node.v).filter((u) => u !== uid && node.v[u] === side), who = mates.length === 1 ? mates[0] : mates.find((u) => u === p.who); if (!who) no("신고할 사람을 골라 주세요.");
   return Object.assign(attach(node, node, null, pair([uid, who])), { report: { at: now, code: r.code, by: uid, byN: nameOf(uid), who, whoN: nameOf(who), why: WHY.includes(p.why) ? p.why : "etc" } });
 }
 
