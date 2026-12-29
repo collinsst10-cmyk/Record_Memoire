@@ -27,7 +27,7 @@ async function two(tok) { // 두 사람 가운데 하나인지
 }
 async function sweep(db, now) { // 오래된 방 치우기(새 방을 만들 때 최대 20개)
   const old = await db.ref("marble/rooms").orderByChild("at").endAt(now - STALE).limitToFirst(20).get();
-  const up = {}; old.forEach((r) => { up["rooms/" + r.key] = null; up["on/" + r.key] = null; up["open/" + r.key] = null; up["team/" + r.key] = null; });
+  const up = {}; old.forEach((r) => { up["rooms/" + r.key] = null; up["on/" + r.key] = null; up["open/" + r.key] = null; up["team/" + r.key] = null; up["talk/" + r.key] = null; });
   if (Object.keys(up).length) await db.ref("marble").update(up);
 }
 // 지금 쓰는 방이 한도만큼 있으면 새로 만들지 않음. 내가 들어 있는 방이면 그 방 번호를 돌려줌
@@ -50,7 +50,7 @@ async function run(db, code, uid, p, s, policy, show) {
   try { out = await once(ref, uid, p, s, policy); } catch (e) {
     if (e.code !== "need") throw e; const t = (await db.ref("marble/cfg/" + e.ver).get()).val(); if (!t) no("server", "이 경기의 규칙을 찾지 못했어요."); Pack.learn(e.ver, t); out = await once(ref, uid, p, s, policy);
   }
-  if (out.node === null) await db.ref("marble/team/" + code).remove(); // 방이 없어지면 팀 자료도
+  if (out.node === null) await Promise.all(["team", "talk"].map((k) => db.ref(`marble/${k}/${code}`).remove())); // 방이 없어지면 팀 자료 · 말풍선도
   if (show && p.op !== "act") { const v = listing(out.room); await db.ref("marble/open/" + code).set(v && Object.assign(v, { at: Date.now() })).catch((e) => console.error("marble 방 목록 오류", e)); } // 목록을 못 써도 방은 그대로
   if (out.score) { const up = {}; Object.keys(out.score.all).forEach((u) => { up[u + "/" + out.score.id] = out.score.all[u]; }); await db.ref("marble/log").update(up).catch((e) => console.error("marble 기록 오류", e)); } // 기록을 못 써도 게임은 그대로
   return out;
