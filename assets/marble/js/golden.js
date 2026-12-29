@@ -68,7 +68,7 @@
       }
       done(); card.classList.add("is-held"); await o.sleep(T.hold); if (!card.isConnected) return S.end(); // 터지기 직전의 짧은 멈춤
       const b = box(), x = innerWidth / 2, y = b.top + b.height / 2, u = b.height; card.classList.add("is-broken"); S.burst(parts, b); S.pic(0, x, y, u * 2.3, { life: .55, s0: .4, s1: 1.35, vr: .5, fade: 1.6 }); S.pic(1, x, y, u * 1.5, { life: .6, s0: .25, s1: 2.4, fade: 1.8 }); S.pic(1, x, y, u * 1.1, { wait: .09, life: .7, s0: .25, s1: 2.6, fade: 1.6 }); S.pic(7, x, y, u * 1.9, { life: .95, s0: .3, s1: 1.7, fade: 1.8 }); S.sparks(x, y, 70, S.H * 2.4); S.paper(x, y, 90);
-      o.snd("slam", .75); o.snd("gold", .75); o.snd("firework", .35); o.shake(9); if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (e) {} await say(); if (!card.isConnected) return; const q = card.getBoundingClientRect(); S.pic(0, q.left + q.width / 2, q.top + q.height / 2, u * 1.6, { life: .5, s0: .3, s1: 1.2, fade: 1.6 }); card.classList.add("is-born"); body.getAnimations().forEach((a) => a.effect.target === body && a.playState === "finished" && a.cancel());
+      o.snd("slam", .75); if (CM.sound.cry) CM.sound.cry("golden"); /* 진행자 「황금찬스!」 */ o.snd("gold", .75); o.snd("firework", .35); o.shake(9); if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (e) {} await say(); if (!card.isConnected) return; const q = card.getBoundingClientRect(); S.pic(0, q.left + q.width / 2, q.top + q.height / 2, u * 1.6, { life: .5, s0: .3, s1: 1.2, fade: 1.6 }); card.classList.add("is-born"); body.getAnimations().forEach((a) => a.effect.target === body && a.playState === "finished" && a.cancel());
     } finally { done(); }
   }
   CM.golden = { open, load };
