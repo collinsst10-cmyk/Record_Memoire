@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-7cpq80 | **v8.6.2** CREW MARBLE 승리 직전: `js/alert.js` · 새 `css/match.css`(feel.css 에서 옮김) · `app.js` turn 한 줄 · `tempo.js` match. 규칙 · 서버 변경 없음 | aea52d3a | PR #375(v8.6.1)와 버전 · 소식 · `index.html` ?v= 줄 | #375 다음에 병합하면 번호가 이어짐 |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-uop5el | **v8.6.0** CREW MARBLE 초대 링크 + 별명: `functions/marble/room.js`(key · guest) · `index.js`(GUEST) · `net.js` · `lobby.js` · `app.js`(who · menu · go), 새 `scripts/marble/invite-check.cjs` · `board/share.jpg`. 데이터베이스 규칙 변경 없음, 판정 함수는 함께 배포 | 757fe033 | #375 와 `app.js` · `index.html` · 버전 · 소식 줄 | 설명 `docs/marble/ONLINE.md` 「초대 링크 + 별명」. 실제 휴대폰 확인은 준호 |
 | Claude | 사용자 「배포」 대기 | claude/marble-voxcpm-voice | **v8.5.10** CREW MARBLE 아나운서 다시 더빙(VoxCPM2): `audio/voice/num-*` · `cry-*`, `sound.js` 의 CRIES. 규칙 · 서버 변경 없음 | 3145e300 | #376(황금찬스) 과 소식 · 버전 줄만 겹침 | — |
 | Claude | 병합 · 배포(2026-12-29) | claude/marble-golden-1798524999 | **v8.5.9** CREW MARBLE 황금찬스 연출: `js/golden.js`(내 차례는 세 번 두드려 깨기) · `card3d.css` 맨 아래 · `tempo.js` 의 `golden`. 규칙 · 서버 변경 없음(v8.5.8 = PR 375) |

@@ -1,0 +1,31 @@
+/* CREW MARBLE — 승리 직전(js/alert.js): 현황판 이름표 · 심장 박자 · 화면 가장자리 · 한 장면. 상대 = 붉은빛, 내 편 = 금빛
+   판을 덮는 띠 · 막을 칸 표시는 넣지 말 것(사용자 2026-12-26). 되풀이하는 움직임은 opacity · scale 만(발열) */
+.hp, .match, #medge { --ma: #ff4d38; --mb: #8d1710; --mlit: #ffd968; } .hp.is-mynear, .match.is-mine, #medge.is-mine { --ma: #ffc83f; --mb: #c9851a; --mlit: #fff; }
+@keyframes beat { 0%, 44%, 100% { opacity: .25; } 10% { opacity: 1; } 20% { opacity: .5; } 28% { opacity: .95; } } /* 두근 · 두근 · 쉼 */
+
+/* 이름표: 황동 테 + 에나멜(enamel.css 와 같은 재질), 트로피가 밖으로 솟음. 아래 칸 = 모은 곳, 마지막 하나는 비어 깜빡 */
+.hp__v { position: absolute; z-index: 3; height: 2.75em; padding: .3em .8em 0 2.75em; border: 1.5px solid #0000; border-radius: .7em; white-space: nowrap; background: linear-gradient(#ffffff47 0, #ffffff12 46%, #fff0 47%) padding-box, linear-gradient(var(--ma), var(--mb) 88%) padding-box, var(--rim-on) border-box; box-shadow: inset 0 0 0 1px #0003, var(--sh-1); }
+.hp__v::before { content: ""; position: absolute; z-index: -1; inset: -3px; border-radius: .85em; box-shadow: 0 0 1.1em .4em var(--ma); animation: beat 1.5s linear infinite; }
+.hp__cup { position: absolute; left: -.25em; bottom: .1em; height: 3.7em; filter: drop-shadow(0 .12em .12em #0009); transform-origin: 50% 100%; rotate: -7deg; animation: cup 1.5s ease-out infinite; } @keyframes cup { 0%, 44%, 100% { scale: 1; } 10% { scale: 1.12; } 20% { scale: 1.03; } 28% { scale: 1.09; } }
+.hp__v b { display: block; font: 400 1.18em / 1.2 "Black Han Sans", "Do Hyeon", sans-serif; letter-spacing: .02em; color: #fff3c9; text-shadow: 0 .06em 0 #5a0d08, 0 .1em .16em #0008; } .is-mynear .hp__v b { color: #3d2400; text-shadow: 0 1px 0 #fff3b3; }
+.hp__q { position: absolute; left: 2.75em; right: .8em; bottom: .42em; height: .36em; display: flex; gap: .18em; } .hp__q i { flex: 1; border-radius: 9px; background: var(--mlit); box-shadow: 0 0 0 1px #0005; } .hp__q .is-last { background: #0009; box-shadow: 0 0 0 1px var(--mlit); } .hp__q .is-last::before { content: ""; display: block; height: 100%; border-radius: inherit; background: #fff; animation: beat 1.5s linear infinite; }
+.is-l .hp__v { left: 4.7em; } .is-r .hp__v { right: 4.1em; padding: .3em 2.75em 0 .8em; text-align: right; } .is-r .hp__cup { left: auto; right: -.25em; rotate: 7deg; } .is-r .hp__q { left: .8em; right: 2.75em; flex-direction: row-reverse; } @media (max-width: 760px) { .hp__v { font-size: .88em; } } /* 트로피는 늘 바깥쪽: 판의 칸을 덮지 않게 */ .hp--tl .hp__v, .hp--tr .hp__v { top: calc(100% + 1.1em); } .hp--bl .hp__v, .hp--br .hp__v { bottom: 5.8em; }
+.hp--tl.is-near .hp__s, .hp--tr.is-near .hp__s { top: calc(100% + 4.15em); } .hp--bl.is-near .hp__s, .hp--br.is-near .hp__s { bottom: 9.5em; }
+.hp__v.is-new { animation: vnew .5s cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes vnew { from { opacity: 0; scale: 2; } 55% { opacity: 1; } }
+/* 현황판 테가 함께 뜀 */
+.hp.is-near .hp__p::after { content: ""; position: absolute; z-index: -1; inset: -2px; border-radius: 1.1em; box-shadow: 0 0 0 2px var(--ma), 0 0 1.5em .35em var(--ma); animation: beat 1.5s linear infinite; }
+
+/* 화면 가장자리: 판은 그대로 보이고 테두리만 물듦 */
+#medge { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(75% 80% at 50% 50%, #0000 62%, color-mix(in srgb, var(--ma) 72%, #0000) 118%); animation: beat 2.1s linear infinite; } #medge.is-mine { opacity: .7; } #medge.is-hot { animation-duration: 1.2s; }
+
+/* 한 장면: 모은 곳이 하나씩 놓이고 마지막 자리가 빔 */
+.shout.match { font-size: clamp(22px, calc(var(--u, 40px) * .8), 66px); top: calc(var(--my, 50%) + var(--u, 40px) * .55); } .shout.match::before { inset: -2.2em -4em -1.8em; background: radial-gradient(closest-side, #04142ee6, #04142eb8 55%, #04142e00); }
+.match__s { order: -1; display: flex !important; gap: .12em; margin-bottom: .25em; --w: min(1.6em, calc(8.5em / var(--n))); }
+.match__s i { position: relative; width: var(--w); height: calc(var(--w) * 1.12); border: 1.5px solid #0000; border-radius: .26em; background: linear-gradient(#ffffff38, #fff0 45%) padding-box, linear-gradient(#2c5aa0, #0f2856) padding-box, var(--rim) border-box; box-shadow: 0 .1em .2em #0008; animation: mslot .3s calc(120ms + var(--k) * var(--gap)) cubic-bezier(.2, 1.6, .4, 1) both; } @keyframes mslot { from { opacity: 0; transform: translateY(-.8em) scale(1.7); } 60% { opacity: 1; } }
+.match__s img { position: absolute; left: 50%; bottom: 4%; width: 138%; height: 138%; object-fit: contain; object-position: 50% 100%; translate: -50% 0; filter: drop-shadow(0 .04em .04em #0008); }
+.match__s .is-last img { height: 78%; bottom: 10%; animation: cupin 1s calc(300ms + var(--k) * var(--gap)) linear infinite both; } @keyframes cupin { 0%, 44%, 100% { opacity: .3; } 10%, 28% { opacity: 1; } }
+.match__s .is-last { background: linear-gradient(#0a1838, #06122e) padding-box, linear-gradient(var(--ma), var(--mb)) border-box; border-width: 2.5px; } .match__s .is-last::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 .5em .16em var(--ma), inset 0 0 .5em .1em var(--ma); animation: beat 1s calc(300ms + var(--k) * var(--gap)) linear infinite both; }
+.shout.match b i { animation-delay: calc(160ms + (var(--n) - 1) * var(--gap) + var(--i) * 22ms); } .shout.match small { order: 2; font-size: max(.46em, 14px); }
+@media (prefers-reduced-motion: reduce) { .hp__v::before, .hp__cup, .hp__q .is-last::before, #medge, .hp.is-near .hp__p::after, .match * , .match *::after { animation: none !important; } }
+.is-rest #medge:not(.is-hot) { animation-play-state: paused; }
+body:not(.is-play) #medge { display: none; }
