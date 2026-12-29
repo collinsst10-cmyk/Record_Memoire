@@ -304,7 +304,7 @@
     let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
     const olyOn = (t) => (litO[t.i] == null || calm() ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 900));
     function olyBack(q, t, now) {
-      if (!olyAt(t.i) || !FX || !FX.has("oly")) return; const on = olyOn(t), e = 1 - Math.pow(1 - on, 3), s = U * 1.25, move = !calm();
+      if (!olyAt(t.i) || !FX || !FX.has("oly")) return; const on = olyOn(t), e = 1 - Math.pow(1 - on, 3), s = U * 1.02, move = !calm(); // 건물보다 낮게(주인공은 미니어처)
       [-.43, .43].map((al) => pt(...at(t, al, DEEP / 2 - .07))).sort((a, b) => a[1] - b[1]).forEach(([x, y], n) => {
         FX.draw(q, "oly", 0, x, y, s, { py: .99, sx: .92, sy: e, a: Math.min(1, e * 2) }); const f = Math.max(0, on * 1.6 - .6); if (!f) return; // 기둥이 솟은 뒤 불이 붙음
         const top = y - s * .735 * e, a = move ? Math.sin(now / 170 + n * 2 + t.i) : 0, b = move ? Math.sin(now / 97 + n) : 0; q.save(); beam(q, x, top - s * .1, s * (.3 + b * .015), .55 * f); q.restore();
@@ -480,6 +480,21 @@
       if (!still) for (let k = 0; k < 2; k++) { const u = (now / 4200 + k / 2) % 1; q.globalAlpha = .42 * (1 - u) * Math.min(1, u * 6); q.lineWidth = U * .03 * (1 - u * .5); box(rx * (1.03 + u * .24)); q.stroke(); }
       q.restore();
     }
+    /* 안쪽 옆면(사용자 2026-12-29 「이러면 2, 3면은 어색하잖아」): 배수 명판이 붙을 벽이 앞쪽 두 면에만 있어서 뒤쪽 두 면은 바다에 떠 보였음 → 바다를 판보다 낮은 것으로 보고 뒤쪽 두 면에도 같은 옆면을 세움.
+       판 그림의 바깥 옆면(같은 방향을 보는 쪽)을 그대로 옮겨 써서 재질 · 금줄 · 빛이 같음. 한 번 그려 두고 얹음 */
+    let deep = null, deepKey = "";
+    function inner(q) {
+      const b = img.board, key = [U, dpr, cx, cy, !!b].join(); if (!b) return; const r = H - DEEP - .12, top = pt(-r, r), side = pt(r, r), low = pt(r, -r), w = side[0] - top[0], x0 = top[0] - w, y0 = top[1] - 2, bw = w * 2, bh = side[1] - top[1] + U * .8;
+      if (deepKey !== key) {
+        deepKey = key; deep = document.createElement("canvas"); deep.width = Math.ceil(bw * dpr); deep.height = Math.ceil(bh * dpr); const g = deep.getContext("2d"), s = U / A.board.ppu, h = 84 * s; g.setTransform(dpr, 0, 0, dpr, -x0 * dpr, -y0 * dpr); g.imageSmoothingQuality = "high";
+        const line = (...p) => { g.beginPath(); p.forEach((c, i) => (i ? g.lineTo(...c) : g.moveTo(...c))); g.closePath(); }; line(top, side, low, [2 * top[0] - side[0], side[1]]); g.clip(); // 앞쪽 두 면의 판이 가리는 자리
+        [[-1, 2165, 1247.3], [1, 715, 1250.3]].forEach(([d, sx, sy]) => { const e = [top[0] + d * w, side[1]], m = [(top[0] + e[0]) / 2, (top[1] + e[1]) / 2], D = (v) => [[top[0], top[1] + v], [e[0], e[1] + v]];
+          const [a1, a2] = D(0), [b1, b2] = D(h), [c1, c2] = D(h + U * .3); g.save(); line(b1, b2, c2, c1); g.clip(); const nx = -SY * d, gr = g.createLinearGradient(b1[0], b1[1], b1[0] + nx * U * .3 / (1 + SY * SY), b1[1] + U * .3 / (1 + SY * SY)); gr.addColorStop(0, "rgba(3,14,38,.6)"); gr.addColorStop(1, "rgba(3,14,38,0)"); g.fillStyle = gr; g.fillRect(x0, y0, bw, bh); g.restore(); // 벽 밑 그늘
+          g.save(); line(a1, a2, b2, b1); g.clip(); g.drawImage(b, m[0] - sx * s, m[1] - sy * s, b.width * s, b.height * s); g.restore();
+          g.strokeStyle = "rgba(190,232,248,.5)"; g.lineWidth = Math.max(1, U * .025); g.beginPath(); g.moveTo(...b1); g.lineTo(...b2); g.stroke(); }); // 물이 닿는 선
+      }
+      q.drawImage(deep, x0, y0, deep.width / dpr, deep.height / dpr);
+    }
     function sea(q, now) {
       if (calm()) return; q.save(); q.beginPath(); [[-INNER, -INNER], [INNER, -INNER], [INNER, INNER], [-INNER, INNER]].forEach(([x, y], i) => { const p = pt(x, y); i ? q.lineTo(...p) : q.moveTo(...p); }); q.closePath(); q.clip();
       q.fillStyle = "#fff"; for (let i = 0; i < 54; i++) { const tw = Math.sin(now / 620 + i * 2.4); if (tw < .15) continue; const [x, y] = pt((seeded(i, 1) - .5) * INNER * 1.9 + Math.sin(now / 5000 + i) * .08, (seeded(i, 2) - .5) * INNER * 1.9), w = U * (.07 + seeded(i, 3) * .1) * tw; q.globalAlpha = (tw - .15) * .75; q.beginPath(); q.ellipse(x, y, w, Math.max(.6, U * .012), 0, 0, 7); q.fill(); }
@@ -604,7 +619,7 @@
       if (dirty) { drawBase(); dirty = false; }
       [...anims].forEach((a) => a(now));
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.imageSmoothingQuality = "high";
-      middle(g); sea(g, amb); if (view && view.phase !== "end") { const [dx, dy] = deckXY(); ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], amb, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], amb); drawDeck(g); drawClock(g); }
+      middle(g); sea(g, amb); inner(g); if (view && view.phase !== "end") { const [dx, dy] = deckXY(); ripple(g, dx, dy + DECK.size * U * SEAT.deck[0], DECK.size * U * SEAT.deck[1], amb, SEAT.turn); ripple(g, cx + CLOCK.at[0] * U, cy + CLOCK.at[1] * U + CLOCK.size * U * SEAT.clock[0], CLOCK.size * U * SEAT.clock[1], amb); drawDeck(g); drawClock(g); }
       Object.keys(pressed).forEach((i) => drawPress(g, T[i], now));
       const minis = T.map((t) => { const [x, y] = miniAt(t); return [x - y, t]; }).sort((a, b) => a[0] - b[0]).map((e) => e[1]), on = choosing(now);
       if (!on) {
