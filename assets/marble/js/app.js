@@ -50,7 +50,7 @@
   let half = { id: null, on: false };
   async function halftime() {
     const on = D.phase !== "end" && G.late(D), was = half.id === D.id ? half.on : null; half = { id: D.id, on }; if (was !== false || !on) return;
-    note(null, `후반전 시작 · 황금카드${E.late.allIn ? " · 마카오 올인" : ""}`); snd("half", .65); CM.sound.cry("half"); await shout("후반전!", { sub: `황금카드가 쏟아져요${E.late.allIn ? " · 마카오 올인 가능" : ""}`, ms: 1500 });
+    const more = [E.late.gold && "황금카드가 쏟아져요", E.late.allIn && "마카오 올인 가능"].filter(Boolean).join(" · "); note(null, `후반전 시작${more ? ` · ${more}` : ""}`); snd("half", .65); CM.sound.cry("half"); await shout("후반전!", { sub: more, ms: 1500 });
   }
   let overtake = null; addEventListener("cm:rank", (e) => { if (S && D && D.round >= 3 && !document.hidden) CM.sound.cry("top"), overtake = shout("역전!", { sub: `${esc(name(e.detail.seat))} 1위`, ms: 900 }); });
   const bought = (e) => BUY.play(D, e, { to: cardXY(e.p), k: short() ? 0 : (pref.cine === "short" ? .55 : 1) * (e.k === "build" ? TP.buildCard : 1) / rate(), snd, shut });
