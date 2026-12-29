@@ -23,6 +23,7 @@
 | `news.js` (`css/news.css`) | 업데이트 소식. **게임을 고친 PR 은 `LIST` 맨 위에 한두 줄 추가**하고 `index.html` 의 `news.js?v=` 를 올림(적는 법은 파일 머리, 시험 `node scripts/test-marble-news.js`) |
 | `draw.js` (`css/draw.css`) | 선공 카드 고르기 화면(한 기기는 차례로, 온라인은 저마다) |
 | `order.js` · `pack.js` | 선공 결정 · 규칙 버전(숫자 묶음). 서버와 같이 씀 |
+| `golden.js` (`css/card3d.css` 맨 아래) | 황금찬스: 카드를 세 번 쳐서 깨고 여는 연출. 금 · 조각 그림은 사용자 제작(`scripts/marble/goldart.py`), 손 그림 `effects/tap-hand.webp` 은 Microsoft Fluent Emoji(MIT, © Microsoft Corporation) |
 | `sound.js` · `sound-ui.js` (`css/sound.css`) | 효과음 · 음악 3곡 · 아나운서와 설정 창의 소리 줄. 파일 · 출처는 `audio/README.md`, 다시 굽기는 `scripts/marble/sound.py` |
 | `menu.js` (`css/menu.css`) | 게임 중 사이드 메뉴와 손잡이: 앞면(둥근 단추 · 고르는 줄 · 끝내기)과 음량 면. 첫 화면의 설정 창은 `app.js` 의 `#gear` |
 | `css/polish.css` | 마감 층(하늘 · 사람 판 · 단추 · 창 · 승리 화면의 겉모습, marble.css 다음에 읽음) |

@@ -1,7 +1,7 @@
 /**
  * CREW MARBLE — 황금찬스 열기(사용자 2026-12-29 「황금찬스라는 이펙트가 있어야」 「좀 더 게임성 있게는 안되나」)
  *   덮인 황금카드를 세 번 두드리면 금이 점점 번짐 → 잠깐 멈췄다가 산산조각 → 「황금찬스!」 → 진짜 카드가 돌며 튀어나옴
- *   내 차례만 직접 두드림. 칠 자리는 숨 쉬는 빛 고리로만 알림(글자를 넣지 말 것, 사용자 「두드려!는 너무 오글거리는데」). 두드리지 않아도 조금 뒤 저절로 이어지므로 경기가 멈추지 않음. 상대 · 컴퓨터 차례는 빠르게 저절로
+ *   내 차례만 직접 두드림. 치는 방법은 카드를 톡톡 치는 손 그림으로 알림(첫 번을 치면 사라짐, 글자를 넣지 말 것, 사용자 「두드려!는 너무 오글거리는데」). 두드리지 않아도 조금 뒤 저절로 이어지므로 경기가 멈추지 않음. 상대 · 컴퓨터 차례는 빠르게 저절로
  * 결과 · 규칙은 모름(카드는 이미 정해져 있음). 부르는 것은 app.js 의 chance, 시간은 tempo.js 의 golden, 모양은 css/card3d.css 맨 아래
  * 금 · 빛 · 조각은 사용자가 만든 그림(effects/gold-*.webp, 굽는 도구 scripts/marble/goldart.py). 코드로 금을 그리지 말 것(사용자 「조잡한데」)
  * 조각은 한 번만 잘라 두고(작은 캔버스) 옮기기만 함. 매 장면 shadowBlur · clip 을 쓰지 말 것(휴대폰 버벅거림)
@@ -11,7 +11,7 @@
   const CX = .5, CY = .735; let sheet = null; // 금이 시작되는 자리(카드 너비 = 1, 높이 = 1.5)
   const cells = (src, n, list, size) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(list.reduce((m, k) => { const c = D.createElement("canvas"), s = im.width / n; c.width = c.height = size; c.getContext("2d").drawImage(im, (k % n) * s, Math.floor(k / n) * s, s, s, 0, 0, size, size); m[k] = c; return m; }, {})); im.onerror = () => ok(null); im.src = src; });
   const pre = (src) => { const im = new Image(); im.src = src; return im.decode().catch(() => {}); };
-  const load = () => sheet || (sheet = Promise.all([cells("effects/fx-light.webp?v=1", 3, [0, 1, 2, 7], 320), cells("effects/gold-shards.webp?v=1", 4, [...Array(16).keys()], 240), pre("effects/gold-crack.webp?v=1"), pre("effects/gold-glow.webp?v=1")]));
+  const load = () => sheet || (sheet = Promise.all([cells("effects/fx-light.webp?v=1", 3, [0, 1, 2, 7], 320), cells("effects/gold-shards.webp?v=1", 4, [...Array(16).keys()], 240), pre("effects/gold-crack.webp?v=1"), pre("effects/gold-glow.webp?v=1"), pre("effects/tap-hand.webp?v=1")]));
 
   // 튀어 나가는 조각(사용자 그림 gold-shards.webp 의 4 × 4 칸): [칸, 카드 안의 자리 x · y(너비 = 1), 크기]. 모서리 조각은 제 모서리에서
   const BITS = [[0, .2, .2, .62], [2, .8, .2, .62], [4, .2, 1.3, .62], [7, .8, 1.3, .62], [1, .5, .3, .6], [6, .5, 1.2, .6], [5, .14, .75, .55], [3, .86, .72, .5], [1, .3, .95, .5], [6, .72, .98, .5], [8, .36, .55, .5], [9, .66, .5, .5], [10, .5, .75, .5], [11, .4, .85, .46]];
@@ -43,11 +43,11 @@
     const T = CM.tempo.golden, say = () => o.shout("황금찬스!", { cls: "is-golden", ms: T.word * o.k }), body = card.querySelector(".c3__t"), face = card.querySelector(".ch__b"); if (still.matches || !body || !face) { o.snd("gold", .7); await say(); return; }
     const [fx, bits] = await Promise.race([load(), o.sleep(900)]) || [], S = sky(fx), box = () => face.getBoundingClientRect(); face.insertAdjacentHTML("beforeend", '<i class="gzk"></i><i class="gzg"></i>');
     let hit = null, at = null, ready = 0; const down = (e) => { if (e.target.closest && e.target.closest("button")) return; at = [e.clientX, e.clientY]; if (hit) { hit(); hit = null; } else ready = Math.min(2, ready + 1); }; // 빠르게 연달아 두드린 것도 셈
-    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><i></i></div>`); }
+    if (o.mine) { root.addEventListener("pointerdown", down, true); card.insertAdjacentHTML("beforeend", `<div class="gzt"><i></i><img src="effects/tap-hand.webp?v=1" alt="카드를 쳐서 깨기"></div>`); }
     const done = () => root.removeEventListener("pointerdown", down, true); card.classList.add("is-charge"); card.style.setProperty("--lit", .25); o.snd("rise", .4);
     try {
       for (let n = 1; n <= 3; n++) {
-        at = null; if (ready) { ready--; await o.sleep(70); } else await Promise.race([o.sleep((o.mine ? T.tap : T.auto) * o.k), new Promise((ok) => { hit = ok; })]); hit = null; if (!card.isConnected) return S.end();
+        at = null; if (ready) { ready--; await o.sleep(70); } else await Promise.race([o.sleep((o.mine ? (n === 1 ? T.first : T.tap) : T.auto) * o.k), new Promise((ok) => { hit = ok; })]); hit = null; if (!card.isConnected) return S.end();
         const b = box(), x = at ? at[0] : b.left + b.width * CX, y = at ? at[1] : b.top + b.width * CY; card.style.setProperty("--lit", .25 + n * .25); card.dataset.hit = n; o.snd("knock", .7, .9 + n * .14); o.snd("hit", .3 + n * .1, .8 + n * .15); o.shake(1.5 + n * 1.5);
         S.pic(2, x, y, b.width * (.8 + n * .25), { life: .34, s0: .5, s1: 1.25, r: rnd(0, 1), fade: 2 }); S.sparks(x, y, 12 + n * 10, S.H * (.7 + n * .3)); body.animate([{ scale: 1 }, { scale: .9 - n * .015, rotate: `${n % 2 ? -2.5 : 2.5}deg`, offset: .22 }, { scale: 1.03 + n * .015, offset: .6 }, { scale: 1 + n * .012 }], { duration: 230, easing: "ease-out", fill: "forwards" }); if (navigator.vibrate) try { navigator.vibrate(12 + n * 8); } catch (e) {}
       }

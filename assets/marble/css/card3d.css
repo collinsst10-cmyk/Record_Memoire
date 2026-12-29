@@ -60,9 +60,11 @@
 .c3[data-hit] .gzk { opacity: 1; } .c3[data-hit="2"] .gzk { background-position: 0 50%; } .c3[data-hit="3"] .gzk { background-position: 0 100%; } .c3[data-hit="2"] .gzg { opacity: .28; } .c3[data-hit="3"] .gzg, .c3.is-held .gzg { opacity: 1; }
 .c3.is-born .gzk, .c3.is-born .gzg, .c3.is-born .gzt { display: none; }
 .gzc { position: fixed; z-index: 29; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; pointer-events: none; }
-/* 칠 자리를 알려 주는 빛 고리 둘. 글자는 넣지 않음 */
-.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .15s; } .gzt i { position: absolute; left: 50%; top: 49%; width: 64%; aspect-ratio: 1; margin: -32%; border-radius: 50%; box-shadow: 0 0 0 3px #fffbe6, 0 0 16px 3px #ffe88a, inset 0 0 16px 2px #ffe88a; animation: gzt 1s ease-out infinite both; } .gzt i + i { animation-delay: .5s; }
-.c3[data-hit="3"] .gzt, .c3.is-broken .gzt { opacity: 0; } @keyframes gzt { from { opacity: 0; scale: .2; } 25% { opacity: 1; } to { opacity: 0; scale: 1.15; } }
+/* 카드를 톡톡 치는 손(effects/tap-hand.webp: Microsoft Fluent Emoji, MIT)과 닿는 순간 퍼지는 고리. 한 번 치면 사라짐. 글자는 넣지 않음 */
+.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .15s; } .gzt i { position: absolute; left: 50%; top: 49%; width: 60%; aspect-ratio: 1; margin: -30%; border-radius: 50%; box-shadow: 0 0 0 4px #fffbe6, 0 0 18px 4px #ffe88a, inset 0 0 18px 2px #ffe88a; animation: gzt .72s linear infinite both; }
+.gzt img { position: absolute; left: 50%; top: 49%; width: 54%; margin: -2% 0 0 -24%; transform-origin: 44% 4%; filter: drop-shadow(0 5px 6px #3a1e0099); animation: gzn .72s ease-in-out infinite both; }
+.c3[data-hit] .gzt, .c3.is-broken .gzt { opacity: 0; }
+@keyframes gzt { 0%, 30% { opacity: 0; scale: .15; } 38% { opacity: 1; scale: .3; } 90%, 100% { opacity: 0; scale: 1.15; } } @keyframes gzn { 0%, 100% { transform: translate(26%, 22%) rotate(-14deg) scale(1.1); } 32% { transform: translate(0, 0) rotate(-24deg) scale(.96); } 44% { transform: translate(1%, 1%) rotate(-24deg) scale(.96); } }
 .c3--gold .c3__p small { justify-self: center; padding: .1em .75em .14em; border-radius: 9em; color: #5a3703; background: linear-gradient(#ffe9a3, #e5aa36); box-shadow: inset 0 0 0 1px #fff3c8, 0 0 0 1px #9a6413; }
 .shout.is-golden { --f1: #fff6c4; --f2: #ffd23f; --f3: #fffbe0; --f4: #f0a412; --f5: #ffdc62; left: 50%; top: 50%; font-size: clamp(48px, min(27vh, 13vw), 180px); }
 .shout.is-golden::before { inset: -.35em -.7em; background: radial-gradient(closest-side, #2a1600b3, #2a160073 55%, #2a160000); }
