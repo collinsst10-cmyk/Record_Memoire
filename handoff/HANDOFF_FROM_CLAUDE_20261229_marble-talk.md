@@ -1,4 +1,4 @@
-# CREW MARBLE 말풍선 (v8.7.1)
+# CREW MARBLE 말풍선 (v8.7.2)
 
 - 요청: 음성대화를 못 할 때도 간단히 의사소통 — 내 얼굴을 누르면 표정 · 짧은 말이 뜨고, 누르면 말풍선.
 - 구조: `assets/marble/js/talk.js` 머리말. 말을 바꾸려면 `FACES` · `WORDS` 두 줄만. 보내기는 `net.js` 의 `talk`(`marble/talk/{방}/{사람}`), 규칙은 `database.rules.json`, 방을 지울 때 함께 지움(`functions/marble/index.js`).
