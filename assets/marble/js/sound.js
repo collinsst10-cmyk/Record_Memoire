@@ -87,8 +87,8 @@
   /* ---------- 아나운서: 말이 겹치면 뒤에 온 것만 ---------- */
   let mouth = null;
   // 주사위 합 읽기: 진행자와 따로 켜고 끔. 더블이면 「여덟!」이 끝나자마자 「더블!」(말이 떠나기 전, tempo.js 의 diceBig 안팎)
-  let dbl = false, dblT = 0; const TAIL = .09; // 숫자 끝의 여운은 겹쳐도 됨(초)
-  function count(n) { const d = say("num-" + n, 0, "num") || 0; clearTimeout(dblT); if (dbl) dblT = setTimeout(() => cry("double"), Math.max(0, d - TAIL) * 1000); dbl = false; }
+  let dbl = false; // 더블이면 숫자는 읽지 않고 「더블!」만(사용자 「더블은 숫자 말하지말고 그냥 떠블!」 2026-12-29). 외침을 꺼 두었거나 아직 못 받았으면 숫자를 읽음
+  function count(n) { const d = dbl; dbl = false; if (d && cry("double")) return; say("num-" + n, 0, "num"); }
   function say(k, delay = 0, way = "voice") {
     if (!ready() || !vol[way]) return; const b = buf["voice/" + k]; if (!b) return; if (mouth) { try { mouth.stop(); } catch (e) {} }
     const s = mouth = ctx.createBufferSource(); s.buffer = b; s.connect(bus[way]); s.start(ctx.currentTime + delay); hold("say", true); if (way === "cry") sfxN.gain.setTargetAtTime(.45, ctx.currentTime + delay, .05);
