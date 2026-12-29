@@ -274,38 +274,42 @@
       T.forEach((t) => { const l = causes(t.i), hot = hotAt(t.i), oly = olyAt(t.i); if (!l.length && !hot) return; const k = Math.max(2, timesOf(l)); if (hot) hotEdge(q, t, now, k); if (oly && !hot) rim(q, t, now, GLOW.oly, k, olyOn(t)); if (!hot && !oly) rim(q, t, now, GLOW.up, k); });
     }
     /* 몇 배인지는 바닥에 새김(사용자 2026-12-29 「핫플레이스에 x2 부분도 영 마음에 안들어. 바닥에 x2라고 뜨던지」 — 건물 위에 뜨는 알약 배지로 되돌리지 말 것).
-       모두의마블 보드판처럼 배수 표지를 판에 끼운 모양: 건물이 없는 칸 = 바닥 한가운데 큰 숫자, 건물이 선 칸 = 칸 앞 바다 쪽에 끼운 에나멜 명판(건물 · 이름을 가리지 않음). 켜질 때 도장처럼 찍힘 */
+       건물이 없는 칸 = 바닥 한가운데 큰 숫자, 건물이 선 칸 = 도시 이름 바로 아래 칸 옆면에 붙은 명판(hang). 「미니어처를 가리는데 · 혼자 따로 놀잖아」(사용자 2026-12-29) → 바다 쪽에 띄운 명판을 옮긴 것, 건물 쪽으로 되돌리지 말 것. 켜질 때 도장처럼 찍힘 */
     const MARK = { hot: ["#fffbe0", "#ffb01f", "#8f1d05", "#ff7a2a", "#b32406"], oly: ["#ffffff", "#ffd865", "#0b2c78", "#3b86f2", "#0e348a"], up: ["#fffdf0", "#ffcf4a", "#6d4206", "#28508c", "#0c2047"] };
+    // 칸의 이름 쪽(화면 아래쪽) 옆면에 세워 붙이는 면: 가로 = 칸의 변, 세로 = 곧게 아래. 단위 1 = 1/100칸. 아래에는 바다와 판 옆면뿐이라 아무것도 가리지 않음
+    function hang(q, t, k, draw) {
+      const aw = -(DEEP / 2 + .03), [ox, oy] = pt(...at(t, 0, aw), -.24 / SZ * .9), [ax, ay] = pt(...at(t, 1, aw), -.24 / SZ * .9); let xx = ax - ox, xy = ay - oy; if (xx < 0) { xx = -xx; xy = -xy; }
+      draw((dx, dy, f) => { q.save(); q.transform(xx / 100, xy / 100, 0, U * .0082, ox, oy); q.scale(k, k); q.translate(dx, dy); f(q); q.restore(); });
+    }
     function marks(q, now, tabs) { // tabs = 명판(건물 뒤에 숨지 않게 건물 다음에), 아니면 바닥 숫자(건물보다 먼저)
       T.forEach((t) => {
         const l = causes(t.i), hot = hotAt(t.i), oly = olyAt(t.i); if (!l.length && !hot) return; const k = Math.max(2, timesOf(l)), o = view.own[t.i], tab = !!o && (!!o.lv || P.get(t.id).type !== "city"), [hi, lo, side, p0, p1] = MARK[hot ? "hot" : oly ? "oly" : "up"]; if (tab !== !!tabs) return;
-        const t0 = hot ? lit[t.i] : oly ? litO[t.i] : null, u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 420), z = 1 + (1 - u) * (1 - u) * 1.4, inn = -(t.a[0] * t.o[0] + t.a[1] * t.o[1]), aw = tab ? inn * (DEEP / 2 + .34) : BAND / 2, put = (dy, draw) => { q.save(); q.translate(0, -dy * U); plane(q, t, 0, aw, (q) => { q.scale(z, z); draw(q); }); q.restore(); };
-        const px = tab ? 50 : 66, ink2 = (q, c) => { // 「2배」: 누운 글자에서는 × 가 + 로 읽혀서 한글로. 숫자는 크게, 묶음 전체를 가운데로
+        const t0 = hot ? lit[t.i] : oly ? litO[t.i] : null, u = t0 == null || calm() ? 1 : Math.min(1, (performance.now() - t0) / 420), z = 1 + (1 - u) * (1 - u) * 1.4, put = (dy, draw) => { q.save(); q.translate(0, -dy * U); plane(q, t, 0, BAND / 2, (q) => { q.scale(z, z); draw(q); }); q.restore(); };
+        const px = tab ? 48 : 66, ink2 = (q, c) => { // 「2배」: 누운 글자에서는 × 가 + 로 읽혀서 한글로. 숫자는 크게, 묶음 전체를 가운데로
           q.textAlign = "left"; q.textBaseline = "alphabetic"; q.fillStyle = c; q.font = font(px * .74, 700); const b = q.measureText("배").width; q.font = font(px, 700); const m = q.measureText(String(k)), w = m.width + b, y = m.actualBoundingBoxAscent / 2; q.fillText(String(k), -w / 2, y); q.font = font(px * .74, 700); q.fillText("배", -w / 2 + m.width, y - px * .02); }, text = (c, dy) => put(dy, (q) => ink2(q, c));
         q.save(); q.globalAlpha = Math.min(1, u * 2);
-        if (tab) {
-          const box = (g) => { q.beginPath(); q.roundRect(-41 - g, -27 - g, 82 + g * 2, 54 + g * 2, 9 + g); }, fill = (dy, c, g) => put(dy, () => { box(g); q.fillStyle = c; q.fill(); });
-          fill(-.05, "rgba(3,12,32,.45)", 5); for (let n = 0; n < 4; n++) fill(n * .02, "#8a5f16", 3); fill(.08, "#f6d98a", 3); put(.08, (q) => { const g = q.createLinearGradient(0, -27, 0, 27); g.addColorStop(0, p0); g.addColorStop(1, p1); box(0); q.fillStyle = g; q.fill(); }); text(side, .09); text(side, .105);
-        } else { put(0, (q) => { const g = q.createRadialGradient(0, 0, 0, 0, 0, 62); g.addColorStop(0, p0 + "aa"); g.addColorStop(1, p0 + "00"); q.fillStyle = g; q.fillRect(-46, -62, 92, 124); }); for (let n = 0; n < 4; n++) text(side, n * .02); }
-        put(tab ? .13 : .085, (q) => { const g = q.createLinearGradient(0, -px * .38, 0, px * .38); g.addColorStop(.15, hi); g.addColorStop(1, lo); ink2(q, g); });
+        if (tab) { hang(q, t, z, (put2) => {
+          const box = (q, g) => { q.beginPath(); q.roundRect(-44 - g, -25 - g, 88 + g * 2, 50 + g * 2, 8 + g); }; put2(4, 5, (q) => { box(q, 3); q.fillStyle = "rgba(3,12,32,.42)"; q.fill(); }); put2(2.5, -2.5, (q) => { box(q, 3); q.fillStyle = "#8a5f16"; q.fill(); });
+          put2(0, 0, (q) => { box(q, 3); q.fillStyle = "#f6d98a"; q.fill(); const g = q.createLinearGradient(0, -25, 0, 25); g.addColorStop(0, p0); g.addColorStop(1, p1); box(q, 0); q.fillStyle = g; q.fill(); }); [3, 1.5].forEach((d) => put2(d * .6, d, (q) => ink2(q, side)));
+          put2(0, 0, (q) => { const g = q.createLinearGradient(0, -px * .38, 0, px * .38); g.addColorStop(.15, hi); g.addColorStop(1, lo); ink2(q, g); }); }); q.restore(); return; }
+        put(0, (q) => { const g = q.createRadialGradient(0, 0, 0, 0, 0, 62); g.addColorStop(0, p0 + "aa"); g.addColorStop(1, p0 + "00"); q.fillStyle = g; q.fillRect(-46, -62, 92, 124); }); for (let n = 0; n < 4; n++) text(side, n * .02);
+        put(.085, (q) => { const g = q.createLinearGradient(0, -px * .38, 0, px * .38); g.addColorStop(.15, hi); g.addColorStop(1, lo); ink2(q, g); });
         q.restore();
       });
     }
     // 불꽃 한 송이(가운데 0,0 · 키의 절반 h)
     const flame = (q, h) => { q.beginPath(); q.moveTo(h * .08, -h); q.bezierCurveTo(h * .2, -h * .45, h * .78, -h * .25, h * .66, h * .35); q.bezierCurveTo(h * .56, h * .85, h * .2, h, 0, h); q.bezierCurveTo(-h * .42, h, -h * .74, h * .66, -h * .68, h * .2); q.bezierCurveTo(-h * .64, -h * .1, -h * .42, -h * .22, -h * .38, -h * .52); q.bezierCurveTo(-h * .2, -h * .4, -h * .1, -h * .25, -h * .06, -h * .1); q.bezierCurveTo(h * .06, -h * .4, h * .1, -h * .7, h * .08, -h); q.fill(); };
-    /* 올림픽 개최지 = 경기장(사용자 2026-12-29 「올림픽 부분 마음에 안든다. 다른 게임들은 어떤 효과를 쓰는지 학습해봐」): 파랑 · 금빛 테두리 + 뒤쪽 두 모서리에서 하늘로 뻗어 천천히 흔들리는 조명 + 만국기 줄 + 이따금 터지는 작은 폭죽.
-       일렁이던 파란 물결 띠로 되돌리지 말 것. 오륜 마크는 상표라 쓰지 않음. 조명 · 만국기는 건물 뒤(olyBack), 폭죽은 맨 위(olyFront) */
+    /* 올림픽 개최지(사용자 2026-12-29 「올림픽 효과는 만들어와야할 것 같은데 조잡한데」 → 사용자가 만든 그림): 파랑 · 금빛 테두리 + 칸 뒤쪽 두 모서리에 선 성화 기둥(불꽃만 따로 일렁임) + 이따금 터지는 작은 폭죽.
+       기둥은 건물보다 먼저, 뒤 모서리에만 — 화면에서 그 위는 바다 · 하늘이라 옆 칸 미니어처와 이름을 가리지 않음. 코드로 그린 만국기 · 물결 띠로 되돌리지 말 것. 오륜 마크는 상표라 쓰지 않음 */
     let olyHeld = false; const litO = {}, olyAt = (i) => !olyHeld && !!view && view.oly.some((v) => v.t === i); // olyHeld: 성화 빛이 날아오는 동안은 아직 켜지 않음
     const olyOn = (t) => (litO[t.i] == null || calm() ? 1 : Math.min(1, (performance.now() - litO[t.i]) / 900));
-    const PENNANT = ["#ffffff", "#ffcf3a", "#ef4a4a", "#33a7f0", "#3fc27a"];
     function olyBack(q, t, now) {
-      if (!olyAt(t.i)) return; const on = olyOn(t), move = !calm(), [w, h] = sizeOf(t), P4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => pt(...at(t, a * w / 2, b * h / 2))).sort((a, b) => a[1] - b[1]), top = P4[0], ends = P4.slice(1, 3).sort((a, b) => a[0] - b[0]), e = 1 - Math.pow(1 - on, 3);
-      if (FX && FX.has("sight")) ends.forEach(([x, y], n) => [0, 1].forEach((m) => FX.draw(q, "sight", 7, x + (top[0] - x) * (.12 + m * .5), y + (top[1] - y) * (.12 + m * .5), U * (2.7 - m * .5) * e, { a: e, py: .86, sx: .7, r: (n ? 1 : -1) * (.16 + m * .1) + (move ? Math.sin(now / 1500 + n * 1.7 + m * 2.3) * .2 : 0) })));
-      const H = U * .62 * e, line = (A0, B0, n0) => { // 처진 줄 + 삼각 깃발
-        const at2 = (u) => [A0[0] + (B0[0] - A0[0]) * u, A0[1] + (B0[1] - A0[1]) * u - H + Math.sin(u * Math.PI) * U * .13]; q.strokeStyle = "#fff6dc"; q.lineWidth = Math.max(1, U * .022); q.beginPath(); for (let i = 0; i <= 8; i++) q.lineTo(...at2(i / 8)); q.stroke(); const N = Math.max(4, Math.round(Math.hypot(B0[0] - A0[0], B0[1] - A0[1]) / U / .17));
-        for (let i = 0; i < N; i++) { const a = at2((i + .1) / N), b = at2((i + .9) / N), s1 = move ? Math.sin(now / 260 + i * .9 + n0) * U * .035 : 0; q.fillStyle = PENNANT[(i + n0) % 5]; q.beginPath(); q.moveTo(...a); q.lineTo(...b); q.lineTo((a[0] + b[0]) / 2 + s1, (a[1] + b[1]) / 2 + U * .2); q.closePath(); q.fill(); } };
-      q.save(); q.lineCap = "round"; q.globalAlpha = e; line(ends[0], top, 0); line(top, ends[1], 2);
-      [ends[0], ends[1], top].forEach(([x, y]) => { [["#7a5312", .075], ["#ffe39a", .04]].forEach(([c, d]) => { q.strokeStyle = c; q.lineWidth = Math.max(1, U * d); q.beginPath(); q.moveTo(x, y); q.lineTo(x, y - H); q.stroke(); }); q.fillStyle = "#ffd65a"; q.beginPath(); q.arc(x, y - H, U * .055, 0, 7); q.fill(); }); q.restore();
+      if (!olyAt(t.i) || !FX || !FX.has("oly")) return; const on = olyOn(t), e = 1 - Math.pow(1 - on, 3), s = U * 1.25, move = !calm();
+      [-.43, .43].map((al) => pt(...at(t, al, DEEP / 2 - .07))).sort((a, b) => a[1] - b[1]).forEach(([x, y], n) => {
+        FX.draw(q, "oly", 0, x, y, s, { py: .99, sx: .92, sy: e, a: Math.min(1, e * 2) }); const f = Math.max(0, on * 1.6 - .6); if (!f) return; // 기둥이 솟은 뒤 불이 붙음
+        const top = y - s * .735 * e, a = move ? Math.sin(now / 170 + n * 2 + t.i) : 0, b = move ? Math.sin(now / 97 + n) : 0; q.save(); beam(q, x, top - s * .1, s * (.3 + b * .015), .55 * f); q.restore();
+        FX.draw(q, "oly", 1, x, top, s, { a: f, py: .99, sx: 1 - a * .05, sy: f * (1 + a * .07 + b * .04), r: a * .035 });
+      });
     }
     function olyFront(q, now) {
       if (calm() || !FX || !FX.has("light")) return; T.forEach((t) => { if (!olyAt(t.i) || olyOn(t) < 1) return; const [x, y] = pt(...t.c);
