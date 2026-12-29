@@ -16,13 +16,14 @@
   const bundles = (cash) => (cash > 0 ? Math.min(MOST, Math.ceil(cash / ONE)) : 0);
   // 바닥에 놓을 자리 수: 넷 → 세 층이 차면 여덟
   const stacks = (n) => { const f = n <= ROW ? n : n <= ROW * 3 ? ROW : ROW * 2; return Array.from({ length: f }, (_, i) => Math.floor(n / f) + (i < n % f ? 1 : 0)); };
-  const front = (c) => c[0] === "b", spot = (c, al, out) => { const { o, a, s } = SIDE[c]; return [s[0] + a[0] * al + o[0] * (EDGE + out), s[1] + a[1] * al + o[1] * (EDGE + out)]; };
+  const front = (c) => c[0] === "b", back = CARD[0] + .14, // 위쪽 두 자리는 카드를 앞(모서리 쪽)에 두고 돈을 그 뒤로: 돈더미에 카드가 가리지 않게
+     spot = (c, al, out) => { const { o, a, s } = SIDE[c]; return [s[0] + a[0] * al + o[0] * (EDGE + out), s[1] + a[1] * al + o[1] * (EDGE + out)]; };
   const flat = (p, U) => [(p[0] + p[1]) * KX * U, (p[0] - p[1]) * KY * U];
   const wide = ROW * (WIDE + GAP), all = wide + .12 + CARD[0], deep = 2 * (LONG + GAP);
 
   // 현황판과 겹치지 않는 시작 자리(모서리 칸 다음부터, 막히면 모서리 쪽으로)
   function place(c, m, plates) {
-    const dy = front(c) ? WALL * m.U : 0, box = [...plates.children].map((e) => [e.offsetLeft - 6, e.offsetTop - 14, e.offsetLeft + e.offsetWidth + 6, e.offsetTop + e.offsetHeight + 8]);
+    const dy = front(c) ? WALL * m.U : 0, box = [...plates.children].map((e) => [e.offsetLeft - 6, e.offsetTop - 14, e.offsetLeft + e.offsetWidth + 6, e.offsetTop + e.offsetHeight + 13]);
     const free = (al) => [[0, 0], [0, .5], [0, 1], [.35, 1], [.7, 1], [.7, .5], [.7, 0], [1, 0], [1, .6]].every(([u, v]) => [0, front(c) ? 0 : .7 * m.U].every((h) => { const p = flat(spot(c, al + u * all, .08 + v * deep), m.U), x = m.x + p[0], y = m.y + p[1] + dy - h; return x > 2 && x < m.w - 2 && y < m.h && !box.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3]); }));
     const list = front(c) ? [2.4, 2.1, 1.8, 1.5, 1.2, .9, .6, .3] : [2.4, 2.7, 3, 3.3, 3.6, 2.2]; return list.find(free) ?? (front(c) ? .6 : 2.4);
   }
@@ -36,7 +37,7 @@
     const soft = ([x0, y0, x1, y1]) => { q.save(); q.filter = `blur(${.06 * U * dpr}px)`; q.translate(.05 * U, .07 * U); poly("rgba(58,36,14,.5)", at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)); q.restore(); };
 
     const cards = () => { // 땅 카드
-      const [x0, y0, x1, y1] = area(al + wide + .12, al + all, .1, .1 + CARD[1]), th = Math.min(.055, .6 / own.length) * U; soft([x0, y0, x1, y1]);
+      const [x0, y0, x1, y1] = area(...(front(c) ? [al + wide + .12, al + all] : [al, al + CARD[0]]), .1, .1 + CARD[1]), th = Math.min(.055, .6 / own.length) * U; soft([x0, y0, x1, y1]);
       own.forEach((i, m) => {
         const g = CM.places.GROUPS[CM.engine.place(i).group].color, j = (((m * 5) % 3) - 1) * .018, z = (m + 1) * th, dn = (v) => [v[0], v[1] + th], a = at(x0 + j, y0 - j, z), b = at(x1 + j, y0 - j, z), d = at(x1 + j, y1 - j, z), f = at(x0 + j, y1 - j, z);
         poly(g, a, b, dn(b), dn(a)); poly(g, b, d, dn(d), dn(b)); poly("rgba(0,0,0,.24)", b, d, dn(d), dn(b)); poly("#fbf4e2", a, b, d, f); q.strokeStyle = "rgba(40,25,10,.4)"; q.lineWidth = .012 * U; q.beginPath(); q.moveTo(...a); q.lineTo(...b); q.lineTo(...d); q.stroke();
@@ -44,14 +45,14 @@
         const kx = KX * U, ky = KY * U; lie ? q.transform(kx, -ky, kx, ky, o[0], o[1]) : q.transform(kx, ky, -kx, ky, o[0], o[1]); if (top) q.drawImage(top, r, r, w - r * 2, h - r * 2); q.fillStyle = g; q.fillRect(r, h - r - .15, w - r * 2, .15); q.restore();
       });
     };
-    if (own.length && !front(c)) cards(); // 뒤쪽 변은 카드가 돈보다 뒤, 앞쪽 변은 앞
     if (cash) { // 돈: 뒤에서 앞으로
-      const put = stacks(n).map((h, i) => { const row = Math.floor(i / ROW), a = (i % ROW) * (WIDE + GAP), o = .08 + row * (LONG + GAP); return { h, r: area(al + a, al + a + WIDE, o, o + LONG) }; });
-      const f0 = put.length > ROW ? 2 : 1; soft(area(al, al + Math.min(put.length, ROW) * (WIDE + GAP), .08, .08 + f0 * (LONG + GAP)));
+      const am = front(c) ? al : al + back;
+      const put = stacks(n).map((h, i) => { const row = Math.floor(i / ROW), a = (i % ROW) * (WIDE + GAP), o = .08 + row * (LONG + GAP); return { h, r: area(am + a, am + a + WIDE, o, o + LONG) }; });
+      const f0 = put.length > ROW ? 2 : 1; soft(area(am, am + Math.min(put.length, ROW) * (WIDE + GAP), .08, .08 + f0 * (LONG + GAP)));
       const s = (LONG * KX * U) / 124.4, cell = c === "tl" || c === "br" ? 1 : 0, bx = cell ? 131.7 : 68.3;
       put.sort((a, b) => a.r[2] - a.r[1] - (b.r[2] - b.r[1])).forEach(({ h, r }) => { const v = at(r[2], r[1]); for (let j = 0; j < h; j++) q.drawImage(cash, cell * 200, 0, 200, 200, v[0] - bx * s, v[1] - 167.7 * s - j * THICK * U, 200 * s, 200 * s); });
     }
-    if (own.length && front(c)) cards();
+    if (own.length) cards(); // 카드가 늘 돈보다 앞
     return (seats[k] = { key, e, x: mx - R, y: my - R, R });
   }
 
