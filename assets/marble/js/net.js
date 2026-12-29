@@ -27,15 +27,19 @@
   // 운영: 사이트의 구글 로그인을 그대로 넘겨 씀(다른 게임과 같음). 로그인하지 않았거나 다른 계정이면 code "login"
   async function google(auth) {
     const t = localStorage.getItem("jj.idToken"); let p = null; try { p = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch (e) {}
-    const no = () => Object.assign(new Error("온라인은 사이트에 로그인한 뒤에 할 수 있어요."), { code: "login" }); if (!p || !p.email) throw no();
+    const no = LOGIN; if (!p || !p.email) throw no();
     const u = auth.currentUser; if (u && !u.isAnonymous && u.email === p.email) return;
     if (!(p.exp * 1000 > Date.now() + 30000)) throw no();
     await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)).catch((e) => { throw /network/.test(e.code || "") ? new Error("게임 서버에 연결하지 못했어요.") : no(); });
   }
 
+  // 초대 링크로 온 손님(사이트 로그인이 없는 기기): 이름 없는 로그인으로 그 방에만 들어감
+  const LOGIN = () => Object.assign(new Error("온라인은 사이트에 로그인한 뒤에 할 수 있어요."), { code: "login" });
+  const guest = () => !!CM.config.google && !localStorage.getItem("jj.idToken") && !!localStorage.getItem("cm.guest");
+  const anon = (auth) => auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
   let boot = null;
   function script(src) { return new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("게임 서버 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")); document.head.append(e); }); }
-  function connect() {
+  function connect(key) { // key: 초대 열쇠. 있으면 사이트 로그인이 없어도 손님으로 이어짐
     if (boot) return boot;
     boot = (async () => {
       const C = CM.config; if (!C.online || !C.firebase) throw new Error("온라인은 아직 준비 중이에요.");
@@ -43,12 +47,12 @@
       const app = firebase.apps.find((a) => a.name === "crew-marble") || firebase.initializeApp(C.firebase, "crew-marble"), auth = app.auth(), db = app.database(), fn = app.functions(C.region);
       if (C.emu && !app.emu) { app.emu = true; auth.useEmulator("http://127.0.0.1:9099"); fn.useEmulator("127.0.0.1", 5001); }
       await new Promise((ok) => { const off = auth.onAuthStateChanged(() => { off(); ok(); }); });
-      if (C.google) await google(auth);
-      else if (!auth.currentUser) await auth.signInAnonymously().catch((e) => { throw new Error(/admin-restricted|operation-not-allowed/.test(e.code || "") ? "온라인 설정(익명 로그인)이 아직 켜지지 않았어요." : "게임 서버에 연결하지 못했어요."); });
+      if (C.google) await google(auth).catch(async (e) => { if (e.code !== "login" || !(key || guest())) throw e; if (!auth.currentUser || !auth.currentUser.isAnonymous) await anon(auth); });
+      else if (!auth.currentUser) await anon(auth);
       let skew = 0; db.ref(".info/serverTimeOffset").on("value", (v) => { skew = v.val() || 0; });
       const call = fn.httpsCallable(C.fn || "marble", { timeout: 20000 });
       const ask = async (d) => { try { return (await call(d)).data; } catch (e) { const c = (e.details && e.details.code) || e.code || ""; const x = new Error(/internal|unavailable|deadline/.test(c) ? "서버와 연결이 잠깐 끊겼어요. 다시 눌러 주세요." : e.message.replace(/ \[\d+\]$/, "")); x.code = c; throw x; } };
-      return { uid: auth.currentUser.uid, db, ask, now: () => Date.now() + skew };
+      return { uid: auth.currentUser.uid, guest: !!C.google && auth.currentUser.isAnonymous, db, ask, now: () => Date.now() + skew };
     })();
     boot.catch(() => { boot = null; }); return boot;
   }
@@ -60,13 +64,13 @@
       ref.on("value", (v) => { if (v.val() === "no") out("refused", "방장이 받지 않았어요."); else if (!v.val()) { off(); ok(); } }, () => out("lost", "방을 볼 수 없어요."));
     });
   }
-  // o: { code(없으면 새 방), name, opt, onWait(방 번호, 그만두기), onRoom(방, 접속한 uid 들), onState(판, 방), onLost(이유), onLink(연결됨?) }
+  // o: { code(없으면 새 방), key(초대 열쇠), name, opt, onWait(방 번호, 그만두기), onRoom(방, 접속한 uid 들), onState(판, 방), onLost(이유), onLink(연결됨?) }
   async function online(o) {
-    const F = await connect();
-    const r = o.code ? await F.ask({ op: "join", code: o.code, name: o.name }) : await F.ask({ op: "create", name: o.name, opt: o.opt });
+    const F = await connect(o.key); if (F.guest && !o.code) throw LOGIN();
+    const r = o.code ? await F.ask(Object.assign({ op: "join", code: o.code, name: o.name }, o.key ? { key: o.key } : {})) : await F.ask({ op: "create", name: o.name, opt: o.opt });
     if (r.wait) await knock(F, r.code, o);
     const code = r.code, ref = F.db.ref("marble/rooms/" + code + "/j"), on = F.db.ref("marble/on/" + code), me = on.child(F.uid), link = F.db.ref(".info/connected"); let room = null, here = {}, dead = false, busy = null, tm = 0, cut = false;
-    localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, at: Date.now() }));
+    localStorage.setItem(ROOM, JSON.stringify({ code, name: o.name, key: o.key, at: Date.now() }));
     const X = {
       code, uid: F.uid, now: F.now, db: F.db, get last() { return room; }, get mine() { return room ? room.seats.findIndex((x) => x && x.uid === F.uid) : -1; }, get host() { return !!room && room.host === F.uid; },
       ask: (d) => F.ask(Object.assign({ code }, d)),
@@ -105,7 +109,7 @@
   // 지금 들어갈 수 있는 방(운영의 두 사람만). f([{ code, n: 방장, c: 인원 }]) — 방장이 접속해 있거나 만든 지 10분 안이면 보임(초대하려고 다른 앱에 간 동안에도)
   let rooms = null, tell = () => {};
   async function listen() {
-    const F = await connect(), open = F.db.ref("marble/open"), on = {}; let list = {};
+    const F = await connect(); if (F.guest) throw LOGIN(); const open = F.db.ref("marble/open"), on = {}; let list = {};
     const out = () => tell(Object.keys(list).filter((c) => (on[c] && on[c].v) || F.now() - list[c].at < 600000).map((c) => Object.assign({ code: c }, list[c])).sort((a, b) => b.at - a.at));
     const got = (v) => { list = v.val() || {}; Object.keys(on).forEach((c) => { if (!list[c]) { on[c].ref.off("value", on[c].f); delete on[c]; } }); Object.keys(list).forEach((c) => { if (on[c]) return; const o = on[c] = { ref: F.db.ref("marble/on/" + c), v: false }; o.f = o.ref.on("value", (x) => { o.v = x.exists(); out(); }, () => {}); }); out(); };
     const sub = () => new Promise((ok, no) => open.on("value", (v) => { ok(); got(v); }, (e) => { rooms = null; no(e); }));
@@ -116,5 +120,5 @@
   const lastRoom = () => { const r = read(ROOM); return r && Date.now() - r.at < 20 * 3600e3 ? r : null; };
   // 내 경기 기록(최근 200판) — 온라인을 쓰지 않는 곳이면 빈 목록
   async function records() { if (!CM.config.online) return []; const F = await connect(), a = []; (await F.db.ref("marble/log/" + F.uid).orderByChild("at").limitToLast(200).get()).forEach((x) => { a.push(x.val()); }); return a; }
-  CM.net = { watch, records, local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
+  CM.net = { guest, watch, records, local, saved, online, lastRoom, forget() { localStorage.removeItem(ROOM); } };
 })(globalThis);

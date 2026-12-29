@@ -69,4 +69,13 @@ run("a", { op: "again" }); join("b"); A.equal(code(() => run("b", { op: "claim" 
 // 두 사람만 쓰는 운영(free): 방장이 받지 않아도 바로 앉고, 첫 화면 목록에는 들어갈 수 있는 방만
 { const { listing: L } = require("../marble/room.js"); node = null; run("a", { op: "create", code: "123456", name: "준호" }); A.deepEqual(L(R()), { n: "준호", c: 1 }); run("b", { op: "join", name: "조안", free: true }); A.equal(R().seats[1].name, "조안"); A.equal(R().wait.length, 0); A.deepEqual(L(R()), { n: "준호", c: 2 });
   run("a", { op: "com", seat: 2 }); run("a", { op: "com", seat: 3 }); A.equal(L(R()), null); A.equal(code(() => run("c", { op: "join", free: true })), "full"); run("a", { op: "kick", seat: 3 }); A.ok(L(R())); deal(); A.equal(L(R()), null); A.equal(L(null), null); }
+// 초대 링크(열쇠)와 손님: 열쇠가 맞으면 바로 앉고, 틀리면 방이 있는지도 모름. 손님은 방장이 되지 않고, 내보내면 열쇠가 바뀜
+{ node = null; const g = (uid, op, x) => run(uid, Object.assign({ op, guest: true, mint: "NEWKEY" }, x)), bad = (uid, op, x) => code(() => g(uid, op, x)); A.equal(bad("g", "join", { key: "KEY1" }), "link");
+  run("a", { op: "create", code: "123456", name: "준호", mint: "KEY1" }); A.equal(R().key, "KEY1"); ["join", "act", "again", "leave", "ready"].forEach((op) => A.equal(bad("g", op), "link")); A.equal(bad("g", "join", { key: "KEY2" }), "link"); A.equal(R().wait.length, 0);
+  A.equal(g("g", "join", { key: "KEY1", name: "준호" }).wait, undefined); A.deepEqual(R().seats[1], { uid: "g", name: "준호 2", g: true }); g("h", "join", { key: "KEY1", name: "아주아주긴별명입니다요" }); A.equal(R().seats[2].name.length, 10); run("b", { op: "join", name: "조안", free: true }); A.equal(R().seats[3].g, undefined);
+  A.equal(bad("i", "join", { key: "KEY1" }), "full"); A.equal(bad("g", "claim", { gone: true }), "forbidden"); ["set", "kick", "start", "com", "swap", "let"].forEach((op) => A.equal(bad("g", op, { seat: 0 }), "forbidden"));
+  run("a", { op: "kick", seat: 2, mint: "KEY3" }); A.equal(R().key, "KEY3"); A.equal(bad("h", "join", { key: "KEY1" }), "link"); run("a", { op: "leave" }); A.equal(R().host, "b"); // 손님이 앞자리여도 방장은 조안
+  run("b", { op: "leave" }); A.equal(node, null); // 대기실에 손님만 남으면 닫힘
+  run("a", { op: "create", code: "123456", name: "준호", mint: "KEY1" }); g("g", "join", { key: "KEY1" }); g("h", "join", { key: "KEY1" }); start(); A.equal(bad("i", "join", { key: "KEY1" }), "started"); run("a", { op: "leave" }); A.equal(R().status, "play"); // 하던 판은 손님끼리 끝까지
+  g("g", "leave"); A.equal(R().status, "end"); A.equal(bad("h", "again"), "rule"); A.ok(require("../marble/room.js").alone(R())); g("h", "leave"); A.equal(node, null); run("a", { op: "create", code: "123456" }); A.equal(code(() => run("b", { op: "join", key: undefined, free: true })), null); run("a", { op: "leave" }); run("b", { op: "leave" }); }
 console.log("CREW MARBLE 방 판정 시험 통과");
