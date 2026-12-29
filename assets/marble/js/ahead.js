@@ -9,7 +9,7 @@
 (function (root) {
   const CM = root.CM, TONE = { pay: ["#ff9d8c", "#6e1c1c"], win: ["#ffe08a", "#0c2047"], mine: ["#c9f0b4", "#0c2047"], plain: ["#fff8e8", "#0c2047"] };
   function make(s) {
-    const { pt, at, via, quad, T, DEEP, BAND, SY } = s; let go = null;
+    const { pt, at, via, shape, edge, T, SY } = s; let go = null;
     const U = () => s.U(), out = (v) => 1 - Math.pow(1 - v, 3);
 
     // from 칸에서 steps 칸 앞이 목적지. text 가 비면 명패 없이 칸만
@@ -24,9 +24,9 @@
         const k = still ? 1 : Math.min(1, Math.max(0, (age - n * 26) / 150)); if (!k) continue; const [x, y] = pt(...via((go.from + n) % 40)), r = u * .14 * out(k);
         q.save(); q.translate(x, y); q.scale(1, SY); q.globalAlpha = k * (1 - gone); [["#0c2047", 1.5, u * .03], ["#e9cf8f", 1.22, 0], [go.col, .82, 0]].forEach(([c, m, d]) => { q.fillStyle = c; q.beginPath(); q.arc(0, d, r * m, 0, 7); q.fill(); }); q.restore();
       }
-      const t = T[go.to], k = still ? 1 : Math.min(1, Math.max(0, (age - 60) / 260)); if (!k) return; const e = .05 + (1 - out(k)) * .28, a = t.w / 2 - e, lo = t.corner ? -DEEP / 2 + e : -DEEP / 2 + BAND + e, hi = DEEP / 2 - e, beat = still ? .5 : .5 + .5 * Math.sin(age / 210);
-      q.save(); q.lineJoin = "round"; quad(q, t, -a, a, lo, hi); q.globalAlpha = (.42 + .26 * beat) * k * (1 - gone); q.fillStyle = go.col; q.fill(); // 이름 띠는 덮지 않음(묶음 색이 보여야 함)
-      q.globalAlpha = k * (1 - gone); [["#0c2047", .13], ["#f3dfa6", .075]].forEach(([c, w]) => { q.strokeStyle = c; q.lineWidth = Math.max(1.4, u * w); q.stroke(); }); q.restore();
+      const t = T[go.to], k = still ? 1 : Math.min(1, Math.max(0, (age - 60) / 260)); if (!k) return; const beat = still ? .5 : .5 + .5 * Math.sin(age / 210);
+      q.save(); shape(q, t, 0, { bed: true }); q.globalAlpha = (.42 + .26 * beat) * k * (1 - gone); q.fillStyle = go.col; q.fill(); q.restore(); // 이름 띠는 덮지 않음(묶음 색이 보여야 함). 띠가 없는 찬스 · 관광지 · 모서리는 칸 전체
+      edge(q, t, go.col, out(k) * (1 - gone), "#fff3cf");
     }
     // 건물 · 말보다 위: 명패. 판이 다가가도 화면에서는 늘 같은 크기이고, 현황판과 화면 끝을 비킴
     function over(q, now) {
