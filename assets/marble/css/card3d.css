@@ -60,10 +60,9 @@
 .c3[data-hit] .gzk { opacity: 1; } .c3[data-hit="2"] .gzk { background-position: 0 50%; } .c3[data-hit="3"] .gzk { background-position: 0 100%; } .c3[data-hit="2"] .gzg { opacity: .28; } .c3[data-hit="3"] .gzg, .c3.is-held .gzg { opacity: 1; }
 .c3.is-born .gzk, .c3.is-born .gzg, .c3.is-born .gzt { display: none; }
 .gzc { position: fixed; z-index: 29; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; pointer-events: none; }
-/* 「두드려!」: 카드 아래쪽 글자와 숨 쉬는 고리. 한 번이라도 두드리면 옅어짐 */
-.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; } .gzt i { position: absolute; left: 50%; top: 49%; width: 46%; aspect-ratio: 1; margin: -23%; border-radius: 50%; box-shadow: 0 0 0 3px #fff, inset 0 0 14px #ffe88a, 0 0 14px #ffe88a; animation: gzt .8s ease-out infinite; }
-.gzt b { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; font-size: 19cqw; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: .2em #4b2a00; paint-order: stroke fill; animation: gzn .4s ease-in-out infinite alternate; } .c3[data-hit] .gzt i { display: none; } .c3[data-hit="3"] .gzt, .c3.is-broken .gzt { opacity: 0; }
-@keyframes gzt { from { opacity: 1; scale: 1.25; } to { opacity: 0; scale: .45; } } @keyframes gzn { to { scale: 1.1; } }
+/* 칠 자리를 알려 주는 빛 고리 둘. 글자는 넣지 않음 */
+.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .15s; } .gzt i { position: absolute; left: 50%; top: 49%; width: 64%; aspect-ratio: 1; margin: -32%; border-radius: 50%; box-shadow: 0 0 0 3px #fffbe6, 0 0 16px 3px #ffe88a, inset 0 0 16px 2px #ffe88a; animation: gzt 1s ease-out infinite both; } .gzt i + i { animation-delay: .5s; }
+.c3[data-hit="3"] .gzt, .c3.is-broken .gzt { opacity: 0; } @keyframes gzt { from { opacity: 0; scale: .2; } 25% { opacity: 1; } to { opacity: 0; scale: 1.15; } }
 .c3--gold .c3__p small { justify-self: center; padding: .1em .75em .14em; border-radius: 9em; color: #5a3703; background: linear-gradient(#ffe9a3, #e5aa36); box-shadow: inset 0 0 0 1px #fff3c8, 0 0 0 1px #9a6413; }
 .shout.is-golden { --f1: #fff6c4; --f2: #ffd23f; --f3: #fffbe0; --f4: #f0a412; --f5: #ffdc62; left: 50%; top: 50%; font-size: clamp(48px, min(27vh, 13vw), 180px); }
 .shout.is-golden::before { inset: -.35em -.7em; background: radial-gradient(closest-side, #2a1600b3, #2a160073 55%, #2a160000); }
