@@ -21,25 +21,28 @@ fill(ALL); A.throws(() => V.report(node, "zz", {}, now)); x = V.report(node, "a"
 A.deepEqual(node.v, { b: "r", d: "r" }); A.deepEqual(V.attach(node, node, ALL).node.v, { b: "r", d: "r" }); A.throws(() => V.report(node, "c", {}, now));
 run("a", { op: "act", m: { k: "quit" }, rev: R().game.rev }); A.deepEqual(node.vs, { "a|c": true });
 run("b", { op: "leave" }); run("d", { op: "leave" }); if (R().status !== "end") run("c", { op: "leave" }); if (node) { A.equal(node.v, undefined); A.equal(node.vs, undefined); }
-// 대기실: 팀전으로 정하면 자리 번호로 편 · 개인전이면 없음 · 바꾸거나 나가면 바로 끊김
+// 대기실: 팀전으로 정하면 자리 번호로 편 · 개인전이면 모두 함께 · 바꾸거나 나가면 바로 끊김
 const room = (pol, team = true) => { node = null; run("a", { op: "create", code: "123456", name: "가", opt: { team } }, pol); ["b", "c", "d"].forEach((u) => { run(u, { op: "join", name: u }); A.ok(!(node.v || {})[u]); run("a", { op: "let", uid: u, yes: true }, pol); }); };
-room(ALL, false); A.equal(node.v, undefined); // 사람 넷 개인전
- run("a", { op: "set", opt: { team: true } }, ALL); A.deepEqual(node.v, { a: "b", b: "r", c: "b", d: "r" }); run("a", { op: "set", opt: { team: false } }, ALL); A.equal(node.v, undefined); A.equal(lost.length, 4);
+room(ALL, false); A.deepEqual(node.v, { a: "p", b: "p", c: "p", d: "p" }); // 사람 넷 개인전
+ run("a", { op: "set", opt: { team: true } }, ALL); A.deepEqual(node.v, { a: "b", b: "r", c: "b", d: "r" }); run("a", { op: "set", opt: { team: false } }, ALL); A.deepEqual(node.v, { a: "p", b: "p", c: "p", d: "p" }); A.equal(lost.length, 4);
 room({ mode: "off" }); A.equal(node.v, undefined); room({ mode: "pick", who: { b: { ok: true }, d: { ok: true } } }); A.deepEqual(node.v, { b: "r", d: "r" });
 room(ALL); run("b", { op: "ready", on: true }); A.equal(Object.keys(node.v).length, 4); run("a", { op: "swap", a: 0, b: 1 }, ALL); A.deepEqual(node.v, { a: "r", b: "b", c: "b", d: "r" }); A.deepEqual(lost.map((x) => x.join()).sort(), ["b,a", "r,b"]);
 run("d", { op: "leave" }); A.deepEqual(node.v, { b: "b", c: "b" }); A.deepEqual(lost.map((x) => x.join()).sort(), ["r,a", "r,d"]); run("a", { op: "kick", seat: 2 }); A.equal(node.v, undefined);
 room(ALL); ["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); pickAll(); A.deepEqual(lost, []); A.equal(Object.keys(node.v).length, 4); // 시작해도 끊기지 않음
 room(ALL); node = V.report(node, "a", {}, now).node; A.deepEqual(node.v, { b: "r", d: "r" }); run("a", { op: "swap", a: 0, b: 1 }, ALL); run("a", { op: "swap", a: 2, b: 3 }, ALL); A.ok(!node.v.a && !node.v.c && node.v.b && node.v.d); // 신고한 둘은 편을 바꿔도
 ["b", "c", "d"].forEach((u) => run(u, { op: "ready", on: true })); run("a", { op: "start" }, ALL); pickAll(); A.deepEqual(Object.keys(node.v).sort(), ["b", "d"]); // 시작해도 다시 안 켜짐
-// 1:1 개인전: 사람이 딱 둘일 때 · 컴퓨터는 세지 않음 · 셋이 되면 끊김 · 시작해도 이어짐 · 끝나면 꺼짐
+// 개인전: 사람이 둘에서 넷 모두 함께 · 컴퓨터는 세지 않음 · 셋째가 와도 둘은 그대로 · 시작해도 이어짐 · 끝나면 꺼짐
 const duo = (pol) => { node = null; run("a", { op: "create", code: "123456", name: "가", opt: { team: false } }, pol); A.equal(node.v, undefined); run("b", { op: "join", name: "나" }); A.equal(node.v, undefined); run("a", { op: "let", uid: "b", yes: true }, pol); };
 duo({ mode: "off" }); A.equal(node.v, undefined); duo({ mode: "all", who: { b: { ok: false } } }); A.equal(node.v, undefined);
 duo(ALL); A.deepEqual(node.v, { a: "p", b: "p" }); run("a", { op: "com", seat: 2 }); A.deepEqual(node.v, { a: "p", b: "p" });
 run("a", { op: "set", opt: { team: true } }, ALL); A.equal(node.v, undefined); A.equal(lost.length, 2); run("a", { op: "set", opt: { team: false } }, ALL); A.deepEqual(node.v, { a: "p", b: "p" }); // 편이 갈리면 상대 팀과는 안 됨
-run("c", { op: "join", name: "다" }); A.deepEqual(node.v, { a: "p", b: "p" }); run("a", { op: "let", uid: "c", yes: true }, ALL); A.equal(node.v, undefined); A.deepEqual(lost.map((x) => x.join()).sort(), ["p,a", "p,b"]);
-run("c", { op: "leave" }, ALL); A.deepEqual(node.v, { a: "p", b: "p" }); // 다시 둘이 되면
+run("c", { op: "join", name: "다" }); A.deepEqual(node.v, { a: "p", b: "p" }); run("a", { op: "let", uid: "c", yes: true }, ALL); A.deepEqual(node.v, { a: "p", b: "p", c: "p" }); A.deepEqual(lost, []);
+run("c", { op: "leave" }, ALL); A.deepEqual(node.v, { a: "p", b: "p" }); A.deepEqual(lost, [["p", "c"]]); // 다시 둘이 되면
 duo(ALL); run("b", { op: "ready", on: true }); run("a", { op: "start" }, ALL); A.deepEqual(lost, []); pickAll(); A.equal(R().status, "play"); A.deepEqual(node.v, { a: "p", b: "p" });
 x = V.report(node, "a", {}, now); A.equal(x.report.who, "b"); A.equal(x.node.v, undefined); run("b", { op: "leave" }); A.equal(R().status, "end"); A.equal(node.v, undefined);
+// 셋 이상에서 신고: 누구인지 골라야 하고, 두 사람만 빠지고 나머지는 이어짐
+room(ALL, false); A.throws(() => V.report(node, "a", {}, now)); A.throws(() => V.report(node, "a", { who: "a" }, now)); A.throws(() => V.report(node, "a", { who: "zz" }, now)); x = V.report(node, "a", { who: "c" }, now); A.equal(x.report.who, "c"); A.deepEqual(x.node.v, { b: "p", d: "p" }); A.deepEqual(V.attach(x.node, x.node, ALL).node.v, { b: "p", d: "p" });
+room({ mode: "all", who: { d: { ok: false } } }, false); A.deepEqual(node.v, { a: "p", b: "p", c: "p" }); // 막힌 사람만 빠짐
 // 선생님이 정하기 전의 처음 값: 운영 off · 시험 서버만 다르게, 선생님이 정하면 그 값
 const db = (v) => ({ ref: () => ({ get: async () => ({ val: () => v }) }) });
 (async () => {

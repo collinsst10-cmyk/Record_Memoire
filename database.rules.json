@@ -58,14 +58,16 @@
                 "sid": { ".validate": "newData.isString() && newData.val().length <= 40" },
                 "mic": { ".validate": "newData.isBoolean()" },
                 "at": { ".validate": "newData.isNumber()" },
-                "again": { ".validate": "newData.isNumber()" },
+                "again": { "$to": { ".validate": "newData.isNumber()" } },
                 "sig": {
-                  ".validate": "newData.hasChildren(['to', 't', 'n', 'sdp'])",
-                  "to": { ".validate": "newData.isString() && newData.val().length <= 40" },
-                  "t": { ".validate": "newData.val() == 'offer' || newData.val() == 'answer'" },
-                  "n": { ".validate": "newData.isNumber()" },
-                  "sdp": { ".validate": "newData.isString() && newData.val().length < 12000" },
-                  "$other": { ".validate": false }
+                  "$to": {
+                    ".validate": "newData.hasChildren(['to', 't', 'n', 'sdp']) && $to.length <= 128",
+                    "to": { ".validate": "newData.isString() && newData.val().length <= 40" },
+                    "t": { ".validate": "newData.val() == 'offer' || newData.val() == 'answer'" },
+                    "n": { ".validate": "newData.isNumber()" },
+                    "sdp": { ".validate": "newData.isString() && newData.val().length < 12000" },
+                    "$other": { ".validate": false }
+                  }
                 },
                 "$other": { ".validate": false }
               }

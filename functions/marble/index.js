@@ -72,7 +72,7 @@ const build = (env = {}) => onCall({ cors: true, maxInstances: 2, memory: "256Mi
       no("busy", "방을 만들지 못했어요. 다시 눌러 주세요.");
     }
     const code = String(p.code || ""); if (!/^\d{6}$/.test(code)) no("noroom", "방 번호는 숫자 6자리예요.");
-    if (p.op === "report") { await Voice.sendReport(db, uid, { code, why: p.why }, Date.now()); return { ok: true, code, now: Date.now() }; }
+    if (p.op === "report") { await Voice.sendReport(db, uid, { code, why: p.why, who: p.who }, Date.now()); return { ok: true, code, now: Date.now() }; }
     if (p.op === "claim") { const [on, j] = await Promise.all([db.ref("marble/on/" + code).get(), db.ref(`marble/rooms/${code}/j`).get()]); p.gone = j.exists() && !(on.val() || {})[JSON.parse(j.val()).host]; }
     if (p.op === "start" || p.op === "pick") { const c = db.ref("marble/cfg/" + Pack.ver); if (!(await c.get()).exists()) await c.set(Pack.base); } // 이 경기의 숫자를 남겨 둠(배포가 바뀌어도 끝까지)
     const policy = VOICE.includes(p.op) ? await Voice.readPolicy(db, env.voice) : null, o = await run(db, code, uid, p, seed(), policy, env.two);
