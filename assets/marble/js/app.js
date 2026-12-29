@@ -414,14 +414,15 @@
   const show = (h, cls = "") => { home.hidden = false; home.className = cls; home.innerHTML = h; };
   const tap = (id, f) => { const e = $("#" + id); if (e) e.onclick = f; };
   function menu() {
-    DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
-    show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav><div id="mOpen"></div>${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : ""}<div class="hm__f"><button class="hm__b" id="mHow">게임 방법</button><button class="hm__b" id="mNews">업데이트 소식</button>${env ? "" : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</div></section>`);
-    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click()); tap("mNews", () => CM.news.show(open, true)); tap("mHow", () => CM.guide.show(open)); rooms(); CM.news.show(open); // 업데이트한 뒤 처음이면 못 본 소식
+    document.body.classList.remove("is-invite"); DR.shut();    const on = CM.config.online, sv = CM.net.saved(), r = on && CM.net.lastRoom(), env = CM.config.env;
+    const back = inv && !(r && r.code === inv.code); // 초대 링크로 왔는데 아직 못 들어간 방
+    show(`<section class="hm"><p class="hm__k">WORLD TOUR BOARD GAME</p>${logo}<nav><div id="mOpen"></div>${back ? `<button class="bt bt--go" id="mInv">초대받은 방 들어가기</button>` : ""}${r ? `<button class="bt bt--go" id="mBack">하던 방으로 돌아가기<small>방 번호 ${r.code}</small></button>` : ""}${sv ? `<button class="bt ${r || back ? "" : "bt--go"}" id="mResume">이어서 하기<small>${sv.round}라운드 · ${sv.players.map((p) => esc(p.name)).join(", ")}</small></button>` : ""}<button class="bt ${sv || r || back ? "" : "bt--go"}" id="mPlay">PLAY GAME</button><div class="two"><button class="bt" id="mLog">경기 기록</button><button class="bt" id="mSet">설정</button></div></nav>${env ? `<p class="hm__p">${esc(env)} · ${esc(CM.config.build || "")}</p>` : ""}<div class="hm__f"><button class="hm__b" id="mHow">게임 방법</button><button class="hm__b" id="mNews">업데이트 소식</button>${env || CM.net.guest() ? "" : `<a class="hm__b" href="../../index.html#playroom">놀이 공간으로</a>`}</div></section>`);
+    tap("mResume", () => { gen++; room = null; net = CM.net.local({ resume: true, onState }); }); tap("mBack", () => go(r.code, r.name, r.key)); tap("mInv", () => who(inv.code, inv.key)); tap("mPlay", on ? play : setup); tap("mLog", () => CM.records.open({ show, home, back: menu, get: CM.net.records })); tap("mSet", () => $("#gear").click()); tap("mNews", () => CM.news.show(open, true)); tap("mHow", () => CM.guide.show(open)); rooms(); CM.news.show(open); // 업데이트한 뒤 처음이면 못 본 소식
   }
   // 상대가 만든 방: 첫 화면 · 방 고르기 화면에 저절로 뜨고, 누르면 방 번호 · 별명 없이 바로 들어감(사용자 「방 만들면 뜨게해줘. 클릭하면 바로할수있게」 2026-12-28)
-  let rang = "";
+  let rang = "", inv = null; // inv 초대 링크로 받은 방 { code, key }
   function rooms() {
-    const box = $("#mOpen"); if (!box) return; const skip = $("#mBack") && CM.net.lastRoom();
+    const box = $("#mOpen"); if (!box || CM.net.guest()) return; const skip = $("#mBack") && CM.net.lastRoom();
     CM.net.watch((a) => {
       const el = $("#mOpen"); if (!el) return; const list = a.filter((x) => !skip || x.code !== skip.code).slice(0, 2), key = list.map((x) => x.code).join();
       el.innerHTML = list.map((x) => `<button class="bt bt--go hm__r" data-room="${esc(x.code)}"><b>${esc(x.n)} 님의 방</b><small>${x.c}명 대기 중 · 눌러서 들어가기</small></button>`).join(""); 
@@ -429,8 +430,8 @@
       el.querySelectorAll("[data-room]").forEach((b) => { b.onclick = () => go(b.dataset.room, localStorage.getItem("cm.name") || ""); }); if (key && key !== rang) snd("good", .5); rang = key;
     }).catch((e) => { const el = $("#mOpen"); if (!el || e.code !== "login") return; el.closest(".hm").classList.add("has-top"); el.innerHTML = `<a class="hm__l" href="../../index.html#playroom">로그인하면 상대가 만든 방이 보여요</a>`; });
   }
-  function play() { // 어떻게 함께할지
-    show(`<section class="hm">${logo}<nav><div id="mOpen"></div><button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button><button class="bt" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
+  function play() { // 어떻게 함께할지(초대로 온 손님은 방을 만들지 않으므로 온라인 단추가 없음)
+    const g = CM.net.guest(); show(`<section class="hm">${logo}<nav><div id="mOpen"></div>${g ? "" : `<button class="bt bt--go" id="mMake">방 만들기</button><button class="bt" id="mJoin">방 번호로 들어가기</button>`}<button class="bt ${g ? "bt--go" : ""}" id="mSolo">컴퓨터와 하기</button><div class="two"><button class="bt" id="mHome">뒤로</button><button class="bt" id="mLocal">한 기기로 하기</button></div></nav></section>`);
     tap("mMake", () => who(null)); tap("mJoin", () => who("")); tap("mSolo", () => local(true)); tap("mLocal", () => local(false)); tap("mHome", menu); rooms();
   }
   const field = (k) => `<label class="nm" style="--c:${color(k)}"><i>${A.face(k)}</i><input maxlength="10" value="${esc(last.names[k])}" data-n="${k}" aria-label="${A.SEATS[k].name} 이름" ${last.kinds[k] === "human" ? "" : "hidden"}>${last.kinds[k] === "human" ? "" : `<b>컴퓨터 ${k + 1}</b>`}${k ? `<button class="kd${last.kinds[k] === "human" ? "" : " is-com"}" type="button" data-kind="${k}">${U.levelName(last.kinds[k])}</button>` : ""}${last.team && last.n === 4 ? TU.badge(k % 2) : ""}</label>`;
@@ -456,9 +457,10 @@
   }
 
   /* ---------- 온라인 ---------- */
-  function who(code) {
-    show(`<section class="st"><h2>${code == null ? "방 만들기" : "방 들어가기"}</h2>${code == null ? "" : `<label class="cd"><input id="oCode" inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" value="${esc(code)}"></label>`}<label class="nm" style="--c:${color(0)}"><input id="oName" maxlength="10" placeholder="별명" value="${esc(localStorage.getItem("cm.name") || "")}"></label><div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">${code == null ? "만들기" : "들어가기"}</button></div></section>`);
-    $("#sBack").onclick = play; $("#sGo").onclick = () => { const n = $("#oName").value.trim(), c = $("#oCode") && $("#oCode").value.trim(); if (!n) return toast("별명을 적어 주세요."); if ($("#oCode") && !/^\d{6}$/.test(c)) return toast("방 번호 6자리를 적어 주세요."); localStorage.setItem("cm.name", n); go(c, n); };
+  function who(code, key) { // key 가 있으면 초대 링크: 별명만 적음
+    const invited = !!key; document.body.classList.toggle("is-invite", invited);
+    show(`<section class="st"><h2>${invited ? "초대받은 방" : code == null ? "방 만들기" : "방 들어가기"}</h2>${code == null || invited ? "" : `<label class="cd"><input id="oCode" inputmode="numeric" maxlength="6" placeholder="방 번호 6자리" value="${esc(code)}"></label>`}<label class="nm" style="--c:${color(0)}"><input id="oName" maxlength="10" placeholder="별명" value="${esc(localStorage.getItem("cm.name") || "")}"></label><div class="two"><button class="bt" id="sBack">뒤로</button><button class="bt bt--go" id="sGo">${code == null ? "만들기" : "들어가기"}</button></div></section>`);
+    $("#sBack").onclick = invited ? menu : play; if (invited) $("#oName").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) $("#sGo").click(); }; $("#sGo").onclick = () => { const n = $("#oName").value.trim(), c = invited ? code : $("#oCode") && $("#oCode").value.trim(); if (!n) return toast("별명을 적어 주세요."); if ($("#oCode") && !/^\d{6}$/.test(c)) return toast("방 번호 6자리를 적어 주세요."); localStorage.setItem("cm.name", n); go(c, n, key); };
   }
   function login() { // 사이트 로그인이 없거나 오래됨 → 놀이 공간(로그인 화면)에 다녀옴
     show(`<section class="hm">${logo}<nav><p class="hm__n">온라인은 사이트에 로그인한 뒤에 할 수 있어요.</p><a class="bt bt--go" href="../../index.html#playroom">로그인하러 가기</a><button class="bt" id="mHome">뒤로</button></nav></section>`);
@@ -466,10 +468,10 @@
   }
   let sigOn = false; // 온라인 팀전이면 빠른 신호 단추
   let picking = false; // 캐릭터를 고르는 동안 다른 사람이 들어와도 화면을 바꾸지 않음
-  async function go(code, nm) {
-    picking = false;
+  async function go(code, nm, key) {
+    picking = false; document.body.classList.remove("is-invite");
     show(ST.boot("방에 연결하는 중")); gen++; running = entering = false; S = D = null;
-    try { net = await CM.net.online({ code, name: nm, opt: { mode: last.mode }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onLost: (t) => { L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel"].includes(e.code)) CM.net.forget(); history.replaceState(null, "", location.pathname + location.search.replace(/([?&])room=\d+&?/, "$1").replace(/[?&]$/, "")); menu(); }
+    try { net = await CM.net.online({ code, key, name: nm, opt: { mode: last.mode }, onWait: (c, cancel) => L.wait({ show, home }, c, cancel), onRoom, onState, onSignal: (k, id) => { if (TU.bubble(k, id)) snd("signal", .55); }, onLost: (t) => { L.live(null, null); CM.voice.stop(); sigOn = false; TU.stop(); toast(t); gen++; CM.sound.state(null); running = entering = false; net = null; room = null; S = D = null; shut(); clearUI(); hud.hidden = true; document.body.classList.remove("is-play"); menu(); }, onLink: (v) => { if (linked && !v) toast("연결이 끊겨 다시 잇는 중이에요."); linked = v; document.body.classList.toggle("is-off", !v); } }); if (room) onRoom(room, here); if (room && room.game) onState(room.game); } catch (e) { if (e.code === "login") return login(); if (e.message) toast(e.message); if (["noroom", "started", "refused", "cancel", "link"].includes(e.code)) CM.net.forget(); if (e.code === "link" || e.code === "noroom") inv = null; const u = new URL(location.href); ["room", "key"].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, "", u); menu(); }
   }
   function onRoom(r, h) {
     const from = room && room.status, drew = !!(room && room.draw); room = r; here = h; if (!net) return; L.live({ net, send }, r); if (from === "play" && r.status === "lobby") toast("모두 그만두기로 해서 대기실로 돌아왔어요."); if (from === "end" && r.status === "lobby") toast("한 판 더!"); CM.voice.sync(net, r); if (r.status !== "lobby") { if (!sigOn && r.status === "play" && r.game.opt.team) { sigOn = true; TU.signals((id) => net.signal(id).catch(() => toast("신호를 보내지 못했어요."))); } if (sigOn && r.status === "end") { sigOn = false; TU.stop(); } picking = false; if (D && !running) drawPlates(); return; }
@@ -500,6 +502,6 @@
     await Promise.all([scene.prepare((p) => ST.progress(.06 + p * .94)), ST.clouds()]); await ST.wait(320); ST.warm(); // 비행기가 끝까지 간 뒤에 첫 화면으로
     fit(); addEventListener("resize", (e) => { fit(); if (e.isTrusted) recheckLater(); }); new ResizeObserver(recheck).observe($("#board")); addEventListener("orientationchange", recheckLater); addEventListener("pageshow", recheckLater); document.addEventListener("visibilitychange", recheckLater); if (root.visualViewport) visualViewport.addEventListener("resize", recheckLater); scene.setView({ players: [], own: {}, visits: {}, x2: {}, hot: { t: [], next: 0 }, oly: [], cuts: [], pot: 0, phase: "end", round: 1 });
     CM.app = { get S() { return S; }, get D() { return D; }, get busy() { return running; }, get net() { return net; }, scene, load(s) { gen++; running = entering = false; S = null; room = null; clearUI(); net = CM.net.local({ state: s, onState }); } }; // load: 개발 확인용
-    const j = new URLSearchParams(location.search).get("room"); if (j && CM.config.online) { const r = CM.net.lastRoom(); if (r && r.code === j) go(j, r.name); else who(j); } else menu();
+    const q = new URLSearchParams(location.search), j = q.get("room"), key = (/^[\w-]{8,40}$/.exec(q.get("key") || "") || [])[0]; if (j && key) { inv = { code: j, key }; if (CM.config.google && !localStorage.getItem("jj.idToken")) localStorage.setItem("cm.guest", "1"); } if (localStorage.getItem("jj.idToken")) localStorage.removeItem("cm.guest"); if (j && CM.config.online) { const r = CM.net.lastRoom(); if (r && r.code === j) go(j, r.name, key || r.key); else who(j, key); } else menu();
   })();
 })(globalThis);

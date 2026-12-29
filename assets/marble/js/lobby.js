@@ -5,10 +5,10 @@
  */
 (function (root) {
   const CM = root.CM, esc = CM.cards.esc, A = CM.assets, U = CM.rulesUI, TU = CM.teamUI, X = CM.crewUI, CH = CM.characters.CHARS, color = (k) => A.SEATS[k].color;
-  const link = (code) => location.origin + location.pathname + "?room=" + code;
-  async function invite(code, toast) {
-    const url = link(code); if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { return await navigator.share({ title: "CREW MARBLE", text: `CREW MARBLE 같이 해요. 방 번호 ${code}`, url }); } catch (e) { if (e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(url); toast("초대 링크를 복사했어요."); } catch (e) { toast("방 번호 " + code + " 를 알려 주세요."); }
+  const link = (code, key) => location.origin + location.pathname + "?room=" + code + (key ? "&key=" + key : ""); // 열쇠가 든 링크는 별명만 적으면 바로 들어옴
+  async function invite(code, toast, key) {
+    const url = link(code, key); if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { return await navigator.share({ title: "CREW MARBLE", text: key ? "CREW MARBLE 같이 해요. 별명만 적으면 들어와요." : `CREW MARBLE 같이 해요. 방 번호 ${code}`, url }); } catch (e) { if (e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(url); toast("초대 링크를 복사했어요. 받은 사람은 별명만 적으면 들어와요."); } catch (e) { toast(key ? "링크를 복사하지 못했어요. 다시 눌러 주세요." : "방 번호 " + code + " 를 알려 주세요."); }
   }
   const seg = (k, a, v, on) => `<div class="sg" data-set="${k}">${a.map(([x, t]) => `<button data-v="${x}" aria-pressed="${String(x) === String(v)}" ${on ? "" : "disabled"}>${t}</button>`).join("")}</div>`;
 
@@ -42,10 +42,10 @@
     const ask = v ? `<p class="lb__w"><span><b>${esc(v.name)}</b> 님이 들어오고 싶어 해요${wait.length > 1 ? ` <small>+${wait.length - 1}</small>` : ""}</span>${host ? `<button class="bt" data-no="${esc(v.uid)}">거절</button><button class="bt" data-yes="${esc(v.uid)}">받기</button>` : ""}</p>` : "";
     const html = `<header><button class="lb__x" id="lOut">${BACK}나가기</button><div class="lb__c"><small>방 번호</small><b class="lb__n">${r.code.slice(0, 3)} ${r.code.slice(3)}</b><button id="lInvite">${SHARE}초대</button></div>${ask || `<p class="lb__t" aria-live="polite">${esc(word)}</p>`}</header>
       <div class="lb__g${team ? " is-team" : ""}">${(team ? [0, 2, 1, 3] : [0, 1, 2, 3]).map((k) => seat(r, h, k, host, net.uid)).join("")}${team ? "<i>VS</i>" : ""}</div>
-      <footer>${host ? seg("mode", MODE, r.opt.mode, true) + seg("team", TEAM, t, true) : `<p class="lb__o2"><span>${U.MODES[r.opt.mode] || ""}</span><span>${TEAM[+t][1]}</span></p>`}${gone ? `<button class="bt bt--go" id="lClaim">방장 이어받기</button>` : host ? `<button class="bt bt--go" id="lGo" ${stop ? "disabled" : ""}>시작하기</button>` : `<button class="bt ${me.ready ? "" : "bt--go"}" id="lReady">${me.ready ? "준비 취소" : "준비 완료"}</button>`}</footer>`;
+      <footer>${host ? seg("mode", MODE, r.opt.mode, true) + seg("team", TEAM, t, true) : `<p class="lb__o2"><span>${U.MODES[r.opt.mode] || ""}</span><span>${TEAM[+t][1]}</span></p>`}${gone && !me.g ? `<button class="bt bt--go" id="lClaim">방장 이어받기</button>` : host ? `<button class="bt bt--go" id="lGo" ${stop ? "disabled" : ""}>시작하기</button>` : `<button class="bt ${me.ready ? "" : "bt--go"}" id="lReady">${me.ready ? "준비 취소" : "준비 완료"}</button>`}</footer>`;
     const old = o.home.querySelector(".lb--r"); if (old && !o.home.hidden) old.innerHTML = html; else o.show(`<section class="st lb lb--r">${html}</section>`);
     const box = o.home.querySelector(".lb"), on = (q, f) => box.querySelectorAll(q).forEach((b) => { b.onclick = () => f(b); }), once = (d) => (b) => { b.disabled = true; o.send(d).finally(() => { b.disabled = false; }); };
-    on("#lInvite", () => invite(r.code, o.toast)); on("#lOut", o.exit); on("#lChar", o.char); on("#lGo", once({ op: "start" })); on("#lReady", once({ op: "ready", on: !me.ready })); on("#lClaim", once({ op: "claim" }));
+    on("#lInvite", () => invite(r.code, o.toast, r.key)); on("#lOut", o.exit); on("#lChar", o.char); on("#lGo", once({ op: "start" })); on("#lReady", once({ op: "ready", on: !me.ready })); on("#lClaim", once({ op: "claim" }));
     on("[data-yes]", (b) => once({ op: "let", uid: b.dataset.yes, yes: true })(b)); on("[data-no]", (b) => once({ op: "let", uid: b.dataset.no, yes: false })(b));
     on("button[data-com]", (b) => { const x = r.seats[+b.dataset.com]; o.send({ op: "com", seat: +b.dataset.com, level: x && x.com === "normal" ? "smart" : "normal" }); });
     on("[data-side]", (b) => o.send({ op: "swap", a: +b.dataset.side, b: (+b.dataset.side + 1) % 4 })); on("[data-kick]", (b) => o.send({ op: "kick", seat: +b.dataset.kick }));
