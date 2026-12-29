@@ -33,7 +33,7 @@
     const mid = spot(c, al + all / 2, deep / 2), R = 2.7 * U, [mx, my] = flat(mid, U), e = was ? was.e : D.createElement("canvas"), q = e.getContext("2d"); e.width = e.height = Math.ceil(R * 2 * dpr); q.scale(dpr, dpr); q.translate(R - mx, R - my); q.imageSmoothingQuality = "high";
     const at = (x, y, z = 0) => { const v = flat([x, y], U); return [v[0], v[1] - z]; }, poly = (f, ...v) => { q.fillStyle = f; q.beginPath(); v.forEach((a, i) => q[i ? "lineTo" : "moveTo"](a[0], a[1])); q.closePath(); q.fill(); };
     const area = (al0, al1, o0, o1) => { const a = spot(c, al0, o0), b = spot(c, al1, o1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }; // 칸 단위 네모 [x0, y0, x1, y1]
-    const soft = ([x0, y0, x1, y1]) => { q.save(); q.filter = `blur(${.06 * U * dpr}px)`; q.translate(.05 * U, .07 * U); poly("rgba(20,9,3,.6)", at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)); q.restore(); };
+    const soft = ([x0, y0, x1, y1]) => { q.save(); q.filter = `blur(${.06 * U * dpr}px)`; q.translate(.05 * U, .07 * U); poly("rgba(2,7,20,.65)", at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)); q.restore(); };
 
     const cards = () => { // 땅 카드
       const [x0, y0, x1, y1] = area(al + wide + .12, al + all, .1, .1 + CARD[1]), th = Math.min(.055, .6 / own.length) * U; soft([x0, y0, x1, y1]);

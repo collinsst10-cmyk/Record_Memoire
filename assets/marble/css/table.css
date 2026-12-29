@@ -1,7 +1,7 @@
 /* CREW MARBLE — 게임판이 놓인 테이블 · 자리마다 쌓인 돈과 땅 카드(js/piles.js) · 작은 현황판(사용자 2026-12-29 「현황부분을 좀 줄여야하나」). 맨 마지막에 읽힘 */
-:root { --table: url(../board/table-walnut.webp); } /* 배경은 이 줄만 바꾸면 됨. 사용자 제작, 굽기 scripts/marble/tableart.py */
-body.is-play { background: #3a2115 var(--table) 50% 50% / cover no-repeat; animation: none; } body.is-play::before { display: none; }
-body.is-play #board { background: radial-gradient(78% 90% at 50% 46%, #0000 55%, #1a0c0459 100%); }
+:root { --table: url(../board/table-navy.webp); } /* 배경은 이 줄만 바꾸면 됨. 사용자 제작, 굽기 scripts/marble/tableart.py */
+body.is-play { background: #10254c var(--table) 50% 50% / cover no-repeat; animation: none; } body.is-play::before { display: none; }
+body.is-play #board { background: radial-gradient(78% 90% at 50% 46%, #0000 55%, #050d2059 100%); }
 
 
 /* 현황판: 땅 개수를 빼고(땅은 카드 더미로 보임) 폭 · 높이를 줄임 */
