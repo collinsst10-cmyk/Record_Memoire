@@ -4,7 +4,7 @@ import io, numpy as np
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
-R = Path(__file__).resolve().parents[2] / "assets/marble"; T, X, Y, W = "가덕도 신공항", 424, 258, 336  # 글자, 가운데 자리(640 그림), 너비
+R = Path(__file__).resolve().parents[2] / "assets/marble"; T, X, Y, W = "가덕도 신공항", 440, 304, 336  # 글자, 가운데 자리(640 그림), 너비
 f = TTFont(R / "fonts/do-hyeon.woff2"); assert all(ord(c) in f.getBestCmap() for c in T), "글꼴에 없는 글자"; f.flavor = None; b = io.BytesIO(); f.save(b)
 S = 1600; im = Image.new("RGBA", (S, 460)); d = ImageDraw.Draw(im); b.seek(0); F = ImageFont.truetype(b, 210); at = dict(xy=(S // 2, 230), text=T, font=F, anchor="mm")
 d.text(**at, fill=(20, 34, 66), stroke_width=28, stroke_fill=(20, 34, 66)); d.text(**at, fill=(222, 178, 92), stroke_width=9, stroke_fill=(232, 196, 118))
