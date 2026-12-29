@@ -50,16 +50,20 @@
 
 @media (prefers-reduced-motion: reduce) { .c3 .ch__in, .c3.is-flip .ch__in, .c3 .c3__g, .c3__s, .c3__y { animation: none !important; } }
 
-/* 황금찬스(js/app.js 의 golden): 덮인 채 달아오르는 카드 → 큰 글자와 금빛 고리 · 금가루(effects/fx-light.webp 의 1 · 7번 칸) → 뒤집기 */
-.c3__h { position: absolute; left: 50%; top: 50%; width: 290%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff3b8, #ffd45ae6 34%, #ffb21f80 58%, #ffb21f00); pointer-events: none; }
-.c3.is-charge .c3__h { animation: gzh var(--ms, .5s) ease-in both; } .c3.is-lit .c3__h { opacity: .8; animation: none; } .c3.is-flip .c3__h { opacity: 0; transition: opacity .5s; }
-.c3.is-charge:not(.is-flip) .c3__t { animation: gzs .11s linear infinite; } .c3.is-lit:not(.is-flip) .c3__t { animation: none; }
-@keyframes gzh { from { opacity: 0; scale: .5; } to { opacity: .95; scale: 1; } } @keyframes gzs { 0%, 100% { translate: -2px 1px; rotate: -.6deg; } 50% { translate: 2px -1px; rotate: .6deg; } }
+/* 황금찬스(js/golden.js): 덮인 채 빛이 새는 카드 → 두드릴 때마다 금(.gzk)이 번짐 → 산산조각(.gzc 캔버스) → 큰 글자 → 앞면이 한 바퀴 돌며 튀어나옴 */
+.c3__h { position: absolute; left: 50%; top: 50%; width: 290%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff3b8, #ffd45ae6 34%, #ffb21f80 58%, #ffb21f00); pointer-events: none; transition: opacity .14s; }
+.c3.is-charge .c3__h { opacity: var(--lit, 0); } .c3.is-broken .c3__h { opacity: .55; transition: opacity .5s; } .c3.is-flip .c3__h { opacity: 0; transition: opacity .5s; }
+.c3.is-charge:not(.is-broken) .ch__in { animation: gzs .16s linear infinite; } .c3.is-held:not(.is-broken) .ch__in { animation-duration: .05s; } .c3.is-broken:not(.is-flip) .c3__t { visibility: hidden; } .c3.is-broken:not(.is-flip) .c3__s { visibility: hidden; }
+@keyframes gzs { 0%, 100% { transform: translate(-1px, .6px) rotateX(8deg) rotateY(-16deg); } 50% { transform: translate(1px, -.6px) rotateX(8deg) rotateY(-16deg); } }
+.c3.is-born.is-flip .ch__in { animation: gzb .8s cubic-bezier(.15, .8, .25, 1) both, c3sway 5.2s .8s ease-in-out infinite; } @keyframes gzb { from { transform: scale(.25) rotateX(20deg) rotateY(-374deg); } 70% { transform: scale(1.06) rotateX(3deg) rotateY(150deg); } to { transform: rotateX(5deg) rotateY(166deg); } }
+.gzk { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; } .c3.is-held .gzk { background: #fff6cfb3; } .c3.is-born .gzk, .c3.is-born .gzt { display: none; }
+.gzc { position: fixed; z-index: 29; inset: 0; width: 100vw; height: 100vh; width: 100dvw; height: 100dvh; pointer-events: none; }
+/* 「두드려!」: 카드 아래쪽 글자와 숨 쉬는 고리. 한 번이라도 두드리면 옅어짐 */
+.gzt { position: absolute; inset: 0; pointer-events: none; transition: opacity .2s; } .gzt i { position: absolute; left: 50%; top: 41.3%; width: 46%; aspect-ratio: 1; margin: -23%; border-radius: 50%; box-shadow: 0 0 0 3px #fff, inset 0 0 14px #ffe88a, 0 0 14px #ffe88a; animation: gzt .8s ease-out infinite; }
+.gzt b { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; font-size: 19cqw; line-height: 1; white-space: nowrap; color: #fff; -webkit-text-stroke: .2em #4b2a00; paint-order: stroke fill; animation: gzn .4s ease-in-out infinite alternate; } .c3[data-hit] .gzt i { display: none; } .c3[data-hit="3"] .gzt, .c3.is-broken .gzt { opacity: 0; }
+@keyframes gzt { from { opacity: 1; scale: 1.25; } to { opacity: 0; scale: .45; } } @keyframes gzn { to { scale: 1.1; } }
 .c3--gold .c3__p small { justify-self: center; padding: .1em .75em .14em; border-radius: 9em; color: #5a3703; background: linear-gradient(#ffe9a3, #e5aa36); box-shadow: inset 0 0 0 1px #fff3c8, 0 0 0 1px #9a6413; }
-.shout.is-golden { --f1: #fff6c4; --f2: #ffd23f; --f3: #fffbe0; --f4: #f0a412; --f5: #ffdc62; left: 50%; top: 50%; font-size: clamp(44px, min(21vh, 11.5vw), 150px); }
+.shout.is-golden { --f1: #fff6c4; --f2: #ffd23f; --f3: #fffbe0; --f4: #f0a412; --f5: #ffdc62; left: 50%; top: 50%; font-size: clamp(48px, min(27vh, 13vw), 180px); }
 .shout.is-golden::before { inset: -.35em -.7em; background: radial-gradient(closest-side, #2a1600b3, #2a160073 55%, #2a160000); }
 .shout.is-golden b i::before { color: #5a2f00; -webkit-text-stroke-color: #5a2f00; text-shadow: 0 .03em 0 #a86a10, 0 .06em 0 #7a4708, 0 .12em .12em #000a; }
-.gz { position: absolute; z-index: -1; left: 50%; top: 50%; width: 5em; height: 5em; margin: -2.5em; background: url(../effects/fx-light.webp?v=1) 0 0 / 300% 300%; pointer-events: none; }
-.gz--r { background-position: 50% 0; animation: gzr .7s .1s ease-out both; } .gz--d { z-index: 1; background-position: 50% 100%; animation: gzd 1s .12s ease-out both; } .gz--f { width: 200vmax; height: 200vmax; margin: -100vmax; background: radial-gradient(closest-side, #fff6cf, #ffd45a80 40%, #ffd45a00 70%); animation: gzf .32s .06s ease-out both; }
-@keyframes gzr { from { opacity: 1; scale: .3; } to { opacity: 0; scale: 1.7; } } @keyframes gzd { from { opacity: 0; scale: .3; } 20% { opacity: 1; } to { opacity: 0; scale: 1.6; translate: 0 .3em; } } @keyframes gzf { from { opacity: .75; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .c3.is-charge .c3__t, .c3.is-charge .c3__h { animation: none !important; } .gz { display: none; } }
+@media (prefers-reduced-motion: reduce) { .c3 .c3__h { transition: none; } }
