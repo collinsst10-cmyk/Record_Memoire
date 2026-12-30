@@ -226,7 +226,7 @@ EV.stage = (function () {
       gl.uniform4f(u.bend, f.neck || 0, f.tilt || 0, f.lean || 0, 0);
       gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), 0, 0); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
-    if (!f.ceil && !f.ghost && !f.peek && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
+    if (!f.ceil && !f.ghost && !f.peek && !f.plain && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
       one(-.01 + low, -(h - low) * .96, .5 * dawn(f), .55);                                                      // 바닥에 비침
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = sd * st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }

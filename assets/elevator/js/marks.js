@@ -74,6 +74,21 @@ EV.marks = (function () {
     const q = seed(o.n * 13 + 1); q(); for (let i = 0; i < 5; i++) run(cx + (q() - .5) * .13 * k * u, cy + (.01 + q() * .04) * k * u, (.16 + q() * .5) * k * u, t - .35 - i * .45 * q(), o.n * 5 + i, C, i < 2 ? 3 : 1 + (q() > .5));
   }
 
+  /** 입에서 쏟아져 유리에 퍼진 피(캐릭터팀 7). 0.2초에 넓게 퍼지고, 두꺼운 막이 들쭉날쭉 흘러내리며 군데군데 유리가 비침 */
+  function vomit(o, t, u) {
+    const C = soft ? WET : { d: [24, 3, 4], m: [46, 5, 6], h: [74, 10, 9] }, r = seed(o.n * 61 + 11), k = o.k || 1, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, p = ss(t / (soft ? .9 : .2)), R = .125 * k * u * p; r(); if (!p) return;
+    const n = Math.ceil(R * 1.5), fall = (x) => (.12 + .7 * Math.pow(noise((cx + x) / 5, 1.5, o.n + 2), 1.7)) * k * u * (1 - Math.pow(1 - Math.min(1, Math.max(0, t - .12) / 3.4), 2.2));
+    for (let x = -n; x <= n; x++) {
+      const e0 = Math.abs(x) / (R || 1), F = e0 < 1.05 ? fall(x) * (1.05 - e0 * .72) : 0;
+      for (let y = -n; y <= n + F; y++) {
+        const yy = y > 0 ? Math.max(0, y - F) * 1.25 : y * 1.55, e = Math.hypot(x, yy) / (R || 1) + (noise((cx + x) / 4, (cy + y) / 6, o.n) - .5) * .55 + (noise((cx + x) / 11, (cy + y) / 13, o.n + 9) - .5) * .85; if (e > 1) continue; const q = noise((cx + x) / 2.4, (cy + y) / 8, o.n + 5), low = y > R * .5, thin = low && q < .3 + .25 * Math.min(1, y / (F + R));
+        dot(cx + x, cy + y, e > .9 ? C.d : q > .76 && !low ? C.h : q < .42 ? C.d : C.m, (thin ? .34 : low ? .86 : .95) * (e > .62 && !low ? Math.max(.22, 1 - (e - .62) * 2.1) * (q < .45 ? .55 : 1) : 1) * (soft ? .4 : 1));
+      }
+    }
+    for (let i = 0; i < 46 * k; i++) { const a = r() * 6.3, l = (.1 + Math.pow(r(), 1.6) * .3) * k * u, s = Math.max(.6, r() * r() * .016 * u), d = ss((t - l / u * .3) / .14); if (!d) continue; const X = cx + Math.cos(a) * l, Y = cy + Math.sin(a) * l * .9, m = Math.ceil(s); for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) if (Math.hypot(x, y) <= s) dot(X + x, Y + y, i % 5 ? C.m : C.d, .93 * d); }
+    for (let i = 0; i < 9; i++) run(cx + (r() - .5) * R * 1.7, cy + r() * R * .8, (.25 + r() * .75) * k * u, t - .25 - i * .13 * r(), o.n * 3 + i, C, i % 3 ? 2 : 3);
+  }
+
   /* ---------- 입김과 글 ---------- */
   /* 한 글자를 0~1 칸에 그은 획. o 는 동그라미 [가운데 x, y, 반지름] */
   const O = (x, y, r, k = 1) => Array.from({ length: 13 }, (_, i) => [x + Math.sin(i / 12 * 6.4) * r, y - Math.cos(i / 12 * 6.4) * r * k]);
@@ -114,9 +129,9 @@ EV.marks = (function () {
     for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) < 1.6 + o.level * .4) dot(cx + x, cy + y, [232, 240, 234], .75);
   }
 
-  const DRAW = { hand, breath: fog, write: fog, blood, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
+  const DRAW = { hand, breath: fog, write: fog, blood, vomit, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
   /* 다 움직인 뒤에는 바탕 판에 구워 다시 그리지 않음 */
-  const LIFE = { hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, write: (o) => strokes(o).slice(-1)[0][5] + 9.2, blood: () => 7.5, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
+  const LIFE = { hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, write: (o) => strokes(o).slice(-1)[0][5] + 9.2, blood: () => 7.5, vomit: () => 6.4, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
 
   /** 문 그림에서 뚫린 곳(유리)을 찾아 자리를 잡음. 화면 크기가 바뀌면 stage 가 부름. W · H 는 문의 점 수 */
   function fit(door, W, H) {
