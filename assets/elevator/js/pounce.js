@@ -3,6 +3,7 @@
  * 게임 화면 위에 얹는 캔버스 한 장(#pounce). 문틀 · 버튼 판까지 덮어 승강기 안으로 넘어온 것처럼 보임. 도트 수는 게임 화면과 같음
  * 순서(초)는 T. 불이 돌아오며 덮침 → 부딪힘 → 그 모습 그대로 검붉게 멈춤 → 멈춘 그림(still)이 결과 화면의 배경이 되어 끊기지 않음
  * LOOK 에 괴물마다 한 줄: from 어디서(front · top · below) · 그림. 그림이 없는 괴물은 선 그림의 윗몸을 키워 씀. 겹 그림은 scripts/elevator/pounce.py 로 구움
+ * clip 이 있으면 겹 그림 대신 영상에서 오린 장으로 덮침(js/act.js, 휴대폰 세로만). 순서와 초도 act.js 의 것
  * 덜 놀라게: 천천히 반쯤만 다가오고 흔들림 · 벌어지는 입 없음
 
  * 새 그림으로 바꿔 끼우기: 그 괴물 줄에 pose: ["파일 이름", 얼굴 가운데 x, y, 얼굴 높이] 를 적으면 겹 그림 대신 그 한 장이 덮침(img/pounce/). 천장 · 바닥 것은 z 의 파일만 바꿈
@@ -11,7 +12,7 @@ window.EV = window.EV || {};
 EV.pounce = (function () {
   const T = { hush: .4, dark: .3, leap: .26, hold: .62, red: .5, soft: .8 };          // 정적 · 불 꺼짐 · 덮침 · 붙들림 · 검붉은 화면(글이 나오기 전) · 덜 놀라게의 다가옴
   const LOOK = {
-    noface: { art: "noface", heads: 3, z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
+    noface: { clip: "clerk", art: "noface", heads: 3, z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
@@ -21,7 +22,16 @@ EV.pounce = (function () {
   let cv, g, now = null, still = null;
   function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["noface-h0", "noface-h1", "noface-h2", "noface-body", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]] : [v.z])))].map(art)); }
   /** 덮치기 전(정적 동안)에 그 괴물의 그림을 받아 둠 */
-  const ready = (o) => { return LOOK[o.kind] ? null : who(o.who); };
+  const film = (o) => { const n = (LOOK[o.kind] || {}).clip; return n && !o.soft && innerHeight > innerWidth ? n : null; };
+  const ready = (o) => { const n = film(o); return n ? Promise.all(EV.act.names(n).map(art)) : LOOK[o.kind] ? null : who(o.who); };
+  /** 영상으로 덮침: 첫 장면의 승강기를 떠 두고 act.js 가 그림 */
+  function play(o, t) {
+    const A = EV.act, u = t - o.t, w = cv.width, h = cv.height, B = EV.stage.box; if (!o.bg) { o.bg = document.createElement("canvas"); o.bg.width = w; o.bg.height = h; const b = o.bg.getContext("2d"); b.imageSmoothingEnabled = false; b.drawImage(document.querySelector("#cv"), 0, 0, w, h); }
+    const a = { g, w, h, u, k: o.clip, im: (n) => im["p:" + n], bg: o.bg, door: { x: B.x * w, w: B.w * w, floor: B.y * h - w * .02, ppm: B.m * w } };
+    if (u >= A.T.hit && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
+    A.draw(a); if (u >= A.T.out && !o.dark) { o.dark = true; o.onRed && o.onRed(); }
+    if (u >= A.T.still) { o.red = t - T.red; A.fallen(a); still = document.createElement("canvas"); still.width = w; still.height = h; still.film = true; still.getContext("2d").drawImage(cv, 0, 0); }
+  }
   const pic = (i, x, y, w, h) => { if (i && i.width) g.drawImage(i, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   /** 괴물마다 소매 색과 죽은 살빛. 얼굴 없는 회사원은 원래 팔 */
   const arms = {};
@@ -74,10 +84,10 @@ EV.pounce = (function () {
     b.putImageData(D, 0, 0); return m;
   }
   /** o {kind, who, rig, soft, t}. 부딪히는 순간 o.onHit, 검붉게 멈추는 순간 o.onRed */
-  function start(o) { const C0 = document.querySelector("#cv"); const fine = (LOOK[o.kind] || {}).pose ? 2 : 1; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
-    g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap }, o); cv.hidden = false; }
+  function start(o) { const C0 = document.querySelector("#cv"); const clip = film(o), fine = clip || (LOOK[o.kind] || {}).pose ? 2 : 1; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
+    g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap, clip }, o); cv.hidden = false; }
   function tick(t) {
-    if (!now || now.red) return; const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
+    if (!now || now.red) return; if (now.clip) return play(now, t); const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
     if (e >= 0 && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
     paint(o, C(u / o.leap), e >= 0 ? e : -1, t);
     if (e >= T.hold || o.skip) { o.red = t; still = freeze(o); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); o.onRed && o.onRed(); }
@@ -85,5 +95,5 @@ EV.pounce = (function () {
   /** 누르면 건너뜀. 연달아 누르던 손에 걸리지 않게 부딪히고 조금 지난 뒤부터 */
   const skip = (t) => { if (now && now.hit && t - now.t - now.leap > .25) now.skip = true; }, done = (t) => !now || (now.red && (now.skip || t - now.red >= T.red));
   const clear = () => { now = null; if (cv) cv.hidden = true; }, forget = () => { clear(); still = null; };
-  return { T, LOOK, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; } };
+  return { T, LOOK, film, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; } };
 })();
