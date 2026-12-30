@@ -222,3 +222,5 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 
 /* 덮치는 장면(js/pounce.js): 버튼 판과 표시까지 모두 덮음 */
 #pounce { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; image-rendering: pixelated; } #pounce[hidden] { display: none; }
+/* 불러오는 화면도 front.js 가 그림(닫힌 문 → 열리면 첫 화면). 글자는 화면 읽기용, 못 불러왔을 때만 안내가 덮음 */
+body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }

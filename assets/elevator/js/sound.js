@@ -3,9 +3,9 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=13", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=15", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
-    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut"];
+    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2"];
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 값은 모두 여기서 바꿈 */
   const K = {
@@ -157,10 +157,26 @@ EV.sound = (function () {
   const grab = (soft) => play("grab", { vol: K.grab * (soft === true ? .35 : 1), lp: soft === true ? 2500 : 0 });
   const strain = (k = .5) => { creak = (creak + 1 + (Math.random() < .5 ? 1 : 0)) % 3; return play("strain" + (creak + 1), { vol: K.grab * mix(.45, 1, cl(k)), rate: mix(.92, 1.12, cl(k)) + Math.random() * .05 }); };
   const cut = (sec = .6) => { if (ctx) { const t = ctx.currentTime; Object.keys(loops).forEach((n) => { const l = loops[n]; if (l.g && l.vol) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, .012); l.g.gain.setTargetAtTime(l.vol, t + sec, .06); } }); } return play("cut", { vol: K.cut2 }); };
+  /** 보기만 해도 위험한 괴물 29~31. 윤곽이 곧 정답이라 다가오는 동안 소리가 달라도 됨
+   *  haul(y) 29 정비공의 발이 닿을 때마다: 무거운 걸음과 쇠지레 끌림 · paw(y) 31 이 달려올 때 손이나 발이 하나 닿을 때마다
+   *  grip(누구, "in" 문을 잡음 | "hold" 버튼을 누를 때마다 | "out" 놓침, 세기 0~1, 덜 놀라게). 누구: "wrench" 29 · "squash" 30 · "dash" 31 · 그 밖은 덥석 잡는 손 */
+  let turn = 0;
+  const haul = (y, o = {}) => { turn = (turn + 1 + (Math.random() < .3 ? 1 : 0)) % 12; from("haul" + (turn % 3 + 1), y, { x: o.x, vol: .95, rate: .97 + Math.random() * .06 }); from("drag" + (turn % 4 + 1), y, { x: o.x, vol: .9, at: .12, rate: .95 + Math.random() * .1 }); };
+  const paw = (y, o = {}) => { turn = (turn + 1 + (Math.random() < .3 ? 1 : 0)) % 12; from("paw" + (turn % 4 + 1), y, { x: o.x, vol: .6 + Math.random() * .2, rate: .92 + Math.random() * .16 }); };
+  const GRIP = { wrench: ["wedge", "pry", "unpry"], squash: ["sqin", "sq", "sqout"], dash: ["ram", "strain", "skid"] };
+  const grip = (who, when, k = .5, soft) => {
+    const f = GRIP[who]; if (when === "hold") { if (!f) return strain(k); turn = (turn + 1 + (Math.random() < .5 ? 1 : 0)) % 12; return play(f[1] + (turn % 3 + 1), { vol: K.grab * mix(.5, 1, cl(k)) * (soft ? .6 : 1), rate: mix(.92, 1.1, cl(k)) + Math.random() * .05 }); }
+    if (!f) return when === "in" ? grab(soft) : null;
+    return play(f[when === "in" ? 0 : 2], { vol: K.grab * (soft ? .35 : 1), lp: soft ? 2500 : 0 });
+  };
+  /** 승강기에 탐. sink(무게 .6~1.6) 문틈을 넘어 바닥을 딛는 순간: 쇠바닥 소리와 줄이 당겨지며 내려앉는 소리 · 1.3부터는 더 깊고 긴 소리
+   *  pass(0 시민 | 1 괴물) 왼쪽을 스치는 옷자락, .5초 뒤 등 뒤에서 멈추는 한 걸음. 둘 다 태운 뒤에만 나므로 달라도 됨. board() 와 함께 부르지 말 것 */
+  const sink = (w = 1) => { w = Math.max(.6, Math.min(1.6, w)); turn = (turn + 1) % 12; const big = w >= 1.3; return play(big ? "sink3" : "sink" + (turn % 2 + 1), { vol: big ? mix(.6, .75, cl((w - 1.3) / .3)) : mix(.35, .6, cl((w - .6) / .7)), rate: big ? mix(1.05, .92, cl((w - 1.3) / .3)) : mix(1.12, .94, cl((w - .6) / .7)) }); };
+  const pass = (k = 0) => { turn = (turn + 1) % 12; const m = k >= .5; const a = play("pass" + (turn % 2 + 1), { vol: .9, pan: -.35, rate: m ? .85 : 1 }); play(m ? "behind2" : "behind", { vol: m ? .55 : .42, at: m ? .62 : .5, pan: -.08, lp: 3800, wet: .06 }); return a; };
   /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
   const stop = () => play("stop", { vol: .4 });
   const quiet = () => Object.keys(loops).forEach((n) => loop(n, 0, .15));
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { K, WHO, need, pulse, grab, strain, cut, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { K, WHO, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();

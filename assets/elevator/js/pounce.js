@@ -74,7 +74,8 @@ EV.pounce = (function () {
     b.putImageData(D, 0, 0); return m;
   }
   /** o {kind, who, rig, soft, t}. 부딪히는 순간 o.onHit, 검붉게 멈추는 순간 o.onRed */
-  function start(o) { const C0 = document.querySelector("#cv"); cv.width = C0.width; cv.height = C0.height; g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap }, o); cv.hidden = false; }
+  function start(o) { const C0 = document.querySelector("#cv"); const fine = (LOOK[o.kind] || {}).pose ? 2 : 1; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
+    g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap }, o); cv.hidden = false; }
   function tick(t) {
     if (!now || now.red) return; const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
     if (e >= 0 && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
