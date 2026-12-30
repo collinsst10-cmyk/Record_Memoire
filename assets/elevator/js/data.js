@@ -74,7 +74,7 @@ EV.EASY = {
   floors: [[25, "H:park", "M:noface:near"], [24, "X:", "H:doyun"], [22, "M:grin:sil"], [21, "H:granny:turn"], [19, "H:jogger:run"], [18, "E:"], [16, "M:rope"], [15, "H:hood:near", "M:back:turn"], [13, "P:park-x", "M:hand"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:tail"], [9, "X:", "E:"], [7, "M:ceil"], [6, "H:nurse", "H:guard:with", "H:grandpa:late"], [5, "H:mover:sil"], [3, "M:dup:sil"]],
   halls: [11, 1, 13, 8, 2, 7, 14, 16, 12, 5, 15, 4, 9, 10, 6, 19], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
-  cues: { 0: { pane: "slam", soon: true }, 6: { pane: "slam" }, 9: { cut: true }, 7: { pane: "lurk" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump", 10: "pass" },
+  cues: { 0: { pane: "lurk", soon: true }, 6: { pane: "slam" }, 9: { cut: true }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump", 10: "pass" },
   /* 결과 화면에서 한 명씩 보여 줄 두고 온 사람(기획: plan/두고온사람.md, 문구는 콜린스 확인 전): 이름 · 남은 물건 · 한 줄 · 닫은 직후 유리 너머의 말 · 물건 그림(fx.js 의 ITEM) */
   /* 처음 두고 왔을 때 내려가는 동안 한 번만 나오는 인터폰 글 */
   call: (floor, who) => `${floor}층 ${who}${(who.charCodeAt(who.length - 1) - 44032) % 28 ? "이" : "가"} 아직 내려오지 않았습니다.`,
