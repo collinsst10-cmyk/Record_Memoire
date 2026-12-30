@@ -50,7 +50,7 @@ EV.FLOORS = [
 EV.EASY = {
   time: 5.5, near: 3.2, start: 9.5, late: [.5, 1.8], empty: 5, close: .95, stand: [1, 2.5], run: 2.2, miss: 3, from: 16, shoes: 3,                                     // shoes: 신발이 줄지어 놓인 층
   people: { doyun: ["학생", "감사합니다… 빨리 내려가요."], park: ["회사원", "야근하고 왔더니 이게 무슨 일입니까."], granny: ["할머니", "아이고, 고마워요."], hood: ["배달 기사", "복도에 누가 또 있어요. 닫아요!"], guard: ["경비원", "순찰 돌다가 갇혔습니다."] },
-  floors: [[15, "H:doyun"], [13, "M:noface"], [12, "H:park"], [10, "M:back"], [9, "E:"], [8, "H:granny:sil"], [6, "H:hood", "M:slide"], [5, "H:guard"], [3, "M:dup:run"]],
+  floors: [[15, "H:doyun"], [13, "H:hood"], [12, "M:noface"], [10, "M:back"], [9, "E:"], [8, "H:granny:sil"], [6, "H:park", "M:slide"], [5, "H:guard"], [3, "M:dup:run"]],
   tell: {
     noface: ["얼굴 없는 회사원", "얼굴이 비어 있었어요. 가까이 오면 얼굴을 보세요."], back: ["뒤로 걷는 할머니", "뒤통수를 보인 채 다가왔어요."],
     slide: ["미끄러지는 경비원", "다리를 움직이지 않고 다가왔어요."], dup: ["방금 태운 사람", "그 사람은 이미 타고 있었어요."],

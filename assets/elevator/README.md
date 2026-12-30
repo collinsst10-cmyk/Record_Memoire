@@ -16,6 +16,9 @@
 - `js/stage.js`: 모두 그린 뒤 세로 270점 도트로 줄임. 글자 크기는 CSS `--dot` 의 12배
 - 글꼴 `font/`: Galmuri11 · 송명(둘 다 OFL). 임시 괴물 그림 `who/park-x` · `who/granny-b`
 
+- `js/fx.js`: 내려가는 동안의 창문(층 사이 벽 · 창밖 사람 · 유리 얼굴 · 비친 얼굴)
+- `js/sound.js` 와 새 소리는 음향팀 것(프로젝트 폴더 `elevator/sound/game`). 새 출처: Freesound CC0 166326 · 478076 · 732563 · 188063 · 275630 · 275631 · 426586 · 564392
+
 ## 다시 만들기
 - 복도 · 엘리베이터: `EV_FONT=한글글꼴.ttf python scripts/elevator/scene.py 폴더 hall|ruin|cab|doors 표본수 px/m`(Blender 의 bpy) → `python scripts/elevator/pack.py 폴더`
 - 사람: 오려 낸 PNG 폴더 → `python3 scripts/elevator/people.py 폴더 괴성그림` (원본은 프로젝트 폴더 `elevator/source/`)

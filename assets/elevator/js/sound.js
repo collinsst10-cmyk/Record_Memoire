@@ -1,38 +1,80 @@
-/** 심야 승강기 — 소리(WebAudio). 파일 audio/이름.mp3, 만든 과정 scripts/elevator/sound.py · 출처 README.md
- *  play(이름, {vol, rate, pan, at}) · loop(이름, 크기, 넘어가는 초) — 크기를 0 으로 주면 사라짐 · 아이폰은 처음 누른 순간에 unlock() */
+/** 심야 승강기 — 소리(WebAudio). 파일 audio/이름.mp3 · 쓰는 법과 출처: 쓰는법.md
+ *  소리는 두 갈래: 승강기 안(cab)과 복도(hall). 복도 소리는 문틈(gap 0~1)만큼만 들림.
+ *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const FILES = ["ding", "open", "close", "ride", "drone", "buzz", "zap", "whisper", "scream", "sting", "bang", "breath", "groan", "heart", "radio", "step1", "step2", "step3"], V = "?v=1";
-  let ctx, out, on = localStorage.getItem("ev.mute") !== "1", buf = {}, loops = {}, raw = {};
+  const V = "?v=2", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3"];
+  /* 값은 모두 여기서 바꿈 */
+  const K = {
+    step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림
+    ride: .55, buzz: .4, cut: .012,                                                        // cut 기계음이 끊기는 빠르기(초). 0 으로 하면 '틱' 소리가 남
+    muffle: 500, press: .5, slide: .4, shut: .55,                                         // 놀라게 하지 않을 크기(가까운 발소리보다 작게)
+  };
+  let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", buf = {}, loops = {}, raw = {};
   FILES.forEach((n) => { raw[n] = fetch(`audio/${n}.mp3${V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); });
+  const mix = (a, b, t) => a + (b - a) * t, cl = (v) => Math.max(0, Math.min(1, v));
+  function room(sec, k) { const n = ctx.sampleRate * sec, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * k); return b; }   // 복도 울림(잔향 모양만)
+  function build(c) {
+    ctx = c; out = ctx.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6; out.attack.value = .002;
+    const m = ctx.createGain(); out.connect(m); m.connect(ctx.destination); out.master = m; m.gain.value = on ? 1 : 0;
+    hall = ctx.createGain(); hallLp = ctx.createBiquadFilter(); hallLp.type = "lowpass"; hallLp.frequency.value = 18000; hall.connect(hallLp); hallLp.connect(out);
+    const cv = ctx.createConvolver(); cv.buffer = room(1.4, 4.5); wetBus = ctx.createGain(); wetBus.connect(cv); cv.connect(hall); gap(g, true);
+    return Promise.all(FILES.map((n) => raw[n].then((b) => b && new Promise((ok) => ctx.decodeAudioData(b.slice(0), (d) => { buf[n] = d; if (loops[n]) start(n); ok(); }, ok)))));
+  }
   function unlock() {
-    if (!ctx) {
-      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-      ctx = new A(); out = ctx.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 6;      // 갑자기 너무 커지지 않게 눌러 줌
-      const g = ctx.createGain(); out.connect(g); g.connect(ctx.destination); out.master = g; g.gain.value = on ? 1 : 0;
-      try { if (navigator.audioSession && on) navigator.audioSession.type = "playback"; } catch (e) {}
-      FILES.forEach((n) => raw[n].then((b) => b && ctx.decodeAudioData(b, (d) => { buf[n] = d; if (loops[n]) start(n); }, () => {})));
-    }
+    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A({ latencyHint: "interactive" }); try { if (navigator.audioSession && on) navigator.audioSession.type = "playback"; } catch (e) {} build(c); }
     if (ctx.state !== "running") ctx.resume().catch(() => {});
   }
   function play(n, o = {}) {
     if (!ctx || !buf[n] || !on) return null;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = o.rate || 1; g.gain.value = o.vol == null ? 1 : o.vol;
-    let last = g; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; g.connect(f); last = f; }
-    if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); last.connect(p); last = p; }
-    s.connect(g); last.connect(out); s.start(ctx.currentTime + (o.at || 0));
-    return { stop(d = .3) { try { g.gain.setTargetAtTime(0, ctx.currentTime, d / 3); s.stop(ctx.currentTime + d * 2); } catch (e) {} } };
+    const t = ctx.currentTime + (o.at || 0), s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = o.rate || 1; v.gain.value = o.vol == null ? 1 : o.vol; s.connect(v);
+    let e = v; if (o.lp) { const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = o.lp; e.connect(f); e = f; }
+    if (o.wet) { const w = ctx.createGain(); w.gain.value = o.wet; e.connect(w); w.connect(wetBus); }
+    if (o.pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-.35, Math.min(.35, o.pan)); e.connect(p); e = p; }   // 좌우는 살짝만(스피커 하나로도 같은 뜻)
+    e.connect(o.hall || HALL[n] ? hall : out); s.start(t);
+    return { stop(d = .3) { try { v.gain.setTargetAtTime(0, ctx.currentTime, d / 3); s.stop(ctx.currentTime + d * 2); } catch (x) {} } };
   }
   function start(n) {
     const l = loops[n]; if (l.src || !buf[n]) return; l.src = ctx.createBufferSource(); l.g = ctx.createGain(); l.src.buffer = buf[n]; l.src.loop = true;
     l.src.loopStart = .03; l.src.loopEnd = buf[n].duration - .06;                                                // mp3 앞뒤 빈 곳은 건너뜀
-    l.g.gain.value = 0; l.src.connect(l.g); l.g.connect(out); l.src.start(0, .03); l.g.gain.setTargetAtTime(l.vol, ctx.currentTime, l.sec / 3);
+    l.g.gain.value = 0; l.src.connect(l.g); l.g.connect(HALL[n] ? hall : out); l.src.start(0, .03); l.g.gain.setTargetAtTime(l.vol, ctx.currentTime, l.sec / 3);
   }
   function loop(n, vol, sec = 1) {
-    const l = loops[n] || (loops[n] = {}); if (l.vol === vol) return; l.vol = vol; l.sec = sec; if (!ctx) return; if (!l.src) start(n); else l.g.gain.setTargetAtTime(vol, ctx.currentTime, sec / 3);
+    const l = loops[n] || (loops[n] = {}); if (l.vol === vol) return; l.vol = vol; l.sec = sec; if (!ctx) return; if (!l.src) start(n); else { l.g.gain.cancelScheduledValues(ctx.currentTime); l.g.gain.setTargetAtTime(vol, ctx.currentTime, Math.max(.001, sec / 3)); }
   }
-  function quiet() { Object.keys(loops).forEach((n) => loop(n, 0, .15)); }
+  /** 문틈 0(닫힘)~1(열림). 매 장면마다 st.door 를 넣으면 됨. 좁아질수록 먹먹하고, 닫히면 복도 소리가 없음 */
+  function gap(v, now) {
+    v = cl(v); if (v === g && !now) return; g = v; if (!ctx) return; const t = ctx.currentTime, s = Math.sqrt(v);
+    hall.gain.setTargetAtTime(v < .02 ? 0 : mix(.35, 1, s), t, .02); hallLp.frequency.setTargetAtTime(K.muffle * Math.pow(18000 / K.muffle, s), t, .02);
+  }
+  /** 발이 바닥에 닿을 때마다 한 번. y 문턱까지 남은 m · run 뛰기 · x 좌우 · vol 사람마다의 무게(기본 1). 나갈 때도 y 만 커지게 넣으면 점점 작아짐 */
+  function step(y, o = {}) {
+    const k = K.step, p = 1 - cl(y / k.max), r = 1 + (Math.random() - .5) * .12; foot = (foot + 1 + (Math.random() < .3 ? 1 : 0)) % 3;
+    play((o.run ? "run" : "step") + (foot + 1), { vol: mix(k.far, k.near, Math.pow(p, k.pow)) * (o.vol || 1) * (.93 + Math.random() * .14), rate: (o.rate || 1) * r, lp: k.lp[0] * Math.pow(k.lp[1] / k.lp[0], p), wet: mix(k.wet[0], k.wet[1], p), pan: (o.x || 0) * p, hall: true });
+  }
+  const press = () => play("press", { vol: K.press });                                                           // 손을 댄 순간
+  const slide = (sec = .95) => play("slide", { vol: K.slide, rate: .98 / sec });                                 // 문이 닫히는 시간에 맞춤
+  const shut = () => { gap(0); play("shut", { vol: K.shut }); };                                                 // 두 문짝이 맞물린 순간
+  const rideOn = (sec = .5) => { loop("buzz", 0, .05); loop("ride", K.ride, sec); };
+  /** 문이 다 열린 순간: 기계음이 뚝 끊기고 형광등만. hush 면 형광등도 없는 완전한 무음(한 판에 한 번, 마지막 멈추는 층) */
+  const still = (hush) => { loop("ride", 0, K.cut); loop("drone", 0, K.cut); loop("buzz", hush ? 0 : K.buzz, hush ? K.cut : .15); };
+  /** 아무도 없는 층: 조용함 · 물방울 · 먼 문소리 중 하나. 바로 앞 판과 다른 것 */
+  function empty(kind) {
+    const c = kind || (() => { const l = ["none", "drip", "far"].filter((x) => x !== last); return l[(Math.random() * l.length) | 0]; })(); last = c;
+    if (c === "drip") { play("drip", { vol: .4, at: 1.4, wet: .5 }); play("drip", { vol: .34, at: 3.1, rate: .97, wet: .5 }); } else if (c === "far") play("far", { vol: .5, at: 1.6, wet: .4 });
+    return c;
+  }
+  /** 괴물이 문턱을 넘음. n 몇 번째 · last 끝나는 번(가장 큼) · soft 「덜 놀라게」 */
+  function bad(n, last, soft) {
+    if (soft) return play("rise", { vol: last ? .75 : .55 });
+    if (last) { play("sting", { vol: .6 }); return play("scream", { vol: .72, at: .25 }); }
+    if (n % 2) { play("sting", { vol: .5 }); play("zap", { vol: .5 }); } else { play("bang", { vol: .5, rate: .8 }); play("groan", { vol: .5, at: .15 }); }
+  }
+  /** 두고 온 시민이 문밖에서 두드림(낮게) */
+  const knock = () => [0, .35, .7].forEach((t) => play("bang", { vol: .3, rate: 1.4, at: .5 + t }));
+  const quiet = () => Object.keys(loops).forEach((n) => loop(n, 0, .15));
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { unlock, play, loop, quiet, mute, pause, get muted() { return !on; } };
+  return { K, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();
