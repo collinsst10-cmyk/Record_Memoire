@@ -2,11 +2,11 @@
  * 심야 승강기 — 두고 온 주민이 당하는 장면(화면팀 6, 콜린스 2026-12-31 「사람 놓치고 오면 귀신이나 괴물에 당하는 연출도 넣어줘」 「끌려가는게 너무 조잡한데」 「무섭게 하자」)
  * 다 보여 주지 않음: 두드림(김이 서림) → 등이 먼 쪽부터 다 꺼지고 두드림이 뚝 멈춤 → 주민이 뒤를 돌아봄 → 어깨 너머로 손가락이 하나씩 얹힘 → 눈 깜박할 새 없어짐 → 정적 → 피 묻은 손이 유리를 쾅 치고 끌려 내려감 → 닦인 자리로 얼굴이 들여다봄
  * 학생 · 강아지와 주민은 돌아본 채 어둠 속에서 없어지기만 함(콜린스 규칙: 어려 보이는 주민 · 강아지는 다치지 않음. 피 · 손 · 얼굴 없음). 「덜 놀라게」는 쾅 · 피 · 얼굴 없음
- * 그림은 이름만 바꾸면 갈아 끼움: IMG
+ * 그림은 이름만 바꾸면 갈아 끼움: 손 · 손가락 · 얼굴 IMG, 주민 뒷모습 BACK(예: { minji: "real/minji-back" }, 없으면 img/who/이름-b). 두드리는 앞모습은 게임의 주민 그림을 그대로 쓰므로 그것이 바뀌면 함께 바뀜
  */
 window.EV = window.EV || {};
 EV.taken = (function () {
-  const SAFE = ["doyun", "walker"], IMG = { palm: "glass-palm", fingers: "gap-hand", face: "glass-face" }, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+  const SAFE = ["doyun", "walker"], IMG = { palm: "glass-palm", fingers: "gap-hand", face: "glass-face" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
   /* 첫 번째 · 두 번째부터(초) */
   const T = [
     { hit: [[0, 1], [.14, 1], [.28, 1], [.42, 1], [.56, 1], [.7, 1], [.9, 1], [1.04, 1], [1.18, 1], [1.32, 1]], lamp: .5, grip: 1.45, turn: 1.8, touch: 2.4, each: .13, yank: 3.1, bang: 4.1, drag: .85, face: 5.05, end: 6.3 },
@@ -16,7 +16,7 @@ EV.taken = (function () {
 
   async function looks() {
     const G = EV.glass, g2 = (c) => c.getContext("2d"); await Promise.all(Object.keys(IMG).map(async (k) => { A[k] = await G.load(IMG[k]); }));
-    await Promise.all(Object.keys(EV.EASY.people).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { EV.RIG[n + "-b"] = EV.RIG[n + "-b"] || { w: i.width / i.height, c: .5, neck: .85 }; S().put("w:" + n + "-b", i); ok(); }; i.onerror = ok; i.src = `img/who/${n}-b.webp?v=1`; })));
+    await Promise.all(Object.keys(EV.EASY.people).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { EV.RIG[n + "-b"] = EV.RIG[n + "-b"] || { w: i.width / i.height, c: .5, neck: .85 }; S().put("w:" + n + "-b", i); ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=1`; })));
     /* 색을 죽이고 어둡게. 손목 쪽은 어둠에 잠김 */
     const dim = (a, color, more) => { const c = G.mk(a.w, a.h), g = g2(c); g.drawImage(a.img, 0, 0); g.globalCompositeOperation = "source-atop"; g.globalCompositeOperation = "multiply"; g.fillStyle = color; g.fillRect(0, 0, a.w, a.h); more && more(g, a.w, a.h); g.globalCompositeOperation = "destination-in"; g.drawImage(a.img, 0, 0); return c; };
     A.palm.pic = dim(A.palm, "rgb(186,184,170)", (g, w, h) => { const q = g.createLinearGradient(0, h * .55, 0, h); q.addColorStop(0, "rgb(255,255,255)"); q.addColorStop(1, "rgb(8,6,6)"); g.fillStyle = q; g.fillRect(0, 0, w, h); const c = G.mk(90, 128), k = g2(c), D = k.createImageData(90, 128), N = G.noise; for (let y = 0; y < 128; y++) for (let x = 0; x < 90; x++) { const v = ss((N(x / 13, y / 22) * .6 + N(x / 4 + 9, y / 9) * .4 + y / 420 - .5) / .2), o = (y * 90 + x) * 4; D.data[o] = 255 - 165 * v; D.data[o + 1] = 246 - 236 * v; D.data[o + 2] = 238 - 230 * v; D.data[o + 3] = 255; } k.putImageData(D, 0, 0); g.drawImage(c, 0, 0, w, h); });
