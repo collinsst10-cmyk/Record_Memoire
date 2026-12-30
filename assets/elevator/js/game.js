@@ -72,16 +72,15 @@
 
   /* ---------- 문 ---------- */
   let doorTo = 0;
-  function door(dt) {
-    if (g && g.easy && !doorTo) {                                        // 덜컹(조금 움직였다 멈칫) → 묵직하게 빨라지며 닫힘 → 쿵
-      if (st.door <= 0) return; g.dt += dt / EV.EASY.close; const t = g.dt, r = Math.max(0, (t - .15) / .85); st.door = t >= 1 ? 0 : g.d0 * (1 - .05 * Math.min(1, t / .06) - .95 * Math.pow(r, 1.7)); if (t < .08 && !g.jerk) { g.jerk = true; jolt(.45); }
-      if (st.door <= 0) { st.door = 0; A.shut(); jolt(1); navigator.vibrate && navigator.vibrate(40); } return;
+  function door(dt) { if (st.door <= 0 || doorTo) st.closing = false;
+    if (g && g.easy && !doorTo) {                                        // 콜린스가 고른 견본처럼 일정한 빠르기로, 흔들림 없이
+      if (st.door <= 0) return; st.door = Math.max(0, st.door - dt / EV.EASY.close); if (!st.door) A.shut(); return;
     }
     const d = doorTo ? 1 / 1.25 : -1 / (g && g.easy ? EV.EASY.close : CLOSE); st.door = Math.min(1, Math.max(0, st.door + d * dt)); }
   async function openDoor() { A.play("open", { vol: .9 }); doorTo = 1; g.shut = false; if (!g.easy) { A.loop("buzz", .5, .8); A.loop("ride", .05, .6); } await until(() => st.door >= 1 || g.over); if (g.easy) A.still(g.last); btn(true); }
   function closeDoor() {
     if (!g || g.shut || !doorTo || paused || g.over) return;
-    g.shut = true; doorTo = 0; g.d0 = st.door; g.dt = 0; g.jerk = false; if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(25);
+    g.shut = true; st.closing = true; doorTo = 0; if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(14);
   }
   const jolt = (v) => { st.shake = Math.max(st.shake, soft ? v * .4 : v); };
 
@@ -174,7 +173,7 @@
   async function peek(rig) {
     const o = (t) => ss(t / 1.1) * (1 - ss((t - 3.2) / .28)), d = sideDoor("near", (t) => .5 * o(t)); d.f(0); A.side("open", d.y, d.s);
     const f = { who: rig, rig: rig.replace("-x", ""), h: EV.PEOPLE[rig.replace("-x", "")][1], x: 1.54, y: d.y, door: d, step: 0, ph: 0, turn: .9, room: .55, hold: true, peek: true }; f.at = (t) => { const k = ss((t - 1) / .8) * (1 - ss((t - 2.85) / .3)); f.x = d.s * (1.2 + .34 - .19 * k); f.tilt = d.s * .28 * k; f.lean = -d.s * .2 * k; }; st.figs.push(f);
-    if (!await shutIn(3.48)) A.side("shut", d.y, d.s); else return; drop(f); await shutIn(.6);
+    if (!await shutIn(3.48)) { if (!soft) A.side("shut", d.y, d.s); } else return; drop(f); await shutIn(.6);
   }
   /** 문만 열리고 안은 비어 있음 */
   async function empty() { const d = sideDoor("empty", (t) => swing(t, 1.6, 1.5)); A.side("open", d.y, d.s); await shutIn(1.9); }
@@ -311,8 +310,8 @@
   /* ---------- 매 장면 ---------- */
   function frame(ms) {
     requestAnimationFrame(frame); if (document.hidden) return;
-    const busy = g && !paused && !g.shut, gap = busy ? 15 : 32; if (ms - last < gap) return;                    // 문이 닫혀 있을 때는 초당 30번만 그려 발열을 줄임
-    const dt = Math.min(.05, (ms - last) / 1000); last = ms;
+    const busy = g && !paused && !g.shut, gap = busy || (g && !paused && (st.door > 0 || (st.press && st.press.q))) ? 15 : 32; if (ms - last < gap) return;                    // 문이 닫혀 있을 때는 초당 30번만 그려 발열을 줄임
+    const dt = Math.min(.05, (ms - last) / 1000); last = ms; st.press = EV.button.step(dt);
     if (!paused) {
       clock += dt; lights(clock); door(dt); A.gap && A.gap(st.door);
       for (const d of st.doors || []) d.a = d.f(clock - d.t); for (const f of st.figs) if (f.at && f.door) f.at(clock - f.door.t); st.fog = Math.min(1, (st.fog || 0) + dt * 1.6) * (g && g.easy && g.dim ? 1 : 0); st.shake = Math.max(0, st.shake - dt * 2.4); if (!(g && g.easy) && document.body.classList.contains("is-ride")) st.shake = Math.max(st.shake, .1);
@@ -326,9 +325,10 @@
 
   /* ---------- 단추 ---------- */
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (!b) return; const k = b.dataset.go; if (k === "easy") begin(false, false, true); else if (k === "new") begin(false); else if (k === "again") begin(false, true); else if (k === "endless") begin(true); else home(); });
-  const push = () => { if (!g || paused || g.over || !st.btn || document.body.dataset.mode !== "play") return; A.press(); closeDoor(); };
-  $("#close").addEventListener("pointerdown", (e) => { e.preventDefault(); A.unlock(); push(); });
-  $("#close").addEventListener("click", (e) => { if (!e.detail) push(); });                                   // 키보드 · 화면 읽기
+  const push = EV.button.bind($("#close"), {
+    down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); const yes = st.btn; A.press(yes ? 1 : .35); if (yes) closeDoor(); },     // 닫을 수 없을 때도 눌리기는 함(작게)
+    up() { A.release(); },
+  });
   addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) push(); } if (e.code === "Escape") pauseMenu(); });
   $("#pause").onclick = pauseMenu;
   const snd = () => { $("#snd").setAttribute("aria-pressed", String(!A.muted)); $("#snd").textContent = A.muted ? "소리 끔" : "소리 켬"; };

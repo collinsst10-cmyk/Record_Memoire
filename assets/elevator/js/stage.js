@@ -112,7 +112,7 @@ EV.stage = (function () {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
     wide = W > H; const safe = getComputedStyle(document.body), top = parseFloat(safe.paddingTop) || 0, pad = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 130) + (parseFloat(safe.paddingBottom) || 0);
     /* 가로: 복도는 문 너비에 맞춰 가로로만 늘림(KX). TOP 은 화면 위 끝의 높이(m) — 낮출수록 사람이 크게 보임 */
-    let L; if (wide) { L = EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height); up("wbtn", L.btn); up("shoes", EV.cab.shoes()); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = H / TOP; CY = H; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; }
+    let L; if (wide) { L = EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height); EV.button.frames(L.btn, 720 / cv.height).forEach((c, i) => up("wbtn" + i, c)); up("shoes", EV.cab.shoes()); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = H / TOP; CY = H; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; }
     else { S = Math.min(W / 1.44, (H - pad - top) / 2.62); CY = H - pad - Math.max(0, (H - pad - top - S * 2.62) * .5); CX = W / 2; KX = 1; }
     near = S * PR > 420;
     const b = document.documentElement.style, z = (v) => CY - v * S;
@@ -214,7 +214,7 @@ EV.stage = (function () {
     if (st.glass && st.door < .996) for (const g of st.glass) if (g.a > .004) { const o2 = g.x < 0 ? -o : o, X = g.x * KX + o2; pic(g.n, X - g.w / 2, g.z, X + g.w / 2, g.z + g.h, 0, 1, g.k || 1, g.a); }
     if (st.door < .996) { pic(d, -hw - o, 0, -o, zt, 0, .5, c); pic(d, o, 0, hw + o, zt, .5, 1, c); }
     if (wide) {
-      pic("wcab", -CX / S, 0, (W - CX) / S, TOP, 0, 1, c); const [x, y, w, h] = lay.close; at("wbtn", x - w / 2, y - h / 2, w, h, c * (st.btn ? 1.04 : .5));
+      pic("wcab", -CX / S, 0, (W - CX) / S, TOP, 0, 1, c); const [x, y, w, h] = lay.close; const b = st.press || { q: 0, lift: 0 }; at("wbtn" + b.q, x - w / 2, y - h / 2 - b.lift * dot, w, h, c * (st.btn || b.q || st.closing ? 1.04 : .5));
       const n = lay.num; if (n) at("num", Math.round((lay.sign[0] - n.w / 2) / dot) * dot, Math.round((lay.sign[1] - n.h / 2) / dot) * dot, n.w, n.h, 1);
     }
     else { if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c); pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c); }

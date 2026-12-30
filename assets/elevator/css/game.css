@@ -113,3 +113,5 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   .paper { width: auto; max-width: 90vw; border-radius: 0; transform: none; background: #cfc4a2; box-shadow: 0 0 0 var(--dot) #050707; } .paper .bt--go, .paper .bt { background: #2b2518; color: #efe5c8; }
   #boo img { image-rendering: pixelated; }
 }
+/* 아이폰 진동: 단추와 넓힌 누름 자리(#close::before)를 똑같이 덮는 투명 스위치 */
+#tap { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -30); width: calc(100% + var(--u) * 230); height: calc(100% + var(--u) * 120); margin: 0; opacity: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
