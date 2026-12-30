@@ -231,7 +231,12 @@ EV.stage = (function () {
       const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     one(box[1], box[3], (1 - (f.clear || 0)) * dawn(f), 0);
-    if (f.palms && M && tex["hand:" + f.rig]) { use(pTex, quad); bind("hand:" + f.rig); gl.uniform1i(pTex.u.a0, 0); f.palms.forEach((p, s) => { const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), x = X + p.x, z = p.z - .012; gl.uniform4fv(pTex.u.r, rect(x - p.w / 2, z, x + p.w / 2, z + p.h, q)); gl.uniform4f(pTex.u.uv, s ? 0 : 1, 1, s ? 1 : 0, 0); gl.uniform4f(pTex.u.k, L[0] * p.k, L[1] * p.k, L[2] * p.k, (1 - (f.clear || 0)) * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }          // 팔 끝에 이어진 손바닥. 엄지가 안쪽
+    if (f.palms && M && tex["hand:" + (f.hand || f.rig)]) f.palms.forEach((p, s) => {          // 팔 끝에 이어진 손바닥. 엄지가 안쪽. 유리에 닿아 있으면 문짝이 밀릴 때 같이 밀림(js/touch.js 의 자국과 같은 자리)
+      if (p.hide) return; const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), cx = X + p.x, cz = p.z - .012 + p.h / 2, c = Math.cos(p.rot || 0), n = Math.sin(p.rot || 0), sd = cx < 0 ? 0 : 1, hw = DW * KX / 2, P = p.on && st.push ? st.push[sd] * dot / S : 0, V = [];
+      for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [-.5, .5], [.5, -.5], [.5, .5]]) { const w = a * p.w, h = b * p.h; let x = cx + w * c + h * n, z = cz + h * c - w * n; if (P) { const e = Math.abs(x) / hw; x = (sd ? 1 : -1) * (Math.max(0, P) * .5 + e * (hw + P * 1.6 - Math.max(0, P) * .5)); z = -P + z / TOP * (TOP + 2 * P); } V.push(x, z, s ? a + .5 : .5 - a, .5 - b, q, p.k, .7, 0); }
+      const u = pMesh.u, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("hand:" + (f.hand || f.rig));
+      gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0], L[1], L[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
+    });
   }
   const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
   /** 옆문. d = {s: 1 오른쪽 · -1 왼쪽, y: 문 가운데 깊이, h: 반 너비, a: 열린 각도(라디안)}. 우리 쪽 모서리가 경첩이고 방 안쪽으로 열림(손잡이는 먼 쪽) — 문짝이 복도로 나오지 않아 사람과 겹치지 않음 */
@@ -319,7 +324,7 @@ EV.stage = (function () {
   function draw(t) {
     hang(); setHall(st.hall); T0 = t;
     st.t = t; const s = st.shake; st.sx = s ? Math.sin(t * 61) * .012 * s + Math.sin(t * 37) * .01 * s : Math.sin(t * .7) * .0018; st.sy = s ? Math.sin(t * 53) * .014 * s : Math.sin(t * 1.1) * .0022;
-    const B = EV.door.state(t); if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
+    const B = EV.door.state(t); st.push = B && B.push; if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
     if (B) { st.sx += Math.round(B.sx) * dot / S; st.sy += Math.round(B.sy) * dot / S; } const LB = st.light; if (B && B.dark < 1) st.light = LB.map((v) => v * B.dark); if (st.cold > 0) st.light = st.light.map((v, i) => v * (1 - st.cold * (i ? .72 : .22)));     // 두고 온 주민만 가까운 등 하나 아래 남음
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const open = st.door > .004, m = st.move, sy = st.sy, far = () => depth(st.figs.filter((f) => f.y > 0));
@@ -376,5 +381,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
+  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
 })();
