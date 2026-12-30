@@ -52,7 +52,7 @@ body:has(#over:not([hidden])) #hint, body:has(#over:not([hidden])) #say { displa
 .bt--t { background: none; box-shadow: none; min-height: 44px; font-size: 16px; color: var(--dust); }
 .bt:active { filter: brightness(1.25); }
 #rec { min-height: 20px; margin: 12px 0 2px; font-size: 14px; color: var(--dust); }
-.hm__o { display: flex; gap: 6px; }
+.hm__o { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .hm__o > * { min-height: 44px; padding: 0 12px; display: grid; place-items: center; font-size: 15px; color: var(--bone); text-decoration: underline; text-decoration-color: rgb(233 225 205 / .35); text-underline-offset: 5px; }
 .hm__w { font-size: 13px; color: var(--dust); word-break: keep-all; text-wrap: balance; }
 
@@ -123,7 +123,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 /* 휴대폰 세로: 버튼판은 오른쪽(cab.js 의 tall) */
 @media (orientation: portrait) {
   #hint { top: calc(var(--st) + 26px); } #say { bottom: calc(var(--floor-b) + 14px); } #hint, #say { left: calc(var(--door-l) + var(--door-w) / 2); width: max-content; max-width: calc(var(--door-w) - 12px); } #riders { left: calc(var(--door-l) + var(--door-w) / 2); bottom: calc(var(--floor-b) + 16px); width: calc(var(--door-w) - 16px); flex-wrap: wrap; }
-  #home { align-items: center; text-align: center; padding: 0 16px calc(var(--sb) + var(--dot) * 14); background: linear-gradient(to top, rgb(6 6 5 / .97) 34%, rgb(6 6 5 / .6) 50%, rgb(6 6 5 / 0) 66%); } #logo { margin: 0; max-width: 92vw; height: auto; } .hm__o { margin: calc(var(--dot) * 6) 0; }
+  #home { align-items: center; text-align: center; padding: 0 16px calc(var(--sb) + var(--dot) * 14); background: linear-gradient(to top, rgb(6 6 5 / .97) 34%, rgb(6 6 5 / .6) 50%, rgb(6 6 5 / 0) 66%); } #logo { margin: 0; max-width: 92vw; height: auto; } .hm__o { margin: calc(var(--dot) * 6) 0; justify-content: center; }
   #home .bt--go { min-width: 72vw; min-height: 56px; }
   .paper { max-width: 92vw; padding: calc(var(--dot) * 12); } .paper ol { gap: calc(var(--dot) * 5); } .paper .bt { flex: 1; min-width: 0; min-height: 52px; }
   #over { padding: 0 16px calc(var(--sb) + var(--dot) * 14); } .end { gap: calc(var(--dot) * 8); } .end__n { flex-wrap: wrap; justify-content: center; gap: calc(var(--dot) * 6) calc(var(--dot) * 18); } .end__n .faces { order: 3; width: 100%; } .end__b { flex-wrap: wrap; justify-content: center; } .end, .end__b { width: 100%; } #over .end__b .bt--go { order: -1; flex: 1 0 84%; margin: 0 5vw; min-height: 56px; } .end__b .bt--t { min-width: 34vw; }
@@ -133,3 +133,9 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 #tap { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -30); width: calc(100% + var(--u) * 230); height: calc(100% + var(--u) * 120); margin: 0; opacity: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
 
 @media (orientation: portrait) { #tap { left: calc(var(--u) * -40); top: calc(var(--u) * -30); width: calc(100% + var(--u) * 50); height: calc(100% + var(--u) * 150); } }
+
+/* 결과 앞: 두고 온 사람 한 명씩 */
+.memo { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #050707; transition: opacity .5s; cursor: pointer; text-align: center; padding: 0 20px; }
+.memo.is-out { opacity: 0; pointer-events: none; } .memo > div { display: grid; justify-items: center; gap: calc(var(--dot) * 6); animation: memo .5s both; }
+.memo img { width: calc(var(--dot) * 56); image-rendering: pixelated; filter: grayscale(.7) brightness(.8); margin-bottom: calc(var(--dot) * 6); } #over .memo p { margin: 0; color: #d9d3c2; } #over .memo .memo__n { color: #fff3d6; } #over .memo .memo__t { color: #7f8c87; }
+@keyframes memo { from { opacity: 0; } }

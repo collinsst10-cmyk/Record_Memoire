@@ -6,7 +6,7 @@ window.EV = window.EV || {};
 EV.body = (function () {
   /* 조각 나누는 자리: hem 윗옷 끝 높이 · arm 팔 안쪽 선(키에 대한 비율). c · neck 은 rig.js */
   /* 셋째 값은 손에 든 물건 [어느 쪽 1 오른쪽, 안쪽 선, 아래 끝] — 팔과 함께 흔들리고, 가려진 다리는 반대쪽 다리로 채움 */
-  const CUT = { park: [.44, .095, [1, .066, .2]], granny: [.458, .108, [1, .073, .185]], guard: [.483, .094, [1, .088, .31]], doyun: [.46, .101], hood: [.483, .098, [1, .052, .19]], back: [.32, .12], "granny-b": [.46, .115] };
+  const CUT = { park: [.44, .095, [1, .066, .2]], granny: [.458, .108, [1, .073, .185]], guard: [.483, .094, [1, .088, .31]], doyun: [.46, .101], hood: [.483, .098, [1, .052, .19]], back: [.32, .12], "granny-b": [.458, .108, [-1, .073, .185]] };
   const ALIAS = { "park-x": "park", "granny-b": "granny" }, H = 420, parts = {}, MAX = 900, buf = new Float32Array(MAX * 8); let n = 0;
   /** 그림 → 조각 다섯을 옆으로 붙인 한 장(ImageData). 나눌 자리를 모르는 그림이면 null */
   function cut(who, img) {
