@@ -454,7 +454,7 @@
     if (!g.shut) { g.idle = clock; hint("문을 닫아 주세요"); await shutIn(4.5); hint(""); if (!g.shut) closeDoor(); }
     await until(() => st.door <= 0 || g.over); if (g.over) return; if (g.rushed) { const r = g.rushed, t = clock + 1.6; await until(() => (g.won || r.rush && r.rush.hit) || clock > t); if (!acts.pane) await wait(.75); r.rush = null; if (g.won) { r.y = 1.2; r.clear = 1; } g.rushed = null; g.pane = true; } st.figs.filter((f) => f.y > 0).forEach((f) => blocked(f)); if (gone.length) EV.music.grief(); gone.forEach((h) => { g.left.push(h); (g.at = g.at || {})[h] = EV.EASY.floors[g.i][0]; });
     if (gone.length) await plead(gone[0]); else if (acts.pane && st.figs.some((f) => f.kind && f.kind !== "crawl" && f.done === "out")) {
-      const f = st.figs.find((x) => x.kind); if (acts.pane === "lurk" || f.kind === "back") await lurk(f); else { const me = g; g.pane = true; await near(f, f.x > .02 ? -PANE() : PANE(), .42, .3 + f.y * .12, true); if (g !== me) return; f.rv = 1; await pound(f); }
+      const f = st.figs.find((x) => x.kind); if (acts.pane === "mutter" && await mutter(f)) return; if (acts.pane === "lurk" || f.kind === "back") await lurk(f); else { const me = g; g.pane = true; await near(f, f.x > .02 ? -PANE() : PANE(), .42, .3 + f.y * .12, true); if (g !== me) return; f.rv = 1; await pound(f); }
     }
   }
   const PANE = () => -EV.fx.win().x;                                                    // 왼쪽 문짝 창의 가운데(m)
@@ -483,6 +483,13 @@
   /** 맞게 닫은 괴물이 유리 앞에 가만히 서 있음. 소리 없음 */
   async function lurk(f) {
     const me = g; g.pane = true; await wait(.5); if (g !== me) return; await near(f, f.x > .1 ? -PANE() : PANE(), .1, .7 + f.y * .32); if (g !== me) return; await wait(1.3);
+  }
+  /** 유리 앞에서 치지 않고 중얼거림(js/mutter.js). 그림이 없는 괴물이면 false */
+  async function mutter(f) {
+    const me = g, x = f.x > .1 ? -PANE() : PANE(), M = EV.mutter, T = M.T; if (f.kind === "back" || !M.ready(f, x > 0 ? 1 : -1)) return false; g.pane = true; const X0 = f.x, y0 = f.y, y1 = .17, L = Math.min(1.6, .55 + y0 * .3), arm = f.palms || f.armF; f.noLit = true; let t = 0, was = clock;
+    stand(f, x); f.step = null; f.ghost = false; f.ph = f.ph || 0;
+    await until(() => { t += clock - was; was = clock; const e = ss(t / L), y = y0 + (y1 - y0) * e; f.ph += Math.abs(f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; f.amp = Math.min(1, Math.abs(y0 - y1)) * (1 - ss((t / L - .7) / .3)); if (arm) { f.palms = null; f.noArm = false; f.armF = 0; if (t < .3) EV.fx.claw(f, 1 - t / .3, clock); } M.dim(f, t / L); f.x = M.put(f, f.x); return g !== me || t >= L; }); if (g !== me) return true;
+    f.amp = 0; f.step = 0; f.palms = null; f.noArm = false; f.armF = 0; await wait(T.still); if (g !== me) return true; M.start(f, x, clock, soft); await wait(T.talk); return true;
   }
   /** 창 너머에 남은 것이 서 있던 자리에서 창 한쪽(x) 앞까지 정말 걸어옴(run 이면 뛰어옴). 갑자기 나타나거나 서서히 나타나지 않음 */
   async function near(f, x, y, T, run) {
@@ -704,7 +711,7 @@
       const due = timers.filter((t) => (t.fn ? t.fn() : clock >= t.at)); if (due.length) { timers = timers.filter((t) => !due.includes(t)); due.forEach((t) => t.ok()); }
       if (g && !g.over) { const m = st.figs.reduce((a, f) => (f.human === false || f.kind ? Math.min(a, f.y) : a), 99); g.easy ? (pulse(), lamps(), dying()) : beat(m); }
     }
-    if (!paused) { EV.fx.tick(clock, sign); EV.touch.frame(); } st.calm = calm; if (g && g.easy && !paused) { if (!g.sagAt) g.sagAt = clock + rnd(9, 16); else if (clock > g.sagAt) { g.sagAt = clock + rnd(14, 30); if (st.cab === 1 && !blink && !st.closing && !g.over && !doorTo) { st.sag = clock; st.sag1 = false; } } } S.draw(clock); EV.pounce.tick(clock);          // 승강기 등이 가끔 약해짐(js/rust.js)
+    if (!paused) { EV.mutter.tick(clock, st); EV.fx.tick(clock, sign); EV.touch.frame(); } st.calm = calm; if (g && g.easy && !paused) { if (!g.sagAt) g.sagAt = clock + rnd(9, 16); else if (clock > g.sagAt) { g.sagAt = clock + rnd(14, 30); if (st.cab === 1 && !blink && !st.closing && !g.over && !doorTo) { st.sag = clock; st.sag1 = false; } } } S.draw(clock); EV.pounce.tick(clock);          // 승강기 등이 가끔 약해짐(js/rust.js)
   }
   let hb = 0; function beat(y) { if (!g.easy && y < 6 && !g.shut && clock - hb > .45 + y * .08) { hb = clock; A.play("heart", { vol: .75 - y * .08 }); } }
 
