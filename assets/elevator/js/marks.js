@@ -88,8 +88,8 @@ EV.marks = (function () {
       const lag = (x) => noise(x / 5, 1, 9) * .5 + noise(x / 1.7, 4, 9) * .22 + (hash(x >> 1, 7, 9) > .86 ? .28 : 0);          // 두세 점 너비로 뭉쳐 빠르고 느리게
       for (let x = p.x; x < p.x + p.w; x++) {
         const e = Math.round((q * 1.75 - lag(x - p.x)) * p.h); if (e <= 0) continue; const y1 = Math.min(p.h, e); let c = null, m = 0;
-        for (let y = 0; y < y1; y++) { const i = ((p.y + y) * w + x) * 4; if (D[i + 3] > 90) { if (!c || D[i + 3] > c[3]) c = [D[i], D[i + 1], D[i + 2], D[i + 3]]; m++; } D[i + 3] = 0; }
-        if (!c || e >= p.h + 30) continue; const thin = hash(x >> 1, 3, 5), L = Math.min(34, 5 + m * .5) * (thin > .42 ? 1 : .25);          // 씻긴 것이 앞쪽에 모여 줄로 흐름
+        for (let y = 0; y < y1; y++) { const i = ((p.y + y) * w + x) * 4; if (D[i + 3] > 90 && D[i] > D[i + 1] + 14) { if (!c || D[i + 3] > c[3]) c = [D[i], D[i + 1], D[i + 2], D[i + 3]]; m++; } D[i + 3] = 0; }
+        if (!c || e >= p.h + 30) continue; const thin = hash(x >> 1, 3, 5), L = Math.min(34, 5 + m * .5) * (thin > .42 ? 1 : .25);          // 씻긴 것이 앞쪽에 모여 줄로 흐름. 하얀 금 · 긁힘은 흐르지 않고 물이 지나간 자리에서 없어짐
         for (let k = 0; k < L; k++) { const y = e - k; if (y < 0 || y >= p.h) continue; const i = ((p.y + y) * w + x) * 4, a = c[3] * (k < 3 ? 1 : .8 - .45 * k / L); if (a > D[i + 3]) { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = a; } }
       }
     }
