@@ -56,8 +56,10 @@ EV.taken = (function () {
   function tick(t, say) {
     const G = EV.glass, st = S().st, { f, T: C, i, h, safe, soft } = P; P.t = t; const go = (n, name) => (P.step < n ? ((P.step = n), say(name), true) : false);
     st.glass = [];
-    if (t < C.grip) { while (C.hit[P.hits] && t >= C.hit[P.hits][0]) { P.hits++; const [x, y] = spot(i, P.x, h * .87, .13); G.breath(i, x, y + .03, .62, .3); const p = f.palms && f.palms[P.hits % 2]; if (p) { const q = spot(i, P.x, p.z + p.h * .5, .05); print(q[0] + p.x * q[2], q[1], P.hits % 2); } } }
-    if (t >= C.grip && go(1, "grip")) { for (const s of [0, 1]) { const p = f.palms && f.palms[s]; if (p) { const q = spot(i, P.x, p.z + p.h * .5, .05); print(q[0] + p.x * q[2], q[1], s); } } }
+    if (t < C.grip) { while (C.hit[P.hits] && t >= C.hit[P.hits][0]) { P.hits++; const [x, y] = spot(i, P.x, h * .87, .13); G.breath(i, x, y + .03, .62, .3); } }
+    /* 화면에 그려진 손바닥 바로 그 자리 · 크기 · 기울기로 김을 닦음(화면팀 11, js/touch.js). 미끄러지면 지나온 길도 닦임 */
+    [0, 1].forEach((s) => { const p = f.palms && f.palms[s], w = P.was || (P.was = []); if (!p || !p.on) { w[s] = null; return; } const b = EV.touch.box(f, s), a = w[s] || b; if (!w[s] || a.x !== b.x || a.y !== b.y || P.fog !== P.hits) G.rub(b.side === "L" ? 0 : 1, A.palm, a.x, a.y, b.x, b.y, b.w, b.rot, 0, !s); w[s] = b; }); P.fog = P.hits;
+    if (t >= C.grip) go(1, "grip");
     if (t >= C.grip && t < C.yank) { f.y = .13; f.tilt = 0; f.breath = .02 * Math.sin(t * 13); }
     /* 돌아봄: 승강기 불까지 잠깐 나갔다 들어오면 이미 뒤를 보고 있음(종이처럼 도는 모습을 보이지 않음) */
     if (t >= C.turn && !P.dropped) { f.palms = null; f.noArm = false; f.amp = f.run = 0; f.armF = 0; f.who = f.rig = P.who + "-b"; f.turn = 1; f.y = .2; f.fade = t < C.turn + .16 ? 1 : 0; }
@@ -79,6 +81,5 @@ EV.taken = (function () {
     }]]);
     return (safe || soft) && t > C.yank + .9 ? 0 : t < C.lamp ? 0 : Math.min(5, 1 + Math.floor((t - C.lamp) / (C.grip - C.lamp) * 5));
   }
-  const print = (x, y, s) => EV.glass.rub(P.i, A.palm, x, y, x, y, .34, s ? .1 : -.1, 0, !s);
   return { T, SAFE, looks, begin, tick, get now() { return P; } };
 })();

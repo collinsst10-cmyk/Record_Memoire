@@ -51,6 +51,28 @@ EV.marks = (function () {
     if (C) for (let i = 0; i < 3; i++) { const r = seed(o.n * 7 + i); r(); run(cx + (r() - .5) * L * .4, cy + L * .22 + S * .7, (.1 + r() * .24) * u, t - .5 - i * .7, o.n + i, C, r() > .6 ? 2 : 1); }
   }
 
+  /* ---------- 실제로 닿은 손(js/touch.js). 자국 모양은 그 손 그림에서 나옴 ---------- */
+  /** 손 그림 → 점마다 [가리는지, 눌린 세기]. L 은 손 그림 높이(점) */
+  function stamp(o, u) {
+    const q = EV.touch.PICS[o.pic], W = Math.max(4, Math.round(o.w * u)), H = Math.max(6, Math.round(o.h * u)), Z = 4, R = Math.ceil(Math.hypot(W, H) / 2) + 1, n = R * 2 + 1, c = document.createElement("canvas"); c.width = c.height = n * Z; const g = c.getContext("2d", { willReadFrequently: true });
+    g.translate(n * Z / 2, n * Z / 2); g.rotate(o.rot || 0); g.scale(o.flip ? -1 : 1, 1); g.imageSmoothingQuality = "high"; g.drawImage(q.img, 0, 0, q.img.width, q.img.height * q.wrist, -W * Z / 2, -H * Z / 2, W * Z, H * Z * q.wrist); const hide = new Uint8Array(n * n), p = new Float32Array(n * n), d = g.getImageData(0, 0, n * Z, n * Z).data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, l = 0; for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) { const k = ((y * Z + j) * n * Z + x * Z + i) * 4; a += d[k + 3]; l += (d[k] + d[k + 1] + d[k + 2]) / 3 * d[k + 3]; } if (a < 255 * Z) continue; const v = l / a, A = a / 255 / Z / Z; hide[y * n + x] = A > .3 ? 1 : 0; p[y * n + x] = A * (.3 + .7 * ss((v - q.pad[0]) / q.pad[1])); }
+    return { R, n, hide, p };
+  }
+  function touch(o, t, u) {
+    if (!o.st || o.sw !== w) { o.st = stamp(o, u); o.sw = w; o.acc = new Float32Array(w * h); o.i0 = 0; o.last = null; o.done = false; }
+    const { R, n, hide, p } = o.st, acc = o.acc, mon = o.who === "mon", C = o.blood ? ink() : null, px = (q) => [Math.round(P.x + q[0] * P.w), Math.round(P.y + q[1] * P.h)];
+    const lay = (X, Y, k, dx, dy) => { const m = Math.hypot(dx, dy) || 1, ax = -dy / m, ay = dx / m; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const v = p[(y + R) * n + x + R]; if (!v) continue; const a = X + x, b = Y + y; if (a < P.x || b < P.y || a >= P.x + P.w || b >= P.y + P.h) continue; const i = b * w + a, s = dx || dy ? .25 + .75 * hash(Math.round(a * ax + b * ay), 3, o.n) : 1; acc[i] = Math.max(dx || dy ? acc[i] * .97 : acc[i], v * k * s); } };
+    for (; o.i0 < o.path.length; o.i0++) { const [X, Y] = px(o.path[o.i0]), l = o.last; if (l) { const dx = X - l[0], dy = Y - l[1], m = Math.max(Math.abs(dx), Math.abs(dy)); for (let i = 1; i <= m; i++) { o.run = (o.run || 0) + 1; lay(Math.round(l[0] + dx * i / m), Math.round(l[1] + dy * i / m), .62 * Math.exp(-o.run / u / .5), dx, dy); } } o.last = [X, Y]; }
+    const [cx, cy] = o.last || [0, 0]; if (!o.on && !o.done) { o.done = true; lay(cx, cy, o.k, 0, 0); }
+    const under = (X, Y) => { const x = X - cx + R, y = Y - cy + R; return o.on && x >= 0 && y >= 0 && x < n && y < n && hide[y * n + x]; };
+    for (let Y = P.y; Y < P.y + P.h; Y++) for (let X = P.x; X < P.x + P.w; X++) {
+      const v = acc[Y * w + X]; if (v < .03 || under(X, Y)) continue; const g = noise(X / 2.6, Y / 2.6, o.n), q = v * (g < .22 ? .45 : .72 + g * .42);
+      if (C) dot(X, Y, v > .8 && g > .66 ? C.h : v < .4 || g < .3 ? C.d : C.m, Math.min(.96, q * 1.5)); else if (mon) dot(X, Y, SOOT, Math.min(.92, q * 1.35)); else dot(X, Y, SKIN, q * .72);
+    }
+    if (C && !o.on) for (let i = 0; i < 3; i++) { const r = seed(o.n * 7 + i); r(); run(cx + (r() - .5) * o.w * .6 * u, cy + o.h * .2 * u, (.1 + r() * .24) * u, t - (o.end - o.t) - .2 - i * .6, o.n + i, C, r() > .6 ? 2 : 1); }
+  }
+
   /* ---------- 흐르는 줄 ---------- */
   /** (x, y) 에서 len 점만큼. 빨리 내려가다 멎고, 끝에 방울이 맺힘 */
   function run(x, y, len, t, n, C, fat = 1) {
@@ -110,22 +132,22 @@ EV.marks = (function () {
     for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) < 1.6 + o.level * .4) dot(cx + x, cy + y, [232, 240, 234], .75);
   }
 
-  const DRAW = { hand, breath: fog, blood, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
+  const DRAW = { hand, touch, breath: fog, blood, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
   /* 다 움직인 뒤에는 바탕 판에 구워 다시 그리지 않음 */
-  const LIFE = { hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, blood: () => 7.5, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
+  const LIFE = { touch: (o) => (o.on ? 1e9 : o.end - o.t + (o.blood ? 7 : .15)), hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, blood: () => 7.5, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
 
   /** 문 그림에서 뚫린 곳(유리)을 찾아 자리를 잡음. 화면 크기가 바뀌면 stage 가 부름. W · H 는 문의 점 수 */
   function fit(door, W, H) {
     w = W; h = H; const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = w; c.height = h; g.imageSmoothingEnabled = false; g.drawImage(door, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, open = (x, y) => d[(y * w + x) * 4 + 3] < 200, my = Math.round(h * .4); pane = [];
     for (const s of [0, 1]) { let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let x = s * (w >> 1); x < (s + 1) * (w >> 1); x++) if (open(x, my)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } const mx = (x0 + x1) >> 1; for (let y = 0; y < h; y++) if (x1 > 0 && open(mx, y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } pane[s] = x1 < 0 ? { x: s * (w >> 1), y: 0, w: w >> 1, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; }
-    base = new ImageData(w, h); live = new ImageData(w, h); cv = document.createElement("canvas"); cv.width = w; cv.height = h; list.forEach((o) => { o.baked = false; }); dirty = true;
+    base = new ImageData(w, h); live = new ImageData(w, h); cv = document.createElement("canvas"); cv.width = w; cv.height = h; list.forEach((o) => { o.baked = false; o.st = null; }); dirty = true;
   }
   /** 그릴 것이 바뀌었으면 새 그림을, 그대로면 null 을 돌려줌. 움직이는 동안에만 1초에 15번 */
   function tick(t) {
-    now = t; if (!base || !(dirty || ((wet || list.some((o) => !o.baked)) && Math.abs(t - last) > .066))) return null; last = t; dirty = false; const u = h / M;
+    now = t; if (!base || !(dirty || ((wet || list.some((o) => !o.baked)) && Math.abs(t - last) > (list.some((o) => o.on) ? .033 : .066)))) return null; last = t; dirty = false; const u = h / M;
     const one = (o, buf) => { B = buf; P = pane[o.side === "R" ? 1 : 0]; DRAW[o.kind](o, t - o.t, u); }, old = (o) => wet && o.i <= wet.i;
     if (wet && t >= wet.t + wet.d) { list = list.filter((o) => !old(o)); list.forEach((o) => { o.baked = false; }); base.data.fill(0); wet = null; }
-    for (const o of list) { if (o.baked || t - o.t < LIFE[o.kind](o) || (wet && !old(o))) continue; if (list.some((p) => !p.baked && p !== o && p.i < o.i)) continue; one(o, base); o.baked = true; }       // 먼저 남은 것부터 차례로 구움(겹치는 순서가 바뀌지 않게)
+    for (const o of list) { if (o.baked || t - o.t < LIFE[o.kind](o) || (wet && !old(o))) continue; if (list.some((p) => !p.baked && p !== o && p.i < o.i)) continue; one(o, base); o.baked = true; o.acc = o.st = null; }       // 먼저 남은 것부터 차례로 구움(겹치는 순서가 바뀌지 않게)
     live.data.set(base.data); for (const o of list) if (!o.baked && t >= o.t && old(o) !== false) one(o, live); if (wet && t > wet.t) rinse(live, (t - wet.t) / wet.d); if (wet) for (const o of list) if (!old(o) && t >= o.t) one(o, live); cv.getContext("2d").putImageData(live, 0, 0); return cv;
   }
   function add(kind, o = {}) {
@@ -133,6 +155,8 @@ EV.marks = (function () {
     if (kind === "crack") { const was = list.filter((p) => p.kind === "crack" && p.side === o.side).pop(); if (was) { o.x = was.x; o.y = was.y; o.from = was.level; o.level = Math.min(3, o.level || was.level + 1); } else o.level = o.level || 1; }
     list.push(o); dirty = true; return o;
   }
+  /** 손을 뗌(js/touch.js) */
+  const lift = (o) => { o.on = false; o.end = now; dirty = true; }, stir = () => { dirty = true; };
   /** 새 판 */
   function begin(s) { soft = !!s; list = []; no = 1 + (Math.random() * 7000 | 0); wet = null; if (base) base.data.fill(0); dirty = true; }
 
@@ -148,5 +172,5 @@ EV.marks = (function () {
     if (i === 1) { add("hand", { who: "mon", side: other, x: .55, y: .25, rot: .16, flip: true, slide: .22, slow: .9 }); add("crack", { side: other, x: .5, y: .72 }); }
     if (i === 2) { add("crack", { side: other, x: .5, y: .72, level: 3 }); add("blood", { side, x: .5, y: .8, k: .85, dir: -1.4 }); add("scratch", { side: other, x: .45, y: .84, len: .36, wait: .35 }); }
   }
-  return { begin, soft: (v) => { soft = !!v; }, add, fit, tick, left, slam, wash, frame, door: (img) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, w, h); return c; }, get pane() { return pane; }, get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
+  return { begin, lift, stir, soft: (v) => { soft = !!v; }, add, fit, tick, left, slam, wash, frame, door: (img) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, w, h); return c; }, get pane() { return pane; }, get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
 })();
