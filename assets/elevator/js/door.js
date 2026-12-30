@@ -5,6 +5,9 @@
  */
 window.EV = window.EV || {};
 EV.door = (function () {
+  /* 유리 자리(문짝 한 짝에 대한 비율): x 가운데 · hw 반 너비 · top bottom 위아래. 창 연출은 WIN(m)을 보고 따라감. 가로 문은 그림이라 WIN 이 없음 */
+  const PANE = { x: .51, hw: .39, top: .082, bottom: .75 };
+  const glass = (top, half) => ({ x: PANE.x * half, w: PANE.hw * 2 * half, z0: (1 - PANE.bottom) * top, z1: (1 - PANE.top) * top });
   const K = 3, GAP = 1.1, OPEN = 1.5;                                       // GAP 층과 층 사이 콘크리트 높이(m) · OPEN 문이 다 열리는 초
   const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w * K; c.height = h * K; const g = c.getContext("2d", { willReadFrequently: true }); return [c, (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(Math.round(x) * K, Math.round(y) * K, Math.round(a) * K, Math.round(b) * K); }, g]; };
   const seed = (r) => () => (r = (r * 16807) % 2147483647) / 2147483647;
@@ -28,7 +31,7 @@ EV.door = (function () {
     const [c, p, g] = cv(w, h), n = w / 2;
     for (const s of [0, 1]) {
       const rnd = seed(s ? 91 : 37), X = (a) => (s ? n + a : n - 1 - a), P = (a, b, l, m, f) => p(s ? n + a : n - a - l, b, l, m, f);      // a 는 가운데 틈에서 바깥으로 잰 점
-      const mid = Math.round(n * .51), hw = Math.round(n * .275), x0 = mid - hw, x1 = mid + hw, y0 = Math.round(h * .082), y1 = Math.round(h * .7), F = 6, C = 7, kick = Math.round(h * .87);
+      const mid = Math.round(n * PANE.x), hw = Math.round(n * PANE.hw), x0 = mid - hw, x1 = mid + hw, y0 = Math.round(h * PANE.top), y1 = Math.round(h * PANE.bottom), F = 6, C = 7, kick = Math.round(h * .87);
       const cut = (a, b, e) => { const dx = Math.min(a - (x0 - e), x1 + e - 1 - a), dy = Math.min(b - (y0 - e), y1 + e - 1 - b); return dx < 0 || dy < 0 || dx + dy < C + e * .6 ? -1 : Math.min(dx, dy, dx + dy - (C + e * .6 | 0)); };   // 모서리를 깎은 네모 안쪽 거리
       const solid = (a, b) => a >= (s ? n : 0) + 3 && a < (s ? w : n) - 3 && b > 3 && b < h - 3 && cut(s ? a - n : n - 1 - a, b, F) < 0;
       steel(p, s ? n : 0, 0, n, h, rnd, (a, b) => { const o = s ? a : n - 1 - a, t = b / h; return (1.06 - .34 * t * t) * (1 - .22 * Math.max(0, (o - n * .8) / (n * .2))) * (.8 + .2 * Math.min(1, b / 26)); });
@@ -117,5 +120,5 @@ EV.door = (function () {
     }
     return r;
   }
-  return { hit, state, clear() { hits = []; }, GAP, OPEN, SILL, HEAD, SIDE, leaf, casing, gate, shaft, level, glow, open };
+  return { WIN: null, glass, hit, state, clear() { hits = []; }, GAP, OPEN, SILL, HEAD, SIDE, leaf, casing, gate, shaft, level, glow, open };
 })();
