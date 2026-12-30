@@ -197,8 +197,9 @@ EV.stage = (function () {
   /** 가로질러 지나가는 윤곽. 옆문 안쪽에 있는 몸은 벽에 가려 잘라 냄 */
   function passer(f) {
     const cz = st.fx ? st.cz || 0 : 0, k = E / (E + f.y - cz), X = f.x * KX, h = f.h, w = h * .667 / .96, lim = WALL * KX * (E + f.y - cz) / (E + f.y - SIDE.h - cz), a = Math.max(X - w / 2, -lim), b = Math.min(X + w / 2, lim); if (b - a < .01) return;
-    up("cross", EV.cross(f.ph)); const u = (x) => f.dir > 0 ? (x - X) / w + .5 : .5 - (x - X) / w; use(pTex, quad); bind("cross"); gl.uniform1i(pTex.u.a0, 0);
+    up("cross", EV.cross(f.ph, f.look || 0)); const u = (x) => f.dir > 0 ? (x - X) / w + .5 : .5 - (x - X) / w; use(pTex, quad); bind("cross"); gl.uniform1i(pTex.u.a0, 0);
     for (const [z0, z1, v] of [[.02, -h * .9, .5], [-.02, h / .96, 1]]) { gl.uniform4fv(pTex.u.r, rect(a, z0, b, z1, k)); gl.uniform4f(pTex.u.uv, u(a), 1, u(b), 0); gl.uniform4f(pTex.u.k, .008, .011, .013, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (f.look > .55 && EV.cross.eye) { use(pBlob, quad); for (const e of EV.cross.eye) { const ex = X + (f.dir > 0 ? 1 : -1) * (e[0] / 256 - .5) * w, ez = (1 - e[1] / 384) * h / .96, q = Math.min(1, (f.look - .55) * 3) * (st.light[2] > .1 ? 1 : .35); gl.uniform4fv(pBlob.u.r, rect(ex - .017, ez - .012, ex + .017, ez + .012, k)); gl.uniform4f(pBlob.u.k, .5, .5, .44, .8 * q); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }          // 이쪽을 보는 눈에 비친 빛
   }
   function fig(f) {
     if (f.cross) return passer(f);
