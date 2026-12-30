@@ -46,9 +46,9 @@ EV.FLOORS = [
 /* 쉬움(테스트판) — 기획: 프로젝트 폴더 elevator/plan/쉬움_테스트판.md. 값은 모두 여기서 바꿈
    time 복도 끝(start m)에서 문턱까지(초) · near 그중 문 앞 4.5m 를 걷는 시간(보고 고르는 시간) · miss 괴물을 몇 번째 태우면 끝 · 층: H:시민 · M:괴물 · E:아무도 없음(empty 초 뒤 저절로 닫힘)
    late 문이 열리고 나타나기까지(초, 이 사이에서 아무 때나) · close 문이 닫히는 시간(초) — 문틈으로 끝까지 보이게 느리게
-   뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 run 초 만에 뛰어옴(5.5m 안에서 모습이 드러남) */
+   뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 run 초 만에 뛰어오되 문 앞 stop m 에서 halt 초 멈춰 섬(5.5m 안에서 모습이 드러남) */
 EV.EASY = {
-  time: 5.5, near: 3.2, start: 9.5, late: [.5, 1.8], empty: 5, close: .95, stand: [1, 2.5], run: 2.2, miss: 3, from: 16, shoes: 3,                                     // shoes: 신발이 줄지어 놓인 층
+  time: 5.5, near: 3.2, start: 9.5, late: [.5, 1.8], empty: 5, close: .95, stand: [1, 2.5], run: 2.2, stop: 1.7, halt: 1.5, miss: 3, from: 16, shoes: 3,                                     // shoes: 신발이 줄지어 놓인 층
   people: { doyun: ["학생", "감사합니다… 빨리 내려가요."], park: ["회사원", "야근하고 왔더니 이게 무슨 일입니까."], granny: ["할머니", "아이고, 고마워요."], hood: ["배달 기사", "복도에 누가 또 있어요. 닫아요!"], guard: ["경비원", "순찰 돌다가 갇혔습니다."] },
   floors: [[15, "H:doyun"], [13, "H:hood"], [12, "M:noface"], [10, "M:back"], [9, "E:"], [8, "H:granny:sil"], [6, "H:park", "M:slide"], [5, "H:guard"], [3, "M:dup:run"]],
   tell: {

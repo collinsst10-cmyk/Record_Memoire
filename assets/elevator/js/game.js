@@ -49,7 +49,11 @@
   }
   function step(f, dt) {
     if (f.hold || !f.on) return;
-    const v = f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : 1.7, was = f.y; f.y -= v * dt; f.ph += v * dt * 4.1 / Math.sqrt(f.h / 1.7);
+    if (f.stop && f.y <= f.stop + .03) {                                 // 뛰어온 뒤: 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
+      f.halt = (f.halt || 0) + dt; f.step = Math.max(0, 1 - f.halt * 7); if (f.halt < EV.EASY.halt) return; f.stop = 0; f.step = 1; f.go = .1;
+    }
+    if (f.go < 1) f.go = Math.min(1, f.go + dt * 4);
+    const v = (f.stop ? Math.min(1, Math.max(.1, (f.y - f.stop) / .7)) : f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : 1.7), was = f.y; f.y -= v * dt; f.ph += v * dt * 4.1 / Math.sqrt(f.h / 1.7);
     if (f.y > 0) f.x += (f.tx - f.x) * dt * .45;
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph / Math.PI); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (g.easy) A.step(Math.max(0, f.y), { run: f.far === 0, x: f.x }); else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
@@ -70,7 +74,7 @@
   function door(dt) {
     if (g && g.easy && !doorTo) {                                        // 덜컹(조금 움직였다 멈칫) → 묵직하게 빨라지며 닫힘 → 쿵
       if (st.door <= 0) return; g.dt += dt / EV.EASY.close; const t = g.dt, r = Math.max(0, (t - .15) / .85); st.door = t >= 1 ? 0 : g.d0 * (1 - .05 * Math.min(1, t / .06) - .95 * Math.pow(r, 1.7)); if (t < .08 && !g.jerk) { g.jerk = true; jolt(.45); }
-      if (st.door <= 0) { st.door = 0; A.shut(); jolt(1); st.flash = Math.max(st.flash || 0, .35); navigator.vibrate && navigator.vibrate(40); } return;
+      if (st.door <= 0) { st.door = 0; A.shut(); jolt(1); navigator.vibrate && navigator.vibrate(40); } return;
     }
     const d = doorTo ? 1 / 1.25 : -1 / (g && g.easy ? EV.EASY.close : CLOSE); st.door = Math.min(1, Math.max(0, st.door + d * dt)); }
   async function openDoor() { A.play("open", { vol: .9 }); doorTo = 1; g.shut = false; if (!g.easy) { A.loop("buzz", .5, .8); A.loop("ride", .05, .6); } await until(() => st.door >= 1 || g.over); if (g.easy) A.still(g.last); btn(true); }
@@ -145,7 +149,8 @@
   /** 캄캄한 복도 끝에 윤곽만 서 있다가 걸어오거나(sil) 뛰어옴(run) */
   async function darkStart(f, how) {
     const me = g; f.sil = f.hold = true; f.step = 0;
-    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.step = 1; if (how === "run") { f.far = 0; f.speed = f.y / EV.EASY.run; }
+    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.step = 1; if (how !== "run") return;
+    if (soft) { f.far = 1; f.speed = f.y / (EV.EASY.run + EV.EASY.halt); } else { f.far = 0; f.speed = f.y / EV.EASY.run; f.stop = EV.EASY.stop; }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
   }
   async function easyFloor(acts) {
     g.over = false; off = 0; g.bad = (Math.random() * 5) | 0; st.figs = []; look({}); g.last = g.i === EV.EASY.floors.length - 1; g.dim = acts.some((x) => x.split(":")[2]); off = g.dim ? 3 : 0; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return;
@@ -189,7 +194,7 @@
   async function easyRide(o) {
     A.rideOn(.5); jolt(.3); $("#riders").innerHTML = o.kind ? "" : g.aboard.map((h) => `<img src="img/dot/${h}.png?v=1" alt="">`).join(""); document.body.classList.add("is-ride");
     const me = g; EV.fx.start(Object.assign(o, { t: clock })); await wait(o.d + .5); if (g !== me) return;
-    st.figs = []; st.shoes = o.shoes; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); document.body.classList.remove("is-ride"); await wait(.35);
+    st.figs = []; st.shoes = o.shoes; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); document.body.classList.remove("is-ride"); await wait(.35);
   }
   function easyEnd(kind) {
     /* 결말 네 갈래(기획: elevator/result/결말.md). 장면 그림은 다음 단계 */
@@ -283,7 +288,7 @@
     const dt = Math.min(.05, (ms - last) / 1000); last = ms;
     if (!paused) {
       clock += dt; lights(clock); door(dt); A.gap && A.gap(st.door);
-      if (!held || !st.press) st.press = Math.max(0, (st.press || 0) - dt * (st.press > .6 ? 9 : 5)); st.flash = Math.max(0, (st.flash || 0) - dt * 1.7); if (g && g.shut && !st.press && st.btn && st.door < 1) st.btn = 0; st.shake = Math.max(0, st.shake - dt * 2.4); if (!(g && g.easy) && document.body.classList.contains("is-ride")) st.shake = Math.max(st.shake, .1);
+      st.fog = Math.min(1, (st.fog || 0) + dt * 1.6) * (g && g.easy && g.dim ? 1 : 0); st.shake = Math.max(0, st.shake - dt * 2.4); if (!(g && g.easy) && document.body.classList.contains("is-ride")) st.shake = Math.max(st.shake, .1);
       if (g && !g.over) for (const f of st.figs.slice()) { step(f, dt); if (g.over) break; }
       const due = timers.filter((t) => (t.fn ? t.fn() : clock >= t.at)); if (due.length) { timers = timers.filter((t) => !due.includes(t)); due.forEach((t) => t.ok()); }
       if (g && !g.over) { const m = st.figs.reduce((a, f) => (f.human === false || f.kind ? Math.min(a, f.y) : a), 99); beat(m); }
@@ -294,12 +299,10 @@
 
   /* ---------- 단추 ---------- */
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (!b) return; const k = b.dataset.go; if (k === "easy") begin(false, false, true); else if (k === "new") begin(false); else if (k === "again") begin(false, true); else if (k === "endless") begin(true); else home(); });
-  /* 손을 댄 순간 반응: 단추가 바로 들어가고 철컥. 닫을 수 없을 때도 눌리기는 함(작게) */
-  let held = false; const live = () => g && !paused && !g.over && document.body.dataset.mode === "play";
-  function push() { if (!live()) return; held = true; st.press = 1; const yes = st.btn; if (yes) { st.flash = 1; A.press(); navigator.vibrate && navigator.vibrate(18); } else A.play("press", { vol: .25, rate: 1.15 }); closeDoor(); if (yes) st.btn = 1; }
-  $("#close").addEventListener("pointerdown", (e) => { e.preventDefault(); A.unlock(); push(); }); ["pointerup", "pointercancel", "blur"].forEach((n) => addEventListener(n, () => { held = false; }));
-  $("#close").addEventListener("click", (e) => { if (!e.detail) { push(); held = false; } });                                   // 키보드 · 화면 읽기
-  addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) closeDoor(); } if (e.code === "Escape") pauseMenu(); });
+  const push = () => { if (!g || paused || g.over || !st.btn || document.body.dataset.mode !== "play") return; A.press(); closeDoor(); };
+  $("#close").addEventListener("pointerdown", (e) => { e.preventDefault(); A.unlock(); push(); });
+  $("#close").addEventListener("click", (e) => { if (!e.detail) push(); });                                   // 키보드 · 화면 읽기
+  addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) push(); } if (e.code === "Escape") pauseMenu(); });
   $("#pause").onclick = pauseMenu;
   const snd = () => { $("#snd").setAttribute("aria-pressed", String(!A.muted)); $("#snd").textContent = A.muted ? "소리 끔" : "소리 켬"; };
   $("#snd").onclick = () => { A.unlock(); A.mute(!A.muted); snd(); };

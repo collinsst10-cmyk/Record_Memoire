@@ -40,9 +40,8 @@ EV.cab = (function () {
     const [t, k] = cv(a[1] - a[0], 720); k.drawImage(img, -a[0], 0);
     for (const [x0, y0, x1, y1] of A.glass) { const p = k.getImageData(x0 - a[0], y0, x1 - x0, y1 - y0), q = p.data; for (let i = 0; i < q.length; i += 4) if (Math.max(q[i], q[i + 1], q[i + 2]) < 22) { q[i] = 14; q[i + 1] = 22; q[i + 2] = 21; q[i + 3] = 70; } k.putImageData(p, x0 - a[0], y0); }
     const [door, r] = cv(d[1] - d[0], 720); r.drawImage(t, 0, v[0], t.width, v[1] - v[0], 0, 0, door.width, 720);
-    /* 단추가 눌려 들어갈 구멍 */ g.fillStyle = "#07090a"; g.fillRect(L.close[0] - L.close[2] / 2 + D, L.close[1] - L.close[3] / 2 + D, L.close[2] - D * 2, L.close[3] - D * 2);
     const btn = button(img, L.close[2], L.close[3], D);
-    return { cab, door, btn, ring: ring(L.close[2], L.close[3], D), top: L.top, l: d[0] * u, r: d[1] * u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
   }
   /** 층 단추 숫자 — 화면 점(D)에 맞춰 찍음 */
   function small(g, n, x, y, hot, D, big) {
@@ -56,11 +55,6 @@ EV.cab = (function () {
     let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; g.fillStyle = "rgb(200 206 192 / .12)"; g.fillRect(b, b, w - b * 2, h - b * 2);
     for (let y = b; y < h - b; y += D) for (let x = b; x < w - b; x += D) { const v = rnd(), edge = Math.min(x - b, w - b - x, y - b, h - b - y) / D; if (v < .1) { g.fillStyle = v < .05 ? "rgb(255 255 240 / .1)" : "rgb(0 0 0 / .13)"; g.fillRect(x, y, D * 3, D); } if (edge < 5 && rnd() < .2 - edge * .04) { g.fillStyle = "rgb(116 62 30 / .6)"; g.fillRect(x, y, D, D * 2); } }
     g.font = `700 ${w * .2}px Georgia, "Times New Roman", serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgb(235 240 225 / .5)"; g.fillText("CLOSE", w / 2, h / 2 + D); g.fillStyle = "#101314"; g.fillText("CLOSE", w / 2, h / 2);
-    return c;
-  }
-  /** 누른 순간 단추 둘레에 번지는 불빛 */
-  function ring(w, h, D) {
-    const e = D * 12, [c, g] = cv(w + e * 2, h + e * 2); for (let i = 12; i > 0; i--) { g.fillStyle = `rgb(255 ${150 - i * 4} 60 / .075)`; g.fillRect(e - i * D, e - i * D, w + i * 2 * D, h + i * 2 * D); } g.fillStyle = "#ffbe55"; g.fillRect(e - D, e - D, w + D * 2, h + D * 2); g.clearRect(e + D, e + D, w - D * 2, h - D * 2);
     return c;
   }
   /** 층 표시: 한 칸이 화면 점 p 개(사이 한 점 비움)인 점 숫자판 */
