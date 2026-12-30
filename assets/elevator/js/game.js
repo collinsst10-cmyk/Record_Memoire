@@ -49,7 +49,7 @@
   }
   function step(f, dt) {
     if (f.hold || !f.on) return;
-    const v = f.y > 0 ? f.speed * (f.y < 1.2 && f.human ? .82 : 1) : 1.7, was = f.y; f.y -= v * dt; f.ph += v * dt * 4.1 / Math.sqrt(f.h / 1.7);
+    const v = f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : 1.7, was = f.y; f.y -= v * dt; f.ph += v * dt * 4.1 / Math.sqrt(f.h / 1.7);
     if (f.y > 0) f.x += (f.tx - f.x) * dt * .45;
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph / Math.PI); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
@@ -137,7 +137,7 @@
   /** 캄캄한 복도 끝에 윤곽만 서 있다가 걸어오거나(sil) 뛰어옴(run) */
   async function darkStart(f, how) {
     const me = g; f.sil = f.hold = true; f.step = 0; A.play("breath", { vol: .35 });
-    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.step = 1; if (how === "run") { f.speed = f.y / EV.EASY.run; A.play("sting", { vol: .45 }); }
+    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.step = 1; if (how === "run") { f.far = 0; f.speed = f.y / EV.EASY.run; A.play("sting", { vol: .45 }); }
   }
   async function easyFloor(acts) {
     g.over = false; off = 0; g.bad = (Math.random() * 5) | 0; st.figs = []; look({}); g.dim = acts.some((x) => x.split(":")[2]); off = g.dim ? 3 : 0; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return;
@@ -146,7 +146,7 @@
       const [k, a, how] = acts[i].split(":"); if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (k === "E") { await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(i ? .7 : rnd(...EV.EASY.late)); if (g.shut) { i--; continue; }
-      const f = k === "H" ? person(a, { step: null }) : easyMonster(a); if (how) darkStart(f, how); const was = await come(f); if (g.over) return;
+      const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (how) darkStart(f, how); const was = await come(f); if (g.over) return;
       if (k === "H" && !was) gone.push(a);
       if (f.done === "bad") {
         closeDoor(); A.play("sting", { vol: .8 }); A.play("zap", { vol: .9 }); jolt(1); blink = 1; st.cab = .06; drop(f); await wait(1.3); blink = 0; st.cab = 1;
@@ -163,7 +163,7 @@
       const last = list.pop(), mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]); list = mix(list);
       const i = list.findIndex((a) => a.length === 1 && a[0][0] === "H"); list.unshift(...list.splice(i, 1)); const e = list.findIndex((a) => a[0] === "E:"); if (e === list.length - 1) list.splice(3, 0, ...list.splice(e, 1)); list.push(last);
     }
-    localStorage.setItem("ev.easyRuns", (+localStorage.getItem("ev.easyRuns") || 0) + 1); g.speed = 11.4 / E.time / .78;
+    localStorage.setItem("ev.easyRuns", (+localStorage.getItem("ev.easyRuns") || 0) + 1); g.speed = 4.5 / E.near / .78; g.far = (E.start - 4.5) / (E.time - E.near) / (4.5 / E.near);
     for (let i = g.i || 0; i < list.length; i++) {
       g.i = i; if (!i) { hint("사람이면 태우고, 사람이 아니면 문을 닫으세요"); wait(6).then(() => hint("")); }
       await ride(prev, E.floors[i][0], i ? 2.4 : 2.2, E.floors[i][0] === E.shoes); if (g !== me) return; await easyFloor(list[i]); if (g !== me || g.over) return; prev = E.floors[i][0]; await wait(.7); if (g !== me) return;
