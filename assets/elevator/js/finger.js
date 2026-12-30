@@ -9,7 +9,7 @@ window.EV = window.EV || {};
 EV.finger = (function () {
   const JAM = .045, WAIT = .62, SNAP = .07, LIE = 5;                       // 걸리는 틈 · 버티는 초 · 마저 닫히는 초 · 한 판에 남는 수
   const SKIN = { h: "#a3a68f", m: "#7e8370", d: "#565c4f", e: "#1c211d" }, C = 60;
-  let on = null, down = [], cb = {}, cache = {};
+  let grab = null, on = null, down = [], cb = {}, cache = {};
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /** 손가락 하나를 점으로. rot 전체 방향 · a b 마디가 굽은 각 · cut 잘린 끝. 밑동이 (cx, cy) */
   function bone(p, cx, cy, rot, a, b, L, cut, k = 1) {
@@ -29,6 +29,10 @@ EV.finger = (function () {
     const q = Math.round(rot * 10), i = Math.round(a * 6), j = Math.round(b * 6), n = `fd${L}_${q}_${i}_${j}`; if (!cache[n] || !api.has(n)) { cache[n] = 1; api.tex(n, make(C, C, (p) => { const r = q / 10; bone(p, C / 2 - Math.cos(r) * L * .42, C / 2 - Math.sin(r) * L * .42, r, i / 6, j / 6, L, true); })); } return n;
   }
   function arm(t) { on = t ? { t, at: 0, off: 0 } : null; }          // 0 이면 이번에는 안 끼임
+  /** 문을 움켜쥔 두 손(game.js 의 버티기). v 0~1 얼마나 뻗었는지, null 이면 놓음 */
+  const grip = (v) => { grab = v; };
+  /** 놓치면서 손가락 하나가 떨어짐 */
+  function fall(t) { down.push({ t, x: Math.random() < .5 ? -1 : 1, r: Math.random() * 6.3, n: Math.random() * 99, land: 0 }); if (down.length > LIE) down.shift(); }
   function hold(d, t) {
     if (!on || on.off) return d; if (!on.at) { if (d > JAM) return d; on.at = t; cb.jam && cb.jam(); }
     const e = t - on.at; if (e < WAIT) return JAM * (1 + (e > .12 && e < .5 ? .28 * Math.sin(e * 46) : 0)); const v = JAM * (1 - (e - WAIT) / SNAP); if (v > .001) return v;
@@ -46,6 +50,11 @@ EV.finger = (function () {
         api.pic(n, -o - 39, Math.round(u * 1), 40, 60, 1, 1);
       }
     }
+    if (grab != null) for (const s of [-1, 1]) {                            // 두 짝을 양손으로 벌림. 오른손은 조금 낮게
+      const q = Math.round(ss(grab) * 6), f = Math.round(t * 11 + s) % 3, n = "fg" + q + f; if (q < 1) continue;
+      if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => { const l = [23, 29, 28, 22][i] * q / 6, w = ((f + i) % 3 - 1) * .12; bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) + w * .4, -.2 - w, -.22 + w, l, false, 1); }); }));
+      const K = Math.max(1, Math.round(api.hw * .4 / 40 * 2) / 2), w = Math.round(40 * K), h = Math.round(60 * K); if (s < 0) api.pic(n, -o - w + 1, Math.round(u * 1.02), w, h, 1.15, 1); else api.pic(n, o + w - 1, Math.round(u * .74), -w, h, 1.15, 1);
+    }
     for (const f of down) {
       const e = t - f.t, H = u * 1.2, g = u * 5.2, T = Math.sqrt(2 * (H - api.sill) / g); let y, r, a = -.35, b = -.45; const X = Math.round(f.x * (api.hw - L * .8) * ss(e / (T + .5)));
       const flat = f.x > 0 ? .06 : Math.PI - .06;                       // 놓인 방향
@@ -57,5 +66,5 @@ EV.finger = (function () {
       api.pic(pose(api, r, a, b, L), X - C / 2, Math.round(y) - C / 2, C, C, 1, 1);
     }
   }
-  return { arm, hold, draw, begin() { on = null; down = []; }, on(o) { cb = o; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
+  return { arm, hold, grip, fall, draw, begin() { on = grab = null; down = []; }, on(o) { cb = o; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
 })();
