@@ -63,7 +63,7 @@
       f.y -= v * dt; f.ph += v * dt / (WALK.stride(0, f.fast) * Math.max(f.amp, .35));
     }
     if (g.easy && f.human && g.shut && f.y > 0) { f.armF = Math.min(1, (f.armF || 0) + dt * 3.2); f.y -= dt * 1.1; }          // 문이 닫히는 것을 보고 손을 뻗으며 서두름
-    if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE : PANE; f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
+    if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE() : PANE(); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
     else if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph * 2); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (g.easy) { if (f.y > 0) A.step(f.y, { run: f.run > .5, x: f.x, shoe: SHOE[f.rig] }); else if ((f.in = (f.in || 0) + 1) < 3) A.board(); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
@@ -163,7 +163,7 @@
 
   /* ---------- 쉬움(테스트판) ---------- */
   /** 괴물이 탐: 정해진 번째면 끝, 아니면 불이 나갔다 들어오고 알아보는 법을 알려 줌 */
-  EV.jump.sound = (k) => { if (A.jump) A.jump(k); }; EV.maw.sound = (k, n, who) => { if (k === "open") A.maw && A.maw(); else { A.gore && A.gore(n > 1, who); if (n === 1) st.blood = Math.min(3, (st.blood || 0) + 1); } };
+  EV.jump.sound = (k) => { if (A.jump) A.jump(k); }; EV.maw.sound = (k, n, who) => { if (k === "open") A.maw && A.maw(); else { A.gore && A.gore(n > 1, who); } };          // 문짝의 자국은 문이 다 열려 안 보일 때 fx.js 가 더함(함께 탄 주민의 비친 얼굴에 피가 겹치지 않게)
   function taken(f) { g.miss++; g.mon = [f.who, f.rig]; const max = EV.EASY.miss, end = g.miss >= max, plain = soft || f.rig === "doyun"; if (end && plain) return caught(f.kind); f.done = "bad";
     if (g.miss >= max - 1) { f.mir = true; f.human = true; g.mir = { who: f.who, rig: f.rig, kind: f.kind, maw: plain ? 0 : end ? 2 : 1 }; if (end) closeDoor(); }          // 마지막 하나 전과 마지막: 조용히 탐 → 내려가는 동안 유리에 비친 입(maw.js). 학생 모습 · 덜 놀라게는 얼굴만 바뀜
     else { count(); f.on = false; } }
@@ -238,17 +238,17 @@
     if (!g.shut) { hint("문을 닫아 주세요"); await shutIn(4.5); hint(""); if (!g.shut) closeDoor(); }
     await until(() => st.door <= 0 || g.over); if (g.over) return; st.figs.filter((f) => f.y > 0).forEach((f) => blocked(f)); if (gone.length) EV.music.grief(); gone.forEach((h) => { g.left.push(h); (g.at = g.at || {})[h] = EV.EASY.floors[g.i][0]; });
     if (gone.length) await plead(gone[0]); else if (acts.pane && st.figs.some((f) => f.kind && f.done === "out")) {
-      const f = st.figs.find((x) => x.kind); if (acts.pane === "lurk" || f.kind === "back") await lurk(f); else { stand(f, -.32); f.rv = 1; f.x = f.x0; f.y = .42; f.amp = 0; f.step = 0; st.figs = [f]; g.pane = true; await pound(f); }
+      const f = st.figs.find((x) => x.kind); if (acts.pane === "lurk" || f.kind === "back") await lurk(f); else { const me = g; g.pane = true; await near(f, PANE(), .42, .3 + f.y * .12, true); if (g !== me) return; f.rv = 1; await pound(f); }
     }
   }
-  const PANE = -.328;                                                    // 왼쪽 문짝 창의 가운데(m)
+  const PANE = () => -EV.fx.win().x;                                                    // 왼쪽 문짝 창의 가운데(m)
   /** 유리 바로 앞에 세움 */
   const stand = (f, x) => { f.on = false; f.hold = true; f.path = f.exit = f.door = null; f.rv = null; f.sil = false; f.turn = 1; f.lean = f.tilt = f.armF = f.crouch = f.run = 0; f.x0 = x; };
   /** 두고 온 주민(화면팀 5, 콜린스 「죄책감이 느껴지게」). 창으로 달려와 두드리다 점점 약해지고, 손을 내린 채 이쪽을 봄. 시간표는 fx.js 의 PLEAD */
   async function plead(who) {
-    const me = g; let f = st.figs.find((x) => x.rig === who && !x.kind); if (!f) { f = person(who, { step: null, y: 4.5 }); st.figs.push(f); } st.figs = [f];
-    const x = f.x > .1 ? -PANE : PANE, y0 = f.y, X0 = f.x, R = Math.min(1, .25 + y0 / 7), a0 = f.armF || 0; stand(f, x); g.side = x > 0 ? "R" : "L"; f.step = null; let t = 0, was = clock; const run = (fn) => until(() => { t += clock - was; was = clock; return g !== me || fn(); });
-    await run(() => { const q = Math.min(1, t / R), e = q * q * (3 - 2 * q), y = y0 + (.13 - y0) * e; f.ph += (f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; f.armF = a0 * (1 - q); f.run = f.amp = Math.min(1, y0 / 2) * (1 - ss((q - .7) / .3)); return q >= 1; }); if (g !== me) return;
+    const me = g; let f = st.figs.find((x) => x.rig === who && !x.kind); if (!f) { f = person(who, { step: null, y: 4.5 }); st.figs.push(f); }
+    let x = f.x > .1 ? -PANE() : PANE(); if (st.figs.some((v) => v !== f && v.y > 0 && v.y < 1.4 && v.x * x > 0)) x = -x; const y0 = f.y, X0 = f.x, R = Math.min(1, .25 + y0 / 7), a0 = f.armF || 0; stand(f, x); g.side = x > 0 ? "R" : "L"; f.step = null; let t = 0, was = clock; const run = (fn) => until(() => { t += clock - was; was = clock; return g !== me || fn(); });
+    await run(() => { const q = Math.min(1, t / R), e = q * q * (3 - 2 * q), y = y0 + (.13 - y0) * e; f.ph += (f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; f.armF = a0 * (1 - q); f.run = f.amp = Math.min(1, y0 / 2) * (1 - ss((q - .7) / .3)); if (q > .55) EV.fx.reach(f, (q - .55) / .45); return q >= 1; }); if (g !== me) return;
     const T = EV.fx.PLEAD[g.pleads ? 1 : 0], i = g.pleads || 0, P = EV.EASY.people[who], name = P[0], c = $("#count"); g.pleads = i + 1; f.run = f.amp = f.armF = 0; g.pane = true; t = 0; was = clock; let k = 0, told = 0, said = false; const M = EV.EASY.memo[who];
     await run(() => {
       while (T.hit[k] && t >= T.hit[k][0]) { if (A.beg) A.beg(T.hit[k][1], k); else if (k === 0 || T.hit[k][0] === 1.05) A.tap(0, k ? 2 : 3); k++; }          // A.beg(세기, 몇 번째) 가 있으면 한 번 칠 때마다 부름
@@ -258,12 +258,16 @@
       if (!said && t >= T.still) { said = true; say(M[0], M[3]); }
       return t >= T.end;
     });
-    if (g === me) { st.glass = null; const h = clock; st.items.push({ n: M[4], t: clock }); A.drop && A.drop(/tangerine|receipt/.test(M[4]) ? 2 : 1); g.grief = { i, name, at: EV.EASY.floors[g.i][0] }; until(() => { const e = (clock - h) / 3; st.cold = Math.max(0, 1 - e); return g !== me || e >= 1; }).then(() => { c.classList.remove("is-left", "is-off"); if (g === me) { st.cold = 0; count(); } }); }
+    if (g === me) { st.glass = (st.glass || []).filter((q) => q.n === "fog"); EV.fx.left(clock); const h = clock; st.items.push({ n: M[4], t: clock }); A.drop && A.drop(/tangerine|receipt/.test(M[4]) ? 2 : 1); g.grief = { i, name, at: EV.EASY.floors[g.i][0] }; until(() => { const e = (clock - h) / 3; st.cold = Math.max(0, 1 - e); return g !== me || e >= 1; }).then(() => { c.classList.remove("is-left", "is-off"); if (g === me) { st.cold = 0; count(); } }); }
   }
   /** 맞게 닫은 괴물이 유리 앞에 가만히 서 있음. 소리 없음 */
   async function lurk(f) {
-    const me = g; st.figs = []; await wait(.5); if (g !== me) return; stand(f, f.x > .1 ? -PANE : PANE); f.x = f.x0; f.y = .1; f.amp = 0; f.step = 0; f.clear = soft ? 1 : 0; f.ghost = false; st.figs = [f]; g.pane = true; let t = 0, was = clock;
-    await until(() => { t += clock - was; was = clock; if (soft) f.clear = 1 - ss(t / .8); return g !== me || t > 1.2 + (soft ? .6 : 0); });
+    const me = g; g.pane = true; await wait(.5); if (g !== me) return; await near(f, f.x > .1 ? -PANE() : PANE(), .1, .7 + f.y * .32); if (g !== me) return; await wait(1.3);
+  }
+  /** 창 너머에 남은 것이 서 있던 자리에서 창 한쪽(x) 앞까지 정말 걸어옴(run 이면 뛰어옴). 갑자기 나타나거나 서서히 나타나지 않음 */
+  async function near(f, x, y, T, run) {
+    const me = g, X0 = f.x, y0 = f.y; T = Math.min(run ? .8 : 2.2, T); stand(f, x); f.step = null; f.ghost = false; f.ph = f.ph || 0; let t = 0, was = clock;
+    await until(() => { t += clock - was; was = clock; const q = Math.min(1, t / T), e = q * q * (3 - 2 * q), v = y0 + (y - y0) * e; f.ph += Math.abs(f.y - v) / 1.7; f.y = v; f.x = X0 + (x - X0) * Math.min(1, e * 1.25); f.amp = Math.min(1, Math.abs(y0 - y)) * (1 - ss((q - .75) / .25)); f.run = run ? f.amp : 0; return g !== me || q >= 1; }); f.amp = f.run = 0; f.step = 0;
   }
   const mixUp = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
   /** 두 번째 판부터의 층(기획: plan/연구반영.md 3 · 12번, 근무수칙.md). 조건에 맞는 순서가 나올 때까지 다시 뽑음 */
@@ -316,7 +320,7 @@
       const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, kind = mon ? "mirror" : pane || !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : "", jump = !mon && !pane && !was && win === "jump" && i >= jumpAt && JP(i) ? pick(["face", "hang", "blink"].filter((k) => k !== localStorage.getItem("ev.jump") && (k !== "blink" || n > 1))) : ""; if (jump) localStorage.setItem("ev.jump", jump); if (kind === "press" || jump) win = ""; was = !!(kind || jump); g.mir = null; g.pane = false;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       if (g.left.length > (g.marked || 0)) { g.marked = g.left.length; if (EV.marks.after(g.side || "L", g.marked) && A.write) wait(.9).then(() => { if (g === me && !g.over) A.write(); }); }
-      EV.music.ride(!!(kind || jump) || to === E.shoes || i >= list.length); await easyRide({ from: prev, n, d: mon && mon.maw === 2 ? 20 : kind === "pass" ? 4 : kind ? 5.4 : jump === "blink" ? 4.6 : 2.1 + n * .7 + (hard ? 1 : 0), kind, jump, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, trail: E0(i), dim: (list[i] || []).some(DARK) }); if (g !== me || g.over) return;
+      EV.music.ride(!!(kind || jump) || to === E.shoes || i >= list.length); await easyRide({ from: prev, n, d: mon && mon.maw === 2 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "blink" ? 4.6 : 2.1 + n * .7 + (hard ? 1 : 0), kind, jump, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, trail: E0(i), dim: (list[i] || []).some(DARK) }); if (g !== me || g.over) return;
       if (mon) { count(); tell(mon.kind); if (!mon.maw) A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
     for (let i = g.i || 0; i < list.length; i++) {
