@@ -1,0 +1,121 @@
+/**
+ * 심야 승강기 — 문 두 짝 · 문틀 · 문턱 · 층 사이 벽(화면팀 5). 버튼 판과 같은 회녹색 철판을 같은 점 크기로 그림
+ * 단위는 모두 화면 점. 그림은 점 하나 = K 칸으로 크게 찍어 둠(다른 그림과 같은 또렷함)
+ * leaf(문 두 짝) · casing(승강기 쪽 틀) · gate(층마다의 문틀 · 문턱) · shaft(층 사이 콘크리트) · level(벽에 칠한 층 번호) · open(t)(열리는 박자)
+ */
+window.EV = window.EV || {};
+EV.door = (function () {
+  const K = 3, GAP = 1.1, OPEN = 1.5;                                       // GAP 층과 층 사이 콘크리트 높이(m) · OPEN 문이 다 열리는 초
+  const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w * K; c.height = h * K; const g = c.getContext("2d", { willReadFrequently: true }); return [c, (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(Math.round(x) * K, Math.round(y) * K, Math.round(a) * K, Math.round(b) * K); }, g]; };
+  const seed = (r) => () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const LT = (a) => `rgb(196 208 200/${a})`, DK = (a) => `rgb(4 6 6/${a})`;
+  /** 세로결 철판. shade(x, y) 는 그 점의 밝기 */
+  function steel(p, x, y, w, h, rnd, shade, c = [78, 88, 85]) {
+    const col = Array.from({ length: w }, () => (rnd() - .5) * .11); for (let i = 1; i < w; i++) col[i] = (col[i] + col[i - 1]) / 1.4;
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const v = shade(a, b) * (1 + col[a] + (rnd() - .5) * .07); p(x + a, y + b, 1, 1, `rgb(${c[0] * v | 0} ${c[1] * v | 0} ${c[2] * v | 0})`); }
+  }
+  /** 흘러내린 녹 */
+  const stain = (p, rnd, x, y, n, l, ok) => { for (let i = 0; i < n; i++) { const a = Math.round(x + (rnd() - .5) * n * .6), h = 2 + rnd() * rnd() * l | 0, c = `${76 + rnd() * 22 | 0} ${50 + rnd() * 8 | 0} 32`; for (let k = 0; k < h; k++) if (!ok || ok(a, y + k)) p(a, y + k, 1, 1, `rgb(${c}/${.4 * (1 - k / h)})`); } };
+  /** 칠이 벗겨진 자리: 가장자리는 밝은 테, 안은 녹 */
+  function chip(p, rnd, x, y, r, ok) {
+    const k = Array.from({ length: 4 }, () => [rnd() * 6.3, .04 + rnd() * .07]), lobe = Array.from({ length: 4 }, () => [(rnd() - .5) * r * .9, (rnd() - .5) * r * 2.1, r * (.35 + rnd() * .4)]), m = (a, b) => (!ok || ok(a, b)) && lobe.some(([u, v, q]) => { const dx = a - x - u, dy = (b - y - v) * .72, t = Math.atan2(dy, dx); return Math.hypot(dx, dy) < q * (1 + k.reduce((n, [f, h], i) => n + h * Math.sin(t * (i * 2 + 2) + f), 0)); });
+    for (let b = Math.round(y - r * 2); b < y + r * 2.2; b++) for (let a = Math.round(x - r * 1.5); a < x + r * 1.5; a++) { if (!m(a, b)) { if (m(a, b - 1) && (!ok || ok(a, b))) p(a, b, 1, 1, "rgb(134 146 138/.75)"); continue; } const v = rnd() * 12 | 0, n = !m(a, b - 1) || !m(a - 1, b); p(a, b, 1, 1, n ? "rgb(22 20 16)" : `rgb(${66 + v} ${56 + (v >> 1)} ${42 + (v >> 2)})`); }
+  }
+  const screw = (p, x, y) => { p(x, y, 3, 3, "#0d1211"); p(x, y, 2, 2, "#8b9690"); p(x + 1, y + 1, 1, 1, "#39423f"); };
+
+  /** 문 두 짝(왼 · 오른). w 는 두 짝 너비(짝수), h 높이 */
+  function leaf(w, h) {
+    const [c, p, g] = cv(w, h), n = w / 2;
+    for (const s of [0, 1]) {
+      const rnd = seed(s ? 91 : 37), X = (a) => (s ? n + a : n - 1 - a), P = (a, b, l, m, f) => p(s ? n + a : n - a - l, b, l, m, f);      // a 는 가운데 틈에서 바깥으로 잰 점
+      const mid = Math.round(n * .51), hw = Math.round(n * .275), x0 = mid - hw, x1 = mid + hw, y0 = Math.round(h * .082), y1 = Math.round(h * .7), F = 6, C = 7, kick = Math.round(h * .87);
+      const cut = (a, b, e) => { const dx = Math.min(a - (x0 - e), x1 + e - 1 - a), dy = Math.min(b - (y0 - e), y1 + e - 1 - b); return dx < 0 || dy < 0 || dx + dy < C + e * .6 ? -1 : Math.min(dx, dy, dx + dy - (C + e * .6 | 0)); };   // 모서리를 깎은 네모 안쪽 거리
+      const solid = (a, b) => a >= (s ? n : 0) + 3 && a < (s ? w : n) - 3 && b > 3 && b < h - 3 && cut(s ? a - n : n - 1 - a, b, F) < 0;
+      steel(p, s ? n : 0, 0, n, h, rnd, (a, b) => { const o = s ? a : n - 1 - a, t = b / h; return (1.06 - .34 * t * t) * (1 - .22 * Math.max(0, (o - n * .8) / (n * .2))) * (.8 + .2 * Math.min(1, b / 26)); });
+      for (const y of [y1 + F + 9, kick]) { P(5, y, n - 9, 1, DK(.7)); P(5, y + 1, n - 9, 1, LT(.24)); }                                  // 철판 이음매
+      for (let a = 9; a < n - 8; a += Math.round((n - 20) / 4)) for (const y of [kick + 5, h - 8]) screw(p, s ? n + a : n - a - 3, y);
+      for (let i = 0; i < 16; i++) { const y = kick + 8 + rnd() * (h - kick - 16), x = 6 + rnd() * (n - 30), l = 4 + rnd() * 16; P(x, y, l, 1, i % 3 ? LT(.1) : DK(.25)); }                       // 신발에 긁힌 자국
+      const pos = (a) => (s ? n + a : n - 1 - a); for (const [a, b, r] of s ? [[n * .93, .15, 9], [5, .5, 10], [n * .3, .79, 7]] : [[4, .3, 11], [n * .95, .57, 9], [n * .78, .95, 9]]) { chip(p, rnd, pos(a), h * b, r, solid); stain(p, rnd, pos(a), Math.round(h * b + r * .7), 7, 34, solid); }
+      stain(p, rnd, pos(x0 + 3), y1 + F, 11, 44, solid); stain(p, rnd, pos(x1 - 4), y1 + F, 13, 60, solid); stain(p, rnd, pos(n * .5), 4, 26, 16, solid);
+      for (let i = 0; i < 5; i++) { const x = pos(8 + rnd() * (n - 20)), y = h * (.72 + rnd() * .24) | 0; for (let k = 0; k < 6; k++) if (solid(x + k, y - k)) p(x + k, y - k, 1, 1, LT(.17)); }
+      /* 창틀: 문과 같은 철을 두껍게 덧댄 것. 위에서 빛을 받아 위 · 바깥은 밝고 아래 · 안쪽은 어두움 */
+      for (let b = y0 - F - 1; b <= y1 + F + 1; b++) for (let a = x0 - F - 1; a <= x1 + F; a++) {
+        const e = cut(a, b, F); if (e < 0) { if (cut(a, b, F + 1) >= 0) p(X(a), b, 1, 1, DK(.55)); continue; } if (cut(a, b, 0) >= 0) continue;
+        const up = b < (y0 + y1) / 2, side = b > y0 + 2 && b < y1 - 3, t = 1.12 - .3 * b / h, v = (e === 0 ? (up || side ? 1.75 : .55) : e === F - 1 ? .3 : e === F - 2 ? (up && !side ? .6 : 1.5) : 1.22 + (rnd() - .5) * .07) * t; p(X(a), b, 1, 1, `rgb(${78 * v | 0} ${88 * v | 0} ${85 * v | 0})`);
+      }
+      for (let b = y0 + 12; b < y1 - 8; b += Math.round((y1 - y0 - 24) / 5)) for (const a of [x0 - 4, x1 + 2]) { p(X(a), b, 1, 1, "#0f1413"); p(X(a), b + 1, 1, 1, LT(.7)); }                             // 창틀 나사
+      /* 유리: 거의 비침. 열려 있을 때와 같은 복도가 같은 밝기로 보여야 함 */
+      for (let b = y0; b < y1; b++) for (let a = x0; a < x1; a++) { if (cut(a, b, 0) < 0) continue; const x = X(a), e = cut(a, b, 0), q = (x + b * .55) % 150; g.clearRect(x * K, b * K, K, K); p(x, b, 1, 1, e < 1 ? DK(.8) : e < 3 ? DK(.3) : q > 8 && q < 17 ? "rgb(190 206 198/.045)" : q > 20 && q < 23 ? "rgb(190 206 198/.035)" : "rgb(10 16 15/.06)"); }
+      P(0, 0, 1, h, "#050707"); P(1, 0, 2, h, "#161b1a"); P(3, 0, 1, h, LT(.34)); P(4, 0, 1, h, DK(.35)); P(n - 1, 0, 1, h, DK(.6)); p(s ? n : 0, 0, n, 1, DK(.8)); p(s ? n : 0, h - 2, n, 2, DK(.7));            // 맞닿는 고무 · 위아래 끝
+    }
+    return c;
+  }
+  /** 승강기 쪽 틀을 캡(cab) 그림에 바로 그림. l r 문 양옆 · t b 위아래 · R 버튼 판 시작 · H 화면 높이(점). D 점 하나의 크기 */
+  function casing(g, D, l, r, t, b, R, H) {
+    const p = (x, y, a, h, f) => { g.fillStyle = f; g.fillRect(x * D, y * D, a * D, h * D); }, rnd = seed(53), tone = (k) => (a, y) => k * (1.12 - .3 * y / H);
+    p(0, 0, R, H, "#070a0a"); steel(p, 0, 0, l, H, rnd, tone(1.02)); steel(p, r, 0, R - r, H, rnd, tone(1.02)); steel(p, 0, 0, R, t, rnd, tone(1.05));
+    for (const [x, w, s] of [[0, l, 1], [r, R - r, 0]]) { p(x + w - 1, t, 1, b - t, s ? DK(.85) : DK(.7)); p(x, t, 1, b - t, s ? DK(.4) : DK(.85)); const e = s ? x + w - 4 : x + 2; p(e, t, 1, b - t, LT(.42)); p(e + (s ? 1 : -1), t, 1, b - t, DK(.35)); }
+    p(0, t - 1, R, 1, DK(.9)); p(0, t - 2, R, 1, LT(.4)); for (let y = 24; y < b - 10; y += 74) { l > 9 && screw(p, l - 9, y); R - r > 7 && screw(p, r + 4, y); }
+    stain(p, rnd, 3, H * .3 | 0, 7, 50, (a, y) => a >= 0 && a < l - 1 && y < b); stain(p, rnd, l - 5, H * .64 | 0, 8, 60, (a, y) => a >= 0 && a < l - 1 && y < b); stain(p, rnd, r + 5, H * .46 | 0, 7, 60, (a, y) => a > r && a < R && y < b);
+    /* 문턱: 문이 미끄러지는 홈 두 줄 + 가로 홈이 난 발판. 아래 안전 영역까지 이어짐 */
+    const lit = [1.5, .22, 1.3, .9, .22, 1.35]; for (let y = b; y < H; y++) { const i = y - b, k = i < lit.length ? lit[i] : [.95, .9, .3, 1.35][(i - 6) % 4]; steel(p, 0, y, R, 1, rnd, (a) => k * .86 * (1 - .25 * Math.min(1, i / 40)) * (a < l || a >= r ? .82 : 1)); }
+    for (let i = 0; i < 40; i++) p(l + rnd() * (r - l) | 0, b + rnd() * Math.max(6, H - b) | 0, 1 + rnd() * 4 | 0, 1, i % 2 ? "rgb(96 58 32/.4)" : DK(.4));
+  }
+  /** 층마다 붙어 있는 바깥 문틀 셋: 문턱(발판) · 윗틀 · 양옆. 복도 빛을 받으므로 밝기는 stage 가 곱함 */
+  const SILL = 15, HEAD = 8, SIDE = 5;
+  function gate(w, h) {
+    const rnd = seed(19), [a, p] = cv(w, SILL), [b, q] = cv(w, HEAD), [c, r] = cv(w, h);
+    for (let y = 0; y < SILL; y++) { const k = y === 0 ? .35 : y === 1 ? 1.5 : y === SILL - 1 ? .5 : [1.1, 1.02, .42, 1.42][(y - 2) % 4]; steel(p, 0, y, w, 1, rnd, (x) => k * (1.16 - .5 * Math.abs(x / w - .5)), [104, 106, 94]); }
+    for (let i = 0; i < 26; i++) p(rnd() * w | 0, 2 + rnd() * (SILL - 4) | 0, 2 + rnd() * 6 | 0, 1, i % 2 ? "rgb(98 62 36/.4)" : DK(.3)); for (let x = 9; x < w; x += Math.round((w - 21) / 4)) screw(p, x, 6);
+    for (let y = 0; y < HEAD; y++) steel(q, 0, y, w, 1, rnd, () => (y === HEAD - 1 ? 1.45 : y === HEAD - 2 ? .4 : .5 + y * .05), [92, 98, 88]);
+    for (const s of [0, 1]) for (let y = 0; y < h; y++) for (let i = 0; i < SIDE; i++) { const v = [.42, .6, .7, .34, 1.35][i] * (1 + (rnd() - .5) * .08) * (y < HEAD ? .7 : 1); r(s ? w - 1 - i : i, y, 1, 1, `rgb(${92 * v | 0} ${98 * v | 0} ${88 * v | 0})`); }
+    return { sill: a, head: b, side: c };
+  }
+  /** 층과 층 사이. 위 끝은 바닥 끝의 철제 띠, 아래는 무늬 없는 콘크리트. kind 1 은 아주 가끔 나오는 손자국 */
+  function shaft(w, h, kind) {
+    const [c, p] = cv(w, h), rnd = seed(kind ? 77 : 29), N = 24, grid = Array.from({ length: 40 * N }, rnd), noise = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, f = (i, j) => grid[(((j % 40) + 40) % 40) * N + (((i % N) + N) % N)], s = (t) => t * t * (3 - 2 * t), m = (i, j, t) => i + (j - i) * t; return m(m(f(a, b), f(a + 1, b), s(u)), m(f(a, b + 1), f(a + 1, b + 1), s(u)), s(v)); };
+    const S = 9, L = 7;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (y < S) { const k = [1.7, 1.25, 1.1, 1.05, 1, .95, .9, .5, .16][y] * (1 + (rnd() - .5) * .1); p(x, y, 1, 1, `rgb(${86 * k | 0} ${92 * k | 0} ${84 * k | 0})`); continue; }
+      if (y >= h - L) { const k = [.2, 1.25, .8, .72, .66, .6, .3][y - h + L] * (1 + (rnd() - .5) * .1); p(x, y, 1, 1, `rgb(${70 * k | 0} ${76 * k | 0} ${70 * k | 0})`); continue; }
+      const q = noise(x / 26, y / 20) * .55 + noise(x / 9 + 7, y / 8) * .28 + noise(x / 3 + 3, y / 3) * .17, t = Math.min(1, (y - S) / 14), u = Math.min(1, (h - L - y) / 18), k = (.58 + q * .62) * (.42 + .58 * t) * (.7 + .3 * u) * (1 + (rnd() - .5) * .09); p(x, y, 1, 1, `rgb(${74 * k | 0} ${78 * k | 0} ${70 * k | 0})`);
+    }
+    for (let x = 12; x < w; x += Math.round((w - 27) / 4)) screw(p, x, 3); const seam = S + Math.round((h - S - L) * .52); p(0, seam, w, 1, DK(.5)); p(0, seam + 1, w, 1, LT(.07));                          // 거푸집 이음매
+    const ok = (a, y) => a >= 0 && a < w && y > S && y < h - L; for (const [x, n, l] of [[.2, 9, 90], [.83, 12, 130], [.6, 5, 50]]) stain(p, rnd, w * x, S + 1, n, l, ok);
+    for (let i = 0; i < 46; i++) { const x = rnd() * w | 0, y = S + 8 + rnd() * (h - S - L - 14) | 0; p(x, y, 1, 1, DK(.6)); p(x, y + 1, 1, 1, LT(.12)); }
+    if (kind) for (const [x, y, s] of [[w * .7, h * .42, 1], [w * .8, h * .5, -1]]) for (const [a, b, l, m] of [[-4, 0, 9, 9], [-5, -10, 2, 10], [-2, -13, 2, 13], [1, -12, 2, 12], [4, -8, 2, 8], [6, 2, 4, 2]]) for (let j = 0; j < m + 26; j++) for (let i = 0; i < l; i++) { const d = j < m ? .62 : .4 * (1 - (j - m) / 26); if (b >= 0 || j < m) if (rnd() < d + .2) p(x + (a + i) * s, y + b + j, 1, 1, `rgb(46 24 18/${d})`); }
+    return c;
+  }
+  /** 콘크리트에 칠한 층 번호. 오래돼 군데군데 벗겨짐 */
+  function level(n) {
+    const G = { 0: "ehhhhhe", 1: "4c4444e", 2: "eh1248v", 3: "eh161he", 4: "26aiv22", 5: "vgu11he", 6: "68guhhe", 7: "v124444", 8: "ehhehhe", 9: "ehhf12c" }, s = String(n), z = 3, [c, p] = cv(52, 28), rnd = seed(100 + n), x0 = Math.round((52 - (s.length * 6 - 1) * z) / 2);
+    [...s].forEach((d, i) => [...G[d]].forEach((r, y) => { for (let k = 0; k < 5; k++) if (parseInt(r, 32) & (16 >> k)) for (let b = 0; b < z; b++) for (let a = 0; a < z; a++) if (rnd() > .1) p(x0 + (i * 6 + k) * z + a, y * z + b, 1, 1, `rgb(186 178 142/${.62 + rnd() * .2})`); })); return c;
+  }
+  /** 문짝 옆면에 닿는 복도 빛(위 등불 → 가운데 어둑함 → 바닥에서 되비친 빛) · 문틈에서 번지는 빛 */
+  function glow() {
+    const c = document.createElement("canvas"), g = c.getContext("2d"), q = g.createLinearGradient(0, 0, 0, 128); c.width = 4; c.height = 128; for (const [t, f] of [[0, "#6d7568"], [.13, "#e2f2df"], [.24, "#97a593"], [.5, "#4f6a58"], [.72, "#767b69"], [1, "#a09a83"]]) q.addColorStop(t, f); g.fillStyle = q; g.fillRect(0, 0, 4, 128);
+    const d = document.createElement("canvas"), k = d.getContext("2d"); d.width = 64; d.height = 4; const r = k.createLinearGradient(0, 0, 64, 0); r.addColorStop(0, "rgb(196 220 200/0)"); r.addColorStop(.5, "rgb(196 220 200/.5)"); r.addColorStop(1, "rgb(196 220 200/0)"); k.fillStyle = r; k.fillRect(0, 0, 64, 4);
+    const e = document.createElement("canvas"), m = e.getContext("2d"); e.width = 64; e.height = 4; const o = m.createLinearGradient(0, 0, 64, 0); o.addColorStop(0, "rgb(0 0 0/.72)"); o.addColorStop(.35, "rgb(0 0 0/.3)"); o.addColorStop(1, "rgb(0 0 0/0)"); m.fillStyle = o; m.fillRect(0, 0, 64, 4); const f = document.createElement("canvas"), v = f.getContext("2d"); f.width = f.height = 2; v.fillStyle = "#b3aa92"; v.fillRect(0, 0, 2, 2); return { edge: c, leak: d, dusk: e, dust: f };
+  }
+  /** 열리는 박자: 걸쇠가 풀리며 틈이 살짝 → 잠깐 멈칫 → 묵직하게 점점 빨라지며 활짝 → 끝에서 턱. t 초 → 0~1 */
+  function open(t) {
+    const s = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }; if (t >= OPEN) return 1; if (t < .34) return .035 * s(t / .14);
+    const x = (t - .34) / (OPEN - .34); return .035 + .965 * (x < .74 ? x * x / .74 : 1 - (1 - x) * (1 - x) / .26);
+  }
+  /* ---------- 문을 치는 연출(콜린스 2026-12-31, 기획 plan/연구반영.md 16번) ---------- */
+  let hits = [];
+  /** 한 번 침. t 지금(clock) · k 세기 0~1 · o.x 어느 쪽 문(-1 왼 · 1 오른 · 0 둘 다) · o.dim 등이 한 번 어두워짐 · o.soft 덜 놀라게(흔들림 · 깜박임 없음) */
+  function hit(t, k = 1, o = {}) { const rnd = seed((t * 997 | 0) + 3); hits = hits.filter((h) => t - h.t < 2.5); hits.push({ t, k, x: o.x || 0, dim: o.dim && !o.soft, soft: !!o.soft, dust: Array.from({ length: o.soft ? 0 : 16 + 26 * k | 0 }, (_, i) => [i % 3 ? (rnd() - .5) * 1.9 : (rnd() - .5) * .05, (i % 4 ? .22 : 0) + rnd() * .3, .4 + rnd() * .6, (rnd() - .5) * .1, rnd() < .3 ? 2 : 1]) }); }
+  /** 지금의 상태: push[왼, 오른] 문짝이 안쪽으로 밀린 정도(점) · sx sy 화면 흔들림(점) · dark 불빛에 곱할 값 · dust [[x(문 반 너비), 떨어진 m, 투명도, 크기]] */
+  function state(t) {
+    if (!hits.length) return null; const r = { push: [0, 0], sx: 0, sy: 0, dark: 1, dust: [] };
+    for (const h of hits) {
+      const e = t - h.t; if (e < 0 || e > 2.5) continue; const p = e < .035 ? e / .035 : Math.exp(-(e - .035) * 15) * Math.cos((e - .035) * 26);
+      if (!h.soft) { [0, 1].forEach((i) => { r.push[i] += 5 * h.k * p * (h.x && (h.x < 0 ? 0 : 1) !== i ? .35 : 1); }); if (e < .16) { const a = 3.2 * h.k * (1 - e / .16); r.sx += a * Math.sin(e * 88) * (h.x || .6); r.sy += a * Math.cos(e * 71); } }
+      if (h.dim) r.dark *= 1 - .72 * (e < .05 ? e / .05 : e < .2 ? 1 : Math.max(0, 1 - (e - .2) / .35));
+      for (const [x, d, v, dx, z] of h.dust) { const u = e - d; if (u > 0 && u < 1.7) r.dust.push([x + dx * u, v * u * .35 + 1.1 * u * u, .9 * (1 - u / 1.7), z]); }
+    }
+    return r;
+  }
+  return { hit, state, clear() { hits = []; }, GAP, OPEN, SILL, HEAD, SIDE, leaf, casing, gate, shaft, level, glow, open };
+})();

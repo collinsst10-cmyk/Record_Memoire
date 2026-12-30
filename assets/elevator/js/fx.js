@@ -10,7 +10,7 @@ EV.fx = (function () {
   const DIM = [.62, .95, 0, 0, 0, 2.6], ON = [.62, .95, .8, .9, .7, 1.1], BACK = [0, .25, 1.3, 1.9, 1.9, 1.2], mul = (a, k) => a.map((v) => v * k);
   /* 서서히 빨라짐 → 일정 → 느려짐, 끝에서 조금 지나쳤다가 맞춤 */
   const RIDE = {
-    q(t, m) { const D = m.d, a = .7, b = .9, V = m.n / (D - a / 2 - b / 2); let x; if (t <= 0) x = 0; else if (t < a) x = V * t * t / 2 / a; else if (t < D - b) x = V * (t - a / 2); else if (t < D) { const r = D - t; x = m.n - V * r * r / 2 / b; } else x = m.n; const e = t - D + .12; if (e > 0) x += .012 * Math.sin(Math.min(1, e / .55) * Math.PI); return x; },
+    q(t, m) { const D = m.d, a = .8, b = 1.05, V = m.n / (D - a / 2 - b / 2); let x; if (t <= 0) x = 0; else if (t < a) x = V * t * t / 2 / a; else if (t < D - b) x = V * (t - a / 2); else if (t < D) { const r = D - t; x = m.n - V * r * r / 2 / b; } else x = m.n; const e = t - D + .12; if (e > 0) x += .012 * Math.sin(Math.min(1, e / .55) * Math.PI); return x; },
     v(t, m) { return cur && cur.kind ? 0 : ss(t / .7) * ss((m.d - t) / .9); },
   };
   let cur = null;
@@ -20,7 +20,6 @@ EV.fx = (function () {
   const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
   async function looks() {
     const names = [...Object.keys(EV.EASY.people), "park-x", "granny-b"], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
-    T.put("slab", mk(128, 32, (g) => { g.fillStyle = "#3b423e"; g.fillRect(0, 0, 128, 32); for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? "#2c322f" : "#4a524c"; g.fillRect(Math.random() * 128 | 0, Math.random() * 32 | 0, 3, 1); } g.fillStyle = "#8d9488"; g.fillRect(0, 0, 128, 2); g.fillStyle = "#0c0f0e"; g.fillRect(0, 3, 128, 2); g.fillRect(0, 28, 128, 4); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
     T.put("face", mk(176, 208, (g) => {
       g.drawImage(im["park-x"], 52, 0, 88, 104, 0, 0, 176, 208); g.globalCompositeOperation = "source-atop"; let q = g.createRadialGradient(88, 110, 10, 88, 112, 66); q.addColorStop(0, "rgb(214 220 196/.62)"); q.addColorStop(.45, "rgb(190 196 172/.36)"); q.addColorStop(1, "rgb(0 0 0/0)"); g.fillStyle = q; g.fillRect(0, 0, 176, 208);
@@ -40,7 +39,7 @@ EV.fx = (function () {
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, shoes, mon:{who, rig}, pal} */
-  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes }; st.fx = RIDE; st.jy = 0; st.glass = null; }
+  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.fx = RIDE; st.jy = 0; st.glass = null; }
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   function arrive() { st.move = st.fx = st.pass = null; if (cur && cur.kind !== "press") { st.glass = null; cur = null; } }
