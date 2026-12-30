@@ -148,3 +148,13 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .memo .memo__i { width: auto; image-rendering: pixelated; margin: calc(var(--dot) * 8) auto calc(var(--dot) * 3); display: block; zoom: .5; }
 @media (orientation: landscape) { .hm__o, .hm__w { max-width: 46vw; } }
 @media (orientation: landscape) and (max-height: 480px) { .hm__w { max-width: 62vw; } }
+
+/* 게임 중 표시(화면팀 8, js/hud.js) */
+#count canvas, #cctv canvas { display: block; image-rendering: pixelated; }
+#cctv { position: fixed; left: var(--mon-x); top: var(--mon-y); pointer-events: none; display: none; } body[data-mode="play"] #cctv { display: block; }
+/* 말 · 안내 자막: 네모 상자 대신 옆으로 스러지는 그늘 */
+@media all {
+  #say, #hint { width: var(--door-w); max-width: var(--door-w); padding: calc(var(--dot) * 7) calc(var(--dot) * 10); color: #f1ead6; background: linear-gradient(to right, transparent, rgb(4 6 6 / .86) 22% 78%, transparent); text-shadow: 0 var(--dot) 0 #050707; }
+  #say b { width: max-content; margin: 0 auto calc(var(--dot) * 3); padding-bottom: calc(var(--dot) * 2); color: var(--amber); border-bottom: var(--dot) solid rgb(255 190 85 / .45); }
+  #riders p { width: var(--door-w); padding: calc(var(--dot) * 7) calc(var(--dot) * 10); text-align: center; word-break: keep-all; color: #d9d3c2; background: linear-gradient(to right, transparent, rgb(4 6 6 / .8) 22% 78%, transparent); } #riders p b { display: block; font-weight: 400; color: var(--amber); }
+}

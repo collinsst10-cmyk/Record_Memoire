@@ -374,7 +374,7 @@
     await go(list.length, 1); if (g === me && !g.over) { g.over = true; A.quiet(); A.play("ding", { vol: .9 }); easyEnd(null); }
   }
   async function easyRide(o) {
-    A.rideOn(.5); jolt(.3); $("#riders").innerHTML = o.kind ? "" : g.aboard.map((h) => `<img src="img/dot/${h}.png?v=2" alt="">`).join(""); document.body.classList.add("is-ride");
+    A.rideOn(.5); jolt(.3); o.kind ? $("#riders").innerHTML = "" : EV.hud.ride(g); document.body.classList.add("is-ride");
     if (g.grief) { const q = g.grief, me = g; g.grief = null; A.gone && A.gone(q.i); if (!q.i) wait(1.4).then(() => { if (g === me && !g.over) { A.phone ? A.phone() : A.play("radio", { vol: .35 }); say("인터폰", EV.EASY.call(q.at, q.name)); } }); }          // 두고 온 뒤 내려가는 동안. 인터폰은 한 판에 한 번
     const me = g; EV.fx.start(Object.assign(o, { t: clock })); if (o.kind && !o.maw) wait({ pass: o.d / 2 - .9, press: 1.9, mirror: o.d / 2 - .5 }[o.kind]).then(() => { if (g === me) A.pane(o.kind, o.hop); });
     if (o.maw === 2) { await wait(EV.maw.END[2]); if (g !== me) return; g.over = true; A.quiet(); EV.fx.stop(); st.figs = []; st.cab = 0; blink = 1; await wait(.8); if (g !== me) return; blink = 0; document.body.classList.remove("is-ride"); return lose(o.mon.kind); }
@@ -449,7 +449,7 @@
 
   /* ---------- 화면 글 ---------- */
   const sign = (n) => { $("#sign b").textContent = n; S.sign(n); };
-  const count = () => { $("#count").innerHTML = g.easy ? `<b>${g.aboard.length}</b>/5${"<i></i>".repeat(g.miss)}` : g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
+  const count = () => { if (g.easy) return EV.hud.draw(g, EV.EASY.miss); $("#count").innerHTML = g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
   const hint = (t) => { const e = $("#hint"); e.textContent = t; e.hidden = !t; };
   let sayT = 0; function say(n, t) { const e = $("#say"); clearTimeout(sayT); if (!t) { e.hidden = true; return; } e.innerHTML = (n ? `<b>${esc(n)}</b>` : "") + esc(t); e.hidden = false; sayT = setTimeout(() => { e.hidden = true; }, 3400); }
   const btn = (v) => { $("#close").setAttribute("aria-disabled", !v); st.btn = v ? 1 : 0; };
@@ -529,5 +529,5 @@
   S.init($("#cv"), [...Object.keys(EV.EASY.people), "park-x", "granny-b", "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
     .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i }; begin(false, true, true); }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i }; begin(false, true, true); }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();

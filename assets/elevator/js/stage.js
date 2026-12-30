@@ -162,7 +162,7 @@ EV.stage = (function () {
     near = S * PR > 420; props(); if (wide && EV.marks) EV.marks.fit(L.door, dw, Math.round(TOP * S / dot));
     const b = document.documentElement.style, z = (v) => CY - v * S;
     b.setProperty("--sign-x", (wide ? L.sign[0] : CX) + "px"); b.setProperty("--sign-y", (wide ? L.sign[1] : Math.max(top + 24, z(DH + .265))) + "px");
-    b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--count-x", L.count[0] + "px"); b.setProperty("--count-y", L.count[1] + "px"); b.setProperty("--pause-x", L.pause[0] + "px"); b.setProperty("--pause-y", L.pause[1] + "px"); b.setProperty("--u", (L ? L.u : H / 720) + "px"); b.setProperty("--floor-b", H - CY + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
+    b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--count-x", L.count[0] + "px"); b.setProperty("--count-y", L.count[1] + "px"); b.setProperty("--dx", L.dx + "px"); b.setProperty("--count-w", L.cw); const mo = L.mon || [0, 0, 0, 0]; b.setProperty("--mon-x", mo[0] * L.u + "px"); b.setProperty("--mon-y", mo[1] * L.u + "px"); b.setProperty("--mon-w", mo[2]); b.setProperty("--mon-h", mo[3]); b.setProperty("--pause-x", L.pause[0] + "px"); b.setProperty("--pause-y", L.pause[1] + "px"); b.setProperty("--u", (L ? L.u : H / 720) + "px"); b.setProperty("--floor-b", H - CY + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
   }
   /** 층마다의 문틀 · 층 사이 벽 · 문틈 빛(js/door.js). 화면 크기가 바뀔 때만 다시 그림 */
   function props() {
@@ -275,8 +275,8 @@ EV.stage = (function () {
   /** 층 표시창 숫자 */
   function sign(n) {
     if (n != null) st.num = n; if (!lay || st.num == null) return; const [, , a, b] = lay.sign, P = Math.floor((b - 6) / 7), p = [4, 3, 2].find((p) => p <= P && 11 * p + 7 * Math.max(1, p - 2) <= a - 3) || 2, q = [p, p - 1, p - 2].find((q) => q > 0 && 11 * p + 7 * q <= a - 3) || 1, c = EV.cab.digits(st.num, p), near = (n, c) => { up(n, c); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); };
-    near("num", c); const w = 11 * p + 7 * q, x = -Math.floor(w / 2); if (lay.aq !== q || !tex.arr0) { lay.aq = q; for (let i = 0; i < 7; i++) near("arr" + i, EV.cab.arrow(q, i)); }
-    lay.num = { w: c.width, h: c.height, x: x + 7 * q + 11 * p - c.width - (c.width < 8 * p ? 3 * p : 0), ax: x, aw: 5 * q, ah: 7 * q };          // 화살표 · 숫자 자리(표시창 가운데에서, 점)
+    near("num", c); const w = 11 * p + 6 * q, x = -Math.floor(w / 2); if (lay.aq !== q || !tex.arr0) { lay.aq = q; for (let i = 0; i < 7; i++) near("arr" + i, EV.cab.arrow(q, i)); }
+    lay.num = { w: c.width, h: c.height, x: x + 6 * q + 11 * p - c.width - (c.width < 8 * p ? 3 * p : 0), ax: x, aw: 5 * q, ah: 7 * q };          // 화살표 · 숫자 자리(표시창 가운데에서, 점)
   }
   function hall(h = 0) {
     use(pHall, quad); for (let i = 0; i < 6; i++) { bind(HN + i, i); gl.uniform1i(pHall.u["a" + i], i); }
