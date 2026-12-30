@@ -14,7 +14,7 @@ EV.blood = (function () {
     for (let i = 0; i < n; i++) { const a = rnd() * 6.283, d = Math.pow(rnd(), .62) * R, r = Math.max(1, (1 - d / R) * 6 * rnd() * rnd() + rnd() * 1.8), X = x + Math.cos(a) * d * .8, Y = y + Math.sin(a) * d; drop(g, rnd, X, Y, r, Math.cos(a), Math.sin(a), .72 + rnd() * .25); if (drip && r > 2.2) { const l = rnd() * rnd() * drip | 0, w = r > 4 ? 2 : 1; for (let k = 0; k < l; k++) { g.fillStyle = tone(rnd, .8 * (1 - k / l * .5)); g.fillRect(Math.round(X), Math.round(Y) + k, w, 1); } g.fillRect(Math.round(X) - (w > 1 ? 1 : 0), Math.round(Y) + l, w + 1, 2); } }
   }
   /** 문 두 짝에 남는 자국. n 몇 번째(1~3) */
-  function leaf(w, h, n) { const [c, g] = cv(w, h), rnd = seed(17 + n * 31); for (let i = 0; i < n; i++) { const x = w * [.72, .27, .56][i], y = h * [.4, .5, .3][i]; burst(g, rnd, x, y, 260, w * .5, h * .2); burst(g, rnd, x, y, 60, w * .13, h * .3); } return c; }
+  function leaf(w, h, n) { const [c, g] = cv(w, h), rnd = seed(17 + n * 31); for (let i = 0; i < n; i++) { const x = w * [.27, .72, .4][i], y = h * [.4, .5, .3][i]; burst(g, rnd, x, y, 260, w * .5, h * .2); burst(g, rnd, x, y, 60, w * .13, h * .3); } return c; }
   function spray(w, h, k) { const [c, g] = cv(w, h), rnd = seed(41 + k); burst(g, rnd, w * .46, h * .46, k > 1 ? 760 : 380, h * (k > 1 ? .62 : .42), 0); for (let i = 0; i < (k > 1 ? 9 : 4); i++) { const a = rnd() * 6.283, d = rnd() * w * .5; burst(g, rnd, w * .5 + Math.cos(a) * d, h * .46 + Math.sin(a) * d * 1.4, 40, w * .16, 0); } return c; }
   /** 바닥의 끌린 자국. 가로는 문 앞 2m, 세로는 눈높이 원근을 미리 먹인 그림(위 = 14m 앞, 아래 = 0.6m). 발자국 모양은 만들지 않음 */
   const FAR = 14, NEAR = .6, kOf = (y) => 1.9 / (1.9 + y);

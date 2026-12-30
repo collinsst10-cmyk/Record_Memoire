@@ -1,11 +1,11 @@
 /**
  * 심야 승강기 — 태운 괴물이 뒤에서 천천히 입을 벌림. 유리에 비친 모습으로만 보이고, 어두워졌다 켜지면 유리에 피만 남음(화면팀 3, 콜린스 「셋 다 넣자」 2026-12-31)
- * EV.fx.start({kind: "mirror", mon: {who, rig}, pal, maw: 1 | 2 | 3, ...}) — 1 아직 안 끝남(3초쯤, 등이 켜지면 괴물이 없음. 이동 5.2초 이상), 2 마지막 괴물(유리 가득, 피 많이, 암전), 3 = 2 를 짧게(어려움부터). 2 · 3 은 도착하지 않고 END[maw] 초 뒤 실패 화면으로
+ * EV.fx.start({kind: "mirror", mon: {who, rig}, pal, maw: 1 | 2 | 3, ...}) — 1 아직 안 끝남(3초쯤, 등이 켜지면 괴물이 없음. 이동 6.4초), 2 마지막 괴물(유리 가득, 피 많이, 암전), 3 = 2 를 짧게(어려움부터). 2 · 3 은 도착하지 않고 END[maw] 초 뒤 실패 화면으로
  * 사람이 다치는 모습은 없음. 「덜 놀라게」면 maw 를 주지 말 것(예전의 비친 얼굴만)
  */
 window.EV = window.EV || {};
 EV.maw = (function () {
-  const T = EV.stage, st = T.st, C = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = C(x); return x * x * (3 - 2 * x); }, P = .328, im = {}, END = { 2: 6.3, 3: 3.5 }, WHEN = { 1: [1, 1.3, 3.3], 2: [1.9, 2.6, 4.6], 3: [.7, .8, 1.9] };          // 얼굴이 바뀜 · 입이 벌어지기 시작 · 암전(초)
+  const T = EV.stage, st = T.st, C = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = C(x); return x * x * (3 - 2 * x); }, im = {}, END = { 2: 6.3, 3: 4.3 }, WHEN = { 1: [1.8, 2.1, 3.9], 2: [1.9, 2.6, 4.6], 3: [1.4, 1.5, 2.7] };          // 얼굴이 바뀜 · 입이 벌어지기 시작 · 암전(초)
   const MY = { park: 84, granny: 80, guard: 90, hood: 78, doyun: 82, "granny-b": 66, walker: 78 };                 // 그림(키 640)에서 입 높이
   const cv = document.createElement("canvas"); cv.width = 260; cv.height = 360; const g = cv.getContext("2d");
   const img = (n) => im[n] || (im[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; }));
@@ -29,20 +29,20 @@ EV.maw = (function () {
       if (s > 6 && dr < .6) { const L = run * (60 + dr * 420) * k; b.fillRect(x - s * .16 - 1, y, s * .32 + 2, L); b.beginPath(); b.ellipse(x, y + L, s * .22 + 2, s * .3 + 3, 0, 0, 7); b.fill(); } }
   }
   function looks() { return Promise.all([...Object.keys(EV.EASY.people), "park-x", "granny-b"].map(img)); }
-  function tick(o, u, arr) {
-    const last = o.maw > 1, mon = o.mon, [turn, open, cut] = WHEN[o.maw], dark = u >= cut && u < cut + .32, near = last ? 0 : arr, a = ss((u - .25) / .35);
-    const pal = (v) => st.glass.push({ n: "r:" + o.pal, x: P, z: .62, w: .62, h: 1.05, k: .95, a: v * .6 });          // 태운 주민은 끝까지 그대로
+  function tick(o, u) {
+    const last = o.maw > 1, mon = o.mon, [turn, open, cut] = WHEN[o.maw], dark = u >= cut && u < cut + .32, swap = u >= turn && u < turn + .16, X = EV.fx.win().x;
+    const pal = () => { if (o.pal && !last) st.glass.push({ n: "r:" + o.pal, ref: 1, x: X, z: .62, w: .62, h: 1.05, k: .95, a: .6 }); };          // 태운 주민은 끝까지 그대로
     if (!o.jaw && u >= Math.max(.1, cut - 3)) { o.jaw = true; if (EV.maw.sound) EV.maw.sound("open", o.maw); }          // 3초짜리 소리가 암전에 끝나게
-    st.glass = []; st.cab = u < open ? 1 : u < cut ? 1 - .45 * ss((u - open) / (cut - open)) : dark ? .04 : last ? .5 * (1 - ss((u - END[o.maw] + .5) / .4)) : .5 + .5 * ss((u - cut - .4) / .8);
-    if (u < cut) {
-      const m = Math.pow(C((u - open) / (cut - open)), 1.5) * (last ? 1 : .5), who = u < turn && mon.who !== mon.rig ? mon.rig : mon.who, I = im[who], s = 2 * (1 + (last ? 1.45 : .5) * Math.pow(C((u - open) / (cut - open)), 2.2)), hide = u > turn && u < turn + .14 ? .12 : 1; gape(I, who, mon.rig, m);
-      const w = .36 * (260 / 226) * s, h = .36 * (360 / 226) * s, r = EV.RIG[who] || EV.RIG[mon.rig], off = (I.width * r.c / 260 - .5) * w; if (o.pal && !last) pal(a);
-      st.glass.push({ n: "maw", one: 1, x: -P, off: -off, z: 1.98 - h * (1 - (MY[who] || MY[mon.rig] || 84) / 360) - .04 * (s - 2), w, h, k: .95, a: a * (.72 + .28 * C((u - open) / 1)) * hide });
-    } else if (!dark || last) { if (o.pal && !last) pal(1 - near);
-      const e = u - cut, run = 1 - Math.exp(-e * 1.1); for (const i of last ? [-1, 1] : [-1]) { blood(i < 0 ? 23 : 71, last ? 1 : .32, run); T.put("mblood" + i, bc); st.glass.push({ n: "mblood" + i, x: i * P, z: .28, w: .5, h: 1.95, k: dark ? .35 : 1.1, a: .95 * (1 - near) }); }
+    st.glass = []; const over = last && u >= END[o.maw] - .1; if (st.move) st.cab = swap || over ? .3 : u < open ? 1 : u < cut ? 1 - .45 * ss((u - open) / (cut - open)) : dark ? .04 : last ? .5 : .5 + .5 * ss((u - cut - .4) / .8);
+    if (u < cut) {                                                          // 비친 모습(ref): 바깥이 어두운 높이에서만 보임. 등이 깜박하는 사이에 괴물 얼굴로 바뀜
+      const m = Math.pow(C((u - open) / (cut - open)), 1.5) * (last ? 1 : .5), who = u < turn && mon.who !== mon.rig ? mon.rig : mon.who, I = im[who], s = 2 * (1 + (last ? 1.45 : .5) * Math.pow(C((u - open) / (cut - open)), 2.2)); if (swap) return; gape(I, who, mon.rig, m);
+      const w = .36 * (260 / 226) * s, h = .36 * (360 / 226) * s, r = EV.RIG[who] || EV.RIG[mon.rig], off = (I.width * r.c / 260 - .5) * w; pal();
+      st.glass.push({ n: "maw", ref: 1, one: 1, x: -X, off: -off, z: 1.98 - h * (1 - (MY[who] || MY[mon.rig] || 84) / 360) - .04 * (s - 2), w, h, k: .95, a: .92 });
+    } else if (!dark || last) { if (!dark) pal();
+      const e = u - cut, run = 1 - Math.exp(-e * 1.1); for (const i of last ? [-1, 1] : [-1]) { blood(i < 0 ? 23 : 71, last ? 1 : .32, run); T.put("mblood" + i, bc); st.glass.push({ n: "mblood" + i, x: i * X, z: .28, w: .5, h: 1.95, k: dark ? .35 : 1.1, a: .95 }); }          // 피는 유리에 묻은 것이라 문이 열릴 때 문짝과 함께 비켜남
       if (!o.hit) { o.hit = true; if (EV.maw.sound) EV.maw.sound("blood", o.maw, mon.kind); }
     }
-    const shut = dark ? .9 : last ? ss((u - END[o.maw] + .5) / .4) : 0; if (shut) for (const i of [-1, 1]) st.glass.push({ n: "jblack", x: i * P, z: -1, w: .9, h: 5, k: 1, a: shut });
+    if (dark || over) for (const i of [-1, 1]) st.glass.push({ n: "jblack", x: i * X, z: -1, w: .9, h: 5, k: 1, a: over ? 1 : .9 });
     if (u > cut && u < cut + .8) st.jy += .03 * Math.exp(-(u - cut) * 6) * Math.sin((u - cut) * 34);
   }
   return { looks, tick, END };

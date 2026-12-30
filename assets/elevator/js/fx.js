@@ -45,7 +45,7 @@ EV.fx = (function () {
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, shoes, mon:{who, rig}, pal} */
-  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.fx = RIDE; st.jy = 0; st.glass = null; }
+  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.move.gap = o.kind && o.kind !== "pass" ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */
@@ -60,33 +60,42 @@ EV.fx = (function () {
     const H = T.hit.filter((h) => h[0] <= u), k = H.length, last = H[k - 1] || [0, 0], d = u - last[0], rest = u >= T.still, down = ss((u - T.slide) / 1.05), hit = rest ? .55 : Math.exp(-d * (last[1] < .6 ? 7 : 16)) * last[1], side = k % 2, z = f.h * .74, look = ss((u - T.slide - .35) / .8);
     f.y = .13 - .05 * (rest ? .7 : hit); f.tilt = Math.sin(u * 5.3) * .05 * (1 - ss((u - T.still + .8) / .8)) + .075 * look; f.breath = .012 * Math.sin(u * (rest ? 4 : 9)); f.lean = 0; f.noArm = down < .6; st.cold = ss((u - T.still + .9) / 1.6);
     const at = (s) => ({ x: f.x + (s ? .125 : -.125), z: z - .46 + (s ? .05 : 0) });
-    st.glass = [0, 1].map((s) => { const me = rest ? .55 : side === s ? hit : 0, back = rest || side === s ? 0 : Math.min(1, d * 5) * .045 * (k < T.hit.length ? 1 : .3), p = at(s); return { n: "arm:" + f.rig, x: p.x, z: p.z + back - .02 * me - .5 * down * (s ? 1 : .92), w: .17, h: .56, k: .72 + .25 * me - .3 * down, a: ss(u / .12 + 1) * (1 - ss((down - .55) / .4)) }; });
-    st.glass.push({ n: "fog", x: f.x + .01, z: f.h * .87 - .13 - .03, w: .24, h: .2, k: 1, a: .75 * ss((u - T.still + 1) / 1) * (.8 + .2 * Math.sin(u * 4)) });
+    st.glass = [0, 1].map((s) => { const me = rest ? .55 : side === s ? hit : 0, back = rest || side === s ? 0 : Math.min(1, d * 5) * .045 * (k < T.hit.length ? 1 : .3), p = at(s); return { n: "arm:" + f.rig, x: p.x, z: p.z + back - .02 * me - 1.6 * down * (s ? 1 : .92), w: .17, h: .56, k: .72 + .25 * me - .3 * down, a: 1 }; });
+    { const b = ss((u - T.still + 1) / 1) * (.94 + .06 * Math.sin(u * 4)); if (b > .02) st.glass.push({ n: "fog", x: f.x + .01, z: f.h * .87 - .06 - .1 * b, w: .24 * b, h: .2 * b, k: 1, a: .75 }); }          // 입김은 번지며 커짐
     /* 유리에 남는 것: 자국은 한 판 내내 쌓임 */
-    if (down > 0 && EV.marks) { if (f.marked !== i) { f.marked = i; const F = Math.min(1, T0.KX * .72), sd = f.x < 0 ? "L" : "R", put = (n, x, z, o) => { const w = 1.4 + (z - 1.4) * F, X = (x - ((f.x < 0 ? -1 : 1) * .3315 - .179)) / .358; EV.marks.add(n, Object.assign({ side: sd, x: X, y: ((1 - w / T0.TOP) - .082) / .618, who: "man" }, o)); }; [0, 1].forEach((s) => put("hand", at(s).x, at(s).z + .392, { slide: .3, slow: 1.05, flip: !!s })); put("breath", f.x, f.h * .87 - .06, {}); } }          // 흔적은 화면팀 6 의 EV.marks 가 있으면 그쪽에 맡김
+    if (down > 0 && EV.marks) { if (f.marked !== i) { f.marked = i; const F = Math.min(1, T0.KX * .72), sd = f.x < 0 ? "L" : "R", put = (n, x, z, o) => { const w = 1.4 + (z - 1.4) * F, W = win(), X = (x - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w; EV.marks.add(n, Object.assign({ side: sd, x: X, y: ((1 - w / T0.TOP) - .082) / (W.z0 ? .918 - W.z0 / T0.TOP : .618), who: "man" }, o)); }; [0, 1].forEach((s) => put("hand", at(s).x, at(s).z + .392, { slide: .3, slow: 1.05, flip: !!s })); put("breath", f.x, f.h * .87 - .06, {}); } }          // 흔적은 화면팀 6 의 EV.marks 가 있으면 그쪽에 맡김
     else if (down > 0) { let m = st.marks.find((q) => q.i === i); if (!m) st.marks.push(m = { i, born: 0, list: [0, 1].map((s) => { const p = at(s); return { x: p.x, z: p.z + .56 - .237 - .26, w: .17, h: .5, s }; }), fog: { x: f.x + .01, z: f.h * .87 - .16 } }); m.grow = down; }
   }
+  /** 달려오는 동안 두 손이 아래에서 올라옴. r 0~1 */
+  function reach(f, r) { const z = f.h * .74, e = r * r * (3 - 2 * r); f.noArm = r > .35; st.glass = [0, 1].map((s) => ({ n: "arm:" + f.rig, x: f.x + (s ? .125 : -.125), z: z - .46 + (s ? .05 : 0) - .9 * (1 - e) * (s ? 1.1 : 1), w: .17, h: .56, k: .72, a: 1 })); }
   /** 자국을 그릴 목록. 막 생겼을 때는 또렷하고 두 층쯤 지나면 옅게 남음. 문짝을 따라 움직임 */
-  const marks = (t) => st.marks.flatMap((m) => { m.born = m.born || t; const e = t - m.born, a = .28 + .52 * Math.exp(-Math.max(0, e - 3) / 5); return m.list.map((p) => ({ n: "smear", x: p.x, z: p.z + p.h * (1 - m.grow), w: p.w, h: p.h * m.grow, v: m.grow, k: 1, a })).concat({ n: "fog", x: m.fog.x, z: m.fog.z, w: .24, h: .2, k: 1, a: e > 2 ? .6 * Math.max(0, 1 - (e - 2) / 6) : 0 }); });
-  function arrive() { st.move = st.fx = st.pass = null; if (cur && cur.kind !== "press") { st.glass = null; cur = null; } }
+  const marks = (t) => st.marks.flatMap((m) => { m.born = m.born || t; const e = t - m.born, a = .7, b = Math.max(0, Math.min(1, 1 - (e - 2) / 6)); return m.list.map((p) => ({ n: "smear", x: p.x, z: p.z + p.h * (1 - m.grow), w: p.w, h: p.h * m.grow, v: m.grow, k: 1, a })).concat({ n: "fog", x: m.fog.x, z: m.fog.z + .1 * (1 - b), w: .24 * b, h: .2 * b, k: 1, a: e > 2 && b > .02 ? .6 : 0 }); });
+  let mist = null; const left = (t) => { mist = st.glass && st.glass[0] && { t, g: Object.assign({}, st.glass[0]) }; };          // 두고 온 주민의 입김은 유리에 남아 내려가는 동안 줄어듦
+  function arrive() { st.move = st.fx = st.pass = null; if (!cur) return; if (cur.kind === "press" || cur.maw) return; st.glass = null; cur = null; }          // 유리에 묻은 것(피 · 손자국)은 문짝과 함께 비켜남
+  /** 창 하나의 가운데 x · 너비 w(문 너비 단위). 화면팀 5가 EV.door.WIN 으로 정함 */
+  const win = () => EV.door.WIN || { x: .328, w: .358 };
+  /** 바깥 벽과 같은 빠르기 V 로 움직이다 tau 초 동안 멈춰 선 거리. x 멈출 때까지 남은(또는 떠난 뒤의) 초 */
+  const glide = (x, V, tau) => (x <= 0 ? 0 : V * (x < tau ? x * x / 2 / tau : x - tau / 2));
   function tick(clock, sign) {
-    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.dim ? DIM : ON, near = o.kind && o.kind !== "pass" ? ss((u - o.d + 1.1) / .45) : ss((q - o.n + .6) / .35);
-    if (st.move) {
-      const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
-      sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
-      const P = {}; if (o.kind === "pass") { const y = [8.5, 3.6, .25], x = [-.95, -.8, -.37], i = o.hop; for (let j = 1; j < o.n; j++) { P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: x[i], y: y[i], step: 0, glow: y[i] < 2 ? .13 : .03 }] }; } }
-      else if (o.kind) { P[0] = { light: mul(ON, 1 - ss(u / .7)) }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
-      P[o.n] = { light: o.kind && o.kind !== "pass" ? mul(end, near) : end }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
+    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.dim ? DIM : ON, W = win();
+    if (!st.move) { if (st.door > .99) { if (o.maw === 1) st.blood = Math.min(3, (st.blood || 0) + 1); st.glass = null; cur = null; } else if (o.maw) EV.maw.tick(o, u); return; }
+    const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
+    sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
+    /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
+    const P = {}; if (o.kind === "pass") { const y = [6.5, 3.6, .25][o.hop]; for (let j = 1; j < o.n; j++) P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: Math.max(-1.1, -W.x * (1.9 + y) / 1.9), y, step: 0, glow: y < 2 ? .13 : .03 }] }; }          // 어느 거리에서나 왼쪽 창 한가운데
+    else if (o.kind) { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
+    P[o.n] = { light: end }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
+    if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
+    if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리에 붙잡고 멈춤 → 손을 댐 → 놓으면 벽과 함께 위로 지나감
+      const V = o.n * (T.TOP + EV.door.GAP * st.move.gap) / (o.d - .925), IN = 1.9, OUT = o.d - 2, dz = glide(u - OUT, V, .4) - glide(IN - u, V, .45), near = ss((u - IN + .45) / .45), k = .78 + .22 * near, w = .8 * k, h = .945 * k, slap = Math.max(0, Math.min(1, (u - 2.2) / .1)), fog = ss((u - IN) / .5) * (1 - ss((u - OUT) / 2.2)), X = W.x + .007;
+      st.glass = []; if (dz < 1.7) st.glass.push({ n: "face", x: X, z: 1.5 - h * .55 + dz, w, h, k: .5 + .32 * near, a: 1 }); if (fog > .02) st.glass.push({ n: "fog", x: X, z: 1.15 - .23 * fog, w: .62 * fog, h: .46 * fog, k: 1, a: .7 });
+      if (slap && dz < 1.7) st.glass.push({ n: "palm", x: X - .085, z: .42 + dz - .7 * (1 - slap) * (1 - slap), w: .38, h: .52, k: .75, a: 1 });
+      if (slap >= 1 && u > OUT) st.glass.unshift({ n: "print", x: X - .085, z: .42, w: .38, h: .52, k: 1, a: 1 });          // 손을 떼면 자국이 남고, 문이 열릴 때 문짝과 함께 비켜남
     }
-    if (o.kind === "press") {
-      const a = ss((u - .8) / 1.1), c = ss((u - 1.9) / .35), k = .72 + .28 * ss((u - .8) / 1.2), gone = near > .25; if (gone && !o.g) o.g = clock;
-      const left = o.g ? Math.max(0, 1 - (clock - o.g) / 2.6) : 0, w = .8 * k, h = .945 * k; if (o.g && !left) { st.glass = null; cur = st.move ? Object.assign(o, { kind: "" }) : null; return; }
-      st.glass = [{ n: "face", x: .335, z: 1.5 - h * .55, w, h, k: .2 + .62 * c, a: gone ? 0 : a }, { n: "fog", x: .335, z: .92, w: .62, h: .46, k: 1, a: c * (gone ? left : 1) * .7 }, { n: gone ? "print" : "palm", x: .25, z: .42, w: .38, h: .52, k: gone ? 1 : .75, a: gone ? left : ss((u - 2.3) / .25) }];
-    }
-    if (o.kind === "mirror" && o.maw) EV.maw.tick(o, u, near); else if (o.kind === "mirror") {
-      const mid = o.d * .5, b = ss((u - .6) / .4) * (1 - near), n = b * ss((mid - u) / .25), x = b * ss((u - mid - .3) / .15), s = 1 + .16 * ss((u - mid) / .9), after = o.mon.who !== o.mon.rig ? o.mon.who : o.mon.rig + "!";
-      const R = (N, X, s, a) => ({ n: "r:" + N, x: X, z: 1.3 - .62 * s + (s - 1) * .1, w: .4032 * s, h: .68 * s, k: .95, a });
-      st.glass = [R(o.mon.rig, -.335, 1.75, n * .72), R(after, -.335, 1.75 * s, x * .85)]; if (o.pal) st.glass.unshift(R(o.pal, .335, 1.45, Math.max(n, x) * .6));
+    if (o.kind === "mirror" && o.maw) EV.maw.tick(o, u); else if (o.kind === "mirror") {          // 비친 얼굴: 바깥이 어두운 만큼 보임. 등이 한 번 꺼졌다 켜지면 바뀌어 있음
+      const mid = o.d * .5, off = u >= mid && u < mid + .16, bad = u >= mid, s = bad ? 1 + .16 * ss((u - mid) / .9) : 1, who = !bad ? o.mon.rig : o.mon.who !== o.mon.rig ? o.mon.who : o.mon.rig + "!";
+      const R = (N, X, s, a) => ({ n: "r:" + N, ref: 1, x: X, z: 1.3 - .62 * s + (s - 1) * .1, w: .4032 * s, h: .68 * s, k: .95, a });
+      st.cab = off ? .3 : 1; st.glass = off ? [] : [R(who, -W.x - .007, 1.75 * s, .8)]; if (o.pal && !off) st.glass.unshift(R(o.pal, W.x + .007, 1.45, .6));
     }
   }
   /* ---------- 문턱에 남는 작은 물건(누를 수 없음). 글자 하나가 점 하나 ---------- */
@@ -106,5 +115,5 @@ EV.fx = (function () {
   const draw = (n, z = 4) => { const [w, h] = SIZE[n]; return mk(w * z, h * z, (g) => ITEM[n].split("|").forEach((r, y) => [...r].forEach((c, x) => { if (PAL[c]) { g.fillStyle = PAL[c]; g.fillRect(x * z, y * z, z, z); } }))); };
   /** 결과 화면에서도 씀: EV.left.item("park") 는 그 주민이 남긴 물건의 캔버스 */
   EV.left = { item: (who, z) => draw(EV.EASY.memo[who][4], z) };
-  return { ITEM: SIZE, PLEAD, plead, marks, label, count, looks, start, stop, arrive, tick, DIM };
+  return { ITEM: SIZE, PLEAD, plead, left, reach, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
 })();
