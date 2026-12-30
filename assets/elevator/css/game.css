@@ -155,3 +155,11 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 #note.is-on { opacity: 1; transform: translate(-50%, -50%); } #note p { margin: 0; } #note p + p { margin-top: calc(var(--dot) * 5); padding-top: calc(var(--dot) * 5); border-top: var(--dot) dashed rgb(58 50 33 / .4); }
 .paper__w { margin: 0 0 calc(var(--dot) * 7); font-size: calc(var(--dot) * 12); line-height: 1.45; color: #8f1a10; word-break: keep-all; }
 .end__n .faces { flex-wrap: wrap; justify-content: center; } @media (orientation: portrait) { .end__n .faces { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; } }
+
+/* 첫 화면(js/front.js): 등이 나가면 제목도 함께 어두워짐. 켜고 끄는 단추는 「설정」 안에 */
+#home h1 { position: relative; } #bleed { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 250 / 96; pointer-events: none; image-rendering: pixelated; }
+#home h1 canvas { filter: brightness(.9); } body.is-out #home h1 canvas { filter: brightness(.3); } body.is-out .hm__p { opacity: .35; }
+#home .hm__p { margin: calc(var(--dot) * 14) 0 calc(var(--dot) * 10); color: #aab3ab; } #home .bt--go { background: #171310; color: #e6dcc0; box-shadow: inset 0 0 0 var(--dot) #7a2018, 0 0 0 var(--dot) #050707; }
+.hm__s { display: flex; gap: calc(var(--dot) * 14); } .hm__s > * { min-height: 44px; padding: 0 8px; display: grid; place-items: center; font-size: calc(var(--dot) * 12); color: #8f978f; } #opts { margin: 0; } #opts[hidden] { display: none; } #home .hm__w { color: #6f756f; }
+@media (orientation: landscape) { #bleed { left: calc(var(--dot) * -5); width: calc(var(--dot) * 250); } #home { background: linear-gradient(to right, rgb(4 5 5 / .9) 20%, rgb(4 5 5 / .4) 42%, rgb(4 5 5 / 0) 60%); } .hm__s { margin-left: -8px; } }
+@media (orientation: portrait) { #home { background: linear-gradient(to top, rgb(4 5 5 / .96) 26%, rgb(4 5 5 / .5) 42%, rgb(4 5 5 / 0) 56%); } }
