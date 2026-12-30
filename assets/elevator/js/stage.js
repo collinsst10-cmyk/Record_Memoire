@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=52";
+  const V = "?v=67";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -141,7 +141,7 @@ EV.stage = (function () {
     cv = canvas; gl = cv.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("webgl");
     setup();
-    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter((n) => EV.vid.has(n) && n !== "park-x").map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
+    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
     await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
@@ -251,7 +251,7 @@ EV.stage = (function () {
     if (y <= -.1 && !f.ceil) { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect(X - .32, -.05, X + .32, .05, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .7 * (1 - (f.clear || 0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     one(box[1], box[3], (f.wake || 1) * (1 - (f.clear || 0)) * dawn(f), 0);
     if (f.palms && M && tex["hand:" + (f.hand || f.rig)]) f.palms.forEach((p, s) => {          // 팔 끝에 이어진 손바닥. 엄지가 안쪽. 유리에 닿아 있으면 문짝이 밀릴 때 같이 밀림(js/touch.js 의 자국과 같은 자리)
-      if (p.hide || !p.w) return; const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), cx = X + p.x, cz = p.z - .012 + p.h / 2, c = Math.cos(p.rot || 0), n = Math.sin(p.rot || 0), sd = cx < 0 ? 0 : 1, hw = DW * KX / 2, P = p.on && st.push ? st.push[sd] * dot / S : 0, G = f.who === "park-x" ? [.4, .46, .46] : p.pale ? [.8, .93, .92] : [1, 1, 1], V = [];
+      if (p.hide || !p.w) return; const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), cx = X + p.x, cz = p.z - .012 + p.h / 2, c = Math.cos(p.rot || 0), n = Math.sin(p.rot || 0), sd = cx < 0 ? 0 : 1, hw = DW * KX / 2, P = p.on && st.push ? st.push[sd] * dot / S : 0, G = p.pale ? [.8, .93, .92] : [1, 1, 1], V = [];
       for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [-.5, .5], [.5, -.5], [.5, .5]]) { const w = a * p.w, h = b * p.h; let x = cx + w * c + h * n, z = cz + h * c - w * n; if (P) { const e = Math.abs(x) / hw; x = (sd ? 1 : -1) * (Math.max(0, P) * .5 + e * (hw + P * 1.6 - Math.max(0, P) * .5)); z = -P + z / TOP * (TOP + 2 * P); } V.push(x, z, s ? a + .5 : .5 - a, .5 - b, q, p.k, .7, 0); }
       const u = pMesh.u, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("hand:" + (f.hand || f.rig));
       gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0] * G[0], L[1] * G[1], L[2] * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
