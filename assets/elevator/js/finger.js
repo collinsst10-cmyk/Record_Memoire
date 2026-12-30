@@ -31,6 +31,8 @@ EV.finger = (function () {
   function arm(t) { on = t ? { t, at: 0, off: 0 } : null; }          // 0 이면 이번에는 안 끼임
   /** 문을 움켜쥔 두 손(game.js 의 버티기). v 0~1 얼마나 뻗었는지, null 이면 놓음 */
   const grip = (v) => { grab = v; };
+  /** 문틀 옆에 먼저 걸리는 손끝(튀어나오기 전의 단서). v 0~1 · s 1 오른쪽 · -1 왼쪽 */
+  let edge = null; const peep = (v, s) => { edge = v ? [v, s] : null; };
   /** 놓치면서 손가락 하나가 떨어짐 */
   function fall(t) { down.push({ t, x: Math.random() < .5 ? -1 : 1, r: Math.random() * 6.3, n: Math.random() * 99, land: 0 }); if (down.length > LIE) down.shift(); }
   function hold(d, t) {
@@ -50,6 +52,7 @@ EV.finger = (function () {
         api.pic(n, -o - 39, Math.round(u * 1), 40, 60, 1, 1);
       }
     }
+    if (edge) { const [v, s] = edge, q = Math.max(1, Math.round(ss(v) * 6)), n = "fg" + q + "0"; if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) - .048 * ((i % 3) - 1), -.2, -.22, [23, 29, 28, 22][i] * q / 6, false, 1)); })); if (s > 0) api.pic(n, api.hw - 40, Math.round(u * 1.25), 40, 60, 1, 1); else api.pic(n, -api.hw + 40, Math.round(u * 1.25), -40, 60, 1, 1); }          // 문틀을 감아쥔 손끝
     if (grab != null) for (const s of [-1, 1]) {                            // 두 짝을 양손으로 벌림. 오른손은 조금 낮게
       const q = Math.round(ss(grab) * 6), f = Math.round(t * 11 + s) % 3, n = "fg" + q + f; if (q < 1) continue;
       if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => { const l = [23, 29, 28, 22][i] * q / 6, w = ((f + i) % 3 - 1) * .12; bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) + w * .4, -.2 - w, -.22 + w, l, false, 1); }); }));
@@ -66,5 +69,5 @@ EV.finger = (function () {
       api.pic(pose(api, r, a, b, L), X - C / 2, Math.round(y) - C / 2, C, C, 1, 1);
     }
   }
-  return { arm, hold, grip, fall, draw, begin() { on = grab = null; down = []; }, on(o) { cb = o; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
+  return { arm, hold, grip, peep, fall, draw, begin() { on = grab = null; down = []; }, on(o) { cb = o; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
 })();
