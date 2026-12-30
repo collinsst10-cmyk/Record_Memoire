@@ -139,3 +139,6 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .memo.is-out { opacity: 0; pointer-events: none; } .memo > div { display: grid; justify-items: center; gap: calc(var(--dot) * 6); animation: memo .5s both; }
 .memo img { width: calc(var(--dot) * 56); image-rendering: pixelated; filter: grayscale(.7) brightness(.8); margin-bottom: calc(var(--dot) * 6); } #over .memo p { margin: 0; color: #d9d3c2; } #over .memo .memo__n { color: #fff3d6; } #over .memo .memo__t { color: #7f8c87; }
 @keyframes memo { from { opacity: 0; } }
+
+#count { transition: opacity .25s; } #count.is-off { opacity: 0; } #count.is-left { color: #c8553a; letter-spacing: 0; }
+@media (orientation: landscape) { #count.is-left { font-size: .62em; } }
