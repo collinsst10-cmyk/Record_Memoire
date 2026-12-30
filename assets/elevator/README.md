@@ -49,3 +49,7 @@ localhost 에서 `EV.debug.floor(번호)` 로 그 층부터 시작.
 - `memorial` 결과 앞에 두고 온 사람(문구 `EASY.memo`) · `gate` 19세 안내(`ev.adult`) · `calm` 깜박임 줄이기 · `bright` 밝기
 - 세로 첫 화면과 1층 로비 그림은 `img/screen/`(front · dawn · morning · fog, 로비 셋은 같은 구도), 그리는 곳은 `js/end.js`. 가로는 코드로 그린 로비를 씀.
 - 목줄 끝의 손과 천장의 이웃은 `js/beast.js`, 함께 걷는 강아지 · 손은 인물의 `pet`.
+
+## 첫 화면(화면팀 7, 2026-12-31)
+- `js/front.js`: 등이 나갔다 들어올 때마다 안에 선 것이 가까워짐. 순서와 길이는 `PLAY`, 자리는 `TALL` · `WIDE`. 「덜 놀라게」면 마지막 얼굴이 없고, 「깜박임 줄이기」면 등이 꺼지지 않고 문턱에 선 모습 하나만 보임
+- 소리 · 놀람 · 깜박임 · 밝기 단추는 `#opts`(「설정」을 누르면 열림). localhost 에서 `EV.front.at(줄, 초)` 로 그 장면부터
