@@ -182,20 +182,20 @@
   const sideDoor = (n, f) => { let [s] = EV.EASY.doors[n]; if (n === "empty" && !S.doors(st.hall).includes(s < 0 ? "L" : "R")) s = -s; const { y, h } = S.side, d = { s, y, h, a: 0, t: clock, f }; st.doors = (st.doors || []).filter((o) => o.y !== y || o.s !== s).concat(d); return d; };
   /** 손잡이가 덜컹 → 1.2초 뒤 문이 열림 → 나와서 이쪽으로 돌아섬 → 걸어옴 */
   async function sideStart(f, n) {
-    const me = g, [, , open, out, walk] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 2.1)), gone = () => g !== me || g.over || g.shut;
-    f.door = d; f.rv = 0; f.hold = true; f.y = d.y + .05; f.x = d.s * (S.WALL + .5 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
-    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .75); if (gone()) return; f.exit = { t: 0, out, walk, d: 0 };
+    const me = g, [, , open, out, walk] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 1.5)), gone = () => g !== me || g.over || g.shut;
+    f.door = d; f.rv = 0; f.hold = true; f.y = d.y + .05; f.x = d.s * (S.WALL + .75 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
+    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .7); if (gone()) return; f.exit = { t: 0, out, walk, d: 0 };
   }
   function exit(f, dt) {
-    const e = f.exit, d = f.door, x0 = d.s * (S.WALL + .5 / S.KX), x1 = d.s * (S.WALL - .85 / S.KX), a = Math.min(1, (e.t += dt) / e.out), q = ss(a); f.x = x0 + (x1 - x0) * q; f.y = d.y + .05 - .17 * q; f.rv = ss(a / .85);
+    const e = f.exit, d = f.door, x0 = d.s * (S.WALL + .75 / S.KX), x1 = d.s * (S.WALL - .85 / S.KX), a = Math.min(1, (e.t += dt) / e.out), q = ss(a); f.x = x0 + (x1 - x0) * q; f.y = d.y + .05 - .17 * q; f.rv = ss(a / .85);
     f.turn = .52 + .48 * ss((e.t - e.out * .62) / .58); f.lean = -d.s * .05 * Math.sin(Math.PI * a); const go = Math.abs(x0 - x1) * S.KX * .75 * q; f.amp = f.still ? 0 : Math.sin(Math.PI * a) * (AMP[f.rig] || 1); f.ph = f.still ? 0 : f.ph + (go - e.d) / (1.25 * Math.max(f.amp, .35)); e.d = go;
     if (!f.still) { const k = Math.floor(f.ph * 2); if (k !== f.n) { f.n = k; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } }
     if (e.t > e.out + .3) { f.exit = f.door = null; f.hold = false; f.turn = 1; f.lean = 0; f.step = f.still ? 0 : null; f.far = 1; f.go = .1; f.pull = 1.5; f.speed = f.y / (e.walk - .15); }
   }
   /** 문틈으로 이쪽을 보다가 쾅 */
   async function peek(rig) {
-    const o = (t) => ss(t / 1.1) * (1 - ss((t - 3.2) / .28)), d = sideDoor("near", (t) => .5 * o(t)); d.f(0); A.side("open", d.y, d.s);
-    const f = { who: rig, rig: rig.replace("-x", ""), h: EV.PEOPLE[rig.replace("-x", "")][1], x: d.s * (S.WALL + .34), y: d.y, door: d, step: 0, ph: 0, turn: .9, room: .55, hold: true, peek: true }; f.at = (t) => { const k = ss((t - 1) / .8) * (1 - ss((t - 2.85) / .3)); f.x = d.s * (S.WALL + .34 - .19 * k); f.tilt = d.s * .28 * k; f.lean = -d.s * .2 * k; }; st.figs.push(f);
+    const o = (t) => ss(t / 1.1) * (1 - ss((t - 3.2) / .28)), slit = .55 * Math.atan(S.WALL * S.KX / (S.side.y + 1.9)), d = sideDoor("near", (t) => slit * o(t)); d.f(0); A.side("open", d.y, d.s);
+    const f = { who: rig, rig: rig.replace("-x", ""), h: EV.PEOPLE[rig.replace("-x", "")][1], x: d.s * S.WALL, y: d.y + d.h + .7, door: d, step: 0, ph: 0, turn: .9, room: .9, rv: .75, hold: true, peek: true }; f.at = (t) => { const k = ss((t - 1) / .8) * (1 - ss((t - 2.85) / .3)); f.x = d.s * (S.WALL + (-.45 + .62 * k) / S.KX); f.tilt = -d.s * .2 * k; f.lean = d.s * .12 * k; }; st.figs.push(f);
     if (!await shutIn(3.48)) { if (!soft) A.side("shut", d.y, d.s); } else return; drop(f); await shutIn(.6);
   }
   /** 문만 열리고 안은 비어 있음 */
