@@ -23,9 +23,9 @@ EV.turn = (function () {
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const p = i / 4, y = (p / c.width | 0) / H, x = (p % c.width - cx) / H, L = .32 * d[i] + .58 * d[i + 1] + .1 * d[i + 2], eye = Math.exp(-(((y - .097) / .022) ** 2) - ((Math.abs(x) - .021) / .017) ** 2), k = (.62 - .4 * Math.min(1, y * 1.3)) * (1 - .95 * eye) * (y < .17 ? .78 - .32 * Math.tanh(x * 60) : 1); d[i] = L * k * .98; d[i + 1] = L * k; d[i + 2] = L * k * .96; }
     g.putImageData(im, 0, 0); return c;
   }
-  const wear = (f, n) => { if (EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = 0; f.rv = 1; };
+  const wear = (f, n) => { if (EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   const dark = (cab) => EV.turn.dark && EV.turn.dark(T.dark, cab);
-  function start(f) { f.turned = 0; f.at = 0; f.base = f.who; f.h0 = f.h; f.cut = null; f.path = f.exit = f.door = null; f.amp = f.run = f.crouch = f.armF = 0; f.far = 1; }
+  function start(f) { f.turned = 0; f.at = 0; f.base = f.who; f.h0 = f.h; f.cut = null; f.path = f.exit = f.door = null; if (f.kind !== "back") f.amp = f.run = f.crouch = 0; f.armF = 0; f.far = 1; }
   /** 때마다 한 번씩: 1 첫 어둠 · 2 어둠 속에서 바뀜 · 3 둘째 어둠 · 4 코앞으로 */
   function step(f, dt, soft) {
     f.turned += dt; const half = T.dark / 2, t = [T.still, T.still + half, T.still + T.dark + T.stand, T.still + T.dark + T.stand + half];
@@ -34,12 +34,15 @@ EV.turn = (function () {
   }
   /** 뒤로 걷다 들킴: 멈춤 → 등을 보인 채 뜀 → 어둠 → 코앞의 얼굴. 다 끝나면 true */
   function flee(f, dt, soft) {
-    f.turned += dt; const t = f.turned - T.seen, W = EV.EASY.wear; if (t < 0) { f.amp = f.run = 0; return false; }
-    if (!f.at) { if (f.y > T.gone) { sprint(f, dt, Math.min(W.run, 2 + t * 12)); return false; } f.at = 1; f.q = 0; dark(1); }
-    f.q += dt; if (f.at === 1) { sprint(f, dt, W.run); f.y = Math.max(f.y, .9); if (f.q >= T.dark / 2) { f.at = 4; wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; f.amp = f.run = 0; f.glow = .95; EV.turn.sound && EV.turn.sound("near", f); } return false; }
+    f.turned += dt; const W = EV.EASY.wear;
+    f.rv = Math.min(1, Math.max(f.rv || 0, f.turned * 3)); if (!f.at) {                                    // 뛰는 몸짓은 캐릭터팀 3 의 EV.gait.charge
+      if (!f.dash) f.dash = EV.gait.charge(f, { freeze: T.seen, time: (f.y - T.gone + .5) / W.run, to: T.gone - .5, look: null });
+      const p = f.dash(f.turned); for (const k of ["y", "ph", "amp", "run", "crouch", "pitch", "yaw", "lean", "tilt", "neck", "style"]) f[k] = p[k]; const n = Math.floor(f.ph * 2); if (p.state === "rush" && n !== f.n) { f.n = n; EV.turn.foot && EV.turn.foot(f); }
+      if (f.y > T.gone && !p.done) return false; f.at = 1; f.q = 0; dark(1); return false;
+    }
+    f.q += dt; if (f.at === 1) { const p = f.dash(f.turned); f.y = p.y; f.ph = p.ph; if (f.q >= T.dark / 2) { f.at = 4; wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; f.amp = f.run = 0; f.glow = .95; EV.turn.sound && EV.turn.sound("near", f); } return false; }
     f.amp = f.run = 0; return f.q >= T.dark + T.near * .7;
   }
-  function sprint(f, dt, v) { f.y -= v * dt; f.run = Math.min(1, (f.run || 0) + dt * 7); f.amp = 1; f.fast = 1; f.ph += v * dt / 1.9; f.style = { face: -1, sway: 1.2, arms: .45 }; f.lean = 0; const n = Math.floor(f.ph * 2); if (n !== f.n) { f.n = n; EV.turn.foot && EV.turn.foot(f); } }
   /** CLOSE 를 눌러 들킨 순간의 정적. 멈춰 있으면 true(game.js 가 달려들기를 미룸) */
   function caughtOut(f, dt) { if (f.kind !== "back" || f.turned != null || f.y < 1.2) return false; f.fz = (f.fz || 0) + dt; f.amp = f.run = 0; return f.fz < .3; }
   /** game.js step() 의 맨 앞에서. 변하는 동안이면 true(다른 움직임을 멈춤). 다 변하면 문턱을 넘게 하고 넘김 */
@@ -49,7 +52,7 @@ EV.turn = (function () {
   }
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
   function rush(f, dt) {
-    if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { f.style = { face: -1, sway: 1.2, arms: .45 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } wear(f, 2); f.glow = 1; f.at = 9;
+    if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { const d = f.ph - (f.pp == null ? f.ph : f.pp); f.ph -= 2 * d; f.pp = f.ph; f.pitch = .3 * (f.run || 0); f.style = { face: -1, dir: -1, sway: 1.5, arms: .28, head: .4 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } wear(f, 2); f.glow = 1; f.at = 9;
   }
   return { ready, run, rush, caughtOut, T };
 })();
