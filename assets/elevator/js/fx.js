@@ -104,6 +104,10 @@ EV.fx = (function () {
     tangerine: ".....G....|...kGGk...|.kkOOOOkk.|kOOyOOOOok|kOyOOOOook|kOOOOOOook|kOOOOOoook|.koooooook|..kkkkkkk.",
     receipt: "..kkkkkkkk..|.kWWWWWWWk..|.kWgggggWk..|.kWWWWWWWk..|..kwwwwwwk..|..kWggggWWk.|..kWWWWWWWk.|..kWgggWrWk.|..kWWWWWWWk.|..kWkWkWkWk.|...k.k.k.k..",
     ball: "...kkkk...|.kkrrrrkk.|.krrppprrk|krrrpwprrk|krrrrpprrk|kwwrrrrwwk|krwwwwwwrk|.krrrrrrk.|.kkrrrrkk.|...kkkk...",
+    band: "...kkkk....|..krpprk...|.krk..krk..|.kpk..kpk..|.krk..krk..|..krpprk...|...kkkk....",
+    score: ".kkkkkkkkkkk.|.kWWWWWWWWWk.|.kWgggggggWk.|.kWWWkWWkWWk.|.kWgkkgkkgWk.|.kWWkWWkWWWk.|.kWgggggggWk.|.kWWWWWWkWWk.|.kWgkggkkgWk.|.kwwkkwwwwwk.|.kkkkkkkkkkk.",
+    badge: "....kkk....|....kgk....|kkkkkkkkkk.|kWWWWWWWWk.|kWccWdddWk.|kWccWWWWWk.|kWccWddWWk.|kwwwwwwwwk.|kkkkkkkkkk.",
+    key: "..kkkk.......|.kyyyyk......|kyykkyykkkkkk|kyk..kyyyyyyk|kyykkyykkykyk|.kyyyyk..k.k.|..kkkk.......",
     torch: "...........kk.|kkkkkkkkkkkgk.|kgDgDgDDDkggyk|kDDDDDDrDDDgyy|kDdDdDdDDkDgyk|kddddddddkdDk.|kkkkkkkkkkkkk.",
   };
   /** 점 크기를 그대로 두고 두 배로 키움(scale2x) */
