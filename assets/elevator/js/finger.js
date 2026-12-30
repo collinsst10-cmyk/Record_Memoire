@@ -30,8 +30,8 @@ EV.finger = (function () {
   const GRABS = {
     noface: { tone: "#a3aeb2", gray: 0.6, hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
     grin: { tone: "#a89f92", gray: 0.45, hands: [{ s: -1, z: 1.2, way: "clench" }, { s: 1, z: 1.24, way: "clench" }] },                                                            // 두 손으로 벌림
-    dup: { tone: "#b09c8c", gray: 0.3, hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
-    smile: { tone: "#a8967f", gray: 0.3, hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
+    dup: { tone: "#8a8580", gray: 0.75, hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
+    smile: { tone: "#7f7c77", gray: 0.8, hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
     back: { tone: "#a09484", gray: 0.4, hands: [{ s: -1, z: 1.02, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }, { s: 1, z: .94, d: .75, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }] },   // 등을 돌린 채 더듬음
     big: { tone: "#8a8784", gray: 0.7, hands: [{ s: -1, z: 1.78, way: "each", size: .36, sq: [1.25, 1] }, { s: 1, z: 1.62, d: .35, way: "each", size: .36, sq: [1.25, 1] }] },        // 훨씬 높은 데에 훨씬 큰 손
     ceil: { tone: "#8f9894", gray: 0.7, hands: [{ s: -1, z: 1.9, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }, { s: 1, z: 1.96, d: .4, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }] },   // 문 위쪽에서 거꾸로
