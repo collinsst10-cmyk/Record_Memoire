@@ -19,7 +19,7 @@ EV.fx = (function () {
 
   const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
   async function looks() {
-    const names = [...Object.keys(EV.EASY.people), "park-x", "granny-b"], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
+    const names = [...Object.keys(EV.EASY.people), ...EV.EASY.looks], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
     /* 유리에 댄 얼굴 없는 회사원(캐릭터팀 1). 어깨 아래는 서 있는 그림의 몸을 같은 크기로 이어 붙임 */
     const GP = await img("glass-park"), GH = await img("glass-palm");
@@ -78,7 +78,7 @@ EV.fx = (function () {
   }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
-    if (!EV.EASY.people[f.rig] || f.kind === "back") { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
+    if (!EV.EASY.people[f.rig] || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }
   /** 문을 벌리는 두 팔: 아래팔이 문 가장자리(가운데에서 o m)의 손가락까지 이어짐. 손가락은 js/finger.js 가 문 위에 그림 */
@@ -126,6 +126,10 @@ EV.fx = (function () {
     tangerine: ".....G....|...kGGk...|.kkOOOOkk.|kOOyOOOOok|kOyOOOOook|kOOOOOOook|kOOOOOoook|.koooooook|..kkkkkkk.",
     receipt: "..kkkkkkkk..|.kWWWWWWWk..|.kWgggggWk..|.kWWWWWWWk..|..kwwwwwwk..|..kWggggWWk.|..kWWWWWWWk.|..kWgggWrWk.|..kWWWWWWWk.|..kWkWkWkWk.|...k.k.k.k..",
     ball: "...kkkk...|.kkrrrrkk.|.krrppprrk|krrrpwprrk|krrrrpprrk|kwwrrrrwwk|krwwwwwwrk|.krrrrrrk.|.kkrrrrkk.|...kkkk...",
+    band: "...kkkk....|..krpprk...|.krk..krk..|.kpk..kpk..|.krk..krk..|..krpprk...|...kkkk....",
+    score: ".kkkkkkkkkkk.|.kWWWWWWWWWk.|.kWgggggggWk.|.kWWWkWWkWWk.|.kWgkkgkkgWk.|.kWWkWWkWWWk.|.kWgggggggWk.|.kWWWWWWkWWk.|.kWgkggkkgWk.|.kwwkkwwwwwk.|.kkkkkkkkkkk.",
+    badge: "....kkk....|....kgk....|kkkkkkkkkk.|kWWWWWWWWk.|kWccWdddWk.|kWccWWWWWk.|kWccWddWWk.|kwwwwwwwwk.|kkkkkkkkkk.",
+    key: "..kkkk.......|.kyyyyk......|kyykkyykkkkkk|kyk..kyyyyyyk|kyykkyykkykyk|.kyyyyk..k.k.|..kkkk.......",
     torch: "...........kk.|kkkkkkkkkkkgk.|kgDgDgDDDkggyk|kDDDDDDrDDDgyy|kDdDdDdDDkDgyk|kddddddddkdDk.|kkkkkkkkkkkkk.",
   };
   /** 점 크기를 그대로 두고 두 배로 키움(scale2x) */

@@ -11,7 +11,7 @@
 | `js/rig.js` · `img/` · `audio/` | 아래 코드가 만든 결과 — 직접 고치지 말 것 |
 
 ## 지금 상태(2026-12-31)
-도트 화면 + 「쉬움 테스트판」(`data.js` 의 `EASY`)만 화면에서 시작됨. 예전 30층 이야기 · 끝없는 밤은 코드만 남아 있고 그림을 불러오지 않음(새 기획이 정해지면 지움).
+도트 화면 + 「보통」(첫 난이도 = 옛 어려움, 코드 이름은 그대로 `data.js` 의 `EASY`)만 화면에서 시작됨. 예전 30층 이야기 · 끝없는 밤은 코드만 남아 있고 그림을 불러오지 않음(새 기획이 정해지면 지움).
 - `js/cab.js`: 콜린스 그림 `img/closed.webp` 한 장을 잘라 문 · 틀 · 버튼판 · CLOSE 로 다시 놓음. 폰 가로는 복도 65%. 그림을 바꾸면 자리표 `A` 만 맞춤
 - `js/stage.js`: 모두 그린 뒤 세로 270점 도트로 줄임. 글자 크기는 CSS `--dot` 의 12배
 - 글꼴 `font/`: Galmuri11 · 송명(둘 다 OFL). 임시 괴물 그림 `who/park-x` · `who/granny-b`
@@ -29,7 +29,9 @@
 - 어둠(기획팀 3): `tense.gloom` 만큼 복도 등을 줄이고(`murk` · `lightAt`), 얼굴은 승강기 불빛이 닿는 3.5m 안에서 드러남(stage.js `NEAR` · `lit`). 복도 끝에서는 다가온 만큼 짙어지고(`dawn`) 처음부터 같은 빠르기로 걸음. 실루엣 층은 닿기 전부터 서 있음(`early`). 태우고 문을 안 닫으면 등이 하나씩 꺼짐(`dying`)
 - 잿빛(기획팀 3): `st.grey` 1이면 복도 그림의 색을 빼고 중간 밝기를 누름(stage.js `GREY`). 목표는 복도 평균 밝기 32~37(0~255), 채도 0.11. CLOSE를 누르면 괴물이 한 손을 뻗고(fx.js `claw`), 문을 잡으면 두 팔이 문 가장자리까지 이어지며(`pry`) `f.loom` 만큼 크게 보임
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
-- 첫 판은 `EASY.floors` 순서, 두 번째 판부터 `game.js` 의 `mixed()` 가 섞음. 근무 수칙 문구는 `EASY.rules`
+- 보통: 25층에서 16번 멈춤, 주민 10 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
+- 근무 수칙은 시작할 때 두 줄, 나머지는 내려가는 동안 쪽지(`#note`)로. 문구 `EASY.rules`, 첫 판의 때 `EASY.notes`, 본 줄은 `ev.notes`
+- 괴물: `easyMonster`(그림) · `EASY.tell`(이름 · 수칙). 고개 꺾임 `snap`, 등을 보이고 서 있기 `turnStart`, 가까이서 그림 바꾸기 `swap`
 
 ## 다시 만들기
 - 복도 · 엘리베이터: `EV_FONT=한글글꼴.ttf python scripts/elevator/scene.py 폴더 hall|ruin|cab|doors 표본수 px/m`(Blender 의 bpy) → `python scripts/elevator/pack.py 폴더`
@@ -43,7 +45,7 @@
 - 소리: Freesound 의 CC0 1.0 녹음(2026-12-30 각 쪽에서 확인) — 588718 collierhs_colinlib · 434571 gamedog74 · 828119 Mihacappy · 841263 tonijsstrods · 864808 kkenny101 · 777053 kentspublicdomain · 193812 geoneo0 · 705784 Marvin_Chiriguaya · 366168 Unaxete · 879263 Qvantor · 636880 MathewHenry · 540213 Za-Games · 592449 Baconation · 496836 hinchinbrook · 878048 AyaDrevis · 264995 sethlind · 365412 RutgerMuller · 22440 Lunardrive
 
 ## 확인용
-localhost 에서 `EV.debug.floor(번호)` 로 그 층부터 시작.
+localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 
 ## 2026-12-31 밤에 더한 것
 - 복도 그림은 `h번호t-0~5`(세로) · `h번호w-0~5`(가로, 1 · 8번만). 옆문 자리 · 쓸 수 없는 쪽(`no`) · 안개(`mist`) · 짐(`box`)은 `stage.js` 의 `HALLS`. 그래픽 메모리에는 지금 층과 다음 층만 올림(`hang`)
