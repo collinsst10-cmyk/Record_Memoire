@@ -96,7 +96,7 @@
   async function pound(f) {
     const me = g, kind = f && f.kind, slam = (n, away) => (A.slam ? A.slam(n, away, kind) : A.play("bang", { vol: (soft ? .35 : .55 + n * .2) * (1 - away), rate: .8 })); await wait(.7); let was = 0; const y0 = f ? f.y : 0;
     for (const [n, t, k, x] of [[0, 0, .6, -1], [1, .8, .75, 1], [2, 1.5, 1, 0]]) {
-      await wait(t - was); was = t; if (g !== me || g.over) return; EV.door.hit(clock, k, { x, dim: n === 2, soft }); if (kind === "slide") wait(.2).then(() => EV.door.hit(clock, k * .4, { x, soft })); slam(n, 0);
+      await wait(t - was); was = t; if (g !== me || g.over) return; EV.door.hit(clock, k, { x, dim: n === 2, soft }); if (kind === "slide" || n === 2) wait(.17).then(() => EV.door.hit(clock, k * .4, { x, soft })); slam(n, 0);
       if (!soft && navigator.vibrate) navigator.vibrate(n === 2 ? 60 : 35); if (f) { f.y = Math.max(.12, y0 - .2 * k); wait(.13).then(() => { f.y = y0; }); }
     }
     await wait(.5); wait(1.1).then(() => { if (g === me && !g.over) { EV.door.hit(clock, .22, { soft }); slam(1, .5); } });
