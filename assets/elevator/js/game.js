@@ -7,6 +7,7 @@
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const HUMANS = Object.keys(EV.PEOPLE), BLANK = ["nurse", "grandpa", "jieun", "uncle", "coat", "minjae"];
   const SHOE = { park: "shoe", doyun: "snk", hood: "snk", granny: "slip", guard: "boot" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
+  const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   let g = null, soft = localStorage.getItem("ev.soft") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
 
@@ -30,7 +31,7 @@
   async function dark(s) { A.play("zap", { vol: .8 }); blink = 1; await wait(s); blink = 0; }
 
   /* ---------- 등장인물 ---------- */
-  function person(who, o = {}) { return Object.assign({ who, rig: who, h: EV.PEOPLE[who] ? EV.PEOPLE[who][1] : { grin: 1.84, back: 1.62, gaunt: 1.93, wet: 1.74 }[who], x: rnd(-.42, .42), y: 11.4, ph: rnd(0, 6), human: true, speed: g.speed * .78, tx: rnd(-.16, .16) }, o); }
+  function person(who, o = {}) { return Object.assign({ who, rig: who, h: EV.PEOPLE[who] ? EV.PEOPLE[who][1] : { grin: 1.84, back: 1.62, gaunt: 1.93, wet: 1.74 }[who], x: rnd(-.42, .42), y: 11.4, ph: rnd(0, 1), human: true, speed: g.speed * .78, tx: rnd(-.16, .16) }, o); }
   function free(n = 1) { const a = HUMANS.filter((h) => !g.used.includes(h)); for (let i = a.length; i--;) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
   function human() { const [h] = free(); if (!h) return null; g.used.push(h); return person(h); }
   /** 주민 모습을 한 괴물은 두고 온 주민이 먼저 */
@@ -50,14 +51,18 @@
   }
   function step(f, dt) {
     if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return;
-    if (f.stop && f.y <= f.stop + .03) {                                 // 뛰어온 뒤: 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
-      f.halt = (f.halt || 0) + dt; f.step = Math.max(0, 1 - f.halt * 7); if (f.halt < EV.EASY.halt) return; f.stop = 0; f.step = 1; f.go = .1;
-    }
     if (f.go < 1) f.go = Math.min(1, f.go + dt * 4);
-    const v = (f.stop ? Math.min(1, Math.max(.1, (f.y - f.stop) / .7)) : f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : 1.7), was = f.y; f.y -= v * dt; f.ph += v * dt * 4.1 / Math.sqrt(f.h / 1.7);
+    const was = f.y, full = f.step == null ? AMP[f.rig] || 1 : f.step;
+    if (f.path) {                                                         // 뛰어와서 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
+      const p = f.path(f.pt = (f.pt || 0) + dt); f.y = p.y; for (const k of ["ph", "amp", "run", "fast", "crouch", "armF", "breath"]) f[k] = p[k]; f.look = p.state; if (p.done) { f.path = null; f.far = 1; f.amp = f.run = f.crouch = f.armF = 0; }
+    } else {
+      let v = (f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : 1.7); f.fast = Math.max(0, Math.min(1, (v - 1.2) / .6)); f.run = 0;
+      f.amp = full * Math.max(.35, f.go || 1); if (full) v *= 1 - .1 * Math.cos(Math.PI * 4 * (f.ph - .1));          // 디딜 때 조금 느리고 밀 때 조금 빠름
+      f.y -= v * dt; f.ph += v * dt / (WALK.stride(0, f.fast) * Math.max(f.amp, .35));
+    }
     if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
-    const n = Math.floor(f.ph / Math.PI); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (g.easy) { if (f.y > 0) A.step(f.y, { run: f.far === 0, x: f.x, shoe: SHOE[f.rig] }); else if ((f.in = (f.in || 0) + 1) < 3) A.board(); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
+    const n = Math.floor(f.ph * 2); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (g.easy) { if (f.y > 0) A.step(f.y, { run: f.run > .5, x: f.x, shoe: SHOE[f.rig] }); else if ((f.in = (f.in || 0) + 1) < 3) A.board(); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
     if (was > SILL && f.y <= SILL) {
       if (st.door < .4 || (g.easy && g.shut)) { f.y = SILL + .1; f.x *= .6; return blocked(f); }
       if (f.human) board(f); else return g.easy ? taken(f) : caught(f.kind);
@@ -65,7 +70,7 @@
     if (f.y <= 0 && f.human) { f.side = f.side || (f.x >= 0 ? 1 : -1); f.x += f.side * dt * 1.5; f.fade = Math.min(1, Math.max(0, -f.y - .35) / .8); f.clear = f.fade; if (f.y < -1.25) drop(f); }
   }
   const drop = (f) => { st.figs = st.figs.filter((x) => x !== f); };
-  function blocked(f) { f.on = false; if (!f.done) { f.done = "out"; if (!g.easy && !f.human && f.y < 3.2) { A.play("bang", { vol: 1 }); jolt(1.1); g.close++; setTimeout(() => A.play("bang", { vol: .7, rate: .9 }), 380); } } }     // 문 창밖에 그대로 서 있다가 내려가면 위로 사라짐
+  function blocked(f) { f.on = false; f.amp = 0; f.run = f.crouch = f.armF = 0; f.path = null; if (!f.done) { f.done = "out"; if (!g.easy && !f.human && f.y < 3.2) { A.play("bang", { vol: 1 }); jolt(1.1); g.close++; setTimeout(() => A.play("bang", { vol: .7, rate: .9 }), 380); } } }     // 문 창밖에 그대로 서 있다가 내려가면 위로 사라짐
   function board(f) {
     f.done = "in"; g.aboard.push(f.rig); if (!g.easy) A.play("ding", { vol: .35, rate: 1.3 }); count(); g.easy ? say(...EV.EASY.people[f.rig]) : say(EV.PEOPLE[f.rig][0], EV.PEOPLE[f.rig][2]);
   }
@@ -82,7 +87,7 @@
     if (!g || g.shut || !doorTo || paused || g.over) return;
     g.shut = true; st.closing = true; doorTo = 0; if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(14);
   }
-  const jolt = (v) => { st.shake = Math.max(st.shake, soft ? v * .4 : v); };
+  const jolt = (v) => { st.shake = Math.max(st.shake, soft ? (g && g.easy ? 0 : v * .4) : v); };
 
   /* ---------- 층마다의 장면 ---------- */
   const ACT = {
@@ -140,17 +145,19 @@
   function taken(f) { g.miss++; if (g.miss >= EV.EASY.miss) return caught(f.kind); f.done = "bad";
     if (g.mirOk) { f.mir = true; f.human = true; g.mir = { who: f.who, rig: f.rig, kind: f.kind }; g.mirrored = true; }          // 조용히 탐 → 내려가는 동안 유리에서 드러남
     else { count(); f.on = false; } }
-  const tell = (k) => { const t = EV.EASY.tell[k]; say(`${t[0]}을 태웠어요 · ${g.miss} / ${EV.EASY.miss}`.replace("할머니을", "할머니를"), t[1]); };
+  const tell = (k) => { const t = EV.EASY.tell[k]; say(`${t[0]}을 태웠어요 · ${g.miss} / ${EV.EASY.miss}`.replace("할머니을", "할머니를"), ruleOf(k)); };
+  const ruleOf = (k) => { const n = EV.EASY.tell[k][1]; return `${n}. ${EV.EASY.rules[n - 1]}`; };
+  const rulesHtml = (btn) => `<div class="paper"><p class="paper__k">월하맨션 관리실</p><h2>야간 근무 수칙</h2><ol>${EV.EASY.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><div class="paper__b">${btn}</div></div>`;
   function easyMonster(k) {
     const m = { human: false, kind: k, step: null }, d = g.aboard.length ? pick(g.aboard) : null;
-    if (k === "dup" && d) return person(d, m); if (k === "back") return person("granny", Object.assign(m, { who: "granny-b" })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
-    return person("park", Object.assign(m, { who: "park-x", kind: "noface" }));
+    if (k === "dup" && d) return person(d, m); if (k === "back") return person("granny", Object.assign(m, { who: "granny-b", style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
+    return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
   }
   /** 캄캄한 복도 끝에 윤곽만 서 있다가 걸어오거나(sil) 뛰어옴(run) */
   async function darkStart(f, how) {
-    const me = g; f.sil = f.hold = true; f.step = 0;
-    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.step = 1; if (how !== "run") return;
-    if (soft) { f.far = 1; f.speed = f.y / (EV.EASY.run + EV.EASY.halt); } else { f.far = 0; f.speed = f.y / EV.EASY.run; f.stop = EV.EASY.stop; }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
+    const me = g; f.sil = f.hold = true; f.amp = 0;
+    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; if (how !== "run") return;
+    if (soft) { f.far = 1; f.speed = f.y / (EV.EASY.run + EV.EASY.halt); } else { f.path = WALK.path({ mode: "run", from: f.y, stop: EV.EASY.stop, to: 0, time: EV.EASY.run, hold: EV.EASY.halt, speed: 1.9 }); }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
   }
   const DARK = (x) => /:(sil|run)$/.test(x), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /* 옆문(화면팀 4 의 시간표). 시민과 괴물이 같은 문 · 같은 시간으로 나옴. 문은 st.doors, 각도는 d.f(지난 초) */
@@ -160,14 +167,14 @@
   /** 손잡이가 덜컹 → 1.2초 뒤 문이 열림 → 나와서 이쪽으로 돌아섬 → 걸어옴 */
   async function sideStart(f, n) {
     const me = g, [, , open, out, walk] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 1.62)), gone = () => g !== me || g.over || g.shut;
-    f.door = d; f.hold = true; f.y = d.y + .05; f.x = d.s * (1.2 + .5 / S.KX); f.still = f.step === 0; A.side("handle", d.y, d.s);
-    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .75); if (gone()) return; f.exit = { t: 0, out, walk, ph: 0 };
+    f.door = d; f.hold = true; f.y = d.y + .05; f.x = d.s * (1.2 + .5 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
+    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .75); if (gone()) return; f.exit = { t: 0, out, walk, d: 0 };
   }
   function exit(f, dt) {
     const e = f.exit, d = f.door, x0 = d.s * (1.2 + .5 / S.KX), x1 = d.s * (1.2 - .85 / S.KX), a = Math.min(1, (e.t += dt) / e.out), q = ss(a); f.x = x0 + (x1 - x0) * q; f.y = d.y + .05 - .17 * q;
-    f.turn = .52 + .48 * ss((e.t - e.out * .62) / .58); f.lean = -d.s * .05 * Math.sin(Math.PI * a); f.ph = f.still ? 0 : Math.abs(x0 - x1) * S.KX * .75 * q * 4.1; f.step = f.still ? 0 : Math.sin(Math.PI * a);
-    if (!f.still) { const k = Math.floor(f.ph / Math.PI); if (k !== f.n) { f.n = k; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } }
-    if (e.t > e.out + .3) { f.exit = f.door = null; f.hold = false; f.turn = 1; f.lean = 0; f.step = f.still ? 0 : 1; f.far = 1; f.go = .1; f.pull = 1.5; f.speed = f.y / (e.walk - .15); }
+    f.turn = .52 + .48 * ss((e.t - e.out * .62) / .58); f.lean = -d.s * .05 * Math.sin(Math.PI * a); const go = Math.abs(x0 - x1) * S.KX * .75 * q; f.amp = f.still ? 0 : Math.sin(Math.PI * a) * (AMP[f.rig] || 1); f.ph = f.still ? 0 : f.ph + (go - e.d) / (1.25 * Math.max(f.amp, .35)); e.d = go;
+    if (!f.still) { const k = Math.floor(f.ph * 2); if (k !== f.n) { f.n = k; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } }
+    if (e.t > e.out + .3) { f.exit = f.door = null; f.hold = false; f.turn = 1; f.lean = 0; f.step = f.still ? 0 : null; f.far = 1; f.go = .1; f.pull = 1.5; f.speed = f.y / (e.walk - .15); }
   }
   /** 문틈으로 이쪽을 보다가 쾅 */
   async function peek(rig) {
@@ -177,16 +184,17 @@
   }
   /** 문만 열리고 안은 비어 있음 */
   async function empty() { const d = sideDoor("empty", (t) => swing(t, 1.6, 1.5)); A.side("open", d.y, d.s); await shutIn(1.9); }
+  const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
   async function easyFloor(acts) {
-    g.over = false; off = 0; g.bad = (Math.random() * 5) | 0; st.figs = []; look({}); g.last = g.i === EV.EASY.floors.length - 1; g.dim = acts.some(DARK); off = g.dim ? 3 : 0; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return;
+    g.over = false; off = 0; g.bad = -1; st.figs = []; look({}); g.last = g.i === EV.EASY.floors.length - 1; g.dim = acts.some(DARK); off = g.dim ? 3 : 0; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return;
     const gone = [];
     for (let i = 0; i < acts.length; i++) {
       const [k, a, how] = acts[i].split(":"); if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (k === "E") { A.empty(); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
-      await shutIn(i && !/^[PD]/.test(acts[i - 1]) ? .7 : i ? .2 : rnd(...EV.EASY.late)); if (g.shut) { i--; continue; }
+      await shutIn(i && !/^[PD]/.test(acts[i - 1]) ? .7 : i ? .2 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1])); if (g.shut) { i--; continue; }
       if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; }
       const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (EV.EASY.doors[how]) sideStart(f, how); else if (how) darkStart(f, how); const was = await come(f); if (g.over) return;
-      if (k === "H" && !was) gone.push(a);
+      if (k === "H" && !was) gone.push(a); if (k === "M" && !was && f.done !== "bad") learn(a);
       if (f.done === "bad" && !f.mir) {
         closeDoor(); A.bad(g.miss, false, soft, f.kind); jolt(1); blink = 1; st.cab = .06; drop(f); await wait(1.3); blink = 0; st.cab = 1;
         tell(f.kind); await wait(3.2);
@@ -196,17 +204,39 @@
     await until(() => st.door <= 0 || g.over); if (g.over) return; st.figs.filter((f) => f.y > 0).forEach((f) => blocked(f)); gone.forEach((h) => g.left.push(h));
     if (gone.length) { say("", `문밖에서 ${EV.EASY.people[gone[0]][0]} 목소리가 들려요`); A.knock(); await wait(1.2); }
   }
-  async function easy() {
-    const me = g, E = EV.EASY; let list = E.floors.map((f) => f.slice(1)), prev = E.from;
-    if (+localStorage.getItem("ev.easyRuns")) {                             // 두 번째 판부터 섞음. 첫 층은 시민, 방금 태운 사람은 마지막
-      const last = list.pop(), mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]); list = mix(list);
-      const i = list.findIndex((a) => !a.some((x) => /^[ME]/.test(x)) && !a.some(DARK)); list.unshift(...list.splice(i, 1)); const e = list.findIndex((a) => a[0] === "E:"); if (e === list.length - 1) list.splice(3, 0, ...list.splice(e, 1)); list.push(last);
+  const mixUp = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
+  /** 두 번째 판부터의 층(기획: plan/연구반영.md 3 · 12번, 근무수칙.md). 조건에 맞는 순서가 나올 때까지 다시 뽑음 */
+  function mixed() {
+    const PAIR = { noface: "park", back: "granny", slide: "guard" };
+    for (let t = 0; t < 4000; t++) {
+      const H = mixUp(Object.keys(EV.EASY.people)), M = mixUp(Object.keys(EV.EASY.tell)), F = Array.from({ length: 9 }, () => []), e = 3 + ((Math.random() * 3) | 0), end = Math.random() < .6;
+      F[e] = ["E:"]; const p = H.map((h) => ["H", h]).concat(M.map((m) => ["M", m])); let L;                                 // 마지막: 뛰어오는 괴물 60% · 걸어오는 시민 40%
+      if (end) { const i = p.findIndex((x) => x[1] === "noface" || x[1] === "dup"); L = p.splice(i, 1)[0]; } else L = p.shift(); F[8] = [L.concat(end ? "run" : "sil")];
+      let k; if (Math.random() < .7) k = p.findIndex((x) => x[0] === "H"); else k = p.findIndex((x) => x[0] === "M"); F[7] = [p.splice(k, 1)[0]];
+      const q = mixUp(p), idx = [0, 1, 2, 3, 4, 5, 6].filter((i) => i !== e); idx.forEach((i) => { F[i] = [q.pop()]; });
+      const two = idx.filter((i) => F[i][0][0] !== q[0][0]); if (!two.length) continue; const d = pick(two); F[d] = [F[d][0], q[0]].sort((a) => (a[0] === "H" ? -1 : 1)); if (PAIR[F[d][1][1]] === F[d][0][1]) continue;
+      /* 실루엣 한 층 더: 걸어오는 시민이나 얼굴 없음 · 방금 태운 사람. 시민과 괴물 반반쯤 */
+      const dk = pick(idx.filter((i) => i && i !== d && (F[i][0][0] === "H" || /noface|dup/.test(F[i][0][1])))); if (dk == null) continue; F[dk][0].push("sil");
+      const seq = F.flat().filter((x) => Array.isArray(x)); if (seq.findIndex((x) => x[1] === "dup") <= seq.findIndex((x) => x[0] === "H")) continue;
+      let same = 1, alt = 1, ms = 1, ma = 1; for (let i = 1; i < seq.length; i++) { if (seq[i][0] === seq[i - 1][0]) { same++; alt = 1; } else { alt++; same = 1; } ms = Math.max(ms, same); ma = Math.max(ma, alt); } if (ms > 3 || ma > 5) continue;
+      let hard = 0, mh = 0; F.forEach((f) => { hard = f.some((x) => x[0] === "M" || x[2]) ? hard + 1 : 0; mh = Math.max(mh, hard); }); if (mh > 2) continue;
+      /* 옆문: 시민 둘 · 괴물 둘, 먼 문 · 가까운 문 고르게. 문틈과 문만 열림은 서로 다른 층 */
+      const ok = (c) => mixUp(F.flatMap((f) => f.filter((x) => Array.isArray(x) && x[0] === c && !x[2] && x[1] !== "back"))).slice(0, 2), sh = ok("H"), sm = ok("M"); if (sh.length < 2 || sm.length < 2) continue;
+      const w = pick([["far", "near"], ["near", "far"]]); [...sh, ...sm].forEach((x, i) => x.push(w[i % 2])); if (F[d][0][2] && F[d][0][2] === F[d][1][2]) continue;
+      const free = mixUp(F.map((f, i) => i).filter((i) => i !== e && i < 8 && i !== dk && !F[i].some((x) => x[2]))); if (free.length < 2) continue; F[free[0]].unshift("P:park-x"); F[free[1]].unshift("D:");
+      return F.map((f) => f.map((x) => (Array.isArray(x) ? x.join(":") : x)));
     }
+    return EV.EASY.floors.map((f) => f.slice(1));
+  }
+  async function easy() {
+    const me = g, E = EV.EASY; let list = E.floors.map((f) => f.slice(1)); let prev = E.from;
+    let halls = E.halls.slice(); const first = !+localStorage.getItem("ev.easyRuns"); if (!first) { list = mixed(); do halls = mixUp(E.halls.slice(0, 8)); while (Math.abs(halls.indexOf(3) - halls.indexOf(5)) === 1); halls.push(19); }
+    if (first && !g.i) { await sheet(rulesHtml(`<button class="bt" data-ok>확인했어요</button>`)); if (g !== me) return; }
     localStorage.setItem("ev.easyRuns", (+localStorage.getItem("ev.easyRuns") || 0) + 1); g.speed = 4.5 / E.near / .78; g.far = (E.start - 4.5) / (E.time - E.near) / (4.5 / E.near);
     /* 창문 연출은 한 판에 한 번(pass 와 press 를 번갈아). 빈 층의 앞뒤와 첫 이동은 피함 */
-    const E0 = (i) => (list[i] || []).includes("E:"), ok = (i) => i > 1 && !E0(i) && !E0(i - 1); let win = +localStorage.getItem("ev.easyRuns") % 2 && ok(3) && ok(6) ? "pass" : "press", at = pick([3, 6, 8, 9].filter(ok)), hop = 0, was = false, hard = false;
+    const E0 = (i) => (list[i] || []).includes("E:"), ok = (i) => i > 1 && !E0(i) && !E0(i - 1); let win = ok(3) && ok(6) && (soft || +localStorage.getItem("ev.easyRuns") % 2) ? "pass" : soft ? "" : "press", at = pick([3, 6, 8, 9].filter(ok)), hop = 0, was = false, hard = false;
     const go = async (i, to) => {
-      if (prev === to) { g.dim = false; await wait(1.1); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
+      if (i < 9) A.corridor(halls[i]); if (prev === to) { g.dim = false; await wait(1.1); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
       const n = EV.fx.count(prev, to), mon = g.mir, kind = mon ? "mirror" : !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : ""; if (kind === "press") win = ""; was = !!kind; g.mir = null;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       await easyRide({ from: prev, n, d: kind === "pass" ? 4 : kind ? 5.4 : 1.7 + n * .45 + (hard ? 1 : 0), kind, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, dim: (list[i] || []).some(DARK) }); if (g !== me) return;
@@ -224,10 +254,12 @@
     st.figs = []; st.doors = []; st.shoes = o.shoes; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
   }
   function easyEnd(kind) {
-    /* 결말 네 갈래(기획: elevator/result/결말.md). 장면 그림은 다음 단계 */
+        A.bgm(false); /* 결말 네 갈래(기획: elevator/result/결말.md). 장면은 end.js */
     const ids = Object.keys(EV.EASY.people), n = g.aboard.length, t = kind && EV.EASY.tell[kind], m = g.left.length;
-    const [k, h] = t ? ["승강기 정지", `${t[0]} — ${t[1]}`.replace(" — ", ". ")] : n === ids.length ? ["모두 집으로", "한 명도 두고 오지 않았다."] : m * 2 > ids.length ? ["다시 온 사람들", "문 앞에 누가 서 있다. 두고 온 사람들이다."] : ["1층 도착", "문밖에 아직 누가 서 있다."];
-    panel(`<h1>${k}</h1><p>${esc(h)}</p><p class="ov__n"><b>${n}</b> / ${ids.length}명 태움${m ? ` · 두고 온 사람 ${m}명` : ""}</p><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=1" alt=""><figcaption>${esc(EV.EASY.people[h][0])}</figcaption></figure>`).join("")}</div><button class="bt bt--go" data-go="easy">다시 타기</button><button class="bt bt--t" data-go="home">처음으로</button>`);
+    const [k, h, sc] = t ? ["승강기 정지", `${st.num}층에서 멈췄다. 1층에 닿지 못했다.`, "stop"] : n === ids.length ? ["모두 집으로", "한 명도 두고 오지 않았다.", "good"] : m * 2 > ids.length ? ["다시 온 사람들", "두고 온 얼굴들이 문 앞에 서 있다.", "bad"] : ["1층 도착", "새벽 5시, 주민들이 아파트 밖으로 걸어 나갔다.", "good"];
+    panel(`<canvas id="scene" aria-hidden="true"></canvas><div class="end"><h1>${k}</h1><p>${esc(h)}${t ? `<br><small>${esc(ruleOf(kind))}</small>` : ""}</p><div class="end__n"><span>태운 주민 <b>${n}명</b></span><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=1" alt="${esc(EV.EASY.people[h][0])}"></figure>`).join("")}</div><span>두고 온 주민 <b class="${m ? "hot" : ""}">${m}명</b></span></div><div class="end__b"><button class="bt bt--t" data-go="home">처음으로</button><button class="bt bt--go" data-go="easy">다시 타기</button><button class="bt bt--t" data-rules>근무 수칙</button></div></div>`);
+    $("[data-rules]").onclick = () => { const p = paused; sheet(rulesHtml(`<button class="bt" data-ok>닫기</button>`)).then(() => { paused = p; }); };
+    EV.end.draw($("#scene"), sc, g.aboard.slice(), g.left.slice());
   }
 
   /* ---------- 내려가는 동안 ---------- */
@@ -282,7 +314,7 @@
   function begin(endlessMode, from, easyMode) {
     A.unlock(); cancel(); paused = false; const k = from && g && g.keep ? JSON.parse(g.keep) : null; const i = from ? g.i : 0;
     g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {});
-    st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.shoes = false; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); easyMode ? easy() : endlessMode ? endless() : run(i);
+    st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.shoes = false; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
   }
   function panel(html) { const o = $("#over"); o.innerHTML = html; o.hidden = false; mode("over"); }
   function lose(kind) {
@@ -298,13 +330,13 @@
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
   function home() {
-    cancel(); g = null; paused = false; blink = 0; off = 0; st.hall = "hall"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.shoes = false; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
+    cancel(); A.bgm(false); g = null; paused = false; blink = 0; off = 0; st.hall = "hall"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.shoes = false; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", .4, 2);
   }
   function pauseMenu() {
     if (!g || g.over || document.body.dataset.mode !== "play" || !$("#modal").hidden) return; A.pause(true);
     const m = $("#modal"); paused = true; m.hidden = false; const n = g.easy ? 1 : Math.max(1, EV.RULES.filter((r, i) => i < seen).length);
-    m.innerHTML = `<div class="paper"><h2>잠시 멈춤</h2><ol>${EV.RULES.slice(0, n).map((r) => `<li>${esc(r[1])}</li>`).join("")}</ol><button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button></div>`;
+    if (g.easy) m.innerHTML = rulesHtml(`<button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button>`); else m.innerHTML = `<div class="paper"><h2>잠시 멈춤</h2><ol>${EV.RULES.slice(0, n).map((r) => `<li>${esc(r[1])}</li>`).join("")}</ol><button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button></div>`;
     m.querySelector("[data-ok]").onclick = () => { m.hidden = true; paused = false; A.pause(false); }; m.querySelector("[data-quit]").onclick = () => { A.pause(false); home(); };
   }
 
@@ -334,7 +366,7 @@
   $("#pause").onclick = pauseMenu;
   const snd = () => { $("#snd").setAttribute("aria-pressed", String(!A.muted)); $("#snd").textContent = A.muted ? "소리 끔" : "소리 켬"; };
   $("#snd").onclick = () => { A.unlock(); A.mute(!A.muted); snd(); };
-  const sf = () => { $("#soft").setAttribute("aria-pressed", String(soft)); $("#soft").textContent = soft ? "놀람 줄이기 켬" : "놀람 줄이기 끔"; };
+  const sf = () => { $("#soft").setAttribute("aria-pressed", String(soft)); $("#soft").textContent = soft ? "덜 놀라게 켬" : "덜 놀라게 끔"; };
   $("#soft").onclick = () => { soft = !soft; localStorage.setItem("ev.soft", soft ? "1" : "0"); sf(); };
   document.addEventListener("pointerdown", () => A.unlock(), { once: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (g && !g.over && $("#modal").hidden) pauseMenu(); A.pause(true); } else if (!paused) A.pause(false); });
@@ -344,5 +376,5 @@
   S.init($("#cv"), [...Object.keys(EV.EASY.people), "park-x", "granny-b", "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
     .then(() => EV.fx.looks()).then(() => { $("#load").remove(); home(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i }; begin(false, true, true); }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, close: closeDoor, lose, win, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i }; begin(false, true, true); }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, close: closeDoor, end: easyEnd, lose, win, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();

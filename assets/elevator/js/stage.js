@@ -60,12 +60,16 @@ EV.stage = (function () {
     void main(){if(k.w>.5){gl_FragColor=vec4(k.rgb*mix(1.,.25,u.x),k.w>1.5?k.w-2.:1.);if(k.w>1.5)gl_FragColor.rgb*=gl_FragColor.a;return;}
     float d=1.9/(1.9+q.y);P=vec2(q.x*d/geo.x+.5,geo.z-(q.z-1.5)*d/geo.y);
     vec3 c=(s(a0)*l[0]+s(a1)*l[1]+s(a2)*l[2]+s(a3)*l[3]+s(a4)*l[4])*tint+s(a5)*l[5];c*=.92*k.rgb;c=c/(1.+c*.3);gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`;
-  let pSide, pBlob, pDot, fbo, fboTex;
+  // 조각으로 나눈 사람(js/body.js). 자리는 이미 계산돼 오고 여기서는 원근 · 비침만
+  const VS_MESH = `attribute vec4 p;attribute vec4 q;uniform vec4 r;uniform vec4 zz;varying vec2 u;varying vec2 wp;varying float g;varying float sh;
+    void main(){u=vec2(p.z,1.-p.w);wp=vec2(p.x,p.y*zz.x+zz.y);g=q.z;sh=q.y;gl_Position=vec4(mix(r.xy,r.zw,vec2(p.x*q.x,(wp.y-1.5)*q.x+1.5)),0.,1.);}`;
+  const FS_MESH = FS_FIG.replace("varying float g;", "varying float g;varying float sh;").replace("q*=k.rgb*top;", "q*=k.rgb*top*sh*sh;");
+  let pMesh, vbo, pSide, pBlob, pDot, fbo, fboTex;
 
   function prog(v, f) {
     const p = gl.createProgram();
     for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); }
-    gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p);
+    gl.bindAttribLocation(p, 0, "p"); gl.bindAttribLocation(p, 1, "q"); gl.linkProgram(p);
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name.replace("[0]", ""); u[a] = gl.getUniformLocation(p, a); }
     return { p, u };
@@ -88,14 +92,14 @@ EV.stage = (function () {
     if (!gl) throw new Error("webgl");
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`])); let done = 0;
-    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); onStep && onStep(++done / all.length); }));
+    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); onStep && onStep(++done / all.length); }));
     art = await load("img/closed.webp" + V);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
     size(); addEventListener("resize", size);
   }
   function setup() {
-    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pBlob = prog(VS, FS_BLOB); pSide = prog(VS_SIDE, FS_SIDE); pDot = prog(VS, FS_DOT); fbo = gl.createFramebuffer(); fboTex = null;
+    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pMesh = prog(VS_MESH, FS_MESH); vbo = gl.createBuffer(); pBlob = prog(VS, FS_BLOB); pSide = prog(VS_SIDE, FS_SIDE); pDot = prog(VS, FS_DOT); fbo = gl.createFramebuffer(); fboTex = null;
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const g = [], nx = 20, ny = 48;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = i / nx, b = j / ny, c = (i + 1) / nx, d = (j + 1) / ny; g.push(a, b, c, b, a, d, a, d, c, b, c, d); }
@@ -136,7 +140,14 @@ EV.stage = (function () {
     if (!tex["w:" + f.who]) return;
     const L = lit(f.y).map((v) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * (f.sil ? Math.min(1, Math.max(0, (5.5 - f.y) / 1.6)) : 1));
     const X = f.x * KX, box = f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, 0, X + w / 2, h];
+    const M = !f.ceil && EV.body.has(f.who) && EV.body.mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
+    if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
     const one = (z0, z1, a, cut) => {
+      if (M) {
+        const u = pMesh.u, D = f.door, r0 = rect(0, 0, 1, 1); gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("b:" + f.who);
+        gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, (z1 - z0) / h, z0, 0, 0); gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, f.gray || 0, 0, 0);
+        gl.uniform4f(u.gap, 1.2 * KX, D ? D.y - .49 : 0, D ? D.y + .49 : 0, D ? 1 : 0); gl.uniform4f(u.gap2, D ? D.s : 1, f.y, 1.5 + .57 * kyOf(), f.room == null ? .03 : f.room); gl.drawArrays(gl.TRIANGLES, 0, M.n); gl.disableVertexAttribArray(1); return;
+      }
       use(pFig, grid); bind("w:" + f.who); const u = pFig.u;
       gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, rect(box[0], z0, box[2], z1, k));
       gl.uniform4f(u.rig, r.c || .5, r.neck || .86, r.w, f.turn == null ? 1 : f.turn); gl.uniform4f(u.box, box[0], z0, box[2], z1);
