@@ -7,15 +7,16 @@
 window.EV = window.EV || {};
 EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
+  const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
   const V = "?v=1";
-  let gl, cv, S = 100, CX = 0, CY = 0, W = 0, H = 0, PR = 1, pHall, pTex, pFig, grid, quad, tex = {}, near = true;
+  let gl, cv, S = 100, CX = 0, CY = 0, W = 0, H = 0, PR = 1, KX = 1, wide = false, TOP = 2.6, art, lay, dot = 1, pHall, pTex, pFig, grid, quad, tex = {}, near = true;
   const st = { light: [1, 1, 1, 1, 1, 1], tint: [1, 1, 1], hall: "hall", cab: 1, door: 0, shake: 0, sx: 0, sy: 0, figs: [], dim: 0, t: 0 };
 
   const VS = "attribute vec2 p;uniform vec4 r;varying vec2 u;void main(){u=p;gl_Position=vec4(mix(r.xy,r.zw,p),0.,1.);}";
   // 복도: 등 그림은 제곱근으로 저장돼 있어 제곱해서 더함
-  const FS_HALL = `precision mediump float;varying vec2 u;uniform sampler2D a0,a1,a2,a3,a4,a5;uniform float l[6];uniform vec3 tint;uniform vec2 px;
-    vec3 q(sampler2D s){vec3 c=texture2D(s,u).rgb;return c*c;}
+  const FS_HALL = `precision mediump float;varying vec2 u;uniform sampler2D a0,a1,a2,a3,a4,a5;uniform float l[6];uniform vec3 tint;uniform vec2 vv;
+    vec3 q(sampler2D s){vec3 c=texture2D(s,vec2(u.x,mix(vv.x,vv.y,u.y))).rgb;return c*c;}
     void main(){vec3 c=(q(a0)*l[0]+q(a1)*l[1]+q(a2)*l[2]+q(a3)*l[3]+q(a4)*l[4])*tint+q(a5)*l[5];
     c*=.92;c=c/(1.+c*.3);gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`;
   const FS_TEX = "precision mediump float;varying vec2 u;uniform sampler2D a0;uniform vec4 uv;uniform vec4 k;void main(){vec4 c=texture2D(a0,mix(uv.xy,uv.zw,u));gl_FragColor=vec4(c.rgb*k.rgb*c.a,c.a)*k.a;}";
@@ -40,7 +41,12 @@ EV.stage = (function () {
     q*=k.rgb*top;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x));
     gl_FragColor=vec4(pow(q,vec3(.4545))*a,a);}`;
   const FS_BLOB = "precision mediump float;varying vec2 u;uniform vec4 k;void main(){vec2 d=(u-.5)*2.;float a=smoothstep(1.,.1,length(d))*k.a;gl_FragColor=vec4(k.rgb*a,a);}";
-  let pBlob;
+  // 도트: 크게 그린 그림을 점마다 평균 내고 색 단계를 줄임(4x4 점무늬)
+  const FS_DOT = `precision highp float;varying vec2 u;uniform sampler2D a0;uniform vec2 n;
+    float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
+    void main(){vec2 c=floor(u*n);vec3 q=vec3(0.);for(int j=0;j<3;j++)for(int i=0;i<3;i++)q+=texture2D(a0,(c+(vec2(float(i),float(j))+.5)/3.)/n).rgb;q/=9.;
+    float d=b2(c*.5)*.25+b2(c);q=floor(q*30.+d*.8+.1)/30.;gl_FragColor=vec4(q,1.);}`;
+  let pBlob, pDot, fbo, fboTex;
 
   function prog(v, f) {
     const p = gl.createProgram();
@@ -52,13 +58,13 @@ EV.stage = (function () {
   }
   const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(src)); i.src = src; });
   function up(name, img) {
-    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    if (tex[name]) gl.deleteTexture(tex[name]); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     tex[name] = t;
   }
   const need = [];
-  for (let i = 0; i < 6; i++) need.push(["hall" + i, `img/hall/hall${i}.webp`], ["ruin" + i, `img/hall/ruin${i}.webp`]);
+  for (let i = 0; i < 6; i++) need.push(["hall" + i, `img/hall/hall${i}.webp`]);     // 폐허 복도(ruin)는 새 복도 그림으로 바뀔 예정이라 지금은 안 불러옴
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   async function init(canvas, who, onStep) {
@@ -67,12 +73,13 @@ EV.stage = (function () {
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`])); let done = 0; const imgs = [];
     await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); onStep && onStep(++done / all.length); }));
+    art = await load("img/closed.webp" + V);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
-    cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
+    cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
     size(); addEventListener("resize", size);
   }
   function setup() {
-    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pBlob = prog(VS, FS_BLOB);
+    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pBlob = prog(VS, FS_BLOB); pDot = prog(VS, FS_DOT); fbo = gl.createFramebuffer(); fboTex = null;
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const g = [], nx = 20, ny = 48;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = i / nx, b = j / ny, c = (i + 1) / nx, d = (j + 1) / ny; g.push(a, b, c, b, a, d, a, d, c, b, c, d); }
@@ -82,13 +89,19 @@ EV.stage = (function () {
   /** 문이 화면에 꼭 차게: 세로는 폭에, 가로는 높이에 맞춤. 아래는 단추 자리(--pad) */
   function size() {
     W = cv.clientWidth; H = cv.clientHeight; PR = Math.min(2, devicePixelRatio || 1);
-    cv.width = Math.round(W * PR); cv.height = Math.round(H * PR); gl.viewport(0, 0, cv.width, cv.height);
-    const wide = W > H, safe = getComputedStyle(document.body), top = parseFloat(safe.paddingTop) || 0, pad = wide ? 0 : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 130) + (parseFloat(safe.paddingBottom) || 0);
-    if (wide) { S = H / (H < 520 ? 2.36 : 2.66); CY = H - S * (H < 520 ? .1 : .12); }
-    else { S = Math.min(W / 1.44, (H - pad - top) / 2.62); CY = H - pad - Math.max(0, (H - pad - top - S * 2.62) * .5); }
-    CX = W / 2; near = S * PR > 420;
+    const n = Math.max(1, Math.round(Math.min(W, H) * PR / ROWS));          // 점 하나 = 기기 화소 n 개(정수라 고르게 보임)
+    cv.width = Math.round(W * PR / n); cv.height = Math.round(H * PR / n);
+    if (fboTex) gl.deleteTexture(fboTex); fboTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, fboTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width * SS, cv.height * SS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    wide = W > H; const safe = getComputedStyle(document.body), top = parseFloat(safe.paddingTop) || 0, pad = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 130) + (parseFloat(safe.paddingBottom) || 0);
+    /* 가로: 복도는 문 너비에 맞춰 가로로만 늘림(KX). TOP 은 화면 위 끝의 높이(m) — 낮출수록 사람이 크게 보임 */
+    let L; if (wide) { L = EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height); up("wbtn", L.btn); up("shoes", EV.cab.shoes()); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = H / TOP; CY = H; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; }
+    else { S = Math.min(W / 1.44, (H - pad - top) / 2.62); CY = H - pad - Math.max(0, (H - pad - top - S * 2.62) * .5); CX = W / 2; KX = 1; }
+    near = S * PR > 420;
     const b = document.documentElement.style, z = (v) => CY - v * S;
-    b.setProperty("--sign-x", CX + "px"); b.setProperty("--sign-y", Math.max(top + 24, z(DH + .265)) + "px"); b.setProperty("--sign-s", Math.max(.55, S / 270)); b.setProperty("--door-l", CX - DW / 2 * S + "px"); b.setProperty("--door-w", DW * S + "px"); b.setProperty("--floor-y", z(0) + "px");
+    b.setProperty("--sign-x", (wide ? L.sign[0] : CX) + "px"); b.setProperty("--sign-y", (wide ? L.sign[1] : Math.max(top + 24, z(DH + .265))) + "px"); b.setProperty("--sign-s", wide ? L.sign[2] : S / 270);
+    b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--u", H / 720 + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
   }
   // 문 평면의 사각형(m) → 화면
   const rect = (x0, z0, x1, z1, k = 1) => { const c = (x, z) => [((CX + (x * k + st.sx) * S) / W) * 2 - 1, 1 - ((CY - ((z - EH) * k + EH + st.sy) * S) / H) * 2]; const a = c(x0, z0), b = c(x1, z1); return [a[0], a[1], b[0], b[1]]; };
@@ -105,8 +118,8 @@ EV.stage = (function () {
   function fig(f) {
     const r = EV.RIG[f.rig || f.who], y = Math.max(-1.62, f.y), k = E / (E + y), h = f.h, w = h * r.w;
     if (!tex["w:" + f.who]) return;
-    const L = lit(f.y).map((v) => v * (f.glow || 1.05) * (1 - (f.fade || 0)));
-    const box = f.ceil ? [f.x - w / 2, 2.52, f.x + w / 2, 2.52 - h] : [f.x - w / 2, 0, f.x + w / 2, h];
+    const L = lit(f.y).map((v) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * (f.sil ? Math.min(1, Math.max(0, (5.5 - f.y) / 1.6)) : 1));
+    const X = f.x * KX, box = f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, 0, X + w / 2, h];
     const one = (z0, z1, a, cut) => {
       use(pFig, grid); bind("w:" + f.who); const u = pFig.u;
       gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, rect(box[0], z0, box[2], z1, k));
@@ -117,27 +130,46 @@ EV.stage = (function () {
     };
     if (!f.ceil && !f.ghost && f.y > -.1) {
       one(-.01, -h * .96, .3, .62);                                                      // 바닥에 비침
-      const q = rect(f.x - .34, -.06, f.x + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     one(box[1], box[3], 1 - (f.clear || 0), 0);
   }
   function pic(name, x0, z0, x1, z1, u0, u1, k) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, 1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
+  /** 벽을 따라 놓인 신발. 모두 승강기 쪽을 봄 */
+  function pairs() {
+    use(pTex, quad); bind("shoes"); gl.uniform1i(pTex.u.a0, 0);
+    for (let i = 11; i >= 0; i--) for (const s of [-1, 1]) { const y = .5 + i * .85 + (s > 0 ? .3 : 0), k = E / (E + y), x = s * .74 * KX + ((i * 7) % 3 - 1) * .05, L = lit(y).map((v) => Math.min(1.1, Math.sqrt(v * 1.6))), c = (i * 5 + (s > 0 ? 2 : 0)) % 4; gl.uniform4fv(pTex.u.r, rect(x - .17, 0, x + .17, .17, k)); gl.uniform4f(pTex.u.uv, c / 4, 1, c / 4 + .25, 0); gl.uniform4f(pTex.u.k, L[0], L[1], L[2], 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
+  /** 화면 px 자리에 그림 */
+  const at = (n, x, y, w, h, k) => pic(n, (x - CX) / S, (CY - y - h) / S, (x + w - CX) / S, (CY - y) / S, 0, 1, k);
+  /** 층 표시창 숫자 */
+  function sign(n) { if (n != null) st.num = n; if (!lay || st.num == null) return; const p = Math.max(2, Math.floor(74 * lay.sign[2] / dot / 11)), c = EV.cab.digits(st.num, p); up("num", c); lay.num = { w: c.width * dot, h: c.height * dot }; }
+  function hall() {
+    use(pHall, quad); for (let i = 0; i < 6; i++) { bind(st.hall + i, i); gl.uniform1i(pHall.u["a" + i], i); }
+    gl.uniform1fv(pHall.u.l, st.light); gl.uniform3fv(pHall.u.tint, st.tint); const x = (DW / 2 + M) * KX, e = (DH + M - EH) / (DH + 2 * M);
+    for (const [z0, z1, v0, v1] of [[wide ? TOP + .05 : DH + M, EH, 0, e], [EH, -M, e, 1]]) { gl.uniform4fv(pHall.u.r, rect(-x, z0, x, z1)); gl.uniform2f(pHall.u.vv, v0, v1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
   function draw(t) {
     st.t = t; const s = st.shake; st.sx = s ? Math.sin(t * 61) * .012 * s + Math.sin(t * 37) * .01 * s : Math.sin(t * .7) * .0018; st.sy = s ? Math.sin(t * 53) * .014 * s : Math.sin(t * 1.1) * .0022;
-    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    const open = st.door > .004;
-    if (open) {
-      use(pHall, quad); for (let i = 0; i < 6; i++) { bind(st.hall + i, i); gl.uniform1i(pHall.u["a" + i], i); }
-      gl.uniform4fv(pHall.u.r, rect(-DW / 2 - M, DH + M, DW / 2 + M, -M)); gl.uniform1fv(pHall.u.l, st.light); gl.uniform3fv(pHall.u.tint, st.tint); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      st.figs.filter((f) => f.y > 0).sort((a, b) => b.y - a.y).forEach(fig);
+    if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    const open = st.door > .004, m = st.move, sy = st.sy, far = () => st.figs.filter((f) => f.y > 0).sort((a, b) => b.y - a.y).forEach(fig);
+    if (m) {                                                              // 내려가는 동안: 창으로 층이 위로 지나감
+      const p = Math.min(1, Math.max(0, (t - m.t) / m.d)), q = p * p * (3 - 2 * p) * m.n, G = TOP + .5, i = Math.floor(q);
+      for (const j of [i, i + 1]) { st.sy = sy + (q - j) * G; hall(); if (j === m.n ? m.shoes : !j && st.shoes) pairs(); if (!j) far(); } st.sy = sy;
+    } else if (open || wide) { hall(); if (st.shoes) pairs(); far(); }
+    const zt = wide ? TOP : DH, hw = DW * KX / 2, o = st.door * hw, c = st.cab * (wide ? 1 : 1.25), d = wide ? "wdoor" : "door";
+    if (st.door < .996) { pic(d, -hw - o, 0, -o, zt, 0, .5, c); pic(d, o, 0, hw + o, zt, .5, 1, c); }
+    if (wide) {
+      pic("wcab", -CX / S, 0, (W - CX) / S, TOP, 0, 1, c); const [x, y, w, h] = lay.close; at("wbtn", x - w / 2, y - h / 2 + (st.btn === 2 ? dot * 2 : 0), w, h, c * (st.btn === 2 ? .75 : st.btn ? 1.04 : .5));
+      const n = lay.num; if (n) at("num", Math.round((lay.sign[0] - n.w / 2) / dot) * dot, Math.round((lay.sign[1] - n.h / 2) / dot) * dot, n.w, n.h, 1);
     }
-    const o = st.door * DW / 2, c = st.cab * 1.25;
-    if (st.door < .996) { pic("door", -DW / 2 - o, 0, -o, DH, 0, .5, c); pic("door", o, 0, DW / 2 + o, DH, .5, 1, c); }
-    if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c);
-    pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c);
+    else { if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c); pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c); }
     if (open) st.figs.filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(fig);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(pDot, quad); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { init, draw, st, size, LY };
+  return { init, draw, st, size, sign, LY };
 })();

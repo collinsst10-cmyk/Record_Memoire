@@ -10,6 +10,12 @@
 | `js/sound.js` | 소리 |
 | `js/rig.js` · `img/` · `audio/` | 아래 코드가 만든 결과 — 직접 고치지 말 것 |
 
+## 지금 상태(2026-12-31)
+도트 화면 + 「쉬움 테스트판」(`data.js` 의 `EASY`)만 화면에서 시작됨. 예전 30층 이야기 · 끝없는 밤은 코드만 남아 있고 그림을 불러오지 않음(새 기획이 정해지면 지움).
+- `js/cab.js`: 콜린스 그림 `img/closed.webp` 한 장을 잘라 문 · 틀 · 버튼판 · CLOSE 로 다시 놓음. 폰 가로는 복도 65%. 그림을 바꾸면 자리표 `A` 만 맞춤
+- `js/stage.js`: 모두 그린 뒤 세로 270점 도트로 줄임. 글자 크기는 CSS `--dot` 의 12배
+- 글꼴 `font/`: Galmuri11 · 송명(둘 다 OFL). 임시 괴물 그림 `who/park-x` · `who/granny-b`
+
 ## 다시 만들기
 - 복도 · 엘리베이터: `EV_FONT=한글글꼴.ttf python scripts/elevator/scene.py 폴더 hall|ruin|cab|doors 표본수 px/m`(Blender 의 bpy) → `python scripts/elevator/pack.py 폴더`
 - 사람: 오려 낸 PNG 폴더 → `python3 scripts/elevator/people.py 폴더 괴성그림` (원본은 프로젝트 폴더 `elevator/source/`)
