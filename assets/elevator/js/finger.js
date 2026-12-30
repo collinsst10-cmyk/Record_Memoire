@@ -15,7 +15,7 @@ EV.finger = (function () {
   /** 떨어진 손가락 한 자세. 문을 잡은 손 그림의 손가락 하나를 떼어 두 마디로 굽힘. 잘린 끝은 마른 피와 뼈 */
   function pose(api, rot, a, b, L) {
     const q = Math.round(rot * 14), i = Math.round((a + b) * 6), n = `fd${L}_${q}_${i}`; if (cache[n] && api.has(n)) return n; cache[n] = 1;
-    api.tex(n, make(C * 2, C * 2, (p, g) => { if (!IMG.gap) return; const [I] = ink("gap", "#a7a392"), y = .537 * I.height, h = .228 * I.height, W = L * 2 * 1.05, H = W * h / I.width, m = .52; g.imageSmoothingQuality = "high"; g.translate(C, C); g.rotate(q / 14 + Math.PI); g.translate(W * .02, 0);
+    api.tex(n, make(C * 2, C * 2, (p, g) => { if (!IMG.gap) return; const [I] = ink("gap", "#8f8c80"), y = .537 * I.height, h = .228 * I.height, W = L * 2 * 1.05, H = W * h / I.width, m = .52; g.imageSmoothingQuality = "high"; g.translate(C, C); g.rotate(q / 14 + Math.PI); g.translate(W * .02, 0);
       const cap = (x) => { for (const [r, c] of [[.4, "#2c0607"], [.31, "#5a0f0e"], [.15, "#a99b80"], [.07, "#4a1a14"]]) { g.fillStyle = c; g.beginPath(); g.ellipse(x, 0, H * r * .5, H * r, 0, 0, 7); g.fill(); } };
       g.drawImage(I, I.width * m, y, I.width * (.97 - m), h, 0, -H / 2, W * (.97 - m), H); cap(W * (.94 - m)); g.rotate(-i / 6 * .5); g.drawImage(I, 0, y, I.width * (m + .05), h, -W * m, -H / 2, W * (m + .05), H); })); return n;
   }
@@ -24,22 +24,22 @@ EV.finger = (function () {
   let edge = null; const peep = (v, s) => { edge = v ? [v, s] : null; };
   /* ---------- 문을 열려는 손(화면팀 11, 콜린스 2026-12-31 「엘베 열려는 손도 다양하게 해봐」) ----------
      PICS 손 그림: edge 그림에서 문 가장자리가 오는 곳(가로 비율). 그 왼쪽은 문짝 앞면에 걸친 손가락, 오른쪽은 틈 너머의 손목 · 소매 · rows 손가락 네 개가 나뉘는 세로 자리. 새 그림이 오면 여기 한 줄과 GRABS 의 pic 만 바꿈
-     GRABS 괴물(kind)마다: tone 살빛(곱함) · free 그 사람의 팔이 아님(목줄 끝의 손) · hands [{s -1 왼쪽 문짝 1 오른쪽, z 높이 m, d 나오는 때(초), way, size 손의 세로 m, sq [길이, 굵기], rot}]
+     GRABS 괴물(kind)마다: tone 살빛(곱함. 그 괴물의 몸 색과 어둡기에 맞춤) · gray 핏기를 뺀 정도 0~1 · free 그 사람의 팔이 아님(목줄 끝의 손) · hands [{s -1 왼쪽 문짝 1 오른쪽, z 높이 m, d 나오는 때(초), way, size 손의 세로 m, sq [길이, 굵기], rot}]
        way  each 손가락이 하나씩 걸침 · clench 한 번에 움켜쥠 · grope 더듬다가 잡음 · seep 틈으로 천천히 스며 나옴 */
   const PICS = { gap: { src: "who/gap-hand", edge: 1, rows: [0, .25, .537, .765, 1] } };
   const GRABS = {
-    noface: { tone: "#dbe4e6", hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
-    grin: { tone: "#ece2d2", hands: [{ s: -1, z: 1.2, way: "clench" }, { s: 1, z: 1.24, way: "clench" }] },                                                            // 두 손으로 벌림
-    dup: { tone: "#f4dcca", hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
-    smile: { tone: "#ecd8c0", hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
-    back: { tone: "#e0d0bc", hands: [{ s: -1, z: 1.02, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }, { s: 1, z: .94, d: .75, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }] },   // 등을 돌린 채 더듬음
-    big: { tone: "#cfcac2", hands: [{ s: -1, z: 1.78, way: "each", size: .36, sq: [1.25, 1] }, { s: 1, z: 1.62, d: .35, way: "each", size: .36, sq: [1.25, 1] }] },        // 훨씬 높은 데에 훨씬 큰 손
-    ceil: { tone: "#d0d8d2", hands: [{ s: -1, z: 1.9, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }, { s: 1, z: 1.96, d: .4, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }] },   // 문 위쪽에서 거꾸로
-    hand: { free: true, tone: "#d2c6ba", hands: [{ s: -1, z: .2, way: "grope", size: .25, sq: [1.5, .85], rot: .25 }] },                                                               // 문턱 바로 위
-    low: { tone: "#c2c8c2", hands: [{ s: 1, z: .16, way: "clench", size: .26, sq: [1.4, 1], rot: .3 }, { s: -1, z: .3, d: .25, way: "clench", size: .26, sq: [1.4, 1], rot: .2 }] },
-    wire: { tone: "#c0b4a6", hands: [{ s: -1, z: 1.2, way: "clench", size: .36, sq: [1, 1.25] }] },
-    press: { tone: "#dde2de", hands: [{ s: -1, z: 1.45, way: "seep", size: .2, sq: [2.1, .5] }, { s: 1, z: 1.1, d: .3, way: "seep", size: .2, sq: [2.1, .5] }] },
-    horde: { tone: "#d2cab4", hands: [[-1, 1.5, 0, .2], [1, 1.28, .1, .25], [-1, 1.12, .17, .24], [1, .86, .3, .19], [-1, .72, .36, .23], [1, 1.62, .48, .2]].map(([s, z, d, size], i) => ({ s, z, d, size, way: i % 3 ? "clench" : "grope", rot: (i % 3 - 1) * .16 })) },
+    noface: { tone: "#a3aeb2", gray: 0.6, hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
+    grin: { tone: "#a89f92", gray: 0.45, hands: [{ s: -1, z: 1.2, way: "clench" }, { s: 1, z: 1.24, way: "clench" }] },                                                            // 두 손으로 벌림
+    dup: { tone: "#8a8580", gray: 0.75, hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
+    smile: { tone: "#7f7c77", gray: 0.8, hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
+    back: { tone: "#a09484", gray: 0.4, hands: [{ s: -1, z: 1.02, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }, { s: 1, z: .94, d: .75, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }] },   // 등을 돌린 채 더듬음
+    big: { tone: "#8a8784", gray: 0.7, hands: [{ s: -1, z: 1.78, way: "each", size: .36, sq: [1.25, 1] }, { s: 1, z: 1.62, d: .35, way: "each", size: .36, sq: [1.25, 1] }] },        // 훨씬 높은 데에 훨씬 큰 손
+    ceil: { tone: "#8f9894", gray: 0.7, hands: [{ s: -1, z: 1.9, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }, { s: 1, z: 1.96, d: .4, way: "each", size: .25, sq: [1.6, .8], rot: -1.05 }] },   // 문 위쪽에서 거꾸로
+    hand: { free: true, tone: "#aaa69f", gray: .75, hands: [{ s: -1, z: .2, way: "grope", size: .25, sq: [1.5, .85], rot: .25 }] },                                                               // 문턱 바로 위
+    low: { tone: "#858b88", gray: 0.7, hands: [{ s: 1, z: .16, way: "clench", size: .26, sq: [1.4, 1], rot: .3 }, { s: -1, z: .3, d: .25, way: "clench", size: .26, sq: [1.4, 1], rot: .2 }] },
+    wire: { tone: "#5e605f", gray: 0.95, hands: [{ s: -1, z: 1.2, way: "clench", size: .36, sq: [1, 1.25] }] },
+    press: { tone: "#98a09d", gray: 0.7, hands: [{ s: -1, z: 1.45, way: "seep", size: .2, sq: [2.1, .5] }, { s: 1, z: 1.1, d: .3, way: "seep", size: .2, sq: [2.1, .5] }] },
+    horde: { tone: "#8f8a78", gray: 0.5, hands: [[-1, 1.5, 0, .2], [1, 1.28, .1, .25], [-1, 1.12, .17, .24], [1, .86, .3, .19], [-1, .72, .36, .23], [1, 1.62, .48, .2]].map(([s, z, d, size], i) => ({ s, z, d, size, way: i % 3 ? "clench" : "grope", rot: (i % 3 - 1) * .16 })) },
   }; Object.assign(GRABS, { rope: GRABS.wire, crawl: GRABS.low, sliver: GRABS.press });          // 튀어나오는 셋
   /** 문을 잡은 손(game.js 의 버티기). v null 이면 놓음 · o {kind 새로 잡음, q 0~1 문이 닫혀 가는 정도(클수록 손가락이 하나씩 미끄러짐), jerk CLOSE 를 누른 순간 1} */
   const grip = (v, o = {}) => { if (v == null) { grab = null; return; } if (o.kind !== undefined || !grab) grab = { t: now, G: GRABS[o.kind] || GRABS.grin, q: 0, jerk: 0 }; if (o.q != null) grab.q = o.q; if (o.jerk != null) grab.jerk = o.jerk; };
@@ -57,14 +57,14 @@ EV.finger = (function () {
   const IMG = {}, inked = {};
   async function looks() { await Promise.all(Object.keys(PICS).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { IMG[n] = i; ok(); }; i.onerror = ok; i.src = `img/${PICS[n].src}.webp?v=2`; }))); }
   /** 살빛을 입힌 손 그림과 그 그림자 */
-  function ink(n, tone) { const key = n + tone; if (inked[key]) return inked[key]; const I = IMG[n], mk = (f) => { const c = document.createElement("canvas"); c.width = I.width; c.height = I.height; const g = c.getContext("2d"); g.drawImage(I, 0, 0); f(g); g.globalCompositeOperation = "destination-in"; g.drawImage(I, 0, 0); return c; };
-    return (inked[key] = [mk((g) => { g.globalCompositeOperation = "multiply"; g.fillStyle = tone; g.fillRect(0, 0, I.width, I.height); const q = g.createLinearGradient(I.width * PICS[n].edge, 0, 0, 0); q.addColorStop(0, "#6a6660"); q.addColorStop(.35, "#d5d2c8"); q.addColorStop(1, "#fff"); g.fillStyle = q; g.fillRect(0, 0, I.width, I.height); }), mk((g) => { g.globalCompositeOperation = "source-in"; g.fillStyle = "#050606"; g.fillRect(0, 0, I.width, I.height); })]); }
+  function ink(n, tone, gray = 0) { const key = n + tone + gray; if (inked[key]) return inked[key]; const I = IMG[n], mk = (f) => { const c = document.createElement("canvas"); c.width = I.width; c.height = I.height; const g = c.getContext("2d"); g.drawImage(I, 0, 0); f(g); g.globalCompositeOperation = "destination-in"; g.drawImage(I, 0, 0); return c; };
+    return (inked[key] = [mk((g) => { g.globalCompositeOperation = "saturation"; g.fillStyle = `rgb(128 128 128/${gray})`; g.fillRect(0, 0, I.width, I.height); g.globalCompositeOperation = "multiply"; const R = PICS[n].rows; for (let j = 0; j < 4; j++) { const a = R[j] * I.height, b = R[j + 1] * I.height, v = g.createLinearGradient(I.width * .1, a, I.width * .22, b); v.addColorStop(0, "#fff"); v.addColorStop(.35, "#d8d8d8"); v.addColorStop(.72, "#6c6d6e"); v.addColorStop(1, "#2e3031"); g.fillStyle = v; g.fillRect(0, a, I.width, b - a); }          /* 손가락마다 위는 빛, 아래는 그늘(js/relief.js 처럼 위에서 온 빛) */ g.fillStyle = tone; g.fillRect(0, 0, I.width, I.height); const q = g.createLinearGradient(I.width * PICS[n].edge, 0, 0, 0); q.addColorStop(0, "#6a6660"); q.addColorStop(.35, "#d5d2c8"); q.addColorStop(1, "#fff"); g.fillStyle = q; g.fillRect(0, 0, I.width, I.height); }), mk((g) => { g.globalCompositeOperation = "source-in"; g.fillStyle = "#050606"; g.fillRect(0, 0, I.width, I.height); })]); }
   let sheet = null;
   /** 손들을 한 장에 그려 문짝 위에 겹침. list [{h, e, dz, k}] */
-  function paint(api, n, tone, list) {
-    if (!IMG.gap) return; const { u, o, hw } = api, R = 2, W = Math.ceil(hw * 2), H = Math.ceil(u * 2.2); if (!sheet || sheet.width !== W * R || sheet.height !== H * R) { sheet = document.createElement("canvas"); sheet.width = W * R; sheet.height = H * R; } const g = sheet.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W * R, H * R); g.imageSmoothingQuality = "high"; const M = u * R;
+  function paint(api, n, tone, list, gray = .5) {
+    if (!IMG.gap) return; list.gray = gray; const { u, o, hw } = api, R = 2, W = Math.ceil(hw * 2), H = Math.ceil(u * 2.2); if (!sheet || sheet.width !== W * R || sheet.height !== H * R) { sheet = document.createElement("canvas"); sheet.width = W * R; sheet.height = H * R; } const g = sheet.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W * R, H * R); g.imageSmoothingQuality = "high"; const M = u * R;
     for (const { h, e, dz = 0, k = 1 } of list) {
-      const pn = h.pic || n, P = PICS[pn], I = IMG[pn] ? pn : "gap", D = PICS[I], [pic, shade] = ink(I, h.tone || tone), hh = (h.size || .23) * M * k * (h.sq ? h.sq[1] : 1), ww = (h.size || .23) * M * k * pic.width / pic.height * (h.sq ? h.sq[0] : 1);
+      const pn = h.pic || n, P = PICS[pn], I = IMG[pn] ? pn : "gap", D = PICS[I], [pic, shade] = ink(I, h.tone || tone, h.gray == null ? list.gray : h.gray), hh = (h.size || .23) * M * k * (h.sq ? h.sq[1] : 1), ww = (h.size || .23) * M * k * pic.width / pic.height * (h.sq ? h.sq[0] : 1);
       for (const pass of [0, 1]) for (let j = 0; j < 4; j++) { if (e[j] < .04) continue; const a = D.rows[j], b = D.rows[j + 1]; g.save(); g.translate((hw + h.s * o) * R, (H - (h.z + dz) * u) * R); g.scale(-h.s, 1); g.rotate(h.rot || 0); if (!pass) { g.translate(-.007 * M, .013 * M); g.globalAlpha = .55; } g.drawImage(pass ? pic : shade, 0, a * pic.height, pic.width, (b - a) * pic.height, -D.edge * ww * e[j] + 1.5 * R, (a - .5) * hh, ww * e[j], (b - a) * hh); g.restore(); }
     }
     api.tex("grab", sheet); api.pic("grab", -W / 2, 0, W, H, 1.05, 1);
@@ -85,11 +85,11 @@ EV.finger = (function () {
     if (on && !(on.off && t - on.off > .3)) {                               // 문틈에서 왼쪽 문짝 앞면으로 감아쥔 손가락 넷
       const e = on.at ? t - on.at : 0, near = ss((.42 - api.door) / .3), out = on.off ? 1 - ss((t - on.off) / .12) : 1, grow = near * out;
       if (grow > .02) {
-        const v = on.at && !on.off ? t - on.at : 0; paint(api, "gap", "#a7a392", [{ h: { s: -1, z: 1.2, sq: [1.15, .95] }, e: [0, 1, 2, 3].map((j) => grow * (v ? .93 + .07 * Math.sin(v * 38 + j * 2) : 1)) }]);
+        const v = on.at && !on.off ? t - on.at : 0; paint(api, "gap", "#8f8c80", [{ h: { s: -1, z: 1.2, sq: [1.15, .95] }, e: [0, 1, 2, 3].map((j) => grow * (v ? .93 + .07 * Math.sin(v * 38 + j * 2) : 1)) }]);
       }
     }
     if (edge) { const [v, s] = edge, q = Math.max(1, Math.round(ss(v) * 6)), n = "fg" + q + "0"; if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) - .048 * ((i % 3) - 1), -.2, -.22, [23, 29, 28, 22][i] * q / 6, false, 1)); })); if (s > 0) api.pic(n, api.hw - 40, Math.round(u * 1.25), 40, 60, 1, 1); else api.pic(n, -api.hw + 40, Math.round(u * 1.25), -40, 60, 1, 1); }          // 문틀을 감아쥔 손끝
-    if (grab) { const e = t - grab.t; paint(api, grab.G.pic || "gap", grab.G.tone, grab.G.hands.filter((h) => e >= (h.d || 0)).map((h, i) => { const p = pose4(h, e - (h.d || 0), grab.q, grab.jerk); p.h = h; p.dz += .0022 * Math.sin(t * 31 + i * 2); return p; })); }
+    if (grab) { const e = t - grab.t; paint(api, grab.G.pic || "gap", grab.G.tone, grab.G.hands.filter((h) => e >= (h.d || 0)).map((h, i) => { const p = pose4(h, e - (h.d || 0), grab.q, grab.jerk); p.h = h; p.dz += .0022 * Math.sin(t * 31 + i * 2); return p; }), grab.G.gray); }
     for (const f of down) {
       const e = t - f.t, H = u * 1.2, g = u * 5.2, T = Math.sqrt(2 * (H - api.sill) / g); let y, r, a = -.35, b = -.45; const X = Math.round(f.x * (api.hw - L * .8) * ss(e / (T + .5)));
       const flat = f.x > 0 ? .06 : Math.PI - .06;                       // 놓인 방향
