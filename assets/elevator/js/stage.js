@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=46";
+  const V = "?v=47";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -128,6 +128,7 @@ EV.stage = (function () {
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { imgs.push([n, i]); up(n, i); };
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
+  need.push(...["rope", "sliver", "crawl", "crawl-reach", "granny-b-z", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
@@ -136,7 +137,7 @@ EV.stage = (function () {
     if (!gl) throw new Error("webgl");
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
-    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
+    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); for (const p in got) { got[p].on = false; got[p].n = 0; } hang(true); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
@@ -195,10 +196,14 @@ EV.stage = (function () {
   }
   function fig(f) {
     if (f.cross) return passer(f);
-    if (EV.beast.has(f.who)) return beast(f); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
+    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.3, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {
+    if (f.who === "crawl") {                                             // 31 낮게 달려오는 주민(캐릭터팀 3). f.leap 0~1 이면 몸을 던지는 그림으로
+      const s = Object.assign({}, f, { tilt: 0, lean: 0, neck: 0 }), B = EV.beast.M; if (f.leap > 0) { s.who = "crawl-reach"; return figure(s, { w: 434 / 640, c: .5, neck: 1.2 }, f.h * (1.25 + .25 * f.leap), -.42 * Math.sin(Math.PI * Math.min(1, f.leap * .75))); }
+      up("w:crawl", EV.beast.draw("crawl", f.h, Math.max(.1, f.y), { ph: f.ph || 0, amp: f.amp == null ? 1 : f.amp, t: st.t, tilt: f.tilt, coil: f.coil })); return figure(s, { w: B.r("crawl"), c: .5, neck: 1.2 }, f.h * B.hh, B.pad * f.h);
+    }
     const M = EV.beast.M, up_ = f.over, go = f.amp || 0, out = f.done === "out"; if (out && !f.t0) f.t0 = st.t; const q = out ? Math.min(1, (st.t - f.t0) / .6) : 0;
     up("w:" + f.who, EV.beast.draw(f.who, f.h, Math.max(.1, f.y), up_ ? { ph: (9.5 - f.y) / BEAST.CEIL, amp: go, t: st.t, swing: Math.sin(st.t * 9) * go * .5, look: q * .3 } : { ph: f.beat || 0, amp: Math.min(1, f.step || 0), t: st.t, tap: f.step || f.flat ? 0 : 1, reach: f.reach || 0, flat: f.flat, up: f.up, wave: f.wave }));
     figure(f, { w: M.r(f.who), c: .5, neck: 1.2 }, f.h * M.hh, (up_ ? 1.02 * q : M.pad * f.h));

@@ -30,6 +30,42 @@ EV.gait = (function () {
     }
     return tape(K, 0);
   }
+  /** 29 승강기 줄을 감은 정비공: 등이 켜지면 고개를 떨군 채 서 있다가(hold) 머리를 들고, 쇠지레를 끌며 한 발씩. 쇠지레 쪽 발은 짧게 끌려옴. 끌리는 끝은 walk.js 의 drag 가 바닥에 붙임 */
+  function haul({ from = 3.2, time = 1.9, hold = .55, stride = 2 } = {}) {
+    const K = []; let y = from, ph = .3, t = 0; const n = Math.max(2, Math.round(from / (stride / 2))), D = from + .06, W = time;
+    for (; t <= hold + W + .02; t += HZ) {
+      const wake = ss((t - hold * .55) / .16), w = cl((t - hold) / W) * n, i = Math.min(n - 1, Math.floor(w)), q = ss((w - i) / .72), d = D * (i + q) / n, land = t > hold ? Math.exp(-(w - i) * 7) : 0, move = Math.sin(Math.PI * q);          // 디딘 뒤 잠깐 무게를 실었다가 다음 발
+      K.push({ ...base, y: from - d, ph: ph + d / stride, amp: ss((t - hold) / .25) * stride / WALK.STRIDE, crouch: .03 + .05 * land + .02 * (1 - wake), neck: -.05 * (1 - wake) - .025 * land, tilt: .3 * (1 - wake) + .05 * Math.sin(Math.PI * (i + q)), lean: .03 * Math.cos(Math.PI * (i + q)), style: { arms: .3, sway: 1.7, bob: .7, armD: .1, sag: -.07 }, breath: .016 * Math.sin(t * 5) * (1 - move), state: t < hold ? "stand" : "come" });
+    }
+    return tape(K, hold);
+  }
+  /** 18 너무 큰 주민(등이 꺼졌다 켜진 뒤): 웅크리고 있다가(hold) 세 번에 나눠 천장까지 일어섬(rise) → 잠깐 내려다보고 → time 초에 문턱까지 */
+  function loom({ from = 3.4, time = 1.6, hold = .35, rise = .75, stride = 2.2 } = {}) {
+    const K = []; let ph = .25; const T = hold + rise, D = from + .06, n = Math.max(2, Math.round(from / (stride / 2)));
+    for (let t = 0; t <= T + time + .02; t += HZ) {
+      const q = cl((t - hold) / rise) * 3, j = Math.min(2, Math.floor(q)), up = (j + ss((q - j) / .55)) / 3, w = cl((t - T - .12) / (time - .12)) * n, i = Math.min(n - 1, Math.floor(w)), s = ss((w - i) / .75), d = D * (i + s) / n, go = ss((t - T - .12) / .2), land = go * Math.exp(-(w - i) * 7);
+      K.push({ ...base, y: from - d, ph: ph + d / stride, amp: go * stride / WALK.STRIDE, crouch: .52 * (1 - up) + .05 * go + .04 * land, neck: -.12 * (1 - up) - .04 * go, tilt: .28 * (up - go * .75) , breath: .015 * Math.sin(t * 7) * (1 - go), style: { arms: .45, bob: .8, sway: 1.25 }, state: t < hold ? "stand" : t < T ? "rise" : "come" });
+    }
+    return tape(K, T);
+  }
+  /** 30 문틈에 눌린 주민: 얇은 몸이 바람에 흔들리는 종이처럼 옆으로 휘청이며 빠르게. 휘청인 끝마다 잠깐 걸림 */
+  function reed({ from = 3.6, time = 1.5, hold = .4 } = {}) {
+    const K = [], D = from + .06;
+    for (let t = 0; t <= hold + time + .02; t += HZ) {
+      const u = cl((t - hold) / time), k = 5, b = u * k, i = Math.floor(b), s = (i + ss((b - i) / .6)) / k, d = D * mix(u, s, .75), go = ss((t - hold) / .1), sw = Math.sin(Math.PI * (s * k + .5)) * go;
+      K.push({ ...base, y: from - d, ph: .2 + d / .62, amp: .5 * go, lean: .13 * sw, tilt: -.34 * sw + (t < hold ? .5 * ss((t - hold * .5) / .05) : .5 * (1 - go)), crouch: 0, style: { sway: 1.5, bob: 1.6, head: 0 }, state: t < hold ? "stand" : "come" });
+    }
+    return tape(K, hold);
+  }
+  /** 31 낮게 달려오는 주민(그림판 beast.js 의 crawl): 네 발로 확 달리고 뚝 멈추기를 되풀이 → 문 앞 leapAt m 에서 몸을 던짐(leap 0~1, 그림이 crawl-reach 로 바뀜) */
+  function dash({ from = 5, time = 2, burst = 3, leapAt = 1.15, leap = .24 } = {}) {
+    const K = [], D = from - leapAt, T = time - leap - .16, P = T / burst;
+    for (let t = 0; t <= time + .02; t += HZ) {
+      const i = Math.min(burst - 1, Math.floor(t / P)), q = cl((t - i * P) / P / .58), e = q < 1 ? q * q * (3 - 2 * q) * .5 + q * .5 : 1, d = D * (i + e) / burst, L = cl((t - T - .16) / leap), l = L * L * .4 + L * .6, stop = q >= 1 ? (t - i * P) / P - .58 : 0;
+      K.push({ ...base, y: from - d - (leapAt + .06) * l, ph: d / 1.15, amp: t < T && q < 1 ? 1 : 0, tilt: stop > .1 && t < T ? .32 * (i % 2 ? -1 : 1) : 0, coil: t >= T ? 1 - L : ss((stop - .22) / .2) * .6, leap: L, state: L ? "leap" : t >= T ? "coil" : q < 1 ? "dash" : "stop" });
+    }
+    return tape(K, 0);
+  }
   /** 11 방금 태운 할머니: 굽은 몸으로 종종걸음을 치며 전속력으로 달려와 stop m 에서 우뚝 서서 hold 초 봄 → 다시 걸어 들어옴 */
   function hag({ from = 9.5, stop = 1.8, run = 1.5, hold = .8, last = 1.1 } = {}) {
     const K = [], D = from - stop, up = .3, dn = .22, v0 = D / (run - up / 2 - dn / 2); let y = from, ph = .3, amp = 0, t = 0, T = 0; const style = { arms: .7, bob: 1.1, sway: 1.7, head: .5 };
@@ -40,7 +76,7 @@ EV.gait = (function () {
     return tape(K, run + hold);
   }
   /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 돌아서지 않고 그대로 옴(5 뒤로 걷는 할머니, 두세 걸음마다 멈춤). 처음 hold 초는 둘이 똑같음 */
-  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny" } = {}) {
+  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 1.2 } = {}) {
     const K = [], S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = .25, amp = 0, t = 0, rest = 0, m = 0;
     for (; y > -.06 && t < 20; t += HZ) {
       const q = t - hold, br = .005 * Math.sin(t * 2.2);
@@ -51,6 +87,9 @@ EV.gait = (function () {
         const go = ss(q / .3); let v = (y > 4.5 ? v1 : v2) * 1.3 * go; if (go === 1 && ph - m > 1.25) { rest = .28; m = ph; } if (rest > 0) { rest -= HZ; v = 0; } amp += ((v > .05 ? .8 : .12 * go) - amp) * Math.min(1, HZ * 14);
         y -= v * HZ; ph += v * HZ / S; K.push({ ...base, y, ph, amp, breath: br, who: B, yaw: 0, style: bs, tilt: y < 2.2 ? .05 * Math.sin(t * 40) * ss((2.2 - y) / .5) : rest > 0 ? .1 * Math.sin(Math.PI * rest / .28) : 0, state: q < 0 ? "stand" : rest > 0 ? "listen" : "come" });
       }
+    }
+    if (!turn && peek) {                                                       // 문 앞 peek m 에서 몸은 등을 보인 채 머리만 돌아와 이쪽을 봄
+      const i = K.findIndex((k) => k.y <= peek), w = wake(Object.assign({ x: .01 }, K[i]), { time: Math.max(.75, peek / v2 + .2), to: B + "-z" }); K.length = i; for (let q = 0; q <= w.total; q += HZ) { const k = w(q); delete k.done; K.push(k); }
     }
     return tape(K, hold + (turn ? spin : 0));
   }
@@ -69,5 +108,5 @@ EV.gait = (function () {
     }
     return tape(K, 0);
   }
-  return { tall, grin, hag, back, wake };
+  return { tall, grin, hag, back, wake, haul, loom, reed, dash };
 })();
