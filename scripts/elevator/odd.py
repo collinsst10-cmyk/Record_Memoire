@@ -2,15 +2,24 @@
   python3 scripts/elevator/odd.py <그림.png> <이름>   값은 아래 P 한 줄씩"""
 import sys, os
 import numpy as np
+import cv2
 from PIL import Image, ImageFilter
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "elevator", "img", "hall")
 # vp 소실점 · wall 벽선(stage.js HALLS 와 같게) · gain 등 밝기 · hue 색 빛(r g b 가중) · at 색 빛 [x, y, 가로, 세로] 퍼짐(자른 그림 비율) · glow 그 세기 · shade 그늘에 묻을 곳 [x, y, 가로, 세로, 남길 밝기]
 P = {
-    "h31t-": dict(vp=.463, wall=1.6, gain=1.0, hue=(-.5, 1, -.5), at=[(.40, .43, .20, .15)], glow=1.5, shade=[(.23, .52, .10, .15, .22), (.755, .50, .11, .17, .25), (.61, .46, .05, .08, .6)]),
-    "h32t-": dict(vp=.42, wall=1.72, gain=2.3, hue=(1, 0, -1), at=[(.5, .30, .17, .09), (.5, .515, .13, .05)], glow=3, shade=[(.5, .0, .5, .08, .5)]),
+    "h31t-": dict(vp=.463, wall=1.6, gain=.72, hue=(-.5, 1, -.5), at=[(.40, .43, .20, .15)], glow=1.5, shade=[(.23, .52, .10, .15, .22), (.755, .50, .11, .17, .25), (.61, .46, .05, .08, .6)]),
+    "h32t-": dict(vp=.42, wall=1.72, gain=2.0, hue=(1, 0, -1), at=[(.5, .30, .17, .09), (.5, .515, .13, .05)], glow=3, shade=[(.5, .0, .5, .08, .5)]),
 }
 src, name = sys.argv[1], sys.argv[2]; o = P[name]; im = Image.open(src).convert("RGB"); t = max(0, (o["vp"] - .42) / .58); im = im.crop((0, round(t * im.height), im.width, im.height)); H = 1080; im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
-a = (np.asarray(im).astype(np.float32) / 255) ** 2.2; h, w = a.shape[:2]; Y, X = np.mgrid[0:h, 0:w]; x, y = (X + .5) / w, (Y + .5) / h
+def paint(v):
+    """사진을 지금 복도와 같은 손그림으로(콜린스 「너무 사실적인건 싫어」 「배경은 지금 좋아」): 잔결을 붓 면으로 뭉치고, 밝기를 몇 단계로 나누고, 물건 가장자리에 어두운 선"""
+    v = v.astype(np.float32) / 255; R = 2; n = R + 1; best = None                                  # 쿠와하라: 네 귀퉁이 가운데 가장 고른 쪽의 평균
+    mean = cv2.blur(v, (n, n), borderType=cv2.BORDER_REFLECT); L = v @ np.float32([.3, .59, .11]); var = cv2.blur(L * L, (n, n), borderType=cv2.BORDER_REFLECT) - cv2.blur(L, (n, n), borderType=cv2.BORDER_REFLECT) ** 2
+    sh = lambda q, i, j: np.roll(np.roll(q, i, 0), j, 1); C = [(sh(var, i, j), sh(mean, i, j)) for i in (-1, 1) for j in (-1, 1)]; k = np.argmin(np.stack([c[0] for c in C]), 0); q = np.take_along_axis(np.stack([c[1] for c in C]), k[None, ..., None], 0)[0]
+    q = cv2.bilateralFilter(q.astype(np.float32), 5, .06, 3); l = q @ np.float32([.3, .59, .11]); N = 20; u = np.sqrt(l) * N; f = u - np.floor(u); step = ((np.floor(u) + np.clip((f - .5) * 3 + .5, 0, 1)) / N) ** 2; q = q * (step / (l + 1e-4))[..., None]
+    g = cv2.GaussianBlur(np.sqrt(L), (0, 0), 1.3) - cv2.GaussianBlur(np.sqrt(L), (0, 0), 3.2); line = np.clip((-g - .008) / .035, 0, 1) * np.clip(np.sqrt(L) * 5, 0, 1); q = q * (1 - .62 * line)[..., None]
+    return np.clip(q, 0, 1)
+a = paint(np.asarray(im)) ** 2.2; h, w = a.shape[:2]; Y, X = np.mgrid[0:h, 0:w]; x, y = (X + .5) / w, (Y + .5) / h
 B = lambda cx, cy, sx, sy: np.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2) ** 1.5)
 c = a * o["gain"]
 for cx, cy, sx, sy, k in o["shade"]: c = c * (1 - (1 - k) * B(cx, cy, sx, sy))[..., None]
