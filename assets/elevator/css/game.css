@@ -42,7 +42,7 @@ body:has(#over:not([hidden])) #hint, body:has(#over:not([hidden])) #say { displa
 #hint { top: calc(var(--sign-y) + 40px); font-size: 17px; color: var(--bone); padding: 8px 14px; background: rgb(8 7 5 / .72); border-radius: 8px; }
 
 /* 첫 화면 */
-#front { position: fixed; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; }
+#front { position: fixed; inset: 0; width: 100%; height: 100%; display: none; image-rendering: pixelated; } body[data-mode="home"] #front { display: block; }
 #home { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding: 20px 24px calc(var(--sb) + 20px); background: linear-gradient(to top, rgb(6 5 4 / .97) 30%, rgb(6 5 4 / .72) 52%, rgb(6 5 4 / 0) 76%); }
 #home h1 { font-size: clamp(50px, 15.5vw, 84px); font-weight: 700; letter-spacing: -.045em; line-height: 1.05; color: #f3ead3; text-shadow: 0 0 34px rgb(0 0 0 / .9), 0 0 3px rgb(255 190 120 / .35); }
 .hm__k { color: var(--amber); font-size: 15px; margin-bottom: 8px; }
@@ -125,7 +125,6 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 @media (orientation: portrait) {
   #hint { top: calc(var(--st) + 26px); } #say { bottom: calc(var(--floor-b) + 14px); } #hint, #say { left: calc(var(--door-l) + var(--door-w) / 2); width: max-content; max-width: calc(var(--door-w) - 12px); } #riders { left: calc(var(--door-l) + var(--door-w) / 2); bottom: calc(var(--floor-b) + 16px); width: calc(var(--door-w) - 16px); flex-wrap: wrap; }
   #home { align-items: center; text-align: center; padding: 0 16px calc(var(--sb) + var(--dot) * 14); background: linear-gradient(to top, rgb(6 6 5 / .97) 34%, rgb(6 6 5 / .6) 50%, rgb(6 6 5 / 0) 66%); } #logo { margin: 0; max-width: 92vw; height: auto; } .hm__o { margin: calc(var(--dot) * 6) 0; justify-content: center; }
-  body[data-mode="home"] #front { display: block; }
   #home .bt--go { min-width: 72vw; min-height: 56px; }
   .paper { max-width: 92vw; padding: calc(var(--dot) * 12); } .paper ol { gap: calc(var(--dot) * 5); } .paper .bt { flex: 1; min-width: 0; min-height: 52px; }
   #over { padding: 0 16px calc(var(--sb) + var(--dot) * 14); } .end { gap: calc(var(--dot) * 8); } .end__n { flex-wrap: wrap; justify-content: center; gap: calc(var(--dot) * 6) calc(var(--dot) * 18); } .end__n .faces { order: 3; width: 100%; } .end__b { flex-wrap: wrap; justify-content: center; } .end, .end__b { width: 100%; } #over .end__b .bt--go { order: -1; flex: 1 0 84%; margin: 0 5vw; min-height: 56px; } .end__b .bt--t { min-width: 34vw; }
