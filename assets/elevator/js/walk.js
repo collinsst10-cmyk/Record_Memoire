@@ -29,7 +29,7 @@ const WALK = (() => {
     return { f: L * (e - .5), z: (.1 * (1 - q) ** 2 + mix(.12, .34, run) * Math.sin(Math.PI * q ** .8)) * amp, toe: (.085 * Math.sin(Math.PI * Math.min(1, q * 1.05)) * (q < .95 ? 1 : 0) + .055 * q ** 4) * amp, sw: Math.sin(Math.PI * q) };
   }
   const buf = document.createElement("canvas"), bg = buf.getContext("2d", { willReadFrequently: true });
-  /* o: x y h ph(걸음) dir(+1 다가옴 -1 멀어짐) face(+1 앞모습 -1 뒷모습) amp 걷는 크기 run 뛰기 arms 팔 bob 출렁임 sway 좌우 tilt 고개 lean 기울기 neck 목 늘이기 head 머리가 몸을 따르는 정도 sag 한쪽으로 처진 어깨(라디안) limp 절뚝임 0~1(화면 오른쪽 다리를 뒤에 두고 끎, 그 발로 디딜 때 몸이 내려앉고 어깨가 처짐) armD 팔이 다리와 어긋난 정도(걸음 비율) */
+  /* o: x y h ph(걸음) dir(+1 다가옴 -1 멀어짐) face(+1 앞모습 -1 뒷모습) amp 걷는 크기 run 뛰기 arms 팔 bob 출렁임 sway 좌우 tilt 고개 lean 기울기 neck 목 늘이기 head 머리가 몸을 따르는 정도 sag 한쪽으로 처진 어깨(라디안) limp 절뚝임 0~1(화면 오른쪽 다리를 뒤에 두고 끎, 그 발로 디딜 때 몸이 내려앉고 어깨가 처짐) pitch 윗몸이 카메라 쪽으로 넘어온 정도(높이 1 에 앞으로 m) · armD 팔이 다리와 어긋난 정도(걸음 비율) */
   function draw(g, S, o, cam) {
     const h = o.h, amp = o.amp ?? 1, lp = o.limp || 0, arms = S.r.arm > 1 ? 0 : o.arms ?? 1, run = o.run || 0, fast = o.fast || 0, face = o.face ?? 1, dir = o.dir ?? 1, ph = o.ph || 0, sc = h / 1.7;
     const G = cam.out, W = G ? 0 : g.canvas.width, HH = G ? 0 : g.canvas.height; if (!G && (buf.width !== W || buf.height !== HH)) { buf.width = W; buf.height = HH; }   // G: 점을 직접 찍지 않고 조각 자리만 받아 감(js/body.js 가 WebGL 로 그림)
@@ -68,14 +68,14 @@ const WALK = (() => {
     const armOf = i => {
       const side = i ? 1 : -1, w = d => (i ? 1 : -1) * c(d + (o.armD || 0) + lp * .22) * dir, sg = w(.05), lag = w(.12), hl = w(.17), K = amp * arms * vary;   // 어깨 → 팔꿈치 → 손 차례로 늦음
       const aF = (o.armF || 0) * face * dir, a = aF + (mix(.4 + .16 * fast, .75, run) * sg + .05 * face) * K, fl = aF * 1.35 + (mix(.4 + .16 * fast, .75, run) * lag + .05 * face) * K + face * (mix(.14, 1.35, run) + .34 * cl(lag * face)) * K, hn = fl + (hl - lag) * .5 * K;
-      const A = (J.sh - J.elb) * h, B = (J.elb - J.wri) * h, C = (J.wri - J.tip + .008) * h, sf = .055 * sg * K, sz = J.sh * h + drop + br + chR * side * .13 * h, ef = sf + Math.sin(a) * A, ez = sz - Math.cos(a) * A, wf = ef + Math.sin(fl) * B, wz = ez - Math.cos(fl) * B, inn = -side * .022 * cl(lag * face) * K, l = v => cl(1 + v * face * .6, .62, 1.12);
+      const A = (J.sh - J.elb) * h, B = (J.elb - J.wri) * h, C = (J.wri - J.tip + .008) * h, sf = .055 * sg * K + (o.pitch || 0) * (J.sh - J.hip) * h, sz = J.sh * h + drop + br + chR * side * .13 * h, ef = sf + Math.sin(a) * A, ez = sz - Math.cos(a) * A, wf = ef + Math.sin(fl) * B, wz = ez - Math.cos(fl) * B, inn = -side * .022 * cl(lag * face) * K, l = v => cl(1 + v * face * .6, .62, 1.12);
       return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)]].concat(S.r.bag && (S.r.bag.side === 0 || side === (S.r.bag.side || 1)) ? [[S.r.bag.z, S.r.drag === side ? (.02 + .018 * Math.abs(Math.sin(TW * 3.5 * ph)) * amp) * sc : wz - Math.cos(hn) * C - (J.tip - .008 - S.r.bag.z) * h, S.r.drag === side ? wf - .14 * sc : wf + Math.sin(hn) * C * .8, CX_ + inn * 1.3, l(wf)]] : []) };
     };
     const as = [armOf(0), armOf(1)].sort((a, b) => a.sg - b.sg); o.noArm === true || o.noArm === as[0].i + 1 || limb(S.arm[as[0].i], as[0].pts);
     // 몸통과 머리: 높이마다 옆 자리와 기울기가 다름. 화면 점에서 그림 점을 거꾸로 찾음
     { const nk = S.r.neck || .86, k = cam.E / (cam.E + o.y - .02 * amp), q = k * cam.S, hf = o.head ?? 1, dx = DX * hf, dr = (drop + (o.crouch || 0) * sc) * mix(1, hf, .7) - (o.crouch || 0) * sc, top = P(.02 * amp, (1.04 + (o.neck || 0)) * h)[0], bot = P(.02 * amp, (S.r.hem - .03) * h + drop)[0], tl = o.tilt || 0, ct = Math.cos(tl), st = Math.sin(tl), jw = S.r.jaw, pz = (jw ? jw.z : nk) * h + dr, isHead = (v, z) => z > nk || !!jw && z > jw.z && Math.abs(v) < jw.w * h;
       const at = z => z > nk ? [dx, hdR * hf, dr + br] : z > J.sh ? (t => [mix(CX_, dx, t), mix(chR, hdR * hf, t), mix(drop, dr, t) + br])(sm((z - J.sh) / (nk - J.sh))) : z > J.hip ? (t => [mix(HX, CX_, t), mix(hipR, chR, t), drop + br * t])(sm((z - J.hip) / (J.sh - J.hip))) : [mix(KX, HX, cl((z - S.r.hem) / (J.hip - S.r.hem + .001))), hipR, drop];
-      if (G) G.torso(at, { nk, f: .02 * amp, tl, pz, dx, yaw, neck: o.neck || 0, lean: (o.lean || 0) * .7 }); else {
+      if (G) G.torso(at, { pitch: o.pitch || 0, nk, f: .02 * amp, tl, pz, dx, yaw, neck: o.neck || 0, lean: (o.lean || 0) * .7 }); else {
       const X0 = cam.CX + (o.x + (o.lean || 0) * .7) * q, hw = S.w / S.H * h * q * .62 + 6;
       for (let y = Math.max(0, Math.floor(top)); y < Math.min(HH, bot); y++) for (let x = Math.max(0, Math.floor(X0 - hw)); x < Math.min(W, X0 + hw); x++) {
         let mx = (x + .5 - X0) / q, mz = ((cam.CY - y - .5) / cam.S - cam.EH) / k + cam.EH, z, sx, hit = 0;

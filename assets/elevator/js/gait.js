@@ -75,23 +75,34 @@ EV.gait = (function () {
     for (T = t; y > -.06;) { const q = t - T; put(stop / last * 1.08 * ss(q / .15), 0, { crouch: .1, neck: -.035, tilt: .3, state: "cross" }); }
     return tape(K, run + hold);
   }
-  /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 돌아서지 않고 그대로 옴(5 뒤로 걷는 할머니, 두세 걸음마다 멈춤). 처음 hold 초는 둘이 똑같음 */
-  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 1.2 } = {}) {
-    const K = [], S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = .25, amp = 0, t = 0, rest = 0, m = 0;
+  /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 뒷걸음으로 caught m 까지 오다가 들켜서 charge(5 뒤로 걷는 할머니). 처음 hold 초는 둘이 똑같음 */
+  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 1.2, caught = 3.1 } = {}) {
+    const K = [], BS = { face: -1, dir: -1, sway: 1.35, arms: .7 }, S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = turn ? .25 : 40.25, amp = 0, t = 0;
     for (; y > -.06 && t < 20; t += HZ) {
       const q = t - hold, br = .005 * Math.sin(t * 2.2);
       if (turn) {                                                             // 제자리에서 작은 걸음으로 돌아섬. 옆을 지날 때 앞모습으로 바뀜. 고개가 몸보다 먼저
         const u = ss(q / spin), a = Math.PI * u, front = u > .5, go = ss((q - spin * .72) / .4), v = (y > 4.5 ? v1 : v2) * go; amp += ((q > 0 && u < 1 ? .42 : 0) * (1 - go) + .8 * go - amp) * Math.min(1, HZ * 12);
         y -= v * HZ; ph += Math.max(v * HZ / S, q > 0 && u < 1 ? HZ * 1.15 * (1 - go) : 0); K.push({ ...base, y, ph, amp, breath: br * (1 - go), who: front ? who : B, yaw: front ? a - Math.PI : a, style: front ? {} : bs, state: q < 0 ? "stand" : u < 1 ? "turn" : "come" });
-      } else {
-        const go = ss(q / .3); let v = (y > 4.5 ? v1 : v2) * 1.3 * go; if (go === 1 && ph - m > 1.25) { rest = .28; m = ph; } if (rest > 0) { rest -= HZ; v = 0; } amp += ((v > .05 ? .8 : .12 * go) - amp) * Math.min(1, HZ * 14);
-        y -= v * HZ; ph += v * HZ / S; K.push({ ...base, y, ph, amp, breath: br, who: B, yaw: 0, style: bs, tilt: y < 2.2 ? .05 * Math.sin(t * 40) * ss((2.2 - y) / .5) : rest > 0 ? .1 * Math.sin(Math.PI * rest / .28) : 0, state: q < 0 ? "stand" : rest > 0 ? "listen" : "come" });
+      } else {                                                                // 뒤로 걷기 = 멀어지는 걸음을 거꾸로 돌린 것(dir -1 · ph 가 줄어듦): 발끝부터 뒤로 더듬어 딛고 무게를 옮김
+        if (y <= caught) break;
+        const go = ss(q / .45), c = Math.cos(4 * Math.PI * (ph + .12)), v = mix(v2 * .72, v1, cl((y - 4) / 3)) * go * (1 - .3 * c); amp += (go * .92 - amp) * Math.min(1, HZ * 9);
+        y -= v * HZ; ph -= v * HZ / (WALK.STRIDE * Math.max(amp, .4)); K.push({ ...base, y, ph, amp, breath: br, who: B, yaw: .09 * Math.sin(2 * Math.PI * ph) * amp, crouch: .025 * go, pitch: .05 * go, tilt: 0, style: q < 0 ? bs : BS, state: q < 0 ? "stand" : "come" });
       }
     }
-    if (!turn && peek) {                                                       // 문 앞 peek m 에서 몸은 등을 보인 채 머리만 돌아와 이쪽을 봄
-      const i = K.findIndex((k) => k.y <= peek), w = wake(Object.assign({ x: .01 }, K[i]), { time: Math.max(.75, peek / v2 + .2), to: B + "-z" }); K.length = i; for (let q = 0; q <= w.total; q += HZ) { const k = w(q); delete k.done; K.push(k); }
-    }
+    if (!turn) { const w = charge(K[K.length - 1], { look: peek ? B + "-f" : null, peek }); for (let q = HZ; q <= w.total; q += HZ) { const k = w(q); delete k.done; K.push(k); } }
     return tape(K, hold + (turn ? spin : 0));
+  }
+  /** 5 들킨 뒤: 발을 든 채로 freeze 초 딱 멈춤(고개만 까딱) → 등을 보인 채 전력으로 뛰어옴. f 지금의 사람(y · ph · amp 를 이어받으니 뒷걸음 어디에서나 부를 수 있음)
+      time 뛰는 초 · to 뛰어가 닿을 자리 · peek m 에서 머리만 돌아와 look 그림이 됨(look 을 비우면 끝까지 뒤통수) */
+  function charge(f, { freeze = .55, time = .85, to = -.06, peek = 1.2, look = "granny-b-f" } = {}) {
+    const K = [], from = f.y, D = from - to, a0 = f.amp || 0, st = { ...(f.style || {}), face: -1, dir: -1 }; let y = from, ph = f.ph || 40.25, amp = a0, seen = -1;
+    for (let t = 0; t <= freeze + time + .04; t += HZ) {
+      const q = t - freeze, on = ss(q / .16), u = cl(q / time), d = D * (u * u * .55 + u * .45);
+      const ny = from - d, dy = y - ny, run = on; amp = mix(a0, .84, on); y = ny; ph -= dy / (WALK.stride(run, 0) * Math.max(amp, .4)); if (look && seen < 0 && y <= peek && q > 0) seen = t;
+      const tick = ss((t - freeze * .45) / .05) * (1 - on), s = seen < 0 ? 0 : ss((t - seen) / .06), w = 2 * Math.PI * ph;
+      K.push({ ...base, y, ph, amp, run, who: s > .5 ? look : f.who, crouch: mix(f.crouch || 0, .07, on), pitch: mix(f.pitch || 0, .3, on), yaw: mix(f.yaw || 0, .2 * Math.sin(w), on), lean: .035 * Math.sin(w) * on, tilt: .13 * tick + .1 * Math.sin(w * 2) * on * (1 - s) - .28 * s, neck: .03 * s, style: q < 0 ? st : { ...st, arms: .28, sway: 1.5, bob: 1, head: .4 }, state: q < 0 ? "caught" : "rush" });
+    }
+    return tape(K, 0);
   }
   /** 문 앞에서 본모습이 드러나는 순간: 걷던 자세 그대로 freeze 초 딱 멈춤(숨도 멈춤) → 고개만 툭(이때 who 가 to 로 바뀜) → 고개는 그대로 이쪽을 본 채, 어깨가 처지고 팔이 어긋난 걸음으로 확 들어옴
       f 지금의 사람(y · ph · amp · crouch · neck · tilt 를 이어받음) · time 문턱까지 남은 초(멈춤까지 넣은 값) · to 바뀔 그림 · look 뒤로 걷는 할머니의 머리만 돌아온 그림
@@ -108,5 +119,5 @@ EV.gait = (function () {
     }
     return tape(K, 0);
   }
-  return { tall, grin, hag, back, wake, haul, loom, reed, dash };
+  return { tall, grin, hag, back, charge, wake, haul, loom, reed, dash };
 })();
