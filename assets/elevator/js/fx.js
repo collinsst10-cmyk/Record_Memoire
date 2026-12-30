@@ -42,7 +42,7 @@ EV.fx = (function () {
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, shoes, mon:{who, rig}, pal} */
-  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.fx = RIDE; st.jy = 0; st.glass = null; }
+  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.fx = RIDE; st.jy = 0; st.glass = null; }
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */

@@ -3,9 +3,9 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=10", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=11", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
-    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn"];
+    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck"];
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 값은 모두 여기서 바꿈 */
   const K = {
@@ -13,7 +13,7 @@ EV.sound = (function () {
     ride: .55, buzz: .4, cut: .012,                                                        // cut 기계음이 끊기는 빠르기(초). 0 으로 하면 '틱' 소리가 남
     muffle: 500, pressFile: "pressB", press: .98, tick: .42, slide: .32, shut: .45,                                         // 콜린스가 고른 버튼 견본 2번 「딸깍」의 크기
     leave: .7, inside: .8,                                                                 // 괴물 소리: 닫히는 문틈으로 · 태운 뒤
-    slam: .6, tap: .5, win: .8, miss: .9,                                                                    // 닫힌 문을 괴물이 치는 소리 · 시민이 유리를 두드리는 소리
+    slam: .6, tap: .5, win: .8, miss: .9, jump: 1, gore: .9,                                                                    // 닫힌 문을 괴물이 치는 소리 · 시민이 유리를 두드리는 소리
     bgm: "metal", bgmRide: .34, bgmOpen: .11,                                                // 배경음: 이름(cello · box · metal, 끄려면 "") · 내려가는 동안 · 문이 열려 있을 때의 크기
     hall: .4, little: .6, lamp: .5,                                                        // 복도 분위기 · 그 층의 작은 일 · 분위기가 있을 때 형광등을 줄이는 비율
   };
@@ -134,10 +134,23 @@ EV.sound = (function () {
   const dawn = (v) => loop("dawn", v === false ? 0 : 1, 1.5);
   /** 창문 연출. 화면에 보이는 순간에 한 번: "pass" 창밖의 사람이 지나감(i 0 멀리 · 1 가까이 · 2 바로 앞) · "press" 얼굴이 유리에 닿음(손바닥은 0.4초 뒤) · "mirror" 비친 얼굴이 바뀜 */
   const pane = (kind, i = 0) => play(kind === "pass" ? "w_pass" + (1 + Math.max(0, Math.min(2, i))) : "w_" + kind, { vol: K.win });
+  /** 내려가다 유리창에 갑자기 뜸: "face" · "hang" · "blink". EV.jump.sound 가 불리는 순간에. 승강기 소리와 배경음이 뚝 끊겼다가 저절로 돌아옴 */
+  function jump(kind) {
+    if (ctx) { const t = ctx.currentTime, back = { face: 1.3, hang: 1.6, blink: 1.5 }[kind] || 1.3; Object.keys(loops).forEach((n) => { const l = loops[n]; if (l.g && l.vol) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, .01); l.g.gain.setTargetAtTime(l.vol, t + back, .5); } }); }
+    return play("j_" + kind, { vol: K.jump });
+  }
+  /** 19금 연출. 모두 답을 고른 뒤에만(neck 만 예외)
+   *  gore(끝나는 번인지, who) 피가 튀는 순간. 암전 동안의 소리까지 들어 있음(1.5초 · 끝날 때 3초). bad() 대신 부름
+   *  finger() 손가락이 문틈에 끼임. 0.62초 뒤 문턱에 떨어짐 · maw() 유리에 비친 입이 벌어지기 시작함(3초) · neck(거리, 좌우) 고개가 꺾임 */
+  const hushAll = (back) => { if (!ctx) return; const t = ctx.currentTime; Object.keys(loops).forEach((n) => { const l = loops[n]; if (l.g && l.vol) { l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(0, t, .02); l.g.gain.setTargetAtTime(l.vol, t + back, .6); } }); };
+  const gore = (last, who) => { hushAll(last ? 5 : 2); if (WHO.includes(who)) play("m_" + who, { vol: K.inside * .55, at: last ? 1.1 : .5 }); return play(last ? "blood2" : "blood1", { vol: K.gore }); };
+  const finger = () => play("finger", { vol: K.gore });
+  const maw = () => { hushAll(3.6); return play("maw", { vol: K.gore }); };
+  const neck = (y = 4.8, x = 0) => from("neck", y, { x, vol: 1.2 });
   /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
   const stop = () => play("stop", { vol: .4 });
   const quiet = () => Object.keys(loops).forEach((n) => loop(n, 0, .15));
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { K, WHO, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { K, WHO, need, gore, finger, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();

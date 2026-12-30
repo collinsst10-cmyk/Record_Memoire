@@ -259,6 +259,8 @@ EV.stage = (function () {
     const L = Math.min(1, st.light.slice(1, 5).reduce((a, v) => a + v, 0) / 3); use(pBlob, quad);
     for (const [y, a, w, v] of [[15, .5, 1.5, .11], [11, .34, 1.7, .17], [8, .26, 1.9, .23], [6, .16, 2.1, .31]]) { const k = E / (E + y), d = Math.sin(T0 * v + y) * .22; for (const [x, z0, z1, m] of [[d, -.5, 2.9, 1], [-d * 1.6 - .3, -.3, 1.5, .8], [d * 1.3 + .4, -.35, 1.2, .7]]) { gl.uniform4fv(pBlob.u.r, rect((x - w) * KX, z0, (x + w) * KX, z1, k)); gl.uniform4f(pBlob.u.k, .34, .43, .41, a * m * (.25 + .75 * L)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
   }
+  /** 바닥의 오래된 끌린 자국 */
+  function drag() { const B = EV.blood, k0 = B.kOf(B.FAR), k1 = B.kOf(B.NEAR), L = Math.min(1, .25 + st.light.slice(0, 4).reduce((a, v) => a + v, 0) / 4); if (!tex.trail) put("trail", B.trail()); pic("trail", -KX, EH - EH * k1, KX, EH - EH * k0, 0, 1, L); }
   /** 옆문 앞에 놓인 짐. 그보다 먼 사람과 문을 가림 */
   function boxes() { const [a, b, c, d] = BOX, X = (DW + 2 * M) * KX / 2, x = (u) => (u - .5) / (art4[0] / 2) * X, z = (v) => EH - (v - .42) / .58 * EH, k = Math.pow(Math.min(1.2, st.light[1] / .95), .45) * 1.2; use(pTex, quad); bind(HN + "box"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x(a), z(d), x(c), z(b))); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, k, k, k, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   /** 실루엣 뒤 먼 안개 같은 옅은 빛(세기 a). 복도 그림은 그대로 두고 위에 깖 */
@@ -275,8 +277,8 @@ EV.stage = (function () {
   /** 문 높이의 z0 ~ z1(m)만 그리기 */
   const clip = (z0, z1) => { const y = (z) => Math.round((H - CY + (z + st.sy) * S) / H * cv.height) * SS, a = Math.max(0, y(z0)), b = y(z1); gl.scissor(0, a, cv.width * SS, Math.max(0, b - a)); };
   /** 한 층: 복도 → 발판 → 사람 → 문틀 */
-  function storey(h, far, shoes) {
-    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (shoes) pairs(); UP = 0; gate(h, false); UP = h; far(); UP = 0; gate(h, true);
+  function storey(h, far, shoes, trail) {
+    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (trail) drag(); if (shoes) pairs(); UP = 0; gate(h, false); UP = h; far(); UP = 0; gate(h, true);
   }
   function draw(t) {
     hang(); setHall(st.hall); T0 = t;
@@ -291,7 +293,7 @@ EV.stage = (function () {
       const L0 = st.light, F0 = st.figs, D0 = st.doors, g0 = st.fog; let see = 0; gl.enable(gl.SCISSOR_TEST);
       for (const j of [i, i + 1]) {
         const Q = st.pass && st.pass[j], h = Math.round((q - j) * G / u) * u; if (h > -TOP && h < TOP) {
-          st.light = (Q && Q.light || L0); st.doors = j ? [] : D0; st.figs = Q && Q.figs || (j ? [] : F0); st.fog = j ? 0 : g0; clip(Math.max(0, h), Math.min(TOP, h + TOP)); setHall(!j ? st.hall : j === m.n ? st.next || "h01" : "h01"); storey(h, () => { if (!j || Q) far(); }, j === m.n ? m.shoes : !j && st.shoes);
+          st.light = (Q && Q.light || L0); st.doors = j ? [] : D0; st.figs = Q && Q.figs || (j ? [] : F0); st.fog = j ? 0 : g0; clip(Math.max(0, h), Math.min(TOP, h + TOP)); setHall(!j ? st.hall : j === m.n ? st.next || "h01" : "h01"); storey(h, () => { if (!j || Q) far(); }, j === m.n ? m.shoes : !j && st.shoes, j === m.n ? m.trail : !j && st.trail);
           see += Math.max(0, Math.min(2.3, h + TOP) - Math.max(.8, h)) / 1.5 * Math.min(1, st.light[0] * 1.4);
         }
         if (h > 0 && h < TOP + EV.door.GAP) {
@@ -300,7 +302,7 @@ EV.stage = (function () {
         }
       }
       gl.disable(gl.SCISSOR_TEST); setHall(st.hall); st.light = L0; st.figs = F0; st.doors = D0; st.fog = g0; st.q = q; glowIn = .72 + .28 * Math.min(1, see);
-    } else if (open || wide) storey(0, far, st.shoes);
+    } else if (open || wide) storey(0, far, st.shoes, st.trail);
     const zt = wide ? TOP : DH, hw = DW * KX / 2, px = dot / S, o = Math.round(st.door * hw / px) * px, c = st.cab * glowIn * (B ? .35 + .65 * B.dark : 1), d = wide ? "wdoor" : "door";
     if (st.glass && st.door < .996) for (const g of st.glass) if (g.a > .004) { const o2 = g.x < 0 ? -o : o, X = g.x * KX + o2, F = Math.min(1, KX * .72), w = g.w * F, z = 1.4 + (g.z - 1.4) * F; pic(g.n, X - w / 2, z, X + w / 2, z + g.h * F, 0, 1, g.k || 1, g.a); }
     if (st.door < .996) {
@@ -312,6 +314,7 @@ EV.stage = (function () {
       const P = B ? B.push.map((v) => Math.round(v) * px) : [0, 0];       // 맞으면 이쪽으로 밀려 커 보이고 가운데가 살짝 벌어짐
       if (P[0] > 0 || P[1] > 0) pic("edge", -P[0] * .6, 0, P[1] * .6, zt, 0, 1, .8 * Math.min(1, st.light[0] * 1.3));
       pic(d, -hw - o - P[0] * 1.6, -P[0], -o - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, c * (1 + P[0] / px * .02)); pic(d, o + Math.max(0, P[1]) * .5, -P[1], hw + o + P[1] * 1.6, zt + P[1], .5, 1, c * (1 + P[1] / px * .02));
+      if (st.blood) { const n = "stain" + st.blood; if (!tex[n]) put(n, EV.blood.leaf(Math.round(hw * 2 / px), Math.round(zt / px), st.blood)); pic(n, -hw - o, 0, -o, zt, 0, .5, c); pic(n, o, 0, hw + o, zt, .5, 1, c); }
       if (o > 0 && !st.move) { const f = Math.min(1, o / px / 3) * (1 - .75 * st.door) * Math.min(1, st.light[0] * 1.3), w = 13 * px; pic("leak", -o - w, 0, -o + w, zt, 0, 1, 1, f * .5); pic("leak", o - w, 0, o + w, zt, 0, 1, 1, f * .5); }          // 문틈에서 문 앞면으로 번지는 빛
       pic("dusk", -hw, 0, -hw + 9 * px, zt, 0, 1, 1, .85); pic("dusk", hw, 0, hw - 9 * px, zt, 0, 1, 1, .85); gl.disable(gl.SCISSOR_TEST);            // 틀이 문보다 앞이라 생기는 그늘
     }
@@ -323,6 +326,7 @@ EV.stage = (function () {
     if (st.fx && m) { const G = TOP + EV.door.GAP, f = ((st.q % 1) + 1) % 1, z = (f < .5 ? f : f - 1) * G, v = st.fx.v(t - m.t, m) * .55; for (const g of [z, z + G, z - G]) { pic("beam", -CX / S, g + TOP * .3, -hw, g + TOP * .8, 0, 1, 1, v); pic("beam", hw, g + TOP * .3, (W - CX) / S, g + TOP * .8, 0, 1, 1, v); } }          // 층을 지날 때 틀과 버튼 판을 훑는 빛
     if (open) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((H - CY) / H * cv.height) * SS, cv.width * SS, cv.height * SS); st.figs.filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(fig); gl.disable(gl.SCISSOR_TEST); }     // 타는 사람이 아래 버튼판을 덮지 않게
     if (B) for (const [x, z, a, n] of B.dust) { if (z > zt) continue; const X = Math.round(x * hw / px) * px, Z = Math.round((zt - z) / px) * px; use(pTex, quad); bind("dust"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(X, Z, X + n * px, Z + n * px)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, c, c, c, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (st.spray) { const e = Math.min(1, (t - st.spray.t) / .16), n = "spray" + st.spray.k, a = W / H, s = .55 + .45 * (1 - (1 - e) * (1 - e)); if (!tex[n]) put(n, EV.blood.spray(cv.width, cv.height, st.spray.k)); pic(n, -hw * 1.35 * s, zt * (.5 - .56 * s), hw * 1.35 * s, zt * (.5 + .56 * s), 0, 1, Math.max(.45, c)); }
     st.light = LB;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(pDot, quad); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform1f(pDot.u.g, st.gamma || 1); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

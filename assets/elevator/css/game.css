@@ -139,3 +139,6 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .memo.is-out { opacity: 0; pointer-events: none; } .memo > div { display: grid; justify-items: center; gap: calc(var(--dot) * 6); animation: memo .5s both; }
 .memo img { width: calc(var(--dot) * 56); image-rendering: pixelated; filter: grayscale(.7) brightness(.8); margin-bottom: calc(var(--dot) * 6); } #over .memo p { margin: 0; color: #d9d3c2; } #over .memo .memo__n { color: #fff3d6; } #over .memo .memo__t { color: #7f8c87; }
 @keyframes memo { from { opacity: 0; } }
+
+/* 19세 안내 */
+.paper--gate p { margin: 0 0 calc(var(--dot) * 10); word-break: keep-all; line-height: 1.5; } .paper--gate .paper__b { display: grid; gap: calc(var(--dot) * 4); } .paper--gate .bt--t { background: none; color: #574c34; }
