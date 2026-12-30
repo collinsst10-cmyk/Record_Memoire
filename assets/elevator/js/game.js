@@ -328,7 +328,7 @@
     const out = (soft ? .5 : P.out) * (side ? 2.4 : 1), go = P.go * (soft ? 1.35 : 1), near = leash ? .1 : soft ? .3 : tall ? .35 : 1.8;          // 목줄 끝의 손은 얼굴이 아니라 줄 끝이 보여야 하므로 멀찍이 튀어나옴
     f.hold = false; f.go = 1; f.pt = 0; f.path = (t) => {
       const u = Math.min(1, t / out), e = 1 - (1 - u) ** 3, q = Math.max(0, t - out - P.hold) / go, r = Math.min(1, q), w = Math.max(0, 1 - Math.max(0, t - out) / .3), shake = soft ? 0 : .012 * Math.sin(t * 47) * w; let y = y0 - (y0 + .05) * q * q;
-      f.loom = (near - (near > 1 ? .3 : 0) * r + (near > 1 ? .45 : 0) * w * w) * e; f.x = shake; f.lean = 0; f.tilt = tall ? 0 : s * (f.kind === "sliver" ? .16 : .5 - .2 * r);
+      f.loom = (near - (near > 1 ? .3 : 0) * r + (near > 1 ? .45 : 0) * w * w) * e; f.x = shake; f.lean = 0; f.tilt = tall ? 0 : s * (f.kind === "noface" ? .09 : f.kind === "sliver" ? .16 : .5 - .2 * r);
       if (how === "pop") { f.x += s * (1.5 * (1 - e) + (soft ? 0 : .08 * e * (1 - r)) - .05 * Math.sin(u * 3.1)); f.lean = -s * .16 * (1 - q) * (1 - .6 * e); }
       else if (side) { const a = s * (S.WALL + .55 / S.KX); f.x += a * (1 - Math.min(1, e * 1.25)); y += (side.y - y0) * (1 - e); f.loom *= e * e; f.lean = -s * .2 * (1 - e); if (Math.abs(f.x) < S.WALL - .3) f.door = null; }
       else if (how === "popceil") { f.x = shake; f.drop = -.45 * r * r + P.drop * (e + .22 * Math.sin(Math.min(1, Math.max(0, t - out) / .3) * 3.1) * w) - 1.1 * (1 - e); }
