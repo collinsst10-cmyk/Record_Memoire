@@ -54,5 +54,20 @@ EV.gait = (function () {
     }
     return tape(K, hold + (turn ? spin : 0));
   }
-  return { tall, grin, hag, back };
+  /** 문 앞에서 본모습이 드러나는 순간: 걷던 자세 그대로 freeze 초 딱 멈춤(숨도 멈춤) → 고개만 툭(이때 who 가 to 로 바뀜) → 고개는 그대로 이쪽을 본 채, 어깨가 처지고 팔이 어긋난 걸음으로 확 들어옴
+      f 지금의 사람(y · ph · amp · crouch · neck · tilt 를 이어받음) · time 문턱까지 남은 초(멈춤까지 넣은 값) · to 바뀔 그림 · look 뒤로 걷는 할머니의 머리만 돌아온 그림
+      kind: snap 고개가 꺾임 · rise 굽은 몸이 펴지며 목이 늘어남(할머니) · tall 천장까지 일어섬(너무 큰 주민) · back 몸은 등을 보인 채 머리만 돌아옴. 안 적으면 그림 이름으로 고름 */
+  function wake(f, { time = .85, freeze = .26, to = f.who, look = "granny-b-f", side = f.x > 0 ? 1 : -1, kind = /-b/.test(f.who) ? "back" : /^cello/.test(f.who) ? "tall" : /^granny/.test(f.who) ? "rise" : "snap" } = {}) {
+    const K = [], from = f.y, D = from + .06, T = freeze + .2, B = Math.max(.25, time - T), n = Math.max(1, Math.round(D / .62)), s0 = { ph: f.ph || 0, amp: f.amp == null ? 1 : f.amp, crouch: f.crouch || 0, neck: f.neck || 0, tilt: f.tilt || 0 }, st0 = f.style || {};
+    const goal = { snap: { tilt: .62 * side, neck: 0, crouch: .035 }, rise: { tilt: -.42 * side, neck: .11, crouch: 0 }, tall: { tilt: .3 * side, neck: .03, crouch: 0 }, back: { tilt: .24 * side, neck: .03, crouch: .02 } }[kind], long = kind === "rise" || kind === "tall";
+    const jerk = (q) => { q = cl(q) * 3; const i = Math.min(2, Math.floor(q)); return (i + ss((q - i) / .4)) / 3; };          // 세 번에 나눠 뚝뚝
+    for (let t = 0; t <= time + .1; t += HZ) {
+      const q = t - freeze, on = q >= 0, a = long ? jerk(q / .24) : ss(q / .05), over = on ? .16 * Math.exp(-q * 16) * Math.cos(q * 46) * side : 0, u = cl((t - T) / B), go = ss((t - T) / .08);
+      const w = n * u, i = Math.min(n - 1, Math.floor(w)), limp = (i + (1 - (1 - (w - i)) ** 1.9)) / n, d = D * mix(u, limp, .55), drag = Math.floor(w) % 2;          // 한 발은 확 딛고 한 발은 끌림
+      K.push({ ...base, y: from - d, ph: s0.ph + d / 1.24, amp: mix(s0.amp, 1, go), run: .22 * go, crouch: mix(s0.crouch, goal.crouch + .05 * go * (long ? .5 : 1) + (go === 1 && drag ? .03 : 0), on ? Math.max(a, go) : 0), neck: mix(s0.neck, goal.neck, a), tilt: mix(s0.tilt, goal.tilt, on ? a : 0) + (long ? 0 : over), lean: .05 * go * side,
+        who: !on ? f.who : kind === "back" && q > .1 ? look : to, style: on ? { ...st0, head: 0, arms: .55, limp: go, sway: 1.4 } : st0, state: !on ? "freeze" : t < T ? "wake" : "rush" });
+    }
+    return tape(K, 0);
+  }
+  return { tall, grin, hag, back, wake };
 })();

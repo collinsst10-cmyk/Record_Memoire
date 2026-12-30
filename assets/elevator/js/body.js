@@ -9,7 +9,7 @@ EV.body = (function () {
   const ALIAS = { "park-x": "park", "granny-b": "granny" }, H = 420, parts = {}, MAX = 900, buf = new Float32Array(MAX * 8); let n = 0;
   /** 그림 → 조각 다섯을 옆으로 붙인 한 장(ImageData). 나눌 자리를 모르는 그림이면 null */
   function cut(who, img) {
-    const rig = EV.RIG[who] ? who : ALIAS[who] || who.replace(/-.*$/, ""), c = CUT[rig], r = EV.RIG[rig]; if (!c || !r) return null;
+    const nm = who.replace(/-[zf]$/, ""), rig = EV.RIG[nm] ? nm : ALIAS[nm] || nm.replace(/-.*$/, ""), c = CUT[rig], r = EV.RIG[rig]; if (!c || !r) return null;
     const S = WALK.cut(img, Object.assign({}, c, { c: r.c, neck: r.neck }), H), list = [S.body, ...S.leg, ...S.arm], w = S.w, d = new Uint8ClampedArray(w * 5 * H * 4);
     list.forEach((p, i) => { for (let y = 0; y < H; y++) d.set(p.subarray(y * w * 4, (y + 1) * w * 4), (y * w * 5 + i * w) * 4); });
     parts[who] = Object.assign(S, { idx: new Map(list.map((p, i) => [p, i])) }); return new ImageData(d, w * 5, H);
@@ -32,6 +32,7 @@ EV.body = (function () {
         const rows = [S.r.hem - .01]; for (let z = Math.ceil(S.r.hem / .035) * .035; z < o.nk - .01; z += .035) rows.push(z); rows.push(o.nk);
         const strip = (a, b, head) => { for (const [x0, x1, sd] of [[xl, 0, 1], [0, xr, -1]]) quad(v(b, x0, head, sd), v(b, x1, head, sd), v(a, x0, head, sd), v(a, x1, head, sd)); };
         for (let i = 0; i < rows.length - 1; i++) strip(rows[i], rows[i + 1], false); const jw = S.r.jaw; if (jw && (o.tl || o.neck)) { const a = jw.w * h; quad(v(o.nk + 1e-4, -a, true, 1), v(o.nk + 1e-4, a, true, -1), v(jw.z, -a, true, 1), v(jw.z, a, true, -1)); }          // 턱이 목 선보다 아래까지 오는 얼굴은 턱도 고개를 따라감
+        if (o.neck > .02) { const a = .036 * h, b = jw ? jw.z : o.nk, p = v(o.nk - .012, -a, false, 0), r = v(o.nk - .012, a, false, 0), s = v(b, -a, true, 0), t2 = v(b, a, true, 0); p[5] = r[5] = .62; s[5] = t2[5] = .45; quad(s, t2, p, r); }          // 늘어난 목
         strip(o.nk + 1e-4, 1, true);
       },
     }, L = f.lean || 0;
