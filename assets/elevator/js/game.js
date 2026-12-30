@@ -397,10 +397,10 @@
   }
   /** 또각또각(M:noface:heel · H:park:heel, 소리는 음향팀). 등이 나간 복도에서 구두 소리만 다가오다 뚝 멈춤 → 정적 → 등이 켜지며 다시 옴. 멈출 때까지는 주민과 괴물이 똑같고, 등이 켜진 뒤 괴물은 달려와 문 앞에서 멈췄다 들어오고 주민은 걷거나 절반은 똑같이 뛰어옴 */
   async function heelStart(f) {
-    const me = g, K = TN.heel, gone = () => g !== me || g.over || g.shut, y0 = f.y = K.from, T = K.steps * K.gap, lit = () => { if (g === me) dim(false); };
-    f.heel = true; f.hold = false; f.sil = false; f.born = null; f.cut = f.snuff = null; f.go = 1; f.pt = 0; f.tx = 0; f.x = 0; dim(true); A.cut && A.cut(T + K.still);
-    f.path = (t) => { const u = Math.min(1, t / T); return { y: y0 - (y0 - K.stop) * u, ph: .3 + u * K.steps / 2, amp: u < 1 ? .8 : 0, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
-    if (await shutIn(T) || gone()) return lit(); A.hush && A.hush(K.still + .4); if (await shutIn(K.still) || gone()) return lit(); lit();
+    const me = g, K = TN.heel, gone = () => g !== me || g.over || g.shut, y0 = f.y = K.from, T = K.steps * K.gap, L = K.lead, lit = () => { if (g === me) dim(false); };
+    f.heel = true; f.hold = false; f.sil = false; f.born = null; f.cut = f.snuff = null; f.go = 1; f.pt = 0; f.tx = 0; f.x = 0; f.n = 0; dim(true); A.cut && A.cut(L + T + K.still);          // 첫 걸음은 등 꺼지는 소리에 묻히지 않게 0.4초쯤 뒤
+    f.path = (t) => { const u = Math.max(0, Math.min(1, (t - L) / T)); return { y: y0 - (y0 - K.stop) * u, ph: .3 + u * K.steps / 2, amp: u > 0 && u < 1 ? .8 : 0, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
+    if (await shutIn(L + T) || gone()) return lit(); A.hush && A.hush(K.still + .4); if (await shutIn(K.still) || gone()) return lit(); lit();
     if (!soft && (!f.human || Math.random() < .5)) { f.pt = 0; f.path = WALK.path({ mode: "run", from: f.y, stop: EV.EASY.stop, to: 0, time: K.run, hold: g.halt, speed: 1.9 }); } else { f.path = null; f.go = .3; f.far = 1; }
   }
   /** 튀어나오기 바로 앞의 단서. 괴물 없이 단서만 나오는 층(acts.clue)에도 씀. pop 문틀의 손끝 · popside 덜컥이는 손잡이 · popceil 떨어지는 먼지와 그림자 · poplamp 무거운 소리와 함께 꺼지는 등 */
