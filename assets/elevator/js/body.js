@@ -17,16 +17,18 @@ EV.body = (function () {
   const has = (who) => !!parts[who];
   const put = (x, z, u, v, k, sh, g) => { buf.set([x, z, u, v, k, sh, g, 0], n * 8); n++; };
   const quad = (a, b, c, d) => { if (n + 6 > MAX) return; put(...a); put(...b); put(...c); put(...b); put(...d); put(...c); };
+  /** 옆으로 돈 몸의 너비. 몸에 두께가 있어 종이처럼 얇아지지 않음 */
+  const wide = (y) => y ? Math.hypot(Math.cos(y), .62 * Math.sin(y)) : 1;
   /** 세모들. 꼭짓점마다 [x m, z m, u, v, 원근 k, 밝기, 그림 속 높이]. K(앞으로 나온 거리) → k */
   function mesh(f, X, K) {
-    const S = parts[f.who], h = f.h, q = h / H, w = S.w, t = f.turn == null ? 1 : f.turn; n = 0;
+    const S = parts[f.who], h = f.h, q = h / H, w = S.w, Y = f.yaw || 0, sy = Math.sin(Y), cy = Math.cos(Y), t = (f.turn == null ? 1 : f.turn) * wide(Y), th = (f.turn == null ? 1 : f.turn) * wide(Y * .75); n = 0;          // yaw: 몸이 옆(+x)으로 돈 각도. 팔다리의 앞뒤 움직임이 그만큼 옆으로 보임
     const u = (i, x) => (i * w + Math.max(1, Math.min(w - 1, x))) / (w * 5), xl = -S.c * q, xr = (w - S.c) * q;
     const out = {
-      limb(src, pts) { const i = S.idx.get(src); for (let j = 0; j < pts.length - 1; j++) { const [A, B] = [pts[j], pts[j + 1]], v = (p, x, ux) => [X + (p[3] + L * p[0] + x) * t, p[1], u(i, ux), 1 - p[0], K(p[2]), p[4], p[0]]; quad(v(A, xl, 0), v(A, xr, w), v(B, xl, 0), v(B, xr, w)); } },
+      limb(src, pts) { const i = S.idx.get(src), sw = sy * (i > 2 ? .5 : 1); for (let j = 0; j < pts.length - 1; j++) { const [A, B] = [pts[j], pts[j + 1]], v = (p, x, ux) => [X + (p[3] + L * p[0] + x) * t + p[2] * sw, p[1], u(i, ux), 1 - p[0], K(p[2] * cy), p[4], p[0]]; quad(v(A, xl, 0), v(A, xr, w), v(B, xl, 0), v(B, xr, w)); } },
       torso(at, o) {
         const k = K(o.f), ct = Math.cos(o.tl), st = Math.sin(o.tl), J = WALK.J, sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
         const v = (z, x, head, sd) => { const wd = head ? 1 : 1 + sd * o.yaw * sm((z - J.hip) / (J.sh - J.hip)), e = x * wd, [ox, r, d] = at(z); let ax = e + ox, az = z * h + d + r * e; if (head && (o.tl || o.neck)) { const a = ax - o.dx, b = az - o.pz; ax = a * ct + b * st + o.dx; az = b * ct - a * st + o.pz + o.neck; }
-          return [X + (ax + o.lean) * t, az, u(0, x / q + S.c), 1 - z, k, head ? 1 : 1 + sd * o.yaw * 1.6, z]; };
+          return [X + (ax + o.lean) * (head ? th : t) + (x ? 0 : sy * .035 * h), az, u(0, x / q + S.c), 1 - z, k, (head ? 1 : 1 + sd * o.yaw * 1.6) * (x * sy < 0 ? 1 - .4 * Math.abs(sy) : 1), z]; };          // 돌면 앞섶과 얼굴이 가는 쪽으로 쏠리고 뒤쪽 반은 어두움
         const rows = [S.r.hem - .01]; for (let z = Math.ceil(S.r.hem / .035) * .035; z < o.nk - .01; z += .035) rows.push(z); rows.push(o.nk);
         const strip = (a, b, head) => { for (const [x0, x1, sd] of [[xl, 0, 1], [0, xr, -1]]) quad(v(b, x0, head, sd), v(b, x1, head, sd), v(a, x0, head, sd), v(a, x1, head, sd)); };
         for (let i = 0; i < rows.length - 1; i++) strip(rows[i], rows[i + 1], false); strip(o.nk + 1e-4, 1, true);
@@ -35,5 +37,5 @@ EV.body = (function () {
     const y = f.style || {}; WALK.draw(null, S, { x: 0, y: 0, h, ph: f.ph || 0, amp: f.amp == null ? (f.step == null ? 1 : f.step) : f.amp, run: f.run || 0, fast: f.fast || 0, crouch: f.crouch || 0, armF: f.armF || 0, noArm: f.noArm, breath: f.breath || 0, lean: L, tilt: -(f.tilt || 0), neck: f.neck || 0, ...y }, { E: 1.9, EH: 1.5, S: 1, CX: 0, CY: 0, out });
     return { data: buf.subarray(0, n * 8), n };
   }
-  return { cut, has, mesh, CUT };
+  return { cut, has, mesh, wide, CUT };
 })();

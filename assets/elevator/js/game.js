@@ -51,9 +51,11 @@
   async function come(f) {
     st.figs.push(f); f.on = true; await until(() => f.done || g.over || (g.shut && st.door <= 0 && (f.y > 3.2 || f.hold || f.rush))); return f.done === "in";
   }
+  /** 옆문에서 나온 몸이 마저 이쪽으로 돎 */
+  const turnTo = (f, dt) => { if (!f.yaw) return; f.yaw *= Math.exp(-dt * 5); f.lean = .05 * Math.sin(f.yaw); if (Math.abs(f.yaw) < .01) f.yaw = f.lean = 0; };
   function step(f, dt) {
-    if (f.rush) return lunge(f, dt); if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f);
-    if (f.go < 1) f.go = Math.min(1, f.go + dt * 4);
+    if (f.rush) { turnTo(f, dt); return lunge(f, dt); } if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f);
+    turnTo(f, dt); if (f.go < 1) f.go = Math.min(1, f.go + dt * 4);
     const was = f.y, full = f.step == null ? AMP[f.rig] || 1 : f.step;
     if (f.path) {                                                         // 뛰어와서 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
       const p = f.path(f.pt = (f.pt || 0) + dt); f.y = p.y; for (const k of ["ph", "amp", "run", "fast", "crouch", "armF", "breath"]) f[k] = p[k]; f.look = p.state; if (p.done) { f.path = null; f.far = 1; f.amp = f.run = f.crouch = f.armF = 0; }
@@ -241,15 +243,23 @@
   const sideDoor = (n, f) => { let [s] = EV.EASY.doors[n]; if (n === "empty" && !S.doors(st.hall).includes(s < 0 ? "L" : "R")) s = -s; const { y, h } = S.side, d = { s, y, h, a: 0, t: clock, f }; st.doors = (st.doors || []).filter((o) => o.y !== y || o.s !== s).concat(d); return d; };
   /** 손잡이가 덜컹 → 1.2초 뒤 문이 열림 → 나와서 이쪽으로 돌아섬 → 걸어옴 */
   async function sideStart(f, n) {
-    const me = g, [, , open, out, walk] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 1.5)), gone = () => g !== me || g.over || g.shut;
-    f.door = d; f.rv = 0; f.hold = true; f.y = d.y + .05; f.x = d.s * (S.WALL + .75 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
-    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .7); if (gone()) return; f.exit = { t: 0, out, walk, d: 0 };
+    const me = g, [, , open] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 1.5)), gone = () => g !== me || g.over || g.shut;
+    f.door = d; f.rv = 0; f.hold = true; f.y = d.y + .3; f.x = d.s * (S.WALL + .55 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
+    await shutIn(1.2); if (gone()) return; A.side("open", d.y, d.s); await shutIn(open * .7); if (gone()) return; f.exit = {};
+  }
+  /** 옆문에서 문턱까지 한 번에 이어지는 굽은 길. 비스듬히 나와 걸으면서 이쪽으로 돌고, 도중에 서지 않음. m 로 계산하고 f.x 만 KX 로 나눔
+      빠르기는 다 드러난 곳(벽을 넘어 .7m)부터 문턱까지가 EV.EASY.near x g.near 초가 되게 정함 — 복도 끝에서 오는 사람과 같은 시간 */
+  function curve(f) {
+    const d = f.door, w = S.WALL * S.KX, P = [[d.s * (w + .55), d.y + .3], [d.s * .2 * w, d.y - .35], [(f.tx || 0) * S.KX, Math.max(.9, d.y - 1.9)]], n = 48, L = [], at = (q) => [0, 1].map((i) => (1 - q) ** 2 * P[0][i] + 2 * q * (1 - q) * P[1][i] + q * q * P[2][i]);
+    let len = 0, wall = 0, p = P[0]; for (let i = 0; i <= n; i++) { const c = at(i / n); len += Math.hypot(c[0] - p[0], c[1] - p[1]); if (Math.abs(c[0]) > w) wall = len; L.push([len, ...c]); p = c; }
+    return { L, len, wall, v: (len + P[2][1] - wall - .7) / (EV.EASY.near * (g.near || 1)) };
   }
   function exit(f, dt) {
-    const e = f.exit, d = f.door, x0 = d.s * (S.WALL + .75 / S.KX), x1 = d.s * (S.WALL - .85 / S.KX), a = Math.min(1, (e.t += dt) / e.out), q = ss(a); f.x = x0 + (x1 - x0) * q; f.y = d.y + .05 - .17 * q; f.rv = ss(a / .85);
-    f.turn = .52 + .48 * ss((e.t - e.out * .62) / .58); f.lean = -d.s * .05 * Math.sin(Math.PI * a); const go = Math.abs(x0 - x1) * S.KX * .75 * q; f.amp = f.still ? 0 : Math.sin(Math.PI * a) * (AMP[f.rig] || 1); f.ph = f.still ? 0 : f.ph + (go - e.d) / (1.25 * Math.max(f.amp, .35)); e.d = go;
-    if (!f.still) { const k = Math.floor(f.ph * 2); if (k !== f.n) { f.n = k; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } }
-    if (e.t > e.out + .3) { f.exit = f.door = null; f.hold = false; f.turn = 1; f.lean = 0; f.step = f.still ? 0 : null; f.far = 1; f.go = .1; f.pull = 1.5; f.speed = f.y / (e.walk * (g.near || 1) - .15); }
+    const d = f.door, e = f.exit.L ? f.exit : (f.exit = Object.assign(curve(f), { s: 0, t: 0 })), full = f.still ? 0 : AMP[f.rig] || 1, up = ss((e.t += dt) / .45), v = e.v * up * (full ? 1 - .1 * Math.cos(Math.PI * 4 * (f.ph - .1)) : 1), ds = Math.min(v * dt, e.len - e.s); e.s += ds;
+    let i = 1; while (i < e.L.length - 1 && e.L[i][0] < e.s) i++; const a = e.L[i - 1], b = e.L[i], q = Math.min(1, Math.max(0, (e.s - a[0]) / (b[0] - a[0] || 1))); f.x = (a[1] + (b[1] - a[1]) * q) / S.KX; f.y = a[2] + (b[2] - a[2]) * q;
+    const to = Math.atan2(b[1] - a[1], a[2] - b[2]), yaw = to * Math.min(1, .45 + .5 * Math.abs(to)); f.yaw = f.yaw == null ? yaw : f.yaw + (yaw - f.yaw) * Math.min(1, dt * 9); f.lean = .05 * Math.sin(f.yaw); /* 몸이 발보다 먼저 이쪽으로 돎 */ f.rv = ss((e.s - e.wall + .1) / .95);
+    f.amp = full * up; if (full) { f.ph += ds / (WALK.stride(0, 0) * Math.max(f.amp, .35)); const k = Math.floor(f.ph * 2); if (k !== f.n) { f.n = k; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } } else f.ph = f.amp = 0;
+    if (e.s >= e.len - .001 || (g.shut && Math.abs(f.x) < S.WALL - .3 / S.KX)) { f.exit = f.door = null; f.hold = false; f.rv = 1; f.step = f.still ? 0 : null; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = e.v; }          // 같은 빠르기 · 같은 걸음으로 이어짐
   }
   /** 문틈으로 이쪽을 보다가 쾅 */
   async function peek(rig) {
@@ -291,7 +301,7 @@
   }
   const PANE = () => -EV.fx.win().x;                                                    // 왼쪽 문짝 창의 가운데(m)
   /** 유리 바로 앞에 세움 */
-  const stand = (f, x) => { f.on = false; f.hold = true; f.path = f.exit = f.door = null; f.rv = null; f.sil = false; f.turn = 1; f.lean = f.tilt = f.armF = f.crouch = f.run = 0; f.x0 = x; };
+  const stand = (f, x) => { f.on = false; f.hold = true; f.path = f.exit = f.door = null; f.rv = null; f.sil = false; f.turn = 1; f.yaw = f.lean = f.tilt = f.armF = f.crouch = f.run = 0; f.x0 = x; };
   /** 두고 온 주민(화면팀 5, 콜린스 「죄책감이 느껴지게」). 창으로 달려와 두드리다 점점 약해지고, 손을 내린 채 이쪽을 봄. 시간표는 fx.js 의 PLEAD */
   async function plead(who) {
     const me = g; let f = st.figs.find((x) => x.rig === who && !x.kind); if (!f) { f = person(who, { step: null, y: 4.5 }); st.figs.push(f); }
