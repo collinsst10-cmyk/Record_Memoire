@@ -1,0 +1,35 @@
+"""심야 승강기 — 「뜻밖의 장소」 그림(9:16 사진풍)을 복도 그림 여섯 장으로. hall.py 와 다른 점: 그곳의 색 빛 하나를 먼 끝 그림(5)에 담아, 복도가 어두워져도 그 빛은 남음
+  python3 scripts/elevator/odd.py <그림.png> <이름>   값은 아래 P 한 줄씩"""
+import sys, os
+import numpy as np
+from PIL import Image, ImageFilter
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "elevator", "img", "hall")
+# vp 소실점 · wall 벽선(stage.js HALLS 와 같게) · gain 등 밝기 · hue 색 빛(r g b 가중) · at 색 빛 [x, y, 가로, 세로] 퍼짐(자른 그림 비율) · glow 그 세기 · shade 그늘에 묻을 곳 [x, y, 가로, 세로, 남길 밝기]
+P = {
+    "h31t-": dict(vp=.463, wall=1.6, gain=1.0, hue=(-.5, 1, -.5), at=[(.40, .43, .20, .15)], glow=1.5, shade=[(.23, .52, .10, .15, .22), (.755, .50, .11, .17, .25), (.61, .46, .05, .08, .6)]),
+    "h32t-": dict(vp=.42, wall=1.72, gain=2.3, hue=(1, 0, -1), at=[(.5, .30, .17, .09), (.5, .515, .13, .05)], glow=3, shade=[(.5, .0, .5, .08, .5)]),
+}
+src, name = sys.argv[1], sys.argv[2]; o = P[name]; im = Image.open(src).convert("RGB"); t = max(0, (o["vp"] - .42) / .58); im = im.crop((0, round(t * im.height), im.width, im.height)); H = 1080; im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
+a = (np.asarray(im).astype(np.float32) / 255) ** 2.2; h, w = a.shape[:2]; Y, X = np.mgrid[0:h, 0:w]; x, y = (X + .5) / w, (Y + .5) / h
+B = lambda cx, cy, sx, sy: np.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2) ** 1.5)
+c = a * o["gain"]
+for cx, cy, sx, sy, k in o["shade"]: c = c * (1 - (1 - k) * B(cx, cy, sx, sy))[..., None]
+sat = np.clip((a * np.array(o["hue"])).sum(-1) / (a.max(-1) + .004) * 2.2, 0, 1); m = np.clip(sum(B(*q) for q in o["at"]), 0, 1) * (.25 + .75 * sat); m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))) / 255.
+glow = a * m[..., None] * o["glow"]; c = c * (1 - m * .85)[..., None]
+dx = np.abs(x - .5) * 2 / o["wall"]; dy = y - .42; s = 1.57 / .58; k = np.clip(np.maximum.reduce([dx, dy * s / 1.5, -dy * s / 1.58]), .02, 1.6); depth = 1.9 / k - 1.9
+LY, BASE = [1.9, 5.1, 8.3, 11.5, 14.7], [.62, .95, .8, .9, .7]; g = np.stack([1 / (1 + ((depth - v) / 1.9) ** 2) for v in LY]); g /= g.sum(0)
+save = lambda v, i: Image.fromarray((np.sqrt(np.clip(v, 0, 1)) * 255).round().astype(np.uint8)).save(f"{OUT}/{name}{i}.webp", quality=90, method=6)
+for i in range(5): save(c * (g[i] / BASE[i] / .92)[..., None], i)
+far = np.clip((depth - 4) / 8, 0, 1)[..., None]; save(glow + a * .22 * far, 5); print(name, im.size, round(w / h, 4))
+# 객석: 가로 통로보다 앞에 있는 의자들을 따로 오려, 통로를 지나가는 윤곽을 가림(stage.js 의 box · front). 밝기는 첫 판 9층의 등에 맞춰 구움
+if name == "h32t-":
+    from PIL import ImageDraw
+    K = 4; M = Image.new("L", (w * K, h * K)); d = ImageDraw.Draw(M); S = lambda p: (p[0] / 1125 * w * K, p[1] / 2000 * h * K)
+    L = [(0, 1030), (390, 1030), (397, 1070), (397, 1192), (368, 1262), (326, 1355), (266, 1490), (178, 1700), (0, 1800)]; R = [(1125, 1030), (738, 1030), (732, 1070), (732, 1192), (762, 1262), (800, 1355), (862, 1490), (955, 1700), (1125, 1800)]
+    for q in (L, R): d.polygon([S(p) for p in q], fill=255)
+    for u, v in ((-60, 32), (40, 147), (158, 271), (280, 390), (738, 849), (858, 968), (978, 1087), (1098, 1200)): d.rounded_rectangle([S((u, 1009)), S((v, 1090))], radius=26 / 2000 * h * K, fill=255)
+    M = M.resize((w, h), Image.LANCZOS)
+    LT = [.306, .163, .064, .072, .056, 1.1]; ly = [np.asarray(Image.open(f"{OUT}/{name}{i}.webp")).astype(float) / 255 for i in range(6)]
+    gr = .3; v = sum(ly[i] ** 2 * LT[i] for i in range(5)) + ly[5] ** 2 * LT[5] * (1 - .5 * gr); v = v * .92; v = v / (1 + v * .3); v = v ** .4545; l = (v * [.3, .59, .11]).sum(-1, keepdims=True); q = np.clip((l - .3) / .42, 0, 1); q = q * q * (3 - 2 * q)
+    v = (v + (l * [1.02, 1, .95] - v) * .62 * gr) * (1 + ((.6 + .52 * q) - 1) * gr); v = v / (1.2 * (LT[1] / .95) ** .45)
+    out = np.dstack([np.clip(v, 0, 1) * 255, np.asarray(M)]).round().astype(np.uint8); y0, y1 = round(.5 * h), round(.91 * h); Image.fromarray(out[y0:y1], "RGBA").save(f"{OUT}/{name}box.webp", quality=90, method=6); print("box", y0 / h, y1 / h)
