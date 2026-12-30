@@ -20,7 +20,7 @@ EV.gait = (function () {
     return tape(K, lead);
   }
   /** 3 웃는 경비원: 반 걸음마다 딱 멈춤. 등 밑(at m)에서 stare 초 서 있는 사이에 웃는 얼굴로 바뀌고, 다시 끊어 옴. 멈춤도 near 안에 들어 있어 도착하는 시간은 남과 같음 */
-  function grin({ from = 9.5, near = 2.4, far = 2, at = 3.9, stare = .75, who = "guard", to = "guard-x" } = {}) {
+  function grin({ from = 9.5, near = 2.4, far = 2, at = 3.1, stare = .75, who = "guard", to = "guard-x" } = {}) {
     at = Math.min(at, from - 1); const K = [], G = .58, L = WALK.STRIDE / 2; let t = 0; const n1 = Math.round((from - at) / L), a = (from - at) / n1, n2 = Math.ceil((at + .06) / L), b = (at + .06) / n2;
     const T1 = (from > 4.5 ? far + near * (4.5 - at) / 4.5 : near * (from - at) / 4.5), T2 = Math.max(.9, near * at / 4.5 - stare), p1 = T1 / n1, p2 = T2 / n2, all = T1 + stare + T2;
     for (; t <= all + .05; t += HZ) {
