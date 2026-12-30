@@ -241,3 +241,5 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .set small { min-height: 0 !important; color: #a3ada6; } .set { min-height: 56px; } .set span { gap: calc(var(--dot) * 3); }
 /* 불러오는 화면도 front.js 가 그림(닫힌 문 → 열리면 첫 화면). 글자는 화면 읽기용, 못 불러왔을 때만 안내가 덮음 */
 body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }
+/* 보기 화면(?ref): 연달아 누르라는 글은 얼굴 대신 문 아래쪽에 */
+.ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }

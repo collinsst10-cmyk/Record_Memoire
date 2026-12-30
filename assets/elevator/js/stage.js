@@ -7,6 +7,8 @@
 window.EV = window.EV || {};
 EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
+  /* 보기 화면(주소 뒤에 ?ref): 연구팀 17 분석대로 사람을 온몸 190점으로 고정하고 다가오면 점째 키움 · 멀리서는 짙은 회색 윤곽 · 참고풍 그림 넷(img/ash, 캐릭터팀 4). 콜린스가 보기 전이라 기본은 꺼 둠 */
+  const REF = /[?&]ref\b/.test(location.search), ASH = REF ? ["park", "park-x", "granny", "cello"] : [], VASH = ["park", "park-x", "granny"], DOTS = 190; if (REF) document.documentElement.classList.add("ref");
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
   const V = "?v=71";
@@ -68,12 +70,14 @@ EV.stage = (function () {
       q.x+=bend.z*v*v;
       g=v;vec2 o=vec2(q.x*rig.w+.5,q.y);wp=vec2(mix(box.x,box.z,o.x),mix(box.y,box.w,o.y));
       gl_Position=vec4(mix(r.xy,r.zw,o),0.,1.);}`;
-  const FS_FIG = `precision highp float;varying vec2 u;varying vec2 wp;varying float g;uniform vec4 gap;uniform vec4 gap2;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;uniform vec4 la;uniform vec4 lb;uniform vec2 nr;
-    float A_(float x,float y){return texture2D(a0,vec2(u.x,1.-u.y)+vec2(x,y)*nr).a;}
+  const FS_FIG = `${REF ? "#extension GL_OES_standard_derivatives : enable\n" : ""}precision highp float;varying vec2 u;varying vec2 wp;varying float g;uniform vec4 gap;uniform vec4 gap2;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;uniform vec4 la;uniform vec4 lb;uniform vec2 dn;uniform vec2 nr;vec2 uv_(){vec2 v=vec2(u.x,1.-u.y);
+    ${REF ? "\n#ifdef GL_OES_standard_derivatives\nif(dn.x>0.){vec2 o=(floor(gl_FragCoord.xy/3.)+.5)*3.-gl_FragCoord.xy;v+=dFdx(v)*o.x+dFdy(v)*o.y;}\n#endif\n" : ""}return dn.x>0.?(floor(v*dn)+.5)/dn:v;}
+    vec4 px_(){vec2 v=uv_();if(dn.x<=0.)return texture2D(a0,v);vec2 e=.24/dn;vec4 s=vec4(0.);for(int i=0;i<4;i++){vec4 c=texture2D(a0,v+e*vec2(i<2?-1.:1.,i==0||i==2?-1.:1.));s+=vec4(c.rgb*c.a,c.a);}return vec4(s.rgb/max(s.a,.01),step(2.,s.a));}
+    float A_(float x,float y){return texture2D(a0,uv_()+vec2(x,y)*nr).a;}
     vec3 N_(){vec2 d=vec2(A_(1.,0.)-A_(-1.,0.)+A_(.45,0.)-A_(-.45,0.),A_(0.,-1.)-A_(0.,1.)+A_(0.,-.45)-A_(0.,.45));return normalize(vec3(-d*.9,1.));}
     void main(){float dk=1.;if(gap.w>.5){float X=wp.x*gap2.x;if(X>gap.x){float s=gap.x/X,yc=-1.9+(gap2.y+1.9)*s,zc=1.5+(wp.y-1.5)*s;if(yc<gap.y||yc>gap.z||zc>gap2.z||wp.y<0.)discard;}else if(gap.w>1.5)discard;dk=mix(1.,gap2.w,smoothstep(gap.x-.35,gap.x+.12,X));}
-    vec4 c=texture2D(a0,vec2(u.x,1.-u.y));vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
-    vec3 n=N_();${EV.relief.GLSL}q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x));
+    vec4 c=px_();if(m.w>.5){float l=dot(c.rgb,vec3(.3,.59,.11));c.rgb=max(vec3(0.),l+(c.rgb-l)*1.7)*pow(max(l,.02)/.36,.32);}vec3 q=c.rgb*c.rgb*dk;float top=mix(mix(.2,1.3,pow(g,1.7)),mix(.72,1.12,g),m.w);
+    vec3 n=N_();${EV.relief.GLSL}lum=mix(lum,.8,.35*m.w);q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38)+(vec3(.0020,.0024,.0023)+mix(vec3(min(dot(c.rgb,vec3(.3,.59,.11)),.42)),min(c.rgb,.42),.4)*min(dot(c.rgb,vec3(.3,.59,.11)),.42)*mix(.05,.15,m.w))*m.z;float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x))*mix(1.,.12+.88*smoothstep(-.01,.24,g),step(m.x,.001)*m.z);
     gl_FragColor=vec4(pow(q,vec3(.4545))*a,a);}`;
   const FS_BLOB = "precision mediump float;varying vec2 u;uniform vec4 k;void main(){vec2 d=(u-.5)*2.;float a=smoothstep(1.,.1,length(d))*k.a;gl_FragColor=vec4(k.rgb*a,a);}";
   // 도트: 크게 그린 그림을 점마다 평균 내고 색 단계를 줄임(4x4 점무늬)
@@ -110,7 +114,7 @@ EV.stage = (function () {
   // 조각으로 나눈 사람(js/body.js). 자리는 이미 계산돼 오고 여기서는 원근 · 비침만
   const VS_MESH = `attribute vec4 p;attribute vec4 q;uniform vec4 r;uniform vec4 zz;varying vec2 u;varying vec2 wp;varying float g;varying float sh;
     void main(){u=vec2(p.z,1.-p.w);wp=vec2(p.x,p.y*zz.x+zz.y);g=q.z;sh=q.y;gl_Position=vec4(mix(r.xy,r.zw,vec2(p.x*q.x,(wp.y-1.5+zz.z)*q.x+1.5)),0.,1.);}`;
-  const FS_MESH = FS_FIG.replace("varying float g;", "varying float g;varying float sh;").replace("q*=k.rgb*top*lum;", "q*=k.rgb*top*lum*sh*sh;").replace("uniform vec2 nr;", "uniform sampler2D a1;").replace(/float A_[^\n]*\n[^\n]*\n/, "vec3 N_(){vec3 t=texture2D(a1,vec2(u.x,1.-u.y)).rgb;vec2 d=(t.xy-.502)*2.;return vec3(d,sqrt(max(0.,1.-dot(d,d))));}\n");
+  const FS_MESH = FS_FIG.replace("varying float g;", "varying float g;varying float sh;").replace("q*=k.rgb*top*lum;", "q*=k.rgb*top*lum*sh*sh;").replace("uniform vec2 nr;", "uniform sampler2D a1;").replace(/float A_[^\n]*\n[^\n]*\n/, "vec3 N_(){vec3 t=texture2D(a1,uv_()).rgb;vec2 d=(t.xy-.502)*2.;return vec3(d,sqrt(max(0.,1.-dot(d,d))));}\n");
   let pMesh, vbo, pSide, pBlob, pDot, fbo, fboTex;
 
   function prog(v, f) {
@@ -130,7 +134,7 @@ EV.stage = (function () {
   }
   /** 불룩함 그림(js/relief.js)은 처음 그릴 때 한 번 만듦 */
   const wait = [], soon = () => { const n = wait[0]; if (n) { puffy(n); wait.shift(); } if (wait.length) setTimeout(soon, 70); };          // 첫 화면을 보는 동안 한 장씩 미리(걸어오는 도중에 버벅이지 않게)
-  const src = {}, puffy = (n) => { if (!tex["n" + n]) up("n" + n, EV.relief.map(src[n], n[0] === "v" ? 288 : 0)); return "n" + n; };
+  const src = {}, puffy = (n) => { if (!tex["n" + n]) up("n" + n, EV.relief.map(src[n], n[0] === "v" ? src[n].height / 4 : 0)); return "n" + n; };
   const need = [], imgs = [];
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
@@ -141,9 +145,9 @@ EV.stage = (function () {
 
   async function init(canvas, who, onStep) {
     cv = canvas; gl = cv.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
-    if (!gl) throw new Error("webgl");
+    if (!gl) throw new Error("webgl"); if (REF) gl.getExtension("OES_standard_derivatives");
     setup();
-    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
+    const all = need.concat(who.map((n) => ["w:" + n, `img/${ASH.includes(n) ? "ash" : "who"}/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, ASH.includes(n) ? `img/ash/${n}-walk.webp` : `img/walk/${n}.webp`])); let done = 0;
     await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     await Promise.all(EV.EASY.tense.card.pics.map(async (k) => { const i = await load(`img/near/${k}.webp` + V).catch(() => null); if (i) { imgs.push(["near:" + k, i]); up("near:" + k, i); } }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
@@ -227,15 +231,16 @@ EV.stage = (function () {
     if (!f.wake && !f.ceil && !f.over && !f.peek) for (const [d, a] of EV.relief.smear(f, st.t)) figure(Object.assign({}, f, { y: f.y + d, wake: a, palms: null }), r, h, low);          // 뛰어올 때 번짐(js/relief.js)
     const y = Math.max(-1.62, f.y - (f.loom || 0)), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), w = h * r.w;
     if (!tex["w:" + f.who]) return;
-    const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * [.006, .008, .01][i] + hazy(f.y) * [.02, .032, .029][i]);
+    const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (REF ? 0 : (1 - V) * [.006, .008, .01][i]) + hazy(f.y) * [.02, .032, .029][i]);
     const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low - (f.drop || 0), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
-    const R = EV.relief.light(f, X, f.y, st, LY);
+    const R = EV.relief.light(f, X, f.y, st, LY), ash = ASH.includes(f.who) ? 1 : 0, sil = REF ? 1 - V : 0;
+    const dots = (u, n) => { let a = 0, b = 0; if (REF && f.who !== "rope" && (M || ash)) { const i = src[n]; if (n[0] === "v") { b = Math.round(i.height / 4 * DOTS / (i.height / 4 * .968)) * 4; a = ash ? i.width : Math.round(i.width / 7 * b / i.height) * 7; if (ash) b = i.height; } else { a = Math.round((n[0] === "b" ? i.width / 5 / i.height : r.w) * DOTS) * (n[0] === "b" ? 5 : 1); b = DOTS; } } gl.uniform2f(u.dn, a, b); };
     const one = (z0, z1, a, cut) => {
       if (M) {
         const u = pMesh.u, D = f.door, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); const tn = M.tex || "b:" + f.who, pn = puffy(tn); bind(pn, 1); gl.uniform1i(u.a1, 1); gl.uniform4fv(u.la, R.a); gl.uniform4fv(u.lb, R.b); bind(tn);
-        gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, (z1 - z0) / h, z0, UP, 0); gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), 0, 0);
+        gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, (z1 - z0) / h, z0, UP, 0); gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, (ash ? .06 : .3) * (st.grey || 0)), sil, ash); dots(u, tn);
         gl.uniform4f(u.gap, WALL * KX, D ? D.y - D.h : 0, D ? D.y + D.h : 0, D ? f.peek ? 2 : 1 : 0); gl.uniform4f(u.gap2, D ? D.s : 1, f.y, 1.5 + ((SIDE.top || 2.07) - 1.5) * kyOf(), f.room == null ? .03 : f.room); gl.drawArrays(gl.TRIANGLES, 0, M.n); gl.disableVertexAttribArray(1); return;
       }
       use(pFig, grid); bind("w:" + f.who); const u = pFig.u; gl.uniform4fv(u.la, R.a); gl.uniform4fv(u.lb, R.b); gl.uniform2f(u.nr, .024 / r.w, .024);
@@ -244,10 +249,10 @@ EV.stage = (function () {
       const D = f.door; gl.uniform4f(u.gap, WALL * KX, D ? D.y - D.h : 0, D ? D.y + D.h : 0, D ? f.peek ? 2 : 1 : 0); gl.uniform4f(u.gap2, D ? D.s : 1, f.y, 1.5 + ((SIDE.top || 2.07) - 1.5) * kyOf(), f.room == null ? .03 : f.room);
       gl.uniform4f(u.walk, Math.sin(f.ph || 0), Math.cos(f.ph || 0), low || f.over ? 0 : f.step == null ? 1 : f.step, 0);
       gl.uniform4f(u.bend, f.neck || 0, f.tilt || 0, f.lean || 0, 0);
-      gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), 0, 0); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
+      gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, (ash ? .06 : .3) * (st.grey || 0)), sil, ash); dots(u, "w:" + f.who); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
     if (!f.ceil && !f.wake && !f.ghost && !f.peek && !f.plain && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
-      if (art4[3]) one(-.01 + low, -(h - low) * .96, .5 * dawn(f), .55);                                                      // 바닥에 비침(눈 · 카펫처럼 마른 곳은 없음)
+      if (art4[3]) one(-.01 + low, -(h - low) * .96, (REF ? .16 + .1 * V : .5) * dawn(f), REF ? .34 : .55);                                                      // 바닥에 비침(눈 · 카펫처럼 마른 곳은 없음)
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = sd * st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       const q = rect(X - .34, -.06, X + .34, .05, k), q2 = rect(X - .2, -.035, X + .2, .025, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.uniform4fv(pBlob.u.r, q2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -258,7 +263,7 @@ EV.stage = (function () {
       if (p.hide || !p.w) return; const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), cx = X + p.x, cz = p.z - .012 + p.h / 2, c = Math.cos(p.rot || 0), n = Math.sin(p.rot || 0), sd = cx < 0 ? 0 : 1, hw = DW * KX / 2, P = p.on && st.push ? st.push[sd] * dot / S : 0, G = p.pale ? [.8, .93, .92] : [1, 1, 1], V = [];
       for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [-.5, .5], [.5, -.5], [.5, .5]]) { const w = a * p.w, h = b * p.h; let x = cx + w * c + h * n, z = cz + h * c - w * n; if (P) { const e = Math.abs(x) / hw; x = (sd ? 1 : -1) * (Math.max(0, P) * .5 + e * (hw + P * 1.6 - Math.max(0, P) * .5)); z = -P + z / TOP * (TOP + 2 * P); } V.push(x, z, s ? a + .5 : .5 - a, .5 - b, q, p.k, .7, 0); }
       const u = pMesh.u, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("hand:" + (f.hand || f.rig));
-      gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0] * G[0], L[1] * G[1], L[2] * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
+      gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0] * G[0], L[1] * G[1], L[2] * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, 0); gl.uniform2f(u.dn, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
     });
   }
   const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
