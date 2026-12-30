@@ -316,7 +316,7 @@
 
   /* ---------- 화면 글 ---------- */
   const sign = (n) => { $("#sign b").textContent = n; S.sign(n); };
-  const count = () => { $("#count").innerHTML = g.easy ? `<b>${g.aboard.length}</b> / 5<i>${"✕".repeat(g.miss)}</i>` : g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
+  const count = () => { $("#count").innerHTML = g.easy ? `<b>${g.aboard.length}</b>/5${"<i></i>".repeat(g.miss)}` : g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
   const hint = (t) => { const e = $("#hint"); e.textContent = t; e.hidden = !t; };
   let sayT = 0; function say(n, t) { const e = $("#say"); clearTimeout(sayT); if (!t) { e.hidden = true; return; } e.innerHTML = (n ? `<b>${esc(n)}</b>` : "") + esc(t); e.hidden = false; sayT = setTimeout(() => { e.hidden = true; }, 3400); }
   const btn = (v) => { $("#close").setAttribute("aria-disabled", !v); st.btn = v ? 1 : 0; };

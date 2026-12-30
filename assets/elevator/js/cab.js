@@ -7,12 +7,9 @@ window.EV = window.EV || {};
 EV.cab = (function () {
   const A = {
     door: [391, 888], glass: [[440, 76, 588, 530], [692, 76, 840, 530]],     // 문 두 짝 · 창유리를 넉넉히 감싼 네모(이 안의 까만 점만 뚫음)
-    fl: [342, 391], fr: [888, 938], panel: [961, 1094],                      // 왼 · 오른 문틀, 버튼판
-    sign: [1028, 207], close: [1028, 586, 126, 112],                         // 층 표시창 가운데 · CLOSE 단추(가운데, 크기)
-    btn: [984, 500, 1072, 539, 8], col: [999, 1056], row: [322, 383, 443],   // 그림 속 네모 단추(끝 8점은 테두리) · 층 단추 가운데
+    fl: [342, 391], fr: [888, 938],                                          // 왼 · 오른 문틀. 버튼 판은 그림을 쓰지 않고 board() 가 그림
   };
   const WIDE = .65;                                                         // 휴대폰에서 복도가 차지하는 너비
-  const NUM = [15, 13, 10, 8, 5, 1];                                        // 층 단추 숫자. 맨 위가 출발 층, 맨 아래 오른쪽이 불 켜진 1층(가는 곳). 4층은 없음
   const SMALL = { 0: "75557", 1: "26227", 2: "71747", 3: "71717", 4: "55711", 5: "74717", 6: "74757", 7: "71111", 8: "75757", 9: "75717" };          // 3x5 점
   const BIG = { 0: "ehhhhhe", 1: "4c4444e", 2: "eh1248v", 3: "eh161he", 4: "26aiv22", 5: "vgu11he", 6: "68guhhe", 7: "v124444", 8: "ehhehhe", 9: "ehhf12c" };   // 5x7 점(32진수 한 줄)
   const cv = (w, h) => { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); return [c, c.getContext("2d", { willReadFrequently: true })]; };
@@ -21,46 +18,37 @@ EV.cab = (function () {
     const D = 720 / rows, u = H / 720, w = W / u, DX = w / cols, a = A.door, [cab, g] = cv(w, 720), src = (x0, y0, x1, y1, X, Y, X1, Y1) => g.drawImage(img, x0, y0, x1 - x0, y1 - y0, X, Y, X1 - X, Y1 - Y);
     /* 벽: from 에서 바깥(dir)으로 to 까지. 그림이 모자라면 끝을 거울처럼 이어 붙임 */
     const wall = (x0, x1, from, to, dir) => { const n = x1 - x0; for (let i = 0, p = from; dir < 0 ? p > to : p < to; i++, p += dir * n) { g.save(); g.translate(dir < 0 ? p - n : p, 0); if (i % 2) { g.translate(n, 0); g.scale(-1, 1); } g.drawImage(img, x0, 0, n, 720, 0, 0, n, 720); g.restore(); } };
-    let d, L, v = [0, 720];
+    let d, L, v = [0, 720], bx;                                              // bx 버튼 판의 [왼쪽, 너비]
     if (w / 720 < 1.9 || plain) {
-      const o = (w - 1280) / 2; wall(0, 110, o, 0, -1); wall(1170, 1280, o + 1280, w, 1); g.drawImage(img, o, 0); const y2 = A.row[1] - 30, y3 = A.row[2] - 30;
-      src(970, y3, 1090, y3 + 60, o + 970, y2, o + 1090, y2 + 60); src(970, y2, 1090, y2 + 60, o + 970, y3, o + 1090, y3 + 60);          // 불 켜진 단추를 맨 아래로
-      src(970, 552, 1086, 568, o + 970, 484, o + 1086, 556); NUM.forEach((n, i) => small(g, n, o + A.col[i % 2], A.row[i >> 1], i === 5, DX, D));   // 작은 네모 단추는 지우고 큰 것을 얹음
-      d = [o + a[0], o + a[1]]; L = { top: 2.6, sign: [o + A.sign[0], A.sign[1], 1], close: [o + A.close[0], ...A.close.slice(1)] };
+      const o = (w - 1280) / 2; wall(0, 110, o, 0, -1); g.drawImage(img, o, 0); wall(0, 160, o + 1100, w, 1);
+      d = [o + a[0], o + a[1]]; L = { top: 2.6 }; bx = [o + 948, 156];
     } else {
-      const pw = 216, k = pw / (A.panel[1] - A.panel[0]), p1 = w - sr / u - 8, p0 = p1 - pw, f = 26; d = [p0 - f - w * WIDE, p0 - f]; v = [24, 562];   // 문은 아래 빈 철판을 잘라 창이 크게
-      wall(0, 342, d[0] - 40, 0, -1); wall(1094, 1280, p1, w, 1); src(...[A.fl[0], 0, A.fl[1], 720], d[0] - 40, 0, d[0], 720); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, 720);
-      const P = A.panel, y1 = 118 * k, y2 = y1 + 126 * k; src(P[0], 560, P[1], 720, p0, y2, p1, 720); src(P[0], 145, P[1], 263, p0, 0, p1, y1); src(P[0], 292, P[1], 418, p0, y1, p1, y2);   // 표시창 · 버튼 두 줄 · 빈 철판
-      L = { top: 2.2, sign: [p0 + (A.sign[0] - P[0]) * k, (A.sign[1] - 145) * k, k], close: [(p0 + p1) / 2, (y2 + 704) / 2, pw - 14, 232] };
-      [NUM[0], NUM[2], NUM[4], NUM[5]].forEach((n, i) => small(g, n, p0 + (A.col[i % 2] - P[0]) * k, y1 + (A.row[i >> 1] - 292) * k, i === 3, DX, D, k * 40 / D > 15));
+      const pw = 200, p1 = w - sr / u - 8, p0 = p1 - pw, f = 26; d = [p0 - f - w * WIDE, p0 - f]; v = [24, 562];   // 문은 아래 빈 철판을 잘라 창이 크게
+      wall(0, 342, d[0] - 40, 0, -1); wall(1094, 1280, p1, w, 1); src(...[A.fl[0], 0, A.fl[1], 720], d[0] - 40, 0, d[0], 720); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, 720); L = { top: 2.2 }; bx = [p0, pw];
     }
+    Object.assign(L, board(g, DX, D, Math.round(bx[0] / DX), Math.round(bx[1] / DX), 4, rows - 4, rows));
     for (const [x, y] of [[d[0] - 240, 0], [d[1] + 420, w]]) if (y ? x < y : x > y) { const q = g.createLinearGradient(x, 0, y, 0); q.addColorStop(0, "rgb(6 6 5 / 0)"); q.addColorStop(1, "rgb(6 6 5 / .8)"); g.fillStyle = q; g.fillRect(Math.min(x, y), 0, Math.abs(x - y), 720); }
     g.clearRect(d[0], 0, d[1] - d[0], 720);
     const door = leaves(img, d[1] - d[0], 720, ...v);
-    const btn = button(img, L.close[2], L.close[3], D);
-    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, b: H, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    const btn = button(L.close[2], L.close[3], DX, D);
+    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, b: H, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
   }
   /**
    * 휴대폰 세로. 문이 위에서부터 b 까지 차지하고 버튼판은 오른쪽(콜린스 참고 화면 배치). 그림 단위는 점 하나 = 8/3
    * st · sb 위아래 안전 영역(px). l r b 문 자리, 나머지는 build 와 같음
    */
   function tall(img, W, H, st, sb, rows, cols) {
-    const D = 8 / 3, w = cols * D, h = rows * D, u = W / w, a = A.door, P = A.panel, [cab, g] = cv(w, h), src = (x0, y0, x1, y1, X, Y, X1, Y1) => g.drawImage(img, x0, y0, x1 - x0, y1 - y0, X, Y, X1 - X, Y1 - Y);
+    const D = 8 / 3, w = cols * D, h = rows * D, u = W / w, [cab, g] = cv(w, h), src = (x0, y0, x1, y1, X, Y, X1, Y1) => g.drawImage(img, x0, y0, x1 - x0, y1 - y0, X, Y, X1 - X, Y1 - Y);
     /* 녹슨 철판을 거울처럼 이어 붙여 네모를 채움 */
     const plate = (X, Y, X1, Y1) => { const n = 330, m = 224; g.save(); g.beginPath(); g.rect(X, Y, X1 - X, Y1 - Y); g.clip(); for (let j = 0; Y + j * m < Y1; j++) for (let i = 0; X + i * n < X1; i++) { g.save(); g.translate(X + i * n + (i % 2 ? n : 0), Y + j * m + (j % 2 ? m : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1); g.drawImage(img, 398, 552, 234, 160, 0, 0, n, m); g.restore(); } g.restore(); };
     const line = (X, Y, X1, Y1, c) => { g.fillStyle = c; g.fillRect(X, Y, X1 - X, Y1 - Y); }, pad = sb / u; let L, d, b;
-    const t = Math.round(Math.max(st / u - 6, 14) / D) * D, pw = Math.min(172, w * .25), k = pw / 133, p0 = w - pw, f = 24; d = [36, p0 - f]; b = Math.round((h - pad - 14) / D) * D;
-    src(A.fl[0], 0, A.fl[1], 720, 0, 0, d[0], h); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, h); for (let i = 0, n = 150 * k; i * n < h; i++) { g.save(); g.translate(p0, i % 2 ? (i + 1) * n : i * n); g.scale(1, i % 2 ? -1 : 1); g.drawImage(img, P[0], 566, 133, 140, 0, 0, pw, n + 1); g.restore(); }
+    const t = Math.round(Math.max(st / u - 6, 14) / D) * D, pw = Math.min(172, w * .25), p0 = w - pw, f = 24; d = [36, p0 - f]; b = Math.round((h - pad - 14) / D) * D;
+    src(A.fl[0], 0, A.fl[1], 720, 0, 0, d[0], h); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, h);
     plate(d[0], 0, d[1], t); line(d[0], t - D * 2, d[1], t, "#0b0f0f"); plate(d[0], b, d[1], h); line(d[0], b, d[1], b + D * 3, "#0b0f0f"); line(d[0], b + D * 3, d[1], b + D * 4, "#77827c");
-    /* 판: 멈춤 · 태운 사람 수(글자는 CSS) → 층 표시창 → 버튼 세 줄 → CLOSE. 짧은 화면에서는 사이를 줄임 */
-    const y0 = Math.max(st / u, 10) + 150, y1 = y0 + 118 * k, y2 = y1 + 186 * k, end = h - pad - 40, ch = Math.min(230, end - y2 - 30), cy = Math.min(y2 + 40 + ch / 2 + Math.max(0, (end - y2 - ch - 40) * .28), end - ch / 2);
-    src(P[0], 145, P[1], 263, p0, y0, w, y1);
-    src(P[0], 292, P[1], 352, p0, y1, w, y1 + 60 * k); src(P[0], 413, P[1], 473, p0, y1 + 60 * k, w, y1 + 120 * k); src(P[0], 353, P[1], 413, p0, y1 + 120 * k, w, y1 + 180 * k);     // 불 켜진 단추를 맨 아래로
-    NUM.forEach((n, i) => small(g, n, p0 + (A.col[i % 2] - P[0]) * k, y1 + (30 + (i >> 1) * 60 ) * k, i === 5, D, D, k * 40 / D > 15));
-    L = { top: 2.58, sign: [p0 + (A.sign[0] - P[0]) * k, y0 + (A.sign[1] - 145) * k, k], close: [p0 + pw / 2, cy, pw - 14, ch] };
+    L = Object.assign({ top: 2.58 }, board(g, D, D, Math.round(p0 / D), Math.round(w / D) - Math.round(p0 / D), Math.round(Math.max(st / u, 10) / D), Math.round((h - pad) / D) - 6, rows));
     g.clearRect(d[0], t, d[1] - d[0], b - t);
-    const door = leaves(img, d[1] - d[0], b - t, 0, 720), btn = button(img, L.close[2], L.close[3], D);
-    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    const door = leaves(img, d[1] - d[0], b - t, 0, 720), btn = button(L.close[2], L.close[3], D, D);
+    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
   }
   /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
   function leaves(img, w, h, y0, y1) {
@@ -73,13 +61,45 @@ EV.cab = (function () {
     const s = String(n), F = big ? BIG : SMALL, cw = big ? 5 : 3, base = big ? 32 : 16, X = Math.round(x / DX - (s.length * (cw + 1) - 1) / 2), Y = Math.round(y / D - (big ? 3.5 : 2.5));
     for (const [dy, c] of [[1, hot ? "rgb(255 236 190 / .55)" : "rgb(214 222 205 / .4)"], [0, hot ? "#5a2606" : "#0c0f10"]]) { g.fillStyle = c; [...s].forEach((d, i) => [...F[d]].forEach((h, r) => { for (let k = 0; k < cw; k++) if (parseInt(h, base) & (1 << (cw - 1 - k))) g.fillRect((X + i * (cw + 1) + k) * DX, (Y + r + dy) * D, DX, D); })); }
   }
-  /** CLOSE 단추: 콜린스 그림의 네모 단추를 테두리는 그대로, 가운데만 늘려 크게 */
-  function button(img, w, h, D) {
-    const [c, g] = cv(w, h), [x0, y0, x1, y1, e] = A.btn, b = e * Math.min(2, w / 100), sx = [x0, x0 + e, x1 - e, x1], sy = [y0, y0 + e, y1 - e, y1], dx = [0, b, w - b, w], dy = [0, b, h - b, h];
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) g.drawImage(img, sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j], dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]);
-    let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647; g.fillStyle = "rgb(200 206 192 / .12)"; g.fillRect(b, b, w - b * 2, h - b * 2);
-    for (let y = b; y < h - b; y += D) for (let x = b; x < w - b; x += D) { const v = rnd(), edge = Math.min(x - b, w - b - x, y - b, h - b - y) / D; if (v < .1) { g.fillStyle = v < .05 ? "rgb(255 255 240 / .1)" : "rgb(0 0 0 / .13)"; g.fillRect(x, y, D * 3, D); } if (edge < 5 && rnd() < .2 - edge * .04) { g.fillStyle = "rgb(116 62 30 / .6)"; g.fillRect(x, y, D, D * 2); } }
-    g.font = `700 ${w * .2}px Georgia, "Times New Roman", serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgb(235 240 225 / .5)"; g.fillText("CLOSE", w / 2, h / 2 + D); g.fillStyle = "#101314"; g.fillText("CLOSE", w / 2, h / 2);
+  /* ---------- 버튼 판: 이어진 철판 한 장. 판 · 표시창 · 층 단추 · CLOSE 가 모두 steel() 한 가지 재질, 빛은 늘 위에서(콜린스 「따로 노네」, 2026-12-31). 단위는 화면 점 ---------- */
+  const FLOORS = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 3, 2, 1];          // 층 단추 두 줄. 4층은 없음
+  const LETTER = { C: ".#####.|#######|##...##|##.....|##.....|##.....|##.....|##...##|#######|.#####.", L: "##.....|##.....|##.....|##.....|##.....|##.....|##.....|##.....|#######|#######", O: ".#####.|#######|##...##|##...##|##...##|##...##|##...##|##...##|#######|.#####.", S: ".#####.|#######|##...##|##.....|######.|.######|.....##|##...##|#######|.#####.", E: "#######|#######|##.....|##.....|######.|######.|##.....|##.....|#######|#######" };
+  /** 결이 세로로 난 녹슨 철판을 점으로 찍음. k 밝기 */
+  function steel(p, x, y, w, h, k, seed, H) {
+    let r = seed; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, col = Array.from({ length: w }, () => (rnd() - .5) * .13);
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const v = k * (1.12 - .3 * (y + b) / H) * (1 + col[a] + (rnd() - .5) * .07); p(x + a, y + b, 1, 1, `rgb(${78 * v | 0} ${88 * v | 0} ${85 * v | 0})`); }
+    return rnd;
+  }
+  const bevel = (p, x, y, w, h, up) => { const a = "rgb(196 208 200/.5)", b = "rgb(4 6 6/.75)"; p(x, y, w, 1, up ? a : b); p(x, y, 1, h, up ? "rgb(196 208 200/.26)" : b); p(x, y + h - 1, w, 1, up ? b : a); p(x + w - 1, y, 1, h, up ? b : "rgb(196 208 200/.26)"); };
+  /** 판 전체. X 왼쪽 끝 · w 너비 · y0 쓸 수 있는 맨 위 · y1 맨 아래 · H 화면 높이(점). 자리(점)를 돌려줌 */
+  function board(g, DX, D, X, w, y0, y1, H) {
+    const p = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * DX, y * D, a * DX, b * D); }, n = 7, room = y1 - y0 - 8, m = 5, iw = w - m * 2, cx = X + w / 2;
+    p(X, 0, w, H, "#070a0a"); const rnd = steel(p, X + 1, 0, w - 2, H, 1, 7, H); p(X + 1, 0, 1, H, "rgb(196 208 200/.35)"); p(X + w - 2, 0, 1, H, "rgb(4 6 6/.6)");
+    for (let i = 0; i < H * .9; i++) { const e = rnd() < .5 ? 2 + rnd() * rnd() * 7 : w - 3 - rnd() * rnd() * 7; p(X + (e | 0), rnd() * H | 0, 1, 1 + rnd() * 5 | 0, `rgb(${96 + rnd() * 34 | 0} 56 30/${.16 + rnd() * .3})`); } const stain = (x, y, n, l) => { for (let i = 0; i < n; i++) { const a = x + (rnd() - .5) * n * .5 | 0, h = 2 + rnd() * rnd() * l | 0; for (let k = 0; k < h; k++) if (a > X && a < X + w - 1) p(a, y + k, 1, 1, `rgb(${88 + rnd() * 30 | 0} 50 26/${.5 * (1 - k / h)})`); } };          // 흘러내린 녹
+    for (const [q, n, l] of [[.02, 22, 26], [.7, 14, 20], [.93, 24, 16]]) stain(X + (rnd() < .5 ? 5 : w - 6), H * q | 0, n, l);
+    for (let i = 0; i < 7; i++) { const x = X + 6 + rnd() * (w - 14) | 0, y = rnd() * H | 0; for (let k = 0; k < 5; k++) p(x + k, y - k, 1, 1, "rgb(200 210 202/.16)"); }
+    const screw = (x, y) => { p(x, y, 3, 3, "#0d1211"); p(x, y, 2, 2, "#8b9690"); p(x + 1, y + 1, 1, 1, "#39423f"); }; for (const y of [y0 - 1, y1 - 4]) { screw(X + 3, y); screw(X + w - 6, y); }
+    /* 높이 나누기: 짧은 화면에서는 단추를 줄임 */
+    const side = room < 300, top = side ? 17 : 38, sg = side ? 30 : Math.min(38, room * .1 | 0) , ch0 = side ? 38 : 46, bw = Math.min(Math.floor((iw - 3) / 2), Math.floor((room - top - sg - ch0 - 20) / n) - (side ? 1 : 3)), step = bw + (side ? 1 : 3); let y = y0 + 3;
+    const win = (x, y, a, b) => { p(x - 1, y - 1, a + 2, b + 2, "#0a0e0d"); p(x, y, a, b, "#050706"); bevel(p, x - 2, y - 2, a + 4, b + 4, false); };
+    const round = (cx, cy, d, hot, txt) => {                                // 둥근 쇠 단추. 가장자리 홈 → 밝은 테 → 살짝 볼록한 면
+      const R = d / 2; if (hot) for (let q = 5; q; q--) { g.fillStyle = "rgb(255 150 60/.07)"; g.beginPath(); g.ellipse(cx * DX, cy * D, (R + q * 1.6) * DX, (R + q * 1.6) * D, 0, 0, 7); g.fill(); }
+      for (let b = 0; b < d; b++) for (let a = 0; a < d; a++) { const u = (a + .5 - R) / R, v = (b + .5 - R) / R, q = Math.hypot(u, v); if (q > 1) continue; const l = -(u * .35 + v) * .5; let k; if (q > .9) k = .1; else if (q > .72) k = 1.4 + l * .95; else if (q > .62) k = .34; else k = 1.16 + l * .5 + (rnd() - .5) * .06; p(Math.round(cx - R) + a, Math.round(cy - R) + b, 1, 1, hot && q <= .62 ? `rgb(${255 * Math.min(1, 1.1 - q * .4) | 0} ${196 - q * 90 | 0} ${110 - q * 90 | 0})` : `rgb(${84 * k | 0} ${94 * k | 0} ${90 * k | 0})`); }
+      if (txt) small(g, txt, cx * DX, cy * D, hot, DX, D, bw > 22);
+    };
+    const pd = side ? 15 : 20, px = side ? X + m + pd / 2 : cx, P = [px, y + pd / 2]; round(...P, pd, false); for (const e of [-2, 1]) { p(Math.round(px) + e, Math.round(y + pd / 2) - 3, 1, 6, "#0c1010"); p(Math.round(px) + e + 1, Math.round(y + pd / 2) - 2, 1, 6, "rgb(214 222 205/.4)"); }
+    const C = side ? [X + m + pd + 5, y + 1, iw - pd - 6, 13] : [X + m + 2, y + pd + 5, iw - 4, 14]; win(...C.map(Math.round)); y += top + 4; const Sg = [X + m + 2, y, iw - 4, sg]; win(...Sg.map(Math.round)); y += sg + 6;
+    FLOORS.forEach((f, i) => round(cx + (i % 2 ? 1 : -1) * (bw / 2 + 1.5), y + bw / 2 + (i >> 1) * step, bw, f === 1, f)); y += n * step + 4;
+    const ch = Math.min(56, Math.max(ch0, (y1 - y) * .3 | 0), y1 - y - 5), K = [Math.round(X + m), Math.round(y), Math.round(iw), ch]; p(K[0] - 1, K[1] - 1, K[2] + 2, ch + 2, "#050706"); bevel(p, K[0] - 2, K[1] - 2, K[2] + 4, ch + 4, false); stain(K[0] + 8, K[1] + ch + 2, 12, 22); stain(K[0] + K[2] - 7, K[1] + ch + 2, 9, 30); y += ch + 10;
+    if (y1 - y > 34) for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = Math.round(cx) - 14 + c * 4, Y = y + r * 4; p(x, Y, 2, 2, "#060909"); p(x, Y + 2, 2, 1, "rgb(196 208 200/.3)"); }          // 말하는 구멍
+    return { sign: [cx * DX, (Sg[1] + sg / 2) * D, Math.min((sg - 8) / 7 * 11 * D, (iw - 10) / 11 * 11 * DX) / 80], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
+  }
+  /** CLOSE: 판과 같은 철판을 도드라지게. 글자는 층 숫자처럼 점으로 새김 */
+  function button(w, h, DX, D) {
+    const [c, g] = cv(w, h), W = Math.round(w / DX), H = Math.round(h / D), p = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x * DX, y * D, a * DX, b * D); }; const rnd = steel(p, 0, 0, W, H, 1.3, 23, H * 1.6);
+    bevel(p, 0, 0, W, H, true); bevel(p, 1, 1, W - 2, H - 2, true); p(3, 3, W - 6, 1, "rgb(4 6 6/.35)"); p(3, 3, 1, H - 6, "rgb(4 6 6/.35)"); p(3, H - 4, W - 6, 1, "rgb(196 208 200/.3)"); p(W - 4, 3, 1, H - 6, "rgb(196 208 200/.2)");
+    for (let i = 0; i < 46; i++) { const e = rnd(), x = rnd() < .5 ? rnd() * 5 : W - 1 - rnd() * 5, y = e * H; p(x | 0, y | 0, 1, 1 + rnd() * 3 | 0, `rgb(112 60 30/${.2 + rnd() * .3})`); }
+    const gap = W > 47 ? 2 : 1, tw = 35 + gap * 4, X = Math.round((W - tw) / 2), Y = Math.round((H - 10) / 2); for (const [dy, f] of [[1, "rgb(214 224 214/.5)"], [0, "#0b0f0f"]]) [..."CLOSE"].forEach((l, i) => LETTER[l].split("|").forEach((r, b) => [...r].forEach((v, a) => { if (v === "#") p(X + i * (7 + gap) + a, Y + b + dy, 1, 1, f); })));
     return c;
   }
   /** 층 표시: 한 칸이 화면 점 p 개(사이 한 점 비움)인 점 숫자판 */
