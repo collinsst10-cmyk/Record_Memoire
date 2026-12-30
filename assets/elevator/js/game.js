@@ -121,7 +121,7 @@
   }
   /** 다가올수록 빨라지는 심장. 시민과 괴물 똑같이 */
   function pulse() {
-    if (g.shut && !g.grip || g.dark) return; const y = g.grip ? 0 : st.figs.reduce((a, f) => (f.on && !f.done && !f.cross && !f.peek && f.y > 0 ? Math.min(a, f.y) : a), 99); if (y > 6.5 || g.last) return;          // 신발 복도는 완전한 무음(음향팀)
+    if (g.shut && !g.grip || g.dark) return; const y = g.grip ? 0 : st.figs.reduce((a, f) => (f.on && !f.done && !f.cross && !f.peek && f.y > 0 ? Math.min(a, f.y) : a), 99); if (y > 6.5 || g.last) return;          // 마지막 나무 복도는 완전한 무음(음향팀)
     const k = 1 - y / 6.5; if (clock - hb < 1 - .52 * k) return; hb = clock; A.pulse ? A.pulse(k) : A.play("heart", { vol: .35 + .6 * k, rate: 1.05 + .2 * k });
   }
   /** 다가오는 만큼 지나온 등이 하나씩 꺼짐. 시민과 괴물 똑같이. 한 번 꺼진 등은 그 층에서 다시 켜지지 않음 */
@@ -370,7 +370,7 @@
       const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, kind = mon ? "mirror" : pane || !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : "", jump = !mon && !pane && !was && win === "jump" && i >= jumpAt && JP(i) ? pick(["face", "hang", "blink"].filter((k) => k !== localStorage.getItem("ev.jump") && (k !== "blink" || n > 1))) : ""; if (jump) localStorage.setItem("ev.jump", jump); if (kind === "press" || jump) win = ""; was = !!(kind || jump); g.mir = null; g.pane = false;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       if (g.left.length > (g.marked || 0)) { g.marked = g.left.length; if (EV.marks.after(g.side || "L", g.marked) && A.write) wait(.9).then(() => { if (g === me && !g.over) A.write(); }); }
-      EV.music.ride(!!(kind || jump) || to === E.shoes || i >= list.length); await easyRide({ from: prev, n, d: mon && mon.maw === 2 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "blink" ? 4.6 : 2.1 + n * .7 + (hard ? 1 : 0), kind, jump, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, trail: E0(i), dim: (list[i] || []).some(DARK) }); if (g !== me || g.over) return;
+      EV.music.ride(!!(kind || jump) || to === E.quiet || i >= list.length); await easyRide({ from: prev, n, d: mon && mon.maw === 2 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "blink" ? 4.6 : 2.1 + n * .7 + (hard ? 1 : 0), kind, jump, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, trail: E0(i), dim: (list[i] || []).some(DARK) }); if (g !== me || g.over) return;
       if (mon) { count(); tell(mon.kind); if (!mon.maw) A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
     for (let i = g.i || 0; i < list.length; i++) {
@@ -380,12 +380,12 @@
     await go(list.length, 1); if (g === me && !g.over) { g.over = true; A.quiet(); A.play("ding", { vol: .9 }); easyEnd(null); }
   }
   async function easyRide(o) {
-    A.rideOn(.5); jolt(.3); $("#riders").innerHTML = o.kind ? "" : g.aboard.map((h) => `<img src="img/dot/${h}.png?v=2" alt="">`).join(""); document.body.classList.add("is-ride");
+    A.rideOn(.5); jolt(.3); document.body.classList.add("is-ride");
     if (g.grief) { const q = g.grief, me = g; g.grief = null; A.gone && A.gone(q.i); if (!q.i) wait(1.4).then(() => { if (g === me && !g.over) { A.phone ? A.phone() : A.play("radio", { vol: .35 }); say("인터폰", EV.EASY.call(q.at, q.name)); } }); }          // 두고 온 뒤 내려가는 동안. 인터폰은 한 판에 한 번
     const me = g; EV.fx.start(Object.assign(o, { t: clock })); if (o.kind && !o.maw) wait({ pass: o.d / 2 - .9, press: 1.9, mirror: o.d / 2 - .5 }[o.kind]).then(() => { if (g === me) A.pane(o.kind, o.hop); });
     if (o.maw === 2) { await wait(EV.maw.END[2]); if (g !== me) return; g.over = true; A.quiet(); EV.fx.stop(); st.figs = []; st.cab = 0; blink = 1; await wait(.8); if (g !== me) return; blink = 0; document.body.classList.remove("is-ride"); return lose(o.mon.kind); }
     await wait(o.d + .5); if (g !== me) return;
-    st.hall = st.next; st.figs = []; st.doors = []; st.shoes = o.shoes; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
+    st.hall = st.next; st.figs = []; st.doors = []; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
   }
   function easyEnd(kind) {
         A.bgm(false); /* 결말 네 갈래(기획: elevator/result/결말.md). 장면은 end.js */
@@ -411,11 +411,11 @@
   }
 
   /* ---------- 내려가는 동안 ---------- */
-  async function ride(from, to, sec, shoes) {
-    A.loop("ride", .55, .5); A.loop("buzz", 0, .3); jolt(.5); $("#riders").innerHTML = g.aboard.map((h) => `<img src="img/dot/${h}.png?v=2" alt="">`).join(""); document.body.classList.add("is-ride");
-    const n = Math.max(1, from - to); st.move = { t: clock, d: sec, n, shoes }; if (Math.random() < .4) A.play("groan", { vol: .45, at: rnd(.4, 1.4) });
+  async function ride(from, to, sec) {
+    A.loop("ride", .55, .5); A.loop("buzz", 0, .3); jolt(.5); document.body.classList.add("is-ride");
+    const n = Math.max(1, from - to); st.move = { t: clock, d: sec, n }; if (Math.random() < .4) A.play("groan", { vol: .45, at: rnd(.4, 1.4) });
     for (let i = 1; i <= n; i++) { await wait(sec / n); sign(from - i); if (Math.random() < .12) { st.cab = .35; await wait(.12); st.cab = 1; } }
-    st.move = null; st.figs = []; st.shoes = shoes; await wait(.35); jolt(.4); document.body.classList.remove("is-ride");
+    st.move = null; st.figs = []; await wait(.35); jolt(.4); document.body.classList.remove("is-ride");
   }
   async function rule(f) {
     const i = EV.RULES.findIndex((r) => r[0] === f); if (i < 0) return;
@@ -463,7 +463,7 @@
   function begin(endlessMode, from, easyMode) {
     A.unlock(); cancel(); paused = false; const k = from && g && g.keep ? JSON.parse(g.keep) : null; const i = from ? g.i : 0;
     g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {}); EV.marks.begin(soft); EV.finger.begin();
-    st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.shoes = st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
+    st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
   }
   function panel(html) { const o = $("#over"); o.innerHTML = html; o.hidden = false; mode("over"); }
   function lose(kind) {
@@ -479,7 +479,7 @@
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
   function home() {
-    st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.finger.begin(); g = null; paused = false; blink = 0; off = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.shoes = st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
+    st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.finger.begin(); g = null; paused = false; blink = 0; off = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", 0, .5); EV.music.title(true);
   }
   function pauseMenu() {
