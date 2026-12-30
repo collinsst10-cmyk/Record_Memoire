@@ -9,3 +9,5 @@
 농장 그림은 `assets/farm/cover.webp` 를 견본으로 넣어 인형 · 작물 모습을 맞춤. 그림을 바꾸면 `playroom.js` 의 `V` 도 바꿀 것.
 
 `marble-*` 는 게임 시작 화면 그림(`assets/marble/board/title*.webp`)에서 오려 만듦(2026-12-26).
+
+`elevator-*` 는 게임 화면을 그대로 찍어 만듦(2026-12-30, 힉스필드 쓰지 않음).

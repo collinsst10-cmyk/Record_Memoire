@@ -3,7 +3,7 @@
  * 게임 목록은 아래 GAMES 한 줄씩 — 새 게임을 만들면 여기에 한 줄 추가(화면 · 주소는 그 게임 파일이 가짐)
  * 게임마다 사람 수 · 하는 방법은 실제로 되는 것만 적음(아직 안 되는 기능을 된 것처럼 쓰지 않기)
  * 카드 = 게임 대표 그림 + 제목 로고(2026-12-24 「개편해」 · 상업용 게임처럼)
- * 휴대폰은 카드가 화면 높이를 똑같이 나눠 스크롤 없이 한 화면(playroom.css). 게임이 4개를 넘으면 영역(pg-sec)을 하나 더 만들 것
+ * 휴대폰은 카드가 화면 높이를 똑같이 나눠 스크롤 없이 한 화면(playroom.css). 게임이 6개가 되면 영역(pg-sec)을 하나 더 만들 것
  */
 window.JJ = window.JJ || {};
 JJ.views = JJ.views || {};
@@ -20,8 +20,10 @@ JJ.views.playroom = (function () {
       line: "보석을 모아 카드를 사고, 모은 카드로 더 큰 보물을 사는 카드 게임", tags: ["1~4명", "한 기기도 가능"] },
     { id: "marble", href: "assets/marble/index.html", name: "CREW MARBLE",
       line: "세계 40칸을 돌며 도시를 사고 랜드마크를 세우는 보드게임", tags: ["2~4명", "각자 휴대폰"] },
+    { id: "elevator", href: "assets/elevator/index.html", name: "심야 승강기",
+      line: "사람만 태우고 1층까지 내려가는 공포 게임. 놀라는 장면이 있어요", tags: ["1명", "공포"] },
   ];
-  const V = "?v=20261226b";
+  const V = "?v=20261230a";
   const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.4-6.4a.8.8 0 0 0 0-1.4L9.2 4.9a.8.8 0 0 0-1.2.7z"/></svg>';
 
   function card(g) {

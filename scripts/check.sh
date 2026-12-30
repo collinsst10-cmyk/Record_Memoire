@@ -98,5 +98,8 @@ if git rev-parse --verify -q "$base" >/dev/null && ! git diff --quiet "$base"...
 node functions/test/marble.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 방 판정 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 node functions/test/marble-voice.test.js >/tmp/marble.txt 2>&1 || err "CREW MARBLE 팀 음성 허락 시험 실패 $(tail -5 /tmp/marble.txt | tr '\n' ' ')"
 
+# 13) 심야 승강기: 문법
+for f in assets/elevator/js/*.js; do node --check "$f" 2>/tmp/err.txt || err "문법 오류: $f $(head -3 /tmp/err.txt | tr '\n' ' ')"; done
+
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail
