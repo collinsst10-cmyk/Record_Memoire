@@ -75,14 +75,14 @@ EV.fx = (function () {
   /** 바깥 벽과 같은 빠르기 V 로 움직이다 tau 초 동안 멈춰 선 거리. x 멈출 때까지 남은(또는 떠난 뒤의) 초 */
   const glide = (x, V, tau) => (x <= 0 ? 0 : V * (x < tau ? x * x / 2 / tau : x - tau / 2));
   function tick(clock, sign) {
-    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.dim ? DIM : ON, W = win();
+    if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.light || (o.dim ? DIM : ON), W = win();
     if (!st.move) { if (st.door > .99) { if (o.maw === 1) st.blood = Math.min(3, (st.blood || 0) + 1); st.glass = null; cur = null; } else if (o.maw) EV.maw.tick(o, u); return; }
     const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
     sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
     const P = {}; if (o.kind === "pass") { const y = [6.5, 3.6, .25][o.hop]; for (let j = 1; j < o.n; j++) P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: Math.max(-1.1, -W.x * (1.9 + y) / 1.9), y, step: 0, glow: y < 2 ? .13 : .03 }] }; }          // 어느 거리에서나 왼쪽 창 한가운데
     else if (o.kind) { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
-    P[o.n] = { light: end }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
+    P[o.n] = { light: end, figs: o.figs }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남
       const V = o.n * (T.TOP + EV.door.GAP * st.move.gap) / (o.d - .925), IN = 1.9, OUT = o.d - 1.9, F = Math.min(1, T.KX * .72), fall = Math.max(0, u - OUT), dz = -glide(IN - u, V, .45) / F - 5 * fall * fall, near = ss((u - IN + .45) / .45), z1 = W.z1 || T.TOP * .918, H = z1 - (W.z0 || T.TOP * .3), at = (v) => 1.4 + (z1 - H * v - 1.4) / F;          // at(v) 창 위 끝에서 v 만큼 내려온 높이
