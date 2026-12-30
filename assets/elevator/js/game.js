@@ -303,7 +303,7 @@
   }
   async function easyRide(o) {
     A.rideOn(.5); jolt(.3); $("#riders").innerHTML = o.kind ? "" : g.aboard.map((h) => `<img src="img/dot/${h}.png?v=2" alt="">`).join(""); document.body.classList.add("is-ride");
-    const me = g; EV.fx.start(Object.assign(o, { t: clock })); await wait(o.d + .5); if (g !== me) return;
+    const me = g; EV.fx.start(Object.assign(o, { t: clock })); if (o.kind) wait({ pass: o.d / 2 - .9, press: 1.9, mirror: o.d / 2 - .5 }[o.kind]).then(() => { if (g === me) A.pane(o.kind, o.hop); }); await wait(o.d + .5); if (g !== me) return;
     st.hall = st.next; st.figs = []; st.doors = []; st.shoes = o.shoes; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
   }
   function easyEnd(kind) {
@@ -319,11 +319,12 @@
   const shown = () => { const e = $("#over .end"); e && e.classList.remove("is-wait"); };
   /** 결과 글자 앞에 두고 온 사람을 한 명씩. 2.4초마다 넘어가고 누르면 바로 다음 */
   async function memorial() {
-    const me = g; if (!g.left.length) return; const box = document.createElement("div"); box.className = "memo"; box.setAttribute("role", "status"); $("#over").append(box);
+    const me = g; if (!g.left.length) return; const box = document.createElement("div"); box.className = "memo"; box.setAttribute("role", "status"); $("#over").append(box); A.dawn();
     for (const h of g.left) {
       const [name, thing, line] = EV.EASY.memo[h], at = (g.at || {})[h]; box.innerHTML = `<div><img src="img/dot/${h}.png?v=2" alt=""><p class="memo__n">${esc(name)}${at ? ` · ${at}층` : ""}</p><p>${esc(line)}</p><p class="memo__t">남은 물건 · ${esc(thing)}</p></div>`;
-      await new Promise((ok) => { const t = setTimeout(ok, 2600); box.onpointerdown = () => { clearTimeout(t); ok(); }; }); if (g !== me || !box.isConnected) return;
+      await new Promise((ok) => { const t = setTimeout(ok, 2600); box.onpointerdown = () => { clearTimeout(t); ok(); }; }); if (g !== me || !box.isConnected) { A.dawn(false); return; }
     }
+    A.dawn(false);
     box.classList.add("is-out"); setTimeout(() => box.remove(), 500);
   }
 
