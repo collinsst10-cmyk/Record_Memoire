@@ -155,5 +155,5 @@ EV.marks = (function () {
     if (i === 1) { add("hand", { who: "mon", side: other, x: .55, y: .25, rot: .16, flip: true, slide: .22, slow: .9 }); add("crack", { side: other, x: .5, y: .72 }); }
     if (i === 2) { add("crack", { side: other, x: .5, y: .72, level: 3 }); add("blood", { side, x: .5, y: .8, k: .85, dir: -1.4 }); add("scratch", { side: other, x: .45, y: .84, len: .36, wait: .35 }); }
   }
-  return { begin, add, fit, tick, left, after, slam, writeTime, WORDS: ["왜", "열어줘", "가지마"], get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
+  return { begin, soft: (v) => { soft = !!v; }, add, fit, tick, left, after, slam, writeTime, WORDS: ["왜", "열어줘", "가지마"], get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
 })();

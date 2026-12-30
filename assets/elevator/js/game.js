@@ -29,7 +29,7 @@
     if (calm) { const k = dt ? Math.min(1, dt * 3.2) : 1; for (let i = 0; i < 5; i++) { const to = (blink > 0 ? base[i] * .12 : i >= 5 - off ? 0 : base[i]) * murk(i); st.light[i] += (to - st.light[i]) * k; } st.light[5] += ((g && g.dim ? 2.6 : 1.1) * (1 - .19 * (g && g.lamp || 0)) - st.light[5]) * (dt ? Math.min(1, dt * 5) : 1); return; }
     for (let i = 0; i < 5; i++) {
       let v = base[i] * murk(i) * (i >= 5 - off ? 0 : 1);
-      if (i === (g && g.bad) && v) v *= Math.sin(t * 23) * Math.sin(t * 7.3) > .55 ? .35 : 1;             // 한 등은 늘 조금 고장
+      if (i === (g && g.bad) && v) v *= Math.sin(t * 23) * Math.sin(t * 7.3) > .55 ? .35 : 1;             // 한 등은 늘 조금 고장(재 보니 1초에 많아야 세 번 — 더 빠르게 바꾸지 말 것)
       st.light[i] = blink > 0 ? 0 : v * (.97 + .03 * Math.sin(t * 50 + i * 9));
     }
     st.light[5] += ((g && g.dim ? 2.6 : 1.1) * (1 - .19 * (g && g.lamp || 0)) - st.light[5]) * (dt ? Math.min(1, dt * 5) : 1);
@@ -448,7 +448,7 @@
         A.bgm(false); /* 결말 네 갈래(기획: elevator/result/결말.md). 장면은 end.js */
     const ids = cast(), n = g.aboard.length, t = kind && EV.EASY.tell[kind], m = g.left.length;
     const [k, h, sc] = t ? ["승강기 정지", t[2], "stop"] : n === ids.length ? ["모두 집으로", "한 명도 두고 오지 않았다.", "good"] : m * 2 > ids.length ? ["다시 온 사람들", "두고 온 얼굴들이 문 앞에 서 있다.", "bad"] : ["1층 도착", "새벽 5시, 주민들이 아파트 밖으로 걸어 나갔다.", "good"];
-    panel(`<canvas id="scene" aria-hidden="true"></canvas><div class="end${(sc === "good" && n) || m ? " is-wait" : ""}"><h1>${k}${t ? `<canvas id="led" aria-hidden="true"></canvas>` : ""}</h1><p>${esc(h)}${t ? `<br><small>${esc(ruleOf(kind))}</small>` : ""}</p><div class="end__n"><span>태운 주민 <b>${n}명</b></span><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=2" alt="${esc(EV.EASY.people[h][0])}"></figure>`).join("")}</div><span>두고 온 주민 <b class="${m ? "hot" : ""}">${m}명</b></span></div><div class="end__b"><button class="bt bt--t" data-go="home">처음으로</button><button class="bt bt--go" data-go="easy">다시 타기</button><button class="bt bt--t" data-rules>근무 수칙</button></div></div>`);
+    panel(`<canvas id="scene" aria-hidden="true"></canvas><div class="end${(sc === "good" && n) || m ? " is-wait" : ""}"><h1>${k}${t ? `<canvas id="led" aria-hidden="true"></canvas>` : ""}</h1><p>${esc(h)}${t ? `<br><small>${esc(ruleOf(kind))}</small>` : ""}</p><div class="end__n"><span><small>태운 주민</small><b>${n}</b></span><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=2" alt="${esc(EV.EASY.people[h][0])}"></figure>`).join("")}</div><span><small>두고 온 주민</small><b class="${m ? "hot" : ""}">${m}</b></span></div><div class="end__b"><button class="bt bt--t" data-go="home">처음으로</button><button class="bt bt--go" data-go="easy">다시 타기</button><button class="bt bt--t" data-rules>근무 수칙</button></div></div>`);
     $("[data-rules]").onclick = () => { const p = paused; sheet(rulesHtml(`<button class="bt" data-ok>닫기</button>`)).then(() => { paused = p; }); };
     if (!t) { doorTo = 1; openT = 0; A.still(); A.loop("buzz", 0, .1); }                // 1층 로비 소리는 문이 열리는 만큼 들어옴
     const me = g; if (t) EV.music.end("stop"); else if (sc === "good") EV.music.end(n === ids.length ? "home" : "arrive");
@@ -512,7 +512,7 @@
 
   /* ---------- 화면 글 ---------- */
   const sign = (n) => { $("#sign b").textContent = n; S.sign(n); };
-  const count = () => { $("#count").innerHTML = g.easy ? `<b>${g.aboard.length}</b>/${cast().length}${"<i></i>".repeat(g.miss)}` : g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
+  const count = () => { if (g.easy) return EV.hud.draw(g, EV.EASY.miss, cast().length); $("#count").innerHTML = g.endless ? `<b>${g.total + g.aboard.length}</b>명` : `<b>${g.aboard.length}</b> / 12`; };
   const hint = (t) => { const e = $("#hint"); e.textContent = t; e.hidden = !t; };
   let sayT = 0; function say(n, t) { const e = $("#say"); clearTimeout(sayT); if (!t) { e.hidden = true; return; } e.innerHTML = (n ? `<b>${esc(n)}</b>` : "") + esc(t); e.hidden = false; sayT = setTimeout(() => { e.hidden = true; }, 3400); }
   const btn = (v) => { $("#close").setAttribute("aria-disabled", !v); st.btn = v ? 1 : 0; };
@@ -535,14 +535,21 @@
     const t = n >= 12 ? ["모두의 새벽", "열두 명이 전부 1층 문을 걸어 나갔어요. 뒤돌아보니 엘리베이터 표시판은 4를 가리키고 있었습니다."] : n >= 8 ? ["해가 뜨는 로비", `${n}명이 살아서 나왔어요. 위층에서 아직 누가 문을 두드립니다.`] : ["조용한 로비", n ? `${n}명만 내렸어요. 엘리베이터 안에 젖은 발자국이 더 많았습니다.` : "아무도 내리지 않았어요. 그런데 문은 한참 동안 닫히지 않았습니다."];
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
-  function home() {
+  function home() { eased();
     note(); st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.finger.begin(); g = null; paused = false; blink = 0; off = 0; st.gloom = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", 0, .5); EV.music.title(true);
+  }
+  /** 잠시 멈춤 판: 지금 층 · 태운 주민, 수칙 다시 보기, 소리. 수칙을 닫으면 이 판으로 돌아옴 */
+  function stopped(m) {
+    m.innerHTML = `<div class="plate"><p class="plate__k">잠시 멈춤</p><div class="plate__n"><span><small>지금 층</small><b>${st.num}</b></span><span><small>태운 주민</small><b>${g.aboard.length}<i>/${cast().length}</i></b></span></div><button class="bt bt--go" data-ok>계속하기</button><button class="bt" data-rule>근무 수칙</button><button class="bt" data-opt>설정</button><button class="bt bt--t" data-quit>그만하고 처음으로</button></div>`;
+    const on = (k, f) => { m.querySelector(`[data-${k}]`).onclick = f; };
+    on("ok", () => { m.hidden = true; paused = false; A.pause(false); }); on("quit", () => { A.pause(false); home(); }); on("opt", () => settings(m, () => stopped(m)));
+    on("rule", () => { m.innerHTML = rulesHtml(`<button class="bt" data-back>닫기</button>`); on("back", () => stopped(m)); });
   }
   function pauseMenu() {
     if (!g || g.over || document.body.dataset.mode !== "play" || !$("#modal").hidden) return; A.pause(true);
     const m = $("#modal"); paused = true; m.hidden = false; const n = g.easy ? 1 : Math.max(1, EV.RULES.filter((r, i) => i < seen).length);
-    if (g.easy) m.innerHTML = rulesHtml(`<button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button>`); else m.innerHTML = `<div class="paper"><h2>잠시 멈춤</h2><ol>${EV.RULES.slice(0, n).map((r) => `<li>${esc(r[1])}</li>`).join("")}</ol><button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button></div>`;
+    if (g.easy) return stopped(m); m.innerHTML = `<div class="paper"><h2>잠시 멈춤</h2><ol>${EV.RULES.slice(0, n).map((r) => `<li>${esc(r[1])}</li>`).join("")}</ol><button class="bt" data-ok>계속하기</button><button class="bt bt--t" data-quit>그만하기</button></div>`;
     m.querySelector("[data-ok]").onclick = () => { m.hidden = true; paused = false; A.pause(false); }; m.querySelector("[data-quit]").onclick = () => { A.pause(false); home(); };
   }
 
@@ -570,15 +577,25 @@
   });
   addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) push(); } if (e.code === "Escape") pauseMenu(); });
   $("#pause").onclick = pauseMenu;
-  const snd = () => { $("#snd").setAttribute("aria-pressed", String(!A.muted)); $("#snd").textContent = "소리"; };
-  $("#snd").onclick = () => { A.unlock(); A.mute(!A.muted); snd(); };
-  const sf = () => { $("#soft").setAttribute("aria-pressed", String(soft)); $("#soft").textContent = "덜 놀라게"; };
-  $("#soft").onclick = () => { soft = !soft; localStorage.setItem("ev.soft2", soft ? "1" : "0"); sf(); };
-  const cm = () => { $("#calm").setAttribute("aria-pressed", String(calm)); $("#calm").textContent = "깜박임 줄이기"; };
-  $("#calm").onclick = () => { calm = !calm; localStorage.setItem("ev.calm2", calm ? "1" : "0"); cm(); };
-  /* 밝기 세 단계. 첫 화면 뒤의 복도가 바로 바뀌므로 보면서 맞춤 */
-  const br = () => { st.gamma = [1.2, 1, .8][bright]; $("#bright").textContent = "밝기 " + ["어둡게", "보통", "밝게"][bright]; };
-  $("#bright").onclick = () => { bright = (bright + 1) % 3; localStorage.setItem("ev.bright2", bright); br(); };
+  /* 저장 이름 끝의 2: 2026-12-31 콜린스 「설정은 기본적으로 무섭게해」로 예전 값을 한 번 기본값으로 되돌림 */
+  /* 설정 창(화면팀 8): 첫 화면과 멈춤이 같이 씀. 항목은 SET 한 줄씩 [이름, 켜짐?, 바꾸기, 설명(켜짐, 꺼짐)] */
+  const keep = (k, v) => localStorage.setItem("ev." + k, v ? "1" : "0"), glow = () => { st.gamma = [1.2, 1, .8][bright]; };
+  const SET = {
+    snd: ["소리", () => !A.muted, () => { A.unlock(); A.mute(!A.muted); }, "발소리로 누가 오는지 알 수 있어요.", "소리 없이 해요. 발소리 힌트가 없어요."],
+    soft: ["덜 놀라게", () => soft, () => { soft = !soft; keep("soft2", soft); EV.marks.soft(soft); }, "덜 무섭게 해요. 놀라는 장면과 피가 줄어요.", "갑자기 놀라는 장면과 피가 그대로 나와요."],
+    calm: ["깜박임 줄이기", () => calm, () => { calm = !calm; keep("calm2", calm); }, "등이 떨리지 않고 천천히 꺼져요.", "등이 떨리고 갑자기 꺼져요."],
+  };
+  /** 첫 화면에서 무서운 연출이 줄어 있으면 알리고, 누르면 원래대로 */
+  const eased = () => { $("#eased").hidden = !(soft || calm); };
+  $("#eased").onclick = () => { soft = calm = false; keep("soft2", 0); keep("calm2", 0); eased(); };
+  function settings(m, back) {
+    const row = ([k, [n]]) => `<button class="set" role="switch" data-set="${k}" aria-labelledby="set-${k}" aria-describedby="set-${k}-d"><span><b id="set-${k}">${n}</b><small id="set-${k}-d"></small></span><i></i><em aria-hidden="true"></em></button>`;
+    m.innerHTML = `<div class="plate plate--set" role="dialog" aria-label="설정"><p class="plate__k">설정</p>${Object.entries(SET).map(row).join("")}<div class="set set--b"><span><b id="set-b">밝기</b><small>복도가 안 보이면 밝게 하세요.</small></span><div role="radiogroup" aria-labelledby="set-b">${["어둡게", "보통", "밝게"].map((n, i) => `<button role="radio" data-b="${i}">${n}</button>`).join("")}</div></div><button class="bt bt--go" data-ok>닫기</button></div>`;
+    const show = () => { for (const b of m.querySelectorAll("[data-set]")) { const o = SET[b.dataset.set], v = o[1](); b.setAttribute("aria-checked", String(v)); b.querySelector("em").textContent = v ? "켬" : "끔"; b.querySelector("small").textContent = o[v ? 3 : 4]; } for (const b of m.querySelectorAll("[data-b]")) b.setAttribute("aria-checked", String(+b.dataset.b === bright)); };
+    m.querySelectorAll("[data-set]").forEach((b) => { b.onclick = () => { SET[b.dataset.set][2](); show(); }; });
+    m.querySelectorAll("[data-b]").forEach((b) => { b.onclick = () => { bright = +b.dataset.b; localStorage.setItem("ev.bright2", bright); glow(); show(); }; });
+    m.querySelector("[data-ok]").onclick = back; show(); m.hidden = false; m.scrollTop = 0;
+  }
   document.addEventListener("pointerdown", () => A.unlock(), { once: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (g && !g.over && $("#modal").hidden) pauseMenu(); A.pause(true); } else if (!paused) A.pause(false); });
   document.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -586,10 +603,10 @@
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
   const gate = () => { if (localStorage.getItem("ev.adult") === "1") return; const m = $("#modal"); m.innerHTML = `<div class="paper paper--gate"><h2>19세 이상만<br>할 수 있습니다</h2><p>피와 잔혹한 장면, 갑자기 놀라는 장면과 큰 소리가 있습니다.</p><div class="paper__b"><button class="bt" data-ok>19세 이상입니다</button><button class="bt bt--t" data-out>나가기</button></div></div>`; m.hidden = false;
     m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__s a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
-  snd(); sf(); cm(); br(); const atHome = () => document.body.dataset.mode === "home"; EV.cab.logo($("#logo")).then(() => EV.front.bleed($("#logo"), $("#bleed"), atHome)); EV.front.start($("#front"), EV.EASY.from, atHome, () => calm, () => soft);
-  $("#opt").onclick = () => { const o = $("#opts"); o.hidden = !o.hidden; $("#opt").setAttribute("aria-expanded", String(!o.hidden)); };
+  glow(); eased(); const atHome = () => document.body.dataset.mode === "home"; EV.cab.logo($("#logo")).then(() => EV.front.bleed($("#logo"), $("#bleed"), atHome)); EV.front.start($("#front"), EV.EASY.from, atHome, () => calm, () => soft);
+  $("#opt").onclick = () => settings($("#modal"), () => { $("#modal").hidden = true; eased(); $("#opt").focus({ preventScroll: true }); });
   S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
     .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
