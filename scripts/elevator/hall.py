@@ -1,11 +1,11 @@
 """심야 승강기 — 복도 그림 한 장(소실점 가로 가운데 · 위에서 42%)을 등마다의 그림 여섯 장으로 나눔
-  python3 scripts/elevator/hall.py <복도.png> <이름>   →  assets/elevator/img/hall/이름0~5.webp
+  python3 scripts/elevator/hall.py <복도.png> <이름> <벽선 A> [밝기]   →  assets/elevator/img/hall/이름0~5.webp
   0~4 = 앞에서부터 등 다섯, 5 = 먼 끝의 초록 불빛. 다섯을 모두 켜면 원래 그림이 됨(값은 js/stage.js 의 밝기 식을 거꾸로 푼 것)
   벽 · 등의 자리는 js/stage.js 의 HALLS 에 적음"""
 import sys, os
 import numpy as np
 from PIL import Image
-src, name = sys.argv[1], sys.argv[2]; HZ, WALL, GAIN = .42, .708, float(sys.argv[3]) if len(sys.argv) > 3 else 1.45
+src, name = sys.argv[1], sys.argv[2]; HZ, WALL, GAIN = .42, float(sys.argv[3]), float(sys.argv[4]) if len(sys.argv) > 4 else 1.45
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "elevator", "img", "hall")
 im = Image.open(src).convert("RGB"); a = np.asarray(im).astype(np.float32) / 255; h, w = a.shape[:2]
 Y, X = np.mgrid[0:h, 0:w]; dx = np.abs((X + .5) / w - .5) * 2 / WALL; dy = (Y + .5) / h - HZ; s = 1.57 / (1 - HZ)

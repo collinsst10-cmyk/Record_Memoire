@@ -3,9 +3,9 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=7", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=8", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
-    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick"];
+    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3"];
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 값은 모두 여기서 바꿈 */
   const K = {
@@ -13,6 +13,7 @@ EV.sound = (function () {
     ride: .55, buzz: .4, cut: .012,                                                        // cut 기계음이 끊기는 빠르기(초). 0 으로 하면 '틱' 소리가 남
     muffle: 500, pressFile: "pressB", press: .98, tick: .42, slide: .32, shut: .45,                                         // 콜린스가 고른 버튼 견본 2번 「딸깍」의 크기
     leave: .7, inside: .8,                                                                 // 괴물 소리: 닫히는 문틈으로 · 태운 뒤
+    slam: .6, tap: .5,                                                                    // 닫힌 문을 괴물이 치는 소리 · 시민이 유리를 두드리는 소리
     bgm: "metal", bgmRide: .34, bgmOpen: .11,                                                // 배경음: 이름(cello · box · metal, 끄려면 "") · 내려가는 동안 · 문이 열려 있을 때의 크기
     hall: .4, little: .6, lamp: .5,                                                        // 복도 분위기 · 그 층의 작은 일 · 분위기가 있을 때 형광등을 줄이는 비율
   };
@@ -107,12 +108,18 @@ EV.sound = (function () {
   }
   /** 괴물을 두고 문을 닫는 중: CLOSE 를 누른 뒤에만 부를 것(먼저 부르면 정답이 새어 나감). 문틈이 좁아지면 저절로 먹먹해지고 끊김. y 는 괴물까지 거리 */
   const leave = (who, y = 1) => (WHO.includes(who) ? play("g_" + who, { vol: K.leave * (1 - .5 * cl(y / 9.5)), at: .12, wet: .2, hall: true }) : null);
-  /** 두고 온 시민이 문밖에서 두드림(낮게) */
-  const knock = () => play(Math.random() < .5 ? "knock1" : "knock2", { vol: .4, at: .5 });
+  /** 닫힌 문을 밖에서 침. away 0 바로 앞 ~ 1 승강기가 내려가 멀어짐(작고 먹먹해짐). 둘 다 문이 닫힌 뒤에만
+   *  slam 괴물이 철문을 쾅: 한 번 부르면 한 번 침. 문짝이 밀리는 그 장면에. i 몇 번째(0 1 2, 갈수록 셈) · who "slide" 면 몸 전체로 부딪히는 소리
+   *  tap  두고 온 시민이 유리를 두드림: 한 번 부르면 빠르게 네다섯 번 */
+  let hit = 0;
+  const door = (n, vol, away) => play(n, { vol: vol * (1 - .75 * cl(away)), lp: 9000 * Math.pow(.09, cl(away)), rate: .97 + Math.random() * .06 });
+  const slam = (i = 2, away = 0, who) => { hit = (hit + 1 + ((Math.random() * 3) | 0)) % 4; return door(who === "slide" ? "body" + (1 + hit % 2) : "slam" + (hit + 1), K.slam * [.7, .82, 1][Math.max(0, Math.min(2, i))], away); };
+  const tap = (away = 0, n = 1 + ((Math.random() * 3) | 0)) => door("tap" + n, K.tap, away);
+  const knock = (away) => tap(away);                                                                              // 예전 이름. 이제 유리 두드림
   /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
   const stop = () => play("stop", { vol: .4 });
   const quiet = () => Object.keys(loops).forEach((n) => loop(n, 0, .15));
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { K, WHO, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { K, WHO, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();

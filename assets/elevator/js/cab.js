@@ -31,7 +31,7 @@ EV.cab = (function () {
     g.clearRect(d[0], 0, d[1] - d[0], 720);
     const door = leaves(img, d[1] - d[0], 720, ...v);
     const btn = button(L.close[2], L.close[3], DX, D);
-    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, b: H, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, b: H, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
   }
   /**
    * 휴대폰 세로. 문이 위에서부터 b 까지 차지하고 버튼판은 오른쪽(콜린스 참고 화면 배치). 그림 단위는 점 하나 = 8/3
@@ -48,7 +48,7 @@ EV.cab = (function () {
     L = Object.assign({ top: 2.58 }, board(g, D, D, Math.round(p0 / D), Math.round(w / D) - Math.round(p0 / D), Math.round(Math.max(st / u, 10) / D), Math.round((h - pad) / D) - 6, rows));
     g.clearRect(d[0], t, d[1] - d[0], b - t);
     const door = leaves(img, d[1] - d[0], b - t, 0, 720), btn = button(L.close[2], L.close[3], D, D);
-    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
   }
   /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
   function leaves(img, w, h, y0, y1) {
@@ -92,7 +92,7 @@ EV.cab = (function () {
     FLOORS.forEach((f, i) => round(cx + (i % 2 ? 1 : -1) * (bw / 2 + 1.5), y + bw / 2 + (i >> 1) * step, bw, f === 1, f)); y += n * step + 4;
     const ch = Math.min(56, Math.max(ch0, (y1 - y) * .3 | 0), y1 - y - 5), K = [Math.round(X + m), Math.round(y), Math.round(iw), ch]; p(K[0] - 1, K[1] - 1, K[2] + 2, ch + 2, "#050706"); bevel(p, K[0] - 2, K[1] - 2, K[2] + 4, ch + 4, false); stain(K[0] + 8, K[1] + ch + 2, 12, 22); stain(K[0] + K[2] - 7, K[1] + ch + 2, 9, 30); y += ch + 10;
     if (y1 - y > 34) for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = Math.round(cx) - 14 + c * 4, Y = y + r * 4; p(x, Y, 2, 2, "#060909"); p(x, Y + 2, 2, 1, "rgb(196 208 200/.3)"); }          // 말하는 구멍
-    return { sign: [cx * DX, (Sg[1] + sg / 2) * D, Math.min((sg - 8) / 7 * 11 * D, (iw - 10) / 11 * 11 * DX) / 80], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
+    return { sign: [cx * DX, (Sg[1] + sg / 2) * D, Sg[2], sg], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
   }
   /** CLOSE: 판과 같은 철판을 도드라지게. 글자는 층 숫자처럼 점으로 새김 */
   function button(w, h, DX, D) {
@@ -108,6 +108,8 @@ EV.cab = (function () {
     [...s].forEach((d, i) => [...BIG[d]].forEach((h, r) => { for (let k = 0; k < 5; k++) { g.fillStyle = parseInt(h, 32) & (16 >> k) ? "#ffbe55" : p > 2 ? "#1c1a12" : "#080807"; g.fillRect((i * 6 + k) * p, r * p, q, q); } }));
     return c;
   }
+  /** 내려가는 화살표. ph 0~6 줄만큼 아래로 흘러감 */
+  function arrow(p, ph) { const [c, g] = cv(5 * p, 7 * p), q = p > 2 ? p - 1 : p; ["v", "e", "4"].forEach((h, r) => { for (let k = 0; k < 5; k++) if (parseInt(h, 32) & (16 >> k)) { g.fillStyle = "#ffbe55"; g.fillRect(k * p, (r + 2 + ph) % 7 * p, q, q); } }); return c; }
   /** 신발 한 켤레(앞코가 이쪽) — 색 네 가지 */
   function shoes() {
     const [c, g] = cv(64, 8); [["#7d2a26", "#c9beac"], ["#23262a", "#55585c"], ["#8b8577", "#d8d2c2"], ["#4a3826", "#7d6446"]].forEach(([a, b], i) => { for (const x of [1, 9]) { const X = i * 16 + x; g.fillStyle = a; g.fillRect(X, 1, 6, 6); g.fillRect(X + 1, 0, 4, 1); g.fillStyle = "#0b0b0b"; g.fillRect(X + 1, 1, 4, 2); g.fillStyle = b; g.fillRect(X, 6, 6, 1); g.fillRect(X + 1, 4, 2, 1); } });
@@ -121,5 +123,5 @@ EV.cab = (function () {
     a.forEach((v, i) => v && g.fillRect(i % 250 - 1, (i / 250 | 0) - 1, 4, 4));
     a.forEach((v, i) => { if (!v) return; const y = i / 250 | 0, q = !a[i - 250] ? K[0] : !a[i + 250] || (y > 38 && (i % 250 + y) % 2) ? K[2] : K[1]; g.fillStyle = `rgb(${q})`; g.fillRect(i % 250, y, 1, 1); });
   }
-  return { build, tall, digits, shoes, logo };
+  return { build, tall, digits, arrow, shoes, logo };
 })();
