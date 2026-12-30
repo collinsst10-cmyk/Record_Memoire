@@ -9,21 +9,21 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=48";
+  const V = "?v=49";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
     h04: { t: ["h04t-", .646, 1.155, 3.08, .47, 2.12], w: ["h04w-", 1.37, .79, 4.33, .39, 2.18], wet: .5, mist: 1 }, h05: { t: ["h05t-", .637, 1.2, 2.75, .52, 2.05], w: ["h05w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h06: { t: ["h06t-", .64, 1.15, 2.6, .54, 1.97], w: ["h06w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h07: { t: ["h07t-", .633, 1.36, 4.8, .6], w: ["h07w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .35, no: "LR" },
     h08: { t: ["h08t-", .648, 1.3, 4.41, .58, 2.14], w: ["h08w-", 1.37, .79, 4.3, .44, 2.17], wet: .3, no: "L" }, h19: { t: ["h19t-", .637, 1.36, 4.45, .64, 2.14], w: ["h19w-", 1.37, .79, 4.33, .39, 2.18], wet: .2 },
     h09: { t: ["h09t-", 0.64, 1.55, 4.8, 0.6], w: ["h09w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.25, no: "LR", wno: "LR" }, h10: { t: ["h10t-", 0.643, 1.14, 2.59, 0.57, 2.1], w: ["h10w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, wno: "LR" }, h11: { t: ["h11t-", 0.621, 1.55, 4.57, 0.67, 2.21], w: ["h11w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.15 }, h12: { t: ["h12t-", 0.627, 1.336, 3.07, 0.62, 2.06], w: ["h12w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, no: "R" }, h13: { t: ["h13t-", 0.64, 1.65, 4.8, 0.6], w: ["h13w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h14: { t: ["h14t-", 0.63, 1.56, 4.8, 0.6], w: ["h14w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h15: { t: ["h15t-", 0.637, 1.3, 3.41, 0.5, 2.17], w: ["h15w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.5, no: "L" }, h16: { t: ["h16t-", 0.621, 1.64, 4.8, 0.6], w: ["h16w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.3, no: "LR", wno: "LR" },
-    /* 뜻밖의 장소(화면팀 12): 세로만. hue 그곳의 색 빛이 남는 정도(잿빛을 덜 씌움) · aisle 옆문 대신 가로 통로로 윤곽이 지나감 · front box 가 그 앞의 의자 */
-    h31: { t: ["h31t-", .6072, 1.6, 4.8, .6], wet: 0, no: "LR", hue: .55 }, h32: { t: ["h32t-", .5625, 1.72, 6.2, .6], wet: 0, no: "LR", hue: .55, aisle: 1, front: 1, box: [0, .5, 1, .9102, 5.6] },
+    /* 뜻밖의 장소(화면팀 12): 세로만. hue 그곳의 색 빛이 남는 정도(잿빛을 덜 씌움) · aisle 옆문 대신 가로 통로로 윤곽이 지나감 · front box 가 그 앞의 의자 · snow 눈이 내림 */
+    h31: { t: ["h31t-", .6072, 1.6, 4.8, .6], wet: 0, no: "LR", hue: .55, snow: 1 }, h32: { t: ["h32t-", .5625, 1.72, 6.2, .6], wet: 0, no: "LR", hue: .55, aisle: 1, front: 1, box: [0, .5, 1, .9102, 5.6] },
   };      // no 옆문을 쓸 수 없는 쪽 · mist 먼 곳의 안개 · box 옆문 앞을 가리는 짐 [왼, 위, 오른, 아래, 깊이 m]. w 가 없으면 컴퓨터에서는 h01 을 씀
   let WALL = 1.2, art4 = [1, .42, .42, 0], tallNow = false, HN = "h01t-", SIDE = { y: 4.85, h: .68 };
   /** 그림을 늘이지 않고 문 너비만큼 가운데를 잘라 씀(그림이 모자랄 때만 늘임) */
-  function setHall(n) { const k = tallNow ? "t" : "w"; let H = HALLS[n]; if (!H || !H[k] || !hung(H[k][0])) H = HALLS.h01; MIST = H.mist || 0; HUE = H.hue || 1; BOX = tallNow && H.box; FRONT = H.front; const A = H[k], w = Math.min(1, (DW + 2 * M) * KX / (2.707 * A[1])); HN = A[0]; WALL = (DW / 2 + M) * A[2] / w; art4 = [w, .42, .42 * Math.min(1, (TOP + .05 - EH) / 1.137), H.wet]; SIDE = { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) * .42 / art4[2] }; }
+  function setHall(n) { const k = tallNow ? "t" : "w"; let H = HALLS[n]; if (!H || !H[k] || !hung(H[k][0])) H = HALLS.h01; MIST = H.mist || 0; HUE = H.hue || 1; BOX = tallNow && H.box; FRONT = H.front; SNOW = H.snow; const A = H[k], w = Math.min(1, (DW + 2 * M) * KX / (2.707 * A[1])); HN = A[0]; WALL = (DW / 2 + M) * A[2] / w; art4 = [w, .42, .42 * Math.min(1, (TOP + .05 - EH) / 1.137), H.wet]; SIDE = { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) * .42 / art4[2] }; }
   /* 복도 그림은 처음에 h01 만 받고 나머지는 뒤에서 받아 둠. 그래픽 메모리에는 지금 층 · 다음 층 것만 올림 */
-  let FRONT = 0, HUE = 1, MIST = 0, BOX = null; const got = {}, want = (n) => { const H = HALLS[n], A = H && H[tallNow ? "t" : "w"]; return A && A[0]; };
+  let SNOW = 0, FRONT = 0, HUE = 1, MIST = 0, BOX = null; const got = {}, want = (n) => { const H = HALLS[n], A = H && H[tallNow ? "t" : "w"]; return A && A[0]; };
   function fetchHall(n) { const p = want(n); if (!p || p.startsWith("h01") || got[p]) return got[p] && got[p].all; const names = [0, 1, 2, 3, 4, 5].map((i) => p + i).concat(HALLS[n].box && tallNow ? p + "box" : []), o = got[p] = { im: null, on: false }; o.all = Promise.all(names.map((f) => load(`img/hall/${f}.webp${V}`).then((i) => [f, i]))).then((a) => { o.im = a; }).catch(() => { delete got[p]; }); return o.all; }
   const hung = (p) => p.startsWith("h01") || !!(got[p] && got[p].on);
   /** 다음 층 그림을 한 번에 한 장씩 올리고(now 면 모두), 안 쓰는 것은 내림 */
@@ -300,6 +300,17 @@ EV.stage = (function () {
     const L = Math.min(1, st.light.slice(1, 5).reduce((a, v) => a + v, 0) / 3); use(pBlob, quad);
     for (const [y, a, w, v] of [[15, .5, 1.5, .11], [11, .34, 1.7, .17], [8, .26, 1.9, .23], [6, .16, 2.1, .31]]) { const k = E / (E + y), d = Math.sin(T0 * v + y) * .22; for (const [x, z0, z1, m] of [[d, -.5, 2.9, 1], [-d * 1.6 - .3, -.3, 1.5, .8], [d * 1.3 + .4, -.35, 1.2, .7]]) { gl.uniform4fv(pBlob.u.r, rect((x - w) * KX, z0, (x + w) * KX, z1, k)); gl.uniform4f(pBlob.u.k, .34, .43, .41, a * m * (.25 + .75 * L)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
   }
+  /** 눈 쌓인 복도에 소리 없이 내리는 눈. 깊이 a ~ b(m) 의 것만 그려서 사람 앞뒤로 나뉨. 자리는 시각으로만 정해져 저장할 것이 없음 */
+  const FLAKE = Array.from({ length: 84 }, (_, i) => { const r = (n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); }; return { x: r(1) * 2 - 1, y: .7 + r(2) * r(2) * 10, z: r(3), v: .26 + r(4) * .2, w: r(5) * 6.28 }; });
+  function snow(a, b) {
+    if (!tex.flake) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("flake", c); }
+    use(pTex, quad); bind("flake"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); const u = dot / S, top = EH + (2.6 - EH) * kyOf();
+    for (const f of FLAKE) {
+      if (f.y < a || f.y >= b) continue; const k = E / (E + f.y - (st.fx ? st.cz || 0 : 0)), q = (f.z + T0 * f.v / top) % 1, L = lit(f.y), l = Math.min(1, .16 + Math.sqrt(L[0]) * .62), o = Math.min(1, q * 8, (1 - q) * 14) * (.9 - .05 * f.y);
+      const X = (f.x * WALL * KX + Math.sin(T0 * .7 + f.w) * .07) * k, Z = (top * (1 - q) - EH) * k + EH, n = f.y < 2.6 ? 2 : 1, x = Math.round(X / u) * u / k, z = (Math.round(Z / u) * u - EH) / k + EH;
+      gl.uniform4fv(pTex.u.r, rect(x, z, x + n * u / k, z + n * u / k, k)); gl.uniform4f(pTex.u.k, .86 * l, .93 * l, .92 * l, o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
   /** 바닥의 오래된 끌린 자국 */
   function drag() { const B = EV.blood, k0 = B.kOf(B.FAR), k1 = B.kOf(B.NEAR), L = Math.min(1, .25 + st.light.slice(0, 4).reduce((a, v) => a + v, 0) / 4); if (!tex.trail) put("trail", B.trail()); pic("trail", -KX, EH - EH * k1, KX, EH - EH * k0, 0, 1, L); }
   /** 옆문 앞에 놓인 짐. 그보다 먼 사람과 문을 가림 */
@@ -319,7 +330,7 @@ EV.stage = (function () {
   const clip = (z0, z1) => { const y = (z) => Math.round((H - CY + (z + st.sy) * S) / H * cv.height) * SS, a = Math.max(0, y(z0)), b = y(z1); gl.scissor(0, a, cv.width * SS, Math.max(0, b - a)); };
   /** 한 층: 복도 → 발판 → 사람 → 문틀 */
   function storey(h, far, trail) {
-    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (trail) drag(); UP = 0; gate(h, false); UP = h; far(); UP = 0; gate(h, true);
+    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (trail) drag(); UP = 0; gate(h, false); UP = h; const c = SNOW ? st.figs.reduce((a, f) => (f.y > 0 ? Math.min(a, f.y) : a), 99) : 0; if (SNOW) snow(c, 99); far(); if (SNOW) { UP = h; snow(0, c); } UP = 0; gate(h, true);
   }
   let lits = [];                                                          // 내려가는 동안 창 너머로 보이는 불 켜진 층의 높이(m)
   function draw(t) {
