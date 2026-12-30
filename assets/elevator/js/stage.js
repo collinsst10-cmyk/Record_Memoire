@@ -141,7 +141,14 @@ EV.stage = (function () {
   }
   /** 걸어오는 동안 드러나는 정도(0 검은 윤곽 ~ 1 다 보임). 보통 7.3m 부터 4.8m 까지 — 다 드러난 뒤 문턱까지 3.2초가 남음. 실루엣 층은 더 가까이 와야 보임. 옆문은 game.js 가 f.rv 로 정함 */
   const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = f.sil ? SHOWD : SHOW, q = Math.min(1, Math.max(0, (a - f.y) / (a - b))); return q * q * (3 - 2 * q); };
+  /** 가로질러 지나가는 윤곽. 옆문 안쪽에 있는 몸은 벽에 가려 잘라 냄 */
+  function passer(f) {
+    const cz = st.fx ? st.cz || 0 : 0, k = E / (E + f.y - cz), X = f.x * KX, h = f.h, w = h * .667 / .96, lim = WALL * KX * (E + f.y - cz) / (E + f.y - .5 - cz), a = Math.max(X - w / 2, -lim), b = Math.min(X + w / 2, lim); if (b - a < .01) return;
+    up("cross", EV.cross(f.ph)); const u = (x) => f.dir > 0 ? (x - X) / w + .5 : .5 - (x - X) / w; use(pTex, quad); bind("cross"); gl.uniform1i(pTex.u.a0, 0);
+    for (const [z0, z1, v] of [[.02, -h * .9, .5], [-.02, h / .96, 1]]) { gl.uniform4fv(pTex.u.r, rect(a, z0, b, z1, k)); gl.uniform4f(pTex.u.uv, u(a), 1, u(b), 0); gl.uniform4f(pTex.u.k, .008, .011, .013, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
   function fig(f) {
+    if (f.cross) return passer(f);
     const r = EV.RIG[f.rig || f.who], y = Math.max(-1.62, f.y), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), h = f.h, w = h * r.w;
     if (!tex["w:" + f.who]) return;
     const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V + (1 - V) * [.006, .008, .01][i]);

@@ -22,6 +22,7 @@
 - 휴대폰은 세로(`cab.js` 의 `tall`, 콜린스 결정 2026-12-31: 버튼판 오른쪽), PC 는 가로(`build`). 태블릿 세로는 안내만
 - 복도 그림은 한 장(5:4 또는 9:16, 소실점 위에서 42%)을 `scripts/elevator/hall.py` 로 여섯 장으로 나누고 `stage.js` 의 `HALLS` 에 한 줄. 사람은 프로젝트 폴더 `elevator/people/`(캡컷 AI로 만든 그림, 캐릭터팀 1 이 오림)
 - 걸어올 때는 검은 윤곽 → `stage.js` 의 `SHOW` 깊이에서 드러남(드러난 뒤 문턱까지 3.2초 이상)
+- `js/cross.js`: 복도를 가로질러 지나가는 검은 옆모습(층의 `X:`)
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
 - 첫 판은 `EASY.floors` 순서, 두 번째 판부터 `game.js` 의 `mixed()` 가 섞음. 근무 수칙 문구는 `EASY.rules`
 
