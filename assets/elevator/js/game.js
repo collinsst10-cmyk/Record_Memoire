@@ -9,7 +9,7 @@
   const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
   const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
-  let g = null, soft = localStorage.getItem("ev.soft") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
+  let g = null, soft = localStorage.getItem("ev.soft2") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
 
   /* ---------- 시간: 멈춤이 되는 기다리기 ---------- */
   let timers = [];
@@ -18,7 +18,7 @@
   const cancel = () => { timers = []; };
 
   /* ---------- 불빛 ---------- */
-  const base = [.62, .95, .8, .9, .7]; let blink = 0, off = 0, calm = localStorage.getItem("ev.calm") === "1", bright = +(localStorage.getItem("ev.bright") || 1);                // off: 앞에서부터가 아니라 먼 쪽부터 꺼진 등 수
+  const base = [.62, .95, .8, .9, .7]; let blink = 0, off = 0, calm = localStorage.getItem("ev.calm2") === "1", bright = +(localStorage.getItem("ev.bright2") || 1);                // off: 앞에서부터가 아니라 먼 쪽부터 꺼진 등 수
   /** 복도의 어둠. i 등 번호(5 비상구) */
   const murk = (i) => { if (!g || !g.easy || !g.gloom) return 1; const G = EV.EASY.tense.gloom, D = EV.EASY.tense.die, e = g.idle ? clock - g.idle : 0; return (i < 5 ? 1 - g.gloom * G.k[i] : 1) * (i === 5 && e > D[0] ? .3 : i === 1 && e > D[1] ? 0 : i === 0 && e > D[2] ? .12 : 1); };
   /** 다음 층에 닿기 전 창으로 보일 빛도 같은 밝기로 */
@@ -573,12 +573,12 @@
   const snd = () => { $("#snd").setAttribute("aria-pressed", String(!A.muted)); $("#snd").textContent = "소리"; };
   $("#snd").onclick = () => { A.unlock(); A.mute(!A.muted); snd(); };
   const sf = () => { $("#soft").setAttribute("aria-pressed", String(soft)); $("#soft").textContent = "덜 놀라게"; };
-  $("#soft").onclick = () => { soft = !soft; localStorage.setItem("ev.soft", soft ? "1" : "0"); sf(); };
+  $("#soft").onclick = () => { soft = !soft; localStorage.setItem("ev.soft2", soft ? "1" : "0"); sf(); };
   const cm = () => { $("#calm").setAttribute("aria-pressed", String(calm)); $("#calm").textContent = "깜박임 줄이기"; };
-  $("#calm").onclick = () => { calm = !calm; localStorage.setItem("ev.calm", calm ? "1" : "0"); cm(); };
+  $("#calm").onclick = () => { calm = !calm; localStorage.setItem("ev.calm2", calm ? "1" : "0"); cm(); };
   /* 밝기 세 단계. 첫 화면 뒤의 복도가 바로 바뀌므로 보면서 맞춤 */
   const br = () => { st.gamma = [1.2, 1, .8][bright]; $("#bright").textContent = "밝기 " + ["어둡게", "보통", "밝게"][bright]; };
-  $("#bright").onclick = () => { bright = (bright + 1) % 3; localStorage.setItem("ev.bright", bright); br(); };
+  $("#bright").onclick = () => { bright = (bright + 1) % 3; localStorage.setItem("ev.bright2", bright); br(); };
   document.addEventListener("pointerdown", () => A.unlock(), { once: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (g && !g.over && $("#modal").hidden) pauseMenu(); A.pause(true); } else if (!paused) A.pause(false); });
   document.addEventListener("contextmenu", (e) => e.preventDefault());
