@@ -583,7 +583,7 @@
     if (!paused) {
       clock += dt; lights(clock, dt); door(dt); A.gap && A.gap(st.door);
       for (const d of st.doors || []) d.a = d.f(clock - d.t); for (const f of st.figs) if (f.at && f.door) f.at(clock - f.door.t); st.fog = Math.min(1, (st.fog || 0) + dt * 1.6) * (g && g.easy ? g.dim ? 1 : .55 : 0); st.shade = !!(g && g.easy); st.shake = Math.max(0, st.shake - dt * 2.4); if (!(g && g.easy) && document.body.classList.contains("is-ride")) st.shake = Math.max(st.shake, .1);
-      if (g && !g.over) for (const f of st.figs.slice()) { step(f, dt); if (g.over) break; }
+      if (g && !g.over) { for (const f of st.figs.slice()) { step(f, dt); if (g.over) break; } EV.relief.mood(st.figs, clock, dt, g.shut); }
       const due = timers.filter((t) => (t.fn ? t.fn() : clock >= t.at)); if (due.length) { timers = timers.filter((t) => !due.includes(t)); due.forEach((t) => t.ok()); }
       if (g && !g.over) { const m = st.figs.reduce((a, f) => (f.human === false || f.kind ? Math.min(a, f.y) : a), 99); g.easy ? (pulse(), lamps(), dying()) : beat(m); }
     }
