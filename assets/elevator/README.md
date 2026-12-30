@@ -74,3 +74,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
   - 20판: 508410 dlanders와 480677 craigsmith(여럿이 뜀) · 764141 ShangusBurger · 612699 spootyskater · 500555 agaudiodesigns · 666618 drdock(목소리) · 826999 JadeW40(목 끓음) · 232540 arnaump · 647762 rabban625 · 338116 SpliceSound(토함) · 877938 DontCallMeTwinky(들숨) · 440172 shadownote0828(손바닥) · 219674 harrietniamh(손잡이) · 536967 dynamique(중얼거림)
   - 21판 좀비 목소리(모두 CC0 1.0, 올린 사람이 직접 낸 목소리라고 적은 것 위주. 257358만 설명이 짧아 「남자의 공격적인 으르렁」이라고만 되어 있음): 450875 Mundogoth · 381784 fattirewhitey · 179345 lolamadeus · 245223 Thanra · 257358 Kodack · 769200 Xfrtrex · 612699 spootyskater · 464993 usamah · 804460과 804461 OozerName · 847400 Mr_Maple2678 · 634699 robert18productions · 512741 exe2be(숨)
   - 21판 발: 480619 craigsmith(구두) · 272302와 272287과 272300과 272084 sturmankin(장화, 맨발, 운동화) · 218291 SpliceSound(또각또각) · 611276 xkeril(옷)
+
+## 뜻밖의 장소(화면팀 12, 2026-12-31)
+- `h31` 눈 쌓인 복도 · `h32` 불 꺼진 객석(첫 판 9층). 세로만 있고 PC 는 `h01`. 그림은 `scripts/elevator/odd.py`(값 `P` 한 줄씩)로 굽고, 그곳의 색 빛은 여섯째 장(5)에 담아 복도가 어두워져도 남음
+- `HALLS` 의 `hue`(잿빛을 덜 씌움) · `aisle`(옆문 없이 `X:` 가 가로 통로로 지나감) · `front`(`box` 가 통로 앞 의자) · `wet: 0`(바닥에 안 비침)

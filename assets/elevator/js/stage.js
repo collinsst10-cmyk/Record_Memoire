@@ -9,19 +9,21 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=53";
+  const V = "?v=54";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
     h04: { t: ["h04t-", .646, 1.155, 3.08, .47, 2.12], w: ["h04w-", 1.37, .79, 4.33, .39, 2.18], wet: .5, mist: 1 }, h05: { t: ["h05t-", .637, 1.2, 2.75, .52, 2.05], w: ["h05w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h06: { t: ["h06t-", .64, 1.15, 2.6, .54, 1.97], w: ["h06w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h07: { t: ["h07t-", .633, 1.36, 4.8, .6], w: ["h07w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .35, no: "LR" },
     h08: { t: ["h08t-", .648, 1.3, 4.41, .58, 2.14], w: ["h08w-", 1.37, .79, 4.3, .44, 2.17], wet: .3, no: "L" }, h19: { t: ["h19t-", .637, 1.36, 4.45, .64, 2.14], w: ["h19w-", 1.37, .79, 4.33, .39, 2.18], wet: .2 },
     h09: { t: ["h09t-", 0.64, 1.55, 4.8, 0.6], w: ["h09w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.25, no: "LR", wno: "LR" }, h10: { t: ["h10t-", 0.643, 1.14, 2.59, 0.57, 2.1], w: ["h10w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, wno: "LR" }, h11: { t: ["h11t-", 0.621, 1.55, 4.57, 0.67, 2.21], w: ["h11w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.15 }, h12: { t: ["h12t-", 0.627, 1.336, 3.07, 0.62, 2.06], w: ["h12w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.4, no: "R" }, h13: { t: ["h13t-", 0.64, 1.65, 4.8, 0.6], w: ["h13w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h14: { t: ["h14t-", 0.63, 1.56, 4.8, 0.6], w: ["h14w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.35, no: "LR", wno: "LR" }, h15: { t: ["h15t-", 0.637, 1.3, 3.41, 0.5, 2.17], w: ["h15w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.5, no: "L" }, h16: { t: ["h16t-", 0.621, 1.64, 4.8, 0.6], w: ["h16w-", 1.37, .79, 4.33, .39, 2.18], wet: 0.3, no: "LR", wno: "LR" },
+    /* 뜻밖의 장소(화면팀 12): 세로만. hue 그곳의 색 빛이 남는 정도(잿빛을 덜 씌움) · aisle 옆문 대신 가로 통로로 윤곽이 지나감 · front box 가 그 앞의 의자 */
+    h31: { t: ["h31t-", .6072, 1.6, 4.8, .6], wet: 0, no: "LR", hue: .3 }, h32: { t: ["h32t-", .5625, 1.72, 6.2, .6], wet: 0, no: "LR", hue: .3, aisle: 1, front: 1, box: [0, .5, 1, .9102, 5.6] },
   };      // no 옆문을 쓸 수 없는 쪽 · mist 먼 곳의 안개 · box 옆문 앞을 가리는 짐 [왼, 위, 오른, 아래, 깊이 m]. w 가 없으면 컴퓨터에서는 h01 을 씀
   let WALL = 1.2, art4 = [1, .42, .42, 0], tallNow = false, HN = "h01t-", SIDE = { y: 4.85, h: .68 };
   /** 그림을 늘이지 않고 문 너비만큼 가운데를 잘라 씀(그림이 모자랄 때만 늘임) */
-  function setHall(n) { const k = tallNow ? "t" : "w"; let H = HALLS[n]; if (!H || !H[k] || !hung(H[k][0])) H = HALLS.h01; MIST = H.mist || 0; BOX = tallNow && H.box; const A = H[k], w = Math.min(1, (DW + 2 * M) * KX / (2.707 * A[1])); HN = A[0]; WALL = (DW / 2 + M) * A[2] / w; art4 = [w, .42, .42 * Math.min(1, (TOP + .05 - EH) / 1.137), H.wet]; SIDE = { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) * .42 / art4[2] }; }
+  function setHall(n) { const k = tallNow ? "t" : "w"; let H = HALLS[n]; if (!H || !H[k] || !hung(H[k][0])) H = HALLS.h01; MIST = H.mist || 0; HUE = H.hue || 1; BOX = tallNow && H.box; FRONT = H.front; const A = H[k], w = Math.min(1, (DW + 2 * M) * KX / (2.707 * A[1])); HN = A[0]; WALL = (DW / 2 + M) * A[2] / w; art4 = [w, .42, .42 * Math.min(1, (TOP + .05 - EH) / 1.137), H.wet]; SIDE = { y: A[3], h: A[4], top: EH + ((A[5] || 2.07) - EH) * .42 / art4[2] }; }
   /* 복도 그림은 처음에 h01 만 받고 나머지는 뒤에서 받아 둠. 그래픽 메모리에는 지금 층 · 다음 층 것만 올림 */
-  let MIST = 0, BOX = null; const got = {}, want = (n) => { const H = HALLS[n], A = H && H[tallNow ? "t" : "w"]; return A && A[0]; };
+  let FRONT = 0, HUE = 1, MIST = 0, BOX = null; const got = {}, want = (n) => { const H = HALLS[n], A = H && H[tallNow ? "t" : "w"]; return A && A[0]; };
   function fetchHall(n) { const p = want(n); if (!p || p.startsWith("h01") || got[p]) return got[p] && got[p].all; const names = [0, 1, 2, 3, 4, 5].map((i) => p + i).concat(HALLS[n].box && tallNow ? p + "box" : []), o = got[p] = { im: null, on: false }; o.all = Promise.all(names.map((f) => load(`img/hall/${f}.webp${V}`).then((i) => [f, i]))).then((a) => { o.im = a; }).catch(() => { delete got[p]; }); return o.all; }
   const hung = (p) => p.startsWith("h01") || !!(got[p] && got[p].on);
   /** 다음 층 그림을 한 번에 한 장씩 올리고(now 면 모두), 안 쓰는 것은 내림 */
@@ -240,7 +242,7 @@ EV.stage = (function () {
       gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), 0, 0); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
     if (!f.ceil && !f.wake && !f.ghost && !f.peek && !f.plain && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
-      one(-.01 + low, -(h - low) * .96, .5 * dawn(f), .55);                                                      // 바닥에 비침
+      if (art4[3]) one(-.01 + low, -(h - low) * .96, .5 * dawn(f), .55);                                                      // 바닥에 비침(눈 · 카펫처럼 마른 곳은 없음)
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = sd * st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       const q = rect(X - .34, -.06, X + .34, .05, k), q2 = rect(X - .2, -.035, X + .2, .025, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.uniform4fv(pBlob.u.r, q2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -287,7 +289,7 @@ EV.stage = (function () {
   function depth(list) {
     const ds = (st.doors || []).filter((d) => d.a > .002).sort((a, b) => b.y - a.y), F = list.filter((f) => !f.door || f.exit || f.peek).sort((a, b) => b.y - a.y);
     ds.forEach(spill); for (const d of ds) { plate(d, 0); F.filter((f) => f.peek && f.door === d).forEach(fig); plate(d, 1); }
-    if (st.crumb) crumbs(st.crumb); const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
+    if (st.crumb) crumbs(st.crumb); const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && (ds.length || FRONT && R.some((f) => f.cross))) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
   }
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -302,7 +304,7 @@ EV.stage = (function () {
   }
   function hall(h = 0) {
     use(pHall, quad); for (let i = 0; i < 6; i++) { bind(HN + i, i); gl.uniform1i(pHall.u["a" + i], i); }
-    gl.uniform1fv(pHall.u.l, st.light); gl.uniform1f(pHall.u.gr, st.grey || 0); gl.uniform4f(pHall.u.geo, (DW + 2 * M) * KX, DH + 2 * M, (DH + M - EH) / (DH + 2 * M), 0); gl.uniform4f(pHall.u.cam, st.fx ? st.cx || 0 : 0, 0, st.fx ? st.cz || 0 : 0, .95 * KX); gl.uniform3fv(pHall.u.tint, st.tint); gl.uniform4fv(pHall.u.art, art4); gl.uniform4f(pHall.u.box, h, kyOf(), TOP - EH, WALL * KX); const x = (DW / 2 + M) * KX, e = (DH + M - EH) / (DH + 2 * M);
+    gl.uniform1fv(pHall.u.l, st.light); gl.uniform1f(pHall.u.gr, (st.grey || 0) * HUE); gl.uniform4f(pHall.u.geo, (DW + 2 * M) * KX, DH + 2 * M, (DH + M - EH) / (DH + 2 * M), 0); gl.uniform4f(pHall.u.cam, st.fx ? st.cx || 0 : 0, 0, st.fx ? st.cz || 0 : 0, .95 * KX); gl.uniform3fv(pHall.u.tint, st.tint); gl.uniform4fv(pHall.u.art, art4); gl.uniform4f(pHall.u.box, h, kyOf(), TOP - EH, WALL * KX); const x = (DW / 2 + M) * KX, e = (DH + M - EH) / (DH + 2 * M);
     for (const [z0, z1, v0, v1] of [[wide ? TOP + .05 : DH + M, EH, 0, e], [EH, -M, e, 1]]) { gl.uniform4fv(pHall.u.r, rect(-x, z0, x, z1)); gl.uniform2f(pHall.u.vv, v0, v1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   /** 젖은 바닥에 길게 비친 천장 등. 등이 꺼지면 같이 꺼짐. 어느 복도 그림이든 그 위에 얹음 */
@@ -402,5 +404,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, img, init, draw, st, size, sign, LY };
+  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, img, init, draw, st, size, sign, LY };
 })();
