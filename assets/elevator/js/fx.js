@@ -14,6 +14,8 @@ EV.fx = (function () {
     v(t, m) { return cur && cur.kind ? 0 : ss(t / .7) * ss((m.d - t) / .9); },
   };
   let cur = null;
+  /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
+  const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
   const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=1`; });
   async function looks() {
@@ -46,7 +48,7 @@ EV.fx = (function () {
     if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.dim ? DIM : ON, near = o.kind && o.kind !== "pass" ? ss((u - o.d + 1.1) / .45) : ss((q - o.n + .6) / .35);
     if (st.move) {
       const kick = (e, A, w, k) => (e > 0 ? A * Math.exp(-e * k) * Math.sin(e * w) : 0); st.jy = kick(u, .02, 9, 3.5) - kick(u - o.d + .1, .034, 13, 4);      // 출발 · 도착 때만 무게가 실림
-      sign(o.from - Math.round(Math.max(0, Math.min(o.n, q))));
+      sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
       const P = {}; if (o.kind === "pass") { const y = [8.5, 3.6, .25], x = [-.95, -.8, -.37], i = o.hop; for (let j = 1; j < o.n; j++) { P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: x[i], y: y[i], step: 0, glow: y[i] < 2 ? .13 : .03 }] }; } }
       else if (o.kind) { P[0] = { light: mul(ON, 1 - ss(u / .7)) }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
       P[o.n] = { light: o.kind && o.kind !== "pass" ? mul(end, near) : end }; st.pass = P;
@@ -62,5 +64,5 @@ EV.fx = (function () {
       st.glass = [R(o.mon.rig, -.335, 1.75, n * .72), R(after, -.335, 1.75 * s, x * .85)]; if (o.pal) st.glass.unshift(R(o.pal, .335, 1.45, Math.max(n, x) * .6));
     }
   }
-  return { looks, start, stop, arrive, tick, DIM };
+  return { label, count, looks, start, stop, arrive, tick, DIM };
 })();

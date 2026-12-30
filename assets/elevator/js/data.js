@@ -49,7 +49,7 @@ EV.FLOORS = [
    뒤에 :far · :near 가 붙으면 옆문에서 나옴. P:그림 은 문틈으로 보다 쾅(판단 없음), D: 는 문만 열림(판단 없음) — 다음 사람 앞에 둠
    뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 run 초 만에 뛰어오되 문 앞 stop m 에서 halt 초 멈춰 섬(5.5m 안에서 모습이 드러남) */
 EV.EASY = {
-  time: 5.5, near: 3.2, start: 9.5, late: [.5, 1.8], empty: 5, close: .95, stand: [1, 2.5], run: 2.2, stop: 1.7, halt: 1.5, miss: 3, from: 16, shoes: 3,                                     // shoes: 신발이 줄지어 놓인 층
+  time: 5.5, near: 3.2, start: 9.5, late: [.5, 1.8], empty: 5, close: .95, stand: [1, 2.5], run: 2.2, stop: 1.7, halt: 1.5, miss: 3, from: 15, shoes: 3,                                     // shoes: 신발이 줄지어 놓인 층
   doors: { far: [1, 6.7, 1.1, 1.1, 3.35], near: [1, 3.3, 1.3, 1.2, 2.75], empty: [-1, 3.7] },                                  // 옆문: 1 오른쪽 · -1 왼쪽, 깊이 m, 문이 열리는 초, 몸이 나오는 초, 문턱까지 걷는 초(시민 · 괴물 똑같음)
   people: { doyun: ["학생", "감사합니다… 빨리 내려가요."], park: ["회사원", "야근하고 왔더니 이게 무슨 일입니까."], granny: ["할머니", "아이고, 고마워요."], hood: ["배달 기사", "복도에 누가 또 있어요. 닫아요!"], guard: ["경비원", "순찰 돌다가 갇혔습니다."] },
   floors: [[15, "D:", "H:doyun"], [13, "H:hood:far"], [12, "M:noface:near"], [10, "P:park-x", "M:back"], [9, "E:"], [8, "H:granny:sil"], [6, "H:park:near", "M:slide:far"], [5, "H:guard"], [3, "M:dup:run"]],

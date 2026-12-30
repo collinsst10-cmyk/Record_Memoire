@@ -112,7 +112,7 @@ EV.stage = (function () {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
     wide = W > H; const safe = getComputedStyle(document.body), top = parseFloat(safe.paddingTop) || 0, pad = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 130) + (parseFloat(safe.paddingBottom) || 0);
     /* 가로: 복도는 문 너비에 맞춰 가로로만 늘림(KX). TOP 은 화면 위 끝의 높이(m) — 낮출수록 사람이 크게 보임 */
-    let L; if (wide) { L = EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height); EV.button.frames(L.btn, 720 / cv.height).forEach((c, i) => up("wbtn" + i, c)); up("shoes", EV.cab.shoes()); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = H / TOP; CY = H; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; }
+    let L; if (wide) { L = EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height, cv.width); EV.button.frames(L.btn, 720 / cv.height).forEach((c, i) => up("wbtn" + i, c)); up("shoes", EV.cab.shoes()); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = H / TOP; CY = H; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; }
     else { S = Math.min(W / 1.44, (H - pad - top) / 2.62); CY = H - pad - Math.max(0, (H - pad - top - S * 2.62) * .5); CX = W / 2; KX = 1; }
     near = S * PR > 420;
     const b = document.documentElement.style, z = (v) => CY - v * S;
@@ -190,7 +190,7 @@ EV.stage = (function () {
   /** 화면 px 자리에 그림 */
   const at = (n, x, y, w, h, k) => pic(n, (x - CX) / S, (CY - y - h) / S, (x + w - CX) / S, (CY - y) / S, 0, 1, k);
   /** 층 표시창 숫자 */
-  function sign(n) { if (n != null) st.num = n; if (!lay || st.num == null) return; const p = Math.max(2, Math.floor(74 * lay.sign[2] / dot / 11)), c = EV.cab.digits(st.num, p); up("num", c); lay.num = { w: c.width * dot, h: c.height * dot }; }
+  function sign(n) { if (n != null) st.num = n; if (!lay || st.num == null) return; const p = Math.max(2, Math.floor(80 * lay.sign[2] / dot / 11)), c = EV.cab.digits(st.num, p); up("num", c); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); lay.num = { w: c.width, h: c.height }; }
   function hall() {
     use(pHall, quad); for (let i = 0; i < 6; i++) { bind(st.hall + i, i); gl.uniform1i(pHall.u["a" + i], i); }
     gl.uniform1fv(pHall.u.l, st.light); gl.uniform4f(pHall.u.geo, (DW + 2 * M) * KX, DH + 2 * M, (DH + M - EH) / (DH + 2 * M), 0); gl.uniform4f(pHall.u.cam, st.fx ? st.cx || 0 : 0, 0, st.fx ? st.cz || 0 : 0, .95 * KX); gl.uniform3fv(pHall.u.tint, st.tint); const x = (DW / 2 + M) * KX, e = (DH + M - EH) / (DH + 2 * M);
@@ -215,7 +215,7 @@ EV.stage = (function () {
     if (st.door < .996) { pic(d, -hw - o, 0, -o, zt, 0, .5, c); pic(d, o, 0, hw + o, zt, .5, 1, c); }
     if (wide) {
       pic("wcab", -CX / S, 0, (W - CX) / S, TOP, 0, 1, c); const [x, y, w, h] = lay.close; const b = st.press || { q: 0, lift: 0 }; at("wbtn" + b.q, x - w / 2, y - h / 2 - b.lift * dot, w, h, c * (st.btn || b.q || st.closing ? 1.04 : .5));
-      const n = lay.num; if (n) at("num", Math.round((lay.sign[0] - n.w / 2) / dot) * dot, Math.round((lay.sign[1] - n.h / 2) / dot) * dot, n.w, n.h, 1);
+      const n = lay.num; if (n) { const X = W / cv.width; at("num", Math.round(lay.sign[0] / X - n.w / 2) * X, Math.round(lay.sign[1] / dot - n.h / 2) * dot, n.w * X, n.h * dot, 1); }
     }
     else { if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c); pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c); }
     if (st.fx && m) { const f = ((st.q % 1) + 1) % 1, z = (f < .5 ? f : f - 1) * (TOP + .5), v = st.fx.v(t - m.t, m); for (const g of [z, z + TOP + .5, z - TOP - .5]) pic('beam', -CX / S, g + TOP * .25, (W - CX) / S, g + TOP * .85, 0, 1, 1, v); }

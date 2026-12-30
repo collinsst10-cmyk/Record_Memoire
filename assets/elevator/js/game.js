@@ -188,7 +188,7 @@
       const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (EV.EASY.doors[how]) sideStart(f, how); else if (how) darkStart(f, how); const was = await come(f); if (g.over) return;
       if (k === "H" && !was) gone.push(a);
       if (f.done === "bad" && !f.mir) {
-        closeDoor(); A.bad(g.miss, false, soft); jolt(1); blink = 1; st.cab = .06; drop(f); await wait(1.3); blink = 0; st.cab = 1;
+        closeDoor(); A.bad(g.miss, false, soft, f.kind); jolt(1); blink = 1; st.cab = .06; drop(f); await wait(1.3); blink = 0; st.cab = 1;
         tell(f.kind); await wait(3.2);
       }
     }
@@ -206,10 +206,11 @@
     /* 창문 연출은 한 판에 한 번(pass 와 press 를 번갈아). 빈 층의 앞뒤와 첫 이동은 피함 */
     const E0 = (i) => (list[i] || []).includes("E:"), ok = (i) => i > 1 && !E0(i) && !E0(i - 1); let win = +localStorage.getItem("ev.easyRuns") % 2 && ok(3) && ok(6) ? "pass" : "press", at = pick([3, 6, 8, 9].filter(ok)), hop = 0, was = false, hard = false;
     const go = async (i, to) => {
-      const n = prev - to, mon = g.mir, kind = mon ? "mirror" : !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : ""; if (kind === "press") win = ""; was = !!kind; g.mir = null;
+      if (prev === to) { g.dim = false; await wait(1.1); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
+      const n = EV.fx.count(prev, to), mon = g.mir, kind = mon ? "mirror" : !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : ""; if (kind === "press") win = ""; was = !!kind; g.mir = null;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       await easyRide({ from: prev, n, d: kind === "pass" ? 4 : kind ? 5.4 : 1.7 + n * .45 + (hard ? 1 : 0), kind, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, dim: (list[i] || []).some(DARK) }); if (g !== me) return;
-      if (mon) { count(); tell(mon.kind); A.bad(g.miss, false, true); await wait(3); }
+      if (mon) { count(); tell(mon.kind); A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
     for (let i = g.i || 0; i < list.length; i++) {
       g.i = i; if (!i) { hint("사람이면 태우고, 사람이 아니면 문을 닫으세요"); wait(6).then(() => hint("")); }
@@ -265,9 +266,9 @@
   async function caught(kind) {
     if (g.over) return; const me = g; g.over = true; btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet();
     const f = st.figs.find((x) => !x.human); st.cab = .5;
-    if (f && !soft) { f.hold = true; f.on = false; f.ceil = false; if (f.who === "spider") { f.h = 1.3; } f.tilt = 0; g.easy ? A.bad(g.miss, true) : A.play("sting", { vol: 1 }); const x0 = f.x, y0 = Math.min(f.y, .3); for (let t = 0; t < 1; t += .09) { f.y = y0 + (-1.32 - y0) * t * t; f.x = x0 * (1 - t); jolt(1); await wait(.028); } }
+    if (f && !soft) { f.hold = true; f.on = false; f.ceil = false; if (f.who === "spider") { f.h = 1.3; } f.tilt = 0; g.easy ? A.bad(g.miss, true, false, kind) : A.play("sting", { vol: 1 }); const x0 = f.x, y0 = Math.min(f.y, .3); for (let t = 0; t < 1; t += .09) { f.y = y0 + (-1.32 - y0) * t * t; f.x = x0 * (1 - t); jolt(1); await wait(.028); } }
     blink = 1; st.cab = 0; st.figs = [];
-    if (!soft) { const b = $("#boo"); b.hidden = false; if (!g.easy) A.play("scream", { vol: .95 }); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(.85); b.hidden = true; } else { g.easy ? A.bad(g.miss, true, true) : A.play("sting", { vol: .4 }); await wait(.6); }
+    if (!soft) { const b = $("#boo"); b.hidden = false; if (!g.easy) A.play("scream", { vol: .95 }); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(.85); b.hidden = true; } else { g.easy ? A.bad(g.miss, true, true, kind) : A.play("sting", { vol: .4 }); await wait(.6); }
     if (g !== me) return; await wait(.7); blink = 0; if (g !== me) return; lose(kind);
   }
 
@@ -326,7 +327,7 @@
   /* ---------- 단추 ---------- */
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (!b) return; const k = b.dataset.go; if (k === "easy") begin(false, false, true); else if (k === "new") begin(false); else if (k === "again") begin(false, true); else if (k === "endless") begin(true); else home(); });
   const push = EV.button.bind($("#close"), {
-    down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); const yes = st.btn; A.press(yes ? 1 : .35); if (yes) closeDoor(); },     // 닫을 수 없을 때도 눌리기는 함(작게)
+    down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); const yes = st.btn; A.press(yes ? 1 : .35); if (yes) { const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > 0).sort((a, b) => a.y - b.y)[0]; closeDoor(); if (m) A.leave(m.kind, m.y); } },     // 닫을 수 없을 때도 눌리기는 함(작게)
     up() { A.release(); },
   });
   addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) push(); } if (e.code === "Escape") pauseMenu(); });
