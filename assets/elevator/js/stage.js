@@ -143,6 +143,7 @@ EV.stage = (function () {
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter((n) => EV.vid.has(n) && n !== "park-x").map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
     await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
+    await Promise.all(EV.EASY.tense.card.pics.map(async (k) => { const i = await load(`img/near/${k}.webp` + V).catch(() => null); if (i) { imgs.push(["near:" + k, i]); up("near:" + k, i); } }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); for (const p in got) { got[p].on = false; got[p].n = 0; } hang(true); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
@@ -290,6 +291,13 @@ EV.stage = (function () {
     ds.forEach(spill); for (const d of ds) { plate(d, 0); F.filter((f) => f.peek && f.door === d).forEach(fig); plate(d, 1); }
     if (st.crumb) crumbs(st.crumb); const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
   }
+  /** 문 바로 앞의 코앞 그림(튀어나오는 순간). 승강기 안 불빛만 받고 등이 꺼지면 같이 안 보임. 들어오는 두 장에는 옅은 자취 */
+  function close(n) {
+    const t = "near:" + n.n; if (!tex[t]) return; const h = Math.max(2.6, DW * KX * 1.02 * 16 / 9), w = h * 9 / 16, z = EH + h * .42 - h + n.z, side = n.flip ? [1, 0] : [0, 1], L = n.k * Math.min(1, st.cab);
+    use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect(n.x * w - w * .8, z - h * .1, n.x * w + w * .8, z + h * 1.1)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .75); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    for (const [e, a] of n.wake ? [[.16, .22], [.08, .4], [0, 1]] : [[0, 1]]) { const x = (n.x + Math.sign(n.x) * e * n.wake * 2) * w, dz = Math.sign(n.z) * e * h * n.wake; pic(t, x - w / 2, z + dz, x + w / 2, z + dz + h, side[0], side[1], L, a); }
+  }
+  const nearHas = (k) => !!tex["near:" + k];
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -345,7 +353,7 @@ EV.stage = (function () {
     const B = EV.door.state(t); if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
     if (B) { st.sx += Math.round(B.sx) * dot / S; st.sy += Math.round(B.sy) * dot / S; } const LB = st.light; if (B && B.dark < 1) st.light = LB.map((v) => v * B.dark); if (st.cold > 0) st.light = st.light.map((v, i) => v * (1 - st.cold * (i ? .72 : .22)));     // 두고 온 주민만 가까운 등 하나 아래 남음
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    const open = st.door > .004, m = st.move, sy = st.sy, far = () => depth(st.figs.filter((f) => f.y > 0));
+    const open = st.door > .004, m = st.move, sy = st.sy, far = () => { depth(st.figs.filter((f) => f.y > 0)); if (st.near) close(st.near); };
     let glowIn = 1;                                                       // 창으로 복도 빛이 들어오는 정도(콘크리트를 지날 때 승강기 안이 조금 어두워짐)
     if (m) {                                                              // 내려가는 동안: 복도 → 바닥 끝 철제 띠 → 콘크리트 → 다음 층이 한 덩어리로 올라감
       const p = Math.min(1, Math.max(0, (t - m.t) / m.d)), q = st.fx ? st.fx.q(t - m.t, m) : p * p * (3 - 2 * p) * m.n, GAP = EV.door.GAP * (m.gap || 1), G = TOP + GAP, i = Math.floor(q), u = dot / S, hw = DW * KX / 2;
@@ -403,5 +411,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
+  return { near: nearHas, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
 })();
