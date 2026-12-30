@@ -163,6 +163,7 @@ EV.stage = (function () {
     near = S * PR > 420; props(); if (wide && EV.marks) EV.marks.fit(L.door, dw, Math.round(TOP * S / dot));
     const b = document.documentElement.style, z = (v) => CY - v * S;
     b.setProperty("--sign-x", (wide ? L.sign[0] : CX) + "px"); b.setProperty("--sign-y", (wide ? L.sign[1] : Math.max(top + 24, z(DH + .265))) + "px");
+    { const r = devicePixelRatio || 1, p = H / cv.height, q = Math.floor(p * r + (W >= 428 ? .5 : .15)) / r; b.setProperty("--fd", (q >= 1.15 ? q : p) + "px"); }     // 글자 점: 기기 점에 맞춤(폭이 넉넉한 폰은 올림). 너무 작아지면 그대로
     b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--count-x", L.count[0] + "px"); b.setProperty("--count-y", L.count[1] + "px"); b.setProperty("--dx", L.dx + "px"); b.setProperty("--count-w", L.cw); const mo = L.mon || [0, 0, 0, 0]; b.setProperty("--mon-x", mo[0] * L.u + "px"); b.setProperty("--mon-y", mo[1] * L.u + "px"); b.setProperty("--mon-w", mo[2]); b.setProperty("--mon-h", mo[3]); b.setProperty("--pause-x", L.pause[0] + "px"); b.setProperty("--pause-y", L.pause[1] + "px"); b.setProperty("--u", (L ? L.u : H / 720) + "px"); b.setProperty("--floor-b", H - CY + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
   }
   /** 층마다의 문틀 · 층 사이 벽 · 문틈 빛(js/door.js). 화면 크기가 바뀔 때만 다시 그림 */
