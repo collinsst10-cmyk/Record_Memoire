@@ -28,6 +28,9 @@ EV.fx = (function () {
     }));
     const hand = (g, c) => { g.fillStyle = g.strokeStyle = c; g.lineCap = "round"; g.beginPath(); g.ellipse(40, 78, 19, 22, 0, 0, 7); g.fill(); for (const [x0, y0, x1, y1, w] of [[27, 64, 17, 30, 9], [36, 58, 32, 16, 10], [46, 58, 48, 15, 10], [55, 64, 64, 27, 9], [24, 84, 5, 66, 10]]) { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
     T.put("palm", mk(80, 110, (g) => { hand(g, "#8b8570"); g.globalCompositeOperation = "source-atop"; for (const [x, y, r] of [[40, 80, 17], [17, 30, 6], [32, 16, 6], [48, 15, 6], [64, 27, 6], [6, 67, 6]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, "#d5d3bb"); q.addColorStop(1, "rgb(213 211 187/0)"); g.fillStyle = q; g.fillRect(0, 0, 80, 110); } }));
+    /* 유리를 두드리는 팔: 소매 색은 그 주민의 그림에서 잰 것 */
+    for (const n of Object.keys(EV.EASY.people)) { const I = im[n], q = mk(1, 1, (g) => g.drawImage(I, I.width * EV.RIG[n].c - I.height * .09, I.height * .3, I.height * .05, I.height * .1, 0, 0, 1, 1)).getContext("2d").getImageData(0, 0, 1, 1).data, C = (k) => `rgb(${q[0] * k | 0} ${q[1] * k | 0} ${q[2] * k | 0})`;
+      T.put("arm:" + n, mk(80, 260, (g) => { g.fillStyle = C(.75); g.beginPath(); g.moveTo(22, 112); g.lineTo(58, 112); g.lineTo(74, 260); g.lineTo(2, 260); g.fill(); g.fillStyle = C(1.05); g.beginPath(); g.moveTo(30, 112); g.lineTo(48, 112); g.lineTo(56, 260); g.lineTo(26, 260); g.fill(); g.fillStyle = C(.5); g.fillRect(21, 110, 38, 5); g.fillStyle = "#96735a"; g.fillRect(28, 90, 24, 21); hand(g, "#a88268"); g.globalCompositeOperation = "source-atop"; for (const [x, y, r] of [[40, 80, 16], [17, 30, 6], [32, 16, 6], [48, 15, 6], [64, 27, 6], [6, 67, 6]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, "#e6cdb4"); q.addColorStop(1, "rgb(230 205 180/0)"); g.fillStyle = q; g.fillRect(0, 0, 80, 106); } })); }
     T.put("print", mk(80, 110, (g) => { hand(g, "rgb(196 208 200/.55)"); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 420; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect(Math.random() * 80 | 0, Math.random() * 110 | 0, 3, 2); } }));
     T.put("fog", mk(96, 96, (g) => { const q = g.createRadialGradient(48, 48, 4, 48, 48, 46); q.addColorStop(0, "rgb(190 204 198/.6)"); q.addColorStop(.55, "rgb(190 204 198/.3)"); q.addColorStop(1, "rgb(190 204 198/0)"); g.fillStyle = q; g.fillRect(0, 0, 96, 96); }));
     /* 유리에 비친 윗몸. "!" 가 붙은 것은 눈 · 입 자리가 꺼진 얼굴(따로 바뀐 그림이 없는 괴물용) */
@@ -42,6 +45,13 @@ EV.fx = (function () {
   function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.fx = RIDE; st.jy = 0; st.glass = null; }
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
+  /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */
+  const HIT = [0, .14, .28, .4, .53, .65, 1.05, 1.18, 1.32, 1.46, 1.57];                       // A.tap 소리(0초에 3번, 1.05초에 2번 파일)에서 잰 두드리는 때
+  /** u 두드리기 시작한 뒤의 초. f 를 유리 쪽으로 움직이고 두 손을 번갈아 침 */
+  function pound(f, u, out) {
+    const H = HIT, k = H.filter((t) => t <= u).length, d = k ? u - H[k - 1] : 9, hit = Math.exp(-d * 16), side = k % 2, a = ss(u / .12 + 1) * (1 - out), z = f.h * .74; f.y = .13 - .05 * hit; f.tilt = Math.sin(u * 5.3) * .05; f.breath = .012 * Math.sin(u * 9);
+    st.glass = [0, 1].map((i) => { const me = side === i ? hit : 0, back = side === i ? 0 : Math.min(1, d * 5) * .045 * (k && k < H.length ? 1 : .3); return { n: "arm:" + f.rig, x: f.x + (i ? .125 : -.125), z: z - .46 + (i ? .05 : 0) + back - .02 * me, w: .17, h: .56, k: .72 + .25 * me, a }; });
+  }
   function arrive() { st.move = st.fx = st.pass = null; if (cur && cur.kind !== "press") { st.glass = null; cur = null; } }
   function tick(clock, sign) {
     if (!cur) return; const o = cur, u = clock - o.t, q = RIDE.q(u, { d: o.d, n: o.n }), end = o.dim ? DIM : ON, near = o.kind && o.kind !== "pass" ? ss((u - o.d + 1.1) / .45) : ss((q - o.n + .6) / .35);
@@ -63,5 +73,5 @@ EV.fx = (function () {
       st.glass = [R(o.mon.rig, -.335, 1.75, n * .72), R(after, -.335, 1.75 * s, x * .85)]; if (o.pal) st.glass.unshift(R(o.pal, .335, 1.45, Math.max(n, x) * .6));
     }
   }
-  return { label, count, looks, start, stop, arrive, tick, DIM };
+  return { pound, label, count, looks, start, stop, arrive, tick, DIM };
 })();
