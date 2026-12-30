@@ -59,7 +59,7 @@ EV.cab = (function () {
     for (const [dy, c] of [[1, hot ? "rgb(255 236 190 / .55)" : "rgb(214 222 205 / .4)"], [0, hot ? "#5a2606" : "#0c0f10"]]) { g.fillStyle = c; [...s].forEach((d, i) => [...F[d]].forEach((h, r) => { for (let k = 0; k < cw; k++) if (parseInt(h, base) & (1 << (cw - 1 - k))) g.fillRect((X + i * (cw + 1) + k) * DX, (Y + r + dy) * D, DX, D); })); }
   }
   /* ---------- 버튼 판: 이어진 철판 한 장. 판 · 표시창 · 층 단추 · CLOSE 가 모두 steel() 한 가지 재질, 빛은 늘 위에서(콜린스 「따로 노네」, 2026-12-31). 단위는 화면 점 ---------- */
-  const FLOORS = [15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 3, 2, 1];          // 층 단추 두 줄. 4층은 없음
+  const TOPF = EV.EASY.from, FLOORS = Array.from({ length: TOPF }, (_, i) => TOPF - i).filter((f) => f !== 4), COLS = FLOORS.length > 16 ? 3 : 2;          // 층 단추. 4층은 없음. 16개가 넘으면 세 칸씩
   const LETTER = { C: ".#####.|#######|##...##|##.....|##.....|##.....|##.....|##...##|#######|.#####.", L: "##.....|##.....|##.....|##.....|##.....|##.....|##.....|##.....|#######|#######", O: ".#####.|#######|##...##|##...##|##...##|##...##|##...##|##...##|#######|.#####.", S: ".#####.|#######|##...##|##.....|######.|.######|.....##|##...##|#######|.#####.", E: "#######|#######|##.....|##.....|######.|######.|##.....|##.....|#######|#######" };
   /** 결이 세로로 난 녹슨 철판을 점으로 찍음. k 밝기 */
   function steel(p, x, y, w, h, k, seed, H) {
@@ -70,14 +70,14 @@ EV.cab = (function () {
   const bevel = (p, x, y, w, h, up) => { const a = "rgb(196 208 200/.5)", b = "rgb(4 6 6/.75)"; p(x, y, w, 1, up ? a : b); p(x, y, 1, h, up ? "rgb(196 208 200/.26)" : b); p(x, y + h - 1, w, 1, up ? b : a); p(x + w - 1, y, 1, h, up ? b : "rgb(196 208 200/.26)"); };
   /** 판 전체. X 왼쪽 끝 · w 너비 · y0 쓸 수 있는 맨 위 · y1 맨 아래 · H 화면 높이(점). 자리(점)를 돌려줌 */
   function board(g, DX, D, X, w, y0, y1, H) {
-    const p = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * DX, y * D, a * DX, b * D); }, n = 7, room = y1 - y0 - 8, m = 5, iw = w - m * 2, cx = X + w / 2;
+    const p = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x * DX, y * D, a * DX, b * D); }, n = Math.ceil(FLOORS.length / COLS), room = y1 - y0 - 8, m = 5, iw = w - m * 2, cx = X + w / 2;
     p(X, 0, w, H, "#070a0a"); const rnd = steel(p, X + 1, 0, w - 2, H, 1, 7, H); p(X + 1, 0, 1, H, "rgb(196 208 200/.35)"); p(X + w - 2, 0, 1, H, "rgb(4 6 6/.6)");
     for (let i = 0; i < H * .9; i++) { const e = rnd() < .5 ? 2 + rnd() * rnd() * 7 : w - 3 - rnd() * rnd() * 7; p(X + (e | 0), rnd() * H | 0, 1, 1 + rnd() * 5 | 0, `rgb(${96 + rnd() * 34 | 0} 56 30/${.16 + rnd() * .3})`); } const stain = (x, y, n, l) => { for (let i = 0; i < n; i++) { const a = x + (rnd() - .5) * n * .5 | 0, h = 2 + rnd() * rnd() * l | 0; for (let k = 0; k < h; k++) if (a > X && a < X + w - 1) p(a, y + k, 1, 1, `rgb(${88 + rnd() * 30 | 0} 50 26/${.5 * (1 - k / h)})`); } };          // 흘러내린 녹
     for (const [q, n, l] of [[.02, 22, 26], [.7, 14, 20], [.93, 24, 16]]) stain(X + (rnd() < .5 ? 5 : w - 6), H * q | 0, n, l);
     for (let i = 0; i < 7; i++) { const x = X + 6 + rnd() * (w - 14) | 0, y = rnd() * H | 0; for (let k = 0; k < 5; k++) p(x + k, y - k, 1, 1, "rgb(200 210 202/.16)"); }
     const screw = (x, y) => { p(x, y, 3, 3, "#0d1211"); p(x, y, 2, 2, "#8b9690"); p(x + 1, y + 1, 1, 1, "#39423f"); }; for (const y of [y0 - 1, y1 - 4]) { screw(X + 3, y); screw(X + w - 6, y); }
     /* 높이 나누기: 짧은 화면에서는 단추를 줄임 */
-    const side = room < 300, top = side ? 17 : 38, sg = side ? 30 : Math.min(38, room * .1 | 0) , ch0 = side ? 38 : 46, bw = Math.min(Math.floor((iw - 3) / 2), Math.floor((room - top - sg - ch0 - 20) / n) - (side ? 1 : 3)), step = bw + (side ? 1 : 3); let y = y0 + 3;
+    const side = room < 300, top = side ? 17 : 38, sg = side ? 30 : Math.min(38, room * .1 | 0) , ch0 = side ? 38 : 46, bw = Math.min(Math.floor((iw - 2 * (COLS - 1)) / COLS), Math.floor((room - top - sg - ch0 - 20) / n) - (side ? 1 : 3)), step = bw + (side ? 1 : 3); let y = y0 + 3;
     const win = (x, y, a, b) => { p(x - 1, y - 1, a + 2, b + 2, "#0a0e0d"); p(x, y, a, b, "#050706"); bevel(p, x - 2, y - 2, a + 4, b + 4, false); };
     const round = (cx, cy, d, hot, txt) => {                                // 둥근 쇠 단추. 가장자리 홈 → 밝은 테 → 살짝 볼록한 면
       const R = d / 2; if (hot) for (let q = 5; q; q--) { g.fillStyle = "rgb(255 150 60/.07)"; g.beginPath(); g.ellipse(cx * DX, cy * D, (R + q * 1.6) * DX, (R + q * 1.6) * D, 0, 0, 7); g.fill(); }
@@ -86,10 +86,10 @@ EV.cab = (function () {
     };
     const pd = side ? 15 : 20, px = side ? X + m + pd / 2 : cx, P = [px, y + pd / 2]; round(...P, pd, false); for (const e of [-2, 1]) { p(Math.round(px) + e, Math.round(y + pd / 2) - 3, 1, 6, "#0c1010"); p(Math.round(px) + e + 1, Math.round(y + pd / 2) - 2, 1, 6, "rgb(214 222 205/.4)"); }
     const C = side ? [X + m + pd + 5, y + 1, iw - pd - 6, 13] : [X + m + 2, y + pd + 5, iw - 4, 14]; win(...C.map(Math.round)); y += top + 4; const Sg = [X + m + 2, y, iw - 4, sg]; win(...Sg.map(Math.round)); y += sg + 6;
-    FLOORS.forEach((f, i) => round(cx + (i % 2 ? 1 : -1) * (bw / 2 + 1.5), y + bw / 2 + (i >> 1) * step, bw, f === 1, f)); y += n * step + 4;
+    FLOORS.forEach((f, i) => round(cx + (i % COLS - (COLS - 1) / 2) * (bw + (COLS > 2 ? 2 : 3)), y + bw / 2 + ((i / COLS) | 0) * step, bw, f === 1, f)); y += n * step + 4;
     const ch = Math.min(56, Math.max(ch0, (y1 - y) * .3 | 0), y1 - y - 5), K = [Math.round(X + m), Math.round(y), Math.round(iw), ch]; p(K[0] - 1, K[1] - 1, K[2] + 2, ch + 2, "#050706"); bevel(p, K[0] - 2, K[1] - 2, K[2] + 4, ch + 4, false); stain(K[0] + 8, K[1] + ch + 2, 12, 22); stain(K[0] + K[2] - 7, K[1] + ch + 2, 9, 30); y += ch + 10;
     if (y1 - y > 34) for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = Math.round(cx) - 14 + c * 4, Y = y + r * 4; p(x, Y, 2, 2, "#060909"); p(x, Y + 2, 2, 1, "rgb(196 208 200/.3)"); }          // 말하는 구멍
-    let mon = null; { const Y = y + 26, h = Math.min(46, y1 - Y - 10); if (EV.hud.kind === "b" && !side && h > 30) { const x = X + m + 1, a = iw - 2; win(x, Y, a, h); stain(x + a - 6, Y + h + 3, 8, 16); mon = [x * DX, Y * D, a, h]; } }          // 승객 화면 자리(js/hud.js)
+    let mon = null; { const Y = y + 26, h = Math.min(46, y1 - Y - 10); if (!side && h > 30) { const x = X + m + 1, a = iw - 2; win(x, Y, a, h); stain(x + a - 6, Y + h + 3, 8, 16); mon = [x * DX, Y * D, a, h]; } }          // 승객 화면 자리(js/hud.js)
     return { mon, cw: C[2], dx: DX, sign: [cx * DX, (Sg[1] + sg / 2) * D, Sg[2], sg], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
   }
   /** CLOSE: 판과 같은 철판을 도드라지게. 글자는 층 숫자처럼 점으로 새김 */
