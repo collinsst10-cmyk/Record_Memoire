@@ -108,11 +108,6 @@ EV.cab = (function () {
   }
   /** 내려가는 화살표. 움직이는 동안 한 칸 까딱임(흘러내리면 「-14」처럼 읽혀서 바꿈) */
   function arrow(p, ph) { const [c, g] = cv(5 * p, 7 * p), q = p > 2 ? p - 1 : p; ["v", "e", "4"].forEach((h, r) => { for (let k = 0; k < 5; k++) if (parseInt(h, 32) & (16 >> k)) { g.fillStyle = "#ffbe55"; g.fillRect(k * p, (r + 2 + (ph > 3 ? 1 : 0)) * p, q, q); } }); return c; }
-  /** 신발 한 켤레(앞코가 이쪽) — 색 네 가지 */
-  function shoes() {
-    const [c, g] = cv(64, 8); [["#7d2a26", "#c9beac"], ["#23262a", "#55585c"], ["#8b8577", "#d8d2c2"], ["#4a3826", "#7d6446"]].forEach(([a, b], i) => { for (const x of [1, 9]) { const X = i * 16 + x; g.fillStyle = a; g.fillRect(X, 1, 6, 6); g.fillRect(X + 1, 0, 4, 1); g.fillStyle = "#0b0b0b"; g.fillRect(X + 1, 1, 4, 2); g.fillStyle = b; g.fillRect(X, 6, 6, 1); g.fillRect(X + 1, 4, 2, 1); } });
-    return c;
-  }
   /** 제목: 붓글씨(송명)를 작은 판에 찍어 점 그림으로 */
   async function logo(c) {
     await document.fonts.load("52px EVtitle", "심야 승강기").catch(() => {}); const g = c.getContext("2d", { willReadFrequently: true }); c.width = 250; c.height = 64;
@@ -121,5 +116,5 @@ EV.cab = (function () {
     a.forEach((v, i) => v && g.fillRect(i % 250 - 1, (i / 250 | 0) - 1, 4, 4));
     a.forEach((v, i) => { if (!v) return; const y = i / 250 | 0, q = !a[i - 250] ? K[0] : !a[i + 250] || (y > 38 && (i % 250 + y) % 2) ? K[2] : K[1]; g.fillStyle = `rgb(${q})`; g.fillRect(i % 250, y, 1, 1); });
   }
-  return { build, tall, digits, arrow, shoes, logo };
+  return { build, tall, digits, arrow, logo };
 })();

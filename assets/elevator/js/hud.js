@@ -27,6 +27,6 @@ EV.hud = (() => {
   }
   const draw = (g, max) => { const c = $("#count"); if (kind === "c") c.innerHTML = `<b>${g.aboard.length}</b>/${EV.EASY.seats || EV.EASY.first.length}${"<i></i>".repeat(g.miss)}`; else c.replaceChildren(lamps(g, max, EV.EASY.seats || EV.EASY.first.length)); cctv(g); };
   /** 내려가는 동안. c 만 글 한 줄, 나머지는 문에 아무것도 띄우지 않음 */
-  const ride = (g) => { $("#riders").innerHTML = kind === "c" && g.aboard.length ? `<p><b>함께 내려가는 주민</b>${g.aboard.map((h) => EV.EASY.people[h][0]).join(" · ")}</p>` : ""; };
+  const ride = (g) => { if (kind !== "c") return; const p = $("#riding") || document.body.insertBefore(Object.assign(document.createElement("p"), { id: "riding" }), $("#ctl")); p.hidden = !g || !g.aboard.length; if (g) p.innerHTML = `<b>함께 내려가는 주민</b>${g.aboard.map((h) => EV.EASY.people[h][0]).join(" · ")}`; };
   return { kind, draw, ride };
 })();
