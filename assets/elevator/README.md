@@ -28,6 +28,7 @@
 - 긴박감(기획팀 3): 값은 `data.js` 의 `tense`, 진행은 `game.js` 의 「긴박감」 묶음. CLOSE 를 누른 뒤에만 괴물이 달려들고(`charge` · `lunge`), 늦게 눌렀으면 두 손이 문을 잡아 연달아 눌러야 닫힘(`grab` · `grip`). 걸어오는 도중 등이 나갔다 켜짐(`blackout`), 아래로 갈수록 빨라짐(`pace`), 심장(`pulse`)은 시민과 괴물이 똑같음. 다가올수록 먼 등부터 꺼지고(`lamps`), 6층부터 한 판에 한 번은 손이 문을 다시 잡음(`again`)
 - 어둠(기획팀 3): `tense.gloom` 만큼 복도 등을 줄이고(`murk` · `lightAt`), 얼굴은 승강기 불빛이 닿는 3.5m 안에서 드러남(stage.js `NEAR` · `lit`). 복도 끝에서는 다가온 만큼 짙어지고(`dawn`) 처음부터 같은 빠르기로 걸음. 실루엣 층은 닿기 전부터 서 있음(`early`). 태우고 문을 안 닫으면 등이 하나씩 꺼짐(`dying`)
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
+- `js/pounce.js`: 마지막 괴물이 덮치는 장면(화면팀 10). 정적 .4초 → 암전 → 덮침 → 검붉게 멈춘 화면이 결과 배경이 됨, 부딪힌 뒤 누르면 건너뜀. 한 장 그림으로 바꾸려면 `LOOK` 의 그 줄에 `pose: ["파일", 얼굴 x, y, 얼굴 높이]`. 겹 그림은 `scripts/elevator/pounce.py`. 소리는 `EV.audio` 쪽에 `pounce(kind)` 가 생기면 그것을, 없으면 `gore` 를 씀
 - 보통: 25층에서 16번 멈춤, 주민 10 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
 - 근무 수칙은 시작할 때 두 줄, 나머지는 내려가는 동안 쪽지(`#note`)로. 문구 `EASY.rules`, 첫 판의 때 `EASY.notes`, 본 줄은 `ev.notes`
 - 괴물: `easyMonster`(그림) · `EASY.tell`(이름 · 수칙). 고개 꺾임 `snap`, 등을 보이고 서 있기 `turnStart`, 가까이서 그림 바꾸기 `swap`
