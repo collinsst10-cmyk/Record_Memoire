@@ -19,7 +19,7 @@
 
   /* ---------- 불빛 ---------- */
   const base = [.62, .95, .8, .9, .7]; let blink = 0, off = 0, calm = localStorage.getItem("ev.calm") === "1", bright = +(localStorage.getItem("ev.bright") || 1);                // off: 앞에서부터가 아니라 먼 쪽부터 꺼진 등 수
-  /** 쉬움의 어둠. i 등 번호(5 비상구) */
+  /** 복도의 어둠. i 등 번호(5 비상구) */
   const murk = (i) => { if (!g || !g.easy || !g.gloom) return 1; const G = EV.EASY.tense.gloom, D = EV.EASY.tense.die, e = g.idle ? clock - g.idle : 0; return (i < 5 ? 1 - g.gloom * G.k[i] : 1) * (i === 5 && e > D[0] ? .3 : i === 1 && e > D[1] ? 0 : i === 0 && e > D[2] ? .12 : 1); };
   /** 다음 층에 닿기 전 창으로 보일 빛도 같은 밝기로 */
   const gloomAt = (i) => { const G = EV.EASY.tense.gloom, n = EV.EASY.floors.length; return i >= n ? 0 : G.from + (G.to - G.from) * i / (n - 1); };
@@ -237,7 +237,7 @@
   function easyMonster(k) {
     const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => h !== "doyun" && h !== "walker"), d = old.length ? pick(old) : null;      // 학생 모습의 괴물은 없음
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, path: crawl() }));
-    if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello", Object.assign(m, { who: "cello-x", h: 2.2, tx: 0, style: { sway: 1.5 } })); if (k === "smile") return person("guard", Object.assign(m, { swap: ["guard-x", 3.1] }));
+    if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello", Object.assign(m, { who: "cello-x", h: 2.45, tx: 0, style: { sway: 1.5 } })); if (k === "smile") return person("guard", Object.assign(m, { swap: ["guard-x", 3.1] }));
     if (k === "dup") return person(g.first && old.includes("granny") ? "granny" : d, m); if (k === "back") return person("granny", Object.assign(m, { who: "granny-b", style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
     return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
   }
@@ -402,7 +402,7 @@
     if (first) return Object.assign({}, EV.EASY.notes); const had = read(), out = {}; list.forEach((f, i) => f.forEach((x) => { const [k, a, how] = x.split(":"), n = k === "M" ? EV.EASY.tell[a][1] : how === "turn" ? 4 : 0; if (n && !had.includes(n)) { had.push(n); const at = Math.max(0, i - 2); (out[at] = out[at] || []).push(n); } })); return out;
   }
   async function easy() {
-    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; let list = E.floors.map((f) => f.slice(1)), prev = E.from, halls = E.halls.slice(); if (!first) { list = mixed(); do halls = deal(list); while (!halls && (list = mixed())); }
+    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; let list = E.floors.map((f) => f.slice(1)), prev = g.i ? E.floors[g.i - 1][0] : E.from, halls = E.halls.slice(); if (!first) { list = mixed(); do halls = deal(list); while (!halls && (list = mixed())); }
     halls.slice(0, 3).forEach((n) => S.fetchHall(hallOf(n))); const notes = plan(list, first); let due = [];
     if (!g.i && notes[0]) { await sheet(rulesHtml(`<button class="bt" data-ok>확인했어요</button>`, first ? notes[0] : [1, ...notes[0]], true)); if (g !== me) return; learnt([1, ...notes[0]]); }
     localStorage.setItem("ev.runs", (+localStorage.getItem("ev.runs") || 0) + 1); const odd = +localStorage.getItem("ev.runs") % 2; pace(0);
@@ -592,10 +592,11 @@
 
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
   const gate = () => { if (localStorage.getItem("ev.adult") === "1") return; const m = $("#modal"); m.innerHTML = `<div class="paper paper--gate"><h2>19세 이상만<br>할 수 있습니다</h2><p>피와 잔혹한 장면, 갑자기 놀라는 장면과 큰 소리가 있습니다.</p><div class="paper__b"><button class="bt" data-ok>19세 이상입니다</button><button class="bt bt--t" data-out>나가기</button></div></div>`; m.hidden = false;
-    m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__o a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
-  snd(); sf(); cm(); br(); EV.cab.logo($("#logo")); EV.end.front($("#front"), EV.EASY.from, () => document.body.dataset.mode === "home", () => calm);
+    m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__s a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
+  snd(); sf(); cm(); br(); const atHome = () => document.body.dataset.mode === "home"; EV.cab.logo($("#logo")).then(() => EV.front.bleed($("#logo"), $("#bleed"), atHome)); EV.front.start($("#front"), EV.EASY.from, atHome, () => calm, () => soft);
+  $("#opt").onclick = () => { const o = $("#opts"); o.hidden = !o.hidden; $("#opt").setAttribute("aria-expanded", String(!o.hidden)); };
   S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
-    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
+    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
