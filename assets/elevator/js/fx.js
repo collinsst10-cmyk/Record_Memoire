@@ -72,9 +72,9 @@ EV.fx = (function () {
     f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off, k = 1 - .07 * off; return { x: (s ? x : -x), z, w: PALM.w * k, h: PALM.h * k, f: Math.min(.45, Math.max(0, f.y)) - .06 * off, k: 1.02 - .16 * off }; });
   }
   /** 지금 손이 닿은 자리에 자국을 남김(화면팀 6 의 EV.marks). 손바닥 그림과 같은 자리 · 같은 크기 */
-  function prints(f) {
+  function prints(f, more) {
     if (!EV.marks || !f.palms) return; const W = win(), sd = f.x < 0 ? "L" : "R", top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3, put = (n, x, z, o) => EV.marks.add(n, Object.assign({ side: sd, x: (x / T.KX - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w, y: (top - z) / (top - low), who: "man" }, o));
-    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s }));
+    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s, ...more }));
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
   const reach = (f, r) => hands(f, r);

@@ -160,7 +160,7 @@ EV.stage = (function () {
     /* 가로: 복도는 문 너비에 맞춰 가로로만 늘림(KX). TOP 은 화면 위 끝의 높이(m) — 낮출수록 사람이 크게 보임 */
     let L; if (wide) { L = tall ? EV.cab.tall(art, W, H, top, parseFloat(safe.paddingBottom) || 0, cv.height, cv.width) : EV.cab.build(art, W, H, parseFloat(safe.paddingLeft) || 0, parseFloat(safe.paddingRight) || 0, st.plain, cv.height, cv.width); EV.button.frames(L.btn, tall ? 8 / 3 : 720 / cv.height).forEach((c, i) => up("wbtn" + i, c)); lay = L; dot = H / cv.height; sign(); up("wcab", L.cab); up("wdoor", L.door); TOP = L.top; S = (L.b - (L.t || 0)) / TOP; CY = L.b; CX = (L.l + L.r) / 2; KX = (L.r - L.l) / DW / S; EV.door.WIN = tall ? EV.door.glass(TOP, DW / 2) : null; }
     else { S = Math.min(W / 1.44, (H - pad - top) / 2.62); CY = H - pad - Math.max(0, (H - pad - top - S * 2.62) * .5); CX = W / 2; KX = 1; }
-    near = S * PR > 420; props(); if (wide && EV.marks) EV.marks.fit(L.door, dw, Math.round(TOP * S / dot));
+    near = S * PR > 420; props(); if (wide && EV.marks) { EV.marks.fit(L.door, dw, Math.round(TOP * S / dot)); if (EV.glass) EV.glass.fit(EV.marks.door(L.door), CX - dw * dot / 2, CY - TOP * S, dot, EV.marks.pane, cv); }
     const b = document.documentElement.style, z = (v) => CY - v * S;
     b.setProperty("--sign-x", (wide ? L.sign[0] : CX) + "px"); b.setProperty("--sign-y", (wide ? L.sign[1] : Math.max(top + 24, z(DH + .265))) + "px");
     b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--count-x", L.count[0] + "px"); b.setProperty("--count-y", L.count[1] + "px"); b.setProperty("--dx", L.dx + "px"); b.setProperty("--count-w", L.cw); const mo = L.mon || [0, 0, 0, 0]; b.setProperty("--mon-x", mo[0] * L.u + "px"); b.setProperty("--mon-y", mo[1] * L.u + "px"); b.setProperty("--mon-w", mo[2]); b.setProperty("--mon-h", mo[3]); b.setProperty("--pause-x", L.pause[0] + "px"); b.setProperty("--pause-y", L.pause[1] + "px"); b.setProperty("--u", (L ? L.u : H / 720) + "px"); b.setProperty("--floor-b", H - CY + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
@@ -193,7 +193,7 @@ EV.stage = (function () {
   }
   function fig(f) {
     if (f.cross) return passer(f);
-    if (EV.beast.has(f.who)) return beast(f); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
+    if (EV.beast.has(f.who)) return beast(f); figure(f, EV.RIG[f.rig || f.who], f.h, f.lift ? -f.lift : 0);          // lift 위로 들린 높이(m)
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {
@@ -354,7 +354,7 @@ EV.stage = (function () {
       if (P[0] > 0 || P[1] > 0) pic("edge", -P[0] * .6, 0, P[1] * .6, zt, 0, 1, .8 * Math.min(1, st.light[0] * 1.3));
       if (EV.marks) { const m = EV.marks.tick(t) || (!tex.marks && EV.marks.cv); if (m) { up("marks", m); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); } if (tex.marks && !EV.marks.empty) { const k = Math.min(1, c * .95 + .1); pic("marks", -hw - o - P[0] * 1.6, -P[0], -o - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, k); pic("marks", o + Math.max(0, P[1]) * .5, -P[1], hw + o + P[1] * 1.6, zt + P[1], .5, 1, k); } }          // 유리에 남은 흔적(js/marks.js). 문 그림 바로 뒤라 창틀이 가장자리를 가림
       pic(d, -hw - o - P[0] * 1.6, -P[0], -o - Math.max(0, P[0]) * .5, zt + P[0], 0, .5, c * (1 + P[0] / px * .02)); pic(d, o + Math.max(0, P[1]) * .5, -P[1], hw + o + P[1] * 1.6, zt + P[1], .5, 1, c * (1 + P[1] / px * .02));
-      if (st.blood) { const n = "stain" + st.blood; if (!tex[n]) put(n, EV.blood.leaf(Math.round(hw * 2 / px), Math.round(zt / px), st.blood)); pic(n, -hw - o, 0, -o, zt, 0, .5, c); pic(n, o, 0, hw + o, zt, .5, 1, c); }
+      if (st.blood) { const n = "stain" + st.blood; if (!tex[n]) put(n, EV.marks.frame(EV.blood.leaf(Math.round(hw * 2 / px), Math.round(zt / px), st.blood))); pic(n, -hw - o, 0, -o, zt, 0, .5, c); pic(n, o, 0, hw + o, zt, .5, 1, c); }
       if (o > 0 && !st.move) { const f = Math.min(1, o / px / 3) * (1 - .75 * st.door) * Math.min(1, st.light[0] * 1.3), w = 13 * px; pic("leak", -o - w, 0, -o + w, zt, 0, 1, 1, f * .5); pic("leak", o - w, 0, o + w, zt, 0, 1, 1, f * .5); }          // 문틈에서 문 앞면으로 번지는 빛
       pic("dusk", -hw, 0, -hw + 9 * px, zt, 0, 1, 1, .85); pic("dusk", hw, 0, hw - 9 * px, zt, 0, 1, 1, .85); gl.disable(gl.SCISSOR_TEST);            // 틀이 문보다 앞이라 생기는 그늘
     }
@@ -373,8 +373,9 @@ EV.stage = (function () {
     st.light = LB;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(pDot, quad); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform1f(pDot.u.g, st.gamma || 1); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (EV.glass) EV.glass.draw(t, Math.min(1, c), m ? st.q * (TOP + EV.door.GAP * (m.gap || 1)) * S : 0);          // 유리 위에 곱게 그리는 층(js/glass.js). 내려가는 만큼 뒤에 있는 것이 위로 올라감(CSS 화소)
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
+  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY };
 })();
