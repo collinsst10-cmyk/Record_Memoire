@@ -52,17 +52,28 @@ const BEAST = (() => {
     const body = { box: [140, 130, 630, 640], hit: (x, y) => { const a = Math.abs(x - C0); return !arm(a, y) && !leg(a, y); }, off: (x, y) => { const u = cl((y - 395) / 240), n = Math.max(0, y - 420); return [bx + sw * u * u + n * Math.sin(lk), by + (sw ? Math.abs(sw) * -.15 * u : 0) - (x - C0) * Math.sin(lk) * sm((y - 420) / 60) * .9]; } };
     warp(out, img, X0, Y0, q, [lim(-1, 1), lim(1, 1), body, lim(-1, 0), lim(1, 0)]); g.putImageData(out, 0, 0); return [];
   }
-  return { hand, palm, ceil, HAND: HS, CEIL: CS };
+  // ── 31 낮게 달려오는 주민 ── 바닥을 네 발로. o: x y h(그림 높이 m) ph amp t · tilt 멈췄을 때 머리 꺾임 · coil 뛰기 전 몸을 낮춤 0~1. 머리는 늘 이쪽을 봄
+  const C1 = 345;
+  function crawl(g, img, o, cam) {
+    const h = o.h || .95, k = cam.E / (cam.E + o.y), q = h / 640 * k * cam.S, am = o.amp ?? 1, W = g.canvas.width, H = g.canvas.height, out = g.createImageData(W, H), m = 640 / h, t = o.t || 0, X0 = cam.CX + o.x * k * cam.S - C1 * q, Y0 = cam.CY - (cam.EH - cam.EH * k) * cam.S - 634 * q, co = o.coil || 0, tl = o.tilt || 0;
+    const by = (-.05 * Math.sin(TW * 2 * o.ph) * am + .01 * Math.sin(t * 9) * (1 - am) + .13 * co) * m, bx = .035 * Math.sin(TW * o.ph) * am * m, sp = (sd) => (.075 * Math.max(0, Math.sin(TW * o.ph) * sd) * am + .05 * co) * m;          // 짚은 쪽 어깨뼈가 솟음
+    const armL = (x, y) => y > 58 && (y < 270 ? x < 214 - Math.max(0, 80 - y) * .4 : y < 455 ? x < 152 : y < 495 ? x < 205 : x < 340), armR = (x, y) => y > 58 && (y < 265 ? x > 462 + Math.max(0, 80 - y) * .4 : y < 380 ? x > 550 : y < 450 ? x > 525 - (y - 380) * .9 : x > 460), leg = (x, y) => y > 262 && !armL(x, y) && !armR(x, y) && (y > 352 || Math.abs(x - C1) > 78 + Math.max(0, 300 - y) * .4);
+    const lim = (sd, L) => { const s = step(o.ph + (sd > 0 ? .5 : 0) + (L ? .42 : 0), .5, .62 * am), kk = cam.E / (cam.E + o.y - s.f), dy = (cam.EH * (kk - k) * cam.S) / q - s.up * (L ? .1 : .16) * am * m + (L ? 26 : sd > 0 ? 42 : 0), dx = sd * s.up * .05 * am * m, lo = L ? 290 : 90, hi = L ? 470 : 470;
+      return { f: s.f - (L ? 1 : 0), l: L ? .85 : 1, box: L ? (sd < 0 ? [140, 260, 350, 520] : [330, 260, 560, 540]) : sd < 0 ? [0, 50, 345, 640] : [450, 50, 692, 560], hit: (x, y) => L ? leg(x, y) && (x - C1) * sd > 0 : sd < 0 ? armL(x, y) : armR(x, y), off: (x, y) => { const u = sm((y - lo) / (hi - lo)); return [bx * (1 - u) + dx * u, (by - (L ? 0 : sp(sd))) * (1 - u) + dy * u]; } }; };
+    const inHead = (x, y) => ((x - 341) / 92) ** 2 + ((y - 205) / 152) ** 2 < 1, body = { box: [120, 0, 560, 380], hit: (x, y) => !armL(x, y) && !armR(x, y) && !leg(x, y), off: (x, y) => { const sd = x < C1 ? -1 : 1, e = cl(1.25 - Math.hypot((x - 341) / 92, (y - 205) / 152) * .8), hd = sm(e * 1.6), dx = -(y - 300) * Math.sin(tl), dy = (x - 341) * Math.sin(tl); return [bx * (1 - hd * .8) + dx * hd, by * (1 - hd * .75) - sp(sd) * sm(Math.abs(x - C1) / 90) * sm((230 - y) / 120) * (1 - hd) + dy * hd]; } };
+    warp(out, img, X0, Y0, q, [lim(-1, 1), lim(1, 1), body, ...[lim(-1, 0), lim(1, 0)].sort((a, b) => a.f - b.f)]); g.putImageData(out, 0, 0); return [];
+  }
+  return { hand, palm, ceil, crawl, HAND: HS, CEIL: CS };
 })();
 
 /* 화면팀: 그림 한 장 크기의 작은 판에 그려 stage.js 의 fig() 에 넘김. 빛 · 원근 · 바닥 비침은 다른 사람과 같게 stage 가 함 */
 window.EV = window.EV || {};
 EV.beast = (() => {
-  const Q = .42, P = 22, cs = {}, im = {}, SIZE = { hand: [515, 262], "hand-up": [515, 262], ceil: [770, 384] };
+  const Q = .42, P = 22, cs = {}, im = {}, SIZE = { crawl: [692, 345], hand: [515, 262], "hand-up": [515, 262], ceil: [770, 384] };
   const cv = (n) => cs[n] || (cs[n] = Object.assign(document.createElement("canvas"), { width: Math.ceil(SIZE[n][0] * Q) + P * 2, height: Math.ceil(640 * Q) + P * 2 }));
   /** n hand | ceil · y 문에서 거리 · o {ph, amp, t, tap, reach, swing, look}. up 이 0~1 이면 일어서서 손바닥을 보임(hand-up 그림). 돌려주는 것: 판, 키에 대한 판 높이 · 아래 여백 */
   function draw(n, h, y, o) {
-    const c = cv(n), k = 1.9 / (1.9 + y), S = Q * 640 / h / k, EH = 1.5, cam = { E: 1.9, EH, S, CX: P + SIZE[n][1] * Q, CY: n === "ceil" ? P + ((2.5 - EH) * k + EH) * S : P + 628 * Q + (EH - EH * k) * S };
+    const c = cv(n), k = 1.9 / (1.9 + y), S = Q * 640 / h / k, EH = 1.5, cam = { E: 1.9, EH, S, CX: P + SIZE[n][1] * Q, CY: n === "crawl" ? P + 634 * Q + (EH - EH * k) * S : n === "ceil" ? P + ((2.5 - EH) * k + EH) * S : P + 628 * Q + (EH - EH * k) * S };
     const g = c.getContext("2d", { willReadFrequently: true }); if (o.up != null && im["hand-up"]) BEAST.palm(g, im["hand-up"], { x: 0, y, h: h * .86, t: o.t, grow: o.up, wave: o.wave }, cam); else BEAST[n](g, im[n], Object.assign({ x: 0, y, h }, o), cam); return c;
   }
   const M = { hh: 1 + 2 * P / Q / 640, pad: P / Q / 640, r: (n) => cv(n).width / cv(n).height };
