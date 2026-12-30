@@ -33,7 +33,7 @@ EV.body = (function () {
         for (let i = 0; i < rows.length - 1; i++) strip(rows[i], rows[i + 1], false); strip(o.nk + 1e-4, 1, true);
       },
     }, L = f.lean || 0;
-    const y = f.style || {}; WALK.draw(null, S, { x: 0, y: 0, h, ph: f.ph || 0, amp: f.amp == null ? (f.step == null ? 1 : f.step) : f.amp, run: f.run || 0, fast: f.fast || 0, crouch: f.crouch || 0, armF: f.armF || 0, breath: f.breath || 0, lean: L, tilt: -(f.tilt || 0), neck: f.neck || 0, ...y }, { E: 1.9, EH: 1.5, S: 1, CX: 0, CY: 0, out });
+    const y = f.style || {}; WALK.draw(null, S, { x: 0, y: 0, h, ph: f.ph || 0, amp: f.amp == null ? (f.step == null ? 1 : f.step) : f.amp, run: f.run || 0, fast: f.fast || 0, crouch: f.crouch || 0, armF: f.armF || 0, noArm: f.noArm, breath: f.breath || 0, lean: L, tilt: -(f.tilt || 0), neck: f.neck || 0, ...y }, { E: 1.9, EH: 1.5, S: 1, CX: 0, CY: 0, out });
     return { data: buf.subarray(0, n * 8), n };
   }
   return { cut, has, mesh };

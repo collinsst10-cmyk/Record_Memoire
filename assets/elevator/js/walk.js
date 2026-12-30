@@ -68,7 +68,7 @@ const WALK = (() => {
       const A = (J.sh - J.elb) * h, B = (J.elb - J.wri) * h, C = (J.wri - J.tip + .008) * h, sf = .055 * sg * K, sz = J.sh * h + drop + br + chR * side * .13 * h, ef = sf + Math.sin(a) * A, ez = sz - Math.cos(a) * A, wf = ef + Math.sin(fl) * B, wz = ez - Math.cos(fl) * B, inn = -side * .022 * cl(lag * face) * K, l = v => cl(1 + v * face * .6, .62, 1.12);
       return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)], ...(S.r.bag && (S.r.bag[0] > 0) === !!i ? [[S.r.bag[2], wz - Math.cos(hn) * C - (J.tip - .008 - S.r.bag[2]) * h, wf + Math.sin(hn) * C * 1.15, CX_ + inn * 1.3, l(wf)]] : [])] };
     };
-    const as = [armOf(0), armOf(1)].sort((a, b) => a.sg - b.sg); limb(S.arm[as[0].i], as[0].pts);
+    const as = [armOf(0), armOf(1)].sort((a, b) => a.sg - b.sg); o.noArm || limb(S.arm[as[0].i], as[0].pts);
     // 몸통과 머리: 높이마다 옆 자리와 기울기가 다름. 화면 점에서 그림 점을 거꾸로 찾음
     { const nk = S.r.neck || .86, k = cam.E / (cam.E + o.y - .02 * amp), q = k * cam.S, hf = o.head ?? 1, dx = DX * hf, dr = (drop + (o.crouch || 0) * sc) * mix(1, hf, .7) - (o.crouch || 0) * sc, top = P(.02 * amp, (1.04 + (o.neck || 0)) * h)[0], bot = P(.02 * amp, (S.r.hem - .03) * h + drop)[0], tl = o.tilt || 0, ct = Math.cos(tl), st = Math.sin(tl), pz = nk * h + dr;
       const at = z => z > nk ? [dx, hdR * hf, dr + br] : z > J.sh ? (t => [mix(CX_, dx, t), mix(chR, hdR * hf, t), mix(drop, dr, t) + br])(sm((z - J.sh) / (nk - J.sh))) : z > J.hip ? (t => [mix(HX, CX_, t), mix(hipR, chR, t), drop + br * t])(sm((z - J.hip) / (J.sh - J.hip))) : [mix(KX, HX, cl((z - S.r.hem) / (J.hip - S.r.hem + .001))), hipR, drop];
@@ -81,7 +81,7 @@ const WALK = (() => {
         if (tl || o.neck) { const ax = mx - dx, az = mz - pz - (o.neck || 0); if (test(ax * ct + -az * st + dx, ax * st + az * ct + pz, 1)) continue; }
         test(mx, mz, 0);
       } } }
-    limb(S.arm[as[1].i], as[1].pts);
+    o.noArm || limb(S.arm[as[1].i], as[1].pts);
     if (!G) { bg.putImageData(out, 0, 0); g.drawImage(buf, 0, 0); }
     return legs.map(l => ({ side: l.i ? 1 : -1, f: l.f, up: l.pts[3][1] }));
   }

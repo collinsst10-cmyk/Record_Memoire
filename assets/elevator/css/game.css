@@ -142,3 +142,6 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 
 /* 19세 안내 */
 .paper--gate p { margin: 0 0 calc(var(--dot) * 10); word-break: keep-all; line-height: 1.5; } .paper--gate .paper__b { display: grid; gap: calc(var(--dot) * 4); } .paper--gate .bt--t { background: none; color: #574c34; }
+#count { transition: opacity .25s; } #count.is-off { opacity: 0; } #count.is-left { color: #c8553a; letter-spacing: 0; }
+@media (orientation: landscape) { #count.is-left { font-size: .62em; } }
+.memo .memo__i { width: auto; image-rendering: pixelated; margin: calc(var(--dot) * 8) auto calc(var(--dot) * 3); display: block; zoom: .5; }

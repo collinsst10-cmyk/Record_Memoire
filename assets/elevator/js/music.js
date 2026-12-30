@@ -18,7 +18,7 @@ EV.music = (function () {
     if (sad === 1) { sad = 0; last = i; bitNow = A.play("n_m4", { vol: K.bit, at: .3 }); return; }
     if (i < K.from || i - last <= K.gap || used >= K.max) return; last = i; bitNow = A.play("n_m" + (1 + used++ % 3), { vol: K.bit, at: .3 });
   }
-  /** 주민을 두고 문이 닫혔을 때 한 번. 그 이동은 조용하고, 다음 이동에서 가락이 두 음만에 끊김 */
+  /** 주민을 두고 문이 닫혔을 때 한 번. 그 이동은 조용하고, 다음 이동에서 가락이 부르기만 하고 답이 없음 */
   const grief = () => { sad = 2; };
   const still = A.still; A.still = (h) => { hush(.35); return still(h); };                 // 문이 열리면 조각도 끊김(정적 규칙)
   ["jump", "gore", "maw"].forEach((k) => { const f = A[k]; if (f) A[k] = (...a) => { hush(.05); return f(...a); }; });   // 갑자기 뜨는 장면 · 피 튀는 장면에서는 조각을 바로 끊음
