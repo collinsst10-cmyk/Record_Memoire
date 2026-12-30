@@ -65,9 +65,10 @@ EV.marks = (function () {
     const lay = (X, Y, k, dx, dy) => { const m = Math.hypot(dx, dy) || 1, ax = -dy / m, ay = dx / m; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const v = p[(y + R) * n + x + R]; if (!v) continue; const a = X + x, b = Y + y; if (a < P.x || b < P.y || a >= P.x + P.w || b >= P.y + P.h) continue; const i = b * w + a, s = dx || dy ? .25 + .75 * hash(Math.round(a * ax + b * ay), 3, o.n) : 1; acc[i] = Math.max(dx || dy ? acc[i] * .97 : acc[i], v * k * s); } };
     for (; o.i0 < o.path.length; o.i0++) { const [X, Y] = px(o.path[o.i0]), l = o.last; if (l) { const dx = X - l[0], dy = Y - l[1], m = Math.max(Math.abs(dx), Math.abs(dy)); for (let i = 1; i <= m; i++) { o.run = (o.run || 0) + 1; lay(Math.round(l[0] + dx * i / m), Math.round(l[1] + dy * i / m), .62 * Math.exp(-o.run / u / .5), dx, dy); } } o.last = [X, Y]; }
     const [cx, cy] = o.last || [0, 0]; if (!o.on && !o.done) { o.done = true; lay(cx, cy, o.k, 0, 0); }
+    const D = o.dry && !o.on ? (t - (o.end - o.t)) / o.dry : 0;          // dry 초: 옅은 가장자리부터 마르며 줄어들어 없어짐(다음 층을 가리지 않게)
     const under = (X, Y) => { const x = X - cx + R, y = Y - cy + R; return o.on && x >= 0 && y >= 0 && x < n && y < n && hide[y * n + x]; };
     for (let Y = P.y; Y < P.y + P.h; Y++) for (let X = P.x; X < P.x + P.w; X++) {
-      const v = acc[Y * w + X]; if (v < .03 || under(X, Y)) continue; const g = noise(X / 2.6, Y / 2.6, o.n), q = v * (g < .22 ? .45 : .72 + g * .42);
+      const v = acc[Y * w + X]; if (v < .03 || under(X, Y)) continue; const g = noise(X / 2.6, Y / 2.6, o.n); if (D && v * .6 + g * .5 < D * 1.15) continue; const q = v * (g < .22 ? .45 : .72 + g * .42);
       if (C) dot(X, Y, v > .8 && g > .66 ? C.h : v < .4 || g < .3 ? C.d : C.m, Math.min(.96, q * 1.5)); else if (mon) dot(X, Y, SOOT, Math.min(.92, q * 1.35)); else dot(X, Y, SKIN, q * .72);
     }
     if (C && !o.on) for (let i = 0; i < 3; i++) { const r = seed(o.n * 7 + i); r(); run(cx + (r() - .5) * o.w * .6 * u, cy + o.h * .2 * u, (.1 + r() * .24) * u, t - (o.end - o.t) - .2 - i * .6, o.n + i, C, r() > .6 ? 2 : 1); }
@@ -149,7 +150,7 @@ EV.marks = (function () {
 
   const DRAW = { hand, touch, breath: fog, blood, vomit, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
   /* 다 움직인 뒤에는 바탕 판에 구워 다시 그리지 않음 */
-  const LIFE = { touch: (o) => (o.on ? 1e9 : o.end - o.t + (o.blood ? 7 : .15)), hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, blood: () => 7.5, vomit: () => 6.4, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
+  const LIFE = { touch: (o) => (o.on ? 1e9 : o.end - o.t + (o.blood ? 7 : o.dry ? o.dry + .1 : .15)), hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, blood: () => 7.5, vomit: () => 6.4, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
 
   /** 문 그림에서 뚫린 곳(유리)을 찾아 자리를 잡음. 화면 크기가 바뀌면 stage 가 부름. W · H 는 문의 점 수 */
   function fit(door, W, H) {
