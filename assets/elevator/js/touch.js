@@ -5,6 +5,7 @@
  *   frame()                         game.js 가 매 장면 부름. 사람(st.figs)의 palms 중 유리에 닿은 손을 기록
  *   set(key, h) · off(key)           사람이 아닌 손(유리에 붙은 얼굴의 손 등). h {pic, x, z, w, h, rot, flip, who, blood, k}. x z 는 손 그림 가운데 x · 아래 끝 z(m, 문 가운데 바닥이 0)
  *   at(f, s) · at(key)               그 손바닥 가운데가 유리의 어디인지 {side, x, y}. EV.marks.add 에 그대로 넣어 피 · 금을 손 밑에 둠
+ *   box(f, s)                       손 그림이 유리의 어디에 얼마만 한지 {side, x, y, w, rot}. 두고 온 주민은 taken.js 가 이것으로 김을 닦음(frame 은 그 주민을 건너뜀)
  *   pull(f, {slide, side, slow, blood})   손이 갑자기 끌려감: 있던 자리에서 아래(slide m) · 옆(side m)으로 slow 초 동안 끌린 자국을 남기고 뗌
  * 손 그림을 바꾸면 PICS 한 줄만 고침(자국 모양은 그림에서 저절로 나옴)
  */
@@ -38,11 +39,13 @@ EV.touch = (function () {
   /** 그려진 손 하나의 자리. stage.js 의 손 그리기와 같은 값 */
   const hand = (f, s) => { const p = f.palms[s], who = f.hand === "mon" ? "mon" : "man"; return { pic: who === "mon" ? "mon" : "palm", who, x: f.x * S().KX + p.x, z: p.z - .012, w: p.w, h: p.h, rot: p.rot || 0, flip: !s, k: p.k0 || 1, blood: p.blood }; };
   function frame() {
-    const st = S().st, keep = new Set(); if (!st.move) for (const f of st.figs) if (f.palms && f.y < .6) f.palms.forEach((p, s) => { if (p && p.on) { const k = key(f, s); keep.add(k); set(k, hand(f, s)); } });
+    const st = S().st, keep = new Set(), T = EV.taken && EV.taken.now; if (!st.move) for (const f of st.figs) if (f.palms && f.y < .6 && !(T && T.f === f)) f.palms.forEach((p, s) => { if (p && p.on) { const k = key(f, s); keep.add(k); set(k, hand(f, s)); } });
     for (const k in live) if (/^\d+_/.test(k) && !keep.has(k) && !live[k].go) off(k);
     for (const k in live) { const o = live[k], g = o.go; if (!g) continue; const q = Math.min(1, (st.t - g.t) / g.sec), e = q * q * (3 - 2 * q); set(k, Object.assign({}, g.h, { x: g.h.x + g.dx * e, z: g.h.z - g.dz * e })); if (q >= 1) off(k); }
   }
   function pull(f, o = {}) { if (!f.palms) return; f.palms.forEach((p, s) => { const h = hand(f, s), k = key(f, s); if (o.blood) h.blood = true; set(k, h); if (live[k]) live[k].go = { t: S().st.t, sec: o.slow || .3, dx: o.side || 0, dz: (o.slide || 0) * (s ? 1 : .9), h }; }); }
+  /** 그려진 손 그림이 유리의 어디에 얼마만 하게 있는지 {side, x, y 그림 가운데, w 유리 너비에 대한 비율, rot}. 김을 닦는 데(taken.js) 씀 */
+  const box = (f, s) => { const h = hand(f, s); return Object.assign(spot(h.x, h.z + h.h / 2, f.x < 0 ? "L" : "R"), { w: h.w / (EV.fx.win().w * S().KX), rot: h.rot }); };
   const at = (f, s) => { const h = typeof f === "object" ? hand(f, s) : live[f] && live[f].h0; return h ? mid(h, h.x < 0 ? "L" : "R") : null; };
-  return { PICS, looks, spot, set, off, at, frame, pull, begin() { for (const k in live) delete live[k]; }, get live() { return live; } };
+  return { PICS, looks, spot, set, off, at, box, frame, pull, begin() { for (const k in live) delete live[k]; }, get live() { return live; } };
 })();

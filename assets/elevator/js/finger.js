@@ -30,7 +30,7 @@ EV.finger = (function () {
   }
   function arm(t) { on = t ? { t, at: 0, off: 0 } : null; }          // 0 이면 이번에는 안 끼임
   /** 문을 움켜쥔 두 손(game.js 의 버티기). v 0~1 얼마나 뻗었는지, null 이면 놓음 */
-  let grabZ = null; const grip = (v, z) => { grab = v; if (z) grabZ = z; };          // z [왼, 오른] 손 가운데의 높이(m). 팔(fx.js clutch)과 같은 값
+  const grip = (v) => { grab = v; };          // 팔은 fx.js 의 pry 가 이 손가락까지 이음
   /** 놓치면서 손가락 하나가 떨어짐 */
   function fall(t) { down.push({ t, x: Math.random() < .5 ? -1 : 1, r: Math.random() * 6.3, n: Math.random() * 99, land: 0 }); if (down.length > LIE) down.shift(); }
   function hold(d, t) {
@@ -53,7 +53,7 @@ EV.finger = (function () {
     if (grab != null) for (const s of [-1, 1]) {                            // 두 짝을 양손으로 벌림. 오른손은 조금 낮게
       const q = Math.round(ss(grab) * 6), f = Math.round(t * 11 + s) % 3, n = "fg" + q + f; if (q < 1) continue;
       if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => { const l = [23, 29, 28, 22][i] * q / 6, w = ((f + i) % 3 - 1) * .12; bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) + w * .4, -.2 - w, -.22 + w, l, false, 1); }); }));
-      const K = Math.max(1, Math.round(api.hw * .4 / 40 * 2) / 2), w = Math.round(40 * K), h = Math.round(60 * K); const y = Math.round(u * (grabZ ? grabZ[s < 0 ? 0 : 1] : s < 0 ? 1.3 : 1.15) - h * .45); if (s < 0) api.pic(n, -o - w + 1, y, w, h, 1.15, 1); else api.pic(n, o + w - 1, y, -w, h, 1.15, 1);
+      const K = Math.max(1, Math.round(api.hw * .4 / 40 * 2) / 2), w = Math.round(40 * K), h = Math.round(60 * K); if (s < 0) api.pic(n, -o - w + 1, Math.round(u * 1.1), w, h, 1.15, 1); else api.pic(n, o + w - 1, Math.round(u * .97), -w, h, 1.15, 1);
     }
     for (const f of down) {
       const e = t - f.t, H = u * 1.2, g = u * 5.2, T = Math.sqrt(2 * (H - api.sill) / g); let y, r, a = -.35, b = -.45; const X = Math.round(f.x * (api.hw - L * .8) * ss(e / (T + .5)));

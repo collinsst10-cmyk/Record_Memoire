@@ -82,10 +82,15 @@ EV.fx = (function () {
     if (f.hits < 3 && u >= BLOW[f.hits]) { const n = f.hits++; if (n) EV.marks.add("crack", Object.assign(EV.touch.at(f, 1), n > 1 ? { level: 3 } : {})); if (n > 1) EV.marks.add("blood", Object.assign(EV.touch.at(f, 0), { k: .7, dir: -1.4 })); }
     return u > 2.6;
   }
-  /** 닫히는 문을 잡음: 두 팔이 문짝 끝까지 뻗고, 문이 움직이면 손도 따라감. 문 안쪽으로 감긴 손가락은 js/finger.js 가 같은 높이(돌려주는 값, m)에 그림 */
-  function clutch(f) {
-    f.hand = "mon"; f.noArm = true; f.armF = 0; const o = T.st.door * T.HW, z = [f.h * .735, f.h * .675];
-    f.palms = z.map((v, s) => ({ x: (s ? 1 : -1) * (o + .012) - f.x * T.KX, z: v, w: PALM.w, h: PALM.h, f: Math.max(0, f.y), k: 1, hide: true })); return z;
+  /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
+  function claw(f, r, t) {
+    if (!EV.EASY.people[f.rig] || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
+    f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
+  }
+  /** 문을 벌리는 두 팔: 아래팔이 문 가장자리(가운데에서 o m)의 손가락까지 이어짐. 손가락은 js/finger.js 가 문 위에 그림 */
+  function pry(f, o) {
+    if (!EV.EASY.people[f.rig] || f.kind === "back") { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)); f.armF = 0; f.noArm = true;
+    f.palms = [-1, 1].map((s) => ({ x: s * (o + .03) / k - f.x * T.KX, z: 1.5 + ((s < 0 ? 1.24 : 1.12) - 1.5) / k, w: 0, h: 0, f: 0, k: 1 }));
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
   const reach = (f, r) => hands(f, r);
@@ -105,7 +110,7 @@ EV.fx = (function () {
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
     const P = {}; if (o.kind === "pass") { const y = [6.5, 3.6, .25][o.hop]; for (let j = 1; j < o.n; j++) P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: Math.max(-1.1, -W.x * (1.9 + y) / 1.9), y, step: 0, glow: y < 2 ? .13 : .03 }] }; }          // 어느 거리에서나 왼쪽 창 한가운데
     else if (o.kind) { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
-    P[o.n] = { light: end, figs: o.figs }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
+    P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남
       const V = o.n * (T.TOP + EV.door.GAP * st.move.gap) / (o.d - .925), IN = 1.9, OUT = o.d - 1.9, F = Math.min(1, T.KX * .72), fall = Math.max(0, u - OUT), dz = -glide(IN - u, V, .45) / F - 5 * fall * fall, near = ss((u - IN + .45) / .45), z1 = W.z1 || T.TOP * .918, H = z1 - (W.z0 || T.TOP * .3), at = (v) => 1.4 + (z1 - H * v - 1.4) / F;          // at(v) 창 위 끝에서 v 만큼 내려온 높이
@@ -140,5 +145,5 @@ EV.fx = (function () {
   const draw = (n, z = 4) => { const [w, h] = SIZE[n]; return mk(w * z, h * z, (g) => ITEM[n].split("|").forEach((r, y) => [...r].forEach((c, x) => { if (PAL[c]) { g.fillStyle = PAL[c]; g.fillRect(x * z, y * z, z, z); } }))); };
   /** 결과 화면에서도 씀: EV.left.item("park") 는 그 주민이 남긴 물건의 캔버스 */
   EV.left = { item: (who, z) => draw(EV.EASY.memo[who][4], z) };
-  return { ITEM: SIZE, hands, prints, batter, clutch, PLEAD, plead, left, reach, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
+  return { ITEM: SIZE, hands, prints, batter, PLEAD, plead, left, reach, claw, pry, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
 })();

@@ -60,9 +60,33 @@ EV.door = (function () {
     for (const [x, w, s] of [[0, l, 1], [r, R - r, 0]]) { p(x + w - 1, t, 1, b - t, s ? DK(.85) : DK(.7)); p(x, t, 1, b - t, s ? DK(.4) : DK(.85)); const e = s ? x + w - 4 : x + 2; p(e, t, 1, b - t, LT(.42)); p(e + (s ? 1 : -1), t, 1, b - t, DK(.35)); }
     p(0, t - 1, R, 1, DK(.9)); p(0, t - 2, R, 1, LT(.4)); for (let y = 24; y < b - 10; y += 74) { l > 9 && screw(p, l - 9, y); R - r > 7 && screw(p, r + 4, y); }
     stain(p, rnd, 3, H * .3 | 0, 7, 50, (a, y) => a >= 0 && a < l - 1 && y < b); stain(p, rnd, l - 5, H * .64 | 0, 8, 60, (a, y) => a >= 0 && a < l - 1 && y < b); stain(p, rnd, r + 5, H * .46 | 0, 7, 60, (a, y) => a > r && a < R && y < b);
-    /* 문턱: 문이 미끄러지는 홈 두 줄 + 가로 홈이 난 발판. 아래 안전 영역까지 이어짐 */
-    const lit = [1.5, .22, 1.3, .9, .22, 1.35]; for (let y = b; y < H; y++) { const i = y - b, k = i < lit.length ? lit[i] : [.95, .9, .3, 1.35][(i - 6) % 4]; steel(p, 0, y, R, 1, rnd, (a) => k * .86 * (1 - .25 * Math.min(1, i / 40)) * (a < l || a >= r ? .82 : 1)); }
-    for (let i = 0; i < 40; i++) p(l + rnd() * (r - l) | 0, b + rnd() * Math.max(6, H - b) | 0, 1 + rnd() * 4 | 0, 1, i % 2 ? "rgb(96 58 32/.4)" : DK(.4));
+    floor(p, 0, R, l, r, b, H, (b - t) / TALL);
+  }
+  /**
+   * 내가 서 있는 승강기 바닥(콜린스 「타는 느낌이 없는데」). 복도와 같은 소실점(문 가운데 · 눈높이 1.5m)으로 이쪽으로 넓어짐.
+   * x0 ~ x1 그릴 폭 · l r 문 양옆 · b 문 아래 끝 · H 화면 높이(점) · m 1미터의 점 수. 문 앞에서부터 검은 틈 → 문이 미끄러지는 쇠 문턱 → 장판
+   */
+  const TALL = 2.42, FLOOR = 36;                                           // 세로 화면에서 보이는 문 높이(m) · 바닥 높이(점)
+  function floor(p, x0, x1, l, r, b, H, m) {
+    const rnd = seed(61), cx = (l + r) / 2, hw = (r - l) / 2, eye = 1.5 * m, GAPY = 4, LIP = 12, K = Array.from({ length: 24 * 24 }, rnd), n2 = (x, y) => { const a = Math.floor(x), c = Math.floor(y), u = x - a, v = y - c, f = (i, j) => K[((j % 24) + 24) % 24 * 24 + ((i % 24) + 24) % 24], g = (t) => t * t * (3 - 2 * t), h = (i, j, t) => i + (j - i) * t; return h(h(f(a, c), f(a + 1, c), g(u)), h(f(a, c + 1), f(a + 1, c + 1), g(u)), g(v)); };
+    for (let y = b; y < H; y++) for (let x = x0; x < x1; x++) {
+      const d = y - b, k = 1 + (d + .5) / eye, X = (x + .5 - cx) / k, Y = 1.9 * (1 - 1 / k), on = Math.abs(X) < hw + 3, side = Math.max(0, Math.abs(X) - hw) / m; let v, c;
+      if (on && d < GAPY) { p(x, y, 1, 1, d === 0 ? "#1b201e" : d === GAPY - 1 && rnd() < .3 ? "#141816" : "#020303"); continue; }                                    // 승강로로 떨어지는 틈
+      if (on && d < LIP) { v = [2.05, 1.35, 1.2, .24, .3, 1.55, 1.15, .5][d - GAPY] * (1 + (rnd() - .5) * .1) * (1.1 - .3 * Math.abs(X) / hw); if (Math.abs(X) > hw + 1) v *= .5; c = [92, 96, 86]; if (n2(X / 7, d / 2 + 40) > .74) c = [104, 78, 54]; p(x, y, 1, 1, `rgb(${c.map((q) => q * v | 0)})`); continue; }
+      const T = .3 * m, u = X / T + 100.5, w = (Y - .075) / .3 + 50, fu = u % 1, fw = w % 1, e = 1.1 / T / k, q = ((u | 0) + (w | 0)) % 2; c = q ? [72, 76, 66] : [58, 64, 58];
+      v = .84 + n2(X / 11, Y * m / 7) * .34 + (rnd() - .5) * .12 - .1 * Math.max(0, n2(X / 26 + 9, Y * m / 16) - .55) * 4; if (fu < e || fw < e * 1.4) v *= .42; else if (fu < e * 2) v *= 1.14;
+      v *= .62 + .5 * Math.min(1, d / 34); if (side > 0) v *= 1 - .55 * Math.max(0, 1 - d / 9); if (on) v *= .55 + .45 * Math.min(1, (d - LIP + 1) / 5); if (d < 2) v *= .2;                                       // 벽 밑은 어둡고 이쪽으로 올수록 천장 등이 비침
+      if (Math.abs(X) < hw * .5) v *= 1.07; p(x, y, 1, 1, `rgb(${c.map((g) => g * v | 0)})`);
+    }
+    for (let i = 0; i < (x1 - x0) / 9; i++) { const x = x0 + rnd() * (x1 - x0) | 0, y = b + LIP + 2 + rnd() * Math.max(2, H - b - LIP - 4) | 0, s = (x - cx) / eye; for (let j = 0; j < 3 + rnd() * 5; j++) p(Math.round(x + s * j), y + j, 1, 1, i % 3 ? DK(.28) : LT(.1)); }                 // 끌린 자국
+    for (const s of [-1, 1]) { const x = Math.round(cx + s * hw * .8); if (x > x0 && x < x1) screw(p, x, b + 5); }
+  }
+  /** 열린 문으로 바닥에 들어온 복도 빛(문이 닫히면 너비가 줄어 사라짐) · 걸어오는 사람이 이쪽으로 드리운 그림자 */
+  function cast(hw, h, m) {
+    const W = Math.round(hw * 3.2), c = document.createElement("canvas"), g = c.getContext("2d"), eye = 1.5 * m; c.width = W; c.height = h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const k = 1 + y / eye, e = hw * (1 + (k - 1) * 1.9) - Math.abs(x + .5 - W / 2), soft = 2 + y * .22, a = Math.max(0, Math.min(1, e / soft + .5)) * (y < 4 ? .06 : y < 12 ? 1 : .9 * Math.pow(1 - y / h, .55)); if (a > 0) { g.fillStyle = `rgb(178 206 180/${a * .72})`; g.fillRect(x, y, 1, 1); } }
+    const s = document.createElement("canvas"), q = s.getContext("2d"); s.width = 64; s.height = 64; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const w = 13 + y * .28, a = Math.max(0, Math.min(1, (w - Math.abs(x - 31.5)) / (3 + y * .1))) * (1 - y / 80); if (a > 0) { q.fillStyle = `rgb(0 0 0/${a})`; q.fillRect(x, y, 1, 1); } }
+    return { light: c, shade: s };
   }
   /** 층마다 붙어 있는 바깥 문틀 셋: 문턱(발판) · 윗틀 · 양옆. 복도 빛을 받으므로 밝기는 stage 가 곱함 */
   const SILL = 15, HEAD = 8, SIDE = 5;
@@ -122,5 +146,5 @@ EV.door = (function () {
     }
     return r;
   }
-  return { WIN: null, glass, hit, state, clear() { hits = []; }, GAP, OPEN, SILL, HEAD, SIDE, leaf, casing, gate, shaft, level, glow, open };
+  return { WIN: null, TALL, FLOOR, floor, cast, glass, hit, state, clear() { hits = []; }, GAP, OPEN, SILL, HEAD, SIDE, leaf, casing, gate, shaft, level, glow, open };
 })();
