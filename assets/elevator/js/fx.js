@@ -26,9 +26,9 @@ EV.fx = (function () {
     T.put("face", mk(668, 2300, (g) => { const I = im["park-x"], k = 4.85, y = 128; g.drawImage(I, 0, y, I.width, 346, 334 - I.width * EV.RIG.park.c * k, y * k, I.width * k, 346 * k); const q = g.createLinearGradient(0, 640, 0, 1900); q.addColorStop(0, "rgb(0 0 0/0)"); q.addColorStop(1, "rgb(4 5 5/.85)"); g.globalCompositeOperation = "source-atop"; g.fillStyle = q; g.fillRect(0, 620, 668, 1680); g.globalCompositeOperation = "source-over"; g.drawImage(GP, 0, 0); }));
     const hand = (g, c) => { g.fillStyle = g.strokeStyle = c; g.lineCap = "round"; g.beginPath(); g.ellipse(40, 78, 19, 22, 0, 0, 7); g.fill(); for (const [x0, y0, x1, y1, w] of [[27, 64, 17, 30, 9], [36, 58, 32, 16, 10], [46, 58, 48, 15, 10], [55, 64, 64, 27, 9], [24, 84, 5, 66, 10]]) { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
     T.put("palm", mk(451, 640, (g) => g.drawImage(GH, 0, 0)));
-    /* 유리를 두드리는 팔: 소매 색은 그 주민의 그림에서 잰 것 */
-    for (const n of Object.keys(EV.EASY.people)) { const I = im[n], q = mk(1, 1, (g) => g.drawImage(I, I.width * EV.RIG[n].c - I.height * .09, I.height * .3, I.height * .05, I.height * .1, 0, 0, 1, 1)).getContext("2d").getImageData(0, 0, 1, 1).data, C = (k) => `rgb(${q[0] * k | 0} ${q[1] * k | 0} ${q[2] * k | 0})`;
-      T.put("arm:" + n, mk(80, 260, (g) => { g.fillStyle = C(.75); g.beginPath(); g.moveTo(22, 112); g.lineTo(58, 112); g.lineTo(74, 260); g.lineTo(2, 260); g.fill(); g.fillStyle = C(1.05); g.beginPath(); g.moveTo(30, 112); g.lineTo(48, 112); g.lineTo(56, 260); g.lineTo(26, 260); g.fill(); g.fillStyle = C(.5); g.fillRect(21, 110, 38, 5); g.fillStyle = "#96735a"; g.fillRect(28, 90, 24, 21); hand(g, "#a88268"); g.globalCompositeOperation = "source-atop"; for (const [x, y, r] of [[40, 80, 16], [17, 30, 6], [32, 16, 6], [48, 15, 6], [64, 27, 6], [6, 67, 6]]) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, "#e6cdb4"); q.addColorStop(1, "rgb(230 205 180/0)"); g.fillStyle = q; g.fillRect(0, 0, 80, 106); } })); }
+    /* 유리에 댄 손바닥(캐릭터팀 1 그림)을 그 주민의 살빛으로. 배달 기사는 장갑. 사람 그림과 점 크기를 맞춰 줄임 */
+    const SKIN = { park: [214, 172, 142], doyun: [240, 194, 164], granny: [226, 184, 156], hood: [66, 66, 60], guard: [212, 168, 138] };
+    for (const n of Object.keys(EV.EASY.people)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c = SKIN[n] || SKIN.park; for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
     for (const n in ITEM) T.put("it:" + n, draw(n));
     T.put("print", mk(451, 640, (g) => { g.drawImage(GH, 0, 0, 451, 560, 0, 0, 451, 560); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(196 208 200/.5)"; g.fillRect(0, 0, 451, 640); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 1500; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect((Math.random() * 90 | 0) * 5, (Math.random() * 128 | 0) * 5, 15, 10); } }));
     /* 손바닥이 닿았다가 미끄러져 내려간 자국 */
@@ -54,18 +54,30 @@ EV.fx = (function () {
   ];
   /** u 두드리기 시작한 뒤의 초 · T 위의 한 줄 · i 몇 번째로 두고 온 주민인지(자국 자리) */
   function plead(f, u, T, i) {
-    const T0 = EV.stage;
-    const H = T.hit.filter((h) => h[0] <= u), k = H.length, last = H[k - 1] || [0, 0], d = u - last[0], rest = u >= T.still, down = ss((u - T.slide) / 1.05), hit = rest ? .55 : Math.exp(-d * (last[1] < .6 ? 7 : 16)) * last[1], side = k % 2, z = f.h * .74, look = ss((u - T.slide - .35) / .8);
-    f.y = .13 - .05 * (rest ? .7 : hit); f.tilt = Math.sin(u * 5.3) * .05 * (1 - ss((u - T.still + .8) / .8)) + .075 * look; f.breath = .012 * Math.sin(u * (rest ? 4 : 9)); f.lean = 0; f.noArm = down < .6; st.cold = ss((u - T.still + .9) / 1.6);
-    const at = (s) => ({ x: f.x + (s ? .125 : -.125), z: z - .46 + (s ? .05 : 0) });
-    st.glass = [0, 1].map((s) => { const me = rest ? .55 : side === s ? hit : 0, back = rest || side === s ? 0 : Math.min(1, d * 5) * .045 * (k < T.hit.length ? 1 : .3), p = at(s); return { n: "arm:" + f.rig, x: p.x, z: p.z + back - .02 * me - 1.6 * down * (s ? 1 : .92), w: .17, h: .56, k: .72 + .25 * me - .3 * down, a: 1 }; });
-    { const b = ss((u - T.still + 1) / 1) * (.94 + .06 * Math.sin(u * 4)); if (b > .02) st.glass.push({ n: "fog", x: f.x + .01, z: f.h * .87 - .06 - .1 * b, w: .24 * b, h: .2 * b, k: 1, a: .75 }); }          // 입김은 번지며 커짐
-    /* 유리에 남는 것: 자국은 한 판 내내 쌓임 */
-    if (down > 0 && EV.marks) { if (f.marked !== i) { f.marked = i; const F = Math.min(1, T0.KX * .72), sd = f.x < 0 ? "L" : "R", put = (n, x, z, o) => { const w = 1.4 + (z - 1.4) * F, W = win(), X = (x - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w; EV.marks.add(n, Object.assign({ side: sd, x: X, y: ((1 - w / T0.TOP) - .082) / (W.z0 ? .918 - W.z0 / T0.TOP : .618), who: "man" }, o)); }; [0, 1].forEach((s) => put("hand", at(s).x, at(s).z + .392, { slide: .3, slow: 1.05, flip: !!s })); put("breath", f.x, f.h * .87 - .06, {}); } }          // 흔적은 화면팀 6 의 EV.marks 가 있으면 그쪽에 맡김
-    else if (down > 0) { let m = st.marks.find((q) => q.i === i); if (!m) st.marks.push(m = { i, born: 0, list: [0, 1].map((s) => { const p = at(s); return { x: p.x, z: p.z + .56 - .237 - .26, w: .17, h: .5, s }; }), fog: { x: f.x + .01, z: f.h * .87 - .16 } }); m.grow = down; }
+    const H = T.hit.filter((h) => h[0] <= u), k = H.length, last = H[k - 1] || [0, 0], d = u - last[0], rest = u >= T.still, down = ss((u - T.slide) / 1.05), hit = rest ? 1 : Math.exp(-d * (last[1] < .6 ? 7 : 16)) * last[1], side = k % 2, look = ss((u - T.slide - .35) / .8);
+    f.y = .13 - .05 * (rest ? .7 : hit); f.tilt = Math.sin(u * 5.3) * .05 * (1 - ss((u - T.still + .8) / .8)) + .075 * look; f.breath = .012 * Math.sin(u * (rest ? 4 : 9)); f.lean = 0; st.cold = ss((u - T.still + .9) / 1.6);
+    hands(f, 1, { off: [0, 1].map((s) => (rest || side === s ? 1 - hit : Math.min(1, d * 5) * (k < T.hit.length ? 1 : .3))), down });
+    { const b = ss((u - T.still + 1) / 1) * (.94 + .06 * Math.sin(u * 4)); st.glass = b > .02 ? [{ n: "fog", x: f.x + .01, z: f.h * .87 - .06 - .1 * b, w: .24 * b, h: .2 * b, k: 1, a: .75 }] : []; }          // 입김은 번지며 커짐
+    /* 유리에 남는 것: 처음 손이 닿아 있던 자리에 찍히고 손을 따라 아래로 끌림. 한 판 내내 쌓임 */
+    if (down > 0 && f.marked !== i) { f.marked = i; prints(f); }
   }
-  /** 달려오는 동안 두 손이 아래에서 올라옴. r 0~1 */
-  function reach(f, r) { const z = f.h * .74, e = r * r * (3 - 2 * r); f.noArm = r > .35; st.glass = [0, 1].map((s) => ({ n: "arm:" + f.rig, x: f.x + (s ? .125 : -.125), z: z - .46 + (s ? .05 : 0) - .9 * (1 - e) * (s ? 1.1 : 1), w: .17, h: .56, k: .72, a: 1 })); }
+  const PALM = { w: .15, h: .2125 }, SLIDE = .06;                       // 손바닥 그림의 크기(m, 자국과 같은 크기) · 끝에 미끄러져 내려가는 길이(키에 대한 비율)
+  /**
+   * 서 있는 사람이 두 팔을 올려 유리에 손을 댐. 창 앞의 어느 장면에서나 부르면 됨(그만둘 때는 f.palms = null, f.noArm = false).
+   * r 0 팔을 내림 ~ 1 손바닥이 유리에 · o.off [왼, 오른] 0 닿음 ~ 1 뗌(두드릴 때) · o.down 0~1 유리를 미끄러져 내려간 정도. 손은 끝까지 팔에 이어져 있음
+   */
+  function hands(f, r, o = {}) {
+    if (r < .3) { f.palms = null; f.noArm = false; f.armF = Math.min(.5, r * 1.8); return; }          // 앞으로 들어 올리는 동안은 걷는 몸의 팔 그대로
+    const e = ss((r - .3) / .7), x = Math.min(f.h * .138, win().w * T.KX / 2 - .062); f.noArm = true; f.armF = 0;
+    f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off, k = 1 - .07 * off; return { x: (s ? x : -x), z, w: PALM.w * k, h: PALM.h * k, f: Math.min(.45, Math.max(0, f.y)) - .06 * off, k: 1.02 - .16 * off }; });
+  }
+  /** 지금 손이 닿은 자리에 자국을 남김(화면팀 6 의 EV.marks). 손바닥 그림과 같은 자리 · 같은 크기 */
+  function prints(f) {
+    if (!EV.marks || !f.palms) return; const W = win(), sd = f.x < 0 ? "L" : "R", top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3, put = (n, x, z, o) => EV.marks.add(n, Object.assign({ side: sd, x: (x / T.KX - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w, y: (top - z) / (top - low), who: "man" }, o));
+    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s })); put("breath", f.x * T.KX, f.h * .87 - .06, {});
+  }
+  /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
+  const reach = (f, r) => hands(f, r);
   /** 자국을 그릴 목록. 막 생겼을 때는 또렷하고 두 층쯤 지나면 옅게 남음. 문짝을 따라 움직임 */
   const marks = (t) => st.marks.flatMap((m) => { m.born = m.born || t; const e = t - m.born, a = .7, b = Math.max(0, Math.min(1, 1 - (e - 2) / 6)); return m.list.map((p) => ({ n: "smear", x: p.x, z: p.z + p.h * (1 - m.grow), w: p.w, h: p.h * m.grow, v: m.grow, k: 1, a })).concat({ n: "fog", x: m.fog.x, z: m.fog.z + .1 * (1 - b), w: .24 * b, h: .2 * b, k: 1, a: e > 2 && b > .02 ? .6 : 0 }); });
   let mist = null; const left = (t) => { mist = st.glass && st.glass[0] && { t, g: Object.assign({}, st.glass[0]) }; };          // 두고 온 주민의 입김은 유리에 남아 내려가는 동안 줄어듦
@@ -113,5 +125,5 @@ EV.fx = (function () {
   const draw = (n, z = 4) => { const [w, h] = SIZE[n]; return mk(w * z, h * z, (g) => ITEM[n].split("|").forEach((r, y) => [...r].forEach((c, x) => { if (PAL[c]) { g.fillStyle = PAL[c]; g.fillRect(x * z, y * z, z, z); } }))); };
   /** 결과 화면에서도 씀: EV.left.item("park") 는 그 주민이 남긴 물건의 캔버스 */
   EV.left = { item: (who, z) => draw(EV.EASY.memo[who][4], z) };
-  return { ITEM: SIZE, PLEAD, plead, left, reach, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
+  return { ITEM: SIZE, hands, prints, PLEAD, plead, left, reach, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
 })();

@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=2";
+  const V = "?v=3";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -227,6 +227,7 @@ EV.stage = (function () {
       const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     one(box[1], box[3], 1 - (f.clear || 0), 0);
+    if (f.palms && M && tex["hand:" + f.rig]) { use(pTex, quad); bind("hand:" + f.rig); gl.uniform1i(pTex.u.a0, 0); f.palms.forEach((p, s) => { const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), x = X + p.x, z = p.z - .012; gl.uniform4fv(pTex.u.r, rect(x - p.w / 2, z, x + p.w / 2, z + p.h, q)); gl.uniform4f(pTex.u.uv, s ? 0 : 1, 1, s ? 1 : 0, 0); gl.uniform4f(pTex.u.k, L[0] * p.k, L[1] * p.k, L[2] * p.k, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }          // 팔 끝에 이어진 손바닥. 엄지가 안쪽
   }
   const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
   /** 옆문. d = {s: 1 오른쪽 · -1 왼쪽, y: 문 가운데 깊이, h: 반 너비, a: 열린 각도(라디안)}. 우리 쪽 모서리가 경첩이고 방 안쪽으로 열림(손잡이는 먼 쪽) — 문짝이 복도로 나오지 않아 사람과 겹치지 않음 */
@@ -256,7 +257,7 @@ EV.stage = (function () {
     const f = p.own, V = p.rv, n = 26, a = [f.x + p.side * f.h * .125, f.y - .05, f.h * .43], b = [p.x, p.y + .04, p.h * (p.who === "dog" ? .63 : p.up != null ? .22 * (.38 + .62 * p.up) : .74 * (1 - .62 * (p.flat || 0)))], u = Math.max(dot / S * .75, .006); if (!tex.leash) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("leash", c); } use(pTex, quad); bind("leash"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0);
     for (let i = 0; i <= n; i++) { const e = i / n, y = Math.max(-1.6, a[1] + (b[1] - a[1]) * e), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), x = (a[0] + (b[0] - a[0]) * e) * KX; if (f.door && Math.abs(x) > WALL * KX) continue; const z = a[2] + (b[2] - a[2]) * e - .5 * e * (1 - e) * .5, L = lit(y), q = Math.sqrt(Math.min(1, L[0] * 1.2)) * V * (1 - (f.fade || 0)); gl.uniform4fv(pTex.u.r, rect(x - u / k, z - u * 1.2 / k, x + u / k, z + u * 1.2 / k, k)); gl.uniform4f(pTex.u.k, .34 * q, .1 * q, .085 * q, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
-  const both = (L) => L.some((f) => f.pet) ? L.flatMap((f) => (f.pet ? [f, pet(f)] : [f])).sort((a, b) => b.y - a.y) : L, body = (f) => { if (f.own) leash(f); fig(f); };
+  const both = (L) => L.some((f) => f.pet) ? L.flatMap((f) => (f.pet ? [f, pet(f)] : [f])).sort((a, b) => b.y - a.y) : L, body = (f) => { if (f.own && !f.own.palms) leash(f); fig(f); };
   function depth(list) {
     const ds = (st.doors || []).filter((d) => d.a > .002).sort((a, b) => b.y - a.y), F = list.filter((f) => !f.door || f.exit || f.peek).sort((a, b) => b.y - a.y);
     ds.forEach(spill); for (const d of ds) { plate(d, 0); F.filter((f) => f.peek && f.door === d).forEach(fig); plate(d, 1); }
