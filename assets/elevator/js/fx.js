@@ -60,14 +60,14 @@ EV.fx = (function () {
       sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
       const P = {}; if (o.kind === "pass") { const y = [8.5, 3.6, .25], x = [-.95, -.8, -.37], i = o.hop; for (let j = 1; j < o.n; j++) { P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: x[i], y: y[i], step: 0, glow: y[i] < 2 ? .13 : .03 }] }; } }
       else if (o.kind) { P[0] = { light: mul(ON, 1 - ss(u / .7)) }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
-      P[o.n] = { light: o.kind && o.kind !== "pass" ? mul(end, near) : end }; st.pass = P;
+      P[o.n] = { light: o.kind && o.kind !== "pass" ? mul(end, near) : end }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
     }
     if (o.kind === "press") {
       const a = ss((u - .8) / 1.1), c = ss((u - 1.9) / .35), k = .72 + .28 * ss((u - .8) / 1.2), gone = near > .25; if (gone && !o.g) o.g = clock;
       const left = o.g ? Math.max(0, 1 - (clock - o.g) / 2.6) : 0, w = .8 * k, h = .945 * k; if (o.g && !left) { st.glass = null; cur = st.move ? Object.assign(o, { kind: "" }) : null; return; }
       st.glass = [{ n: "face", x: .335, z: 1.5 - h * .55, w, h, k: .2 + .62 * c, a: gone ? 0 : a }, { n: "fog", x: .335, z: .92, w: .62, h: .46, k: 1, a: c * (gone ? left : 1) * .7 }, { n: gone ? "print" : "palm", x: .25, z: .42, w: .38, h: .52, k: gone ? 1 : .75, a: gone ? left : ss((u - 2.3) / .25) }];
     }
-    if (o.kind === "mirror") {
+    if (o.kind === "mirror" && o.maw) EV.maw.tick(o, u, near); else if (o.kind === "mirror") {
       const mid = o.d * .5, b = ss((u - .6) / .4) * (1 - near), n = b * ss((mid - u) / .25), x = b * ss((u - mid - .3) / .15), s = 1 + .16 * ss((u - mid) / .9), after = o.mon.who !== o.mon.rig ? o.mon.who : o.mon.rig + "!";
       const R = (N, X, s, a) => ({ n: "r:" + N, x: X, z: 1.3 - .62 * s + (s - 1) * .1, w: .4032 * s, h: .68 * s, k: .95, a });
       st.glass = [R(o.mon.rig, -.335, 1.75, n * .72), R(after, -.335, 1.75 * s, x * .85)]; if (o.pal) st.glass.unshift(R(o.pal, .335, 1.45, Math.max(n, x) * .6));

@@ -315,7 +315,7 @@ EV.stage = (function () {
       gl.disable(gl.SCISSOR_TEST); setHall(st.hall); st.light = L0; st.figs = F0; st.doors = D0; st.fog = g0; st.q = q; glowIn = .72 + .28 * Math.min(1, see);
     } else if (open || wide) storey(0, far, st.shoes, st.trail);
     const zt = wide ? TOP : DH, hw = DW * KX / 2, px = dot / S, o = Math.round(st.door * hw / px) * px, c = st.cab * glowIn * (B ? .35 + .65 * B.dark : 1), d = wide ? "wdoor" : "door";
-    if (st.glass && st.door < .996) for (const g of st.glass) if (g.a > .004) { const o2 = g.x < 0 ? -o : o, X = g.x * KX + o2, F = Math.min(1, KX * .72), w = g.w * F, z = 1.4 + (g.z - 1.4) * F; pic(g.n, X - w / 2, z, X + w / 2, z + g.h * F, 0, 1, g.k || 1, g.a); }
+    if (st.glass && st.door < .996) for (const g of st.glass) if (g.a > .004) { const o2 = g.x < 0 ? -o : o, F = Math.min(1, KX * .72), X = g.x * KX + o2 + (g.off || 0) * F, w = g.w * F, z = 1.4 + (g.z - 1.4) * F; const xa = X - w / 2, xb = X + w / 2, ca = g.one && g.x > 0 ? Math.max(xa, 0) : xa, cb = g.one && g.x < 0 ? Math.min(xb, 0) : xb; pic(g.n, ca, z, cb, z + g.h * F, (ca - xa) / w, (cb - xa) / w, g.k || 1, g.a); }
     if (st.door < .996) {
       gl.enable(gl.SCISSOR_TEST); const x0 = Math.round((CX - hw * S) / W * cv.width) * SS; gl.scissor(x0, 0, dw * SS, cv.height * SS);          // 문은 문틀 안쪽 주머니로 들어감
       if (o > 0) {                                                       // 문 두께(복도 빛을 받는 옆면)와 그 뒤 그늘
