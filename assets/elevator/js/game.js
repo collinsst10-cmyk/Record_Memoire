@@ -389,7 +389,7 @@
     $("[data-rules]").onclick = () => { const p = paused; sheet(rulesHtml(`<button class="bt" data-ok>닫기</button>`)).then(() => { paused = p; }); };
     if (!t) { doorTo = 1; openT = 0; A.still(); A.loop("buzz", 0, .1); }                // 1층 로비 소리는 문이 열리는 만큼 들어옴
     const me = g; if (t) EV.music.end("stop"); else if (sc === "good") EV.music.end(n === ids.length ? "home" : "arrive");
-    if (sc === "good" && n) EV.end.leave($("#scene"), g.aboard.slice(), (y, x) => A.step(y + 1, { x, shoe: "shoe", vol: .5 }), () => memorial().then(shown));
+    if (sc === "good" && n) EV.end.leave($("#scene"), g.aboard.slice(), (y, x) => A.step(y + 1, { x, shoe: "shoe", vol: .5 }), () => memorial().then(shown), n === ids.length);
     else { if (m) memorial().then(() => { shown(); if (g === me && !t) EV.music.end("left"); }); EV.end.draw($("#scene"), sc, g.aboard.slice(), g.left.slice(), g.mon); if (t) { const c = $("#led"), d = EV.cab.digits(st.num, 2); c.width = d.width; c.height = d.height; c.getContext("2d").drawImage(d, 0, 0); c.style.width = `calc(var(--dot) * ${d.width})`; } }
   }
   const shown = () => { const e = $("#over .end"); e && e.classList.remove("is-wait"); };
@@ -525,7 +525,7 @@
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
   const gate = () => { if (localStorage.getItem("ev.adult") === "1") return; const m = $("#modal"); m.innerHTML = `<div class="paper paper--gate"><h2>19세 이상만<br>할 수 있습니다</h2><p>피와 잔혹한 장면, 갑자기 놀라는 장면과 큰 소리가 있습니다.</p><div class="paper__b"><button class="bt" data-ok>19세 이상입니다</button><button class="bt bt--t" data-out>나가기</button></div></div>`; m.hidden = false;
     m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__o a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
-  snd(); sf(); cm(); br(); EV.cab.logo($("#logo"));
+  snd(); sf(); cm(); br(); EV.cab.logo($("#logo")); EV.end.front($("#front"), EV.EASY.from, () => document.body.dataset.mode === "home", () => calm);
   S.init($("#cv"), [...Object.keys(EV.EASY.people), "park-x", "granny-b", "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
     .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });

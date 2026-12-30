@@ -47,3 +47,5 @@ localhost 에서 `EV.debug.floor(번호)` 로 그 층부터 시작.
 - 복도 그림은 `h번호t-0~5`(세로) · `h번호w-0~5`(가로, 1 · 8번만). 옆문 자리 · 쓸 수 없는 쪽(`no`) · 안개(`mist`) · 짐(`box`)은 `stage.js` 의 `HALLS`. 그래픽 메모리에는 지금 층과 다음 층만 올림(`hang`)
 - `js/blood.js` 피: 문짝 자국 · 튀는 순간 · 빈 층의 끌린 자국. 순서는 `game.js` 의 `gore`
 - `memorial` 결과 앞에 두고 온 사람(문구 `EASY.memo`) · `gate` 19세 안내(`ev.adult`) · `calm` 깜박임 줄이기 · `bright` 밝기
+- 세로 첫 화면과 1층 로비 그림은 `img/screen/`(front · dawn · morning · fog, 로비 셋은 같은 구도), 그리는 곳은 `js/end.js`. 가로는 코드로 그린 로비를 씀.
+- 목줄 끝의 손과 천장의 이웃은 `js/beast.js`, 함께 걷는 강아지 · 손은 인물의 `pet`.
