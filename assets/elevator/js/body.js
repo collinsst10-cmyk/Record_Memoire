@@ -32,6 +32,7 @@ EV.body = (function () {
         const rows = [S.r.hem - .01]; for (let z = Math.ceil(S.r.hem / .035) * .035; z < o.nk - .01; z += .035) rows.push(z); rows.push(o.nk);
         const strip = (a, b, head) => { for (const [x0, x1, sd] of [[xl, 0, 1], [0, xr, -1]]) quad(v(b, x0, head, sd), v(b, x1, head, sd), v(a, x0, head, sd), v(a, x1, head, sd)); };
         for (let i = 0; i < rows.length - 1; i++) strip(rows[i], rows[i + 1], false); const jw = S.r.jaw; if (jw && (o.tl || o.neck)) { const a = jw.w * h; quad(v(o.nk + 1e-4, -a, true, 1), v(o.nk + 1e-4, a, true, -1), v(jw.z, -a, true, 1), v(jw.z, a, true, -1)); }          // 턱이 목 선보다 아래까지 오는 얼굴은 턱도 고개를 따라감
+        if (o.neck > 0) for (const [x0, x1, sd] of [[xl, 0, 1], [0, xr, -1]]) quad(v(o.nk + 1e-4, x0, true, sd), v(o.nk + 1e-4, x1, true, sd), v(o.nk, x0, false, sd), v(o.nk, x1, false, sd));          // 늘어난 목(변신)
         strip(o.nk + 1e-4, 1, true);
       },
     }, L = f.lean || 0;
