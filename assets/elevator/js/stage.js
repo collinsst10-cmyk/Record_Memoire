@@ -12,9 +12,9 @@ EV.stage = (function () {
   const V = "?v=2";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
-    h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
-    h04: { t: ["h04t-", .646, 1.155, 3.08, .47, 2.12], wet: .5, mist: 1 }, h05: { t: ["h05t-", .637, 1.2, 2.75, .52, 2.05], wet: .3 }, h06: { t: ["h06t-", .64, 1.15, 2.6, .54, 1.97], wet: .3 }, h07: { t: ["h07t-", .633, 1.36, 4.8, .6], wet: .35, no: "LR" },
-    h08: { t: ["h08t-", .648, 1.3, 4.41, .58, 2.14], w: ["h08w-", 1.37, .79, 4.3, .44, 2.17], wet: .3, no: "L" }, h19: { t: ["h19t-", .637, 1.36, 4.45, .64, 2.14], wet: .2 },
+    h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
+    h04: { t: ["h04t-", .646, 1.155, 3.08, .47, 2.12], w: ["h04w-", 1.37, .79, 4.33, .39, 2.18], wet: .5, mist: 1 }, h05: { t: ["h05t-", .637, 1.2, 2.75, .52, 2.05], w: ["h05w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h06: { t: ["h06t-", .64, 1.15, 2.6, .54, 1.97], w: ["h06w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3 }, h07: { t: ["h07t-", .633, 1.36, 4.8, .6], w: ["h07w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .35, no: "LR" },
+    h08: { t: ["h08t-", .648, 1.3, 4.41, .58, 2.14], w: ["h08w-", 1.37, .79, 4.3, .44, 2.17], wet: .3, no: "L" }, h19: { t: ["h19t-", .637, 1.36, 4.45, .64, 2.14], w: ["h19w-", 1.37, .79, 4.33, .39, 2.18], wet: .2 },
   };      // no 옆문을 쓸 수 없는 쪽 · mist 먼 곳의 안개 · box 옆문 앞을 가리는 짐 [왼, 위, 오른, 아래, 깊이 m]. w 가 없으면 컴퓨터에서는 h01 을 씀
   let WALL = 1.2, art4 = [1, .42, .42, 0], tallNow = false, HN = "h01t-", SIDE = { y: 4.85, h: .68 };
   /** 그림을 늘이지 않고 문 너비만큼 가운데를 잘라 씀(그림이 모자랄 때만 늘임) */
@@ -125,6 +125,7 @@ EV.stage = (function () {
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { imgs.push([n, i]); up(n, i); };
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:ceil", "img/who/ceil.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   async function init(canvas, who, onStep) {
@@ -193,7 +194,7 @@ EV.stage = (function () {
     const r = EV.RIG[f.rig || f.who], y = Math.max(-1.62, f.y), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), h = f.h, w = h * r.w;
     if (!tex["w:" + f.who]) return;
     const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * [.006, .008, .01][i] + hazy(f.y) * [.02, .032, .029][i]);
-    const X = f.x * KX, box = f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, 0, X + w / 2, h];
+    const X = f.x * KX, top = EH + (2.56 - EH) * kyOf(), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, 0, X + w / 2, h];
     const M = !f.ceil && EV.body.has(f.who) && EV.body.mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
     const one = (z0, z1, a, cut) => {
@@ -233,10 +234,21 @@ EV.stage = (function () {
     use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [x0 - .02, q0[1] - .03, x1 + .02, q1[1] + .02]); gl.uniform4f(pBlob.u.k, .62, .46, .17, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** 문은 벽 너머에만 있으므로 늘 먼저 그림: 바닥 빛 → 방 → 문짝 뒤에 있는 사람(문틈) → 문짝. 그다음 복도의 사람을 먼 것부터. 문틀 안에 있는 몸은 셰이더가 벽에서 잘라 냄 */
+  /** 목줄 끝에 있는 것(강아지 · 손). 주민보다 조금 앞에서 감 */
+  function pet(f) {
+    const dog = f.pet === "dog", s = f.x > 0 ? -1 : 1, ph = (f.ph || 0) * (dog ? 1.7 : 2.6), hurry = dog ? 0 : .16 * Math.sin((f.ph || 0) * 2.1), stop = f.done === "out" || (st.closing && f.y > 0), run = f.amp == null ? 1 : Math.min(1, f.amp);
+    return { who: f.pet, rig: f.pet, h: dog ? .56 : .44, x: f.x + s * (.3 + (dog ? .03 : .06) * Math.sin(ph * 1.3)), y: Math.max(stop ? .1 : -.95, f.y - .6 - hurry), ph: ph * Math.PI * 2, step: f.hold ? 0 : run * (dog ? 1.1 : 2), rv: reveal(f), clear: f.clear, fade: f.fade, lean: dog ? 0 : .06 * Math.sin(ph * 3) * run, own: f, side: s };
+  }
+  /** 목줄: 주민의 손에서 목걸이(손목 띠)까지 처지는 줄 */
+  function leash(p) {
+    const f = p.own, V = p.rv, n = 26, a = [f.x + p.side * f.h * .125, f.y - .05, f.h * .43], b = [p.x, p.y + .04, p.h * (p.who === "dog" ? .63 : .74)], u = Math.max(dot / S, .011); if (!tex.leash) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("leash", c); } use(pTex, quad); bind("leash"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0);
+    for (let i = 0; i <= n; i++) { const e = i / n, y = Math.max(-1.6, a[1] + (b[1] - a[1]) * e), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), x = (a[0] + (b[0] - a[0]) * e) * KX, z = a[2] + (b[2] - a[2]) * e - .5 * e * (1 - e) * .5, L = lit(y), q = Math.sqrt(Math.min(1, L[0] * 1.2)) * V * (1 - (f.fade || 0)); gl.uniform4fv(pTex.u.r, rect(x - u / k, z - u * 1.2 / k, x + u / k, z + u * 1.2 / k, k)); gl.uniform4f(pTex.u.k, .5 * q, .16 * q, .13 * q, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
+  const both = (L) => L.some((f) => f.pet) ? L.flatMap((f) => (f.pet ? [f, pet(f)] : [f])).sort((a, b) => b.y - a.y) : L, body = (f) => { fig(f); if (f.own) leash(f); };
   function depth(list) {
     const ds = (st.doors || []).filter((d) => d.a > .002).sort((a, b) => b.y - a.y), F = list.filter((f) => !f.door || f.exit || f.peek).sort((a, b) => b.y - a.y);
     ds.forEach(spill); for (const d of ds) { plate(d, 0); F.filter((f) => f.peek && f.door === d).forEach(fig); plate(d, 1); }
-    const R = F.filter((f) => !f.peek); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(fig); boxes(); R.filter((f) => f.y < BOX[4]).forEach(fig); } else R.forEach(fig);          // 문 앞에 놓인 상자는 문보다 앞
+    const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
   }
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -339,7 +351,7 @@ EV.stage = (function () {
     if (st.fx && m) { const G = TOP + EV.door.GAP, f = ((st.q % 1) + 1) % 1, z = (f < .5 ? f : f - 1) * G, v = st.fx.v(t - m.t, m) * .55; for (const g of [z, z + G, z - G]) { pic("beam", -CX / S, g + TOP * .3, -hw, g + TOP * .8, 0, 1, 1, v); pic("beam", hw, g + TOP * .3, (W - CX) / S, g + TOP * .8, 0, 1, 1, v); } }          // 층을 지날 때 틀과 버튼 판을 훑는 빛
     /* 두고 온 사람의 물건: 문턱 안쪽에 왼쪽부터 하나씩 쌓임. 문과 걸어오는 사람보다 앞 */
     { let x = Math.round(-hw / px) + 9; for (const it of st.items) { const [w, h] = EV.fx.ITEM[it.n], e = t - it.t, a = Math.min(1, e / .3), up = e < .28 ? Math.round(5 * (1 - (e / .28) ** 2)) : 0; if (it.n === "torch") { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x + w - 6) * px, -5 * px, (x + w + 26) * px, 15 * px)); gl.uniform4f(pBlob.u.k, .95, .88, .62, .3 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x - 2) * px, -4 * px, (x + w + 2) * px, 1 * px)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .75 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); pic("it:" + it.n, x * px, up * px, (x + w) * px, (up + h) * px, 0, 1, c * .95, a); x += w + 5; } }
-    if (open) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((H - CY) / H * cv.height) * SS, cv.width * SS, cv.height * SS); st.figs.filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(fig); gl.disable(gl.SCISSOR_TEST); }     // 타는 사람이 아래 버튼판을 덮지 않게
+    if (open) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((H - CY) / H * cv.height) * SS, cv.width * SS, cv.height * SS); both(st.figs).filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(body); gl.disable(gl.SCISSOR_TEST); }     // 타는 사람이 아래 버튼판을 덮지 않게
     if (B) for (const [x, z, a, n] of B.dust) { if (z > zt) continue; const X = Math.round(x * hw / px) * px, Z = Math.round((zt - z) / px) * px; use(pTex, quad); bind("dust"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(X, Z, X + n * px, Z + n * px)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, c, c, c, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (st.spray) { const e = Math.min(1, (t - st.spray.t) / .16), n = "spray" + st.spray.k, a = W / H, s = .55 + .45 * (1 - (1 - e) * (1 - e)); if (!tex[n]) put(n, EV.blood.spray(cv.width, cv.height, st.spray.k)); pic(n, -hw * 1.35 * s, zt * (.5 - .56 * s), hw * 1.35 * s, zt * (.5 + .56 * s), 0, 1, Math.max(.45, c)); }
     st.light = LB;
@@ -347,6 +359,6 @@ EV.stage = (function () {
     gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform1f(pDot.u.g, st.gamma || 1); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
-  const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join("");
-  return { fetchHall, hang, doors, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
+  const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
+  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
 })();

@@ -6,7 +6,7 @@
 window.EV = window.EV || {};
 EV.maw = (function () {
   const T = EV.stage, st = T.st, C = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = C(x); return x * x * (3 - 2 * x); }, P = .328, im = {}, END = { 2: 6.3, 3: 3.5 }, WHEN = { 1: [1, 1.3, 3.3], 2: [1.9, 2.6, 4.6], 3: [.7, .8, 1.9] };          // 얼굴이 바뀜 · 입이 벌어지기 시작 · 암전(초)
-  const MY = { park: 84, granny: 80, guard: 90, hood: 78, doyun: 82, "granny-b": 66 };                 // 그림(키 640)에서 입 높이
+  const MY = { park: 84, granny: 80, guard: 90, hood: 78, doyun: 82, "granny-b": 66, walker: 78 };                 // 그림(키 640)에서 입 높이
   const cv = document.createElement("canvas"); cv.width = 260; cv.height = 360; const g = cv.getContext("2d");
   const img = (n) => im[n] || (im[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; }));
   const rnd = (r) => () => (r = r * 16807 % 2147483647) / 2147483647;
