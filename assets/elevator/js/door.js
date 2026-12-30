@@ -83,9 +83,11 @@ EV.door = (function () {
       if (y >= h - L) { const k = [.2, 1.25, .8, .72, .66, .6, .3][y - h + L] * (1 + (rnd() - .5) * .1); p(x, y, 1, 1, `rgb(${70 * k | 0} ${76 * k | 0} ${70 * k | 0})`); continue; }
       const q = noise(x / 26, y / 20) * .55 + noise(x / 9 + 7, y / 8) * .28 + noise(x / 3 + 3, y / 3) * .17, t = Math.min(1, (y - S) / 14), u = Math.min(1, (h - L - y) / 18), k = (.58 + q * .62) * (.42 + .58 * t) * (.7 + .3 * u) * (1 + (rnd() - .5) * .09); p(x, y, 1, 1, `rgb(${74 * k | 0} ${78 * k | 0} ${70 * k | 0})`);
     }
-    for (let x = 12; x < w; x += Math.round((w - 27) / 4)) screw(p, x, 3); const seam = S + Math.round((h - S - L) * .52); p(0, seam, w, 1, DK(.5)); p(0, seam + 1, w, 1, LT(.07));                          // 거푸집 이음매
-    const ok = (a, y) => a >= 0 && a < w && y > S && y < h - L; for (const [x, n, l] of [[.2, 9, 90], [.83, 12, 130], [.6, 5, 50]]) stain(p, rnd, w * x, S + 1, n, l, ok);
-    for (let i = 0; i < 46; i++) { const x = rnd() * w | 0, y = S + 8 + rnd() * (h - S - L - 14) | 0; p(x, y, 1, 1, DK(.6)); p(x, y + 1, 1, 1, LT(.12)); }
+    /* 승강로 벽 그림(img/screen/shaft.webp, 위아래로 이어짐). 못 읽었으면 위에서 찍은 콘크리트 */
+    if (EV.door.wall) { const g = c.getContext("2d"), im = EV.door.wall, H = Math.round(im.height * w / im.width); g.save(); g.scale(K, K); g.beginPath(); g.rect(0, S, w, h - S - L); g.clip(); g.imageSmoothingQuality = "high"; for (let y = S; y < h; y += H) g.drawImage(im, 0, y, w, H); for (const [a, b, t] of [[S, S + 16, 1], [h - L - 18, h - L, 0]]) { const G = g.createLinearGradient(0, a, 0, b); G.addColorStop(t ? 0 : 1, "rgb(0 0 0/.6)"); G.addColorStop(t ? 1 : 0, "rgb(0 0 0/0)"); g.fillStyle = G; g.fillRect(0, a, w, b - a); } g.restore(); }
+    for (let x = 12; x < w; x += Math.round((w - 27) / 4)) screw(p, x, 3); const seam = S + Math.round((h - S - L) * .52); if (!EV.door.wall) { p(0, seam, w, 1, DK(.5)); p(0, seam + 1, w, 1, LT(.07)); }                          // 거푸집 이음매
+    const ok = (a, y) => a >= 0 && a < w && y > S && y < h - L; if (!EV.door.wall) for (const [x, n, l] of [[.2, 9, 90], [.83, 12, 130], [.6, 5, 50]]) stain(p, rnd, w * x, S + 1, n, l, ok);
+    if (!EV.door.wall) for (let i = 0; i < 46; i++) { const x = rnd() * w | 0, y = S + 8 + rnd() * (h - S - L - 14) | 0; p(x, y, 1, 1, DK(.6)); p(x, y + 1, 1, 1, LT(.12)); }
     if (kind) for (const [x, y, s] of [[w * .7, h * .42, 1], [w * .8, h * .5, -1]]) for (const [a, b, l, m] of [[-4, 0, 9, 9], [-5, -10, 2, 10], [-2, -13, 2, 13], [1, -12, 2, 12], [4, -8, 2, 8], [6, 2, 4, 2]]) for (let j = 0; j < m + 26; j++) for (let i = 0; i < l; i++) { const d = j < m ? .62 : .4 * (1 - (j - m) / 26); if (b >= 0 || j < m) if (rnd() < d + .2) p(x + (a + i) * s, y + b + j, 1, 1, `rgb(46 24 18/${d})`); }
     return c;
   }

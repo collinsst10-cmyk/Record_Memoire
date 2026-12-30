@@ -1,4 +1,4 @@
-/* 캐릭터팀 3 의 걸음(프로젝트 폴더 elevator/motion/src/walk.js)에 cam.out 만 더함. 새 판이 오면 바꾸고 cam.out 다섯 줄을 다시 넣을 것 */
+/* 캐릭터팀 3 의 걸음(프로젝트 폴더 elevator/motion/src/walk.js)에 cam.out 과 noArm 만 더함. 새 판이 오면 바꾸고 다시 넣을 것 */
 /* 심야 승강기 — 그림 한 장을 팔다리로 나눠 걷고 뛰게 함 (2판: 무게 옮기기 · 골반과 어깨 · 늦게 따라오는 팔과 옷).
    관절을 원근으로 계산하므로 디딘 발이 바닥에 붙음.
    좌표 m: x 옆 · y 문에서 복도 쪽 깊이 · z 높이 · f 카메라 쪽(+). 크기 값은 키에 대한 비율. */
@@ -11,12 +11,15 @@ const WALK = (() => {
   function cut(img, r, H) {
     const s = H / img.height, w = Math.round(img.width * s), c = r.c * w, k = document.createElement("canvas"); k.width = w; k.height = H;
     const g = k.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, H);
-    const src = g.getImageData(0, 0, w, H).data, mk = (fn, from) => {
-      const o = new Uint8ClampedArray(from || src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4 + 3; o[i] = o[i] >= 110 && fn((x + .5 - c) / H, 1 - (y + .5) / H) ? 255 : 0; } return o; };
-    const B = r.bag, bag = (x, z) => B && x * B[0] > B[1] && z > B[2] && z <= J.tip - .002;            // 손에 든 물건(화면팀이 더함)
-    if (B) { const m = new Uint8ClampedArray(src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const X = (x + .5 - c) / H, z = 1 - (y + .5) / H; if (!bag(X, z)) continue; const q = Math.round(2 * c - x - 1), i = (y * w + x) * 4, j = (y * w + q) * 4; for (let n = 0; n < 4; n++) m[i + n] = q >= 0 && q < w ? src[j + n] : 0; } B.leg = m; }
-    const isArm = (x, z) => bag(x, z) || Math.abs(x) > r.arm + (z < .45 ? .014 : 0) && z > J.tip - .008 && z < J.sh, low = (x, z) => isArm(x, z) && z < J.elb + .02;
-    return { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => x * q >= 0 && z < J.hip + .01 && !(Math.abs(x) > r.arm - .014 && z > J.tip - .03), B && B.leg)), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && isArm(x, z))) };
+    const src = g.getImageData(0, 0, w, H).data, mk = fn => {
+      const o = new Uint8ClampedArray(src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4 + 3; o[i] = o[i] >= 110 && fn((x + .5 - c) / H, 1 - (y + .5) / H) ? 255 : 0; } return o; };
+    const both = r.bag && r.bag.side === 0, fix = x => r.fix && x * (r.fix.side || 1) > r.fix.x, bag = (x, z) => r.bag && (both ? Math.abs(x) : x * (r.bag.side || 1)) > r.bag.x && z > r.bag.z && z <= J.tip + .02, isArm = (x, z) => !fix(x) && Math.abs(x) > r.arm + (z < .45 ? .014 : 0) && z > J.tip - .008 && z < J.sh, low = (x, z) => isArm(x, z) && z < J.elb + .02;
+    const out = { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => x * q >= 0 && z < J.hip + .01 && !bag(x, z) && !(Math.abs(x) > r.arm - .014 && z > J.tip - .03))), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && (isArm(x, z) || bag(x, z)))) };
+    // 문짝 · 이불처럼 다리를 통째로 가린 것은 다리에서 빼고, 그 위는 바로 아래 줄로 이어 채움
+    if (r.hide) for (const L of out.leg) { const y0 = Math.min(H - 1, Math.ceil((1 - r.hem + .02) * H)); for (let y = 0; y < y0; y++) { const on = 1 - (y + .5) / H < J.hip + .01; for (let x = 0; x < w * 4; x++) L[y * w * 4 + x] = on ? L[y0 * w * 4 + x] : 0; } }
+    // 가방에 가려 비는 다리는 반대쪽 다리를 뒤집어 채움
+    if (r.bag && !both) { const a = r.bag.side === -1 ? 0 : 1, to = out.leg[a], fr = out.leg[1 - a]; for (let y = 0; y < H; y++) { const z = 1 - (y + .5) / H; if (z < r.bag.z - .01 || z > J.hip) continue; for (let x = 0; x < w; x++) { const m = Math.round(2 * c - x - 1), i = (y * w + x) * 4, k = (y * w + m) * 4; if ((x + .5 - c) * (a ? 1 : -1) > 0 && m >= 0 && m < w && !to[i + 3] && fr[k + 3]) for (let q = 0; q < 4; q++) to[i + q] = fr[k + q]; } } }
+    return out;
   }
   /* 발 하나의 자리(걷는 방향 기준): p 0~1, 0 = 발꿈치가 닿는 순간 */
   function foot(p, amp, run = 0, fast = 0) {
@@ -28,7 +31,7 @@ const WALK = (() => {
   const buf = document.createElement("canvas"), bg = buf.getContext("2d", { willReadFrequently: true });
   /* o: x y h ph(걸음) dir(+1 다가옴 -1 멀어짐) face(+1 앞모습 -1 뒷모습) amp 걷는 크기 run 뛰기 arms 팔 bob 출렁임 sway 좌우 tilt 고개 lean 기울기 neck 목 늘이기 head 머리가 몸을 따르는 정도 */
   function draw(g, S, o, cam) {
-    const h = o.h, amp = o.amp ?? 1, arms = o.arms ?? 1, run = o.run || 0, fast = o.fast || 0, face = o.face ?? 1, dir = o.dir ?? 1, ph = o.ph || 0, sc = h / 1.7;
+    const h = o.h, amp = o.amp ?? 1, arms = S.r.arm > 1 ? 0 : o.arms ?? 1, run = o.run || 0, fast = o.fast || 0, face = o.face ?? 1, dir = o.dir ?? 1, ph = o.ph || 0, sc = h / 1.7;
     const G = cam.out, W = G ? 0 : g.canvas.width, HH = G ? 0 : g.canvas.height; if (!G && (buf.width !== W || buf.height !== HH)) { buf.width = W; buf.height = HH; }   // G: 점을 직접 찍지 않고 조각 자리만 받아 감(js/body.js 가 WebGL 로 그림)
     const out = G ? null : bg.createImageData(W, HH), D = out && out.data;
     // 걸음마다 아주 조금씩 다르게(시계 같은 느낌을 없앰)
@@ -66,18 +69,18 @@ const WALK = (() => {
       const side = i ? 1 : -1, w = d => (i ? 1 : -1) * c(d) * dir, sg = w(.05), lag = w(.12), hl = w(.17), K = amp * arms * vary;   // 어깨 → 팔꿈치 → 손 차례로 늦음
       const aF = (o.armF || 0) * face * dir, a = aF + (mix(.4 + .16 * fast, .75, run) * sg + .05 * face) * K, fl = aF * 1.35 + (mix(.4 + .16 * fast, .75, run) * lag + .05 * face) * K + face * (mix(.14, 1.35, run) + .34 * cl(lag * face)) * K, hn = fl + (hl - lag) * .5 * K;
       const A = (J.sh - J.elb) * h, B = (J.elb - J.wri) * h, C = (J.wri - J.tip + .008) * h, sf = .055 * sg * K, sz = J.sh * h + drop + br + chR * side * .13 * h, ef = sf + Math.sin(a) * A, ez = sz - Math.cos(a) * A, wf = ef + Math.sin(fl) * B, wz = ez - Math.cos(fl) * B, inn = -side * .022 * cl(lag * face) * K, l = v => cl(1 + v * face * .6, .62, 1.12);
-      return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)], ...(S.r.bag && (S.r.bag[0] > 0) === !!i ? [[S.r.bag[2], wz - Math.cos(hn) * C - (J.tip - .008 - S.r.bag[2]) * h, wf + Math.sin(hn) * C * 1.15, CX_ + inn * 1.3, l(wf)]] : [])] };
+      return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)]].concat(S.r.bag && (S.r.bag.side === 0 || side === (S.r.bag.side || 1)) ? [[S.r.bag.z, wz - Math.cos(hn) * C - (J.tip - .008 - S.r.bag.z) * h, wf + Math.sin(hn) * C * .8, CX_ + inn * 1.3, l(wf)]] : []) };
     };
     const as = [armOf(0), armOf(1)].sort((a, b) => a.sg - b.sg); o.noArm || limb(S.arm[as[0].i], as[0].pts);
     // 몸통과 머리: 높이마다 옆 자리와 기울기가 다름. 화면 점에서 그림 점을 거꾸로 찾음
-    { const nk = S.r.neck || .86, k = cam.E / (cam.E + o.y - .02 * amp), q = k * cam.S, hf = o.head ?? 1, dx = DX * hf, dr = (drop + (o.crouch || 0) * sc) * mix(1, hf, .7) - (o.crouch || 0) * sc, top = P(.02 * amp, (1.04 + (o.neck || 0)) * h)[0], bot = P(.02 * amp, (S.r.hem - .03) * h + drop)[0], tl = o.tilt || 0, ct = Math.cos(tl), st = Math.sin(tl), pz = nk * h + dr;
+    { const nk = S.r.neck || .86, k = cam.E / (cam.E + o.y - .02 * amp), q = k * cam.S, hf = o.head ?? 1, dx = DX * hf, dr = (drop + (o.crouch || 0) * sc) * mix(1, hf, .7) - (o.crouch || 0) * sc, top = P(.02 * amp, (1.04 + (o.neck || 0)) * h)[0], bot = P(.02 * amp, (S.r.hem - .03) * h + drop)[0], tl = o.tilt || 0, ct = Math.cos(tl), st = Math.sin(tl), jw = S.r.jaw, pz = (jw ? jw.z : nk) * h + dr, isHead = (v, z) => z > nk || !!jw && z > jw.z && Math.abs(v) < jw.w * h;
       const at = z => z > nk ? [dx, hdR * hf, dr + br] : z > J.sh ? (t => [mix(CX_, dx, t), mix(chR, hdR * hf, t), mix(drop, dr, t) + br])(sm((z - J.sh) / (nk - J.sh))) : z > J.hip ? (t => [mix(HX, CX_, t), mix(hipR, chR, t), drop + br * t])(sm((z - J.hip) / (J.sh - J.hip))) : [mix(KX, HX, cl((z - S.r.hem) / (J.hip - S.r.hem + .001))), hipR, drop];
       if (G) G.torso(at, { nk, f: .02 * amp, tl, pz, dx, yaw, neck: o.neck || 0, lean: (o.lean || 0) * .7 }); else {
       const X0 = cam.CX + (o.x + (o.lean || 0) * .7) * q, hw = S.w / S.H * h * q * .62 + 6;
       for (let y = Math.max(0, Math.floor(top)); y < Math.min(HH, bot); y++) for (let x = Math.max(0, Math.floor(X0 - hw)); x < Math.min(W, X0 + hw); x++) {
         let mx = (x + .5 - X0) / q, mz = ((cam.CY - y - .5) / cam.S - cam.EH) / k + cam.EH, z, sx, hit = 0;
-        const test = (ax, az, head) => { z = (az - drop) / h; let v = ax; for (let i = 0; i < 2; i++) { const [ox, r, d] = at(z); v = ax - ox; z = (az - d - r * v) / h; } if (head ? z < nk : z > nk && (tl || o.neck)) return 0;
-          const w = 1 + (v < 0 ? 1 : -1) * yaw * sm((z - J.hip) / (J.sh - J.hip)) * (z > nk ? 0 : 1); sx = Math.floor(v / w / h * S.H + S.c); const sy = Math.floor((1 - z) * S.H); if (sx < 0 || sx >= S.w || sy < 0 || sy >= S.H) return 0; const j = (sy * S.w + sx) * 4; if (!S.body[j + 3]) return 0; px(x, y, S.body, j, 1 + (v < 0 ? 1 : -1) * yaw * 1.6 * (z > nk ? 0 : 1)); return 1; };
+        const test = (ax, az, head) => { z = (az - drop) / h; let v = ax; for (let i = 0; i < 2; i++) { const [ox, r, d] = at(z); v = ax - ox; z = (az - d - r * v) / h; } if (head ? !isHead(v, z) : (tl || o.neck) && isHead(v, z)) return 0;
+          const w = 1 + (v < 0 ? 1 : -1) * yaw * sm((z - J.hip) / (J.sh - J.hip)) * (z > nk ? 0 : 1); sx = Math.floor(v / w / h * S.H + S.c); const sy = Math.floor((1 - z) * S.H); if (sx < 0 || sx >= S.w || sy < 0 || sy >= S.H) return 0; const j = (sy * S.w + sx) * 4; if (!S.body[j + 3]) return 0; px(x, y, S.body, j, 1 + cl(-v / (.09 * h), -1, 1) * yaw * 1.6 * (z > nk ? 0 : 1)); return 1; };
         if (tl || o.neck) { const ax = mx - dx, az = mz - pz - (o.neck || 0); if (test(ax * ct + -az * st + dx, ax * st + az * ct + pz, 1)) continue; }
         test(mx, mz, 0);
       } } }

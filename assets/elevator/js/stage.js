@@ -125,7 +125,7 @@ EV.stage = (function () {
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { imgs.push([n, i]); up(n, i); };
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
-  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:ceil", "img/who/ceil.webp"]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   async function init(canvas, who, onStep) {
@@ -133,8 +133,8 @@ EV.stage = (function () {
     if (!gl) throw new Error("webgl");
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`])); let done = 0;
-    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
-    art = await load("img/closed.webp" + V);
+    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
+    art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); for (const p in got) { got[p].on = false; got[p].n = 0; } hang(true); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
     size(); addEventListener("resize", size);
@@ -196,7 +196,7 @@ EV.stage = (function () {
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {
     const M = EV.beast.M, up_ = f.over, go = f.amp || 0, out = f.done === "out"; if (out && !f.t0) f.t0 = st.t; const q = out ? Math.min(1, (st.t - f.t0) / .6) : 0;
-    up("w:" + f.who, EV.beast.draw(f.who, f.h, Math.max(.1, f.y), up_ ? { ph: (9.5 - f.y) / BEAST.CEIL, amp: go, t: st.t, swing: Math.sin(st.t * 9) * go * .5, look: q * .3 } : { ph: f.beat || 0, amp: Math.min(1, f.step || 0), t: st.t, tap: f.step ? 0 : 1, reach: f.reach || 0 }));
+    up("w:" + f.who, EV.beast.draw(f.who, f.h, Math.max(.1, f.y), up_ ? { ph: (9.5 - f.y) / BEAST.CEIL, amp: go, t: st.t, swing: Math.sin(st.t * 9) * go * .5, look: q * .3 } : { ph: f.beat || 0, amp: Math.min(1, f.step || 0), t: st.t, tap: f.step || f.flat ? 0 : 1, reach: f.reach || 0, flat: f.flat, up: f.up, wave: f.wave }));
     figure(f, { w: M.r(f.who), c: .5, neck: 1.2 }, f.h * M.hh, (up_ ? 1.02 * q : M.pad * f.h));
   }
   function figure(f, r, h, low) {
@@ -246,11 +246,14 @@ EV.stage = (function () {
   /** 목줄 끝에 있는 것(강아지 · 손). 주민보다 조금 앞에서 감 */
   function pet(f) {
     const dog = f.pet === "dog", s = f.x > 0 ? -1 : 1, ph = (f.ph || 0) * (dog ? 1.7 : 2.6), hurry = dog ? 0 : .16 * Math.sin((f.ph || 0) * 2.1), stop = f.done === "out" || (st.closing && f.y > 0), run = f.amp == null ? 1 : Math.min(1, f.amp);
-    return { who: f.pet, rig: f.pet, h: dog ? .56 : .44, x: f.x + s * (.3 + (dog ? .03 : .06) * Math.sin(ph * 1.3)), y: Math.max(stop ? .1 : -.95, f.y - .6 - hurry), ph: ph * Math.PI * 2, step: f.hold || (stop && f.done) ? 0 : run * (dog ? 1.1 : 1), rv: reveal(f), clear: f.clear, fade: f.fade, beat: (9.5 - f.y + hurry) / .36, reach: stop && f.y < 1.2 ? 1 : 0, own: f, side: s };
+    /* 손은 문 앞에서 먼저 달려와 납작 엎드렸다가 일어서 손바닥을 보임. 주민이 다 오면 도로 엎드려 앞장서 들어옴 */
+    const ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, near = !dog && !f.path && !f.sil; let y = f.y - .6 - hurry * (near ? Math.min(1, Math.max(0, f.y - 2)) : 1), flat = 0, up = null, wave = 0;
+    if (near && !f.done && !f.rush) { y -= .9 * ss((4 - f.y) / 1.7); if (f.y > .6 && y < .72) y = .72; if (f.y <= .6) y = .72 - (.6 - f.y) * 1.6; const e = Math.max(0, Math.min(1, (f.y - .35) / .25)); if (y <= .73 && f.y > .35) { if (f.palm == null) f.palm = st.t; const t = st.t - f.palm; flat = ss(t / .18) * Math.min(1, e * 2); if (t > .18) { up = (1 - Math.exp(-(t - .18) * 9) * Math.cos((t - .18) * 13)) * ss(e); wave = ss((t - .5) / .6); if (e < .25) up = null; } } }
+    return { flat, up, wave, who: f.pet, rig: f.pet, h: dog ? .56 : .44, x: f.x + s * (.3 + (dog ? .03 : .06) * Math.sin(ph * 1.3)), y: Math.max(stop ? .1 : -.95, y), ph: ph * Math.PI * 2, step: f.hold || (stop && f.done) || flat || up != null ? 0 : run * (dog ? 1.1 : 1), rv: reveal(f), clear: f.clear, fade: f.fade, beat: (9.5 - y) / .36, reach: stop && f.y < 1.2 ? 1 : 0, own: f, side: s };
   }
   /** 목줄: 주민의 손에서 목걸이(손목 띠)까지 처지는 줄 */
   function leash(p) {
-    const f = p.own, V = p.rv, n = 26, a = [f.x + p.side * f.h * .125, f.y - .05, f.h * .43], b = [p.x, p.y + .04, p.h * (p.who === "dog" ? .63 : .74)], u = Math.max(dot / S * .75, .006); if (!tex.leash) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("leash", c); } use(pTex, quad); bind("leash"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0);
+    const f = p.own, V = p.rv, n = 26, a = [f.x + p.side * f.h * .125, f.y - .05, f.h * .43], b = [p.x, p.y + .04, p.h * (p.who === "dog" ? .63 : p.up != null ? .22 * (.38 + .62 * p.up) : .74 * (1 - .62 * (p.flat || 0)))], u = Math.max(dot / S * .75, .006); if (!tex.leash) { const c = document.createElement("canvas"); c.width = c.height = 1; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); put("leash", c); } use(pTex, quad); bind("leash"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0);
     for (let i = 0; i <= n; i++) { const e = i / n, y = Math.max(-1.6, a[1] + (b[1] - a[1]) * e), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), x = (a[0] + (b[0] - a[0]) * e) * KX, z = a[2] + (b[2] - a[2]) * e - .5 * e * (1 - e) * .5, L = lit(y), q = Math.sqrt(Math.min(1, L[0] * 1.2)) * V * (1 - (f.fade || 0)); gl.uniform4fv(pTex.u.r, rect(x - u / k, z - u * 1.2 / k, x + u / k, z + u * 1.2 / k, k)); gl.uniform4f(pTex.u.k, .34 * q, .1 * q, .085 * q, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   const both = (L) => L.some((f) => f.pet) ? L.flatMap((f) => (f.pet ? [f, pet(f)] : [f])).sort((a, b) => b.y - a.y) : L, body = (f) => { if (f.own) leash(f); fig(f); };

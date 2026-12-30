@@ -5,15 +5,17 @@ const BEAST = (() => {
   const mip = (img, H) => { H = Math.max(16, Math.round(H / 2) * 2); let m = mips.get(img); if (!m) mips.set(img, m = {}); if (m[H]) return m[H];
     const c = document.createElement("canvas"), w = c.width = Math.round(img.width * H / 640), g = c.getContext("2d", { willReadFrequently: true }); c.height = H; g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, H); return m[H] = { w, H, d: g.getImageData(0, 0, w, H).data }; };
   /* 부위마다: hit(x,y) 이 그 부위인지, off(x,y) → [dx,dy]. 모두 640 높이 그림의 점 단위. 화면 점에서 그림 점을 거꾸로 찾음 */
-  function warp(out, img, X0, Y0, q, parts, pad = 60) {
+  function warp(out, img, X0, Y0, q, parts, pad = 60, sy = 1, gy = 0) {   // sy 로 gy(바닥) 기준 위아래로 눌림
     const W = out.width, HH = out.height, D = out.data, S = mip(img, 640 * q), r = S.H / 640, x0 = Math.max(0, Math.floor(X0 - pad * q)), x1 = Math.min(W, X0 + (img.width + pad) * q), y0 = Math.max(0, Math.floor(Y0 - pad * q)), y1 = Math.min(HH, Y0 + (640 + pad) * q);
-    for (const p of parts) { const B = p.box || [0, 0, img.width, 640], ax = Math.max(x0, Math.floor(X0 + (B[0] - pad) * q)), bx = Math.min(x1, X0 + (B[2] + pad) * q), ay = Math.max(y0, Math.floor(Y0 + (B[1] - pad) * q)), by = Math.min(y1, Y0 + (B[3] + pad) * q);
+    for (const p of parts) { const B = sy === 1 && p.box || [0, 0, img.width, 640], ax = Math.max(x0, Math.floor(X0 + (B[0] - pad) * q)), bx = Math.min(x1, X0 + (B[2] + pad) * q), ay = Math.max(y0, Math.floor(Y0 + (B[1] - pad) * q)), by = Math.min(y1, Y0 + (B[3] + pad) * q);
      for (let y = ay; y < by; y++) for (let x = ax; x < bx; x++) {
-      const u = (x + .5 - X0) / q, v = (y + .5 - Y0) / q; let a = u, b = v; for (let i = 0; i < 4; i++) { const o = p.off(a, b); a = u - o[0]; b = v - o[1]; }
+      const u = (x + .5 - X0) / q, v = gy ? gy - ((Y0 + gy * q) - y - .5) / q / sy : (y + .5 - Y0) / q; let a = u, b = v; for (let i = 0; i < 4; i++) { const o = p.off(a, b); a = u - o[0]; b = v - o[1]; }
       if (a < 0 || b < 0 || a >= img.width || b >= 640 || !p.hit(a, b)) continue; const j = (Math.min(S.H - 1, b * r | 0) * S.w + Math.min(S.w - 1, a * r | 0)) * 4; if (S.d[j + 3] < 110) continue;
       const i = (y * W + x) * 4, l = p.l || 1; D[i] = S.d[j] * l; D[i + 1] = S.d[j + 1] * l; D[i + 2] = S.d[j + 2] * l; D[i + 3] = 255; } } }
   /* 디딤 S 동안 붙어 있고 나머지는 들어 앞으로. f 앞뒤 m, up 드는 높이 0~1 */
   const step = (ph, S, L) => { const p = ((ph % 1) + 1) % 1; if (p < S) return { f: L * (.5 - p / S), up: 0 }; const q = (p - S) / (1 - S); return { f: L * (sm(q) - .5), up: Math.sin(Math.PI * q) }; };
+
+  const leash = (out, ax, ay, o, k, gy, cam) => { const L = o.lead, z0 = (gy - ay) / k / cam.S, D = out.data, W = out.width, H = out.height; for (let i = 0; i <= 240; i++) { const u = i / 240, wy = o.y + (L.y - o.y) * u, kk = cam.E / (cam.E + wy), xx = (ax - cam.CX) / k / cam.S * (1 - u) + L.x * u, z = Math.max(.01, z0 * (1 - u) + L.z * u - 1.2 * u * (1 - u) * (o.slack || 0)), px = Math.round(cam.CX + xx * kk * cam.S), py = Math.round(cam.CY - ((z - cam.EH) * kk + cam.EH) * cam.S), j = (py * W + px) * 4; if (px >= 0 && px < W && py >= 0 && py < H) { D[j] = 122; D[j + 1] = 46; D[j + 2] = 42; D[j + 3] = 255; } } };
 
   // ── 12 목줄 끝의 손 ── o: x y h(.42) ph amp t · tap 멈춰서 두드리기 0~1 · reach 손가락 하나를 들어 더듬기 0~1 · turn 도는 쪽 -1~1 · lead {x,y,z} slack
   const HS = .36, TIP = [560, 628, 636, 610, 562], OFF = [0, .5, .08, .55, .3];
@@ -27,8 +29,16 @@ const BEAST = (() => {
       return { box: [[0, 330, 135, 640], [110, 330, 250, 640], [240, 330, 358, 640], [348, 330, 445, 640], [380, 330, 515, 640]][i], f: s.f, hit: (x, y) => y >= 330 && fin(x, y) === i, off: (x, y) => { const u = sm((y - 330) / (TIP[i] - 60 - 330)); return [bx * (1 - u) + (y < 330 ? (330 - y) * rl : 0) + dx * u, by * (1 - u) + dy * u]; } }; });
     // 뒤에 있는 손가락부터, 손등은 마지막
     parts.sort((a, b) => a.f - b.f); parts.push({ box: [0, 0, 515, 340], hit: (x, y) => y < 334, off: (x, y) => [bx + (330 - y) * rl, by] });
-    if (o.lead) { const a = [X + (bx + 180 * rl) * q, Y0 + (150 + by) * q], L = o.lead, z0 = (gy - a[1]) / k / cam.S, D = out.data; for (let i = 0; i <= 240; i++) { const u = i / 240, wy = o.y + (L.y - o.y) * u, kk = cam.E / (cam.E + wy), xx = (a[0] - cam.CX) / k / cam.S * (1 - u) + L.x * u, z = Math.max(.01, z0 * (1 - u) + L.z * u - 1.2 * u * (1 - u) * (o.slack || 0)), px = Math.round(cam.CX + xx * kk * cam.S), py = Math.round(cam.CY - ((z - cam.EH) * kk + cam.EH) * cam.S), j = (py * W + px) * 4; if (px >= 0 && px < W && py >= 0 && py < H) { D[j] = 122; D[j + 1] = 46; D[j + 2] = 42; D[j + 3] = 255; } } }
-    warp(out, img, X0, Y0, q, parts); g.putImageData(out, 0, 0); return feet;
+    if (o.lead) leash(out, X + (bx + 180 * rl) * q, gy + (Y0 + (150 + by) * q - gy) * (1 - .62 * (o.flat || 0)), o, k, gy, cam);
+    warp(out, img, X0, Y0, q, parts, 60, 1 - .62 * (o.flat || 0), 628); g.putImageData(out, 0, 0); return feet;
+  }
+
+  // 일어서서 손바닥을 보임(hand-up 그림) ── o: x y h t · grow 0~1 납작에서 일어섬 · wave 손가락 꿈틀 · lead slack
+  function palm(g, img, o, cam) {
+    const h = (o.h || .42) * 1.12, k = cam.E / (cam.E + o.y), q = h / 640 * k * cam.S, W = g.canvas.width, H = g.canvas.height, out = g.createImageData(W, H), t = o.t || 0, wv = o.wave ?? 1, X = cam.CX + o.x * k * cam.S, gy = cam.CY - (cam.EH - cam.EH * k) * cam.S, sy = .38 + .62 * (o.grow ?? 1);
+    if (o.lead) leash(out, X + 60 * q, gy - 90 * q * sy, o, k, gy, cam);
+    warp(out, img, X - 225 * q, gy - 632 * q, q, [{ hit: () => true, off: (x, y) => { const i = x < 90 ? 0 : x < 190 ? 1 : x < 278 ? 2 : x < 345 ? 3 : 4, u = sm(((i === 0 ? 270 : i === 4 ? 235 : 175) - y) / 130), lean = Math.sin(t * 1.3) * .05; return [(560 - y) * lean + u * Math.sin(t * 2.1 + i * 1.3) * 6 * wv, u * (14 + 20 * Math.sin(t * 2.6 - i * .9)) * wv]; } }], 60, sy, 632);
+    g.putImageData(out, 0, 0); return [];
   }
 
   // ── 13 천장의 이웃 ── o: x y h(.9) ph amp t · swing 멈출 때 머리가 밀리는 정도 · look 고개 기울기
@@ -42,18 +52,18 @@ const BEAST = (() => {
     const body = { box: [140, 130, 630, 640], hit: (x, y) => { const a = Math.abs(x - C0); return !arm(a, y) && !leg(a, y); }, off: (x, y) => { const u = cl((y - 395) / 240), n = Math.max(0, y - 420); return [bx + sw * u * u + n * Math.sin(lk), by + (sw ? Math.abs(sw) * -.15 * u : 0) - (x - C0) * Math.sin(lk) * sm((y - 420) / 60) * .9]; } };
     warp(out, img, X0, Y0, q, [lim(-1, 1), lim(1, 1), body, lim(-1, 0), lim(1, 0)]); g.putImageData(out, 0, 0); return [];
   }
-  return { hand, ceil, HAND: HS, CEIL: CS };
+  return { hand, palm, ceil, HAND: HS, CEIL: CS };
 })();
 
 /* 화면팀: 그림 한 장 크기의 작은 판에 그려 stage.js 의 fig() 에 넘김. 빛 · 원근 · 바닥 비침은 다른 사람과 같게 stage 가 함 */
 window.EV = window.EV || {};
 EV.beast = (() => {
-  const Q = .42, P = 22, cs = {}, im = {}, SIZE = { hand: [515, 262], ceil: [770, 384] };
+  const Q = .42, P = 22, cs = {}, im = {}, SIZE = { hand: [515, 262], "hand-up": [515, 262], ceil: [770, 384] };
   const cv = (n) => cs[n] || (cs[n] = Object.assign(document.createElement("canvas"), { width: Math.ceil(SIZE[n][0] * Q) + P * 2, height: Math.ceil(640 * Q) + P * 2 }));
-  /** n hand | ceil · y 문에서 거리 · o {ph, amp, t, tap, reach, swing, look}. 돌려주는 것: 판, 키에 대한 판 높이 · 아래 여백 */
+  /** n hand | ceil · y 문에서 거리 · o {ph, amp, t, tap, reach, swing, look}. up 이 0~1 이면 일어서서 손바닥을 보임(hand-up 그림). 돌려주는 것: 판, 키에 대한 판 높이 · 아래 여백 */
   function draw(n, h, y, o) {
     const c = cv(n), k = 1.9 / (1.9 + y), S = Q * 640 / h / k, EH = 1.5, cam = { E: 1.9, EH, S, CX: P + SIZE[n][1] * Q, CY: n === "ceil" ? P + ((2.5 - EH) * k + EH) * S : P + 628 * Q + (EH - EH * k) * S };
-    BEAST[n](c.getContext("2d", { willReadFrequently: true }), im[n], Object.assign({ x: 0, y, h }, o), cam); return c;
+    const g = c.getContext("2d", { willReadFrequently: true }); if (o.up != null && im["hand-up"]) BEAST.palm(g, im["hand-up"], { x: 0, y, h: h * .86, t: o.t, grow: o.up, wave: o.wave }, cam); else BEAST[n](g, im[n], Object.assign({ x: 0, y, h }, o), cam); return c;
   }
   const M = { hh: 1 + 2 * P / Q / 640, pad: P / Q / 640, r: (n) => cv(n).width / cv(n).height };
   return { set: (n, i) => { im[n] = i; }, has: (n) => !!im[n], draw, M };
