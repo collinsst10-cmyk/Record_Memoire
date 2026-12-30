@@ -42,8 +42,8 @@ EV.fx = (function () {
     for (const n of names) T.put("r:" + n, half(im[n], false, EV.RIG[n] || EV.RIG.park)); for (const n of Object.keys(EV.EASY.people)) T.put("r:" + n + "!", half(im[n], true, EV.RIG[n]));
   }
 
-  /** 내려가기 시작. o: {t, d, n, from, kind, dim, shoes, mon:{who, rig}, pal} */
-  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, shoes: o.shoes, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.move.gap = o.kind && o.kind !== "pass" ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
+  /** 내려가기 시작. o: {t, d, n, from, kind, dim, mon:{who, rig}, pal} */
+  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.move.gap = o.kind && o.kind !== "pass" ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */
