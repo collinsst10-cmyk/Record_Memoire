@@ -89,8 +89,8 @@ EV.fx = (function () {
   }
   /** 문을 벌리는 두 팔: 아래팔이 문 가장자리(가운데에서 o m)의 손가락까지 이어짐. 손가락은 js/finger.js 가 문 위에 그림 */
   function pry(f, o) {
-    if (!EV.EASY.people[f.rig] || f.kind === "back") { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)); f.armF = 0; f.noArm = true;
-    f.palms = [-1, 1].map((s) => ({ x: s * (o + .03) / k - f.x * T.KX, z: 1.5 + ((s < 0 ? 1.24 : 1.12) - 1.5) / k, w: 0, h: 0, f: 0, k: 1 }));
+    if (f.over) return; const k = 1.9 / (1.9 + f.y - (f.loom || 0)), H = EV.finger.at(); if (H[0] == null && H[1] == null) { f.palms = null; f.noArm = false; f.armF = 0; return; } f.armF = 0; f.noArm = H[0] == null ? 2 : H[1] == null ? 1 : true;          // 아직 안 나온 손의 팔은 그대로 둠
+    f.palms = []; H.forEach((z, s) => { if (z != null) f.palms[s] = { x: (s ? 1 : -1) * (o + .03) / k - f.x * T.KX, z: 1.5 + (z - 1.5) / k, w: 0, h: 0, f: 0, k: 1 }; });
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
   const reach = (f, r) => hands(f, r);
