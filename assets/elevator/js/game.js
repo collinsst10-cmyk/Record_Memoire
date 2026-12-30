@@ -93,7 +93,7 @@
    * 누르기 전에는 시민과 괴물이 똑같이 움직임. CLOSE 를 누른 뒤에만 괴물이 달려듦 → 정답이 새지 않음 */
   const TN = EV.EASY.tense; let tense = localStorage.getItem("ev.feel") !== "0";
   /** 문이 닫히는 것을 보고 달려듦. 가까이 온 뒤에 눌렀으면 손이 문을 잡음 */
-  function charge(m) { m.rush = { t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = m.y <= TN.grab; m.path = m.exit = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; }
+  function charge(m) { m.rush = { t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.over && m.y <= TN.grab; m.path = m.exit = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; }
   function lunge(f, dt) {
     const r = f.rush, walk = f.step !== 0; r.t += dt; if (r.hit) return; if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
     const v = Math.min(r.v, f.y > .14 ? 99 : 0); f.y = Math.max(.13, f.y - v * dt); f.x += (0 - f.x) * dt * 6; f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; f.armF = Math.min(1, r.t * 4); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
@@ -345,7 +345,7 @@
     if (first && !g.i) { await sheet(rulesHtml(`<button class="bt" data-ok>확인했어요</button>`)); if (g !== me) return; }
     localStorage.setItem("ev.easyRuns", (+localStorage.getItem("ev.easyRuns") || 0) + 1); pace(0);
     /* 등이 나갔다 켜지는 층: 옆문에서 나오거나 뛰어오지 않는 시민 하나 · 괴물 하나. 첫 층과 둘이 오는 층은 빼고, 첫 판은 10층과 8층 */
-    { const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":\\w+(:sil)?$").test(list[i][list[i].length - 1])))[0], a = one("M"), b = first ? 5 : one("H"); for (const i of [a, b]) if (i != null) list[i].cut = true; }
+    { const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":\\w+(:sil)?$").test(list[i][list[i].length - 1])))[0], a = one("M"), b = first ? 5 : one("H"); for (const i of [a, b]) if (list[i]) list[i].cut = true; }
     /* 창문 연출은 한 판에 한 번(pass 와 press 를 번갈아). 빈 층의 앞뒤와 첫 이동은 피함 */
     const E0 = (i) => (list[i] || []).includes("E:"), ok = (i) => i > 1 && !E0(i) && !E0(i - 1); let win = ok(3) && ok(6) && (soft || +localStorage.getItem("ev.easyRuns") % 2) ? "pass" : soft ? "" : "press", at = pick([3, 6, 8, 9].filter(ok)), hop = 0, was = false, hard = false;
     /* 갑자기 뜨는 것(jump.js): 첫 판에는 없고 열 판 중 여섯 판쯤 한 번. 그 판에는 다른 창문 연출이 없음. 뛰어오는 층의 앞뒤도 피함 */
