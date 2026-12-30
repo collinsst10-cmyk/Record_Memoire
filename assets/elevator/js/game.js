@@ -111,7 +111,7 @@
   /** 문이 닫히는 것을 보고 달려듦. 가까이 온 뒤에 눌렀으면 손이 문을 잡음 */
   function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.over && m.y <= (m.tail ? TAIL.grab : TN.grab); m.path = m.exit = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; }
   function lunge(f, dt) {
-    if (g.grip && g.grip.f === f) return; const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hit) return; if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
+    if (g.grip && g.grip.f === f) return; const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.drop) f.drop += (.35 - f.drop) * Math.min(1, dt * 6); if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hit) return; if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
     const v = Math.min(r.v, f.y > .14 ? 99 : 0); f.y = Math.max(.13, f.y - v * dt); f.x += ((f === g.rushed && (g.rushed.near || st.door > .16) ? 0 : r.x) - f.x) * dt * 6; f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; EV.fx.claw(f, Math.min(1, r.t * 4.5), clock); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
     if (f.rv != null) f.rv = Math.min(1, f.rv + dt * 4); const n = Math.floor(f.ph * 2); if (walk && n !== f.n) { f.n = n; A.step(f.y, { run: true, x: f.x, shoe: SHOE[f.rig] }); }
     if (f.y <= .14 && !g.grip) { f.run = f.amp = 0; if (st.door <= 0) { r.hit = true; if (!g.won) { EV.door.hit(clock, .9, { soft }); EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
@@ -262,7 +262,7 @@
     await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.go = .05; if (how !== "run") return; if (f.rig === "granny" && !soft) { f.path = EV.gait.hag({ from: f.y, stop: EV.EASY.stop, run: EV.EASY.run, hold: g.halt }); return; }
     if (soft) { f.far = 1.9; f.speed = 4.5 / EV.EASY.near / g.near; } else { f.path = WALK.path({ mode: "run", from: f.y, stop: EV.EASY.stop, to: 0, time: EV.EASY.run, hold: g.halt, speed: 1.9 }); }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
   }
-  const DARK = (x) => /:(sil|run)$|^M:big/.test(x), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const DARK = (x) => /:(sil|run)$|^M:big(?!.*:pop)/.test(x), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /* 옆문(화면팀 4 의 시간표). 시민과 괴물이 같은 문 · 같은 시간으로 나옴. 문은 st.doors, 각도는 d.f(지난 초) */
   const rattle = (t) => t < 0 || t > .7 ? 0 : .05 * Math.max(0, Math.sin(t * Math.PI / .22)) * (t < .22 || t > .44 ? 1 : 0);
   const swing = (t, sec, to) => { const q = Math.max(0, Math.min(1, t / sec)); return to * (q < .3 ? .16 * ss(q / .3) : .16 + .84 * ss((q - .3) / .7)); };
@@ -270,17 +270,34 @@
   /** 손잡이가 덜컹 → 1.2초 뒤 문이 열림 → 나와서 이쪽으로 돌아섬 → 걸어옴 */
   /** 문 바로 옆에 숨어 있다가 얼굴부터 튀어나옴(기획팀 3, 콜린스 「대놓고 귀신 괴물은 갑자기 튀어나와야함」). 층 목록에 M:이름:pop
    *  빈 복도로 wait 초 → 문틀에 손끝이 걸림(clue 초) → out 초 만에 문 한가운데로 → hold 초 노려봄 → go 초에 문턱을 넘음. out 부터 go 까지가 누를 수 있는 시간. 값은 data.js 의 tense.pop */
-  async function popStart(f) {
-    const me = g, P = TN.pop, s = pick([-1, 1]), out = soft ? .5 : P.out, go = P.go * (soft ? 1.35 : 1), y0 = .8; f.pop = true; f.hold = true; f.y = y0; f.x = s * 1.5; f.tx = 0; f.amp = 0; f.born = null; if (f.kind === "grin") { f.who = f.rig = "grin-wide"; f.style = { arms: .35 }; }
-    await shutIn(rnd(...P.wait)); if (g !== me || g.over || g.shut) return;
-    const c0 = clock, clue = soft ? 2 : P.clue; A.neck && A.neck(1.4, s); await until(() => { EV.finger.peep(Math.min(1, (clock - c0) / .35), s); return clock - c0 >= clue || g !== me || g.over || g.shut; }); EV.finger.peep(0); if (g !== me || g.over || g.shut) return;
-    soft ? A.slam(0, .1, f.kind) : A.jump("face"); jolt(1); if (!soft && navigator.vibrate) navigator.vibrate([70, 30, 110]);
+  async function popStart(f, how = "pop") {
+    const me = g, P = TN.pop, y0 = .8, tall = f.h > 1.95; if (how === "popceil" && !f.over) how = "pop"; if (how === "popside" && (S.flat(st.hall) || !S.doors(st.hall))) how = "pop";
+    f.pop = true; f.hold = true; f.sil = false; f.rv = 1; f.tx = 0; f.amp = 0; f.born = null; f.y = y0; f.x = 9; f.drop = how === "popceil" ? -1.2 : 0; if (f.kind === "grin") { f.who = f.rig = "grin-wide"; f.style = { arms: .35 }; }
+    await shutIn(rnd(...P.wait)); const gone = () => g !== me || g.over || g.shut; if (gone()) return;
+    const c = popClue(how), s = c.s, side = c.d; f.x = how === "popceil" ? 0 : s * (tall ? 2.8 : 1.6); await until(() => { c.tick(clock - c.t0); return clock - c.t0 >= c.sec || gone(); }); if (gone()) return c.end();
+    if (side) { f.door = side; await wait(.05); }
+    c.end(); soft ? A.slam(0, .1, f.kind) : A.jump("face"); if (side) A.side("open", side.y, side.s); jolt(1);
+    const out = (soft ? .5 : P.out) * (side ? 2.4 : 1), go = P.go * (soft ? 1.35 : 1), near = soft ? .3 : tall ? .35 : 1.8;
     f.hold = false; f.go = 1; f.pt = 0; f.path = (t) => {
-      const e = 1 - (1 - Math.min(1, t / out)) ** 3, q = Math.max(0, t - out - P.hold) / go, w = Math.max(0, 1 - (t - out) / .3), y = y0 - (y0 + .05) * q * q;
-      f.x = s * (1.5 * (1 - e) + (soft ? 0 : .08 * e * (1 - Math.min(1, q))) - .05 * Math.sin(Math.min(1, t / out) * 3.1)) + (soft ? 0 : .012 * Math.sin(t * 47) * w); f.lean = -s * .16 * (1 - q) * (1 - .6 * e); f.tilt = s * (.5 - .2 * Math.min(1, q)); f.loom = (soft ? .3 : 1.8 - .3 * Math.min(1, q) + .45 * w * w) * e;
-      return { y, ph: .12 + q * .9, amp: q > 0 ? .7 : .25, run: q > 0 ? .4 : 0, fast: 1, crouch: .05 * e, armF: .95 * e, breath: 0, state: "pop", done: false };
+      const u = Math.min(1, t / out), e = 1 - (1 - u) ** 3, q = Math.max(0, t - out - P.hold) / go, r = Math.min(1, q), w = Math.max(0, 1 - Math.max(0, t - out) / .3), shake = soft ? 0 : .012 * Math.sin(t * 47) * w; let y = y0 - (y0 + .05) * q * q;
+      f.loom = (near - (near > 1 ? .3 : 0) * r + (near > 1 ? .45 : 0) * w * w) * e; f.x = shake; f.lean = 0; f.tilt = tall ? 0 : s * (.5 - .2 * r);
+      if (how === "pop") { f.x += s * (1.5 * (1 - e) + (soft ? 0 : .08 * e * (1 - r)) - .05 * Math.sin(u * 3.1)); f.lean = -s * .16 * (1 - q) * (1 - .6 * e); }
+      else if (side) { const a = s * (S.WALL + .55 / S.KX); f.x += a * (1 - Math.min(1, e * 1.25)); y += (side.y - y0) * (1 - e); f.loom *= e * e; f.lean = -s * .2 * (1 - e); if (Math.abs(f.x) < S.WALL - .3) f.door = null; }
+      else if (how === "popceil") { f.x = shake; f.drop = -.45 * r * r + P.drop * (e + .22 * Math.sin(Math.min(1, Math.max(0, t - out) / .3) * 3.1) * w) - 1.1 * (1 - e); }
+      return { y, ph: .12 + q * .9, amp: q > 0 ? .7 : .25, run: side && u < 1 ? 1 : q > 0 ? .4 : 0, fast: 1, crouch: .05 * e, armF: tall ? 0 : .95 * e, breath: 0, state: "pop", done: false };
     };
   }
+  /** 튀어나오기 바로 앞의 단서. 괴물 없이 단서만 나오는 층(acts.clue)에도 씀. pop 문틀의 손끝 · popside 덜컥이는 손잡이 · popceil 떨어지는 먼지와 그림자 · poplamp 무거운 소리와 함께 꺼지는 등 */
+  function popClue(how) {
+    const me = g, P = TN.pop, lamp = how === "poplamp", sec = soft ? 2 : lamp ? (calm ? 1.1 : P.dark) : P.clue, s = pick([-1, 1]), c = { how, s, sec, t0: clock, tick() {}, end() {} };
+    if (how === "popside") { const d = c.d = sideDoor(pick(["far", "near"]), (t) => rattle(t * .8) + 1.5 * Math.min(1, Math.max(0, t - sec) / (soft ? .5 : .1))); c.s = d.s; A.side("handle", d.y, d.s); }
+    else if (how === "popceil") { st.crumb = { t: clock, x: rnd(-.12, .12), y: 1 }; A.haul && A.play("strain1", { vol: .3 }); c.end = () => { if (st.crumb) st.crumb.off = clock; }; }
+    else if (lamp) { g.dark = true; blink = 1; if (!calm) st.cab = .3; A.cut ? A.cut(sec) : A.play("zap", { vol: .55 }); A.slam(0, .6, "slide"); c.end = () => { if (g === me) { g.dark = false; blink = 0; if (!g.over) st.cab = 1; } }; }
+    else { A.neck && A.neck(1.4, s); c.tick = (t) => EV.finger.peep(Math.min(1, t / .35), s); c.end = () => EV.finger.peep(0); }
+    return c;
+  }
+  /** 괴물 없이 단서만 */
+  async function popTease(how) { const me = g; await shutIn(rnd(...TN.pop.wait)); if (g !== me || g.over || g.shut) return; const c = popClue(how); if (c.d) c.d.f = (t) => rattle(t * .8); await until(() => { c.tick(clock - c.t0); return clock - c.t0 >= c.sec || g !== me || g.over || g.shut; }); c.end(); }
   async function sideStart(f, n) {
     const me = g, [, , open] = EV.EASY.doors[n], d = sideDoor(n, (t) => rattle(t) + swing(t - 1.2, open, 1.5)), gone = () => g !== me || g.over || g.shut;
     f.door = d; f.rv = 0; f.hold = true; f.y = d.y + .3; f.x = d.s * (S.WALL + .55 / S.KX); f.still = f.step === 0; f.amp = 0; A.side("handle", d.y, d.s);
@@ -340,10 +357,10 @@
       const [k, a, how] = acts[i].split(":"); const w = acts.with && acts.with[i]; if (w && k === "H") { if (!w.done && !g.shut) { drop(w); await come(w); if (g.over) return; } if (w.done !== "in") gone.push(a); continue; }          // 함께 오는 주민: 이미 걸어오고 있으므로 타기만 기다림
       if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; tell(f.kind); await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
-      if (k === "E") { g.idle = clock + 1.2; A.empty(); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
+      if (k === "E") { g.idle = clock + 1.2; A.empty(); if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(!i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
       if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await cross(); continue; }
-      const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut) f.cut = true; if (k === "H") company(acts, i, f); if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.dimmed = .62; f.path = EV.gait.back({ near: nearT(), turn: f.human }); } else if (how === "pop") popStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how) darkStart(f, how); else if (f.gait) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
+      const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut) f.cut = true; if (k === "H") company(acts, i, f); if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.dimmed = .62; f.path = EV.gait.back({ near: nearT(), turn: f.human }); } else if (/^pop/.test(how || "")) popStart(f, how); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how) darkStart(f, how); else if (f.gait) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
       if (k === "H" && !was) gone.push(a); if (k === "M" && !was && f.done !== "bad") learn(a);
       if (f.done === "bad" && !f.mir) { g.pane = true;          // 바로 다음 이동에는 창문 연출이 없음
         closeDoor(); await gore(1, f); if (g.over) return;
