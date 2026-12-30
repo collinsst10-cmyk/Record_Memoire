@@ -25,7 +25,7 @@ EV.stage = (function () {
     vec3 c=(q(a0)*l[0]+q(a1)*l[1]+q(a2)*l[2]+q(a3)*l[3]+q(a4)*l[4])*tint+q(a5)*l[5];
     c*=.92;c=c/(1.+c*.3);gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`;
   const FS_TEX = "precision mediump float;varying vec2 u;uniform sampler2D a0;uniform vec4 uv;uniform vec4 k;void main(){vec4 c=texture2D(a0,mix(uv.xy,uv.zw,u));gl_FragColor=vec4(c.rgb*k.rgb*c.a,c.a)*k.a;}";
-  const VS_FIG = `attribute vec2 p;uniform vec4 r;uniform vec4 rig;uniform vec4 walk;uniform vec4 bend;varying vec2 u;varying float g;
+  const VS_FIG = `attribute vec2 p;uniform vec4 r;uniform vec4 rig;uniform vec4 walk;uniform vec4 bend;uniform vec4 box;varying vec2 u;varying vec2 wp;varying float g;
     void main(){float v=p.y,x=p.x-rig.x;float hip=.47,neck=rig.y;u=p;
       float side=smoothstep(-.05,.05,x),sn=walk.x,a=walk.z;
       float leg=clamp(1.-v/hip,0.,1.);float lift=mix(max(0.,sn),max(0.,-sn),side)*a;
@@ -39,10 +39,11 @@ EV.stage = (function () {
       float s=sin(bend.y*hd),c=cos(bend.y*hd);vec2 pv=vec2(0.,neck+bend.x);vec2 d=(q-pv)*vec2(rig.z,1.);
       q=mix(q,pv+vec2(d.x*c-d.y*s,d.x*s+d.y*c)/vec2(rig.z,1.),hd);
       q.x+=bend.z*v*v;
-      g=v;vec2 o=vec2(q.x*rig.w+.5,q.y);
+      g=v;vec2 o=vec2(q.x*rig.w+.5,q.y);wp=vec2(mix(box.x,box.z,o.x),mix(box.y,box.w,o.y));
       gl_Position=vec4(mix(r.xy,r.zw,o),0.,1.);}`;
-  const FS_FIG = `precision mediump float;varying vec2 u;varying float g;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;
-    void main(){vec4 c=texture2D(a0,vec2(u.x,1.-u.y));vec3 q=c.rgb*c.rgb;float top=mix(.38,1.3,g*g);
+  const FS_FIG = `precision highp float;varying vec2 u;varying vec2 wp;varying float g;uniform vec4 gap;uniform vec4 gap2;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;
+    void main(){float dk=1.;if(gap.w>.5){float X=wp.x*gap2.x;if(X>gap.x){float s=gap.x/X,yc=-1.9+(gap2.y+1.9)*s,zc=1.5+(wp.y-1.5)*s;if(yc<gap.y||yc>gap.z||zc>gap2.z||wp.y<0.)discard;}dk=mix(1.,gap2.w,smoothstep(gap.x-.35,gap.x+.12,X));}
+    vec4 c=texture2D(a0,vec2(u.x,1.-u.y));vec3 q=c.rgb*c.rgb*dk;float top=mix(.38,1.3,g*g);
     q*=k.rgb*top;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x));
     gl_FragColor=vec4(pow(q,vec3(.4545))*a,a);}`;
   const FS_BLOB = "precision mediump float;varying vec2 u;uniform vec4 k;void main(){vec2 d=(u-.5)*2.;float a=smoothstep(1.,.1,length(d))*k.a;gl_FragColor=vec4(k.rgb*a,a);}";
@@ -51,7 +52,15 @@ EV.stage = (function () {
     float b2(vec2 a){a=floor(a);return fract(a.x/2.+a.y*a.y*.75);}
     void main(){vec2 c=floor(u*n);vec3 q=vec3(0.);for(int j=0;j<3;j++)for(int i=0;i<3;i++)q+=texture2D(a0,(c+(vec2(float(i),float(j))+.5)/3.)/n).rgb;q/=9.;
     float d=b2(c*.5)*.25+b2(c);q=floor(q*30.+d*.8+.1)/30.;gl_FragColor=vec4(q,1.);}`;
-  let pBlob, pDot, fbo, fboTex;
+  const VS_SIDE = `attribute vec2 p;uniform vec4 ab;uniform vec4 zr;uniform vec4 scr;uniform vec4 vp;uniform float ky;varying vec3 q;varying vec2 u;
+    void main(){vec2 a=mix(ab.xy,ab.zw,p.x);float z=mix(zr.x,zr.y,p.y),w=(1.9+a.y)/1.9,Z=z>1.5?(z-1.5)*ky:z-1.5;u=p;q=vec3(scr.x,mix(zr.z,zr.w,p.x),z);
+    gl_Position=vec4(vp.x*w+a.x*vp.z,vp.y*w+Z*vp.w,0.,w);}`;
+  const FS_SIDE = `precision highp float;varying vec3 q;varying vec2 u;uniform sampler2D a0,a1,a2,a3,a4,a5;uniform float l[6];uniform vec3 tint;uniform vec4 k;uniform vec4 geo;
+    vec2 P;vec3 s(sampler2D t){vec3 c=texture2D(t,P).rgb;return c*c;}
+    void main(){if(k.w>.5){gl_FragColor=vec4(k.rgb*mix(1.,.25,u.x),k.w>1.5?k.w-2.:1.);if(k.w>1.5)gl_FragColor.rgb*=gl_FragColor.a;return;}
+    float d=1.9/(1.9+q.y);P=vec2(q.x*d/geo.x+.5,geo.z-(q.z-1.5)*d/geo.y);
+    vec3 c=(s(a0)*l[0]+s(a1)*l[1]+s(a2)*l[2]+s(a3)*l[3]+s(a4)*l[4])*tint+s(a5)*l[5];c*=.92*k.rgb;c=c/(1.+c*.3);gl_FragColor=vec4(pow(c,vec3(.4545)),1.);}`;
+  let pSide, pBlob, pDot, fbo, fboTex;
 
   function prog(v, f) {
     const p = gl.createProgram();
@@ -86,7 +95,7 @@ EV.stage = (function () {
     size(); addEventListener("resize", size);
   }
   function setup() {
-    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pBlob = prog(VS, FS_BLOB); pDot = prog(VS, FS_DOT); fbo = gl.createFramebuffer(); fboTex = null;
+    tex = {}; pHall = prog(VS, FS_HALL); pTex = prog(VS, FS_TEX); pFig = prog(VS_FIG, FS_FIG); pBlob = prog(VS, FS_BLOB); pSide = prog(VS_SIDE, FS_SIDE); pDot = prog(VS, FS_DOT); fbo = gl.createFramebuffer(); fboTex = null;
     quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const g = [], nx = 20, ny = 48;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = i / nx, b = j / ny, c = (i + 1) / nx, d = (j + 1) / ny; g.push(a, b, c, b, a, d, a, d, c, b, c, d); }
@@ -130,18 +139,45 @@ EV.stage = (function () {
     const one = (z0, z1, a, cut) => {
       use(pFig, grid); bind("w:" + f.who); const u = pFig.u;
       gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, rect(box[0], z0, box[2], z1, k));
-      gl.uniform4f(u.rig, r.c || .5, r.neck || .86, r.w, 1);
+      gl.uniform4f(u.rig, r.c || .5, r.neck || .86, r.w, f.turn == null ? 1 : f.turn); gl.uniform4f(u.box, box[0], z0, box[2], z1);
+      const D = f.door; gl.uniform4f(u.gap, 1.2 * KX, D ? D.y - .49 : 0, D ? D.y + .49 : 0, D ? 1 : 0); gl.uniform4f(u.gap2, D ? D.s : 1, f.y, 1.5 + .57 * kyOf(), f.room == null ? .03 : f.room);
       gl.uniform4f(u.walk, Math.sin(f.ph || 0), Math.cos(f.ph || 0), f.step == null ? 1 : f.step, 0);
       gl.uniform4f(u.bend, f.neck || 0, f.tilt || 0, f.lean || 0, 0);
       gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, f.gray || 0, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
-    if (!f.ceil && !f.ghost && f.y > -.1) {
+    if (!f.ceil && !f.ghost && f.y > -.1 && !(f.door && Math.abs(X) > 1.2 * KX - .1)) {
       one(-.01, -h * .96, .3, .62);                                                      // 바닥에 비침
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     one(box[1], box[3], 1 - (f.clear || 0), 0);
+  }
+  const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
+  /** 옆문. d = {s: 1 오른쪽 · -1 왼쪽, y: 문 가운데 깊이, a: 열린 각도(라디안)}. 먼 쪽이 경첩, 복도 쪽으로 열림 */
+  function plate(ax, ay, bx, by, z0, z1, s, ra, rb, k) {
+    use(pSide, quad); const u = pSide.u; for (let i = 0; i < 6; i++) { bind(st.hall + i, i); gl.uniform1i(u["a" + i], i); }
+    gl.uniform1fv(u.l, st.light); gl.uniform3fv(u.tint, st.tint); gl.uniform4f(u.geo, DW + 2 * M, DH + 2 * M, (DH + M - EH) / (DH + 2 * M), 0); gl.uniform1f(u.ky, kyOf()); gl.uniform4fv(u.k, k);
+    gl.uniform4f(u.scr, s * 1.2, 0, 0, 0); gl.uniform4f(u.vp, (CX + st.sx * S) / W * 2 - 1, 1 - (CY - (EH + st.sy) * S) / H * 2, S / W * 2, S / H * 2); gl.uniform4f(u.ab, ax, ay, bx, by);
+    for (const [a, b] of z1 > EH ? [[z0, EH], [EH, z1]] : [[z0, z1]]) { gl.uniform4f(u.zr, a, b, ra, rb); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
+  function sides(y0, y1, mid) {                                        // 깊이 y1 > 문 ≥ y0 인 옆문
+    for (const d of (st.doors || []).filter((d) => d.a > .002 && d.y < y1 && d.y >= y0).sort((a, b) => b.y - a.y)) {
+      const s = d.s, X = s * 1.2 * KX, n = d.y - .49, h = d.y + .49, L = lit(d.y).map((v) => Math.sqrt(Math.min(1, v * .1)));
+      plate(X, n, X, h, .01, 2.07, s, n, h, [.012, .014, .015, 1]);                                    // 까만 안쪽
+      plate(X, h, X + s * .14, h, .01, 2.07, s, h, h, [L[0], L[1], L[2], 1]);                          // 먼 쪽 문틀 두께
+      mid(d);
+      const T = [X - s * Math.sin(d.a) * .98, h - Math.cos(d.a) * .98], see = Math.atan2(Math.abs(X), h + E), inner = d.a > see, v = inner ? .8 - .25 * Math.max(0, Math.cos(d.a)) : 1 - .35 * Math.sin(d.a);
+      plate(X, h, T[0], T[1], .0, .012, s, h, n, [0, 0, 0, 2.5]);
+      plate(X, h, T[0], T[1], .01, 2.07, s, h, n, [v * 1.15, v * 1.15, v * 1.15, 0]);
+      const e = [T[0] + s * Math.cos(d.a) * .05, T[1] - Math.sin(d.a) * .05]; plate(T[0], T[1], e[0], e[1], .01, 2.07, s, n, n, [L[0] * 1.7, L[1] * 1.7, L[2] * 1.7, 1]);
+    }
+  }
+  /** 먼 것부터: 문보다 먼 사람 → 문 안쪽 사람 → 문짝 → 앞사람 */
+  function depth(list) {
+    const ds = st.doors || [], inside = (f) => f.door && f.door.a > .002 && (Math.abs(f.x * KX) > 1.2 * KX - .2 && f.door.a < 1.35), F = list.slice().sort((a, b) => b.y - a.y); let hi = 99;
+    for (const d of ds.slice().sort((a, b) => b.y - a.y)) { F.filter((f) => !inside(f) && !(f.door && f.door === d) && f.y < hi && f.y >= d.y + .49).forEach(fig); sides(d.y, d.y + .001, (q) => F.filter((f) => inside(f) && f.door === q).forEach(fig)); F.filter((f) => !inside(f) && f.door === d && f.y >= d.y + .49).forEach(fig); hi = d.y + .49; }
+    F.filter((f) => !inside(f) && !(f.door && f.door.a <= .002 && Math.abs(f.x) > 1) && f.y < hi).forEach(fig);
   }
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, 1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -169,10 +205,10 @@ EV.stage = (function () {
     st.t = t; const s = st.shake; st.sx = s ? Math.sin(t * 61) * .012 * s + Math.sin(t * 37) * .01 * s : Math.sin(t * .7) * .0018; st.sy = s ? Math.sin(t * 53) * .014 * s : Math.sin(t * 1.1) * .0022;
     if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    const open = st.door > .004, m = st.move, sy = st.sy, far = () => st.figs.filter((f) => f.y > 0).sort((a, b) => b.y - a.y).forEach(fig);
+    const open = st.door > .004, m = st.move, sy = st.sy, far = () => depth(st.figs.filter((f) => f.y > 0));
     if (m) {                                                              // 내려가는 동안: 창으로 층이 위로 지나감
       const p = Math.min(1, Math.max(0, (t - m.t) / m.d)), q = st.fx ? st.fx.q(t - m.t, m) : p * p * (3 - 2 * p) * m.n, G = TOP + .5, i = Math.floor(q);
-      const L0 = st.light, F0 = st.figs; for (const j of [i, i + 1]) { const Q = st.pass && st.pass[j]; st.light = Q && Q.light || L0; st.figs = Q && Q.figs || (j ? [] : F0); st.sy = sy + (q - j) * G; hall(); if (!j && st.fog > .01) fog(st.fog); if (j === m.n ? m.shoes : !j && st.shoes) pairs(); if (!j || Q) far(); if (st.fx) { const h = DW * KX / 2 + M; pic('slab', -h, TOP + .04, h, TOP + .5 - M + .01, 0, 1, .55); } } st.light = L0; st.figs = F0; st.sy = sy; st.q = q;
+      const L0 = st.light, F0 = st.figs, D0 = st.doors; for (const j of [i, i + 1]) { const Q = st.pass && st.pass[j]; st.light = Q && Q.light || L0; st.doors = j ? [] : D0; st.figs = Q && Q.figs || (j ? [] : F0); st.sy = sy + (q - j) * G; hall(); if (!j && st.fog > .01) fog(st.fog); if (j === m.n ? m.shoes : !j && st.shoes) pairs(); if (!j || Q) far(); if (st.fx) { const h = DW * KX / 2 + M; pic('slab', -h, TOP + .04, h, TOP + .5 - M + .01, 0, 1, .55); } } st.light = L0; st.figs = F0; st.doors = D0; st.sy = sy; st.q = q;
     } else if (open || wide) { hall(); if (st.fog > .01) fog(st.fog); if (st.shoes) pairs(); far(); }
     const zt = wide ? TOP : DH, hw = DW * KX / 2, o = st.door * hw, c = st.cab * (wide ? 1 : 1.25), d = wide ? "wdoor" : "door";
     if (st.glass && st.door < .996) for (const g of st.glass) if (g.a > .004) { const o2 = g.x < 0 ? -o : o, X = g.x * KX + o2; pic(g.n, X - g.w / 2, g.z, X + g.w / 2, g.z + g.h, 0, 1, g.k || 1, g.a); }
@@ -187,5 +223,5 @@ EV.stage = (function () {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(pDot, quad); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
-  return { put, init, draw, st, size, sign, LY };
+  return { get KX() { return KX; }, put, init, draw, st, size, sign, LY };
 })();
