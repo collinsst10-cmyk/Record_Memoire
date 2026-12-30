@@ -45,7 +45,7 @@ EV.mutter = (function () {
   /** 앞으로 기운 만큼 창 밖으로 밀려나지 않게 자리를 당김 */
   const put = (f, x) => x * (1.9 + f.y - (f.loom || 0)) / (1.9 + f.y);
   /** 유리 앞으로 다가오며 어둠에 묻힘(q 0~1) */
-  const dim = (f, q) => { const i = Math.min(DIM, Math.round(q * DIM)); if (i) f.who = i < DIM ? "mutd" + i : "mut0"; f.rv = 1; f.loom = NEAR * ss((q - .35) / .65); };
+  const dim = (f, q) => { const i = Math.min(DIM, Math.round(q * DIM)); if (i) f.who = i < DIM ? "mutd" + i : "mut0"; f.rv = 1; if (f.grim) { f.grim = Math.min(f.grim, 1 - q); f.pitch = 0; } f.glow = 1.05 + .3 * q; f.loom = NEAR * ss((q - .35) / .65); };
   function start(f, x, t, soft) { on = { f, t, n: t, x, y: f.y, soft }; const A = EV.sound; A && A.mutter && A.mutter(true); }
   function stop() { if (!on) return; on = null; const A = EV.sound; A && A.mutter && A.mutter(false); }
   /** 매 장면. 내려가는 동안에도 계속하고, 창 위로 사라지면 스스로 멈춤 */

@@ -60,7 +60,7 @@ EV.EASY = {
      again 이 층 번째(0부터)부터 괴물이 놓쳤다가 한 번 더 잡음(한 판에 한 번), 그때의 힘 · lamps 이 층 번째부터 다가오는 만큼 뒤쪽 등이 하나씩 꺼짐(시민 · 괴물 똑같이)
      gloom 복도의 어둠: 첫 층 → 마지막 층(0 예전 밝기 ~ 1), 등마다 얼마나 어두워지는지(가까운 등부터 다섯). 얼굴은 승강기 불빛이 닿는 3.5m 안에서 드러나고(stage.js), 그 뒤 고를 시간은 near 의 3/4
      die 태우고 나서 문을 안 닫고 있으면 비상구 · 둘째 등 · 문 앞 등이 차례로 꺼지는 초. 새 어려움부터는 수칙(깜박일 때 가까워짐 · 먼 등부터 꺼짐)과 부딪히므로 cut · lamps · die 를 끔 */
-  tense: { pop: { wait: [.5, 1.6], clue: .9, out: .13, hold: .4, go: 1.15 }, near: [2.7, 2], halt: [1.1, .8], rush: 8.5, grab: 2.8, catchAt: .2, grip: { from: .42, drop: .38, push: .16, grace: .3 }, again: [8, .5], lamps: 1, gloom: { from: .7, to: 1, k: [.55, .9, 1, 1, 1] }, die: [.7, 1.6, 2.7], cut: { on: true, at: 6.8, to: 4, sil: 3.7, dark: .7 } },
+  tense: { pop: { wait: [.5, 1.6], clue: .9, long: 1.3, dark: 1.2, drop: .95, out: .13, hold: .4, go: 1.15 }, near: [2.7, 2], halt: [1.1, .8], rush: 8.5, grab: [2.2, 1.7], grabs: 2, stalk: { at: [10, 6.4, 4], stand: [1.6, 1, .8], off: .5, run: 1.25, rv: .16, face: .32 }, catchAt: .2, grip: { from: .42, drop: .38, push: .16, grace: .3 }, again: [8, .5], lamps: 1, gloom: { from: .7, to: 1, k: [.55, .9, 1, 1, 1] }, die: [.7, 1.6, 2.7], cut: { on: true, at: 6.8, to: 4, sil: 3.7, dark: .7 } },
   doors: { far: [-1, 0, 1.2], near: [1, 0, 1.2], empty: [-1] },                                  // 옆문: 1 오른쪽 · -1 왼쪽, (자리는 stage.js HALLS), 문이 열리는 초. 걷는 빠르기는 near 에 맞춰 game.js curve 가 정함(시민 · 괴물 똑같음)
   cross: { time: 2.3 },                                                  // X: 검은 윤곽이 옆문에서 맞은편 옆문으로 지나감(판단 없음). 지나가는 초
   people: { doyun: ["학생", "감사합니다… 빨리 내려가요."], park: ["회사원", "야근하고 왔더니 이게 무슨 일입니까."], granny: ["할머니", "아이고, 고마워요."], hood: ["배달 기사", "복도에 누가 또 있어요. 닫아요!"], guard: ["경비원", "순찰 돌다가 갇혔습니다."], walker: ["강아지 산책하던 주민", "강아지가 아까부터 떨어요."],
@@ -71,10 +71,10 @@ EV.EASY = {
   /* 첫 판의 층(그다음부터는 game.js 의 mixed) */
   /* 달려오는 떼는 새 그림을 기다리는 중(콜린스). 켤 때: horde true · 10층에 "H:mover:with" · 5층을 "Z:" · notes 12 에 13 */
   horde: false,
-  floors: [[25, "H:park", "M:noface:near"], [24, "X:", "H:doyun"], [22, "M:grin:sil"], [21, "H:granny:turn"], [19, "H:jogger:run"], [18, "E:"], [16, "M:rope"], [15, "H:hood:near", "M:back:turn"], [13, "P:park-x", "M:hand"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:tail"], [9, "X:", "E:"], [7, "M:ceil"], [6, "H:nurse", "H:guard:with", "H:grandpa:late"], [5, "H:mover:sil"], [3, "M:dup:sil"]],
+  floors: [[25, "H:park", "M:noface:popside"], [24, "X:", "H:doyun"], [22, "M:grin:sil"], [21, "H:granny:turn"], [19, "H:jogger:run"], [18, "E:"], [16, "M:rope:stalk"], [15, "H:hood:near", "M:back:turn"], [13, "P:park-x", "M:hand:popside"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:tail"], [9, "X:", "E:"], [7, "M:ceil:popceil"], [6, "H:nurse", "H:guard:with", "H:grandpa:late"], [5, "H:mover:sil"], [3, "M:dup:sil"]],
   halls: [11, 1, 13, 8, 2, 7, 14, 16, 12, 5, 15, 4, 9, 10, 6, 19], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
-  cues: { 0: { pane: "lurk", soon: true }, 6: { pane: "slam" }, 9: { cut: true }, 10: { pane: "mutter" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump", 10: "pass" },
+  cues: { 0: { pane: "lurk", soon: true }, 6: { pane: "slam" }, 9: { cut: true }, 10: { pane: "mutter" }, 13: { clue: "popceil" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump", 10: "pass" },
   /* 결과 화면에서 한 명씩 보여 줄 두고 온 사람(기획: plan/두고온사람.md, 문구는 콜린스 확인 전): 이름 · 남은 물건 · 한 줄 · 닫은 직후 유리 너머의 말 · 물건 그림(fx.js 의 ITEM) */
   /* 처음 두고 왔을 때 내려가는 동안 한 번만 나오는 인터폰 글 */
   call: (floor, who) => `${floor}층 ${who}${(who.charCodeAt(who.length - 1) - 44032) % 28 ? "이" : "가"} 아직 내려오지 않았습니다.`,
