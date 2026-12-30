@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=3";
+  const V = "?v=37";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -132,8 +132,8 @@ EV.stage = (function () {
     cv = canvas; gl = cv.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("webgl");
     setup();
-    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`])); let done = 0;
-    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
+    const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
+    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); for (const p in got) { got[p].on = false; got[p].n = 0; } hang(true); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
@@ -204,11 +204,11 @@ EV.stage = (function () {
     if (!tex["w:" + f.who]) return;
     const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * [.006, .008, .01][i] + hazy(f.y) * [.02, .032, .029][i]);
     const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low, box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
-    const M = !f.ceil && EV.body.has(f.who) && EV.body.mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
+    const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
     const one = (z0, z1, a, cut) => {
       if (M) {
-        const u = pMesh.u, D = f.door, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("b:" + f.who);
+        const u = pMesh.u, D = f.door, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind(M.tex || "b:" + f.who);
         gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, (z1 - z0) / h, z0, UP, 0); gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, f.gray || 0, 0, 0);
         gl.uniform4f(u.gap, WALL * KX, D ? D.y - D.h : 0, D ? D.y + D.h : 0, D ? f.peek ? 2 : 1 : 0); gl.uniform4f(u.gap2, D ? D.s : 1, f.y, 1.5 + ((SIDE.top || 2.07) - 1.5) * kyOf(), f.room == null ? .03 : f.room); gl.drawArrays(gl.TRIANGLES, 0, M.n); gl.disableVertexAttribArray(1); return;
       }

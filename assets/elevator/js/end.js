@@ -25,15 +25,6 @@ EV.end = (function () {
   const TALL = { name: "", x: 304, y: 605, h: 173, fit: (w, h) => fit(w, h, 1.1, .19) }, WIDE = { name: "-w", x: 640, y: 422, h: 208, fit: fitW };
   const dots = (g, w, h) => { const D = g.getImageData(0, 0, w, h), d = D.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let y = 0; y < h; y++) for (let a = 0; a < w; a++) for (let c = 0, i = (y * w + a) * 4, t = B[(y & 3) * 4 + (a & 3)] / 16; c < 3; c++) d[i + c] = Math.floor(d[i + c] / 8.5 + t * .8 + .1) * 8.5; g.putImageData(D, 0, 0); };
   const plate = (im, w, h, F) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, F.x, F.y, F.w * F.k, F.h * F.k); return c; };
-  /** 첫 화면. 승강기 안의 등이 가끔 깜박임. calm() 이면 깜박이지 않음 */
-  async function front(cv, num, on, calm) {
-    let W0 = 0, H0 = 0, A = null, B0 = null, next = 0, dark = 0, was = -1;
-    const make = async (w, h) => { const t = h > w, p = await pic(t ? "front" : "front-w"); if (!p || w !== W0 || h !== H0) return; const F = t ? fit(w, h, 1.08, .19) : fitW(w, h, .96), a = plate(p, w, h, F), g = a.getContext("2d", { willReadFrequently: true }), n = EV.cab.digits(num, 1), bw = (t ? 47 : 66) * F.k, sx = t ? 497 : 1135, sy = t ? 336 : 223, z = bw * .72 / n.width; g.imageSmoothingEnabled = true; g.drawImage(n, F.x + sx * F.k - n.width * z / 2, F.y + sy * F.k - n.height * z / 2, n.width * z, n.height * z);
-      B0 = document.createElement("canvas"); B0.width = w; B0.height = h; const b = B0.getContext("2d", { willReadFrequently: true }); b.drawImage(a, 0, 0); b.fillStyle = "rgb(3 6 6/.72)"; b.fillRect(0, 0, w, h); dots(b, w, h); dots(g, w, h); A = a; was = -1; };
-    const run = (ms) => { requestAnimationFrame(run); if (!on()) { was = -1; return; } const C = document.querySelector("#cv"), w = C.width, h = C.height; if (w !== W0 || h !== H0) { W0 = cv.width = w; H0 = cv.height = h; A = null; make(w, h); } if (!A) return;
-      if (!next) next = ms + 3500; if (ms > next) { dark = ms + 130 + Math.random() * 120; next = ms + (Math.random() < .35 ? 420 : 4500 + Math.random() * 6000); } const s = !calm() && ms < dark ? 1 : 0; if (s !== was) { was = s; cv.getContext("2d").drawImage(s ? B0 : A, 0, 0); } };
-    requestAnimationFrame(run);
-  }
   function lobby(bad) {
     const g = x.createLinearGradient(0, 0, 0, 210); g.addColorStop(0, "#0b1211"); g.addColorStop(1, "#1a2624"); r(0, 0, W, 225, g);
     poly([[0, 0], [250, 38], [250, 172], [0, 240]], "#16211f"); poly([[640, 0], [390, 38], [390, 172], [640, 240]], "#131d1b"); poly([[0, 0], [640, 0], [390, 38], [250, 38]], "#0a100f");
@@ -122,5 +113,5 @@ EV.end = (function () {
       if (!cv.isConnected) return; requestAnimationFrame(run); if (off >= 1 || ms - l0 < 40) return; const dt = l0 < 0 ? 0 : Math.min(.1, (ms - l0) / 1000); l0 = ms; T0 += dt; if (T0 >= last) end = true; if (end) { if (!off) done(); off = Math.min(1, off + dt * 2 + .01); } paint(T0, off * .96);
     }; requestAnimationFrame(run);
   }
-  return { draw, leave, front };
+  return { draw, leave };
 })();
