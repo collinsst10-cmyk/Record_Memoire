@@ -57,7 +57,7 @@ EV.fx = (function () {
     const H = T.hit.filter((h) => h[0] <= u), k = H.length, last = H[k - 1] || [0, 0], d = u - last[0], rest = u >= T.still, down = ss((u - T.slide) / 1.05), hit = rest ? 1 : Math.exp(-d * (last[1] < .6 ? 7 : 16)) * last[1], side = k % 2, look = ss((u - T.slide - .35) / .8);
     f.y = .13 - .05 * (rest ? .7 : hit); f.tilt = Math.sin(u * 5.3) * .05 * (1 - ss((u - T.still + .8) / .8)) + .075 * look; f.breath = .012 * Math.sin(u * (rest ? 4 : 9)); f.lean = 0; st.cold = ss((u - T.still + .9) / 1.6);
     hands(f, 1, { off: [0, 1].map((s) => (rest || side === s ? 1 - hit : Math.min(1, d * 5) * (k < T.hit.length ? 1 : .3))), down });
-    { const b = ss((u - T.still + 1) / 1) * (.94 + .06 * Math.sin(u * 4)); st.glass = b > .02 ? [{ n: "fog", x: f.x + .01, z: f.h * .87 - .06 - .1 * b, w: .24 * b, h: .2 * b, k: 1, a: .75 }] : []; }          // 입김은 번지며 커짐
+    { const b = ss((u - T.still + 1) / 1) * (.94 + .06 * Math.sin(u * 4)); st.glass = b > .02 ? [{ n: "fog", x: f.x + .01, z: f.h * .87 - .09 - .15 * b, w: .42 * b, h: .3 * b, k: 1, a: .42 }] : []; }          // 입김은 번지며 커짐
     /* 유리에 남는 것: 처음 손이 닿아 있던 자리에 찍히고 손을 따라 아래로 끌림. 한 판 내내 쌓임 */
     if (down > 0 && f.marked !== i) { f.marked = i; prints(f); }
   }
@@ -74,7 +74,7 @@ EV.fx = (function () {
   /** 지금 손이 닿은 자리에 자국을 남김(화면팀 6 의 EV.marks). 손바닥 그림과 같은 자리 · 같은 크기 */
   function prints(f) {
     if (!EV.marks || !f.palms) return; const W = win(), sd = f.x < 0 ? "L" : "R", top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3, put = (n, x, z, o) => EV.marks.add(n, Object.assign({ side: sd, x: (x / T.KX - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w, y: (top - z) / (top - low), who: "man" }, o));
-    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s })); put("breath", f.x * T.KX, f.h * .87 - .06, {});
+    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s }));
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
   const reach = (f, r) => hands(f, r);
