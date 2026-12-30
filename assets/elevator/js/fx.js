@@ -19,7 +19,7 @@ EV.fx = (function () {
 
   const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
   async function looks() {
-    const names = [...Object.keys(EV.EASY.people), "park-x", "granny-b"], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
+    const names = [...Object.keys(EV.EASY.people), ...EV.EASY.looks], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
     /* 유리에 댄 얼굴 없는 회사원(캐릭터팀 1). 어깨 아래는 서 있는 그림의 몸을 같은 크기로 이어 붙임 */
     const GP = await img("glass-park"), GH = await img("glass-palm");
