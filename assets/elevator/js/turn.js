@@ -7,8 +7,8 @@
  */
 window.EV = window.EV || {};
 EV.turn = (function () {
-  /* 초. still 사람인 채 멈춰 섬 · dark 어둠 · stand 희미하게 서 있음 · near 코앞에 서 있음 · y 코앞의 자리(m) */
-  const T = { still: .5, dark: .3, stand: .7, near: .4, y: .42, seen: .4, gone: 1.6 }, DIM = .42;
+  /* 초. still 사람인 채 멈춰 섬 · dark 어둠 · stand 희미하게 서 있음(last 방금 태운 사람은 더 길게) · near 코앞에 서 있음 · y 코앞의 자리(m) */
+  const T = { still: .5, dark: .3, stand: .7, last: 1.1, near: .4, y: .42, seen: .4, gone: 1.6 }, DIM = .42;
   let now = "";
   /** 이 층에서 변할 사람의 두 모습을 미리 올림(turn1 멀리 · turn2 코앞) */
   function ready(rig, back) {
@@ -23,12 +23,13 @@ EV.turn = (function () {
     for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const p = i / 4, y = (p / c.width | 0) / H, x = (p % c.width - cx) / H, L = .32 * d[i] + .58 * d[i + 1] + .1 * d[i + 2], eye = Math.exp(-(((y - .097) / .022) ** 2) - ((Math.abs(x) - .021) / .017) ** 2), k = (.62 - .4 * Math.min(1, y * 1.3)) * (1 - .95 * eye) * (y < .17 ? .78 - .32 * Math.tanh(x * 60) : 1); d[i] = L * k * .98; d[i + 1] = L * k; d[i + 2] = L * k * .96; }
     g.putImageData(im, 0, 0); return c;
   }
-  const wear = (f, n) => { if (EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
+  /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
+  const wear = (f, n) => { if (!f.plain && EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { face: f.plain ? -1 : 1, arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   const dark = (cab) => EV.turn.dark && EV.turn.dark(T.dark, cab);
   function start(f) { f.turned = 0; f.at = 0; f.base = f.who; f.h0 = f.h; f.cut = null; f.path = f.exit = f.door = null; if (f.kind !== "back") f.amp = f.run = f.crouch = 0; f.armF = 0; f.far = 1; }
   /** 때마다 한 번씩: 1 첫 어둠 · 2 어둠 속에서 바뀜 · 3 둘째 어둠 · 4 코앞으로 */
   function step(f, dt, soft) {
-    f.turned += dt; const half = T.dark / 2, t = [T.still, T.still + half, T.still + T.dark + T.stand, T.still + T.dark + T.stand + half];
+    f.turned += dt; const half = T.dark / 2, W = f.kind === "dup" ? T.last : T.stand, t = [T.still, T.still + half, T.still + T.dark + W, T.still + T.dark + W + half];
     while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) wear(f, 1); else if (f.at === 3) dark(1); else { wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
     f.amp = f.run = 0; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05; return f.at === 4 && f.turned >= t[3] + half + T.near;
   }
