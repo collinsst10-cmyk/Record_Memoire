@@ -625,8 +625,8 @@
     m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__s a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
   glow(); eased(); const atHome = () => document.body.dataset.mode === "home"; EV.cab.logo($("#logo")).then(() => EV.front.bleed($("#logo"), $("#bleed"), atHome)); EV.front.start($("#front"), EV.EASY.from, atHome, () => calm, () => soft);
   $("#opt").onclick = () => settings($("#modal"), () => { $("#modal").hidden = true; eased(); $("#opt").focus({ preventScroll: true }); });
-  S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, "back"], (p) => { $("#load i").style.width = p * 100 + "%"; })
-    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
-    .catch((e) => { console.error(e); $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
+  S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, "back"], (p) => EV.front.progress(p * .95))
+    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => EV.front.progress(1)).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
+    .catch((e) => { console.error(e); $("#load").className = "is-bad"; $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
   if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
