@@ -131,7 +131,7 @@ EV.stage = (function () {
   const src = {}, puffy = (n) => { if (!tex["n" + n]) up("n" + n, EV.relief.map(src[n], n[0] === "v" ? 288 : 0)); return "n" + n; };
   const need = [], imgs = [];
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
-  const put = (n, i) => { imgs.push([n, i]); up(n, i); };
+  const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
   need.push(...["rope", "sliver", "sliver-face", "crawl", "crawl-reach", "granny-b-z", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"]);
@@ -396,5 +396,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, init, draw, st, size, sign, LY };
+  return { fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get WALL() { setHall(st.hall); return WALL; }, get side() { setHall(st.hall); return SIDE; }, put, img, init, draw, st, size, sign, LY };
 })();
