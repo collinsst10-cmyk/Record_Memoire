@@ -3,16 +3,18 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=2", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
-  const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3"];
+  const V = "?v=3", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
+    "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut"];
   /* 값은 모두 여기서 바꿈 */
   const K = {
     step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림
     ride: .55, buzz: .4, cut: .012,                                                        // cut 기계음이 끊기는 빠르기(초). 0 으로 하면 '틱' 소리가 남
-    muffle: 500, press: .5, slide: .4, shut: .55,                                         // 놀라게 하지 않을 크기(가까운 발소리보다 작게)
+    muffle: 500, pressFile: "press", press: .5, slide: .4, shut: .55,                                         // 놀라게 하지 않을 크기(가까운 발소리보다 작게)
   };
   let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", buf = {}, loops = {}, raw = {};
   FILES.forEach((n) => { raw[n] = fetch(`audio/${n}.mp3${V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); });
+  const SHOE = { shoe: "step", slip: "slip", snk: "snk", boot: "boot" };                                             // 구두 · 슬리퍼 · 운동화 · 작업화
   const mix = (a, b, t) => a + (b - a) * t, cl = (v) => Math.max(0, Math.min(1, v));
   function room(sec, k) { const n = ctx.sampleRate * sec, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * k); return b; }   // 복도 울림(잔향 모양만)
   function build(c) {
@@ -48,12 +50,22 @@ EV.sound = (function () {
     v = cl(v); if (v === g && !now) return; g = v; if (!ctx) return; const t = ctx.currentTime, s = Math.sqrt(v);
     hall.gain.setTargetAtTime(v < .02 ? 0 : mix(.35, 1, s), t, .02); hallLp.frequency.setTargetAtTime(K.muffle * Math.pow(18000 / K.muffle, s), t, .02);
   }
-  /** 발이 바닥에 닿을 때마다 한 번. y 문턱까지 남은 m · run 뛰기 · x 좌우 · vol 사람마다의 무게(기본 1). 나갈 때도 y 만 커지게 넣으면 점점 작아짐 */
-  function step(y, o = {}) {
-    const k = K.step, p = 1 - cl(y / k.max), r = 1 + (Math.random() - .5) * .12; foot = (foot + 1 + (Math.random() < .3 ? 1 : 0)) % 3;
-    play((o.run ? "run" : "step") + (foot + 1), { vol: mix(k.far, k.near, Math.pow(p, k.pow)) * (o.vol || 1) * (.93 + Math.random() * .14), rate: (o.rate || 1) * r, lp: k.lp[0] * Math.pow(k.lp[1] / k.lp[0], p), wet: mix(k.wet[0], k.wet[1], p), pan: (o.x || 0) * p, hall: true });
+  /** 복도의 y m 앞에서 나는 소리. 멀수록 작고 먹먹하고 울림 */
+  function from(n, y, o = {}) {
+    const k = K.step, p = 1 - cl(y / k.max);
+    return play(n, { vol: mix(k.far, k.near, Math.pow(p, k.pow)) * (o.vol || 1), rate: o.rate || 1, at: o.at, lp: k.lp[0] * Math.pow(k.lp[1] / k.lp[0], p), wet: mix(k.wet[0], k.wet[1], p), pan: (o.x || 0) * p, hall: true });
   }
-  const press = () => play("press", { vol: K.press });                                                           // 손을 댄 순간
+  /** 발이 바닥에 닿을 때마다 한 번. y 문턱까지 남은 m · run 뛰기 · x 좌우 · shoe 신발(shoe slip snk boot) · vol 사람마다의 무게(기본 1). 나갈 때도 y 만 커지게 넣으면 점점 작아짐
+   *  짝이 되는 시민과 괴물은 반드시 같은 shoe · 같은 vol 을 넣을 것(소리로 정답을 알 수 없게) */
+  function step(y, o = {}) {
+    foot = (foot + 1 + (Math.random() < .3 ? 1 : 0)) % 3;
+    from((o.run ? "run" : SHOE[o.shoe] || "step") + (foot + 1), y, { x: o.x, vol: (o.vol || 1) * (.93 + Math.random() * .14), rate: (o.rate || 1) * (1 + (Math.random() - .5) * .12) });
+  }
+  /** 승강기 안에 발을 들임: 쇠바닥이 울림 */
+  const board = () => { foot = (foot + 1) % 3; play("board" + (foot + 1), { vol: .5 }); };
+  /** 옆문: handle 손잡이가 먼저 움직임 · open 열림 · shut 닫힘. y 는 그 문까지의 거리, x 는 -1 왼쪽 ~ 1 오른쪽 */
+  const side = (what, y, x) => from({ handle: "handle", open: "sideopen", shut: "sideshut" }[what], y, { x, vol: { handle: .8, open: .8, shut: .7 }[what], rate: .95 + Math.random() * .1 });
+  const press = () => play(K.pressFile, { vol: K.press });                                                           // 손을 댄 순간
   const slide = (sec = .95) => play("slide", { vol: K.slide, rate: .98 / sec });                                 // 문이 닫히는 시간에 맞춤
   const shut = () => { gap(0); play("shut", { vol: K.shut }); };                                                 // 두 문짝이 맞물린 순간
   const rideOn = (sec = .5) => { loop("buzz", 0, .05); loop("ride", K.ride, sec); };
@@ -72,9 +84,11 @@ EV.sound = (function () {
     if (n % 2) { play("sting", { vol: .5 }); play("zap", { vol: .5 }); } else { play("bang", { vol: .5, rate: .8 }); play("groan", { vol: .5, at: .15 }); }
   }
   /** 두고 온 시민이 문밖에서 두드림(낮게) */
-  const knock = () => [0, .35, .7].forEach((t) => play("bang", { vol: .3, rate: 1.4, at: .5 + t }));
+  const knock = () => play(Math.random() < .5 ? "knock1" : "knock2", { vol: .4, at: .5 });
+  /** 승강기가 멈추며 덜컹(도착음 바로 앞) */
+  const stop = () => play("stop", { vol: .4 });
   const quiet = () => Object.keys(loops).forEach((n) => loop(n, 0, .15));
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
   const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
-  return { K, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
+  return { K, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();
