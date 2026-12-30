@@ -1,0 +1,58 @@
+/* 심야 승강기 — 괴물마다의 걸음(캐릭터팀 3). f.path = EV.gait.tall({ from: 9.5, near: 2.4, far: 2 }) 처럼 넣으면 game.js 의 step 이 그대로 따라감.
+   near: 문 앞 4.5m 를 오는 시간(초, 멈춤까지 넣은 값) · far: 그 앞을 오는 시간(초). 서 있거나 돌아서는 시간은 따로 더해짐(f.lead 초).
+   돌려주는 값: y ph amp run fast crouch armF breath + 필요할 때만 who neck tilt yaw lean style, state */
+EV.gait = (function () {
+  const HZ = 1 / 120, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ss = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+  /** 짧은 시간마다 계산해 둔 줄 → t(초)로 꺼내는 함수 */
+  function tape(K, lead) {
+    const last = K.length - 1, f = (t) => { const x = cl(t / HZ, 0, last), i = Math.floor(x), a = K[i], b = K[Math.min(last, i + 1)], o = Object.assign({}, a); for (const k in a) if (typeof a[k] === "number") o[k] = mix(a[k], b[k], x - i); o.done = false; return o; };
+    f.total = last * HZ; f.lead = lead; return f;
+  }
+  const base = { amp: 0, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0 };
+  /** 18 너무 큰 주민: 천장에 머리를 댄 채 hold 초 서 있다가 고개와 어깨를 숙이고, 한 발씩 무겁게. 디딜 때 울림은 game.js 의 f.heavy */
+  function tall({ from = 8.6, near = 2.4, far = 1.6, hold = 2, bow = .9, stride = 2.2 } = {}) {
+    const K = []; let y = from, ph = .2, amp = 0, t = 0; const lead = hold + bow, v1 = (from - 4.5) / far, v2 = 4.5 / near;
+    for (; y > -.06 && t < 20; t += HZ) {
+      const b = ss((t - hold) / bow), go = ss((t - hold - bow * .6) / .5), w = Math.cos(4 * Math.PI * (ph - .06)), v = (y > 4.5 ? v1 : v2) * go * (1 - .55 * w); amp += (go * 1.0 - amp) * Math.min(1, HZ * 9);
+      y -= v * HZ; ph += v * HZ / stride; const sink = Math.exp(-(((ph * 2) % 1) / .16)) * go;
+      K.push({ ...base, y, ph, amp: amp * stride / WALK.STRIDE, crouch: .085 * b + .035 * sink, neck: -.075 * b - .02 * sink, tilt: .1 * b * Math.sin(2 * Math.PI * (ph - .2)), breath: .012 * (1 - b) * Math.sin(t * 2.4), style: { arms: .45, bob: .8, sway: 1.25 }, state: t < hold ? "stand" : b < 1 ? "bow" : "come" });
+    }
+    return tape(K, lead);
+  }
+  /** 3 웃는 경비원: 반 걸음마다 딱 멈춤. 등 밑(at m)에서 stare 초 서 있는 사이에 웃는 얼굴로 바뀌고, 다시 끊어 옴. 멈춤도 near 안에 들어 있어 도착하는 시간은 남과 같음 */
+  function grin({ from = 9.5, near = 2.4, far = 2, at = 3.1, stare = .75, who = "guard", to = "guard-x" } = {}) {
+    at = Math.min(at, from - 1); const K = [], G = .58, L = WALK.STRIDE / 2; let t = 0; const n1 = Math.round((from - at) / L), a = (from - at) / n1, n2 = Math.ceil((at + .06) / L), b = (at + .06) / n2;
+    const T1 = (from > 4.5 ? far + near * (4.5 - at) / 4.5 : near * (from - at) / 4.5), T2 = Math.max(.9, near * at / 4.5 - stare), p1 = T1 / n1, p2 = T2 / n2, all = T1 + stare + T2;
+    for (; t <= all + .05; t += HZ) {
+      let y, ph, q, amp; if (t < T1) { const u = t / p1, j = Math.floor(u); q = ss((u - j) / G); y = from - a * (j + q); ph = (j + q) / 2 + .22; amp = 1; }
+      else if (t < T1 + stare) { y = at; ph = n1 / 2 + .22; amp = 1; q = 1; } else { const u = (t - T1 - stare) / p2, j = Math.floor(u); q = ss((u - j) / G); y = at - b * (j + q); ph = (n1 + j + q) / 2 + .22; amp = 1; }
+      const w = t - T1; K.push({ ...base, y, ph, amp, who: w > stare * .45 ? to : who, state: w < 0 ? "come" : w < stare ? "stare" : "grin" });
+    }
+    return tape(K, 0);
+  }
+  /** 11 방금 태운 할머니: 굽은 몸으로 종종걸음을 치며 전속력으로 달려와 stop m 에서 우뚝 서서 hold 초 봄 → 다시 걸어 들어옴 */
+  function hag({ from = 9.5, stop = 1.8, run = 1.5, hold = .8, last = 1.1 } = {}) {
+    const K = [], D = from - stop, up = .3, dn = .22, v0 = D / (run - up / 2 - dn / 2); let y = from, ph = .3, amp = 0, t = 0, T = 0; const style = { arms: .7, bob: 1.1, sway: 1.7, head: .5 };
+    const put = (v, r, x) => { const st = mix(WALK.STRIDE, 2.3, r); amp += ((v < .03 ? 0 : r > .1 ? .68 : .8) - amp) * Math.min(1, HZ * (v < .03 ? 16 : 20)); y -= v * HZ; ph += v * HZ / (st * Math.max(amp, .35)); K.push({ ...base, y, ph, amp, run: r, style, ...x }); t += HZ; };
+    while (y > stop + .004 && t < 9) { const v = Math.min(v0 * ss(t / up), Math.sqrt(2 * v0 / dn * Math.max(0, y - stop)) + .03), r = ss((v - 1.2) / 1.6); put(v, r, { crouch: .1 + .03 * Math.sin(ph * 4 * Math.PI), neck: -.055, tilt: .07 * Math.sin(ph * 2 * Math.PI), fast: 1, state: "come" }); }
+    for (T = t; t - T < hold;) { const q = t - T, j = ss((q - hold * .35) / .09); put(0, 0, { crouch: .1 + .05 * Math.exp(-q * 9) * Math.cos(q * 16), neck: -.055 + .02 * j, tilt: .3 * j, breath: .013 * Math.sin(q * 17), state: "stare" }); }          // 서서 보다가 고개를 툭 기울임
+    for (T = t; y > -.06;) { const q = t - T; put(stop / last * 1.08 * ss(q / .15), 0, { crouch: .1, neck: -.035, tilt: .3, state: "cross" }); }
+    return tape(K, run + hold);
+  }
+  /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 돌아서지 않고 그대로 옴(5 뒤로 걷는 할머니, 두세 걸음마다 멈춤). 처음 hold 초는 둘이 똑같음 */
+  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny" } = {}) {
+    const K = [], S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = .25, amp = 0, t = 0, rest = 0, m = 0;
+    for (; y > -.06 && t < 20; t += HZ) {
+      const q = t - hold, br = .005 * Math.sin(t * 2.2);
+      if (turn) {                                                             // 제자리에서 작은 걸음으로 돌아섬. 옆을 지날 때 앞모습으로 바뀜. 고개가 몸보다 먼저
+        const u = ss(q / spin), a = Math.PI * u, front = u > .5, go = ss((q - spin * .72) / .4), v = (y > 4.5 ? v1 : v2) * go; amp += ((q > 0 && u < 1 ? .42 : 0) * (1 - go) + .8 * go - amp) * Math.min(1, HZ * 12);
+        y -= v * HZ; ph += Math.max(v * HZ / S, q > 0 && u < 1 ? HZ * 1.15 * (1 - go) : 0); K.push({ ...base, y, ph, amp, breath: br * (1 - go), who: front ? who : B, yaw: front ? a - Math.PI : a, style: front ? {} : bs, state: q < 0 ? "stand" : u < 1 ? "turn" : "come" });
+      } else {
+        const go = ss(q / .3); let v = (y > 4.5 ? v1 : v2) * 1.3 * go; if (go === 1 && ph - m > 1.25) { rest = .28; m = ph; } if (rest > 0) { rest -= HZ; v = 0; } amp += ((v > .05 ? .8 : .12 * go) - amp) * Math.min(1, HZ * 14);
+        y -= v * HZ; ph += v * HZ / S; K.push({ ...base, y, ph, amp, breath: br, who: B, yaw: 0, style: bs, tilt: y < 2.2 ? .05 * Math.sin(t * 40) * ss((2.2 - y) / .5) : rest > 0 ? .1 * Math.sin(Math.PI * rest / .28) : 0, state: q < 0 ? "stand" : rest > 0 ? "listen" : "come" });
+      }
+    }
+    return tape(K, hold + (turn ? spin : 0));
+  }
+  return { tall, grin, hag, back };
+})();

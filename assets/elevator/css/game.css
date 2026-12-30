@@ -237,3 +237,5 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 /* 설명 글은 한 단계 작게(콜린스 2026-12-31 「설명글은 좀더 작게」): 10점짜리 도트 글꼴 × --fd */
 .set small, .paper .paper__k, #home .hm__w, .plate__n small, .end__n small, #over .memo .memo__t, .paper--gate p { font-family: "EVsmall", "EVdot", sans-serif; font-size: calc(var(--fd) * 10); line-height: 1.5; }
 .set small { min-height: 0 !important; color: #a3ada6; } .set { min-height: 56px; } .set span { gap: calc(var(--dot) * 3); }
+/* 불러오는 화면도 front.js 가 그림(닫힌 문 → 열리면 첫 화면). 글자는 화면 읽기용, 못 불러왔을 때만 안내가 덮음 */
+body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }

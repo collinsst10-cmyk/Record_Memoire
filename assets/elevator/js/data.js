@@ -69,7 +69,7 @@ EV.EASY = {
   looks: ["park-x", "granny-b", "cello-x", "guard-x", "grin-calm", "grin-wide"],
   first: ["park", "doyun", "granny", "jogger", "hood", "walker", "cello", "nurse", "guard", "mover"],      // 태울 수 있는 주민 열
   /* 첫 판의 층(그다음부터는 game.js 의 mixed) */
-  floors: [[25, "H:park", "M:noface:near"], [24, "X:", "H:doyun"], [22, "M:grin:sil"], [21, "H:granny:turn"], [19, "H:jogger:run"], [18, "E:"], [16, "M:big:sil"], [15, "H:hood:near", "M:ceil"], [13, "P:park-x", "M:hand"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:near"], [9, "X:", "E:"], [7, "M:back:turn"], [6, "H:nurse", "H:guard:near"], [5, "H:mover:sil"], [3, "M:dup:run"]],
+  floors: [[25, "H:park", "M:noface:near"], [24, "X:", "H:doyun"], [22, "M:grin:sil"], [21, "H:granny:turn"], [19, "H:jogger:run"], [18, "E:"], [16, "M:big"], [15, "H:hood:near", "M:ceil"], [13, "P:park-x", "M:hand"], [12, "D:", "H:walker"], [10, "H:cello", "M:smile:near"], [9, "X:", "E:"], [7, "M:back:turn"], [6, "H:nurse", "H:guard:near"], [5, "H:mover:sil"], [3, "M:dup:run"]],
   halls: [11, 1, 13, 8, 2, 7, 14, 16, 12, 5, 15, 4, 9, 10, 6, 19], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
   cues: { 0: { pane: "slam", soon: true }, 6: { pane: "slam" }, 9: { cut: true }, 12: { cut: true, pane: "lurk" }, 15: { pinch: true } }, ride: { 2: "press", 8: "jump", 10: "pass" },
