@@ -63,11 +63,12 @@
       f.y -= v * dt; f.ph += v * dt / (WALK.stride(0, f.fast) * Math.max(f.amp, .35));
     }
     if (g.easy && f.human && g.shut && f.y > 0) { f.armF = Math.min(1, (f.armF || 0) + dt * 3.2); f.y -= dt * 1.1; }          // 문이 닫히는 것을 보고 손을 뻗으며 서두름
-    if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
+    if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE : PANE; f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
+    else if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph * 2); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (g.easy) { if (f.y > 0) A.step(f.y, { run: f.run > .5, x: f.x, shoe: SHOE[f.rig] }); else if ((f.in = (f.in || 0) + 1) < 3) A.board(); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
     if (was > SILL && f.y <= SILL) {
-      if (st.door < .4 || (g.easy && g.shut)) { f.y = SILL + .1; f.x *= .6; return blocked(f); }
+      if (st.door < .4 || (g.easy && g.shut)) { f.y = SILL + .1; if (!g.easy) f.x *= .6; return blocked(f); }
       if (f.human) board(f); else return g.easy ? taken(f) : caught(f.kind);
     }
     if (f.y <= 0 && f.human) { if (g.easy) { f.out = (f.out || 0) + dt; const q = ss(f.out / .75); f.x -= dt * 3.1 * q; f.y = Math.max(-.92, f.y); f.turn = 1 - .3 * q; f.lean = -.05 * q; f.fade = .35 * q; if (f.out > 1.15) f.clear = Math.min(1, (f.out - 1.15) / .2); if (f.out > 1.4) drop(f); }     // 커지면서 왼쪽 화면 밖으로 비켜 타(버튼 판을 가리지 않게)
@@ -177,7 +178,7 @@
   /** 천장의 이웃: 기어 오다 멈추기를 되풀이. 문턱까지 걸리는 시간은 다른 사람과 같음 */
   function crawl() {
     const E = EV.EASY, P = .78, B = .44, w = (t) => { const i = Math.floor(t / P), q = Math.min(1, (t - i * P) / B); return (i + q * q * (3 - 2 * q)) * P; };
-    return (t) => { const u = w(t), a = E.time - E.near; return { y: u < a ? E.start - (E.start - 4.5) * u / a : 4.5 * (1 - (u - a) / E.near) - .05, ph: Math.floor(t / P) / 2 + .25, amp: 0, done: false }; };
+    return (t) => { const u = w(t), a = E.time - E.near; return { y: u < a ? E.start - (E.start - 4.5) * u / a : 4.5 * (1 - (u - a) / E.near) - .05, ph: Math.floor(t / P) / 2 + .25, amp: Math.max(0, Math.sin(Math.PI * Math.min(1, (t % P) / B))), done: false }; };
   }
   function easyMonster(k) {
     const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => h !== "doyun" && h !== "walker"), d = old.length ? pick(old) : null;      // 학생 모습의 괴물은 없음
