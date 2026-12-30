@@ -1,15 +1,15 @@
 /**
  * 심야 승강기 — 유리 앞에서 중얼거림(화면팀 3, 연구팀 13 의 부탁 2026-12-31. 첫 판 10층, cues 의 pane: "mutter")
  * 문을 치지 않음. 눈은 깜박이지 않고 이쪽을 보고, 입만 빠르게 움직임. 몸과 얼굴 반쪽은 어둠. 사람에 붙어 있어서 내려가면 층과 함께 창 위로 사라짐(페이드 없음)
- * 그림을 바꿀 때: img/who/이름.webp 를 바꾸고 아래 FACE 의 자리만 다시 잼. 모두 그림 높이에 대한 비율(왼쪽 위가 0). 다른 괴물도 한 줄 더하면 됨
- *   eye [눈 높이, 왼눈 x, 오른눈 x, 반지름] · mouth [입 높이, 가운데 x, 반너비, 입꼬리가 올라간 만큼] · chin 턱 끝 · lit 눈 · 입 밝기
+ * 그림을 바꿀 때: img/who/이름.webp 를 바꾸고(이름-z 는 문 앞에서 변한 뒤의 얼굴) 아래 FACE 의 자리만 다시 잼. 모두 그림 높이에 대한 비율(왼쪽 위가 0). 다른 괴물도 한 줄 더하면 됨
+ *   eye [눈 높이, 왼눈 x, 오른눈 x, 반지름] · mouth [입 높이, 가운데 x, 반너비, 입꼬리가 올라간 만큼] · chin 턱 끝 · lit 눈 · 입 밝기 · side 그림 속 밝은 쪽(-1 왼쪽, 없으면 선 자리를 따름)
  * 소리: A.mutter(true) 입이 움직이기 시작 · A.mutter(0~1) 멀어지는 정도 · A.mutter(false) 끝
  */
 window.EV = window.EV || {};
 EV.mutter = (function () {
   const FACE = {
     "guard-x": { eye: [.097, .1385, .181, .0165], mouth: [.1385, .1595, .0265, .010], chin: .168, lit: [.62, .6] },
-    "guard-x-z": { eye: [.0985, .134, .183, .02], mouth: [.139, .158, .036, .016], chin: .165, lit: [1, .85] },
+    "guard-z": { eye: [.0985, .134, .183, .02], mouth: [.139, .158, .036, .016], chin: .165, lit: [2.6, 1.7], side: -1 },
   };
   /* 입 모양 [벌어진 만큼, 너비] · 밝기 단계(걸어오며 어두워짐). 초 */
   const OPEN = .0125, SHAPE = [[0, 1], [.35, 1.04], [.7, .92], [1, .72], [.5, .62], [.2, .86]], DIM = 5, NEAR = .48, T = { still: .5, talk: 1.6 };
@@ -38,7 +38,7 @@ EV.mutter = (function () {
   }
   /** 그 사람의 그림으로 단계와 입 모양을 만들어 올림. 이미 만들었으면 그대로 */
   function ready(f, side) {
-    const S = EV.stage, z = f.at && FACE[(f.base || f.who) + "-z"] && S.img("w:" + (f.base || f.who) + "-z") ? "-z" : "", who = (f.base || f.who) + z, F = FACE[who], I = F && S.img("w:" + who), rig = EV.RIG[who] ? who : who.replace(/-z$/, ""); if (!I || !EV.RIG[rig]) return false; if (made === who + side) return true;
+    const S = EV.stage, z = f.rig + "-z", who = f.at && FACE[z] && S.img("w:" + z) ? z : f.base || f.who, F = FACE[who], I = F && S.img("w:" + who), rig = EV.RIG[who] && EV.body.CUT[who] ? who : who.replace(/-z$/, ""); if (!I || !EV.RIG[rig]) return false; side = F.side || side; if (made === who + side) return true;
     const set = (k, c) => { EV.RIG[k] = EV.RIG[rig]; EV.body.CUT[k] = EV.body.CUT[rig]; S.put("w:" + k, c); S.put("b:" + k, EV.body.cut(k, c)); };
     for (let i = 1; i < DIM; i++) set("mutd" + i, paint(I, F, 0, i / DIM, side)); SHAPE.forEach((s, i) => set("mut" + i, paint(I, F, i, 1, side))); made = who + side; return true;
   }
