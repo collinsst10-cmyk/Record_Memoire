@@ -236,14 +236,14 @@
     /* 창문 연출은 한 판에 한 번(pass 와 press 를 번갈아). 빈 층의 앞뒤와 첫 이동은 피함 */
     const E0 = (i) => (list[i] || []).includes("E:"), ok = (i) => i > 1 && !E0(i) && !E0(i - 1); let win = ok(3) && ok(6) && (soft || +localStorage.getItem("ev.easyRuns") % 2) ? "pass" : soft ? "" : "press", at = pick([3, 6, 8, 9].filter(ok)), hop = 0, was = false, hard = false;
     const go = async (i, to) => {
-      if (i < 9) A.corridor(halls[i]); if (prev === to) { g.dim = false; await wait(1.1); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
+      if (i < list.length) A.corridor(halls[i]); else { A.corridor(g.left.length * 2 > Object.keys(E.people).length ? 26 : 25); A.bgm(false); } if (prev === to) { g.dim = false; await wait(1.1); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
       const n = EV.fx.count(prev, to), mon = g.mir, kind = mon ? "mirror" : !ok(i) || n < 2 || (was && win !== "pass") ? "" : win === "pass" && hop < 3 && [3, 6, 9].includes(i) ? "pass" : win === "press" && i >= at ? "press" : ""; if (kind === "press") win = ""; was = !!kind; g.mir = null;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
       await easyRide({ from: prev, n, d: kind === "pass" ? 4 : kind ? 5.4 : 1.7 + n * .45 + (hard ? 1 : 0), kind, hop: kind === "pass" ? hop++ : 0, mon, pal, shoes: to === E.shoes, dim: (list[i] || []).some(DARK) }); if (g !== me) return;
       if (mon) { count(); tell(mon.kind); A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
     for (let i = g.i || 0; i < list.length; i++) {
-      g.i = i; if (!i) { hint("사람이면 태우고, 사람이 아니면 문을 닫으세요"); wait(6).then(() => hint("")); }
+      g.i = i; if (!i) { hint("주민이면 태우고, 주민이 아니면 문을 닫으세요"); wait(6).then(() => hint("")); }
       await go(i, E.floors[i][0]); if (g !== me) return; hard = list[i].some((x) => x[0] === "M" || x.endsWith(":sil")); g.mirOk = !was && !g.mirrored && !E0(i + 1); await easyFloor(list[i]); if (g !== me || g.over) return; prev = E.floors[i][0]; await wait(.7); if (g !== me) return;
     }
     await go(list.length, 1); if (g === me) { g.over = true; A.quiet(); A.play("ding", { vol: .9 }); easyEnd(null); }
@@ -259,6 +259,7 @@
     const [k, h, sc] = t ? ["승강기 정지", `${st.num}층에서 멈췄다. 1층에 닿지 못했다.`, "stop"] : n === ids.length ? ["모두 집으로", "한 명도 두고 오지 않았다.", "good"] : m * 2 > ids.length ? ["다시 온 사람들", "두고 온 얼굴들이 문 앞에 서 있다.", "bad"] : ["1층 도착", "새벽 5시, 주민들이 아파트 밖으로 걸어 나갔다.", "good"];
     panel(`<canvas id="scene" aria-hidden="true"></canvas><div class="end"><h1>${k}</h1><p>${esc(h)}${t ? `<br><small>${esc(ruleOf(kind))}</small>` : ""}</p><div class="end__n"><span>태운 주민 <b>${n}명</b></span><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=1" alt="${esc(EV.EASY.people[h][0])}"></figure>`).join("")}</div><span>두고 온 주민 <b class="${m ? "hot" : ""}">${m}명</b></span></div><div class="end__b"><button class="bt bt--t" data-go="home">처음으로</button><button class="bt bt--go" data-go="easy">다시 타기</button><button class="bt bt--t" data-rules>근무 수칙</button></div></div>`);
     $("[data-rules]").onclick = () => { const p = paused; sheet(rulesHtml(`<button class="bt" data-ok>닫기</button>`)).then(() => { paused = p; }); };
+    if (!t) { doorTo = 1; A.still(); A.loop("buzz", 0, .1); }                // 1층 로비 소리는 문이 열리는 만큼 들어옴
     EV.end.draw($("#scene"), sc, g.aboard.slice(), g.left.slice());
   }
 
@@ -330,7 +331,7 @@
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
   function home() {
-    cancel(); A.bgm(false); g = null; paused = false; blink = 0; off = 0; st.hall = "hall"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.shoes = false; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
+    cancel(); A.bgm(false); A.corridor(0); g = null; paused = false; blink = 0; off = 0; st.hall = "hall"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.shoes = false; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", .4, 2);
   }
   function pauseMenu() {

@@ -3,7 +3,7 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=6", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=7", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick"];
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
@@ -72,7 +72,7 @@ EV.sound = (function () {
   const press = (k = 1) => play(K.pressFile, { vol: K.press * k, rate: k < 1 ? 1.1 : 1 });                                                           // 손을 댄 순간
   const release = () => play("tick", { vol: K.tick, rate: 1.1 });                                                // 손을 뗀 순간
   /** 복도 소리. 그 층으로 내려가기 시작할 때(문이 닫힌 동안) 복도 번호로 부르면 그 복도 소리만 받아 둠. 번호가 없거나 소리가 없는 복도는 형광등만 */
-  const BED = [2, 3, 4, 5, 6, 7, 8], EVENT = [1, 2, 3, 4, 5, 6, 7, 8];
+  const BED = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26], EVENT = BED.filter((i) => i < 25).concat(1);   // 1 형광등만 · 19 소리 없음 · 25 1층 새벽 로비 · 26 푸른 안개 로비
   function need(n) { if (!raw[n]) raw[n] = fetch(`audio/${n}.mp3${V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); if (ctx && !buf[n]) return raw[n].then((b) => b && new Promise((ok) => ctx.decodeAudioData(b.slice(0), (d) => { buf[n] = d; if (loops[n] && loops[n].vol) start(n); ok(); }, ok))); return raw[n]; }
   function corridor(i) {
     Object.keys(loops).forEach((n) => { if (n[0] === "a" && n[1] === "_") { const l = loops[n]; if (l.src) try { l.src.stop(); } catch (e) {} delete loops[n]; } });
