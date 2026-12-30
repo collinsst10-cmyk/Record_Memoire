@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=48";
+  const V = "?v=49";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -197,7 +197,7 @@ EV.stage = (function () {
   }
   function fig(f) {
     if (f.cross) return passer(f);
-    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.3, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
+    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {
