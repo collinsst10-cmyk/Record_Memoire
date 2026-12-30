@@ -668,7 +668,7 @@
       const due = timers.filter((t) => (t.fn ? t.fn() : clock >= t.at)); if (due.length) { timers = timers.filter((t) => !due.includes(t)); due.forEach((t) => t.ok()); }
       if (g && !g.over) { const m = st.figs.reduce((a, f) => (f.human === false || f.kind ? Math.min(a, f.y) : a), 99); g.easy ? (pulse(), lamps(), dying()) : beat(m); }
     }
-    if (!paused) EV.fx.tick(clock, sign); S.draw(clock); EV.pounce.tick(clock);
+    if (!paused) EV.fx.tick(clock, sign); st.calm = calm; if (g && g.easy && !paused) { if (!g.sagAt) g.sagAt = clock + rnd(9, 16); else if (clock > g.sagAt) { g.sagAt = clock + rnd(14, 30); if (st.cab === 1 && !blink && !st.closing && !g.over && !doorTo) { st.sag = clock; st.sag1 = false; } } } S.draw(clock); EV.pounce.tick(clock);          // 승강기 등이 가끔 약해짐(js/rust.js)
   }
   let hb = 0; function beat(y) { if (!g.easy && y < 6 && !g.shut && clock - hb > .45 + y * .08) { hb = clock; A.play("heart", { vol: .75 - y * .08 }); } }
 

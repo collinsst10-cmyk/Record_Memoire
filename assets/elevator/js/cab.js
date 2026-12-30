@@ -45,8 +45,10 @@ EV.cab = (function () {
     EV.door.casing(g, D, l, r, T, B, X, Math.ceil(h / D));
     L = Object.assign({ top: EV.door.TALL }, board(g, D, D, Math.round(p0 / D), Math.round(w / D) - Math.round(p0 / D), Math.round(Math.max(st / u, 10) / D), Math.round((h - pad) / D) - 6, rows));
     g.clearRect(d[0], t, d[1] - d[0], b - t);
-    const door = EV.door.leaf(r - l, B - T), btn = button(L.close[2], L.close[3], D, D);
-    return { cab, door, btn, mon: L.mon, cw: L.cw, dx: L.dx * u, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
+    const door = EV.door.leaf(r - l, B - T), btn = EV.rust.close(button(L.close[2], L.close[3], D, D), D);
+    const box = ([x, y, a, c]) => [Math.round((x - a / 2) / D), Math.round((y - c / 2) / D), Math.round(a / D), Math.round(c / D)], close = box(L.close), hs = L.holes.concat([close]);
+    const wear = { door: EV.rust.door(door, 3), cab: EV.rust.cab(cab, { D, l, r, t: T, b: B, X, low: L.low, holes: hs, keys: L.keys, close, pause: L.pause.map((v) => v / D) }) };          // 낡음과 얼룩(js/rust.js). 층에 따라 stage 가 골라 올림
+    return { cab, door, btn, wear, mon: L.mon, cw: L.cw, dx: L.dx * u, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
   }
   /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
   function leaves(img, w, h, y0, y1) {
@@ -87,11 +89,11 @@ EV.cab = (function () {
     };
     const pd = side ? 15 : 20, px = side ? X + m + pd / 2 : cx, P = [px, y + pd / 2]; round(...P, pd, false); for (const e of [-2, 1]) { p(Math.round(px) + e, Math.round(y + pd / 2) - 3, 1, 6, "#0c1010"); p(Math.round(px) + e + 1, Math.round(y + pd / 2) - 2, 1, 6, "rgb(214 222 205/.4)"); }
     const C = side ? [X + m + pd + 5, y + 1, iw - pd - 6, 13] : [X + m + 2, y + pd + 5, iw - 4, 14]; win(...C.map(Math.round)); y += top + 4; const Sg = [X + m + 2, y, iw - 4, sg]; win(...Sg.map(Math.round)); y += sg + 6;
-    FLOORS.forEach((f, i) => round(cx + (i % COLS - (COLS - 1) / 2) * (bw + (COLS > 2 ? 2 : 3)), y + bw / 2 + ((i / COLS) | 0) * step, bw, f === 1, f)); y += n * step + 4;
+    const keys = []; FLOORS.forEach((f, i) => { const K = [cx + (i % COLS - (COLS - 1) / 2) * (bw + (COLS > 2 ? 2 : 3)), y + bw / 2 + ((i / COLS) | 0) * step, bw, f === 1, f]; round(...K); keys.push(K); }); y += n * step + 4;
     const ch = Math.min(56, Math.max(ch0, (y1 - y) * .3 | 0), y1 - y - 5), K = [Math.round(X + m), Math.round(y), Math.round(iw), ch]; p(K[0] - 1, K[1] - 1, K[2] + 2, ch + 2, "#050706"); bevel(p, K[0] - 2, K[1] - 2, K[2] + 4, ch + 4, false); stain(K[0] + 8, K[1] + ch + 2, 12, 22); stain(K[0] + K[2] - 7, K[1] + ch + 2, 9, 30); y += ch + 10;
     if (y1 - y > 34) for (let r = 0; r < 5; r++) for (let c = 0; c < 7; c++) { const x = Math.round(cx) - 14 + c * 4, Y = y + r * 4; p(x, Y, 2, 2, "#060909"); p(x, Y + 2, 2, 1, "rgb(196 208 200/.3)"); }          // 말하는 구멍
-    let mon = null; { const Y = y + 26, h = Math.min(46, y1 - Y - 10); if (!side && h > 30) { const x = X + m + 1, a = iw - 2; win(x, Y, a, h); stain(x + a - 6, Y + h + 3, 8, 16); mon = [x * DX, Y * D, a, h]; } }          // 승객 화면 자리(js/hud.js)
-    return { mon, cw: C[2], dx: DX, sign: [cx * DX, (Sg[1] + sg / 2) * D, Sg[2], sg], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
+    let mon = null, low = y + 24; const holes = [C.map(Math.round), Sg.map(Math.round)]; { const Y = y + 26, h = Math.min(46, y1 - Y - 10); if (!side && h > 30) { const x = X + m + 1, a = iw - 2; win(x, Y, a, h); stain(x + a - 6, Y + h + 3, 8, 16); mon = [x * DX, Y * D, a, h]; low = Y + h; holes.push([Math.round(x), Math.round(Y), Math.round(a), Math.round(h)]); } }          // 승객 화면 자리(js/hud.js)
+    return { mon, keys, holes, low, cw: C[2], dx: DX, sign: [cx * DX, (Sg[1] + sg / 2) * D, Sg[2], sg], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
   }
   /** CLOSE: 판과 같은 철판을 도드라지게. 글자는 층 숫자처럼 점으로 새김 */
   function button(w, h, DX, D) {
