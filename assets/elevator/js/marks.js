@@ -1,15 +1,15 @@
 /**
  * 심야 승강기 — 유리에 남는 흔적(화면팀 6, 콜린스 2026-12-31 「피가 튀거나 손자국이 남거나」)
- * 문짝 유리에 붙어 문과 함께 움직이고, 판이 끝날 때까지 쌓임. 화면 점 하나 = 칸 하나로 찍음
+ * 문짝 유리에 붙어 문과 함께 움직이고, 내려가는 동안 흘러내려 씻김(wash). 글은 쓰지 않음(콜린스 2026-12-31 「유리창에 글은 쓰지마, 시간 지나면 다시 깨끗해지면 좋겠다」). 화면 점 하나 = 칸 하나로 찍음
  *   EV.marks.begin(soft)                새 판(모두 지움). soft 면 피가 물자국이 되고 튀지 않고 번져 나옴
  *   EV.marks.add(종류, {side: "L"|"R", x, y, who: "man"|"mon", ...})   x · y 는 그 유리창 안의 자리 0~1(왼쪽 위가 0)
  *     hand    손자국. man 작고 다섯 손가락 · 떨림, mon 두 배 크기에 긴 손가락 넷. blood 피 묻은 손 · slide 아래로 미끄러진 길이(m) · rot 기울기 · flip 반대 손
- *     breath  입김. 5초쯤에 사라짐(사람만)
- *     write   입김에 손가락으로 쓴 글. text "왜" · "열어줘" · "가지마". 흐려져도 옅게 남음
+ *     breath  입김. 5초쯤에 줄어들어 사라짐(사람만)
  *     blood   피가 튐. k 크기 0.5~1.3
  *     drip    위에서 흘러내리는 피 한 줄. len(m)
+ *   EV.marks.wash(wait, sec)            지금까지의 흔적이 흘러내려 씻김(game.js 의 go 가 이동마다 부름)
  *     scratch 손톱에 긁힌 자국 셋(괴물만) · crack 금이 감. level 1~3(같은 창에 다시 부르면 그 금이 자람)
- * 정해 둔 차이: 옅고 작은 다섯 손가락 · 입김 · 글 = 두고 온 사람 / 크고 검은 네 손가락 · 긁힘 · 금 · 피 = 괴물(기획 plan/연구반영.md 18번)
+ * 정해 둔 차이: 옅고 작은 다섯 손가락 · 입김 = 두고 온 사람 / 크고 검은 네 손가락 · 긁힘 · 금 · 피 = 괴물(기획 plan/연구반영.md 18번)
  */
 window.EV = window.EV || {};
 EV.marks = (function () {
@@ -51,6 +51,28 @@ EV.marks = (function () {
     if (C) for (let i = 0; i < 3; i++) { const r = seed(o.n * 7 + i); r(); run(cx + (r() - .5) * L * .4, cy + L * .22 + S * .7, (.1 + r() * .24) * u, t - .5 - i * .7, o.n + i, C, r() > .6 ? 2 : 1); }
   }
 
+  /* ---------- 실제로 닿은 손(js/touch.js). 자국 모양은 그 손 그림에서 나옴 ---------- */
+  /** 손 그림 → 점마다 [가리는지, 눌린 세기]. L 은 손 그림 높이(점) */
+  function stamp(o, u) {
+    const q = EV.touch.PICS[o.pic], W = Math.max(4, Math.round(o.w * u)), H = Math.max(6, Math.round(o.h * u)), Z = 4, R = Math.ceil(Math.hypot(W, H) / 2) + 1, n = R * 2 + 1, c = document.createElement("canvas"); c.width = c.height = n * Z; const g = c.getContext("2d", { willReadFrequently: true });
+    g.translate(n * Z / 2, n * Z / 2); g.rotate(o.rot || 0); g.scale(o.flip ? -1 : 1, 1); g.imageSmoothingQuality = "high"; g.drawImage(q.img, 0, 0, q.img.width, q.img.height * q.wrist, -W * Z / 2, -H * Z / 2, W * Z, H * Z * q.wrist); const hide = new Uint8Array(n * n), p = new Float32Array(n * n), d = g.getImageData(0, 0, n * Z, n * Z).data;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, l = 0; for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) { const k = ((y * Z + j) * n * Z + x * Z + i) * 4; a += d[k + 3]; l += (d[k] + d[k + 1] + d[k + 2]) / 3 * d[k + 3]; } if (a < 255 * Z) continue; const v = l / a, A = a / 255 / Z / Z; hide[y * n + x] = A > .3 ? 1 : 0; p[y * n + x] = A * (.3 + .7 * ss((v - q.pad[0]) / q.pad[1])); }
+    return { R, n, hide, p };
+  }
+  function touch(o, t, u) {
+    if (!o.st || o.sw !== w) { o.st = stamp(o, u); o.sw = w; o.acc = new Float32Array(w * h); o.i0 = 0; o.last = null; o.done = false; }
+    const { R, n, hide, p } = o.st, acc = o.acc, mon = o.who === "mon", C = o.blood ? ink() : null, px = (q) => [Math.round(P.x + q[0] * P.w), Math.round(P.y + q[1] * P.h)];
+    const lay = (X, Y, k, dx, dy) => { const m = Math.hypot(dx, dy) || 1, ax = -dy / m, ay = dx / m; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const v = p[(y + R) * n + x + R]; if (!v) continue; const a = X + x, b = Y + y; if (a < P.x || b < P.y || a >= P.x + P.w || b >= P.y + P.h) continue; const i = b * w + a, s = dx || dy ? .25 + .75 * hash(Math.round(a * ax + b * ay), 3, o.n) : 1; acc[i] = Math.max(dx || dy ? acc[i] * .97 : acc[i], v * k * s); } };
+    for (; o.i0 < o.path.length; o.i0++) { const [X, Y] = px(o.path[o.i0]), l = o.last; if (l) { const dx = X - l[0], dy = Y - l[1], m = Math.max(Math.abs(dx), Math.abs(dy)); for (let i = 1; i <= m; i++) { o.run = (o.run || 0) + 1; lay(Math.round(l[0] + dx * i / m), Math.round(l[1] + dy * i / m), .62 * Math.exp(-o.run / u / .5), dx, dy); } } o.last = [X, Y]; }
+    const [cx, cy] = o.last || [0, 0]; if (!o.on && !o.done) { o.done = true; lay(cx, cy, o.k, 0, 0); }
+    const under = (X, Y) => { const x = X - cx + R, y = Y - cy + R; return o.on && x >= 0 && y >= 0 && x < n && y < n && hide[y * n + x]; };
+    for (let Y = P.y; Y < P.y + P.h; Y++) for (let X = P.x; X < P.x + P.w; X++) {
+      const v = acc[Y * w + X]; if (v < .03 || under(X, Y)) continue; const g = noise(X / 2.6, Y / 2.6, o.n), q = v * (g < .22 ? .45 : .72 + g * .42);
+      if (C) dot(X, Y, v > .8 && g > .66 ? C.h : v < .4 || g < .3 ? C.d : C.m, Math.min(.96, q * 1.5)); else if (mon) dot(X, Y, SOOT, Math.min(.92, q * 1.35)); else dot(X, Y, SKIN, q * .72);
+    }
+    if (C && !o.on) for (let i = 0; i < 3; i++) { const r = seed(o.n * 7 + i); r(); run(cx + (r() - .5) * o.w * .6 * u, cy + o.h * .2 * u, (.1 + r() * .24) * u, t - (o.end - o.t) - .2 - i * .6, o.n + i, C, r() > .6 ? 2 : 1); }
+  }
+
   /* ---------- 흐르는 줄 ---------- */
   /** (x, y) 에서 len 점만큼. 빨리 내려가다 멎고, 끝에 방울이 맺힘 */
   function run(x, y, len, t, n, C, fat = 1) {
@@ -74,32 +96,43 @@ EV.marks = (function () {
     const q = seed(o.n * 13 + 1); q(); for (let i = 0; i < 5; i++) run(cx + (q() - .5) * .13 * k * u, cy + (.01 + q() * .04) * k * u, (.16 + q() * .5) * k * u, t - .35 - i * .45 * q(), o.n * 5 + i, C, i < 2 ? 3 : 1 + (q() > .5));
   }
 
-  /* ---------- 입김과 글 ---------- */
-  /* 한 글자를 0~1 칸에 그은 획. o 는 동그라미 [가운데 x, y, 반지름] */
-  const O = (x, y, r, k = 1) => Array.from({ length: 13 }, (_, i) => [x + Math.sin(i / 12 * 6.4) * r, y - Math.cos(i / 12 * 6.4) * r * k]);
-  const GLYPH = {
-    왜: [O(.32, .22, .19), [[.32, .46], [.31, .64]], [[.04, .68], [.62, .62]], [[.74, .06], [.73, .95]], [[.74, .45], [.93, .44]], [[.94, .02], [.95, 1]]],
-    열: [O(.28, .26, .2), [[.5, .17], [.8, .16]], [[.5, .36], [.8, .34]], [[.82, .02], [.81, .55]], [[.2, .63], [.82, .62], [.81, .77], [.22, .8], [.21, .96], [.88, .94]]],
-    어: [O(.28, .48, .24, 1.15), [[.52, .47], [.82, .46]], [[.83, .03], [.82, .98]]],
-    줘: [[[.08, .1], [.58, .08], [.08, .46]], [[.33, .26], [.6, .44]], [[.02, .6], [.64, .57]], [[.34, .6], [.32, .95]], [[.6, .76], [.86, .75]], [[.87, .03], [.86, 1]]],
-    가: [[[.06, .2], [.5, .17], [.42, .5], [.08, .85]], [[.74, .04], [.73, .98]], [[.74, .46], [.98, .45]]],
-    지: [[[.06, .18], [.58, .15], [.32, .5], [.03, .84]], [[.33, .48], [.62, .8]], [[.86, .03], [.85, .98]]],
-    마: [[[.08, .22], [.09, .78], [.5, .76], [.51, .21], [.07, .23]], [[.74, .04], [.73, .98]], [[.74, .46], [.98, .45]]],
-  };
-  const PACE = 2.9;                                                         // 1초에 긋는 길이(글자 칸)
-  function strokes(o) {                                                     // [[x0, y0, x1, y1, 시작, 끝(초)] …] 칸 단위, 글자마다 떨림
-    if (o.line) return o.line; const r = seed(o.n * 5 + 3), L = []; r(); let t = .5; [...o.text].forEach((c, i) => { for (const s of GLYPH[c] || []) { let [x, y] = s[0]; for (const [a, b] of s.slice(1)) { const X = a + (r() - .5) * .045, Y = b + (r() - .5) * .045, d = Math.hypot(X - x, Y - y) / PACE; L.push([x, y + i * 1.12, X, Y + i * 1.12, t, t + d]); t += d; x = X; y = Y; } t += .07; } t += .12; }); return (o.line = L);
-  }
-  const writeTime = (text) => { const l = strokes({ n: 1, text }); return l[l.length - 1][5]; };
-  function fog(o, t, u) {
-    const wr = o.kind === "write", L = wr ? strokes(o) : [], n = wr ? o.text.length : 1, G = Math.min(P.w * .62, .2 * u) * (o.size || 1), cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, RX = wr ? G * .95 : .15 * u, RY = wr ? G * (.34 + n * .62) : .115 * u, x0 = cx - G / 2, y0 = cy - G * n * .56;
-    const end = wr ? L[L.length - 1][5] + 4 : 1.4, a = ss(t / .55) * (wr ? .2 + .8 * (1 - ss((t - end) / 5)) : 1 - ss((t - end) / 3.4)), W = Math.max(1.25, G * .062), D = L.filter((s) => t > s[4]).map((s) => { const k = Math.min(1, (t - s[4]) / (s[5] - s[4] || 1)); return [x0 + s[0] * G, y0 + s[1] * G, x0 + (s[0] + (s[2] - s[0]) * k) * G, y0 + (s[1] + (s[3] - s[1]) * k) * G]; });
-    for (let y = -Math.ceil(RY * 1.25); y <= RY * 1.25; y++) for (let x = -Math.ceil(RX * 1.25); x <= RX * 1.25; x++) {
-      const X = Math.round(cx + x), Y = Math.round(cy + y), e = Math.hypot(x / RX, y / RY) + (noise(X / 7, Y / 7, o.n) - .5) * .42; if (e > 1.1) continue; let v = Math.min(1, (1.1 - e) * 1.9) * .62 * (.78 + .3 * noise(X / 2, Y / 2, o.n + 4)), d = 9; for (const s of D) { if (X < Math.min(s[0], s[2]) - 4 || X > Math.max(s[0], s[2]) + 4 || Y < Math.min(s[1], s[3]) - 4 || Y > Math.max(s[1], s[3]) + 4) continue; d = Math.min(d, cap(X, Y, ...s)[0]); }
-      if (d < W) dot(X, Y, [8, 12, 12], .5 * Math.max(a, .5)); else dot(X, Y, d < W + 1 ? [226, 234, 228] : SKIN, v * a * (d < W + 1 ? 1.25 : 1));
+  /** 입에서 쏟아져 유리에 퍼진 피(캐릭터팀 7). 0.2초에 넓게 퍼지고, 두꺼운 막이 들쭉날쭉 흘러내리며 군데군데 유리가 비침 */
+  function vomit(o, t, u) {
+    const C = soft ? WET : { d: [24, 3, 4], m: [46, 5, 6], h: [74, 10, 9] }, r = seed(o.n * 61 + 11), k = o.k || 1, cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, p = ss(t / (soft ? .9 : .2)), R = .125 * k * u * p; r(); if (!p) return;
+    const n = Math.ceil(R * 1.5), fall = (x) => (.12 + .7 * Math.pow(noise((cx + x) / 5, 1.5, o.n + 2), 1.7)) * k * u * (1 - Math.pow(1 - Math.min(1, Math.max(0, t - .12) / 3.4), 2.2));
+    for (let x = -n; x <= n; x++) {
+      const e0 = Math.abs(x) / (R || 1), F = e0 < 1.05 ? fall(x) * (1.05 - e0 * .72) : 0;
+      for (let y = -n; y <= n + F; y++) {
+        const yy = y > 0 ? Math.max(0, y - F) * 1.25 : y * 1.55, e = Math.hypot(x, yy) / (R || 1) + (noise((cx + x) / 4, (cy + y) / 6, o.n) - .5) * .55 + (noise((cx + x) / 11, (cy + y) / 13, o.n + 9) - .5) * .85; if (e > 1) continue; const q = noise((cx + x) / 2.4, (cy + y) / 8, o.n + 5), low = y > R * .5, thin = low && q < .3 + .25 * Math.min(1, y / (F + R));
+        dot(cx + x, cy + y, e > .9 ? C.d : q > .76 && !low ? C.h : q < .42 ? C.d : C.m, (thin ? .34 : low ? .86 : .95) * (e > .62 && !low ? Math.max(.22, 1 - (e - .62) * 2.1) * (q < .45 ? .55 : 1) : 1) * (soft ? .4 : 1));
+      }
     }
-    if (wr && !o.dry) L.forEach((s, i) => { if (hash(i, 1, o.n) > .8) { const e = Math.round(ss((t - s[5] - .6) / 3) * (.05 + hash(i, 2, o.n) * .13) * u); for (let k = 0; k < e; k++) dot(x0 + s[2] * G, y0 + s[3] * G + k, k > e - 3 ? [214, 226, 218] : [10, 14, 14], k > e - 3 ? .6 : .42); } });      // 글자 끝에서 물이 흘러내림
+    for (let i = 0; i < 46 * k; i++) { const a = r() * 6.3, l = (.1 + Math.pow(r(), 1.6) * .3) * k * u, s = Math.max(.6, r() * r() * .016 * u), d = ss((t - l / u * .3) / .14); if (!d) continue; const X = cx + Math.cos(a) * l, Y = cy + Math.sin(a) * l * .9, m = Math.ceil(s); for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) if (Math.hypot(x, y) <= s) dot(X + x, Y + y, i % 5 ? C.m : C.d, .93 * d); }
+    for (let i = 0; i < 9; i++) run(cx + (r() - .5) * R * 1.7, cy + r() * R * .8, (.25 + r() * .75) * k * u, t - .25 - i * .13 * r(), o.n * 3 + i, C, i % 3 ? 2 : 3);
   }
+
+  /* ---------- 입김 ---------- */
+  function fog(o, t, u) {
+    const cx = P.x + o.x * P.w, cy = P.y + o.y * P.h, k = ss(t / .55) * (1 - ss((t - 1.4) / 3.4)), RX = .15 * u * k, RY = .115 * u * k; if (k < .05) return;          // 흐려지지 않고 가장자리부터 줄어듦
+    for (let y = -Math.ceil(RY * 1.25); y <= RY * 1.25; y++) for (let x = -Math.ceil(RX * 1.25); x <= RX * 1.25; x++) { const X = Math.round(cx + x), Y = Math.round(cy + y), e = Math.hypot(x / RX, y / RY) + (noise(X / 7, Y / 7, o.n) - .5) * .42; if (e < 1.1) dot(X, Y, SKIN, Math.min(1, (1.1 - e) * 1.9) * .62 * (.78 + .3 * noise(X / 2, Y / 2, o.n + 4))); }
+  }
+
+  /* ---------- 다시 깨끗해짐 ---------- */
+  /** wait 초 뒤부터 sec 초 동안, 지금까지 남은 흔적이 가는 줄로 흘러내려 위에서부터 씻김. 흐려지지 않음. 그 사이 새로 생긴 흔적은 남음 */
+  let wet = null; const wash = (wait = .5, sec = 2.4) => { if (list.length) { wet = { t: now + wait, d: Math.max(.6, sec), i: no }; dirty = true; } };
+  function rinse(buf, q) {                                                  // q 0~1
+    const D = buf.data; for (const p of pane) {
+      const lag = (x) => noise(x / 5, 1, 9) * .5 + noise(x / 1.7, 4, 9) * .22 + (hash(x >> 1, 7, 9) > .86 ? .28 : 0);          // 두세 점 너비로 뭉쳐 빠르고 느리게
+      for (let x = p.x; x < p.x + p.w; x++) {
+        const e = Math.round((q * 1.75 - lag(x - p.x)) * p.h); if (e <= 0) continue; const y1 = Math.min(p.h, e); let c = null, m = 0;
+        for (let y = 0; y < y1; y++) { const i = ((p.y + y) * w + x) * 4; if (D[i + 3] > 90 && D[i] > D[i + 1] + 14) { if (!c || D[i + 3] > c[3]) c = [D[i], D[i + 1], D[i + 2], D[i + 3]]; m++; } D[i + 3] = 0; }
+        if (!c || e >= p.h + 30) continue; const thin = hash(x >> 1, 3, 5), L = Math.min(34, 5 + m * .5) * (thin > .42 ? 1 : .25);          // 씻긴 것이 앞쪽에 모여 줄로 흐름. 하얀 금 · 긁힘은 흐르지 않고 물이 지나간 자리에서 없어짐
+        for (let k = 0; k < L; k++) { const y = e - k; if (y < 0 || y >= p.h) continue; const i = ((p.y + y) * w + x) * 4, a = c[3] * (k < 3 ? 1 : .8 - .45 * k / L); if (a > D[i + 3]) { D[i] = c[0]; D[i + 1] = c[1]; D[i + 2] = c[2]; D[i + 3] = a; } }
+      }
+    }
+  }
+  /** 문짝 그림에서 유리 자리를 비움. 유리의 피는 여기서 그려 씻기게 하고, 쇠에 묻은 피만 남김 */
+  const frame = (c) => { const g = c.getContext("2d"); if (Math.abs(c.width - w) < 3) for (const p of pane) g.clearRect(p.x, p.y, p.w, p.h); return c; };
 
   /* ---------- 긁힘 · 금 ---------- */
   function line(x0, y0, x1, y1, c, a, e = 1) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n * e; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n; dot(x + 1, y + 1, [4, 7, 7], a * .55); dot(x, y, c, a); } }
@@ -114,30 +147,33 @@ EV.marks = (function () {
     for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) < 1.6 + o.level * .4) dot(cx + x, cy + y, [232, 240, 234], .75);
   }
 
-  const DRAW = { hand, breath: fog, write: fog, blood, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
+  const DRAW = { hand, touch, breath: fog, blood, vomit, scratch, crack, drip: (o, t, u) => run(P.x + o.x * P.w, P.y + (o.y || 0) * P.h, (o.len || .8) * u, t, o.n, ink(), o.fat || 2) };
   /* 다 움직인 뒤에는 바탕 판에 구워 다시 그리지 않음 */
-  const LIFE = { hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, write: (o) => strokes(o).slice(-1)[0][5] + 9.2, blood: () => 7.5, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
+  const LIFE = { touch: (o) => (o.on ? 1e9 : o.end - o.t + (o.blood ? 7 : .15)), hand: (o) => (o.blood ? 8 : .3 + (o.slide ? .2 + (o.slow || .7) : 0)), breath: () => 5, blood: () => 7.5, vomit: () => 6.4, drip: () => 5.2, scratch: () => .6, crack: () => .12 };
 
   /** 문 그림에서 뚫린 곳(유리)을 찾아 자리를 잡음. 화면 크기가 바뀌면 stage 가 부름. W · H 는 문의 점 수 */
   function fit(door, W, H) {
     w = W; h = H; const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }); c.width = w; c.height = h; g.imageSmoothingEnabled = false; g.drawImage(door, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, open = (x, y) => d[(y * w + x) * 4 + 3] < 200, my = Math.round(h * .4); pane = [];
     for (const s of [0, 1]) { let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let x = s * (w >> 1); x < (s + 1) * (w >> 1); x++) if (open(x, my)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } const mx = (x0 + x1) >> 1; for (let y = 0; y < h; y++) if (x1 > 0 && open(mx, y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); } pane[s] = x1 < 0 ? { x: s * (w >> 1), y: 0, w: w >> 1, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; }
-    base = new ImageData(w, h); live = new ImageData(w, h); cv = document.createElement("canvas"); cv.width = w; cv.height = h; list.forEach((o) => { o.baked = false; }); dirty = true;
+    base = new ImageData(w, h); live = new ImageData(w, h); cv = document.createElement("canvas"); cv.width = w; cv.height = h; list.forEach((o) => { o.baked = false; o.st = null; }); dirty = true;
   }
   /** 그릴 것이 바뀌었으면 새 그림을, 그대로면 null 을 돌려줌. 움직이는 동안에만 1초에 15번 */
   function tick(t) {
-    now = t; if (!base || !(dirty || (list.some((o) => !o.baked) && Math.abs(t - last) > .066))) return null; last = t; dirty = false; const u = h / M;
-    const one = (o, buf) => { B = buf; P = pane[o.side === "R" ? 1 : 0]; DRAW[o.kind](o, t - o.t, u); };
-    for (const o of list) { if (o.baked || t - o.t < LIFE[o.kind](o)) continue; if (list.some((p) => !p.baked && p !== o && p.i < o.i)) continue; one(o, base); o.baked = true; }       // 먼저 남은 것부터 차례로 구움(겹치는 순서가 바뀌지 않게)
-    live.data.set(base.data); for (const o of list) if (!o.baked && t >= o.t) one(o, live); cv.getContext("2d").putImageData(live, 0, 0); return cv;
+    now = t; if (!base || !(dirty || ((wet || list.some((o) => !o.baked)) && Math.abs(t - last) > (list.some((o) => o.on) ? .033 : .066)))) return null; last = t; dirty = false; const u = h / M;
+    const one = (o, buf) => { B = buf; P = pane[o.side === "R" ? 1 : 0]; DRAW[o.kind](o, t - o.t, u); }, old = (o) => wet && o.i <= wet.i;
+    if (wet && t >= wet.t + wet.d) { list = list.filter((o) => !old(o)); list.forEach((o) => { o.baked = false; }); base.data.fill(0); wet = null; }
+    for (const o of list) { if (o.baked || t - o.t < LIFE[o.kind](o) || (wet && !old(o))) continue; if (list.some((p) => !p.baked && p !== o && p.i < o.i)) continue; one(o, base); o.baked = true; o.acc = o.st = null; }       // 먼저 남은 것부터 차례로 구움(겹치는 순서가 바뀌지 않게)
+    live.data.set(base.data); for (const o of list) if (!o.baked && t >= o.t && old(o) !== false) one(o, live); if (wet && t > wet.t) rinse(live, (t - wet.t) / wet.d); if (wet) for (const o of list) if (!old(o) && t >= o.t) one(o, live); cv.getContext("2d").putImageData(live, 0, 0); return cv;
   }
   function add(kind, o = {}) {
     if (!DRAW[kind]) return null; o = Object.assign({ side: "L", x: .5, y: .7, who: "man" }, o, { kind, t: now + (o.wait || 0), n: no++ % 9000 + 1, i: no, at: 0 });
     if (kind === "crack") { const was = list.filter((p) => p.kind === "crack" && p.side === o.side).pop(); if (was) { o.x = was.x; o.y = was.y; o.from = was.level; o.level = Math.min(3, o.level || was.level + 1); } else o.level = o.level || 1; }
-    if (kind === "write" && ![...(o.text || "")].some((c) => GLYPH[c])) o.text = "왜"; list.push(o); dirty = true; return o;
+    list.push(o); dirty = true; return o;
   }
+  /** 손을 뗌(js/touch.js) */
+  const lift = (o) => { o.on = false; o.end = now; dirty = true; }, stir = () => { dirty = true; };
   /** 새 판 */
-  function begin(s) { soft = !!s; list = []; no = 1 + (Math.random() * 7000 | 0); if (base) base.data.fill(0); dirty = true; }
+  function begin(s) { soft = !!s; list = []; no = 1 + (Math.random() * 7000 | 0); wet = null; if (base) base.data.fill(0); dirty = true; }
 
   /* ---------- 장면에서 부르는 묶음 ---------- */
   /** 두고 온 사람이 유리를 두드리는 동안의 손자국과 입김. sec 두드리는 시간 */
@@ -145,15 +181,11 @@ EV.marks = (function () {
     const r = seed(no * 3 + 11), J = (a) => (r() - .5) * a; r(); [[.27, .62, 0], [.74, .67, .3], [.3, .83, .3], [.7, .9, 0]].forEach(([x, y, slide], i) => add("hand", { side, x: x + J(.06), y: y + J(.02), rot: (i % 2 ? .14 : -.14) + J(.2), flip: i % 2 === 1, size: .88, wait: .15 + i * sec * .17, slide: slide && slide * (.8 + r() * .4), slow: 1.3 }));
     add("breath", { side, x: .5, y: .52, wait: .3 });
   }
-  /** 두고 온 뒤 내려가는 동안(내려가기 시작할 때 부름) 유리에 저절로 글이 써짐. n 이번 판에서 두고 온 사람 수. 창 하나에 글은 하나, 피는 없음(기획 18번) */
-  function after(side, n) {
-    const s = [side === "L" ? "R" : "L", side].find((q) => !list.some((o) => o.kind === "write" && o.side === q)); if (s) add("write", { side: s, x: .5, y: .74, text: ["열어줘", "가지마", "왜"][Math.min(n, 3) - 1], wait: .5 }); return !!s;
-  }
   /** 괴물이 문을 칠 때마다(i 0 왼쪽 · 1 오른쪽 · 2 둘 다). 큰 손자국 → 반대쪽에 손자국과 금 → 금이 자라고 피가 튐 · 긁힘. side 는 괴물이 선 쪽. 얼굴이 오는 높이는 비움 */
   function slam(i, side = "L") {
     const other = side === "L" ? "R" : "L"; if (i === 0) add("hand", { who: "mon", side, x: .47, y: .8, rot: -.16 });
     if (i === 1) { add("hand", { who: "mon", side: other, x: .55, y: .25, rot: .16, flip: true, slide: .22, slow: .9 }); add("crack", { side: other, x: .5, y: .72 }); }
     if (i === 2) { add("crack", { side: other, x: .5, y: .72, level: 3 }); add("blood", { side, x: .5, y: .8, k: .85, dir: -1.4 }); add("scratch", { side: other, x: .45, y: .84, len: .36, wait: .35 }); }
   }
-  return { begin, soft: (v) => { soft = !!v; }, add, fit, tick, left, after, slam, writeTime, WORDS: ["왜", "열어줘", "가지마"], get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
+  return { begin, lift, stir, soft: (v) => { soft = !!v; }, add, fit, tick, left, slam, wash, frame, door: (img) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, w, h); return c; }, get pane() { return pane; }, get cv() { return cv; }, get list() { return list; }, get empty() { return !list.length; } };
 })();
