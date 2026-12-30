@@ -28,6 +28,7 @@ EV.pounce = (function () {
   function play(o, t) {
     const A = EV.act, u = t - o.t, w = cv.width, h = cv.height, B = EV.stage.box; if (!o.bg) { o.bg = document.createElement("canvas"); o.bg.width = w; o.bg.height = h; const b = o.bg.getContext("2d"); b.imageSmoothingEnabled = false; b.drawImage(document.querySelector("#cv"), 0, 0, w, h); }
     const a = { g, w, h, u, k: o.clip, im: (n) => im["p:" + n], bg: o.bg, door: { x: B.x * w, w: B.w * w, floor: B.y * h - w * .02, ppm: B.m * w } };
+    if (u >= A.T.go && !o.go) { o.go = true; o.onGo && o.onGo(); }
     if (u >= A.T.hit && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
     A.draw(a); if (u >= A.T.out && !o.dark) { o.dark = true; o.onRed && o.onRed(); }
     if (u >= A.T.still) { o.red = t - T.red; A.fallen(a); still = document.createElement("canvas"); still.width = w; still.height = h; still.film = true; still.getContext("2d").drawImage(cv, 0, 0); }
