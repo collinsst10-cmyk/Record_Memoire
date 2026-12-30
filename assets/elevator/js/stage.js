@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=45";
+  const V = "?v=49";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -128,6 +128,7 @@ EV.stage = (function () {
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { imgs.push([n, i]); up(n, i); };
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
+  need.push(...["rope", "sliver", "sliver-face", "crawl", "crawl-reach", "granny-b-z", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
@@ -136,7 +137,7 @@ EV.stage = (function () {
     if (!gl) throw new Error("webgl");
     setup();
     const all = need.concat(who.map((n) => ["w:" + n, `img/who/${n}.webp`]), who.filter(EV.vid.has).map((n) => ["v:" + n, `img/walk/${n}.webp`])); let done = 0;
-    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
+    await Promise.all(all.map(async ([n, s]) => { const i = await load(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); onStep && onStep(++done / all.length); }));
     art = await load("img/closed.webp" + V); EV.door.wall = await load("img/screen/shaft.webp" + V).catch(() => null);
     cv.addEventListener("webglcontextlost", (e) => e.preventDefault());
     cv.addEventListener("webglcontextrestored", () => { setup(); imgs.forEach(([n, i]) => up(n, i)); for (const p in got) { got[p].on = false; got[p].n = 0; } hang(true); size(); });   // 휴대폰이 뒤로 갔다 오면 그림을 다시 올림
@@ -165,12 +166,13 @@ EV.stage = (function () {
     near = S * PR > 420; props(); if (wide && EV.marks) EV.marks.fit(L.door, dw, Math.round(TOP * S / dot));
     const b = document.documentElement.style, z = (v) => CY - v * S;
     b.setProperty("--sign-x", (wide ? L.sign[0] : CX) + "px"); b.setProperty("--sign-y", (wide ? L.sign[1] : Math.max(top + 24, z(DH + .265))) + "px");
+    { const r = devicePixelRatio || 1, p = H / cv.height, q = Math.floor(p * r + (W >= 428 ? .5 : .15)) / r; b.setProperty("--fd", (q >= 1.15 ? q : p) + "px"); }     // 글자 점: 기기 점에 맞춤(폭이 넉넉한 폰은 올림). 너무 작아지면 그대로
     b.setProperty("--door-l", CX - DW * KX / 2 * S + "px"); b.setProperty("--door-w", DW * KX * S + "px"); if (wide) ["x", "y", "w", "h"].forEach((n, i) => b.setProperty("--close-" + n, L.close[i] + "px")); b.setProperty("--count-x", L.count[0] + "px"); b.setProperty("--count-y", L.count[1] + "px"); b.setProperty("--dx", L.dx + "px"); b.setProperty("--count-w", L.cw); const mo = L.mon || [0, 0, 0, 0]; b.setProperty("--mon-x", mo[0] * L.u + "px"); b.setProperty("--mon-y", mo[1] * L.u + "px"); b.setProperty("--mon-w", mo[2]); b.setProperty("--mon-h", mo[3]); b.setProperty("--pause-x", L.pause[0] + "px"); b.setProperty("--pause-y", L.pause[1] + "px"); b.setProperty("--u", (L ? L.u : H / 720) + "px"); b.setProperty("--floor-b", H - CY + "px"); b.setProperty("--dot", H / cv.height + "px"); b.setProperty("--floor-y", z(0) + "px");
   }
   /** 층마다의 문틀 · 층 사이 벽 · 문틈 빛(js/door.js). 화면 크기가 바뀔 때만 다시 그림 */
   function props() {
-    const w = Math.round(DW * KX * S / dot), h = Math.round(TOP * S / dot), n = Math.round(EV.door.GAP * S / dot), k = w + "," + h + "," + n; if (k === props.k && tex.gsill) return; props.k = k; dw = w;
-    const G = EV.door.gate(w, h), L = EV.door.glow(); up("gsill", G.sill); up("ghead", G.head); up("gside", G.side); up("shaft0", EV.door.shaft(w, n, 0)); up("shaft1", EV.door.shaft(w, n, 1)); up("edge", L.edge); up("leak", L.leak); up("dusk", L.dusk); up("dust", L.dust);
+    const fh = Math.round((H - CY) / dot), w = Math.round(DW * KX * S / dot), h = Math.round(TOP * S / dot), n = Math.round(EV.door.GAP * S / dot), k = w + "," + h + "," + n + "," + fh; if (k === props.k && tex.gsill) return; props.k = k; dw = w;
+    const G = EV.door.gate(w, h), L = EV.door.glow(); up("gsill", G.sill); up("ghead", G.head); up("gside", G.side); up("shaft0", EV.door.shaft(w, n, 0)); up("shaft1", EV.door.shaft(w, n, 1)); up("edge", L.edge); up("leak", L.leak); up("dusk", L.dusk); up("dust", L.dust); const F = EV.door.cast(w / 2, Math.max(8, Math.round((H - CY) / dot)), S / dot); up("flight", F.light); up("fshade", F.shade);
   }
   // 문 평면의 사각형(m) → 화면
   const rect = (x0, z0, x1, z1, k = 1) => { const c = (x, z) => [((CX + (x * k + st.sx) * S) / W) * 2 - 1, 1 - ((CY - ((z - EH + UP) * k + EH + st.sy) * S) / H) * 2]; const a = c(x0, z0), b = c(x1, z1); return [a[0], a[1], b[0], b[1]]; };
@@ -195,10 +197,14 @@ EV.stage = (function () {
   }
   function fig(f) {
     if (f.cross) return passer(f);
-    if (EV.beast.has(f.who)) return beast(f); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
+    if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, 0);
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
   function beast(f) {
+    if (f.who === "crawl") {                                             // 31 낮게 달려오는 주민(캐릭터팀 3). f.leap 0~1 이면 몸을 던지는 그림으로
+      const s = Object.assign({}, f, { tilt: 0, lean: 0, neck: 0 }), B = EV.beast.M; if (f.leap > 0) { s.who = "crawl-reach"; return figure(s, { w: 434 / 640, c: .5, neck: 1.2 }, f.h * (1.25 + .25 * f.leap), -.42 * Math.sin(Math.PI * Math.min(1, f.leap * .75))); }
+      up("w:crawl", EV.beast.draw("crawl", f.h, Math.max(.1, f.y), { ph: f.ph || 0, amp: f.amp == null ? 1 : f.amp, t: st.t, tilt: f.tilt, coil: f.coil })); return figure(s, { w: B.r("crawl"), c: .5, neck: 1.2 }, f.h * B.hh, B.pad * f.h);
+    }
     const M = EV.beast.M, up_ = f.over, go = f.amp || 0, out = f.done === "out"; if (out && !f.t0) f.t0 = st.t; const q = out ? Math.min(1, (st.t - f.t0) / .6) : 0;
     up("w:" + f.who, EV.beast.draw(f.who, f.h, Math.max(.1, f.y), up_ ? { ph: (9.5 - f.y) / BEAST.CEIL, amp: go, t: st.t, swing: Math.sin(st.t * 9) * go * .5, look: q * .3 } : { ph: f.beat || 0, amp: Math.min(1, f.step || 0), t: st.t, tap: f.step || f.flat ? 0 : 1, reach: f.reach || 0, flat: f.flat, up: f.up, wave: f.wave }));
     figure(f, { w: M.r(f.who), c: .5, neck: 1.2 }, f.h * M.hh, (up_ ? 1.02 * q : M.pad * f.h));
@@ -226,12 +232,13 @@ EV.stage = (function () {
       gl.uniform4f(u.bend, f.neck || 0, f.tilt || 0, f.lean || 0, 0);
       gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), 0, 0); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
-    if (!f.ceil && !f.ghost && !f.peek && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
+    if (!f.ceil && !f.ghost && !f.peek && !f.plain && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
       one(-.01 + low, -(h - low) * .96, .5 * dawn(f), .55);                                                      // 바닥에 비침
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = sd * st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
           for (let j = 0; j < n; j++) { const e0 = j / n, e1 = (j + 1.6) / n, m = (p, q, t) => p + (q - p) * t; const L0 = m(a0[0], a1[0], e0), R0 = m(a0[2], a1[2], e0), y0 = m(a0[1], a1[1], e0), y2 = m(a0[1], a1[1], Math.min(1, e1)); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, [L0, Math.min(y0, y2) - .012, R0, Math.max(y0, y2) + .012]); gl.uniform4f(pBlob.u.k, 0, 0, 0, a * (1 - e0 * .6)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
       const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * sd * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    if (y <= -.1 && !f.ceil) { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect(X - .32, -.05, X + .32, .05, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .7 * (1 - (f.clear || 0))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     one(box[1], box[3], (1 - (f.clear || 0)) * dawn(f), 0);
     if (f.palms && M && tex["hand:" + f.rig]) { use(pTex, quad); bind("hand:" + f.rig); gl.uniform1i(pTex.u.a0, 0); f.palms.forEach((p, s) => { const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), x = X + p.x, z = p.z - .012; if (!p.w) return; const G = p.pale ? [.8, .93, .92] : [1, 1, 1]; gl.uniform4fv(pTex.u.r, rect(x - p.w / 2, z, x + p.w / 2, z + p.h, q)); gl.uniform4f(pTex.u.uv, s ? 0 : 1, 1, s ? 1 : 0, 0); gl.uniform4f(pTex.u.k, L[0] * p.k * G[0], L[1] * p.k * G[1], L[2] * p.k * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }          // 팔 끝에 이어진 손바닥. 엄지가 안쪽
   }
@@ -347,7 +354,7 @@ EV.stage = (function () {
         }
       }
       gl.disable(gl.SCISSOR_TEST); setHall(st.hall); st.light = L0; st.figs = F0; st.doors = D0; st.fog = g0; st.grey = y0; st.q = q; glowIn = .72 + .28 * Math.min(1, see);
-    } else if (open || wide) storey(0, far, st.trail);
+    } else if (open || wide) { const e = st.dip ? t - st.dip.t : 9; storey(e < 2.4 ? Math.round((e < .1 ? Math.sin(e / .1 * 1.571) : Math.exp(-(e - .1) * (st.dip.k >= 1.3 ? 2.3 : 3.6)) * Math.cos((e - .1) * 11)) * 5 * st.dip.k) * dot / S : 0, far, st.trail); }          // 탄 사람의 무게로 승강기가 내려앉은 만큼 복도가 위로 올라감
     const zt = wide ? TOP : DH, hw = DW * KX / 2, px = dot / S, o = Math.round(st.door * hw / px) * px, c = st.cab * glowIn * (B ? .35 + .65 * B.dark : 1) * (1 - .34 * (st.cold || 0)), d = wide ? "wdoor" : "door";
     const onGlass = (st.marks.length ? EV.fx.marks(t) : []).concat(st.glass || []); if (onGlass.length && st.door < .996) { const put1 = (g) => { const o2 = g.x < 0 ? -o : o, F = Math.min(1, KX * .72), X = g.x * KX + o2 + (g.off || 0) * F, w = g.w * F, z = 1.4 + (g.z - 1.4) * F; const xa = X - w / 2, xb = X + w / 2, ca = g.one && g.x > 0 ? Math.max(xa, 0) : xa, cb = g.one && g.x < 0 ? Math.min(xb, 0) : xb; pic(g.n, ca, z, cb, z + g.h * F, (ca - xa) / w, (cb - xa) / w, g.k || 1, g.a, g.v || 1); };
       for (const g of onGlass) if (g.a > .004) { if (!g.ref) { put1(g); continue; } if (!m) continue;          // ref 유리에 비친 것: 바깥이 어두운 높이에서만 보이고, 불 켜진 층이 지나가는 만큼 씻겨 나감(서서히 나타나지 않음)
@@ -371,11 +378,15 @@ EV.stage = (function () {
       const n = lay.num; if (n) { const X = W / cv.width; const x0 = Math.round(lay.sign[0] / X), y0 = Math.round(lay.sign[1] / dot); at("num", (x0 + n.x) * X, (y0 - (n.h >> 1)) * dot, n.w * X, n.h * dot, 1); at("arr" + (st.move ? Math.floor(t * 9) % 7 : 0), (x0 + n.ax) * X, (y0 - (n.ah >> 1)) * dot, n.aw * X, n.ah * dot, 1); }
     }
     else { if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c); pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c); }
-    if (wide && EV.finger) EV.finger.draw(t, { u: S / dot, o: o / px, door: st.door, hw: hw / px, sill: tallNow ? -1 : 9, has: (n) => !!tex[n], tex: (n, i) => { up(n, i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, pic: (n, x, y, w, h, k, a) => pic(n, x * px, y * px, (x + w) * px, (y + h) * px, 0, 1, k * c, a) });          // 문틈에 끼였다 떨어진 손가락(js/finger.js)
+    if (wide && H - CY > 8 * dot) {                                         // 승강기 바닥: 열린 문으로 들어온 복도 빛 → 그 빛을 가리는 사람의 그림자
+      const zb = (CY - H) / S, a = Math.min(1, st.light[0] * 1.15) * (m ? 0 : 1); if (o > 0 && a > .02) pic("flight", -hw * 1.6 * o / hw, zb, hw * 1.6 * o / hw, 0, 0, 1, 1, a);
+      if (o > hw * .3 && a > .02) for (const f of st.figs) { if (f.y > 1.9 || f.y < -.75 || f.ceil || f.over || f.cross || f.ghost || f.peek || f.exit) continue; const k = E / (E + f.y), zf = Math.min(0, EH - EH * k), w = .62 * (f.h / 1.7) * (.7 + .3 * k), X = f.x * KX * (1 + .3 * (1 - k)); if (zf > zb) pic("fshade", X - w, Math.min(zb, zf - .2), X + w, zf, 0, 1, 1, a * .8 * Math.min(1, (1.9 - f.y) / 1.3) * (1 - (f.clear || 0))); }
+    }
+    if (wide && EV.finger) EV.finger.draw(t, { u: S / dot, o: o / px, door: st.door, hw: hw / px, sill: H - CY > 8 * dot ? -16 : 9, has: (n) => !!tex[n], tex: (n, i) => { up(n, i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, pic: (n, x, y, w, h, k, a) => pic(n, x * px, y * px, (x + w) * px, (y + h) * px, 0, 1, k * c, a) });          // 문틈에 끼였다 떨어진 손가락(js/finger.js)
     if (st.fx && m) { const G = TOP + EV.door.GAP * (m.gap || 1), f = ((st.q % 1) + 1) % 1, z = (f < .5 ? f : f - 1) * G, v = st.fx.v(t - m.t, m) * .55; for (const g of [z, z + G, z - G]) { pic("beam", -CX / S, g + TOP * .3, -hw, g + TOP * .8, 0, 1, 1, v); pic("beam", hw, g + TOP * .3, (W - CX) / S, g + TOP * .8, 0, 1, 1, v); } }          // 층을 지날 때 틀과 버튼 판을 훑는 빛
     /* 두고 온 사람의 물건: 문턱 안쪽에 왼쪽부터 하나씩 쌓임. 문과 걸어오는 사람보다 앞 */
-    { let x = Math.round(-hw / px) + 9; for (const it of st.items.slice(-7)) { const [w, h] = EV.fx.ITEM[it.n], e = t - it.t, a = Math.min(1, e / .3), up = e < .28 ? Math.round(5 * (1 - (e / .28) ** 2)) : 0; if (it.n === "torch") { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x + w - 6) * px, -5 * px, (x + w + 26) * px, 15 * px)); gl.uniform4f(pBlob.u.k, .95, .88, .62, .3 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x - 2) * px, -4 * px, (x + w + 2) * px, 1 * px)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .75 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); pic("it:" + it.n, x * px, up * px, (x + w) * px, (up + h) * px, 0, 1, c * .95, a); x += w + 5; } }
-    if (open) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((H - CY) / H * cv.height) * SS, cv.width * SS, cv.height * SS); both(st.figs).filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(body); gl.disable(gl.SCISSOR_TEST); }     // 타는 사람이 아래 버튼판을 덮지 않게
+    { const Z = H - CY > 8 * dot ? 17 : 0; let x = Math.round(-hw / px) + 9; for (const it of st.items.slice(-7)) { const [w, h] = EV.fx.ITEM[it.n], e = t - it.t, a = Math.min(1, e / .3), up = e < .28 ? Math.round(5 * (1 - (e / .28) ** 2)) : 0; if (it.n === "torch") { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x + w - 6) * px, (-5 - Z) * px, (x + w + 26) * px, (15 - Z) * px)); gl.uniform4f(pBlob.u.k, .95, .88, .62, .3 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x - 2) * px, (-4 - Z) * px, (x + w + 2) * px, (3 - Z) * px)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .75 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); pic("it:" + it.n, x * px, (up - Z) * px, (x + w) * px, (up - Z + h) * px, 0, 1, c * .95, a); x += w + 5; } }
+    { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, wide && tallNow ? Math.round((CX * 2 - (CX - hw * S) + 8 * dot) / W * cv.width) * SS : cv.width * SS, cv.height * SS); both(st.figs).filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(body); gl.disable(gl.SCISSOR_TEST); }     // 안에 들어온 사람은 바닥과 문틀보다 앞. 버튼 판은 덮지 않음
     if (B) for (const [x, z, a, n] of B.dust) { if (z > zt) continue; const X = Math.round(x * hw / px) * px, Z = Math.round((zt - z) / px) * px; use(pTex, quad); bind("dust"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(X, Z, X + n * px, Z + n * px)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, c, c, c, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (st.spray) { const e = Math.min(1, (t - st.spray.t) / .16), n = "spray" + st.spray.k, a = W / H, s = .55 + .45 * (1 - (1 - e) * (1 - e)); if (!tex[n]) put(n, EV.blood.spray(cv.width, cv.height, st.spray.k)); pic(n, -hw * 1.35 * s, zt * (.5 - .56 * s), hw * 1.35 * s, zt * (.5 + .56 * s), 0, 1, Math.max(.45, c)); }
     st.light = LB;

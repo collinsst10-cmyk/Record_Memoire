@@ -11,7 +11,7 @@
 <link rel="preload" as="image" fetchpriority="high" href="img/screen/front.webp?v=1" media="(orientation: portrait)">
 <link rel="preload" as="image" fetchpriority="high" href="img/screen/front-w.webp?v=1" media="(orientation: landscape)">
 <link rel="preload" as="image" fetchpriority="high" href="img/closed.webp?v=3">
-<link rel="stylesheet" href="css/game.css?v=47">
+<link rel="stylesheet" href="css/game.css?v=49">
 </head>
 <body data-mode="load">
 <canvas id="cv" aria-label="엘리베이터 안에서 본 복도"></canvas>
@@ -26,7 +26,7 @@
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
   <h1><canvas id="logo" aria-hidden="true"></canvas><canvas id="bleed" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
-  <p class="hm__p">문이 열리면, 사람인지 먼저 보세요.</p>
+  <p class="hm__p">문이 열리면 사람인지부터 보세요.</p>
   <nav><button class="bt bt--go" data-go="easy">시작</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
@@ -35,33 +35,34 @@
 </main>
 <section id="over" hidden></section>
 <div id="modal" hidden></div>
-<div id="boo" hidden><img src="img/scream.webp?v=47" alt=""></div>
+<div id="boo" hidden><img src="img/scream.webp?v=49" alt=""></div>
 <p id="turn">화면을 가로로 돌려 주세요</p>
 <div id="load" role="status"><span>불러오는 중</span></div>
 <script>try { localStorage.getItem("ev") } catch (e) { Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }) }</script>
-<script src="js/rig.js?v=47"></script>
-<script src="js/data.js?v=47"></script>
-<script src="js/cab.js?v=47"></script>
-<script src="js/door.js?v=47"></script>
-<script src="js/blood.js?v=47"></script>
-<script src="js/marks.js?v=47"></script>
-<script src="js/finger.js?v=47"></script>
-<script src="js/button.js?v=47"></script>
-<script src="js/walk.js?v=47"></script>
-<script src="js/body.js?v=47"></script>
-<script src="js/vid.js?v=47"></script>
-<script src="js/gait.js?v=47"></script>
-<script src="js/beast.js?v=47"></script>
-<script src="js/cross.js?v=47"></script>
-<script src="js/stage.js?v=47"></script>
-<script src="js/fx.js?v=47"></script>
-<script src="js/jump.js?v=47"></script>
-<script src="js/maw.js?v=47"></script>
-<script src="js/sound.js?v=47"></script>
-<script src="js/music.js?v=47"></script>
-<script src="js/hud.js?v=47"></script>
-<script src="js/end.js?v=47"></script>
-<script src="js/front.js?v=47"></script>
-<script src="js/game.js?v=47"></script>
+<script src="js/rig.js?v=49"></script>
+<script src="js/data.js?v=49"></script>
+<script src="js/cab.js?v=49"></script>
+<script src="js/door.js?v=49"></script>
+<script src="js/blood.js?v=49"></script>
+<script src="js/marks.js?v=49"></script>
+<script src="js/finger.js?v=49"></script>
+<script src="js/button.js?v=49"></script>
+<script src="js/walk.js?v=49"></script>
+<script src="js/body.js?v=49"></script>
+<script src="js/vid.js?v=49"></script>
+<script src="js/gait.js?v=49"></script>
+<script src="js/beast.js?v=49"></script>
+<script src="js/horde.js?v=49"></script>
+<script src="js/cross.js?v=49"></script>
+<script src="js/stage.js?v=49"></script>
+<script src="js/fx.js?v=49"></script>
+<script src="js/jump.js?v=49"></script>
+<script src="js/maw.js?v=49"></script>
+<script src="js/sound.js?v=49"></script>
+<script src="js/music.js?v=49"></script>
+<script src="js/hud.js?v=49"></script>
+<script src="js/end.js?v=49"></script>
+<script src="js/front.js?v=49"></script>
+<script src="js/game.js?v=49"></script>
 </body>
 </html>
