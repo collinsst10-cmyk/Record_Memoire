@@ -11,7 +11,7 @@ window.EV = window.EV || {};
 EV.pounce = (function () {
   const T = { hush: .4, dark: .3, leap: .26, hold: .62, red: .5, soft: .8 };          // 정적 · 불 꺼짐 · 덮침 · 붙들림 · 검붉은 화면(글이 나오기 전) · 덜 놀라게의 다가옴
   const LOOK = {
-    noface: { act: "clerk", z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
+    noface: { art: "noface", heads: 3, z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
@@ -19,14 +19,14 @@ EV.pounce = (function () {
   const img = (n, src) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => { im[n] = null; ok(null); }; i.src = src + V; }));
   const art = (n) => img("p:" + n, `img/pounce/${n}.webp`), who = (n) => img("w:" + n, `img/who/${n}.webp`);
   let cv, g, now = null, still = null;
-  function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["clerk-body", "clerk-head", "clerk-arm", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]] : [v.z])))].map(art)); }
+  function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["noface-h0", "noface-h1", "noface-h2", "noface-body", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]] : [v.z])))].map(art)); }
   /** 덮치기 전(정적 동안)에 그 괴물의 그림을 받아 둠 */
   const ready = (o) => { return LOOK[o.kind] ? null : who(o.who); };
   const pic = (i, x, y, w, h) => { if (i && i.width) g.drawImage(i, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   /** 괴물마다 소매 색과 죽은 살빛. 얼굴 없는 회사원은 원래 팔 */
   const arms = {};
   function sleeve(o) {
-    const L = LOOK[o.kind] || {}, I = im["p:noface-arm"]; if (!I) return I; const n = L.z || "dup"; if (arms[n]) return arms[n]; const q = document.createElement("canvas"); q.width = 460; q.height = 660; const b = q.getContext("2d"); b.drawImage(I, 0, 0);
+    const L = LOOK[o.kind] || {}, I = im["p:noface-arm"]; if (L.art || !I) return I; const n = L.z || "dup"; if (arms[n]) return arms[n]; const q = document.createElement("canvas"); q.width = 460; q.height = 660; const b = q.getContext("2d"); b.drawImage(I, 0, 0);
     if (L.cloth) { b.globalCompositeOperation = "color"; b.fillStyle = L.cloth; b.fillRect(0, 0, 460, 326); b.globalCompositeOperation = "soft-light"; b.globalAlpha = .8; b.fillRect(0, 0, 460, 326); b.globalAlpha = 1; }
     b.globalCompositeOperation = "color"; b.fillStyle = "rgb(120 126 122/.7)"; b.fillRect(0, 326, 460, 334); b.globalCompositeOperation = "destination-in"; b.drawImage(I, 0, 0); return (arms[n] = q);
   }
@@ -57,13 +57,14 @@ EV.pounce = (function () {
     }
     if (L.from === "below") { const I = im["p:hand-up-z"], s = k * (tall ? .86 : .62), H = 640 * s, y = h + (cy + 100 * k - H * .4 - h) * Math.min(1, z * 1.1); pic(I, cx - 417 * s * .5, y, 417 * s, H); return; }          // 바닥에서 솟아 화면을 움켜쥠
     if (L.pose) { const I = im["p:" + L.pose[0]], [, fx, fy, fh] = L.pose, m = 150 * k / fh; pic(I, cx - fx * m, cy - fy * m, I ? I.width * m : 0, I ? I.height * m : 0); return; }          // 덮치는 자세 그림 한 장으로 바꿔 끼움
-    const [I, c] = stand(o), W = L.wide || 1;
+    const [I, c] = stand(o), own = L.art, W = L.wide || 1;
     if (I && I.width) {                                                      // 윗몸은 크게 숙여 들어오고 다리는 아직 문턱에: 아래로 갈수록 작아지는 몸
-      const y0 = cy + 62 * k, y1 = Math.max(h * .985, y0 + 10), n = Math.ceil(y1 - y0), a = 96, sx = 1.5; for (let y = 0; y < n; y++) { const v = y / n, f = Math.pow(v, .82), m = k * (sx * (1 - f) + .74 * f); g.drawImage(I, 0, a + (636 - a) * f, I.width, 1.6, Math.round(cx - I.width * c * m * W + (f * -6) * U), Math.round(y0 + y), Math.round(I.width * m * W), 1); }
+      const y0 = cy + 62 * k, y1 = Math.max(h * .985, y0 + 10), n = Math.ceil(y1 - y0), a = 96, sx = own ? 1.62 : 1.5; for (let y = 0; y < n; y++) { const v = y / n, f = Math.pow(v, .82), m = k * (sx * (1 - f) + .74 * f); g.drawImage(I, 0, a + (636 - a) * f, I.width, 1.6, Math.round(cx - I.width * c * m * W + (f * -6) * U), Math.round(y0 + y), Math.round(I.width * m * W), 1); }
       g.globalCompositeOperation = "source-atop"; const G = g.createLinearGradient(0, y0, 0, y1); G.addColorStop(0, "rgb(4 6 7/.25)"); G.addColorStop(.35, "rgb(4 6 7/.55)"); G.addColorStop(1, "rgb(4 6 7/.86)"); g.fillStyle = G; g.fillRect(0, y0, w, h); g.globalCompositeOperation = "source-over";
     }
-    const one = (i) => { const [x0, y0] = S(i * 92 * W, 112); arm(A, x0, y0, ...reach(i), hs, i > 0); };
-    one(-1); one(1); { const B = face(o), s = k * 1.95, [x, y] = S(0, 0); pic(B, x - 62 * s, y - 60 * s, 124 * s, 114 * s); }
+    if (own) { const bw = 420 * k, [x, y] = S(0, 42); pic(im["p:" + own + "-body"], x - bw / 2, y, bw, bw * 187 / 560); }
+    const one = (i) => { const [x0, y0] = S(i * (own ? 104 : 92 * W), own ? 128 : 112); arm(A, x0, y0, ...reach(i), hs, i > 0); };
+    one(-1); one(1); if (own) { const n = o.soft ? 0 : e < 0 ? (p > .7 ? 1 : 0) : L.heads - 1, s = k * .56, [x, y] = S(0, 0); pic(im["p:" + own + "-h" + n], x - 174 * s, y - 226 * s, 340 * s, 456 * s); } else { const B = face(o), s = k * 1.95, [x, y] = S(0, 0); pic(B, x - 62 * s, y - 60 * s, 124 * s, 114 * s); }
   }
   /** 검붉게 멈춘 화면. 아래는 결과 글이 놓이게 어두워짐 */
   function freeze(o) {
@@ -73,26 +74,16 @@ EV.pounce = (function () {
     b.putImageData(D, 0, 0); return m;
   }
   /** o {kind, who, rig, soft, t}. 부딪히는 순간 o.onHit, 검붉게 멈추는 순간 o.onRed */
-  function start(o) { const C0 = document.querySelector("#cv"); const fine = (LOOK[o.kind] || {}).pose || (LOOK[o.kind] || {}).act ? 2 : 1; cv.style.imageRendering = fine > 1 ? "auto" : ""; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
+  function start(o) { const C0 = document.querySelector("#cv"); const fine = (LOOK[o.kind] || {}).pose ? 2 : 1; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
     g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap }, o); cv.hidden = false; }
-  /** 몸짓이 있는 괴물(js/act.js): 문틀을 붙들고 넘어와 함께 넘어짐 → 암전 .2초 → 검붉게 멈춘 얼굴 */
-  function play(o, t) {
-    const w = cv.width, h = cv.height, A = EV.act, css = getComputedStyle(document.documentElement), d = h / innerHeight, v = (n) => parseFloat(css.getPropertyValue(n)) * d, a = "p:" + LOOK[o.kind].act + "-", u = t - o.t;
-    if (!o.bg) { o.bg = document.createElement("canvas"); o.bg.width = w; o.bg.height = h; const b = o.bg.getContext("2d"); b.imageSmoothingEnabled = false; b.drawImage(document.querySelector("#cv"), 0, 0, w, h); }
-    const show = (x) => A.draw({ g, w, h, u: x, im: (n) => im[a + n], bg: o.bg, door: { x: v("--door-l"), w: v("--door-w"), floor: v("--floor-y"), ppm: w / 540 * 438 } }), end = o.soft ? T.soft : A.T.hit + A.T.fall;
-    if (!o.hit && u >= (o.soft ? T.soft * .9 : A.T.hit)) { o.hit = true; o.at = t; o.onHit && o.onHit(); }
-    if (u < end && !o.skip) return show(o.soft ? Math.min(.24, u * .3) : u);
-    if (!o.dark) { o.dark = t; o.onRed && o.onRed(); show(o.soft ? .24 : .55); g.setTransform(1, 0, 0, 1, 0, 0); still = freeze(o); g.globalAlpha = 1; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); }
-    if (o.skip || t - o.dark >= .2) { o.red = t; g.drawImage(still, 0, 0); }
-  }
   function tick(t) {
-    if (!now || now.red) return; if (LOOK[now.kind] && LOOK[now.kind].act) return play(now, t); const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
+    if (!now || now.red) return; const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
     if (e >= 0 && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
     paint(o, C(u / o.leap), e >= 0 ? e : -1, t);
     if (e >= T.hold || o.skip) { o.red = t; still = freeze(o); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); o.onRed && o.onRed(); }
   }
   /** 누르면 건너뜀. 연달아 누르던 손에 걸리지 않게 부딪히고 조금 지난 뒤부터 */
-  const skip = (t) => { if (now && now.hit && t - (now.at || now.t + now.leap) > .25) now.skip = true; }, done = (t) => !now || (now.red && (now.skip || t - now.red >= T.red));
+  const skip = (t) => { if (now && now.hit && t - now.t - now.leap > .25) now.skip = true; }, done = (t) => !now || (now.red && (now.skip || t - now.red >= T.red));
   const clear = () => { now = null; if (cv) cv.hidden = true; }, forget = () => { clear(); still = null; };
   return { T, LOOK, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; } };
 })();

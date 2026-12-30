@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""(noface-body · h0~h2 는 이제 안 씀) 덮치는 장면(js/pounce.js)의 겹 그림을 굽는다. python3 -I pounce.py <gen 폴더> <나올 폴더> [people 폴더]
+"""덮치는 장면(js/pounce.js)의 겹 그림을 굽는다. python3 -I pounce.py <gen 폴더> <나올 폴더> [people 폴더]
 원본은 프로젝트 폴더 elevator/gen 의 78-2(얼굴 없는 회사원 가까이) · 07-1(소매) · 11-4(손등). 그 밖은 people/이름-z.png 를 줄여 씀.
-겹: 이름-arm(왼팔. 오른팔은 뒤집음)"""
+겹: 이름-body · 이름-h0~h2(얼굴이 벌어지는 세 단계) · 이름-arm(왼팔. 오른팔은 뒤집음)"""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
