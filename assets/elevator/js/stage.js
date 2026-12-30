@@ -9,7 +9,7 @@ EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=50";
+  const V = "?v=51";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -221,7 +221,7 @@ EV.stage = (function () {
     const y = Math.max(-1.62, f.y - (f.loom || 0)), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), w = h * r.w;
     if (!tex["w:" + f.who]) return;
     const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * [.006, .008, .01][i] + hazy(f.y) * [.02, .032, .029][i]);
-    const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low, box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
+    const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low - (f.drop || 0), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
     const R = EV.relief.light(f, X, f.y, st, LY);
@@ -278,10 +278,16 @@ EV.stage = (function () {
     for (let i = 0; i <= n; i++) { const e = i / n, y = Math.max(-1.6, a[1] + (b[1] - a[1]) * e), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), x = (a[0] + (b[0] - a[0]) * e) * KX; if (f.door && Math.abs(x) > WALL * KX) continue; const z = a[2] + (b[2] - a[2]) * e - .5 * e * (1 - e) * .5, L = lit(y), q = Math.sqrt(Math.min(1, L[0] * 1.2)) * V * (1 - (f.fade || 0)); gl.uniform4fv(pTex.u.r, rect(x - u / k, z - u * 1.2 / k, x + u / k, z + u * 1.2 / k, k)); gl.uniform4f(pTex.u.k, .34 * q, .1 * q, .085 * q, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   const both = (L) => L.some((f) => f.pet) ? L.flatMap((f) => (f.pet ? [f, pet(f)] : [f])).sort((a, b) => b.y - a.y) : L, body = (f) => { if (f.own && !f.own.palms) leash(f); fig(f); };
+  /** 천장에서 떨어지는 부스러기와 바닥에 짙어지는 그림자(튀어나오기 전의 단서). c = {t 시작, x, y, off 그친 때} */
+  function crumbs(c) {
+    const t = st.t - c.t, k = E / (E + c.y), gone = c.off == null ? 0 : Math.min(1, (st.t - c.off) / .5), top = EH + (2.5 - EH) * kyOf(); if (gone >= 1 || t < 0) { st.crumb = null; return; } use(pBlob, quad);
+    gl.uniform4fv(pBlob.u.r, rect(c.x * KX - .5, -.1, c.x * KX + .5, .1, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8 * Math.min(1, t / .7) * (1 - gone)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    for (let i = 0; i < 26; i++) { const a = t - i * .045 - (i % 3) * .06, r = Math.sin(i * 91.7) * .5, z = top - 3.2 * a * a - .25 * a; if (a < 0 || z < 0) continue; const X = (c.x + r * .5) * KX, u = i % 4 ? .009 : .02; gl.uniform4fv(pBlob.u.r, rect(X - u, z - u * 1.8, X + u, z + u * 1.8, k)); gl.uniform4f(pBlob.u.k, .5, .5, .46, .95); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  }
   function depth(list) {
     const ds = (st.doors || []).filter((d) => d.a > .002).sort((a, b) => b.y - a.y), F = list.filter((f) => !f.door || f.exit || f.peek).sort((a, b) => b.y - a.y);
     ds.forEach(spill); for (const d of ds) { plate(d, 0); F.filter((f) => f.peek && f.door === d).forEach(fig); plate(d, 1); }
-    const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
+    if (st.crumb) crumbs(st.crumb); const R = both(F.filter((f) => !f.peek)).filter((f) => f.y > 0); if (BOX && ds.length) { R.filter((f) => f.y >= BOX[4]).forEach(body); boxes(); R.filter((f) => f.y < BOX[4]).forEach(body); } else R.forEach(body);          // 문 앞에 놓인 상자는 문보다 앞
   }
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
