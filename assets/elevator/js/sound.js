@@ -3,7 +3,7 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=22", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=23", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2", "near", "p_wrench", "p_noface", "p_back", "p_ceil", "p_smile", "p_hand", "p_grin", "p_big", "p_slide", "p_dup", "p_squash", "p_dash", "p_pre1", "p_pre2", "rattle1", "rattle2", "p_horde", "hcue", "retch1", "retch2", "t_gasp", "t_tick", "t_yank", "t_away", "t_thud", "t_drag", "b_door", "b_ceil", "b_lamp", "b_frame", "b_wall", "mutter", "c_door", "c_ceil", "c_lamp", "c_frame", "c_wall"];
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
@@ -76,12 +76,12 @@ EV.sound = (function () {
     runs = runs.concat(l).slice(-8); return l[0];
   }
   /** 등이 하나 꺼질 때마다 한 번. 그때 서 있는 자리 y 를 넣으면 가까울수록 또렷함 */
-  const closer = (y, x) => { hushAll(1.4); foot = (foot + 1) % 3; return from("d_off" + (foot + 1), y, { x, vol: K.closer }); };
+  const closer = (y, x) => { hushAll(1.4); foot = (foot + 1) % 3; return from("d_off" + (foot + 1), y, { x, vol: K.closer * mix(1, 2.2, cl(y / 10)) }); };
   /** 또각또각 한 걸음. where 없음 복도 · "up" 위층 · "win" 창밖 층. 멈추는 것은 부르지 않으면 됨(정적은 hush 로) */
   const tok = (y, o = {}) => {
     foot = (foot + 1 + (Math.random() < .3 ? 1 : 0)) % 4; const n = "r_heel" + (foot + 1), r = .97 + Math.random() * .06, v = K.tok * (o.vol || 1);
     if (o.where) return play(n, { vol: v * (o.where === "up" ? .55 : .45) * mix(.5, 1, 1 - cl(y / K.step.max)), rate: r * .92, lp: o.where === "up" ? 1500 : 2200, wet: .25, pan: o.x });
-    const p = 1 - cl(y / K.step.max); return play(n, { vol: v * mix(.28, .8, Math.pow(p, 1.4)), rate: r, lp: 2200 * Math.pow(5, p), wet: mix(.75, .2, p), pan: (o.x || 0) * p, hall: true });
+    const p = 1 - cl(y / 13); return play(n, { vol: v * mix(.28, .95, p), rate: r, lp: 2200 * Math.pow(5, p), wet: mix(.75, .2, p), pan: (o.x || 0) * p, hall: true });
   };
   const hush = (sec = 1) => { runCut(.03); hushAll(sec); };
   function step(y, o = {}) {
@@ -93,7 +93,7 @@ EV.sound = (function () {
   /** 승강기 안에 발을 들임: 쇠바닥이 울림 */
   const board = () => { foot = (foot + 1) % 3; play("board" + (foot + 1), { vol: .5 }); };
   /** 옆문: handle 손잡이가 먼저 움직임 · open 열림 · shut 닫힘. y 는 그 문까지의 거리, x 는 -1 왼쪽 ~ 1 오른쪽 */
-  const side = (what, y, x) => from({ handle: "handle", open: "sideopen", shut: "sideshut" }[what], y, { x, vol: { handle: .8, open: .8, shut: .7 }[what], rate: .95 + Math.random() * .1 });
+  const side = (what, y, x) => from({ handle: "handle", open: "sideopen", shut: "sideshut" }[what], y, { x, vol: { handle: .8, open: .8, shut: .45 }[what], rate: .95 + Math.random() * .1 });
   const press = (k = 1) => play(K.pressFile, { vol: K.press * k, rate: k < 1 ? 1.1 : 1 });                                                           // 손을 댄 순간
   const release = () => play("tick", { vol: K.tick, rate: 1.1 });                                                // 손을 뗀 순간
   /** 복도 소리. 그 층으로 내려가기 시작할 때(문이 닫힌 동안) 복도 번호로 부르면 그 복도 소리만 받아 둠. 번호가 없거나 소리가 없는 복도는 형광등만 */
