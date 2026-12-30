@@ -271,9 +271,11 @@
   /* ---------- 보통(첫 난이도) ---------- */
   /** 괴물이 탐: 정해진 번째면 끝, 아니면 불이 나갔다 들어오고 알아보는 법을 알려 줌 */
   EV.jump.sound = (k) => { if (A.jump) A.jump(k); }; EV.maw.sound = (k, n, who) => { if (k === "open") A.maw && A.maw(); else { A.gore && A.gore(n > 1, who); } };          // 문짝의 자국은 문이 다 열려 안 보일 때 fx.js 가 더함(함께 탄 주민의 비친 얼굴에 피가 겹치지 않게)
-  function taken(f) { g.miss++; g.tailed = f.tail ? f.kind : null; g.mon = [f.base || f.who, f.rig]; const max = EV.EASY.miss, end = g.miss >= max, plain = soft || f.rig === "doyun" || f.over; if (end) return f.rig === "doyun" ? caught(f.kind) : pounce(f); if (f.turned != null) return pounce(f); f.done = "bad";
+  function taken(f) { g.miss++; g.tailed = f.tail ? f.kind : null; g.mon = [f.base || f.who, f.rig]; const max = EV.EASY.miss, end = g.miss >= max, plain = soft || f.rig === "doyun" || f.over; if (end && (f.rig === "doyun" || (plain && !EV.EASY.pounce))) return caught(f.kind); if (EV.EASY.pounce ? end || f.turned != null : f.turned != null || NEW3[f.kind]) return EV.EASY.pounce ? pounce(f) : seize(f); f.done = "bad";
     if (g.miss >= max - 1 && !f.over) { f.mir = true; f.human = true; g.mir = { who: f.who, rig: f.rig, kind: f.kind, maw: plain ? 0 : end ? (max > 1 ? 2 : 3) : 1 }; if (end) closeDoor(); }          // 마지막 하나 전과 마지막: 조용히 탐 → 내려가는 동안 유리에 비친 입(maw.js). 학생 모습 · 덜 놀라게는 얼굴만 바뀜
     else { count(); f.on = false; } }
+  /** 이미 괴물 모습으로 코앞에 온 것을 태움: 정적 없이 피가 튀고 암전, 바로 결과(덮치는 장면이 정해질 때까지) */
+  async function seize(f) { if (g.over) return; const me = g; g.over = true; f.done = "bad"; f.hold = true; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); note(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); await gore(2, f); if (g !== me) return; st.figs = []; blink = 0; lose(f.kind); }
   /** 마지막 괴물을 태움(또는 문을 빼앗김): 정적 → 등이 나감 → 덮침 → 그대로 검붉게 멈춘 화면이 결과의 배경이 됨(js/pounce.js) */
   async function pounce(f) {
     if (g.over) return; const me = g, P = EV.pounce, T = P.T, turned = f.turned != null, o = { kind: f.kind === "dup" && f.rig === "granny" ? "back" : f.kind, who: f.base || f.who, rig: f.rig, soft }, gone = () => g !== me; g.over = true; f.done = "bad"; f.hold = true; f.on = false; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); note(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); st.shake = 0; const load = P.ready(o);
@@ -742,7 +744,7 @@
   glow(); eased(); const atHome = () => document.body.dataset.mode === "home"; EV.cab.logo($("#logo")).then(() => EV.front.bleed($("#logo"), $("#bleed"), atHome)); EV.front.start($("#front"), EV.EASY.from, atHome, () => calm, () => soft);
   $("#opt").onclick = () => settings($("#modal"), () => { $("#modal").hidden = true; eased(); $("#opt").focus({ preventScroll: true }); });
   S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"], (p) => EV.front.progress(p * .95))
-    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.front.progress(1)).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
+    .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.front.progress(1)).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").className = "is-bad"; $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
   if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
