@@ -72,11 +72,11 @@
     const z = g.hz, H = EV.horde; if (!z || !z.go || !dt) return; if (clock < z.go) return; const T = H.RUN[soft ? 1 : 0], t = clock - z.go;
     if (f.t0 == null) {
       if (g.grip) { const y = f.horde.at[1] + .55; if (f.y > y) { H.run(f, t, T, dt); f.y = Math.max(y, f.y); } else { f.armF = 1.2 + .4 * Math.sin(clock * 9 + f.n); f.run = f.amp = 0; } return; }          // 한 명이 문을 잡은 동안 뒤에서 팔을 뻗음
-      H.run(f, t, T, dt); const n = Math.floor(f.ph * 2); if (n !== f.k) { f.k = n; A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: f.n < 3 ? 1 : .6 }); if (!soft && f.y < 5 && f.y > 0 && f.n < 2) jolt(.1 + .2 * (1 - f.y / 5)); }
+      H.run(f, t, T, dt); const n = Math.floor(f.ph * 2); if (n !== f.k) { f.k = n; if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: f.n < 3 ? 1 : .6 }); if (!soft && f.y < 5 && f.y > 0 && f.n < 2) jolt(.1 + .2 * (1 - f.y / 5)); }
       if (g.shut) { const s = f.horde.at[1]; if (f.y <= s) { f.y = s; if (st.door <= .02) f.t0 = clock; } return; }
-      if (f.y <= SILL) return caught("horde"); return;
+      if (f.y <= SILL) { caught("horde"); if (!soft && A.pounce && !EV.pounce) A.pounce("horde"); } return;          // js/pounce.js 가 있으면 그쪽이 소리를 냄
     }
-    const e = H.pile(f, clock - f.t0, dt, soft), sd = f.x < 0 ? "L" : "R"; if (!e) return; z.hit = z.hit || clock;
+    const e = H.pile(f, clock - f.t0, dt, soft), sd = f.x < 0 ? "L" : "R"; if (!e) return; if (!z.hit) { z.hit = clock; if (A.horde) A.horde("glass", 0, soft); }
     if (e === "vomit") { EV.fx.spew(f, soft); A.retch ? A.retch(soft) : A.play("blood1", { vol: soft ? .3 : .85, rate: .8 }); EV.door.hit(clock, soft ? .15 : .35, { x: sd === "L" ? -1 : 1, soft }); return; }
     if (e === "hit") { const k = f.n < 2; EV.door.hit(clock, k ? 1 : .5, { x: sd === "L" ? -1 : 1, soft }); A.slam(soft ? 0 : k ? 2 : 1, k ? .1 : .45, k ? "slide" : "horde"); if (!soft) { jolt(k ? 1 : .4); if (k && navigator.vibrate) navigator.vibrate(60); } return; }
     if (e === "smear") { EV.fx.prints(f, f.arm, { blood: true, slide: .3, slow: 2.2 }); A.slam(soft ? 0 : 1, .3, "horde"); return; }          // 토한 뒤 처음 짚는 손은 피 묻은 자국을 끌며 내려감
@@ -85,8 +85,8 @@
   /** 층 하나: 서 있음 → 먼 등부터 셋이 꺼짐 → 달려옴. 언제 닫아도 맞음. 못 닫으면 끝 */
   async function horde() {
     const me = g, H = EV.horde, cue = H.CUE[soft ? 1 : 0], z = g.hz = {}; const gone = () => g !== me || g.over;
-    await shutIn(H.STAND); for (let i = 0; i < 3 && !g.shut && !gone(); i++) { off = i + 1; A.play("zap", { vol: .35 + i * .15 }); for (let k = 0; k < 2 + i * 2; k++) wait(.06 + k * .13 + rnd(0, .06)).then(() => { if (!gone()) A.step(8.5 - i, { run: true, x: rnd(-.4, .4), vol: .5 + i * .2 }); }); await shutIn(cue / 3); } if (gone()) return;
-    z.go = clock; off = Math.max(off, 3); await until(() => g.shut || g.over); if (gone()) return; hint(""); await until(() => st.door <= 0 || g.over); if (gone()) return;
+    await shutIn(H.STAND); if (A.horde && !g.shut && !gone()) A.horde("cue", cue, soft); for (let i = 0; i < 3 && !g.shut && !gone(); i++) { off = i + 1; A.play("zap", { vol: .35 + i * .15 }); if (!A.horde) for (let k = 0; k < 2 + i * 2; k++) wait(.06 + k * .13 + rnd(0, .06)).then(() => { if (!gone()) A.step(8.5 - i, { run: true, x: rnd(-.4, .4), vol: .5 + i * .2 }); }); await shutIn(cue / 3); } if (gone()) return;
+    z.go = clock; if (A.horde) A.horde("run", H.RUN[soft ? 1 : 0], soft); off = Math.max(off, 3); await until(() => g.shut || g.over); if (gone()) return; hint(""); await until(() => st.door <= 0 || g.over); if (gone()) return;
     if (g.won && g.rushed) { const f = g.rushed; f.rush = null; f.palms = null; f.noArm = false; f.loom = 0; f.y = .3; f.t0 = clock; } g.rushed = null; const t = clock + 6; await until(() => z.hit || g !== me || clock > t); await wait(H.END); g.pane = true;
   }
   function step(f, dt) {
