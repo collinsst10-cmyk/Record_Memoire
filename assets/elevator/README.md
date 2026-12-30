@@ -33,6 +33,7 @@
 - 잿빛(기획팀 3): `st.grey` 1이면 복도 그림의 색을 빼고 중간 밝기를 누름(stage.js `GREY`). 목표는 복도 평균 밝기 32~37(0~255), 채도 0.11. CLOSE를 누르면 괴물이 한 손을 뻗고(fx.js `claw`), 문을 잡으면 두 팔이 문 가장자리까지 이어지며(`pry`) `f.loom` 만큼 크게 보임
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
 - 보통: 25층에서 16번 멈춤, 주민 11 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
+- `js/act.js`: 덮치는 몸짓(지금은 얼굴 없는 회사원). 그림을 키우지 않고 마디마다 거리를 달리한 원근으로 그림. 문틀을 붙듦 → 넘어옴 → 부딪힘 → 함께 넘어짐 → 암전. 쓰려면 `pounce.js` `LOOK` 의 줄에 `act: "그림 이름"`, 그림은 `scripts/elevator/clerk.py`
 - `js/pounce.js`: 마지막 괴물이 덮치는 장면(화면팀 10). 정적 .4초 → 암전 → 덮침 → 검붉게 멈춘 화면이 결과 배경이 됨, 부딪힌 뒤 누르면 건너뜀. 한 장 그림으로 바꾸려면 `LOOK` 의 그 줄에 `pose: ["파일", 얼굴 x, y, 얼굴 높이]`. 겹 그림은 `scripts/elevator/pounce.py`. `pose` 그림은 두 배 곱게 나옴. 소리는 `EV.sound.pounce(kind)`(없으면 `gore`), 뒤의 결과 음악은 1초 쉬고 시작
 - 보통: 25층에서 16번 멈춤, 주민 10 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
 - 근무 수칙은 시작할 때 두 줄, 나머지는 내려가는 동안 쪽지(`#note`)로. 문구 `EASY.rules`, 첫 판의 때 `EASY.notes`, 본 줄은 `ev.notes`
