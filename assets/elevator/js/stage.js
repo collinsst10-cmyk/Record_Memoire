@@ -269,7 +269,7 @@ EV.stage = (function () {
   /** 문은 벽 너머에만 있으므로 늘 먼저 그림: 바닥 빛 → 방 → 문짝 뒤에 있는 사람(문틈) → 문짝. 그다음 복도의 사람을 먼 것부터. 문틀 안에 있는 몸은 셰이더가 벽에서 잘라 냄 */
   /** 목줄 끝에 있는 것(강아지 · 손). 주민보다 조금 앞에서 감 */
   function pet(f) {
-    const dog = f.pet === "dog", s = f.x > 0 ? -1 : 1, ph = (f.ph || 0) * (dog ? 1.7 : 2.6), hurry = dog ? 0 : .16 * Math.sin((f.ph || 0) * 2.1), stop = f.done === "out" || (st.closing && f.y > 0), run = f.amp == null ? 1 : Math.min(1, f.amp);
+    const dog = f.pet === "dog", s = f.x > 0 ? -1 : 1, ph = (f.ph || 0) * (dog ? 1.7 : 2.6), hurry = dog ? 0 : .16 * Math.sin((f.ph || 0) * 2.1), stop = f.done === "out" || ((st.closing || st.door < .9) && f.y > -.05), run = f.amp == null ? 1 : Math.min(1, f.amp);
     /* 손은 문 앞에서 먼저 달려와 납작 엎드렸다가 일어서 손바닥을 보임. 주민이 다 오면 도로 엎드려 앞장서 들어옴 */
     const ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }, near = !dog && !f.path && !f.sil; let y = f.y - .6 * Math.cos(f.yaw || 0) - hurry * (near ? Math.min(1, Math.max(0, f.y - 2)) : 1), flat = 0, up = null, wave = 0;
     if (near && !f.done && !f.rush) { y -= .9 * ss((4 - f.y) / 1.7); if (f.y > .6 && y < .72) y = .72; if (f.y <= .6) y = .72 - (.6 - f.y) * 1.6; const e = Math.max(0, Math.min(1, (f.y - .35) / .25)); if (y <= .73 && f.y > .35) { if (f.palm == null) f.palm = st.t; const t = st.t - f.palm; flat = ss(t / .18) * Math.min(1, e * 2); if (t > .18) { up = (1 - Math.exp(-(t - .18) * 9) * Math.cos((t - .18) * 13)) * ss(e); wave = ss((t - .5) / .6); if (e < .25) up = null; } } }
