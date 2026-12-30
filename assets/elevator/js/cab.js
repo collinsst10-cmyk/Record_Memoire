@@ -36,12 +36,37 @@ EV.cab = (function () {
     }
     for (const [x, y] of [[d[0] - 240, 0], [d[1] + 420, w]]) if (y ? x < y : x > y) { const q = g.createLinearGradient(x, 0, y, 0); q.addColorStop(0, "rgb(6 6 5 / 0)"); q.addColorStop(1, "rgb(6 6 5 / .8)"); g.fillStyle = q; g.fillRect(Math.min(x, y), 0, Math.abs(x - y), 720); }
     g.clearRect(d[0], 0, d[1] - d[0], 720);
-    /* 문 두 짝: 창유리만 비치게 */
-    const [t, k] = cv(a[1] - a[0], 720); k.drawImage(img, -a[0], 0);
-    for (const [x0, y0, x1, y1] of A.glass) { const p = k.getImageData(x0 - a[0], y0, x1 - x0, y1 - y0), q = p.data; for (let i = 0; i < q.length; i += 4) if (Math.max(q[i], q[i + 1], q[i + 2]) < 22) { q[i] = 14; q[i + 1] = 22; q[i + 2] = 21; q[i + 3] = 70; } k.putImageData(p, x0 - a[0], y0); }
-    const [door, r] = cv(d[1] - d[0], 720); r.drawImage(t, 0, v[0], t.width, v[1] - v[0], 0, 0, door.width, 720);
+    const door = leaves(img, d[1] - d[0], 720, ...v);
     const btn = button(img, L.close[2], L.close[3], D);
-    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, b: H, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+  }
+  /**
+   * 휴대폰 세로. 문이 위에서부터 b 까지 차지하고 버튼판은 오른쪽(콜린스 참고 화면 배치). 그림 단위는 점 하나 = 8/3
+   * st · sb 위아래 안전 영역(px). l r b 문 자리, 나머지는 build 와 같음
+   */
+  function tall(img, W, H, st, sb, rows, cols) {
+    const D = 8 / 3, w = cols * D, h = rows * D, u = W / w, a = A.door, P = A.panel, [cab, g] = cv(w, h), src = (x0, y0, x1, y1, X, Y, X1, Y1) => g.drawImage(img, x0, y0, x1 - x0, y1 - y0, X, Y, X1 - X, Y1 - Y);
+    /* 녹슨 철판을 거울처럼 이어 붙여 네모를 채움 */
+    const plate = (X, Y, X1, Y1) => { const n = 330, m = 224; g.save(); g.beginPath(); g.rect(X, Y, X1 - X, Y1 - Y); g.clip(); for (let j = 0; Y + j * m < Y1; j++) for (let i = 0; X + i * n < X1; i++) { g.save(); g.translate(X + i * n + (i % 2 ? n : 0), Y + j * m + (j % 2 ? m : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1); g.drawImage(img, 398, 552, 234, 160, 0, 0, n, m); g.restore(); } g.restore(); };
+    const line = (X, Y, X1, Y1, c) => { g.fillStyle = c; g.fillRect(X, Y, X1 - X, Y1 - Y); }, pad = sb / u; let L, d, b;
+    const t = Math.round(Math.max(st / u - 6, 14) / D) * D, pw = Math.min(172, w * .25), k = pw / 133, p0 = w - pw, f = 24; d = [36, p0 - f]; b = Math.round((h - pad - 14) / D) * D;
+    src(A.fl[0], 0, A.fl[1], 720, 0, 0, d[0], h); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, h); for (let i = 0, n = 150 * k; i * n < h; i++) { g.save(); g.translate(p0, i % 2 ? (i + 1) * n : i * n); g.scale(1, i % 2 ? -1 : 1); g.drawImage(img, P[0], 566, 133, 140, 0, 0, pw, n + 1); g.restore(); }
+    plate(d[0], 0, d[1], t); line(d[0], t - D * 2, d[1], t, "#0b0f0f"); plate(d[0], b, d[1], h); line(d[0], b, d[1], b + D * 3, "#0b0f0f"); line(d[0], b + D * 3, d[1], b + D * 4, "#77827c");
+    /* 판: 멈춤 · 태운 사람 수(글자는 CSS) → 층 표시창 → 버튼 세 줄 → CLOSE. 짧은 화면에서는 사이를 줄임 */
+    const y0 = Math.max(st / u, 10) + 150, y1 = y0 + 118 * k, y2 = y1 + 186 * k, end = h - pad - 40, ch = Math.min(230, end - y2 - 30), cy = Math.min(y2 + 40 + ch / 2 + Math.max(0, (end - y2 - ch - 40) * .28), end - ch / 2);
+    src(P[0], 145, P[1], 263, p0, y0, w, y1);
+    src(P[0], 292, P[1], 352, p0, y1, w, y1 + 60 * k); src(P[0], 413, P[1], 473, p0, y1 + 60 * k, w, y1 + 120 * k); src(P[0], 353, P[1], 413, p0, y1 + 120 * k, w, y1 + 180 * k);     // 불 켜진 단추를 맨 아래로
+    NUM.forEach((n, i) => small(g, n, p0 + (A.col[i % 2] - P[0]) * k, y1 + (30 + (i >> 1) * 60 ) * k, i === 5, D, D, k * 40 / D > 15));
+    L = { top: 2.58, sign: [p0 + (A.sign[0] - P[0]) * k, y0 + (A.sign[1] - 145) * k, k], close: [p0 + pw / 2, cy, pw - 14, ch] };
+    g.clearRect(d[0], t, d[1] - d[0], b - t);
+    const door = leaves(img, d[1] - d[0], b - t, 0, 720), btn = button(img, L.close[2], L.close[3], D);
+    return { cab, door, btn, top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, L.sign[2] * u], close: L.close.map((n) => n * u) };
+  }
+  /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
+  function leaves(img, w, h, y0, y1) {
+    const a = A.door, [t, k] = cv(a[1] - a[0], 720); k.drawImage(img, -a[0], 0);
+    for (const [gx, gy, x1, b] of A.glass) { const p = k.getImageData(gx - a[0], gy, x1 - gx, b - gy), q = p.data; for (let i = 0; i < q.length; i += 4) if (Math.max(q[i], q[i + 1], q[i + 2]) < 22) { q[i] = 14; q[i + 1] = 22; q[i + 2] = 21; q[i + 3] = 70; } k.putImageData(p, gx - a[0], gy); }
+    const [door, r] = cv(w, h); r.drawImage(t, 0, y0, t.width, y1 - y0, 0, 0, door.width, door.height); return door;
   }
   /** 층 단추 숫자 — 화면 점(DX, D)에 꼭 맞춰 찍음. big 이면 5x7, 아니면 3x5. 아래로 한 점 밝은 턱을 넣어 새긴 것처럼 */
   function small(g, n, x, y, hot, DX, D, big) {
@@ -76,5 +101,5 @@ EV.cab = (function () {
     a.forEach((v, i) => v && g.fillRect(i % 250 - 1, (i / 250 | 0) - 1, 4, 4));
     a.forEach((v, i) => { if (!v) return; const y = i / 250 | 0, q = !a[i - 250] ? K[0] : !a[i + 250] || (y > 38 && (i % 250 + y) % 2) ? K[2] : K[1]; g.fillStyle = `rgb(${q})`; g.fillRect(i % 250, y, 1, 1); });
   }
-  return { build, digits, shoes, logo };
+  return { build, tall, digits, shoes, logo };
 })();

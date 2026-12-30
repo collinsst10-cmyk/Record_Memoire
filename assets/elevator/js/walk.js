@@ -11,10 +11,12 @@ const WALK = (() => {
   function cut(img, r, H) {
     const s = H / img.height, w = Math.round(img.width * s), c = r.c * w, k = document.createElement("canvas"); k.width = w; k.height = H;
     const g = k.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, H);
-    const src = g.getImageData(0, 0, w, H).data, mk = fn => {
-      const o = new Uint8ClampedArray(src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4 + 3; o[i] = o[i] >= 110 && fn((x + .5 - c) / H, 1 - (y + .5) / H) ? 255 : 0; } return o; };
-    const isArm = (x, z) => Math.abs(x) > r.arm + (z < .45 ? .014 : 0) && z > J.tip - .008 && z < J.sh, low = (x, z) => isArm(x, z) && z < J.elb + .02;
-    return { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => x * q >= 0 && z < J.hip + .01 && !(Math.abs(x) > r.arm - .014 && z > J.tip - .03))), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && isArm(x, z))) };
+    const src = g.getImageData(0, 0, w, H).data, mk = (fn, from) => {
+      const o = new Uint8ClampedArray(from || src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4 + 3; o[i] = o[i] >= 110 && fn((x + .5 - c) / H, 1 - (y + .5) / H) ? 255 : 0; } return o; };
+    const B = r.bag, bag = (x, z) => B && x * B[0] > B[1] && z > B[2] && z <= J.tip - .002;            // 손에 든 물건(화면팀이 더함)
+    if (B) { const m = new Uint8ClampedArray(src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const X = (x + .5 - c) / H, z = 1 - (y + .5) / H; if (!bag(X, z)) continue; const q = Math.round(2 * c - x - 1), i = (y * w + x) * 4, j = (y * w + q) * 4; for (let n = 0; n < 4; n++) m[i + n] = q >= 0 && q < w ? src[j + n] : 0; } B.leg = m; }
+    const isArm = (x, z) => bag(x, z) || Math.abs(x) > r.arm + (z < .45 ? .014 : 0) && z > J.tip - .008 && z < J.sh, low = (x, z) => isArm(x, z) && z < J.elb + .02;
+    return { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => x * q >= 0 && z < J.hip + .01 && !(Math.abs(x) > r.arm - .014 && z > J.tip - .03), B && B.leg)), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && isArm(x, z))) };
   }
   /* 발 하나의 자리(걷는 방향 기준): p 0~1, 0 = 발꿈치가 닿는 순간 */
   function foot(p, amp, run = 0, fast = 0) {
@@ -64,7 +66,7 @@ const WALK = (() => {
       const side = i ? 1 : -1, w = d => (i ? 1 : -1) * c(d) * dir, sg = w(.05), lag = w(.12), hl = w(.17), K = amp * arms * vary;   // 어깨 → 팔꿈치 → 손 차례로 늦음
       const aF = (o.armF || 0) * face * dir, a = aF + (mix(.4 + .16 * fast, .75, run) * sg + .05 * face) * K, fl = aF * 1.35 + (mix(.4 + .16 * fast, .75, run) * lag + .05 * face) * K + face * (mix(.14, 1.35, run) + .34 * cl(lag * face)) * K, hn = fl + (hl - lag) * .5 * K;
       const A = (J.sh - J.elb) * h, B = (J.elb - J.wri) * h, C = (J.wri - J.tip + .008) * h, sf = .055 * sg * K, sz = J.sh * h + drop + br + chR * side * .13 * h, ef = sf + Math.sin(a) * A, ez = sz - Math.cos(a) * A, wf = ef + Math.sin(fl) * B, wz = ez - Math.cos(fl) * B, inn = -side * .022 * cl(lag * face) * K, l = v => cl(1 + v * face * .6, .62, 1.12);
-      return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)]] };
+      return { i, sg: sg * face, pts: [[J.sh, sz, sf, CX_, 1], [J.elb, ez, ef, CX_ + side * .006 * K, l(ef * .5)], [J.wri, wz, wf, CX_ + inn, l(wf)], [J.tip - .008, wz - Math.cos(hn) * C, wf + Math.sin(hn) * C, CX_ + inn * 1.3, l(wf)], ...(S.r.bag && (S.r.bag[0] > 0) === !!i ? [[S.r.bag[2], wz - Math.cos(hn) * C - (J.tip - .008 - S.r.bag[2]) * h, wf + Math.sin(hn) * C * 1.15, CX_ + inn * 1.3, l(wf)]] : [])] };
     };
     const as = [armOf(0), armOf(1)].sort((a, b) => a.sg - b.sg); limb(S.arm[as[0].i], as[0].pts);
     // 몸통과 머리: 높이마다 옆 자리와 기울기가 다름. 화면 점에서 그림 점을 거꾸로 찾음

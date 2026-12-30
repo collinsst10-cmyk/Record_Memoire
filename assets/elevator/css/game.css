@@ -19,7 +19,7 @@ body { padding: var(--st) var(--sr) var(--sb) var(--sl); }      /* stage.js 가 
 #sign { position: fixed; left: var(--sign-x); top: var(--sign-y); transform: translate(-50%, -50%); pointer-events: none; }
 #sign b { position: absolute; opacity: 0; }
 #turn { display: none; position: fixed; inset: 0; place-items: center; background: var(--pit); font-size: 20px; z-index: 5; }
-@media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; } }
+@media (orientation: portrait) and (min-width: 701px) { #turn { display: grid; } }
 
 #top { position: fixed; top: calc(var(--st) + 8px); left: calc(var(--sl) + 10px); right: calc(var(--sr) + 16px); display: none; justify-content: space-between; align-items: center; }
 #pause { width: 44px; height: 44px; display: grid; place-items: center; }
@@ -97,7 +97,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 }
 
 /* 도트 통일: 글자는 갈무리 12점, 테두리 · 그림도 화면의 점(--dot, stage.js) 크기에 맞춤 */
-@media (orientation: landscape) {
+@media all {
   body, button, #say, #say b, #hint, #count, #count b, .hm__p, .hm__o > *, .hm__w, #over p, #over .ov__k, .ov__n small, .paper li, .paper li:only-child, .faces figure, .bt, .bt--t { font-size: calc(var(--dot) * 12); font-weight: 400; line-height: 1.5; letter-spacing: 0; }
   #over h1, #over .ov__n b, .paper h2 { font-size: calc(var(--dot) * 24); font-weight: 400; letter-spacing: 0; line-height: 1.3; }
   #home h1 { position: relative; line-height: 0; font-size: 0; } #logo { width: calc(var(--dot) * 250); height: calc(var(--dot) * 64); image-rendering: pixelated; margin-left: calc(var(--dot) * -5); } #home h1 span { position: absolute; opacity: 0; }
@@ -116,8 +116,20 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   #over { justify-content: flex-end; padding: 0 0 calc(var(--sb) + var(--dot) * 6); background: #050707; overflow: hidden; } #scene { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; image-rendering: pixelated; }
   .end { position: relative; max-width: none !important; display: grid; justify-items: center; gap: calc(var(--dot) * 4); } #over .end p { margin: 0; line-height: 1.35; color: #b9c4bd; } .end small { font-size: 1em; color: #d08a6e; }
   .end__n { display: flex; align-items: center; gap: calc(var(--dot) * 14); color: #9aa8a2; } .end__n b { font-weight: 400; color: #fff3d6; } .end__n b.hot { color: #e07a5c; } .end .faces { margin: 0; flex-wrap: nowrap; } .end__b { display: flex; gap: calc(var(--dot) * 6); align-items: center; }
-  .end__b .bt--t { min-width: calc(var(--dot) * 80); }
+  .end__b .bt--t { min-width: calc(var(--dot) * 80); } #led { image-rendering: pixelated; vertical-align: middle; margin-left: calc(var(--dot) * 8); padding: calc(var(--dot) * 4); box-sizing: content-box; background: #060707; box-shadow: 0 0 0 var(--dot) #6f7f7a; }
   #boo img { image-rendering: pixelated; }
+}
+/* 휴대폰 세로: 버튼판은 오른쪽(cab.js 의 tall) */
+@media (orientation: portrait) {
+#top { left: auto; right: 0; width: calc(var(--u) * 172); top: max(var(--st), 4px); flex-direction: column; justify-content: flex-start; align-items: center; gap: 0; } #pause { margin: 0; width: 56px; height: 44px; } #count { text-align: center; line-height: 1.2; } #count i { display: block; }
+  #hint { top: calc(var(--st) + 26px); } #say { bottom: calc(var(--floor-b) + 14px); } #hint, #say { left: calc(var(--door-l) + var(--door-w) / 2); width: max-content; max-width: calc(var(--door-w) - 12px); } #riders { left: calc(var(--door-l) + var(--door-w) / 2); bottom: calc(var(--floor-b) + 16px); width: calc(var(--door-w) - 16px); flex-wrap: wrap; }
+  #home { align-items: center; text-align: center; padding: 0 16px calc(var(--sb) + var(--dot) * 14); background: linear-gradient(to top, rgb(6 6 5 / .97) 34%, rgb(6 6 5 / .6) 50%, rgb(6 6 5 / 0) 66%); } #logo { margin: 0; max-width: 92vw; height: auto; } .hm__o { margin: calc(var(--dot) * 6) 0; }
+  #home .bt--go { min-width: 72vw; min-height: 56px; }
+  .paper { max-width: 92vw; padding: calc(var(--dot) * 12); } .paper ol { gap: calc(var(--dot) * 5); } .paper .bt { flex: 1; min-width: 0; min-height: 52px; }
+  #over { padding: 0 16px calc(var(--sb) + var(--dot) * 14); } .end { gap: calc(var(--dot) * 8); } .end__n { flex-wrap: wrap; justify-content: center; gap: calc(var(--dot) * 6) calc(var(--dot) * 18); } .end__n .faces { order: 3; width: 100%; } .end__b { flex-wrap: wrap; justify-content: center; } .end, .end__b { width: 100%; } #over .end__b .bt--go { order: -1; flex: 1 0 84%; margin: 0 5vw; min-height: 56px; } .end__b .bt--t { min-width: 34vw; }
+  #close::before { inset: calc(var(--u) * -30) calc(var(--u) * -10) calc(var(--u) * -120) calc(var(--u) * -40); }
 }
 /* 아이폰 진동: 단추와 넓힌 누름 자리(#close::before)를 똑같이 덮는 투명 스위치 */
 #tap { position: absolute; left: calc(var(--u) * -40); top: calc(var(--u) * -30); width: calc(100% + var(--u) * 230); height: calc(100% + var(--u) * 120); margin: 0; opacity: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+
+@media (orientation: portrait) { #tap { left: calc(var(--u) * -40); top: calc(var(--u) * -30); width: calc(100% + var(--u) * 50); height: calc(100% + var(--u) * 150); } }

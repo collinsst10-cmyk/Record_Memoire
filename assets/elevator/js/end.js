@@ -8,7 +8,7 @@ EV.end = (function () {
   let x, s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
   const r = (a, b, w, h, f) => { x.fillStyle = f; x.fillRect(a, b, w, h); }, poly = (p, f) => { x.fillStyle = f; x.beginPath(); p.forEach((v) => x.lineTo(...v)); x.fill(); };
   const grain = (a, b, w, h, n, al) => { for (let i = 0; i < n; i++) r(a + R() * w | 0, b + R() * h | 0, 2, 2, R() < .5 ? `rgba(0,0,0,${al})` : `rgba(170,200,190,${al * .35})`); };
-  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/who/${n}.webp?v=1`; });
+  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/who/${n}.webp?v=2`; });
   /** 주민의 그림을 검은 윤곽으로. rim 가장자리 빛, eyes 눈빛 */
   async function person(who, cx, by, h, col, rim, eyes) {
     const im = await load(who); if (!im) return; const k = EV.EASY && EV.PEOPLE[who] ? EV.PEOPLE[who][1] / 1.75 : 1; h *= k; const w = im.width * h / im.height, c = document.createElement("canvas"); c.width = Math.ceil(w) + 4; c.height = Math.ceil(h) + 4;
@@ -36,14 +36,23 @@ EV.end = (function () {
     r(496, 20, 86, 190, "#111a18"); r(508, 30, 62, 30, "#050505"); const n = EV.cab.digits(EV.stage.st.num, 3); x.globalAlpha = .75; x.drawImage(n, 539 - n.width / 2, 35); x.globalAlpha = 1; for (let i = 0; i < 6; i++) { x.fillStyle = "#24312e"; x.beginPath(); x.arc(524 + i % 2 * 30, 84 + (i / 2 | 0) * 34, 10, 0, 7); x.fill(); }
     grain(0, 0, W, 225, 1800, .22); const g = x.createRadialGradient(320, 100, 30, 320, 100, 330); g.addColorStop(0, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,.8)"); r(0, 0, W, 225, g);
   }
+  /** 세로 실패 화면: 어둠 속에 크게 다가온 얼굴과, 내가 태운 모습의 작은 사진. mon = [그림, 짝이 되는 주민] */
+  async function face(g, w, sh, top, mon) {
+    const [who, rig] = mon, blank = who === "park-x", F = await load(blank ? who : rig), P = await load(who); if (!F || !P) return; const c = F.width * EV.RIG[rig].c, k = w * .78 / 124, X = w * .6, Y = top + 8, a = document.createElement("canvas"); a.width = 124; a.height = 150;
+    const q = a.getContext("2d"); q.drawImage(F, c - 62, 0, 124, 150, 0, 0, 124, 150); q.globalCompositeOperation = "source-atop";
+    if (!blank) { for (const e of [-1, 1]) { const x = 62 + e * 14, G = q.createRadialGradient(x, 56, 2, x, 56, 15); G.addColorStop(0, "rgb(2 2 2/1)"); G.addColorStop(.55, "rgb(2 2 2/.92)"); G.addColorStop(1, "rgb(2 2 2/0)"); q.fillStyle = G; q.fillRect(x - 16, 40, 32, 32); q.fillStyle = "#e9e6d6"; q.fillRect(x - 1, 57, 2, 2); } }
+    let L = q.createRadialGradient(80, 62, 8, 74, 66, 70); L.addColorStop(0, "rgb(20 26 26/.12)"); L.addColorStop(.5, "rgb(8 11 11/.55)"); L.addColorStop(1, "rgb(3 4 4/.97)"); q.fillStyle = L; q.fillRect(0, 0, 124, 150); L = q.createLinearGradient(0, 96, 0, 148); L.addColorStop(0, "rgb(3 4 4/0)"); L.addColorStop(1, "rgb(3 4 4/1)"); q.fillStyle = L; q.fillRect(0, 0, 124, 150);
+    g.fillStyle = "#040505"; g.fillRect(0, 0, w, sh); g.imageSmoothingEnabled = false; g.drawImage(a, X - 62 * k, Y, 124 * k, 150 * k); for (let i = 0; i < 150; i++) { const y = Y + R() * 150 * k, x = X + (R() - .5) * 130 * k; g.fillStyle = R() < .7 ? "rgb(0 0 0/.5)" : "rgb(150 165 160/.1)"; g.fillRect(x | 0, y | 0, 1, 4 + R() * 14 | 0); }
+    const pw = Math.round(w * .24), ph = Math.round(pw * 1.36), m = P.height * .5 / ph, cc = P.width * EV.RIG[EV.RIG[who] ? who : rig].c, px = Math.round(w * .05), py = Math.round(top + 10); g.fillStyle = "#77827c"; g.fillRect(px - 2, py - 2, pw + 4, ph + 4); g.fillStyle = "#1a2322"; g.fillRect(px, py, pw, ph); g.imageSmoothingEnabled = true; g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); g.drawImage(P, cc - pw * m / 2, -10, pw * m, ph * m, px, py, pw, ph); g.restore();
+  }
   /** cv 화면 전체 캔버스. 점 수는 게임 화면과 같게 */
-  async function draw(cv, kind, aboard, left) {
+  async function draw(cv, kind, aboard, left, mon) {
     const big = document.createElement("canvas"); big.width = W * 2; big.height = H * 2; x = big.getContext("2d"); x.scale(2, 2); s = 11;
     if (kind === "stop") stuck(); else lobby(kind === "bad");
     if (kind === "good") { const P = [[326, 186, 92], [276, 194, 112], [304, 166, 74], [348, 166, 78], [372, 190, 98]]; for (const i of [2, 3, 0, 4, 1]) if (aboard[i]) await person(aboard[i], ...P[i], "#121a1a", "#a8987e"); }
     if (kind === "bad") { const P = [[319, 178, 106], [366, 178, 90], [276, 180, 92], [344, 164, 80], [296, 164, 80]]; for (const i of [4, 3, 2, 1, 0]) if (left[i]) await person(left[i], ...P[i], "#030506", "#2b3c3f", "#eefaf4"); }
     const C = document.querySelector("#cv"), w = cv.width = C.width, h = cv.height = C.height, g = cv.getContext("2d", { willReadFrequently: true }), sh = Math.round(h * .6), k = Math.max(w / W, sh / H); g.fillStyle = "#050707"; g.fillRect(0, 0, w, h);
-    g.imageSmoothingQuality = "high"; g.drawImage(big, (w - W * k) / 2, 0, W * k, H * k); const f = g.createLinearGradient(0, sh * .78, 0, sh); f.addColorStop(0, "rgba(5,7,7,0)"); f.addColorStop(1, "#050707"); g.fillStyle = f; g.fillRect(0, 0, w, sh); g.fillStyle = "#050707"; g.fillRect(0, sh, w, h - sh);
+    const dot = innerHeight / h, top = (parseFloat(getComputedStyle(document.body).paddingTop) || 0) / dot; g.imageSmoothingQuality = "high"; if (kind === "stop" && h > w && mon) await face(g, w, sh, top, mon); else g.drawImage(big, (w - W * k) / 2, 0, W * k, H * k); const f = g.createLinearGradient(0, sh * .78, 0, sh); f.addColorStop(0, "rgba(5,7,7,0)"); f.addColorStop(1, "#050707"); g.fillStyle = f; g.fillRect(0, 0, w, sh); g.fillStyle = "#050707"; g.fillRect(0, sh, w, h - sh);
     const D = g.getImageData(0, 0, w, sh), d = D.data, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; for (let y = 0; y < sh; y++) for (let a = 0; a < w; a++) for (let c = 0, i = (y * w + a) * 4, t = B[(y & 3) * 4 + (a & 3)] / 16; c < 3; c++) d[i + c] = Math.floor(d[i + c] / 8.5 + t * .8 + .1) * 8.5; g.putImageData(D, 0, 0);
   }
   return { draw };

@@ -17,7 +17,7 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=1`; });
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
   async function looks() {
     const names = [...Object.keys(EV.EASY.people), "park-x", "granny-b"], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("slab", mk(128, 32, (g) => { g.fillStyle = "#3b423e"; g.fillRect(0, 0, 128, 32); for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? "#2c322f" : "#4a524c"; g.fillRect(Math.random() * 128 | 0, Math.random() * 32 | 0, 3, 1); } g.fillStyle = "#8d9488"; g.fillRect(0, 0, 128, 2); g.fillStyle = "#0c0f0e"; g.fillRect(0, 3, 128, 2); g.fillRect(0, 28, 128, 4); }));
@@ -32,11 +32,11 @@ EV.fx = (function () {
     T.put("print", mk(80, 110, (g) => { hand(g, "rgb(196 208 200/.55)"); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 420; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect(Math.random() * 80 | 0, Math.random() * 110 | 0, 3, 2); } }));
     T.put("fog", mk(96, 96, (g) => { const q = g.createRadialGradient(48, 48, 4, 48, 48, 46); q.addColorStop(0, "rgb(190 204 198/.6)"); q.addColorStop(.55, "rgb(190 204 198/.3)"); q.addColorStop(1, "rgb(190 204 198/0)"); g.fillStyle = q; g.fillRect(0, 0, 96, 96); }));
     /* 유리에 비친 윗몸. "!" 가 붙은 것은 눈 · 입 자리가 꺼진 얼굴(따로 바뀐 그림이 없는 괴물용) */
-    const half = (I, bad) => mk(I.width, 330, (g) => {
-      g.drawImage(I, 0, 0); const cx = I.width / 2; if (bad) { g.globalCompositeOperation = "source-atop"; for (const [x, y, rx, ry] of [[cx - 15, 44, 9, 11], [cx + 15, 44, 9, 11], [cx, 74, 13, 17]]) { g.fillStyle = "rgb(6 5 5/.93)"; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); } }
+    const half = (I, bad, r) => mk(I.width, 330, (g) => {
+      g.drawImage(I, 0, 0); const cx = I.width * r.c; if (bad) { g.globalCompositeOperation = "source-atop"; for (const [x, y, rx, ry] of [[cx - 14, 57, 9, 10], [cx + 14, 57, 9, 10], [cx, 84, 11, 14]]) { g.fillStyle = "rgb(6 5 5/.93)"; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); } }
       g.globalCompositeOperation = "destination-in"; const q = g.createLinearGradient(0, 170, 0, 330); q.addColorStop(0, "#000"); q.addColorStop(1, "rgb(0 0 0/0)"); g.fillStyle = q; g.fillRect(0, 0, I.width, 330);
     });
-    for (const n of names) T.put("r:" + n, half(im[n])); for (const n of Object.keys(EV.EASY.people)) T.put("r:" + n + "!", half(im[n], true));
+    for (const n of names) T.put("r:" + n, half(im[n], false, EV.RIG[n] || EV.RIG.park)); for (const n of Object.keys(EV.EASY.people)) T.put("r:" + n + "!", half(im[n], true, EV.RIG[n]));
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, shoes, mon:{who, rig}, pal} */
