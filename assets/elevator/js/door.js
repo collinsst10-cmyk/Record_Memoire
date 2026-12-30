@@ -105,13 +105,13 @@ EV.door = (function () {
   /* ---------- 문을 치는 연출(콜린스 2026-12-31, 기획 plan/연구반영.md 16번) ---------- */
   let hits = [];
   /** 한 번 침. t 지금(clock) · k 세기 0~1 · o.x 어느 쪽 문(-1 왼 · 1 오른 · 0 둘 다) · o.dim 등이 한 번 어두워짐 · o.soft 덜 놀라게(흔들림 · 깜박임 없음) */
-  function hit(t, k = 1, o = {}) { const rnd = seed((t * 997 | 0) + 3); hits = hits.filter((h) => t - h.t < 2.5); hits.push({ t, k, x: o.x || 0, dim: o.dim && !o.soft, soft: !!o.soft, dust: Array.from({ length: o.soft ? 0 : 16 + 26 * k | 0 }, (_, i) => [i % 3 ? (rnd() - .5) * 1.9 : (rnd() - .5) * .05, (i % 4 ? .22 : 0) + rnd() * .3, .4 + rnd() * .6, (rnd() - .5) * .1, rnd() < .3 ? 2 : 1]) }); }
+  function hit(t, k = 1, o = {}) { const rnd = seed((t * 997 | 0) + 3); hits = hits.filter((h) => t - h.t < 2.5); hits.push({ t, k, x: o.x || 0, dim: o.dim && !o.soft, soft: !!o.soft, dust: Array.from({ length: o.soft ? 0 : 16 + 26 * k | 0 }, (_, i) => [i % 3 ? (rnd() - .5) * 1.9 : (rnd() - .5) * .05, (i % 4 ? .32 : .05) + rnd() * .3, .4 + rnd() * .6, (rnd() - .5) * .1, rnd() < .3 ? 2 : 1]) }); }
   /** 지금의 상태: push[왼, 오른] 문짝이 안쪽으로 밀린 정도(점) · sx sy 화면 흔들림(점) · dark 불빛에 곱할 값 · dust [[x(문 반 너비), 떨어진 m, 투명도, 크기]] */
   function state(t) {
     if (!hits.length) return null; const r = { push: [0, 0], sx: 0, sy: 0, dark: 1, dust: [] };
     for (const h of hits) {
-      const e = t - h.t; if (e < 0 || e > 2.5) continue; const p = e < .035 ? e / .035 : Math.exp(-(e - .035) * 15) * Math.cos((e - .035) * 26);
-      if (!h.soft) { [0, 1].forEach((i) => { r.push[i] += 5 * h.k * p * (h.x && (h.x < 0 ? 0 : 1) !== i ? .35 : 1); }); if (e < .16) { const a = 3.2 * h.k * (1 - e / .16); r.sx += a * Math.sin(e * 88) * (h.x || .6); r.sy += a * Math.cos(e * 71); } }
+      const e = t - h.t; if (e < 0 || e > 2.5) continue; const p = e < .05 ? e / .05 : Math.exp(-(e - .05) * 7.5) * Math.cos((e - .05) * 15);
+      if (!h.soft) { [0, 1].forEach((i) => { r.push[i] += 6 * h.k * p * (h.x && (h.x < 0 ? 0 : 1) !== i ? .35 : 1); }); if (e < .22) { const a = 3.6 * h.k * (1 - e / .22); r.sx += a * Math.sin(e * 64) * (h.x || .6); r.sy += a * Math.cos(e * 52); } }
       if (h.dim) r.dark *= 1 - .72 * (e < .05 ? e / .05 : e < .2 ? 1 : Math.max(0, 1 - (e - .2) / .35));
       for (const [x, d, v, dx, z] of h.dust) { const u = e - d; if (u > 0 && u < 1.7) r.dust.push([x + dx * u, v * u * .35 + 1.1 * u * u, .9 * (1 - u / 1.7), z]); }
     }
