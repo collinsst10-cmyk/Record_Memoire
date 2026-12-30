@@ -76,7 +76,7 @@ EV.gait = (function () {
     return tape(K, run + hold);
   }
   /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 뒷걸음으로 caught m 까지 오다가 들켜서 charge(5 뒤로 걷는 할머니). 처음 hold 초는 둘이 똑같음 */
-  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 1.2, caught = 3.1 } = {}) {
+  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 0, caught = 3.1 } = {}) {
     const K = [], BS = { face: -1, dir: -1, sway: 1.35, arms: .7 }, S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = turn ? .25 : 40.25, amp = 0, t = 0;
     for (; y > -.06 && t < 20; t += HZ) {
       const q = t - hold, br = .005 * Math.sin(t * 2.2);
