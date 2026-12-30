@@ -227,6 +227,7 @@ EV.stage = (function () {
       const q = rect(X - .34, -.06, X + .34, .05, k); use(pBlob, quad); gl.uniform4fv(pBlob.u.r, q); gl.uniform4f(pBlob.u.k, 0, 0, 0, .8); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     one(box[1], box[3], 1 - (f.clear || 0), 0);
+    if (f.palms && M && tex["hand:" + f.rig]) { use(pTex, quad); bind("hand:" + f.rig); gl.uniform1i(pTex.u.a0, 0); f.palms.forEach((p, s) => { const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), x = X + p.x, z = p.z - .012; gl.uniform4fv(pTex.u.r, rect(x - p.w / 2, z, x + p.w / 2, z + p.h, q)); gl.uniform4f(pTex.u.uv, s ? 0 : 1, 1, s ? 1 : 0, 0); gl.uniform4f(pTex.u.k, L[0] * p.k, L[1] * p.k, L[2] * p.k, 1 - (f.clear || 0)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }          // 팔 끝에 이어진 손바닥. 엄지가 안쪽
   }
   const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
   /** 옆문. d = {s: 1 오른쪽 · -1 왼쪽, y: 문 가운데 깊이, h: 반 너비, a: 열린 각도(라디안)}. 우리 쪽 모서리가 경첩이고 방 안쪽으로 열림(손잡이는 먼 쪽) — 문짝이 복도로 나오지 않아 사람과 겹치지 않음 */

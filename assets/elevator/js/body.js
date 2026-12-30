@@ -33,6 +33,14 @@ EV.body = (function () {
       },
     }, L = f.lean || 0;
     const y = f.style || {}; WALK.draw(null, S, { x: 0, y: 0, h, ph: f.ph || 0, amp: f.amp == null ? (f.step == null ? 1 : f.step) : f.amp, run: f.run || 0, fast: f.fast || 0, crouch: f.crouch || 0, armF: f.armF || 0, noArm: f.noArm, breath: f.breath || 0, lean: L, tilt: -(f.tilt || 0), neck: f.neck || 0, ...y }, { E: 1.9, EH: 1.5, S: 1, CX: 0, CY: 0, out });
+    /* 유리에 댄 팔(화면팀 5): 위팔은 몸에 남아 있고, 그림의 아래팔을 팔꿈치에서 접어 올려 손목 자리(f.palms, EV.fx.hands 가 정함)에 이음. 손은 stage.js 가 그 위에 그림 */
+    if (f.palms) f.palms.forEach((p, s) => {
+      const src = S.arm[s], i = S.idx.get(src), at = (z) => { const y = Math.round((1 - z) * H); let a = 1e9, b = -1; for (let x = 0; x < w; x++) if (src[(y * w + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); } return b < 0 ? null : [a, b]; };
+      const A = S["fold" + s] = S["fold" + s] || [at(.615) || at(.6), at(.5) || at(.52)], [e, r] = A; if (!e || !r) return; const ze = .632, zw = p.z / h, z1 = Math.max(.49, .6 - Math.max(.05, (zw - ze) * 1.25)), c0 = ((e[0] + e[1]) / 2 - S.c) * q, wd = (e[1] - e[0]) / 2 * q, wr = (r[1] - r[0]) / 2 * q;
+      const v = (x, z, m, tz, k, sh) => [X + (x + L * .63) * t, z, u(i, m), 1 - tz, k, sh, .7], k0 = K(.02), k1 = K(p.f), row = (c, half, z, m, tz, k, sh) => [v(c - half, z, m[0] + .5, tz, k, sh), v(c + half, z, m[1] - .5, tz, k, sh)];
+      const R = [row(c0, wd * .55, (ze - .03) * h, e, .625, k0, .72), row(c0, wd * .98, (ze - .012) * h, e, .612, k0, .9), row(c0, wd, ze * h, e, .6, k0, 1), row(p.x, wr * 1.04, p.z, r, z1, k1, 1.08)];
+      for (let j = 0; j < 3; j++) quad(R[j + 1][0], R[j + 1][1], R[j][0], R[j][1]);
+    });
     return { data: buf.subarray(0, n * 8), n };
   }
   return { cut, has, mesh, CUT };
