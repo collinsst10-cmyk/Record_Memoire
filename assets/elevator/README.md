@@ -21,6 +21,7 @@
 - `js/walk.js`(걸음, 캐릭터팀 3) → `js/body.js`(그림을 다섯 조각으로 잘라 관절에 맞춤. 새 사람은 `CUT` 과 `rig.js` 에 한 줄씩) → `stage.js`
 - `js/vid.js` + `img/walk/`: 걷는 영상으로 만든 걸음(시민 여섯과 얼굴만 다른 -x). 뛰기 · 손 뻗기 · 뒷모습은 `body.js` 로 넘어감. 걸음만으로는 괴물을 알 수 없음
 - `js/gait.js`: 괴물마다의 걸음(`tall` 너무 큰 주민 · `grin` 웃는 경비원 · `hag` 뛰어오는 할머니 · `back` 등을 보인 할머니). `f.path` 에 넣음. 층에는 `M:big` · `M:smile` · `H:granny:turn` · `M:back:turn` · 태운 할머니 `M:dup:run` · 시민 바로 뒤에 붙어 오기 `H:cello M:smile:tail`(`game.js` 의 `follow` · `TAIL`) · 여럿이 함께 `H:이름:with`(1초 뒤) · `H:이름:late`(2.5초 더, `company` · `PARTY`). 고개가 꺾인 주민 `M:grin` 은 `game.js` 의 `snap`
+- `js/turn.js`: 문 앞 변신. `easyMonster` 에서 `wear: true` 인 괴물(smile · dup · back)만 `EASY.wear.at` m 에서 등이 두 번 나간 사이에 바뀜. 그림을 늘리거나 접지 않음. 얼굴은 `img/who/이름-z.webp`(등을 보인 것 `이름-b-z`, 코앞 얼굴이 따로 있으면 `이름-zz`) — 파일만 바꾸면 됨
 - 휴대폰은 세로(`cab.js` 의 `tall`, 콜린스 결정 2026-12-31: 버튼판 오른쪽), PC 는 가로(`build`). 태블릿 세로는 안내만
 - 복도 그림은 한 장(세로용 · 가로용 따로, 소실점 위에서 42%)을 `scripts/elevator/hall.py` 로 여섯 장으로 나누고 `stage.js` 의 `HALLS` 에 벽선 · 옆문 자리를 적음. 사람은 프로젝트 폴더 `elevator/people/`(캡컷 AI로 만든 그림, 캐릭터팀 1 이 오림)
 - 걸어올 때는 검은 윤곽 → `stage.js` 의 `SHOW` 깊이에서 드러남(드러난 뒤 문턱까지 3.2초 이상)
@@ -32,6 +33,9 @@
 - 잿빛(기획팀 3): `st.grey` 1이면 복도 그림의 색을 빼고 중간 밝기를 누름(stage.js `GREY`). 목표는 복도 평균 밝기 32~37(0~255), 채도 0.11. CLOSE를 누르면 괴물이 한 손을 뻗고(fx.js `claw`), 문을 잡으면 두 팔이 문 가장자리까지 이어지며(`pry`) `f.loom` 만큼 크게 보임
 - `js/end.js`: 끝 화면 장면 · `js/button.js`: CLOSE 누르는 느낌과 아이폰 진동
 - 보통: 25층에서 16번 멈춤, 주민 11 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
+- `js/act.js`: 덮치는 몸짓(지금은 얼굴 없는 회사원). 그림을 키우지 않고 마디마다 거리를 달리한 원근으로 그림. 문틀을 붙듦 → 넘어옴 → 부딪힘 → 함께 넘어짐 → 암전. 쓰려면 `pounce.js` `LOOK` 의 줄에 `act: "그림 이름"`, 그림은 `scripts/elevator/clerk.py`
+- `js/pounce.js`: 마지막 괴물이 덮치는 장면(화면팀 10). 정적 .4초 → 암전 → 덮침 → 검붉게 멈춘 화면이 결과 배경이 됨, 부딪힌 뒤 누르면 건너뜀. 한 장 그림으로 바꾸려면 `LOOK` 의 그 줄에 `pose: ["파일", 얼굴 x, y, 얼굴 높이]`. 겹 그림은 `scripts/elevator/pounce.py`. `pose` 그림은 두 배 곱게 나옴. 소리는 `EV.sound.pounce(kind)`(없으면 `gore`), 뒤의 결과 음악은 1초 쉬고 시작
+- 보통: 25층에서 16번 멈춤, 주민 10 · 괴물 8, 괴물을 한 번 태우면 끝. 첫 판은 `EASY.floors` · `halls` · `cues`(연출 자리) · `ride`(창문), 두 번째 판부터 `game.js` 의 `mixed()` 가 층을, `deal()` 이 복도를 섞음(이 기기 `ev.runs`)
 - 근무 수칙은 시작할 때 두 줄, 나머지는 내려가는 동안 쪽지(`#note`)로. 문구 `EASY.rules`, 첫 판의 때 `EASY.notes`, 본 줄은 `ev.notes`
 - 괴물: `easyMonster`(그림) · `EASY.tell`(이름 · 수칙). 고개 꺾임 `snap`, 나머지 움직임 `js/gait.js`
 
@@ -67,6 +71,10 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 설정 창은 `game.js` 의 `settings`(항목 `SET` 한 줄씩), 첫 화면 「설정」과 멈춤 판이 같이 씀. 「덜 놀라게」 · 「깜박임 줄이기」는 빼지 말 것
 - **갑자기 튀어나오는 괴물(기획팀 3)**: 층에 `M:이름:pop`(문틀의 손끝 → 문 옆) · `:popside`(덜컥이는 손잡이 → 옆문, 옆문이 없으면 pop) · `:popceil`(먼지와 그림자 → 천장, `ceil` 만 · 다른 괴물은 pop) · `:poplamp`(등이 꺼졌다 켜지면 문 앞, 키 큰 `big` 에 맞음). 단서만 나오는 층은 `E:` + `cues` 의 `clue: "popceil"`. 시간은 `data.js` 의 `tense.pop`, 코드는 `game.js` 의 `popStart` · `popClue`. 「덜 놀라게」면 단서 2초 · 천천히 · 얼굴 작게. `hand` 에는 쓰지 않음. 그림을 바꿔도 `who` 만 바뀌면 그대로 씀.
 - **등이 꺼질 때마다 가까워지다 달려오기(기획팀 3)**: `M:이름:stalk`. 멀리 가만히 섬 → 등 꺼짐 → 같은 자세로 가까이(두 번) → 등이 안 돌아온 채 전력으로. 값은 `tense.stalk`(at 자리 · stand 서 있는 초 · off 꺼진 초 · run 오는 초 · rv/face 몸이 보이는 정도). 끝까지 얼굴을 또렷이 보이지 않음.
+- **코앞 그림(기획팀 3)**: `img/near/이름.webp`(9:16, 투명, 문 너비를 채움)가 있고 `tense.card.pics` 에 이름이 있으면 그 괴물의 튀어나오기는 단서 → 빈 순간 → 단서 반대편에서 두 장 만에 코앞 → 가만히 → 등이 꺼졌다 켜지면 두 걸음 앞에서 들어옴. 멈춘 사이에 닫으면 유리에 쿵. 정비공은 달려와 문에 닿는 순간에 씀. 들어오는 쪽은 `card.cut`, 이름-2 가 있으면 멈춘 동안 한 번 바꿈. 지금 noface · rope 는 임시 그림
+- **순간 어둠(기획팀 3)**: cues 의 `snuff: "none" | "pose" | "behind"`(등만 깜박 · 자세만 바뀜 · 뒤에 하나 더, behind 는 다음 줄이 `M:이름:tail`), `clue: "gone"`(서 있던 윤곽이 없어짐), 더 가까이는 `cut` · `stalk`. 완전히 까맣게 하지 않고 1초에 한 번을 넘지 않음. 등이 깜박인다고 괴물이라는 뜻이 되지 않게 주민 층에도 `none`
+- `X:watch` 가로지르던 윤곽이 멈춰 고개만 돌려 보다가 사라짐. cues 의 `slit: "gaunt"` 닫히는 문틈 옆의 얼굴 반쪽(큰 소리 없음)
+- **알아보고 닫을 시간(콜린스 「저 거리에서 날라오는건 반칙이지 대응이 안되잖아」)**: 괴물인 것이 분명해진 때부터 문턱까지 가장 빠른 층에서도 2.1초를 지킴(`tense.near` · `fair` · `pop.go` · `stalk.run`). 달려오는 것은 그 앞에 소리나 멈춤이 먼저. 새 괴물을 넣으면 다시 잴 것
 - **아끼기(무서움_점검.md)**: 닫힌 문을 치는 것은 `cues` 의 `pane: "slam"` 층만, 나머지는 소리 없이 어둠으로 물러남(`rush.hush`). 문을 잡는 거리는 `tense.grab`(첫 층 → 마지막 층), 한 판 `tense.grabs` 번까지(새 괴물 셋은 셈 밖), 뒤로 걷는 할머니는 안 잡음. 떨어지는 손가락은 `pinch` 층만.
 - 소리 출처 더함(Freesound, CC0 1.0, 음향팀이 각 쪽에서 확인. 전체 목록은 프로젝트 폴더 `elevator/sound/game/쓰는법.md`):
   - 16 · 17판: 234236 ProductionNow(찢어짐) · 257358 Kodack(으르렁) · 547826 Karma-Ron(숨)

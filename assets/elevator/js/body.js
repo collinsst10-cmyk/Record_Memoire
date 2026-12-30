@@ -42,8 +42,8 @@ EV.body = (function () {
     if (f.palms) f.palms.forEach((p, s) => {
       const src = S.arm[s], i = S.idx.get(src), at = (z) => { const y = Math.round((1 - z) * H); let a = 1e9, b = -1; for (let x = 0; x < w; x++) if (src[(y * w + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); } return b < 0 ? null : [a, b]; };
       const A = S["fold" + s] = S["fold" + s] || [at(.615) || at(.6), at(.5) || at(.52)], [e, r] = A; if (!e || !r) return; const ze = .632, zw = p.z / h, z1 = Math.max(.49, .6 - Math.max(.05, (zw - ze) * 1.25)), c0 = ((e[0] + e[1]) / 2 - S.c) * q, wd = (e[1] - e[0]) / 2 * q, wr = (r[1] - r[0]) / 2 * q;
-      const v = (x, z, m, tz, k, sh) => [X + (x + L * .63) * t, z, u(i, m), 1 - tz, k, sh, .7], k0 = K(.02), k1 = K(p.f), row = (c, half, z, m, tz, k, sh) => [v(c - half, z, m[0] + .5, tz, k, sh), v(c + half, z, m[1] - .5, tz, k, sh)];
-      const R = [row(c0, wd * .55, (ze - .03) * h, e, .625, k0, .72), row(c0, wd * .98, (ze - .012) * h, e, .612, k0, .9), row(c0, wd, ze * h, e, .6, k0, 1), row(p.x, wr * 1.04, p.z, r, z1, k1, 1.08)];
+      const v = (x, z, m, tz, k, sh) => [X + (x + L * .63) * t, z, u(i, m), 1 - tz, k, sh, .7], k0 = K(.02), k1 = K(p.f), dx = p.x - c0, dz = p.z - ze * h, dl = Math.hypot(dx, dz) || 1, row = (c, half, z, m, tz, k, sh, n = 0) => { const a = n * dx / dl, b = 1 - n + n * Math.max(.2, dz / dl); return [v(c - half * b, z + half * a, m[0] + .5, tz, k, sh), v(c + half * b, z - half * a, m[1] - .5, tz, k, sh)]; };          // 팔이 기울면 굵기도 그 방향에 맞춤
+      const R = [row(c0, wd * .55, (ze - .03) * h, e, .625, k0, .72), row(c0, wd * .98, (ze - .012) * h, e, .612, k0, .9), row(c0, wd, ze * h, e, .6, k0, 1, .6), row(p.x, wr * 1.04, p.z, r, z1, k1, 1.08, 1)];
       for (let j = 0; j < 3; j++) quad(R[j + 1][0], R[j + 1][1], R[j][0], R[j][1]);
     });
     return { data: buf.subarray(0, n * 8), n };
