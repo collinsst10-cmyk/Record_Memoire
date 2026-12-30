@@ -41,7 +41,7 @@ EV.gait = (function () {
   }
   /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 돌아서지 않고 그대로 옴(5 뒤로 걷는 할머니, 두세 걸음마다 멈춤). 처음 hold 초는 둘이 똑같음 */
   function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny" } = {}) {
-    const K = [], S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = .25, amp = 0, t = 0, rest = 0, m = 0;
+    const K = [], S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1, sway: 1.5, arms: .55 }; let y = from, ph = .25, amp = 0, t = 0, rest = 0, m = 0;
     for (; y > -.06 && t < 20; t += HZ) {
       const q = t - hold, br = .005 * Math.sin(t * 2.2);
       if (turn) {                                                             // 제자리에서 작은 걸음으로 돌아섬. 옆을 지날 때 앞모습으로 바뀜. 고개가 몸보다 먼저
