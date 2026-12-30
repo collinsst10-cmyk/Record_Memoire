@@ -28,7 +28,7 @@ EV.fx = (function () {
     T.put("palm", mk(451, 640, (g) => g.drawImage(GH, 0, 0)));
     /* 유리에 댄 손바닥(캐릭터팀 1 그림)을 그 주민의 살빛으로. 배달 기사는 장갑. 사람 그림과 점 크기를 맞춰 줄임 */
     const SKIN = { park: [214, 172, 142], doyun: [240, 194, 164], granny: [226, 184, 156], hood: [66, 66, 60], guard: [212, 168, 138] };
-    for (const n of Object.keys(EV.EASY.people)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c = SKIN[n] || SKIN.park; for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
+    for (const n of Object.keys(EV.EASY.people).concat(EV.horde.WHO)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c = SKIN[n] || (n.startsWith("z-") ? [122, 124, 112] : SKIN.park); for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
     for (const n in ITEM) T.put("it:" + n, draw(n));
     T.put("print", mk(451, 640, (g) => { g.drawImage(GH, 0, 0, 451, 560, 0, 0, 451, 560); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(196 208 200/.5)"; g.fillRect(0, 0, 451, 640); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 1500; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect((Math.random() * 90 | 0) * 5, (Math.random() * 128 | 0) * 5, 15, 10); } }));
     /* 손바닥이 닿았다가 미끄러져 내려간 자국 */
@@ -72,18 +72,20 @@ EV.fx = (function () {
     f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off, k = 1 - .07 * off; return { x: (s ? x : -x), z, w: PALM.w * k, h: PALM.h * k, f: Math.min(.45, Math.max(0, f.y)) - .06 * off, k: 1.02 - .16 * off }; });
   }
   /** 지금 손이 닿은 자리에 자국을 남김(화면팀 6 의 EV.marks). 손바닥 그림과 같은 자리 · 같은 크기 */
-  function prints(f) {
+  function prints(f, only, more) {
     if (!EV.marks || !f.palms) return; const W = win(), sd = f.x < 0 ? "L" : "R", top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3, put = (n, x, z, o) => EV.marks.add(n, Object.assign({ side: sd, x: (x / T.KX - ((f.x < 0 ? -1 : 1) * W.x - W.w / 2)) / W.w, y: (top - z) / (top - low), who: "man" }, o));
-    f.palms.forEach((p, s) => put("hand", f.x * T.KX + p.x, f.h * (.75 + (s ? .012 : 0)) - .012 + p.h * .406, { slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s }));
+    f.palms.forEach((p, s) => only != null && s !== only || put("hand", f.x * T.KX + p.x, (f.horde ? p.z : f.h * (.75 + (s ? .012 : 0)) - .012) + p.h * .406, Object.assign({ slide: f.h * SLIDE * (s ? 1 : .94), slow: 1.05, flip: !s }, more)));
   }
+  /** 유리 앞에 선 사람의 입 높이에 피를 토함(캐릭터팀 7). 자국은 marks.js 의 vomit */
+  function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1 }); f.spewed = true; }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
-    if (!EV.EASY.people[f.rig] || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
+    if (!(EV.EASY.people[f.rig] || f.horde) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }
   /** 문을 벌리는 두 팔: 아래팔이 문 가장자리(가운데에서 o m)의 손가락까지 이어짐. 손가락은 js/finger.js 가 문 위에 그림 */
   function pry(f, o) {
-    if (!EV.EASY.people[f.rig] || f.kind === "back") { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)); f.armF = 0; f.noArm = true;
+    if (!(EV.EASY.people[f.rig] || f.horde) || f.kind === "back") { f.armF = .4; return; } const k = 1.9 / (1.9 + f.y - (f.loom || 0)); f.armF = 0; f.noArm = true;
     f.palms = [-1, 1].map((s) => ({ x: s * (o + .03) / k - f.x * T.KX, z: 1.5 + ((s < 0 ? 1.24 : 1.12) - 1.5) / k, w: 0, h: 0, f: 0, k: 1 }));
   }
   /** 달려오는 동안 두 팔이 아래에서 올라옴. r 0~1 */
@@ -140,5 +142,5 @@ EV.fx = (function () {
   const draw = (n, z = 4) => { const [w, h] = SIZE[n]; return mk(w * z, h * z, (g) => ITEM[n].split("|").forEach((r, y) => [...r].forEach((c, x) => { if (PAL[c]) { g.fillStyle = PAL[c]; g.fillRect(x * z, y * z, z, z); } }))); };
   /** 결과 화면에서도 씀: EV.left.item("park") 는 그 주민이 남긴 물건의 캔버스 */
   EV.left = { item: (who, z) => draw(EV.EASY.memo[who][4], z) };
-  return { ITEM: SIZE, hands, prints, PLEAD, plead, left, reach, claw, pry, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
+  return { ITEM: SIZE, hands, prints, spew, PLEAD, plead, left, reach, claw, pry, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
 })();
