@@ -38,22 +38,19 @@ EV.cab = (function () {
    * st · sb 위아래 안전 영역(px). l r b 문 자리, 나머지는 build 와 같음
    */
   function tall(img, W, H, st, sb, rows, cols) {
-    const D = 8 / 3, w = cols * D, h = rows * D, u = W / w, [cab, g] = cv(w, h), src = (x0, y0, x1, y1, X, Y, X1, Y1) => g.drawImage(img, x0, y0, x1 - x0, y1 - y0, X, Y, X1 - X, Y1 - Y);
-    /* 녹슨 철판을 거울처럼 이어 붙여 네모를 채움 */
-    const plate = (X, Y, X1, Y1) => { const n = 330, m = 224; g.save(); g.beginPath(); g.rect(X, Y, X1 - X, Y1 - Y); g.clip(); for (let j = 0; Y + j * m < Y1; j++) for (let i = 0; X + i * n < X1; i++) { g.save(); g.translate(X + i * n + (i % 2 ? n : 0), Y + j * m + (j % 2 ? m : 0)); g.scale(i % 2 ? -1 : 1, j % 2 ? -1 : 1); g.drawImage(img, 398, 552, 234, 160, 0, 0, n, m); g.restore(); } g.restore(); };
-    const line = (X, Y, X1, Y1, c) => { g.fillStyle = c; g.fillRect(X, Y, X1 - X, Y1 - Y); }, pad = sb / u; let L, d, b;
-    const t = Math.round(Math.max(st / u - 6, 14) / D) * D, pw = Math.min(172, w * .25), p0 = w - pw, f = 24; d = [36, p0 - f]; b = Math.round((h - pad - 14) / D) * D;
-    src(A.fl[0], 0, A.fl[1], 720, 0, 0, d[0], h); src(A.fr[0], 0, A.fr[1], 720, d[1], 0, p0, h);
-    plate(d[0], 0, d[1], t); line(d[0], t - D * 2, d[1], t, "#0b0f0f"); plate(d[0], b, d[1], h); line(d[0], b, d[1], b + D * 3, "#0b0f0f"); line(d[0], b + D * 3, d[1], b + D * 4, "#77827c");
+    const D = 8 / 3, w = cols * D, h = rows * D, u = W / w, [cab, g] = cv(w, h);
+    /* 틀 · 문턱 · 문은 js/door.js 가 버튼 판과 같은 철판으로 그림. 자리는 화면 점(정수)이라 문이 움직여도 점이 어긋나지 않음 */
+    const pad = sb / u, X = Math.round((w - Math.min(172, w * .25)) / D), l = 11, r = X - 8 - ((X - 8 - l) % 2), T = 5, B = Math.round((h - pad) / D) - 9, d = [l * D, r * D], t = T * D, b = B * D, p0 = X * D; let L;
+    EV.door.casing(g, D, l, r, T, B, X, Math.ceil(h / D));
     L = Object.assign({ top: 2.58 }, board(g, D, D, Math.round(p0 / D), Math.round(w / D) - Math.round(p0 / D), Math.round(Math.max(st / u, 10) / D), Math.round((h - pad) / D) - 6, rows));
     g.clearRect(d[0], t, d[1] - d[0], b - t);
-    const door = leaves(img, d[1] - d[0], b - t, 0, 720), btn = button(L.close[2], L.close[3], D, D);
+    const door = EV.door.leaf(r - l, B - T), btn = button(L.close[2], L.close[3], D, D);
     return { cab, door, btn, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
   }
   /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
   function leaves(img, w, h, y0, y1) {
     const a = A.door, [t, k] = cv(a[1] - a[0], 720); k.drawImage(img, -a[0], 0);
-    for (const [gx, gy, x1, b] of A.glass) { const p = k.getImageData(gx - a[0], gy, x1 - gx, b - gy), q = p.data; for (let i = 0; i < q.length; i += 4) if (Math.max(q[i], q[i + 1], q[i + 2]) < 22) { q[i] = 14; q[i + 1] = 22; q[i + 2] = 21; q[i + 3] = 70; } k.putImageData(p, gx - a[0], gy); }
+    for (const [gx, gy, x1, b] of A.glass) { const p = k.getImageData(gx - a[0], gy, x1 - gx, b - gy), q = p.data; for (let i = 0; i < q.length; i += 4) if (Math.max(q[i], q[i + 1], q[i + 2]) < 22) { q[i] = 14; q[i + 1] = 22; q[i + 2] = 21; q[i + 3] = 18; } k.putImageData(p, gx - a[0], gy); }
     const [door, r] = cv(w, h); r.drawImage(t, 0, y0, t.width, y1 - y0, 0, 0, door.width, door.height); return door;
   }
   /** 층 단추 숫자 — 화면 점(DX, D)에 꼭 맞춰 찍음. big 이면 5x7, 아니면 3x5. 아래로 한 점 밝은 턱을 넣어 새긴 것처럼 */
