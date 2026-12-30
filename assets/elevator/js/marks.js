@@ -13,7 +13,7 @@
  */
 window.EV = window.EV || {};
 EV.marks = (function () {
-  const M = 2.58;                                                         // 문 높이(m)
+  const M = 2.42;                                                         // 문 높이(m)
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, seed = (r) => () => (r = (r * 16807) % 2147483647) / 2147483647;
   const RED = { d: [36, 5, 6], m: [71, 9, 9], h: [104, 21, 17] }, WET = { d: [112, 126, 122], m: [150, 166, 160], h: [204, 216, 208] }, SKIN = [198, 210, 202], SOOT = [24, 13, 11];
   let list = [], soft = false, no = 1, w = 0, h = 0, pane = [], base = null, live = null, now = 0, last = -1, dirty = true, cv = null;
