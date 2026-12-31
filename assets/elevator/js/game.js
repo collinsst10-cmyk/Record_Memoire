@@ -96,7 +96,7 @@
       else if (g.shut && f.y > SILL) spring(f, Math.max(.45, f.y / F.rush)); else f.lead = EV.feign.from(f) / Math.max(.6, f.vv || f.speed);          // 닫는 것을 보면 그 자리에서 변해 달려듦
       if (!f.spr) return false;
     }
-    const D = f.spr, s = EV.bite.run(f, clock - D.t, D.y, -.05, D.sec, D.x, 0); f.rv = 1; if (s) { if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (!soft && f.y < 4) jolt(.12); }
+    const D = f.spr, s = EV.bite.run(f, clock - D.t, D.y, -.05, D.sec, D.x, 0); veer(f); f.rv = 1; if (s) { if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (!soft && f.y < 4) jolt(.12); }
     if (g.shut) { f.y = Math.max(.55, f.y); return true; } if (f.y > SILL) return true; if (EV.stiff.fair(g, clock)) { f.y = SILL + .02; return true; }
     D.end = true; f.aim = f.who === "bite-5" ? -.13 : .13; f.wide = true; if (f.turned == null) f.turned = 0; taken(f); return true;
   }
@@ -104,7 +104,7 @@
   function spring(f, sec) { f.spr = { t: clock, y: f.y, x: f.x, sec }; f.biter = f.hold = f.noSmear = true; f.wear = f.slow = false; f.path = f.exit = f.door = f.style = null; f.tilt = f.yaw = f.pitch = f.neck = f.crouch = f.armF = 0; f.turn = 1; f.k = null; f.h = EV.bite.H["bite-4"]; EV.turn.dark(EV.feign.T.dark, 1); if (!g.shut || f.y < 4) A.play("body2", { vol: soft ? .1 : .22, rate: 1.3 }); st.figs.push(EV.feign.box(f)); if (A.horde) A.horde("run", sec, soft); }
   /** 달려오던 좀비 앞에서 문을 막음: 유리까지 와서 부딪히고 피를 토함 */
   async function splat(f, gone) {
-    const y1 = f.y, a = f.x, X = f.x > .1 ? -PANE() : PANE(), t1 = clock, sd = X < 0 ? -1 : 1; await until(() => { const q = Math.min(1, (clock - t1) / .14); f.y = y1 + (.14 - y1) * q; f.x = a + (X - a) * q; f.lean = 0; return q >= 1 || gone(); }); if (gone()) return;
+    const X = await dashTo(f, () => paneOf(f), gone), sd = X < 0 ? -1 : 1; if (gone()) return;
     EV.door.hit(clock, 1, { x: sd, soft }); A.slam(soft ? 0 : 2, .1, "slide"); if (!soft) jolt(1); const t2 = clock; let sp = false; await until(() => { const t = clock - t2; f.lean = .03 * Math.sin(t * 7); if (t > .5 && !sp) { sp = true; EV.fx.spew(f, soft); EV.door.hit(clock, soft ? .15 : .4, { x: sd, soft }); } return t > 2.2 || gone(); });
   }
   /** 층 하나: 빈 복도 → 먼 등부터 셋이 꺼짐 → 달려옴. 언제 닫아도 맞음. 못 닫으면 끝 */
@@ -128,14 +128,14 @@
       if (!g.shut) { A.play("body2", { vol: soft ? .14 : .3, rate: .8 }); await black(T.d2); if (gone()) return; drop(f); f = F("bite-2", { plain: true, rv: .85 }); jolt(.5); await act(f, T.eat, (t) => B.gnaw(f, t)); if (gone()) return; }
       if (!g.shut) { drop(f); f = F("bite-3", { plain: true, rv: .95 }); if (A.hush) A.hush(T.look * .8); await act(f, T.look, () => {}); if (gone()) return; }
       if (!g.shut) {
-        A.horde && A.horde("run", T.run, soft); drop(f); const left = F("bite-0", { y: Y.fall + .1, human: true, prey: true, plain: true }); f = F("bite-4", { y: Y.fall - .2, rv: .92 }); const y0 = f.y, t1 = clock; await until(() => { if (gone() || (g.shut && st.door <= .02)) return true; const s = B.run(f, clock - t1, y0, -.05, T.run); if (s) { jolt(.12); if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); } if (g.shut && f.y < .55) f.y = .55; return f.y <= SILL; }); if (gone()) return; if (f.y <= SILL && !g.shut) { f.aim = f.who === "bite-5" ? -.13 : .13; f.wide = true; caught("bite"); return; }          // aim 덮칠 때 얼굴이 화면 가운데로 오게
+        A.horde && A.horde("run", T.run, soft); drop(f); const left = F("bite-0", { y: Y.fall + .1, human: true, prey: true, plain: true }); f = F("bite-4", { y: Y.fall - .2, rv: .92 }); const y0 = f.y, t1 = clock; await until(() => { if (gone() || (g.shut && st.door <= .02)) return true; const s = B.run(f, clock - t1, y0, -.05, T.run); veer(f); if (s) { jolt(.12); if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); } if (g.shut && f.y < .55) f.y = .55; return f.y <= SILL; }); if (gone()) return; if (f.y <= SILL && !g.shut) { f.aim = f.who === "bite-5" ? -.13 : .13; f.wide = true; caught("bite"); return; }          // aim 덮칠 때 얼굴이 화면 가운데로 오게
         if (f.y < 3.2) f.hitting = true;
       }
     }
     if (/bite-[12]/.test(f.who)) { const t0 = clock; until(() => { B.gnaw(f, clock - t0, f.who === "bite-1" ? 1.6 : 1); return !st.figs.includes(f); }); }          // 문이 닫히는 동안과 유리 너머에서도 계속 묾
     if (!g.shut) await until(() => g.shut || gone()); if (gone()) return; hint(""); await until(() => st.door <= 0 || gone()); if (gone()) return; g.rushed = null; g.pane = true;
     if (f.hitting) {          // 유리에 부딪히고 피를 토함. 얼굴이 유리 한가운데로 오게
-      const y1 = f.y, t0 = clock, X = PANE() + (f.who === "bite-5" ? -.12 : .12); await until(() => { const q = Math.min(1, (clock - t0) / .16); f.y = y1 + (.14 - y1) * q; f.x += (X - f.x) * q; f.lean = 0; return q >= 1 || gone(); }); if (gone()) return; EV.door.hit(clock, 1, { x: X < 0 ? -1 : 1, soft }); A.slam(soft ? 0 : 2, .1, "slide"); if (!soft) jolt(1);
+      const X = await dashTo(f, (w) => paneOf(f) + (w === "bite-5" ? -.12 : .12), gone); if (gone()) return; EV.door.hit(clock, 1, { x: X < 0 ? -1 : 1, soft }); A.slam(soft ? 0 : 2, .1, "slide"); if (!soft) jolt(1);
       const t1 = clock; let sp = false; await until(() => { const t = clock - t1; f.n = 0; f.lean = .03 * Math.sin(t * 7); if (t > .45 && !sp) { sp = true; EV.fx.spew({ x: X + (f.who === "bite-5" ? .1 : -.1), h: 1.56, sheer: true }, soft); A.retch && A.retch(soft); EV.door.hit(clock, soft ? .15 : .4, { x: X < 0 ? -1 : 1, soft }); wait(.7).then(() => { if (!gone() && A.horde) A.horde("glass", 0, soft); }); } return t > 2.4 || gone(); });
     } else await wait(.8);
   }
@@ -165,7 +165,7 @@
     }
     if (g.easy && f.human && g.shut && f.y > 0) { f.armF = Math.min(.5, (f.armF || 0) + dt * 2); f.y -= dt * 1.1; }          // 문이 닫히는 것을 보고 손을 뻗으며 서두름
     if (st.breach && st.breach.kind === "floor" && g.skirt && f.y > 0 && (f.y > 1.2 || !g.shut)) f.x += (skirt(f.y) + (f.tx || 0) * .4 - f.x) * Math.min(1, dt * 6);          // 구멍 옆으로
-    else if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE() : PANE(); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
+    else if (g.easy && g.shut && f.y > 0) { const x = paneOf(f); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
     else if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
     if (f.duck && !f.ducked && !g.shut) { const D = EV.EASY.duck, z = f.vd || 0, a = ss((D.from + z - f.y) / (D.from - D.at)); f.pitch = .16 * a; f.crouch = .1 * a; if (f.y < D.at + z) duck(f); }
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
@@ -241,13 +241,20 @@
   const tardy = (m) => { const W = EV.EASY.L.slow; const now = EV.stiff.when(g, clock), y = now !== clock && m.y0 != null ? m.y0 : m.y; if (!W || y > W.at || m.over || m.horde || m.veil) return false; const t = m.duck ? (m.ducked ? now - m.duckT : 0) : m.wear ? (m.turned || 0) - (clock - now) : m.knew == null ? 0 : now - m.knew; return t >= W.know; };
   /** 문을 잡을 만큼 늦었는지(m.near) */
   const nearly = (m) => { m.near = !m.veil && !!NEW3[m.kind] || !m.sure && !m.veil && !m.over && m.kind !== "back" && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs) && m.y <= (m.tail ? TAIL.grab : grabAt()) + (g.duo ? DU.reach : 0); if (m.slow || m.wear && m.kind !== "back" && m.turned != null) m.near = (m.turned || 0) - (m.vl || 0) > EV.turn.M.clean * EV.EASY.quick && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs); if (m.duck) m.near = m.ducked && clock - m.duckT > EV.EASY.duck.clean * EV.EASY.quick && (g.grabs || 0) < TN.grabs; };
-  function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; nearly(m); if (m.near0 != null && EV.stiff.fair(g, clock)) m.near = m.near0; if (tardy(m)) { if (g.miss + 1 < EV.EASY.miss) { g.nick = { f: m, t: -1 }; m.near = false; } else if (!m.sure && m.kind !== "back") m.near = true; } m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; if (!m.to) m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
+  function charge(m) { m.rush = { x: paneOf(m), x0: m.x, d0: st.door, t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; nearly(m); if (m.near0 != null && EV.stiff.fair(g, clock)) m.near = m.near0; if (tardy(m)) { if (g.miss + 1 < EV.EASY.miss) { g.nick = { f: m, t: -1 }; m.near = false; } else if (!m.sure && m.kind !== "back") m.near = true; } m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; if (!m.to) m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
+  /** 소리 없이 멈추는 것: 달려오던 빠르기가 줄며 마저 와 창 앞에 섬. 뻗은 손은 내림 */
+  function ease(f, r, dt) {
+    r.v *= Math.exp(-dt * 6); const legs = f.step !== 0, m = Math.min(r.v * dt, Math.max(0, f.y - .14)), go = Math.min(1, m / Math.max(dt, .001) / 2.5); f.y -= m; if (legs) f.ph += m / 1.9; r.low = (r.low || 0) + dt; f.armF = Math.max(0, (f.armF || 0) - dt * 3);
+    if (f.palms) { if (r.low < .3) EV.fx.hands(f, 1 - .7 * r.low / .3, { off: [1, 1] }); else { f.palms = null; f.noArm = false; } }
+    f.amp = 0; if (f.y < 1.2) sidle(f, r.x, dt); f.run = legs ? go : 0; if (legs) f.amp = Math.max(f.amp, go);
+  }
+  /** 문이 닫히는 만큼 창 쪽으로 비스듬히 달려들어, 다 닫힐 때 이미 창 앞에 와 있음(콜린스 「가운데로 달려오다가 문 닫히면 왼쪽으로 순간이동 하는게 어색함」). 문을 잡는 것만 가운데로 */
   function lunge(f, dt) {
-    if (g.grip && g.grip.f === f) { f.x -= f.x * Math.min(1, dt * 10); return; } if (f.veil) { f.rush.t += dt; if (st.door <= 0 && !st.near && !g.dark) f.rush.hit = true; return; } const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.drop) f.drop += (.35 - f.drop) * Math.min(1, dt * 6); if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hush) { f.run = f.amp = 0; f.armF = Math.max(0, (f.armF || 0) - dt * 3); if (f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); return; } if (r.hit) { r.after = (r.after || 0) + dt; if (g.won && f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); if (f.palms) EV.fx.hands(f, 1, { drop: .1 * ss((r.after - .15) / .6) }); return; } if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
-    if (st.door <= 0 && !g.won && !f.horde && !(g.acts && g.acts.pane === "slam")) { r.hit = r.hush = true; f.palms = null; f.noArm = false; return; }          // 문 치기로 정한 층이 아니면 소리 없이 멈춰 서서 창 너머로 봄(사라지지 않음)
-    const v = Math.min(r.v, f.y > .14 ? 99 : 0); f.y = Math.max(.13, f.y - v * dt); f.x += ((f === g.rushed && (g.rushed.near || st.door > .16) ? 0 : r.x) - f.x) * dt * 6; f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; EV.fx.claw(f, Math.min(1, r.t * 4.5), clock); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
+    if (g.grip && g.grip.f === f) { f.x -= f.x * Math.min(1, dt * 10); return; } if (f.veil) { f.rush.t += dt; if (st.door <= 0 && !st.near && !g.dark) f.rush.hit = true; return; } const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.drop) f.drop += (.35 - f.drop) * Math.min(1, dt * 6); if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hush) return ease(f, r, dt); if (r.hit) { r.after = (r.after || 0) + dt; if (g.won && f.y < 1.2) sidle(f, r.x, dt); if (f.palms) EV.fx.hands(f, 1, { drop: .1 * ss((r.after - .15) / .6) }); return; } if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
+    if (st.door <= 0 && !g.won && !f.horde && !(g.acts && g.acts.pane === "slam")) { r.hit = r.hush = true; return ease(f, r, dt); }          // 문 치기로 정한 층이 아니면 소리 없이 멈춰 서서 창 너머로 봄(사라지지 않음)
+    const v = Math.min(r.v, f.y > .14 ? 99 : 0), px = f.x; f.y = Math.max(.13, f.y - v * dt); if (f === g.rushed && (f.near || g.nick)) f.x += -f.x * dt * 6; else f.x = r.x0 + (r.x - r.x0) * ss(1 - st.door / (r.d0 || 1)); f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; EV.fx.claw(f, Math.min(1, r.t * 4.5), clock); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
     if (f.rv != null) f.rv = Math.min(1, f.rv + dt * 4); const n = Math.floor(f.ph * 2); if (walk && n !== f.n) { f.n = n; foot(f, true); }
-    if (f.y <= .14 && !g.grip) { f.run = f.amp = 0; if (st.door <= 0) { r.hit = true; if (!g.won && !f.box && !(g.acts && g.acts.pane === "mutter")) { EV.door.hit(clock, .9, { soft }); if (EV.EASY.people[f.rig]) { f.x = r.x; f.hand = "mon"; EV.fx.hands(f, 1); EV.marks.add("crack", EV.touch.at(f, 1)); } else if (EV.bang.start(f, r.x, clock, { once: true })) EV.bang.hit(f, 0, soft); else EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
+    if (f.y <= .14 && !g.grip) { const m = Math.abs(f.x - px); f.run = 0; f.amp = walk ? Math.min(.6, m / Math.max(dt, .001) * 1.4) : 0; if (walk) f.ph += m * S.KX / 1.1; if (st.door <= 0) { r.hit = true; if (!g.won && !f.box && !(g.acts && g.acts.pane === "mutter")) { EV.door.hit(clock, .9, { soft }); if (EV.EASY.people[f.rig]) { f.x = r.x; f.hand = "mon"; EV.fx.hands(f, 1); EV.marks.add("crack", EV.touch.at(f, 1)); } else if (EV.bang.start(f, r.x, clock, { once: true })) EV.bang.hit(f, 0, soft); else EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
     if (!r.hit && !g.won && !f.over && !f.box && EV.EASY.people[f.rig] && f.y < 1.5 && !(f === g.rushed && g.rushed.near)) if (f.duck) { f.palms = null; f.noArm = false; f.armF = .85 * Math.min(1, (1.5 - f.y) / .5); } else { f.hand = "mon"; EV.fx.hands(f, Math.max(.3, Math.min(1, (1.5 - f.y) / .9)), { off: [1, 1] }); }          // 두 손을 앞으로 뻗은 채 부딪힘. 모자 쓴 여자는 손바닥을 띄우지 않고 제 긴 팔을 앞으로 뻗음(뒤집힌 얼굴을 가리지 않게)
   }
   /** 다친 정도를 화면에: 생명력이 적은 난이도에서는 처음 한 번에도 마지막 칸의 모습 */
@@ -367,7 +374,7 @@
   const pinchable = () => { if (!g.easy || soft || g.pinch || !g.acts || !g.acts.pinch) return false; const f = st.figs.filter((x) => x.y > 0 && !x.peek && !x.cross); return f.length === 1 && ["noface", "dup"].includes(f[0].kind) && f[0].y < 3.4; };
   function closeDoor() {
     if (!g || g.shut || !doorTo || paused || g.over) return;
-    g.shut = true; st.closing = true; doorTo = 0; const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > SILL && !f.biter && f.kind !== "feign" && !f.prey && !f.sneak && !f.peek && !f.done && !(f.tail && f.tail.done !== "in")).sort((a, b) => a.y - b.y)[0]; g.won = false; g.rushed = null; if (m && !(m.door && m.rv < .5)) m.horde && m.y > 2.8 ? 0 : charge(m); if (m && g.rushed && g.acts && g.acts.with) st.figs.filter((f) => f !== m && f.kind && !f.human && f.on && !f.done && !f.tail && f.y > SILL).forEach((f) => { f.rush = { x: -m.rush.x, t: 0, v: Math.max(1.2, f.speed || 0), hit: false }; f.path = f.exit = f.cut = null; f.hold = false; f.turn = 1; f.lean = 0; });          // 겹쳐 온 귀신은 둘 다 달려들어 양쪽 창에. 문을 잡는 것은 앞의 하나
+    g.shut = true; st.closing = true; doorTo = 0; const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > SILL && !f.biter && f.kind !== "feign" && !f.prey && !f.sneak && !f.peek && !f.done && !(f.tail && f.tail.done !== "in")).sort((a, b) => a.y - b.y)[0]; g.won = false; g.rushed = null; if (m && !(m.door && m.rv < .5)) m.horde && m.y > 2.8 ? 0 : charge(m); if (m && g.rushed && g.acts && g.acts.with) st.figs.filter((f) => f !== m && f.kind && !f.human && f.on && !f.done && !f.tail && f.y > SILL).forEach((f) => { f.pan = -m.pan; f.rush = { x: -m.rush.x, x0: f.x, d0: st.door, t: 0, v: Math.max(1.2, f.speed || 0), hit: false }; f.path = f.exit = f.cut = null; f.hold = false; f.turn = 1; f.lean = 0; });          // 겹쳐 온 귀신은 둘 다 달려들어 양쪽 창에. 문을 잡는 것은 앞의 하나
     if (g.rushed && g.rushed.near) EV.finger.arm(0); else if (pinchable()) { g.pinch = true; EV.finger.arm(clock); } else EV.finger.arm(0); if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(14);
   }
   /**
@@ -453,8 +460,8 @@
     EV.mash.off(); if (h) h.kx = h.kz = 0; if (gone()) { document.body.classList.remove("is-hang"); return true; }
     if (!m.won) { g.fight = false; return false; }
     localStorage.setItem("ev.fought", "1"); if (h && h.kind === "limbs") h.let = clock; g.slam = g.shut = st.closing = true; g.won = true; g.rushed = null; doorTo = 0; A.slam(soft ? 0 : 2, 0, "slide"); jolt(1); navigator.vibrate && navigator.vibrate([60, 30, 40]);
-    const y0 = f && f.y, t0 = clock; await until(() => { const q = Math.min(1, (clock - t0) / .16); if (f) { f.y = y0 + (.5 - y0) * q; f.grim = 1; } return g !== me || q >= 1 && st.door <= 0; }); if (g !== me) return true;
-    document.body.classList.remove("is-hang"); if (h && h.kind === "limbs") h.n = 3; else if (h) st.hang = null; if (f) { g.dark = false; blink = 0; st.cab = 1; f.tilt = 0; f.done = "out"; f.fought = true; f.x = PANE(); f.amp = f.armF = f.lean = 0; } EV.door.hit(clock, 1, { soft }); A.hush && A.hush(2.4);
+    const y0 = f && f.y, x0 = f && f.x, X = f && paneOf(f), t0 = clock; await until(() => { const q = Math.min(1, (clock - t0) / .16); if (f) { f.x = x0 + (X - x0) * q; f.y = y0 + (.5 - y0) * q; f.grim = 1; } return g !== me || q >= 1 && st.door <= 0; }); if (g !== me) return true;
+    document.body.classList.remove("is-hang"); if (h && h.kind === "limbs") h.n = 3; else if (h) st.hang = null; if (f) { g.dark = false; blink = 0; st.cab = 1; f.tilt = 0; f.done = "out"; f.fought = true; f.x = X; f.amp = f.armF = f.lean = 0; } EV.door.hit(clock, 1, { soft }); A.hush && A.hush(2.4);
     wound(); g.mon = null; g.pane = true; await wait(1.1); if (g === me) g.fight = false; return true;
   }
   function taken(f) { if (f.kind === "bend") { const me = g; drop(f); f.hold = true; seized(g, st.hang = { kind: "bend", soft }, TN.bend, "bend", "back").then(() => { if (g === me && !g.over) { f.done = "out"; f.fought = true; } }); return; } if (g.acts && g.acts.with) st.figs.forEach((x) => { if (x !== f && x.kind && !x.human && !x.done) { x.hold = true; x.amp = x.run = 0; } });          // 앞의 것을 몰아내는 동안 뒤의 것까지 들어오지 않음
@@ -692,7 +699,7 @@
   /** 떼를 쫓아 달려오는 좀비(M:bite, 캐릭터팀 7 그림 165-1, 뛰는 몸짓은 js/bite.js). 모습이 보인 뒤 문턱까지 2.1초 이상. 언제 닫아도 맞고, 닫으면 유리까지 와서 부딪힘 */
   async function chaser() {
     const me = g, B = EV.bite, len = soft ? 5.4 : 4.5, gone = () => g !== me || g.over, x0 = g.skirt ? 0 : pick([-.4, .4]), f = { who: "bite-4", rig: "bite-4", kind: "bite", biter: true, human: false, x: x0, x0, y: 13, h: B.H["bite-4"], ph: 0, step: 0, hold: true, on: false, rv: .4, glow: 1, noSmear: true }; st.figs.push(f); const t0 = clock;
-    await until(() => { if (gone()) return true; const s = B.run(f, clock - t0, 13, -.05, len, x0, 0); f.x += skirt(f.y); f.rv = .4 + .6 * ss((10 - f.y) / 2.5); if (s && f.y > .3 && f.k % 2) { A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (!soft && f.y < 4) jolt(.12); } if (g.shut && f.y < .55) { f.y = .55; return st.door <= .02; } return f.y <= SILL; }); if (gone()) return;
+    await until(() => { if (gone()) return true; const s = B.run(f, clock - t0, 13, -.05, len, x0, 0); f.x += skirt(f.y); veer(f); f.rv = .4 + .6 * ss((10 - f.y) / 2.5); if (s && f.y > .3 && f.k % 2) { A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (!soft && f.y < 4) jolt(.12); } if (g.shut && f.y < .55) { f.y = .55; return st.door <= .02; } return f.y <= SILL; }); if (gone()) return;
     if (!g.shut) { g.mon = ["bite-4", "bite-4"]; return caught("bite"); }
     g.pane = true; learn("bite"); await splat(f, gone);
   }
@@ -948,7 +955,7 @@
   function dragRush(f, dt) { const r = f.rush; r.t += dt; if (r.hit) return; if (st.door <= 0) { r.hit = r.hush = true; return; } const n = Math.floor(r.t / .12); if (n === r.n) return; r.n = n; f.y = Math.max(.2, f.y - .5); prone(f, n); f.x = r.x * Math.min(1, (n + 1) / 4); f.rv = 1; }
   /** 닫힌 뒤: 잠깐 조용하다가 창 아래에서 끊기며 올라와 이쪽을 봄 */
   async function climb(f) {
-    const me = g, x = f.x > .02 ? -PANE() : PANE(); g.pane = true; stand(f, x); f.rv = 1; f.y = .1; f.lift = -.35; prone(f, 0, true); f.x = x; await wait(.5); for (const [i, z] of [0, .12, .22, .3].entries()) { if (g !== me || g.over) return; prone(f, i, true); f.x = x; f.lift = z; A.tap && A.tap(0, 1); if (i === 0 && !f.raw) A.croak && A.croak(3, .3, x); await wait([.12, .5, .12, 0][i]); } prone(f, 0, true); f.x = x; f.glow = 1.7; A.hush && A.hush(2.6); await wait(1.7); if (f.raw && A.throat) A.throat(false);          // 닫힌 문 너머에서도 이어지다가 뚝
+    const me = g, x = paneOf(f); g.pane = true; stand(f, x); f.rv = 1; f.y = .1; f.lift = -.35; prone(f, 0, true); f.x = x; await wait(.5); for (const [i, z] of [0, .12, .22, .3].entries()) { if (g !== me || g.over) return; prone(f, i, true); f.x = x; f.lift = z; A.tap && A.tap(0, 1); if (i === 0 && !f.raw) A.croak && A.croak(3, .3, x); await wait([.12, .5, .12, 0][i]); } prone(f, 0, true); f.x = x; f.glow = 1.7; A.hush && A.hush(2.6); await wait(1.7); if (f.raw && A.throat) A.throat(false);          // 닫힌 문 너머에서도 이어지다가 뚝
   }
   /** 윤곽만 서 있다가 후다다닥(기획팀 3, 콜린스 「실루엣만 보이다가 진짜 후다다다다닥 뛰어오는」 2026-12-31). 문이 열릴 때 이미 복도 끝 어두운 구석에 까만 윤곽이 서 있고, 등은 그대로 · 소리는 없음.
    *  M:dart 한참 뒤 갑자기 전속력으로 뛰어와 멈추지 않고 문턱을 넘음 · H:이름:lurk 같은 윤곽이 걸어 나오는 진짜 주민 · S:dart 끝까지 안 움직임 · S:dart:gone 등이 한 번 깜박이면 없음(뒤에 H: 나 E:). 서 있는 동안은 넷이 똑같음. 값은 data.js 의 tense.dart */
@@ -998,7 +1005,7 @@
     A.mass(0); await seized(me, h, T, "clump", "hand");
   }
   /** 떼도 승강기가 닿기 전부터 서 있음 */
-  const crowd = (acts) => (g.pack = acts && /^Z/.test(acts[0]) ? EV.horde.pack(-PANE()) : null);
+  const crowd = (acts) => (g.pack = acts && /^Z/.test(acts[0]) ? EV.horde.pack(PANE() * lot("horde")) : null);
   /** 불 꺼진 층(js/unlit.js): 한 사람만 옴. 어둠 속에서 먼저 닫아도 뒤에 오던 주민은 두고 온 사람 */
   async function unlit(acts, gone) {
     const [k, a] = (acts.find((x) => /^[HM]:/.test(x)) || "").split(":"); if (!k) return; EV.unlit.begin(); await shutIn(rnd(...EV.EASY.late)); if (g.over) return; if (g.shut) { if (k === "H") gone.push(a); return; }
@@ -1007,7 +1014,7 @@
   }
   async function easyFloor(acts) {
     if (acts.lie) acts = EV.waver.cast(acts);          // 헬: 믿던 단서가 가끔 거짓(js/waver.js)
-    g.over = false; g.haze = false; g.nag = g.fight = g.slam = false; g.acts = acts; off = 0; g.lamp = 0; g.idle = g.idled = 0; g.bad = -1; st.figs = []; look({ hall: g.hall }); g.last = g.i === EV.EASY.L.stops - 1; g.stiff = g.stiffs && g.stiffs[g.i] != null && EV.stiff.fits(acts) ? EV.stiff.start(g.stiffs[g.i]) : null; g.nick = g.grip = g.limb = g.rushed = g.slit = g.jam = g.still = st.near = st.hang = st.ghost = st.breach = st.swarm = st.burst = null; g.won = g.dark = false; pace(g.i); g.unlit = !!acts.dark; g.dim = !acts.dark && acts.some(DARK); off = g.dim ? 3 : 0; if (/^Z/.test(acts[0])) { st.figs = g.pack || EV.horde.pack(-PANE()); g.pack = null; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return horde(); } if (/^B/.test(acts[0])) { A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return bite(acts[0].split(":")[1]); } let ready = g.ready; g.ready = null; if (ready) { ready.speed = g.speed * .78 * (ready.vk || 1); st.figs = [ready]; }
+    g.over = false; g.haze = false; g.nag = g.fight = g.slam = false; g.acts = acts; off = 0; g.lamp = 0; g.idle = g.idled = 0; g.bad = -1; st.figs = []; look({ hall: g.hall }); g.last = g.i === EV.EASY.L.stops - 1; g.stiff = g.stiffs && g.stiffs[g.i] != null && EV.stiff.fits(acts) ? EV.stiff.start(g.stiffs[g.i]) : null; g.nick = g.grip = g.limb = g.rushed = g.slit = g.jam = g.still = st.near = st.hang = st.ghost = st.breach = st.swarm = st.burst = null; g.won = g.dark = false; pace(g.i); g.unlit = !!acts.dark; g.dim = !acts.dark && acts.some(DARK); off = g.dim ? 3 : 0; if (/^Z/.test(acts[0])) { st.figs = g.pack || EV.horde.pack(PANE() * lot("horde")); g.pack = null; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return horde(); } if (/^B/.test(acts[0])) { A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return bite(acts[0].split(":")[1]); } let ready = g.ready; g.ready = null; if (ready) { ready.speed = g.speed * .78 * (ready.vk || 1); st.figs = [ready]; }
     A.play("ding", { vol: .8 }); if (g.i) await wait(.55); await openDoor(g.i ? 0 : .6); if (g.over) return;
     if (!full) { const me = g; btn(false); await until(() => full || g !== me); if (g !== me || g.over) return; btn(true); if ((ready = early(acts))) { ready.speed = g.speed * .78 * (ready.vk || 1); st.figs = [ready]; } }          // 사람 그림이 아직이면 빈 복도 그대로. 그동안 닫기 단추는 안 눌림
     if (acts.ring && A.ring) { const me = g; wait(1).then(() => { if (g === me && !g.over && !g.shut && g.acts === acts) A.ring(); }); }
@@ -1047,13 +1054,25 @@
   /** 두고 옴. 같은 얼굴이 두 번 나오는 판이 있어 층은 모두 적음(이미 적은 것은 고치지 않음: g.kept 가 같은 것을 들고 있음) */
   const lost = (h) => { g.left.push(h); g.at = Object.assign({}, g.at, { [h]: [...((g.at || {})[h] || []), (g.num || [])[g.i]] }); };
   const PANE = () => (g && g.duo ? -g.duo.pane : -EV.fx.win().x);                                                    // 왼쪽 문짝 창의 가운데(m)
+  /** 닫힌 문 너머의 것이 갈 창(m). 몸이 치우친 쪽, 한가운데면 층과 종류로 왼쪽 · 오른쪽을 정함(함께 하기의 두 휴대폰이 같게 주사위를 쓰지 않음). 한 번 정하면 그대로 */
+  const lot = (k) => ([...String(k)].reduce((a, c) => a + c.charCodeAt(0), 0) + ((g.num || [])[g.i] || 0) + (g.i || 0)) % 2 ? 1 : -1;
+  const paneOf = (f) => { const a = Math.abs(f.x), s = f.x > 0 ? 1 : -1; if (!f.pan) f.pan = a > .03 ? s : lot(f.kind || f.rig); else if (a > .15) f.pan = s; return -PANE() * f.pan; };
+  /** 창 앞까지 발을 옮겨 옆으로 감. 멈춰 선 채 미끄러지거나 한 번에 옮겨 놓지 않음. 다 왔으면 true */
+  function sidle(f, x, dt) { const d = x - f.x, v = Math.min(1.5, Math.abs(d) * 8 + .1), m = Math.min(Math.abs(d), v * dt); f.x += Math.sign(d) * m; if (f.step !== 0) { f.amp = Math.abs(d) < .02 ? 0 : Math.min(.6, v / 2); f.ph = (f.ph || 0) + m * S.KX / 1.1; } return Math.abs(d) < .001; }
+  /** 달려오는 좀비: 문이 닫히는 만큼 창 쪽으로 꺾어 옴. 걸음마다의 흔들림은 남김. B.run 이 자리를 새로 놓은 뒤 부름 */
+  const veer = (f) => { if (!g.shut) return; const X = paneOf(f), q = ss(1 - st.door), w = f.k % 2 ? .06 : -.06; f.x = (f.x - w) * (1 - q) + X * q + w * (1 - .5 * q); };
+  /** 남은 길을 같은 빠르기로 마저 달려 유리에 닿음. at(그림) 마지막에 설 자리 */
+  async function dashTo(f, at, gone) {
+    const y0 = f.y, x0 = f.x, T = Math.max(.14, (y0 - .14) / 5.5), k0 = f.k || 0, who = (n) => ((k0 + n) % 2 ? "bite-5" : "bite-4"), N = Math.floor(T / .125), X = at(who(N)), t0 = clock; let k = 0;
+    await until(() => { const t = clock - t0, q = Math.min(1, t / T), n = Math.min(N, Math.floor(t / .125)); f.who = f.rig = who(n); if (n !== k) { k = n; if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); } f.y = y0 + (.14 - y0) * q; f.x = x0 + (X - x0) * ss(q); f.lean = (f.lean || 0) * (1 - q); return q >= 1 || gone(); }); f.k = k0 + N; return X;
+  }
   /** 유리 바로 앞에 세움 */
   const stand = (f, x) => { f.on = false; f.hold = true; f.path = f.exit = f.door = null; f.rv = null; f.sil = false; f.turn = 1; f.yaw = f.lean = f.tilt = f.armF = f.crouch = f.run = 0; f.x0 = x; f.loom = 0; f.palms = null; f.noArm = false; f.hits = 0; };
   /** 두고 온 주민(화면팀 5, 콜린스 「죄책감이 느껴지게」). 창으로 달려와 두드리다 점점 약해지고, 손을 내린 채 이쪽을 봄. 시간표는 fx.js 의 PLEAD */
   async function plead(who) {
     const me = g; let f = st.figs.find((x) => x.rig === who && !x.kind); if (!f) { f = person(who, { step: null, y: 4.5 }); st.figs.push(f); }
-    let x = f.x > .1 ? -PANE() : PANE(); if (st.figs.some((v) => v !== f && v.y > 0 && v.y < 1.4 && v.x * x > 0)) x = -x; const y0 = f.y, X0 = f.x, R = Math.min(1, .25 + y0 / 7), a0 = f.armF || 0; stand(f, x); g.side = x > 0 ? "R" : "L"; f.step = null; let t = 0, was = clock; const run = (fn) => until(() => { t += clock - was; was = clock; return g !== me || fn(); });
-    await run(() => { const q = Math.min(1, t / R), e = q * q * (3 - 2 * q), y = y0 + (.13 - y0) * e; f.ph += (f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; if (q <= .55) f.armF = a0 * (1 - q); f.run = f.amp = Math.min(1, y0 / 2) * (1 - ss((q - .7) / .3)); if (q > .55) EV.fx.reach(f, (q - .55) / .45); return q >= 1; }); if (g !== me) return;
+    let x = paneOf(f); if (st.figs.some((v) => v !== f && v.y > 0 && v.y < 1.4 && v.x * x > 0)) x = -x; const y0 = f.y, X0 = f.x, R = Math.min(1, Math.max(.25 + y0 / 7, Math.abs(x - f.x) / .9)), a0 = f.armF || 0; stand(f, x); g.side = x > 0 ? "R" : "L"; f.step = null; let t = 0, was = clock; const run = (fn) => until(() => { t += clock - was; was = clock; return g !== me || fn(); });
+    await run(() => { const q = Math.min(1, t / R), e = q * q * (3 - 2 * q), y = y0 + (.13 - y0) * e; f.ph += (f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; if (q <= .55) f.armF = a0 * (1 - q); f.run = f.amp = Math.max(Math.min(1, y0 / 2), Math.min(.6, Math.abs(x - X0) * 2)) * (1 - ss((q - .7) / .3)); if (q > .55) EV.fx.reach(f, (q - .55) / .45); return q >= 1; }); if (g !== me) return;
     const i = g.pleads || 0, K = EV.taken.begin(f, i, g, !know(), soft), T = K.T, off0 = off, P = EV.EASY.people[who], name = P[0], c = $("#count"); g.pleads = i + 1; f.run = f.amp = 0; g.pane = true; t = 0; was = clock; let k = 0, told = 0, said = false; const M = EV.EASY.memo[who];
     /* 뒤에 붙어 온 것이 있었으면: 두드리는 동안 윤곽이 와서 서고, 등이 나간 사이에 없어지고 그 자리에서 눈빛과 손가락이 이어짐(taken.js). 학생이면 나오지 않음 */
     const bk = !K.safe && st.figs.find((x) => x.tail && x.tail.rig === who && x.done === "out"), by = bk ? bk.y : 0, bx = bk ? bk.x : 0; if (bk) { stand(bk, -x * .75); bk.rv = 0; }
@@ -1072,22 +1091,22 @@
   /** 맞게 닫은 괴물이 창 앞까지 옴. 치는 쪽(hit)과 보기만 하는 쪽이 여기까지는 똑같아서, 문을 닫고 나서도 어느 쪽일지 모름.
    *  보기만 하는 쪽: 칠 때가 되면 승강기 소리까지 뚝 끊기고, 유리에 닿을 만큼 다가와 승강기 안의 빛에 얼굴이 드러난 채 꼼짝 않고 이쪽을 봄 → 내려가면 층과 함께 위로 사라짐 */
   async function face(f, hit) {
-    if (f.kind === "drag") return climb(f); const me = g; g.pane = true; if (f.kind === "back") { f.who = f.rig + (/-r2/.test(f.who) || f.who === f.rig ? "" : /1/.test(f.who) ? "-1" : "-b"); f.turn = 1; f.lift = 0; } await near(f, f.x > .02 ? -PANE() : PANE(), .36, .3 + f.y * .12, true); if (g !== me) return;
+    if (f.kind === "drag") return climb(f); const me = g; g.pane = true; if (f.kind === "back") { f.who = f.rig + (/-r2/.test(f.who) || f.who === f.rig ? "" : /1/.test(f.who) ? "-1" : "-b"); f.turn = 1; f.lift = 0; } await near(f, paneOf(f), .36, .3 + f.y * .12, true); if (g !== me) return;
     if (f.kind === "back") for (const w of [f.rig + "-1", f.rig]) if (f.who !== f.rig && f.who !== w) { await wait(.35); if (g !== me) return; f.who = w; f.step = null; EV.turn.sound("neck", f); }          // 유리 앞에서 고개가 마저 돌아옴
     f.rv = 1; if (hit) return pound(f);
     await wait(.55); if (g !== me || g.over) return; const y0 = f.y, t0 = clock; A.hush && A.hush(3.4); await until(() => { const q = ss((clock - t0) / .8); f.y = y0 + (.06 - y0) * q; f.glow = 1.05 + 1.15 * q; return g !== me || q >= 1; }); if (g !== me) return; await wait(1.7);
   }
   /** 유리 앞에서 치지 않고 중얼거림(js/mutter.js). 그림이 없는 괴물이면 false */
   async function mutter(f) {
-    const me = g, x = f.x > .1 ? -PANE() : PANE(), M = EV.mutter, T = M.T; if (f.kind === "back" || !M.ready(f, x > 0 ? 1 : -1)) return false; g.pane = true; const X0 = f.x, y0 = f.y, y1 = .17, L = Math.min(1.6, .55 + y0 * .3), arm = f.palms || f.armF; f.noLit = true; let t = 0, was = clock;
+    const me = g, x = paneOf(f), M = EV.mutter, T = M.T; if (f.kind === "back" || !M.ready(f, x > 0 ? 1 : -1)) return false; g.pane = true; const X0 = f.x, y0 = f.y, y1 = .17, L = Math.min(1.6, .55 + y0 * .3), arm = f.palms || f.armF; f.noLit = true; let t = 0, was = clock;
     stand(f, x); f.step = null; f.ghost = false; f.ph = f.ph || 0;
-    await until(() => { t += clock - was; was = clock; const e = ss(t / L), y = y0 + (y1 - y0) * e; f.ph += Math.abs(f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; f.amp = Math.min(1, Math.abs(y0 - y1)) * (1 - ss((t / L - .7) / .3)); if (arm) { f.palms = null; f.noArm = false; f.armF = 0; if (t < .3) EV.fx.claw(f, 1 - t / .3, clock); } M.dim(f, t / L); f.x = M.put(f, f.x); return g !== me || t >= L; }); if (g !== me) return true;
+    await until(() => { t += clock - was; was = clock; const e = ss(t / L), y = y0 + (y1 - y0) * e; f.ph += Math.abs(f.y - y) / 1.7; f.y = y; f.x = X0 + (x - X0) * e; f.amp = Math.min(1, Math.max(Math.abs(y0 - y1), Math.abs(x - X0) * 2)) * (1 - ss((t / L - .7) / .3)); if (arm) { f.palms = null; f.noArm = false; f.armF = 0; if (t < .3) EV.fx.claw(f, 1 - t / .3, clock); } M.dim(f, t / L); f.x = M.put(f, f.x); return g !== me || t >= L; }); if (g !== me) return true;
     f.amp = 0; f.step = 0; f.palms = null; f.noArm = false; f.armF = 0; await wait(T.still); if (g !== me) return true; M.start(f, x, clock, soft); await wait(T.talk); return true;
   }
   /** 창 너머에 남은 것이 서 있던 자리에서 창 한쪽(x) 앞까지 정말 걸어옴(run 이면 뛰어옴). 갑자기 나타나거나 서서히 나타나지 않음 */
   async function near(f, x, y, T, run) {
-    const me = g, X0 = f.x, y0 = f.y; T = Math.min(run ? .8 : 2.2, T); stand(f, x); f.step = null; f.ghost = false; f.ph = f.ph || 0; let t = 0, was = clock;
-    await until(() => { t += clock - was; was = clock; const q = Math.min(1, t / T), e = q * q * (3 - 2 * q), v = y0 + (y - y0) * e; f.ph += Math.abs(f.y - v) / 1.7; f.y = v; f.x = X0 + (x - X0) * Math.min(1, e * 1.25); f.amp = Math.min(1, Math.abs(y0 - y)) * (1 - ss((q - .75) / .25)); f.run = run ? f.amp : 0; return g !== me || q >= 1; }); f.amp = f.run = 0; f.step = 0;
+    const me = g, X0 = f.x, y0 = f.y, side = Math.min(.6, Math.abs(x - X0) * 2); T = Math.min(run ? .8 : 2.2, Math.max(T, Math.abs(x - X0) / .9)); stand(f, x); f.step = null; f.ghost = false; f.ph = f.ph || 0; let t = 0, was = clock;
+    await until(() => { t += clock - was; was = clock; const q = Math.min(1, t / T), e = q * q * (3 - 2 * q), v = y0 + (y - y0) * e; f.ph += Math.abs(f.y - v) / 1.7; f.y = v; f.x = X0 + (x - X0) * Math.min(1, e * 1.25); f.amp = Math.min(1, Math.max(Math.abs(y0 - y), side)) * (1 - ss((q - .75) / .25)); f.run = run ? f.amp : 0; return g !== me || q >= 1; }); f.amp = f.run = 0; f.step = 0;
   }
   const mixUp = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
   /** 서는 층의 번호. 한 번에 여러 층 내려가는 길은 난이도의 way(data.js levels)에서 뽑아 한 층씩 가는 길과 섞음. 세 층 넘게 가는 길은 이웃하지 않고, 마지막에 서는 층은 2층. 4층은 없는 건물. 판마다 다름 */
