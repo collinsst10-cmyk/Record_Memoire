@@ -457,10 +457,21 @@
     let t = -.45, n = null, was = clock; await until(() => { const D = clock - was; was = clock; if (watch && t >= E.time * .5 && held < W.stay) { held += D; f.look = ss((held - W.wait) / W.turn); return g !== me || g.shut || g.over; } t += D; if (watch && held >= W.stay) return true; const q = Math.max(0, Math.min(1, t / E.time)), x = dir * far * (2 * q - 1); f.ph += Math.abs(x - f.x) * S.KX / 1.35; f.x = x; const k = Math.floor(f.ph * 2); if (k !== n && q > 0 && q < 1) { n = k; A.step(E.y + 1.5, { x, shoe: "shoe" }); } return q >= 1 || g !== me || g.shut || g.over; });
     if (g !== me || g.shut || g.over) return; if (watch) { const d = calm ? 1 : TN.snuff.dark; dim(true); A.cut && A.cut(d); await wait(d); if (g !== me) return; drop(f); st.doors = []; dim(false); await shutIn(.8); return; } drop(f);
   }
+  /** 옆에서 나온 머리(X:hair, js/hair.js, 판단 없음). 문이 열릴 때 이미 난간 너머에서 들어와 있음. 머리는 움직이지 않고, 등이 꺼졌다 켜질 때마다 더 나와 있음. 끝에는 없음. 값은 data.js 의 tense.hair */
+  const hairAt = (n) => { const [x, neck, sag, drag] = TN.hair.at[n]; return { x, neck, sag, drag }; };
+  const hairNew = () => Object.assign({ hang: true, cross: true, who: "hair", rig: "hair", s: 1, y: TN.hair.y, step: 0, hold: true, swing: 0, t0: clock }, hairAt(0));
+  async function hairy() {
+    const me = g, K = TN.hair, gone = () => g !== me || g.over || g.shut; let f = st.figs.find((q) => q.hang); if (!f) st.figs.push(f = hairNew());
+    for (let n = 0; n < K.at.length; n++) {
+      if (await shutIn(K.stay[n])) return; const d = calm ? 1 : K.dark; dim(true); A.cut && A.cut(d); await wait(d); if (g !== me) return; if (gone()) return dim(false);
+      if (n + 1 < K.at.length) Object.assign(f, hairAt(n + 1), { t0: clock, swing: calm ? .03 : K.swing }); else drop(f); dim(false);
+    }
+    await shutIn(1);
+  }
   const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
   const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear) { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; } else if (k === "H" && Math.random() < WEAR.balk) f.balk = .3; return f; };
   /** 실루엣 층은 승강기가 닿기 전부터 복도에 서 있음(창으로도 보임). go 가 내려가기 전에 부름 */
-  const early = (acts) => { const d = acts && acts[0].split(":"); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
+  const early = (acts) => { const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") return hairNew(); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
   /** 함께 오는 사람들: H:이름:with 바로 뒤(1초) · H:이름:late 뒤처짐(2.5초 더) · M:이름:tail 마지막 주민 3m 뒤의 괴물. 앞사람을 만들 때 모두 같이 만듦 */
   const PARTY = { with: 1, late: 2.5 };
   function company(acts, i, f) {
@@ -485,7 +496,7 @@
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; tell(f.kind); await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(!i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
-      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && S.aisle)) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await cross(a === "watch"); continue; }
+      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || a === "hair"))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "hair" ? hairy() : cross(a === "watch")); continue; }
       const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut && !NEW3[f.kind]) f.cut = true; else if (acts.snuff && !/^pop|stalk|heel/.test(how || "")) f.snuff = acts.snuff; if (k === "H") { company(acts, i, f); if (acts.clue && !i) popTease(acts.clue); } if (f.snuff === "behind" && acts.tail) { f.follow = acts.tail; acts.tail.clear = 1; } if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.dimmed = .62; f.path = EV.gait.back({ near: nearT() * (f.human ? 1 : 1.35), turn: f.human, peek: 0 }); } else if (/^pop/.test(how || "")) popStart(f, how); else if (how === "stalk") stalkStart(f); else if (how === "heel") heelStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how) darkStart(f, how); else if (NEW3[f.kind] && !soft) { if (!await popDark(f)) { if (g.over) return; learn(a); continue; } } else if (f.gait && !NEW3[f.kind]) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
       if (k === "H" && !was) gone.push(a); if (k === "M" && !was && f.done !== "bad") learn(a);
       if (f.done === "bad" && !f.mir) { g.pane = true;          // 바로 다음 이동에는 창문 연출이 없음
@@ -578,11 +589,11 @@
   const cast = () => EV.EASY.first, hallOf = (n) => "h" + String(n).padStart(2, "0");
   /** 층마다의 복도. 옆문 연출이 있는 층에는 그쪽 문이 있는 복도만, 헷갈리는 짝은 이웃하지 않게. 마지막은 늘 나무 벽 */
   function deal(list) {
-    const E = EV.EASY, n = list.length - 1, need = list.slice(0, n).map((f) => { const s = f.join(" "); return { two: /X:/.test(s), any: /:far|:near|:popside|P:|D:/.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
-    const can = (h, q) => { const d = S.doors(hallOf(h)); return (!q.two || d.length > 1) && (!q.any || d) && !q.no.includes(h); }, near = (a, b) => E.apart.some((p) => p.includes(a) && p.includes(b));
+    const E = EV.EASY, n = list.length - 1, need = list.slice(0, n).map((f) => { const s = f.join(" "); return { hair: /X:hair/.test(s), two: /X:(?!hair)/.test(s), any: /:far|:near|:popside|P:|D:/.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
+    const can = (h, q) => { const d = S.doors(hallOf(h)); if (q.hair) return h === 2; return (!q.two || d.length > 1) && (!q.any || d) && !q.no.includes(h); }, near = (a, b) => E.apart.some((p) => p.includes(a) && p.includes(b));
     for (let t = 0; t < 400; t++) {
-      const left = mixUp(E.pool), out = []; let ok = true; const order = need.map((q, i) => i).sort((a, b) => (need[b].two * 2 + need[b].any) - (need[a].two * 2 + need[a].any));
-      for (const i of order) { const k = left.findIndex((h) => can(h, need[i]) && (need[i].two || need[i].any || !S.doors(hallOf(h)) || t > 60) && !near(h, out[i - 1]) && !near(h, out[i + 1]) && !(i === n - 1 && near(h, E.last))); if (k < 0) { ok = false; break; } out[i] = left.splice(k, 1)[0]; }
+      const left = mixUp(E.pool), out = []; let ok = true; const order = need.map((q, i) => i).sort((a, b) => (need[b].hair * 4 + need[b].two * 2 + need[b].any) - (need[a].hair * 4 + need[a].two * 2 + need[a].any));
+      for (const i of order) { const k = left.findIndex((h) => can(h, need[i]) && (need[i].hair || need[i].two || need[i].any || !S.doors(hallOf(h)) || t > 60) && !near(h, out[i - 1]) && !near(h, out[i + 1]) && !(i === n - 1 && near(h, E.last))); if (k < 0) { ok = false; break; } out[i] = left.splice(k, 1)[0]; }
       if (ok) return out.concat(E.last);
     }
     return null;
