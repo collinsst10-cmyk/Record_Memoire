@@ -15,7 +15,7 @@ EV.stage = (function () {
     vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03*t/max(l,.02);return mix(mix(k,f,w),vec3(.40,.35,.23),k_);}`;
   /* 주민의 얼굴(캐릭터팀 1, 콜린스 「일반 사람들 얼굴까지 뭉개놔서 귀신인지 끝까지 헷갈린다」 2026-12-31): 문 앞에서 사람인지 얼굴로 가릴 수 있게, 주민의 머리만 원래 그림의 점을 그대로 읽고(DOTS 로 다시 자르지 않음)
      눈썹 · 눈 · 입의 진하기를 지키고, 불룩함의 빛이 이목구비를 덮지 않게 하고, 살빛을 조금 남김. 괴물(-x · -z · 변한 뒤의 turn)은 잿빛 그대로 */
-  const HUMAN = new Set("park doyun granny guard hood walker jogger cello nurse mover grandpa dad florist quilt mask turnm carry carry-z".split(" ")), RAW = /^(rope|sliver|pb-hair|pb-crawl|mask)/, human = (f) => !RAW.test(f.who === "turnm" ? f.rig : f.who) ? 2 : REF && HUMAN.has(f.who) && !(f.style && f.style.face === -1) ? 1 : 0;
+  const HUMAN = new Set("park doyun granny guard hood walker jogger cello nurse mover grandpa dad florist quilt mask turnm nun nun-1 nun-2 nun-3 nun-4 nun-p carry carry-z".split(" ")), RAW = /^(rope|sliver|pb-hair|pb-crawl|mask)/, human = (f) => !RAW.test(f.who === "turnm" ? f.rig : f.who) ? 2 : REF && HUMAN.has(f.who) && !(f.style && f.style.face === -1) ? 1 : 0;
   /* 피처럼 새빨간 점은 색을 빼지 않음(빨간 마스크의 입, 캐릭터팀 11) */
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,mix(.64,1.15,smoothstep(.62,.8,(c.r-max(c.g,c.b))/max(c.r,.02))));return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
@@ -174,6 +174,7 @@ EV.stage = (function () {
   need.push(...["crawl", "crawl-reach", "crawl-face", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:mask-m1", "img/who/mask-m1.webp"], ["w:mask-m2", "img/who/mask-m2.webp"], ["w:mask-m3", "img/who/mask-m3.webp"], ["w:mask-grab", "img/who/mask-grab.webp"]);          // 빨간 마스크가 마스크를 내리는 두 장(캐릭터팀 11). 셋의 크기가 같아야 함
   need.push(...EV.burst.PICS);          // 벽 · 난간에서 튀어나오는 사람(화면팀 16)
+  need.push(...["nun-1", "nun-2", "nun-3", "nun-4", "nun-p", "nun-p-m1", "nun-p-m2"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 진짜 수녀가 가까이 오며 밝아지는 얼굴 · 척하는 수녀(캐릭터팀 6 nun5, scripts/elevator/nun5.py)
   need.push(["w:blink", "img/who/blink.webp"]);          // 등이 깜박이면 와 있는 사람(기획팀 3, 330-4). 그림체가 정해지면 파일만 바꿈
   need.push(...["gasp", "drag-drop", "drag", "drag-edge"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 소리 없이 비명 지르는 남자 · 끊기며 기는 주민(연구팀 19). 굽는 법은 공유 폴더 people/gasp/src/style.py
   need.push(["w:dart", "img/who/dart.webp"]);          // 구석에 서 있다 뛰어오는 남자(361b-1, 처음부터 새 그림체)

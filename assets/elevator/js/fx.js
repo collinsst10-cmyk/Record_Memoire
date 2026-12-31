@@ -141,6 +141,7 @@ EV.fx = (function () {
     band: "...kkkk....|..krpprk...|.krk..krk..|.kpk..kpk..|.krk..krk..|..krpprk...|...kkkk....",
     score: ".kkkkkkkkkkk.|.kWWWWWWWWWk.|.kWgggggggWk.|.kWWWkWWkWWk.|.kWgkkgkkgWk.|.kWWkWWkWWWk.|.kWgggggggWk.|.kWWWWWWkWWk.|.kWgkggkkgWk.|.kwwkkwwwwwk.|.kkkkkkkkkkk.",
     photo: ".kkkkkkkkkkk.|kwwwwwwwwwwk|kwdddddddddk|kwdDDbDDbdwk|kwdDDbDDbdwk|kwdDbbbDbdwk|kwdddddddddk|kwwwwwwwwwwk|kwwwwwwwwggk|.kkkkkkkkkk.",
+    rosary: "..kgkgkgk..|.g.......g.|k.........k|g.........g|k.........k|.g.......g.|..kgk.kgk..|....kgk....|.....k.....|...kgggk...|.....g.....",
     badge: "....kkk....|....kgk....|kkkkkkkkkk.|kWWWWWWWWk.|kWccWdddWk.|kWccWWWWWk.|kWccWddWWk.|kwwwwwwwwk.|kkkkkkkkkk.",
     key: "..kkkk.......|.kyyyyk......|kyykkyykkkkkk|kyk..kyyyyyyk|kyykkyykkykyk|.kyyyyk..k.k.|..kkkk.......",
     torch: "...........kk.|kkkkkkkkkkkgk.|kgDgDgDDDkggyk|kDDDDDDrDDDgyy|kDdDdDdDDkDgyk|kddddddddkdDk.|kkkkkkkkkkkkk.",
