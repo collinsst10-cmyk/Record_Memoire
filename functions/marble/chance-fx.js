@@ -74,6 +74,15 @@
         h.give(s, x.t, -amt); h.give(s, x.seat, amt); h.log(s, "rob", { p: x.seat, to: x.t, amt }); h.done(s);
       } },
     };
+    // 생일 파티: 편이 다른 모두에게서 받음(공격이 아니라 방패로 못 막음). 모자란 사람은 가진 만큼만 내고 파산하지 않음
+    FX.party = { direct: true, amount: (s, k, f) => Math.min(s.players.length === 2 ? f.duo : f.each, s.players[k].cash), aim: (s, seat) => ({ tiles: s.players.map((_, k) => k).filter((k) => s.players[k].alive && h.teamOf(s, k) !== h.teamOf(s, seat) && s.players[k].cash > 0) }), run(s, x) {
+      const who = this.aim(s, x.seat).tiles.map((k) => ({ p: k, amt: this.amount(s, k, fxOf(x.id)) })), amt = who.reduce((a, v) => a + v.amt, 0);
+      who.forEach((v) => h.give(s, v.p, -v.amt)); h.give(s, x.seat, amt); h.log(s, "party", { p: x.seat, amt, who }); h.done(s);
+    } };
+    // 무료 건설: 내 도시 하나를 한 단계. 그랜드 호텔이면 랜드마크(바퀴 수로 잠긴 단계도 됨). 낸 돈이 없어 취득원가는 그대로
+    FX.rise = { aim: (s, seat) => ({ pick: "tile", tiles: h.tilesOf(s, seat).filter((i) => h.isCity(i) && s.own[i].lv < TOP) }), run(s, x) {
+      const o = s.own[x.t]; o.lv++; h.log(s, "rise", { p: x.seat, t: x.t, lv: o.lv }); h.done(s);
+    } };
     const die = (s) => 1 + Math.floor(s.rnd() * 6), coin = (s) => (s.rnd() < .5 ? 0 : 1); // 0 홀 · 1 짝(마카오와 같음)
     function parity(s, q) {
       if (q.wait.length) { q.seat = q.wait[0]; return h.ask(s, q); }

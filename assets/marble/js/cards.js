@@ -101,13 +101,14 @@
   const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
   // 찬스카드: 그림(assets.js 의 chance) 위에 이름 · 효과를 게임이 그림. 그림이 없으면 무늬만 있는 임시 바탕
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
-  const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
+  const says = (c) => { const s = CM.app && CM.app.S; return CM.chance.textOf(c, s ? s.players.length : 0); };
+  const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(says(c))}</p></div></div>`; };
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
   // 뽑은 카드: 두께 있는 3D(css/card3d.css). 옆면은 테를 여러 장 겹쳐 만듦
   const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
   function pickCard(id) {
     const c = CM.chance.get(id), im = A.chance(id);
-    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i><i class="c3__h"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div></div></div>`;
+    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i><i class="c3__h"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(says(c))}</p></div></div></div></div></div>`;
   }
   // 카드 기울이기: 손가락 · 마우스가 있는 쪽으로
   document.addEventListener("pointermove", (e) => {
