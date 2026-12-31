@@ -94,17 +94,21 @@ EV.turn = (function () {
   }
   /** 등을 보인 주민: 어둠 속에서 뛰어오다가 문 가까이에서 드러나며, 오는 도중에 고개만 두 번에 뚝뚝 돌아오고 멈추지 않고 들어옴. 몸짓은 캐릭터팀 3 의 EV.gait.owl. 불은 나가지 않음. 다 끝나면 true */
   function flee(f, dt, soft) {
-    f.turned += dt; if (!f.dash) { f.dim = f.rv == null ? .3 : f.rv; f.dash = EV.gait.owl(f, soft ? { who: f.rig, v: 1.2, v2: 1.4 } : { who: f.rig }); }
+    f.turned += dt; if (!f.dash) { f.dim = f.rv == null ? .3 : f.rv; f.dash = EV.gait.owl(f, soft ? { who: f.rig, v: 1.2, v2: 1.4, crack: f.crack } : { who: f.rig, crack: f.crack }); }
     const p = f.dash(f.turned), was = f.look; for (const k of ["who", "y", "ph", "amp", "run", "crouch", "pitch", "yaw", "lean", "tilt", "neck", "style", "turn", "lift", "step"]) f[k] = p[k]; f.look = p.state; const q = Math.max(0, Math.min(1, (4.4 - f.y) / .55)); f.rv = f.dim + (1 - f.dim) * q; const n = Math.floor(f.ph * 2); if (n !== f.n) { f.n = n; EV.turn.foot && EV.turn.foot(f); }
     if (p.state !== was && (p.state === "turn" || p.state === "face")) EV.turn.sound && EV.turn.sound("neck", f); f.x += (f.tx * .3 - f.x) * Math.min(1, dt * 2); return f.turned >= f.dash.total;
   }
+  /** 변하기 시작해 문턱까지의 초. 뒤의 vl 은 만날 때마다 다르게 앞당기는 초(js/vary.js) */
+  const lead = (f) => f.lead || (WALKS[f.rig] || T.lead) + (f.vl || 0);
+  /** 옆문에서 굽은 길로 나오는 사람: 몸이 문 밖으로 나왔고 남은 길이 lead 초 안인지 */
+  const out = (f) => { const e = f.exit, end = e.L[e.L.length - 1][2]; return e.s > e.wall + .3 && (e.len - e.s + end) / e.v <= lead(f); };
   /** game.js step() 의 맨 앞에서. 등을 보인 주민이 뛰어오는 동안만 true(다른 움직임을 멈춤). 걸어오며 변하는 것은 늘 false */
   function run(f, dt, g, soft, turnTo) {
-    if (f.rush || f.hold || !f.on || f.done || (f.tail && !f.free)) return false;
-    if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > W.seen || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
+    if (f.rush || (f.hold && !(f.exit && f.exit.v && f.kind !== "back")) || !f.on || f.done || (f.tail && !f.free)) return false;
+    if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > (f.crack ||= EV.vary.crack()) + W.seen - 3.95 || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.y > Math.min(7, Math.max(.9, f.vv * (f.lead || WALKS[f.rig] || T.lead)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.exit && f.exit.v ? !out(f) : f.y > Math.min(7, Math.max(.9, f.vv * lead(f)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
     if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;

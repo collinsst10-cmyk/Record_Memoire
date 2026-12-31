@@ -21,8 +21,8 @@ EV.parcel = (function () {
   function run(f, dt) {
     const b = f.box; if (!f.on || f.done && !f.rush) return; if (dt) { const v = ((b.y == null ? f.y : b.y) - f.y) / dt; b.v = b.v == null ? v : b.v + (v - b.v) * Math.min(1, dt * 5); } b.y = f.y;
     if (f.turned == null) {
-      if (f.rush || f.y < Math.min(5, Math.max(1.4, (b.v || 1) * T.open))) { f.turned = 0; b.n = 0; EV.parcel.sound && EV.parcel.sound("tear", f); show(1); return; }          // 문이 닫히는 것을 알면 바로 나옴
-      if (b.t == null) { if (f.y > T.seen || f.sil) return; b.t = 0; b.k = 0; } else b.t += dt;
+      if (f.rush || f.y < Math.min(5, Math.max(1.4, (b.v || 1) * (T.open + (f.vl || 0))))) { f.turned = 0; b.n = 0; EV.parcel.sound && EV.parcel.sound("tear", f); show(1); return; }          // 문이 닫히는 것을 알면 바로 나옴
+      if (b.t == null) { if (f.y > T.seen + Math.min(1.4, 1.3 * (f.vl || 0)) || f.sil) return; b.t = 0; b.k = 0; } else b.t += dt;
       const j = T.bump.findIndex(([s, e]) => b.t >= s && b.t < e); if (j >= b.k) { b.k = j + 1; EV.parcel.sound && EV.parcel.sound("bump", f); } show(j < 0 ? 0 : 1); return;
     }
     if (f.rush && EV.stage.st.door <= 0 && f.turned > T.up[3]) return strike(f, dt);
