@@ -34,10 +34,10 @@ EV.hang = (function () {
   }
   /** 덮칠 때 석 장. 첫 장은 문 안쪽, 둘째 · 셋째는 화면 가득 */
   function over(t, b) {
-    const h = st.hang, k = h.near; if (!I || !k || k > 3) return; const n = "hg-" + k; if (!b.has(n)) b.tex(n, cut(3 + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H]));
+    const h = st.hang, k = h.near; if (!I || !k) return; if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } const n = "hg-" + k; if (!b.has(n)) b.tex(n, cut(3 + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H]));
     if (k === 1) { const c = b.top / (H - HEAD); b.pic(n, -b.hw, 0, b.hw * 2, b.top, 1, 1, 0, 1, Math.min(1, c)); return; } const s = Math.max(b.w / W, b.h / H); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1);
   }
-  /** 실패 화면의 배경(둘째 장, 어둡게) */
-  function still(cv) { if (!I) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(I, 5 * W, 0, W, H, 0, 0, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
+  /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
+  function still(cv) { if (!I) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(I, 5 * W, 0, W, H, 0, -96 * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
   return { looks, back, hands, over, still };
 })();

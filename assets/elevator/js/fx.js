@@ -53,7 +53,7 @@ EV.fx = (function () {
   }
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, mon:{who, rig}, pal} */
-  function start(o) { cur = o; st.move = { t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: o.kind ? -1 : o.mark, wall: o.kind && o.kind !== "pass" ? .4 : .92 }; st.move.gap = o.kind && o.kind !== "pass" ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
+  function start(o) { cur = o; const shaft = o.jump === "drop" || o.kind && o.kind !== "pass"; st.move = { t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: shaft || o.kind ? -1 : o.mark, wall: shaft ? .4 : .92 }; st.move.gap = shaft ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */
@@ -121,7 +121,7 @@ EV.fx = (function () {
     sign(label(o.from, Math.round(Math.max(0, Math.min(o.n, q)))));
     /* 층의 불은 도중에 밝아지거나 어두워지지 않음. 켜진 층은 켜진 채로, 꺼진 층은 꺼진 채로 지나감 */
     const P = {}; if (o.kind === "pass") { const y = [6.5, 3.6, .25][o.hop]; for (let j = 1; j < o.n; j++) P[j] = { light: BACK, figs: [{ who: "guard", rig: "guard", h: 1.74, x: Math.max(-1.1, -W.x * (1.9 + y) / 1.9), y, step: 0, glow: y < 2 ? .13 : .03 }] }; }          // 어느 거리에서나 왼쪽 창 한가운데
-    else if (o.kind) { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
+    else if (o.kind || o.jump === "drop") { P[0] = { light: ON }; for (let j = 1; j < o.n; j++) P[j] = { light: mul(ON, 0) }; }
     P[o.n] = { light: end, figs: o.figs, grey: o.gloom ? 1 : 0 }; st.pass = P; if (o.jump) EV.jump.tick(o, u, q);
     if (o.mist) { const g = o.mist.g, b = 1 - u / 2.4; st.glass = b > .05 ? [Object.assign({}, g, { z: g.z + g.h * (1 - b) / 2, w: g.w * b, h: g.h * b })] : null; }
     if (o.kind === "press") {          // 콘크리트에 붙어 있던 것이 벽과 함께 올라오다 유리를 붙잡고 멈춤 → 손을 댐 → 놓치고 아래로 떨어짐. 손자국은 남아 문이 열릴 때 문짝과 함께 비켜남
