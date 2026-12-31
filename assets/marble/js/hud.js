@@ -14,8 +14,8 @@
   // 그림을 못 받았을 때의 순위 배지: 1 금 왕관 · 2 은 · 3 동 · 4 회색. 가운데 남색 자리에 숫자
   const METAL = [["#fff2b8", "#f1b530", "#9a640c"], ["#ffffff", "#b9c5d3", "#66758a"], ["#ffd9b5", "#cd8347", "#77401a"], ["#c3ccd6", "#75818f", "#3b4552"]];
   const medal = (n) => { const [a, b, c] = METAL[n - 1], id = "rk" + n; return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${n === 1 ? `<path d="M6 25 3.5 8.5l10.5 7L24 3l10 12.5 10.5-7L42 25z" fill="url(#${id})" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="24" cy="5" r="2.6" fill="${a}" stroke="${c}"/>` : ""}<circle cx="24" cy="29" r="16.5" fill="url(#${id})" stroke="${c}" stroke-width="1.6"/><circle cx="24" cy="29" r="11.5" fill="#132b50" stroke="${c}" stroke-width="1.2"/><path d="M12.5 22.5a13.5 13.5 0 0 1 10-7" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/></svg>`; };
-  const unit = (v) => M(v).replace(/([억만])/g, "<small>$1</small>");
-  const brief = (v) => (v >= 10000 ? `${Math.floor(v / 100) / 100}억` : M(v)); // 좁은 줄의 총자산: 1억 2,340만 → 1.23억
+  const unit = (v) => M(v).replace(/([억만원])/g, "<small>$1</small>");
+  const brief = (v) => (v >= 10000 && !CM.maps.won() ? `${Math.floor(v / 100) / 100}억` : M(v)); // 좁은 줄의 총자산: 1억 2,340만 → 1.23억
   let key = "", view = [], s = null, opt = {};
 
   const at = (k) => view[k] && view[k].el, q = (k, c) => at(k).querySelector(c);
@@ -36,7 +36,7 @@
       const el = at(k), v = view[k], tiles = G.tilesOf(s, k), on = s.turn === k && s.phase !== "end" && p.alive, mine = opt.mine == null ? p.kind !== "com" : opt.mine === k;
       el.classList.toggle("is-on", on); el.classList.toggle("is-out", !p.alive); if (v.aim !== p.cash || !p.alive) { v.aim = v.cash = p.cash; cancelAnimationFrame(v.raf); money(k); }
       put(q(k, ".hp__l"), p.char && p.alive ? `Lv.${G.levelOf(s, k)}` : "");
-      const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && CM.chance.get(p.card), pic = card && A.chance(p.card);
+      const full = new Set(tiles.filter((i) => G.monopoly(s, i)).map((i) => G.place(i).group)).size, card = p.card && (CM.sees(k) ? CM.chance.get(p.card) : { title: "덮어 둔 찬스카드" }), pic = card && A.chance(CM.sees(k) ? p.card : "back-normal");
       put(q(k, ".hp__x"), p.alive ? `<span class="hp__w">${brief(G.worth(s, k))}</span>${full ? `<span>${MONO}${full}</span>` : ""}${card ? `<span class="hp__c" title="${esc(card.title)}">${pic ? `<img src="${pic}" alt="${esc(card.title)}">` : esc(card.title)}</span>` : ""}` : "");
       const bad = p.alive && s.phase !== "end" && G.risk(s, k).out > E.danger.out; if (bad && !el.classList.contains("is-danger")) flash(el, "is-alarm", 2700); el.classList.toggle("is-danger", bad); const top = p.alive && s.phase !== "end" && G.hunted(s, k); el.classList.toggle("is-prey", top);
       const tag = [s.opt.team && ["tm tm--" + (p.team ? "tr" : "tb"), CM.teamUI.name(p.team)], on && ["turn", mine ? "내 차례" : "차례"], bad && ["bad", "파산 위기"], top && ["hunt", `현상금 ×${E.chase.toll}`], p.rest && ["", "리조트"], p.fly && ["", s.map ? "버스 대기" : "출국 대기"], s.gull && s.gull.on === k && ["bad", `갈매기 ${s.gull.left}`], p.items && p.items.length && ["", `아이템 ${p.items.length}`], k === opt.me && ((x) => x && ["", `통발 ${CM.places.get(CM.engine.idOf(x.t)).name}`])((s.traps || []).find((x) => x.o === k)), p.books && p.books.length && ["", `책 ${p.books.length}`], p.alive && p.away ? ["", "컴퓨터 대행"] : p.kind !== "com" && opt.off(k) && ["", "연결 끊김"]].filter(Boolean);

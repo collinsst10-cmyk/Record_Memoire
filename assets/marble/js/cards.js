@@ -48,10 +48,10 @@
     const less = cash - x.cost;
     return `<div class="pay${less < 0 ? " is-short" : ""}">${x.toll == null ? "" : `<p class="pay__t"><small>${x.tname || "예상 통행료"}</small><b>${x.was != null && x.was !== x.toll ? `<s>${M(x.was)}</s>` : ""}${M(x.toll)}</b></p>`}<p><small>내 돈</small><b data-purse>${M(cash)}</b></p><p class="pay__c"><small>${x.name}</small><b>${M(x.cost)}</b></p><p class="pay__l"><small>${less < 0 ? "모자란 돈" : "남는 돈"}</small><b>${M(Math.abs(less))}</b></p></div>`;
   }
-  const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
+  const GO = { buy: (c) => `${M(c)}에 구매하기`, build: (c) => `${M(c)}에 짓기`, mate: (c) => `${M(c)}에 지어 주기`, helpAid: (c) => `팀원에게 ${M(c)} 부탁` };
   function deed(s, i, mode, q, seat) {
     const id = G.idOf(i), p = P.get(id), o = s.own[i], own = o && s.players[o.o], me = s.players[seat] || {}, grp = P.GROUPS[p.group], city = p.type === "city", gain = mode === "buy" || mode === "acquire", make = mode === "buy" || mode === "build";
-    const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
+    const head = (more) => `<header><div><h2>${esc(p.name)}<small>${esc(p.mark)}</small></h2><p class="deed__w"><span style="--c:${grp ? grp.color : "#24406b"}">${grp ? esc(grp.name) + (city ? " 그룹" : "") : "특별한 칸"}</span>${more}${own ? `<span class="is-who" style="--c:${A.SEATS[o.o].color}">${q && q.mate != null ? "팀원 " : ""}${esc(own.name)} 소유</span>` : ""}</p></div>${grp ? group(s, i) : ""}</header>`;
     if (!P.buyable(id)) return `<article class="deed">${poster(id)}<div class="deed__r">${head("")}${p.type === "tax" && s.pot ? `<p class="potn"><i class="cn"></i>쌓인 세금 <b>${M(s.pot)}</b></p>` : ""}<p class="deed__txt">${esc(typeof SPECIAL[p.type] === "function" ? SPECIAL[p.type](s) : SPECIAL[p.type] || "")}</p><footer><button class="bt" data-x>닫기</button></footer></div></article>`;
     const help = q && make ? G.aidOffer(s) : [], can = make && q ? q.lv.filter((x) => me.cash >= x.cost) : [], pick = !make || !q ? null : can.length ? can[mode === "build" ? can.length - 1 : 0] : help.length ? q.lv.find((x) => x.lv === help[0].lv) : null;
     const view = seat == null || !s.players[seat] ? 0 : seat, lvNow = o ? o.lv : -1;
@@ -76,7 +76,7 @@
       : now ? money(me.cash, { cost: now.cost, toll: seen(now.lv), was: mode === "build" ? G.due(s, i) : null, name: "낼 돈" })
       : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, toll: seen(o.lv), name: q.up ? `인수 비용 · 웃돈 ${Math.round(q.up * 100)}%` : "인수 비용" })
       : mode === "toll" ? money(me.cash, { cost: q.amt || 0, name: "통행료" }) : "";
-    const first = pick && help.find((x) => x.lv === pick.lv), go = (m) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}" ${pick ? "" : "disabled"}>${pick ? GO[m](pick.cost) : "돈이 모자라요"}</button>`);
+    const first = pick && help.find((x) => x.lv === pick.lv), go = (m) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}" ${pick ? "" : "disabled"}>${pick ? GO[q.mate == null ? m : "mate"](pick.cost) : "돈이 모자라요"}</button>`);
     const foot = {
       info: `<button class="bt" data-x>닫기</button>`,
       buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy")}`,
@@ -84,17 +84,17 @@
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
       toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}${q && q.umb ? `<button class="bt bt--go" data-m="tollUmb">우산으로 막기</button>` : ""}`,
     }[mode];
-    return `<article class="deed is-${mode}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
+    return `<article class="deed is-${mode}${q && q.mate != null ? " is-mate" : ""}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
   }
   // 단계를 바꾸면 낼 돈 · 남는 돈 · 통행료와 단추 글자가 함께 바뀜
   document.addEventListener("change", (e) => {
     const r = e.target.closest && e.target.closest(".deed input[name=lv]"); if (!r) return;
     const d = r.closest(".deed"), c = +r.dataset.cost, b = d.querySelector(".bt--go"), p = d.querySelector(".pay");
-    b.dataset.m = r.dataset.aid ? "helpAid" : d.classList.contains("is-build") ? "build" : "buy"; b.textContent = GO[b.dataset.m](r.dataset.aid ? +r.dataset.aid : c);
+    b.dataset.m = r.dataset.aid ? "helpAid" : d.classList.contains("is-build") ? "build" : "buy"; b.textContent = GO[d.classList.contains("is-mate") ? "mate" : b.dataset.m](r.dataset.aid ? +r.dataset.aid : c);
     p.outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
-    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 내 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
+    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 ${s.opt && s.opt.team && E.team.share ? "우리 팀" : "내"} 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     library: "도착하면 책 한 권이 나와요. 만화책은 한 번 더, 경제책은 다음 땅 반값, 과학책은 다음 건물 반값, 수학책은 다음에 받는 통행료 2배, 위인전은 다음에 낼 통행료 면제예요. 가지고 있다가 저절로 한 번 쓰여요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,
@@ -110,6 +110,7 @@
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
   const says = (c) => { const s = CM.app && CM.app.S; return CM.maps.say(CM.chance.textOf(c, s ? s.players.length : 0)); };
   const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(CM.maps.say(c.title))}</h3><p>${esc(says(c))}</p></div></div>`; };
+  const closed = (cls = "") => `<div class="cf cf--normal ${cls}"><img src="${A.chance("back-normal")}" alt="덮어 둔 찬스카드"></div>`; // 상대가 보관한 카드(무엇인지 모름)
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
   // 뽑은 카드: 두께 있는 3D(css/card3d.css). 옆면은 테를 여러 장 겹쳐 만듦
   const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
@@ -124,5 +125,5 @@
   }, { passive: true });
   const chance = (c) => pickCard(c.id);
 
-  CM.cards = { poster, deed, group, progress, chance, front, esc, SPECIAL };
+  CM.cards = { poster, deed, group, progress, chance, front, closed, esc, SPECIAL };
 })(globalThis);

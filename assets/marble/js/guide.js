@@ -14,13 +14,14 @@
       E.gym && ["용원 맵", ["36칸이라 더 빨리 돌고, 용원초에 딱 멈추면 공짜로 하나를 키워요", "어시장은 통발과 갈매기 중 하나, 벼룩시장은 가게 맞바꾸기", `헬스 404는 ${E.gym.seconds}초 연타로 운동하고, 인형뽑기는 집게를 가운데에서 멈춰요`, "편의점은 1+1! 땅을 사면 첫 건물이 덤이에요", `버스는 다음 차례에 어디든! 요금은 한 칸에 ${M(E.bus.per)}이에요`]],
       E.items && ["아이템", ["문방구 뽑기에서 얻고, 내 차례에 주사위 옆 단추로 써요", `킥보드는 1~${E.items.scooter}칸, 물풍선은 상대를 ${E.items.balloon}칸 뒤로`, "우산은 통행료를 한 번 막아요", `자물쇠는 인수 막기, 확성기는 통행료 ${E.x2.rate}배(${E.items.rounds}라운드)`]],
       K && ["따라잡기", [`주사위로 상대 말과 같은 칸에 도착하면 ${pct(K.chance)} 확률로 돈을 뺏어요`, `뺏는 돈은 상대 현금의 ${[].concat(K.rate).map((r) => Math.round(r * 100)).join(", ")}%${[].concat(K.rate).length > 1 ? " 가운데 하나가 무작위로 나와요" : "예요"}`]],
+      ["팀전", ["같은 팀은 색도 하나! 땅을 합쳐 독점하고 함께 이겨요", ...(E.team.joint ? [E.team.share ? "팀원 땅도 내 땅처럼! 통행료는 무료, 내 돈으로 건물을 올려 줘요" : "팀원 땅은 무료, 도시라면 내 돈으로 건물을 지어 줘요", ...(E.team.share ? ["START 개발 · 올림픽 · 찬스카드도 팀원 도시에 쓸 수 있어요"] : [])] : ["팀원 땅은 무료예요"]), ...(E.team.meet ? [`주사위로 팀원과 같은 칸에 서면 하이파이브! 둘 다 ${M(E.team.meet)}`] : []), `돈이 모자라면 팀원에게 ${E.team.aidUses}번까지 부탁할 수 있어요`]],
       E.late && ["후반전", [`누군가 ${E.late.laps}바퀴를 돌면 시작돼요`, ...(E.late.gold ? ["황금카드가 먼저 나와요"] : []), ...(E.late.allIn ? ["마카오에서 올인을 할 수 있지만 맞힐 확률은 더 낮아요"] : []), ...(C ? [`1등이 2등보다 ${C.on}배 이상 앞서면 추격전! 1등은 통행료를 ${C.toll}배 ${K && C.catch > K.chance ? `내고, 따라잡힐 확률이 ${pct(C.catch)}가 돼요` : "내요"}`] : [])]],
     ].filter(Boolean);
   }
   if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
   const CM = root.CM, esc = CM.cards.esc;
   // 주제마다 그림 하나(캡컷 guide-v1.png 한 벌, 주사위는 던지기 단추 그림. 제목으로 찾으므로 제목을 바꾸면 여기도)
-  const ART = { "이기는 법": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
+  const ART = { "이기는 법": "ui/guide-win.webp", "팀전": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
   function show(open) {
     const all = text(CM.economy, CM.money); let at = 0;
     open(`<article class="set gd" data-gfx-on><h2>게임 방법</h2><nav class="gd__t" role="tablist">${all.map(([h], k) => `<button role="tab" data-at="${k}">${esc(h)}</button>`).join("")}</nav><div class="gd__b"></div><div class="two"><button class="bt" data-x>닫기</button><button class="bt bt--go" id="gNext">다음</button></div></article>`, "is-info");

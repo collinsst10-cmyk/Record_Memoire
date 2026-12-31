@@ -103,6 +103,38 @@ ok("팀원에게 돈 · 땅 · 카드를 그냥 넘기는 길이 없음", () => 
 ok("개인전에는 부탁이 없음", () => {
   let s = game({ team: false }); s.players[0].cash = 300; put(s, 1, "berlin", 1); s.players[2].card = "angel"; const x = at(s, "paris"); A.equal(x.pend, null); A.equal(has(x, "poor").length, 1); const y = at(s, "berlin"); A.equal(y.players[1].cash, 1680); A.equal(G.aidMax(s, 0), 0);
 });
+ok("함께 짓기: 팀원 도시에 내 돈으로, 주인은 그대로. 돈이 모자라면 창 없음 · 지원 부탁 없음 · 팀원이 나가면 없던 일", () => {
+  E.team.joint = true; const paris = B.at.paris, start = (c = 1500, lv = 0) => { const s = game(); s.players[0].cash = c; put(s, 2, "paris", lv); return at(s, "paris"); };
+  let s = start(); A.equal(s.pend.k, "build"); A.equal(s.pend.mate, 2); A.equal(G.actor(s), 0); const cost = s.pend.lv[0].cost, y = go(s, { k: "build", lv: 1 }); A.deepEqual(cash(y), [1500 - cost, 1500, 1500, 1500]); A.deepEqual([y.own[paris].o, y.own[paris].lv], [2, 1]); A.equal(has(y, "build")[0].to, 2); A.equal(y.turn, 1);
+  A.deepEqual(G.aidOffer(s), []); A.equal(go(s, { k: "pass" }).own[paris].lv, 0); s = start(cost - 10); A.equal(s.pend, null); A.equal(s.turn, 1);
+  s = go(start(), { k: "quit" }, 2); A.equal(s.pend, null); A.equal(s.turn, 1); let q = game(); put(q, 2, "ryokan"); A.equal(at(q, "ryokan").pend, null); // 관광지는 지을 것이 없음
+  E.team.joint = false;
+});
+ok("올림픽: 팀원 도시에도 열 수 있고 상대 도시 · 개인전의 남의 도시는 안 됨", () => {
+  let s = game(); put(s, 2, "rome", 1); put(s, 1, "berlin", 1); s = at(s, "olympics"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.berlin }));
+  s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.own[B.at.rome].o, 2);
+});
+ok("내 도시 규칙을 팀원 도시에도: START 개발 · 효과 해제 · 랜드마크 2배 · 찬스카드 · 만렙 능력, 상대 도시와 개인전은 아님", () => {
+  const keep = { startBuild: E.startBuild, homeCure: E.homeCure, x2: E.x2, top: E.top }; Object.assign(E, { startBuild: true, homeCure: true, x2: { rate: 2, home: 4 } });
+  const rome = B.at.rome, berlin = B.at.berlin, start = (o) => { const s = game(o); put(s, 2, "rome"); put(s, 1, "berlin"); return s; };
+  let s = at(start(), "start"); A.equal(s.pend.k, "develop"); A.deepEqual(s.pend.tiles, [rome]); A.throws(() => go(s, { k: "develop", t: berlin }));
+  const had = s.players[0].cash, cost = s.pend.list[0].cost, y = go(s, { k: "develop", t: rome }); A.deepEqual([y.own[rome].o, y.own[rome].lv], [2, 1]); A.equal(y.players[0].cash, had - cost); A.equal(y.players[2].cash, 1500); A.equal(has(y, "build")[0].to, 2);
+  A.equal(at(start({ team: false }), "start").pend, null); let q = go(s, { k: "quit" }, 2); A.equal(q.pend, null); A.equal(q.turn, 1); // 고르는 중에 팀원이 나가면 없던 일
+  q = at(start(), "olympics"); q = go(q, { k: "quit" }, 2); A.equal(q.pend, null); A.equal(q.turn, 1);
+  s = start(); s.own[rome].lv = 4; s.cuts = [{ id: "blackout", tiles: [rome], off: 1, once: true, until: 0 }]; s = at(s, "rome"); A.equal(s.cuts.length, 0); A.equal(s.x2[rome], 0); A.equal(has(s, "friend").length, 1); A.equal(s.turn, 1);
+  const card = (id, m) => { const x = start(); x.deck.draw = [id]; x.players[0].pos = 0; const z = G.apply(x, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); A.ok((z.pend.mine || z.pend.tiles).includes(rome), id); return go(z, m); };
+  A.equal(card("free-build", { k: "target", t: rome }).own[rome].lv, 1); A.deepEqual(card("peak-season", { k: "target", t: rome }).cuts[0].tiles, [rome]);
+  s = card("city-swap", { k: "target", mine: rome, t: berlin }); A.deepEqual([s.own[rome].o, s.own[berlin].o], [1, 2]); A.equal(has(s, "swap")[0].by, 2);
+  E.top = { extend: 1, markup: .3 }; s = start(); s.players[0].char = "architect"; s.players[0].laps = 3; s = at(s, "start"); A.equal(s.own[rome].lv, 1); A.equal(s.own[berlin].lv, 0); A.equal(has(s, "rise")[0].to, 2);
+  s = start(); const flat = G.takeCost(s, rome, 1); s.players[0].char = "negotiator"; s.players[0].laps = 3; A.equal(G.takeCost(s, rome, 1), Math.round(G.acquireCost(s, rome) * 1.3)); A.ok(flat < G.takeCost(s, rome, 1)); A.equal(G.takeCost(s, berlin, 0) <= G.acquireCost(s, berlin), true);
+  s = start(); s.players[0].cash = 10; put(s, 1, "berlin", 3); A.ok(!at(s, "berlin").players[0].alive); // 팀원 땅은 대신 팔 수 없음
+  Object.assign(E, keep);
+});
+ok("하이파이브: 주사위로 팀원 칸에 도착하면 둘 다 받음, START · 상대 · 개인전은 없음", () => {
+  E.team.meet = 200; const on = (id, seat, o) => { const s = game(o); s.players[seat].pos = B.at[id]; return at(s, id); };
+  let s = on("resort", 2); A.deepEqual(cash(s), [1700, 1500, 1700, 1500]); A.deepEqual([has(s, "meet")[0].to, has(s, "meet")[0].amt], [2, 200]); A.deepEqual(cash(on("resort", 1)), [1500, 1500, 1500, 1500]); A.deepEqual(cash(on("resort", 2, { team: false })), [1500, 1500, 1500, 1500]);
+  A.equal(has(on("start", 2), "meet").length, 0); s = game(); s.players[2].pos = B.at.resort; s.players[2].alive = false; A.equal(has(at(s, "resort"), "meet").length, 0); E.team.meet = 0;
+});
 ok("컴퓨터 넷이 끝까지: 규칙에 맞는 수만 · 지원 · 방어가 실제로 일어남 · 돈이 새지 않음 · 덱을 보지 않음", () => {
   const seen = {};
   for (let seed = 1; seed <= 48; seed++) { // 팀원 방어는 드물게 나와 넉넉히

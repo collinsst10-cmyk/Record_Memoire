@@ -20,7 +20,7 @@
     const built = (lv) => lv > 0 && lv < TOP, notTop = (lv) => lv < TOP, any = () => true;
     const tile = (ok) => (s, seat) => ({ pick: "tile", tiles: rivals(s, seat, ok) });
     const group = (ok) => (s, seat) => ({ pick: "group", tiles: rivals(s, seat, ok) }); // 칸 하나를 고르면 그 칸의 컬러 지역 전체
-    const pair = (s, seat) => { const mine = h.tilesOf(s, seat).filter((i) => h.isCity(i) && notTop(s.own[i].lv)); return { pick: "pair", mine, tiles: mine.length ? rivals(s, seat, notTop) : [] }; };
+    const pair = (s, seat) => { const mine = h.ourTiles(s, seat).filter((i) => h.isCity(i) && notTop(s.own[i].lv)); return { pick: "pair", mine, tiles: mine.length ? rivals(s, seat, notTop) : [] }; };
     // 고른 칸이 가리키는 칸들
     const hits = (s, seat, fx, t) => { const a = fx.aim(s, seat); return a.pick === "group" ? a.tiles.filter((i) => h.place(i).group === h.place(t).group) : [t]; };
 
@@ -35,14 +35,14 @@
         all.forEach((k) => { if (!wait.includes(k)) picks[k] = coin(s); }); parity(s, { k: "parity", card: x.id, all, wait, picks });
       } },
       // 성수기: 내 도시 하나에 붙어 다음에 상대가 낼 통행료를 늘림
-      boost: { aim: (s, seat) => ({ pick: "tile", tiles: h.tilesOf(s, seat).filter(h.isCity) }), run: slump },
+      boost: { aim: (s, seat) => ({ pick: "tile", tiles: h.ourTiles(s, seat).filter(h.isCity) }), run: slump },
       go: { run(s, x) { h.goto(s, fxOf(x.id).to); } }, // 앞으로 이동 · START 를 지나거나 도착하면 월급 한 번 · 중간 칸은 지나가기만
       hold: { run(s, x) { // 방어카드: 비어 있으면 보관, 있으면 유지할지 바꿀지
         const p = s.players[x.seat]; if (!p.card) { p.card = x.id; h.log(s, "hold", { p: x.seat, id: x.id }); return h.done(s); }
         h.ask(s, { k: "keep", card: x.id, have: p.card });
       } },
       olympicTour: { run(s) { h.goto(s, s.oly.length ? h.TILES[s.oly[0].t].id : "olympics"); } }, // 개최 도시로(도착 효과 그대로), 없으면 올림픽 칸으로 가서 개최
-      olympicHost: { aim: (s, seat) => ({ tiles: h.tilesOf(s, seat).filter(h.isCity) }), run(s, x) { h.ask(s, { k: "olympics", tiles: this.aim(s, x.seat).tiles }); }, direct: true }, // 올림픽 칸과 같은 개최로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
+      olympicHost: { aim: (s, seat) => ({ tiles: h.hostTiles(s, seat) }), run(s, x) { h.ask(s, { k: "olympics", tiles: this.aim(s, x.seat).tiles }); }, direct: true }, // 올림픽 칸과 같은 개최로 이어짐: 내 일반 도시 하나 · 무료 · 랜드마크 가능
 
       // 앞으로 가장 가까운 랜드마크로(내 것 · 상대 것 모두, 도착 효과 그대로). 하나도 없으면 통행료가 가장 큰 도시, 주인 있는 도시도 없으면 효과 없음
       landmark: { aim: (s, seat) => { const i = sight(s, seat); return { tiles: i == null ? [] : [i] }; }, run(s, x) { h.goto(s, h.TILES[sight(s, x.seat)].id); }, direct: true },
@@ -52,7 +52,8 @@
       tollOnce: { harm: true, aim: tile(any), run: slump }, tollGroup: { harm: true, aim: group(any), run: slump },
       swap: { harm: true, aim: pair, run(s, x) {
         if (!hitBy(s, x).length) return h.done(s);
-        const who = s.own[x.t].o; h.log(s, "swap", { p: x.seat, to: who, t: x.t, mine: x.mine }); h.swap(s, x.t, x.mine); h.done(s);
+        const who = s.own[x.t].o, from = s.own[x.mine].o; h.log(s, "swap", { p: x.seat, to: who, t: x.t, mine: x.mine, ...(from !== x.seat && { by: from }) }); // by: 팀원 도시를 내놓음 → 받은 도시도 그 팀원 것
+         h.swap(s, x.t, x.mine); h.done(s);
       } },
       sell: { harm: true, aim: tile(notTop), run(s, x) { // 주인이 매각가를 받고 주인 없는 땅으로
         if (!hitBy(s, x).length) return h.done(s);
@@ -80,8 +81,8 @@
       who.forEach((v) => h.give(s, v.p, -v.amt)); h.give(s, x.seat, amt); h.log(s, "party", { p: x.seat, amt, who }); h.done(s);
     } };
     // 무료 건설: 내 도시 하나를 한 단계. 그랜드 호텔이면 랜드마크(바퀴 수로 잠긴 단계도 됨). 낸 돈이 없어 취득원가는 그대로
-    FX.rise = { aim: (s, seat) => ({ pick: "tile", tiles: h.tilesOf(s, seat).filter((i) => h.isCity(i) && s.own[i].lv < TOP) }), run(s, x) {
-      const o = s.own[x.t]; o.lv++; h.log(s, "rise", { p: x.seat, t: x.t, lv: o.lv }); h.done(s);
+    FX.rise = { aim: (s, seat) => ({ pick: "tile", tiles: h.ourTiles(s, seat).filter((i) => h.isCity(i) && s.own[i].lv < TOP) }), run(s, x) {
+      const o = s.own[x.t]; o.lv++; h.log(s, "rise", { p: x.seat, t: x.t, lv: o.lv, ...(o.o !== x.seat && { to: o.o }) }); h.done(s);
     } };
     const die = (s) => 1 + Math.floor(s.rnd() * 6), coin = (s) => (s.rnd() < .5 ? 0 : 1); // 0 홀 · 1 짝(마카오와 같음)
     function parity(s, q) {

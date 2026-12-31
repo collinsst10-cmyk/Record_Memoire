@@ -84,4 +84,7 @@ ok("벼룩시장: 가게를 맞바꾸고 차액을 냄, 바꿀 것이 없으면 
 ok("새 창에서 시간이 지나도, 고르는 중 상대가 나가도 판이 이어짐", () => {
   for (const id of ["fish-market", "yw-claw", "yw-gacha", "yw-flea"]) { const g = own(own(game(), "emart24", 0), "daiso", 1); const s = at(g, id); go(s, G.fallback(s)); const q = G.apply(s, 1, { k: "quit" }, { rnd: G.rng(1), now: 0 }); if (q.pend) go(q, G.fallback(q)); }
 });
+ok("용원은 돈을 원 단위로 보여 줌(1만 = 50원), 세계 여행은 그대로", () => {
+  MP.use("yongwon"); A.equal(MP.won(), 50); A.equal(MP.cash("한 번 더 굴릴 때마다 +150만"), "한 번 더 굴릴 때마다 +7,500원"); A.equal(MP.cash("1,000만원을 받아요"), "50,000원을 받아요"); MP.use("world"); A.equal(MP.won(), 0); A.equal(MP.cash("+150만"), "+150만");
+});
 MP.use("world"); console.log(`맵 시험 ${n}개 통과`);

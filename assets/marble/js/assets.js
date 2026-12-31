@@ -37,20 +37,23 @@
   const SEATS = [ // 자리마다 색 · 말
     { name: "파랑", color: "#3d7fd6" }, { name: "빨강", color: "#e2574c" }, { name: "초록", color: "#35a56f" }, { name: "노랑", color: "#e79a1f" },
   ];
+  // 팀전이면 같은 팀은 색도 하나(사용자 2026-12-31 「같은 팀이면 같은 팀색 통일하고」): 자리 0 · 2 는 파랑, 1 · 3 은 빨강. 말의 옷 · 건물 · 깃발 · 현황판이 모두 SEATS 와 hue 를 거침
+  let teamed = false; const hue = (seat) => (teamed ? seat % 2 : seat), OWN = SEATS.map((x) => x.color);
+  SEATS.forEach((x, k) => Object.defineProperty(x, "color", { get: () => OWN[hue(k)], enumerable: true }));
   const over = {}; // 에셋 id → blob 주소(ASSET STUDIO 미리 적용)
   const url = (id, f) => over[id] || f + V;
   const X = {
-    dir, READY, SEATS, over, 
+    dir, READY, SEATS, over, hue, team(on) { teamed = !!on; }, // team: 지금 보여 주는 방 · 경기가 팀전인지
     PIECE: { span: 2.32, anchor: [.5, .7008] }, // 판 위 건물 그림 한 변 = 바닥(마당) 한 변의 몇 배 · 바닥 가운데(scripts/marble/yardart.py)
     mini(id) { if (BARE.has(id)) return { id, src: EMPTY, anchor: [.5, .82], scale: 1, fx: null }; const a = dir(id) + "/mini", t = TUNE[a] || {}, fin = over[a] || READY.has(a); return { id: a, src: url(a, a + ".webp"), anchor: t.anchor || (fin ? CITY_ANCHOR : [.5, .82]), scale: t.scale || 1, fx: fin ? (KEEP_FX.has(dir(id)) ? FX[dir(id)] : null) : FX[dir(id)] }; },
     tile: (id) => (["start", "resort", "olympics", "airport"].includes(id) ? `board/corner-${id}.webp?v=17` : X.mini(id).src), // 판 위 칸에 세울 그림. 세계 여행의 모서리는 판에 맞춰 구운 그림이 따로
     spin: { src: "attractions/universal-studios/spin.webp" + V, cols: 6, frames: 24, size: 256 },
     card(id) { const a = dir(id) + "/card"; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     chance(id) { const a = `chance/${id}/art`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 찬스카드 그림 · back-normal · back-gold (2:3, 글자와 테두리 없음)
-    piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${seat}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
-    building: (id, lv, seat) => `buildings/${BUILD[lv]}-${seat}.webp` + V,
+    piece: (lv, seat) => `buildings/cut-${BUILD[lv]}-${hue(seat)}.webp` + V, lawn: "board/lawn.webp" + V, // 판 위 칸에 세우는 그림: 받침을 뗀 건물 · 마당 잔디(scripts/marble/yardart.py)
+    building: (id, lv, seat) => `buildings/${BUILD[lv]}-${hue(seat)}.webp` + V,
     // 옷을 자리 색으로 물들인 그림(사용자 2026-12-28 「캐릭터도 색이 확실히 구분되게해」, 굽기 scripts/marble/seatart.py). 자리를 넘기면 이것을, 안 넘기면(캐릭터 고르기 · 설명) 원래 옷
-    dyed: (char, f, seat) => `characters/${body(char)}/seat/${f}-${seat}.webp` + V,
+    dyed: (char, f, seat) => `characters/${body(char)}/seat/${f}-${hue(seat)}.webp` + V,
     portrait(id, seat) { if (seat != null) id = body(id); const a = `characters/${id}/portrait`; if (seat != null && READY.has(a) && !over[a]) return X.dyed(id, "portrait", seat); return over[a] || READY.has(a) ? url(a, a + ".webp") : null; }, // 캐릭터 상반신(1:1) · full 전신(2:3), 투명 바탕
     full(id) { const a = `characters/${id}/full`; return over[a] || READY.has(a) ? url(a, a + ".webp") : null; },
     PAWN_BACK: DRAWN.concat(Object.keys(LEND)), pawnBack: (char) => `characters/${body(char)}/token-back.webp` + V, // 걸어 올라갈 때 쓰는 뒷모습. 그림이 들어온 캐릭터 이름만 PAWN_BACK 에 적음

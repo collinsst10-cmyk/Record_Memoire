@@ -22,7 +22,7 @@
     if (!x) return `<div class="${cls} is-empty" ${at}>${pic(SHAPE[k], true)}${host ? `<button class="lb__add" data-com="${k}"><i>${PLUS}</i>컴퓨터 넣기</button>` : `<span class="lb__add">빈자리</span>`}</div>`;
     const mine = x.uid === me, on = x.com || h[x.uid], st = x.com ? "" : !on ? `<em class="is-off">연결 끊김</em>` : x.uid === r.host ? "<em>방장</em>" : x.ready ? `<em class="is-ok">준비 완료</em>` : `<em class="is-no">준비 전</em>`;
     const act = x.com ? (host ? `<button class="lb__a" data-com="${k}" aria-label="난이도 바꾸기">${U.levelName(x.com)}${SWAP}</button>` : `<span class="lb__a">${U.levelName(x.com)}</span>`)
-      : mine ? `<button class="lb__a${x.char ? "" : " is-pick"}" id="lChar">${x.char ? X.icon(x.char) + CH[x.char].name : "캐릭터 고르기"}${EDIT}</button>` : `<span class="lb__a">${x.char ? X.icon(x.char) + CH[x.char].name : "고르는 중"}</span>`;
+      : mine ? `<button class="lb__a${x.char || x.any ? "" : " is-pick"}" id="lChar">${x.char ? X.icon(x.char) + CH[x.char].name : x.any ? "랜덤" : "캐릭터 고르기"}${EDIT}</button>` : `<span class="lb__a">${x.char ? X.icon(x.char) + CH[x.char].name : x.any ? "랜덤" : "고르는 중"}</span>`;
     return `<div class="${cls}${mine ? " is-me" : ""}" ${at}>${pic(x.char || SHAPE[k], !x.char)}<div class="lb__k">${st}${side}</div>${x.uid ? CM.voice.seat(k) : ""}${host && !mine ? `<button class="kick" data-kick="${k}" aria-label="내보내기">×</button>` : ""}${team && host ? `<button class="lb__sw" data-side="${k}" aria-label="편 바꾸기">${SWAP}</button>` : ""}<div class="lb__b"><b>${esc(x.name)}</b>${act}</div></div>`;
   }
   // 시작하지 못하는 까닭(없으면 빈 글자)
