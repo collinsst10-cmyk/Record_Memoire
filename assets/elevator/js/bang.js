@@ -8,24 +8,28 @@
  */
 window.EV = window.EV || {};
 EV.bang = (function () {
-  const LOOK = {
-    noface: { n: "pounce/park-x-z", c: [186, 100], w: 146 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "who/miss", c: [150, 58], w: 52, big: .7 },
-    big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
+  const LOOK = { hat: { n: "who/hat-x", c: [.5, 104], w: 74 },
+    noface: { fist: "park-x-z", n: "pounce/park-x-z", c: [186, 100], w: 146 }, grin: { fist: "grin-z", n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { fist: "guard-x-z", n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { fist: "guard-x-z", n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "who/miss", c: [150, 58], w: 52, big: .7 },
+    big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { fist: "crawl-reach", n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
+    white: { n: "pounce/white-z", c: [190, 108], w: 106, big: .78 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
-    mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [102, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
+    carry: { n: "who/carry-z", c: [84, 60], w: 74, lit: .8 }, mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [102, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */
-  const WATCH = ["back", "mask", "blink", "echo", "hand", "bend", "hang"];
-  /** 콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」: 손바닥으로는 치지 않음. 주먹 그림(420)이 오면 true 로 하고 arm() 에 그림을 이음.
-      그 전에는 손 없이 이마로만 세 번 침(따로 붙인 손은 몸과 이어져 보이지 않음). PLANT 초 전에 얼굴을 창에 가까이 댐 */
+  const WATCH = ["gasp", "drag", "back", "mask", "blink", "echo", "hand", "bend", "hang", "dulla", "bolong", "chang"];
+  /** 주먹(콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」): 몸 · 팔 · 주먹이 이어진 한 장의 그림 셋(scripts/elevator/fist.py). up 주먹을 뒤로 뺌 · hit 주먹이 유리에 · head 주먹을 댄 채 이마로.
+      주먹은 얼굴과 다른 쪽 창을 침. LOOK 에 fist 가 없는 괴물은 손 없이 이마로만 세 번 침. x z 주먹 가운데(얼굴 폭의 배수) */
+  const ARM = { "park-x-z": { x: -1.98 }, "grin-z": { x: -1.98 }, "guard-x-z": { x: -1.98 }, "crawl-reach": { x: -1.68 } }, ART = { u: 150, w: 780, h: 1330, cx: 500, cy: 215, z: .12, fw: 1.02, fh: 1.26, rot: .5 };
   const FIST = false, PLANT = .4, BACK = .84;
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=2`; }));
   const look = (f) => f.bangAs || (f.kind === "dup" && f.rig === "jogger" ? LOOK.blank : LOOK[f.kind]) || { n: "who/" + (f.base || f.who), c: [((EV.RIG[f.rig || f.who] || {}).c || .5), 58], w: 74, eyes: true };
+  const POSE = ["up", "hit", "head"], fist = (f) => { const n = look(f).fist; return n && POSE.every((p) => im["bang/" + n + "-" + p] && im["bang/" + n + "-" + p].width) && im["bang/fist"] && im["bang/fist"].width ? n : null; };
+  const fists = (f) => { const n = look(f).fist; return n ? Promise.all(["bang/fist"].concat(POSE.map((p) => "bang/" + n + "-" + p)).map(load)) : null; };
   /** 층에 들어갈 때 미리 받아 둠 */
-  const ready = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = im[look(f).n] || EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것
+  const ready = (f) => Promise.all([ready1(f), fists(f)]), ready1 = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = im[look(f).n] || EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것
 
   /** 얼굴에서 멀수록 어둠에 묻힌 윗몸 */
   function body(f) {
@@ -46,11 +50,15 @@ EV.bang = (function () {
   }
   /** 손 · 이마가 닿는 자리(창 너비에 대한 비율, m) */
   const at = (B, n) => [[[.27, 1.5, 1]], [[-.27, 1.3, 0]], [[.32, .9, 1], [-.32, 1.1, 0]]][n].map(([x, z, s]) => [B.x + x * B.sd * W().w * S().KX, z, B.sd > 0 ? s : 1 - s]);
-  function start(f, x, t0, o = {}) { arm(); const b = body(f); if (!b) return false; f.bang = Object.assign({ x: x * S().KX, sd: x > 0 ? 1 : -1, t0, b, keys: [] }, o); return true; }
+  function start(f, x, t0, o = {}) { arm(); const b = body(f); if (!b) return false; const F = fist(f); if (F) { POSE.forEach((p) => { const k = "bang:" + F + p; if (!made[k]) { S().put(k, im["bang/" + F + "-" + p]); made[k] = true; } }); if (!EV.touch.PICS.fist) { const I = im["bang/fist"], c = document.createElement("canvas"); c.width = I.width; c.height = I.height; c.getContext("2d", { willReadFrequently: true }).drawImage(I, 0, 0); EV.touch.PICS.fist = { img: c, wrist: .86, mid: [.5, .45], pad: [95, 55] }; } } f.bang = Object.assign({ fist: F, x: x * S().KX, sd: x > 0 ? 1 : -1, t0, b, keys: [] }, o); return true; }
   const width = (f) => HAND * Math.min(1.35, Math.max(1, f.h / 1.75));
+  /** 주먹이 닿는 자리(m)와 거기 남는 눌린 자국 */
+  const unit = (B) => B.b.big * W().w * S().KX, knuckle = (B) => ({ x: B.x + ARM[B.fist].x * unit(B) * B.sd, z: B.b.z + ART.z * unit(B) });
+  function print(B) { const key = "bangfist", p = knuckle(B), u = unit(B); B.keys.push(key); EV.touch.set(key, { pic: "fist", who: "mon", x: p.x, z: p.z - ART.fh * u * .56, w: ART.fw * u, h: ART.fh * u, rot: -ART.rot * B.sd, flip: B.sd < 0, k: .45, blood: true }); }
   /** 닿는 바로 그 순간 */
   function hit(f, n, soft) {
-    const B = f.bang; if (!B) return; const w = width(f), A = made.arm, side = B.x < 0 ? "L" : "R", M = EV.marks, spot = (x, z) => EV.touch.spot(x, z, side);
+    const B = f.bang; if (!B) return; if (B.fist && n < 2) { const p = knuckle(B); if (n || B.once) { print(B); EV.marks.add("crack", Object.assign(EV.touch.spot(p.x, p.z - .42 * unit(B), p.x < 0 ? "L" : "R"), { level: 1 })); } return; }          // 두 번째부터는 주먹을 떼지 않음. 눌린 피 자국은 떼고 올라갈 때 보임
+    const w = width(f), A = made.arm, side = B.x < 0 ? "L" : "R", M = EV.marks, spot = (x, z) => EV.touch.spot(x, z, side);
     if (!B.b.only) at(B, n).forEach(([x, z, s], i) => { if (!FIST) return; const key = "bang" + n + i + side; B.keys.push(key); EV.touch.set(key, { pic: "mon", who: "mon", x, z, w, h: w * A.ratio, rot: 0, flip: !s, k: n < 2 ? .45 : 1, blood: n === 2 && !i }); if (n < 2) wait1(B, key, HOLD); });
     const p = FIST && n < 2 && !B.b.only ? at(B, n)[0] : [B.x, B.b.z + (B.b.only ? (n < 2 ? 0 : .1) : .6 * B.b.head * B.b.big * W().w * S().KX)], c = FIST && n < 2 ? spot(p[0], p[1] + w * A.ratio * .35) : spot(p[0], p[1]); if (n) M.add("crack", Object.assign({}, c, { level: n + 1 })); else if (B.once) M.add("crack", c); if (n === 2) M.add("blood", Object.assign(spot(B.x + .1 * B.sd * W().w, B.b.z + B.b.head * B.b.big * W().w * S().KX), { k: soft ? .25 : .4, dir: -1.4 }));          // 피는 이마에: 눈과 입은 가리지 않음
   }
@@ -58,6 +66,11 @@ EV.bang = (function () {
   function layers(f, t, up) { const r = pose(f, t, up); if (f.shade) { const h = S().st.hang; if (h) h.off = !!r && !r.fig; if (r) r.fig = false; } return r; }          // shade: 서 있는 모습을 hang.js 가 그리는 괴물(거꾸로 · 꺾인 주민)
   function pose(f, t, up) {
     const B = f.bang; if (!B) return null; const u = t - B.t0, T = S(), ride = !!T.st.move, w = width(f), A = made.arm, out = []; if (B.off) B.off = B.off.filter(([e, k]) => t < e || (EV.touch.off(k), false));
+    if (B.fist) {
+      if (u < -PLANT && !ride) return { fig: true, out }; const hot = BLOW.findLastIndex((b, i) => u >= b && (!B.once || !i)), v = u - (BLOW[hot] || 0), p = ride || hot === 2 ? (B.once ? "hit" : "head") : hot === 1 || (hot >= 0 && (v < HOLD || B.once)) ? "hit" : "up", m = unit(B) / ART.u, L = B.sd > 0 ? ART.cx : ART.w - ART.cx, j = hot >= 0 && v < .12 ? Math.sin(v * 90) * .012 * (1 - v / .12) : 0;
+      out.push({ n: "bang:" + B.fist + p, x0: B.x + j - L * m, x1: B.x + j + (ART.w - L) * m, z0: B.b.z - (ART.h - ART.cy) * m, z1: B.b.z + ART.cy * m, flip: B.sd < 0, k: B.b.lit * (hot >= 0 && v < .05 ? 1.12 : 1) });
+      if (ride && up > .03 && !B.drag) { B.drag = true; B.keys.forEach((q) => EV.touch.off(q)); B.keys = []; B.scrape && B.scrape(true); } return { fig: false, out };
+    }
     let n = -1; BLOW.forEach((b, i) => { if (B.once && i) return; if (u >= b && (u < b + HOLD || (i === 2 && !B.once))) n = i; }); if (n < 0 && !ride && (FIST || B.b.only || u < -PLANT)) {
       const next = BLOW.findIndex((b, i) => (!B.once || !i) && u < b); if (next >= 0 && u > BLOW[next] - .1 && next < 2 && !B.b.only) at(B, next).forEach(([x, z, s]) => out.push({ n: "bang:arm", x, z: z + .1, w: w * .86, h: w * .86 * A.long, top: w * .86 * A.ratio, flip: !s, k: .42 })); return { fig: true, out };          // 치기 직전: 손을 뒤로 뺀 모습 한 장면
     }
@@ -74,5 +87,5 @@ EV.bang = (function () {
     }
     at(B, FIST ? n : 2).forEach(([x, z, s]) => out.push({ n: "bang:arm", x: FIST ? x + j : x, z, w, h: w * A.long, top: w * A.ratio, flip: !s, k: 1 })); return { fig: false, out };
   }
-  return { LOOK, WATCH, FIST, ready, start, hit, layers, BLOW, end() { EV.touch.off("bangdrag"); } };
+  return { LOOK, WATCH, FIST, fist, ready, start, hit, layers, BLOW, end() { EV.touch.off("bangdrag"); } };
 })();

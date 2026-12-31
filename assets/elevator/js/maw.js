@@ -6,9 +6,9 @@
 window.EV = window.EV || {};
 EV.maw = (function () {
   const T = EV.stage, st = T.st, C = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = C(x); return x * x * (3 - 2 * x); }, im = {}, END = { 2: 6.3, 3: 4.3 }, WHEN = { 1: [1.8, 2.1, 3.9], 2: [1.9, 2.6, 4.6], 3: [1.4, 1.5, 2.7] };          // 얼굴이 바뀜 · 입이 벌어지기 시작 · 암전(초)
-  const MY = { park: 84, granny: 80, guard: 90, hood: 78, doyun: 82, "granny-b": 66, walker: 78, jogger: 84, cello: 92, nurse: 84, grandpa: 92, mover: 90, "jogger-x": 84, "cello-x": 50, "hood-x": 78, "guard-x": 84, "grin-wide": 78, coats: 72, rope: 66, sliver: 100, crawl: 104, "door-man": 60 };                 // 그림(키 640)에서 입 높이
+  const MY = { "hat-x": 110, park: 84, granny: 80, guard: 90, hood: 78, doyun: 82, "granny-b": 66, walker: 78, jogger: 84, cello: 92, nurse: 84, grandpa: 92, mover: 90, "jogger-x": 84, "cello-x": 50, "hood-x": 78, "guard-x": 84, "grin-wide": 78, coats: 72, rope: 66, sliver: 100, crawl: 104, "door-man": 60, "lg-white": 83 };                 // 그림(키 640)에서 입 높이
   const cv = document.createElement("canvas"); cv.width = 260; cv.height = 360; const g = cv.getContext("2d");
-  const img = (n) => im[n] || (im[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(im[n] = EV.bust(n, i)); i.onerror = no; i.src = `img/who/${n}.webp?v=6`; }));
+  const img = (n) => im[n] || (im[n] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(im[n] = EV.bust(n, i)); i.onerror = no; i.src = `img/who/${n}.webp?v=8`; }));
   const rnd = (r) => () => (r = r * 16807 % 2147483647) / 2147483647;
   /** 입을 m(0~1)만큼 벌린 윗몸. 아래턱을 내리고 그 사이를 까맣게, 이는 들쭉날쭉 */
   function gape(I, who, rig, m) {
@@ -28,14 +28,15 @@ EV.maw = (function () {
     for (let i = 0; i < N; i++) { const a = R() * 6.283, l = Math.pow(R(), .8) * (90 + 190 * k), x = cx + Math.cos(a) * l * .55, y = cy + Math.sin(a) * l, s = (1 - l / 330) * (3 + R() * (i < N * .2 ? 22 * k + 6 : 6)) + 1.5, c = R(), dr = R(); b.fillStyle = c < .3 ? "#2a0607" : c < .82 ? "#430a0a" : "#5e1410"; b.beginPath(); b.ellipse(x, y, s, s * (1 + R() * .7), a, 0, 7); b.fill();
       if (s > 6 && dr < .6) { const L = run * (60 + dr * 420) * k; b.fillRect(x - s * .16 - 1, y, s * .32 + 2, L); b.beginPath(); b.ellipse(x, y + L, s * .22 + 2, s * .3 + 3, 0, 0, 7); b.fill(); } }
   }
-  function looks() { return Promise.all([...Object.keys(EV.EASY.people), ...EV.EASY.looks].map(img)); }
+  function looks() { return Promise.all([...Object.keys(EV.EASY.people), ...EV.EASY.looks, "lg-white"].map(img)); }
   function tick(o, u) {
     const last = o.maw > 1, mon = o.mon, [turn, open, cut] = WHEN[o.maw], dark = u >= cut && u < cut + .32, swap = u >= turn && u < turn + .16, X = EV.fx.win().x;
     const pal = () => { if (o.pal && !last) st.glass.push({ n: "r:" + o.pal, ref: 1, x: X, z: .62, w: .62, h: 1.05, k: .95, a: .6 }); };          // 태운 주민은 끝까지 그대로
     if (!o.jaw && u >= Math.max(.1, cut - 3)) { o.jaw = true; if (EV.maw.sound) EV.maw.sound("open", o.maw); }          // 3초짜리 소리가 암전에 끝나게
     st.glass = []; const over = last && u >= END[o.maw] - .1; if (st.move) st.cab = swap || over ? .3 : u < open ? 1 : u < cut ? 1 - .45 * ss((u - open) / (cut - open)) : dark ? .04 : last ? .5 : .5 + .5 * ss((u - cut - .4) / .8);
     if (u < cut) {                                                          // 비친 모습(ref): 바깥이 어두운 높이에서만 보임. 등이 깜박하는 사이에 괴물 얼굴로 바뀜
-      const m = Math.pow(C((u - open) / (cut - open)), 1.5) * (last ? 1 : .5), who = u < turn && mon.who !== mon.rig ? mon.rig : mon.who, I = im[who], s = 2 * (1 + (last ? 1.45 : .5) * Math.pow(C((u - open) / (cut - open)), 2.2)); if (swap) return; gape(I, who, mon.rig, m);
+      const m = Math.pow(C((u - open) / (cut - open)), 1.5) * (last ? 1 : .5), who = u < turn && mon.who !== mon.rig ? mon.rig : mon.who, I = im[who], s = 2 * (1 + (last ? 1.45 : .5) * Math.pow(C((u - open) / (cut - open)), 2.2)); if (swap) return; gape(I, who, mon.rig, who === "hat-x" ? 0 : m);          // 뒤집힌 얼굴은 입을 벌리지 않고 다가오기만 함
+     
       const w = .36 * (260 / 226) * s, h = .36 * (360 / 226) * s, r = EV.RIG[who] || EV.RIG[mon.rig], off = (I.width * r.c / 260 - .5) * w; pal();
       st.glass.push({ n: "maw", ref: 1, one: 1, x: -X, off: -off, z: 1.98 - h * (1 - (MY[who] || MY[mon.rig] || 84) / 360) - .04 * (s - 2), w, h, k: .95, a: .92 });
     } else if (!dark || last) { if (!dark) pal();
