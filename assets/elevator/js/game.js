@@ -307,7 +307,7 @@
     const me = g; if (soft) A.bad(g.miss, k > 1, true, f && f.kind); else { k > 1 && f && f.kind && A.pounce ? A.pounce(f.kind) : A.gore(k > 1, f && f.kind); st.spray = { t: clock, k }; jolt(k > 1 ? 1.2 : .8); navigator.vibrate && navigator.vibrate(k > 1 ? [60, 40, 160] : 60); await wait(.28); if (g !== me) return; }
     blink = 1; st.cab = 0; st.spray = null; if (f) drop(f); if (!soft) { st.blood = Math.min(3, (st.blood || 0) + 1); for (const s of ["L", "R"]) EV.marks.add("blood", { side: s, x: s === "L" ? .7 : .35, y: s === "L" ? .5 : .35, k: 1.1 }); } await wait(k > 1 ? 1.9 : 1.3); if (g !== me || k > 1) return; blink = 0; st.cab = 1;
   }
-  const ruleOf = (k) => { const n = g && g.tailed === k ? 11 : EV.EASY.tell[k][1]; return EV.EASY.rules[n - 1]; };
+  const ruleOf = (k) => { const n = g && g.tailed === k ? 11 : EV.EASY.tell[k][1]; return typeof n === "string" ? n : EV.EASY.rules[n - 1]; };
   /** 수칙은 문장마다 줄을 바꿈 */
   const lines = (t) => esc(t).replace(/\. /g, ".<br>");
   const rulesHtml = (btn) => `<div class="paper"><p class="paper__k">월하맨션 관리실</p><h2>야간 근무 수칙</h2><ol>${EV.EASY.rules.map((t) => `<li>${lines(t)}</li>`).join("")}</ol><p class="paper__w">${esc(EV.EASY.warn)}</p><div class="paper__b">${btn}</div></div>`;
@@ -532,22 +532,22 @@
     if (gone()) return; if (g.shut) { g.pane = true; learn("bend"); if (h.pose === 2) upside("bend"); return; } await seized(me, h, T, "bend", "back");
   }
   /** 뚫린 천장(js/breach.js) 밑으로 주민이 걸어옴(화면팀 15). 층 목록: "H:nurse", "M:이름:breakceil". 바로 나오는 판은 주민이 막 지나간 뒤에 뚫리며 나오고, 나중에 나오는 판은 먼저 구멍이 나고 주민이 그 밑을 지나옴.
-     귀신은 주민이 구멍을 지난 뒤에만 나오므로 태울 수 있고, 태우고도 닫을 시간이 남음. 가끔은 주민이 탄 뒤에야 나옴. 어려 보이는 주민과 강아지 주인은 쓰지 않음. 태웠으면 true, 두고 왔으면 false, 주민이 보이기 전에 닫았으면 null */
+     귀신은 주민이 구멍을 지난 뒤에만 나오므로 태울 수 있고, 태우고도 닫을 시간이 남음. 가끔은 주민이 탄 뒤에야 나옴. 어려 보이는 주민과 강아지 주인은 쓰지 않음. 태웠으면 true, 두고 왔으면 false(구멍만 보고 닫은 것도), 뚫리기도 주민이 보이기도 전에 닫았으면 null */
   async function broken(who, kind) {
     const me = g, B = EV.breach, gone = () => g !== me || g.over; if (/^(doyun|walker)$/.test(who || "")) who = null; A.empty(); if (await shutIn(rnd(.5, 1.1)) || gone()) return null;
     const b = B.start("ceil", clock, { soft, calm }), lead = B.len("ceil"), w = b.wait, look = B.look && B.look[kind]; let f = null; if (look) b.man = (R, k) => look(R, k, b);
     if (!who) { st.breach = b; await until(() => g.shut || gone() || clock >= b.grab); }
     else {
-      f = make(["H", who]); f.balk = 0; f.x = rnd(-.2, .2); f.tx = 0; const v = f.speed * (f.far || 1), after = w > 0 && Math.random() < .2, y1 = after ? 0 : rnd(1.25, 1.85), walk = (f.y - y1) / v, late = rnd(.5, 1.2);          // y1 주민이 여기까지 오면 나옴 · walk 거기까지 걸리는 초
+      f = make(["H", who]); f.balk = 0; f.x = rnd(-.2, .2); f.tx = 0; const v = f.speed * (f.far || 1), after = w > 0 && Math.random() < .2, y1 = after ? 0 : rnd(1.25, 1.85), walk = (f.y - y1) / v, late = rnd(.5, 1.2), never = B.never();          // never 셋 중 하나는 구멍만 나고 끝까지 아무도 안 내려옴(기획팀 1) · y1 주민이 여기까지 오면 나옴 · walk 거기까지 걸리는 초
       b.t = clock + Math.max(0, walk - lead - w); const born = clock + Math.max(0, lead + w - walk); b.wait = 1e9; b.out = b.grab = Infinity; st.breach = b; let shy = false, inAt = 0;
       await until(() => {
         if (gone()) return true; if (!f.on && !f.done && clock >= born && !g.shut) { f.on = true; f.born = clock; st.figs.push(f); } const open = clock >= b.t + lead;
         if (open && !shy) { shy = true; jolt(1); if (f.on && f.y > 2.2) f.go = .05; } if (f.done === "in" && !inAt) inAt = clock;          // 뚫리는 순간 멈칫
-        if (open && b.out === Infinity && !g.shut && (after ? inAt && clock >= inAt + late : f.y <= y1)) { b.wait = Math.max(0, clock - b.t - lead); b.out = clock; b.grab = clock + B.LATE.up + B.LATE.stay; if (f.y > 0) f.speed *= 1.2; }
-        if (g.shut) return !!f.done || !f.on || st.door <= 0 && (f.y > 3.2 || f.hold); return clock >= b.grab && !!f.done;
+        if (open && !never && b.out === Infinity && !g.shut && (after ? inAt && clock >= inAt + late : f.y <= y1)) { b.wait = Math.max(0, clock - b.t - lead); b.out = clock; b.grab = clock + B.LATE.up + B.LATE.stay; if (f.y > 0) f.speed *= 1.2; }
+        if (g.shut) return !!f.done || !f.on || st.door <= 0 && (f.y > 3.2 || f.hold); return !!f.done && (never || clock >= b.grab);
       });
     }
-    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && f.born != null ? f.done === "in" : null; if (g.shut || !b.man) { if (seen) { g.pane = true; learn("breakceil"); } return got; }
+    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && (f.born != null || clock >= b.t + lead) ? f.done === "in" : null; if (g.shut || !b.man || b.out === Infinity) { if (seen) { g.pane = true; learn("breakceil"); } return got; }
     if (B.seize) { st.breach = null; st.hang = null; await B.seize(me, b); } return got;
   }
   /** 떼도 승강기가 닿기 전부터 서 있음 */

@@ -55,6 +55,8 @@ EV.breach = (function () {
     let w = o.wait; if (w == null) { let now = kind !== "ceil" || Math.random() < LATE.now; if (kind === "ceil") { if (/NN$/.test(ran)) now = false; else if (/LL$/.test(ran)) now = true; ran = (ran + (now ? "N" : "L")).slice(-2); } w = 0; if (!now) { const [a, z] = LATE.wait; do w = a + (z - a) * Math.random(); while (Math.abs(w - last) < LATE.gap); last = w; } }
     const out = clock + len(kind) + w; return Object.assign({ kind, t: clock, seed: 1 + ((Math.random() * 9999) | 0) }, o, { wait: w, out, grab: out + LATE.up + LATE.stay });
   }
+  /** 셋 중 하나는 끝까지 안 나옴(순서만 섞어 세 번에 꼭 한 번). 판을 넘어 이어지게 기기에 남김 */
+  function never() { let q = []; try { q = JSON.parse(localStorage.getItem("ev.hole")) || []; } catch (e) {} if (!q.length) { q = [0, 0, 0]; q[(Math.random() * 3) | 0] = 1; } const v = q.pop(); try { localStorage.setItem("ev.hole", JSON.stringify(q)); } catch (e) {} return !!v; }
   /** 소리(음향팀 A.breach): 예고 시작 · 뚝 그침 · 터짐에 한 번씩. 늦게 불려도 지난 것은 건너뛰고 지금 것만 */
   function cue(b, u) { const Q = T[b.kind], A = EV.sound, n = u < 0 ? 0 : u < Q.tell ? 1 : u < Q.tell + Q.hush ? 2 : 3; if (n <= (b.said || 0)) return; b.said = n; if (A && A.breach) A.breach(b.kind, ["", "tell", "hush", "burst"][n], b.soft); }
   /** 구멍만 난 채 조용한 동안의 소리: "grain" 부스러기가 떨어짐 · "out" 늦게 나오는 순간. 음향팀 것이 오기 전에는 조용함 */
@@ -109,5 +111,5 @@ EV.breach = (function () {
     }
     const Y = B.H.y; for (const [y, O] of many) { const D = y >= Y - (ceil ? 0 : .05) ? V.back : V.front; for (const v of O) D.push(v); } return V;
   }
-  return { start, cue, T, LATE, HOLE, make, run, mesh, len };
+  return { start, never, cue, T, LATE, HOLE, make, run, mesh, len };
 })();
