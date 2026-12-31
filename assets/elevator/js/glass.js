@@ -67,6 +67,8 @@ EV.glass = (function () {
   const load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); g2(c).drawImage(i, 0, 0); const s = mk(64, 90), q = g2(s, 1); q.drawImage(i, 0, 0, 64, 90); const d = q.getImageData(0, 0, 64, 90).data, touch = new Float32Array(64 * 90); for (let k = 0; k < touch.length; k++) { const v = (d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) / 765; touch[k] = d[k * 4 + 3] < 120 || k > 64 * 78 ? 0 : ss((v - .52) / .26); } ok({ img: c, w: i.width, h: i.height, touch }); }; i.onerror = no; i.src = `img/who/${n}.webp?v=5`; });          // touch: 유리에 눌려 하얘진 곳
   /** 이번 화면에 유리 뒤에 그릴 것들. [창, (ctx, 창 너비, 창 높이, 뒤 화면 캔버스) => …] */
   const show = (list) => { items = list; if (list.length) live = true; };
+  /** 다음 층에 닿음: 지난 층 복도에 그리던 것(끌려간 핏자국 등)을 지움. 안 지우면 다음 층 창에 그대로 남음. 그 사이 새로 낀 김은 남음 */
+  const leave = () => { if (!items.length) return; items = []; if (!wash && !P.some((p) => p && (p.run.length || p.F.some((v) => v > 0) || p.B.some((v) => v > 0)))) { live = false; if (cv) cv.dirty = true; } };
 
   function shade(p, t) {
     if (p.dF) { p.dF = false; const c = g2(p.fogC), D = p.fd || (p.fd = c.createImageData(p.fw, p.fh)), d = D.data; for (let k = 0; k < p.F.length; k++) { d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = 255; d[k * 4 + 3] = p.F[k] * 255; } c.putImageData(D, 0, 0); }
@@ -79,7 +81,7 @@ EV.glass = (function () {
   }
   function draw(t, light, up) {
     if (!cv) return; if (!live && !cv.dirty) return; const dt = Math.min(.05, Math.max(0, t - last)); last = t; const G = g2(cv); G.clearRect(0, 0, cv.width, cv.height); cv.dirty = false; if (!live) return; cab = light; lift = up || 0;
-    if (wash && t > wash.t) { const q = Math.min(1, (t - wash.t) / wash.d); for (const p of P) rinse(p, wash.q, q); wash.q = q; if (q >= 1) { wash = null; if (!items.length) { for (const p of P) { p.B.fill(0); p.F.fill(0); p.dB = p.dF = true; } live = false; return; } } }
+    if (wash && t > wash.t) { const q = Math.min(1, (t - wash.t) / wash.d); for (const p of P) rinse(p, wash.q, q); wash.q = q; if (q >= 1) { wash = null; for (const p of P) { p.B.fill(0); p.F.fill(0); p.run = []; p.dB = p.dF = true; } if (!items.length) { live = false; return; } } }
     const kx = src.width / src.clientWidth / R, ky = src.height / src.clientHeight / R;
     P.forEach((p, i) => {
       if (!wash || t < wash.t) flow(p, dt); shade(p, t); const g = g2(p.buf), mine = items.filter((q) => q[0] === i); g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.clearRect(0, 0, p.w, p.h);
@@ -91,5 +93,5 @@ EV.glass = (function () {
       g.globalCompositeOperation = "destination-in"; g.drawImage(p.mask, 0, 0, p.w, p.h); G.drawImage(p.buf, Math.round(p.x), Math.round(p.y));
     }); cv.dirty = true;
   }
-  return { fit, begin, breath, splat, drip, rub, clean, load, show, draw, mk, noise, get panes() { return P; }, get R() { return R; }, get live() { return live; } };
+  return { fit, begin, breath, splat, drip, rub, clean, load, show, leave, draw, mk, noise, get panes() { return P; }, get R() { return R; }, get live() { return live; } };
 })();
