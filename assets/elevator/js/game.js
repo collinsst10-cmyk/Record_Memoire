@@ -249,9 +249,9 @@
     if (k === "tap") { if (g.duo && w !== EV.duo.me) EV.duo.mark(...toScreen(v[0], v[1])); const p = g.grip, h = p && p.hands && p.hands[v[2]]; if (!h || h.out || p.free) return; h.hp--; h.tap = clock; p.jerk = .6; jolt(.18); A.strain(h.hp ? .4 : .8); if (h.hp <= 0) { h.out = clock; A.play("sqout", { vol: soft ? .3 : .6, rate: 1.2 }); } }
   }
   /* ---------- 화면을 덮는 낯 나방(화면팀 20, js/moth.js) ----------
-   * 층 이름 X:moth, 뒤에 걸어오는 사람(H: · M:)을 둠. 나방이 붙는 동안 뒤에서 걸어오므로, 떼어 내야 누가 오는지 보임. CLOSE 를 덮은 나방을 떼기 전에는 문을 못 닫음
+   * 층 이름 X:moth, 뒤에 걸어오는 사람(H: · M:)을 둠. 나방이 눈앞을 나는 동안 뒤에서 걸어오므로, 떼어 내야 누가 오는지 보임. CLOSE 를 덮은 나방을 떼기 전에는 문을 못 닫음
    * 못 떼면 다 덮침: 생명력이 남아 있으면 한 칸 줄고 문이 쾅 닫힘(걸어오던 주민은 두고 옴), 없으면 끝 */
-  const flutter = (n, v, x) => { if (A.moth) return A.moth(n, soft ? v * .5 : v, x); const f = { hum: ["breath", .3, .6], land: ["tap1", .5, .7], wake: ["groan", .16, 2.2], hit: ["tap2", .7, 1.4], off: ["step2", .3, 1.8], full: ["v_in", .5, 1.1] }[n]; A.play(f[0], { vol: f[1] * v, rate: f[2] }); };
+  const flutter = (n, v, x) => { if (A.moth) return A.moth(n, soft ? v * .5 : v, x); const f = { hum: ["breath", .3, .6], land: ["tap1", .5, .7], wake: ["groan", .16, 2.2], hit: ["tap2", .7, 1.4], off: ["step2", .3, 1.8], full: ["v_in", .5, 1.1] }[n]; if (f) A.play(f[0], { vol: f[1] * v, rate: f[2] }); };
   function swat(k, w) {
     const M = EV.moth, r = g && !g.over && st.moth ? M.tap(k, clock) : ""; if (!r) return; if (g.duo && w !== EV.duo.me) EV.duo.mark(...M.place(st.moth.L[k])); flutter("hit", r === "off" ? 1 : .7); jolt(calm ? 0 : r === "off" ? .25 : .4); if (navigator.vibrate) navigator.vibrate(r === "off" ? 16 : 30);
   }
@@ -262,7 +262,7 @@
   for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { sweep = null; }, true);
   async function mothy() {
     const me = g, M = EV.moth; if (!M.ok) return; M.start(clock, { duo: !!g.duo, soft });
-    until(() => { if (g !== me) return true; const r = M.tick(clock, g.shut && st.door <= .02, flutter); if (g.over || g.fight || r === "clear") { M.stop(); return true; } return r === "full"; }).then(() => { if (g === me && !g.over && st.moth) smother(me); });
+    until(() => { if (g !== me) return true; const r = M.tick(clock, g.shut && st.door <= .02, flutter); if (g.over || g.fight || r === "clear") { M.stop(); if (A.moth) A.moth(false); return true; } return r === "full"; }).then(() => { if (g === me && !g.over && st.moth) smother(me); });
     await shutIn(M.T.lead);
   }
   async function smother(me) {
