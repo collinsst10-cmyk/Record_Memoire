@@ -246,6 +246,9 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .paper:has(ol) { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); } .paper:has(ol) ol { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .paper:has(ol) .paper__b { flex: none; }
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
+/* 승강기 안 이벤트(js/inside.js): 천장을 볼 때 화면 전체가 --look 만큼 아래로 내려감 */
+#inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; }
+.is-look :is(#cv, #cctv, #sign, #ctl, #top #count) { translate: 0 var(--look); }
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
 
 /* 함께 하기(js/duo.js): CLOSE 아래 두 사람의 등 · 상대가 누른 자리 · 기다림 띠 · 기다리는 방 */
