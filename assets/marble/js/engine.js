@@ -157,7 +157,11 @@
     arm(s, now); return s;
   }
   const help = (s) => !!s.pend && (s.pend.k === "aid" || s.pend.k === "cover"); // 팀원의 답을 기다리는 중
-  function arm(s, now) { s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : s.pend && s.pend.k === "auction" ? E.auction.seconds : E.turnSeconds) * 1000 : 0; }
+  function arm(s, now) {
+    const q = s.phase === "ask" && s.pend; if (q && q.wait) { // 다 함께 고르는 중: 처음 정한 시간을 그대로(한 사람이 고를 때마다 늘어나지 않게)
+      if (!q.on) { q.on = 1; s.due = s.opt.timer ? now + (q.wait.every((k) => s.players[k].away) ? E.awaySeconds : C.get(q.card).fx.sec) * 1000 : 0; } return;
+    }
+    s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : s.pend && s.pend.k === "auction" ? E.auction.seconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
     const p = me(s); s.dbl = 0; s.again = false; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
@@ -167,7 +171,7 @@
   }
   const after = (s, i) => (s.order ? s.order[(s.order.indexOf(i) + 1) % s.order.length] : (i + 1) % s.players.length); // 다음 차례 자리
   function nextTurn(s) {
-    if (s.phase === "end") return;
+    if (s.phase === "end") return; if (s.bill) return done(s); // 여럿이 내던 중에 파산 · 나감
     let i = s.turn;
     do {
       i = after(s, i);
@@ -189,9 +193,16 @@
     s.oly = s.oly.filter((x) => !x.until || x.until > s.round); s.cuts = s.cuts.filter((c) => !c.until || c.until > s.round);
   }
   function done(s) { // 도착한 칸의 일이 모두 끝남
-    if (s.phase === "end" || s.pend) return;
+    if (s.phase === "end" || s.pend || charge(s)) return;
     if (me(s).alive && s.again) { s.again = false; s.phase = "roll"; log(s, "again", { p: s.turn }); return; }
     nextTurn(s);
+  }
+  // 여러 사람이 차례로 내기(수하물 초과 요금): 내는 동안만 turn 이 그 사람을 가리켜 땅 팔기 · 팀원 지원 · 파산이 자기 차례와 똑같이 되고, 다 내면 카드를 뽑은 사람(home)으로 돌아옴
+  function bill(s, list, amt) { s.bill = { home: s.turn, wait: list, amt }; done(s); }
+  function charge(s) { // 아직 낼 사람이 있으면 true
+    const b = s.bill; if (!b) return false;
+    while (b.wait.length) { const k = b.wait.shift(); if (s.players[k].alive) { s.turn = k; pay(s, k, null, b.amt, "chance"); return true; } }
+    s.turn = b.home; delete s.bill; return false;
   }
   const ask = (s, pend) => { s.phase = "ask"; s.pend = pend; };
 
@@ -320,7 +331,7 @@
     s.players[q.by].cash -= q.high; log(s, "sold", { p: q.by, t: q.t, amt: q.high, base: q.base }); own(s, q.t, q.by, 0, q.high); done(s);
   }
   function cure(s, i) { // 그 칸에서만 풀림(전염병이 덮은 다른 도시는 그대로)
-    const a = cutsOn(s, i); if (!a.length) return;
+    const a = cutsOn(s, i).filter((c) => c.off > 0); if (!a.length) return; // 통행료를 늘린 카드(성수기)는 그대로
     s.cuts = s.cuts.map((c) => (a.includes(c) ? Object.assign({}, c, { tiles: c.tiles.filter((x) => x !== i) }) : c)).filter((c) => c.tiles.length);
     log(s, "cure", { p: s.turn, t: i, ids: a.map((c) => c.id) });
   }
@@ -342,13 +353,13 @@
   function host(s, t) { const from = s.oly.length ? s.oly[0].t : null; s.oly = [{ t, until: E.olympics.rounds ? s.round + E.olympics.rounds : 0 }]; log(s, "olympics", { p: s.turn, t, from }); }
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
   function goto(s, id, pays) { walk(s, ((B.at[id] - me(s).pos + N) % N) || N, "jump", pays); }
-  // 찬스카드 24종은 chance-fx.js
+  // 찬스카드는 chance-fx.js
   const odds = (step, luck, all) => { const c = [].concat(E.macau.chance); return +(c[Math.min(step, c.length - 1)] + (luck || 0) - (all ? E.macau.allCut || 0 : 0)).toFixed(4); }; // 마카오에서 step 번 맞힌 뒤 다음 도전을 맞힐 확률(예전 규칙 버전은 숫자 하나)
   // 초반: 누군가 E.early.laps 바퀴를 마치기 전(잭팟이 없음)
   const early = (s) => !!E.early && Math.max(...s.players.map((p) => p.laps)) < E.early.laps;
   // 후반: 누군가 E.late.laps 바퀴를 마친 뒤. 모두에게 똑같이 판이 커짐(지는 사람만 돕지 않음)
   const late = (s) => !!E.late && Math.max(...s.players.map((p) => p.laps)) >= E.late.laps;
-  const F = CF.make({ early, late, log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
+  const F = CF.make({ early, late, won, log, ask, done, pay, bill, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
   function judge(s) {
@@ -509,14 +520,15 @@
       if (!s.players[seat] || !s.players[seat].alive) bad("이미 나갔어요.");
       const cur = seat === s.turn; log(s, "quit", { p: seat }); bankrupt(s, seat, null, "quit"); if (!cur && s.phase === "ask") left(s, seat);
     } else {
+      let out = false;
       if (m.k === "timeout") {
         if (!s.due || now < s.due) bad("아직 시간이 남았어요.", "early");
-        seat = actor(s); s.players[seat].away++; m = o.auto || fallback(s); log(s, "auto", { p: seat });
-      } else { if (seat !== actor(s)) bad("아직 내 차례가 아니에요.", "turn"); s.players[seat].away = 0; }
+        seat = actor(s); m = o.auto || fallback(s); out = true; (s.pend && s.pend.wait ? s.pend.wait : [seat]).forEach((k) => { s.players[k].away++; log(s, "auto", { p: k }); });
+      } else { if (seat !== actor(s) && !(s.pend && s.pend.wait && s.pend.wait.includes(seat))) bad("아직 내 차례가 아니에요.", "turn"); s.players[seat].away = 0; }
       s.draw = (x) => F.draw(x, rnd);
       if (m.k === "roll") ACT.roll(s, m, rnd);
       else if (m.k === "pass") pass(s);
-      else { if (!s.pend || (s.pend.k !== m.k && !HELP[m.k]) || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd); }
+      else { if (!s.pend || (s.pend.k !== m.k && !HELP[m.k]) || !ACT[m.k]) bad("지금은 할 수 없는 일이에요."); ACT[m.k](s, m, rnd, seat, out); }
       delete s.draw;
       if (s.phase !== "end") judge(s);
     }
