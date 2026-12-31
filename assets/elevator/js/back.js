@@ -9,7 +9,7 @@
 window.EV = window.EV || {};
 EV.back = (function () {
   /* 돌아올 수 있는 주민: 변한 얼굴(img/who). 비어 있으면 turn.js 가 정함(이름-z · 단계 그림). 첼로 연주자 · 간호사는 변한 얼굴 그림이 생기면 여기에 한 칸씩(코드로 그늘지게 한 눈은 선글라스처럼 보여 안 씀) */
-  const FACE = { park: "park-x", hood: "hood-x", jogger: "", mover: "" }, LOOK = { park: "noface", jogger: "blank" }, FAR = [2, 5];
+  const FACE = { park: "park-x", hood: "hood-x", jogger: "", mover: "" }, LOOK = { park: "noface", jogger: "blank" };
   const CUE = ["ring", "cut", "snuff", "slit", "pane", "pinch", "clue", "lit", "red"];          // 다른 연출이 이미 잡힌 층은 피함
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
   /** 이 층에 둘 수 있으면 층에 넣을 글자. 뒤에 붙을 때 앞 주민은 그냥 걸어오게 바꿈. swap: 자리가 없을 때만, 주민인 척하는 귀신 하나를 두고 온 사람으로 바꿈 */
@@ -21,10 +21,12 @@ EV.back = (function () {
   }
   /** i 번째 층에 who 를 두고 옴 → 돌아올 자리를 정해 층 표에 넣고 { 층: 글자들 } 을 돌려줌. 남은 층에 자리가 없으면 null */
   function add(list, i, who) {
-    const free = (a, b, w) => { const o = []; for (let j = a; j <= b && j < list.length - 1; j++) if (slot(list[j], who, w)) o.push([j, w]); return o; }, near = i + FAR[1], end = list.length; let c = free(i + FAR[0], near);
+    const FAR = EV.EASY.L.back.far, free = (a, b, w) => { const o = []; for (let j = a; j <= b && j < list.length - 1; j++) if (slot(list[j], who, w)) o.push([j, w]); return o; }, near = i + FAR[1], end = list.length; let c = free(i + FAR[0], near);
     if (!c.length) c = free(near + 1, near + 2).slice(0, 1); if (!c.length) c = free(i + FAR[0], near, true); if (!c.length) c = free(near + 1, end).slice(0, 1); if (!c.length) return null;
     const [j, w] = c[hash(who + i + list.map((f) => f.join()).join("|")) % c.length], to = slot(list[j], who, w); put(list, { [j]: to }); return { [j]: to };
   }
+  /** 난이도의 back.times 번까지: 돌아온 뒤에 또 옴 */
+  function come(list, i, who) { const o = {}; for (let n = 0, at = i; n < EV.EASY.L.back.times; n++) { const a = add(list, at, who); if (!a) break; Object.assign(o, a); at = +Object.keys(a)[0]; } return o; }
   const put = (list, o) => { for (const j in o || {}) if (list[j]) list[j].splice(0, list[j].length, ...o[j]); };
-  return { add, put, FACE, LOOK };
+  return { add: come, put, FACE, LOOK };
 })();
