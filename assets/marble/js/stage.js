@@ -23,11 +23,17 @@
   const SKY = [[0, -8, 62, 78], [1, 40, 70, 74], [2, 58, -6, 70], [0, 66, 38, 60], [1, -22, 18, 66], [2, 16, 28, 82], [0, 24, -16, 58]]; // 그림, 왼쪽 vw, 위 vh, 너비 vw
   let going = null;
   function through(swap, dir = "down") {
-    if (going) return going.then(() => through(swap, dir));
+    if (going) return going.catch(() => {}).then(() => through(swap, dir));
     return (going = pass(swap, dir).finally(() => { going = null; }));
   }
   const nap = (ms) => new Promise((k) => setTimeout(k, ms));
+  // 구름은 무슨 일이 있어도 걷힘(사용자 2027-01-01 「이렇게 로딩이 멈추는 이유는 뭐야?」: swap 이나 움직임에서 오류가 나면 구름만 남았음). 화면은 꼭 한 번 바꾸고, 오류는 구름이 걷힌 뒤에 부른 쪽(app.js)으로 넘김
   async function pass(swap, dir) {
+    let did = false, bad = null; const old = [...D.querySelectorAll(".sky, .fog")], turn = async () => { did = true; try { await Promise.race([swap(), nap(6000)]); } catch (e) { bad = e; } };
+    try { await sweep(turn, dir); } catch (e) { console.error("구름", e); D.querySelectorAll(".sky, .fog").forEach((x) => { if (!old.includes(x)) x.remove(); }); if (!did) await turn(); }
+    if (bad) throw bad;
+  }
+  async function sweep(swap, dir) {
     if (D.hidden) return void (await swap());
     if (off()) { const f = add("fog"); f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130, fill: "both" }); await nap(140); await swap(); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "both" }); await nap(120); setTimeout(() => f.remove(), 100); return; }
     const up = dir === "up", k = X.mode() === "short" ? .7 : 1, IN = 520 * k, OUT = 760 * k;
