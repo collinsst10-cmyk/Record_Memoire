@@ -1,57 +1,57 @@
-"""주민을 덮쳐 무는 장면의 박자 견본용 윤곽(캐릭터팀 7). 있는 그림을 이어 붙여 어두운 윤곽만 만듦 — 새 그림이 오면 같은 이름으로 바꿈
-   python3 bite.py /mnt/project-files/elevator/people assets/elevator/img/who"""
-import sys
-import numpy as np
-from PIL import Image, ImageDraw
-P, O = sys.argv[1] + "/", sys.argv[2] + "/"
-M = 320                                                    # 1m = 320점
-W, H = 576, 640                                            # 1.8 x 2.0m
-def get(n, m): i = Image.open(P + n + ".png").convert("RGBA"); h = round(m * M); return i.resize((round(i.width * h / i.height), h), Image.BOX)
-def put(c, i, x, y): c.alpha_composite(i, (round(x), round(y))) if x >= 0 and y >= 0 else c.paste(i, (round(x), round(y)), i)
-def limb(c, pts, w0, w1, col=(60, 58, 54, 255)):            # 굵기가 줄어드는 팔다리
-    d = ImageDraw.Draw(c); n = 40; L = []
-    for (a, b) in zip(pts, pts[1:]): L += [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n)]
-    for k, (x, y) in enumerate(L + [pts[-1]]): r = (w0 + (w1 - w0) * k / len(L)) / 2; d.ellipse((x - r, y - r, x + r, y + r), fill=col)
-def hand(c, x, y, a, s=1):                                  # 벌어진 손
-    for k in range(5): t = a + (k - 2) * .42; l = (34 if k else 24) * s; limb(c, [(x, y), (x + np.cos(t) * l, y + np.sin(t) * l)], 15 * s, 6 * s)
-def save(c, n):                                             # 덩어리만 남게 어둡게
-    a = np.asarray(c).astype(np.float32); g = a[..., :3].mean(-1, keepdims=True); a[..., :3] = g * .06 + 20; Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(O + n + ".webp", lossless=True)
-new = lambda: Image.new("RGBA", (W, H), (0, 0, 0, 0))
-def head(src, m, frac, ang): i = get(src, m); t = i.crop((round(i.width * .28), 0, round(i.width * .72), round(i.height * frac))); return t.rotate(ang, expand=True, resample=Image.BICUBIC)
-
-PALE, COAT, RAGS, HAIR = (176, 168, 146, 255), (74, 60, 44, 255), (36, 38, 36, 255), (14, 14, 14, 255)
-def face(c, x, y, a, s=1):                                  # 검은 눈구멍 둘 · 다문 입만 있는 임시 얼굴
-    t = Image.new("RGBA", (120, 140), (0, 0, 0, 0)); d = ImageDraw.Draw(t); d.ellipse((24, 4, 96, 100), fill=HAIR); d.ellipse((31, 24, 89, 118), fill=PALE); d.polygon([(26, 14), (94, 14), (90, 48), (74, 34), (58, 46), (44, 34), (30, 50)], fill=HAIR)
-    for q in (46, 74): d.ellipse((q - 10, 54, q + 10, 76), fill=(8, 8, 8, 255))
-    d.line((48, 98, 72, 98), fill=(20, 12, 12, 255), width=5); t = t.resize((round(120 * s), round(140 * s))).rotate(a, expand=True, resample=Image.BICUBIC); put(c, t, x - t.width / 2, y - t.height / 2)
-def palm(c, x, y, a, s=1):
-    for k in range(5): t = a + (k - 2) * .36; l = (46 if k else 32) * s; limb(c, [(x, y), (x + np.cos(t) * l, y + np.sin(t) * l)], 15 * s, 9 * s, PALE)
-    limb(c, [(x, y), (x + 1, y)], 32 * s, 32 * s, PALE)
-def keep(c, n): c.save(O + n + ".webp", lossless=True)
-
-# 1 옆에서 덮쳐 묾: 주민(밝은 옷)은 왼쪽, 문 것(어두운 옷)은 오른쪽으로 삐져나와 매달림. 쳐든 팔은 주민의 것
-c = new(); L = lambda pts, a, b, col: limb(c, pts, a, b, col)
-L([(395, 235), (470, 330), (520, 420)], 84, 46, RAGS); L([(520, 420), (548, 440)], 26, 20, PALE); L([(300, 215), (400, 190), (440, 260)], 120, 100, RAGS)
-L([(235, 380), (215, 500), (250, 612)], 78, 46, (40, 46, 52, 255)); L([(285, 380), (310, 500), (290, 612)], 78, 46, (40, 46, 52, 255)); L([(250, 622), (222, 628)], 30, 26, HAIR); L([(290, 622), (318, 628)], 30, 26, HAIR)
-L([(225, 200), (255, 290), (262, 370)], 130, 112, COAT); L([(300, 205), (275, 290)], 90, 90, COAT)
-L([(182, 188), (105, 170), (62, 92)], 58, 40, COAT); L([(62, 92), (56, 72)], 26, 24, PALE); palm(c, 54, 62, -1.7)
-L([(395, 235), (330, 330), (262, 322)], 74, 44, RAGS)
-face(c, 215, 108, 24, .95); face(c, 318, 142, -42, .95); L([(395, 190), (365, 240), (285, 262)], 56, 38, RAGS); palm(c, 262, 266, 2.9, .85)
-keep(c, "bite-1")
-
-# 4 · 5 전력으로 달려오는 두 장(좌우로 뒤집음)
-c = new(); L([(270, 370), (235, 440), (285, 520)], 78, 46, RAGS); L([(285, 520), (292, 545)], 30, 30, PALE); L([(315, 370), (350, 470), (318, 590)], 80, 46, RAGS); L([(318, 600), (308, 622)], 34, 30, HAIR)
-L([(292, 230), (292, 360)], 150, 108, RAGS); L([(225, 205), (150, 260), (140, 170)], 60, 42, RAGS); palm(c, 138, 148, -1.6, 1.1); L([(360, 205), (440, 275), (425, 360)], 60, 42, RAGS); palm(c, 422, 384, 1.5, 1.25); face(c, 300, 158, -14, 1.05)
-keep(c, "bite-4"); keep(c.transpose(Image.FLIP_LEFT_RIGHT), "bite-5")
-
-# 0 쓰러진 주민 · 2 바닥에서 묾 · 3 고개를 듦
-def lying(c):
-    limb(c, [(200, 575), (330, 585)], 92, 84, COAT); limb(c, [(330, 585), (450, 575), (530, 600)], 62, 40, (40, 46, 52, 255)); limb(c, [(330, 600), (440, 612), (520, 620)], 56, 36, (40, 46, 52, 255)); d = ImageDraw.Draw(c); d.ellipse((92, 540, 166, 612), fill=HAIR); limb(c, [(190, 590), (130, 618)], 44, 32, COAT); palm(c, 100, 622, 3.0, .8)
-def floor(up):
-    c = new(); L = lambda pts, a, b, col: limb(c, pts, a, b, col)
-    L([(250, 430), (165, 470), (185, 560)], 80, 50, RAGS); L([(350, 430), (440, 470), (420, 560)], 80, 50, RAGS); L([(235, 370), (300, 325), (365, 370)], 110, 110, RAGS); L([(300, 370), (300, 450)], 150, 130, RAGS); lying(c)
-    L([(225, 380), (165, 460), (225, 545)], 56, 40, RAGS); palm(c, 232, 556, .5, .9); L([(375, 380), (440, 460), (355, 545)], 56, 40, RAGS); palm(c, 345, 556, 2.6, .9)
-    if up: L([(300, 340), (306, 290)], 44, 40, PALE); face(c, 310, 238, 12, 1.05)
-    else: d = ImageDraw.Draw(c); d.ellipse((252, 440, 340, 540), fill=HAIR)
-    keep(c, "bite-3" if up else "bite-2")
-floor(0); floor(1); c = new(); lying(c); keep(c, "bite-0")
+"""심야 승강기 — 문 것의 그림 163 · 164 · 165 → img/who/bite-0~5(캐릭터팀 7). 모양은 비틀지 않고 빛깔만 정해진 그림체(characters/그림체2-여섯사람.png)로:
+윤곽선을 깎고, 얼굴과 손만 밝게, 옷은 어둡게, 피만 빨갛게, 굵은 점과 딱 끊기는 명암. python3 bite.py 그림폴더 결과폴더 [점검.png]"""
+import sys, numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+SRC, OUT = sys.argv[1:3]
+ss = lambda p, q, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - p) / (q - p), 0, 1))
+LV = np.array([7, 13, 20, 28, 38, 49, 62, 76, 91, 107, 125, 145.])
+def noise(H, W, seed, base):
+    n = np.random.default_rng(seed).standard_normal((H // 4 + 1, W // 4 + 1)); o = sum(k * (lambda g: g / g.std())(nd.gaussian_filter(n, base / f)) for f, k in ((1, .6), (2.3, .3)))
+    return np.clip(.5 + .3 * nd.zoom(o, 4, order=1), 0, 1)[:H, :W]
+def ell(x, y, cx, cy, rx, ry, an=0., lo=.85, hi=1.1): X, Y = x - cx, y - cy; return 1 - ss(lo, hi, np.hypot((X * np.cos(an) + Y * np.sin(an)) / rx, (-X * np.sin(an) + Y * np.cos(an)) / ry))
+def cut(p):
+    a = np.asarray(Image.open(p).convert("RGB")).astype(np.float32); a[:130, :170] = a[200, 5]; r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    fg = nd.binary_erosion(nd.binary_opening(np.minimum(r, b) - g < 60, iterations=2), iterations=6); l, n = nd.label(fg); s = nd.sum(fg, l, range(1, n + 1)); fg = np.isin(l, 1 + np.where(s > s.max() * .002)[0])
+    i = nd.distance_transform_edt(~fg, return_distances=False, return_indices=True); return a[i[0], i[1]], fg
+def tone(a, fg, c):
+    """c: faces [가로, 세로, 반지름 둘, 기울기, 밝기, 어두운 쪽 비율(-1 왼쪽 ~ 1 오른쪽), 눈구멍들, 입] · hands [가로, 세로, 반지름 둘, 밝기] · cloth · low(아래로 갈수록 어두워지는 두 높이)"""
+    H, W = fg.shape; y, x = np.mgrid[:H, :W].astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; L = (.3 * r + .59 * g + .11 * b) / 255
+    big = nd.gaussian_filter(nd.grey_closing(L, size=(13, 13)), 3); warm = nd.gaussian_filter(ss(1.2, 1.5, r / np.maximum(b, 1)), 4)
+    q = r / np.maximum(np.maximum(g, b), 8); red = nd.gaussian_filter(ss(1.5, 2., q) * ss(30, 52, r) * nd.binary_opening((r > 30) & (q > 1.5)), 1.5); z0 = np.zeros((H, W), bool)
+    for bx0, by0, bx1, by1 in c.get("blood", []): z0[by0:by1, bx0:bx1] = True          # 피가 있는 네모 자리(손가락이 붉어지지 않게)
+    red = red * z0
+    N1, N2 = noise(H, W, 1, 9), noise(H, W, 4, 22); k = (big * .7 + L * .3) ** 1.3 * c.get("cloth", .6) * (1 - .4 * ss(.5, .8, N2)) * (1 - .5 * ss(*c["low"], y)); part = np.zeros_like(k)
+    for hx, hy, rx, ry, v, *cool in c["hands"]:
+        m = ell(x, y, hx, hy, rx, ry, 0, .9, 1.05) * (ss(.2, .42, big) if cool else warm); q = big * .6 + L * .4; hi = np.percentile(q[(m > .5) & fg], 95); k = k * (1 - m) + (q / hi) ** 1.5 * v / 255 * (1 - .3 * ss(.5, .75, N1)) * m; part = np.maximum(part, m)
+    for fx, fy, rx, ry, an, v, side, eyes, mouth in c["faces"]:
+        m = ell(x, y, fx, fy, rx, ry, an); u = ((x - fx) * np.cos(an) + (y - fy) * np.sin(an)) / rx * (1 if side > 0 else -1); hi = np.percentile(L[(m > .9) & fg], 95); f = np.clip(L / hi, 0, 1.15) ** 1.6 * v / 255 * (1 - abs(side) * ss(-.25, .75, u)) * (1 - .22 * ss(.55, .78, N1)); f = np.where(L < .13, L * .6, f)
+        for mx, my, qx, qy in mouth: f = f * (1 - .5 * ell(x, y, mx, my, qx, qy, an, .55, 1.25))
+        for ex, ey, er in eyes: f = f * (1 - .97 * (1 - ss(er * .55, er, np.hypot(x - ex, (y - ey) * np.where(y > ey, .85, 1.25)))))
+        k = k * (1 - m) + f * m; part = part * (1 - m)
+    hue = np.clip(a / np.maximum(L * 255, 12)[..., None], .5, 1.6) - 1; o = k[..., None] * 255 * (1 + hue * .12) * np.array([1.03, 1., .93]) + np.array([5, 5.5, 5])
+    v = np.clip((r - 40) / 130, 0, 1); return o * (1 - red[..., None]) + np.stack([30 + 150 * v, 3 + 14 * v, 4 + 12 * v], -1) * red[..., None], red
+def save(name, o, fg, red, D, flip=None, dbg=[]):
+    ys, xs = np.where(fg); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; w = round((x1 - x0) * D / (y1 - y0)); d = lambda v: np.asarray(Image.fromarray(v[y0:y1, x0:x1].astype(np.float32)).resize((w, D), Image.BOX))
+    al = d(fg * 1.); p = np.dstack([d(o[..., i] * fg) for i in range(3)]) / np.maximum(al, .05)[..., None]; R = d(red * fg) / np.maximum(al, .05); l = p @ np.array([.3, .59, .11]); u = np.clip(l + (l - nd.gaussian_filter(l, 1.1)) * .8, 5, 150)
+    q = LV[np.abs(u[..., None] - LV).argmin(-1)]; lone = sum((np.roll(q, s, (0, 1)) == q).astype(int) for s in ((0, 1), (0, -1), (1, 0), (-1, 0))) == 0; q = np.where(lone, nd.median_filter(q, 3), q); z = p * (q / np.maximum(l, 3))[..., None]; z = np.where((R > .4)[..., None], p, z)
+    im = Image.fromarray(np.dstack([np.clip(z, 0, 255), (al > .5) * 255.]).round().astype(np.uint8), "RGBA").resize((w * 2, D * 2), 0); im.save(f"{OUT}/{name}.webp", lossless=True, quality=90, method=6); print(name, im.size, "폭/높이", round(w / D, 3)); dbg.append(im)
+    if flip: im.transpose(Image.FLIP_LEFT_RIGHT).save(f"{OUT}/{flip}.webp", lossless=True, quality=90, method=6)
+    return dbg
+# 165 달려옴
+a, fg = cut(f"{SRC}/165-1.png"); T = -.30
+o, r = tone(a, fg, dict(low=(900, 1900), cloth=.85, blood=[(600, 590, 960, 1100)], faces=[(684, 575, 150, 215, T, 120, -.6, [(604, 560, 46), (722, 522, 46)], [(716, 668, 100, 52)])], hands=[(1300, 440, 300, 330, 78), (250, 1120, 185, 175, 70), (900, 2225, 110, 140, 34)])); save("bite-4", o, fg, r, 320, "bite-5")
+# 163 매달려 묾: 주민의 얼굴과 손은 살빛이 남게, 문 것의 얼굴이 가장 밝게
+a, fg = cut(f"{SRC}/163-4.png")
+o, r = tone(a, fg, dict(low=(1000, 1900), cloth=.95, blood=[(640, 600, 1000, 1000)], faces=[(598, 520, 118, 165, -.32, 92, -.35, [], []), (820, 590, 112, 135, .1, 125, .5, [(808, 595, 40)], [])], hands=[(330, 290, 150, 175, 88), (610, 920, 180, 130, 88, 1), (1270, 840, 60, 110, 45), (1500, 1770, 90, 160, 40)])); save("bite-1", o, fg, r, 320)
+# 164 고개를 듦(3) · 같은 자세에서 얼굴이 어둠에 묻힌 판(2) · 혼자 쓰러진 주민(0)
+a, fg = cut(f"{SRC}/164-1.png"); hands = [(600, 1340, 200, 180, 74), (1000, 1470, 190, 190, 78), (960, 1890, 200, 110, 46), (1580, 1750, 170, 170, 40), (500, 1700, 90, 160, 26)]; face = lambda v, e: [(800, 440, 180, 215, -.12, v, -.45, e, [(850, 545, 85, 60)])]
+o, r = tone(a, fg, dict(low=(900, 1900), cloth=.95, blood=[(680, 430, 1080, 800)], faces=face(122, [(716, 425, 52), (853, 372, 52)]), hands=hands)); save("bite-3", o, fg, r, 200)
+o, r = tone(a, fg, dict(low=(900, 1900), cloth=.8, faces=face(9, []), hands=[(hx, hy, p, q, v * .55) for hx, hy, p, q, v in hands])); save("bite-2", o, fg, r, 200)
+y, x = np.mgrid[:2048, :2048]; top = np.interp(x[0], [0, 330, 480, 760, 1100, 1500, 1750, 2047], [1500, 1470, 1400, 1330, 1340, 1370, 1420, 1500]); low = fg & (y > top) & ~((x > 1395) & (x < 1700) & (y > 1690)); low[:, :][nd.binary_opening(low, iterations=8) == 0] = False
+o, r = tone(a, low, dict(low=(1300, 1900), cloth=.7, faces=[], hands=[(960, 1890, 200, 110, 34)])); hz = np.maximum.reduce([ell(x, y, 600, 1330, 200, 190), ell(x, y, 1010, 1440, 200, 210), ell(x, y, 1500, 1500, 170, 260)]); o = o * (1 - hz[..., None]) + np.array([13, 12.5, 11.5]) * hz[..., None]
+z = np.zeros((2048, 2048), bool); z[low] = True; dbg = save("bite-0", o, z, r, 60)
+if len(sys.argv) > 3:
+    s = Image.new("RGB", (sum(i.width for i in dbg) + 20, 660), (40, 42, 40)); X = 0
+    for i in dbg: s.paste(i, (X, 640 - i.height), i); X += i.width
+    s.save(sys.argv[3])
