@@ -13,13 +13,17 @@ EV.pounce = (function () {
   const LOOK = {
     noface: { act: "clerk", z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
+    /* 빨간 마스크(캐릭터팀 11): 문턱을 넘은 뒤 등이 나갔다 들어오면 이미 코앞. 멀리서 커지지 않음. own: EASY.pounce 가 꺼져 있어도 나옴 · T 는 이 괴물만의 초 */
+    mask: { own: true, pose: ["mask", 268, 190, 375], T: { dark: .16, leap: .1, hold: .62 } },
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
   const C = (x) => Math.max(0, Math.min(1, x)), im = {}, V = "?v=1";
   const img = (n, src) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => { im[n] = null; ok(null); }; i.src = src + V; }));
   const art = (n) => img("p:" + n, `img/pounce/${n}.webp`), who = (n) => img("w:" + n, `img/who/${n}.webp`);
   let cv, g, now = null, still = null;
-  function looks() { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); return Promise.all(["clerk-body", "clerk-head", "clerk-arm", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]] : [v.z])))].map(art)); }
+  const own = (o) => !!(LOOK[o.kind] || {}).own;
+  /** only: 스스로 켜 둔 괴물(own)의 그림만 받음 */
+  function looks(only) { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); if (only) return Promise.all(Object.values(LOOK).filter((v) => v.own).map((v) => art(v.pose[0]))); return Promise.all(["clerk-body", "clerk-head", "clerk-arm", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]].filter(Boolean) : [v.z])))].map(art)); }
   /** 덮치기 전(정적 동안)에 그 괴물의 그림을 받아 둠 */
   const ready = (o) => { return LOOK[o.kind] ? null : who(o.who); };
   const pic = (i, x, y, w, h) => { if (i && i.width) g.drawImage(i, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
@@ -56,6 +60,11 @@ EV.pounce = (function () {
       g.drawImage(I, 180, 130, 410, 510, cx - 204 * s, y - 380 * s, 410 * s, 510 * s); return;
     }
     if (L.from === "below") { const I = im["p:hand-up-z"], s = k * (tall ? .86 : .62), H = 640 * s, y = h + (cy + 100 * k - H * .4 - h) * Math.min(1, z * 1.1); pic(I, cx - 417 * s * .5, y, 417 * s, H); return; }          // 바닥에서 솟아 화면을 움켜쥠
+    if (L.own) {                                                             // 두 손까지 화면 폭에 가득. 짧게 치솟고, 부딪힌 뒤에는 떨며 조금씩 더 밀고 들어옴
+      const I = im["p:" + L.pose[0]], [, fx, fy] = L.pose; if (!I || !I.width) return; const a = 1 - (1 - p) ** 3, s = e > 0 ? Math.exp(-e * 5) : 1, m = (tall ? w * 1.05 / I.width : h * 1.02 / I.height) * (.93 + .07 * a + grow * .45);
+      g.save(); g.translate(cx + w * (tall ? .03 : 0), h * (tall ? .375 : .3) + (1 - a) * h * .13 + jy); g.rotate((e >= 0 ? Math.sin(t * 47) * .022 * s : (1 - a) * .05)); g.drawImage(I, -fx * m, -fy * m, I.width * m, I.height * m); g.restore();
+      const G = g.createLinearGradient(0, h * .66, 0, h * .9); G.addColorStop(0, "rgb(3 4 4/0)"); G.addColorStop(1, "rgb(3 4 4/.97)"); g.fillStyle = G; g.fillRect(0, h * .66, w, h * .34); return;
+    }
     if (L.pose) { const I = im["p:" + L.pose[0]], [, fx, fy, fh] = L.pose, m = 150 * k / fh; pic(I, cx - fx * m, cy - fy * m, I ? I.width * m : 0, I ? I.height * m : 0); return; }          // 덮치는 자세 그림 한 장으로 바꿔 끼움
     const [I, c] = stand(o), W = L.wide || 1;
     if (I && I.width) {                                                      // 윗몸은 크게 숙여 들어오고 다리는 아직 문턱에: 아래로 갈수록 작아지는 몸
@@ -74,7 +83,7 @@ EV.pounce = (function () {
   }
   /** o {kind, who, rig, soft, t}. 부딪히는 순간 o.onHit, 검붉게 멈추는 순간 o.onRed */
   function start(o) { const C0 = document.querySelector("#cv"); const fine = (LOOK[o.kind] || {}).pose || (LOOK[o.kind] || {}).act ? 2 : 1; cv.style.imageRendering = fine > 1 ? "auto" : ""; cv.width = C0.width * fine; cv.height = C0.height * fine;          // 새 그림은 두 배 곱게
-    g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : T.leap }, o); cv.hidden = false; }
+    g.imageSmoothingEnabled = true; still = null; now = Object.assign({ leap: o.soft ? T.soft : ((LOOK[o.kind] || {}).T || T).leap }, o); cv.hidden = false; }
   /** 몸짓이 있는 괴물(js/act.js): 문틀을 붙들고 넘어와 함께 넘어짐 → 암전 .2초 → 검붉게 멈춘 얼굴 */
   function play(o, t) {
     const w = cv.width, h = cv.height, A = EV.act, css = getComputedStyle(document.documentElement), d = h / innerHeight, v = (n) => parseFloat(css.getPropertyValue(n)) * d, a = "p:" + LOOK[o.kind].act + "-", u = t - o.t;
@@ -89,10 +98,10 @@ EV.pounce = (function () {
     if (!now || now.red) return; if (LOOK[now.kind] && LOOK[now.kind].act) return play(now, t); const o = now, u = t - o.t, e = u - o.leap; g.clearRect(0, 0, cv.width, cv.height);
     if (e >= 0 && !o.hit) { o.hit = true; o.onHit && o.onHit(); }
     paint(o, C(u / o.leap), e >= 0 ? e : -1, t);
-    if (e >= T.hold || o.skip) { o.red = t; still = freeze(o); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); o.onRed && o.onRed(); }
+    if (e >= ((LOOK[o.kind] || {}).T || T).hold || o.skip) { o.red = t; still = freeze(o); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(still, 0, 0); o.onRed && o.onRed(); }
   }
   /** 누르면 건너뜀. 연달아 누르던 손에 걸리지 않게 부딪히고 조금 지난 뒤부터 */
   const skip = (t) => { if (now && now.hit && t - (now.at || now.t + now.leap) > .25) now.skip = true; }, done = (t) => !now || (now.red && (now.skip || t - now.red >= T.red));
   const clear = () => { now = null; if (cv) cv.hidden = true; }, forget = () => { clear(); still = null; };
-  return { T, LOOK, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; }, set still(v) { still = v; } };
+  return { T, LOOK, own, looks, ready, start, tick, skip, done, clear, forget, get still() { return still; }, set still(v) { still = v; } };
 })();
