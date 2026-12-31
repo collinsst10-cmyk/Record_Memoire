@@ -125,5 +125,5 @@ EV.cab = (function () {
     a.forEach((v, i) => v && g.fillRect(i % 250 - 1, (i / 250 | 0) - 1, 4, 4));
     a.forEach((v, i) => { if (!v) return; const y = i / 250 | 0, q = !a[i - 250] ? K[0] : !a[i + 250] || (y > 38 && (i % 250 + y) % 2) ? K[2] : K[1]; g.fillStyle = `rgb(${q})`; g.fillRect(i % 250, y, 1, 1); });
   }
-  return { build, tall, lit, digits, arrow, logo };
+  return { build, tall, lit, digits, arrow, logo, steel, bevel };
 })();
