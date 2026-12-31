@@ -54,7 +54,7 @@ EV.tentacle = (function () {
   /** 못 막았을 때 석 장: 남은 줄기가 모두 화면 앞으로 밀려옴 → 암전 */
   function over(t, b) {
     const h = st.hang; if (!h.near) return; b.pic("tn-n", b.x0, b.z1 - b.h, b.w, b.h, 1, h.near > 3 ? 1 : .86); if (h.near > 3) return; const z = [0, 1.35, 1.9, 2.7][h.near];
-    for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .8, cz + (gz + c[5] - H - cz) * z * .8, W * z, H * z, 1); }
+    for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .8 + (h.kx || 0) * (i % 2 ? 1 : -1), cz + (gz + c[5] - H - cz) * z * .8 + (h.kz || 0), W * z, H * z, 1); }
   }
   /** 누른 자리(점)에 가장 가까운 줄기. 줄기에서 REACH 점(아이폰에서 45px쯤) 안이면 맞은 것 */
   function hit(x, z, b, t) {

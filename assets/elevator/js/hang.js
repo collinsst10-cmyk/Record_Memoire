@@ -57,7 +57,7 @@ EV.hang = (function () {
   /** 덮칠 때 석 장. 첫 장은 문 안쪽, 둘째 · 셋째는 화면 가득 */
   function over(t, b) {
     const h = st.hang, k = h.near, bd = h.kind === "bend", ln = h.kind === "lean", J = ln ? N[h.who] : bd ? B : I; if (!J || !k) return; dark(b, 0); if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } const n = (ln ? "hg-q" + h.who + h.side : bd ? "hg-c" : "hg-") + k; if (!b.has(n)) b.tex(n, cut((ln ? h.side === "l" ? 13 : 4 : bd ? 2 : 3) + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H], null, J)); if ((bd || ln) && k === 1) dark(b, .45);
-    if (k === 1) { const c = b.top / (H - HEAD); b.pic(n, -b.hw, 0, b.hw * 2, b.top, 1, 1, 0, 1, Math.min(1, c)); return; } const s = Math.max(b.w / W, b.h / H); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1);
+    if (k === 1) { const c = b.top / (H - HEAD); b.pic(n, -b.hw, 0, b.hw * 2, b.top, 1, 1, 0, 1, Math.min(1, c)); return; } const s = Math.max(b.w / W, b.h / H); b.pic(n, b.x0 + (b.w - W * s) / 2 + (h.kx || 0), b.z1 - H * s + (h.kz || 0), W * s, H * s, 1);
   }
   /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
   function still(cv, kind) { const ln = N[kind], J = ln ? ln : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }

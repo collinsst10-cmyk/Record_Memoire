@@ -114,5 +114,5 @@ EV.finger = (function () {
       api.pic(pose(api, r, a, b, L), X - C / 2, Math.round(y) - C / 2, C, C, 1, 1);
     }
   }
-  return { GRABS, PICS, looks, at, arm, hold, grip, peep, fall, draw, begin() { on = grab = edge = null; down = []; }, on(o) { cb = o; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
+  return { GRABS, PICS, looks, at, arm, hold, grip, peep, fall, draw, begin() { on = grab = edge = null; down = []; }, on(o) { cb = o; }, get held() { return !!grab; }, get snapped() { return !!(on && on.off); }, get busy() { return !!(on && !(on.off)); }, get count() { return down.length; } };
 })();

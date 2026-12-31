@@ -82,7 +82,7 @@ EV.duo = (function () {
   function alone() { on = false; wait(""); G.solo(); faces(); if (link) link.close(); link = peer = null; if (G.paused()) G.hush(true); }
 
   /* ---------- 단추 옆의 두 등 · 상대가 누른 자리 ---------- */
-  function faces() { const b = $("#duo"); b.hidden = !on; if (on) b.replaceChildren(...[0, 1].map((w) => { const p = document.createElement("p"), i = document.createElement("i"), s = document.createElement("span"); s.textContent = name(w); if (w === me) p.className = "me"; p.append(i, s); return p; })); }
+  function faces() { const b = $("#duo"); b.hidden = !on; if (on) b.classList.toggle("is-long", [0, 1].some((w) => name(w).length > 2)); if (on) b.replaceChildren(...[0, 1].map((w) => { const p = document.createElement("p"), i = document.createElement("i"), s = document.createElement("span"); s.textContent = name(w); if (w === me) p.className = "me"; p.append(i, s); return p; })); }
   const lamp = (w, v) => { const p = $("#duo").children[w]; if (p) p.classList.toggle("on", !!v); };
   /** 상대가 CLOSE 를 누름 */
   const press = () => { const r = $("#close").getBoundingClientRect(); mark(r.left + r.width / 2, r.top + r.height / 2); };
@@ -90,7 +90,7 @@ EV.duo = (function () {
 
   /* ---------- 기다리는 방 ---------- */
   async function lobby() {
-    const m = $("#modal"); open = true; if (!link) { m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><label class="duo-n"><span>별명</span><input id="duo-n" maxlength="6" autocomplete="off" enterkeyhint="done"></label><p class="duo-t" id="duo-t">각자 휴대폰에 같은 화면이 나와요.</p><button class="bt bt--go" data-in>들어가기</button><button class="bt bt--t" data-x>닫기</button></div>`; m.hidden = false; const n = m.querySelector("#duo-n"); n.value = G.name(); m.querySelector("[data-x]").onclick = () => { open = false; m.hidden = true; };
+    const m = $("#modal"); open = true; if (!link) { m.innerHTML = `<div class="plate" role="dialog" aria-label="함께 하기"><p class="plate__k">함께 하기</p><label class="duo-n"><span>별명</span><input id="duo-n" maxlength="4" autocomplete="off" enterkeyhint="done"></label><p class="duo-t" id="duo-t">각자 휴대폰에 같은 화면이 나와요.</p><button class="bt bt--go" data-in>들어가기</button><button class="bt bt--t" data-x>닫기</button></div>`; m.hidden = false; const n = m.querySelector("#duo-n"); n.value = G.name(); m.querySelector("[data-x]").onclick = () => { open = false; m.hidden = true; };
       n.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") m.querySelector("[data-in]").click(); }; m.querySelector("[data-in]").onclick = async (e) => { const b = e.currentTarget; if (b.disabled) return; G.unlock(); G.name(n.value.trim() || "기사"); b.disabled = true; b.textContent = "잇는 중"; const l = await connect().catch(() => null); if (!open) return l && l.close(); if (!l) { b.disabled = false; b.textContent = "들어가기"; m.querySelector("#duo-t").textContent = "지금은 두 휴대폰을 이을 수 없어요. 로그인했는지 확인해 주세요."; return; } link = l; run = 0; mine = { n: G.name() }; link.onPeer(heard); status(); draw(true); }; return; }
     status(); draw(true);
   }
