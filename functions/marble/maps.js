@@ -1,51 +1,56 @@
 // 복사본 — 고치지 말 것. 원본: assets/marble/js/maps.js · node scripts/sync-marble.mjs
 /**
  * CREW MARBLE — 맵(판의 주제). 순수 자료 + 지금 맵 바꾸기 · 화면과 서버가 같이 씀
- * use(id) 가 board.js 의 칸 목록을 그 자리에서 바꿈(배열 · 객체는 그대로, id 만) → 칸 번호로 계산하는 코드는 고칠 것이 없음. 경기 상태 s.map(없으면 world)을 다루기 전에 늘 부를 것
- * 어느 맵이든 칸 번호마다 종류 · 색 그룹이 세계 여행과 같음(마카오 자리의 특별한 칸만 종류가 다름). 새 장소의 땅값 · 통행료는 같은 번호의 세계 여행 도시 것을 씀(as)
+ * use(id) 가 board.js 의 칸 목록을 그 자리에서 바꿈(배열 · 객체는 그대로, 속만). 경기 상태 s.map(없으면 world)을 다루기 전에 늘 부를 것
+ * 맵마다 칸 수가 다를 수 있음(네 면의 칸 수는 서로 같게). 칸 목록에서 미리 뽑아 두는 값은 on() 안에서 만들 것. 새 장소는 짝인 세계 여행 칸(as)의 종류 · 색 · 땅값 · 통행료를 씀
  * 맵만의 규칙은 숫자가 economy.js(tide · auction), 진행이 engine.js. 결정과 까닭은 docs/marble/RULES.md
  */
 (function (root) {
   const node = typeof module === "object" && module.exports;
   const need = (n) => (node ? require("./" + n + ".js") : root.CM[n]);
   const B = need("board"), P = need("places"), E = need("economy");
-  const L = (id, name, en, mark, more) => Object.assign({ id, name, en, mark }, more); // 장소 하나. short 판 위의 짧은 이름 · type 세계 여행과 종류가 다른 칸만
-  const same = B.SIDES.map((s) => s.tiles.slice());
+  const L = (id, as, name, en, mark, more) => Object.assign({ id, as, name, en, mark }, more); // 장소 하나. as = 짝인 세계 여행 칸(종류 · 색 그룹 · 땅값 · 통행료를 그대로 씀) · short 판 위의 짧은 이름 · type 짝과 종류가 다를 때만
   const LIST = {
     world: { name: "세계 여행", note: "인기 여행지가 바뀌고 마카오에서 홀짝을 걸어요", hot: true, sides: B.SIDES.map((s) => ({ name: s.name, tiles: s.tiles.slice() })) },
-    yongwon: { name: "용원", note: "물때마다 비싼 땅이 바뀌고 어시장에서 경매가 열려요", tide: true, sides: [
-      { name: "용원 마을", tiles: ["start", L("yongwon-port", "용원항", "YONGWON PORT", "고깃배와 포구"), L("yongwon-bridge", "용원교", "YONGWON BRIDGE", "바다 위 다리"), "chance",
-        L("jinhae-cc", "진해신항CC", "JINHAE NEWPORT CC", "바다가 보이는 골프장", { short: "신항CC" }), L("yuju", "유주비각", "YUJU PAVILION", "허황후의 배 이야기"), L("songjeong-park", "송정공원", "SONGJEONG PARK", "마을 곁 공원"), L("mugunghwa-park", "무궁화공원", "MUGUNGHWA PARK", "무궁화 길"),
-        L("fish-market", "용원어시장", "FISH MARKET", "새벽 경매가 열리는 곳", { type: "market", short: "어시장" }), L("mangsando", "망산도", "MANGSANDO", "허황후가 닿은 바위섬")] },
-      { name: "안골 · 웅동", tiles: ["resort", L("angol", "안골마을", "ANGOL VILLAGE", "굴 양식장 앞 마을"), L("gulgang", "안골포 굴강", "ANGOLPO GULGANG", "옛 수군의 선착장", { short: "굴강" }), "chance",
-        L("kimdaljin", "김달진문학관", "KIM DALJIN MUSEUM", "시인의 생가와 문학관", { short: "문학관" }), L("dudong", "두동", "DUDONG", "산 아래 새 동네"), L("sosa", "소사마을", "SOSA VILLAGE", "옛 가게가 남은 마을"), L("hwangpo", "황포돛대 노래비", "HWANGPO SONG", "바닷가 노래비", { short: "황포돛대" }), "chance",
-        L("ungdong", "웅동수원지", "UNGDONG RESERVOIR", "벚꽃이 비치는 저수지")] },
-      { name: "웅천 · 삼포", tiles: ["olympics", L("ungcheon", "웅천읍성", "UNGCHEON FORTRESS", "돌로 쌓은 옛 성"), L("cespedes", "세스페데스공원", "CESPEDES PARK", "스페인 신부의 기념비", { short: "세스페데스" }), L("jepo", "제포성지", "JEPO FORTRESS", "바다를 지키던 성터"), "chance", L("suchi", "수치해안", "SUCHI COAST", "노을 지는 바닷가"),
-        L("hwindolme", "흰돌메공원", "HWINDOLME PARK", "언덕 위 바다 전망"), L("sampo", "삼포마을", "SAMPO VILLAGE", "노래가 된 포구"), L("marine-park", "진해해양공원", "JINHAE MARINE PARK", "돛 모양 솔라타워", { short: "해양공원" }), "chance"] },
-      { name: "가덕 · 신항", tiles: ["airport", L("daehang", "대항항", "DAEHANG PORT", "가덕도 끝 포구"), L("gadeok-bridge", "가덕대교", "GADEOK BRIDGE", "섬으로 가는 다리"), "chance", L("geoga", "거가대교", "GEOGA BRIDGE", "바다를 건너는 큰 다리"), L("customs", "세관", "CUSTOMS", "세금과 환급"),
-        L("yeondaebong", "연대봉", "YEONDAEBONG", "가덕도에서 가장 높은 봉우리"), L("jinhae-newport", "진해신항", "JINHAE NEWPORT", "새로 짓는 항만"), L("west-terminal", "서컨테이너부두", "WEST TERMINAL", "줄지어 선 컨테이너", { short: "서컨부두" }), L("busan-newport", "부산항 신항", "BUSAN NEWPORT", "거대한 크레인과 배", { short: "신항" })] },
+    // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「하나로마트 넣어줘」 「학원들도 … 넣자」 「태권도 학원」)
+    //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 용원어시장 · 헬스 404. 올림픽 · 공항 · 리조트 · 마카오가 없음
+    //   free 출발 칸에 멈추면 공짜로 한 단계 · twin 편의점은 땅을 사면 첫 건물이 덤(1+1) · skip 덱에서 빼는 찬스카드
+    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, twin: ["emart24", "seven-eleven", "cu", "gs25"], words: { "세계여행": "버스 여행", "도시": "가게" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
+      { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "chance",
+        L("yuju", "uyuni", "유주비각", "YUJU PAVILION", "허황후의 배 이야기"), L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "chance"] },
+      { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-bus", "airport", "마을버스", "TOWN BUS", "다음 모서리까지 슝", { type: "bus", short: "버스" }),
+        L("mangsando", "grand-canyon", "망산도", "MANGSANDO", "허황후가 닿은 바위섬"), L("ire", "athens", "이레 순쌀떡볶이", "TTEOKBOKKI", "학교 끝나고 떡볶이", { short: "떡볶이" }), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "chance"] },
+      { name: "학원 거리", tiles: [L("fish-market", "casino", "용원어시장", "FISH MARKET", "새벽 경매가 열리는 곳", { type: "market", short: "어시장" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("piano", "berlin", "피아노학원", "PIANO", "도레미파솔", { short: "피아노" }), "chance",
+        L("yongjae-park", "jungfrau", "용재공원", "YONGJAE PARK", "농구장이 있는 공원"), L("gongcha", "rome", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "barcelona", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
+      { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("mcdonalds", "paris", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "london", "KFC", "KFC", "바삭한 치킨"), "chance", L("customs", "tax", "세관", "CUSTOMS", "세금과 환급"),
+        L("culture-park", "lofoten", "용원문화공원", "CULTURE PARK", "놀이터와 산책길", { short: "문화공원" }), L("kidspang", "lucerne", "키즈팡팡", "KIDS CAFE", "볼풀과 미끄럼틀"), L("bowling", "santorini", "그랜드볼링장", "BOWLING", "스트라이크!", { short: "볼링장" }), L("daiso", "new-york", "다이소", "DAISO", "없는 게 없는 가게")] },
     ] },
   };
-  // 새 장소를 places.js 에 등록: 종류 · 색은 같은 번호의 세계 여행 칸을 따름
-  Object.values(LIST).forEach((m) => m.sides.forEach((s, a) => { s.tiles = s.tiles.map((t, k) => {
-    if (typeof t === "string") return t; const as = same[a][k], w = P.PLACES[as], { id, ...o } = t; P.PLACES[id] = Object.assign({ type: w.type }, w.group ? { group: w.group } : {}, o, { as }); return id;
-  }); }));
+  // 새 장소를 places.js 에 등록
+  const local = {}; // 맵 → { 세계 여행 칸 id: 그 맵에서 짝인 칸 id }
+  Object.entries(LIST).forEach(([m, x]) => { local[m] = {}; x.sides.forEach((s) => { s.tiles = s.tiles.map((t) => {
+    if (typeof t === "string") return t; const w = P.PLACES[t.as], { id, ...o } = t; P.PLACES[id] = Object.assign({ type: w.type }, w.group ? { group: w.group } : {}, o); local[m][t.as] = id; return id;
+  }); }); });
   const heard = []; let now = "world";
   const pick = (id) => (Object.prototype.hasOwnProperty.call(LIST, id) ? id : "world");
   function use(id) {
     id = pick(id); if (id === now) return false; now = id;
-    LIST[id].sides.forEach((s, a) => { B.SIDES[a].name = s.name; B.SIDES[a].tiles.splice(0, 10, ...s.tiles); s.tiles.forEach((t, k) => { B.TILES[a * 10 + k].id = t; }); });
-    Object.keys(B.at).forEach((k) => delete B.at[k]); same.flat().concat(LIST[id].sides.flatMap((s) => s.tiles)).forEach((t, i) => { if (!(t in B.at)) B.at[t] = i % 40; }); // 세계 여행 이름으로도 같은 번호를 찾음(찬스카드의 국세청 · 공항)
+    LIST[id].sides.forEach((s, a) => { B.SIDES[a].name = s.name; B.SIDES[a].tiles.splice(0, B.SIDES[a].tiles.length, ...s.tiles); }); B.lay();
+    Object.entries(local[id]).forEach(([w, t]) => { if (!(w in B.at)) B.at[w] = B.at[t]; }); // 세계 여행 이름으로도 짝인 칸을 찾음(찬스카드의 국세청 · 공항)
     heard.forEach((f) => f(id)); return true;
   }
+  const here = (id) => local[now][id] || id; // 세계 여행 칸 id → 지금 맵에서 짝인 칸 id(그림 · 이름을 보일 때)
   const on = (f) => { heard.push(f); f(now); }; // 칸 자료를 따로 베껴 둔 파일(engine · scene)이 같이 바꿈
   // 숫자를 찾을 이름(땅값 · 통행료 · 작은 그림 순서)
   const key = (id) => { const p = P.PLACES[id]; return (p && p.as) || id; };
   // 물때: 라운드 r 에 { high 밀물인지, left 다음 물때까지 라운드, groups 통행료가 오르는 색 }. 라운드로만 정해지므로 저장하지 않음
   function tide(id, r) { const D = E.tide, m = LIST[pick(id)]; if (!m.tide || !D) return null; const n = Math.floor((r - 1) / D.every), high = n % 2 === 0; return { high, left: D.every - ((r - 1) % D.every), groups: high ? D.sea : D.land }; }
-  // 카드 글처럼 세계 여행 이름이 적힌 글을 지금 맵의 이름으로
-  const say = (t) => (now === "world" ? t : String(t).replace(/국세청/g, P.PLACES[B.TILES[same.flat().indexOf("tax")].id].name));
-  const X = { LIST, ids: Object.keys(LIST), use, on, pick, key, tide, say, get now() { return now; }, info: (id) => LIST[pick(id)] };
+  // 카드 글처럼 세계 여행의 특별한 칸 이름이 적힌 글을 지금 맵의 이름으로
+  const WORDS = { "국세청": "tax", "가덕도 신공항": "airport", "공항": "airport", "리조트": "resort", "올림픽": "olympics", START: "start" };
+  const ro = (n) => { const c = (n.charCodeAt(n.length - 1) - 0xac00) % 28; return c > 0 && c !== 8 ? "으로" : "로"; }; // 세관으로 · 마을버스로
+  const say = (t) => (now === "world" ? t : String(t).replace(/(국세청|가덕도 신공항|공항|리조트|올림픽|START|세계여행|도시)(으로|로)?/g, (_, w, r) => { const n = (LIST[now].words || {})[w] || (WORDS[w] ? P.PLACES[here(WORDS[w])].name : w); return n + (r ? ro(n) : ""); }));
+  const corner = (i) => { do i = (i + 1) % B.SIZE; while (!B.TILES[i].corner); return i; }; // i 다음 모서리
+  const X = { LIST, corner, ids: Object.keys(LIST), use, on, pick, key, here, tide, say, get now() { return now; }, info: (id) => LIST[pick(id)] };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).maps = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

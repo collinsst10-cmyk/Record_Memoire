@@ -10,10 +10,12 @@
   const node = typeof module === "object" && module.exports;
   const need = (n) => (node ? require("./" + n + ".js") : root.CM[n]);
   const G = need("engine"), E = need("economy"), D = need("dice"), W = need("com"), P = need("places"), B = need("board");
-  const N = G.N, TOP = 4, BUY = G.TILES.filter((t) => P.buyable(t.id));
+  const TOP = 4; let N, BUY, COLORS, NATURE, LINES; // 맵마다 칸 수가 달라 맵이 바뀌면 새로
   const type = (i) => G.TILES[i].type, isCity = (i) => type(i) === "city";
-  const COLORS = [...new Set(G.TILES.filter((t) => t.type === "city").map((t) => t.group))].map((g) => G.groupTiles(g).map((t) => t.i));
-  const NATURE = BUY.filter((t) => t.type === "nature").map((t) => t.i), LINES = [0, 1, 2, 3].map((k) => BUY.filter((t) => t.side === k).map((t) => t.i));
+  need("maps").on(() => {
+    N = G.N; BUY = G.TILES.filter((t) => P.buyable(t.id)); COLORS = [...new Set(G.TILES.filter((t) => t.type === "city").map((t) => t.group))].map((g) => G.groupTiles(g).map((t) => t.i));
+    NATURE = BUY.filter((t) => t.type === "nature").map((t) => t.i); LINES = [0, 1, 2, 3].map((k) => BUY.filter((t) => t.side === k).map((t) => t.i));
+  });
 
   // 소유 · 단계만 바꾼 가상 판
   const withOwn = (s, i, o, lv) => Object.assign({}, s, { own: Object.assign({}, s.own, { [i]: { o, lv } }) });
@@ -135,7 +137,8 @@
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0])[0];
     if (s.phase === "roll") { // 주사위 목표: 사람처럼 게이지를 한 칸 놓칠 때가 있음
       let aim = L.smart ? top([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], (n) => A.rollValue(n, s.dbl))[1] : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [A.go(n), n]).sort((a, b) => b[0] - a[0])[Math.floor(rnd() * 3)][1];
-      if (rnd() < L.slip) aim += rnd() < .5 ? -1 : 1; return { k: "roll", aim: Math.max(2, Math.min(12, aim)) };
+      aim += Math.round(W.hand * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())); // 손이 어긋난 만큼. 막대는 끝에서 되돌아옴
+      if (aim > 12) aim = 25 - aim; if (aim < 2) aim = 3 - aim; return { k: "roll", aim: Math.max(2, Math.min(12, aim)) };
     }
     if (q.k === "buy" || q.k === "build") {
       const from = q.k === "buy" ? -1 : s.own[q.t].lv, b = A.bestLevel(q.t, q.lv.map((x) => Object.assign({}, x)), from), of = G.aidOffer(s), lv = of.length ? A.wish(of, b[0], from, q.t) : null; if (lv != null) return { k: "helpAid", lv };
@@ -146,6 +149,8 @@
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
+    if (q.k === "gym") return { k: "gym", taps: 12 + Math.floor(rnd() * 26) }; // 사람 아이가 누르는 만큼(12~37번)
+    if (q.k === "lift") return { k: "lift" };
     if (q.k === "auction") { // 값어치가 드는 돈의 부담보다 크면 부름. 훨씬 크면 크게 올려 부르기도 함
       const v = (c) => A.gain(withOwn(s, q.t, seat, 0), q.t, null) - A.pain(c), a = q.opts; if (wob(v(a[0])) <= 0) return { k: "auction", bid: 0 };
       return { k: "auction", bid: a[1] && v(a[1]) > a[1] * .3 && rnd() < .35 ? a[1] : a[0] };

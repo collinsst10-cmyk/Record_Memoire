@@ -95,7 +95,7 @@
     }
 
     /* ---------- 덱 ---------- */
-    const open = () => ({ draw: C.list(), used: [] });
+    const open = (skip) => ({ draw: C.list().filter((id) => !(skip || []).includes(id)), used: [] }); // skip: 그 맵에 없는 칸의 카드(maps.js)
     // 초반에는 E.early.ban 카드를 빼고 뽑음 — 뺀 카드는 더미에 그대로 남음
     function take(s, rnd) {
       const d = s.deck, ban = E.early && h.early(s) ? E.early.ban : [], ok = (id) => !ban.includes(id);

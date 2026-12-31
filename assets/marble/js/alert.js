@@ -9,9 +9,10 @@
  */
 (function (root) {
   const CM = root.CM, P = CM.places, B = CM.board, D = document, BUY = ["city", "nature", "premium"]; 
-  const tiles = B.TILES.map((t) => Object.assign({ type: P.get(t.id).type, group: P.get(t.id).group }, t)).filter((t) => BUY.includes(t.type));
-  const byGroup = {}; tiles.filter((t) => t.type === "city").forEach((t) => (byGroup[t.group] = byGroup[t.group] || []).push(t));
-  const nature = tiles.filter((t) => t.type === "nature"), lines = [0, 1, 2, 3].map((s) => tiles.filter((t) => t.side === s));
+  let byGroup, nature, lines; CM.maps.on(() => {
+    const tiles = B.TILES.map((t) => Object.assign({ type: P.get(t.id).type, group: P.get(t.id).group }, t)).filter((t) => BUY.includes(t.type));
+    byGroup = {}; tiles.filter((t) => t.type === "city").forEach((t) => (byGroup[t.group] = byGroup[t.group] || []).push(t)); nature = tiles.filter((t) => t.type === "nature"); lines = [0, 1, 2, 3].map((s) => tiles.filter((t) => t.side === s));
+  });
   function scan(s) { // → [{ side, kind, text, need: [칸], set: [모은 칸] }]
     const side = (i) => (s.own[i] && s.players[s.own[i].o].alive ? s.players[s.own[i].o].team : null), sides = [...new Set(s.players.filter((p) => p.alive).map((p) => p.team))], out = [];
     const need = CM.economy.win.colorGroups;

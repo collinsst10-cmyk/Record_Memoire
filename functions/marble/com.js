@@ -6,10 +6,13 @@
 (function (root) {
   const X = {
     LEVELS: {
-      // laps 내다보는 바퀴 수 · noise 점수 흔들림 · risk 파산 위험 · win 내 독점 · deny 상대 독점 방해 · slip 게이지를 놓치는 비율(한 칸 옆) — 사람처럼 늘 정확하지는 않음
-      normal: { name: "NORMAL", laps: 2.2, noise: .16, reserve: .9, win: .55, deny: .3, acquire: .75, slip: .5, smart: false, mate: .5, ask: 150 },
-      smart: { name: "SMART", laps: 3.4, noise: 0, risk: 1.1, win: 1, deny: .9, acquire: 1, slip: .3, smart: true, mate: .85, ask: 60 },
+      // laps 내다보는 바퀴 수 · noise 점수 흔들림 · risk 파산 위험 · win 내 독점 · deny 상대 독점 방해
+      normal: { name: "NORMAL", laps: 2.2, noise: .16, reserve: .9, win: .55, deny: .3, acquire: .75, smart: false, mate: .5, ask: 150 },
+      smart: { name: "SMART", laps: 3.4, noise: 0, risk: 1.1, win: 1, deny: .9, acquire: 1, smart: true, mate: .85, ask: 60 },
     },
+    // 주사위 막대를 멈추는 솜씨. 난이도와 상관없이 사람과 비슷하게(사용자 2026-12-31 「주사위 바는 사람하고 비슷한 조건이여야할것 같다」)
+    //   막대는 한 칸을 약 45ms 에 지나가고, 손이 어긋나는 시간의 표준편차를 60ms 로 봄 → 칸으로 1.3. 딱 맞는 때 약 30%, 한 칸 옆 약 45%, 두 칸 넘게 약 25%
+    hand: 1.3,
     STYLES: {
       builder: { name: "개발형", en: "DEVELOPER", build: 1.3, sight: 1, mono: 1, risk: .85, spend: 1 },
       investor: { name: "투자형", en: "INVESTOR", build: 1.05, sight: 1, mono: 1, risk: 1.35, spend: 1.1, late: 1.25 }, // spend: 3바퀴차까지 돈을 아낌 · late: 4바퀴차부터 투자
@@ -26,7 +29,7 @@
     hurt: 800,             // SMART 가 공격할 때 상대의 독점 가까움을 통행료에 견주는 단위
     lapTurns: 5.5,         // 한 바퀴에 걸리는 라운드 수의 어림
     asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
-    square: { chance: 60, resort: -70, airport: 130, start: 0, market: 40 }, // 특수 칸에 서는 값의 어림(만원)
+    square: { library: 90, gym: 90, bus: 40, chance: 60, resort: -70, airport: 130, start: 0, market: 40 }, // 특수 칸에 서는 값의 어림(만원)
     macau: { rich: 4, join: .7, on: [.5, .3], all: .35, behind: .5 }, // all · behind: 후반전에 총자산이 1등의 behind 배도 안 되면 이 확률로 올인(역전을 노림) · 마카오: 판돈의 몇 배가 있어야 거나(걸 수 있는 판돈 가운데 고르게) · 참가 확률 · 한 번 · 두 번 맞힌 뒤 이어 갈 확률
     again: 90,             // 더블로 한 번 더 굴리는 값의 어림
   };

@@ -8,11 +8,11 @@
   const SIDE = 12.8, DEEP = 1.9, H = SIDE / 2, K = Math.SQRT1_2, SY = Math.sin(35 * Math.PI / 180), SZ = Math.cos(35 * Math.PI / 180);
   const DIR = [[-1, 0], [0, 1], [1, 0], [0, -1]], OUT = [[0, -1], [-1, 0], [0, 1], [1, 0]], AWAY = [[0, 1], [-1, 0], [0, 1], [-1, 0]];
   // 칸마다: 가운데 c, 진행 방향 d, 바깥 o, 화면 안쪽(먼 쪽) a, 너비 w
-  const T = B.TILES.map((t) => {
-    const d = DIR[t.side], o = OUT[t.side], along = t.corner ? H - DEEP / 2 : H - DEEP - (t.k - .5), deep = H - DEEP / 2;
-    return { i: t.i, id: t.id, corner: t.corner, side: t.side, d, o, a: AWAY[t.side], w: t.corner ? DEEP : 1, c: [o[0] * deep - d[0] * along, o[1] * deep - d[1] * along] };
-  });
-  CM.maps.on(() => T.forEach((t) => { t.id = B.TILES[t.i].id; })); // 맵이 바뀌면 칸의 이름만
+  // 판의 크기는 어느 맵이나 같고, 칸 수가 적은 맵은 칸이 그만큼 넓어짐(40칸 = 너비 1, 36칸 = 1.125). 맵이 바뀌면 배열은 두고 속만 새로
+  const T = []; CM.maps.on(() => T.splice(0, T.length, ...B.TILES.map((t) => {
+    const w = (SIDE - DEEP * 2) / (t.n - 1), d = DIR[t.side], o = OUT[t.side], along = t.corner ? H - DEEP / 2 : H - DEEP - (t.k - .5) * w, deep = H - DEEP / 2;
+    return { i: t.i, id: t.id, corner: t.corner, side: t.side, d, o, a: AWAY[t.side], w: t.corner ? DEEP : w, c: [o[0] * deep - d[0] * along, o[1] * deep - d[1] * along] };
+  })));
   const BAND = .58, WIDE = .83; // 이름 띠의 깊이 · 배수가 걸린 칸의 띠
   const at = (t, al, aw) => [t.c[0] + t.d[0] * al + t.a[0] * aw, t.c[1] + t.d[1] * al + t.a[1] * aw];
   const place = (i) => P.PLACES[B.TILES[i].id];
@@ -30,7 +30,7 @@
 
     /* ---------- 그림 준비 ---------- */
     async function prepare(step) {
-      const list = { center: "board/center-deep.webp?v=1" }; T.forEach((t) => { list["m:" + t.id] = A.mini(t.id).src; }); ["start", "resort", "olympics", "airport"].forEach((id) => { list["m:" + id] = `board/corner-${id}.webp?v=17`; }); // 모서리 이름은 그림 속 간판(scripts/marble/cornerlow.py)
+      const list = { center: "board/center-deep.webp?v=1" }; T.forEach((t) => { list["m:" + t.id] = A.tile(t.id); }); // 모서리 이름은 그림 속 간판(scripts/marble/cornerlow.py)
       Object.keys(CM.characters.CHARS).forEach((c) => { list["c:" + c] = A.pawn(c); }); (A.PAWN_BACK || []).forEach((c) => { list["cb:" + c] = A.pawnBack(c); }); // 뒷모습 그림이 있는 캐릭터만(없으면 앞모습)
       Object.assign(list, { board: A.board.src, base: A.base.src, plane: A.plane, "plane-back": A.planeBack, dice: A.dice.src, spin: A.spin.src, aurora: A.aurora, frames: A.frames, chance: A.chanceTile, rim: A.tileRim, wallHot: "board/wall-hot.webp?v=3", wallOly: "board/wall-oly.webp?v=3", chanceCard: "board/chance-card.webp?v=1", "f:casino": A.macauTile, "f:tax": A.taxTile, cashStack: A.cashStack, stack: A.deck.stack, tray: A.deck.tray, clock: A.clock });
       if (FX) FX.ready(); const ks = Object.keys(list); let n = 0;
@@ -43,11 +43,11 @@
        PLOT: 원본 그림(640)에서 받침 윗면의 뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half, 칸 안의 땅 크기 w x d(칸 단위), size = 만든 그림 한 변 */
     const PLOT = (() => { const inset = .1, w = 1 - .07 - inset * 2, half = 217, size = 720, d = DEEP - .035 * 2 - BAND - inset * 2; return { inset, w, d, half, size, top: 340, bot: 557, dx: 40, fy: SY * half / 108.5, span: size * w * K / half, art: 640 * w * K / half }; })();
     PLOT.anchor = [(320 + PLOT.dx) / PLOT.size, (PLOT.top + PLOT.bot) / 2 * PLOT.fy / PLOT.size];
-    const CW = DEEP - .035 * 2 - .062 * 2, CK = CW / PLOT.w; // 모서리 칸의 땅 한 변 · 도시 칸에 견준 배율
+    const CW = DEEP - .035 * 2 - .062 * 2, PW = (t) => (t.corner ? CW : t.w - .07 - PLOT.inset * 2), CK = (t) => PW(t) / PLOT.w; // 모서리 칸의 땅 한 변 · 그 칸의 땅 너비 · 너비 1인 도시 칸에 견준 배율
     const lot = (t) => t.corner || P.buyable(t.id) || P.get(t.id).type === "market", lotKey = (t) => (lot(t) ? "t:" : "m:") + t.id;
     // im = 받침이 있는 정사각 그림, src = 그 그림에서 땅으로 쓸 윗면(뒤 꼭짓점 top · 앞 꼭짓점 bot · 반너비 half).
     function plot(t, im = img["m:" + t.id], from = PLOT) {
-      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PLOT.w) / PLOT.w, m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
+      if (!im) return null; const { half: hx, size, dx, fy, bot } = PLOT, hy = hx * SY, bx = 320 + dx, by = bot * fy, f = t.a[1] ? -1 : 1, ext = t.corner ? 0 : (PLOT.d - PW(t)) / PW(t), m = hx / from.half, c = document.createElement("canvas"); c.width = c.height = size; const q = c.getContext("2d"); q.imageSmoothingQuality = "high";
       const put = () => q.drawImage(im, bx - 320 * m, by - from.bot * fy * m, 640 * m, 640 * fy * m), poly = (a) => { q.beginPath(); a.forEach((p, i) => (i ? q.lineTo(...p) : q.moveTo(...p))); q.closePath(); };
       // 남는 땅: 앞 가장자리를 거울처럼 접어 바깥으로 STRETCH 배 늘임. e = 이름 띠 쪽(f = -1 왼쪽 아래, 1 오른쪽 아래)
       const ex = f * hx, ey = hy, STRETCH = 2.5, sx = bx + f * hx, sy = by - hy; q.save(); poly([[bx, by], [sx, sy], [sx + ex * ext, sy + ey * ext], [bx + ex * ext, by + ey * ext]]); q.clip();
@@ -60,7 +60,7 @@
       w.setTransform(f * hx, hy, -f * hx, hy, bx, ty); w.beginPath(); w.roundRect(0, 0, 1 + ext, 1, t.corner ? .06 : .09); w.fill(); q.globalCompositeOperation = "destination-in"; q.drawImage(o, 0, 0); return c;
     }
     // 다른 맵의 그림: 그 맵을 고르거나 그 맵의 경기에 들어올 때 받음(이미 있으면 그대로)
-    function warm(id) { CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || P.get(id).type === "chance") return; wait[k] = 1; const im = await load(A.mini(id).src); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
+    function warm(id) { CM.maps.info(id).sides.flatMap((s) => s.tiles).forEach(async (id, i) => { const k = "m:" + id; if (img[k] || img["t:" + id] || wait[k] || P.get(id).type === "chance") return; wait[k] = 1; const im = await load(A.tile(id)); delete wait[k]; if (!im) return; if (lot({ ...T[i], id })) img["t:" + id] = plot(T[i], im); else img[k] = im; dirty = true; ask(); }); }
     const wait = {};
     function bld(id, lv, seat) { const src = A.piece(lv, seat), k = "b:" + src; if (!(k in img) && !wait[k]) { wait[k] = 1; load(src).then((im) => { img[k] = im; dirty = true; ask(); }); } return k; }
     // 말 그림: 옷이 자리 색인 앞 · 뒷모습(assets.js dyed). 말 둘레에 색 테두리는 두르지 않음(사용자 2026-12-28 「촌스럽게 테두리를 입히지는 마」). 받는 동안만 원래 옷
@@ -94,8 +94,8 @@
     function pill(q, x, y, w, h, r) { q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, r == null ? h / 2 : r); }
 
     /* ---------- 바닥 ---------- */
-    const miniSpan = (t) => (lot(t) ? PLOT.span * (t.corner ? CK : 1) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
-    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PLOT.w / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
+    const miniSpan = (t) => (lot(t) ? PLOT.span * CK(t) : A.mini(t.id).scale * 1.7), miniAnchor = (t) => (lot(t) ? PLOT.anchor : A.mini(t.id).anchor);
+    const miniAt = (t) => { if (t.corner) return at(t, 0, 0); if (!lot(t)) return at(t, 0, .36); const long = DEEP / 2 - .035 - PLOT.inset - PW(t) / 2; return at(t, 0, long); }; // 땅의 뒤 꼭짓점이 칸의 뒤 꼭짓점에 맞음
     // 미니어처가 서는 때(사용자 결정 2026-12-26): 도시는 랜드마크(4단계)를 지었을 때, 관광지는 산 뒤에만. 살 수 없는 칸은 늘 보임
     // 부동산이 아닌 칸(사용자 결정 2026-12-26): 찬스는 미니어처 없음, 국세청 · 마카오는 차례인 말이 그 칸에 있는 동안만 솟아오름. 모서리(출발 · 리조트 · 올림픽 · 공항)는 늘 보임
     const POPUP = { tax: 1, casino: 1 }, FLAT = { chance: ["?", "#ffc93c", "#f09a12"], tax: ["₩", "#8a97a8", "#5b687a"], casino: ["★", "#e0563f", "#a92c37"] }, MARKET = "#1d5f8f", rise = {};
@@ -125,14 +125,14 @@
        도시 = 묶음 색을 옅게 + 진한 이름 띠, 관광지 = 칸 전체가 묶음 색 한 가지(자연 민트 · 테마 보라)와 이름만, 찬스 · 마카오 · 국세청 = 그림(scripts/marble/tileset.py). 관광지 바닥에 풍경 그림 · 무늬를 다시 넣지 말 것 */
     const FW = (t) => (t.w - .07) * 100, FH = (DEEP - .07) * 100, FR0 = 6, DARK = { casino: "#5c0f1b", tax: "#36434f", market: "#123f63" };
     const lay = (q, t, dy, draw) => { q.save(); q.translate(0, dy); plane(q, t, 0, 0, draw); q.restore(); }, slab = (q, t, r = FR0) => { q.beginPath(); q.roundRect(-FW(t) / 2, -FH / 2, FW(t), FH, r); };
-    function band(q, col) { const w = 93, b = BAND * 100; q.fillStyle = col; q.fillRect(-w / 2, FH / 2 - b, w, b); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, FH / 2 - b, w, 1.1); }
+    function band(q, t, col) { const w = FW(t), b = BAND * 100; q.fillStyle = col; q.fillRect(-w / 2, FH / 2 - b, w, b); q.fillStyle = "rgba(255,255,255,.28)"; q.fillRect(-w / 2, FH / 2 - b, w, 1.1); }
     function tile(q, t, p) {
       const type = P.get(t.id).type, grp = p.group && P.GROUPS[p.group], own = SIGHT[p.type] ? P.GROUPS[p.type].color : null, art = type === "chance" ? img.chance : img["f:" + type], th = U * .075;
       [["#8f8468", 1], ["#d9ceb3", .8], ["#efe7d3", .5]].forEach(([c, k]) => lay(q, t, th * k, (q) => { slab(q, t); q.fillStyle = c; q.fill(); }));
       plane(q, t, 0, 0, (q) => {
         const w = FW(t); slab(q, t); q.save(); q.clip();
         if (art) q.drawImage(art, -w / 2, -FH / 2, w, FH); else { q.fillStyle = own || (grp ? mix(grp.color, "#ffffff", .7) : type === "market" ? MARKET : (FLAT[type] || ["", "", "#24406b"])[2]); q.fillRect(-w / 2, -FH / 2, w, FH); }
-        if (type !== "chance") { if (!own) band(q, DARK[type] || (grp ? grp.color : "#24406b")); }
+        if (type !== "chance") { if (!own) band(q, t, DARK[type] || (grp ? grp.color : "#24406b")); }
         q.restore(); if (img.rim) q.drawImage(img.rim, -w / 2, -FH / 2, w, FH);
       });
       { const c = pt(...at(t, 0, 0)), r = U * 1.05, g = q.createLinearGradient(c[0] - r * .7, c[1] - r, c[0] + r * .7, c[1] + r); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(8,20,50,.12)"); quad(q, t, -t.w / 2 + .05, t.w / 2 - .05, -DEEP / 2 + .05, DEEP / 2 - .05); q.fillStyle = g; q.fill(); }
@@ -141,7 +141,7 @@
     /* 판 바탕은 세 겹으로 나눠 바뀐 것만 다시 그림(사용자 「버벅거리는거 개선」 2026-12-29: 차례가 넘어갈 때마다 40칸을 모두 다시 그려 멈칫했음)
        ground = 아무도 사지 않은 판(크기 · 확대 · 그림이 바뀔 때만), base = 그 위에 산 칸의 건물 자리와 건물 그림자, tags = 이름표. key 가 같으면 그대로 씀 — 바탕 모양에 새로 영향을 주는 값이 생기면 key 에도 넣을 것 */
     let multKey = ""; const keys = {}, sheet = (c, n, key, draw) => { if (c && keys[n] === key) return c; keys[n] = key; if (!c) c = document.createElement("canvas"); if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); q.imageSmoothingQuality = "high"; draw(q); return c; };
-    CM.maps.on((id) => { Object.keys(keys).forEach((k) => delete keys[k]); dirty = true; if (ground) warm(id); });
+    CM.maps.on((id) => { Object.keys(keys).forEach((k) => delete keys[k]); Object.keys(small).forEach((k) => { if (/^[hf]\d/.test(k)) delete small[k]; }); dirty = true; if (ground) warm(id); }); // 칸 모양대로 구워 둔 빛 · 테두리도 새로
     function drawBase() {
       const size = [cv.width, cv.height, dpr, U, cx, cy].join(), own = (view && view.own) || {}, casts = T.filter((t) => shown(t) && !t.corner && !POPUP[P.get(t.id).type]), land = size + ["board", "rim", "chance", "f:casino", "f:tax"].map((k) => (img[k] ? 1 : 0)).join("");
       ground = sheet(ground, "ground", land, drawGround);
@@ -228,7 +228,7 @@
         const s = NAME[t.id] || (p.as && p.short) || p.name;
         if (t.corner) return; // 이름은 그림 안 간판
         else { const k = multOf(t); if (k) plane(q, t, 0, -e + .25, (q) => { times(q, k, tone(p)); });
-          plane(q, t, 0, k ? -e + WIDE - .19 : -e + BAND / 2, (q) => title(q, s, tone(p))); }
+          plane(q, t, 0, k ? -e + WIDE - .19 : -e + BAND / 2, (q) => title(q, s, tone(p), t.w * 100 - 18)); }
       }
     }
     let hotHeld = null; const lit = {}; // hotHeld: 발표 동안 불이 붙어 있는 칸(끝나면 null → 판의 상태를 그대로), lit: 불이 붙은 때
@@ -364,7 +364,7 @@
       dark = card ? card.dark(t.i, now) : 0; if (dark) card.ground(q, t.i, "#07122b", dark * .75); drawFlat(q, t, now); dark = 0; mark(true);
     }
     function drawFlat(q, t, now) {
-      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * (t.corner ? CK : 1) : span) * U;
+      const m = A.mini(t.id), o = view && view.own[t.i], lv = o ? o.lv : 0, [x, y] = miniAt(t), span = miniSpan(t), [px, py] = pt(x, y), s = (lot(t) ? PLOT.art * CK(t) : span) * U;
       if (FLAT[P.get(t.id).type]) { // 도착하면 솟아오르고, 차례가 끝나면 사라짐
         if (!shown(t)) { delete rise[t.i]; return; } if (!rise[t.i]) rise[t.i] = now; const u = Math.min(1, (now - rise[t.i]) / 480), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.sin(u * Math.PI) * .18 : 0;
         q.save(); q.globalAlpha = Math.min(1, u * 2.2); stand(q, "m:" + t.id, x, y, span, { anchor: m.anchor, sx: .6 + .4 * e - b * .3, sy: .25 + .75 * e + b }); q.restore(); if (u < 1) ask(); return;
@@ -382,7 +382,7 @@
       if (FXF[m.fx]) FXF[m.fx](q, px, py, s, amb); spark(CM.sights.front[t.id]);
     }
     // 컬러 독점: 같은 색 도시를 판 바깥쪽에서 한 줄로 이음(가운데로 빛이 지나감)
-    const GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); });
+    let GROUP; CM.maps.on(() => { GROUP = {}; T.forEach((t) => { const p = place(t.i); if (p.type === "city") (GROUP[p.group] = GROUP[p.group] || []).push(t); }); });
     function links(q, now) {
       if (!view || !view.own) return; for (const g in GROUP) {
         const a = GROUP[g]; if (!G.monopoly(view, a[0].i)) continue; const off = (t) => pt(t.c[0] + t.o[0] * (DEEP / 2 + .1), t.c[1] + t.o[1] * (DEEP / 2 + .1)), A0 = off(a[0]), A1 = off(a[a.length - 1]), col = P.GROUPS[g].color; q.save(); q.lineCap = "round";
@@ -563,7 +563,7 @@
     const START = 0, passes = (from, to) => from != null && to > START && to < from, path = (from, to, k) => (passes(from, to) ? over(T[from].c, T[START].c, T[to].c) : route(T[from].c, T[to].c, k)); // 한 바퀴를 넘겨 START 를 지나는 비행인지
     // 실제로 날아가는 길: 판 둘레의 칸을 하나씩 지나감(사용자 「말이 칸들 지나가는 장면이 연출되어야」 2026-12-26). 판을 가로질러 건너뛰게 되돌리지 말 것. 모서리는 앞뒤 자리의 평균으로 둥글게 돎
     function lapWay(from, steps) {
-      const L = []; for (let n = 0; n <= steps; n++) L.push(via((from + n) % 40)); const raw = (d) => { const c = Math.max(0, Math.min(steps, d)), i = Math.min(steps - 1, Math.floor(c)), f = c - i; return [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; };
+      const L = []; for (let n = 0; n <= steps; n++) L.push(via((from + n) % T.length)); const raw = (d) => { const c = Math.max(0, Math.min(steps, d)), i = Math.min(steps - 1, Math.floor(c)), f = c - i; return [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; };
       const pos = (d) => { const w = Math.min(.8, d, steps - d); let x = 0, y = 0; for (let k = -3; k <= 3; k++) { const p = raw(d + w * k / 3); x += p[0] / 7; y += p[1] / 7; } return [x, y]; }, up = (d) => ease(Math.max(0, Math.min(1, Math.min(d, steps - d) / Math.min(1.6, steps / 2))));
       const f = (u) => { const d = u * steps, [x, y] = pos(d), h = up(d); return { x, y, z: .6 * h, f: .25 * h }; };
       f.back = Math.min(.26, 3 / steps); f.aim = (u) => { const d = Math.max(.5, Math.min(steps - .5, u * steps)); return [pos(d - .5), pos(d + .5)]; }; return f;
@@ -666,7 +666,7 @@
     /* 걷기: 여러 칸을 끊지 않고 한 번에 이어 감(사용자 「말 움직임 더 자연스럽게」 2026-12-26). 칸마다 멈췄다 다시 뛰게 만들지 말 것
        길 = 칸 가운데를 잇는 곧은 줄(LANE) — 건물 · 다른 말이 있는 칸을 지날 때 옆으로 비틀거리지 않음. 발이 닿을 때 느려지고 떠 있을 때 빨라지되 0 이 되지는 않음 */
     const LANE = .1, lane = (i) => at(T[i], 0, LANE);
-    function via(i) { const t = T[i]; if (!t.corner) return lane(i); const a = (i + 39) % 40, p = lane(a), n = lane((i + 1) % 40); return Math.abs(T[a].c[0] - t.c[0]) < .01 ? [p[0], n[1]] : [n[0], p[1]]; } // 모서리는 두 줄이 만나는 점
+    function via(i) { const t = T[i]; if (!t.corner) return lane(i); const a = (i - 1 + T.length) % T.length, p = lane(a), n = lane((i + 1) % T.length); return Math.abs(T[a].c[0] - t.c[0]) < .01 ? [p[0], n[1]] : [n[0], p[1]]; } // 모서리는 두 줄이 만나는 점
     // 걷는 방향이 바뀌면 그림을 툭 바꾸지 않고 몸을 돌림. 그림이 가장 좁을 때 앞 · 뒷모습을 바꿈
     function veer(v, dx, dy, ms) {
       const o = { back: v.back, flip: v.flip }; face(o, dx, dy); if (o.back === v.back && o.flip === v.flip) return; const id = v.veer = {};
@@ -675,11 +675,11 @@
     // o = { ms(n) 그 칸에 걸리는 시간, high(n) 뛰는 높이, ready 출발 전 웅크림, dust(n) 먼지 크기, foot(칸, x, y, 끝) }
     async function walk(k, from, steps, onStep, o) {
       const v = tokens[k]; v.moving = true; v.at = null; settle(); if (!v.tw) v.tw = 1;
-      const P0 = [[v.x, v.y]], end = [0]; for (let n = 1; n <= steps; n++) P0.push(n < steps ? via((from + n) % 40) : rest(k, (from + n) % 40));
+      const P0 = [[v.x, v.y]], end = [0]; for (let n = 1; n <= steps; n++) P0.push(n < steps ? via((from + n) % T.length) : rest(k, (from + n) % T.length));
       const dir = (n) => [P0[n][0] - P0[n - 1][0], P0[n][1] - P0[n - 1][1]]; for (let n = 1; n <= steps; n++) end.push(end[n - 1] + o.ms(n) * Math.max(1, Math.min(1.4, Math.hypot(...dir(n))))); // 넓은 모서리 칸은 멀리 가는 만큼 시간도 늘림
       veer(v, ...dir(1), o.ready + 60); await tween(o.ready, (u) => { v.sq = Math.sin(u * Math.PI / 2) * .8; });
-      let n = 0; const all = end[steps], go = (m) => { n = m; if (m > 1) veer(v, ...dir(m), 160); if (m === steps) { v.at = (from + m) % 40; settle(); } };
-      const land = (m) => { const i = (from + m) % 40, last = m === steps; [v.x, v.y] = P0[m]; v.z = 0; if (!rushing) { const [sx, sy] = pt(v.x, v.y), d = o.dust(m); if (d) puff(sx, sy, "#fff", last ? 8 : 3, d); if (o.foot) o.foot(i, sx, sy, last); } onStep && onStep(i, steps - m); };
+      let n = 0; const all = end[steps], go = (m) => { n = m; if (m > 1) veer(v, ...dir(m), 160); if (m === steps) { v.at = (from + m) % T.length; settle(); } };
+      const land = (m) => { const i = (from + m) % T.length, last = m === steps; [v.x, v.y] = P0[m]; v.z = 0; if (!rushing) { const [sx, sy] = pt(v.x, v.y), d = o.dust(m); if (d) puff(sx, sy, "#fff", last ? 8 : 3, d); if (o.foot) o.foot(i, sx, sy, last); } onStep && onStep(i, steps - m); };
       go(1);
       await tween(all, (w) => {
         const now = w * all; while (n <= steps && (now >= end[n] || w >= 1)) { land(n); if (n === steps) { n++; return; } go(n + 1); } if (n > steps) return;
@@ -700,12 +700,12 @@
     async function slide(k, to) { const v = tokens[k], [x0, y0] = [v.x, v.y]; v.moving = true; v.at = to; const [x1, y1] = rest(k, to); settle(); await tween(650, (u) => { const e = ease(u); v.x = x0 + (x1 - x0) * e; v.y = y0 + (y1 - y0) * e; v.z = Math.sin(u * Math.PI) * 2; }); v.z = 0; v.moving = false; turn(v); }
     // 비행기가 활주로에 서고 → 말이 올라타고 → (비행 장면 cut, js/flight.js) → 말을 태운 채 칸을 하나씩 빠르게 지나 → 도착 칸에 내려섬. onTile(칸, 남은 칸) = 칸 위를 지나는 순간
     async function fly(k, to, onAir, cut, onTile) {
-      const v = tokens[k], a = [v.x, v.y], from = v.at, steps = (to - from + 40) % 40 || 40, r = lapWay(from, steps), SIT = .42, S = .8, arc = (u) => Math.sin(u * Math.PI); let e = r(0), n = 0;
+      const v = tokens[k], a = [v.x, v.y], from = v.at, steps = (to - from + T.length) % T.length || T.length, r = lapWay(from, steps), SIT = .42, S = .8, arc = (u) => Math.sin(u * Math.PI); let e = r(0), n = 0;
       v.moving = true; jet = { r, u: 0, s: 0, a: 0, trail: 0 }; await tween(260, (u) => { const q = ease(u); jet.a = q; jet.s = 1.6 * (.7 + .3 * q); });
       jet.ride = true; await tween(360, (u) => { v.x = a[0] + (e.x - a[0]) * u; v.y = a[1] + (e.y - a[1]) * u; v.z = arc(u) * .75 + SIT * u; v.s = 1 - (1 - S) * u; }); v.at = null; settle(); onAir && onAir();
       const go = (d) => { // d = 지나온 칸 수
         jet.u = d / steps; e = r(jet.u); v.x = e.x; v.y = e.y; v.z = e.z + SIT; const [p, q] = r.aim(jet.u), o = { back: v.back, flip: v.flip }; face(o, q[0] - p[0], q[1] - p[1]); if (o.back !== v.back || o.flip !== v.flip) veer(v, q[0] - p[0], q[1] - p[1], 190);
-        while (n < steps && d >= n + 1 - 1e-6) { n++; const i = (from + n) % 40; if (n < steps) press(i); onTile && onTile(i, steps - n); }
+        while (n < steps && d >= n + 1 - 1e-6) { n++; const i = (from + n) % T.length; if (n < steps) press(i); onTile && onTile(i, steps - n); }
       };
       const off = Math.min(1, steps / 2); await tween(520, (u) => { jet.trail = 1; go(off * u * u); }); if (cut) await cut();
       await tween(Math.min(TP.flyMax, 700 + steps * TP.flyStep), (u) => { jet.trail = Math.min(1, (1 - u) * 5); go(u >= 1 ? steps : off + (steps - off) * (u - .7 * Math.sin(u * 2 * Math.PI) / (2 * Math.PI))); });

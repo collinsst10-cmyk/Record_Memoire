@@ -7,7 +7,8 @@
 | `board.js` | 40칸 순서 · `places.js` 이름 · 색 그룹 · 브랜드 이름 스위치 `BRAND_SAFE` |
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
-| `maps.js` | 맵(세계 여행 · 용원)마다의 40칸. 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
+| `maps.js` | 맵(세계 여행 · 용원)마다의 칸(세계 40 · 용원 36). 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
+| `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책 · 헬스 404 연타. 그림은 `town/` |
 | `auction.js` · `css/auction.css` | 용원어시장 경매 창 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py` |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |
