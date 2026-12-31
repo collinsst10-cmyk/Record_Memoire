@@ -8,9 +8,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>심야 승강기</title>
 <link rel="icon" href="../img/brand/favicon.svg">
-<link rel="preload" as="image" fetchpriority="high" href="img/screen/front.webp?v=1" media="(orientation: portrait)">
-<link rel="preload" as="image" fetchpriority="high" href="img/screen/front-w.webp?v=1" media="(orientation: landscape)">
-<link rel="preload" as="image" fetchpriority="high" href="img/who/park-b.webp?v=93">
 <link rel="stylesheet" href="css/game.css?v=86">
 </head>
 <body data-mode="load">
@@ -24,13 +21,12 @@
 <div id="ctl"><button id="close" aria-disabled="true" aria-label="문 닫기"></button></div>
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
-  <h1><canvas id="logo" aria-hidden="true"></canvas><canvas id="bleed" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
-  <p class="hm__p">문이 열리면 사람인지부터 보세요.</p>
+  <h1><canvas id="logo" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
   <nav><button class="bt bt--go" data-go="easy">시작</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
   <div class="hm__s"><button id="opt" aria-haspopup="dialog">설정</button><a href="../../index.html#playroom">놀이 공간</a></div>
-  <p class="hm__w">19세 이상 · 피와 잔혹한 장면,<br>갑자기 놀라는 장면과 큰 소리</p>
+  <p class="hm__w">19세 이상<br>잔혹한 장면 · 큰 소리</p>
 </main>
 <section id="over" hidden></section>
 <div id="modal" hidden></div>
@@ -60,13 +56,13 @@
 <script src="js/cross.js?v=86"></script>
 <script src="js/hair.js?v=86"></script>
 <script src="js/relief.js?v=86"></script>
-<script src="js/stage.js?v=86s"></script>
+<script src="js/stage.js?v=86"></script>
 <script src="js/fx.js?v=86"></script>
 <script src="js/bang.js?v=86"></script>
 <script src="js/mutter.js?v=86"></script>
 <script src="js/passby.js?v=86"></script>
 <script src="js/shroud.js?v=86"></script>
-<script src="js/jump.js?v=86s"></script>
+<script src="js/jump.js?v=86"></script>
 <script src="js/hang.js?v=86"></script>
 <script src="js/red.js?v=86"></script>
 <script src="js/maw.js?v=86"></script>
@@ -78,6 +74,6 @@
 <script src="js/meter.js?v=86"></script>
 <script src="js/end.js?v=86"></script>
 <script src="js/front.js?v=86"></script>
-<script src="js/game.js?v=86s"></script>
+<script src="js/game.js?v=86"></script>
 </body>
 </html>
