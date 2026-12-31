@@ -35,9 +35,13 @@ EV.turn = (function () {
   /** 걸음을 멈추지 않고 걸어오는 채로 변하는 사람: 나머지가 번지는 때, 끝 얼굴로 바뀌는 때. 앞사람이 다 탄 순간부터 잼(연구팀 17: 머리 하나만 1초 안에, 그 뒤 문까지 2초 넘게) */
   const STRIDE = { mover: { skin: [.3, .9], head: .95 } };
   /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
-  const WIPE = { mask: [[.1, .6, -1, .06, .5], [.75, 1.25, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
+  const WIPE = { mask: [[0, .45, -1, .06, .5], [.5, 1, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */
   const UP = { mask: 1 };
+  /** 멈추지 않고 걸어오면서 변해 그대로 들어오는 사람(콜린스 2026-12-31 「엘베 앞에서 제발 멈추지마」): 변하기 시작해 문턱까지 걸리는 시간(초). 빨리 걷는 층에서는 그만큼 멀리서 시작해 닫을 시간이 줄지 않음 */
+  const WALKS = { mask: 2.5 };
+  /** 다 드러난 뒤 한 번 더 심하게 변함(이름-m3). at 시작하는 때 · step 뜯기는 세 번의 때(음향팀 rip 과 같음) · mouth 입 [위, 아래, 가운데에서 끝까지] · 나머지(눈 · 피)는 마지막 번에 */
+  const RIP = { mask: { at: 1.12, step: [0, .46, .86], mouth: [.098, .17, .042] } };
   let melt = null;
   function soak(rig) {
     const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (!I[2]) I[2] = I[1]; if (I.some((i) => !i) || !(SPOT[rig] || WIPE[rig])) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
@@ -50,20 +54,33 @@ EV.turn = (function () {
       let v = null; for (const p of P) { const e = Math.hypot(x - p[1], z - p[0]) / p[2]; if (e < 1) v = p[3] + (p[4] - p[3]) * Math.min(1, Math.max(0, e + q)); }
       T[y * A[0].width + X] = v == null ? K.skin[0] + (K.skin[1] - K.skin[0]) * Math.min(1, Math.max(0, Math.hypot(x, z - .11) / .42 + q)) : v;
     }
-    melt = { rig, A, T, T2, end: V ? V[1][1] : K.head, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out);
+    const TT = [T, T2], Q = RIP[rig], I3 = Q && S.img("w:" + rig + "-m3");
+    if (I3) { EV.body.CUT[k] = Object.assign({}, EV.body.CUT[rig], { up: UP[rig] }); const a = EV.body.cut(k, I3); EV.body.CUT[k] = EV.body.CUT[rig]; if (a && a.width === A[0].width) { A.push(a); EV.body.cut(k, I[0]);          // 조각의 자리는 처음 그림의 것으로 되돌림
+      const [m0, m1, mw] = Q.mouth; TT.push(T.map((_, i) => { const y = i / A[0].width | 0, X = i % A[0].width, x = Math.abs((X % w - c) / H), z = y / H, j = z > m0 && z < m1 ? Math.min(2, Math.floor((x / mw + .16 * Math.sin(y * .9 + X * .4)) * 2.2)) : 2; return Q.at + Q.step[Math.max(0, j)]; })); } }
+    melt = { rig, A, T: TT, end: TT[2] ? Q.at + Q.step[2] : V ? V[1][1] : K.head, out: new ImageData(new Uint8ClampedArray(A[0].data), A[0].width, H), t: 0, last: false }; S.put("w:" + k, I[0]); S.put("b:" + k, melt.out);
+    const G = S.img("w:" + rig + "-grab"); if (G) { EV.body.CUT[k] = EV.body.CUT[rig]; melt.G = EV.body.cut(k, G); if (!melt.G || melt.G.width !== A[0].width) melt.G = null; }          // 문을 잡으러 달려들 때의 모습(올렸던 손을 내림). 조각의 자리는 처음 그림과 같음
     if (EV.relief) { melt.R = A.map((a) => EV.relief.map(a, 0)); const r = melt.R[0]; melt.puff = new ImageData(new Uint8ClampedArray(r.data), r.width, r.height); S.put("nb:" + k, melt.puff); } return true;          // 빛과 그늘(js/relief.js)도 단계마다 따로. 처음 그림의 주름이 바뀐 자리에 남지 않게
   }
+  /** 이 점이 t 초에 몇 번째 그림인지 */
+  const level = (j, t) => { const m = melt; if (t >= m.end) return m.T.length; for (let k = m.T.length; k > 0; k--) if (m.T[k - 1][j] <= t) return k; return 0; };
   /** 빛과 그늘 그림(반 크기)을 t 초의 모습으로 */
   function puff(t) {
     const m = melt; if (!m.R) return; const o = new Uint32Array(m.puff.data.buffer), R = m.R.map((a) => new Uint32Array(a.data.buffer)), w = m.puff.width, W = m.out.width;
-    for (let i = 0; i < o.length; i++) { const j = (i / w | 0) * 2 * W + (i % w) * 2; o[i] = R[t >= m.end || m.T2[j] <= t ? 2 : m.T[j] <= t ? 1 : 0][i]; } EV.stage.patch("nb:turnm", m.puff);
+    for (let i = 0; i < o.length; i++) { const j = (i / w | 0) * 2 * W + (i % w) * 2; o[i] = R[level(j, t)][i]; } EV.stage.patch("nb:turnm", m.puff);
   }
   /** t 초의 모습으로. 바뀐 점만 옮겨 적음 */
   function paint(t, reset) {
     const m = melt, o = new Uint32Array(m.out.data.buffer); if (reset) { o.set(new Uint32Array(m.A[0].data.buffer)); m.t = 0; m.last = false; EV.stage.patch("b:turnm", m.out); puff(-1); return; }
-    if (m.last) return; if (t >= m.end) { o.set(new Uint32Array(m.A[2].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const [, B, C] = m.A.map((a) => new Uint32Array(a.data.buffer)), T = m.T, U = m.T2; for (let i = 0; i < o.length; i++) if (U[i] <= t) { if (U[i] > m.t) o[i] = C[i]; } else if (T[i] <= t && T[i] > m.t) o[i] = B[i]; }
+    if (m.last) return; if (t >= m.end) { o.set(new Uint32Array(m.A[m.T.length].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const P = m.A.map((a) => new Uint32Array(a.data.buffer)); for (let i = 0; i < o.length; i++) o[i] = P[level(i, t)][i]; }
     m.t = t; EV.stage.patch("b:turnm", m.out); puff(t);
   }
+  /** 달려드는 순간: 얼굴로 올렸던 손을 내려, 문을 잡는 두 손과 겹쳐 셋으로 보이지 않게 */
+  function drop(f) {
+    const m = melt; f.freed = true; if (!m || !m.G) return; const late = f.turned > .3, g = EV.relief && EV.relief.map(m.G, 0); const all = (L, G) => L.map((a, i) => i === m.T.length || (i && late) ? G : L[0]); m.A = all(m.A, m.G); if (g && m.R) m.R = all(m.R, g);
+    m.last = false; m.t = -1; if (late) { const t = f.turned; m.out.data.set(m.A[0].data); paint(t); }
+  }
+  /** 변하는 동안 때마다 소리: 마스크를 내림 · 입이 더 찢어짐 */
+  function cues(f, was) { const V = WIPE[f.rig], Q = RIP[f.rig], hit = (t) => was < t && f.turned >= t; if (!EV.turn.cue) return; if (V && hit(V[1][0])) EV.turn.cue("lower", f); if (Q && melt.T[2] && hit(Q.at)) EV.turn.cue("rip", f); }
   /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
   const wear = (f, n) => { if (!f.plain && EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { face: f.plain ? -1 : 1, arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   /** 강아지 주인인 척하던 것: 불이 들어오면 사람은 없고 목줄을 끄는 손만 있음 */
@@ -95,14 +112,14 @@ EV.turn = (function () {
     if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > W.seen || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || f.y > Math.min(7, Math.max(.9, f.vv * T.lead)))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || f.y > Math.min(7, Math.max(.9, f.vv * (WALKS[f.rig] || T.lead))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
-    if (f.slow) { f.turned += dt; paint(f.turned); } else step(f, dt); return false;
+    if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;
   }
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
   function rush(f, dt) {
-    if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { const d = f.ph - (f.pp == null ? f.ph : f.pp); f.ph -= 2 * d; f.pp = f.ph; f.pitch = .3 * (f.run || 0); f.style = { face: -1, dir: -1, sway: 1.5, arms: .28, head: .4 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
+    if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { const d = f.ph - (f.pp == null ? f.ph : f.pp); f.ph -= 2 * d; f.pp = f.ph; f.pitch = .3 * (f.run || 0); f.style = { face: -1, dir: -1, sway: 1.5, arms: .28, head: .4 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
   }
   return { ready, soak, run, rush, caughtOut, T, M };
 })();
