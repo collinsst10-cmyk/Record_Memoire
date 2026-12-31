@@ -365,7 +365,7 @@ EV.stage = (function () {
     if (Math.abs(R.lamp) > .004) { const a = [], w = .78, n = 12, m = 6, Y = lampsAt(); for (const [y0, k, h] of [[Y[0], 1, .4], [Y[1], .6, 1.1]]) { const at = (i, j) => { const x = (i / n * 2 - 1) * w, y = (j / m * 2 - 1) * h, q = (1 - (x / w) ** 2) * (1 - (y / h) ** 2); return [[x + R.lamp * .06 * k * Math.sqrt(q), y0 + y, C - Math.abs(R.lamp) * .02 * q], [x, y0 + y, C]]; }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) for (const [p, s] of [at(i, j), at(i + 1, j), at(i, j + 1), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1)]) a.push(...p, 1, ...s, 0); } tris(a); }
     use(pBlob, quad); const spot = (x, y, z, w, h, c, o) => { const k = E / (E + y); gl.uniform4fv(pBlob.u.r, rect(x - w, z + EH - h, x + w, z + EH + h, k)); gl.uniform4f(pBlob.u.k, c[0], c[1], c[2], o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     if (b.kind === "ceil") spot(0, B.H.y - .2, -EH, .6, .16, [0, 0, 0], .5 * Math.min(1, u / .8)); for (const [x, y, w, o] of V.shade) spot(x, y, -EH, w * 1.5, w * .4, [0, 0, 0], o);
-    tris(V.hole); tris(V.back); if (b.man && R.open) b.man(R, { lit, rect, pic, kyOf, C }); tris(V.front);
+    tris(V.hole); tris(V.back); if (b.man && R.man >= 0) b.man(R, { lit, rect, pic, kyOf, C }); tris(V.front);
     use(pBlob, quad); for (const p of B.puffs) { const e = B.t - p.t; if (e < 0 || e > p.l) continue; const q = 1 - Math.exp(-e * 2.6), y = Math.max(.35, p.c[1] + p.v[1] * q / 2.6), z = Math.max(-1.45, p.c[2] + p.v[2] * q / 2.6 * 1.6), r = p.s + p.g * q, l = light(y); spot(p.c[0] + p.v[0] * q / 1.6, y, z, r, r * .8, [.3 * l + .03, .3 * l + .03, .27 * l + .03], p.a * Math.min(1, e / .05) * (1 - e / p.l) ** 1.5); }
   }
   /** 문 바로 앞의 코앞 그림(튀어나오는 순간). 승강기 안 불빛만 받고 등이 꺼지면 같이 안 보임. 들어오는 두 장에는 옅은 자취 */

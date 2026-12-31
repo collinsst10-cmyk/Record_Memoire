@@ -8,6 +8,8 @@ window.EV = window.EV || {};
 EV.breach = (function () {
   /* hush 예고가 그친 뒤 빈 순간 · open 뚫리는 데 걸리는 초. 예고 시작부터 stay 끝까지가 문을 닫을 수 있는 시간 */
   const T = { ceil: { tell: 1.15, hush: .3, open: .22 }, floor: { tell: .95, hush: .45, open: .22 } };
+  /* 뚫린 뒤 언제 나오나(콜린스 2026-12-31 「바로 나오거나 안나오다가 나중에 나오거나 하자. 긴장감을 주게」): now 바로 나올 확률 · wait 늦게 나올 때 기다리는 초(짧게~길게) · gap 지난번 길이와 적어도 이만큼 다르게 · up 나오는 데 걸리는 초 · stay 다 나온 뒤 문이 위험해질 때까지 */
+  const LATE = { now: .45, wait: [1.3, 5.6], gap: .9, up: .2, stay: 2.6 };
   const HOLE = { ceil: { y: 2.55, rx: .5, ry: .62, th: .11 }, floor: { y: 1.75, rx: .5, ry: .46, th: .1 } };
   const FLOOR = -1.5, SAFE = .4, G = 9.8;
   const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -47,8 +49,17 @@ EV.breach = (function () {
     s.c[2] = base; if (s.v[2] < -.9) { if (s.th && !s.hit) { s.hit = 1; B.puffs.push({ t: B.t, c: [s.c[0], s.c[1], FLOOR + .03], v: [(B.R() - .5) * .5, (B.R() - .5) * .3, .12], s: .08, g: .25, l: .8, a: .2 }); } s.v[2] *= -.24; s.v[0] *= .5; s.v[1] *= .5; s.w *= .5; } else { s.rest = true; s.v = [0, 0, 0]; }
   }
   const rot = (p, k, a) => { const c = Math.cos(a), n = Math.sin(a), d = (p[0] * k[0] + p[1] * k[1] + p[2] * k[2]) * (1 - c); return [p[0] * c + (k[1] * p[2] - k[2] * p[1]) * n + k[0] * d, p[1] * c + (k[2] * p[0] - k[0] * p[2]) * n + k[1] * d, p[2] * c + (k[0] * p[1] - k[1] * p[0]) * n + k[2] * d]; };
+  /** 새로 뚫기. 바로 · 나중을 섞되 같은 쪽이 세 번 잇달아 나오지 않고, 기다리는 길이는 지난번과 늘 다름. 바닥은 바로만. out 나오기 시작하는 때 · grab 문이 위험해지는 때(둘 다 clock) */
+  let ran = "", last = 0;
+  function start(kind, clock, o = {}) {
+    let w = o.wait; if (w == null) { let now = kind !== "ceil" || Math.random() < LATE.now; if (kind === "ceil") { if (/NN$/.test(ran)) now = false; else if (/LL$/.test(ran)) now = true; ran = (ran + (now ? "N" : "L")).slice(-2); } w = 0; if (!now) { const [a, z] = LATE.wait; do w = a + (z - a) * Math.random(); while (Math.abs(w - last) < LATE.gap); last = w; } }
+    const out = clock + len(kind) + w; return Object.assign({ kind, t: clock, seed: 1 + ((Math.random() * 9999) | 0) }, o, { wait: w, out, grab: out + LATE.up + LATE.stay });
+  }
   /** 소리(음향팀 A.breach): 예고 시작 · 뚝 그침 · 터짐에 한 번씩. 늦게 불려도 지난 것은 건너뛰고 지금 것만 */
   function cue(b, u) { const Q = T[b.kind], A = EV.sound, n = u < 0 ? 0 : u < Q.tell ? 1 : u < Q.tell + Q.hush ? 2 : 3; if (n <= (b.said || 0)) return; b.said = n; if (A && A.breach) A.breach(b.kind, ["", "tell", "hush", "burst"][n], b.soft); }
+  /** 구멍만 난 채 조용한 동안의 소리: "grain" 부스러기가 떨어짐 · "out" 늦게 나오는 순간. 음향팀 것이 오기 전에는 조용함 */
+  const late = (B, o, what) => { const A = EV.sound; if (A && A.breachLate) A.breachLate(B.kind, what, o.soft); };
+  function spill(B, n, k) { const H = B.H, a = B.R() * 6.28; for (let i = 0; i < n; i++) { const e = a + (B.R() - .5) * (k ? 6.28 : .7); B.bits.push({ c: [Math.cos(e) * H.rx * .96, H.y + Math.sin(e) * H.ry * .96, B.kind === "ceil" ? B.C : FLOOR + .02], v: [(B.R() - .5) * .3, (B.R() - .5) * .3, B.kind === "ceil" ? -.2 - k * B.R() : .4 + k * B.R()], s: .005 + .011 * B.R() * B.R() * (1 + k), tone: .5 + .4 * B.R(), wait: (k ? .08 : .4) * B.R() }); } }
   /** u 초까지 움직임. 돌려주는 것 { heave 들썩인 정도, lamp 등이 흔들리는 각, light 등 다섯의 밝기, open } */
   function run(B, u, wall, o = {}) {
     B.wall = wall; const Q = T[B.kind], at = Q.tell + Q.hush, ceil = B.kind === "ceil", soft = o.soft; let left = Math.min(.5, u - B.t); if (left < 0) return B.last;
@@ -58,11 +69,15 @@ EV.breach = (function () {
     /* 예고: 천장은 두 번에 걸쳐 처지고, 바닥은 한 번 크게 들썩였다 내려앉음(조금 솟은 채 금이 남음) */
     const b = (c, w) => { const q = (B.t - c) / w; return q < 0 || q > 1 ? 0 : Math.sin(Math.PI * Math.pow(q, .6)); };
     const heave = B.broke ? 0 : ceil ? .012 * ss((B.t - .12) / .06) + .02 * ss((B.t - .72) / .06) : .085 * b(.22, .42) + .016 * ss((B.t - .3) / .1); B.heave = heave;
-    const since = B.t - at, k = B.broke ? ss(since / .1) : 0;
+    const since = B.t - at, w = o.wait || 0;
+    /* 늦게 나오는 판: 아무 때나 부스러기가 조금씩. 나오기 직전이라고 더 떨어지지 않으므로 신호가 되지 않음 */
+    if (w && since > 1 && since < w) { if (B.next == null) B.next = 1.1 + 1.6 * B.R(); if (since > B.next) { B.next = since + .7 + 2.4 * B.R(); spill(B, 5 + ((B.R() * 7) | 0), 0); late(B, o, "grain"); } }
+    if (w && since >= w && !B.came) { B.came = true; spill(B, soft ? 14 : 34, 1.6); late(B, o, "out"); }
+    const k = B.broke ? ss(since / .1) : 0;
     const lamp = ceil ? (B.t < .1 ? 0 : .8 * Math.exp(-(B.t - .1) * .9) * Math.sin((B.t - .1) * 9)) + (since > 0 ? 1.7 * Math.exp(-since * .8) * Math.sin(since * 10) : 0) : 0;
     /* 어두워지는 것은 1초에 두 번까지, 흔들림은 1초에 한 번 반쯤(세 번을 넘기지 말 것) */
     const f = o.calm ? 1 : since >= 0 && since < .16 ? .45 : ceil && ((B.t > .13 && B.t < .2) || (B.t > .74 && B.t < .84)) ? .6 : 1;
-    return B.last = { heave, k, lamp, light: [f * (o.calm ? 1 : 1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since };
+    return B.last = { heave, k, lamp, light: [f * (o.calm ? 1 : 1 + .12 * lamp), f, 1, 1, 1], open: B.broke, since, man: since - w };
   }
   /** 삼각형 목록으로: 점마다 [x, y, z, 밝기, 원래 x, y, z, 겉면이면 0 · 깨진 콘크리트면 그 색]. light(y) 그 깊이의 밝기 */
   function mesh(B, E, light) {
@@ -83,7 +98,7 @@ EV.breach = (function () {
         if (see(W, A)) { const q = l * s.tone * (.4 + .5 * Math.max(0, W[2]) + .45 * Math.max(0, -W[1])) * (.75 + .5 * Math.abs(Math.sin(i * 3.7 + s.q * 20))), dk = s.free ? .75 : .3; for (const [p, w] of [[A, 1], [Bb, 1], [F, dk], [A, 1], [F, dk], [D, dk]]) O.push(p[0], p[1], p[2], q * w, p[0], p[1], p[2], .3); }
       }
       const top = see(N, M0), bend = s.free ? .62 + .6 * Math.max(0, N[2]) + .25 * Math.max(0, -N[1]) : 1 - Math.min(.45, Math.abs(a) * 1.1) * (s.q > .5 ? 1 : -.35);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (top) tri(O, M0, T0[i], T0[j], bend, 0, s.o, src[i], src[j]); else tri(O, M1, T1[i], T1[j], l * s.tone * (.5 + .45 * Math.max(0, -N[2])) * (.8 + .4 * Math.abs(Math.sin(i * 2.3 + s.q * 11))), .3); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (top) tri(O, M0, T0[i], T0[j], bend, 0, s.o, src[i], src[j]); else tri(O, M1, T1[i], T1[j], l * (s.rest ? 1.9 : 1) * s.tone * (.5 + .45 * Math.max(0, -N[2])) * (.8 + .4 * Math.abs(Math.sin(i * 2.3 + s.q * 11))), .3); }
       if (s.free && s.c[2] < FLOOR + 1.2) V.shade.push([s.c[0], s.c[1], .11, .55 * (1 - (s.c[2] - FLOOR) / 1.2)]);
       if (s.free || s.r < 1.42) many.push([c[1] + (s.free ? 0 : .3), O]);
     }
@@ -94,5 +109,5 @@ EV.breach = (function () {
     }
     const Y = B.H.y; for (const [y, O] of many) { const D = y >= Y - (ceil ? 0 : .05) ? V.back : V.front; for (const v of O) D.push(v); } return V;
   }
-  return { cue, T, HOLE, make, run, mesh, len };
+  return { start, cue, T, LATE, HOLE, make, run, mesh, len };
 })();
