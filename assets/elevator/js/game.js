@@ -122,7 +122,7 @@
   function step(f, dt) {
     if (f.prey) return; if (f.box) (f.box.m || EV.parcel).run(f, dt, g);          // 상자 속의 것(js/parcel.js). 걸음은 그대로
     if (f.pet) claws(f); if (f.rig === "nun" && !f.sil) f.who = f.y > 2.5 ? "nun" : f.y > 2.3 ? "nun-1" : f.y > 2.1 ? "nun-2" : f.y < 1.62 && f.y > 1.25 ? "nun-4" : "nun-3";          // 가까이 오면 살빛이 돌고 눈을 감고 꾸벅 인사. 걸음은 멈추지 않음(콜린스 「일반수녀도 귀신같다」 → 「좋네 일반수녀같다」)
-    if (f.tale) EV.tale.tick(f, foot); if (f.kind === "drag" && f.rush) return dragRush(f, dt);
+    if (f.tale) EV.tale.tick(f, foot, jolt); if (f.kind === "drag" && f.rush) return dragRush(f, dt);
     if (f.kind === "bend") EV.fold.run(f, dt, (n, gap) => { A.turn && A.turn("fold", f.y, f.x, n); if (!soft && f.y < 3) jolt(.12); if (!gap || g.dark) return; const me = g, d = calm ? 1 : EV.EASY.fold.dark; g.dark = true; blink = 1; A.cut && A.cut(d); if (!calm) st.cab = .3; wait(d).then(() => { if (g !== me) return; g.dark = false; blink = 0; if (!g.over) st.cab = 1; }); });
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
     if (f.horde && !f.rush) return swarm(f);
@@ -1064,6 +1064,7 @@
     if (g.i && !fixed) prev = num[g.i - 1]; g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || /E:(red|soak|creep|sheet)/.test((list[i - 2] || []).join()) || !!(list[i - 2] || {}).ring, fixed, soft, list.flat().some((x) => x.startsWith("M:crawl")));
     /* 승강기 안 이벤트: 첫 판은 EASY.inside.at, 두 번째 판부터는 창문 연출과 지나가는 층이 없는 구간에서 둘을 떨어뜨려 고름. 그림이 있을 때만. 천장 뚫기(화면팀 15, breakceil)가 있는 판에는 천장 뚜껑을 넣지 않음 */
     const plan = fixed ? Object.assign({}, E.inside.at) : {}; if (!fixed) { const l = mixUp(list.map((f, i) => i).filter((i) => i > 3 && i < list.length - 1 && !win[i] && EV.fx.count(num[i - 1], num[i]) === 1)); if (l.length) { const up = list.some((f) => f.some((x) => /:breakceil$/.test(x))); if (!up) plan[l[0]] = "hatch"; const b = l.find((i) => (up || Math.abs(i - l[0]) > 3) && list.slice(0, i - 1).some((f) => f.includes("H:hood"))); if (b != null) plan[b] = "rider"; const c = l.find((i) => !plan[i] && Object.keys(plan).every((x) => Math.abs(x - i) > 2)); if (c != null) plan[c] = "box"; } }
+    for (const i in plan) if (win[i] || EV.fx.count(num[i - 1], num[i]) !== 1 || !EV.inside.has(plan[i]) || plan[i] === "rider" && !list.slice(0, i).some((f) => f.includes("H:hood"))) delete plan[i];          // 지나가는 층 · 창문 연출이 있는 길에서는 안 나오므로 먼저 뺌(고른 하나가 헛되지 않게)
     const one = pick(Object.keys(plan)); for (const i in plan) if (i !== one || [i, i - 1].some((j) => BUSY.test((list[j] || []).join()))) delete plan[i];          // 한 판에 하나(화면팀 9), 촉수 층 앞뒤는 피함
     const within = (i, n) => { const k = plan[i]; return E.inside.on && k && n === 1 && !win[i] && EV.inside.has(k) && (k !== "rider" || g.aboard.includes("hood")) ? k : null; };
     const go = async (i, to) => {
