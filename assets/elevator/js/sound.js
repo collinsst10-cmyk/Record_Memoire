@@ -3,7 +3,7 @@
  *  예전 함수 unlock · play · loop · quiet · mute · pause · muted 는 그대로 쓸 수 있음 */
 window.EV = window.EV || {};
 EV.sound = (function () {
-  const V = "?v=37", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
+  const V = "?v=38", HALL = { buzz: 1, drip: 1, far: 1, breath: 1, whisper: 1 };                                   // 복도에서 나는 소리
   const FILES = ["ding", "open", "ride", "buzz", "zap", "scream", "sting", "bang", "breath", "groan", "radio", "whisper", "drone", "heart", "close", "press", "slide", "shut", "drip", "far", "rise", "step1", "step2", "step3", "run1", "run2", "run3", "slip1", "slip2", "slip3", "snk1", "snk2", "snk3", "boot1", "boot2", "boot3",
     "board1", "board2", "board3", "pressB", "pressC", "stop", "knock1", "knock2", "handle", "sideopen", "sideshut", "tick", "slam1", "slam2", "slam3", "slam4", "body1", "body2", "tap1", "tap2", "tap3", "w_pass1", "w_pass2", "w_pass3", "w_press", "w_mirror", "beg1", "beg2", "beg3", "beg4", "sorry", "missfar", "note", "drop1", "drop2", "drop3", "phone", "dawn", "j_face", "j_hang", "j_blink", "blood1", "blood2", "finger", "maw", "neck", "pinch0", "pinch1", "pinch2", "write", "pulse", "grab", "strain1", "strain2", "strain3", "cut", "haul1", "haul2", "haul3", "drag1", "drag2", "drag3", "drag4", "wedge", "pry1", "pry2", "pry3", "unpry", "paw1", "paw2", "paw3", "paw4", "ram", "skid", "sqin", "sq1", "sq2", "sq3", "sqout", "sink1", "sink2", "sink3", "pass1", "pass2", "behind", "behind2", "near", "p_wrench", "p_noface", "p_back", "p_ceil", "p_smile", "p_hand", "p_grin", "p_big", "p_slide", "p_dup", "p_squash", "p_dash", "p_pre1", "p_pre2", "rattle1", "rattle2", "p_horde", "hcue", "retch1", "retch2", "t_gasp", "t_grab", "t_yank", "t_away", "t_thud", "t_drag", "b_door", "b_ceil", "b_lamp", "b_frame", "b_wall", "mutter", "c_door", "c_ceil", "c_lamp", "c_frame", "c_wall", "y_rat1", "y_rat2", "y_rat3", "y_bug1", "y_bug2", "y_bug3"];
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
@@ -332,10 +332,10 @@ EV.sound = (function () {
   };
   /** 지나가는 층의 귀신(js/passby.js). passby("hair") 눈을 뜨는 순간 아주 작게 · passby("crawl", 0) 처음 보일 때 · 6 유리 앞에서 고개를 든 때(0.5초). 1~5 는 뭉쳐서 소리 없음 */
   const passby = (kind, n = 0) => (kind === "hair" ? play("w_eye", { vol: 1 }) : n === 0 ? play("w_cr1", { vol: 1 }) : n === 6 ? play("w_cr2", { vol: 1 }) : null);
-  /** 쥐떼 · 바퀴벌레떼(js/swarm.js). swarm("rat" · "roach", "scout" 첫 한두 마리 · "flood" 쏟아짐(3.3초) · "shut" 문이 다 닫힌 순간, 덜 놀라게). shut 은 앞의 소리를 끊고 먹먹한 바깥 소리로 바꿈(쥐 2.4초, 바퀴벌레는 유리를 톡톡 6초). swarm(false) 뚝 */
+  /** 쥐떼 · 바퀴벌레떼(js/swarm.js). swarm("rat" · "roach", "scout" 첫 한두 마리 · "flood" 쏟아짐(쥐 4.9초, 바퀴벌레 4.5초) · "shut" 문이 다 닫힌 순간, 덜 놀라게). shut 은 앞의 소리를 끊고 먹먹한 바깥 소리로 바꿈(쥐 2.4초, 바퀴벌레는 유리를 톡톡 6초). swarm(false) 뚝 */
   let swS = null;
   const swarm = (kind, part, soft2) => {
-    if (!ctx) return null; if (swS) swS.stop(part === "flood" ? .1 : .05); swS = null; if (!kind) return null; const i = { scout: 1, flood: 2, shut: 3 }[part]; if (!i) return null; if (i === 2) hushAll(3.4);
+    if (!ctx) return null; if (swS) swS.stop(part === "flood" ? .1 : .05); swS = null; if (!kind) return null; const i = { scout: 1, flood: 2, shut: 3 }[part]; if (!i) return null; if (i === 2) hushAll(4.6);
     return swS = play("y_" + (kind === "rat" ? "rat" : "bug") + i, { vol: K.swarm * (soft2 ? .5 : 1), hall: i < 3 });
   };
   /** 구멍만 난 채 기다리다 늦게 나옴. breachLate(kind, "grain") 부스러기 몇 알, 앞과 다른 것 · (kind, "out", 덜 놀라게) 쑥 나오는 순간. 터진 뒤 7초까지 배경음은 비어 있음 */
