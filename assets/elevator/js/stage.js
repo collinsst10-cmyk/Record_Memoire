@@ -418,7 +418,7 @@ EV.stage = (function () {
     for (const [e, a] of n.wake ? [[.16, .22], [.08, .4], [0, 1]] : [[0, 1]]) { const x = (n.x + Math.sign(n.x) * e * n.wake * 2) * w, dz = Math.sign(n.z) * e * h * n.wake; pic(t, x - w / 2, z + dz, x + w / 2, z + dz + h, side[0], side[1], L, a); }
   }
   /** 점 단위로 그리는 것(js/hang.js)에 넘기는 자. 자리는 문 한가운데 · 문턱이 (0, 0)인 점, 위가 + */
-  const bits = (k) => { const px = dot / S; return { hw: Math.round(DW * KX / 2 / px), top: Math.round(TOP / px), o: st.door * DW * KX / 2 / px, w: cv.width, h: cv.height, x0: -CX / S / px, z1: CY / S / px, cab: st.cab, k,
+  const bits = (k) => { const px = dot / S; return { hw: Math.round(DW * KX / 2 / px), top: Math.round(TOP / px), o: st.door * DW * KX / 2 / px, w: cv.width, h: cv.height, x0: -CX / S / px, z1: CY / S / px, eye: EH / px, cab: st.cab, k,
     tex: (n, i) => { up(n, i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, has: (n) => !!tex[n], pic: (n, x, z, w, h, k, a = 1, u0 = 0, u1 = 1, v1 = 1) => pic(n, x * px, z * px, (x + w) * px, (z + h) * px, u0, u1, k, a, v1) }; };
   const HANG = () => st.hang.kind === "tentacle" ? EV.tentacle : EV.hang;
   /** 화면을 누른 자리(clientX, clientY) → bits 의 점 */
