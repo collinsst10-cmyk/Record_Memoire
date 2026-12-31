@@ -7,7 +7,7 @@
 window.EV = window.EV || {};
 EV.button = (function () {
   const K = { down: .035, up: .07, deep: 4, dim: .2, min: .07 };           // 들어가는 · 나오는 시간(초) · 깊이(점) · 어두워짐 · 아주 짧게 눌러도 들어가 있는 시간
-  let held = false, at = -9, out = -9, p = 0, clock = 0;
+  let held = false, at = -9, out = -9, p = 0, clock = 0, ghost = -9;
   /** 단추 그림 한 장 → 깊이 0~4 의 다섯 장(구멍과 위쪽 그늘까지 그려 둠). D 는 점 하나의 크기 */
   function frames(btn, D) {
     const w = btn.width, h = btn.height;
@@ -22,7 +22,7 @@ EV.button = (function () {
   }
   /** 매 장면: 지금 깊이 q(0~4), 튀어나온 순간 한 점 위로 lift */
   function step(dt) {
-    clock += dt; if (held || clock - at < K.min) p = Math.min(1, p + dt / K.down); else p = Math.max(0, p - dt / K.up);
+    clock += dt; if (held || clock - at < K.min || clock < ghost) p = Math.min(1, p + dt / K.down); else p = Math.max(0, p - dt / K.up);
     if (p > 0) out = clock; return { q: Math.round(p * K.deep), lift: p === 0 && clock - out < .05 ? 1 : 0 };
   }
   /** el 단추, on.down() 이 false 면 눌리지 않음(멈춤 · 끝 화면), on.up() 은 뗄 때 */
@@ -38,5 +38,7 @@ EV.button = (function () {
     for (const n of ["pointerup", "pointercancel", "blur"]) addEventListener(n, release);
     return tap;
   }
-  return { K, frames, step, bind };
+  /** 저절로 sec 초 들어갔다 나옴(글 대신 알려 줄 때) */
+  const cue = (sec) => { if (!held) ghost = clock + sec; };
+  return { K, frames, step, bind, cue };
 })();
