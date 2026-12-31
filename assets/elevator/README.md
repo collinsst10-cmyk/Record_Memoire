@@ -141,6 +141,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - `js/tentacle.js` + 층의 `M:tentacle`(혼자만 둠). 다섯 줄기가 문틀을 감아쥠 → 하나씩 톡 눌러 뗌(`pluck`) → 다 떼고 CLOSE. 남아 있는데 CLOSE 를 누르면 문이 걸려 떨다가 도로 열림(`jammed`). 값은 `data.js` 의 `tense.tent`
 - 누르는 넓이는 `REACH`(줄기에서 32점, 아이폰에서 45px쯤). 그림은 `scripts/elevator/tent.py 400c-1.png 401c-1.png` 로 오림(`CELLS` 도 함께 씀)
 - 어디를 만질지는 글 없이 `EV.cue` 의 피 손자국으로(남은 줄기를 돌아가며, 자리는 `CELLS` 의 `p` → `spots`). 안쪽 끝은 모두 가운데 숨 쉬는 구멍(`HOLE`)으로 이어짐
+- 소리는 `A.tent`(음향팀 41판, tn_*). 그 판이 없으면 있는 소리를 빌려 씀. 41판의 OFF 목록에서 `tn_` 를 빼야 들림
 - 함께 하기: 누름은 `EV.duo.send("pluck", 줄기 번호)` → `plucked`. 한 줄기에 두 번(`EASY.duo.tent`), 둘 다 CLOSE 를 눌렀을 때 남아 있으면 걸림
 
 ## 함께 하기(2인)
