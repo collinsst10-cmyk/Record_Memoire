@@ -487,8 +487,10 @@ EV.stage = (function () {
   const clip = (z0, z1) => { const y = (z) => Math.round((H - CY + (z + st.sy) * S) / H * cv.height) * SS, a = Math.max(0, y(z0)), b = y(z1); gl.scissor(0, a, cv.width * SS, Math.max(0, b - a)); };
   /** 한 층: 복도 → 발판 → 사람 → 문틀 */
   function storey(h, far, trail) {
-    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (trail) drag(); UP = 0; gate(h, false); UP = h; const c = SNOW ? st.figs.reduce((a, f) => (f.y > 0 ? Math.min(a, f.y) : a), 99) : 0; if (SNOW) snow(c, 99); far(); if (SNOW) { UP = h; snow(0, c); } UP = 0; gate(h, true);
+    hall(h); wet(h); UP = h; if (st.fog > .01) fog(st.fog); if (MIST) mist(); if (trail) drag(); if (st.flood && !tier) EV.flood.hall(ruler(), false); UP = 0; gate(h, false); UP = h; const c = SNOW ? st.figs.reduce((a, f) => (f.y > 0 ? Math.min(a, f.y) : a), 99) : 0; if (SNOW) snow(c, 99); far(); if (SNOW) { UP = h; snow(0, c); } UP = 0; gate(h, true);
   }
+  /** 피(js/flood.js)에 넘기는 자 */
+  let tier = 0; const ruler = () => ({ gl, prog, quad, use, W, H, CX, CY, S, cw: cv.width, ch: cv.height, SS, rect: (...a) => { const u = UP; UP = 0; const b = rect(...a); UP = u; return b; }, up: UP, m: st.move, t: T0, EH, KX, ky: kyOf(), wall: WALL * KX, hw: DW * KX / 2, top: TOP, cab: st.cab });
   let lits = [];                                                          // 내려가는 동안 창 너머로 보이는 불 켜진 층의 높이(m)
   function draw(t) {
     hang(); setHall(st.hall); T0 = t;
@@ -499,7 +501,7 @@ EV.stage = (function () {
     const RT = st.tint, RG = st.grey, RF = st.fog; if (st.red) { st.light = st.red.light; st.tint = st.red.tint; st.grey = 0; st.fog = 1; }          // 붉은 비상등(js/red.js)
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const open = st.door > .004, m = st.move, sy = st.sy, far = () => { if (st.ghost) EV.hang.ghost(t, bits(1)); let L = st.figs.filter((f) => f.y > 0); if (st.breach && !tier) { const y = EV.breach.HOLE[st.breach.kind].y; both(L.filter((f) => f.y > y)).forEach(body); breach(); L = L.filter((f) => f.y <= y); } if (st.swarm && !tier) swarm("hall"); depth(L); if (st.near) close(st.near); if (st.hang && !tier) HANG().back(t, bits(1)); };
-    let glowIn = 1, tier = 0;                                                       // 창으로 복도 빛이 들어오는 정도(콘크리트를 지날 때 승강기 안이 조금 어두워짐)
+    let glowIn = 1; tier = 0;                                                       // 창으로 복도 빛이 들어오는 정도(콘크리트를 지날 때 승강기 안이 조금 어두워짐)
     if (m) {                                                              // 내려가는 동안: 복도 → 바닥 끝 철제 띠 → 콘크리트 → 다음 층이 한 덩어리로 올라감
       const p = Math.min(1, Math.max(0, (t - m.t) / m.d)), q = st.fx ? st.fx.q(t - m.t, m) : p * p * (3 - 2 * p) * m.n, GAP = EV.door.GAP * (m.gap || 1), G = TOP + GAP, i = Math.floor(q), u = dot / S, hw = DW * KX / 2;
       if (st.back) st.back.mv = 1; const L0 = st.light, F0 = st.figs, D0 = st.doors, g0 = st.fog, y0 = st.grey; let see = 0; lits = []; gl.enable(gl.SCISSOR_TEST);
@@ -522,6 +524,7 @@ EV.stage = (function () {
     const onGlass = (st.marks.length ? EV.fx.marks(t) : []).concat(st.glass || []); if (onGlass.length && st.door < .996) { const put1 = (g) => { const o2 = g.x < 0 ? -o : o, F = Math.min(1, KX * .72), X = g.x * KX + o2 + (g.off || 0) * F, w = g.w * F, z = 1.4 + (g.z - 1.4) * F; const xa = X - w / 2, xb = X + w / 2, ca = g.one && g.x > 0 ? Math.max(xa, 0) : xa, cb = g.one && g.x < 0 ? Math.min(xb, 0) : xb; pic(g.n, ca, z, cb, z + g.h * F, (ca - xa) / w, (cb - xa) / w, g.k || 1, g.a, g.v || 1); };
       for (const g of onGlass) if (g.a > .004) { if (!g.ref) { put1(g); continue; } if (!m) continue;          // ref 유리에 비친 것: 바깥이 어두운 높이에서만 보이고, 불 켜진 층이 지나가는 만큼 씻겨 나감(서서히 나타나지 않음)
         gl.enable(gl.SCISSOR_TEST); let z = 0; for (const [a, b] of lits.slice().sort((p, q) => p[0] - q[0]).concat([[TOP, TOP]])) { if (a > z) { clip(z, a); put1(g); } z = Math.max(z, b); } gl.disable(gl.SCISSOR_TEST); } }
+    if (st.sheet) { EV.flood.sheet(ruler()); const F = Math.min(1, KX * .72); for (const g of EV.flood.hands(t)) pic(g.n, g.x * KX - g.w * F / 2, 1.4 + (g.z - 1.4) * F, g.x * KX + g.w * F / 2, 1.4 + (g.z - 1.4 + g.h) * F, 0, 1, g.k); }          // 바깥 유리를 덮는 피(js/flood.js). 문 그림 뒤라 창으로만 보임
     if (st.door < .996) {
       gl.enable(gl.SCISSOR_TEST); const x0 = Math.round((CX - hw * S) / W * cv.width) * SS; gl.scissor(x0, 0, dw * SS, cv.height * SS);          // 문은 문틀 안쪽 주머니로 들어감
       if (o > 0) {                                                       // 문 두께(복도 빛을 받는 옆면)와 그 뒤 그늘
@@ -545,6 +548,7 @@ EV.stage = (function () {
       const zb = (CY - H) / S, a = Math.min(1, st.light[0] * 1.15) * (m ? 0 : 1); if (o > 0 && a > .02) pic("flight", -hw * 1.6 * o / hw, zb, hw * 1.6 * o / hw, 0, 0, 1, 1, a);
       if (o > hw * .3 && a > .02) for (const f of st.figs) { if (f.y > 1.9 || f.y < -.75 || f.ceil || f.over || f.cross || f.ghost || f.peek || f.exit) continue; const k = E / (E + f.y), zf = Math.min(0, EH - EH * k), w = .62 * (f.h / 1.7) * (.7 + .3 * k), X = f.x * KX * (1 + .3 * (1 - k)); if (zf > zb) pic("fshade", X - w, Math.min(zb, zf - .2), X + w, zf, 0, 1, 1, a * .8 * Math.min(1, (1.9 - f.y) / 1.3) * (1 - (f.clear || 0))); }
     }
+    if (st.flood && wide && H - CY > 8 * dot) EV.flood.hall(ruler(), true);          // 문턱을 넘어온 피
     if (wide && EV.finger) EV.finger.draw(t, { u: S / dot, o: o / px, door: st.door, hw: hw / px, sill: H - CY > 8 * dot ? -16 : 9, has: (n) => !!tex[n], tex: (n, i) => { up(n, REF && n !== "fpud" && n !== "grab" ? ash(i) : i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, pic: (n, x, y, w, h, k, a) => pic(n, x * px, y * px, (x + w) * px, (y + h) * px, 0, 1, k * c, a) });          // 문틈에 끼였다 떨어진 손가락(js/finger.js)
     if (st.shroud) { gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round((CX - hw * S) / W * cv.width) * SS, Math.round((H - CY) / H * cv.height) * SS, dw * SS, Math.round(zt * S / H * cv.height) * SS); EV.shroud.draw(t, { hw, top: zt, px, pic: (n, x0, z0, x1, z1, u0, u1, k) => pic(n, x0, z0, x1, z1, u0, u1, k * Math.max(.3, c)) }); gl.disable(gl.SCISSOR_TEST); EV.shroud.inside(t, { x0: -CX / S, x1: (W - CX) / S, z0: (CY - H) / S, z1: CY / S, px, pic: (n, x0, z0, x1, z1, u0, u1, k) => pic(n, x0, z0, x1, z1, u0, u1, k * Math.max(.3, c)) }); }          // 위쪽 문틈에서 흘러내린 머리카락(js/shroud.js). 문틀 안에만. inside 는 못 떼어 냈을 때 승강기 안으로 넘어온 것
     if (st.hang) HANG().hands(t, bits(c));          // 거꾸로 매달린 주민의 손(문틀 위)

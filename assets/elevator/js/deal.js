@@ -22,11 +22,11 @@ EV.deal = (function () {
   };
   /* 보였다가 사라지고 주민이 옴(gone 은 먼저 사라짐, 없으면 주민이 오는 동안에도 서 있음) · 아무도 안 옴 */
   const GONE = { Sblink: { act: ["S:blink", "S:blink:gone"], one: "blink" }, Snun: { act: ["S:nun", "S:nun:gone"], one: "nun" }, Sdart: { act: ["S:dart", "S:dart:gone"], one: "stare" }, hair: { act: ["X:hair"], on: () => EV.EASY.tense.hair.far, one: "rail" } };
-  const NONE = { empty: ["E:"], red: ["E:red"], hair: ["X:hair", "E:"], watch: ["X:watch", "E:"] };
+  const NONE = { empty: ["E:"], red: ["E:red"], soak: ["E:soak"], creep: ["E:creep"], sheet: ["E:sheet"], hair: ["X:hair", "E:"], watch: ["X:watch", "E:"] };
   /* 주민의 등장 방식. who 할 수 있는 사람(없으면 not 만 빼고 모두) · p 한 판에 나올 확률 · at 나올 수 있는 멈춤 */
   const WALK = { run: { p: .85, not: /walker/, at: [6, 15] }, lurk: { p: .55, not: /walker|grandpa|granny|hat|nun|parcel/, at: [1, 15] }, linger: { p: .75, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [2, 14] }, near: { p: .6, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [1, 15] }, far: { p: .35, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [1, 15] },
     turn: { p: .9, who: /^granny$/, at: [0, 15] }, legs: { p: .8, who: /^park$/, at: [3, 15], on: () => EV.EASY.tell.white }, heel: { p: .8, who: /^park$/, at: [1, 14] }, sil: { p: .7, not: /walker/, at: [0, 15] } };
-  const ODD = [31, 32, 33, 34, 35, 36], SHAPE = /X:|P:|D:|E:red|N:|Z:|B:|:far|:near|:linger|:popside|:run|:lurk|:heel|:break|M:(crawl|hand|big|dart|tentacle|bite|pry|limbs|clump|drag)/;          // SHAPE: 배경 모양을 타서 뜻밖의 장소에 두지 않는 층
+  const ODD = [31, 32, 33, 34, 35, 36], SHAPE = /X:|P:|D:|E:(red|soak|creep)|N:|Z:|B:|:far|:near|:linger|:popside|:run|:lurk|:heel|:break|M:(crawl|hand|big|dart|tentacle|bite|pry|limbs|clump|drag)/;          // SHAPE: 배경 모양을 타서 뜻밖의 장소에 두지 않는 층
   const N = 16, OLD = [.2, .5, .8], any = (a) => a[Math.random() * a.length | 0], mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]), coin = (p) => Math.random() < p;
   const many = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++; return i + 1; };          // 1 · 2 · 3 가운데 하나를 무게대로
   const live = (T) => Object.keys(T).filter((k) => !T[k].on || T[k].on());
@@ -64,7 +64,7 @@ EV.deal = (function () {
       if (u.t === "open" && (i < 3 || v.t === "open" || v.t === "none" || (G.at && (i < G.at[0] || i > G.at[1])) || (G.late && i < 5))) return false;
       if (u.t === "none" && (i < 3 || i > 13 || /none|open/.test(v.t) || w.t === "none")) return false; if (u.t === "gone" && (i < (first ? 1 : 3) || v.t === "gone")) return false; if (/pair|duo/.test(u.t) && i < 3) return false; if (u.t === "trio" && i < 6) return false;
       if (u.t === "sneak" && (i < 4 || i > 14 || /none|open|trio|sneak/.test(v.t) || (GHOST[(U[i - 1] || {}).g] || {}).busy)) return false;
-      const b = GHOST[u.g] || {}, c = GHOST[v.g] || {}; if ((b.busy && (c.busy || v.g === "hair")) || (c.busy && u.g === "hair")) return false; if ((b.dark || u.g === "red") && (c.dark || v.g === "red")) return false;
+      const b = GHOST[u.g] || {}, c = GHOST[v.g] || {}; if ((b.busy && (c.busy || v.g === "hair")) || (c.busy && u.g === "hair")) return false; if ((b.dark || /^(red|sheet)$/.test(u.g)) && (c.dark || /^(red|sheet)$/.test(v.g))) return false;
       if ((u.g === "red" && v.g === "white") || (u.g === "white" && v.g === "red")) return false;
     }
     if (at.dup != null && !U.slice(0, at.dup).some((u) => who(u).some((h) => /park|jogger|hood|cello|nurse|mover/.test(h)))) return false;
