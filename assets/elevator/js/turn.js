@@ -24,15 +24,15 @@ EV.turn = (function () {
     g.putImageData(im, 0, 0); return c;
   }
   /* ---- 스르르(콜린스 2026-12-31 「불꺼지면서 변하는것도 있지만 스르르 변하는것도 있어야지」) ----
-     같은 자리에 그린 단계 그림 셋(이름-m0 처음 · -m1 중간 · -m2 끝, characters/변신_프롬프트.md)을 정한 자리부터 번지듯 그 부분만 갈아 끼움. 흐리게 겹치거나 비틀지 않음
+     같은 자리에 그린 단계 그림 셋(이름 처음 · 이름-m1 중간 · 이름-m2 끝, characters/변신_프롬프트.md)을 정한 자리부터 번지듯 그 부분만 갈아 끼움. 흐리게 겹치거나 비틀지 않음
      초: skin 나머지가 번지는 때 · head 끝 얼굴로 바뀌는 때 · end 움직이기 시작 · clean 이 안에 누르면 손이 문을 잡지 않음. at 멈추는 자리(m) */
   const M = { at: 2, clean: 1.2, skin: [1, 2.1], head: 2.3, end: 2.9 };
   /** 먼저 변하는 자리 [그림 위에서, 가운데에서 옆으로, 반지름(키에 대한 비율), 시작, 끝]. 눈이 하나씩, 둘째 눈은 작은 소리가 나는 1.45초에. 새 그림이 오면 자리를 다시 잼 */
-  const SPOT = { mover: [[.095, -.021, .014, .4, .7], [.095, .021, .014, 1.3, 1.45]] };
+  const SPOT = { mover: [[.092, -.0235, .016, .4, .7], [.092, .0235, .016, 1.3, 1.45]] };
   let melt = null;
   function soak(rig) {
-    const S = EV.stage, I = [0, 1, 2].map((n) => S.img("w:" + rig + "-m" + n)); if (I.some((i) => !i) || !SPOT[rig]) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
-    const k = "turnm", nm = rig + "-m0", r = EV.RIG[k] = EV.RIG[nm] || EV.RIG[rig]; EV.body.CUT[k] = EV.body.CUT[nm] || EV.body.CUT[rig];
+    const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (I.some((i) => !i) || !SPOT[rig]) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
+    const k = "turnm", r = EV.RIG[k] = EV.RIG[rig]; EV.body.CUT[k] = EV.body.CUT[rig];
     const A = [2, 1, 0].map((n) => EV.body.cut(k, I[n])).reverse(); if (A.some((a) => !a || a.width !== A[0].width)) return false;          // 마지막에 자른 것(m0)이 몸 조각의 자리로 남음
     const w = A[0].width / 5, H = A[0].height, N = A[0].width * H, T = new Float32Array(N), P = SPOT[rig], c = r.c * w;
     for (let y = 0; y < H; y++) for (let X = 0; X < A[0].width; X++) {
@@ -52,13 +52,15 @@ EV.turn = (function () {
   /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
   const wear = (f, n) => { if (!f.plain && EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { face: f.plain ? -1 : 1, arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   const dark = (cab) => EV.turn.dark && EV.turn.dark(T.dark, cab);
-  function start(f) { f.turned = 0; f.at = 0; f.base = f.who; f.h0 = f.h; f.cut = null; f.path = f.exit = f.door = null; if (f.kind !== "back") f.amp = f.run = f.crouch = 0; f.armF = 0; f.far = 1; }
+  function start(f) { f.turned = 0; f.at = 0; f.base = f.who; f.h0 = f.h; f.cut = null; f.path = f.exit = f.door = null; if (f.kind !== "back") { f.crouch = 0; if (f.slow) f.amp = f.run = 0; } f.armF = 0; f.far = 1; }
   /** 때마다 한 번씩: 1 첫 어둠 · 2 어둠 속에서 바뀜 · 3 둘째 어둠 · 4 코앞으로 */
   function step(f, dt, soft) {
     f.turned += dt; const half = T.dark / 2, W = f.kind === "dup" ? T.last : T.stand, t = [T.still, T.still + half, T.still + T.dark + W, T.still + T.dark + W + half];
     while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) wear(f, 1); else if (f.at === 3) dark(1); else { wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
-    f.amp = f.run = 0; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05; return f.at === 4 && f.turned >= t[3] + half + T.near;
+    const e = f.at ? 0 : Math.exp(-dt * 26); f.amp = (f.amp || 0) * e; f.run = (f.run || 0) * e; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05; return f.at === 4 && f.turned >= t[3] + half + T.near;
   }
+  /** 방금 태운 사람이 또 뛰어옴(진짜 밤 운동 주민은 끝까지 뛰어 들어옴). 숨도 안 차고 속도도 줄이지 않다가 문 앞(wear.at)에서 뚝 섬 = 단서. 멈추는 것은 run 이 함 */
+  const sprint = (from, v = 4) => { const L = WALK.stride(1, 0); return (t) => { const u = .3, d = t < u ? v * t * t / u / 2 : v * (t - u / 2); return { y: from - d, ph: .3 + d / L, amp: 1, run: Math.min(1, t / u), fast: 0, crouch: 0, armF: 0, breath: 0, state: "come" }; }; };
   /** 뒤로 걷다 들킴: 멈춤 → 등을 보인 채 뜀 → 어둠 → 코앞의 얼굴. 다 끝나면 true */
   function flee(f, dt, soft) {
     f.turned += dt; const W = EV.EASY.wear;
@@ -81,5 +83,5 @@ EV.turn = (function () {
   function rush(f, dt) {
     if (!f.wear || !f.on) return; if (f.kind === "back" && !f.at && f.y > 1.6) { const d = f.ph - (f.pp == null ? f.ph : f.pp); f.ph -= 2 * d; f.pp = f.ph; f.pitch = .3 * (f.run || 0); f.style = { face: -1, dir: -1, sway: 1.5, arms: .28, head: .4 }; return; } if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= M.head) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } wear(f, 2); f.glow = 1; f.at = 9;
   }
-  return { ready, soak, run, rush, caughtOut, T, M };
+  return { ready, soak, sprint, run, rush, caughtOut, T, M };
 })();

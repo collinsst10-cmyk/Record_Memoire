@@ -324,7 +324,7 @@
     if (k === "shade") return person("shade", Object.assign(m, { h: 1.76, x: 0, tx: 0 }));
     if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello-x", Object.assign(m, { h: 2.6, x: 0, tx: 0, sil: true, heavy: .55, gait: () => EV.gait.tall({ from: EV.EASY.start, near: nearT() * 1.25 }) })); if (k === "smile") return person("guard", Object.assign(m, { wear: true, who: "guard-x", gait: (y) => EV.gait.grin({ who: "guard-x", from: y || EV.EASY.start, stare: y && y < 3 ? 0 : .75, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near }) }));
     if (k === "echo") return person("mover", Object.assign(m, { wear: true, x: .2, tx: .2 }));          // 앞사람 뒤에 붙어 발까지 똑같이 걷는 청년(기획팀 1, plan/첫판_네가지.md)
-    if (k === "dup") return person(g.first && old.includes("granny") ? "granny" : d, Object.assign(m, { wear: true })); if (k === "back") return person("granny", Object.assign(m, { wear: true, who: "granny-b", style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
+    if (k === "dup") return person((g.first && ["jogger", "hood", "park"].find((h) => old.includes(h))) || d, Object.assign(m, { wear: true })); if (k === "back") return person("granny", Object.assign(m, { wear: true, who: "granny-b", style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
     return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
   }
   /** 고개가 꺾인 주민(캐릭터팀 3, motion/src/k.js): 등 밑에서 멈칫 → 고개가 툭 → 웃는 얼굴로 바뀌어 그대로 옴. 멈춰 있으면 true */
@@ -338,6 +338,7 @@
   async function darkStart(f, how) {
     const me = g; f.sil = f.hold = true; f.amp = 0;
     await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.go = .05; if (how !== "run") return; if (f.rig === "granny" && !soft) { f.path = EV.gait.hag({ from: f.y, stop: EV.EASY.stop, run: EV.EASY.run, hold: g.halt }); return; }
+    if (f.kind === "dup" && !soft) { f.pt = 0; f.path = EV.turn.sprint(f.y); return; }
     if (soft) { f.far = 1.9; f.speed = 4.5 / EV.EASY.near / g.near; } else { f.path = WALK.path({ mode: "run", from: f.y, stop: EV.EASY.stop, to: 0, time: EV.EASY.run, hold: g.halt, speed: 1.9 }); }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
   }
   /** 새 괴물 셋(29 정비공 · 30 눌린 주민 · 31 달려오는 주민): 한눈에 괴물이라 걸어오지 않고, 빈 복도의 등이 꺼졌다 켜지면 앞에 서 있음. 문은 늘 한 번 잡음. 값은 A.grip 의 이름 */

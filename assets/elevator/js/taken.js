@@ -31,7 +31,7 @@ EV.taken = (function () {
   const spot = (i, x, z, y) => { const g = S().geo(), p = G().panes[i], R = G().R, k = g.E / (g.E + y); return [((g.CX + x * g.KX * k * g.S) * R - p.x) / p.w, ((g.CY - (g.EH + (z - g.EH) * k) * g.S) * R - p.y) / p.h, k * g.S * R / p.w]; };
 
   /** 얼굴 그림에서 눈의 높이(키에 대한 비율) */
-  const EYES = { park: .907, granny: .903, jogger: .899, hood: .902, cello: .884, nurse: .914, mover: .907, guard: .902 };
+  const EYES = { park: .907, granny: .903, jogger: .899, hood: .902, cello: .884, nurse: .914, mover: .908, guard: .902 };
   /** 그 주민의 조각. 앞모습에서 머리 · 어깨와 팔 하나, 뒷모습에서 등 · 다리 */
   function parts(n) {
     const F = S().img("w:" + n), B = A.back[n]; if (!F || !B) return null; const h = F.height, w = F.width, r = EV.RIG[n] || {}, neck = (1 - (r.neck || .85)) * h, cx = (r.c || .5) * w, mk = G().mk;
