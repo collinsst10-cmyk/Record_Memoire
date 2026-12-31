@@ -14,10 +14,10 @@ EV.bang = (function () {
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
-  /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand). 새 괴물은 종류 이름만 더함 */
-  const WATCH = ["back", "mask", "echo", "hand"];
-  /** 콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」: 손바닥으로는 치지 않음. 주먹 그림(420)이 오면 true 로 하고 fist() 에 그림을 이음.
-      그 전에는 손바닥을 먼저 가만히 대고(PLANT 초 전) 이마로만 세 번 침 */
+  /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */
+  const WATCH = ["back", "mask", "echo", "hand", "bend", "hang"];
+  /** 콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」: 손바닥으로는 치지 않음. 주먹 그림(420)이 오면 true 로 하고 arm() 에 그림을 이음.
+      그 전에는 손 없이 이마로만 세 번 침(따로 붙인 손은 몸과 이어져 보이지 않음). PLANT 초 전에 얼굴을 창에 가까이 댐 */
   const FIST = false, PLANT = .4, BACK = .84;
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
@@ -51,10 +51,8 @@ EV.bang = (function () {
   function hit(f, n, soft) {
     const B = f.bang; if (!B) return; const w = width(f), A = made.arm, side = B.x < 0 ? "L" : "R", M = EV.marks, spot = (x, z) => EV.touch.spot(x, z, side);
     if (!B.b.only) at(B, n).forEach(([x, z, s], i) => { if (!FIST) return; const key = "bang" + n + i + side; B.keys.push(key); EV.touch.set(key, { pic: "mon", who: "mon", x, z, w, h: w * A.ratio, rot: 0, flip: !s, k: n < 2 ? .45 : 1, blood: n === 2 && !i }); if (n < 2) wait1(B, key, HOLD); });
-    if (!FIST) plant(f, B); const p = FIST && n < 2 && !B.b.only ? at(B, n)[0] : [B.x, B.b.z + (B.b.only ? (n < 2 ? 0 : .1) : .6 * B.b.head * B.b.big * W().w * S().KX)], c = FIST && n < 2 ? spot(p[0], p[1] + w * A.ratio * .35) : spot(p[0], p[1]); if (n) M.add("crack", Object.assign({}, c, { level: n + 1 })); else if (B.once) M.add("crack", c); if (n === 2) M.add("blood", Object.assign(spot(B.x + .1 * B.sd * W().w, B.b.z + B.b.head * B.b.big * W().w * S().KX), { k: soft ? .25 : .4, dir: -1.4 }));          // 피는 이마에: 눈과 입은 가리지 않음
+    const p = FIST && n < 2 && !B.b.only ? at(B, n)[0] : [B.x, B.b.z + (B.b.only ? (n < 2 ? 0 : .1) : .6 * B.b.head * B.b.big * W().w * S().KX)], c = FIST && n < 2 ? spot(p[0], p[1] + w * A.ratio * .35) : spot(p[0], p[1]); if (n) M.add("crack", Object.assign({}, c, { level: n + 1 })); else if (B.once) M.add("crack", c); if (n === 2) M.add("blood", Object.assign(spot(B.x + .1 * B.sd * W().w, B.b.z + B.b.head * B.b.big * W().w * S().KX), { k: soft ? .25 : .4, dir: -1.4 }));          // 피는 이마에: 눈과 입은 가리지 않음
   }
-  /** 손바닥은 치지 않고 가만히 대기만 함 */
-  function plant(f, B) { if (B.set || B.b.only) return; B.set = true; const w = width(f), side = B.x < 0 ? "L" : "R"; at(B, 2).forEach(([x, z, s], i) => { const key = "bang2" + i + side; B.keys.push(key); EV.touch.set(key, { pic: "mon", who: "mon", x, z, w, h: w * made.arm.ratio, rot: 0, flip: !s, k: 1, blood: !i }); }); }
   const wait1 = (B, key, s) => { B.off = (B.off || []).concat([[S().st.t + s, key]]); };
   function layers(f, t, up) { const r = pose(f, t, up); if (f.shade) { const h = S().st.hang; if (h) h.off = !!r && !r.fig; if (r) r.fig = false; } return r; }          // shade: 서 있는 모습을 hang.js 가 그리는 괴물(거꾸로 · 꺾인 주민)
   function pose(f, t, up) {
@@ -62,9 +60,10 @@ EV.bang = (function () {
     let n = -1; BLOW.forEach((b, i) => { if (B.once && i) return; if (u >= b && (u < b + HOLD || (i === 2 && !B.once))) n = i; }); if (n < 0 && !ride && (FIST || B.b.only || u < -PLANT)) {
       const next = BLOW.findIndex((b, i) => (!B.once || !i) && u < b); if (next >= 0 && u > BLOW[next] - .1 && next < 2 && !B.b.only) at(B, next).forEach(([x, z, s]) => out.push({ n: "bang:arm", x, z: z + .1, w: w * .86, h: w * .86 * A.long, top: w * .86 * A.ratio, flip: !s, k: .42 })); return { fig: true, out };          // 치기 직전: 손을 뒤로 뺀 모습 한 장면
     }
-    const away = !FIST && n < 0 && !ride && !(B.once && u >= 0); if (!FIST && !B.b.only) { plant(f, B); if (away) n = 2; }
+    const away = !FIST && n < 0 && !ride && !(B.once && u >= 0); if (!FIST && !B.b.only) { if (away) n = 2; }
     if (n < 0) n = B.once ? 0 : 2; const v = away ? 9 : u - BLOW[FIST || ride || B.once ? n : Math.max(0, BLOW.findLastIndex((b) => u >= b))], b = B.b, m = b.big * W().w * T.KX * b.s * (away ? BACK : 1), j = v < .12 ? Math.sin(v * 90) * .012 * (1 - v / .12) : 0, dx = !FIST && !b.only ? 0 : (n === 0 ? -.05 : n === 1 ? .05 : 0) * B.sd, dz = away ? .05 : n === 2 || !FIST ? 0 : .05, cx = B.x + dx + j, cz = b.z + dz, k = b.lit * (away ? .72 : n === 2 || !FIST ? 1 : .82) * (v < .05 ? 1.12 : 1);
     out.push({ n: b.key, x0: cx - b.cx * m, x1: cx + (b.w - b.cx) * m, z0: cz - (b.h - b.cy) * m, z1: cz + b.cy * m, k }); if (b.only) return { fig: ride, out };
+    if (!FIST) { if (ride && up > .1 && !B.drag) { B.drag = true; B.scrape && B.scrape(true); } return { fig: false, out }; }          // 손이 없으면 몸만 층과 함께 올라감
     /* 내려감: 몸은 층과 함께 올라가고 한 손은 유리에 눌린 채 버티다가 끌려 올라감 */
     if (ride && up > .1) {
       const z = 1.0, lag = up + .16, h0 = Math.max(z, lag) + (lag > z ? .035 * Math.max(0, Math.sin(up * 38)) : 0), x = B.x + .12 * B.sd * W().w, key = "bangdrag"; B.keys.forEach((q) => EV.touch.off(q)); B.keys = []; const wz = W().z1 || 2.2;
