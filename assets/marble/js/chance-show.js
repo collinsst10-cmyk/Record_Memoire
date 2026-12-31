@@ -50,6 +50,10 @@
         many2(5, (n) => { const u = (now / 5200 + n / 5) % 1; puff(q, n % 3, n % 2 ? "#d8a94e" : "#c08f3c", x + (u - .5) * r * 1.5, y - r * (.12 + rnd(n, 5) * .55), r * (.95 + rnd(n, 6) * .35), .78 * v * arc(u)); });
         q.fillStyle = "#8f6420"; many2(12, (n) => { const u = (now / 1500 + rnd(n, 7)) % 1; q.globalAlpha = .7 * v * arc(u); q.beginPath(); q.ellipse(x + (u - .5) * r * 1.6, y - r * (rnd(n, 8) * .9 - .1) + Math.sin(u * 7 + n) * r * .06, r * .035, r * .014, 0, 0, 7); q.fill(); }); q.globalAlpha = 1;
       },
+      "peak-season"(q, i, v, now) { // 금빛 바닥에 색종이와 반짝임이 피어오름
+        const [x, y] = mid(i), r = U(), C5 = ["#ffd54a", "#ff7a59", "#35b6c4", "#fff3c4", "#e2559a"]; ground(q, i, "#ffc83a", (.34 + .14 * Math.sin(now / 420)) * v);
+        many2(14, (n) => { const u = (now / 2600 + rnd(n, i)) % 1, px = x + (rnd(n, 4) - .5) * r * 1.5 + Math.sin(u * 7 + n) * r * .08, py = y + r * .25 - u * r * 1.5; q.save(); q.globalAlpha = v * arc(u); q.translate(px, py); q.rotate(now / 500 + n); q.scale(1, .35 + .65 * Math.abs(Math.cos(now / 260 + n))); q.fillStyle = C5[n % 5]; q.fillRect(-r * .045, -r * .03, r * .09, r * .06); q.restore(); });
+      },
       epidemic(q, i, v, now) { // 초록 안개가 바닥에 깔리고 방울이 피어오름
         const [x, y] = mid(i), r = U(); ground(q, i, "#4f9a55", .42 * v);
         many2(4, (n) => { const a = now / 3400 + n * 1.57; puff(q, n % 3, n % 2 ? "#79b85a" : "#4f9d6c", x + Math.cos(a) * r * .4, y + Math.sin(a) * r * .16 - r * .02, r * 1.05, .66 * v); });
@@ -90,6 +94,7 @@
     /* ---------- 통행료를 줄이는 카드가 걸리는 순간 ---------- */
     async function strike(id, tiles) { // 그 뒤에는 stay 가 이어받음
       if (id === "yellow-dust") return show(TP.chance.dust, (q, u) => tiles.forEach((i) => { const [x, y] = mid(i), r = U(); many2(9, (n) => { const v = clamp(u * 1.5 - rnd(n, 1) * .45); puff(q, n % 3, n % 2 ? "#dcae54" : "#b98736", x + (v * 2 - 1) * r * 2.3, y - r * (rnd(n, 2) * 1.3 - .25) - arc(v) * r * .2, r * (1.1 + rnd(n, 3) * .7), .85 * arc(v)); }); }));
+      if (id === "peak-season") return show(TP.chance.dark, (q, u) => tiles.forEach((i) => { const [x, y] = mid(i), r = U(); many2(26, (n) => { const a = rnd(n, 1) * 6.28, d = r * (.5 + rnd(n, 2) * 1.3) * out(u), px = x + Math.cos(a) * d, py = y - r * .5 + Math.sin(a) * d * .6 - r * 1.1 * arc(u) + r * u * u * .9; q.save(); q.globalAlpha = 1 - u * u; q.translate(px, py); q.rotate(u * 9 + n); q.fillStyle = ["#ffd54a", "#ff7a59", "#35b6c4", "#fff3c4", "#e2559a"][n % 5]; q.fillRect(-r * .06, -r * .035, r * .12, r * .07); q.restore(); }); }));
       if (id === "epidemic") return show(TP.chance.germ, (q, u) => { const [x0, y0] = mid(tiles[0]); tiles.forEach((i, m) => { const [x, y] = mid(i), r = U(); many2(6, (n) => { const v = part(u, m * .12, .7 + m * .12), a = n / 6 * 6.28, e = out(v); puff(q, n % 3, n % 2 ? "#86c25c" : "#4b9a66", x0 + (x - x0) * e + Math.cos(a) * r * .8 * e, y0 + (y - y0) * e + Math.sin(a) * r * .34 * e - r * .2, r * (.5 + e * .8), .8 * arc(v)); }); }); });
       return show(TP.chance.dark, (q, u) => tiles.forEach((i) => { const on = [[0, .1], [.18, .24], [.32, .36], [.44, 1]].some(([a, b]) => u >= a && u < b); flick[i] = on ? .78 : 0; if (u < .44) { const [x, y] = mid(i), r = U(); q.fillStyle = "#ffe27a"; many2(10, (n) => { const v = (u / .44 * 1.6 + rnd(n, 1)) % 1, a = rnd(n, 2) * 6.28; q.globalAlpha = 1 - v; q.beginPath(); q.arc(x + Math.cos(a) * r * .6 * v, y - r * .6 + Math.sin(a) * r * .3 * v + v * v * r * .7, r * .035 * (1 - v * .6), 0, 7); q.fill(); }); q.globalAlpha = 1; } })).then(() => tiles.forEach((i) => { delete flick[i]; }));
     }

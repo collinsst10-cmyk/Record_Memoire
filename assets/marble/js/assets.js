@@ -18,9 +18,9 @@
     ...["shanghai", "taipei", "osaka", "kyoto", "singapore", "tokyo", "istanbul", "athens", "dubai", "sydney", "prague", "vienna", "berlin", "barcelona", "amsterdam", "london", "lucerne", "paris", "new-york", "santorini"].map((c) => `cities/${c}/mini`),"attractions/uyuni/mini","attractions/lofoten/mini","attractions/ryokan/mini","attractions/universal-studios/mini","attractions/disneyland/mini","corners/resort/mini","corners/olympics/mini","corners/start/mini","corners/airport/mini","specials/tax/mini","cities/rome/mini","attractions/jungfrau/mini","specials/casino/mini","attractions/grand-canyon/mini",
     // 소유권 카드 그림 28장(컷신에도 씀)
     ...("attractions/disneyland attractions/grand-canyon attractions/jungfrau attractions/lofoten attractions/ryokan attractions/universal-studios attractions/uyuni cities/amsterdam cities/athens cities/barcelona cities/berlin cities/dubai cities/istanbul cities/kyoto cities/london cities/lucerne cities/new-york cities/osaka cities/paris cities/prague cities/rome cities/santorini cities/shanghai cities/singapore cities/sydney cities/taipei cities/tokyo cities/vienna").split(" ").map((d) => d + "/card"),
-    // 찬스카드 26장(앞 24 · 뒤 2). 뽑힌 카드만 불러옴
+    // 찬스카드 30장(앞 28 · 뒤 2). 뽑힌 카드만 불러옴
     ...("travel-grant foreign-investment olympic-tour olympic-host tax-collection world-tour resort-visit hometown payment earthquake blackout yellow-dust epidemic discount-coupon shield resort-escape takeover-coupon "
-      + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
+      + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover land-grab cash-grab landmark-visit peak-season angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
   ]);
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
@@ -61,7 +61,7 @@
     rank: (n) => url(`rank/${n}`, `rank/${n}.webp`), // 순위 배지 1~4(메달 가운데 50% · 58%, 숫자는 화면이 얹음)
     face: (seat, char) => (char && X.portrait(char, seat) ? `<img class="is-face" src="${X.portrait(char, seat)}" alt="">` : `<b class="is-seat">${seat + 1}</b>`), // 동그라미 · 네모 칸 안의 얼굴. 캐릭터를 고르기 전에는 자리 번호
     frames: "effects/frames.webp" + V, // 배수 칸의 통짜 테두리 네 장. 사용자 그림, scripts/marble/frameart.py
-    aurora: "effects/aurora.webp" + V, chanceTile: "board/tile-chance.webp" + V, macauTile: "board/tile-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tile-tax.webp" + V, tileRim: "board/tile-rim.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 37 }, clock: "board/clock.webp" + V,
+    aurora: "effects/aurora.webp" + V, chanceTile: "board/tile-chance.webp" + V, macauTile: "board/tile-macau.webp" + V, natureTile: "board/nature-tile.webp" + V, themeTile: "board/theme-tile.webp" + V, macauStage: "board/macau-stage.webp" + V, macauButtons: "board/macau-buttons.webp" + V, macauWords: "board/macau-words.webp" + V, macauJackpot: "board/macau-jackpot.webp" + V, taxTile: "board/tile-tax.webp" + V, tileRim: "board/tile-rim.webp" + V, cash: "effects/cash.webp?v=2", cashStack: "effects/cash-stack.webp?v=2", /* 원화 지폐 뭉치: 도는 모습 16칸 · 누운 뭉치 두 방향. scripts/marble/cash.py */ deck: { stack: "board/chance-deck.webp" + V, tray: "board/chance-tray.webp" + V, full: 41 }, clock: "board/clock.webp" + V,
     hot: { flame: "effects/hot-flame.webp" + V, emblem: "effects/hot-emblem.webp" + V }, // 인기 여행지: 날아가는 불꽃 · 발표 문장
     board: { src: "board/board.webp" + V, ppu: 150, origin: [1440, 862] },
     base: { src: "board/base.webp?v=20261229-base", ppu: 89.25, origin: [1360, 733.1], half: 9.35, back: 1.5, low: .74 }, // 게임판 받침(사용자 제작). half 가운데에서 변까지 칸 수 · back 뒤쪽 두 변을 더 넓힌 칸 수(위쪽 두 자리의 돈 · 카드 자리) · low 판 옆면만큼 아래
