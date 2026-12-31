@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>심야 승강기</title>
 <link rel="icon" href="../img/brand/favicon.svg">
-<link rel="stylesheet" href="css/game.css?v=91">
+<link rel="stylesheet" href="css/game.css?v=93">
 </head>
 <body data-mode="load">
 <canvas id="cv" aria-label="엘리베이터 안에서 본 복도"></canvas>
@@ -23,6 +23,7 @@
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
   <h1><canvas id="logo" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
+  <div id="type" role="radiogroup" aria-label="유형"><button role="radio" data-type="normal" aria-label="노말, 생명력 셋"><span>노말</span><canvas aria-hidden="true"></canvas></button><button role="radio" data-type="hard" aria-label="하드코어, 한 번에 끝"><span>하드코어</span><canvas aria-hidden="true"></canvas></button></div>
   <nav><button class="bt bt--go" data-go="easy">혼자 하기</button><button class="bt bt--go" data-go="duo">함께 하기</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
@@ -31,53 +32,55 @@
 </main>
 <section id="over" hidden></section>
 <div id="modal" hidden></div>
-<div id="boo" hidden><img src="img/scream.webp?v=92" alt=""></div>
+<div id="boo" hidden><img src="img/scream.webp?v=93" alt=""></div>
 <p id="turn">화면을 가로로 돌려 주세요</p>
 <div id="load" role="status"><span>불러오는 중</span></div>
 <script>try { localStorage.getItem("ev") } catch (e) { Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }) }</script>
-<script src="js/rig.js?v=89"></script>
-<script src="js/data.js?v=90"></script>
-<script src="js/cab.js?v=89"></script>
-<script src="js/door.js?v=89"></script>
-<script src="js/rust.js?v=89"></script>
-<script src="js/blood.js?v=89"></script>
-<script src="js/marks.js?v=89"></script>
-<script src="js/touch.js?v=89"></script>
-<script src="js/finger.js?v=89"></script>
-<script src="js/glass.js?v=89"></script>
-<script src="js/taken.js?v=89"></script>
-<script src="js/button.js?v=89"></script>
-<script src="js/walk.js?v=89"></script>
-<script src="js/body.js?v=89"></script>
-<script src="js/vid.js?v=89"></script>
-<script src="js/gait.js?v=89"></script>
-<script src="js/turn.js?v=89"></script>
-<script src="js/beast.js?v=89"></script>
-<script src="js/horde.js?v=89"></script>
-<script src="js/cross.js?v=89"></script>
-<script src="js/hair.js?v=89"></script>
-<script src="js/relief.js?v=89"></script>
-<script src="js/stage.js?v=89"></script>
-<script src="js/fx.js?v=89"></script>
-<script src="js/bang.js?v=89"></script>
-<script src="js/mutter.js?v=89"></script>
-<script src="js/passby.js?v=89"></script>
-<script src="js/shroud.js?v=90"></script>
-<script src="js/jump.js?v=89"></script>
-<script src="js/hang.js?v=90"></script>
-<script src="js/pry.js?v=90"></script>
-<script src="js/red.js?v=89"></script>
-<script src="js/maw.js?v=89"></script>
-<script src="js/act.js?v=89"></script>
-<script src="js/pounce.js?v=89"></script>
-<script src="js/sound.js?v=89"></script>
-<script src="js/music.js?v=89"></script>
-<script src="js/hud.js?v=89"></script>
-<script src="js/meter.js?v=89"></script>
-<script src="js/end.js?v=89"></script>
-<script src="js/front.js?v=89"></script>
-<script src="js/fight.js?v=89"></script>
-<script src="js/duo.js?v=91"></script>
-<script src="js/game.js?v=90"></script>
+<script src="js/rig.js?v=94"></script>
+<script src="js/data.js?v=94"></script>
+<script src="js/cab.js?v=94"></script>
+<script src="js/door.js?v=94"></script>
+<script src="js/rust.js?v=94"></script>
+<script src="js/blood.js?v=94"></script>
+<script src="js/marks.js?v=94"></script>
+<script src="js/touch.js?v=94"></script>
+<script src="js/finger.js?v=94"></script>
+<script src="js/glass.js?v=94"></script>
+<script src="js/taken.js?v=94"></script>
+<script src="js/button.js?v=94"></script>
+<script src="js/walk.js?v=94"></script>
+<script src="js/body.js?v=94"></script>
+<script src="js/vid.js?v=94"></script>
+<script src="js/gait.js?v=94"></script>
+<script src="js/turn.js?v=94"></script>
+<script src="js/beast.js?v=94"></script>
+<script src="js/horde.js?v=94"></script>
+<script src="js/cross.js?v=94"></script>
+<script src="js/hair.js?v=94"></script>
+<script src="js/relief.js?v=94"></script>
+<script src="js/stage.js?v=94"></script>
+<script src="js/fx.js?v=94"></script>
+<script src="js/bang.js?v=94"></script>
+<script src="js/mutter.js?v=94"></script>
+<script src="js/passby.js?v=94"></script>
+<script src="js/shroud.js?v=94"></script>
+<script src="js/jump.js?v=94"></script>
+<script src="js/hang.js?v=94"></script>
+<script src="js/pry.js?v=94"></script>
+<script src="js/red.js?v=94"></script>
+<script src="js/maw.js?v=94"></script>
+<script src="js/act.js?v=94"></script>
+<script src="js/pounce.js?v=94"></script>
+<script src="js/sound.js?v=94"></script>
+<script src="js/music.js?v=94"></script>
+<script src="js/hud.js?v=94"></script>
+<script src="js/meter.js?v=94"></script>
+<script src="js/end.js?v=94"></script>
+<script src="js/front.js?v=94"></script>
+<script src="js/type.js?v=94"></script>
+<script src="js/cue.js?v=94"></script>
+<script src="js/fight.js?v=94"></script>
+<script src="js/duo.js?v=94"></script>
+<script src="js/game.js?v=94"></script>
 </body>
 </html>
