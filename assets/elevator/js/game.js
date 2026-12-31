@@ -240,9 +240,33 @@
   function act(w, k, v) {
     if (!g || (g.over && k !== "gate")) return; if (k === "gate") { const b = g.gates = g.gates || {}; b[v] = (b[v] || 0) | (1 << w); return; }
     if (k === "comb") { if (g.duo && w !== EV.duo.me) EV.duo.mark(...toScreen(v[0] / S.HW, v[1])); g.comb && g.comb(v[0], v[1]); return; }
+    if (k === "moth") { swat(v, w); return; }
     if (k === "mash") { const p = toScreen(v[0], v[1]); if (g.duo && w !== EV.duo.me) EV.duo.mark(...p); EV.mash.tap(p[0], p[1], w); return; }
     if (k === "close") { if (w !== EV.duo.me) EV.duo.press(); return pressed(w); } if (k === "up") { if (g.duo) g.duo.press[w].held = false; return; }
     if (k === "tap") { if (g.duo && w !== EV.duo.me) EV.duo.mark(...toScreen(v[0], v[1])); const p = g.grip, h = p && p.hands && p.hands[v[2]]; if (!h || h.out || p.free) return; h.hp--; h.tap = clock; p.jerk = .6; jolt(.18); A.strain(h.hp ? .4 : .8); if (h.hp <= 0) { h.out = clock; A.play("sqout", { vol: soft ? .3 : .6, rate: 1.2 }); } }
+  }
+  /* ---------- 화면을 덮는 낯 나방(화면팀 20, js/moth.js) ----------
+   * 층 이름 X:moth, 뒤에 걸어오는 사람(H: · M:)을 둠. 나방이 붙는 동안 뒤에서 걸어오므로, 떼어 내야 누가 오는지 보임. CLOSE 를 덮은 나방을 떼기 전에는 문을 못 닫음
+   * 못 떼면 다 덮침: 생명력이 남아 있으면 한 칸 줄고 문이 쾅 닫힘(걸어오던 주민은 두고 옴), 없으면 끝 */
+  const flutter = (n, v) => { if (A.moth) return A.moth(n, soft ? v * .5 : v); const f = { hum: ["breath", .3, .6], land: ["tap1", .5, .7], wake: ["groan", .16, 2.2], hit: ["tap2", .7, 1.4], off: ["step2", .3, 1.8], full: ["v_in", .5, 1.1] }[n]; A.play(f[0], { vol: f[1] * v, rate: f[2] }); };
+  function swat(k, w) {
+    const M = EV.moth, r = g && !g.over && st.moth ? M.tap(k, clock) : ""; if (!r) return; if (g.duo && w !== EV.duo.me) EV.duo.mark(...M.place(st.moth.L[k])); flutter("hit", r === "off" ? 1 : .7); jolt(calm ? 0 : r === "off" ? .25 : .4); if (navigator.vibrate) navigator.vibrate(r === "off" ? 16 : 30);
+  }
+  /** 손가락으로 치거나 쓸기. 한 번 쓸 때 같은 나방은 한 번만. 나방을 친 손은 뒤의 버튼에 닿지 않음 */
+  let sweep = null; const mothAt = (e) => (st.moth && g && !g.over && !paused && document.body.dataset.mode === "play" && !(e.target.closest && e.target.closest("#pause, #modal, #over")) ? EV.moth.hit(e.clientX, e.clientY, clock) : -1);
+  addEventListener("pointerdown", (e) => { const k = mothAt(e); sweep = st.moth ? new Set([k]) : null; if (k < 0) return; e.stopImmediatePropagation(); A.unlock(); EV.duo.send("moth", k); }, true);
+  addEventListener("pointermove", (e) => { if (!sweep || !e.isPrimary || !(e.buttons & 1)) return; const k = mothAt(e); if (k < 0 || sweep.has(k)) return; sweep.add(k); EV.duo.send("moth", k); }, true);
+  for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { sweep = null; }, true);
+  async function mothy() {
+    const me = g, M = EV.moth; if (!M.ok) return; M.start(clock, { duo: !!g.duo, soft });
+    until(() => { if (g !== me) return true; const r = M.tick(clock, g.shut && st.door <= .02, flutter); if (g.over || g.fight || r === "clear") { M.stop(); return true; } return r === "full"; }).then(() => { if (g === me && !g.over && st.moth) smother(me); });
+    await shutIn(M.T.lead);
+  }
+  async function smother(me) {
+    const M = EV.moth, D = M.T.drown; g.miss++; const end = g.miss >= EV.EASY.miss; g.fight = true; btn(false); hint(""); say(); if (g.grip) g.grip = null; EV.finger.grip(null); if (g.duo) { unpress(); g.halved = false; } if (end) { g.over = true; g.mon = null; A.quiet(); A.bgm(false); }
+    flutter("full", 1); jolt(calm ? .1 : .8); if (navigator.vibrate && !soft) navigator.vibrate(180); await wait(D); if (g !== me) return; blink = 1; st.cab = 0; await wait(.45); if (g !== me) return; M.stop();
+    if (end) { st.figs = []; await wait(.5); if (g !== me) return; blink = 0; document.body.classList.remove("is-ride"); return lose("moth"); }
+    g.slam = g.shut = st.closing = true; g.won = true; g.rushed = null; doorTo = 0; A.slam(soft ? 0 : 2, 0, "slide"); await until(() => g !== me || st.door <= 0); if (g !== me) return; blink = 0; st.cab = 1; EV.door.hit(clock, 1, { soft }); jolt(calm ? .1 : .8); EV.hurt.set(g.miss); A.hush && A.hush(2.4); g.mon = null; g.pane = true; await wait(1.1); if (g === me) g.fight = false;
   }
   /** 걸어오는 도중 등이 나갔다가 켜지면 훨씬 가까이 와 있음. 시민과 괴물 똑같음 */
   async function blackout(f) {
@@ -616,6 +640,7 @@
       if (/^(hang|bend|lean|peek)$/.test(a)) { await { hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a); if (g.over) return; continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(how === "linger" ? 0 : !i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
+      if (k === "X" && a === "moth") { await mothy(); if (g.over) return; continue; }
       if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || a === "hair"))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "hair" ? hairy() : cross(a === "watch")); continue; }
       const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut && !NEW3[f.kind]) f.cut = true; else if (acts.snuff && !/^pop|stalk|heel/.test(how || "")) f.snuff = acts.snuff; if (k === "H") { company(acts, i, f); if (acts.clue && !i) popTease(acts.clue); } if (f.snuff === "behind" && acts.tail) { f.follow = acts.tail; acts.tail.clear = 1; } if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.dimmed = .62; f.path = EV.gait.back({ near: nearT() * (f.human ? 1 : 1.35), turn: f.human, peek: 0 }); } else if (/^pop/.test(how || "")) popStart(f, how); else if (f.kind === "shade") EV.red.shade(f); else if (how === "stalk") stalkStart(f); else if (how === "heel") heelStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how) darkStart(f, how); else if (NEW3[f.kind] && !soft) { if (!await popDark(f)) { if (g.over) return; learn(a); continue; } } else if (f.gait && !NEW3[f.kind]) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
       const unseen = how === "linger" && f.hold && !f.exit; if (unseen) drop(f); if (k === "H" && !was && !unseen) gone.push(a); if (k === "M" && !was && f.done !== "bad" && !f.fought) learn(a);
@@ -713,7 +738,7 @@
   const cast = () => EV.EASY.first, hallOf = (n) => "h" + String(n).padStart(2, "0");
   /** 층마다의 복도. 옆문 연출이 있는 층에는 그쪽 문이 있는 복도만, 헷갈리는 짝은 이웃하지 않게. 마지막은 늘 나무 벽 */
   function deal(list) {
-    const E = EV.EASY, n = list.length - 1, need = list.slice(0, n).map((f) => { const s = f.join(" "); return { hair: /X:hair/.test(s), two: /X:(?!hair)/.test(s), any: /:far|:near|:linger|:popside|P:|D:/.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
+    const E = EV.EASY, n = list.length - 1, need = list.slice(0, n).map((f) => { const s = f.join(" "); return { hair: /X:hair/.test(s), two: /X:(?!hair|moth)/.test(s), any: /:far|:near|:linger|:popside|P:|D:/.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
     const can = (h, q) => { const d = S.doors(hallOf(h)); if (q.hair) return h === 2; return (!q.two || d.length > 1) && (!q.any || d) && !q.no.includes(h); }, near = (a, b) => E.apart.some((p) => p.includes(a) && p.includes(b));
     for (let t = 0; t < 400; t++) {
       const left = mixUp(E.pool), out = []; let ok = true; const order = need.map((q, i) => i).sort((a, b) => (need[b].hair * 4 + need[b].two * 2 + need[b].any) - (need[a].hair * 4 + need[a].two * 2 + need[a].any));
@@ -867,7 +892,7 @@
   function begin(endlessMode, from, easyMode, go) { EV.pounce.forget(); EV.mash.off();
     A.unlock(); cancel(); paused = false; const k = from && g && g.keep ? JSON.parse(g.keep) : null; const i = from ? g.i : 0;
     g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {}, go ? go.keep || {} : {}); if (go) { lent = Object.assign({}, go.store); g.duo = { go, pane: go.pane, was: [soft, calm], press: [{ at: -9, held: false }, { at: -9, held: false }] }; soft = !!go.soft; calm = !!go.calm; clock = go.clock; hb = cueAt = -9; } EV.hurt.set(easyMode ? g.miss : 0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin();
-    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.gloom = st.grey = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); if (easyMode) { g.gloom = st.gloom = gloomAt(g.i || 0); st.grey = 1; lights(clock); } count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
+    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = st.moth = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.gloom = st.grey = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); if (easyMode) { g.gloom = st.gloom = gloomAt(g.i || 0); st.grey = 1; lights(clock); } count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
   }
   function panel(html) { const o = $("#over"); o.innerHTML = html; o.hidden = false; mode("over"); }
   function lose(kind) {
@@ -883,7 +908,7 @@
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
   function home() { if (g && g.duo && !g.over) { lent = null; [soft, calm] = g.duo.was; } if (EV.duo.on) EV.duo.leave(); eased(); EV.mash.off(); EV.hurt.set(0);
-    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin(); EV.pounce.forget(); g = null; paused = false; blink = 0; off = 0; st.gloom = st.grey = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
+    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = st.moth = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin(); EV.pounce.forget(); g = null; paused = false; blink = 0; off = 0; st.gloom = st.grey = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); setTimeout(prep, 60, full ? 2 : 1); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", 0, .5); EV.music.title(true);
   }
   /** 잠시 멈춤 판: 지금 층 · 태운 주민, 수칙 다시 보기, 소리. 수칙을 닫으면 이 판으로 돌아옴 */
@@ -922,7 +947,7 @@
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (!b) return; const k = b.dataset.go; if (k === "duo") { if (g) home(); return EV.duo.lobby(); } if (k === "easy" && !loaded) { hurry = true; b.setAttribute("aria-busy", "true"); b.textContent = "문이 열려요"; } else if (k === "easy") begin(false, false, true); else if (k === "new") begin(false); else if (k === "again") begin(false, true); else if (k === "endless") begin(true); else home(); });
   function shutNow() { const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > 0).sort((a, b) => a.y - b.y)[0]; closeDoor(); if (m && !g.grip) A.leave(m.kind, m.y); }
   const push = EV.button.bind($("#close"), {
-    down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); if (g.duo) { A.press(st.btn ? 1 : .35); EV.duo.send("close"); return true; } if (g.grip && !g.grip.hands) { shove(); return true; } const yes = st.btn; A.press(yes ? 1 : .35); if (yes && !g.grip) shutNow(); },     // 닫을 수 없을 때도 눌리기는 함(작게)
+    down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); if (EV.moth.plug(clock) >= 0) { EV.duo.send("moth", EV.moth.plug(clock)); return false; } if (g.duo) { A.press(st.btn ? 1 : .35); EV.duo.send("close"); return true; } if (g.grip && !g.grip.hands) { shove(); return true; } const yes = st.btn; A.press(yes ? 1 : .35); if (yes && !g.grip) shutNow(); },     // 닫을 수 없을 때도 눌리기는 함(작게)
     up() { A.release(); if (g && g.duo && !g.over) EV.duo.send("up"); },
   });
   addEventListener("keydown", (e) => { if (e.code === "Space" && document.body.dataset.mode === "play" && $("#modal").hidden) { e.preventDefault(); if (!e.repeat) push(); } if (e.code === "Escape") pauseMenu(); });
@@ -959,7 +984,7 @@
     begin(go) { if (!go.keep) LS.setItem("ev.runs", (+LS.getItem("ev.runs") || 0) + 1); if (g && g.duo) [soft, calm] = g.duo.was; begin(false, false, true, go); },
     keep: () => Object.assign({}, g.duo.go, { keep: g.kept, seed: g.duo.go.seed + 13, run: undefined }), print: () => { let h = 7; const add = (v) => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v * 1e3) : String(v).split("").reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7))) | 0; }; [clock, g.i, st.door, g.aboard.length, g.left.length, timers.length, off, blink, g.miss, EV.mash.count].forEach(add); for (const f of st.figs) [f.rig, f.x, f.y, f.ph].forEach((v) => add(v || 0)); return h; },
     /** 상대가 끊겨 혼자 이어 함 */
-    solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
+    solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); EV.moth.alone(clock); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
   const gate = () => { if (localStorage.getItem("ev.adult") === "1") return; const m = $("#modal"); m.innerHTML = `<div class="paper paper--gate"><h2>19세 이상 게임</h2><p>피와 잔혹한 장면, 갑자기 놀라는 장면, 큰 소리가 나옵니다.</p><div class="paper__b"><button class="bt" data-ok>19세 이상입니다</button><button class="bt bt--t" data-out>나가기</button></div></div>`; m.hidden = false;
     m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__s a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
@@ -972,7 +997,7 @@
   const start = S.init($("#cv")); start.catch(() => 0); prep(1);
   start.then(() => { loaded = true; if (hurry) { const b = $("#home [data-go=easy]"); b.removeAttribute("aria-busy"); b.textContent = "혼자 하기"; begin(false, false, true); } else { const m = $("#modal").hidden; home(); $("#modal").hidden = m; } requestAnimationFrame(frame); EV.front.more();
     return S.rest([...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"]); })
-    .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.hang.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
+    .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.moth.looks()).then(() => EV.hang.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
     .catch(bad);
   if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
