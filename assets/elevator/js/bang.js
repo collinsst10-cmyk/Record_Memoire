@@ -8,7 +8,7 @@
  */
 window.EV = window.EV || {};
 EV.bang = (function () {
-  const LOOK = {
+  const LOOK = { hat: { n: "who/hat-x", c: [.5, 104], w: 74 },
     noface: { fist: "park-x-z", n: "pounce/park-x-z", c: [186, 100], w: 146 }, grin: { fist: "grin-z", n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { fist: "guard-x-z", n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { fist: "guard-x-z", n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "who/miss", c: [150, 58], w: 52, big: .7 },
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { fist: "crawl-reach", n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     white: { n: "pounce/white-z", c: [190, 108], w: 106, big: .78 },

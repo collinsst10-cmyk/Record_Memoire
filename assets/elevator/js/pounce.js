@@ -16,6 +16,7 @@ EV.pounce = (function () {
     /* 빨간 마스크(캐릭터팀 11): 문턱을 넘은 뒤 등이 나갔다 들어오면 이미 코앞. 멀리서 커지지 않음. own: EASY.pounce 가 꺼져 있어도 나옴 · T 는 이 괴물만의 초 */
     mask: { own: true, pose: ["mask", 268, 190, 375], T: { dark: .16, leap: .1, hold: .62 } },
     white: { act: "white", z: "white-z", c: .485 },                                                // 눈이 뒤집힌 남자(굽는 곳 scripts/elevator/white.py)
+    hat: { z: "hat-z", pose: ["hat-z", 176, 188, 92], cloth: "#3a3833" },
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
   const C = (x) => Math.max(0, Math.min(1, x)), im = {}, V = "?v=1";
