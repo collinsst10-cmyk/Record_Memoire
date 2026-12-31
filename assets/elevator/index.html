@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>심야 승강기</title>
 <link rel="icon" href="../img/brand/favicon.svg">
-<link rel="stylesheet" href="css/game.css?v=91">
+<link rel="stylesheet" href="css/game.css?v=92">
 </head>
 <body data-mode="load">
 <canvas id="cv" aria-label="엘리베이터 안에서 본 복도"></canvas>
@@ -23,6 +23,7 @@
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
   <h1><canvas id="logo" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
+  <div id="type" role="radiogroup" aria-label="유형"><button role="radio" data-type="normal" aria-label="노말, 생명력 셋"><span>노말</span><canvas aria-hidden="true"></canvas></button><button role="radio" data-type="hard" aria-label="하드코어, 한 번에 끝"><span>하드코어</span><canvas aria-hidden="true"></canvas></button></div>
   <nav><button class="bt bt--go" data-go="easy">혼자 하기</button><button class="bt bt--go" data-go="duo">함께 하기</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
@@ -75,6 +76,7 @@
 <script src="js/meter.js?v=89"></script>
 <script src="js/end.js?v=89"></script>
 <script src="js/front.js?v=89"></script>
+<script src="js/type.js?v=1"></script>
 <script src="js/fight.js?v=89"></script>
 <script src="js/duo.js?v=91"></script>
 <script src="js/game.js?v=90"></script>
