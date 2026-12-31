@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 body { padding: var(--st) var(--sr) var(--sb) var(--sl); }      /* stage.js 가 노치 · 홈 막대 자리를 여기서 읽음 */
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-#hurt, #cue { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; } #cue { z-index: 3; } .is-look #cue { filter: brightness(.72); }
+#curse, #hurt, #cue { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; } #cue { z-index: 3; } .is-look #cue { filter: brightness(.72); }
 #grain { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 78% at 50% 46%, transparent 48%, rgb(0 0 0 / .62)); }
 
 /* 문 위 층 표시판 — 그림의 검은 판 위에 숫자만 */
@@ -248,7 +248,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 /* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
 /* 승강기 안 이벤트(js/inside.js): 뒤돌아볼 때 문 쪽 화면이 --turn 만큼 옆으로 밀려남 */
 #inside { position: fixed; left: 0; top: 0; z-index: 2; touch-action: none; image-rendering: pixelated; will-change: transform; } #inside[hidden] { display: none; }
-.is-look :is(#cv, #cctv, #sign, #ctl, #top #count) { translate: var(--turn) 0; }
+.is-look :is(#cv, #curse, #cctv, #sign, #ctl, #top #count) { translate: var(--turn) 0; }
 .is-hang :is(#sign, #cctv, #top, #hint, #say, #count) { visibility: hidden; }
 
 /* 함께 하기(js/duo.js): CLOSE 아래 두 사람의 등 · 상대가 누른 자리 · 기다림 띠 · 기다리는 방 */

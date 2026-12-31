@@ -48,7 +48,7 @@ EV.cab = (function () {
     const door = EV.door.leaf(r - l, B - T), btn = EV.rust.close(button(L.close[2], L.close[3], D, D), D);
     const box = ([x, y, a, c]) => [Math.round((x - a / 2) / D), Math.round((y - c / 2) / D), Math.round(a / D), Math.round(c / D)], close = box(L.close), hs = L.holes.concat([close]);
     const wear = { door: EV.rust.door(door, 3), cab: EV.rust.cab(cab, { D, l, r, t: T, b: B, X, low: L.low, holes: hs, keys: L.keys, close, pause: L.pause.map((v) => v / D) }) };          // 낡음과 얼룩(js/rust.js). 층에 따라 stage 가 골라 올림
-    return { cab, door, btn, wear, mon: L.mon, cw: L.cw, dx: L.dx * u, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
+    return { keys: L.keys.map(([x, y, d, , f]) => [x, y, d, f]), cab, door, btn, wear, mon: L.mon, cw: L.cw, dx: L.dx * u, count: L.count.map((n) => n * u), pause: L.pause.map((n) => n * u), top: L.top, l: d[0] * u, r: d[1] * u, t: t * u, b: b * u, u, sign: [L.sign[0] * u, L.sign[1] * u, ...L.sign.slice(2)], close: L.close.map((n) => n * u) };
   }
   /** 문 두 짝: 창유리만 비치게. y0 ~ y1 은 그림에서 쓸 높이 */
   function leaves(img, w, h, y0, y1) {
@@ -95,6 +95,12 @@ EV.cab = (function () {
     let mon = null, low = y + 24; const holes = [C.map(Math.round), Sg.map(Math.round)]; { const Y = y + 26, h = Math.min(46, y1 - Y - 10); if (!side && h > 30) { const x = X + m + 1, a = iw - 2; win(x, Y, a, h); stain(x + a - 6, Y + h + 3, 8, 16); mon = [x * DX, Y * D, a, h]; low = Y + h; holes.push([Math.round(x), Math.round(Y), Math.round(a), Math.round(h)]); } }          // 승객 화면 자리(js/hud.js)
     return { mon, keys, holes, low, cw: C[2], dx: DX, sign: [cx * DX, (Sg[1] + sg / 2) * D, Sg[2], sg], close: [(K[0] + K[2] / 2) * DX, (K[1] + ch / 2) * D, K[2] * DX, ch * D], count: [(C[0] + C[2] / 2) * DX, (C[1] + C[3] / 2) * D], pause: [P[0] * DX, P[1] * D] };
   }
+  /** 켜진 층 단추 한 개(js/ride.js 의 call). d 단추 지름(점). 둘레의 번진 빛까지 d + 16 */
+  function lit(n, d) {
+    const [c, g] = cv(d + 16, d + 16), m = d / 2 + 8, R = d / 2; for (let q = 5; q; q--) { g.fillStyle = "rgb(255 150 60/.07)"; g.beginPath(); g.arc(m, m, R + q * 1.6, 0, 7); g.fill(); }
+    for (let b = 0; b < d; b++) for (let a = 0; a < d; a++) { const u = (a + .5 - R) / R, v = (b + .5 - R) / R, q = Math.hypot(u, v); if (q > 1) continue; const l = -(u * .35 + v) * .5, k = q > .9 ? .1 : q > .72 ? 1.4 + l * .95 : .34; g.fillStyle = q <= .62 ? `rgb(${255 * Math.min(1, 1.1 - q * .4) | 0} ${196 - q * 90 | 0} ${110 - q * 90 | 0})` : `rgb(${84 * k | 0} ${94 * k | 0} ${90 * k | 0})`; g.fillRect(8 + a, 8 + b, 1, 1); }
+    small(g, n, m, m, true, 1, 1, d > 22); return c;
+  }
   /** CLOSE: 판과 같은 철판을 도드라지게. 글자는 층 숫자처럼 점으로 새김 */
   function button(w, h, DX, D) {
     const [c, g] = cv(w, h), W = Math.round(w / DX), H = Math.round(h / D), p = (x, y, a, b, f) => { g.fillStyle = f; g.fillRect(x * DX, y * D, a * DX, b * D); }; const rnd = steel(p, 0, 0, W, H, 1.3, 23, H * 1.6);
@@ -119,5 +125,5 @@ EV.cab = (function () {
     a.forEach((v, i) => v && g.fillRect(i % 250 - 1, (i / 250 | 0) - 1, 4, 4));
     a.forEach((v, i) => { if (!v) return; const y = i / 250 | 0, q = !a[i - 250] ? K[0] : !a[i + 250] || (y > 38 && (i % 250 + y) % 2) ? K[2] : K[1]; g.fillStyle = `rgb(${q})`; g.fillRect(i % 250, y, 1, 1); });
   }
-  return { build, tall, digits, arrow, logo };
+  return { build, tall, lit, digits, arrow, logo };
 })();
