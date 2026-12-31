@@ -13,6 +13,7 @@
 ## 지금 상태(2026-12-31)
 도트 화면 + 「보통」(첫 난이도 = 옛 어려움, 코드 이름은 그대로 `data.js` 의 `EASY`)만 화면에서 시작됨. 예전 30층 이야기 · 끝없는 밤은 코드만 남아 있고 그림을 불러오지 않음(새 기획이 정해지면 지움).
 - `js/cab.js`: 콜린스 그림 `img/closed.webp` 한 장을 잘라 문 · 틀 · 버튼판 · CLOSE 로 다시 놓음. 폰 가로는 복도 65%. 그림을 바꾸면 자리표 `A` 만 맞춤
+- `js/deal.js`: 판마다 층을 새로 뽑음(귀신 · 등장 방식 · 복도, 규칙은 plan/로그라이크.md). 새 귀신은 GHOST 에 한 줄. 최근 세 판은 localStorage 의 `ev.seen`. data.js 의 floors · halls · cues 는 못 뽑았을 때와 확인용으로만 씀. 새 주민의 끝 화면 얼굴은 `scripts/elevator/dot.py`
 - `js/stage.js`: 모두 그린 뒤 세로 270점 도트로 줄임. 글자 크기는 CSS `--dot` 의 12배
 - 글꼴 `font/`: Galmuri11(보통) · Galmuri11 Bold(제목 · 이름 · 숫자 · 단추) · Galmuri9(작은 설명) · 송명(모두 OFL). 크기는 `--fd` × 12 · 24, 작은 설명은 × 10 — 다른 배수를 쓰면 획이 뭉개짐. 임시 괴물 그림 `who/park-x` · `who/granny-b`
 

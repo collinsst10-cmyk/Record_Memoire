@@ -4,17 +4,19 @@
  * EV.deal.run(seen, { first, doors, dress }) → { list 층마다 적는 글자들, halls 복도 번호, mark 이 판에 나온 것 }. 무작위는 모두 Math.random 이라 부르는 쪽이 씨앗을 바꿔 끼우면 같은 판이 나옴
  *
  * 새 귀신은 GHOST 에 한 줄이면 뽑힘. kind as 주민인 척 · open 대놓고 / how 할 수 있는 등장 방식(뒤에 붙는 글자, 여럿이면 하나를 뽑음) / on 그 코드와 그림이 합쳐져 있는지(없으면 안 뽑힘)
- *   one 한 판에 하나만 나오는 묶음(얼굴이나 놀람이 비슷한 것) / real 같은 모습의 진짜 주민 / apart 진짜와 띄울 층 / duo 주민 뒤에 같이 와도 되는지 / hall 나올 수 있는 복도 / at 나올 수 있는 멈춤(0부터)
+ *   one 한 판에 하나만 나오는 묶음(얼굴이나 놀람이 비슷한 것) / real 같은 모습의 진짜 주민 / apart 진짜와 띄울 층 / duo 주민 뒤에 같이 와도 되는지 / hall 나올 수 있는 복도 / at 나올 수 있는 멈춤(0부터) / busy 손으로 떼거나 두드리는 층(busy 끼리는 이웃하지 않음) / dark 등이 꺼지는 층(이웃하지 않음) / no 그 판에서 빼는 주민
  */
 window.EV = window.EV || {};
 EV.deal = (function () {
   const has = (h) => () => !!EV.EASY.people[h];
   const GHOST = {
     mask: { kind: "as", duo: 1 }, hand: { kind: "as", duo: 1, real: "walker" }, noface: { kind: "as", duo: 1, how: ["", "", "heel", "far", "near"], real: "park" }, back: { kind: "as", duo: 1, how: ["turn"], real: "granny" },
-    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, nunas: { kind: "as", act: "M:nun:as", real: "nun" }, echo: { kind: "as", how: ["tail"], real: "mover", tail: 1 },
+    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, bend: { kind: "as", on: () => EV.fold }, nunas: { kind: "as", act: "M:nun:as", real: "nun" }, echo: { kind: "as", how: ["tail"], real: "mover", one: "mover", tail: 1 },
     white: { kind: "as", on: () => EV.EASY.tell.white, one: "stare", real: "park" }, parcel: { kind: "as", on: () => EV.parcel, one: "held", real: "parcel", apart: 5 }, arm: { kind: "as", on: () => EV.EASY.tell.arm, one: "held", real: "park", apart: 5 }, case: { kind: "as", on: () => EV.EASY.tell.case, one: "held", real: "case", apart: 5 }, hat: { kind: "as", on: has("hat"), real: "hat", apart: 5 },
-    dart: { kind: "open", one: "stare" }, crawl: { kind: "open", how: ["popside"], late: 1 }, blink: { kind: "open", how: ["", "wall"], one: "blink" }, nun: { kind: "open", one: "nun" }, peek: { kind: "open" }, hang: { kind: "open" }, lean: { kind: "open" },
-    tentacle: { kind: "open", on: () => EV.tentacle, at: [4, 13] }, pry: { kind: "open", on: () => EV.pry || EV.EASY.tell.pry, at: [5, 14] }, limbs: { kind: "open", on: () => EV.EASY.tell.limbs || EV.limbs, at: [4, 14], hall: [1] },
+    dart: { kind: "open", one: "stare" }, crawl: { kind: "open", how: ["popside"], late: 1 }, blink: { kind: "open", dark: 1, how: ["", "wall"], one: "blink" }, nun: { kind: "open", one: "nun" }, peek: { kind: "open" }, hang: { kind: "open", dark: 1 }, lean: { kind: "open" },
+    tentacle: { kind: "open", on: () => EV.tentacle, at: [4, 13], busy: 1 }, pry: { kind: "open", on: () => EV.EASY.tense.pry, at: [5, 14], busy: 1 }, limbs: { kind: "open", on: () => EV.EASY.tell.limbs, at: [4, 14], hall: [1], busy: 1 },
+    gasp: { kind: "open", on: () => EV.EASY.tell.gasp }, drag: { kind: "open", on: () => EV.EASY.tell.drag, late: 1 }, clump: { kind: "open", on: () => EV.EASY.tell.clump, at: [8, 14], one: "mob", dark: 1 },
+    bite: { kind: "open", act: "B:mover", on: () => EV.EASY.bite, at: [5, 14], one: "mover", no: "mover" }, horde: { kind: "open", act: "Z:", on: () => EV.EASY.horde, at: [7, 14], one: ["mob", "mover"] },
     drop: { kind: "open", how: ["breakceil"], on: () => EV.EASY.tell.breakceil, one: "burst", at: [5, 11], hall: [1, 3, 4, 7, 8, 12, 13, 15], tail: 1 }, rise: { kind: "open", how: ["breakfloor"], on: () => EV.EASY.tell.breakfloor, one: "burst", at: [5, 12], hall: [1, 3, 4, 7, 8, 12, 13, 15] },
     wall: { kind: "open", act: "X:wall", on: () => EV.EASY.tell.wall, one: "burst", hall: [15] }, rail: { kind: "open", act: "X:rail", on: () => EV.EASY.tell.rail, one: "burst", hall: [2] },
   };
@@ -24,7 +26,7 @@ EV.deal = (function () {
   /* 주민의 등장 방식. who 할 수 있는 사람(없으면 not 만 빼고 모두) · p 한 판에 나올 확률 · at 나올 수 있는 멈춤 */
   const WALK = { run: { p: .85, not: /walker/, at: [6, 15] }, lurk: { p: .55, not: /walker|grandpa|granny|hat|nun|parcel/, at: [1, 15] }, linger: { p: .75, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [2, 14] }, near: { p: .6, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [1, 15] }, far: { p: .35, who: /^(park|jogger|hood|cello|nurse|mover|guard)$/, at: [1, 15] },
     turn: { p: .9, who: /^granny$/, at: [0, 15] }, legs: { p: .8, who: /^park$/, at: [3, 15], on: () => EV.EASY.tell.white }, heel: { p: .8, who: /^park$/, at: [1, 14] }, sil: { p: .7, not: /walker/, at: [0, 15] } };
-  const ODD = [31, 32, 33, 34, 35, 36], SHAPE = /X:|P:|D:|E:red|:far|:near|:linger|:popside|:run|:lurk|:heel|:break|M:(crawl|hand|big|dart|tentacle|bite|pry|limbs)/;          // SHAPE: 배경 모양을 타서 뜻밖의 장소에 두지 않는 층
+  const ODD = [31, 32, 33, 34, 35, 36], SHAPE = /X:|P:|D:|E:red|N:|Z:|B:|:far|:near|:linger|:popside|:run|:lurk|:heel|:break|M:(crawl|hand|big|dart|tentacle|bite|pry|limbs|clump|drag)/;          // SHAPE: 배경 모양을 타서 뜻밖의 장소에 두지 않는 층
   const N = 16, OLD = [.2, .5, .8], any = (a) => a[Math.random() * a.length | 0], mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]), coin = (p) => Math.random() < p;
   const many = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++; return i + 1; };          // 1 · 2 · 3 가운데 하나를 무게대로
   const live = (T) => Object.keys(T).filter((k) => !T[k].on || T[k].on());
@@ -32,10 +34,10 @@ EV.deal = (function () {
   const line = (keys, seen, part) => { const w = (k) => { const i = seen.last.findIndex((r) => (r[part] || []).includes(k)); return i >= 0 ? OLD[i] : (seen.met[part] || []).includes(k) ? 1 : 3; }; return keys.map((k) => [Math.random() ** (1 / w(k)), k]).sort((a, b) => b[0] - a[0]).map((v) => v[1]); };
 
   function people(seen, first) {
-    const E = EV.EASY, opens = many(first ? [.5, .5] : [.3, .45, .25]), used = new Set(), take = (T, keys, n) => { const out = []; for (const k of keys) { if (out.length >= n) break; const o = T[k].one; if (o && used.has(o)) continue; if (o) used.add(o); out.push(k); } return out; };
+    const E = EV.EASY, opens = many(first ? [.5, .5] : [.3, .45, .25]), used = new Set(), take = (T, keys, n) => { const out = []; for (const k of keys) { if (out.length >= n) break; const o = [].concat(T[k].one || []); if (o.some((x) => used.has(x))) continue; o.forEach((x) => used.add(x)); out.push(k); } return out; };
     const G = live(GHOST), pool = Object.keys(E.people).filter((h) => E.memo[h]), as0 = line(G.filter((k) => GHOST[k].kind === "as"), seen, "m"), start = first ? any(["mask", "hand"]) : null;
     const open = take(GHOST, line(G.filter((k) => GHOST[k].kind === "open"), seen, "m"), opens), as = take(GHOST, start ? [start, ...as0.filter((k) => k !== start)] : as0, 8 - open.length); if (open.length + as.length < 8) return null;
-    let H = line(pool, seen, "h").slice(0, E.first.length); if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; H = mix(H);
+    const no = open.map((k) => GHOST[k].no); let H = line(pool.filter((h) => !no.includes(h)), seen, "h").slice(0, E.first.length); if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; H = mix(H);
     if (open.includes("rail")) used.add("rail"); const gone = take(GONE, line(live(GONE), seen, "v"), many([.3, .45, .25])), none = line(Object.keys(NONE).filter((k) => !(k === "hair" && (gone.includes("hair") || open.includes("rail")))), seen, "v").slice(0, many([.35, .45, .2]));
     return { H, as, open, gone, none, start };
   }
@@ -43,6 +45,8 @@ EV.deal = (function () {
   function units(P) {
     const H = P.H.slice(), U = [], act = (k) => { const G = GHOST[k]; return G.act ? G.act.split(":") : ["M", k, G.how ? any(G.how) : ""]; }, grab = (ok) => { const i = H.findIndex(ok || (() => true)); return i < 0 ? null : H.splice(i, 1)[0]; };
     let left = 3 + P.none.length; const M = mix(P.as.concat(P.open)), plain = (h) => h !== "walker" && h !== "hat", put = (t, a, g) => U.push({ t, a, g });
+    /* 좀비 몰래 구하기(기획팀 7): 그 판의 밤 운동 주민이 이 장면으로 나옴 */
+    if (EV.EASY.sneak && EV.EASY.sneakHalls && coin(.4)) { const h = grab((h) => h === "jogger"); if (h) put("sneak", [["N", h, ""]]); }
     for (const k of ["echo", "drop"]) if (M.includes(k)) { const h = grab((h) => plain(h) && !/mover|doyun/.test(h)); if (!h) return null; M.splice(M.indexOf(k), 1); put(k === "drop" ? "open" : "duo", [["H", h, ""], act(k)], k); left--; }
     if (left > 1 && coin(.65)) { const h = [grab(plain), grab(plain), grab((h) => h === "grandpa") || grab(plain)]; if (h.includes(null) || h.includes(undefined)) return null; put("trio", [["H", h[0], ""], ["H", h[1], "with"], ["H", h[2], "late"]]); left -= 2; }
     let hm = 0; while (left > 0) { const m = hm < 2 && coin(.45) ? M.findIndex((k) => GHOST[k].duo && k !== P.start) : -1; const h = grab(m < 0 ? null : plain); if (!h) return null; if (m >= 0) { const k = M.splice(m, 1)[0], x = act(k); if (x[2] !== "turn") x[2] = ""; if (GHOST[k].real === h) return null; put("duo", [["H", h, ""], x], k); hm++; } else { const b = grab(); if (!b) return null; put("pair", [["H", h, ""], ["H", b, ""]]); } left--; }
@@ -50,7 +54,7 @@ EV.deal = (function () {
     M.forEach((k) => { const x = act(k); put(GHOST[k].kind, x[0] === "X" ? [x, ["E", "", ""]] : [x], k); }); H.forEach((h) => put("one", [["H", h, ""]])); P.none.forEach((k) => put("none", NONE[k].map((x) => x.split(":")), k));
     return U.length === N ? U : null;
   }
-  const who = (u) => u.a.filter((x) => x[0] === "H").map((x) => x[1]), foe = (u) => u.t === "open" || u.t === "as" || u.t === "duo";
+  const who = (u) => u.a.filter((x) => /[HN]/.test(x[0])).map((x) => x[1]), foe = (u) => u.t === "open" || u.t === "as" || u.t === "duo";
   /** 이 순서로 두어도 되는지 */
   function fits(U, P, first, ends, was) {
     const at = {}, hat = {}; U.forEach((u, i) => { if (u.g && u.t !== "gone" && u.t !== "none") at[u.g] = i; who(u).forEach((h) => { hat[h] = i; }); });
@@ -59,6 +63,8 @@ EV.deal = (function () {
       const u = U[i], v = U[i + 1] || { t: "" }, w = U[i + 2] || { t: "" }, G = u.t === "open" && GHOST[u.g];
       if (u.t === "open" && (i < 3 || v.t === "open" || v.t === "none" || (G.at && (i < G.at[0] || i > G.at[1])) || (G.late && i < 5))) return false;
       if (u.t === "none" && (i < 3 || i > 13 || /none|open/.test(v.t) || w.t === "none")) return false; if (u.t === "gone" && (i < (first ? 1 : 3) || v.t === "gone")) return false; if (/pair|duo/.test(u.t) && i < 3) return false; if (u.t === "trio" && i < 6) return false;
+      if (u.t === "sneak" && (i < 4 || i > 14 || /none|open|trio|sneak/.test(v.t) || (GHOST[(U[i - 1] || {}).g] || {}).busy)) return false;
+      const b = GHOST[u.g] || {}, c = GHOST[v.g] || {}; if ((b.busy && (c.busy || v.g === "hair")) || (c.busy && u.g === "hair")) return false; if ((b.dark || u.g === "red") && (c.dark || v.g === "red")) return false;
       if ((u.g === "red" && v.g === "white") || (u.g === "white" && v.g === "red")) return false;
     }
     if (at.dup != null && !U.slice(0, at.dup).some((u) => who(u).some((h) => /park|jogger|hood|cello|nurse|mover/.test(h)))) return false;
@@ -71,11 +77,14 @@ EV.deal = (function () {
     U.forEach((u, i) => { if (u.t !== "as") return; const x = u.a[0]; if (/run|heel|far|near/.test(x[2]) && ((x[2] === "run" && i < 7) || (x[2] === "heel" && i > 14) || by(i, x[2]))) x[2] = ""; });
     for (const k of mix(live(WALK))) { const W = WALK[k]; if (!coin(W.p) || (k === "heel" && U.some((u, i) => how(i).includes("heel")))) continue; const i = mix(U.map((u, i) => i).filter((i) => { const x = U[i].a[0]; return U[i].t === "one" && !x[2] && i >= W.at[0] && i <= W.at[1] && (W.who ? W.who.test(x[1]) : !W.not.test(x[1])) && !by(i, k) && !(k === "linger" && near(i, /none/)) && !(k === "run" && near(i, /none|open/)); }))[0]; if (i != null) U[i].a[0][2] = k; }
     const free = mix(U.filter((u, i) => i && u.t === "one" && !u.a[0][2] && u.a[0][1] !== "hat")); [["P", "park-x"], ["D", ""]].forEach((x, k) => { if (free[k] && coin(.7)) free[k].a.unshift(x); });          // 옆문 틈으로 지나가는 것
+    const busy = (i) => [i - 1, i + 1].some((j) => U[j] && (U[j].t === "none" || (GHOST[U[j].g] || {}).busy || /hair|horde|bite|red|clump/.test(U[j].g))), solo = (i) => U[i].a.length === 1 && /^(sil|near|far|run|heel)?$/.test(U[i].a[0][2]);
+    /* 화면을 덮는 나방(화면팀 20): 뒤에 오는 것은 주민이거나 괴물 */
+    if (EV.moth && coin(.6)) { const c = mix(U.map((u, i) => i).filter((i) => i >= 4 && i <= 14 && /^(one|as)$/.test(U[i].t) && solo(i) && !/white|hat|parcel|arm|case/.test(U[i].g) && !busy(i) && !(U[i - 1].t === "sneak") && !(U[i + 1].t === "sneak"))), kind = coin(.5) ? "one" : "as", i = c.find((i) => U[i].t === kind) || c[0]; if (i) { U[i].a[0][2] = ""; U[i].a.unshift(["X", "moth", ""]); } }
   }
   /** 층마다의 배경. 옆문이나 정해진 자리가 필요한 층부터 고름 */
   function rooms(list, seen, doors, first) {
     const E = EV.EASY, all = [...new Set(E.pool.concat(E.last, ODD))], far = (a, b) => b == null || !(E.apart.some((p) => p.includes(a) && p.includes(b))), start = seen.last.slice(0, 2).map((r) => (r.r || [])[0]);
-    const need = list.map((f) => { const s = f.join(" "), k = Object.keys(GHOST).find((k) => GHOST[k].hall && f.some((x) => x.split(":")[1] === k)); return { hall: /X:hair/.test(s) ? [2] : k ? GHOST[k].hall : null, two: /X:watch/.test(s), any: /:far|:near|:linger|:popside|P:|D:/.test(s), shape: SHAPE.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
+    const need = list.map((f) => { const s = f.join(" "), k = Object.keys(GHOST).find((k) => GHOST[k].hall && f.some((x) => x.split(":")[1] === k)); return { hall: /X:hair/.test(s) ? [2] : /^N:/.test(s) ? E.sneakHalls : k ? GHOST[k].hall : null, two: /X:watch/.test(s), any: /:far|:near|:linger|:popside|P:|D:/.test(s), shape: SHAPE.test(s), no: Object.keys(E.avoid).filter((k) => s.includes("M:" + k)).flatMap((k) => E.avoid[k]) }; });
     const hard = (q) => (q.hall ? 9 - Math.min(8, q.hall.length) / 2 : 0) + q.two * 4 + q.any * 2 + q.shape;
     for (let t = 0; t < 300; t++) {
       let odd = first ? 2 : 1 + many([.35, .4, .25]); const out = [], left = line(all, seen, "r"), order = mix(list.map((f, i) => i)).sort((a, b) => hard(need[b]) - hard(need[a])), max = odd; odd = 0; let ok = true;
