@@ -88,7 +88,7 @@ EV.stage = (function () {
     vec3 N_(){vec2 d=vec2(A_(1.,0.)-A_(-1.,0.)+A_(.45,0.)-A_(-.45,0.),A_(0.,-1.)-A_(0.,1.)+A_(0.,-.45)-A_(0.,.45));return normalize(vec3(-d*.9,1.));}
     void main(){float dk=1.;if(gap.w>.5){float X=wp.x*gap2.x;if(X>gap.x){float s=gap.x/X,yc=-1.9+(gap2.y+1.9)*s,zc=1.5+(wp.y-1.5)*s;if(yc<gap.y||yc>gap.z||zc>gap2.z||wp.y<0.)discard;}else if(gap.w>1.5)discard;dk=mix(1.,gap2.w,smoothstep(gap.x-.35,gap.x+.12,X));}
     if(fc.x>1.5){                                                                   /* 안개 낀 잿빛 그림(HAZE, 만드는 코드 people/src/haze.py): 그림이 이미 어둡고 흐리니 빛은 고르게, 어두워질 때도 까만 구멍이 되지 않게 */
-      vec4 c=texture2D(a0,vec2(u.x,1.-u.y));if(c.a<.5)discard;vec3 n=N_();${EV.relief.GLSL}float v=clamp(dot(k.rgb,vec3(.3,.59,.11))*2.2,0.,1.);v=sqrt(v);vec3 q=c.rgb*mix(1.,clamp(lum,.7,1.25),.3)*mix(1.,dk,.8);q=mix(vec3(.045,.045,.043),q,v)*mix(1.,.86,m.z);
+      vec4 c=texture2D(a0,vec2(u.x,1.-u.y));if(c.a<.5)discard;vec3 n=N_();${EV.relief.GLSL}float v=clamp(dot(k.rgb,vec3(.3,.59,.11))*2.2,0.,1.);v=sqrt(v);vec3 q=c.rgb*mix(1.,clamp(lum,.7,1.25),.3)*mix(1.,dk,.8);q=mix(vec3(.022,.023,.021),q,v)*mix(1.,.86,m.z);
       float a=k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x));gl_FragColor=vec4(q*a,a);return;}
     float hd=fc.x*smoothstep(fc.w-.004,fc.w+.004,g);vec4 c=hd>.5?face_():px_();if(m.w>.1)c.rgb=mix(grade(c.rgb,smoothstep(.79,.82,g),m.w),live(c.rgb,m.w>1.5?1.14:mix(1.,m.w,.6)*1.14),fc.x*(.45+.55*hd));vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
     vec3 n=normalize(mix(N_(),vec3(0.,0.,1.),.72*hd));${EV.relief.GLSL}q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x))*mix(1.,(.3+.7*smoothstep(0.,.2,g))*rim_(),step(m.x,.001)*m.z);
