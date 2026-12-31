@@ -9,13 +9,13 @@
 window.EV = window.EV || {};
 EV.tentacle = (function () {
   /* CELLS 시작 */
-  const CELLS = [{s: "l", at: 0.209, a: [0, 0, 118, 121, 31, 36], b: [120, 0, 81, 107, -6, 22]},
-    {s: "r", at: 0.311, a: [0, 123, 138, 176, 101, 103], b: [140, 123, 114, 128, 101, 55]},
-    {s: "l", at: 0.61, a: [0, 301, 124, 186, 36, 70], b: [126, 301, 100, 112, 12, 70]},
-    {s: "r", at: 0.78, a: [0, 489, 113, 195, 82, 116], b: [115, 489, 76, 106, 82, 116]},
-    {s: "b", at: 0.337, a: [0, 686, 91, 211, 41, 174], b: [93, 686, 83, 156, 32, 174]}];
+  const CELLS = [{s: "l", at: 0.209, a: [0, 0, 129, 204, 13, 36], b: [131, 0, 92, 190, -24, 22]},
+    {s: "r", at: 0.311, a: [0, 206, 145, 217, 108, 103], b: [147, 206, 121, 169, 108, 55]},
+    {s: "l", at: 0.685, a: [0, 425, 132, 238, 18, 122], b: [134, 425, 108, 164, -6, 122]},
+    {s: "r", at: 0.78, a: [0, 665, 139, 251, 108, 172], b: [141, 665, 102, 162, 108, 172]},
+    {s: "b", at: 0.337, a: [0, 918, 91, 324, 41, 287], b: [93, 918, 83, 269, 32, 287]}];
   /* CELLS 끝 */
-  const st = EV.stage.st, N = 8, IN = .13, HURT = .11, OUT = .24, REACH = 32, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+  const st = EV.stage.st, N = 8, IN = .13, HURT = .11, OUT = .24, REACH = 32, HOLE = .5085, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
   let I = null, B0 = null; const C = [];
   const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; return [c, g]; };
   /** 꿈틀거리는 N 장: 몸통 줄마다 최대 두 점. 문틀에 가까울수록 0 이라 감아쥔 끝은 안 움직임 */
@@ -45,16 +45,26 @@ EV.tentacle = (function () {
     }
     const l = q.s === "l" ? x0 : Math.max(x0, -lim), r = q.s === "l" ? Math.min(x1, lim) : x1; if (r > l) b.pic(name, l, z0, r - l, z1 - z0, k, 1, (l - x0) / (x1 - x0), (r - x0) / (x1 - x0));
   }
-  /** 문밖: 어두워진 복도와 가운데의 새까만 덩어리(줄기가 나오는 곳) */
+  /** 가장자리가 찢긴 까만 구멍. 테두리의 살은 희미하게만 보임 */
+  function hole() {
+    const W = 120, H = 240, [c, g] = cv(W, H), I = g.createImageData(W, H), d = I.data, fr = (v) => v - Math.floor(v), n1 = (a, s) => { const i = Math.floor(a), f = ss(a - i), r = (k) => fr(Math.sin((k + 640) % 40 * 91.7 + s) * 4375.5); return r(i) * (1 - f) + r(i + 1) * f; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = (x + .5) / W * 2 - 1, v = (y + .5) / H * 2 - 1, a = (Math.atan2(v, u) / 6.2832 + .5) * 40, r = Math.hypot(u, v), e = .7 + .16 * n1(a * .5, 1) + .1 * n1(a * 2, 7), o = (y * W + x) * 4; if (r > e + .12) continue;
+      const lip = r > e ? 1 - (r - e) / .12 : Math.max(0, 1 - (e - r) / .1), l = Math.floor(lip * (.4 + .6 * n1(a * 2, 23)) * (v < 0 ? .7 : 1.1) * 5) / 5; d[o] = 30 * l; d[o + 1] = 25 * l; d[o + 2] = 24 * l; d[o + 3] = r > e && fr(Math.sin(x * 12.99 + y * 78.23) * 4375.8) > lip ? 0 : 255;
+    }
+    g.putImageData(I, 0, 0); return c;
+  }
+  /** 문밖: 어두워진 복도와 가운데의 구멍(줄기가 모여 나오는 곳, 자리는 tent.py 의 HOLE 과 같음) */
   function back(t, b) {
-    const h = st.hang; if (h.near) return; if (!b.has("tn-n")) { const [n, g] = cv(1, 1); g.fillRect(0, 0, 1, 1); b.tex("tn-n", n); const [c, q] = cv(64, 128), r = q.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, "#000"); r.addColorStop(.6, "rgb(0 0 0/.96)"); r.addColorStop(1, "rgb(0 0 0/0)"); q.scale(1, 2); q.fillStyle = r; q.fillRect(0, 0, 64, 64); b.tex("tn-m", c); }
-    const e = h.t0 == null ? 0 : ss((t - h.t0) / .5); b.pic("tn-n", -b.hw, 0, b.hw * 2, b.top, 1, (.42 + .3 * (h.tight || 0)) * e); b.pic("tn-m", -b.hw, b.top * .08, b.hw * 2, b.top * .84, 1, e);
+    const h = st.hang; if (h.near) return; if (!b.has("tn-n")) { const [n, g] = cv(1, 1); g.fillRect(0, 0, 1, 1); b.tex("tn-n", n); b.tex("tn-h", hole()); }
+    const e = h.t0 == null ? 0 : ss((t - h.t0) / .5); b.pic("tn-n", -b.hw, 0, b.hw * 2, b.top, 1, (.2 + .3 * (h.tight || 0)) * e);
+    const s = e * (1 + .055 * Math.sin(t * (1.5 + 1.6 * (h.tight || 0)))), w = Math.round(58 * s), v = Math.round(118 * s), cz = Math.round(b.top * HOLE); b.pic("tn-h", -w, cz - v, w * 2, v * 2, 1, 1);          // 가운데 구멍: 느리게 숨 쉼(조여 올수록 빠르게)
   }
   function hands(t, b) { const h = st.hang; if (h.near || !ready()) return; for (const p of h.T.slice().sort((p, q) => (p.cut == null) - (q.cut == null))) one(t, b, p, h); }
   /** 못 막았을 때 석 장: 남은 줄기가 모두 화면 앞으로 밀려옴 → 암전 */
   function over(t, b) {
     const h = st.hang; if (!h.near) return; b.pic("tn-n", b.x0, b.z1 - b.h, b.w, b.h, 1, h.near > 3 ? 1 : .86); if (h.near > 3) return; const z = [0, 1.35, 1.9, 2.7][h.near];
-    for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .8 + (h.kx || 0) * (i % 2 ? 1 : -1), cz + (gz + c[5] - H - cz) * z * .8 + (h.kz || 0), W * z, H * z, 1); }
+    for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .92 + (h.kx || 0) * (i % 2 ? 1 : -1), cz + (gz + c[5] - H - cz) * z * .92 + (h.kz || 0), W * z, H * z, 1); }
   }
   /** 누른 자리(점)에 가장 가까운 줄기. 줄기에서 REACH 점(아이폰에서 45px쯤) 안이면 맞은 것 */
   function hit(x, z, b, t) {
