@@ -98,7 +98,7 @@ EV.passby = (function () {
       const late = Math.random() < .5; if (two.length > 1) put(two[0], ...(late ? ["empty", "far"] : ["far", "mid"])); if (last) put(last, late ? "mid" : "near", "glass");
       const rest = one.filter((a) => a[0] !== (way[0] || [])[0]); if (last) { const after = rest.find((a) => a[0] < last[0]); if (after && Math.random() < .6) put(after, "gone"); } else rest.slice(-3).forEach((a, i) => put(a, ["far", "mid", "near"][i]));
       /* 남은 한 층짜리 길에 머리 없는 몸(판마다 float · drift 번갈아), 긴 생머리, 기는 주민을 하나씩. 한 길은 비워 둠. 자리가 모자라면 번갈아. low 이 판에 낮게 달려오는 주민(31)이 있으면 기는 주민은 뺌 */
-      const free = rest.filter((a) => !map[a[0]]).sort(() => Math.random() - .5), G = Math.random() < .5 ? ["hair", "crawl"] : ["crawl", "hair"]; if (!soft && free.length > 1) { const f = localStorage.getItem("ev.float") === "float" ? "drift" : "float"; localStorage.setItem("ev.float", f); G.unshift(f); } G.filter((k) => !(low && k === "crawl")).slice(0, Math.max(1, free.length - 1)).forEach((k, i) => { if (free[i]) put(free[i], k); });
+      const free = rest.filter((a) => !map[a[0]]).map((a) => [Math.random(), a]).sort((x, y) => x[0] - y[0]).map((x) => x[1]), G = Math.random() < .5 ? ["hair", "crawl"] : ["crawl", "hair"]; if (!soft && free.length > 1) { const f = EV.store.getItem("ev.float") === "float" ? "drift" : "float"; EV.store.setItem("ev.float", f); G.unshift(f); } G.filter((k) => !(low && k === "crawl")).slice(0, Math.max(1, free.length - 1)).forEach((k, i) => { if (free[i]) put(free[i], k); });
     }
     if (soft) for (const n in map) if (map[n] === "glass" || map[n] === "near") map[n] = "mid"; return map;
   }

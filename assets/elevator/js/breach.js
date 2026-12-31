@@ -50,13 +50,13 @@ EV.breach = (function () {
   }
   const rot = (p, k, a) => { const c = Math.cos(a), n = Math.sin(a), d = (p[0] * k[0] + p[1] * k[1] + p[2] * k[2]) * (1 - c); return [p[0] * c + (k[1] * p[2] - k[2] * p[1]) * n + k[0] * d, p[1] * c + (k[2] * p[0] - k[0] * p[2]) * n + k[1] * d, p[2] * c + (k[0] * p[1] - k[1] * p[0]) * n + k[2] * d]; };
   /** 새로 뚫기. 바로 · 나중을 섞되 같은 쪽이 세 번 잇달아 나오지 않고, 기다리는 길이는 지난번과 늘 다름. 바닥은 바로만. out 나오기 시작하는 때 · grab 문이 위험해지는 때(둘 다 clock) */
-  let ran = "", last = 0;
+  let ran = "", last = 0; const fresh = () => { ran = ""; last = 0; };          // 함께 하기를 시작할 때 비움(두 휴대폰의 지난 판이 다름)
   function start(kind, clock, o = {}) {
     let w = o.wait; if (w == null) { let now = kind !== "ceil" || Math.random() < LATE.now; if (kind === "ceil") { if (/NN$/.test(ran)) now = false; else if (/LL$/.test(ran)) now = true; ran = (ran + (now ? "N" : "L")).slice(-2); } w = 0; if (!now) { const [a, z] = LATE.wait; do w = a + (z - a) * Math.random(); while (Math.abs(w - last) < LATE.gap); last = w; } }
     const out = clock + len(kind) + w; return Object.assign({ kind, t: clock, seed: 1 + ((Math.random() * 9999) | 0) }, o, { wait: w, out, grab: out + LATE.up + LATE.stay });
   }
   /** 셋 중 하나는 끝까지 안 나옴(순서만 섞어 세 번에 꼭 한 번). 판을 넘어 이어지게 기기에 남김 */
-  function never() { let q = []; try { q = JSON.parse(localStorage.getItem("ev.hole")) || []; } catch (e) {} if (!q.length) { q = [0, 0, 0]; q[(Math.random() * 3) | 0] = 1; } const v = q.pop(); try { localStorage.setItem("ev.hole", JSON.stringify(q)); } catch (e) {} return !!v; }
+  function never() { let q = []; try { q = JSON.parse(EV.store.getItem("ev.hole")) || []; } catch (e) {} if (!q.length) { q = [0, 0, 0]; q[(Math.random() * 3) | 0] = 1; } const v = q.pop(); try { EV.store.setItem("ev.hole", JSON.stringify(q)); } catch (e) {} return !!v; }
   /** 소리(음향팀 A.breach): 예고 시작 · 뚝 그침 · 터짐에 한 번씩. 늦게 불려도 지난 것은 건너뛰고 지금 것만 */
   function cue(b, u) { const Q = T[b.kind], A = EV.sound, n = u < 0 ? 0 : u < Q.tell ? 1 : u < Q.tell + Q.hush ? 2 : 3; if (n <= (b.said || 0)) return; b.said = n; if (A && A.breach) A.breach(b.kind, ["", "tell", "hush", "burst"][n], b.soft); }
   /** 구멍만 난 채 조용한 동안의 소리: "grain" 부스러기가 떨어짐 · "out" 늦게 나오는 순간. 음향팀 것이 오기 전에는 조용함 */
@@ -149,5 +149,5 @@ EV.breach = (function () {
   const RUSH = .2, look = { drop: person, rise: person };
   /** 결과 화면 뒤에 깔리는 멈춘 그림: 어둠 속 얼굴 */
   function still(cv, kind, img) { if (!img) return null; const M = MAN[kind], c = document.createElement("canvas"), g = c.getContext("2d"), s = Math.max(1, Math.round(cv.width / 150)); c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, COLS, ROWS, Math.round(c.width / 2 - 109 * s), Math.round(c.height * .3 - M.face * s), COLS * s, ROWS * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
-  return { start, never, cue, T, LATE, HOLE, RUSH, CUT, END, make, run, mesh, len, look, still, drag };
+  return { fresh, start, never, cue, T, LATE, HOLE, RUSH, CUT, END, make, run, mesh, len, look, still, drag };
 })();

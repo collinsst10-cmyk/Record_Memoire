@@ -24,7 +24,7 @@ EV.sneak = (function () {
 
   /** 한 층. o 는 game.js 가 주는 것들. 되돌리는 값: "in" 태움 · "left" 못 태움 · null 끝남 */
   async function play(who, o) {
-    const { A, st, until, wait } = o, me = o.g, gone = () => o.g !== me || me.over, soft = o.soft, met = localStorage.getItem("ev.sneak") === "1", now = () => o.clock;
+    const { A, st, until, wait } = o, me = o.g, gone = () => o.g !== me || me.over, soft = o.soft, met = EV.store.getItem("ev.sneak") === "1", now = () => o.clock;
     const d = o.sideDoor("near", () => ang), s = d.s; let ang = 0;
     const F = (w, q) => { const f = Object.assign({ who: w, rig: w, kind: "sneak", sneak: true, human: false, h: ART[w][1], ph: 0, step: 0, hold: true, on: false, rv: .9, glow: 1.1, noSmear: true }, q); st.figs.push(f); return f; };
     const eat = F("sn-eat", { x: -s * .52, x0: -s * .52, y: T.y }), v = o.person(who, { x: 0, y: d.y + .3, tx: s * .24, rv: .8, step: 0, sneak: true }); Object.assign(v, { hold: true, on: false, door: d, amp: 0, ph: .25, room: .5, turn: 1 }); st.figs.push(v);
@@ -56,7 +56,7 @@ EV.sneak = (function () {
       } else if (mode === "cue") { if (q > T.cue[+soft]) { if (met && round && !late && Math.random() < T.feint) { to("eat"); span = rnd(...T.eat[1]); } else { to("look"); span = rnd(...T.look); late = 0; bad = 0; A.lean ? A.lean("tilt", eat.x) : 0; } round++; } }
       else if (q > span && !aboard) { to("eat"); span = rnd(...T.eat[Math.min(1, (round / 3) | 0)]); idle = 0; }
       if (!aboard) {
-        const want = held ? T.creep : 0; vel += (want - vel) * Math.min(1, dt * (want ? 7 : 14)); if (vel < .03) vel = 0; if (held && !moved) { moved = true; try { localStorage.setItem("ev.sneak", "1"); } catch (x) { } }
+        const want = held ? T.creep : 0; vel += (want - vel) * Math.min(1, dt * (want ? 7 : 14)); if (vel < .03) vel = 0; if (held && !moved) { moved = true; try { EV.store.setItem("ev.sneak", "1"); } catch (x) { } }
         /* 가만히 두면 숨이 샘: 어깨가 떨리고, 넘으면 좀비가 듣고 멈춤 */
         if (mode === "eat" && !vel) idle += dt; else if (vel) idle = 0; const lim = moved ? T.hush : T.wait + T.hush, g0 = cl((idle - lim * .5) / (lim * .5)); if (idle > lim && mode === "eat") { idle = 0; late = 1; A.play("breath", { vol: soft ? .3 : .6, pan: v.x, hall: true }); to("cue"); }
         walk(dt, .8); if (vel) v.tilt = 0; v.crouch = .16 + .05 * (mode === "look"); v.tilt = .03 * g0 * Math.sin(t * 38);
