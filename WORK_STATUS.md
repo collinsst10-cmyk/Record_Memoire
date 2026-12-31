@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-7yy1a5 | **v9.3.8** CREW MARBLE 구름 화면만 남고 멈추던 문제: `assets/marble/js/stage.js`(pass · sweep) · `app.js`(reopen · giveUp · lost) · `news.js` | da90cf8 | PR #402 · #393 도 `app.js` 를 고침(버전 겹치면 뒤에 병합하는 쪽이 올림) | handoff/HANDOFF_FROM_CLAUDE_20270101_marble-cloud-stuck.md |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-q5663k | **v9.3.6** CREW MARBLE 팀전: 같은 팀 색 통일(`assets.js` 의 `hue`) · 팀원 도시에 지어 주기(`team.joint`) · 하이파이브(`team.meet`): `engine.js` · `economy.js` · `team.js` · `bot.js` · `app.js` · `cards.js`. 온라인 함수도 함께 배포 | e4c4421 | #393 과 engine · app · 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20261231_marble-team-coop.md |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-mulfpt | **v9.3.5** CREW MARBLE 랜덤 직업은 시작 전 어디에도 안 보이고 「출발!」 뒤에 처음 공개: `crew-ui.js` · `app.js`(veil · lucky) · `lobby.js` · `scene.js` · `functions/marble/room.js`(char: random). 온라인 함수도 함께 배포 | 4622021 | 버전 · 소식 줄 | 온라인 두 기기 확인은 사용자 |
 | Claude | 병합 · 배포 (PR #396) | claude/project-thread-mulfpt | **v9.3.4** CREW MARBLE 직업 능력 · 만렙 능력 · 직업 그림 잘림 · 랜덤 직업 알림: `economy.js`(grow · top) · `characters.js` · `engine.js` · `crew-ui.js` · `app.js` · `enamel.css`. 온라인 함수도 함께 배포 | 최신 main | 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20261231_marble-jobs-tune.md |
