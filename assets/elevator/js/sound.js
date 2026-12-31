@@ -11,7 +11,7 @@ EV.sound = (function () {
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
-  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|h_roof\d|h_lift|h_peek|h_pull\d|h_slam|h_claw\d|h_land|h_choke|h_shove|h_burst|h_fall|p_hatch|p_rider|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|k_(low|rip)|q_\w+|p_(nun|mask|pre4))$/;
+  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|k_cr\d|[gm]_slide|j_hang|hrun|hglass|hcue|p_horde|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil|k_(low|rip)|q_\w+|p_(nun|mask|pre4))$/;
   /* 값은 모두 여기서 바꿈 */
   const K = {
     step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림

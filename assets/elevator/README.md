@@ -125,6 +125,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 붉은 비상등: 문이 열린 복도와 닫힌 문 창에서 한 번씩 이어지므로 한 판에 한 층만. 사람은 어른 넷의 윤곽만(학생 · 강아지 안 씀)
 - 얼굴이 안 보이는 주민은 새 그림(296)을 기다리는 중이라 꺼 둠. 켤 때: `img/who/shade.webp` 를 넣고 `EASY.looks` 에 `shade`. 층에 `M:shade`. 그림은 `scripts/elevator/shade.py` 가 `grin-calm` 을 등 뒤에서 빛을 받은 모습으로 바꾼 것(역광이 그림에 들어 있어 입체 조명은 끔). 가까운 등은 죽고 등 뒤의 등만 켜짐(`T.shade.back`, `st.back`). 문 앞 2.75m 에 켜진 뒤 문턱까지 2.85초
 
+- `js/inside.js` 승강기 안 이벤트(천장 뚜껑 끌어내려 닫기 · 변한 사람 밀쳐 내기). 층 사이에서만, 자리는 data.js `EASY.inside.at`, 그림 `img/inside/`(천장은 `scripts/elevator/inside.py` 로 구움)가 없으면 안 나옴. 로컬 확인 `EV.debug.inside("hatch")`
 ## 생명력과 몰아내기(`js/fight.js`, 값 `data.js` 의 `EASY.fight` · `EASY.miss`)
 - 덮친 것은 두드려 밀어냄(`game.js` 의 `fight()`). 밀어내도 한 칸이 줄고, 못 밀어내거나 세 번째로 덮치면 끝. 떼는 바로 끝. 제때 닫으면 줄지 않고, 두고 온 주민은 결말에만 영향
 - 숫자 · 막대 없이 화면 가장자리의 피(`EV.hurt`) · 심장 소리 · 어두워지는 등으로만 보임. 설명 글을 띄우지 않음
@@ -132,6 +133,11 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 유형: 노말 = 생명력 셋, 하드코어 = 한 번에 끝(`EASY.life`). 첫 화면에서 고르고(`js/type.js`, `ev.type`) 판을 시작할 때 `EASY.miss` 에 들어감. 난이도와는 따로
 - 손으로 해야 할 것은 글 대신 피 묻은 손자국으로 알림(`js/cue.js`): 두드리기 `tap` · 누르고 있기 `hold` · 끌기 `drag`. 새 연출도 `EV.cue.on` · `poke` · `off` 를 씀
 - 함께 하기: 생명력은 둘이 같이 쓰고 두드린 수를 합침(`EASY.duo` 의 `mash` 배, 한 사람이 `share` 이상)
+
+## 문으로 들어오는 촉수(캐릭터팀 15, 2026-12-31)
+- `js/tentacle.js` + 층의 `M:tentacle`(혼자만 둠). 다섯 줄기가 문틀을 감아쥠 → 하나씩 톡 눌러 뗌(`pluck`) → 다 떼고 CLOSE. 남아 있는데 CLOSE 를 누르면 문이 걸려 떨다가 도로 열림(`jammed`). 값은 `data.js` 의 `tense.tent`
+- 누르는 넓이는 `REACH`(줄기에서 32점, 아이폰에서 45px쯤). 그림은 `scripts/elevator/tent.py 400c-1.png 401c-1.png` 로 오림(`CELLS` 도 함께 씀)
+- 함께 하기: 누름은 `EV.duo.send("pluck", 줄기 번호)` → `plucked`. 한 줄기에 두 번(`EASY.duo.tent`), 둘 다 CLOSE 를 눌렀을 때 남아 있으면 걸림
 
 ## 함께 하기(2인)
 
