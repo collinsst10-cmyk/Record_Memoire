@@ -120,6 +120,11 @@
       const w = { toll: `${e.to != null ? esc(name(e.to)) + "에게 " : ""}통행료`, airport: "항공권", resort: "체크아웃", chance: "카드 비용" }[e.why] || ""; const fx = e.why === "toll" && X.why(D, e.t); note(e.p, `${w} ${M(e.amt)}${fx || e.top || e.off ? ` (${[fx, e.top && `현상금 ×${E.chase.toll}`, e.off && `변호사 −${M(e.off)}`].filter(Boolean).join(" · ")})` : ""}`); await sleep(220);
     },
     async short(e) { note(e.p, `${M(e.amt)} 부족 · 땅 팔기`); stamp(e.p, "돈 부족!", "empty", "red"); await sleep(500); },
+    async trip(e) { snd("coin", .45); const [x, y] = scene.tileXY(e.t); note(e.p, `${pname(e.t)} 첫 방문 · 여행 지원금 ${M(e.amt)}`); stamp(e.p, "새 여행지!", "star", "green"); await scene.coins(x, y, ...plateXY(e.p), 6); cash(e.p, e.amt, "여행 지원금"); await sleep(250); }, // 여행가
+    async bonus(e) { // 만렙 능력으로 받는 돈
+      const c = CH.CHARS[D.players[e.p].char], at = e.why === "interest" ? scene.tileXY(0) : scene.tokenXY(e.p); snd("coin", .5); note(e.p, `${c.name} ${c.top.name} · ${M(e.amt)}`); stamp(e.p, c.top.name + "!", "star", "gold"); await scene.coins(...at, ...plateXY(e.p), 8); cash(e.p, e.amt, c.top.name); await sleep(250);
+    },
+    async lock(e) { snd("guard", .5); note(e.p, `${pname(e.t)}은 협상가가 지켜서 인수 불가`); stamp(e.to, "인수 방어!", "star", "green"); await sleep(600); },
     async waive(e) { // 변호사: 통행료를 통째로 면제
       const [x, y] = scene.tokenXY(e.p); snd("guard", .65); scene.burst(x, y, CH.CHARS.lawyer.color, 18); note(e.p, `${pname(e.t)} 통행료 ${M(e.amt)} 면제 · 변호사`); await shout("통행료 면제!", { sub: `변호사 ${esc(name(e.p))} · ${M(e.amt)}`, ms: 1500 });
     },

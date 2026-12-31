@@ -89,9 +89,12 @@
     team: { aidUses: 3, aidMax: 500, answerSeconds: 10, guardCards: ["shield", "angel"] },
     win: { colorGroups: 3 },                              // [확정] 컬러 독점 승리에 필요한 그룹 수
     // [확정] 캐릭터 능력(characters.js): 레벨마다의 값. 최대 레벨 = 칸 수
-    grow: { architect: [.2, .25, .3, .35], investor: [.15, .18, .21, .25], traveler: [.3, .35, .4, .45], strategist: [.04, .06, .08, .1],
-      negotiator: [.25, .3, .35, .4], lawyer: [.1, .12, .14, .16], gambler: [.1, .13, .16, .2], fortuneteller: [.7, .8, .9, 1],
-      tour: [.2, .25, .3, .35], back: [.5, .5, .5, .5] }, // tour 여행가의 관광지 통행료 추가 · back 승부사가 마카오에서 지면 돌려받는 판돈의 비율. 2026-12-31 「직업 능력치 다시 바꾸자. 퍼센트도 좀 조정하고」(자동 대전 없이 정함)
+    //   숫자 2026-12-31: 「너무 올렸다. 협상가는 기존대로 하자. 승부사는 퍼센트 너무 좋아졌다」 → 건축가만 조금 올리고 승부사는 낮춤. traveler 는 처음 가 보는 땅에 도착할 때마다 받는 돈(만원, 「여행가 능력이 안좋음. 너무 관광지 올인」)
+    grow: { architect: [.12, .14, .16, .18], investor: [.10, .12, .14, .16], traveler: [50, 60, 70, 80], strategist: [.02, .04, .05, .07],
+      negotiator: [.15, .2, .25, .3], lawyer: [.06, .08, .1, .12], gambler: [.06, .08, .1, .12], fortuneteller: [.5, .7, .85, 1] },
+    // 만렙(Lv.4)에 얻는 능력 「만렙 찍으면 새로운 능력 다 하나씩 주자」 2026-12-31 [초기값]: half 바퀴마다 첫 건설 할인 | interest 월급날 현금의 이자(interestMax 상한) | again 바퀴마다 새 여행지가 다시 채워짐
+    //   bull 노린 숫자가 나오면 받는 돈 | lock 내 도시는 돈으로 인수당하지 않음(찬스카드는 막지 못함) | free 통행료 전액 면제 확률 | back 마카오에서 지면 돌려받는 판돈 | gift 찬스 칸에 도착하면 받는 돈
+    top: { half: .5, interest: .05, again: 1, bull: 100, lock: 1, free: .1, back: .5, gift: 200 }, interestMax: 300,
     danger: { out: 0 },                                   // [확정 2026-12-26] 파산 위기 표시: 다음 주사위 두 개로 땅을 다 팔아도 못 낼 칸에 설 확률(engine.js 의 risk)이 이보다 크면
     modes: { QUICK: 20, HALF: 30, STANDARD: 40, LONG: 60, UNLIMITED: 0 }, // [확정] 제한 시간(분). 0 = 없음. 30분은 사용자 2026-12-28 「30분 짜리 게임도 추가하자」
     mode: "STANDARD",

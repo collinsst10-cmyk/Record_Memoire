@@ -24,11 +24,12 @@
   /* ---------- 고르기 ---------- */
   // o: { who, color, sel, by: [[캐릭터, 색, 이름]] 이미 고른 사람 } — 같은 캐릭터를 함께 골라도 됨
   // 고른 캐릭터의 설명과 레벨별 숫자(고르기 · 설명 창이 같이 씀)
-  const steps = (id, lv) => `<ol class="lv">${CH.CHARS[id].grow.map((v, i) => `<li class="${i + 1 === lv ? "is-on" : ""}"><small>Lv.${i + 1}</small><b>${CH.show(id, i + 1)}</b>${CH.CHARS[id].plus && CH.CHARS[id].plus.tour ? `<em>통행료 +${Math.round(CH.CHARS[id].plus.tour[i] * 100)}%</em>` : ""}</li>`).join("")}</ol>`;
+  const best = (id, lv) => { const t = CH.CHARS[id].top; return t ? `<p class="lvx${lv === CH.MAX ? " is-on" : ""}"><b>만렙 · ${t.name}</b> ${t.text}</p>` : ""; }; // 만렙(Lv.4)에 얻는 능력
+  const steps = (id, lv) => `<ol class="lv">${CH.CHARS[id].grow.map((v, i) => `<li class="${i + 1 === lv ? "is-on" : ""}"><small>Lv.${i + 1}</small><b>${CH.show(id, i + 1)}</b></li>`).join("")}</ol>`;
   // 고르기 화면: 왼쪽은 고른 캐릭터를 크게, 오른쪽은 세 칸씩 모든 캐릭터 + 맨 끝 「랜덤」(여덟 명까지 휴대폰 한 화면, 사용자 2026-12-28 「직업 종류 더 다양하게 하고. 랜덤도 넣어줘」). 랜덤은 결정할 때 화면에서 한 명을 뽑아 보통 고르기와 똑같이 보냄
   const ANY = "random", die = '<img src="ui/random.webp?v=1" alt="">';
   const okText = (id) => (id === ANY ? "랜덤으로 결정" : id ? CH.CHARS[id].name + "로 결정" : "캐릭터를 골라 주세요");
-  const hero = (id) => { if (id === ANY || !id) return `<div class="cp__i"><span class="ca is-any is-pic">${die}</span></div><div class="cp__t"><h3>${id ? "랜덤" : "누구로 떠날까요?"}</h3><p>${id ? "결정하면 한 명을 뽑아 드려요." : "캐릭터를 누르면 능력을 볼 수 있어요."}</p></div>`; const c = CH.CHARS[id]; return `<div class="cp__i">${art(id, true)}</div><div class="cp__t"><h3>${c.name}<small>${c.ability}</small></h3><p>${c.text}</p>${steps(id)}</div>`; };
+  const hero = (id) => { if (id === ANY || !id) return `<div class="cp__i"><span class="ca is-any is-pic">${die}</span></div><div class="cp__t"><h3>${id ? "랜덤" : "누구로 떠날까요?"}</h3><p>${id ? "결정하면 한 명을 뽑아 드려요." : "캐릭터를 누르면 능력을 볼 수 있어요."}</p></div>`; const c = CH.CHARS[id]; return `<div class="cp__i">${art(id, true)}</div><div class="cp__t"><h3>${c.name}<small>${c.ability}</small></h3><p>${c.text}</p>${steps(id)}${best(id)}</div>`; };
   const pickHtml = (o) => `<section class="st cp" style="--c:${o.color}"><h2><i></i>${esc(o.who)}의 캐릭터</h2><div class="cp__m"><div class="cp__d" aria-live="polite" style="--k:${o.sel && o.sel !== ANY ? CH.CHARS[o.sel].color : "#28528f"}">${hero(o.sel)}</div><div class="cp__g" data-n="${IDS.length + 1}">${IDS.map((id) => { const c = CH.CHARS[id], by = o.by.filter((x) => x[0] === id); return `<button class="cc" data-char="${id}" aria-pressed="${o.sel === id}" aria-label="${c.name}, ${c.ability}" style="--k:${c.color}">${art(id)}<b>${c.name}</b>${by.length ? `<span class="cc__w">${by.map((x) => `<i style="background:${x[1]}">${esc(x[2])}</i>`).join("")}</span>` : ""}</button>`; }).join("")}<button class="cc cc--any" data-char="${ANY}" aria-pressed="${o.sel === ANY}"><span class="ca is-any is-pic">${die}</span><b>랜덤</b></button></div></div><div class="two"><button class="bt" data-cp="back">뒤로</button><button class="bt bt--go" data-cp="ok" ${o.sel ? "" : "disabled"}>${okText(o.sel)}</button></div></section>`;
   // 고를 때는 다시 그리지 않고 표시만 바꿈(새로 그리면 창 여는 효과가 되풀이됨)
   function picker(show, o, done, back) {
@@ -49,23 +50,22 @@
   }
   function info(s, k) {
     const p = s.players[k], c = CH.CHARS[p.char], lv = G.levelOf(s, k);
-    return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p>${CH.more(p.char, lv) ? `<p class="cx__v">${CH.more(p.char, lv)}</p>` : ""}<p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
+    return `<article class="cs cx" style="--k:${c.color}">${art(p.char, true)}<div><small>${esc(p.name)}의 캐릭터</small><h2>${c.name} <b>Lv.${lv}</b></h2><p class="cx__v">${c.ability} <b>${CH.show(p.char, lv)}</b></p><p>${WHERE[c.kind]}${c.kind === "control" ? ` 지금 확률은 ${pct(G.control(s, k))}예요.` : ""}</p>${steps(p.char, lv)}${best(p.char, lv)}<button class="bt" data-x>닫기</button></div></article>`;
   }
   const pct = (v) => Math.round(v * 100) + "%";
-  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", sight: "자연 · 프리미엄 관광지를 살 때 깎아 주고, 내 관광지에 온 상대에게는 통행료를 더 받아요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요.",
-    deal: "남의 도시를 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", fee: "내가 내는 통행료만 줄어요. 내 땅이 받는 통행료는 그대로예요.", free: "상대 땅에 도착할 때마다 이 확률로 통행료를 전부 면제받아요.", luck: "마카오에서 맞힐 확률과 상대 말을 따라잡을 확률에 더해져요. 마카오에서 지면 판돈의 절반을 돌려받아요.", omen: "찬스 칸에서 이 확률로 카드 두 장을 보고 하나를 골라요." };
+  const WHERE = { build: "건물을 지을 때 건설비를 깎아 줘요. 땅값과 인수 비용은 그대로예요.", salary: "출발점을 지날 때 받는 월급에 더해져요.", trip: "도시든 관광지든 이번 경기에서 처음 도착한 땅이면 받아요. 같은 땅은 한 번만이고, 남의 땅에 도착해도 받아요.", control: "주사위를 던질 때 노린 숫자가 더 잘 나와요. 리조트 탈출 주사위에는 쓰이지 않아요.",
+    deal: "남의 도시를 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", fee: "내가 내는 통행료만 줄어요. 내 땅이 받는 통행료는 그대로예요.", luck: "마카오에서 맞힐 확률과 상대 말을 따라잡을 확률에 더해져요.", omen: "찬스 칸에서 이 확률로 카드 두 장을 보고 하나를 골라요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
   const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "주인 방문", olympics: "올림픽" };
-  const tour = (s, i) => (s.own[i] && CM.places.PLACES[G.idOf(i)].type !== "city" ? CH.rate(s.players[s.own[i].o].char, G.lapOf(s, s.own[i].o), "tour") : 0); // 여행가가 가진 관광지
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
-    const a = G.effects(s, i), cuts = G.cutsOn(s, i), up = tour(s, i); if (!a.length && !cuts.length && !up) return "";
+    const a = G.effects(s, i), cuts = G.cutsOn(s, i); if (!a.length && !cuts.length) return "";
     const cell = (k, name, v, left) => `<span class="fx-${k}"><small>${name}</small><b>${v}</b>${left ? `<i>${left}</i>` : ""}</span>`;
-    const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * (1 + up) * cuts.reduce((v, c) => v * (1 - c.off), 1);
-    return `<div class="fx">${a.map((x) => cell(x.k, FXN[x.k], `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${up ? cell("home", "여행가", `+${Math.round(up * 100)}%`) : ""}${cuts.map((c) => { const d = CM.chance.get(c.id); return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
+    const all = Math.min(E.tollCap, 1 + a.reduce((v, x) => v + x.rate - 1, 0)) * cuts.reduce((v, c) => v * (1 - c.off), 1);
+    return `<div class="fx">${a.map((x) => cell(x.k, FXN[x.k], `+${x.rate - 1}배`, x.left > 0 && x.left < 1e6 ? `${x.left}라운드` : "")).join("")}${cuts.map((c) => { const d = CM.chance.get(c.id); return cell("cut", d.title, c.off < 0 ? `×${1 - c.off}` : `−${c.off * 100}%`, c.once ? "한 번" : `${Math.min(d.fx.rounds, c.until - s.round)}라운드`); }).join("")}${cell("all", "통행료", all ? `×${+all.toFixed(2)}` : "무료")}</div>`;
   }
-  const why = (s, i) => [...G.effects(s, i).map((x) => FXN[x.k]), tour(s, i) && `여행가 +${Math.round(tour(s, i) * 100)}%`].filter(Boolean).join(" + ");
+  const why = (s, i) => G.effects(s, i).map((x) => FXN[x.k]).join(" + ");
 
   /* ---------- 연출 ---------- */
   const root2 = document.body;
