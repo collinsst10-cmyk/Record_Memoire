@@ -15,6 +15,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 body { padding: var(--st) var(--sr) var(--sb) var(--sl); }      /* stage.js 가 노치 · 홈 막대 자리를 여기서 읽음 */
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+#hurt { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 #grain { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 78% at 50% 46%, transparent 48%, rgb(0 0 0 / .62)); }
 
 /* 문 위 층 표시판 — 그림의 검은 판 위에 숫자만 */
