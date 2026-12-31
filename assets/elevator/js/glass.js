@@ -64,7 +64,7 @@ EV.glass = (function () {
   }
 
   /* ---------- 그림 ---------- */
-  const load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); g2(c).drawImage(i, 0, 0); const s = mk(64, 90), q = g2(s, 1); q.drawImage(i, 0, 0, 64, 90); const d = q.getImageData(0, 0, 64, 90).data, touch = new Float32Array(64 * 90); for (let k = 0; k < touch.length; k++) { const v = (d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) / 765; touch[k] = d[k * 4 + 3] < 120 || k > 64 * 78 ? 0 : ss((v - .52) / .26); } ok({ img: c, w: i.width, h: i.height, touch }); }; i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });          // touch: 유리에 눌려 하얘진 곳
+  const load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const c = mk(i.width, i.height); g2(c).drawImage(i, 0, 0); const s = mk(64, 90), q = g2(s, 1); q.drawImage(i, 0, 0, 64, 90); const d = q.getImageData(0, 0, 64, 90).data, touch = new Float32Array(64 * 90); for (let k = 0; k < touch.length; k++) { const v = (d[k * 4] + d[k * 4 + 1] + d[k * 4 + 2]) / 765; touch[k] = d[k * 4 + 3] < 120 || k > 64 * 78 ? 0 : ss((v - .52) / .26); } ok({ img: c, w: i.width, h: i.height, touch }); }; i.onerror = no; i.src = `img/who/${n}.webp?v=3`; });          // touch: 유리에 눌려 하얘진 곳
   /** 이번 화면에 유리 뒤에 그릴 것들. [창, (ctx, 창 너비, 창 높이, 뒤 화면 캔버스) => …] */
   const show = (list) => { items = list; if (list.length) live = true; };
 
