@@ -13,7 +13,7 @@ EV.hang = (function () {
   const W = 268, H = 583, MID = 102.5, HEAD = 12, NECK = [103, 115], IN = 174;          // 그림 속 문의 가운데 x · 문 위 끝 y · 고개를 돌리는 축 · 문 너비
   const FACE = [44, 0, 120, 236], HAND = { l: [0, 180, 24, 52], r: [183, 198, 26, 50] }, SIDE = { lean: { l: [0, 263, 20, 40], r: [187, 263, 19, 40] }, peek: { l: [1, 230, 17, 52], r: [188, 230, 17, 52] } }, st = EV.stage.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   let I = null, B = null, U = null, N = {}, turned = null; const cut = (n, [x, y, w, h], f, I0 = I) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (f) f(g); g.drawImage(I0, n * W + x, y, w, h, 0, 0, w, h); return c; };
-  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=1`; }), looks = async () => { [I, B, N.lean, N.peek, U] = await Promise.all(["hang", "bend", "lean", "peek", "nun"].map(get)); };
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=2`; }), looks = async () => { [I, B, N.lean, N.peek, U] = await Promise.all(["hang", "bend", "lean", "peek", "nun"].map(get)); };
   const dark = (b, a) => { if (!b.has("hg-n")) { const n = document.createElement("canvas"); n.width = n.height = 1; n.getContext("2d").fillRect(0, 0, 1, 1); b.tex("hg-n", n); } b.pic("hg-n", -b.hw, 0, b.hw * 2, b.top, 1, a); };
   /** 손과 그 그림자(1점 옆 · 2점 아래, 검정 88%). 그림자가 없으면 붙인 티가 남 */
   function hand(k, lean) {

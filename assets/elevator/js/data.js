@@ -97,6 +97,8 @@ EV.EASY = {
   /* 문 앞 변신(js/turn.js, 규칙은 plan/보통_첫판.md 끝). 이 괴물만 변함. 멈추지 않고 오면서 변함(시작하는 때는 turn.js 의 T.lead) · dash 등을 보인 주민이 문턱으로 오는 빠르기(m/초)
      변하기 전의 단서는 괴물마다 하나: smile 멀리서부터 입만 웃음 · dup 이미 태운 사람 · echo 앞사람 뒤에 붙어 발까지 똑같이 맞춤 · back 등을 보인 채 다가옴. seen 등을 보인 주민이 뛰는 그림으로 바뀌는 곳(m, 아직 어두움). 빠르기와 고개가 꺾이는 자리는 js/gait.js owl */
   lull: { ghost: [1.5, 2], late: [3.1, 3.7] },          // 두 번째 판부터 빈 복도가 이어지는 초: 귀신이 나타날 때까지 · 늦게 나오는 진짜 주민(H:이름:linger)의 손잡이가 움직일 때까지
+  /* 걸으면서 뒤로 꺾이는 주민(js/fold.js). on 그림 넷이 오면 true · at 꺾이기 시작하는 곳(문에서 m) · time 그때부터 문턱까지 적어도 이만큼(초) · flash 둘째 그림이 스치는 시간 · dark 그 뒤의 정전(초) · rig · cut 처음 그림에서 잰 자리(몸 가운데 · 목 · 윗옷 끝 · 팔 안쪽) */
+  fold: { on: true, at: 4.3, time: 2.4, dark: .32, flash: .1, tell: "천장을 보며 걸어오고 있었다.", rule: "앞을 보고 걷는지 본다. 천장을 보며 걸어오면 태우지 않는다.", rig: { c: .5, neck: .855 }, cut: { hem: .5, arm: .104 } },
   /* 승강기 안 이벤트(js/inside.js, 기획 elevator/inside/승강기안_이벤트.md). at 이 층 순서(0부터)로 내려가는 동안: hatch 천장 뚜껑 · rider 태운 배달 기사가 변함(안 태웠으면 안 나옴) · box 누가 두고 간 택배 상자 */
   inside: { on: true, at: { 4: "box", 9: "hatch", 13: "rider" } },
   wear: { dash: 2.6, seen: 4.6 },

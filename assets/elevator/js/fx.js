@@ -89,7 +89,7 @@ EV.fx = (function () {
   function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1 }); f.spewed = true; }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
-    if (f.rig === "mover" || f.rig === "parcel") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
+    if (f.rig === "mover" || f.rig === "parcel" || f.rig === "bend") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
     if (!(EV.EASY.people[f.rig] || f.horde || f.slow) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }

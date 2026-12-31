@@ -53,7 +53,7 @@ EV.finger = (function () {
     wire: { tone: "#828483", gray: 0.76, hands: [{ s: -1, z: 1.2, way: "clench", size: .36, sq: [1, 1.25] }] },
     press: { tone: "#d2ddd9", gray: 0.56, hands: [{ s: -1, z: 1.45, way: "seep", size: .2, sq: [2.1, .5] }, { s: 1, z: 1.1, d: .3, way: "seep", size: .2, sq: [2.1, .5] }] },
     horde: { tone: "#c5bea6", gray: 0.4, hands: [[-1, 1.5, 0, .2], [1, 1.28, .1, .25], [-1, 1.12, .17, .24], [1, .86, .3, .19], [-1, .72, .36, .23], [1, 1.62, .48, .2]].map(([s, z, d, size], i) => ({ s, z, d, size, way: i % 3 ? "clench" : "grope", rot: (i % 3 - 1) * .16 })) },
-  }; Object.assign(GRABS, { rope: GRABS.wire, crawl: GRABS.low, sliver: GRABS.press });          // 튀어나오는 셋
+  }; Object.assign(GRABS, { rope: GRABS.wire, crawl: GRABS.low, sliver: GRABS.press, bend: GRABS.low });          // 튀어나오는 셋 · 뒤로 꺾인 주민(팔이 아래로 늘어져 있음)
   /** 문을 잡은 손(game.js 의 버티기). v null 이면 놓음 · o {kind 새로 잡음, q 0~1 문이 닫혀 가는 정도(클수록 손가락이 하나씩 미끄러짐), jerk CLOSE 를 누른 순간 1} */
   const grip = (v, o = {}) => { if (v == null) { grab = null; return; } if (o.kind !== undefined || !grab) grab = { t: now, G: Object.assign({}, GRABS[o.kind] || GRABS.grin, o.hands ? { hands: o.hands } : {}), q: 0, jerk: 0 }; if (o.q != null) grab.q = o.q; if (o.jerk != null) grab.jerk = o.jerk; };
   /** 지금 문을 잡고 있는 손의 높이 [왼, 오른](m, 없으면 null). fx.js 의 pry 가 팔을 여기까지 이음 */

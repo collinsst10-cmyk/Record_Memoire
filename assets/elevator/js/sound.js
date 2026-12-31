@@ -298,6 +298,7 @@ EV.sound = (function () {
   const turned = (what, y, x = 0, one = "bone") => {
     if (what === "slow") { if (!ctx) return null; fadeOut(1.2, one === "none" ? 1.6 : 7); if (slowS) slowS.stop(.02); return slowS = one === "none" ? null : play(one === "breath" ? "s_breath" : "s_bone", { vol: K.turn, at: 1.45, pan: x * .3, hall: true }); }
     if (what === "stride") { if (!ctx) return null; fadeOut(.45, 4); if (slowS) slowS.stop(.02); return slowS = one === "none" ? null : play(one === "breath" ? "s_breath" : "s_bone", { vol: K.turn, at: .5, pan: x * .3, hall: true }); }
+    if (what === "fold") { if (!ctx) return null; if (one === 1) fadeOut(.8, 5); return play("s_bone", { vol: K.turn * (.8 + .2 * one), rate: 1.12 - .08 * one, pan: x * .3, hall: true }); }          // 디딜 때마다 마디 하나(js/fold.js, 1~3 갈수록 낮고 크게)
     if (what === "near") return play("near", { vol: K.turn });
     if (what !== "dark" || !ctx) return null; hushAll(1.1); dim = 1 - dim; return play("cut", { vol: K.cut2 * .9, rate: dim ? 1 : .88 });
   };

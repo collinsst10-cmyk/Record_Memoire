@@ -10,7 +10,8 @@ EV.body = (function () {
   /** 그림 → 조각 다섯을 옆으로 붙인 한 장(ImageData). 나눌 자리를 모르는 그림이면 null */
   function cut(who, img) {
     const nm = who.replace(/-[zf]$/, ""), rig = EV.RIG[nm] ? nm : ALIAS[nm] || nm.replace(/-.*$/, ""), c = CUT[rig], r = EV.RIG[rig]; if (!c || !r) return null;
-    const S = WALK.cut(img, Object.assign({}, c, { c: r.c, neck: r.neck }), H), list = [S.body, ...S.leg, ...S.arm], w = S.w, d = new Uint8ClampedArray(w * 5 * H * 4);
+    const S = WALK.cut(img, Object.assign({}, c, { c: r.c, neck: r.neck }), H); if (c.legs && parts[c.legs]) S.leg = parts[c.legs].leg.map((l) => l.slice());          // 윗몸만 있는 그림(js/fold.js)은 다른 그림의 다리로 걸음
+    const list = [S.body, ...S.leg, ...S.arm], w = S.w, d = new Uint8ClampedArray(w * 5 * H * 4);
     list.forEach((p, i) => { for (let y = 0; y < H; y++) d.set(p.subarray(y * w * 4, (y + 1) * w * 4), (y * w * 5 + i * w) * 4); });
     parts[who] = Object.assign(S, { idx: new Map(list.map((p, i) => [p, i])) }); return new ImageData(d, w * 5, H);
   }
