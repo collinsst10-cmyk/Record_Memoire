@@ -14,8 +14,8 @@ window.EV = window.EV || {};
 EV.cue = (function () {
   const REST = .9, B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; let q = null, mine = [], cv = null, g = null, soft = false, num = 0, drew = false; const art = new Map();
   /** 손바닥 그림(touch.js 의 palm)에서 눌려 찍힌 자국. h 게임 점 높이 */
-  function print(h, flip) {
-    const id = [h, flip, soft].join(); if (art.has(id)) return art.get(id); const P = EV.touch.PICS.palm; if (!P.img) return null; const src = P.img, H = Math.max(12, h), W = Math.round(H * src.width / (src.height * P.wrist)), c = document.createElement("canvas"); c.width = W; c.height = H;
+  function print(h, flip, old) {
+    const id = [h, flip, soft, !!old].join(); if (art.has(id)) return art.get(id); const P = EV.touch.PICS.palm; if (!P.img) return null; const src = P.img, H = Math.max(12, h), W = Math.round(H * src.width / (src.height * P.wrist)), c = document.createElement("canvas"); c.width = W; c.height = H;
     const k = c.getContext("2d", { willReadFrequently: true }); k.imageSmoothingQuality = "high"; if (flip) { k.translate(W, 0); k.scale(-1, 1); } k.drawImage(src, 0, 0, src.width, src.height * P.wrist, 0, 0, W, H); const I = k.getImageData(0, 0, W, H), d = I.data, A = new Float32Array(W * H); for (let i = 0; i < A.length; i++) A[i] = d[i * 4 + 3] / 255;
     /* 눌린 살(밝은 곳)만 찍히고, 마디 금 · 손바닥 오목한 곳 · 손목 쪽은 비거나 성김. 얼룩은 고정된 무늬 */
     const R = Array.from({ length: 576 }, (_, i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }), sm = (t) => t * t * (3 - 2 * t), nz = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = sm(x - a), e = sm(y - b), f = (i, j) => R[((b + j + 48) % 24) * 24 + ((a + i + 48) % 24)]; return (f(0, 0) * (1 - u) + f(1, 0) * u) * (1 - e) + (f(0, 1) * (1 - u) + f(1, 1) * u) * e; };
@@ -24,13 +24,13 @@ EV.cue = (function () {
       const i = y * W + x, o = i * 4; let near = 0, c = 0; for (let b = -rad; b <= rad; b += 2) for (let a = -rad; a <= rad; a += 2) { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H || A[Y * W + X] < .5) continue; near += lum[Y * W + X]; c++; }
       const u = (flip ? W - 1 - x : x) / W, v = y / H, dx = (u - P.mid[0]) / .17, dy = (v - .76) / .13, hollow = Math.max(0, 1 - dx * dx - dy * dy), rel = c ? (lum[i] - near / c) / 34 : 0, m = nz(u * 9, v * 11) * .6 + nz(u * 23 + 3, v * 27) * .4, low = Math.max(0, (v - .86) / .14);
       const p = A[i] < .5 ? 0 : .78 + rel * .55 - hollow * .75 - low * (.5 + m) + (m - .5) * 1.25, z = B[(y & 3) * 4 + (x & 3)] / 16; if (p < .22 + z * .42) { d[o + 3] = 0; continue; }
-      const l = (.5 + .5 * Math.round(Math.min(1, p) * 4) / 4) * (.8 + .2 * m); if (soft) { d[o] = 150 * l; d[o + 1] = 158 * l; d[o + 2] = 152 * l; } else { d[o] = 134 * l; d[o + 1] = 9 * l; d[o + 2] = 8 * l; } d[o + 3] = 255;
+      const l = (.5 + .5 * Math.round(Math.min(1, p) * 4) / 4) * (.8 + .2 * m) * (old ? .45 : 1); if (soft) { d[o] = 150 * l; d[o + 1] = 158 * l; d[o + 2] = 152 * l; } else { d[o] = 134 * l; d[o + 1] = 9 * l; d[o + 2] = 8 * l; } d[o + 3] = 255;
     }
     k.putImageData(I, 0, 0); art.set(id, c); return c;
   }
   /** o {x, y 화면 px 손바닥 가운데, s 크기, flip, r 기울기, a 남은 정도 1~0(점이 성겨짐), len 위로 끌린 길이} */
   function stamp(o) {
-    const D = cv.width / innerWidth, im = print(Math.round(cv.width * o.s), o.flip); if (!im) return; g.save(); g.translate(Math.round(o.x * D), Math.round(o.y * D)); g.rotate(o.r || 0); g.imageSmoothingEnabled = false; g.drawImage(im, -im.width >> 1, -im.height * .6 | 0); g.restore();
+    const D = cv.width / innerWidth, im = print(Math.round(cv.width * o.s), o.flip, o.old); if (!im) return; g.save(); g.translate(Math.round(o.x * D), Math.round(o.y * D)); g.rotate(o.r || 0); g.imageSmoothingEnabled = false; g.drawImage(im, -im.width >> 1, -im.height * .6 | 0); g.restore();
   }
   const on = (kind, o) => { q = Object.assign({ kind, size: .3, wait: .15, rest: 0, t: 0, n: 0, poked: false, live: [] }, o); q.rest = REST - q.wait; mine = []; };
   const off = () => { q = null; mine = []; };
@@ -45,7 +45,7 @@ EV.cue = (function () {
   function draw() {
     if (!q && !drew) return; const m = document.querySelector("#cv"); if (!cv) { cv = document.createElement("canvas"); cv.id = "cue"; cv.setAttribute("aria-hidden", "true"); (document.querySelector("#hurt") || m).after(cv); g = cv.getContext("2d"); }
     if (cv.width !== m.width || cv.height !== m.height) { cv.width = m.width; cv.height = m.height; } g.clearRect(0, 0, cv.width, cv.height); drew = false; if (!q) return; drew = true;
-    for (const o of mine) stamp({ ...o, s: o.s * (o.t < .06 ? 1.12 : 1) });
+    mine.forEach((o, i) => stamp({ ...o, old: i < mine.length - 2, s: o.s * (o.t < .06 ? 1.12 : 1) }));          // 최근 두 개만 또렷하고 앞의 것은 마른 피
     if (q.rest < REST) return; const P = q.at(), s = q.size * (1 + .3 * (q.big || 0));
     if (q.kind === "tap") q.live.forEach((l, i) => { const p = P.length === 2 ? P[i] : P[l.k % P.length], a = q.t - l.t; if (!p) return; const [x, y] = p; if (a > .62 - .2 * q.big) return; stamp({ x, y, s: s * (a < .07 ? 1.18 : 1), flip: !!i, r: i ? .16 : -.16 }); });
     else if (q.kind === "hold") {
