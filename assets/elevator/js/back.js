@@ -10,7 +10,7 @@ window.EV = window.EV || {};
 EV.back = (function () {
   /* 돌아올 수 있는 주민: 변한 얼굴(img/who). 비어 있으면 turn.js 가 정함(이름-z · 단계 그림). 첼로 연주자 · 간호사는 변한 얼굴 그림이 생기면 여기에 한 칸씩(코드로 그늘지게 한 눈은 선글라스처럼 보여 안 씀) */
   const FACE = { park: "park-x", hood: "hood-x", jogger: "", mover: "" }, LOOK = { park: "noface", jogger: "blank" };
-  const CUE = ["ring", "cut", "snuff", "slit", "pane", "pinch", "clue", "lit", "red"];          // 다른 연출이 이미 잡힌 층은 피함
+  const CUE = ["ring", "cut", "snuff", "slit", "pane", "pinch", "clue", "lit", "red", "dark"];          // 다른 연출이 이미 잡힌 층은 피함
   const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
   /** 이 층에 둘 수 있으면 층에 넣을 글자. 뒤에 붙을 때 앞 주민은 그냥 걸어오게 바꿈. swap: 자리가 없을 때만, 주민인 척하는 귀신 하나를 두고 온 사람으로 바꿈 */
   function slot(f, who, swap) {

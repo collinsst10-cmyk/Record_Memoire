@@ -17,7 +17,7 @@ EV.bang = (function () {
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */
-  const WATCH = ["gasp", "drag", "back", "mask", "blink", "echo", "hand", "bend", "hang", "dulla", "bolong", "chang", "ret", "twin"];
+  const WATCH = ["gasp", "drag", "back", "mask", "blink", "echo", "hand", "bend", "hang", "dulla", "bolong", "chang", "ret", "twin", "dkhush", "dktilt", "dkpalm"];
   /** 주먹(콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」): 몸 · 팔 · 주먹이 이어진 한 장의 그림 셋(scripts/elevator/fist.py). up 주먹을 뒤로 뺌 · hit 주먹이 유리에 · head 주먹을 댄 채 이마로.
       주먹은 얼굴과 다른 쪽 창을 침. LOOK 에 fist 가 없는 괴물은 손 없이 이마로만 세 번 침. x z 주먹 가운데(얼굴 폭의 배수) */
   const ARM = { "park-x-z": { x: -1.98 }, "grin-z": { x: -1.98 }, "guard-x-z": { x: -1.98 }, "crawl-reach": { x: -1.68 } }, ART = { u: 150, w: 780, h: 1330, cx: 500, cy: 215, z: .12, fw: 1.02, fh: 1.26, rot: .5 };
