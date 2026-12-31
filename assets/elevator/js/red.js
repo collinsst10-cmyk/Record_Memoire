@@ -2,14 +2,14 @@
  * 심야 승강기 — 붉은 비상등과 얼굴이 안 보이는 주민(화면팀 14, 콜린스가 보낸 포스터 2026-12-31. 원리만 가져오고 장면은 우리 것)
  * 붉은 비상등: 빈 층(E:)의 cues 에 red: true. 등이 모두 나감 → 0.15초 뒤 비상등만 켜져 멀리 있던 것이 까만 윤곽으로 보임 → 흰 등이 들어오면 없음
  *   → 문이 닫힌 뒤 한 번 더: 창 너머 붉은 빛을 등진 사람들과 유리에 눌린 손 → 흰 등이 들어오면 없음(자국도 남지 않음)
- * 얼굴이 안 보이는 주민: 층에 M:shade. 빈 복도의 등이 나갔다 켜지면 저 끝 등 밑에 서 있고, 등이 나갔다 켜질 때마다 다음 등 밑으로. 마지막은 걸어옴. 끝까지 얼굴이 까맘(그림은 scripts/elevator/shade.py)
+ * 얼굴이 안 보이는 주민: 층에 M:shade. 빈 복도의 등이 나갔다 켜지면 저 끝 등 밑에 서 있고, 등이 나갔다 켜질 때마다 다가와 있음. 그 사람보다 가까운 등은 죽고 등 뒤의 등만 살아 온몸이 어둡고 어깨 · 머리 가장자리만 밝음(T.shade.back). 마지막은 걸어옴. 끝까지 얼굴이 안 보임(그림은 scripts/elevator/shade.py)
  * 한 판에 한 번씩만. 뚝 꺼지고 뚝 켜짐(페이드 없음). 붉은 화면은 2초쯤 켜져 있고, 꺼진 뒤 적어도 1.1초는 흰 등
  * 「깜박임 줄이기」면 캄캄한 틈 없이 어두운 붉은 등이 켜졌다 꺼지고, 「덜 놀라게」면 유리의 손과 소리가 줄어듦
  */
 window.EV = window.EV || {};
 EV.red = (function () {
   /* 숫자는 모두 초 · m. far: 문이 열리고 등이 나가기까지 · 붉은 등이 켜져 있는 시간 · 윤곽이 선 곳. pane: 문이 닫히고 나서. slap 붉은 등이 켜진 뒤 손이 새로 닿는 때 */
-  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3 } };
+  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3, back: [[.02, .02, .05, 1, .9, .6], [.02, .04, 1, .8, .6, .5], [.05, .95, .8, .6, .5, .4]], haze: 1.5 } };
   /* 비상등: 복도 등 다섯 가운데 먼 쪽만 약하게. 비상구 등은 색을 못 바꾸므로 끔 */
   const LAMP = [.012, .05, .3, .72, .9, 0], TINT = [1.25, .035, .022], CAB = .36;
   const S = EV.stage, st = S.st, mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d", { willReadFrequently: true })); return c; };
@@ -47,9 +47,9 @@ EV.red = (function () {
   /** G 는 game.js 가 주는 것(시계 · 기다리기 · 소리 · 설정) */
   let G = null; const on = (k) => { st.red = { light: LAMP.map((v) => v * k * (G.calm ? .55 : 1)), tint: TINT }; }, live = (me) => G.g === me && !me.over;
   /** 등이 모두 나갔다가 비상등만. run 동안 붉고, 끝나면 뚝 흰 등. 어느 때에 끊겨도 등은 제자리로 */
-  async function lamp(me, k, show, hold, hide) {
-    if (!G.calm) { G.dim(true); G.A.cut && G.A.cut(T.gap); await G.wait(T.gap); if (!live(me)) { hide(); return G.g === me && G.dim(false); } }
-    show(); on(k); G.dim(true); st.cab = CAB; G.A.red(true, st.door <= 0); await hold(); st.red = null; hide(); if (G.g === me) { G.dim(false); G.A.red(false); }
+  async function lamp(me, k, show, hold, hide, thru) {
+    if (!G.calm) { G.dim(true); G.A.cut && G.A.cut(T.gap + .5); await G.wait(T.gap); if (!live(me)) { hide(); return G.g === me && G.dim(false); } }
+    show(); on(k); G.dim(true); st.cab = CAB; const A = G.A; A.red && A.red(true, !!thru); await hold(); st.red = null; hide(); A.red && A.red(false); if (G.g === me) { G.dim(false); A.red || A.play("zap", { vol: .3 }); }          // 소리는 sound.js 의 red · palm(음향팀). 없는 판에서는 예전 소리
   }
   /** 빈 층에서. 문을 닫아도 붉은 등은 제 시간만큼 켜져 있음 */
   async function far() {
@@ -60,15 +60,15 @@ EV.red = (function () {
   async function pane() {
     const me = G.g, P = T.pane; if (me.red === 2) return; me.red = 2; me.pane = true; await G.until(() => !st.red || G.g !== me); await G.wait(P.wait); if (!live(me)) return;
     const W = EV.fx.win(), men = CROWD.map(([w, h, s, x, y]) => shape(w, h, (s * W.x + x * W.w) * (1.9 + y) / 1.9, y)), slap = G.soft ? [9, 9, 9] : P.slap, n0 = st.glass; let done = 0;
-    await lamp(me, 1.9, () => { st.figs.push(...men); }, async () => { const t0 = G.clock; await G.until(() => { const u = G.clock - t0; if (G.g !== me) return true; st.glass = press(u, slap); while (done < 3 && u >= slap[done]) { const n = done++, p = SPOT.find((q) => q.s === n); EV.door.hit(G.clock, .3, { x: p.sd, soft: G.soft }); G.A.palm(); if (navigator.vibrate) navigator.vibrate(25); } return u >= P.on; }); }, () => { men.forEach(G.drop); st.glass = n0 || null; });
+    await lamp(me, 1.9, () => { st.figs.push(...men); }, async () => { const t0 = G.clock; await G.until(() => { const u = G.clock - t0; if (G.g !== me) return true; st.glass = press(u, slap); while (done < 3 && u >= slap[done]) { const n = done++, p = SPOT.find((q) => q.s === n); EV.door.hit(G.clock, .3, { x: p.sd, soft: G.soft }); G.A.palm ? G.A.palm() : G.A.slam && G.A.slam(0, .35, "slide"); if (navigator.vibrate) navigator.vibrate(25); } return u >= P.on; }); }, () => { men.forEach(G.drop); st.glass = n0 || null; }, true);
     await G.wait(.6);
   }
   /** M:shade 의 움직임. come 이 부르기 바로 앞에 시작함 */
   async function shade(f) {
     const me = G.g, K = T.shade, off = G.calm ? 1 : K.off, gone = () => !live(me) || me.shut;
-    Object.assign(f, { hold: true, sil: false, born: null, cut: null, snuff: null, balk: 0, x: 0, tx: 0, amp: 0, run: 0, armF: 0, ph: .25, noLit: false, rv: 1, y: K.at[0], style: { arms: .1, sway: 0, head: 0 } });
+    Object.assign(f, { hold: true, sil: false, born: null, cut: null, snuff: null, balk: 0, x: 0, tx: 0, amp: 0, run: 0, armF: 0, ph: .25, noLit: false, rv: 1, back: 1.7, y: K.at[0], style: { arms: .1, sway: 0, head: 0 } });
     for (let i = 0; i < K.at.length; i++) {
-      { G.dim(true); i && G.A.closer ? G.A.closer(K.at[i], 0) : G.A.cut && G.A.cut(off); f.rv = 0; if (!i) f.y = 60; await G.shutIn(off); if (G.g !== me) return; f.rv = 1; f.y = K.at[i]; G.dim(false); if (gone()) return; }
+      { st.back = null; G.dim(true); i && G.A.closer ? G.A.closer(K.at[i], 0) : G.A.cut && G.A.cut(off); f.rv = 0; if (!i) { f.y = 60; f.clear = 1; } await G.shutIn(off); if (G.g !== me) return; f.rv = 1; f.clear = 0; f.y = K.at[i]; st.back = { lamp: K.back[i], haze: K.haze }; G.dim(false); if (gone()) return; }
       if (await G.shutIn(K.stand[i]) || gone()) return;
     }
     f.hold = false; f.go = 1; f.pt = 0; const y0 = f.y; f.path = (t) => { const d = y0 * Math.min(1.05, t / K.walk); return { y: y0 - d, ph: .25 + d / 1.45, amp: .8, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
