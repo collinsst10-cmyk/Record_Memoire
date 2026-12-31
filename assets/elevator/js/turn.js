@@ -89,7 +89,7 @@ EV.turn = (function () {
   /** 걸음은 game.js 가 그대로 옮김. 여기서는 모습만: 1 불이 나감 · 4 어둠 속에서 바뀜. 소리는 불이 들어와 보이는 순간에(음향팀) */
   function step(f, dt) {
     if (!f.at) { f.at = 1; dark(1); } f.turned += dt;
-    if (f.at === 1 && f.turned >= T.dark / 2) { f.at = 4; if (!vanish(f) && EV.body.has("turn1")) f.who = HASTE[f.rig] ? f.rig + "-z" : "turn1"; if (HASTE[f.rig]) f.speed *= HASTE[f.rig]; f.rv = 1; }
+    if (f.at === 1 && f.turned >= T.dark / 2) { f.at = 4; if (f.to) EV.tale.swap(f); else if (!vanish(f) && EV.body.has("turn1")) f.who = HASTE[f.rig] ? f.rig + "-z" : "turn1"; if (HASTE[f.rig]) f.speed *= HASTE[f.rig]; f.rv = 1; }
     if (f.none && !f.drew && f.turned >= T.dark) { f.drew = true; EV.turn.sound && EV.turn.sound("leash", f); } if (!f.saw && f.turned > M.clean && f.y < 1.5) { f.saw = true; EV.turn.sound && EV.turn.sound("near", f); }
   }
   /** 등을 보인 주민: 어둠 속에서 뛰어오다가 문 가까이에서 드러나며, 오는 도중에 고개만 두 번에 뚝뚝 돌아오고 멈추지 않고 들어옴. 몸짓은 캐릭터팀 3 의 EV.gait.owl. 불은 나가지 않음. 다 끝나면 true */
@@ -104,7 +104,7 @@ EV.turn = (function () {
     if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > W.seen || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || f.y > Math.min(7, Math.max(.9, f.vv * (WALKS[f.rig] || T.lead))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.y > Math.min(7, Math.max(.9, f.vv * (f.lead || WALKS[f.rig] || T.lead)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
     if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;
@@ -116,7 +116,7 @@ EV.turn = (function () {
       if (f.nk == null) f.nk = m === R || /-r2/.test(m) ? 1 : /-r?1/.test(m) ? .2 : f.y < 3 ? 0 : null; if (f.nk != null) f.nk += dt; const h = f.nk == null ? 0 : f.nk > .42 ? 2 : f.nk > .06 ? 1 : 0; if (f.hd != null && h > f.hd) EV.turn.sound && EV.turn.sound("neck", f); f.hd = h;
       f.gone = (f.gone || 0) + Math.max(0, v) * dt; f.idle = v > .3 ? 0 : (f.idle || 0) + dt; const w = f.gone / .62, i = Math.floor(w), odd = i % 2; f.lift = f.idle ? 0 : .055 * Math.sin(Math.PI * (w - i)); f.turn = 1;
       if (f.idle > .12 && f.y < 1) f.who = R + ["-b", "-1", ""][h]; else { f.who = R + (h ? "-r" + h + (odd ? "b" : "a") : "-run"); if (!h) f.turn = odd ? -1 : 1; } return; }
-    if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (HASTE[f.rig]) { f.who = f.rig + "-z"; f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
+    if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (f.to) { EV.tale.swap(f); f.rv = 1; } else if (HASTE[f.rig]) { f.who = f.rig + "-z"; f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
   }
   return { ready, soak, run, rush, T, M };
 })();
