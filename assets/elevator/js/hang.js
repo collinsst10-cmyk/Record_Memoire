@@ -22,7 +22,7 @@ EV.hang = (function () {
   const Z = (b, y, h) => b.top + HEAD - y - h;
   /** 문밖: 어두워진 복도 → 팔 → 얼굴. 문 안쪽으로 자름 */
   function back(t, b) {
-    const h = st.hang; if (h.kind === "bend") return bent(t, b, h); if (h.kind === "lean") return peer(t, b, h); if (!I || h.face == null || h.near) return; if (!b.has("hg-a")) { b.tex("hg-a", cut(0, [16, HEAD, IN, 240])); turned = null; }
+    const h = st.hang; if (h.off) return; if (h.kind === "bend") return bent(t, b, h); if (h.kind === "lean") return peer(t, b, h); if (!I || h.face == null || h.near) return; if (!b.has("hg-a")) { b.tex("hg-a", cut(0, [16, HEAD, IN, 240])); turned = null; }
     dark(b, .34); b.pic("hg-a", -b.hw, b.top - 240, b.hw * 2, 240, 1);
     const a = h.soft ? 0 : Math.round(tilt(t - h.face) * 60) / 60; if (turned !== a || !b.has("hg-f")) { turned = a; b.tex("hg-f", cut(1, FACE, (g) => { if (a) { g.translate(NECK[0] - FACE[0], NECK[1] - FACE[1]); g.rotate(a); g.translate(FACE[0] - NECK[0], FACE[1] - NECK[1]); } })); }
     b.pic("hg-f", Math.round(FACE[0] - MID), Z(b, FACE[1] + HEAD, FACE[3] - HEAD), FACE[2], FACE[3] - HEAD, 1);
@@ -61,5 +61,5 @@ EV.hang = (function () {
   }
   /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
   function still(cv, kind) { const ln = N[kind], J = ln ? ln : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
-  return { looks, back, hands, over, still };
+  return { cell: (kind) => { const J = kind === "bend" ? B : I; return J && cut(kind === "bend" ? 4 : 5, [0, 0, W, H], null, J); }, looks, back, hands, over, still };
 })();

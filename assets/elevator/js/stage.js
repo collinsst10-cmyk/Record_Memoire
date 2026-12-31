@@ -19,7 +19,7 @@ EV.stage = (function () {
   const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,.64);return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=92";
+  const V = "?v=93";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -152,9 +152,9 @@ EV.stage = (function () {
   const need = [], imgs = [];
   /** 코드로 그린 그림 올리기(화면이 되살아날 때도 다시 올림) */
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
-  for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
+  for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${EV.lite ? H.t[0] : H[k][0]}${i}.webp`]);          // lite 테스트판: 가로 복도 그림을 올리지 않아 세로 그림을 대신 씀
   need.push(...["crawl", "crawl-reach", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
-  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:guard-z", "img/who/guard-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   const first = ([n]) => /^(cab|door|mid)$/.test(n) || n.startsWith(tallNow ? "h01t" : "h01w");
@@ -244,7 +244,15 @@ EV.stage = (function () {
     if (art4[3]) g(-.02, -A.H * .92, foot, 0, .1, (f.y > 3 ? .16 : .34) * v); g(-A.FL, A.H, 1, 0, v * (f.y > 6 ? 1.4 : f.y > 3 ? 1.2 : 1), 1);          // 멀수록 얼굴이 작아 조금 더 밝게
   }
   function fig(f) {
-    if (f.hang) return hanger(f); if (f.cross) return passer(f);
+    if (f.cross) return passer(f);
+    const B = f.bang && EV.bang.layers(f, st.t, UP); if (B) { if (B.fig) man(f); for (const p of B.out) smack(p); return; } if (!f.shade) man(f);
+  }
+  /** 유리에 부딪힌 몸 · 손 한 장(js/bang.js). 층과 함께 올라감. z 는 손 그림의 아래 끝(팔은 그 아래로), claw 는 팔이 위로 */
+  function smack(p) {
+    const L = p.k * Math.min(1, st.cab) * (st.light[0] < .05 ? .8 : 1); if (p.x0 != null) return pic(p.n, p.x0, p.z0, p.x1, p.z1, 0, 1, L); const z0 = p.claw ? p.z : p.z + p.top - p.h; pic(p.n, p.x - p.w / 2, z0, p.x + p.w / 2, z0 + p.h, p.flip ? 1 : 0, p.flip ? 0 : 1, L);
+  }
+  function man(f) {
+    if (f.hang) return hanger(f);
     if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, f.lift ? -f.lift : 0);          // lift 위로 들린 높이(m)
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */

@@ -48,10 +48,10 @@ EV.FLOORS = [
    time 복도 끝(start m)에서 문턱까지(초) · near 그중 문 앞 4.5m 를 걷는 시간(보고 고르는 시간) · miss 괴물을 몇 번째 태우면 끝 · 층: H:시민 · M:괴물 · E:아무도 없음(empty 초 뒤 저절로 닫힘)
    late 문이 열리고 나타나기까지(초, 이 사이에서 아무 때나) · close 문이 닫히는 시간(초) — 문틈으로 끝까지 보이게 느리게
    뒤에 :far · :near 가 붙으면 옆문에서 나옴(그 복도에 옆문이 없으면 복도 끝에서). P:그림 은 문틈으로 보다 쾅(판단 없음), D: 는 문만 열림(판단 없음) — 다음 사람 앞에 둠
-   뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 run 초 만에 뛰어오되 문 앞 stop m 에서 halt 초 멈춰 섬(5.5m 안에서 모습이 드러남)
+   뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 jog.v m/초로 뛰어와 멈추지 않고 문턱을 넘음(콜린스 「끝까지 뛰어 들어와야지」). 닫을 시간 2.1초가 남게 jog.seen m 사이에서 일찍 모습이 드러남(시민 · 괴물 똑같이)
    :turn 은 등을 보이고 back 초 서 있다가 시민은 돌아서서, 괴물(back)은 그대로 다가옴 */
 EV.EASY = {
-  time: 4.4, near: 2.4, start: 8.4, late: [.4, 1.4], empty: 5, close: .95, stand: [1, 2.5], back: 1.5, run: 2, stop: 1.8, halt: 1.3, miss: 1, from: 25, quiet: 3,                                     // quiet: 마지막 멈추는 층(나무 복도, 음악 없이 감)
+  time: 4.4, near: 2.4, start: 8.4, late: [.4, 1.4], empty: 5, close: .95, stand: [1, 2.5], back: 1.5, run: 2, stop: 1.8, halt: 1.3, jog: { v: 3, seen: [8, 6.7] }, miss: 1, from: 25, quiet: 3,                                     // quiet: 마지막 멈추는 층(나무 복도, 음악 없이 감)
   /* 긴박감(기획팀 3, 콜린스 「긴박감, 공포심이 안 느껴진다」 2026-12-31). 콜린스 「더 무섭고 급하게」(2026-12-31)로 한 번 더 조임
      near 문 앞 4.5m 를 걷는 시간이 첫 층 → 마지막 층(시민 · 괴물 똑같이) · halt 뛰어와 멈추는 시간도 같이 줄어듦
      rush CLOSE 를 누르면 괴물이 달려드는 빠르기(m/초) · grab 누른 순간 이보다 가까우면(m) 손이 문을 잡음 · grabs 한 판에 문을 잡는 횟수 · catchAt 잡히는 틈(0~1)
@@ -66,11 +66,13 @@ EV.EASY = {
   people: { doyun: ["학생", "감사합니다… 빨리 내려가요."], park: ["회사원", "야근하고 왔더니 이게 무슨 일입니까."], granny: ["할머니", "아이고, 고마워요."], hood: ["배달 기사", "복도에 누가 또 있어요. 닫아요!"], guard: ["경비원", "순찰 돌다가 갇혔습니다."], walker: ["강아지 산책하던 주민", "강아지가 아까부터 떨어요."],
     jogger: ["밤 운동하던 주민", "뛰길 잘했네. 뒤는 안 봤어요."], cello: ["첼로 연주자", "첫 기차를 타야 해요."], grandpa: ["할아버지", "기다려 줘서 고맙네."], nurse: ["간호사", "근무 가는 길이에요. 1층이요."], mover: ["이사 온 청년", "오늘 이사 왔는데… 원래 이런가요?"] },
   /* 그림만 더 있는 괴물 */
-  looks: ["gaunt", "park-x", "granny-b", "grin-calm", "grin-wide", "crawl"],
+  looks: ["gaunt", "park-x", "granny-b", "guard-x", "grin-calm", "grin-wide", "crawl"],
   first: ["park", "doyun", "granny", "jogger", "hood", "walker", "cello", "nurse", "guard", "mover", "grandpa"],      // 태울 수 있는 주민 열
   /* 첫 판의 층(그다음부터는 game.js 의 mixed) */
   /* 달려오는 떼는 새 그림을 기다리는 중(콜린스). 켤 때: horde true · 10층에 "H:mover:with" · 5층을 "Z:" */
   horde: false,
+  /* 뒤에 붙어 오는 이사 온 청년(M:echo). 변한 그림(261 · 262)이 오면 true. 그 전에는 그 자리에 웃는 경비원이 옴. 켤 때 looks 의 guard-x 와 stage.js 의 guard-z 는 뺄 것 */
+  echo: false,
   /* 덮치는 장면(js/pounce.js · act.js)은 화면팀 10이 새로 짜는 중(콜린스가 시안을 거절). 정해지면 true */
   pounce: false,
   floors: [[25, "H:park", "M:noface:popside"], [24, "H:doyun"], [22, "M:bend"], [21, "M:back:turn"], [20, "H:jogger:run"], [17, "X:hair", "E:"], [16, "M:crawl"], [15, "H:hood", "H:granny:turn"], [13, "M:hand"], [12, "H:walker"], [10, "H:cello", "M:echo:tail"], [9, "E:red"], [8, "H:nurse", "H:guard:with", "H:grandpa:late"], [7, "M:hang"], [6, "H:mover"], [3, "M:dup"]],
