@@ -10,10 +10,10 @@ EV.stage = (function () {
   /* 보기 화면(주소 뒤에 ?ref): 그림은 그대로 두고 색만 고침 · 살색을 잿빛으로 빼고 낮춤, 옷은 색을 조금 빼고 가장 밝은 주름만 누름 · 문 앞에서만 점이 조금 굵어짐(온몸 DOTS 점) · 윤곽은 가장자리와 발만 안개에 섞음. 콜린스가 보기 전이라 기본은 꺼 둠 */
   const REF = /[?&]ref\b/.test(location.search), DOTS = 290; if (REF) document.documentElement.classList.add("ref");
   const GRADE = `vec3 grade(vec3 c){float l=dot(c,vec3(.3,.59,.11)),s=(c.r-c.b)/max(c.r,.02),w=smoothstep(.16,.3,s)*smoothstep(.26,.42,c.r)*smoothstep(.5,.62,c.g/max(c.r,.02));
-    vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+(l-.34)*.62:l)*.93/max(l,.02);return mix(k,f,w);}`;
+    vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03/max(l,.02);return mix(k,f,w);}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=74";
+  const V = "?v=75";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -136,6 +136,9 @@ EV.stage = (function () {
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     tex[name] = t; if (/^[bv]:/.test(name)) { src[name] = img; const r = "n" + name; if (tex[r]) { gl.deleteTexture(tex[r]); delete tex[r]; } if (!wait.length) setTimeout(soon, 400); wait.push(name); }
   }
+  /** 문을 잡는 손도 GRADE 와 같은 잿빛으로(피는 그대로) */
+  let AC; const ash = (i) => { const c = AC || (AC = document.createElement("canvas")), g = c.getContext("2d", { willReadFrequently: true }); c.width = i.width; c.height = i.height; if (i instanceof ImageData) g.putImageData(i, 0, 0); else g.drawImage(i, 0, 0); const m = g.getImageData(0, 0, c.width, c.height), d = m.data;
+    for (let k = 0; k < d.length; k += 4) { if (!d[k + 3] || d[k + 1] < d[k] * .5) continue; const l = d[k] * .3 + d[k + 1] * .59 + d[k + 2] * .11, q = (l > 60 ? 60 + (l - 60) * .56 : l) / Math.max(l, 1); for (let j = 0; j < 3; j++) d[k + j] = (l + (d[k + j] - l) * .45) * q; } g.putImageData(m, 0, 0); return c; };
   /** 불룩함 그림(js/relief.js)은 처음 그릴 때 한 번 만듦 */
   const wait = [], soon = () => { const n = wait[0]; if (n) { puffy(n); wait.shift(); } if (wait.length) setTimeout(soon, 70); };          // 첫 화면을 보는 동안 한 장씩 미리(걸어오는 도중에 버벅이지 않게)
   const src = {}, puffy = (n) => { if (!tex["n" + n]) up("n" + n, EV.relief.map(src[n], n[0] === "v" ? src[n].height / 4 : 0)); return "n" + n; };
@@ -268,7 +271,7 @@ EV.stage = (function () {
       if (p.hide || !p.w) return; const q = E / (E + y - p.f - (st.fx ? st.cz || 0 : 0)), cx = X + p.x, cz = p.z - .012 + p.h / 2, c = Math.cos(p.rot || 0), n = Math.sin(p.rot || 0), sd = cx < 0 ? 0 : 1, hw = DW * KX / 2, P = p.on && st.push ? st.push[sd] * dot / S : 0, G = p.pale ? [.8, .93, .92] : [1, 1, 1], V = [];
       for (const [a, b] of [[-.5, -.5], [.5, -.5], [-.5, .5], [-.5, .5], [.5, -.5], [.5, .5]]) { const w = a * p.w, h = b * p.h; let x = cx + w * c + h * n, z = cz + h * c - w * n; if (P) { const e = Math.abs(x) / hw; x = (sd ? 1 : -1) * (Math.max(0, P) * .5 + e * (hw + P * 1.6 - Math.max(0, P) * .5)); z = -P + z / TOP * (TOP + 2 * P); } V.push(x, z, s ? a + .5 : .5 - a, .5 - b, q, p.k, .7, 0); }
       const u = pMesh.u, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(V), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); bind("hand:" + (f.hand || f.rig));
-      gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0] * G[0], L[1] * G[1], L[2] * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, 0); gl.uniform2f(u.dn, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
+      gl.uniform1i(u.a0, 0); gl.uniform4fv(u.r, r0); gl.uniform4f(u.zz, 1, 0, UP, 0); gl.uniform4f(u.k, L[0] * G[0], L[1] * G[1], L[2] * G[2], (1 - (f.clear || 0)) * dawn(f)); gl.uniform4f(u.m, 0, f.gray || 0, 0, REF ? 1 : 0); gl.uniform2f(u.dn, 0, 0); gl.uniform4f(u.gap, WALL * KX, 0, 0, 0); gl.uniform4f(u.gap2, 1, f.y, 9, .03); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(1);
     });
   }
   const kyOf = () => wide ? (TOP + .05 - EH) / (DH + M - EH) : 1;
@@ -430,7 +433,7 @@ EV.stage = (function () {
       const zb = (CY - H) / S, a = Math.min(1, st.light[0] * 1.15) * (m ? 0 : 1); if (o > 0 && a > .02) pic("flight", -hw * 1.6 * o / hw, zb, hw * 1.6 * o / hw, 0, 0, 1, 1, a);
       if (o > hw * .3 && a > .02) for (const f of st.figs) { if (f.y > 1.9 || f.y < -.75 || f.ceil || f.over || f.cross || f.ghost || f.peek || f.exit) continue; const k = E / (E + f.y), zf = Math.min(0, EH - EH * k), w = .62 * (f.h / 1.7) * (.7 + .3 * k), X = f.x * KX * (1 + .3 * (1 - k)); if (zf > zb) pic("fshade", X - w, Math.min(zb, zf - .2), X + w, zf, 0, 1, 1, a * .8 * Math.min(1, (1.9 - f.y) / 1.3) * (1 - (f.clear || 0))); }
     }
-    if (wide && EV.finger) EV.finger.draw(t, { u: S / dot, o: o / px, door: st.door, hw: hw / px, sill: H - CY > 8 * dot ? -16 : 9, has: (n) => !!tex[n], tex: (n, i) => { up(n, i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, pic: (n, x, y, w, h, k, a) => pic(n, x * px, y * px, (x + w) * px, (y + h) * px, 0, 1, k * c, a) });          // 문틈에 끼였다 떨어진 손가락(js/finger.js)
+    if (wide && EV.finger) EV.finger.draw(t, { u: S / dot, o: o / px, door: st.door, hw: hw / px, sill: H - CY > 8 * dot ? -16 : 9, has: (n) => !!tex[n], tex: (n, i) => { up(n, REF && n !== "fpud" ? ash(i) : i); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); }, pic: (n, x, y, w, h, k, a) => pic(n, x * px, y * px, (x + w) * px, (y + h) * px, 0, 1, k * c, a) });          // 문틈에 끼였다 떨어진 손가락(js/finger.js)
     if (st.fx && m) { const G = TOP + EV.door.GAP * (m.gap || 1), f = ((st.q % 1) + 1) % 1, z = (f < .5 ? f : f - 1) * G, v = st.fx.v(t - m.t, m) * .55; for (const g of [z, z + G, z - G]) { pic("beam", -CX / S, g + TOP * .3, -hw, g + TOP * .8, 0, 1, 1, v); pic("beam", hw, g + TOP * .3, (W - CX) / S, g + TOP * .8, 0, 1, 1, v); } }          // 층을 지날 때 틀과 버튼 판을 훑는 빛
     /* 두고 온 사람의 물건: 문턱 안쪽에 왼쪽부터 하나씩 쌓임. 문과 걸어오는 사람보다 앞 */
     { const Z = H - CY > 8 * dot ? 17 : 0; let x = Math.round(-hw / px) + 9; for (const it of st.items.slice(-7)) { const [w, h] = EV.fx.ITEM[it.n], e = t - it.t, a = Math.min(1, e / .3), up = e < .28 ? Math.round(5 * (1 - (e / .28) ** 2)) : 0; if (it.n === "torch") { use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x + w - 6) * px, (-5 - Z) * px, (x + w + 26) * px, (15 - Z) * px)); gl.uniform4f(pBlob.u.k, .95, .88, .62, .3 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } use(pBlob, quad); gl.uniform4fv(pBlob.u.r, rect((x - 2) * px, (-4 - Z) * px, (x + w + 2) * px, (3 - Z) * px)); gl.uniform4f(pBlob.u.k, 0, 0, 0, .75 * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); pic("it:" + it.n, x * px, (up - Z) * px, (x + w) * px, (up - Z + h) * px, 0, 1, c * .95, a); x += w + 5; } }

@@ -12,6 +12,19 @@ EV.finger = (function () {
   let grab = null, now = 0, on = null, down = [], cb = {}, cache = {};
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const make = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); f((x, y, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), 1, 1); }, g); return c; };
+  const SKIN = { h: "#a3a68f", m: "#7e8370", d: "#565c4f", e: "#1c211d" };          // 문틀을 짚은 손가락(튀어나오기 전 신호 peep)에만 씀
+  /** 손가락 하나를 점으로. rot 전체 방향 · a b 마디가 굽은 각 · cut 잘린 끝. 밑동이 (cx, cy) */
+  function bone(p, cx, cy, rot, a, b, L, cut, k = 1) {
+    /* 마디가 하나 더 많음: 사람 손이 아님 */ const seg = [[L * .3, rot, 3.3], [L * .27, rot + a, 3], [L * .23, rot + a + b * .6, 2.8], [L * .2, rot + a + b * 1.3, 2.5]], pt = [[cx, cy]]; for (const [l, r] of seg) { const [x, y] = pt[pt.length - 1]; pt.push([x + Math.cos(r) * l, y + Math.sin(r) * l]); }
+    const hit = (x, y) => { let v = 9, s = 0, f = 0; seg.forEach(([l, r, q], i) => { const [x0, y0] = pt[i], [x1, y1] = pt[i + 1], dx = x1 - x0, dy = y1 - y0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1))), d = Math.hypot(x - x0 - dx * t, y - y0 - dy * t) / (q * k + (Math.abs(t - 1) < .16 && i < 3 ? .42 : 0)); if (d < v) { v = d; s = i; f = t; } }); return [v, s, f]; };
+    const n = Math.ceil(L + 5); for (let y = Math.floor(cy - n); y <= cy + n; y++) for (let x = Math.floor(cx - n); x <= cx + n; x++) {
+      const [v, s, f] = hit(x, y); if (v > 1.42) continue; if (v > 1) { p(x, y, SKIN.e); continue; }
+      const up = hit(x, y - 1.6)[0] > .95, lo = hit(x, y + 1.4)[0] > .95, fold = s < 3 && f > .93; let c = up ? SKIN.h : lo || fold ? SKIN.d : SKIN.m;
+      if (s === 3 && f > .45 && f < .98 && v < .62 && !lo) c = f > .8 ? "#2a2620" : "#4a4336";                                // 때 낀 긴 손톱
+      if (cut && s === 0 && f < .2) c = f < .07 ? (v < .4 ? "#b9ac92" : "#3a0809") : v < .55 ? "#6b1110" : "#470b0b";        // 잘린 끝: 뼈와 마른 피
+      p(x, y, c);
+    }
+  }
   /** 떨어진 손가락 한 자세. 문을 잡은 손 그림의 손가락 하나를 떼어 두 마디로 굽힘. 잘린 끝은 마른 피와 뼈 */
   function pose(api, rot, a, b, L) {
     const q = Math.round(rot * 14), i = Math.round((a + b) * 6), n = `fd${L}_${q}_${i}`; if (cache[n] && api.has(n)) return n; cache[n] = 1;
