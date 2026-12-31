@@ -55,9 +55,9 @@ EV.finger = (function () {
     horde: { tone: "#c5bea6", gray: 0.4, hands: [[-1, 1.5, 0, .2], [1, 1.28, .1, .25], [-1, 1.12, .17, .24], [1, .86, .3, .19], [-1, .72, .36, .23], [1, 1.62, .48, .2]].map(([s, z, d, size], i) => ({ s, z, d, size, way: i % 3 ? "clench" : "grope", rot: (i % 3 - 1) * .16 })) },
   }; Object.assign(GRABS, { rope: GRABS.wire, crawl: GRABS.low, sliver: GRABS.press, bend: GRABS.low });          // 튀어나오는 셋 · 뒤로 꺾인 주민(팔이 아래로 늘어져 있음)
   /** 문을 잡은 손(game.js 의 버티기). v null 이면 놓음 · o {kind 새로 잡음, q 0~1 문이 닫혀 가는 정도(클수록 손가락이 하나씩 미끄러짐), jerk CLOSE 를 누른 순간 1} */
-  const grip = (v, o = {}) => { if (v == null) { grab = null; return; } if (o.kind !== undefined || !grab) grab = { t: now, G: GRABS[o.kind] || GRABS.grin, q: 0, jerk: 0 }; if (o.q != null) grab.q = o.q; if (o.jerk != null) grab.jerk = o.jerk; };
+  const grip = (v, o = {}) => { if (v == null) { grab = null; return; } if (o.kind !== undefined || !grab) grab = { t: now, G: Object.assign({}, GRABS[o.kind] || GRABS.grin, o.hands ? { hands: o.hands } : {}), q: 0, jerk: 0 }; if (o.q != null) grab.q = o.q; if (o.jerk != null) grab.jerk = o.jerk; };
   /** 지금 문을 잡고 있는 손의 높이 [왼, 오른](m, 없으면 null). fx.js 의 pry 가 팔을 여기까지 이음 */
-  const at = () => (grab && grab.G.free ? [null, null] : [-1, 1]).map((s) => { const h = grab && grab.G.hands.find((h) => h.s === s && now - grab.t >= (h.d || 0)); return h ? h.z + pose4(h, now - grab.t - (h.d || 0), 0, 0).dz : null; });
+  const at = () => (grab && grab.G.free ? [null, null] : [-1, 1]).map((s) => { const h = grab && grab.G.hands.find((h) => h.s === s && !h.out && now - grab.t >= (h.d || 0)); return h ? h.z + pose4(h, now - grab.t - (h.d || 0), 0, 0).dz : null; });
   /** 손 하나의 지금 모습: e 손가락마다 나온 정도, dz 높이가 옮겨 간 만큼, k 크기 */
   function pose4(h, u, q, jerk) {
     let e, dz = 0, k = 1; const w = h.way;
@@ -102,7 +102,7 @@ EV.finger = (function () {
       }
     }
     if (edge) { const [v, s] = edge, q = Math.max(1, Math.round(ss(v) * 6)), n = "fg" + q + "0"; if (!api.has(n)) api.tex(n, make(40, 60, (p) => { [[9, 0], [21, 1], [33, .6], [45, -1]].forEach(([y, k], i) => bone(p, 40, y + k, Math.PI + .06 * (i - 1.5) - .048 * ((i % 3) - 1), -.2, -.22, [23, 29, 28, 22][i] * q / 6, false, 1)); })); if (s > 0) api.pic(n, api.hw - 40, Math.round(u * 1.25), 40, 60, 1, 1); else api.pic(n, -api.hw + 40, Math.round(u * 1.25), -40, 60, 1, 1); }          // 문틀을 감아쥔 손끝
-    if (grab) { const e = t - grab.t; paint(api, grab.G.pic || "gap", grab.G.tone, grab.G.hands.filter((h) => e >= (h.d || 0)).map((h, i) => { const p = pose4(h, e - (h.d || 0), grab.q, grab.jerk); p.h = h; p.dz += .0022 * Math.sin(t * 31 + i * 2); return p; }), grab.G.gray); }
+    if (grab) { const e = t - grab.t; paint(api, grab.G.pic || "gap", grab.G.tone, grab.G.hands.filter((h) => e >= (h.d || 0) && !(h.out && t - h.out > .16)).map((h, i) => { const p = pose4(h, e - (h.d || 0), grab.q, grab.jerk); p.h = h; if (h.out) p.e = p.e.map((v) => v * (1 - ss((t - h.out) / .14))); else if (h.tap && t - h.tap < .18) p.e = p.e.map((v) => v * (.6 + .4 * (t - h.tap) / .18)); p.dz += .0022 * Math.sin(t * 31 + i * 2); return p; }), grab.G.gray); }
     for (const f of down) {
       const e = t - f.t, H = u * 1.2, g = u * 5.2, T = Math.sqrt(2 * (H - api.sill) / g); let y, r, a = -.35, b = -.45; const X = Math.round(f.x * (api.hw - L * .8) * ss(e / (T + .5)));
       const flat = f.x > 0 ? .06 : Math.PI - .06;                       // 놓인 방향

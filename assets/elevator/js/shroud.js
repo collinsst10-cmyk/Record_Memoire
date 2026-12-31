@@ -23,7 +23,7 @@ EV.shroud = (function () {
     lay: [{ n: "hair3", w: 5, x: .5, k: .45, go: [[.02, 0], [.36, 1]] }, { n: "hair2", w: 3.4, x: .2, k: .6, go: [[0, 0], [.22, 1]] }, { n: "hair3", sp: 1, w: 3.6, x: -.25, k: .8, go: [[.07, 0], [.31, 1]] }, { n: "hair1", sp: 1, w: 3.2, x: .06, k: 1, go: [[.15, 0], [.4, 1]] }],
     eye: { w: .34, x: 0, z: 1.6, k: 1.2 } };
   const along = (p, t) => { if (t <= p[0][0]) return 0; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * ss((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1; };
-  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=3`; });
+  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=5`; });
   /** 갈라지는 겹을 가닥 결을 따라 삐뚤빼뚤하게 둘로 가름. 붙어 있을 때는 이은 자리가 보이지 않음 */
   function halves(L, I, m) {
     const w = 640, h = 960; let s = 7 + Math.round(m * 999); const R0 = () => (s = s * 16807 % 2147483647) / 2147483647, P = []; for (let y = -20, d = 1; y < h + 240; d = -d) { P.push([m * w + d * (3 + R0() * 9), y]); y += 80 + R0() * 150; } L.m = m;
@@ -64,12 +64,12 @@ EV.shroud = (function () {
   /** kind "ride" | "full", t0 시작한 때(게임 시계) */
   const start = (kind, t0) => { const c = kind === "full" ? FULL : RIDE; st.shroud = { c, t0: t0 + c.at, tug: [], shut: [], n: 0, mash: kind === "ride" }; }, stop = () => { st.shroud = null; };
   const HOLD = .3, POUR = { len: .36, eyes: .42, stare: .95, end: 1.45 };          // HOLD 눈이 뜬 뒤 때를 멈추는 자리 · POUR 못 했을 때 [다 쏟아지는 초, 눈이 뜨기 시작, 모두 이쪽을 봄, 캄캄해짐]
-  const opened = (t) => { const s = st.shroud; return !!s && s.mash && t - s.t0 >= s.c.open; }, fight = (t, sec) => { const s = st.shroud; if (s) { s.f0 = t; s.sec = sec; } }, result = (t) => { const s = st.shroud; if (!s || s.f0 == null) return ""; if (s.free != null) return "free"; if (t >= s.f0 + s.sec) { s.dead = s.dead == null ? t : s.dead; return "dead"; } return ""; }, end = (t) => { const s = st.shroud; return !s || s.dead == null || t >= s.dead + POUR.end; };
+  const opened = (t) => { const s = st.shroud; return !!s && s.mash && t - s.t0 >= s.c.open; }, fight = (t, sec, need) => { const s = st.shroud; if (s) { s.f0 = t; s.sec = sec; s.need = need || NEED; } }, result = (t) => { const s = st.shroud; if (!s || s.f0 == null) return ""; if (s.free != null) return "free"; if (t >= s.f0 + s.sec) { s.dead = s.dead == null ? t : s.dead; return "dead"; } return ""; }, end = (t) => { const s = st.shroud; return !s || s.dead == null || t >= s.dead + POUR.end; };
   /** 두드림. x · z 는 문 가운데 바닥이 0 인 m. 눈이 뜨기 전에도 움찔은 하지만 세지 않음. 돌려주는 것은 지금까지 센 횟수(안 셌으면 0) */
   function tap(t, x, z) {
     const s = st.shroud; if (!s || !s.mash || s.free != null || s.dead != null || t - s.t0 < 1.6) return -1; s.tug.push({ t, x, z, n: s.tug.length }); if (s.f0 == null) return 0; s.n++;
     const W = 2 * T.HW, left = MORE.map((m, i) => i).filter((i) => !s.shut.some((q) => q.i === i)), up = left.filter((i) => t >= at(s, i)), c = (up.length ? up : left).sort((a, b) => Math.hypot(MORE[a][0] * W - x, MORE[a][1] - z) - Math.hypot(MORE[b][0] * W - x, MORE[b][1] - z))[0]; if (c != null) s.shut.push({ i: c, t });          // 가까운 눈부터 감김
-    if (s.n >= NEED) s.free = t; return s.n;
+    if (s.n >= (s.need || NEED)) s.free = t; return s.n;
   }
   const at = (s, i) => (s.mash ? s.f0 == null ? 1e9 : s.f0 + .5 + i * .17 : s.t0 + s.c.open + .12 + i * .06);          // 더 뜨는 눈이 뜨는 때
   /** 지금의 때: 눈이 뜬 뒤에는 떼어 낼 때까지 멈춰 있음 */
