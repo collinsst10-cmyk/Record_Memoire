@@ -293,3 +293,8 @@ body[data-mode="home"][data-pick] #pick { position: fixed; inset: 0; display: fl
 #unpick { min-width: 88px; min-height: 48px; background: none; border: 0; color: #9aa29a; font: 400 16px "EVdot", sans-serif; }
 @media (max-height: 520px) { body[data-mode="home"][data-pick] #pick { gap: 8px; padding-right: 0; } #level { grid-auto-flow: column; align-items: center; } }
 .is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */
+/* 난이도 화면 시안(js/pick.js, ?pick=1 · 2) */
+body[data-mode="home"][data-pick] #pick[data-look] { display: block; padding: 0; background: #050707; } #pick[data-look] > canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+#pick[data-look] #level, #pick[data-look] #level i { display: contents; } #pick[data-look] #level i { font-size: 0; } #pick[data-look] #level button { min-width: 0; min-height: 0; padding: 0; color: transparent; } #pick[data-look] #level small { color: transparent; }
+#pick[data-look] #type { justify-content: center; gap: 18px; } #pick[data-look] #type i { display: none; } #pick[data-look] #type button { font-size: 18px; flex: 1; justify-content: center; }
+#pick[data-look] #type button + button { border-left: 2px solid #080b0b; box-shadow: inset 1px 0 rgb(196 208 200 / .25); } #pick[data-look] #type { gap: 0; }
