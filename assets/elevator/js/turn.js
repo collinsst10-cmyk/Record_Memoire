@@ -9,8 +9,6 @@ window.EV = window.EV || {};
 EV.turn = (function () {
   /* 초. still 사람인 채 멈춰 섬 · dark 어둠 · stand 희미하게 서 있음(last 방금 태운 사람은 더 길게) · near 코앞에 서 있음 · y 코앞의 자리(m) */
   const T = { still: .5, dark: .3, stand: .7, last: 1.1, near: .4, y: .42, seen: .4, gone: 1.6 }, DIM = .42;
-  /** 밤 운동 주민: 불이 다시 들어온 뒤 한 걸음에 얼굴부터 문 앞으로. from · to 문에서 거리(m) · t 걸리는 초 · hold 얼굴을 들이민 채 멎는 초 · pitch 몸을 앞으로 숙임(머리가 발보다 가까워짐) */
-  const LUNGE = { from: 1.45, to: .28, t: .24, hold: .42, pitch: 1.25 };
   let now = "";
   /** 빈 얼굴 [위에서 가운데까지, 옆 반지름, 위아래 반지름(키에 대한 비율)]: 그림의 옅은 붓 자국이 주름으로 불거지지 않게 매끈한 달걀 모양의 그늘만 */
   const EGG = { "jogger-z": [.1, .056, .078] };
@@ -76,10 +74,9 @@ EV.turn = (function () {
   /** 때마다 한 번씩: 1 첫 어둠 · 2 어둠 속에서 바뀜 · 3 둘째 어둠 · 4 코앞으로 */
   function step(f, dt, soft) {
     f.turned += dt; const half = T.dark / 2, W = f.kind === "dup" ? T.last : T.stand, t = [T.still, T.still + half, T.still + T.dark + W, T.still + T.dark + W + half];
-    while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) vanish(f) || wear(f, 1); else if (f.at === 3) dark(1); else { f.t4 = f.turned; vanish(f) || wear(f, 2); f.y = f.kind === "dup" ? LUNGE.from : soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
+    while (f.at < 4 && f.turned >= t[f.at]) { f.at++; if (f.at === 1) dark(DIM); else if (f.at === 2) vanish(f) || wear(f, 1); else if (f.at === 3) dark(1); else { f.t4 = f.turned; vanish(f) || wear(f, 2); f.y = soft ? .9 : T.y; f.x *= .3; f.tx = f.x; EV.turn.sound && EV.turn.sound("near", f); } }
     const e = f.at ? 0 : Math.exp(-dt * 26); f.amp = (f.amp || 0) * e; f.run = (f.run || 0) * e; f.glow = f.at === 4 ? .95 : f.at > 1 ? .8 : 1.05;
-    if (f.at === 4 && f.kind === "dup") { const L = LUNGE, u = Math.max(0, Math.min(1, (f.turned - t[3] - half) / (soft ? L.t * 2 : L.t))), e = 1 - (1 - u) ** 2; if (f.ph0 == null) f.ph0 = Math.floor((f.ph || 0) * 2) / 2 + .02; f.y = L.from + ((soft ? .9 : L.to) - L.from) * e; f.ph = f.ph0 + .48 * e; f.amp = u < 1 ? 1 : .45; f.pitch = (soft ? .3 : L.pitch) * e; f.crouch = .07 * e; if (u > .8 && !f.trod) { f.trod = true; EV.turn.foot && EV.turn.foot(f); } }
-    return f.at === 4 && f.turned >= t[3] + half + (f.kind === "dup" ? LUNGE.t + LUNGE.hold : T.near);
+    return f.at === 4 && f.turned >= t[3] + half + T.near;
   }
   /** 뒤로 걷다 들킴: 멈춤 → 등을 보인 채 뜀 → 어둠 → 코앞의 얼굴. 다 끝나면 true */
   function flee(f, dt, soft) {
