@@ -5,13 +5,13 @@
  */
 window.EV = window.EV || {};
 EV.bite = (function () {
-  /* 그림 이름 → [너비/높이, 키(m)]. 0 쓰러진 주민 · 1 매달려 묾 · 2 바닥에서 묾 · 3 고개를 듦 */
-  const ART = { "bite-0": [.9, 2], "bite-1": [.9, 2], "bite-2": [.9, 2], "bite-3": [.9, 2] }, WHO = Object.keys(ART); for (const k of WHO) EV.RIG[k] = { w: ART[k][0], c: .5, neck: 1.2 };
+  /* 그림 이름 → [너비/높이, 키(m)]. 0 쓰러진 주민 · 1 매달려 묾 · 2 바닥에서 묾 · 3 고개를 듦 · 4 · 5 달려오는 두 장(좌우로 번갈아) */
+  const ART = { "bite-0": [.9, 2], "bite-1": [.9, 2], "bite-2": [.9, 2], "bite-3": [.9, 2], "bite-4": [.9, 2], "bite-5": [.9, 2] }, WHO = Object.keys(ART); for (const k of WHO) EV.RIG[k] = { w: ART[k][0], c: .5, neck: 1.2 };
   /* 때(초): walk 걸어옴 · lamps 등이 꺼지는 간격 · freeze 주민이 멈춰 선 시간 · d1 어둠 · hang 매달려 있음 · d2 어둠 · eat 바닥 · look 이쪽을 봄 · run 문턱까지. 매달린 것이 보인 때부터 문턱까지 3.4초쯤 */
-  const T = { lamps: .32, freeze: .34, d1: .15, hang: .62, d2: .2, eat: .75, look: .55, run: 1.25 }, Y = { from: 7.4, stop: 4.7, fall: 4.1 };
+  const T = { lamps: .32, freeze: .34, d1: .15, hang: .62, d2: .2, eat: .75, look: .55, run: 1.25 }, Y = { from: 7.2, stop: 4.7, fall: 4.1, far: 13 }, CHASE = 1.35;
   /** 무는 몸의 떨림: 물고 고개를 흔드는 짧은 경련 */
-  const gnaw = (f, t, k = 1) => { t = Math.floor(t * 16) / 16; const j = Math.sin(t * 31) * Math.exp(-((t * 2.4) % 1) * 3); f.lean = .05 * j * k; f.x = f.x0 + .025 * j * k; f.neck = 0; };
-  /** 달려오는 몸(0~1). 두 손을 앞으로, 어깨가 흔들림 */
-  const run = (f, t, y0) => { t = Math.floor(t * 16) / 16; const u = Math.min(1, t / T.run), q = u * (.55 + .45 * u); f.y = y0 - (y0 + .05) * q; f.ph = .1 + (y0 - f.y) / 1.9; f.amp = f.run = Math.min(1, t / .12); f.fast = 1; f.crouch = .16; f.armF = .95 + .25 * Math.sin(t * 15); f.tilt = .22 * Math.sin(t * 11); f.lean = .05 * Math.sin(t * 9); f.style = { arms: 1.2, sway: 1.8, bob: 1.3, head: .5 }; return u; };
-  return { WHO, T, Y, gnaw, run };
+  const gnaw = (f, t, k = 1) => { t = Math.floor(t * 16) / 16; const j = Math.sin(t * 31) * Math.exp(-((t * 2.4) % 1) * 3); f.lean = .05 * j * k; f.x = f.x0 + .025 * j * k; };
+  /** 달려오는 몸: 두 장을 한 걸음마다 바꾸고, 바뀔 때마다 자리도 툭 옮겨 옴. y0 → y1 을 sec 초에, x 는 x0 → x1 */
+  const STEP = .125, run = (f, t, y0, y1, sec, x0 = 0, x1 = 0) => { const n = Math.floor(t / STEP + 1e-4), u = Math.min(1, (n + .35 * (t / STEP - n)) * STEP / sec), q = u * (.6 + .4 * u); f.y = t >= sec ? y1 : y0 - (y0 - y1) * q; f.x = x0 + (x1 - x0) * Math.max(0, u - .62) / .38 + (n % 2 ? .035 : -.035); f.who = f.rig = n % 2 ? "bite-5" : "bite-4"; f.drop = 0; f.lean = n % 2 ? .04 : -.04; if (n !== f.k) { f.k = n; return true; } return false; };
+  return { WHO, T, Y, CHASE, gnaw, run };
 })();
