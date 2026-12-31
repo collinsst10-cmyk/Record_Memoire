@@ -43,7 +43,7 @@ EV.sound = (function () {
   }
   function unlock() {
     if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = new A({ latencyHint: "interactive" }); try { if (navigator.audioSession && on) navigator.audioSession.type = "playback"; } catch (e) {} build(c); }
-    if (ctx.state !== "running") ctx.resume().catch(() => {});
+    if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
   }
   /** 덮침처럼 갑자기 나는 소리의 크기(콜린스 「덮치는 소리 너무 큰데」, 35판). 소리마다 잰 크기로 맞춤: 이어폰 -18, 휴대폰 -23을 넘지 않음 */
   const LOW = { p_wrench: 0.39, p_noface: 0.38, p_ceil: 0.37, p_smile: 0.37, p_hand: 0.39, p_grin: 0.38, p_big: 0.38, p_slide: 0.37, p_dup: 0.38, p_squash: 0.38, p_dash: 0.37, p_horde: 0.39, p_nun: 0.37, p_mask: 0.37, p_hatch: 0.37, p_rider: 0.38, p_pre1: 0.62, p_pre2: 0.56, p_pre3: 0.50, p_pre4: 0.60, v_full: 0.36, maw: 0.78, blood1: 0.45, blood2: 0.36, h_burst: 0.41, h_slam: 0.39, j_hang: 0.38, j_blink: 0.46, t_thud: 0.40, ram: 0.36, v_in: .70, t_yank: .70, sting: .35, zap: .45, scream: .45, bang: .50, retch1: .7, retch2: .7, slam3: .85, m_noface: .5, m_back: .7, m_slide: .6, m_dup: .5, m_hand: .7, m_ceil: .5, m_mask: .7, z_th3: .8 };
@@ -430,6 +430,9 @@ EV.sound = (function () {
   const stop = () => play("stop", { vol: .4 });
   const quiet = () => { runCut(); quietTo = 0; ring(false); throat(false); pryIn(false); moth(false); tent(false); [lipS, thr, shr, insS, swS].forEach((p) => p && p.stop(.02)); lipS = thr = shr = insS = swS = null; if (brk) brk.stop(.02); brk = null; if (slowS) slowS.stop(.02); slowS = null; humV = 0; redOn = null; if (lips) mutter(false); if (packNow) packNow.stop(.02); packNow = null; if (beatNow) beatNow.stop(.02); beatNow = null; Object.keys(loops).forEach((n) => loop(n, 0, .15)); };
   function mute(v) { on = !v; localStorage.setItem("ev.mute", v ? "1" : "0"); if (out) out.master.gain.value = on ? 1 : 0; try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch (e) {} }
-  const pause = (v) => { if (ctx) (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
+  /** 앱을 나가 있는 동안에는 누가 pause(false) 를 불러도 켜지 않음. 아이폰은 suspend 만으로 안 멎을 때가 있어 스피커로 가는 줄도 끊음 */
+  let held = false;
+  const pause = (v, by) => { if (!by) held = !!v; if (!ctx) return; v = !!v || document.hidden; try { if (out) { if (v) out.master.disconnect(); else out.master.connect(ctx.destination); } if (navigator.audioSession && on) navigator.audioSession.type = v ? "auto" : "playback"; } catch (e) {} (v ? ctx.suspend() : ctx.resume()).catch(() => {}); };
+  addEventListener("pagehide", () => pause(true, 1)); addEventListener("pageshow", (e) => { if (e.persisted) pause(held, 1); });
   return { go: () => go(), K, clap, passby, swarm, hurt, pry: pryIn, moth, limb, chew, parcel, tent, ring, ringing, throat, WHO, inside, breachLate, claw, leash, mask, croak, shroud, bursting, snuff, breach, red, palm, lean, mass, deep, hollow, whisperOnce, closer, tok, hush, need, pulse, grab, strain, cut, haul, paw, grip, sink, pass, turn: turned, pounce, horde, retch, taken, tell, burst, mutter, gore, finger, pinch, write, maw, neck, jump, beg, sorry, gone, drop, phone, dawn, pane, slam, tap, bgm, corridor, little, release, leave, board, side, from, stop, unlock, play, loop, gap, step, press, slide, shut, rideOn, still, empty, bad, knock, quiet, mute, pause, _build: build, get muted() { return !on; } };
 })();

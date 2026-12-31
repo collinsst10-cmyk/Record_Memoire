@@ -45,11 +45,11 @@
   const curve = (v) => v * v; // 귀는 제곱으로 들음
 
   /* ---------- 소리 길 ---------- */
-  let ctx = null, bus = {}, duckN = null, sfxN = null; /* sfxN: 진행자가 말하는 동안 효과음도 살짝 낮춤 */ const raw = {}, buf = {}, wait = {};
+  let ctx = null, end = null, away = false, bus = {}, duckN = null, sfxN = null; /* sfxN: 진행자가 말하는 동안 효과음도 살짝 낮춤 */ const raw = {}, buf = {}, wait = {};
   function boot() {
     if (!ctx) {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return; ctx = new C();
-      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); // 소리가 겹쳐도 찢어지지 않게
+      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(ctx.destination); end = lim; // 소리가 겹쳐도 찢어지지 않게
       for (const k of ["bgm", "sfx", "voice", "num", "cry"]) { bus[k] = ctx.createGain(); bus[k].gain.value = curve(vol[k]); }
       duckN = ctx.createGain(); sfxN = ctx.createGain(); bus.bgm.connect(duckN).connect(lim); bus.sfx.connect(sfxN).connect(lim); bus.voice.connect(lim); bus.num.connect(lim); bus.cry.connect(lim);
       try { // 울림: 1.1초짜리 방 소리를 만들어 씀(파일 없음)
@@ -58,13 +58,18 @@
       } catch (e) { bus.room = null; }
       Object.keys(SFX).forEach((k) => [].concat(SFX[k][0]).forEach((f) => load("sfx/" + f))); if (vol.num) loadNum(); if (vol.voice) loadVoice(); if (vol.cry) loadCry();
     }
-    if (ctx.state !== "running" && !document.hidden) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
+    if (away && !document.hidden) back(); // 돌아왔다는 알림이 오지 않은 채 화면을 누른 경우
+    if (ctx.state !== "running" && !away) { ctx.resume().catch(() => {}); try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0); } catch (e) {} }
     session(); tune();
   }
   // 음악을 켜 두면 아이폰 무음 스위치와 상관없이 들림. 마이크를 쓰는 중(play-and-record)이면 손대지 않음
-  function session() { try { const a = navigator.audioSession; if (!a) return; if (on && vol.bgm > 0) { if (a.type === "auto") a.type = "playback"; } else if (a.type === "playback") a.type = "auto"; } catch (e) {} }
+  function session() { try { const a = navigator.audioSession; if (!a || (away && CM.voice && CM.voice.state.on)) return; if (!away && on && vol.bgm > 0) { if (a.type === "auto") a.type = "playback"; } else if (a.type === "playback") a.type = "auto"; } catch (e) {} }
   ["pointerdown", "touchend", "click", "keydown"].forEach((k) => root.addEventListener(k, () => { if (!ctx || ctx.state !== "running") boot(); }, { capture: true, passive: true }));
-  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); });
+  // 앱을 나가거나 다른 화면으로 가면 바로 조용히(사용자 「앱을 껐는데도 배경음악이 나옴」 2026-12-31). 아이폰은 무음 스위치를 넘기려고 켜 둔 "playback" 때문에 뒤에서도 계속 틀 수 있고
+  // suspend 하나로는 멈추지 않을 때가 있어, 스피커로 가는 줄을 끊고 · playback 을 내려놓고 · suspend 까지 함께 함. 팀 음성(voice.js)은 소리 길이 따로라 그대로 들림
+  function gone() { if (!ctx || away) return; away = true; try { end.disconnect(); } catch (e) {} session(); ctx.suspend().catch(() => {}); }
+  function back() { if (!ctx || !away || document.hidden) return; away = false; end.connect(ctx.destination); session(); ctx.resume().catch(() => {}); }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) gone(); else back(); }); root.addEventListener("pagehide", gone); root.addEventListener("pageshow", back); document.addEventListener("freeze", gone);
 
   const fetchRaw = (f) => raw[f] || (raw[f] = fetch(DIR + f + ".mp3" + V).then((r) => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); }).catch((e) => { delete raw[f]; throw e; }));
   const decode = (b) => new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
@@ -73,7 +78,7 @@
 
   /* ---------- 효과음 ---------- */
   const last = {}, turnOf = {}; let swap = {};
-  const ready = () => on && ctx && ctx.state === "running" && !document.hidden;
+  const ready = () => on && ctx && ctx.state === "running" && !away;
   let side = 0; const at = (x) => { side = Math.max(-1, Math.min(1, x || 0)) * .6; }; // at(-1 왼쪽 끝 ~ 1 오른쪽 끝): 지금 일이 벌어지는 자리. 0 이면 가운데
   function play(k, v = .5, rate = 1, pan = null) {
     if (swap[k]) { const s = swap[k]; [k, v, rate] = [s[0], s[1] || v, s[2] || rate]; }
@@ -140,7 +145,7 @@
     let hot = s.last || left < 60000 || (s.pend && s.pend.k === "debt"); try { hot = hot || near(s); } catch (e) {}
     if (hot) tight = Date.now(); want = tight && Date.now() - tight < KEEP ? "final" : late ? "compete" : "tour"; tune();
   }
-  setInterval(() => { if (ctx && !document.hidden) session(); /* 팀 음성이 마이크를 끄면 소리 설정이 처음 값으로 돌아가므로 다시 맞춤 */ const s = CM.app && CM.app.S; if (s && s.phase !== "end" && ctx && !document.hidden && !CM.app.busy) state(s); }, 5000); // 남은 시간은 상태가 안 바뀌어도 흐름
+  setInterval(() => { if (ctx && !away) session(); /* 팀 음성이 마이크를 끄면 소리 설정이 처음 값으로 돌아가므로 다시 맞춤 */ const s = CM.app && CM.app.S; if (s && s.phase !== "end" && ctx && !document.hidden && !CM.app.busy) state(s); }, 5000); // 남은 시간은 상태가 안 바뀌어도 흐름
 
   /* ---------- 일어난 일 → 소리 ---------- */
   const big = (e) => e.amt >= 300, gold = (e) => { try { return CM.chance.face(e.id).grade === "gold"; } catch (x) { return false; } };
@@ -181,6 +186,6 @@
     get(k) { return vol[k]; },
     set(k, v) { if (!(k in vol)) return; vol[k] = Math.min(1, Math.max(0, +v || 0)); keep("cm.vol", vol); if (k === "voice" && vol.voice && ctx) loadVoice(); if (k === "num" && vol.num && ctx) loadNum(); if (k === "cry" && vol.cry && ctx) loadCry(); if (bus[k]) bus[k].gain.setTargetAtTime(curve(vol[k]), ctx.currentTime, .03); session(); tune(); },
     get on() { return on; }, toggle() { on = !on; keep("cm.sound", on ? 1 : 0); if (!on && mouth) { try { mouth.stop(); } catch (e) {} } session(); tune(); return on; },
-    get now() { return { bgm: now && now.k, want: target(), level: now && now.g.gain.value, duck: duckN && duckN.gain.value, state: ctx && ctx.state, files: Object.keys(buf) }; }, // 확인용
+    get now() { return { bgm: now && now.k, want: target(), level: now && now.g.gain.value, duck: duckN && duckN.gain.value, away, state: ctx && ctx.state, files: Object.keys(buf) }; }, // 확인용
   };
 })(globalThis);
