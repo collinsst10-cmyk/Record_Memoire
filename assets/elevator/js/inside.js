@@ -14,10 +14,10 @@ EV.inside = (function () {
     /* flap 날개 하나에 주는 시간 · out 갑자기 나오는 정도(0~1, 1이면 다 나와 실패) · grow 1초에 밀고 나오는 정도 · hit 한 번 두드려 들어가는 정도 · tape 봉하는 시간 · rub 그어야 하는 길이(상자 너비의 비율) · duo 둘일 때 덜 들어감 */
     box: { look: .3, flap: .75, hand: { out: .5, grow: .3, hit: .15 }, arm: { out: .52, grow: .34, hit: .12 }, head: { out: .5, grow: .3, hit: .088 }, tape: 2.3, rub: .5, soft: .7, duo: .62 } };
   const LOOK = .56, C = .95, F = .81, OPEN = .8, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, t) => a + (b - a) * t, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));          // LOOK 천장이 차지하는 화면 높이 · C 눈에서 천장까지(m) · F 화면 너비에 대한 초점 거리 · OPEN 뚜껑이 들린 각(라디안)
-  const GRIP = 133 / 1252;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
+  const GRIP = 231 / 1242;                                                   // hatch-hands 그림에서 뚜껑 가장자리의 높이(scripts/elevator/inside.py)
   const HX = .285, Y0 = .47, Y1 = .86;                                        // 뚜껑: 반 너비 · 가까운 쪽(경첩) · 먼 쪽(열리는 쪽)
   let force = null, cv, k, pics = {}, G = null, run = null, base = null, key = "", look = 0, turn = 0, way = 1;          // look 천장 · 바닥을 보는 정도 · turn 뒤돌아본 정도(0 문 ~ 1 안쪽) · way 앞쪽이 있는 쪽(1 왼쪽 · -1 오른쪽)
-  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=1`; });
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/inside/${n}.webp?v=2`; });
   const has = (n) => !!pics[n] && (n !== "hatch" || !!pics.hair1 && !!pics.hair2);
   async function looks(list = ["hatch", "hatch-hands", "rider", "box", "box-hand", "box-arm", "box-head", "rear", "../shroud/hair1", "../shroud/hair2"]) { (await Promise.all(list.map(get))).forEach((i, n) => { pics[list[n].replace(/.*\//, "")] = i; }); }
 
@@ -186,7 +186,7 @@ EV.inside = (function () {
   /* ---------- 택배 상자 ----------
      시선이 바닥으로 내려감(화면 전체가 위로). 상자 그림은 닫힌 한 장이고 윗면을 두 날개로 잘라 바깥 모서리를 축으로 들어 올림 */
   const LOW = .6, BW = .8, TOPQ = { bl: [.19, .028], br: [.812, .028], fr: [.992, .568], fl: [.008, .568], sb: [.497, .02], sf: [.497, .55] };          // LOW 바닥이 차지하는 화면 높이 · BW 상자 너비(화면 너비의 비율) · TOPQ box.webp 안의 윗면(뒤 왼쪽 · 뒤 오른쪽 · 앞 오른쪽 · 앞 왼쪽 · 이음매 뒤 · 앞)
-  const PART = { hand: { v: .99, x: -.17, w: .36, side: 0 }, arm: { v: .99, x: .14, w: .42, side: 1 }, head: { v: 1, x: 0, w: .9, side: 2 } };          // 나오는 곳: v 이음매의 뒤(0)~앞(1) · x 이음매에서 옆으로 · w 너비(상자 너비의 비율) · side 0 왼쪽 날개 · 1 오른쪽 · 2 둘 다
+  const PART = { hand: { v: .99, x: -.17, w: .36, side: 0 }, arm: { v: .99, x: .14, w: .32, side: 1 }, head: { v: 1, x: 0, w: .9, side: 2 } };          // 나오는 곳: v 이음매의 뒤(0)~앞(1) · x 이음매에서 옆으로 · w 너비(상자 너비의 비율) · side 0 왼쪽 날개 · 1 오른쪽 · 2 둘 다
   const FLAPS = [[.3, .12], [.24, .4], [.7, .12], [.76, .4]];          // 날개 끝 넷을 누르는 자리(상자 너비의 비율): 왼쪽 뒤 · 왼쪽 앞 · 오른쪽 뒤 · 오른쪽 앞
   let floor = null, fkey = "", boxd = null; const mid = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
   function ground() {
@@ -212,7 +212,7 @@ EV.inside = (function () {
     g.fillStyle = "rgb(2 3 3/.6)"; g.beginPath(); g.ellipse(W / 2, S.y + (oy - S.y - Math.round(r.jy)) + h * .95, w * .5, h * .1, 0, 0, 7); g.fill(); g.drawImage(m, ox, oy); const P = (p) => [ox + p[0] * w, oy + p[1] * h], any = r.f.some((a) => a > .015);
     if (any) {
       const q = [TOPQ.bl, TOPQ.br, TOPQ.fr, TOPQ.fl].map(P); const poly = (l, c) => { g.beginPath(); l.forEach((p, i) => g[i ? "lineTo" : "moveTo"](Math.round(p[0]), Math.round(p[1]))); g.closePath(); g.fillStyle = c; g.fill(); }; poly(q, "#030303"); poly([q[0], q[1], [q[1][0] - w * .03, q[1][1] + h * .1], [q[0][0] + w * .03, q[0][1] + h * .1]], "#15110c");          // 안쪽 뒷벽
-      const put = (p) => { const D = PART[p.k], i = shot("box-" + p.k, Math.round(w * D.w)), B = P(mid(TOPQ.sb, TOPQ.sf, D.v)), s = Math.max(0, Math.min(1, p.p)), hi = Math.round(i.height * (p.k === "head" ? .16 + .84 * s : .3 + .7 * s)), bx = Math.round(B[0] + D.x * w - i.width / 2 + p.jx), by = Math.round(B[1] + h * .03); g.drawImage(i, 0, 0, i.width, hi, bx, by - hi, i.width, hi); };
+      const put = (p) => { const D = PART[p.k], i = shot("box-" + p.k, Math.round(w * D.w)), B = P(mid(TOPQ.sb, TOPQ.sf, D.v)), s = Math.max(0, Math.min(1, p.p)), hi = Math.round(i.height * (p.k === "head" ? .16 + .84 * s : p.k === "hand" ? .5 + .5 * s : .3 + .7 * s)), bx = Math.round(B[0] + D.x * w - i.width / 2 + p.jx), by = Math.round(B[1] + h * .03); g.drawImage(i, 0, 0, i.width, hi, bx, by - hi, i.width, hi); };
       for (const s of [0, 1]) if (Math.max(r.f[s * 2], r.f[s * 2 + 1]) >= 0) flap(g, m, ox, oy, s, r.f[s * 2], r.f[s * 2 + 1]); for (const p of r.parts) if (p.p > 0) put(p);
     }
     /* 테이프: 앞 끝이 말린 채 까딱거리다가, 그은 만큼 이음매에 붙음 */
@@ -222,7 +222,7 @@ EV.inside = (function () {
       if (r.tape < 1) { const L = Math.round(w * .2), sway = r.rub ? 0 : Math.sin(t * 9) * w * .025; for (let i = 0; i < L; i++) { const q = i / L, jag = i > L - 3 ? (3 - L + i) * 2 : 0; row(E[0] + sway * q * q - w * .02 * q, Math.round(E[1] - i * (1 - .35 * q)), wa(u) * (1 + .22 * q) - jag, .6 + .85 * Math.sin(q * 2.2), i + 60); } }          // 들린 끝: 접힌 곳은 어둡고 위로 갈수록 등 빛을 받음
     }
     if (r.leap != null) {          // 못 막음: 머리가 상자를 뚫고 눈앞까지. 네 장 만에
-      const e = Math.min(3, Math.floor((t - r.leap) / .05)), z = [1, 1.35, 1.9, 2.7][e], i = shot("box-head", Math.round(w * .86 * z)), by = Math.round(oy + h * (.62 + .5 * e)); g.drawImage(i, Math.round(W / 2 - i.width / 2), by - i.height);
+      const e = Math.min(3, Math.floor((t - r.leap) / .05)), z = [1, 1.35, 1.9, 2.7][e], i = shot("box-head", Math.round(w * .86 * z)), y = Math.round(e ? oy + h * (.24 + .04 * e) - i.height / 2 : P(TOPQ.sf)[1] - i.height); g.drawImage(i, Math.round(W / 2 - i.width / 2), y); if (e) { g.fillStyle = "#030303"; g.fillRect(0, y + i.height - 1, W, cv.height); }
     }
     const lit = EV.stage.st.cab > .9 ? 1 : .5; if (lit < 1) { g.fillStyle = "rgb(2 3 3/.45)"; g.fillRect(0, y0, W, cv.height); }
   }
@@ -239,7 +239,7 @@ EV.inside = (function () {
     }
     /* ② 손 → 팔 → 머리. 점점 큰 것이 다른 틈으로 */
     const pop = async (ks, more = 0) => {
-      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); box2("tear") || snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock; EV.cue.on("tap", { wait: ks.includes("head") ? .6 : .4, size: .18, at: () => { const S = spot(r); return r.parts.filter((p) => !p.out).flatMap((p) => [-.1, .1].map((e) => [(S.x + (.5 + PART[p.k].x + e) * S.w) * D, (S.y + (p.k === "head" ? .34 : .4) * S.w) * D])); } });
+      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); box2("tear") || snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock; EV.cue.on("tap", { wait: ks.includes("head") ? .6 : .4, size: .18, at: () => { const S = spot(r); return r.parts.filter((p) => !p.out).flatMap((p) => [-.1, .1].map((e) => [(S.x + (.5 + PART[p.k].x + e) * S.w) * D, (S.y + (p.k === "head" ? .57 : .42) * S.w) * D])); } });
       await G.until(() => { const dt = Math.min(.05, G.clock - was), e = G.clock - s; was = G.clock; for (const p of z) { if (p.out) { p.p = Math.max(0, p.p - dt * 5); continue; } const C = B[p.k]; if (e < .1) p.p = Math.max(p.p, (C.out + more) * e / .1); else p.p += C.grow * sl * dt * (p.kick > .3 ? .15 : 1); p.kick = Math.max(0, p.kick - dt * 7); p.jx = (p.c % 2 ? 1 : -1) * Math.round(4 * p.kick) + (G.soft ? 0 : Math.round(Math.sin(G.clock * 31) * 1.1)); if (p.p >= 1) r.lost = true; } return r.lost || z.every((p) => p.out && p.p <= 0) || !live(me); });
       EV.cue.off(); r.live = false; if (!live(me)) return null; if (r.lost) return false; r.parts = []; r.ft = [0, 0, 0, 0]; r.snap = true; snd("slam"); G.jolt(.6); if (navigator.vibrate) navigator.vibrate(30); return await sec(.14) ? true : null;
     };
