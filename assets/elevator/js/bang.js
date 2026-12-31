@@ -14,6 +14,8 @@ EV.bang = (function () {
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
+  /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크). 새 괴물은 종류 이름만 더함 */
+  const WATCH = ["back", "mask"];
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=1`; }));
@@ -66,5 +68,5 @@ EV.bang = (function () {
     }
     at(B, n).forEach(([x, z, s]) => out.push({ n: "bang:arm", x: x + j, z, w, h: w * A.long, top: w * A.ratio, flip: !s, k: 1 })); return { fig: false, out };
   }
-  return { LOOK, ready, start, hit, layers, BLOW, end() { EV.touch.off("bangdrag"); } };
+  return { LOOK, WATCH, ready, start, hit, layers, BLOW, end() { EV.touch.off("bangdrag"); } };
 })();
