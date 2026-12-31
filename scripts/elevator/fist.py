@@ -9,9 +9,9 @@ R = os.path.join(os.path.dirname(__file__), '../../assets/elevator/img/')
 U, SIZE, C = 150, (780, 1330), (500, 215)
 # c 얼굴 가운데 · w 얼굴 폭 · e 팔꿈치 · h 손목(소매 끝) · r 팔 반 너비 · sleeve 소매가 있으면 True · fx 주먹 자리(얼굴 폭의 배수) · tint 살빛 · top 소매 팔의 밝기
 LOOK = {
-    'park-x-z': dict(src='pounce/park-x-z', c=(98, 62), w=78, e=(21, 232), h=(18, 334), r=17, sleeve=True, fx=-1.98, tint=(146, 148, 141), hand=386),
+    'park-x-z': dict(src='pounce/park-x-z', c=(98, 62), w=78, e=(21, 232), h=(18, 334), r=17, sleeve=True, top=2.3, fx=-1.98, tint=(146, 148, 141), hand=386),
     'grin-z': dict(src='pounce/grin-z', c=(100, 60), w=74, e=(19, 232), h=(18, 334), r=16, sleeve=True, fx=-1.98, tint=(148, 150, 144), hand=388),
-    'guard-x-z': dict(src='pounce/guard-x-z', c=(102, 58), w=76, e=(21, 232), h=(20, 336), r=17, sleeve=True, fx=-1.98, tint=(138, 141, 135), hand=388),
+    'guard-x-z': dict(src='pounce/guard-x-z', c=(102, 58), w=76, e=(21, 232), h=(20, 336), r=17, sleeve=True, top=2.3, fx=-1.98, tint=(138, 141, 135), hand=388),
     'crawl-reach': dict(src='who/crawl-reach', c=(180, 95), w=118, e=(28, 352), h=(78, 512), r=33, sleeve=False, fx=-1.68, tint=(150, 158, 150), hand=640),
 }
 arr = lambda im: np.asarray(im.convert('RGBA')).astype(np.float32)
