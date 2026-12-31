@@ -59,9 +59,9 @@ EV.gait = (function () {
   }
   /** 31 낮게 달려오는 주민(그림판 beast.js 의 crawl): 네 발로 확 달리고 뚝 멈추기를 되풀이 → 문 앞 leapAt m 에서 몸을 던짐(leap 0~1, 그림이 crawl-reach 로 바뀜) */
   function dash({ from = 5, time = 2, burst = 3, leapAt = 1.15, leap = .24 } = {}) {
-    const K = [], D = from - leapAt, T = time - leap - .16, P = T / burst;
+    const K = [], D = from - leapAt, T = time - leap, P = T / (burst - .42);          // 마지막 달음질은 멈추지 않고 그대로 몸을 던짐(콜린스 「엘베 앞에서 제발 멈추지마」)
     for (let t = 0; t <= time + .02; t += HZ) {
-      const i = Math.min(burst - 1, Math.floor(t / P)), q = cl((t - i * P) / P / .58), e = q < 1 ? q * q * (3 - 2 * q) * .5 + q * .5 : 1, d = D * (i + e) / burst, L = cl((t - T - .16) / leap), l = L * L * .4 + L * .6, stop = q >= 1 ? (t - i * P) / P - .58 : 0;
+      const i = Math.min(burst - 1, Math.floor(t / P)), q = cl((t - i * P) / P / .58), e = q < 1 ? q * q * (3 - 2 * q) * .5 + q * .5 : 1, d = D * (i + e) / burst, L = cl((t - T) / leap), l = L * L * .4 + L * .6, stop = q >= 1 ? (t - i * P) / P - .58 : 0;
       K.push({ ...base, y: from - d - (leapAt + .06) * l, ph: d / 1.15, amp: t < T && q < 1 ? 1 : 0, tilt: stop > .1 && t < T ? .32 * (i % 2 ? -1 : 1) : 0, coil: t >= T ? 1 - L : ss((stop - .22) / .2) * .6, leap: L, state: L ? "leap" : t >= T ? "coil" : q < 1 ? "dash" : "stop" });
     }
     return tape(K, 0);
