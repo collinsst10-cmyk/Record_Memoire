@@ -20,7 +20,7 @@ EV.cross = (function () {
     limb([[...S, 13], [...to(S, a, K * .08), 11.5], [...E, 9.5], [...to(E, b, K * .06), 9.5], [...W, 8]]); limb([[...W, 4.6], [...to(W, h, 12), 6.4]]);          // 넓은 소매 끝에서 손이 나옴
     [[-.3, 21], [-.08, 25], [.12, 25], [.32, 21]].forEach(([o, l]) => { const p = to(W, h, 13), k = to(p, h + o, l * .5); limb([[...p, 2.6], [...k, 2.2], [...to(k, h + o + .28, l * .42), 1.5]]); }); const t = to(W, h, 6); limb([[...t, 2.6], [...to(t, h + .85, 12), 1.8]]);
   }
-  return function (ph) {
+  const draw = function (ph, look = 0) {
     const q = ((ph % 1) + 1) % 1, T = q * 2 * Math.PI, w = (m, d) => Math.sin(m * T - d); x.clearRect(0, 0, 256, 384); x.fillStyle = "#fff";
     /* 디딘 발이 늘 바닥에 닿도록 엉덩이 높이를 정함 */
     const reach = (p) => { const a = HIP(p) * R, b = a - KNEE(p) * R, f = b + ANK(p) * R; return Math.cos(a) * K * .245 + Math.cos(b) * K * .235 + Math.max(9 * Math.sin(f), -28 * Math.sin(f)) + 14 * Math.cos(f); }, H = [116, G - Math.max(reach(q), reach(q + .5))], lean = .13 + .012 * w(2, .4), at = (u, v) => [H[0] + u * Math.cos(lean) + v * Math.sin(lean), H[1] + u * Math.sin(lean) - v * Math.cos(lean)];
@@ -30,10 +30,11 @@ EV.cross = (function () {
     blob([at(-5, K * .34), at(-24, K * .31), at(-31, K * .23), at(-23, K * .12), at(-23, 0), [H[0] + bk, H[1] + 40], [H[0] + bk - 5, H[1] + 78], [H[0] + bk + 14, H[1] + 73], [H[0] - 4, H[1] + 80], [H[0] + fr - 6, H[1] + 74], [H[0] + fr + 2, H[1] + 70], [H[0] + 24, H[1] + 26], at(21, K * .07), at(25, K * .17), at(21, K * .27), at(11, K * .325)]);
     [[-26, 82, 3], [-14, 88, 2.4], [6, 85, 2.2], [15, 80, 2.6]].forEach(([u, v, r], i) => { const k = u < 0 ? (bk + 31) * .9 : (fr - 25) * .9; limb([[H[0] + u + k * .7, H[1] + 64, r + 3], [H[0] + u + k * 1.1, H[1] + v, r * .5]]); });          // 올이 풀린 옷단
     /* 고개를 떨군 머리와 앞으로 쏟아진 긴 머리카락. 어깨보다 늦게 흔들림 */
-    const nod = .52 + .035 * w(2, 1), N0 = at(7, K * .325), S0 = at(23, K * .385), hd = (u, v) => [S0[0] + u * Math.cos(nod) - v * Math.sin(nod), S0[1] + u * Math.sin(nod) + v * Math.cos(nod)];
+    const nod = (.52 + .035 * w(2, 1)) * (1 - look), N0 = at(7, K * .325), S0 = at(23, K * .385), hd = (u, v) => [S0[0] + u * Math.cos(nod) - v * Math.sin(nod), S0[1] + u * Math.sin(nod) + v * Math.cos(nod)];
     limb([[...N0, 11], [...S0, 10]]); blob([hd(-22, -4), hd(-19, -19), hd(-4, -27), hd(13, -23), hd(21, -8), hd(20, 5), hd(23, 11), hd(17, 15), hd(15, 24), hd(4, 26), hd(-9, 18), hd(-21, 10)]);          // 이마 · 코 · 턱
     const sw = (d) => 5 * w(1, d) + 3 * w(2, d + .5), str = (p, l, o, r) => { const m = [p[0] + sw(1.2) * .4 + o * .5, p[1] + l * .5], e = [p[0] + sw(1.9) + o, p[1] + l]; limb([[...p, r], [...m, r], [...e, 1.3]]); };
     [[-19, 2, 74, -5, 8], [-15, 9, 86, -2, 8], [-8, 14, 92, 1, 7], [-2, 17, 84, 3, 5.5], [4, 14, 76, 3, 7], [9, 9, 72, 1, 6.5], [13, 3, 66, 2, 5.5], [16, -3, 54, 4, 4], [-21, -5, 58, -10, 4.5], [-12, 12, 104, -7, 3], [2, 16, 98, 7, 2.4]].forEach(([u, v, l, o, r]) => str(hd(u, v), l, o, r));
+    if (look > .55) { const [a, b] = [S0[0] - 7, S0[1] - 4]; blob([[a - 21, b - 8], [a - 13, b - 27], [a + 1, b - 32], [a + 15, b - 26], [a + 22, b - 8], [a + 24, b + 30], [a + 15, b + 64], [a, b + 40], [a - 15, b + 66], [a - 24, b + 30]]); draw.eye = [[a - 7, b - 3], [a + 8, b - 3]]; } else draw.eye = null;          // 고개를 이쪽으로 돌림
     arm(q + .5, at(-1, K * .275), 1); return c;
-  };
+  }; return draw;
 })();

@@ -9,8 +9,11 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "asse
 P = {
     "h31t-": dict(vp=.463, wall=1.6, gain=.72, hue=(-.5, 1, -.5), at=[(.40, .43, .20, .15)], glow=1.5, shade=[(.23, .52, .10, .15, .22), (.755, .50, .11, .17, .25), (.61, .46, .05, .08, .6)]),
     "h32t-": dict(vp=.42, wall=1.72, gain=2.0, hue=(1, 0, -1), at=[(.5, .30, .17, .09), (.5, .515, .13, .05)], glow=3, shade=[(.5, .0, .5, .08, .5)]),
+    "h33t-": dict(vp=.42, wall=1.72, gain=.62, hue=(1, 0, -1), at=[(.24, .44, .13, .12), (.40, .55, .13, .08)], glow=1.4, shade=[(.5, 1, .55, .22, .36), (.5, .74, .32, .2, .5), (.9, .56, .14, .3, .4)]),
+    "h34t-": dict(vp=.42, wall=1.9, gain=.95, hue=(.5, .5, -1), at=[(.70, .44, .06, .10), (.70, .56, .08, .10)], glow=.55, shade=[(.62, .50, .14, .1, .6), (.5, 1, .5, .2, .5)]),
 }
 src, name = sys.argv[1], sys.argv[2]; o = P[name]; im = Image.open(src).convert("RGB"); t = max(0, (o["vp"] - .42) / .58); im = im.crop((0, round(t * im.height), im.width, im.height)); H = 1080; im = im.resize((round(im.width * H / im.height), H), Image.LANCZOS)
+if o["vp"] == .42 and im.height == H: a0 = np.asarray(im).copy(); q = np.zeros(a0.shape[:2], np.uint8); q[:round(.05 * H), :round(.09 * im.width)] = 255 if name in ("h33t-", "h34t-") else 0; im = Image.fromarray(cv2.inpaint(a0, q, 5, cv2.INPAINT_TELEA)) if q.any() else im      # 왼쪽 위 「Ai」 표시 지움
 def paint(v):
     """사진을 지금 복도와 같은 손그림으로(콜린스 「너무 사실적인건 싫어」 「배경은 지금 좋아」): 잔결을 붓 면으로 뭉치고, 밝기를 몇 단계로 나누고, 물건 가장자리에 어두운 선"""
     v = v.astype(np.float32) / 255; R = 2; n = R + 1; best = None                                  # 쿠와하라: 네 귀퉁이 가운데 가장 고른 쪽의 평균

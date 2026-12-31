@@ -152,7 +152,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 #note { position: fixed; left: calc(var(--door-l) + var(--door-w) / 2); top: 40%; width: min(calc(var(--door-w) * .82), 420px); padding: calc(var(--dot) * 9) calc(var(--dot) * 10); background: #cfc4a2; color: #3a3221; box-shadow: 0 0 0 var(--dot) #050707, 0 calc(var(--dot) * 4) 0 rgb(0 0 0 / .45); font-size: calc(var(--fd) * 12); line-height: 1.45; word-break: keep-all; pointer-events: none; opacity: 0; transform: translate(-50%, -38%); transition: opacity .3s, transform .3s; }
 #note.is-on { opacity: 1; transform: translate(-50%, -50%); } #note p { margin: 0; } #note p + p { margin-top: calc(var(--dot) * 5); padding-top: calc(var(--dot) * 5); border-top: var(--dot) dashed rgb(58 50 33 / .4); }
 .paper__w { margin: 0 0 calc(var(--dot) * 7); font-size: calc(var(--fd) * 12); line-height: 1.45; color: #8f1a10; word-break: keep-all; }
-.end__n .faces { flex-wrap: wrap; justify-content: center; } @media (orientation: portrait) { .end__n .faces { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; } }
+.end__n .faces { flex-wrap: wrap; justify-content: center; } @media (orientation: portrait) { .end__n .faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; } }
 
 /* 첫 화면(js/front.js): 등이 나가면 제목도 함께 어두워짐. 켜고 끄는 단추는 「설정」 안에 */
 #home h1 { position: relative; } #bleed { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 250 / 96; pointer-events: none; image-rendering: pixelated; }
@@ -187,7 +187,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 
   #over .end { gap: calc(var(--dot) * 6); } .end::before { content: ""; position: absolute; z-index: -1; inset: calc(var(--dot) * -50) -50vw -50vh; background: linear-gradient(transparent, rgb(5 7 7 / .9) calc(var(--dot) * 60), #050707); pointer-events: none; }
   .end__n { display: grid; grid-template-columns: 1fr 1fr; gap: 0; } .end__n > span { display: grid; justify-items: center; } .end__n b.hot { color: #ff7a5c; }
-  .end__n .faces { display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: calc(var(--dot) * 4); order: 3; grid-column: 1 / -1; margin-top: calc(var(--dot) * 5); }
+  .end__n .faces { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; gap: calc(var(--dot) * 4); order: 3; grid-column: 1 / -1; margin-top: calc(var(--dot) * 5); }
   .end .faces figure { position: relative; background: #07110e; box-shadow: 0 0 0 var(--dot) #28403a; } .end .faces img { display: block; box-shadow: none; filter: grayscale(1) sepia(1) hue-rotate(105deg) saturate(1.5) brightness(.95); }
   .end .faces figure::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 var(--dot), rgb(0 0 0 / .28) var(--dot) calc(var(--dot) * 2)); }
   .end .faces .no { box-shadow: 0 0 0 var(--dot) #8e2f22; background: #160807; } .end .faces .no img { filter: grayscale(1) sepia(1) hue-rotate(320deg) saturate(3) brightness(.34); } .end .faces .yet { box-shadow: 0 0 0 var(--dot) #1b2422; background: #0a0e0d; } .end .faces .yet::before { display: none; }
@@ -222,6 +222,8 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 #eased { display: flex; gap: calc(var(--dot) * 6); align-items: center; justify-content: center; min-height: 44px; margin-top: calc(var(--dot) * 3); font-size: calc(var(--fd) * 12); color: #b9c4bd; white-space: nowrap; } #eased[hidden] { display: none; } #eased b { font-weight: 400; color: #ffbe55; border-bottom: var(--dot) solid rgb(255 190 85 / .5); }
 @media (orientation: landscape) and (max-height: 480px) { .plate--set { padding: calc(var(--dot) * 8) calc(var(--dot) * 12); } .set { min-height: 48px; padding: calc(var(--dot) * 4) 0; } .plate--set .bt--go { min-height: 44px; margin-top: calc(var(--dot) * 4); } }
 
+/* 덮치는 장면(js/pounce.js): 버튼 판과 표시까지 모두 덮음 */
+#pounce { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 6; image-rendering: pixelated; } #pounce[hidden] { display: none; }
 /* 글자(화면팀 8): 제목 · 이름 · 숫자 · 단추는 굵은 도트(EVbold), 설명은 보통. 크기는 --fd(stage.js 가 기기 점에 딱 맞춘 글자 점) × 12 · 24 라 획 굵기가 고름 */
 @media all {
   .paper h2, #over .end h1, #over .memo .memo__n, #say b, .plate__k, .plate__n b, .end__n b, .set b, .bt--go, .paper .bt:not(.bt--t), .plate .bt:not(.bt--t), #home .bt--go { font-family: "EVbold", "EVdot", sans-serif; font-weight: 400; }
@@ -239,3 +241,7 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 .set small { min-height: 0 !important; color: #a3ada6; } .set { min-height: 56px; } .set span { gap: calc(var(--dot) * 3); }
 /* 불러오는 화면도 front.js 가 그림(닫힌 문 → 열리면 첫 화면). 글자는 화면 읽기용, 못 불러왔을 때만 안내가 덮음 */
 body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }
+/* 보기 화면(?ref): 연달아 누르라는 글은 얼굴 대신 문 아래쪽에 */
+.ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
+/* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
+.is-hang :is(#sign, #cctv, #top, #hint, #say, #note, #count) { visibility: hidden; }
