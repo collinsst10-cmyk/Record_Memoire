@@ -103,6 +103,22 @@ ok("팀원에게 돈 · 땅 · 카드를 그냥 넘기는 길이 없음", () => 
 ok("개인전에는 부탁이 없음", () => {
   let s = game({ team: false }); s.players[0].cash = 300; put(s, 1, "berlin", 1); s.players[2].card = "angel"; const x = at(s, "paris"); A.equal(x.pend, null); A.equal(has(x, "poor").length, 1); const y = at(s, "berlin"); A.equal(y.players[1].cash, 1680); A.equal(G.aidMax(s, 0), 0);
 });
+ok("함께 짓기: 팀원 도시에 내 돈으로, 주인은 그대로. 돈이 모자라면 창 없음 · 지원 부탁 없음 · 팀원이 나가면 없던 일", () => {
+  E.team.joint = true; const paris = B.at.paris, start = (c = 1500, lv = 0) => { const s = game(); s.players[0].cash = c; put(s, 2, "paris", lv); return at(s, "paris"); };
+  let s = start(); A.equal(s.pend.k, "build"); A.equal(s.pend.mate, 2); A.equal(G.actor(s), 0); const cost = s.pend.lv[0].cost, y = go(s, { k: "build", lv: 1 }); A.deepEqual(cash(y), [1500 - cost, 1500, 1500, 1500]); A.deepEqual([y.own[paris].o, y.own[paris].lv], [2, 1]); A.equal(has(y, "build")[0].to, 2); A.equal(y.turn, 1);
+  A.deepEqual(G.aidOffer(s), []); A.equal(go(s, { k: "pass" }).own[paris].lv, 0); s = start(cost - 10); A.equal(s.pend, null); A.equal(s.turn, 1);
+  s = go(start(), { k: "quit" }, 2); A.equal(s.pend, null); A.equal(s.turn, 1); let q = game(); put(q, 2, "ryokan"); A.equal(at(q, "ryokan").pend, null); // 관광지는 지을 것이 없음
+  E.team.joint = false;
+});
+ok("올림픽: 팀원 도시에도 열 수 있고 상대 도시 · 개인전의 남의 도시는 안 됨", () => {
+  let s = game(); put(s, 2, "rome", 1); put(s, 1, "berlin", 1); s = at(s, "olympics"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.berlin }));
+  s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.own[B.at.rome].o, 2);
+});
+ok("하이파이브: 주사위로 팀원 칸에 도착하면 둘 다 받음, START · 상대 · 개인전은 없음", () => {
+  E.team.meet = 200; const on = (id, seat, o) => { const s = game(o); s.players[seat].pos = B.at[id]; return at(s, id); };
+  let s = on("resort", 2); A.deepEqual(cash(s), [1700, 1500, 1700, 1500]); A.deepEqual([has(s, "meet")[0].to, has(s, "meet")[0].amt], [2, 200]); A.deepEqual(cash(on("resort", 1)), [1500, 1500, 1500, 1500]); A.deepEqual(cash(on("resort", 2, { team: false })), [1500, 1500, 1500, 1500]);
+  A.equal(has(on("start", 2), "meet").length, 0); s = game(); s.players[2].pos = B.at.resort; s.players[2].alive = false; A.equal(has(at(s, "resort"), "meet").length, 0); E.team.meet = 0;
+});
 ok("컴퓨터 넷이 끝까지: 규칙에 맞는 수만 · 지원 · 방어가 실제로 일어남 · 돈이 새지 않음 · 덱을 보지 않음", () => {
   const seen = {};
   for (let seed = 1; seed <= 48; seed++) { // 팀원 방어는 드물게 나와 넉넉히
