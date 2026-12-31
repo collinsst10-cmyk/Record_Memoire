@@ -6,7 +6,7 @@
   const $ = (s) => document.querySelector(s), S = EV.stage, st = S.st, A = EV.sound, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const HUMANS = Object.keys(EV.PEOPLE), BLANK = ["nurse", "grandpa", "jieun", "uncle", "coat", "minjae"];
-  const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
+  const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", parcel: "boot", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
   const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   let g = null, soft = localStorage.getItem("ev.soft2") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
@@ -95,6 +95,7 @@
   /** 목줄 끝의 것이 바닥을 디딜 때마다. 진짜 강아지도 가짜의 손도 같은 소리라 소리만으로는 못 가림(음향팀) */
   function claws(f) { const n = Math.floor((f.ph || 0) * (f.pet === "dog" ? 3.4 : 2.6)); if (n === f.nail) return; const first = f.nail == null; f.nail = n; if (!first && f.on && !f.hold && f.y > SILL && (f.amp || 0) > .15 && A.claw) A.claw(f.y - .6, f.x); }
   function step(f, dt) {
+    if (f.box) EV.parcel.run(f, dt, g);          // 상자 속의 것(js/parcel.js). 걸음은 그대로
     if (f.pet) claws(f);
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
     if (f.balk && f.y < WEAR.at && !g.shut && !f.path && !f.exit) { if (!f.hushed) { f.hushed = true; EV.turn.sound("slow", f, "none"); } f.balk -= dt; f.amp = Math.max(0, (f.amp || 0) - dt * 8); if (f.balk > 0) return; f.balk = 0; f.go = .3; }          // 시민도 가끔 같은 자리에서 멈칫
@@ -136,6 +137,7 @@
   }
   const WEAR = EV.EASY.wear;
   EV.turn.sound = (k, f, one) => { if (k === "leash") { if (A.leash) A.leash(f.y - .6, f.x); return; } if ((k === "slow" || k === "stride") && !(A.turn && A.turn.length > 1)) return; if (A.turn) return A.turn(k, f.y, f.x, one); if (k === "dark") A.play("zap", { vol: .5 }); else if (k === "near") A.play("groan", { vol: soft ? .25 : .6, rate: .7 }); };
+  EV.parcel.sound = (k, f) => { const p = Math.max(.25, 1 - f.y / 9), o = { pan: f.x * .3, hall: true }; if (k === "bump") A.play("t_thud", Object.assign(o, { vol: .5 * p, rate: 1.15 })); else if (k === "tear") A.play("k_rip", Object.assign(o, { vol: .45 * p })); else A.play("q_wall2", Object.assign(o, { vol: .5 * p, rate: 1.2 })); };          // 임시(음향팀이 바꿀 자리): bump 상자 안에서 침 · tear 테이프가 뜯김 · out 튀어나옴
   EV.turn.foot = (f) => A.step(f.y, { run: true, x: f.x, shoe: SHOE[f.rig] });
   /** 변신을 가리는 짧은 어둠: 복도 등과 승강기 불이 함께 나갔다가 cab 밝기로 돌아옴. 한 번 변할 때 두 번뿐(1초에 세 번 아래) */
   EV.turn.dark = (d, cab) => { const me = g; g.dark = true; blink = 1; st.cab = 0; EV.turn.sound("dark", { y: 1, x: 0 }); wait(calm ? d * 2 : d).then(() => { if (g !== me) return; g.dark = false; blink = 0; if (!g.over) st.cab = cab; }); };
@@ -326,6 +328,7 @@
     const N3 = { rope: [2.2, (y) => EV.gait.haul({ from: y || 3.2 }), .7], sliver: [2, (y) => EV.gait.reed({ from: y || 3.6 })], crawl: [.95, (y) => EV.gait.dash({ from: y || 5 })] }[k]; if (N3) return person(k, Object.assign(m, { h: N3[0], x: 0, tx: 0, gait: N3[1], at: { rope: 3.2, sliver: 3.6 }[k], heavy: N3[2] }));
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", wear: true, tx: 0, style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, glow: 1.7, path: crawl() }));
     if (k === "mask") return person("mask", Object.assign(m, { h: 1.66, wear: true, x: 0, tx: 0 }));          // 흰 마스크를 쓴 회사원(캐릭터팀 11). 단서는 마스크 한쪽 끝의 얼룩, 문 앞에서 마스크를 내림
+    if (k === "parcel") return EV.parcel.make(person("parcel", Object.assign(m, { x: .1, tx: 0 })));          // 상자에 든 것이 튀어나오는 택배 기사(캐릭터팀 14). 단서는 상자의 들썩임
     if (k === "echo") return person("mover", Object.assign(m, { wear: true, x: .2, tx: .2 }));          // 앞사람 뒤에 붙어 발까지 똑같이 걷는 청년(기획팀 1, plan/첫판_네가지.md)
     if (k === "shade") return person("shade", Object.assign(m, { h: 1.76, x: 0, tx: 0 }));
     if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello-x", Object.assign(m, { h: 2.6, x: 0, tx: 0, sil: true, heavy: .55, gait: () => EV.gait.tall({ from: EV.EASY.start, near: nearT() * 1.25 }) })); if (k === "smile") return person("guard", Object.assign(m, { wear: true, who: "guard-x", gait: (y) => EV.gait.grin({ who: "guard-x", from: y || EV.EASY.start, stare: y && y < 3 ? 0 : .75, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near }) }));
