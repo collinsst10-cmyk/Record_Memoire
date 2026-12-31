@@ -302,11 +302,11 @@
   }
   /** 낮게 달려오는 주민을 막지 못한 뒤에만: 문턱에서 화면 아래로 쑥 꺼짐 → 아무것도 없는 .15초 → 얼굴이 화면 가득 솟음(연구팀 17). 덜 놀라게는 없음 */
   async function surge(f) {
-    const me = g, T = { sink: .15, gone: .16, up: .1, hold: .42 }, t0 = clock, y0 = f.y; f.path = null; f.palms = null; f.leap = 1; let hit = false; st.door = 1; doorTo = 1;
+    const me = g, T = { sink: .15, gone: .16, up: .1, hold: .42 }, t0 = clock, y0 = f.y; f.path = null; f.palms = null; f.leap = 1; let hit = false; st.door = 1; doorTo = 1; A.pounce(f.kind, "sink");          // 소리는 sound.js 36판부터
     await until(() => { const u = clock - t0; if (g !== me) return true;
       if (u < T.sink) { const q = u / T.sink; f.y = y0 - (y0 + .35) * q; f.sink = 2.4 * q * q; return false; }
       const e = u - T.sink - T.gone; f.x = 0; f.y = -1.42; f.rv = 1; f.glow = 1.15; if (e < 0) { f.rise = -9; return false; }
-      if (!hit) { hit = true; jolt(1.4); A.slam && A.slam(1, 0, f.kind); }
+      if (!hit) { hit = true; jolt(1.4); A.pounce(f.kind); f.cried = true; }
       const q = Math.min(1, e / T.up), o = 1 - (1 - q) ** 3, s = Math.max(0, 1 - e / .4); f.rise = -.3 + 1.2 * o + .05 * Math.exp(-e * 9) * Math.sin(e * 38); f.x = .018 * s * Math.sin(e * 97); f.y = -1.4 - .09 * Math.min(1, e / (T.up + T.hold)); return e >= T.up + T.hold; });
   }
   /** 마지막 괴물을 태움(또는 문을 빼앗김): 정적 → 등이 나감 → 덮침 → 그대로 검붉게 멈춘 화면이 결과의 배경이 됨(js/pounce.js) */
@@ -319,7 +319,7 @@
   }
   /** 태운 괴물: 피가 튀고 0.3초 안에 암전, 불이 돌아오면 문짝에 자국만. 누가 다쳤는지는 보이지 않음. 덜 놀라게: 튀는 것 없이 암전만 */
   async function gore(k, f) {
-    const me = g; if (soft) A.bad(g.miss, k > 1, true, f && f.kind); else { k > 1 && f && f.kind && A.pounce ? A.pounce(f.kind) : A.gore(k > 1, f && f.kind); st.spray = { t: clock, k }; jolt(k > 1 ? 1.2 : .8); navigator.vibrate && navigator.vibrate(k > 1 ? [60, 40, 160] : 60); await wait(.28); if (g !== me) return; }
+    const me = g; if (soft) A.bad(g.miss, k > 1, true, f && f.kind); else { f && f.cried ? 0 : k > 1 && f && f.kind && A.pounce ? A.pounce(f.kind) : A.gore(k > 1, f && f.kind); st.spray = { t: clock, k }; jolt(k > 1 ? 1.2 : .8); navigator.vibrate && navigator.vibrate(k > 1 ? [60, 40, 160] : 60); await wait(.28); if (g !== me) return; }
     blink = 1; st.cab = 0; st.spray = null; if (f) drop(f); if (!soft) { st.blood = Math.min(3, (st.blood || 0) + 1); for (const s of ["L", "R"]) EV.marks.add("blood", { side: s, x: s === "L" ? .7 : .35, y: s === "L" ? .5 : .35, k: 1.1 }); } await wait(k > 1 ? 1.9 : 1.3); if (g !== me || k > 1) return; blink = 0; st.cab = 1;
   }
   const ruleOf = (k) => { const n = g && g.tailed === k ? 11 : EV.EASY.tell[k][1]; return EV.EASY.rules[n - 1]; };
