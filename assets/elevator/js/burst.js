@@ -13,9 +13,14 @@ EV.burst = (function () {
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, R = (a, b) => a + (b - a) * rnd(), cl = (v) => Math.max(0, Math.min(1, v)), ss = (v) => { v = cl(v); return v * v * (3 - 2 * v); };
   /** 벽에서 나온 사람(285, 굽는 코드 scripts/elevator/burst.py). cut 그림에서 벽이 끝나는 자리 · size 그림 너비(m) · top 그림 맨 위 높이(m) · hand 벽을 쥔 손의 자리 · out 나오는 초 */
   const MAN = { cut: .25, size: 1.16, top: 1.92, hand: [.185, .4, .29, .56], out: .24 };
-  const FM = `precision highp float;varying vec3 u;varying vec3 c;uniform sampler2D a0;void main(){vec4 q=texture2D(a0,u.xy);if(q.a<.5)discard;gl_FragColor=vec4(mix(vec3(.016,.017,.016),q.rgb,c.x*mix(1.,smoothstep(.235,.4,u.x),u.z)),1.);}`;
+  const FM = `precision highp float;varying vec3 u;varying vec3 c;uniform sampler2D a0;uniform vec4 br;uniform vec4 fg;void main(){vec2 w=u.xy;w.y+=br.x*(1.-smoothstep(br.y,br.z,w.y))*smoothstep(br.w,br.w+.1,w.x)+fg.x*(1.-smoothstep(fg.z*.6,fg.z,abs(w.x-fg.y)))*smoothstep(fg.w-.015,fg.w+.01,w.y);vec4 q=texture2D(a0,w);if(q.a<.5)discard;gl_FragColor=vec4(mix(vec3(.016,.017,.016),q.rgb,c.x*mix(1.,smoothstep(.235,.4,u.x),u.z)),1.);}`;
   /** 난간 위에 웅크린 사람(287). size 그림 너비(m) · bar 그림 속 난간의 가운데 높이 · bz 난간 가운데의 진짜 높이(m) · tilt 난간이 화면에서 기운 만큼 가운데 따라감(1 = 똑같이) · up 튀어 오르는 초 · low 숨어 있던 깊이(m) · hand 두 손 */
   const GIRL = { size: 1.42, mid: .5, bar: .781, bz: 1.12, tilt: .7, up: .26, low: 1.15, hand: [[.395, .752, .5, .83], [.5, .752, .6, .83]], second: .16 };
+  /** 멈춰 있는 동안: 어깨와 머리가 숨 쉬듯 두 점쯤 오르내리고(br: 만큼 · 다 움직이는 높이 · 안 움직이는 높이 · 안 움직이는 왼쪽) 손가락이 움찔함(fg: 만큼 · 가운데 · 반너비 · 시작 높이). 손과 발은 제자리. 값은 그림의 0~1 */
+  const NONE = [0, 0, 1, -1]; let BR = NONE, FG = NONE;
+  const breath = (e, k) => { if (e < 0) return 0; const p = e / 1.9 % 1, v = p < .38 ? ss(p / .38) : 1 - ss((p - .38) / .5); return k * v * cl(e / .4); };          // 짧게 들이쉬고 길게 내쉼
+  const LIVE = { man: { br: [.017, .45, .8, .24], fg: [[.55, .885, .05, .615], [.85, .885, .05, .615], [1.9, .905, .03, .6], [2.35, .885, .05, .615]], up: .013 }, girl: { br: [.016, .42, .7, -1], fg: [[.85, .584, .011, .775], [.99, .566, .011, .775], [1.13, .548, .011, .775], [2.05, .584, .011, .775], [2.17, .566, .011, .775], [2.29, .548, .011, .775]], up: .015 } };
+  function alive(k, e) { const L = LIVE[k], f = L.fg.find(([t]) => e >= t && e < t + .13); BR = [breath(e, L.br[0]), L.br[1], L.br[2], L.br[3]]; FG = f ? [L.up * Math.sin((e - f[0]) / .13 * 3.1416), f[1], f[2], f[3]] : NONE; }
   let PM, late = [], G, P, buf, D = [], brick, cells, sh, dust, sim = 0, was = null;
 
   /** 타일 뒤의 몰탈과 벽돌(붓으로 그린 듯 거칠게, 잿빛) */
@@ -64,7 +69,7 @@ EV.burst = (function () {
   const scr = (p) => { const [x, z] = G.proj(p[0], p[1], p[2]); return [x * .5 + .5, z * .5 + .5]; };                       // 떠 둔 화면에서의 자리
   function flush(a = "bs-w", P0 = P) {
     if (!D.length) return; const gl = G.gl, P = P0; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
-    G.bind(a, 0); G.bind("bs-b", 1); gl.uniform1i(P.u.a0, 0); gl.uniform1i(P.u.a1, 1); gl.drawArrays(gl.TRIANGLES, 0, D.length / 8); gl.disableVertexAttribArray(1); gl.activeTexture(gl.TEXTURE0); D = [];
+    G.bind(a, 0); G.bind("bs-b", 1); gl.uniform1i(P.u.a0, 0); gl.uniform1i(P.u.a1, 1); if (P0 === PM) { gl.uniform4f(P.u.br, ...BR); gl.uniform4f(P.u.fg, ...FG); } gl.drawArrays(gl.TRIANGLES, 0, D.length / 8); gl.disableVertexAttribArray(1); gl.activeTexture(gl.TEXTURE0); D = [];
   }
   const lum = (y) => { const l = G.lit(y); return Math.min(.62, Math.sqrt(l[1]) * .62); };
 
@@ -92,7 +97,7 @@ EV.burst = (function () {
     const q = 1 - (1 - cl(e / MAN.out)) ** 3, near = hole.filter(([y]) => y < .06).map(([y, z]) => [G.proj(X, CY + y, CZ + z), CZ + z]).sort((a, c) => a[1] - c[1]), o = G.proj(X, CY, MAN.top), r = G.proj(X + 1, CY, MAN.top - 1), mx = r[0] - o[0], mz = o[1] - r[1];
     const cut = Math.min(...near.filter((p) => p[1] > 1 && p[1] < 1.62).map((p) => p[0][0])), x = (u) => cut + ((u - MAN.cut) * MAN.size - (1 - q) * .66) * mx, z = (v) => o[1] - v * MAN.size * mz, l = Math.sqrt(cl(G.lit(CY).reduce((a, v, i) => a + v * [.3, .59, .11][i], 0) * 2.2)) * 1.12, pic = G.has("bw-b") && t >= b.turn ? "bw-b" : "bw-a";
     const raw = (L) => { for (const i of [0, 1, 2, 0, 2, 3]) { const p = L[i]; D.push(p[0], p[1], 0, 1, p[2], p[3], p[4], p[5]); } }, quad = ([u0, v0, u1, v1], dark) => { raw([[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(([u, v]) => [x(u), z(v), u, v, l, dark])); flush(pic, PM); };
-    flush(); G.blob(X + .42 * q, CY, 0, .5, .09, 0, .55 * q); G.copy("bs-v"); quad([MAN.cut, 0, 1, 1], 1);
+    flush(); G.blob(X + .42 * q, CY, 0, .5, .09, 0, .55 * q); G.copy("bs-v"); alive("man", e - MAN.out - .15); quad([MAN.cut, 0, 1, 1], 1); BR = FG = NONE;
     for (let i = 0; i < near.length - 1; i++) { const a = near[i][0], c = near[i + 1][0], p = (x, z) => [x, z, x * .5 + .5, z * .5 + .5, 1, 0]; raw([p(-1, a[1]), p(a[0], a[1]), p(c[0], c[1]), p(-1, c[1])]); } flush("bs-v");
     if (e > MAN.out * .8) quad(MAN.hand, 0); done();
   }
@@ -119,7 +124,7 @@ EV.burst = (function () {
     const X = wall(b), y0 = b.gy, o = G.proj(X, y0, GIRL.bz), r = G.proj(X + 1, y0, GIRL.bz + 1), mx = r[0] - o[0], mz = r[1] - o[1], a0 = G.proj(X, y0 - .4, GIRL.bz), a1 = G.proj(X, y0 + .4, GIRL.bz), a = Math.atan2((a0[1] - a1[1]) / mz, (a0[0] - a1[0]) / mx) * GIRL.tilt, ca = Math.cos(a), sa = Math.sin(a), l = Math.sqrt(cl(G.lit(y0).reduce((a, v, i) => a + v * [.3, .59, .11][i], 0) * 2.2)) * 1.12;
     const sag = sagAt(b, y0, t), quad = ([u0, v0, u1, v1], dz) => { const L = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(([u, v]) => { const x = (u - GIRL.mid) * GIRL.size, z = (GIRL.bar - v) * GIRL.size; return [o[0] + (x * ca - z * sa) * mx, o[1] + (x * sa + z * ca + dz) * mz, u, v]; }); for (const i of [0, 1, 2, 0, 2, 3]) D.push(L[i][0], L[i][1], 0, 1, L[i][2], L[i][3], l, 0); flush("br-a", PM); };
     flush(); if (b.rise) quad([0, 0, 1, 1], -GIRL.low * (1 - q)); front(b, t); flush(); if (!ok) return;
-    if (on) return quad([0, 0, 1, 1], sag - GIRL.low * (1 - q)); GIRL.hand.forEach((h, i) => { if (t >= b.grab + i * GIRL.second) quad(h, sag); });
+    if (on) { alive("girl", e - GIRL.up - .15); quad([0, 0, 1, 1], sag - GIRL.low * (1 - q)); BR = FG = NONE; return; } GIRL.hand.forEach((h, i) => { if (t >= b.grab + i * GIRL.second) quad(h, sag); });
   }
   /** 몸보다 앞에 있는 것: 아래 난간벽과 난간 */
   function front(b, t) { if (b.grab == null || t < b.grab) return; const s = Math.abs(sagAt(b, b.gy, t)) > .002; if (b.rise) strip(b, 0, RAIL[0], () => 0); if (s || b.rise) strip(b, RAIL[0], RAIL[1], (y) => sagAt(b, y, t)); }
