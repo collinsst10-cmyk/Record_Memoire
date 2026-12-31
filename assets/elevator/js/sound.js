@@ -11,7 +11,7 @@ EV.sound = (function () {
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
-  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|k_cr\d|[gm]_slide|j_hang|hglass|hcue|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil)$/;
+  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|[gm]_slide|j_hang|hglass|hcue|retch\d|haul\d|wedge|pry\d|unpry|sqin|sq\d|sqout|p_big|p_squash|p_wrench|[gm]_ceil)$/;
   /* 값은 모두 여기서 바꿈 */
   const K = {
     step: { near: 1, far: .24, pow: 1.5, lp: [1000, 9000], wet: [.7, .12], max: 9.5 },      // far 복도 끝의 크기 · lp 먹먹함(1000 아래로 내리면 휴대폰에서 안 들림) · wet 울림
@@ -46,7 +46,7 @@ EV.sound = (function () {
     if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
   }
   /** 덮침처럼 갑자기 나는 소리의 크기(콜린스 「덮치는 소리 너무 큰데」, 35판). 소리마다 잰 크기로 맞춤: 이어폰 -18, 휴대폰 -23을 넘지 않음 */
-  const LOW = { p_wrench: 0.39, p_noface: 0.38, p_ceil: 0.37, p_smile: 0.37, p_hand: 0.39, p_grin: 0.38, p_big: 0.38, p_slide: 0.37, p_dup: 0.38, p_squash: 0.38, p_dash: 0.37, p_horde: 0.39, p_nun: 0.37, p_mask: 0.37, p_hatch: 0.37, p_rider: 0.38, p_pre1: 0.62, p_pre2: 0.56, p_pre3: 0.50, p_pre4: 0.60, v_full: 0.36, maw: 0.78, blood1: 0.45, blood2: 0.36, h_burst: 0.41, h_slam: 0.39, j_hang: 0.38, j_blink: 0.46, t_thud: 0.40, ram: 0.36, v_in: .70, t_yank: .70, sting: .35, zap: .45, scream: .45, bang: .50, retch1: .7, retch2: .7, slam3: .85, m_noface: .5, m_back: .7, m_slide: .6, m_dup: .5, m_hand: .7, m_ceil: .5, m_mask: .7 };
+  const LOW = { p_wrench: 0.39, p_noface: 0.38, p_ceil: 0.37, p_smile: 0.37, p_hand: 0.39, p_grin: 0.38, p_big: 0.38, p_slide: 0.37, p_dup: 0.38, p_squash: 0.38, p_dash: 0.37, p_horde: 0.39, p_nun: 0.37, p_mask: 0.37, p_hatch: 0.37, p_rider: 0.38, p_pre1: 0.62, p_pre2: 0.56, p_pre3: 0.50, p_pre4: 0.60, v_full: 0.36, maw: 0.78, blood1: 0.45, blood2: 0.36, h_burst: 0.41, h_slam: 0.39, j_hang: 0.38, j_blink: 0.46, t_thud: 0.40, ram: 0.36, v_in: .70, t_yank: .70, sting: .35, zap: .45, scream: .45, bang: .50, retch1: .7, retch2: .7, slam3: .85, m_noface: .5, m_back: .7, m_slide: .6, m_dup: .5, m_hand: .7, m_ceil: .5, m_mask: .7, z_th3: .8 };
   function play(n, o = {}) {
     if (!ctx || !buf[n] || !on) return null;
     const t = ctx.currentTime + (o.at || 0), s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf[n]; s.playbackRate.value = o.rate || 1; const vol = (o.vol == null ? 1 : o.vol) * (LOW[n] || 1); if (o.soft) { v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + o.soft); } else v.gain.value = vol; s.connect(v);

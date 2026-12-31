@@ -87,7 +87,7 @@ EV.sneak = (function () {
       if (run) for (const f of run) { const u = q - T.rise - f.lag; if (u < 0 || f.hit) continue; if (dash(f, u, T1) && !A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (f.y < 2) jolt(.1); if (st.door < T.bar && f.y < .34) { f.y = .3; f.hit = true; f.x = (f.x < 0 ? 1 : -1) * o.PANE(); A.slam && A.slam(1, .05, "slide"); EV.door.hit(t, .9, { x: f.x < 0 ? -1 : 1, soft }); jolt(.8); } if (f.y <= .06 && st.door >= T.bar) { me.lostTo = f; for (const x of st.figs) if (x !== f) x.human = true; return true; } }
       return me.shut && st.door <= 0 && run && run.every((f) => f.hit);
     });
-    if (gone()) return null; if (me.lostTo) { const last = me.lostTo; me.lostTo = null; if (!await o.hit(last) || gone()) return null; me.pane = true; return res === "in" ? "in" : "left"; }          // 노말은 두드려 밀어내고 생명력 한 칸, 하드코어는 바로 끝
+    if (gone()) return null; if (me.lostTo) { const last = me.lostTo; me.lostTo = null; if (!await o.hit(last) || gone()) return null; me.pane = true; return res === "in" ? "in" : "left"; }          // 일반은 두드려 밀어내고 생명력 한 칸, 하드코어는 바로 끝
     /* 닫힌 문을 몇 번 치다 멀어짐 */
     for (let i = 0; i < 3; i++) { await wait(.34 + .12 * i); if (gone()) return null; A.slam && A.slam(i % 2, .02, "slide"); EV.door.hit(now(), .5 - .1 * i, { x: i % 2 ? 1 : -1, soft }); }
     me.pane = true; return res === "in" ? "in" : "left";
