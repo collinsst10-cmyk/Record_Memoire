@@ -5,7 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude | 사용자 「배포」 승인 (PR #404) | claude/project-thread-q5663k | **v9.5.1** CREW MARBLE 팀전 총자산 비교 막대 · 이기는 팀: `team-ui.js` 의 `score` · `team.css` 의 `.sco`. 규칙 · 서버 변경 없음 | da90cf8 | #402 와 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20270101_marble-team-score.md |
+| Claude | 병합 · 배포 (PR #404, 왕관은 v9.5.2 에서 뺌) | claude/project-thread-q5663k | **v9.5.1** CREW MARBLE 팀전 총자산 비교 막대 · 이기는 팀: `team-ui.js` 의 `score` · `team.css` 의 `.sco`. 규칙 · 서버 변경 없음 | da90cf8 | #402 와 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20270101_marble-team-score.md |
 | Claude | 사용자 「배포」 승인 (PR #393) | claude/project-thread-els0ro | **v9.5.0** CREW MARBLE 새 맵 「용원」(용원초 둘레 가게 36칸): 새 `js/maps.js` · `js/yongwon.js`(새 칸 규칙) · `js/stall.js` · `js/town.js`, `engine.js`(모서리 규칙 · 1+1). 명소 세 칸을 무엇으로 바꿀지 사용자 답 대기, 컴퓨터 막대 오차(`com.js` hand) · `scene.js` · `app.js` · `functions/marble/room.js`(방 설정 map). 온라인 판정 함수도 함께 배포 | 928d4ee | 엔진 · 버전 · 소식 줄 | 미니어처와 책 그림은 임시 그림(`scripts/marble/yongwon.py`), 사용자 그림이 오면 `mini.webp` 교체. 다음 = 우주 맵(`maps.js` 에 추가) |
 | Claude | 사용자 「배포」 승인 (PR #406) | claude/project-thread-mulfpt | **v9.4.3** CREW MARBLE 승부사 · 점술가 만렙: 만렙 뒤 첫 차례에 꼭 한 번 + 그 뒤 20%, 변호사 면제 10 → 20%, 투자자 이자 5 → 10%: `engine.js`(startTurn · met) · `economy.js`(top) · `characters.js`. 온라인 함수도 함께 배포 | e8a25da | #403 · #405 와 버전 · 소식 줄 | — |
 | Claude | 사용자 「배포」 대기 | claude/project-thread-73xn1y | **v9.4.2** 앱을 나가면 게임 배경음악 끄기: `capital-sound.js` · `farm-sound.js` · `assets/marble/js/sound.js` · `assets/elevator/js/sound.js` | da90cf8e | PR #399 와 버전 · 소식 줄만 겹침 | handoff/HANDOFF_FROM_CLAUDE_20261231_bgm-stop.md |
