@@ -7,7 +7,7 @@
 window.EV = window.EV || {};
 EV.tale = (function () {
   /* 그림에서 잰 값 {그림: {w 너비/키, c 몸 가운데, neck 목 높이, k 처음 그림에 대한 키}}. scripts/elevator/tale.py 가 적음 */
-  const SIZE = /*SIZE*/{"dulla": {"w": 0.416, "c": 0.588, "neck": 0.845, "k": 1}, "dulla-z": {"w": 0.476, "c": 0.588, "neck": 0.967, "k": 0.873}, "bolong": {"w": 0.211, "c": 0.541, "neck": 0.845, "k": 1}, "bolong-b": {"w": 0.314, "c": 0.487, "neck": 0.845, "k": 1.0}, "chang": {"w": 0.692, "c": 0.413, "neck": 0.845, "k": 1}, "chang-z": {"w": 0.887, "c": 0.44, "neck": 0.845, "k": 1.133}}/*SIZE*/;
+  const SIZE = /*SIZE*/{"dulla": {"w": 0.416, "c": 0.588, "neck": 0.845, "k": 1}, "dulla-z": {"w": 0.476, "c": 0.588, "neck": 0.967, "k": 0.873}, "bolong": {"w": 0.211, "c": 0.541, "neck": 0.845, "k": 1}, "bolong-b": {"w": 0.314, "c": 0.487, "neck": 0.845, "k": 1.0}, "chang": {"w": 0.692, "c": 0.413, "neck": 0.845, "k": 1}, "chang-t0": {"w": 0.697, "c": 0.5, "neck": 0.95, "k": 1.379}}/*SIZE*/;
   /* face 처음 그림에서 얼굴의 가로 자리 · end 결과 화면에 크게 보일 곳 [가로, 세로, 높이](변한 그림에 대한 비율)
      to 변한 그림 · h 키(m) · leg 다리가 걷는 그림(나머지는 한 장 그대로 미끄러짐) · wall 벽에 붙어 옴 · x 오는 줄(창귀는 발이 그림 가운데라 몸이 왼쪽으로 치우친 만큼) · tug 한 번 끌리거나 디디는 초
      clue 태웠을 때 보여 줄 한 줄 · rule 근무 수칙 번호(글이면 새 수칙으로 맨 끝에 붙음) · hand 닫히는 문을 잡는 손(js/finger.js GRABS)
@@ -19,7 +19,7 @@ EV.tale = (function () {
     bolong: { name: "등을 보이지 않는 회사원", to: "bolong-b", face: .5, end: [.5, .36, .5], h: 1.63, leg: ["bolong-b"], wall: true, tug: .62, how: [""], not: ["back"],
       clue: "벽에서 등을 한 번도 떼지 않았다.", rule: 9,
       hand: { free: true, tone: "#d2ddd9", gray: .56, hands: [{ s: -1, z: 1.12, way: "seep", size: .22, sq: [1.7, .7] }] } },          // 등 안에서 나온 손
-    chang: { name: "끌려온 청년", to: "chang-z", face: .13, end: [.28, .2, .44], h: 1.74, leg: [], x: .16, tug: .8, how: [""], not: [],
+    chang: { name: "끌려온 청년", to: "chang-t0", paw: true, face: .13, end: [.46, .3, .56], h: 1.74, leg: [], x: .16, tug: .8, how: [""], not: [],
       clue: "발끝이 바닥에 끌리고 있었다.", rule: 9,
       hand: { free: true, tone: "#afaba4", gray: .64, hands: [{ s: 1, z: 1.24, way: "clench" }] } },
   };
@@ -29,7 +29,7 @@ EV.tale = (function () {
   /* 청년을 문 호랑이(콜린스 2026-12-31 「호랑이가 뒤에 이어지는거야? 머리만 덩그러니 있는거야?」): 몸이 이어진 그림 여덟 장(chang-t0~7, tale.py tiger)을 온 거리만큼 넘김
      0~3 왼쪽 앞발로 디딤 · 4~7 오른쪽 앞발로 디딤. S 한 걸음(m) · hit 앞발이 닿는 때(걸음 안에서) · dip 디딜 때 몸이 내려앉는 높이(m) · jolt 바닥 흔들림 */
   const PAW = { S: .98, N: 8, hit: .06, dip: .035, jolt: .35 };
-  if (SIZE["chang-t0"]) { K.chang.to = "chang-t0"; K.chang.paw = true; for (let i = 1; i < PAW.N; i++) SIZE["chang-t" + i] = SIZE["chang-t0"]; }
+  if (SIZE["chang-t0"]) for (let i = 1; i < PAW.N; i++) SIZE["chang-t" + i] = SIZE["chang-t0"];
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, E = EV.EASY, list = Object.keys(K).filter((k) => SIZE[k] && SIZE[K[k].to]);
   for (const k of list) {
     const t = K[k]; for (const n of [k, t.to, ...(t.paw ? Array.from({ length: PAW.N - 1 }, (_, i) => "chang-t" + (i + 1)) : [])]) { EV.RIG[n] = SIZE[n]; if (!E.looks.includes(n)) E.looks.push(n); if (t.leg.includes(n)) EV.body.CUT[n] = { c: SIZE[n].c, neck: SIZE[n].neck, hem: HEM[n] || .46, arm: 9, hide: 1 }; }
