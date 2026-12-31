@@ -3,7 +3,8 @@
  * 두 휴대폰이 같은 씨앗 · 같은 시계로 같은 판을 돌림(그림은 보내지 않고 누른 것만 주고받음). 한 칸(tick) = 1/60초
  *   누른 것은 delay 칸 뒤로 도장을 찍어 보내고, 상대가 「u 칸까지는 더 누른 것이 없음」이라고 알려 온 칸까지만 나아감 → 둘의 화면이 어긋나지 않음. 상대가 멈추면 이쪽도 기다림
  *   한 칸 동안의 Math.random 은 씨앗에서 나옴. 소리 · 자국은 원래의 것을 씀(기기마다 소리가 켜진 정도가 달라도 판이 안 갈림)
- *   2초마다 판의 모습(지문)을 맞춰 보고, 다르면 방장이 그 층부터 다시 시작시킴
+ *   2초마다 판의 모습(지문)을 맞춰 보고, 다르면 방장이 그 층부터 다시 시작시킴. 같은 층에서 또 다르면 그 층을 빈 층으로 바꾸고, 그래도 다르면 그냥 이어 감(끝없이 되풀이되지 않게. 콜린스 2026-12-31)
+ *   화면 비율이 달라서 생기는 차이는 stage.js 의 lens 가 막음: 판을 계산하는 동안은 둘 다 방장의 문 너비 · 벽을 씀
  * 규칙(둘이 눌러야 닫힘 · 손 떼기)은 game.js 의 「함께 하기」, 값은 data.js 의 EASY.duo
  * 잇는 길 link: { me 내 이름표, send(상태) 늘 지금 상태 전체, onPeer(f) f({ id, s }) 또는 f(null) 나감, close(), invite? } — 테스트판은 아티팩트의 room, 로컬은 BroadcastChannel, 사이트는 js/net.js 의 us()(준호 · 조안, 누르면 바로) 또는 link()(초대 링크). invite 친구에게 보낼 주소가 있으면 기다리는 방에 「초대 링크 보내기」
  */
@@ -48,7 +49,7 @@ EV.duo = (function () {
   function send(k, v) { if (!on) return G.act(0, k, v); out.push([++num, upTo + 1, k, v]); mineAt.push([upTo + 1, k, v]); post(); }
   let mineAt = [];
   function print() { const n = G.print(); prints.all = prints.all || []; prints.all.push([T, n]); if (prints.all.length > 12) prints.all.shift(); prints.mine = [T, n]; }
-  function check(h) { if (!h || !on) return; const q = (prints.all || []).find((x) => x[0] === h[0]); if (q && q[1] !== h[1]) { api.splits++; if (/^(localhost|127\.)/.test(location.hostname)) console.warn("duo split", q, h); if (me === 0) launch(G.keep()); } }
+  function check(h) { if (!h || !on) return; const q = (prints.all || []).find((x) => x[0] === h[0]); if (q && q[1] !== h[1]) { api.splits++; if (/^(localhost|127\.)/.test(location.hostname)) console.warn("duo split", q, h); if (me === 0 && !G.stuck()) launch(G.keep()); } }
 
   /* ---------- 시계 ---------- */
   /** 화면 한 장마다. 갈 수 있는 만큼만 나아감 */
@@ -57,9 +58,9 @@ EV.duo = (function () {
     try {
       while (on && r === run && acc >= DT) {
         if (T + 1 > far()) { acc = Math.min(acc, DT * 2); slow += dt; break; }
-        acc -= DT; T++; moved = true; sim = true; Math.random = dice;
+        acc -= DT; T++; moved = true; sim = true; EV.stage.lens = G.lens(); Math.random = dice;
         try { const a = mineAt.filter((x) => x[0] === T).map((x) => [me, x[1], x[2]]), b = (got.get(T) || []).map((x) => [1 - me, x[0], x[1]]); mineAt = mineAt.filter((x) => x[0] > T); got.delete(T); for (const x of me ? b.concat(a) : a.concat(b)) G.act(...x); G.tick(DT); for (let i = 0; i < 64; i++) await null; }          // 이 칸에서 풀린 기다림이 다 이어질 때까지
-        finally { dice = Math.random === NAT ? dice : Math.random; Math.random = NAT; sim = false; }
+        finally { dice = Math.random === NAT ? dice : Math.random; Math.random = NAT; sim = false; EV.stage.lens = null; }
         if (r !== run) break; upTo = Math.max(upTo, T + delay); if (T % 120 === 0) print();
       }
     } finally { busy = false; }
@@ -76,7 +77,7 @@ EV.duo = (function () {
   /* ---------- 시작 · 끝 ---------- */
   /** 방장: 새 판의 씨앗과 설정을 정해 알림. k 이어서 할 층(어긋났을 때) */
   function launch(k) { const go = Object.assign({ seed: (NAT() * 2 ** 31) | 0, clock: Math.max(G.clock(), peer && peer.s.c || 0) + 2, soft: mine.soft || peer && peer.s.soft ? 1 : 0, calm: mine.calm || peer && peer.s.calm ? 1 : 0, n: [mine.n, peer ? peer.s.n : "상대"] }, G.make(), k || {}, { run: Math.max(run, peer && peer.s.r || 0) + 1 }); mine.go = go; start(go); }
-  function start(go) { run = go.run; names = go.n; on = true; over = false; open = false; $("#modal").hidden = true; T = 0; upTo = 9; delay = 9; acc = 0; out = []; mineAt = []; num = 0; got = new Map(); ackd = 0; prints = {}; stallAt = slow = stalls = 0; wait(""); mine.p = 0; seed(go.seed); sim = true; Math.random = dice; try { G.begin(go); } finally { Math.random = NAT; sim = false; } post(); faces(); }
+  function start(go) { run = go.run; names = go.n; on = true; over = false; open = false; $("#modal").hidden = true; T = 0; upTo = 9; delay = 9; acc = 0; out = []; mineAt = []; num = 0; got = new Map(); ackd = 0; prints = {}; stallAt = slow = stalls = 0; wait(""); mine.p = 0; seed(go.seed); sim = true; EV.stage.lens = G.lens(); Math.random = dice; try { G.begin(go); } finally { Math.random = NAT; sim = false; EV.stage.lens = null; } post(); faces(); }
   /** 결과 화면까지 옴: 상대가 끝까지 볼 수 있게 풀어 둠 */
   function finish() { if (!on) return; on = false; wait(""); faces(); over = true; post(); }
   function leave() { on = open = false; run = 0; wait(""); faces(); mine.go = null; if (link) link.close(); link = peer = null; }
