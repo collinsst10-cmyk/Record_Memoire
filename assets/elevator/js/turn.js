@@ -11,9 +11,9 @@ EV.turn = (function () {
   const T = { lead: 2.32, dark: .3, near: .4, y: .42, seen: .4, gone: 1.6 };
   let now = "";
   /** 이 층에서 변할 사람의 두 모습을 미리 올림(turn1 멀리 · turn2 코앞) */
-  function ready(rig, back) {
-    if (back) return !!EV.stage.img("w:" + rig + "-run"); const S = EV.stage, I = S.img("w:" + rig), id = rig + (back ? "-b" : ""); if (!I || !EV.RIG[rig]) return false; if (now === id) return true; now = id;
-    const z = S.img("w:" + rig + "-z") ? rig + "-z" : null, set = (k, name, base, im) => { EV.RIG[k] = EV.RIG[name] || EV.RIG[base]; EV.body.CUT[k] = EV.body.CUT[name] || EV.body.CUT[base]; S.put("w:" + k, im); const b = EV.body.cut(k, im); S.put("b:" + k, b); if (EV.relief) { const m = EV.relief.map(b, 0); S.put("nb:" + k, m); } };
+  function ready(rig, back, face) {
+    if (back) return !!EV.stage.img("w:" + rig + "-run"); const S = EV.stage, I = S.img("w:" + rig), id = rig + (back ? "-b" : "") + (face || ""); if (!I || !EV.RIG[rig]) return false; if (now === id) return true; now = id;
+    const z = face && S.img("w:" + face) ? face : S.img("w:" + rig + "-z") ? rig + "-z" : null, set = (k, name, base, im) => { EV.RIG[k] = EV.RIG[name] || EV.RIG[base]; EV.body.CUT[k] = EV.body.CUT[name] || EV.body.CUT[base]; S.put("w:" + k, im); const b = EV.body.cut(k, im); S.put("b:" + k, b); if (EV.relief) { const m = EV.relief.map(b, 0); S.put("nb:" + k, m); } };
     const front = z ? S.img("w:" + z) : dead(I, EV.RIG[rig]), b = back && S.img("w:" + rig + "-b-z"), zz = S.img("w:" + rig + "-zz");
     if (b) set("turn1", rig + "-b-z", rig + "-b", b); else set("turn1", rig + "-z", rig, front); set("turn2", zz ? rig + "-zz" : rig + "-z", rig, zz || front); return true;
   }
@@ -104,7 +104,7 @@ EV.turn = (function () {
     if (f.kind === "back") { const W = EV.EASY.wear; if (f.turned == null) { if (g.dark || f.y > W.seen || f.y <= .1 || g.shut) return false; start(f); } turnTo(f, dt); if (!flee(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false; }
     if (dt) { const v = ((f.yy == null ? f.y : f.yy) - f.y) / dt; f.vv = f.vv == null ? v : f.vv + (v - f.vv) * Math.min(1, dt * 5); } f.yy = f.y;
     if (f.turned == null) {
-      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.y > Math.min(7, Math.max(.9, f.vv * (f.lead || WALKS[f.rig] || T.lead)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
+      if (g.shut || f.y <= .1 || (f.kind === "echo" ? f.tail.done !== "in" || f.tail.y > -.75 : f.kind === "ret" && f.tail ? false : g.dark || (f.to && f.path ? f.path.total - (f.pt || 0) > f.lead : f.y > Math.min(7, Math.max(.9, f.vv * (f.lead || WALKS[f.rig] || T.lead)))))) return false;          /* echo 는 앞사람 몸이 비켜 얼굴이 보일 때부터 */
       f.turned = 0; f.at = 0; f.base = f.slow ? f.rig : f.who; if (f.slow) EV.turn.sound && EV.turn.sound("stride", f, WIPE[f.rig] ? "breath" : "bone");
     }
     if (f.slow) { const was = f.turned; f.turned += dt; paint(f.turned); cues(f, was); } else step(f, dt); return false;
