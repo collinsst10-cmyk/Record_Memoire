@@ -45,13 +45,13 @@ EV.FLOORS = [
   { f: 4, acts: ["four"], speed: 1.9, hall: "ruin", tint: [1, .3, .2] },
 ];
 /* 보통(첫 난이도, 옛 어려움) — 기획: 프로젝트 폴더 elevator/plan/보통_첫판.md · 층_구성.md. 값은 모두 여기서 바꿈
-   time 복도 끝(start m)에서 문턱까지(초) · near 그중 문 앞 4.5m 를 걷는 시간(보고 고르는 시간) · miss 괴물을 몇 번째 태우면 끝(지금 판의 값. 모드를 고르면 life 에서 정해짐: normal 일반 = 생명력 셋, hard 하드코어 = 한 번에 끝. 난이도와는 따로) · 층: H:시민 · M:괴물 · E:아무도 없음(empty 초 뒤 저절로 닫힘)
+   time 복도 끝(start m)에서 문턱까지(초) · near 그중 문 앞 4.5m 를 걷는 시간(보고 고르는 시간) · miss 괴물을 몇 번째 태우면 끝(지금 판의 값. 모드를 고르면 life 에서 정해짐: normal 일반 = 생명력 셋, hard 하드코어 = 한 번에 끝. 난이도의 값은 맨 아래 levels) · 층: H:시민 · M:괴물 · E:아무도 없음(empty 초 뒤 저절로 닫힘)
    late 문이 열리고 나타나기까지(초, 이 사이에서 아무 때나) · close 문이 닫히는 시간(초) — 문틈으로 끝까지 보이게 느리게
    뒤에 :far · :near 가 붙으면 옆문에서 나옴(그 복도에 옆문이 없으면 복도 끝에서). P:그림 은 문틈으로 보다 쾅(판단 없음), D: 는 문만 열림(판단 없음) — 다음 사람 앞에 둠
    뒤에 :sil 이 붙으면 캄캄한 복도에 윤곽만 stand 초 서 있다가 걸어옴, :run 은 jog.v m/초로 뛰어와 멈추지 않고 문턱을 넘음(콜린스 「끝까지 뛰어 들어와야지」). 닫을 시간 2.1초가 남게 jog.seen m 사이에서 일찍 모습이 드러남(시민 · 괴물 똑같이)
    :turn 은 등을 보이고 back 초 서 있다가 시민은 돌아서서, 괴물(back)은 그대로 다가옴 */
 EV.EASY = {
-  time: 4.4, near: 2.4, start: 8.4, late: [.2, 1.6], empty: 5, bare: [4.2, 6.4], ring: 14.6, close: .95, stand: [1, 2.5], back: 1.5, run: 2, stop: 1.8, jog: { v: 3, seen: [9.8, 8.4] }, miss: 3, life: { normal: 3, hard: 1 }, from: 25, quiet: 3,                                     // quiet: 마지막 멈추는 층(나무 복도, 음악 없이 감)
+  time: 4.4, near: 2.4, start: 8.4, late: [.2, 1.6], empty: 5, bare: [4.2, 6.4], ring: 14.6, close: .95, stand: [1, 2.5], back: 1.5, run: 2, stop: 1.8, jog: { v: 3, seen: [9.8, 8.4] }, miss: 3, life: { normal: 3, hard: 1 }, from: 30, quick: 1, quiet: 3,                                     // quiet: 마지막 멈추는 층(나무 복도, 음악 없이 감)
   /* 긴박감(기획팀 3, 콜린스 「긴박감, 공포심이 안 느껴진다」 2026-12-31). 콜린스 「더 무섭고 급하게」(2026-12-31)로 한 번 더 조임
      near 문 앞 4.5m 를 걷는 시간이 첫 층 → 마지막 층(시민 · 괴물 똑같이) · burst 옆문에서 튀어나온 낮은 주민이 문턱까지 오는 초(2.1초보다 길게)
      rush CLOSE 를 누르면 괴물이 달려드는 빠르기(m/초) · grab 누른 순간 이보다 가까우면(m) 손이 문을 잡음 · grabs 한 판에 문을 잡는 횟수 · catchAt 잡히는 틈(0~1)
@@ -86,10 +86,10 @@ EV.EASY = {
   sneak: true, sneakHalls: [1, 4, 5, 6, 10, 11, 19],
   /* 덮치는 장면(js/pounce.js · act.js)은 화면팀 10이 새로 짜는 중(콜린스가 시안을 거절). 정해지면 true */
   pounce: false,
-  floors: [[25, "H:park", "M:mask"], [24, "S:nun:gone", "H:doyun"], [22, "M:dart"], [21, "M:back:turn"], [20, "N:jogger"], [17, "X:hair", "E:"], [16, "M:tentacle"], [15, "H:hood", "H:granny:turn"], [13, "M:hand"], [12, "H:walker"], [10, "H:cello", "M:echo:tail"], [9, "E:red"], [8, "H:nurse", "H:guard:with", "H:grandpa:late"], [7, "M:blink"], [6, "H:mover:lurk"], [3, "M:dup:run"]],
+  floors: [[30, "H:park", "M:mask"], [29, "S:nun:gone", "H:doyun"], [27, "M:dart"], [26, "M:back:turn"], [25, "N:jogger"], [22, "X:hair", "E:"], [19, "M:tentacle"], [18, "H:hood", "H:granny:turn"], [15, "M:hand"], [14, "H:walker"], [11, "H:cello", "M:echo:tail"], [10, "E:red"], [9, "H:nurse", "H:guard:with", "H:grandpa:late"], [8, "M:blink"], [6, "H:mover:lurk"], [3, "M:dup:run"]],
   halls: [11, 1, 13, 8, 4, 2, 3, 33, 12, 35, 5, 10, 32, 9, 7, 19], odd: [33, 31, 34, 36, 35], pool: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 3], last: 19, avoid: { drag: [4, 5, 6, 10, 12], crawl: [4, 5, 6, 10, 12], hand: [3], ceil: [6], big: [6] }, apart: [[3, 5], [4, 13], [10, 14], [7, 11], [6, 13], [3, 12], [3, 19], [12, 19]],      // 복도 번호(corridors/복도목록.md). odd 뜻밖의 장소(두 번째 판부터 한 판에 둘, 판마다 다음 둘. 눈 오는 31 · 36 은 한 판에 같이 오지 않게 이 순서를 지킬 것) · avoid 그 괴물을 두지 않는 복도 · apart 이웃해 두지 않는 짝
   /* 첫 판의 연출 자리(층 순서, 0부터): soon 바로 나타남 · slam 문을 침 · lurk 유리 앞에 서 있음 · lit 복도가 밝음 · pinch 손가락 · cut 등 꺼짐. ride 는 그 층으로 내려가는 동안의 창문 */
-  cues: { 0: { pane: "lurk", soon: true }, 1: { snuff: "none" }, 9: { slit: "gaunt" }, 13: { pane: "slam" }, 15: { pinch: true, lit: true } }, ride: { on: false, 2: "press" }, passby: { 19: "far", 18: "mid", 14: "float", 11: "hair", 5: "glass", 2: "crawl" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도. 두 번째 판부터는 서는 층의 번호도 판마다 섞음(game.js 의 stops)
+  cues: { 0: { pane: "lurk", soon: true }, 1: { snuff: "none" }, 9: { slit: "gaunt" }, 13: { pane: "slam" }, 15: { pinch: true, lit: true } }, ride: { on: false, 2: "press" }, passby: { 24: "far", 23: "mid", 17: "float", 13: "hair", 5: "glass", 2: "crawl" },          // passby 서지 않고 지나가는 층(js/passby.js). 안 적은 층은 빈 복도. 두 번째 판부터는 서는 층의 번호도 판마다 섞음(game.js 의 stops)
   /* 결과 화면에서 한 명씩 보여 줄 두고 온 사람(기획: plan/두고온사람.md, 문구는 콜린스 확인 전): 이름 · 남은 물건 · 한 줄 · 닫은 직후 유리 너머의 말 · 물건 그림(fx.js 의 ITEM) */
   /* 처음 두고 왔을 때 내려가는 동안 한 번만 나오는 인터폰 글 */
   call: (floor, who) => `${floor}층 ${who}${(who.charCodeAt(who.length - 1) - 44032) % 28 ? "이" : "가"} 아직 내려오지 않았습니다.`,
@@ -98,7 +98,17 @@ EV.EASY = {
     parcel: ["윤태섭", "배송 장부", "마지막 칸의 받는 사람은 비어 있다.", "이 층이 마지막 배송인데요.", "key"] },
   /* 근무 수칙(기획: plan/근무수칙.md · 보통_첫판.md). 문구는 여기서만 고침. 멈춤과 결과의 「근무 수칙」에서만 보임(게임 중에는 띄우지 않음) */
   rules: ["주민은 태우고, 아니면 문을 닫는다.", "얼굴을 본다. 얼굴이 없으면 주민이 아니다.", "고개가 꺾인 채 웃으면 태우지 않는다.", "수상해 보여도 얼굴과 걸음을 끝까지 본다.", "몸을 본다. 손이 무릎 아래로 내려오면 태우지 않는다.", "위를 본다. 거꾸로 매달린 것은 주민이 아니다.", "목줄 끝에 무엇이 있는지 본다.", "눈만 있거나 입만 웃고 있으면 태우지 않는다.", "걸음을 본다. 등을 보이며 다가오거나 다리를 움직이지 않으면 태우지 않는다.", "한 번 탄 주민은 다시 타지 않는다.", "주민 뒤에 무언가 붙어 있으면 주민만 태우고 바로 닫는다.", "두 발로 걷지 않으면 주민이 아니다. 바로 닫는다.", "여럿이 한꺼번에 뛰어오면 볼 것도 없다. 바로 닫는다.", "마스크가 깨끗한지 본다. 얼룩이 있으면 태우지 않는다.", "등이 깜박인 사이 나타나도 다가오지 않으면 그대로 둔다. 걸어오면 닫는다.", "손이 보이지 않는 수녀는 태우지 않는다.", "구석에 서 있기만 하면 그대로 둔다. 갑자기 전속력으로 뛰어오면 바로 닫는다.", "문틀을 붙잡은 것이 있으면 하나도 남김없이 떼어 낸 뒤에 닫는다.", "든 것을 본다. 가방이 아니거나 안에서 움직이면 태우지 않는다."],
-  get warn() { return this.miss > 1 ? "덮쳐 오면 힘껏 두드려 밀어낸다. 세 번째는 버틸 수 없다." : "주민이 아닌 것을 태우면 근무는 끝난다."; },
+  get warn() { return this.miss > 1 ? `덮쳐 오면 힘껏 두드려 밀어낸다. ${this.miss > 2 ? "세" : "두"} 번째는 버틸 수 없다.` : "주민이 아닌 것을 태우면 근무는 끝난다."; },
+  /* 난이도(기획팀 10, 콜린스 2026-12-31 「난이도 올라갈수록 판단이 어렵게. 반응을 더 빨리해야되게, 더 다양한 귀신이 나오게. 더 복잡한 상황이 나오게」 · 층은 30 · 40 · 50). 난이도마다 다른 값은 모두 여기. 고르기와 바꿔 끼우기는 js/level.js. 숫자는 시작값(콜린스가 해 보고 바꿈)
+     from 출발 층 · stops 서는 횟수 · way 한 번에 여러 층 내려가는 길들(하나를 뽑고 나머지는 한 층씩, 마지막에 서는 층은 2층) · life 생명력
+     people 주민(그림이 있는 만큼만) · foes 귀신 수. 사람이 늘 6 대 4 넘게(콜린스 「적으니깐 다 귀신이라는 확신이 들어서」) · trio 주민 셋이 함께 타는 층의 최대 · opens 그중 대놓고 귀신 1 · 2 · 3…의 무게 · rare 드문 귀신이 뽑히는 배율 · duo [주민 뒤에 귀신이 오는 층 수, 확률] · mix 주민 둘 + 귀신이 섞여 오는 층 · tail 그 귀신이 바로 뒤에 붙어 올 확률
+     quick 알아본 뒤 닫을 시간의 배율 [첫 층, 마지막 층](1 = 2.1초, .9 = 1.9초, .76 = 1.6초) · show 얼굴이 드러나는 구간(m, 없으면 stage.js 의 것) · turn 변하는 때를 앞당기는 초(js/vary.js late. 작을수록 늦게 티가 남) · grabs 한 판에 문을 잡는 횟수
+     back 두고 온 사람이 돌아오는 층 차이와 횟수 · inside 승강기 안 이벤트 수 · after 막은 뒤 창을 치는 층 · 서서 보는 층
+     slow 드러난 지 know 초가 지나고 at m 안까지 왔을 때 닫으면 생명력 하나(문은 닫힘). 마지막 하나 · 하드코어에서는 깎지 않고 손이 문을 잡음 · ride 내려가는 동안의 이벤트(화면팀 21, js/ride.js) */
+  levels: {
+    normal: { from: 30, stops: 16, way: [[3, 3, 3, 3, 2, 2, 2, 2], [3, 3, 3, 3, 3, 2, 2]], life: { normal: 3, hard: 1 }, people: 14, foes: 8, opens: [.3, .45, .25], rare: 1, trio: 2, duo: [2, .45], mix: 0, tail: 0, quick: [1, 1], show: null, turn: [[3, 0, .1], [4, .35, .8], [3, 1, 1.7]], grabs: 2, back: { far: [2, 5], times: 1 }, inside: 1, after: [2, 1], slow: null, ride: false },
+    night: { from: 40, stops: 18, way: [[5, 5, 5, 4, 3, 2, 2, 2], [5, 5, 4, 4, 3, 3, 2, 2], [5, 4, 4, 3, 3, 3, 3, 2, 2]], life: { normal: 2, hard: 1 }, people: 18, foes: 11, opens: [0, 0, .4, .4, .2], rare: 3, trio: 3, duo: [3, .7], mix: 2, tail: .6, quick: [.9, .76], show: [5.2, 3.5], turn: [[5, 0, .06], [4, .06, .16], [1, .3, .6]], grabs: 4, back: { far: [1, 3], times: 2 }, inside: 2, after: [4, 2], slow: { know: .9, at: .6 }, ride: true },
+  },
   /* 몰아내기(js/fight.js): miss 가 생명력 칸. n 첫 번째 · 두 번째에 두드릴 횟수, sec 그 시간(초). first 처음 당하는 판에 더 주는 초 · soft 「덜 놀라게」의 횟수 비율 · slam 몰아낸 뒤 문이 닫히는 초 */
   fight: { n: [10, 15], sec: 3.4, first: 1.8, easy: 6, soft: .7, slam: .2 },
   /* 문 앞 변신(js/turn.js, 규칙은 plan/보통_첫판.md 끝). 이 괴물만 변함. 멈추지 않고 오면서 변함(시작하는 때는 turn.js 의 T.lead) · dash 등을 보인 주민이 문턱으로 오는 빠르기(m/초)
