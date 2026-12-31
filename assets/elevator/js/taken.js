@@ -17,7 +17,7 @@ EV.taken = (function () {
 
   async function looks() {
     await Promise.all(Object.keys(IMG).map(async (k) => { A[k] = await G().load(IMG[k]); })); A.back = {};
-    await Promise.all(Object.keys(EV.EASY.people).filter((n) => !SAFE.includes(n)).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { A.back[n] = i; ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=1`; })));
+    await Promise.all(Object.keys(EV.EASY.people).filter((n) => !SAFE.includes(n)).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { A.back[n] = i; ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=2`; })));
     /* 위에서 움켜쥔 손(목줄 아래만) · 뒤에서 감아 나온 손가락 넷(마디까지 또렷하게, 뿌리 쪽은 뒤로 돌아가며 어두움). 문을 잡는 손과 같은 핏기 없는 잿빛 */
     const a = A.grab, y0 = a.h * .385, c = G().mk(a.w, a.h - y0), g = g2(c); g.drawImage(a.img, 0, -y0); dead(c, 1.02); g.globalCompositeOperation = "source-atop"; const q = g.createLinearGradient(0, 0, 0, c.height); q.addColorStop(0, "rgba(3,4,4,1)"); q.addColorStop(.2, "rgba(3,4,4,.6)"); q.addColorStop(.42, "rgba(3,4,4,0)"); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); A.hand = c;
     /* 뒤에서 돌아 나온 팔: 어두운 소매에서 손목 · 손등 · 손가락까지 한 그림. 소매는 어깨 뒤로 가며 어둠에 묻힘 */

@@ -9,7 +9,7 @@
 window.EV = window.EV || {};
 EV.bang = (function () {
   const LOOK = {
-    noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "pounce/granny-z", c: [103, 60], w: 88 },
+    noface: { n: "pounce/park-x-z", c: [186, 100], w: 146 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "pounce/granny-z", c: [103, 60], w: 88 },
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
@@ -21,7 +21,7 @@ EV.bang = (function () {
   const FIST = false, PLANT = .4, BACK = .84;
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
-  const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=1`; }));
+  const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=2`; }));
   const look = (f) => f.bangAs || LOOK[f.kind] || { n: "who/" + (f.base || f.who), c: [((EV.RIG[f.rig || f.who] || {}).c || .5), 58], w: 74, eyes: true };
   /** 층에 들어갈 때 미리 받아 둠 */
   const ready = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = im[look(f).n] || EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것

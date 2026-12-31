@@ -23,7 +23,7 @@ EV.shroud = (function () {
     lay: [{ n: "hair3", w: 5, x: .5, k: .45, go: [[.02, 0], [.36, 1]] }, { n: "hair2", w: 3.4, x: .2, k: .6, go: [[0, 0], [.22, 1]] }, { n: "hair3", sp: 1, w: 3.6, x: -.25, k: .8, go: [[.07, 0], [.31, 1]] }, { n: "hair1", sp: 1, w: 3.2, x: .06, k: 1, go: [[.15, 0], [.4, 1]] }],
     eye: { w: .34, x: 0, z: 1.6, k: 1.2 } };
   const along = (p, t) => { if (t <= p[0][0]) return 0; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * ss((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1; };
-  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=3`; });
+  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=4`; });
   /** 갈라지는 겹을 가닥 결을 따라 삐뚤빼뚤하게 둘로 가름. 붙어 있을 때는 이은 자리가 보이지 않음 */
   function halves(L, I, m) {
     const w = 640, h = 960; let s = 7 + Math.round(m * 999); const R0 = () => (s = s * 16807 % 2147483647) / 2147483647, P = []; for (let y = -20, d = 1; y < h + 240; d = -d) { P.push([m * w + d * (3 + R0() * 9), y]); y += 80 + R0() * 150; } L.m = m;
