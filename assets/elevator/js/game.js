@@ -587,13 +587,17 @@
     }
     return null;
   }
+  /** 뜻밖의 장소 하나를 섞은 복도에 끼움: 다섯 번째 멈춤 ~ 끝에서 세 번째, 옆문이 필요 없는 층, 쪽지로 새 수칙이 나온 바로 다음 층은 피함(plan/층_구성.md). 맞는 층이 없으면 그 판은 건너뜀 */
+  function oddHall(list, halls, notes) {
+    const O = EV.EASY.odd, h = O[(+localStorage.getItem("ev.runs") || 0) % O.length], at = list.map((f, i) => i).filter((i) => i >= 4 && i <= list.length - 3 && !/X:|P:|D:|:far|:near|:popside/.test(list[i].join(" ")) && !notes[i - 1]); if (at.length) halls[pick(at)] = h; return halls;
+  }
   /** 이 판에서 층마다 새로 알려 줄 수칙. 첫 판은 정해진 때, 그다음부터는 아직 못 본 수칙을 그 괴물이 나오기 두 층쯤 앞에서 */
   function plan(list, first) {
     if (first) return Object.assign({}, EV.EASY.notes); const had = read(), out = {}; list.forEach((f, i) => f.forEach((x) => { const [k, a, how] = x.split(":"), ns = k === "Z" ? [EV.EASY.tell.horde[1]] : k === "M" ? [EV.EASY.tell[a][1], how === "tail" && 11] : [how === "turn" && 4]; ns.forEach((n) => { if (n && !had.includes(n)) { had.push(n); const at = Math.max(0, i - 2); (out[at] = out[at] || []).push(n); } }); })); return out;
   }
   async function easy() {
     const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; let list = E.floors.map((f) => f.slice(1)), prev = g.i ? E.floors[g.i - 1][0] : E.from, halls = E.halls.slice(); if (!first) { list = mixed(); do halls = deal(list); while (!halls && (list = mixed())); }
-    halls.slice(0, 3).forEach((n) => S.fetchHall(hallOf(n))); const notes = plan(list, first); let due = [];
+    const notes = plan(list, first); if (!first) oddHall(list, halls, notes); halls.slice(0, 3).forEach((n) => S.fetchHall(hallOf(n))); let due = [];
     if (!g.i && notes[0]) { await sheet(rulesHtml(`<button class="bt" data-ok>확인했어요</button>`, first ? notes[0] : [1, ...notes[0]], true)); if (g !== me) return; learnt([1, ...notes[0]]); }
     localStorage.setItem("ev.runs", (+localStorage.getItem("ev.runs") || 0) + 1); const odd = +localStorage.getItem("ev.runs") % 2; pace(0);
     const E0 = (i) => (list[i] || []).some((x) => /^[EZ]:/.test(x)), ok = (i) => i > 1 && !E0(i) && !E0(i - 1), run = (i) => (list[i] || []).some((x) => x.endsWith(":run")); let win = {}, hop = 0, was = false, hard = false;
@@ -804,5 +808,5 @@
   S.init($("#cv"), [...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"], (p) => EV.front.progress(p * .95))
     .then(() => EV.fx.looks()).then(() => EV.jump.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => EV.front.progress(1)).then(() => { $("#load").remove(); home(); gate(); requestAnimationFrame(frame); new Image().src = "img/scream.webp?v=1"; })
     .catch((e) => { console.error(e); $("#load").className = "is-bad"; $("#load").innerHTML = "<p>그림을 불러오지 못했어요.</p><button class='bt' onclick='location.reload()'>다시 불러오기</button>"; });
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(); return [l, deal(l)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, mixed: () => { const l = mixed(), h = deal(l); return [l, h && oddHall(l, h, plan(l))]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
