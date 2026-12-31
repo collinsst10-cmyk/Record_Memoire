@@ -17,7 +17,8 @@ EV.pry = (function () {
     const h = st.hang; if (!I || h.near) return; b.pic(black(b), -b.hw, 0, b.hw * 2, b.top, 1, h.face ? .5 : .3); if (!h.face) return;
     for (const [n, x] of [["wl", -T().side], ["wr", T().side]]) { const R = CELL[n]; if (!b.has("pr-" + n)) b.tex("pr-" + n, cut(I, R)); b.pic("pr-" + n, Math.round(x - R[2] / 2), Z(b, T().look) - R[3], R[2], R[3], 1); }
     if (h.won) return; const R = CELL.body, C = CELL, push = h.soft ? 0 : Math.round(3 * (1 - (h.q || 0)) + 1.2 * Math.sin(t * 23) * (h.jerk > .1 ? 1 : .4)), come = h.soft ? 0 : Math.round(14 * (1 - ss((t - h.face) / .09)));
-    if (!b.has("pr-body")) b.tex("pr-body", cut(I, R)); b.pic("pr-body", R[4] - C.mid + come, Z(b, R[5]) - R[3] - push, R[2], R[3], 1);
+    if (!b.has("pr-body")) b.tex("pr-body", cut(I, R)); { const z = Z(b, R[5]) - R[3] - push + 1; if (z > 0) b.pic(black(b), R[4] - C.mid, 0, R[2], z, 1, .96); }          // 허리 아래는 어둠
+    b.pic("pr-body", R[4] - C.mid + come, Z(b, R[5]) - R[3] - push, R[2], R[3], 1);
   }
   /** 문짝 모서리를 돌아 나온 손가락. 문짝에 붙어 함께 움직임. 막으면 문틈으로 빠져나감 */
   function hands(t, b) {
