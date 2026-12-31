@@ -177,7 +177,7 @@ EV.stage = (function () {
   need.push(["w:blink", "img/who/blink.webp"]);          // 등이 깜박이면 와 있는 사람(기획팀 3, 330-4). 그림체가 정해지면 파일만 바꿈
   need.push(...["gasp", "drag-drop", "drag", "drag-edge"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 소리 없이 비명 지르는 남자 · 끊기며 기는 주민(연구팀 19). 굽는 법은 공유 폴더 people/gasp/src/style.py
   need.push(["w:dart", "img/who/dart.webp"]);          // 구석에 서 있다 뛰어오는 남자(361b-1, 처음부터 새 그림체)
-  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:mover-m1", "img/who/mover-m1.webp"], ["w:jogger-z", "img/who/jogger-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:mover-m1", "img/who/mover-m1.webp"], ["w:mover-m2", "img/who/mover-m2.webp"], ["w:jogger-z", "img/who/jogger-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   need.push(["w:parcel", "img/who/parcel.webp"], ["w:parcel-s", "img/who/parcel-s.webp"], ...["arm", "arm-s", "case-s"].map((n) => ["w:" + n, `img/who/${n}.webp`]));
   need.push(["br:drop", "img/breach/drop.webp"], ["br:rise", "img/breach/rise.webp"]);          // 천장 · 바닥을 뚫고 나온 사람(js/breach.js)
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
