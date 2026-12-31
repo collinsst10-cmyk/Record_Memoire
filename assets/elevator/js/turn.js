@@ -28,9 +28,9 @@ EV.turn = (function () {
      초: skin 나머지가 번지는 때 · head 끝 얼굴로 바뀌는 때 · clean 이 안에 누르면 손이 문을 잡지 않음 */
   const M = { clean: 1.2, skin: [.3, .9], head: .95 };
   /** 먼저 변하는 자리 [그림 위에서, 가운데에서 옆으로, 반지름(키에 대한 비율), 시작, 끝]. 눈이 하나씩, 둘째 눈은 작은 소리가 나는 1.45초에. 새 그림이 오면 자리를 다시 잼 */
-  const SPOT = { "nun-p": [[.089, -.025, .024, .06, .2], [.089, .025, .024, .06, .2]], mover: [[.089, -.0215, .019, .1, .22], [.089, .0215, .019, .5, .62]] };
+  const SPOT = { "nun-p": [[.089, -.025, .024, .06, .2], [.089, .025, .024, .06, .2]], mover: [[.089, -.0215, .019, .1, .22], [.089, .0215, .019, .5, .62]], feign: [[.089, -.0215, .019, .04, .12], [.089, .0215, .019, .2, .28]] };
   /** 걸음을 멈추지 않고 걸어오는 채로 변하는 사람: 나머지가 번지는 때, 끝 얼굴로 바뀌는 때. 앞사람이 다 탄 순간부터 잼(연구팀 17: 머리 하나만 1초 안에, 그 뒤 문까지 2초 넘게) */
-  const STRIDE = { "nun-p": { skin: [.12, .3], head: .34 }, mover: { skin: [.3, .8], head: 1.15 } };
+  const STRIDE = { "nun-p": { skin: [.12, .3], head: .34 }, mover: { skin: [.3, .8], head: 1.15 }, feign: { skin: [.15, .4], head: .5 } };
   /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
   const WIPE = { mask: [[0, .45, -1, .06, .5], [.5, 1, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */
@@ -122,5 +122,5 @@ EV.turn = (function () {
       if (f.idle > .12 && f.y < 1) f.who = R + ["-b", "-1", ""][h]; else { f.who = R + (h ? "-r" + h + (odd ? "b" : "a") : "-run"); if (!h) f.turn = odd ? -1 : 1; } return; }
     if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (f.to) { EV.tale.swap(f); f.rv = 1; } else if (HASTE[f.rig]) { f.who = f.rig + "-z"; f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
   }
-  return { ready, soak, run, rush, T, M };
+  return { ready, soak, run, rush, T, M, show: (t) => melt && paint(t) };          // show: 스르르 변하는 그림을 t 초의 모습으로(js/horde.js 의 맨 앞사람)
 })();

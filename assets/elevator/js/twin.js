@@ -45,7 +45,7 @@ EV.twin = (function () {
    * 그 층의 주민이 WHO 가 아니면 다른 층의 WHO 주민과 자리를 바꿈
    */
   function dress(list, n = Math.random() < .45 ? 2 : 1) {
-    const L = (i) => (list[i] || []).join(), foe = (i) => /(^|,)M:/.test(L(i)), hows = Math.random() < .5 ? ["tail", "ahead"] : ["ahead", "tail"], at = [], like = { park: /M:(noface|white|arm)/, mover: /M:echo/, jogger: /^$/, hood: /^$/ };
+    const L = (i) => (list[i] || []).join(), foe = (i) => /(^|,)M:/.test(L(i)), hows = Math.random() < .5 ? ["tail", "ahead"] : ["ahead", "tail"], at = [], like = { park: /M:(noface|white|arm)/, mover: /M:(echo|feign)|Z:/, jogger: /^$/, hood: /^$/ };
     const spot = (i) => { const f = list[i], m = /^H:(\w+)(:(sil|near|far))?$/.exec(f[0]); if (f.hell || i < 3 || i >= list.length - 1 || !m || at.some((j) => Math.abs(i - j) < 4)) return null; if (f.length === 2) { const G = EV.deal.GHOST[(/^M:(\w+)/.exec(f[1]) || [])[1]]; return G && G.kind === "as" ? m[1] : null; } return f.length === 1 && !(foe(i - 1) && (foe(i - 2) || foe(i + 1))) && !(foe(i + 1) && foe(i + 2)) ? m[1] : null; };
     const near = (h, i) => [i - 1, i, i + 1].some((j) => like[h].test(L(j)) && L(j)), lend = (i) => list.flatMap((f, j) => f.map((x, k) => [j, k, x])).filter(([j, , x]) => { const m = /^H:(\w+)(:(sil|near|far|with|late))?$/.exec(x); return j !== i && !list[j].hell && m && WHO.includes(m[1]) && !L(j).includes("M:") && !near(m[1], i); });
     while (at.length < n) {
