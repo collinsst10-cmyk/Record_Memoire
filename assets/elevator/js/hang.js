@@ -4,8 +4,8 @@
  * img/hang/bend.webp: 몸이 뒤로 꺾인 주민(그림 137-1). 같은 크기 칸 여섯(먼 윤곽 · 중간 윤곽 · 문 앞 · 덮칠 때 석 장)
  * img/hang/lean.webp: 문틀 옆에서 들여다보는 주민(그림 128e-4, 캐릭터팀 6). 앞의 아홉 칸은 오른쪽, 뒤의 아홉 칸은 왼쪽(몸 · 고개가 더 기우는 석 장 · 다 기운 몸 · 덮칠 때 석 장 · 손). 왼쪽 판은 따로 그린 것이라 뒤집지 말 것
  * img/hang/peek.webp: 같은 연출의 다른 사람(젖은 머리 주민, 그림 253-3). 칸 순서 같음. h.who "peek"
- * img/hang/nun.webp: 앞을 보고 선 수녀(그림 250-3, 캐릭터팀 6). 칸 스물셋: 먼 곳 · 중간 · 중간(드러남) · 가까이 · 문 앞 · 걸음 여덟(그늘) · 걸음 여덟(드러남) · 코앞 두 장.
- *   서 있는 판은 pose, 걸어오는 판은 walk(걷기 시작한 때)와 lit(얼굴이 드러나기 시작한 때). 굽는 법은 공유 폴더 people/nun3/넘기기.md
+ * img/hang/nun.webp: 앞을 보고 선 수녀(그림 250-3, 캐릭터팀 6). 칸 서른하나: 먼 얼굴 · 서 있는 셋 · 빈칸 · 걸음 여덟(그늘) · 걸음 여덟(눈이 빔) · 코앞 두 장 · 걸음 여덟(평범한 얼굴).
+ *   서 있는 판은 pose, 걸어오는 판은 walk(걷기 시작한 때). 박자와 자리는 공유 폴더 people/nun4/넘기기.md
  * st.hang = { kind "bend" 이면 꺾인 주민(pose 0~2 지금 선 자리, 얼굴이 보인 때는 face), l · r 두 손이 문틀을 잡은 때, face 얼굴이 나타난 때, near 1~3 덮치는 석 장, soft }. 박자와 소리는 game.js 의 hanging, 값은 data.js 의 tense.hang
  */
 window.EV = window.EV || {};
@@ -47,18 +47,22 @@ EV.hang = (function () {
     const c = cut(2, R, null, B); if (!a) return c; const g = c.getContext("2d"), oval = (g) => { g.beginPath(); g.ellipse(HD[0] - R[0], HD[1] - R[1], HD[2], HD[3], 0, 0, 7); }, e = document.createElement("canvas"), q = e.getContext("2d"); e.width = c.width; e.height = c.height; oval(q); q.clip(); q.drawImage(c, 0, 0);
     g.fillStyle = "#070807"; oval(g); g.fill(); g.imageSmoothingEnabled = false; const x = HD[4] - R[0], y = HD[5] - R[1]; g.translate(x, y); g.rotate(a); g.translate(-x, -y); g.drawImage(e, 0, 0); return c;
   }
-  /** 앞을 보고 선 수녀. 걸어오는 판: 거리 d(문 앞 1)만큼 줄이고 발 높이는 230 + 282 / d. 드러나는 것은 턱에서 눈으로 잘라 올림(페이드 없음). 여덟 장을 한 장 step / 4 초씩 */
-  const nunD = (h, t) => { const T = EV.EASY.tense.nun; return Math.max(T.end - .02, T.from - T.v * Math.max(0, t - h.walk)); };
+  /** 앞을 보고 선 수녀. 걸어오는 판(h.walk 걷기 시작한 때, h.as 면 주민인 척): 거리 d(문 앞 1)만큼 줄이고 발 높이는 230 + 282 / d. 자리 at 까지는 v, 그 뒤는 v2(m 가 아니라 문 앞 1에 대한 비율, 초).
+   *  대놓고 오는 것은 at 에서 턱부터 눈으로 잘라 올려 드러남(페이드 없음), 주민인 척은 at 에서 불이 꺼진 사이 눈이 빔. 걸음은 여덟 장이 두 걸음 */
+  const nunT = (h) => { const N0 = EV.EASY.tense.nun, G = h.as ? N0.as : N0.go; return Object.assign({ t1: (G.from - G.at) / G.v, all: (G.from - G.at) / G.v + (G.at - N0.end) / G.v2 }, G); };
+  function nunAt(h, t) { const G = nunT(h), e = Math.max(0, t - h.walk), u = Math.max(0, e - G.t1); return { d: Math.max(EV.EASY.tense.nun.end - .02, G.from - G.v * Math.min(e, G.t1) - G.v2 * u), f: Math.min(e, G.t1) / G.step + u / G.step2, u, on: e >= G.t1, G }; }
   function nun(t, b, h) {
-    if (!U || h.near || (h.walk == null && h.pose == null)) return; const T = EV.EASY.tense.nun;
-    if (h.walk == null) { dark(b, [.05, .08, .08, .14, .28][h.pose]); const n = "hg-n" + h.pose; if (!b.has(n)) b.tex(n, cut(h.pose, [16, HEAD, IN, 520], null, U)); b.pic(n, Math.round(16 - MID), 0, IN, 520, 1); return; }
-    const e = Math.max(0, t - h.walk), f = Math.floor(e / (T.step / 4)), d = nunD(h, t), s = 1 / d, q = h.lit == null ? 0 : ss((t - h.lit) / T.rise), key = f + "/" + Math.round(s * 200) + "/" + Math.round(q * 30); dark(b, .05 + .22 * Math.min(1, 1.3 / d - .3));
+    if (!U || h.near || (h.walk == null && h.pose == null)) return;
+    if (h.walk == null) { dark(b, [.06, .1, .26][h.pose]); const n = "hg-n" + h.pose; if (!b.has(n)) b.tex(n, cut(1 + h.pose, [16, HEAD, IN, 520], null, U)); b.pic(n, Math.round(16 - MID), 0, IN, 520, 1); return; }
+    const p = nunAt(h, t), s = 1 / p.d, i = Math.floor(p.f * 4) % 8, q = !p.on ? 0 : h.as ? 1 : ss(p.u / p.G.rise), k = h.as ? Math.round((1 - ss((t - h.walk) / 1.1)) * 12) / 12 : 0, key = i + "/" + Math.round(s * 200) + "/" + Math.round(q * 30) + "/" + k; dark(b, (h.as ? 0 : .05) + .2 * Math.max(0, Math.min(1, 1.3 / p.d - .3)));
     if (nun.k !== key || !b.has("hg-nw")) {
-      nun.k = key; const c = document.createElement("canvas"); c.width = IN; c.height = 520; const g = c.getContext("2d"), i = f % 8, x = 103.5 * (1 - s) - 16, y = 230 + 282 * s - 512 * s - HEAD, put = (n, a) => { if (a < H) g.drawImage(U, n * W, a, W, H - a, x, y + a * s, W * s, (H - a) * s); }; g.imageSmoothingQuality = "high"; g.imageSmoothingEnabled = s < 1;
-      put(5 + i, 0); if (q > 0) { const a = Math.round(q >= 1 ? 0 : 168 - 80 * q); g.clearRect(0, y + a * s, IN, 520); put(13 + i, a); } b.tex("hg-nw", c);
+      nun.k = key; const c = document.createElement("canvas"); c.width = IN; c.height = 520; const g = c.getContext("2d"), x = 103.5 * (1 - s) - 16, y = 230 + 282 * s - 512 * s - HEAD, put = (n, a) => { if (a < H) g.drawImage(U, n * W, a, W, H - a, x, y + a * s, W * s, (H - a) * s); }; g.imageSmoothingQuality = "high"; g.imageSmoothingEnabled = s < 1;
+      if (q < 1) put((h.as ? 23 : 5) + i, 0); if (q > 0) { const a = Math.round(q >= 1 ? 0 : 168 - 80 * q); g.clearRect(0, y + a * s, IN, 520); put(13 + i, a); } if (k) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgb(4 5 5/${k})`; g.fillRect(0, 0, IN, 520); } b.tex("hg-nw", c);
     }
     b.pic("hg-nw", Math.round(16 - MID), 0, IN, 520, 1);
   }
+  /** 멀리 떠 있는 수녀의 얼굴(st.ghost, 덮치지 않음). 사람들보다 먼저 그려서 걸어오는 주민의 몸에 가림 */
+  function ghost(t, b) { const h = st.ghost; if (!U || !h.on) return; dark(b, .3); if (!b.has("hg-gh")) b.tex("hg-gh", cut(0, [16, HEAD, IN, 520], null, U)); b.pic("hg-gh", Math.round(16 - MID) - (h.side ? 15 : 0), 0, IN, 520, 1); }
   /** 문틀 위의 두 손. 들어올 때는 문 안쪽 16점 · 위 6점에서 미끄러져 옴. 문이 닫히면 문짝 끝에 걸린 채 끌려오다가, 마지막 틈으로 빠져나감 */
   function hands(t, b) {
     const h = st.hang, lean = h.kind === "lean" && h.who; if (!I || h.near || h.kind === "bend" || h.kind === "nun") return; for (const k of lean ? [h.side] : ["l", "r"]) {
@@ -75,5 +79,5 @@ EV.hang = (function () {
   }
   /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
   function still(cv, kind) { const ln = N[kind], nn = kind === "nun", J = nn ? U : ln ? ln : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (nn ? 21 : ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (nn ? -60 : ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
-  return { cell: (kind) => { const J = kind === "bend" ? B : I; return J && cut(kind === "bend" ? 4 : 5, [0, 0, W, H], null, J); }, looks, back, hands, over, still };
+  return { cell: (kind) => { const J = kind === "bend" ? B : I; return J && cut(kind === "bend" ? 4 : 5, [0, 0, W, H], null, J); }, looks, back, ghost, hands, over, still };
 })();

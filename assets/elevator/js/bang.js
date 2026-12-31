@@ -9,14 +9,14 @@
 window.EV = window.EV || {};
 EV.bang = (function () {
   const LOOK = {
-    noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "pounce/granny-z", c: [103, 60], w: 88 },
+    noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "who/miss", c: [150, 58], w: 52, big: .7 },
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
     mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [115, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */
-  const WATCH = ["back", "mask", "echo", "hand", "bend", "hang"];
+  const WATCH = ["back", "mask", "blink", "echo", "hand", "bend", "hang"];
   /** 콜린스 2026-12-31 「주먹이 아니고 손바닥이면 어색하지」: 손바닥으로는 치지 않음. 주먹 그림(420)이 오면 true 로 하고 arm() 에 그림을 이음.
       그 전에는 손 없이 이마로만 세 번 침(따로 붙인 손은 몸과 이어져 보이지 않음). PLANT 초 전에 얼굴을 창에 가까이 댐 */
   const FIST = false, PLANT = .4, BACK = .84;
