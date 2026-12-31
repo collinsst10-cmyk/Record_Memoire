@@ -13,8 +13,8 @@
     world: { name: "세계 여행", note: "인기 여행지가 바뀌고 마카오에서 홀짝을 걸어요", hot: true, sides: B.SIDES.map((s) => ({ name: s.name, tiles: s.tiles.slice() })) },
     // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「하나로마트 넣어줘」 「학원들도 … 넣자」 「태권도 학원」)
     //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 버스 정류장 · 헬스 404. 다른 칸의 규칙(어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장)은 yongwon.js. 올림픽 · 공항 · 리조트 · 마카오가 없음
-    //   free 출발 칸에 멈추면 공짜로 한 단계 · twin 편의점은 땅을 사면 첫 건물이 덤(1+1) · skip 덱에서 빼는 찬스카드
-    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, won: 50, twin: ["emart24", "seven-eleven", "cu", "gs25"], words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "문방구 뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
+    //   free 출발 칸에 멈추면 공짜로 한 단계 · skip 덱에서 빼는 찬스카드
+    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, won: 50, words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "문방구 뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
       { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "yw-gacha",
         "yw-play", L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "yw-gacha"] },
       { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-flea", "tax", "벼룩시장", "FLEA MARKET", "가게를 맞바꿔요", { type: "flea", short: "벼룩시장" }),

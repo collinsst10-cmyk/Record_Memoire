@@ -1,4 +1,4 @@
-// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 1+1 · 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
+// CREW MARBLE 맵(용원: 36칸 · 모서리 규칙 · 어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장) 시험 — node scripts/test-marble-maps.js
 const A = require("assert"), D = "../assets/marble/js/";
 const B = require(D + "board.js"), P = require(D + "places.js"), E = require(D + "economy.js"), MP = require(D + "maps.js"), G = require(D + "engine.js"), BOT = require(D + "bot.js");
 const city = (i) => P.get(B.TILES[i].id).type === "city";
@@ -21,8 +21,8 @@ ok("없는 칸의 카드는 덱에서 빠지고 카드 글의 칸 이름이 바�
   A.deepEqual(["국세청으로 이동해요.", "가덕도 신공항으로 이동해요.", "START로 이동해요."].map(MP.say), ["벼룩시장으로 이동해요.", "버스 정류장으로 이동해요.", "용원초등학교로 이동해요."]);
 });
 ok("용원초: 멈추면 공짜로 한 단계", () => { const g = own(game(), "cu", 0); g.players[0].laps = 3; let s = at(g, "yw-school"); A.equal(s.pend.k, "develop"); A.equal(s.pend.list[0].cost, 0); const c = s.players[0].cash; s = go(s, { k: "develop", t: B.at.cu }); A.deepEqual([s.own[B.at.cu].lv, s.players[0].cash], [1, c]); });
-ok("편의점 1+1: 땅값만 내고 첫 건물까지, 다른 가게는 땅만", () => {
-  let s = at(game(), "cu"); const i = B.at.cu, o = s.pend.lv[0]; A.deepEqual([o.lv, o.cost], [1, G.price(i)]); s = go(s, { k: "buy", lv: 1 }); A.deepEqual([s.own[i].lv, s.players[0].cash], [1, 5000 - G.price(i)]); A.equal(at(game(), "hanaro").pend.lv[0].lv, 0);
+ok("편의점도 다른 가게처럼 땅부터 사고 건물값을 따로 냄", () => {
+  let s = at(game(), "cu"); const i = B.at.cu, [a, b] = s.pend.lv; A.deepEqual([a.lv, a.cost], [0, G.price(i)]); A.ok(b.lv === 1 && b.cost > a.cost); s = go(s, { k: "buy", lv: 0 }); A.deepEqual([s.own[i].lv, s.players[0].cash], [0, 5000 - G.price(i)]);
 });
 ok("버스 정류장: 다음 차례에 어디든, 한 칸에 요금, 모자라면 못 감", () => {
   let s = at(game(), "yw-bus"); A.equal(s.players[0].fly, true); A.equal(s.turn, 1); s = copy(s); s.turn = 2; s.phase = "roll"; s.pend = null; s.players[2].pos = 0; s.players[0].cash = 100; s = go(s, { k: "roll" }, seq(.1, .3)); while (s.turn !== 0) s = go(s, G.fallback(s)); // 0번 차례까지

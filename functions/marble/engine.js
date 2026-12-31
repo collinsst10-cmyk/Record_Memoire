@@ -110,20 +110,19 @@
   function salaryOf(s, seat, lap) { const row = E.salaryAt === "before" ? lap - 1 : lap, base = E.at(rule(s, "salary"), row); return { base, extra: won(base * CH.rate(s.players[seat].char, row, "salary")) }; }
   // 사거나(from = -1) 지을 때 낼 돈: base 원래 가격 · off 할인. 건축가는 건설비에만(땅값 제외), 여행가는 관광지 구매에만. 인수 비용은 협상가만(takeCost)
   function quote(s, seat, i, from, lv) {
-    const base = invested(i, lv) - (from < 0 ? (twin(i) ? buildCost(i, 1) : 0) : invested(i, from)), land = from < 0 ? price(i) : 0, cut = isCity(i) ? won((base - land) * perk(s, seat, "build")) : won(base * perk(s, seat, "sight"));
+    const base = invested(i, lv) - (from < 0 ? 0 : invested(i, from)), land = from < 0 ? price(i) : 0, cut = isCity(i) ? won((base - land) * perk(s, seat, "build")) : won(base * perk(s, seat, "sight"));
     const off = cut + (land && has(s, seat, "econ") ? won((isCity(i) ? land : land - cut) * (1 - E.books.econ)) : 0) + (base > land && has(s, seat, "sci") ? won((base - land - cut) * (1 - E.books.sci)) : 0); // 도서관 책: 땅값 · 건설비
     return Object.assign({ cost: base - off }, off ? { base, off } : {});
   }
   // 동부도서관의 책: p.books = 가진 책(빈 목록은 두지 않음). use 는 쓰고 알림
   const has = (s, seat, id) => (s.players[seat].books || []).includes(id);
   function use(s, seat, id, t) { if (!has(s, seat, id)) return; const p = s.players[seat]; p.books = p.books.filter((x) => x !== id); if (!p.books.length) delete p.books; log(s, "read", { p: seat, id, ...(t != null && { t }) }); }
-  const twin = (i) => (MP.info(MP.now).twin || []).includes(idOf(i)); // 1+1 편의점: 땅을 사면 첫 건물이 덤
   const unlocked = (s, seat, lv) => lapOf(s, seat) >= E.unlockLap[lv];
   const ready = (from, lv) => lv < 4 || !E.landmarkAfter || from === E.landmarkAfter; // 랜드마크는 그랜드 호텔이 이미 선 도시에만
   // 살 때(from = -1) · 지을 때 고를 수 있는 단계: [{ lv, cost(차액 · 할인 뒤), toll, 할인이 있으면 base · off }]
   function levels(s, i, seat, from) {
     const out = [];
-    for (let lv = from < 0 && twin(i) ? 1 : from + 1; lv < E.levels.length; lv++) { // 1+1 편의점은 땅값만 내도 첫 건물까지
+    for (let lv = from + 1; lv < E.levels.length; lv++) {
       if (lv && !isCity(i)) break;
       if (unlocked(s, seat, lv) && ready(from, lv)) out.push(Object.assign({ lv, toll: toll(s, i, lv, seat) }, quote(s, seat, i, from, lv)));
     }
@@ -426,7 +425,7 @@
     buy(s, m) {
       const q = s.pend, o = q.lv.find((x) => x.lv === m.lv); if (!o) bad("지을 수 없는 단계예요.");
       if (me(s).cash < o.cost) bad("돈이 모자라요.");
-      me(s).cash -= o.cost; s.pend = null; log(s, "buy", { p: s.turn, t: q.t, lv: o.lv, amt: o.cost, off: o.off || 0 }); use(s, s.turn, "econ"); if (invested(q.t, o.lv) - price(q.t) > (twin(q.t) ? buildCost(q.t, 1) : 0)) use(s, s.turn, "sci"); own(s, q.t, s.turn, o.lv, o.cost); done(s);
+      me(s).cash -= o.cost; s.pend = null; log(s, "buy", { p: s.turn, t: q.t, lv: o.lv, amt: o.cost, off: o.off || 0 }); use(s, s.turn, "econ"); if (invested(q.t, o.lv) - price(q.t) > 0) use(s, s.turn, "sci"); own(s, q.t, s.turn, o.lv, o.cost); done(s);
     },
     build(s, m) {
       const q = s.pend, o = q.lv.find((x) => x.lv === m.lv); if (!o) bad("지을 수 없는 단계예요.");
@@ -571,7 +570,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, twin, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
