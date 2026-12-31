@@ -263,3 +263,4 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   [data-front="gap"] #home .hm__s { right: auto; gap: 4px; } [data-front="gap"] #home .hm__w { left: auto; right: 20px; text-align: right; }
 }
 @media (orientation: landscape) { #home { gap: 10px; } #home .bt--go { padding: 0; } }
+.is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */
