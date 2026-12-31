@@ -202,12 +202,12 @@ ok("초반(누군가 두 바퀴를 마치기 전)에는 JACKPOT 카드가 안 �
 ok("마카오: 몇 번째 도전에서 틀려도 빠져나가는 돈은 처음 건 돈뿐", () => {
   for (let lose = 0; lose < 3; lose++) { let s = game(); s.players[0].cash = 5000; s.players[0].laps = 3; s = at(s, "casino"); const go1 = (r, bet) => { s = G.apply(s, 0, { k: "casino", pick: 0, bet }, { rnd: () => r, now: NOW }); }; for (let k = 0; k <= lose; k++) go1(k < lose ? .01 : .99, k ? undefined : 1000); A.equal(s.pend, null); A.equal(s.players[0].cash, 4000); A.equal(s.players[1].cash, E.pair.startCash); }
 });
-ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 25% 의 확률로 현금 15%(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
+ok("따라잡기: 주사위로 상대 말이 있는 칸에 딱 도착하면 50% 의 확률로 현금 15%(1,000 까지), 여럿이면 현금이 많은 쪽만 · START · 지나치기 · 같은 편 · 빈손은 없음", () => {
   const roll = (s, r) => { let k = 0; const q = [.9, .2, .99, r]; return G.apply(s, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); };
   const set = (cash, n, opt) => { const s = game(n || 2, opt); const to = roll(JSON.parse(JSON.stringify(s)), .99).players[0].pos; s.players.forEach((p, k) => { if (k) { p.pos = to; p.cash = cash[k - 1]; } }); s.players[0].cash = 1000; return s; };
   const got = (s) => s.log.filter((e) => e.k === "catch"), hit = (s, r) => got(roll(s, r))[0], sum = (s) => s.players.reduce((a, p) => a + p.cash, 0) + s.pot;
   let s = set([2000]), z = roll(s, .1), e = got(z)[0]; if (!e) throw Error("주사위 순서"); A.deepEqual([e.p, e.to, e.ok, e.amt], [0, 1, true, 300]); A.equal(z.players[1].cash, 1700); A.equal(z.players[0].cash, 1300);
-  e = hit(set([2000]), .3); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
+  A.equal(hit(set([2000]), .45).ok, true); e = hit(set([2000]), .55); A.deepEqual([e.ok, e.amt], [false, 0]); A.equal(hit(set([9000]), .1).amt, 1000); A.equal(hit(set([0]), .1), undefined); A.equal(hit(set([700, 3000], 3), .1).to, 2);
   s = set([2000]); s.players[1].pos -= 1; A.equal(hit(s, .1), undefined); s = set([2000]); s.players[1].alive = false; A.equal(hit(s, .1), undefined);
   s = set([2000]); const d = s.players[1].pos; s.players[0].pos = (40 - d) % 40; s.players[1].pos = 0; A.equal(hit(s, .1), undefined);
   s = set([5000, 4000, 3000], 4); s.players.forEach((p, k) => { p.team = k % 2; }); A.equal(hit(s, .1).to, 1); const keep = E.catch; delete E.catch; A.equal(hit(set([2000]), .1), undefined); E.catch = keep;
@@ -246,8 +246,11 @@ ok("1등 현상금 · 1등 따라잡기: 쫓기는 1등만 남의 땅에서 1.5�
   const base = pay(land()), top = pay(land(0)), foe = pay(land(1)); A.equal(top.amt, Math.round(base.amt * 1.5 / 10) * 10); A.equal(top.top, 1); A.equal(foe.amt, base.amt); A.ok(!base.top && !foe.top);
   const s = game(); put(s, 1, "paris", 1); A.equal(G.fare(s, i, 0), G.due(s, i)); s.chase = 0; A.equal(G.fare(s, i, 0), top.amt);
   const roll = (g, r) => { let k = 0; const q = [.9, .2, .99, r]; return G.apply(g, 0, { k: "roll" }, { rnd: () => (k < q.length ? q[k++] : .99), now: NOW }); }, set = (chase) => { const g = game(3), to = roll(JSON.parse(JSON.stringify(g)), .99).players[0].pos; g.players.forEach((p, k) => { p.cash = [1000, 2000, 3000][k]; if (k) p.pos = to; }); if (chase != null) g.chase = chase; return g; }, got = (g) => g.log.find((e) => e.k === "catch");
+  const usual = E.catch; E.catch = Object.assign({}, usual, { chance: .25 }); try { // 평소 확률이 더 낮을 때도 1등만 chase.catch 로
   A.equal(got(roll(set(), .4)).ok, false); let e = got(roll(set(1), .4)); A.deepEqual([e.to, e.ok, e.top, e.amt], [1, true, 1, 300]); A.equal(got(roll(set(1), .6)).ok, false); // 여럿이 겹쳐 서 있으면 쫓기는 1등을 먼저
-  e = got(roll(set(0), .4)); A.deepEqual([e.to, e.ok, e.top], [2, false, undefined]); // 1등이 남을 잡을 때는 그대로 25%
+  e = got(roll(set(0), .4)); A.deepEqual([e.to, e.ok, e.top], [2, false, undefined]); // 1등이 남을 잡을 때는 평소 확률
+  } finally { E.catch = usual; }
+  { const T = require("../assets/marble/js/guide.js").text, last = () => T(E, String).pop()[1].join(" "), keep = E.chase; A.ok(!last().includes("따라잡힐 확률")); E.chase = Object.assign({}, keep, { catch: .75 }); try { A.ok(last().includes("따라잡힐 확률이 75%")); } finally { E.chase = keep; } } // 평소와 같으면 특별한 것처럼 적지 않음
 });
 ok("1:1 의 통행료 · 인수 배율은 pair 에 있으면 그것, 없으면 공통 숫자", () => {
   const i = B.at.paris, base = E.tollBase.flat + E.price.paris * E.tollBase.slope, ten = (n) => Math.round(n / E.tollBase.unit) * E.tollBase.unit, put4 = (s) => { put(s, 1, "paris", 4); return G.toll(s, i); };

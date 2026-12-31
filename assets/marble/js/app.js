@@ -65,8 +65,8 @@
       const who = D.players.filter((p) => p.alive && p.team === e.team).map((p) => esc(p.name)).join(" · "), K = E.chase; if (e.on) D.chase = e.team; else delete D.chase; drawPlates();
       if (!e.on) { note(null, "추격전 끝"); snd("chaseEnd", .5); return shout("추격전 끝!", { small: true, sub: e.flip ? "1등이 바뀌었어요" : "차이가 좁혀졌어요", ms: 900 }); }
       const side = (own) => D.players.map((p, k) => k).filter((k) => D.players[k].alive && (G.teamOf(D, k) === e.team) === own), top = side(true), face = (k) => A.portrait(D.players[k].char || "architect", k), tint = (k) => color(k);
-      note(null, `1등 추격전 · ${who} 낼 통행료 ${K.toll}배`); snd("chase", .65); if (short()) return shout("1등 추격전!", { sub: `1등이 낼 통행료 ${K.toll}배 · 따라잡기 확률 ${K.catch * 100}%`, ms: 1300 });
-      await CM.cut({ kind: "chase", small: `총자산이 ${D.opt.team ? "상대 편" : "2등"}의 ${K.on}배가 넘어요`, title: ["1등", "추격전!"], pills: [`1등이 낼 통행료 ${K.toll}배`, `1등 따라잡기 확률 ${K.catch * 100}%`], hero: top.map((k) => A.pose(D.players[k].char || "architect", "joy", k)), names: top.map(name).join(" "), tint: top.map(tint), foes: side(false).map((k) => ({ src: face(k), name: name(k), tint: tint(k) })), rate: `×${K.toll}`, ms: cutMs("chase"), beats: [[CM.cut.HIT.chase[2], () => { snd("stamp", .55); ST.shake(5); }]] });
+      note(null, `1등 추격전 · ${who} 낼 통행료 ${K.toll}배`); const up = E.catch && K.catch > E.catch.chance; /* 1등을 잡을 확률이 평소보다 높을 때만 적음 */ snd("chase", .65); if (short()) return shout("1등 추격전!", { sub: `1등이 낼 통행료 ${K.toll}배${up ? ` · 따라잡기 확률 ${K.catch * 100}%` : ""}`, ms: 1300 });
+      await CM.cut({ kind: "chase", small: `총자산이 ${D.opt.team ? "상대 편" : "2등"}의 ${K.on}배가 넘어요`, title: ["1등", "추격전!"], pills: [`1등이 낼 통행료 ${K.toll}배`, ...(up ? [`1등 따라잡기 확률 ${K.catch * 100}%`] : [])], hero: top.map((k) => A.pose(D.players[k].char || "architect", "joy", k)), names: top.map(name).join(" "), tint: top.map(tint), foes: side(false).map((k) => ({ src: face(k), name: name(k), tint: tint(k) })), rate: `×${K.toll}`, ms: cutMs("chase"), beats: [[CM.cut.HIT.chase[2], () => { snd("stamp", .55); ST.shake(5); }]] });
     },
     async lastround() { D.last = true; drawPlates(); note(null, "마지막 라운드"); snd("alert", .5); await shout("마지막 라운드!", { ms: 1400 }); },
     async again(e) { scene.clearDice(); await shout("더블!", { sub: "한 번 더", ms: 850 }); },
@@ -96,7 +96,7 @@
     },
     async catch(e) { // 상대 말을 따라잡음: 돈은 상대 현황판에서 내 현황판으로
       const [x, y] = scene.tokenXY(e.p), who = esc(name(e.to)); scene.burst(x, y, color(e.p), 18); ST.shake(3);
-      if (!e.ok) { snd("bad", .3); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · 놓침`); stamp(e.p, e.top ? "1등을 놓쳤다!" : "놓쳤다!", "empty", "blue"); return sleep(500); } // 놓치는 일이 더 잦아 작게
+      if (!e.ok) { snd("bad", .3); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · 놓침`); stamp(e.p, e.top ? "1등을 놓쳤다!" : "놓쳤다!", "empty", "blue"); return sleep(500); } // 놓친 쪽은 작게
       snd("hit", .6); snd("gold", .45); note(e.p, `${e.top ? "1등 " : ""}${who} 따라잡기 · ${M(e.amt)}`); const cry = shout(e.top ? "1등을 잡았다!" : "잡았다!", { sub: `${who} 현금의 ${Math.round(E.catch.rate * 100)}% · ${M(e.amt)}`, ms: 1500 });
       cash(e.to, -e.amt, "잡힘"); await scene.coins(...plateXY(e.to), ...plateXY(e.p), Math.min(18, 6 + Math.round(e.amt / 40))); cash(e.p, e.amt, "따라잡기"); snd("coin", .45); await cry;
     },
