@@ -9,7 +9,9 @@
 window.EV = window.EV || {};
 EV.red = (function () {
   /* 숫자는 모두 초 · m. far: 문이 열리고 등이 나가기까지 · 붉은 등이 켜져 있는 시간 · 윤곽이 선 곳. pane: 문이 닫히고 나서. slap 붉은 등이 켜진 뒤 손이 새로 닿는 때 */
-  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3, back: [[.02, .02, .05, 1, .9, .6], [.02, .04, 1, .8, .6, .5], [.05, .95, .8, .6, .5, .4]], haze: 1.5 } };
+  const T = { gap: .15, far: { wait: 1.3, on: 1.7, y: 6.6 }, pane: { wait: 1.1, on: 2.1, slap: [.55, .85, 1.35] }, shade: { at: [8.3, 5.1, 2.75], stand: [1.5, 1.1, .55], off: .42, walk: 2.3, back: [[.02, .02, .05, 1, .9, .6], [.02, .04, 1, .8, .6, .5], [.05, .95, .8, .6, .5, .4]], haze: 1.5 },
+    /* z 문 앞에서 빛의 위 끝(m) · s 1m 멀어질 때마다 낮아지는 만큼 · from 발소리가 시작되는 곳 · v 걸음(m/초) · neck · face 경계가 키의 어디에 왔을 때 멈추는지 · stop · look 멈춰 선 시간 · last 얼굴이 드러난 곳에서 문턱까지. look + last 는 2.1초보다 길게 */
+    legs: { z: 2.55, s: .34, soft: .22, from: 8.4, v: 1.2, neck: .79, v2: 1.02, face: 1.03, last: 2.25, lit: .72, lamp: [.85, .26, .13, .05, 0, 0] } };
   /* 비상등: 복도 등 다섯 가운데 먼 쪽만 약하게. 비상구 등은 색을 못 바꾸므로 끔 */
   const LAMP = [.012, .05, .3, .72, .9, 0], TINT = [1.25, .035, .022], CAB = .36;
   const S = EV.stage, st = S.st, mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d", { willReadFrequently: true })); return c; };
@@ -73,5 +75,13 @@ EV.red = (function () {
     }
     f.hold = false; f.go = 1; f.pt = 0; const y0 = f.y; f.path = (t) => { const d = y0 * Math.min(1.05, t / K.walk); return { y: y0 - d, ph: .25 + d / 1.45, amp: .8, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
   }
-  return { T, looks, press, far, pane, shade, bind: (o) => { G = o; } };
+  /** 다리부터 보임(아무 주민 · 괴물에나, 층에 H:이름:legs · M:종류:legs). 복도의 등이 모두 죽고 승강기 문에서 새어 나온 빛만 바닥에 깔림. 그 빛의 위 경계는 멀수록 낮아서(z - s × 거리)
+   * 걸어오는 만큼 신발 → 다리 → 손 → 가슴이 경계를 지나며 드러남. 한 번도 멈추지 않고 걸어 들어옴(콜린스 2026-12-31 「엘베 앞에서 제발 멈추지마」) — 목까지 보이는 채로 걷다가, 얼굴이 드러난 뒤 문턱까지 last 초(닫을 시간, 2.1 밑으로 줄이지 말 것). 밝기는 시간에 따라 바뀌지 않음 */
+  function legs(f) {
+    const K = T.legs, h = f.h || 1.7, at = (v) => (K.z - v * h) / K.s, y1 = at(K.neck), y2 = at(K.face), seg = [[0, K.from]]; let t = 0; const go = (y, d) => seg.push([t += d, y]);
+    st.low = { z: K.z, s: K.s, soft: K.soft, lamp: K.lamp, lit: K.lit }; go(y1, (K.from - y1) / K.v); const nk = t; go(y2, (y1 - y2) / K.v2); const fc = t; go(-1.4, (y2 + 1.4) / (y2 / K.last)); f.legs = { neck: nk, face: fc, sill: fc + K.last }; G.A.cut && G.A.cut(f.legs.face);          // 얼굴이 드러날 때까지 발소리만
+    Object.assign(f, { hold: false, go: 1, pt: 0, sil: false, born: null, cut: null, snuff: null, balk: 0, x: 0, tx: 0, rv: 1, noLit: true, y: K.from, step: null });
+    let ph = .25, was = K.from; const amp = .8; f.path = (u) => { let i = 1; while (i < seg.length - 1 && u > seg[i][0]) i++; const [a, p] = seg[i - 1], [b, q] = seg[i], e = Math.min(1, Math.max(0, (u - a) / (b - a || 1))), y = p + (q - p) * e; ph += (was - y) / 1.4; was = y; return { y, ph, amp, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
+  }
+  return { T, looks, press, far, pane, shade, legs, bind: (o) => { G = o; } };
 })();
