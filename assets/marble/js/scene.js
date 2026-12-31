@@ -421,7 +421,7 @@
       q.fillStyle = "#fff"; q.globalAlpha = .9; q.beginPath(); q.ellipse(x - r * .34, y - r * .36, r * .13, r * .24, .6, 0, 7); q.fill(); q.restore();
     }
     function drawToken(q, k, now) {
-      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v) * (v.s == null ? 1 : v.s), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, c = A.SEATS[k].color, my = k === me; // 크기는 assets.js PAWN_SPAN: 1.6 너무 큼 · 1.1 너무 작음 · 1.28 「조금 더 크게하자」(사용자 2026-12-27) → 1.48. 몸만 키우고 발밑 고리는 칸 안에 그대로
+      const v = tokens[k]; if (!v || v.hide) return; const [px, py] = pt(v.x, v.y), cur = view && view.turn === k && view.phase !== "end", ch = (view && view.players[k] && view.players[k].char) || CHARS[k], sc = snug(v) * (v.s == null ? 1 : v.s), span = (A.PAWN_SPAN[ch] || 1.4) * sc, R = span * U, br = U * .29 * sc, c = A.SEATS[k].color, my = k === me; // 크기는 assets.js PAWN_SPAN: 1.6 너무 큼 · 1.1 너무 작음 · 1.28 「조금 더 크게하자」(사용자 2026-12-27) → 1.48 → 「30프로 더 크게」(2026-12-31) → 1.92. 몸만 키우고 발밑 고리는 칸 안에 그대로
       // 자리 색 고리는 판에 그려 넣은 것처럼 바닥 기울기(SY)대로 눕고, 뛰어도 바닥에 남음. 두꺼운 받침 · 따로 놀던 납작한 원은 다시 넣지 말 것(사용자 「배경이랑 … 따로 노는게 아니고」 2026-12-26)
       const z = v.z || 0, far = 1 / (1 + z * .55), al = v.alpha == null ? 1 : v.alpha, disc = (k) => { q.beginPath(); q.ellipse(px, py, br * k, br * k * SY, 0, 0, 7); };
       // 서 있는 동안 퍼지는 고리와 그림자는 그 칸 바닥 안에서만(옆 칸 · 이름 띠로 넘지 않음)

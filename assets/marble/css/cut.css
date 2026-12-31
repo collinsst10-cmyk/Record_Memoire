@@ -7,4 +7,4 @@
 .hp.is-prey:not(.is-on, .is-danger) .hp__o { filter: none; box-shadow: inset 0 0 0 .2em var(--c), inset 0 .35em .5em .1em #06122e4d, 0 0 1.1em .1em #dfe9ff80, var(--sh-1); }
 .hp__s .hunt { background: linear-gradient(#fbfdff, #c9d8f0); color: #0c2047; box-shadow: 0 0 0 1px #8fa5c8, var(--sh-1); }
 /* 이름표가 총자산 줄을 덮지 않게: 글은 조금 위로, 이름표는 조금 아래로(table.css 의 !important 자리를 이김) */
-.hp.is-prey:not(:has(.hp__g:not([hidden]))) .hp__p { padding-bottom: .2em; } .hp.hp.is-prey .hp__s { top: calc(100% - .45em) !important; }
+.hp.is-prey:not(:has(.hp__g:not([hidden]))) .hp__p { padding-bottom: .2em; } .hp.hp.is-prey .hp__s { top: calc(100% - .52em) !important; }
