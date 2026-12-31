@@ -6,9 +6,9 @@
  */
 (function (root) {
   const V = "?v=49";                                    // 그림을 바꾸면 올림(브라우저 캐시)
-  const P = root.CM.places.PLACES;
-  const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", chance: "specials" };
-  const dir = (id) => FOLDER[P[id].type] + "/" + id;
+  const P = root.CM.places.PLACES, TWIN = { customs: "tax" }; // TWIN: 다른 맵에서 같은 그림을 쓰는 칸
+  const FOLDER = { city: "cities", nature: "attractions", premium: "attractions", start: "corners", resort: "corners", olympics: "corners", airport: "corners", tax: "specials", casino: "specials", market: "specials", chance: "specials" };
+  const dir = (id) => FOLDER[P[id].type] + "/" + (TWIN[id] || id);
 
   // 최종 그림이 들어온 에셋 id. 여기에 없으면 미니어처는 임시 그림(Blender 코드), 카드 · 시네마틱은 화면에서 합성
   // 아직 그림이 없는 직업은 판 위의 말 · 장면에서 다른 직업의 그림을 빌려 씀(고르기 화면은 아이콘). 그림이 들어오면 DRAWN 에 이름만 옮기면 됨
@@ -22,6 +22,7 @@
     ...("travel-grant foreign-investment olympic-tour olympic-host tax-collection world-tour resort-visit hometown payment earthquake blackout yellow-dust epidemic discount-coupon shield resort-escape takeover-coupon "
       + "global-investment jackpot alien-invasion city-swap forced-sale forced-takeover angel back-normal back-gold").split(" ").map((id) => `chance/${id}/art`),
   ]);
+  Object.keys(P).forEach((id) => { if (P[id].as && !TWIN[id]) READY.add(dir(id) + "/mini"); }); // 용원처럼 maps.js 가 더한 장소: 미니어처만 있고 카드는 화면에서 합성(카드 그림이 오면 READY 에)
   // 그림마다 다른 바닥 중심 · 크기(기본 anchor [.5, .82], scale 1)
   const TUNE = {};
   const CITY_ANCHOR = [.5, .6875];                    // 최종 도시 디오라마: 받침 너비 448 · 받침 가운데 (320, 440)

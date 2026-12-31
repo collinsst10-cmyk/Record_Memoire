@@ -7,6 +7,8 @@
 | `board.js` | 40칸 순서 · `places.js` 이름 · 색 그룹 · 브랜드 이름 스위치 `BRAND_SAFE` |
 | `economy.js` | **모든 숫자**. [확정] · [초기값] · [미정] 표시, 규칙 설명은 `docs/marble/RULES.md` |
 | `dice.js` | 주사위와 목표 숫자 보정 |
+| `maps.js` | 맵(세계 여행 · 용원)마다의 40칸. 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
+| `auction.js` · `css/auction.css` | 용원어시장 경매 창 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py` |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |
 | `macau-fx.js` | 마카오 연출(canvas): 던지는 주사위(정해진 눈에서 거꾸로 셈) · 쌓이는 원화 뭉치 · 불꽃 |

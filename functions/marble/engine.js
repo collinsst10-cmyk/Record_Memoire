@@ -11,13 +11,15 @@
 (function (root) {
   const node = typeof module === "object" && module.exports;
   const need = (n) => (node ? require("./" + n + ".js") : root.CM[n.replace(/-(.)/g, (m, c) => c.toUpperCase())]);
-  const B = need("board"), P = need("places"), E = need("economy"), C = need("chance"), CF = need("chance-fx"), V = need("victory"), D = need("dice"), CH = need("characters"), HOT = need("hot"), TM = need("team");
+  const B = need("board"), P = need("places"), E = need("economy"), C = need("chance"), CF = need("chance-fx"), V = need("victory"), D = need("dice"), CH = need("characters"), HOT = need("hot"), MP = need("maps"), TM = need("team");
   const N = B.SIZE, KEEP = 80;
   const place = (i) => P.PLACES[B.TILES[i].id];
   const idOf = (i) => B.TILES[i].id;
   const isCity = (i) => place(i).type === "city";
   const buyable = (i) => P.buyable(idOf(i));
   const TILES = B.TILES.map((t) => ({ i: t.i, id: t.id, side: t.side, type: P.PLACES[t.id].type, group: P.PLACES[t.id].group || null }));
+  MP.on(() => TILES.forEach((t) => { t.id = idOf(t.i); t.type = place(t.i).type; })); // 맵이 바뀌면 이름과 종류만(번호 · 색 그룹은 어느 맵이든 같음)
+  const keyOf = (i) => MP.key(idOf(i)); // 숫자표에서 찾을 이름
   const CITIES = TILES.filter((t) => t.type === "city").map((t) => t.i);
   const bad = (m, code) => { const e = new Error(m); e.code = code || "rule"; throw e; };
 
@@ -26,7 +28,7 @@
 
   /* ---------- 계산(저장하지 않음) ---------- */
   const won = (v) => Math[E.rounding](+v.toFixed(6));                       // 소수점 처리는 여기 한 곳
-  const price = (i) => E.price[idOf(i)] || 0;
+  const price = (i) => E.price[keyOf(i)] || 0;
   const tollBase = (i) => (E.tollBase ? E.tollBase.flat + price(i) * E.tollBase.slope : price(i)); // 도시 통행료의 기준: 싼 도시와 비싼 도시의 차이를 좁힘. 없으면 땅값 그대로(예전 규칙)
   const tidy = (n) => { const u = (E.tollBase && E.tollBase.unit) || 1; return won(n / u) * u; };
   const buildCost = (i, lv) => won(price(i) * E.build[lv]);                 // 그 단계까지의 누적 건설비
@@ -47,7 +49,8 @@
   const hasX2 = (s, i) => i in s.x2, isHot = (s, i) => s.hot.t.includes(i);
   const canX2 = (s, i) => E.x2.home != null && isCity(i) && s.own[i].lv >= E.x2.home && !hasX2(s, i);
   const hosting = (s, i) => s.oly.some((x) => x.t === i);
-  const premiumStage = (s, i) => { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return Math.min(s.visits[i] || 0, g.length - 1); };
+  const premiumStage = (s, i) => { const g = E.premium.growthById[keyOf(i)] || E.premium.growth; return Math.min(s.visits[i] || 0, g.length - 1); };
+  const tideOf = (s) => (s.map ? MP.tide(s.map, s.round) : null);
   function stack(list) {
     const v = E.tollStack === "add" ? 1 + list.reduce((a, r) => a + r - 1, 0) : E.tollStack === "max" ? Math.max(1, ...list) : list.reduce((a, r) => a * r, 1);
     return Math.min(v, E.tollCap);
@@ -58,9 +61,9 @@
     const o = s.own[i], L = o ? o.lv : 0, who = o ? o.o : null, type = place(i).type;
     if (type === "nature") {
       const n = who == null ? 1 : sideTiles(s, who).filter((t) => place(t).type === "nature" && t !== i).length + 1;
-      return won(E.nature.toll[idOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1]);
+      return won(E.nature.toll[keyOf(i)] * E.nature.growth[Math.min(n, E.nature.growth.length) - 1]);
     }
-    if (type === "premium") { const g = E.premium.growthById[idOf(i)] || E.premium.growth; return won(E.premium.toll[idOf(i)] * g[premiumStage(s, i)]); }
+    if (type === "premium") { const g = E.premium.growthById[keyOf(i)] || E.premium.growth; return won(E.premium.toll[keyOf(i)] * g[premiumStage(s, i)]); }
     if (type !== "city") return 0;
     return won(tidy(tollBase(i) * rule(s, "toll")[L]) * stack(effects(s, i).map((x) => x.rate)));
   }
@@ -69,6 +72,7 @@
     const m = []; if (!isCity(i)) return m;
     if (monopoly(s, i)) m.push({ k: "mono", rate: E.monopoly.rate });
     if (isHot(s, i)) m.push({ k: "hot", rate: E.hot.rate, left: s.hot.next - s.round });
+    const w = tideOf(s); if (w && w.groups.includes(place(i).group)) m.push({ k: "tide", rate: E.tide.rate, left: w.left, high: w.high });
     if (hasX2(s, i)) m.push({ k: "x2", rate: E.x2.rate, left: s.x2[i] ? s.x2[i] - s.round : 0 });
     if (hosting(s, i)) m.push({ k: "olympics", rate: E.olympics.rate });
     return m;
@@ -138,13 +142,15 @@
   function create(opt, rnd, now) {
     const ps = opt.players; if (!Array.isArray(ps) || ps.length < E.players.min || ps.length > E.players.max) bad("2~4명이 필요해요.");
     if (opt.team && ps.length !== 4) bad("2:2 팀전은 4명이 필요해요.");
+    const map = MP.pick(opt.map); MP.use(map);
     const mode = opt.mode in E.modes ? opt.mode : E.mode, com = (p) => (p.kind === "com" ? { kind: "com", level: p.level === "smart" ? "smart" : "normal" } : { kind: "human" }); // 컴퓨터의 성향은 상태에 넣지 않음(모두가 보는 값)
     const s = {
       v: 6, id: opt.id || Math.floor(rnd() * 1e9).toString(36), at: now, rev: 1, seq: 0, log: [],
       opt: { mode, team: !!opt.team, timer: !!opt.timer },
       players: ps.map((p, i) => Object.assign({ name: String(p.name || "여행자 " + (i + 1)).slice(0, 10), team: opt.team ? i % 2 : i, cash: purse(ps.length).startCash, pos: 0, laps: 0, alive: true, rest: 0, fly: false, card: null, away: 0, char: CH.has(p.char) ? p.char : null }, opt.team ? { aids: E.team.aidUses } : {}, com(p))),
-      own: {}, visits: {}, x2: {}, hot: HOT.open(CITIES, rnd), oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
+      own: {}, visits: {}, x2: {}, hot: MP.info(map).hot ? HOT.open(CITIES, rnd) : { t: [], next: 1e9 }, oly: [], cuts: [], pot: 0, limit: E.modes[mode] ? now + E.modes[mode] * 60000 : 0, last: false, over: false, seen: now, deck: F.open(), turn: 0, round: 1, dbl: 0, again: false, phase: "roll", pend: null, win: null, due: 0,
     };
+    if (map !== "world") s.map = map; // 없으면 세계 여행(예전 경기도)
     s.turn = s.first = Math.floor(rnd() * ps.length);
     if (opt.duel) { s.order = opt.duel.order.slice(); s.turn = s.first = s.order[0]; } // 선공 카드(order.js). 없으면 자리 순서대로
     log(s, "begin", Object.assign({ first: s.first, hot: s.hot.t }, opt.duel || {}));
@@ -152,7 +158,7 @@
     arm(s, now); return s;
   }
   const help = (s) => !!s.pend && (s.pend.k === "aid" || s.pend.k === "cover"); // 팀원의 답을 기다리는 중
-  function arm(s, now) { s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
+  function arm(s, now) { s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : s.pend && s.pend.k === "auction" ? E.auction.seconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
     const p = me(s); s.dbl = 0; s.again = false; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
@@ -166,7 +172,7 @@
     let i = s.turn;
     do {
       i = after(s, i);
-      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); }
+      if (i === s.first) { if (s.last) { s.over = true; judge(s); return; } s.round++; expire(s); log(s, "round", { r: s.round }); const h = HOT.turn(s.hot, s.round, CITIES, s.rnd); if (h) log(s, "hot", { from: h.from, to: h.to, next: s.hot.next }); const w = tideOf(s); if (w && w.high !== MP.tide(s.map, s.round - 1).high) log(s, "tide", { high: w.high }); }
     } while (!s.players[i].alive);
     if (judge(s)) return;
     s.turn = i; chase(s); startTurn(s);
@@ -263,6 +269,7 @@
       const amt = taxOf(s, seat); p.cash -= amt; s.pot += amt; log(s, "tax", { p: seat, amt }); return done(s);
     }
     if (t === "casino") { const K = (late(s) && E.late.stake) || purse(s.players.length).stake || E.macau.stake; const low = E.macau.least || K[0], young = early(s), bets = [...new Set(K.map((v) => Math.min(v, young ? E.early.stake : v)).map((v) => (E.macau.allIn === false ? v : Math.min(v, p.cash))).filter((v) => v <= p.cash))], all = late(s) && E.late.allIn; if (all && !bets.includes(p.cash)) bets.push(p.cash); /* 후반전에는 맨 끝이 올인 */ if (p.cash < low) { log(s, "nobet", { p: seat, bet: low }); return done(s); } const luck = perk(s, seat, "luck"); return ask(s, { k: "casino", bets, bet: bets[0], step: 0, win: 0, ...(luck && { luck }), ...(young && { max: E.early.steps }), ...(all && { all: true }) }); }
+    if (t === "market") return openAuction(s);
     if (t === "chance") return s.draw(s);
     if (t === "start" && E.startBuild) { const list = growable(s, seat); if (list.length) return ask(s, { k: "develop", tiles: list.map((x) => x.t), list }); }
     done(s);
@@ -287,6 +294,31 @@
     const card = F.holds(s, seat, "toll") ? me(s).card : null;
     if (card || T.canCover(s, seat) != null) return ask(s, { k: "toll", t: i, amt, to: o.o, card, less: card ? won(amt * (1 - C.get(card).fx.off)) : amt }); // less: 카드를 쓰면 낼 돈
     pay(s, seat, o.o, amt, "toll", "acquire");
+  }
+  /* ---------- 용원어시장 경매: pend = { k, seat 부를 사람, t 땅, base 땅값, high 지금 값(0 = 아직), by 부른 사람, in 남은 자리, opts 부를 수 있는 값 } ---------- */
+  const tens = (v) => Math.max(10, Math.round(v / 10) * 10);
+  function openAuction(s) {
+    const a = TILES.filter((t) => buyable(t.i) && !s.own[t.i]); if (!a.length) { give(s, s.turn, E.auction.empty); log(s, "nolot", { p: s.turn, amt: E.auction.empty }); return done(s); }
+    const t = a[Math.floor(s.rnd() * a.length)].i, q = { k: "auction", seat: s.turn, t, base: price(t), high: 0, by: null, in: s.players.map((p, k) => k).filter((k) => s.players[k].alive), opts: [] };
+    log(s, "lot", { p: s.turn, t, from: tens(q.base * E.auction.start) }); call(s, q, s.turn);
+  }
+  // 부를 수 있는 값: 처음은 시작 값과 땅값의 up[1] 만큼 더한 값, 그다음은 지금 값에서 두 폭. 가진 돈과 상한까지
+  function bids(s, q, seat) {
+    const cap = tens(q.base * E.auction.cap), up = E.auction.up.map((u) => tens(q.base * u)), from = q.high ? [q.high + up[0], q.high + up[1]] : [tens(q.base * E.auction.start), tens(q.base * E.auction.start) + up[1]];
+    return [...new Set(from.map((v) => Math.min(v, cap)))].filter((v) => v > q.high && v <= s.players[seat].cash);
+  }
+  // seat 부터 돌아가며 다음에 부를 사람을 찾음. 돈이 모자라면 저절로 빠지고, 가장 높이 부른 편만 남으면 낙찰
+  function call(s, q, seat) {
+    for (let n = 0, k = seat; n < s.players.length; n++, k = after(s, k)) {
+      if (!q.in.includes(k) || (q.by != null && teamOf(s, k) === teamOf(s, q.by))) continue;
+      const opts = bids(s, q, k); if (opts.length) return ask(s, Object.assign({}, q, { seat: k, opts }));
+      q.in = q.in.filter((x) => x !== k); log(s, "bidout", { p: k, t: q.t, poor: 1 });
+    }
+    hammer(s, q);
+  }
+  function hammer(s, q) {
+    s.pend = null; if (q.by == null) { log(s, "nosale", { t: q.t }); return done(s); }
+    s.players[q.by].cash -= q.high; log(s, "sold", { p: q.by, t: q.t, amt: q.high, base: q.base }); own(s, q.t, q.by, 0, q.high); done(s);
   }
   function cure(s, i) { // 그 칸에서만 풀림(전염병이 덮은 다른 도시는 그대로)
     const a = cutsOn(s, i); if (!a.length) return;
@@ -422,6 +454,11 @@
       ask(s, { k: "casino", bet: q.bet, step, win, ...(q.max && { max: q.max }), ...(q.whole && { whole: 1 }), ...(q.luck && { luck: q.luck }) });
     },
   };
+  ACT.auction = (s, m) => { // bid: 부를 값(opts 가운데 하나), 0 이면 빠짐(이 경매에는 다시 못 들어옴)
+    const q = s.pend, k = q.seat; if (!m.bid) { log(s, "bidout", { p: k, t: q.t }); q.in = q.in.filter((x) => x !== k); return call(s, q, after(s, k)); }
+    if (!q.opts.includes(m.bid)) bad("부를 수 없는 값이에요."); q.high = m.bid; q.by = k; log(s, "bid", { p: k, t: q.t, amt: m.bid });
+    if (m.bid >= tens(q.base * E.auction.cap)) return hammer(s, q); call(s, q, after(s, k));
+  };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
     if (me(s).cash < o.cost) bad("돈이 모자라요.");
     me(s).cash -= o.cost; s.own[t].paid = (s.own[t].paid || 0) + o.cost; s.own[t].lv = o.lv; s.pend = null; log(s, "build", { p: s.turn, t, lv: o.lv, amt: o.cost, off: o.off || 0 }); done(s);
@@ -441,6 +478,7 @@
     if (s.phase === "roll") return { k: "roll" };
     const q = s.pend, f = F.fallback(s) || T.fallback(s); if (f) return f;
     if (q.k === "toll") return { k: "toll", card: false };
+    if (q.k === "auction") return { k: "auction", bid: 0 };
     if (q.k === "resort") return { k: "resort", how: "roll" };
     if (q.k === "olympics") return { k: "olympics", t: q.tiles.slice().sort((a, b) => toll(s, b) - toll(s, a))[0] };
     if (q.k === "fly" && !q.stay) return { k: "fly", t: (me(s).pos + 1) % N };
@@ -459,11 +497,12 @@
     const q = s.pend; if (!q) return done(s); if (help(s)) return T.left(s, seat);
     if (q.k === "acquire" || q.k === "toll") { if (q.to === seat) { s.pend = null; done(s); } return; }
     if (q.k === "debt") { if (q.to === seat) q.to = null; return; }
+    if (q.k === "auction") { q.in = q.in.filter((k) => k !== seat); if (q.by === seat) { q.by = null; q.high = 0; } return call(s, q, q.seat); } // 부른 사람이 나가면 처음 값부터 다시
     F.resume(s);
   }
 
   function apply(s0, seat, m, o) {
-    const now = o.now, rnd = o.rnd, s = JSON.parse(JSON.stringify(s0));
+    MP.use(s0.map); const now = o.now, rnd = o.rnd, s = JSON.parse(JSON.stringify(s0));
     if (s.phase === "end") bad("이미 끝난 게임이에요.");
     if (!m || typeof m !== "object") bad("알 수 없는 요청이에요.");
     s.rnd = rnd; s.seen = now; if (s.limit && now >= s.limit && !s.last) { s.last = true; log(s, "lastround", { r: s.round }); } // 시간이 다 되면 이번 라운드까지만
@@ -485,7 +524,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

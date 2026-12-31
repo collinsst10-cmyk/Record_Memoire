@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-els0ro | **v9.2.0** CREW MARBLE 새 맵 「용원」: 새 `js/maps.js` · `js/auction.js` · `css/auction.css`, `engine.js`(물때 · 경매) · `scene.js` · `app.js` · `functions/marble/room.js`(방 설정 map). 온라인 판정 함수도 함께 배포 | 928d4ee | 엔진 · 버전 · 소식 줄 | 미니어처 29개는 임시 그림(`scripts/marble/yongwon.py`), 사용자 그림이 오면 `mini.webp` 교체. 다음 = 우주 맵(`maps.js` 에 추가) |
 | Claude | PR 대기 (병합 · 배포는 준호 「배포」 후) | claude/project-thread-96ju2o | **v9.1.0** 심야 승강기 새 기능 둘: 같은 귀신도 매번 다르게(`assets/elevator/js/vary.js`), 두고 온 주민이 귀신으로 돌아옴(`js/back.js`). 테스트판 92판(0682e7fd) | 4c1ae38 | 버전 줄 · 심야 승강기 | assets/elevator/README.md, handoff/HANDOFF_FROM_CLAUDE_20261231_심야승강기-돌아온사람.md |
 | Claude | PR 대기 (병합 · 배포는 사용자 「배포」 후) | claude/project-thread-7rdjel | **v9.0.2** CREW MARBLE 따라잡기(강탈) 25 → 40%, 추격전 1등 50 → 70%, 뺏는 돈 10 · 15 · 20% 무작위: `economy.js` 의 `catch` · `chase`, `engine.js` 의 `catchUp`(기록에 `rate`). 온라인 함수도 배포해야 함 | d532cfac | 버전 줄 | 70%가 추격전 1등 확률인지 사용자 확인 중 |
 | Claude | v9.0.0 배포 완료(PR 387, 2026-12-31) · v9.0.1 함께 하기 되풀이 고침 배포 완료(PR 388) | claude/project-thread-96ju2o | **v9.0.0** PLAY 새 공포 게임 「심야 승강기」: `assets/elevator/` · `scripts/elevator/`, 놀이 공간 카드 다섯(`views/playroom.js` · `playroom.css`), 함께 하기 방 규칙(`database.rules.json` 의 elevator · `scripts/marble/live-db.mjs`) | edcb953 | 버전 줄 · 규칙 파일 | handoff/HANDOFF_FROM_CLAUDE_20261230_elevator.md. 실제 휴대폰 확인은 준호 |

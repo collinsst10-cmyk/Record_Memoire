@@ -30,7 +30,8 @@
     /* ---------- 한 바퀴에 받을 통행료 ---------- */
     const taste = (i, lv) => (isCity(i) ? (lv ? T.build : 1) : T.sight) * late;
     const cool = Object.assign({}, s.hot, { t: [] }), warm = Math.min(1, Math.max(0, s.hot.next - s.round) / Math.max(1, laps * W.lapTurns)); // 인기 여행지는 다시 뽑힐 때까지만이라 내다보는 기간 가운데 그만큼만 셈
-    const lasting = (v, i) => { const t = G.toll(v, i); if (!G.isHot(v, i)) return t; const c = G.toll(Object.assign({}, v, { hot: cool }), i); return c + (t - c) * warm; };
+    const wave = !!G.tideOf(s), flow = Object.keys(E.tide || {}).length ? Math.max(1, E.tide.every) : 1; // 물때는 되풀이되므로 밀물 때와 썰물 때의 통행료를 반씩 셈
+    const lasting = (v, i) => { if (wave && isCity(i)) return (G.toll(Object.assign({}, v, { round: 1 }), i) + G.toll(Object.assign({}, v, { round: 1 + flow }), i)) / 2; const t = G.toll(v, i); if (!G.isHot(v, i)) return t; const c = G.toll(Object.assign({}, v, { hot: cool }), i); return c + (t - c) * warm; };
     const earn = (v, k, fans) => { let sum = 0; for (const i of G.tilesOf(v, k)) sum += lasting(v, i) * taste(i, v.own[i].lv); return sum * W.visit * fans; };
     const income = (v, k, fans) => earn(v, k, fans) + (mate != null && k === seat ? earn(v, mate, fans) * L.mate : 0); // 팀전: 팀원 땅의 수입이 느는 것도 셈
     const base = income(s, seat, foes.length);
@@ -125,7 +126,7 @@
       const ok = offers.filter((x) => !L.smart || s.players[mate].cash - x.amt >= W.team.spare).map((x) => [gain(withOwn(s, t, seat, x.lv), t, from < 0 ? null : seat) - pain(me.cash) - x.amt * .5, x.lv]).sort((a, b) => b[0] - a[0])[0];
       return ok && ok[0] > Math.max(0, best) + L.ask ? ok[1] : null;
     }
-    return { L, T, me, foes, mate, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, sell, gain, goals };
+    return { L, T, me, foes, mate, aidWorth, wish, bestLevel, grow, takeOver, hostGain, landing, rollValue, go, pay, pain, sell, gain, goals };
   }
 
   const CM_CARD = (id) => need("chance").get(id);
@@ -144,6 +145,10 @@
     if (q.k === "toll") {
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
+    }
+    if (q.k === "auction") { // 값어치가 드는 돈의 부담보다 크면 부름. 훨씬 크면 크게 올려 부르기도 함
+      const v = (c) => A.gain(withOwn(s, q.t, seat, 0), q.t, null) - A.pain(c), a = q.opts; if (wob(v(a[0])) <= 0) return { k: "auction", bid: 0 };
+      return { k: "auction", bid: a[1] && v(a[1]) > a[1] * .3 && rnd() < .35 ? a[1] : a[0] };
     }
     if (q.k === "aid") return { k: "aid", ok: L.smart ? A.aidWorth(q) > 0 : me.cash - q.amt >= W.team.keep[q.why] };
     if (q.k === "cover") return { k: "cover", use: q.amt >= W.team.cover[level] || q.amt > s.players[q.from].cash };
@@ -182,7 +187,7 @@
     }
     return G.fallback(s);
   }
-  function choose(s, seat, level, style, rnd) { try { return pick(s, seat, level, style, rnd); } catch (e) { if (X.strict) throw e; return G.fallback(s); } } // 판단이 잘못돼도 판은 멈추지 않음
+  function choose(s, seat, level, style, rnd) { need("maps").use(s.map); try { return pick(s, seat, level, style, rnd); } catch (e) { if (X.strict) throw e; return G.fallback(s); } } // 판단이 잘못돼도 판은 멈추지 않음
   // 성향은 시작할 때 무작위로 한 번. 상태 s 에 넣지 말고 따로 보관(끝난 뒤 공개)
   const styles = (n, rnd) => Array.from({ length: n }, () => { const k = Object.keys(W.STYLES); return k[Math.floor(rnd() * k.length)]; });
   const X = { choose, styles, strict: false };

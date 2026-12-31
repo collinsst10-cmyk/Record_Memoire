@@ -3,24 +3,24 @@
  *   node scripts/marble/sim.mjs --games 1000 --seed 1 --players 4 --levels smart,normal --mode STANDARD --sec 18
  *   --levels 자리 순서대로(모자라면 되풀이). 판마다 자리를 돌려 앉혀 선공 효과를 뺌 · --styles random | 이름 목록 · --out 파일(JSON)
  *   --chars random(판마다 섞어 앉힘) | none | 이름 목록(자리마다) · 캐릭터 숫자는 --set char.architect.grow=[...] 
- *   --team 1 2대2 팀전(자리 0 · 2 대 1 · 3. --levels smart,normal 이면 편마다 난이도가 다름)
+ *   --map yongwon 맵(기본 world) · --team 1 2대2 팀전(자리 0 · 2 대 1 · 3. --levels smart,normal 이면 편마다 난이도가 다름)
  *   --set 설정을 잠깐 바꿔 보기(파일은 그대로): --set salary=[300,400,600,800,1500] · 점으로 안쪽 값: dice.control=0
  * 시간은 가상: 한 턴 = --sec 초(사람이 하는 속도의 어림)로 셈
  */
 import { createRequire } from "node:module"; import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads"; import os from "node:os"; import fs from "node:fs";
 const R = createRequire(import.meta.url), J = "../../assets/marble/js/";
-const G = R(J + "engine.js"), E = R(J + "economy.js"), B = R(J + "bot.js"), P = R(J + "places.js"), V = R(J + "victory.js"), W = R(J + "com.js"), CH = R(J + "characters.js"); B.strict = true;
+const G = R(J + "engine.js"), E = R(J + "economy.js"), B = R(J + "bot.js"), P = R(J + "places.js"), V = R(J + "victory.js"), W = R(J + "com.js"), CH = R(J + "characters.js"), MP = R(J + "maps.js"); B.strict = true;
 const LAPS = 8;
 
 function play(o, n) { // 한 판
   const rnd = G.rng(o.seed * 1e6 + n), mind = G.rng(o.seed * 1e6 + n + 5e8), k = o.players, shift = n % k;
   const level = Array.from({ length: k }, (_, i) => o.levels[(i + shift) % k % o.levels.length]), st = o.styles ? Array.from({ length: k }, (_, i) => o.styles[(i + shift) % k % o.styles.length]) : B.styles(k, mind);
   let ch = o.chars === "none" ? Array(k).fill(null) : o.chars ? Array.from({ length: k }, (_, i) => o.chars[(i + shift) % k % o.chars.length]) : CH.fill(Array(k).fill(null), mind);
-  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team }, rnd, now), seen = 0, turns = 0;
+  let now = 1, s = G.create({ players: level.map((l, i) => ({ kind: "com", level: l, char: ch[i] })), mode: o.mode, team: !!o.team, map: o.map }, rnd, now), seen = 0, turns = 0;
   const who = ch.map(() => ({ save: 0, wage: 0, marks: 0, aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, out: false, lv: 1, sightAt: [] })), hot = { got: ch.map(() => 0), n: 0, mc: [0, 0, 0] };
   const tm = { ask: {}, yes: {}, sum: 0, cover: [0, 0], guard: 0, mono: 0, share: 0, out: [] };
   const r = { tm, level, st, ch, who, hot, first: s.first, toll: [], resort: { pay: 0, roll: 0 }, fly: 0, tick: 0, refund: [], aim: 0, hit: 0, rolls: 0, dbl: 0, three: 0, acq: 0, bank: 0, buy: {}, marks: 0, laps: [], build: 0, tollIn: 0, out: [], visits: [], flyPay: 0, salary: 0, lv: [0, 0, 0, 0, 0],
-    byTile: {}, seen: {}, use: {}, block: 0, guard: 0, held: 0, why2: {} }; // byTile 칸마다 통행료 수입 · seen 나온 찬스카드 · use 쓴 보관 카드 · guard 공격을 막을지 물은 수 · block 막은 수
+    byTile: {}, seen: {}, use: {}, block: 0, guard: 0, held: 0, why2: {}, lot: {} }; // byTile 칸마다 통행료 수입 · seen 나온 찬스카드 · use 쓴 보관 카드 · guard 공격을 막을지 물은 수 · block 막은 수
   while (s.phase !== "end") {
     if (turns > o.cap) { r.stuck = true; break; }
     const seat = G.actor(s), m = B.choose(s, seat, level[seat], st[seat], mind), flying = m.k === "fly", was = s.players[seat].laps;
@@ -30,7 +30,7 @@ function play(o, n) { // 한 판
     if (m.k === "guard") { r.guard++; if (m.use) r.block++; }
     for (const e of s.log) { if (e.n <= seen) continue; seen = e.n;
       if (e.k === "pay" && e.why === "toll") { const k2 = G.idOf(e.t); r.byTile[k2] = r.byTile[k2] || [0, 0]; r.byTile[k2][0]++; r.byTile[k2][1] += e.amt; }
-      else if (e.k === "chance") r.seen[e.id] = (r.seen[e.id] || 0) + 1; else if (e.k === "hold") r.held++; else if (e.k === "usecard" || e.k === "cover") r.use[e.id] = (r.use[e.id] || 0) + 1; else if (e.k === "fizzle") r.why2.fizzle = (r.why2.fizzle || 0) + 1; else if (e.k === "forcesell" || e.k === "seize" || e.k === "swap") r.why2[e.k] = (r.why2[e.k] || 0) + 1;
+      else if (e.k === "chance") r.seen[e.id] = (r.seen[e.id] || 0) + 1; else if (e.k === "hold") r.held++; else if (e.k === "usecard" || e.k === "cover") r.use[e.id] = (r.use[e.id] || 0) + 1; else if (e.k === "fizzle") r.why2.fizzle = (r.why2.fizzle || 0) + 1; else if (["lot", "sold", "nosale", "nolot", "bid"].includes(e.k)) { r.lot[e.k] = (r.lot[e.k] || 0) + 1; if (e.k === "sold") { r.lot.rate = (r.lot.rate || 0) + e.amt / e.base; r.lot.mine = (r.lot.mine || 0) + (e.p === s.turn ? 0 : 1); } } else if (e.k === "forcesell" || e.k === "seize" || e.k === "swap") r.why2[e.k] = (r.why2[e.k] || 0) + 1;
       if (e.k === "turn") { turns++; now += o.sec * 1000; } else if (e.k === "pay" && e.why === "toll") { r.toll.push(e.amt); if (G.isHot(s0, e.t) && s0.own[e.t]) { hot.n++; hot.got[e.to] += e.amt; } }
       else if (e.k === "dice" && !e.resort) { r.rolls++; if (e.dbl) r.dbl++; if (e.aim != null) { r.aim++; if (e.hit) r.hit++; } } else if (e.k === "toomany") r.three++;
       else if (e.k === "ticket") r.tick++; else if (e.k === "fly") r.fly++; else if (e.k === "refund") r.refund.push(e.amt); else if (e.k === "acquire") r.acq++; else if (e.k === "bankrupt") { r.bank++; r.out.push(G.lapOf(s, e.p)); }
@@ -75,9 +75,10 @@ function sum(g, o) {
   const hot = { "HOT 통행료(판당 번)": rd(avg(g.map((r) => r.hot.n)), 2), "HOT 수입(판당)": rd(avg(g.map((r) => S(r.hot.got, (x) => x)))), "가장 많이 번 사람의 몫": pc(avg(inc), 1), "가장 많이 번 사람이 이긴 판": pc(topw.filter((r) => r.hot.got[r.win[0]] === Math.max(...r.hot.got)).length, topw.length), 마카오참가: rd(avg(g.map((r) => r.hot.mc[0])), 2), "마카오 손익(한 번)": rd(S(g, (r) => r.hot.mc[1]) / Math.max(1, S(g, (r) => r.hot.mc[0])), 1) };
   const early = { "컬러 승리 평균 바퀴": rd(avg(color.map((r) => r.lap)), 1), "평균 분": rd(avg(color.map((r) => r.min)), 1), "3바퀴 안(전체 판 중)": pc(color.filter((r) => r.lap <= 3).length, g.length), "5바퀴 안(전체 판 중)": pc(color.filter((r) => r.lap <= 5).length, g.length) };
   const per = (f) => { const o2 = {}; g.forEach((r) => Object.entries(f(r)).forEach(([k, v]) => { o2[k] = (o2[k] || 0) + v; })); return Object.fromEntries(Object.entries(o2).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, rd(v / g.length, 2)])); };
-  const need = Object.keys(E.price); const q = (p) => t[Math.floor(t.length * p)] || 0;
+  MP.use(o.map); const need = G.TILES.filter((x) => P.buyable(x.id)).map((x) => x.id), world = MP.pick(o.map) === "world"; if (world) need.sort((a, b) => Object.keys(E.price).indexOf(a) - Object.keys(E.price).indexOf(b)); const q = (p) => t[Math.floor(t.length * p)] || 0;
   return {
-    조건: { 판: g.length, 시드: o.seed, 인원: o.players, 난이도: o.levels.join(","), 모드: o.mode, "한 턴(초)": o.sec, 바꾼설정: o.set },
+    조건: { 판: g.length, 시드: o.seed, 인원: o.players, 난이도: o.levels.join(","), 모드: o.mode, "한 턴(초)": o.sec, 바꾼설정: o.set, ...(world ? {} : { 맵: o.map }) },
+    ...(world ? {} : { 경매: per((r) => r.lot) }),
     경기: { 평균턴: rd(avg(g.map((r) => r.turns))), 중앙턴: mid(g.map((r) => r.turns)), "중앙 예상 분": rd(mid(g.map((r) => r.min)), 1), 평균분: rd(avg(g.map((r) => r.min)), 1), 평균바퀴: rd(avg(g.map((r) => r.lap)), 1), 멈춤: g.filter((r) => r.stuck).length, 비정상종료율: pc(g.filter((r) => r.stuck).length, g.length) },
     승리유형: Object.fromEntries(Object.entries(why).map(([k, v]) => [V.RULES[k] ? V.RULES[k].name : k, pc(v, g.length)])),
     ...(o.team ? { 팀전: team(g) } : {}),

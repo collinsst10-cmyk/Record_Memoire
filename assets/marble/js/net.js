@@ -13,7 +13,7 @@
   function saved() { const s = read(KEY); return s && s.v === 6 && s.phase !== "end" ? s : null; }
   function local(o) {
     const vk = KEY + ".rule", vr = o.resume && read(vk); K.use(null); if (vr && vr.ver !== K.ver) { try { K.learn(vr.ver, vr.text); K.use(vr.ver); } catch (e) {} } // 이어서 하는 판은 시작할 때의 숫자로
-    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, timer: false, duel: CM.order.deal(o.players.length, o.team, G.rng(seed()), o.picks) }, G.rng(seed()), Date.now());
+    let s = o.state || (o.resume ? saved() : null) || G.create({ players: o.players, team: o.team, mode: o.mode, map: o.map, timer: false, duel: CM.order.deal(o.players.length, o.team, G.rng(seed()), o.picks) }, G.rng(seed()), Date.now());
     if (!o.resume) localStorage.setItem(vk, JSON.stringify({ ver: K.ver, text: K.base }));
     if (o.resume && s.limit) s.limit += Math.max(0, Date.now() - s.seen); // 꺼 둔 동안은 시간이 가지 않음
     // 컴퓨터 성향은 상태와 따로 보관하고, 끝나면 s.styles 로 공개

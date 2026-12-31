@@ -9,7 +9,7 @@ const start = () => { deal(); R().seats.forEach((x, k) => { if (x && x.uid) run(
 const code = (f) => { try { f(); } catch (e) { return e.code; } return null; };
 const R = () => JSON.parse(node.j), act = (uid, m, x) => run(uid, Object.assign({ op: "act", m, rev: R().game.rev }, x));
 run("a", { op: "create", code: "123456", name: "가<b>", opt: { mode: "FOREVER", win: { tour: 1 } } });
-A.equal(R().seats[0].name, "가b"); A.deepEqual(R().opt, { mode: "STANDARD", team: false });
+A.equal(R().seats[0].name, "가b"); A.deepEqual(R().opt, { mode: "STANDARD", team: false, map: "world" });
 A.equal(code(() => run("a", { op: "start" })), "rule");
 // 들어오기: 방장이 받아야 자리에 앉고, 그 전에는 방을 볼 수 없음
 A.equal(run("b", { op: "join", name: "나" }).wait, true); A.deepEqual(node.w, { b: "wait" }); A.deepEqual(Object.keys(node.m), ["a"]); A.equal(run("b", { op: "join", name: "나" }).node, undefined);
@@ -78,4 +78,8 @@ run("a", { op: "again" }); join("b"); A.equal(code(() => run("b", { op: "claim" 
   run("b", { op: "leave" }); A.equal(node, null); // 대기실에 손님만 남으면 닫힘
   run("a", { op: "create", code: "123456", name: "준호", mint: "KEY1" }); g("g", "join", { key: "KEY1" }); g("h", "join", { key: "KEY1" }); start(); A.equal(bad("i", "join", { key: "KEY1" }), "started"); run("a", { op: "leave" }); A.equal(R().status, "play"); // 하던 판은 손님끼리 끝까지
   g("g", "leave"); A.equal(R().status, "end"); A.equal(bad("h", "again"), "rule"); A.ok(require("../marble/room.js").alone(R())); g("h", "leave"); A.equal(node, null); run("a", { op: "create", code: "123456" }); A.equal(code(() => run("b", { op: "join", key: undefined, free: true })), null); run("a", { op: "leave" }); run("b", { op: "leave" }); }
+// 용원 맵: 방장이 고른 맵으로 시작하고, 경매는 부를 차례인 사람만. 다른 방(세계 여행)과 섞이지 않음
+run("a", { op: "create", code: "123456", name: "가", opt: { map: "yongwon" } }); A.equal(R().opt.map, "yongwon"); run("a", { op: "set", opt: { map: "없음" } }); A.equal(R().opt.map, "world"); run("a", { op: "set", opt: { map: "yongwon" } }); join("b"); start(); A.equal(R().game.map, "yongwon");
+{ let seen = 0; for (let i = 0; i < 3000 && R().status === "play" && seen < 3; i++) { const g = R().game, k = "ab"[G.actor(g)], q = g.pend; require("../marble/maps.js").use("world"); // 다른 방을 다룬 뒤라도
+    if (q && q.k === "auction") { seen++; const o = k === "a" ? "b" : "a"; A.equal(code(() => act(o, { k: "auction", bid: q.opts[0] })), "turn"); A.equal(code(() => act(k, { k: "auction", bid: q.opts[0] + 1 })), "rule"); act(k, { k: "auction", bid: q.opts[0] }); } else act(k, G.fallback(g)); } A.ok(seen); run("a", { op: "leave" }); run("b", { op: "leave" }); }
 console.log("CREW MARBLE 방 판정 시험 통과");

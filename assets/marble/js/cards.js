@@ -67,7 +67,7 @@
         return r ? `<label class="bs__i${dim ? " is-dim" : ""}"><input type="radio" name="lv" value="${lv}" aria-label="${esc(n)}" data-cost="${r.cost}" data-toll="${t}"${aid ? ` data-aid="${aid.amt}"` : ""}${dim ? " disabled" : ""}${r === pick ? " checked" : ""}>${inner}</label>` : `<div class="bs__i${cur ? " is-cur" : ""}${lock ? " is-lock" : ""}${done ? " is-done" : ""}">${inner}</div>`;
       }).join("")}</div>`;
     } else { // 관광지: 계단처럼 오르는 통행료. 지금 단계(살 때는 사고 나면 받을 단계)를 표시
-      const nat = p.type === "nature", g = nat ? E.nature.growth : E.premium.growthById[id] || E.premium.growth, base = (nat ? E.nature : E.premium).toll[id], top = Math.max(...g), z = own ? s : then(s, i, view, 0);
+      const nat = p.type === "nature", g = nat ? E.nature.growth : E.premium.growthById[CM.maps.key(id)] || E.premium.growth, base = (nat ? E.nature : E.premium).toll[CM.maps.key(id)], top = Math.max(...g), z = own ? s : then(s, i, view, 0);
       const at = nat ? G.sideTiles(z, z.own[i].o).filter((x) => G.place(x).type === "nature").length - 1 : G.premiumStage(z, i);
       rows = `<div class="gr" style="--g:${grp.color}">${g.map((x, k) => `<div class="${k === at ? "is-at" : ""}"><b>${M(Math.round(base * x))}</b><i style="--h:${(x / top * 100).toFixed(0)}%"></i><span>${nat ? k + 1 + "곳" : k + "번" + (k === g.length - 1 ? "+" : "")}</span></div>`).join("")}${nat ? `<div class="is-win"><b>승리</b><i style="--h:100%"></i><span>${g.length + 1}곳</span></div>` : ""}</div><p class="gr__l">${nat ? (s.opt && s.opt.team ? "팀이 가진 자연 관광지가 늘수록" : "가진 자연 관광지가 늘수록") : "통행료를 받을 때마다"} 올라요</p>`;
     }
@@ -96,18 +96,19 @@
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
     start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요. 딱 도착하면 내 도시 하나를 골라 한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
+    market: `새벽마다 경매가 열리는 어시장이에요. 도착하면 주인 없는 땅 하나가 경매에 나오고, 땅값의 절반부터 돌아가며 값을 불러요. 가장 높이 부른 사람이 그 값에 사요. 남은 빈 땅이 없으면 ${M(E.auction.empty)}을 받아요.`,
     casino: `황금빛 야경의 도시예요. 판돈을 고르고 주사위 두 개의 합이 홀인지 짝인지 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있지만 맞힐 확률은 ${E.macau.mult.map((_, i) => Math.round(G.odds(i) * 100) + "%").join(" · ")}로 낮아지고, 틀리면 건 돈을 잃어요. ${E.late.allIn ? `후반전에는 가진 돈을 모두 거는 올인도 할 수 있지만 맞힐 확률이 ${E.macau.mult.map((_, i) => Math.round(G.odds(i, 0, true) * 100) + "%").join(" · ")}로 더 낮아요. ` : ""}안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };
   const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };
   // 찬스카드 24종: 그림(assets.js 의 chance) 위에 이름 · 효과를 게임이 그림. 그림이 없으면 무늬만 있는 임시 바탕
   const KIND = { gain: "good", move: "move", fee: "bad", attack: "bolt", defend: "guard" }, GRADE = { normal: "일반찬스", gold: "황금찬스" };
-  const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div>`; };
+  const front = (id, cls = "") => { const c = CM.chance.get(id), im = A.chance(id); return `<div class="cf cf--${c.grade} ${cls}" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg class="cf__i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}<div class="cf__t"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(CM.maps.say(c.text))}</p></div></div>`; };
   const back = (g) => { const im = A.chance("back-" + g); return `<div class="ch__b ch__b--${g}">${im ? `<img src="${im}" alt="">` : `<i></i><b>CHANCE</b><span>?</span>`}</div>`; };
   // 뽑은 카드: 두께 있는 3D(css/card3d.css). 옆면은 테를 여러 장 겹쳐 만듦
   const EDGE = Array.from({ length: 13 }, (_, i) => `<i class="c3__e" style="--z:${(i / 6 - 1).toFixed(3)}"></i>`).join("");
   function pickCard(id) {
     const c = CM.chance.get(id), im = A.chance(id);
-    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i><i class="c3__h"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></div></div></div></div></div>`;
+    return `<div class="ch c3 c3--${c.grade}">${c.grade === "gold" ? `<i class="c3__y"></i><i class="c3__h"></i>` : ""}<i class="c3__s"></i><div class="c3__t"><div class="ch__in">${EDGE}${back(c.grade)}<div class="c3__f"><div class="c3__a cf-k" data-kind="${c.kind}">${im ? `<img src="${im}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[KIND[c.kind]]}"/></svg>`}</div><i class="c3__r"></i><i class="c3__l"></i><i class="c3__g"></i><div class="c3__p"><small>${GRADE[c.grade]}</small><h3>${esc(c.title)}</h3><p>${esc(CM.maps.say(c.text))}</p></div></div></div></div></div>`;
   }
   // 카드 기울이기: 손가락 · 마우스가 있는 쪽으로
   document.addEventListener("pointermove", (e) => {

@@ -56,7 +56,7 @@
     deal: "남의 도시를 인수할 때 깎아 줘요. 통행료와 건설비는 그대로예요.", fee: "내가 내는 통행료만 줄어요. 내 땅이 받는 통행료는 그대로예요.", luck: "마카오에서 맞힐 확률과 상대 말을 따라잡을 확률에 더해져요.", omen: "찬스 칸에서 이 확률로 카드 두 장을 보고 하나를 골라요." };
 
   /* ---------- 통행료 안내(소유권 카드) ---------- */
-  const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "주인 방문", olympics: "올림픽" };
+  const FXN = { mono: "컬러 독점", hot: "HOT CITY", x2: "주인 방문", olympics: "올림픽", tide: "물때" };
   // 통행료가 달라지는 까닭을 같은 모양의 칸으로: 까닭 · 값 · 남은 기간, 맨 끝은 모두 합친 배율(단계 표의 통행료에도 이미 들어 있음)
   function tolls(s, i) {
     const a = G.effects(s, i), cuts = G.cutsOn(s, i); if (!a.length && !cuts.length) return "";

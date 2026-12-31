@@ -51,6 +51,10 @@
     // 통행료 특수 효과. stack: add(합산: 2배+2배=3배) | multiply(곱) | max(가장 큰 것만) · 일반 도시에만
     monopoly: { rate: 2 },
     hot: { count: 3, every: 5, rate: 2, repeat: true },   // [확정] 인기 여행지(hot.js): 도시 수 · 다시 뽑는 라운드 간격([초기값]) · 배율 · repeat 직전 도시도 다시 뽑힐 수 있음
+    // 용원 맵만(maps.js) [구성 확정 2026-12-31 · 숫자는 초기값]: 네 라운드마다 밀물 · 썰물이 바뀌고 그때의 네 색 통행료가 오름. sea 밀물(바다 쪽) · land 썰물(뭍 쪽)
+    tide: { every: 4, rate: 2, sea: ["a1", "b1", "c2", "d2"], land: ["a2", "b2", "c1", "d1"] },
+    // 용원어시장 경매: 주인 없는 땅 하나를 돌아가며 부름. start 첫 값(땅값의 배) · up 한 번에 올릴 수 있는 두 폭(땅값의 배) · cap 이 값이면 바로 낙찰 · seconds 한 번 부를 시간 · empty 빈 땅이 없을 때 받는 돈
+    auction: { start: .5, up: [.2, .5], cap: 2, seconds: 15, empty: 100 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
