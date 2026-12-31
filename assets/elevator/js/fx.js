@@ -45,6 +45,8 @@ EV.fx = (function () {
 
   /** 내려가기 시작. o: {t, d, n, from, kind, dim, mon:{who, rig}, pal} */
   function start(o) { cur = o; const shaft = o.jump === "drop" || o.kind && o.kind !== "pass"; st.move = { t: o.t, d: o.d, n: o.n, trail: o.trail, from: o.from, mark: shaft || o.kind ? -1 : o.mark, wall: shaft ? .4 : o.n > 1 ? .62 : .92 }; st.move.gap = shaft ? Math.max(1, Math.round((1.9 * (o.d - .925) / o.n - T.TOP) / EV.door.GAP)) : 1; st.fx = RIDE; st.jy = 0; st.glass = null; if (mist && o.t - mist.t < 4 && !o.kind) o.mist = mist; mist = null; }          // 유리에 비치는 장면은 콘크리트를 길게 해서 늘 같은 빠르기(1.9m/s)로 내려감
+  /** 층 사이에서 멈춰 있는 동안(js/inside.js) 시간을 미룸 */
+  const hold = (dt) => { if (cur && cur.t !== st.move.t) cur.t += dt; };
   function stop() { cur = null; st.move = st.fx = st.pass = st.glass = null; }
   /** 도착: 움직임만 끝내고 손자국은 문이 열릴 때까지 옅어지며 남음 */
   /* ---------- 문을 닫은 직후의 창(기획: plan/연구반영.md 15번). 시민은 두드리고 괴물은 두드리지 않음 ---------- */
@@ -149,5 +151,5 @@ EV.fx = (function () {
   const draw = (n, z = 4) => { const [w, h] = SIZE[n]; return mk(w * z, h * z, (g) => ITEM[n].split("|").forEach((r, y) => [...r].forEach((c, x) => { if (PAL[c]) { g.fillStyle = PAL[c]; g.fillRect(x * z, y * z, z, z); } }))); };
   /** 결과 화면에서도 씀: EV.left.item("park") 는 그 주민이 남긴 물건의 캔버스 */
   EV.left = { item: (who, z) => draw(EV.EASY.memo[who][4], z) };
-  return { ITEM: SIZE, hands, prints, batter, spew, PLEAD, plead, left, reach, claw, pry, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
+  return { hold, ITEM: SIZE, hands, prints, batter, spew, PLEAD, plead, left, reach, claw, pry, win, marks, label, count, looks, start, stop, arrive, tick, DIM };
 })();
