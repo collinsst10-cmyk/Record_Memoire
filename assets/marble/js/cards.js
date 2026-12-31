@@ -74,7 +74,7 @@
     const less = q && mode === "acquire" && !q.can && q.canLess, now = make ? pick || (q && q.lv[0]) : null;
     const pay = !q || me.cash == null ? (mode === "info" ? `<div class="pay is-info">${o ? `<p class="pay__t"><small>지금 통행료</small><b>${M(G.due(s, i))}</b></p><p><small>취득한 값</small><b>${M(o.paid == null ? G.invested(i, o.lv) : o.paid)}</b></p>` : `<p class="pay__t"><small>${city ? "땅 통행료" : "통행료"}</small><b>${M(seen(0))}</b></p><p><small>땅값</small><b>${M(G.price(i))}</b></p>`}</div>` : "")
       : now ? money(me.cash, { cost: now.cost, toll: seen(now.lv), was: mode === "build" ? G.due(s, i) : null, name: "낼 돈" })
-      : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, toll: seen(o.lv), name: "인수 비용" })
+      : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, toll: seen(o.lv), name: q.up ? `인수 비용 · 웃돈 ${Math.round(q.up * 100)}%` : "인수 비용" })
       : mode === "toll" ? money(me.cash, { cost: q.amt || 0, name: "통행료" }) : "";
     const first = pick && help.find((x) => x.lv === pick.lv), go = (m) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}" ${pick ? "" : "disabled"}>${pick ? GO[m](pick.cost) : "돈이 모자라요"}</button>`);
     const foot = {

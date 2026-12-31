@@ -27,7 +27,7 @@ ok("인수 뒤 건설: 실제 낸 만큼만 더함(건축가 할인 포함)", ()
 });
 ok("할인해서 산 땅: 총자산 · 매각은 낸 돈, 인수 가격은 기본 가치", () => {
   let s = buy(game(["architect", null]), 0, "new-york", 3); const t = i("new-york"); A.equal(s.own[t].paid, 600 + 1200 - 192); A.equal(G.worth(s, 0), 1e5); A.equal(G.sellValue(s, t), 804); A.equal(at(s, 1, "new-york").pend.cost, 2700);
-  s = buy(game(["traveler", null]), 0, "uyuni", 0); A.equal(s.own[i("uyuni")].paid, 170); A.equal(G.sellValue(s, i("uyuni")), 85);
+
 });
 ok("돌아가며 인수해도 인수 가격 · 취득원가가 오르지 않음(3명, 60번)", () => {
   let s = buy(game([null, null, null], 1e6), 0, "paris", 3); const first = all(s);

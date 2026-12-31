@@ -11,7 +11,7 @@ const put = (s, seat, id, lv = 0) => { s.own[B.at[id]] = { o: seat, lv }; }, i =
 
 ok("레벨은 바퀴차로, 최대 4 · 능력 값", () => {
   A.deepEqual([1, 2, 3, 4, 5, 9].map(CH.level), [1, 2, 3, 4, 4, 4]);
-  ["architect", "investor"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.traveler.grow, [.20, .24, .28, .32]); A.deepEqual(CH.CHARS.strategist.grow, [.02, .04, .05, .07]);
+  ["architect", "investor"].forEach((c) => A.deepEqual(CH.CHARS[c].grow, [.10, .12, .14, .16])); A.deepEqual(CH.CHARS.strategist.grow, [.02, .04, .05, .07]);
   A.equal(CH.show("strategist", 4), "+7%p"); A.equal(CH.show("architect", 2), "−12%"); A.equal(CH.show("investor", 3), "+14%"); A.equal(game([null, "없는것"]).players[1].char, null);
 });
 ok("투자자 월급 표 · 마친 바퀴의 월급 → 레벨 → 해금 순서 · 한 번만", () => {
@@ -26,10 +26,10 @@ ok("건축가: 건설비만 할인(땅값 · 인수 제외), 통행료 · 단계
   s.turn = 0; s.phase = "roll"; s = at(s, "new-york"); A.deepEqual(s.pend.lv.map((x) => x.cost), [504, 1008]); s = go(s, { k: "build", lv: 4 }); A.equal(s.own[i("new-york")].paid, 2112); // 차액에도 한 번만
   s = game(["architect", "investor"]); put(s, 1, "paris", 1); s = at(s, "paris"); A.equal(s.pend.cost, 1035); s = game(["architect", "investor"]); s = at(s, "uyuni"); A.equal(s.pend.lv[0].cost, 250);
 });
-ok("여행가: 관광지 구매만 할인", () => {
-  const cost = (id, laps) => { const s = game(["traveler", "investor"]); s.players[0].laps = laps; return at(s, id).pend.lv[0].cost; };
-  A.deepEqual([0, 1, 2, 3, 7].map((l) => cost("disneyland", l)), [480, 456, 432, 408, 408]); A.equal(cost("uyuni", 0), 200); A.equal(cost("paris", 3), 460);
-  let s = at(game(["traveler", "investor"]), "uyuni"); s = go(s, { k: "buy", lv: 0 }); A.equal(G.toll(s, i("uyuni")), 100); A.equal(s.own[i("uyuni")].paid, 200);
+ok("여행가: 차례가 끝날 때 확률로 한 번 더(차례에 한 번 · 리조트에 들어가면 없음)", () => {
+  const T = E.grow.traveler, end = (s, v) => go(s, { k: "pass" }, () => v); let s = at(game(["traveler", "investor"]), "casino"); A.equal(end(s, T[0] + .001).turn, 1);
+  s = end(s, T[0] - .001); A.deepEqual([s.turn, s.phase, s.extra], [0, "roll", 1]); A.ok(s.log.some((e) => e.k === "again" && e.extra)); s.players[0].pos = i("casino") - 3; s = go(s, { k: "roll" }, dice(1, 2)); s = end(s, 0); A.equal(s.turn, 1); A.ok(!s.extra);
+  s = at(game(["architect", "investor"]), "casino"); A.equal(end(s, 0).turn, 1); s = at(game(["traveler", "investor"]), "resort"); A.equal(s.turn, 1); A.equal(CH.show("traveler", 2), "13%");
 });
 ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치), 바로 되팔아도 이익이 없음", () => {
   let s = game(["architect", "investor"]); s.players[0].laps = 3; s.players[0].cash = 5000; s = go(at(s, "new-york"), { k: "buy", lv: 4 }); const t = i("new-york"); A.equal(G.worth(s, 0), 5000); A.equal(G.sellValue(s, t), 1056); A.equal(G.valueOf(s, t, "asset"), 2112);
@@ -50,6 +50,30 @@ ok("협상가: 인수 비용만 할인, 주인은 실제로 낸 돈을 받음 ·
 ok("변호사: 내가 내는 통행료만 할인, 내 땅의 통행료는 그대로 · 현상금과 겹침", () => {
   const s = game(["lawyer", "investor"]); put(s, 1, "new-york", 3); put(s, 0, "paris", 3); const t = G.toll(s, i("new-york")), cut = CH.CHARS.lawyer.grow[0]; A.equal(G.fare(s, i("new-york"), 0), Math.round(t * (1 - cut))); A.equal(G.fare(s, i("paris"), 1), G.toll(s, i("paris")));
   s.players[0].cash = 9000; const x = at(s, "new-york"), e = x.log.find((l) => l.k === "pay"); A.equal(e.amt, Math.round(t * (1 - cut))); A.equal(e.amt + e.off, t); A.equal(x.players[1].cash, s.players[1].cash + e.amt);
+});
+ok("만렙 능력: 직업마다 하나, Lv.4 부터만", () => {
+  const keep = E.top; E.top = { extend: 1, interest: .05, fund: 150, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 };
+  try {
+    const g = (c, laps = 3, d = null) => { const s = game([c, d]); s.players[0].laps = laps; s.players[0].cash = 4000; return s; }, bonus = (s, why) => (s.log.find((e) => e.k === "bonus" && e.why === why) || {}).amt;
+    Object.keys(CH.CHARS).forEach((c) => { const k = CH.CHARS[c].top.kind; A.ok(k in E.top); A.equal(CH.rate(c, 3, k), 0); A.equal(CH.rate(c, 4, k), E.top[k]); A.equal(CH.rate(c, 9, k), E.top[k]); });
+    // 건축가: 월급날 내 도시 하나가 공짜로 한 단계(랜드마크 · 관광지는 빼고)
+    let s = g("architect", 2), x; put(s, 0, "paris", 1); put(s, 0, "uyuni"); put(s, 0, "rome", 3); x = at(s, "start"); A.equal(x.own[i("paris")].lv, 2); A.equal(x.log.filter((e) => e.k === "rise").length, 1); A.equal(x.players[0].cash - 4000, G.salaryOf(s, 0, 4).base); A.ok(!at(Object.assign(g("architect", 1), { own: s.own }), "start").log.some((e) => e.k === "rise"));
+    // 투자자: 월급 전 현금의 5%, 상한 · 만렙이 되는 월급날부터
+    A.equal(bonus(at(g("investor", 2), "start"), "interest"), 200); A.equal(bonus(at(g("investor", 1), "start"), "interest"), undefined); s = g("investor"); s.players[0].cash = 9000; A.equal(bonus(at(s, "start"), "interest"), 300);
+    // 여행가: 한 번 더 굴릴 때마다 돈
+    s = at(g("traveler"), "casino"); x = go(s, { k: "pass" }, () => .01); A.deepEqual([x.turn, x.phase], [0, "roll"]); A.equal(bonus(x, "fund"), 150); A.equal(bonus(go(s, { k: "pass" }, () => .9), "fund"), undefined); s.players[0].laps = 2; A.equal(bonus(go(s, { k: "pass" }, () => .01), "fund"), undefined);
+    // 전략가: 노린 숫자가 나왔을 때만
+    s = g("strategist"); s.players[0].pos = 5; A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.31, .2, .2, .2)), "bull"), 100); A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.99, 0, 0, .9, .9)), "bull"), undefined);
+    // 협상가: 내 도시를 인수하는 사람은 웃돈을 내고, 그 돈은 협상가가 받음
+    s = g("architect", 0, "negotiator"); put(s, 1, "paris", 1); const c0 = at(s, "paris").pend.cost; s.players[1].laps = 3; x = at(s, "paris"); A.equal(x.pend.cost, Math.round(c0 * 1.3)); const had = x.players[1].cash; x = go(x, { k: "acquire" }); A.equal(x.players[1].cash - had, Math.round(c0 * 1.3));
+    // 변호사: 확률로 전액 면제, 인수는 그대로 할 수 있음
+    s = g("lawyer"); put(s, 1, "new-york", 3); x = at(s, "new-york", seq(.1, .3, .09)); A.ok(x.log.some((e) => e.k === "waive") && !x.log.some((e) => e.k === "pay")); A.equal(x.players[0].cash, 4000); A.equal(x.pend.k, "acquire"); A.ok(at(s, "new-york", seq(.1, .3, .11)).log.some((e) => e.k === "pay"));
+    // 승부사 · 점술가
+    // 승부사: 차례를 시작할 때 15% 확률로 마카오에 갈지 고름. 가면 월급 없이 판돈 고르기, 안 가면 주사위
+    s = at(g("architect", 0, "gambler"), "casino"); s.players[1].laps = 3; const turn2 = (v) => go(s, { k: "pass" }, () => v); A.ok(!turn2(.16).pend); x = turn2(.14); A.deepEqual([x.turn, x.phase, x.pend.k], [1, "ask", "invite"]);
+    let y = go(x, { k: "invite" }); A.deepEqual([y.pend.k, y.players[1].pos, y.players[1].cash], ["casino", i("casino"), x.players[1].cash]); A.equal(go(y, { k: "pass" }).turn, 0); y = go(x, { k: "pass" }); A.deepEqual([y.turn, y.phase], [1, "roll"]); s.players[1].laps = 0; A.ok(!turn2(.01).pend);
+    s = at(g("architect", 0, "fortuneteller"), "casino"); s.players[1].laps = 3; s.players[1].pos = i("paris"); x = go(s, { k: "pass" }, () => .14); const c = x.pend.t; A.deepEqual([x.pend.k, G.TILES[c].type, G.TILES[c].i !== i("paris")], ["invite", "chance", true]); A.ok(!go(s, { k: "pass" }, () => .16).pend); const w = x.players[1]; x = go(x, { k: "invite" }, () => .5); A.equal(x.log.filter((e) => e.k === "jump").pop().steps, 0); A.equal(x.log.some((e) => e.k === "salary" && e.p === 1), false); A.equal(x.players[1].laps, w.laps); A.ok(x.log.some((e) => e.k === "jump" && e.to === c)); A.ok((x.pend && x.pend.k === "omen") || x.log.some((e) => e.k === "draw" || e.k === "card" || e.k === "chance"));
+  } finally { E.top = keep; }
 });
 ok("승부사: 마카오 · 따라잡기 확률이 %p 만큼 오르고 남에게는 그대로", () => {
   const add = CH.CHARS.gambler.grow[0], p = 0.5 + add / 2, win = (c) => { const s = game([c, null]); s.players[0].cash = 3000; const x = at(s, "casino"); return go(x, { k: "casino", pick: 0, bet: x.pend.bets[0] }, seq(p)); };
