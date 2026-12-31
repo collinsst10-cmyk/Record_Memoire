@@ -82,13 +82,19 @@
       signal: (id) => (team ? F.db.ref(`marble/team/${code}/${team}/sig/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }) : Promise.resolve()),
       // 말풍선: 방에 있는 사람 모두(marble/talk/{방}/{사람}에 마지막 하나). 1:1 · 손님도 씀
       talk: (id) => F.db.ref(`marble/talk/${code}/${F.uid}`).set({ k: id, at: firebase.database.ServerValue.TIMESTAMP }),
+      // 지금 고르는 모습(js/live.js): marble/live/{방}/{사람}에 마지막 하나. 보는 사람이 없으면 보내지 않고, 막히면 한 번만 다시
+      show(v) {
+        if (dead || !room || !room.game || !room.seats.some((x) => x && x.uid && x.uid !== F.uid && here[x.uid])) return; const n = ++shown, r = room.game.rev, put = () => live.child(F.uid).set({ r, v, at: firebase.database.ServerValue.TIMESTAMP });
+        put().catch(() => setTimeout(() => { if (n === shown && !dead) put().catch(() => {}); }, 200));
+      },
       async leave() { X.close(); localStorage.removeItem(ROOM); try { await F.ask({ op: "leave", code }); } catch (e) {} },
-      close() { dead = true; K.use(null); document.removeEventListener("visibilitychange", seen); clearTimeout(tm); hear(null); talk.off(); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
+      close() { dead = true; K.use(null); document.removeEventListener("visibilitychange", seen); clearTimeout(tm); hear(null); talk.off(); live.off(); ref.off(); on.off(); link.off("value", linkCb); me.onDisconnect().cancel(); me.remove().catch(() => {}); },
     };
-    let team = null, sig = null; const since = F.now(), talk = F.db.ref("marble/talk/" + code);
+    let team = null, sig = null; const since = F.now(), talk = F.db.ref("marble/talk/" + code), live = F.db.ref("marble/live/" + code); let shown = 0;
     // 방금 온 것만 자리 번호로 넘김(다시 들어왔을 때 지난 것이 뜨지 않게)
     const fresh = (f) => (v) => { const x = v.val(), k = room ? room.seats.findIndex((a) => a && a.uid === v.key) : -1; if (x && x.at > since - 3000 && F.now() - x.at < 8000 && k >= 0 && f) f(k, x.k); };
     ["child_added", "child_changed"].forEach((t) => talk.on(t, fresh((k, id) => { if (k !== X.mine && o.onTalk) o.onTalk(k, id); }), () => {})); // 내 것은 누른 순간 이미 보임
+    let sees = false; const watchLive = () => { sees = true; ["child_added", "child_changed"].forEach((t) => live.on(t, (v) => { const x = v.val(), k = room ? room.seats.findIndex((a) => a && a.uid === v.key) : -1; if (x && k >= 0 && k !== X.mine && o.onShow) o.onShow(k, x); }, () => {})); }; // 자리를 알게 된 뒤에 들음
     function hear(t) { // 팀전이 시작되면 우리 팀 신호를 듣고, 끝나면 그만
       if (t === team) return; if (sig) sig.off(); team = t; sig = t && F.db.ref(`marble/team/${code}/${t}/sig`); if (!sig) return;
       const got = fresh(o.onSignal); sig.on("child_added", got, () => {}); sig.on("child_changed", got, () => {});
@@ -105,7 +111,7 @@
       const next = JSON.parse(v.val()); if (next.status !== "lobby" && next.ver && !K.has(next.ver)) { try { await rule(next); } catch (e) { X.close(); return o.onLost("경기 규칙을 불러오지 못했어요. 다시 들어와 주세요."); } if (dead || (room && room.rev > next.rev)) return; } else rule(next);
       room = next; if (X.mine < 0) { X.close(); localStorage.removeItem(ROOM); return o.onLost("방에서 나왔어요."); }
       if (room.game && room.game.v !== 6) { X.close(); localStorage.removeItem(ROOM); return o.onLost("게임판이 새로 바뀌어 이 경기는 이어서 할 수 없어요. 방을 새로 만들어 주세요."); } // 칸 순서가 바뀌면(engine.js 의 v) 옛 경기의 칸 번호를 읽을 수 없음
-      hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
+      hear(room.status !== "lobby" && room.game && room.game.opt.team ? "br"[room.game.players[X.mine].team] : null); if (!sees) watchLive(); o.onRoom(room, here); if (room.game) o.onState(room.game, room); clock();
     }, () => { if (!dead) { X.close(); o.onLost("방을 볼 수 없어요."); } });
     on.on("value", (v) => { here = v.val() || {}; if (room && !dead) o.onRoom(room, here); }, () => {});
     const linkCb = link.on("value", (v) => { o.onLink && o.onLink(!!v.val()); if (!v.val()) cut = true; else if (cut) { cut = false; back(); } if (v.val() && !dead) me.onDisconnect().remove().then(() => { if (!dead) me.set(true).catch(() => {}); }); });

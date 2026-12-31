@@ -24,18 +24,21 @@
   }
   // 연타가 끝난 뒤: 성공량 × 주사위
   const liftHtml = (q) => { const top = E.gym.steps.length, step = E.gym.steps.filter((x) => q.taps >= x[0]).length; return `<article class="cs gl"><span class="clk"></span><header><small>운동 ${q.taps}번${step === top ? " · 최고예요!" : ""}</small><h2>주사위를 던져 주세요</h2></header><p>나온 합 × <b>${M(q.per)}</b></p><small>${M(q.per * 2)}부터 ${M(q.per * 12)}까지</small><button class="bt bt--go" data-m="lift">주사위 던지기</button></article>`; };
-  function mash(box, o) { // o = { done(taps), snd }
-    const Y = E.gym, top = Y.steps[Y.steps.length - 1][0], b = box.querySelector(".gy__b"), num = b.querySelector("b"), say = b.querySelector("span"), bar = box.querySelector(".gy__t i"); let n = 0, t0 = 0, over = false;
+  const show = (box, n) => { const S = E.gym.steps; box.querySelector(".gy__b b").textContent = n; box.style.setProperty("--up", Math.min(1, n / S[S.length - 1][0])); box.querySelectorAll("li").forEach((li) => li.classList.toggle("is-on", n >= +li.dataset.n)); };
+  // 온라인에서 상대가 누르는 모습(js/live.js): 받은 횟수(g27)만 보여 줌
+  function watch(box, name, snd) { const b = box.querySelector(".gy__b"); b.disabled = true; b.querySelector("span").textContent = `${name} 운동 중`; box.querySelector(".gy__t").hidden = true; return (v) => { if (v[0] === "g" && box.isConnected) { show(box, Math.min(E.gym.max, +v.slice(1) || 0)); snd("tick", .2); } }; }
+  function mash(box, o) { // o = { done(taps), snd, tell(글) 온라인에서 상대에게 보일 횟수 }
+    const Y = E.gym, top = Y.steps[Y.steps.length - 1][0], b = box.querySelector(".gy__b"), say = b.querySelector("span"), bar = box.querySelector(".gy__t i"); let n = 0, t0 = 0, over = false;
     const level = () => Y.steps.filter((x) => n && n >= x[0]).length;
     const end = () => { if (over) return; over = true; root.removeEventListener("keydown", key, true); if (!box.isConnected) return; b.disabled = true; say.textContent = "끝!"; setTimeout(() => o.done(n), 450); };
     const run = () => { if (over) return; const u = (performance.now() - t0) / (Y.seconds * 1000); if (!box.isConnected || u >= 1) return end(); bar.style.width = (1 - u) * 100 + "%"; requestAnimationFrame(run); };
     const hit = () => {
-      if (over) return; if (!t0) { t0 = performance.now(); say.textContent = "계속 눌러요!"; run(); } const was = level(); n = Math.min(Y.max, n + 1); num.textContent = n;
-      box.style.setProperty("--up", Math.min(1, n / top)); box.querySelectorAll("li").forEach((li) => li.classList.toggle("is-on", n >= +li.dataset.n)); o.snd("tap", .35, 1 + Math.min(n, top) * .012); if (was && level() > was) o.snd("good", .5, 1 + was * .1);
+      if (over) return; if (!t0) { t0 = performance.now(); say.textContent = "계속 눌러요!"; run(); } const was = level(); n = Math.min(Y.max, n + 1); show(box, n); o.tell("g" + n);
+      o.snd("tap", .35, 1 + Math.min(n, top) * .012); if (was && level() > was) o.snd("good", .5, 1 + was * .1);
       b.classList.remove("is-hit"); void b.offsetWidth; b.classList.add("is-hit");
     };
     const key = (e) => { if (e.key !== " " && e.key !== "Enter") return; e.preventDefault(); e.stopPropagation(); if (!e.repeat) hit(); };
     b.addEventListener("pointerdown", (e) => { e.preventDefault(); hit(); }); b.addEventListener("contextmenu", (e) => e.preventDefault()); root.addEventListener("keydown", key, true);
   }
-  CM.town = { BOOKS, book, name, pic, gymHtml, liftHtml, mash };
+  CM.town = { BOOKS, book, name, pic, gymHtml, liftHtml, mash, watch };
 })(globalThis);
