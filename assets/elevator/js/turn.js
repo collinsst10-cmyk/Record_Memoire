@@ -33,6 +33,9 @@ EV.turn = (function () {
   const WIPE = { mask: [[.3, 1.2, -1, .06, .5], [1.35, 2.2, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */
   const UP = { mask: 1 };
+  /** 문 바로 앞까지 와서 멈추고, 다 변한 뒤 다시 걷지 않고 한 번에 다가오는 사람(코디네이터 2026-12-31): at 멈추는 자리(m) · end 가만히 있다가 움직이는 때 · time 다가오는 시간(초) */
+  const NEAR = { mask: { at: .8, end: 3.55, time: .22 } };
+  const burst = (f, L) => { const y = f.y, p = f.ph || 0; return (t) => { const u = Math.min(1.4, t / L.time), e = Math.pow(u, 1.7); f.pitch = .34 * Math.min(1, u * 1.6); return { y: y - (y + .04) * e, ph: p + .3 * u, amp: .8, run: 1, fast: 1, crouch: .05 * (1 - Math.min(1, u)), armF: 0, breath: 0, state: "burst" }; }; };
   let melt = null;
   function soak(rig) {
     const S = EV.stage, I = ["", "-m1", "-m2"].map((n) => S.img("w:" + rig + n)); if (I.some((i) => !i) || !(SPOT[rig] || WIPE[rig])) return false; if (melt && melt.rig === rig) { paint(0, true); return true; }
@@ -59,7 +62,7 @@ EV.turn = (function () {
     if (m.last) return; if (t >= m.end) { o.set(new Uint32Array(m.A[2].data.buffer)); m.last = true; } else { if (t - m.t < .05) return; const [, B, C] = m.A.map((a) => new Uint32Array(a.data.buffer)), T = m.T, U = m.T2; for (let i = 0; i < o.length; i++) if (U[i] <= t) { if (U[i] > m.t) o[i] = C[i]; } else if (T[i] <= t && T[i] > m.t) o[i] = B[i]; }
     m.t = t; EV.stage.patch("b:turnm", m.out); puff(t);
   }
-  function ooze(f, dt) { const was = f.turned; f.turned += dt; f.amp = f.run = 0; paint(f.turned); if (!was) EV.turn.sound && EV.turn.sound("slow", f, WIPE[f.rig] ? "breath" : "bone"); return f.turned >= M.end; }
+  function ooze(f, dt) { const was = f.turned; f.turned += dt; f.amp = f.run = 0; paint(f.turned); if (!was) EV.turn.sound && EV.turn.sound("slow", f, WIPE[f.rig] ? "breath" : "bone"); return f.turned >= (NEAR[f.rig] || M).end; }
   /* plain: 얼굴은 보여 주지 않고 등을 보인 그대로(첫 판의 뒤로 걷는 할머니, 기획팀 1) */
   const wear = (f, n) => { if (!f.plain && EV.body.has("turn" + n)) f.who = "turn" + n; f.style = { face: f.plain ? -1 : 1, arms: 0, sway: 0, head: 0 }; f.neck = f.tilt = f.yaw = f.lean = f.pitch = 0; f.rv = 1; };
   const dark = (cab) => EV.turn.dark && EV.turn.dark(T.dark, cab);
@@ -85,8 +88,8 @@ EV.turn = (function () {
   function caughtOut(f, dt) { if (f.kind !== "back" || f.turned != null || f.y < 1.2) return false; f.fz = (f.fz || 0) + dt; f.amp = f.run = 0; return f.fz < .3; }
   /** game.js step() 의 맨 앞에서. 변하는 동안이면 true(다른 움직임을 멈춤). 다 변하면 문턱을 넘게 하고 넘김 */
   function run(f, dt, g, soft, turnTo) {
-    const W = EV.EASY.wear; if (f.rush || f.hold || !f.on || f.done || (f.tail && !f.free) || (f.turned == null && (g.dark || f.y > (f.kind === "back" ? W.seen : f.slow ? M.at : W.at) || f.y <= .1 || g.shut))) return false; if (f.turned == null) start(f);
-    turnTo(f, dt); if (!(f.kind === "back" ? flee : f.slow ? ooze : step)(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; return false;
+    const W = EV.EASY.wear; if (f.rush || f.hold || !f.on || f.done || (f.tail && !f.free) || (f.turned == null && (g.dark || f.y > (f.kind === "back" ? W.seen : f.slow ? (NEAR[f.rig] || M).at : W.at) || f.y <= .1 || g.shut))) return false; if (f.turned == null) start(f);
+    turnTo(f, dt); if (!(f.kind === "back" ? flee : f.slow ? ooze : step)(f, dt, soft)) return true; f.speed = W.dash; f.go = 1; f.step = null; if (f.slow && NEAR[f.rig] && !f.burst) { f.burst = true; f.pt = 0; f.path = burst(f, NEAR[f.rig]); } return false;
   }
   /** 문이 닫히는 것을 보고 달려드는 동안: 불이 한 번 나갔다 들어오면 이미 변해 있음 */
   function rush(f, dt) {
