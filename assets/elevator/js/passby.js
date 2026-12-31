@@ -3,7 +3,7 @@
  * 내려가므로 다음 층은 창 아래에서 천장부터 올라오고, 사람은 머리부터 보이다가 발이 마지막으로 위로 사라짐. 대부분은 빈 복도. 소리는 따로 내지 않음
  *  far 복도 끝의 윤곽 · mid 복도 가운데 · near 창 바로 앞 · glass 유리에 붙음 · gone 아무도 없고 등이 꺼져 있음
  * 지나가는 층을 내려갈수록 같은 사람이 조금씩 가까워짐. 첫 판은 data.js 의 EASY.passby(층: 장면), 두 번째 판부터는 plan() 이 고름. 한 층에 약 1초
- * 그림: face 검은 외투 주민(coat). 바꿀 때 CAST 의 이름과 얼굴 자리만 고침(자리 재는 법은 mutter.js 의 FACE). 얼굴은 brush() 가 사진 같지 않게 칠한 면으로 뭉치고 눈가를 그늘로 덮음
+ * 그림: face 검은 외투 주민(coat). 바꿀 때 CAST 의 이름과 얼굴 자리만 고침(자리 재는 법은 mutter.js 의 FACE). 얼굴은 brush() 가 사진 같지 않게 칠한 면으로 뭉치고 어둠에 묻음
  */
 window.EV = window.EV || {};
 EV.passby = (function () {
@@ -23,8 +23,9 @@ EV.passby = (function () {
   let map = {}, side = 1;
   const who = "face";
   const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, load = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
-  /** 얼굴을 붓으로 칠한 면처럼: 둘레 네 조각 가운데 가장 고른 조각의 색으로 바꾸고(윤곽은 남고 잔 살결은 사라짐) 눈가 · 입가를 그늘로 덮음 */
-  function brush(c, F) {
+  const RIM = [.1, .8];          // 얼굴 밝기 [묻힌 곳, 턱선 · 뺨 끝]
+  /** 얼굴을 붓으로 칠한 면처럼: 둘레 네 조각 가운데 가장 고른 조각의 색으로 바꾸고(윤곽은 남고 잔 살결은 사라짐) 이목구비를 어둠에 묻음 */
+  function brush(c, F, side) {
     const w = c.width, h = c.height, g = c.getContext("2d", { willReadFrequently: true }), cx = F.mouth[1] * h, X = Math.max(0, Math.floor(cx - h * .075)), Y = Math.floor(h * .02), w1 = Math.min(w - X, Math.ceil(h * .15)), h1 = Math.ceil(h * .19), im = g.getImageData(X, Y, w1, h1), d = im.data, R = Math.max(2, Math.round(h * .0052));
     for (let n = 0; n < 2; n++) {
       const s = d.slice(), L = new Float32Array(w1 * h1); for (let i = 0; i < L.length; i++) L[i] = .32 * s[i * 4] + .58 * s[i * 4 + 1] + .1 * s[i * 4 + 2];
@@ -34,15 +35,16 @@ EV.passby = (function () {
         d[o] += (a - d[o]) * .8; d[o + 1] += (b - d[o + 1]) * .8; d[o + 2] += (e - d[o + 2]) * .8;
       }
     }
-    const [ey, e0, e1, er] = F.eye.map((v) => v * h), my = F.mouth[0] * h;
+    /* 이목구비는 어둠에 묻고, 아래에서 스친 빛처럼 한쪽 턱선과 뺨 끝만 남김(코디네이터: 표정이 안 보이는 쪽이 더 무섭다) */
+    const ey = F.eye[0] * h, ch = F.chin * h, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
     for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) {
-      const o = (y * w1 + x) * 4, px = x + X, py = y + Y, sock = (a) => Math.exp(-((Math.abs(px - a) / (er * 1.35)) ** 2 + (Math.abs(py - ey - er * .05) / (er * 1.2)) ** 2)), k = 1 - .95 * Math.min(1, 1.2 * Math.max(sock(e0), sock(e1))) , band = 1 - .2 * Math.exp(-(((py - ey) / (er * 1.3)) ** 2)), low = 1 - .3 * Math.exp(-(((px - cx) / (h * .02)) ** 2 + ((py - my) / (h * .006)) ** 2));
-      const l = .32 * d[o] + .58 * d[o + 1] + .1 * d[o + 2], K = k * band * low * (l > 70 ? (70 + (l - 70) * .6) / l : 1); d[o] *= K * .97; d[o + 1] *= K; d[o + 2] *= K * .95;
+      const o = (y * w1 + x) * 4, ax = (x + X - cx) / (h * .034), ay = (y + Y - ey) / (ch - ey), r = Math.hypot(ax, (ay - .2) / .8), rim = ss((r - .5) / .45) * ss((ay - .22) / .45) * (.16 + .84 * ss((side * ax + .55) / 1.1)), l = .32 * d[o] + .58 * d[o + 1] + .1 * d[o + 2];
+      const face = Math.min(1, ss((1.25 - Math.abs(ax)) / .3)) * ss((ay + .9) / .8), under = ss((ay - 1.02) / .1), K = 1 - face * (1 - (RIM[0] + (RIM[1] - RIM[0]) * rim * (1 - under))), t = l * K > 46 ? 46 / (l * K) : 1; for (let k = 0; k < 3; k++) d[o + k] = (l + (d[o + k] - l) * .6) * K * t;
     }
     g.putImageData(im, X, Y); return c;
   }
   async function looks() {
-    for (const k in CAST) { const c = CAST[k], I = await load(c.img); EV.RIG["pb-" + k] = EV.RIG[c.rig]; for (const s of [1, -1]) T.put("w:pb-" + k + (s < 0 ? "-l" : ""), brush(EV.mutter.paint(I, c.F, 0, c.dark, s), c.F)); }
+    for (const k in CAST) { const c = CAST[k], I = await load(c.img); EV.RIG["pb-" + k] = EV.RIG[c.rig]; for (const s of [1, -1]) T.put("w:pb-" + k + (s < 0 ? "-l" : ""), brush(EV.mutter.paint(I, c.F, 0, c.dark, s), c.F, s)); }
     EV.RIG["pb-face-l"] = EV.RIG["pb-face"];
   }
   /** 판을 시작할 때. stops [층...] 멈추는 층(출발 층부터 1층까지), busy(i) i 번째로 가는 길에 다른 창문 연출이 있으면 true
