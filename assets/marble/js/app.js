@@ -73,7 +73,7 @@
       await CM.cut({ kind: "chase", small: `총자산이 ${D.opt.team ? "상대 편" : "2등"}의 ${K.on}배가 넘어요`, title: ["1등", "추격전!"], pills: [`1등이 낼 통행료 ${K.toll}배`, ...(up ? [`1등 따라잡기 확률 ${K.catch * 100}%`] : [])], hero: top.map((k) => A.pose(D.players[k].char || "architect", "joy", k)), names: top.map(name).join(" "), tint: top.map(tint), foes: side(false).map((k) => ({ src: face(k), name: name(k), tint: tint(k) })), rate: `×${K.toll}`, ms: cutMs("chase"), beats: [[CM.cut.HIT.chase[2], () => { snd("stamp", .55); ST.shake(5); }]] });
     },
     async lastround() { D.last = true; drawPlates(); note(null, "마지막 라운드"); snd("alert", .5); await shout("마지막 라운드!", { ms: 1400 }); },
-    async again(e) { scene.clearDice(); await shout("더블!", { sub: "한 번 더", ms: 850 }); },
+    async again(e) { scene.clearDice(); if (e.extra) { snd("good", .55); note(e.p, "여행가 · 한 번 더 굴리기"); } await shout(e.extra ? "한 번 더!" : "더블!", { sub: e.extra ? `${esc(name(e.p))} 여행가 능력` : "한 번 더", ms: e.extra ? 1000 : 850 }); },
     async dice(e) { // 떨어질 때마다 소리와 흔들림(점점 작게)
       const pow = e.aim == null ? .5 : (e.aim - 2) / 10, sh = .6 + pow * .8; // 세게 던질수록 높이 튀고 먼지 · 흔들림이 큼
       const crew = e.hit && e.ctl > E.dice.control, c = scene.center(), u = scene.unit(), sum = e.d[0] + e.d[1]; let out = false;
@@ -124,7 +124,6 @@
       const w = { toll: `${e.to != null ? esc(name(e.to)) + "에게 " : ""}통행료`, airport: "항공권", resort: "체크아웃", chance: "카드 비용" }[e.why] || ""; const fx = e.why === "toll" && X.why(D, e.t); note(e.p, `${w} ${M(e.amt)}${fx || e.top || e.off ? ` (${[fx, e.top && `현상금 ×${E.chase.toll}`, e.off && `변호사 −${M(e.off)}`].filter(Boolean).join(" · ")})` : ""}`); await sleep(220);
     },
     async short(e) { note(e.p, `${M(e.amt)} 부족 · 땅 팔기`); stamp(e.p, "돈 부족!", "empty", "red"); await sleep(500); },
-    async trip(e) { snd("coin", .45); const [x, y] = scene.tileXY(e.t); note(e.p, `${pname(e.t)} 첫 방문 · 여행 지원금 ${M(e.amt)}`); stamp(e.p, "새 여행지!", "star", "green"); await scene.coins(x, y, ...plateXY(e.p), 6); cash(e.p, e.amt, "여행 지원금"); await sleep(250); }, // 여행가
     async bonus(e) { // 만렙 능력으로 받는 돈
       const c = CH.CHARS[D.players[e.p].char], at = e.why === "interest" ? scene.tileXY(0) : scene.tokenXY(e.p); snd("coin", .5); note(e.p, `${c.name} ${c.top.name} · ${M(e.amt)}`); stamp(e.p, c.top.name + "!", "star", "gold"); await scene.coins(...at, ...plateXY(e.p), 8); cash(e.p, e.amt, c.top.name); await sleep(250);
     },

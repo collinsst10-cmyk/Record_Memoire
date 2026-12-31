@@ -98,7 +98,7 @@
       else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);
       else if (t === "start" && E.startBuild) v = Math.max(0, ...G.growable(s, seat).map(grow));
       else v = W.square[t] || 0;
-      return (memo[i] = v + G.tripOf(s, seat, i));
+      return (memo[i] = v);
     }
     const go = (n) => landing((me.pos + n) % N) + (me.pos + n >= N ? pay : 0);
     function rollValue(aim, dbl) { // 목표를 aim 으로 했을 때의 기댓값

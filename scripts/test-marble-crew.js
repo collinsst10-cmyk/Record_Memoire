@@ -26,11 +26,10 @@ ok("건축가: 건설비만 할인(땅값 · 인수 제외), 통행료 · 단계
   s.turn = 0; s.phase = "roll"; s = at(s, "new-york"); A.deepEqual(s.pend.lv.map((x) => x.cost), [504, 1008]); s = go(s, { k: "build", lv: 4 }); A.equal(s.own[i("new-york")].paid, 2112); // 차액에도 한 번만
   s = game(["architect", "investor"]); put(s, 1, "paris", 1); s = at(s, "paris"); A.equal(s.pend.cost, 1035); s = game(["architect", "investor"]); s = at(s, "uyuni"); A.equal(s.pend.lv[0].cost, 250);
 });
-ok("여행가: 처음 도착한 도시 · 관광지마다 지원금(한 칸에 한 번 · 남의 땅도)", () => {
-  const T = E.grow.traveler; let s = game(["traveler", "investor"]); const c0 = s.players[0].cash; s = at(s, "paris"); A.equal(s.players[0].cash, c0 + T[0]); A.equal(s.log.find((e) => e.k === "trip").amt, T[0]); s = go(s, { k: "pass" });
-  s.turn = 0; s.phase = "roll"; s = JSON.parse(JSON.stringify(s)); const c1 = s.players[0].cash; s = at(s, "paris"); A.equal(s.players[0].cash, c1); // 두 번째는 없음
-  s = game(["traveler", "investor"]); s.players[0].laps = 3; put(s, 1, "uyuni"); s = at(s, "uyuni"); A.equal(s.players[0].cash, c0 + T[3] - G.toll(s, i("uyuni")));
-  A.ok(!at(game(["traveler", "investor"]), "tax").log.some((e) => e.k === "trip")); A.ok(!at(game(["architect", "investor"]), "paris").log.some((e) => e.k === "trip")); A.equal(CH.show("traveler", 2), "+60만");
+ok("여행가: 차례가 끝날 때 확률로 한 번 더(차례에 한 번 · 리조트에 들어가면 없음)", () => {
+  const T = E.grow.traveler, end = (s, v) => go(s, { k: "pass" }, () => v); let s = at(game(["traveler", "investor"]), "casino"); A.equal(end(s, T[0] + .001).turn, 1);
+  s = end(s, T[0] - .001); A.deepEqual([s.turn, s.phase, s.extra], [0, "roll", 1]); A.ok(s.log.some((e) => e.k === "again" && e.extra)); s.players[0].pos = i("casino") - 3; s = go(s, { k: "roll" }, dice(1, 2)); s = end(s, 0); A.equal(s.turn, 1); A.ok(!s.extra);
+  s = at(game(["architect", "investor"]), "casino"); A.equal(end(s, 0).turn, 1); s = at(game(["traveler", "investor"]), "resort"); A.equal(s.turn, 1); A.equal(CH.show("traveler", 2), "13%");
 });
 ok("실제 들인 돈이 총자산 · 매각의 기준(인수는 기본 가치), 바로 되팔아도 이익이 없음", () => {
   let s = game(["architect", "investor"]); s.players[0].laps = 3; s.players[0].cash = 5000; s = go(at(s, "new-york"), { k: "buy", lv: 4 }); const t = i("new-york"); A.equal(G.worth(s, 0), 5000); A.equal(G.sellValue(s, t), 1056); A.equal(G.valueOf(s, t, "asset"), 2112);
@@ -53,7 +52,7 @@ ok("변호사: 내가 내는 통행료만 할인, 내 땅의 통행료는 그대
   s.players[0].cash = 9000; const x = at(s, "new-york"), e = x.log.find((l) => l.k === "pay"); A.equal(e.amt, Math.round(t * (1 - cut))); A.equal(e.amt + e.off, t); A.equal(x.players[1].cash, s.players[1].cash + e.amt);
 });
 ok("만렙 능력: 직업마다 하나, Lv.4 부터만", () => {
-  const keep = E.top; E.top = { extend: 1, interest: .05, again: 1, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 };
+  const keep = E.top; E.top = { extend: 1, interest: .05, slip: 1, bull: 100, markup: .3, free: .1, invite: .15, vision: .15 };
   try {
     const g = (c, laps = 3, d = null) => { const s = game([c, d]); s.players[0].laps = laps; s.players[0].cash = 4000; return s; }, bonus = (s, why) => (s.log.find((e) => e.k === "bonus" && e.why === why) || {}).amt;
     Object.keys(CH.CHARS).forEach((c) => { const k = CH.CHARS[c].top.kind; A.ok(k in E.top); A.equal(CH.rate(c, 3, k), 0); A.equal(CH.rate(c, 4, k), E.top[k]); A.equal(CH.rate(c, 9, k), E.top[k]); });
@@ -61,8 +60,8 @@ ok("만렙 능력: 직업마다 하나, Lv.4 부터만", () => {
     let s = g("architect", 2), x; put(s, 0, "paris", 1); put(s, 0, "uyuni"); put(s, 0, "rome", 3); x = at(s, "start"); A.equal(x.own[i("paris")].lv, 2); A.equal(x.log.filter((e) => e.k === "rise").length, 1); A.equal(x.players[0].cash - 4000, G.salaryOf(s, 0, 4).base); A.ok(!at(Object.assign(g("architect", 1), { own: s.own }), "start").log.some((e) => e.k === "rise"));
     // 투자자: 월급 전 현금의 5%, 상한 · 만렙이 되는 월급날부터
     A.equal(bonus(at(g("investor", 2), "start"), "interest"), 200); A.equal(bonus(at(g("investor", 1), "start"), "interest"), undefined); s = g("investor"); s.players[0].cash = 9000; A.equal(bonus(at(s, "start"), "interest"), 300);
-    // 여행가: 한 바퀴 돌면 다시 새 여행지
-    s = g("traveler"); s.players[0].been = [i("paris")]; A.equal(G.tripOf(s, 0, i("paris")), 0); s = at(s, "start"); A.equal(G.tripOf(s, 0, i("paris")), E.grow.traveler[3]);
+    // 여행가: 리조트에서 다음 차례에 바로 나옴
+    s = at(g("architect", 0, "traveler"), "casino"); s.players[1].laps = 3; s.players[1].pos = i("resort"); s.players[1].rest = 1; x = go(s, { k: "pass" }, () => .9); A.deepEqual([x.turn, x.phase, x.players[1].rest], [1, "roll", 0]); s.players[1].laps = 2; A.equal(go(s, { k: "pass" }, () => .9).pend.k, "resort");
     // 전략가: 노린 숫자가 나왔을 때만
     s = g("strategist"); s.players[0].pos = 5; A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.31, .2, .2, .2)), "bull"), 100); A.equal(bonus(go(s, { k: "roll", aim: 9 }, seq(.99, 0, 0, .9, .9)), "bull"), undefined);
     // 협상가: 내 도시를 인수하는 사람은 웃돈을 내고, 그 돈은 협상가가 받음

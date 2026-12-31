@@ -93,7 +93,6 @@
   // 캐릭터 능력(characters.js). 값은 캐릭터 id 와 바퀴차로만 계산
   const perk = (s, seat, kind) => CH.rate(s.players[seat].char, lapOf(s, seat), kind);
   const takeCost = (s, i, seat) => { const w = s.own[i], up = w ? perk(s, w.o, "markup") : 0, v = up ? won(acquireCost(s, i) * (1 + up)) : acquireCost(s, i), cut = perk(s, seat, "deal"); /* markup: 협상가 만렙의 도시는 웃돈 */ return cut ? won(v * (1 - cut)) : v; }; // 그 사람이 낼 인수 비용(협상가 할인)
-  const tripOf = (s, seat, i) => (P.buyable(idOf(i)) && !(s.players[seat].been || []).includes(i) ? perk(s, seat, "trip") : 0); // 여행가: 처음 가 보는 땅에 도착하면 받을 돈(been 이미 받은 칸)
   const levelOf = (s, seat) => CH.level(lapOf(s, seat));
   const control = (s, seat) => +(E.dice.control + perk(s, seat, "control")).toFixed(4);
   // lap 바퀴차에 들어설 때의 월급: base 기본 · extra 투자자 추가분(기본 월급의 상한과 따로). 월급과 능력은 같은 바퀴의 값(첫 월급 300 + 10%)
@@ -160,8 +159,8 @@
     s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
 
   function startTurn(s) {
-    const p = me(s); s.dbl = 0; s.again = false; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
-    if (p.rest > E.resort.maxTurns) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
+    const p = me(s); s.dbl = 0; s.again = false; delete s.extra; s.phase = "roll"; s.pend = null; log(s, "turn", { p: s.turn });
+    if (p.rest > E.resort.maxTurns || (p.rest && perk(s, s.turn, "slip"))) { p.rest = 0; log(s, "checkout", { p: s.turn, fee: 0, how: "free" }); } // rest = 몇 번째 머무는 차례인지. 다 머물렀으면 무료
     else if (p.rest) ask(s, { k: "resort", fee: resortFee(s, s.turn, p.rest), nth: p.rest, ticket: F.holds(s, s.turn, "resort") });
     else if (p.fly) { p.fly = false; const fee = airFare(s, s.turn); if (p.cash >= fee) ask(s, { k: "fly", fee, stay: E.airport.allowStay }); else log(s, "nofare", { p: s.turn }); }
     else { const c = perk(s, s.turn, "invite"); if (c && p.pos !== B.at.casino && p.cash >= (E.macau.least || 0) && s.rnd() < c) ask(s, { k: "invite", t: B.at.casino }); const v = perk(s, s.turn, "vision"); if (v && s.rnd() < v) { const a = TILES.filter((t) => t.type === "chance" && t.i !== p.pos); ask(s, { k: "invite", t: a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))].i }); } } // 만렙: 주사위 대신 승부사는 마카오, 점술가는 무작위 찬스 칸으로 갈지 고름. 걸어가지 않고 바로 옮김
@@ -192,6 +191,7 @@
   function done(s) { // 도착한 칸의 일이 모두 끝남
     if (s.phase === "end" || s.pend || charge(s)) return;
     if (me(s).alive && s.again) { s.again = false; s.phase = "roll"; log(s, "again", { p: s.turn }); return; }
+    const p = me(s), more = p.alive && !s.extra && !p.rest && !p.fly ? perk(s, s.turn, "more") : 0; if (more && s.rnd() < more) { s.extra = 1; s.dbl = 0; s.phase = "roll"; log(s, "again", { p: s.turn, extra: 1 }); return; } // 여행가: 차례에 한 번까지
     nextTurn(s);
   }
   // 여러 사람이 차례로 내기(수하물 초과 요금): 내는 동안만 turn 이 그 사람을 가리켜 땅 팔기 · 팀원 지원 · 파산이 자기 차례와 똑같이 되고, 다 내면 카드를 뽑은 사람(home)으로 돌아옴
@@ -245,7 +245,6 @@
     const rich = perk(s, seat, "interest"), had = p.cash - amt;
     if (p.char && CH.level(lap) > CH.level(was)) log(s, "level", { p: seat, lv: CH.level(lap), lap });
     if (rich) bonus(s, seat, Math.min(E.interestMax, won(had * rich)), "interest"); // 투자자: 월급을 받기 전 현금의 이자
-    if (perk(s, seat, "again")) delete p.been; // 여행가: 모든 땅이 다시 새 여행지
     const lv = E.unlockLap.lastIndexOf(lap); if (lv > 0) log(s, "unlock", { p: seat, lv, lap });
     if (perk(s, seat, "extend")) { // 건축가 만렙: 월급날 내 도시 하나(무작위)가 공짜로 한 단계. 랜드마크로는 올라가지 않음(사용자 2026-12-31)
       const a = tilesOf(s, seat).filter((t) => isCity(t) && s.own[t].lv < 3 && unlocked(s, seat, s.own[t].lv + 1)); if (a.length) { const t = a[Math.min(a.length - 1, Math.floor(s.rnd() * a.length))]; s.own[t].lv++; log(s, "rise", { p: seat, t, lv: s.own[t].lv, job: 1 }); }
@@ -268,7 +267,6 @@
   function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
     log(s, "land", { p: seat, t: i }); if (dice) catchUp(s);
-    const gift = tripOf(s, seat, i); if (gift) { p.been = (p.been || []).concat(i); give(s, seat, gift); log(s, "trip", { p: seat, t: i, amt: gift }); }
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {
@@ -511,7 +509,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, tripOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
+  const X = { early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, teamOf, tilesOf, sideTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, N, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);
