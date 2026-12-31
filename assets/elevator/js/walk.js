@@ -14,7 +14,7 @@ const WALK = (() => {
     const src = g.getImageData(0, 0, w, H).data, mk = fn => {
       const o = new Uint8ClampedArray(src); for (let y = 0; y < H; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4 + 3; o[i] = o[i] >= 110 && fn((x + .5 - c) / H, 1 - (y + .5) / H) ? 255 : 0; } return o; };
     const lo = x => r.low && !(r.lowSide * x < 0) ? r.low : 0, both = r.bag && r.bag.side === 0, fix = x => r.fix && x * (r.fix.side || 1) > r.fix.x, bag = (x, z) => r.bag && (both ? Math.abs(x) : x * (r.bag.side || 1)) > r.bag.x && z > r.bag.z && z <= J.tip + .02, isArm = (x, z) => !fix(x) && !(r.up && x * r.up > 0) && Math.abs(x) > (lo(x) && z < .5 ? r.low : r.arm + (z < .45 ? .014 : 0)) && z > J.tip - .008 && z < J.sh, low = (x, z) => isArm(x, z) && z < J.elb + .02;
-    const out = { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => x * q >= 0 && z < J.hip + .01 && !bag(x, z) && !(Math.abs(x) > (lo(x) || r.arm - .014) && z > J.tip - .03))), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && (isArm(x, z) || bag(x, z)))) };
+    const out = { w, H, c, r, body: mk((x, z) => z > r.hem && !low(x, z)), leg: [-1, 1].map(q => mk((x, z) => !r.skirt && x * q >= 0 && z < J.hip + .01 && !bag(x, z) && !(Math.abs(x) > (lo(x) || r.arm - .014) && z > J.tip - .03))), arm: [-1, 1].map(q => mk((x, z) => x * q > 0 && (isArm(x, z) || bag(x, z)))) };
     // 문짝 · 이불처럼 다리를 통째로 가린 것은 다리에서 빼고, 그 위는 바로 아래 줄로 이어 채움
     if (r.hide) for (const L of out.leg) { const y0 = Math.min(H - 1, Math.ceil((1 - r.hem + .02) * H)); for (let y = 0; y < y0; y++) { const on = 1 - (y + .5) / H < J.hip + .01; for (let x = 0; x < w * 4; x++) L[y * w * 4 + x] = on ? L[y0 * w * 4 + x] : 0; } }
     // 가방에 가려 비는 다리는 반대쪽 다리를 뒤집어 채움

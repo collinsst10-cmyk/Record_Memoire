@@ -4,20 +4,20 @@
  * EV.deal.run(seen, { first, doors, dress }) → { list 층마다 적는 글자들, halls 복도 번호, mark 이 판에 나온 것 }. 무작위는 모두 Math.random 이라 부르는 쪽이 씨앗을 바꿔 끼우면 같은 판이 나옴
  *
  * 새 귀신은 GHOST 에 한 줄이면 뽑힘. kind as 주민인 척 · open 대놓고 / how 할 수 있는 등장 방식(뒤에 붙는 글자, 여럿이면 하나를 뽑음) / on 그 코드와 그림이 합쳐져 있는지(없으면 안 뽑힘)
- *   one 한 판에 하나만 나오는 묶음(얼굴이나 놀람이 비슷한 것) / real 같은 모습의 진짜 주민 / apart 진짜와 띄울 층 / duo 주민 뒤에 같이 와도 되는지 / hall 나올 수 있는 복도 / at 나올 수 있는 멈춤(0부터) / busy 손으로 떼거나 두드리는 층(busy 끼리는 이웃하지 않음) / dark 등이 꺼지는 층(이웃하지 않음) / no 그 판에서 빼는 주민
+ *   one 한 판에 하나만 나오는 묶음(얼굴이나 놀람이 비슷한 것) / real 같은 모습의 진짜 주민 / apart 진짜와 띄울 층 / duo 주민 뒤에 같이 와도 되는지 / hall 나올 수 있는 복도 / at 나올 수 있는 멈춤(0부터) / busy 손으로 떼거나 두드리는 층(busy 끼리는 이웃하지 않음) / dark 등이 꺼지는 층(이웃하지 않음) / no 그 판에서 빼는 주민 / later 첫 판에는 안 나옴
  */
 window.EV = window.EV || {};
 EV.deal = (function () {
   const has = (h) => () => !!EV.EASY.people[h];
   const GHOST = {
     mask: { kind: "as", duo: 1 }, hand: { kind: "as", duo: 1, real: "walker" }, noface: { kind: "as", duo: 1, how: ["", "", "heel", "far", "near"], real: "park" }, back: { kind: "as", duo: 1, how: ["turn"], real: "granny" },
-    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, bend: { kind: "as", on: () => EV.fold }, nunas: { kind: "as", act: "M:nun:as", real: "nun" }, echo: { kind: "as", how: ["tail"], real: "mover", one: "mover", tail: 1 },
-    white: { kind: "as", on: () => EV.EASY.tell.white, one: "stare", real: "park" }, parcel: { kind: "as", on: () => EV.parcel, one: "held", real: "parcel", apart: 5 }, arm: { kind: "as", on: () => EV.EASY.tell.arm, one: "held", real: "park", apart: 5 }, case: { kind: "as", on: () => EV.EASY.tell.case, one: "held", real: "case", apart: 5 }, hat: { kind: "as", on: has("hat"), real: "hat", apart: 5 },
+    dup: { kind: "as", duo: 1, how: ["", "run", "far", "near"] }, grin: { kind: "as", duo: 1 }, bend: { kind: "as", on: () => EV.fold }, nunas: { kind: "as", duo: 1, real: "nun" }, echo: { kind: "as", how: ["tail"], real: "mover", one: "mover", tail: 1 },
+    white: { kind: "as", on: () => EV.EASY.tell.white, one: "stare", real: "park" }, parcel: { later: 1, kind: "as", on: () => EV.parcel, one: "held", real: "parcel", apart: 5 }, arm: { later: 1, kind: "as", on: () => EV.EASY.tell.arm, one: "held", real: "park", apart: 5 }, case: { later: 1, kind: "as", on: () => EV.EASY.tell.case, one: "held", real: "case", apart: 5 }, hat: { kind: "as", on: has("hat"), real: "hat", apart: 5 },
     dart: { kind: "open", one: "stare" }, crawl: { kind: "open", how: ["popside"], late: 1 }, blink: { kind: "open", dark: 1, how: ["", "wall"], one: "blink" }, nun: { kind: "open", one: "nun" }, peek: { kind: "open" }, hang: { kind: "open", dark: 1 }, lean: { kind: "open" },
     tentacle: { kind: "open", on: () => EV.tentacle, at: [4, 13], busy: 1 }, pry: { kind: "open", on: () => EV.EASY.tense.pry, at: [5, 14], busy: 1 }, limbs: { kind: "open", on: () => EV.EASY.tell.limbs, at: [4, 14], hall: [1], busy: 1 },
     gasp: { kind: "open", on: () => EV.EASY.tell.gasp }, drag: { kind: "open", on: () => EV.EASY.tell.drag, late: 1 }, clump: { kind: "open", on: () => EV.EASY.tell.clump, at: [8, 14], one: "mob", dark: 1 },
     bite: { kind: "open", act: "B:mover", on: () => EV.EASY.bite, at: [5, 14], one: "mover", no: "mover" }, horde: { kind: "open", act: "Z:", on: () => EV.EASY.horde, at: [7, 14], one: ["mob", "mover"] },
-    drop: { kind: "open", how: ["breakceil"], on: () => EV.EASY.tell.breakceil, one: "burst", at: [5, 11], hall: [1, 3, 4, 7, 8, 12, 13, 15], tail: 1 }, rise: { kind: "open", how: ["breakfloor"], on: () => EV.EASY.tell.breakfloor, one: "burst", at: [5, 12], hall: [1, 3, 4, 7, 8, 12, 13, 15] },
+    drop: { later: 1, kind: "open", how: ["breakceil"], on: () => EV.EASY.tell.breakceil, one: "burst", at: [5, 11], hall: [1, 3, 4, 7, 8, 12, 13, 15], tail: 1 }, rise: { later: 1, kind: "open", how: ["breakfloor"], on: () => EV.EASY.tell.breakfloor, one: "burst", at: [5, 12], hall: [1, 3, 4, 7, 8, 12, 13, 15] },
     wall: { kind: "open", act: "X:wall", on: () => EV.EASY.tell.wall, one: "burst", hall: [15] }, rail: { kind: "open", act: "X:rail", on: () => EV.EASY.tell.rail, one: "burst", hall: [2] },
   };
   /* 보였다가 사라지고 주민이 옴(gone 은 먼저 사라짐, 없으면 주민이 오는 동안에도 서 있음) · 아무도 안 옴 */
@@ -35,7 +35,7 @@ EV.deal = (function () {
 
   function people(seen, first) {
     const E = EV.EASY, opens = many(first ? [.5, .5] : [.3, .45, .25]), used = new Set(), take = (T, keys, n) => { const out = []; for (const k of keys) { if (out.length >= n) break; const o = [].concat(T[k].one || []); if (o.some((x) => used.has(x))) continue; o.forEach((x) => used.add(x)); out.push(k); } return out; };
-    const G = live(GHOST), pool = Object.keys(E.people).filter((h) => E.memo[h]), as0 = line(G.filter((k) => GHOST[k].kind === "as"), seen, "m"), start = first ? any(["mask", "hand"]) : null;
+    const G = live(GHOST).filter((k) => !first || !GHOST[k].later), pool = Object.keys(E.people).filter((h) => E.memo[h]), as0 = line(G.filter((k) => GHOST[k].kind === "as"), seen, "m"), start = first ? any(["mask", "hand"]) : null;
     const open = take(GHOST, line(G.filter((k) => GHOST[k].kind === "open"), seen, "m"), opens), as = take(GHOST, start ? [start, ...as0.filter((k) => k !== start)] : as0, 8 - open.length); if (open.length + as.length < 8) return null;
     const no = open.map((k) => GHOST[k].no); let H = line(pool.filter((h) => !no.includes(h)), seen, "h").slice(0, E.first.length); if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; H = mix(H);
     if (open.includes("rail")) used.add("rail"); const gone = take(GONE, line(live(GONE), seen, "v"), many([.3, .45, .25])), none = line(Object.keys(NONE).filter((k) => !(k === "hair" && (gone.includes("hair") || open.includes("rail")))), seen, "v").slice(0, many([.35, .45, .2]));
