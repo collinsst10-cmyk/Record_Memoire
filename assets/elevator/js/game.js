@@ -593,14 +593,14 @@
     const h = st.hang = { kind: "tentacle", T: [], tight: 0, t0: clock, soft, last: clock }; A.hush(1.2); off = 4;
     for (let w = 0; w < T.waves; w++) {
       const n = w ? T.again[0] : X.n, stay = (w ? T.again[1] : T.stay) + (soft ? T.soft - T.stay : 0) + (g.duo ? DU.tent[1] : 0), ids = w ? mixUp([...Array(X.n).keys()]).slice(0, n) : [...Array(n).keys()];
-      h.T = ids.map((i, k) => ({ i, on: clock + T.at[k], hp: g.duo ? DU.tent[0] : 1 })); h.T.forEach((p, k) => wait(T.at[k]).then(() => { if (gone() || g.shut || st.hang !== h) return; A.clap(k % 2, soft); jolt(.4); if (!soft && navigator.vibrate) navigator.vibrate(22); }));
+      h.T = ids.map((i, k) => ({ i, on: clock + T.at[k], hp: g.duo ? DU.tent[0] : 1 })); h.T.forEach((p, k) => wait(T.at[k]).then(() => { if (gone() || g.shut || st.hang !== h) return; A.tent ? A.tent("wrap", X.x(p.i), soft) : A.clap(k % 2, soft); jolt(.4); if (!soft && navigator.vibrate) navigator.vibrate(22); }));
       const t0 = clock + T.at[n - 1], end = t0 + stay; let slip = false, told = false; h.last = clock;
       await until(() => {
         if (gone()) return true; h.tight = Math.max(0, Math.min(1, (clock - t0) / stay)); if (!g.dark) st.cab = 1 - .45 * h.tight * h.tight;
-        if (!told && clock > t0) { told = true; EV.cue.on("tap", { size: .2, wait: .3, at: () => EV.tentacle.spots(S.px) }); }          // 남은 줄기마다 손자국이 돌아가며 찍힘
+        if (!told && clock > t0) { told = true; A.tent && A.tent("hang", 0, soft); EV.cue.on("tap", { size: .2, wait: .3, at: () => EV.tentacle.spots(S.px) }); }          // 남은 줄기마다 손자국이 돌아가며 찍힘
         if (!slip && !w && clock > t0 + T.show && h.last < t0) { slip = true; const p = h.T.find((p) => p.cut == null); if (p) { p.slip = clock; A.strain(.2); } }
         return !X.left() || clock > end && !g.jam;
-      }); if (g === me) EV.cue.off(); if (gone()) return;
+      }); A.tent && A.tent(false); if (g === me) EV.cue.off(); if (gone()) return;
       if (X.left()) return seized(me, h, T, "tentacle", "hand");
       h.tight = 0; st.cab = 1; if (await shutIn(soft ? T.clear * 1.6 : T.clear) || gone()) break;
     }
@@ -613,13 +613,13 @@
   }
   function plucked(i) {
     const h = st.hang, p = h && h.kind === "tentacle" && !h.near && !g.shut && h.T.find((p) => p.i === i && p.cut == null && clock >= p.on); if (!p) return; h.last = clock; const gone = --p.hp <= 0;
-    const at = EV.tentacle.spots(S.px, p)[0]; if (at) EV.cue.poke(...at); if (gone) p.cut = clock; else p.slip = clock; A.strain(gone ? .75 : .4); jolt(gone ? .25 : .15); if (gone) A.play("sqout", { vol: soft ? .3 : .6, rate: 1.25 + .05 * (i % 4), pan: EV.tentacle.x(i) });
+    const at = EV.tentacle.spots(S.px, p)[0]; if (at) EV.cue.poke(...at); if (gone) p.cut = clock; else p.slip = clock; if (!(gone && A.tent)) A.strain(gone ? .75 : .4); jolt(gone ? .25 : .15); if (gone && A.tent) A.tent("pluck", EV.tentacle.x(i), soft); else if (gone) A.play("sqout", { vol: soft ? .3 : .6, rate: 1.25 + .05 * (i % 4), pan: EV.tentacle.x(i) });
   }
   /** 촉수가 남아 있는데 CLOSE 를 누름: 문이 줄기에 걸려 떨다가 도로 열림 */
   function jammed(dt) {
     const j = g.jam, [at, hold, back] = TN.tent.jam, h = st.hang; j.t += dt; const run = (j.from - at) * EV.EASY.close;
     if (j.t < run) { st.door = j.from - j.t / EV.EASY.close; return; }
-    if (!j.hit) { j.hit = true; h.jam = clock; A.slam(0, soft ? .6 : .25); A.strain(1); EV.door.hit(clock, .7, { soft }); jolt(.6); if (navigator.vibrate) navigator.vibrate(50); }
+    if (!j.hit) { j.hit = true; h.jam = clock; if (A.tent) A.tent("jam", 0, soft); else { A.slam(0, soft ? .6 : .25); A.strain(1); } EV.door.hit(clock, .7, { soft }); jolt(.6); if (navigator.vibrate) navigator.vibrate(50); }
     if (j.t < run + hold) { st.door = at + .012 * Math.sin(clock * 60); return; }
     h.jam = null; st.door = at + (1 - at) * Math.min(1, (j.t - run - hold) / back); if (st.door >= 1) { st.door = 1; st.closing = false; g.jam = null; btn(true); }
   }
