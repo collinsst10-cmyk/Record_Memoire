@@ -62,14 +62,16 @@ EV.passby = (function () {
   }
   function ghost(k, d) {
     const at = (y, l) => side * W().x * (E + y - l) / E, f = (o) => [Object.assign({ step: 0, rv: 1, noLit: true }, o, { rig: o.who })];
-    if (k === "hair") { const H = HAIR, i = soft0 ? 0 : Math.round(Math.max(0, Math.min(1, (d - H.from) / (H.to - H.from))) * (HN - 1)); return f({ who: "pb-hair" + i, h: H.h, x: at(H.y, H.loom), y: H.y, loom: H.loom, glow: H.glow }); }
-    let j = JERK[0]; for (const v of JERK) if (d >= v[0] && !(soft0 && v[2] > 1)) j = v; const [, y, n] = j; return f({ who: "pb-crawl" + n, h: n > 1 ? 1.02 : .86, x: at(y, 0) + (n > 1 ? 0 : .05 * (n ? 1 : -1)), y, plain: true, glow: 1.15, rv: Math.min(1, 1.25 - y * .16) });
+    if (k === "hair") { const H = HAIR, i = soft0 ? 0 : Math.round(Math.max(0, Math.min(1, (d - H.from) / (H.to - H.from))) * (HN - 1)); if (i >= WAKE) tell(k, 0); return f({ who: "pb-hair" + i, h: H.h, x: at(H.y, H.loom), y: H.y, loom: H.loom, glow: H.glow }); }
+    let j = JERK[0]; for (const v of JERK) if (d >= v[0] && !(soft0 && v[2] > 1)) j = v; const [, y, n] = j; if (d > -.45) tell(k, JERK.indexOf(j)); return f({ who: "pb-crawl" + n, h: n > 1 ? 1.02 : .86, x: at(y, 0) + (n > 1 ? 0 : .05 * (n ? 1 : -1)), y, plain: true, glow: 1.15, rv: Math.min(1, 1.25 - y * .16) });
   }
-  let soft0 = false;
+  let soft0 = false, told = "";
+  /** 소리(음향팀): A.passby("hair", 0) 눈을 뜨는 순간 한 번 · A.passby("crawl", 0~6) 다음 자리로 옮겨 간 순간마다(0 처음 보일 때, 6 유리 앞에서 고개를 든 때) */
+  const tell = (k, n) => { const A = EV.sound; if (told === k + n) return; told = k + n; if (A && A.passby) A.passby(k, n); };
   /** 판을 시작할 때. stops [층...] 멈추는 층(출발 층부터 1층까지), busy(i) i 번째로 가는 길에 다른 창문 연출이 있으면 true
       두 층을 이어 지나가는 길에서 같은 사람이 바로 다음 층에 더 가까이 서 있음. 한 층짜리 길은 대부분 비어 있고, 가까이 본 다음 길은 등이 꺼진 빈 층일 때도 있음 */
   function plan(stops, busy, first, soft, low) {
-    soft0 = !!soft;
+    soft0 = !!soft; told = "";
     side = Math.random() < .5 ? -1 : 1; map = {}; if (first) Object.assign(map, EV.EASY.passby); else {
       const way = []; for (let i = 1; i < stops.length; i++) { const a = []; if (!busy(i)) for (let k = 1; k < EV.fx.count(stops[i - 1], stops[i]); k++) a.push(EV.fx.label(stops[i - 1], k)); if (a.length) way.push(a); }
       const two = way.filter((a) => a.length > 1), one = way.filter((a) => a.length < 2), put = (a, ...k) => a.forEach((n, i) => { map[n] = k[i]; }), last = two[two.length - 1];
