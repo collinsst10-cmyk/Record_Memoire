@@ -184,3 +184,9 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 그림 `img/hang/clump.webp` 와 `js/clump.js` 의 칸 표는 `scripts/elevator/clump/`(cells.py → hm.py → pack.py)가 만듦. 바탕 그림은 프로젝트 폴더. 문 앞에서는 팔다리가 몸보다 빨리 다가오는 시차로 움직이며, 한 장을 키우는 것으로 바꾸지 말 것
 - 다리부터 보임(콜린스 2026-12-31 「얼굴은 안보이고 다리만 보이다가 나중에 다 보이는」): 층에 `H:이름:legs` · `M:종류:legs`. `st.low`(승강기 문에서 나온 빛의 위 경계, 멀수록 낮음)로 드러남. 빛은 목 높이에 머물다가 `T.legs.rise` 구간(2.2~1.72m)에서야 얼굴로 올라감. 멈추지 않고 들어오고, 얼굴이 드러난 뒤 문턱까지 `last` 2.35초(2.1 밑으로 줄이지 말 것). `H:park` 는 340 회사원, `M:white` 는 눈이 뒤집힌 남자(365 → 361) 그림으로 바뀜: `img/who/lg-*.webp`, 만드는 코드 `scripts/elevator/legs.py`(캐릭터팀 1의 haze.py 를 불러 빛만 바꿈).
 - 눈이 뒤집힌 남자(괴물 44, `M:white`): 언제나 다리부터 보임. 진짜 짝은 `H:park:legs`(가방 · 넥타이). 창 치기 · 덮침 · 진 화면은 `img/pounce/white-(z · head · body · arm).webp` 로 같은 얼굴(361-1), 만드는 코드 `scripts/elevator/white.py`. 태우면 이미 변한 괴물이라 `seize`(피와 암전), 덮침은 `EASY.pounce` 를 켰을 때만 나옴.
+## 벽과 난간에서 튀어나오기(화면팀 16)
+- `js/burst.js`. 층 표기 `X:wall`(복도 15에서만) · `X:rail`(복도 2에서만), 뒤에 `E:`. 값은 data.js `tense.smash`, 진행은 game.js `bursting`. 부서지는 벽 · 먼지 · 흔들리는 난간은 코드, 사람은 그림을 옮기기만 함(늘이거나 비틀지 않음).
+- 벽: 쿵 두 번(금) → 터지며 남자가 나옴(`who/burst-wall`, 285) → 1초 뒤 고개를 돌림(`burst-wall-b`, 286, 몸의 자리가 285와 같아야 함). 첫 쿵부터 4초.
+- 난간: 소리 → 손이 쥠 → 여자가 솟아올라 웅크림(`who/burst-rail`, 287, 손도 이 그림에서). 첫 소리부터 4.2초. 좁은 세로 화면에서는 `st.eye` 만큼 그쪽으로 기울여 봄.
+- 못 닫으면 등이 꺼진 사이 문 앞에 와 `seized` 로 덮침(`img/hang/burst.webp` 석 장씩, js/hang.js 의 `BU`). 생명력(fight)이 있으면 그대로 이어짐.
+- 그림 굽기 `scripts/elevator/burst.py`(쓰는 법은 파일 맨 위). 소리는 `A.bursting(kind, 1~3)`.
