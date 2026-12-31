@@ -5,10 +5,11 @@ import hashlib, json, os, re, sys
 
 R = os.path.join(sys.argv[1], "audio"); src = open(os.path.join(sys.argv[1], "js/sound.js")).read()
 first = re.compile(re.search(r"const FIRST = /(.*?)/;", src).group(1)); ver = re.search(r'const V = "(\?v=\d+)"', src).group(1)
-own = re.compile(r"^([aeb]_|n_(arrive|home|intro|left|stop|m\d)$|pack\d$)"); at, out = {}, [b"", b""]
+off = re.compile(re.search(r"const OFF = /(.*?)/;", src).group(1)); own = re.compile(r"^([aeb]_|n_(arrive|home|intro|left|stop|m\d)$|pack\d$)"); at, out = {}, [b"", b""]
 for f in sorted(os.listdir(R)):
     n = f[:-4]
     if not f.endswith(".mp3") or own.match(n): continue
+    if off.match(n): os.remove(os.path.join(R, f)); continue          # 아직 안 쓰는 소리(sound.js 의 OFF)
     k = 0 if first.match(n) else 1; b = open(os.path.join(R, f), "rb").read(); at[n] = [k, len(out[k]), len(b)]; out[k] += b; os.remove(os.path.join(R, f))
 for k, b in enumerate(out): open(os.path.join(R, f"pack{k}.mp3"), "wb").write(b)
 tag = hashlib.sha256(out[0] + out[1]).hexdigest()[:8]
