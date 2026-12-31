@@ -74,7 +74,7 @@
     const less = q && mode === "acquire" && !q.can && q.canLess, now = make ? pick || (q && q.lv[0]) : null;
     const pay = !q || me.cash == null ? (mode === "info" ? `<div class="pay is-info">${o ? `<p class="pay__t"><small>지금 통행료</small><b>${M(G.due(s, i))}</b></p><p><small>취득한 값</small><b>${M(o.paid == null ? G.invested(i, o.lv) : o.paid)}</b></p>` : `<p class="pay__t"><small>${city ? "땅 통행료" : "통행료"}</small><b>${M(seen(0))}</b></p><p><small>땅값</small><b>${M(G.price(i))}</b></p>`}</div>` : "")
       : now ? money(me.cash, { cost: now.cost, toll: seen(now.lv), was: mode === "build" ? G.due(s, i) : null, name: "낼 돈" })
-      : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, toll: seen(o.lv), name: "인수 비용" })
+      : mode === "acquire" ? money(me.cash, { cost: less ? q.less : q.cost, toll: seen(o.lv), name: q.up ? `인수 비용 · 웃돈 ${Math.round(q.up * 100)}%` : "인수 비용" })
       : mode === "toll" ? money(me.cash, { cost: q.amt || 0, name: "통행료" }) : "";
     const first = pick && help.find((x) => x.lv === pick.lv), go = (m) => (first ? `<button class="bt bt--go" data-m="helpAid">${GO.helpAid(first.amt)}</button>` : `<button class="bt bt--go" data-m="${m}" ${pick ? "" : "disabled"}>${pick ? GO[m](pick.cost) : "돈이 모자라요"}</button>`);
     const foot = {
@@ -94,7 +94,7 @@
     p.outerHTML = money(+d.dataset.cash, { cost: c, toll: +r.dataset.toll, was: d.dataset.was ? +d.dataset.was : null, name: "낼 돈" }); d.querySelector(".pay").classList.add("is-new"); if (CM.sound) CM.sound.play("tick", .4);
   });
   const span = (a) => `${M(a[0])}~${M(a[a.length - 1])}원`, SPECIAL = {
-    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.purse(s.players.length).salary)}이에요. 딱 도착하면 내 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
+    start: (s) => `지나거나 도착하면 월급을 받고 바퀴 수가 올라 새 건물이 풀려요. 월급은 바퀴 수에 따라 ${span(G.rule(s, "salary"))}이에요. 딱 도착하면 내 도시 하나를 골라 ${CM.maps.info(s.map).free ? "공짜로 " : ""}한 단계 올릴 수도 있어요.`, resort: `도착하면 쉬어요. 다음 차례에 체크아웃 비용(${span(E.resortFee)}, 두 번째 차례에는 더 싸요)을 내거나 더블이 나오면 나갈 수 있고, ${E.resort.maxTurns + 1}번째 차례에는 더블이 아니어도 무료로 나가요.`,
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     library: "도착하면 책 한 권이 나와요. 만화책은 한 번 더, 경제책은 다음 땅 반값, 과학책은 다음 건물 반값, 수학책은 다음에 받는 통행료 2배, 위인전은 다음에 낼 통행료 면제예요. 가지고 있다가 저절로 한 번 쓰여요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,

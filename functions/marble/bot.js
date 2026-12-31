@@ -168,6 +168,7 @@
     }
     if (q.k === "olympics") { const b = top(q.tiles, A.hostGain); return q.skip && b[0] <= 0 ? { k: "pass" } : { k: "olympics", t: b[1] }; }
     if (q.k === "develop") { const b = top(q.list, A.grow); return b[0] <= 0 ? { k: "pass" } : { k: "develop", t: b[1].t }; }
+    if (q.k === "invite") return (G.TILES[q.t].type === "chance" || me.cash >= 1500) && rnd() < .6 ? { k: "invite" } : { k: "pass" };
     if (q.k === "fly") {
       const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
       return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
