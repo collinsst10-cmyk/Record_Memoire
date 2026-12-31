@@ -385,6 +385,8 @@ EV.stage = (function () {
   const HANG = () => st.hang.kind === "tentacle" ? EV.tentacle : EV.hang;
   /** 화면을 누른 자리(clientX, clientY) → bits 의 점 */
   const spot = (x, y) => { const b = bits(1), r = cv.getBoundingClientRect(); return [b.x0 + (x - r.left) / r.width * b.w, b.z1 - (y - r.top) / r.height * b.h, b]; };
+  /** 점 자리 → 화면 px (spot 의 반대) */
+  const px = (x, z) => { const b = bits(1), r = cv.getBoundingClientRect(); return [r.left + (x - b.x0) / b.w * r.width, r.top + (b.z1 - z) / b.h * r.height]; };
   const nearHas = (k) => !!tex["near:" + k];
   function pic(name, x0, z0, x1, z1, u0, u1, k, a = 1, v1 = 1) {
     use(pTex, quad); bind(name); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, u0, v1, u1, 0); gl.uniform4f(pTex.u.k, k, k, k * .98, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -518,5 +520,5 @@ EV.stage = (function () {
   }
   /** 이 복도에서 옆문을 쓸 수 있는 쪽 */
   const doors = (n) => ["L", "R"].filter((c) => !((HALLS[n] || HALLS.h01).no || "").includes(c)).join(""), flat = (n) => !tallNow && !!(HALLS[n] || {}).wno;          // flat: 컴퓨터(가로) 그림에 옆문이 없는 복도
-  return { near: nearHas, spot, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, patch, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY, rest };
+  return { near: nearHas, spot, px, fetchHall, hang, doors, flat, HALLS, get KX() { return KX; }, get TOP() { return TOP; }, get HW() { return DW * KX / 2; }, get WALL() { setHall(st.hall); return WALL; }, get aisle() { return !!(HALLS[st.hall] || {}).aisle && tallNow; }, get side() { setHall(st.hall); return SIDE; }, put, patch, img, init, draw, st, geo: () => ({ CX, CY, S, KX, E, EH }), size, sign, LY, rest };
 })();

@@ -24,6 +24,7 @@
 <canvas id="front" aria-hidden="true"></canvas>
 <main id="home">
   <h1><canvas id="logo" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
+  <div id="type" role="radiogroup" aria-label="유형"><button role="radio" data-type="normal" aria-label="노말, 생명력 셋"><span>노말</span><canvas aria-hidden="true"></canvas></button><button role="radio" data-type="hard" aria-label="하드코어, 한 번에 끝"><span>하드코어</span><canvas aria-hidden="true"></canvas></button></div>
   <nav><button class="bt bt--go" data-go="easy">혼자 하기</button><button class="bt bt--go" data-go="duo">함께 하기</button></nav>
   <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
   <p id="rec" hidden></p>
@@ -32,7 +33,7 @@
 </main>
 <section id="over" hidden></section>
 <div id="modal" hidden></div>
-<div id="boo" hidden><img src="img/scream.webp?v=92" alt=""></div>
+<div id="boo" hidden><img src="img/scream.webp?v=93" alt=""></div>
 <p id="turn">화면을 가로로 돌려 주세요</p>
 <div id="load" role="status"><span>불러오는 중</span></div>
 <script>try { localStorage.getItem("ev") } catch (e) { Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }) }</script>
@@ -77,6 +78,8 @@
 <script src="js/meter.js?v=106"></script>
 <script src="js/end.js?v=106"></script>
 <script src="js/front.js?v=106"></script>
+<script src="js/type.js?v=106"></script>
+<script src="js/cue.js?v=106"></script>
 <script src="js/fight.js?v=106"></script>
 <script src="js/inside.js?v=106"></script>
 <script src="js/duo.js?v=106"></script>
