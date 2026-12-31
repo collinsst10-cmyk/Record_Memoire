@@ -43,6 +43,7 @@ EV.finger = (function () {
   const GRABS = {
     noface: { tone: "#e1f0f6", gray: 0.48, hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
     grin: { tone: "#e8dbc9", gray: 0.36, hands: [{ s: -1, z: 1.2, way: "clench" }, { s: 1, z: 1.24, way: "clench" }] },                                                            // 두 손으로 벌림
+    mask: { tone: "#d8cfc4", gray: 0.5, hands: [{ s: -1, z: 1.2, way: "clench" }] },          // 한 손은 내린 마스크를 쥐고 있어 다른 손만(캐릭터팀 5)
     dup: { tone: "#beb8b1", gray: 0.6, hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
     smile: { tone: "#afaba4", gray: 0.64, hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
     back: { tone: "#ddccb6", gray: 0.32, hands: [{ s: -1, z: 1.02, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }, { s: 1, z: .94, d: .75, way: "grope", size: .2, sq: [1.1, .85], rot: .12 }] },   // 등을 돌린 채 더듬음
