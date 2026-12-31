@@ -97,6 +97,19 @@
           }
         }
       },
+      "live": {
+        "$code": {
+          ".read": "auth != null && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true && newData.exists() && (!data.exists() || now - data.child('at').val() > 60)",
+            ".validate": "newData.hasChildren(['r', 'v', 'at'])",
+            "r": { ".validate": "newData.isNumber()" },
+            "v": { ".validate": "newData.isString() && newData.val().matches(/^[a-z][0-9.]{0,120}$/)" },
+            "at": { ".validate": "newData.val() == now" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
       "on": {
         "$code": {
           ".read": "auth != null && (root.child('marble/rooms/' + $code + '/m/' + auth.uid).val() == true || root.child('marble/pal/' + auth.uid).val() == true)",

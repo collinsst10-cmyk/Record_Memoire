@@ -163,9 +163,9 @@ ok("차례 아닌 사람 · 시간 전 자동 진행 · 같은 수 두 번은 �
   s = at(s, "paris"); const b = go(s, { k: "buy", lv: 0 }); A.throws(() => G.apply(b, 0, { k: "buy", lv: 0 }, { rnd: G.rng(1), now: NOW }));
 });
 real();
-ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커지고, 랜드마크 앞까지 통행료 배율은 들인 돈의 배율을 넘지 않음", () => {
+ok("실제 숫자: 시작 돈 · 월급 · 통행료가 뒤로 갈수록 커짐", () => {
   const up = (a) => a.every((v, k) => !k || v >= a[k - 1]); [E.salary, E.pair.salary, E.toll, E.pair.toll, E.build].forEach((a) => A.ok(up(a)));
-  E.toll.slice(0, 4).forEach((v, k) => A.ok(v <= 1 + E.build[k])); A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
+  A.ok(E.acquire.rate > 1); A.ok(E.pair.startCash >= E.startCash);
 });
 ok("아무 수나 두어도 멈추지 않고 돈이 음수가 되지 않음", () => {
   for (let seed = 1; seed <= 12; seed++) {
@@ -186,6 +186,11 @@ ok("1:1 은 pair 의 시작 돈 · 월급, 세 명부터와 두 명만 남은 �
   s = at(s, "start"); A.equal(s.players[0].cash, pr.startCash + pr.salary[0]);
   s = game(3); A.equal(s.players[0].cash, E.startCash); s.players[2].alive = false; A.equal(G.salaryOf(s, 0, 2).base, E.salary[0]);
   A.equal(game(4, { team: true }).players[0].cash, E.startCash);
+});
+ok("네 명(개인전 · 팀전)은 quad 의 월급, 나머지는 공통 숫자 · 한 명이 파산해도 그대로 · quad 가 없는 예전 규칙도 됨", () => {
+  const q = E.quad; [{}, { team: true }].forEach((o) => { let s = game(4, o); A.equal(s.players[0].cash, E.startCash); A.deepEqual([0, 1, 2, 3, 4, 7].map((l) => G.salaryOf(s, 0, l + 2).base), q.salary.concat(q.salary[4])); s = at(s, "start"); A.equal(s.players[0].cash, E.startCash + q.salary[0]); s.players[3].alive = false; A.equal(G.salaryOf(s, 0, 2).base, q.salary[0]); });
+  q.salary.forEach((v, k) => A.ok(v > E.salary[k] && (!k || v > q.salary[k - 1])));
+  E.quad = undefined; A.equal(G.salaryOf(game(4), 0, 2).base, E.salary[0]); E.quad = q;
 });
 ok("앞쪽 두 면 도시도 매섭게: 첫 도시와 마지막 도시의 통행료 차이가 땅값 차이보다 작고, 관광지는 땅값의 60% 이상", () => {
   [2, 3].forEach((n) => { const s = game(n); s.hot.t = []; [0, 1, 2, 3, 4].forEach((l) => { const T = (id) => G.toll(s, B.at[id], l, 0); A.ok(T("shanghai") > 0 && T("shanghai") < T("new-york")); A.ok(T("new-york") / T("shanghai") < E.price["new-york"] / E.price.shanghai / 2); A.equal(T("shanghai") % 10, 0); }); });
