@@ -503,15 +503,16 @@
   /** 벽을 부수고(wall) · 난간 아래에서(rail) 튀어나옴(화면팀 16, js/burst.js). 지금은 예고와 부서지는 부분까지. 사람 그림(285~287)이 오기 전에는 판단 없이 지나가고, 층에도 넣지 않음. 값은 data.js 의 tense.burst */
   async function bursting(kind) {
     const me = g, T = TN.burst[kind], W = kind === "wall", gone = () => g !== me || g.over, amp = soft ? .4 : 1; A.empty(); if (await shutIn(T.wait) || gone()) return;
-    const b = { kind, hall: st.hall, s: T.s, lean: calm ? T.lean * .6 : T.lean, t: clock, gy: T.y, soft, hit: [Infinity, Infinity], blow: Infinity, grab: Infinity, up: Infinity }, x = T.s * .8, y = W ? EV.burst.CY : T.y; if (W) b.hit[0] = clock; st.burst = b;
+    const b = { kind, hall: st.hall, s: T.s, lean: calm ? T.lean * .6 : T.lean, t: clock, gy: T.y, soft, hit: [Infinity, Infinity], blow: Infinity, grab: Infinity, up: Infinity }, snd = (n) => A.bursting && A.bursting(kind, n, undefined, soft);          // 소리는 sound.js 31판부터(음향팀)
+    if (W) b.hit[0] = clock; st.burst = b;
     if (W) {
-      A.tell("wall", y, x); jolt(.3 * amp); if (await shutIn(T.gap) || gone()) return;
-      b.hit[1] = clock; A.tell("wall", y, x); jolt(.5 * amp); if (await shutIn(T.blow) || gone()) return;
-      b.blow = clock; A.burst("wall", y, x, soft); jolt(1.1);
+      snd(1); jolt(.3 * amp); if (await shutIn(T.gap) || gone()) return;
+      b.hit[1] = clock; snd(2); jolt(.5 * amp); if (await shutIn(T.blow) || gone()) return;
+      b.blow = clock; snd(3); jolt(1.1);
     } else {
-      A.tell("wall", y, x); if (await shutIn(T.grab) || gone()) return;          // 난간 아래에서 소리 → 그쪽을 보게 된 뒤에 손이 탁
-      b.grab = clock; A.clap(0, soft); jolt(.25 * amp); if (await shutIn(T.up) || gone()) return;
-      b.up = clock; A.clap(1, soft); jolt(.7);
+      snd(1); if (await shutIn(T.grab) || gone()) return;          // 난간 아래에서 소리 → 그쪽을 보게 된 뒤에 손이 탁
+      b.grab = clock; snd(2); jolt(.25 * amp); if (await shutIn(T.up) || gone()) return;
+      b.up = clock; snd(3); jolt(.7);
     }
     await shutIn(T.stay);
   }
