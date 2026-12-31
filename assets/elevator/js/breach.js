@@ -86,7 +86,7 @@ EV.breach = (function () {
     for (const s of B.S) {
       if (s.gone) continue; let k = [0, 0, 1], a = 0, d = [0, 0, 0];
       const under = s.r < 1.42 && (open || L.heave > .002 || s.moved); if (under) { const z = s.o[2], w = s.P.map((p) => [s.o[0] + p[0] * 1.03, s.o[1] + p[1] * 1.03, z]); w.forEach((p, i) => tri(V.hole, [s.o[0], s.o[1], z], p, w[(i + 1) % w.length], .5, .012)); }
-      if (s.free) { k = s.ax; if (s.rest && !s.flat) { s.flat = true; const n = rot([0, 0, 1], s.ax, s.a)[2]; s.a = (n < 0 ? Math.PI : 0) + (s.q - .5) * .35; s.ax = [Math.cos(s.q2 * 6), Math.sin(s.q2 * 6), 0]; k = s.ax; s.spin = 1; } a = s.a; }
+      if (s.free) { k = s.ax; if (s.rest && !s.flat) { s.flat = true; const n = rot([0, 0, 1], s.ax, s.a)[2]; s.a = (!ceil && n < 0 ? Math.PI : 0) + (s.q - .5) * .35; s.ax = [Math.cos(s.q2 * 6), Math.sin(s.q2 * 6), 0]; k = s.ax; s.spin = 1; } a = s.a; }
       else { const h = Math.hypot(s.dir[0], s.dir[1]) || 1, e = Math.max(0, 1.5 - s.r); k = [-s.dir[1] / h, s.dir[0] / h, 0]; const amt = open ? L.k * Math.min(1, e * 2) * (.25 + .75 * s.q) : 0; a = (ceil ? -1 : 1) * -amt * .42; d[2] = -B.up * (amt * (ceil ? .035 : .05) + L.heave * Math.min(1, 1.55 - s.r) * (.55 + .9 * s.q)); if (!open) a += (s.q2 - .5) * 3.2 * L.heave; }
       const c = [s.c[0] + d[0], s.c[1] + d[1], s.c[2] + d[2]], th = s.th * (s.free ? .3 + .3 * s.q : 1), n = s.P.length, sh = .985, m = s.free && s.rest ? .5 : 0;
       const T0 = s.P.map((p) => { const q = rot([p[0] * sh, p[1] * sh, (s.free ? -s.up * th * .5 : 0)], k, a); return [q[0] + c[0], q[1] + c[1], q[2] + c[2]]; }), T1 = s.P.map((p, i) => { const g = .82 + .12 * Math.sin(i * 5.1 + s.q * 9), q = rot([p[0] * g, p[1] * g, s.up * th * (s.free ? .5 : 1)], k, a); return [q[0] + c[0], q[1] + c[1], q[2] + c[2]]; }), src = s.P.map((p) => [p[0] + s.o[0], p[1] + s.o[1], s.o[2]]);
@@ -98,7 +98,7 @@ EV.breach = (function () {
         if (see(W, A)) { const q = l * s.tone * (.4 + .5 * Math.max(0, W[2]) + .45 * Math.max(0, -W[1])) * (.75 + .5 * Math.abs(Math.sin(i * 3.7 + s.q * 20))), dk = s.free ? .75 : .3; for (const [p, w] of [[A, 1], [Bb, 1], [F, dk], [A, 1], [F, dk], [D, dk]]) O.push(p[0], p[1], p[2], q * w, p[0], p[1], p[2], .3); }
       }
       const top = see(N, M0), bend = s.free ? .62 + .6 * Math.max(0, N[2]) + .25 * Math.max(0, -N[1]) : 1 - Math.min(.45, Math.abs(a) * 1.1) * (s.q > .5 ? 1 : -.35);
-      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (top) tri(O, M0, T0[i], T0[j], bend, 0, s.o, src[i], src[j]); else tri(O, M1, T1[i], T1[j], l * (s.rest ? 1.9 : 1) * s.tone * (.5 + .45 * Math.max(0, -N[2])) * (.8 + .4 * Math.abs(Math.sin(i * 2.3 + s.q * 11))), .3); }
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (top) tri(O, M0, T0[i], T0[j], bend, 0, s.o, src[i], src[j]); else tri(O, M1, T1[i], T1[j], l * (s.rest ? 1.15 : 1) * s.tone * (.5 + .45 * Math.max(0, -N[2])) * (.8 + .4 * Math.abs(Math.sin(i * 2.3 + s.q * 11))), .3); }
       if (s.free && s.c[2] < FLOOR + 1.2) V.shade.push([s.c[0], s.c[1], .11, .55 * (1 - (s.c[2] - FLOOR) / 1.2)]);
       if (s.free || s.r < 1.42) many.push([c[1] + (s.free ? 0 : .3), O]);
     }
