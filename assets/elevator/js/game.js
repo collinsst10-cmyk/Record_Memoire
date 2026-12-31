@@ -741,7 +741,8 @@
   /** 두 번째 판부터 주민인 척하는 하나의 자리에 손님을 넣음: 촉수(캐릭터팀 15)와 택배 상자(캐릭터팀 14)가 판마다 번갈아. 그 코드가 합쳐져 있을 때만. 앞뒤가 빈 층이거나 대놓고 나오는 귀신인 자리는 뺌 */
   function guest(list) {
     const w = +localStorage.getItem("ev.runs") % 2 ? ["parcel", "tentacle"] : ["tentacle", "parcel"], k = w.find((k) => EV[k]), hot = (f) => /^E|^X|^S|^M:(hang|bend|lean|peek|nun|blink|dart|crawl|bite)/.test((f || [])[0]); if (!k) return;
-    const i = mixUp(list.map((f, i) => i).filter((i) => i >= (k === "tentacle" ? 4 : 2) && i < list.length - 2 && list[i].length === 1 && /^M:(noface|mask|dup|grin|back)(:(turn|heel|far))?$/.test(list[i][0]) && !hot(list[i - 1]) && !hot(list[i + 1])))[0]; if (i != null) { Object.keys(list[i]).forEach((x) => { if (isNaN(x)) delete list[i][x]; }); list[i][0] = "M:" + k; }
+    const c = mixUp(list.map((f, i) => i).filter((i) => i >= (k === "tentacle" ? 4 : 2) && i < list.length - 2 && list[i].length === 1 && /^M:(noface|mask|dup|grin|back|hand|nun:as)(:\w+)?$/.test(list[i][0]))), n = (i) => +hot(list[i - 1]) + +hot(list[i + 1]);
+    const i = c.sort((x, y) => n(x) - n(y))[0]; if (i != null) { Object.keys(list[i]).forEach((x) => { if (isNaN(x)) delete list[i][x]; }); list[i][0] = "M:" + k; }
   }
   /** 두 번째 판부터의 층 순서와 첫 복도 그림을 첫 화면에 있는 동안 미리 준비 */
   let ahead = null, loaded = false, full = false, hurry = false; const shuffle = () => { let list = mixed(), halls; do halls = deal(list); while (!halls && (list = mixed())); return { list, halls }; };
@@ -979,5 +980,5 @@
     return S.rest([...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"]); })
     .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.hang.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
     .catch(bad);
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); guest(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();
