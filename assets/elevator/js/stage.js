@@ -13,9 +13,13 @@ EV.stage = (function () {
   const TONE = { cello: .7, "cello-x": .7, "guard-x": 3, "guard-z": 3 }, tone = (f) => REF ? TONE[f.who] || 1 : 0;
   const GRADE = `vec3 grade(vec3 c,float h,float t){float k_=0.,l=dot(c,vec3(.3,.59,.11)),s=(c.r-c.b)/max(c.r,.02),w=smoothstep(.16,.3,s)*smoothstep(mix(.26,.12,h),mix(.42,.24,h),c.r)*smoothstep(mix(.5,.2,h),mix(.62,.32,h),c.g/max(c.r,.02));if(t>2.){k_=smoothstep(.5,.68,l)*(1.-smoothstep(.16,.3,s))*h;t=1.;}
     vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03*t/max(l,.02);return mix(mix(k,f,w),vec3(.40,.35,.23),k_);}`;
+  /* 주민의 얼굴(캐릭터팀 1, 콜린스 「일반 사람들 얼굴까지 뭉개놔서 귀신인지 끝까지 헷갈린다」 2026-12-31): 문 앞에서 사람인지 얼굴로 가릴 수 있게, 주민의 머리만 원래 그림의 점을 그대로 읽고(DOTS 로 다시 자르지 않음)
+     눈썹 · 눈 · 입의 진하기를 지키고, 불룩함의 빛이 이목구비를 덮지 않게 하고, 살빛을 조금 남김. 괴물(-x · -z · 변한 뒤의 turn)은 잿빛 그대로 */
+  const HUMAN = new Set("park doyun granny guard hood walker jogger cello nurse mover grandpa dad florist quilt".split(" ")), human = (f) => REF && HUMAN.has(f.who) && !(f.style && f.style.face === -1) ? 1 : 0;
+  const LIVE = `vec3 live(vec3 c,float t){float l=dot(c,vec3(.3,.59,.11));vec3 v=mix(vec3(l),c,.64);return v*(l>.42?.42+(l-.42)*.62:l)/max(l,.02)*t;}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=88";
+  const V = "?v=89";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -74,16 +78,17 @@ EV.stage = (function () {
       q.x+=bend.z*v*v;
       g=v;vec2 o=vec2(q.x*rig.w+.5,q.y);wp=vec2(mix(box.x,box.z,o.x),mix(box.y,box.w,o.y));
       gl_Position=vec4(mix(r.xy,r.zw,o),0.,1.);}`;
-  const FS_FIG = `${REF ? "#extension GL_OES_standard_derivatives : enable\n" : ""}precision highp float;varying vec2 u;varying vec2 wp;varying float g;uniform vec4 gap;uniform vec4 gap2;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;uniform vec4 la;uniform vec4 lb;uniform vec2 dn;uniform vec2 nr;vec2 uv_(){vec2 v=vec2(u.x,1.-u.y);
+  const FS_FIG = `${REF ? "#extension GL_OES_standard_derivatives : enable\n" : ""}precision highp float;varying vec2 u;varying vec2 wp;varying float g;uniform vec4 gap;uniform vec4 gap2;uniform sampler2D a0;uniform vec4 k;uniform vec4 m;uniform vec4 la;uniform vec4 lb;uniform vec2 dn;uniform vec2 nr;uniform vec4 fc;vec2 uv_(){vec2 v=vec2(u.x,1.-u.y);
     ${REF ? "\n#ifdef GL_OES_standard_derivatives\nif(dn.x>0.){vec2 o=(floor(gl_FragCoord.xy/3.)+.5)*3.-gl_FragCoord.xy;v+=dFdx(v)*o.x+dFdy(v)*o.y;}\n#endif\n" : ""}return dn.x>0.?(floor(v*dn)+.5)/dn:v;}
     vec4 px_(){vec2 v=uv_();if(dn.x<=0.)return texture2D(a0,v);vec2 e=.22/dn;vec4 s=vec4(0.);for(int i=0;i<4;i++){vec4 c=texture2D(a0,v+e*vec2(i<2?-1.:1.,i==0||i==2?-1.:1.));s+=vec4(c.rgb*c.a,c.a);}return vec4(s.rgb/max(s.a,.01),step(2.,s.a));}
-    ${GRADE}
+    ${GRADE}${LIVE}
+    vec4 face_(){vec2 v=vec2(u.x,1.-u.y);vec4 c=texture2D(a0,v);vec3 s=vec3(0.);float n=0.;for(int i=0;i<4;i++){vec4 q=texture2D(a0,v+fc.yz*(i<2?vec2(i==0?-1.:1.,0.):vec2(0.,i==2?-1.:1.)));s+=q.rgb*q.a;n+=q.a;}c.rgb=clamp(c.rgb+(c.rgb-s/max(n,.01))*.55*step(3.5,n),0.,1.);return vec4(c.rgb,step(.5,c.a));}
     float A_(float x,float y){return texture2D(a0,uv_()+vec2(x,y)*nr).a;}
     float rim_(){return 1.;}
     vec3 N_(){vec2 d=vec2(A_(1.,0.)-A_(-1.,0.)+A_(.45,0.)-A_(-.45,0.),A_(0.,-1.)-A_(0.,1.)+A_(0.,-.45)-A_(0.,.45));return normalize(vec3(-d*.9,1.));}
     void main(){float dk=1.;if(gap.w>.5){float X=wp.x*gap2.x;if(X>gap.x){float s=gap.x/X,yc=-1.9+(gap2.y+1.9)*s,zc=1.5+(wp.y-1.5)*s;if(yc<gap.y||yc>gap.z||zc>gap2.z||wp.y<0.)discard;}else if(gap.w>1.5)discard;dk=mix(1.,gap2.w,smoothstep(gap.x-.35,gap.x+.12,X));}
-    vec4 c=px_();if(m.w>.1)c.rgb=grade(c.rgb,smoothstep(.79,.82,g),m.w);vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
-    vec3 n=N_();${EV.relief.GLSL}q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x))*mix(1.,(.3+.7*smoothstep(0.,.2,g))*rim_(),step(m.x,.001)*m.z);
+    float hd=fc.x*smoothstep(fc.w-.004,fc.w+.004,g);vec4 c=hd>.5?face_():px_();if(m.w>.1)c.rgb=mix(grade(c.rgb,smoothstep(.79,.82,g),m.w),live(c.rgb,m.w>1.5?1.14:mix(1.,m.w,.6)*1.14),fc.x*(.45+.55*hd));vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
+    vec3 n=normalize(mix(N_(),vec3(0.,0.,1.),.72*hd));${EV.relief.GLSL}q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x))*mix(1.,(.3+.7*smoothstep(0.,.2,g))*rim_(),step(m.x,.001)*m.z);
     gl_FragColor=vec4(pow(q,vec3(.4545))*a,a);}`;
   const FS_BLOB = "precision mediump float;varying vec2 u;uniform vec4 k;void main(){vec2 d=(u-.5)*2.;float a=smoothstep(1.,.1,length(d))*k.a;gl_FragColor=vec4(k.rgb*a,a);}";
   // 도트: 크게 그린 그림을 점마다 평균 내고 색 단계를 줄임(4x4 점무늬)
@@ -149,7 +154,7 @@ EV.stage = (function () {
   const put = (n, i) => { const o = imgs.find((x) => x[0] === n); if (o) o[1] = i; else imgs.push([n, i]); up(n, i); }, img = (n) => (imgs.find((x) => x[0] === n) || [])[1];
   for (const H of [HALLS.h01]) for (const k of ["t", "w"]) for (let i = 0; i < 6; i++) need.push([H[k][0] + i, `img/hall/${H[k][0]}${i}.webp`]);
   need.push(...["rope", "sliver", "sliver-face", "crawl", "crawl-reach", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
-  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"], ["w:guard-z", "img/who/guard-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
+  need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:ceil", "img/who/ceil.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   async function init(canvas, who, onStep) {
@@ -206,13 +211,13 @@ EV.stage = (function () {
   /** 깊이 y 에 있는 것이 받는 빛 */
   function lit(y) {
     let v = 0; for (let i = 0; i < 5; i++) { const d = (y - LY[i]) / 1.25; v += st.light[i] / (1 + d * d); }
-    if (st.gloom && y < 4.4) { const q = Math.min(1, (4.4 - y) / 2.2); v += st.cab * .5 * st.gloom * q * q * (3 - 2 * q); }          // 어두운 복도에서는 승강기 불빛이 다가온 사람을 비춤
+    if (st.gloom && y < 5) { const q = Math.min(1, (5 - y) / 2); v += st.cab * .5 * st.gloom * q * q * (3 - 2 * q); }          // 어두운 복도에서는 승강기 불빛이 다가온 사람을 비춤
     const g = st.light[5] * Math.max(0, 1 - Math.abs(y - 16) / 9) * .16;
     if (y < 1.2) v += st.cab * .5 * Math.min(1, (1.2 - y) / 1.2);                       // 문 앞에서는 엘리베이터 불빛
     return [v * st.tint[0] + .012, v * st.tint[1] + .012 + g, v * st.tint[2] + .014 + g * .3];
   }
   /** 걸어오는 동안 드러나는 정도(0 검은 윤곽 ~ 1 다 보임). 보통 7.3m 부터 4.8m 까지 — 다 드러난 뒤 문턱까지 3.2초가 남음. 실루엣 층은 더 가까이 와야 보임. 옆문은 game.js 가 f.rv 로 정함 */
-  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [5.3, 3.5], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
+  const SHOW = [7.3, 4.8], SHOWD = [5.5, 3.9], NEAR = [5.6, 3.8], reveal = (f) => { if (f.rv != null) return f.rv; if (!st.shade && !f.sil) return 1; const [a, b] = st.gloom ? NEAR : f.sil ? SHOWD : SHOW, u = f.ceil ? 1.7 : 0, q = Math.min(1, Math.max(0, (a + u - f.y) / (a - b))); return q * q * (3 - 2 * q); };
   /** 가로질러 지나가는 윤곽. 옆문 안쪽에 있는 몸은 벽에 가려 잘라 냄 */
   function passer(f) {
     const cz = st.fx ? st.cz || 0 : 0, k = E / (E + f.y - cz), X = f.x * KX, h = f.h, w = h * .667 / .96, lim = WALL * KX * (E + f.y - cz) / (E + f.y - SIDE.h - cz), a = Math.max(X - w / 2, -lim), b = Math.min(X + w / 2, lim); if (b - a < .01) return;
@@ -256,7 +261,8 @@ EV.stage = (function () {
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M && f.pet) f.grasp = M.hold; if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
     const R = f.back && st.back ? EVEN : EV.relief.light(f, X, f.y, st, LY), ash = tone(f), sil = REF ? 1 - V : 0;
-    const dots = (u, n) => { let a = 0, b = 0; if (REF && f.who !== "rope" && M) { const i = src[n]; if (n[0] === "v") { b = Math.round(DOTS / .968) * 4; a = Math.round(i.width / 7 * b / i.height) * 7; } else { a = Math.round((n[0] === "b" ? i.width / 5 / i.height : r.w) * DOTS) * (n[0] === "b" ? 5 : 1); b = DOTS; } } gl.uniform2f(u.dn, a, b); };
+    const dots = (u, n) => { let a = 0, b = 0; if (REF && f.who !== "rope" && M) { const i = src[n]; if (n[0] === "v") { b = Math.round(DOTS / .968) * 4; a = Math.round(i.width / 7 * b / i.height) * 7; } else { a = Math.round((n[0] === "b" ? i.width / 5 / i.height : r.w) * DOTS) * (n[0] === "b" ? 5 : 1); b = DOTS; } } gl.uniform2f(u.dn, a, b);
+      { const i = src[n] || {}, v = n[0] === "v", q = .0042, hp = (v ? .968 / 4 : 1) * q, wp = i.width ? hp * i.height / i.width : hp; gl.uniform4f(u.fc, human(f), wp, hp, (r.neck || .85) - .012); } };          // 머리: 이웃 점까지의 거리(키의 .42%)와 목 높이
     const one = (z0, z1, a, cut) => {
       if (M) {
         const u = pMesh.u, D = f.door, h0 = UP; UP = 0; const r0 = rect(0, 0, 1, 1); UP = h0; gl.useProgram(pMesh.p); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16); const tn = M.tex || "b:" + f.who, pn = puffy(tn); bind(pn, 1); gl.uniform1i(u.a1, 1); gl.uniform4fv(u.la, R.a); gl.uniform4fv(u.lb, R.b); bind(tn);

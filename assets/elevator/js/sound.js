@@ -9,6 +9,8 @@ EV.sound = (function () {
   ["shoe", "boot", "bare", "snk", "heel"].forEach((k) => [1, 2, 3, 4].forEach((i) => FILES.push("r_" + k + i)));                          // 뛰는 발. heel 은 또각또각(걷기에도 씀)
   FILES.push("d_cl1", "d_cl2", "d_cl3", "d_br1", "d_br2", "d_br3", "d_br4", "d_off1", "d_off2", "d_off3"); FILES.push("s_bone", "s_breath", "n_hum", "n_frame", "n_tilt", "n_grip1", "n_grip2", "n_palm1", "n_palm2", "n_palm3"); [1, 2, 3, 4].forEach((i) => FILES.push("n_mass" + i, "n_pad" + i));
   FILES.push("hrun", "hglass", "p_pre3", "x_br1", "x_br2", "x_sc1", "x_sc2", "x_mu1", "x_mu2");
+  /* 아직 장면이 없거나 꺼 둔 소리. 테스트판은 파일 512개까지라 올리지 않음. 장면을 넣으면 여기서 빼고 파일도 같이 올릴 것 */
+  const OFF = /^(n_(grip|mass|pad)\d?|w_pass\d|t_tick|t_thud|[gmp]_slide|s_bone|s_breath|hrun|hglass|hcue|p_horde|retch\d)$/;
   const WHO = ["noface", "back", "slide", "dup", "hand", "ceil", "mask"]; WHO.forEach((k) => FILES.push("g_" + k, "m_" + k));       // 괴물마다 두 개: g_ 닫히는 문틈으로 · m_ 태운 뒤
   /* 값은 모두 여기서 바꿈 */
   const K = {
@@ -24,7 +26,7 @@ EV.sound = (function () {
     hall: .4, little: .6, lamp: .5,                                                        // 복도 분위기 · 그 층의 작은 일 · 분위기가 있을 때 형광등을 줄이는 비율
   };
   let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", spot = 0, buf = {}, loops = {}, raw = {};
-  FILES.forEach((n) => { raw[n] = fetch(`audio/${n}.mp3${V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); });
+  FILES.filter((n) => !OFF.test(n)).forEach((n) => { raw[n] = fetch(`audio/${n}.mp3${V}`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); });
   const SHOE = { shoe: "step", slip: "slip", snk: "snk", boot: "boot" };                                             // 구두 · 슬리퍼 · 운동화 · 작업화
   const mix = (a, b, t) => a + (b - a) * t, cl = (v) => Math.max(0, Math.min(1, v));
   function room(sec, k) { const n = ctx.sampleRate * sec, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / ctx.sampleRate * k); return b; }   // 복도 울림(잔향 모양만)

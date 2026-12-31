@@ -2,19 +2,19 @@
  * 심야 승강기 — 거꾸로 매달린 주민(그림 · 자리 · 박자 캐릭터팀 4, 넣기 화면팀 9). 콜린스 「훨씬낫네! 이런 느낌으로 여러 귀신을 만들자」 2026-12-31
  * img/hang/hang.webp: 268 x 583점 칸 일곱을 옆으로(팔 · 얼굴 · 왼손 · 오른손 · 덮칠 때 석 장). 점 하나 = 화면 점 하나, 키우지 않음(콜린스가 거인 같다고 함)
  * img/hang/bend.webp: 몸이 뒤로 꺾인 주민(그림 137-1). 같은 크기 칸 여섯(먼 윤곽 · 중간 윤곽 · 문 앞 · 덮칠 때 석 장)
- * img/hang/lean-r · lean-l.webp: 문틀 옆에서 들여다보는 주민(그림 128e-4, 캐릭터팀 6). 같은 크기 칸 아홉(몸 · 고개가 더 기우는 석 장 · 다 기운 몸 · 덮칠 때 석 장 · 손). 왼쪽 판은 따로 그린 것이라 뒤집지 말 것
+ * img/hang/lean.webp: 문틀 옆에서 들여다보는 주민(그림 128e-4, 캐릭터팀 6). 앞의 아홉 칸은 오른쪽, 뒤의 아홉 칸은 왼쪽(몸 · 고개가 더 기우는 석 장 · 다 기운 몸 · 덮칠 때 석 장 · 손). 왼쪽 판은 따로 그린 것이라 뒤집지 말 것
  * st.hang = { kind "bend" 이면 꺾인 주민(pose 0~2 지금 선 자리, 얼굴이 보인 때는 face), l · r 두 손이 문틀을 잡은 때, face 얼굴이 나타난 때, near 1~3 덮치는 석 장, soft }. 박자와 소리는 game.js 의 hanging, 값은 data.js 의 tense.hang
  */
 window.EV = window.EV || {};
 EV.hang = (function () {
   const W = 268, H = 583, MID = 102.5, HEAD = 12, NECK = [103, 115], IN = 174;          // 그림 속 문의 가운데 x · 문 위 끝 y · 고개를 돌리는 축 · 문 너비
   const FACE = [44, 0, 120, 236], HAND = { l: [0, 180, 24, 52], r: [183, 198, 26, 50] }, SIDE = { l: [0, 263, 20, 40], r: [187, 263, 19, 40] }, st = EV.stage.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  let I = null, B = null, N = {}, turned = null; const cut = (n, [x, y, w, h], f, I0 = I) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (f) f(g); g.drawImage(I0, n * W + x, y, w, h, 0, 0, w, h); return c; };
-  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=1`; }), looks = async () => { [I, B, N.l, N.r] = await Promise.all(["hang", "bend", "lean-l", "lean-r"].map(get)); };
+  let I = null, B = null, N = null, turned = null; const cut = (n, [x, y, w, h], f, I0 = I) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (f) f(g); g.drawImage(I0, n * W + x, y, w, h, 0, 0, w, h); return c; };
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=1`; }), looks = async () => { [I, B, N] = await Promise.all(["hang", "bend", "lean"].map(get)); };
   const dark = (b, a) => { if (!b.has("hg-n")) { const n = document.createElement("canvas"); n.width = n.height = 1; n.getContext("2d").fillRect(0, 0, 1, 1); b.tex("hg-n", n); } b.pic("hg-n", -b.hw, 0, b.hw * 2, b.top, 1, a); };
   /** 손과 그 그림자(1점 옆 · 2점 아래, 검정 88%). 그림자가 없으면 붙인 티가 남 */
   function hand(k, lean) {
-    const R = (lean ? SIDE : HAND)[k], a = lean ? cut(8, R, null, N[k]) : cut(k === "l" ? 2 : 3, R), c = document.createElement("canvas"); c.width = R[2] + 2; c.height = R[3] + 2; const g = c.getContext("2d"); g.drawImage(a, 1, 2); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(0 0 0/.88)"; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "source-over"; g.drawImage(a, 0, 0); return c;
+    const R = (lean ? SIDE : HAND)[k], a = lean ? cut(k === "l" ? 17 : 8, R, null, N) : cut(k === "l" ? 2 : 3, R), c = document.createElement("canvas"); c.width = R[2] + 2; c.height = R[3] + 2; const g = c.getContext("2d"); g.drawImage(a, 1, 2); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(0 0 0/.88)"; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "source-over"; g.drawImage(a, 0, 0); return c;
   }
   function tilt(e) { return e < .32 ? .3 * Math.exp(-e / .1) * Math.cos(e * 6.283 / .17) : 0; }
   /** 그림 속 (x, y) → 문 한가운데 아래가 0 인 점 자리. 아래 모서리의 높이 */
@@ -28,8 +28,8 @@ EV.hang = (function () {
   }
   /** 옆에서 들여다보는 주민. 문틀 쪽 9점은 문틀 그늘에 어두워짐. h.tip = 고개가 더 기울기 시작한 때(0.44초 동안 석 장을 거쳐) */
   function peer(t, b, h) {
-    const J = N[h.side]; if (!J || h.face == null || h.near) return; dark(b, .34); const q = h.tip == null ? 0 : ss((t - h.tip) / .44), i = q <= 0 ? 0 : q < .35 ? 1 : q < .65 ? 2 : q < .97 ? 3 : 4, n = "hg-p" + h.side + i, H1 = 521;
-    if (!b.has(n)) { const c = cut(i, [16, HEAD, IN, H1], null, J), g = c.getContext("2d"); g.globalCompositeOperation = "source-atop"; for (let x = 0; x < 9; x++) { g.fillStyle = `rgb(0 0 0/${.55 * (1 - x / 9)})`; g.fillRect(h.side === "l" ? x : IN - 1 - x, 0, 1, H1); } b.tex(n, c); }
+    const J = N, c0 = h.side === "l" ? 9 : 0; if (!J || h.face == null || h.near) return; dark(b, .34); const q = h.tip == null ? 0 : ss((t - h.tip) / .44), i = q <= 0 ? 0 : q < .35 ? 1 : q < .65 ? 2 : q < .97 ? 3 : 4, n = "hg-p" + h.side + i, H1 = 521;
+    if (!b.has(n)) { const c = cut(c0 + i, [16, HEAD, IN, H1], null, J), g = c.getContext("2d"); g.globalCompositeOperation = "source-atop"; for (let x = 0; x < 9; x++) { g.fillStyle = `rgb(0 0 0/${.55 * (1 - x / 9)})`; g.fillRect(h.side === "l" ? x : IN - 1 - x, 0, 1, H1); } b.tex(n, c); }
     b.pic(n, h.side === "l" ? -b.hw : b.hw - IN, b.top - H1, IN, H1, 1);
   }
   /** 몸이 뒤로 꺾인 주민. 등이 꺼질 때마다 다음 자리에 서 있음. 문 앞에서는 고개만 흔들리다 멎음. 발이 바닥에 닿게 문 아래 끝(그림 속 y 532)에 맞춤 */
@@ -55,10 +55,10 @@ EV.hang = (function () {
   }
   /** 덮칠 때 석 장. 첫 장은 문 안쪽, 둘째 · 셋째는 화면 가득 */
   function over(t, b) {
-    const h = st.hang, k = h.near, bd = h.kind === "bend", ln = h.kind === "lean", J = ln ? N[h.side] : bd ? B : I; if (!J || !k) return; dark(b, 0); if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } const n = (ln ? "hg-q" + h.side : bd ? "hg-c" : "hg-") + k; if (!b.has(n)) b.tex(n, cut((ln ? 4 : bd ? 2 : 3) + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H], null, J)); if ((bd || ln) && k === 1) dark(b, .45);
+    const h = st.hang, k = h.near, bd = h.kind === "bend", ln = h.kind === "lean", J = ln ? N : bd ? B : I; if (!J || !k) return; dark(b, 0); if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } const n = (ln ? "hg-q" + h.side : bd ? "hg-c" : "hg-") + k; if (!b.has(n)) b.tex(n, cut((ln ? h.side === "l" ? 13 : 4 : bd ? 2 : 3) + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H], null, J)); if ((bd || ln) && k === 1) dark(b, .45);
     if (k === 1) { const c = b.top / (H - HEAD); b.pic(n, -b.hw, 0, b.hw * 2, b.top, 1, 1, 0, 1, Math.min(1, c)); return; } const s = Math.max(b.w / W, b.h / H); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1);
   }
   /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
-  function still(cv, kind) { const ln = kind === "lean", J = ln ? N.r : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
+  function still(cv, kind) { const ln = kind === "lean", J = ln ? N : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
   return { looks, back, hands, over, still };
 })();
