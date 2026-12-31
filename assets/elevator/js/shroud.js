@@ -9,17 +9,17 @@ window.EV = window.EV || {};
 EV.shroud = (function () {
   const T = EV.stage, st = T.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /* 그림의 가로세로 비율은 2:3. sp 는 눈 앞에서 갈라지는 겹, part [갈라지기 시작하는 초, 걸리는 초, 갈라지는 폭의 반] */
-  const R = 1.5, KEYS = ["hair1", "hair2", "hair3", "eye0", "eye1"]; let ok = false; const EYE = .44;          // 눈 그림에서 눈의 높이(위에서)
+  const R = 1.5, KEYS = ["hair1", "hair2", "hair3", "eye0", "eye1"]; let ok = false; const EYE = .44;          // 눈 그림에서 눈의 높이(위에서). 얼굴은 문 앞에 선 주민과 같은 크기 · 같은 눈높이(콜린스 「얼굴이 너무 크잖아」)
   /* 한 겹: n 그림 · w 너비 · x 가운데(문 너비에 대한 비율) · k 밝기 · go [초, 그때까지 내려온 정도] — 미끄러지고 멎기를 되풀이 */
-  const RIDE = { at: .9, len: 6.6, part: [3.4, .16, .215], open: 3.75, up: 4.85, pull: .2,
+  const RIDE = { at: .9, len: 6.6, part: [3.4, .16, .06], open: 3.75, up: 4.85, pull: .2,
     lay: [{ n: "hair2", w: 2.5, x: .3, k: .62, go: [[0, 0], [.5, .16], [1.05, .2], [1.75, .62], [2.1, .65], [2.6, 1]] }, { n: "hair3", sp: 1, w: 2.6, x: -.34, k: .8, go: [[.45, 0], [.95, .22], [1.4, .25], [2, .7], [2.35, .73], [2.75, 1]] }, { n: "hair1", sp: 1, w: 2.5, x: .05, k: 1, go: [[1.1, 0], [1.5, .2], [1.9, .24], [2.6, .92], [3, 1]] }],
-    eye: { w: 1.5, x: 0, z: 1.42 } };
-  /* 문 바로 앞이라 더 크고 빠름. 0.4초 안에 덮음 */
-  const FULL = { at: 0, len: 1.5, part: [.4, .1, .265], open: .52, up: 99, pull: 1,
+    eye: { w: .34, x: 0, z: 1.6, k: 1.9 } };
+  /* 문 바로 앞이라 머리카락은 더 크고 빠름. 0.4초 안에 덮음 */
+  const FULL = { at: 0, len: 1.5, part: [.4, .1, .06], open: .52, up: 99, pull: 1,
     lay: [{ n: "hair3", w: 5, x: .5, k: .45, go: [[.02, 0], [.36, 1]] }, { n: "hair2", w: 3.4, x: .2, k: .6, go: [[0, 0], [.22, 1]] }, { n: "hair3", sp: 1, w: 3.6, x: -.25, k: .8, go: [[.07, 0], [.31, 1]] }, { n: "hair1", sp: 1, w: 3.2, x: .06, k: 1, go: [[.15, 0], [.4, 1]] }],
-    eye: { w: 1.9, x: 0, z: 1.38 } };
+    eye: { w: .34, x: 0, z: 1.6, k: 1.2 } };
   const along = (p, t) => { if (t <= p[0][0]) return 0; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * ss((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return 1; };
-  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=1`; });
+  const load = (n) => new Promise((yes) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = `img/shroud/${n}.webp?v=2`; });
   /** 갈라지는 겹을 가닥 결을 따라 삐뚤빼뚤하게 둘로 가름. 붙어 있을 때는 이은 자리가 보이지 않음 */
   function halves(L, I, m) {
     const w = 640, h = 960; let s = 7 + Math.round(m * 999); const R0 = () => (s = s * 16807 % 2147483647) / 2147483647, P = []; for (let y = -20, d = 1; y < h + 240; d = -d) { P.push([m * w + d * (3 + R0() * 9), y]); y += 80 + R0() * 150; } L.m = m;
@@ -32,7 +32,7 @@ EV.shroud = (function () {
   function draw(t, b) {
     const s = st.shroud; if (!s || !ok) return; const c = s.c, u = t - s.t0; if (u < 0 || u > c.up + c.pull) return st.shroud = u < 0 ? s : null;
     const W = b.hw * 2, up = u > c.up ? Math.pow((u - c.up) / c.pull, 2) : 0, px = (z) => Math.round(z / b.px) * b.px, y = (bottom, q) => px(b.top + (bottom - b.top) * q + (b.top - bottom + .05) * up), gap = c.part[2] * ss((u - c.part[0]) / c.part[1]) * W;
-    const E = () => { if (u < c.part[0]) return; const e = c.eye, h = e.w * W * R, z = y(e.z - h * (1 - EYE), 1); if (z < b.top) b.pic("sh:eye" + (u >= c.open ? 1 : 0), px(e.x * W) - e.w * W / 2, z, px(e.x * W) + e.w * W / 2, z + h, 0, 1, 1); };
+    const E = () => { if (u < c.part[0]) return; const e = c.eye, h = e.w * W * R, z = y(e.z - h * (1 - EYE), 1); if (z < b.top) b.pic("sh:eye" + (u >= c.open ? 1 : 0), px(e.x * W) - e.w * W / 2, z, px(e.x * W) + e.w * W / 2, z + h, 0, 1, e.k); };
     let seen = false; for (const L of c.lay) {
       if (L.sp && !seen) { seen = true; E(); }                          // 눈은 갈라지는 머리카락(sp) 바로 뒤
       const q = along(L.go, u), w = L.w * W, h = w * R, z = y(b.top - h + .03, q), x = px(L.x * W) - w / 2; if (!q || z >= b.top) continue; if (!L.sp || !gap) { b.pic("sh:" + L.n, x, z, x + w, z + h, 0, 1, L.k); continue; }
