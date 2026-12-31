@@ -12,22 +12,24 @@ EV.bang = (function () {
     noface: { n: "pounce/park-x-z", c: [98, 62], w: 78 }, grin: { n: "pounce/grin-z", c: [100, 60], w: 74 }, smile: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, slide: { n: "pounce/guard-x-z", c: [102, 58], w: 76 }, back: { n: "pounce/granny-z", c: [103, 60], w: 88 },
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: 1.6 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
-    hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.42, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.4, head: -.6 },
+    hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   const BLOW = [0, .8, 1.5], HOLD = .27, HAND = .235;
   const S = () => EV.stage, W = () => EV.fx.win(), im = {}, made = {}, ss = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
   const load = (n) => im[n] || (im[n] = new Promise((ok) => { const i = new Image(); i.onload = () => ok(im[n] = i); i.onerror = () => ok(null); i.src = `img/${n}.webp?v=1`; }));
   const look = (f) => f.bangAs || LOOK[f.kind] || { n: "who/" + f.who, c: [((EV.RIG[f.rig || f.who] || {}).c || .5), 58], w: 74, eyes: true };
   /** 층에 들어갈 때 미리 받아 둠 */
-  const ready = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것
+  const ready = (f) => look(f).sheet ? Promise.resolve(im[look(f).n] = im[look(f).n] || EV.hang.cell(f.kind)) : Promise.resolve(load(look(f).n)).then((i) => { if (!i) { f.bangAs = LOOK.noface; return load(LOOK.noface.n); } });          // 그림을 못 받으면 얼굴 없는 회사원의 것
 
   /** 얼굴에서 멀수록 어둠에 묻힌 윗몸 */
   function body(f) {
-    const L = look(f), key = "bang:" + L.n; if (made[key]) return made[key]; const I = im[L.n]; if (!I || !I.width) return null; const c0 = L.c[0] <= 1 ? L.c[0] * I.width : L.c[0], c = document.createElement("canvas"); c.width = I.width; c.height = I.height; const g = c.getContext("2d"); g.drawImage(I, 0, 0); g.globalCompositeOperation = "source-atop";
+    const L = look(f), key = "bang:" + L.n; if (made[key]) return made[key]; const I = im[L.n]; if (!I || !I.width) return null; if (L.sheet && !I.pad) { const P = 200, q = document.createElement("canvas"); q.width = I.width; q.height = I.height + P; q.pad = P; const h = q.getContext("2d"); h.drawImage(I, 0, 0, I.width, 1, 0, 0, I.width, P + 1); h.drawImage(I, 0, P); im[L.n] = q; return body(f); } const top = I.pad || 0;
+    const c0 = L.c[0] <= 1 ? L.c[0] * I.width : L.c[0], c = document.createElement("canvas"); c.width = I.width; c.height = I.height; const g = c.getContext("2d"); { const q = L.w < 100 ? .5 : 1, m = document.createElement("canvas"); c.width = I.width / q; c.height = I.height / q; g.scale(1 / q, 1 / q); g.imageSmoothingQuality = "high"; if (q < 1) { m.width = I.width * .42; m.height = I.height * .42; const h = m.getContext("2d"); h.imageSmoothingQuality = "high"; h.drawImage(I, 0, 0, m.width, m.height); g.drawImage(m, 0, 0, I.width, I.height); g.globalAlpha = .22; g.drawImage(I, 0, 0); g.globalAlpha = 1; } else g.drawImage(I, 0, 0); }          // 얼굴이 작은 그림은 가까이서 네모 점이 도드라지지 않게 부드럽게
+    g.globalCompositeOperation = "source-atop";
     if (L.eyes) for (const e of [-1, 1]) { const x = c0 + e * 14, G = g.createRadialGradient(x, 56, 2, x, 56, 15); G.addColorStop(0, "#020202"); G.addColorStop(.55, "rgb(2 2 2/.92)"); G.addColorStop(1, "rgb(2 2 2/0)"); g.fillStyle = G; g.fillRect(x - 16, 40, 32, 32); }          // 방금 태운 사람: 눈만 까맣게
-    if (!L.only) { const r = L.w, G = g.createRadialGradient(c0, L.c[1], r * .55, c0, L.c[1], r * 2.3); G.addColorStop(0, "rgb(3 5 6/0)"); G.addColorStop(.45, "rgb(3 5 6/.42)"); G.addColorStop(1, "rgb(3 5 6/.86)"); g.fillStyle = G; g.fillRect(0, 0, c.width, c.height); }
+    if (!L.only) { const r = L.w, G = g.createRadialGradient(c0, L.c[1] + top, r * .55, c0, L.c[1] + top, r * 2.3); G.addColorStop(0, "rgb(3 5 6/0)"); G.addColorStop(.45, "rgb(3 5 6/.42)"); G.addColorStop(1, "rgb(3 5 6/.86)"); g.fillStyle = G; g.fillRect(0, 0, c.width, c.height); }
     if (L.sheet) { const G = g.createLinearGradient(0, c.height * .72, 0, c.height * .97); G.addColorStop(0, "#000"); G.addColorStop(1, "rgb(0 0 0/0)"); g.globalCompositeOperation = "destination-in"; g.fillStyle = G; g.fillRect(0, 0, c.width, c.height); }
-    S().put(key, c); return (made[key] = { key, w: c.width, h: c.height, cx: c0, cy: L.c[1], s: 1 / L.w, big: L.big || .72, z: L.z || 1.62, only: L.only, lit: L.lit || 1, head: L.head || .72 });
+    S().put(key, c); return (made[key] = { key, w: I.width, h: I.height, cx: c0, cy: L.c[1] + top, s: 1 / L.w, big: L.big || .72, z: L.z || 1.62, only: L.only, lit: L.lit || 1, head: L.head || .72 });
   }
   /** 큰 손과 어둠으로 이어지는 팔. 손 그림은 touch.js 의 괴물 손과 같은 것이라 손자국 모양이 맞음 */
   function arm() {
@@ -43,7 +45,7 @@ EV.bang = (function () {
   /** 닿는 바로 그 순간 */
   function hit(f, n, soft) {
     const B = f.bang; if (!B) return; const w = width(f), A = made.arm, side = B.x < 0 ? "L" : "R", M = EV.marks, spot = (x, z) => EV.touch.spot(x, z, side);
-    if (!B.b.only) at(B, n).forEach(([x, z, s], i) => { const key = "bang" + n + i + side; B.keys.push(key); EV.touch.set(key, { pic: "mon", who: "mon", x, z, w, h: w * A.ratio, rot: 0, flip: !s, k: 1, blood: n === 2 && !i }); if (n < 2) wait1(B, key, HOLD); });
+    if (!B.b.only) at(B, n).forEach(([x, z, s], i) => { const key = "bang" + n + i + side; B.keys.push(key); EV.touch.set(key, { pic: "mon", who: "mon", x, z, w, h: w * A.ratio, rot: 0, flip: !s, k: n < 2 ? .45 : 1, blood: n === 2 && !i }); if (n < 2) wait1(B, key, HOLD); });
     const p = n < 2 && !B.b.only ? at(B, n)[0] : [B.x, B.b.z + (n < 2 ? 0 : .1)], c = n < 2 ? spot(p[0], p[1] + w * A.ratio * .35) : spot(p[0], p[1]); if (n) M.add("crack", Object.assign({}, c, { level: n + 1 })); else if (B.once) M.add("crack", c); if (n === 2) M.add("blood", Object.assign(spot(B.x + .1 * B.sd * W().w, B.b.z + B.b.head * B.b.big * W().w * S().KX), { k: soft ? .25 : .4, dir: -1.4 }));          // 피는 이마에: 눈과 입은 가리지 않음
   }
   const wait1 = (B, key, s) => { B.off = (B.off || []).concat([[S().st.t + s, key]]); };
