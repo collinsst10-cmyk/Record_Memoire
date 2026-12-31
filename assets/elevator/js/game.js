@@ -575,7 +575,7 @@
     const me = g; if (!dark) st.breach = EV.breach.start("floor", clock, { soft, calm }); const w = st.swarm = EV.swarm.start(kind, clock, { soft, calm, from: dark ? "dark" : "hole" }), K = EV.swarm.T[kind], chase = /^M:bite/.test(next), flee = /:flee$/.test(next); g.skirt = dark ? 0 : pick([-1, 1]);
     if (!dark && await shutIn(EV.breach.len("floor"))) return; if (dark) { } else if (!calm) st.shake = soft ? .3 : .9; if (!dark && navigator.vibrate) navigator.vibrate(soft ? 20 : 60);
     if (flee || chase) return shutIn(w.flood + (flee ? (dark ? 1.1 : .7) : dark ? K.pour * .8 : 1) - (clock - w.t));
-    await until(() => g !== me || g.shut || g.over || EV.swarm.thin(w)); if (g === me && !g.shut && !g.over) await shutIn(.5);
+    await until(() => g !== me || g.shut || g.over || (g.duo ? clock - w.t > w.flood + K.pour + 1.5 : EV.swarm.thin(w))); if (g === me && !g.shut && !g.over) await shutIn(.5);
   }
   /** 바닥이 뚫린 층에서 구멍 옆으로 비켜 오는 자리(m) */
   const skirt = (y) => .74 * (g.skirt || 0) * ss((4.4 - y) / 1.5) * ss((y - .25) / .9);
