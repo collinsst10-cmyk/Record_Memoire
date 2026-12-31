@@ -114,6 +114,22 @@ ok("올림픽: 팀원 도시에도 열 수 있고 상대 도시 · 개인전의 
   let s = game(); put(s, 2, "rome", 1); put(s, 1, "berlin", 1); s = at(s, "olympics"); A.deepEqual(s.pend.tiles, [B.at.rome]); A.throws(() => go(s, { k: "olympics", t: B.at.berlin }));
   s = go(s, { k: "olympics", t: B.at.rome }); A.ok(G.hosting(s, B.at.rome)); A.equal(s.own[B.at.rome].o, 2);
 });
+ok("내 도시 규칙을 팀원 도시에도: START 개발 · 효과 해제 · 랜드마크 2배 · 찬스카드 · 만렙 능력, 상대 도시와 개인전은 아님", () => {
+  const keep = { startBuild: E.startBuild, homeCure: E.homeCure, x2: E.x2, top: E.top }; Object.assign(E, { startBuild: true, homeCure: true, x2: { rate: 2, home: 4 } });
+  const rome = B.at.rome, berlin = B.at.berlin, start = (o) => { const s = game(o); put(s, 2, "rome"); put(s, 1, "berlin"); return s; };
+  let s = at(start(), "start"); A.equal(s.pend.k, "develop"); A.deepEqual(s.pend.tiles, [rome]); A.throws(() => go(s, { k: "develop", t: berlin }));
+  const had = s.players[0].cash, cost = s.pend.list[0].cost, y = go(s, { k: "develop", t: rome }); A.deepEqual([y.own[rome].o, y.own[rome].lv], [2, 1]); A.equal(y.players[0].cash, had - cost); A.equal(y.players[2].cash, 1500); A.equal(has(y, "build")[0].to, 2);
+  A.equal(at(start({ team: false }), "start").pend, null); let q = go(s, { k: "quit" }, 2); A.equal(q.pend, null); A.equal(q.turn, 1); // 고르는 중에 팀원이 나가면 없던 일
+  q = at(start(), "olympics"); q = go(q, { k: "quit" }, 2); A.equal(q.pend, null); A.equal(q.turn, 1);
+  s = start(); s.own[rome].lv = 4; s.cuts = [{ id: "blackout", tiles: [rome], off: 1, once: true, until: 0 }]; s = at(s, "rome"); A.equal(s.cuts.length, 0); A.equal(s.x2[rome], 0); A.equal(has(s, "friend").length, 1); A.equal(s.turn, 1);
+  const card = (id, m) => { const x = start(); x.deck.draw = [id]; x.players[0].pos = 0; const z = G.apply(x, 0, { k: "roll" }, { rnd: dice(1, 2), now: NOW }); A.ok((z.pend.mine || z.pend.tiles).includes(rome), id); return go(z, m); };
+  A.equal(card("free-build", { k: "target", t: rome }).own[rome].lv, 1); A.deepEqual(card("peak-season", { k: "target", t: rome }).cuts[0].tiles, [rome]);
+  s = card("city-swap", { k: "target", mine: rome, t: berlin }); A.deepEqual([s.own[rome].o, s.own[berlin].o], [1, 2]); A.equal(has(s, "swap")[0].by, 2);
+  E.top = { extend: 1, markup: .3 }; s = start(); s.players[0].char = "architect"; s.players[0].laps = 3; s = at(s, "start"); A.equal(s.own[rome].lv, 1); A.equal(s.own[berlin].lv, 0); A.equal(has(s, "rise")[0].to, 2);
+  s = start(); const flat = G.takeCost(s, rome, 1); s.players[0].char = "negotiator"; s.players[0].laps = 3; A.equal(G.takeCost(s, rome, 1), Math.round(G.acquireCost(s, rome) * 1.3)); A.ok(flat < G.takeCost(s, rome, 1)); A.equal(G.takeCost(s, berlin, 0) <= G.acquireCost(s, berlin), true);
+  s = start(); s.players[0].cash = 10; put(s, 1, "berlin", 3); A.ok(!at(s, "berlin").players[0].alive); // 팀원 땅은 대신 팔 수 없음
+  Object.assign(E, keep);
+});
 ok("하이파이브: 주사위로 팀원 칸에 도착하면 둘 다 받음, START · 상대 · 개인전은 없음", () => {
   E.team.meet = 200; const on = (id, seat, o) => { const s = game(o); s.players[seat].pos = B.at[id]; return at(s, id); };
   let s = on("resort", 2); A.deepEqual(cash(s), [1700, 1500, 1700, 1500]); A.deepEqual([has(s, "meet")[0].to, has(s, "meet")[0].amt], [2, 200]); A.deepEqual(cash(on("resort", 1)), [1500, 1500, 1500, 1500]); A.deepEqual(cash(on("resort", 2, { team: false })), [1500, 1500, 1500, 1500]);

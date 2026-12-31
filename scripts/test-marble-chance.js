@@ -21,7 +21,7 @@ ok("29종 · 45장 · 묶음별 장수 · 첫 등장 확률", () => {
 });
 ok("유한 덱: 45장이 장수만큼 한 번씩만 나오고, 다 쓰면 버린 더미를 다시 섞음(보관 중인 카드는 빠짐)", () => {
   const s = game(), seen = [], F = require(D + "chance-fx.js"); A.equal(s.deck.draw.length, 45); s.players[1].card = s.deck.draw.splice(s.deck.draw.indexOf("angel"), 1)[0];
-  const f = F.make({ TILES: G.TILES, log: (x, k, d) => x.log.push(Object.assign({ k }, d)), done() {}, pay() {}, bill() {}, give() {}, goto() {}, ask() {}, mateOf: () => null, tilesOf: () => [], hostTiles: () => [], isCity: () => false, teamOf: (x, k) => k, won: Math.round }), r = G.rng(3); s.rnd = r; s.players[0].card = null; s.log = [];
+  const f = F.make({ TILES: G.TILES, log: (x, k, d) => x.log.push(Object.assign({ k }, d)), done() {}, pay() {}, bill() {}, give() {}, goto() {}, ask() {}, mateOf: () => null, tilesOf: () => [], ourTiles: () => [], hostTiles: () => [], isCity: () => false, teamOf: (x, k) => k, won: Math.round }), r = G.rng(3); s.rnd = r; s.players[0].card = null; s.log = [];
   for (let i = 0; i < 45; i++) { f.draw(s, r); const id = has(s, "chance").pop().id; seen.push(id); if (s.players[0].card) { s.deck.used.push(s.players[0].card); s.players[0].card = null; } }
   const first = seen.slice(0, 44); C.CARDS.forEach((c) => A.equal(first.filter((x) => x === c.id).length, c.id === "angel" ? 0 : c.qty, c.id)); A.equal(has(s, "reshuffle").length, 1); A.ok(!seen.includes("angel"));
 });
@@ -54,11 +54,11 @@ ok("올림픽 개최: 내 일반 도시만(랜드마크 가능) · 무료 · 도
   s = drawn(game(), "olympic-host"); A.equal(has(s, "fizzle").length, 1); A.equal(s.turn, 1);
 });
 ok("할인쿠폰은 공격을 막지 못함", () => { let s = game(); put(s, 1, "paris", 1); s.players[1].card = "discount-coupon"; s = go(drawn(s, "earthquake"), { k: "target", t: B.at.paris }); A.equal(s.own[B.at.paris].lv, 0); });
-ok("고르는 대상: 지역 · 교환 · 감소 카드의 랜드마크 예외 · 같은 편 제외", () => {
+ok("고르는 대상: 지역 · 교환 · 감소 카드의 랜드마크 예외 · 같은 편 제외(교환에 내놓는 것은 팀원 도시도)", () => {
   const s = game(4, { team: true }), aim = (k) => G.chanceFx[k].aim(s, 0), id = (a) => a.map((i) => G.idOf(i)).sort();
   put(s, 0, "rome"); put(s, 0, "tokyo", 4); put(s, 1, "paris", 4); put(s, 1, "london", 2); put(s, 2, "berlin", 2); put(s, 3, "seoul" in B.at ? "seoul" : "athens", 0); put(s, 1, "ryokan");
   A.deepEqual(id(aim("tollOnce").tiles), ["athens", "london", "paris"]); A.deepEqual(id(aim("tollGroup").tiles), ["athens", "london", "paris"]); A.deepEqual(id(aim("dropGroup").tiles), ["london"]);
-  ["swap", "sell", "seize"].forEach((k) => A.deepEqual(id(aim(k).tiles), ["athens", "london"], k)); A.deepEqual(id(aim("swap").mine), ["rome"]); A.equal(aim("dropGroup").pick, "group");
+  ["swap", "sell", "seize"].forEach((k) => A.deepEqual(id(aim(k).tiles), ["athens", "london"], k)); A.deepEqual(id(aim("swap").mine), ["berlin", "rome"]); A.equal(aim("dropGroup").pick, "group");
 });
 const hit = (s, id, m) => go(drawn(s, id), Object.assign({ k: "target" }, m)), visit = (s, who, id) => { s.turn = who; s.phase = "roll"; s.pend = null; s.players[who].pos = B.at[id] - 3; return go(s, { k: "roll" }, dice(1, 2)); };
 ok("여행 지원금: 주사위를 직접 던져 합 × 100만원 · 시간이 지나면 저절로", () => {
