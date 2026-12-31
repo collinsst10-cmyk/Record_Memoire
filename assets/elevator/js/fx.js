@@ -17,7 +17,7 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=6`; });
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=7`; });
   async function looks() {
     const names = [...Object.keys(EV.EASY.people), ...EV.EASY.looks], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
@@ -28,8 +28,8 @@ EV.fx = (function () {
     /* 손은 유리에 닿아 가장 잘 보임. 핏기 없는 회색으로, 손목부터는 어둠에 묻힘 */
     T.put("palm", mk(451, 640, (g) => { g.drawImage(GH, 0, 0); const I = g.getImageData(0, 0, 451, 640), d = I.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const y = (i / 4 / 451 | 0) / 640, v = Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 200, 1.7) * 128 * (1 - .93 * ss((y - .68) / .24)); d[i] = v; d[i + 1] = v * .98; d[i + 2] = v * .92; } g.putImageData(I, 0, 0); }));
     /* 유리에 댄 손바닥(캐릭터팀 1 그림)을 그 주민의 살빛으로. 배달 기사는 장갑. 사람 그림과 점 크기를 맞춰 줄임 */
-    const SKIN = { park: [214, 172, 142], doyun: [240, 194, 164], granny: [226, 184, 156], hood: [66, 66, 60], guard: [212, 168, 138] };
-    for (const n of Object.keys(EV.EASY.people).concat(EV.horde.WHO)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c0 = SKIN[n] || (n.startsWith("z-") ? [122, 124, 112] : SKIN.park), l0 = (c0[0] * .3 + c0[1] * .59 + c0[2] * .11) * .66, c = [l0 * 1.05, l0, l0 * .92];          /* 유리에 댄 손도 사람과 같은 잿빛(정해진 그림체) */ for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
+    const SKIN = { park: [214, 172, 142], doyun: [240, 194, 164], granny: [226, 184, 156], hood: [66, 66, 60], guard: [212, 168, 138], lg: [92, 89, 80] };
+    for (const n of Object.keys(EV.EASY.people).concat(EV.horde.WHO, "lg")) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c0 = SKIN[n] || (n.startsWith("z-") ? [122, 124, 112] : SKIN.park), l0 = (c0[0] * .3 + c0[1] * .59 + c0[2] * .11) * .66, c = [l0 * 1.05, l0, l0 * .92];          /* 유리에 댄 손도 사람과 같은 잿빛(정해진 그림체) */ for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
     EV.touch.looks(GH); for (const n in ITEM) T.put("it:" + n, draw(n));
     T.put("print", mk(451, 640, (g) => { g.drawImage(GH, 0, 0, 451, 560, 0, 0, 451, 560); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(196 208 200/.5)"; g.fillRect(0, 0, 451, 640); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 1500; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect((Math.random() * 90 | 0) * 5, (Math.random() * 128 | 0) * 5, 15, 10); } }));
     /* 손바닥이 닿았다가 미끄러져 내려간 자국 */
@@ -71,7 +71,7 @@ EV.fx = (function () {
   function hands(f, r, o = {}) {
     if (r < .3) { f.palms = null; f.noArm = false; f.armF = Math.min(.5, r * 1.8); return; }          // 앞으로 들어 올리는 동안은 걷는 몸의 팔 그대로
     const mon = f.hand === "mon", big = mon ? f.h / 1.75 : 1, W = (mon ? .17 : PALM.w) * big, H = mon ? W * EV.touch.PICS.mon.ratio : PALM.h, e = ss((r - .3) / .7), x = Math.min(f.h * .138, win().w * T.KX / 2 - W * .42); f.noArm = true; f.armF = 0;
-    f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], wind = (o.wind || [0, 0])[s], a = (o.at || [])[s] || [0, 0, 0], z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off + .13 * wind + a[1] - (o.drop || 0), k = 1 - .07 * off; return { x: (s ? x : -x) + a[0], z, w: W * k, h: H * k, rot: a[2] || 0, f: Math.min(.45, Math.max(0, f.y)) - .07 * off - .3 * wind, k: 1.02 - .16 * off - .2 * wind, on: r >= 1 && off < .2 && !wind, k0: o.k || 1 }; });
+    f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], wind = (o.wind || [0, 0])[s], a = (o.at || [])[s] || (f.duck ? [s ? .08 : -.08, -.36, 0] : [0, 0, 0]), z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off + .13 * wind + a[1] - (o.drop || 0), k = 1 - .07 * off; return { x: (s ? x : -x) + a[0], z, w: W * k, h: H * k, rot: a[2] || 0, f: Math.min(.45, Math.max(0, f.y)) - .07 * off - .3 * wind, k: (1.02 - .16 * off - .2 * wind) * (f.duck ? .6 : 1), on: r >= 1 && off < .2 && !wind && f.rig !== "carry", k0: o.k || 1 }; });
   }
   /** 손이 갑자기 끌려감: 지금 자리에서 아래(slide) · 옆(side)으로 slow 초 동안 끌린 자국(js/touch.js) */
   const prints = (f, o = {}) => EV.touch.pull(f, o);
@@ -86,10 +86,11 @@ EV.fx = (function () {
     return u > 2.6;
   }
   /** 유리 앞에 선 사람의 입 높이에 피를 토함(캐릭터팀 7). 자국은 marks.js 의 vomit */
-  function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1 }); f.spewed = true; }
+  function spew(f) { const W = win(), s = f.x < 0 ? -1 : 1, top = W.z1 || T.TOP * .918, low = W.z0 || T.TOP * .3; EV.marks.add("vomit", { side: s < 0 ? "L" : "R", x: Math.max(.2, Math.min(.8, (f.x - (s * W.x - W.w / 2)) / W.w)), y: (top - f.h * .85) / (top - low), k: f.spewed ? .7 : 1, sheer: f.sheer }); f.spewed = true; }
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
-    if (f.rig === "mover" || f.rig === "parcel") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
+    if (f.duck) { f.palms = null; f.noArm = false; f.armF = .8 * ss(r); f.style = { arms: 0 }; return; }          // 모자 쓴 여자: 손을 따로 띄우지 않고 제 긴 팔을 뻗음(캐릭터팀 13)
+    if (f.rig === "mover" || f.box || f.rig === "parcel" || f.rig === "bend" || f.rig === "carry") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
     if (!(EV.EASY.people[f.rig] || f.horde || f.slow) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }
@@ -140,6 +141,7 @@ EV.fx = (function () {
     band: "...kkkk....|..krpprk...|.krk..krk..|.kpk..kpk..|.krk..krk..|..krpprk...|...kkkk....",
     score: ".kkkkkkkkkkk.|.kWWWWWWWWWk.|.kWgggggggWk.|.kWWWkWWkWWk.|.kWgkkgkkgWk.|.kWWkWWkWWWk.|.kWgggggggWk.|.kWWWWWWkWWk.|.kWgkggkkgWk.|.kwwkkwwwwwk.|.kkkkkkkkkkk.",
     photo: ".kkkkkkkkkkk.|kwwwwwwwwwwk|kwdddddddddk|kwdDDbDDbdwk|kwdDDbDDbdwk|kwdDbbbDbdwk|kwdddddddddk|kwwwwwwwwwwk|kwwwwwwwwggk|.kkkkkkkkkk.",
+    rosary: "..kgkgkgk..|.g.......g.|k.........k|g.........g|k.........k|.g.......g.|..kgk.kgk..|....kgk....|.....k.....|...kgggk...|.....g.....",
     badge: "....kkk....|....kgk....|kkkkkkkkkk.|kWWWWWWWWk.|kWccWdddWk.|kWccWWWWWk.|kWccWddWWk.|kwwwwwwwwk.|kkkkkkkkkk.",
     key: "..kkkk.......|.kyyyyk......|kyykkyykkkkkk|kyk..kyyyyyyk|kyykkyykkykyk|.kyyyyk..k.k.|..kkkk.......",
     torch: "...........kk.|kkkkkkkkkkkgk.|kgDgDgDDDkggyk|kDDDDDDrDDDgyy|kDdDdDdDDkDgyk|kddddddddkdDk.|kkkkkkkkkkkkk.",

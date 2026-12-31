@@ -15,6 +15,8 @@ EV.pounce = (function () {
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
     /* 빨간 마스크(캐릭터팀 11): 문턱을 넘은 뒤 등이 나갔다 들어오면 이미 코앞. 멀리서 커지지 않음. own: EASY.pounce 가 꺼져 있어도 나옴 · T 는 이 괴물만의 초 */
     mask: { own: true, pose: ["mask", 268, 190, 375], T: { dark: .16, leap: .1, hold: .62 } },
+    white: { act: "white", z: "white-z", c: .485 },                                                // 눈이 뒤집힌 남자(굽는 곳 scripts/elevator/white.py)
+    hat: { z: "hat-z", pose: ["hat-z", 176, 188, 92], cloth: "#3a3833" },
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
   const C = (x) => Math.max(0, Math.min(1, x)), im = {}, V = "?v=1";
@@ -23,7 +25,7 @@ EV.pounce = (function () {
   let cv, g, now = null, still = null;
   const own = (o) => !!(LOOK[o.kind] || {}).own;
   /** only: 스스로 켜 둔 괴물(own)의 그림만 받음 */
-  function looks(only) { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); if (only) return Promise.all(Object.values(LOOK).filter((v) => v.own).map((v) => art(v.pose[0]))); return Promise.all(["clerk-body", "clerk-head", "clerk-arm", "noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => (v.pose ? [v.z, v.pose[0]].filter(Boolean) : [v.z])))].map(art)); }
+  function looks(only) { cv = document.createElement("canvas"); cv.id = "pounce"; cv.hidden = true; cv.setAttribute("aria-hidden", "true"); document.body.append(cv); g = cv.getContext("2d"); if (only) return Promise.all(Object.values(LOOK).filter((v) => v.own).map((v) => art(v.pose[0]))); return Promise.all(["noface-arm", ...new Set(Object.values(LOOK).flatMap((v) => [v.z, ...(v.pose ? [v.pose[0]].filter(Boolean) : []), ...(v.act ? ["body", "head", "arm"].map((p) => v.act + "-" + p) : [])]))].map(art)); }
   /** 덮치기 전(정적 동안)에 그 괴물의 그림을 받아 둠 */
   const ready = (o) => { return LOOK[o.kind] ? null : who(o.who); };
   const pic = (i, x, y, w, h) => { if (i && i.width) g.drawImage(i, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };

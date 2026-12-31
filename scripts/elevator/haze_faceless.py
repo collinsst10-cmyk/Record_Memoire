@@ -9,10 +9,10 @@ def small(D):
     u=np.array([8,16,26,37,49,62,76,91,107,120.])[np.abs(u[...,None]-np.array([8,16,26,37,49,62,76,91,107,120.])).argmin(-1)]
     return np.dstack([np.clip(p*(u/np.maximum(l,3))[...,None],0,255),(A>.5)*255.]).astype(np.uint8)
 def paste(o,D):
-    s=small(D);t=round(204/1200*D);al=o[...,3]>100;ys=np.where(al.any(1))[0];top=ys[0];x0=np.median(np.where(al[top:top+int(D*.1)])[1]);sx=np.median(np.where(s[:int(D*.1),:,3]>100)[1]);o[:top+int(D*.135),:,3]=0
+    s=small(D);t=round(204/1200*D);al=o[...,3]>100;ys=np.where(al.any(1))[0];top=ys[0];x0=np.median(np.where(al[top:top+int(D*.1)])[1]);sx=np.median(np.where(s[:int(D*.1),:,3]>100)[1]);o[:top+int(D*.135),:,3]=0;dx=int(np.floor(x0-sx+.5))
     yy,xx=np.mgrid[:t,:s.shape[1]];h=np.interp(yy/D,[0,.0875,.125,.154,.17],[.067,.061,.044,.03,.018])*D
     for y,x in zip(*np.where((s[:t,:,3]>100)&(np.abs(xx-sx)<=h))):
-        v=int(round(x-sx+x0))
+        v=int(x+dx)
         if 0<=v<o.shape[1]: o[top+y,v]=s[y,x]
     return o
 K=2

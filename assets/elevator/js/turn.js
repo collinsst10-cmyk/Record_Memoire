@@ -28,15 +28,17 @@ EV.turn = (function () {
      초: skin 나머지가 번지는 때 · head 끝 얼굴로 바뀌는 때 · clean 이 안에 누르면 손이 문을 잡지 않음 */
   const M = { clean: 1.2, skin: [.3, .9], head: .95 };
   /** 먼저 변하는 자리 [그림 위에서, 가운데에서 옆으로, 반지름(키에 대한 비율), 시작, 끝]. 눈이 하나씩, 둘째 눈은 작은 소리가 나는 1.45초에. 새 그림이 오면 자리를 다시 잼 */
-  const SPOT = { mover: [[.092, -.0235, .021, .1, .25], [.092, .0235, .021, .5, .65]] };
+  const SPOT = { "nun-p": [[.089, -.025, .024, .06, .2], [.089, .025, .024, .06, .2]], mover: [[.089, -.0215, .019, .1, .22], [.089, .0215, .019, .5, .62]] };
   /** 걸음을 멈추지 않고 걸어오는 채로 변하는 사람: 나머지가 번지는 때, 끝 얼굴로 바뀌는 때. 앞사람이 다 탄 순간부터 잼(연구팀 17: 머리 하나만 1초 안에, 그 뒤 문까지 2초 넘게) */
-  const STRIDE = { mover: { skin: [.3, .9], head: .95 } };
+  const STRIDE = { "nun-p": { skin: [.12, .3], head: .34 }, mover: { skin: [.3, .8], head: 1.15 } };
   /** 퍼지지 않고 쓸리듯 바뀌는 사람 [중간 그림: 시작, 끝, 방향], [끝 그림: 시작, 끝, 방향]. 방향 -1 아래에서 위로(손이 올라옴) · 1 위에서 아래로(마스크가 내려감) */
   const WIPE = { mask: [[0, .45, -1, .06, .5], [.5, 1, 1, .06, .2]] };                                    // 뒤의 둘은 그림 위에서부터의 자리(키에 대한 비율)
   /** 중간 · 끝 그림에서 손을 얼굴로 올린 쪽(1 화면 오른쪽 · -1 왼쪽). 그 팔은 따로 떼어 흔들지 않고 몸에 붙여 둠 */
   const UP = { mask: 1 };
   /** 멈추지 않고 걸어오면서 변해 그대로 들어오는 사람(콜린스 2026-12-31 「엘베 앞에서 제발 멈추지마」): 변하기 시작해 문턱까지 걸리는 시간(초). 빨리 걷는 층에서는 그만큼 멀리서 시작해 닫을 시간이 줄지 않음 */
-  const WALKS = { mask: 2.25 };
+  const WALKS = { mask: 2.25, carry: 3.15 };
+  /** 변한 모습도 걷는 그림판(img/walk/이름-z)이 있고 변한 뒤 걸음이 빨라지는 사람: 몇 배. WALKS 는 빨라진 만큼 멀리서 시작 */
+  const HASTE = { carry: 1.35 };
   /** 다 드러난 뒤 한 번 더 심하게 변함(이름-m3). at 시작하는 때 · step 뜯기는 세 번의 때(음향팀 rip 과 같음) · mouth 입 [위, 아래, 가운데에서 끝까지] · 나머지(눈 · 피)는 마지막 번에 */
   const RIP = { mask: { at: 1.12, step: [0, .46, .86], mouth: [.098, .17, .042] } };
   let melt = null;
@@ -87,7 +89,7 @@ EV.turn = (function () {
   /** 걸음은 game.js 가 그대로 옮김. 여기서는 모습만: 1 불이 나감 · 4 어둠 속에서 바뀜. 소리는 불이 들어와 보이는 순간에(음향팀) */
   function step(f, dt) {
     if (!f.at) { f.at = 1; dark(1); } f.turned += dt;
-    if (f.at === 1 && f.turned >= T.dark / 2) { f.at = 4; if (f.to) EV.tale.swap(f); else if (!vanish(f) && EV.body.has("turn1")) f.who = "turn1"; f.rv = 1; }
+    if (f.at === 1 && f.turned >= T.dark / 2) { f.at = 4; if (f.to) EV.tale.swap(f); else if (!vanish(f) && EV.body.has("turn1")) f.who = HASTE[f.rig] ? f.rig + "-z" : "turn1"; if (HASTE[f.rig]) f.speed *= HASTE[f.rig]; f.rv = 1; }
     if (f.none && !f.drew && f.turned >= T.dark) { f.drew = true; EV.turn.sound && EV.turn.sound("leash", f); } if (!f.saw && f.turned > M.clean && f.y < 1.5) { f.saw = true; EV.turn.sound && EV.turn.sound("near", f); }
   }
   /** 등을 보인 주민: 어둠 속에서 뛰어오다가 문 가까이에서 드러나며, 오는 도중에 고개만 두 번에 뚝뚝 돌아오고 멈추지 않고 들어옴. 몸짓은 캐릭터팀 3 의 EV.gait.owl. 불은 나가지 않음. 다 끝나면 true */
@@ -114,7 +116,7 @@ EV.turn = (function () {
       if (f.nk == null) f.nk = m === R || /-r2/.test(m) ? 1 : /-r?1/.test(m) ? .2 : f.y < 3 ? 0 : null; if (f.nk != null) f.nk += dt; const h = f.nk == null ? 0 : f.nk > .42 ? 2 : f.nk > .06 ? 1 : 0; if (f.hd != null && h > f.hd) EV.turn.sound && EV.turn.sound("neck", f); f.hd = h;
       f.gone = (f.gone || 0) + Math.max(0, v) * dt; f.idle = v > .3 ? 0 : (f.idle || 0) + dt; const w = f.gone / .62, i = Math.floor(w), odd = i % 2; f.lift = f.idle ? 0 : .055 * Math.sin(Math.PI * (w - i)); f.turn = 1;
       if (f.idle > .12 && f.y < 1) f.who = R + ["-b", "-1", ""][h]; else { f.who = R + (h ? "-r" + h + (odd ? "b" : "a") : "-run"); if (!h) f.turn = odd ? -1 : 1; } return; }
-    if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (f.to) { EV.tale.swap(f); f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
+    if (f.turned == null) { const h = f.base; start(f); f.base = h || f.base; } if (f.at === 9) return; if (f.slow) { if (!f.freed) drop(f); f.turned = Math.max(f.turned, .3) + dt * 7; paint(f.turned); if (f.turned >= melt.end) f.at = 9; return; } if (f.at < 4) { if (f.q == null) { f.q = 0; if (f.at !== 1 && f.at !== 3) dark(1); } f.q += dt; if (f.q < T.dark / 2) return; } if (f.to) { EV.tale.swap(f); f.rv = 1; } else if (HASTE[f.rig]) { f.who = f.rig + "-z"; f.rv = 1; } else vanish(f) || wear(f, 2); f.glow = 1; f.at = 9;
   }
   return { ready, soak, run, rush, T, M };
 })();
