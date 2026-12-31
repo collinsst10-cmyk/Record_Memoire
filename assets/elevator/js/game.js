@@ -876,9 +876,10 @@
     wait(.05).then(() => { if (!gone()) A.croak && A.croak("fall"); }); await off1(T.dark); if (gone()) return; dim(false); prone(f, 0); f.y = T.from; f.rv = .57; if (g.shut) return;
     const t0 = clock, S0 = T.steps, E0 = T.edge; let n = 0, s = 0, e = 0, hush = false;
     await until(() => { if (gone() || g.shut) return true; const t = (clock - t0) / slow;
-      while (S0[n] && t >= S0[n][0]) { f.y -= S0[n][1]; prone(f, ++n); if (!soft) jolt(.12); } while (T.say[s] != null && t >= T.say[s]) A.croak && A.croak(++s, f.y, f.x); if (t >= E0[0][0] - .1 && !hush) { hush = true; A.hush && A.hush(1.6); }
+      while (S0[n] && t >= S0[n][0]) { f.y -= S0[n][1]; prone(f, ++n); if (!soft) jolt(.12); } if (!f.raw && f.y <= T.raw) { f.raw = pick(["far", "near", "ear"]); A.croak && A.croak(false); A.throat && A.throat(f.raw); } while (T.say[s] != null && t >= T.say[s]) { s++; if (!f.raw && A.croak) A.croak(s, f.y, f.x); }          // 문 가까이(raw m)부터는 목 긁는 소리 셋 가운데 하나(콜린스 「둘 다 새것으로」). 씨앗에서 뽑아 두 휴대폰이 같음
+      if (t >= E0[0][0] - .1 && !hush) { hush = true; A.hush && A.hush(1.6); }
       while (E0[e] && t >= E0[e][0]) { prone(f, e, true); f.y = E0[e++][1]; if (!soft) jolt(.25); } f.rv = e ? 1 : .55 + .45 * ss((5.2 - f.y) / 2.5); return e >= E0.length; });
-    if (gone()) return; A.croak && A.croak(false); if (g.shut) { learn("drag"); return; } f.who = f.rig = "drag-edge"; f.lift = .5; taken(f); await until(() => gone() || f.done);          // 몰아내는 동안(fight)에는 몸을 일으켜 얼굴이 눈앞에 옴
+    if (gone()) return A.throat && A.throat(false); A.croak && A.croak(false); if (g.shut) { learn("drag"); return; } A.throat && A.throat(false); f.who = f.rig = "drag-edge"; f.lift = .5; taken(f); await until(() => gone() || f.done);          // 몰아내는 동안(fight)에는 몸을 일으켜 얼굴이 눈앞에 옴
   }
   /** 바닥에 엎드린 그림(n 이 바뀔 때마다 좌우를 뒤집음) · up 고개를 든 그림 */
   function prone(f, n, up) { f.rig = up ? "drag-edge" : "drag"; f.who = f.rig + (n % 2 ? "-m" : ""); f.h = up ? 1.02 : .86; f.x = up ? .02 : .06 * (n % 2 ? 1 : -1); f.plain = true; f.step = 0; f.glow = 1.05; }
@@ -886,7 +887,7 @@
   function dragRush(f, dt) { const r = f.rush; r.t += dt; if (r.hit) return; if (st.door <= 0) { r.hit = r.hush = true; return; } const n = Math.floor(r.t / .12); if (n === r.n) return; r.n = n; f.y = Math.max(.2, f.y - .5); prone(f, n); f.x = r.x * Math.min(1, (n + 1) / 4); f.rv = 1; }
   /** 닫힌 뒤: 잠깐 조용하다가 창 아래에서 끊기며 올라와 이쪽을 봄 */
   async function climb(f) {
-    const me = g, x = f.x > .02 ? -PANE() : PANE(); g.pane = true; stand(f, x); f.rv = 1; f.y = .1; f.lift = -.35; prone(f, 0, true); f.x = x; await wait(.5); for (const [i, z] of [0, .12, .22, .3].entries()) { if (g !== me || g.over) return; prone(f, i, true); f.x = x; f.lift = z; A.tap && A.tap(0, 1); if (i === 0) A.croak && A.croak(3, .3, x); await wait([.12, .5, .12, 0][i]); } prone(f, 0, true); f.x = x; f.glow = 1.7; A.hush && A.hush(2.6); await wait(1.7);
+    const me = g, x = f.x > .02 ? -PANE() : PANE(); g.pane = true; stand(f, x); f.rv = 1; f.y = .1; f.lift = -.35; prone(f, 0, true); f.x = x; await wait(.5); for (const [i, z] of [0, .12, .22, .3].entries()) { if (g !== me || g.over) return; prone(f, i, true); f.x = x; f.lift = z; A.tap && A.tap(0, 1); if (i === 0 && !f.raw) A.croak && A.croak(3, .3, x); await wait([.12, .5, .12, 0][i]); } prone(f, 0, true); f.x = x; f.glow = 1.7; A.hush && A.hush(2.6); await wait(1.7); if (f.raw && A.throat) A.throat(false);          // 닫힌 문 너머에서도 이어지다가 뚝
   }
   /** 윤곽만 서 있다가 후다다닥(기획팀 3, 콜린스 「실루엣만 보이다가 진짜 후다다다다닥 뛰어오는」 2026-12-31). 문이 열릴 때 이미 복도 끝 어두운 구석에 까만 윤곽이 서 있고, 등은 그대로 · 소리는 없음.
    *  M:dart 한참 뒤 갑자기 전속력으로 뛰어와 멈추지 않고 문턱을 넘음 · H:이름:lurk 같은 윤곽이 걸어 나오는 진짜 주민 · S:dart 끝까지 안 움직임 · S:dart:gone 등이 한 번 깜박이면 없음(뒤에 H: 나 E:). 서 있는 동안은 넷이 똑같음. 값은 data.js 의 tense.dart */
