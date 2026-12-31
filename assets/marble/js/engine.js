@@ -263,9 +263,14 @@
     const rates = [].concat(C1.rate), take = (r) => Math.min(C1.max, won(s.players[to].cash * r)); if (to == null || take(Math.min(...rates)) <= 0) return; // 진행 중이던 경기의 예전 묶음은 rate 가 숫자 하나
     const top = hunted(s, to), ok = s.rnd() < (top ? E.chase.catch : C1.chance) + perk(s, seat, "luck"), rate = ok ? rates[rates.length > 1 ? Math.min(rates.length - 1, Math.floor(s.rnd() * rates.length)) : 0] : 0, amt = ok ? take(rate) : 0; if (ok) { give(s, to, -amt); give(s, seat, amt); } log(s, "catch", Object.assign({ p: seat, to, amt, ok, t: i }, ok ? { rate } : {}, top ? { top: 1 } : {})); // rate: 이번에 나온 비율(화면은 이것만 읽음). // top: 추격전의 1등을 잡으려 함
   }
+  // 하이파이브: 주사위로 팀원이 서 있는 칸에 도착하면 둘 다 돈을 받음(출발점 제외 — 처음에 모두 서 있는 칸)
+  function meet(s) {
+    const amt = E.team.meet, i = me(s).pos, to = s.opt.team && amt && idOf(i) !== "start" ? T.mateOf(s, s.turn) : null; if (to == null || s.players[to].pos !== i) return;
+    give(s, s.turn, amt); give(s, to, amt); log(s, "meet", { p: s.turn, to, amt, t: i });
+  }
   function land(s, dice) { // dice: 주사위로 온 것(카드 · 비행기로 오면 따라잡기 없음)
     const seat = s.turn, p = me(s), i = p.pos, t = place(i).type;
-    log(s, "land", { p: seat, t: i }); if (dice) catchUp(s);
+    log(s, "land", { p: seat, t: i }); if (dice) { meet(s); catchUp(s); }
     if (P.buyable(idOf(i))) return landProperty(s, i);
     if (t === "resort") { p.rest = 1; s.again = false; log(s, "rest", { p: seat }); return done(s); }
     if (t === "olympics") {
@@ -299,7 +304,10 @@
       if (!lv.length || T.reach(s, seat) < lv[0].cost) return done(s);
       return ask(s, { k: "build", t: i, lv });
     }
-    if (teamOf(s, o.o) === teamOf(s, seat)) { log(s, "friend", { p: seat, t: i }); return done(s); } // 같은 편 땅은 무료
+    if (teamOf(s, o.o) === teamOf(s, seat)) { // 같은 편 땅은 무료. 도시면 내 돈으로 건물을 지어 줄 수 있음(주인 · 통행료는 팀원 그대로, 단계와 할인은 짓는 사람 기준)
+      const lv = E.team.joint && isCity(i) ? levels(s, i, seat, o.lv).filter((x) => x.cost <= me(s).cash) : [];
+      log(s, "friend", { p: seat, t: i }); return lv.length ? ask(s, { k: "build", t: i, lv, mate: o.o }) : done(s);
+    }
     const amt = fare(s, i, seat), used = cutsOn(s, i); if (used.length) { log(s, "cut", { p: seat, t: i, from: toll(s, i), amt: due(s, i), ids: used.map((c) => c.id) }); s.cuts = s.cuts.filter((c) => !(c.once && used.includes(c))); }
     const free = amt > 0 ? perk(s, seat, "free") : 0; if (free && s.rnd() < free) { log(s, "waive", { p: seat, to: o.o, t: i, amt }); return offerAcquire(s); } // 변호사: 카드 · 팀원을 쓰기 전에 면제
     if (amt <= 0) return offerAcquire(s); // 낸 돈이 없으면 방문 수도 오르지 않음
@@ -446,7 +454,7 @@
   };
   function raise(s, t, o) { // 건설비를 내고 o.lv 단계로
     if (me(s).cash < o.cost) bad("돈이 모자라요.");
-    me(s).cash -= o.cost; s.own[t].paid = (s.own[t].paid || 0) + o.cost; s.own[t].lv = o.lv; s.pend = null; log(s, "build", { p: s.turn, t, lv: o.lv, amt: o.cost, off: o.off || 0 }); done(s);
+    me(s).cash -= o.cost; s.own[t].paid = (s.own[t].paid || 0) + o.cost; s.own[t].lv = o.lv; s.pend = null; log(s, "build", Object.assign({ p: s.turn, t, lv: o.lv, amt: o.cost, off: o.off || 0 }, s.own[t].o !== s.turn ? { to: s.own[t].o } : {})); done(s); // to: 팀원 도시에 지어 줌
   }
   function prize(s, amt, step) { give(s, s.turn, amt); log(s, "prize", { p: s.turn, amt, step }); done(s); }
   Object.assign(ACT, F.ACT, T.ACT);
@@ -478,7 +486,7 @@
 
   // 차례가 아닌 사람이 나갔을 때 묻던 일 마무리
   function left(s, seat) {
-    const q = s.pend; if (!q) return done(s); if (help(s)) return T.left(s, seat);
+    const q = s.pend; if (!q) return done(s); if (help(s)) return T.left(s, seat); if (q.mate === seat) { s.pend = null; return done(s); }
     if (q.k === "acquire" || q.k === "toll") { if (q.to === seat) { s.pend = null; done(s); } return; }
     if (q.k === "debt") { if (q.to === seat) q.to = null; return; }
     F.resume(s);

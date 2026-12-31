@@ -73,7 +73,7 @@
     /* ---------- 수마다 점수 ---------- */
     const buyAt = (i, lv, cost) => gain(withOwn(s, i, seat, lv), i, null) - pain(cost);
     function bestLevel(i, list, from) { // [점수, 단계] — 사거나 지을 때
-      let best = [0, null]; for (const x of list) { if (x.cost > me.cash) continue; const v = from < 0 ? buyAt(i, x.lv, x.cost) : gain(withOwn(s, i, seat, x.lv), i, seat) - pain(x.cost); if (v > best[0]) best = [v, x.lv]; }
+      let best = [0, null]; for (const x of list) { if (x.cost > me.cash) continue; const v = from < 0 ? buyAt(i, x.lv, x.cost) : gain(withOwn(s, i, s.own[i].o, x.lv), i, seat) - pain(x.cost); /* 팀원 도시면 주인은 팀원 그대로 */ if (v > best[0]) best = [v, x.lv]; }
       return best;
     }
     const takeOver = (i, cost) => gain(withOwn(s, i, seat, s.own[i].lv), i, s.own[i].o) * L.acquire - pain(cost) - (cost - G.invested(i, s.own[i].lv)) * .5;
@@ -93,6 +93,7 @@
       if (P.buyable(G.idOf(i))) {
         if (!o) v = bestLevel(i, G.levels(s, i, seat, -1), -1)[0];
         else if (o.o === seat) v = isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] + (E.homeCure ? (G.toll(s, i) - G.due(s, i)) * W.visit * foes.length : 0) + (G.canX2(s, i) ? (G.toll(Object.assign({}, s, { x2: Object.assign({}, s.x2, { [i]: 0 }) }), i) - G.toll(s, i)) * W.visit * foes.length : 0) : 0;
+        else if (o.o === mate) v = E.team.joint && isCity(i) ? bestLevel(i, G.levels(s, i, seat, o.lv), o.lv)[0] : 0;
         else if (foes.includes(o.o)) { const c = G.fare(s, i, seat); v = -c * (c > me.cash ? 1.8 : 1); }
       } else if (t === "tax") v = s.pot > 0 ? s.pot : -G.taxOf(s, seat);
       else if (t === "olympics") v = Math.max(0, ...G.tilesOf(s, seat).filter(isCity).map(hostGain)) * (L.smart ? 1 : W.visit * laps * foes.length);

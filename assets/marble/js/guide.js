@@ -12,13 +12,14 @@
       ["땅과 건물", ["빈 땅은 사고, 내 땅에 다시 오면 건물을 올려요", `한 바퀴 돌 때마다 큰 건물이 풀려요 (${up.map(([n, l]) => `${n} ${l}바퀴`).join(", ")})`, `같은 색을 모두 가지면 통행료가 ${E.monopoly.rate}배예요`, "통행료를 낸 뒤에는 그 도시를 인수할 수 있어요", "관광지는 건물 없이 통행료만 받아요"]],
       ["특별한 칸", ["START를 지나면 월급을 받고, 딱 도착하면 내 도시 하나를 키워요", "찬스는 카드 한 장, 국세청은 세금, 공항은 원하는 곳으로", `올림픽은 내 도시 한 곳의 통행료를 ${E.olympics.rate}배로 올려요`, `마카오는 홀짝을 맞혀 건 돈의 ${E.macau.mult.join(", ")}배까지 도전해요`]],
       K && ["따라잡기", [`주사위로 상대 말과 같은 칸에 도착하면 ${pct(K.chance)} 확률로 돈을 뺏어요`, `뺏는 돈은 상대 현금의 ${[].concat(K.rate).map((r) => Math.round(r * 100)).join(", ")}%${[].concat(K.rate).length > 1 ? " 가운데 하나가 무작위로 나와요" : "예요"}`]],
+      ["팀전", ["같은 팀은 색도 하나! 땅을 합쳐 독점하고 함께 이겨요", ...(E.team.joint ? ["팀원 땅은 무료, 도시라면 내 돈으로 건물을 지어 줘요"] : ["팀원 땅은 무료예요"]), ...(E.team.meet ? [`주사위로 팀원과 같은 칸에 서면 하이파이브! 둘 다 ${M(E.team.meet)}`] : []), `돈이 모자라면 팀원에게 ${E.team.aidUses}번까지 부탁할 수 있어요`]],
       E.late && ["후반전", [`누군가 ${E.late.laps}바퀴를 돌면 시작돼요`, ...(E.late.gold ? ["황금카드가 먼저 나와요"] : []), ...(E.late.allIn ? ["마카오에서 올인을 할 수 있지만 맞힐 확률은 더 낮아요"] : []), ...(C ? [`1등이 2등보다 ${C.on}배 이상 앞서면 추격전! 1등은 통행료를 ${C.toll}배 ${K && C.catch > K.chance ? `내고, 따라잡힐 확률이 ${pct(C.catch)}가 돼요` : "내요"}`] : [])]],
     ].filter(Boolean);
   }
   if (typeof module === "object" && module.exports) { module.exports = { text }; return; }
   const CM = root.CM, esc = CM.cards.esc;
   // 주제마다 그림 하나(캡컷 guide-v1.png 한 벌, 주사위는 던지기 단추 그림. 제목으로 찾으므로 제목을 바꾸면 여기도)
-  const ART = { "이기는 법": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
+  const ART = { "이기는 법": "ui/guide-win.webp", "팀전": "ui/guide-win.webp", "주사위": "ui/dice-button.webp?v=2", "땅과 건물": "ui/guide-land.webp", "특별한 칸": "ui/guide-tiles.webp", "따라잡기": "ui/guide-catch.webp", "후반전": "ui/guide-late.webp" };
   function show(open) {
     const all = text(CM.economy, CM.money); let at = 0;
     open(`<article class="set gd" data-gfx-on><h2>게임 방법</h2><nav class="gd__t" role="tablist">${all.map(([h], k) => `<button role="tab" data-at="${k}">${esc(h)}</button>`).join("")}</nav><div class="gd__b"></div><div class="two"><button class="bt" data-x>닫기</button><button class="bt bt--go" id="gNext">다음</button></div></article>`, "is-info");

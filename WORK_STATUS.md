@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-q5663k | **v9.3.5** CREW MARBLE 팀전: 같은 팀 색 통일(`assets.js` 의 `hue`) · 팀원 도시에 지어 주기(`team.joint`) · 하이파이브(`team.meet`): `engine.js` · `economy.js` · `team.js` · `bot.js` · `app.js` · `cards.js`. 온라인 함수도 함께 배포 | 4622021 | #393 과 engine · app · 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20261231_marble-team-coop.md |
 | Claude | 사용자 「배포」 승인 (PR #396) | claude/project-thread-mulfpt | **v9.3.4** CREW MARBLE 직업 능력 · 만렙 능력 · 직업 그림 잘림 · 랜덤 직업 알림: `economy.js`(grow · top) · `characters.js` · `engine.js` · `crew-ui.js` · `app.js` · `enamel.css`. 온라인 함수도 함께 배포 | 최신 main | 버전 · 소식 줄 | handoff/HANDOFF_FROM_CLAUDE_20261231_marble-jobs-tune.md |
 | Claude | 사용자 「배포」 승인 (PR #395) | claude/project-thread-cyf056 | **v9.3.3** CREW MARBLE 4명(개인전 · 2대2) 월급 1,000 → 1,400(`economy.js` 의 `quad`), 모든 인원 건설비 약 −20%(`build`) · 통행료 +10%(`tollBase` · `nature` · `premium`), `engine.js` 의 `purse · rule`. 온라인 함수도 함께 배포. 컴퓨터끼리 자동 대전은 사용자가 하지 말라고 함 | 7f8bf4a2 | 버전 · 소식 줄 | 해 본 소감은 사용자 확인 대기 |
 | Claude | 사용자 「배포」 승인 (PR #394) | claude/project-thread-79va6q | **v9.3.2** CREW MARBLE 말 30% 크게(`js/assets.js` 의 PAWN_SPAN 1.48 → 1.92) · 추격전 1등 표시 테두리: 현황판 은빛 테 하나 · 말 발밑 은빛 고리 · 이름표가 총자산을 덮지 않게: `css/cut.css` · `js/scene.js`. 규칙 · 서버 변경 없음 | c6474b77 | PR #393 · #392 와 버전 · 소식 줄 | 순위 · 1등 · 자산 승리는 이미 총자산(현금 + 땅 · 건물에 낸 돈, `worth`)으로 계산함 — 바꾸지 않음 |
