@@ -19,7 +19,7 @@
   const until = (fn) => new Promise((ok) => timers.push({ fn, ok }));
   const cancel = () => { timers = []; };
   /** 그림 등을 받는 기다림. 함께 하기에서는 둘 다 받은 뒤에 같은 순간에 이어짐 */
-  async function both(p) { if (!g || !g.duo) return p; const me = g, n = me.gate = (me.gate || 0) + 1, b = me.gates = me.gates || {}; let done = false; const ok = () => { done = true; if (g === me && me.duo) EV.duo.send("gate", n); }; p.then(ok, ok); await until(() => g !== me || (me.duo ? b[n] === 3 : done)); }
+  async function both(p) { if (!g || !g.duo) return p; const me = g, n = me.gate = (me.gate || 0) + 1, b = me.gates = me.gates || {}; let done = false; const ok = () => { done = true; if (g === me && me.duo) EV.duo.send("gate", n); }; Promise.resolve(p).then(ok, ok); await until(() => g !== me || (me.duo ? b[n] === 3 : done)); }
 
   /* ---------- 불빛 ---------- */
   const base = [.62, .95, .8, .9, .7]; let blink = 0, off = 0, calm = localStorage.getItem("ev.calm2") === "1", bright = +(localStorage.getItem("ev.bright2") || 1);                // off: 앞에서부터가 아니라 먼 쪽부터 꺼진 등 수
