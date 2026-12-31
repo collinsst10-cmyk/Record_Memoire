@@ -65,6 +65,7 @@
   /** 시민 바로 뒤에 따라오는 괴물(기획팀 1, plan/보통_첫판.md 맨 끝): 3m 뒤에서 같은 빠르기로 옴. 시민이 타도 멈추지 않고 고개를 기울이며 그대로 옴(콜린스 「엘베 앞에서 제발 멈추지마」) */
   const TAIL = { gap: 3, time: 2.2, grab: 2.3, echo: 2.3, own: .82, ret: 2.5 };          // echo 앞사람과의 거리 · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
   function follow(f, dt) {
+    if (f.twin) return EV.twin.follow(f, dt, foot);          // 똑같은 두 사람(js/twin.js)
     if (f.kind === "echo") { const b = f.tail; if (b.done === "in" || (b.on && b.y <= 0)) { f.free = true; f.far = f.go = 1; f.speed = TAIL.own; f.pull = 1.5; f.tx = .06; return; } if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; f.rv = b.rv; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
     const b = f.tail, L = WALK.STRIDE / 2, chop = f.kind === "smile", d = Math.max(0, b.s0 - b.y) / L, n = Math.floor(d), q = chop ? ss((d - n) / .58) : d - n;
     if (b.done !== "in") { if (!b.on) return; f.y = b.s0 + TAIL.gap - L * (n + q); f.amp = f.step === 0 ? 0 : 1; f.ph = f.step === 0 ? 0 : (n + q) / 2 + .22; if (f.step !== 0 && n !== f.n) { f.n = n; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } return; }
@@ -124,6 +125,7 @@
     if (f.pet) claws(f); if (f.rig === "nun" && !f.sil) f.who = f.y > 2.5 ? "nun" : f.y > 2.3 ? "nun-1" : f.y > 2.1 ? "nun-2" : f.y < 1.62 && f.y > 1.25 ? "nun-4" : "nun-3";          // 가까이 오면 살빛이 돌고 눈을 감고 꾸벅 인사. 걸음은 멈추지 않음(콜린스 「일반수녀도 귀신같다」 → 「좋네 일반수녀같다」)
     if (f.tale) EV.tale.tick(f, foot, jolt); if (f.kind === "drag" && f.rush) return dragRush(f, dt);
     if (f.kind === "bend") EV.fold.run(f, dt, (n, gap) => { A.turn && A.turn("fold", f.y, f.x, n); if (!soft && f.y < 3) jolt(.12); if (!gap || g.dark) return; const me = g, d = calm ? 1 : EV.EASY.fold.dark; g.dark = true; blink = 1; A.cut && A.cut(d); if (!calm) st.cab = .3; wait(d).then(() => { if (g !== me) return; g.dark = false; blink = 0; if (!g.over) st.cab = 1; }); });
+    if (f.twin) EV.twin.tick(f, dt, g, soft);
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
     if (f.horde && !f.rush) return swarm(f);
     if (f.rush) { if (f.veil) return lunge(f, dt); turnTo(f, dt); lunge(f, dt); return EV.turn.rush(f, dt, soft); } if (f.tail && !f.free && f.on) return follow(f, dt); if (f.exit && f.on) { if (f.kind === "grin" && f.exit.v && f.exit.s > f.exit.wall + .3 && !g.shut) snap(f, dt); return exit(f, dt); } if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f); if (f.snuff && f.y < TN.snuff.at) snuff(f);
@@ -478,6 +480,7 @@
     if (k === "gasp") return person("gasp", Object.assign(m, { h: 1.74, x: .03, tx: .03, style: { arms: 0, sway: .8, bob: .9 } })); if (k === "drag") return person("drag-drop", Object.assign(m, { kind: "drag", h: 1.45, x: .05, tx: 0, step: 0 }));
     if (k === "dart") return person("dart", Object.assign(m, { h: 1.76, sure: true }));
     if (k === "blink") return person("blink", Object.assign(m, { h: 1.64, x: 0, tx: 0 }));
+    if (/^twin-/.test(k)) { const h = k.slice(5), B = EV.back; return person(h, Object.assign(m, { kind: "twin", twin: true, wear: true, face: B.FACE[h], bangAs: EV.bang.LOOK[B.LOOK[h]] })); }          // 똑같은 두 사람 가운데 가짜(js/twin.js)
     if (/^ret-/.test(k)) { const h = k.slice(4), B = EV.back; return person(h, Object.assign(m, { kind: "ret", wear: true, face: B.FACE[h], bangAs: EV.bang.LOOK[B.LOOK[h]] })); }          // 두고 온 사람이 돌아옴(js/back.js)
     if (k === "dup") return person((g.first && ["jogger", "hood", "park"].find((h) => old.includes(h))) || d, Object.assign(m, { wear: true })); if (k === "back") return person("miss", Object.assign(m, { wear: true, who: "miss-w", h: 1.63, style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
     return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
@@ -673,10 +676,11 @@
   const PARTY = { with: 1, late: 2.5 };
   function company(acts, i, f) {
     let l = f, at = 0, n = 0; acts.with = {}; EV.vary.even(f); const v = f.speed * (f.far || 1), row = [[-.2], [-.36, .38], [-.38, .4, .02]]; f.s0 = f.y;
-    const N = []; for (let j = i + 1; /:(with|late|tail)$/.test(acts[j] || ""); j++) N.push(j); if (!N.length) return; const X = row[Math.min(2, N.filter((j) => acts[j][0] === "H").length)]; f.x = f.tx = X[0];
+    const N = []; for (let j = i + 1; /:(with|late|tail|ahead)$/.test(acts[j] || ""); j++) N.push(j); if (!N.length) return; const X = row[Math.min(2, N.filter((j) => acts[j][0] === "H").length)]; f.x = f.tx = X[0];
     for (const j of N) {
       const [k, a, how] = acts[j].split(":"), b = EV.vary.even(make([k, a])); b.born = clock; b.on = true;
-      if (how === "tail") { acts.tail = b; Object.assign(b, { tail: l, x: n ? .1 : .58, tx: .1, y: l.s0 + (b.kind === "echo" ? TAIL.echo : TAIL.gap) }); }
+      if (b.twin === true) { acts.tail = b; EV.twin.pair(f, b, how); }
+      else if (how === "tail") { acts.tail = b; Object.assign(b, { tail: l, x: n ? .1 : .58, tx: .1, y: l.s0 + (b.kind === "echo" ? TAIL.echo : TAIL.gap) }); }
       else { at += PARTY[how]; b.s0 = b.y = EV.EASY.start + at * v; b.x = b.tx = X[++n]; b.speed = f.speed; if (how === "with") b.mate = f; acts.with[j] = b; l = b; }
       st.figs.push(b);
     }
@@ -947,7 +951,7 @@
     for (let i = 0; i < acts.length; i++) {
       const [k, a, how] = acts[i].split(":"); const w = acts.with && acts.with[i]; if (w && k === "H") { if (!w.done && !g.shut) { drop(w); await come(w); if (g.over) return; } if (w.done !== "in") gone.push(a); continue; }          // 함께 오는 주민: 이미 걸어오고 있으므로 타기만 기다림
       if (g.shut) { if (k === "H") gone.push(a); continue; }
-      if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
+      if (/^(tail|ahead)$/.test(how) && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
       if (k === "N") { if (!EV.EASY.sneak) continue; const r = await sneak(a); if (g.over) return; if (r === "left") { g.left.push(a); (g.at = g.at || {})[a] = (g.num || [])[g.i]; EV.music.grief(); } break; }          // 좀비 몰래 주민 구하기(js/sneak.js). 혼자만 둠
       if (a === "tentacle") { await feelers(); if (g.over) return; continue; }
       if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; gone.push(a); continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫아도 두고 온 사람(콜린스 「무조건 닫아버리면 시민 구하지 못하는 걸로」). 창으로 달려와 두드림
