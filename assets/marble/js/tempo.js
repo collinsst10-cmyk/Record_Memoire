@@ -30,6 +30,7 @@
     golden: { first: 1400, tap: 800, auto: 250, hold: 200, word: 950, again: .7 }, // 황금찬스(js/golden.js): 첫 번 · 그다음 두 번 치기를 기다리는 시간(지나면 저절로) · 상대 차례에 저절로 깨지는 사이 · 터지기 직전 멈춤 · 「황금찬스!」 글자. again = 한 경기에서 두 번째부터
     got: 850, read: 2200,                  // 산 카드를 보여 주는 시간 · 찬스카드 읽는 시간(누르면 닫힘)
     chance: { quake: 1650, ufoIn: 620, ufoNext: 420, abduct: 1050, dark: 1000, dust: 1250, germ: 1300, guard: 1500, swap: 1350, plant: 900, pull: 620, sell: 1150, rain: 1000, jackpot: 2200, keep: 620, use: 1050 }, // 찬스카드 효과가 판에서 벌어지는 시간(js/chance-show.js): 지진 · 비행접시 등장 · 다음 칸으로 · 끌어올림 · 정전 · 황사 · 전염병 · 막기 · 교환 · 깃발 꽂기 · 뽑기 · 매각 · 돈 · JACKPOT · 카드 보관 · 카드 쓰기
+    lucky: 3400,                           // 랜덤으로 뽑힌 직업을 보여 주는 시간(crew-ui.js lucky)
     match: 2300,                           // 승리 직전 한 장면(js/alert.js). 새로 승리 직전이 됐을 때만 한 번
     mine: 900,                             // 「내 차례!」
     turn: 700                              // 다음 사람에게 넘어가기 전

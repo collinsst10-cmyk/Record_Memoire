@@ -10,14 +10,14 @@
   const E = typeof module === "object" && module.exports ? require("./economy.js") : root.CM.economy;
   const MAX = E.grow.architect.length;
   const CHARS = {
-    architect: { name: "건축가", en: "ARCHITECT", field: "도시 개발", ability: "건설비 할인", kind: "build", grow: E.grow.architect, top: { kind: "half", name: "공사 반값", text: "바퀴마다 첫 건설은 반값" }, color: "#E8874E", text: "건물을 싸게 올려 통행료를 빨리 키워요." },
+    architect: { name: "건축가", en: "ARCHITECT", field: "도시 개발", ability: "건설비 할인", kind: "build", grow: E.grow.architect, top: { kind: "extend", name: "무료 증축", text: "월급날마다 도시 하나 공짜 증축(랜드마크 제외)" }, color: "#E8874E", text: "건물을 싸게 올려 통행료를 빨리 키워요." },
     investor: { name: "투자자", en: "INVESTOR", field: "현금 관리", ability: "월급 증가", kind: "salary", grow: E.grow.investor, top: { kind: "interest", name: "예금 이자", text: "월급날 가진 현금의 5% 이자(최대 300만)" }, color: "#8A4F86", text: "월급을 더 받아 넉넉한 현금으로 버텨요." },
     traveler: { name: "여행가", en: "TRAVELER", field: "세계 일주", ability: "새 여행지마다", kind: "trip", grow: E.grow.traveler, cash: true, top: { kind: "again", name: "세계 일주", text: "한 바퀴 돌 때마다 모든 땅이 다시 새 여행지" }, color: "#1F9C93", text: "처음 가 보는 땅마다 여행 지원금을 받아요." },
     strategist: { name: "전략가", en: "STRATEGIST", field: "주사위 컨트롤", ability: "원하는 숫자 확률", kind: "control", grow: E.grow.strategist, point: true, top: { kind: "bull", name: "명중 보너스", text: "노린 숫자가 나오면 +100만" }, color: "#4E56B0", text: "원하는 숫자를 더 잘 맞혀 골라서 도착해요." },
-    negotiator: { name: "협상가", en: "NEGOTIATOR", field: "도시 인수", ability: "인수 비용 할인", kind: "deal", grow: E.grow.negotiator, top: { kind: "lock", name: "인수 방어", text: "상대가 내 도시를 인수할 수 없음" }, color: "#B5483C", text: "남의 도시를 싸게 인수해 독점을 빼앗아요." },
+    negotiator: { name: "협상가", en: "NEGOTIATOR", field: "도시 인수", ability: "인수 비용 할인", kind: "deal", grow: E.grow.negotiator, top: { kind: "markup", name: "웃돈", text: "상대가 내 도시를 인수하면 나에게 30% 더 냄" }, color: "#B5483C", text: "남의 도시를 싸게 인수해 독점을 빼앗아요." },
     lawyer: { name: "변호사", en: "LAWYER", field: "통행료 방어", ability: "내는 통행료 할인", kind: "fee", grow: E.grow.lawyer, top: { kind: "free", name: "무죄 판결", text: "10% 확률로 통행료 전액 면제" }, color: "#2F7A4C", text: "통행료를 덜 내서 끝까지 버텨요." },
-    gambler: { name: "승부사", en: "GAMBLER", field: "한판 승부", ability: "마카오 · 따라잡기 확률", kind: "luck", grow: E.grow.gambler, point: true, top: { kind: "back", name: "본전 회수", text: "마카오에서 지면 판돈 절반 돌려받기" }, color: "#C9982B", text: "마카오와 따라잡기에서 더 잘 이겨 한 번에 뒤집어요." },
-    fortuneteller: { name: "점술가", en: "FORTUNE TELLER", field: "찬스카드", ability: "카드 두 장 볼 확률", kind: "omen", grow: E.grow.fortuneteller, flat: true, top: { kind: "gift", name: "복채", text: "찬스 칸에 도착할 때마다 +200만" }, color: "#3A86C8", text: "찬스카드를 두 장 보고 마음에 드는 쪽을 골라요." },
+    gambler: { name: "승부사", en: "GAMBLER", field: "한판 승부", ability: "마카오 · 따라잡기 확률", kind: "luck", grow: E.grow.gambler, point: true, top: { kind: "invite", name: "마카오 초대장", text: "내 차례에 15% 확률로 마카오에 갈 수 있음" }, color: "#C9982B", text: "마카오와 따라잡기에서 더 잘 이겨 한 번에 뒤집어요." },
+    fortuneteller: { name: "점술가", en: "FORTUNE TELLER", field: "찬스카드", ability: "카드 두 장 볼 확률", kind: "omen", grow: E.grow.fortuneteller, flat: true, top: { kind: "vision", name: "예언", text: "내 차례에 15% 확률로 찬스 칸에 갈 수 있음" }, color: "#3A86C8", text: "찬스카드를 두 장 보고 마음에 드는 쪽을 골라요." },
   };
   const RULE = {
     dup: true, // [확정] 한 판에서 같은 캐릭터를 여러 명이 고를 수 있음

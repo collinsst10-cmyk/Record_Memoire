@@ -38,8 +38,14 @@
     h.querySelector('[data-cp="back"]').onclick = back; k.onclick = async () => {
       if (o.sel !== ANY) return done(o.sel); const id = IDS[Math.floor(Math.random() * IDS.length)], cell = (x) => h.querySelector(`[data-char="${x}"]`), wait = (ms) => new Promise((f) => setTimeout(f, ms)); h.querySelectorAll("button").forEach((b) => { b.disabled = true; }); h.classList.add("is-spin");
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) for (let n = IDS.length * 2 + IDS.indexOf(id), i = 0; i <= n; i++) { const left = n - i; all.forEach((x) => x.setAttribute("aria-pressed", x === cell(IDS[i % IDS.length]))); await wait(left > 5 ? 55 : 55 + (6 - left) * 32); if (!h.isConnected) return; } // 칸을 돌다가 느려지며 멈춤(1.5초쯤)
-      all.forEach((x) => x.setAttribute("aria-pressed", x === cell(id))); d.style.setProperty("--k", CH.CHARS[id].color); d.innerHTML = hero(id); k.textContent = CH.CHARS[id].name + " 당첨!"; await wait(900); if (h.isConnected) done(id);
+      all.forEach((x) => x.setAttribute("aria-pressed", x === cell(id))); d.style.setProperty("--k", CH.CHARS[id].color); d.innerHTML = hero(id); k.textContent = CH.CHARS[id].name + " 당첨!"; await wait(900); if (h.isConnected) done(id, true);
     };
+  }
+  // 출발할 때 「랜덤으로 뽑힌 직업」 한 장면. who = [{ id, name, color }], 누르면 넘어감
+  async function lucky(who, ms) {
+    const el = document.createElement("div"); el.className = "lk"; el.setAttribute("role", "status"); el.innerHTML = `<h2>랜덤으로 뽑힌 직업</h2><div class="lk__r" data-n="${who.length}">${who.map((p, i) => { const c = CH.CHARS[p.id]; return `<article style="--k:${c.color};--c:${p.color};--i:${i}">${art(p.id, true)}<div><small><i></i>${esc(p.name)}</small><h3>${c.name}</h3><p><b>${c.ability} ${CH.show(p.id, 1)}</b></p>${who.length < 3 ? `<p>${c.text}</p>` : ""}</div></article>`; }).join("")}</div>`;
+    await Promise.race([Promise.all([...el.querySelectorAll("img")].map((im) => im.decode().catch(() => {}))), new Promise((f) => setTimeout(f, 800))]);
+    document.body.append(el); await Promise.race([new Promise((f) => setTimeout(f, ms)), new Promise((f) => el.addEventListener("click", f))]); el.classList.add("is-out"); setTimeout(() => el.remove(), 260);
   }
   const tag = (id) => (id ? `<span class="ct" style="--k:${CH.CHARS[id].color}">${icon(id)}${CH.CHARS[id].name}</span>` : `<span class="ct is-none">캐릭터 고르기</span>`);
 
@@ -69,5 +75,5 @@
 
   /* ---------- 연출 ---------- */
   const root2 = document.body;
-  CM.crewUI = { picker, tag, plate, info, tolls, why, icon, pct };
+  CM.crewUI = { picker, lucky, tag, plate, info, tolls, why, icon, pct };
 })(globalThis);
