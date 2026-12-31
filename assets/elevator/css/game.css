@@ -243,3 +243,5 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
 body[data-mode="load"] #front { display: block; } #load { background: none; } #load span { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } #load.is-bad { background: #050707; }
 /* 보기 화면(?ref): 연달아 누르라는 글은 얼굴 대신 문 아래쪽에 */
 .ref #hint.low { top: auto; bottom: calc(var(--floor-b) + 14px); }
+/* 거꾸로 매달린 주민이 덮치는 순간: 얼굴 위에 표시가 겹치지 않게 */
+.is-hang :is(#sign, #cctv, #top, #hint, #say, #note, #count) { visibility: hidden; }
