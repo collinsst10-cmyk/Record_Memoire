@@ -51,7 +51,7 @@ EV.hang = (function () {
   }
   /** 앞을 보고 선 수녀. 걸어오는 판(h.walk 걷기 시작한 때, h.as 면 주민인 척): 거리 d(문 앞 1)만큼 줄이고 발 높이는 230 + 282 / d. 자리 at 까지는 v, 그 뒤는 v2(m 가 아니라 문 앞 1에 대한 비율, 초).
    *  대놓고 오는 것은 at 에서 턱부터 눈으로 잘라 올려 드러남(페이드 없음), 주민인 척은 at 에서 불이 꺼진 사이 눈이 빔. 걸음은 여덟 장이 두 걸음 */
-  const nunT = (h) => { const N0 = EV.EASY.tense.nun, G = h.as ? N0.as : N0.go; return Object.assign({ t1: (G.from - G.at) / G.v, all: (G.from - G.at) / G.v + (G.at - N0.end) / G.v2 }, G); };
+  const nunT = (h) => { const N0 = EV.EASY.tense.nun, G = h.G || (h.as ? N0.as : N0.go); return Object.assign({ t1: (G.from - G.at) / G.v, all: (G.from - G.at) / G.v + (G.at - N0.end) / G.v2 }, G); };
   function nunAt(h, t) { const G = nunT(h), e = Math.max(0, t - h.walk), u = Math.max(0, e - G.t1); return { d: Math.max(EV.EASY.tense.nun.end - .02, G.from - G.v * Math.min(e, G.t1) - G.v2 * u), f: Math.min(e, G.t1) / G.step + u / G.step2, u, on: e >= G.t1, G }; }
   function nun(t, b, h) {
     if (!U || h.near || (h.walk == null && h.pose == null)) return;

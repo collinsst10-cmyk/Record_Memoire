@@ -45,7 +45,7 @@ EV.tale = (function () {
   }
   /** game.js easyMonster 가 부름. i 층 순서 · near · far 문 앞 4.5m 와 그 앞을 오는 초 */
   function make(k, o) {
-    const t = K[k], lead = LEAD.find((l) => o.i < l[0])[1], f = { rig: k, who: k, kind: k, tale: k, to: t.to, h: t.h, wear: true, lead, at: 5.6, style: { arms: 0, head: 0, sway: .4 } };
+    const t = K[k], lead = LEAD.find((l) => o.i < l[0])[1] + EV.vary.late(k) * .6, f = { rig: k, who: k, kind: k, tale: k, to: t.to, h: t.h, wear: true, lead, at: 5.6, style: { arms: 0, head: 0, sway: .4 } };
     if (t.tug) { f.step = 0; f.gait = (y) => path(k, y || E.start, { near: o.near, far: o.far, lead }); }
     if (t.wall) { const s = Math.random() < .5 ? -1 : 1, T = EV.stage; f.side = s; f.turn = -s; f.x = f.tx = s * (T.WALL - SIZE[k].w * t.h / 2 / T.KX); } else f.x = f.tx = t.x || 0;          // 그림은 등이 왼쪽. 오른쪽 벽이면 뒤집음
     return f;
