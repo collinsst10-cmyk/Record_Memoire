@@ -34,7 +34,7 @@ run("a", { op: "create", code: "123456", name: "가" }); join("b", { name: "나"
 run("a", { op: "com", seat: 2, level: "smart" }); run("a", { op: "com", seat: 3, level: "easy" }); A.deepEqual(R().seats.map((x) => x.com), [undefined, undefined, "smart", "normal"]); A.deepEqual(Object.keys(node.m), ["a", "b"]);
 A.equal(code(() => run("b", { op: "char", char: "wizard" })), "rule"); run("a", { op: "char", char: "traveler" }); run("b", { op: "char", char: "traveler" });
 start(); { const c = R().game.players.map((x) => x.char); A.deepEqual(c.slice(0, 2), ["traveler", "traveler"]); A.ok(c.every(Boolean)); A.equal(code(() => run("a", { op: "char", char: "investor" })), "started"); } const G = require("../marble/engine.js"), W = require("../marble/com.js"); A.deepEqual(Object.keys(node.x), ["2", "3"]); Object.values(node.x).forEach((v) => { A.ok(W.STYLES[v]); A.ok(!node.j.replace(/"char":"\w+"/g, "").includes(v)); });
-for (let i = 0; i < 1500 && R().status === "play"; i++) { const g = R().game, k = G.actor(g); if (G.isCom(g)) { A.equal(code(() => act("a", { k: "timeout" })), "early"); now = Math.max(now + 60000, g.due); act("b", { k: "timeout" }); } else act(["a", "b"][k], G.fallback(g)); A.ok(R().game.seq > g.seq); A.ok(R().game.log[0].n <= g.seq + 1); }
+for (let i = 0; i < 1500 && R().status === "play"; i++) { const g = R().game, k = G.actor(g); if (G.isCom(g)) { A.equal(code(() => act("a", { k: "timeout" })), "early"); now = Math.max(now + 60000, g.due); act("b", { k: "timeout" }); } else act(["a", "b"][k], G.fallback(g)); A.ok(R().game.seq > g.seq || (g.pend && g.pend.k === "parity")); A.ok(R().game.log[0].n <= g.seq + 1); }
 A.equal(R().status, "end"); A.deepEqual(Object.keys(R().styles), ["2", "3"]); run("a", { op: "again" }); A.equal(R().seats[2].com, "smart"); A.equal(R().styles, undefined); A.equal(node.x, undefined); run("a", { op: "leave" }); A.equal(R().host, "b"); run("b", { op: "leave" }); A.equal(node, null);
 // 팀전: 방장만 편을 바꾸고, 시작하면 누가 어느 편인지 t 에(대기실 · 나간 사람은 없음)
 run("a", { op: "create", code: "123456", name: "가", opt: { team: true } }); ["b", "c", "d"].forEach((u) => join(u)); A.equal(node.t, undefined);
@@ -78,4 +78,11 @@ run("a", { op: "again" }); join("b"); A.equal(code(() => run("b", { op: "claim" 
   run("b", { op: "leave" }); A.equal(node, null); // 대기실에 손님만 남으면 닫힘
   run("a", { op: "create", code: "123456", name: "준호", mint: "KEY1" }); g("g", "join", { key: "KEY1" }); g("h", "join", { key: "KEY1" }); start(); A.equal(bad("i", "join", { key: "KEY1" }), "started"); run("a", { op: "leave" }); A.equal(R().status, "play"); // 하던 판은 손님끼리 끝까지
   g("g", "leave"); A.equal(R().status, "end"); A.equal(bad("h", "again"), "rule"); A.ok(require("../marble/room.js").alone(R())); g("h", "leave"); A.equal(node, null); run("a", { op: "create", code: "123456" }); A.equal(code(() => run("b", { op: "join", key: undefined, free: true })), null); run("a", { op: "leave" }); run("b", { op: "leave" }); }
+{ // 수하물 초과 요금: 두 사람이 같은 순간에 골라도(같은 rev) 둘 다 받고, 다른 수는 여전히 늦은 요청
+  const E = require("../marble/engine.js"), C = require("../marble/board.js"); run("a", { op: "create", code: "123456" }); join("b"); join("c"); start();
+  const r = R(), g = r.game; g.pend = null; g.phase = "roll"; g.turn = 0; g.players.forEach((p) => { p.pos = 0; p.rest = 0; p.away = 0; }); g.own = {}; g.deck = { draw: ["payment"], used: [] };
+  const at = C.TILES.find((x) => x.id === "chance").i; let s = null; for (let k = 0; !s && k < 4000; k++) { g.players[0].pos = (at - 7 + C.TILES.length) % C.TILES.length; const v = E.apply(g, 0, { k: "roll", aim: 7 }, { rnd: E.rng(k), now }); if (v.pend && v.pend.k === "parity") s = v; }
+  r.game = s; node.j = JSON.stringify(r); const rev = s.rev, pick = (u, v) => run(u, { op: "act", m: { k: "parity", pick: v }, rev });
+  pick("c", 0); pick("a", 1); A.deepEqual(R().game.pend.wait, [1]); A.equal(code(() => run("b", { op: "act", m: { k: "roll" }, rev })), "stale"); A.equal(code(() => pick("a", 0)), "stale"); pick("b", 0); const e = R().game.log.find((x) => x.k === "cast"); A.equal(e.who.length, 3); A.ok(e.n <= R().game.seq);
+}
 console.log("CREW MARBLE 방 판정 시험 통과");

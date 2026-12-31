@@ -27,7 +27,14 @@
 
     const FX = {
       gain: { run(s, x) { const n = fxOf(x.id).n; h.give(s, x.seat, n); h.log(s, "gain", { p: x.seat, amt: n, why: "chance" }); h.done(s); } },
-      fee: { run(s, x) { h.pay(s, x.seat, null, fxOf(x.id).n, "chance"); } },
+      throw: { run(s, x) { h.ask(s, { k: "throw", card: x.id }); } }, // 여행 지원금: 주사위를 직접 던짐
+      // 수하물 초과 요금: 살아 있는 모두가 함께 홀짝을 고르고(wait 아직 안 고른 사람 · seat 는 그 맨 앞), 다 고르면 주사위 한 번. 컴퓨터는 바로 고름
+      parity: { run(s, x) {
+        const n = s.players.length, all = s.players.map((_, k) => (x.seat + k) % n).filter((k) => s.players[k].alive), picks = {}, wait = all.filter((k) => s.players[k].kind !== "com");
+        all.forEach((k) => { if (!wait.includes(k)) picks[k] = coin(s); }); parity(s, { k: "parity", card: x.id, all, wait, picks });
+      } },
+      // 성수기: 내 도시 하나에 붙어 다음에 상대가 낼 통행료를 늘림
+      boost: { aim: (s, seat) => ({ pick: "tile", tiles: h.tilesOf(s, seat).filter(h.isCity) }), run: slump },
       go: { run(s, x) { h.goto(s, fxOf(x.id).to); } }, // 앞으로 이동 · START 를 지나거나 도착하면 월급 한 번 · 중간 칸은 지나가기만
       hold: { run(s, x) { // 방어카드: 비어 있으면 보관, 있으면 유지할지 바꿀지
         const p = s.players[x.seat]; if (!p.card) { p.card = x.id; h.log(s, "hold", { p: x.seat, id: x.id }); return h.done(s); }
@@ -66,6 +73,13 @@
         h.give(s, x.t, -amt); h.give(s, x.seat, amt); h.log(s, "rob", { p: x.seat, to: x.t, amt }); h.done(s);
       } },
     };
+    const die = (s) => 1 + Math.floor(s.rnd() * 6), coin = (s) => (s.rnd() < .5 ? 0 : 1); // 0 홀 · 1 짝(마카오와 같음)
+    function parity(s, q) {
+      if (q.wait.length) { q.seat = q.wait[0]; return h.ask(s, q); }
+      const d = [die(s), die(s)], lit = (d[0] + d[1]) % 2 ? 0 : 1, all = q.all.filter((k) => s.players[k].alive), n = fxOf(q.card).n;
+      s.pend = null; h.log(s, "cast", { p: s.turn, id: q.card, d, lit, amt: n, who: all.map((k) => ({ p: k, pick: q.picks[k], ok: q.picks[k] === lit })) });
+      h.bill(s, all.filter((k) => q.picks[k] !== lit), n);
+    }
     // 랜드마크 방문으로 갈 칸
     function sight(s, seat) {
       const own = h.TILES.map((t) => t.i).filter((i) => h.isCity(i) && s.own[i]), top = own.filter((i) => s.own[i].lv === TOP), n = h.TILES.length, far = (i) => (i - s.players[seat].pos + n) % n || n;
@@ -136,6 +150,15 @@
         const x = { id: q.card, seat: s.turn, t: m.t, mine: a.pick === "pair" ? m.mine : null, blocked: [] };
         strike(s, x);
       },
+      throw(s) {
+        const q = s.pend, d = [die(s), die(s)], amt = (d[0] + d[1]) * fxOf(q.card).per; s.pend = null;
+        h.log(s, "cast", { p: s.turn, id: q.card, d }); h.give(s, s.turn, amt); h.log(s, "gain", { p: s.turn, amt, why: "chance" }); h.done(s);
+      },
+      parity(s, m, rnd, seat, late) { // late: 시간이 지남 → 아직 안 고른 사람은 모두 무작위
+        const q = s.pend; if (late) { q.wait.forEach((k) => { q.picks[k] = coin(s); }); q.wait = []; return parity(s, q); }
+        if (m.pick !== 0 && m.pick !== 1) bad("홀이나 짝을 골라 주세요.");
+        q.picks[seat] = m.pick; q.wait = q.wait.filter((k) => k !== seat); parity(s, q);
+      },
       guard(s, m) {
         const q = s.pend, x = q.x, p = s.players[q.seat];
         if (m.use) { toss(s, p.card); h.log(s, "block", { p: q.seat, id: p.card, by: x.id, t: FX[fxOf(x.id).k].person ? s.players[x.t].pos : x.t, for: q.for }); p.card = null; x.blocked.push(q.for); }
@@ -152,6 +175,8 @@
       if (q.k === "omen") return [{ k: "omen", pick: 0 }, { k: "omen", pick: 1 }];
       if (q.k === "guard") return [{ k: "guard", use: true }, { k: "guard", use: false }];
       if (q.k === "keep") return [{ k: "keep", swap: false }, { k: "keep", swap: true }];
+      if (q.k === "parity") return [{ k: "parity", pick: 0 }, { k: "parity", pick: 1 }];
+      if (q.k === "throw") return [{ k: "throw" }];
       if (q.k === "target") return q.pick === "pair" ? q.mine.flatMap((mine) => q.tiles.map((t) => ({ k: "target", mine, t }))) : q.tiles.map((t) => ({ k: "target", t }));
       return null;
     }
@@ -161,6 +186,8 @@
       if (q.k === "keep") return { k: "keep", swap: false };
       if (q.k === "omen") return { k: "omen", pick: C.get(q.cards[0]).kind === "fee" ? 1 : 0 };
       if (q.k === "guard") return { k: "guard", use: false };
+      if (q.k === "throw") return { k: "throw" };
+      if (q.k === "parity") return { k: "parity", pick: s.seq % 2 }; // 온라인에서 시간이 지나면 이 값 대신 모두 무작위(ACT.parity 의 late)
       if (q.k === "target" && q.pick === "player") return { k: "target", t: q.tiles.slice().sort((a, b) => s.players[b].cash - s.players[a].cash)[0] }; // 돈이 가장 많은 상대
       if (q.k === "target") { const by = (a, d) => a.slice().sort((x, y) => d * (h.toll(s, y) - h.toll(s, x)))[0]; return { k: "target", t: by(q.tiles, 1), mine: q.mine ? by(q.mine, -1) : undefined }; }
       return null;
@@ -173,6 +200,7 @@
     // 다른 사람이 나간 뒤에도 묻던 일을 이어 감
     function resume(s) {
       const q = s.pend; if (q.k === "guard") { if (!s.players[q.seat].alive || !s.players[q.for].alive) next(s, q.x); return; }
+      if (q.k === "parity") { q.wait = q.wait.filter((k) => s.players[k].alive); return parity(s, q); }
       if (q.k === "target") { s.pend = null; play(s, { id: q.card, seat: s.turn, blocked: [] }); }
     }
     return { FX, ACT, open, draw, moves, fallback, release, resume, holds, spend };
