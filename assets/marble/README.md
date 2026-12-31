@@ -11,6 +11,7 @@
 | `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책 · 헬스 404 연타. 그림은 `town/` |
 | `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
 | `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
+| `games.js` · `play.js` · `css/play.css` | 용원 미니게임: `games.js` 는 이름 · 점수 셈(온라인 함수와 같이 씀), `play.js` 는 고르기 · 놀이(RUN) · 결과 · 구슬. 놀이를 더하려면 두 곳에 한 덩어리씩, `economy.js` 의 `play.list` 에 이름 |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |
 | `macau-fx.js` | 마카오 연출(canvas): 던지는 주사위(정해진 눈에서 거꾸로 셈) · 쌓이는 원화 뭉치 · 불꽃 |

@@ -157,7 +157,7 @@ function judge(node, uid, p, now, seed) {
     }
     case "act": {
       if (r.status !== "play") fail("rule", "진행 중인 게임이 아니에요.");
-      const same = p.m && p.m.k === "parity" && r.game.pend && r.game.pend.wait && r.game.pend.wait.includes(seat); // 다 함께 고르는 중에는 남이 먼저 골라 rev 가 올라도 받음
+      const same = p.m && ["parity", "match"].includes(p.m.k) && r.game.pend && r.game.pend.wait && r.game.pend.wait.includes(seat); // 다 함께 고르는 중에는 남이 먼저 골라 rev 가 올라도 받음
       if (p.rev !== r.game.rev && !same) fail("stale", "방금 판이 바뀌었어요."); const seq0 = r.game.seq;
       if (p.m && p.m.k === "timeout" && G.isCom(r.game)) { if (now < r.game.due) fail("early", "아직 시간이 남았어요."); } else {
         const g = r.game, auto = p.m && p.m.k === "timeout" && g.due && now >= g.due ? proxy(g, G.actor(g), G.rng(Math.floor(rnd() * 4294967296))) : null;

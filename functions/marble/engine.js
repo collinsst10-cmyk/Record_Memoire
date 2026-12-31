@@ -170,7 +170,7 @@
   const help = (s) => !!s.pend && (s.pend.k === "aid" || s.pend.k === "cover"); // 팀원의 답을 기다리는 중
   function arm(s, now) {
     const q = s.phase === "ask" && s.pend; if (q && q.wait) { // 다 함께 고르는 중: 처음 정한 시간을 그대로(한 사람이 고를 때마다 늘어나지 않게)
-      if (!q.on) { q.on = 1; s.due = s.opt.timer ? now + (q.wait.every((k) => s.players[k].away) ? E.awaySeconds : C.get(q.card).fx.sec) * 1000 : 0; } return;
+      if (!q.on) { q.on = 1; s.due = s.opt.timer ? now + (q.wait.every((k) => s.players[k].away) ? E.awaySeconds : q.sec || C.get(q.card).fx.sec) * 1000 : 0; } return;
     }
     s.due = s.opt.timer && s.phase !== "end" ? now + (s.players[actor(s)].away || isCom(s) ? E.awaySeconds : help(s) ? E.team.answerSeconds : E.turnSeconds) * 1000 : 0; }
 
@@ -392,6 +392,7 @@
     const h = {
       sides: live, tiles: TILES, owner: (i) => (s.own[i] ? teamOf(s, s.own[i].o) : null),
       groups: (t) => Object.keys(P.GROUPS).filter((g) => { const a = groupTiles(g); return a.length && a[0].type === "city" && a.every((x) => s.own[x.i] && teamOf(s, s.own[x.i].o) === t); }).length,
+      marbles: (t) => s.players.reduce((a, p) => a + (p.team === t ? p.marbles || 0 : 0), 0),
       worth: (t) => seats(t).reduce((a, i) => a + worth(s, i), 0), cash: (t) => seats(t).reduce((a, i) => a + s.players[i].cash, 0),
       marks: (t) => seats(t).flatMap((i) => tilesOf(s, i)).filter((i) => s.own[i].lv === 4).length, tilesOf: (t) => seats(t).flatMap((i) => tilesOf(s, i)).length,
     };
@@ -543,11 +544,13 @@
     F.resume(s);
   }
 
+  // 배포 전에 시작한 용원 경기: 명소였다가 미니게임이 된 칸의 주인을 지움
+  const clean = (s) => { if (s.map) Object.keys(s.own).forEach((i) => { if (!P.buyable(idOf(i))) delete s.own[i]; }); return s; };
   function apply(s0, seat, m, o) {
     MP.use(s0.map); const now = o.now, rnd = o.rnd, s = JSON.parse(JSON.stringify(s0));
     if (s.phase === "end") bad("이미 끝난 게임이에요.");
     if (!m || typeof m !== "object") bad("알 수 없는 요청이에요.");
-    s.rnd = rnd; s.seen = now; if (s.limit && now >= s.limit && !s.last) { s.last = true; log(s, "lastround", { r: s.round }); } // 시간이 다 되면 이번 라운드까지만
+    clean(s); s.rnd = rnd; s.seen = now; if (s.limit && now >= s.limit && !s.last) { s.last = true; log(s, "lastround", { r: s.round }); } // 시간이 다 되면 이번 라운드까지만
     if (m.k === "quit") { // 나가기(언제든 자기 자리만)
       if (!s.players[seat] || !s.players[seat].alive) bad("이미 나갔어요.");
       const cur = seat === s.turn; log(s, "quit", { p: seat }); bankrupt(s, seat, null, "quit"); if (!cur && s.phase === "ask") left(s, seat);
@@ -568,7 +571,7 @@
     delete s.rnd; s.rev++; arm(s, now); return s;
   }
 
-  const X = { items: Y, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, twin, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
+  const X = { items: Y, clean, early, late, odds, hunted, fare, standing, create, apply, fallback, actor, isCom, chanceMoves: F.moves, chanceFx: F.FX, rng, toll, due, cutsOn, price, twin, buildCost, invested, sellValue, acquireCost, takeCost, worth, risk, swap, transfer, taxOf, lapOf, resortFee, airFare, purse, rule, teamOf, tilesOf, sideTiles, ourTiles, mateOf: T.mateOf, aidOffer: T.aidOffer, aidsLeft: T.aidsLeft, aidMax: T.aidMax, guardOffer: T.guardOffer, monopoly, isHot, tideOf, keyOf, canX2, effects, valueOf, levelOf, perk, control, salaryOf, quote, hosting, hostTiles, premiumStage, unlocked, ready, levels, growable, place, idOf, TILES, get N() { return N; }, groupTiles };
   if (node) module.exports = X;
   (root.CM = root.CM || {}).engine = X;
 })(typeof globalThis !== "undefined" ? globalThis : this);

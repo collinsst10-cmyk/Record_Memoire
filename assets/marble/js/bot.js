@@ -204,6 +204,7 @@
         const a = G.chanceFx[f.k].aim(s, seat); if (!a.tiles.length) return 0; if (f.k === "landmark") return A.landing(a.tiles[0]) + (a.tiles[0] <= me.pos ? A.pay : 0); if (f.k === "party") return a.tiles.reduce((v, k) => v + G.chanceFx.party.amount(s, k, f), 0); if (f.k === "rise") return Math.max(...a.tiles.map(lift)); if (f.k === "boost") return Math.max(...a.tiles.map((i) => G.due(s, i))) * -f.off * .4; if (f.k === "rob") return Math.max(...a.tiles.map((k) => G.chanceFx.rob.amount(s, k, f))); return f.k === "olympicHost" ? Math.max(...a.tiles.map(A.hostGain)) : hit[f.k] || 0; };
       return { k: "omen", pick: wob(val(q.cards[0])) >= wob(val(q.cards[1])) ? 0 : 1 };
     }
+    if (q.k === "play") return { k: "play", game: q.list[Math.floor(rnd() * q.list.length)] }; if (q.k === "match") return { k: "match", v: 0 }; // match 는 자리를 비운 사람만(컴퓨터의 값은 yongwon.js 가 미리 정함)
     if (q.k === "parity") return { k: "parity", pick: rnd() < .5 ? 0 : 1 };
     if (q.k === "keep") { const r = (id) => (CARD.indexOf(id) + 1 || 9); return { k: "keep", swap: r(q.card) < r(q.have) }; }
     if (q.k === "target" && q.pick === "player") return top(G.chanceMoves(s), (m) => s.players[m.t].cash)[1];

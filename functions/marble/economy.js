@@ -68,6 +68,8 @@
     claw: { cost: 200, steps: [[5, 1500], [15, 600], [30, 300]], sweep: 700 },
     // 문방구 뽑기: max 가질 수 있는 수 · full 가방이 찼을 때 받는 돈 · rounds 자물쇠와 확성기가 가는 라운드 · scooter 킥보드 최대 칸 · balloon 물풍선이 미는 칸
     items: { list: ["scooter", "umbrella", "balloon", "lock", "horn"], max: 2, full: 300, rounds: 5, scooter: 6, balloon: 3 },
+    // 미니게임(명소 세 칸 대신, 사용자 2027-01-01): list 고를 수 있는 놀이(js/games.js) · goal 모으면 이기는 구슬 · sec 온라인에서 다 함께 하는 시간(창을 읽는 시간까지)
+    play: { list: ["kiwa", "duel", "homer", "punch"], goal: 4, sec: 20 },
     x2: { rate: 2, home: 4 },                             // 「자기 부동산에 도착하면 랜드마크 경우 통행료 2배로 만들자」 2026-12-28 [확정]: home 단계 이상인 내 도시에 도착하면 붙음(없으면 규칙 없음). [초기값] 주인이 바뀔 때까지 이어지고 다시 도착해도 그대로
     olympics: { rate: 2, rounds: 0, onOwnerChange: "keep" }, // [확정] 전체에서 한 곳, 다음 개최 때까지(rounds 0). [미정] onOwnerChange: keep 주인이 바뀌거나 없어져도 도시에 남음 | end 끝남
     tollStack: "add", tollCap: 4,
