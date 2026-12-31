@@ -237,15 +237,16 @@ EV.stage = (function () {
   }
   /** 복도 끝의 어둠에서 걸어 나옴. 갑자기 생기지 않게 다가온 만큼 짙어짐. 문이 열릴 때 이미 서 있던 사람(born 없음) · 옆문은 처음부터 다 보임 */
   const dawn = (f) => { if (f.mate) return f.mate.on && f.mate.y > 0 ? dawn(f.mate) : 1; if (f.tail) return f.tail.on && f.tail.y > 0 ? dawn(f.tail) : 1; if (!st.gloom || f.born == null || f.door || f.rv != null) return 1; const q = f.heavy ? Math.min(1, (f.pt || 0) / .8) : Math.min(1, Math.max(0, (EV.EASY.start + .1 - f.y) / 1.5)); return q * q * (3 - 2 * q); };
+  const EVEN = { a: [0, 0, 0, 1], b: [0, 0, 0, 1] };          // 역광은 그림에 이미 그려 둠(who/shade.webp)
   function figure(f, r, h, low) {
     if (!f.wake && !f.ceil && !f.over && !f.peek) for (const [d, a] of EV.relief.smear(f, st.t)) figure(Object.assign({}, f, { y: f.y + d, wake: a, palms: null }), r, h, low);          // 뛰어올 때 번짐(js/relief.js)
     const y = Math.max(-1.62, f.y - (f.loom || 0)), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), w = h * r.w;
     if (!tex["w:" + f.who]) return;
-    const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * (st.red ? [.0022, .0002, .0002] : [.006, .008, .01])[i] + hazy(f.y) * [.02, .032, .029][i]);
+    const V = reveal(f), L = f.back && st.back ? [.98 * f.back * V, 1.04 * f.back * V, f.back * V] : lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * (st.red ? [.0022, .0002, .0002] : [.006, .008, .01])[i] + hazy(f.y) * [.02, .032, .029][i]);
     const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low - (f.drop || 0), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
-    const R = EV.relief.light(f, X, f.y, st, LY), ash = tone(f), sil = REF ? 1 - V : 0;
+    const R = f.back && st.back ? EVEN : EV.relief.light(f, X, f.y, st, LY), ash = tone(f), sil = REF ? 1 - V : 0;
     const dots = (u, n) => { let a = 0, b = 0; if (REF && f.who !== "rope" && M) { const i = src[n]; if (n[0] === "v") { b = Math.round(DOTS / .968) * 4; a = Math.round(i.width / 7 * b / i.height) * 7; } else { a = Math.round((n[0] === "b" ? i.width / 5 / i.height : r.w) * DOTS) * (n[0] === "b" ? 5 : 1); b = DOTS; } } gl.uniform2f(u.dn, a, b); };
     const one = (z0, z1, a, cut) => {
       if (M) {
@@ -261,6 +262,7 @@ EV.stage = (function () {
       gl.uniform4f(u.bend, f.neck || 0, f.tilt || 0, f.lean || 0, 0);
       gl.uniform4f(u.k, L[0], L[1], L[2], a); gl.uniform4f(u.m, cut, Math.max(f.gray || 0, .3 * (st.grey || 0)), sil, ash); dots(u, "w:" + f.who); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
     };
+    if (f.back && st.back && f.rv) haze(f, X);
     if (!f.ceil && !f.wake && !f.ghost && !f.peek && !f.plain && f.y > -.1) { const sd = f.door ? Math.max(0, Math.min(1, (WALL * KX - Math.abs(X)) / .35)) : 1;          // 문턱을 넘어오는 만큼 그림자가 생김
       if (art4[3]) one(-.01 + low, -(h - low) * .96, (REF ? .3 : .5) * dawn(f), REF ? .42 : .55);                                                      // 바닥에 비침(눈 · 카펫처럼 마른 곳은 없음)
       if (st.fx) for (let i = 0; i < 5; i++) { const d = f.y - LY[i], a = sd * st.light[i] * 1.05 / (1 + (d / 1.9) ** 2); if (a < .06) continue; const y1 = Math.max(-.6, f.y + Math.max(-3.2, Math.min(3.2, d * 1.7))), k1 = E / (E + y1 - (st.cz || 0)), z = (n) => EH - EH * n, a0 = rect(X - .36, 0, X + .36, 0, k), a1 = rect(X - .5, 0, X + .5, 0, k1), lo = Math.min(a0[1], a1[1]), hi = Math.max(a0[1], a1[1]), n = 7;
@@ -365,6 +367,8 @@ EV.stage = (function () {
   function drag() { const B = EV.blood, k0 = B.kOf(B.FAR), k1 = B.kOf(B.NEAR), L = Math.min(1, .25 + st.light.slice(0, 4).reduce((a, v) => a + v, 0) / 4); if (!tex.trail) put("trail", B.trail()); pic("trail", -KX, EH - EH * k1, KX, EH - EH * k0, 0, 1, L); }
   /** 옆문 앞에 놓인 짐. 그보다 먼 사람과 문을 가림 */
   function boxes() { const [a, b, c, d] = BOX, X = (DW + 2 * M) * KX / 2, x = (u) => (u - .5) / (art4[0] / 2) * X, z = (v) => EH - (v - .42) / .58 * EH, k = Math.pow(Math.min(1.2, st.light[1] / .95), .45) * 1.2; use(pTex, quad); bind(HN + "box"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x(a), z(d), x(c), z(b))); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, k, k, k, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  /** 등 뒤에서 비추는 빛이 먼지에 번진 것. 그 사람보다 조금 뒤에 깔아 어깨와 머리의 윤곽이 드러남 */
+  function haze(f, X) { const k = E / (E + Math.max(0, f.y) + .9), q = st.back.haze * Math.min(1.2, Math.max(...st.light.slice(0, 5))); use(pBlob, quad); for (const [w, z0, z1, v] of [[1.25, -.2, 3.1, .34], [.62, .75, 2.35, .42]]) { gl.uniform4fv(pBlob.u.r, rect(X - w, z0, X + w, z1, k)); gl.uniform4f(pBlob.u.k, .3, .35, .33, v * q); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
   /** 실루엣 뒤 먼 안개 같은 옅은 빛(세기 a). 복도 그림은 그대로 두고 위에 깖 */
   function fog(a) {
     const k = E / (E + 12.5); use(pBlob, quad); if (st.red) { const q = st.red.light[4]; for (const [w, z0, z1, v] of [[1.9, -1.2, 3.3, .5], [1.1, -.2, 2.6, .7]]) { gl.uniform4fv(pBlob.u.r, rect(-w * KX, z0, w * KX, z1, k)); gl.uniform4f(pBlob.u.k, .58 * q, .035 * q, .025 * q, v * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } return; }
@@ -387,17 +391,17 @@ EV.stage = (function () {
     hang(); setHall(st.hall); T0 = t;
     st.t = t; const s = st.shake; st.sx = s ? Math.sin(t * 61) * .012 * s + Math.sin(t * 37) * .01 * s : Math.sin(t * .7) * .0018; st.sy = s ? Math.sin(t * 53) * .014 * s : Math.sin(t * 1.1) * .0022;
     const B = EV.door.state(t); st.push = B && B.push; if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
-    if (B) { st.sx += Math.round(B.sx) * dot / S; st.sy += Math.round(B.sy) * dot / S; } const LB = st.light; if (B && B.dark < 1) st.light = LB.map((v) => v * B.dark); if (st.cold > 0) st.light = st.light.map((v, i) => v * (1 - st.cold * (i ? .72 : .22)));     // 두고 온 주민만 가까운 등 하나 아래 남음
+    if (B) { st.sx += Math.round(B.sx) * dot / S; st.sy += Math.round(B.sy) * dot / S; } const LB = st.light; if (st.back && !st.move && st.back.mv) st.back = null; if (st.back && !st.move) st.light = st.back.lamp; if (B && B.dark < 1) st.light = LB.map((v) => v * B.dark); if (st.cold > 0) st.light = st.light.map((v, i) => v * (1 - st.cold * (i ? .72 : .22)));     // 두고 온 주민만 가까운 등 하나 아래 남음
     const RT = st.tint, RG = st.grey, RF = st.fog; if (st.red) { st.light = st.red.light; st.tint = st.red.tint; st.grey = 0; st.fog = 1; }          // 붉은 비상등(js/red.js)
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const open = st.door > .004, m = st.move, sy = st.sy, far = () => { depth(st.figs.filter((f) => f.y > 0)); if (st.near) close(st.near); };
     let glowIn = 1;                                                       // 창으로 복도 빛이 들어오는 정도(콘크리트를 지날 때 승강기 안이 조금 어두워짐)
     if (m) {                                                              // 내려가는 동안: 복도 → 바닥 끝 철제 띠 → 콘크리트 → 다음 층이 한 덩어리로 올라감
       const p = Math.min(1, Math.max(0, (t - m.t) / m.d)), q = st.fx ? st.fx.q(t - m.t, m) : p * p * (3 - 2 * p) * m.n, GAP = EV.door.GAP * (m.gap || 1), G = TOP + GAP, i = Math.floor(q), u = dot / S, hw = DW * KX / 2;
-      const L0 = st.light, F0 = st.figs, D0 = st.doors, g0 = st.fog, y0 = st.grey; let see = 0; lits = []; gl.enable(gl.SCISSOR_TEST);
+      if (st.back) st.back.mv = 1; const L0 = st.light, F0 = st.figs, D0 = st.doors, g0 = st.fog, y0 = st.grey; let see = 0; lits = []; gl.enable(gl.SCISSOR_TEST);
       for (const j of [i, i + 1]) {
         const Q = st.pass && st.pass[j], h = Math.round((q - j) * G / u) * u; if (h > -TOP && h < TOP) {
-          st.light = (Q && Q.light || L0); st.doors = j ? [] : D0; st.figs = Q && Q.figs || (j ? [] : F0); st.fog = j ? 0 : g0; st.grey = Q && Q.grey != null ? Q.grey : y0; clip(Math.max(0, h), Math.min(TOP, h + TOP)); setHall(!j ? st.hall : j === m.n ? st.next || "h01" : "h01"); storey(h, () => { if (!j || Q) far(); }, j === m.n ? m.trail : !j && st.trail);
+          st.light = (Q && Q.light || (!j && st.back ? st.back.lamp : L0)); st.doors = j ? [] : D0; st.figs = Q && Q.figs || (j ? [] : F0); st.fog = j ? 0 : g0; st.grey = Q && Q.grey != null ? Q.grey : y0; clip(Math.max(0, h), Math.min(TOP, h + TOP)); setHall(!j ? st.hall : j === m.n ? st.next || "h01" : "h01"); storey(h, () => { if (!j || Q) far(); }, j === m.n ? m.trail : !j && st.trail);
           if (st.light[0] > .05) lits.push([Math.max(0, h), Math.min(TOP, h + TOP)]);
           see += Math.max(0, Math.min(2.3, h + TOP) - Math.max(.8, h)) / 1.5 * Math.min(1, st.light[0] * 1.4);
         }
