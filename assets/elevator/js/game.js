@@ -6,8 +6,8 @@
   const $ = (s) => document.querySelector(s), S = EV.stage, st = S.st, A = EV.sound, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const HUMANS = Object.keys(EV.PEOPLE), BLANK = ["nurse", "grandpa", "jieun", "uncle", "coat", "minjae"];
-  const SHOE = { miss: "shoe", park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", parcel: "boot", arm: "shoe", case: "snk", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe", tall: "shoe", hat: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
-  const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
+  const SHOE = { carry: "snk", miss: "shoe", park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", parcel: "boot", arm: "shoe", case: "snk", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe", tall: "shoe", hat: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
+  const AMP = { granny: .8, carry: .72 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   /* 함께 하기에서는 두 휴대폰의 저장값이 달라도 판이 같게 방장의 것을 빌려 씀(이 기기에는 남기지 않음) */
   let lent = null; const LS = window.localStorage, localStorage = { getItem: (k) => (lent ? (k in lent ? lent[k] : null) : LS.getItem(k)), setItem(k, v) { if (lent) lent[k] = String(v); else LS.setItem(k, v); } };
@@ -42,7 +42,7 @@
   async function dark(s) { A.play("zap", { vol: .8 }); blink = 1; await wait(s); blink = 0; }
 
   /* ---------- 등장인물 ---------- */
-  function person(who, o = {}) { return Object.assign({ who, rig: who, h: EV.PEOPLE[who] ? EV.PEOPLE[who][1] : { grin: 1.84, back: 1.62, gaunt: 1.93, wet: 1.74, walker: 1.64, ceil: .98 }[who], pet: who === "walker" ? "dog" : "", x: rnd(-.42, .42), y: 11.4, ph: rnd(0, 1), human: true, speed: g.speed * .78, tx: rnd(-.16, .16) }, o); }
+  function person(who, o = {}) { return Object.assign({ who, rig: who, h: EV.PEOPLE[who] ? EV.PEOPLE[who][1] : { grin: 1.84, back: 1.62, gaunt: 1.93, wet: 1.74, walker: 1.64, ceil: .98 }[who], pet: who === "walker" ? "dog" : "", x: rnd(-.42, .42), y: 11.4, ph: rnd(0, 1), human: true, speed: g.speed * .78 * (who === "carry" ? .75 : 1), tx: rnd(-.16, .16) }, o); }
   function free(n = 1) { const a = HUMANS.filter((h) => !g.used.includes(h)); for (let i = a.length; i--;) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); }
   function human() { const [h] = free(); if (!h) return null; g.used.push(h); return person(h); }
   /** 주민 모습을 한 괴물은 두고 온 주민이 먼저 */
@@ -458,7 +458,7 @@
   }
   const nearT = () => EV.EASY.near * (g.near || 1);
   function easyMonster(k) {
-    const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => !/doyun|walker|granny|grandpa|guard/.test(h)), d = old.length ? pick(old) : null;      // 학생 · 할머니 · 할아버지 · 경비원 모습의 괴물은 없음(콜린스)
+    const m = { human: false, kind: k, step: null }, old = g.aboard.filter((h) => !/doyun|walker|granny|grandpa|guard|carry/.test(h)), d = old.length ? pick(old) : null;      // 학생 · 할머니 · 할아버지 · 경비원 모습의 괴물은 없음(콜린스)
     /* 새 괴물(캐릭터팀 3 · 4): 등이 꺼졌다 켜진 자리에서 시작. gait(시작 자리) 를 f.path 로 */
     const N3 = { rope: [2.2, (y) => EV.gait.haul({ from: y || 3.2 }), .7], sliver: [2, (y) => EV.gait.reed({ from: y || 3.6 })], crawl: [.95, (y) => EV.gait.dash({ from: y || 5 })] }[k]; if (N3) return person(k, Object.assign(m, { h: N3[0], x: 0, tx: 0, gait: N3[1], at: { rope: 3.2, sliver: 3.6 }[k], heavy: N3[2] }));
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", wear: true, tx: 0, style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, glow: 1.7, path: crawl() }));
@@ -466,6 +466,7 @@
     if (k === "white") return person("park", Object.assign(m, { kind: "white", h: 1.72, x: 0, tx: 0 }));          // 눈이 뒤집힌 남자(44): 언제나 다리부터 보임(js/red.js legs). 그림은 거기서 바꿈
     if (EV.held.SPEC[k]) return EV.held.make(person(k, Object.assign(m, { h: EV.held.SPEC[k].h, x: -.05, tx: -.08 })), k);          // arm 가방 대신 사람 팔 · case 여행 가방 속의 손가락(캐릭터팀 14)
     if (k === "parcel") return EV.parcel.make(person("parcel", Object.assign(m, { x: .1, tx: 0 })));          // 상자에 든 것이 튀어나오는 택배 기사(캐릭터팀 14). 단서는 상자의 들썩임
+    if (k === "carry") return person("carry", Object.assign(m, { wear: true, x: 0, tx: 0 }));          // 업힌 친구(캐릭터팀 6): 업힌 사람이 고개를 들고 웃으며 빨라짐. 진짜(H:carry)는 끝까지 자고 있음
     if (k === "shade") return person("shade", Object.assign(m, { h: 1.76, x: 0, tx: 0 }));
     if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello-x", Object.assign(m, { h: 2.6, x: 0, tx: 0, sil: true, heavy: .55, gait: () => EV.gait.tall({ from: EV.EASY.start, near: nearT() * 1.25 }) })); if (k === "smile") return person("guard", Object.assign(m, { wear: true, who: "guard-x", gait: (y) => EV.gait.grin({ who: "guard-x", from: y || EV.EASY.start, stare: y && y < 3 ? 0 : .75, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near }) }));
     if (k === "bend") return person("bend", Object.assign(m, { h: 1.74, slow: true, x: rnd(-.2, .2), tx: 0 }));          // 천장을 보며 걸어오다가 걸으면서 뒤로 꺾임(js/fold.js)

@@ -13,7 +13,7 @@ EV.bang = (function () {
     big: { n: "pounce/cello-x-z", c: [160, 50], w: 74, big: .98, z: 1.78 }, rope: { n: "who/rope", c: [205, 62], w: 112, big: 1.12, z: 1.72, head: .5, lit: .85 }, sliver: { n: "who/sliver-face", c: [146, 175], w: 178, big: .95, z: 1.5 }, crawl: { fist: "crawl-reach", n: "who/crawl-reach", c: [180, 95], w: 118, big: .85 },
     white: { n: "pounce/white-z", c: [190, 108], w: 106, big: .78 },
     ceil: { n: "pounce/ceil-z", c: [384, 500], w: 130, big: .8, z: 1.4, head: -.7 }, hand: { n: "pounce/hand-up-z", c: [210, 240], w: 330, big: 1.05, z: 1.35, only: true },
-    mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [102, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
+    carry: { n: "who/carry-z", c: [84, 60], w: 74, lit: .8 }, mask: { n: "who/mask-m2", c: [114, 66], w: 74, lit: .7 }, echo: { n: "who/mover-m1", c: [128, 62], w: 74 }, blank: { n: "who/jogger-z", c: [102, 66], w: 74 },          // 다 변한 얼굴(캐릭터팀 5 · 11). blank 는 밤 운동 주민의 빈 얼굴
     hang: { n: "hang", sheet: true, c: [106, 240], w: 180, big: .95, z: 1.6, head: -.6 }, bend: { n: "bend", sheet: true, c: [124, 270], w: 210, big: .95, z: 1.6, head: -.6 },
   };
   /** 치지 않고 창 앞에 서서 보기만 하는 괴물: 등을 보이는 것, 주민인 척하는 것(빨간 마스크, 이사 온 청년), 큰 손바닥(hand), 머리가 거꾸로인 것(bend · hang, 이마로 치면 머리만 떠 보임). 새 괴물은 종류 이름만 더함 */

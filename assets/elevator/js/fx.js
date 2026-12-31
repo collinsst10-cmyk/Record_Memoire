@@ -71,7 +71,7 @@ EV.fx = (function () {
   function hands(f, r, o = {}) {
     if (r < .3) { f.palms = null; f.noArm = false; f.armF = Math.min(.5, r * 1.8); return; }          // 앞으로 들어 올리는 동안은 걷는 몸의 팔 그대로
     const mon = f.hand === "mon", big = mon ? f.h / 1.75 : 1, W = (mon ? .17 : PALM.w) * big, H = mon ? W * EV.touch.PICS.mon.ratio : PALM.h, e = ss((r - .3) / .7), x = Math.min(f.h * .138, win().w * T.KX / 2 - W * .42); f.noArm = true; f.armF = 0;
-    f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], wind = (o.wind || [0, 0])[s], a = (o.at || [])[s] || (f.duck ? [s ? .08 : -.08, -.36, 0] : [0, 0, 0]), z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off + .13 * wind + a[1] - (o.drop || 0), k = 1 - .07 * off; return { x: (s ? x : -x) + a[0], z, w: W * k, h: H * k, rot: a[2] || 0, f: Math.min(.45, Math.max(0, f.y)) - .07 * off - .3 * wind, k: (1.02 - .16 * off - .2 * wind) * (f.duck ? .6 : 1), on: r >= 1 && off < .2 && !wind, k0: o.k || 1 }; });
+    f.palms = [0, 1].map((s) => { const off = (o.off || [0, 0])[s], wind = (o.wind || [0, 0])[s], a = (o.at || [])[s] || (f.duck ? [s ? .08 : -.08, -.36, 0] : [0, 0, 0]), z = f.h * (.6 + .15 * e + (s ? .012 : 0) - SLIDE * (o.down || 0) * (s ? 1 : .94)) + .03 * off + .13 * wind + a[1] - (o.drop || 0), k = 1 - .07 * off; return { x: (s ? x : -x) + a[0], z, w: W * k, h: H * k, rot: a[2] || 0, f: Math.min(.45, Math.max(0, f.y)) - .07 * off - .3 * wind, k: (1.02 - .16 * off - .2 * wind) * (f.duck ? .6 : 1), on: r >= 1 && off < .2 && !wind && f.rig !== "carry", k0: o.k || 1 }; });
   }
   /** 손이 갑자기 끌려감: 지금 자리에서 아래(slide) · 옆(side)으로 slow 초 동안 끌린 자국(js/touch.js) */
   const prints = (f, o = {}) => EV.touch.pull(f, o);
@@ -90,7 +90,7 @@ EV.fx = (function () {
   /** 닫히는 문틈으로 한 손을 뻗음(기획팀 3). r 0~1 뻗은 정도 · t 손이 떨리는 시계. 다른 팔은 달리는 팔 그대로 */
   function claw(f, r, t) {
     if (f.duck) { f.palms = null; f.noArm = false; f.armF = .8 * ss(r); f.style = { arms: 0 }; return; }          // 모자 쓴 여자: 손을 따로 띄우지 않고 제 긴 팔을 뻗음(캐릭터팀 13)
-    if (f.rig === "mover" || f.box || f.rig === "parcel" || f.rig === "bend") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
+    if (f.rig === "mover" || f.box || f.rig === "parcel" || f.rig === "bend" || f.rig === "carry") { f.armF = 0; return; }          // 두 손으로 상자를 든 사람. 손이 하나 더 떠 보이지 않게(캐릭터팀 5)
     if (!(EV.EASY.people[f.rig] || f.horde || f.slow) || f.kind === "back" || f.h > 1.95) { f.armF = r; return; } const s = f.x > .05 ? 0 : 1, e = ss(r); if (e < .25) { f.armF = e * 2; return; }
     f.armF = 0; f.noArm = s + 1; f.palms = []; f.palms[s] = { x: (s ? 1 : -1) * f.h * (.13 - .055 * e), z: f.h * (.6 + .115 * e) + .012 * Math.sin(t * 31), w: PALM.w * 1.1, h: PALM.h * 1.12, f: .72 * e, k: .84, pale: 1 };
   }
