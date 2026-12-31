@@ -735,7 +735,8 @@
   }
   /** 뜻밖의 장소 하나를 섞은 복도에 끼움: 다섯 번째 멈춤 ~ 끝에서 세 번째, 옆문이 필요 없는 층(plan/층_구성.md). 맞는 층이 없으면 그 판은 건너뜀 */
   function oddHall(list, halls) {
-    const O = EV.EASY.odd, h = O[(+localStorage.getItem("ev.runs") || 0) % O.length], at = list.map((f, i) => i).filter((i) => i >= 4 && i <= list.length - 3 && !/X:|P:|D:|E:red|:far|:near|:linger|:popside/.test(list[i].join(" "))); if (at.length) halls[pick(at)] = h; return halls;
+    const O = EV.EASY.odd, r = 2 * (+localStorage.getItem("ev.runs") || 0), at = mixUp(list.map((f, i) => i).filter((i) => i >= 3 && i <= list.length - 3 && !/X:|P:|D:|E:red|:far|:near|:linger|:popside|:run|:lurk|:heel|:dart|:stalk|M:(crawl|hand|big)/.test(list[i].join(" "))));          // 옆문 · 뛰어오는 것처럼 배경 모양을 타는 층은 뺌
+    const a = at[0], b = at.find((i) => Math.abs(i - a) > 3); [a, b].forEach((i, k) => { if (i != null) halls[i] = O[(r + k) % O.length]; }); return halls;
   }
   /** 두 번째 판부터의 층 순서와 첫 복도 그림을 첫 화면에 있는 동안 미리 준비 */
   let ahead = null, loaded = false, full = false, hurry = false; const shuffle = () => { let list = mixed(), halls; do halls = deal(list); while (!halls && (list = mixed())); return { list, halls }; };
