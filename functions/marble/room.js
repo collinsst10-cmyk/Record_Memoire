@@ -17,7 +17,7 @@
  */
 const G = require("./engine.js"), E = require("./economy.js"), B = require("./bot.js"), W = require("./com.js"), CH = require("./characters.js"), O = require("./order.js"), K = require("./pack.js"), MP = require("./maps.js");
 const Voice = require("./voice.js"), { score } = require("./score.js");
-const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1, auction: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
+const MAX = E.players.max, STALE = 24 * 3600 * 1000, STOP = 60 * 1000, DRAW = 15 * 1000, DUEL = 10 * 1000, SAFE = { guard: 1, cover: 1, aid: 1, toll: 1, keep: 1 }; // STOP 그만두기 투표 시간 · DRAW 선공 카드를 고르는 시간 · DUEL 뒤집는 것을 보는 시간 · SAFE 컴퓨터가 대신 정하지 않는 일(카드 · 팀원 돈)
 const fail = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const LINK = "초대 링크가 바뀌었거나 방이 닫혔어요. 새 링크를 받아 주세요.";
 const clean = (v) => String(v || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 10);
@@ -35,7 +35,7 @@ function drive(r, style, rnd, now) { // 사람이 고를 차례가 될 때까지
   r.game = g;
 }
 // 자리를 비운 사람 대신 둘 수(없으면 엔진의 무난한 수)
-function proxy(g, k, mind) { const q = g.pend; if (!g.players[k].away || (q && SAFE[q.k])) return null; return B.choose(g, k, "normal", Object.keys(W.STYLES)[0], mind); }
+function proxy(g, k, mind) { const q = g.pend; if (!g.players[k].away || (q && SAFE[q.k])) return null; const m = B.choose(g, k, "normal", Object.keys(W.STYLES)[0], mind); return m.k === "item" ? null : m; } // 자리를 비운 사람의 아이템은 쓰지 않음
 const unready = (r) => r.seats.forEach((x) => { if (x) delete x.ready; });
 // 다시 온 사람: 컴퓨터 대행을 끝내고, 지금 고를 차례면 시간을 새로 줌
 function back(r, seat, now) { const g = r.game, p = g && g.players[seat]; if (r.status !== "play" || !p || !p.away || !p.alive) return false; p.away = 0; if (G.actor(g) === seat && g.due) g.due = now + E.turnSeconds * 1000; g.rev++; return true; }

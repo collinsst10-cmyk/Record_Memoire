@@ -2,7 +2,7 @@
  * CREW MARBLE — 맵(판의 주제). 순수 자료 + 지금 맵 바꾸기 · 화면과 서버가 같이 씀
  * use(id) 가 board.js 의 칸 목록을 그 자리에서 바꿈(배열 · 객체는 그대로, 속만). 경기 상태 s.map(없으면 world)을 다루기 전에 늘 부를 것
  * 맵마다 칸 수가 다를 수 있음(네 면의 칸 수는 서로 같게). 칸 목록에서 미리 뽑아 두는 값은 on() 안에서 만들 것. 새 장소는 짝인 세계 여행 칸(as)의 종류 · 색 · 땅값 · 통행료를 씀
- * 맵만의 규칙은 숫자가 economy.js(tide · auction), 진행이 engine.js. 결정과 까닭은 docs/marble/RULES.md
+ * 맵만의 규칙은 숫자가 economy.js, 진행이 engine.js · yongwon.js. 결정과 까닭은 docs/marble/RULES.md
  */
 (function (root) {
   const node = typeof module === "object" && module.exports;
@@ -12,23 +12,24 @@
   const LIST = {
     world: { name: "세계 여행", note: "인기 여행지가 바뀌고 마카오에서 홀짝을 걸어요", hot: true, sides: B.SIDES.map((s) => ({ name: s.name, tiles: s.tiles.slice() })) },
     // 용원: 용원초 둘레의 가게로 도는 36칸(사용자 2026-12-31 「애들이 알법한 곳 … 가게 중심으로」 「칸은 8칸 4줄로」 「더 빨리 도는 게 목적이야」 「하나로마트 넣어줘」 「학원들도 … 넣자」 「태권도 학원」)
-    //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 용원어시장 · 헬스 404. 올림픽 · 공항 · 리조트 · 마카오가 없음
+    //   모서리는 기본 맵과 다른 규칙(「기존 맵과는 모서리가 다른 규칙을 넣자」): 용원초 · 동부도서관(쉬지 않고 이득) · 버스 정류장 · 헬스 404. 다른 칸의 규칙(어시장 · 인형뽑기 · 문방구 뽑기 · 벼룩시장)은 yongwon.js. 올림픽 · 공항 · 리조트 · 마카오가 없음
     //   free 출발 칸에 멈추면 공짜로 한 단계 · twin 편의점은 땅을 사면 첫 건물이 덤(1+1) · skip 덱에서 빼는 찬스카드
-    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, twin: ["emart24", "seven-eleven", "cu", "gs25"], words: { "세계여행": "버스 여행", "도시": "가게" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
-      { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "chance",
-        L("yuju", "uyuni", "유주비각", "YUJU PAVILION", "허황후의 배 이야기"), L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "chance"] },
-      { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-bus", "airport", "마을버스", "TOWN BUS", "다음 모서리까지 슝", { type: "bus", short: "버스" }),
-        L("mangsando", "grand-canyon", "망산도", "MANGSANDO", "허황후가 닿은 바위섬"), L("ire", "athens", "이레 순쌀떡볶이", "TTEOKBOKKI", "학교 끝나고 떡볶이", { short: "떡볶이" }), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "chance"] },
-      { name: "학원 거리", tiles: [L("fish-market", "casino", "용원어시장", "FISH MARKET", "새벽 경매가 열리는 곳", { type: "market", short: "어시장" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("piano", "berlin", "피아노학원", "PIANO", "도레미파솔", { short: "피아노" }), "chance",
-        L("yongjae-park", "jungfrau", "용재공원", "YONGJAE PARK", "농구장이 있는 공원"), L("gongcha", "rome", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "barcelona", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
-      { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("mcdonalds", "paris", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "london", "KFC", "KFC", "바삭한 치킨"), "chance", L("customs", "tax", "세관", "CUSTOMS", "세금과 환급"),
+    yongwon: { name: "용원", note: "용원초에서 출발해 동네 가게를 사요. 36칸이라 더 빨리 돌아요", free: true, busFare: true, twin: ["emart24", "seven-eleven", "cu", "gs25"], words: { "세계여행": "버스 여행", "도시": "가게", "찬스": "문방구 뽑기" }, skip: ["olympic-tour", "olympic-host", "resort-escape"], sides: [
+      { name: "편의점 거리", tiles: [L("yw-school", "start", "용원초등학교", "YONGWON SCHOOL", "우리 동네 학교", { short: "용원초" }), L("emart24", "shanghai", "이마트24", "EMART24", "노란 간판 편의점"), L("seven-eleven", "taipei", "세븐일레븐", "7-ELEVEN", "슬러시와 삼각김밥", { short: "세븐" }), "yw-gacha",
+        L("yuju", "uyuni", "유주비각", "YUJU PAVILION", "허황후의 배 이야기"), L("cu", "osaka", "CU", "CU", "보라 간판 편의점"), L("gs25", "kyoto", "GS25", "GS25", "파란 간판 편의점"), L("hanaro", "singapore", "하나로마트", "HANARO MART", "과일이 많은 큰 마트", { short: "하나로" }), "yw-gacha"] },
+      { name: "문구점 골목", tiles: [L("yw-library", "resort", "동부도서관", "LIBRARY", "만화책도 있는 도서관", { type: "library" }), L("yw-books", "tokyo", "용원서점", "BOOK STORE", "새 학기 문제집", { short: "서점" }), L("alpha", "istanbul", "알파문구", "ALPHA", "준비물은 모두 여기", { short: "알파" }), L("yw-flea", "tax", "벼룩시장", "FLEA MARKET", "가게를 맞바꿔요", { type: "flea", short: "벼룩시장" }),
+        L("mangsando", "grand-canyon", "망산도", "MANGSANDO", "허황후가 닿은 바위섬"), L("ire", "athens", "이레 순쌀떡볶이", "TTEOKBOKKI", "학교 끝나고 떡볶이", { short: "떡볶이" }), L("hotdog", "dubai", "명랑핫도그", "HOT DOG", "쭉 늘어나는 치즈", { short: "핫도그" }), L("bbq", "sydney", "BBQ", "BBQ", "황금빛 치킨"), "yw-gacha"] },
+      { name: "학원 거리", tiles: [L("yw-bus", "airport", "버스 정류장", "BUS STOP", "어디든 데려다줘요", { type: "bus" }), L("taekwondo", "prague", "극동태권도", "TAEKWONDO", "우렁찬 기합 소리", { short: "태권도" }), L("artclass", "vienna", "아트앤하트 미술학원", "ART CLASS", "알록달록 물감", { short: "미술" }), L("piano", "berlin", "피아노학원", "PIANO", "도레미파솔", { short: "피아노" }), "yw-gacha",
+        L("yw-claw", "casino", "인형뽑기", "CLAW MACHINE", "한 번만 더!", { type: "claw" }), L("gongcha", "rome", "공차", "GONG CHA", "쫀득한 펄"), L("paris-baguette", "barcelona", "파리바게뜨", "PARIS BAGUETTE", "생일 케이크", { short: "파바" }), L("dominos", "amsterdam", "도미노피자", "DOMINO'S", "따끈한 피자 한 판", { short: "도미노" })] },
+      { name: "신나는 거리", tiles: [L("yw-gym", "olympics", "헬스 404", "GYM 404", "힘이 불끈", { type: "gym" }), L("mcdonalds", "paris", "맥도날드", "McDONALD'S", "해피밀 장난감"), L("kfc", "london", "KFC", "KFC", "바삭한 치킨"), "yw-gacha", L("fish-market", null, "용원어시장", "FISH MARKET", "통발과 갈매기", { type: "market", short: "어시장" }),
         L("culture-park", "lofoten", "용원문화공원", "CULTURE PARK", "놀이터와 산책길", { short: "문화공원" }), L("kidspang", "lucerne", "키즈팡팡", "KIDS CAFE", "볼풀과 미끄럼틀"), L("bowling", "santorini", "그랜드볼링장", "BOWLING", "스트라이크!", { short: "볼링장" }), L("daiso", "new-york", "다이소", "DAISO", "없는 게 없는 가게")] },
     ] },
   };
   // 새 장소를 places.js 에 등록
   const local = {}; // 맵 → { 세계 여행 칸 id: 그 맵에서 짝인 칸 id }
+  P.PLACES["yw-gacha"] = { type: "capsule", name: "문방구 뽑기", en: "CAPSULE", mark: "캡슐 속에 뭐가 있을까", short: "뽑기" };
   Object.entries(LIST).forEach(([m, x]) => { local[m] = {}; x.sides.forEach((s) => { s.tiles = s.tiles.map((t) => {
-    if (typeof t === "string") return t; const w = P.PLACES[t.as], { id, ...o } = t; P.PLACES[id] = Object.assign({ type: w.type }, w.group ? { group: w.group } : {}, o); local[m][t.as] = id; return id;
+    if (typeof t === "string") return t; const w = P.PLACES[t.as] || {}, { id, ...o } = t; P.PLACES[id] = Object.assign({ type: w.type }, w.group ? { group: w.group } : {}, o); if (t.as) local[m][t.as] = id; return id;
   }); }); });
   const heard = []; let now = "world";
   const pick = (id) => (Object.prototype.hasOwnProperty.call(LIST, id) ? id : "world");
@@ -45,9 +46,9 @@
   // 물때: 라운드 r 에 { high 밀물인지, left 다음 물때까지 라운드, groups 통행료가 오르는 색 }. 라운드로만 정해지므로 저장하지 않음
   function tide(id, r) { const D = E.tide, m = LIST[pick(id)]; if (!m.tide || !D) return null; const n = Math.floor((r - 1) / D.every), high = n % 2 === 0; return { high, left: D.every - ((r - 1) % D.every), groups: high ? D.sea : D.land }; }
   // 카드 글처럼 세계 여행의 특별한 칸 이름이 적힌 글을 지금 맵의 이름으로
-  const WORDS = { "국세청": "tax", "가덕도 신공항": "airport", "공항": "airport", "리조트": "resort", "올림픽": "olympics", START: "start" };
+  const WORDS = { "마카오": "casino", "국세청": "tax", "가덕도 신공항": "airport", "공항": "airport", "리조트": "resort", "올림픽": "olympics", START: "start" };
   const ro = (n) => { const c = (n.charCodeAt(n.length - 1) - 0xac00) % 28; return c > 0 && c !== 8 ? "으로" : "로"; }; // 세관으로 · 마을버스로
-  const say = (t) => (now === "world" ? t : String(t).replace(/(국세청|가덕도 신공항|공항|리조트|올림픽|START|세계여행|도시)(으로|로)?/g, (_, w, r) => { const n = (LIST[now].words || {})[w] || (WORDS[w] ? P.PLACES[here(WORDS[w])].name : w); return n + (r ? ro(n) : ""); }));
+  const say = (t) => (now === "world" ? t : String(t).replace(/(마카오|국세청|가덕도 신공항|공항|리조트|올림픽|START|세계여행|도시|찬스)(으로|로)?/g, (_, w, r) => { const n = (LIST[now].words || {})[w] || (WORDS[w] ? P.PLACES[here(WORDS[w])].name : w); return n + (r ? ro(n) : ""); }));
   const corner = (i) => { do i = (i + 1) % B.SIZE; while (!B.TILES[i].corner); return i; }; // i 다음 모서리
   const X = { LIST, corner, ids: Object.keys(LIST), use, on, pick, key, here, tide, say, get now() { return now; }, info: (id) => LIST[pick(id)] };
   if (node) module.exports = X;

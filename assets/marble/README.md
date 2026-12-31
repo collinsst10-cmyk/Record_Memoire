@@ -9,7 +9,8 @@
 | `dice.js` | 주사위와 목표 숫자 보정 |
 | `maps.js` | 맵(세계 여행 · 용원)마다의 칸(세계 40 · 용원 36). 경기 상태 `s.map` 으로 `board.js` 의 칸 이름을 바꿈. 새 맵은 LIST 에 한 덩어리 |
 | `town.js` · `css/town.css` | 용원 모서리 창: 도서관 책 · 헬스 404 연타. 그림은 `town/` |
-| `auction.js` · `css/auction.css` | 용원어시장 경매 창 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py` |
+| `yongwon.js` | 용원만의 규칙(순수 함수): 어시장 통발 · 갈매기, 인형뽑기, 문방구 아이템, 벼룩시장 |
+| `stall.js` · `css/stall.css` | 용원 새 칸의 창과 아이템 단추 · 물때 알림표(`#tide`). 임시 미니어처는 `scripts/marble/yongwon.py`, 그림이 없는 칸은 `assets.js` 의 `BARE` |
 | `characters.js` · `hot.js` | 캐릭터 능력 숫자 · 인기 여행지 뽑기 |
 | `crew-ui.js` · `css/crew.css` | 캐릭터 고르기 |
 | `macau-fx.js` | 마카오 연출(canvas): 던지는 주사위(정해진 눈에서 거꾸로 셈) · 쌓이는 원화 뭉치 · 불꽃 |

@@ -133,9 +133,19 @@
 
   const CM_CARD = (id) => need("chance").get(id);
   const CARD = ["angel", "shield", "discount-coupon", "takeover-coupon", "resort-escape"]; // 두 장 가운데 남길 카드
+  // 주사위를 던지기 전에 쓸 아이템(용원). 쓸 만한 때가 아니면 아껴 둠
+  function item(s, seat, A, rnd) {
+    for (const id of s.players[seat].items || []) {
+      const c = G.items.choices(s, seat, id); if (!c) continue; const best = c.tiles && c.tiles.slice().sort((a, b) => G.due(s, b) - G.due(s, a))[0];
+      if (id === "horn" && G.due(s, best) >= 150) return { k: "item", id, t: best }; if (id === "lock" && s.own[best].lv >= 2) return { k: "item", id, t: best };
+      if (id === "balloon" && rnd() < .3) return { k: "item", id, to: c.who.slice().sort((a, b) => G.worth(s, b) - G.worth(s, a))[0] };
+      if (id === "scooter") { const n = Array.from({ length: c.steps }, (_, i) => i + 1).sort((a, b) => A.go(b) - A.go(a))[0]; if (A.go(n) > Math.max(150, A.rollValue(null, s.dbl) + 100)) return { k: "item", id, n }; }
+    }
+    return null;
+  }
   function pick(s, seat, level, style, rnd) {
     const q = s.pend, A = make(s, seat, level, style), { L, me } = A, wob = (v) => v * (1 + (rnd() * 2 - 1) * L.noise), top = (list, f) => list.map((x) => [wob(f(x)), x]).sort((a, b) => b[0] - a[0])[0];
-    if (s.phase === "roll") { // 주사위 목표: 사람처럼 게이지를 한 칸 놓칠 때가 있음
+    if (s.phase === "roll") { const it = item(s, seat, A, rnd); if (it) return it; // 주사위 목표: 사람처럼 게이지를 한 칸 놓칠 때가 있음
       let aim = L.smart ? top([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], (n) => A.rollValue(n, s.dbl))[1] : [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => [A.go(n), n]).sort((a, b) => b[0] - a[0])[Math.floor(rnd() * 3)][1];
       aim += Math.round(W.hand * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd())); // 손이 어긋난 만큼. 막대는 끝에서 되돌아옴
       if (aim > 12) aim = 25 - aim; if (aim < 2) aim = 3 - aim; return { k: "roll", aim: Math.max(2, Math.min(12, aim)) };
@@ -146,14 +156,21 @@
     }
     if (q.k === "acquire") { const cost = q.canLess ? q.less : q.can ? q.cost : 0; return cost && wob(A.takeOver(q.t, cost)) > 0 ? { k: "acquire", card: !!q.canLess } : { k: "pass" }; }
     if (q.k === "toll") {
+      if (q.umb && (q.amt >= 150 || q.amt > me.cash)) return { k: "toll", umb: true };
       if (q.card && (q.amt - q.less >= 100 || q.amt > me.cash)) return { k: "toll", card: true };
       return G.guardOffer(s) != null && (q.amt > me.cash || q.amt >= W.team.cover[level]) ? { k: "helpGuard" } : { k: "toll", card: false };
     }
     if (q.k === "gym") return { k: "gym", taps: 12 + Math.floor(rnd() * 26) }; // 사람 아이가 누르는 만큼(12~37번)
     if (q.k === "lift") return { k: "lift" };
-    if (q.k === "auction") { // 값어치가 드는 돈의 부담보다 크면 부름. 훨씬 크면 크게 올려 부르기도 함
-      const v = (c) => A.gain(withOwn(s, q.t, seat, 0), q.t, null) - A.pain(c), a = q.opts; if (wob(v(a[0])) <= 0) return { k: "auction", bid: 0 };
-      return { k: "auction", bid: a[1] && v(a[1]) > a[1] * .3 && rnd() < .35 ? a[1] : a[0] };
+    if (q.k === "fish") { // 통발은 상대들이 곧 지나갈 칸에, 갈매기는 현금이 가장 많은 사람에게
+      if (rnd() < .5) return { k: "fish", how: "gull", to: top(q.who, (k) => s.players[k].cash)[1] };
+      return { k: "fish", how: "trap", t: top(q.tiles, (t) => q.who.reduce((v, k) => v + (D.odds(null).sum[(t - s.players[k].pos + N) % N] || 0), .02) * 100 + rnd() * 6)[1] };
+    }
+    if (q.k === "claw") return me.cash < W.claw.rich ? { k: "pass" } : { k: "claw", off: Math.min(100, Math.abs(W.claw.miss * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()))) };
+    if (q.k === "capsule") return { k: "capsule", pick: q.see ? q.see.map((id, k) => [["horn", "umbrella", "scooter", "lock", "balloon"].indexOf(id), k]).sort((a, b) => a[0] - b[0])[0][1] : Math.floor(rnd() * 3) };
+    if (q.k === "flea") { // 바꾼 뒤 판이 확실히 나아질 때만
+      const all = q.mine.flatMap((m) => q.tiles.filter((t) => G.items.fair(s, m, t)).map((t) => [m, t])); const b = top(all, ([m, t]) => { const v = withOwn(withOwn(s, m, s.own[t].o, s.own[m].lv), t, seat, s.own[t].lv), d = G.items.gap(s, m, t); return A.gain(v, t, s.own[t].o) - (d > 0 ? A.pain(d) : d * .4); });
+      return b && b[0] > 60 ? { k: "flea", mine: b[1][0], t: b[1][1] } : { k: "pass" };
     }
     if (q.k === "aid") return { k: "aid", ok: L.smart ? A.aidWorth(q) > 0 : me.cash - q.amt >= W.team.keep[q.why] };
     if (q.k === "cover") return { k: "cover", use: q.amt >= W.team.cover[level] || q.amt > s.players[q.from].cash };
@@ -168,10 +185,10 @@
     }
     if (q.k === "olympics") { const b = top(q.tiles, A.hostGain); return q.skip && b[0] <= 0 ? { k: "pass" } : { k: "olympics", t: b[1] }; }
     if (q.k === "develop") { const b = top(q.list, A.grow); return b[0] <= 0 ? { k: "pass" } : { k: "develop", t: b[1].t }; }
-    if (q.k === "invite") return (G.TILES[q.t].type === "chance" || me.cash >= 1500) && rnd() < .6 ? { k: "invite" } : { k: "pass" };
+    if (q.k === "invite") return (["chance", "capsule"].includes(G.TILES[q.t].type) || me.cash >= 1500) && rnd() < .6 ? { k: "invite" } : { k: "pass" };
     if (q.k === "fly") {
-      const worth = (t) => { const n = (t - me.pos + N) % N; return A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort"), worth);
-      return !q.stay || b[0] - q.fee > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
+      const cost = (t) => (q.per ? q.per * ((t - me.pos + N) % N) : q.fee), worth = (t) => { const n = (t - me.pos + N) % N; return (q.per ? -cost(t) : 0) + A.landing(t) + (me.pos + n >= N ? A.pay : 0); }, b = top([...Array(N).keys()].filter((t) => t !== me.pos && type(t) !== "resort" && cost(t) <= me.cash), worth);
+      return !q.stay || b[0] - (q.per ? 0 : q.fee) > (L.smart ? A.rollValue(null, 0) : 0) ? { k: "fly", t: b[1] } : { k: "pass" };
     }
     if (q.k === "casino") { // 평균은 본전이라 돈이 넉넉할 때만 재미로. 결과는 미리 볼 수 없음
       if (!q.step && q.all && W.macau.all) { const st = G.standing(s), mineW = (st.find((x) => x[0] === G.teamOf(s, seat)) || [0, 0])[1]; if (st.length > 1 && mineW < st[0][1] * W.macau.behind && rnd() < W.macau.all) return { k: "casino", pick: rnd() < .5 ? 0 : 1, bet: me.cash }; } // 크게 뒤졌으면 올인으로 역전을 노림

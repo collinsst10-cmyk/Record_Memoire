@@ -28,7 +28,8 @@
     hurt: 800,             // SMART 가 공격할 때 상대의 독점 가까움을 통행료에 견주는 단위
     lapTurns: 5.5,         // 한 바퀴에 걸리는 라운드 수의 어림
     asset: .5,             // 투자한 돈 가운데 되팔 수 있는 몫
-    square: { library: 90, gym: 90, bus: 40, chance: 60, resort: -70, airport: 130, start: 0, market: 40 }, // 특수 칸에 서는 값의 어림(만원)
+    claw: { rich: 700, miss: 17 },  // 인형뽑기: 이만큼 있으면 뽑고, 가운데에서 어긋나는 정도(표준편차). 사람이 누르는 솜씨와 비슷하게
+    square: { library: 90, gym: 400, bus: 130, claw: 120, capsule: 130, flea: 60, chance: 60, resort: -70, airport: 130, start: 0, market: 300 }, // 특수 칸에 서는 값의 어림(만원)
     macau: { rich: 4, join: .7, on: [.5, .3], all: .35, behind: .5 }, // all · behind: 후반전에 총자산이 1등의 behind 배도 안 되면 이 확률로 올인(역전을 노림) · 마카오: 판돈의 몇 배가 있어야 거나(걸 수 있는 판돈 가운데 고르게) · 참가 확률 · 한 번 · 두 번 맞힌 뒤 이어 갈 확률
     again: 90,             // 더블로 한 번 더 굴리는 값의 어림
   };

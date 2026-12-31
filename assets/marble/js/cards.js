@@ -82,7 +82,7 @@
       buy: `<button class="bt" data-m="pass">지나가기</button>${go("buy")}`,
       build: `<button class="bt" data-m="pass">그대로 두기</button>${go("build")}`,
       acquire: `<button class="bt" data-m="pass">지나가기</button>${q && q.canLess ? `<button class="bt" data-m="acquire" ${q.can ? "" : "disabled"}>${M(q.cost)}</button><button class="bt bt--go" data-m="acquireCard">쿠폰 쓰고 ${M(q.less)}</button>` : `<button class="bt bt--go" data-m="acquire">${M(q ? q.cost || 0 : 0)}에 인수하기</button>`}`,
-      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}`,
+      toll: `<button class="bt" data-m="toll">통행료 ${M(q ? q.amt || 0 : 0)} 내기</button>${q && G.guardOffer(s) != null ? `<button class="bt${q.card ? "" : " bt--go"}" data-m="helpGuard">팀원에게 방어 부탁</button>` : ""}${q && q.card ? `<button class="bt bt--go" data-m="tollCard">${esc(CM.chance.get(q.card).title)}${q.less ? " 쓰고 " + M(q.less) : " 쓰기"}</button>` : ""}${q && q.umb ? `<button class="bt bt--go" data-m="tollUmb">우산으로 막기</button>` : ""}`,
     }[mode];
     return `<article class="deed is-${mode}" data-cash="${me.cash || 0}"${mode === "build" ? ` data-was="${G.due(s, i)}"` : ""}>${poster(id)}<span class="clk"></span><div class="deed__r">${head(progress(s, i, mode, seat))}${why}${rows}${pay}<footer>${foot}</footer></div></article>`;
   }
@@ -98,8 +98,11 @@
     olympics: "내 도시 한 곳에서 올림픽을 열어 통행료를 올려요. 다른 도시에서 새로 열 때까지 이어져요.", airport: `다음 차례에 항공권(${span(E.airFare)})을 사서 원하는 곳으로 날아가요.`, tax: `가진 현금의 ${E.tax.rate * 100}%를 세금으로 내요. 그 돈은 다음에 도착한 사람이 연말정산으로 모두 돌려받아요. 실제 연말정산을 단순하게 바꾼 게임 규칙이에요.`,
     library: "도착하면 책 한 권이 나와요. 만화책은 한 번 더, 경제책은 다음 땅 반값, 과학책은 다음 건물 반값, 수학책은 다음에 받는 통행료 2배, 위인전은 다음에 낼 통행료 면제예요. 가지고 있다가 저절로 한 번 쓰여요.",
     gym: () => `${E.gym.seconds}초 동안 버튼을 빨리 눌러 운동 성공량을 정하고, 주사위 두 개를 던져 나온 합만큼 곱해 돈을 받아요. ${E.gym.steps.slice(1).map(([n, v]) => `${n}번이면 ${M(v)}`).join(", ")}이에요.`,
-    bus: "도착하면 바로 버스를 타고 다음 모서리까지 가요. 출발점을 지나면 월급도 받아요.",
-    market: `새벽마다 경매가 열리는 어시장이에요. 도착하면 주인 없는 땅 하나가 경매에 나오고, 땅값의 절반부터 돌아가며 값을 불러요. 가장 높이 부른 사람이 그 값에 사요. 남은 빈 땅이 없으면 ${M(E.auction.empty)}을 받아요.`,
+    bus: `다음 차례에 버스를 타고 원하는 칸 어디든 가요. 요금은 한 칸에 ${M(E.bus.per)}이고, 출발점을 지나면 월급도 받아요.`,
+    market: `둘 중 하나를 골라요. 통발은 아무 칸에나 몰래 놓고, 상대가 멈추면 ${M(E.fish.trap)}을 받아요. 갈매기는 상대 한 명을 따라다니며 차례마다 ${E.fish.gull.map((v) => M(v)).join(", ")}을 물어 오고 떠나요. 다른 사람과 같은 칸에 서면 갈매기가 그 사람에게 옮겨 가요.`,
+    claw: `${M(E.claw.cost)}을 내고 움직이는 집게를 멈춰요. 가운데에 가까울수록 큰 인형이 나와 ${E.claw.steps.map(([, v]) => M(v)).reverse().join(", ")}을 받아요. 안 하고 지나가도 돼요.`,
+    capsule: `캡슐 셋 중 하나를 골라 아이템을 얻어요. 킥보드, 우산, 물풍선, 자물쇠, 확성기가 있고 ${E.items.max}개까지 가질 수 있어요. 가방이 가득하면 ${M(E.items.full)}을 받아요.`,
+    flea: "내 가게 하나와 상대 가게 하나를 맞바꿀 수 있어요. 값이 다르면 차액을 현금으로 주고받아요. 랜드마크는 바꿀 수 없고, 안 바꿔도 돼요.",
     casino: `황금빛 야경의 도시예요. 판돈을 고르고 주사위 두 개의 합이 홀인지 짝인지 맞혀요. 맞히면 ${E.macau.mult.join(" · ")}배까지 이어서 도전할 수 있지만 맞힐 확률은 ${E.macau.mult.map((_, i) => Math.round(G.odds(i) * 100) + "%").join(" · ")}로 낮아지고, 틀리면 건 돈을 잃어요. ${E.late.allIn ? `후반전에는 가진 돈을 모두 거는 올인도 할 수 있지만 맞힐 확률이 ${E.macau.mult.map((_, i) => Math.round(G.odds(i, 0, true) * 100) + "%").join(" · ")}로 더 낮아요. ` : ""}안 하고 지나가도 돼요.`, chance: "카드를 한 장 뒤집어요. 여행길에 무슨 일이 생길까요?",
   };
   const ICON = { bolt: "M13 2L5 13h6l-1 9 9-12h-6z", guard: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z", good: "M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6L12 16.7l-5.3 2.9 1.1-6L3.4 9.4l6-.8z", bad: "M6 8h12v11H6zM9 8V5h6v3M9 12v4M15 12v4", move: "M3 13l18-8-6 16-3-7z", city: "M4 20V9l5-3v14M9 20V4l6 3v13M15 20v-9l5 2v7", event: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c4 5 4 13 0 18M12 3c-4 5-4 13 0 18" };

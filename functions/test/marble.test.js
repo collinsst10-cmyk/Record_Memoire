@@ -78,10 +78,10 @@ run("a", { op: "again" }); join("b"); A.equal(code(() => run("b", { op: "claim" 
   run("b", { op: "leave" }); A.equal(node, null); // 대기실에 손님만 남으면 닫힘
   run("a", { op: "create", code: "123456", name: "준호", mint: "KEY1" }); g("g", "join", { key: "KEY1" }); g("h", "join", { key: "KEY1" }); start(); A.equal(bad("i", "join", { key: "KEY1" }), "started"); run("a", { op: "leave" }); A.equal(R().status, "play"); // 하던 판은 손님끼리 끝까지
   g("g", "leave"); A.equal(R().status, "end"); A.equal(bad("h", "again"), "rule"); A.ok(require("../marble/room.js").alone(R())); g("h", "leave"); A.equal(node, null); run("a", { op: "create", code: "123456" }); A.equal(code(() => run("b", { op: "join", key: undefined, free: true })), null); run("a", { op: "leave" }); run("b", { op: "leave" }); }
-// 용원 맵: 방장이 고른 맵으로 시작하고, 경매는 부를 차례인 사람만. 다른 방(세계 여행)과 섞이지 않음
+// 용원 맵: 방장이 고른 맵으로 시작하고, 어시장은 도착한 사람만. 다른 방(세계 여행)과 섞이지 않음
 run("a", { op: "create", code: "123456", name: "가", opt: { map: "yongwon" } }); A.equal(R().opt.map, "yongwon"); run("a", { op: "set", opt: { map: "없음" } }); A.equal(R().opt.map, "world"); run("a", { op: "set", opt: { map: "yongwon" } }); join("b"); start(); A.equal(R().game.map, "yongwon");
 { let seen = 0; for (let i = 0; i < 3000 && R().status === "play" && seen < 3; i++) { const g = R().game, k = "ab"[G.actor(g)], q = g.pend; require("../marble/maps.js").use("world"); // 다른 방을 다룬 뒤라도
-    if (q && q.k === "auction") { seen++; const o = k === "a" ? "b" : "a"; A.equal(code(() => act(o, { k: "auction", bid: q.opts[0] })), "turn"); A.equal(code(() => act(k, { k: "auction", bid: q.opts[0] + 1 })), "rule"); act(k, { k: "auction", bid: q.opts[0] }); } else act(k, G.fallback(g)); } A.ok(seen); run("a", { op: "leave" }); run("b", { op: "leave" }); }
+    if (q && q.k === "fish") { seen++; const o = k === "a" ? "b" : "a", m = { k: "fish", how: "trap", t: q.tiles[0] }; A.equal(code(() => act(o, m)), "turn"); A.equal(code(() => act(k, { ...m, t: 0 })), "rule"); act(k, m); A.ok(R().game.traps.length); } else act(k, G.fallback(g)); } A.ok(seen); run("a", { op: "leave" }); run("b", { op: "leave" }); }
 { // 수하물 초과 요금: 두 사람이 같은 순간에 골라도(같은 rev) 둘 다 받고, 다른 수는 여전히 늦은 요청
   const E = require("../marble/engine.js"), C = require("../marble/board.js"); run("a", { op: "create", code: "123456" }); join("b"); join("c"); start();
   const r = R(), g = r.game; g.pend = null; g.phase = "roll"; g.turn = 0; g.players.forEach((p) => { p.pos = 0; p.rest = 0; p.away = 0; }); g.own = {}; g.deck = { draw: ["payment"], used: [] };
