@@ -28,7 +28,7 @@ EV.sound = (function () {
   let ctx, out, hall, hallLp, wetBus, on = localStorage.getItem("ev.mute") !== "1", g = 1, foot = 0, last = "", spot = 0, buf = {}, loops = {}, raw = {};
   /* 첫 층에 필요한 소리만 먼저, 나머지(5MB)는 그림을 다 받은 뒤 go() 부터. 한꺼번에 받으면 첫 문이 그만큼 늦게 열림 */
   const FIRST = /^(ding|open|buzz|close|press[BC]?|slide|shut|tick|(step|slip|snk|boot|board)\d)$/; let go; const later = new Promise((ok) => { go = ok; });
-  /** 소리 하나 받기. 테스트판은 짧은 소리를 두 덩어리로 묶어 둠(scripts/elevator/pack.py 가 만든 js/pack.js). 없으면 파일 하나씩 */
+  /** 소리 하나 받기. 테스트판은 짧은 소리를 두 덩어리로 묶어 둠(scripts/elevator/soundpack.py 가 만든 js/pack.js). 없으면 파일 하나씩 */
   const packs = {}, bytes = (s) => fetch(s).then((r) => (r.ok ? r.arrayBuffer() : null)), pull = (n) => { const K0 = EV.pack, p = K0 && K0.at[n]; return (!p ? bytes(`audio/${n}.mp3${V}`) : (packs[p[0]] = packs[p[0]] || bytes(`audio/pack${p[0]}.mp3?v=${K0.v}`)).then((b) => b && b.slice(p[1], p[1] + p[2]))).catch(() => { if (p) delete packs[p[0]]; return null; }); };
   FILES.filter((n) => !OFF.test(n)).forEach((n) => { raw[n] = (FIRST.test(n) ? Promise.resolve() : later).then(() => pull(n)); });
   const SHOE = { shoe: "step", slip: "slip", snk: "snk", boot: "boot" };                                             // 구두 · 슬리퍼 · 운동화 · 작업화
