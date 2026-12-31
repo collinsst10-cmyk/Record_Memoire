@@ -586,7 +586,7 @@
       if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
       if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; gone.push(a); continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫아도 두고 온 사람(콜린스 「무조건 닫아버리면 시민 구하지 못하는 걸로」). 창으로 달려와 두드림
-      if (/^(hang|bend|lean|peek|nun)$/.test(a)) { await { nun: nunning, hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a, how); if (g.over) return; continue; }
+      if (k === "M" && /^(hang|bend|lean|peek|nun)$/.test(a)) { await { nun: nunning, hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a, how); if (g.over) return; continue; }
       if (k === "S" || a === "blink") { await (a === "nun" ? nunFar(how) : blinking(k, a, how)); if (g.over) return; continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(how === "linger" ? 0 : !i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
