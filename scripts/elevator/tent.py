@@ -72,6 +72,13 @@ for i, (s, gy, poly, root) in enumerate(A):
     row = {"s": s, "at": round((gy - T) / (B - T) + (.075 if i == 2 else 0), 3) if s != "b" else round((430 - L) / (R - L), 3)}
     for key, src, (py, rt) in (("a", P[0], (poly, root)), ("b", P[-1], (BB[i] if len(P) > 1 else poly, root))):
         im, x0, y0 = cut(src, s, py, rt); ex = ux(LL if s == "l" else R if s == "r" else 430) - x0; ey = ux(SILL if s == "b" else gy) - y0; im, ex, ey = tail(im, x0, y0, s, ex, ey, row["at"], i); imgs.append((im, row, key, round(ex), round(ey)))
+        if key == "a":          # 누를 곳: 이어 붙인 곳 바깥쪽 몸통에서 가장 굵은 데
+            o = im.getchannel("A"); W0, H0 = im.size; jx, jy = ux(TAIL[i][0]) - x0 + (ex - (ux(LL if s == "l" else R if s == "r" else 430) - x0)), ux(TAIL[i][1]) - y0 + (ey - (ux(SILL if s == "b" else gy) - y0)); mx, my = (jx * .55 + ex * .45, jy * .55 + ey * .45); k = np.asarray(o) > 127; Y, X = np.mgrid[0:H0, 0:W0]; k &= np.hypot(X - mx, Y - my) < 24; q = Image.fromarray((k * 255).astype("uint8"))
+            while True:
+                e = q.filter(ImageFilter.MinFilter(3))
+                if not e.getbbox(): break
+                q = e
+            yy, xx = np.nonzero(np.asarray(q)); row["p"] = [int(xx.mean()), int(yy.mean())]
     cells.append(row)
 W = max(i.width for i, *_ in imgs) * 2 + 2; y = 0; put = []
 for j in range(0, len(imgs), 2):

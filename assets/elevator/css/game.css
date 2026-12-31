@@ -15,7 +15,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 body { padding: var(--st) var(--sr) var(--sb) var(--sl); }      /* stage.js 가 노치 · 홈 막대 자리를 여기서 읽음 */
 #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
-#hurt { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+#hurt, #cue { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 #grain { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(120% 78% at 50% 46%, transparent 48%, rgb(0 0 0 / .62)); }
 
 /* 문 위 층 표시판 — 그림의 검은 판 위에 숫자만 */
@@ -280,5 +280,12 @@ body[data-mode="home"] #home { display: flex; } body[data-mode="play"] #ctl, bod
   [data-front="gap"] #home h1 { left: auto; right: 14px; top: 10.9%; transform: none; } [data-front="gap"] #home nav { left: auto; right: 0; align-items: flex-end; } [data-front="gap"] #home #rec { left: auto; right: 20px; }
   [data-front="gap"] #home .hm__s { right: auto; gap: 4px; } [data-front="gap"] #home .hm__w { left: auto; right: 20px; text-align: right; }
 }
+/* 유형 고르기(js/type.js): 고른 쪽만 밝고 손자국이 붉음 */
+#type { display: flex; gap: 14px; } #type button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; color: #8b9089; font-family: "EVdot", sans-serif; font-size: 16px; white-space: nowrap; } #type [aria-checked="true"] { color: #e4e2d0; } #type canvas { height: 26px; image-rendering: pixelated; }
+@media (orientation: portrait) {
+  #home #type { left: 0; right: 0; bottom: calc(var(--sb) + 62px); justify-content: center; } [data-front="hall"] #home nav { bottom: calc(var(--sb) + 110px); } [data-front="hall"] #home #rec { top: calc(15.6% + 60px); bottom: auto; }
+  [data-front="gap"] #home #type { left: auto; right: 12px; bottom: calc(var(--sb) + 194px); flex-direction: column; align-items: flex-end; gap: 0; } [data-front="gap"] #type button { flex-direction: row-reverse; }
+}
+@media (orientation: landscape) { #type { margin-left: -8px; } }
 @media (orientation: landscape) { #home { gap: 10px; } #home .bt--go { padding: 0; } }
 .is-hair #cctv, .is-hair #top { visibility: hidden; }          /* 머리카락이 승강기 안까지 쏟아져 버튼 판도 다 덮음(js/shroud.js) */

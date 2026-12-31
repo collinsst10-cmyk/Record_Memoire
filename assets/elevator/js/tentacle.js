@@ -2,18 +2,18 @@
  * 심야 승강기 — 문으로 들어오려는 촉수(캐릭터팀 15). 콜린스 2026-12-31 「엘베에 들어오려는 촉수를 추가하자 … 터치해야 제거가 가능한거야. 다 제거하고 닫기 버튼 눌러야하고」
  * 층의 M:tentacle. 진행은 game.js 의 feelers, 값은 data.js 의 tense.tent
  * 복도 가운데의 어둠에서 다섯 줄기가 나와 문틀을 감아쥠 → 톡 누르면 손을 놓고 어둠으로 빨려 들어감 → 하나라도 남아 있으면 CLOSE 를 눌러도 문이 줄기에 걸려 떨다가 도로 열림
- * 그림 img/hang/tent.webp(scripts/elevator/tent.py 가 오림). CELLS 한 줄 = 한 줄기: s 감은 쪽(l · r · b 문턱) · at 문 안에서의 자리(0~1. 옆은 위에서, 문턱은 왼쪽에서) · a 감아쥔 그림 · b 놓친 그림 [x, y, w, h, 문틀 끝의 x, y]
+ * 그림 img/hang/tent.webp(scripts/elevator/tent.py 가 오림). CELLS 한 줄 = 한 줄기: s 감은 쪽(l · r · b 문턱) · at 문 안에서의 자리(0~1. 옆은 위에서, 문턱은 왼쪽에서) · a 감아쥔 그림 · b 놓친 그림 [x, y, w, h, 문틀 끝의 x, y] · p 누를 곳(a 그림 안의 자리)
  * 들어오고 빠지는 것은 문 가운데(어둠)를 향해 통째로 줄이는 것뿐(멀어지는 원근). 가만히 있을 때는 몸통만 한두 점 꿈틀거리고 끝은 붙어 있음
  * st.hang = { kind "tentacle", T: [{ i, on 나온 때, cut 떼인 때, slip 저절로 미끄러진 때 }], tight 0~1 조여 오는 정도, jam 문이 걸린 때, near }
  */
 window.EV = window.EV || {};
 EV.tentacle = (function () {
   /* CELLS 시작 */
-  const CELLS = [{s: "l", at: 0.209, a: [0, 0, 129, 204, 13, 36], b: [131, 0, 92, 190, -24, 22]},
-    {s: "r", at: 0.311, a: [0, 206, 145, 217, 108, 103], b: [147, 206, 121, 169, 108, 55]},
-    {s: "l", at: 0.685, a: [0, 425, 132, 238, 18, 122], b: [134, 425, 108, 164, -6, 122]},
-    {s: "r", at: 0.78, a: [0, 665, 139, 251, 108, 172], b: [141, 665, 102, 162, 108, 172]},
-    {s: "b", at: 0.337, a: [0, 918, 91, 324, 41, 287], b: [93, 918, 83, 269, 32, 287]}];
+  const CELLS = [{s: "l", at: 0.209, p: [49, 59], a: [0, 0, 129, 204, 13, 36], b: [131, 0, 92, 190, -24, 22]},
+    {s: "r", at: 0.311, p: [71, 125], a: [0, 206, 145, 217, 108, 103], b: [147, 206, 121, 169, 108, 55]},
+    {s: "l", at: 0.685, p: [63, 95], a: [0, 425, 132, 238, 18, 122], b: [134, 425, 108, 164, -6, 122]},
+    {s: "r", at: 0.78, p: [64, 127], a: [0, 665, 139, 251, 108, 172], b: [141, 665, 102, 162, 108, 172]},
+    {s: "b", at: 0.337, p: [60, 215], a: [0, 918, 91, 324, 41, 287], b: [93, 918, 83, 269, 32, 287]}];
   /* CELLS 끝 */
   const st = EV.stage.st, N = 8, IN = .13, HURT = .11, OUT = .24, REACH = 32, HOLE = .5085, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
   let I = null, B0 = null; const C = [];
@@ -66,10 +66,15 @@ EV.tentacle = (function () {
     const h = st.hang; if (!h.near) return; b.pic("tn-n", b.x0, b.z1 - b.h, b.w, b.h, 1, h.near > 3 ? 1 : .86); if (h.near > 3) return; const z = [0, 1.35, 1.9, 2.7][h.near];
     for (let i = 0; i < CELLS.length; i++) { const q = CELLS[i], n = "tn-" + i + "b", c = q.b; if (!b.has(n)) b.tex(n, C[i].b); const [gx, gz] = grab(b, q), w = q.s === "b" ? 1 : 0, W = c[2] + w * 6, H = c[3] + (1 - w) * 6, cz = b.top * .5; b.pic(n, (gx - c[4]) * z * .92 + (h.kx || 0) * (i % 2 ? 1 : -1), cz + (gz + c[5] - H - cz) * z * .92 + (h.kz || 0), W * z, H * z, 1); }
   }
-  /** 누른 자리(점)에 가장 가까운 줄기. 줄기에서 REACH 점(아이폰에서 45px쯤) 안이면 맞은 것 */
+  /** 지금 줄기에서 눌러야 할 곳(점): 감은 자리와 구멍 사이의 가장 굵은 데(p) */
+  const body = (b, q) => { const [x, z] = grab(b, q); return [x + q.p[0] - q.a[4], z + q.a[5] - q.p[1]]; };
+  /** 누른 자리(점)에 가장 가까운 줄기. 감은 자리 → 몸통 → 구멍 쪽에서 REACH 점(아이폰에서 45px쯤) 안이면 맞은 것 */
   function hit(x, z, b, t) {
-    let best = null, d0 = REACH; for (const p of st.hang.T) { if (p.cut != null || t < p.on + IN * .5) continue; const q = CELLS[p.i], [ax, az] = grab(b, q), bx = ax * .3, bz = az + (b.top * .5 - az) * .55, vx = bx - ax, vz = bz - az, u = cl(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz)), d = Math.hypot(x - ax - vx * u, z - az - vz * u); if (d < d0) { d0 = d; best = p; } } return best;
+    const seg = (ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, u = cl(((x - ax) * vx + (z - az) * vz) / (vx * vx + vz * vz || 1)); return Math.hypot(x - ax - vx * u, z - az - vz * u); };
+    let best = null, d0 = REACH; for (const p of st.hang.T) { if (p.cut != null || t < p.on + IN * .5) continue; const q = CELLS[p.i], [ax, az] = grab(b, q), [mx, mz] = body(b, q), hx = mx * .5, hz = mz + (b.top * HOLE - mz) * .5, d = Math.min(seg(ax, az, mx, mz), seg(mx, mz, hx, hz)); if (d < d0) { d0 = d; best = p; } } return best;
   }
+  /** 남은 줄기(또는 한 줄기 one)의 누를 곳을 화면 px 로. px 는 stage 의 px(점 x, 점 z) */
+  const spots = (px, only) => { const h = st.hang; if (!h || h.kind !== "tentacle" || h.near) return []; const b = EV.stage.spot(0, 0)[2]; return (only ? [only] : h.T.filter((p) => p.cut == null)).map((p) => px(...body(b, CELLS[p.i]))); };
   const left = () => st.hang && st.hang.kind === "tentacle" ? st.hang.T.filter((p) => p.cut == null).length : 0;
-  return { looks, ready, back, hands, over, hit, left, get n() { return CELLS.length; }, x: (i) => { const s = CELLS[i].s; return s === "l" ? -.3 : s === "r" ? .3 : 0; } };
+  return { looks, ready, back, hands, over, hit, spots, left, get n() { return CELLS.length; }, x: (i) => { const s = CELLS[i].s; return s === "l" ? -.3 : s === "r" ? .3 : 0; } };
 })();
