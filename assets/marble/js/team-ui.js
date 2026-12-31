@@ -28,6 +28,24 @@
   // 끝 화면: 팀 총자산
   function totals(s, w) { if (!s.opt.team) return ""; const sum = (t) => w.worth.reduce((a, v, k) => a + (s.players[k].team === t ? v : 0), 0); return `<div class="tt">${[0, 1].map((t) => `<span class="tm--${TEAMS[t].cls}${w.teams.includes(t) ? " is-win" : ""}"><b>${name(t)}</b>${M(sum(t))}</span>`).join("")}</div>`; }
 
+  /* ---------- 팀 총자산 비교 ---------- */
+  // 팀전 내내 게임판 가운데 주사위 위에: 두 팀 총자산(파산한 사람은 뺌) · 이기는 팀 왕관 · 돈 비율만큼 색이 차지하는 막대(왼쪽 BLUE · 오른쪽 RED) · 차이(사용자 2026-12-31 「팀 총 자산을 서로 보여주자. 누가 이기고 있는지」). 저장 없이 현황판이 바뀔 때마다 계산
+  const CROWN = '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 16.500 .8 4l6 4L12 1l5.200 7 6-4L22 16.500z"/></svg>', brief = (v) => (v >= 10000 && !CM.maps.won() ? `${Math.floor(v / 100) / 100}억` : M(v));
+  let sc = null, lead = null, of = null;
+  function score(s) {
+    if (!s.opt.team || s.phase === "end") { if (sc) sc.remove(); sc = null; return; }
+    const sum = [0, 0]; G.standing(s).forEach(([t, v]) => { sum[t] = v; }); const [a, b] = sum, top = a === b ? null : a > b ? 0 : 1, hud = document.querySelector("#hud");
+    if (!sc) { sc = document.createElement("div"); sc.className = "sco"; sc.setAttribute("role", "img"); sc.innerHTML = `<p><span></span></p><div class="sco__b"><i>${CROWN}</i></div><div class="sco__n"><b></b><b></b></div>`; hud.prepend(sc); }
+    if (of !== s.id) { of = s.id; lead = top; }
+    sc.querySelectorAll("b").forEach((e, t) => { const v = brief(sum[t]); if (e.textContent !== v) e.textContent = v; });
+    sc.style.setProperty("--at", (a + b > 0 ? Math.min(94, Math.max(6, a / (a + b) * 100)) : 50).toFixed(1) + "%"); // 파랑이 차지하는 폭 = 두 팀 총자산 가운데 BLUE 의 비율(사용자 2027-01-01 「색이 차지하는 비율로 하면되지」 — 줄다리기로 되돌리지 말 것)
+    const turn = top != null && lead != null && top !== lead; if (top != null) lead = top;
+    if (turn) { sc.classList.remove("is-turn"); void sc.offsetWidth; sc.classList.add("is-turn"); clearTimeout(sc.t); sc.t = setTimeout(() => { if (sc) { sc.classList.remove("is-turn"); say(); } }, 2600); }
+    function say() { sc.querySelector("span").textContent = top == null ? "막상막하" : sc.classList.contains("is-turn") ? `${name(top)} 역전!` : `${name(top)} +${brief(Math.abs(a - b))}`; }
+    say(); sc.dataset.top = top == null ? "" : top; sc.setAttribute("aria-label", `팀 총자산 BLUE ${M(a)}, RED ${M(b)}`);
+  }
+  document.addEventListener("cm:plates", (e) => score(e.detail.s));
+
   /* ---------- 빠른 신호 ---------- */
   const SIGNALS = { fund: "지원 요청", guard: "방어 요청", buy: "여기 구매!", mono: "독점 노리자", danger: "위험해!", nice: "좋은 선택!" };
   let box = null;
