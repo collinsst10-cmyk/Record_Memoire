@@ -102,6 +102,7 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 그림은 `img/hang/hang.webp` 한 장(268 x 583점 칸 일곱). 점 크기 그대로 얹고 키우지 말 것(콜린스가 거인 같다고 함). 천천히 내려오게 하지 말 것
 - 창문의 거꾸로 주민(`jump: "drop"`)은 문 앞보다 먼저, 세 층 넘게 떨어뜨림(game.js 의 `hung`)
 - 등이 깜박이면 와 있는 사람(`game.js` 의 `blinking`, 값 `tense.blink`, 그림 `img/who/blink.webp` = 330-4, 그림체가 정해지면 파일만 바꿈). `M:blink` 나타나자마자 걸어와 멈추지 않고 문턱을 넘음 · `M:blink:wall` 벽 쪽에 서 있다가 걸어옴 · `S:blink` 서 있기만 함 · `S:blink:gone` 서 있다가 사라지고 안 나타남 · `M:blink:wake` 서 있던 것이 주민이 탄 뒤 걸어옴. `S:` 뒤에는 `H:주민`(그 옆을 지나옴) 이나 `E:` 를 적음. 예: `["S:blink", "H:nurse"]`. 문을 먼저 닫으면 두고 온 주민으로 셈. 단서는 다가오느냐 하나, 걷기 시작해 문턱까지 2.1초 이상. `S:` 는 다른 괴물 이름도 됨.
+- 구석에 윤곽만 서 있는 층(`game.js` 의 `lurking`, 값 `tense.dart`, 걸음 `gait.js` 의 `dart`, 그림 `img/who/dart.webp` = 361b-1). `M:dart` 한참 서 있다가 전속력으로 뛰어 들어옴(뛰기 시작해 문턱까지 2.4초) · `H:이름:lurk` 같은 윤곽이 진짜 주민 · `S:dart` 끝까지 서 있기만 함 · `S:dart:gone` 등이 한 번 깜박이면 사라짐. 등은 그대로 두고 조용한 것과 빠른 것의 차이로 무섭게 함(등이 꺼지며 다가오는 `stalk` 과 다름).
 - 몸이 뒤로 꺾인 주민은 `M:bend`(그림 `img/hang/bend.webp`, 코드 같은 파일, 값 `tense.bend`). 첫 판 22층, 섞은 판은 거꾸로 주민과 다섯 층 넘게 떨어진 괴물 층 하나
 - 문틀 옆에서 들여다보는 주민은 `M:lean`(그림 캐릭터팀 6, `img/hang/lean.webp` 앞 아홉 칸 오른쪽 · 뒤 아홉 칸 왼쪽, 값 `tense.lean`). 섞은 판에만. 판마다 왼쪽 · 오른쪽을 번갈아. `M:peek` 은 같은 연출의 젖은 머리 주민(`img/hang/peek.webp`, 콜린스 확인 전). 한 판에 peek · hang · lean 가운데 하나만, 판마다 돌아가며
 
