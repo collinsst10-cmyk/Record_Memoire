@@ -1,11 +1,13 @@
 /* CREW MARBLE — 사이드 메뉴와 손잡이(js/menu.js). 재질은 enamel.css 의 값 그대로: 주사위 틀과 같은 황동 테 + 유리질 남색, 고른 것은 주사위 같은 상아 조각. 밝은 금은 쓰지 않음(차례 · 누를 단추 몫) */
 
 /* ---------- 손잡이: 가장자리에 선 작은 황동 테 판(노치가 있으면 그만큼 안쪽) ---------- */
-#hud #gear { right: calc(var(--side-x, 4px) - 4px); width: 44px; height: 64px; color: #f2dca2; }
-#hud #gear::before { inset: 6px 4px 6px 12px; border: 2px solid #0000; border-radius: 11px; background: var(--enamel) padding-box, var(--rim) border-box; box-shadow: inset 0 0 0 1px #06122e, 0 0 0 1px #06122e8c, var(--sh-1); transition: filter .15s; }
-#hud #gear svg { position: absolute; left: 20px; top: 50%; width: 16px; translate: 0 -50%; rotate: none !important; } #hud #gear svg path { stroke-width: 2.6; }
-@media (hover: hover) { #hud #gear:hover { transform: none; } #hud #gear:hover::before { filter: brightness(1.15); } } #hud #gear:active::before { filter: brightness(.85); }
-body:has(.sig) #hud #gear { height: 50px; } body:has(.sig) #hud #gear::before { inset-block: 2px; }
+/* 메뉴 단추: 얇은 금테 유리 동그라미 + 가는 두 줄(사용자 2027-01-01 「사이드 메뉴 버튼 세련된걸로 바꿔」 — 두꺼운 금테 알약 · 굵은 세 줄로 되돌리지 말 것). 누르는 자리 48px, 보이는 원 38px */
+#hud #gear { right: calc(var(--side-x, 4px) - 2px); width: 48px; height: 48px; color: #f6e3b0; }
+#hud #gear::before { inset: 5px; border-radius: 50%; } #hud .vcd::before { inset: 3px 5px 3px 7px; border-radius: 21px; }
+#hud #gear::before, #hud .vcd::before, .sig .sig__b::before { border: 0; background: radial-gradient(circle at 32% 22%, #6f9be055, #0000 55%), linear-gradient(160deg, #23477fe6, #0b1d3cf2); box-shadow: inset 0 0 0 1px #e9c777b3, inset 0 1px 0 1px #fff3, 0 0 0 3px #0b1d3c40, 0 4px 12px #050f2280; transition: box-shadow .2s, filter .2s; }
+#hud .vcd svg { left: 18px; stroke-width: 1.8; } .sig .sig__b svg { stroke-width: 1.6; }
+#hud #gear svg { position: absolute; left: 50%; top: 50%; width: 22px; translate: -50% -50%; rotate: none !important; }
+@media (hover: hover) { #hud #gear:hover { transform: none; } #hud #gear:hover::before { filter: brightness(1.15); box-shadow: inset 0 0 0 1px #ffe08a, inset 0 1px 0 1px #fff3, 0 0 14px #ffd24d80; } } #hud #gear:active::before { filter: brightness(.85); }
 
 /* ---------- 판: 게임판을 가리지 않게 좁게 떠 있음 ---------- */
 #layer.is-side { place-items: center end; padding: calc(var(--st) + 8px) calc(var(--sr) + 8px) calc(var(--sb) * .5 + 8px) 8px; background: linear-gradient(90deg, #06122e00 30%, #06122e8c); }
