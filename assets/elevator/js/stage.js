@@ -15,7 +15,7 @@ EV.stage = (function () {
     vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03*t/max(l,.02);return mix(mix(k,f,w),vec3(.40,.35,.23),k_);}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=87";
+  const V = "?v=88";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -221,14 +221,14 @@ EV.stage = (function () {
       gl.uniform4fv(pTex.u.r, rect(a, z0, b, z1, k)); gl.uniform4f(pTex.u.uv, u(a), 1, u(b), 0); gl.uniform4f(pTex.u.k, .008, .011, .013, v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (f.look > .55 && EV.cross.eye) { use(pBlob, quad); for (const e of EV.cross.eye) { const ex = X + (f.dir > 0 ? 1 : -1) * (e[0] / 256 - .5) * w, ez = (1 - e[1] / 384) * h / .96, q = Math.min(1, (f.look - .55) * 3) * (st.light[2] > .1 ? 1 : .35); gl.uniform4fv(pBlob.u.r, rect(ex - .017, ez - .012, ex + .017, ez + .012, k)); gl.uniform4f(pBlob.u.k, .5, .5, .44, .8 * q); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }          // 이쪽을 보는 눈에 비친 빛
   }
-  /** 옆에서 나온 머리(js/hair.js). x 는 머리 가운데(m, KX 를 곱하지 않은 화면 너비), s 1 오른쪽 · -1 왼쪽에서 나옴. 벽 쪽은 문틀에 가려지는 깊이(2.9m 안)에 둘 것 */
+  /** 옆에서 나온 머리(js/hair.js). x 는 머리 가운데(m, KX 를 곱하지 않은 화면 너비), s 1 오른쪽 · -1 왼쪽에서 나옴. 6m 보다 먼 자리에서는 벽 면에서 잘라 기둥 뒤에서 나온 것으로 보임 */
   function hanger(f) {
     const A = EV.hair, k = E / (E + f.y - (st.fx ? st.cz || 0 : 0)), t = st.t - f.t0, a = f.swing || 0, sway = (d) => { const q = Math.max(0, d) / A.OZ; return a * Math.exp(-t * .75) * Math.sin(t * 2.5 - q * 1.3) * Math.pow(q, 1.2) * (1 - Math.pow(q, 6)); };
-    const key = [f.neck, f.sag, f.drag, f.x, a * Math.exp(-t * .75) < .004 ? "still" : t].join(); if (key !== hanger.k || !tex.hair) { hanger.k = key; up("hair", A.draw({ neck: f.neck, sag: f.sag, drag: f.drag, sway })); }
-    const x0 = f.s * (f.x - A.OX), x1 = f.s * (f.x + A.W - A.OX), L = lit(f.y), v = Math.min(1, Math.pow((L[0] + L[1] + L[2]) / 3 / .3, .5)), g = (z0, z1, v0, v1, c, o) => { use(pTex, quad); bind("hair"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1, k)); gl.uniform4f(pTex.u.uv, 0, v0, 1, v1); gl.uniform4f(pTex.u.k, c, c, c, o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, foot = A.H / (A.H + A.FL);
+    const key = [f.sag, f.drag, f.x, a * Math.exp(-t * .75) < .004 ? "still" : t].join(); if (key !== hanger.k || !tex.hair) { hanger.k = key; up("hair", A.draw({ sag: f.sag, drag: f.drag, sway })); }
+    const far = Math.min(f.x + A.W - A.OX, f.y > 6 ? WALL * KX * 1.02 : 9), x0 = f.s * (f.x - A.OX), x1 = f.s * far, u1 = (far - f.x + A.OX) / A.W, L = lit(f.y), v = Math.min(1, Math.pow((L[0] + L[1] + L[2]) / 3 / .3, .5)), g = (z0, z1, v0, v1, c, o) => { use(pTex, quad); bind("hair"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1, k)); gl.uniform4f(pTex.u.uv, 0, v0, u1, v1); gl.uniform4f(pTex.u.k, c, c, c, o); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }, foot = A.H / (A.H + A.FL);
     use(pBlob, quad); for (const [w, h, o] of [[.62, .62, .2], [.36, .38, .2]]) { const X = f.s * (f.x + .14), Z = A.OZ - .1; gl.uniform4fv(pBlob.u.r, rect(X - w, Z - h, X + w, Z + h, k)); gl.uniform4f(pBlob.u.k, .31, .33, .3, o * v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }          // 옆얼굴이 읽히게 뒤를 아주 조금 밝힘
     for (const [w, h, o] of [[.42, .11, .5], [.24, .06, .55]]) { gl.uniform4fv(pBlob.u.r, rect(f.s * (f.x - .05) - w, -h - .03, f.s * (f.x - .05) + w, h - .03, k)); gl.uniform4f(pBlob.u.k, 0, 0, 0, o * v); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }          // 바닥의 그늘
-    if (art4[3]) g(-.02, -A.H * .92, foot, 0, .1, .34 * v); g(-A.FL, A.H, 1, 0, v, 1);
+    if (art4[3]) g(-.02, -A.H * .92, foot, 0, .1, (f.y > 3 ? .16 : .34) * v); g(-A.FL, A.H, 1, 0, v * (f.y > 6 ? 1.4 : f.y > 3 ? 1.2 : 1), 1);          // 멀수록 얼굴이 작아 조금 더 밝게
   }
   function fig(f) {
     if (f.hang) return hanger(f); if (f.cross) return passer(f);
