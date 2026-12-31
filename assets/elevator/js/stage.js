@@ -223,6 +223,13 @@ EV.stage = (function () {
   }
   function fig(f) {
     if (f.cross) return passer(f);
+    const B = f.bang && EV.bang.layers(f, st.t, UP); if (B) { if (B.fig) man(f); for (const p of B.out) smack(p); return; } man(f);
+  }
+  /** 유리에 부딪힌 몸 · 손 한 장(js/bang.js). 층과 함께 올라감. z 는 손 그림의 아래 끝(팔은 그 아래로), claw 는 팔이 위로 */
+  function smack(p) {
+    const L = p.k * Math.min(1, st.cab) * (st.light[0] < .05 ? .8 : 1); if (p.x0 != null) return pic(p.n, p.x0, p.z0, p.x1, p.z1, 0, 1, L); const z0 = p.claw ? p.z : p.z + p.top - p.h; pic(p.n, p.x - p.w / 2, z0, p.x + p.w / 2, z0 + p.h, p.flip ? 1 : 0, p.flip ? 0 : 1, L);
+  }
+  function man(f) {
     if (EV.beast.has(f.who)) return beast(f); if (f.who === "sliver" && f.face) return figure(Object.assign({}, f, { who: "sliver-face", palms: null, neck: 0, lean: 0 }), { w: 330 / 640, c: .46, neck: 1.2 }, 1.05, -.62); figure(f, EV.RIG[f.rig || f.who], f.h, f.lift ? -f.lift : 0);          // lift 위로 들린 높이(m)
   }
   /** 목줄 끝의 손 · 천장의 이웃: 그때그때 움직여 그린 판을 그림으로 씀 */
