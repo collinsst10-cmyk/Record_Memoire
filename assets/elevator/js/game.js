@@ -703,7 +703,7 @@
   /** 창을 덮은 머리카락(js/shroud.js): 눈이 뜨면 승강기가 멎고, 문 어디든 빠르게 두드려야 물러감. 못 하면 짐. 처음 만났을 때는 알아챌 틈을 조금 더 줌 */
   const COMB = { sec: 3, first: 4.6 };
   async function combed(me, o) {
-    const H = EV.shroud, G = S.geo, sh = (...a) => A.shroud && A.shroud(...a), met = localStorage.getItem("ev.comb") === "1", hit = (x, z) => { if (paused || g !== me) return; const n = H.tap(clock, x, z); if (n < 0) return; A.shroud ? sh("tug", n) : A.play("step1", { vol: .3, rate: 1.7 }); navigator.vibrate && navigator.vibrate(18); jolt(calm ? 0 : .22); };
+    const H = EV.shroud, G = S.geo, sh = (...a) => A.shroud && A.shroud(...a), met = localStorage.getItem("ev.comb") === "1", hit = (x, z) => { if (paused || g !== me) return; const n = H.tap(clock, x, z); if (n < 0) return; A.shroud ? sh("tug", Math.max(0, n - 1)) : A.play("step1", { vol: .3, rate: 1.7 }); navigator.vibrate && navigator.vibrate(18); jolt(calm ? 0 : .22); };
     const down = (e) => { if (e.target.closest && e.target.closest("button")) return; const q = G(), x = (e.clientX - q.CX) / q.S, z = (q.CY - e.clientY) / q.S; if (Math.abs(x) < S.HW + .12 && z > -.35 && z < S.TOP + .25) hit(Math.max(-S.HW, Math.min(S.HW, x)), Math.max(.1, z)); }, key = (e) => { if (!e.repeat && (e.code === "Space" || e.code === "Enter")) hit(rnd(-.4, .4), rnd(1, 1.9)); };
     addEventListener("pointerdown", down); addEventListener("keydown", key); const off = () => { removeEventListener("pointerdown", down); removeEventListener("keydown", key); };
     await until(() => g !== me || !st.shroud && clock > o.t + 1 || H.opened(clock)); if (g !== me || !st.shroud) { off(); return g === me; }
