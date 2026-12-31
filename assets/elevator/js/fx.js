@@ -17,28 +17,19 @@ EV.fx = (function () {
   /** from 층에서 k 층 내려간 곳의 번호. 4층은 없는 층이라 5 다음이 3 */
   const label = (from, k) => (from > 4 && from - k <= 4 ? from - k - 1 : from - k), count = (from, to) => from - to - (from > 4 && to < 4 ? 1 : 0);
 
-  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=2`; });
-  /** 유리에 붙은 얼굴 없는 회사원을 어둠에 묻음: 색과 번들거림을 빼고, 얼굴은 한쪽만 희미하게, 몸은 윤곽만. 그림을 바꾸면 가운데 cx · 얼굴 가운데 cy · 턱 chin 만 다시 잼 */
-  function bury(g, w, h) {
-    const cx = 334, cy = 330, chin = 560, I = g.getImageData(0, 0, w, h), d = I.data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (!d[i + 3]) continue; const p = i / 4, y = p / w | 0, x = p % w, L = Math.min(.62, (.32 * d[i] + .58 * d[i + 1] + .1 * d[i + 2]) / 255), a = Math.exp(-(((x - cx + 60) / 125) ** 2) - ((y - cy) / 185) ** 2), side = .5 + .5 * Math.tanh((cx + 10 - x) / 45);
-      const v = 255 * (L * (.1 * (1 - ss((y - chin) / 900)) + .02) + (y < chin + 40 ? L * a * (.06 + .4 * side) : 0)); d[i] = v; d[i + 1] = v * .99; d[i + 2] = v * .94;
-    }
-    g.putImageData(I, 0, 0);
-  }
+  const img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=5`; });
   async function looks() {
     const names = [...Object.keys(EV.EASY.people), ...EV.EASY.looks], im = {}; await Promise.all(names.map(async (n) => { im[n] = await img(n); }));
     T.put("beam", mk(4, 64, (g) => { const q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, "rgb(214 226 196/0)"); q.addColorStop(.4, "rgb(214 226 196/.17)"); q.addColorStop(.6, "rgb(214 226 196/.17)"); q.addColorStop(1, "rgb(214 226 196/0)"); g.fillStyle = q; g.fillRect(0, 0, 4, 64); }));
     /* 유리에 댄 얼굴 없는 회사원(캐릭터팀 1). 어깨 아래는 서 있는 그림의 몸을 같은 크기로 이어 붙임 */
     const GP = await img("glass-park"), GH = await img("glass-palm");
-    T.put("face", mk(668, 2300, (g) => { const I = im["park-x"], k = 4.85, y = 128; g.drawImage(I, 0, y, I.width, 346, 334 - I.width * EV.RIG.park.c * k, y * k, I.width * k, 346 * k); const q = g.createLinearGradient(0, 640, 0, 1900); q.addColorStop(0, "rgb(0 0 0/0)"); q.addColorStop(1, "rgb(4 5 5/.85)"); g.globalCompositeOperation = "source-atop"; g.fillStyle = q; g.fillRect(0, 620, 668, 1680); g.globalCompositeOperation = "source-over"; g.drawImage(GP, 0, 0); bury(g, 668, 2300); }));
+    T.put("face", mk(668, 2300, (g) => { const I = im["park-x"], k = 4.85, y = 128; g.drawImage(I, 0, y, I.width, 346, 334 - I.width * EV.RIG.park.c * k, y * k, I.width * k, 346 * k); g.drawImage(GP, 0, 0); const q = g.createLinearGradient(0, 560, 0, 1150); q.addColorStop(0, "rgb(3 4 4/0)"); q.addColorStop(1, "rgb(3 4 4/.94)"); g.globalCompositeOperation = "source-atop"; g.fillStyle = q; g.fillRect(0, 560, 668, 1740); }));
     const hand = (g, c) => { g.fillStyle = g.strokeStyle = c; g.lineCap = "round"; g.beginPath(); g.ellipse(40, 78, 19, 22, 0, 0, 7); g.fill(); for (const [x0, y0, x1, y1, w] of [[27, 64, 17, 30, 9], [36, 58, 32, 16, 10], [46, 58, 48, 15, 10], [55, 64, 64, 27, 9], [24, 84, 5, 66, 10]]) { g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
     /* 손은 유리에 닿아 가장 잘 보임. 핏기 없는 회색으로, 손목부터는 어둠에 묻힘 */
     T.put("palm", mk(451, 640, (g) => { g.drawImage(GH, 0, 0); const I = g.getImageData(0, 0, 451, 640), d = I.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const y = (i / 4 / 451 | 0) / 640, v = Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 200, 1.7) * 128 * (1 - .93 * ss((y - .68) / .24)); d[i] = v; d[i + 1] = v * .98; d[i + 2] = v * .92; } g.putImageData(I, 0, 0); }));
     /* 유리에 댄 손바닥(캐릭터팀 1 그림)을 그 주민의 살빛으로. 배달 기사는 장갑. 사람 그림과 점 크기를 맞춰 줄임 */
     const SKIN = { park: [214, 172, 142], doyun: [240, 194, 164], granny: [226, 184, 156], hood: [66, 66, 60], guard: [212, 168, 138] };
-    for (const n of Object.keys(EV.EASY.people).concat(EV.horde.WHO)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c = SKIN[n] || (n.startsWith("z-") ? [122, 124, 112] : SKIN.park); for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
+    for (const n of Object.keys(EV.EASY.people).concat(EV.horde.WHO)) T.put("hand:" + n, mk(56, 80, (g) => { g.imageSmoothingQuality = "high"; g.drawImage(GH, 0, 0, 56, 80); const I = g.getImageData(0, 0, 56, 80), d = I.data, c0 = SKIN[n] || (n.startsWith("z-") ? [122, 124, 112] : SKIN.park), l0 = (c0[0] * .3 + c0[1] * .59 + c0[2] * .11) * .66, c = [l0 * 1.05, l0, l0 * .92];          /* 유리에 댄 손도 사람과 같은 잿빛(정해진 그림체) */ for (let i = 0; i < d.length; i += 4) { const v = Math.min(1.12, Math.pow((d[i] + d[i + 1] + d[i + 2]) / 3 / 186, 1.25)); for (let q = 0; q < 3; q++) d[i + q] = c[q] * v; d[i + 3] = d[i + 3] > 120 ? 255 : 0; } g.putImageData(I, 0, 0); }));
     EV.touch.looks(GH); for (const n in ITEM) T.put("it:" + n, draw(n));
     T.put("print", mk(451, 640, (g) => { g.drawImage(GH, 0, 0, 451, 560, 0, 0, 451, 560); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(196 208 200/.5)"; g.fillRect(0, 0, 451, 640); g.globalCompositeOperation = "destination-out"; for (let i = 0; i < 1500; i++) { g.fillStyle = "rgb(0 0 0/.5)"; g.fillRect((Math.random() * 90 | 0) * 5, (Math.random() * 128 | 0) * 5, 15, 10); } }));
     /* 손바닥이 닿았다가 미끄러져 내려간 자국 */
