@@ -1,8 +1,8 @@
 /**
  * 심야 승강기 — 벽을 부수고 · 난간 아래에서 튀어나오기(화면팀 16). 콜린스 「벽 부수고 튀어나오는거 난간애서 튀어 올라오는것도 넣자」 2026-12-31
- * 여기에는 새 그림이 필요 없는 것만: 금 · 떨어지는 타일 · 터지는 조각 · 먼지 · 구멍 · 흔들리는 난간. 튀어나오는 사람은 그림이 오면 body() 자리에 얹음(늘이거나 비틀지 않음)
+ * 금 · 떨어지는 타일 · 터지는 조각 · 먼지 · 구멍 · 흔들리는 난간은 코드로, 사람은 그림 285 · 286(벽) · 287(난간)을 옮기기만 함(늘이거나 비틀지 않음)
  * 조각의 앞면은 그 순간 화면에 그려진 벽을 그대로 떠서 씀 → 등이 꺼지거나 어두워져도 벽과 빛이 같음
- * st.burst = { kind "wall" | "rail", s 벽 쪽(-1 왼쪽 · 1 오른쪽), hit: [첫 쿵, 둘째 쿵], blow 터진 때, grab 난간이 잡힌 때, up 튀어 오른 때 } — 모두 시각(초). 값은 data.js 의 tense.burst, 진행은 game.js 의 bursting
+ * st.burst = { kind "wall" | "rail", s 벽 쪽(-1 왼쪽 · 1 오른쪽), hit: [첫 쿵, 둘째 쿵], blow 터진 때, grab 난간이 잡힌 때, up 튀어 오른 때 } — 모두 시각(초). 값은 data.js 의 tense.smash, 진행은 game.js 의 bursting
  * 좌표는 stage.js 와 같음: x(화면 너비 m) · y 복도 깊이 · z 높이
  */
 window.EV = window.EV || {};
@@ -14,6 +14,8 @@ EV.burst = (function () {
   /** 벽에서 나온 사람(285, 굽는 코드 scripts/elevator/burst.py). cut 그림에서 벽이 끝나는 자리 · size 그림 너비(m) · top 그림 맨 위 높이(m) · hand 벽을 쥔 손의 자리 · out 나오는 초 */
   const MAN = { cut: .25, size: 1.16, top: 1.92, hand: [.185, .4, .29, .56], out: .24 };
   const FM = `precision highp float;varying vec3 u;varying vec3 c;uniform sampler2D a0;void main(){vec4 q=texture2D(a0,u.xy);if(q.a<.5)discard;gl_FragColor=vec4(mix(vec3(.016,.017,.016),q.rgb,c.x*mix(1.,smoothstep(.235,.4,u.x),u.z)),1.);}`;
+  /** 난간 위에 웅크린 사람(287). size 그림 너비(m) · bar 그림 속 난간의 가운데 높이 · bz 난간 가운데의 진짜 높이(m) · tilt 난간이 화면에서 기운 만큼 가운데 따라감(1 = 똑같이) · up 튀어 오르는 초 · low 숨어 있던 깊이(m) · hand 두 손 */
+  const GIRL = { size: 1.42, mid: .5, bar: .781, bz: 1.12, tilt: .7, up: .26, low: 1.15, hand: [[.395, .752, .5, .83], [.5, .752, .6, .83]], second: .16 };
   let PM, late = [], G, P, buf, D = [], brick, cells, sh, dust, sim = 0, was = null;
 
   /** 타일 뒤의 몰탈과 벽돌(붓으로 그린 듯 거칠게, 잿빛) */
@@ -68,7 +70,7 @@ EV.burst = (function () {
 
   function draw(t, g) {
     G = g; const b = g.st.burst, gl = g.gl; if (!P || P.gl !== gl || !gl.isProgram(P.p)) { P = g.prog(V, F); PM = g.prog(V, FM); P.gl = gl; buf = gl.createBuffer(); }
-    if (!g.has("bs-b")) g.up("bs-b", brick || (brick = under())); g.copy("bs-w"); step(b, t); (b.kind === "wall" ? broken : rail)(b, t); flush(); if (b.kind === "wall") man(b, t); if (b.body) b.body(g, b, t); if (b.kind === "rail") front(b, t); flush(); cloud();
+    if (!g.has("bs-b")) g.up("bs-b", brick || (brick = under())); g.copy("bs-w"); step(b, t); (b.kind === "wall" ? broken : rail)(b, t); flush(); if (b.kind === "wall") man(b, t); if (b.kind === "rail") woman(b, t); flush(); cloud();
   }
   /** 금 간 벽 → 구멍 */
   function broken(b, t) {
@@ -111,10 +113,18 @@ EV.burst = (function () {
   const RAIL = [1.05, 1.19], sagAt = (b, y, t) => { let v = 0; for (const [e, k] of [[b.grab, .02], [b.up, .05]]) { if (e == null || t < e) continue; const q = t - e; v -= k * Math.exp(-q * 5) * Math.cos(q * 34) * (q < .02 ? q / .02 : 1); } return v * Math.exp(-(((y - b.gy) / 1.1) ** 2)); };
   function strip(b, z0, z1, off) { const X = wall(b), n = 16, a = 2, e = 5.6; for (let i = 0; i < n; i++) { const y0 = a + (e - a) * i / n, y1 = a + (e - a) * (i + 1) / n, q = [[y0, z0], [y1, z0], [y1, z1], [y0, z1]]; fan(q.map(([y, z]) => { const u = scr([X, y, z]); return [[X, y, z + off(y)], u[0], u[1], 1, 0]; })); } }
   function rail() { }
+  /** 난간: 손이 먼저 난간을 쥠(그림 287의 손 그대로, 난간 위 끝부터라 손목은 난간 뒤) → 난간벽 뒤에서 솟아올라 난간 위에 웅크림. 그림은 옮기고 난간을 따라 조금 기울이기만 함 */
+  function woman(b, t) {
+    if (b.grab == null || t < b.grab) return; const ok = G.has("br-a"), e = t - b.up, q = !(e >= 0) ? 0 : 1 - (1 - cl(e / GIRL.up)) ** 3, on = e >= GIRL.up * .75; b.rise = ok && e >= 0 && !on;
+    const X = wall(b), y0 = b.gy, o = G.proj(X, y0, GIRL.bz), r = G.proj(X + 1, y0, GIRL.bz + 1), mx = r[0] - o[0], mz = r[1] - o[1], a0 = G.proj(X, y0 - .4, GIRL.bz), a1 = G.proj(X, y0 + .4, GIRL.bz), a = Math.atan2((a0[1] - a1[1]) / mz, (a0[0] - a1[0]) / mx) * GIRL.tilt, ca = Math.cos(a), sa = Math.sin(a), l = Math.sqrt(cl(G.lit(y0).reduce((a, v, i) => a + v * [.3, .59, .11][i], 0) * 2.2)) * 1.12;
+    const sag = sagAt(b, y0, t), quad = ([u0, v0, u1, v1], dz) => { const L = [[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(([u, v]) => { const x = (u - GIRL.mid) * GIRL.size, z = (GIRL.bar - v) * GIRL.size; return [o[0] + (x * ca - z * sa) * mx, o[1] + (x * sa + z * ca + dz) * mz, u, v]; }); for (const i of [0, 1, 2, 0, 2, 3]) D.push(L[i][0], L[i][1], 0, 1, L[i][2], L[i][3], l, 0); flush("br-a", PM); };
+    flush(); if (b.rise) quad([0, 0, 1, 1], -GIRL.low * (1 - q)); front(b, t); flush(); if (!ok) return;
+    if (on) return quad([0, 0, 1, 1], sag - GIRL.low * (1 - q)); GIRL.hand.forEach((h, i) => { if (t >= b.grab + i * GIRL.second) quad(h, sag); });
+  }
   /** 몸보다 앞에 있는 것: 아래 난간벽과 난간 */
-  function front(b, t) { if (b.grab == null || t < b.grab) return; const s = Math.abs(sagAt(b, b.gy, t)) > .002; if (b.body) strip(b, 0, .97, () => 0); if (s || b.body) strip(b, RAIL[0], RAIL[1], (y) => sagAt(b, y, t)); }
+  function front(b, t) { if (b.grab == null || t < b.grab) return; const s = Math.abs(sagAt(b, b.gy, t)) > .002; if (b.rise) strip(b, 0, RAIL[0], () => 0); if (s || b.rise) strip(b, RAIL[0], RAIL[1], (y) => sagAt(b, y, t)); }
   function cloud() {
     const L = Math.min(1, lum(2.6) * 1.05); for (const d of dust) { if (d.e < 0) continue; const [x, y, z] = d.p; if (d.dot) { G.blob(x, y, z, d.dot * .5 * G.px, d.dot * .5 * G.px, L * .75, d.a, true); continue; } const q = d.e / d.life, r = d.r * (.5 + 1.6 * Math.sqrt(q)); G.blob(x, y, z, r, r * .85, L * .72, d.a * ss(d.e / .06) * (1 - q) ** 1.4); }
   }
-  return { draw, CY, CZ, PICS: [["bw-a", "img/who/burst-wall.webp"]] };
+  return { draw, CY, CZ, PICS: [["bw-a", "img/who/burst-wall.webp"], ["bw-b", "img/who/burst-wall-b.webp"], ["br-a", "img/who/burst-rail.webp"]] };
 })();

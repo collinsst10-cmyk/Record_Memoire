@@ -6,6 +6,7 @@
  * img/hang/peek.webp: 같은 연출의 다른 사람(젖은 머리 주민, 그림 253-3). 칸 순서 같음. h.who "peek"
  * img/hang/nun.webp: 앞을 보고 선 수녀(그림 250-3, 캐릭터팀 6). 칸 서른하나: 먼 얼굴 · 서 있는 셋 · 빈칸 · 걸음 여덟(그늘) · 걸음 여덟(눈이 빔) · 코앞 두 장 · 걸음 여덟(평범한 얼굴).
  *   서 있는 판은 pose, 걸어오는 판은 walk(걷기 시작한 때). 박자와 자리는 공유 폴더 people/nun4/넘기기.md
+ * img/hang/burst.webp: 벽(286) · 난간(287)에서 튀어나온 사람이 덮칠 때 석 장씩(화면팀 16, 굽는 코드 scripts/elevator/burst.py). h.kind "wall" · "rail"
  * st.hang = { kind "bend" 이면 꺾인 주민(pose 0~2 지금 선 자리, 얼굴이 보인 때는 face), l · r 두 손이 문틀을 잡은 때, face 얼굴이 나타난 때, near 1~3 덮치는 석 장, soft }. 박자와 소리는 game.js 의 hanging, 값은 data.js 의 tense.hang
  */
 window.EV = window.EV || {};
@@ -13,18 +14,19 @@ EV.hang = (function () {
   const W = 268, H = 583, MID = 102.5, HEAD = 12, NECK = [103, 115], IN = 174;          // 그림 속 문의 가운데 x · 문 위 끝 y · 고개를 돌리는 축 · 문 너비
   const FACE = [44, 0, 120, 236], HAND = { l: [0, 180, 24, 52], r: [183, 198, 26, 50] }, SIDE = { lean: { l: [0, 263, 20, 40], r: [187, 263, 19, 40] }, peek: { l: [1, 230, 17, 52], r: [188, 230, 17, 52] } }, st = EV.stage.st, ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   let I = null, B = null, U = null, N = {}, turned = null; const cut = (n, [x, y, w, h], f, I0 = I) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingEnabled = false; if (f) f(g); g.drawImage(I0, n * W + x, y, w, h, 0, 0, w, h); return c; };
-  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=1`; }), looks = async () => { [I, B, N.lean, N.peek, U] = await Promise.all(["hang", "bend", "lean", "peek", "nun"].map(get)); };
+  const get = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/hang/${n}.webp?v=1`; }), looks = async () => { [I, B, N.lean, N.peek, U, N.burst] = await Promise.all(["hang", "bend", "lean", "peek", "nun", "burst"].map(get)); };
   const dark = (b, a) => { if (!b.has("hg-n")) { const n = document.createElement("canvas"); n.width = n.height = 1; n.getContext("2d").fillRect(0, 0, 1, 1); b.tex("hg-n", n); } b.pic("hg-n", -b.hw, 0, b.hw * 2, b.top, 1, a); };
   /** 손과 그 그림자(1점 옆 · 2점 아래, 검정 88%). 그림자가 없으면 붙인 티가 남 */
   function hand(k, lean) {
     const R = (lean ? SIDE[lean] : HAND)[k], a = lean ? cut(k === "l" ? 17 : 8, R, null, N[lean]) : cut(k === "l" ? 2 : 3, R), c = document.createElement("canvas"); c.width = R[2] + 2; c.height = R[3] + 2; const g = c.getContext("2d"); g.drawImage(a, 1, 2); g.globalCompositeOperation = "source-in"; g.fillStyle = "rgb(0 0 0/.88)"; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "source-over"; g.drawImage(a, 0, 0); return c;
   }
+  const BU = { wall: 0, rail: 3 };          // burst.webp 에서 첫 칸
   function tilt(e) { return e < .32 ? .3 * Math.exp(-e / .1) * Math.cos(e * 6.283 / .17) : 0; }
   /** 그림 속 (x, y) → 문 한가운데 아래가 0 인 점 자리. 아래 모서리의 높이 */
   const Z = (b, y, h) => b.top + HEAD - y - h;
   /** 문밖: 어두워진 복도 → 팔 → 얼굴. 문 안쪽으로 자름 */
   function back(t, b) {
-    const h = st.hang; if (h.off) return; if (h.kind === "bend") return bent(t, b, h); if (h.kind === "nun") return nun(t, b, h); if (h.kind === "lean") return peer(t, b, h); if (!I || h.face == null || h.near) return; if (!b.has("hg-a")) { b.tex("hg-a", cut(0, [16, HEAD, IN, 240])); turned = null; }
+    const h = st.hang; if (h.off || BU[h.kind] != null) return; if (h.kind === "bend") return bent(t, b, h); if (h.kind === "nun") return nun(t, b, h); if (h.kind === "lean") return peer(t, b, h); if (!I || h.face == null || h.near) return; if (!b.has("hg-a")) { b.tex("hg-a", cut(0, [16, HEAD, IN, 240])); turned = null; }
     dark(b, .34); b.pic("hg-a", -b.hw, b.top - 240, b.hw * 2, 240, 1);
     const a = h.soft ? 0 : Math.round(tilt(t - h.face) * 60) / 60; if (turned !== a || !b.has("hg-f")) { turned = a; b.tex("hg-f", cut(1, FACE, (g) => { if (a) { g.translate(NECK[0] - FACE[0], NECK[1] - FACE[1]); g.rotate(a); g.translate(FACE[0] - NECK[0], FACE[1] - NECK[1]); } })); }
     b.pic("hg-f", Math.round(FACE[0] - MID), Z(b, FACE[1] + HEAD, FACE[3] - HEAD), FACE[2], FACE[3] - HEAD, 1);
@@ -65,7 +67,7 @@ EV.hang = (function () {
   function ghost(t, b) { const h = st.ghost; if (!U || !h.on) return; dark(b, .3); if (!b.has("hg-gh")) b.tex("hg-gh", cut(0, [16, HEAD, IN, 520], null, U)); b.pic("hg-gh", Math.round(16 - MID) - (h.side ? 15 : 0), 0, IN, 520, 1); }
   /** 문틀 위의 두 손. 들어올 때는 문 안쪽 16점 · 위 6점에서 미끄러져 옴. 문이 닫히면 문짝 끝에 걸린 채 끌려오다가, 마지막 틈으로 빠져나감 */
   function hands(t, b) {
-    const h = st.hang, lean = h.kind === "lean" && h.who; if (!I || h.near || h.kind === "bend" || h.kind === "nun") return; for (const k of lean ? [h.side] : ["l", "r"]) {
+    const h = st.hang, lean = h.kind === "lean" && h.who; if (!I || h.near || BU[h.kind] != null || h.kind === "bend" || h.kind === "nun") return; for (const k of lean ? [h.side] : ["l", "r"]) {
       const e = t - h[k]; if (e < 0) continue; const n = (lean ? "hg-s" + lean : "hg-") + k, s = k === "l" ? -1 : 1, R = (lean ? SIDE[lean] : HAND)[k], w = R[2] + 2, hh = R[3] + 2; if (!b.has(n)) b.tex(n, hand(k, lean));
       const q = h.soft ? 0 : 1 - ss(e / .04), v = b.o / b.hw, slip = v < .999 ? ss((.34 - v) / .26) : 0, edge = s * (b.hw - IN / 2), x = Math.round(R[0] - MID + edge - s * (b.hw - b.o) - s * (16 * q + 24 * slip)), z = Math.round(Z(b, R[1], hh) + 6 * q); if (slip >= 1) continue;
       const lim = v < .999 ? Math.round(s * Math.max(0, b.o - 4 * (1 - slip))) : null; let x0 = x, x1 = x + w; if (lim != null) { if (s < 0) x1 = Math.min(x1, lim); else x0 = Math.max(x0, lim); } if (x1 <= x0) continue;          // 틈보다 안쪽은 문밖이라 안 그림
@@ -74,10 +76,10 @@ EV.hang = (function () {
   }
   /** 덮칠 때 석 장. 첫 장은 문 안쪽, 둘째 · 셋째는 화면 가득 */
   function over(t, b) {
-    const h = st.hang, k = h.near, bd = h.kind === "bend", ln = h.kind === "lean", nn = h.kind === "nun", J = nn ? U : ln ? N[h.who] : bd ? B : I; if (!J || !k) return; dark(b, 0); if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } if (nn) { const n = "hg-nf" + k, s = Math.max(b.w / W, b.h / H); if (!b.has(n)) b.tex(n, cut(20 + k, [0, 0, W, H], null, U)); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1); return; } const n = (ln ? "hg-q" + h.who + h.side : bd ? "hg-c" : "hg-") + k; if (!b.has(n)) b.tex(n, cut((ln ? h.side === "l" ? 13 : 4 : bd ? 2 : 3) + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H], null, J)); if ((bd || ln) && k === 1) dark(b, .45);
+    const h = st.hang, k = h.near, bd = h.kind === "bend", ln = h.kind === "lean", nn = h.kind === "nun", bu = BU[h.kind], J = bu != null ? N.burst : nn ? U : ln ? N[h.who] : bd ? B : I; if (!J || !k) return; dark(b, 0); if (k > 3) { b.pic("hg-n", b.x0, b.z1 - b.h, b.w, b.h, 0); return; } if (nn) { const n = "hg-nf" + k, s = Math.max(b.w / W, b.h / H); if (!b.has(n)) b.tex(n, cut(20 + k, [0, 0, W, H], null, U)); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1); return; } const n = (bu != null ? "hg-x" + h.kind : ln ? "hg-q" + h.who + h.side : bd ? "hg-c" : "hg-") + k; if (!b.has(n)) b.tex(n, cut((bu != null ? bu - 1 : ln ? h.side === "l" ? 13 : 4 : bd ? 2 : 3) + k, k === 1 ? [16, HEAD, IN, H - HEAD] : [0, 0, W, H], null, J)); if ((bd || ln) && k === 1) dark(b, .45);
     if (k === 1) { const c = b.top / (H - HEAD); b.pic(n, -b.hw, 0, b.hw * 2, b.top, 1, 1, 0, 1, Math.min(1, c)); return; } const s = Math.max(b.w / W, b.h / H); b.pic(n, b.x0 + (b.w - W * s) / 2, b.z1 - H * s, W * s, H * s, 1);
   }
   /** 실패 화면의 배경(둘째 장, 어둡게). 눈이 글 위에 오게 올림 */
-  function still(cv, kind) { const ln = N[kind], nn = kind === "nun", J = nn ? U : ln ? ln : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (nn ? 21 : ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (nn ? -60 : ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
+  function still(cv, kind) { const ln = N[kind], nn = kind === "nun", bu = BU[kind], J = bu != null ? N.burst : nn ? U : ln ? ln : kind === "bend" ? B : I; if (!J) return null; const c = document.createElement("canvas"), g = c.getContext("2d"), s = cv.width / W; c.width = cv.width; c.height = cv.height; g.fillStyle = "#040505"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(J, (bu != null ? bu + 1 : nn ? 21 : ln ? 6 : kind === "bend" ? 4 : 5) * W, 0, W, H, 0, (bu != null ? -70 : nn ? -60 : ln ? -110 : kind === "bend" ? -170 : -96) * s, W * s, H * s); g.fillStyle = "rgb(3 4 4/.42)"; g.fillRect(0, 0, c.width, c.height); return c; }
   return { cell: (kind) => { const J = kind === "bend" ? B : I; return J && cut(kind === "bend" ? 4 : 5, [0, 0, W, H], null, J); }, looks, back, ghost, hands, over, still };
 })();

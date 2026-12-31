@@ -11,7 +11,7 @@
 window.EV = window.EV || {};
 EV.jump = (function () {
   const T = EV.stage, st = T.st, C = (x) => Math.max(0, Math.min(1, x));
-  const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=3`; });
+  const mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d")); return c; }, img = (n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = `img/who/${n}.webp?v=6`; });
   /* jface 유리 가득 얼굴(두 눈 가로 26 · 74%, 세로 46%). 캐릭터팀 1 */
   async function looks() {
     const F = await img("glass-face"), one = (I) => mk(I.width, I.height, (g) => g.drawImage(I, 0, 0));

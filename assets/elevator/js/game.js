@@ -539,7 +539,7 @@
     if (g.shut) { g.pane = true; if (h.face) learn(who); return; }
     await seized(me, h, T, who, "smile");
   }
-  /** 벽을 부수고(wall) · 난간 아래에서(rail) 튀어나옴(화면팀 16, js/burst.js). 지금은 예고와 부서지는 부분까지. 사람 그림(285~287)이 오기 전에는 판단 없이 지나가고, 층에도 넣지 않음. 값은 data.js 의 tense.smash */
+  /** 벽을 부수고(wall) · 난간 아래에서(rail) 튀어나옴(화면팀 16, js/burst.js). 튀어나와 멈춘 stay 초가 누를 시간(벽은 첫 쿵부터 4초, 난간은 첫 소리부터 4.2초). 못 닫으면 등이 꺼진 사이 문 앞에 와 덮침(seized). 값은 data.js 의 tense.smash */
   async function bursting(kind) {
     const me = g, T = TN.smash[kind], W = kind === "wall", gone = () => g !== me || g.over, amp = soft ? .4 : 1; A.empty(); if (await shutIn(T.wait) || gone()) return;
     const b = { kind, hall: st.hall, s: T.s, lean: calm ? T.lean * .6 : T.lean, t: clock, gy: T.y, soft, hit: [Infinity, Infinity], blow: Infinity, grab: Infinity, up: Infinity }, snd = (n) => A.bursting && A.bursting(kind, n, undefined, soft);          // 소리는 sound.js 31판부터(음향팀)
@@ -553,7 +553,8 @@
       b.grab = clock; snd(2); jolt(.25 * amp); if (await shutIn(T.up) || gone()) return;
       b.up = clock; snd(3); jolt(.7);
     }
-    await shutIn(T.stay);
+    await shutIn(soft ? TN.smash.soft : T.stay); if (gone()) return; if (g.shut) { g.pane = true; learn(kind); return; }
+    const N = TN.smash; dim(true); A.cut && A.cut(N.dark); await wait(N.dark); if (g !== me) return; st.burst = null; const h = st.hang = { kind, soft }; dim(false); await seized(me, h, N, kind, W ? "back" : "smile");
   }
   /** 못 닫았을 때(거꾸로 · 꺾인 주민): 석 장으로 덮치고 암전, 실패 화면. snd 는 덮치는 소리의 이름 */
   async function seized(me, h, T, kind, snd, why = kind) {
@@ -621,7 +622,7 @@
       if (k === "S" || a === "blink") { await (a === "nun" ? nunFar(how) : blinking(k, a, how)); if (g.over) return; continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(how === "linger" ? 0 : !i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
-      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || /^(hair|wall|rail)$/.test(a)))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "hair" ? hairy() : /^(wall|rail)$/.test(a) ? bursting(a) : cross(a === "watch")); continue; }
+      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || /^(hair|wall|rail)$/.test(a)))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "hair" ? hairy() : /^(wall|rail)$/.test(a) ? bursting(a) : cross(a === "watch")); if (g.over) return; continue; }
       const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut && !NEW3[f.kind]) f.cut = true; else if (acts.snuff && !/^pop|stalk|heel/.test(how || "")) f.snuff = acts.snuff; if (k === "H") { if (st.ghost) { const G = st.ghost; f.x = f.tx = -.12; until(() => f.y < TN.nun.pass || st.ghost !== G).then(() => { if (st.ghost === G) st.ghost = null; }); } if (g.still) f.x = f.tx = -g.still.s * TN.blink.pass; company(acts, i, f); if (acts.clue && !i) popTease(acts.clue); } if (f.snuff === "behind" && acts.tail) { f.follow = acts.tail; acts.tail.clear = 1; } if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.kind ? .3 : f.dimmed = .3; f.path = EV.gait.back({ who: f.rig, look: f.kind && f.who, near: nearT() * (f.human ? 1 : 1.35), turn: f.human, peek: 0 }); } else if (f.kind === "crawl" && how === "popside" && S.doors(st.hall) && !S.flat(st.hall)) sideBurst(f); else if (/^pop/.test(how || "") && f.kind !== "crawl") popStart(f, how); else if (f.kind === "shade") EV.red.shade(f); else if (how === "stalk") stalkStart(f); else if (how === "heel") heelStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how && f.kind !== "crawl") darkStart(f, how); else if (NEW3[f.kind] && !soft) { if (!await popDark(f)) { if (g.over) return; learn(a); continue; } } else if (f.gait && !NEW3[f.kind]) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
       if (k === "H" && !was) gone.push(a); if (k === "M" && !was && f.done !== "bad") learn(a);
       if (f.done === "bad" && !f.mir) { g.pane = true;          // 바로 다음 이동에는 창문 연출이 없음
