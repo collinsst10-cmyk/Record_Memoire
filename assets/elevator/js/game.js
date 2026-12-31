@@ -64,13 +64,13 @@
   /** 옆문에서 나온 몸이 마저 이쪽으로 돎 */
   const turnTo = (f, dt) => { if (!f.yaw) return; f.yaw *= Math.exp(-dt * 5); f.lean = .05 * Math.sin(f.yaw); if (Math.abs(f.yaw) < .01) f.yaw = f.lean = 0; };
   /** 시민 바로 뒤에 따라오는 괴물(기획팀 1, plan/보통_첫판.md 맨 끝): 3m 뒤에서 같은 빠르기로 옴. 시민이 타도 멈추지 않고 고개를 기울이며 그대로 옴(콜린스 「엘베 앞에서 제발 멈추지마」) */
-  const TAIL = { gap: 3, time: 2.2, grab: 2.3, echo: 2.3, own: .82, ret: 2.5 };          // echo 앞사람과의 거리 · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
+  const TAIL = { gap: 3, time: 2.2, turn: 2.6, grab: 2.3, echo: 2.3, own: .82, ret: 2.5 };          // echo 앞사람과의 거리 · turn 앞사람의 몸이 비킨 뒤에 변하는 것(무리의 맨 뒤) · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
   function follow(f, dt) {
     if (f.human) return EV.waver.follow(f); if (f.twin) return EV.twin.follow(f, dt, foot);          // 똑같은 두 사람(js/twin.js)
     if (f.kind === "echo") { const b = f.tail; if (b.done === "in" || (b.on && b.y <= 0)) { f.free = true; f.far = f.go = 1; f.speed = TAIL.own / EV.EASY.quick; f.pull = 1.5; f.tx = .06; return; } if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; f.rv = b.rv; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
     const b = f.tail, L = WALK.STRIDE / 2, chop = f.kind === "smile", d = Math.max(0, b.s0 - b.y) / L, n = Math.floor(d), q = chop ? ss((d - n) / .58) : d - n;
     if (b.done !== "in") { if (!b.on) return; f.y = b.s0 + TAIL.gap - L * (n + q); f.amp = f.step === 0 ? 0 : 1; f.ph = f.step === 0 ? 0 : (n + q) / 2 + .22; if (f.step !== 0 && n !== f.n) { f.n = n; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } return; }
-    f.step = f.step === 0 ? 0 : null; f.free = true; f.lull = f.kind !== "ret"; f.tilt = 0; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = f.y / (f.kind === "ret" ? TAIL.ret : TAIL.time) / EV.EASY.quick; if (chop) { f.pt = 0; f.path = EV.gait.grin({ from: f.y, near: 4.5 * TAIL.time / f.y, at: f.y / 2, stare: 0, who: "guard-x" }); }
+    f.step = f.step === 0 ? 0 : null; f.free = true; f.lull = f.kind !== "ret"; f.tilt = 0; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = f.y / (f.kind === "ret" ? TAIL.ret : f.wear ? TAIL.turn : TAIL.time) / EV.EASY.quick; if (chop) { f.pt = 0; f.path = EV.gait.grin({ from: f.y, near: 4.5 * TAIL.time / f.y, at: f.y / 2, stare: 0, who: "guard-x" }); }
   }
   const foot = (f, run) => (f.still ? null : f.palm && A.paw ? A.paw(f.y, { x: f.x }) : f.kind === "rope" && A.haul ? A.haul(f.y, { x: f.x }) : f.kind === "crawl" && A.paw ? A.paw(f.y, { x: f.x }) : A.step(f.y, { run, x: f.x, shoe: f.heel ? "heel" : f.kind === "white" ? "slip" : SHOE[f.rig] }));
   /* ---------- 달려오는 떼(캐릭터팀 7, 몸짓과 시간표는 js/horde.js) ---------- */
@@ -502,12 +502,12 @@
     if (k === "blink") return person("blink", Object.assign(m, { h: 1.64, x: 0, tx: 0 }));
     if (/^twin-/.test(k)) { const h = k.slice(5), B = EV.back; return person(h, Object.assign(m, { kind: "twin", twin: true, wear: true, face: B.FACE[h], bangAs: EV.bang.LOOK[B.LOOK[h]] })); }          // 똑같은 두 사람 가운데 가짜(js/twin.js)
     if (/^ret-/.test(k)) { const h = k.slice(4), B = EV.back; return person(h, Object.assign(m, { kind: "ret", wear: true, face: B.FACE[h], bangAs: EV.bang.LOOK[B.LOOK[h]] })); }          // 두고 온 사람이 돌아옴(js/back.js)
-    if (k === "dup") return person((g.first && ["jogger", "hood", "park"].find((h) => old.includes(h))) || d, Object.assign(m, { wear: true })); if (k === "back") return person("miss", Object.assign(m, { wear: true, who: "miss-w", h: 1.63, style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
+    if (k === "dup") return person((g.first && ["jogger", "hood", "park"].find((h) => old.includes(h))) || d, Object.assign(m, { wear: true, face: EV.back.FACE[d] })); if (k === "back") return person("miss", Object.assign(m, { wear: true, who: "miss-w", h: 1.63, style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
     return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
   }
   /** 고개가 꺾인 주민(캐릭터팀 3, motion/src/k.js): 4.2m 에서 고개가 툭 → 웃는 얼굴. 멈추지 않고 걸어오면서(콜린스 「엘베 앞에서 제발 멈추지마」) */
   function snap(f, dt) {
-    if (f.nk == null && f.y > Math.min(6, f.speed * EV.vary.gait(f) * (2.4 + (f.vl || 0)))) return; if (f.nk == null) { f.nk = 0; f.tw = 0; f.tilt = 0; A.neck && A.neck(f.y, f.x); } f.nk += dt; const goal = f.y < .9 ? 1.6 : 1.12;
+    const W = EV.turn.walks(f); EV.turn.slower(f, dt); if (f.nk == null && f.y > Math.min(W ? EV.turn.spot(f) : 6, f.speed * EV.vary.gait(f) * (2.4 + (f.vl || 0)))) return; if (f.nk == null) { if (W) { f.vv = f.speed * EV.vary.gait(f); EV.turn.brake(f); } f.nk = 0; f.tw = 0; f.tilt = 0; A.neck && A.neck(f.y, f.x); } f.nk += dt; const goal = f.y < .9 ? 1.6 : 1.12;
     for (let i = 0; i < 6; i++) { f.tw += ((goal - f.tilt) * 420 - f.tw * 17) * dt / 6; f.tilt += f.tw * dt / 6; }
     if (f.nk > .08 && f.who === "grin-calm") { f.who = f.rig = "grin-wide"; f.style = { arms: .35 }; }
   }
@@ -690,7 +690,7 @@
     if (!gone()) await shutIn(rnd(...K.rest)); if (far && !gone()) f.t0 = null;
   }
   const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
-  const make = ([k, a], along) => { const f = k === "H" ? person(a, a === "case" ? { step: null, style: { arms: .3 } } : { step: null, duck: a === "hat" ? "hat-d" : null, ...(a === "hat" ? { x: 0, tx: 0 } : {}) }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (along && f.kind === "ret") { f.wear = false; if (EV.body.has(f.face)) f.who = f.face; } if (f.wear && f.pet !== "hand" && !f.to) { f.wear = EV.turn.ready(f.rig, f.kind === "back", f.face); if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } return EV.vary.dress(f); };          // 자리 · 걸음 · 변하는 때는 만날 때마다 다름(js/vary.js)
+  const make = ([k, a], along) => { const f = k === "H" ? person(a, a === "case" ? { step: null, style: { arms: .3 } } : { step: null, duck: a === "hat" ? "hat-d" : null, ...(a === "hat" ? { x: 0, tx: 0 } : {}) }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (along && f.kind === "ret") { f.wear = false; if (EV.body.has(f.face)) f.who = f.face; } if (f.wear && f.pet !== "hand" && !f.to) { f.wear = EV.turn.ready(f.rig, f.kind === "back", f.face); if (f.wear && f.kind !== "back" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } return EV.vary.dress(f); };          // 자리 · 걸음 · 변하는 때는 만날 때마다 다름(js/vary.js)
   /** 실루엣 층은 승강기가 닿기 전부터 복도에 서 있음(창으로도 보임). go 가 내려가기 전에 부름 */
   const early = (acts) => { if (acts && acts.dark) return null; const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") { g.hair = EV.hair.ok ? hairKind() : null; return g.hair === "far" ? hairNew("far") : null; } if (acts && LURK(acts[0])) return lurker(...d); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
   /** 함께 오는 사람들: H:이름:with 바로 뒤(1초) · H:이름:late 뒤처짐(2.5초 더) · M:이름:tail 마지막 주민 3m 뒤의 괴물. 앞사람을 만들 때 모두 같이 만듦. M:이름:with · late 뒤에 같이 오는 귀신(헬). 변신 그림 자리가 한 층에 하나라 돌아온 사람은 뒤의 것이면 처음부터 변한 얼굴 */
@@ -701,6 +701,7 @@
     for (const j of N) {
       const [k, a, how] = acts[j].split(":"), b = EV.vary.even(make([k, a], how === "with")); b.born = clock; b.on = true;
       if (b.twin === true) { acts.tail = b; EV.twin.pair(f, b, how); }
+      else if (how === "ahead") { acts.tail = b; const P = N.filter((x) => acts.with[x]), k = P.map((x) => /:late$/.test(acts[x])).lastIndexOf(true); EV.twin.among(P.slice(Math.max(0, k)).map((x) => acts.with[x]), b); }          // 무리 가운데의 귀신
       else if (how === "tail") { acts.tail = b; Object.assign(b, { tail: l, x: n ? .1 : .58, tx: .1, y: l.s0 + (b.kind === "echo" ? TAIL.echo : TAIL.gap) }); }
       else { at += PARTY[how]; b.s0 = b.y = EV.EASY.start + at * v; b.x = b.tx = X[++n]; b.speed = f.speed; if (how === "with") b.mate = f; acts.with[j] = b; l = b; }
       st.figs.push(b);
