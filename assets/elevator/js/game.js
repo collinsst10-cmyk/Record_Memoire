@@ -683,7 +683,7 @@
       put({ pinch: true }, m.filter((i) => lastM(i, /^M:(noface|dup)/))); const nb = m.filter((i) => !EV.bang.WATCH.some((k) => lastM(i, new RegExp("^M:" + k))) && !run(i) && i < list.length - 1); put({ pane: "slam" }, nb); put({ pane: "slam" }, nb); put({ pane: "lurk" }, m.filter((i) => !run(i)));          // 치는 층 둘, 보기만 하는 층 하나
     }
     const bare = (f) => /^E:|^M:(hang|bend|lean|peek)$|^X:hair$|:linger$/.test((f || [])[0]), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
-    g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red"), first, soft);
+    g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red"), first, soft, list.flat().includes("M:crawl"));
     const go = async (i, to) => {
       if (i < list.length) A.corridor(halls[i]); else { A.corridor(g.left.length * 2 > cast().length ? 26 : 25); A.bgm(false); } g.hall = st.next = hallOf(halls[i] || 1); if (prev === to) { st.trail = bare(list[i]); await S.fetchHall(g.hall); st.hall = g.hall; S.hang(true); g.ready = full ? early(list[i]) : null; st.figs = g.ready ? [g.ready] : full && crowd(list[i]) || []; g.dim = false; g.gloom = st.gloom = gloomAt(i); st.grey = g.gloom ? 1 : 0; lights(clock); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
       A.deep && A.deep(1 - to / E.from);          // 내려갈수록 배경음이 깊어짐
