@@ -562,7 +562,8 @@ EV.stage = (function () {
     }
     if (wide) {
       pic("wcab", -CX / S, (CY - H) / S, (W - CX) / S, CY / S, 0, 1, c); const [x, y, w, h] = lay.close; const b = st.press || { q: 0, lift: 0 }; at("wbtn" + b.q, x - w / 2, y - h / 2 - b.lift * dot, w, h, c * (st.btn || b.q || st.closing ? 1.02 : .82));
-      const n = lay.num; if (n) { const X = W / cv.width; const x0 = Math.round(lay.sign[0] / X), y0 = Math.round(lay.sign[1] / dot); at("num", (x0 + n.x) * X, (y0 - (n.h >> 1)) * dot, n.w * X, n.h * dot, 1); at("arr" + (st.move ? Math.floor(t * 9) % 7 : 0), (x0 + n.ax) * X, (y0 - (n.ah >> 1)) * dot, n.aw * X, n.ah * dot, 1); }
+      const n = lay.num; if (n) { const X = W / cv.width; const x0 = Math.round(lay.sign[0] / X), y0 = Math.round(lay.sign[1] / dot); at("num", (x0 + n.x) * X, (y0 - (n.h >> 1)) * dot, n.w * X, n.h * dot, 1); const ax = (x0 + n.ax) * X, ay = (y0 - (n.ah >> 1)) * dot; pic("arr" + (st.move ? Math.floor(t * 9) % 7 : 0), (ax - CX) / S, (CY - ay - n.ah * dot) / S, (ax + n.aw * X - CX) / S, (CY - ay) / S, 0, 1, 1, 1, st.up ? 0 : 1, st.up ? 1 : 0); }          // st.up 도로 올라감(js/ride.js)
+      const K = st.key != null && lay.keys && lay.keys.find((k) => k[3] === st.key); if (K) { const id = "key" + K[3] + "_" + K[2]; if (!tex[id]) { up(id, EV.cab.lit(K[3], K[2])); for (const f of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); } const X = W / cv.width, r = K[2] + 16; at(id, Math.round(K[0] - r / 2) * X, Math.round(K[1] - r / 2) * dot, r * X, r * dot, c); }          // 누르지 않은 층 단추가 켜짐
     }
     else { if (W > S * 2.05 || H > S * 2.9) pic("cab", -2.7, -.75, 2.7, 2.85, 0, 1, c); pic("mid", -1.05, -.75, 1.05, 2.85, 0, 1, c); }
     if (wide && H - CY > 8 * dot) {                                         // 승강기 바닥: 열린 문으로 들어온 복도 빛 → 그 빛을 가리는 사람의 그림자
