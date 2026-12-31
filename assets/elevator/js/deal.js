@@ -31,6 +31,10 @@ EV.deal = (function () {
   const L = () => EV.EASY.L, OLD = [.2, .5, .8], any = (a) => a[Math.random() * a.length | 0], mix = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]), coin = (p) => Math.random() < p;
   const many = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++; return i + 1; };          // 1 · 2 · 3 가운데 하나를 무게대로
   const RARE = /^(pry|drag|gasp|crawl|clump|limbs|tentacle|hang|lean|dulla|chang|hat|carry)$/, TAILS = /^(noface|grin|dup)$/;          // RARE 노말에서 드물게 나오는 귀신(어려운 난이도에서 rare 배) · TAILS 주민 바로 뒤에 붙어 올 수 있는 귀신
+  /* 한 판에 두 번 나와도 되는 주민(콜린스 2026-12-31 「사람을 중복해도 되게 하면 되잖아」, 「아니 더 많이 늘려」). 앞에서부터 한 번씩 더, 모자라면 다시 앞에서부터. 회사원 · 배달 기사 · 밤 운동 주민 · 이사 온 청년(js/twin.js 의 WHO)은 넣지 말 것: 귀신이 쓰는 얼굴은 이 넷뿐이라(dup · ret · twin) 이 넷이 또 오면 귀신, 다른 사람이 또 오면 언제나 진짜 */
+  const TWICE = [["doyun", "guard", "tall", "cello", "nurse", "nun", "case", "parcel"], ["granny", "grandpa"]], GAP = 4;
+  /** 같은 얼굴이 n 층 넘게 떨어져 있는지. F 층마다의 이름들 */
+  const spread = (F, n) => { const at = {}; return F.every((f, i) => f.every((h) => { const ok = at[h] == null || i - at[h] >= n; at[h] = i; return ok; })); };
   const live = (T) => Object.keys(T).filter((k) => !T[k].on || T[k].on());
   /** 최근 판에 나온 것일수록 뒤로, 한 번도 못 본 것은 앞으로 오는 줄 세우기 */
   const line = (keys, seen, part) => { const w = (k) => { const i = seen.last.findIndex((r) => (r[part] || []).includes(k)); return (i >= 0 ? OLD[i] : (seen.met[part] || []).includes(k) ? 1 : 3) * (part === "m" && RARE.test(k) ? L().rare : 1); }; return keys.map((k) => [Math.random() ** (1 / w(k)), k]).sort((a, b) => b[0] - a[0]).map((v) => v[1]); };
@@ -39,54 +43,61 @@ EV.deal = (function () {
     const E = EV.EASY, opens = many(first ? [.5, .5] : L().opens), used = new Set(), take = (T, keys, n) => { const out = []; for (const k of keys) { if (out.length >= n) break; const o = [].concat(T[k].one || []); if (o.some((x) => used.has(x))) continue; o.forEach((x) => used.add(x)); out.push(k); } return out; };
     const G = live(GHOST).filter((k) => !first || !GHOST[k].later), pool = Object.keys(E.people).filter((h) => E.memo[h]), as0 = line(G.filter((k) => GHOST[k].kind === "as"), seen, "m"), start = first ? any(["mask", "hand"]) : null;
     const open = take(GHOST, line(G.filter((k) => GHOST[k].kind === "open"), seen, "m"), opens), as = take(GHOST, start ? [start, ...as0.filter((k) => k !== start)] : L().lie ? EV.hell.front(as0) : as0, L().foes - open.length); if (open.length + as.length < L().foes) return null;
-    const no = open.map((k) => GHOST[k].no); let H = line(pool.filter((h) => !no.includes(h)), seen, "h").slice(0, L().people); if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; H = mix(H);
-    if (open.includes("rail")) used.add("rail"); const gone = take(GONE, line(live(GONE), seen, "v"), many([.3, .45, .25])), none = line(Object.keys(NONE).filter((k) => !(k === "hair" && (gone.includes("hair") || open.includes("rail")))), seen, "v").slice(0, L().lie ? 1 : many([.35, .45, .2]));
+    const no = open.map((k) => GHOST[k].no); let H = line(pool.filter((h) => !no.includes(h)), seen, "h"); { const one = H.filter((h) => /^(walker|hat|carry)$/.test(h)).slice(2); /* 다른 사람과 나란히 걷지 않는 셋은 한 판에 둘까지 */ H = H.filter((h) => !one.includes(h)).slice(0, L().people); } if (as.includes("nunas") && pool.includes("nun") && !H.includes("nun") && coin(.5)) H[H.length - 1] = "nun"; if (as.includes("hand") && first && !H.includes("walker")) H[H.length - 1] = "walker"; for (const T = TWICE.map((t) => t.filter((h) => H.includes(h))); H.length < L().people;) H = H.concat(T.flatMap(mix).slice(0, L().people - H.length)); H = mix(H);
+    if (open.includes("rail")) used.add("rail"); const gone = take(GONE, line(live(GONE), seen, "v"), L().gone || many([.3, .45, .25])), none = line(Object.keys(NONE).filter((k) => !(k === "hair" && (gone.includes("hair") || open.includes("rail")))), seen, "v").slice(0, L().none ?? many([.35, .45, .2]));
     return { H, as, open, gone, none, start };
   }
   /** 뽑은 사람과 귀신을 서는 층 수(L().stops)로 묶음. u = { a [[글자, 이름, 방식]...], t 층의 종류 } */
   function units(P) {
-    const H = P.H.slice(), U = [], act = (k) => { const G = GHOST[k]; return G.act ? G.act.split(":") : ["M", k, G.how ? any(G.how) : ""]; }, grab = (ok) => { const i = H.findIndex(ok || (() => true)); return i < 0 ? null : H.splice(i, 1)[0]; };
+    const H = P.H.slice(), U = [], act = (k) => { const G = GHOST[k]; return G.act ? G.act.split(":") : ["M", k, G.how ? any(G.how) : ""]; }, grab = (ok, ...not) => { const i = H.findIndex((h) => !not.includes(h) && (!ok || ok(h))); return i < 0 ? null : H.splice(i, 1)[0]; };
     let left = P.H.length + L().foes + P.none.length - L().stops; const behind = (k) => (TAILS.test(k) && L().tail && coin(L().tail) ? "tail" : ""); const M = mix(P.as.concat(P.open)), plain = (h) => h !== "walker" && h !== "hat" && h !== "carry", put = (t, a, g, r) => U.push({ t, a, g, r });
     /* 헬: 불 꺼진 층 · 거짓 단서 · 등 뒤의 일이 겹치는 층에 쓸 한 사람짜리 층을 먼저 떼어 둠(js/hell.js) */
     if (L().lie) { for (const [r, k] of EV.hell.roles(L())) { if (k === "M") { const m = M.findIndex((x) => EV.hell.may(k, r, x)); if (m < 0) return null; const x = M.splice(m, 1)[0]; put("as", [["M", x, ""]], x, r); } else { const h = Array.from({ length: k === "P" ? 2 : 1 }, () => grab((x) => EV.hell.may(k, r, x))); if (h.includes(null)) return null; put(h[1] ? "pair" : "one", h.map((x) => ["H", x, ""]), undefined, r); if (h[1]) left--; } } }
     /* 좀비 몰래 구하기(기획팀 7): 그 판의 밤 운동 주민이 이 장면으로 나옴 */
     if (EV.EASY.sneak && EV.EASY.sneakHalls && coin(.4)) { const h = grab((h) => h === "jogger"); if (h) put("sneak", [["N", h, ""]]); }
     for (const k of ["echo", "drop"]) if (M.includes(k)) { const h = grab((h) => plain(h) && !/mover|doyun/.test(h)); if (!h) return null; M.splice(M.indexOf(k), 1); put(k === "drop" ? "open" : "duo", [["H", h, ""], act(k)], k); left--; }
+    /* 주민 셋 · 넷이 함께 */
+    const party = (n) => { const h = []; for (let i = 0; i < n; i++) { const x = grab(plain, ...h); if (!x) { H.push(...h); return false; } h.push(x); } if (h.includes("grandpa")) h.push(...h.splice(h.indexOf("grandpa"), 1)); put("trio", h.map((x, i) => ["H", x, ["", "with", "late", "with"][i]])); return true; };
     /* 귀신 둘이 겹쳐 오는 층(헬): 나란히 오는 둘, 또는 주민 바로 뒤의 둘. 뒤의 것은 변신 그림을 쓰지 않는 noface · grin 만(js/turn.js 의 자리가 한 층에 하나) */
     if (L().gang) (coin(.5) ? [0, 1] : [1, 0]).slice(0, L().gang).forEach((k) => { if (left > k) { const b = M.findIndex((x) => /^(noface|grin)$/.test(x) && x !== P.start), a = M.findIndex((x, i) => i !== b && /^(noface|grin|dup|mask|nunas)$/.test(x)); if (a < 0 || b < 0) return; const A = M[a], B = M[b], h = k ? grab((h) => plain(h) && h !== GHOST[A].real && h !== GHOST[B].real) : null; if (k && !h) return; M.splice(Math.max(a, b), 1); M.splice(Math.min(a, b), 1); put("gang", k ? [["H", h, ""], ["M", A, "late"], ["M", B, "with"]] : [["M", A, ""], ["M", B, "with"]], A); left -= 1 + k; } });
-    for (let n = 0; n < L().trio && left > 1 + (L().lie ? 1 : 0); n++) if (coin(.8)) { const h = [grab(plain), grab(plain), grab((h) => h === "grandpa") || grab(plain)]; if (h.includes(null)) return null; put("trio", [["H", h[0], ""], ["H", h[1], "with"], ["H", h[2], "late"]]); left -= 2; }
     /* 주민 둘과 귀신이 섞여 셋(나이트메어): 둘을 태우자마자 닫아야 함. 귀신은 늘 맨 뒤(가운데면 뒤의 주민을 살릴 길이 없음) */
-    for (let n = 0; n < L().mix && left > 1; n++) { const m = M.findIndex((k) => GHOST[k].duo && GHOST[k].one !== "backed" && k !== P.start); if (m < 0) break; const k = M.splice(m, 1)[0], h = [0, 1].map(() => grab((h) => plain(h) && h !== GHOST[k].real)); if (h.includes(null)) return null; put("mix", [["H", h[0], ""], ["H", h[1], "with"], ["M", k, behind(k)]], k); left -= 2; }
-    let hm = 0; while (left > 0) { const m = hm < L().duo[0] && coin(L().duo[1]) ? M.findIndex((k) => GHOST[k].duo && k !== P.start) : -1; const h = grab(m < 0 ? null : plain); if (!h) return null; if (m >= 0) { const k = M.splice(m, 1)[0], x = act(k); if (x[2] !== "turn") x[2] = behind(k); if (GHOST[k].real === h) return null; put("duo", [["H", h, ""], x], k); hm++; } else { const b = grab(); if (!b) return null; put("pair", [["H", h, ""], ["H", b, plain(h) && plain(b) && coin(.35) ? "with" : ""]]);          // 나란히 또는 차례로
-      } left--; }
+    for (let n = 0; n < L().mix && left > 1; n++) { const m = M.findIndex((k) => GHOST[k].duo && GHOST[k].one !== "backed" && k !== P.start); if (m < 0) break; const k = M.splice(m, 1)[0], h = [0, 1].reduce((a) => a.concat(grab((h) => plain(h) && h !== GHOST[k].real, ...a)), []); if (h.includes(null)) return null; put("mix", [["H", h[0], ""], ["H", h[1], "with"], ["M", k, behind(k)]], k); left -= 2; }
+    for (let n = 0; n < L().duo[0] && left > 0; n++) { const m = coin(L().duo[1]) ? M.findIndex((k) => GHOST[k].duo && k !== P.start) : -1; if (m < 0) continue; const k = M.splice(m, 1)[0], x = act(k), h = grab((h) => plain(h) && h !== GHOST[k].real); if (!h) return null; if (x[2] !== "turn") x[2] = behind(k); put("duo", [["H", h, ""], x], k); left--; }
+    /* 남은 주민을 남은 층 수에 맞게 나눔: 한 층에 셋까지, quad 층만 넷. 한 층은 꼭 혼자(첫 층) */
+    const S = Array(Math.max(0, H.length - P.gone.length - left)).fill(1), odd = H.filter((h) => !plain(h)).length, top = (i) => (i ? i < odd ? 2 : 3 : 1); if (left > S.reduce((n, _, i) => n + top(i) - 1, 0) + Math.min(L().quad, Math.max(0, S.length - Math.max(1, odd)))) return null;
+    for (let four = 0; left > 0; left--) { const c = S.map((n, i) => i).filter((i) => S[i] < top(i)), i = c.length ? any(c) : S.findIndex((n, i) => i && n === 3 && four++ < L().quad); S[i]++; }
+    for (const n of S.sort((x, y) => y - x)) { if (n > 2 && !party(n)) return null; if (n !== 2) continue; const h = grab(plain) || grab(), b = H.filter((x) => !plain(x)).length > S.filter((n) => n < 2).length - 1 && grab((x) => !plain(x), h) || grab(null, h); if (!b) return null; put("pair", [["H", h, ""], ["H", b, plain(h) && plain(b) && coin(.35) ? "with" : ""]]); }          // 나란히 또는 차례로
     for (const k of P.gone) { const h = grab((h) => plain(h)); if (!h) return null; put("gone", [any(GONE[k].act).split(":"), ["H", h, ""]], k); }
     M.forEach((k) => { const x = act(k); put(GHOST[k].kind, x[0] === "X" ? [x, ["E", "", ""]] : [x], k); }); H.forEach((h) => put("one", [["H", h, ""]])); P.none.forEach((k) => put("none", NONE[k].map((x) => x.split(":")), k));
-    return U.length === L().stops ? U : null;
+    return U.length === L().stops && U.every((u) => new Set(who(u)).size === who(u).length) ? U : null;
   }
   const who = (u) => u.a.filter((x) => /[HN]/.test(x[0])).map((x) => x[1]), foe = (u) => u.t === "open" || u.t === "as" || u.t === "duo" || u.t === "mix" || u.t === "gang";
   /** 이 순서로 두어도 되는지. bad 처음 걸린 층(-1 양 끝, 층 수면 사이의 거리) */
-  let bad = 0;
+  let bad = 0, spot = -1;          // spot 층마다의 규칙은 다 맞고 같은 얼굴의 거리만 걸린 층
   function fits(U, P, first, ends, was) {
-    bad = -1;
-    const N = L().stops, hi = (v) => v + N - 16, at = {}, hat = {}, map = () => U.forEach((u, i) => { if (u.g && u.t !== "gone" && u.t !== "none") at[u.g] = i; who(u).forEach((h) => { hat[h] = i; }); }); if (first) map();
+    bad = spot = -1;
+    const N = L().stops, hi = (v) => v + N - 16, at = {}, hat = {}, map = () => U.forEach((u, i) => { if (u.g && u.t !== "gone" && u.t !== "none") at[u.g] = i; who(u).forEach((h) => { (hat[h] = hat[h] || []).push(i); }); }); if (first) map();
     if (first ? U[0].t !== "one" || at[P.start] !== 1 : foe(U[0]) !== ends[0] || !/^(one|as)$/.test(U[0].t) || was.includes(U[0].a[0][1])) return false; if (foe(U[N - 1]) !== ends[1] || /none|gone/.test(U[N - 1].t)) return false;
     for (let i = 0; i < N; i++) {
       bad = i; if (U[i].r && (i < (U[i].r === "both" ? 4 : 2) || i > N - 2 || (U[i].r === "both" && [U[i - 1], U[i + 1]].some((q) => q.t === "sneak" || (GHOST[q.g] || {}).busy || /hair|horde|bite|clump/.test(q.g))) || [1, 2, 3].some((d) => U[i + d] && U[i + d].r === U[i].r))) return false;          // 같은 일은 네 층 넘게 떨어뜨림
       const u = U[i], v = U[i + 1] || { t: "" }, w = U[i + 2] || { t: "" }, G = u.t === "open" && GHOST[u.g];
       if (u.t === "open" && (i < 3 || v.t === "open" || v.t === "none" || (G.at && (i < G.at[0] || i > hi(G.at[1]))) || (G.late && i < 5))) return false;
-      if (u.t === "none" && (i < 3 || i > N - 3 || /none|open/.test(v.t) || w.t === "none")) return false; if (u.t === "gone" && (i < (first ? 1 : 3) || v.t === "gone")) return false; if (/pair|duo/.test(u.t) && i < 3) return false; if ((u.t === "trio" && i < 6) || (/mix|gang/.test(u.t) && i < 5) || (/mix|trio|gang/.test(u.t) && /mix|trio|gang/.test(v.t))) return false;
+      if (u.t === "none" && (i < 3 || i > N - 3 || /none|open/.test(v.t) || w.t === "none")) return false; if (u.t === "gone" && (i < (first ? 1 : 3) || v.t === "gone")) return false; const big = /mix|trio|gang/, full = !first; if (/pair|duo/.test(u.t) && i < (full ? (u.t === "pair" ? 1 : 2) : 3)) return false; if ((u.t === "trio" && i < (full ? 2 : 4)) || (/mix|gang/.test(u.t) && i < (full ? 3 : 5)) || (big.test(u.t) && big.test(v.t) && big.test(w.t))) return false;          // full 첫 판이 아님. 여럿이 타는 층은 둘까지만 이어짐
       if (u.t === "sneak" && (i < 4 || i > N - 2 || /none|open|trio|mix|sneak/.test(v.t) || (GHOST[(U[i - 1] || {}).g] || {}).busy)) return false;
       const b = GHOST[u.g] || {}, c = GHOST[v.g] || {}; if ((b.busy && (c.busy || v.g === "hair")) || (c.busy && u.g === "hair")) return false; if ((b.dark || /^(red|sheet)$/.test(u.g)) && (c.dark || /^(red|sheet)$/.test(v.g))) return false;
       if ((u.g === "red" && v.g === "white") || (u.g === "white" && v.g === "red")) return false;
     }
-    bad = N; if (!first) map(); if (at.dup != null && !U.slice(0, at.dup).some((u) => who(u).some((h) => /park|jogger|hood|cello|nurse|mover/.test(h)))) return false;
-    for (const k in at) { const G = GHOST[k], j = G && hat[G.real]; if (j == null) continue; if (Math.abs(j - at[k]) < (G.apart || 2) || (first && at[k] > j)) return false; }
-    let n = 0, l = ""; for (const x of U.flatMap((u) => u.a)) { if (!/[HM]/.test(x[0])) continue; n = x[0] === l ? n + 1 : 1; l = x[0]; if (n > (l === "M" ? 2 : 6)) return false; } return !U.some((u, i) => i > 1 && [u, U[i - 1], U[i - 2]].every((v) => /^(open|as)$/.test(v.t)));          // 귀신만 오는 층은 두 번까지만 이어짐
+    bad = N; if (!first) map(); for (const h in hat) for (let k = 1; k < hat[h].length; k++) if (hat[h][k] - hat[h][k - 1] < GAP) { spot = hat[h][k]; return false; } if (at.dup != null && !U.slice(0, at.dup).some((u) => who(u).some((h) => /park|jogger|hood|mover/.test(h)))) return false;
+    for (const k in at) { const G = GHOST[k], j = G && hat[G.real]; if (!j) continue; if (j.some((v) => Math.abs(v - at[k]) < (G.apart || 2) || (first && at[k] > v))) return false; }
+    let n = 0, l = ""; for (const x of U.flatMap((u) => u.a)) { if (!/[HM]/.test(x[0])) continue; n = x[0] === l ? n + 1 : 1; l = x[0]; if (n > (l === "M" ? 2 : L().people > 20 ? 9 : 7)) return false; } return !U.some((u, i) => i > 1 && [u, U[i - 1], U[i - 2]].every((v) => /^(open|as)$/.test(v.t)));          // 귀신만 오는 층은 두 번까지만 이어짐
   }
-  /** 규칙이 많은 난이도(헬): 처음부터 다시 섞지 않고 걸린 층만 다른 층과 바꿔 가며 맞춤 */
+  /** 처음부터 다시 섞지 않고 걸린 층만 다른 층과 바꿔 가며 맞춤 */
   function climb(U, P, first, ends, was) {
-    if (fits(U, P, first, ends, was)) return true; let top = bad; const N = U.length, rand = () => Math.random() * N | 0;
-    for (let n = 0; n < 250; n++) { const i = top >= 0 && top < N && coin(.7) ? Math.min(N - 1, top + (coin(.5) ? 1 : 0)) : rand(), j = rand(); if (i === j) continue; [U[i], U[j]] = [U[j], U[i]]; if (fits(U, P, first, ends, was)) return true; if (bad < top) [U[i], U[j]] = [U[j], U[i]]; else top = bad; }
+    if (fits(U, P, first, ends, was)) return true; let top = bad, at = spot; const N = U.length, rand = () => Math.random() * N | 0;
+    for (let n = 0; n < 500; n++) {
+      const i = top < 0 ? (coin(.5) ? 0 : N - 1) : at >= 0 && coin(.7) ? at : top < N && coin(.8) ? Math.max(0, Math.min(N - 1, top + any([-1, 0, 0, 1, 1, 2]))) : rand(), j = rand(); if (i === j) continue;
+      [U[i], U[j]] = [U[j], U[i]]; if (fits(U, P, first, ends, was)) return true; if (bad < top) [U[i], U[j]] = [U[j], U[i]]; else { top = bad; at = spot; }
+    }
     return false;
   }
   /** 혼자 오는 주민에게 등장 방식을 나눠 줌. 같은 방식은 이웃하지 않게 */
@@ -123,8 +134,8 @@ EV.deal = (function () {
     for (let t = 0; t < 60; t++) {
       const P = people(seen, first), ends = [coin(.6), coin(.6)]; if (!P) continue;
       for (let j = 0; j < 12; j++) {
-        const U0 = units(P); if (!U0) continue; if (L().lie) { const top = U0.filter((u) => !u.r && /^(one|as)$/.test(u.t) && !was.includes(u.a[0][1])); if (!top.length) continue; if (!top.some((u) => foe(u) === ends[0])) ends[0] = !ends[0]; } let U = null; for (let n = 0; n < (L().lie ? 12 : 700) && !U; n++) { const c = sort(U0, P, first, ends); if (L().lie ? climb(c, P, first, ends, was) : fits(c, P, first, ends, was)) U = c; } if (!U) continue; walks(U);
-        const list = U.map((u) => u.a.map((x) => x.join(":").replace(/^([A-Z]:\w+):$/, "$1").replace(/^([A-Z]:):$/, "$1").replace(/^E:?$/, "E:"))); list.forEach((f, i) => { if (U[i].r) f.hell = true; }); if (dress) dress(list); const halls = rooms(list, seen, doors, first); if (!halls) continue;
+        const U0 = units(P); if (!U0) continue; if (!first) { const top = U0.filter((u) => !u.r && /^(one|as)$/.test(u.t) && !was.includes(u.a[0][1])); if (!top.length) continue; if (!top.some((u) => foe(u) === ends[0])) ends[0] = !ends[0]; } let U = null; for (let n = 0; n < 8 && !U; n++) { const c = sort(U0, P, first, ends); if (climb(c, P, first, ends, was)) U = c; } if (!U) continue; walks(U);
+        const list = U.map((u) => u.a.map((x) => x.join(":").replace(/^([A-Z]:\w+):$/, "$1").replace(/^([A-Z]:):$/, "$1").replace(/^E:?$/, "E:"))); list.forEach((f, i) => { if (U[i].r) f.hell = true; }); if (dress) dress(list); if (!spread(list.map((f) => f.filter((x) => /^[HNB]:/.test(x)).map((x) => x.split(":")[1])), GAP - 1)) continue; const halls = rooms(list, seen, doors, first); if (!halls) continue;
         return { list, halls, roles: U.map((u) => u.r || 0), mark: { f: U[0].a[0][1], m: P.as.concat(P.open), v: P.gone.concat(P.none), h: P.H, r: halls } };
       }
     }
