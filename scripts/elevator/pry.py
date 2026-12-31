@@ -27,6 +27,19 @@ o, g1 = key(a, 'green'); o, b1 = key(o, 'blue'); p = small(o, g1 * b1, IN, hh); 
 body = p.copy(); body[:, :el] = 0; body[:, er:] = 0; n = 46                                                                       # 아래는 어둠에 묻음
 for i in range(n): body[hh - n + i, :, :3] = body[hh - n + i, :, :3] * (1 - (i + 1) / n)
 IN_ = 3; L = p.copy(); L[:, el + IN_:] = 0; Rr = p.copy(); Rr[:, :er - IN_] = 0
+def only(q, side):                                                                        # 손이 초록 위에 걸친 높이만 남김(옷자락의 검은 줄은 뺌)
+    y = np.where((side[..., 3] > 0).sum(1) > 1)[0]; q[:y.min()] = 0; q[y.max() + 1:] = 0
+only(L, L[:, :el - 2]); only(Rr, Rr[:, er + 2:])
+# 문틈 안쪽에 보이는 손바닥도 손 조각으로 옮김: 몸에 남기면 문이 좁아질 때 창 너머로 손이 하나 더 보임
+lum = p[..., :3].max(-1).astype(int)
+for q, xs in ((L, range(el, el + 14)), (Rr, range(er - 14, er))):
+    y = np.where(q[..., 3].any(1))[0]; y0, y1 = max(0, y.min() - 4), y.max() + 4
+    for x in xs:
+        for j in range(y0, y1):
+            if p[j, x, 3] and lum[j, x] > 50: q[j, x] = p[j, x]
+    for x in xs:
+        for j in range(y0, y1 + 8):
+            if body[j, x, 3] and lum[j, x] > 24: body[j, x, :3] = (14, 14, 13)
 parts = [('body', body), ('l', L), ('r', Rr)]
 q, al = key(load(sys.argv[3]), 'mag'); q = small(q, al, SIDE, round(SIDE * q.shape[0] / q.shape[1])); c = SIDE // 2; wl, wr = q.copy(), q.copy(); wl[:, c:] = 0; wr[:, :c] = 0; parts += [('wl', wl), ('wr', wr)]
 def pack(ps, name):
