@@ -47,6 +47,8 @@ EV.breach = (function () {
     s.c[2] = base; if (s.v[2] < -.9) { if (s.th && !s.hit) { s.hit = 1; B.puffs.push({ t: B.t, c: [s.c[0], s.c[1], FLOOR + .03], v: [(B.R() - .5) * .5, (B.R() - .5) * .3, .12], s: .08, g: .25, l: .8, a: .2 }); } s.v[2] *= -.24; s.v[0] *= .5; s.v[1] *= .5; s.w *= .5; } else { s.rest = true; s.v = [0, 0, 0]; }
   }
   const rot = (p, k, a) => { const c = Math.cos(a), n = Math.sin(a), d = (p[0] * k[0] + p[1] * k[1] + p[2] * k[2]) * (1 - c); return [p[0] * c + (k[1] * p[2] - k[2] * p[1]) * n + k[0] * d, p[1] * c + (k[2] * p[0] - k[0] * p[2]) * n + k[1] * d, p[2] * c + (k[0] * p[1] - k[1] * p[0]) * n + k[2] * d]; };
+  /** 소리(음향팀 A.breach): 예고 시작 · 뚝 그침 · 터짐에 한 번씩. 늦게 불려도 지난 것은 건너뛰고 지금 것만 */
+  function cue(b, u) { const Q = T[b.kind], A = EV.sound, n = u < 0 ? 0 : u < Q.tell ? 1 : u < Q.tell + Q.hush ? 2 : 3; if (n <= (b.said || 0)) return; b.said = n; if (A && A.breach) A.breach(b.kind, ["", "tell", "hush", "burst"][n], b.soft); }
   /** u 초까지 움직임. 돌려주는 것 { heave 들썩인 정도, lamp 등이 흔들리는 각, light 등 다섯의 밝기, open } */
   function run(B, u, wall, o = {}) {
     B.wall = wall; const Q = T[B.kind], at = Q.tell + Q.hush, ceil = B.kind === "ceil", soft = o.soft; let left = Math.min(.5, u - B.t); if (left < 0) return B.last;
@@ -92,5 +94,5 @@ EV.breach = (function () {
     }
     const Y = B.H.y; for (const [y, O] of many) { const D = y >= Y - (ceil ? 0 : .05) ? V.back : V.front; for (const v of O) D.push(v); } return V;
   }
-  return { T, HOLE, make, run, mesh, len };
+  return { cue, T, HOLE, make, run, mesh, len };
 })();
