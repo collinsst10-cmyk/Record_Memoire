@@ -92,7 +92,7 @@
   }
   /* ---------- 주민을 덮쳐 무는 것(캐릭터팀 7, 때와 몸짓은 js/bite.js). 층 줄: "B:mover" ---------- */
   async function bite(who) {
-    const me = g, B = EV.bite, T = B.T, Y = B.Y, gone = () => g !== me || g.over, F = (w, o) => { const f = Object.assign({ who: w, rig: w, kind: "horde", biter: true, human: false, x: 0, x0: 0, y: Y.fall, h: 2, ph: 0, step: 0, hold: true, on: false, rv: .6, glow: 1 }, o); st.figs.push(f); return f; };
+    const me = g, B = EV.bite, T = B.T, Y = B.Y, gone = () => g !== me || g.over, F = (w, o) => { const f = Object.assign({ who: w, rig: w, kind: "horde", biter: true, human: false, x: 0, x0: 0, y: Y.fall, h: 2, ph: 0, step: 0, hold: true, on: false, rv: .6, glow: 1, noSmear: true }, o); st.figs.push(f); return f; };
     const act = (f, sec, fn) => { const t0 = clock; return until(() => { const t = clock - t0; fn(t); return t >= sec || g.shut || gone(); }); }, black = async (s) => { dim(true); A.cut && A.cut(s); await wait(s); if (g === me) dim(false); };
     const v = person(who, { x: -.3, tx: -.3, y: Y.from, kind: null, rv: .4, prey: true }); v.hold = true; v.on = false; v.speed = 1.55; st.figs.push(v); g.haze = true; let n = 0, b = null; const walk = (Y.from - Y.stop) / v.speed, chase = (t) => { const at = walk + T.freeze - B.CHASE; if (t < at) return; if (!b) b = F("bite-4", { y: Y.far, rv: .5 }); if (B.run(b, t - at, Y.far, Y.stop + .15, B.CHASE, .62, .3)) A.step(b.y, { run: true, x: b.x, vol: 1 }); };          // 주민의 옆 빈 쪽으로 온몸이 보이게 달려와 마지막에 안쪽으로 꺾음
     const away = (d, k, late) => wait(late).then(() => { if (!gone() && !g.shut) A.step(d, { run: true, x: k * .2, vol: .9 }); });
@@ -103,7 +103,7 @@
       if (!g.shut) { A.play("body2", { vol: soft ? .4 : 1, rate: .8 }); await black(T.d2); if (gone()) return; drop(f); f = F("bite-2"); jolt(.5); await act(f, T.eat, (t) => B.gnaw(f, t)); if (gone()) return; }
       if (!g.shut) { drop(f); f = F("bite-3"); if (A.hush) A.hush(T.look * .8); await act(f, T.look, () => {}); if (gone()) return; }
       if (!g.shut) {
-        A.horde && A.horde("run", T.run, soft); drop(f); const left = F("bite-0", { y: Y.fall + .1 }); f = F("bite-4", { y: Y.fall - .2, rv: .7 }); const y0 = f.y, t1 = clock; await until(() => { if (gone() || (g.shut && st.door <= .02)) return true; const s = B.run(f, clock - t1, y0, -.05, T.run); if (s) { jolt(.12); if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); } if (g.shut && f.y < .55) f.y = .55; return f.y <= SILL; }); if (gone()) return; if (f.y <= SILL && !g.shut) { caught("bite"); return; }
+        A.horde && A.horde("run", T.run, soft); drop(f); const left = F("bite-0", { y: Y.fall + .1 }); f = F("bite-4", { y: Y.fall - .2, rv: .92 }); const y0 = f.y, t1 = clock; await until(() => { if (gone() || (g.shut && st.door <= .02)) return true; const s = B.run(f, clock - t1, y0, -.05, T.run); if (s) { jolt(.12); if (!A.horde) A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); } if (g.shut && f.y < .55) f.y = .55; return f.y <= SILL; }); if (gone()) return; if (f.y <= SILL && !g.shut) { caught("bite"); return; }
         if (f.y < 3.2) f.hitting = true;
       }
     }

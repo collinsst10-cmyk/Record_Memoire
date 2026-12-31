@@ -6,7 +6,7 @@
 window.EV = window.EV || {};
 EV.bite = (function () {
   /* 그림 이름 → [너비/높이, 키(m)]. 0 쓰러진 주민 · 1 매달려 묾 · 2 바닥에서 묾 · 3 고개를 듦 · 4 · 5 달려오는 두 장(좌우로 번갈아) */
-  const ART = { "bite-0": [.9, 2], "bite-1": [.9, 2], "bite-2": [.9, 2], "bite-3": [.9, 2], "bite-4": [.9, 2], "bite-5": [.9, 2] }, WHO = Object.keys(ART); for (const k of WHO) EV.RIG[k] = { w: ART[k][0], c: .5, neck: 1.2 };
+  const ART = { "bite-0": [.9, 2], "bite-1": [.9, 2], "bite-2": [.9, 2], "bite-3": [.9, 2], "bite-4": [.673, 2], "bite-5": [.673, 2] }, WHO = Object.keys(ART); for (const k of WHO) EV.RIG[k] = { w: ART[k][0], c: .5, neck: 1.2 };
   /* 때(초): walk 걸어옴 · lamps 등이 꺼지는 간격 · freeze 주민이 멈춰 선 시간 · d1 어둠 · hang 매달려 있음 · d2 어둠 · eat 바닥 · look 이쪽을 봄 · run 문턱까지. 매달린 것이 보인 때부터 문턱까지 3.4초쯤 */
   const T = { lamps: .32, freeze: .34, d1: .15, hang: .62, d2: .2, eat: .75, look: .55, run: 1.25 }, Y = { from: 7.2, stop: 4.7, fall: 4.1, far: 13 }, CHASE = 1.35;
   /** 무는 몸의 떨림: 물고 고개를 흔드는 짧은 경련 */
