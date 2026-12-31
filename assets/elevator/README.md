@@ -208,3 +208,10 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - 첫 번째 누름에 반쯤 닫히다 덜컥 걸리고 두 번째에 닫힘. 안 누르면 도로 열리고 그 뒤로는 한 번에 닫힘
 - 걸린 뒤 1초(함께 하기 1.7초) 동안 괴물은 문턱을 못 넘음. **늦게 닫았는지 따질 때는 `clock` 대신 `EV.stiff.when(g, clock)`**(첫 번째 누른 때)
 - 로컬 확인: `EV.debug.stiff(층 순서)` 뒤 그 층에서
+
+## 여러 층을 내려가는 동안 생기는 일 (js/ride.js)
+- `EV.EASY.ride.on` 이 true 인 난이도에서만. 세 층 이상(call 은 두 층 이상) 내려가는 길에 한 판 많아야 4번, 같은 것은 한 번씩. 값은 `EV.ride.T`.
+- `chase` 가까워지는 사람 · `back` 도로 올라감 · `roof` 지붕의 발소리 · `call` 부르지 않은 층(두 손이 문을 벌림, 두드려 닫음. 못 닫으면 생명력 한 칸).
+- 새 이벤트는 `make` 에 하나 더: `d`(초) · `path(u)`(내려온 층 수, 거꾸로 가도 됨) · `scene(P, u, q)`(매 장면) · `run`(소리 · 누르기). `plan` 의 kinds 에 이름.
+- 확인: localhost 에서 `EV.ride.force = "call"; EV.ride.opt = { none: false }; EV.debug.easy(1)`.
+- 아무 일 없는 길은 3초를 넘지 않음(노말도).
