@@ -12,7 +12,7 @@ EV.finger = (function () {
   let grab = null, now = 0, on = null, down = [], cb = {}, cache = {};
   const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const make = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); f((x, y, q) => { g.fillStyle = q; g.fillRect(Math.round(x), Math.round(y), 1, 1); }, g); return c; };
-  const SKIN = { h: "#a3a68f", m: "#7e8370", d: "#565c4f", e: "#1c211d" };          // 문틀을 짚은 손가락(튀어나오기 전 신호 peep)에만 씀
+  const SKIN = { h: "#c2b9ae", m: "#968e85", d: "#635c56", e: "#1f1c1a" };          // 문틀을 짚은 손가락(튀어나오기 전 신호 peep)에만 씀
   /** 손가락 하나를 점으로. rot 전체 방향 · a b 마디가 굽은 각 · cut 잘린 끝. 밑동이 (cx, cy) */
   function bone(p, cx, cy, rot, a, b, L, cut, k = 1) {
     /* 마디가 하나 더 많음: 사람 손이 아님 */ const seg = [[L * .3, rot, 3.3], [L * .27, rot + a, 3], [L * .23, rot + a + b * .6, 2.8], [L * .2, rot + a + b * 1.3, 2.5]], pt = [[cx, cy]]; for (const [l, r] of seg) { const [x, y] = pt[pt.length - 1]; pt.push([x + Math.cos(r) * l, y + Math.sin(r) * l]); }

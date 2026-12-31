@@ -7,13 +7,15 @@
 window.EV = window.EV || {};
 EV.stage = (function () {
   const E = 1.9, EH = 1.5, DW = 1.3, DH = 2.15, M = .07;
-  /* 보기 화면(주소 뒤에 ?ref): 그림은 그대로 두고 색만 고침 · 살색을 잿빛으로 빼고 낮춤, 옷은 색을 조금 빼고 가장 밝은 주름만 누름 · 문 앞에서만 점이 조금 굵어짐(온몸 DOTS 점) · 윤곽은 가장자리와 발만 안개에 섞음. 콜린스가 보기 전이라 기본은 꺼 둠 */
-  const REF = /[?&]ref\b/.test(location.search), DOTS = 290; if (REF) document.documentElement.classList.add("ref");
-  const GRADE = `vec3 grade(vec3 c){float l=dot(c,vec3(.3,.59,.11)),s=(c.r-c.b)/max(c.r,.02),w=smoothstep(.16,.3,s)*smoothstep(.26,.42,c.r)*smoothstep(.5,.62,c.g/max(c.r,.02));
-    vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03/max(l,.02);return mix(k,f,w);}`;
+  /* 사람 색(2026-12-31, 연구팀 17 분석과 콜린스 참고 화면): 그림은 그대로 두고 살색을 잿빛으로 빼고 낮춤 · 옷은 색을 조금 빼고 가장 밝은 주름만 누름 · 문 앞에서만 점이 조금 굵어짐(온몸 DOTS 점) · 윤곽은 가장자리와 발만 안개에 섞음. 예전 색은 주소 뒤에 ?old */
+  const REF = !/[?&]old\b/.test(location.search), DOTS = 290; if (REF) document.documentElement.classList.add("ref");
+  /** 사람마다: 살색을 더 낮추는 값(얼굴 그림이 유난히 밝은 사람). 3 은 이를 누렇게 누름 */
+  const TONE = { cello: .7, "cello-x": .7, "guard-x": 3, "guard-z": 3 }, tone = (f) => REF ? TONE[f.who] || 1 : 0;
+  const GRADE = `vec3 grade(vec3 c,float h,float t){float k_=0.,l=dot(c,vec3(.3,.59,.11)),s=(c.r-c.b)/max(c.r,.02),w=smoothstep(.16,.3,s)*smoothstep(mix(.26,.12,h),mix(.42,.24,h),c.r)*smoothstep(mix(.5,.2,h),mix(.62,.32,h),c.g/max(c.r,.02));if(t>2.){k_=smoothstep(.5,.68,l)*(1.-smoothstep(.16,.3,s))*h;t=1.;}
+    vec3 k=mix(vec3(l),c,.76),f=mix(vec3(l),c,.38)*vec3(1.01,1.,.975);k*=(l>.40?.40+(l-.40)*.5:l)/max(l,.02);f*=(l>.34?.34+min(l-.34,.18)*.72+max(l-.52,0.)*.3:l)*1.03*t/max(l,.02);return mix(mix(k,f,w),vec3(.40,.35,.23),k_);}`;
   const ROWS = 270, SS = 3;                                              // 도트 화면의 세로 점 수 · 점 하나를 몇 번 재서 평균 낼지
   const LY = [1.9, 5.1, 8.3, 11.5, 14.7];
-  const V = "?v=75";
+  const V = "?v=76";
   /* 복도 그림: 이름 → t 세로 · w 가로 화면의 [그림 이름, 가로/세로 비율, 벽과 바닥이 만나는 선(그림 반 너비의 비율), 열리는 옆문의 가운데 깊이 m, 문 반 너비 m, 문 위 끝(없으면 2.07, 세로 화면 기준)], wet 바닥에 등을 얼마나 비출지. 소실점은 늘 위에서 42% */
   const HALLS = {
     h01: { t: ["h01t-", .64, 1.45, 4.85, .68], w: ["h01w-", 1.37, .79, 4.33, .39, 2.18], wet: .45 }, h02: { t: ["h02t-", .627, 1.38, 4.8, .6], w: ["h02w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "LR" }, h03: { t: ["h03t-", .64, 1.55, 5.37, .73, 2.07], w: ["h03w-", 1.37, .79, 4.33, .39, 2.18], wno: "LR", wet: .3, no: "L", box: [.6483, .5444, .7844, .6241, 3.9] },
@@ -80,7 +82,7 @@ EV.stage = (function () {
     float rim_(){return 1.;}
     vec3 N_(){vec2 d=vec2(A_(1.,0.)-A_(-1.,0.)+A_(.45,0.)-A_(-.45,0.),A_(0.,-1.)-A_(0.,1.)+A_(0.,-.45)-A_(0.,.45));return normalize(vec3(-d*.9,1.));}
     void main(){float dk=1.;if(gap.w>.5){float X=wp.x*gap2.x;if(X>gap.x){float s=gap.x/X,yc=-1.9+(gap2.y+1.9)*s,zc=1.5+(wp.y-1.5)*s;if(yc<gap.y||yc>gap.z||zc>gap2.z||wp.y<0.)discard;}else if(gap.w>1.5)discard;dk=mix(1.,gap2.w,smoothstep(gap.x-.35,gap.x+.12,X));}
-    vec4 c=px_();if(m.w>.5)c.rgb=grade(c.rgb);vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
+    vec4 c=px_();if(m.w>.1)c.rgb=grade(c.rgb,smoothstep(.79,.82,g),m.w);vec3 q=c.rgb*c.rgb*dk;float top=mix(.2,1.3,pow(g,1.7));
     vec3 n=N_();${EV.relief.GLSL}q*=k.rgb*top*lum;q=mix(q,vec3(dot(q,vec3(.3,.6,.1))),m.y);q=q/(1.+q*.38);float a=c.a*k.a*mix(1.,smoothstep(m.x,0.,g),step(.001,m.x))*mix(1.,(.3+.7*smoothstep(0.,.2,g))*rim_(),step(m.x,.001)*m.z);
     gl_FragColor=vec4(pow(q,vec3(.4545))*a,a);}`;
   const FS_BLOB = "precision mediump float;varying vec2 u;uniform vec4 k;void main(){vec2 d=(u-.5)*2.;float a=smoothstep(1.,.1,length(d))*k.a;gl_FragColor=vec4(k.rgb*a,a);}";
@@ -243,7 +245,7 @@ EV.stage = (function () {
     const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low - (f.drop || 0), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
-    const R = EV.relief.light(f, X, f.y, st, LY), ash = REF ? 1 : 0, sil = REF ? 1 - V : 0;
+    const R = EV.relief.light(f, X, f.y, st, LY), ash = tone(f), sil = REF ? 1 - V : 0;
     const dots = (u, n) => { let a = 0, b = 0; if (REF && f.who !== "rope" && M) { const i = src[n]; if (n[0] === "v") { b = Math.round(DOTS / .968) * 4; a = Math.round(i.width / 7 * b / i.height) * 7; } else { a = Math.round((n[0] === "b" ? i.width / 5 / i.height : r.w) * DOTS) * (n[0] === "b" ? 5 : 1); b = DOTS; } } gl.uniform2f(u.dn, a, b); };
     const one = (z0, z1, a, cut) => {
       if (M) {
