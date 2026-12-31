@@ -318,7 +318,7 @@ EV.sound = (function () {
    *  pounce(kind, "leap") 달려들기 시작할 때(부딪히기 0.26초 앞): 천장은 손톱, 손은 바닥 두드림. 나머지는 소리 없음. 「덜 놀라게」에서는 부르지 말고 bad(n, last, true) */
   const LEAP = ["wrench", "noface", "back", "ceil", "smile", "hand", "grin", "big", "slide", "dup", "squash", "dash", "horde", "nun", "mask", "hatch", "rider", "crawl"];
   const pounce = (kind, when) => {
-    if (/^(bite|sneak|bite-\d)$/.test(kind)) kind = "horde"; else kind = { trio: "dup", carry: "grin", doll: "noface", lanyard: "smile", hood: "smile", dullahan: "noface", sundel: "back", changgui: "slide" }[kind] || kind;                                                     // 쫓아오는 좀비 · 몰래 구하기의 좀비는 떼와 같은 목소리
+    if (/^(bite|feign|sneak|bite-\d)$/.test(kind)) kind = "horde"; else kind = { trio: "dup", carry: "grin", doll: "noface", lanyard: "smile", hood: "smile", dullahan: "noface", sundel: "back", changgui: "slide" }[kind] || kind;                                                     // 쫓아오는 좀비 · 몰래 구하기의 좀비는 떼와 같은 목소리
     if (kind === "crawl" && when === "sink") { runCut(); hushAll(5); return play("w_sink", { vol: K.pounce }); }   // 낮게 달려오는 주민이 화면 아래로 꺼짐(0.24초 뒤 정적)
     hushAll(when === "leap" ? 2.5 : 5); if (when === "leap") return kind === "ceil" ? play("p_pre1", { vol: K.pounce }) : kind === "hand" ? play("p_pre2", { vol: K.pounce }) : kind === "noface" ? play("p_pre3", { vol: K.pounce }) : kind === "mask" ? play("p_pre4", { vol: K.pounce }) : null;
     runCut(); return play("p_" + (LEAP.includes(kind) ? kind : "dup"), { vol: K.pounce });
