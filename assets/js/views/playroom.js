@@ -23,7 +23,7 @@ JJ.views.playroom = (function () {
     { id: "elevator", href: "assets/elevator/index.html", name: "심야 승강기",
       line: "사람만 태우고 1층까지 내려가는 공포 게임. 놀라는 장면이 있어요", tags: ["1명", "공포"] },
   ];
-  const V = "?v=20261230a";
+  const V = "?v=20261231a";
   const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.4-6.4a.8.8 0 0 0 0-1.4L9.2 4.9a.8.8 0 0 0-1.2.7z"/></svg>';
 
   function card(g) {
