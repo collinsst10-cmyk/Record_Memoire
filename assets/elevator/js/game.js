@@ -571,10 +571,10 @@
     if (g === me) { off = K.safe ? off0 : Math.max(off0, 2); st.cab = K.cab; st.glass = []; const h = clock; st.items.push({ n: M[4], t: clock }); A.drop && A.drop(/tangerine|receipt/.test(M[4]) ? 2 : 1); g.grief = { i, name, at: g.num[g.i] }; until(() => { const e = (clock - h) / 3; st.cold = Math.max(0, 1 - e); return g !== me || e >= 1; }).then(() => { c.classList.remove("is-left", "is-off"); if (g === me) { st.cold = 0; count(); } }); }
   }
   /** 맞게 닫은 괴물이 창 앞까지 옴. 치는 쪽(hit)과 보기만 하는 쪽이 여기까지는 똑같아서, 문을 닫고 나서도 어느 쪽일지 모름.
-   *  보기만 하는 쪽: 칠 때가 되면 승강기 소리까지 뚝 끊기고, 유리에 닿을 만큼 다가와 꼼짝 않고 이쪽을 봄 → 내려가면 층과 함께 위로 사라짐 */
+   *  보기만 하는 쪽: 칠 때가 되면 승강기 소리까지 뚝 끊기고, 유리에 닿을 만큼 다가와 승강기 안의 빛에 얼굴이 드러난 채 꼼짝 않고 이쪽을 봄 → 내려가면 층과 함께 위로 사라짐 */
   async function face(f, hit) {
     const me = g; g.pane = true; await near(f, f.x > .02 ? -PANE() : PANE(), .36, .3 + f.y * .12, true); if (g !== me) return; f.rv = 1; if (hit) return pound(f);
-    await wait(.55); if (g !== me || g.over) return; const y0 = f.y, t0 = clock; A.hush && A.hush(3.4); await until(() => { const q = ss((clock - t0) / .8); f.y = y0 + (.06 - y0) * q; return g !== me || q >= 1; }); if (g !== me) return; await wait(1.7);
+    await wait(.55); if (g !== me || g.over) return; const y0 = f.y, t0 = clock; A.hush && A.hush(3.4); await until(() => { const q = ss((clock - t0) / .8); f.y = y0 + (.06 - y0) * q; f.glow = 1.05 + 1.15 * q; return g !== me || q >= 1; }); if (g !== me) return; await wait(1.7);
   }
   /** 유리 앞에서 치지 않고 중얼거림(js/mutter.js). 그림이 없는 괴물이면 false */
   async function mutter(f) {
