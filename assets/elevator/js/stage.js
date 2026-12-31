@@ -162,13 +162,14 @@ EV.stage = (function () {
   need.push(...["crawl", "crawl-reach", "crawl-face", "granny-b-f"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 새 괴물 29~31 과 머리가 돌아오는 할머니(캐릭터팀 3 · 4)
   need.push(["w:mask-m1", "img/who/mask-m1.webp"], ["w:mask-m2", "img/who/mask-m2.webp"], ["w:mask-m3", "img/who/mask-m3.webp"], ["w:mask-grab", "img/who/mask-grab.webp"]);          // 빨간 마스크가 마스크를 내리는 두 장(캐릭터팀 11). 셋의 크기가 같아야 함
   need.push(["w:blink", "img/who/blink.webp"]);          // 등이 깜박이면 와 있는 사람(기획팀 3, 330-4). 그림체가 정해지면 파일만 바꿈
+  need.push(...["gasp", "drag-drop", "drag", "drag-edge"].map((n) => ["w:" + n, `img/who/${n}.webp`]));          // 소리 없이 비명 지르는 남자 · 끊기며 기는 주민(연구팀 19). 굽는 법은 공유 폴더 people/gasp/src/style.py
   need.push(["w:dog", "img/who/dog.webp"], ["w:hand", "img/who/hand.webp"], ["w:hand-up", "img/who/hand-up.webp"], ["w:mover-m1", "img/who/mover-m1.webp"], ["w:jogger-z", "img/who/jogger-z.webp"], ["w:granny-z", "img/who/granny-z.webp"], ["w:granny-b-z", "img/who/granny-b-z.webp"]);
   need.push(["cab", "img/cab.webp"], ["door", "img/door.webp"], ["mid", "img/cab-mid.webp"]);
 
   const first = ([n]) => /^(cab|door|mid)$/.test(n) || n.startsWith(tallNow ? "h01t" : "h01w");
   /** 받다가 끊기면 두 번까지 다시 */
   const again = (s, n = 2) => load(s).catch((e) => { if (!n) throw e; return new Promise((ok) => setTimeout(ok, 700)).then(() => again(s, n - 1)); });
-  const take = async ([n, s]) => { const i = await again(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:miss-b") { put("w:miss-w", i); put("b:miss-w", EV.body.cut("miss-w", i)); }          // 멀리서 걸을 때만 팔다리를 나눔
+  const take = async ([n, s]) => { const i = await again(s + V); imgs.push([n, i]); up(n, i); if (n.startsWith("v:")) EV.vid.ready[n.slice(2)] = true; if (/^w:drag(-edge)?$/.test(n)) { const c = document.createElement("canvas"), q = c.getContext("2d"); c.width = i.width; c.height = i.height; q.translate(i.width, 0); q.scale(-1, 1); q.drawImage(i, 0, 0); put(n + "-m", c); } const b = n.startsWith("w:") && EV.body.cut(n.slice(2), i); if (b) put("b:" + n.slice(2), b); if (n === "w:miss-b") { put("w:miss-w", i); put("b:miss-w", EV.body.cut("miss-w", i)); }          // 멀리서 걸을 때만 팔다리를 나눔
       if (n === "w:hand" || n === "w:hand-up" || n === "w:ceil" || n === "w:crawl") EV.beast.set(n.slice(2), i); };
   /** 나머지 그림. init 뒤에 부르고, 다 올 때까지 game.js 가 첫 층의 빈 복도에서 기다림 */
   async function rest(who) {

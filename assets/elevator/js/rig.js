@@ -4,4 +4,5 @@ EV.RIG = {"blink": {"w": 0.313, "c": 0.5, "neck": 0.845}, "jieun": {"w": 0.302, 
 
 /** 얼굴이 크게 나오는 화면(maw · end)에 맞춘 그림. 폭이 넓은 괴물은 머리가 가운데 오게 260점 폭으로 잘라 줌 */
 EV.RIG.shade = EV.RIG["grin-calm"]; EV.RIG.crawl = { c: .5 }; for (const n of ["miss", "miss-b", "miss-w", "miss-1", "miss-run", "miss-r1a", "miss-r1b", "miss-r2a", "miss-r2b"]) EV.RIG[n] = { w: 300 / 640, c: .5, neck: .83 };          // 등을 보이고 오는 주민(캐릭터팀 3)
-EV.bust = function (who, im) { const b = { rope: [1, .494], crawl: [.4, .496] }[who]; if (!b) return im; const c = document.createElement("canvas"); c.width = 260; c.height = 640; const w = im.width * b[0]; c.getContext("2d").drawImage(im, 130 - w * b[1], 0, w, im.height * b[0]); return c; };
+EV.RIG.gasp = { w: 224 / 640, c: .5, neck: .77 }; EV.RIG["drag-drop"] = { w: 276 / 732, c: .5, neck: 1.2 }; EV.RIG.drag = EV.RIG["drag-m"] = { w: 417 / 450, c: .5, neck: 1.2 }; EV.RIG["drag-edge"] = EV.RIG["drag-edge-m"] = { w: 378 / 570, c: .5, neck: 1.2 };          // 비명 지르는 남자(입이 목까지 벌어져 목을 낮게 둠) · 끊기며 기는 주민
+EV.bust = function (who, im) { const b = { rope: [1, .494], crawl: [.4, .496], "drag-edge": [.5, .51] }[who]; if (!b) return im; const c = document.createElement("canvas"); c.width = 260; c.height = 640; const w = im.width * b[0]; c.getContext("2d").drawImage(im, 130 - w * b[1], 0, w, im.height * b[0]); return c; };
