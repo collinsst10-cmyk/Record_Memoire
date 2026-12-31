@@ -182,3 +182,5 @@ localhost 에서 `EV.debug.easy(번호)`(0부터) 로 그 층부터 시작.
 - `js/clump.js` + 층의 `M:clump`(혼자만 둠, 아직 어느 층에도 안 넣음). 굴러오다 마지막 등이 나가고, 어둠에서 두 번 쿵, 둘째 쿵에 문 앞. 멈추지 않고 문턱을 넘으므로 문 앞에서 기다리게 고치지 말 것. 9m 에서 문턱까지 3초
 - 못 닫으면 `seized` → 생명력(`fight`). 제때 닫으면 문에 한 번 부딪히고 창에 눌린 채 남음. 소리는 `A.mass`(`n_mass` · `n_pad`)
 - 그림 `img/hang/clump.webp` 와 `js/clump.js` 의 칸 표는 `scripts/elevator/clump/`(cells.py → hm.py → pack.py)가 만듦. 바탕 그림은 프로젝트 폴더. 문 앞에서는 팔다리가 몸보다 빨리 다가오는 시차로 움직이며, 한 장을 키우는 것으로 바꾸지 말 것
+- 다리부터 보임(콜린스 2026-12-31 「얼굴은 안보이고 다리만 보이다가 나중에 다 보이는」): 층에 `H:이름:legs` · `M:종류:legs`. `st.low`(승강기 문에서 나온 빛의 위 경계, 멀수록 낮음)로 드러남. 빛은 목 높이에 머물다가 `T.legs.rise` 구간(2.2~1.72m)에서야 얼굴로 올라감. 멈추지 않고 들어오고, 얼굴이 드러난 뒤 문턱까지 `last` 2.35초(2.1 밑으로 줄이지 말 것). `H:park` 는 340 회사원, `M:white` 는 눈이 뒤집힌 남자(365 → 361) 그림으로 바뀜: `img/who/lg-*.webp`, 만드는 코드 `scripts/elevator/legs.py`(캐릭터팀 1의 haze.py 를 불러 빛만 바꿈).
+- 눈이 뒤집힌 남자(괴물 44, `M:white`): 언제나 다리부터 보임. 진짜 짝은 `H:park:legs`(가방 · 넥타이). 창 치기 · 덮침 · 진 화면은 `img/pounce/white-(z · head · body · arm).webp` 로 같은 얼굴(361-1), 만드는 코드 `scripts/elevator/white.py`. 태우면 이미 변한 괴물이라 `seize`(피와 암전), 덮침은 `EASY.pounce` 를 켰을 때만 나옴.

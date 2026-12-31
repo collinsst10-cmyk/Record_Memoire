@@ -42,6 +42,7 @@ EV.finger = (function () {
   const PICS = { gap: { src: "who/gap-hand", edge: 1, rows: [0, .25, .537, .765, 1] } };
   const GRABS = {
     noface: { tone: "#e1f0f6", gray: 0.48, hands: [{ s: -1, z: 1.27, way: "each", sq: [1.35, .9] }, { s: 1, z: 1.08, d: .55, way: "each", sq: [1.35, .9] }] },                    // 마르고 젖은 손이 하나씩
+    white: { tone: "#cfc9ba", gray: 0.5, hands: [{ s: 1, z: 1.14, way: "clench" }, { s: -1, z: 1.22, d: .4, way: "clench" }] },                                                      // 눈이 뒤집힌 남자
     grin: { tone: "#e8dbc9", gray: 0.36, hands: [{ s: -1, z: 1.2, way: "clench" }, { s: 1, z: 1.24, way: "clench" }] },                                                            // 두 손으로 벌림
     dup: { tone: "#beb8b1", gray: 0.6, hands: [{ s: 1, z: 1.16, way: "clench" }, { s: -1, z: 1.3, d: .3, way: "clench" }] },
     smile: { tone: "#afaba4", gray: 0.64, hands: [{ s: 1, z: 1.05, way: "clench", size: .25, sq: [1, 1.1] }] },                                                                     // 한 손으로 점잖게
