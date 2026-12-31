@@ -1,12 +1,12 @@
 """낯 나방 그림(470 · 471 · 472) → assets/elevator/img/moth. 자홍 배경을 빼고 몸통이 한가운데 오게 네모로 자름.
-python3 scripts/elevator/moth.py a 470-1.png 471-1.png · fold 472-1.png
+python3 scripts/elevator/moth.py a 470-1.png 471-1.png · fold 472-2.png
 눈 뜬 그림(두 번째)은 눈 감은 그림과 같은 자리로 자름"""
 import sys, numpy as np
 from PIL import Image
 OUT, N = "assets/elevator/img/moth/", 192
 def key(p):
     a = np.asarray(Image.open(p).convert("RGB")).astype(float); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    m = np.minimum(r, b) - g; al = np.clip(1 - (m - 40) / 90, 0, 1); k = np.clip(m, 0, None) * (al < 1)
+    m = np.minimum(r, b) - g; al = np.clip(1 - (m - 40) / 90, 0, 1); k = np.clip(m + 2, 0, None)
     a = np.stack([r - k, g, b - k], -1).clip(0, 255); return np.dstack([a, al * 255])
 def frame(a):
     ys, xs = np.where(a[..., 3] > 128); y0, y1 = ys.min(), ys.max(); al = a[..., 3] > 128
