@@ -6,7 +6,7 @@
   const $ = (s) => document.querySelector(s), S = EV.stage, st = S.st, A = EV.sound, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const HUMANS = Object.keys(EV.PEOPLE), BLANK = ["nurse", "grandpa", "jieun", "uncle", "coat", "minjae"];
-  const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe", tall: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
+  const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe", tall: "shoe", hat: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
   const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   let g = null, soft = localStorage.getItem("ev.soft2") === "1", paused = false, last = 0, clock = 0, seen = +localStorage.getItem("ev.rules") || 0;
@@ -113,6 +113,7 @@
     if (g.easy && f.human && g.shut && f.y > 0) { f.armF = Math.min(.5, (f.armF || 0) + dt * 2); f.y -= dt * 1.1; }          // 문이 닫히는 것을 보고 손을 뻗으며 서두름
     if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE() : PANE(); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
     else if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
+    if (f.duck && !f.ducked && !g.shut) { const D = EV.EASY.duck, a = ss((D.from - f.y) / (D.from - D.at)); f.pitch = .16 * a; f.crouch = .1 * a; if (f.y < D.at) duck(f); }
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph * 2); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (f.heavy && f.y > 0) jolt(f.heavy * (soft ? .3 : 1) * Math.max(.2, 1 - f.y / 8)); if (g.easy) { if (f.y > 0) foot(f, f.run > .5); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
     if (was > SILL && f.y <= SILL) {
@@ -122,6 +123,8 @@
     if (f.y <= 0 && f.human) { if (g.easy) return aboard(f, dt);
       else { f.side = f.side || (f.x >= 0 ? 1 : -1); f.x += f.side * dt * 1.5; f.fade = Math.min(1, Math.max(0, -f.y - .35) / .8); f.clear = f.fade; if (f.y < -1.25) drop(f); } }
   }
+  /** 모자가 복도 등을 스쳐 불이 한 번 깜박이는 사이에 허리를 숙임. 진짜와 귀신이 똑같고 얼굴만 다름(f.duck = 숙인 그림) */
+  function duck(f) { const me = g, D = EV.EASY.duck, d = calm ? D.dark * 3 : D.dark; f.ducked = true; blink = 1; A.play("zap", { vol: .22, rate: 1.25 }); wait(d * .6).then(() => { if (g !== me) return; f.who = f.duck; f.h *= D.h; f.pitch = f.crouch = 0; }); wait(d).then(() => { if (g === me) blink = 0; }); }
   /** 승강기가 탄 사람의 무게로 내려앉음. k 1 어른 · 1.5 괴물 */
   function sink(k) { st.dip = { t: clock, k: soft ? k * .5 : k }; if (A.sink) A.sink(k); else A.board(); }
   /** 문턱을 넘은 뒤: 바닥을 딛고(내려앉음) 두 걸음에 내 왼쪽을 스쳐 뒤로 감. 버튼 판은 가리지 않음 */
@@ -485,7 +488,7 @@
     await shutIn(1);
   }
   const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
-  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } else if (k === "H" && Math.random() < WEAR.balk) f.balk = .3; return f; };
+  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null, duck: a === "hat" ? "hat-d" : null, ...(a === "hat" ? { x: 0, tx: 0 } : {}) }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } else if (k === "H" && Math.random() < WEAR.balk) f.balk = .3; return f; };
   /** 실루엣 층은 승강기가 닿기 전부터 복도에 서 있음(창으로도 보임). go 가 내려가기 전에 부름 */
   const early = (acts) => { const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") return hairNew(); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
   /** 함께 오는 사람들: H:이름:with 바로 뒤(1초) · H:이름:late 뒤처짐(2.5초 더) · M:이름:tail 마지막 주민 3m 뒤의 괴물. 앞사람을 만들 때 모두 같이 만듦 */
