@@ -509,13 +509,13 @@
     function fade(i, al) { tokens.forEach((v, k) => { if (view.players[k] && view.players[k].pos === i) v.alpha = al < 1 ? al : null; }); ask(); }
     /* ---------- 칸 고르기 ----------
        고를 수 없는 곳과 배경은 어둡게, 고를 수 있는 칸은 표시 없이 원래 색 그대로. 가리키거나 고른 칸만 떠오름(사용자 「지금 표시도 너무 조잡하다」 2026-12-26 — 칸마다 테두리 · 노란 막 · 화살표를 다시 넣지 말 것). 그동안 인기 여행지 불길 · 독점 테두리는 쉼
-       pick(칸들, { sel: 떠 있을 칸들, keep: 고를 수는 없지만 밝게 둘 칸들, from: 길이 시작되는 칸, jet: 비행기 길인지, aim: 마우스로 가리킬 때 }) */
+       pick(칸들, { sel: 떠 있을 칸들, keep: 고를 수는 없지만 밝게 둘 칸들, from: 길이 시작되는 칸, jet: 비행기 길인지, aim: 마우스로 가리킬 때, see: 상대가 고르는 모습 보기 }) */
     let solo = null, held = null, opt = {}, veil = 0, veilAt = 0, way = null; const lifts = {};
     const rise0 = (i) => (i != null && lifts[i] ? U * .24 * lifts[i] : 0), stamp = (im, h) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, 0, -Math.round(h * dpr)); g.restore(); };
     function choosing(now) {
       const dt = Math.min(60, now - veilAt || 16); veilAt = now; if (solo && !picks) held = solo; if (picks) held = new Set([...picks, ...(opt.keep || [])]); if (!held) return null; const picking = picks || solo;
       veil = still ? (picking ? 1 : 0) : Math.max(0, Math.min(1, veil + (picking ? dt : -dt) / 220));
-      const up = new Set(picks ? opt.sel || [] : []); if (picks && picks.includes(hover)) up.add(hover);
+      const up = new Set(picks ? opt.sel || [] : []); if (picks && !opt.see && picks.includes(hover)) up.add(hover); // see: 상대가 고르는 것을 보기만
       let go = veil > 0 && veil < 1; new Set([...up, ...Object.keys(lifts).map(Number)]).forEach((i) => { const to = up.has(i) ? 1 : 0, v = lifts[i] || 0, n = still ? to : v + (to - v) * (1 - Math.exp(-dt / 70)); if (Math.abs(to - n) < .01) { if (to) lifts[i] = 1; else delete lifts[i]; } else { lifts[i] = n; go = true; } });
       if (go) keep = true; if (!veil && !picking && !Object.keys(lifts).length) held = way = null; return held;
     }
