@@ -21,9 +21,9 @@ JJ.views.playroom = (function () {
     { id: "marble", href: "assets/marble/index.html", name: "CREW MARBLE",
       line: "세계 40칸을 돌며 도시를 사고 랜드마크를 세우는 보드게임", tags: ["2~4명", "각자 휴대폰"] },
     { id: "elevator", href: "assets/elevator/index.html", name: "심야 승강기",
-      line: "사람만 태우고 1층까지 내려가는 공포 게임. 놀라는 장면이 있어요", tags: ["1명", "공포"] },
+      line: "사람만 태우고 1층까지 내려가는 공포 게임. 놀라는 장면이 있어요", tags: ["1~2명", "19세 이상"] },
   ];
-  const V = "?v=20261230a";
+  const V = "?v=20261231a";
   const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.6v12.8a.8.8 0 0 0 1.2.7l10.4-6.4a.8.8 0 0 0 0-1.4L9.2 4.9a.8.8 0 0 0-1.2.7z"/></svg>';
 
   function card(g) {

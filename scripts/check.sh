@@ -100,6 +100,8 @@ node functions/test/marble-voice.test.js >/tmp/marble.txt 2>&1 || err "CREW MARB
 
 # 13) 심야 승강기: 문법
 for f in assets/elevator/js/*.js; do node --check "$f" 2>/tmp/err.txt || err "문법 오류: $f $(head -3 /tmp/err.txt | tr '\n' ' ')"; done
+node functions/test/elevator-rules.test.js >/tmp/ev.txt 2>&1 || err "심야 승강기 규칙 시험 실패 $(tail -5 /tmp/ev.txt | tr '\n' ' ')"
+python3 scripts/elevator/release.py --check || err "심야 승강기 소리 묶음이 지금 소리와 다름 (python3 scripts/elevator/release.py)"
 
 [[ $fail == 0 ]] && echo "검증 통과" || echo "검증 실패"
 exit $fail
