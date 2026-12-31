@@ -74,7 +74,7 @@ EV.EASY = {
   /* 첫 판의 층(그다음부터는 game.js 의 mixed) */
   /* 달려오는 떼는 새 그림을 기다리는 중(콜린스). 켤 때: horde true · 10층에 "H:mover:with" · 5층을 "Z:" */
   horde: false,
-  /* 좀비 몰래 주민 구하기(js/sneak.js). 새 그림(460~466)을 기다리는 중. 켤 때: true 로 바꾸고 층 하나를 ["N:jogger"] 로(그 주민의 "H:" 는 뺌, 옆문이 양쪽에 있는 복도 1 · 4 · 5 · 6 · 10 · 11 · 19) */
+  /* 좀비 몰래 주민 구하기(js/sneak.js). 그림은 다 들어옴. 켤 때: true 로 바꾸고 층 하나를 ["N:jogger"] 로(그 주민의 "H:" 는 뺌, 옆문이 양쪽에 있는 복도 1 · 4 · 5 · 6 · 10 · 11 · 19) */
   sneak: false,
   /* 뒤에 붙어 오는 이사 온 청년(M:echo). 새 그림(0hx9d2 의 mover.webp · mover-m1.webp)의 그림체가 정해지면 true. 그 전에는 그 자리에 웃는 경비원이 옴. 켤 때 looks 의 guard-x 와 stage.js 의 guard-z 는 뺄 것 */
   echo: false,

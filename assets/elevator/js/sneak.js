@@ -12,7 +12,7 @@ EV.sneak = (function () {
      creep 살금살금 빠르기 · grace 고개를 든 뒤 이만큼은 봐줌 · hush 씹는 동안 가만히 있을 수 있는 시간 · flee 주민이 뛰는 빠르기 · rise 좀비가 일어나는 시간 · rush 문턱까지 달려오는 시간(rise 와 더해 2.1초보다 길게) · let 주민이 비집고 들어올 수 있는 문틈 · bar 좀비를 막는 문틈 · most 이 뒤에는 저절로 들킴 */
   const T = { eat: [[2, 2.9], [1.3, 2]], first: 3.6, cue: [.6, .95], look: [1, 1.75], feint: .22, creep: .95, grace: .24, hush: 2.7, wait: 4.5, flee: 3.3, rise: .55, rush: [1.65, 2.1], let: .34, bar: .24, most: 20, y: 3.3 };
   /* 그림 → [너비/높이, 키(m)]. scripts/elevator/sneak.py 가 구움. eat · look · left 는 같은 네모로 잘라 고개만 움직임. 달려오는 몸은 165-1(bite-4 · 5) */
-  const ART = { "sn-eat": [1.552, 1.04], "sn-look": [1.552, 1.04], "sn-left": [1.552, 1.04], "sn-bit": [.72, 1.5], "sn-peek": [.402, 1.64], "sn-peek-l": [.402, 1.64], "sn-step": [.431, 1.585], "sn-step2": [.431, 1.585], "sn-stop": [.356, 1.585], "bite-4": [.673, 1.76], "bite-5": [.673, 1.76] }, POSE = { eat: "sn-eat", cue: "sn-eat", look: "sn-look" }, WHO = Object.keys(ART);
+  const ART = { "sn-eat": [1.552, 1.04], "sn-look": [1.552, 1.04], "sn-left": [1.552, 1.04], "sn-bit": [.72, 1.5], "sn-peek": [.402, 1.64], "sn-peek-l": [.402, 1.64], "sn-step": [.431, 1.585], "sn-step2": [.431, 1.585], "sn-stop": [.356, 1.585], "bite-4": [.672, 1.76], "bite-5": [.672, 1.76] }, POSE = { eat: "sn-eat", cue: "sn-eat", look: "sn-look" }, WHO = Object.keys(ART);
   /* 몰래 움직이는 그림이 있는 주민. 없으면 보통 걷는 그림을 씀 */
   const SET = { jogger: 1 };
   for (const k of WHO) EV.RIG[k] = { w: ART[k][0], c: .5, neck: 1.2 };
@@ -27,7 +27,7 @@ EV.sneak = (function () {
     const { A, st, until, wait } = o, me = o.g, gone = () => o.g !== me || me.over, soft = o.soft, met = localStorage.getItem("ev.sneak") === "1", now = () => o.clock;
     const d = o.sideDoor("near", () => ang), s = d.s; let ang = 0;
     const F = (w, q) => { const f = Object.assign({ who: w, rig: w, kind: "sneak", sneak: true, human: false, h: ART[w][1], ph: 0, step: 0, hold: true, on: false, rv: .9, glow: 1.1, noSmear: true }, q); st.figs.push(f); return f; };
-    const eat = F("sn-eat", { x: -s * .52, x0: -s * .52, y: T.y }), v = o.person(who, { x: 0, y: d.y + .3, tx: s * .5, rv: .8, step: 0, sneak: true }); Object.assign(v, { hold: true, on: false, door: d, amp: 0, ph: .25, room: .5, turn: 1 }); st.figs.push(v);
+    const eat = F("sn-eat", { x: -s * .52, x0: -s * .52, y: T.y }), v = o.person(who, { x: 0, y: d.y + .3, tx: s * .24, rv: .8, step: 0, sneak: true }); Object.assign(v, { hold: true, on: false, door: d, amp: 0, ph: .25, room: .5, turn: 1 }); st.figs.push(v);
     const way = o.curve(v), L = way.L.slice(), end = L[L.length - 1]; L.push([end[0] + end[2], end[1], 0]); const len = end[0] + end[2], out = way.wall + .2, e0 = Math.max(0, way.wall - .1);          // e0 문틈에서 몸 반쪽이 보이는 자리
     const own = !!SET[who], tall = v.h, wear = (n) => { if (own) { v.who = v.rig = n || who; v.h = n ? ART[n][1] : tall; } };
     let e = e0, off = 0, vel = 0, mode = "eat", t0 = now(), span = met ? rnd(...T.eat[0]) : T.first, round = 0, idle = 0, moved = false, bad = 0, chew = 0, id = null, key = false, sent = false, sign = false, was = now(), start = now(), n = null, res = null, late = 0;
