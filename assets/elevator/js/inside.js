@@ -78,6 +78,7 @@ EV.inside = (function () {
 
   /* ---------- 진행 ---------- */
   /** G 는 game.js 가 줌: 시계 · 기다리기 · 소리 · 흔들림. 막으면 true, 못 막으면 false */
+  const box2 = (w) => G.A.parcel && G.A.parcel(w, 1.2, 0, G.soft);          // 골판지 소리(음향팀 41판). 없으면 있는 소리를 빌려 씀
   const live = (me) => G.g === me && !me.over, snd = (n) => G.A.inside(n, G.soft), play = (n, vol, rate = 1) => G.A.play(n, { vol: vol * (G.soft ? .5 : 1), rate });
   async function up(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / T.look; look = ss(e); return e >= 1 || G.g !== me; }); }
   async function down(me) { const t0 = G.clock; await G.until(() => { const e = (G.clock - t0) / (T.look * 1.3); look = 1 - ss(e); return e >= 1 || G.g !== me; }); }
@@ -185,28 +186,28 @@ EV.inside = (function () {
     /* ① 날개 끝이 여기저기서 들림. 눌러 내리면 다음 것. 늦으면 들린 채로 넘어감. 함께면 양쪽이 같이 */
     let open = 0; if (full) {
       const pt = (x) => { const S = spot(r), a = FLAPS[x]; return [(S.x + a[0] * S.w) * D, (S.y + a[1] * S.w) * D]; }; EV.cue.on("tap", { wait: .4, size: .18, at: () => (r.up || []).flatMap((x) => { const p = pt(x); return [p, [p[0] + 10, p[1] + 8]]; }) }); const o = (Math.random() < .5 ? [1, 2, 0] : [3, 0, 2]), list = two ? [[1, 3], [0, 2]] : o.map((x) => [x]); r.step = "flap"; r.live = true;
-      for (const [n, l] of list.entries()) { r.up = l.slice(); l.forEach((x) => { r.ft[x] = .62; }); snd("lift"); const a = G.clock, max = (B.flap - n * .1) / sl + (n ? 0 : .35); await G.until(() => !r.up.length || G.clock - a > max || !live(me)); if (!live(me)) return end(); if (r.up.length) open++; if (!await sec(.07)) return end(); }
+      for (const [n, l] of list.entries()) { r.up = l.slice(); l.forEach((x) => { r.ft[x] = .62; }); box2("bump") || snd("lift"); const a = G.clock, max = (B.flap - n * .1) / sl + (n ? 0 : .35); await G.until(() => !r.up.length || G.clock - a > max || !live(me)); if (!live(me)) return end(); if (r.up.length) open++; if (!await sec(.07)) return end(); }
       EV.cue.off(); r.live = false; r.up = null; if (!await sec(.16)) return end();
     }
     /* ② 손 → 팔 → 머리. 점점 큰 것이 다른 틈으로 */
     const pop = async (ks, more = 0) => {
-      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock; EV.cue.on("tap", { wait: ks.includes("head") ? .6 : .4, size: .18, at: () => { const S = spot(r); return r.parts.filter((p) => !p.out).flatMap((p) => [-.1, .1].map((e) => [(S.x + (.5 + PART[p.k].x + e) * S.w) * D, (S.y + (p.k === "head" ? .34 : .4) * S.w) * D])); } });
+      r.step = "push"; r.live = true; r.parts = ks.map((x) => ({ k: x, p: .02, jx: 0, kick: 0, c: 0 })); const s = G.clock, z = r.parts; for (const p of z) { const d = PART[p.k].side; if (d !== 1) r.ft[0] = r.ft[1] = p.k === "head" ? .95 : .5; if (d !== 0) r.ft[2] = r.ft[3] = p.k === "head" ? .95 : .5; if (p.k === "hand") { r.ft[0] = .12; r.ft[1] = .8; } if (p.k === "arm") { r.ft[2] = .55; r.ft[3] = 1; } } snd("peek"); box2("tear") || snd("lift"); G.jolt(.7); r.bump = 1; let was = G.clock; EV.cue.on("tap", { wait: ks.includes("head") ? .6 : .4, size: .18, at: () => { const S = spot(r); return r.parts.filter((p) => !p.out).flatMap((p) => [-.1, .1].map((e) => [(S.x + (.5 + PART[p.k].x + e) * S.w) * D, (S.y + (p.k === "head" ? .34 : .4) * S.w) * D])); } });
       await G.until(() => { const dt = Math.min(.05, G.clock - was), e = G.clock - s; was = G.clock; for (const p of z) { if (p.out) { p.p = Math.max(0, p.p - dt * 5); continue; } const C = B[p.k]; if (e < .1) p.p = Math.max(p.p, (C.out + more) * e / .1); else p.p += C.grow * sl * dt * (p.kick > .3 ? .15 : 1); p.kick = Math.max(0, p.kick - dt * 7); p.jx = (p.c % 2 ? 1 : -1) * Math.round(4 * p.kick) + (G.soft ? 0 : Math.round(Math.sin(G.clock * 31) * 1.1)); if (p.p >= 1) r.lost = true; } return r.lost || z.every((p) => p.out && p.p <= 0) || !live(me); });
       EV.cue.off(); r.live = false; if (!live(me)) return null; if (r.lost) return false; r.parts = []; r.ft = [0, 0, 0, 0]; r.snap = true; snd("slam"); G.jolt(.6); if (navigator.vibrate) navigator.vibrate(30); return await sec(.14) ? true : null;
     };
     for (const ks of two ? [["hand", "arm"], ["head"]] : [["hand"], ["arm"], ["head"]]) { const v = await pop(ks, open ? .06 : 0); if (v === null) return end(); if (!v) return burst(me, r); }
     /* ③ 풀린 테이프 끝이 까딱거리고 상자가 들썩임. 이음매를 쭉 그으면 붙음. 늦으면 머리가 한 번 더 */
     if (full) for (let n = 0; ; n++) {
-      r.step = "tape"; r.tape = r.tape || 0; r.rub = 0; r.live = true; const a = G.clock; let beat = a + .5; EV.cue.on("drag", { wait: .3, size: .18, at: () => { const S = spot(r); return [[(S.x + .5 * S.w) * D, (S.y + .56 * S.w) * D]]; }, to: () => { const S = spot(r); return [(S.x + .5 * S.w) * D, (S.y + .08 * S.w) * D]; } }); await G.until(() => { if (G.clock > beat && r.tape < 1) { beat += .55; r.bump = .8; r.f = r.f.map((x) => Math.max(x, .2)); snd("roof1"); } return r.tape >= 1 || G.clock - a > B.tape / sl || !live(me); });
+      r.step = "tape"; r.tape = r.tape || 0; r.rub = 0; r.live = true; const a = G.clock; let beat = a + .5; EV.cue.on("drag", { wait: .3, size: .18, at: () => { const S = spot(r); return [[(S.x + .5 * S.w) * D, (S.y + .56 * S.w) * D]]; }, to: () => { const S = spot(r); return [(S.x + .5 * S.w) * D, (S.y + .08 * S.w) * D]; } }); await G.until(() => { if (G.clock > beat && r.tape < 1) { beat += .55; r.bump = .8; r.f = r.f.map((x) => Math.max(x, .2)); box2("bump") || snd("roof1"); } return r.tape >= 1 || G.clock - a > B.tape / sl || !live(me); });
       EV.cue.off(); r.live = false; if (!live(me)) return end(); if (r.tape >= 1) break; r.tape = null; const v = await pop(["head"], n * .14); if (v === null) return end(); if (!v) return burst(me, r);
     }
     /* 안에서 한 번 더 받지만 열리지 않음 → 긁는 소리 → 조용 */
-    if (full) { r.tape = 1; snd("slam"); G.jolt(.5); } if (!await sec(.5)) return end(); r.bump = .5; snd("roof1"); if (!await sec(.5)) return end(); snd("claw"); if (!await sec(.55)) return end();
+    if (full) { r.tape = 1; snd("slam"); G.jolt(.5); } if (!await sec(.5)) return end(); r.bump = .5; box2("bump") || snd("roof1"); if (!await sec(.5)) return end(); snd("claw"); if (!await sec(.55)) return end();
     const t1 = G.clock; await G.until(() => { const e = (G.clock - t1) / (B.look * 1.4); look = 1 - ss(e); return e >= 1 || !live(me); }); end(); return true;
   }
   /** 다 나와 버림: 눈앞까지 튀어 오르고 등이 나감. 켜지면 상자는 벌어진 채 비어 있음. 끝인지 한 칸 줄어드는지는 game.js */
   async function burst(me, r) {
-    r.lost = true; r.parts = []; r.leap = G.clock; r.ft = [1, 1, 1, 1]; if (!G.soft) G.A.pounce("hatch"); snd("burst"); G.jolt(1.3); if (navigator.vibrate) navigator.vibrate([90, 40, 120]); await G.wait(.26); if (!live(me)) return end();
+    r.lost = true; r.parts = []; r.leap = G.clock; r.ft = [1, 1, 1, 1]; if (!box2("out")) { if (!G.soft) G.A.pounce("hatch"); snd("burst"); } G.jolt(1.3); if (navigator.vibrate) navigator.vibrate([90, 40, 120]); await G.wait(.26); if (!live(me)) return end();
     const S = EV.stage.st; G.dim(true); S.cab = 0; r.leap = null; r.dark = true; snd(false); play("cut", .8); await G.wait(.7); if (!live(me)) return end(); snd("claw"); await G.wait(.45); if (!live(me)) return end(); r.dark = false; r.empty = true; r.f = [.95, .9, .8, 1]; r.ft = r.f.slice(); G.dim(false); S.cab = .8; await G.wait(1.2); return live(me) ? false : end();
   }
   /** 다 나온 뒤에도 생명력이 남았을 때: 시선을 올리고 다시 내려감 */
@@ -251,7 +252,7 @@ EV.inside = (function () {
       if (r.step === "flap" && r.up && r.up.length) { const f = near(r.up, (x) => FLAPS[x]); if (f[1] < .42) { r.up = r.up.filter((x) => x !== f[0]); r.ft[f[0]] = 0; r.bump = .5; hand(); snd("shove"); G.jolt(.3); if (navigator.vibrate) navigator.vibrate(15); } }
       else if (r.step === "push") { const l = r.parts.filter((p) => !p.out); if (!l.length) return true; const f = near(l, (p) => [.5 + PART[p.k].x, lerp(.02, .5, PART[p.k].v) - .16]); if (f[1] > .75) return true; const p = f[0]; p.p -= T.box[p.k].hit * (two && p.k === "head" ? T.box.duo : 1); p.kick = 1; p.c++; hand(); r.bump = Math.max(r.bump, .35); G.A.clap && G.A.clap(p.c % 2, G.soft); if (p.c % 3 === 0) G.A.strain(cl(1 - p.p)); G.jolt(.3); if (navigator.vibrate) navigator.vibrate(18); if (p.p <= .08) p.out = true; }
     }
-    else if (n === "irub" && r.kind === "box" && r.step === "tape") { r.rub++; if (r.rub % 3 === 1) { snd("pull"); const S = spot(r); if (r.rub === 1) EV.cue.poke((S.x + .5 * S.w) * D, (S.y + .5 * S.w) * D); } r.tape = Math.min(1, r.tape + v / T.box.rub); }
+    else if (n === "irub" && r.kind === "box" && r.step === "tape") { r.rub++; if (r.rub % 3 === 1) { (r.rub === 1 && box2("tear")) || snd("pull"); const S = spot(r); if (r.rub === 1) EV.cue.poke((S.x + .5 * S.w) * D, (S.y + .5 * S.w) * D); } r.tape = Math.min(1, r.tape + v / T.box.rub); }
     return true;
   }
   return { box, spare, set late(v) { force = v; }, T, looks, has, hatch, rider, tick, bind, act, end, get on() { return !!run; }, get run() { return run; } };
