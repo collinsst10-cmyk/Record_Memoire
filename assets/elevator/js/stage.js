@@ -241,7 +241,7 @@ EV.stage = (function () {
     if (!f.wake && !f.ceil && !f.over && !f.peek) for (const [d, a] of EV.relief.smear(f, st.t)) figure(Object.assign({}, f, { y: f.y + d, wake: a, palms: null }), r, h, low);          // 뛰어올 때 번짐(js/relief.js)
     const y = Math.max(-1.62, f.y - (f.loom || 0)), k = E / (E + y - (st.fx ? st.cz || 0 : 0)), w = h * r.w;
     if (!tex["w:" + f.who]) return;
-    const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * [.006, .008, .01][i] + hazy(f.y) * [.02, .032, .029][i]);
+    const V = reveal(f), L = lit(f.y).map((v, i) => v * (f.glow || 1.05) * (1 - (f.fade || 0)) * V * (1 - .6 * hazy(f.y)) + (1 - V) * (st.red ? [.0022, .0002, .0002] : [.006, .008, .01])[i] + hazy(f.y) * [.02, .032, .029][i]);
     const X = f.x * KX, top = EH + (2.6 - EH) * kyOf() - low - (f.drop || 0), box = f.over ? [X - w / 2, top - h, X + w / 2, top] : f.ceil ? [X - w / 2, 2.52, X + w / 2, 2.52 - h] : [X - w / 2, -low, X + w / 2, h - low];
     const M = !f.ceil && EV.body.has(f.who) && (EV.vid.use(f) ? EV.vid : EV.body).mesh(f, X, (d) => E / Math.max(.2, E + y - d - (st.fx ? st.cz || 0 : 0)));
     if (M) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, M.data, gl.DYNAMIC_DRAW); }
@@ -367,12 +367,12 @@ EV.stage = (function () {
   function boxes() { const [a, b, c, d] = BOX, X = (DW + 2 * M) * KX / 2, x = (u) => (u - .5) / (art4[0] / 2) * X, z = (v) => EH - (v - .42) / .58 * EH, k = Math.pow(Math.min(1.2, st.light[1] / .95), .45) * 1.2; use(pTex, quad); bind(HN + "box"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x(a), z(d), x(c), z(b))); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, k, k, k, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   /** 실루엣 뒤 먼 안개 같은 옅은 빛(세기 a). 복도 그림은 그대로 두고 위에 깖 */
   function fog(a) {
-    const k = E / (E + 12.5); use(pBlob, quad);
+    const k = E / (E + 12.5); use(pBlob, quad); if (st.red) { const q = st.red.light[4]; for (const [w, z0, z1, v] of [[1.9, -1.2, 3.3, .5], [1.1, -.2, 2.6, .7]]) { gl.uniform4fv(pBlob.u.r, rect(-w * KX, z0, w * KX, z1, k)); gl.uniform4f(pBlob.u.k, .58 * q, .035 * q, .025 * q, v * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } return; }
     for (const [w, z0, z1, v] of [[1.5, -.9, 3.1, .5], [.8, -.1, 2.3, .55]]) { gl.uniform4fv(pBlob.u.r, rect(-w * KX, z0, w * KX, z1, k)); gl.uniform4f(pBlob.u.k, .3 + .02 * (st.grey || 0), .4 - .07 * (st.grey || 0), .39 - .07 * (st.grey || 0), v * a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   }
   /** 층마다 붙어 있는 바깥 문틀. h 는 그 층이 올라간 높이. 발판은 사람보다 먼저, 윗틀 · 양옆은 나중에 */
   function gate(h, front) {
-    const hw = DW * KX / 2, u = dot / S, D = EV.door, L = lit(1).map((v) => Math.min(1.25, .3 + Math.sqrt(Math.max(0, v)) * .85)), tint = (n, x0, z0, x1, z1, k) => { use(pTex, quad); bind(n); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, L[0] * k, L[1] * k, L[2] * k, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const hw = DW * KX / 2, u = dot / S, D = EV.door, L = st.red ? [.42, .05, .045] : lit(1).map((v) => Math.min(1.25, .3 + Math.sqrt(Math.max(0, v)) * .85)), tint = (n, x0, z0, x1, z1, k) => { use(pTex, quad); bind(n); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(x0, z0, x1, z1)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, L[0] * k, L[1] * k, L[2] * k, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
     if (!front) { const s = Math.round(Math.min(1.5, (EH - h) / EH) * D.SILL) * u; if (s > 0) tint("gsill", -hw, h, hw, h + s, .82); return; }
     tint("gside", -hw, h, hw, h + TOP, .8); const e = Math.round(Math.max(0, Math.min(1.7, (TOP - EH + h) / (TOP - EH))) * D.HEAD) * u; if (e > 0) tint("ghead", -hw, h + TOP - e, hw, h + TOP, .8);
   }
@@ -388,6 +388,7 @@ EV.stage = (function () {
     st.t = t; const s = st.shake; st.sx = s ? Math.sin(t * 61) * .012 * s + Math.sin(t * 37) * .01 * s : Math.sin(t * .7) * .0018; st.sy = s ? Math.sin(t * 53) * .014 * s : Math.sin(t * 1.1) * .0022;
     const B = EV.door.state(t); st.push = B && B.push; if (st.fx) st.sy = (st.jy || 0); if (wide) { const d = dot / S; st.sx = s ? Math.round(st.sx / d) * d : 0; st.sy = s || st.fx ? Math.round(st.sy / d) * d : 0; }      // 도트가 어른거리지 않게 점 단위로만 흔듦
     if (B) { st.sx += Math.round(B.sx) * dot / S; st.sy += Math.round(B.sy) * dot / S; } const LB = st.light; if (B && B.dark < 1) st.light = LB.map((v) => v * B.dark); if (st.cold > 0) st.light = st.light.map((v, i) => v * (1 - st.cold * (i ? .72 : .22)));     // 두고 온 주민만 가까운 등 하나 아래 남음
+    const RT = st.tint, RG = st.grey, RF = st.fog; if (st.red) { st.light = st.red.light; st.tint = st.red.tint; st.grey = 0; st.fog = 1; }          // 붉은 비상등(js/red.js)
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, cv.width * SS, cv.height * SS); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     const open = st.door > .004, m = st.move, sy = st.sy, far = () => { depth(st.figs.filter((f) => f.y > 0)); if (st.near) close(st.near); };
     let glowIn = 1;                                                       // 창으로 복도 빛이 들어오는 정도(콘크리트를 지날 때 승강기 안이 조금 어두워짐)
@@ -442,7 +443,7 @@ EV.stage = (function () {
     { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, wide && tallNow ? Math.round((CX * 2 - (CX - hw * S) + 8 * dot) / W * cv.width) * SS : cv.width * SS, cv.height * SS); both(st.figs).filter((f) => f.y <= 0).sort((a, b) => b.y - a.y).forEach(body); gl.disable(gl.SCISSOR_TEST); }     // 안에 들어온 사람은 바닥과 문틀보다 앞. 버튼 판은 덮지 않음
     if (B) for (const [x, z, a, n] of B.dust) { if (z > zt) continue; const X = Math.round(x * hw / px) * px, Z = Math.round((zt - z) / px) * px; use(pTex, quad); bind("dust"); gl.uniform1i(pTex.u.a0, 0); gl.uniform4fv(pTex.u.r, rect(X, Z, X + n * px, Z + n * px)); gl.uniform4f(pTex.u.uv, 0, 1, 1, 0); gl.uniform4f(pTex.u.k, c, c, c, a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     if (st.spray) { const e = Math.min(1, (t - st.spray.t) / .16), n = "spray" + st.spray.k, a = W / H, s = .55 + .45 * (1 - (1 - e) * (1 - e)); if (!tex[n]) put(n, EV.blood.spray(cv.width, cv.height, st.spray.k)); pic(n, -hw * 1.35 * s, zt * (.5 - .56 * s), hw * 1.35 * s, zt * (.5 + .56 * s), 0, 1, Math.max(.45, c)); }
-    st.light = LB;
+    st.light = LB; if (st.red) { st.tint = RT; st.grey = RG; st.fog = RF; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(pDot, quad); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
     gl.uniform1i(pDot.u.a0, 0); gl.uniform2f(pDot.u.n, cv.width, cv.height); gl.uniform1f(pDot.u.g, st.gamma || 1); gl.uniform4f(pDot.u.r, -1, -1, 1, 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (EV.glass) EV.glass.draw(t, Math.min(1, c), m ? st.q * (TOP + EV.door.GAP * (m.gap || 1)) * S : 0);          // 유리 위에 곱게 그리는 층(js/glass.js). 내려가는 만큼 뒤에 있는 것이 위로 올라감(CSS 화소)

@@ -1,0 +1,5 @@
+# 심야 승강기: 붉은 비상등 · 얼굴이 안 보이는 주민 (화면팀 14)
+- 브랜치 `claude/project-thread-y4kql4`, 테스트판 77f74faa 위. PR · 배포 없음.
+- 새 파일 `js/red.js` · `img/who/shade.webp` · `scripts/elevator/shade.py`. 고친 곳: stage.js(`st.red`), game.js(부르는 곳), data.js(`tell` · `looks`), body.js · rig.js(shade 한 줄씩), index.html.
+- 켜는 법: 빈 층 `cues` 에 `red: true`, 괴물 층에 `M:shade`. 아직 어느 층에도 넣지 않음(화면팀 9).
+- 확인: 393×852 세로에서 두 장면을 끝까지 돌림(닫기 · 태움 · 깜박임 줄이기 · 덜 놀라게). 실제 휴대폰과 소리는 확인 안 함.
