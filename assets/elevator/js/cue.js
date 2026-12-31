@@ -1,7 +1,7 @@
 /**
  * 심야 승강기 — 손으로 해야 할 것을 글 없이 알려 주는 피 묻은 손자국(기획팀 6). 콜린스 「터치해야하는건지는 모르니깐. 어떻게 알 수 있게 할까?」 2026-12-31
  *   EV.cue.on(종류, { at, to, size, wait, beat })   보이기 시작. 진행 중인 것은 늘 하나
- *     tap   두드리기: 두 자리에 번갈아 탁탁 찍힘(심장 박자)      at: () => [[x, y], [x, y]]
+ *     tap   두드리기: 두 자리에 번갈아 탁탁 찍힘(심장 박자)      at: () => [[x, y], [x, y]]. 자리가 셋 이상이면 하나씩 돌아가며 찍힘(촉수)
  *     hold  누르고 있기: 한 자리에 눌린 채 남고 피가 배어 나옴     at: () => [[x, y]]
  *     drag  끌기: 손자국이 끌려가며 길게 자국을 남김              at: () => [[x, y]], to: () => [x, y]
  *     x y 는 화면 px · size 화면 너비에 대한 손 크기 · wait 처음 보일 때까지(초) · beat(n) 손자국이 찍힐 때마다
@@ -38,7 +38,7 @@ EV.cue = (function () {
   function tick(dt, isSoft) {
     soft = isSoft; if (!q) return; for (const m of mine) m.t += dt; mine = mine.filter((m) => m.t < 1.3); q.rest += dt; if (q.rest < REST) return;
     const w = q.rest - REST, big = q.kind === "tap" ? Math.min(1, Math.max(0, w - 1) / .8) : Math.min(1, w / 3), T = q.kind === "tap" ? 1.02 - .42 * big : q.kind === "drag" ? 1.25 - .3 * big : 1.1, was = q.t; q.big = big; q.t += dt; const hit = (a) => (was <= a && q.t > a);
-    if (q.kind === "tap") { const gap = .2 - .06 * big; for (const [i, a] of [[0, .001], [1, gap]]) if (hit(a) || (a === .001 && !was)) { q.live[i] = q.t; q.n++; q.beat && q.beat(q.n); } } else if (!was) { q.n++; q.beat && q.beat(q.n); }
+    if (q.kind === "tap") { const gap = .2 - .06 * big; for (const [i, a] of [[0, .001], [1, gap]]) if (hit(a) || (a === .001 && !was)) { q.live[i] = { t: q.t, k: q.n }; q.n++; q.beat && q.beat(q.n); } } else if (!was) { q.n++; q.beat && q.beat(q.n); }
     if (q.t >= T) { q.t = 0; if (q.kind === "tap") q.live = []; }
   }
   /** 화면 한 장마다(stage 를 그린 뒤) */
@@ -47,7 +47,7 @@ EV.cue = (function () {
     if (cv.width !== m.width || cv.height !== m.height) { cv.width = m.width; cv.height = m.height; } g.clearRect(0, 0, cv.width, cv.height); drew = false; if (!q) return; drew = true;
     for (const o of mine) stamp({ ...o, s: o.s * (o.t < .06 ? 1.12 : 1) });
     if (q.rest < REST) return; const P = q.at(), s = q.size * (1 + .3 * (q.big || 0));
-    if (q.kind === "tap") P.forEach(([x, y], i) => { const t0 = q.live[i]; if (t0 == null) return; const a = q.t - t0; if (a > .62 - .2 * q.big) return; stamp({ x, y, s: s * (a < .07 ? 1.18 : 1), flip: !!i, r: i ? .16 : -.16 }); });
+    if (q.kind === "tap") q.live.forEach((l, i) => { const p = P.length === 2 ? P[i] : P[l.k % P.length], a = q.t - l.t; if (!p) return; const [x, y] = p; if (a > .62 - .2 * q.big) return; stamp({ x, y, s: s * (a < .07 ? 1.18 : 1), flip: !!i, r: i ? .16 : -.16 }); });
     else if (q.kind === "hold") {
       const [x, y] = P[0], D = cv.width / innerWidth, h = cv.width * s, e = Math.min(1, (q.rest - REST) / 2.2); stamp({ x, y, s: s * (1.1 - .1 * Math.min(1, q.t / .12)), r: -.08 }); g.fillStyle = soft ? "#6f7772" : "#5a0a08";          // 눌린 채로 피가 흘러내림
       for (const [dx, k] of [[-.2, .7], [.02, 1], [.17, .5]]) { const L = Math.round(h * .9 * k * e); g.fillRect(Math.round(x * D + dx * h), Math.round(y * D + h * .3), 2, L); g.fillRect(Math.round(x * D + dx * h) - 1, Math.round(y * D + h * .3) + L - 2, 4, 3); }
