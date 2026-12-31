@@ -48,8 +48,8 @@ EV.red = (function () {
   let G = null; const on = (k) => { st.red = { light: LAMP.map((v) => v * k * (G.calm ? .55 : 1)), tint: TINT }; }, live = (me) => G.g === me && !me.over;
   /** 등이 모두 나갔다가 비상등만. run 동안 붉고, 끝나면 뚝 흰 등. 어느 때에 끊겨도 등은 제자리로 */
   async function lamp(me, k, show, hold, hide) {
-    if (!G.calm) { G.dim(true); G.A.cut && G.A.cut(T.gap + .5); await G.wait(T.gap); if (!live(me)) { hide(); return G.g === me && G.dim(false); } }
-    show(); on(k); G.dim(true); st.cab = CAB; await hold(); st.red = null; hide(); if (G.g === me) { G.dim(false); G.A.play("zap", { vol: .3 }); }
+    if (!G.calm) { G.dim(true); G.A.cut && G.A.cut(T.gap); await G.wait(T.gap); if (!live(me)) { hide(); return G.g === me && G.dim(false); } }
+    show(); on(k); G.dim(true); st.cab = CAB; G.A.red(true, st.door <= 0); await hold(); st.red = null; hide(); if (G.g === me) { G.dim(false); G.A.red(false); }
   }
   /** 빈 층에서. 문을 닫아도 붉은 등은 제 시간만큼 켜져 있음 */
   async function far() {
@@ -60,7 +60,7 @@ EV.red = (function () {
   async function pane() {
     const me = G.g, P = T.pane; if (me.red === 2) return; me.red = 2; me.pane = true; await G.until(() => !st.red || G.g !== me); await G.wait(P.wait); if (!live(me)) return;
     const W = EV.fx.win(), men = CROWD.map(([w, h, s, x, y]) => shape(w, h, (s * W.x + x * W.w) * (1.9 + y) / 1.9, y)), slap = G.soft ? [9, 9, 9] : P.slap, n0 = st.glass; let done = 0;
-    await lamp(me, 1.9, () => { st.figs.push(...men); }, async () => { const t0 = G.clock; await G.until(() => { const u = G.clock - t0; if (G.g !== me) return true; st.glass = press(u, slap); while (done < 3 && u >= slap[done]) { const n = done++, p = SPOT.find((q) => q.s === n); EV.door.hit(G.clock, .3, { x: p.sd, soft: G.soft }); G.A.slam ? G.A.slam(0, .35, "slide") : 0; if (navigator.vibrate) navigator.vibrate(25); } return u >= P.on; }); }, () => { men.forEach(G.drop); st.glass = n0 || null; });
+    await lamp(me, 1.9, () => { st.figs.push(...men); }, async () => { const t0 = G.clock; await G.until(() => { const u = G.clock - t0; if (G.g !== me) return true; st.glass = press(u, slap); while (done < 3 && u >= slap[done]) { const n = done++, p = SPOT.find((q) => q.s === n); EV.door.hit(G.clock, .3, { x: p.sd, soft: G.soft }); G.A.palm(); if (navigator.vibrate) navigator.vibrate(25); } return u >= P.on; }); }, () => { men.forEach(G.drop); st.glass = n0 || null; });
     await G.wait(.6);
   }
   /** M:shade 의 움직임. come 이 부르기 바로 앞에 시작함 */
