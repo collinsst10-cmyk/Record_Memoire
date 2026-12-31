@@ -5,6 +5,7 @@
 
 | 담당 AI | 상태 | 브랜치 | 기능 · 대상 파일 | 기준 커밋 | 충돌 가능성 | 완료 / 미완료 · 인수인계 |
 | --- | --- | --- | --- | --- | --- | --- |
+| Claude | 사용자 「배포」 대기 | claude/project-thread-eyt9r4 | **v9.0.3** CREW MARBLE 새 찬스카드 셋(부동산 강탈 · 현금 강탈 · 랜드마크 방문, 27종 42장): `chance.js` · `chance-fx.js`(strike · rob · grab · sight) · `app.js`(victim · mark · rob · seize). 온라인 판정 함수도 함께 배포 | d532cfa7 | PR 389(v9.0.2)와 버전 · 소식 줄 | 그림 셋은 임시(`scripts/marble/chancetemp.py`), 최종 그림이 오면 `chance/{id}/art.webp` 만 교체. 규칙은 `docs/marble/CHANCE.md` |
 | Claude | v9.0.0 배포 완료(PR 387, 2026-12-31) · v9.0.1 함께 하기 되풀이 고침은 「배포」 대기 | claude/project-thread-96ju2o | **v9.0.0** PLAY 새 공포 게임 「심야 승강기」: `assets/elevator/` · `scripts/elevator/`, 놀이 공간 카드 다섯(`views/playroom.js` · `playroom.css`), 함께 하기 방 규칙(`database.rules.json` 의 elevator · `scripts/marble/live-db.mjs`) | edcb953 | 버전 줄 · 규칙 파일 | handoff/HANDOFF_FROM_CLAUDE_20261230_elevator.md. 실제 휴대폰 확인은 준호 |
 | Claude | 병합 · 배포(PR 384, 2026-12-29) | claude/project-thread-xulyta | **v8.7.7** CREW MARBLE 주인 깃발(테두리 대신) · 핫플레이스 · 올림픽 빛 세게: `scene.js` 의 `flag · rim · embers`. 규칙 · 서버 변경 없음 | d60a2034 | PR #383(v8.7.3)과 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자 |
 | Claude | 병합 · 배포(PR 386, 2026-12-29) | claude/marble-voice-button-1798553416 | **v8.7.6** CREW MARBLE 음성대화: 큰 단추(`voice.js` 의 dock · `voice.css` 의 .vcd) · 개인전 3~4명도 함께(`voice.js` 는 사람마다 통화 하나 · `functions/marble/voice.js` · `database.rules.json` 의 voice again · sig 가 상대 uid 별로 바뀜). 서버 · 규칙 배포 있음 | f57c0b2d | 버전 · 소식 줄 | 완료 — 실제 휴대폰 확인은 사용자. 배포 때 열려 있던 옛 화면은 새로 고쳐야 음성이 이어짐 |

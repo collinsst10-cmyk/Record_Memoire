@@ -310,13 +310,13 @@
   function host(s, t) { const from = s.oly.length ? s.oly[0].t : null; s.oly = [{ t, until: E.olympics.rounds ? s.round + E.olympics.rounds : 0 }]; log(s, "olympics", { p: s.turn, t, from }); }
   // 그 칸으로 앞으로 이동(같은 칸이면 한 바퀴)
   function goto(s, id, pays) { walk(s, ((B.at[id] - me(s).pos + N) % N) || N, "jump", pays); }
-  // 찬스카드 24종은 chance-fx.js
+  // 찬스카드는 chance-fx.js
   const odds = (step, luck, all) => { const c = [].concat(E.macau.chance); return +(c[Math.min(step, c.length - 1)] + (luck || 0) - (all ? E.macau.allCut || 0 : 0)).toFixed(4); }; // 마카오에서 step 번 맞힌 뒤 다음 도전을 맞힐 확률(예전 규칙 버전은 숫자 하나)
   // 초반: 누군가 E.early.laps 바퀴를 마치기 전(잭팟이 없음)
   const early = (s) => !!E.early && Math.max(...s.players.map((p) => p.laps)) < E.early.laps;
   // 후반: 누군가 E.late.laps 바퀴를 마친 뒤. 모두에게 똑같이 판이 커짐(지는 사람만 돕지 않음)
   const late = (s) => !!E.late && Math.max(...s.players.map((p) => p.laps)) >= E.late.laps;
-  const F = CF.make({ early, late, log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
+  const F = CF.make({ early, late, won, log, ask, done, pay, give, goto, toll, tilesOf, teamOf, isCity, place, transfer, swap, due, sellValue, TILES, bad, perk, mateOf: (s, seat) => T.mateOf(s, seat) });
   const T = TM.make({ log, ask, done, pay, give, bankrupt, bad, holds: F.holds, spend: F.spend, afterFree: offerAcquire, act: (k) => ACT[k] });
 
   function judge(s) {
