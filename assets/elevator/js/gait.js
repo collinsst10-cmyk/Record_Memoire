@@ -57,12 +57,12 @@ EV.gait = (function () {
     }
     return tape(K, hold);
   }
-  /** 31 낮게 달려오는 주민(그림판 beast.js 의 crawl): 네 발로 확 달리고 뚝 멈추기를 되풀이 → 문 앞 leapAt m 에서 몸을 던짐(leap 0~1, 그림이 crawl-reach 로 바뀜) */
+  /** 31 낮게 달려오는 주민(그림판 beast.js 의 crawl): 네 발로 확 달리고 뚝 멈추기를 되풀이. 마지막에는 멈추지 않고 달려온 그대로 문 앞 leapAt m 에서 몸을 던짐(leap 0~1, 그림이 crawl-reach 로 바뀜) */
   function dash({ from = 5, time = 2, burst = 3, leapAt = 1.15, leap = .24 } = {}) {
-    const K = [], D = from - leapAt, T = time - leap - .16, P = T / burst;
+    const K = [], D = from - leapAt, T = time - leap, P = T / burst;
     for (let t = 0; t <= time + .02; t += HZ) {
-      const i = Math.min(burst - 1, Math.floor(t / P)), q = cl((t - i * P) / P / .58), e = q < 1 ? q * q * (3 - 2 * q) * .5 + q * .5 : 1, d = D * (i + e) / burst, L = cl((t - T - .16) / leap), l = L * L * .4 + L * .6, stop = q >= 1 ? (t - i * P) / P - .58 : 0;
-      K.push({ ...base, y: from - d - (leapAt + .06) * l, ph: d / 1.15, amp: t < T && q < 1 ? 1 : 0, tilt: stop > .1 && t < T ? .32 * (i % 2 ? -1 : 1) : 0, coil: t >= T ? 1 - L : ss((stop - .22) / .2) * .6, leap: L, state: L ? "leap" : t >= T ? "coil" : q < 1 ? "dash" : "stop" });
+      const i = Math.min(burst - 1, Math.floor(t / P)), last = i === burst - 1, q = cl((t - i * P) / P / (last ? 1 : .58)), e = last ? q * .7 + q * q * .3 : q < 1 ? q * q * (3 - 2 * q) * .5 + q * .5 : 1, d = D * (i + e) / burst, L = cl((t - T) / leap), l = L * L * .4 + L * .6, stop = q >= 1 ? (t - i * P) / P - .58 : 0;
+      K.push({ ...base, y: from - d - (leapAt + .06) * l, ph: d / 1.15, amp: t < T && q < 1 ? 1 : 0, tilt: stop > .1 && t < T ? .32 * (i % 2 ? -1 : 1) : 0, coil: t >= T ? 1 - L : last ? ss((q - .7) / .3) : ss((stop - .22) / .2) * .6, leap: L, state: L ? "leap" : q < 1 || last ? "dash" : "stop" });
     }
     return tape(K, 0);
   }
@@ -76,8 +76,8 @@ EV.gait = (function () {
     return tape(K, run + hold);
   }
   /** 할머니가 등을 보이고 hold 초 서 있다가: turn true 면 돌아서서 걸어옴(시민), false 면 뒷걸음으로 caught m 까지 오다가 들켜서 charge(5 뒤로 걷는 할머니). 처음 hold 초는 둘이 똑같음 */
-  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", peek = 0, caught = 3.1 } = {}) {
-    const K = [], BS = { face: -1, dir: -1, sway: 1.35, arms: .7 }, S = WALK.STRIDE * .8, B = who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = turn ? .25 : 40.25, amp = 0, t = 0;
+  function back({ from = 8, near = 2.4, far = 1.6, hold = 1.5, turn = true, spin = .9, who = "granny", look, peek = 0, caught = 3.1 } = {}) {
+    const K = [], BS = { face: -1, dir: -1, sway: 1.35, arms: .7 }, S = WALK.STRIDE * .8, B = look || who + "-b", v1 = (from - 4.5) / far, v2 = 4.5 / near, bs = { face: -1 }; let y = from, ph = turn ? .25 : 40.25, amp = 0, t = 0;
     for (; y > -.06 && t < 20; t += HZ) {
       const q = t - hold, br = .005 * Math.sin(t * 2.2);
       if (turn) {                                                             // 제자리에서 작은 걸음으로 돌아섬. 옆을 지날 때 앞모습으로 바뀜. 고개가 몸보다 먼저
@@ -104,6 +104,17 @@ EV.gait = (function () {
     }
     return tape(K, 0);
   }
+  /** 5 등을 보인 채 오는 주민(콜린스 「오면서 얼굴이 꺽이고 들어와야지. 엘베 앞에서 제발 멈추지마」): 한 번도 서지 않음. 뛰는 그림(이름-run, 발걸음마다 좌우를 바꿈)으로 v m/초로 오다가
+      crack m 에서 고개가 반쯤 뚝(이름-r1a · r1b) → half 초 뒤 마저 뚝(이름-r2a · r2b) → 조금 빨라져(v2) 그대로 안으로. 고개가 꺾이기 시작한 때(marks.turn)부터 문턱까지 2.1초 이상이어야 함 */
+  function owl(f, { who = "miss", v = 1.5, v2 = 1.85, crack = 3.95, half = .36, step = .54, to = .08 } = {}) {
+    const K = [], from = f.y, jerk = (q) => Math.exp(-q * 13) * Math.cos(q * 40); let t = 0, y = from, w = 0, T = null, T2 = null, vv = v;
+    while (y > to && t < 9) {
+      if (T == null && y <= crack) T = t; if (T != null && T2 == null && t - T >= half) T2 = t; const i = Math.floor(w), q = w - i, odd = i % 2, h = T2 != null ? 2 : T != null ? 1 : 0, j = h ? jerk(t - (h === 2 ? T2 : T)) : 0;
+      K.push({ ...base, y, who: h ? who + "-r" + h + (odd ? "b" : "a") : who + "-run", turn: h ? 1 : odd ? -1 : 1, step: 0, lift: .045 * Math.sin(Math.PI * q), lean: (odd ? 1 : -1) * .013 * Math.cos(Math.PI * q) + (h === 1 ? -.014 : .014) * j, ph: 100 + i / 2 + .01, amp: 0, run: 0, tilt: 0, neck: 0, yaw: 0, crouch: 0, pitch: 0, style: { face: -1 }, state: h === 2 ? "face" : h ? "turn" : "rush" });
+      if (T2 != null) vv += (v2 - vv) * Math.min(1, HZ * 5); y -= vv * HZ; w += vv * HZ / step; t += HZ;
+    }
+    const tp = tape(K, 0); tp.marks = { turn: T, face: T2, end: t }; return tp;
+  }
   /** 문 앞에서 본모습이 드러나는 순간: 걷던 자세 그대로 freeze 초 딱 멈춤(숨도 멈춤) → 고개만 툭(이때 who 가 to 로 바뀜) → 고개는 그대로 이쪽을 본 채, 어깨가 처지고 팔이 어긋난 걸음으로 확 들어옴
       f 지금의 사람(y · ph · amp · crouch · neck · tilt 를 이어받음) · time 문턱까지 남은 초(멈춤까지 넣은 값) · to 바뀔 그림 · look 뒤로 걷는 할머니의 머리만 돌아온 그림
       kind: snap 고개가 꺾임 · rise 굽은 몸이 펴지며 목이 늘어남(할머니) · tall 천장까지 일어섬(너무 큰 주민) · back 몸은 등을 보인 채 머리만 돌아옴. 안 적으면 그림 이름으로 고름 */
@@ -119,5 +130,14 @@ EV.gait = (function () {
     }
     return tape(K, 0);
   }
-  return { tall, grin, hag, back, charge, wake, haul, loom, reed, dash };
+  /** 후다다닥(기획팀 3): 서 있던 자리에서 곧바로 전속력. 발은 사람보다 잘고 빠르게, 한 발 한 발 길이와 박자가 고르지 않고 어깨와 고개가 따로 흔들림. time 초에 문턱까지, 멈추지 않고 넘어감. R 은 무작위 0~1 */
+  function dart({ from = 9.6, time = 2.4, R = Math.random } = {}) {
+    const K = [], D = from + .3, up = .28, v0 = from / (time - up / 2), n = Math.ceil(D / .5), st = Array.from({ length: n + 4 }, (_, i) => .68 * (1 + (R() - .5) * .5) * (i ? 1 : .7)); let y = from, i = 0, d = 0, t = 0;
+    for (; y > -.3 && t < 9; t += HZ) {
+      const v = v0 * (t < up ? ss(t / up) : 1); y -= v * HZ; d += v * HZ; while (d > st[i] && i < st.length - 1) { d -= st[i]; i++; } const q = (i + d / st[i]) / 2, go = ss(t / .16), w = Math.sin(2 * Math.PI * q), odd = (st[i] - .68) * 1.8;
+      K.push({ ...base, y, ph: .3 + q, amp: go * 1.3, run: go, crouch: .07 * go, pitch: go * (.3 + .06 * w), lean: go * (.08 * w + .07 * odd), tilt: go * (-.12 * w + .26 * odd), armF: 0, style: { arms: .5, sway: 1.7, bob: 1.8, head: .85 }, state: "come" });
+    }
+    return tape(K, 0);
+  }
+  return { dart, tall, grin, hag, back, charge, owl, wake, haul, loom, reed, dash };
 })();

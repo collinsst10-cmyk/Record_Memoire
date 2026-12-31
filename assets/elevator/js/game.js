@@ -6,7 +6,7 @@
   const $ = (s) => document.querySelector(s), S = EV.stage, st = S.st, A = EV.sound, rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[(Math.random() * a.length) | 0];
   const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const HUMANS = Object.keys(EV.PEOPLE), BLANK = ["nurse", "grandpa", "jieun", "uncle", "coat", "minjae"];
-  const SHOE = { park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
+  const SHOE = { miss: "shoe", park: "shoe", doyun: "snk", hood: "snk", walker: "snk", jogger: "snk", mover: "snk", mask: "shoe", parcel: "boot", nurse: "snk", cello: "shoe", ceil: "slip", granny: "slip", guard: "boot", rope: "boot", crawl: "slip", grandpa: "shoe" };     // 신발 소리. 짝이 되는 괴물은 rig 가 같아 저절로 같은 신발
   const AMP = { granny: .8 };                                            // 보폭(짝이 되는 괴물도 rig 가 같아 같은 걸음 · 같은 발소리)
   const CLOSE = .42, SILL = .06;                                         // 문이 닫히는 시간(초) · 문턱
   /* 함께 하기에서는 두 휴대폰의 저장값이 달라도 판이 같게 방장의 것을 빌려 씀(이 기기에는 남기지 않음) */
@@ -62,15 +62,13 @@
   }
   /** 옆문에서 나온 몸이 마저 이쪽으로 돎 */
   const turnTo = (f, dt) => { if (!f.yaw) return; f.yaw *= Math.exp(-dt * 5); f.lean = .05 * Math.sin(f.yaw); if (Math.abs(f.yaw) < .01) f.yaw = f.lean = 0; };
-  /** 시민 바로 뒤에 따라오는 괴물(기획팀 1, plan/보통_첫판.md 맨 끝): 3m 뒤에서 같은 빠르기로 옴. 시민이 타면 .7초 멈춰 고개를 기울였다가 다시 옴 */
-  const TAIL = { gap: 3, wait: .7, time: 1.5, grab: 2.3, echo: 2.3, own: .82 };          // echo 앞사람과의 거리 · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
+  /** 시민 바로 뒤에 따라오는 괴물(기획팀 1, plan/보통_첫판.md 맨 끝): 3m 뒤에서 같은 빠르기로 옴. 시민이 타도 멈추지 않고 고개를 기울이며 그대로 옴(콜린스 「엘베 앞에서 제발 멈추지마」) */
+  const TAIL = { gap: 3, time: 2.2, grab: 2.3, echo: 2.3, own: .82 };          // echo 앞사람과의 거리 · own 앞사람이 탄 뒤 멈추지 않고 제 걸음으로 오는 빠르기(변하기 시작해 문턱까지 2.1초 이상)
   function follow(f, dt) {
-    if (f.kind === "echo") { const b = f.tail; if (b.done === "in" || (b.on && b.y <= 0)) { f.free = true; f.far = f.go = 1; f.speed = TAIL.own; f.pull = 1.5; f.tx = .06; return; } if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
+    if (f.kind === "echo") { const b = f.tail; if (b.done === "in" || (b.on && b.y <= 0)) { f.free = true; f.far = f.go = 1; f.speed = TAIL.own; f.pull = 1.5; f.tx = .06; return; } if (b.on) { f.y = b.y + TAIL.echo; f.ph = b.ph; f.amp = b.amp; f.run = b.run; f.fast = b.fast; f.rv = b.rv; } return; }          // 앞사람과 같은 발 · 같은 빠르기. 발소리도 하나로 겹쳐 들림
     const b = f.tail, L = WALK.STRIDE / 2, chop = f.kind === "smile", d = Math.max(0, b.s0 - b.y) / L, n = Math.floor(d), q = chop ? ss((d - n) / .58) : d - n;
-    if (b.done !== "in") { if (!b.on) return;
-      f.y = b.s0 + TAIL.gap - L * (n + q); f.amp = f.step === 0 ? 0 : 1; f.ph = f.step === 0 ? 0 : (n + q) / 2 + .22; if (f.step !== 0 && n !== f.n) { f.n = n; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } return; }
-    f.t0 = f.t0 || clock; f.step = f.step === 0 ? 0 : null; const t = clock - f.t0; f.tilt = .22 * ss(t / .25) * (1 - ss((t - .5) / .2)); f.amp = f.step === 0 ? 0 : Math.max(.15, f.amp - dt * 3); if (t < TAIL.wait) return;
-    f.free = true; f.tilt = 0; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = f.y / TAIL.time; if (chop) { f.pt = 0; f.path = EV.gait.grin({ from: f.y, near: 4.5 * TAIL.time / f.y, at: f.y / 2, stare: 0, who: "guard-x" }); }
+    if (b.done !== "in") { if (!b.on) return; f.y = b.s0 + TAIL.gap - L * (n + q); f.amp = f.step === 0 ? 0 : 1; f.ph = f.step === 0 ? 0 : (n + q) / 2 + .22; if (f.step !== 0 && n !== f.n) { f.n = n; A.step(f.y, { x: f.x, shoe: SHOE[f.rig] }); } return; }
+    f.step = f.step === 0 ? 0 : null; f.free = true; f.lull = true; f.tilt = 0; f.far = 1; f.go = 1; f.pull = 1.5; f.speed = f.y / TAIL.time; if (chop) { f.pt = 0; f.path = EV.gait.grin({ from: f.y, near: 4.5 * TAIL.time / f.y, at: f.y / 2, stare: 0, who: "guard-x" }); }
   }
   const foot = (f, run) => (f.kind === "rope" && A.haul ? A.haul(f.y, { x: f.x }) : f.kind === "crawl" && A.paw ? A.paw(f.y, { x: f.x }) : A.step(f.y, { run, x: f.x, shoe: f.heel ? "heel" : SHOE[f.rig] }));
   /* ---------- 달려오는 떼(캐릭터팀 7, 몸짓과 시간표는 js/horde.js) ---------- */
@@ -99,23 +97,25 @@
   /** 목줄 끝의 것이 바닥을 디딜 때마다. 진짜 강아지도 가짜의 손도 같은 소리라 소리만으로는 못 가림(음향팀) */
   function claws(f) { const n = Math.floor((f.ph || 0) * (f.pet === "dog" ? 3.4 : 2.6)); if (n === f.nail) return; const first = f.nail == null; f.nail = n; if (!first && f.on && !f.hold && f.y > SILL && (f.amp || 0) > .15 && A.claw) A.claw(f.y - .6, f.x); }
   function step(f, dt) {
+    if (f.box) EV.parcel.run(f, dt, g);          // 상자 속의 것(js/parcel.js). 걸음은 그대로
     if (f.pet) claws(f);
     if (f.wear && EV.turn.run(f, dt, g, soft, turnTo)) return;          // 문 앞 변신(js/turn.js)
-    if (f.balk && f.y < WEAR.at && !g.shut && !f.path && !f.exit) { if (!f.hushed) { f.hushed = true; EV.turn.sound("slow", f, "none"); } f.balk -= dt; f.amp = Math.max(0, (f.amp || 0) - dt * 8); if (f.balk > 0) return; f.balk = 0; f.go = .3; }          // 시민도 가끔 같은 자리에서 멈칫
     if (f.horde && !f.rush) return swarm(f, dt);
-    if (f.rush) { if (f.veil) return lunge(f, dt); turnTo(f, dt); if (!EV.turn.caughtOut(f, dt)) lunge(f, dt); return EV.turn.rush(f, dt, soft); } if (f.tail && !f.free && f.on) return follow(f, dt); if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f); if (f.snuff && f.y < TN.snuff.at) snuff(f);
-    if (f.dimmed && f.y < 4.26) f.rv = f.dimmed = null; if (f.kind === "grin" && !f.pop && f.y > SILL && !g.shut && snap(f, dt)) return;
+    if (f.rush) { if (f.veil) return lunge(f, dt); turnTo(f, dt); lunge(f, dt); return EV.turn.rush(f, dt, soft); } if (f.tail && !f.free && f.on) return follow(f, dt); if (f.exit && f.on) return exit(f, dt); if (f.hold || !f.on) return; if (f.cut && f.y < TN.cut.at) blackout(f); if (f.snuff && f.y < TN.snuff.at) snuff(f);
+    if (f.dimmed && f.y < 4.26) f.rv = f.dimmed = null; if (f.kind === "grin" && !f.pop && f.y > SILL && !g.shut) snap(f, dt);
+    if (f.lull) f.tilt = .22 * ss((TAIL.gap - f.y) / .5) * (1 - ss((.9 - f.y) / .5));
     turnTo(f, dt); if (f.go < 1) f.go = Math.min(1, f.go + dt * 4);
     const was = f.y, full = f.step == null ? AMP[f.rig] || 1 : f.step;
     if (f.path) {                                                         // 뛰어와서 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
-      const p = f.path(f.pt = (f.pt || 0) + dt); f.y = p.y; for (const k of ["ph", "amp", "run", "fast", "crouch", "armF", "breath"]) f[k] = p[k]; if (f.turned == null) for (const k of ["who", "neck", "tilt", "yaw", "lean", "pitch", "style", "coil", "leap"]) if (k in p) f[k] = p[k]; if (f.slow) f.who = "turnm"; f.look = p.state; if (f.jog && !f.dimmed) { const [a, b] = EV.EASY.jog.seen; f.rv = Math.max(f.rv || 0, ss((a - f.y) / (a - b))); f.style = { arms: .42 + .4 * ss((f.y - 2) / 2) }; } if (p.done) { f.path = null; f.far = 1; f.amp = f.run = f.crouch = f.armF = 0; }
+      const p = f.path(f.pt = (f.pt || 0) + dt); f.y = p.y; for (const k of ["ph", "amp", "run", "fast", "crouch", "armF", "breath"]) f[k] = p[k]; if (f.turned == null) for (const k of ["who", "neck", "tilt", "yaw", "lean", "pitch", "style", "coil", "leap"]) if (k in p) f[k] = p[k]; if (f.slow) f.who = "turnm"; f.look = p.state; if (f.kind === "dart") f.rv = ss((TN.dart.lit[0] - f.y) / (TN.dart.lit[0] - TN.dart.lit[1])); if (f.jog && !f.dimmed) { const [a, b] = EV.EASY.jog.seen; f.rv = Math.max(f.rv || 0, ss((a - f.y) / (a - b))); f.style = { arms: .42 + .4 * ss((f.y - 2) / 2) }; } if (p.done) { f.path = null; f.far = 1; f.amp = f.run = f.crouch = f.armF = 0; }
     } else {
       let v = (f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : g.easy ? 1.15 : 1.7); f.fast = Math.max(0, Math.min(1, (v - 1.2) / .6)); f.run = 0;
       f.amp = full * Math.max(.35, f.go || 1); if (full) v *= 1 - .1 * Math.cos(Math.PI * 4 * (f.ph - .1));          // 디딜 때 조금 느리고 밀 때 조금 빠름
       f.y -= v * dt; f.ph += v * dt / (WALK.stride(0, f.fast) * Math.max(f.amp, .35));
     }
     if (g.easy && f.human && g.shut && f.y > 0) { f.armF = Math.min(.5, (f.armF || 0) + dt * 2); f.y -= dt * 1.1; }          // 문이 닫히는 것을 보고 손을 뻗으며 서두름
-    if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE() : PANE(); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
+    if (st.breach && st.breach.kind === "floor" && g.skirt && f.y > 0 && (f.y > 1.2 || !g.shut)) f.x += (skirt(f.y) + (f.tx || 0) * .4 - f.x) * Math.min(1, dt * 6);          // 구멍 옆으로
+    else if (g.easy && g.shut && f.y > 0) { const x = f.x > .1 ? -PANE() : PANE(); f.x += (x - f.x) * Math.min(1, dt * 2.6); }          // 닫히면 가까운 쪽 창으로 비켜 걸어와 문짝에 가리지 않음
     else if (f.y > 0) f.x += (f.tx - f.x) * dt * (f.pull || .45);
     if (f.grow && f.y < 7.5) f.neck = Math.min(.2, (7.5 - Math.max(f.y, 0)) / 7.5 * .17);
     const n = Math.floor(f.ph * 2); if (n !== f.n && f.step !== 0) { f.n = n; const k = Math.max(0, 1 - f.y / 15); if (f.heavy && f.y > 0) jolt(f.heavy * (soft ? .3 : 1) * Math.max(.2, 1 - f.y / 8)); if (g.easy) { if (f.y > 0) foot(f, f.run > .5); } else A.play("step" + (1 + n % 3 + (n % 3 < 0 ? 3 : 0)), { vol: .1 + .6 * k * k, rate: rnd(.9, 1.08), pan: f.x, lp: 900 + 5000 * k }); }
@@ -138,8 +138,10 @@
     const me = g; if (f.over || f.ceil) return; sink(1.6); const t0 = clock, y0 = f.y, x0 = f.x; f.fade = 0;
     await until(() => { const u = (clock - t0) / .62, e = ss(u); f.y = y0 + (-.62 - y0) * e; f.x = x0 * (1 - e); f.ph += (f.step === 0 ? 0 : .55) * Math.min(.05, clock - (f.was || t0)); f.was = clock; f.fade = .3 * e; return g !== me || u >= 1; });
   }
-  const WEAR = EV.EASY.wear;
-  EV.turn.sound = (k, f, one) => { if (k === "leash") { if (A.leash) A.leash(f.y - .6, f.x); return; } if ((k === "slow" || k === "stride") && !(A.turn && A.turn.length > 1)) return; if (A.turn) return A.turn(k, f.y, f.x, one); if (k === "dark") A.play("zap", { vol: .5 }); else if (k === "near") A.play("groan", { vol: soft ? .25 : .6, rate: .7 }); };
+  EV.turn.sound = (k, f, one) => { if (k === "neck") return A.neck && A.neck(f.y, f.x); if (k === "leash") { if (A.leash) A.leash(f.y - .6, f.x); return; } if ((k === "slow" || k === "stride") && !(A.turn && A.turn.length > 1)) return; if (A.turn) return A.turn(k, f.y, f.x, one); if (k === "dark") A.play("zap", { vol: .5 }); else if (k === "near") A.play("groan", { vol: soft ? .25 : .6, rate: .7 }); };
+  EV.turn.cue = (k, f) => { if (k === "leap") A.pounce && A.pounce(f.rig, "leap"); else if (A.mask) A.mask(k, f.x); };          // 빨간 마스크(음향팀, sound.js 32판): lower 마스크를 내림 · rip 입이 더 찢어짐 · leap 확 다가옴
+  EV.parcel.sound = (k, f) => { if (A.box) A.box(k, Math.max(0, f.y), f.x); };          // 상자 소리(음향팀 41판): bump 안에서 침 · tear 테이프가 뜯김 · out 튀어나옴
+  EV.parcel.hit = (f, n) => { const k = S.KX, sd = f.x < 0 ? 1 : -1, x = (f.x + sd * .4) * k; EV.door.hit(clock, [.55, .8, .5][n], { x: sd, soft }); A.slam ? A.slam(0, soft ? .2 : .45, "parcel") : 0; EV.marks.add("blood", Object.assign(EV.touch.spot(x, 1.4, x < 0 ? "L" : "R"), { k: .12 + .08 * n, dir: -1.4 })); if (!soft && navigator.vibrate) navigator.vibrate(30); };
   EV.turn.foot = (f) => A.step(f.y, { run: true, x: f.x, shoe: SHOE[f.rig] });
   /** 변신을 가리는 짧은 어둠: 복도 등과 승강기 불이 함께 나갔다가 cab 밝기로 돌아옴. 한 번 변할 때 두 번뿐(1초에 세 번 아래) */
   EV.turn.dark = (d, cab) => { const me = g; g.dark = true; blink = 1; st.cab = 0; EV.turn.sound("dark", { y: 1, x: 0 }); wait(calm ? d * 2 : d).then(() => { if (g !== me) return; g.dark = false; blink = 0; if (!g.over) st.cab = cab; }); };
@@ -158,6 +160,7 @@
     if (!g.slit || g.slit.t >= S1.stay) return false; g.slit.t += dt; g.slit.x = g.slit.s * (S1.x + .012 * Math.sin(g.slit.t * 5)); return true;
   }
   function door(dt) { if (st.door <= 0 || doorTo) st.closing = false;
+    if (g && g.jam) return jammed(dt);
     if (g && g.easy && !doorTo) {                                        // 콜린스가 고른 견본처럼 일정한 빠르기로, 흔들림 없이
       if (st.door <= 0) return; if (g.rushed && !g.grip && !g.won && g.rushed.near && st.door <= TN.catchAt) grab(g.rushed); if (g.grip) return grip(dt); if (!g.slam && slit(dt)) return; st.door = g.slam ? Math.max(0, st.door - dt / EV.EASY.fight.slam) : Math.max(0, EV.finger.hold(st.door - dt / EV.EASY.close, clock)); if (!st.door) { if (A.pinch && EV.finger.snapped) A.gap(0); else A.shut(); } return;
     }
@@ -180,14 +183,14 @@
   /** 문이 닫히는 것을 보고 달려듦. 가까이 온 뒤에 눌렀으면 손이 문을 잡음 */
   /** 이만큼 가까이 온 괴물은 닫히는 문을 잡음(첫 층 → 마지막 층). 드러난 뒤 0.8초 안에 누르면 안 잡힘. 한 판에 tense.grabs 번까지(정비공 같은 NEW3 는 셈 밖) */
   const grabAt = () => { const [a, b] = TN.grab; return a + (b - a) * Math.min(1, (g.i || 0) / Math.max(1, EV.EASY.floors.length - 1)); };
-  function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.veil && !!NEW3[m.kind] || !m.veil && !m.over && m.kind !== "back" && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs) && m.y <= (m.tail ? TAIL.grab : grabAt()) + (g.duo ? DU.reach : 0); if (m.slow || m.wear && m.kind !== "back" && m.turned != null) m.near = (m.turned || 0) > EV.turn.M.clean && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs); m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
+  function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.veil && !!NEW3[m.kind] || !m.sure && !m.veil && !m.over && m.kind !== "back" && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs) && m.y <= (m.tail ? TAIL.grab : grabAt()) + (g.duo ? DU.reach : 0); if (m.slow || m.wear && m.kind !== "back" && m.turned != null) m.near = (m.turned || 0) > EV.turn.M.clean && (g.grabs || 0) < (g.duo ? DU.grabs : TN.grabs); m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
   function lunge(f, dt) {
     if (g.grip && g.grip.f === f) { f.x -= f.x * Math.min(1, dt * 10); return; } if (f.veil) { f.rush.t += dt; if (st.door <= 0 && !st.near && !g.dark) f.rush.hit = true; return; } const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.drop) f.drop += (.35 - f.drop) * Math.min(1, dt * 6); if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hush) { f.run = f.amp = 0; f.armF = Math.max(0, (f.armF || 0) - dt * 3); if (f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); return; } if (r.hit) { r.after = (r.after || 0) + dt; if (g.won && f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); if (f.palms) EV.fx.hands(f, 1, { drop: .1 * ss((r.after - .15) / .6) }); return; } if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
     if (st.door <= 0 && !g.won && !f.horde && !(g.acts && g.acts.pane === "slam")) { r.hit = r.hush = true; f.palms = null; f.noArm = false; return; }          // 문 치기로 정한 층이 아니면 소리 없이 멈춰 서서 창 너머로 봄(사라지지 않음)
     const v = Math.min(r.v, f.y > .14 ? 99 : 0); f.y = Math.max(.13, f.y - v * dt); f.x += ((f === g.rushed && (g.rushed.near || st.door > .16) ? 0 : r.x) - f.x) * dt * 6; f.run = walk ? Math.min(1, r.t * 5) : 0; f.amp = walk ? 1 : 0; f.fast = 1; EV.fx.claw(f, Math.min(1, r.t * 4.5), clock); f.lean = 0; f.ph += walk ? v * dt / 1.9 : 0;
     if (f.rv != null) f.rv = Math.min(1, f.rv + dt * 4); const n = Math.floor(f.ph * 2); if (walk && n !== f.n) { f.n = n; foot(f, true); }
-    if (f.y <= .14 && !g.grip) { f.run = f.amp = 0; if (st.door <= 0) { r.hit = true; if (!g.won && !(g.acts && g.acts.pane === "mutter")) { EV.door.hit(clock, .9, { soft }); if (EV.EASY.people[f.rig]) { f.x = r.x; f.hand = "mon"; EV.fx.hands(f, 1); EV.marks.add("crack", EV.touch.at(f, 1)); } else if (EV.bang.start(f, r.x, clock, { once: true })) EV.bang.hit(f, 0, soft); else EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
-    if (!r.hit && !g.won && !f.over && EV.EASY.people[f.rig] && f.y < 1.5 && !(f === g.rushed && g.rushed.near)) { f.hand = "mon"; EV.fx.hands(f, Math.max(.3, Math.min(1, (1.5 - f.y) / .9)), { off: [1, 1] }); }          // 두 손을 앞으로 뻗은 채 부딪힘
+    if (f.y <= .14 && !g.grip) { f.run = f.amp = 0; if (st.door <= 0) { r.hit = true; if (!g.won && !f.box && !(g.acts && g.acts.pane === "mutter")) { EV.door.hit(clock, .9, { soft }); if (EV.EASY.people[f.rig]) { f.x = r.x; f.hand = "mon"; EV.fx.hands(f, 1); EV.marks.add("crack", EV.touch.at(f, 1)); } else if (EV.bang.start(f, r.x, clock, { once: true })) EV.bang.hit(f, 0, soft); else EV.marks.slam(1, f.x > 0 ? "R" : "L"); A.slam(soft ? 0 : 2, soft ? .5 : .1, f.kind); if (!soft && navigator.vibrate) navigator.vibrate(60); } } }
+    if (!r.hit && !g.won && !f.over && !f.box && EV.EASY.people[f.rig] && f.y < 1.5 && !(f === g.rushed && g.rushed.near)) { f.hand = "mon"; EV.fx.hands(f, Math.max(.3, Math.min(1, (1.5 - f.y) / .9)), { off: [1, 1] }); }          // 두 손을 앞으로 뻗은 채 부딪힘
   }
   /** 닫히던 문을 두 손이 잡음 */
   function grab(f) {
@@ -238,10 +241,12 @@
   EV.mash.route = (x, y) => { if (g && !g.over && !paused && EV.mash.aim(x, y)) EV.duo.send("mash", toDoor(x, y).map((v) => +v.toFixed(2))); };
   /** 누른 것 하나가 일어남. 함께 하기에서는 두 휴대폰에서 같은 순간에 불림 */
   function act(w, k, v) {
+    if (/^i(hold|pull|let|push|box|rub)$/.test(k)) { EV.inside.act(w, k, v); if (k === "ihold" && EV.duo.on) EV.duo.lamp(w, true); if (k === "ilet" && EV.duo.on) EV.duo.lamp(w, false); return; }
     if (!g || (g.over && k !== "gate")) return; if (k === "gate") { const b = g.gates = g.gates || {}; b[v] = (b[v] || 0) | (1 << w); return; }
     if (k === "comb") { if (g.duo && w !== EV.duo.me) EV.duo.mark(...toScreen(v[0] / S.HW, v[1])); g.comb && g.comb(v[0], v[1]); return; }
     if (k === "mash") { const p = toScreen(v[0], v[1]); if (g.duo && w !== EV.duo.me) EV.duo.mark(...p); EV.mash.tap(p[0], p[1], w); return; }
     if (k === "close") { if (w !== EV.duo.me) EV.duo.press(); return pressed(w); } if (k === "up") { if (g.duo) g.duo.press[w].held = false; return; }
+    if (k === "pluck") return plucked(v);
     if (k === "tap") { if (g.duo && w !== EV.duo.me) EV.duo.mark(...toScreen(v[0], v[1])); const p = g.grip, h = p && p.hands && p.hands[v[2]]; if (!h || h.out || p.free) return; h.hp--; h.tap = clock; p.jerk = .6; jolt(.18); A.strain(h.hp ? .4 : .8); if (h.hp <= 0) { h.out = clock; A.play("sqout", { vol: soft ? .3 : .6, rate: 1.2 }); } }
   }
   /** 걸어오는 도중 등이 나갔다가 켜지면 훨씬 가까이 와 있음. 시민과 괴물 똑같음 */
@@ -263,18 +268,19 @@
   /** 태우고 나서(또는 아무도 없는 층에서) 문을 안 닫고 있으면 먼 쪽부터 등이 꺼져 옴. 꺼질 때마다 툭 */
   function dying() { if (!g.idle || g.shut || g.last) return; const n = TN.die.filter((s) => clock - g.idle > s).length; if (n > (g.idled || 0)) { g.idled = n; A.play("zap", { vol: .25 + .15 * n }); } }
   /** 이 층의 빠르기. 아래로 갈수록 빨라짐 */
-  function pace(i) { const E = EV.EASY, q = Math.min(1, i / (E.floors.length - 1)), near = TN.near[0] + (TN.near[1] - TN.near[0]) * q, k = (near + (g.duo ? DU.near : 0)) / E.near; g.near = k; g.halt = TN.halt[0] + (TN.halt[1] - TN.halt[0]) * q; g.speed = 4.5 / (near + (g.duo ? DU.near : 0)) / .78; g.far = 1; /* 복도 끝에서도 같은 빠르기로 걸음(전에는 멀리서 빠르다가 문 앞에서 느려져 어색했음) */ }
+  function pace(i) { const E = EV.EASY, q = Math.min(1, i / (E.floors.length - 1)), near = TN.near[0] + (TN.near[1] - TN.near[0]) * q, k = (near + (g.duo ? DU.near : 0)) / E.near; g.near = k; g.speed = 4.5 / (near + (g.duo ? DU.near : 0)) / .78; g.far = 1; /* 복도 끝에서도 같은 빠르기로 걸음(전에는 멀리서 빠르다가 문 앞에서 느려져 어색했음) */ }
   /** 문틈에 손가락이 끼일 때인지: 정해 둔 층(acts.pinch)에서 문 앞까지 온 괴물을 맞게 닫을 때만. 다른 사람이 복도에 있으면 안 함 */
   const pinchable = () => { if (!g.easy || soft || g.pinch || !g.acts || !g.acts.pinch) return false; const f = st.figs.filter((x) => x.y > 0 && !x.peek && !x.cross); return f.length === 1 && ["noface", "dup"].includes(f[0].kind) && f[0].y < 3.4; };
   function closeDoor() {
     if (!g || g.shut || !doorTo || paused || g.over) return;
-    g.shut = true; st.closing = true; doorTo = 0; const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > SILL && !f.peek && !f.done && !(f.tail && f.tail.done !== "in")).sort((a, b) => a.y - b.y)[0]; g.won = false; g.rushed = null; if (m && !(m.door && m.rv < .5)) m.horde && m.y > 2.8 ? 0 : charge(m); if (g.rushed && g.rushed.near) EV.finger.arm(0); else if (pinchable()) { g.pinch = true; EV.finger.arm(clock); } else EV.finger.arm(0); if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(14);
+    g.shut = true; st.closing = true; doorTo = 0; const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > SILL && !f.biter && !f.peek && !f.done && !(f.tail && f.tail.done !== "in")).sort((a, b) => a.y - b.y)[0]; g.won = false; g.rushed = null; if (m && !(m.door && m.rv < .5)) m.horde && m.y > 2.8 ? 0 : charge(m); if (g.rushed && g.rushed.near) EV.finger.arm(0); else if (pinchable()) { g.pinch = true; EV.finger.arm(clock); } else EV.finger.arm(0); if (g.easy) A.slide(EV.EASY.close); else A.play("close", { vol: 1 }); if (!g.easy) jolt(.35); btn(false); navigator.vibrate && navigator.vibrate(14);
   }
   /**
    * 두고 온 괴물이 문을 침(화면팀 5). 문이 다 닫힌 뒤 부르고, 끝나면 바로 내려가면 됨. f 창 앞에 선 괴물
    * 0.5초 조용 → 0 손 · .8 반대 손 · 1.5초 이마(가장 셈, 등은 그때 한 번만 어두워짐), 붙은 채로 1.1초 → 내려가면 손이 유리를 긁으며 끌려 올라감. 그림과 자리는 js/bang.js
    */
   async function pound(f) {
+    if (f.box) return wait(1.9);          // 상자에서 나온 손이 침(js/parcel.js 의 strike)
     const me = g, kind = f.kind, slam = (n) => (A.slam ? A.slam(n, 0, kind) : A.play("bang", { vol: soft ? .35 : .55 + n * .2, rate: .8 })), sd = f.x > 0 ? 1 : -1, big = EV.EASY.people[f.rig]; await both(EV.bang.ready(f)); if (g !== me || g.over) return; f.bang = null; const t0 = clock + .55; EV.bang.start(f, sd * -PANE(), t0, { scrape: (still) => { if (!still) A.play("t_drag", { vol: soft ? .35 : .8, rate: 1.2 }); wait(1.7).then(() => until(() => g !== me || !EV.marks.busy)).then(() => { if (g === me) EV.marks.wash(0, 1.3); }); } }); 
     for (const [n, t, k] of [[0, 0, .6], [1, .8, .8], [2, 1.5, 1]]) {
       const run = until(() => { const u = clock - t0; if (EV.bang.FIST && big && n < 2) { const q = Math.max(0, 1 - Math.abs(u - t) / .4); EV.fx.claw(f, q, clock); } return g !== me || u >= t; }); await run; if (g !== me || g.over) return;
@@ -356,17 +362,32 @@
     document.body.classList.remove("is-hang"); if (h) st.hang = null; if (f) { g.dark = false; blink = 0; st.cab = 1; f.tilt = 0; f.done = "out"; f.fought = true; f.x = PANE(); f.amp = f.armF = f.lean = 0; } EV.door.hit(clock, 1, { soft }); A.hush && A.hush(2.4);
     EV.hurt.set(g.miss); g.mon = null; g.pane = true; await wait(1.1); if (g === me) g.fight = false; return true;
   }
-  function taken(f) { g.miss++; g.tailed = f.tail ? f.kind : null; if (g.miss < EV.EASY.miss && !f.over && !f.horde) { fight({ f, snd: f.kind }).then((won) => { if (won) return; f.hold = false; seize(f); }); return; } g.mon = [f.base || f.who, f.rig]; const max = EV.EASY.miss, end = g.miss >= max, plain = soft || f.rig === "doyun" || f.over; if (end && (f.rig === "doyun" || (plain && !EV.EASY.pounce))) return caught(f.kind); if (EV.EASY.pounce ? end || f.turned != null : f.turned != null || f.kind === "shade" || NEW3[f.kind]) return EV.EASY.pounce ? pounce(f) : seize(f); f.done = "bad";
+  function taken(f) { g.miss++; g.tailed = f.tail ? f.kind : null; if (g.miss < EV.EASY.miss && !f.over && !f.horde) { fight({ f, snd: f.kind }).then((won) => { if (won) return; f.hold = false; seize(f); }); return; } g.mon = [f.base || f.who, f.rig]; const leap = EV.EASY.pounce || (!soft && EV.pounce.own(f)); if (f.sure) return leap ? pounce(f) : seize(f); const max = EV.EASY.miss, end = g.miss >= max, plain = soft || f.rig === "doyun" || f.over; if (end && (f.rig === "doyun" || (plain && !EV.EASY.pounce))) return caught(f.kind); if (EV.EASY.pounce ? end || f.turned != null : f.turned != null || f.kind === "shade" || NEW3[f.kind]) return leap ? pounce(f) : seize(f); f.done = "bad";
     if (g.miss >= max - 1 && !f.over) { f.mir = true; f.human = true; g.mir = { who: f.who, rig: f.rig, kind: f.kind, maw: plain ? 0 : end ? (max > 1 ? 2 : 3) : 1 }; if (end) closeDoor(); }          // 마지막 하나 전과 마지막: 조용히 탐 → 내려가는 동안 유리에 비친 입(maw.js). 학생 모습 · 덜 놀라게는 얼굴만 바뀜
     else { count(); f.on = false; } }
   /** 이미 괴물 모습으로 코앞에 온 것을 태움: 정적 없이 피가 튀고 암전, 바로 결과(덮치는 장면이 정해질 때까지) */
-  async function seize(f) { if (g.over) return; const me = g; g.over = true; f.done = "bad"; f.hold = true; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); await gore(2, f); if (g !== me) return; st.figs = []; blink = 0; lose(f.kind); }
+  async function seize(f) { if (g.over) return; const me = g; g.over = true; f.done = "bad"; f.hold = true; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); if (f.kind === "crawl" && !soft) { await surge(f); if (g !== me) return; } if (f.kind === "back" && !soft) { await barge(f); if (g !== me) return; } await gore(2, f); if (g !== me) return; st.figs = []; blink = 0; lose(f.kind); }
+  /** 등을 보인 주민을 막지 못한 뒤: 문턱에서 서지 않고 뛰던 그대로 승강기 안, 코앞까지 들어옴(콜린스 「엘베 앞에서 제발 멈추지마」) */
+  async function barge(f) {
+    const me = g, t0 = clock, y0 = f.y, T = .62, to = -1.22; f.path = null; f.rv = 1; f.step = 0; st.door = 1; doorTo = 1;
+    await until(() => { if (g !== me) return true; const u = Math.min(1, (clock - t0) / T), w = (y0 - (f.y = y0 + (to - y0) * (u * .8 + u * u * .2))) / .54, i = Math.floor(w); f.who = f.rig + "-r2" + (i % 2 ? "b" : "a"); f.turn = 1; f.lift = .045 * Math.sin(Math.PI * (w - i)) * (1 - u); f.x += (0 - f.x) * .2; f.lean = 0; if (i !== f.n) { f.n = i; EV.turn.foot(f); } return u >= 1; });
+  }
+  /** 낮게 달려오는 주민을 막지 못한 뒤에만: 문턱에서 화면 아래로 쑥 꺼짐 → 아무것도 없는 .15초 → 얼굴이 화면 가득 솟음(연구팀 17). 덜 놀라게는 없음 */
+  async function surge(f) {
+    const me = g, T = { sink: .15, gone: .16, up: .1, hold: .42 }, t0 = clock, y0 = f.y; f.path = null; f.palms = null; f.leap = 1; let hit = false; st.door = 1; doorTo = 1;
+    await until(() => { const u = clock - t0; if (g !== me) return true;
+      if (u < T.sink) { const q = u / T.sink; f.y = y0 - (y0 + .35) * q; f.sink = 2.4 * q * q; return false; }
+      const e = u - T.sink - T.gone; f.x = 0; f.y = -1.42; f.rv = 1; f.glow = 1.15; if (e < 0) { f.rise = -9; return false; }
+      if (!hit) { hit = true; jolt(1.4); A.slam && A.slam(1, 0, f.kind); }
+      const q = Math.min(1, e / T.up), o = 1 - (1 - q) ** 3, s = Math.max(0, 1 - e / .4); f.rise = -.3 + 1.2 * o + .05 * Math.exp(-e * 9) * Math.sin(e * 38); f.x = .018 * s * Math.sin(e * 97); f.y = -1.4 - .09 * Math.min(1, e / (T.up + T.hold)); return e >= T.up + T.hold; });
+  }
   /** 마지막 괴물을 태움(또는 문을 빼앗김): 정적 → 등이 나감 → 덮침 → 그대로 검붉게 멈춘 화면이 결과의 배경이 됨(js/pounce.js) */
   async function pounce(f) {
-    if (g.over) return; const me = g, P = EV.pounce, T = P.T, turned = f.turned != null, o = { kind: f.kind === "dup" && f.rig === "granny" ? "back" : f.kind, who: f.base || f.who, rig: f.rig, soft }, gone = () => g !== me; g.over = true; f.done = "bad"; f.hold = true; f.on = false; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); st.shake = 0; const load = both(Promise.resolve(P.ready(o)));
-    if (!turned) { await wait(T.hush); if (gone()) return; } if (!turned && !(P.LOOK[f.kind] || {}).act) { if (!calm) { blink = 1; st.cab = .05; } A.cut ? A.cut(T.dark) : A.play("zap", { vol: .55 }); await wait(T.dark); }          // 문 앞에서 변한 것(turn.js)은 이미 코앞에 서 있으므로 정적 · 암전 없이 바로
+    if (g.over) return; const me = g, P = EV.pounce, T = P.T, turned = f.turned != null || f.sure, o = { kind: f.kind === "dup" && f.rig === "granny" ? "back" : f.kind, who: f.base || f.who, rig: f.rig, soft }, gone = () => g !== me; g.over = true; f.done = "bad"; f.hold = true; f.on = false; f.amp = f.run = 0; f.y = Math.max(f.y, .04); btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false); st.shake = 0; const load = both(Promise.resolve(P.ready(o)));
+    const own = !soft && P.own(f); if (own) { blink = 1; st.cab = .05; if (A.pounce) A.pounce(f.kind, "leap"); await wait(P.LOOK[f.kind].T.dark); if (gone()) return; }          // 문턱을 넘은 뒤 등이 한 번 나감
+    if (!turned && !own) { await wait(T.hush); if (gone()) return; } if (!turned && !own && !(P.LOOK[f.kind] || {}).act) { if (!calm) { blink = 1; st.cab = .05; } A.cut ? A.cut(T.dark) : A.play("zap", { vol: .55 }); await wait(T.dark); }          // 문 앞에서 변한 것(turn.js)은 이미 코앞에 서 있으므로 정적 · 암전 없이 바로
     await load; if (gone()) return; drop(f); blink = 0; st.cab = soft ? .4 : .8;
-    if (!soft && A.pounce && A.pounce.length > 1) A.pounce(f.kind, "leap"); P.start(Object.assign(o, { t: clock, onHit() { if (soft) return A.bad(g.miss, true, true, f.kind); (A.pounce || ((k) => A.gore(true, k)))(f.kind); jolt(1.2); navigator.vibrate && navigator.vibrate([90, 40, 220]); }, onRed() { st.cab = 0; blink = 1; } }));
+    if (!soft && !own && A.pounce && A.pounce.length > 1) A.pounce(f.kind, "leap"); P.start(Object.assign(o, { t: clock, onHit() { if (soft) return A.bad(g.miss, true, true, f.kind); (A.pounce || ((k) => A.gore(true, k)))(f.kind); jolt(1.2); navigator.vibrate && navigator.vibrate([90, 40, 220]); }, onRed() { st.cab = 0; blink = 1; } }));
     const tap = () => { if (!me.duo) P.skip(clock); }; addEventListener("pointerdown", tap); addEventListener("keydown", tap); await until(() => gone() || P.done(clock)); removeEventListener("pointerdown", tap); removeEventListener("keydown", tap); if (gone()) return P.clear(); st.figs = []; blink = 0; lose(f.kind);
   }
   /** 태운 괴물: 피가 튀고 0.3초 안에 암전, 불이 돌아오면 문짝에 자국만. 누가 다쳤는지는 보이지 않음. 덜 놀라게: 튀는 것 없이 암전만 */
@@ -374,7 +395,7 @@
     const me = g; if (soft) A.bad(g.miss, k > 1, true, f && f.kind); else { k > 1 && f && f.kind && A.pounce ? A.pounce(f.kind) : A.gore(k > 1, f && f.kind); st.spray = { t: clock, k }; jolt(k > 1 ? 1.2 : .8); navigator.vibrate && navigator.vibrate(k > 1 ? [60, 40, 160] : 60); await wait(.28); if (g !== me) return; }
     blink = 1; st.cab = 0; st.spray = null; if (f) drop(f); if (!soft) { st.blood = Math.min(3, (st.blood || 0) + 1); for (const s of ["L", "R"]) EV.marks.add("blood", { side: s, x: s === "L" ? .7 : .35, y: s === "L" ? .5 : .35, k: 1.1 }); } await wait(k > 1 ? 1.9 : 1.3); if (g !== me || k > 1) return; blink = 0; st.cab = 1;
   }
-  const ruleOf = (k) => { const n = g && g.tailed === k ? 11 : EV.EASY.tell[k][1]; return EV.EASY.rules[n - 1]; };
+  const ruleOf = (k) => { const n = g && g.tailed === k ? 11 : EV.EASY.tell[k][1]; return typeof n === "string" ? n : EV.EASY.rules[n - 1]; };
   /** 수칙은 문장마다 줄을 바꿈 */
   const lines = (t) => esc(t).replace(/\. /g, ".<br>");
   const rulesHtml = (btn) => `<div class="paper"><p class="paper__k">월하맨션 관리실</p><h2>야간 근무 수칙</h2><ol>${EV.EASY.rules.map((t) => `<li>${lines(t)}</li>`).join("")}</ol><p class="paper__w">${esc(EV.EASY.warn)}</p><div class="paper__b">${btn}</div></div>`;
@@ -389,26 +410,30 @@
     /* 새 괴물(캐릭터팀 3 · 4): 등이 꺼졌다 켜진 자리에서 시작. gait(시작 자리) 를 f.path 로 */
     const N3 = { rope: [2.2, (y) => EV.gait.haul({ from: y || 3.2 }), .7], sliver: [2, (y) => EV.gait.reed({ from: y || 3.6 })], crawl: [.95, (y) => EV.gait.dash({ from: y || 5 })] }[k]; if (N3) return person(k, Object.assign(m, { h: N3[0], x: 0, tx: 0, gait: N3[1], at: { rope: 3.2, sliver: 3.6 }[k], heavy: N3[2] }));
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", wear: true, tx: 0, style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, glow: 1.7, path: crawl() }));
-    if (k === "mask") return person("mask", Object.assign(m, { h: 1.66, wear: true, x: 0, tx: 0 }));          // 흰 마스크를 쓴 회사원(캐릭터팀 11). 단서는 마스크 한쪽 끝의 얼룩, 문 앞에서 마스크를 내림
-    if (k === "echo") return person("mover", Object.assign(m, { wear: true, x: .2, tx: .2 }));          // 앞사람 뒤에 붙어 발까지 똑같이 걷는 청년(기획팀 1, plan/첫판_네가지.md)
+    if (k === "parcel") return EV.parcel.make(person("parcel", Object.assign(m, { x: .1, tx: 0 })));          // 상자에 든 것이 튀어나오는 택배 기사(캐릭터팀 14). 단서는 상자의 들썩임
     if (k === "shade") return person("shade", Object.assign(m, { h: 1.76, x: 0, tx: 0 }));
     if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello-x", Object.assign(m, { h: 2.6, x: 0, tx: 0, sil: true, heavy: .55, gait: () => EV.gait.tall({ from: EV.EASY.start, near: nearT() * 1.25 }) })); if (k === "smile") return person("guard", Object.assign(m, { wear: true, who: "guard-x", gait: (y) => EV.gait.grin({ who: "guard-x", from: y || EV.EASY.start, stare: y && y < 3 ? 0 : .75, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near }) }));
-    if (k === "dup") return person(g.first && ["jogger", "hood", "park"].find((h) => old.includes(h)) || d, Object.assign(m, { wear: true })); if (k === "back") return person("granny", Object.assign(m, { wear: true, who: "granny-b", style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
+    if (k === "mask") return person("mask", Object.assign(m, { h: 1.66, wear: true, x: 0, tx: 0, speed: Math.min(g.speed * .78, 1.2) }));          // 흰 마스크를 쓴 회사원(캐릭터팀 11). 단서는 마스크 한쪽 끝의 얼룩, 문 앞에서 마스크를 내림
+    if (k === "echo") return person("mover", Object.assign(m, { wear: true, x: .2, tx: .2 }));          // 앞사람 뒤에 붙어 발까지 똑같이 걷는 청년(기획팀 1, plan/첫판_네가지.md)
+    if (k === "dart") return person("dart", Object.assign(m, { h: 1.76, sure: true }));
+    if (k === "blink") return person("blink", Object.assign(m, { h: 1.64, x: 0, tx: 0 }));
+    if (k === "dup") return person((g.first && ["jogger", "hood", "park"].find((h) => old.includes(h))) || d, Object.assign(m, { wear: true })); if (k === "back") return person("miss", Object.assign(m, { wear: true, who: "miss-w", h: 1.63, style: { face: -1 } })); if (k === "slide") return person("guard", Object.assign(m, { step: 0 }));
     return person("park", Object.assign(m, { who: "park-x", kind: "noface", style: { arms: 0, sway: .2, head: 0 } }));
   }
-  /** 고개가 꺾인 주민(캐릭터팀 3, motion/src/k.js): 등 밑에서 멈칫 → 고개가 툭 → 웃는 얼굴로 바뀌어 그대로 옴. 멈춰 있으면 true */
+  /** 고개가 꺾인 주민(캐릭터팀 3, motion/src/k.js): 4.2m 에서 고개가 툭 → 웃는 얼굴. 멈추지 않고 걸어오면서(콜린스 「엘베 앞에서 제발 멈추지마」) */
   function snap(f, dt) {
-    if (f.y > 3.4 && f.nk == null) return false; if (f.nk == null) { f.nk = 0; f.tw = 0; f.tilt = 0; } const was = f.nk; f.nk += dt; const goal = f.nk < .25 ? 0 : f.y < .9 ? 1.6 : 1.12;
+    if (f.y > 4.2 && f.nk == null) return; if (f.nk == null) { f.nk = 0; f.tw = 0; f.tilt = 0; A.neck && A.neck(f.y, f.x); } f.nk += dt; const goal = f.y < .9 ? 1.6 : 1.12;
     for (let i = 0; i < 6; i++) { f.tw += ((goal - f.tilt) * 420 - f.tw * 17) * dt / 6; f.tilt += f.tw * dt / 6; }
-    if (was < .25 && f.nk >= .25) { A.neck && A.neck(f.y, f.x); } if (f.nk > .33 && f.who === "grin-calm") { f.who = f.rig = "grin-wide"; f.style = { arms: .35 }; }
-    if (f.nk < .75) { f.amp = Math.max(0, (f.amp || 0) - dt * 6); return true; } return false;
+    if (f.nk > .08 && f.who === "grin-calm") { f.who = f.rig = "grin-wide"; f.style = { arms: .35 }; }
   }
   /** 캄캄한 복도 끝에 윤곽만 서 있다가 걸어오거나(sil) 뛰어옴(run) */
   async function darkStart(f, how) {
     const me = g; f.sil = f.hold = true; f.amp = 0;
-    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.go = .05; if (how !== "run") return; if (f.rig === "granny" && !soft) { f.path = EV.gait.hag({ from: f.y, stop: EV.EASY.stop, run: EV.EASY.run, hold: g.halt }); return; }
+    await shutIn(rnd(...EV.EASY.stand)); if (g !== me || g.over) return; f.hold = false; f.go = .05; if (how !== "run") return;
     if (soft) { f.far = 1.9; f.speed = 4.5 / EV.EASY.near / g.near; } else { f.jog = true; f.path = WALK.path({ mode: "through", from: f.y, to: f.human ? -1.36 : -.3, speed: EV.EASY.jog.v }); }     // 덜 놀라게: 같은 시간에 빠른 걸음으로
   }
+  /** 떼 사이로 도망쳐 뛰어오는 주민. 어둡게 기다리지 않고 복도 끝에서 바로 뛰어옴 */
+  function fleeStart(f) { f.y = 12; f.x = pick([-.3, .3]); if (soft) { f.far = 1.9; f.speed = 4.5 / EV.EASY.near / g.near; } else { f.jog = true; f.path = WALK.path({ mode: "through", from: f.y, to: -1.36, speed: EV.EASY.jog.v }); } }
   /** 새 괴물 셋(29 정비공 · 30 눌린 주민 · 31 달려오는 주민): 한눈에 괴물이라 걸어오지 않고, 빈 복도의 등이 꺼졌다 켜지면 앞에 서 있음. 문은 늘 한 번 잡음. 값은 A.grip 의 이름 */
   const NEW3 = { rope: "wrench", sliver: "squash", crawl: "dash" };
   async function popDark(f) {
@@ -416,7 +441,14 @@
     const d = calm ? 1 : .6; g.dark = true; blink = 1; A.cut ? A.cut(d) : 0; if (!calm) st.cab = .3; await wait(d); if (g !== me) return false; g.dark = false; blink = 0; if (g.over) return false; st.cab = 1; if (g.shut) return false;
     f.hold = false; { const p = f.gait(f.at), q = TN.fair; f.path = (t) => p(t / q); } f.pt = 0; f.y = f.path(0).y; f.far = 1; f.born = null; return true;
   }
-  const DARK = (x) => /:(sil|run)$|^M:big(?!.*:pop)/.test(x), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  /** 낮게 달려오는 주민이 옆문을 박차고 나옴(M:crawl:popside). 손잡이가 덜컹 → 문이 벌컥 → 나온 때부터 문턱까지 tense.burst 초. 복도 가운데로 꺾어 들어오며 멈추지 않고 달려옴 */
+  async function sideBurst(f) {
+    const me = g, gone = () => g !== me || g.over || g.shut; f.on = true; f.hold = true; f.rv = 1; f.born = null; f.x = 9; await shutIn(lull(rnd(...TN.pop.wait), TN.pop.long)); if (gone()) return;
+    const c = popClue("popside"), d = c.d; f.y = d.y; await until(() => clock - c.t0 >= c.sec || gone()); if (gone()) return; f.door = d; await wait(.05); if (A.burst) A.burst("door", d.y, d.s, soft); jolt(.8);
+    const out = soft ? .5 : .3, run = EV.gait.dash({ from: d.y, time: TN.burst * (soft ? 1.3 : 1), burst: 1 }), wall = d.s * (S.WALL + .55 / S.KX); f.hold = false; f.go = 1; f.pt = 0; f.tx = 0;
+    f.path = (t) => { const q = Math.min(1, t / out), e = 1 - (1 - q) ** 2, p = run(t); f.x = wall * (1 - e); f.lean = -d.s * .12 * (1 - e); if (Math.abs(f.x) < S.WALL - .3) f.door = null; return p; };
+  }
+  const LURK = (x) => /^[MS]:dart|^H:\w+:lurk$/.test(x || ""), DARK = (x) => /:(sil|run)$|^M:big(?!.*:pop)/.test(x), ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   /* 옆문(화면팀 4 의 시간표). 시민과 괴물이 같은 문 · 같은 시간으로 나옴. 문은 st.doors, 각도는 d.f(지난 초) */
   const rattle = (t) => t < 0 || t > .7 ? 0 : .05 * Math.max(0, Math.sin(t * Math.PI / .22)) * (t < .22 || t > .44 ? 1 : 0);
   const swing = (t, sec, to) => { const q = Math.max(0, Math.min(1, t / sec)); return to * (q < .3 ? .16 * ss(q / .3) : .16 + .84 * ss((q - .3) / .7)); };
@@ -474,13 +506,13 @@
     if (nearOf(f)) wait(T * .86).then(async () => { if (gone()) return; f.hold = f.veil = true; f.clear = 1; blink = 0; if (await nearShow(f, 1, "lamp")) return; f.veil = f.hold = false; f.clear = 0; }); else wait(T + .6).then(() => { if (g === me && !g.grip) blink = 0; });
     f.path = (t) => { const u = t / T, d = (y0 + .05) * (.35 * u + .65 * u * u); f.rv = K.rv + (K.face - K.rv) * Math.min(1, u); f.loom = .5 * Math.max(0, u - .55) * 2; return { y: y0 - d, ph: .25 + d / 1.7, amp: 1, run: 1, fast: 1, crouch: .06, armF: 0, breath: 0, state: "stalk", done: false }; };
   }
-  /** 또각또각(M:noface:heel · H:park:heel, 소리는 음향팀). 등이 나간 복도에서 구두 소리만 다가오다 뚝 멈춤 → 정적 → 등이 켜지며 다시 옴. 멈출 때까지는 주민과 괴물이 똑같고, 등이 켜진 뒤 괴물은 달려와 문 앞에서 멈췄다 들어오고 주민은 걷거나 절반은 똑같이 뛰어옴 */
+  /** 또각또각(M:noface:heel · H:park:heel, 소리는 음향팀). 등이 나간 복도에서 구두 소리만 다가오다 뚝 멈춤 → 정적 → 등이 켜지며 다시 옴. 멈출 때까지는 주민과 괴물이 똑같고, 등이 켜진 뒤 괴물은 달려와 멈추지 않고 들어오고 주민은 걷거나 절반은 똑같이 뛰어옴 */
   async function heelStart(f) {
     const me = g, K = TN.heel, gone = () => g !== me || g.over || g.shut, y0 = f.y = K.from, T = K.steps * K.gap, L = K.lead, lit = () => { if (g === me) dim(false); };
     f.heel = true; f.hold = false; f.sil = false; f.born = null; f.cut = f.snuff = null; f.go = 1; f.pt = 0; f.tx = 0; f.x = 0; f.n = 0; dim(true); A.cut && A.cut(L + T + K.still);          // 첫 걸음은 등 꺼지는 소리에 묻히지 않게 0.4초쯤 뒤
     f.path = (t) => { const u = Math.max(0, Math.min(1, (t - L) / T)); return { y: y0 - (y0 - K.stop) * u, ph: .3 + u * K.steps / 2, amp: u > 0 && u < 1 ? .8 : 0, run: 0, fast: 0, crouch: 0, armF: 0, breath: 0, state: "come", done: false }; };
     if (await shutIn(L + T) || gone()) return lit(); A.hush && A.hush(K.still + .4); if (await shutIn(K.still) || gone()) return lit(); lit();
-    if (!soft && (!f.human || Math.random() < .5)) { f.pt = 0; f.path = WALK.path({ mode: "run", from: f.y, stop: EV.EASY.stop, to: 0, time: K.run, hold: g.halt, speed: 1.9 }); } else { f.path = null; f.go = .3; f.far = 1; }
+    if (!soft && (!f.human || Math.random() < .5)) { f.pt = 0; f.rv = 1; f.jog = true; f.path = WALK.path({ mode: "through", from: f.y, to: f.human ? -1.36 : -.3, speed: EV.EASY.jog.v }); } else { f.path = null; f.go = .3; f.far = 1; }
   }
   /** 튀어나오기 바로 앞의 단서. 괴물 없이 단서만 나오는 층(acts.clue)에도 씀. pop 문틀의 손끝 · popside 덜컥이는 손잡이 · popceil 떨어지는 먼지와 그림자 · poplamp 무거운 소리와 함께 꺼지는 등 */
   function popClue(how, at) {
@@ -537,6 +569,24 @@
     let t = -.45, n = null, was = clock; await until(() => { const D = clock - was; was = clock; if (watch && t >= E.time * .5 && held < W.stay) { held += D; f.look = ss((held - W.wait) / W.turn); return g !== me || g.shut || g.over; } t += D; if (watch && held >= W.stay) return true; const q = Math.max(0, Math.min(1, t / E.time)), x = dir * far * (2 * q - 1); f.ph += Math.abs(x - f.x) * S.KX / 1.35; f.x = x; const k = Math.floor(f.ph * 2); if (k !== n && q > 0 && q < 1) { n = k; A.step(E.y + 1.5, { x, shoe: "shoe" }); } return q >= 1 || g !== me || g.shut || g.over; });
     if (g !== me || g.shut || g.over) return; if (watch) { const d = calm ? 1 : TN.snuff.dark; dim(true); A.cut && A.cut(d); await wait(d); if (g !== me) return; drop(f); st.doors = []; dim(false); await shutIn(.8); return; } drop(f);
   }
+  /** 쥐떼 · 바퀴벌레떼(X:rats · X:roaches, js/swarm.js, 판단 없음). 바닥이 뚫리고 쏟아져 나와 승강기 안까지 지나감. `X:rats:dark` 는 바닥이 멀쩡한 채 복도 끝 어둠에서 도망쳐 나옴: 뒤에 `M:` 를 두면 떼가 뜸해진 뒤 그것이 걸어옴 */
+  /* 떼 뒤에는 늘 누가 옴(콜린스 「쥐 떼에 일반 시민이 뛰어오던가. 좀비나 괴물이 오던가 하자」). next 다음 줄: H:이름:flee 떼 사이로 같이 도망쳐 뛰어옴 · M:bite 떼를 쫓아 달려옴 · 그 밖의 M: 다 지나간 뒤 걸어옴 */
+  async function swarming(kind, dark, next = "") {
+    const me = g; if (!dark) st.breach = EV.breach.start("floor", clock, { soft, calm }); const w = st.swarm = EV.swarm.start(kind, clock, { soft, calm, from: dark ? "dark" : "hole" }), K = EV.swarm.T[kind], chase = /^M:bite/.test(next), flee = /:flee$/.test(next); g.skirt = dark ? 0 : pick([-1, 1]);
+    if (!dark && await shutIn(EV.breach.len("floor"))) return; if (dark) { } else if (!calm) st.shake = soft ? .3 : .9; if (!dark && navigator.vibrate) navigator.vibrate(soft ? 20 : 60);
+    if (flee || chase) return shutIn(w.flood + (flee ? (dark ? 1.1 : .7) : dark ? K.pour * .8 : 1) - (clock - w.t));
+    await until(() => g !== me || g.shut || g.over || EV.swarm.thin(w)); if (g === me && !g.shut && !g.over) await shutIn(.5);
+  }
+  /** 바닥이 뚫린 층에서 구멍 옆으로 비켜 오는 자리(m) */
+  const skirt = (y) => .74 * (g.skirt || 0) * ss((4.4 - y) / 1.5) * ss((y - .25) / .9);
+  /** 떼를 쫓아 달려오는 좀비(M:bite, 캐릭터팀 7 그림 165-1, 뛰는 몸짓은 js/bite.js). 모습이 보인 뒤 문턱까지 2.1초 이상. 언제 닫아도 맞고, 닫으면 유리까지 와서 부딪힘 */
+  async function chaser() {
+    const me = g, B = EV.bite, len = soft ? 5.4 : 4.5, gone = () => g !== me || g.over, x0 = g.skirt ? 0 : pick([-.4, .4]), f = { who: "bite-4", rig: "bite-4", kind: "bite", biter: true, human: false, x: x0, x0, y: 13, h: B.H["bite-4"], ph: 0, step: 0, hold: true, on: false, rv: .4, glow: 1, noSmear: true }; st.figs.push(f); const t0 = clock;
+    await until(() => { if (gone()) return true; const s = B.run(f, clock - t0, 13, -.05, len, x0, 0); f.x += skirt(f.y); f.rv = .4 + .6 * ss((10 - f.y) / 2.5); if (s && f.y > .3 && f.k % 2) { A.step(Math.max(.4, f.y), { run: true, x: f.x, vol: 1 }); if (!soft && f.y < 4) jolt(.12); } if (g.shut && f.y < .55) { f.y = .55; return st.door <= .02; } return f.y <= SILL; }); if (gone()) return;
+    if (!g.shut) { g.mon = ["bite-4", "bite-4"]; return caught("bite"); }
+    g.pane = true; learn("bite"); const y1 = f.y, a = f.x, X = f.x > .1 ? -PANE() : PANE(), t1 = clock, sd = X < 0 ? -1 : 1; await until(() => { const q = Math.min(1, (clock - t1) / .14); f.y = y1 + (.14 - y1) * q; f.x = a + (X - a) * q; f.lean = 0; return q >= 1 || gone(); }); if (gone()) return;
+    EV.door.hit(clock, 1, { x: sd, soft }); A.slam(soft ? 0 : 2, .1, "slide"); if (!soft) jolt(1); const t2 = clock; let sp = false; await until(() => { const t = clock - t2; f.lean = .03 * Math.sin(t * 7); if (t > .5 && !sp) { sp = true; EV.fx.spew(f, soft); EV.door.hit(clock, soft ? .15 : .4, { x: sd, soft }); } return t > 2.2 || gone(); });
+  }
   /** 옆에서 나온 머리(X:hair, js/hair.js, 판단 없음). 문이 열릴 때 복도 먼 난간에서 이미 어깨까지 나와 있음. 머리는 움직이지 않고, 등이 꺼졌다 켜질 때마다 더 가까운 난간에서 더 나와 있음. 끝에는 없음. 값은 data.js 의 tense.hair */
   const hairAt = (n) => { const [y, x, sag, drag] = TN.hair.at[n]; return { y, x, sag, drag }; };
   const hairNew = () => Object.assign({ hang: true, cross: true, who: "hair", rig: "hair", s: 1, step: 0, hold: true, swing: 0, t0: clock }, hairAt(0));
@@ -549,9 +599,9 @@
     await shutIn(1);
   }
   const known = () => { try { return JSON.parse(localStorage.getItem("ev.know")) || {}; } catch (e) { return {}; } }, know = () => Object.values(known()).some((n) => n > 1), learn = (k) => { const o = known(); o[k] = (o[k] || 0) + 1; localStorage.setItem("ev.know", JSON.stringify(o)); };
-  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); f.plain = f.kind === "back" && g.first; if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } else if (k === "H" && Math.random() < WEAR.balk) f.balk = .3; return f; };
+  const make = ([k, a]) => { const f = k === "H" ? person(a, { step: null }) : easyMonster(a); f.y = EV.EASY.start; f.far = g.far; if (f.wear && f.pet !== "hand") { f.wear = EV.turn.ready(f.rig, f.kind === "back"); if (f.wear && f.kind !== "back" && f.kind !== "dup" && EV.turn.soak(f.rig)) { f.slow = true; f.who = "turnm"; } } return f; };
   /** 실루엣 층은 승강기가 닿기 전부터 복도에 서 있음(창으로도 보임). go 가 내려가기 전에 부름 */
-  const early = (acts) => { const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") return hairNew(); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
+  const early = (acts) => { const d = acts && acts[0].split(":"); if (acts && acts[0] === "X:hair") return hairNew(); if (acts && LURK(acts[0])) return lurker(...d); if (!d || !/^[HM]$/.test(d[0]) || !DARK(acts[0])) return null; return Object.assign(make(d), { on: false, hold: true, sil: true, amp: 0, x: d[1] === "big" ? 0 : pick([-1, 1]) * .62 }); };
   /** 함께 오는 사람들: H:이름:with 바로 뒤(1초) · H:이름:late 뒤처짐(2.5초 더) · M:이름:tail 마지막 주민 3m 뒤의 괴물. 앞사람을 만들 때 모두 같이 만듦 */
   const PARTY = { with: 1, late: 2.5 };
   function company(acts, i, f) {
@@ -584,13 +634,51 @@
     if (g.shut) { g.pane = true; if (h.face) learn(who); return; }
     await seized(me, h, T, who, "smile");
   }
+  /** 문으로 들어오는 촉수(캐릭터팀 15, 그림과 자리는 js/tentacle.js). 빈 복도 → 다섯이 차례로 문틀을 감아쥠 → 하나씩 눌러 떼고(pluck) → CLOSE. 남아 있는데 누르면 문이 걸렸다 도로 열림(jammed). 값은 tense.tent */
+  async function feelers() {
+    const me = g, T = TN.tent, X = EV.tentacle, gone = () => g !== me || g.over; if (!X.ready()) return; A.empty(); if (await shutIn(T.wait) || gone()) return;
+    const h = st.hang = { kind: "tentacle", T: [], tight: 0, t0: clock, soft, last: clock }; A.hush(1.2); off = 4;
+    for (let w = 0; w < T.waves; w++) {
+      const n = w ? T.again[0] : X.n, stay = (w ? T.again[1] : T.stay) + (soft ? T.soft - T.stay : 0) + (g.duo ? DU.tent[1] : 0), ids = w ? mixUp([...Array(X.n).keys()]).slice(0, n) : [...Array(n).keys()];
+      h.T = ids.map((i, k) => ({ i, on: clock + T.at[k], hp: g.duo ? DU.tent[0] : 1 })); h.T.forEach((p, k) => wait(T.at[k]).then(() => { if (gone() || g.shut || st.hang !== h) return; A.tent ? A.tent("wrap", X.x(p.i), soft) : A.clap(k % 2, soft); jolt(.4); if (!soft && navigator.vibrate) navigator.vibrate(22); }));
+      const t0 = clock + T.at[n - 1], end = t0 + stay; let slip = false, told = false; h.last = clock;
+      await until(() => {
+        if (gone()) return true; h.tight = Math.max(0, Math.min(1, (clock - t0) / stay)); if (!g.dark) st.cab = 1 - .45 * h.tight * h.tight;
+        if (!told && clock > t0) { told = true; A.tent && A.tent("hang", 0, soft); EV.cue.on("tap", { size: .2, wait: .3, at: () => EV.tentacle.spots(S.px) }); }          // 남은 줄기마다 손자국이 돌아가며 찍힘
+        if (!slip && !w && clock > t0 + T.show && h.last < t0) { slip = true; const p = h.T.find((p) => p.cut == null); if (p) { p.slip = clock; A.strain(.2); } }
+        return !X.left() || clock > end && !g.jam;
+      }); A.tent && A.tent(false); if (g === me) EV.cue.off(); if (gone()) return;
+      if (X.left()) return seized(me, h, T, "tentacle", "hand");
+      h.tight = 0; st.cab = 1; if (await shutIn(soft ? T.clear * 1.6 : T.clear) || gone()) break;
+    }
+    if (gone()) return; if (!g.shut) return seized(me, h, T, "tentacle", "hand"); g.pane = true; learn("tentacle"); await until(() => st.door <= 0 || g !== me); if (g === me && st.hang === h) st.hang = null;
+  }
+  /** 촉수를 누름 → act 의 pluck 에서 떼임. 함께 하기에서는 한 줄기를 두 번(누가 눌러도 됨): 처음에는 미끄러졌다 다시 잡음 */
+  function pluck(e) {
+    const h = st.hang; if (!g || paused || g.over || g.shut || !h || h.kind !== "tentacle" || h.near || document.body.dataset.mode !== "play" || e.target.closest("button, input, #modal, #over")) return; const [x, z, b] = S.spot(e.clientX, e.clientY), p = EV.tentacle.hit(x, z, b, clock); if (!p) return;
+    if (navigator.vibrate) navigator.vibrate(16); EV.duo.send("pluck", p.i);
+  }
+  function plucked(i) {
+    const h = st.hang, p = h && h.kind === "tentacle" && !h.near && !g.shut && h.T.find((p) => p.i === i && p.cut == null && clock >= p.on); if (!p) return; h.last = clock; const gone = --p.hp <= 0;
+    const at = EV.tentacle.spots(S.px, p)[0]; if (at) EV.cue.poke(...at); if (gone) p.cut = clock; else p.slip = clock; if (!(gone && A.tent)) A.strain(gone ? .75 : .4); jolt(gone ? .25 : .15); if (gone && A.tent) A.tent("pluck", EV.tentacle.x(i), soft); else if (gone) A.play("sqout", { vol: soft ? .3 : .6, rate: 1.25 + .05 * (i % 4), pan: EV.tentacle.x(i) });
+  }
+  /** 촉수가 남아 있는데 CLOSE 를 누름: 문이 줄기에 걸려 떨다가 도로 열림 */
+  function jammed(dt) {
+    const j = g.jam, [at, hold, back] = TN.tent.jam, h = st.hang; j.t += dt; const run = (j.from - at) * EV.EASY.close;
+    if (j.t < run) { st.door = j.from - j.t / EV.EASY.close; return; }
+    if (!j.hit) { j.hit = true; h.jam = clock; if (A.tent) A.tent("jam", 0, soft); else { A.slam(0, soft ? .6 : .25); A.strain(1); } EV.door.hit(clock, .7, { soft }); jolt(.6); if (navigator.vibrate) navigator.vibrate(50); }
+    if (j.t < run + hold) { st.door = at + .012 * Math.sin(clock * 60); return; }
+    h.jam = null; st.door = at + (1 - at) * Math.min(1, (j.t - run - hold) / back); if (st.door >= 1) { st.door = 1; st.closing = false; g.jam = null; btn(true); }
+  }
+  const jamming = () => { if (g.jam || !doorTo) return; g.jam = { t: 0, from: st.door }; st.closing = true; btn(false); st.hang.last = clock; A.slide(EV.EASY.close); };
+  document.addEventListener("pointerdown", pluck);
   /** 못 닫았을 때(거꾸로 · 꺾인 주민): 석 장으로 덮치고 암전, 실패 화면. snd 는 덮치는 소리의 이름 */
-  async function seized(me, h, T, kind, snd) {
+  async function seized(me, h, T, kind, snd, why = kind) {
     g.miss++; if (g.miss < EV.EASY.miss && !h.fatal) { if (await fight({ h, snd })) return; }
     g.over = true; g.mon = null; btn(false); hint(""); say(); document.body.classList.remove("is-ride"); A.quiet(); A.bgm(false);
     if (kind === "peek" && !soft && EV.shroud.ok) { EV.shroud.start("full", clock); A.shroud ? A.shroud("full") : A.pounce(snd); jolt(.8); navigator.vibrate && navigator.vibrate(200); await wait(EV.shroud.FULL.len); if (g !== me) return; EV.shroud.stop(); }          // 젖은 머리 주민: 머리카락이 쏟아져 문 앞을 다 덮음
-    else if (soft) A.bad(g.miss, true, true, snd); else { A.pounce(snd); jolt(1.2); navigator.vibrate && navigator.vibrate([90, 40, 220]); document.body.classList.add("is-hang"); for (h.near = h.near ? 3 : 1; h.near < 4; h.near++) { await wait(T.near); if (g !== me) return document.body.classList.remove("is-hang"); } }
-    blink = 1; st.cab = 0; h.near = 4; await wait(T.black); document.body.classList.remove("is-hang"); if (g !== me) return; st.hang = null; EV.pounce.still = EV.hang.still($("#cv"), kind); blink = 0; lose(kind);
+    else if (soft) A.bad(g.miss, true, true, snd); else { A.pounce(snd); jolt(1.2); navigator.vibrate && navigator.vibrate([90, 40, 220]); document.body.classList.add("is-hang"); for (h.near = h.near ? 3 : 1; h.near <= (T.face ? T.face.length : 3); h.near++) { await wait(T.face ? T.face[h.near - 1] : T.near); if (g !== me) return document.body.classList.remove("is-hang"); } }
+    blink = 1; st.cab = 0; h.near = 4; await wait(T.black); document.body.classList.remove("is-hang"); if (g !== me) return; st.hang = st.breach = st.swarm = null; EV.pounce.still = kind === "tentacle" ? null : EV.hang.still($("#cv"), kind, h.art); blink = 0; lose(why);
   }
   /** 몸이 뒤로 꺾인 주민(캐릭터팀 4). 빈 복도 → 등이 꺼졌다 켜질 때마다 먼 곳 · 중간 · 문 앞에 서 있음. 걷는 모습은 없음. 문 앞에서 얼굴이 처음 보이고 고개가 멎은 뒤 꼼짝 않는 stay 초가 누를 시간. 값은 data.js 의 tense.bend */
   async function bending() {
@@ -600,6 +688,77 @@
       h.pose = n; if (n === 2) { h.face = clock; if (!soft) jolt(.35); } if (await shutIn(n < 2 ? T.stand[n] : soft ? T.soft : T.stay) || gone()) break;
     }
     if (gone()) return; if (g.shut) { g.pane = true; learn("bend"); if (h.pose === 2) upside("bend"); return; } await seized(me, h, T, "bend", "back");
+  }
+  /** 앞을 보고 선 수녀(캐릭터팀 6, 그림과 자리는 js/hang.js). M:nun 은 대놓고 빨리 오는 두 판을 반반: 등이 꺼질 때마다 가까워짐 · 그늘진 얼굴로 걸어오다 드러나며 빨라짐.
+   *  M:nun:as 는 주민인 척 평범하게 걸어오다 눈이 비며 빨라짐(단서: 손이 소매 속에 있음). 드러난 뒤 문까지 2.1초보다 김. 값은 data.js 의 tense.nun */
+  async function nunning(a, how) {
+    const me = g, T = TN.nun, as = how === "as", G = as ? T.as : T.go, gone = () => g !== me || g.over, off1 = async (d) => { if (calm) return; dim(true); A.cut && A.cut(d); await wait(d); if (!gone()) dim(false); };
+    if (as) { if (await shutIn(rnd(...EV.EASY.late)) || gone()) return; } else { A.empty(); if (await shutIn(lull(T.wait, T.dark)) || gone()) return; } const h = st.hang = { kind: "nun", as, art: how, soft }; if (!as) { await off1(T.dark); if (gone()) return; }
+    if (as || Math.random() < .5) {
+      h.walk = clock; const t1 = (G.from - G.at) / G.v, all = t1 + (G.at - T.end) / G.v2; let n = 0;
+      await until(() => { const e = clock - h.walk, k = Math.floor(Math.min(e, t1) / G.step + Math.max(0, e - t1) / G.step2); if (h.face == null && e >= t1 && !g.shut) { h.face = clock; if (as) off1(G.dark); } if (k !== n) { n = k; if (st.door > 0) A.step(Math.max(.3, (e < t1 ? G.from - G.v * e : G.at - G.v2 * (e - t1)) * 2.4 - 2), { shoe: "shoe" }); } return g !== me || g.over || g.shut || e >= all; });
+    } else for (let n = 0; n < 3; n++) { if (n) { await off1(T.dark); if (gone()) return; } h.pose = n; if (n === 1) { h.face = clock; if (!soft) jolt(.35); } if (await shutIn(T.stand[n] * (soft && n ? T.soft : 1)) || gone()) break; }
+    if (gone()) return; if (g.shut) { g.pane = true; learn("nun"); return; } if (!calm) { dim(true); A.cut && A.cut(T.out); await wait(T.out); if (g !== me) return; dim(false); } await seized(me, h, T, "nun", "back", as ? "nunas" : "nun");
+  }
+  /** 멀리 떠 있는 수녀의 얼굴. 덮치지 않음. S:nun:gone 등이 깜박이면 사라지고 1.5~4초 뒤 주민이 옴 · S:nun 지켜보는 채로 주민이 오고, 주민 몸에 가린 사이 사라짐. 먼저 닫으면 뒤에 적은 주민을 두고 온 것 */
+  async function nunFar(how) {
+    const me = g, T = TN.nun, B = TN.blink, gone = () => g !== me || g.over, off1 = async (d) => { if (calm) return; dim(true); A.cut && A.cut(d); await wait(d); if (!gone()) dim(false); };
+    A.empty(); if (await shutIn(rnd(.7, 1.3)) || gone()) return; const h = st.ghost = { on: false, side: !how }; dim(true); A.cut && A.cut(T.dark); await wait(calm ? .1 : T.dark); if (gone()) return; h.on = true; dim(false); A.hush && A.hush(1.6);
+    if (await shutIn(how ? T.far : rnd(...B.late)) || gone() || !how) return; dim(true); A.cut && A.cut(.16); await wait(.16); if (gone()) return; st.ghost = null; dim(false); await shutIn(rnd(...B.after));
+  }
+  /** 깜박이면 와 있는 사람(기획팀 3, 콜린스 「깜박였다가 귀신이 앞에 뙇 나타나는」 「엘베 앞에서 제발 멈추지마」 2026-12-31). 빈 층과 똑같이 조용함 → 등이 깜박, 아무 일 없음(한두 번) → 또 깜박, 켜지는 순간 이미 와 있고 큰 소리는 그때 한 번.
+   *  M:blink 바로 걸어와 멈추지 않고 문턱을 넘음 · M:blink:wall 벽 쪽에 서 있다가(stand 초) 걸어옴 · S:blink 끝까지 서 있기만 함(덮치지 않음, 콜린스 「대놓고 귀신이 나오더라도 안 덮치는 경우도」). 뒤에 적은 주민이 그 옆을 지나옴. 겁나서 닫으면 주민을 두고 온 것
+   *  S:이름:gone 서 있다가 등이 한 번 더 깜박이면 사라지고 다시 안 나타남(콜린스 「그러다 사라지고 안나타나는거지」). 그 뒤에 주민이 오거나(H:) 빈 층으로 끝남(E:). S: 는 다른 괴물 이름도 됨
+   *  M:blink:wake 서 있기만 하던 것이 주민이 탄 뒤 걸어옴. 단서는 하나: 이쪽으로 걸어오는가. 서 있는 모습과 소리는 셋이 똑같음. 걷기 시작해 문턱까지 time 초. 값은 data.js 의 tense.blink */
+  async function blinking(k, a, how) {
+    const me = g, T = TN.blink, d = calm ? 1 : T.dark, gone = () => g !== me || g.over, off1 = async () => { dim(true); A.cut && A.cut(d); await wait(d); }; let f = g.still;
+    if (how === "wake" && f) { if (await shutIn(rnd(...T.wake)) || gone()) return; }
+    else {
+      A.empty(); if (await shutIn(rnd(...T.quiet)) || gone()) return;
+      for (let n = g.first ? 1 : pick([1, 1, 2]); n > 0; n--) { await off1(); if (gone()) return; dim(false); if (await shutIn(rnd(...T.gap)) || gone()) return; }
+      await off1(); if (gone()) return; if (g.shut) { dim(false); return; }
+      const s = pick([-1, 1]), side = k === "S" || how; f = easyMonster(a); Object.assign(f, { x: side ? s * T.side : 0, tx: 0, y: side ? T.far : T.from, hold: true, on: false, rv: 1, amp: 0, ph: .3, sure: true, done: k === "S" ? "still" : null, s }); st.figs.push(f); if (k === "S") g.still = f;
+      dim(false); A.hush && A.hush(1.6); A.burst ? A.burst("door", f.y, 0, soft) : A.jump(); if (!soft) jolt(.5);
+      if (k === "S") { if (await shutIn(rnd(...T.late)) || gone() || how !== "gone") return; await off1(); if (gone()) return; drop(f); g.still = null; dim(false); await shutIn(rnd(...T.after)); return; } if (how && await shutIn(rnd(...T.stand))) return; if (gone()) return;
+    }
+    f.done = null; f.hold = false; f.pull = 1.1; f.pt = 0; f.path = WALK.path({ mode: "walk", from: f.y, to: -.2, time: (soft ? T.soft : T.time) * (how ? 1.1 : 1) }); drop(f); await come(f); if (!gone() && f.done !== "bad") learn("blink");
+  }
+  /** 윤곽만 서 있다가 후다다닥(기획팀 3, 콜린스 「실루엣만 보이다가 진짜 후다다다다닥 뛰어오는」 2026-12-31). 문이 열릴 때 이미 복도 끝 어두운 구석에 까만 윤곽이 서 있고, 등은 그대로 · 소리는 없음.
+   *  M:dart 한참 뒤 갑자기 전속력으로 뛰어와 멈추지 않고 문턱을 넘음 · H:이름:lurk 같은 윤곽이 걸어 나오는 진짜 주민 · S:dart 끝까지 안 움직임 · S:dart:gone 등이 한 번 깜박이면 없음(뒤에 H: 나 E:). 서 있는 동안은 넷이 똑같음. 값은 data.js 의 tense.dart */
+  function lurker(k, a) { const T = TN.dart, s = pick([-1, 1]); return Object.assign(k === "H" ? person(a, { step: null }) : easyMonster("dart"), { who0: a, x: s * T.side, tx: 0, y: T.at, s, on: false, hold: true, sil: true, rv: 0, amp: 0, ph: .3, lurk: true, done: k === "S" ? "still" : null }); }
+  async function lurking(k, a, how, ready) {
+    const me = g, T = TN.dart, gone = () => g !== me || g.over, f = ready || lurker(k, a); if (!st.figs.includes(f)) st.figs.push(f); A.empty(); A.hush && A.hush(T.stand[1]);
+    if (await shutIn(rnd(...(k === "S" ? T.late : k === "H" ? T.walk : T.stand)))) { if (k === "M") learn("dart"); return k === "H" ? false : null; } if (gone()) return;
+    if (k === "S") { if (how !== "gone") { g.still = f; return; } dim(true); A.cut && A.cut(calm ? 1 : T.dark); await wait(calm ? 1 : T.dark); if (gone()) return; drop(f); dim(false); await shutIn(rnd(...T.after)); return; }
+    f.hold = false; f.lurk = false; f.pt = 0; f.pull = .8; drop(f); if (k === "H") { f.rv = null; f.go = .05; } else f.path = EV.gait.dart({ from: f.y, time: T.time * (soft ? T.soft : 1) });
+    const was = await come(f); if (gone()) return; if (k === "H") return was; if (f.done !== "bad") learn("dart");
+  }
+  /** 뚫린 천장(js/breach.js) 밑으로 주민이 걸어옴(화면팀 15). 층 목록: "H:nurse", "M:이름:breakceil". 바로 나오는 판은 주민이 막 지나간 뒤에 뚫리며 나오고, 나중에 나오는 판은 먼저 구멍이 나고 주민이 그 밑을 지나옴.
+     귀신은 주민이 구멍을 지난 뒤에만 나오므로 태울 수 있고, 태우고도 닫을 시간이 남음. 가끔은 주민이 탄 뒤에야 나옴. 어려 보이는 주민과 강아지 주인은 쓰지 않음. 태웠으면 true, 두고 왔으면 false(구멍만 보고 닫은 것도), 뚫리기도 주민이 보이기도 전에 닫았으면 null */
+  async function broken(who, kind, from = "ceil") {
+    const me = g, B = EV.breach, gone = () => g !== me || g.over; if (/^(doyun|walker)$/.test(who || "")) who = null; A.empty(); if (await shutIn(rnd(.5, 1.1)) || gone()) return null;
+    const b = B.start(from, clock, { soft, calm }), lead = B.len(from), w = b.wait, look = B.look && B.look[kind]; let f = null; if (look) b.man = (R, k, o, top) => look(R, k, b, top);
+    if (!who) { st.breach = b; await until(() => g.shut || gone() || clock >= b.grab); }
+    else {
+      f = make(["H", who]); f.balk = 0; f.x = rnd(-.2, .2); f.tx = 0; const v = f.speed * (f.far || 1), after = w > 0 && Math.random() < .2, y1 = after ? 0 : rnd(1.25, 1.85), walk = (f.y - y1) / v, late = rnd(.5, 1.2), never = B.never();          // never 셋 중 하나는 구멍만 나고 끝까지 아무도 안 내려옴(기획팀 1) · y1 주민이 여기까지 오면 나옴 · walk 거기까지 걸리는 초
+      b.t = clock + Math.max(0, walk - lead - w); const born = clock + Math.max(0, lead + w - walk); b.wait = 1e9; b.out = b.grab = Infinity; st.breach = b; let shy = false, inAt = 0;
+      await until(() => {
+        if (gone()) return true; if (!f.on && !f.done && clock >= born && !g.shut) { f.on = true; f.born = clock; st.figs.push(f); } const open = clock >= b.t + lead;
+        if (open && !shy) { shy = true; jolt(1); if (f.on && f.y > 2.2) f.go = .05; } if (f.done === "in" && !inAt) inAt = clock;          // 뚫리는 순간 멈칫
+        if (open && !never && b.out === Infinity && !g.shut && (after ? inAt && clock >= inAt + late : f.y <= y1)) { b.wait = Math.max(0, clock - b.t - lead); b.out = clock; b.grab = clock + B.LATE.up + B.LATE.stay; if (f.y > 0) f.speed *= 1.2; }
+        if (g.shut) return !!f.done || !f.on || st.door <= 0 && (f.y > 3.2 || f.hold); return !!f.done && (never || clock >= b.grab);
+      });
+    }
+    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && (f.born != null || clock >= b.t + lead) ? f.done === "in" : null; if (g.shut || !b.man || b.out === Infinity) { if (seen) { g.pane = true; learn("break" + from); } return got; }
+    await burstIn(me, b, "break" + from); return got;
+  }
+  /** 뚫고 나온 것 앞에서 못 닫았을 때: 0.2초에 문을 넘어 들어옴 → 노말은 두드려 밀어내면 구멍 쪽으로 튕겨 나가고 생명력 한 칸(기획팀 6 의 fight), 못 밀어내거나 하드코어면 암전 */
+  async function burstIn(me, b, kind) {
+    const B = EV.breach; g.miss++; b.rush = clock; let hit = false;
+    if (typeof fight === "function" && g.miss < EV.EASY.miss) { hit = true; b.push = () => EV.mash.now; if (await fight({ h: b, snd: "ceil" })) { if (g === me) st.breach = null; return; } if (g !== me) return; b.push = null; b.rush = clock; }
+    g.over = true; g.mon = null; btn(false); hint(""); say(); document.body.classList.remove("is-ride", "is-hang"); A.quiet(); A.bgm(false);
+    if (hit) { jolt(1); await wait(B.RUSH); } else if (soft) { A.bad(g.miss, true, true, "ceil"); await wait(.3); } else { A.pounce("ceil"); jolt(1); navigator.vibrate && navigator.vibrate([90, 40, 220]); await wait(B.RUSH); } if (g !== me) return;
+    blink = 1; st.cab = 0; await wait(TN.hang.black); if (g !== me) return; st.breach = null; EV.pounce.still = B.still($("#cv"), b.kind, S.img(b.kind === "ceil" ? "br:drop" : "br:rise")); blink = 0; lose(kind);
   }
   /** 엉켜 붙은 주민들(캐릭터팀 9, 그림과 때는 js/clump.js). 빈 복도 → 굴러옴 → 마지막 등이 나가고 어둠에서 두 번 쿵 → 둘째 쿵에 문 앞 → 멈추지 않고 문턱을 넘음. 가까워진 것이 보이는 때(9m)부터 문턱까지 3초.
       일찍 닫아도 구르던 것은 제때 와서 문에 한 번 부딪힘. 값은 tense.clump */
@@ -614,21 +773,28 @@
   /** 떼도 승강기가 닿기 전부터 서 있음 */
   const crowd = (acts) => (g.pack = acts && /^Z/.test(acts[0]) ? EV.horde.pack(-PANE()) : null);
   async function easyFloor(acts) {
-    g.over = false; g.nag = g.fight = g.slam = false; g.acts = acts; off = 0; g.lamp = 0; g.idle = g.idled = 0; g.bad = -1; st.figs = []; look({ hall: g.hall }); g.last = g.i === EV.EASY.floors.length - 1; g.grip = g.rushed = g.slit = st.near = st.hang = null; g.won = g.dark = false; pace(g.i); g.dim = acts.some(DARK); off = g.dim ? 3 : 0; if (/^Z/.test(acts[0])) { st.figs = g.pack || EV.horde.pack(-PANE()); g.pack = null; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return horde(); } let ready = g.ready; g.ready = null; if (ready) { ready.speed = g.speed * .78; st.figs = [ready]; }
+    g.over = false; g.nag = g.fight = g.slam = false; g.acts = acts; off = 0; g.lamp = 0; g.idle = g.idled = 0; g.bad = -1; st.figs = []; look({ hall: g.hall }); g.last = g.i === EV.EASY.floors.length - 1; g.grip = g.rushed = g.slit = g.jam = g.still = st.near = st.hang = st.ghost = st.breach = st.swarm = null; g.won = g.dark = false; pace(g.i); g.dim = acts.some(DARK); off = g.dim ? 3 : 0; if (/^Z/.test(acts[0])) { st.figs = g.pack || EV.horde.pack(-PANE()); g.pack = null; A.play("ding", { vol: .8 }); await wait(.55); await openDoor(); if (g.over) return; return horde(); } let ready = g.ready; g.ready = null; if (ready) { ready.speed = g.speed * .78; st.figs = [ready]; }
     A.play("ding", { vol: .8 }); if (g.i) await wait(.55); await openDoor(g.i ? 0 : .6); if (g.over) return;
     if (!full) { const me = g; btn(false); await until(() => full || g !== me); if (g !== me || g.over) return; btn(true); if ((ready = early(acts))) { ready.speed = g.speed * .78; st.figs = [ready]; } }          // 사람 그림이 아직이면 빈 복도 그대로. 그동안 닫기 단추는 안 눌림
+    if (acts.ring && A.ring) { const me = g; wait(1).then(() => { if (g === me && !g.over && !g.shut && g.acts === acts) A.ring(); }); }
     const gone = [];
     for (let i = 0; i < acts.length; i++) {
       const [k, a, how] = acts[i].split(":"); const w = acts.with && acts.with[i]; if (w && k === "H") { if (!w.done && !g.shut) { drop(w); await come(w); if (g.over) return; } if (w.done !== "in") gone.push(a); continue; }          // 함께 오는 주민: 이미 걸어오고 있으므로 타기만 기다림
       if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
-      if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫으면 두고 온 사람으로 세지 않음
-      if (/^(hang|bend|lean|peek|clump)$/.test(a)) { await { clump: clumping, hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a); if (g.over) return; continue; }
-      if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
+      if (a === "tentacle") { await feelers(); if (g.over) return; continue; }
+      if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; gone.push(a); continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫아도 두고 온 사람(콜린스 「무조건 닫아버리면 시민 구하지 못하는 걸로」). 창으로 달려와 두드림
+      if (how === "breakfloor") { await broken(null, a, "floor"); if (g.over) return; continue; }          // 바닥은 주민 없이, 뚫리자마자 나옴
+      if (how === "breakceil" || k === "H" && /:breakceil$/.test(acts[i + 1] || "")) { const h = k === "H" ? a : null, got = await broken(h, h ? acts[++i].split(":")[1] : a); if (g.over) return; if (h && got === false) gone.push(h); continue; }
+      if (k === "M" && /^(hang|bend|lean|peek|nun|clump)$/.test(a)) { await { clump: clumping, nun: nunning, hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a, how); if (g.over) return; continue; }
+      if (LURK(acts[i])) { if (await lurking(k, a, how, !i && ready) === false) gone.push(a); if (g.over) return; continue; }
+      if (k === "S" || a === "blink") { await (a === "nun" ? nunFar(how) : blinking(k, a, how)); if (g.over) return; continue; }
+      if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(acts.ring ? EV.EASY.ring : EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(how === "linger" ? 0 : !i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
-      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || a === "hair"))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "hair" ? hairy() : cross(a === "watch")); continue; }
-      const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut && !NEW3[f.kind]) f.cut = true; else if (acts.snuff && !/^pop|stalk|heel/.test(how || "")) f.snuff = acts.snuff; if (k === "H") { company(acts, i, f); if (acts.clue && !i) popTease(acts.clue); } if (f.snuff === "behind" && acts.tail) { f.follow = acts.tail; acts.tail.clear = 1; } if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.dimmed = .62; f.path = EV.gait.back({ near: nearT() * (f.human ? 1 : 1.35), turn: f.human, peek: 0 }); } else if (/^pop/.test(how || "")) popStart(f, how); else if (f.kind === "shade") EV.red.shade(f); else if (how === "stalk") stalkStart(f); else if (how === "heel") heelStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how) darkStart(f, how); else if (NEW3[f.kind] && !soft) { if (!await popDark(f)) { if (g.over) return; learn(a); continue; } } else if (f.gait && !NEW3[f.kind]) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
-      const unseen = how === "linger" && f.hold && !f.exit; if (unseen) drop(f); if (k === "H" && !was && !unseen) gone.push(a); if (k === "M" && !was && f.done !== "bad" && !f.fought) learn(a);
+      if (a === "bite") { await chaser(); if (g.over) return; continue; }
+      if (/[PDX]/.test(k) && (S.flat(st.hall) || S.doors(st.hall).length < (k === "X" ? 2 : 1)) && !(k === "X" && (S.aisle || a === "hair" || /^(rat|roache)s$/.test(a)))) continue; if (k === "P") { await peek(a); continue; } if (k === "D") { await empty(); continue; } if (k === "X") { await (a === "rats" ? swarming("rat", how === "dark", acts[i + 1]) : a === "roaches" ? swarming("roach", how === "dark", acts[i + 1]) : a === "hair" ? hairy() : cross(a === "watch")); continue; }
+      const f = !i && ready || make([k, a]); if (f === ready) drop(f); else f.born = clock; if (acts.cut && !NEW3[f.kind]) f.cut = true; else if (acts.snuff && !/^pop|stalk|heel/.test(how || "")) f.snuff = acts.snuff; if (k === "H") { if (st.ghost) { const G = st.ghost; f.x = f.tx = -.12; until(() => f.y < TN.nun.pass || st.ghost !== G).then(() => { if (st.ghost === G) st.ghost = null; }); } if (g.still) f.x = f.tx = -g.still.s * TN.blink.pass; company(acts, i, f); if (acts.clue && !i) popTease(acts.clue); } if (f.snuff === "behind" && acts.tail) { f.follow = acts.tail; acts.tail.clear = 1; } if (how === "turn") { f.x = f.tx; f.y = 8; f.rv = f.kind ? .3 : f.dimmed = .3; f.path = EV.gait.back({ who: f.rig, look: f.kind && f.who, near: nearT() * (f.human ? 1 : 1.35), turn: f.human, peek: 0 }); } else if (f.kind === "crawl" && how === "popside" && S.doors(st.hall) && !S.flat(st.hall)) sideBurst(f); else if (/^pop/.test(how || "") && f.kind !== "crawl") popStart(f, how); else if (f.kind === "shade") EV.red.shade(f); else if (how === "stalk") stalkStart(f); else if (how === "heel") heelStart(f); else if (how === "flee") fleeStart(f); else if (EV.EASY.doors[how] && S.doors(st.hall) && !S.flat(st.hall)) sideStart(f, how); else if (EV.EASY.doors[how]) { }  else if (how && f.kind !== "crawl") darkStart(f, how); else if (NEW3[f.kind] && !soft) { if (!await popDark(f)) { if (g.over) return; learn(a); continue; } } else if (f.gait && !NEW3[f.kind]) { f.hold = false; f.path = f.gait(); f.y = f.path(0).y; } const was = await come(f); if (g.over) return;
+      if (k === "H" && !was) gone.push(a); if (k === "M" && !was && f.done !== "bad" && !f.fought) learn(a);
       if (f.done === "bad" && !f.mir) { g.pane = true;          // 바로 다음 이동에는 창문 연출이 없음
         closeDoor(); await stepIn(f); await gore(1, f); if (g.over) return;
  await wait(3.2);
@@ -666,7 +832,9 @@
   /** 맞게 닫은 괴물이 창 앞까지 옴. 치는 쪽(hit)과 보기만 하는 쪽이 여기까지는 똑같아서, 문을 닫고 나서도 어느 쪽일지 모름.
    *  보기만 하는 쪽: 칠 때가 되면 승강기 소리까지 뚝 끊기고, 유리에 닿을 만큼 다가와 승강기 안의 빛에 얼굴이 드러난 채 꼼짝 않고 이쪽을 봄 → 내려가면 층과 함께 위로 사라짐 */
   async function face(f, hit) {
-    const me = g; g.pane = true; await near(f, f.x > .02 ? -PANE() : PANE(), .36, .3 + f.y * .12, true); if (g !== me) return; f.rv = 1; if (hit) return pound(f);
+    const me = g; g.pane = true; if (f.kind === "back") { f.who = f.rig + (/-r2/.test(f.who) || f.who === f.rig ? "" : /1/.test(f.who) ? "-1" : "-b"); f.turn = 1; f.lift = 0; } await near(f, f.x > .02 ? -PANE() : PANE(), .36, .3 + f.y * .12, true); if (g !== me) return;
+    if (f.kind === "back") for (const w of [f.rig + "-1", f.rig]) if (f.who !== f.rig && f.who !== w) { await wait(.35); if (g !== me) return; f.who = w; f.step = null; EV.turn.sound("neck", f); }          // 유리 앞에서 고개가 마저 돌아옴
+    f.rv = 1; if (hit) return pound(f);
     await wait(.55); if (g !== me || g.over) return; const y0 = f.y, t0 = clock; A.hush && A.hush(3.4); await until(() => { const q = ss((clock - t0) / .8); f.y = y0 + (.06 - y0) * q; f.glow = 1.05 + 1.15 * q; return g !== me || q >= 1; }); if (g !== me) return; await wait(1.7);
   }
   /** 유리 앞에서 치지 않고 중얼거림(js/mutter.js). 그림이 없는 괴물이면 false */
@@ -684,17 +852,17 @@
   const mixUp = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
   /** 두 번째 판부터의 층(기획: plan/보통_첫판.md 맨 아래, 연구반영.md 맨 앞). 조건에 맞는 순서가 나올 때까지 다시 뽑음. 못 뽑으면 첫 판 순서 */
   function mixed() {
-    /* 기획팀 1 plan/첫판_네가지.md: 주민인 척 다섯 · 대놓고 귀신 셋 · 주민 열하나 · 빈 층 둘. 할머니 · 할아버지 · 경비원 · 학생 모습의 괴물은 없음(back 은 여자 그림이 올 때까지만 할머니) */
+    /* 기획팀 1 plan/첫판_네가지.md: 주민인 척 여섯 · 대놓고 귀신 둘(갑자기 나오는 것만) · 주민 열하나 · 빈 층 둘. 할머니 · 할아버지 · 경비원 · 학생 모습의 괴물은 없음(back 은 여자 그림이 올 때까지만 할머니) */
     /* 정비공(rope) · 문틈에 눌린 주민(sliver) · 천장의 이웃(ceil) · 너무 큰 주민(big)은 콜린스가 2026-12-31 뺌. 코드와 그림은 두고 여기와 첫 판에서만 안 부름 */
-    const REAL = { hand: "walker", echo: "mover", back: "granny", noface: "park" }, N = 16, L = N - 1, look = { peek: "hang", hang: "lean" }[localStorage.getItem("ev.look")] || "peek", obv = ["crawl", "grin"];
+    const REAL = { hand: "walker", echo: "mover", back: "granny", noface: "park" }, N = 16, L = N - 1, look = { peek: "hang", hang: "lean", lean: "nun", nun: "blink", blink: "dart" }[localStorage.getItem("ev.look")] || "peek";          // 몸이 꺾인 주민은 걸어오다 꺾이는 새 모습이 오면 grin 과 번갈아
     for (let t = 0; t < 40000; t++) {
       const hw = pick(["park", "noface"]), H = mixUp(EV.EASY.first.filter((h) => h !== "grandpa")), F = Array.from({ length: N }, () => null), e = [4 + ((Math.random() * 3) | 0), 10 + ((Math.random() * 3) | 0)], grab = (ok) => { const i = H.findIndex(ok); return i < 0 ? null : H.splice(i, 1)[0]; };
       e.forEach((i) => { F[i] = [["E"]]; }); const end = Math.random() < .6, last = pick(["dup", "noface"]); F[L] = end ? [["M", last]] : [["H", grab((h) => h !== "walker" && h !== "doyun"), "sil"]];
       const two = mixUp(F.map((f, i) => i).filter((i) => !F[i])).slice(0, 4), [tr, hh, tl, hm] = two; if (tr < 1) continue;
       F[tr] = [["H", grab((h) => h !== "walker")], ["H", H.pop(), "with"], ["H", "grandpa", "late"]]; F[hh] = [["H", H.pop()], ["H", H.pop()]]; F[tl] = [["H", grab((h) => !/walker|mover/.test(h))], ["M", "echo", "tail"]];
-      const M = mixUp(["noface", "hand", "back", "dup"].filter((m) => !end || m !== last)), G = mixUp([look, "bend", pick(obv)]); F[hm] = [["H", H.pop()], ["M", M.pop()]]; if (F[hm][0][1] === REAL[F[hm][1][1]]) continue;
+      const M = mixUp(["noface", "hand", "back", "dup", look !== "nun" && Math.random() < .5 ? "nunas" : "grin"].filter((m) => !end || m !== last)), G = mixUp([look, "crawl"]); F[hm] = [["H", H.pop()], ["M", M.pop()]]; if (F[hm][0][1] === REAL[F[hm][1][1]] || F[hm][1][1] === "nunas") continue;
       const rest = mixUp(H.map((h) => ["H", h]).concat(M.map((m) => ["M", m]), G.map((m) => ["M", m]))), one = F.map((f, i) => i).filter((i) => !F[i]); if (rest.length !== one.length) throw new Error("mixed " + rest.length + " " + one.length); one.forEach((i, k) => { F[i] = [rest[k]]; }); Object.keys(REAL).forEach((k) => { const a = one.find((i) => F[i][0][1] === k), b = one.find((i) => F[i][0][1] === REAL[k]); if (a > b) [F[a], F[b]] = [F[b], F[a]]; });          // 둘 다 혼자 나오는 층이면 가짜가 앞으로 오게 바꿈
-      const gh = F.map((f, i) => i).filter((i) => G.includes(F[i][0][1])), at = (k) => F.findIndex((f) => f.some((x) => x[1] === k)); if (gh.includes(0) || gh.some((v, i) => i && v - gh[i - 1] < 2) || Math.abs(at(look) - at("bend")) < 5) continue; if (!F[0].some((x) => x[0] === "M")) continue;
+      const gh = F.map((f, i) => i).filter((i) => G.includes(F[i][0][1])), at = (k) => F.findIndex((f) => f.some((x) => x[1] === k)); if (gh.includes(0) || gh.some((v, i) => i && v - gh[i - 1] < 2)) continue; if (!F[0].some((x) => x[0] === "M")) continue;
       /* 가짜가 먼저, 같은 모습의 진짜가 나중 */
       const seq = F.flat().filter((x) => x[0] !== "E"), S1 = (c, k) => seq.findIndex((x) => x[0] === c && x[1] === k); if (Object.keys(REAL).some((k) => S1("M", k) > S1("H", REAL[k]))) continue; if (S1("M", "dup") <= seq.findIndex((x) => x[0] === "H" && /park|jogger|hood|cello|nurse|mover/.test(x[1]))) continue;
       let same = 1, alt = 1, ms = 1, ma = 1; for (let i = 1; i < seq.length; i++) { if (seq[i][0] === seq[i - 1][0]) { same++; alt = 1; } else { alt++; same = 1; } ms = Math.max(ms, same); ma = Math.max(ma, alt); } if (ms > 3 || ma > 5) continue;
@@ -702,7 +870,7 @@
       if (all.some((i) => wild(i) && F[i + 1][0][0] === "E")) continue;          // 새 괴물 바로 뒤에 빈 층을 두지 않음
       /* 윤곽만 보이다 오는 주민 하나, 뛰어오는 주민 하나 */
       const hs = mixUp(all.filter((i) => solo(i, "H") && F[i][0][1] !== "walker")), rn = hs.find(calmBy); if (rn == null || hs.length < 2) continue; F[rn][0][2] = "run"; const sl = hs.find((i) => i !== rn); if (hs.length > 2) F[sl][0][2] = "sil";
-      F.flat().forEach((x) => { const h = { ceil: "popceil", sliver: "pop", rope: "stalk", grin: "sil" }[x[1]]; if (h) x[2] = h; if (x[1] === "back" || (x[1] === "granny" && !x[2] && Math.random() < .6)) x[2] = "turn"; });
+      F.flat().forEach((x) => { const h = { ceil: "popceil", sliver: "pop", rope: "stalk", crawl: "popside" }[x[1]]; if (h) x[2] = h; if (x[1] === "back" || (x[1] === "granny" && !x[2] && Math.random() < .6)) x[2] = "turn"; });
       let hard = 0, mh = 0; F.forEach((f) => { hard = f.some((x) => x[0] === "M" || /sil|run/.test(x[2])) ? hard + 1 : 0; mh = Math.max(mh, hard); }); if (mh > 4) continue;
       /* 또각또각 한 층: 회사원과 얼굴 없는 회사원 가운데 hw 가 혼자 나오는 층 */
       { const i = all.find((i) => solo(i, hw === "park" ? "H" : "M") && F[i][0][1] === hw && !F[i][0][2] && ![rn - 1, rn + 1].includes(i)); if (i == null) continue; F[i][0][2] = "heel"; }
@@ -711,7 +879,14 @@
       /* 빈 복도 셋: E 끝까지 비어 있음 · linger 늦게 나오는 진짜(혼자 오는 주민 하나) · 튀어나오는 귀신(lull.ghost) */
       const li = mixUp(all.filter((i) => i > 1 && solo(i, "H") && /^(park|jogger|hood|cello|nurse|mover|guard)$/.test(F[i][0][1]) && /^(near|sil)?$/.test(F[i][0][2] || "") && F[i - 1][0][0] !== "E" && F[i + 1][0][0] !== "E"))[0]; if (li == null) continue; F[li][0][2] = "linger";
       const free = mixUp(all.filter((i) => solo(i, "H") && !F[i][0][2])); [["P", "park-x"], ["D", ""]].forEach((x, k) => { if (free[k] != null) F[free[k]].unshift(x); });
-      const ev = mixUp(["watch", "hair", "red"]); e.forEach((i, k) => { F[i] = ev[k] === "red" ? [["E", "red"]] : [["X", ev[k]], ["E"]]; });
+      /* 보였다가 사라지고 진짜가 오는 층 둘(기획팀 1): 등이 깜박이면 와 있는 사람 · 멀리 뜬 수녀의 얼굴. 하나는 사라진 뒤 주민이 오고 하나는 지켜보는 동안 옴. 이웃한 멈춤에 두지 않음 */
+      { const c = mixUp(all.filter((i) => i > 1 && i < L && F[i][0][0] === "H" && !/walker/.test(F[i][0][1]) && /^(near|sil)?$/.test(F[i][0][2] || "") && F[i].length < 3 && F[i].every((x) => !/with|tail/.test(x[2])) && ![i - 1, i + 1].includes(at(look)))), i = c[0], j = c.find((v) => Math.abs(v - i) > 1); if (j == null) continue; const v = mixUp([["gone"], []]); if (look === "blink" && Math.random() < .5) F[at("blink")][0][2] = "wall"; [[i, "blink"], [j, "nun"]].forEach(([n, w], k) => { delete F[n][0][2]; F[n].unshift(["S", w, ...v[k]]); }); }
+      F.flat().forEach((x) => { if (x[1] === "nunas") { x[1] = "nun"; x[2] = "as"; } });
+      /* 구석에 윤곽만 서 있는 층(tense.dart): 뛰어오는 판에는 주민도 한 번 같은 윤곽으로, 아닌 판에도 가끔 주민이거나 서 있다가 사라짐 */
+      F.forEach((f, i) => { if (i && f.length === 1 && f[0][0] === "H" && f[0][2] === "sil" && !/walker|grandpa|granny/.test(f[0][1]) && (look === "dart" || Math.random() < .4)) f[0][2] = "lurk"; if (look !== "dart" && look !== "blink" && f[0][0] === "S" && f[0][1] === "blink" && Math.random() < .5) f[0][1] = "dart"; });
+      if (Math.random() < .7) F.flat().forEach((x) => { if (x[1] === "noface" && x[2] !== "heel") { x[1] = "mask"; delete x[2]; } });          // 얼굴 없는 회사원 자리에 빨간 마스크
+      const ev = mixUp([pick(["watch", "hair"]), pick(["red", ""])]);          // 보였다 사라지고 아무도 안 오는 층 하나 · 붉은 비상등이나 끝까지 빈 복도
+      e.forEach((i, k) => { F[i] = !ev[k] ? [["E"]] : ev[k] === "red" ? [["E", "red"]] : [["X", ev[k]], ["E"]]; });
       return F.map((f) => f.map((x) => (x.length < 2 ? x[0] + ":" : x.join(":")).replace(/^([A-Z]:\w+):$/, "$1")));
     }
     return EV.EASY.floors.map((f) => f.slice(1));
@@ -734,14 +909,28 @@
   }
   /** 뜻밖의 장소 하나를 섞은 복도에 끼움: 다섯 번째 멈춤 ~ 끝에서 세 번째, 옆문이 필요 없는 층(plan/층_구성.md). 맞는 층이 없으면 그 판은 건너뜀 */
   function oddHall(list, halls) {
-    const O = EV.EASY.odd, h = O[(+localStorage.getItem("ev.runs") || 0) % O.length], at = list.map((f, i) => i).filter((i) => i >= 4 && i <= list.length - 3 && !/X:|P:|D:|E:red|:far|:near|:linger|:popside/.test(list[i].join(" "))); if (at.length) halls[pick(at)] = h; return halls;
+    const O = EV.EASY.odd, r = 2 * (+localStorage.getItem("ev.runs") || 0), at = mixUp(list.map((f, i) => i).filter((i) => i >= 3 && i <= list.length - 3 && !/X:|P:|D:|E:red|:far|:near|:linger|:popside|:run|:lurk|:heel|:dart|:stalk|M:(crawl|hand|big|tentacle|bite)/.test(list[i].join(" "))));          // 옆문 · 뛰어오는 것처럼 배경 모양을 타는 층은 뺌
+    const a = at[0], b = at.find((i) => Math.abs(i - a) > 3); [a, b].forEach((i, k) => { if (i != null) halls[i] = O[(r + k) % O.length]; }); return halls;
+  }
+  /** 떼(js/swarm.js)는 한 판에 하나만, 늘 뒤에 누가 옴. 판마다 돌아가며: 뛰어오는 주민(그 판의 :run 주민) → 쫓아오는 좀비(그 판의 crawl · grin 대신) → 다 지나간 뒤 걸어오는 괴물. 주민과 괴물 수는 그대로. 쥐 · 바퀴벌레는 판마다 번갈아. 바닥 구멍은 좀비와 괴물에게만. 층 표에는 따로 적지 않음. 끄기는 data.js 의 EASY.swarm */
+  function swarmIn(list) {
+    if (!EV.EASY.swarm || !EV.swarm || list.flat().some((x) => /^X:(rats|roaches)/.test(x))) return; const n = +localStorage.getItem("ev.runs") || 0, kind = n % 2 ? "X:rats" : "X:roaches";
+    const at = (re) => pick(list.map((f, i) => i).filter((i) => i >= 2 && i < list.length - 1 && list[i].length === 1 && re.test(list[i][0]))), way = () => kind + (Math.random() < .5 ? ":dark" : "");
+    const W = [() => { const i = at(/^H:\w+:run$/); if (i == null) return; list[i] = [kind + ":dark", list[i][0].replace(/run$/, "flee")]; return true; }, () => { const i = at(/^M:(crawl|grin)/); if (i == null) return; list[i] = [way(), "M:bite"]; return true; }, () => { const i = at(/^M:(noface|dup|smile|grin|nun|back)(:(turn|heel))?$/); if (i == null) return; list[i].unshift(way()); return true; }];
+    for (let k = 0; k < 3; k++) if (W[(n + k) % 3]()) return;
+  }
+  /** 두 번째 판부터 주민인 척하는 하나의 자리에 손님을 넣음: 촉수(캐릭터팀 15)와 택배 상자(캐릭터팀 14)가 판마다 번갈아. 그 코드가 합쳐져 있을 때만. 앞뒤가 빈 층이거나 대놓고 나오는 귀신인 자리는 뺌 */
+  function guest(list) {
+    const w = +localStorage.getItem("ev.runs") % 2 ? ["parcel", "tentacle"] : ["tentacle", "parcel"], k = w.find((k) => EV[k]), hot = (f) => /^E|^X|^S|^M:(hang|bend|lean|peek|nun|blink|dart|crawl|bite)/.test((f || [])[0]); if (!k) return;
+    const c = mixUp(list.map((f, i) => i).filter((i) => i >= (k === "tentacle" ? 4 : 2) && i < list.length - 2 && list[i].length === 1 && /^M:(noface|mask|dup|grin|back|hand|nun:as)(:\w+)?$/.test(list[i][0]))), n = (i) => +hot(list[i - 1]) + +hot(list[i + 1]);
+    const i = c.sort((x, y) => n(x) - n(y))[0]; if (i != null) { Object.keys(list[i]).forEach((x) => { if (isNaN(x)) delete list[i][x]; }); list[i][0] = "M:" + k; }
   }
   /** 두 번째 판부터의 층 순서와 첫 복도 그림을 첫 화면에 있는 동안 미리 준비 */
   let ahead = null, loaded = false, full = false, hurry = false; const shuffle = () => { let list = mixed(), halls; do halls = deal(list); while (!halls && (list = mixed())); return { list, halls }; };
   const prep = (n = 2) => { if (+localStorage.getItem("ev.runs") && !ahead) ahead = shuffle(); (ahead ? ahead.halls : EV.EASY.halls).slice(0, n).forEach((n) => S.fetchHall(hallOf(n))); };
   async function easy() {
-    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; if (g.duo) ahead = g.duo.go.ahead && JSON.parse(JSON.stringify(g.duo.go.ahead)); let list = E.floors.map((f) => f.slice(1)), prev = g.i ? E.floors[g.i - 1][0] : E.from, halls = E.halls.slice(); if (!first) { ({ list, halls } = ahead || shuffle()); ahead = null; } if (!E.echo) list = list.map((f) => f.map((x) => x.replace("M:echo", "M:smile")));
-    if (!first) { oddHall(list, halls); localStorage.setItem("ev.look", ["peek", "hang", "lean"].find((k) => list.some((f) => f[0] === "M:" + k)) || "");          // 판마다 돌아가며: 젖은 머리 주민 → 거꾸로 주민 → 옆에서 들여다보는 주민
+    const me = g, E = EV.EASY, first = g.first = !+localStorage.getItem("ev.runs") || g.test; if (g.duo) ahead = g.duo.go.ahead && JSON.parse(JSON.stringify(g.duo.go.ahead)); let list = E.floors.map((f) => f.slice(1)), prev = g.i ? E.floors[g.i - 1][0] : E.from, halls = E.halls.slice(); if (!first) { ({ list, halls } = ahead || shuffle()); ahead = null; }
+    if (!first) { oddHall(list, halls); localStorage.setItem("ev.look", ["peek", "hang", "lean", "blink", "dart", "nun"].find((k) => list.some((f) => f[0].startsWith("M:" + k))) || ""); swarmIn(list); guest(list);          // 판마다 돌아가며: 젖은 머리 주민 → 거꾸로 주민 → 옆에서 들여다보는 주민 → 수녀
       } halls.slice(0, full ? 3 : 1).forEach((n) => S.fetchHall(hallOf(n)));
     localStorage.setItem("ev.runs", (+localStorage.getItem("ev.runs") || 0) + 1); const odd = +localStorage.getItem("ev.runs") % 2; pace(0);
     const E0 = (i) => (list[i] || []).some((x) => /^[EZ]:/.test(x)), ok = (i) => i > 1 && !E0(i) && !E0(i - 1), run = (i) => (list[i] || []).some((x) => x.endsWith(":run")); let win = {}, hop = 0, was = false, hard = false, num = E.floors.map((f) => f[0]);
@@ -750,27 +939,32 @@
       /* 또각또각(기획팀 1 · 3): 한 판에 한 번, 회사원과 얼굴 없는 회사원 가운데 하나. 첫 층 · 마지막 층 · 뛰어오는 층의 옆은 피함. 회사원이면 주민 층의 순간 어둠을 이것으로 셈 */
       const hl = list.findIndex((f) => /:heel$/.test(f[f.length - 1]));
       /* 등이 나갔다 켜지는 층: 옆문에서 나오거나 뛰어오지 않는 시민 하나 · 괴물 하나. 첫 층과 둘이 오는 층은 뺌 */
-      const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":(?!hang|bend|lean|peek)\\w+(:turn)?$").test(list[i][list[i].length - 1])))[0]; if (TN.cut.on) { const m = one("M"), h = one("H"); if (list[m]) list[m].cut = true; if (list[h] && !(hl >= 0 && /^H/.test(list[hl][list[hl].length - 1]))) list[h].snuff = "none"; }
-      /* 순간 어둠 한 번 더: 고개가 꺾인 주민은 자세만 바뀜. 닫히는 틈의 얼굴 반쪽은 주민 혼자 타는 층 하나 */
-      const gr = list.findIndex((f) => /^M:grin/.test(f[f.length - 1]) && f.filter((x) => /^[HM]/.test(x)).length === 1); if (gr >= 0 && !list[gr].cut) list[gr].snuff = "pose";
+      const one = (c) => mixUp(list.map((f, i) => i).filter((i) => i && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && new RegExp("^" + c + ":(?!hang|bend|lean|peek|nun|blink|dart|tentacle|parcel)\\w+(:turn)?$").test(list[i][list[i].length - 1])))[0]; if (TN.cut.on) { const m = one("M"), h = one("H"); if (list[m]) list[m].cut = true; if (list[h] && !(hl >= 0 && /^H/.test(list[hl][list[hl].length - 1]))) list[h].snuff = "none"; }
+      /* 닫히는 틈의 얼굴 반쪽은 주민 혼자 타는 층 하나 */
       const rd = list.findIndex((f) => f.includes("E:red")); if (rd > 0) [rd - 1, rd + 1].forEach((i) => { if (list[i]) list[i].cut = list[i].snuff = null; });          // 붉은 비상등의 앞뒤 층은 등이 안 꺼짐
       const sl = mixUp(list.map((f, i) => i).filter((i) => i && i < list.length - 1 && !list[i].cut && !list[i].snuff && i !== hl && /^H:/.test(list[i][list[i].length - 1]) && list[i].filter((x) => /^[HM]/.test(x)).length === 1 && !E0(i + 1)))[0]; if (sl != null) list[sl].slit = "gaunt";
       /* 서는 층의 번호를 섞고, 창문 연출 둘(유리에 댄 얼굴 · 갑자기 뜨는 것)을 한 층만 지나가는 길에. 빈 층의 앞뒤, 뛰어오는 층의 앞뒤, 연달아는 피함 */
       let use; for (let t = 0; t < 300; t++) { num = stops(list.length); use = []; for (const i of mixUp(list.map((f, i) => i).filter((i) => ok(i) && !run(i) && !run(i - 1) && EV.fx.count(num[i - 1], num[i]) === 2))) if (use.length < 2 && use.every((v) => Math.abs(v - i) > 2)) use.push(i); if (use.length > 1) break; } (soft ? [] : ["press", "jump"]).forEach((k, n) => { if (use[n] != null) win[use[n]] = k; });
       /* 맞게 닫은 괴물(기획: 연구반영.md 15 · 16 · 19번): 두 층은 문을 치고, 한 층은 유리 앞에 서 있고, 한 층은 손가락. 첫 괴물 · 빈 층 바로 앞 · 연달아는 안 됨 */
-      const M0 = list.findIndex((f) => f.some((x) => x[0] === "M")), set = [], put = (o, c) => { const i = c.find((i) => set.every((v) => Math.abs(v - i) > 1)); if (i != null) { set.push(i); Object.assign(list[i], o); } }, lastM = (i, re) => re.test(list[i][list[i].length - 1] || ""), m = mixUp(list.map((f, i) => i).filter((i) => i !== M0 && !E0(i + 1) && !run(i + 1) && lastM(i, /^M:(?!hand|ceil|hang|bend|lean|peek)/)));
+      const M0 = list.findIndex((f) => f.some((x) => x[0] === "M")), set = [], put = (o, c) => { const i = c.find((i) => set.every((v) => Math.abs(v - i) > 1)); if (i != null) { set.push(i); Object.assign(list[i], o); } }, lastM = (i, re) => re.test(list[i][list[i].length - 1] || ""), m = mixUp(list.map((f, i) => i).filter((i) => i !== M0 && !E0(i + 1) && !run(i + 1) && lastM(i, /^M:(?!hand|ceil|hang|bend|lean|peek|nun|blink|tentacle|parcel)/)));
       put({ pinch: true }, m.filter((i) => lastM(i, /^M:(noface|dup)/))); const nb = m.filter((i) => !EV.bang.WATCH.some((k) => lastM(i, new RegExp("^M:" + k))) && !run(i) && i < list.length - 1); put({ pane: "slam" }, nb); put({ pane: "slam" }, nb); put({ pane: "lurk" }, m.filter((i) => !run(i)));          // 치는 층 둘, 보기만 하는 층 하나
+      /* 멀리서 가까워지는 휴대폰 벨(음향팀, A.ring): 한 판에 한 번. 끝까지 빈 층 · 늦게 나오는 진짜 · 귀신을 고르게 섞어 벨만 듣고는 답을 알 수 없게. 닫힌 뒤 4.8초 동안 소리가 이어지므로 바로 다음 길의 창문 장면은 뺌 */
+      { const c = mixUp([/^E:$/, /:linger$/, /^M:(hang|lean|peek|nun|blink)/]).map((re) => list.findIndex((f, i) => i > 1 && i < list.length - 1 && f.length === 1 && re.test(f[0]))).find((i) => i > 0); if (c != null) { list[c].ring = true; delete win[c + 1]; } }
     }
-    const bare = (f) => /^E:|^M:(hang|bend|lean|peek|clump)$|^X:hair$|:linger$/.test((f || [])[0]), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
-    if (g.i && !first) prev = num[g.i - 1]; g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red"), first, soft, list.flat().includes("M:crawl"));
+    const bare = (f) => /^E:|^M:(hang|bend|lean|peek|nun|blink|dart|tentacle|clump)|^S:|^X:hair$|:linger$|:lurk$/.test((f || [])[0]), hung = list.findIndex((f) => /^M:(hang|lean)$/.test(f[0]));          // 빈 층처럼 시작하는 층(끌린 자국) · 거꾸로 매달린 주민의 층
+    if (g.i && !first) prev = num[g.i - 1]; g.num = num; EV.passby.plan([E.from, ...num, 1], (i) => !!win[i - 1] || (list[i - 2] || []).includes("E:red") || !!(list[i - 2] || {}).ring, first, soft, list.flat().some((x) => x.startsWith("M:crawl")));
+    /* 승강기 안 이벤트: 첫 판은 EASY.inside.at, 두 번째 판부터는 창문 연출과 지나가는 층이 없는 구간에서 둘을 떨어뜨려 고름. 그림이 있을 때만. 천장 뚫기(화면팀 15, breakceil)가 있는 판에는 천장 뚜껑을 넣지 않음 */
+    const plan = first ? Object.assign({}, E.inside.at) : {}; if (!first) { const l = mixUp(list.map((f, i) => i).filter((i) => i > 3 && i < list.length - 1 && !win[i] && EV.fx.count(num[i - 1], num[i]) === 1)); if (l.length) { const up = list.some((f) => f.some((x) => /:breakceil$/.test(x))); if (!up) plan[l[0]] = "hatch"; const b = l.find((i) => (up || Math.abs(i - l[0]) > 3) && list.slice(0, i - 1).some((f) => f.includes("H:hood"))); if (b != null) plan[b] = "rider"; const c = l.find((i) => !plan[i] && Object.keys(plan).every((x) => Math.abs(x - i) > 2)); if (c != null) plan[c] = "box"; } }
+    const one = pick(Object.keys(plan)); for (const i in plan) if (i !== one || /tentacle/.test((list[i] || []).join() + (list[i - 1] || []).join())) delete plan[i];          // 한 판에 하나(화면팀 9), 촉수 층 앞뒤는 피함
+    const within = (i, n) => { const k = plan[i]; return E.inside.on && k && n === 1 && !win[i] && EV.inside.has(k) && (k !== "rider" || g.aboard.includes("hood")) ? k : null; };
     const go = async (i, to) => {
       if (i < list.length) A.corridor(halls[i]); else { A.corridor(g.left.length * 2 > cast().length ? 26 : 25); A.bgm(false); } g.hall = st.next = hallOf(halls[i] || 1); if (prev === to) { st.trail = bare(list[i]); await both(S.fetchHall(g.hall)); st.hall = g.hall; S.hang(true); g.ready = full ? early(list[i]) : null; st.figs = g.ready ? [g.ready] : full && crowd(list[i]) || []; g.dim = false; g.gloom = st.gloom = gloomAt(i); st.grey = g.gloom ? 1 : 0; lights(clock); return; }                // 출발 층: 내려가지 않고 바로 문이 열림
       A.deep && A.deep(1 - to / E.from);          // 내려갈수록 배경음이 깊어짐
-      const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, w = win[i], free = !mon && !g.grief && n > 1 && !was, kind = mon ? "mirror" : free && w === "press" ? w : "", jump = free && w === "jump" ? first ? "drop" : pick(["face", "drop", "blink"].concat(EV.shroud.ok ? "hair" : []).filter((k) => k !== localStorage.getItem("ev.jump") && !(k === "drop" && hung >= 0 && hung <= i + 3))) : "";          // 첫 판은 콜린스가 고른 거꾸로 주민
+      const n = EV.fx.count(prev, to), mon = g.mir, pane = g.pane, w = win[i], free = !mon && !g.grief && n > 1 && !was, kind = mon ? "mirror" : free && w === "press" ? w : "", jump = free && w === "jump" ? first ? "drop" : pick(["face", "drop", "blink"].concat(EV.shroud.ok && !Object.values(EV.passby.map).includes("hair") && !list.flat().includes("M:peek") ? "hair" : []).filter((k) => k !== localStorage.getItem("ev.jump") && !(k === "drop" && hung >= 0 && hung <= i + 3))) : "";          // 첫 판은 콜린스가 고른 거꾸로 주민
        if (jump) localStorage.setItem("ev.jump", jump); if (w && !kind && !jump && !mon && ok(i + 1) && !win[i + 1] && !run(i + 1)) win[i + 1] = w; was = !!(kind || jump); g.mir = null; g.pane = false;
       const pal = mon && pick(g.aboard.filter((h) => h !== mon.rig).concat(g.aboard.some((h) => h !== mon.rig) ? [] : [null]));
-      const long = mon && mon.maw > 1 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "drop" ? EV.jump.DROP.len : jump === "hair" ? EV.shroud.RIDE.len : jump === "blink" ? 4.6 : Math.max(2.1 + n * .7 + (hard ? 1 : 0), EV.passby.any(prev, n) ? 1.9 + n * 1.05 : 0); const by = { pass: 1.1, press: 1.6, mirror: 2.2 }[kind] || (jump ? 1.1 : 0); if (by) { EV.marks.wash(.1, by - .1); EV.glass.clean(.1, by - .1, clock); } else { EV.marks.wash(.5, Math.min(4.5, long - .9)); EV.glass.clean(.7, Math.min(3.4, long - 1.2), clock); }          // 내려가는 동안 유리가 다시 깨끗해짐(콜린스). 창에 얼굴이 뜨는 이동은 뜨기 전에 다 씻김
-      EV.music.ride(!!(kind || jump) || i === list.length - 1 || i >= list.length); await easyRide({ from: prev, n, plain: !!g.grief, d: long, kind, jump, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, trail: bare(list[i]), dim: (list[i] || []).some(DARK), light: lightAt(i, (list[i] || []).some(DARK)), gloom: gloomAt(i), figs: (g.ready = early(list[i])) ? [g.ready] : crowd(list[i]) }); if (g !== me || g.over) return;
+      const long = mon && mon.maw > 1 ? 20 : kind === "pass" ? 4 : kind === "mirror" ? 6.4 : kind ? 5.4 : jump === "drop" ? EV.jump.DROP.len : jump === "hair" ? EV.shroud.RIDE.len : jump === "blink" ? 4.6 : Math.max(2.1 + n * .7 + (hard ? 1 : 0), EV.passby.time(prev, n)); const by = { pass: 1.1, press: 1.6, mirror: 2.2 }[kind] || (jump ? 1.1 : 0); if (by) { EV.marks.wash(.1, by - .1); EV.glass.clean(.1, by - .1, clock); } else { EV.marks.wash(.5, Math.min(4.5, long - .9)); EV.glass.clean(.7, Math.min(3.4, long - 1.2), clock); }          // 내려가는 동안 유리가 다시 깨끗해짐(콜린스). 창에 얼굴이 뜨는 이동은 뜨기 전에 다 씻김
+      EV.music.ride(!!(kind || jump) || i === list.length - 1 || i >= list.length); await easyRide({ from: prev, n, plain: !!g.grief, d: long, kind, jump, inside: !kind && !jump && !mon && !g.grief && within(i, n) || null, side: pick([-1, 1]), maw: mon ? mon.maw : 0, hop: kind === "pass" ? hop++ : 0, mon, pal, trail: bare(list[i]), dim: (list[i] || []).some(DARK), light: lightAt(i, (list[i] || []).some(DARK)), gloom: gloomAt(i), figs: (g.ready = early(list[i])) ? [g.ready] : crowd(list[i]) }); if (g !== me || g.over) return;
       if (mon) { count(); if (!mon.maw) A.bad(g.miss, false, true, mon.kind); await wait(3); }
     };
     for (let i = g.i || 0; i < list.length; i++) {
@@ -797,14 +991,23 @@
     const me = g;
     EV.fx.start(Object.assign(o, { t: clock })); if (o.kind && !o.maw) wait({ pass: o.d / 2 - .9, press: 1.9, mirror: o.d / 2 - .5 }[o.kind]).then(() => { if (g === me) A.pane(o.kind, o.hop); });
     if (o.maw > 1) { await wait(EV.maw.END[o.maw]); if (g !== me) return; g.over = true; A.quiet(); EV.fx.stop(); st.figs = []; st.cab = 0; blink = 1; await wait(.8); if (g !== me) return; blink = 0; document.body.classList.remove("is-ride"); return lose(o.mon.kind); }
-    if (o.jump === "hair" && !await combed(me, o)) return; await wait(o.t + o.d + .5 - clock); if (g !== me) return;
-    st.hall = st.next; st.figs = o.figs || []; st.doors = []; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; g.gloom = st.gloom = o.gloom; st.grey = o.gloom ? 1 : 0; g.idle = g.lamp = 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
+    if (o.inside) { await wait(o.d * .46); if (g !== me) return; const ok = await inside(o.inside); if (g !== me || g.over || !ok) return; await wait(o.d * .54 + .5); if (g !== me) return; }
+    else { if (o.jump === "hair" && !await combed(me, o)) return; await wait(o.t + o.d + .5 - clock); if (g !== me) return; }
+    st.hall = st.next; st.breach = null; st.figs = o.figs || []; st.doors = []; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; g.gloom = st.gloom = o.gloom; st.grey = o.gloom ? 1 : 0; g.idle = g.lamp = 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
   }
+  /** 승강기 안 이벤트(js/inside.js). 층 사이에서 덜컹 멈추고, 막으면 다시 내려감. 못 막으면 그 판은 끝. 멈춘 동안 층 사이 벽은 거의 안 보임 */
+  async function inside(kind) {
+    const me = g, m = st.move, wall = m && m.wall; A.stop(); jolt(.9); frozen = true; if (m) m.wall = .12; document.body.classList.remove("is-ride"); const ok = await (kind === "box" ? EV.inside.box(me, !me.first) : kind === "hatch" ? EV.inside.hatch(me) : EV.inside.rider(me, "hood")); if (g !== me) return false;
+    if (!ok) { if (g.over) return false; if (kind === "box" && ++g.miss < EV.EASY.miss) { EV.hurt.set(g.miss); await EV.inside.spare(me); if (g !== me) return false; } else { await caught(kind); if (g !== me) return false; frozen = false; EV.inside.end(); return false; } }          // 상자는 생명력이 남았으면 한 칸 줄고 이어짐
+    frozen = false; if (m) m.wall = wall; count(); jolt(.5); A.rideOn(.4); document.body.classList.add("is-ride"); return true;
+  }
+  let frozen = false;
+  EV.inside.bind({ send: (n, v) => (EV.duo ? EV.duo.send(n, v) : EV.inside.act(0, n, v)), get g() { return g; }, get duo() { return !!(g && g.duo); }, get clock() { return clock; }, get soft() { return soft; }, get calm() { return calm; }, get paused() { return paused; }, A, wait, until, jolt, dim: (v) => { g.dark = v; blink = v ? 1 : 0; }, cctv: () => EV.hud.cctv(g) });
   function easyEnd(kind) {
         
         if (g.duo) { EV.duo.finish(); lent = null; [soft, calm] = g.duo.was; } A.bgm(false); /* 결말 네 갈래(기획: elevator/result/결말.md). 장면은 end.js */
     const ids = cast(), n = g.aboard.length, t = kind && EV.EASY.tell[kind], m = g.left.length;
-    const [k, h, sc] = t ? ["승강기 정지", t[2], "stop"] : n === ids.length ? ["모두 집으로", "한 명도 두고 오지 않았다.", "good"] : m * 2 > ids.length ? ["다시 온 사람들", "두고 온 얼굴들이 문 앞에 서 있다.", "bad"] : ["1층 도착", "새벽 5시, 주민들이 밖으로 걸어 나갔다.", "good"];
+    const [k, h, sc] = t ? ["승강기 정지", t[2], "stop"] : n && n === ids.length - (g.turned ? 1 : 0) ? ["모두 집으로", "한 명도 두고 오지 않았다.", "good"] : m * 2 > ids.length ? ["다시 온 사람들", "두고 온 얼굴들이 문 앞에 서 있다.", "bad"] : ["1층 도착", "새벽 5시, 주민들이 밖으로 걸어 나갔다.", "good"];
     panel(`<canvas id="scene" aria-hidden="true"></canvas><div class="end${(sc === "good" && n) || m ? " is-wait" : ""}"><h1>${k}${t ? `<canvas id="led" aria-hidden="true"></canvas>` : ""}</h1><p>${esc(h)}${t ? `<br><small>${esc(ruleOf(kind) || "")}</small>` : ""}</p><div class="end__n"><span><small>태운 주민</small><b>${n}</b></span><div class="faces">${ids.map((h) => `<figure class="${g.aboard.includes(h) ? "" : g.left.includes(h) ? "no" : "yet"}"><img src="img/dot/${h}.png?v=2" alt="${esc(EV.EASY.people[h][0])}"></figure>`).join("")}</div><span><small>두고 온 주민</small><b class="${m ? "hot" : ""}">${m}</b></span></div><div class="end__b"><button class="bt bt--t" data-go="home">처음으로</button><button class="bt bt--go" data-go="${g.duo ? "duo" : "easy"}">${g.duo ? "함께 다시 타기" : "다시 타기"}</button><button class="bt bt--t" data-rules>근무 수칙</button></div></div>`);
     $("[data-rules]").onclick = () => { const p = paused; sheet(rulesHtml(`<button class="bt" data-ok>닫기</button>`)).then(() => { paused = p; }); };
     if (!t) { doorTo = 1; openT = 0; A.still(); A.loop("buzz", 0, .1); }                // 1층 로비 소리는 문이 열리는 만큼 들어옴
@@ -877,7 +1080,7 @@
   function begin(endlessMode, from, easyMode, go) { EV.pounce.forget(); EV.mash.off(); EV.cue.off();
     A.unlock(); cancel(); paused = false; const k = from && g && g.keep ? JSON.parse(g.keep) : null; const i = from ? g.i : 0;
     g = Object.assign({ used: [], left: [], aboard: [], rush: 1, close: 0, over: false, shut: true, total: 0, floors: 0, i, endless: !!endlessMode, easy: !!easyMode, miss: 0 }, k || {}, go ? go.keep || {} : {}); if (go) { lent = Object.assign({}, go.store); g.duo = { go, pane: go.pane, was: [soft, calm], press: [{ at: -9, held: false }, { at: -9, held: false }] }; soft = !!go.soft; calm = !!go.calm; clock = go.clock; hb = cueAt = -9; } /* 유형(js/type.js 가 고름): 노말 = 생명력 · 하드코어 = 한 번에 끝. 함께 하기에서는 방장의 것 */ EV.EASY.miss = EV.EASY.life[localStorage.getItem("ev.type") === "hard" ? "hard" : "normal"]; EV.hurt.set(easyMode ? g.miss : 0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin();
-    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.gloom = st.grey = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); if (easyMode) { g.gloom = st.gloom = gloomAt(g.i || 0); st.grey = 1; lights(clock); } count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
+    frozen = false; EV.inside.end(); document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = st.breach = st.swarm = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; st.door = 0; doorTo = 0; st.cab = 1; blink = 0; off = 0; st.gloom = st.grey = 0; st.figs = []; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; $("#over").hidden = true; $("#modal").hidden = true; $("#boo").hidden = true; hint(""); say(); btn(false); sign(easyMode ? EV.EASY.from : endlessMode ? 99 : from ? EV.FLOORS[Math.max(0, i - 1)].f : 31); if (easyMode) { g.gloom = st.gloom = gloomAt(g.i || 0); st.grey = 1; lights(clock); } count(); mode("play"); A.loop("drone", easyMode ? 0 : .42, easyMode ? 1 : 3); EV.music.start(); A.bgm(!!easyMode); easyMode ? easy() : endlessMode ? endless() : run(i);
   }
   function panel(html) { const o = $("#over"); o.innerHTML = html; o.hidden = false; mode("over"); }
   function lose(kind) {
@@ -892,8 +1095,8 @@
     const t = n >= 12 ? ["모두의 새벽", "열두 명이 전부 1층 문을 걸어 나갔어요. 뒤돌아보니 엘리베이터 표시판은 4를 가리키고 있었습니다."] : n >= 8 ? ["해가 뜨는 로비", `${n}명이 살아서 나왔어요. 위층에서 아직 누가 문을 두드립니다.`] : ["조용한 로비", n ? `${n}명만 내렸어요. 엘리베이터 안에 젖은 발자국이 더 많았습니다.` : "아무도 내리지 않았어요. 그런데 문은 한참 동안 닫히지 않았습니다."];
     panel(`<p class="ov__k">1층 · 새벽 5시 12분</p><h1>${t[0]}</h1><p>${t[1]}</p><p class="ov__n"><b>${n}</b> / 12명 구조<small>최고 ${best}명${g.close ? ` · 문 앞에서 막은 것 ${g.close}번` : ""}</small></p><div class="faces">${g.aboard.map((h) => `<img src="img/face/${h}.webp?v=1" alt="${esc(EV.PEOPLE[h][0])}">`).join("")}</div><button class="bt bt--go" data-go="new">한 번 더</button><button class="bt" data-go="endless">끝없는 밤</button><button class="bt bt--t" data-go="home">처음으로</button>`);
   }
-  function home() { if (g && g.duo && !g.over) { lent = null; [soft, calm] = g.duo.was; } if (EV.duo.on) EV.duo.leave(); eased(); EV.mash.off(); EV.cue.off(); EV.hurt.set(0);
-    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin(); EV.pounce.forget(); g = null; paused = false; blink = 0; off = 0; st.gloom = st.grey = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
+  function home() { if (g && g.duo && !g.over) { lent = null; [soft, calm] = g.duo.was; } if (EV.duo.on) EV.duo.leave(); eased(); frozen = false; EV.inside.end(); EV.mash.off(); EV.cue.off(); EV.hurt.set(0);
+    document.body.classList.remove("is-hair"); st.hang = st.red = st.back = st.shroud = st.breach = st.swarm = null; st.items = []; st.marks = []; st.cold = 0; $("#count").className = ""; cancel(); A.bgm(false); A.corridor(0); EV.marks.begin(soft); EV.glass.begin(); EV.touch.begin(); EV.finger.begin(); EV.pounce.forget(); g = null; paused = false; blink = 0; off = 0; st.gloom = st.grey = 0; st.hall = "h01"; st.tint = [1, .92, .8]; st.cab = .75; EV.fx.stop(); st.doors = []; st.trail = false; st.blood = 0; st.spray = null; st.door = 1; doorTo = 1; st.figs = [{ who: "back", rig: "back", h: 1.62, x: 0, y: 9.4, step: 0, hold: true, ph: 0 }]; $("#over").hidden = true; $("#modal").hidden = true;
     const b = +localStorage.getItem("ev.best") || 0, e = +localStorage.getItem("ev.endless") || 0; $("#rec").textContent = [b && `최고 ${b} / 12명`, e && `끝없는 밤 ${e}층`].filter(Boolean).join(" · "); sign(EV.EASY.from); hint(""); say(); mode("home"); setTimeout(prep, 60, full ? 2 : 1); A.loop("ride", 0, .5); A.loop("buzz", .3, 1); A.loop("drone", 0, .5); EV.music.title(true);
   }
   /** 잠시 멈춤 판: 지금 층 · 태운 주민, 수칙 다시 보기, 소리. 수칙을 닫으면 이 판으로 돌아옴 */
@@ -919,18 +1122,18 @@
   }
   /** 판의 시간을 dt 만큼. 함께 하기에서는 js/duo.js 가 두 휴대폰에서 똑같이 부름 */
   function tick(dt) {
-    clock += dt; EV.mash.tick(dt); EV.cue.tick(dt, soft); EV.hurt.tick(clock, g && g.over ? 0 : dt, soft, (n) => { if (g && !g.over) A.hurt ? A.hurt(n) : A.play("heart", { vol: n > 1 ? .5 : .26 }); }); lights(clock, dt); door(dt); cue(); A.gap && A.gap(st.door);
+    clock += dt; if (frozen && st.move && g) { st.move.t += dt; EV.fx.hold(dt); } EV.mash.tick(dt); EV.cue.tick(dt, soft); EV.hurt.tick(clock, g && g.over ? 0 : dt, soft, (n) => { if (g && !g.over) A.hurt ? A.hurt(n) : A.play("heart", { vol: n > 1 ? .5 : .26 }); }); lights(clock, dt); door(dt); cue(); A.gap && A.gap(st.door);
     for (const d of st.doors || []) d.a = d.f(clock - d.t); for (const f of st.figs) if (f.at && f.door) f.at(clock - f.door.t); st.fog = Math.min(1, (st.fog || 0) + dt * 1.6) * (g && g.easy ? g.dim ? 1 : .55 : 0); st.shade = !!(g && g.easy); st.shake = Math.max(0, st.shake - dt * 2.4); if (!(g && g.easy) && document.body.classList.contains("is-ride")) st.shake = Math.max(st.shake, .1);
     if (g && !g.over) { for (const f of st.figs.slice()) { step(f, dt); if (g.over) break; } EV.relief.mood(st.figs, clock, dt, g.shut); }
     const due = timers.filter((t) => (t.fn ? t.fn() : clock >= t.at)); if (due.length) { timers = timers.filter((t) => !due.includes(t)); due.forEach((t) => t.ok()); }
     if (g && !g.over) { const m = st.figs.reduce((a, f) => (f.human === false || f.kind ? Math.min(a, f.y) : a), 99); g.easy ? (pulse(), lamps(), dying()) : beat(m); }
-    EV.mutter.tick(clock, st); EV.fx.tick(clock, sign); EV.touch.frame(); if (g && g.easy) { if (!g.sagAt) g.sagAt = clock + rnd(9, 16); else if (clock > g.sagAt) { g.sagAt = clock + rnd(14, 30); if (st.cab === 1 && !(EV.jump.last > clock - 1) && !blink && !st.closing && !g.over && !doorTo) { st.sag = clock; st.sag1 = false; } } }          // 승강기 등이 가끔 약해짐(js/rust.js)
+    EV.mutter.tick(clock, st); EV.fx.tick(clock, sign); EV.touch.frame(); EV.inside.tick(clock, dt); if (g && g.easy) { if (!g.sagAt) g.sagAt = clock + rnd(9, 16); else if (clock > g.sagAt) { g.sagAt = clock + rnd(14, 30); if (st.cab === 1 && !(EV.jump.last > clock - 1) && !blink && !st.closing && !g.over && !doorTo) { st.sag = clock; st.sag1 = false; } } }          // 승강기 등이 가끔 약해짐(js/rust.js)
   }
   let hb = 0; function beat(y) { if (!g.easy && y < 6 && !g.shut && clock - hb > .45 + y * .08) { hb = clock; A.play("heart", { vol: .75 - y * .08 }); } }
 
   /* ---------- 단추 ---------- */
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (!b) return; const k = b.dataset.go; if (k === "duo") { if (g) home(); return EV.duo.lobby(); } if (k === "easy" && !loaded) { hurry = true; b.setAttribute("aria-busy", "true"); b.textContent = "문이 열려요"; } else if (k === "easy") begin(false, false, true); else if (k === "new") begin(false); else if (k === "again") begin(false, true); else if (k === "endless") begin(true); else home(); });
-  function shutNow() { const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > 0).sort((a, b) => a.y - b.y)[0]; closeDoor(); if (m && !g.grip) A.leave(m.kind, m.y); }
+  function shutNow() { if (EV.tentacle.left()) return jamming(); const m = g.easy && st.figs.filter((f) => f.kind && !f.human && f.y > 0).sort((a, b) => a.y - b.y)[0]; closeDoor(); if (m && !g.grip) A.leave(m.kind, m.y); }
   const push = EV.button.bind($("#close"), {
     down() { if (!g || paused || g.over || document.body.dataset.mode !== "play") return false; A.unlock(); if (g.duo) { A.press(st.btn ? 1 : .35); EV.duo.send("close"); return true; } if (g.grip && !g.grip.hands) { shove(); return true; } const yes = st.btn; A.press(yes ? 1 : .35); if (yes && !g.grip) shutNow(); },     // 닫을 수 없을 때도 눌리기는 함(작게)
     up() { A.release(); if (g && g.duo && !g.over) EV.duo.send("up"); },
@@ -969,7 +1172,7 @@
     begin(go) { if (!go.keep) LS.setItem("ev.runs", (+LS.getItem("ev.runs") || 0) + 1); if (g && g.duo) [soft, calm] = g.duo.was; begin(false, false, true, go); },
     keep: () => Object.assign({}, g.duo.go, { keep: g.kept, seed: g.duo.go.seed + 13, run: undefined }), print: () => { let h = 7; const add = (v) => { h = (Math.imul(h, 31) + (typeof v === "number" ? Math.round(v * 1e3) : String(v).split("").reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7))) | 0; }; [clock, g.i, st.door, g.aboard.length, g.left.length, timers.length, off, blink, g.miss, EV.mash.count].forEach(add); for (const f of st.figs) [f.rig, f.x, f.y, f.ph].forEach((v) => add(v || 0)); return h; },
     /** 상대가 끊겨 혼자 이어 함 */
-    solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
+    solo() { if (g && g.duo) { lent = null; [soft, calm] = g.duo.was; g.duo = null; g.halved = false; EV.mash.alone(DU.mash); EV.inside.act(1 - EV.duo.me, "ilet"); if (st.shroud) st.shroud.need = EV.shroud.NEED; doorTo && (st.door = Math.max(st.door, .99)); } } });
   /* 19세 안내: 처음 한 번만(이 기기에 저장). 스스로 누르는 확인일 뿐임 */
   const gate = () => { if (localStorage.getItem("ev.adult") === "1") return; const m = $("#modal"); m.innerHTML = `<div class="paper paper--gate"><h2>19세 이상 게임</h2><p>피와 잔혹한 장면, 갑자기 놀라는 장면, 큰 소리가 나옵니다.</p><div class="paper__b"><button class="bt" data-ok>19세 이상입니다</button><button class="bt bt--t" data-out>나가기</button></div></div>`; m.hidden = false;
     m.querySelector("[data-ok]").onclick = () => { localStorage.setItem("ev.adult", "1"); m.hidden = true; }; m.querySelector("[data-out]").onclick = () => { const a = $(".hm__s a"); if (a) location.href = a.href; else { m.innerHTML = `<div class="paper"><h2>안녕히 가세요</h2><p>이 창을 닫아 주세요.</p></div>`; history.length > 1 && history.back(); } }; };
@@ -982,7 +1185,7 @@
   const start = S.init($("#cv")); start.catch(() => 0); prep(1);
   start.then(() => { loaded = true; if (hurry) { const b = $("#home [data-go=easy]"); b.removeAttribute("aria-busy"); b.textContent = "혼자 하기"; begin(false, false, true); } else { const m = $("#modal").hidden; home(); $("#modal").hidden = m; } requestAnimationFrame(frame); EV.front.more();
     return S.rest([...Object.keys(EV.EASY.people), ...EV.EASY.looks, ...(EV.EASY.horde ? EV.horde.WHO : []), "back"]); })
-    .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.hang.looks()).then(() => EV.clump.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.EASY.pounce && EV.pounce.looks()).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
+    .then(() => EV.fx.looks()).then(() => EV.red.looks()).then(() => EV.jump.looks()).then(() => EV.shroud.looks()).then(() => EV.hang.looks()).then(() => EV.clump.looks()).then(() => EV.tentacle.looks()).then(() => EV.passby.looks()).then(() => EV.maw.looks()).then(() => EV.inside.looks()).then(() => EV.pounce.looks(!EV.EASY.pounce)).then(() => EV.taken.looks()).then(() => EV.finger.looks()).then(() => { full = true; $("#load").remove(); A.go(); new Image().src = "img/scream.webp?v=1"; })
     .catch(bad);
-  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
+  if (/^(localhost|127\.)/.test(location.hostname)) EV.debug = { inside: (k) => { const a = EV.EASY.inside.at; Object.keys(a).forEach((i) => delete a[i]); a[(g.i || 0) + 1] = k; }, get g() { return g; }, st, easy: (i) => { g = { i, keep: JSON.stringify({ test: true, aboard: EV.EASY.floors.slice(0, i).flatMap((f) => f.filter((x) => /^H:/.test(x)).map((x) => x.split(":")[1])) }) }; begin(false, true, true); }, stops, mixed: () => { const l = mixed(), h = deal(l); guest(l); return [l, h && oddHall(l, h)]; }, floor: (i) => { g = { i }; begin(false, true); }, clock: () => clock, pound, close: closeDoor, end: easyEnd, lose, win, count, say, caught, freeze: (v) => { paused = v; } };   // 화면 확인용
 })();

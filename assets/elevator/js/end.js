@@ -8,7 +8,7 @@ EV.end = (function () {
   let x, s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
   const r = (a, b, w, h, f) => { x.fillStyle = f; x.fillRect(a, b, w, h); }, poly = (p, f) => { x.fillStyle = f; x.beginPath(); p.forEach((v) => x.lineTo(...v)); x.fill(); };
   const grain = (a, b, w, h, n, al) => { for (let i = 0; i < n; i++) r(a + R() * w | 0, b + R() * h | 0, 2, 2, R() < .5 ? `rgba(0,0,0,${al})` : `rgba(170,200,190,${al * .35})`); };
-  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/who/${n}.webp?v=2`; });
+  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `img/who/${n === "miss-w" ? "miss" : n}.webp?v=6`; });
   /** 주민의 그림을 검은 윤곽으로. rim 가장자리 빛, eyes 눈빛 */
   async function person(who, cx, by, h, col, rim, eyes) {
     const im = await load(who); if (!im) return; const k = EV.EASY && EV.PEOPLE[who] ? EV.PEOPLE[who][1] / 1.75 : 1; h *= k; const w = im.width * h / im.height, c = document.createElement("canvas"); c.width = Math.ceil(w) + 4; c.height = Math.ceil(h) + 4;

@@ -7,7 +7,7 @@
  */
 window.EV = window.EV || {};
 EV.taken = (function () {
-  const SAFE = ["doyun", "walker"], IMG = { palm: "glass-palm", grab: "hand", arm: "../pounce/noface-arm" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
+  const SAFE = ["doyun", "walker", "parcel"], IMG = { palm: "glass-palm", grab: "hand", arm: "../pounce/noface-arm" }, BACK = {}, S = () => EV.stage, cl = (x) => Math.max(0, Math.min(1, x)), ss = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, q) => a + (b - a) * q;
   /* 첫 번째 · 두 번째부터(초). cut [어두워지는 때, 길이] 뒤에 차례로 잡힘 · 가까이 끌림 · 멀리 끌림 · 빈 복도 */
   const T = [
     { hit: [[0, 1], [.14, 1], [.28, 1], [.42, 1], [.56, 1], [.7, 1], [.84, 1]], cut: [[1, .15], [1.65, .11], [2.2, .11], [2.75, .22]], end: 4.3 },
@@ -17,7 +17,7 @@ EV.taken = (function () {
 
   async function looks() {
     await Promise.all(Object.keys(IMG).map(async (k) => { A[k] = await G().load(IMG[k]); })); A.back = {};
-    await Promise.all(Object.keys(EV.EASY.people).filter((n) => !SAFE.includes(n)).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { A.back[n] = i; ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=1`; })));
+    await Promise.all(Object.keys(EV.EASY.people).filter((n) => !SAFE.includes(n)).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { A.back[n] = i; ok(); }; i.onerror = ok; i.src = `img/${BACK[n] || "who/" + n + "-b"}.webp?v=2`; })));
     /* 위에서 움켜쥔 손(목줄 아래만) · 뒤에서 감아 나온 손가락 넷(마디까지 또렷하게, 뿌리 쪽은 뒤로 돌아가며 어두움). 문을 잡는 손과 같은 핏기 없는 잿빛 */
     const a = A.grab, y0 = a.h * .385, c = G().mk(a.w, a.h - y0), g = g2(c); g.drawImage(a.img, 0, -y0); dead(c, 1.02); g.globalCompositeOperation = "source-atop"; const q = g.createLinearGradient(0, 0, 0, c.height); q.addColorStop(0, "rgba(3,4,4,1)"); q.addColorStop(.2, "rgba(3,4,4,.6)"); q.addColorStop(.42, "rgba(3,4,4,0)"); g.fillStyle = q; g.fillRect(0, 0, c.width, c.height); A.hand = c;
     /* 뒤에서 돌아 나온 팔: 어두운 소매에서 손목 · 손등 · 손가락까지 한 그림. 소매는 어깨 뒤로 가며 어둠에 묻힘 */
@@ -31,7 +31,7 @@ EV.taken = (function () {
   const spot = (i, x, z, y) => { const g = S().geo(), p = G().panes[i], R = G().R, k = g.E / (g.E + y); return [((g.CX + x * g.KX * k * g.S) * R - p.x) / p.w, ((g.CY - (g.EH + (z - g.EH) * k) * g.S) * R - p.y) / p.h, k * g.S * R / p.w]; };
 
   /** 얼굴 그림에서 눈의 높이(키에 대한 비율) */
-  const EYES = { park: .907, granny: .903, jogger: .899, hood: .902, cello: .884, nurse: .914, mover: .907, guard: .902 };
+  const EYES = { park: .907, granny: .903, jogger: .899, hood: .902, cello: .884, nurse: .914, mover: .908, parcel: .905, guard: .902 };
   /** 그 주민의 조각. 앞모습에서 머리 · 어깨와 팔 하나, 뒷모습에서 등 · 다리 */
   function parts(n) {
     const F = S().img("w:" + n), B = A.back[n]; if (!F || !B) return null; const h = F.height, w = F.width, r = EV.RIG[n] || {}, neck = (1 - (r.neck || .85)) * h, cx = (r.c || .5) * w, mk = G().mk;
