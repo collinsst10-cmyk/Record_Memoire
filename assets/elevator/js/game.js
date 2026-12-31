@@ -459,9 +459,9 @@
     let t = -.45, n = null, was = clock; await until(() => { const D = clock - was; was = clock; if (watch && t >= E.time * .5 && held < W.stay) { held += D; f.look = ss((held - W.wait) / W.turn); return g !== me || g.shut || g.over; } t += D; if (watch && held >= W.stay) return true; const q = Math.max(0, Math.min(1, t / E.time)), x = dir * far * (2 * q - 1); f.ph += Math.abs(x - f.x) * S.KX / 1.35; f.x = x; const k = Math.floor(f.ph * 2); if (k !== n && q > 0 && q < 1) { n = k; A.step(E.y + 1.5, { x, shoe: "shoe" }); } return q >= 1 || g !== me || g.shut || g.over; });
     if (g !== me || g.shut || g.over) return; if (watch) { const d = calm ? 1 : TN.snuff.dark; dim(true); A.cut && A.cut(d); await wait(d); if (g !== me) return; drop(f); st.doors = []; dim(false); await shutIn(.8); return; } drop(f);
   }
-  /** 옆에서 나온 머리(X:hair, js/hair.js, 판단 없음). 문이 열릴 때 이미 난간 너머에서 들어와 있음. 머리는 움직이지 않고, 등이 꺼졌다 켜질 때마다 더 나와 있음. 끝에는 없음. 값은 data.js 의 tense.hair */
-  const hairAt = (n) => { const [x, neck, sag, drag] = TN.hair.at[n]; return { x, neck, sag, drag }; };
-  const hairNew = () => Object.assign({ hang: true, cross: true, who: "hair", rig: "hair", s: 1, y: TN.hair.y, step: 0, hold: true, swing: 0, t0: clock }, hairAt(0));
+  /** 옆에서 나온 머리(X:hair, js/hair.js, 판단 없음). 문이 열릴 때 복도 먼 난간에서 이미 어깨까지 나와 있음. 머리는 움직이지 않고, 등이 꺼졌다 켜질 때마다 더 가까운 난간에서 더 나와 있음. 끝에는 없음. 값은 data.js 의 tense.hair */
+  const hairAt = (n) => { const [y, x, sag, drag] = TN.hair.at[n]; return { y, x, sag, drag }; };
+  const hairNew = () => Object.assign({ hang: true, cross: true, who: "hair", rig: "hair", s: 1, step: 0, hold: true, swing: 0, t0: clock }, hairAt(0));
   async function hairy() {
     const me = g, K = TN.hair, gone = () => g !== me || g.over || g.shut; let f = st.figs.find((q) => q.hang); if (!f) st.figs.push(f = hairNew());
     for (let n = 0; n < K.at.length; n++) {
