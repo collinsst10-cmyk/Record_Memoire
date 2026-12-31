@@ -9,3 +9,5 @@
 농장 그림은 `assets/farm/cover.webp` 를 견본으로 넣어 인형 · 작물 모습을 맞춤. 그림을 바꾸면 `playroom.js` 의 `V` 도 바꿀 것.
 
 `marble-*` 는 게임 시작 화면 그림(`assets/marble/board/title*.webp`)에서 오려 만듦(2026-12-26).
+
+`elevator-*` 는 게임 첫 화면 그림과 제목 붓글씨로 `scripts/elevator/card.py` 가 만듦(2026-12-31). 19세 안내보다 먼저 보이는 그림이라 얼굴 · 피는 넣지 말 것.

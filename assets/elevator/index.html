@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>심야 승강기</title>
+<link rel="icon" href="../img/brand/favicon.svg">
+<link rel="stylesheet" href="css/game.css?v=122">
+</head>
+<body data-mode="load">
+<canvas id="cv" aria-label="엘리베이터 안에서 본 복도"></canvas>
+<div id="grain" aria-hidden="true"></div>
+<div id="sign"><b>25</b></div>
+<p id="say" role="status" hidden></p>
+<p id="hint" role="status" hidden></p>
+<header id="top"><button id="pause" aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button><p id="count"></p></header>
+<div id="cctv" role="img" hidden></div>
+<canvas id="inside" aria-hidden="true" hidden></canvas>
+<div id="ctl"><button id="close" aria-disabled="true" aria-label="문 닫기"></button><div id="duo" hidden></div></div>
+<div id="duo-wait" role="status" hidden><p></p><div hidden><button class="bt" data-alone>혼자 이어 하기</button><button class="bt bt--t" data-quit>처음으로</button></div></div>
+<canvas id="front" aria-hidden="true"></canvas>
+<main id="home">
+  <h1><canvas id="logo" aria-hidden="true"></canvas><span>심야 승강기</span></h1>
+  <div id="type" role="radiogroup" aria-label="유형"><button role="radio" data-type="normal" aria-label="노말, 생명력 셋"><span>노말</span><canvas aria-hidden="true"></canvas></button><button role="radio" data-type="hard" aria-label="하드코어, 한 번에 끝"><span>하드코어</span><canvas aria-hidden="true"></canvas></button></div>
+  <nav><button class="bt bt--go" data-go="easy">혼자 하기</button><button class="bt bt--go" data-go="duo">함께 하기</button></nav>
+  <button id="eased" hidden><span>무서운 연출이 줄어 있어요</span><b>원래대로</b></button>
+  <p id="rec" hidden></p>
+  <div class="hm__s"><button id="opt" aria-haspopup="dialog">설정</button><a href="../../index.html#playroom">놀이 공간</a></div>
+  <p class="hm__w">19세 이상<br>잔혹한 장면 · 큰 소리</p>
+</main>
+<section id="over" hidden></section>
+<div id="modal" hidden></div>
+<div id="boo" hidden><img src="img/scream.webp?v=93" alt=""></div>
+<p id="turn">화면을 가로로 돌려 주세요</p>
+<div id="load" role="status"><span>불러오는 중</span></div>
+<script>try { localStorage.getItem("ev") } catch (e) { Object.defineProperty(window, "localStorage", { value: { getItem: () => null, setItem() {} } }) }</script>
+<script src="js/rig.js?v=122"></script>
+<script src="js/data.js?v=122"></script>
+<script src="js/cab.js?v=122"></script>
+<script src="js/door.js?v=122"></script>
+<script src="js/rust.js?v=122"></script>
+<script src="js/blood.js?v=122"></script>
+<script src="js/marks.js?v=122"></script>
+<script src="js/touch.js?v=122"></script>
+<script src="js/finger.js?v=122"></script>
+<script src="js/glass.js?v=122"></script>
+<script src="js/taken.js?v=122"></script>
+<script src="js/button.js?v=122"></script>
+<script src="js/walk.js?v=122"></script>
+<script src="js/body.js?v=122"></script>
+<script src="js/vid.js?v=122"></script>
+<script src="js/gait.js?v=122"></script>
+<script src="js/parcel.js?v=122"></script>
+<script src="js/held.js?v=122"></script>
+<script src="js/tale.js?v=122"></script>
+<script src="js/turn.js?v=122"></script>
+<script src="js/fold.js?v=122"></script>
+<script src="js/beast.js?v=122"></script>
+<script src="js/horde.js?v=122"></script>
+<script src="js/cross.js?v=122"></script>
+<script src="js/hair.js?v=122"></script>
+<script src="js/relief.js?v=122"></script>
+<script src="js/burst.js?v=122"></script>
+<script src="js/bite.js?v=122"></script>
+<script src="js/breach.js?v=122"></script>
+<script src="js/swarm.js?v=122"></script>
+<script src="js/stage.js?v=122"></script>
+<script src="js/fx.js?v=122"></script>
+<script src="js/bang.js?v=122"></script>
+<script src="js/mutter.js?v=122"></script>
+<script src="js/passby.js?v=122"></script>
+<script src="js/shroud.js?v=122"></script>
+<script src="js/moth.js?v=122"></script>
+<script src="js/jump.js?v=122"></script>
+<script src="js/hang.js?v=122"></script>
+<script src="js/pry.js?v=122"></script>
+<script src="js/limbs.js?v=122"></script>
+<script src="js/clump.js?v=122"></script>
+<script src="js/tentacle.js?v=122"></script>
+<script src="js/red.js?v=122"></script>
+<script src="js/flood.js?v=122"></script>
+<script src="js/sneak.js?v=122"></script>
+<script src="js/maw.js?v=122"></script>
+<script src="js/act.js?v=122"></script>
+<script src="js/pounce.js?v=122"></script>
+<script src="js/pack.js?v=122"></script>
+<script src="js/sound.js?v=122"></script>
+<script src="js/music.js?v=122"></script>
+<script src="js/hud.js?v=122"></script>
+<script src="js/meter.js?v=122"></script>
+<script src="js/end.js?v=122"></script>
+<script src="js/front.js?v=122"></script>
+<script src="js/deal.js?v=122"></script>
+<script src="js/type.js?v=122"></script>
+<script src="js/cue.js?v=122"></script>
+<script src="js/fight.js?v=122"></script>
+<script src="js/inside.js?v=122"></script>
+<script src="js/net.js?v=122"></script>
+<script src="js/duo.js?v=122"></script>
+<script src="js/game.js?v=122"></script>
+</body>
+</html>
