@@ -531,6 +531,25 @@
     }
     if (gone()) return; if (g.shut) { g.pane = true; learn("bend"); if (h.pose === 2) upside("bend"); return; } await seized(me, h, T, "bend", "back");
   }
+  /** 뚫린 천장(js/breach.js) 밑으로 주민이 걸어옴(화면팀 15). 층 목록: "H:nurse", "M:이름:breakceil". 바로 나오는 판은 주민이 막 지나간 뒤에 뚫리며 나오고, 나중에 나오는 판은 먼저 구멍이 나고 주민이 그 밑을 지나옴.
+     귀신은 주민이 구멍을 지난 뒤에만 나오므로 태울 수 있고, 태우고도 닫을 시간이 남음. 가끔은 주민이 탄 뒤에야 나옴. 어려 보이는 주민과 강아지 주인은 쓰지 않음. 태웠으면 true, 두고 왔으면 false, 주민이 보이기 전에 닫았으면 null */
+  async function broken(who, kind) {
+    const me = g, B = EV.breach, gone = () => g !== me || g.over; if (/^(doyun|walker)$/.test(who || "")) who = null; A.empty(); if (await shutIn(rnd(.5, 1.1)) || gone()) return null;
+    const b = B.start("ceil", clock, { soft, calm }), lead = B.len("ceil"), w = b.wait, look = B.look && B.look[kind]; let f = null; if (look) b.man = (R, k) => look(R, k, b);
+    if (!who) { st.breach = b; await until(() => g.shut || gone() || clock >= b.grab); }
+    else {
+      f = make(["H", who]); f.balk = 0; f.x = rnd(-.2, .2); f.tx = 0; const v = f.speed * (f.far || 1), after = w > 0 && Math.random() < .2, y1 = after ? 0 : rnd(1.25, 1.85), walk = (f.y - y1) / v, late = rnd(.5, 1.2);          // y1 주민이 여기까지 오면 나옴 · walk 거기까지 걸리는 초
+      b.t = clock + Math.max(0, walk - lead - w); const born = clock + Math.max(0, lead + w - walk); b.wait = 1e9; b.out = b.grab = Infinity; st.breach = b; let shy = false, inAt = 0;
+      await until(() => {
+        if (gone()) return true; if (!f.on && !f.done && clock >= born && !g.shut) { f.on = true; f.born = clock; st.figs.push(f); } const open = clock >= b.t + lead;
+        if (open && !shy) { shy = true; jolt(1); if (f.on && f.y > 2.2) f.go = .05; } if (f.done === "in" && !inAt) inAt = clock;          // 뚫리는 순간 멈칫
+        if (open && b.out === Infinity && !g.shut && (after ? inAt && clock >= inAt + late : f.y <= y1)) { b.wait = Math.max(0, clock - b.t - lead); b.out = clock; b.grab = clock + B.LATE.up + B.LATE.stay; if (f.y > 0) f.speed *= 1.2; }
+        if (g.shut) return !!f.done || !f.on || st.door <= 0 && (f.y > 3.2 || f.hold); return clock >= b.grab && !!f.done;
+      });
+    }
+    if (gone()) return null; const seen = clock >= b.out && b.man, got = f && f.born != null ? f.done === "in" : null; if (g.shut || !b.man) { if (seen) { g.pane = true; learn("breakceil"); } return got; }
+    if (B.seize) { st.breach = null; st.hang = null; await B.seize(me, b); } return got;
+  }
   /** 떼도 승강기가 닿기 전부터 서 있음 */
   const crowd = (acts) => (g.pack = acts && /^Z/.test(acts[0]) ? EV.horde.pack(-PANE()) : null);
   async function easyFloor(acts) {
@@ -543,6 +562,7 @@
       if (g.shut) { if (k === "H") gone.push(a); continue; }
       if (how === "tail" && acts.tail) { const f = acts.tail; drop(f); await come(f); if (g.over) return; if (f.done === "bad" && !f.mir) { g.pane = true; closeDoor(); await gore(1, f); if (g.over) return; await wait(3.2); } else if (f.done !== "bad") learn(a); continue; }
       if (how === "linger") { A.empty(); if (await shutIn(rnd(...EV.EASY.lull.late))) { if (g.over) return; continue; } }          // 빈 복도인 줄 알았는데 늦게 옆문에서 나오는 진짜 주민. 나오기 전에 닫으면 두고 온 사람으로 세지 않음
+      if (how === "breakceil" || k === "H" && /:breakceil$/.test(acts[i + 1] || "")) { const h = k === "H" ? a : null, got = await broken(h, h ? acts[++i].split(":")[1] : a); if (g.over) return; if (h && got === false) gone.push(h); continue; }
       if (/^(hang|bend|lean|peek)$/.test(a)) { await { hang: hanging, bend: bending, lean: leaning, peek: leaning }[a](a); if (g.over) return; continue; }
       if (k === "E") { g.idle = clock + 1.2; A.empty(); if (a === "red") EV.red.far(); else if (acts.clue) popTease(acts.clue); await shutIn(EV.EASY.empty); if (!g.shut) closeDoor(); continue; }
       await shutIn(how === "linger" ? 0 : !i && ready ? .15 : i && !/^[PDX]/.test(acts[i - 1]) ? .7 : i ? .2 : k === "X" ? .5 : rnd(EV.EASY.late[0], know() && Math.random() < .4 ? 2.5 : EV.EASY.late[1]) * (acts.soon ? .4 : 1)); if (g.shut) { i--; continue; }
@@ -706,7 +726,7 @@
     EV.fx.start(Object.assign(o, { t: clock })); if (o.kind && !o.maw) wait({ pass: o.d / 2 - .9, press: 1.9, mirror: o.d / 2 - .5 }[o.kind]).then(() => { if (g === me) A.pane(o.kind, o.hop); });
     if (o.maw > 1) { await wait(EV.maw.END[o.maw]); if (g !== me) return; g.over = true; A.quiet(); EV.fx.stop(); st.figs = []; st.cab = 0; blink = 1; await wait(.8); if (g !== me) return; blink = 0; document.body.classList.remove("is-ride"); return lose(o.mon.kind); }
     await wait(o.d + .5); if (g !== me) return;
-    st.hall = st.next; st.figs = o.figs || []; st.doors = []; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; g.gloom = st.gloom = o.gloom; st.grey = o.gloom ? 1 : 0; g.idle = g.lamp = 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
+    st.hall = st.next; st.breach = null; st.figs = o.figs || []; st.doors = []; st.trail = o.trail; st.fog = 0; g.dim = o.dim; off = o.dim ? 3 : 0; g.gloom = st.gloom = o.gloom; st.grey = o.gloom ? 1 : 0; g.idle = g.lamp = 0; lights(clock); EV.fx.arrive(); A.stop(); document.body.classList.remove("is-ride"); await wait(.35);
   }
   function easyEnd(kind) {
         
