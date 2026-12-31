@@ -106,7 +106,7 @@
     if (f.path) {                                                         // 뛰어와서 문 앞 등 밑에 급히 멈춰 이쪽을 봄 → 다시 문턱으로
       const p = f.path(f.pt = (f.pt || 0) + dt); f.y = p.y; for (const k of ["ph", "amp", "run", "fast", "crouch", "armF", "breath"]) f[k] = p[k]; if (f.turned == null) for (const k of ["who", "neck", "tilt", "yaw", "lean", "pitch", "style", "coil", "leap"]) if (k in p) f[k] = p[k]; if (f.slow) f.who = "turnm"; f.look = p.state; if (f.jog && !f.dimmed) { const [a, b] = EV.EASY.jog.seen; f.rv = Math.max(f.rv || 0, ss((a - f.y) / (a - b))); f.style = { arms: .42 + .4 * ss((f.y - 2) / 2) }; } if (p.done) { f.path = null; f.far = 1; f.amp = f.run = f.crouch = f.armF = 0; }
     } else {
-      let v = (f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : g.easy ? 1.15 : 1.7); f.fast = Math.max(0, Math.min(1, (v - 1.2) / .6)); f.run = 0;
+      let v = (f.go || 1) * (f.y > 0 ? f.speed * (f.far ? 1 + (f.far - 1) * Math.min(1, Math.max(0, f.y - 4)) : f.y < 1.2 && f.human ? .82 : 1) : g.easy ? 1.15 : 1.7); if (f.duck && !g.shut && f.y > 0) { const [a, b, k] = EV.EASY.duck.slow; v *= 1 - (1 - k) * ss((a - f.y) / (a - b)); } f.fast = Math.max(0, Math.min(1, (v - 1.2) / .6)); f.run = 0;
       f.amp = full * Math.max(.35, f.go || 1); if (full) v *= 1 - .1 * Math.cos(Math.PI * 4 * (f.ph - .1));          // 디딜 때 조금 느리고 밀 때 조금 빠름
       f.y -= v * dt; f.ph += v * dt / (WALK.stride(0, f.fast) * Math.max(f.amp, .35));
     }
@@ -124,7 +124,7 @@
       else { f.side = f.side || (f.x >= 0 ? 1 : -1); f.x += f.side * dt * 1.5; f.fade = Math.min(1, Math.max(0, -f.y - .35) / .8); f.clear = f.fade; if (f.y < -1.25) drop(f); } }
   }
   /** 모자가 복도 등을 스쳐 불이 한 번 깜박이는 사이에 허리를 숙임. 진짜와 귀신이 똑같고 얼굴만 다름(f.duck = 숙인 그림) */
-  function duck(f) { const me = g, D = EV.EASY.duck, d = calm ? D.dark * 3 : D.dark; f.ducked = true; blink = 1; A.play("zap", { vol: .22, rate: 1.25 }); wait(d * .6).then(() => { if (g !== me) return; f.who = f.duck; f.h *= D.h; f.pitch = f.crouch = 0; }); wait(d).then(() => { if (g === me) blink = 0; }); }
+  function duck(f) { const me = g, D = EV.EASY.duck, d = calm ? D.dark * 3 : D.dark; f.ducked = true; f.duckT = clock + d; blink = 1; A.play("zap", { vol: .22, rate: 1.25 }); wait(d * .6).then(() => { if (g !== me) return; f.who = f.duck; f.h *= D.h; f.pitch = f.crouch = 0; }); wait(d).then(() => { if (g === me) blink = 0; }); }
   /** 승강기가 탄 사람의 무게로 내려앉음. k 1 어른 · 1.5 괴물 */
   function sink(k) { st.dip = { t: clock, k: soft ? k * .5 : k }; if (A.sink) A.sink(k); else A.board(); }
   /** 문턱을 넘은 뒤: 바닥을 딛고(내려앉음) 두 걸음에 내 왼쪽을 스쳐 뒤로 감. 버튼 판은 가리지 않음 */
@@ -178,7 +178,7 @@
   /** 문이 닫히는 것을 보고 달려듦. 가까이 온 뒤에 눌렀으면 손이 문을 잡음 */
   /** 이만큼 가까이 온 괴물은 닫히는 문을 잡음(첫 층 → 마지막 층). 드러난 뒤 0.8초 안에 누르면 안 잡힘. 한 판에 tense.grabs 번까지(정비공 같은 NEW3 는 셈 밖) */
   const grabAt = () => { const [a, b] = TN.grab; return a + (b - a) * Math.min(1, (g.i || 0) / Math.max(1, EV.EASY.floors.length - 1)); };
-  function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.veil && !!NEW3[m.kind] || !m.veil && !m.over && m.kind !== "back" && (g.grabs || 0) < TN.grabs && m.y <= (m.tail ? TAIL.grab : grabAt()); if (m.slow || m.wear && m.kind !== "back" && m.turned != null) m.near = (m.turned || 0) > EV.turn.M.clean && (g.grabs || 0) < TN.grabs; m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
+  function charge(m) { m.rush = { x: m.x > .1 ? -PANE() : PANE(), t: 0, v: Math.max(1.2, m.speed || 0), hit: false }; m.near = !m.veil && !!NEW3[m.kind] || !m.veil && !m.over && m.kind !== "back" && (g.grabs || 0) < TN.grabs && m.y <= (m.tail ? TAIL.grab : grabAt()); if (m.slow || m.wear && m.kind !== "back" && m.turned != null) m.near = (m.turned || 0) > EV.turn.M.clean && (g.grabs || 0) < TN.grabs; if (m.duck) m.near = m.ducked && clock - m.duckT > EV.EASY.duck.clean && (g.grabs || 0) < TN.grabs; m.path = m.exit = null; if (m.pop) m.door = null; m.hold = false; m.on = true; m.cut = null; m.turn = 1; m.lean = 0; g.rushed = m; EV.bang.ready(m); }
   function lunge(f, dt) {
     if (g.grip && g.grip.f === f) { f.x -= f.x * Math.min(1, dt * 10); return; } if (f.veil) { f.rush.t += dt; if (st.door <= 0 && !st.near && !g.dark) f.rush.hit = true; return; } const r = f.rush, walk = f.step !== 0; r.t += dt; if (f.drop) f.drop += (.35 - f.drop) * Math.min(1, dt * 6); if (f.pop && f.loom > .7) f.loom += (.7 - f.loom) * Math.min(1, dt * 9); if (r.hush) { f.run = f.amp = 0; f.armF = Math.max(0, (f.armF || 0) - dt * 3); if (f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); return; } if (r.hit) { r.after = (r.after || 0) + dt; if (g.won && f.y < 1.2) f.x += (r.x - f.x) * Math.min(1, dt * 5); if (f.palms) EV.fx.hands(f, 1, { drop: .1 * ss((r.after - .15) / .6) }); return; } if (r.t > .1) r.v = Math.min(TN.rush, r.v + dt * 16);
     if (st.door <= 0 && !g.won && !f.horde && !(g.acts && g.acts.pane === "slam")) { r.hit = r.hush = true; f.palms = null; f.noArm = false; return; }          // 문 치기로 정한 층이 아니면 소리 없이 멈춰 서서 창 너머로 봄(사라지지 않음)
@@ -329,6 +329,7 @@
     const N3 = { rope: [2.2, (y) => EV.gait.haul({ from: y || 3.2 }), .7], sliver: [2, (y) => EV.gait.reed({ from: y || 3.6 })], crawl: [.95, (y) => EV.gait.dash({ from: y || 5 })] }[k]; if (N3) return person(k, Object.assign(m, { h: N3[0], x: 0, tx: 0, gait: N3[1], at: { rope: 3.2, sliver: 3.6 }[k], heavy: N3[2] }));
     if (k === "hand") return person("walker", Object.assign(m, { pet: "hand", wear: true, tx: 0, style: { arms: .35 } })); if (k === "ceil") return person("ceil", Object.assign(m, { x: rnd(-.12, .12), over: true, ceil: true, glow: 1.7, path: crawl() }));
     if (k === "mask") return person("mask", Object.assign(m, { h: 1.66, wear: true, x: 0, tx: 0 }));          // 흰 마스크를 쓴 회사원(캐릭터팀 11). 단서는 마스크 한쪽 끝의 얼룩, 문 앞에서 마스크를 내림
+    if (k === "hat") return person("hat", Object.assign(m, { duck: "hat-x", x: 0, tx: 0 }));          // 모자 쓴 길쭉한 여자의 귀신(캐릭터팀 13). 허리를 숙일 때까지 진짜(H:hat)와 똑같고, 단서는 챙 밑의 뒤집힌 얼굴 하나
     if (k === "echo") return person("mover", Object.assign(m, { wear: true, x: .2, tx: .2 }));          // 앞사람 뒤에 붙어 발까지 똑같이 걷는 청년(기획팀 1, plan/첫판_네가지.md)
     if (k === "shade") return person("shade", Object.assign(m, { h: 1.76, x: 0, tx: 0 }));
     if (k === "grin" || (k === "dup" && !d)) return person("grin-calm", Object.assign(m, { kind: "grin", h: 1.72, tx: 0 })); if (k === "big") return person("cello-x", Object.assign(m, { h: 2.6, x: 0, tx: 0, sil: true, heavy: .55, gait: () => EV.gait.tall({ from: EV.EASY.start, near: nearT() * 1.25 }) })); if (k === "smile") return person("guard", Object.assign(m, { wear: true, who: "guard-x", gait: (y) => EV.gait.grin({ who: "guard-x", from: y || EV.EASY.start, stare: y && y < 3 ? 0 : .75, near: nearT(), far: (EV.EASY.time - EV.EASY.near) * g.near }) }));

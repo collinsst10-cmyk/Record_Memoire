@@ -13,6 +13,7 @@ EV.pounce = (function () {
   const LOOK = {
     noface: { act: "clerk", z: "park-x-z", c: .5 }, grin: { z: "grin-z", c: .5, cloth: "#8b8d88" }, big: { z: "cello-x-z", c: .5, wide: 1.25, cloth: "#4a4a4a" }, smile: { z: "guard-x-z", c: .5 }, slide: { z: "guard-x-z", c: .5 },
     back: { z: "granny-z", c: .42, cloth: "#66645f" },                                       // 뒤로 걷던 할머니는 덮칠 때 처음으로 얼굴을 보임
+    hat: { z: "hat-z", pose: ["hat-z", 176, 188, 92], cloth: "#3a3833" },
     ceil: { from: "top", z: "ceil-z", cloth: "#7c7c78" }, hand: { from: "below", z: "hand-up-z" },
   };
   const C = (x) => Math.max(0, Math.min(1, x)), im = {}, V = "?v=1";
